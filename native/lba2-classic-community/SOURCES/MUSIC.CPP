@@ -300,6 +300,24 @@ void PlayRaceMusic(void) {
     }
 }
 
+/* A music file of the game folder's played as the music (RACEMOD.CPP scene_music=: a scene's own tune) -- kept going as the scenes'
+   music is (LoopMusic), at the music's volume. Another scene's music in its place as that scene loads (PlayMusic: this file is no
+   jingle of the game's, so a scene's own starts over it). */
+void PlayMusicFile(const char *path) {
+    if (!path OR !path[0])
+        return;
+    NextMusic = -1;
+    StopLastMusic = FALSE;
+    if (strcasecmp(StreamName(), path) != 0) {
+        LockTimer();
+        StopMusic();
+        MusicForced = FALSE;
+        ApplyMusicLoop();
+        PlayStream((char *)path);
+        UnlockTimer();
+    }
+}
+
 /*──────────────────────────────────────────────────────────────────────────*/
 
 void PlayMusic(S32 num, S32 playit) {

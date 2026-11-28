@@ -889,6 +889,28 @@ internal static class TempleRemodelProps
     public const double TuneBeat = 60.0 / 168, TuneBars = 8;
     public static double TuneSeconds => TuneBeat * 3 * TuneBars;
 
+    // The tune as the room's music (RACEMOD.CPP scene_music=): a WAV of the game folder's, eight times round (the music player loops the
+    // file; fewer seams). FALSE: not written (its player's sample loop then, InstallTune).
+    public const string TuneFile = "TEMPLE_WALTZ.WAV";
+    private const int TuneFileRounds = 8;
+    public static bool InstallTuneFile(string gameDirectory)
+    {
+        try
+        {
+            var one = Tune();
+            var data = new byte[one.Length * TuneFileRounds];
+            for (var k = 0; k < TuneFileRounds; k++) Buffer.BlockCopy(one, 0, data, k * one.Length, one.Length);
+            using var f = File.Create(Path.Combine(gameDirectory, TuneFile));
+            using var w = new BinaryWriter(f);
+            w.Write("RIFF"u8); w.Write(36 + data.Length); w.Write("WAVE"u8);
+            w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate); w.Write((short)1); w.Write((short)8);
+            w.Write("data"u8); w.Write(data.Length); w.Write(data);
+            return true;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
     public static int InstallTune(string gameDirectory)
     {
         var path = Path.Combine(gameDirectory, "SAMPLES.HQR");

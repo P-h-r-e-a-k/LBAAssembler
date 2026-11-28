@@ -327,10 +327,12 @@ void comportement_1()
         b.Log.Add(propsLine);
         var skeleton = TempleRemodelProps.SkeletonEntity(b.GameDirectory);
         if (props < 0 || skeleton < 0) { b.Log.Add($"the Temple of Bú's remodel left out: no props' entity ({props}) or no skeleton's ({skeleton})"); return; }
-        var tune = TempleRemodelProps.InstallTune(b.GameDirectory);
+        // (the tune the room's music, a file -- RACEMOD.CPP scene_music=; written, its player only plays along, no sample of his own)
+        var tuneFile = TempleRemodelProps.InstallTuneFile(b.GameDirectory);
+        var tune = tuneFile ? -1 : TempleRemodelProps.InstallTune(b.GameDirectory);
         var bats = Temple.TempleHalloween.FlyingRatBody;
         var ratEntity = Lba2EntityTable.Load(b.GameDirectory)?.KindForBody(bats)?.Entity ?? -1;
-        b.Log.Add($"the Temple of Bú's remodel: the xylophone's tune SAMPLES.HQR {tune} ({TempleRemodelProps.TuneSeconds:0.00} s), the flying rat's entity {ratEntity}");
+        b.Log.Add($"the Temple of Bú's remodel: the xylophone's tune {(tuneFile ? $"the room's music, {TempleRemodelProps.TuneFile}" : $"SAMPLES.HQR {tune}")} ({TempleRemodelProps.TuneSeconds:0.00} s), the flying rat's entity {ratEntity}");
 
         SceneActorModel Skeleton(int generic, double x, double z, int y, int beta, bool walkOver = false)
         {

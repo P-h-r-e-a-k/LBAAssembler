@@ -1791,6 +1791,13 @@ static int s_hoverDoor[RACE_MAX_HOVER_DOORS][6], s_nbHoverDoors = 0, s_hoverRoom
 // scene's own music starts as it loads.
 #define RACE_MAX_QUIET 4
 static int s_quiet[RACE_MAX_QUIET], s_nbQuiet = 0;
+// scene_music=<scene> <file> (2026-11-28): a scene's own music a file of the game folder's, played as the music as it loads -- the music's
+// volume, kept going (MUSIC.CPP PlayMusicFile) -- and stopped as he leaves for a scene with none of its own (one with its own starts it
+// over the file anyway). The Temple of Bú's skeleton's xylophone waltz (RaceTrackStory.TempleRemodel), its player's loop of a sample
+// until then: the user, 2026-11-28, "the xylophone as the room's music".
+#define RACE_MAX_SCENE_MUSIC 4
+static int s_sceneMusic[RACE_MAX_SCENE_MUSIC], s_nbSceneMusic = 0, s_sceneMusicOn = -1;
+static char s_sceneMusicFile[RACE_MAX_SCENE_MUSIC][64];
 // far_actor= (DrawFarActors): as far as they are seen, as the far items are (RACE_FAR_ITEMS)
 #define RACE_FAR_ACTOR_REACH 40000.0
 #define RACE_MAX_FAR_ACTORS 8
@@ -5936,6 +5943,19 @@ static void Load(const char *path, int carOnly = 0) {
                     if (s_farActors[k].Island == a->Island && s_farActors[k].Scene == a->Scene && s_farActors[k].Entity == a->Entity &&
                         s_farActors[k].X == a->X && s_farActors[k].Z == a->Z) break;
                 if (k == s_nbFarActors) s_nbFarActors++;
+            }
+        }
+        else if (!strcmp(key, "scene_music")) {
+            int scene = -1;
+            char file[64] = "";
+            if (sscanf(v, "%d %63s", &scene, file) == 2 && scene >= 0) {
+                int k = 0;
+                while (k < s_nbSceneMusic && s_sceneMusic[k] != scene) k++;
+                if (k < RACE_MAX_SCENE_MUSIC) {
+                    s_sceneMusic[k] = scene;
+                    snprintf(s_sceneMusicFile[k], sizeof(s_sceneMusicFile[k]), "%s", file);
+                    if (k == s_nbSceneMusic) s_nbSceneMusic++;
+                }
             }
         }
         else if (!strcmp(key, "quiet_scene") && s_nbQuiet < RACE_MAX_QUIET) {
@@ -24019,6 +24039,28 @@ void RaceMod_ScenePastEdge(void) {
             StopMusic();
             Log_Info("[racemod] quiet_scene: scene %d -- the music stopped", (int)NewCube);
         }
+    // (scene_music=: the scene's own file played as the music -- stopped as he leaves it for a scene with none of its own)
+    {
+        int want = -1;
+        for (int k = 0; k < s_nbSceneMusic; k++)
+            if (NewCube == s_sceneMusic[k]) want = k;
+        if (want >= 0) {
+            char full[ADELINE_MAX_PATH];
+            GetResPath(full, ADELINE_MAX_PATH, s_sceneMusicFile[want]);
+            if (FILE *f = fopen(full, "rb")) {
+                fclose(f);
+                extern void PlayMusicFile(const char *path);
+                PlayMusicFile(full);
+                s_sceneMusicOn = (int)NewCube;
+                Log_Info("[racemod] scene_music: scene %d -- %s", (int)NewCube, full);
+            } else
+                Log_Warn("[racemod] scene_music: scene %d -- %s isn't there", (int)NewCube, full);
+        } else if (s_sceneMusicOn >= 0) {
+            StopMusic();
+            Log_Info("[racemod] scene_music: scene %d left for %d -- its music stopped", s_sceneMusicOn, (int)NewCube);
+            s_sceneMusicOn = -1;
+        }
+    }
     // (the room the hovercraft was left at the door of, loading: its door's variable set again now, before the room's scripts first run --
     // set at the door only, scene 64's own scripts had put Kash's sea cave's 143 back to 0 before he got there, so the cave's raft took
     // itself away and he stood on the water: hover_door_var)
