@@ -27985,6 +27985,9 @@ void RaceMod_Island(S32 island) {
 // Platform's lift spoke to every car that came by and held it there, the user saw it in a test, 2026-10-31.
 S32 RaceMod_Hush(S32 num) {
     if (!CarRacing()) return 0;
+    // (a line said over its speaker's head -- the text's DIAL_SAY: the game goes on while it shows, so it holds no car. The Temple of Bú's
+    // warden shouts at a car going past too fast, 2026-11-28 -- MESSAGE.CPP Dial_IsSayText)
+    { extern S32 Dial_IsSayText(S32 text); if (Dial_IsSayText(num)) return 0; }
     // (the car held by a car ferry, car_ferry='s hold: its people's lines said -- the ticket shown at the gangway from the car)
     if (FerryHolding()) return 0;
     static int saidScene = -1, saidActor = -1, saidText = -1;

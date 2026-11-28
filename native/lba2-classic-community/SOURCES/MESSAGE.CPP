@@ -1714,6 +1714,26 @@ S32 GereFlagDial(S32 text) {
 }
 
 /*-------------------------------------------------------------------------*/
+/* Whether a text of the scene's text file is said over its speaker's head (its attribute's DIAL_SAY: SayMessage, the game going on), read
+   without saying it: RACEMOD.CPP RaceMod_Hush lets those through while Twinsen drives -- the lines that hold the game till a key is
+   pressed are left out then, a shout isn't (the Temple of Bú's warden at a car going past too fast, 2026-11-28). */
+S32 Dial_IsSayText(S32 text) {
+    {
+        U8 *line;
+        S32 size;
+        U8 attribute;
+        if (MapPack_Text(NumCube, text, &line, &size, &attribute))
+            return (attribute & DIAL_SAY) != 0;
+    }
+    if (!BufText)
+        return FALSE;
+    const S32 num = FindText(text);
+    if (num == -1)
+        return FALSE;
+    const U16 offset0 = *(U16 *)(BufText + ((num + 0) * 2L));
+    return (BufText[offset0] & DIAL_SAY) != 0;
+}
+
 S32 GetText(S32 text) {
     U16 offset0;
     U16 offset1;

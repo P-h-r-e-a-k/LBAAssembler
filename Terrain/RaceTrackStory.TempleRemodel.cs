@@ -58,6 +58,9 @@ internal static partial class RaceTrackStory
     {
         SkittleTalk, SkittleDown, WardenSlow, WardenTalk, WardenStrike, GuideTalk, TouristA, TouristB, TouristC, MinerTalk,
         BuAsk, BuYes, BuNo, BuThanks, BuPoor, BuDone, WitnessTalk, WitnessMore, VendorTalk, VendorMore, XyloTalk,
+        // (said over his head as the car goes past -- the text's attribute SayMessage, set by RaceTrackStory.Desert after the lines are
+        // added: the game goes on, so the engine lets it through in the car, MESSAGE.CPP Dial_IsSayText)
+        WardenShout,
     }
     internal static readonly string[][] TempleLines =
     {
@@ -233,6 +236,15 @@ internal static partial class RaceTrackStory
             "¿Te gusta la melodía? La toco en una caja torácica. No la mía: esa la sigo usando. Esta era de un señor muy grande.",
             "Ti piace la melodia? La suono su una cassa toracica. Non la mia: quella la uso ancora. Questa era di un signore molto grosso.",
             "Gostas da música? Toco-a numa caixa torácica. Não a minha: essa ainda a uso. Esta pertencia a um senhor muito grande.",
+        },
+        new[]
+        {
+            "Slow down! Reverent speed!",
+            "Ralentis ! Vitesse respectueuse !",
+            "Langsamer! Andächtiges Tempo!",
+            "¡Más despacio! ¡Velocidad reverente!",
+            "Rallenta! Velocità reverente!",
+            "Abranda! Velocidade reverente!",
         },
     };
 
@@ -433,10 +445,11 @@ stop();
 ");
             }
 
-            // 2. the warden: the car coming, his sign held up high (once a visit); all ten skittles down, his sign waved and game variable 305
-            // set. His words wait for Twinsen on foot -- in his car on the Desert he is racing to the engine, which leaves out what anyone says
-            // to him then (RACEMOD.CPP RaceMod_Hush): talked to, the strike first if there was one (StrikeSaid 1, told 2), "Reverent speed
-            // only" the first time a visit, his grumble after
+            // 2. the warden: the car coming, his sign held up high and a shout over his head (once a visit: the shout is a SayMessage, the
+            // game going on, so the engine lets it through in the car -- RACEMOD.CPP RaceMod_Hush; the user, 2026-11-28); all ten skittles
+            // down, his sign waved and game variable 305 set. His other words wait for Twinsen on foot -- in his car on the Desert he is
+            // racing to the engine, which leaves out what holds the game then: talked to, the strike first if there was one (StrikeSaid 1,
+            // told 2), "Reverent speed only" the first time a visit, his grumble after
             Add(Skeleton(TempleRemodelProps.Warden, WardenAt.X, WardenAt.Z, TempleHallY, WardenAt.Beta), TempleTalker($@"            if (1 == var_cube({StrikeSaid}))
             {{
                 message({Say(TempleLine.WardenStrike)});
@@ -455,6 +468,7 @@ stop();
     {{
         set_var_cube({WardenWarned}, 1);
         set_track(label_1);
+        message({Say(TempleLine.WardenShout)});
     }}
     if (10 <= var_cube({SkittlesDown}))
     {{

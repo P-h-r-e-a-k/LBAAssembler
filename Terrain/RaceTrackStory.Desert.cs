@@ -1300,6 +1300,8 @@ void comportement_1()
         var caseFirst = GroupB.AddLines(gameDirectory, DesertTexts, CaseLines, log, "the case file's (the Desert)");
         // (the Temple of Bú remodelled: the Cup's departure lounge, its skeletons -- RaceTrackStory.TempleRemodel, after its drive's edits)
         var templeFirst = GroupB.AddLines(gameDirectory, DesertTexts, TempleLines, log, "the Temple of Bú's remodel's (the Desert)");
+        // (the warden's shout at a passing car said over his head, the game going on: RaceTrackStory.TempleRemodel)
+        GroupB.MarkSay(gameDirectory, DesertTexts, templeFirst + (int)TempleLine.WardenShout, log, "the Temple of Bú's warden's shout");
         // (won, Baldino takes him to the Esmers' hangar: the freighter to the moon -- RaceTrackStory.Hangar.cs)
         // (and the Temple of Bu's gate on the way: the racing licence, the car driven there -- RaceTrackStory.Licence.cs)
         TempleGate(b, report, scenes.StartScene, Say);

@@ -648,6 +648,29 @@ void comportement_1()
             return first;
         }
 
+        // A text said over its speaker's head, the game going on (its attribute's SayMessage bit, DIAL_SAY 8, for the ordinary line's DIAL_DEF 1;
+        // the voice's resonance bits kept), in every language: the engine lets such a line through while Twinsen drives (MESSAGE.CPP
+        // Dial_IsSayText)
+        public static void MarkSay(string gameDirectory, int file, int id, List<string> log, string whose)
+        {
+            var textPath = Path.Combine(gameDirectory, "TEXT.HQR");
+            var text = HqrArchive.Open(textPath);
+            var languages = Lba2TextBank.Languages(textPath);
+            var hqr = File.ReadAllBytes(textPath);
+            var marked = 0;
+            for (var lang = 0; lang < languages; lang++)
+            {
+                var bank = Lba2TextBank.Load(text, lang, file);
+                var t = bank.Find(id);
+                if (t is null) continue;
+                t.Attribute = (byte)((t.Attribute & ~0x07) | 0x08);
+                hqr = bank.WriteInto(hqr);
+                marked++;
+            }
+            File.WriteAllBytes(textPath, hqr);
+            log.Add($"{whose}: text {id} of text file {file} said over the speaker's head, in {marked} languages");
+        }
+
         // A scene edited and saved: `edit` changes its actors, then gives what it does to the scripts (read with those changes)
         public static void EditScene(SceneStore store, int scene, List<string> log, string what, Func<SceneModel, Action<SceneScripts>> edit)
         {
