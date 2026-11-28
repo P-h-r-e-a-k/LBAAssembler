@@ -14882,6 +14882,15 @@ static int OnTheRoad(const T_RACE_OPPONENT *o, const T_OBJET *t) {
     return 0;
 }
 
+// (a gunner's gun or its Franco in this scene: gunner= -- a hazard of the race stood by the road on purpose, never put out of sight as
+// something in its way: Otringal's two machine guns on their knoll inside the corner were, from the race's GO, the Francos left firing
+// with empty hands -- the user, 2026-11-28: "Our gunners on the corner of our Otringal race track appear to have lost their guns")
+static int IsGunnerActor(S32 a) {
+    for (int i = 0; i < s_nbGunners; i++)
+        if (s_gunners[i].Scene == (S32)NumCube && (s_gunners[i].Gun == a || s_gunners[i].Franco == a)) return 1;
+    return 0;
+}
+
 static void RoadKeep(void) {
     const T_RACE_OPPONENT *o = Guide();
     if (!o || CubeMode != CUBE_EXTERIEUR) return;
@@ -14903,7 +14912,7 @@ static void RoadKeep(void) {
             continue;
         }
         if (s_roadKeep[a].Hidden) { t->Flags = (t->Flags | INVISIBLE) & ~(U32)CHECK_OBJ_COL; continue; }
-        if ((t->Flags & RACE_BUILD_ACTOR) == RACE_BUILD_ACTOR || IsRaceCar(a) || (t->Flags & INVISIBLE) || (t->WorkFlags & OBJ_DEAD) || t->Obj.Y < -5000 || t->Obj.Body.Num < 0) continue;
+        if ((t->Flags & RACE_BUILD_ACTOR) == RACE_BUILD_ACTOR || IsRaceCar(a) || IsGunnerActor(a) || (t->Flags & INVISIBLE) || (t->WorkFlags & OBJ_DEAD) || t->Obj.Y < -5000 || t->Obj.Body.Num < 0) continue;
         if (!s_trial && RacesToday(t)) {
             Log_Info("[racemod] actor %d of scene %d is racing today: out of sight", (int)a, (int)NumCube);
             s_roadKeep[a].Hidden = (int)(t->Flags & (INVISIBLE | CHECK_OBJ_COL)) + 1;
