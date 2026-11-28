@@ -35,8 +35,11 @@ internal static partial class CitadelProps
     {
         var m = new CarMesh(name, new[] { -1 });
         m.Light = 0.8f;
-        // the hull: from under the water up to the deck, narrowing a little at the bow and the stern
-        m.Box(0, new Vector3(0, (FerryDeck - 260) / 2f - 130, 0), new Vector3(2 * FerryHalfWide, FerryDeck - 260 + 260, 2 * FerryHalfLong), FerryHull);
+        // the hull: from under the water (-260) up to the deck plate's underside (FerryDeck - 30, the plate below), its sides closed all
+        // the way up -- it stopped 245 short of the plate, a slot under the deck's edge that showed its dark top as a face missing from
+        // low angles (the user, 2026-11-28: "One of the ferry faces in OpenGL isn't drawn from certain angles")
+        float hullLow = -260, hullTop = FerryDeck - 30;
+        m.Box(0, new Vector3(0, (hullLow + hullTop) / 2f, 0), new Vector3(2 * FerryHalfWide, hullTop - hullLow, 2 * FerryHalfLong), FerryHull);
         m.Box(0, new Vector3(0, -60, 0), new Vector3(2 * FerryHalfWide - 120, 120, 2 * FerryHalfLong - 120), FerryHullDark);
         // the deck plate, its edges a band of the hull's darker red
         m.Box(0, new Vector3(0, FerryDeck - 15, 0), new Vector3(2 * FerryHalfWide - 40, 30, 2 * FerryHalfLong - 40), FerryDeckColour);

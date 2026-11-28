@@ -35,6 +35,19 @@ internal static partial class RaceTrackStory
     private static readonly int[] FerryDeckBox = { -(Citadel.CitadelProps.FerryHalfWide + Citadel.CitadelProps.FerryRamp), -Citadel.CitadelProps.FerryHalfLong + 200,
         Citadel.CitadelProps.FerryHalfWide + Citadel.CitadelProps.FerryRamp, Citadel.CitadelProps.FerryHouseFrom - 100 };
 
+    // The car ferry's actor, drawn against the ground pixel by pixel (OBJ_ZBUFFER, 1 << 20: "affiche objet en ZBuffer, extérieur only"),
+    // as the game's own hovercraft it stands in for is. Without it the software renderer puts the ground back over an actor wherever the
+    // ground is nearer than the actor's one depth -- right for a body a cell across, but the ferry is ten cells long: the sea just behind
+    // its near side is nearer than its middle, so the sea was laid over the hull and the deck floated on the water (the user, 2026-11-28:
+    // "Half of the boat seems to not be rendering correctly ... This is with software rendering"). OpenGL tests every pixel anyway.
+    private const uint ObjZBuffer = 1u << 20;
+    private static SceneActorModel FerryActor(int generic, int x, int y, int z, int beta)
+    {
+        var a = Citadel.CitadelProps.Actor(generic, x, y, z, beta);
+        a.Flags |= ObjZBuffer;
+        return a;
+    }
+
     // The race file's lines (the story's file: read for every island)
     internal static IEnumerable<string> FerryLines()
     {
@@ -162,7 +175,7 @@ cam_follow(0);
         edit(FerryScene, "the car ferry at Citadel's quay: its deck in the hovercraft's place (RACEMOD.CPP car_ferry=), the ticket shown to Mr. Paul from the car, driven aboard -- held, the bars, the crossing; back from the Desert in the car, held till docked", model =>
         {
             var ferry = model.Actors.ElementAtOrDefault(CitadelFerry) ?? throw new NotTheGames($"no ferry (actor {CitadelFerry})");
-            var deck = Citadel.CitadelProps.Actor(Citadel.CitadelProps.CarFerry, ferry.X, ferry.Y, ferry.Z, ferry.Beta);
+            var deck = FerryActor(Citadel.CitadelProps.CarFerry, ferry.X, ferry.Y, ferry.Z, ferry.Beta);
             var deckEdit = add(model, deck, $@"void comportement_0()
 {{
     if ({open} || 7 == var_game(59))
@@ -216,7 +229,7 @@ pos_point(15);");
         edit(SeaScene, "the car ferry at sea (out): its deck in the hovercraft's place, Twinsen in his car on it (RACEMOD.CPP car_ferry=), on to the quay in it", model =>
         {
             var ferry = model.Actors.ElementAtOrDefault(SeaFerry) ?? throw new NotTheGames($"no ferry (actor {SeaFerry})");
-            var deckEdit = add(model, Citadel.CitadelProps.Actor(Citadel.CitadelProps.CarFerry, ferry.X, ferry.Y, ferry.Z, ferry.Beta), "void comportement_0()\n{\n}\n");
+            var deckEdit = add(model, FerryActor(Citadel.CitadelProps.CarFerry, ferry.X, ferry.Y, ferry.Z, ferry.Beta), "void comportement_0()\n{\n}\n");
             return scripts =>
             {
                 deckEdit(scripts);
@@ -248,7 +261,7 @@ if (3 == var_game(59))");
         edit(SeaBack, "the car ferry at sea (back): its deck in the hovercraft's place, Twinsen in his car on it (RACEMOD.CPP car_ferry=), on to Citadel's quay in it", model =>
         {
             var ferry = model.Actors.ElementAtOrDefault(SeaBackFerry) ?? throw new NotTheGames($"no ferry (actor {SeaBackFerry})");
-            var deckEdit = add(model, Citadel.CitadelProps.Actor(Citadel.CitadelProps.CarFerry, ferry.X, ferry.Y, ferry.Z, ferry.Beta), "void comportement_0()\n{\n}\n");
+            var deckEdit = add(model, FerryActor(Citadel.CitadelProps.CarFerry, ferry.X, ferry.Y, ferry.Z, ferry.Beta), "void comportement_0()\n{\n}\n");
             return scripts =>
             {
                 deckEdit(scripts);
@@ -321,7 +334,7 @@ invisible(1);
         {
             ShiftBerth(model);
             var ferry = model.Actors.ElementAtOrDefault(DesertFerry) ?? throw new NotTheGames($"no ferry (actor {DesertFerry})");
-            var deckEdit = add(model, Citadel.CitadelProps.Actor(Citadel.CitadelProps.CarFerryTall, ferry.X, ferry.Y, ferry.Z, ferry.Beta), "void comportement_0()\n{\n}\n");
+            var deckEdit = add(model, FerryActor(Citadel.CitadelProps.CarFerryTall, ferry.X, ferry.Y, ferry.Z, ferry.Beta), "void comportement_0()\n{\n}\n");
             return scripts =>
             {
                 deckEdit(scripts);
