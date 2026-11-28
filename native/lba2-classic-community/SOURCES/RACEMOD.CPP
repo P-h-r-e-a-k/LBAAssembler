@@ -1203,6 +1203,11 @@ static S32 s_ferryStillSince = 0;
 static int s_ferryArriveFrames = 0;
 static int s_ferryArrived = 0, s_ferryHoldWas = 0;   // (come in on its deck in this scene; the hold last frame: arrive z at its release)
 static int s_ferryStillFrames = 0;                  // (frames the ferry has stood still, no crossing under way: FerryFrame's docking)
+// (the car locked to the deck through the crossing: FerryLock -- its spot and heading in the ferry's own frame, the scene it was taken in,
+// Twinsen's move and fallable flag to give back)
+static int s_ferryLock = 0, s_ferryLockScene = -1, s_ferryLockMove = 0, s_ferryLockFallable = 0;
+static double s_ferryLockX = 0, s_ferryLockZ = 0;
+static S32 s_ferryLockBeta = 0;
 #define RACE_FERRY_SETTLE_FRAMES 25                 // (still this long: docked)
 #define RACE_FERRY_SETTLE_MAX 400                   // (a ferry this far over the sea's level, docked, is set down to it)
 // plaque=<var> <value> <title> and its plaque_row=<name> <time> lines (the story's file): a list on a panel in the screen's middle while
@@ -1216,6 +1221,7 @@ static T_RACE_PLAQUE s_plaques[RACE_MAX_PLAQUES];
 static int s_nbPlaques = 0, s_plaqueOn = -1, s_plaqueKeysWere = 1, s_plaqueEat = 0;
 static U32 s_plaqueInput = 0;
 static void FerryFrame(S32 now);
+static void FerryLock(const T_RACE_FERRY *f, T_OBJET *ferry, T_OBJET *hero, int inCar);
 static int FerryHolding(void);
 // (on_foot=: out of the car to explore -- the Temple of Bú's secret party; OnFoot, RaceMod_FilterInput)
 static int s_onFoot = 0;                   // on_foot=
@@ -19042,6 +19048,38 @@ int RaceMod_Cars(char lines[][96], int most) {
 static int s_edgeX = 0, s_edgeZ = 0;       // the hero's last move held him at the cube's edge in x, in z (RaceMod_EdgeHeld)
 void RaceMod_EdgeHeld(S32 outX, S32 outZ) { s_edgeX = outX != 0; s_edgeZ = outZ != 0; }
 
+// Where the carry would put the car in the next cube (cube-local x, z; its height y), no box of that cube's decors there -- with
+// RACE_EDGE_DECOR_GAP round it for the car's own size. A decor belongs to one cube and only that cube's actors bump into it: a building
+// whose wall stands on the edge is nothing to a car on the other side, which drove up to the edge through it as seen and was carried into
+// the building (the Emerald Moon, the user, 2026-11-28: "Twinsen's car seems to have clipped through the wall of the building" -- cube
+// (8,8) to (8,7), at (13406,1205,32512), inside decor 0's box, x 8976-14726 z 26517-32767). Refused, the car stays held at the edge: the
+// building's wall from this side too. The next cube read as the horizon reads its neighbours (TERRAIN.CPP DrawHorizon2ZBuf: LoadCube,
+// then the current cube again).
+#define RACE_EDGE_DECOR_GAP 200
+static int EdgeLandingFree(int qx, int qz, S32 x, S32 y, S32 z) {
+    if (qx < 0 || qz < 0 || qx > 15 || qz > 15) return 1;
+    int freeSpot = 1, hit = -1;
+    if (LoadCube(qx, qz)) {
+        for (S32 i = 0; i < NbObjDecors && freeSpot; i++) {
+            const T_DECORS *d = &ListDecors[i];
+            if (d->YMax <= d->YMin) continue;   // (no box: nothing bumps into it)
+            if (x > d->XMin - RACE_EDGE_DECOR_GAP && x < d->XMax + RACE_EDGE_DECOR_GAP && z > d->ZMin - RACE_EDGE_DECOR_GAP &&
+                z < d->ZMax + RACE_EDGE_DECOR_GAP && y + RACE_EDGE_DECOR_GAP > d->YMin && y < d->YMax) {
+                freeSpot = 0;
+                hit = (int)i;
+            }
+        }
+    }
+    if (!LoadCube(CurrentCubeX, CurrentCubeY)) InitSeaCube();
+    static S32 s_saidAt = 0;
+    if (!freeSpot && TimerRefHR - s_saidAt >= 2000) {
+        s_saidAt = TimerRefHR;
+        Log_Info("[racemod] the car held at the edge of cube (%d,%d): over it, at (%d,%d,%d) in cube (%d,%d), its decor %d's box -- not carried into it",
+                 (int)CurrentCubeX, (int)CurrentCubeY, (int)x, (int)y, (int)z, qx, qz, hit);
+    }
+    return freeSpot;
+}
+
 // A car that has just come into a scene isn't taken straight back into the one it left (OBJECT.CPP GereZoneChangeCube, RaceMod_EdgeCross)
 // for RACE_BACK_MS. A cube change puts it a cell on -- from half a brick inside the cube it leaves to half a brick inside the next -- and
 // an opponent's car just ahead pushed it back over the edge, into the other scene, which put it a cell on again: scene to scene and back
@@ -19124,6 +19162,8 @@ void RaceMod_EdgeCross(void) {
     // keeps it short of that took it over and its rail straight back -- a scene change a frame, along the Emerald Moon's straight, its rail
     // a quarter cell short of the cube's edge, 2026-10-12)
     if (!RailAllows(qx * 32768.0 + x, qz * 32768.0 + z, hero->Obj.Y)) return;
+    // (... nor into a building of the next cube: EdgeLandingFree)
+    if (!EdgeLandingFree(qx, qz, x, hero->Obj.Y, z)) return;
     if (!RaceMod_CubeChangeAllowed(scene)) return;
     GoToScene(scene, x, hero->Obj.Y, z);
     Log_Info("[racemod] the car held at the edge of cube (%d,%d) with no zone over it: into cube (%d,%d), scene %d, at (%d,%d,%d)",
@@ -25524,6 +25564,57 @@ static void FerryFrame(S32 now) {
             ListVarGame[f->AboardVar] = want;
             Log_Info("[racemod] car ferry (scene %d, actor %d): the car %s", (int)NumCube, f->Ferry, want ? "aboard, standing on its deck" : "off its deck");
         }
+    }
+    FerryLock(f, ferry, hero, inCar);
+}
+
+// The car locked to the deck for the whole crossing (the user, 2026-11-28: "We need to assign Twinsen <noMove> whilst he's on the ferry
+// from the moment the cutscene starts, to the moment the cutscene ends on the island he arrives on" -- after "Twinsen's car also slipped
+// off and drowned at one point during the cut scene"). The hold (car_ferry='s hold variable, set as the departure's cut-scene starts and let
+// go once docked at the far quay) only stopped the car's drive: the car stayed a free body the ferry carried while it measured as aboard,
+// and a frame it didn't -- the ferry turning, the car a little high -- the ferry sailed on from under it. Held, the car's spot on the deck
+// is taken once in each of the crossing's scenes (in the ferry's own frame, after a scene's arrival has put it in its car on the deck) and
+// it is put back there every frame: on the deck's floor, turned as the ferry turns, NO_MOVE, no speed, not fallable. Let go, Twinsen's
+// move and fallable flag are given back. On foot the game's own crossing hides him aboard, as ever.
+static void FerryLock(const T_RACE_FERRY *f, T_OBJET *ferry, T_OBJET *hero, int inCar) {
+    const int hold = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0;
+    const int arriving = f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1;
+    if (!hold || !inCar) {
+        if (s_ferryLock) {
+            if (hero->Move == NO_MOVE) hero->Move = s_ferryLockMove;
+            if (s_ferryLockFallable) hero->Flags |= OBJ_FALLABLE;
+            s_ferryLock = 0; s_ferryLockScene = -1;
+            Log_Info("[racemod] car ferry (scene %d): the crossing over -- the car let go at (%d,%d,%d)", (int)NumCube, (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z);
+        }
+        return;
+    }
+    if (arriving) return;   // (the scene's arrival puts him in his car on the deck first: FerryFrame)
+    const double fx = ferry->Obj.X, fz = ferry->Obj.Z, a = ferry->Obj.Beta * 2 * 3.14159265358979 / 4096;
+    if (!s_ferryLock || s_ferryLockScene != (S32)NumCube) {
+        if (!s_ferryLock || hero->Move != NO_MOVE) {
+            s_ferryLockMove = hero->Move;
+            s_ferryLockFallable = (hero->Flags & OBJ_FALLABLE) != 0;
+        }
+        if (FerryOnDeck(f, fx, fz, ferry->Obj.Beta, hero->Obj.X, hero->Obj.Z))
+            FerryLocal(fx, fz, ferry->Obj.Beta, hero->Obj.X, hero->Obj.Z, &s_ferryLockX, &s_ferryLockZ);
+        else
+            s_ferryLockX = s_ferryLockZ = 0;   // (off the deck as the crossing began: its middle)
+        s_ferryLockBeta = ((S32)hero->Obj.Beta - (S32)ferry->Obj.Beta) & 4095;
+        s_ferryLock = 1; s_ferryLockScene = (S32)NumCube;
+        Log_Info("[racemod] car ferry (scene %d, actor %d): the car locked to its deck at (%.0f,%.0f) in the ferry's frame, no move till docked",
+                 (int)NumCube, f->Ferry, s_ferryLockX, s_ferryLockZ);
+    }
+    hero->Obj.X = (S32)lround(fx + s_ferryLockX * cos(a) + s_ferryLockZ * sin(a));
+    hero->Obj.Z = (S32)lround(fz - s_ferryLockX * sin(a) + s_ferryLockZ * cos(a));
+    hero->Obj.Y = ferry->Obj.Y + f->DeckY;
+    const S32 beta = ((S32)ferry->Obj.Beta + s_ferryLockBeta) & 4095;
+    if (hero->Obj.Beta != beta) { hero->Obj.Beta = beta; ClearRealAngle(hero); }
+    hero->Move = NO_MOVE;
+    hero->Flags &= ~OBJ_FALLABLE;
+    hero->WorkFlags &= ~FALLING;
+    if (Comportement == C_BUGGY) {
+        S_BUGGY *ptb = &ListBuggy[0];
+        ptb->Cube = NumCube; ptb->X = hero->Obj.X; ptb->Y = hero->Obj.Y; ptb->Z = hero->Obj.Z; ptb->Beta = hero->Obj.Beta; ptb->Speed = 0; ptb->SpeedInc = 0;
     }
 }
 
