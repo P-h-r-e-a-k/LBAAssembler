@@ -1496,7 +1496,10 @@ void AffOneCar(S32 x, S32 y, char c, S32 coul) {
             if (!QuickMessage)
 #endif
             {
-                ColorFont(BLACK);
+                // (the shadow: over the GPU renderer's frame index 0 is see-through wherever the overlay isn't opaque -- the found
+                // object's text, whose turning object redraws the scene and lets the box's plate go each frame: its shadows showed the
+                // bright scene, white under the letters (the user, 2026-11-28). The palette's other black there: FLOW_A.CPP)
+                ColorFont(GpuOverlay_Ink(BLACK));
                 CarFont(x + 2, y + 4, c);
             }
 
