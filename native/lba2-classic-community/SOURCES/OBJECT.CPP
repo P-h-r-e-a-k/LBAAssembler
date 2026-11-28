@@ -1322,6 +1322,13 @@ void LoadFile3dObjects() {
 // FlagChgCube == 1 : zone de chg cube recupere pos relative
 // FlagChgCube == 2 : instruction chg cube positionne sur saved StartPos
 
+// A cut-scene with a destination cube skipped by the menu key (ResetCinemaMode) goes there with no FlagChgCube -- the scene's own start,
+// as a new game's -- so the arrival's autosave and the race game's story save (AffScene) never ran: a ferry's crossing skipped from
+// Otringal to Celebration Island left both at Otringal, and the story's Continue after a game over there went back to Otringal (the user,
+// 2026-11-28). The destination asked for, and whether this change arrived in it (not a load): it saves as any other scene change.
+static S32 CinemaSkipCube = -1;
+static S32 CinemaSkipArrived = 0;
+
 void ChangeCube() {
     T_OBJET *ptrobj = &ListObjet[NUM_PERSO];
     S32 oldcube;
@@ -1629,6 +1636,12 @@ void ChangeCube() {
 
     LastValidePos = ValidePos = FALSE;
     ptrobj->CarryBy = -1;
+
+    // (a skipped cut-scene's destination reached: saved as a scene change -- CinemaSkipCube)
+    if (CinemaSkipCube >= 0) {
+        CinemaSkipArrived = (NumCube == CinemaSkipCube AND !FlagLoadGame);
+        CinemaSkipCube = -1;
+    }
 }
 
 /*══════════════════════════════════════════════════════════════════════════*
@@ -5000,6 +5013,7 @@ void ResetCinemaMode(void) {
     {
         NumCube = -1; // pour forcer le changement de cube
         NewCube = CinemaMode;
+        CinemaSkipCube = CinemaMode;
         CinemaMode = FALSE;
 
         if (!FlagFade)
@@ -6727,7 +6741,7 @@ startaffscene:
         break;
     }
 
-    if (FlagChgCube) {
+    if (FlagChgCube OR CinemaSkipArrived) {
         // Autosave on every scene (cube) transition, as the retail game did --
         // a fresh autosave.lba checkpoint so a crash or quit-without-saving
         // doesn't drop the player back to a much older current.lba. Skipped for
@@ -6742,6 +6756,7 @@ startaffscene:
         }
 
         FlagChgCube = 0;
+        CinemaSkipArrived = 0;
     }
     // (a race-track mod's lift asked for its scene change inside this frame: its flag back, RACEMOD.CPP)
     { extern void RaceMod_ArmCubeChange(void); RaceMod_ArmCubeChange(); }
