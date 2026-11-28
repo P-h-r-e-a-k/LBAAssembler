@@ -252,6 +252,11 @@ static U32 s_spritePenY = 0;
 static U32 s_spriteRowH = 0;
 static S32 s_spriteAtlasDirty = 0;
 static const void *s_uploadedSpriteAtlas = NULL;
+/* The page's contents, numbered: Common_ResetSpriteAtlas clears the page and moves to the next number, and a one-colour cell
+   (Common_InkCell) lives as long as the page it was packed into. */
+static U32 s_spriteAtlasGen = 1;
+static GpuBrickRect s_inkCell[256];
+static U32 s_inkCellGen[256];
 
 /* ── Screen-space mapping ───────────────────────────────────────────────── */
 
@@ -521,6 +526,7 @@ static void Common_UploadSprites(void) {
 // pending quads still reference the old texels.
 static void Common_ResetSpriteAtlas(void) {
     GpuRenderer_FlushBatch();
+    s_spriteAtlasGen++;
     if (s_spriteAtlasData == NULL) {
         s_spriteAtlasData = (U8 *)malloc(GPU_SPRITE_ATLAS_W *
                                          GPU_SPRITE_ATLAS_H * 2);
@@ -576,6 +582,32 @@ static void Common_ShelfCommit(U32 w, U32 h) {
         s_spriteRowH = h;
     }
     s_spriteAtlasDirty = 1;
+}
+
+/* A 2x2 cell of one palette index (index 0 see-through), packed once a page and shared by every flow dot and run of that colour
+   (GpuRenderer_DrawFlowDot, GpuRenderer_DrawRun). A new cell dirties the page and Common_UploadSprites sends the whole page
+   (8 MB), so a cell a dot or a run sent it once each: a handbrake slide's tyre smoke, thousands of runs, took 60-140 ms a frame. */
+static S32 Common_InkCell(U8 coul, GpuBrickRect *outRect) {
+    S32 row;
+    if (s_spriteAtlasData != NULL && s_inkCellGen[coul] == s_spriteAtlasGen) {
+        *outRect = s_inkCell[coul];
+        return TRUE;
+    }
+    if (!Common_ShelfReserve(2, 2, outRect)) {
+        return FALSE;
+    }
+    for (row = 0; row < 2; row++) {
+        U8 *dstRow = s_spriteAtlasData + (((U32)outRect->y + (U32)row) * GPU_SPRITE_ATLAS_W + (U32)outRect->x) * 2;
+        S32 col;
+        for (col = 0; col < 2; col++) {
+            dstRow[col * 2] = coul;
+            dstRow[col * 2 + 1] = (coul != 0) ? 1 : 0;
+        }
+    }
+    Common_ShelfCommit(2, 2);
+    s_inkCell[coul] = *outRect;
+    s_inkCellGen[coul] = s_spriteAtlasGen;
+    return TRUE;
 }
 
 // Shelf-packs one sprite into the page, or returns the cached rect. The
@@ -1531,21 +1563,9 @@ S32 GpuRenderer_DrawFlowDot(S32 x, S32 y, U8 coul, U16 zoTop, U16 zoBot) {
     if (x >= ClipXMax || x < ClipXMin || y >= ClipYMax || y < ClipYMin) {
         return 1;
     }
-    if (!Common_ShelfReserve(2, 2, &rect)) {
+    if (!Common_InkCell(coul, &rect)) {
         return 0;
     }
-    for (row = 0; row < 2; row++) {
-        U8 *dstRow = s_spriteAtlasData +
-                     (((U32)rect.y + (U32)row) * GPU_SPRITE_ATLAS_W +
-                      (U32)rect.x) *
-                         2;
-        S32 col;
-        for (col = 0; col < 2; col++) {
-            dstRow[col * 2] = coul;
-            dstRow[col * 2 + 1] = (coul != 0) ? 1 : 0;
-        }
-    }
-    Common_ShelfCommit(2, 2);
 
     Common_UploadPalette();
     Common_UploadSprites();
@@ -1626,7 +1646,6 @@ S32 GpuRenderer_DrawFlowDot(S32 x, S32 y, U8 coul, U16 zoTop, U16 zoBot) {
 S32 GpuRenderer_DrawRun(S32 x0, S32 x1, S32 y, U8 coul, U16 zo) {
     GpuBrickRect rect;
     GpuVertex *v;
-    S32 row;
     S32 x;
 
     if (!s_active || Log == NULL || TabOffLine == NULL || coul == 0 || x1 < x0) {
@@ -1635,18 +1654,9 @@ S32 GpuRenderer_DrawRun(S32 x0, S32 x1, S32 y, U8 coul, U16 zo) {
     if (y < 0 || y >= (S32)s_resY || x0 < 0 || x1 >= (S32)s_resX) {
         return 0;
     }
-    if (!Common_ShelfReserve(2, 2, &rect)) {
+    if (!Common_InkCell(coul, &rect)) {
         return 0;
     }
-    for (row = 0; row < 2; row++) {
-        U8 *dstRow = s_spriteAtlasData +
-                     (((U32)rect.y + (U32)row) * GPU_SPRITE_ATLAS_W + (U32)rect.x) * 2;
-        dstRow[0] = coul;
-        dstRow[1] = 1;
-        dstRow[2] = coul;
-        dstRow[3] = 1;
-    }
-    Common_ShelfCommit(2, 2);
 
     Common_UploadPalette();
     Common_UploadSprites();
