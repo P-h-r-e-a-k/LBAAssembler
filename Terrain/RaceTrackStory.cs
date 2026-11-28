@@ -414,7 +414,8 @@ internal static partial class RaceTrackStory
     // the lava lake is the island before the statue rises, as it is when Twinsen meets him). There he races as the one to beat, three laps.
     // Out of his car after the race, the seller tells him what he saw if he won, or laughs at him if not, and he is back by the dock (scene
     // 95's start); a race lost, the challenge stands.
-    private enum Seller { Challenge, Beaten, Rematch }
+    // (Photo: the black car's photo, once he has told what he saw on Island CX -- its case file's page, RaceTrackStory.CaseFile)
+    private enum Seller { Challenge, Beaten, Rematch, Photo }
     private static readonly string[][] SellerLines =
     {
         new[]
@@ -443,6 +444,15 @@ internal static partial class RaceTrackStory
             "¡Ja! No eres lo bastante rápido, amigo. Ven a buscarme a mi puesto si quieres la revancha.",
             "Ah! Non abbastanza veloce, amico. Vieni a trovarmi alla mia bancarella se vuoi la rivincita.",
             "Ah! Não foste rápido que chegue, amigo. Vem ter comigo à minha banca se quiseres a desforra.",
+        },
+        new[]
+        {
+            "And that black car everyone asks about? I took its picture as it came off the shuttle. Here, keep it, nobody buys that one. See the sticker on the bumper? Fuel from the refinery on the Island of the Francos.",
+            "Et cette voiture noire dont tout le monde parle ? Je l'ai prise en photo quand elle est descendue de la navette. Tenez, gardez-la, personne ne l'achète. Vous voyez l'autocollant sur le pare-chocs ? Du carburant de la raffinerie de l'île des Francos.",
+            "Und dieser schwarze Wagen, nach dem alle fragen? Den habe ich fotografiert, als er aus der Fähre kam. Hier, behalt das Bild, das kauft sowieso keiner. Siehst du den Aufkleber auf der Stoßstange? Treibstoff von der Raffinerie auf der Insel der Francos.",
+            "¿Y ese coche negro por el que pregunta todo el mundo? Le hice una foto cuando bajó de la lanzadera. Toma, quédatela, nadie la compra. ¿Ves la pegatina del parachoques? Combustible de la refinería de la isla de los Francos.",
+            "E quell'auto nera di cui chiedono tutti? L'ho fotografata quando è scesa dalla navetta. Tieni, prendila, tanto nessuno la compra. Vedi l'adesivo sul paraurti? Carburante della raffineria dell'isola dei Francos.",
+            "E aquele carro preto de que toda a gente fala? Tirei-lhe uma fotografia quando saiu do vaivém. Toma, fica com ela, ninguém a compra. Vês o autocolante no para-choques? Combustível da refinaria da ilha dos Francos.",
         },
     };
     // (the seller is the game's actor 5 of scene 95, entity 213; a track's build that took the others off the road renumbered him)
@@ -587,6 +597,11 @@ internal static partial class RaceTrackStory
                 message_obj(0, 7);
                 message(172);
                 set_holo_pos({RickArrow});
+                if (0 == var_game({ClueSeller}))
+                {{
+                    message({Id(Seller.Photo)});
+                    {Clue(ClueSeller)}
+                }}
             }}" + seller[to..];
             scripts.SetText(sellerActor, ScriptKind.Life, seller);
             var built = scripts.Build();

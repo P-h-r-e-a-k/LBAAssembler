@@ -871,8 +871,11 @@ added to Mr. Paul's prize, and the two pages' pictures.
    25/125/225 of file 2. Used from the inventory (race file `case_file=25`; PERSO.CPP, in the car too) it opens RACEGAME.CPP
    RaceGame_CaseFile, a page a clue from the game folder's CASEFILE.TXT. Each page is found once its variable is 1, set where the line
    is said: 310 Citadel (set at the handover), 312 Moya's oil, 311 the Temple of Bú's witness, 313 HAL's log, 314 Otringal's marshal,
-   315 Lyra's Sup coins, 316 Rick's casino night, 317 Johnny Rocket's shuttle. 310-329 are the case file's. Chapters 6 and 7 have no
-   clue yet (drafts for the user). Console `ui casefile <png>` opens it for a test.
+   315 Lyra's Sup coins, 316 Rick's casino night, 317 Johnny Rocket's shuttle, 318 Celebration's souvenir seller's photo (chapter 6,
+   his talk once beaten, after his Island CX lines: Seller.Photo), 319 the Francos' refinery night watchman (chapter 7: a light gray
+   Franco guard with a tool, entity 57 body 94 -- not entity 56, which the island's soldier retirement takes; on the deck 13 cells
+   before the start line, added after the chapter's other people so their actor numbers stand). 310-329 are the case file's.
+   Console `ui casefile <png>` opens it for a test. Tests: steps/nov28clues/01_seller_photo, 02_watchman.
 
    The masked driver's car is past the finish again, and drives off.
 9. **To the moon.** Baldino:
@@ -894,6 +897,8 @@ added to Mr. Paul's prize, and the two pages' pictures.
    - **The traffic warden** (body 61, a tabard, a SLOW lollipop sign) at the corridor's end: the car near, he holds the sign up; talked
      to, the strike first if there was one ("STRIKE! All ten at once!", 1094), "Reverent speed only, please!" (1092, once a visit), his
      grumble after (1093). (Said to Twinsen on foot: in the car on the Desert he counts as racing, and RaceMod_Hush leaves lines out.)
+     As the car passes he shouts "Slow down! Reverent speed!" (1112) over his head, once a visit: a SayMessage (the text's attribute
+     DIAL_SAY, set by GroupB.MarkSay), which holds no car, so RaceMod_Hush lets it through (MESSAGE.CPP Dial_IsSayText; 2026-11-28).
    - **The tour:** the guide (body 62, a cap, a flag; 1095) and three tourists in sun hats (63-65; 1096-1098) round the game's statue
      of Bú in the east hall.
    - **The miner** (body 68, a miner's helmet) sat in the game's minecart, stranded where the rails were (1099). The cart's own life is
@@ -913,8 +918,10 @@ added to Mr. Paul's prize, and the two pages' pictures.
    - **Halloween pieces:** fire bowls by the corridor's end (walked through) and by Bú, cobwebs in two corners, two flying rats (entity
      23's body 60: twice the size, shaded) circling under the roof.
    - **The music:** a skeleton (body 67, two mallets) playing a ribcage xylophone in the west hall (1110). His tune -- a skeleton's waltz
-     on bones, 8.6 s, made by the build (TempleRemodelProps.Tune) and put at SAMPLES.HQR's end -- plays from his track, round and round;
-     the scene's own music is stopped (`quiet_scene=10`).
+     on bones, 8.6 s, made by the build (TempleRemodelProps.Tune) -- is the room's music since 2026-11-28: TEMPLE_WALTZ.WAV in the game
+     folder (eight times round), race file `scene_music=10 TEMPLE_WALTZ.WAV` (RACEMOD.CPP; MUSIC.CPP PlayMusicFile: the music's volume,
+     kept going), stopped as he leaves for a scene with no music of its own; the scene's own music is stopped first (`quiet_scene=10`).
+     He plays along (no sample of his own; the old sample loop only if the file can't be written).
 
 **Flags:** Q_PAGES (215), item 30; STRIKE_VAR (305), BU_LUCK (306), CASE_FILE_DESERT (311).
 

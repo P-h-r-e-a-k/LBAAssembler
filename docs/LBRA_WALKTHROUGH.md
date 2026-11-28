@@ -679,7 +679,8 @@ through at night, slow, like it was looking for something."
 **Zoe** (2026-11-28): "A black car with no plates, oil on the track... Here, Twinsen, my old folder. Write down everything you find out
 about that car. Sooner or later it'll all make sense." **Found:** The black car's case file. Use it from the inventory, in the car too:
 a page a clue, Left/Right to turn. Its first pages are Citadel's car past the finish and Moya's oil; later ones fill in as people tell
-Twinsen about the black car (the Temple of Bú's skeleton witness, HAL's log, Otringal's marshal, Lyra, Rick and Johnny Rocket).
+Twinsen about the black car (the Temple of Bú's skeleton witness, HAL's log, Otringal's marshal, Lyra, Rick and Johnny Rocket,
+Celebration's souvenir seller, the Francos' refinery night watchman).
 
 **9. To the moon.**
 
@@ -692,13 +693,14 @@ through it to the Esmers' hangar (and can walk in on foot any time). Inside the 
 - **The skeleton skittles.** Ten small skeletons stand in a triangle at the end of the wooden corridor. Drive through them and they fall
   in a heap, then pull themselves together. Knock all ten down at once for a strike. (On foot: "We're the temple skittles! Go on, drive
   through us. We always pull ourselves together.")
-- **The traffic warden** with his SLOW sign: "Reverent speed only, please! This is a temple, not a racetrack!"
+- **The traffic warden** with his SLOW sign: "Reverent speed only, please! This is a temple, not a racetrack!" Drive past him and he
+  holds the sign up high and shouts over his head: "Slow down! Reverent speed!" (the car isn't stopped).
 - **The tour guide and the tourists** in sun hats round Bú's old statue; **the miner** stuck in his cart since the rails were floored.
 - **Bú, patron of racers**, in a racing helmet and chequered scarf: leave five Kashes in his bowl for luck -- the Emerald Moon's race
   starts with a golden Gazogem in the item box.
 - **The witness** by the last hall, holding his skull: "A black car came through here! Went by so fast my skull fell off." (A clue for
   the black car's file.)
-- **The souvenir stall**, and **the xylophonist** playing the temple's tune on a ribcage.
+- **The souvenir stall**, and **the xylophonist** playing the temple's tune on a ribcage: his waltz is the temple's music.
 
 The Esmers' freighter takes Twinsen and his car to the Emerald Moon. (Baldino stays on Twinsun: he isn't on the moon at all.)
 
@@ -904,6 +906,10 @@ know a pair of glasses when I see one. And it ran on gazogem, the kind from the 
 
 **Lyra:** "The Francos' refinery? That's our next stop anyway. The ship leaves now."
 
+*Before leaving* (2026-11-28): talk to the seller again at his stall. After what he saw on Island CX: "And that black car everyone asks
+about? I took its picture as it came off the shuttle. Here, keep it, nobody buys that one. See the sticker on the bumper? Fuel from the
+refinery on the Island of the Francos." (A clue for the black car's file.)
+
 ---
 
 ## Chapter 7: The Island of the Francos
@@ -952,6 +958,11 @@ it's evidence."
 **8. De La Fontaine again.**
 
 **De La Fontaine:** "...So you know. Beat me on the track and I'll tell you who I sold it to."
+
+**The night watchman** (2026-11-28), along the deck past Mr. Kurtz, at the race on his day off, any time: "I'm the refinery's night
+watchman, here for the race on my day off. A black car? Funny you should ask. At midnight one pulled up at the pump, filled right up
+with gazogem and paid in old Sup coins! Haven't seen those since before FunFrock. Then off it went, no lights." (A clue for the black
+car's file.) Again: "Old Sup coins, I tell you, and no lights. Whoever drives that black car doesn't want to be seen."
 
 **9. The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory on wheels, the nurse in her pram.
 

@@ -13,14 +13,16 @@ namespace LBAAssembler.Terrain;
 // the black car was doing on the track (CaseHandover, said after her oil line). Used from the inventory, in the car too, its pages
 // (RACEGAME.CPP RaceGame_CaseFile: the race file's case_file=, the game folder's CASEFILE.TXT): a page a clue, each found once its game
 // variable is set -- by the line that tells Twinsen of it, where he hears it.
-// The pages so far are the story's own black-car lines up to Otringal, and the Temple of Bú's skeleton witness (311: RaceTrackStory's
-// Temple remodel sets it). Clues for the lava lake and the Island of the Francos are drafted for the user, not built.
+// The pages so far are the story's own black-car lines up to Otringal, the Temple of Bú's skeleton witness (311: RaceTrackStory's
+// Temple remodel sets it), Celebration's souvenir seller's photo (318: RaceTrackStory, his lines once he's beaten) and the Island of the
+// Francos' refinery night watchman (319: RaceTrackStory.Watchman) -- the user, 2026-11-28: "Let's make those changes".
 internal static partial class RaceTrackStory
 {
     // (the tart's slot; its model OBJFIX.HQR 25 and texts 25, 125, 225 of file 2 the case file's)
     internal const int CaseSlot = 25;
     // the clues' game variables (310-329 the case file's: reference_game_variables_wide)
     internal const int ClueCitadel = 310, ClueTemple = 311, ClueOil = 312, ClueLaunch = 313, ClueEntry = 314, ClueCoins = 315, ClueCasino = 316, ClueShuttle = 317;
+    internal const int ClueSeller = 318, ClueWatchman = 319;
     private const string CaseFileName = "CASEFILE.TXT";
     // Lucy's tart on Wannies Island: picked up (scene 101, Twinsen's life) and handed over (scene 118, actor 2)
     private const int TartPickedUp = 101, TartHandedOver = 118, TartTaker = 2;
@@ -58,6 +60,12 @@ internal static partial class RaceTrackStory
         new(ClueShuttle, "Otringal", "The first shuttle to Celebration",
             "Johnny Rocket: a black car came off the moon ship and took the first shuttle to Celebration Island. The souvenir seller there sells pictures of every car he's seen.",
             "Ask at the space port."),
+        new(ClueSeller, "Celebration Island", "A photo from the souvenir stall",
+            "The souvenir seller's photo of the black car coming off the shuttle: dark windows, no plates, and a sticker on its bumper from the refinery on the Island of the Francos.",
+            "The souvenir seller sells pictures of every car he's seen."),
+        new(ClueWatchman, "Island of the Francos", "A full tank at midnight",
+            "The refinery's night watchman: at midnight the black car filled up with gazogem, paid in old Sup coins and drove off without its lights.",
+            "Someone watches over the refinery at night."),
     };
 
     // The inventory object's texts: found, its name, its description

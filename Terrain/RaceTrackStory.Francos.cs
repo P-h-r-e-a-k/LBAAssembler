@@ -14,6 +14,8 @@ namespace LBAAssembler.Terrain;
 //     you know" (Q_FUEL 6: the race file's gate=219 6).
 //   - Won (win=219 7): out of the car -- Lyra and the Fragment of the Francos (item 31), De La Fontaine's clue (the masked man's tanker
 //     sent down the Elevator Platform), and the convoy (inc_chapter: 8; change_cube(120), the Elevator Platform).
+//   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off): the black car's full tank at
+//     midnight, paid in old Sup coins -- the black car's case file's page (319, RaceTrackStory.CaseFile; the user, 2026-11-28).
 // Not built: the nurse following Twinsen back (she says she'll come, and Mr. Kurtz is told she has).
 internal static partial class RaceTrackStory
 {
@@ -22,6 +24,9 @@ internal static partial class RaceTrackStory
     public const int QFuel = 219, FuelCan = 2, FuelGlasses = 3, FuelNurse = 4, FuelRead = 5, FuelOpen = 6, FuelWon = 7, FuelDone = 8;
     private const int GazoGemCan = 15, FragmentFrancos = 31, ElevatorScene = 120, FontaineScene = 175, FontaineActor = 2, VillageScene = 109,
                       KurtzActor = 8, NurseActor = 2;
+    // (BODY.HQR's light gray Franco guard with a tool, unarmed -- the refinery's night watchman's body: entity 57's body 94. Not entity 56's
+    // plain guard, 95: the island's guard entities are retired after the story is built, RaceTrackStory.Retired SoldierEntities)
+    private const int WatchmanBody = 98;
 
     private enum FrancosLine
     {
@@ -29,6 +34,8 @@ internal static partial class RaceTrackStory
         KurtzHead, FontaineKnow, FontaineRace, LyraFragment, FontaineMasked, FontaineConvoy, SlickGone,
         // (the easter egg's: RaceTrackStory.Eggs.Francos.cs)
         KurtzHorror, KurtzCooking,
+        // (the refinery's night watchman: the black car's page of the case file, then his word on it)
+        WatchmanCar, WatchmanAgain,
     }
     private static readonly string[][] FrancosLines =
     {
@@ -212,6 +219,24 @@ internal static partial class RaceTrackStory
             "No, aspetta, questa è la cucina dell'infermiera. Il carburante va bene.",
             "Não, espera, isso é a comida da enfermeira. O combustível está bom.",
         },
+        new[]
+        {
+            "I'm the refinery's night watchman, here for the race on my day off. A black car? Funny you should ask. At midnight one pulled up at the pump, filled right up with gazogem and paid in old Sup coins! Haven't seen those since before FunFrock. Then off it went, no lights.",
+            "Je suis le gardien de nuit de la raffinerie, venu pour la course pendant mon jour de congé. Une voiture noire ? Drôle de question. À minuit, il y en a une qui s'est arrêtée à la pompe, a fait le plein de gazogem et a payé en vieilles pièces sups ! Je n'en avais pas vu depuis avant FunFrock. Puis elle est repartie, tous feux éteints.",
+            "Ich bin der Nachtwächter der Raffinerie und an meinem freien Tag zum Rennen gekommen. Ein schwarzer Wagen? Komisch, dass du fragst. Um Mitternacht hielt einer an der Zapfsäule, tankte voll mit Gazogem und bezahlte mit alten Sup-Münzen! Die habe ich seit der Zeit vor FunFrock nicht mehr gesehen. Dann fuhr er davon, ohne Licht.",
+            "Soy el vigilante nocturno de la refinería y he venido a la carrera en mi día libre. ¿Un coche negro? Qué curioso que lo preguntes. A medianoche paró uno en el surtidor, llenó el depósito de gazogema y pagó con viejas monedas sup. ¡No las veía desde antes de FunFrock! Luego se fue, sin luces.",
+            "Sono il guardiano notturno della raffineria, venuto alla corsa nel mio giorno libero. Un'auto nera? Strano che tu lo chieda. A mezzanotte se n'è fermata una alla pompa, ha fatto il pieno di gazogem e ha pagato con vecchie monete sup! Non ne vedevo da prima di FunFrock. Poi è ripartita, a fari spenti.",
+            "Sou o guarda-noturno da refinaria e vim à corrida no meu dia de folga. Um carro preto? Engraçado perguntares. À meia-noite parou um na bomba, encheu o depósito de gazogema e pagou com velhas moedas sup! Não as via desde antes do FunFrock. Depois foi-se embora, de luzes apagadas.",
+        },
+        new[]
+        {
+            "Old Sup coins, I tell you, and no lights. Whoever drives that black car doesn't want to be seen.",
+            "De vieilles pièces sups, je vous dis, et pas de lumière. Celui qui conduit cette voiture noire ne veut pas qu'on le voie.",
+            "Alte Sup-Münzen, sage ich dir, und kein Licht. Wer diesen schwarzen Wagen fährt, will nicht gesehen werden.",
+            "Viejas monedas sup, te lo digo, y sin luces. Quien conduce ese coche negro no quiere que lo vean.",
+            "Vecchie monete sup, ti dico, e niente luci. Chi guida quell'auto nera non vuole farsi vedere.",
+            "Velhas moedas sup, digo-te eu, e sem luzes. Quem conduz aquele carro preto não quer ser visto.",
+        },
     };
 
     private static List<string> ApplyFrancos(string gameDirectory, RaceTrackReport report, RaceTrackScenes.Result scenes)
@@ -369,6 +394,27 @@ void comportement_1()
             else
             {{
                 message({Say(FrancosLine.NurseGlasses)});
+            }}");
+
+        // the refinery's night watchman, at the race on his day off (added after the others: their actor numbers kept): a light gray Franco guard with a tool (unarmed: feedback no hostile NPCs), the
+        // black car's page of the case file once, then his word on it (every chapter after, as the others talk)
+        SceneActorModel? Watchman()
+        {
+            // (a villager's copy, as the others here are, in the guard's entity, body and standing animation: a blank actor of its own
+            // stood there invisible, dead to the game -- body -1, life 0 -- 2026-11-28)
+            if (Lba2EntityTable.Load(b.GameDirectory)?.KindForBody(WatchmanBody) is not { } kind) return null;
+            if (Copy(b.Originals, VillageScene, KurtzActor) is not { } a) return null;
+            a.Entity = kind.Entity; a.Body = kind.Body; a.Anim = kind.Anim; a.HitForce = 0;
+            return a;
+        }
+        Person("the refinery's night watchman: the black car's full tank at midnight (the case file's page, variable " + ClueWatchman + ")", Watchman(), 13, 1, $@"            if (0 == var_game({ClueWatchman}))
+            {{
+                message({Say(FrancosLine.WatchmanCar)});
+                {Clue(ClueWatchman)}
+            }}
+            else
+            {{
+                message({Say(FrancosLine.WatchmanAgain)});
             }}");
 
         // De La Fontaine's kin in scene 175 (the game's: "Roger de la Fontaine, he's my brother"): Twinsen's "But I beat him, you know,
