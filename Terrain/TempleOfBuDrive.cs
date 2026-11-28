@@ -41,7 +41,9 @@ internal static class TempleOfBuDrive
     // Each level's floor laid again a layer up (Install): a floor tile on layer 0, 4 or 8 with three layers clear over it. The same cells
     // read off the game's own grid (the story's edit of the scene's actors runs before the grid's edit): the cell, its floor's old top --
     // what stood on it at that height goes up with it (RaceTrackStory.TempleDrive)
-    private static readonly HashSet<int> FloorTiles = new() { 8, 12, 13, 14, 15, 44, 47, 48 };
+    // (105: the east hall's floor along the room's last column, x 63, z 16-43, and three cells of the top level at x 34 -- left a layer
+    // down, it was a groove a brick deep beside the raised floor that the car dropped into and couldn't climb out of: the user, 2026-11-28)
+    private static readonly HashSet<int> FloorTiles = new() { 8, 12, 13, 14, 15, 44, 47, 48, 105 };
     private static IEnumerable<(int X, int Low, int Z)> LevelCells(Func<int, int, int, (int Block, int Pos)> at, int[] lows)
     {
         foreach (var low in lows)
