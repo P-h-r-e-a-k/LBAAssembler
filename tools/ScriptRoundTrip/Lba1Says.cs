@@ -20,7 +20,7 @@ internal static class Lba1Says
                 var life = a.LifeScript ?? Array.Empty<byte>();
                 for (var i = 0; i + 2 < life.Length; i++)
                     if (life[i] == 25 && ids.Contains(life[i + 1] | life[i + 2] << 8))
-                        Console.WriteLine($"scene {n} actor {a.Index}: entity {a.Entity} \"{game.EntityName(a.Entity)}\" body {a.Body} (BODY.HQR {game.BodyIndex(a.Entity, a.Body)}) at cell ({a.X / 512.0:0.0}, {a.Y / 256.0:0.0}, {a.Z / 512.0:0.0}) says {life[i + 1] | life[i + 2] << 8} at byte {i}");
+                        Console.WriteLine($"scene {n} (island {scene.Island}) actor {a.Index}: entity {a.Entity} \"{game.EntityName(a.Entity)}\" body {a.Body} (BODY.HQR {game.BodyIndex(a.Entity, a.Body)}) at cell ({a.X / 512.0:0.0}, {a.Y / 256.0:0.0}, {a.Z / 512.0:0.0}) says {life[i + 1] | life[i + 2] << 8} at byte {i}");
             }
         }
         return 0;

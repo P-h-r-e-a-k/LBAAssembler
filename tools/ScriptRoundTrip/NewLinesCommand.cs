@@ -108,6 +108,9 @@ internal static class NewLinesCommand
     private static readonly Dictionary<string, (int File, int Id)[]> Lba1Voices = new()
     {
         ["Hair dryer salesman"] = new[] { (4, 167), (4, 189), (6, 42), (6, 45) },
+        // (the Desert grid's towed racer, LBA1's snow racer from the Hamalayi Mountains: a rabbibunny of LBA1's Hamalayi village, scene 15's
+        // actor 2 -- island 6, text file 9 -- in his own recordings; the user, 2026-11-28, "Let's make those changes")
+        ["Hamalayi rabbibunny"] = new[] { (9, 3), (9, 6), (9, 13), (9, 14), (9, 16), (9, 17) },
     };
     private const int Lba1Files = 14, Lba1VoicedLanguages = 3;
     // entities that are one character wherever they stand (the game's and the build's): the souvenir seller of Celebration Island
@@ -145,6 +148,9 @@ internal static class NewLinesCommand
         ["CLine.Arrive"] = "Lyra", ["CLine.Won"] = "Lyra", ["CLine.Palace"] = "Lyra", ["PLine.Arrive"] = "Lyra", ["PLine.Fragments"] = "Lyra",
         ["PLine.NoFragments"] = "Lyra", ["VLine.Arrive"] = "Lyra", ["VLine.Won"] = "Lyra", ["FLine.Won"] = "Lyra",
         ["MoonLine.HangarGo"] = "Lyra",
+        // (the Desert's towed racer, said from his giant carrot -- a race car, a thing: RaceTrackStory.Tow)
+        ["TowLine.Stuck"] = "Hamalayi rabbibunny", ["TowLine.Ask"] = "Hamalayi rabbibunny", ["TowLine.Hooked"] = "Hamalayi rabbibunny",
+        ["TowLine.Out"] = "Hamalayi rabbibunny",
     };
     // a character the retail game never voiced, sampled from the retail character whose body they wear in the game
     private static readonly Dictionary<string, string> VoiceOf = new()
