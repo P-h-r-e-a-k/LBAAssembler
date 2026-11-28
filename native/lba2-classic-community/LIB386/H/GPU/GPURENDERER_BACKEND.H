@@ -139,7 +139,7 @@ typedef struct GpuRendererBackend {
     (void);
     // Bind the offscreen target and clear colour+depth. rgb is 0xRRGGBB —
     // the scene clear (exterior FogCoul) so sky gaps match software Cls.
-    void (*TargetBindClear)(U32 rgb);
+    void (*TargetBindClear)(U32 rgb);   /* (rgb's top byte: the clear's palette index, the target's alpha; a backend may clear it to 0) */
     U32 (*TargetWidth)
     (void);
     U32 (*TargetHeight)
@@ -249,6 +249,10 @@ typedef struct GpuRendererBackend {
     /* Non-zero: the backend's polygon shader reads GpuVertex.ClutRow in per-vertex batches, so polygons with different CLUT rows may share
        a batch. NULL (the SDL3 backend): the batch's uniform row, a new row flushes. Appended last: the table is positional. */
     S32 (*PerVertexClutRow)(void);
+    /* TargetRestoreTerrain with the stored terrain recoloured, each pixel by its index's change (the target's alpha) between `drawnArgb`
+       -- the palette the terrain was drawn with -- and this frame's (TexUpdatePalette's). NULL (the SDL3 backend): TargetRestoreTerrain,
+       the colours as drawn. Appended last: the table is positional. */
+    void (*TargetRestoreTerrainFrom)(const void *drawnArgb);
 } GpuRendererBackend;
 
 //──────────────────────────────────────────────────────────────────────────

@@ -765,6 +765,7 @@ static GLint s_uSizeLoc = -1;
 static GLint s_uDrawnPalLoc = -1;  /* the scene palette fix (SetSceneDrawnPalette) */
 static GLint s_uSceneFixLoc = -1;
 static GLint s_uSceneSizeLoc = -1;
+static GLuint s_terrainPalTex = 0;  /* (the palette the stored terrain was drawn with: GL_TargetRestoreTerrainFrom) */
 static GLint s_uSceneBoxLoc = -1;   /* (the scene's box filter at render quality 2 and 4: GLSL_SCENE_BOX) */
 static GLuint s_drawnPalTex = 0;    /* 256x1: the palette the target was drawn with, while this frame's differs */
 static S32 s_sceneFix = 0;
@@ -1345,6 +1346,10 @@ static void GL_DestroyContext(void) {
             glDeleteTextures(1, &s_drawnPalTex);
             s_drawnPalTex = 0;
         }
+        if (s_terrainPalTex) {
+            glDeleteTextures(1, &s_terrainPalTex);
+            s_terrainPalTex = 0;
+        }
         s_sceneFix = 0;
         s_paletteTex = 0;
     }
@@ -1462,12 +1467,16 @@ static void GL_TargetBindClear(U32 rgb) {
     }
 
     /* Scene clear RGB (exterior FogCoul): sky gaps outside the drawn
-       horizon must match the software Cls fill, not black. Alpha clears to
-       0 = palette index 0, the same value the software Cls leaves in Log
-       and the value a blend sprite blends against over sky. */
+       horizon must match the software Cls fill, not black. Alpha: the top
+       byte, the clear's palette index (outdoors FogCoul -- the software Cls
+       fills Log with it; interiors 0) -- the index a blend over the sky
+       meets, and the one a fade's or a terrain restore's recolouring moves
+       the sky by (it was 0: a sky cleared while the palette was black
+       stayed black, 2026-11-28). */
     glClearColor((float)((rgb >> 16) & 0xFF) / 255.0f,
                  (float)((rgb >> 8) & 0xFF) / 255.0f,
-                 (float)(rgb & 0xFF) / 255.0f, 0.0f);
+                 (float)(rgb & 0xFF) / 255.0f,
+                 (float)((rgb >> 24) & 0xFF) / 255.0f);
     /* Depth clear to 0.0 matches GL_GEQUAL (closer objects higher). */
 #ifdef USE_GLES2
     glClearDepthf(0.0f);
@@ -1749,12 +1758,39 @@ static S32 GL_TargetSnapshotTerrain(void) {
    pass-through present program. Depth stays the FBO's own — nothing writes it
    between the snapshot and this call — so the coming shadow spans still
    depth-test against the terrain. */
+static void GL_TargetRestoreTerrainFrom(const void *drawnArgb);
 static void GL_TargetRestoreTerrain(void) {
+    GL_TargetRestoreTerrainFrom(NULL);
+}
+
+/* ... recoloured from `drawnArgb`, the palette the terrain was drawn with, to this frame's (s_paletteTex): the present program's scene
+   fix (each pixel by its index's change -- the target's alpha), as the present moves a picture nobody drew again through a fade. Every
+   other uniform of the present program set too: the overlay's present had left its own (its opaque rect, its filter). */
+static void GL_TargetRestoreTerrainFrom(const void *drawnArgb) {
     if (!s_initialized || !s_fbo || !s_terrainColorTex) {
         return;
     }
     if (!Window_GLMakeCurrent()) {
         return;
+    }
+    if (drawnArgb != NULL) {
+        if (!s_terrainPalTex) {
+            glGenTextures(1, &s_terrainPalTex);
+            glBindTexture(GL_TEXTURE_2D, s_terrainPalTex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 1, 0, BgraSrcFormat(), GL_UNSIGNED_BYTE, NULL);
+        }
+        U32 copy[256];
+        memcpy(copy, drawnArgb, sizeof(copy));
+        if (!s_capsBgra) {
+            SwizzleBGRAtoRGBA(copy, 256);
+        }
+        glBindTexture(GL_TEXTURE_2D, s_terrainPalTex);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, s_capsBgra ? (GLenum)FMT_BGRA : (GLenum)GL_RGBA, GL_UNSIGNED_BYTE, copy);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, s_fbo);
@@ -1773,6 +1809,17 @@ static void GL_TargetRestoreTerrain(void) {
     glBindTexture(GL_TEXTURE_2D, s_paletteTex);
     glUniform1i(s_uPaletteLoc, 1);
     glUniform1i(s_uIndexedLoc, 0); /* terrain colour is already ARGB */
+    glUniform1i(s_uLinearLoc, 0);
+    glUniform4f(s_uOpaqueRectLoc, 0.0f, 0.0f, 0.0f, 0.0f);
+    glUniform1i(s_uSceneBoxLoc, 0);
+    glUniform2f(s_uSceneSizeLoc, (float)s_fboWidth, (float)s_fboHeight);
+    glUniform1i(s_uSceneFixLoc, drawnArgb != NULL ? 1 : 0);
+    if (drawnArgb != NULL) {
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, s_terrainPalTex);
+        glUniform1i(s_uDrawnPalLoc, 2);
+        glActiveTexture(GL_TEXTURE0);
+    }
 
     glBindBuffer(GL_ARRAY_BUFFER, s_fboVbo);
     glEnableVertexAttribArray(s_aPosLoc);
@@ -3043,6 +3090,12 @@ static void D_TargetBindClear(U32 rgb) {
     GL_TargetBindClear(rgb);
     GL_OP_END("TargetBindClear", 0);
 }
+static void D_TargetRestoreTerrainFrom(const void *drawnArgb) {
+    GL_OP_BEGIN("TargetRestoreTerrainFrom");
+    GL_TargetRestoreTerrainFrom(drawnArgb);
+    GL_OP_END("TargetRestoreTerrainFrom", 0);
+}
+
 /* (the CLUT shader reads GpuVertex.ClutRow in per-vertex batches: aClutRow) */
 static S32 GL_PerVertexClutRow(void) { return 1; }
 
@@ -3210,6 +3263,7 @@ const GpuRendererBackend GpuRendererBackendGL = {
     GL_SetSceneDrawnPalette,
     D_TargetReadDepthDown,
     GL_PerVertexClutRow,
+    D_TargetRestoreTerrainFrom,
 };
 
 #endif /* USE_GPURENDERER */

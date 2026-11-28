@@ -2553,6 +2553,10 @@ void GpuRenderer_ClearFBO(void) {
         if (lut != NULL) {
             rgb = lut[s_sceneClearIndex] & 0x00FFFFFF;
         }
+        /* (the top byte the clear's palette index -- the target's alpha: outdoors FogCoul, as the software Cls fills Log; the
+           original game's outdoor scenes start in a fade from black, so the sky was cleared black and a restore or a fade's
+           recolouring by index 0 kept it so, 2026-11-28) */
+        rgb |= (U32)s_sceneClearIndex << 24;
         s_backend->TargetBindClear(rgb);
     }
     /* The FBO now holds valid terrain depth for the rest of the frame (and
@@ -2908,6 +2912,10 @@ static S32 Common_ReadbackPresented(void *rgb, U8 *index, U32 width, U32 height)
 // polys land on top of the scrubbed terrain exactly as BoxClean +
 // DrawAnimatedPolys do on Log.
 //──────────────────────────────────────────────────────────────────────────
+/* (the palette the stored terrain was drawn with: a restore under another -- a fade -- recolours it, RestoreTerrain) */
+static U32 s_terrainPalette[256];
+static S32 s_terrainPaletteValid = 0;
+
 void GpuRenderer_SnapshotTerrain(void) {
     if (!s_active) {
         return;
@@ -2916,6 +2924,10 @@ void GpuRenderer_SnapshotTerrain(void) {
        pass before it is copied. */
     GpuRenderer_FlushBatch();
     s_terrainValid = s_backend->TargetSnapshotTerrain() ? 1 : 0;
+    s_terrainPaletteValid = s_paletteUploadedValid;
+    if (s_paletteUploadedValid) {
+        memcpy(s_terrainPalette, s_uploadedPalette, sizeof(s_terrainPalette));
+    }
 }
 
 void GpuRenderer_RestoreTerrain(void) {
@@ -2924,8 +2936,18 @@ void GpuRenderer_RestoreTerrain(void) {
     }
     /* Composite the stored terrain first, then land whatever the AFF_OBJETS
        head already queued (that frame's animated polys): the FLUSH comes after
-       so those polys draw over the scrubbed terrain, not under it. */
-    s_backend->TargetRestoreTerrain();
+       so those polys draw over the scrubbed terrain, not under it.
+       In this frame's palette: outdoors with a still camera (the game's classic camera) the terrain is drawn once, as the scene
+       starts -- its fade from black has the palette black then -- and every later frame repaints that copy; as drawn, the original
+       game's outdoor scenes stayed black on OpenGL, the actors alone in colour (LBRA's camera draws the ground again every frame:
+       the comparison against the original game, 2026-11-28). Recoloured, each pixel by its index's change since. */
+    Common_UploadPalette();
+    if (s_backend->TargetRestoreTerrainFrom != NULL && s_terrainPaletteValid && s_paletteUploadedValid &&
+        memcmp(s_terrainPalette, s_uploadedPalette, sizeof(s_terrainPalette)) != 0) {
+        s_backend->TargetRestoreTerrainFrom(s_terrainPalette);
+    } else {
+        s_backend->TargetRestoreTerrain();
+    }
     GpuRenderer_FlushBatch();
 }
 
