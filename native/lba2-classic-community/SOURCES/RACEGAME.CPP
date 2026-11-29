@@ -4739,9 +4739,10 @@ static S32 StoryMode(void) {
     for (;;) {
         // (the title and the line under the rows kept clear of them however many there are)
         Page("Story Mode", 298 - (56 * rows) / 2 - 50);
-        // (the line just under the rows' last: on a 480-tall screen there is room for it under six rows, not seven)
+        // (the line just under the rows' last, where its letters fit whole on the screen: under six rows on a 480-tall one they ran off
+        // its bottom, so it is left out there)
         const S32 under = 298 - (50 * rows + 6 * (rows - 1)) / 2 + (rows - 1) * 56 + 25 + 14 + UI_VCENTER_OFS;
-        if (under + 14 < (S32)ModeDesiredY) Text(UI_CENTER_X, under, "Win the islands' races to unlock cars", RG_GREY);
+        if (under + 30 <= (S32)ModeDesiredY) Text(UI_CENTER_X, under, "Win the islands' races to unlock cars", RG_GREY);
         const S32 select = Menu(s_storyMenu);
         if (select == RG_ID_BACK || select == 1000) { Page(NULL, 0); return 0; }
         // (the story's difficulty: its page, then back here -- the row says the level chosen)
