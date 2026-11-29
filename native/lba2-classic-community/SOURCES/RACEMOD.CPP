@@ -28140,6 +28140,17 @@ S32 RaceMod_Hush(S32 num) {
     return 1;
 }
 
+// A thing that says its own words -- a postcard, a sign: a sprite, or a body of one piece with no bones to move -- not a person. tired=
+// is a person's answer: a thing says what is written on it.
+static int SpeakerIsThing(S32 n) {
+    if (n <= 0 || n >= NbObjets) return 0;
+    const T_OBJET *o = &ListObjet[n];
+    if (o->Flags & SPRITE_3D) return 1;
+    if (o->GenBody == NO_BODY || o->Obj.Body.Num < 0) return 0;
+    const T_BODY_HEADER *b = (const T_BODY_HEADER *)GivePtrBody(o->Obj.Body.Num);
+    return b != NULL && b->NbGroupes <= 1;
+}
+
 S32 RaceMod_Dial(S32 num) {
     if (RaceMod_Active() && s_pendWakeScene >= 0 && (S32)NumCube == s_pendWakeScene && NewCube == -1
             && (s_pendWakeActor <= 0 || NumObjDial == s_pendWakeActor)) {
@@ -28156,6 +28167,7 @@ S32 RaceMod_Dial(S32 num) {
     if (ListVarGame[s_tiredVar] != s_tiredValue) return num;
     for (int k = 0; k < s_nbTiredKeep; k++) if (num == s_tiredKeep[k]) return num;
     for (int k = 0; k < s_nbTiredSkip; k++) if ((S32)NumCube == s_tiredSkip[k]) return num;
+    if (SpeakerIsThing(NumObjDial)) return num;
     Log_Info("[racemod] text %d said as the tired line %d", (int)num, s_tiredText);
     return s_tiredText;
 }
