@@ -22,6 +22,14 @@ add_library(3D ${SOURCES_FILES} ${SOURCES_FILES_ASM})
 # themselves and repeat the flag.
 target_compile_options(3D PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-ffp-contract=off>)
 
+# X87REAL.H rounds with lrintl. Where errno may be set by a math call (GCC's
+# default -fmath-errno), GCC keeps lrintl a library call; mingw-w64's is one
+# fistp behind a call, its long double passed by address on Win64. Without
+# errno, GCC emits the fistp inline: the same instruction, so the same
+# rounding by the x87 control word the polygon code sets. Nothing here reads
+# errno.
+target_compile_options(3D PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fno-math-errno>)
+
 # Configure all ASM files to be recognized as such (workaround for bug where .ASM uppercase extension is not recognized)
 # foreach (FILE_ASM IN LISTS SOURCES_FILES_ASM)
 #     set_source_files_properties(${FILE_ASM} PROPERTIES LANGUAGE ASM_MASM)

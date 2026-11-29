@@ -9,6 +9,9 @@ set(SOURCES_FILES_ASM POLY.CPP POLY_JMP.CPP POLYCLIP.CPP POLYDISC.CPP POLYFLAT.C
 
 add_library(poly ${SOURCES_FILES} ${SOURCES_FILES_ASM})
 
+# lrintl inline, as the 3D library has it (LIB386/3D/CMakeLists.txt).
+target_compile_options(poly PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fno-math-errno>)
+
 # Propagate ENABLE_POLY_RECORDING to the poly library so recording hooks compile
 if(ENABLE_POLY_RECORDING)
   target_compile_definitions(poly PRIVATE ENABLE_POLY_RECORDING)
