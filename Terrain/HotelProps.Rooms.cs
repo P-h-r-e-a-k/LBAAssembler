@@ -14,6 +14,35 @@ internal static partial class HotelProps
 {
     // (new bodies of entity 17: the Classic Room's bathroom, in the hotel's porcelain and gunmetal)
     public const int HotelBath = 253, HotelToilet = 254, HotelBasin = 197, SideChair = 198, GiltToilet = 199;
+    // (the lobby's gate through its ring of posts, where the game's chain hung: a leaf, hinged at its own x 0, along +x -- two of them,
+    // the second turned half round on the far post. The user, 2026-11-28: "We should also have an entrance gate that allows Twinsen access
+    // inside, there's currently a chain that requires a key")
+    public const int LobbyGate = 200;
+    public const float GateLeafLong = 490;
+
+    // ---- a gate's leaf, in the posts' gunmetal: its hinge stile and latch stile, three rails -- the top one rising to the hinge -- the
+    // bars between them, a gilt knob on each bar's top and on the stiles'
+    private static Body BuildLobbyGate(byte[] header)
+    {
+        var m = RoomMesh("a lobby gate's leaf");
+        const float L = GateLeafLong, Low = 70, Mid = 380;
+        float Top(float x) => 640 + 110 * (1 - x / L);
+        HotelKit.Rod(m, new(12, 0, 0), new(12, Top(12) + 40, 0), 20, GunMetal);
+        HotelKit.Rod(m, new(L - 12, 0, 0), new(L - 12, Top(L - 12) + 20, 0), 18, GunMetal);
+        HotelKit.Rod(m, new(12, Low, 0), new(L - 12, Low, 0), 14, GunMetal);
+        HotelKit.Rod(m, new(12, Mid, 0), new(L - 12, Mid, 0), 12, GunMetal);
+        HotelKit.Rod(m, new(12, Top(12), 0), new(L - 12, Top(L - 12), 0), 15, GunMetal);
+        for (var x = 75f; x < L - 40; x += 70)
+        {
+            HotelKit.Rod(m, new(x, Low, 0), new(x, Top(x) + 30, 0), 9, GunMetal, 5);
+            HotelKit.Orb(m, new(x, Top(x) + 44, 0), 17, GiltLeaf, 6, 3);
+        }
+        HotelKit.Orb(m, new(12, Top(12) + 62, 0), 28, GiltLeaf, 8, 4);
+        HotelKit.Orb(m, new(L - 12, Top(L - 12) + 40, 0), 24, GiltLeaf, 8, 4);
+        // (a gilt scroll at the middle rail, either side: its ring)
+        HotelKit.Orb(m, new(L / 2, (Low + Mid) / 2, 0), 48, GiltLeaf, 8, 3, 0.35f);
+        return m.ToBody(header);
+    }
 
     // the finishes: the palette's ramp 3 (greys, the gunmetal and the whites), 13 (violet greys, the wardrobes' marble), 2 (peaches, the
     // armchairs' leather), 11 (slate teals, the walls' and the beds'), 6 (golds), 1 (browns)

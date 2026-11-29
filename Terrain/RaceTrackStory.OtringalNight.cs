@@ -42,8 +42,18 @@ internal static partial class RaceTrackStory
     // the counter. Let's remodel the counter to a more traditional look complete with keys and pigeon holes": HotelProps.ReceptionCounter,
     // its long side along z facing the room (+x), in front of him, its north end clear of the lift's doors; its keys' cabinet behind him.
     // He a little forward from where he stood, between the two)
-    private static readonly (int X, int Z) ClerkAt = (OtringalHotel.LobbyLift.X + 824, OtringalHotel.LobbyLift.Z + 1700);
-    private static readonly (int X, int Z) CounterAt = (OtringalHotel.LobbyLift.X + 1474, OtringalHotel.LobbyLift.Z + 1700);
+    // (since 2026-11-29 inside the street's door, where the game's two S-shaped bar counters stood -- OtringalHotel takes them out: by the
+    // lift it was behind the lobby's chain, out of reach from the street, and its counter shut the lift's way -- the user, 2026-11-28,
+    // "it's blocking access to the lift. Let's move it to the entrance area instead and remove the original desks". The counter along z
+    // facing the room (+x), the clerk behind it, the keys' cabinet against the bar's back wall, x 6656)
+    private static readonly (int X, int Z) ClerkAt = (7250, 11520);
+    private static readonly (int X, int Z) CounterAt = (7900, 11520);
+    // the lobby's gate, where the game's chain hung between the posts (cells x 16 and 19, z 30; the chain the game's actor 9, gone with a
+    // little key -- run into with one): two leaves hinged on the posts, swinging open towards the bar as Twinsen comes near, shut behind
+    // him (the user, 2026-11-28: "We should also have an entrance gate that allows Twinsen access inside, there's currently a chain that
+    // requires a key, meaning Twinsen can't get to the current check-in location")
+    private const int LobbyChain = 9, LobbyGateZ = 15616, LobbyGateHingeWest = 8720, LobbyGateHingeEast = 9708, LobbyGateOpen = 1024, LobbyGateTurn = 400,
+        LobbyGateNear = 1500, LobbyGateFar = 2000;
     // the pool's day pass (game variable 300: 1 bought, or a room taken -- a guest swims) and its price; the engine keeps whoever hasn't one
     // out of the water (RACEMOD.CPP pool_pass=: back on the deck at the steps' foot) -- the user, 2026-11-26, "allow Twinsen to be able to
     // pay 50 zilitos for a day pass to the hotel to be able to use the swimming pool"
@@ -188,6 +198,51 @@ void comportement_1()
                 part.Entity = counter.Entity;
                 adds.Add(IslandBeatsA.Add(model, part, "void comportement_0()\n{\n}\n"));
             }
+            // the gate where the chain hung: its two leaves (the west one shut along +x at beta 0, the east one along -x at 2048), each
+            // swinging to LobbyGateOpen -- towards the bar -- as Twinsen comes within LobbyGateNear, back shut once he's LobbyGateFar off (the shower
+            // door's way, CitadelHouseRooms); the chain itself gone
+            foreach (var (hinge, shut) in new[] { (LobbyGateHingeWest, 0), (LobbyGateHingeEast, 2048) })
+            {
+                var leaf = Citadel.CitadelProps.Actor(HotelProps.LobbyGate, hinge, OtringalHotel.LobbyFloorY, LobbyGateZ, shut);
+                leaf.Entity = counter.Entity;
+                leaf.Move = 3; leaf.SRot = LobbyGateTurn;
+                leaf.Armor = WalkOverArmour;
+                var leafIndex = model.Actors.Count;
+                var addLeaf = IslandBeatsA.Add(model, leaf, $@"void comportement_0()
+{{
+    set_comportement(comportement_1);
+}}
+
+void comportement_1()
+{{
+    if ({LobbyGateNear} > distance(0))
+    {{
+        set_track(label_1);
+        set_comportement(comportement_2);
+    }}
+}}
+
+void comportement_2()
+{{
+    if ({LobbyGateFar} < distance(0))
+    {{
+        set_track(label_0);
+        set_comportement(comportement_1);
+    }}
+}}
+");
+                adds.Add(scripts => { addLeaf(scripts); scripts.SetText(leafIndex, ScriptKind.Track, $"label(0);\nangle({shut});\nstop();\n\nlabel(1);\nangle({LobbyGateOpen});\nstop();\n"); });
+            }
+            adds.Add(scripts =>
+            {
+                try
+                {
+                    var chain = scripts.GetText(LobbyChain, ScriptKind.Life);
+                    if (!chain.Contains("use_one_little_key")) throw new NotTheGames($"actor {LobbyChain} isn't the chain (no little key in its life)");
+                    scripts.SetText(LobbyChain, ScriptKind.Life, "void comportement_0()\n{\n    suicide();\n}\n");
+                }
+                catch (NotTheGames e) { b.Log.Add($"the hotel lobby's chain left as the game has it: {e.Message}"); }
+            });
             // the lift: Action before it with a room booked tonight -- its doors open, Twinsen walks into them, into the lift car (its zone on,
             // Twinsen in it: OtringalHotel.LiftCar, the ride there); back from it, out of the doors and they shut behind him
             var front = SceneOps.AddTrackPoint(model, new SceneTrackPoint(OtringalHotel.LobbyLift.X + OtringalHotel.LiftFrontOut, OtringalHotel.LobbyFloorY, OtringalHotel.LobbyLift.Z));

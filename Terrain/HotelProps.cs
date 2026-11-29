@@ -86,6 +86,7 @@ internal static partial class HotelProps
         (GiltToilet, "a toilet, its fittings gilt", h => BuildToilet(h, true)),
         (SideChair, "a side chair", BuildSideChair),
         (HotelBasin, "a basin", BuildBasin),
+        (LobbyGate, "a lobby gate's leaf", BuildLobbyGate),
     };
 
     // The boxes the scene stands them in: the rug walked over (OtringalHotel gives it the walk-over armour too); the wall pieces only as
@@ -104,6 +105,8 @@ internal static partial class HotelProps
         // (the cabinet behind the clerk, from the counter's middle: its front 980 back, 220 deep; the sign over it, walked under)
         ReceptionKeys => new short[] { -1220, 0, -1000, -960, 2700, 1000 },
         ReceptionSign => new short[] { -1, 0, -1, 1, 1, 1 },
+        // (the gate's leaves stop no one: they swing open as Twinsen comes, and a box -- never turned with them -- would shut the gap)
+        LobbyGate => new short[] { -1, 0, -1, 1, 1, 1 },
         CorridorDoors => new short[] { 0, 0, 0, (short)(DoorPitch * (Rooms - 1)), 2200, 120 },
         >= RoomDoor and < RoomDoor + Rooms => new short[] { -800, 0, 0, 800, 2600, 120 },
         SuiteDoors => new short[] { -1300, 0, 0, 1300, 3000, 160 },

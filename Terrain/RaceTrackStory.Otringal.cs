@@ -774,12 +774,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Welcome to the Imperial Hotel, sir. For a room, the reception's by the lift.",
-            "Bienvenue à l'Hôtel Impérial, monsieur. Pour une chambre, la réception est près de l'ascenseur.",
-            "Willkommen im Kaiserlichen Hotel, der Herr. Zimmer gibt es an der Rezeption beim Aufzug.",
-            "Bienvenido al Hotel Imperial, señor. Para una habitación, la recepción está junto al ascensor.",
-            "Benvenuto all'Hotel Imperiale, signore. Per una camera, la reception è vicino all'ascensore.",
-            "Bem-vindo ao Hotel Imperial, senhor. Para um quarto, a receção é junto ao elevador.",
+            "Welcome to the Imperial Hotel, sir. For a room, the reception's just inside the door.",
+            "Bienvenue à l'Hôtel Impérial, monsieur. Pour une chambre, la réception est juste après la porte.",
+            "Willkommen im Kaiserlichen Hotel, der Herr. Zimmer gibt es an der Rezeption gleich hinter der Tür.",
+            "Bienvenido al Hotel Imperial, señor. Para una habitación, la recepción está nada más cruzar la puerta.",
+            "Benvenuto all'Hotel Imperiale, signore. Per una camera, la reception è appena dentro la porta.",
+            "Bem-vindo ao Hotel Imperial, senhor. Para um quarto, a receção é logo a seguir à porta.",
         },
         new[]
         {

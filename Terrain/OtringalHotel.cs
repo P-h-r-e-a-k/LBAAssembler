@@ -291,6 +291,26 @@ internal static class OtringalHotel
         // (and its shadow in the carpet, the floor's layer 11 -- 2026-11-23, the user: "seems to have a shadow on the floor in front of the
         // lift from where we removed the sofa")
         Unshadow(lobbyCells, 27, 28, 5, 8, 27, 11);
+        // ---- the lobby: the game's two S-shaped bar counters inside the street's door out, their stools and the bowls and vases on them
+        // (blocks 80-82, 103-106; cells x 14-17, z 17-28, layers 12-15) -- the reception stands there now, RaceTrackStory.OtringalNight
+        // (the user, 2026-11-28: "move it to the entrance area instead and remove the original desks"); a stool's footing in the carpet
+        // (block 89, layer 11) carpeted as the cell west of it
+        var barCells = 0;
+        for (var z = 17; z <= 28; z++)
+            for (var x = 14; x <= 17; x++)
+            {
+                var stool = false;
+                for (var y = 12; y <= 15; y++)
+                    if (lobbyCells[At(x, y, z)] is 80 or 81 or 82 or 103 or 104 or 105 or 106)
+                    {
+                        stool |= lobbyCells[At(x, y, z)] == 103;
+                        lobbyCells[At(x, y, z)] = 0; lobbyCells[At(x, y, z) + 1] = 0; barCells++;
+                    }
+                if (stool && lobbyCells[At(x, 11, z)] == 89)
+                { lobbyCells[At(x, 11, z)] = lobbyCells[At(x - 1, 11, z)]; lobbyCells[At(x, 11, z) + 1] = lobbyCells[At(x - 1, 11, z) + 1]; }
+            }
+        log.Add(barCells > 0 ? $"the lobby's two bar counters, their stools and what stood on them out ({barCells} bricks) for the reception"
+                             : "the lobby's bar counters left: not where the game has them (blocks 80-82 at cells x 14-17, z 17-28)");
 
         // ---- the grids in: four new ones, the lobby's own changed
         var grids = new (int Scene, byte[] Raw, byte[] Shape)[]
