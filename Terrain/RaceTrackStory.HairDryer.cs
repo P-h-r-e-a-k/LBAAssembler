@@ -48,7 +48,9 @@ internal static partial class RaceTrackStory
     };
     // (his track's labels: the round, and standing still out of the way during a race)
     private const int SalesmanRaceLabel = 50;
-    private const int SalesmanReach = 1500, SalesmanColour = 15;
+    // (his words in row 3, every palette's grey ramp, as his suit: row 15 in every one of the game's palettes ends in blue, green, cyan,
+    // red and magenta, which the typewriter flashed through as a rainbow -- the user, 2026-11-28; the game gives no speaker 0 or 15)
+    private const int SalesmanReach = 1500, SalesmanColour = 3;
 
     private enum DryerCitadelLine { CantSell }
     private static readonly string[][] DryerCitadelLines =

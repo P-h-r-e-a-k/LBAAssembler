@@ -512,7 +512,7 @@ internal static partial class RaceTrackStory
     private static readonly Dictionary<string, Dictionary<int, int>> voices = new(StringComparer.OrdinalIgnoreCase);
     internal static void GiveVoice(SceneActorModel actor, SceneStore? store = null)
     {
-        if (actor.CoulObj is > 0 and < 16) return;
+        if (actor.CoulObj is > 0 and < 15) return;
         actor.CoulObj = store is not null && Voices(store).TryGetValue(actor.Entity, out var own) ? own : DefaultVoice;
     }
     private static Dictionary<int, int> Voices(SceneStore store)
@@ -525,7 +525,7 @@ internal static partial class RaceTrackStory
             SceneModel m;
             try { if (!originals.SceneExists(s)) continue; m = originals.Load(s); }
             catch (Exception e) when (e is InvalidDataException or ArgumentException or IOException) { continue; }
-            foreach (var a in m.Actors.Skip(1).Where(a => a.CoulObj is > 0 and < 16))
+            foreach (var a in m.Actors.Skip(1).Where(a => a.CoulObj is > 0 and < 15))
             {
                 if (!counts.TryGetValue(a.Entity, out var c)) counts[a.Entity] = c = new Dictionary<int, int>();
                 c[a.CoulObj] = c.GetValueOrDefault(a.CoulObj) + 1;

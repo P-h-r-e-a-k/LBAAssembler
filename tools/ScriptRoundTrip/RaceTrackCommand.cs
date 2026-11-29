@@ -509,6 +509,40 @@ internal static class RaceTrackCommand
         return 0;
     }
 
+    // speakercolours <game folder>: every actor who says a line (message( in its own life, or message_obj(n, ...) naming it) and its
+    // dialogue colour (CoulObj), in every scene; the ones in row 0 or 15 -- the rows every palette fills with odd colours, which the
+    // typewriter flashes through as a rainbow (MESSAGE.CPP TestCoulDial) -- listed one by one, the rest counted.
+    public static int SpeakerColours(string[] args)
+    {
+        var store = new LBAAssembler.Scenes.SceneStore(LBAAssembler.Scenes.SceneGame.Lba2, args[1]);
+        var counts = new SortedDictionary<int, int>();
+        var obj = new System.Text.RegularExpressions.Regex(@"message_obj\(\s*(\d+)");
+        for (var s = 0; s < 256; s++)
+        {
+            if (!store.SceneExists(s)) continue;
+            LBAAssembler.Scenes.SceneModel model; LBAAssembler.LbaScript.SceneScripts scripts;
+            try { model = store.Load(s); scripts = LBAAssembler.LbaScript.SceneScripts.Load(store.LoadRecord(s), s); }
+            catch (Exception e) when (e is InvalidDataException or ArgumentException or IOException) { continue; }
+            var speakers = new SortedSet<int>();
+            for (var i = 0; i < model.Actors.Count; i++)
+            {
+                string life;
+                try { life = scripts.GetText(i, LBAAssembler.LbaScript.ScriptKind.Life); } catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException) { continue; }
+                if (System.Text.RegularExpressions.Regex.IsMatch(life, @"\bmessage\(")) speakers.Add(i);
+                foreach (System.Text.RegularExpressions.Match m in obj.Matches(life)) speakers.Add(int.Parse(m.Groups[1].Value));
+            }
+            foreach (var i in speakers)
+            {
+                if (i <= 0 || i >= model.Actors.Count) continue;
+                var a = model.Actors[i];
+                counts[a.CoulObj] = counts.GetValueOrDefault(a.CoulObj) + 1;
+                if (a.CoulObj is 0 or >= 15) Console.WriteLine($"scene {s} actor {i} (listing {i + 1}): entity {a.Entity} body {a.Body} at ({a.X},{a.Y},{a.Z}) colour {a.CoulObj}");
+            }
+        }
+        Console.WriteLine("speakers by colour: " + string.Join(", ", counts.Select(c => $"{c.Key}: {c.Value}")));
+        return 0;
+    }
+
     // driveprep <game folder> <cell x> <cell z> <turn>: the buggy stands on the ground at that island cell facing `turn`, always there (INIT_BUGGY 2), Twinsen two cells
     // behind it -- a place to start a test drive from.
     public static int DrivePrep(string[] args)

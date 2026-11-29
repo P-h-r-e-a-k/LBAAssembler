@@ -1169,6 +1169,9 @@ void comportement_3()
             {
                 // (HAL speaks in colour 10, the palette's cyan: the base's palette has no ramp in row 15 -- it ends blue, green, cyan, red,
                 // magenta -- so a line in 15 typed out in a rainbow, the user, 2026-11-07)
+                // (the head scientist and the one who walks the room speak only in the story: the game left them colour 0, never a voice)
+                foreach (var talker in new[] { HeadScientist, ScientistWalker, ScientistBench })
+                    if (talker < model.Actors.Count) GiveVoice(model.Actors[talker], b.Store);
                 var halTalker = model.Actors.Count;
                 var hal = IslandBeatsA.Add(model, RaceTrackScenes.InvisibleHelper(HalSpot.X, HalSpot.Y, HalSpot.Z, HalVoice), FacedTalker(FacedHal, Talker($"{moon} && {HalMended} > var_game({QHal})", $@"            if ({RadioLent} == var_game({QHal}))
             {{
