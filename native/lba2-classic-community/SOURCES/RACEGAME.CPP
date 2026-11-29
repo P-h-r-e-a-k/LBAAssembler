@@ -234,6 +234,7 @@ extern S32 FollowCamera;                                                        
 #define RG_ID_KEYS_CAR 2498                 // ... in the car
 #define RG_ID_PAD_FOOT 2499                 // ... the controller's on foot
 #define RG_ID_PAD_CAR 2500                  // ... in the car
+#define RG_ID_STORY_LOAD 2502               // Story Mode's Load Save: the game's own list of saves, the autosave among them (StoryMode, 2026-11-29)
 #define RG_ID_KEYS_TWO 2501                 // ... two players at one keyboard (MenuConfigTwo)                // the main menu's Scrapbook: the postcards this player has found (ScrapbookPage, 2026-11-24)
 #define RG_ID_SAVE 73                       // the game's own Save game (GAMEMENU.CPP's case 73): in the story's menu too (the user, 2026-11-24)
 static int StoryResolved(char *out);
@@ -328,6 +329,7 @@ static int s_localGuest = -1;               // this game is the second player's 
 // (RaceNet_TakeStoryLoad), saves nothing, and changes no scene by itself (RACEMOD.CPP StoryTwo)
 static int s_storyTwo = 0, s_storyZoe = 0;
 static int s_gameMenus = 0;                 // in the race game's menus (RaceGame_Menu)
+static int s_storyLoadable = 0;             // Story Mode's Load Save open: the player has a save to load (read as its page opens)
 static int s_storyOn = 0;                   // the story is what is being played (Story Mode's New story or Continue, not a race since)
 // (an achievement's replay is being played: the story's scenes, but none of it kept -- the player's own story save is left alone)
 static int s_replaying = 0, s_backToAch = 0;
@@ -1365,6 +1367,7 @@ S32 RaceGame_RowDisabled(S32 num) {
     if (num == RG_ID_GHOST_OWN) return !s_gpLap[0];
     if ((num >= RG_ID_GHOST_EASY && num <= RG_ID_GHOST_HARD) || num == RG_ID_GHOST_EXTREME) return !s_gpLap[GhostRowK(num)] || !GhostLevelOpen(GhostRowK(num) - 1);
     if (num == RG_ID_STORY_CONTINUE) return !HasStorySave();
+    if (num == RG_ID_STORY_LOAD) return !s_storyLoadable;
     if (num == RG_ID_SCRAPBOOK) return !CardsAll();
     if (num >= RG_ID_ACH_FIRST && num < RG_ID_ACH_FIRST + 7) return AchRowDisabled(num - RG_ID_ACH_FIRST);
     return (num == RG_ID_STORY && (!s_story || !s_storyFile[0])) || (num == RG_ID_TRACKS && (!s_tracks || !s_nbTracks));
@@ -1377,7 +1380,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     if (s_on && num == RG_ID_QUIT) { Label(string, "Quit to the player menu"); return 1; }
     if (s_on && num == RG_ID_REPLAY_END) { Label(string, "End the replay"); return 1; }
     // (the bug reports' rows and the pause menu's are past the screens': a row out of this range has no words, and they stood blank)
-    if (!s_on || num < RG_ID_STORY || (num >= RG_ID_SCREEN + RG_SCREENS && (num < RG_ID_REPORTS || num > RG_ID_PLAYER_LAST) && num != RG_ID_RENDERER && num != RG_ID_STORY_DEMO && num != RG_ID_SCRAPBOOK && (num < RG_ID_KEYS_FOOT || num > RG_ID_KEYS_TWO))) return 0;
+    if (!s_on || num < RG_ID_STORY || (num >= RG_ID_SCREEN + RG_SCREENS && (num < RG_ID_REPORTS || num > RG_ID_PLAYER_LAST) && num != RG_ID_RENDERER && num != RG_ID_STORY_DEMO && num != RG_ID_STORY_LOAD && num != RG_ID_SCRAPBOOK && (num < RG_ID_KEYS_FOOT || num > RG_ID_KEYS_TWO))) return 0;
     // (a player's row: its name, marked when it is this game's)
     // (an achievement's row, a bowler's, the walk round the alley)
     if (num >= RG_ID_ACH_FIRST && num < RG_ID_ACH_FIRST + 7) { char row[160]; AchRowLabel(num - RG_ID_ACH_FIRST, row, sizeof(row)); Label(string, row); return 1; }
@@ -1399,6 +1402,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_STORY_NEW: Label(string, "New story"); return 1;
     case RG_ID_STORY_DEMO: Label(string, "Play Demo"); return 1;
     case RG_ID_STORY_CONTINUE: Label(string, "Continue the story"); return 1;
+    case RG_ID_STORY_LOAD: Label(string, "Load Save"); return 1;
     case RG_ID_STORY_TWO: Label(string, s_storyTwo && RaceNet_Local() ? "Two players: Zoe is player 2" : "Two players"); return 1;
     case RG_ID_STORY_LEVEL: {
         char row[64];
@@ -4519,7 +4523,9 @@ static int TrackSelect(void) {
 // (2026-10-29: LBA2 played as a game, every island's track raced where the story has it -- RACEMOD.CPP's set, story_file= -- behind a
 // code, story_code=)
 
-static U16 s_storyMenu[4 + 2 * 6];
+static U16 s_storyMenu[4 + 2 * 7];
+extern S32 IsExistSavedGame(void);          // GAMEMENU.CPP: the player has a save in the game's list
+extern S32 ChoosePlayerName(S32 mess, S32 flagflip, S32 flagnew);   // ... its list of saves: non-zero, one chosen (GamePathname)
 static int LocalPage(int story);
 static int LevelPage(int story);
 static void StorySave(char *path) { GetSavePath(path, ADELINE_MAX_PATH, RG_STORY_SAVE); }
@@ -4716,9 +4722,10 @@ static S32 StoryMode(void) {
     if (!s_story || !s_storyFile[0]) return 0;
     // (the code, story_code=, is New story's alone: the demo is open to all, and Continue goes on with whichever story is kept)
     const int saved = HasStorySave();
+    s_storyLoadable = IsExistSavedGame() > 0;
     ReadSettings();
     s_storyMenu[0] = (U16)(saved ? 3 : 1);
-    const int rows = RG_STORY_TWO_ON ? 6 : 5;
+    const int rows = RG_STORY_TWO_ON ? 7 : 6;
     s_storyMenu[1] = (U16)rows;
     s_storyMenu[2] = 298;
     s_storyMenu[3] = 0;
@@ -4726,17 +4733,34 @@ static S32 StoryMode(void) {
     SetRow(s_storyMenu, 1, RG_ID_STORY_DEMO);
     SetRow(s_storyMenu, 2, RG_ID_STORY_NEW);
     SetRow(s_storyMenu, 3, RG_ID_STORY_CONTINUE);
-    SetRow(s_storyMenu, 4, RG_ID_STORY_LEVEL);
-    if (RG_STORY_TWO_ON) SetRow(s_storyMenu, 5, RG_ID_STORY_TWO);
+    SetRow(s_storyMenu, 4, RG_ID_STORY_LOAD);
+    SetRow(s_storyMenu, 5, RG_ID_STORY_LEVEL);
+    if (RG_STORY_TWO_ON) SetRow(s_storyMenu, 6, RG_ID_STORY_TWO);
     for (;;) {
-        // (five rows since the Two players row, 2026-11-11: the title and the line under them moved out of their way)
+        // (the title and the line under the rows kept clear of them however many there are)
         Page("Story Mode", 298 - (56 * rows) / 2 - 50);
-        // (the line just under the rows' last: at 462 its letters ran off the bottom of a 480-tall screen -- the user's picture, 2026-11-15)
-        Text(UI_CENTER_X, 298 - (50 * rows + 6 * (rows - 1)) / 2 + (rows - 1) * 56 + 25 + 14 + UI_VCENTER_OFS, "Win the islands' races to unlock cars", RG_GREY);
+        // (the line just under the rows' last: on a 480-tall screen there is room for it under six rows, not seven)
+        const S32 under = 298 - (50 * rows + 6 * (rows - 1)) / 2 + (rows - 1) * 56 + 25 + 14 + UI_VCENTER_OFS;
+        if (under + 14 < (S32)ModeDesiredY) Text(UI_CENTER_X, under, "Win the islands' races to unlock cars", RG_GREY);
         const S32 select = Menu(s_storyMenu);
         if (select == RG_ID_BACK || select == 1000) { Page(NULL, 0); return 0; }
         // (the story's difficulty: its page, then back here -- the row says the level chosen)
-        if (select == RG_ID_STORY_LEVEL) { LevelPage(1); s_storyMenu[0] = 4; continue; }
+        if (select == RG_ID_STORY_LEVEL) { LevelPage(1); s_storyMenu[0] = 5; continue; }
+        // (Load Save: the game's own list of saves -- the autosave among them -- as its Load menu shows it; a save chosen is loaded as
+        // that menu loads it, with the story's set: after a game over the player had only Continue, the story's own last scene, the user
+        // 2026-11-28)
+        if (select == RG_ID_STORY_LOAD) {
+            if (!ChoosePlayerName(41, FALSE, FALSE)) { s_storyMenu[0] = 4; continue; }
+            char path[ADELINE_MAX_PATH];
+            if (!StoryResolved(path)) { s_storyMenu[0] = 4; continue; }
+            RaceMod_LoadFile(path);
+            s_storyOn = 1;
+            s_storyDemo = 0;
+            s_raceSp = -1; s_raceOver = 0; s_raceCar = NULL; s_raceWatch[0] = 0; s_raceLevel = -1;
+            Log_Info("[racegame] Story Mode: a save loaded, %s (%s)", GamePathname, path);
+            Page(NULL, 0);
+            return RACEGAME_STORY_LOAD;
+        }
         // (two players: player 2's game started on its half or screen, as Zoe -- then New story or Continue as with one)
         if (select == RG_ID_STORY_TWO) {
             if (!(s_storyTwo && RaceNet_Local()) && LocalPage(1)) s_storyTwo = 1;

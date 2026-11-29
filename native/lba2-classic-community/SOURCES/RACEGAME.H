@@ -10,6 +10,7 @@
 #define RACEGAME_STORY_NEW 2398             // ... Story Mode's set loaded (story_file=): a new game of LBA2's, its introduction first
 #define RACEGAME_TO_MENU 2396                // ... a replay over: the game left, the menu as at the start (its Achievements page)
 #define RACEGAME_STORY_CONTINUE 2397        // ... the same, the story's own save (story.lba) put in current.lba: the game resumed from it
+#define RACEGAME_STORY_LOAD 2394            // ... the same, a save chosen from the game's own list (GAMEMENU ChoosePlayerName: GamePathname) loaded as its Load does
 
 S32 RaceGame_On(void);
 // An achievement earned (RACEMOD.CPP achieve=): its title in `title`, non-zero when it is new -- kept for the player, ACHIEVEMENTS.TXT
