@@ -67,6 +67,23 @@ internal static class CelebrationProps
             m.Strut(0, new Vector3(-LadderHalf, y, Off), new Vector3(LadderHalf, y, Off), 20, Lacquer);
             foreach (var x in new[] { -LadderHalf, LadderHalf }) m.Ball(0, new Vector3(x, y, Off), 30, Rope);
         }
+        // (its top seen from the roof it leads to: each rail carried on GrabUp and bent back over the edge, down to just over the roof --
+        // a roof ladder's grab rails -- and a bar across them up there. From the temple's book only the rails' last 350 showed past its
+        // edge, and the way down was lost: the user, 2026-11-28, "isn't visible from the top of the book for Twinsen to use it to climb
+        // back down again")
+        const float GrabUp = 450, Over = -260, RoofAbove = LadderHigh - 330;
+        foreach (var x in new[] { -LadderHalf, LadderHalf })
+        {
+            var top = new Vector3(x, LadderHigh + GrabUp, Off);
+            var back = new Vector3(x, LadderHigh + GrabUp, Over);
+            m.Strut(0, new Vector3(x, LadderHigh, Off), top, Rail / 2, Lacquer);
+            m.Strut(0, top, back, Rail / 2, LacquerDark);
+            m.Strut(0, back, new Vector3(x, RoofAbove, Over), Rail / 2, Lacquer);
+            m.Ball(0, top, (int)(Rail / 2) + 8, Lacquer);
+            m.Ball(0, back, (int)(Rail / 2) + 8, Lacquer);
+        }
+        m.Strut(0, new Vector3(-LadderHalf, LadderHigh + GrabUp, Off), new Vector3(LadderHalf, LadderHigh + GrabUp, Off), 28, Lacquer);
+        m.Strut(0, new Vector3(-LadderHalf, LadderHigh + GrabUp, Over), new Vector3(LadderHalf, LadderHigh + GrabUp, Over), 28, Lacquer);
         return m.ToBody(header);
     }
 

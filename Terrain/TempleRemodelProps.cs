@@ -830,11 +830,16 @@ internal static class TempleRemodelProps
     private static CharacterAnim MakePlay(CharacterAnim.Key stand)
     {
         var play = new CharacterAnim { Generic = AnimPlay, Name = "play", LoopFrame = 0 };
-        (int, float, float, float) Up(int bone, float deg) => (bone, deg, 0, 0);
-        play.Keys.Add(Key(stand, 160, Up(RUpper, 35), Up(LUpper, 35), Up(RFore, 70), Up(LFore, 40), (Head, 12, 0, 0)));
-        play.Keys.Add(Key(stand, 160, Up(RUpper, 35), Up(LUpper, 35), Up(RFore, 40), Up(LFore, 70), (Head, 12, 6, 0)));
-        play.Keys.Add(Key(stand, 160, Up(RUpper, 35), Up(LUpper, 35), Up(RFore, 70), Up(LFore, 40), (Head, 14, 0, 0)));
-        play.Keys.Add(Key(stand, 160, Up(RUpper, 35), Up(LUpper, 35), Up(RFore, 40), Up(LFore, 70), (Head, 12, -6, 0)));
+        // (an arm turned forward, towards the bars before him, is a negative turn about x from the standing pose: a positive one swung both
+        // arms out behind him, the mallets away from the instrument -- the user's picture, 2026-11-28)
+        (int, float, float, float) Up(int bone, float deg) => (bone, -deg, 0, 0);
+        // (the upper arms a little forward, a forearm at 35 degrees its mallet's head on the bars -- about 470 up, 570 before him -- the other
+        // raised to 60 for its stroke, in turn; drawn from the side among others first, ANIMSHEET)
+        const float upper = 10, strike = 35, raised = 60;
+        play.Keys.Add(Key(stand, 160, Up(RUpper, upper), Up(LUpper, upper), Up(RFore, strike), Up(LFore, raised), (Head, 12, 0, 0)));
+        play.Keys.Add(Key(stand, 160, Up(RUpper, upper), Up(LUpper, upper), Up(RFore, raised), Up(LFore, strike), (Head, 12, 6, 0)));
+        play.Keys.Add(Key(stand, 160, Up(RUpper, upper), Up(LUpper, upper), Up(RFore, strike), Up(LFore, raised), (Head, 14, 0, 0)));
+        play.Keys.Add(Key(stand, 160, Up(RUpper, upper), Up(LUpper, upper), Up(RFore, raised), Up(LFore, strike), (Head, 12, -6, 0)));
         return play;
     }
 

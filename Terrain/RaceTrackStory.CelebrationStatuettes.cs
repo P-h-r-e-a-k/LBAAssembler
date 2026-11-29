@@ -157,6 +157,9 @@ void comportement_2()
             var foot = Ground(TempleBackX + 300, LadderAtZ);
             var ladder = CelebrationProps.Actor(gameDirectory, CelebrationProps.Ladder, TempleBackX + 20, foot, LadderAtZ, 1024);
             ladder.Flags |= 1u << 12;   // (no shadow)
+            // (drawn by each pixel's depth, OBJ_ZBUFFER: its grab rails reach back over the book's edge, and in the software's way -- the
+            // ground pasted back over an actor by the actor's one depth -- the book would cover them)
+            ladder.Flags |= 1u << 20;
             // (walked past, not into: its box at its foot by the wall turned Twinsen aside along it as he walked up to climb, out of the zone)
             ladder.Armor = WalkOverArmour;
             // (its zone switched off with it once the statue has risen -- the lava lake's island gone: echelle)

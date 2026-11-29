@@ -159,7 +159,9 @@ internal static class TempleMarshal
     // knee drawn up and her head turned; SitTalk, her head lifted right up to whoever stands talking to her; SitScore, both arms up and down
     // again, her score for a dive. The grid girl's entity's animations, as Lie is.
     public const int Sit = 665, SitTalk = 666, SitScore = 667;
-    public const float SitPitch = -0.045f;
+    // (leant back about 40 degrees, into the lounger's raised back -- at 16 she sat bolt upright, the user, 2026-11-28: "doesn't look like
+    // she's sat in a natural position")
+    public const float SitPitch = -0.11f;
     // (her body drawn this far under her actor's place -- bone 1 moved down, all of her hanging from it: her place over the lounger's bricks,
     // not under its seat -- in the cells' order a brick of the seat at her place's layer or over it came "in front" of her and the game drew
     // it again over her legs and hips: GRILLE.CPP DrawOverBrick)
@@ -233,16 +235,18 @@ internal static class TempleMarshal
                         && standing.Bones.Any(c => c.Parent == b) && Reach(b) < p.Y * 0.25f && FromPelvis(b))
             .OrderByDescending(b => world[standing.Bones[b].Pivot].Y).FirstOrDefault(-1);
         var leftShin = leftThigh < 0 ? -1 : standing.Bones.FindIndex(c => c.Parent == leftThigh);
-        // (the thighs forward to lie along the seat: a quarter turn from hanging, less the hips' lean back; the shins a touch bent)
-        const float thighs = -0.25f - SitPitch, shins = 0.02f;
+        // (as one lies back on a lounger: the thighs forward and a little up along its seat -- a quarter turn from hanging and a bit more,
+        // less the hips' lean back -- the knees a little bent, the shins along the seat's foot; her right knee half raised, drawn right up
+        // now and then. Knees bent further, at 0.2, put her shins through the seat)
+        const float thighs = -0.27f - SitPitch, shins = 0.07f;
         // (the hips: the bone hanging from bone 1 -- her body and her thighs hang from it -- leant back; bone 1 itself moved down, SitDrop)
         var hips = standing.Bones.FindIndex(c => c.Parent == 1);
         AnimBone[] SitPose(float knee, float lookUp, float arms) => Enumerable.Range(0, standing.Bones.Count).Select(i =>
             i == 0 ? AnimBone.Neutral
             : i == 1 ? new AnimBone(1, 0f, -SitDrop, 0f)
             : i == hips ? new AnimBone(0, SitPitch, 0f, 0f)
-            : i == thigh ? new AnimBone(0, thighs - 0.12f * knee, 0f, 0f)
-            : i == shin ? new AnimBone(0, shins + 0.26f * knee, 0f, 0f)
+            : i == thigh ? new AnimBone(0, thighs - 0.06f - 0.06f * knee, 0f, 0f)
+            : i == shin ? new AnimBone(0, shins + 0.12f + 0.12f * knee, 0f, 0f)
             : i == leftThigh ? new AnimBone(0, thighs, 0f, 0f)
             : i == leftShin ? new AnimBone(0, shins, 0f, 0f)
             : i == head ? new AnimBone(0, -0.07f * lookUp, 0.05f * knee * (1 - lookUp), 0f)
