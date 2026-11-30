@@ -16435,8 +16435,19 @@ static S32 s_pkFromX = 0, s_pkFromY = 0, s_pkFromZ = 0, s_pkFromBeta = 0;
 static int PokerSeated(void) { return s_pk >= 0; }
 static void BowlLoad(void);
 
+// (down a ladder to its foot: the back key that took him down walks him on no further till it's let go -- Celebration Island's temple
+// ladder sets him down on a strip of ground running down into the lava, and the key still held backed him into it, 2026-11-30)
+static int s_ladderHold = 0;
 U32 RaceMod_FilterInput(U32 input) {
     s_pressAnswered = 0;
+    if (RaceMod_Active() && Comportement != C_BUGGY) {
+        const S32 gen = ListObjet[NUM_PERSO].GenAnim;
+        if (gen == GEN_ANIM_DESCEND || gen == GEN_ANIM_ECHDESC) s_ladderHold = 1;
+        else if (s_ladderHold) {
+            if (!(input & I_DOWN)) s_ladderHold = 0;
+            else input &= ~(U32)I_DOWN;
+        }
+    } else s_ladderHold = 0;
     // (seated: Action stands him up, that press no one else's -- SeatPress; and no one's till it is let go -- the key read as it came,
     // before SeatPress takes it away)
     const U32 seatKeys = input & (I_ACTION_M | I_ACTION_ALWAYS);
