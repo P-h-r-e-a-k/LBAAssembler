@@ -42,6 +42,13 @@ internal static partial class RaceTrackStory
             {{
                 message({say(OtringalLine.MarshalStillFull)});
             }}
+            else if ({FeePaid} == var_game({QFee}) && {DayRaceDay} == var_game({OtringalDay}) && 0 == var_game({QCoil}))
+            {{
+                // (talked to before her word at the line has reached him: hers first -- he can't ask for a coil he doesn't know is gone)
+                message({say(OtringalLine.MarshalCoil)});
+                message({say(OtringalLine.MarshalNoCoil)});
+                set_var_game({QCoil}, {CoilTold});
+            }}
             else if ({FeePaid} == var_game({QFee}) && {DayRaceDay} == var_game({OtringalDay}))
             {{
                 message_obj(0, {say(OtringalLine.TwinsenAskCoil)});
@@ -101,7 +108,7 @@ internal static partial class RaceTrackStory
             scripts.SetText(GazogemSeller, ScriptKind.Life, Loose(Loose(scripts.GetText(GazogemSeller, ScriptKind.Life),
                 "if (7 < chapter() || (0 < var_game(123)", "if (7 < chapter() || (5 != chapter() && 0 < var_game(123)"),
                 "message(245);\nset_var_cube(0, 0);",
-                $@"if ({DayRaceDay} == var_game({OtringalDay}) && {CoilLetter} > var_game({QCoil}))
+                $@"if ({DayRaceDay} == var_game({OtringalDay}) && {CoilTold} == var_game({QCoil}))
 {{
 message_obj(0, {say(OtringalLine.TwinsenAskCoil)});
 message({say(OtringalLine.SellerMaybe)});

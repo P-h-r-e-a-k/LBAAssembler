@@ -1042,6 +1042,7 @@ void comportement_2()
             {{
                 message({Id(Line.Raph)});
             }}
+            set_var_game({RaphDealTold}, 1);
             if (2 > var_game({StormPlot}))
             {{
                 set_var_game({StormPlot}, 2);
@@ -1164,6 +1165,7 @@ void comportement_1()
             else
             {{
                 message({EveningId(Say, EveningLine.ZoeWatchingReady)});
+                set_var_game({RaphDealTold}, 1);
             }}
         }}
     }}
@@ -1282,6 +1284,7 @@ void comportement_1()
             else
             {{
                 message({Id(Line.PaulReady)});
+                set_var_game({RaphDealTold}, 1);
             }}
         }}
     }}

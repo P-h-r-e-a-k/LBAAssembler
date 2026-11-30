@@ -16,6 +16,10 @@ internal static partial class RaceTrackStory
 {
     public const int OpenerBase = 3000;
     private const int OpenerChapter = 253, OpenerAny = 32767, StatueVar = 79;
+    // Told, for goals no quest variable marks as told (the user, 2026-11-30: "make sure that Twinsen is never asking about something that he
+    // has no way of knowing he needs"): RAPH_DEAL_TOLD 1 once Raph's deal -- beat his time on the storm track -- has been told him (Raph's
+    // own word, Zoe's or Mr. Paul's); HELMET_TOLD 1 once Flick has said no helmet, no race
+    public const int RaphDealTold = 330, HelmetTold = 331;
 
     internal enum OpenerLine
     {
@@ -111,14 +115,16 @@ internal static partial class RaceTrackStory
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekWizard, new[] { Chapter(1), In(StormPlot, 0, 1), Is(RaphHere, 0) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekRaph, new[] { Chapter(1), Is(RaphHere, 0) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekGloves, new[] { Chapter(1), Is(GlovesSlot, 0) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBeatRaph, new[] { Chapter(1), Is(BeatVar, 0) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToLighthouse, new[] { Chapter(1), In(KeeperPlot, 0, KeeperSpell - 1) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToBed, new[] { Chapter(1) }),
+        // (each goal said only once he's been told of it -- the user, 2026-11-30, the sweep after "Twinsen wakes up in the imperial hotel and
+        // is instantly asking people about an ignition coil even before he knows he needs one"; before it, a hello)
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBeatRaph, new[] { Chapter(1), Is(BeatVar, 0), Is(RaphDealTold, 1) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToLighthouse, new[] { Chapter(1), In(BeatVar, 1, 2), In(KeeperPlot, 0, KeeperSpell - 1) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToBed, new[] { Chapter(1), In(KeeperPlot, KeeperSpell, OpenerAny) }),
         // the town circuit: Luc's wheel (Felix's tyre for bait), the entry fee, the race, the ferry
         // (the tyre in hand is the bait traded for it, QBait BaitTraded, whatever Luc's own step -- traded before Luc had told, his step
         // never came to WheelFound and Twinsen went on asking for a tyre with one in hand: the user, 2026-11-23)
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBaitForFelix, new[] { Chapter(2), In(QLucCar, 0, WheelFitted - 1), Is(QBait, BaitHeld) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenWheelForLuc, new[] { Chapter(2), In(QLucCar, 0, WheelFound - 1), In(QBait, 0, BaitHeld) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBaitForFelix, new[] { Chapter(2), In(QLucCar, LucTold, WheelFitted - 1), Is(QBait, BaitHeld) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenWheelForLuc, new[] { Chapter(2), In(QLucCar, LucTold, WheelFound - 1), In(QBait, 0, BaitHeld) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenWheelFound, new[] { Chapter(2), In(QLucCar, 0, WheelFitted - 1), Is(QBait, BaitTraded) }),
         // (the entry not yet paid: a hello -- "I need twenty kashes for the race's entry fee" made no sense as an opening line, least of all
         // before Mr. Paul had told him the fee; the user, 2026-11-22, "Let's have him just say hello". TwinsenEntryFee's line kept in the
@@ -133,47 +139,50 @@ internal static partial class RaceTrackStory
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenTrackShut, new[] { Chapter(3), Is(QPages, 1), In(PagesFoundVar, 0, 6) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekPages, new[] { Chapter(3), In(QPages, 2, PagesDiploma - 1), In(PagesFoundVar, 0, 6) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenPagesFound, new[] { Chapter(3), In(QPages, 0, PagesDiploma - 1), Is(PagesFoundVar, 7) }),
-        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSandFilters, new[] { Chapter(3), Is(QFilters, 0) }),
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSandFilters, new[] { Chapter(3), Is(QFilters, 0), Is(RadioAnsweredA, 3) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenFitFilters, new[] { Chapter(3), Is(QFilters, FiltersGiven) }),
-        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekHelmet, new[] { Chapter(3), In(Citadel.CitadelOveralls.GlovesSlot, 0, Citadel.CitadelOveralls.GearBoth - 1) }),
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekHelmet, new[] { Chapter(3), In(Citadel.CitadelOveralls.GlovesSlot, 0, Citadel.CitadelOveralls.GearBoth - 1), Is(HelmetTold, 1) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenDesertRace, new[] { Chapter(3), In(QPages, 0, PagesWon - 1) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenToMoon, new[] { In(OpenerChapter, 3, 4) }),
         // the Emerald Moon: HAL, his race, then Otringal
-        new(RaceTrackIsland.Emerald.IslandByte, OpenerLine.TwinsenFixHal, new[] { Chapter(4), In(QHal, 0, HalMended - 1) }),
+        new(RaceTrackIsland.Emerald.IslandByte, OpenerLine.TwinsenFixHal, new[] { Chapter(4), In(QHal, 1, HalMended - 1) }),
         new(RaceTrackIsland.Emerald.IslandByte, OpenerLine.TwinsenRaceHal, new[] { Chapter(4), Is(QHal, HalMended) }),
-        new(RaceTrackIsland.Emerald.IslandByte, OpenerLine.TwinsenToOtringal, new[] { Chapter(4) }),
+        new(RaceTrackIsland.Emerald.IslandByte, OpenerLine.TwinsenToOtringal, new[] { Chapter(4), In(QHal, HalWon, HalDone) }),
         // Otringal: the Cup's race, full, the bribe, qualifying, the night, the coil, the race; won, the black car
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenCupRace, new[] { Chapter(5), Is(QFee, 0) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenGridFull, new[] { Chapter(5), Is(QFee, FeeFull) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenQualify, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, 0) }),
-        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenNeedRoom, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, DayQualified), In(QNight, 0, NightClassic - 1) }),
+        // (a room, and the coil, asked about only once he's been told of them -- the marshal's word after qualifying (Q_NIGHT 1), hers at the
+        // line on race day (Q_COIL 1): before, race day's opener was the coil from the moment he woke -- the user, 2026-11-30, "Twinsen wakes
+        // up in the imperial hotel and is instantly asking people about an ignition coil even before he knows he needs one")
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenNeedRoom, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, DayQualified), Is(QNight, NightTold) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenSleep, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, DayQualified) }),
-        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenAskCoil, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, DayRaceDay), In(QCoil, 0, CoilTold) }),
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenAskCoil, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, DayRaceDay), Is(QCoil, CoilTold) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenLetter, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, DayRaceDay), Is(QCoil, CoilLetter) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenReply, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, DayRaceDay), Is(QCoil, CoilAnswer) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenOtringalRace, new[] { Chapter(5), Is(QFee, FeePaid) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenBlackCar, new[] { Chapter(5) }),
         // the lava lake (Celebration Island), the black car still
-        new(RaceTrackIsland.CelebrationLava.IslandByte, OpenerLine.TwinsenSellerPicture, new[] { Chapter(6), Is(SellerBeaten, 0) }),
+        new(RaceTrackIsland.CelebrationLava.IslandByte, OpenerLine.TwinsenSellerPicture, new[] { Chapter(6), Is(SellerBeaten, 0), Is(ClueShuttle, 1) }),
         new(RaceTrackIsland.CelebrationLava.IslandByte, OpenerLine.TwinsenBlackCar, new[] { Chapter(6) }),
         // the Island of the Francos: De La Fontaine's fuel
-        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenFontaine, new[] { Chapter(7), In(QFuel, 0, FuelOpen - 1) }),
+        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenFontaine, new[] { Chapter(7), In(QFuel, 1, FuelOpen - 1) }),
         new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenFrancosRace, new[] { Chapter(7), Is(QFuel, FuelOpen) }),
         new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenBlackCar, new[] { Chapter(7) }),
         // the Elevator Platform (a win moves the chapter on)
         new(RaceTrackIsland.Elevator.IslandByte, OpenerLine.TwinsenRaceMonster, new[] { Chapter(8) }),
         // Wannies Island: the miner's glove
-        new(RaceTrackIsland.Wannies.IslandByte, OpenerLine.TwinsenSeekGlove, new[] { Chapter(9), In(QGlove, 0, GloveFound - 1) }),
+        new(RaceTrackIsland.Wannies.IslandByte, OpenerLine.TwinsenSeekGlove, new[] { Chapter(9), Is(QGlove, MinerTold) }),
         new(RaceTrackIsland.Wannies.IslandByte, OpenerLine.TwinsenGloveFound, new[] { Chapter(9), Is(QGlove, GloveFound) }),
-        new(RaceTrackIsland.Wannies.IslandByte, OpenerLine.TwinsenRaceMiner, new[] { Chapter(9) }),
+        new(RaceTrackIsland.Wannies.IslandByte, OpenerLine.TwinsenRaceMiner, new[] { Chapter(9), In(QGlove, GloveBack, OpenerAny) }),
         // Mosquibees Island: the pass, the Queen
-        new(RaceTrackIsland.Mosquibe.IslandByte, OpenerLine.TwinsenNeedPass, new[] { Chapter(10), In(QPass, 0, RingShown - 1) }),
+        new(RaceTrackIsland.Mosquibe.IslandByte, OpenerLine.TwinsenNeedPass, new[] { Chapter(10), In(QPass, VentTold, RingShown - 1) }),
         new(RaceTrackIsland.Mosquibe.IslandByte, OpenerLine.TwinsenRaceQueen, new[] { Chapter(10) }),
         // the Island under Celebration: the cracks, the dissident
-        new(RaceTrackIsland.Volcano.IslandByte, OpenerLine.TwinsenSealCracks, new[] { Chapter(11), In(QSlabs, 0, SlabsSealed - 1) }),
+        new(RaceTrackIsland.Volcano.IslandByte, OpenerLine.TwinsenSealCracks, new[] { Chapter(11), In(QSlabs, SlabsTold, SlabsSealed - 1) }),
         new(RaceTrackIsland.Volcano.IslandByte, OpenerLine.TwinsenRaceDissident, new[] { Chapter(11), Is(QSlabs, SlabsSealed) }),
         // Island CX: the door to the halls, the Emperor's soldier
-        new(RaceTrackIsland.CxTower.IslandByte, OpenerLine.TwinsenHallsDoor, new[] { Chapter(12), In(QCxKey, 0, KeyTraded - 1) }),
+        new(RaceTrackIsland.CxTower.IslandByte, OpenerLine.TwinsenHallsDoor, new[] { Chapter(12), In(QCxKey, KeyTold, KeyTraded - 1) }),
         new(RaceTrackIsland.CxTower.IslandByte, OpenerLine.TwinsenRaceSoldier, new[] { Chapter(12), Is(QCxKey, KeyTraded) }),
         // the Emperor's palace (island 4, Otringal's bank): Stan, his sprint
         new(RaceTrackIsland.Palace.IslandByte, OpenerLine.TwinsenSeekStan, new[] { Chapter(13), In(QEmperor, 0, StanReady - 1) }),
