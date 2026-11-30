@@ -73,6 +73,9 @@ internal static class FrancoTunnels
     };
     // each interior's way out into the tunnels, as the zone's info (x, y, z of the corner a walker's offset is added to): a few cells in
     // from its door
+    // (a game variable: 1 when Twinsen last came through the tunnels, set as their scene starts -- the refinery's buildings go out the way he
+    // came in, the tunnels' door or their own on the ground: RaceTrackStory.FrancoTunnels.cs, the user, 2026-11-30)
+    public const int CameUnder = 333;
     public static (int X, int Y, int Z) Exit(int interior) => interior switch
     {
         140 => (29 * 512 - 768, FloorY + 20, 7 * 512),
@@ -243,6 +246,7 @@ internal static class FrancoTunnels
             });
         var heroLife = $@"void comportement_0()
 {{
+    set_var_game({CameUnder}, 1);
 {string.Concat(arrivals)}    else
     {{
         set_comportement(comportement_1);

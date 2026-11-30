@@ -24,4 +24,23 @@ internal static class CyclePreview
         }
         return 0;
     }
+
+    // oblpreview <island's .OBL> <palette.bin> <out folder> <body>...: an island's bodies (its huts, its buildings) drawn the same way, into
+    // <out>/obl<body>.png -- where a building's door opening is, and which way it faces
+    public static int Obl(string[] args)
+    {
+        var obl = HqrArchive.Open(args[1]);
+        var raw = File.ReadAllBytes(args[2]);
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[3]);
+        foreach (var index in args.Skip(4).Select(int.Parse))
+        {
+            var body = Body.Read(obl.Read(index), 2, allowStatic: true);
+            var path = Path.Combine(args[3], $"obl{index}.png");
+            HotelPreview.Draw(body, palette, path);
+            var xs = body.Vertices.Select(v => v.X).ToList(); var ys = body.Vertices.Select(v => v.Y).ToList(); var zs = body.Vertices.Select(v => v.Z).ToList();
+            Console.WriteLine($"{index}: {body.Vertices.Count} points, {body.Faces.Count} polygons, x {xs.Min()}..{xs.Max()} y {ys.Min()}..{ys.Max()} z {zs.Min()}..{zs.Max()} -> {path}");
+        }
+        return 0;
+    }
 }

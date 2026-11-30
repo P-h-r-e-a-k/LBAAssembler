@@ -1,3 +1,4 @@
+using LBAAssembler.LbaScript;
 using LBAAssembler.Scenes;
 
 namespace LBAAssembler.Terrain;
@@ -21,6 +22,34 @@ internal static partial class RaceTrackStory
         (108, 4096, 3200, 22528, "the refinery's upper door (143)"), (108, 3584, 3200, 6144, "the refinery's lower door (140)"),
     };
 
+    // ... the refinery's doors on the ground back (the user, 2026-11-30: "Island of the franco's. Accessible door openings that Twinsen can
+    // walk into should all work. any entrances to destroyed buildings are okay to not work"): its two lower doors (140) and its upper one
+    // (143) stand clear, walked up to on foot -- the road only runs by them -- so their zones are put back (the game's own in scene 108, the
+    // island's places doubled: x' = 2x - 229,376 both ways, heights twice -- each a little lower, Twinsen walked in at the floor's own height), on while Twinsen is on foot (off in the car: the road runs past
+    // the upper door's steps); and each of the two buildings goes out the way he came in -- the tunnels' door when he came through them, its
+    // own door when he came from the ground (FrancoTunnels.CameUnder: 1 as the tunnels' scene starts, 0 as the refinery's outside one does).
+    // (The huts' doors stay the tunnels' only: the road runs through the west hut's doorway and over the north hut.)
+    // (the north hut's doorway, scene 109: Twinsen walks up against its door at x 30,342; the opening runs z 1,088-3,520)
+    private static readonly (int X0, int X1, int Z1) HutDoorway = (29900, 30720, 3456);
+    private const int RefineryOutside = 108, GroundDoorSwitch = 30, GroundWayOut = 31, TunnelWayOut = 32;
+    private static readonly (int Interior, int X0, int X1, int Y0, int Y1, int Z0, int Z1, int[] Info)[] RefineryGroundDoors =
+    {
+        (140, 9216, 11263, 2944, 6464, 4352, 5375, new[] { 12800, 3584, 25088, 3, GroundDoorSwitch, 1, 0, 1 }),
+        (140, 6144, 8191, 2944, 6464, 4352, 5375, new[] { 12800, 3584, 27648, 3, GroundDoorSwitch, 1, 0, 1 }),
+        // (the upper door: its porch's top in front of it, where Twinsen comes up against the door (z 21,331) -- no wait for the wall)
+        (143, 7680, 9727, 6474, 9546, 21100, 21600, new[] { 31744, 1536, 25600, 3, GroundDoorSwitch, 0, 0, 1 }),
+    };
+    // a building's own way out onto the ground (the game's, its place doubled), by where its exit zone is in the building: the lower hall's
+    // west door (its exit at the hall's south) and east door, the upper door
+    private static (int X, int Y, int Z, int Info3, int Info6)? GroundExit(int interior, SceneZoneModel zn) => interior switch
+    {
+        140 when zn.Z0 >= 26000 => (8192, 3200, 3072, 1, 0),
+        140 => (11264, 3200, 3072, 1, 0),
+        // (the upper door's: on its porch, in front of the door -- the game's place doubled was just past the porch's east edge, a fall)
+        143 => (9600, 6740, 21900, 1, 1),
+        _ => null,
+    };
+
     // Returns the hatches' places (for FrancoTunnels.Install, once the scenes are saved), or null when there's no room for them
     private static List<FrancoTunnels.Pad>? FrancoTunnelEdits(IslandBeatsA b, RaceTrackReport report)
     {
@@ -38,20 +67,86 @@ internal static partial class RaceTrackStory
             b.Edit(scene, "the buildings' doors the road covers taken out (the tunnels are the way in now)", model =>
             {
                 model.Zones.RemoveAll(zn => zn.Type == 0 && TunnelBuildings.Contains(zn.Num));
+                // (the north hut's door (174) in its doorway: the game's door zone waits for Twinsen to walk into the door itself
+                // (Info5's ZONE_TEST_BRICK), and with the island doubled this one came out 725 in front of the doorway -- he walked through
+                // it into the doorway, up against the door, with nothing happening (the hut no wall the test finds, either); the other
+                // huts' are within 210 of theirs. Now the doorway itself, entered as he walks into it. The user, 2026-11-30: "Accessible
+                // door openings that Twinsen can walk into should all work")
+                foreach (var zn in model.Zones.Where(zn => zn.Type == 0 && zn.Num == 174 && zn.X1 >= HutDoorway.X0 - 1100 && zn.X1 <= HutDoorway.X0))
+                {
+                    (zn.X0, zn.X1, zn.Z1) = (HutDoorway.X0, HutDoorway.X1, Math.Max(zn.Z1, HutDoorway.Z1));
+                    zn.Info[5] = 0;
+                }
                 return _ => { };
             });
-        // the buildings' own ways out are the tunnels' doors
+        // ... but for the refinery's, put back, on while Twinsen is on foot
+        if (b.Store.SceneExists(RefineryOutside))
+            b.Edit(RefineryOutside, "the refinery's doors on the ground (two into its lower hall, 140; one up its steps, 143), on while Twinsen is on foot", model =>
+            {
+                foreach (var d in RefineryGroundDoors)
+                    model.Zones.Add(new SceneZoneModel { Type = 0, Num = d.Interior, X0 = d.X0, X1 = d.X1, Y0 = d.Y0, Y1 = d.Y1, Z0 = d.Z0, Z1 = d.Z1, Info = (int[])d.Info.Clone() });
+                var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(8704, 3200, 12000));
+                var life = $@"void comportement_0()
+{{
+    set_var_game({FrancoTunnels.CameUnder}, 0);
+    set_comportement(comportement_1);
+}}
+
+void comportement_1()
+{{
+    if ({Driving} == comportement_hero())
+    {{
+        set_change_cube({GroundDoorSwitch}, 0);
+    }}
+    else
+    {{
+        set_change_cube({GroundDoorSwitch}, 1);
+    }}
+}}
+";
+                return scripts => { scripts.SetText(helper, ScriptKind.Life, life); scripts.SetText(helper, ScriptKind.Track, "label(0);\nstop();\n"); };
+            });
+        // the buildings' own ways out are the tunnels' doors -- the refinery's, the tunnels' or their own, the way Twinsen came in
         foreach (var interior in TunnelBuildings)
         {
             var exit = FrancoTunnels.Exit(interior);
-            b.Edit(interior, $"the way out of the building is the tunnels' door (scene {FrancoTunnels.Scene})", model =>
+            var both = RefineryGroundDoors.Any(d => d.Interior == interior);
+            b.Edit(interior, both ? $"the way out of the building: the tunnels' door (scene {FrancoTunnels.Scene}) or its own on the ground, the way Twinsen came in"
+                                  : $"the way out of the building is the tunnels' door (scene {FrancoTunnels.Scene})", model =>
             {
-                foreach (var zn in model.Zones.Where(zn => zn.Type == 0 && zn.Num is 108 or 109 or 261))
+                foreach (var zn in model.Zones.Where(zn => zn.Type == 0 && zn.Num is 108 or 109 or 261).ToList())
                 {
+                    if (both && GroundExit(interior, zn) is { } g)
+                    {
+                        model.Zones.Add(new SceneZoneModel { Type = 0, Num = RefineryOutside, X0 = zn.X0, X1 = zn.X1, Y0 = zn.Y0, Y1 = zn.Y1, Z0 = zn.Z0, Z1 = zn.Z1, Info = new[] { g.X, g.Y, g.Z, g.Info3, GroundWayOut, 0, g.Info6, 1 } });
+                        zn.Info[4] = TunnelWayOut;
+                    }
                     zn.Num = FrancoTunnels.Scene;
                     zn.Info[0] = exit.X; zn.Info[1] = exit.Y; zn.Info[2] = exit.Z; zn.Info[3] = 0;
                 }
-                return _ => { };
+                if (!both) return _ => { };
+                var door = model.Zones.First(zn => zn.Type == 0 && zn.Num == FrancoTunnels.Scene);
+                var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper((door.X0 + door.X1) / 2, door.Y0, (door.Z0 + door.Z1) / 2));
+                var life = $@"void comportement_0()
+{{
+    if (1 == var_game({FrancoTunnels.CameUnder}))
+    {{
+        set_change_cube({GroundWayOut}, 0);
+        set_change_cube({TunnelWayOut}, 1);
+    }}
+    else
+    {{
+        set_change_cube({GroundWayOut}, 1);
+        set_change_cube({TunnelWayOut}, 0);
+    }}
+    set_comportement(comportement_1);
+}}
+
+void comportement_1()
+{{
+}}
+";
+                return scripts => { scripts.SetText(helper, ScriptKind.Life, life); scripts.SetText(helper, ScriptKind.Track, "label(0);\nstop();\n"); };
             });
         }
         return pads;
