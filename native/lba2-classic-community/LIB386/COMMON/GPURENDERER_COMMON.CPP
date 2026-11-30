@@ -2460,7 +2460,13 @@ S32 GpuRenderer_RenderTriangleList(S32 typePoly, S32 colorPoly,
         } else if (typePoly == 4 || typePoly == 5) {
             polyFlags |= 0x20;
             polyTexOffset = truePalRow;
-        } else if (typePoly == POLY_TEXTURE || typePoly == POLY_TEXTURE_INCRUST) {
+        } else if (typePoly == POLY_TEXTURE || typePoly == POLY_TEXTURE_INCRUST || typePoly == POLY_TEXTURE_Z || typePoly == POLY_TEXTURE_Z_INCRUST) {
+            // (16 and 20 too, the perspective ones: the fog banks' Filler_TextureZFog / Filler_TextureZFogZBuf write each texel through
+            // Fill_Logical_Palette as 8 and 12's do -- GL drew them as a lit texture, row 0 from their light of 0, the darkest: the
+            // Citadel shops' door windows' glass navy where the software has the scene's own teal, the user, 2026-11-30: "The background
+            // colour of the shop doors on Citadel island is changing colour noticably at the top as Twinsen moves". Drawn now as the
+            // texel-is-index ones are, through the current row.)
+            if (typePoly == POLY_TEXTURE_Z || typePoly == POLY_TEXTURE_Z_INCRUST) polyMode = 4;
             polyFlags |= 0x20;
             polyLightRow = truePalRow;
         }
