@@ -1,0 +1,20 @@
+// RACESKATE.H -- the Wannies' mine skate park: the Hoverboard in park mode (RACESKATE.CPP).
+#ifndef RACESKATE_H
+#define RACESKATE_H
+
+#include <SYSTEM/ADELINE_TYPES.H>
+
+// The race file's skate_* lines (RACEMOD.CPP hands each one over): TRUE when the key was one of them.
+S32 RaceSkate_Key(const char *key, const char *value);
+// A new race file: no park, no shapes.
+void RaceSkate_Reset(void);
+// Park mode now: a skate_park= scene outside, Twinsen on the Hoverboard (the protopack's or the jet-pack's behaviour).
+S32 RaceSkate_On(void);
+// The hero's direction step (OBJECT.CPP DoDir): TRUE in park mode, where the board's own frame turns him and the behaviour's walking is
+// left out.
+S32 RaceSkate_Dir(void);
+// The hero's move outside (EXTFUNC.CPP DoAnimExt): in park mode the board moves him -- the ground, ramps, airs -- and sets the new
+// position; TRUE then, and the caller skips the game's ground, gravity and collisions (the cube's edges are still the game's).
+S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
+
+#endif

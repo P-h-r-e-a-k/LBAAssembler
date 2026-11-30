@@ -18,6 +18,7 @@
 #include <stdio.h>
 
 #include "INPUT.H"
+#include "RACESKATE.H" /* RaceSkate_Dir: the skate park's board turns him itself */
 #ifdef ENABLE_POLY_RECORDING
 #include <SNAPSHOT/POLY_RECORDING.H>
 #endif
@@ -4350,6 +4351,14 @@ void DoDir(U8 numobj) {
             ActionNormal = TRUE;
         } else if (!DemoSlide)
             ActionNormal = FALSE;
+
+        // in the Wannies' skate park the Hoverboard's own frame turns and moves him (RACESKATE.CPP): none of the behaviour's walking
+        if (numobj == NUM_PERSO AND RaceSkate_Dir()) {
+            LastInput = Input;
+            LastMyJoy = (Input & I_JOY);
+            LastMyFire = (Input & I_FIRE);
+            break;
+        }
 
         if (numobj == NUM_PERSO) /* protection anim speciales */
         {

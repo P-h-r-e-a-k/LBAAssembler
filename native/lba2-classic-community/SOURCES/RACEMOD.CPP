@@ -342,6 +342,7 @@
 #include "INPUT.H"
 #include "INPUT_BINDINGS.H"
 #include "RACEMOD.H"
+#include "RACESKATE.H"
 #include "RACEGAME.H"
 #include "CONTROL.H"
 #include <SYSTEM/HQRLOAD.H>
@@ -1876,7 +1877,8 @@ static int s_ollieSpaceWas = 0;
 static void Ollie(U32 input) {
     const int space = (input & I_ACTION_M) != 0, pressed = space && !s_ollieSpaceWas;
     s_ollieSpaceWas = space;
-    if (!pressed || !RaceMod_Active() || Comportement != C_PROTOPACK || NewCube != -1) return;
+    // (in the skate park the board's own ollie: RACESKATE.CPP)
+    if (!pressed || !RaceMod_Active() || Comportement != C_PROTOPACK || NewCube != -1 || RaceSkate_On()) return;
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     if (hero->GenAnim == RACE_OLLIE_GEN || SearchAnim(RACE_OLLIE_GEN, NUM_PERSO) == -1) return;
     InitAnim(RACE_OLLIE_GEN, ANIM_ALL_THEN, NUM_PERSO);
@@ -5103,6 +5105,8 @@ static void Load(const char *path, int carOnly = 0) {
         while (end > v && (end[-1] == '\n' || end[-1] == '\r' || end[-1] == ' ')) *--end = 0;
         while (*v == ' ') v++;
         if (carOnly && !CarKey(key)) continue;
+        // (the skate park's lines: RACESKATE.CPP -- the story file's, read once as the set's own keys are)
+        if (!strncmp(key, "skate_", 6)) { if (!setRead) RaceSkate_Key(key, v); continue; }
         if (!strcmp(key, "gears")) s_car.Gears = atoi(v);
         else if (!strncmp(key, "gear", 4) && key[4] >= '1' && key[4] <= '0' + RACE_MAX_GEARS && !key[5]) s_car.GearTop[key[4] - '1'] = atoi(v);
         else if (!strcmp(key, "accel")) s_car.Accel = Milli(v);
@@ -16369,6 +16373,7 @@ void RaceMod_LoadFile(const char *path) {
     s_carHome = -1; s_carSeenAt = -2;   // (car_home=: the story file's, as tired= is -- not a track file's)
     s_compEntity = -1; s_compCube = -2;   // (companion=: the story file's too)
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
+    RaceSkate_Reset();   // (skate_park= and its shapes: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
     s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)

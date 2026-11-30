@@ -11,6 +11,7 @@
 #include "DIRECTORIES.H"
 #include "MAPPACK.H"
 #include "INPUT.H"
+#include "RACESKATE.H"
 
 #include <POLYGON/POLY_JMP.H>
 
@@ -2286,6 +2287,13 @@ static void DoAnimExtGround(U8 numobj) {
     // its own speed: nothing else moves it on the way down
     // (past its collisions, its floor and its rail to the cube's edges -- crossing into the next cube on the way down as on the road)
     if (numobj == NUM_PERSO AND RaceMod_Drop(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw)) {
+        APtObj->WorkFlags &= ~(FALLING | SKATING);
+        validepos = FALSE;
+        goto racedropext;
+    }
+    // ... and in the Wannies' skate park the Hoverboard rides itself (RACESKATE.CPP): the ground and the park's ramps under it, its airs
+    // and its quarter-pipes' vert -- none of the game's ground, gravity or collisions; the cube's edges still the game's
+    if (numobj == NUM_PERSO AND RaceSkate_Frame(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw)) {
         APtObj->WorkFlags &= ~(FALLING | SKATING);
         validepos = FALSE;
         goto racedropext;
