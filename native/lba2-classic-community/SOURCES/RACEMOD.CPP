@@ -25595,6 +25595,16 @@ static void FerryLock(const T_RACE_FERRY *f, T_OBJET *ferry, T_OBJET *hero, int 
     const int arriving = f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1;
     if (!hold || !inCar) {
         if (s_ferryLock) {
+            // (in his car: driven again, as BackInCar takes it -- the car actor under him first, since TakeBuggy puts him where the car
+            // actor is and the crossing left that at the sea's level beside the deck. Not the move the lock took: taken again as each of
+            // the crossing's scenes loaded, it can be the one the scene gave him on foot, and with it the car turned but never drove --
+            // the user, 2026-11-30: "Twinsen can turn the car but can't go forwards or backwards")
+            if (hero->Move == NO_MOVE && Comportement == C_BUGGY && IsBuggyPresent()) {
+                T_OBJET *car = &ListObjet[NUM_BUGGY];
+                car->Obj.X = hero->Obj.X; car->Obj.Y = hero->Obj.Y; car->Obj.Z = hero->Obj.Z; car->Obj.Beta = hero->Obj.Beta;
+                hero->Move = MOVE_BUGGY_MANUAL;
+                AdjustDirObject(hero, NO_MOVE);
+            }
             if (hero->Move == NO_MOVE) hero->Move = s_ferryLockMove;
             if (s_ferryLockFallable) hero->Flags |= OBJ_FALLABLE;
             s_ferryLock = 0; s_ferryLockScene = -1;
