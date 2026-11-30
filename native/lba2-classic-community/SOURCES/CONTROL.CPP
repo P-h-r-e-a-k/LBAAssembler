@@ -42,6 +42,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "BOOT_EXIT.H"
+#include "RACESKATE.H" /* RaceSkate_ModeNow: `when skate <state>` */
 
 #ifdef __cplusplus
 extern "C" {
@@ -1136,6 +1137,10 @@ static int control_watch_all(int i) {
 }
 static int control_watch_holds(const T_CONTROL_WATCH *w) {
     S32 have;
+    /* (8: skate -- the skate park's board in state v: RACESKATE.CPP) */
+    if (w->what == 8) {
+        return RaceSkate_ModeNow() == w->v;
+    }
     /* (7: facing -- Twinsen's heading within v of n) */
     if (w->what == 7) {
         const int off = (int)(((n_beta_of_hero() - w->n) + 6144) % 4096) - 2048;

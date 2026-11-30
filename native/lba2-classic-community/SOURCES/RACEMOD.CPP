@@ -27733,6 +27733,7 @@ void RaceMod_Draw(void) {
     DrawWindow();
     // (an achievement's toast, on foot or in the car, out of doors or in: the screen's bottom right corner)
     AchToast(TimerRefHR);
+    RaceSkate_Draw();   // (the skate park's score and tricks: RACESKATE.CPP)
     BowlDraw();
     DartDraw();
     PokerDraw();

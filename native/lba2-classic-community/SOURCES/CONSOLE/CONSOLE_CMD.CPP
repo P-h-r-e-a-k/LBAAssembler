@@ -2340,6 +2340,10 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
         what = 5; op = 0; v = strcasecmp(tok[0], "incar") ? 0 : 1; used = 1; /* (Twinsen at the wheel of his car, or not) */
     } else if (nt >= 3 && !strcasecmp(tok[0], "facing")) {
         what = 7; n = atoi(tok[1]); op = 0; v = atoi(tok[2]); used = 3; /* (Twinsen's heading within v of n) */
+    } else if (nt >= 2 && !strcasecmp(tok[0], "skate")) {
+        extern S32 RaceSkate_ModeByName(const char *name);
+        what = 8; op = 0; v = RaceSkate_ModeByName(tok[1]); used = 2; /* (the skate park's board: air, rail, lip... -- RACESKATE.CPP) */
+        if (v < 0) what = -1;
     } else if (nt >= 5 && !strcasecmp(tok[0], "near")) {
         what = 6; n = atoi(tok[1]); op = 0; v = atoi(tok[4]); used = 5; /* (actor n within r of x z: Control_WatchPlace) */
     } else if (nt >= 2 && !strcasecmp(tok[0], "said")) {
@@ -2383,6 +2387,10 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
             w2 = 6; nn = atoi(t2[1]); v2 = atoi(t2[4]);
         } else if (n2t >= 3 && !strcasecmp(t2[0], "facing")) {
             w2 = 7; nn = atoi(t2[1]); v2 = atoi(t2[2]);
+        } else if (n2t >= 2 && !strcasecmp(t2[0], "skate")) {
+            extern S32 RaceSkate_ModeByName(const char *name);
+            w2 = 8; v2 = RaceSkate_ModeByName(t2[1]);
+            if (v2 < 0) w2 = -1;
         } else if (n2t >= 2 && (!strcasecmp(t2[0], "cube") || !strcasecmp(t2[0], "notcube"))) {
             w2 = 0; o2 = strcasecmp(t2[0], "cube") ? 1 : 0; v2 = atoi(t2[1]);
         } else if (n2t >= 4 && (!strcasecmp(t2[0], "var") || !strcasecmp(t2[0], "varcube"))) {

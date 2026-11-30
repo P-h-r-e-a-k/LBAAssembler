@@ -18,6 +18,21 @@
 //     from above. The board slides along it; his balance drifts, more the longer he holds it, and left/right bring it back; too far either
 //     way is a bail. Space pops off it; its end throws him off into the air.
 //   - BAIL: he falls off, lies for RACESKATE_BAIL_MS, then is up again on the board, stopped.
+// Tricks (milestone 2) -- the keys as the research brief maps them (E:/dump/TEMP/nov30/skate/research.md 4.4):
+//   - in the air: Throw (Alt) + a direction flips the board (Left kickflip, Right heelflip, Down pop shove-it, Up impossible, the
+//     diagonals the varial flip, hardflip, 360 flip and laser flip) -- landed before it is round, a bail; Action (W) + a direction
+//     grabs it, held as long as Action is (Up nosegrab, Down tailgrab, Left indy, Right melon, diagonals mute, Christ air, method,
+//     stalefish); the direction is the trick's as Throw or Action goes down (or just after), then left/right spin again, so a grab
+//     can be spun. Spins count in 180s (FS left, BS right; from fakie the half-cab and caballerial); a backside 540 off the vert with a
+//     mute is the McTwist, five 180s the 900.
+//   - on a rail: the direction held as he locks on picks the grind (none 50-50, Up nosegrind, Down 5-0, Left boardslide, Right
+//     lipslide, diagonals crooked, smith, feeble, bluntslide).
+//   - on the ground: Dodge + Up a manual, Dodge + Down a nose manual, held -- its balance on Up/Down; they keep a combo going.
+//   - at a vertical coping, slowly: Action -- an axle stall (none), invert (Up), rock to fakie (Down), nose/tail stall (Left/Right),
+//     eggplant, handplant, blunt to fakie, disaster on the diagonals.
+//   - Dodge just before landing back on a wall: a revert, riding out forward and the combo kept going to the next wall.
+//   A combo adds each trick's points and one to its multiplier (the same trick again worth half as much each time); it pays out
+//   once he has ridden on RACESKATE_COMBO_QUIET_S with nothing going, and a bail loses it. The score and the combo are on screen.
 //   Over lava (skate_lava=) the board hovers on, but the heat builds -- fast when slow, slowly at speed; full, he burns as the game's
 //   own lava burns him.
 // Units: the game's (a brick 512 across, a layer 256 high); Twinsen's 1,240 tall makes a metre about RACESKATE_UNITS_PER_M.
@@ -54,6 +69,12 @@
 #include <3D/CAMERA.H>
 #include <3D/LROT2D.H>
 #include <SYSTEM/LOG.H>
+#include <SVGA/BOX.H>
+#include <SVGA/CLIP.H>
+#include <SVGA/DIRTYBOX.H>
+#include <SVGA/FONT.H>
+#include <SVGA/SCREEN.H>
+#include "FLOW.H"   // GpuOverlay_Black: the text's shadow
 
 #define RACESKATE_UNITS_PER_M 710.0
 #define RACESKATE_G (9.81 * RACESKATE_UNITS_PER_M)           // gravity, units/s^2
@@ -76,6 +97,7 @@
 #define RACESKATE_RAIL_REACH 200                             // Dodge locks onto a rail this near (across it)
 #define RACESKATE_RAIL_LAND 120                              // ... and a rail landed on from above, this near
 #define RACESKATE_RELOCK_S 0.35                              // no rail locked onto for this long after leaving one
+#define RACESKATE_POP_SIDE (1.0 * RACESKATE_UNITS_PER_M)     // popped off a rail: this fast off to the side
 #define RACESKATE_RAIL_MIN (0.5 * RACESKATE_UNITS_PER_M)     // a grind needs this much speed along the rail
 #define RACESKATE_RAIL_DEG 40.0                              // going along the rail within this
 #define RACESKATE_RAIL_FRICTION (0.4 * RACESKATE_UNITS_PER_M) // a grind's slowing, units/s^2
@@ -93,9 +115,24 @@
 #define RACESKATE_MAX_LAVAS 16
 #define RACESKATE_PITCH_SIGN 1                               // the hero's Alpha for the nose up (the renderer's way round)
 #define RACESKATE_OLLIE_GEN 200                              // the rider's ollie (RACEMOD.CPP RACE_OLLIE_GEN: the story's animation)
+#define RACESKATE_PICK_S 0.12                                // a flip's or a grab's direction: held as Throw/Action goes down, or this soon after
+#define RACESKATE_FLIP_LEEWAY_S 0.06                         // a flip this near round at the landing is round
+#define RACESKATE_COMBO_QUIET_S 0.5                          // a combo pays out after this long riding with nothing going
+#define RACESKATE_REVERT_S 0.25                              // Dodge this soon before landing back on a wall: a revert ...
+#define RACESKATE_REVERT_GRACE_S 2.0                         // ... and the combo kept going this long, to the next wall
+#define RACESKATE_LIP_GRACE_S 1.6                            // after a lip trick, the same
+#define RACESKATE_LIP_REACH 200                              // a lip trick: Action this near the coping along the wall ...
+#define RACESKATE_LIP_FAST (2.5 * RACESKATE_UNITS_PER_M)     // ... going up it slower than this
+#define RACESKATE_LIP_MAX_S 3.0                              // a stall held at most this long
+#define RACESKATE_ROCK_S 0.45                                // a rock (to fakie): this long on the coping
+#define RACESKATE_MANUAL_MIN (0.5 * RACESKATE_UNITS_PER_M)   // a manual: going at least this fast
+#define RACESKATE_HELD_PTS 150                               // a grab, a grind, a stall, a manual: points a second held
+#define RACESKATE_MAX_COMBO 32
+#define RACESKATE_GOLD (6 * 16 + 13)                         // the display's colours (the race HUD's: RACEMOD.CPP)
+#define RACESKATE_RED (4 * 16 + 10)
 
-enum { SK_OFF, SK_GROUND, SK_QUARTER, SK_AIR, SK_RAIL, SK_BAIL, SK_BURNT };
-static const char *const s_modeName[] = {"off", "ground", "quarter", "air", "rail", "bail", "burnt"};
+enum { SK_OFF, SK_GROUND, SK_QUARTER, SK_AIR, SK_RAIL, SK_BAIL, SK_BURNT, SK_LIP };
+static const char *const s_modeName[] = {"off", "ground", "quarter", "air", "rail", "bail", "burnt", "lip"};
 
 // A quarter-pipe, or a bowl (Bowl: its wall the same profile turned round its centre)
 typedef struct {
@@ -124,7 +161,7 @@ static int s_nbQ = 0, s_nbBox = 0, s_nbBank = 0, s_nbFloor = 0, s_nbRail = 0, s_
 
 // The rider: where he is (the game's units, kept as doubles between frames), how fast, which way the board points.
 static struct {
-    int Mode, Cube, Quarter, Rail;
+    int Mode, Cube, Quarter, Rail, RailLast;
     double X, Y, Z, Vx, Vy, Vz, Yaw;
     double U, W, Vu, Vw;          // on a quarter: along its curve from the floor (U), along the wall (W), and their speeds
     double T, Vt, Balance, RailFrom, RailLeft;   // on a rail: along it from its start, the speed along it, the balance (-1..1), when locked, when last left (s)
@@ -135,7 +172,102 @@ static struct {
     S32 Last, CrouchFrom, Since, TraceAt;
     S32 OutX, OutY, OutZ;         // where the board put him last frame
     int SpaceWas, DodgeWas, Fakie;
+    // the tricks
+    int Stance, TakeoffStance;    // 0 regular, 1 fakie (switched by each landing that turns him round)
+    int Manual;                   // on the ground: 0, 1 a manual, 2 a nose manual
+    double ManBal, ManFrom;
+    int Flip, Grab, Grind, Lip;   // the flip turning now, the grab held, the grind he is in, the lip trick (-1: none; else a SKD_ direction)
+    double FlipLeft, GrabFrom, GrindFrom, LipFrom, PickUntil;
+    int PickFlip, PickGrab;       // Throw / Action down, the direction not picked yet
+    int AirTricks, AirVert, AirMute, AirOllie, AirLastFlip, AirFlips;   // this air's: tricks, off a vertical coping, a mute, an ollie, the last flip and how many
+    double SpinNet;               // this air's turning, left +
+    double DodgeAt, Grace;        // when Dodge last went down; the combo kept going until then
+    int ThrowWas, ActWas;
 } s;
+
+// ---- the tricks ----
+typedef struct { const char *Name; int Points; double Time; } T_SK_TRICKDEF;
+// The directions held: none, up, down, left, right, and the diagonals
+enum { SKD_NONE, SKD_UP, SKD_DOWN, SKD_LEFT, SKD_RIGHT, SKD_UL, SKD_UR, SKD_DL, SKD_DR };
+static int DirOf(U32 input) {
+    const int u = (input & I_UP) != 0, d = (input & I_DOWN) != 0, l = (input & I_LEFT) != 0, r = (input & I_RIGHT) != 0;
+    if (u && !d) return l && !r ? SKD_UL : r && !l ? SKD_UR : SKD_UP;
+    if (d && !u) return l && !r ? SKD_DL : r && !l ? SKD_DR : SKD_DOWN;
+    return l && !r ? SKD_LEFT : r && !l ? SKD_RIGHT : SKD_NONE;
+}
+// Flips (Throw + a direction; none: the kickflip): the board's turn takes Time
+static const T_SK_TRICKDEF s_flips[9] = {{"Kickflip", 100, 0.40},    {"Impossible", 250, 0.50}, {"Pop Shove-it", 100, 0.35},
+                                         {"Kickflip", 100, 0.40},    {"Heelflip", 100, 0.40},   {"360 Flip", 300, 0.55},
+                                         {"Laser Flip", 350, 0.60},  {"Varial Flip", 175, 0.45}, {"Hardflip", 250, 0.50}};
+// Grabs (Action + a direction; none: the indy): held, worth more the longer
+static const T_SK_TRICKDEF s_grabs[9] = {{"Indy", 100, 0}, {"Nosegrab", 100, 0}, {"Tailgrab", 100, 0}, {"Indy", 100, 0}, {"Melon", 100, 0},
+                                         {"Mute", 150, 0}, {"Christ Air", 300, 0}, {"Method", 150, 0}, {"Stalefish", 150, 0}};
+// Grinds and slides (the direction held as he locks on); the slides ride across the rail
+static const T_SK_TRICKDEF s_grinds[9] = {{"50-50", 100, 0},         {"Nosegrind", 150, 0},   {"5-0", 150, 0},
+                                          {"Boardslide", 150, 0},    {"Lipslide", 200, 0},    {"Crooked Grind", 200, 0},
+                                          {"Smith Grind", 250, 0},   {"Feeble Grind", 250, 0}, {"Bluntslide", 300, 0}};
+static int Slide(int g) { return g == SKD_LEFT || g == SKD_RIGHT || g == SKD_DR; }
+// Lip tricks on a vertical coping (Action reaching it slowly); the rocks are a moment, back in backward
+static const T_SK_TRICKDEF s_lips[9] = {{"Axle Stall", 150, 0}, {"Invert", 500, 0},    {"Rock to Fakie", 200, 0},
+                                        {"Nose Stall", 150, 0}, {"Tail Stall", 150, 0}, {"Eggplant", 600, 0},
+                                        {"Handplant", 500, 0},  {"Blunt to Fakie", 250, 0}, {"Disaster", 250, 0}};
+static int Rock(int l) { return l == SKD_DOWN || l == SKD_DL; }
+static int Upside(int l) { return l == SKD_UP || l == SKD_UL || l == SKD_UR; }
+
+// The combo going: its tricks, their points added up and its multiplier
+typedef struct { char Name[40]; int Points; } T_SK_DONE;
+static struct { T_SK_DONE Item[RACESKATE_MAX_COMBO]; int Nb, Base, Mult; double QuietFrom; } s_combo;
+static int s_score = 0, s_best = 0, s_paid = 0;
+static S32 s_paidAt = -100000, s_lostAt = -100000;
+
+static void AddTrick(const char *name, int points, int mult) {
+    // (the same trick again in one combo: worth half as much each time)
+    int k = 0;
+    for (int i = 0; i < s_combo.Nb; i++)
+        if (!strcmp(s_combo.Item[i].Name, name)) k++;
+    int pts = points >> (k < 4 ? k : 4);
+    if (pts < 1) pts = 1;
+    if (s_combo.Nb < RACESKATE_MAX_COMBO) {
+        snprintf(s_combo.Item[s_combo.Nb].Name, sizeof(s_combo.Item[0].Name), "%s", name);
+        s_combo.Item[s_combo.Nb].Points = pts;
+        s_combo.Nb++;
+    }
+    s_combo.Base += pts;
+    s_combo.Mult += mult;
+    s_combo.QuietFrom = s.Clock;
+    if (s.Mode == SK_AIR) s.AirTricks++;
+    Log_Info("[skate] trick: %s %d (combo %d x %d)", name, pts, s_combo.Base, s_combo.Mult > 0 ? s_combo.Mult : 1);
+}
+// The combo's last tricks' names, " + " between them
+static void ComboNames(char *out, size_t size, int last) {
+    out[0] = 0;
+    const int from = s_combo.Nb > last ? s_combo.Nb - last : 0;
+    for (int i = from; i < s_combo.Nb; i++) {
+        const size_t n = strlen(out);
+        snprintf(out + n, size - n, "%s%s", i > from ? " + " : "", s_combo.Item[i].Name);
+    }
+}
+static void ComboPay(void) {
+    if (!s_combo.Nb) return;
+    const int mult = s_combo.Mult > 0 ? s_combo.Mult : 1, total = s_combo.Base * mult;
+    s_score += total;
+    if (total > s_best) s_best = total;
+    char names[512];
+    ComboNames(names, sizeof(names), RACESKATE_MAX_COMBO);
+    Log_Info("[skate] combo: %d x %d = %d (score %d, best %d): %s", s_combo.Base, mult, total, s_score, s_best, names);
+    s_paid = total;
+    s_paidAt = TimerRefHR;
+    memset(&s_combo, 0, sizeof(s_combo));
+}
+static void ComboLose(const char *why) {
+    if (s_combo.Nb) {
+        char names[512];
+        ComboNames(names, sizeof(names), RACESKATE_MAX_COMBO);
+        Log_Info("[skate] combo lost (%s): %d x %d: %s", why, s_combo.Base, s_combo.Mult > 0 ? s_combo.Mult : 1, names);
+    }
+    s_lostAt = TimerRefHR;
+    memset(&s_combo, 0, sizeof(s_combo));
+}
 
 static double Clampd(double v, double lo, double hi) { return v < lo ? lo : v > hi ? hi : v; }
 static double YawOfBeta(S32 beta) { return (double)(beta & 4095) * (2.0 * M_PI / 4096.0); }
@@ -389,7 +521,10 @@ static void Anim(int gen, int mode) {
 }
 
 static void Start(const T_OBJET *hero) {
+    if (s.Mode != SK_OFF && s.Mode != SK_BURNT && s.Mode != SK_BAIL) ComboPay();   // (moved by the game mid-combo: what it was worth)
     memset(&s, 0, sizeof(s));
+    s.Flip = s.Grab = s.Grind = s.Lip = s.AirLastFlip = s.RailLast = -1;
+    s.DodgeAt = -10;
     s.X = hero->Obj.X; s.Z = hero->Obj.Z;
     s.Y = GroundY(s.X, s.Z);
     s.Yaw = YawOfBeta(hero->Obj.Beta);
@@ -403,8 +538,17 @@ static void Start(const T_OBJET *hero) {
 
 // Into the air from where he is, at the velocity he has
 static void TakeOff(const char *why) {
-    if (s.Mode == SK_RAIL) s.RailLeft = s.Clock;
+    if (s.Mode == SK_RAIL) { s.RailLeft = s.Clock; s.RailLast = s.Rail; }
     s.SpinDone = 0;
+    s.SpinNet = 0;
+    s.AirTricks = s.AirMute = s.AirFlips = 0;
+    s.AirLastFlip = -1;
+    s.AirVert = !strcmp(why, "off the coping");
+    s.AirOllie = !strcmp(why, "ollie");
+    s.TakeoffStance = s.Stance;
+    s.Flip = s.Grab = -1;
+    s.FlipLeft = 0;
+    s.PickFlip = s.PickGrab = 0;
     s.AirFrom = s.Y;
     s.AirTop = s.Y;
     s.Quarter = s.Rail = -1;
@@ -420,6 +564,14 @@ static int Along(double vx, double vz, double deg) {
     Forward(s.Yaw, &fx, &fz);
     return fabs((vx * fx + vz * fz) / sp) >= cos(deg * M_PI / 180.0);
 }
+// A landing within the leeway is a clean one: the board put straight along a direction (forward or backward, whichever is nearer)
+static void SnapYaw(double dx, double dz) {
+    if (dx * dx + dz * dz < 1e-6) return;
+    const double a = atan2(dx, dz);
+    double off = fmod(s.Yaw - a, 2 * M_PI);
+    if (off < 0) off += 2 * M_PI;
+    s.Yaw = (off > M_PI / 2 && off < 3 * M_PI / 2) ? a + M_PI : a;
+}
 static int Lands(double vx, double vz) {
     if (sqrt(vx * vx + vz * vz) < 0.8 * RACESKATE_UNITS_PER_M) return TRUE;
     return Along(vx, vz, RACESKATE_LAND_DEG);
@@ -432,15 +584,91 @@ static void FaceTravel(void) {
     Forward(s.Yaw, &fx, &fz);
     const double sp = s.Vx * fx + s.Vz * fz;
     s.Fakie = sp < -0.5 * RACESKATE_UNITS_PER_M;
-    if (s.Fakie) s.Yaw += M_PI;
+    if (s.Fakie) { s.Yaw += M_PI; s.Stance ^= 1; }
+}
+
+// The held tricks done: their points for the time held
+static void GrabEnd(void) {
+    if (s.Grab < 0) return;
+    const double held = s.Clock - s.GrabFrom;
+    if (held >= 0.1) AddTrick(s_grabs[s.Grab].Name, s_grabs[s.Grab].Points + (int)(RACESKATE_HELD_PTS * held), 1);
+    s.Grab = -1;
+}
+static void GrindEnd(void) {
+    if (s.Grind < 0) return;
+    const double held = s.Clock - s.GrindFrom;
+    AddTrick(s_grinds[s.Grind].Name, s_grinds[s.Grind].Points + (int)(RACESKATE_HELD_PTS * held), 1);
+    s.Grind = -1;
+}
+static void ManualEnd(void) {
+    if (!s.Manual) return;
+    const double held = s.Clock - s.ManFrom;
+    if (held >= 0.2) AddTrick(s.Manual == 1 ? "Manual" : "Nose Manual", (s.Manual == 1 ? 50 : 75) + (int)(RACESKATE_HELD_PTS * 0.7 * held), 1);
+    s.Manual = 0;
+}
+// A flip round: its points (the same flip again in one air: a double, a triple)
+static void FlipDone(void) {
+    const T_SK_TRICKDEF *f = &s_flips[s.Flip];
+    if (s.Flip == s.AirLastFlip && s.AirFlips >= 1 && s_combo.Nb > 0) {
+        s.AirFlips++;
+        T_SK_DONE *last = &s_combo.Item[s_combo.Nb - 1];
+        snprintf(last->Name, sizeof(last->Name), "%s %s", s.AirFlips == 2 ? "Double" : s.AirFlips == 3 ? "Triple" : "Quad", f->Name);
+        last->Points += f->Points;
+        s_combo.Base += f->Points;
+        s_combo.QuietFrom = s.Clock;
+        Log_Info("[skate] trick: %s %d (combo %d x %d)", last->Name, last->Points, s_combo.Base, s_combo.Mult > 0 ? s_combo.Mult : 1);
+    } else {
+        AddTrick(f->Name, f->Points, 1);
+        s.AirLastFlip = s.Flip;
+        s.AirFlips = 1;
+    }
+    s.Flip = -1;
+    s.FlipLeft = 0;
+}
+// An air over, however it ends (the ground, a wall, the vert, a rail): its tricks counted -- FALSE if the board was still flipping
+static int AirFinish(void) {
+    if (s.Flip >= 0 && s.FlipLeft > RACESKATE_FLIP_LEEWAY_S) return FALSE;
+    if (s.Flip >= 0) FlipDone();
+    GrabEnd();
+    s.PickFlip = s.PickGrab = 0;
+    const double net = fabs(s.SpinNet);
+    const int k = (int)floor((net + M_PI / 6) / M_PI);
+    if (k >= 1) {
+        char name[40];
+        int pts = 50 * k * (k + 1);
+        if (k == 3 && s.SpinNet < 0 && s.AirMute && s.AirVert) { snprintf(name, sizeof(name), "McTwist"); pts = 1500; }
+        else if (k == 5) { snprintf(name, sizeof(name), "The 900"); pts = 3000; }
+        else if (s.TakeoffStance && k <= 2) snprintf(name, sizeof(name), "%s", k == 1 ? "Half-Cab" : "Caballerial");
+        else snprintf(name, sizeof(name), "%s%s %d", s.TakeoffStance ? "Fakie " : "", s.SpinNet > 0 ? "FS" : "BS", k * 180);
+        AddTrick(name, pts, 1);
+    }
+    const double h = (s.AirTop - s.AirFrom) / RACESKATE_UNITS_PER_M;
+    if (s.AirVert && h >= 0.3) {
+        char name[40];
+        snprintf(name, sizeof(name), "%.1f m Air", h);
+        AddTrick(name, (int)(100 * h), 0);
+    } else if (s.AirOllie && !s.AirTricks && h >= 0.25) AddTrick(s.TakeoffStance ? "Fakie Ollie" : "Ollie", 25, 0);
+    return TRUE;
+}
+// Dodge just before landing back on a wall: a revert -- turned to ride out forward, the combo kept going to the next wall
+static void Revert(void) {
+    if (s.Clock - s.DodgeAt >= RACESKATE_REVERT_S) return;
+    s.Yaw += M_PI;   // (riding out forward: the landing at the wall's foot turns him round no more)
+    AddTrick("Revert", 100, 1);
+    s.Grace = s.Clock + RACESKATE_REVERT_GRACE_S;
 }
 
 static void Bail(const char *why) {
-    if (s.Mode == SK_RAIL) s.RailLeft = s.Clock;
+    if (s.Mode == SK_RAIL) { s.RailLeft = s.Clock; s.RailLast = s.Rail; }
     s.Vx = s.Vz = 0;
     if (s.Vy > 0) s.Vy = 0;
     s.Vu = s.Vw = s.Vt = 0;
     s.Quarter = s.Rail = -1;
+    s.Flip = s.Grab = s.Grind = s.Lip = -1;
+    s.FlipLeft = 0;
+    s.Manual = 0;
+    s.PickFlip = s.PickGrab = 0;
+    ComboLose(why);
     SetMode(SK_BAIL, why);
     Anim(GEN_ANIM_CHOC, ANIM_ALL_THEN);
 }
@@ -454,7 +682,7 @@ static int RailNear(double x, double y, double z, double vx, double vz, double r
     double bestAcross = reach;
     for (int i = 0; i < s_nbRail; i++) {
         const T_SK_RAIL *r = &s_rail[i];
-        if (r->Scene != (S32)NumCube) continue;
+        if (r->Scene != (S32)NumCube || (i == s.RailLast && s.Clock - s.RailLeft < RACESKATE_RELOCK_S)) continue;
         const double ox = x - r->X0, oz = z - r->Z0;
         const double along = ox * r->Hx + oz * r->Hz, across = fabs(ox * r->Hz - oz * r->Hx);
         if (along < 0 || along > r->Len || across >= bestAcross) continue;
@@ -465,7 +693,7 @@ static int RailNear(double x, double y, double z, double vx, double vz, double r
     }
     return best;
 }
-static void LockRail(int i, double t, const char *why) {
+static void LockRail(int i, double t, const char *why, U32 input) {
     const T_SK_RAIL *r = &s_rail[i];
     const double sp = s.Vx * r->Hx + s.Vz * r->Hz;
     // the balance starts off by how far off the rail he came, and by how far the board is off its line
@@ -479,7 +707,12 @@ static void LockRail(int i, double t, const char *why) {
     s.Vt = sp;
     s.RailFrom = s.Clock;
     s.Quarter = -1;
+    // the grind: the direction held as he locks on; along the rail the way he goes (a slide: across it)
+    s.Grind = DirOf(input);
+    s.GrindFrom = s.Clock;
+    s.Yaw = atan2(r->Hx * (sp >= 0 ? 1 : -1), r->Hz * (sp >= 0 ? 1 : -1)) + (Slide(s.Grind) ? M_PI / 2 : 0);
     SetMode(SK_RAIL, why);
+    Log_Info("[skate] grind: %s", s_grinds[s.Grind].Name);
     Log_Info("[skate] %s: %.1f m long, %.2f m/s along it, balance %.2f", r->Kind == 2 ? "coping" : r->Kind == 1 ? "ledge" : "rail",
              r->Len / RACESKATE_UNITS_PER_M, fabs(sp) / RACESKATE_UNITS_PER_M, s.Balance);
     Anim(GEN_ANIM_MARCHE, ANIM_REPEAT);
@@ -498,18 +731,37 @@ static void Ground(double dt, U32 input) {
     if (input & I_LEFT) s.Yaw += turn * dt;
     if (input & I_RIGHT) s.Yaw -= turn * dt;
     Forward(s.Yaw, &fx, &fz);
+    // a manual: Dodge with Up (nose up) or Down (nose down), going -- held, its balance on Up/Down instead of the thrust and brake
+    const int dodge = (input & I_ESQUIVE) != 0;
+    if (!s.Manual && dodge && (input & (I_UP | I_DOWN)) && asp > RACESKATE_MANUAL_MIN) {
+        s.Manual = (input & I_UP) ? 1 : 2;
+        s.ManFrom = s.Clock;
+        s.ManBal = s.Manual == 1 ? 0.1 : -0.1;
+        Log_Info("[skate] %s", s.Manual == 1 ? "manual" : "nose manual");
+    } else if (s.Manual && (!dodge || asp < 0.2 * RACESKATE_UNITS_PER_M)) ManualEnd();
+    if (s.Manual) {
+        const double held = s.Clock - s.ManFrom;
+        s.ManBal += s.ManBal * (RACESKATE_BALANCE_RATE + RACESKATE_BALANCE_GROW * held) * dt;
+        if (input & I_UP) s.ManBal += RACESKATE_BALANCE_KEY * dt;
+        if (input & I_DOWN) s.ManBal -= RACESKATE_BALANCE_KEY * dt;
+        if (fabs(s.ManBal) >= 1) {
+            Log_Info("[skate] lost his balance after %.2f s in a %s", held, s.Manual == 1 ? "manual" : "nose manual");
+            Bail("off balance in a manual");
+            return;
+        }
+    }
     // the thrust (Up drives the way the board points: rolled back down a slope, it slows the roll first), brake, the slope, drag
-    if ((input & I_UP) && sp < RACESKATE_PUSH_TOP) sp += RACESKATE_PUSH * dt;
-    if (input & I_DOWN) sp = sp > 0 ? fmax(0, sp - RACESKATE_BRAKE * dt) : fmin(0, sp + RACESKATE_BRAKE * dt);
+    if (!s.Manual && (input & I_UP) && sp < RACESKATE_PUSH_TOP) sp += RACESKATE_PUSH * dt;
+    if (!s.Manual && (input & I_DOWN)) sp = sp > 0 ? fmax(0, sp - RACESKATE_BRAKE * dt) : fmin(0, sp + RACESKATE_BRAKE * dt);
     const double ahead = GroundY(s.X + fx * 48, s.Z + fz * 48), behind = GroundY(s.X - fx * 48, s.Z - fz * 48);
     const double slope = (ahead - behind) / 96.0;
-    s.Pitch = atan(slope);
+    s.Pitch = atan(slope) + (s.Manual ? (s.Manual == 1 ? 0.3 : -0.3) + 0.15 * s.ManBal : 0);
     sp -= RACESKATE_G * slope / sqrt(1 + slope * slope) * dt;
     sp -= sp * RACESKATE_DRAG * dt;
     // Dodge by a rail: onto it
     double t;
     const int ri = DodgeNow(input) ? RailNear(s.X, s.Y, s.Z, fx * sp, fz * sp, RACESKATE_RAIL_REACH, FALSE, &t) : -1;
-    if (ri >= 0) { s.Vx = fx * sp; s.Vz = fz * sp; LockRail(ri, t, "Dodge by a rail"); return; }
+    if (ri >= 0) { ManualEnd(); s.Vx = fx * sp; s.Vz = fz * sp; LockRail(ri, t, "Dodge by a rail", input); return; }
     const double nx = s.X + fx * sp * dt, nz = s.Z + fz * sp * dt;
     // a quarter's curve (or a bowl's) ahead: onto it
     T_SK_FRAME f;
@@ -518,6 +770,7 @@ static void Ground(double dt, U32 input) {
     if (qi >= 0) {
         const T_SK_QUARTER *q = &s_q[qi];
         const double into = fx * sp * f.Fx + fz * sp * f.Fz;   // > 0: away from the wall, into the park
+        ManualEnd();
         s.Quarter = qi;
         s.W = w;
         s.Vw = fx * sp * f.Tx + fz * sp * f.Tz;
@@ -547,12 +800,14 @@ static void Ground(double dt, U32 input) {
     if (s.Vy > 0 && ny < s.Y + s.Vy * dt - RACESKATE_G * dt * dt * 0.5 - 4) {
         s.X = nx; s.Z = nz; s.Y += s.Vy * dt;
         s.Vx = fx * sp; s.Vz = fz * sp;
+        ManualEnd();
         TakeOff("off a lip");
         return;
     }
     if (ny < s.Y - 120) {   // off an edge: falling
         s.X = nx; s.Z = nz;
         s.Vx = fx * sp; s.Vz = fz * sp; s.Vy = 0;
+        ManualEnd();
         TakeOff("off an edge");
         return;
     }
@@ -565,6 +820,7 @@ static void Ground(double dt, U32 input) {
         const double held = Clampd((double)(TimerRefHR - s.CrouchFrom) / RACESKATE_CROUCH_MS, 0, 1);
         s.Vy = (s.Vy > 0 ? s.Vy : 0) + RACESKATE_OLLIE_MIN + (RACESKATE_OLLIE_MAX - RACESKATE_OLLIE_MIN) * held;
         s.SpaceWas = space;
+        ManualEnd();
         TakeOff("ollie");
         return;
     }
@@ -589,8 +845,44 @@ static void PlaceOnQuarter(const T_SK_QUARTER *q, const T_SK_FRAME *f) {
     s.Pitch = (fx * f->Fx + fz * f->Fz) < 0 ? th : -th;
 }
 
+static void Lip(double dt, U32 input) {
+    (void)dt;
+    const T_SK_QUARTER *q = &s_q[s.Quarter];
+    T_SK_FRAME f;
+    double d, w;
+    Frame(q, s.X, s.Z, &f, &d, &w);
+    const double held = s.Clock - s.LipFrom;
+    s.Vx = s.Vz = s.Vy = 0;
+    s.Pitch = Upside(s.Lip) ? M_PI : Rock(s.Lip) ? 0.35 : 0;   // (an invert: upside down on his hand)
+    if (Rock(s.Lip) ? held < RACESKATE_ROCK_S : ((input & I_ACTION_ALWAYS) && held < RACESKATE_LIP_MAX_S)) return;
+    AddTrick(s_lips[s.Lip].Name, s_lips[s.Lip].Points + (Rock(s.Lip) ? 0 : (int)(RACESKATE_HELD_PTS * held)), 1);
+    // back in: turned to ride down the wall forward (a kick-turn), or after a rock backward (fakie)
+    s.Yaw = Rock(s.Lip) ? atan2(-f.Fx, -f.Fz) : atan2(f.Fx, f.Fz);
+    s.U = q->UTop - 1;
+    s.Vu = -1.2 * RACESKATE_UNITS_PER_M;
+    s.Vw = 0;
+    s.Lip = -1;
+    s.Grace = s.Clock + RACESKATE_LIP_GRACE_S;
+    SetMode(SK_QUARTER, "back in");
+    PlaceOnQuarter(q, &f);
+}
+
 static void Quarter(double dt, U32 input) {
     const T_SK_QUARTER *q = &s_q[s.Quarter];
+    // Action held reaching a vertical coping slowly: a lip trick (the direction: which)
+    if ((input & I_ACTION_ALWAYS) && q->ThTop >= M_PI / 2 - 1e-6 && s.U >= q->UTop - RACESKATE_LIP_REACH && s.Vu > -0.5 * RACESKATE_UNITS_PER_M
+            && s.Vu < RACESKATE_LIP_FAST) {
+        T_SK_FRAME f;
+        double d, w;
+        Frame(q, s.X, s.Z, &f, &d, &w);
+        s.Lip = DirOf(input);
+        s.LipFrom = s.Clock;
+        s.U = q->UTop;
+        s.Vu = s.Vw = 0;
+        PlaceOnQuarter(q, &f);
+        SetMode(SK_LIP, s_lips[s.Lip].Name);
+        return;
+    }
     const double arc = q->Radius * q->ThTop;
     const double th = s.U < arc ? s.U / q->Radius : q->ThTop;
     const double vuWas = s.Vu;
@@ -609,7 +901,7 @@ static void Quarter(double dt, U32 input) {
     // Dodge by the coping (or a rail along the wall): onto it
     double t;
     const int ri = DodgeNow(input) ? RailNear(s.X, s.Y, s.Z, s.Vx, s.Vz, RACESKATE_RAIL_REACH, FALSE, &t) : -1;
-    if (ri >= 0) { LockRail(ri, t, "Dodge by the coping"); return; }
+    if (ri >= 0) { LockRail(ri, t, "Dodge by the coping", input); return; }
     s.U += s.Vu * dt;
     T_SK_FRAME f;
     double d, w;
@@ -687,12 +979,20 @@ static void Rail(double dt, U32 input) {
         s.SpaceWas = space;
         Log_Info("[skate] popped off after %.2f s grinding", held);
         s.Vy = (s.Vy > 0 ? s.Vy : 0) + RACESKATE_OLLIE_MIN;
+        // (off to the side he leans, clear of it: straight up he came down on it again)
+        const double side = s.Balance >= 0 ? 1 : -1;
+        s.Vx += r->Hz * side * RACESKATE_POP_SIDE;
+        s.Vz -= r->Hx * side * RACESKATE_POP_SIDE;
+        GrindEnd();
+        if (fabs(s.Vt) > 1) s.Yaw = atan2(s.Vx, s.Vz);
         TakeOff("popped off the rail");
         return;
     }
     s.SpaceWas = space;
     if (s.T < 0 || s.T > r->Len) {
         Log_Info("[skate] off the end after %.2f s grinding", held);
+        GrindEnd();
+        if (fabs(s.Vt) > 1) s.Yaw = atan2(s.Vx, s.Vz);
         TakeOff("off the rail's end");
         return;
     }
@@ -701,8 +1001,29 @@ static void Rail(double dt, U32 input) {
 static void Air(double dt, U32 input) {
     const double ease = 3.0 * dt;   // (the board brought level in the air: a third of a second from the vert)
     s.Pitch = fabs(s.Pitch) <= ease ? 0 : s.Pitch - (s.Pitch > 0 ? ease : -ease);
-    if (input & I_LEFT) { s.Yaw += RACESKATE_SPIN * dt; s.SpinDone += RACESKATE_SPIN * dt; }
-    if (input & I_RIGHT) { s.Yaw -= RACESKATE_SPIN * dt; s.SpinDone += RACESKATE_SPIN * dt; }
+    // Throw: a flip; Action: a grab -- the direction held then (or just after) picks which
+    const int dir = DirOf(input);
+    if ((input & I_THROW) && !s.ThrowWas && s.Flip < 0) { s.PickFlip = 1; s.PickUntil = s.Clock + RACESKATE_PICK_S; }
+    if ((input & I_ACTION_ALWAYS) && !s.ActWas && s.Grab < 0) { s.PickGrab = 1; s.PickUntil = s.Clock + RACESKATE_PICK_S; }
+    if (s.PickFlip && (dir != SKD_NONE || s.Clock >= s.PickUntil)) {
+        s.PickFlip = 0;
+        s.Flip = dir;
+        s.FlipLeft = s_flips[dir].Time;
+    }
+    if (s.PickGrab && !(input & I_ACTION_ALWAYS)) s.PickGrab = 0;
+    if (s.PickGrab && (dir != SKD_NONE || s.Clock >= s.PickUntil)) {
+        s.PickGrab = 0;
+        s.Grab = dir;
+        s.GrabFrom = s.Clock;
+        if (dir == SKD_UL) s.AirMute = 1;
+    }
+    if (s.Grab >= 0 && !(input & I_ACTION_ALWAYS)) GrabEnd();
+    if (s.Flip >= 0 && (s.FlipLeft -= dt) <= 0) FlipDone();
+    // left/right spin him -- but not as a trick's direction is being picked
+    if (!s.PickFlip && !s.PickGrab && s.Clock >= s.PickUntil) {
+        if (input & I_LEFT) { s.Yaw += RACESKATE_SPIN * dt; s.SpinDone += RACESKATE_SPIN * dt; s.SpinNet += RACESKATE_SPIN * dt; }
+        if (input & I_RIGHT) { s.Yaw -= RACESKATE_SPIN * dt; s.SpinDone += RACESKATE_SPIN * dt; s.SpinNet -= RACESKATE_SPIN * dt; }
+    }
     s.Vy -= RACESKATE_G * dt;
     const double nx = s.X + s.Vx * dt, ny = s.Y + s.Vy * dt, nz = s.Z + s.Vz * dt;
     if (ny > s.AirTop) s.AirTop = ny;
@@ -716,7 +1037,8 @@ static void Air(double dt, U32 input) {
         const double ry = r->Y0 + (r->Y1 - r->Y0) * t / r->Len;
         if (ny <= ry || DodgeNow(input)) {
             s.X = r->X0 + r->Hx * t; s.Z = r->Z0 + r->Hz * t; s.Y = ry;
-            LockRail(ri, t, "onto the rail");
+            if (!AirFinish()) { Bail("onto the rail mid-flip"); return; }
+            LockRail(ri, t, "onto the rail", input);
             return;
         }
     }
@@ -731,6 +1053,9 @@ static void Air(double dt, U32 input) {
             // (within the deck's landing tolerance too: the deck behind the coping must not catch him first)
             if (fabs(w) > q->Length / 2 || d < -96 || d > 96 || ny > q->Top + 2 || s.Y < q->Top - 64) continue;
             if (!Along(f.Fx, f.Fz, RACESKATE_LAND_DEG)) { s.X = nx; s.Y = q->Top; s.Z = nz; Bail("sideways into the vert"); return; }
+            if (!AirFinish()) { s.X = nx; s.Y = q->Top; s.Z = nz; Bail("into the vert mid-flip"); return; }
+            SnapYaw(f.Fx, f.Fz);
+            Revert();
             s.Quarter = i;
             s.U = fmin(q->UTop - 1, q->UTop - (q->Top - ny));
             s.W = w;
@@ -762,6 +1087,9 @@ static void Air(double dt, U32 input) {
             const double hx = f.Fx * (-vu * cos(th)) + f.Tx * vw, hz = f.Fz * (-vu * cos(th)) + f.Tz * vw;
             const int ok = sqrt(hx * hx + hz * hz) < 0.8 * RACESKATE_UNITS_PER_M ? Along(f.Fx, f.Fz, RACESKATE_LAND_DEG) : Along(hx, hz, RACESKATE_LAND_DEG);
             if (!ok) { Bail("landed sideways on the wall"); return; }
+            if (!AirFinish()) { Bail("landed mid-flip"); return; }
+            if (sqrt(hx * hx + hz * hz) < 0.8 * RACESKATE_UNITS_PER_M) SnapYaw(f.Fx, f.Fz); else SnapYaw(hx, hz);
+            Revert();
             Log_Info("[skate] landed on a wall: %.2f m high, %.0f degrees turned, %.2f m/s along it", (s.AirTop - s.AirFrom) / RACESKATE_UNITS_PER_M,
                      spins, sqrt(vu * vu + vw * vw) / RACESKATE_UNITS_PER_M);
             s.Quarter = qi;
@@ -773,6 +1101,8 @@ static void Air(double dt, U32 input) {
             return;
         }
         if (!Lands(s.Vx, s.Vz)) { Bail("landed sideways"); return; }
+        if (!AirFinish()) { Bail("landed mid-flip"); return; }
+        if (SpeedH() >= 0.8 * RACESKATE_UNITS_PER_M) SnapYaw(s.Vx, s.Vz);
         Log_Info("[skate] landed: %.2f m high, %.0f degrees turned, %.2f m/s", (s.AirTop - s.AirFrom) / RACESKATE_UNITS_PER_M, spins,
                  SpeedH() / RACESKATE_UNITS_PER_M);
         s.Vy = 0;
@@ -807,6 +1137,7 @@ static int Heat(double dt) {
         if (s.Heat >= 1) {
             Log_Info("[skate] lava: burnt at %.2f m/s", SpeedH() / RACESKATE_UNITS_PER_M);
             s.Heat = 1;
+            ComboLose("the lava");
             SetMode(SK_BURNT, "the lava");
             // (as the game's own lava burns him: OBJECT.CPP GereCodesJeu)
             T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -826,11 +1157,102 @@ static int Heat(double dt) {
     return FALSE;
 }
 
+S32 RaceSkate_ModeNow(void) { return RaceSkate_On() ? s.Mode : SK_OFF; }
+S32 RaceSkate_ModeByName(const char *name) {
+    for (int i = 0; i < (int)(sizeof(s_modeName) / sizeof(s_modeName[0])); i++)
+        if (!strcmp(s_modeName[i], name)) return i;
+    return -1;
+}
+
+// The game's Action (talking, searching) only standing about on the board: in the air and at the coping it is the board's
+S32 RaceSkate_MayAct(void) {
+    if (!RaceSkate_On()) return TRUE;
+    return s.Mode == SK_GROUND && !s.Manual && SpeedH() < 1.0 * RACESKATE_UNITS_PER_M;
+}
+
+// One line of the display: a dark shadow under it so it reads on any ground; its place marked to redraw
+static void SkText(S32 x, S32 y, const char *text, int align, S32 colour) {
+    char buf[160];
+    snprintf(buf, sizeof(buf), "%s", text);
+    const S32 w = SizeFont(buf), x0 = align > 0 ? x - w : align == 0 ? x - w / 2 : x;
+    ColorFont(GpuOverlay_Black());
+    Font(x0 + 2, y + 2, buf);
+    ColorFont(colour);
+    Font(x0, y, buf);
+    BoxMovingAdd(x0 - 4, y - 4, x0 + w + 6, y + 38);
+}
+static void SkBox(S32 x0, S32 y0, S32 x1, S32 y1, S32 colour) {
+    Box(x0, y0, x1, y1, colour);
+    BoxMovingAdd(x0 - 1, y0 - 1, x1 + 1, y1 + 1);
+}
+// The name of the trick going on now (a grab held, a grind, a manual, a stall), if any
+static const char *Going(void) {
+    if (s.Mode == SK_RAIL && s.Grind >= 0) return s_grinds[s.Grind].Name;
+    if (s.Mode == SK_LIP && s.Lip >= 0) return s_lips[s.Lip].Name;
+    if (s.Mode == SK_AIR && s.Grab >= 0) return s_grabs[s.Grab].Name;
+    if (s.Mode == SK_AIR && s.Flip >= 0) return s_flips[s.Flip].Name;
+    if (s.Manual) return s.Manual == 1 ? "Manual" : "Nose Manual";
+    return NULL;
+}
+
+// The score at the top right; the combo going at the foot of the screen -- its last tricks and what it is worth -- or what the last
+// paid, or the bail that lost it; on a rail or in a manual, the balance (RACEMOD.CPP RaceMod_Draw calls it)
+void RaceSkate_Draw(void) {
+    if (!LbaFont || s.Mode == SK_OFF || s.Mode == SK_BURNT || !RaceSkate_On()) return;
+    const S32 now = TimerRefHR, width = (S32)ModeDesiredX, height = (S32)ModeDesiredY;
+    void *font = PtrFont;
+    const S32 leave = InterLeave, space = InterSpace;
+    SetFont(LbaFont, 2, 8);
+    MemoClipWindow();
+    UnsetClipWindow();
+    char line[200];
+    snprintf(line, sizeof(line), "%d", s_score);
+    SkText(width - 16, 12, line, 1, LBAWHITE);
+    const char *going = Going();
+    if (s_combo.Nb || going) {
+        char names[200];
+        for (int last = 3; last >= 1; last--) {
+            ComboNames(names, sizeof(names), last);
+            if (going) {
+                const size_t n = strlen(names);
+                snprintf(names + n, sizeof(names) - n, "%s%s", n ? " + " : "", going);
+            }
+            if (SizeFont(names) <= width - 64) break;
+        }
+        SkText(width / 2, height - 124, names, 0, LBAWHITE);
+        if (s_combo.Nb) {
+            snprintf(line, sizeof(line), "%d x %d", s_combo.Base, s_combo.Mult > 0 ? s_combo.Mult : 1);
+            SkText(width / 2, height - 88, line, 0, RACESKATE_GOLD);
+        }
+    } else if (now - s_lostAt < 1500 && s_lostAt > s_paidAt) {
+        SkText(width / 2, height - 88, "Bail", 0, RACESKATE_RED);
+    } else if (now - s_paidAt < 2000 && s_paid) {
+        snprintf(line, sizeof(line), "+%d", s_paid);
+        SkText(width / 2, height - 88, line, 0, RACESKATE_GOLD);
+    }
+    if (s.Mode == SK_RAIL || s.Manual) {
+        // the balance: across for a rail, up and down for a manual; red near its end
+        const double b = Clampd(s.Mode == SK_RAIL ? s.Balance : s.ManBal, -1, 1);
+        const S32 colour = fabs(b) > 0.7 ? RACESKATE_RED : LBAWHITE, cx = width / 2, cy = height - 150;
+        if (s.Mode == SK_RAIL) {
+            SkBox(cx - 80, cy, cx + 80, cy + 5, GpuOverlay_Black());
+            SkBox(cx + (S32)(b * 80) - 3, cy - 5, cx + (S32)(b * 80) + 3, cy + 10, colour);
+        } else {
+            SkBox(cx + 110, cy - 70, cx + 115, cy + 70, GpuOverlay_Black());
+            SkBox(cx + 104, cy - (S32)(b * 70) - 3, cx + 121, cy - (S32)(b * 70) + 3, colour);
+        }
+    }
+    RestoreClipWindow();
+    PtrFont = font;
+    InterLeave = leave;
+    InterSpace = space;
+}
+
 S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
     (void)oldx; (void)oldy; (void)oldz;
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     if (!RaceSkate_On()) {
-        if (s.Mode != SK_OFF && s.Mode != SK_BURNT) { SetMode(SK_OFF, "park mode over"); hero->Obj.Alpha = 0; }
+        if (s.Mode != SK_OFF && s.Mode != SK_BURNT) { ComboPay(); SetMode(SK_OFF, "park mode over"); hero->Obj.Alpha = 0; }
         if (s.Mode == SK_BURNT && hero->GenAnim != GEN_ANIM_FEU) { s.Mode = SK_OFF; hero->Obj.Alpha = 0; }
         return FALSE;
     }
@@ -842,7 +1264,9 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         Start(hero);
     } else if (s.Cube != (S32)NumCube) {
         const double vx = s.Vx, vz = s.Vz, vy = s.Vy, yaw = s.Yaw;
-        const int mode = s.Mode == SK_QUARTER ? SK_GROUND : s.Mode == SK_RAIL ? SK_AIR : s.Mode;
+        const int mode = s.Mode == SK_QUARTER || s.Mode == SK_LIP ? SK_GROUND : s.Mode == SK_RAIL ? SK_AIR : s.Mode;
+        GrindEnd();
+        s.Lip = -1;
         s.X = hero->Obj.X; s.Y = hero->Obj.Y - RACESKATE_HOVER; s.Z = hero->Obj.Z;
         s.Vx = vx; s.Vz = vz; s.Vy = vy; s.Yaw = yaw; s.Cube = NumCube; s.Quarter = s.Rail = -1;
         s.Mode = mode;
@@ -857,14 +1281,23 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
     for (int k = 0; k < 4 && dt > 0; k++) {
         const double h = dt / 4;
         s.Clock += h;
+        if ((input & I_ESQUIVE) && !s.DodgeWas) s.DodgeAt = s.Clock;
         switch (s.Mode) {
         case SK_GROUND: Ground(h, input); break;
         case SK_QUARTER: Quarter(h, input); break;
         case SK_AIR: Air(h, input); break;
         case SK_RAIL: Rail(h, input); break;
         case SK_BAIL: Fallen(h); break;
+        case SK_LIP: Lip(h, input); break;
         }
         s.DodgeWas = (input & I_ESQUIVE) != 0;
+        s.ThrowWas = (input & I_THROW) != 0;
+        s.ActWas = (input & I_ACTION_ALWAYS) != 0;
+        // the combo: going on while he is in the air, on a rail, in a manual or a lip trick; paid once he has ridden on a while without
+        if (s.Mode == SK_AIR || s.Mode == SK_RAIL || s.Mode == SK_LIP || s.Manual) s_combo.QuietFrom = s.Clock;
+        if (s_combo.Nb && (s.Mode == SK_GROUND || s.Mode == SK_QUARTER) && s.Clock >= s.Grace
+                && s.Clock - s_combo.QuietFrom >= RACESKATE_COMBO_QUIET_S)
+            ComboPay();
         if (s.Mode == SK_BURNT || Heat(h)) break;
     }
     if (s.Mode == SK_BURNT) {
@@ -883,6 +1316,8 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
                  SpeedH() / RACESKATE_UNITS_PER_M, s.Vy / RACESKATE_UNITS_PER_M, BetaOfYaw(s.Yaw), hero->Obj.Alpha,
                  s.Mode == SK_RAIL ? " (rail)" : "");
         if (s.Mode == SK_RAIL) Log_Info("[skate]   balance %.2f", s.Balance);
+        if (s.Manual) Log_Info("[skate]   manual balance %.2f", s.ManBal);
+        if (Going()) Log_Info("[skate]   going: %s", Going());
         if (s.Heat > 0) Log_Info("[skate]   heat %.2f", s.Heat);
     }
     return TRUE;

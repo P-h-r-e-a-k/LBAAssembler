@@ -4354,6 +4354,7 @@ void DoDir(U8 numobj) {
 
         // in the Wannies' skate park the Hoverboard's own frame turns and moves him (RACESKATE.CPP): none of the behaviour's walking
         if (numobj == NUM_PERSO AND RaceSkate_Dir()) {
+            if (!RaceSkate_MayAct()) ActionNormal = FALSE;   // (Action in the air and at the coping: the board's grabs and stalls)
             LastInput = Input;
             LastMyJoy = (Input & I_JOY);
             LastMyFire = (Input & I_FIRE);

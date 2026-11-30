@@ -16,5 +16,13 @@ S32 RaceSkate_Dir(void);
 // The hero's move outside (EXTFUNC.CPP DoAnimExt): in park mode the board moves him -- the ground, ramps, airs -- and sets the new
 // position; TRUE then, and the caller skips the game's ground, gravity and collisions (the cube's edges are still the game's).
 S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
+// The game's Action key (talking, searching) for the hero now: in park mode only standing about on the board (OBJECT.CPP DoDir)
+S32 RaceSkate_MayAct(void);
+// The score and the combo going, over the scene (RACEMOD.CPP RaceMod_Draw)
+void RaceSkate_Draw(void);
+// The board's state now, and a state's number by its name (off, ground, quarter, air, rail, bail, burnt, lip; -1 none such): the console's
+// `when skate <state>` (CONSOLE_CMD.CPP, CONTROL.CPP) -- a scripted run's trick pressed in the air, at the coping
+S32 RaceSkate_ModeNow(void);
+S32 RaceSkate_ModeByName(const char *name);
 
 #endif
