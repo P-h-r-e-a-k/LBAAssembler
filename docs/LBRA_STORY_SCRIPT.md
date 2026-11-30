@@ -68,8 +68,9 @@ From then on Baldino calls at every island, a few seconds after Twinsen arrives.
 
 1. The radio beeps.
 2. The line "The radio is ringing. Answer it from your inventory." is shown once, the first time.
-3. Twinsen answers with the radio from his inventory (`use_inventory(26)`, as the game's own calls do). If he hasn't answered after 20
-   seconds it answers itself, so it never blocks.
+3. Twinsen answers with the radio from his inventory (`use_inventory(26)`, as the game's own calls do). It waits for him: the call
+   only ever comes from the radio used from the inventory (it no longer answers itself; nothing in the story waits on it, and Baldino
+   in person says the call didn't reach him).
 4. Baldino's call is the **car update for that track**: what he has changed on Twinsen's car, sent over by "the Esmers' delivery
    drone" before the race.
    - The update is the track's own best setup (top speed, acceleration, steering, gears: `UseTrackSetups`, which exists), applied for
@@ -1632,7 +1633,7 @@ RaceTrackIsland.Wannies Ladders) goes up from that deck to the road, where his c
   - The first process owns the story; the second follows its scenes and chapter.
   - Built on the two-player mode that exists.
 - **The radio:**
-  - At each arrival an invisible helper rings the radio and waits for `use_inventory(26)` (20 seconds, then it answers itself).
+  - At each arrival an invisible helper rings the radio and waits for `use_inventory(26)`: only the radio used from the inventory answers it.
   - Then Baldino's line, and the car update: the track's best setup for the story's race (`UseTrackSetups` in the story's race files),
     and `start_item=` where the update puts something in the boot.
 - **The magic slate:** a track map per story track in `SCREEN.HQR`, `memo_ardoise(page)` at each arrival, the engine's slate raised from

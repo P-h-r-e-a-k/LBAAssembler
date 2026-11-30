@@ -31,9 +31,9 @@ internal static partial class RaceTrackStory
     // the group's two spare game variables: the chapter whose radio call was answered, and the chapter whose ringing was shown
     // (not 235-237: the game keeps which videos have been seen in their bits, PLAYACF.CPP FLAG_ACF -- 2026-11-04)
     public const int RadioAnsweredA = 234, RadioRangA = 240;
-    // (rung and not answered: it answers itself after some 20 seconds -- frames counted in this scene, RadioAutoRounds rounds of 250 -- so it
-    // never holds him up: docs/LBRA_STORY_SCRIPT.md, "If he hasn't answered after 20 seconds it answers itself")
-    private const int RadioWait = 72, RadioRounds = 73, RadioAutoRounds = 3;
+    // (rung, it waits to be answered: the call only when Twinsen uses the portable radio from his inventory -- it answered itself after some
+    // 20 seconds till the user, 2026-11-30: "Twinsen regularly gets Baldino's line even when he doesn't answer the phone or trigger the
+    // phone, it should only happen when using the 'portable radio' from the inventory")
     private const int Diploma = 30, DeanScene = 27, DeanActor = 8, BaldinoHouse = 38, BaldinoActor = 2;
     // (the freighter lands at the moon's landing pad: Twinsen inside the saucer there with his car -- RaceTrackStory.Emerald, MoonArrival;
     // till 2026-11-17 the track's start scene, 229)
@@ -280,16 +280,7 @@ void comportement_1()
             set_var_game({RadioRangA}, {chapter});
             message({ringing});
         }}
-        if ({chapter} == var_game({RadioRangA}) && {Driving} != comportement_hero())
-        {{
-            add_var_cube({RadioWait}, 1);
-            if (250 < var_cube({RadioWait}))
-            {{
-                set_var_cube({RadioWait}, 0);
-                add_var_cube({RadioRounds}, 1);
-            }}
-        }}
-        if (1 == use_inventory({Radio}) || {RadioAutoRounds} < var_cube({RadioRounds}))
+        if (1 == use_inventory({Radio}))
         {{
             set_var_game({RadioAnsweredA}, {chapter});
 {string.Concat(call.Select(c => $"            message({c});\n"))}        }}
