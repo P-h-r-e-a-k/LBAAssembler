@@ -1005,6 +1005,13 @@ S32 SearchAnim(U16 numanim, S32 numobj) {
 
     SearchPtrAnimAction = 0;
 
+    /* A race-track mod's story: a script's anim for the hero that his behaviour's own set lacks is looked for again
+     * in his normal set, which shares his skeleton (RACEMOD.CPP RaceMod_HeroAnimTable). */
+    extern U8 *RaceMod_HeroAnimTable(S32 numobj);
+    U8 *again = RaceMod_HeroAnimTable(numobj);
+    if (again == ptrc) again = NULL;
+
+search:
     while ((command = *ptrc++) != 255) {
         switch (command) {
         case F_ANIM:
@@ -1033,6 +1040,11 @@ S32 SearchAnim(U16 numanim, S32 numobj) {
             ptrc++; // gen
             ptrc += *ptrc;
         }
+    }
+    if (again) {
+        ptrc = again;
+        again = NULL;
+        goto search;
     }
     return -1;
 }

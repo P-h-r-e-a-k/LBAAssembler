@@ -14,6 +14,16 @@
 /*──────────────────────────────────────────────────────────────────────────*/
 S32 BigSampleRepeat = 1;
 
+/* A track's ANIM: InitAnim with a race-track mod's story allowed the hero's normal set for an anim his behaviour's own
+ * set lacks (RACEMOD.CPP RaceMod_HeroAnimTable) -- a lying-down or sitting anim in sporty mode. */
+extern void RaceMod_ScriptAnim(S32 on);
+static S32 ScriptInitAnim(U16 anim, S32 numobj) {
+    RaceMod_ScriptAnim(1);
+    const S32 ok = InitAnim(anim, ANIM_REPEAT, numobj);
+    RaceMod_ScriptAnim(0);
+    return ok;
+}
+
 /*══════════════════════════════════════════════════════════════════════════*/
 
 // Permet de forcer une track à un label et non à un offset (en gros, comme
@@ -278,7 +288,7 @@ void DoTrack(U8 numobj) {
 
             /*-------------------------------------------------------------------------*/
         case TM_ANIM:
-            if (!InitAnim(*(U16 *)ptrtrack, ANIM_REPEAT, numobj)) {
+            if (!ScriptInitAnim(*(U16 *)ptrtrack, numobj)) {
                 ptrobj->OffsetTrack = memooffsettrack;
                 flag = FALSE;
             } else {

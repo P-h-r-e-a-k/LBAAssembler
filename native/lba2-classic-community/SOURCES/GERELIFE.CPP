@@ -88,6 +88,7 @@ void StoryLog_Vars(S32 who) {
 /* A line about to be said by `speaker` in this life: the first line of an answer to Twinsen's Action has his opening line before it, said
    by him (a race-track mod's opener=: RACEMOD.CPP RaceMod_Opener) -- in the story log as his. */
 extern S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text);
+extern void RaceMod_ScriptAnim(S32 on);   // RACEMOD.CPP (a script's anim for the hero: his normal set too)
 #define OPENER_BEFORE(speaker, text)                                                                       do {                                                                                                      const S32 openerSaid = RaceMod_Opener((S32)numobj, (S32)(speaker), (S32)(text));                      if (openerSaid >= 0) {                                                                                    STORYLOG("MESSAGE_OBJ 0 dial=%d (opening line)", (int)openerSaid);                                    StoryLog_Said(openerSaid);                                                                        }                                                                                                 } while (0)
 
 void DoFuncLife(T_OBJET *ptrobj) {
@@ -1317,14 +1318,18 @@ void DoLife(U8 numobj) {
         case LM_ANIM_OBJ:
             num = *PtrPrg++;
             if (ListObjet[num].LifePoint > 0) {
+                RaceMod_ScriptAnim(1);   /* (a script's anim: the hero's normal set too, RACEMOD.CPP RaceMod_HeroAnimTable) */
                 InitAnim(*(U16 *)PtrPrg, ANIM_REPEAT, (U8)num);
+                RaceMod_ScriptAnim(0);
             }
             PtrPrg += 2;
             break;
 
             //---------------------------------------------------------------------------
         case LM_ANIM:
+            RaceMod_ScriptAnim(1);
             InitAnim(*(U16 *)PtrPrg, ANIM_REPEAT, numobj);
+            RaceMod_ScriptAnim(0);
             PtrPrg += 2;
             break;
 
@@ -1333,7 +1338,9 @@ void DoLife(U8 numobj) {
             //				ptrobj->GenAnim = NO_ANIM ;
             //				ptrobj->Obj.Anim.Num = -1 ;
             //				InitAnim( *(U16*)PtrPrg, ANIM_REPEAT, numobj ) ;
+            RaceMod_ScriptAnim(1);
             SetAnim(numobj, *(U16 *)PtrPrg);
+            RaceMod_ScriptAnim(0);
             PtrPrg += 2;
             break;
 

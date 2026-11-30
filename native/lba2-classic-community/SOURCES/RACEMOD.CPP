@@ -1337,12 +1337,16 @@ static int s_winPullOpp = -1, s_winPullVar = -1, s_winPullValue = 1, s_winPullDe
 // (the camera on the pulled-up car while its driver talks -- from its stop till the story moves win_pull='s variable on: the user,
 // 2026-11-23, "make sure HAL is visible on screen whilst he talks to Twinsen")
 static int s_pullCam = 0, s_pullCamWant = 0;
+extern S32 FollowCamEyeCut;                // FOLLOWCAM.CPP (the cut onto the pull-up's own eye, PullCamera, and back)
+static void PullClassicCamera(int on);     // (by PullCamera: the game's own camera, when the follow camera is off)
 static void PullCamFrame(void) {
     if (!s_pullCam) return;
     if (s_winPullVar >= 0 && s_winPullVar < MAX_VARS_GAME && ListVarGame[s_winPullVar] == (S16)s_winPullValue && NewCube == -1) return;
     s_pullCam = 0;
+    PullClassicCamera(0);
     NumObjFollow = NUM_PERSO;
     FirstTime = AFF_ALL_FLIP;
+    FollowCamEyeCut = TRUE;   // (the cut scene over: back behind Twinsen at once, as it cut to the pull-up's own eye)
     CameraCenter(0);
     Log_Info("[racemod] win_pull: the camera back on Twinsen");
 }
@@ -11705,8 +11709,80 @@ static S32 InsideCamera(S32 *eye, S32 *target) {
     return TRUE;
 }
 
+// The win's pull-up watched (win_pull=, the Emerald Moon's HAL): from the car's stop till the story moves win_pull='s variable on, the eye
+// ahead of the two -- Twinsen out of his car, the pulled-up car across the road from him -- looking back at both, out to Twinsen's side and
+// up a little (the follow camera looked from behind them through the start line's gantry, the cars hidden behind its banner: the user,
+// 2026-11-30, "We need to change the camera angle when HAL pulls up besides Twinsen after the Emerald moon race to talk to him"). Past
+// the near plane (CLIP_NEAR 3,000) from both.
+#define RACE_PULL_CAM_AHEAD 4300.0
+#define RACE_PULL_CAM_SIDE 1900.0
+#define RACE_PULL_CAM_UP 1000.0
+#define RACE_PULL_CAM_LOOK 550.0
+static S32 PullCamera(S32 *eye, S32 *target) {
+    if (!s_pullCam || s_winPullOpp < 0 || CubeMode != CUBE_EXTERIEUR) return FALSE;
+    const T_RACE_OPPONENT *o = &s_opp[s_winPullOpp];
+    if (!o->Placed || o->Pull != 2) return FALSE;
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0, hx = h->X + cx, hz = h->Z + cz;
+    const double mx = (hx + o->WX) / 2, mz = (hz + o->WZ) / 2, my = (h->Y + o->WY) / 2;
+    const double dl = sqrt(o->PullDX * o->PullDX + o->PullDZ * o->PullDZ);
+    if (dl < 1e-6) return FALSE;
+    const double ux = o->PullDX / dl, uz = o->PullDZ / dl;
+    // (Twinsen's side of the road: from the car towards him, across the road)
+    double sx = -uz, sz = ux;
+    if ((hx - o->WX) * sx + (hz - o->WZ) * sz < 0) { sx = -sx; sz = -sz; }
+    eye[0] = (S32)floor(mx + ux * RACE_PULL_CAM_AHEAD + sx * RACE_PULL_CAM_SIDE - cx + 0.5);
+    eye[1] = (S32)floor(my + RACE_PULL_CAM_UP + 0.5);
+    eye[2] = (S32)floor(mz + uz * RACE_PULL_CAM_AHEAD + sz * RACE_PULL_CAM_SIDE - cz + 0.5);
+    target[0] = (S32)floor(mx - cx + 0.5); target[1] = (S32)floor(my + RACE_PULL_CAM_LOOK + 0.5); target[2] = (S32)floor(mz - cz + 0.5);
+    return TRUE;
+}
+
+// ... and the same shot from the game's own camera (Twinsen on foot: the follow camera is off): its target between the two, its angle
+// looking back along the road from ahead and out to Twinsen's side (the game's "behind something facing b" is BetaCam 2048 - b), nearer and
+// a little flatter than the player's -- whose angles are kept and given back when the words are over
+#define RACE_PULL_CLASSIC_DIST 8200
+#define RACE_PULL_CLASSIC_ALPHA 260
+#define RACE_PULL_CLASSIC_SIDE 0.42        // (the turn out to Twinsen's side: its tangent, about 23 degrees)
+#define RACE_PULL_CLASSIC_LOOK 500         // (the target this far over their middle: at their heads)
+static S32 s_pcSaved = 0, s_pcBeta = 0, s_pcAlpha = 0, s_pcDist = 0, s_pcAdd = 0;
+static void PullClassicCamera(int on) {
+    if (!on) {
+        if (!s_pcSaved) return;
+        s_pcSaved = 0;
+        BetaCam = s_pcBeta; AlphaCam = s_pcAlpha; VueDistance = s_pcDist; AddBetaCam = s_pcAdd;
+        const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
+        StartXCube = h->X / SIZE_BRICK_XZ; StartYCube = h->Y / SIZE_BRICK_Y; StartZCube = h->Z / SIZE_BRICK_XZ;
+        FirstTime = AFF_ALL_FLIP;
+        CameraCenter(0);
+        return;
+    }
+    if (FollowCamera || CubeMode != CUBE_EXTERIEUR || s_winPullOpp < 0) return;
+    const T_RACE_OPPONENT *o = &s_opp[s_winPullOpp];
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0, hx = h->X + cx, hz = h->Z + cz;
+    const double dl = sqrt(o->PullDX * o->PullDX + o->PullDZ * o->PullDZ);
+    if (dl < 1e-6) return;
+    const double ux = o->PullDX / dl, uz = o->PullDZ / dl;
+    double sx = -uz, sz = ux;
+    if ((hx - o->WX) * sx + (hz - o->WZ) * sz < 0) { sx = -sx; sz = -sz; }
+    const double mx = (hx + o->WX) / 2, mz = (hz + o->WZ) / 2, my = (h->Y + o->WY) / 2 + RACE_PULL_CLASSIC_LOOK;
+    // (it looks back along the road, the eye ahead and out to his side: the way it looks, as a heading)
+    const double lx = -(ux + sx * RACE_PULL_CLASSIC_SIDE), lz = -(uz + sz * RACE_PULL_CLASSIC_SIDE);
+    const S32 look = (S32)floor(atan2(lx, lz) * 2048.0 / 3.14159265358979 + 0.5) & 4095;
+    if (!s_pcSaved) { s_pcBeta = BetaCam; s_pcAlpha = AlphaCam; s_pcDist = VueDistance; s_pcAdd = AddBetaCam; s_pcSaved = 1; }
+    BetaCam = (2048 - look) & 4095; AddBetaCam = 0;
+    AlphaCam = RACE_PULL_CLASSIC_ALPHA; VueDistance = RACE_PULL_CLASSIC_DIST;
+    StartXCube = (S32)floor((mx - cx) / SIZE_BRICK_XZ); StartYCube = (S32)floor(my / SIZE_BRICK_Y); StartZCube = (S32)floor((mz - cz) / SIZE_BRICK_XZ);
+    FirstTime = AFF_ALL_FLIP;
+    CameraCenter(0);
+    Log_Info("[racemod] win_pull: the game's camera on the two -- looking %d, at (%.0f,%.0f,%.0f)", (int)look, mx, my, mz);
+}
+
 static S32 RaceCameraEye(S32 *eye, S32 *target) {
     TrailStep();
+    // (the win's pull-up watched: its own eye, whatever else holds the view)
+    if (PullCamera(eye, target)) { FollowCamEyeWho = "pull"; s_insideOn = 0; InsideNear(0); return TRUE; }
     // (the view's own first: inside the car, it rides with the car -- the tracks' cameras for loops, jumps and arcs don't take over -- and
     // the view goes in or out of the car at once)
     const int wasInside = s_insideOn;
@@ -16348,9 +16424,25 @@ U32 RaceMod_FilterInput(U32 input) {
 // GERELIFE.CPP LM_CINEMA_MODE, LM_PLAY_ACF: no cinema and no film while a race is on -- Twinsen in his car on a track with a start line, or put in it as the scene
 // opens (start_in_car=). A scene of LBA2's that a track's island is made on can start one in its scripts -- Wannies Island's start scene
 // Twinsen's arrival, its destination the hall -- and the menu key skips a cinema into its destination.
+// A script's anim for the hero (GERELIFE.CPP LM_ANIM / LM_ANIM_OBJ / LM_ANIM_SET, GERETRAK.CPP TM_ANIM): in a race-track mod's story, one his
+// behaviour's own set lacks is found in his normal set (FICHE.CPP SearchAnim) -- the sporty, aggressive and discreet sets have no sleeping,
+// sitting or getting-up anims, and a story's bed or seat left him standing on it in any of them (the user, 2026-11-30: "In the Imperial suite
+// Twinsen never laid down on the bed but instead stood on it"; the Tralu bar's seat the same). His bodies are one skeleton in every set.
+static S32 s_scriptAnim = 0;
+void RaceMod_ScriptAnim(S32 on) { s_scriptAnim = on; }
+U8 *RaceMod_HeroAnimTable(S32 numobj) {
+    if (!s_scriptAnim || numobj != NUM_PERSO || !RaceMod_Active()) return NULL;
+    // (the sets in his everyday body only: the car's, the suits' and the packs' are other bodies)
+    if (Comportement != C_SPORTIF && Comportement != C_AGRESSIF && Comportement != C_DISCRET) return NULL;
+    return ListComportement[C_NORMAL].PtrFile3d;
+}
+
 S32 RaceMod_NoCinema(void) {
     // (a car ferry's crossing, car_ferry='s hold: its bars and films, as on foot)
     if (FerryHolding()) return 0;
+    // (the win's pull-up watched, win_pull=: Twinsen out of his car, the story's words a cut scene -- its bars (the user, 2026-11-30, of
+    // HAL's after the Emerald Moon race: "We should possibly also add black cut scene bars"; a race started in the car left them out)
+    if (s_pullCam) return 0;
     return RaceMod_Active() && s_car.HasLine && (Comportement == C_BUGGY || s_startInCar) ? 1 : 0;
 }
 
@@ -25311,7 +25403,9 @@ void RaceMod_Frame(void) {
             s_pullCam = 1;
             NumObjFollow = index;
             FirstTime = AFF_ALL_FLIP;
+            FollowCamEyeCut = TRUE;   // (a cut onto the pull-up's own eye, PullCamera: a cut scene's first shot)
             CameraCenter(0);
+            PullClassicCamera(1);
             Log_Info("[racemod] win_pull: the camera on %s's car (actor %d)", o->Name, index);
         }
         // Twinsen's super jet-pack coming through: pushed aside, away from its way, and slowed
