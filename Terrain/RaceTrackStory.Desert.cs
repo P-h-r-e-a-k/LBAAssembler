@@ -388,6 +388,10 @@ void comportement_1()
         HireAsk, HireYes, HireNo, HireGo, HireNoMoney, HireLater, HireOut, HirePrice,
         // (Moya called by her bell won't carry him any more: MoyaRefuses, the user, 2026-11-23)
         MoyaNotACow,
+        // (Flick with the diploma shown while a racer's still beached at the Temple bend, and once he's towed out -- the user, 2026-11-30,
+        // "We need to change the race marshall's line on Desert island, she tells Twinsen to line up when he's ready despite there being a
+        // stuck car in the sand": RaceTrackStory.Tow)
+        FlickTowFirst, FlickTowDone,
     }
     // TROPHY_SHOWN (a wide game variable: the story's 256 on): 1 once Flick has seen Citadel Island's winner's trophy at the Desert's line --
     // the race's gate till then (RaceKeysA). The trophy is the errands' slot's third thing (RaceTrackStory.Errands, ErrandTrophy).
@@ -1097,6 +1101,24 @@ void comportement_1()
             "Oh, Twinsen, sei tu. Fammi indovinare, vuoi salirmi in groppa. Per chi mi hai preso, una mucca da sfruttare per i tuoi comodi? Non mi interessa.",
             "Oh, Twinsen, és tu. Deixa-me adivinhar, queres montar-me. O que achas que eu sou, uma vaca de que podes abusar para as tuas necessidades? Não estou interessada.",
         },
+        new[]
+        {
+            "The Dean's diploma! Then the track's open -- but I can't drop the flag yet. A racer's beached in the sand at the Temple bend. Tow him out with your car, then line up.",
+            "Le diplôme du Doyen ! Alors le circuit est ouvert -- mais je ne peux pas encore donner le départ. Un pilote est ensablé au virage du Temple. Sors-le de là avec ta voiture, et ensuite mets-toi en place.",
+            "Das Diplom des Dekans! Dann ist die Strecke offen -- aber ich kann die Flagge noch nicht senken. In der Tempelkurve steckt ein Fahrer im Sand fest. Schlepp ihn mit deinem Wagen raus, dann stell dich auf.",
+            "¡El diploma del Decano! Entonces el circuito está abierto... pero aún no puedo dar la salida. Un piloto se ha quedado atascado en la arena en la curva del Templo. Sácalo con tu coche y luego colócate.",
+            "Il diploma del Rettore! Allora la pista è aperta... ma non posso ancora dare il via. Un pilota è insabbiato alla curva del Tempio. Tiralo fuori con la tua macchina, poi mettiti in griglia.",
+            "O diploma do Reitor! Então a pista está aberta... mas ainda não posso dar a partida. Um piloto ficou atolado na areia na curva do Templo. Reboca-o com o teu carro e depois alinha.",
+        },
+        new[]
+        {
+            "The Temple bend's clear -- nicely towed, Twinsen. Line up whenever you're ready.",
+            "Le virage du Temple est dégagé -- joli remorquage, Twinsen. Mets-toi en place quand tu veux.",
+            "Die Tempelkurve ist frei -- gut abgeschleppt, Twinsen. Stell dich auf, wann immer du bereit bist.",
+            "La curva del Templo está despejada... buen remolque, Twinsen. Colócate cuando quieras.",
+            "La curva del Tempio è libera... bel traino, Twinsen. Mettiti in griglia quando vuoi.",
+            "A curva do Templo está livre... belo reboque, Twinsen. Alinha quando quiseres.",
+        },
     };
 
     // Moya the turtle, called by her bell (scene 55, by the small oasis; 203, across the harbour): she no longer carries Twinsen -- he has
@@ -1394,11 +1416,12 @@ void comportement_1()
             }}
             else if ({PagesWon} > var_game({QPages}) && {Citadel.CitadelOveralls.GearBoth} <= var_game({Citadel.CitadelOveralls.GlovesSlot}))
             {{
-                message({Say(DesertLine.FlickOpen)});
+                {FlickOpenLine(Say)}
             }}
             if ({Citadel.CitadelOveralls.GearBoth} > var_game({Citadel.CitadelOveralls.GlovesSlot}))
             {{
                 message({Say(DesertLine.FlickHelmet)});
+                set_var_game({HelmetTold}, 1);
                 set_holo_pos({PearlCave});
             }}", "Flick",
             // (and the trophy seen as Twinsen comes up to her, in his car or on foot: talked to, she only answers him on foot, and driving up to

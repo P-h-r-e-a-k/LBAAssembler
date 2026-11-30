@@ -17,15 +17,16 @@ internal static partial class RaceTrackStory
 {
     // (304: free -- after the hair dryer's 301 and 302 and the engine's RACE_ON_VAR 303)
     internal const int QTow = 304;
-    private const int TowAsked = 1, Towed = 2;
+    // (1 asked; 2 on the rope behind Twinsen's car -- the engine pulls it, tow=; 3 out of the sand: the race's gate opens at 3)
+    private const int TowAsked = 1, TowHooked = 2, Towed = 3;
     // how near Twinsen comes in his car for the tow (world units from the stuck car's middle: about two car lengths) and on foot to talk
     private const int TowReach = 2200, TowTalkReach = 1600;
-    private const int TowOutSpeed = 700, TowAwaySpeed = 3000;
+    private const int TowAwaySpeed = 3000;
     // (cells: how far to the side of the lap's middle the sand is looked for -- the road and its verge are about 6 across each side -- and
     // how far along the lap he drives off, within the scene's cube)
     private const double TowSide = 8, TowReachCells = 5, TowRun = 16;
     private const string TowDriver = "The Hamalayi rabbibunny";
-    private const int TowRoadLabel = 1, TowOnRoadLabel = 2, TowAwayLabel = 3, TowGoneLabel = 4;
+    private const int TowIdleLabel = 1, TowAwayLabel = 3, TowGoneLabel = 4;
 
     private enum TowLine { Stuck, Ask, Hooked, Out }
     private static readonly string[][] TowLines =
@@ -69,14 +70,69 @@ internal static partial class RaceTrackStory
     };
 
     // The race file's gate: no race while he's stuck (RaceKeysA)
-    private static string TowGate => $"gate={QTow} {Towed} Flick: a car's stuck in the sand at the Temple bend! Tow it out first.\n";
+    // and the tow itself: the engine pulls the hooked car behind Twinsen's on a rope till it's out of the sand (RACEMOD.CPP tow=; the user,
+    // 2026-11-30, "Twinsen's car is supposed to tow the stuck racer out, the stuck racer instead drives out on their own")
+    private static string TowGate => $"gate={QTow} {Towed} Flick: a car's stuck in the sand at the Temple bend! Tow it out first.\n" +
+        (TowGeneric is { } towed ? $"tow={QTow} {TowHooked} {Towed} {towed}\n" : "");
+    private static int? TowGeneric => RaceTrackCharacterCars.Lba1Entrants.FirstOrDefault(e => e.Short == TowDriver)?.Generic;
+    // (while he's stuck: his bay in the garage tent empty -- he and his car are in the sand -- RaceTrackStory.Garage)
+    private static string TowStuck => $"3 == chapter() && {Towed} != var_game({QTow})";
+    // A garage bay's life kept dark while its racer is stuck in the sand: unseen till he's towed out, then the bay's own life (the user,
+    // 2026-11-30: "The stuck racer is also both stuck in the sand and in the tent garage at the same time"). `life`'s comportement_0 is
+    // renamed, and run once he's out.
+    internal static string TowBayLife(string life) => $@"void comportement_0()
+{{
+    if ({TowStuck})
+    {{
+        invisible(1);
+        set_comportement(comportement_stuck);
+    }}
+    else
+    {{
+        set_comportement(comportement_bay);
+    }}
+}}
+
+void comportement_stuck()
+{{
+    if (3 != chapter() || {Towed} == var_game({QTow}))
+    {{
+        invisible(0);
+        set_comportement(comportement_bay);
+    }}
+}}
+
+" + life.Replace("void comportement_0()", "void comportement_bay()");
+    // Flick's word with the diploma shown (RaceTrackStory.Desert, MarshalA): a racer still beached at the Temple bend, tow him out first; once
+    // he's out, line up (the user, 2026-11-30: "she tells Twinsen to line up when he's ready despite there being a stuck car in the sand")
+    private static string FlickOpenLine(Func<DesertLine, int> say) => $@"if ({TowStuck})
+                {{
+                    message({say(DesertLine.FlickTowFirst)});
+                }}
+                else if ({Towed} == var_game({QTow}))
+                {{
+                    message({say(DesertLine.FlickTowDone)});
+                }}
+                else
+                {{
+                    message({say(DesertLine.FlickOpen)});
+                }}";
+    // (the tow's racer's car body in the grid, the tent's bays told by it)
+    internal static bool IsTowRacer(int body) => TowGeneric is { } g && body == g;
 
     // The stuck car's life: there in chapter 3 until towed; Action on foot, his ask; Twinsen in his car beside him, the tow
     private static string TowLife(Func<TowLine, int> say) => $@"void comportement_0()
 {{
     if (3 == chapter() && {Towed} != var_game({QTow}))
     {{
-        set_comportement(comportement_1);
+        if ({TowHooked} == var_game({QTow}))
+        {{
+            set_comportement(comportement_2);
+        }}
+        else
+        {{
+            set_comportement(comportement_1);
+        }}
     }}
     else
     {{
@@ -91,8 +147,7 @@ void comportement_1()
     if ({Driving} == comportement_hero() && {TowReach} > distance(0))
     {{
         message({say(TowLine.Hooked)});
-        set_var_game({QTow}, {Towed});
-        set_track(label_{TowRoadLabel});
+        set_var_game({QTow}, {TowHooked});
         set_comportement(comportement_2);
     }}
     swif (1 == action())
@@ -109,9 +164,10 @@ void comportement_1()
     }}
 }}
 
+// (on the rope: Twinsen's car pulls it -- the engine's tow=, which says when it's out of the sand)
 void comportement_2()
 {{
-    if ({TowOnRoadLabel} == l_track())
+    if ({Towed} == var_game({QTow}))
     {{
         message({say(TowLine.Out)});
         set_track(label_{TowAwayLabel});
@@ -181,30 +237,28 @@ void comportement_3()
             car.Flags = 0x1000u | RaceTrackScenes.CarrierFlag; car.Move = 3; car.LifePoints = -1; car.Armor = WalkOverArmour;
             car.HitForce = 0;
             var from = SceneOps.AddTrackPoint(model, new SceneTrackPoint(x, car.Y, z));
-            var road = SceneOps.AddTrackPoint(model, new SceneTrackPoint(Local(lx, model.CubeX), (int)Math.Round(ly), Local(lz, model.CubeY)));
             var off = SceneOps.AddTrackPoint(model, new SceneTrackPoint(Local(report.LapX[away], model.CubeX), (int)Math.Round(report.LapY[away]), Local(report.LapZ[away], model.CubeY)));
             var index = model.Actors.Count;
             var add = IslandBeatsA.Add(model, car, TowLife(Say));
             return scripts =>
             {
                 add(scripts);
+                // (each wait a loop, not a stop: a track-moved actor's stopped track starts again from its top every frame (OBJECT.CPP,
+                // MOVE_TRACK) -- pos_point(from) put it back in the sand each frame, and the moment the rope let go it was there again)
                 scripts.SetText(index, ScriptKind.Track, $@"label(0);
 pos_point({from});
-stop();
 
-label({TowRoadLabel});
-speed({TowOutSpeed});
-goto_point_3d({road});
-
-label({TowOnRoadLabel});
-stop();
+label({TowIdleLabel});
+wait_nb_dizieme(10);
+goto(label_{TowIdleLabel});
 
 label({TowAwayLabel});
 speed({TowAwaySpeed});
 goto_point_3d({off});
 
 label({TowGoneLabel});
-stop();
+wait_nb_dizieme(10);
+goto(label_{TowGoneLabel});
 ");
             };
         });

@@ -239,7 +239,10 @@ void comportement_1()
                 if (empty is { } e && (racer is not null || baldinos)) car.Body = e;
                 if (liftBays.Contains(k)) rise[people.Count] = Citadel.CitadelProps.CarLiftHigh;
                 var carAt = people.Count;
-                people.Add((car, u, bayV, facingOut, stand, baldinos ? "Baldino's car, empty" : empty is not null && racer is not null ? $"{who!.Name}, empty" : "a car in its bay"));
+                // (the racer beached at the Temple bend: his bay empty till he's towed out -- RaceTrackStory.Tow)
+                var towBay = IsTowRacer(grid[k - 1].Body);
+                string Bay(string life) => towBay ? TowBayLife(life) : life;
+                people.Add((car, u, bayV, facingOut, Bay(stand), baldinos ? "Baldino's car, empty" : empty is not null && racer is not null ? $"{who!.Name}, empty" : "a car in its bay"));
                 var side = k % 2 == 0 ? 1 : -1;
                 if (liftBays.Contains(k) && liftMechanic is not null)
                 {
@@ -263,13 +266,13 @@ void comportement_1()
                     man.Entity = r.Entity; man.Body = r.Body; man.Anim = r.Anim;
                     // (talked to where they stand, their own word -- the car's racer, by the car as it was: the car itself is the empty one now)
                     var standing = RacerLine(grid[k - 1].Body) is { } own ? RacerTalker(garageTime, say(own), say(DesertLine.RacerAfter)) : MechanicTalker(say(DesertLine.RacerAfter));
-                    people.Add((man, u + side * w * RacerOut, bayV + RacerFront, facingOut, standing, who!.Driver));
+                    people.Add((man, u + side * w * RacerOut, bayV + RacerFront, facingOut, Bay(standing), who!.Driver));
                 }
                 else
                 {
                     // (a racer in the car -- the Desert track's own, an LBA1 entrant -- talked to there: a word of their own and where they're
                     // from -- the user, 2026-11-17: RacerLines)
-                    if (RacerLine(car.Body) is { } line) people[carAt] = people[carAt] with { Life = RacerTalker(garageTime, say(line), say(DesertLine.RacerAfter)) };
+                    if (RacerLine(car.Body) is { } line) people[carAt] = people[carAt] with { Life = Bay(RacerTalker(garageTime, say(line), say(DesertLine.RacerAfter))) };
                     else log.Add($"the racers' garage: bay {k + 1}'s car (body {grid[k - 1].Body}) has no empty copy or no racer to stand by it -- the car as it is");
                 }
             }
