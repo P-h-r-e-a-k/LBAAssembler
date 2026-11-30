@@ -32,7 +32,7 @@ internal static class MonkStatuette
     // (its box: the plinth and the figure -- small, so Twinsen comes right up to it)
     public static readonly short[] Box = { -150, 0, -150, 150, 760, 150 };
 
-    private static Body Build(byte[] header)
+    internal static Body Build(byte[] header)
     {
         var m = new CarMesh("a Dark Monk statuette", new[] { -1 });
         m.Light = 0.8f;

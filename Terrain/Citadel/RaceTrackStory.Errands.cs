@@ -26,6 +26,11 @@ internal static partial class RaceTrackStory
     // colour for each to differentiate them": in the sand filters' slot, free once they're fitted at the Desert -- 2 the seller's love
     // letter, a pink envelope sealed in red wax; 3 the singer's reply, pale blue, a lipstick kiss on its flap; 0 handed over)
     public const int LoveLetterModel = 158, ReplyModel = 159, LetterSlot = FiltersSlot, LetterHeld = 2, ReplyHeld = 3;
+    // (Celebration Island's Dark Monk statuettes, 2026-11-30 -- the user: "We need the four statues to enter Twinsen's inventory with a
+    // counter. We can probably re-use the same inventory slot that the deans pages used": the exam pages' slot, PagesSlot (6), free since the
+    // Dean has them; its variable how many he holds (1-4), the race file's inv_kinds= shows the statuette for each, inv_count= the number;
+    // 0 again once the souvenir seller has seen all four)
+    public const int StatuetteModel = 162;
     // (the inventory's tin less than half the counter's height: the user, 2026-11-08, "Its inventory model is too tall: at least half the
     // height"; scaled to the inventory's size by its width then)
     private const float InventoryBaitHeight = 0.45f;
@@ -34,6 +39,15 @@ internal static partial class RaceTrackStory
 
     private static readonly (int Model, string[][] Texts)[] ErrandItems =
     {
+        (StatuetteModel, new[]
+        {
+            new[] { "You found a Dark Monk statuette.", "Dark Monk statuettes", "Little statuettes of the Dark Monk, hidden all over Celebration Island. There are four to find." },
+            new[] { "Tu as trouvé une statuette du Moine Noir.", "Statuettes du Moine Noir", "De petites statuettes du Moine Noir, cachées partout sur l'île de la Célébration. Il y en a quatre à trouver." },
+            new[] { "Du hast eine Statuette des Dunklen Mönchs gefunden.", "Statuetten des Dunklen Mönchs", "Kleine Statuetten des Dunklen Mönchs, überall auf der Insel der Feier versteckt. Es gibt vier zu finden." },
+            new[] { "Has encontrado una estatuilla del Monje Oscuro.", "Estatuillas del Monje Oscuro", "Pequeñas estatuillas del Monje Oscuro, escondidas por toda la isla de la Celebración. Hay cuatro que encontrar." },
+            new[] { "Hai trovato una statuetta del Monaco Oscuro.", "Statuette del Monaco Oscuro", "Piccole statuette del Monaco Oscuro, nascoste in tutta l'isola della Celebrazione. Ce ne sono quattro da trovare." },
+            new[] { "Encontraste uma estatueta do Monge Negro.", "Estatuetas do Monge Negro", "Pequenas estatuetas do Monge Negro, escondidas por toda a ilha da Celebração. Há quatro para encontrar." },
+        }),
         (BaitModel, new[]
         {
             // (who wants it left for Twinsen to find out -- 2026-11-23, the user: "'You bought a tin of fishing bait. Felix at the harbour
@@ -98,7 +112,7 @@ internal static partial class RaceTrackStory
         var dryer = HairDryerSalesman.Dryer(bodyHeader, gameDirectory);
         if (dryer is null) log.Add($"WARNING: the hair dryer's model: no LBA1 (INVOBJ.HQR {HairDryerSalesman.Lba1DryerObject}) -- the bait's tin in its place");
         var models = new (int Model, Func<byte[], Body> Build)[] { (LoveLetterModel, h => BuildEnvelope(h, reply: false)), (ReplyModel, h => BuildEnvelope(h, reply: true)), (BaitModel, h => Citadel.CitadelProps.BuildBait(h, InventoryBaitHeight)), (TyreModel, Citadel.CitadelProps.BuildTyre), (TrophyModel, Citadel.CitadelProps.BuildTrophy),
-            (DryerModel, h => dryer ?? Citadel.CitadelProps.BuildBait(h, InventoryBaitHeight)) };
+            (DryerModel, h => dryer ?? Citadel.CitadelProps.BuildBait(h, InventoryBaitHeight)), (StatuetteModel, MonkStatuette.Build) };
         var bytes = File.ReadAllBytes(objfixPath);
         var count = HqrArchive.CountEntries(objfixPath);
         // (the entries up to the models: each empty one a copy of the game's first, never shown)
@@ -107,7 +121,7 @@ internal static partial class RaceTrackStory
         foreach (var (model, build) in models)
             bytes = HqrWriter.ReplaceEntry(bytes, model, HqrWriter.StoredEntry(InventorySized(build(bodyHeader)).Write()));
         File.WriteAllBytes(objfixPath, bytes);
-        log.Add($"the errands' slot {ErrandSlot}: OBJFIX.HQR {BaitModel} the tin of bait, {TyreModel} the old tyre, {TrophyModel} the island winner's trophy (the props' bodies at an inventory object's size)");
+        log.Add($"the errands' slot {ErrandSlot}: OBJFIX.HQR {BaitModel} the tin of bait, {TyreModel} the old tyre, {TrophyModel} the island winner's trophy (the props' bodies at an inventory object's size); {StatuetteModel} the Dark Monk statuette (Celebration Island's, the exam pages' slot)");
 
         var textPath = Path.Combine(gameDirectory, "TEXT.HQR");
         var text = HqrArchive.Open(textPath);

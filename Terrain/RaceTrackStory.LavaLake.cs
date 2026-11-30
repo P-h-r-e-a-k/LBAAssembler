@@ -206,6 +206,7 @@ internal static partial class RaceTrackStory
                     {{
                         message({lava + (int)LavaLine.AllFour});
                         set_var_game({QStall}, {StallDone});
+                        set_var_game({PagesSlot}, 0);
                     }}
                     else
                     {{

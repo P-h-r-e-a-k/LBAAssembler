@@ -54,6 +54,8 @@ internal static partial class RaceTrackStory
     private const int EruptionClear = 1500;
     // (taken within this of Twinsen: on foot, a statuette on a top he stands on; the car's, in the air -- distance_3d)
     private const int FootTake = 900, FlightTake = 1300, FlightOver = 450;
+    // (the ladder's zone this far out from the temple's back wall)
+    private const int LadderZoneOut = 650;
     // (the ladder's zone number in scene 95 -- switched: echelle)
     private const int TempleLadderZone = 6;
     // a statuette turning where it stands (its track: TurningStatuette's)
@@ -91,6 +93,10 @@ void comportement_1()
     if ({near}{(driving ? $" && {Driving} == comportement_hero()" : "")})
     {{
         set_var_game({StatuetteVars + k}, 1);
+        // (into his inventory: the exam pages' slot, its count one more -- the found object shown on foot; in the car, taken as he
+        // drives or flies by, nothing that would hold the game)
+        add_var_game({PagesSlot}, 1);{(driving ? "" : $@"
+        found_object({PagesSlot});")}
         if ({StallTold} <= var_game({QStall}) && {AllFound} > var_game({QStall}))
         {{
             add_var_game({QStall}, 1);
@@ -175,9 +181,12 @@ void comportement_2()
     }}
 }}
 ");
+            // (650 out from the wall: the game's step down onto a ladder from its top -- backing off the edge -- carries him 360 out from
+            // it, and at 300 he left the zone a few rungs down and fell the rest: the user, 2026-11-30, "he's starting to climb down by
+            // getting onto the ladder then dropping to the floor")
             model.Zones.Add(new SceneZoneModel
             {
-                Type = 6, Num = TempleLadderZone, X0 = TempleBackX, X1 = TempleBackX + 300, Y0 = foot - 100, Y1 = BookTop + 300,
+                Type = 6, Num = TempleLadderZone, X0 = TempleBackX, X1 = TempleBackX + LadderZoneOut, Y0 = foot - 100, Y1 = BookTop + 300,
                 Z0 = LadderAtZ - CelebrationProps.LadderHalf, Z1 = LadderAtZ + CelebrationProps.LadderHalf, Info = new[] { 1, 1, 1, 0, 0, 0, 0, 1 },
             });
             log.Add($"the temple's ladder: up its back wall (x {TempleBackX}) at z {LadderAtZ}, from the ground at {foot} to the book's top, {BookTop}");
