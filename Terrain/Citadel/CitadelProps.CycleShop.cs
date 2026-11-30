@@ -35,7 +35,7 @@ internal static partial class CitadelProps
     // the racing bike's height on the wall (its wheels' foot), the plinth's top
     public const float HungLow = 560, PlinthTop = 220;
 
-    private static IEnumerable<(int, string, Func<byte[], Body>)> CycleShopBodies() => new (int, string, Func<byte[], Body>)[]
+    internal static IEnumerable<(int, string, Func<byte[], Body>)> CycleShopBodies() => new (int, string, Func<byte[], Body>)[]
     {
         (ShopBikeTown, "the cycle shop's town bike, on its stand", BuildShopTownBike),
         (ShopBikeRacing, "the cycle shop's racing bike, hung on the wall", BuildShopHungBike),
@@ -439,98 +439,175 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // A stand of saddles: a post on a foot, arms out either side (along z) at three heights, a saddle on each. Foot at 0
+    // ---- the remodel (the user, 2026-11-30: "Parts of Citadel Cycles needs remodelling too, a lot of the models still look very flat"):
+    // the props that were boxes and flat quads -- the saddle stand, the jerseys, the tool wall, the coffee bar, the back door, the repair
+    // stand, the wall of wheels -- built as the hotel's furniture is (HotelKit): fielded panels and mitred frames whose slopes each catch
+    // their own light, turned posts and round tubes lit smoothly, cloth and leather cushioned
+    private static Finish ShopLit(int colour) => new(colour, 1f);
+    private static Vector3 Unit(Vector3 v) => Vector3.Normalize(v);
+
+    // a wall's frame: `O` on its face, `U` across it, up the world's y, `W` out of it into the room
+    private readonly record struct WallAxes(Vector3 O, Vector3 U, Vector3 W)
+    {
+        public Vector3 At(float u, float y, float w) => O + U * u + Vector3.UnitY * y + W * w;
+        public Vector3 Dir(float u, float y, float w) => U * u + Vector3.UnitY * y + W * w;
+        // an upright box's size in the world from its (across, up, out) sizes
+        public Vector3 Size(float u, float y, float w) => Vector3.Abs(U * u + Vector3.UnitY * y + W * w);
+    }
+
+    // a fielded panel on a wall: its face (u0..u1 by y0..y1, less the bevel) `depth` out from `w`, sloping down `bevel` wide to its edges
+    // at `w` -- each slope lit as it faces (up, down, to either side), the face as the wall
+    private static void FieldedPanel(CarMesh m, WallAxes a, float u0, float u1, float y0, float y1, float w, float depth, float bevel, Finish f)
+    {
+        float wf = w + depth, iu0 = u0 + bevel, iu1 = u1 - bevel, iy0 = y0 + bevel, iy1 = y1 - bevel;
+        HotelKit.Face(m, f, a.W, a.At(iu0, iy0, wf), a.At(iu1, iy0, wf), a.At(iu1, iy1, wf), a.At(iu0, iy1, wf));
+        HotelKit.Face(m, f, Unit(a.Dir(0, depth, bevel)), a.At(u0, y1, w), a.At(u1, y1, w), a.At(iu1, iy1, wf), a.At(iu0, iy1, wf));
+        HotelKit.Face(m, f, Unit(a.Dir(0, -depth, bevel)), a.At(u0, y0, w), a.At(u1, y0, w), a.At(iu1, iy0, wf), a.At(iu0, iy0, wf));
+        HotelKit.Face(m, f, Unit(a.Dir(-depth, 0, bevel)), a.At(u0, y0, w), a.At(u0, y1, w), a.At(iu0, iy1, wf), a.At(iu0, iy0, wf));
+        HotelKit.Face(m, f, Unit(a.Dir(depth, 0, bevel)), a.At(u1, y0, w), a.At(u1, y1, w), a.At(iu1, iy1, wf), a.At(iu1, iy0, wf));
+    }
+
+    // a mitred frame on a wall round an opening u0..u1 by y0..y1: its mouldings `rim` wide and `depth` proud of `w`, their faces sloping in
+    // to the opening, their outer sides, the opening's lip (a picture's frame; a door's architrave -- `bottom` false, none along the floor)
+    private static void MitredFrame(CarMesh m, WallAxes a, float u0, float u1, float y0, float y1, float w, float rim, float depth, Finish f, bool bottom = true)
+    {
+        float U0 = u0 - rim, U1 = u1 + rim, Y0 = bottom ? y0 - rim : y0, Y1 = y1 + rim, wo = w + depth, wi = w + depth * 0.45f, d = wo - wi;
+        HotelKit.Face(m, f, Unit(a.Dir(0, -d, rim)), a.At(U0, Y1, wo), a.At(U1, Y1, wo), a.At(u1, y1, wi), a.At(u0, y1, wi));
+        HotelKit.Face(m, f, a.Dir(0, 1, 0), a.At(U0, Y1, w), a.At(U1, Y1, w), a.At(U1, Y1, wo), a.At(U0, Y1, wo));
+        HotelKit.Face(m, f, a.Dir(0, -1, 0), a.At(u0, y1, w), a.At(u1, y1, w), a.At(u1, y1, wi), a.At(u0, y1, wi));
+        foreach (var s in new[] { -1f, 1f })
+        {
+            float uo = s < 0 ? U0 : U1, ui = s < 0 ? u0 : u1;
+            HotelKit.Face(m, f, Unit(a.Dir(-s * d, 0, rim)), a.At(uo, Y0, wo), a.At(uo, Y1, wo), a.At(ui, y1, wi), a.At(ui, y0, wi));
+            HotelKit.Face(m, f, a.Dir(s, 0, 0), a.At(uo, Y0, w), a.At(uo, Y1, w), a.At(uo, Y1, wo), a.At(uo, Y0, wo));
+            HotelKit.Face(m, f, a.Dir(-s, 0, 0), a.At(ui, y0, w), a.At(ui, y1, w), a.At(ui, y1, wi), a.At(ui, y0, wi));
+        }
+        if (!bottom) return;
+        HotelKit.Face(m, f, Unit(a.Dir(0, d, rim)), a.At(U0, Y0, wo), a.At(U1, Y0, wo), a.At(u1, y0, wi), a.At(u0, y0, wi));
+        HotelKit.Face(m, f, a.Dir(0, -1, 0), a.At(U0, Y0, w), a.At(U1, Y0, w), a.At(U1, Y0, wo), a.At(U0, Y0, wo));
+        HotelKit.Face(m, f, a.Dir(0, 1, 0), a.At(u0, y0, w), a.At(u1, y0, w), a.At(u1, y0, wi), a.At(u0, y0, wi));
+    }
+
+    // a ring round `hub` in the plane of e1 and e2 (`axis` through it): radius r, its tube t thick, n segments round and `round` round its
+    // tube, every point shared -- lit smoothly all round (a tyre, a wheel's rim)
+    private static void Torus(CarMesh m, Vector3 hub, Vector3 e1, Vector3 e2, Vector3 axis, float r, float t, int n, int round, Finish f)
+    {
+        var g = new int[n, round];
+        m.Light = f.Light;
+        for (var k = 0; k < n; k++)
+            for (var j = 0; j < round; j++)
+            {
+                float a = k * MathF.Tau / n, b = j * MathF.Tau / round;
+                g[k, j] = m.P(0, hub + (e1 * MathF.Cos(a) + e2 * MathF.Sin(a)) * (r + t / 2 * MathF.Cos(b)) + axis * (t / 2 * MathF.Sin(b)));
+            }
+        for (var k = 0; k < n; k++)
+            for (var j = 0; j < round; j++)
+            {
+                int k1 = (k + 1) % n, j1 = (j + 1) % round;
+                float a = (k + 0.5f) * MathF.Tau / n;
+                m.Out(new[] { g[k, j], g[k1, j], g[k1, j1], g[k, j1] }, f.Colour, hub + (e1 * MathF.Cos(a) + e2 * MathF.Sin(a)) * r);
+            }
+    }
+
+    // A stand of saddles: a round foot, a turned post, arms out either side (along z) at three heights, a saddle on each -- leather turned
+    // along its length, wide at its back by the post and narrowing to its nose, flatter than it is wide. Foot at 0
     private static Body BuildSaddleStand(byte[] header)
     {
         var m = new CarMesh("the cycle shop's stand of saddles", new[] { -1 });
         m.Rounded = true; m.Limit = 1100;
         m.Light = 1f;
-        m.Box(0, new Vector3(0, 20, 0), new Vector3(500, 40, 500), ShopDark);
-        m.Strut(0, new Vector3(0, 40, 0), new Vector3(0, 1550, 0), 50, ShopSteel);
+        HotelKit.Turned(m, Vector3.Zero, new[] { (0f, 0f), (250f, 0f), (252f, 18f), (215f, 40f), (90f, 58f), (44f, 66f), (0f, 66f) }, 12, ShopLit(ShopDark));
+        HotelKit.Turned(m, Vector3.Zero, new[] { (0f, 60f), (34f, 60f), (34f, 1490f), (46f, 1505f), (46f, 1545f), (30f, 1570f), (0f, 1575f) }, 8, ShopLit(ShopSteel));
         var colours = new[] { ShopDark, ShopRed, ShopWhite, ShopWood, ShopDark, ShopTeal };
         var k = 0;
         foreach (var y in new[] { 750f, 1050f, 1350f })
             foreach (var s in new[] { -1f, 1f })
             {
-                m.Strut(0, new Vector3(0, y, 0), new Vector3(0, y, s * 330), 24, ShopSteel);
-                m.Box(0, new Vector3(0, y + 30, s * 360), new Vector3(120, 40, 240), colours[k++]);
+                var leather = ShopLit(colours[k++]);
+                HotelKit.Rod(m, new Vector3(0, y, 0), new Vector3(0, y, s * 400), 14, ShopLit(ShopSteel));
+                // (its back by the post, its nose out; a third as high as it is wide)
+                HotelKit.Lathe(m, new Vector3(0, y + 40, s * 230), Vector3.UnitZ * s, Vector3.UnitX, Vector3.UnitY * 0.32f,
+                    new[] { (0f, 0f), (52f, 0f), (74f, 18f), (78f, 55f), (62f, 115f), (36f, 175f), (26f, 230f), (14f, 255f), (0f, 260f) }, 8, _ => leather);
             }
         return m.ToBody(header);
     }
 
     // The signed jerseys: three framed racing jerseys in a row on the north wall's face (z 0), facing +z, a shelf with a cup under the
-    // middle one. Foot at 0
+    // middle one -- each frame mitred, its mouldings sloping in to the cream mount, the jersey laid out in it (its body, its sleeves out from
+    // the shoulders, the band across its chest, its collar: cloth, lit softly round its folds), signed. Foot at 0
     private static Body BuildJerseyWall(byte[] header)
     {
         var m = new CarMesh("the cycle shop's signed jerseys", new[] { -1 });
         m.Rounded = true; m.Limit = 1100;
         m.Light = 1f;
-        const float W = 700, H = 820, Low = 1080, Gap = 780, Rim = 50;
-        var front = new Vector3(0, Low + H / 2, 2000);
+        const float W = 700, H = 820, Low = 1080, Gap = 780, Rim = 60;
+        var wall = new WallAxes(Vector3.Zero, Vector3.UnitX, Vector3.UnitZ);
         var jerseys = new[] { (ShopYellow, ShopDark), (ShopRed, ShopWhite), (ShopBlue, ShopWhite) };
         for (var k = 0; k < 3; k++)
         {
             var cx = (k - 1) * Gap;
-            m.Box(0, new Vector3(cx, Low + H - Rim / 2, 25), new Vector3(W, Rim, 50), ShopWood);
-            m.Box(0, new Vector3(cx, Low + Rim / 2, 25), new Vector3(W, Rim, 50), ShopWood);
-            m.Box(0, new Vector3(cx - W / 2 + Rim / 2, Low + H / 2, 25), new Vector3(Rim, H - 2 * Rim, 50), ShopWood);
-            m.Box(0, new Vector3(cx + W / 2 - Rim / 2, Low + H / 2, 25), new Vector3(Rim, H - 2 * Rim, 50), ShopWood);
-            FlatQuad(m, new(cx - W / 2 + Rim, Low + Rim, 20), new(cx + W / 2 - Rim, Low + Rim, 20), new(cx + W / 2 - Rim, Low + H - Rim, 20), new(cx - W / 2 + Rim, Low + H - Rim, 20), ShopCream, front, unlit: false);
+            float u0 = cx - W / 2 + Rim, u1 = cx + W / 2 - Rim, y0 = Low + Rim, y1 = Low + H - Rim;
+            MitredFrame(m, wall, u0, u1, y0, y1, 0, Rim, 56, ShopLit(ShopWood));
+            HotelKit.Face(m, ShopLit(ShopCream), Vector3.UnitZ, new(u0, y0, 8), new(u1, y0, 8), new(u1, y1, 8), new(u0, y1, 8));
             var (body, band) = jerseys[k];
-            float jl = cx - 140, jr = cx + 140, jb = Low + 150, jt = Low + H - 200, z = 30;
-            // the body, its sleeves out from the shoulders, a band across it
-            FlatQuad(m, new(jl, jb, z), new(jr, jb, z), new(jr, jt, z), new(jl, jt, z), body, front, unlit: false);
-            FlatQuad(m, new(jl, jt, z), new(jl - 150, jt - 170, z), new(jl - 80, jt - 230, z), new(jl, jt - 110, z), body, front, unlit: false);
-            FlatQuad(m, new(jr, jt, z), new(jr + 150, jt - 170, z), new(jr + 80, jt - 230, z), new(jr, jt - 110, z), body, front, unlit: false);
-            FlatQuad(m, new(jl, jt - 260, z + 2), new(jr, jt - 260, z + 2), new(jr, jt - 190, z + 2), new(jl, jt - 190, z + 2), band, front, unlit: false);
-            // a signature scrawled across it
-            m.Line(m.P(0, new Vector3(jl + 30, jb + 90, z + 4)), m.P(0, new Vector3(jl + 120, jb + 150, z + 4)), InkBlack);
-            m.Line(m.P(0, new Vector3(jl + 120, jb + 150, z + 4)), m.P(0, new Vector3(jr - 40, jb + 80, z + 4)), InkBlack);
+            float jb = Low + 160, jt = Low + H - 190;
+            HotelKit.Cushion(m, new Vector3(cx, (jb + jt) / 2, 24), new Vector3(135, (jt - jb) / 2, 14), 3.2f, ShopLit(body), 8, 4);
+            foreach (var s in new[] { -1f, 1f })
+                HotelKit.Cushion(m, new Vector3(cx + s * 190, jt - 85, 22), new Vector3(78, 58, 12), 3f, ShopLit(body), 8, 4);
+            HotelKit.Cushion(m, new Vector3(cx, jt - 215, 26), new Vector3(137, 34, 15), 4f, ShopLit(band), 8, 4);
+            HotelKit.Cushion(m, new Vector3(cx, jt - 4, 26), new Vector3(48, 16, 12), 3f, ShopLit(band), 8, 4);
+            m.Line(m.P(0, new Vector3(cx - 110, jb + 90, 42)), m.P(0, new Vector3(cx - 20, jb + 150, 42)), InkBlack);
+            m.Line(m.P(0, new Vector3(cx - 20, jb + 150, 42)), m.P(0, new Vector3(cx + 100, jb + 80, 42)), InkBlack);
         }
-        // the shelf under the middle frame and its cup
-        m.Box(0, new Vector3(0, Low - 120, 110), new Vector3(760, 40, 220), ShopWood);
-        m.Box(0, new Vector3(0, Low - 70, 110), new Vector3(150, 60, 150), ShopDark);
-        m.Strut(0, new Vector3(0, Low - 40, 110), new Vector3(0, Low + 40, 110), 40, ShopGold);
-        var low = m.Loop(0, new Vector3(0, Low + 40, 110), new Vector3(50, 0, 0), new Vector3(0, 0, 50), 8);
-        var high = m.Loop(0, new Vector3(0, Low + 200, 110), new Vector3(120, 0, 0), new Vector3(0, 0, 120), 8);
-        m.Skin(low, high, _ => ShopGold, new Vector3(0, Low + 120, 110));
-        m.Skin(high, low, _ => ShopGold, new Vector3(0, Low + 2000, 110));
+        // the shelf under the middle frame on two brackets, and its cup: turned gold on a dark plinth, two handles
+        HotelKit.BevelBox(m, new Vector3(0, Low - 120, 110), new Vector3(760, 44, 220), 12, ShopLit(ShopWood));
+        foreach (var x in new[] { -280f, 280f })
+            HotelKit.Rod(m, new Vector3(x, Low - 300, 6), new Vector3(x, Low - 146, 190), 10, ShopLit(ShopSteel), 5);
+        HotelKit.BevelBox(m, new Vector3(0, Low - 68, 110), new Vector3(150, 60, 150), 12, ShopLit(ShopDark));
+        HotelKit.Turned(m, new Vector3(0, Low - 38, 110), new[] { (0f, 0f), (58f, 0f), (56f, 10f), (20f, 22f), (14f, 70f), (30f, 92f), (95f, 130f), (118f, 215f), (110f, 222f), (0f, 205f) }, 10, ShopLit(ShopGold));
+        foreach (var s in new[] { -1f, 1f })
+            HotelKit.Rod(m, new Vector3(s * 105, Low + 140, 110), new Vector3(s * 160, Low + 80, 110), 10, ShopLit(ShopGold), 5);
         return m.ToBody(header);
     }
 
-    // The workshop's wall: a pegboard of tools on the west wall's face (x 0), facing +x, a workbench under it with a vice, its middle at z 0,
-    // foot at 0
+    // The workshop's wall: a pegboard of tools on the west wall's face (x 0), facing +x -- fielded, in its frame; spanners, a hammer,
+    // screwdrivers and a saw on it, each its own shape -- a workbench under it with a vice, its middle at z 0, foot at 0
     private static Body BuildToolWall(byte[] header)
     {
         var m = new CarMesh("the cycle shop's tool wall and bench", new[] { -1 });
         m.Rounded = true; m.Limit = 1100;
         m.Light = 1f;
-        var front = new Vector3(2000, 1300, 0);
-        m.Box(0, new Vector3(15, 1380, 0), new Vector3(30, 900, 1700), ShopWoodLight);
-        void Tool(float z0, float z1, float y0, float y1, int c) => FlatQuad(m, new(34, y0, z0), new(34, y0, z1), new(34, y1, z1), new(34, y1, z0), c, front);
-        // spanners in a row, longer to the right; a hammer; screwdrivers with red handles; a saw
+        var wall = new WallAxes(Vector3.Zero, Vector3.UnitZ, Vector3.UnitX);
+        const float Out = 26;
+        FieldedPanel(m, wall, -820, 820, 960, 1800, 0, Out, 18, ShopLit(ShopWoodLight));
+        MitredFrame(m, wall, -820, 820, 960, 1800, 0, 44, 40, ShopLit(ShopWood));
+        // spanners in a row, longer to the right: steel bars on edge, a broad jaw at the top
         for (var k = 0; k < 5; k++)
         {
             var z = -700 + k * 85f;
-            Tool(z, z + 34, 1720 - 260 - k * 40, 1720, ShopSteel);
-            Tool(z - 14, z + 48, 1660, 1720, ShopSteel);
+            float y1 = 1730, y0 = y1 - 280 - k * 40;
+            HotelKit.HardBox(m, wall.At(z, (y0 + y1) / 2 - 30, Out + 10), wall.Size(30, y1 - y0 - 60, 20), ShopLit(ShopSteel));
+            HotelKit.HardBox(m, wall.At(z, y1 - 30, Out + 10), wall.Size(62, 60, 20), ShopLit(ShopSteel));
         }
-        Tool(-200, -160, 1150, 1520, ShopWood);
-        Tool(-270, -90, 1520, 1600, ShopSteel);
-        foreach (var z in new[] { 30f, 110f, 190f })
-        {
-            Tool(z, z + 22, 1420, 1650, ShopSteel);
-            Tool(z - 10, z + 32, 1280, 1420, InkRed);
-        }
-        FlatQuad(m, new(34, 1180, 330), new(34, 1180, 700), new(34, 1420, 700), new(34, 1300, 330), ShopSteel, front);
-        Tool(260, 340, 1260, 1420, ShopWood);
-        // the bench
-        m.Box(0, new Vector3(330, 860, 0), new Vector3(620, 60, 1800), ShopWood);
-        foreach (var (x, z) in new[] { (60f, -840f), (600f, -840f), (60f, 840f), (600f, 840f) })
-            m.Box(0, new Vector3(x, 415, z), new Vector3(60, 830, 60), ShopSteel);
-        m.Box(0, new Vector3(330, 260, 0), new Vector3(580, 30, 1700), ShopWood);
-        m.Box(0, new Vector3(470, 960, 640), new Vector3(200, 140, 170), ShopDark);
-        m.Box(0, new Vector3(470, 1050, 640), new Vector3(240, 40, 60), ShopSteel);
+        // a hammer: its wooden handle round, its steel head
+        HotelKit.Rod(m, wall.At(-180, 1160, Out + 30), wall.At(-180, 1530, Out + 30), 20, ShopLit(ShopWood));
+        HotelKit.BevelBox(m, wall.At(-180, 1560, Out + 30), wall.Size(190, 70, 56), 10, ShopLit(ShopSteel));
+        // three screwdrivers hung tip down: steel shafts, red handles
+        foreach (var z in new[] { 40f, 120f, 200f })
+            HotelKit.Lathe(m, wall.At(z, 1240, Out + 28), Vector3.UnitY, wall.U, wall.W,
+                new[] { (0f, 0f), (7f, 0f), (7f, 190f), (20f, 200f), (24f, 330f), (18f, 360f), (0f, 362f) }, 6, b => ShopLit(b < 2 ? ShopSteel : InkRed));
+        // the saw: its blade a steel plate a little off the board, its handle
+        HotelKit.Face(m, ShopLit(ShopSteel), Unit(wall.Dir(0.15f, 0, 1)), wall.At(330, 1180, Out + 14), wall.At(700, 1180, Out + 22), wall.At(700, 1310, Out + 22), wall.At(330, 1420, Out + 14));
+        HotelKit.BevelBox(m, wall.At(290, 1330, Out + 22), wall.Size(90, 180, 40), 12, ShopLit(ShopWood));
+        // the bench: a thick wooden top, round steel legs, a shelf under it, the vice at its end
+        HotelKit.BevelBox(m, new Vector3(330, 860, 0), new Vector3(640, 70, 1800), 16, ShopLit(ShopWood));
+        foreach (var (x, z) in new[] { (70f, -830f), (590f, -830f), (70f, 830f), (590f, 830f) })
+            HotelKit.Rod(m, new Vector3(x, 0, z), new Vector3(x, 825, z), 26, ShopLit(ShopSteel));
+        HotelKit.BevelBox(m, new Vector3(330, 260, 0), new Vector3(580, 34, 1700), 10, ShopLit(ShopWood));
+        HotelKit.BevelBox(m, new Vector3(480, 960, 640), new Vector3(200, 130, 180), 18, ShopLit(ShopDark));
+        HotelKit.BevelBox(m, new Vector3(480, 1050, 640), new Vector3(250, 50, 70), 10, ShopLit(ShopSteel));
+        HotelKit.Rod(m, new Vector3(580, 950, 640), new Vector3(690, 950, 640), 14, ShopLit(ShopSteel), 5);
+        HotelKit.Rod(m, new Vector3(690, 950, 560), new Vector3(690, 950, 720), 10, ShopLit(ShopSteel), 5);
         return m.ToBody(header);
     }
 
@@ -541,102 +618,138 @@ internal static partial class CitadelProps
         var m = new CarMesh("the cycle shop's coffee bar", new[] { -1 });
         m.Rounded = true; m.Limit = 1100;
         m.Light = 1f;
-        const float Long = 1800, Deep = 560, Top = 1000;
-        // the counter (its front -z, to the room): a dark plinth, the red body, its front in raised panels, a wooden top with a rounded
-        // front edge, a brass foot rail on brackets (2026-11-24: one red box before, flat -- the user, "increase the quality of all of the
-        // models in the cycle shop, they look very flat and one dimensional")
-        m.Box(0, new Vector3(0, 60, 20), new Vector3(Long - 160, 120, Deep - 120), ShopDark);
-        m.Box(0, new Vector3(0, 120 + (Top - 170) / 2, 0), new Vector3(Long - 100, Top - 170, Deep - 60), ShopRed);
+        const float Long = 1800, Deep = 560, Top = 1000, BodyDeep = Deep - 60;
+        // the counter (its front -z, to the room): a dark plinth, the red body, its front in four fielded panels, a wooden top with a rounded
+        // front edge, a brass foot rail on brackets
+        HotelKit.BevelBox(m, new Vector3(0, 60, 20), new Vector3(Long - 160, 120, Deep - 120), 10, ShopLit(ShopDark));
+        HotelKit.BevelBox(m, new Vector3(0, 120 + (Top - 170) / 2, 0), new Vector3(Long - 100, Top - 170, BodyDeep), 30, ShopLit(ShopRed));
+        var face = new WallAxes(new Vector3(0, 0, -BodyDeep / 2), Vector3.UnitX, -Vector3.UnitZ);
+        var back = new WallAxes(new Vector3(0, 0, BodyDeep / 2), Vector3.UnitX, Vector3.UnitZ);
         const int Panels = 4;
         var panelW = (Long - 100) / Panels;
         for (var k = 0; k < Panels; k++)
         {
             var px = -(Long - 100) / 2 + panelW * (k + 0.5f);
-            m.Box(0, new Vector3(px, 120 + (Top - 170) / 2, -(Deep - 60) / 2 - 14), new Vector3(panelW - 90, Top - 330, 28), ShopRed);
+            FieldedPanel(m, face, px - panelW / 2 + 50, px + panelW / 2 - 50, 210, Top - 150, 0, 26, 44, ShopLit(ShopRed));
+            // (its back, the side the room's camera sees: cupboard doors, fielded the same, a brass knob on each)
+            FieldedPanel(m, back, px - panelW / 2 + 50, px + panelW / 2 - 50, 210, Top - 150, 0, 26, 44, ShopLit(ShopRed));
+            HotelKit.Orb(m, back.At(px + panelW / 2 - 110, Top - 260, 40), 20, ShopLit(ShopGold), 6, 3);
         }
-        m.Box(0, new Vector3(0, Top - 25, 0), new Vector3(Long, 50, Deep), ShopWood);
-        HotelKit.Rod(m, new Vector3(-Long / 2, Top - 30, -Deep / 2), new Vector3(Long / 2, Top - 30, -Deep / 2), 30, new Finish(ShopWood, 1), 8);
-        HotelKit.Rod(m, new Vector3(-Long / 2 + 80, 210, -Deep / 2 - 130), new Vector3(Long / 2 - 80, 210, -Deep / 2 - 130), 22, new Finish(ShopGold, 1), 8);
+        HotelKit.BevelBox(m, new Vector3(0, Top - 25, 0), new Vector3(Long, 50, Deep), 14, ShopLit(ShopWood));
+        HotelKit.Rod(m, new Vector3(-Long / 2, Top - 30, -Deep / 2), new Vector3(Long / 2, Top - 30, -Deep / 2), 30, ShopLit(ShopWood), 8);
+        HotelKit.Rod(m, new Vector3(-Long / 2 + 80, 210, -Deep / 2 - 130), new Vector3(Long / 2 - 80, 210, -Deep / 2 - 130), 22, ShopLit(ShopGold), 8);
         foreach (var x in new[] { -Long / 2 + 120, 0f, Long / 2 - 120 })
-            HotelKit.Rod(m, new Vector3(x, 210, -Deep / 2 - 130), new Vector3(x, 210, -Deep / 2 + 20), 14, new Finish(ShopGold, 1), 6);
-        // the espresso machine: a steel box with a red band, two round group heads and a cup under each, a gauge on its front
-        m.Box(0, new Vector3(-480, Top + 170, 0), new Vector3(460, 300, 320), ShopSteel);
-        m.Box(0, new Vector3(-480, Top + 330, 0), new Vector3(470, 26, 330), InkRed);
-        HotelKit.Orb(m, new Vector3(-480, Top + 240, -168), 44, new Finish(ShopWhite, 1), 8, 4);
+            HotelKit.Rod(m, new Vector3(x, 210, -Deep / 2 - 130), new Vector3(x, 210, -Deep / 2 + 20), 14, ShopLit(ShopGold), 6);
+        // the espresso machine: steel, its edges well rounded, a red band, two round group heads and a cup under each, a gauge on its front
+        HotelKit.BevelBox(m, new Vector3(-480, Top + 170, 0), new Vector3(460, 300, 320), 36, ShopLit(ShopSteel));
+        HotelKit.BevelBox(m, new Vector3(-480, Top + 330, 0), new Vector3(470, 26, 330), 8, ShopLit(InkRed));
+        HotelKit.Orb(m, new Vector3(-480, Top + 240, -168), 44, ShopLit(ShopWhite), 8, 4);
         foreach (var x in new[] { -580f, -380f })
         {
-            HotelKit.Turned(m, new Vector3(x, Top + 70, -190), new[] { (0f, 0f), (38f, 0f), (40f, 40f), (28f, 60f), (0f, 60f) }, 8, new Finish(ShopDark, 1));
-            HotelKit.Turned(m, new Vector3(x, Top, -200), new[] { (0f, 0f), (26f, 0f), (32f, 50f), (34f, 60f), (0f, 60f) }, 8, new Finish(ShopWhite, 1));
+            HotelKit.Turned(m, new Vector3(x, Top + 70, -190), new[] { (0f, 0f), (38f, 0f), (40f, 40f), (28f, 60f), (0f, 60f) }, 8, ShopLit(ShopDark));
+            HotelKit.Turned(m, new Vector3(x, Top, -200), new[] { (0f, 0f), (26f, 0f), (32f, 50f), (34f, 60f), (0f, 60f) }, 6, ShopLit(ShopWhite));
         }
         // three cups and their saucers along the counter
         foreach (var x in new[] { 150f, 260f, 370f })
         {
-            HotelKit.Turned(m, new Vector3(x, Top, 60), new[] { (0f, 0f), (55f, 0f), (58f, 8f), (0f, 8f) }, 10, new Finish(ShopWhite, 1));
-            HotelKit.Turned(m, new Vector3(x, Top + 8, 60), new[] { (0f, 0f), (30f, 0f), (38f, 55f), (40f, 62f), (0f, 62f) }, 10, new Finish(ShopWhite, 1));
+            HotelKit.Turned(m, new Vector3(x, Top, 60), new[] { (0f, 0f), (55f, 0f), (58f, 8f), (0f, 8f) }, 8, ShopLit(ShopWhite));
+            HotelKit.Turned(m, new Vector3(x, Top + 8, 60), new[] { (0f, 0f), (30f, 0f), (38f, 55f), (40f, 62f), (0f, 62f) }, 8, ShopLit(ShopWhite));
         }
         return m.ToBody(header);
     }
 
-    // The back door: shut, in a wooden frame, flat on the west wall's face (x 0), facing +x into the shop, its middle at z 0 (as the club's
-    // back rooms' doorway, WingDoorway) -- a door of dark planks, two sunk panels, a gold knob. Locked: Action at it, "It's locked." (the
-    // user, 2026-11-22, "The cycle shop, let's add a door at the back and have it locked. We may add something there later, but we definitely
-    // don't want it to lead into the original shop" -- it was an open doorway through to the baggage claim's hall)
+    // The back door: shut, in a wooden frame, on the west wall's face (x 0), facing +x into the shop, its middle at z 0 (as the club's back
+    // rooms' doorway, WingDoorway) -- a door of dark wood, four fielded panels (two over two), a steel kick plate, a brass knob on its rose,
+    // the architrave mitred round it. Locked: Action at it, "It's locked." (the user, 2026-11-22, "The cycle shop, let's add a door at the back
+    // and have it locked. We may add something there later, but we definitely don't want it to lead into the original shop" -- it was an
+    // open doorway through to the baggage claim's hall)
     private static Body BuildShopDoorway(byte[] header)
     {
         var m = new CarMesh("the cycle shop's back door", new[] { -1 });
         m.Rounded = true; m.Limit = 1100;
         m.Light = 1f;
-        const float Half = 450, Top = 1800, Rim = 80;
-        void Face(float z0, float z1, float y0, float y1, float off, int colour, bool unlit = false) =>
-            m.In(new[] { m.P(0, new Vector3(off, y0, z0)), m.P(0, new Vector3(off, y0, z1)), m.P(0, new Vector3(off, y1, z1)), m.P(0, new Vector3(off, y1, z0)) },
-                 colour, new Vector3(off + 500, (y0 + y1) / 2, (z0 + z1) / 2), unlit);
-        // the door: its leaf, two panels sunk in it (darker), and its knob on the far side from the hinges
-        Face(-Half, Half, 0, Top, 20, ShopWood);
-        m.Box(0, new Vector3(34, (Top * 0.55f + Top - 110) / 2, 0), new Vector3(24, Top * 0.45f - 110, 2 * Half - 180), ShopWood);
-        m.Box(0, new Vector3(34, (110 + Top * 0.45f) / 2, 0), new Vector3(24, Top * 0.45f - 110, 2 * Half - 180), ShopWood);
-        m.Box(0, new Vector3(60, 950, Half - 110), new Vector3(60, 70, 70), ShopGold);
-        m.Box(0, new Vector3(30, Top + 50, 0), new Vector3(60, 100, 2 * (Half + Rim)), ShopWood);
-        m.Box(0, new Vector3(30, Top / 2, -Half - Rim / 2), new Vector3(60, Top, Rim), ShopWood);
-        m.Box(0, new Vector3(30, Top / 2, Half + Rim / 2), new Vector3(60, Top, Rim), ShopWood);
-        // (a sign over it: STAFF ONLY's plank, lighter wood)
-        m.Box(0, new Vector3(28, Top + 230, 0), new Vector3(30, 180, 600), ShopWoodLight);
+        const float Half = 450, Top = 1800, Rim = 80, Leaf = 44;
+        var wall = new WallAxes(Vector3.Zero, Vector3.UnitZ, Vector3.UnitX);
+        HotelKit.BevelBox(m, wall.At(0, Top / 2, Leaf / 2), wall.Size(2 * Half, Top, Leaf), 8, ShopLit(ShopWood));
+        foreach (var s in new[] { -1f, 1f })
+        {
+            float u0 = s < 0 ? -Half + 90 : 45, u1 = s < 0 ? -45 : Half - 90;
+            FieldedPanel(m, wall, u0, u1, 330, 880, Leaf, 22, 46, ShopLit(ShopWood));
+            FieldedPanel(m, wall, u0, u1, 1000, Top - 110, Leaf, 22, 46, ShopLit(ShopWood));
+        }
+        HotelKit.Face(m, ShopLit(ShopSteel), wall.W, wall.At(-Half + 50, 40, Leaf + 3), wall.At(Half - 50, 40, Leaf + 3), wall.At(Half - 50, 230, Leaf + 3), wall.At(-Half + 50, 230, Leaf + 3));
+        HotelKit.Lathe(m, wall.At(Half - 110, 940, Leaf), wall.W, wall.U, Vector3.UnitY,
+            new[] { (0f, 0f), (48f, 0f), (48f, 10f), (20f, 18f), (16f, 44f), (34f, 56f), (40f, 74f), (30f, 90f), (0f, 94f) }, 8, _ => ShopLit(ShopGold));
+        MitredFrame(m, wall, -Half, Half, 0, Top, 0, Rim, 70, ShopLit(ShopWood), bottom: false);
+        // (over it, STAFF ONLY's plank: lighter wood, fielded)
+        FieldedPanel(m, wall, -300, 300, Top + 150, Top + 320, 0, 30, 22, ShopLit(ShopWoodLight));
         return m.ToBody(header);
     }
 
-    // The repair stand: a cross of feet, a post, an arm out over the bike's middle and its clamp (the bike itself a RepairBike prop lifted
-    // onto it). Its arm along x; its foot at 0
+    // The repair stand: three legs splayed from a collar low on its post, rubber feet; the post's lower tube, its height clamp and red lever,
+    // the slimmer upper tube; a tool tray out on a bracket; at its head the clamp -- its red body, two jaws, its knob (the bike itself a
+    // RepairBike prop lifted onto it, its top tube in the jaws). Foot at 0
     public const int StandHigh = 950;
     private static Body BuildRepairStand(byte[] header)
     {
         var m = new CarMesh("the cycle shop's repair stand", new[] { -1 });
         m.Rounded = true; m.Limit = 1100;
         m.Light = 1f;
-        m.Box(0, new Vector3(0, 20, 0), new Vector3(700, 40, 60), ShopSteel);
-        m.Box(0, new Vector3(0, 20, 0), new Vector3(60, 40, 700), ShopSteel);
-        m.Box(0, new Vector3(0, StandHigh / 2f, 0), new Vector3(70, StandHigh, 70), ShopSteel);
-        m.Box(0, new Vector3(0, StandHigh, 0), new Vector3(110, 60, 260), Red);
+        for (var k = 0; k < 3; k++)
+        {
+            var a = MathF.PI / 2 + k * MathF.Tau / 3;
+            var foot = new Vector3(430 * MathF.Cos(a), 24, 430 * MathF.Sin(a));
+            HotelKit.Rod(m, new Vector3(0, 300, 0), foot, 20, ShopLit(ShopSteel));
+            HotelKit.Orb(m, foot - new Vector3(0, 6, 0), 32, ShopLit(ShopRubber), 6, 3, 0.7f);
+        }
+        HotelKit.Turned(m, Vector3.Zero, new[] { (0f, 270f), (46f, 270f), (48f, 290f), (46f, 340f), (34f, 350f), (34f, 620f), (46f, 630f), (46f, 680f), (28f, 690f), (26f, StandHigh - 70f), (0f, StandHigh - 70f) }, 8, ShopLit(ShopSteel));
+        HotelKit.Rod(m, new Vector3(46, 655, 0), new Vector3(70, 600, 90), 10, ShopLit(Red), 5);
+        HotelKit.Rod(m, new Vector3(0, 560, 0), new Vector3(0, 560, -250), 12, ShopLit(ShopSteel), 5);
+        HotelKit.Turned(m, new Vector3(0, 556, -330), new[] { (0f, 0f), (92f, 0f), (112f, 40f), (104f, 44f), (86f, 10f), (0f, 10f) }, 10, ShopLit(ShopDark));
+        HotelKit.BevelBox(m, new Vector3(0, StandHigh - 30, 0), new Vector3(110, 100, 170), 22, ShopLit(Red));
+        foreach (var s in new[] { -1f, 1f })
+            HotelKit.BevelBox(m, new Vector3(s * 42, StandHigh + 40, 0), new Vector3(30, 70, 160), 8, ShopLit(ShopDark));
+        HotelKit.Lathe(m, new Vector3(55, StandHigh - 30, 0), Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ,
+            new[] { (0f, 0f), (14f, 0f), (14f, 40f), (38f, 46f), (42f, 70f), (30f, 84f), (0f, 86f) }, 8, _ => ShopLit(ShopDark));
         return m.ToBody(header);
     }
 
-    // The wall of wheels: a pegboard on the north wall's face (z 0), facing +z, four bike wheels hung on it in two rows (six went past the
-    // engine's points) (each a rim of short lengths round its hub, as the bikes' are), its foot at 0
+    // The wall of wheels: a slatwall on the north wall's face (z 0), facing +z -- a dark backing, slats across it, each a face and a
+    // chamfered top, in a mitred frame -- four bike wheels hung on hooks in two rows (a round tyre, the steel rim inside it, a hub, its
+    // spokes laced from both flanges), its foot at 0
     private static Body BuildWheelWall(byte[] header)
     {
         var m = new CarMesh("the cycle shop's wall of wheels", new[] { -1 });
         m.Rounded = true; m.Limit = 1100;
         m.Light = 1f;
-        const float W = 1700, Low = 420, High = 1820, R = 260, Off = 40;
-        m.Box(0, new Vector3(0, (Low + High) / 2, 15), new Vector3(W, High - Low, 30), ShopWoodLight);
+        const float W = 1700, Low = 420, High = 1820, R = 260, HubOut = 90;
+        var wall = new WallAxes(Vector3.Zero, Vector3.UnitX, Vector3.UnitZ);
+        HotelKit.Face(m, ShopLit(ShopDark), Vector3.UnitZ, new(-W / 2, Low, 6), new(W / 2, Low, 6), new(W / 2, High, 6), new(-W / 2, High, 6));
+        const int Slats = 7;
+        var pitch = (High - Low) / Slats;
+        for (var k = 0; k < Slats; k++)
+        {
+            float y0 = Low + k * pitch + 14, y1 = Low + (k + 1) * pitch - 14;
+            HotelKit.Face(m, ShopLit(ShopWoodLight), Vector3.UnitZ, new(-W / 2, y0, 30), new(W / 2, y0, 30), new(W / 2, y1 - 10, 30), new(-W / 2, y1 - 10, 30));
+            HotelKit.Face(m, ShopLit(ShopWoodLight), Unit(new Vector3(0, 1, 1)), new(-W / 2, y1 - 10, 30), new(W / 2, y1 - 10, 30), new(W / 2, y1, 20), new(-W / 2, y1, 20));
+            HotelKit.Face(m, ShopLit(ShopWoodLight), Vector3.UnitY, new(-W / 2, y1, 6), new(W / 2, y1, 6), new(W / 2, y1, 20), new(-W / 2, y1, 20));
+        }
+        MitredFrame(m, wall, -W / 2, W / 2, Low, High, 0, 40, 46, ShopLit(ShopWood));
         foreach (var row in new[] { Low + 380f, Low + 1040f })
             foreach (var col in new[] { -W / 4, W / 4 })
             {
-                const int N = 10;
-                for (var k = 0; k < N; k++)
+                var hub = new Vector3(col, row, HubOut);
+                Torus(m, hub, Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, R, 34, 14, 5, ShopLit(ShopRubber));
+                Torus(m, hub, Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ, R - 26, 16, 14, 3, ShopLit(ShopSteel));
+                HotelKit.Lathe(m, hub - Vector3.UnitZ * 50, Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY,
+                    new[] { (0f, 0f), (26f, 0f), (30f, 14f), (14f, 24f), (14f, 76f), (30f, 86f), (26f, 100f), (0f, 100f) }, 6, _ => ShopLit(ShopSteel));
+                int near = m.P(0, hub - Vector3.UnitZ * 36), far = m.P(0, hub + Vector3.UnitZ * 36);
+                for (var k = 0; k < 12; k++)
                 {
-                    float a0 = k * MathF.Tau / N, a1 = (k + 1) * MathF.Tau / N;
-                    m.Strut(0, new Vector3(col + R * MathF.Cos(a0), row + R * MathF.Sin(a0), Off + 40), new Vector3(col + R * MathF.Cos(a1), row + R * MathF.Sin(a1), Off + 40), 34, ShopRubber);
+                    var a = k * MathF.Tau / 12;
+                    m.Line(k % 2 == 0 ? near : far, m.P(0, hub + new Vector3((R - 34) * MathF.Cos(a), (R - 34) * MathF.Sin(a), 0)), ShopSteel);
                 }
-                m.Box(0, new Vector3(col, row, Off + 40), new Vector3(60, 60, 50), ShopSteel);
+                HotelKit.Rod(m, new Vector3(col, row + R - 30, 20), new Vector3(col, row + R - 10, HubOut + 40), 12, ShopLit(ShopSteel), 5);
             }
         return m.ToBody(header);
     }

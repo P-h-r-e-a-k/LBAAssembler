@@ -289,6 +289,7 @@ internal static class Program
             "lba2scene" => CitadelRoomsCommand.Scene(args),
             "museumblock" => MuseumStudy.Block(args),
             "hotelpreview" => HotelPreview.Run(args),
+            "cyclepreview" => CyclePreview.Run(args),
             "templeremodel" => TempleRemodelPreview.Run(args),
             "libstats" => CitadelRoomsCommand.LibStats(args),
             "lba1port" => CitadelRoomsCommand.Port(args),
