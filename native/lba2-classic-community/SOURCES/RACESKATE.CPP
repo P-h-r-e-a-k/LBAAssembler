@@ -512,11 +512,36 @@ static int OnLava(double x, double z) {
 }
 
 // ---- the rider ----
+// The tricks' animations (M3: the board on its own bones, lifted and turned -- LBA Assembler's CitadelHoverboard.Tricks): the board's
+// entities' (4 and 8) generics, by the trick going -- a flip's while the board turns, a grab's while it's held, a grind's on the rail, a
+// manual's, a lip trick's on the coping. Missing (a game without them): the riding's, as before.
+#define RACESKATE_TRICK_GEN0 201
+#define RACESKATE_TRICK_GENN 249
+static const U8 s_flipGen[9] = {201, 202, 203, 201, 204, 205, 206, 207, 208};    // (s_flips' order)
+static const U8 s_grabGen[9] = {210, 211, 212, 210, 213, 213, 214, 215, 212};    // (s_grabs')
+static const U8 s_grindGen[9] = {220, 221, 222, 223, 223, 224, 225, 225, 226};   // (s_grinds')
+static const U8 s_lipGen[9] = {240, 241, 242, 243, 244, 241, 241, 244, 242};     // (s_lips')
+static int TrickGen(void) {
+    if (s.Mode == SK_AIR && s.Flip >= 0) return s_flipGen[s.Flip];
+    if (s.Mode == SK_AIR && s.Grab >= 0) return s_grabGen[s.Grab];
+    if (s.Mode == SK_RAIL && s.Grind >= 0) return s_grindGen[s.Grind];
+    if (s.Mode == SK_LIP && s.Lip >= 0) return s_lipGen[s.Lip];
+    if (s.Manual == 1 || s.Manual == 2) return 229 + s.Manual;
+    return -1;
+}
 extern S32 SearchAnim(U16 numanim, S32 numobj);   // FICHE.H
 static void Anim(int gen, int mode) {
     T_OBJET *hero = &ListObjet[NUM_PERSO];
+    // (a trick going: its animation held over the riding the ground, the walls and the rails ask for every frame)
+    if (gen < RACESKATE_TRICK_GEN0 && gen != GEN_ANIM_CHOC && gen != RACESKATE_OLLIE_GEN && gen != GEN_ANIM_FEU) {
+        const int t = TrickGen();
+        if (t >= 0 && SearchAnim((U16)t, NUM_PERSO) != -1) { gen = t; mode = ANIM_REPEAT; }
+    }
     if (hero->GenAnim == gen) return;
     if (gen >= 200 && SearchAnim((U16)gen, NUM_PERSO) == -1) return;   // (the board's own animations: only on the board's bodies)
+    // (a trick cuts the ollie short: it plays to its end (ANIM_ALL_THEN) and InitAnim would have the trick wait for it -- longer than
+    // most airs last)
+    if (gen >= RACESKATE_TRICK_GEN0 && gen <= RACESKATE_TRICK_GENN && hero->FlagAnim == ANIM_ALL_THEN) hero->FlagAnim = ANIM_REPEAT;
     InitAnim((U16)gen, (U8)mode, NUM_PERSO);
 }
 
@@ -1304,6 +1329,12 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         hero->Obj.Alpha = 0;
         *nx = s.OutX = (S32)floor(s.X + 0.5); *ny = s.OutY = (S32)floor(s.Y + 0.5); *nz = s.OutZ = (S32)floor(s.Z + 0.5);
         return TRUE;
+    }
+    // the trick's animation; back to riding once it's over (in the air: nothing else asks)
+    if (s.Mode != SK_BAIL) {
+        const int t = TrickGen();
+        if (t >= 0) Anim(t, ANIM_REPEAT);
+        else if (hero->GenAnim >= RACESKATE_TRICK_GEN0 && hero->GenAnim <= RACESKATE_TRICK_GENN) Anim(GEN_ANIM_MARCHE, ANIM_REPEAT);
     }
     hero->Obj.Beta = BetaOfYaw(s.Yaw);
     hero->Obj.Alpha = s.Mode == SK_BAIL ? 0 : BetaOfYaw(s.Pitch * RACESKATE_PITCH_SIGN);
