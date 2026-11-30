@@ -1112,6 +1112,9 @@ internal static partial class RaceTrackStory
         // (the Comets' coach lends Twinsen their spare bike, 2026-11-25 -- RaceTrackStory.Velodrome, Citadel/TwinsenBike: his question, Twinsen's
         // two answers, his word as he lends it; his question when Twinsen comes back on it, the two answers, his word as he takes it back)
         VeloCoachAsk, VeloRideYes, VeloRideNo, VeloCoachLent, VeloCoachBackAsk, VeloGiveBack, VeloOneMoreLap, VeloCoachThanks,
+        // (the spare bike's part fetched from Citadel Cycles before it's lent, 2026-11-30 -- RaceTrackStory.Velodrome: the coach's ask, his
+        // reminder, the shop owner handing it over, the coach fitting it)
+        VeloPartAsk, VeloPartWait, ShopPartGive, VeloPartFitted,
     }
     private static int CitadelLaterId(Func<ChapterLine, int> say, CitadelLater line) => DartsTalkId(say, 0) + DartsTalkLines.Length + (int)line;
     internal static readonly string[][] CitadelLaterLines =
@@ -1480,6 +1483,42 @@ internal static partial class RaceTrackStory
             "¡Nada mal para ser la primera vez! A los Comets les vendría bien un ciclista como tú.",
             "Niente male per la prima volta! Ai Comets servirebbe un corridore come te.",
             "Nada mal para primeira vez! Os Comets precisavam de um ciclista como tu.",
+        },
+        new[]
+        {
+            "I'd lend you our spare bike, Twinsen, but its rear derailleur snapped in this morning's sprint: no gears, no ride. Citadel Cycles in town has the new one in for us. Would you fetch it? I can't leave the riders.",
+            "Je te prêterais bien notre vélo de rechange, Twinsen, mais son dérailleur arrière a cassé au sprint de ce matin : pas de vitesses, pas de balade. Citadel Cycles, en ville, a reçu le nouveau pour nous. Tu irais le chercher ? Je ne peux pas laisser les coureurs.",
+            "Ich würde dir unser Ersatzrad leihen, Twinsen, aber beim Sprint heute Morgen ist das Schaltwerk gebrochen: keine Gänge, keine Fahrt. Citadel Cycles in der Stadt hat das neue für uns da. Holst du es? Ich kann die Fahrer nicht allein lassen.",
+            "Te prestaría nuestra bici de repuesto, Twinsen, pero el cambio trasero se rompió en el esprint de esta mañana: sin marchas no hay paseo. Citadel Cycles, en la ciudad, tiene el nuevo para nosotros. ¿Me lo traes? No puedo dejar a los corredores.",
+            "Ti presterei la nostra bici di scorta, Twinsen, ma il deragliatore posteriore si è rotto nello sprint di stamattina: niente marce, niente giro. Citadel Cycles, in città, ha quello nuovo per noi. Me lo andresti a prendere? Non posso lasciare i corridori.",
+            "Emprestava-te a nossa bicicleta de reserva, Twinsen, mas o desviador traseiro partiu-se no sprint desta manhã: sem mudanças, nada de voltas. A Citadel Cycles, na cidade, tem o novo para nós. Vais buscá-lo? Não posso deixar os ciclistas.",
+        },
+        new[]
+        {
+            "The rear derailleur, from Citadel Cycles in town. It's paid for: just ask for the Comets' part.",
+            "Le dérailleur arrière, chez Citadel Cycles en ville. Il est payé : demande simplement la pièce des Comets.",
+            "Das Schaltwerk, von Citadel Cycles in der Stadt. Es ist bezahlt: Frag einfach nach dem Teil für die Comets.",
+            "El cambio trasero, de Citadel Cycles en la ciudad. Está pagado: pide la pieza de los Comets.",
+            "Il deragliatore posteriore, da Citadel Cycles in città. È già pagato: chiedi solo il pezzo dei Comets.",
+            "O desviador traseiro, da Citadel Cycles na cidade. Está pago: pede só a peça dos Comets.",
+        },
+        new[]
+        {
+            "The Comets' rear derailleur? It came in on this morning's ferry. Here you are, all paid for. Tell their coach it's a good one.",
+            "Le dérailleur arrière des Comets ? Il est arrivé par le ferry de ce matin. Le voilà, tout est payé. Dis à leur entraîneur que c'est du bon matériel.",
+            "Das Schaltwerk der Comets? Kam heute Morgen mit der Fähre. Bitte schön, alles bezahlt. Sag ihrem Trainer, es ist ein gutes Stück.",
+            "¿El cambio trasero de los Comets? Llegó en el ferry de esta mañana. Aquí tienes, todo pagado. Dile a su entrenador que es de los buenos.",
+            "Il deragliatore posteriore dei Comets? È arrivato con il traghetto di stamattina. Ecco qua, tutto pagato. Di' al loro allenatore che è roba buona.",
+            "O desviador traseiro dos Comets? Chegou no ferry desta manhã. Aqui tens, tudo pago. Diz ao treinador deles que é dos bons.",
+        },
+        new[]
+        {
+            "That's the one! A turn here, a twist there... There. Gears again. The spare bike's yours whenever you like, Twinsen.",
+            "C'est bien lui ! Un tour ici, un tour là... Voilà. Les vitesses sont revenues. Le vélo de rechange est à toi quand tu veux, Twinsen.",
+            "Genau das! Eine Drehung hier, ein Dreh da... So. Die Gänge sind wieder da. Das Ersatzrad gehört dir, wann immer du willst, Twinsen.",
+            "¡Ese es! Una vuelta aquí, un giro allá... Listo. Ya hay marchas. La bici de repuesto es tuya cuando quieras, Twinsen.",
+            "È proprio lui! Un giro qui, una girata là... Ecco. Le marce funzionano di nuovo. La bici di scorta è tua quando vuoi, Twinsen.",
+            "É esse mesmo! Uma volta aqui, um aperto ali... Pronto. Já há mudanças. A bicicleta de reserva é tua quando quiseres, Twinsen.",
         },
     };
 

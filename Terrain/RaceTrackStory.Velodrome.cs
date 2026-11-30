@@ -24,6 +24,11 @@ internal static partial class RaceTrackStory
     // The Comets' coach (the user, 2026-11-24: "let's do some work to allow Twinsen to cycle as this would fit in with the velodrome"):
     // his word, then his spare bike offered -- yes, and Twinsen is on it (TwinsenBike.BikeVar 1: RACEMOD.CPP bike= puts him on the bike,
     // C_VELO); asked again while he rides it, he takes it back (0). Out of the velodrome the bike stays with the team (the engine's).
+    // ... once its part is fetched (the user, 2026-11-30: "Let's add a story quest, for Twinsen to be able to borrow a bike in the dome of
+    // the slate the coach needs a replacement part collecting from Citadel Cycles that Twinsen then has to go and bring back"): Q_BIKE_PART
+    // 1 asked -- the spare bike's rear derailleur snapped -- 2 the part carried from Citadel Cycles (RaceTrackStory.CycleShop), 3 fitted:
+    // the bike his to borrow from then on
+    public const int QBikePart = 332, BikePartAsked = 1, BikePartCarried = 2, BikePartFitted = 3;
     private static string CoachLendsBike(StoryParts p)
     {
         int Line(CitadelLater line) => CitadelLaterId(p.Say, line);
@@ -51,9 +56,27 @@ void comportement_1()
                     message({Line(CitadelLater.VeloCoachThanks)});
                 }}
             }}
-            else
+            else if (0 == var_game({QBikePart}))
             {{
                 message({Line(CitadelLater.VeloCometsCoach)});
+                message({Line(CitadelLater.VeloPartAsk)});
+                set_var_game({QBikePart}, {BikePartAsked});
+            }}
+            else if ({BikePartAsked} == var_game({QBikePart}))
+            {{
+                message({Line(CitadelLater.VeloPartWait)});
+            }}
+            else
+            {{
+                if ({BikePartCarried} == var_game({QBikePart}))
+                {{
+                    message({Line(CitadelLater.VeloPartFitted)});
+                    set_var_game({QBikePart}, {BikePartFitted});
+                }}
+                else
+                {{
+                    message({Line(CitadelLater.VeloCometsCoach)});
+                }}
                 add_choice({yes});
                 add_choice({no});
                 ask_choice({Line(CitadelLater.VeloCoachAsk)});
