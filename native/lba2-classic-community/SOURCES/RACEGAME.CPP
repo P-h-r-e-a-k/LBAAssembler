@@ -3292,6 +3292,9 @@ static const T_RG_ACH s_ach[] = {
     {"stella", "Moon", "Stella EnTitties"},
     {"bowling", "Otringal", "Bowling Baby!"},   // (the hidden bowling alley found: a title the page has room for)
     {"dungeon", "Palace", "Found the palace dungeon"},
+    // (the Wannies' mine skate park, open to ride once Twinsen owns the Hoverboard -- LBA Assembler RaceTrackStory achieve=skatepark; the user,
+    // 2026-11-30, "Add it to the achievements menu")
+    {"skatepark", "Wannies", "Skate park"},
     {"postcards", "Anywhere", "Found every postcard"},
 };
 #define RG_ACH_N ((int)(sizeof(s_ach) / sizeof(s_ach[0])))
@@ -3393,6 +3396,9 @@ static const T_RG_REPLAY s_replays[] = {
     // (Deadly Darts: the nine-darter thrown alone at the Tavern's board, scene 3 -- not the Tralu's bar's -- RACEMOD.CPP dart_show=, its
     // variable 262 set as his pose ends: over then, faded to the menu; the user, 2026-11-17)
     {"darts", 3, 0, 1, {{253, 2}}, 0, {RG_DART_SHOW_VAR, 1, 300}},
+    // (the Wannies' mine skate park: the mine's 2nd room, the Hoverboard in his slot (12, 1). The park is being built there -- docs
+    // and E:/dump/TEMP/nov30/skate: one 3D space of the mine's rooms -- and this row opens it as it stands)
+    {"skatepark", 100, 0, 1, {{12, 1}}},
 };
 static const T_RG_REPLAY *ReplayOf(int k) {
     for (size_t i = 0; i < sizeof(s_replays) / sizeof(s_replays[0]); i++) if (!strcmp(s_replays[i].Id, s_ach[k].Id)) return &s_replays[i];

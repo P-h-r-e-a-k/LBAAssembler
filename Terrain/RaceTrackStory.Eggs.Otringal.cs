@@ -92,7 +92,12 @@ internal static partial class RaceTrackStory
         // (the Temple of Bú's ten skeleton skittles down at once, a strike -- RaceTrackStory.TempleRemodel; shown once the engine's own list,
         // RACEGAME.CPP s_ach, has "strike" in it)
         $"achieve=strike var {StrikeVar} 1",
+        // (the Wannies' mine skate park, opened from the Achievements page once Twinsen owns the Hoverboard -- its slot, FLAG_PROTOPACK, 12: 1 the
+        // board, 2 the hair dryer; the user, 2026-11-30, "Add it to the achievements menu")
+        $"achieve=skatepark var {SkateParkBoardVar} 1",
     };
+    // (the Hoverboard's slot: RaceTrackStory.CycleShop's HoverboardItem)
+    private const int SkateParkBoardVar = 12;
     private const int LyraClovers = 72, LyraDives = 73, LyraEntity = GridGirl.Entity, LyraBody = 40 + Temple.TempleMarshal.NoFlags, LyraReady = 660, LyraRaise = 661;
     // (the clovers: the game variable FLAG_CLOVER (COMMON.H), at most MAX_CLOVER_BOX)
     private const int Clovers = 251, MostClovers = 10;
