@@ -8538,6 +8538,7 @@ static void WinStopFrame(S32 now) {
 #define RACE_TOW_ROPE_COLOUR 2               // (the palette's near-black, not 0)
 #define RACE_TOW_HITCH 680.0               // (each car's hitch: this far from its middle, behind his, in front of the towed one's)
 extern S32 CalculAltitudeObjet(S32 x, S32 z, S32 cj);
+static U32 PalSum(int *six);   // (below: the palette's checksum -- the rope's colour found again for a new one)
 static S32 TowBeta(double vx, double vz) { return (S32)floor(atan2(vx, vz) * 2048.0 / 3.14159265358979 + 0.5) & 4095; }
 static void TowFrame(void) {
     if (s_towVar < 0 || s_towVar >= MAX_VARS_GAME || CubeMode != CUBE_EXTERIEUR || ListVarGame[s_towVar] != (S16)s_towHooked) { s_towActor = -1; return; }
@@ -8591,15 +8592,30 @@ static void DrawTowRope(void) {
     const double x1 = a->X + sin(ab) * RACE_TOW_HITCH, z1 = a->Z + cos(ab) * RACE_TOW_HITCH, y1 = a->Y + 260;
     const double span = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)), slack = RACE_TOW_ROPE - RACE_TOW_HITCH * 2 - span;
     const double sag = 60 + (slack > 0 ? slack * 0.45 : 0);
+    // (a dark brown rope: the island palette's own colour nearest it, never 0 -- the overlay's see-through under a GPU renderer, the rope
+    // drawn in it never seen -- nor a fixed index, blue on the Desert's palette)
+    static int s_ropeColour = -1;
+    static U32 s_ropePal = 0;
+    int six = 0;
+    const U32 pal = PalSum(&six);
+    if (s_ropeColour < 0 || pal != s_ropePal) {
+        s_ropePal = pal;
+        const double k = six ? 0.25 : 1.0, want[3] = {58 * k, 38 * k, 22 * k};
+        double best = 1e30;
+        for (int j = 16; j < 248; j++) {
+            const double dr = PtrPal[j * 3] - want[0], dg = PtrPal[j * 3 + 1] - want[1], db = PtrPal[j * 3 + 2] - want[2], dd = 3 * dr * dr + 4 * dg * dg + 2 * db * db;
+            if (dd < best) { best = dd; s_ropeColour = j; }
+        }
+    }
+    const int colour = s_ropeColour > 0 ? s_ropeColour : RACE_TOW_ROPE_COLOUR;
     S32 px = 0, py = 0;
     for (int k = 0; k <= 10; k++) {
         const double u = k / 10.0;
         LongWorldRotatePoint((S32)(x0 + (x1 - x0) * u), (S32)(y0 + (y1 - y0) * u - sag * sin(u * 3.14159265358979)), (S32)(z0 + (z1 - z0) * u));
         if (!LongProjectPoint(X0, Y0, Z0)) { px = -1; continue; }
         if (k && px >= 0) {
-            // (a dark rope -- palette 0 is the overlay's see-through under a GPU renderer, the rope drawn in it was never seen)
-            Line(px, py, Xp, Yp, RACE_TOW_ROPE_COLOUR);
-            Line(px, py + 1, Xp, Yp + 1, RACE_TOW_ROPE_COLOUR);
+            Line(px, py, Xp, Yp, colour);
+            Line(px, py + 1, Xp, Yp + 1, colour);
             BoxMovingAdd(px < Xp ? px : Xp, (py < Yp ? py : Yp), px > Xp ? px : Xp, (py > Yp ? py : Yp) + 1);
         }
         px = Xp; py = Yp;
