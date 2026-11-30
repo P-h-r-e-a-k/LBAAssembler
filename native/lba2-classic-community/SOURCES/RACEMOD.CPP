@@ -1334,6 +1334,9 @@ static int s_winStopQuick = 0;
 #define RACE_PULL_BACK 8000.0
 #define RACE_PULL_SIDE 1100.0
 static int s_winPullOpp = -1, s_winPullVar = -1, s_winPullValue = 1, s_winPullDelay = 0, s_winPulled = 0;
+// (tow=: the variable, its hooked and done values, the towed car's body; the car being pulled and how far off the race line it was hooked -- TowFrame)
+static int s_towVar = -1, s_towHooked = 0, s_towDone = 0, s_towBody = -1, s_towActor = -1;
+static double s_towSide0 = 0;
 // (the camera on the pulled-up car while its driver talks -- from its stop till the story moves win_pull='s variable on: the user,
 // 2026-11-23, "make sure HAL is visible on screen whilst he talks to Twinsen")
 static int s_pullCam = 0, s_pullCamWant = 0;
@@ -6062,6 +6065,10 @@ static void Load(const char *path, int carOnly = 0) {
             }
         }
         else if (!strcmp(key, "win_stop")) { s_winStopVar = atoi(v); if (s_winStopVar < 0 || s_winStopVar >= MAX_VARS_GAME) s_winStopVar = -1; }
+        else if (!strcmp(key, "tow")) {
+            s_towActor = -1;
+            if (sscanf(v, "%d %d %d %d", &s_towVar, &s_towHooked, &s_towDone, &s_towBody) != 4 || s_towVar < 0 || s_towVar >= MAX_VARS_GAME) s_towVar = -1;
+        }
         else if (!strcmp(key, "lap_record")) { if (sscanf(v, "%d %d %d", &s_lapRecordMs, &s_lapRecordVar, &s_lapRecordValue) != 3) s_lapRecordVar = -1; }
         else if (!strcmp(key, "margin_win")) { if (sscanf(v, "%d %d %d", &s_marginMs, &s_marginVar, &s_marginValue) != 3) s_marginVar = -1; }
         else if (!strcmp(key, "no_hit")) { if (sscanf(v, "%d %d", &s_noHitVar, &s_noHitValue) != 2) s_noHitVar = -1; }
@@ -8516,6 +8523,86 @@ static void WinStopFrame(S32 now) {
             ListVarGame[s_winPullVar] = (S16)s_winPullValue;
             Log_Warn("[racemod] win_pull: no pull-up seen -- variable %d at %d all the same", s_winPullVar, s_winPullValue);
         }
+    }
+}
+// ---- a tow (tow=<var> <hooked> <done> <generic body>): a car beached off the road pulled out behind Twinsen's (the Desert's racer in the sand
+// by the Temple bend, the user, 2026-11-30: "Twinsen's car is supposed to tow the stuck racer out, the stuck racer instead drives out on
+// their own"). While game variable <var> is <hooked> -- its life hooked it on -- the car of that body nearest Twinsen is pulled along behind
+// his: never more than RACE_TOW_ROPE from his car's middle, its nose to him, on the ground, the rope drawn between them (DrawTowRope). Once
+// it's out towards the road -- the race line RACE_TOW_OUT nearer than where it was hooked, or within RACE_TOW_ROAD of it -- <var> is <done>,
+// and its life thanks him and drives it off.
+#define RACE_TOW_ROPE 2200.0
+#define RACE_TOW_OUT 1280.0              // (two and a half cells nearer the race line than where it was hooked: over the kerb, on the road)
+#define RACE_TOW_ROAD 512.0              // (or on the race line itself)
+#define RACE_TOW_FIND 8000.0
+#define RACE_TOW_ROPE_COLOUR 2               // (the palette's near-black, not 0)
+#define RACE_TOW_HITCH 680.0               // (each car's hitch: this far from its middle, behind his, in front of the towed one's)
+extern S32 CalculAltitudeObjet(S32 x, S32 z, S32 cj);
+static S32 TowBeta(double vx, double vz) { return (S32)floor(atan2(vx, vz) * 2048.0 / 3.14159265358979 + 0.5) & 4095; }
+static void TowFrame(void) {
+    if (s_towVar < 0 || s_towVar >= MAX_VARS_GAME || CubeMode != CUBE_EXTERIEUR || ListVarGame[s_towVar] != (S16)s_towHooked) { s_towActor = -1; return; }
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
+    const T_RACE_OPPONENT *g = Guide();
+    if (s_towActor < 0 || s_towActor >= (int)NbObjets || ListObjet[s_towActor].GenBody != s_towBody) {
+        s_towActor = -1;
+        double best = RACE_TOW_FIND * RACE_TOW_FIND;
+        for (int i = 1; i < (int)NbObjets; i++) {
+            const T_OBJET *a = &ListObjet[i];
+            if (a->GenBody != s_towBody || (a->Flags & INVISIBLE)) continue;
+            const double dx = a->Obj.X - h->X, dz = a->Obj.Z - h->Z, d2 = dx * dx + dz * dz;
+            if (d2 < best) { best = d2; s_towActor = i; }
+        }
+        if (s_towActor < 0) return;
+        const T_OBJ_3D *a = &ListObjet[s_towActor].Obj;
+        double side = 0;
+        if (g && g->Length > 0) GuideS(g, a->X + cx, a->Y, a->Z + cz, -1, &side);
+        s_towSide0 = fabs(side);
+        Log_Info("[racemod] tow: actor %d (body %d) hooked on behind Twinsen's car, %.0f off the race line", s_towActor, s_towBody, s_towSide0);
+    }
+    if (Comportement != C_BUGGY) return;
+    T_OBJ_3D *a = &ListObjet[s_towActor].Obj;
+    // pulled: no further than the rope from his car's middle, along the way it's pulled
+    const double dx = a->X - h->X, dz = a->Z - h->Z, d = sqrt(dx * dx + dz * dz);
+    if (d > RACE_TOW_ROPE) {
+        a->X = (S32)floor(h->X + dx / d * RACE_TOW_ROPE + 0.5);
+        a->Z = (S32)floor(h->Z + dz / d * RACE_TOW_ROPE + 0.5);
+        const S32 ground = CalculAltitudeObjet(a->X, a->Z, -1);
+        if (ground >= 0) a->Y = ground;
+    }
+    // (its nose to the rope, once there's way enough to tell)
+    if (d > 200) a->Beta = TowBeta(h->X - a->X, h->Z - a->Z);
+    if (!g || g->Length <= 0) return;
+    double side = 0;
+    GuideS(g, a->X + cx, a->Y, a->Z + cz, -1, &side);
+    if (fabs(side) < RACE_TOW_ROAD || s_towSide0 - fabs(side) > RACE_TOW_OUT) {
+        ListVarGame[s_towVar] = (S16)s_towDone;
+        Log_Info("[racemod] tow: actor %d out of the sand at (%d,%d), %.0f off the race line (was %.0f) -- variable %d at %d", s_towActor, (int)a->X,
+                 (int)a->Z, fabs(side), s_towSide0, s_towVar, s_towDone);
+        s_towActor = -1;
+    }
+}
+// The rope (RaceMod_Draw): from his car's hitch to the towed car's, sagging a little when slack
+static void DrawTowRope(void) {
+    if (s_towActor < 0 || s_towVar < 0 || ListVarGame[s_towVar] != (S16)s_towHooked || CubeMode != CUBE_EXTERIEUR) return;
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj, *a = &ListObjet[s_towActor].Obj;
+    const double hb = Radians(h->Beta & 4095), ab = Radians(a->Beta & 4095);
+    const double x0 = h->X - sin(hb) * RACE_TOW_HITCH, z0 = h->Z - cos(hb) * RACE_TOW_HITCH, y0 = h->Y + 260;
+    const double x1 = a->X + sin(ab) * RACE_TOW_HITCH, z1 = a->Z + cos(ab) * RACE_TOW_HITCH, y1 = a->Y + 260;
+    const double span = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)), slack = RACE_TOW_ROPE - RACE_TOW_HITCH * 2 - span;
+    const double sag = 60 + (slack > 0 ? slack * 0.45 : 0);
+    S32 px = 0, py = 0;
+    for (int k = 0; k <= 10; k++) {
+        const double u = k / 10.0;
+        LongWorldRotatePoint((S32)(x0 + (x1 - x0) * u), (S32)(y0 + (y1 - y0) * u - sag * sin(u * 3.14159265358979)), (S32)(z0 + (z1 - z0) * u));
+        if (!LongProjectPoint(X0, Y0, Z0)) { px = -1; continue; }
+        if (k && px >= 0) {
+            // (a dark rope -- palette 0 is the overlay's see-through under a GPU renderer, the rope drawn in it was never seen)
+            Line(px, py, Xp, Yp, RACE_TOW_ROPE_COLOUR);
+            Line(px, py + 1, Xp, Yp + 1, RACE_TOW_ROPE_COLOUR);
+            BoxMovingAdd(px < Xp ? px : Xp, (py < Yp ? py : Yp), px > Xp ? px : Xp, (py > Yp ? py : Yp) + 1);
+        }
+        px = Xp; py = Yp;
     }
 }
 // (RaceMod_AutoInput: the brake, then out once it stands -- as the action key lets him out, not in the air, over a jump or round a loop)
@@ -23373,6 +23460,77 @@ static void DartLand(S32 now, double x, double y) {
         if (s_dtNHist[who] < 40) s_dtHist[who][s_dtNHist[who]++] = s_dtScore[who];
     }
 }
+// ---- the aim put on the best place for each of Twinsen's darts (the user, 2026-11-30: "automatically focus the throw on the optimum place for
+// the user to throw. For the first throw this will be T20 for every shot, for any valid dart "out" then the last 3 darts will be what they
+// need to throw to finish on the double"): a checkout within the darts left in the visit -- the fewest darts, then the standard route's
+// preferences (trebles high first, the doubles that halve well: 16, 20, 8...; the bull where only it will do: 170 is T20 T20 Bull) -- its
+// next dart; none, the treble 20 -- or, too low for it, a single leaving a good double. He moves the aim from there as ever.
+// Targets: 0-19 singles 1-20, 20-39 doubles, 40-59 trebles, 60 the outer bull (25), 61 the bull (50, a double)
+static int DartTargetValue(int k) { return k < 20 ? k + 1 : k < 40 ? 2 * (k - 19) : k < 60 ? 3 * (k - 39) : k == 60 ? 25 : 50; }
+static int DartTargetFinishes(int k) { return (k >= 20 && k < 40) || k == 61; }
+// (a dart's place in the route's preference, lower better: as a finishing double, or as a dart on the way)
+static int DartFinishRank(int k) {
+    static const int byDouble[20] = {19, 9, 18, 8, 17, 7, 16, 2, 15, 5, 14, 4, 13, 6, 12, 0, 11, 3, 10, 1};   // (D1..D20)
+    return k == 61 ? 9 : byDouble[k - 20];
+}
+static int DartSetupRank(int k) { return k >= 40 && k < 60 ? 59 - k : k < 20 ? 10 : k == 61 ? 20 : k == 60 ? 25 : 30; }
+// the checkout of `rem` in at most `darts` darts: its first dart, or -1
+static int DartCheckout(int rem, int darts) {
+    int best = -1, bestDarts = 4, bestCost = 1 << 30;
+    for (int a = 0; a < 62; a++) {
+        const int va = DartTargetValue(a);
+        if (DartTargetFinishes(a) && va == rem && (1 < bestDarts || (1 == bestDarts && DartFinishRank(a) < bestCost))) {
+            best = a; bestDarts = 1; bestCost = DartFinishRank(a);
+        }
+        if (darts < 2 || va >= rem) continue;
+        for (int b = 0; b < 62; b++) {
+            const int vb = DartTargetValue(b);
+            if (DartTargetFinishes(b) && va + vb == rem) {
+                const int cost = (DartSetupRank(a) + DartFinishRank(b)) * 64 + DartSetupRank(a);   // (ties: the bigger dart first)
+                if (2 < bestDarts || (2 == bestDarts && cost < bestCost)) { best = a; bestDarts = 2; bestCost = cost; }
+            }
+            if (darts < 3 || va + vb >= rem) continue;
+            for (int c = 20; c < 62; c++) {
+                if (!DartTargetFinishes(c) || va + vb + DartTargetValue(c) != rem) continue;
+                const int cost = (DartSetupRank(a) + DartSetupRank(b) + DartFinishRank(c)) * 64 + DartSetupRank(a);
+                if (3 < bestDarts || (3 == bestDarts && cost < bestCost)) { best = a; bestDarts = 3; bestCost = cost; }
+            }
+        }
+    }
+    return best;
+}
+// a target's point on the board (its radii: the top 20, clockwise -- DartScore's)
+static void DartTargetPoint(int k, double *x, double *y) {
+    static const int order[20] = {20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5};
+    if (k >= 60) { *x = 0; *y = k == 61 ? 0 : -0.08; return; }
+    const int v = k % 20 + 1;
+    int sec = 0;
+    for (int i = 0; i < 20; i++) if (order[i] == v) sec = i;
+    const double r = k < 20 ? 0.78 : k < 40 ? 0.955 : 0.615, a = sec * 3.14159265358979 / 10;
+    *x = r * sin(a); *y = -r * cos(a);
+}
+static int s_dtAimFor = -1;   // (the dart the aim was put for: the leg and the darts thrown, DartAutoAim)
+static void DartAutoAim(void) {
+    const int key = s_dtLegNo * 1000 + s_dtDarts[0];
+    if (key == s_dtAimFor) return;
+    s_dtAimFor = key;
+    const int rem = s_dtScore[0], darts = s_dtLeft > 0 ? s_dtLeft : 3;
+    int k = DartCheckout(rem, darts);
+    if (k < 0) {
+        // (no finish this visit: the treble 20 -- unless it would bust, then the single leaving a good double, as the foes play it)
+        if (rem > 61) k = 59;
+        else {
+            static const int leave[] = {32, 40, 16, 36, 24, 20, 8, 12, 28, 4, 2};
+            k = -1;
+            for (int i = 0; i < (int)(sizeof(leave) / sizeof(leave[0])) && k < 0; i++)
+                if (rem - leave[i] >= 1 && rem - leave[i] <= 20) k = rem - leave[i] - 1;
+            if (k < 0) k = rem > 20 ? 19 : 0;
+        }
+    }
+    DartTargetPoint(k, &s_dtAimX, &s_dtAimY);
+    Log_Info("[racemod] darts: %d left, %d dart%s in the visit -- aimed at %s%d", rem, darts, darts == 1 ? "" : "s",
+             k >= 60 ? (k == 61 ? "the bull " : "the outer bull ") : k < 20 ? "" : k < 40 ? "D" : "T", k >= 60 ? DartTargetValue(k) : k % 20 + 1);
+}
 // A foe's aim for what it has left: the triple 20 while far off, else the single it needs (or the 20), and the scatter of its hand
 static void DartFoeThrow(S32 now) {
     const T_DART_FOE *f = DartOpponent();
@@ -23694,7 +23852,8 @@ static void DartFrame(S32 now) {
             if (s_dtSeat > 0) { s_dtState = 8; DartStandAnim(DartOpponent()->Walk); }
         }
     } else if (s_dtState == 0) {
-        // the player's aim: the arrows, and the sway over it
+        // the player's aim: put on the best place for this dart (DartAutoAim), the arrows, and the sway over it
+        DartAutoAim();
         if (s_dtInput & I_LEFT) s_dtAimX -= 0.7 * dt;
         if (s_dtInput & I_RIGHT) s_dtAimX += 0.7 * dt;
         if (s_dtInput & I_UP) s_dtAimY -= 0.7 * dt;
@@ -25044,6 +25203,7 @@ void RaceMod_Frame(void) {
     }
     TortoiseWatch(TimerRefHR);
     WinPullFrame(TimerRefHR);
+    TowFrame();   // (a car on tow behind his: tow=)
     WinStopFrame(TimerRefHR);
     PullCamFrame();
     if (s_unlockAtVar >= 0 && s_unlockAtVar < MAX_VARS_GAME && !s_unlockAtDone && ListVarGame[s_unlockAtVar] >= s_unlockAtValue) {
@@ -27867,6 +28027,7 @@ void RaceMod_Draw(void) {
     // the display)
     DrawHalloween(now);
     if (s_nbGuards) DrawFishingLines(now);
+    DrawTowRope();   // (a car on tow behind his: the rope, tow=)
     DrawHaunt(now, width, height);
     DrawWebScreen(now, width, height);
     DrawPassage(now, width, height);
@@ -28123,7 +28284,7 @@ static void ResetTrack(void) {
     s_chaseOn = 0; s_chaseText[0] = s_chaseText[1] = s_chaseText[2] = -1; s_chaseHelper = s_chaseVar = -1; s_chaseStep = 0; s_trialHide[0] = s_trialHide[1] = -1; s_chaseAt = 0; s_chaseLead = 0; s_dreamAnyEnd = 0;
     s_startScene = -1; s_startInCar = 0; s_trial = 0; s_endToMenu = 0; s_menuAt = 0; s_raceTime = 0; s_raceRun = 0;
     GhostReset();
-    s_onFoot = 0; s_footArmed = 0; s_footSince = 0; s_footBack = NULL; s_footScene = s_footArrive = -1; s_footActWas = 0; s_walkN = 0; s_walkCar = 0; s_stopReach = 0; s_stopping = 0; s_stopResume = 0; s_winStopVar = -1; s_winPullOpp = -1; s_winPulled = 0; s_onceWon = 0;
+    s_onFoot = 0; s_footArmed = 0; s_footSince = 0; s_footBack = NULL; s_footScene = s_footArrive = -1; s_footActWas = 0; s_walkN = 0; s_walkCar = 0; s_stopReach = 0; s_stopping = 0; s_stopResume = 0; s_winStopVar = -1; s_winPullOpp = -1; s_winPulled = 0; s_onceWon = 0; s_towVar = -1; s_towActor = -1;
     s_difficulty = -1; memset(s_hasLevel, 0, sizeof(s_hasLevel)); s_diffEase = 0; s_diffItems = 100; s_diffAim = 0; s_diffHazards = 100;
     s_powerups = 0; s_fuelAlways = 0; s_powerupOnly = -1; s_prizeForce = -1; s_nbOnly = 0; s_nbMush = 0; s_nbOilActors = 0; s_patchVar = -1; s_nbPatch = 0; memset(s_slicks, 0, sizeof(s_slicks));
     s_nbFakeActors = 0; s_fakeIconBody = -1; memset(s_fakes, 0, sizeof(s_fakes));
