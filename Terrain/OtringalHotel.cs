@@ -104,6 +104,16 @@ internal static class OtringalHotel
                 to[At(tx, y, tz) + 1] = keep ? from[At(fx, y, fz) + 1] : (byte)0;
             }
         }
+        // (a front wall's column for a long run of it: room A's plain one, the wall itself gone -- its body and its ragged cut top, layers 1-3,
+        // the invisible bricks over it instead: still no way through, only the wall's foot at the floor's edge. Its top was ragged whichever
+        // column it was, the plain wall's own a row of dark crenels down the corridor -- so the near edge taken away, as the user offered:
+        // "let's either remove the near edge totally, or just smooth off the cut wall edge")
+        static void SmoothFront(byte[] to, int tx, int tz, byte[] from)
+        {
+            Column(to, tx, tz, from, 3, 12);
+            var over = At(3, 4, 12);
+            for (var y = 1; y <= 3; y++) { to[At(tx, y, tz)] = from[over]; to[At(tx, y, tz) + 1] = from[over + 1]; }
+        }
         static void Clear(byte[] cells, int x0, int x1, int z0, int z1, int y0)
         {
             for (var z = z0; z <= z1; z++) for (var x = x0; x <= x1; x++) for (var y = y0; y < Height; y++) { cells[At(x, y, z)] = 0; cells[At(x, y, z) + 1] = 0; }
@@ -180,8 +190,11 @@ internal static class OtringalHotel
             {
                 if (z <= 1 || x == 0 || x == CorridorEnd) Column(corridor, x, z, a.Cells, fx, z == CorridorFront ? 12 : Math.Min(z, 11));
                 else if (z < CorridorFront) Column(corridor, x, z, a.Cells, fx, 2 + (z - 2) % 10, 0, 0);
-                // (the front wall: room A's front row, one plain column of it -- its door's frame (cells 5-8) stood up in the corridor as pillars)
-                else Column(corridor, x, z, a.Cells, 2, 12);
+                // (the front wall: room A's front row, one plain column of it -- its door's frame (cells 5-8) stood up in the corridor as pillars --
+                // the wall itself left off, only its foot (SmoothFront). Down a room's short front wall the ragged top reads as cut; down the
+                // whole corridor it was a row of teeth -- the user, 2026-11-30, "The corridor wall upstairs in the imperial hotel looks
+                // unfinished, let's either remove the near edge totally, or just smooth off the cut wall edge")
+                else SmoothFront(corridor, x, z, a.Cells);
                 // (its floor the carpet, the one pattern all along: room A's floor carried on brought its bed's, lamp's and wardrobe's shadows
                 // every 11 cells)
                 if (x > 0 && x < CorridorEnd && z >= 2 && z < CorridorFront) Carpet(corridor, x, z, x == 1);
@@ -196,7 +209,7 @@ internal static class OtringalHotel
             {
                 if (z <= 1 || x == 0 || x == CarEnd) Column(car, x, z, a.Cells, fx, z == CarFront ? 12 : Math.Min(z, 11));
                 else if (z < CarFront) Column(car, x, z, a.Cells, fx, 2 + (z - 2) % 10, 0, 0);
-                else Column(car, x, z, a.Cells, 2, 12);
+                else SmoothFront(car, x, z, a.Cells);   // (its front wall left off, as the corridor's)
                 if (x > 0 && x < CarEnd && z >= 2 && z < CarFront) Carpet(car, x, z, x == 1);
             }
         }
