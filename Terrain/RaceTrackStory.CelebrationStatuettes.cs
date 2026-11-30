@@ -249,6 +249,10 @@ void comportement_2()
                 if (x < 0 || z < 0 || x >= IslandFile.CubeSize || z >= IslandFile.CubeSize) { log.Add($"WARNING: the statuette over the lap's jump {j + 1} left out: not in scene {CelebrationScene}'s cube"); continue; }
                 var s = Turning(MonkStatuette.Actor(gameDirectory, x, y, z, 0));
                 s.Flags |= 1u << 12;
+                // (flown through, not into: its box in the car's flight stopped the car dead in the air as it was taken, the jump's flight
+                // over there -- left hanging over the lava behind the temple -- the user, 2026-11-30, "the second jump Twinsen seems to stop
+                // mid jump to collect the missing statue")
+                s.Armor = WalkOverArmour;
                 Put(s, Life(1 + j, $"{FlightTake} > distance_3d(0)", true), TurningTrack);
                 log.Add($"the statuette over the lap's jump {j + 1}: cell ({x / 512.0:0.#}, {z / 512.0:0.#}), {y} -- the gap from ({lip[0] / 512.0 - 448:0.#}, {lip[1] / 512.0 - 448:0.#}) to ({land[0] / 512.0 - 448:0.#}, {land[1] / 512.0 - 448:0.#})");
             }
