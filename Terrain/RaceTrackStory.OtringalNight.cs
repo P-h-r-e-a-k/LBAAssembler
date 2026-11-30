@@ -63,7 +63,10 @@ internal static partial class RaceTrackStory
     // (the scene variable the engine sets as it puts him out -- pool_refused= -- and the pool's attendant, by the steps' foot, saying why)
     internal const int PoolRefused = 76;
     private static readonly (int X, int Z, int Beta) AttendantAt = (17650, 8650, 3072);
-    private const int HotelDoorman = 8, HotelGuardFar = 11, HotelBellboy = 4;
+    // (the lobby's actor 4 is no bellboy: the old woman in her bathrobe, walking her rounds of it -- copied as the pool's attendant, there
+    // were two of her: the user, 2026-11-30, "The old woman inside the imperial hotel appears to be visibile twice". The attendant wears the
+    // hotel's red uniform, the doorman's, as the clerk at the reception does)
+    private const int HotelDoorman = 8, HotelGuardFar = 11, HotelOldWoman = 4;
     // the hero's labels: to the lift's doors and into them; out of them on arriving; in bed, the night, up again; the lift car's walk out
     private const int ToLift = 220, AtLift = 222, FromLift = 224, OutOfLift = 225, Sleeping = 230, NightOver = 231, GettingUp = 232, RoomUp = 233,
         NightFall = 234, CarWalk = 240, CarWalked = 241;
@@ -152,9 +155,9 @@ internal static partial class RaceTrackStory
             {{
                 message({say(OtringalLine.PassHeld)});
             }}")));
-            // (the pool's attendant at the steps' foot on the deck -- the hotel's bellboy's uniform -- who has put a swimmer without a pass
+            // (the pool's attendant at the steps' foot on the deck -- the hotel's uniform, the doorman's -- who has put a swimmer without a pass
             // out of the water says why; talked to, the pass or the swim)
-            if (Copy(b.Originals, HotelScene, HotelBellboy) is { } attendant)
+            if (Copy(b.Originals, HotelScene, HotelDoorman) is { } attendant)
             {
                 (attendant.X, attendant.Y, attendant.Z, attendant.Beta) = (AttendantAt.X, Citadel.CitadelProps.PoolDeck, AttendantAt.Z, AttendantAt.Beta);
                 attendant.Move = 0;
@@ -274,10 +277,10 @@ void comportement_2()
                         scripts.SetText(guard, ScriptKind.Life, life);
                     }
                     catch (NotTheGames e) { b.Log.Add($"the hotel's guard (actor {guard}) left as the game has him: {e.Message}"); }
-                // the bellboy (actor 4): no more sitting down at track point 10 now and then -- on the sofa that came out of the alcove for
+                // the old woman (actor 4): no more sitting down at track point 10 now and then -- on the sofa that came out of the alcove for
                 // the lift (the user, 2026-11-24: "we need to stop this NPC sitting in front of the lift on the sofa we removed")
-                try { scripts.SetText(HotelBellboy, ScriptKind.Life, Loose(scripts.GetText(HotelBellboy, ScriptKind.Life), "1 == l_track() && 0 == rnd(25)", "1 == l_track() && 0 > rnd(25)")); }
-                catch (NotTheGames e) { b.Log.Add($"the hotel's bellboy (actor {HotelBellboy}) left as the game has him: {e.Message}"); }
+                try { scripts.SetText(HotelOldWoman, ScriptKind.Life, Loose(scripts.GetText(HotelOldWoman, ScriptKind.Life), "1 == l_track() && 0 == rnd(25)", "1 == l_track() && 0 > rnd(25)")); }
+                catch (NotTheGames e) { b.Log.Add($"the hotel's old woman (actor {HotelOldWoman}) left as the game has her: {e.Message}"); }
                 var track = scripts.GetText(0, ScriptKind.Track).TrimEnd();
                 if (!track.Contains("label(")) track += "\nlabel(0);\nstop();";
                 scripts.SetText(0, ScriptKind.Track, track + "\n\n" + HeroLiftTrack(front, doorway));
