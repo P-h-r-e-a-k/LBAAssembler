@@ -1049,8 +1049,14 @@ void comportement_12()
     add_var_cube({PyjamaWait}, 1);
     if (5 < var_cube({PyjamaWait}))
     {{
+        // (the walk's way is from the lift: wherever he stands as it begins, he is put on the lift first -- off it, the straight line to
+        // the way's first point ran him into what stands between and he walked on the spot for good, the user, 2026-11-30: ""Twinsen's
+        // scripting gets stuck when Zoe sends him to the bathroom to brush his teeth and then to bed"")
+        pos_point({onLift});
         set_dir(NO_MOVE);
         anim(0);
+        set_var_cube({BathWatch}, 0);
+        set_var_cube({BathWatchMore}, 0);
         // (a scene he watches, the bars across: to the bathroom's doorway and back out in his pyjamas -- the user, 2026-11-18: all cut
         // scenes where Twinsen is frozen need to have the cut scene bars)
         cinema_mode(1);
@@ -1070,6 +1076,24 @@ void comportement_11()
     {{
         invisible(1);
         set_comportement(comportement_13);
+    }}
+    else
+    {{
+        // (a walk that never gets there -- pushed off its way, something standing in it -- ends in the doorway all the same: after about
+        // half a minute he is put there and the doorway's moment goes on, never walking on the spot for good -- the user, 2026-11-30)
+        add_var_cube({BathWatch}, 1);
+        if (250 < var_cube({BathWatch}))
+        {{
+            set_var_cube({BathWatch}, 0);
+            add_var_cube({BathWatchMore}, 1);
+        }}
+        if (5 < var_cube({BathWatchMore}))
+        {{
+            set_var_cube({BathWatchMore}, 0);
+            pos_point({toBath + BathWay.Length - 1});
+            anim(0);
+            set_track(label_{ToBath + 1});
+        }}
     }}
 }}
 

@@ -35,6 +35,8 @@ internal static partial class RaceTrackStory
     // walking it, 2026-11-17 -- and stopping in it short of its zone into the bathroom (x 3072-4095, z 0-560): the bathroom isn't loaded,
     // he is gone in the doorway BathDoorSeconds and back in it in his pyjamas (the user, 2026-11-18)
     private const int PyjamaWait = 46, ToBath = 160, BathDoorSeconds = 3;
+    // (the night house's scene variables counting the walk's time, for a walk that never gets there: free there -- 44-46 and 48 are taken)
+    private const int BathWatch = 49, BathWatchMore = 50;
     private static readonly (int X, int Z)[] BathWay = { (5632, 7400), (5632, 6000), (5632, 4500), (3584, 1800), (3584, 700) };
     // the house by day: the chair's seat, the zones round the chair and before the front door, the front door's switch, a cell variable (his
     // word at the door said once a visit)
