@@ -2814,6 +2814,8 @@ void comportement_2()
     // (the shot of them: a camera zone round the Wizard, off until his scene -- on the two of them, nearer than the island's 10500; 3100,
     // not 3800, and aimed a little nearer him than her: the user, 2026-11-18, "are we able to get [it] slightly closer to the wizard")
     private static readonly int[] CowShot = { 44, 34, 46, 300, 2048, 0, 3100, 8 };
+    // (the telescope's shot from the lighthouse's side: turned this far off its true line, its pitch and its distance)
+    private const int CowScopeTurn = 256, CowScopeAlpha = 350, CowScopeDistance = 4400;
     private static void LighthouseClimb(StoryParts p)
     {
         p.Edit(LighthouseScene, "the lighthouse's door once the spell is cast: up to its top and down, and the telescope there", model =>
@@ -3018,10 +3020,27 @@ stop();
             (int X, int Y, int Z)? there = aside is null ? null : (int.Parse(aside[3]) + behind.X, int.Parse(aside[4]) + behind.Y, int.Parse(aside[5]) + behind.Z);
             // (the weather the put-aside place is for: WeatherVar 1 while CITABAU is shown)
             var asideWeather = aside is not null && aside[0].Equals("citabau", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            // (the telescope's look: from the lighthouse's top, where it stands, towards the two -- a camera looking along heading h has
+            // BetaCam 2048 - h (INTEXT.CPP CameraCenter). CowShot's fixed 2048 looked the other way, back at the lighthouse: the user,
+            // 2026-11-30, "the view through the telescope is facing the telescope instead of coming from the telescope")
+            (double X, double Y, double Z)? scope = null;
+            if (p.Store.SceneExists(LighthouseScene) && p.Store.Load(LighthouseScene) is { } tower && tower.TrackPoints.Count > TopPoint)
+                scope = (tower.CubeX * 32768.0 + tower.TrackPoints[TopPoint].X, tower.TrackPoints[TopPoint].Y, tower.CubeY * 32768.0 + tower.TrackPoints[TopPoint].Z);
             void Shot(int num, (int X, int Y, int Z) at, (int X, int Y, int Z) her)
             {
                 var info = (int[])CowShot.Clone();
                 (info[0], info[1], info[2]) = ((3 * at.X + 2 * her.X) / 5 / 512, her.Y / 256 + CowLookUp, (3 * at.Z + 2 * her.Z) / 5 / 512);
+                if (scope is { } s)
+                {
+                    double dx = model.CubeX * 32768.0 + her.X - s.X, dz = model.CubeY * 32768.0 + her.Z - s.Z;
+                    var heading = (int)Math.Round(Math.Atan2(dx, dz) * 2048 / Math.PI) & 4095;
+                    // (CowScopeTurn off the true line, a little further back and flatter: on it, level with the tower's top, the pasture's rock
+                    // and trees stood between the eye and the two -- the shot was all leaves; these from eight tries' pictures, nov30/scope)
+                    info[4] = (2048 - (heading - CowScopeTurn)) & 4095;
+                    info[3] = CowScopeAlpha;
+                    info[6] = CowScopeDistance;
+                    p.Log.Add($"the telescope's shot {num}: looking from the lighthouse's top ({s.X:0}, {s.Z:0}) along {heading}, turned {CowScopeTurn} -- camera beta {info[4]}, alpha {info[3]}, distance {info[6]} (was {CowShot[4]}, {CowShot[3]}, {CowShot[6]})");
+                }
                 model.Zones.Add(new SceneZoneModel { Type = 1, Num = num, X0 = at.X - 400, X1 = at.X + 400, Y0 = at.Y - 1500, Y1 = at.Y + 1500, Z0 = at.Z - 500, Z1 = at.Z + 500, Info = info });
             }
             Shot(CowCamera, here, (rosa.X, rosa.Y, rosa.Z));
