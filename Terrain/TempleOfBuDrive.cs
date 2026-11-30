@@ -43,7 +43,35 @@ internal static class TempleOfBuDrive
     // what stood on it at that height goes up with it (RaceTrackStory.TempleDrive)
     // (105: the east hall's floor along the room's last column, x 63, z 16-43, and three cells of the top level at x 34 -- left a layer
     // down, it was a groove a brick deep beside the raised floor that the car dropped into and couldn't climb out of: the user, 2026-11-28)
-    private static readonly HashSet<int> FloorTiles = new() { 8, 12, 13, 14, 15, 44, 47, 48, 105 };
+    // (45: the grate under the minecart switch at the top of the incline up from the bottom level, x 56-58, z 6-8 -- left a layer down, a
+    // pit three cells across right where the car comes up the incline, the car dropped in and stuck there: the user, 2026-11-30, "Twinsen's
+    // car is stuck inside the temple of Bu")
+    private static readonly HashSet<int> FloorTiles = new() { 8, 12, 13, 14, 15, 44, 45, 47, 48, 105 };
+    // The minecart switches' posts (block 109, a column of six standing on a level's floor tile; the switch -- its arrow, an actor kept at its
+    // track point 0 -- on top): lifted a layer with the floor round them, the floor's tile laid again under them, so they stand on the floor
+    // as before and the arrow on them (RaisedTops: its point goes up with them). Before the edit: the floor tile, the post on it, room on
+    // top; after it (levelled): the floor tile twice, the post on that. Each with the post's height.
+    private const int SwitchPost = 109;
+    private static IEnumerable<(int X, int Low, int Z, int Height)> Posts(Func<int, int, int, (int Block, int Pos)> at, int[] lows, bool levelled)
+    {
+        foreach (var low in lows)
+            for (var z = 0; z < Size; z++)
+                for (var x = 0; x < Size; x++)
+                {
+                    if (!FloorTiles.Contains(at(x, low, z).Block)) continue;
+                    var foot = low + 1;
+                    if (levelled)
+                    {
+                        if (!FloorTiles.Contains(at(x, foot, z).Block)) continue;
+                        foot++;
+                    }
+                    if (at(x, foot, z) != (SwitchPost, 0)) continue;
+                    var h = 0;
+                    while (foot + h < Height && at(x, foot + h, z).Block == SwitchPost) h++;
+                    if (!levelled && (foot + h >= Height || at(x, foot + h, z) != (0, 0))) continue;
+                    yield return (x, low, z, h);
+                }
+    }
     private static IEnumerable<(int X, int Low, int Z)> LevelCells(Func<int, int, int, (int Block, int Pos)> at, int[] lows)
     {
         foreach (var low in lows)
@@ -82,9 +110,11 @@ internal static class TempleOfBuDrive
                         for (var y = low + 2; y <= low + 3 && clear; y++) { var c = At(x, y, z); clear = c.Block == 0 && c.Pos == 0; }
                         if (clear) tops[(x, z)] = (low + 1) * 256;
                     }
+            foreach (var (x, low, z, h) in Posts(At, lows, levelled: true)) tops[(x, z)] = (low + 1 + h) * 256;
             return tops;
         }
         foreach (var (x, low, z) in LevelCells(At, lows)) tops[(x, z)] = (low + 1) * 256;
+        foreach (var (x, low, z, h) in Posts(At, lows, levelled: false)) tops[(x, z)] = (low + 1 + h) * 256;
         return tops;
     }
 
@@ -309,6 +339,18 @@ internal static class TempleOfBuDrive
     private static int Level(GridCells g, int[] lows)
     {
         var levelled = 0;
+        // (the switches' posts first, lifted a layer from the top down, the floor's tile under them)
+        foreach (var (x, low, z, h) in Posts(g.Now, lows, levelled: false).ToList())
+        {
+            for (var k = h - 1; k >= 0; k--)
+            {
+                var p = g.Now(x, low + 1 + k, z);
+                g.Set(x, low + 2 + k, z, p.Block, p.Pos);
+            }
+            var floor = g.Now(x, low, z);
+            g.Set(x, low + 1, z, floor.Block, floor.Pos);
+            levelled++;
+        }
         foreach (var (x, low, z) in LevelCells(g.Now, lows).ToList())
         {
             var f = g.Now(x, low, z);
