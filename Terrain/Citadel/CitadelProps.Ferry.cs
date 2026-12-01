@@ -21,6 +21,12 @@ internal static partial class CitadelProps
     // along it from 1,800, the quay's gangway laid twice as wide: the user, 2026-11-20, "perhaps making the boat a little bigger also")
     public const int FerryDeck = 746, FerryHalfWide = 1450, FerryHalfLong = 2700, FerryHouseFrom = 1450, FerryRamp = 700;
     private const int FerryRampLong = 2600, FerryRampAt = -500;
+    // (Citadel's ferry's ramps under the pier's planks, as wide as they are: the planks -- CITADEL.OBL's decor 55, CITABAU.OBL's 85, the game's
+    // set and ours beside it to the west, RaceTrackIsland's CopyDecors -- lie x 6,685-8,730 to z 20,987, the ferry berthed with its middle at
+    // x 9,040, z 23,168, turned a quarter (its own z along world x): its ramp was 1,300 either side of x 8,540, 555 short of the planks'
+    // west end and 1,110 past their east one -- the user, 2026-12-01, "the ferry grey access flap doesn't line up with the brown dock fully"
+    // (Citabau's quay; Citadel's the same). Its pier side's ramp reaching the planks' end, 31 further.)
+    private const int CitadelRampAt = 7707 - 9040, CitadelRampLong = 8730 - 6685, CitadelRampReach = 23168 - FerryHalfWide - 20987;
     // (the rails and the wheelhouse light greys, 54 and 55 -- the greys' row, 48-63, of Citadel's palette (RESS.HQR 27), with room for the
     // light's steps: 14 and 15, the palette's first row, aren't a ramp -- lit, Software drew the wheelhouse pink and OpenGL purple; at 48
     // both drew it black, 2026-11-19)
@@ -29,9 +35,9 @@ internal static partial class CitadelProps
     // (no box: the car drives onto its deck -- the deck is the car's floor, RACEMOD.CPP car_ferry= -- not into an actor's box)
     public static short[]? FerryBox(int generic) => generic is CarFerry or CarFerryTall ? new short[] { -1, 0, -1, 1, 1, 1 } : null;
 
-    public static Body BuildCarFerry(byte[] header) => FerryBody(header, "the car ferry", FerryDeck, FerryRamp);
+    public static Body BuildCarFerry(byte[] header) => FerryBody(header, "the car ferry", FerryDeck, CitadelRampReach, CitadelRampAt, CitadelRampLong);
     public static Body BuildCarFerryTall(byte[] header) => FerryBody(header, "the car ferry, at the Desert's quay", FerryDeckTall, FerryRampTall);
-    private static Body FerryBody(byte[] header, string name, int FerryDeck, int rampPlus)
+    private static Body FerryBody(byte[] header, string name, int FerryDeck, int rampPlus, int rampAt = FerryRampAt, int rampLong = FerryRampLong)
     {
         var m = new CarMesh(name, new[] { -1 });
         m.Light = 0.8f;
@@ -47,7 +53,7 @@ internal static partial class CitadelProps
         foreach (var side in new[] { 1, -1 })
         {
             var ramp = side > 0 ? rampPlus : FerryRamp;
-            m.Box(0, new Vector3(side * (FerryHalfWide + ramp / 2f), FerryDeck - 20, FerryRampAt), new Vector3(ramp, 30, FerryRampLong), FerryRampColour);
+            m.Box(0, new Vector3(side * (FerryHalfWide + ramp / 2f), FerryDeck - 20, rampAt), new Vector3(ramp, 30, rampLong), FerryRampColour);
         }
         // the stern's rail (the car driven on across the deck, not off its end)
         m.Box(0, new Vector3(0, FerryDeck + 160, -FerryHalfLong + 40), new Vector3(2 * FerryHalfWide - 80, 40, 40), FerryRail);
