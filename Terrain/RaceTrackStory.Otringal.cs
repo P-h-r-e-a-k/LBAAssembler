@@ -61,6 +61,9 @@ internal static partial class RaceTrackStory
         PassOffer, PassYes, PassNo, PassSold, PassHeld,
         // (the pool's attendant, by the steps' foot: who hasn't a pass is put out of the water by him)
         AttendantRefuse, AttendantEnjoy,
+        // (the prison exit's blue robot, back on guard by the bowling alley's lift: its lines, kept together here at the end --
+        // RaceTrackStory.OtringalRobot.cs, 2026-12-01)
+        RobotHalt,
     }
     private static readonly string[][] OtringalLines =
     {
@@ -848,6 +851,16 @@ internal static partial class RaceTrackStory
             "Buona nuotata, signore! Attento alla parte profonda.",
             "Bom banho, senhor! Cuidado com a parte funda.",
         },
+        // (the prison exit's blue robot's -- RaceTrackStory.OtringalRobot.cs)
+        new[]
+        {
+            "Halt! Restricted area. This unit guards the hidden lif-- bzzt! There is nothing hidden here. Move along, citizen.",
+            "Halte ! Zone interdite. Cette unité garde l'ascenseur cach-- bzzt ! Il n'y a rien de caché ici. Circulez, citoyen.",
+            "Halt! Sperrgebiet. Diese Einheit bewacht den geheimen Aufz-- bzzt! Hier ist nichts versteckt. Weitergehen, Bürger.",
+            "¡Alto! Zona restringida. Esta unidad vigila el ascensor secre-- ¡bzzt! Aquí no hay nada escondido. Circule, ciudadano.",
+            "Alt! Zona riservata. Questa unità sorveglia l'ascensore segre-- bzzt! Qui non c'è niente di nascosto. Circolare, cittadino.",
+            "Alto! Área restrita. Esta unidade guarda o elevador secre-- bzzt! Não há nada escondido aqui. Circule, cidadão.",
+        },
     };
 
     // The nearest place to an island cell clear of every road of a track by `clear` cells, on its ground: searched outward ring by ring
@@ -1065,6 +1078,8 @@ void comportement_1()
         // the bowling alley's lift in the prison exit's platform (BowlingAlley: scene 393 below it)
         if (b.Store.SceneExists(BowlingAlley.Outside) && b.Store.SceneExists(BowlingAlley.Scene))
             b.Edit(BowlingAlley.Outside, "the hidden bowling alley's lift in the prison exit's platform", BowlingAlley.OutsideLift);
+        // ... and the blue robot guarding it, back on its rounds, harmless (RaceTrackStory.OtringalRobot.cs)
+        PrisonExitRobot(b, Say(OtringalLine.RobotHalt));
 
         // the gazogem seller in the Lower City: sold out to a fellow in a black car (IslandRetell's 245), and that's all -- not the game's
         // arrow to the Francos' refinery, nor its variable 123, which puts "The island of the Francos" on the taxis' list (the sweep of

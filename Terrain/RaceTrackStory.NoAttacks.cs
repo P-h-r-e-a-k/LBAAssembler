@@ -316,7 +316,8 @@ internal static partial class RaceTrackStory
             new(88, 6, 199, "the policeman on the patrol car doesn't fire at Twinsen", Never("if", "3000 > distance(0) || (3 != comportement_hero() && 6000 > distance(0))")),
             new(88, 11, 51, "the Upper City's policeman with a gun (the Fragment's hunt) gone", gone),
             new(89, 17, 51, "the Lower City's policeman with a gun (the Fragment's hunt) gone", gone),
-            new(90, 7, 105, "the prison exit's robot guard gone", gone),
+            // (the prison exit's robot guard, entity 105, gone here till 2026-12-01; now back on its rounds by the bowling alley's lift with a
+            // script of its own that harms no one -- RaceTrackStory.OtringalRobot.cs, from Otringal's story, before this runs)
             new(90, 5, 49, "the prison exit's spike guard gone from chapter 5", Change("if (6 <= chapter())", "if (4 < chapter())")),
             new(90, 6, 49, "the prison exit's second spike guard gone from chapter 5", Change("if (6 <= chapter())", "if (4 < chapter())")),
             new(90, 4, 32, "the prison exit's dog doesn't chase Twinsen, bumped into or hit", Change("0 == hit_by() || 0 == col()", Off, all: true)),

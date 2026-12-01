@@ -32,11 +32,13 @@ internal static class BowlingAlley
     // (7,9)'s cells x 24-30, z 37-43), not of its zone, 2.5 cells off -- the user stood on the square's middle, 2026-11-15: "Twinsen still
     // can't activate it from where he's currently standing" (14314, 21187)
     public const int PadX = 14080, PadY = 3900, PadZ = 20736;
-    // (taken by walking onto it, within PadReach of its middle: no scenario zone, the platform's own -- zone 33 -- keeps the creature on it
-    // calm while Twinsen stands on it (its script chases him once he is out of it). PadSettle: scene 90's cell variable counting the
-    // helper's first frames.)
+    // (taken by walking onto it, within PadReach of its middle: no scenario zone, the platform's own -- zone 33 -- kept the creature on it
+    // calm while Twinsen stood on it (the game's script chased him once he was out of it; since 2026-12-01 the robot is back, harmless,
+    // and has a scenario zone of the pad's own to keep its word off the lift's Action: RaceTrackStory.OtringalRobot.cs). PadSettle:
+    // scene 90's cell variable counting the helper's first frames.)
     // (Action within PadReach of the square's middle: the square, the user, 2026-11-15: "needs to be this square, and only this square")
-    private const int PadReach = 500, PadSettle = 20;
+    internal const int PadReach = 500;
+    private const int PadSettle = 20;
     // (the lift's foot: its four plates in the room's south-east corner, BowlingRoom)
     private const int FootX = 52, FootZ = 43;
     private const int LiftZone = 70, ShaftZone = 77, ArrivalZone = 76, LiftSwitch = 7;
