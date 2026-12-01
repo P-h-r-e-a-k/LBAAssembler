@@ -352,12 +352,13 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "No touch the Boss!",
-            "Pas toucher le Patron !",
-            "Nicht Boss anfassen!",
-            "¡No tocar al Jefe!",
-            "Non toccare il Capo!",
-            "Não tocar no Chefe!",
+            // (said properly -- the user, 2026-12-01: "No touch the boss" is "terrible grammar")
+            "Hands off the Boss, pal. Nobody touches the Boss.",
+            "Bas les pattes, mon vieux. Personne ne touche au Patron.",
+            "Finger weg vom Boss, Freundchen. Niemand fasst den Boss an.",
+            "Las manos quietas, amigo. Nadie toca al Jefe.",
+            "Giù le mani dal Capo, amico. Nessuno tocca il Capo.",
+            "Tira as mãos do Chefe, amigo. Ninguém toca no Chefe.",
         },
         new[]
         {

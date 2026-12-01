@@ -336,12 +336,13 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Back to the track, then, for a few more laps. Best race I've lost in years.",
-            "Je retourne sur le circuit, alors, pour quelques tours de plus. La plus belle course que j'aie perdue depuis des années.",
-            "Dann zurück auf die Strecke, für ein paar Runden mehr. Das beste Rennen, das ich seit Jahren verloren habe.",
-            "Entonces vuelvo a la pista, a dar unas cuantas vueltas más. La mejor carrera que he perdido en años.",
-            "Allora torno in pista, per qualche altro giro. La gara più bella che abbia perso da anni.",
-            "Então volto para a pista, para mais umas voltas. A melhor corrida que perdi em anos.",
+            // (he never raced Twinsen: it was his best time that was beaten -- the user, 2026-12-01)
+            "Well, I'm going back to the track. I need to try to beat Twinsen's time.",
+            "Bon, je retourne sur le circuit. Il faut que j'essaie de battre le temps de Twinsen.",
+            "Na, ich gehe zurück auf die Strecke. Ich muss versuchen, Twinsens Zeit zu schlagen.",
+            "Bueno, vuelvo a la pista. Tengo que intentar batir el tiempo de Twinsen.",
+            "Be', torno in pista. Devo provare a battere il tempo di Twinsen.",
+            "Bem, vou voltar para a pista. Tenho de tentar bater o tempo do Twinsen.",
         },
         new[]
         {
