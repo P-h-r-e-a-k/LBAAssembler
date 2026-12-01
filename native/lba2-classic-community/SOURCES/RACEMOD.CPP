@@ -21731,6 +21731,8 @@ static void PostcardsFrame(S32 now) {
 // or a spare (the rest the second) as the game scores them, the scores of the pin game with six for ten. Its lane's scripts wait (var_cube
 // BOWLMAP's); the other lane's bowlers bowl on. The game ended, the menu comes after a few seconds; the best score of the bowler is kept by RACEGAME.CPP.
 #define BOWL_PINS 6
+#define BOWL_WAIT_DX -1900                // a bowler waiting his turn: beside the approach (BowlingAlley's `wait` point)
+#define BOWL_WAIT_DZ 2200
 static void HudCentred(S32 w, S32 y, const char *text, int up);
 static void HudLine(S32 x, S32 y, const char *text, int align);
 static void PkParse(const char *v) {
@@ -23548,6 +23550,18 @@ static void BowlFrame(S32 now) {
         s_bowlBest = RaceGame_BowlingBest(s_bowlGame, -1);
         BowlSay(now, "Left and Right to aim, Space to throw");
         Log_Info("[racemod] bowling: the game starts, %s on lane %d", me->Name, (int)me->Lane);
+    }
+    // (the lane's other bowler sits the game out where he waits his turn, beside the approach -- LBA Assembler's BowlingAlley: (lane - 1,900,
+    // foul line + 2,200) -- standing still, no longer walking up to throw as the lane's lever turns: he stood on the player's spot at the
+    // line, the two one on the other, the user, 2026-11-30: "we should make sure only the NPC the player selects is standing to bowl")
+    for (int i = 0; i < s_bwN; i++) {
+        const int a = s_bw[i].Actor;
+        if (i == s_bowlGame || s_bw[i].Lane != me->Lane || a <= 0 || a >= NbObjets) continue;
+        T_OBJET *o = &ListObjet[a];
+        o->Move = NO_MOVE;
+        o->Obj.X = ln->Cx + BOWL_WAIT_DX; o->Obj.Z = ln->FoulZ + BOWL_WAIT_DZ; o->Obj.Y = s_blFloor; o->Obj.Beta = 2048;
+        o->WorkFlags &= ~FALLING;
+        if (o->GenAnim != 0) InitAnim(0, ANIM_REPEAT, (U8)a);
     }
     // (Twinsen's own body away: he is the bowler, the camera on him)
     hero->Flags |= INVISIBLE | NO_SHADOW;
