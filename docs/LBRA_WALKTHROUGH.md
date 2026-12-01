@@ -79,11 +79,16 @@ If he didn't: **Zoe:** "You were shouting in your sleep. Something about a big m
 
 **Zoe:** "Twinsen, I am sick of all this rain! Go and find the Weather Wizard and get him to fix it!"
 
-**Zoe:** "Oh, and you left your driving gloves on the seat of your car again, under the carport. I've told you before not to leave
-them there! This morning they were gone. Somebody's been light-fingered again."
+Talking to Zoe again, the same. Nothing is said of the driving gloves until Twinsen has been told he needs them to drive a lap (Raph,
+Mr. Paul, Flick, or the start line driven up to without them). Then, asking her (at home, in the yard or at the start line):
+**Twinsen:** "Zoe, have you seen my driving gloves? I need them to drive a lap." **Zoe:** "You probably left them in your car again,
+under the carport. And if they're not in there, then they've been stolen! I warned you that would happen." Asked again: **Zoe:** "Tell
+me, Twinsen, have you found your gloves yet?" **Twinsen:** "Not yet. But I'll find whoever took them."
 
-Talking to Zoe again: **Zoe:** "Tell me, Twinsen, have you found your gloves yet?" **Twinsen:** "Not yet. But I'll find whoever took
-them."
+At the carport, once told: **Twinsen:** "My car's ready to go. Now, where are my driving gloves?" -- gone. From then on (Zoe's word,
+the empty car or Tim's) he asks everyone "Have you seen a thief with a pair of driving gloves?", and they answer of the thief. Before
+that, his opening lines are "Hi, do you know where the Weather Wizard is?", then "Hi, do you know where I can find Raph?", and once
+told, "Hi, do you know where I can find some racing gloves?".
 
 **2. The Weather Wizard's tent.** Twinsen goes out of the house. Zoe comes out after him:
 
@@ -121,11 +126,12 @@ With his gloves back: **Flick:** "Gloves on, I see. Drive up to the line wheneve
 
 Zoe stands a little way along the track from Raph's parking place, watching:
 
-**Zoe:** "Raph's been lapping since breakfast, rain or no rain. Get your gloves back, Twinsen, and show him how it's done!"
+**Zoe:** "Raph's been lapping since breakfast, rain or no rain. Go on, Twinsen, show him how it's done!" (Asked for his gloves once he's been told he needs them: as at home.)
 
 With the gloves: **Zoe:** "Gloves on? Then go and beat his time! I'll be watching from right here."
 
 **4. Where the Tavern stood.** All that's left of the Tavern is its doorstep. Tim the waiter stands on it in the rain, holding a tray.
+(Before Twinsen has been told he needs gloves, only the car park, then the mayor's ban on drink.)
 
 **Tim:** "Twenty years I served drinks here, Twinsen, and now look: a car park. They needed the room for the track, they said."
 

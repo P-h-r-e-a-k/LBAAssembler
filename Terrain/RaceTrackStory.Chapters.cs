@@ -53,6 +53,12 @@ internal static partial class RaceTrackStory
     // Q_THIEF: 1 Zoe has told, 2 Tim has told, 3 the thief down the hatch, 4 cornered in the sewers, 5 the gloves back (and the umbrella
     // found), 6 the umbrella given back to Tim
     public const int QThief = 213, ThiefTold = 1, TimTold = 2, ThiefDown = 3, ThiefCornered = 4, GlovesBack = 5, UmbrellaBack = 6;
+    // Q_GLOVES (chapter 1, the user, 2026-11-30: "remove the references to Twinsen's driving gloves until he realises he needs them"):
+    // 1 told he needs driving gloves to drive a lap -- Raph's deal, Mr. Paul, Flick, the start line's gate driven up to without them; 2 he
+    // knows they're gone -- Zoe's "you probably left them in your car again", the empty car at the carport, Tim's fellow with the gloves
+    // (Q_THIEF 1 at least: the thief on the quay); 3 the gloves back. The game's people's questions and answers of the thief -- the game's
+    // own about Raph the lighthouse keeper, on var 51 1 -- are on 2 (ThiefHunt); nothing of the gloves before 1
+    public const int QGloves = 334, GlovesNeeded = 1, GlovesGone = 2, GlovesFound = 3;
     // Q_LUCCAR: 1 Zoe's word at the door read (no longer said, 2026-11-09), 2 Luc has told, 3 the tyre traded for after he told, 4 the wheel fitted (the town circuit's
     // gate)
     public const int QLucCar = 214, LucWord = 1, LucTold = 2, WheelFound = 3, WheelFitted = 4;
@@ -194,6 +200,8 @@ internal static partial class RaceTrackStory
         // needs to throw his ball through it to unlock the door, let's give Miss. Bloop a line about the door is stuck as some hoodlum
         // threw a ball through it")
         BloopStuckDoor,
+        // (Twinsen asks Zoe for his driving gloves once he's been told he needs them -- the user, 2026-11-30)
+        TwinsenGlovesZoe,
     }
     private static readonly string[][] ChapterLines =
     {
@@ -215,14 +223,17 @@ internal static partial class RaceTrackStory
             "Gridavi nel sonno. Qualcosa su un uomo grosso in una macchina grossa.",
             "Estavas a gritar a dormir. Qualquer coisa sobre um homem grande num carro grande.",
         },
+        // (her answer once he asks for his gloves, told he needs them -- no longer in her opening: the user, 2026-11-30, "If Twinsen asks Zoe
+        // about his driving gloves once he realises he needs them then Zoe should tell him that he probably left them in his car again and if
+        // they weren't in there then they've been stolen and she warned him that would happen")
         new[]
         {
-            "Oh, and you left your driving gloves on the seat of your car again, under the carport. I've told you before not to leave them there! This morning they were gone. Somebody's been light-fingered again.",
-            "Ah, et tu as encore laissé tes gants de pilote sur le siège de ta voiture, sous l'abri. Je te l'ai déjà dit, ne les laisse pas là ! Ce matin, ils avaient disparu. Quelqu'un a encore eu les doigts crochus.",
-            "Ach, und du hast deine Fahrhandschuhe schon wieder auf dem Sitz deines Wagens liegen lassen, unterm Carport. Ich hab's dir doch schon mal gesagt, lass sie da nicht liegen! Heute Morgen waren sie weg. Da hat wieder jemand lange Finger gemacht.",
-            "Ah, y otra vez te dejaste los guantes de conducir en el asiento del coche, bajo el cobertizo. ¡Ya te lo he dicho, no los dejes ahí! Esta mañana habían desaparecido. Alguien ha vuelto a tener la mano larga.",
-            "Ah, e hai di nuovo lasciato i guanti da guida sul sedile della macchina, sotto la tettoia. Te l'ho già detto, non lasciarli lì! Stamattina erano spariti. Qualcuno ha di nuovo le mani lunghe.",
-            "Ah, e voltaste a deixar as tuas luvas de condução no banco do carro, debaixo do telheiro. Já te disse para não as deixares lá! Esta manhã tinham desaparecido. Alguém voltou a ter mão leve.",
+            "You probably left them in your car again, under the carport. And if they're not in there, then they've been stolen! I warned you that would happen.",
+            "Tu les as sûrement encore laissés dans ta voiture, sous l'abri. Et s'ils n'y sont pas, c'est qu'on te les a volés ! Je t'avais prévenu que ça arriverait.",
+            "Die hast du bestimmt wieder im Wagen liegen lassen, unterm Carport. Und wenn sie da nicht sind, dann hat sie jemand gestohlen! Ich hab dich ja gewarnt, dass das passiert.",
+            "Seguro que te los has vuelto a dejar en el coche, bajo el cobertizo. ¡Y si no están ahí, es que te los han robado! Ya te avisé de que pasaría.",
+            "Li avrai di nuovo lasciati in macchina, sotto la tettoia. E se non sono lì, vuol dire che te li hanno rubati! Te l'avevo detto che sarebbe successo.",
+            "Deves tê-las deixado outra vez no carro, debaixo do telheiro. E se não estiverem lá, é porque tas roubaram! Eu avisei-te que isso ia acontecer.",
         },
         new[]
         {
@@ -1089,6 +1100,16 @@ internal static partial class RaceTrackStory
             "Badate però, la sala di sicurezza di sopra è chiusa. La porta è bloccata da quando un teppista ha tirato una palla attraverso il vetro!",
             "Mas atenção, a sala de segurança lá em cima está fechada. A porta está encravada desde que um vândalo atirou uma bola pelo vidro!",
         },
+        // (Twinsen to Zoe, once he's been told he needs his driving gloves to drive a lap -- her answer is ZoeGloves)
+        new[]
+        {
+            "Zoe, have you seen my driving gloves? I need them to drive a lap.",
+            "Zoé, tu n'as pas vu mes gants de pilote ? Il me les faut pour faire un tour de circuit.",
+            "Zoe, hast du meine Fahrhandschuhe gesehen? Ich brauche sie, um eine Runde zu fahren.",
+            "Zoe, ¿has visto mis guantes de conducir? Los necesito para dar una vuelta al circuito.",
+            "Zoe, hai visto i miei guanti da guida? Mi servono per fare un giro di pista.",
+            "Zoe, viste as minhas luvas de condução? Preciso delas para dar uma volta à pista.",
+        },
     };
 
     // Citadel Island's lines added later (after the darts players': CitadelLaterId), so that none before them move
@@ -1652,15 +1673,22 @@ void comportement_1()
     // thief gives the umbrella back in the sewers (Q_THIEF 5) and never moves var 57, so caught first, the theft played after it. The
     // user, 2026-11-07: "it's possible to find the customer's umbrella before it's stolen" (in the sewers). Now the exchange and the
     // theft are for while the thief is still out there (Q_THIEF under GlovesBack): Tim has already told of the umbrella he snatched there.
+    // (and since 2026-11-30 only once he knows his gloves are gone, Q_GLOVES 2: "Somebody stole my driving gloves" was his first word to the
+    // pharmacist before anyone had told him he needed them -- the user, "remove the references to Twinsen's driving gloves until he realises
+    // he needs them". Before, his hello and her own line; the theft waits for then)
     private static void PharmacyAfterThief(StoryParts p) => p.Edit(Pharmacy, "the pharmacy: the gloves and the umbrella's exchange, and the theft, only while the thief is still out there", _ => scripts =>
     {
         var hero = scripts.GetText(0, ScriptKind.Life);
         var still = $"{GlovesBack} > var_game({QThief})";
+        var hunting = $"{GlovesGone} == var_game({QGloves})";
         var n = Regex.Matches(hero, @"if \(3 > var_game\(57\)\)").Count;
         if (n < 2) throw new NotTheGames("the pharmacy's exchange");
-        hero = Regex.Replace(hero, @"if \(3 > var_game\(57\)\)", $"if (3 > var_game(57) && {still})");
-        hero = Loose(hero, "if (20 == l_track_obj(6) || 102 == l_track_obj(6))", $"if ((20 == l_track_obj(6) || 102 == l_track_obj(6)) && {still})");
+        hero = Regex.Replace(hero, @"if \(3 > var_game\(57\)\)", $"if (3 > var_game(57) && {hunting})");
+        hero = Loose(hero, "if (20 == l_track_obj(6) || 102 == l_track_obj(6))", $"if ((20 == l_track_obj(6) || 102 == l_track_obj(6)) && {hunting})");
         scripts.SetText(0, ScriptKind.Life, hero);
+        scripts.SetText(Pharmacist, ScriptKind.Life, Loose(scripts.GetText(Pharmacist, ScriptKind.Life),
+            "if (0 == var_game(57))\n{\nmessage(246);\nset_var_cube(3, 1);\nclr_holo_pos(22);\nset_dir_obj(6, MOVE_FOLLOW, 0);\nset_comportement_obj(6, comportement_3);\nset_track_obj(6, label_30);\nset_comportement(comportement_3);\n}",
+            $"if (0 == var_game(57))\n{{\nif ({hunting})\n{{\nmessage(246);\nset_var_cube(3, 1);\nclr_holo_pos(22);\nset_dir_obj(6, MOVE_FOLLOW, 0);\nset_comportement_obj(6, comportement_3);\nset_track_obj(6, label_30);\nset_comportement(comportement_3);\n}}\n}}"));
         // (and the thief caught before the theft has played here -- var 57 still 0 -- the story's theft has happened all the same, Tim told
         // of it: the umbrella gone from its stand by the door (the sprite, actor 2), the game's customer and the thief not here -- her copy,
         // PharmacyCustomer, in her place to take it back. The user, 2026-11-20: "if twinsen gets the umbrella from the thief and returns to
@@ -1915,8 +1943,30 @@ void comportement_1()
         Gate(Attic, Transmitter, "the attic's transmitter: Baldino's call in chapter 2 only, no arrow to his house",
             "if (3 > chapter() && 0 == var_game(26) && 2 < var_game(51))\n{\nmessage(31);\nset_holo_pos(38);",
             "if (2 == chapter() && 0 == var_game(26) && 2 < var_game(51))\n{\nmessage(31);");
-        Gate(OpeningScene, Zoe, "Zoe's \"found your gloves yet?\": no arrow to the pharmacy",
-            "message_obj(0, 303);\nset_holo_pos(22);", "message_obj(0, 303);");
+        // (Zoe, talked to at home or in the yard: the gloves only once he's been told he needs them -- his question, and where they'll be: in
+        // his car, or stolen; then "found your gloves yet?" -- the user, 2026-11-30, "If Twinsen asks Zoe about his driving gloves once he
+        // realises he needs them then Zoe should tell him that he probably left them in his car again and if they weren't in there then
+        // they've been stolen and she warned him that would happen". Before, her word to see the Wizard; in the yard, off to watch the
+        // practice, the game's own 212)
+        var asked = $@"if ({GlovesNeeded} == var_game({QGloves}) && 0 == var_game({GlovesSlot}))
+{{
+message_obj(0, {p.Say(ChapterLine.TwinsenGlovesZoe)});
+message({p.Say(ChapterLine.ZoeGloves)});
+set_var_game({QGloves}, {GlovesGone});
+if (0 == var_game({QThief}))
+{{
+set_var_game({QThief}, {ThiefTold});
+}}
+}}
+else if ({GlovesGone} == var_game({QGloves}))
+{{
+message(916);
+message_obj(0, 303);";
+        Gate(OpeningScene, Zoe, "Zoe at home: his gloves asked for once he's been told he needs them (no arrow to the pharmacy); else the Wizard",
+            "message(916);\nmessage_obj(0, 303);\nset_holo_pos(22);", $"{asked}\n}}\nelse\n{{\nmessage({p.Said(Line.Zoe)});\n}}");
+        Gate(CarScene, YardZoe, "the yard's Zoe in chapter 1: his gloves asked for once he's been told he needs them; else off to watch the practice",
+            "if (1 == var_game(51))\n{\nmessage(702);\n}\nif (3 == var_game(57))\n{\nmessage(916);\nmessage_obj(0, 540);\n}\nif (1 != var_game(51) && 3 != var_game(57))\n{\nmessage(916);\nmessage_obj(0, 303);\n}",
+            $"{asked}\nmessage(702);\n}}\nelse\n{{\nmessage(212);\n}}");
         Gate(WizardTentOutside, MushroomMan, "the mushroom man, the race won: the race, not the Esmers",
             "default:\nmessage(343);", $"default:\nmessage({p.Say(ChapterLine.MushroomWon)});");
         Gate(CarScene, DinoFlyActor, "the Dino-Fly: the storm in chapter 1, the sunshine in chapter 2",
@@ -1933,7 +1983,100 @@ void comportement_1()
             }}
         }}");
         DinoFlyFlights(p);
+        ThiefHunt(p);
     }
+
+    // The game's own round of questions in the storm -- Twinsen's "Do you know where I can find Raph the lighthouse keeper?" to everyone,
+    // and their answers, while var 51 is 1 (from the Wizard's word till Raph is found) -- is the thief's in the story: IslandRetell.Citadel
+    // retells his question "Have you seen a thief with a pair of driving gloves?" and their answers "A thief? ...". Since 2026-11-30 it is
+    // asked only once he knows his gloves are gone (Q_GLOVES 2), not from the Wizard's word on, before anyone had told him he needed them
+    // (the user: "remove the references to Twinsen's driving gloves until he realises he needs them"). Every one of the island's scripts
+    // that says one of those lines on var 51 1 says it on Q_GLOVES 2 instead: an if's (`if (1 == var_game(51))` whose block first says one),
+    // the decompiler's unstructured IF's, and a switch on var 51 whose case 1 says one (that line said before the switch on Q_GLOVES 2, case
+    // 1 joined to case 0's). With var 51 1 now the Wizard's word only, they say their own lines of the day then.
+    private static void ThiefHunt(StoryParts p)
+    {
+        var thief = IslandRetell.Citadel.Where(l => Regex.IsMatch(l.Words[0], @"\b(thief|gloves?)\b", RegexOptions.IgnoreCase)).Select(l => l.Retail).ToHashSet();
+        var hunt = $"{GlovesGone} == var_game({QGloves})";
+        var said = @"(?:message|message_obj|add_message)\((?:\d+,\s*)?(\d+)\);";
+        var asks = new Regex(@"if \(1 == var_game\(51\)\)(?=\s*\{(?:\s*[a-z_]+\([^;{}]*\);)*?\s*" + said + ")");
+        var low = new Regex(@"IF\(1 == var_game\(51\), (L\d+)\);(?=\s*" + said + ")");
+        string Hunted(string life, out int n)
+        {
+            var count = 0;
+            life = asks.Replace(life, m => thief.Contains(int.Parse(m.Groups[1].Value)) ? $"if ({hunt})" : m.Value);
+            count += Regex.Matches(life, Regex.Escape($"if ({hunt})")).Count;
+            life = low.Replace(life, m => thief.Contains(int.Parse(m.Groups[2].Value)) ? $"IF({hunt}, {m.Groups[1].Value});" : m.Value);
+            // (a switch on var 51: its case 1's line before it, on Q_GLOVES 2; case 1 with case 0's lines, the day's)
+            for (var at = life.IndexOf("switch (var_game(51))", StringComparison.Ordinal); at >= 0; at = life.IndexOf("switch (var_game(51))", at + 1, StringComparison.Ordinal))
+            {
+                var open = life.IndexOf('{', at);
+                int depth = 0, close = -1;
+                for (var i = open; i < life.Length && close < 0; i++)
+                    if (life[i] == '{') depth++;
+                    else if (life[i] == '}' && --depth == 0) close = i;
+                if (close < 0) break;
+                var body = life[(open + 1)..close];
+                var one = Regex.Match(body, @"case 1:\s*" + said + @"\s*break;");
+                if (!one.Success || !thief.Contains(int.Parse(one.Groups[1].Value))) continue;
+                body = body.Remove(one.Index, one.Length);
+                var zero = Regex.Match(body, @"case 0:");
+                if (zero.Success) body = body.Insert(zero.Index, "case 1:\n");
+                var before = $"if ({hunt})\n{{\nmessage({one.Groups[1].Value});\n}}\n";
+                life = life[..at] + before + life[at..(open + 1)] + body + life[close..];
+                at += before.Length;
+                count++;
+            }
+            n = count + Regex.Matches(life, Regex.Escape($"IF({hunt},")).Count;
+            // (and the same person's other tests of that time, "not then" -- the hello said again, Miss Bloop's "Still here?" -- with it)
+            if (n > 0) life = life.Replace("1 != var_game(51)", $"{GlovesGone} != var_game({QGloves})");
+            return life;
+        }
+        for (var scene = 0; scene < p.Originals.SceneCount; scene++)
+        {
+            if (!p.Originals.SceneExists(scene)) continue;
+            SceneModel original;
+            try { original = p.Originals.Load(scene); } catch (Exception e) when (e is InvalidDataException or IOException) { continue; }
+            if (original.Island != 0) continue;
+            var lives = SceneScripts.Load(SceneSerializer.Write(original), scene);
+            var actors = Enumerable.Range(0, lives.ActorCount).Where(a =>
+            {
+                try { var life = lives.GetText(a, ScriptKind.Life); return life.Contains("var_game(51)") && Regex.Matches(life, said).Any(m => thief.Contains(int.Parse(m.Groups[1].Value))); }
+                catch (InvalidOperationException) { return false; }
+            }).ToList();
+            if (actors.Count == 0) continue;
+            p.Edit(scene, $"the thief's questions and answers (the game's of Raph on var 51 1) on Q_GLOVES {GlovesGone}, once he knows his gloves are gone", _ => scripts =>
+            {
+                var done = new List<string>();
+                for (var a = 0; a < scripts.ActorCount; a++)
+                {
+                    string life;
+                    try { life = scripts.GetText(a, ScriptKind.Life); } catch (InvalidOperationException) { continue; }
+                    if (!life.Contains("var_game(51)")) continue;
+                    var now = Hunted(life, out var n);
+                    if (now == life) continue;
+                    scripts.SetText(a, ScriptKind.Life, now);
+                    done.Add($"{a} ({n})");
+                }
+                p.Log.Add($"scene {scene}: the thief's round on Q_GLOVES {GlovesGone} -- actors {string.Join(", ", done)}");
+            });
+        }
+        // (the harbour's man by the quay, a switch the decompiler leaves unstructured: his case 1, "A thief? He ran along the quay", said
+        // before it on Q_GLOVES 2 and case 1 his race track line -- its own edit, so the scene's others stand if this doesn't compile)
+        foreach (var (scene, actor) in new[] { (Harbour, HarbourMan), (DemoHarbour, HarbourMan) })
+            p.Edit(scene, $"the harbour's man: \"A thief? He ran along the quay\" on Q_GLOVES {GlovesGone}, his race track line on var 51 1", _ => scripts =>
+            {
+                var life = scripts.GetText(actor, ScriptKind.Life);
+                if (life.Contains($"IF({hunt}, L90);")) return;
+                var sw = Regex.Match(life, @"SWITCH\(var_game\(51\)\);");
+                var one = Regex.Match(life, @"CASE\(1, (L\d+)\);\s*message\(300\);");
+                if (!sw.Success || !one.Success) throw new NotTheGames("the harbour man's switch");
+                life = life[..one.Index] + $"CASE(1, {one.Groups[1].Value});\nmessage(299);" + life[(one.Index + one.Length)..];
+                life = life[..sw.Index] + $"IF({hunt}, L90);\nmessage(300);\nL90:\n" + life[sw.Index..];
+                scripts.SetText(actor, ScriptKind.Life, life);
+            });
+    }
+    private const int HarbourMan = 2, DemoHarbour = 197;
 
     // The Dino-Fly flies once the rain has cleared and the town circuit is won (the user, 2026-11-20: "After the rain has cleared and Twinsen
     // has won the citabau.ile race let's have him be able to fly on dinofly"): its own flights, the game's, from the yard (49) to the Desert's
@@ -2619,6 +2762,7 @@ void comportement_1()
             found_object({Umbrella});
             set_var_game({Umbrella}, 1);
             set_var_game({QThief}, {GlovesBack});
+            set_var_game({QGloves}, {GlovesFound});
             set_change_cube({LadderSwitch}, 1);
             clr_holo_pos({HarbourPos});
             suicide();
@@ -2666,11 +2810,27 @@ void comportement_1()
                 set_var_game({DayVar}, {Tired});
                 {goesHome}
             }}
+            else if ({GlovesNeeded} > var_game({QGloves}))
+            {{
+                if (0 == var_cube({Once4}))
+                {{
+                    set_var_cube({Once4}, 1);
+                    message({p.Say(ChapterLine.TimCarPark)});
+                }}
+                else
+                {{
+                    message({p.Say(ChapterLine.TimBan)});
+                }}
+            }}
             else if ({TimTold} > var_game({QThief}))
             {{
                 message({p.Say(ChapterLine.TimCarPark)});
                 message({p.Say(ChapterLine.TimThief)});
                 set_var_game({QThief}, {TimTold});
+                if ({GlovesGone} > var_game({QGloves}))
+                {{
+                    set_var_game({QGloves}, {GlovesGone});
+                }}
                 set_holo_pos({HarbourPos});
             }}
             else if ({GlovesBack} > var_game({QThief}))
@@ -2717,6 +2877,10 @@ void comportement_2()
         Marshal(p, p.Storm, "2 > chapter()", $@"            if (0 == var_game({GlovesSlot}))
             {{
                 message({p.Say(ChapterLine.FlickStorm)});
+                if ({GlovesNeeded} > var_game({QGloves}))
+                {{
+                    set_var_game({QGloves}, {GlovesNeeded});
+                }}
             }}
             else if (0 == var_game({BeatVar}))
             {{

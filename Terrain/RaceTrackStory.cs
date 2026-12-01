@@ -789,7 +789,8 @@ void comportement_1()
             var arrow = zoe.IndexOf("set_holo_pos(22);", said, StringComparison.Ordinal);
             zoe = zoe[..arrow] + $"set_holo_pos({WizardArrow});" + zoe[(arrow + "set_holo_pos(22);".Length)..];
             // (woken from the dream -- the dream's variable set -- first what she saw of it: caught FunFrock, DREAM_CAUGHT 1, or not; then her
-            // opening, and the gloves stolen: Q_THIEF 1)
+            // opening. Not the gloves: they're for once he's been told he needs them, his question to her then -- Q_GLOVES, the user,
+            // 2026-11-30: "Zoe shouldn't mention it in the opening scene")
             scripts.SetText(Zoe, ScriptKind.Life, zoe.Replace("message(0);", $@"if (0 < var_game({LBAAssembler.Terrain.Polar.PolarDream.DreamVar}))
                 {{
                     if (1 == var_game({DreamCaught}))
@@ -801,12 +802,7 @@ void comportement_1()
                         message({Say(ChapterLine.ZoeShouting)});
                     }}
                 }}
-                message({Id(Line.Zoe)});
-                message({Say(ChapterLine.ZoeGloves)});
-                if (0 == var_game({QThief}))
-                {{
-                    set_var_game({QThief}, {ThiefTold});
-                }}"));
+                message({Id(Line.Zoe)});"));
             var hero = scripts.GetText(0, ScriptKind.Life);
             hero = Once(hero, "case 4:", $@"case {BedZone}:
                     if ({Tired} == var_game({DayVar}))
@@ -1041,6 +1037,10 @@ void comportement_2()
             else
             {{
                 message({Id(Line.Raph)});
+                if (0 == var_game({GlovesSlot}) && {GlovesNeeded} > var_game({QGloves}))
+                {{
+                    set_var_game({QGloves}, {GlovesNeeded});
+                }}
             }}
             set_var_game({RaphDealTold}, 1);
             if (2 > var_game({StormPlot}))
@@ -1158,7 +1158,24 @@ void comportement_1()
     {{
         if (700 > distance(0) && {Driving} != comportement_hero())
         {{
-            if (0 == var_game({GlovesSlot}))
+            // (his gloves asked for once he's been told he needs them: where they'll be -- in his car, or stolen; asked again, found yet?
+            // the user, 2026-11-30)
+            if (0 == var_game({GlovesSlot}) && {GlovesNeeded} == var_game({QGloves}))
+            {{
+                message_obj(0, {Say(ChapterLine.TwinsenGlovesZoe)});
+                message({Say(ChapterLine.ZoeGloves)});
+                set_var_game({QGloves}, {GlovesGone});
+                if (0 == var_game({QThief}))
+                {{
+                    set_var_game({QThief}, {ThiefTold});
+                }}
+            }}
+            else if (0 == var_game({GlovesSlot}) && {GlovesGone} == var_game({QGloves}))
+            {{
+                message(916);
+                message_obj(0, 303);
+            }}
+            else if (0 == var_game({GlovesSlot}))
             {{
                 message({EveningId(Say, EveningLine.ZoeWatching)});
             }}
@@ -1273,6 +1290,11 @@ void comportement_6()
 
 void comportement_1()
 {{
+    // (the start line's gate driven up to without gloves -- the race mode's ""driving gloves first!"": told he needs them, Q_GLOVES 1)
+    if ({Driving} == comportement_hero() && {startZone} == zone_obj(0) && 0 == var_game({GlovesSlot}) && {GlovesNeeded} > var_game({QGloves}))
+    {{
+        set_var_game({QGloves}, {GlovesNeeded});
+    }}
     swif (1 == action())
     {{
         if (1500 > distance(0))
@@ -1280,6 +1302,10 @@ void comportement_1()
             if (0 == var_game({GlovesSlot}))
             {{
                 message({Id(Line.PaulGloves)});
+                if ({GlovesNeeded} > var_game({QGloves}))
+                {{
+                    set_var_game({QGloves}, {GlovesNeeded});
+                }}
             }}
             else
             {{

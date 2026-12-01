@@ -76,12 +76,13 @@ internal static partial class RaceTrackStory
     {
         new[]
         {
-            "Raph's been lapping since breakfast, rain or no rain. Get your gloves back, Twinsen, and show him how it's done!",
-            "Raph enchaîne les tours depuis le petit déjeuner, pluie ou pas. Récupère tes gants, Twinsen, et montre-lui comment on fait !",
-            "Raph dreht seit dem Frühstück seine Runden, Regen hin oder her. Hol dir deine Handschuhe zurück, Twinsen, und zeig ihm, wie man fährt!",
-            "Raph lleva dando vueltas desde el desayuno, llueva o no. ¡Recupera tus guantes, Twinsen, y enséñale cómo se hace!",
-            "Raph gira in pista dalla colazione, pioggia o non pioggia. Riprenditi i guanti, Twinsen, e fagli vedere come si fa!",
-            "O Raph anda às voltas desde o pequeno-almoço, com chuva ou sem ela. Recupera as tuas luvas, Twinsen, e mostra-lhe como se faz!",
+            // (no gloves in it: said before he's been told he needs them -- the user, 2026-11-30)
+            "Raph's been lapping since breakfast, rain or no rain. Go on, Twinsen, show him how it's done!",
+            "Raph enchaîne les tours depuis le petit déjeuner, pluie ou pas. Vas-y, Twinsen, montre-lui comment on fait !",
+            "Raph dreht seit dem Frühstück seine Runden, Regen hin oder her. Los, Twinsen, zeig ihm, wie man fährt!",
+            "Raph lleva dando vueltas desde el desayuno, llueva o no. ¡Venga, Twinsen, enséñale cómo se hace!",
+            "Raph gira in pista dalla colazione, pioggia o non pioggia. Dai, Twinsen, fagli vedere come si fa!",
+            "O Raph anda às voltas desde o pequeno-almoço, com chuva ou sem ela. Vá lá, Twinsen, mostra-lhe como se faz!",
         },
         new[]
         {

@@ -33,6 +33,7 @@ internal static partial class RaceTrackStory
         TwinsenSellerPicture, TwinsenFontaine, TwinsenFrancosRace, TwinsenRaceMonster, TwinsenSeekGlove, TwinsenGloveFound, TwinsenRaceMiner,
         TwinsenNeedPass, TwinsenRaceQueen, TwinsenSealCracks, TwinsenRaceDissident, TwinsenHallsDoor, TwinsenRaceSoldier, TwinsenSeekStan, TwinsenRaceStan,
         TwinsenBeatFunFrock,
+        TwinsenSeekThief,
     }
 
     // English, French, German, Spanish, Italian, Portuguese -- in OpenerLine's order; each goal a question to whoever he talks to, in the
@@ -44,9 +45,12 @@ internal static partial class RaceTrackStory
         new[] { "Hi! How's it going?", "Salut, ça va ?", "Hallo, wie geht's?", "¡Hola! ¿Qué tal?", "Ciao, come va?", "Olá, como vai?" },
         new[] { "Good day!", "Bien le bonjour !", "Guten Tag!", "¡Buenos días!", "Buongiorno!", "Bom dia!" },
         new[] { "Have you seen FunFrock? I have to catch him before he reaches the Sendells!", "Avez-vous vu FunFrock ? Je dois le rattraper avant qu'il n'atteigne les Sendell !", "Haben Sie FunFrock gesehen? Ich muss ihn einholen, bevor er die Sendells erreicht!", "¿Ha visto a FunFrock? ¡Tengo que alcanzarlo antes de que llegue a los Sendell!", "Ha visto FunFrock? Devo raggiungerlo prima che arrivi dai Sendell!", "Viu o FunFrock? Tenho de o apanhar antes que chegue aos Sendell!" },
-        new[] { "Hi, do you know where I can find the Weather Wizard?", "Bonjour, savez-vous où je peux trouver le Mage Météo ?", "Hallo, wissen Sie, wo ich den Wettermagier finde?", "Hola, ¿sabe dónde puedo encontrar al Mago Meteo?", "Salve, sa dove posso trovare il Mago Metereologo?", "Olá, sabe onde posso encontrar o Mago do Tempo?" },
-        new[] { "Hi, have you seen Raph? He should be at the race track.", "Bonjour, avez-vous vu Raph ? Il devrait être sur le circuit.", "Hallo, haben Sie Raph gesehen? Er müsste an der Rennstrecke sein.", "Hola, ¿ha visto a Raph? Debería estar en el circuito.", "Salve, ha visto Raph? Dovrebbe essere sul circuito.", "Olá, viu o Raph? Deve estar no circuito." },
-        new[] { "Hi, have you seen who took my driving gloves?", "Bonjour, avez-vous vu qui a pris mes gants de conduite ?", "Hallo, haben Sie gesehen, wer meine Fahrhandschuhe genommen hat?", "Hola, ¿ha visto quién se llevó mis guantes de conducir?", "Salve, ha visto chi ha preso i miei guanti da pilota?", "Olá, viu quem levou as minhas luvas de condução?" },
+        // (Citadel's chapter 1 in the user's own words, 2026-11-30: "Hi, do you know where the weather wizard is?", "Hi, do you know where I
+        // can find Raph?", "Hi, do you know where I can find some racing gloves?" -- quest-led, like the game's own "Do you know where I can
+        // find Raph the lighthouse keeper?")
+        new[] { "Hi, do you know where the Weather Wizard is?", "Bonjour, savez-vous où est le Mage Météo ?", "Hallo, wissen Sie, wo der Wettermagier ist?", "Hola, ¿sabe dónde está el Mago Meteo?", "Salve, sa dov'è il Mago Metereologo?", "Olá, sabe onde está o Mago do Tempo?" },
+        new[] { "Hi, do you know where I can find Raph?", "Bonjour, savez-vous où je peux trouver Raph ?", "Hallo, wissen Sie, wo ich Raph finde?", "Hola, ¿sabe dónde puedo encontrar a Raph?", "Salve, sa dove posso trovare Raph?", "Olá, sabe onde posso encontrar o Raph?" },
+        new[] { "Hi, do you know where I can find some racing gloves?", "Bonjour, savez-vous où je peux trouver des gants de course ?", "Hallo, wissen Sie, wo ich Rennhandschuhe finde?", "Hola, ¿sabe dónde puedo encontrar unos guantes de carreras?", "Salve, sa dove posso trovare dei guanti da corsa?", "Olá, sabe onde posso encontrar umas luvas de corrida?" },
         new[] { "Hi, any tips for beating Raph's lap time on the storm track?", "Bonjour, un conseil pour battre le temps au tour de Raph sur le circuit de la tempête ?", "Hallo, haben Sie einen Tipp, wie ich Raphs Rundenzeit auf der Sturmstrecke schlage?", "Hola, ¿algún consejo para batir el tiempo por vuelta de Raph en el circuito de la tormenta?", "Salve, qualche consiglio per battere il tempo sul giro di Raph sul circuito della tempesta?", "Olá, algum conselho para bater o tempo de volta do Raph no circuito da tempestade?" },
         new[] { "Hi, is this the way to the lighthouse? The Weather Wizard is waiting for me.", "Bonjour, c'est bien par ici, le phare ? Le Mage Météo m'attend.", "Hallo, geht es hier zum Leuchtturm? Der Wettermagier wartet auf mich.", "Hola, ¿se va por aquí al faro? El Mago Meteo me espera.", "Salve, è da questa parte il faro? Il Mago Metereologo mi aspetta.", "Olá, é por aqui o farol? O Mago do Tempo está à minha espera." },
         new[] { "Is it that late already? I'd better get home to bed.", "Il est déjà si tard ? Je ferais mieux de rentrer me coucher.", "Ist es schon so spät? Ich gehe besser nach Hause ins Bett.", "¿Ya es tan tarde? Mejor me voy a casa a dormir.", "È già così tardi? Farei meglio ad andare a casa a dormire.", "Já é assim tão tarde? É melhor ir para casa dormir." },
@@ -93,6 +97,8 @@ internal static partial class RaceTrackStory
         new[] { "Hi, do you know the way through the palace to Stan?", "Bonjour, connaissez-vous le chemin jusqu'à Stan dans le palais ?", "Hallo, kennen Sie den Weg durch den Palast zu Stan?", "Hola, ¿conoce el camino hasta Stan en el palacio?", "Salve, conosce la strada fino a Stan nel palazzo?", "Olá, conhece o caminho até ao Stan no palácio?" },
         new[] { "Hi! When does my race with Stan to the window start?", "Bonjour ! Quand commence la course avec Stan jusqu'à la fenêtre ?", "Hallo! Wann beginnt das Rennen gegen Stan bis zum Fenster?", "¡Hola! ¿Cuándo empieza la carrera con Stan hasta la ventana?", "Salve! Quando comincia la sfida con Stan fino alla finestra?", "Olá! Quando começa a corrida com o Stan até à janela?" },
         new[] { "Have you seen FunFrock? It's time to beat him once and for all!", "Avez-vous vu FunFrock ? Il est temps de le battre une fois pour toutes !", "Haben Sie FunFrock gesehen? Zeit, ihn ein für alle Mal zu schlagen!", "¿Ha visto a FunFrock? ¡Es hora de vencerlo de una vez por todas!", "Ha visto FunFrock? È ora di batterlo una volta per tutte!", "Viu o FunFrock? Está na hora de o vencer de uma vez por todas!" },
+        // (Citadel, chapter 1: once he knows his gloves are gone -- Zoe's word, the empty car, Tim's)
+        new[] { "Hi, have you seen who took my driving gloves?", "Bonjour, avez-vous vu qui a pris mes gants de conduite ?", "Hallo, haben Sie gesehen, wer meine Fahrhandschuhe genommen hat?", "Hola, ¿ha visto quién se llevó mis guantes de conducir?", "Salve, ha visto chi ha preso i miei guanti da pilota?", "Olá, viu quem levou as minhas luvas de condução?" },
     };
 
     private static readonly OpenerLine[] OpenerHellos = { OpenerLine.TwinsenHello, OpenerLine.TwinsenHowsItGoing, OpenerLine.TwinsenGoodDay };
@@ -108,13 +114,16 @@ internal static partial class RaceTrackStory
     {
         // the dream
         new(RaceTrackIsland.Polar.IslandByte, OpenerLine.TwinsenDreamFunFrock, new[] { Chapter(0) }),
-        // the storm: the Wizard Zoe sent him to, Raph at the track, the gloves, Raph's time, the lighthouse, bed -- but the gloves first while
-        // he's after the thief, from Tim's word to the thief cornered: the quest he's in (2026-11-23, the user: "We need to be more intelligent
-        // with Twinsen's opening line for the quest he's in" -- the sewers' painter, who saw the thief go by, was asked for the Wizard)
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekGloves, new[] { Chapter(1), Is(GlovesSlot, 0), In(QThief, TimTold, ThiefCornered) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekWizard, new[] { Chapter(1), In(StormPlot, 0, 1), Is(RaphHere, 0) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekRaph, new[] { Chapter(1), Is(RaphHere, 0) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekGloves, new[] { Chapter(1), Is(GlovesSlot, 0) }),
+        // the storm: the Wizard Zoe sent him to, Raph at the track, the gloves, Raph's time, the lighthouse, bed -- but the gloves first once
+        // he's been told he needs them: the quest he's in (2026-11-23, the user: "We need to be more intelligent with Twinsen's opening line
+        // for the quest he's in" -- the sewers' painter, who saw the thief go by, was asked for the Wizard). The gloves only once he's been
+        // told he needs them to drive a lap (Q_GLOVES 1: Raph, Mr. Paul, Flick, the start line's gate), the thief once he knows they're gone
+        // (2: Zoe's word, the empty car, Tim's -- the user, 2026-11-30: "remove the references to Twinsen's driving gloves until he realises
+        // he needs them"); the Wizard till he's met him (StormPlot 1, the game's own), then Raph till Raph stops for him
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekThief, new[] { Chapter(1), Is(GlovesSlot, 0), Is(QGloves, GlovesGone) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekGloves, new[] { Chapter(1), Is(GlovesSlot, 0), Is(QGloves, GlovesNeeded) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekWizard, new[] { Chapter(1), Is(StormPlot, 0) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekRaph, new[] { Chapter(1), Is(StormPlot, 1), Is(RaphHere, 0) }),
         // (each goal said only once he's been told of it -- the user, 2026-11-30, the sweep after "Twinsen wakes up in the imperial hotel and
         // is instantly asking people about an ignition coil even before he knows he needs one"; before it, a hello)
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBeatRaph, new[] { Chapter(1), Is(BeatVar, 0), Is(RaphDealTold, 1) }),

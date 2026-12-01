@@ -288,9 +288,22 @@ internal static partial class RaceTrackStory
         // his Action -- the check of 2026-11-06)
         new(46, 5, @"2 < chapter\(\) \|\| 4 == var_game\(56\)", "the game's Raph on the lighthouse's top gone from chapter 2 (the story's Raph is at the Tavern; he stood where the climb puts Twinsen)", Gone("1 < chapter()")),
         // (Twinsen at the carport: his "where are my driving gloves?" (retail 32, retold) while he hasn't the gloves (item 7), not while
-        // the game's var 74 is under 2 -- the story never sets it, so he asked for the gloves he was wearing)
-        new(49, 0, @"2 > var_game\(74\) && 4 == zone\(\)", "Twinsen asks for his driving gloves at the carport only without them (item 7)",
-            Swap("2 > var_game(74) && 4 == zone()", $"0 == var_game({GlovesSlot}) && 4 == zone()")),
+        // the game's var 74 is under 2 -- the story never sets it, so he asked for the gloves he was wearing. And only once he's been told
+        // he needs them to drive a lap, Q_GLOVES 1 -- the user, 2026-11-30: "nor should Twinsen comment when he gets in his car unless he's
+        // already been told that he needs them to drive a lap" -- the car without them, he knows they're gone: Q_GLOVES 2, Q_THIEF 1)
+        new(49, 0, @"2 > var_game\(74\) && 4 == zone\(\)", "Twinsen asks for his driving gloves at the carport only without them (item 7), once he's been told he needs them",
+            Swap("if (2 > var_game(74) && 4 == zone())\n{\nmessage(32);\n}", $@"if ({GlovesNeeded} <= var_game({QGloves}) && 0 == var_game({GlovesSlot}) && 4 == zone())
+{{
+message(32);
+if ({GlovesGone} > var_game({QGloves}))
+{{
+set_var_game({QGloves}, {GlovesGone});
+}}
+if (0 == var_game({QThief}))
+{{
+set_var_game({QThief}, {ThiefTold});
+}}
+}}")),
     }, new List<ClosedDoor>());
 
     private static (List<Retirement>, List<ClosedDoor>) DesertRetired() => (new List<Retirement>
