@@ -16466,16 +16466,24 @@ static void BowlLoad(void);
 // (down a ladder to its foot: the back key that took him down walks him on no further till it's let go -- Celebration Island's temple
 // ladder sets him down on a strip of ground running down into the lava, and the key still held backed him into it, 2026-11-30)
 static int s_ladderHold = 0;
+// (and once he's started down a ladder, on down it to its foot whether the key's held or not: the game takes him down a rung only while
+// it is, and let go once the step onto the ladder was over, he let go of the ladder and fell to the ground -- Celebration Island's
+// temple ladder, the user, 2026-12-01: "starts to climb down the ladder, then lets go of the ladder and lands on the floor". Up stops
+// it -- he climbs back up -- as does leaving the ladder's zone or landing at its foot)
+static int s_ladderDown = 0;
 U32 RaceMod_FilterInput(U32 input) {
     s_pressAnswered = 0;
     if (RaceMod_Active() && Comportement != C_BUGGY) {
         const S32 gen = ListObjet[NUM_PERSO].GenAnim;
+        if (gen == GEN_ANIM_DESCEND || gen == GEN_ANIM_ECHDESC) s_ladderDown = 1;
+        else if (!PtrZoneClimb || (input & I_UP) || gen == GEN_ANIM_RECEPTION || gen == GEN_ANIM_RECEPTION_2) s_ladderDown = 0;
         if (gen == GEN_ANIM_DESCEND || gen == GEN_ANIM_ECHDESC) s_ladderHold = 1;
-        else if (s_ladderHold) {
+        else if (s_ladderHold && !s_ladderDown) {
             if (!(input & I_DOWN)) s_ladderHold = 0;
             else input &= ~(U32)I_DOWN;
         }
-    } else s_ladderHold = 0;
+        if (s_ladderDown) input |= I_DOWN;
+    } else s_ladderHold = s_ladderDown = 0;
     // (seated: Action stands him up, that press no one else's -- SeatPress; and no one's till it is let go -- the key read as it came,
     // before SeatPress takes it away)
     const U32 seatKeys = input & (I_ACTION_M | I_ACTION_ALWAYS);
