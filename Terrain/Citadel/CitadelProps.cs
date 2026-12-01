@@ -352,7 +352,7 @@ internal static partial class CitadelProps
     // An entity's body record with its own box (the engine's ZV: F_BODY, the generic, the record's size, the body's number, "has
     // actions", F_ZV and the box's six values) in place of the one the body's own extent makes -- the chamber's lift: its rail and chains
     // over it, its box only the platform, so Twinsen stands on it, not in it, pushed off
-    private static byte[] WithBodyBox(byte[] table, int entity, int generic, int bodyIndex, short[] box)
+    internal static byte[] WithBodyBox(byte[] table, int entity, int generic, int bodyIndex, short[] box)
     {
         table = RaceTrackBaldinoCar.WithBody(table, entity, generic, bodyIndex);
         var start = BinaryPrimitives.ReadInt32LittleEndian(table.AsSpan(entity * 4));

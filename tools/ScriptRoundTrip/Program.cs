@@ -290,6 +290,7 @@ internal static class Program
             "museumblock" => MuseumStudy.Block(args),
             "hotelpreview" => HotelPreview.Run(args),
             "cyclepreview" => CyclePreview.Run(args),
+            "golumpreview" => GolumPreview.Run(args),
             "oblpreview" => CyclePreview.Obl(args),
             "doorways" => Doorways.Run(args),
             "riderpose" => RiderPose.Run(args),

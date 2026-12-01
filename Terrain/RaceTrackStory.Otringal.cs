@@ -64,6 +64,8 @@ internal static partial class RaceTrackStory
         // (the prison exit's blue robot, back on guard by the bowling alley's lift: its lines, kept together here at the end --
         // RaceTrackStory.OtringalRobot.cs, 2026-12-01)
         RobotHalt,
+        // (Golum on his throne -- RaceTrackStory.Golum.cs, 2026-12-01: a placeholder line)
+        GolumHello,
     }
     private static readonly string[][] OtringalLines =
     {
@@ -861,6 +863,16 @@ internal static partial class RaceTrackStory
             "Alt! Zona riservata. Questa unità sorveglia l'ascensore segre-- bzzt! Qui non c'è niente di nascosto. Circolare, cittadino.",
             "Alto! Área restrita. Esta unidade guarda o elevador secre-- bzzt! Não há nada escondido aqui. Circule, cidadão.",
         },
+        // (Golum on his throne, the Casino's upstairs room -- RaceTrackStory.Golum.cs; a placeholder till his own lines come)
+        new[]
+        {
+            "I am Golum, and this Casino is mine. Every zlito lost downstairs climbs those stairs to me sooner or later. What does a racer want with Golum?",
+            "Je suis Golum, et ce Casino est à moi. Chaque zlito perdu en bas finit par monter ces marches jusqu'à moi. Que veut un pilote à Golum ?",
+            "Ich bin Golum, und dieses Casino gehört mir. Jeder Zlito, der unten verloren wird, steigt früher oder später diese Treppe zu mir hinauf. Was will ein Rennfahrer von Golum?",
+            "Soy Golum, y este Casino es mío. Cada zlito que se pierde abajo sube tarde o temprano esas escaleras hasta mí. ¿Qué quiere un piloto de Golum?",
+            "Sono Golum, e questo Casinò è mio. Ogni zlito perso di sotto prima o poi sale quelle scale fino a me. Cosa vuole un pilota da Golum?",
+            "Eu sou o Golum, e este Casino é meu. Cada zlito perdido lá em baixo sobe aquelas escadas até mim, mais cedo ou mais tarde. Que quer um piloto do Golum?",
+        },
     };
 
     // The nearest place to an island cell clear of every road of a track by `clear` cells, on its ground: searched outward ring by ring
@@ -1127,6 +1139,9 @@ void comportement_1()
         OtringalDays(b, report, Say, otringal);
         // (the night at the Imperial Hotel, the lift and its upper floor, and the coil's fetch quest: RaceTrackStory.OtringalNight)
         OtringalNight(b, Say, otringal);
+        // (Golum on his throne in the Casino's upstairs room, the jackpot room that was: RaceTrackStory.Golum.cs -- the room's props in every
+        // chapter, Golum while `when` holds, his Action answer `talk`)
+        GolumThroneRoom(b, otringal, $"            message({Say(OtringalLine.GolumHello)});");
 
         b.Save();
         log.Add($"Otringal's race file: gate={QFee} {FeePaid} (Lyra paid), qualifying the first day (qualify_stop={OtringalDay} 0 {DayQualified}), the race the next once the coil is found (gate_not={OtringalDay} {DayRaceDay}), win={QFee} {FeeWon}");
