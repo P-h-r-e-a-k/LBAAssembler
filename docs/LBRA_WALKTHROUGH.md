@@ -840,12 +840,24 @@ knows, he will."
 **5. Golum.** Up the Casino's stairs, on his throne among his piles of gold zlitos, the Casino's owner. **Golum:** "The bowling alley?
 Sure, I can tell you where it is -- but what's in it for me? I'll tell you what: beat my best fighter in a boxing match, and I'll tell
 you. But boxing isn't free either: 100 zlitos to take part. Win, and you get double." -- "Fight Bruno for 100 zlitos?" -- "I'll fight!":
-**Golum:** "Bruno! Fresh meat! Left and right to dodge him, rabbit -- Action to punch, when he's open." The bout: Bruno guards, winds
-up and swings; dodge the swing (Left or Right) and punch while he's open after his miss (Action) -- or catch his wind-up early. A punch
-into his guard is blocked, and he answers at once. Five hearts each side of the screen (Twinsen five, Bruno six).
-Lost: "Not bad! Come back and try again sometime -- Bruno could always use an opponent like you." (Again for another 100.)
-Won: "Well, well. Nobody beats Bruno. Double your money, as promised. And a deal's a deal: there's a hidden elevator behind the prison,
-guarded by a killer blue robot." (200 zlitos.) Talked to after: the elevator, and the black car's driver who emptied one of his machines.
+**Golum:** "Bruno's waiting for you in the ring downstairs -- I've had my best table cleared for it. Left and right to dodge him, rabbit
+-- Action to punch, when he's open." Asked again before the bout: "What are you waiting for, rabbit? Bruno's in the ring downstairs --
+and my guests are getting restless."
+
+**The ring.** Back down the stairs (or in from the street), the Casino's middle table is a boxing ring now -- canvas, ropes, corner
+posts, Bruno in his guard -- with a crowd round it, each with a word (two of them tips: "Watch his shoulders, rabbit! When he winds up,
+get out of the way!", "Hit him after he misses, kid! That's when he's open!", "Don't punch into his guard, rabbit -- he'll hit back
+before you know it!"). Action at the ring's steps: **Bruno:** "Bruno fight. Bruno win." -- and Twinsen is in the ring. The bout: Bruno
+guards, winds up and swings; dodge the swing (Left or Right) and punch while he's open after his miss (Action) -- or catch his wind-up
+early. A punch into his guard is blocked, and he answers at once. Hearts each side of the screen (Twinsen five, Bruno six). After it,
+Twinsen is back by the steps; the crowd: "Ha! Nobody beats Bruno. Better luck next time, rabbit." or "You beat Bruno! Nobody beats
+Bruno! Wait till Golum hears about this..."; Bruno at the steps: "Bruno win. Rabbit go see boss." or "Bruno... see... stars. Rabbit hit
+hard." The ring stays until the bout's fought; afterwards the Casino is itself again.
+
+Back up to Golum. Lost: "Not bad! Come back and try again sometime -- Bruno could always use an opponent like you." (Again for another
+100.) Won: "Well, well. Nobody beats Bruno. Double your money, as promised. And a deal's a deal: there's a hidden elevator behind the
+prison, guarded by a killer blue robot." (200 zlitos.) Talked to after: the elevator, and the black car's driver who emptied one of his
+machines.
 
 **6. The hidden elevator.** The square platform by the prison's way out, its blue robot on guard (it never attacks): Action in the
 square's middle takes Twinsen down -- only once Golum has told of it.

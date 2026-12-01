@@ -21,7 +21,7 @@ namespace LBAAssembler.Terrain;
 //     me in old Sup coins, I should have known better" -- Q_FEE 2, on the list: qualifying as before (12).
 internal static partial class RaceTrackStory
 {
-    public const int QGrid = 336, GridRickTold = 1, GridBoxOffered = 2, GridBoxOn = 4, GridBoxLost = 5, GridBoxWon = 6, GridLiftTold = 7,
+    public const int QGrid = 336, GridRickTold = 1, GridBoxOffered = 2, GridBoxPaid = 3, GridBoxOn = 4, GridBoxLost = 5, GridBoxWon = 6, GridLiftTold = 7,
                      GridPokerOffered = 8, GridPokerOn = 9, GridPokerLost = 10, GridPokerWon = 11, GridOnList = 12;
     // the bout's stake, back doubled; the fixer's buy-in and blinds; his table's ask (BowlingAlley.PokerAskVar's value)
     public const int BoutStake = 100, FixerBuyIn = 1000, FixerSmall = 25, FixerBig = 50, FixerTable = 3;
@@ -32,6 +32,10 @@ internal static partial class RaceTrackStory
         GolumHello, GolumOffer, GolumAsk, TwinsenFight, TwinsenNoFight, GolumBruno, GolumShort, GolumSuitYourself, GolumLost, GolumWon,
         GolumAfter, GolumBlackCar, BrunoLine,
         FixerHello, FixerOffer, FixerAsk, TwinsenDealMe, TwinsenNotNow, FixerShort, FixerLost, FixerWon, FixerAfter,
+        // (the Casino's ring, 2026-12-01: Golum waiting on the bout, Bruno after it, the crowd round the ring -- RaceTrackStory.CasinoRing)
+        GolumWaiting, BrunoAgain, BrunoDown,
+        CrowdBruno, CrowdTenOnMonkey, CrowdOnRabbit, CrowdGolumWins, CrowdCoronation, CrowdShoulders, CrowdTable, CrowdMisses, CrowdNose, CrowdGuard,
+        CrowdLost, CrowdWon,
     }
     internal static readonly string[][] GridLines =
     {
@@ -95,12 +99,12 @@ internal static partial class RaceTrackStory
         new[] { "Not today.", "Pas aujourd'hui.", "Heute nicht.", "Hoy no.", "Non oggi.", "Hoje não." },
         new[]
         {
-            "Bruno! Fresh meat! Left and right to dodge him, rabbit -- Action to punch, when he's open.",
-            "Bruno ! De la chair fraîche ! Gauche et droite pour l'esquiver, lapin -- Action pour frapper, quand il se découvre.",
-            "Bruno! Frischfleisch! Links und rechts zum Ausweichen, Hase -- Aktion zum Schlagen, wenn er offen ist.",
-            "¡Bruno! ¡Carne fresca! Izquierda y derecha para esquivarlo, conejo... Acción para golpear, cuando se descubra.",
-            "Bruno! Carne fresca! Sinistra e destra per schivarlo, coniglio... Azione per colpire, quando si scopre.",
-            "Bruno! Carne fresca! Esquerda e direita para te desviares, coelho... Ação para bater, quando ele se descobrir.",
+            "Bruno's waiting for you in the ring downstairs -- I've had my best table cleared for it. Left and right to dodge him, rabbit -- Action to punch, when he's open.",
+            "Bruno t'attend sur le ring, en bas -- j'ai fait dégager ma meilleure table pour ça. Gauche et droite pour l'esquiver, lapin -- Action pour frapper, quand il se découvre.",
+            "Bruno wartet unten im Ring auf dich -- ich hab dafür meinen besten Tisch räumen lassen. Links und rechts zum Ausweichen, Hase -- Aktion zum Schlagen, wenn er offen ist.",
+            "Bruno te espera abajo, en el ring: he hecho despejar mi mejor mesa para ello. Izquierda y derecha para esquivarlo, conejo... Acción para golpear, cuando se descubra.",
+            "Bruno ti aspetta di sotto, sul ring: ho fatto sgomberare il mio tavolo migliore apposta. Sinistra e destra per schivarlo, coniglio... Azione per colpire, quando si scopre.",
+            "O Bruno está à tua espera no ringue, lá em baixo -- mandei desocupar a minha melhor mesa para isso. Esquerda e direita para te desviares, coelho... Ação para bater, quando ele se descobrir.",
         },
         new[]
         {
@@ -214,6 +218,29 @@ internal static partial class RaceTrackStory
             "Il tuo nome è in griglia, ragazzo. Ora vai a correre.",
             "O teu nome está na grelha, miúdo. Agora vai correr.",
         },
+        new[]
+        {
+            "What are you waiting for, rabbit? Bruno's in the ring downstairs -- and my guests are getting restless.",
+            "Qu'est-ce que tu attends, lapin ? Bruno est sur le ring, en bas -- et mes invités s'impatientent.",
+            "Worauf wartest du, Hase? Bruno steht unten im Ring -- und meine Gäste werden unruhig.",
+            "¿A qué esperas, conejo? Bruno está en el ring, abajo... y mis invitados se impacientan.",
+            "Cosa aspetti, coniglio? Bruno è sul ring, di sotto... e i miei ospiti si stanno spazientendo.",
+            "Estás à espera de quê, coelho? O Bruno está no ringue, lá em baixo -- e os meus convidados estão a ficar impacientes.",
+        },
+        new[] { "Bruno win. Rabbit go see boss.", "Bruno gagner. Lapin aller voir patron.", "Bruno gewinnen. Hase gehen zu Boss.", "Bruno ganar. Conejo ir ver jefe.", "Bruno vincere. Coniglio andare da capo.", "Bruno ganhar. Coelho ir ver chefe." },
+        new[] { "Bruno... see... stars. Rabbit hit hard.", "Bruno... voir... étoiles. Lapin frapper fort.", "Bruno... sieht... Sterne. Hase schlägt hart.", "Bruno... ver... estrellas. Conejo pegar fuerte.", "Bruno... vedere... stelle. Coniglio colpire forte.", "Bruno... ver... estrelas. Coelho bater forte." },
+        new[] { "Bruno! Bruno! Bruno!", "Bruno ! Bruno ! Bruno !", "Bruno! Bruno! Bruno!", "¡Bruno! ¡Bruno! ¡Bruno!", "Bruno! Bruno! Bruno!", "Bruno! Bruno! Bruno!" },
+        new[] { "A tip? Here's one: ten zlitos on the monkey!", "Un conseil ? En voilà un : dix zlitos sur le singe !", "Ein Tipp? Hier ist einer: zehn Zlitos auf den Affen!", "¿Un consejo? Ahí va uno: ¡diez zlitos al mono!", "Un consiglio? Eccone uno: dieci zlitos sulla scimmia!", "Um conselho? Aqui vai um: dez zlitos no macaco!" },
+        new[] { "My money's on you, rabbit. Don't let me down!", "Je mise sur toi, lapin. Ne me déçois pas !", "Mein Geld steht auf dich, Hase. Enttäusch mich nicht!", "Mi dinero va por ti, conejo. ¡No me falles!", "I miei soldi sono su di te, coniglio. Non deludermi!", "O meu dinheiro está em ti, coelho. Não me desiludas!" },
+        new[] { "Golum always wins. Even when his fighter loses, he wins.", "Golum gagne toujours. Même quand son boxeur perd, il gagne.", "Golum gewinnt immer. Selbst wenn sein Boxer verliert, gewinnt er.", "Golum siempre gana. Incluso cuando su púgil pierde, él gana.", "Golum vince sempre. Anche quando il suo pugile perde, lui vince.", "O Golum ganha sempre. Mesmo quando o pugilista dele perde, ele ganha." },
+        new[] { "I haven't seen a crowd like this since the Emperor's coronation!", "Je n'ai pas vu une foule pareille depuis le couronnement de l'Empereur !", "So eine Menge hab ich seit der Krönung des Kaisers nicht mehr gesehen!", "¡No veía tanta gente desde la coronación del Emperador!", "Non vedevo una folla così dall'incoronazione dell'Imperatore!", "Não via uma multidão assim desde a coroação do Imperador!" },
+        new[] { "Watch his shoulders, rabbit! When he winds up, get out of the way!", "Regarde ses épaules, lapin ! Quand il arme son coup, écarte-toi !", "Achte auf seine Schultern, Hase! Wenn er ausholt, geh ihm aus dem Weg!", "¡Fíjate en sus hombros, conejo! ¡Cuando prepare el golpe, apártate!", "Guarda le sue spalle, coniglio! Quando carica il colpo, spostati!", "Olha para os ombros dele, coelho! Quando ele preparar o golpe, sai da frente!" },
+        new[] { "Golum closed his best table for this. He never closes a table!", "Golum a fermé sa meilleure table pour ça. Il ne ferme jamais une table !", "Golum hat dafür seinen besten Spieltisch geschlossen. Er schließt nie einen Tisch!", "Golum ha cerrado su mejor mesa para esto. ¡Él nunca cierra una mesa!", "Golum ha chiuso il suo tavolo migliore per questo. Non chiude mai un tavolo!", "O Golum fechou a melhor mesa dele para isto. Ele nunca fecha uma mesa!" },
+        new[] { "Hit him after he misses, kid! That's when he's open!", "Frappe-le quand il rate, petit ! C'est là qu'il se découvre !", "Schlag zu, wenn er danebenhaut, Kleiner! Dann ist er offen!", "¡Pégale cuando falle, chico! ¡Ahí es cuando se descubre!", "Colpiscilo quando manca il colpo, ragazzo! È lì che si scopre!", "Bate-lhe quando ele falhar, miúdo! É aí que ele se descobre!" },
+        new[] { "Bruno broke the last fellow's nose. And the one before that.", "Bruno a cassé le nez du dernier gars. Et de celui d'avant.", "Bruno hat dem Letzten die Nase gebrochen. Und dem davor auch.", "Bruno le rompió la nariz al último tipo. Y al de antes.", "Bruno ha rotto il naso all'ultimo tizio. E a quello prima.", "O Bruno partiu o nariz ao último tipo. E ao de antes." },
+        new[] { "Don't punch into his guard, rabbit -- he'll hit back before you know it!", "Ne frappe pas dans sa garde, lapin -- il te rendra le coup avant que tu comprennes !", "Schlag nicht in seine Deckung, Hase -- er schlägt zurück, ehe du dich versiehst!", "No golpees su guardia, conejo... ¡te devolverá el golpe antes de que te des cuenta!", "Non colpire la sua guardia, coniglio: ti restituirà il colpo prima che tu te ne accorga!", "Não batas na guarda dele, coelho -- ele devolve-te o golpe antes que dês por isso!" },
+        new[] { "Ha! Nobody beats Bruno. Better luck next time, rabbit.", "Ha ! Personne ne bat Bruno. Plus de chance la prochaine fois, lapin.", "Ha! Niemand schlägt Bruno. Mehr Glück beim nächsten Mal, Hase.", "¡Ja! Nadie vence a Bruno. Más suerte la próxima vez, conejo.", "Ah! Nessuno batte Bruno. Più fortuna la prossima volta, coniglio.", "Ah! Ninguém vence o Bruno. Mais sorte para a próxima, coelho." },
+        new[] { "You beat Bruno! Nobody beats Bruno! Wait till Golum hears about this...", "Tu as battu Bruno ! Personne ne bat Bruno ! Attends que Golum l'apprenne...", "Du hast Bruno geschlagen! Niemand schlägt Bruno! Warte, bis Golum davon hört ...", "¡Has vencido a Bruno! ¡Nadie vence a Bruno! Espera a que Golum se entere...", "Hai battuto Bruno! Nessuno batte Bruno! Aspetta che lo sappia Golum...", "Venceste o Bruno! Ninguém vence o Bruno! Espera até o Golum saber disto..." },
     };
 
     // the grid's lines' first text id on Otringal's bank (ApplyOtringal installs them before the people are given their scripts)
@@ -262,13 +289,17 @@ internal static partial class RaceTrackStory
                     {{
                         give_gold_pieces({BoutStake});
                         message({GridSay(GridLine.GolumBruno)});
-                        set_var_game({QGrid}, {GridBoxOn});
+                        set_var_game({QGrid}, {GridBoxPaid});
                     }}
                 }}
                 else
                 {{
                     message({GridSay(GridLine.GolumSuitYourself)});
                 }}
+            }}
+            else if ({GridBoxPaid} == var_game({QGrid}))
+            {{
+                message({GridSay(GridLine.GolumWaiting)});
             }}
             else if ({GridLiftTold} <= var_game({QGrid}))
             {{
@@ -294,27 +325,9 @@ internal static partial class RaceTrackStory
     }}
 ";
 
-    // Bruno, Golum's fighter: the monkey monster (BoxingAnims.Entity, the bowling alley's bruiser) by his boss's throne in `scene`, a word
-    // when talked to; and the bout's places -- Bruno's and Twinsen's, facing each other in front of the throne -- for the engine: the game
-    // folder's BOXRING.TXT (RACEMOD.CPP BoxLoad, BoxFrame), written once he's placed (his actor's number the scene's)
+    // Bruno, Golum's fighter: the monkey monster (BoxingAnims.Entity, the bowling alley's bruiser), his body -- in the Casino's ring
+    // (RaceTrackStory.CasinoRing: his places for the bout, BOXRING.TXT)
     private const int BrunoBody = 0;
-    private static void BrunoInRoom(IslandBeatsA b, string gameDirectory, int scene, (int X, int Y, int Z, int Beta) stand,
-                                    (int X, int Z, int Beta) bruno, (int X, int Z, int Beta) twinsen)
-    {
-        if (!b.Store.SceneExists(scene)) { b.Log.Add($"Bruno left out: no scene {scene}"); return; }
-        b.Edit(scene, $"Bruno, Golum's fighter, by the throne: the bout's places (BOXRING.TXT)", model =>
-        {
-            var a = SceneOps.BlankActor(SceneGame.Lba2, stand.X, stand.Y, stand.Z, BoxingAnims.Entity);
-            a.Body = BrunoBody; a.Anim = 0; a.Beta = stand.Beta; a.Flags = 0x1000; a.CoulObj = 9; a.Armor = 51; a.LifePoints = -1; a.Move = 0;
-            var index = model.Actors.Count;
-            var add = IslandBeatsA.Add(model, a, Talker("0 <= chapter()", $"            message({GridSay(GridLine.BrunoLine)});", 1500));
-            File.WriteAllText(Path.Combine(gameDirectory, "BOXRING.TXT"),
-                $"box {QGrid} {GridBoxOn} {GridBoxWon} {GridBoxLost} {scene} {index} {twinsen.X} {twinsen.Z} {twinsen.Beta} {bruno.X} {bruno.Z} {bruno.Beta} " +
-                $"{BoxingAnims.Guard} {BoxingAnims.Wind} {BoxingAnims.Punch} {BoxingAnims.Hurt} {BoxingAnims.Fall}\n");
-            b.Log.Add($"Bruno: scene {scene}'s actor {index}; the bout's places, Twinsen ({twinsen.X}, {twinsen.Z}), Bruno ({bruno.X}, {bruno.Z}) -- BOXRING.TXT");
-            return add;
-        });
-    }
 
     // The fixer at the bowling alley's empty poker table (RaceTrackStory.BowlingTalk gives him this): his offer, the 1,000 zlitos, the match
     // (the engine seats Twinsen: BowlingAlley.PokerAskVar at FixerTable); its end on Q_GRID -- won, the list; lost, the offer again

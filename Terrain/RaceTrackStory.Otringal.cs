@@ -1141,9 +1141,21 @@ void comportement_1()
         OtringalNight(b, Say, otringal);
         // (Golum on his throne in the Casino's upstairs room, the jackpot room that was: RaceTrackStory.Golum.cs -- the room's props in every
         // chapter, Golum while `when` holds, his Action answer `talk`)
-        GolumThroneRoom(b, otringal, $"            message({Say(OtringalLine.GolumHello)});");
+        // (his talk: the bout's offer, its stake -- RaceTrackStory.OtringalGrid; his watch: its result, his word and his pay)
+        GolumThroneRoom(b, otringal, GolumTalk(Say), GolumWatch());
 
         b.Save();
+        // the Casino made a boxing ring for the bout -- a copy of the Casino as the story leaves it, its middle the ring (CasinoRing), its
+        // people and props, Bruno and the crowd, and the Casino's doors into it while the bout's paid for and not over
+        // (RaceTrackStory.CasinoRing)
+        var (ringLog, ringMade) = CasinoRing.Install(gameDirectory);
+        log.AddRange(ringLog);
+        if (ringMade)
+        {
+            var ring = new IslandBeatsA(gameDirectory, RaceTrackIsland.Otringal, log);
+            if (CasinoRingPeople(ring)) CasinoRingDoors(ring);
+            ring.Save();
+        }
         log.Add($"Otringal's race file: gate={QFee} {FeePaid} (Lyra paid), qualifying the first day (qualify_stop={OtringalDay} 0 {DayQualified}), the race the next once the coil is found (gate_not={OtringalDay} {DayRaceDay}), win={QFee} {FeeWon}");
         return log;
     }

@@ -192,7 +192,7 @@ internal static partial class RaceTrackStory
         // elevator, the fixer's poker -- RaceTrackStory.OtringalGrid)
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenGridFull, new[] { Chapter(5), Is(QFee, FeeFull), Is(QGrid, 0) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenSeekGolum, new[] { Chapter(5), Is(QFee, FeeFull), Is(QGrid, GridRickTold) }),
-        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenBoxTips, new[] { Chapter(5), Is(QFee, FeeFull), In(QGrid, GridBoxOffered, GridBoxWon) }),
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenBoxTips, new[] { Chapter(5), Is(QFee, FeeFull), In(QGrid, GridBoxOffered, GridBoxLost) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenSeekLift, new[] { Chapter(5), Is(QFee, FeeFull), Is(QGrid, GridLiftTold) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenPokerTips, new[] { Chapter(5), Is(QFee, FeeFull), In(QGrid, GridPokerOffered, GridPokerWon) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenQualify, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, 0) }),

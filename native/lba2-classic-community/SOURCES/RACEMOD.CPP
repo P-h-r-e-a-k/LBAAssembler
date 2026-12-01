@@ -1869,6 +1869,8 @@ static int s_boxB = 0;              // Bruno: 0 guard, 1 wind-up, 2 open, 3 hurt
 static int s_boxHpT = 0, s_boxHpB = 0, s_boxRight = 0, s_boxActWas = 1, s_boxKeysWas = 0, s_boxWon = 0;
 static S32 s_boxAt = 0, s_boxBAt = 0, s_boxBFor = 0, s_boxTUntil = 0, s_boxDodgeUntil = 0, s_boxHitAt = 0, s_boxMsgUntil = 0, s_boxBy = 0;
 static S32 s_boxWindFor = 0, s_boxPunchAt = 0, s_boxPrevPunchAt = 0;
+static S32 s_boxHx, s_boxHy, s_boxHz, s_boxHbeta;   // where Twinsen stood when the bout began: put back there after it (the ring's steps)
+static int s_boxHeld = 0;
 static U32 s_boxInput = 0, s_boxSeed = 20261201u;
 static char s_boxMsg[48] = "";
 static int BoxFighting(void);
@@ -16515,7 +16517,8 @@ U32 RaceMod_FilterInput(U32 input) {
     if (s_dtOn && (S32)NumCube == s_dtScene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
     if (s_pk >= 0) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT);
     // (a bout on: its keys are the bout's -- BoxFrame)
-    if (BoxFighting() && (S32)NumCube == s_bout.Scene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT);
+    // (and while the result shows: he's put back by the ring's steps after it -- BoxGiveBack)
+    if ((BoxFighting() || s_boxState == 3) && (S32)NumCube == s_bout.Scene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT);
     if (s_bowlGame >= 0 && s_bowlInit && (S32)NumCube == s_blScene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
     if (s_nbPools && !s_swimming && !s_poolDive && PoolBoardDive(input)) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M);
     if (s_nbPools && (s_swimming || s_poolDive)) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
@@ -16610,7 +16613,7 @@ void RaceMod_LoadFile(const char *path) {
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
     RaceSkate_Reset();   // (skate_park= and its shapes: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
-    s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
+    s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_boxHeld = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)
     s_camView = RACE_VIEW_BEHIND; s_viewChosen = 0; s_viewW = 0;
     s_checked = 1;
@@ -22096,12 +22099,21 @@ static void BoxAnim(int actor, int gen, int once) {
     InitAnim((U16)gen, once ? ANIM_ALL_THEN : ANIM_REPEAT, (U8)actor);
     ListObjet[actor].PtrAnimAction = 0;
 }
+// (both on Bruno's floor: the Casino's ring is raised over the floor Twinsen walks up to it on -- he's lifted into it, 2026-12-01)
 static void BoxPlace(void) {
     T_OBJET *h = &ListObjet[NUM_PERSO], *b = &ListObjet[s_bout.Bruno];
-    h->Obj.X = s_bout.Tx; h->Obj.Z = s_bout.Tz; h->Obj.Beta = s_bout.Tbeta & 4095; h->Move = NO_MOVE;
-    b->Obj.X = s_bout.Bx; b->Obj.Z = s_bout.Bz; b->Obj.Beta = s_bout.Bbeta & 4095;
     if (s_boxBy == 0) s_boxBy = b->Obj.Y;
+    h->Obj.X = s_bout.Tx; h->Obj.Y = s_boxBy; h->Obj.Z = s_bout.Tz; h->Obj.Beta = s_bout.Tbeta & 4095; h->Move = NO_MOVE;
+    b->Obj.X = s_bout.Bx; b->Obj.Z = s_bout.Bz; b->Obj.Beta = s_bout.Bbeta & 4095;
     b->Obj.Y = s_boxBy;
+}
+// (and after it, back where he stood when it began -- outside the ropes, by the ring's steps)
+static void BoxGiveBack(void) {
+    if (!s_boxHeld) return;
+    T_OBJET *h = &ListObjet[NUM_PERSO];
+    s_boxHeld = 0;
+    h->Obj.X = s_boxHx; h->Obj.Y = s_boxHy; h->Obj.Z = s_boxHz; h->Obj.Beta = s_boxHbeta & 4095;
+    ClearRealAngle(h);
 }
 static void BoxEnd(S32 now, int won, const char *why) {
     ListVarGame[s_bout.Var] = (S16)(won ? s_bout.VWon : s_bout.VLost);
@@ -22133,10 +22145,10 @@ static void BoxFrame(S32 now) {
     if (BoxFighting() && ((S32)NumCube != s_bout.Scene || NewCube != -1 || CubeMode != CUBE_INTERIEUR)) {
         ListObjet[NUM_PERSO].Move = MOVE_MANUAL;
         BoxEnd(now, 0, "Twinsen left the room mid-bout");
-        s_boxState = 0;
+        s_boxState = 0; s_boxHeld = 0;
         return;
     }
-    if ((S32)NumCube != s_bout.Scene || NewCube != -1 || s_bout.Bruno <= 0 || s_bout.Bruno >= NbObjets) { if (s_boxState == 3) s_boxState = 0; return; }
+    if ((S32)NumCube != s_bout.Scene || NewCube != -1 || s_bout.Bruno <= 0 || s_bout.Bruno >= NbObjets) { if (s_boxState == 3) { s_boxState = 0; s_boxHeld = 0; } return; }
     T_OBJET *h = &ListObjet[NUM_PERSO];
     if (s_boxState == 0) {
         if (ListVarGame[s_bout.Var] != s_bout.VOn || Comportement == C_BUGGY) return;
@@ -22144,6 +22156,7 @@ static void BoxFrame(S32 now) {
         s_boxActWas = 1; s_boxKeysWas = (int)(s_boxInput & (I_LEFT | I_RIGHT));
         s_boxTUntil = s_boxDodgeUntil = s_boxHitAt = 0;
         s_boxPunchAt = -100000; s_boxPrevPunchAt = -200000; s_boxWindFor = BOX_WIND_MS;
+        s_boxHx = h->Obj.X; s_boxHy = h->Obj.Y; s_boxHz = h->Obj.Z; s_boxHbeta = h->Obj.Beta; s_boxHeld = 1;
         BoxPlace();
         ClearRealAngle(h);
         InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
@@ -22157,8 +22170,9 @@ static void BoxFrame(S32 now) {
         if (now - s_boxAt > BOX_RESULT_MS) {
             s_boxState = 0;
             h->Move = MOVE_MANUAL;
+            BoxGiveBack();
             InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
-            BoxAnim(s_bout.Bruno, 0, 0);
+            BoxAnim(s_bout.Bruno, s_bout.Guard, 0);
         }
         return;
     }

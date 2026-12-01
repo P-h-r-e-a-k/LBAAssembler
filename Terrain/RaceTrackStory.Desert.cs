@@ -177,7 +177,8 @@ internal static partial class RaceTrackStory
         private SceneModel Model(int scene) => models.TryGetValue(scene, out var m) ? m : models[scene] = Store.Load(scene);
 
         // RaceTrackStory.Apply's Edit: the scene's actors and zones changed, then its scripts, compiled; left out (and logged) otherwise
-        public void Edit(int scene, string what, Func<SceneModel, Action<SceneScripts>> edit)
+        // (whether it was made)
+        public bool Edit(int scene, string what, Func<SceneModel, Action<SceneScripts>> edit)
         {
             try
             {
@@ -186,13 +187,15 @@ internal static partial class RaceTrackStory
                 var scripts = SceneScripts.Load(SceneSerializer.Write(model), scene);
                 scriptEdit(scripts);
                 var built = scripts.Build();
-                if (!built.Ok) { Log.Add($"scene {scene}: {what}: left out, the scripts would not compile: {string.Join("; ", built.Errors)}"); return; }
+                if (!built.Ok) { Log.Add($"scene {scene}: {what}: left out, the scripts would not compile: {string.Join("; ", built.Errors)}"); return false; }
                 models[scene] = SceneSerializer.Parse(SceneGame.Lba2, built.Record!);
                 Log.Add($"scene {scene}: {what}");
+                return true;
             }
             catch (Exception e) when (e is NotTheGames or ScriptCompileException or InvalidDataException or ArgumentException or SceneEditException)
             {
                 Log.Add($"scene {scene}: {what} left out: {(e is NotTheGames ? "the script isn't the game's own: " : "")}{e.Message}");
+                return false;
             }
         }
 
@@ -1593,8 +1596,8 @@ void comportement_2()
         // (Citadel/CitadelProps.KashTomb), his helmet on the lid, a candlestick either end. Action by it: Twinsen reads it out; the helmet
         // still there, he takes it -- the racing gear's second kind, as the clam gave it -- and after, a word to Kash. The hints: Flick's,
         // Zoe's, the gate's, the helmet's own texts, and a Desert islander's (IslandRetell.Desert, the game's 627 -- the clam's -- retold).
-        CarFerryDesertQuay(b.Edit, IslandBeatsA.Add, l => Say(l));
-        FerryEveryChapter(b.Edit, DesertQuay, AltDesertQuay);
+        CarFerryDesertQuay((s, w, e) => b.Edit(s, w, e), IslandBeatsA.Add, l => Say(l));
+        FerryEveryChapter((s, w, e) => b.Edit(s, w, e), DesertQuay, AltDesertQuay);
         b.Edit(PearlCave, "Kash's tomb in the sea cave, in the giant clam's place: the inscription, his helmet on it (Action takes it: the racing gear), a candlestick either end; Twinsen's look round a text of the game's (337, not 327)", model =>
         {
             var clamAt = model.Actors.ElementAtOrDefault(PearlClam) ?? throw new NotTheGames($"no clam (actor {PearlClam})");

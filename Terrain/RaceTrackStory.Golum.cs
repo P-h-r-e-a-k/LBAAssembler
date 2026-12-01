@@ -60,9 +60,10 @@ internal static partial class RaceTrackStory
         (GolumProps.Spill, 20900, 22600), (GolumProps.Spill2, 21700, 25450), (GolumProps.Spill, 19700, 26900),
     };
 
-    // The room (scene 133): its props, Golum (`when`: a script's test, the chapters he's there; `talk`: what Action by him says and does),
-    // the wheel and its host gone. Golum's actor's index in the scene: the log says it.
-    private static void GolumThroneRoom(IslandBeatsA b, string when, string talk)
+    // The room (scene 133): its props, Golum (`when`: a script's test, the chapters he's there; `talk`: what Action by him says and does;
+    // `watch`: statements of his life's every frame -- the bout's end), the wheel and its host gone. Golum's actor's index in the scene:
+    // the log says it.
+    private static void GolumThroneRoom(IslandBeatsA b, string when, string talk, string watch = "")
     {
         if (!b.Store.SceneExists(GolumScene)) { b.Log.Add($"Golum's throne room left out: no scene {GolumScene}"); return; }
         int props;
@@ -164,7 +165,7 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-    swif (1 == action())
+{watch}    swif (1 == action())
     {{
         if ({GolumReach} > distance(0) && {Driving} != comportement_hero())
         {{
