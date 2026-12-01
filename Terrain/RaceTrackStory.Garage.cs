@@ -43,7 +43,7 @@ internal static partial class RaceTrackStory
 
     // The Desert race file's lines for the filters
     internal static string GarageRaceLines() =>
-        $"cube_shift_marks=1\ninv_kinds={FiltersSlot} {FiltersModel} {LoveLetterModel} {ReplyModel}\n{DryerSlotLine()}breakdown={QFilters} {FiltersFitted} {BreakdownCheckpoint} {BreakdownSpeed} {BreakdownText}\nfigures={GarageFiguresFile}\n" +
+        $"cube_shift_marks=1\n{FiltersKindsLine()}{DryerSlotLine()}breakdown={QFilters} {FiltersFitted} {BreakdownCheckpoint} {BreakdownSpeed} {BreakdownText}\nfigures={GarageFiguresFile}\n" +
         // (and Chedil Amiradoo on his magic carpet, round the island: on the ground as the game had him, but never under the track's raised
         // ground nor stopped by its decors, and well over the road wherever he comes near it -- F14, the user, 2026-11-08: "raise his
         // actors path above ground", "check that during a race he won't be in the way of the track at any point": RACEMOD.CPP hover=)
@@ -183,6 +183,7 @@ void comportement_1()
     {
         if (report.Garage is not { } g) { log.Add("the racers' garage left out: the island has no tent (RaceTrackBuilder.GarageTent)"); return; }
         FiltersInstall(gameDirectory, log);
+        log.AddRange(SpannerInstall(gameDirectory));
         var garageTime = $"{desert} && {PagesWon} > var_game({QPages})";
         var facingOut = RaceTrackMath.Turn(Math.Atan2(g.OutX, g.OutZ));
         var stand = "void comportement_0()\n{\n}\n";
@@ -327,13 +328,28 @@ void comportement_1()
                 message({say(DesertLine.BaldinoTuned)});
                 message({say(DesertLine.BaldinoRacing)});
             }}"), "Baldino"));
-        // Zoe: she fits the filters
+        // Zoe: she fits the filters -- with the special spanner she hasn't got, since 2026-12-01 (RaceTrackStory.SpannerChain): given the
+        // filters, she keeps them and asks for it; with it, she fits them
         if (Copy(b.Originals, OpeningScene, Zoe) is { } zoe)
             people.Add((zoe, zoeU, zoeV, facingOut, Talker(desert, $@"            if (1 == var_game({FiltersSlot}))
             {{
-                message({say(DesertLine.ZoeFitted)});
+                message({say(DesertLine.ZoeNeedSpanner)});
+                set_var_game({FiltersSlot}, 0);
+                if ({SpannerAsked} > var_game({QSpanner}))
+                {{
+                    set_var_game({QSpanner}, {SpannerAsked});
+                }}
+            }}
+            else if ({SpannerInSlot} == var_game({FiltersSlot}))
+            {{
+                message({say(DesertLine.ZoeSpannerFit)});
                 set_var_game({FiltersSlot}, 0);
                 set_var_game({QFilters}, {FiltersFitted});
+                set_var_game({QSpanner}, {SpannerUsed});
+            }}
+            else if ({FiltersGiven} == var_game({QFilters}))
+            {{
+                message({say(DesertLine.ZoeWaitSpanner)});
             }}
             else if ({FiltersFitted} > var_game({QFilters}))
             {{

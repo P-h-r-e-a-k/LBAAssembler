@@ -623,9 +623,29 @@ line's grid, open to the road: three racers' cars along its back, mechanics at w
 **Baldino:** "Twinsen! My radio works, then. Here: sand filters for your car. Give them to Zoe, she'll fit them. Without them the sand
 chokes your engine before you're halfway round." **Found:** Sand filters.
 
-**Zoe** (with the filters): "Baldino's sand filters? Give them here... There. Fitted. No more sand in your engine, love." (Before:
-"This sand gets everywhere. Your engine won't last a lap without sand filters: Baldino has some, he's here in the tent." After: "Filters
-in, tyres checked. Your car's ready, Twinsen. Go and win!")
+**Zoe** (with the filters): "Sure, Twinsen, I can fit the sand filters, but I need a special spanner that I don't have. Leave the
+filters with me -- and try Citadel Cycles back home: they've every tool going." She keeps them. (Before: "This sand gets everywhere.
+Your engine won't last a lap without sand filters: Baldino has some, he's here in the tent." Asked again: "Your filters are safe with
+me. All I need is that special spanner." After: "Filters in, tyres checked. Your car's ready, Twinsen. Go and win!")
+
+**The spanner.** Back to Citadel by the car ferry. **Citadel Cycles' owner:** "A special spanner? I hear those are in high demand.
+Normally they're 80 kashes, but right now I'm asking 1,000." -- "That's far too much" (or not the kashes): "Tell you what: you could run
+an errand for me instead." -- "I'll take it!" with 1,000: "Hmm... On second thoughts, I've changed my mind. Run an errand for me
+instead." Then: "One of my customers at the velodrome needs some parts for one of their riders' bikes. Take them over there for me, and
+I'll let you have the spanner for its original price of 80 kashes instead. Don't forget to collect payment!" **Found:** Bike parts.
+
+At the Dome of the Slate, the Comets' owner (in the infield's middle): **Twinsen:** "Parts from Citadel Cycles, for one of your riders'
+bikes." **Owner:** "The parts! Good, good. But I can't pay you, Twinsen: I bet all my money on this race, and now one of my riders is
+injured. Would you step in for me?" -- "I'll ride!": "Splendid! The spare bike's yours: three laps, first over the line wins. On your
+marks!" Twinsen on the spare bike on the line, a count of three, three laps of the boards against the Comets' other rider and the
+Express's two (the injured rider sits it out). Lost: "Ha! I bet on them to lose -- they always lose. Easy money! Here you go, Twinsen:
+the payment for the parts, and a little extra for yourself." (30 kashes) Won: "We're rich! Filthy, stinking rich! Here's the money for
+the parts, Twinsen, and a hundred kashes for yourself." (The coach lends the spare bike from then on: before, it was in bits, waiting
+on those parts.)
+
+Back at Citadel Cycles: **Twinsen:** "Here's the Comets' payment for the parts." **Owner:** "Good work, Twinsen! As promised: the
+spanner, for its original 80 kashes. Here you are." **Found:** Special spanner. And at the tent, **Zoe:** "That's the spanner! A turn
+here, a turn there... There: the sand filters are on. No more sand in your engine, love."
 
 **Baldino** (once they're fitted): "Zoe's fitted the filters? Good. And I've given you a longer top gear for the long straights. And a
 word of advice: the champion brakes late at the Temple bend. Brake later." / "I'm racing too, of course. I need to see how my work goes

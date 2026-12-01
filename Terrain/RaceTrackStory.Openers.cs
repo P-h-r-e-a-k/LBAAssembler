@@ -34,6 +34,8 @@ internal static partial class RaceTrackStory
         TwinsenNeedPass, TwinsenRaceQueen, TwinsenSealCracks, TwinsenRaceDissident, TwinsenHallsDoor, TwinsenRaceSoldier, TwinsenSeekStan, TwinsenRaceStan,
         TwinsenBeatFunFrock,
         TwinsenSeekThief,
+        // (the Desert's spanner, 2026-12-01 -- RaceTrackStory.SpannerChain)
+        TwinsenSeekSpanner, TwinsenDeliverParts, TwinsenCometsOwner, TwinsenBuySpanner, TwinsenSpannerForZoe,
     }
 
     // English, French, German, Spanish, Italian, Portuguese -- in OpenerLine's order; each goal a question to whoever he talks to, in the
@@ -99,6 +101,13 @@ internal static partial class RaceTrackStory
         new[] { "Have you seen FunFrock? It's time to beat him once and for all!", "Avez-vous vu FunFrock ? Il est temps de le battre une fois pour toutes !", "Haben Sie FunFrock gesehen? Zeit, ihn ein für alle Mal zu schlagen!", "¿Ha visto a FunFrock? ¡Es hora de vencerlo de una vez por todas!", "Ha visto FunFrock? È ora di batterlo una volta per tutte!", "Viu o FunFrock? Está na hora de o vencer de uma vez por todas!" },
         // (Citadel, chapter 1: once he knows his gloves are gone -- Zoe's word, the empty car, Tim's)
         new[] { "Hi, have you seen who took my driving gloves?", "Bonjour, avez-vous vu qui a pris mes gants de conduite ?", "Hallo, haben Sie gesehen, wer meine Fahrhandschuhe genommen hat?", "Hola, ¿ha visto quién se llevó mis guantes de conducir?", "Salve, ha visto chi ha preso i miei guanti da pilota?", "Olá, viu quem levou as minhas luvas de condução?" },
+        // (the Desert's spanner: the spanner, the parts to deliver, the Comets' owner's race, the payment and the spanner bought, the
+        // spanner for Zoe)
+        new[] { "Hi, do you know where I can get a special spanner?", "Bonjour, savez-vous où je peux trouver une clé spéciale ?", "Hallo, wissen Sie, wo ich einen Spezialschlüssel bekomme?", "Hola, ¿sabe dónde puedo conseguir una llave especial?", "Salve, sa dove posso trovare una chiave speciale?", "Olá, sabe onde posso arranjar uma chave especial?" },
+        new[] { "Hi, is the Dome of the Slate this way? I've bike parts to deliver.", "Bonjour, le Dôme de l'Ardoise, c'est par ici ? J'ai des pièces de vélo à livrer.", "Hallo, geht es hier zum Dom des Schiefers? Ich muss Fahrradteile abliefern.", "Hola, ¿se va por aquí a la Cúpula de la Pizarra? Tengo que entregar unas piezas de bici.", "Salve, la Cupola dell'Ardesia è da questa parte? Devo consegnare dei pezzi di bici.", "Olá, a Cúpula da Ardósia é por aqui? Tenho peças de bicicleta para entregar." },
+        new[] { "Hi, have you seen the Comets' owner? He wants me to ride in his race.", "Bonjour, avez-vous vu le propriétaire des Comets ? Il veut que je coure pour lui.", "Hallo, haben Sie den Besitzer der Comets gesehen? Er will, dass ich in seinem Rennen fahre.", "Hola, ¿ha visto al dueño de los Comets? Quiere que corra en su carrera.", "Salve, ha visto il proprietario dei Comets? Vuole che corra nella sua gara.", "Olá, viu o dono dos Comets? Quer que eu corra na corrida dele." },
+        new[] { "Hi, is Citadel Cycles still open? I've its payment, and a spanner to buy.", "Bonjour, Citadel Cycles est encore ouvert ? J'ai son paiement, et une clé à acheter.", "Hallo, hat Citadel Cycles noch offen? Ich habe das Geld für den Laden und muss einen Schlüssel kaufen.", "Hola, ¿sigue abierto Citadel Cycles? Llevo su pago, y tengo una llave que comprar.", "Salve, Citadel Cycles è ancora aperto? Ho il suo pagamento, e una chiave da comprare.", "Olá, a Citadel Cycles ainda está aberta? Tenho o pagamento deles, e uma chave para comprar." },
+        new[] { "Hi, have you seen Zoe? I've got the spanner for my sand filters.", "Bonjour, avez-vous vu Zoé ? J'ai la clé pour mes filtres à sable.", "Hallo, haben Sie Zoe gesehen? Ich habe den Schlüssel für meine Sandfilter.", "Hola, ¿ha visto a Zoe? Tengo la llave para mis filtros de arena.", "Salve, ha visto Zoe? Ho la chiave per i miei filtri per la sabbia.", "Olá, viu a Zoe? Tenho a chave para os meus filtros de areia." },
     };
 
     private static readonly OpenerLine[] OpenerHellos = { OpenerLine.TwinsenHello, OpenerLine.TwinsenHowsItGoing, OpenerLine.TwinsenGoodDay };
@@ -139,6 +148,12 @@ internal static partial class RaceTrackStory
         // before Mr. Paul had told him the fee; the user, 2026-11-22, "Let's have him just say hello". TwinsenEntryFee's line kept in the
         // bank, unsaid, so the lines after it keep their ids; the race line only once the entry is paid)
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenTownRace, new[] { Chapter(2), Is(EntryPaid, 1), Is(WonVar, 0) }),
+        // (back on Citadel in the Desert's chapter, by the car ferry: the spanner's chain -- RaceTrackStory.SpannerChain)
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekSpanner, new[] { Chapter(3), Is(QSpanner, SpannerAsked) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenDeliverParts, new[] { Chapter(3), Is(QSpanner, SpannerParts) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenCometsOwner, new[] { Chapter(3), In(QSpanner, SpannerRaceAsked, SpannerRaceOn) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBuySpanner, new[] { Chapter(3), In(QSpanner, SpannerRaceLost, SpannerPaid) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSpannerForZoe, new[] { Chapter(3), Is(QSpanner, SpannerHeld) }),
         // (the race won, the ferry to the Desert next: a hello -- "I've a ferry to catch to the White Leaf Desert" told no one anything; the
         // user, 2026-11-22, "In this instance we can just have Twinsen say hello, as it's clear where he's heading". TwinsenFerry's line kept
         // in the bank, unsaid, so the lines after it keep their ids)
@@ -149,6 +164,12 @@ internal static partial class RaceTrackStory
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekPages, new[] { Chapter(3), In(QPages, 2, PagesDiploma - 1), In(PagesFoundVar, 0, 6) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenPagesFound, new[] { Chapter(3), In(QPages, 0, PagesDiploma - 1), Is(PagesFoundVar, 7) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSandFilters, new[] { Chapter(3), Is(QFilters, 0), Is(RadioAnsweredA, 3) }),
+        // (the filters with Zoe, the spanner's chain -- here and back on Citadel, by the car ferry: RaceTrackStory.SpannerChain)
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekSpanner, new[] { Chapter(3), Is(QSpanner, SpannerAsked) }),
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenDeliverParts, new[] { Chapter(3), Is(QSpanner, SpannerParts) }),
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenCometsOwner, new[] { Chapter(3), In(QSpanner, SpannerRaceAsked, SpannerRaceOn) }),
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenBuySpanner, new[] { Chapter(3), In(QSpanner, SpannerRaceLost, SpannerPaid) }),
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSpannerForZoe, new[] { Chapter(3), Is(QSpanner, SpannerHeld) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenFitFilters, new[] { Chapter(3), Is(QFilters, FiltersGiven) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekHelmet, new[] { Chapter(3), In(Citadel.CitadelOveralls.GlovesSlot, 0, Citadel.CitadelOveralls.GearBoth - 1), Is(HelmetTold, 1) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenDesertRace, new[] { Chapter(3), In(QPages, 0, PagesWon - 1) }),

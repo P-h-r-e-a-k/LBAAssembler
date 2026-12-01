@@ -1133,9 +1133,13 @@ internal static partial class RaceTrackStory
         // (the Comets' coach lends Twinsen their spare bike, 2026-11-25 -- RaceTrackStory.Velodrome, Citadel/TwinsenBike: his question, Twinsen's
         // two answers, his word as he lends it; his question when Twinsen comes back on it, the two answers, his word as he takes it back)
         VeloCoachAsk, VeloRideYes, VeloRideNo, VeloCoachLent, VeloCoachBackAsk, VeloGiveBack, VeloOneMoreLap, VeloCoachThanks,
-        // (the spare bike's part fetched from Citadel Cycles before it's lent, 2026-11-30 -- RaceTrackStory.Velodrome: the coach's ask, his
-        // reminder, the shop owner handing it over, the coach fitting it)
-        VeloPartAsk, VeloPartWait, ShopPartGive, VeloPartFitted,
+        // (the Desert's spanner, 2026-12-01 -- RaceTrackStory.SpannerChain, in place of the bike's part of 2026-11-30: Citadel Cycles' price,
+        // Twinsen's two answers, the errand instead, its reminder, the payment and the spanner; the Comets' owner, his race and his pay; the
+        // coach before the race)
+        ShopSpannerPrice, TwinsenSpannerBuy, TwinsenSpannerDear, ShopErrandInstead, ShopChangedMind, ShopErrand, ShopErrandRemind,
+        TwinsenPayment, ShopSpannerSold, ShopSpannerShort,
+        OwnerHello, TwinsenParts, OwnerAsk, TwinsenRide, TwinsenNotNow, OwnerGo, OwnerWait, OwnerLost, OwnerWon, OwnerAfter,
+        CoachBikeParts, CoachBoss,
     }
     private static int CitadelLaterId(Func<ChapterLine, int> say, CitadelLater line) => DartsTalkId(say, 0) + DartsTalkLines.Length + (int)line;
     internal static readonly string[][] CitadelLaterLines =
@@ -1505,41 +1509,174 @@ internal static partial class RaceTrackStory
             "Niente male per la prima volta! Ai Comets servirebbe un corridore come te.",
             "Nada mal para primeira vez! Os Comets precisavam de um ciclista como tu.",
         },
+        // (the Desert's spanner -- RaceTrackStory.SpannerChain: Citadel Cycles' owner and Twinsen)
         new[]
         {
-            "I'd lend you our spare bike, Twinsen, but its rear derailleur snapped in this morning's sprint: no gears, no ride. Citadel Cycles in town has the new one in for us. Would you fetch it? I can't leave the riders.",
-            "Je te prêterais bien notre vélo de rechange, Twinsen, mais son dérailleur arrière a cassé au sprint de ce matin : pas de vitesses, pas de balade. Citadel Cycles, en ville, a reçu le nouveau pour nous. Tu irais le chercher ? Je ne peux pas laisser les coureurs.",
-            "Ich würde dir unser Ersatzrad leihen, Twinsen, aber beim Sprint heute Morgen ist das Schaltwerk gebrochen: keine Gänge, keine Fahrt. Citadel Cycles in der Stadt hat das neue für uns da. Holst du es? Ich kann die Fahrer nicht allein lassen.",
-            "Te prestaría nuestra bici de repuesto, Twinsen, pero el cambio trasero se rompió en el esprint de esta mañana: sin marchas no hay paseo. Citadel Cycles, en la ciudad, tiene el nuevo para nosotros. ¿Me lo traes? No puedo dejar a los corredores.",
-            "Ti presterei la nostra bici di scorta, Twinsen, ma il deragliatore posteriore si è rotto nello sprint di stamattina: niente marce, niente giro. Citadel Cycles, in città, ha quello nuovo per noi. Me lo andresti a prendere? Non posso lasciare i corridori.",
-            "Emprestava-te a nossa bicicleta de reserva, Twinsen, mas o desviador traseiro partiu-se no sprint desta manhã: sem mudanças, nada de voltas. A Citadel Cycles, na cidade, tem o novo para nós. Vais buscá-lo? Não posso deixar os ciclistas.",
+            "A special spanner? I hear those are in high demand. Normally they're 80 kashes, but right now I'm asking 1,000.",
+            "Une clé spéciale ? Il paraît qu'on se les arrache. D'habitude, c'est 80 kashes, mais en ce moment j'en demande 1 000.",
+            "Ein Spezialschlüssel? Die sind gerade heiß begehrt, habe ich gehört. Normalerweise kosten sie 80 Kashes, aber im Moment verlange ich 1.000.",
+            "¿Una llave especial? Dicen que se las quitan de las manos. Normalmente valen 80 kashes, pero ahora mismo pido 1.000.",
+            "Una chiave speciale? Ho sentito che vanno a ruba. Di solito costano 80 kashes, ma in questo momento ne chiedo 1.000.",
+            "Uma chave especial? Dizem que andam muito procuradas. Normalmente custam 80 kashes, mas agora estou a pedir 1000.",
+        },
+        new[] { "I'll take it!", "Je la prends !", "Ich nehme ihn!", "¡Me la llevo!", "La prendo!", "Fico com ela!" },
+        new[] { "That's far too much.", "C'est beaucoup trop cher.", "Das ist viel zu teuer.", "Es demasiado caro.", "È troppo caro.", "É caro demais." },
+        new[]
+        {
+            "Tell you what: you could run an errand for me instead.",
+            "Je te propose autre chose : tu pourrais me rendre un service à la place.",
+            "Weißt du was? Du könntest stattdessen etwas für mich erledigen.",
+            "Te propongo una cosa: podrías hacerme un recado a cambio.",
+            "Facciamo così: potresti invece farmi una commissione.",
+            "Façamos assim: podias fazer-me um recado em vez disso.",
         },
         new[]
         {
-            "The rear derailleur, from Citadel Cycles in town. It's paid for: just ask for the Comets' part.",
-            "Le dérailleur arrière, chez Citadel Cycles en ville. Il est payé : demande simplement la pièce des Comets.",
-            "Das Schaltwerk, von Citadel Cycles in der Stadt. Es ist bezahlt: Frag einfach nach dem Teil für die Comets.",
-            "El cambio trasero, de Citadel Cycles en la ciudad. Está pagado: pide la pieza de los Comets.",
-            "Il deragliatore posteriore, da Citadel Cycles in città. È già pagato: chiedi solo il pezzo dei Comets.",
-            "O desviador traseiro, da Citadel Cycles na cidade. Está pago: pede só a peça dos Comets.",
+            "Hmm... On second thoughts, I've changed my mind. Run an errand for me instead.",
+            "Hum... À la réflexion, j'ai changé d'avis. Rends-moi plutôt un service.",
+            "Hm... Ich hab's mir anders überlegt. Erledige lieber etwas für mich.",
+            "Mmm... Pensándolo mejor, he cambiado de idea. Mejor hazme un recado.",
+            "Mmm... Ripensandoci, ho cambiato idea. Fammi piuttosto una commissione.",
+            "Hum... Pensando melhor, mudei de ideias. Faz-me antes um recado.",
         },
         new[]
         {
-            "The Comets' rear derailleur? It came in on this morning's ferry. Here you are, all paid for. Tell their coach it's a good one.",
-            "Le dérailleur arrière des Comets ? Il est arrivé par le ferry de ce matin. Le voilà, tout est payé. Dis à leur entraîneur que c'est du bon matériel.",
-            "Das Schaltwerk der Comets? Kam heute Morgen mit der Fähre. Bitte schön, alles bezahlt. Sag ihrem Trainer, es ist ein gutes Stück.",
-            "¿El cambio trasero de los Comets? Llegó en el ferry de esta mañana. Aquí tienes, todo pagado. Dile a su entrenador que es de los buenos.",
-            "Il deragliatore posteriore dei Comets? È arrivato con il traghetto di stamattina. Ecco qua, tutto pagato. Di' al loro allenatore che è roba buona.",
-            "O desviador traseiro dos Comets? Chegou no ferry desta manhã. Aqui tens, tudo pago. Diz ao treinador deles que é dos bons.",
+            "One of my customers at the velodrome needs some parts for one of their riders' bikes. Take them over there for me, and I'll let you have the spanner for its original price of 80 kashes instead. Don't forget to collect payment!",
+            "Un de mes clients au vélodrome a besoin de pièces pour le vélo d'un de ses coureurs. Apporte-les-lui, et je te laisse la clé à son prix normal de 80 kashes. N'oublie pas de te faire payer !",
+            "Einer meiner Kunden im Velodrom braucht Teile für das Rad eines seiner Fahrer. Bring sie ihm, und ich lasse dir den Schlüssel zum alten Preis von 80 Kashes. Vergiss nicht, das Geld zu kassieren!",
+            "Uno de mis clientes del velódromo necesita unas piezas para la bici de uno de sus corredores. Llévaselas y te dejaré la llave a su precio de siempre, 80 kashes. ¡No olvides cobrarle!",
+            "Un mio cliente al velodromo ha bisogno di alcuni pezzi per la bici di uno dei suoi corridori. Portaglieli e ti lascerò la chiave al suo prezzo normale di 80 kashes. Non dimenticare di farti pagare!",
+            "Um dos meus clientes do velódromo precisa de umas peças para a bicicleta de um dos ciclistas dele. Leva-lhas e deixo-te a chave pelo preço normal de 80 kashes. Não te esqueças de cobrar!",
         },
         new[]
         {
-            "That's the one! A turn here, a twist there... There. Gears again. The spare bike's yours whenever you like, Twinsen.",
-            "C'est bien lui ! Un tour ici, un tour là... Voilà. Les vitesses sont revenues. Le vélo de rechange est à toi quand tu veux, Twinsen.",
-            "Genau das! Eine Drehung hier, ein Dreh da... So. Die Gänge sind wieder da. Das Ersatzrad gehört dir, wann immer du willst, Twinsen.",
-            "¡Ese es! Una vuelta aquí, un giro allá... Listo. Ya hay marchas. La bici de repuesto es tuya cuando quieras, Twinsen.",
-            "È proprio lui! Un giro qui, una girata là... Ecco. Le marce funzionano di nuovo. La bici di scorta è tua quando vuoi, Twinsen.",
-            "É esse mesmo! Uma volta aqui, um aperto ali... Pronto. Já há mudanças. A bicicleta de reserva é tua quando quiseres, Twinsen.",
+            "The parts are for the Comets' owner, at the Dome of the Slate. And don't come back without the payment!",
+            "Les pièces sont pour le propriétaire des Comets, au Dôme de l'Ardoise. Et ne reviens pas sans l'argent !",
+            "Die Teile sind für den Besitzer der Comets, im Dom des Schiefers. Und komm nicht ohne das Geld zurück!",
+            "Las piezas son para el dueño de los Comets, en la Cúpula de la Pizarra. ¡Y no vuelvas sin el dinero!",
+            "I pezzi sono per il proprietario dei Comets, alla Cupola dell'Ardesia. E non tornare senza i soldi!",
+            "As peças são para o dono dos Comets, na Cúpula da Ardósia. E não voltes sem o dinheiro!",
+        },
+        new[]
+        {
+            "Here's the Comets' payment for the parts.",
+            "Voici le paiement des Comets pour les pièces.",
+            "Hier ist das Geld der Comets für die Teile.",
+            "Aquí tiene el pago de los Comets por las piezas.",
+            "Ecco il pagamento dei Comets per i pezzi.",
+            "Aqui está o pagamento dos Comets pelas peças.",
+        },
+        new[]
+        {
+            "Good work, Twinsen! As promised: the spanner, for its original 80 kashes. Here you are.",
+            "Beau travail, Twinsen ! Comme promis : la clé, à son prix normal de 80 kashes. Voilà pour toi.",
+            "Gute Arbeit, Twinsen! Wie versprochen: der Schlüssel, zum alten Preis von 80 Kashes. Bitte schön.",
+            "¡Buen trabajo, Twinsen! Como te prometí: la llave, a su precio de siempre, 80 kashes. Aquí tienes.",
+            "Ottimo lavoro, Twinsen! Come promesso: la chiave, al suo prezzo normale di 80 kashes. Eccola.",
+            "Bom trabalho, Twinsen! Como prometido: a chave, pelo preço normal de 80 kashes. Aqui tens.",
+        },
+        new[]
+        {
+            "The spanner's 80 kashes, Twinsen. Come back when you have them: I'll keep it for you.",
+            "La clé coûte 80 kashes, Twinsen. Reviens quand tu les auras : je te la garde.",
+            "Der Schlüssel kostet 80 Kashes, Twinsen. Komm wieder, wenn du sie hast: Ich lege ihn dir zurück.",
+            "La llave cuesta 80 kashes, Twinsen. Vuelve cuando los tengas: te la guardo.",
+            "La chiave costa 80 kashes, Twinsen. Torna quando li avrai: te la tengo da parte.",
+            "A chave custa 80 kashes, Twinsen. Volta quando os tiveres: guardo-ta.",
+        },
+        // (the Comets' owner in the velodrome, by his team's tent)
+        new[]
+        {
+            "I own the Comets: the best team on the boards. On a good day.",
+            "Je suis le propriétaire des Comets : la meilleure équipe de la piste. Les bons jours.",
+            "Mir gehören die Comets: das beste Team auf den Planken. An einem guten Tag.",
+            "Soy el dueño de los Comets: el mejor equipo de la pista. En un buen día.",
+            "Sono il proprietario dei Comets: la squadra migliore della pista. Nei giorni buoni.",
+            "Sou o dono dos Comets: a melhor equipa da pista. Nos dias bons.",
+        },
+        new[]
+        {
+            "Parts from Citadel Cycles, for one of your riders' bikes.",
+            "Des pièces de chez Citadel Cycles, pour le vélo d'un de vos coureurs.",
+            "Teile von Citadel Cycles, für das Rad eines Ihrer Fahrer.",
+            "Piezas de Citadel Cycles, para la bici de uno de sus corredores.",
+            "Pezzi da Citadel Cycles, per la bici di uno dei suoi corridori.",
+            "Peças da Citadel Cycles, para a bicicleta de um dos seus ciclistas.",
+        },
+        new[]
+        {
+            "The parts! Good, good. But I can't pay you, Twinsen: I bet all my money on this race, and now one of my riders is injured. Would you step in for me?",
+            "Les pièces ! Bien, bien. Mais je ne peux pas te payer, Twinsen : j'ai parié tout mon argent sur cette course, et voilà qu'un de mes coureurs est blessé. Tu voudrais le remplacer ?",
+            "Die Teile! Gut, gut. Aber ich kann dich nicht bezahlen, Twinsen: Ich habe mein ganzes Geld auf dieses Rennen gesetzt, und jetzt ist einer meiner Fahrer verletzt. Würdest du für ihn einspringen?",
+            "¡Las piezas! Bien, bien. Pero no puedo pagarte, Twinsen: aposté todo mi dinero en esta carrera, y ahora uno de mis corredores se ha lesionado. ¿Correrías en su lugar?",
+            "I pezzi! Bene, bene. Ma non posso pagarti, Twinsen: ho scommesso tutti i miei soldi su questa gara, e ora uno dei miei corridori si è infortunato. Correresti al suo posto?",
+            "As peças! Ótimo, ótimo. Mas não te posso pagar, Twinsen: apostei todo o meu dinheiro nesta corrida, e agora um dos meus ciclistas está lesionado. Corrias no lugar dele?",
+        },
+        new[] { "I'll ride!", "Je cours !", "Ich fahre!", "¡Correré!", "Corro io!", "Eu corro!" },
+        new[] { "Not now.", "Pas maintenant.", "Jetzt nicht.", "Ahora no.", "Non adesso.", "Agora não." },
+        new[]
+        {
+            "Splendid! The spare bike's yours: three laps, first over the line wins. On your marks!",
+            "Formidable ! Le vélo de rechange est à toi : trois tours, le premier sur la ligne gagne. À vos marques !",
+            "Großartig! Das Ersatzrad gehört dir: drei Runden, wer zuerst über die Linie fährt, gewinnt. Auf die Plätze!",
+            "¡Estupendo! La bici de repuesto es tuya: tres vueltas, gana el primero en cruzar la línea. ¡Preparados!",
+            "Splendido! La bici di scorta è tua: tre giri, vince il primo che taglia il traguardo. Ai vostri posti!",
+            "Esplêndido! A bicicleta de reserva é tua: três voltas, ganha o primeiro a cortar a meta. Aos vossos lugares!",
+        },
+        new[]
+        {
+            "The race can't start without a rider, Twinsen. Say the word when you're ready.",
+            "La course ne peut pas commencer sans coureur, Twinsen. Dis-moi quand tu es prêt.",
+            "Ohne Fahrer kann das Rennen nicht starten, Twinsen. Sag Bescheid, wenn du so weit bist.",
+            "La carrera no puede empezar sin corredor, Twinsen. Avísame cuando estés listo.",
+            "La gara non può cominciare senza un corridore, Twinsen. Dimmelo quando sei pronto.",
+            "A corrida não pode começar sem ciclista, Twinsen. Diz-me quando estiveres pronto.",
+        },
+        new[]
+        {
+            "Ha! I bet on them to lose -- they always lose. Easy money! Here you go, Twinsen: the payment for the parts, and a little extra for yourself.",
+            "Ha ! J'avais parié qu'ils perdraient -- ils perdent toujours. De l'argent facile ! Tiens, Twinsen : le paiement des pièces, et un petit supplément pour toi.",
+            "Ha! Ich habe auf ihre Niederlage gesetzt -- sie verlieren immer. Leicht verdientes Geld! Hier, Twinsen: das Geld für die Teile, und ein kleines Extra für dich.",
+            "¡Ja! Aposté a que perderían: siempre pierden. ¡Dinero fácil! Toma, Twinsen: el pago por las piezas, y un poco más para ti.",
+            "Ah! Avevo scommesso che avrebbero perso: perdono sempre. Soldi facili! Ecco, Twinsen: il pagamento per i pezzi, e un piccolo extra per te.",
+            "Ah! Apostei que perdiam: perdem sempre. Dinheiro fácil! Toma, Twinsen: o pagamento das peças, e um pequeno extra para ti.",
+        },
+        new[]
+        {
+            "We're rich! Filthy, stinking rich! Here's the money for the parts, Twinsen, and a hundred kashes for yourself.",
+            "On est riches ! Riches à en crever ! Voici l'argent des pièces, Twinsen, et cent kashes pour toi.",
+            "Wir sind reich! Stinkreich! Hier ist das Geld für die Teile, Twinsen, und hundert Kashes für dich.",
+            "¡Somos ricos! ¡Asquerosamente ricos! Aquí tienes el dinero de las piezas, Twinsen, y cien kashes para ti.",
+            "Siamo ricchi! Ricchi sfondati! Ecco i soldi per i pezzi, Twinsen, e cento kashes per te.",
+            "Estamos ricos! Podres de ricos! Aqui tens o dinheiro das peças, Twinsen, e cem kashes para ti.",
+        },
+        new[]
+        {
+            "Best bet I ever made. Come and ride for the Comets again some time.",
+            "Le meilleur pari de ma vie. Reviens courir pour les Comets un de ces jours.",
+            "Die beste Wette meines Lebens. Fahr mal wieder für die Comets.",
+            "La mejor apuesta de mi vida. Vuelve a correr con los Comets algún día.",
+            "La scommessa migliore della mia vita. Torna a correre per i Comets qualche volta.",
+            "A melhor aposta da minha vida. Volta a correr pelos Comets um dia destes.",
+        },
+        // (the Comets' coach before the race: the spare bike waits on its parts; then the boss's business)
+        new[]
+        {
+            "I'd lend you our spare bike, Twinsen, but it's in bits: we're waiting on parts from Citadel Cycles.",
+            "Je te prêterais bien notre vélo de rechange, Twinsen, mais il est en pièces : on attend des pièces de chez Citadel Cycles.",
+            "Ich würde dir unser Ersatzrad leihen, Twinsen, aber es ist zerlegt: Wir warten auf Teile von Citadel Cycles.",
+            "Te prestaría nuestra bici de repuesto, Twinsen, pero está desmontada: esperamos unas piezas de Citadel Cycles.",
+            "Ti presterei la nostra bici di scorta, Twinsen, ma è smontata: aspettiamo dei pezzi da Citadel Cycles.",
+            "Emprestava-te a nossa bicicleta de reserva, Twinsen, mas está desmontada: estamos à espera de peças da Citadel Cycles.",
+        },
+        new[]
+        {
+            "Parts from Citadel Cycles? That's the boss's business -- he's in the middle, inside the track.",
+            "Des pièces de chez Citadel Cycles ? Ça, c'est l'affaire du patron -- il est au milieu, à l'intérieur de la piste.",
+            "Teile von Citadel Cycles? Das ist Sache vom Chef -- er steht in der Mitte, innerhalb der Bahn.",
+            "¿Piezas de Citadel Cycles? Eso es cosa del jefe: está en el centro, dentro de la pista.",
+            "Pezzi da Citadel Cycles? Sono affari del capo: è al centro, dentro la pista.",
+            "Peças da Citadel Cycles? Isso é com o patrão: está ao centro, dentro da pista.",
         },
     };
 
@@ -1873,6 +2010,8 @@ void comportement_1()
                 message({EveningId(p.Say, EveningLine.ZoeHintFerry)});
             }}";
         p.Log.AddRange(ErrandsInstall(p.Store.Directory));
+        // (the Desert's spanner's items, carried on Citadel too: RaceTrackStory.SpannerChain)
+        p.Log.AddRange(SpannerInstall(p.Store.Directory));
         // (the black car's case file: its model, texts and pages -- RaceTrackStory.CaseFile.cs)
         p.Log.AddRange(CaseFileInstall(p.Store.Directory));
         WizardNoRing(p);

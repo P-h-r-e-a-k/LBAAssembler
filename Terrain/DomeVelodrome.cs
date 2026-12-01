@@ -1127,6 +1127,10 @@ internal static class DomeVelodrome
     };
     // a pedal turn's part a body each this far ridden (a turn of the cranks about 3,600 along)
     private const int Cadence = 600;
+    // the race's laps, and its racers' paces (units a second): a lap of lane 0 about 55,200, of lane 1 about 61,500 -- Twinsen's best,
+    // round the inside at 2,940, some 17.6 seconds; the racers' about 18.4 and 18.9
+    private const int RaceLaps = 3;
+    private static readonly (string Who, int Pace)[] RacePaces = { ("RiderComets2", 3000), ("RiderExpress", 3350), ("RiderExpress2", 3250) };
     private static int BetaTo(double dx, double dz) => (int)Math.Round(Math.Atan2(dx, dz) * 2048 / Math.PI) & 4095;
     // facing across the oval: towards the spine from the far side (+b, down the screen), from the near side (-b); along it (+a, -a)
     private const int FacingDown = 512, FacingUp = 2560, FacingRight = 1536, FacingLeft = 3584;
@@ -1189,6 +1193,7 @@ internal static class DomeVelodrome
             return Add(a, who);
         }
         // the riders: the engine moves them (no move of their own), each body its first pedalling one
+        var riderActors = new Dictionary<string, int>();
         for (var r = 0; r < Riders.Length && entity >= 0; r++)
         {
             var lane = lanes[Riders[r].Lane];
@@ -1196,7 +1201,17 @@ internal static class DomeVelodrome
             for (var i = 0; i < lane.Count; i++) { var (p, q) = (lane[i], lane[(i + 1) % lane.Count]); length += Math.Sqrt(Sq(q.X - p.X) + Sq(q.Y - p.Y) + Sq(q.Z - p.Z)); }
             var start = lane[(int)(Riders[r].Start * lane.Count) % lane.Count];
             var actor = Own(Citadel.CitadelProps.RiderBody(r, 0), (start.X, start.Y, start.Z), 0, Riders[r].Who);
+            riderActors[Riders[r].Who] = actor;
             map.Add($"rider {actor} {Riders[r].Lane} {Riders[r].Speed} {(int)(Riders[r].Start * length)} {Citadel.CitadelProps.RiderBody(r, 0)} {Citadel.CitadelProps.RiderPhases} {Cadence}");
+        }
+        // the race the Comets' owner asks Twinsen to ride in his injured rider's place (RaceTrackStory.SpannerChain; RACEMOD.CPP VeloRaceFrame):
+        // on Q_SPANNER's RaceOn, three laps from the finish line, the Comets' other rider and the Express's two at their race paces -- about
+        // Twinsen's own on the bike (2,940 a second; the outer lane some 6,400 longer a lap), the injured rider sitting it out
+        if (riderActors.Count == Riders.Length)
+        {
+            map.Add($"race {RaceTrackStory.QSpanner} {RaceTrackStory.SpannerRaceOn} {RaceTrackStory.SpannerRaceWon} {RaceTrackStory.SpannerRaceLost} {RaceLaps} {(int)(Lu - FinishA)}");
+            foreach (var (who, pace) in RacePaces) map.Add($"racer {riderActors[who]} {pace}");
+            map.Add($"sitout {riderActors["RiderComets"]}");
         }
         // the teams' tents in the infield's far half, their kit: the Comets' bike up on the repair stand, crates and a keg of water
         const double TentA = 4400, TentB = -950, KitB = 250;
@@ -1231,6 +1246,9 @@ internal static class DomeVelodrome
             ("FanChild", 88, 0, 0, AtOval(5500, -(R3 + Ft + FanOut), FOut), FacingDown),
             ("FanTeacher", 89, 0, 295, AtOval(-2000, R3 + Ft + 900, FOut), FacingUp),
             ("FanSphero", 28, 43, 0, AtOval(2600, R3 + Ft + 900, FOut), FacingUp),
+            // (the Comets' owner, the Desert's spanner's -- RaceTrackStory.SpannerChain: in the infield's middle, near 2,900 from each coach
+            // and further from the rest, so that no Action has two answers)
+            ("CometsOwner", 101, 0, 0, AtOval(0, 700, FIn), FacingDown),
         };
         foreach (var p in people)
         {

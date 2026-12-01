@@ -167,7 +167,7 @@ set_var_cube(0, 0);")));
         $"gate_not={OtringalDay} {DayRaceDay} The marshal: no ignition coil, no race!\n" +
         $"qualify_stop={OtringalDay} 0 {DayQualified}\n" +
         // (the sand filters' slot holding the letters here: RaceTrackStory.Errands LetterSlot)
-        $"inv_kinds={FiltersSlot} {FiltersModel} {LoveLetterModel} {ReplyModel}\n" +
+        FiltersKindsLine() +
         // (the others out of sight while he qualifies: they qualified already, their cars kept in the palace overnight -- the user, 2026-11-23,
         // "For qualifying we don't need the other cars on the pitlane"; on race day they come out onto the grid)
         "pit_hidden=1\n" +

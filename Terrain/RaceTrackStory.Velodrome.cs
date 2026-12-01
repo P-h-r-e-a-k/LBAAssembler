@@ -24,11 +24,10 @@ internal static partial class RaceTrackStory
     // The Comets' coach (the user, 2026-11-24: "let's do some work to allow Twinsen to cycle as this would fit in with the velodrome"):
     // his word, then his spare bike offered -- yes, and Twinsen is on it (TwinsenBike.BikeVar 1: RACEMOD.CPP bike= puts him on the bike,
     // C_VELO); asked again while he rides it, he takes it back (0). Out of the velodrome the bike stays with the team (the engine's).
-    // ... once its part is fetched (the user, 2026-11-30: "Let's add a story quest, for Twinsen to be able to borrow a bike in the dome of
-    // the slate the coach needs a replacement part collecting from Citadel Cycles that Twinsen then has to go and bring back"): Q_BIKE_PART
-    // 1 asked -- the spare bike's rear derailleur snapped -- 2 the part carried from Citadel Cycles (RaceTrackStory.CycleShop), 3 fitted:
-    // the bike his to borrow from then on
-    public const int QBikePart = 332, BikePartAsked = 1, BikePartCarried = 2, BikePartFitted = 3;
+    // ... once the race is ridden (the user, 2026-11-30: a quest for the bike, "the coach needs a replacement part collecting from Citadel
+    // Cycles"; then "The desert's spanner chain should replace it" -- RaceTrackStory.SpannerChain): before, the spare bike's in bits,
+    // waiting on its parts from Citadel Cycles; the parts carried, that's the boss's business; the race ridden on it, his to borrow.
+    // (Game variable 332, the part's of 2026-11-30, no longer used.)
     private static string CoachLendsBike(StoryParts p)
     {
         int Line(CitadelLater line) => CitadelLaterId(p.Say, line);
@@ -56,27 +55,18 @@ void comportement_1()
                     message({Line(CitadelLater.VeloCoachThanks)});
                 }}
             }}
-            else if (0 == var_game({QBikePart}))
+            else if ({SpannerParts} > var_game({QSpanner}))
             {{
                 message({Line(CitadelLater.VeloCometsCoach)});
-                message({Line(CitadelLater.VeloPartAsk)});
-                set_var_game({QBikePart}, {BikePartAsked});
+                message({Line(CitadelLater.CoachBikeParts)});
             }}
-            else if ({BikePartAsked} == var_game({QBikePart}))
+            else if ({SpannerRaceLost} > var_game({QSpanner}))
             {{
-                message({Line(CitadelLater.VeloPartWait)});
+                message({Line(CitadelLater.CoachBoss)});
             }}
             else
             {{
-                if ({BikePartCarried} == var_game({QBikePart}))
-                {{
-                    message({Line(CitadelLater.VeloPartFitted)});
-                    set_var_game({QBikePart}, {BikePartFitted});
-                }}
-                else
-                {{
-                    message({Line(CitadelLater.VeloCometsCoach)});
-                }}
+                message({Line(CitadelLater.VeloCometsCoach)});
                 add_choice({yes});
                 add_choice({no});
                 ask_choice({Line(CitadelLater.VeloCoachAsk)});
@@ -100,6 +90,7 @@ void comportement_1()
         {
             foreach (var (actor, who) in DomeVelodrome.Talkers)
                 if (who == "CometsCoach") scripts.SetText(actor, ScriptKind.Life, CoachLendsBike(p));
+                else if (who == "CometsOwner") scripts.SetText(actor, ScriptKind.Life, CometsOwnerTalk(p));
                 else if (VelodromeSays.TryGetValue(who, out var line))
                     scripts.SetText(actor, ScriptKind.Life, Talker("0 <= chapter()", $"            message({CitadelLaterId(p.Say, line)});",
                         who.StartsWith("Rider", StringComparison.Ordinal) ? NearRider : NearPerson));

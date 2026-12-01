@@ -96,13 +96,7 @@ internal static partial class RaceTrackStory
     {{
         if ({Driving} != comportement_hero())
         {{
-            {told.TrimStart()["else ".Length..]}
-            else if ({NearOwner} > distance_message({ShopOwner}) && {BikePartAsked} == var_game({QBikePart}))
-            {{
-                // (the velodrome's part, asked for by the Comets' coach: handed over -- RaceTrackStory.Velodrome)
-                message_obj({ShopOwner}, {Later(CitadelLater.ShopPartGive)});
-                set_var_game({QBikePart}, {BikePartCarried});
-            }}
+            {told.TrimStart()["else ".Length..]}{ShopSpannerTalk(p)}
             else if ({NearOwner} > distance_message({ShopOwner}))
             {{
                 message_obj({ShopOwner}, {p.Say(ChapterLine.ShopWelcome)});

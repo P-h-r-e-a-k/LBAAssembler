@@ -22561,6 +22561,26 @@ static T_VELO_BOWL s_bowl;
 static int s_bowlRide = 0;
 static unsigned s_veloUnder[64][64];   // (each column's layers of nothing but floor or boards facing up: VELOMAP.TXT "under", RaceMod_BrickUnder)
 static int s_veloUnders = 0;
+// The velodrome's race (VELOMAP.TXT's race, racer and sitout lines, LBA Assembler's DomeVelodrome -- the user, 2026-11-30, the Desert's
+// spanner: "Cycle team owner: I can't pay you, I bet all my money on this race and now one of my riders is injured would you step in for
+// me?" ... "Cycle race"): game variable Var at On, Twinsen on the bike in the velodrome, and it starts -- he and the racers on the line,
+// a count of three, then Laps laps of the boards, each racer at its race pace, the riders sitting out (the injured) not on them; his way
+// round measured along lane 0, theirs along their own lanes. First over the line after the last lap: him, Var set to Won; one of them,
+// Lost -- as it is if he leaves the bike or the room before the end.
+#define VELO_RACERS 6
+typedef struct {
+    int On, Var, VOn, VWon, VLost, Laps;
+    float FinishS;
+    int N, Rider[VELO_RACERS];            // (the racers: their riders' places in s_vr, read from their actors once loaded)
+    int Actor[VELO_RACERS];
+    float Pace[VELO_RACERS], D[VELO_RACERS];
+    int NOut, OutActor[VELO_RACERS];
+    int State, Place, Lap;                // (0 waiting, 1 the count, 2 racing, 3 the result shown)
+    S32 At;
+    float TwS, TwD, Hx, Hz;
+    S32 HBeta;
+} T_VELO_RACE;
+static T_VELO_RACE s_vrace;
 static void VeloLoad(void) {
     if (s_veloLoaded) return;
     s_veloLoaded = 1;
@@ -22570,7 +22590,7 @@ static void VeloLoad(void) {
     if (!f) return;
     int lane = -1;
     while (fgets(line, sizeof(line), f)) {
-        int a, b, c, d;
+        int a, b, c, d, w2;
         float x, y, z, w, sp, st, cad;
         if (sscanf(line, "scene %d", &a) == 1) s_veloScene = a;
         else if (!strncmp(line, "bowl ", 5)) {
@@ -22588,9 +22608,23 @@ static void VeloLoad(void) {
         } else if (sscanf(line, "rider %d %d %f %f %d %d %f", &a, &b, &sp, &st, &c, &d, &cad) == 7 && s_vrN < VELO_RIDERS && b >= 0 && b < VELO_LANES) {
             T_VELO_RIDER *r = &s_vr[s_vrN++];
             r->Actor = a; r->Lane = b; r->Speed = sp; r->V = sp; r->S = st; r->Body0 = c; r->Phases = d > 0 ? d : 1; r->Cadence = cad > 1 ? cad : 1000; r->Dist = 0; r->Shown = -1; r->Off = 0; r->OffWant = 0; r->Hold = 0;
+        } else if (sscanf(line, "race %d %d %d %d %d %f", &a, &b, &c, &d, &w2, &sp) == 6 && a >= 0 && a < MAX_VARS_GAME && w2 > 0) {
+            T_VELO_RACE *q = &s_vrace;
+            q->On = 1; q->Var = a; q->VOn = b; q->VWon = c; q->VLost = d; q->Laps = w2; q->FinishS = sp;
+        } else if (sscanf(line, "racer %d %f", &a, &sp) == 2 && s_vrace.N < VELO_RACERS) {
+            s_vrace.Actor[s_vrace.N] = a; s_vrace.Pace[s_vrace.N] = sp; s_vrace.N++;
+        } else if (sscanf(line, "sitout %d", &a) == 1 && s_vrace.NOut < VELO_RACERS) {
+            s_vrace.OutActor[s_vrace.NOut++] = a;
         }
     }
     fclose(f);
+    // (each racer's rider: by its actor)
+    for (int i = 0; i < s_vrace.N; i++) {
+        s_vrace.Rider[i] = -1;
+        for (int k = 0; k < s_vrN; k++) if (s_vr[k].Actor == s_vrace.Actor[i]) s_vrace.Rider[i] = k;
+    }
+    if (s_vrace.On) Log_Info("[racemod] velodrome: a race on game variable %d at %d (won %d, lost %d), %d laps, %d racers, %d sitting out",
+                             s_vrace.Var, s_vrace.VOn, s_vrace.VWon, s_vrace.VLost, s_vrace.Laps, s_vrace.N, s_vrace.NOut);
     // (each lane's length along it, round to its first point again)
     for (int k = 0; k < s_vlN; k++) {
         T_VELO_LANE *l = &s_vl[k];
@@ -22698,12 +22732,139 @@ static void VeloOut(float x, float z, float *ox, float *oz, float *d) {
     }
     *ox = (float)((na + nb) * r2); *oz = (float)((nb - na) * r2);
 }
+// ---- the race (s_vrace) ----
+#define VELO_COUNT_MS 3000
+#define VELO_RESULT_MS 4000
+static int VeloRacing(int k) {
+    if (s_vrace.State < 1 || s_vrace.State > 2) return -1;
+    for (int i = 0; i < s_vrace.N; i++) if (s_vrace.Rider[i] == k) return i;
+    return -1;
+}
+static int VeloSitsOut(int k) {
+    if (s_vrace.State < 1 || s_vrace.State > 2) return 0;
+    for (int i = 0; i < s_vrace.NOut; i++) if (s_vr[k].Actor == s_vrace.OutActor[i]) return 1;
+    return 0;
+}
+// Twinsen's place along lane 0: its nearest point's
+static float VeloHeroS(void) {
+    const T_VELO_LANE *l = &s_vl[0];
+    const T_OBJET *h = &ListObjet[NUM_PERSO];
+    int best = 0;
+    float bd = 1e30f;
+    for (int i = 0; i < l->N; i++) {
+        const float dx = h->Obj.X - l->X[i], dz = h->Obj.Z - l->Z[i], d = dx * dx + dz * dz;
+        if (d < bd) { bd = d; best = i; }
+    }
+    return l->S[best];
+}
+static void VeloRaceEnd(S32 now, int won, const char *why) {
+    T_VELO_RACE *q = &s_vrace;
+    ListVarGame[q->Var] = (S16)(won ? q->VWon : q->VLost);
+    q->State = 3; q->At = now;
+    // (the riders who sat out back, and everyone at their own pace again)
+    for (int k = 0; k < s_vrN; k++)
+        for (int i = 0; i < q->NOut; i++)
+            if (s_vr[k].Actor == q->OutActor[i] && s_vr[k].Actor > 0 && s_vr[k].Actor < NbObjets) ListObjet[s_vr[k].Actor].Flags &= ~INVISIBLE;
+    Log_Info("[racemod] velodrome race: %s -- place %d of %d, game variable %d at %d", why, q->Place, q->N + 1, q->Var, (int)ListVarGame[q->Var]);
+}
+// out of the room or off the bike mid-race: lost
+static void VeloRaceLeft(S32 now) {
+    if (s_vrace.State == 1 || s_vrace.State == 2) { s_vrace.Place = s_vrace.N + 1; VeloRaceEnd(now, 0, "Twinsen left the race"); }
+    if (s_vrace.State == 3 && (S32)NumCube != s_veloScene) s_vrace.State = 0;
+}
+static void VeloRaceFrame(S32 now) {
+    T_VELO_RACE *q = &s_vrace;
+    if (!q->On || s_vlN < 1 || s_vl[0].N < 3) return;
+    T_OBJET *h = &ListObjet[NUM_PERSO];
+    const float len0 = s_vl[0].S[s_vl[0].N];
+    if (q->State == 0) {
+        if (ListVarGame[q->Var] != q->VOn || Comportement != C_VELO || !s_bowl.On) return;
+        // on the line: Twinsen just behind it, inside lane 0; each racer behind it in its lane, one after another
+        float x, y, z, lean, nx, ny, nz, ox, oz, dl;
+        VeloAt(&s_vl[0], q->FinishS - 250, &x, &y, &z, &lean);
+        VeloAt(&s_vl[0], q->FinishS, &nx, &ny, &nz, &lean);
+        VeloOut(x, z, &ox, &oz, &dl);
+        double dd, aa; int st;
+        q->Hx = x - ox * 700; q->Hz = z - oz * 700;
+        q->HBeta = GetAngle2D((S32)x, (S32)z, (S32)nx, (S32)nz);
+        h->Obj.X = (S32)q->Hx; h->Obj.Z = (S32)q->Hz; h->Obj.Y = (S32)VeloDeck(q->Hx, q->Hz, &dd, &st, &aa); h->Obj.Beta = q->HBeta;
+        int inLane[VELO_LANES] = {0};
+        for (int i = 0; i < q->N; i++) {
+            const int k = q->Rider[i];
+            if (k < 0) continue;
+            T_VELO_RIDER *r = &s_vr[k];
+            // (a grid: the outer lane's from the line back a bike and a half apart, the inner lane's -- beside Twinsen's place -- a length
+            // behind him; the first try, 600 apart from the line in each lane, drew them in a heap at the line)
+            r->S = fmodf(q->FinishS - 250 - 1100.0f * inLane[r->Lane]++ - (r->Lane == 0 ? 800.0f : 0.0f) + s_vl[r->Lane].S[s_vl[r->Lane].N], s_vl[r->Lane].S[s_vl[r->Lane].N]);
+            r->V = 0; r->Off = r->OffWant = 0; r->Hold = 0;
+            q->D[i] = 0;
+        }
+        for (int k = 0; k < s_vrN; k++)
+            for (int i = 0; i < q->NOut; i++)
+                if (s_vr[k].Actor == q->OutActor[i] && s_vr[k].Actor > 0 && s_vr[k].Actor < NbObjets) ListObjet[s_vr[k].Actor].Flags |= INVISIBLE;
+        q->TwS = VeloHeroS(); q->TwD = 0; q->Place = 1; q->Lap = 1;
+        q->State = 1; q->At = now;
+        Log_Info("[racemod] velodrome race: on the line -- %d racers, %d laps", q->N, q->Laps);
+        return;
+    }
+    if (q->State == 3) {
+        if (now - q->At > VELO_RESULT_MS) q->State = 0;
+        return;
+    }
+    if (Comportement != C_VELO) { q->Place = q->N + 1; VeloRaceEnd(now, 0, "Twinsen off the bike"); return; }
+    if (q->State == 1) {
+        // (held on the line through the count)
+        h->Obj.X = (S32)q->Hx; h->Obj.Z = (S32)q->Hz; h->Obj.Beta = q->HBeta;
+        if (now - q->At >= VELO_COUNT_MS) { q->State = 2; q->At = now; q->TwS = VeloHeroS(); Log_Info("[racemod] velodrome race: go"); }
+        return;
+    }
+    // racing: his way round, along lane 0 (back the wrong way counts back)
+    const float s = VeloHeroS();
+    float ds = s - q->TwS;
+    if (ds > len0 / 2) ds -= len0;
+    if (ds < -len0 / 2) ds += len0;
+    q->TwD += ds; q->TwS = s;
+    const float mine = q->TwD / (q->Laps * len0);
+    int ahead = 0, done = -1;
+    for (int i = 0; i < q->N; i++) {
+        const int k = q->Rider[i];
+        if (k < 0) continue;
+        const float their = q->D[i] / (q->Laps * s_vl[s_vr[k].Lane].S[s_vl[s_vr[k].Lane].N]);
+        if (their > mine) ahead++;
+        if (their >= 1 && done < 0) done = i;
+    }
+    q->Place = ahead + 1;
+    q->Lap = (int)fmaxf(1, fminf((float)q->Laps, floorf(q->TwD / len0) + 1));
+    if (mine >= 1 && done < 0) { q->Place = 1; VeloRaceEnd(now, 1, "Twinsen first over the line"); }
+    else if (done >= 0) VeloRaceEnd(now, 0, "a racer first over the line");
+}
+// the count, his lap and place, and the result: over the room
+static void VeloRaceDraw(void) {
+    const T_VELO_RACE *q = &s_vrace;
+    if (!q->On || q->State == 0 || CubeMode != CUBE_INTERIEUR || (S32)NumCube != s_veloScene) return;
+    const S32 w = (S32)ModeDesiredX, t = TimerRefHR - q->At;
+    char line[64];
+    static const char *const nth[] = {"1st", "2nd", "3rd", "4th", "5th", "6th", "7th"};
+    const char *place = nth[q->Place >= 1 && q->Place <= 7 ? q->Place - 1 : 6];
+    if (q->State == 1) {
+        snprintf(line, sizeof(line), "%d", (int)(3 - t / 1000));
+        HudCentred(w, 150, line, 0);
+    } else if (q->State == 2) {
+        if (t < 1000) HudCentred(w, 150, "GO!", 0);
+        snprintf(line, sizeof(line), "Lap %d/%d   %s", q->Lap, q->Laps, place);
+        HudLine(16, 40, line, -1);
+    } else {
+        snprintf(line, sizeof(line), q->Place == 1 ? "You win!" : "Finished %s", place);
+        HudCentred(w, 150, line, 0);
+    }
+}
 static void VeloFrame(S32 now) {
     static S32 last = 0;
-    if (CubeMode != CUBE_INTERIEUR || NewCube != -1) { last = now; if (s_bowlRide) { ListObjet[NUM_PERSO].Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; } return; }
+    if (CubeMode != CUBE_INTERIEUR || NewCube != -1) { last = now; if (s_bowlRide) { ListObjet[NUM_PERSO].Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; } VeloRaceLeft(now); return; }
     VeloLoad();
     VeloBike();
-    if ((S32)NumCube != s_veloScene || s_vrN < 1) { last = now; return; }
+    if ((S32)NumCube != s_veloScene || s_vrN < 1) { last = now; VeloRaceLeft(now); return; }
+    VeloRaceFrame(now);
     const float dt = (float)fmin(0.1, fmax(0.0, (now - last) / 1000.0));
     last = now;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -22713,8 +22874,11 @@ static void VeloFrame(S32 now) {
         const T_VELO_LANE *l = &s_vl[r->Lane];
         if (l->N < 3) continue;
         const float len = l->S[l->N];
+        // (the race: sitting it out, still and out of sight; held on the line through the count; its race pace)
+        if (VeloSitsOut(k)) continue;
+        const int racer = VeloRacing(k);
         // (how fast now: its own pace; no faster than the rider a wheel or two ahead in its lane; nothing at all with Twinsen in its way)
-        float target = r->Speed;
+        float target = racer < 0 ? r->Speed : s_vrace.State == 1 ? 0 : s_vrace.Pace[racer];
         for (int o = 0; o < s_vrN; o++) {
             if (o == k || s_vr[o].Lane != r->Lane) continue;
             float ahead = fmodf(s_vr[o].S - r->S + len, len);
@@ -22771,6 +22935,8 @@ static void VeloFrame(S32 now) {
         }
         const float dv = target - r->V;
         r->V += dv < 0 ? fmaxf(dv, -VELO_BRAKE * dt) : fminf(dv, 2200.0f * dt);
+        if (racer >= 0 && s_vrace.State == 1) r->V = 0;
+        if (racer >= 0 && s_vrace.State == 2) s_vrace.D[racer] += r->V * dt;
         r->S = fmodf(r->S + r->V * dt, len);
         float x, y, z, lean, nx, ny, nz, nl;
         VeloAt(l, r->S, &x, &y, &z, &lean);
@@ -28028,6 +28194,7 @@ void RaceMod_Draw(void) {
     BowlDraw();
     DartDraw();
     PokerDraw();
+    VeloRaceDraw();
     if (Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR) return;
     const int items = s_powerups && s_nbMush > 0 && !NoItems() && !Qualifying();
     // (the display off -- hud=0 -- and no items: no display, but the scene's own drawn things all the same -- the car Twinsen drives as,

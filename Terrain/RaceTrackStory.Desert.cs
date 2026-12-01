@@ -383,6 +383,9 @@ void comportement_1()
         // "We need to change the race marshall's line on Desert island, she tells Twinsen to line up when he's ready despite there being a
         // stuck car in the sand": RaceTrackStory.Tow)
         FlickTowFirst, FlickTowDone,
+        // (Zoe and the sand filters' spanner -- the user, 2026-11-30, "Zoe: Sure Twinsen I can fit the sand filters but I need a special
+        // spanner that I don't have": RaceTrackStory.SpannerChain)
+        ZoeNeedSpanner, ZoeWaitSpanner, ZoeSpannerFit,
     }
     // TROPHY_SHOWN (a wide game variable: the story's 256 on): 1 once Flick has seen Citadel Island's winner's trophy at the Desert's line --
     // the race's gate till then (RaceKeysA). The trophy is the errands' slot's third thing (RaceTrackStory.Errands, ErrandTrophy).
@@ -1110,6 +1113,34 @@ void comportement_1()
             "La curva del Tempio è libera... bel traino, Twinsen. Mettiti in griglia quando vuoi.",
             "A curva do Templo está livre... belo reboque, Twinsen. Alinha quando quiseres.",
         },
+        // (Zoe and the sand filters' spanner -- RaceTrackStory.SpannerChain: she needs one, she has the filters safe, she fits them)
+        new[]
+        {
+            "Sure, Twinsen, I can fit the sand filters, but I need a special spanner that I don't have. Leave the filters with me -- and try Citadel Cycles back home: they've every tool going.",
+            "Bien sûr, Twinsen, je peux poser les filtres à sable, mais il me faut une clé spéciale que je n'ai pas. Laisse-moi les filtres -- et essaie Citadel Cycles, chez nous : ils ont tous les outils.",
+            "Klar, Twinsen, ich kann die Sandfilter einbauen, aber ich brauche einen Spezialschlüssel, den ich nicht habe. Lass die Filter bei mir -- und versuch's bei Citadel Cycles daheim: Die haben jedes Werkzeug.",
+            "Claro, Twinsen, puedo montar los filtros de arena, pero necesito una llave especial que no tengo. Déjame los filtros... y prueba en Citadel Cycles, en casa: tienen todas las herramientas.",
+            "Certo, Twinsen, posso montare i filtri per la sabbia, ma mi serve una chiave speciale che non ho. Lasciami i filtri... e prova da Citadel Cycles, a casa: hanno ogni attrezzo.",
+            "Claro, Twinsen, posso montar os filtros de areia, mas preciso de uma chave especial que não tenho. Deixa-me os filtros... e experimenta a Citadel Cycles, lá em casa: têm todas as ferramentas.",
+        },
+        new[]
+        {
+            "Your filters are safe with me. All I need is that special spanner.",
+            "Tes filtres sont en sécurité avec moi. Il ne me manque que cette clé spéciale.",
+            "Deine Filter sind bei mir sicher. Mir fehlt nur dieser Spezialschlüssel.",
+            "Tus filtros están a salvo conmigo. Solo me falta esa llave especial.",
+            "I tuoi filtri sono al sicuro con me. Mi serve solo quella chiave speciale.",
+            "Os teus filtros estão seguros comigo. Só me falta aquela chave especial.",
+        },
+        new[]
+        {
+            "That's the spanner! A turn here, a turn there... There: the sand filters are on. No more sand in your engine, love.",
+            "C'est bien la clé ! Un tour ici, un tour là... Voilà : les filtres à sable sont posés. Plus de sable dans ton moteur, mon chéri.",
+            "Das ist der Schlüssel! Eine Drehung hier, eine Drehung da... So: Die Sandfilter sind drin. Kein Sand mehr in deinem Motor, Liebling.",
+            "¡Esa es la llave! Una vuelta aquí, otra allá... Listo: los filtros de arena están puestos. Se acabó la arena en tu motor, cariño.",
+            "È proprio la chiave! Un giro qui, un giro là... Ecco: i filtri per la sabbia sono montati. Niente più sabbia nel tuo motore, tesoro.",
+            "É essa a chave! Uma volta aqui, outra ali... Pronto: os filtros de areia estão montados. Acabou-se a areia no teu motor, querido.",
+        },
     };
 
     // Moya the turtle, called by her bell (scene 55, by the small oasis; 203, across the harbour): she no longer carries Twinsen -- he has
@@ -1340,6 +1371,10 @@ void comportement_1()
             else if ({PagesDiploma} > var_game({QPages}))
             {{
                 message({Say(DesertLine.ZoeHintDean)});
+            }}
+            else if ({FiltersGiven} == var_game({QFilters}))
+            {{
+                message({Say(DesertLine.ZoeWaitSpanner)});
             }}
             else if ({FiltersFitted} > var_game({QFilters}))
             {{
