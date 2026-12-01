@@ -16714,6 +16714,9 @@ S32 RaceMod_MoveBeta(S32 beta) {
 // Game variable RACE_ON_VAR: 1 from a qualifying lap's first crossing of the line, or the grid's forming, to the finish, else 0 -- the story's walkers (LBA1's hair
 // dryer salesman, RaceTrackStory.HairDryer) out of sight and walked through meanwhile, as race_hide= does the game's own
 #define RACE_ON_VAR 303
+// Twinsen in the air -- falling, or in a jump -- for the story's scripts (a found object or a line held till he's landed: the game holds
+// him where he is while it's shown, and a statuette taken in a jump over Celebration Island's lava dropped him into it, 2026-12-01)
+#define HERO_AIR_VAR 337
 // Every frame: the pipes over the road near Twinsen (steam=, drip=). A puff of steam from a pipe's top every so often, rising and
 // growing as it fades; a drop of oil falling from a pipe onto the road, and where it lands, a slick (DripOil; drawn and skidded on
 // with the power-ups' oil, Slicks).
@@ -25660,6 +25663,11 @@ void RaceMod_Frame(void) {
     RaceMod_InvKinds();
     if (CameraForced) { CameraForce[0] = CameraForceWorld[0] - CurrentCubeX * 32768; CameraForce[2] = CameraForceWorld[1] - CurrentCubeY * 32768; }
     if (!RaceMod_Active()) { ListVarGame[RACE_ON_VAR] = 0; IslandCarFrame(); return; }
+    {
+        const T_OBJET *h = &ListObjet[NUM_PERSO];
+        const S32 g = h->GenAnim;
+        ListVarGame[HERO_AIR_VAR] = (S16)((h->WorkFlags & FALLING) || g == GEN_ANIM_SAUTE || g == GEN_ANIM_SAUTE_GAUCHE || g == GEN_ANIM_SAUTE_DROIT || g == GEN_ANIM_TOMBE ? 1 : 0);
+    }
     ActorsAt();
     FerryFrame(TimerRefHR);
     HovercraftFrame();

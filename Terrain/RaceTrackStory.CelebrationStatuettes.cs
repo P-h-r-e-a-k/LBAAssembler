@@ -58,6 +58,10 @@ internal static partial class RaceTrackStory
     private const int LadderZoneOut = 650;
     // (the ladder's zone number in scene 95 -- switched: echelle)
     private const int TempleLadderZone = 6;
+    // (taken on foot only once he's on his feet: not in a jump nor falling -- the engine's HeroAirVar. Taken as he jumped up onto the
+    // lava's block, the found object held him in the air, and he dropped short of the block into the lava -- the user, 2026-12-01:
+    // "collecting a statue ... triggers text which stops Twinsen mid-air and is dropping him into the lava")
+    private static readonly string OnHisFeet = $"0 == var_game({HeroAirVar})";
     // a statuette turning where it stands (its track: TurningStatuette's)
     private static SceneActorModel Turning(SceneActorModel a) { a.Move = 3; return a; }
 
@@ -90,7 +94,7 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-    if ({near}{(driving ? $" && {Driving} == comportement_hero()" : "")})
+    if ({near}{(driving ? $" && {Driving} == comportement_hero()" : $" && {OnHisFeet}")})
     {{
         set_var_game({StatuetteVars + k}, 1);
         // (into his inventory: the exam pages' slot, its count one more -- the found object shown on foot; in the car, taken as he
@@ -181,6 +185,11 @@ void comportement_2()
     }}
 }}
 ");
+            // (its top at the book's edge, a prop of its own: seen from the book -- CelebrationProps.BuildLadderTop)
+            var ladderTop = CelebrationProps.Actor(gameDirectory, CelebrationProps.LadderTop, TempleBackX + 20, foot + CelebrationProps.LadderHigh, LadderAtZ, 1024);
+            ladderTop.Flags |= (1u << 12) | (1u << 20);
+            ladderTop.Armor = WalkOverArmour;
+            Put(ladderTop, While(lakeShown));
             // (650 out from the wall: the game's step down onto a ladder from its top -- backing off the edge -- carries him 360 out from
             // it, and at 300 he left the zone a few rungs down and fell the rest: the user, 2026-11-30, "he's starting to climb down by
             // getting onto the ladder then dropping to the floor")

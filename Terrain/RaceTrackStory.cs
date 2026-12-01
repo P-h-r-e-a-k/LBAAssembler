@@ -509,6 +509,8 @@ internal static partial class RaceTrackStory
     // colour the game gives the same entity where it does speak (the commonest, in the scenes as they were before any build; Zoe's, 4,
     // which the radio's picture goes by, last), or DefaultVoice. `store`: the build's scenes; without them, DefaultVoice.
     internal const int DefaultVoice = 9, ZoeVoice = 4;
+    // (ENGINE-set, read only: 1 while Twinsen is in the air -- falling, or in a jump -- RACEMOD.CPP HERO_AIR_VAR)
+    internal const int HeroAirVar = 337;
     private static readonly Dictionary<string, Dictionary<int, int>> voices = new(StringComparer.OrdinalIgnoreCase);
     internal static void GiveVoice(SceneActorModel actor, SceneStore? store = null)
     {

@@ -12,7 +12,7 @@ namespace LBAAssembler.Terrain;
 // own angle (the user's rule: lots of normals).
 internal static class CelebrationProps
 {
-    public const int Ladder = 1, Step = 2, Pillar = 3, Lift = 4;
+    public const int Ladder = 1, Step = 2, Pillar = 3, Lift = 4, LadderTop = 5;
     // the ladder: its foot at the actor's place, up its own +y LadderHigh, its rungs this far apart; against a wall on its own -z side
     public const int LadderHigh = 4900, RungGap = 250, LadderHalf = 230;
     // a stepping slab: its top at the actor's place (the box's top: a carrier carries what stands on it there), StepHalf either way, StepDeep down
@@ -35,7 +35,12 @@ internal static class CelebrationProps
         (Step, "a stepping slab in the lava", BuildStep, new short[] { -StepHalf, -StepDeep, -StepHalf, StepHalf, 0, StepHalf }),
         (Pillar, "the block in the lava's middle", BuildPillar, new short[] { -PillarHalf, -PillarDeep, -PillarHalf, PillarHalf, 0, PillarHalf }),
         (Lift, "the lift slab in the lava", BuildLift, new short[] { -LiftHalf, -StepDeep, -LiftHalf, LiftHalf, 0, LiftHalf }),
+        // (the ladder's top, at the roof's edge: a box of its own up there, in the room's axes -- placed turned a quarter, as the ladder is,
+        // its own z the room's x, its own x the room's -z)
+        (LadderTop, "the temple's ladder's top", BuildLadderTop, new short[] { (short)(TopOver - 60), (short)(-TopDown), (short)(-LadderHalf - 60), (short)(TopOff + 60), (short)(GrabUp + 60), (short)(LadderHalf + 60) }),
     };
+    // the ladder's top: its rails' last TopDown under the roof's edge, carried GrabUp over it and bent back TopOver over the roof, TopOff off the wall
+    private const float GrabUp = 450, TopOver = -260, TopOff = 90, TopDown = 700;
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
     public static SceneActorModel Actor(string gameDirectory, int generic, int x, int y, int z, int beta = 0)
@@ -43,6 +48,36 @@ internal static class CelebrationProps
         var a = Citadel.CitadelProps.Actor(generic, x, y, z, beta);
         if (Entity(gameDirectory) is var e && e >= 0) a.Entity = e;
         return a;
+    }
+
+    // The ladder's top, a body of its own placed at the roof's edge (its origin the ladder's top): the rails' last stretch under the edge,
+    // carried on GrabUp and bent back over the edge, down to just over the roof -- a roof ladder's grab rails -- and a bar across them up
+    // there. On the ladder itself, whose origin is its foot, they were never drawn from the temple's book: the actor's place far down off
+    // the screen, the whole ladder was left out -- the user, 2026-11-28 and 2026-12-01, "isn't visible from the top of the book for Twinsen
+    // to use it to climb back down again", "non visible from on the book"
+    private static Body BuildLadderTop(byte[] header)
+    {
+        var m = new CarMesh("the temple's ladder's top", new[] { -1 });
+        m.Light = 0.95f;
+        const float Rail = 70, RoofAbove = -330;
+        foreach (var x in new[] { -LadderHalf, LadderHalf })
+        {
+            var low = m.Loop(0, new Vector3(x, -TopDown, TopOff), new Vector3(Rail / 2, 0, 0), new Vector3(0, 0, Rail / 2), 8);
+            var high = m.Loop(0, new Vector3(x, 0, TopOff), new Vector3(Rail / 2, 0, 0), new Vector3(0, 0, Rail / 2), 8);
+            m.Skin(low, high, i => i % 2 == 0 ? Lacquer : LacquerDark, new Vector3(x, -TopDown / 2f, TopOff));
+            var top = new Vector3(x, GrabUp, TopOff);
+            var back = new Vector3(x, GrabUp, TopOver);
+            m.Strut(0, new Vector3(x, -10, TopOff), top, Rail / 2, Lacquer);
+            m.Strut(0, top, back, Rail / 2, LacquerDark);
+            m.Strut(0, back, new Vector3(x, RoofAbove, TopOver), Rail / 2, Lacquer);
+            m.Ball(0, top, (int)(Rail / 2) + 8, Lacquer);
+            m.Ball(0, back, (int)(Rail / 2) + 8, Lacquer);
+        }
+        for (var y = -RungGap; y > -TopDown; y -= RungGap)
+            m.Strut(0, new Vector3(-LadderHalf, y, TopOff), new Vector3(LadderHalf, y, TopOff), 20, Lacquer);
+        m.Strut(0, new Vector3(-LadderHalf, GrabUp, TopOff), new Vector3(LadderHalf, GrabUp, TopOff), 28, Lacquer);
+        m.Strut(0, new Vector3(-LadderHalf, GrabUp, TopOver), new Vector3(LadderHalf, GrabUp, TopOver), 28, Lacquer);
+        return m.ToBody(header);
     }
 
     // The ladder: two red-lacquered rails, bevelled, a rung every RungGap bound with rope at each end, standing off the wall on stand-offs
@@ -67,23 +102,6 @@ internal static class CelebrationProps
             m.Strut(0, new Vector3(-LadderHalf, y, Off), new Vector3(LadderHalf, y, Off), 20, Lacquer);
             foreach (var x in new[] { -LadderHalf, LadderHalf }) m.Ball(0, new Vector3(x, y, Off), 30, Rope);
         }
-        // (its top seen from the roof it leads to: each rail carried on GrabUp and bent back over the edge, down to just over the roof --
-        // a roof ladder's grab rails -- and a bar across them up there. From the temple's book only the rails' last 350 showed past its
-        // edge, and the way down was lost: the user, 2026-11-28, "isn't visible from the top of the book for Twinsen to use it to climb
-        // back down again")
-        const float GrabUp = 450, Over = -260, RoofAbove = LadderHigh - 330;
-        foreach (var x in new[] { -LadderHalf, LadderHalf })
-        {
-            var top = new Vector3(x, LadderHigh + GrabUp, Off);
-            var back = new Vector3(x, LadderHigh + GrabUp, Over);
-            m.Strut(0, new Vector3(x, LadderHigh, Off), top, Rail / 2, Lacquer);
-            m.Strut(0, top, back, Rail / 2, LacquerDark);
-            m.Strut(0, back, new Vector3(x, RoofAbove, Over), Rail / 2, Lacquer);
-            m.Ball(0, top, (int)(Rail / 2) + 8, Lacquer);
-            m.Ball(0, back, (int)(Rail / 2) + 8, Lacquer);
-        }
-        m.Strut(0, new Vector3(-LadderHalf, LadderHigh + GrabUp, Off), new Vector3(LadderHalf, LadderHigh + GrabUp, Off), 28, Lacquer);
-        m.Strut(0, new Vector3(-LadderHalf, LadderHigh + GrabUp, Over), new Vector3(LadderHalf, LadderHigh + GrabUp, Over), 28, Lacquer);
         return m.ToBody(header);
     }
 
