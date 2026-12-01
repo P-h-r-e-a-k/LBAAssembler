@@ -36,6 +36,8 @@ internal static partial class RaceTrackStory
         TwinsenSeekThief,
         // (the Desert's spanner, 2026-12-01 -- RaceTrackStory.SpannerChain)
         TwinsenSeekSpanner, TwinsenDeliverParts, TwinsenCometsOwner, TwinsenBuySpanner, TwinsenSpannerForZoe,
+        // (Otringal's way onto the full grid, 2026-12-01 -- RaceTrackStory.OtringalGrid)
+        TwinsenSeekGolum, TwinsenBoxTips, TwinsenSeekLift, TwinsenPokerTips,
     }
 
     // English, French, German, Spanish, Italian, Portuguese -- in OpenerLine's order; each goal a question to whoever he talks to, in the
@@ -74,7 +76,8 @@ internal static partial class RaceTrackStory
         new[] { "Hi! When does the race against HAL start?", "Bonjour ! Quand commence la course contre HAL ?", "Hallo! Wann beginnt das Rennen gegen HAL?", "¡Hola! ¿Cuándo empieza la carrera contra HAL?", "Salve! Quando comincia la gara contro HAL?", "Olá! Quando começa a corrida contra o HAL?" },
         new[] { "Hi! How do I get to Otringal, on Zeelich?", "Bonjour ! Comment aller à Otringal, sur Zeelich ?", "Hallo! Wie komme ich nach Otringal auf Zeelich?", "¡Hola! ¿Cómo llego a Otringal, en Zeelich?", "Salve! Come si arriva a Otringal, su Zeelich?", "Olá! Como chego a Otringal, em Zeelich?" },
         new[] { "Hi, where do I sign up for the Cup race here?", "Bonjour, où puis-je m'inscrire pour la Coupe ici ?", "Hallo, wo kann ich mich hier für den Cup anmelden?", "Hola, ¿dónde me apunto a la Copa aquí?", "Salve, dove posso iscrivermi alla Coppa qui?", "Olá, onde me inscrevo na Taça aqui?" },
-        new[] { "Hi, do you know anyone who could get me a place on the grid?", "Bonjour, connaissez-vous quelqu'un qui pourrait me trouver une place sur la grille ?", "Hallo, kennen Sie jemanden, der mir einen Platz in der Startaufstellung besorgen kann?", "Hola, ¿conoce a alguien que pueda conseguirme un sitio en la parrilla?", "Salve, conosce qualcuno che possa trovarmi un posto in griglia?", "Olá, conhece alguém que me possa arranjar um lugar na grelha?" },
+        // (the user's words, 2026-11-30: "Do you know how I can get into the race")
+        new[] { "Hi, do you know how I can get into the race?", "Bonjour, savez-vous comment je peux participer à la course ?", "Hallo, wissen Sie, wie ich in das Rennen komme?", "Hola, ¿sabe cómo puedo entrar en la carrera?", "Salve, sa come posso entrare nella gara?", "Olá, sabe como posso entrar na corrida?" },
         new[] { "Hi, where do I drive my qualifying lap?", "Bonjour, où dois-je faire mon tour de qualification ?", "Hallo, wo fahre ich meine Qualifikationsrunde?", "Hola, ¿dónde tengo que dar mi vuelta de clasificación?", "Salve, dove devo fare il mio giro di qualifica?", "Olá, onde faço a minha volta de qualificação?" },
         new[] { "Hi, do you know where I can find a room for the night?", "Bonjour, savez-vous où je peux trouver une chambre pour la nuit ?", "Hallo, wissen Sie, wo ich ein Zimmer für die Nacht finde?", "Hola, ¿sabe dónde puedo encontrar una habitación para esta noche?", "Salve, sa dove posso trovare una camera per la notte?", "Olá, sabe onde posso arranjar um quarto para esta noite?" },
         new[] { "Is it late already? I'd better get some sleep before race day.", "Il est déjà tard ? Je ferais mieux de dormir avant le jour de la course.", "Ist es schon spät? Ich sollte vor dem Renntag lieber schlafen.", "¿Ya es tarde? Mejor duermo un poco antes del día de la carrera.", "È già tardi? Meglio dormire un po' prima del giorno della gara.", "Já é tarde? É melhor dormir antes do dia da corrida." },
@@ -108,6 +111,11 @@ internal static partial class RaceTrackStory
         new[] { "Hi, have you seen the Comets' owner? He wants me to ride in his race.", "Bonjour, avez-vous vu le propriétaire des Comets ? Il veut que je coure pour lui.", "Hallo, haben Sie den Besitzer der Comets gesehen? Er will, dass ich in seinem Rennen fahre.", "Hola, ¿ha visto al dueño de los Comets? Quiere que corra en su carrera.", "Salve, ha visto il proprietario dei Comets? Vuole che corra nella sua gara.", "Olá, viu o dono dos Comets? Quer que eu corra na corrida dele." },
         new[] { "Hi, is Citadel Cycles still open? I've its payment, and a spanner to buy.", "Bonjour, Citadel Cycles est encore ouvert ? J'ai son paiement, et une clé à acheter.", "Hallo, hat Citadel Cycles noch offen? Ich habe das Geld für den Laden und muss einen Schlüssel kaufen.", "Hola, ¿sigue abierto Citadel Cycles? Llevo su pago, y tengo una llave que comprar.", "Salve, Citadel Cycles è ancora aperto? Ho il suo pagamento, e una chiave da comprare.", "Olá, a Citadel Cycles ainda está aberta? Tenho o pagamento deles, e uma chave para comprar." },
         new[] { "Hi, have you seen Zoe? I've got the spanner for my sand filters.", "Bonjour, avez-vous vu Zoé ? J'ai la clé pour mes filtres à sable.", "Hallo, haben Sie Zoe gesehen? Ich habe den Schlüssel für meine Sandfilter.", "Hola, ¿ha visto a Zoe? Tengo la llave para mis filtros de arena.", "Salve, ha visto Zoe? Ho la chiave per i miei filtri per la sabbia.", "Olá, viu a Zoe? Tenho a chave para os meus filtros de areia." },
+        // (Otringal: the Casino's owner, his boxer, the hidden elevator, the fixer's poker)
+        new[] { "Hi, do you know where I can find the Casino's owner?", "Bonjour, savez-vous où je peux trouver le patron du Casino ?", "Hallo, wissen Sie, wo ich den Besitzer des Casinos finde?", "Hola, ¿sabe dónde puedo encontrar al dueño del Casino?", "Salve, sa dove posso trovare il proprietario del Casinò?", "Olá, sabe onde posso encontrar o dono do Casino?" },
+        new[] { "Hi! Any tips for beating a boxer?", "Bonjour ! Un conseil pour battre un boxeur ?", "Hallo! Haben Sie einen Tipp, wie man einen Boxer schlägt?", "¡Hola! ¿Algún consejo para ganar a un boxeador?", "Salve! Qualche consiglio per battere un pugile?", "Olá! Algum conselho para vencer um pugilista?" },
+        new[] { "Hi, do you know anything about a hidden elevator behind the prison?", "Bonjour, savez-vous quelque chose sur un ascenseur caché derrière la prison ?", "Hallo, wissen Sie etwas über einen versteckten Aufzug hinter dem Gefängnis?", "Hola, ¿sabe algo de un ascensor oculto detrás de la prisión?", "Salve, sa qualcosa di un ascensore nascosto dietro la prigione?", "Olá, sabe alguma coisa sobre um elevador escondido atrás da prisão?" },
+        new[] { "Hi! Any tips for beating a man at poker?", "Bonjour ! Un conseil pour battre un homme au poker ?", "Hallo! Haben Sie einen Tipp, wie man jemanden beim Poker schlägt?", "¡Hola! ¿Algún consejo para ganar a alguien al póquer?", "Salve! Qualche consiglio per battere qualcuno a poker?", "Olá! Algum conselho para ganhar a alguém no póquer?" },
     };
 
     private static readonly OpenerLine[] OpenerHellos = { OpenerLine.TwinsenHello, OpenerLine.TwinsenHowsItGoing, OpenerLine.TwinsenGoodDay };
@@ -180,7 +188,13 @@ internal static partial class RaceTrackStory
         new(RaceTrackIsland.Emerald.IslandByte, OpenerLine.TwinsenToOtringal, new[] { Chapter(4), In(QHal, HalWon, HalDone) }),
         // Otringal: the Cup's race, full, the bribe, qualifying, the night, the coil, the race; won, the black car
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenCupRace, new[] { Chapter(5), Is(QFee, 0) }),
-        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenGridFull, new[] { Chapter(5), Is(QFee, FeeFull) }),
+        // (the full grid's way since 2026-12-01: "Do you know how I can get into the race", then the Casino's owner, his boxer, the hidden
+        // elevator, the fixer's poker -- RaceTrackStory.OtringalGrid)
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenGridFull, new[] { Chapter(5), Is(QFee, FeeFull), Is(QGrid, 0) }),
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenSeekGolum, new[] { Chapter(5), Is(QFee, FeeFull), Is(QGrid, GridRickTold) }),
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenBoxTips, new[] { Chapter(5), Is(QFee, FeeFull), In(QGrid, GridBoxOffered, GridBoxWon) }),
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenSeekLift, new[] { Chapter(5), Is(QFee, FeeFull), Is(QGrid, GridLiftTold) }),
+        new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenPokerTips, new[] { Chapter(5), Is(QFee, FeeFull), In(QGrid, GridPokerOffered, GridPokerWon) }),
         new(RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenQualify, new[] { Chapter(5), Is(QFee, FeePaid), Is(OtringalDay, 0) }),
         // (a room, and the coil, asked about only once he's been told of them -- the marshal's word after qualifying (Q_NIGHT 1), hers at the
         // line on race day (Q_COIL 1): before, race day's opener was the coil from the moment he woke -- the user, 2026-11-30, "Twinsen wakes

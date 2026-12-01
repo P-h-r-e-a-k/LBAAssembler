@@ -128,6 +128,10 @@ internal static partial class RaceTrackStory
             {{
                 message({say(OtringalLine.ReceptionMorning)});
             }}
+            else if ({FeeFull} == var_game({QFee}))
+            {{
+                message({GridSay(GridLine.ReceptionGuests)});
+            }}
             else
             {{
                 message({say(OtringalLine.ReceptionDay)});

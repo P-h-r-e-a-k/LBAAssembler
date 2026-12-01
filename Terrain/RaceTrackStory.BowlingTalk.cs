@@ -220,6 +220,9 @@ internal static partial class RaceTrackStory
                         }
                         scripts.SetText(actor, LbaScript.ScriptKind.Life, Talker("0 <= chapter()", talk, 1300));
                     }
+                // (the grid's fixer at the empty table: his offer and his heads-up match -- RaceTrackStory.OtringalGrid)
+                foreach (var (actor, who) in BowlingAlley.Talkers)
+                    if (who == BowlingAlley.FixerWho) scripts.SetText(actor, LbaScript.ScriptKind.Life, FixerLife(actor));
             };
         });
         log.Add($"the bowling alley: {BowlingAlley.Talkers.Count(t => said.ContainsKey(t.Who))} of its people answer Action with a word (texts {first} on), the change machine by the north wall, " +

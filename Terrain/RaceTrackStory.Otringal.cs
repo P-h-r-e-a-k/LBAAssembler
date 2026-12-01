@@ -279,12 +279,14 @@ internal static partial class RaceTrackStory
         // coil gone, the black car's details)
         new[]
         {
-            "Twinsen of Citadel Island? You're too late -- the grid filled up while you were off on the Emerald Moon. The race runs tomorrow. The last place went to a black car: no name on its entry, just a mask.",
-            "Twinsen, de l'île de la Citadelle ? Trop tard -- la grille s'est remplie pendant que tu étais sur la Lune d'Émeraude. La course a lieu demain. La dernière place est allée à une voiture noire : pas de nom sur l'inscription, juste un masque.",
-            "Twinsen von der Zitadelleninsel? Zu spät -- das Starterfeld wurde voll, während du auf dem Smaragdmond warst. Das Rennen ist morgen. Den letzten Platz hat ein schwarzes Auto bekommen: kein Name auf der Meldung, nur eine Maske.",
-            "¿Twinsen, de la isla de la Ciudadela? Llegas tarde: la parrilla se llenó mientras estabas en la Luna Esmeralda. La carrera es mañana. La última plaza fue para un coche negro: ningún nombre en la inscripción, solo una máscara.",
-            "Twinsen dell'isola della Cittadella? Troppo tardi: la griglia si è riempita mentre eri sulla Luna di Smeraldo. La gara è domani. L'ultimo posto è andato a un'auto nera: nessun nome sull'iscrizione, solo una maschera.",
-            "Twinsen, da ilha da Cidadela? Chegaste tarde: a grelha encheu-se enquanto estavas na Lua Esmeralda. A corrida é amanhã. O último lugar foi para um carro preto: nenhum nome na inscrição, só uma máscara.",
+            // (the hotel since 2026-12-01 -- the user, "Race Marshall: Sorry Twinsen, race is full, Why don't you visit the hotel":
+            // RaceTrackStory.OtringalGrid)
+            "Sorry, Twinsen, the race is full -- the grid filled up while you were off on the Emerald Moon. The race runs tomorrow. The last place went to a black car: no name on its entry, just a mask. Why don't you visit the hotel?",
+            "Désolée, Twinsen, la course est complète -- la grille s'est remplie pendant que tu étais sur la Lune d'Émeraude. La course a lieu demain. La dernière place est allée à une voiture noire : pas de nom sur l'inscription, juste un masque. Pourquoi ne pas faire un tour à l'hôtel ?",
+            "Tut mir leid, Twinsen, das Rennen ist voll -- das Starterfeld wurde voll, während du auf dem Smaragdmond warst. Das Rennen ist morgen. Den letzten Platz hat ein schwarzes Auto bekommen: kein Name auf der Meldung, nur eine Maske. Warum schaust du nicht mal im Hotel vorbei?",
+            "Lo siento, Twinsen, la carrera está llena: la parrilla se llenó mientras estabas en la Luna Esmeralda. La carrera es mañana. La última plaza fue para un coche negro: ningún nombre en la inscripción, solo una máscara. ¿Por qué no te pasas por el hotel?",
+            "Mi dispiace, Twinsen, la gara è al completo: la griglia si è riempita mentre eri sulla Luna di Smeraldo. La gara è domani. L'ultimo posto è andato a un'auto nera: nessun nome sull'iscrizione, solo una maschera. Perché non fai un salto all'hotel?",
+            "Lamento, Twinsen, a corrida está cheia -- a grelha encheu-se enquanto estavas na Lua Esmeralda. A corrida é amanhã. O último lugar foi para um carro preto: nenhum nome na inscrição, só uma máscara. Porque não vais ao hotel?",
         },
         new[]
         {
@@ -297,12 +299,14 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Still full, I'm afraid. Ask around town -- somebody always knows somebody.",
-            "Toujours complet, désolée. Renseigne-toi en ville -- il y a toujours quelqu'un qui connaît quelqu'un.",
-            "Immer noch voll, tut mir leid. Hör dich in der Stadt um -- irgendwer kennt immer irgendwen.",
-            "Sigue llena, lo siento. Pregunta por la ciudad: siempre hay alguien que conoce a alguien.",
-            "Ancora al completo, mi spiace. Chiedi in giro per la città: c'è sempre qualcuno che conosce qualcuno.",
-            "Continua cheia, lamento. Pergunta pela cidade -- há sempre alguém que conhece alguém.",
+            // (the user, 2026-11-30: "'Do you know how I can get into the race' - 'Try asking at the hotel, that's where the rich and powerful
+            // hangout'")
+            "Still full, I'm afraid. Try asking at the hotel, Twinsen: that's where the rich and powerful hang out.",
+            "Toujours complet, désolée. Essaie de demander à l'hôtel, Twinsen : c'est là que traînent les riches et les puissants.",
+            "Immer noch voll, tut mir leid. Frag doch mal im Hotel, Twinsen: Da treiben sich die Reichen und Mächtigen herum.",
+            "Sigue llena, lo siento. Prueba a preguntar en el hotel, Twinsen: ahí es donde se reúnen los ricos y poderosos.",
+            "Ancora al completo, mi spiace. Prova a chiedere all'hotel, Twinsen: è lì che si ritrovano i ricchi e i potenti.",
+            "Continua cheia, lamento. Experimenta perguntar no hotel, Twinsen: é lá que se juntam os ricos e poderosos.",
         },
         new[]
         {
@@ -378,12 +382,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Lyra's put you on the list, I see. Set your qualifying time whenever you're ready.",
-            "Lyra t'a inscrit, à ce que je vois. Fais ton temps de qualification quand tu veux.",
-            "Lyra hat dich auf die Liste gesetzt, wie ich sehe. Fahr deine Qualifikationszeit, wann immer du so weit bist.",
-            "Ya veo que Lyra te ha apuntado. Haz tu tiempo de clasificación cuando quieras.",
-            "Vedo che Lyra ti ha messo in lista. Fai il tuo tempo di qualifica quando vuoi.",
-            "Vejo que a Lyra te pôs na lista. Faz o teu tempo de qualificação quando quiseres.",
+            "You're on the list, I see -- somebody pulled some strings. Set your qualifying time whenever you're ready.",
+            "Tu es sur la liste, à ce que je vois -- quelqu'un a tiré des ficelles. Fais ton temps de qualification quand tu veux.",
+            "Du stehst auf der Liste, wie ich sehe -- da hat wohl jemand die Fäden gezogen. Fahr deine Qualifikationszeit, wann immer du so weit bist.",
+            "Ya veo que estás en la lista: alguien ha movido algunos hilos. Haz tu tiempo de clasificación cuando quieras.",
+            "Vedo che sei in lista: qualcuno ha tirato qualche filo. Fai il tuo tempo di qualifica quando vuoi.",
+            "Vejo que estás na lista -- alguém mexeu uns cordelinhos. Faz o teu tempo de qualificação quando quiseres.",
         },
         new[]
         {
@@ -871,6 +875,10 @@ internal static partial class RaceTrackStory
         if (report.StartLine.Count == 0 || scenes.StartScene < 0) { log.Add("Otringal: no story, its track has no start line"); return log; }
         var first = AddIslandTexts(gameDirectory, RaceTrackIsland.Otringal.IslandByte, OtringalLines, log, "Otringal");
         if (first < 0) return log;
+        // (the way onto the full grid: the hotel, Rick, Golum's bout, the lift, the fixer's poker -- RaceTrackStory.OtringalGrid; Bruno's
+        // boxing animations)
+        GridTextsInstall(gameDirectory, log);
+        log.AddRange(BoxingAnims.Install(gameDirectory));
         int Say(OtringalLine line) => first + (int)line;
         var b = new IslandBeatsA(gameDirectory, RaceTrackIsland.Otringal, log);
         const string otringal = "5 == chapter()";

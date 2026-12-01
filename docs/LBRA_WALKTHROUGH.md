@@ -826,33 +826,35 @@ A new page on the slate: Otringal.
 **Baldino** (radio): "Otringal! Tunnels and town streets: I've given you short gears and a louder horn, people walk in the road there.
 Oh, and don't go in the Casino. I lost a lander in that Casino."
 
-**3. The steward.** A big bouncer in uniform stands beside the start line.
+**3. The race is full** (since 2026-12-01). **The marshal** at the start line: "Sorry, Twinsen, the race is full -- the grid filled up
+while you were off on the Emerald Moon. The race runs tomorrow. The last place went to a black car: no name on its entry, just a mask.
+Why don't you visit the hotel?" Asked again: "Still full, I'm afraid. Try asking at the hotel, Twinsen: that's where the rich and
+powerful hang out." Twinsen's question to everyone now: "Hi, do you know how I can get into the race?"
 
-**The steward:** "A Travel Token for the Cup costs 30 zlitos. Twenty-five is a nice number too, but it's not 30."
+**4. The Imperial Hotel.** **The reception:** "I'm sorry, Twinsen, I can't discuss our guests. A pool pass is 50 zlitos, though." (The
+pass: 50 zlitos.) By the pool, on the sun lounger, **Rick** in a Hawaiian shirt and shorts: "I may know somebody who can help, if you're
+willing to take your life in your hands. There's a bowling alley where the worst of the worst can be found. Maybe somebody there can
+help." **Twinsen:** "Where is it?" **Rick:** "Sorry, Twinsen, I can't tell you where it is. Try the owner of the Casino: if anybody
+knows, he will."
 
-With less than 30 zlitos: **The steward:** "Short? There's a Casino round the corner. Some people leave it richer."
+**5. Golum.** Up the Casino's stairs, on his throne among his piles of gold zlitos, the Casino's owner. **Golum:** "The bowling alley?
+Sure, I can tell you where it is -- but what's in it for me? I'll tell you what: beat my best fighter in a boxing match, and I'll tell
+you. But boxing isn't free either: 100 zlitos to take part. Win, and you get double." -- "Fight Bruno for 100 zlitos?" -- "I'll fight!":
+**Golum:** "Bruno! Fresh meat! Left and right to dodge him, rabbit -- Action to punch, when he's open." The bout: Bruno guards, winds
+up and swings; dodge the swing (Left or Right) and punch while he's open after his miss (Action) -- or catch his wind-up early. A punch
+into his guard is blocked, and he answers at once. Five hearts each side of the screen (Twinsen five, Bruno six).
+Lost: "Not bad! Come back and try again sometime -- Bruno could always use an opponent like you." (Again for another 100.)
+Won: "Well, well. Nobody beats Bruno. Double your money, as promised. And a deal's a deal: there's a hidden elevator behind the prison,
+guarded by a killer blue robot." (200 zlitos.) Talked to after: the elevator, and the black car's driver who emptied one of his machines.
 
-The arrow points at the Casino.
+**6. The hidden elevator.** The square platform by the prison's way out, its blue robot on guard (it never attacks): Action in the
+square's middle takes Twinsen down -- only once Golum has told of it.
 
-**4. The Casino.** Inside, the slot machines: 1 zlito a pull, and three money symbols pay 25.
-
-**Zoe:** "Baldino said don't."
-
-**Twinsen:** "Baldino said don't go in. I'm going in a little."
-
-Twinsen plays until he has 30 zlitos.
-
-**5. Rick (optional).** Down in the Lower City, Rick sits at his piano.
-
-**Rick:** "The Cup? I'll play you something fast for it."
-
-He plays, and his tune is the race's music on Otringal.
-
-**6. Paying the fee.** Back at the start line, the steward asks: "Pay 30 zlitos?" Twinsen answers yes.
-
-**The steward:** "One Travel Token. You're on the grid."
-
-**Found:** Travel Token.
+**7. The fixer.** In the bowling alley, at the empty poker table: "A place in the race? Sure, I can get you on the grid -- all you have
+to do is beat me at poker. Texas hold'em, head to head, winner takes all. The buy-in is 1,000 zlitos. If that's too much, try one of the
+other tables and come back to me. I'll be here." Heads-up, his 1,000 against Twinsen's: lost, "Better luck next time, kid. The grid's
+still full -- and my offer still stands."; won, "Your name's on the grid. Good luck in the race. That black car bribed me in old Sup
+coins -- I should have known better." On the list: qualifying, the night in the stewards' garage, the coil (as before).
 
 **7. The race.** Lyra drops the flag. The prize wheel spins as Twinsen crosses the line each lap; the golden Gazogem is the top prize.
 Beat the racer.

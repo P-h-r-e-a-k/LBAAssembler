@@ -1857,6 +1857,22 @@ static int CarDead(void) { return s_deadVar >= 0 && s_deadVar < MAX_VARS_GAME &&
 // can just say hello and have the NPCs respond"): Twinsen speaks first to whoever answers his Action (RaceMod_Opener). Each opener= a text
 // and the game variables it wants, each within its bounds -- the first that holds is his goal there; none, one of opener_hello='s in
 // turn. opener_quiet=: the entity he never opens to (Zoe, the companion: at his side, her hints answer his goal already).
+// (the boxing bout's -- BoxFrame, box=: here, before the race file's keys are read)
+typedef struct {
+    int On, Var, VOn, VWon, VLost, Scene, Bruno;
+    S32 Tx, Tz, Tbeta, Bx, Bz, Bbeta;
+    int Guard, Wind, Punch, Hurt, Fall;
+} T_RACE_BOUT;
+static T_RACE_BOUT s_bout;
+static int s_boxState = 0;          // 0 waiting, 1 the intro, 2 the bout, 3 the result shown
+static int s_boxB = 0;              // Bruno: 0 guard, 1 wind-up, 2 open, 3 hurt, 4 down, 5 winning (Twinsen down)
+static int s_boxHpT = 0, s_boxHpB = 0, s_boxRight = 0, s_boxActWas = 1, s_boxKeysWas = 0, s_boxWon = 0;
+static S32 s_boxAt = 0, s_boxBAt = 0, s_boxBFor = 0, s_boxTUntil = 0, s_boxDodgeUntil = 0, s_boxHitAt = 0, s_boxMsgUntil = 0, s_boxBy = 0;
+static S32 s_boxWindFor = 0, s_boxPunchAt = 0, s_boxPrevPunchAt = 0;
+static U32 s_boxInput = 0, s_boxSeed = 20261201u;
+static char s_boxMsg[48] = "";
+static int BoxFighting(void);
+static int s_boutFileTried;
 #define RACE_MAX_OPENERS 48
 #define RACE_OPENER_CONDS 5
 // (whom he opens to: within this reach (scene units -- across a shop's counter to its till: the cycle shop's owner 2,100 from its edge)
@@ -6211,6 +6227,13 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "parade_again")) { if (sscanf(v, "%d %d", &s_paradeAgainVar, &s_paradeAgainValue) != 2) s_paradeAgainVar = -1; }
         else if (!strcmp(key, "lap_session")) s_sessionVar = atoi(v);
+        else if (!strcmp(key, "box")) {
+            T_RACE_BOUT *x = &s_bout;
+            memset(x, 0, sizeof(*x));
+            x->On = sscanf(v, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &x->Var, &x->VOn, &x->VWon, &x->VLost, &x->Scene, &x->Bruno, &x->Tx, &x->Tz, &x->Tbeta,
+                           &x->Bx, &x->Bz, &x->Bbeta, &x->Guard, &x->Wind, &x->Punch, &x->Hurt, &x->Fall) == 17 && x->Var >= 0 && x->Var < MAX_VARS_GAME;
+            if (x->On) Log_Info("[racemod] box=: a bout on game variable %d at %d, scene %d, Bruno actor %d", x->Var, x->VOn, x->Scene, x->Bruno);
+        }
         else if (!strcmp(key, "parade_stop")) {
             s_paradeTalker = s_paradeGoVar = -1;
             if (sscanf(v, "%d %d %d", &s_paradeStopText, &s_paradeTalker, &s_paradeGoVar) < 1) s_paradeStopText = -1;
@@ -16408,7 +16431,7 @@ S32 RaceMod_HoverSea(void) { return (s_hoverOn && (Comportement == C_BUGGY || s_
 // buy back in. Each player plays his style: 0 tight and careful, 1 a bluffer, 2 a calling station, 3 an aggressive raiser, 4 a calculator,
 // 5 reckless -- his chances his own guess (the cards he can't see dealt out a few dozen times), weighed against the pot's odds his way, and
 // a word now and then.
-#define RACE_PK_TABLES 2
+#define RACE_PK_TABLES 3              // (the low table, the high, and the grid's fixer's heads-up -- 2026-12-01)
 #define RACE_PK_THINK_MS 1100
 #define RACE_PK_TALK_MS 2800
 #define RACE_PK_TRIALS 90
@@ -16417,6 +16440,9 @@ typedef struct {
     S32 X, Z, SeatX, SeatY, SeatZ, SeatBeta, SitAnim, BuyIn, Small, Big, AskVar, AskValue;
     int Style[3], Actor[3];
     char Name[3][24];
+    // (heads-up -- BOWLMAP pokerhead: the north player alone against him, no rebuys, the match over when one is out of chips, its result into
+    // game variable ResVar: ResWon or ResLost -- the user, 2026-11-30, the grid's fixer: "Texas hold'em, winner takes all, head to head")
+    int Heads, ResVar, ResWon, ResLost;
 } T_RACE_PK_TABLE;
 typedef struct { S32 Chips, Bet, Put, Won; int Card[2], Folded, AllIn, Acted; char Last[28]; } T_RACE_PK_PLAYER;
 static T_RACE_PK_TABLE s_pkTables[RACE_PK_TABLES];
@@ -16480,6 +16506,7 @@ U32 RaceMod_FilterInput(U32 input) {
     s_bowlInput = input;
     s_dtInput = input;
     s_pkInput = input;
+    s_boxInput = input;
     // (a plaque on the screen: its keys -- Action, Esc -- close it; nothing else moves Twinsen or opens a menu meanwhile: PlaqueFrame)
     // (and the key that closed it, still down, reaches nothing either -- the slate's Action would open it again, Esc the menu -- until let go)
     s_plaqueInput = input;
@@ -16487,6 +16514,8 @@ U32 RaceMod_FilterInput(U32 input) {
     if (s_plaqueOn >= 0 || s_plaqueEat) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_MENUS | I_COMPORTEMENT | I_INVENTORY | I_HOLOMAP);
     if (s_dtOn && (S32)NumCube == s_dtScene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
     if (s_pk >= 0) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT);
+    // (a bout on: its keys are the bout's -- BoxFrame)
+    if (BoxFighting() && (S32)NumCube == s_bout.Scene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT);
     if (s_bowlGame >= 0 && s_bowlInit && (S32)NumCube == s_blScene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
     if (s_nbPools && !s_swimming && !s_poolDive && PoolBoardDive(input)) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M);
     if (s_nbPools && (s_swimming || s_poolDive)) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
@@ -16581,7 +16610,7 @@ void RaceMod_LoadFile(const char *path) {
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
     RaceSkate_Reset();   // (skate_park= and its shapes: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
-    s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
+    s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)
     s_camView = RACE_VIEW_BEHIND; s_viewChosen = 0; s_viewW = 0;
     s_checked = 1;
@@ -21847,7 +21876,7 @@ static void PkStartHand(S32 now) {
     const T_RACE_PK_TABLE *t = &s_pkTables[s_pk];
     // (one of the table's down to less than the big blind: another stack from his own deep pockets)
     for (int i = 1; i < 4; i++)
-        if (s_pkP[i].Chips < t->Big) {
+        if (!t->Heads && s_pkP[i].Chips < t->Big) {
             s_pkP[i].Chips += t->BuyIn;
             static const char *const rebuy[6] = {"Hm. Another stack, carefully.", "Just warming up! Another stack.", "Deal me in again, I'm due.",
                                                  "Another stack -- and no mercy this time.", "Statistically, I'm owed. Another stack.", "More chips! Bring me more chips!"};
@@ -21862,9 +21891,12 @@ static void PkStartHand(S32 now) {
         q->Bet = q->Put = q->Won = 0; q->Folded = 0; q->AllIn = 0; q->Acted = 0; q->Last[0] = 0;
         q->Card[0] = s_pkDeck[s_pkDeckAt++]; q->Card[1] = s_pkDeck[s_pkDeckAt++];
         s_pkShow[i] = i == 0;
+        // (heads-up: the empty seats sit the hand out)
+        if (t->Heads && i != 0 && i != 2) { q->Folded = 1; q->Chips = 0; }
     }
-    s_pkDealer = (s_pkDealer + 1) % 4;
-    const int sb = (s_pkDealer + 1) % 4, bb = (s_pkDealer + 2) % 4;
+    s_pkDealer = t->Heads ? (s_pkDealer == 0 ? 2 : 0) : (s_pkDealer + 1) % 4;
+    // (heads-up the dealer posts the small blind and the other the big)
+    const int sb = t->Heads ? s_pkDealer : (s_pkDealer + 1) % 4, bb = t->Heads ? 2 - s_pkDealer : (s_pkDealer + 2) % 4;
     PkPut(sb, t->Small); snprintf(s_pkP[sb].Last, sizeof(s_pkP[sb].Last), "small blind %d", (int)s_pkP[sb].Bet);
     PkPut(bb, t->Big); snprintf(s_pkP[bb].Last, sizeof(s_pkP[bb].Last), "big blind %d", (int)s_pkP[bb].Bet);
     s_pkHigh = t->Big; s_pkMinRaise = t->Big;
@@ -21929,6 +21961,7 @@ static void PkShowdown(S32 now) {
     }
     s_pkPot = 0;
     s_pkState = s_pkP[0].Chips > 0 ? 1 : 2;
+    if (s_pkTables[s_pk].Heads && s_pkP[0].Chips > 0 && s_pkP[2].Chips <= 0) s_pkState = 3;
     s_pkPick = 0;
     s_pkTurn = -1;
     s_pkAt = now;
@@ -22030,6 +22063,197 @@ static void PkThink(S32 now, int p) {
     }
     PkAct(now, p, move, to);
 }
+// ---- Boxing in the Casino owner's back room (box=) -------------------------------------------------------------------------------------
+// The user, 2026-11-30 (SecretIdeas.txt, Otringal): Golum, the Casino's owner -- "if you can beat my best fighter in a boxing match I'll tell
+// you, but boxing isn't free either. 100 to take part, but if you win you get double". On game variable Var at On (his word taken, the
+// zlitos paid: the story's script), in the room's scene, Twinsen and his fighter (Bruno, the scene's actor Bruno) are put face to face at
+// their places and the bout is on: Bruno guards, winds up -- his tell -- and swings; Left or Right dodges it (a miss leaves him open a
+// moment), Action throws a glove punch -- landing while he's open after a miss, or early in his wind-up as a counter; into his guard it's
+// blocked, and he answers sooner. Hearts each (Twinsen BOX_HP_T, Bruno BOX_HP_B); the first down loses: Var Won or Lost, and both back at
+// ease. Left by a door mid-bout: lost. Twinsen's punches and dodges are his own glove punches and dodges (every behaviour has them), his
+// hit and his fall the game's; Bruno's guard, wind-up and punch the build's animations of his entity (LBA Assembler's BoxingAnims), his
+// hit and fall his own. The animations' actions are left off (their hits would be the game's combat's, not the bout's).
+//   box=<var> <on> <won> <lost> <scene> <bruno actor> <twinsen x> <z> <beta> <bruno x> <z> <beta> <guard> <wind> <punch> <hurt> <fall>
+#define BOX_HP_T 5
+#define BOX_HP_B 6
+#define BOX_INTRO_MS 1800
+#define BOX_WIND_MS 650          // his tell, before the swing lands
+#define BOX_QUICK_MS 380         // his answer to a punch into his guard: a quicker swing
+#define BOX_COUNTER_MS 200       // a punch landing this early in his wind-up counters it -- if Twinsen wasn't swinging already: BOX_FRESH_MS
+#define BOX_FRESH_MS 500         // (punches thrown one after another, flailing: no counter -- the first try, every wind-up countered, was
+                                 // won by holding Action down)
+#define BOX_OPEN_MS 950          // open after a miss
+#define BOX_HURT_MS 600
+#define BOX_PUNCH_MS 420         // Twinsen's punch, its contact at half
+#define BOX_DODGE_MS 520         // a dodge, out of the way for all of it
+#define BOX_RESULT_MS 3500
+static int BoxFighting(void) { return s_boxState == 1 || s_boxState == 2; }
+static void BoxSay(S32 now, const char *t) { snprintf(s_boxMsg, sizeof(s_boxMsg), "%s", t); s_boxMsgUntil = now + 1100; }
+static S32 BoxRnd(S32 lo, S32 hi) { s_boxSeed = s_boxSeed * 1664525u + 1013904223u; return lo + (S32)((s_boxSeed >> 8) % (U32)(hi - lo + 1)); }
+// an animation once, then the actor's standing one again (its last ANIM_REPEAT): its actions -- hits, sounds -- left off
+static void BoxAnim(int actor, int gen, int once) {
+    if (actor < 0 || actor >= NbObjets || gen < 0) return;
+    InitAnim((U16)gen, once ? ANIM_ALL_THEN : ANIM_REPEAT, (U8)actor);
+    ListObjet[actor].PtrAnimAction = 0;
+}
+static void BoxPlace(void) {
+    T_OBJET *h = &ListObjet[NUM_PERSO], *b = &ListObjet[s_bout.Bruno];
+    h->Obj.X = s_bout.Tx; h->Obj.Z = s_bout.Tz; h->Obj.Beta = s_bout.Tbeta & 4095; h->Move = NO_MOVE;
+    b->Obj.X = s_bout.Bx; b->Obj.Z = s_bout.Bz; b->Obj.Beta = s_bout.Bbeta & 4095;
+    if (s_boxBy == 0) s_boxBy = b->Obj.Y;
+    b->Obj.Y = s_boxBy;
+}
+static void BoxEnd(S32 now, int won, const char *why) {
+    ListVarGame[s_bout.Var] = (S16)(won ? s_bout.VWon : s_bout.VLost);
+    s_boxState = 3; s_boxAt = now; s_boxWon = won;
+    Log_Info("[racemod] boxing: %s -- Twinsen %d, Bruno %d; game variable %d at %d", why, s_boxHpT, s_boxHpB, s_bout.Var, (int)ListVarGame[s_bout.Var]);
+}
+// (the bout's line also from the game folder's BOXRING.TXT -- "box <the race file's box= values>", written with the room by LBA Assembler --
+// read once a race file's keys are in, when none of them gave one)
+static void BoxLoad(void) {
+    if (s_bout.On || s_boutFileTried) return;
+    s_boutFileTried = 1;
+    char path[260], line[256];
+    GetResPath(path, sizeof(path), "BOXRING.TXT");
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof(line), f)) {
+        T_RACE_BOUT *x = &s_bout;
+        if (strncmp(line, "box ", 4)) continue;
+        memset(x, 0, sizeof(*x));
+        x->On = sscanf(line + 4, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &x->Var, &x->VOn, &x->VWon, &x->VLost, &x->Scene, &x->Bruno, &x->Tx, &x->Tz,
+                       &x->Tbeta, &x->Bx, &x->Bz, &x->Bbeta, &x->Guard, &x->Wind, &x->Punch, &x->Hurt, &x->Fall) == 17 && x->Var >= 0 && x->Var < MAX_VARS_GAME;
+        if (x->On) Log_Info("[racemod] BOXRING.TXT: a bout on game variable %d at %d, scene %d, Bruno actor %d", x->Var, x->VOn, x->Scene, x->Bruno);
+    }
+    fclose(f);
+}
+static void BoxFrame(S32 now) {
+    BoxLoad();
+    if (!s_bout.On) return;
+    if (BoxFighting() && ((S32)NumCube != s_bout.Scene || NewCube != -1 || CubeMode != CUBE_INTERIEUR)) {
+        ListObjet[NUM_PERSO].Move = MOVE_MANUAL;
+        BoxEnd(now, 0, "Twinsen left the room mid-bout");
+        s_boxState = 0;
+        return;
+    }
+    if ((S32)NumCube != s_bout.Scene || NewCube != -1 || s_bout.Bruno <= 0 || s_bout.Bruno >= NbObjets) { if (s_boxState == 3) s_boxState = 0; return; }
+    T_OBJET *h = &ListObjet[NUM_PERSO];
+    if (s_boxState == 0) {
+        if (ListVarGame[s_bout.Var] != s_bout.VOn || Comportement == C_BUGGY) return;
+        s_boxHpT = BOX_HP_T; s_boxHpB = BOX_HP_B; s_boxB = 0; s_boxRight = 0; s_boxBy = 0;
+        s_boxActWas = 1; s_boxKeysWas = (int)(s_boxInput & (I_LEFT | I_RIGHT));
+        s_boxTUntil = s_boxDodgeUntil = s_boxHitAt = 0;
+        s_boxPunchAt = -100000; s_boxPrevPunchAt = -200000; s_boxWindFor = BOX_WIND_MS;
+        BoxPlace();
+        ClearRealAngle(h);
+        InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
+        BoxAnim(s_bout.Bruno, s_bout.Guard, 0);
+        s_boxState = 1; s_boxAt = now;
+        s_boxSeed ^= (U32)now * 2654435761u;
+        Log_Info("[racemod] boxing: the bout begins -- Twinsen %d hearts, Bruno %d", s_boxHpT, s_boxHpB);
+        return;
+    }
+    if (s_boxState == 3) {
+        if (now - s_boxAt > BOX_RESULT_MS) {
+            s_boxState = 0;
+            h->Move = MOVE_MANUAL;
+            InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
+            BoxAnim(s_bout.Bruno, 0, 0);
+        }
+        return;
+    }
+    BoxPlace();
+    if (s_boxState == 1) {
+        if (now - s_boxAt >= BOX_INTRO_MS) { s_boxState = 2; s_boxAt = now; s_boxBAt = now; s_boxBFor = BoxRnd(900, 1500); }
+        return;
+    }
+    // Twinsen: Left or Right a dodge, Action a punch -- one at a time
+    const int act = ActionHeld(s_boxInput, 1), pressed = act && !s_boxActWas;
+    s_boxActWas = act;
+    const int keys = (int)(s_boxInput & (I_LEFT | I_RIGHT)), edge = keys & ~s_boxKeysWas;
+    s_boxKeysWas = keys;
+    if (now >= s_boxTUntil) {
+        if (edge) {
+            InitAnim((edge & I_LEFT) ? GEN_ANIM_ESQUIVE_GAUCHE : GEN_ANIM_ESQUIVE_DROITE, ANIM_ALL_THEN, NUM_PERSO);
+            h->PtrAnimAction = 0;
+            s_boxTUntil = s_boxDodgeUntil = now + BOX_DODGE_MS;
+        } else if (pressed) {
+            s_boxRight = !s_boxRight;
+            InitAnim(s_boxRight ? GEN_ANIM_GANT_DROIT : GEN_ANIM_GANT_GAUCHE, ANIM_ALL_THEN, NUM_PERSO);
+            h->PtrAnimAction = 0;
+            s_boxTUntil = now + BOX_PUNCH_MS;
+            s_boxHitAt = now + BOX_PUNCH_MS / 2;
+            s_boxPrevPunchAt = s_boxPunchAt; s_boxPunchAt = now;
+        }
+    }
+    // his punch's contact
+    if (s_boxHitAt && now >= s_boxHitAt) {
+        s_boxHitAt = 0;
+        // (a counter: his own wind-up, not the quick answer to a blocked punch, caught early -- by a punch thrown fresh, not one of a flurry)
+        const int counter = s_boxB == 1 && s_boxWindFor == BOX_WIND_MS && now - s_boxBAt < BOX_COUNTER_MS && s_boxPunchAt - s_boxPrevPunchAt > BOX_FRESH_MS;
+        if (s_boxB == 2 || counter) {
+            s_boxHpB--;
+            BoxSay(now, counter ? "Counter!" : "Hit!");
+            if (s_boxHpB <= 0) {
+                s_boxB = 4; BoxAnim(s_bout.Bruno, s_bout.Fall, 1);
+                BoxSay(now, "K.O.! You win!");
+                BoxEnd(now, 1, "Bruno knocked out");
+                return;
+            }
+            s_boxB = 3; s_boxBAt = now; s_boxBFor = BOX_HURT_MS;
+            BoxAnim(s_bout.Bruno, s_bout.Hurt, 1);
+        } else if (s_boxB == 0 || s_boxB == 1) {
+            BoxSay(now, "Blocked!");
+            // (into his guard -- or too late into his wind-up: he answers at once, with a quicker swing)
+            s_boxB = 1; s_boxBAt = now; s_boxWindFor = BOX_QUICK_MS;
+            BoxAnim(s_bout.Bruno, s_bout.Wind, 1);
+        }
+    }
+    // Bruno
+    const S32 t = now - s_boxBAt;
+    if (s_boxB == 0 && t >= s_boxBFor) {
+        s_boxB = 1; s_boxBAt = now; s_boxWindFor = BOX_WIND_MS;
+        BoxAnim(s_bout.Bruno, s_bout.Wind, 1);
+    } else if (s_boxB == 1 && t >= s_boxWindFor) {
+        BoxAnim(s_bout.Bruno, s_bout.Punch, 1);
+        if (now < s_boxDodgeUntil) {
+            BoxSay(now, "Dodged!");
+            s_boxB = 2; s_boxBAt = now; s_boxBFor = BOX_OPEN_MS;
+        } else {
+            s_boxHpT--;
+            InitAnim(GEN_ANIM_ENCAISSE, ANIM_ALL_THEN, NUM_PERSO);
+            h->PtrAnimAction = 0;
+            s_boxTUntil = now + 500; s_boxHitAt = 0;
+            if (s_boxHpT <= 0) {
+                InitAnim(GEN_ANIM_TOMBE, ANIM_ALL_THEN, NUM_PERSO);
+                h->PtrAnimAction = 0;
+                s_boxB = 5;
+                BoxSay(now, "Down and out!");
+                BoxEnd(now, 0, "Twinsen knocked down");
+                return;
+            }
+            BoxSay(now, "Ouch!");
+            s_boxB = 0; s_boxBAt = now; s_boxBFor = BoxRnd(700, 1300);
+        }
+    } else if ((s_boxB == 2 || s_boxB == 3) && t >= s_boxBFor) {
+        s_boxB = 0; s_boxBAt = now; s_boxBFor = BoxRnd(800, 1500);
+    }
+}
+static void BoxDraw(void) {
+    if (!s_bout.On || s_boxState == 0 || (S32)NumCube != s_bout.Scene || CubeMode != CUBE_INTERIEUR) return;
+    const S32 w = (S32)ModeDesiredX, now = TimerRefHR;
+    char line[64];
+    int k;
+    strcpy(line, "Twinsen ");
+    for (k = 0; k < BOX_HP_T; k++) strcat(line, k < s_boxHpT ? "o" : ".");
+    HudLine(16, 40, line, -1);
+    strcpy(line, "Bruno ");
+    for (k = 0; k < BOX_HP_B; k++) strcat(line, k < s_boxHpB ? "o" : ".");
+    HudLine(w - 16, 40, line, 1);
+    if (s_boxState == 1) HudCentred(w, 150, now - s_boxAt < BOX_INTRO_MS - 500 ? "Left, Right: dodge -- Action: punch" : "FIGHT!", 0);
+    else if (s_boxState == 3) HudCentred(w, 150, s_boxWon ? "K.O.! You win!" : "Down and out!", 0);
+    else if (now < s_boxMsgUntil && s_boxMsg[0]) HudCentred(w, 150, s_boxMsg, 0);
+}
 // Twinsen out of his seat: his chips back into zlitos, he back where he stood
 static void PkLeave(const char *why) {
     S32 *purse = PkPurse();
@@ -22062,7 +22286,7 @@ static void PokerFrame(S32 now) {
             *purse -= t->BuyIn;
             s_pk = k;
             memset(s_pkP, 0, sizeof(s_pkP));
-            for (int i = 0; i < 4; i++) s_pkP[i].Chips = t->BuyIn;
+            for (int i = 0; i < 4; i++) s_pkP[i].Chips = !t->Heads || i == 0 || i == 2 ? t->BuyIn : 0;
             T_OBJET *hero = &ListObjet[NUM_PERSO];
             s_pkFromX = hero->Obj.X; s_pkFromY = hero->Obj.Y; s_pkFromZ = hero->Obj.Z; s_pkFromBeta = hero->Obj.Beta;
             s_pkFallable = hero->Flags & OBJ_FALLABLE;
@@ -22084,6 +22308,9 @@ static void PokerFrame(S32 now) {
     }
     if ((int)NumCube != s_blScene || NewCube != -1) {
         ListObjet[NUM_PERSO].Flags |= s_pkFallable;
+        // (a heads-up match left by a door: given up, lost)
+        const T_RACE_PK_TABLE *gone = &s_pkTables[s_pk];
+        if (gone->Heads && gone->ResVar >= 0 && gone->ResVar < MAX_VARS_GAME) ListVarGame[gone->ResVar] = (S16)gone->ResLost;
         s_pk = -1;
         return;
     }
@@ -22127,10 +22354,27 @@ static void PokerFrame(S32 now) {
     if (s_pkState == 1) {
         if (edge & (I_LEFT | I_UP)) s_pkPick = 0;
         if (edge & (I_RIGHT | I_DOWN)) s_pkPick = 1;
-        if (pressed && now - s_pkAt > 600) { if (s_pkPick == 0) PkStartHand(now); else PkLeave("he got up"); }
+        if (pressed && now - s_pkAt > 600) {
+            if (s_pkPick == 0) PkStartHand(now);
+            else {
+                // (heads-up, up from the table mid-match: the match given up, lost -- his chips his)
+                if (t->Heads && t->ResVar >= 0 && t->ResVar < MAX_VARS_GAME) ListVarGame[t->ResVar] = (S16)t->ResLost;
+                PkLeave("he got up");
+            }
+        }
         return;
     }
-    if (pressed && now - s_pkAt > 600) PkLeave("out of chips");
+    if (s_pkState == 3) {
+        if (pressed && now - s_pkAt > 600) {
+            if (t->ResVar >= 0 && t->ResVar < MAX_VARS_GAME) ListVarGame[t->ResVar] = (S16)t->ResWon;
+            PkLeave("the heads-up match won");
+        }
+        return;
+    }
+    if (pressed && now - s_pkAt > 600) {
+        if (t->Heads && t->ResVar >= 0 && t->ResVar < MAX_VARS_GAME) ListVarGame[t->ResVar] = (S16)t->ResLost;
+        PkLeave("out of chips");
+    }
 }
 // The cards: white, the rank and the suit's sign in red or black; or the back, blue. (The HUD's small text is about 25 pixels high, drawn 7
 // under the y it is given: HudSmallIn)
@@ -22201,6 +22445,7 @@ static void PokerDraw(void) {
     const S32 px[4] = {0, 2, w / 2 - PW / 2, w - 2 - PW}, py[4] = {0, h / 2 - 70, 2, h / 2 - 70};
     for (int i = 1; i < 4; i++) {
         const T_RACE_PK_PLAYER *q = &s_pkP[i];
+        if (t->Heads && i != 2) continue;
         const S32 x0 = px[i], y0 = py[i];
         PkPanel(x0, y0, x0 + PW, y0 + PH, s_pkTurn == i && s_pkState == 0);
         HudSmallIn(x0 + 6, y0 - 2, t->Name[i - 1], -1, q->Folded ? 3 * 16 + 8 : LBAWHITE);
@@ -22242,6 +22487,10 @@ static void PokerDraw(void) {
     } else if (s_pkState == 1) {
         const char *opt[2] = {"Deal again", "Leave the table"};
         PkChoices(tx, y0 + 56, opt, 2, s_pkPick);
+    } else if (s_pkState == 3) {
+        HudSmallIn(tx, y0 + 24, "You've won the match!", -1, 6 * 16 + 13);
+        const char *opt[1] = {"Leave the table"};
+        PkChoices(tx, y0 + 56, opt, 1, 0);
     } else if (s_pkState == 2) {
         HudSmallIn(tx, y0 + 24, "Out of chips", -1, 4 * 16 + 10);
         const char *opt[1] = {"Leave the table"};
@@ -22283,6 +22532,13 @@ static void BowlLoad(void) {
             if (a + 1 > s_blN) s_blN = a + 1;
         }
         else if (!strncmp(line, "poker ", 6)) PkParse(line + 6);
+        else if (!strncmp(line, "pokerhead ", 10)) {
+            int k, var, won, lost;
+            if (sscanf(line + 10, "%d %d %d %d", &k, &var, &won, &lost) == 4 && k >= 0 && k < s_nbPk) {
+                T_RACE_PK_TABLE *h = &s_pkTables[k];
+                h->Heads = 1; h->ResVar = var; h->ResWon = won; h->ResLost = lost;
+            }
+        }
         else if (sscanf(line, "fruit %d %d", &a, &b) == 2 && s_fmN < FM_MAX) {
             s_fmX[s_fmN] = a; s_fmZ[s_fmN] = b; s_fmActor[s_fmN] = -1;
             if (sscanf(line, "fruit %d %d %d", &a, &b, &c) == 3) s_fmActor[s_fmN] = c;
@@ -25421,6 +25677,7 @@ void RaceMod_Frame(void) {
     LapSessionFrame(TimerRefHR);
     if (!DartShowFrame(TimerRefHR)) DartFrame(TimerRefHR);
     PokerFrame(TimerRefHR);
+    BoxFrame(TimerRefHR);
     RaceCameraKey();
     RaceMusicFrame();
     CarTraceLine();
@@ -28194,6 +28451,7 @@ void RaceMod_Draw(void) {
     BowlDraw();
     DartDraw();
     PokerDraw();
+    BoxDraw();
     VeloRaceDraw();
     if (Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR) return;
     const int items = s_powerups && s_nbMush > 0 && !NoItems() && !Qualifying();

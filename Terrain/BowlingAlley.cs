@@ -78,6 +78,10 @@ internal static class BowlingAlley
     // of the first, an empty poker table south of the middle booths (BowlingRoom.BoothsAt); the actors few -- the scene near the engine's
     // hundred: the empty table two chairs, no lamp, the new pool table no cue, Rick's small card table gone)
     private const int CardsX = 45 * 512 + 256, CardsZ = 28 * 512 + 256, Pool2X = 40 * 512 + 256, Pool2Z = 21 * 512, EmptyPokerX = 41 * 512, EmptyPokerZ = 42 * 512 + 256;
+    // (the grid's fixer at the empty table since 2026-12-01: a gloom in a tie -- a sitter of BowlingAnims', entity 204 body 150 -- a
+    // calculator at the cards; his talker's name for RaceTrackStory.BowlingTalk)
+    public const string FixerWho = "Fixer", FixerName = "The Fixer";
+    private const int FixerEntity = 204, FixerBody = 150, FixerStyle = 4;
 
     // (the game of bowling the engine plays -- RACEMOD.CPP bowling_game=: it holds this scene variable, and the lane scripts wait)
     // (78: the scene variables are 0-79, ListVarCube[80] -- 99 was past them, the engine writing it as the player bowled: 2026-11-16)
@@ -532,12 +536,20 @@ void comportement_4()
         // dissident at a hand of cards there, two chairs free; and one of Rick's card tables between the lanes' end and the booths, empty
         // (Rick's is too small for the sailors to sit at: the poker table's size, the user's same day)
         const int cardsX = CardsX, cardsZ = CardsZ;
+        var fixerLine = false;
         // (the second pool table, no one at it, its lamp over it; the empty poker table, a chair each side of it north and south)
         Decor(CitadelProps.PoolTable, Pool2X, FloorY, Pool2Z);
         Decor(CitadelProps.HangingLamp, Pool2X, FloorY + 2200, Pool2Z);
         Decor(CitadelProps.PokerTable, EmptyPokerX, FloorY, EmptyPokerZ);
         foreach (var (dz, beta) in new[] { (-1, 0), (1, 2048) })
             Decor(CitadelProps.Chair, EmptyPokerX, FloorY, EmptyPokerZ + dz * (PokerSeat + CitadelProps.ChairAhead), beta);
+        // (the grid's fixer in its north chair, the south one Twinsen's: heads-up, winner takes all -- the user, 2026-11-30: "I can get you on
+        // the grid all you have to do is beat me at poker ... Texas hold'em, winner takes all, head to head, buy in is 1000"; RaceTrackStory.
+        // OtringalGrid, RACEMOD.CPP's heads-up table: BOWLMAP pokerhead, the result on Q_GRID)
+        var fixer = Regular(FixerEntity, FixerBody, EmptyPokerX, EmptyPokerZ - PokerSeat, 0, BowlingAnims.Poker, FixerWho);
+        map.Add($"poker {EmptyPokerX} {EmptyPokerZ} {EmptyPokerX} {FloorY + CitadelSpanking.StoolTop} {EmptyPokerZ + PokerSeat} 2048 {CitadelSpanking.TwinsenSit} " +
+                $"{RaceTrackStory.FixerBuyIn} {RaceTrackStory.FixerSmall} {RaceTrackStory.FixerBig} {PokerAskVar} {RaceTrackStory.FixerTable} 0 {FixerStyle} 0 -1 {fixer} -1 |{FixerName}|");
+        fixerLine = true;
         Decor(CitadelProps.PokerTable, cardsX, FloorY, cardsZ);
         Decor(CitadelProps.HangingLamp, cardsX, FloorY + 2300, cardsZ);
         // (its own players: the grey gloom, the gas station's Franco, the blue sailor)
@@ -565,6 +577,15 @@ void comportement_4()
             if (entity >= 0) highSeats[dx < 0 ? 0 : dx > 0 ? 2 : 1] = Regular(entity, body, sx, sz, beta, BowlingAnims.Poker, who, track: entity == 56 ? PotWin(16, 26) : null);
         }
         map.Add(PokerLine(PokerX, PokerZ, HighBuyIn, HighSmall, HighBig, HighTable, highSeats, "PokerWannie", "PokerGloom", "PokerDissident"));
+        // (the fixer's table heads-up: the third poker line -- RACEMOD.CPP numbers the tables as they come, the card table 0, the high 1)
+        if (fixerLine)
+        {
+            var heads = map.FindIndex(l => l.StartsWith("poker ", StringComparison.Ordinal) && l.Contains($" {PokerAskVar} {RaceTrackStory.FixerTable} "));
+            var line = map[heads];
+            map.RemoveAt(heads);
+            map.Add(line);
+            map.Add($"pokerhead 2 {RaceTrackStory.QGrid} {RaceTrackStory.GridPokerWon} {RaceTrackStory.GridPokerLost}");
+        }
         // the fruit machines (BowlingRoom.FruitMachines: CitadelProps.BowlSlot, its reels turned by the engine), for the engine: where
         // Twinsen stands to play each, and its actor
         foreach (var (fx, fz) in BowlingRoom.FruitMachines)
@@ -623,7 +644,7 @@ void comportement_4()
         });
         // (Action on it, standing on the square -- the door's zone is wider, so where he stands in it is where he comes out on the alley's
         // plate. Walked onto, it took him down whenever he crossed the square: the user, 2026-11-15, "it needs to only be triggered when
-        // Twinsen uses action on it")
+        // Twinsen uses action on it". In chapter 5 a hidden elevator till Golum has told of it -- RaceTrackStory.OtringalGrid, Q_GRID 7)
         var life = $@"void comportement_0()
 {{
     set_change_cube({LiftSwitch}, 0);
@@ -632,7 +653,7 @@ void comportement_4()
 
 void comportement_4()
 {{
-    if ({PadReach} > distance(0) && 1 == action())
+    if ({PadReach} > distance(0) && 1 == action() && (5 != chapter() || {RaceTrackStory.GridLiftTold} <= var_game({RaceTrackStory.QGrid})))
     {{
         set_dir_obj(0, NO_MOVE);
         set_change_cube({LiftSwitch}, 1);
