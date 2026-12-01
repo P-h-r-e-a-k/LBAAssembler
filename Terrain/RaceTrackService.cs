@@ -566,6 +566,8 @@ internal static class RaceTrackService
             if (tracks.Any(t => t.Options.Story)) made.Add(HalHints.Install(gameDirectory));
             // (the hidden bowling alley under Otringal's prison exit: BowlingAlley)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Otringal.IleFile)) { made.AddRange(BowlingAnims.Install(gameDirectory)); made.AddRange(BowlingAlley.Install(gameDirectory)); }
+            // (the Wannies' mine made a skate park, an underground island of its own: SkatePark.ParkIsland)
+            if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Wannies.IleFile)) made.AddRange(LBAAssembler.Terrain.SkatePark.ParkIsland.Install(gameDirectory));
             if (islands.Contains(RaceTrackIsland.Sendell)) { progress?.Report(new((setup - 0.3) / whole, "Sendell's Well: making the island")); made.AddRange(SendellWell.Install(gameDirectory)); }
             else SendellWell.Remove(gameDirectory);
             if (islands.Contains(RaceTrackIsland.Palace))

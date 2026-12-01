@@ -184,6 +184,48 @@ S32 SceneSnows(S32 scene) {
     return FALSE;
 }
 
+// A scene's island file's own palette and sky (LBA Assembler's skate park, 2026-12-01: the Wannies' mine made one underground island, drawn
+// in colours of its own under a black void -- as the Temple of Bu's island is raced, RACEMOD.CPP island_palette=/island_sky=): ISLANDS.TXT's
+// "palette <file> <RESS entry>" and "sky <file> <RESS entry>" lines. -1: the island's own.
+#define MAX_LOOK_ISLANDS 64
+static S32 SceneIslandLook(S32 scene, int sky) {
+    const char *file = SceneIslandFile(scene);
+    if (!file) return -1;
+    static int loaded = 0, count = 0;
+    static char names[MAX_LOOK_ISLANDS][16];
+    static S32 palettes[MAX_LOOK_ISLANDS], skies[MAX_LOOK_ISLANDS];
+    if (!loaded) {
+        loaded = 1;
+        char path[ADELINE_MAX_PATH];
+        GetResPath(path, ADELINE_MAX_PATH, "ISLANDS.TXT");
+        FILE *f = fopen(path, "r");
+        if (f) {
+            char line[128];
+            while (fgets(line, sizeof(line), f)) {
+                char kind[16], name[16];
+                int entry, i;
+                if (line[0] == '#' || sscanf(line, "%15s %15s %d", kind, name, &entry) != 3) continue;
+                const int isPalette = !strcasecmp(kind, "palette"), isSky = !strcasecmp(kind, "sky");
+                if (!isPalette && !isSky) continue;
+                for (i = 0; i < count && strcasecmp(names[i], name); i++) {}
+                if (i == count) {
+                    if (count == MAX_LOOK_ISLANDS) continue;
+                    strcpy(names[count], name);
+                    palettes[count] = skies[count] = -1;
+                    count++;
+                }
+                if (isPalette) palettes[i] = entry; else skies[i] = entry;
+            }
+            fclose(f);
+        }
+    }
+    for (int i = 0; i < count; i++)
+        if (!strcasecmp(names[i], file)) return sky ? skies[i] : palettes[i];
+    return -1;
+}
+S32 SceneIslandPalette(S32 scene) { return SceneIslandLook(scene, 0); }
+static S32 SceneIslandSky(S32 scene) { return SceneIslandLook(scene, 1); }
+
 // Whether a scene's cliffs can be walked off (LBA Assembler, 2026-10-23: LBA1's Hamalayi ski resort, whose snowboarder rides off its
 // ledges -- and Twinsen can walk off them -- where the game's islands' cliffs are walls unless jumped): a map's in the MAPS folder by its
 // MAP.TXT's "ledges = drop", one installed into the game's files by ISLANDS.TXT's "ledges <file> drop" lines.
@@ -479,8 +521,9 @@ void InitGrilleExt(U32 numcube) {
         // (and under its own sky, when the race-track mod gives it one: island_sky=)
         if (RaceMod_IslandSky(Island) >= 0) numskysea = RaceMod_IslandSky(Island);
     }
-    // (a scene drawn on an island file of its own: ISLANDS.TXT)
+    // (a scene drawn on an island file of its own: ISLANDS.TXT -- under its own sky, when the file gives it one)
     if (const char *own = SceneIslandFile(NumCube)) strcpy(IslandName, own);
+    if (SceneIslandSky(NumCube) >= 0) numskysea = SceneIslandSky(NumCube);
 
     if (NumCube != NUM_CUBE_PHANTOM) {
         if (LastIsland != Island || strcmp(LastIslandFile, IslandName)) {

@@ -63,6 +63,7 @@
 #include "C_EXTERN.H"
 #include "COMMON.H"
 #include "INPUT.H"
+#include "DIRECTORIES.H"
 #include "RACEMOD.H"
 #include "RACESKATE.H"
 #include "3DEXT/MAPTOOLS.H"
@@ -292,8 +293,10 @@ static void SetMode(int mode, const char *why) {
     s.Since = TimerRefHR;
 }
 
+static int s_parkFileTried = 0;
 void RaceSkate_Reset(void) {
     s_nbScenes = s_nbQ = s_nbBox = s_nbBank = s_nbFloor = s_nbRail = s_nbLava = 0;
+    s_parkFileTried = 0;
     s_trace = 0;
     s_shapeScene = -1;
     memset(&s, 0, sizeof(s));
@@ -379,7 +382,30 @@ S32 RaceSkate_Key(const char *key, const char *v) {
     return TRUE;
 }
 
+// The park's shapes also from the game folder's SKATEPARK.TXT -- its key=value lines, written with the park's island by LBA Assembler
+// (Terrain/SkatePark) -- read once a race file's keys are in, when none of them gave a park (as the bout's BOXRING.TXT)
+static void ParkFile(void) {
+    if (s_nbScenes || s_parkFileTried) return;
+    s_parkFileTried = 1;
+    char path[ADELINE_MAX_PATH], line[256];
+    GetResPath(path, ADELINE_MAX_PATH, "SKATEPARK.TXT");
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (line[0] == '#' || !eq) continue;
+        *eq = 0;
+        char *v = eq + 1, *end = v + strlen(v);
+        while (end > v && (end[-1] == '\n' || end[-1] == '\r' || end[-1] == ' ')) *--end = 0;
+        RaceSkate_Key(line, v);
+    }
+    fclose(f);
+    Log_Info("[skate] SKATEPARK.TXT: %d scenes, %d walls, %d boxes, %d banks, %d floors, %d rails, %d lava", s_nbScenes, s_nbQ, s_nbBox, s_nbBank,
+             s_nbFloor, s_nbRail, s_nbLava);
+}
+
 S32 RaceSkate_On(void) {
+    ParkFile();
     if (!s_nbScenes || !RaceMod_Active() || CubeMode != CUBE_EXTERIEUR) return FALSE;
     if (Comportement != C_PROTOPACK && Comportement != C_JETPACK) return FALSE;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];

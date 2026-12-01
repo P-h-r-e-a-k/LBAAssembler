@@ -1,0 +1,157 @@
+namespace LBAAssembler.Terrain.SkatePark;
+
+// The Wannies' mine made one skate park (the user, 2026-11-30: "Can you start a full redesign of the Wannie's mines please. We want to turn
+// this into a skatepark for Twinsen to use the hoverboard in"; "if we're making one scene 3D let's do that with all scenes and join them
+// together into one large open space"): one underground island of two cubes, 128 x 64 cells -- about 92 x 46 m, a cell 0.72 m -- its
+// ground the park's floors, tiers, ramps and trenches as the joined plan lays them out (E:/dump/TEMP/nov30/skate/plan_joined.png,
+// M4_park_spec.md). x east, z south, in the park's cells from its north-west corner; heights in the game's units.
+//   West cube, the street side: 1 the lift landing (upper tier), 2 the temple landing and its door, 3 the Temple Steps down to 4 the plaza,
+//   5 the lava moat, 6 the rail garden, 7 the long bank up the west side to the upper tier, 8 the ledges, 9 the park office.
+//   The join: 10 the junction plaza on the cube edge.
+//   East cube, the Pit: 11 the Deck (upper tier), 12 the Big Wall down from it, 13 the vert ramp, 14 the spine, 15 the lava channel,
+//   16 the kidney bowl, 17 the pit plaza, 18 the Timber Line.
+// Rock round the open floor: tall cliffs on the north and west (the far side from the game's camera), a lower rim to the south and east.
+internal sealed class ParkDesign
+{
+    public const int Width = 128, Depth = 64;
+    // the island's cubes: the park's west half and its east, at the Wannies' outside cube's place on the map (scene 99's (8, 8))
+    public const int CubeX0 = 8, CubeZ0 = 8;
+    // the floor, the trenches' lava under it, the upper tier (5.4 m up: the mine's second room's plateaus over its pit), the vert ramp's
+    // coping (4 m), the spine's crest, the bowl's depth
+    public const double Floor = 2048, LavaDrop = 768, Upper = Floor + 3840, Vert = 2840, Spine = 1400, BowlDepth = 1800;
+    // the rock: the north and west cliffs' top, the south and east rim's
+    public const double CliffTop = Upper + 2600, RimTop = Floor + 1400;
+
+    public enum Kind { Rock, Concrete, Smooth, Deck, Lava, Gravel, Steps }
+
+    // heights at each vertex (Width + 1 by Depth + 1), each cell's kind
+    public readonly double[,] Heights = new double[Width + 1, Depth + 1];
+    public readonly Kind[,] Kinds = new Kind[Width, Depth];
+
+    public IEnumerable<(int X, int Z)> Cubes() { yield return (CubeX0, CubeZ0); yield return (CubeX0 + 1, CubeZ0); }
+
+    // ---- the plan's areas (cells: x0, z0, x1, z1) -------------------------------------------------------------------------------
+    public static readonly (double X0, double Z0, double X1, double Z1) LiftLanding = (6, 6, 24, 14), TempleLanding = (30, 5, 44, 9),
+        TempleSteps = (32, 9, 42, 20), Plaza = (28, 21, 54, 34), LavaMoat = (26, 36, 56, 39), RailGarden = (28, 41, 56, 55),
+        LongBank = (8, 14, 12, 54), Ledges = (13, 18, 24, 34), Office = (13, 40, 25, 55), Junction = (56, 22, 72, 40),
+        Deck = (66, 5, 84, 20), DeckSouth = (74, 20, 84, 33), BigWall = (84, 6, 90, 33), VertRamp = (92, 7, 120, 25),
+        SpineArea = (92, 27, 120, 31), LavaChannel = (74, 41, 122, 44), PitPlaza = (74, 33, 90, 40), TimberLine = (74, 46, 92, 57),
+        NorthLedge = (6, 3, 84, 6);
+    // the kidney bowl: two ellipses (cells: centre, half axes)
+    public static readonly (double Cx, double Cz, double Rx, double Rz)[] Bowl = { (103, 52, 7, 6), (112, 54, 6, 5) };
+    // where Twinsen comes in from the mine's entrance (its lift), and from the temple's door: cells, and the way he faces
+    public static readonly (double X, double Z, int Beta) FromMine = (12, 10, 0), FromTemple = (37, 7, 0);
+    // the doors' cells: the lift back up to the mine's entrance, the temple's
+    public static readonly (double X0, double Z0, double X1, double Z1) LiftDoor = (8, 6, 10, 7), TempleDoor = (36, 5, 38, 6);
+
+    // the open floor's outline (cells), the cave's rock outside it
+    private static readonly (double X, double Z)[] Outline = { (4, 6), (40, 3), (70, 4), (122, 5), (124, 58), (90, 61), (50, 60), (6, 58) };
+
+    public static ParkDesign Build()
+    {
+        var d = new ParkDesign();
+        for (var z = 0; z <= Depth; z++)
+            for (var x = 0; x <= Width; x++)
+                d.Heights[x, z] = d.HeightAt(x, z);
+        for (var z = 0; z < Depth; z++)
+            for (var x = 0; x < Width; x++)
+                d.Kinds[x, z] = d.KindAt(x + 0.5, z + 0.5);
+        return d;
+    }
+
+    private static bool In((double X0, double Z0, double X1, double Z1) r, double x, double z) => x >= r.X0 && x <= r.X1 && z >= r.Z0 && z <= r.Z1;
+    private static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+
+    // how far inside the open floor (cells; negative outside), from the outline's edges
+    private static double Inside(double x, double z)
+    {
+        var inside = false;
+        var best = double.MaxValue;
+        for (int i = 0, j = Outline.Length - 1; i < Outline.Length; j = i++)
+        {
+            var (xi, zi) = Outline[i]; var (xj, zj) = Outline[j];
+            if ((zi > z) != (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+            double ex = xj - xi, ez = zj - zi, t = Math.Clamp(((x - xi) * ex + (z - zi) * ez) / (ex * ex + ez * ez), 0, 1);
+            double dx = x - (xi + t * ex), dz = z - (zi + t * ez);
+            best = Math.Min(best, Math.Sqrt(dx * dx + dz * dz));
+        }
+        return inside ? best : -best;
+    }
+
+    // the kidney bowl: how far in from its rim (cells; negative outside it)
+    public static double BowlInside(double x, double z)
+    {
+        var best = double.MinValue;
+        foreach (var (cx, cz, rx, rz) in Bowl)
+        {
+            double u = (x - cx) / rx, v = (z - cz) / rz, r = Math.Sqrt(u * u + v * v);
+            best = Math.Max(best, (1 - r) * Math.Min(rx, rz));
+        }
+        return best;
+    }
+
+    public double HeightAt(double x, double z)
+    {
+        var inside = Inside(x, z);
+        // the rock: the cliffs to the north and west, the rim to the south and east (high where the upper tier is near), rising over a
+        // cell and a half from the floor's edge
+        if (inside < 0.5)
+        {
+            var north = z < Depth * 0.45 || x < Width * 0.1;
+            var top = north ? CliffTop : RimTop;
+            var near = OnUpper(x, z) ? Math.Max(top, Upper + 600) : top;
+            return Lerp(FloorAt(x, z), near, Smooth((0.5 - inside) / 1.5));
+        }
+        return FloorAt(x, z);
+    }
+    private static double Lerp(double a, double b, double t) => a + (b - a) * t;
+
+    // on the upper tier (the lift landing, the temple landing, the north ledge between them, the Deck)
+    private static bool OnUpper(double x, double z) => In(LiftLanding, x, z) || In(TempleLanding, x, z) || In(NorthLedge, x, z) || In(Deck, x, z) || In(DeckSouth, x, z);
+
+    // the floor's height inside the cave: the tiers, the ramps between them, the trenches, the vert ramp, the spine and the bowl
+    public double FloorAt(double x, double z)
+    {
+        // the long bank up the west side: the floor at its south end, the upper tier at its north (then the landing)
+        if (In(LongBank, x, z)) return Lerp(Upper, Floor, Smooth((z - 18) / (LongBank.Z1 - 18)));
+        // the Temple Steps: down from the temple landing to the plaza
+        if (In(TempleSteps, x, z) && z > TempleLanding.Z1) return Lerp(Upper, Floor, (z - TempleSteps.Z0) / (TempleSteps.Z1 - TempleSteps.Z0));
+        // the Big Wall: down from the Deck's edge to the pit, a quarter-pipe's curve (its model and its skate line are the real one)
+        if (In(BigWall, x, z)) { var t = (x - BigWall.X0) / (BigWall.X1 - BigWall.X0); return Floor + (Upper - Floor) * Math.Pow(1 - t, 2); }
+        if (OnUpper(x, z))
+        {
+            // (the Deck's south arm, down to the junction plaza at its west edge over a cell)
+            if (In(DeckSouth, x, z) && !In(Deck, x, z) && x < DeckSouth.X0 + 1) return Lerp(Floor, Upper, x - DeckSouth.X0);
+            return Upper;
+        }
+        // the vert ramp: a quarter-pipe each side of its flat, 4 m to its coping, a deck behind each
+        if (In(VertRamp, x, z))
+        {
+            const double R = 4;
+            if (z < VertRamp.Z0 + R) return Floor + Vert * (1 - Math.Sqrt(Math.Max(0, 1 - Math.Pow((VertRamp.Z0 + R - z) / R, 2))));
+            if (z > VertRamp.Z1 - R) return Floor + Vert * (1 - Math.Sqrt(Math.Max(0, 1 - Math.Pow((z - (VertRamp.Z1 - R)) / R, 2))));
+            return Floor;
+        }
+        if (In((VertRamp.X0, VertRamp.Z0 - 2, VertRamp.X1, VertRamp.Z0), x, z) || In((VertRamp.X0, VertRamp.Z1, VertRamp.X1, VertRamp.Z1 + 1.5), x, z))
+            return Floor + Vert;
+        // the spine: up to its crest in the middle and down again
+        if (In(SpineArea, x, z)) { var mid = (SpineArea.Z0 + SpineArea.Z1) / 2; return Floor + Spine * Smooth(1 - Math.Abs(z - mid) / (mid - SpineArea.Z0)); }
+        // the trenches of lava
+        if (In(LavaMoat, x, z) || In(LavaChannel, x, z)) return Floor - LavaDrop;
+        // the kidney bowl: its wall a quarter circle of 3 cells down to its flat bottom
+        var b = BowlInside(x, z);
+        if (b > 0) return Floor - BowlDepth * (1 - Math.Sqrt(Math.Max(0, 1 - Math.Pow(1 - Math.Min(b, 3) / 3, 2))));
+        return Floor;
+    }
+
+    public Kind KindAt(double x, double z)
+    {
+        if (Inside(x, z) < 0.5) return Kind.Rock;
+        if (In(LavaMoat, x, z) || In(LavaChannel, x, z)) return Kind.Lava;
+        if (In(TempleSteps, x, z) && z > TempleLanding.Z1) return Kind.Steps;
+        if (In(LiftLanding, x, z) || In(TempleLanding, x, z) || In(Deck, x, z) || In(DeckSouth, x, z) || In(NorthLedge, x, z)) return Kind.Deck;
+        if (In(Office, x, z)) return Kind.Gravel;
+        if (In(BigWall, x, z) || In(VertRamp, x, z) || In(SpineArea, x, z) || In(LongBank, x, z) || BowlInside(x, z) > -0.5) return Kind.Smooth;
+        return Kind.Concrete;
+    }
+}
