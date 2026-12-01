@@ -695,6 +695,9 @@ internal static class RaceTrackService
             if (tracks.Any(t => t.Options.Story)) log.AddRange(LBAAssembler.Terrain.Citadel.CitadelPyjamas.Install(gameDirectory));
             // (and Twinsen on a bike, his riding behaviour's entity -- each of his bodies on a track bike, after all of them: Citadel/TwinsenBike)
             if (tracks.Any(t => t.Options.Story)) log.AddRange(LBAAssembler.Terrain.Citadel.TwinsenBike.Install(gameDirectory));
+            // (and Rick on his day off by the Imperial Hotel's pool, in his Hawaiian shirt and shorts, sitting on the lounger -- after even that:
+            // OtringalRick, RaceTrackStory.Eggs.Otringal's RickPoolScore)
+            if (tracks.Any(t => t.Options.Story)) log.AddRange(OtringalRick.Install(gameDirectory));
             // (the race items' sounds, every track's: RACESOUNDS\, which the engine plays as an item comes into the item box and as one is
             // used -- RaceSounds)
             log.AddRange(RaceSounds.Install(gameDirectory));

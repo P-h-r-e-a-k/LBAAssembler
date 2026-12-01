@@ -63,7 +63,8 @@ internal static partial class RaceTrackStory
                 message({say(OtringalLine.MarshalSetTime)});
             }}";
 
-    // Lyra on her sun lounger by the hotel's pool (LyraPoolScore)
+    // Lyra on her sun lounger by the hotel's pool (until 2026-12-01: since then Rick has the lounger, RaceTrackStory.Eggs.Otringal's
+    // RickPoolScore, and nobody says these -- the story's lines for the fee are the main story's to place again)
     private static string LyraTalk(Func<OtringalLine, int> say) => $@"            if ({FeeFull} > var_game({QFee}))
             {{
                 message({say(OtringalLine.LyraOffDuty)});

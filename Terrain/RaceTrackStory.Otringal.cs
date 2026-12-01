@@ -1117,10 +1117,11 @@ void comportement_1()
                     if (calls != 1) throw new NotTheGames($"Baldino's radio calls in scene {harbour}: {calls} actors, not 1");
                 });
 
-        // the eggs: Rick in the Casino, Lyra by the hotel's pool (RaceTrackStory.Eggs.Otringal.cs)
-        RickAtTheCasino(b, otringal, Say(OtringalLine.RickCup), Say(OtringalLine.RickTracks), Say(OtringalLine.RickKid), Say(OtringalLine.RickLyra), Say(OtringalLine.RickBlackCar),
-            CoilAsked(Say, OtringalLine.RickCoil));
-        LyraPoolScore(b, otringal, Say(OtringalLine.LyraNine), Say(OtringalLine.LyraEight), CoilAsked(Say, OtringalLine.LyraCoil) + LyraTalk(Say));
+        // the eggs: Rick on his day off, in his Hawaiian shirt and shorts on the lounger by the hotel's pool, scoring Twinsen's dive -- no longer
+        // at the Casino's bar (RickAtTheCasino, not placed), nor Lyra on the lounger: the user, 2026-11-30 (RaceTrackStory.Eggs.Otringal.cs).
+        // His answer to Action the last argument, a script's statements: for now his Cup line, a placeholder for the story's (Lyra's by the
+        // pool -- CoilAsked(Say, OtringalLine.LyraCoil) + LyraTalk(Say), the fee's bribe, Q_FEE 1 to 2 -- is said by nobody now)
+        RickPoolScore(b, otringal, Say(OtringalLine.LyraNine), Say(OtringalLine.LyraEight), $@"            message({Say(OtringalLine.RickCup)});");
         // (the two days: the witness and the coil -- RaceTrackStory.OtringalDays.cs)
         OtringalDays(b, report, Say, otringal);
         // (the night at the Imperial Hotel, the lift and its upper floor, and the coil's fetch quest: RaceTrackStory.OtringalNight)

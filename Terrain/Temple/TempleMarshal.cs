@@ -144,7 +144,7 @@ internal static class TempleMarshal
     // Lyra on a sun lounger by the Imperial Hotel's pool (the user, 2026-11-18: "Lyra by the pool in the Imperial hotel seems to have a
     // massive shadow ... reposition her to one of the loungers by the pool instead"): the grid girl laid on her back -- bone 1, her hips'
     // pivot, from which all the rest of her hangs, a quarter turn back; the rest as she stands upright, her arms by her sides. The grid
-    // girl's entity's animation Lie (RaceTrackStory.Eggs.Otringal: LyraPoolScore).
+    // girl's entity's animation Lie (RaceTrackStory.Eggs.Otringal's LyraPoolScore, until 2026-12-01: Rick has the lounger since).
     public const int Lie = 664;
     public const float LiePitch = -0.25f;
     // (how long she lies still, how long a move takes, in the engine's 50ths of a second)

@@ -293,6 +293,7 @@ internal static class Program
             "oblpreview" => CyclePreview.Obl(args),
             "doorways" => Doorways.Run(args),
             "riderpose" => RiderPose.Run(args),
+            "rickpreview" => RickPreview.Run(args),
             "templeremodel" => TempleRemodelPreview.Run(args),
             "libstats" => CitadelRoomsCommand.LibStats(args),
             "lba1port" => CitadelRoomsCommand.Port(args),
