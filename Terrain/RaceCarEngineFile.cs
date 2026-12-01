@@ -380,8 +380,10 @@ internal static class RaceCarEngineFile
         }
         // Celebration Island's lava lake: three laps against the souvenir seller; ahead of him he tells what he knows (RaceTrackStory)
         if (lava) text.Append($"race_laps={RaceTrackStory.RaceLaps}\nwin={RaceTrackStory.SellerBeaten} 1\nfinish={RaceTrackStory.SellerRaced} 1\n");
-        // (the Dark Monk statuettes in the exam pages' slot, counted -- RaceTrackStory.Errands StatuetteModel)
-        if (lava && story) text.Append($"inv_count={RaceTrackStory.PagesSlot}\ninv_kinds={RaceTrackStory.PagesSlot} {string.Join(' ', Enumerable.Repeat(RaceTrackStory.StatuetteModel, 4))}\n");
+        // (the Dark Monk statuettes in the exam pages' slot, counted -- RaceTrackStory.Errands StatuetteModel -- in both of Celebration Island's
+        // files: on the island with the statue, the slot held its own thing, the Dean's exam pages, and a statuette found said so -- the user,
+        // 2026-12-01: "Twinsen got told he'd found a dean exam paper on celebration island")
+        if (story && info is not null && RaceTrackIsland.ByName(info.Island) is { } celebration && celebration.IslandByte == RaceTrackIsland.Celebration.IslandByte) text.Append($"inv_count={RaceTrackStory.PagesSlot}\ninv_kinds={RaceTrackStory.PagesSlot} {string.Join(' ', Enumerable.Repeat(RaceTrackStory.StatuetteModel, 4))}\n");
         // chapters 11-14's gates and what their wins set (the volcano's slabs, Island CX's key, the palace's Emperor, the final: RaceTrackStory.LateRaceKeys)
         if (story && info is not null) foreach (var key in RaceTrackStory.LateRaceKeys(RaceTrackIsland.ByName(info.Island))) text.Append(key).Append('\n');
         // chapters 3-5 and 7's (the Desert's pages, HAL: RaceTrackStory.RaceKeysA)
