@@ -1084,6 +1084,18 @@ void comportement_1()
                 return scripts => { addWater(scripts); addBoard(scripts); addLadder(scripts); addStep(scripts); };
             });
 
+        // the lobby's two vending machines -- magic points and life points, scene 81's actors 14 and 15 -- stood on the bar's counter, out of
+        // the lobby with it (7b0af6c): not sold at the bare wall any more (the user, 2026-12-01: "Zone for 'Magic points' still exists in
+        // imperial hotel entrance area even though dispenser is removed")
+        if (b.Store.SceneExists(HotelScene))
+            b.Edit(HotelScene, "the lobby's vending machines' sales gone with their counter", _ => scripts =>
+            {
+                var hero = scripts.GetText(0, ScriptKind.Life);
+                foreach (var machine in new[] { 14, 15 })
+                    hero = Loose(hero, $"if (1000 > distance_message({machine}))", $"if (0 > chapter() && 1000 > distance_message({machine}))");
+                scripts.SetText(0, ScriptKind.Life, hero);
+            });
+
         // the bowling alley's people's words and its change machine (RaceTrackStory.BowlingTalk)
         BowlingTalk(b, gameDirectory, log);
 
