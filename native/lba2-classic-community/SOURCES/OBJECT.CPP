@@ -3527,6 +3527,11 @@ void GereObjAnim(U8 numobj) {
             APtObj->WorkFlags |= ANIM_MASTER_GRAVITY;
         else
             APtObj->WorkFlags &= ~ANIM_MASTER_GRAVITY;
+        // (LBRA's hoverboard flown backward: its height held, as the forward flight's frames hold it -- RACEMOD.CPP RaceMod_HoverBack)
+        if (numobj == NUM_PERSO) {
+            extern S32 RaceMod_HoverBackHeld(const T_OBJET *o);
+            if (RaceMod_HoverBackHeld(APtObj)) APtObj->WorkFlags |= ANIM_MASTER_GRAVITY;
+        }
 
         Nxw = APtObj->Obj.X;
         Nyw = APtObj->Obj.Y;
@@ -4465,6 +4470,10 @@ void DoDir(U8 numobj) {
                         Input |= I_UP;
                     }
 
+                    // (LBRA's hoverboard flown backward keeps the flight's height too -- RACEMOD.CPP RaceMod_HoverBack)
+                    extern S32 RaceMod_HoverBack(T_OBJET * o, U32 input, S32 ydec, S32 shadowY, S32 height);
+                    const S32 hoverBack = RaceMod_HoverBack(ptrobj, Input, ydec, ShadowYHero, HEIGHT_JETPACK);
+
                     // en train de voler
                     if (Input & I_UP) {
                         if (ptrobj->GenAnim == GEN_ANIM_MARCHE
@@ -4489,7 +4498,7 @@ void DoDir(U8 numobj) {
                                 ObjectSetFrame(&(ptrobj->Obj), 3);
                             }
                         }
-                    } else {
+                    } else if (!hoverBack) {
                         ptrobj->WorkFlags |= CHECK_FALLING;
 
                         if (ptrobj->GenAnim == GEN_ANIM_ARRIMAGE) {

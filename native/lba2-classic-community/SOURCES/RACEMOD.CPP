@@ -26456,6 +26456,41 @@ S32 RaceMod_JetFloor(S32 floor) {
     return floor;
 }
 
+// The hoverboard flown BACKWARD off Twinsun (the user, 2026-12-01: "Riding backwards on the hoverboard on Otringal is the same as using
+// the board on Twinsun, going foward works okay, but we need to fix backwards"): the jet-pack's flight is its forward animation's -- its
+// frames gravity's masters, held HEIGHT_JETPACK over the ground (OBJECT.CPP, Up) -- while its backward walk (GEN_ANIM_RECULE, anim 106)
+// is a ground animation: Down alone, the jet-pack's branch let him fall (CHECK_FALLING) and he backed along the ground as the protopack
+// does on Twinsun. With a race file on, Down alone (not falling) he rises to the same height over the ground, HOVER_BACK_RISE_PER_S
+// at most, and keeps it (against something, or over a decor taller than that, he holds where he is -- the forward flight's own
+// test); and while he does the
+// animation's gravity is his (OBJECT.CPP GereObjAnim: RaceMod_HoverBackHeld), so the falling test leaves him in the air as it leaves
+// the forward flight. Let go of Down, he comes down as he does letting go of Up.
+#define HOVER_BACK_RISE_PER_S 2400
+static S32 s_hoverBack = 0;
+static U32 s_hoverBackAt = 0;
+S32 RaceMod_HoverBack(T_OBJET *o, U32 input, S32 ydec, S32 shadowY, S32 height) {
+    s_hoverBack = 0;
+    if (!RaceMod_Active() || Comportement != C_JETPACK || !(input & I_DOWN) || (input & (I_UP | I_ESQUIVE))) return 0;
+    if (o->WorkFlags & FALLING) return 0;
+    s_hoverBack = 1;
+    // (against something, or a decor taller than the flight's height under him: he holds where he is, in the air, as the forward
+    // flight does)
+    if (o->Col || ydec - shadowY > height) { s_hoverBackAt = 0; return 1; }
+    const U32 now = (U32)TimerRefHR;
+    S32 dt = s_hoverBackAt ? (S32)(now - s_hoverBackAt) : 16;
+    if (dt < 0 || dt > 100) dt = 16;
+    s_hoverBackAt = now;
+    S32 step = HOVER_BACK_RISE_PER_S * dt / 1000;
+    if (step < 1) step = 1;
+    const S32 want = shadowY + height;
+    if (o->Obj.Y < want) o->Obj.Y = o->Obj.Y + step < want ? o->Obj.Y + step : want;
+    else if (o->Obj.Y > want) o->Obj.Y = o->Obj.Y - step > want ? o->Obj.Y - step : want;
+    return 1;
+}
+S32 RaceMod_HoverBackHeld(const T_OBJET *o) {
+    return s_hoverBack && Comportement == C_JETPACK && o->GenAnim == GEN_ANIM_RECULE && !(o->WorkFlags & FALLING);
+}
+
 // The player's car stands on the grid until the count-down's GO (BUGGY.CPP RaceSpeed).
 S32 RaceMod_Held(void) {
     // (not a won dream's car over its jump: wake_flight=; a car ferry's crossing: car_ferry='s hold)
