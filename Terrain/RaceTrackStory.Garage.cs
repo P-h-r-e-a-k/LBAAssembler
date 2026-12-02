@@ -134,7 +134,8 @@ internal static partial class RaceTrackStory
     // (a car stays whatever the time: its racer answers Action beside it, on foot, while it's garage time -- nearer than the bays are apart)
     // (and after the race a word of it, not nothing: the user, 2026-11-20, "We should make sure Twinsen can speak to all of them"; within
     // 1,400 -- a car up on its lift is talked to from beside the lift's posts)
-    private static string RacerTalker(string garageTime, int line, int after) => $@"void comportement_0()
+    // (`helmet`: the Desert's own racer's word when Twinsen's asking after a helmet -- HelmetTrail; -1 none)
+    private static string RacerTalker(string garageTime, int line, int after, int helmet = -1) => $@"void comportement_0()
 {{
     set_comportement(comportement_1);
 }}
@@ -147,7 +148,14 @@ void comportement_1()
         {{
             if ({garageTime})
             {{
-                message({line});
+{(helmet >= 0 ? $@"                if ({HelmetTrail})
+                {{
+                    message({helmet});
+                }}
+                else
+                {{
+                    message({line});
+                }}" : $"                message({line});")}
             }}
             else
             {{
@@ -266,14 +274,14 @@ void comportement_1()
                     var man = mechanic.Clone();
                     man.Entity = r.Entity; man.Body = r.Body; man.Anim = r.Anim;
                     // (talked to where they stand, their own word -- the car's racer, by the car as it was: the car itself is the empty one now)
-                    var standing = RacerLine(grid[k - 1].Body) is { } own ? RacerTalker(garageTime, say(own), say(DesertLine.RacerAfter)) : MechanicTalker(say(DesertLine.RacerAfter));
+                    var standing = RacerLine(grid[k - 1].Body) is { } own ? RacerTalker(garageTime, say(own), say(DesertLine.RacerAfter), own == DesertLine.RacerTalk ? say(DesertLine.RacerHelmet) : -1) : MechanicTalker(say(DesertLine.RacerAfter));
                     people.Add((man, u + side * w * RacerOut, bayV + RacerFront, facingOut, Bay(standing), who!.Driver));
                 }
                 else
                 {
                     // (a racer in the car -- the Desert track's own, an LBA1 entrant -- talked to there: a word of their own and where they're
                     // from -- the user, 2026-11-17: RacerLines)
-                    if (RacerLine(car.Body) is { } line) people[carAt] = people[carAt] with { Life = Bay(RacerTalker(garageTime, say(line), say(DesertLine.RacerAfter))) };
+                    if (RacerLine(car.Body) is { } line) people[carAt] = people[carAt] with { Life = Bay(RacerTalker(garageTime, say(line), say(DesertLine.RacerAfter), line == DesertLine.RacerTalk ? say(DesertLine.RacerHelmet) : -1)) };
                     else log.Add($"the racers' garage: bay {k + 1}'s car (body {grid[k - 1].Body}) has no empty copy or no racer to stand by it -- the car as it is");
                 }
             }

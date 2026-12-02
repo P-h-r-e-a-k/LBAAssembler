@@ -129,6 +129,10 @@ void comportement_1()
             }}
             else
             {{
+                if ({HelmetTrail})
+                {{
+                    message({say(DesertLine.HireKash)});
+                }}
                 message({say(DesertLine.HireAsk)});
                 add_choice({yes});
                 add_choice({no});

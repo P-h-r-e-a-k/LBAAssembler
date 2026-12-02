@@ -140,7 +140,7 @@ internal static partial class RaceTrackStory
 
     // The race file's story keys of the group's islands (RaceCarEngineFile.EngineFile, in the story): their gates and what a win sets.
     internal static string? RaceKeysA(RaceTrackIsland island) =>
-        island == RaceTrackIsland.Desert ? $"gate={TrophyShown} 1 Flick: show me your island winner's trophy!\ngate={QPages} 6 Flick: the Dean has shut the track!\ngate={Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.GearBoth} Flick: no helmet, no race! Kash's tomb in the sea cave keeps one.\n{TowGate}win={QPages} {PagesWon}\ninv_count={PagesSlot}\ndrive_marks={DriveMarksVar} {DriveMarks}\ndrive_in={TempleScene} {TempleOfBuDrive.Lower} {HangarScene} {SeaCave}\n" + GarageRaceLines()
+        island == RaceTrackIsland.Desert ? $"gate={TrophyShown} 1 Flick: show me your island winner's trophy!\ngate={QPages} 6 Flick: the Dean has shut the track!\ngate={Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.GearBoth} Flick: no helmet, no race!\n{TowGate}win={QPages} {PagesWon}\ninv_count={PagesSlot}\ndrive_marks={DriveMarksVar} {DriveMarks}\ndrive_in={TempleScene} {TempleOfBuDrive.Lower} {HangarScene} {SeaCave}\n" + GarageRaceLines()
         : island == RaceTrackIsland.Emerald ? $"gate={QHal} {HalMended} Lyra: HAL won't switch on the start lights!\nwin={QHal} {HalWon}\nno_suit=1\nfoot_body={Citadel.CitadelOveralls.HelmetBody}\nwin_pull=1 {HalPullVar} 1 {HalPullDelay}\nstart_item_when={BuLuckVar} 1 {BuLuckItem}\n" + MoonHelmetHooks()
         : island == RaceTrackIsland.Otringal ? OtringalRaceKeys
         : island == RaceTrackIsland.Knartas ? $"gate={QFuel} {FuelOpen} De La Fontaine: not yet, Twinsen!\nwin={QFuel} {FuelWon}\n"
@@ -389,7 +389,12 @@ void comportement_1()
         // (Zoe and the sand filters' spanner -- the user, 2026-11-30, "Zoe: Sure Twinsen I can fit the sand filters but I need a special
         // spanner that I don't have": RaceTrackStory.SpannerChain)
         ZoeNeedSpanner, ZoeWaitSpanner, ZoeSpannerFit,
+        // (the helmet asked around the island: the Desert's own racer in the garage tent and Baldino point to the old hydroglider man on
+        // the beach, who tells the legend of Kash -- the user, 2026-12-01: HelmetTrail)
+        RacerHelmet, BaldinoHelmet, HireKash,
     }
+    // (asking after a helmet: Flick has said no helmet, no race, and he has no helmet yet -- the gear's slot short of both)
+    private static string HelmetTrail => $"1 == var_game({HelmetTold}) && {Citadel.CitadelOveralls.GearBoth} > var_game({Citadel.CitadelOveralls.GlovesSlot})";
     // TROPHY_SHOWN (a wide game variable: the story's 256 on): 1 once Flick has seen Citadel Island's winner's trophy at the Desert's line --
     // the race's gate till then (RaceKeysA). The trophy is the errands' slot's third thing (RaceTrackStory.Errands, ErrandTrophy).
     public const int TrophyShown = 260;
@@ -673,13 +678,15 @@ void comportement_1()
         },
         new[]
         {
-            // (a new safety rule: every racer must wear a helmet -- the user, 2026-11-20 -- and still the way to Kash's)
-            "There's a new safety rule, Twinsen: all racers must wear a helmet. No helmet, no race! Kash, the greatest racer Twinsun ever had, was laid to rest in a sea cave in the cliffs, his helmet on his tomb for the next racer worthy of it. I've marked it on your holomap.",
-            "Il y a une nouvelle règle de sécurité, Twinsen : tous les pilotes doivent porter un casque. Pas de casque, pas de course ! Kash, le plus grand pilote que Twinsun ait jamais eu, repose dans une grotte marine au pied des falaises, son casque sur sa tombe pour le prochain pilote qui en sera digne. Je te l'ai marquée sur ton holomap.",
-            "Es gibt eine neue Sicherheitsregel, Twinsen: Alle Rennfahrer müssen einen Helm tragen. Ohne Helm kein Rennen! Kash, der größte Rennfahrer, den Twinsun je hatte, ruht in einer Meeresgrotte in den Klippen, sein Helm auf seinem Grab für den nächsten Fahrer, der seiner würdig ist. Ich habe sie dir auf dem Holomap markiert.",
-            "Hay una nueva norma de seguridad, Twinsen: todos los pilotos deben llevar casco. ¡Sin casco no hay carrera! Kash, el mejor piloto que ha tenido Twinsun, descansa en una gruta marina de los acantilados, con su casco sobre la tumba para el próximo piloto digno de él. Te la he marcado en el holomapa.",
-            "C'è una nuova regola di sicurezza, Twinsen: tutti i piloti devono indossare il casco. Niente casco, niente corsa! Kash, il più grande pilota che Twinsun abbia mai avuto, riposa in una grotta marina tra le scogliere, il suo casco sulla tomba per il prossimo pilota che ne sarà degno. Te l'ho segnata sull'olomappa.",
-            "Há uma nova regra de segurança, Twinsen: todos os pilotos têm de usar capacete. Sem capacete não há corrida! O Kash, o maior piloto que Twinsun alguma vez teve, repousa numa gruta marinha nas falésias, com o capacete sobre o túmulo para o próximo piloto digno dele. Marquei-a no teu holomapa.",
+            // (a new safety rule: every racer must wear a helmet -- the user, 2026-11-20; where to find one, asked around the island since
+            // 2026-12-02 -- the user: "instead Twinsen has to ask around until somebody hints of a legendary racer whose body was laid to
+            // rest in a cave facing the sea", and "NPCs should offer a bread crumb trail by default rather than an exact answer")
+            "There's a new safety rule, Twinsen: all racers must wear a helmet. No helmet, no race! I've none to lend you -- ask around, someone on this island will know where a racer could find one.",
+            "Il y a une nouvelle règle de sécurité, Twinsen : tous les pilotes doivent porter un casque. Pas de casque, pas de course ! Je n'en ai pas à te prêter -- renseigne-toi, quelqu'un sur cette île saura où un pilote peut en trouver un.",
+            "Es gibt eine neue Sicherheitsregel, Twinsen: Alle Rennfahrer müssen einen Helm tragen. Ohne Helm kein Rennen! Ich habe keinen zu verleihen -- hör dich um, irgendwer auf dieser Insel weiß, wo ein Rennfahrer einen finden kann.",
+            "Hay una nueva norma de seguridad, Twinsen: todos los pilotos deben llevar casco. ¡Sin casco no hay carrera! No tengo ninguno que prestarte... pregunta por ahí, alguien en esta isla sabrá dónde puede encontrar uno un piloto.",
+            "C'è una nuova regola di sicurezza, Twinsen: tutti i piloti devono indossare il casco. Niente casco, niente corsa! Non ne ho da prestarti... chiedi in giro, qualcuno su quest'isola saprà dove un pilota può trovarne uno.",
+            "Há uma nova regra de segurança, Twinsen: todos os pilotos têm de usar capacete. Sem capacete não há corrida! Não tenho nenhum para te emprestar -- pergunta por aí, alguém nesta ilha saberá onde um piloto pode arranjar um.",
         },
         new[]
         {
@@ -746,12 +753,12 @@ void comportement_1()
         },
         new[]
         {
-            "No helmet, no race. Kash's tomb, in the sea cave in the cliffs, is the place to look.",
-            "Pas de casque, pas de course. La tombe de Kash, dans la grotte marine des falaises, voilà où chercher.",
-            "Kein Helm, kein Rennen. Kashs Grab, in der Meeresgrotte in den Klippen, da müssen wir suchen.",
-            "Sin casco no hay carrera. La tumba de Kash, en la gruta marina de los acantilados, es donde hay que buscar.",
-            "Niente casco, niente corsa. La tomba di Kash, nella grotta marina tra le scogliere, è il posto dove cercare.",
-            "Sem capacete, sem corrida. O túmulo do Kash, na gruta marinha das falésias, é onde procurar.",
+            "No helmet, no race. Somebody on this island must know where a racer could find one -- let's ask around.",
+            "Pas de casque, pas de course. Quelqu'un sur cette île doit savoir où un pilote peut en trouver un -- renseignons-nous.",
+            "Kein Helm, kein Rennen. Irgendwer auf dieser Insel muss wissen, wo ein Rennfahrer einen finden kann -- hören wir uns um.",
+            "Sin casco no hay carrera. Alguien en esta isla tiene que saber dónde puede encontrar uno un piloto... preguntemos por ahí.",
+            "Niente casco, niente corsa. Qualcuno su quest'isola deve sapere dove un pilota può trovarne uno... chiediamo in giro.",
+            "Sem capacete, sem corrida. Alguém nesta ilha deve saber onde um piloto pode arranjar um -- vamos perguntar por aí.",
         },
         new[]
         {
@@ -1144,6 +1151,36 @@ void comportement_1()
             "È proprio la chiave! Un giro qui, un giro là... Ecco: i filtri per la sabbia sono montati. Niente più sabbia nel tuo motore, tesoro.",
             "É essa a chave! Uma volta aqui, outra ali... Pronto: os filtros de areia estão montados. Acabou-se a areia no teu motor, querido.",
         },
+        // (the Desert's own racer in the garage tent, asked after a helmet)
+        new[]
+        {
+            "A helmet? Every racer on this island still talks about Kash's. The old fellow who hires out the hydrogliders on the beach saw him race -- ask him.",
+            "Un casque ? Tous les pilotes de cette île parlent encore de celui de Kash. Le vieux qui loue les hydroglisseurs sur la plage l'a vu courir -- demande-lui.",
+            "Ein Helm? Jeder Rennfahrer auf dieser Insel redet noch immer von Kashs Helm. Der Alte, der am Strand die Gleitboote verleiht, hat ihn noch fahren sehen -- frag ihn.",
+            "¿Un casco? Todos los pilotos de esta isla siguen hablando del de Kash. El viejo que alquila los hidrodeslizadores en la playa lo vio correr... pregúntale a él.",
+            "Un casco? Tutti i piloti di quest'isola parlano ancora di quello di Kash. Il vecchio che noleggia gli idroscivolanti sulla spiaggia l'ha visto correre... chiedi a lui.",
+            "Um capacete? Todos os pilotos desta ilha ainda falam do do Kash. O velhote que aluga os hidrodeslizadores na praia viu-o correr -- pergunta-lhe.",
+        },
+        // (Baldino at his house, asked after a helmet)
+        new[]
+        {
+            "Helmets aren't my line, Twinsen -- I make rockets! But the old hydroglider man on the beach talks of nothing but the great racers of the past.",
+            "Les casques, ce n'est pas mon rayon, Twinsen -- moi, je fais des fusées ! Mais le vieux des hydroglisseurs, sur la plage, ne parle que des grands pilotes d'autrefois.",
+            "Helme sind nicht mein Fach, Twinsen -- ich baue Raketen! Aber der alte Gleitboot-Verleiher am Strand redet von nichts anderem als den großen Rennfahrern von früher.",
+            "Los cascos no son lo mío, Twinsen... ¡yo hago cohetes! Pero el viejo de los hidrodeslizadores de la playa no habla más que de los grandes pilotos de antaño.",
+            "I caschi non sono il mio campo, Twinsen... io costruisco razzi! Ma il vecchio degli idroscivolanti sulla spiaggia non parla d'altro che dei grandi piloti di un tempo.",
+            "Capacetes não são comigo, Twinsen -- eu faço foguetões! Mas o velhote dos hidrodeslizadores, na praia, não fala de outra coisa senão dos grandes pilotos de antigamente.",
+        },
+        // (the hydroglider man: the legend of Kash, then his hire as ever)
+        new[]
+        {
+            "A racing helmet? There was only ever one worth wearing: Kash's, the greatest racer Twinsun ever had. When he died they laid him to rest in a cave facing the sea, his helmet on his tomb for the next racer worthy of it.",
+            "Un casque de course ? Il n'y en a jamais eu qu'un qui vaille la peine : celui de Kash, le plus grand pilote que Twinsun ait jamais eu. À sa mort, on l'a déposé dans une grotte face à la mer, son casque sur sa tombe, pour le prochain pilote qui en serait digne.",
+            "Ein Rennhelm? Es gab nur einen, der es wert war: Kashs, der größte Rennfahrer, den Twinsun je hatte. Als er starb, hat man ihn in einer Grotte mit Blick aufs Meer zur Ruhe gebettet, seinen Helm auf seinem Grab, für den nächsten Rennfahrer, der ihn verdient.",
+            "¿Un casco de carreras? Solo hubo uno que valiera la pena: el de Kash, el mejor piloto que ha tenido Twinsun. Cuando murió lo enterraron en una cueva frente al mar, con su casco sobre la tumba, para el próximo piloto que lo merezca.",
+            "Un casco da corsa? Ce n'è stato solo uno che valesse la pena: quello di Kash, il più grande pilota che Twinsun abbia mai avuto. Quando morì lo deposero in una grotta di fronte al mare, col suo casco sulla tomba, per il prossimo pilota che ne fosse degno.",
+            "Um capacete de corrida? Só houve um que valesse a pena: o do Kash, o maior piloto que Twinsun alguma vez teve. Quando morreu, deixaram-no numa gruta virada para o mar, com o capacete em cima do túmulo, para o próximo piloto que o merecesse.",
+        },
     };
 
     // Moya the turtle, called by her bell (scene 55, by the small oasis; 203, across the harbour): she no longer carries Twinsen -- he has
@@ -1468,7 +1505,6 @@ void comportement_1()
             {{
                 message({Say(DesertLine.FlickHelmet)});
                 set_var_game({HelmetTold}, 1);
-                set_holo_pos({PearlCave});
             }}", "Flick",
             // (and the trophy seen as Twinsen comes up to her, in his car or on foot: talked to, she only answers him on foot, and driving up to
             // the line her gate turned him back with "show me your trophy" and nothing more -- the user, 2026-11-17, "Flick on the start line
@@ -1832,6 +1868,10 @@ void comportement_1()
             else if (0 == var_game({QDryer}))
             {{
 {dryer.Ask}
+            }}
+            else if ({HelmetTrail})
+            {{
+                message({Say(DesertLine.BaldinoHelmet)});
             }}
             else
             {{
