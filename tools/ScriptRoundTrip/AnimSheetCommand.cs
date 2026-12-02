@@ -43,12 +43,16 @@ internal static class AnimSheetCommand
         return 0;
     }
 
-    // gianttaxi <out.png>: the giant taxi (Citadel/CitadelProps.GiantTaxi), its ramps down, half up and up (the car ferry's turns, RACEMOD.CPP
+    // gianttaxi <game folder> <out.png>: the giant taxi (Citadel/CitadelProps.GiantTaxi), its ramps down, half up and up (the car ferry's turns, RACEMOD.CPP
     // FerryRamps: the inner half +90 about z on the +x side, the outer folded -170 back down outside it; the -x side the mirror)
     public static int GiantTaxi(string[] args)
     {
-        var body = LBAAssembler.Terrain.Citadel.CitadelProps.BuildGiantTaxi(new byte[96]);
+        var body = LBAAssembler.Terrain.Citadel.CitadelProps.BuildGiantTaxi(new byte[96], args[1]);
         Console.WriteLine($"{body.Vertices.Count} points, {body.Faces.Count} polygons");
+        // (and as the iso camera sees it, its texture on: Otringal's palette, RESS.HQR 31)
+        body.TexturePage = HqrArchive.Open(Path.Combine(args[1], "RESS.HQR")).Read(6);
+        var raw = LBAAssembler.Terrain.IslandMapRenderer.LoadPaletteEntry(args[1], 31);
+        HotelPreview.Draw(body, Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray(), Path.ChangeExtension(args[2], null) + "_views.png");
         var a = new LBAAssembler.Characters.CharacterAnim { Generic = 0, Name = "ramps", LoopFrame = 0 };
         foreach (var t in new[] { 0f, 0.5f, 1f })
         {
@@ -57,7 +61,7 @@ internal static class AnimSheetCommand
             k.Bones[3] = (0, new Vector3(0, 0, -90 * t)); k.Bones[4] = (0, new Vector3(0, 0, 170 * t));
             a.Keys.Add(k);
         }
-        Render(body, new List<byte[]> { a.Write(5) }, args[1]);
+        Render(body, new List<byte[]> { a.Write(5) }, args[2]);
         return 0;
     }
 

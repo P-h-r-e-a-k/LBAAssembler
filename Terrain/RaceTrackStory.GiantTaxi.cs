@@ -26,11 +26,11 @@ internal static partial class RaceTrackStory
     // (the scene variable counting the frames of the ramps' raising before the lift-off)
     private const int TaxiWait = 70, TaxiRampFrames = 45;
     private const int OtringalTaxiScene = 87, CelebrationTaxiScene = 95;
-    // its moorings: the actor's place (the keel's middle; the deck GiantTaxiDeck over it) and facing. At Otringal the deck at the jetty's
-    // top (402 + 1,000: just over 400 -- the ferry engine sets a still ferry between 0 and 400 down onto the sea), its +x side (beta 0:
-    // world +x) east, the let-down ramp's outer 300 on the jetty's end, the ramps' middle (z -500 along it) on the jetty's middle. At
-    // Celebration the deck at the road's edge's height, the hull in the sea, its +x side (beta 3072: world +z) south to the road.
-    private static readonly (int X, int Y, int Z, int Beta) OtringalMooring = (4482, 402, 16870, 0), CelebrationMooring = (6200, -694, 600, 3072);
+    // its moorings: the actor's place (the keel's middle; the main deck GiantTaxiDeck over it) and facing. At Otringal the deck at the
+    // jetty's top (1,398: the keel a little under the sea, the hull floating as the harbour boat stands), its +x side (beta 0: world +x)
+    // east, the let-down ramp's outer 300 on the jetty's end, the ramps' middle on the jetty's. At Celebration the deck at the road's edge's
+    // height, the hull deep in the sea, its +x side (beta 3072: world +z) south to the road.
+    private static readonly (int X, int Y, int Z, int Beta) OtringalMooring = (4772, -269, 16370, 0), CelebrationMooring = (6200, -1361, 358, 3072);
     // (the flight, low enough for the camera -- it follows the car across, not up -- and inside the cube: an actor's place stops 256 short
     // of its edge, and a glide to a point past it never ends -- found at Otringal, 2026-12-02, the taxi held at x 256 over the sea: up off
     // the jetty, then up a little and away north-west over the harbour; into Celebration across from the east over the sea, then straight
@@ -38,8 +38,8 @@ internal static partial class RaceTrackStory
     private const int TaxiLiftUp = 1300, TaxiAwayUp = 500, TaxiAwayWest = 2800, TaxiAwayNorth = 4500, TaxiArriveHigh = 1700, TaxiArriveFrom = 3200;
     private const int TaxiLiftSpeed = 900, TaxiAwaySpeed = 1500, TaxiDescendSpeed = 800;
     // the deck's box in its own frame: across the hull and both ramps, along it from the stern to the cabin
-    private static readonly int[] TaxiDeckBox = { -(Citadel.CitadelProps.GiantTaxiHalfWide + Citadel.CitadelProps.GiantTaxiRamp), -Citadel.CitadelProps.GiantTaxiHalfLong + 200,
-        Citadel.CitadelProps.GiantTaxiHalfWide + Citadel.CitadelProps.GiantTaxiRamp, Citadel.CitadelProps.GiantTaxiCabinFrom - 100 };
+    private static readonly int[] TaxiDeckBox = { -(Citadel.CitadelProps.GiantTaxiHalfWide + Citadel.CitadelProps.GiantTaxiRamp), -Citadel.CitadelProps.GiantTaxiDeckHalfLong,
+        Citadel.CitadelProps.GiantTaxiHalfWide + Citadel.CitadelProps.GiantTaxiRamp, Citadel.CitadelProps.GiantTaxiDeckHalfLong };
 
     // The race file's lines: the taxi a car ferry in both scenes (its ferry -1: its own actor)
     internal static IEnumerable<string> GiantTaxiLines()

@@ -91,7 +91,17 @@ internal static class HotelPreview
                             var d = w0 * da + w1 * db + w2 * dc;
                             var k = y * width + x;
                             if (d < depth[k]) continue;
-                            var colour = Math.Clamp(f.Colour + (int)(w0 * la + w1 * lb + w2 * lc), 0, 255);
+                            // (a textured face: its texel -- the corners' 8.8 texels blended, wrapped by its texture's mask -- for its colour)
+                            var basis = f.Colour;
+                            if (f.Texture is { } tex && body.TexturePage is { } page && tex.Handle < body.Textures.Length)
+                            {
+                                var uv = tex.UV;
+                                float u = w0 * uv[0] + w1 * uv[t * 2] + w2 * uv[(t + 1) * 2], vv = w0 * uv[1] + w1 * uv[t * 2 + 1] + w2 * uv[(t + 1) * 2 + 1];
+                                var info = body.Textures[tex.Handle];
+                                int mask = (int)(info >> 16), tu = ((int)u >> 8) & (mask & 0xFF), tv = ((int)vv >> 8) & ((mask >> 8) & 0xFF);
+                                basis = page[((int)(info & 0xFFFF) + tv * 256 + tu) & 0xFFFF];
+                            }
+                            var colour = Math.Clamp(basis + (int)(w0 * la + w1 * lb + w2 * lc), 0, 255);
                             var (r, g, b) = palette[colour];
                             if (seeThrough) { px[k * 4] = (byte)((px[k * 4] + b) / 2); px[k * 4 + 1] = (byte)((px[k * 4 + 1] + g) / 2); px[k * 4 + 2] = (byte)((px[k * 4 + 2] + r) / 2); continue; }
                             depth[k] = d;

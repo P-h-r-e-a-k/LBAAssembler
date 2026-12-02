@@ -297,6 +297,8 @@ internal static class Program
             "cyclepreview" => CyclePreview.Run(args),
             "golumpreview" => GolumPreview.Run(args),
             "oblpreview" => CyclePreview.Obl(args),
+            "oblshow" => OblShowCommand.Run(args),
+            "texfree" => OblShowCommand.TexFree(args),
             "doorways" => Doorways.Run(args),
             "riderpose" => RiderPose.Run(args),
             "rickpreview" => RickPreview.Run(args),
