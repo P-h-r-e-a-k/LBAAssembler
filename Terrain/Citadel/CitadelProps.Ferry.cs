@@ -39,7 +39,9 @@ internal static partial class CitadelProps
     public static Body BuildCarFerryTall(byte[] header) => FerryBody(header, "the car ferry, at the Desert's quay", FerryDeckTall, FerryRampTall);
     private static Body FerryBody(byte[] header, string name, int FerryDeck, int rampPlus, int rampAt = FerryRampAt, int rampLong = FerryRampLong)
     {
-        var m = new CarMesh(name, new[] { -1 });
+        // (its bones: the hull, and each long side's ramp in two halves hinged along the side -- the inner half from the deck's edge, the outer
+        // from the inner's end: FerryRampBones)
+        var m = new CarMesh(name, new[] { -1, 0, 1, 0, 3 });
         m.Light = 0.8f;
         // the hull: from under the water (-260) up to the deck plate's underside (FerryDeck - 30, the plate below), its sides closed all
         // the way up -- it stopped 245 short of the plate, a slot under the deck's edge that showed its dark top as a face missing from
@@ -49,11 +51,19 @@ internal static partial class CitadelProps
         m.Box(0, new Vector3(0, -60, 0), new Vector3(2 * FerryHalfWide - 120, 120, 2 * FerryHalfLong - 120), FerryHullDark);
         // the deck plate, its edges a band of the hull's darker red
         m.Box(0, new Vector3(0, FerryDeck - 15, 0), new Vector3(2 * FerryHalfWide - 40, 30, 2 * FerryHalfLong - 40), FerryDeckColour);
-        // the ramps: a plate out from each long side at the deck's height, the quays' edge under its far end
+        // the ramps: a plate out from each long side at the deck's height, the quays' edge under its far end -- in two halves, each on its
+        // own bone hinged along the side (the user, 2026-12-01: "make them hinged sides that RAISE before the ferry departs ... and LOWER only
+        // the side near the dock at each quay"): the engine turns them (RACEMOD.CPP car_ferry='s ramp side), the inner half up on the deck's
+        // edge, the outer folded back down outside it -- a bulwark half the ramp's reach high. As built, both lie flat
         foreach (var side in new[] { 1, -1 })
         {
             var ramp = side > 0 ? rampPlus : FerryRamp;
-            m.Box(0, new Vector3(side * (FerryHalfWide + ramp / 2f), FerryDeck - 20, rampAt), new Vector3(ramp, 30, rampLong), FerryRampColour);
+            int inner = side > 0 ? 1 : 3, outer = inner + 1;
+            float y = FerryDeck - 20, half = ramp / 2f;
+            m.Pivot(inner, m.P(0, new Vector3(side * FerryHalfWide, y, rampAt)));
+            m.Box(inner, new Vector3(side * (FerryHalfWide + half / 2f), y, rampAt), new Vector3(half, 30, rampLong), FerryRampColour);
+            m.Pivot(outer, m.P(inner, new Vector3(side * (FerryHalfWide + half), y, rampAt)));
+            m.Box(outer, new Vector3(side * (FerryHalfWide + half * 1.5f), y, rampAt), new Vector3(half, 30, rampLong), FerryRampColour);
         }
         // the stern's rail (the car driven on across the deck, not off its end)
         m.Box(0, new Vector3(0, FerryDeck + 160, -FerryHalfLong + 40), new Vector3(2 * FerryHalfWide - 80, 40, 40), FerryRail);

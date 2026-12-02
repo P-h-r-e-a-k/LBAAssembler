@@ -30,7 +30,7 @@ internal static partial class RaceTrackStory
     private const int SeaScene = 59, SeaFerry = 2, DesertQuay = 65, DesertFerry = 3, DesertGangway = 0, SeaBack = 60, SeaBackFerry = 13;
     // the scene variables: Mr. Paul has spoken at the gangway this time; the car has just come off the ferry (no ticket asked on the way
     // off -- again once it's FerryAway from the ferry)
-    private const int GangwayAsked = 76, JustArrived = 77, FerryAway = 5000, CitadelArrive = -900, FerryHull = Citadel.CitadelProps.FerryHalfWide;
+    private const int GangwayAsked = 76, JustArrived = 77, FerryAway = 5000, CitadelArrive = -900, FerryHull = Citadel.CitadelProps.FerryHalfWide, FerryRampSide = 1;
     // the deck the car stands on (the ferry's own frame: x across, z along; the ramps either side, not the wheelhouse)
     private static readonly int[] FerryDeckBox = { -(Citadel.CitadelProps.FerryHalfWide + Citadel.CitadelProps.FerryRamp), -Citadel.CitadelProps.FerryHalfLong + 200,
         Citadel.CitadelProps.FerryHalfWide + Citadel.CitadelProps.FerryRamp, Citadel.CitadelProps.FerryHouseFrom - 100 };
@@ -51,8 +51,10 @@ internal static partial class RaceTrackStory
     // The race file's lines (the story's file: read for every island)
     internal static IEnumerable<string> FerryLines()
     {
+        // (and its ramps hinged, its quays on its +x side at both ends -- the longer ramp the quay's: CitadelProps.FerryBody -- let down there
+        // docked, raised for the crossing: FerryRampSide)
         string Line(int scene, int ferry, int body, int deck, int plus = 0, int arrive = 0) =>
-            $"car_ferry={scene} {ferry} {Citadel.CitadelProps.Prop} {body} {FerryDeckBox[0]} {FerryDeckBox[1]} {FerryDeckBox[2] + plus} {FerryDeckBox[3]} {deck} {FerryHold} {FerryAboard} {FerryInCar} {arrive} {FerryHull}";
+            $"car_ferry={scene} {ferry} {Citadel.CitadelProps.Prop} {body} {FerryDeckBox[0]} {FerryDeckBox[1]} {FerryDeckBox[2] + plus} {FerryDeckBox[3]} {deck} {FerryHold} {FerryAboard} {FerryInCar} {arrive} {FerryHull} {FerryRampSide}";
         // (the hull's own deck, for "aboard": not its ramps, nor -- at the Desert's quay, the deck at the quay's height -- the quay beside the
         // bow, which the floor's box takes in with the ramps: there the car counted as aboard, the departure began and Mr. Paul, walking to his
         // post past it, never got there, so the ferry never sailed -- found driving it, 2026-11-20)
