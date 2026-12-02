@@ -103,6 +103,9 @@ internal static partial class RaceTrackStory
         ClubPrivateOnly,
         // (HAL's scientists, each his own word on HAL as the story goes -- the user, 2026-11-21; Faced)
         WalkerBroken, BenchBroken, BenchRadioSeen, WalkerMended, BenchMended, WalkerOut, BenchOut, WalkerBeaten, BenchBeaten, TwinsenAskScientists,
+        // (the Grobo's own thanks after her lap dance -- ClubThanks is the rabbibunny's: a voice is the text's, and the two said one text
+        // in one voice; the user, 2026-12-01, "sounds like the same voice for both dancers though they're different NPCs")
+        ClubThanksGrobo,
     }
     private static readonly string[][] MoonLines =
     {
@@ -702,6 +705,16 @@ internal static partial class RaceTrackStory
             "Quizá alguno de sus científicos sepa qué le pasa.",
             "Forse uno dei suoi scienziati sa cos'ha che non va.",
             "Talvez um dos cientistas dele saiba o que se passa com ele.",
+        },
+        // (the Grobo, her lap dance over)
+        new[]
+        {
+            "Show's over, sweetie. Don't be a stranger.",
+            "Le spectacle est fini, mon chou. Ne te fais pas rare.",
+            "Die Show ist vorbei, Süßer. Lass dich mal wieder blicken.",
+            "Se acabó el espectáculo, cielo. No te pierdas.",
+            "Lo spettacolo è finito, tesoro. Non sparire.",
+            "O espetáculo acabou, querido. Não sejas um estranho.",
         },
     };
 

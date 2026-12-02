@@ -73,7 +73,7 @@ internal static class SceneInfoCommand
         foreach (var number in args.Skip(2).Select(int.Parse))
         {
             var m = store.Load(number);
-            Console.WriteLine($"scene {number}: island {m.Island}, cube ({m.CubeX},{m.CubeY}), mode {m.CubeMode}, {m.Actors.Count} actors, {m.Zones.Count} zones, {m.TrackPoints.Count} track points");
+            Console.WriteLine($"scene {number}: island {m.Island}, cube ({m.CubeX},{m.CubeY}), mode {m.CubeMode}, {m.Actors.Count} actors, {m.Zones.Count} zones, {m.TrackPoints.Count} track points, music {m.Music}");
             foreach (var z in m.Zones)
                 Console.WriteLine($"  zone type {z.Type} num {z.Num}: x {z.X0}..{z.X1} y {z.Y0}..{z.Y1} z {z.Z0}..{z.Z1} info {string.Join(",", z.Info)}");
             Console.WriteLine($"  ambience: {string.Join("; ", m.Ambient.Select(a => $"sample {a.Sample} repeat {a.Repeat} round {a.Round} freq {a.Frequency} vol {a.Volume}"))}; every {m.SecondMin}+{m.SecondEcart} s");

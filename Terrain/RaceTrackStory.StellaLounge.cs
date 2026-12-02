@@ -32,6 +32,9 @@ internal static partial class RaceTrackStory
     // the seat was SeatVar too, and SeatVar is the Polar dream's EggSendell -- the engine turned her 1 to 2 at the first key; no game
     // variable is free, every one is some script's)
     internal const int SeatCube = 79;
+    // (the dance's music: Rick's bar's lounge saxophone, the game's track 23 -- the hall plays it too -- while she dances, then the private
+    // room's own, 17, back after her thanks: the user, 2026-12-01, "a short soundtrack for the lap dance")
+    private const int DanceMusic = 23, RoomMusic = 17;
     private const int StewardessScene = 41, StewardessActor = 6;
     private const int BoothZone0 = 80, SitLabel = 100, StandLabel = 120, HostGo = 200, HostAt = 210, HostBack = 220, HostHome = 230;
     // (paid: she leads him from his booth round the hall to the private rooms' doorway, CitadelProps.PrivateAt -- her HostLead + k, his
@@ -509,6 +512,7 @@ void comportement_2()
     {{
         cinema_mode(0);
         set_var_cube({PovVar}, 1);
+        play_music({DanceMusic});
         set_comportement(comportement_3);
     }}
 }}
@@ -538,7 +542,7 @@ void comportement_5()
     {{
         if (1 == var_cube({ShowWho}))
         {{
-            message_obj({groboIndex}, {say(MoonLine.ClubThanks)});
+            message_obj({groboIndex}, {say(MoonLine.ClubThanksGrobo)});
         }}
         else
         {{
@@ -547,6 +551,7 @@ void comportement_5()
         anim(0);
         set_dir(MOVE_MANUAL);
         set_change_cube({ReturnSwitch}, 1);
+        play_music({RoomMusic});
         set_comportement(comportement_4);
     }}
 }}
