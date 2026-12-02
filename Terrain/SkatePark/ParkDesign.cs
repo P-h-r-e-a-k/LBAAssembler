@@ -74,6 +74,8 @@ internal sealed class ParkDesign
 
     private static bool In((double X0, double Z0, double X1, double Z1) r, double x, double z) => x >= r.X0 && x <= r.X1 && z >= r.Z0 && z <= r.Z1;
     private static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+    // the long bank's height `z` cells down: the upper tier at its north, eased down to the floor at its south (ParkModels' wall follows it)
+    public static double LongBankAt(double z) => Lerp(Upper, Floor, Smooth((z - 18) / (LongBank.Z1 - 18)));
 
     // how far inside the open floor (cells; negative outside), from the outline's edges
     private static double Inside(double x, double z)
@@ -126,7 +128,7 @@ internal sealed class ParkDesign
     public double FloorAt(double x, double z)
     {
         // the long bank up the west side: the floor at its south end, the upper tier at its north (then the landing)
-        if (In(LongBank, x, z)) return Lerp(Upper, Floor, Smooth((z - 18) / (LongBank.Z1 - 18)));
+        if (In(LongBank, x, z)) return LongBankAt(z);
         // the Temple Steps: down from the temple landing to the plaza
         if (In(TempleSteps, x, z) && z > TempleLanding.Z1) return Lerp(Upper, Floor, (z - TempleSteps.Z0) / (TempleSteps.Z1 - TempleSteps.Z0));
         // the Big Wall: down from the Deck's edge to the pit -- its model (ParkModels: a circle of 6 cells and an upright part) and its

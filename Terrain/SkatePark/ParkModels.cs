@@ -105,7 +105,50 @@ internal static class ParkModels
                     $"a circle of {BigRadius:0} and {BigStraight:0} upright down to the pit's floor");
         }
         TempleSteps(place, steel, pieces, lines, log);
+        LongBankWall(place, steel, pieces, lines, log);
         return new Built(pieces, lines, log);
+    }
+
+    // ---- the long bank's east side (ParkDesign.LongBank, the street side): the bank's own ground runs to its edge cell, then a cell's
+    // slope down to the floor -- 5.4 m of stretched ground at its north end. Over that cell a retaining wall: its top the bank's surface
+    // carried a cell further (eased as the bank is), its east face upright down to the floor, a steel angle along its top edge; the top
+    // a run of skate banks (the ground under it slopes away) and the edge a ledge's grind line.
+    private const int BankRows = 40, BankPhysics = 10;
+    private static void LongBankWall(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    {
+        var lb = ParkDesign.LongBank;
+        float x0 = (float)(lb.X1 * 512), x1 = x0 + 512, floor = (float)ParkDesign.Floor;
+        double zTop = lb.Z0, zFoot = lb.Z1;
+        float H(double zc) => (float)(ParkDesign.LongBankAt(zc) - ParkDesign.Floor);
+        var m = new Mesh(place);
+        var zs = Enumerable.Range(0, BankRows + 1).Select(i => zTop + (zFoot - zTop) * i / BankRows).ToArray();
+        // (the top: smooth along the bank, one row of quads; the face: upright, its rows sharing points)
+        var topW = zs.Select(z => m.P(new Vector3(0, H(z), (float)(z * 512)))).ToArray();
+        var topE = zs.Select(z => m.P(new Vector3(512, H(z), (float)(z * 512)))).ToArray();
+        var faceTop = zs.Select(z => m.P(new Vector3(512, H(z), (float)(z * 512)))).ToArray();
+        var faceFoot = zs.Select(z => m.P(new Vector3(512, -60, (float)(z * 512)))).ToArray();
+        for (var i = 0; i < BankRows; i++)
+        {
+            float za = (float)(zs[i] * 512), zb = (float)(zs[i + 1] * 512), ha = H(zs[i]), hb = H(zs[i + 1]);
+            var along = Vector3.Normalize(new Vector3(0, hb - ha, zb - za));
+            var up = Vector3.Normalize(Vector3.Cross(along, Vector3.UnitX) * -1);
+            if (up.Y < 0) up = -up;
+            m.Textured(new[] { topW[i], topE[i], topE[i + 1], topW[i + 1] }, new[] { (0f, za), (512f, za), (512f, zb), (0f, zb) }, Tex.Smooth, up);
+            if (ha > 1 || hb > 1)
+                m.Textured(new[] { faceFoot[i], faceFoot[i + 1], faceTop[i + 1], faceTop[i] }, new[] { (za, 0f), (zb, 0f), (zb, hb + 60), (za, ha + 60) }, Tex.Panel, Vector3.UnitX);
+        }
+        Tube(m, zs.Select(z => new Vector3(512 - 8, H(z) + 6, (float)(z * 512))).ToList(), 22, 6, steel);
+        var wall = m.Body();
+        pieces.Add(Place("the long bank's retaining wall", wall, x0, floor, 0, 0, west: true));
+        // (the skate engine: the top a run of plane banks over the wall's cell, the edge a ledge)
+        for (var k = 0; k < BankPhysics; k++)
+        {
+            double za = zTop + (zFoot - zTop) * k / BankPhysics, zb = zTop + (zFoot - zTop) * (k + 1) / BankPhysics;
+            lines.Add($"skate_bank={x0:0} {za * 512:0} {x1:0} {zb * 512:0} {floor + H(za):0} {floor + H(zb):0} 1");
+            lines.Add($"skate_rail={x1 - 8:0} {floor + H(za):0} {za * 512:0} {x1 - 8:0} {floor + H(zb):0} {zb * 512:0} 1");
+        }
+        log.Add($"the long bank's retaining wall: {wall.Vertices.Count} points, {wall.Faces.Count} faces, from cell {zTop} ({H(zTop):0} over the floor) to {zFoot}; " +
+                $"{BankPhysics} skate banks over it and its edge a ledge");
     }
 
     // ---- the Temple Steps (ParkDesign.TempleSteps, the street side): down from the temple landing to the plaza, a handrail down each
