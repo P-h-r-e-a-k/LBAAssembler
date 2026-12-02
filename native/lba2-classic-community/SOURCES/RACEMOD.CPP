@@ -1851,6 +1851,8 @@ static S32 s_heldX = 0, s_heldY = 0, s_heldZ = 0, s_heldBeta = 0;
 // drive until he's managed to fix it")
 static int s_deadVar = -1, s_deadValue = 0;
 static char s_deadText[160] = "";
+static S32 s_deadTextId = -1;       // (car_dead='s words a text id: said by Twinsen -- asked by the input's filter, said by the frame: s_deadSay)
+static int s_deadSay = 0;
 static S32 s_deadSaidAt = -100000;
 static int CarDead(void) { return s_deadVar >= 0 && s_deadVar < MAX_VARS_GAME && ListVarGame[s_deadVar] == s_deadValue && Comportement == C_BUGGY; }
 // opener= (2026-11-22, the user: "We need Twinsen's opening line goal led everywhere. If there's times he isn't explicitly goal led then he
@@ -5933,7 +5935,13 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "car_dead")) {
             int used = 0;
-            if (sscanf(v, "%d %d %n", &s_deadVar, &s_deadValue, &used) >= 2 && used > 0 && s_deadVar >= 0 && s_deadVar < MAX_VARS_GAME) snprintf(s_deadText, sizeof(s_deadText), "%s", v + used);
+            if (sscanf(v, "%d %d %n", &s_deadVar, &s_deadValue, &used) >= 2 && used > 0 && s_deadVar >= 0 && s_deadVar < MAX_VARS_GAME) {
+                snprintf(s_deadText, sizeof(s_deadText), "%s", v + used);
+                // (a number: a text of the island's that Twinsen says, spoken and in his bubble, not words on the screen)
+                char *end = NULL;
+                const long id = strtol(v + used, &end, 10);
+                s_deadTextId = end != v + used && (*end == 0 || *end == '\n' || *end == '\r' || *end == ' ') ? (S32)id : -1;
+            }
             else s_deadVar = -1;
         }
         else if (!strcmp(key, "car_home")) {
@@ -16516,7 +16524,12 @@ U32 RaceMod_FilterInput(U32 input) {
     // (car_dead=: the car won't go -- its words as he tries)
     if (CarDead() && (input & (I_UP | I_DOWN))) {
         input &= ~(U32)(I_UP | I_DOWN);
-        if (TimerRefHR - s_deadSaidAt > 4000) { s_deadSaidAt = TimerRefHR; Message(s_deadText); Log_Info("[racemod] car_dead: %s", s_deadText); }
+        if (TimerRefHR - s_deadSaidAt > 4000) {
+            s_deadSaidAt = TimerRefHR;
+            if (s_deadTextId >= 0) s_deadSay = 1;
+            else Message(s_deadText);
+            Log_Info("[racemod] car_dead: %s", s_deadText);
+        }
     }
     s_poolInput = input;
     s_bowlInput = input;
@@ -25685,6 +25698,17 @@ void RaceMod_Frame(void) {
         const S32 g = h->GenAnim;
         ListVarGame[HERO_AIR_VAR] = (S16)((h->WorkFlags & FALLING) || g == GEN_ANIM_SAUTE || g == GEN_ANIM_SAUTE_GAUCHE || g == GEN_ANIM_SAUTE_DROIT || g == GEN_ANIM_TOMBE ? 1 : 0);
         ListVarGame[HERO_FREE_VAR] = (S16)(!ListVarGame[HERO_AIR_VAR] && !(h->Flags & INVISIBLE) && h->Move == MOVE_MANUAL && Comportement != C_BUGGY ? 1 : 0);
+        // (car_dead='s word, Twinsen's: a dialogue of his, out of the input's filter)
+        if (s_deadSay) {
+            s_deadSay = 0;
+#ifdef CDROM
+            NumObjSpeak = NUM_PERSO;
+#endif
+            NumObjDial = NUM_PERSO;
+            Palette(PtrPal);
+            Log_Info("[racemod] car_dead: Twinsen says text %d", (int)s_deadTextId);
+            Dial(s_deadTextId, TRUE);
+        }
     }
     ActorsAt();
     FerryFrame(TimerRefHR);
@@ -28815,7 +28839,7 @@ static void ResetTrack(void) {
     // (the suit's behaviours his again, and his outside body off him: his own)
     s_noSuit = 0;
     s_brkVar = -1; s_broken = 0;
-    s_heldVar = -1; s_heldCube = -1; s_deadVar = -1;
+    s_heldVar = -1; s_heldCube = -1; s_deadVar = -1; s_deadTextId = -1; s_deadSay = 0;
     s_nbOpeners = 0; s_nbHellos = 0; s_nbOpenerQuiet = 0;
     // (s_nbHoverDoors, s_nbFarActors, s_nbQuiet: story.txt's, read once -- not the island's track file's, so not undone as it loads)
     s_victoryOn = 0;

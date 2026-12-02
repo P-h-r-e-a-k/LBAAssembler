@@ -38,6 +38,9 @@ internal static partial class RaceTrackStory
         TwinsenSeekSpanner, TwinsenDeliverParts, TwinsenCometsOwner, TwinsenBuySpanner, TwinsenSpannerForZoe,
         // (Otringal's way onto the full grid, 2026-12-01 -- RaceTrackStory.OtringalGrid)
         TwinsenSeekGolum, TwinsenBoxTips, TwinsenSeekLift, TwinsenPokerTips,
+        // (not an opening line: Twinsen's own word at a fixed id for the race file -- Otringal's race day, his car won't start, car_dead=;
+        // the user, 2026-12-01: "needs to be spoken by Twinsen and not just displayed in the middle of the screen")
+        TwinsenCoilMissing,
     }
 
     // English, French, German, Spanish, Italian, Portuguese -- in OpenerLine's order; each goal a question to whoever he talks to, in the
@@ -116,6 +119,8 @@ internal static partial class RaceTrackStory
         new[] { "Hi! Any tips for beating a boxer?", "Bonjour ! Un conseil pour battre un boxeur ?", "Hallo! Haben Sie einen Tipp, wie man einen Boxer schlägt?", "¡Hola! ¿Algún consejo para ganar a un boxeador?", "Salve! Qualche consiglio per battere un pugile?", "Olá! Algum conselho para vencer um pugilista?" },
         new[] { "Hi, do you know anything about a hidden elevator behind the prison?", "Bonjour, savez-vous quelque chose sur un ascenseur caché derrière la prison ?", "Hallo, wissen Sie etwas über einen versteckten Aufzug hinter dem Gefängnis?", "Hola, ¿sabe algo de un ascensor oculto detrás de la prisión?", "Salve, sa qualcosa di un ascensore nascosto dietro la prigione?", "Olá, sabe alguma coisa sobre um elevador escondido atrás da prisão?" },
         new[] { "Hi! Any tips for beating a man at poker?", "Bonjour ! Un conseil pour battre un homme au poker ?", "Hallo! Haben Sie einen Tipp, wie man jemanden beim Poker schlägt?", "¡Hola! ¿Algún consejo para ganar a alguien al póquer?", "Salve! Qualche consiglio per battere qualcuno a poker?", "Olá! Algum conselho para ganhar a alguém no póquer?" },
+        // (Otringal's race day: the car won't start)
+        new[] { "The engine won't start... the ignition coil's missing!", "Le moteur ne démarre pas... la bobine d'allumage a disparu !", "Der Motor springt nicht an ... die Zündspule fehlt!", "El motor no arranca... ¡falta la bobina de encendido!", "Il motore non parte... manca la bobina d'accensione!", "O motor não pega... falta a bobina de ignição!" },
     };
 
     private static readonly OpenerLine[] OpenerHellos = { OpenerLine.TwinsenHello, OpenerLine.TwinsenHowsItGoing, OpenerLine.TwinsenGoodDay };

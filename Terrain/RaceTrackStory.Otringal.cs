@@ -202,12 +202,13 @@ internal static partial class RaceTrackStory
         new[] { "Charming.", "Charmant.", "Reizend.", "Encantador.", "Simpatico.", "Encantador." },
         new[]
         {
-            "A black car? Came off the moon ship last night and took the first shuttle to Celebration Island. The souvenir seller there sells pictures of every car he's seen. Ask him.",
-            "Une voiture noire ? Elle est descendue du vaisseau de la lune hier soir et a pris la première navette pour l'île de la Célébration. Le vendeur de souvenirs là-bas vend des photos de toutes les voitures qu'il a vues. Demande-lui.",
-            "Ein schwarzes Auto? Kam letzte Nacht vom Mondschiff und nahm die erste Fähre zur Insel der Feierlichkeiten. Der Souvenirverkäufer dort verkauft Bilder von jedem Auto, das er gesehen hat. Frag ihn.",
-            "¿Un coche negro? Bajó anoche de la nave de la luna y tomó la primera lanzadera a la isla de la Celebración. El vendedor de recuerdos de allí vende fotos de todos los coches que ha visto. Pregúntale.",
-            "Una macchina nera? È scesa dalla nave della luna ieri sera e ha preso la prima navetta per l'isola della Celebrazione. Il venditore di souvenir laggiù vende foto di ogni macchina che ha visto. Chiedi a lui.",
-            "Um carro preto? Saiu da nave da lua ontem à noite e apanhou o primeiro vaivém para a ilha da Celebração. O vendedor de recordações de lá vende fotografias de todos os carros que viu. Pergunta-lhe.",
+            // (no shuttle: nothing lands on Celebration Island, the taxi's the only way there -- the user, 2026-12-01)
+            "A black car? Came off the moon ship last night and went straight down to the harbour taxi for Celebration Island -- no shuttle lands there. The souvenir seller there sells pictures of every car he's seen. Ask him.",
+            "Une voiture noire ? Elle est descendue du vaisseau de la lune hier soir et a filé droit au taxi du port pour l'île de la Célébration -- aucune navette ne se pose là-bas. Le vendeur de souvenirs là-bas vend des photos de toutes les voitures qu'il a vues. Demande-lui.",
+            "Ein schwarzes Auto? Kam letzte Nacht vom Mondschiff und fuhr direkt zum Hafentaxi zur Insel der Feierlichkeiten -- dort landet keine Fähre. Der Souvenirverkäufer dort verkauft Bilder von jedem Auto, das er gesehen hat. Frag ihn.",
+            "¿Un coche negro? Bajó anoche de la nave de la luna y fue directo al taxi del puerto hacia la isla de la Celebración: allí no aterriza ninguna lanzadera. El vendedor de recuerdos de allí vende fotos de todos los coches que ha visto. Pregúntale.",
+            "Una macchina nera? È scesa dalla nave della luna ieri sera ed è andata dritta al taxi del porto per l'isola della Celebrazione: laggiù non atterra nessuna navetta. Il venditore di souvenir laggiù vende foto di ogni macchina che ha visto. Chiedi a lui.",
+            "Um carro preto? Saiu da nave da lua ontem à noite e foi direitinho ao táxi do porto para a ilha da Celebração -- lá não aterra nenhum vaivém. O vendedor de recordações de lá vende fotografias de todos os carros que viu. Pergunta-lhe.",
         },
         new[]
         {
@@ -1037,18 +1038,15 @@ void comportement_1()
             log.Add($"the Casino: {reels} slot machine reels pay the last zlito's pull");
         });
 
-        // Johnny Rocket by the space port's pad: the black car's shuttle, and he flies them to Celebration Island
-        if (Copy(b.Originals, HotelScene, JohnnyActor) is { } johnny && b.Store.SceneExists(SpacePort))
+        // Johnny Rocket in the Imperial Hotel's lobby, in his armchair (the game's own place; by the space port's pad he sat in the air, his
+        // sitting with no chair under him -- the user, 2026-12-01: "Let's move Johnny back to the hotel and tweak his line. The black car hasn't
+        // taken a shuttle to celebration island as there's no landing zone for one, so can only go by taxi"): a copy of him where he sits, the
+        // game's own out of sight in chapter 5; he tells where the black car went -- the harbour taxi -- and points Twinsen to it
+        if (Copy(b.Originals, HotelScene, JohnnyActor) is { } johnny && b.Store.SceneExists(HotelScene))
         {
-            var port = b.Store.Load(SpacePort);
-            if (OffRoadA(report, port.CubeX * 64 + Pad.X / 512.0, port.CubeY * 64 + Pad.Z / 512.0, 1.5) is { } spot && b.SceneAt(spot.X, spot.Z) is var johnnyScene and >= 0)
-                // (no longer his flight -- his spaceship has nowhere to land on Celebration Island: the harbour taxi takes the Cup's winner,
-                // RaceTrackStory.Travels -- the user, 2026-11-19, "we'll redesign one of the Taxi's that already take Twinsen from Otringal to
-                // Celebration Island". He tells where the black car went, and points him to the taxi)
-                b.Edit(johnnyScene, $"Johnny Rocket by the space port at cell ({spot.X:0.#}, {spot.Z:0.#}): the black car's shuttle, and the harbour taxi to Celebration Island", model =>
-                {
-                    Place(johnny, model, Facing(spot, port.CubeX * 64 + Pad.X / 512.0, port.CubeY * 64 + Pad.Z / 512.0));
-                    return IslandBeatsA.Add(model, johnny, Talker(otringal, CoilAsked(Say, OtringalLine.JohnnyCoil) + $@"            if ({FeeTold} == var_game({QFee}))
+            b.Hide(HotelScene, JohnnyActor, otringal, "Johnny Rocket");
+            b.Edit(HotelScene, "Johnny Rocket in his armchair in the hotel's lobby: the black car went by the harbour taxi to Celebration Island", model =>
+                IslandBeatsA.Add(model, johnny, Talker(otringal, CoilAsked(Say, OtringalLine.JohnnyCoil) + $@"            if ({FeeTold} == var_game({QFee}))
             {{
                 message({Say(OtringalLine.JohnnyCar)});
                 {Clue(ClueShuttle)}
@@ -1057,11 +1055,9 @@ void comportement_1()
             else
             {{
                 message({Say(OtringalLine.JohnnyBusy)});
-            }}"));
-                });
-            else log.Add("Johnny Rocket left out: no room off the road by the space port's pad");
+            }}")));
         }
-        else log.Add("Johnny Rocket left out: no Johnny in the hotel (scene 81's actor 3), or no space port scene");
+        else log.Add("Johnny Rocket left out: no Johnny in the hotel (scene 81's actor 3)");
 
         // the Imperial Hotel's pool (the user, 2026-11-11: swimming in it, and a diving board): the water over the basin, drawn into the
         // backdrop, and the board on the deck by it -- the engine does the swimming and the dive (pool=, pool_board=: RaceCarEngineFile)
