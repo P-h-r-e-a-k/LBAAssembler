@@ -21,6 +21,9 @@ internal static partial class RaceTrackStory
     private const int TowAsked = 1, TowHooked = 2, Towed = 3;
     // how near Twinsen comes in his car for the tow (world units from the stuck car's middle: about two car lengths) and on foot to talk
     private const int TowReach = 2200, TowTalkReach = 1600;
+    // (how near its bay the towed car comes for the tow to be over: the bar's length behind Twinsen's car, and some -- he drives into the
+    // tent's aisle by the bay, the car trailing)
+    internal const int TowDropReach = 3200;
     private const int TowAwaySpeed = 3000;
     // (cells: how far to the side of the lap's middle the sand is looked for -- the road and its verge are about 6 across each side -- and
     // how far along the lap he drives off, within the scene's cube)
@@ -51,21 +54,21 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "A tow! Rope on... Gently now... Gently...",
-            "Un remorquage ! La corde est attachée... Doucement... Doucement...",
-            "Abschleppen! Das Seil ist dran... Ganz sachte... Ganz sachte...",
-            "¡Un remolque! La cuerda, puesta... Despacio... Despacio...",
-            "Un traino! La corda è legata... Piano... Piano...",
-            "Um reboque! A corda está presa... Devagar... Devagar...",
+            "A tow! Rope on... Take me back to the garage tent, would you? Gently now... Gently...",
+            "Un remorquage ! La corde est attachée... Ramenez-moi à la tente du garage, vous voulez bien ? Doucement... Doucement...",
+            "Abschleppen! Das Seil ist dran... Bringen Sie mich zurück zum Werkstattzelt, ja? Ganz sachte... Ganz sachte...",
+            "¡Un remolque! La cuerda, puesta... Lléveme de vuelta a la carpa del taller, ¿quiere? Despacio... Despacio...",
+            "Un traino! La corda è legata... Mi riporti alla tenda dell'officina, per favore? Piano... Piano...",
+            "Um reboque! A corda está presa... Leve-me de volta à tenda da oficina, pode ser? Devagar... Devagar...",
         },
         new[]
         {
-            "Out! Thanks, Twinsen. See you on the grid. And from now on I brake early at this bend.",
-            "Sorti ! Merci, Twinsen. On se voit sur la grille. Et désormais, je freine tôt dans ce virage.",
-            "Draußen! Danke, Twinsen. Wir sehen uns in der Startaufstellung. Und ab jetzt bremse ich in dieser Kurve früh.",
-            "¡Fuera! Gracias, Twinsen. Nos vemos en la parrilla. Y a partir de ahora freno pronto en esta curva.",
-            "Fuori! Grazie, Twinsen. Ci vediamo sulla griglia. E d'ora in poi a questa curva frenerò presto.",
-            "Saí! Obrigado, Twinsen. Vemo-nos na grelha. E a partir de agora travo cedo nesta curva.",
+            "Home and dry! Thanks for the tow, Twinsen. See you on the grid. And from now on I brake early at the Temple bend.",
+            "À l'abri ! Merci pour le remorquage, Twinsen. On se voit sur la grille. Et désormais, je freine tôt au virage du Temple.",
+            "Sicher zu Hause! Danke fürs Abschleppen, Twinsen. Wir sehen uns in der Startaufstellung. Und ab jetzt bremse ich in der Tempelkurve früh.",
+            "¡Sano y salvo! Gracias por el remolque, Twinsen. Nos vemos en la parrilla. Y a partir de ahora freno pronto en la curva del Templo.",
+            "Sano e salvo! Grazie per il traino, Twinsen. Ci vediamo sulla griglia. E d'ora in poi alla curva del Tempio frenerò presto.",
+            "São e salvo! Obrigado pelo reboque, Twinsen. Vemo-nos na grelha. E a partir de agora travo cedo na curva do Templo.",
         },
     };
 
@@ -73,14 +76,17 @@ internal static partial class RaceTrackStory
     // and the tow itself: the engine pulls the hooked car behind Twinsen's on a rope till it's out of the sand (RACEMOD.CPP tow=; the user,
     // 2026-11-30, "Twinsen's car is supposed to tow the stuck racer out, the stuck racer instead drives out on their own")
     private static string TowGate => $"gate={QTow} {Towed} Flick: a car's stuck in the sand at the Temple bend! Tow it out first.\n" +
-        (TowGeneric is { } towed ? $"tow={QTow} {TowHooked} {Towed} {towed}\n" : "");
+        // (and the car's entity: the engine draws it behind his car all the way back to its bay in the garage tent -- the drop place the
+        // garage's figures file says, tow_drop= -- the user, 2026-12-01, "Twinsen must tow the car all the way back to the tent-garage area")
+        (TowGeneric is { } towed ? $"tow={QTow} {TowHooked} {Towed} {towed} {RaceTrackBaldinoCar.RacerEntity}\n" : "");
     private static int? TowGeneric => RaceTrackCharacterCars.Lba1Entrants.FirstOrDefault(e => e.Short == TowDriver)?.Generic;
     // (while he's stuck: his bay in the garage tent empty -- he and his car are in the sand -- RaceTrackStory.Garage)
     private static string TowStuck => $"3 == chapter() && {Towed} != var_game({QTow})";
     // A garage bay's life kept dark while its racer is stuck in the sand: unseen till he's towed out, then the bay's own life (the user,
     // 2026-11-30: "The stuck racer is also both stuck in the sand and in the tent garage at the same time"). `life`'s comportement_0 is
     // renamed, and run once he's out.
-    internal static string TowBayLife(string life) => $@"void comportement_0()
+    // (`thanks`: the racer standing by his bay says it as he's there again, towed back -- -1 none)
+    internal static string TowBayLife(string life, int thanks = -1) => $@"void comportement_0()
 {{
     if ({TowStuck})
     {{
@@ -97,7 +103,11 @@ void comportement_stuck()
 {{
     if (3 != chapter() || {Towed} == var_game({QTow}))
     {{
-        invisible(0);
+        invisible(0);{(thanks >= 0 ? $@"
+        if ({Towed} == var_game({QTow}))
+        {{
+            message({thanks});
+        }}" : "")}
         set_comportement(comportement_bay);
     }}
 }}
@@ -127,6 +137,8 @@ void comportement_stuck()
     {{
         if ({TowHooked} == var_game({QTow}))
         {{
+            invisible(1);
+            obj_col(0);
             set_comportement(comportement_2);
         }}
         else
@@ -164,14 +176,15 @@ void comportement_1()
     }}
 }}
 
-// (on the rope: Twinsen's car pulls it -- the engine's tow=, which says when it's out of the sand)
+// (on the rope: Twinsen's car pulls it -- the engine's tow=, drawing it, its actor here hidden -- till it's at its bay in the garage tent,
+// where he thanks Twinsen: RaceTrackStory.Garage, TowBayLife)
 void comportement_2()
 {{
     if ({Towed} == var_game({QTow}))
     {{
-        message({say(TowLine.Out)});
-        set_track(label_{TowAwayLabel});
-        set_comportement(comportement_3);
+        invisible(1);
+        obj_col(0);
+        suicide();
     }}
 }}
 

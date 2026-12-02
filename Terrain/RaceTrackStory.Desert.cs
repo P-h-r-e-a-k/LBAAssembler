@@ -1839,7 +1839,7 @@ void comportement_1()
         // Baldino at his house: a copy of the game's own, the car's tune and his tip -- his greeting as his radio call was answered or not
         // (the sweep of 2026-11-05: "My radio works then" whether it was or not)
         // (and at the racers' garage before the race is won -- never in both: RaceTrackStory.Garage.cs)
-        DesertGarage(gameDirectory, b, report, Say, desert, Copy(b.Originals, BaldinoHouse, BaldinoActor), scenes.StartScene, log, dryer);
+        DesertGarage(gameDirectory, b, report, Say, desert, Copy(b.Originals, BaldinoHouse, BaldinoActor), scenes.StartScene, log, dryer, towFirst + (int)TowLine.Out);
         // (the Dean's oil over the road by the School while his pages are lost: RaceTrackStory.DeanOil)
         DeanOil(gameDirectory, b, report, log);
         // (the memory viewer -- item 24, the game's in Baldino's house for the taking (its actor 4), walked into or taken by Action -- out of the

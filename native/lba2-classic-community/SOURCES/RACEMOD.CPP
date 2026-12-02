@@ -1343,6 +1343,19 @@ static int s_winStopQuick = 0;
 static int s_winPullOpp = -1, s_winPullVar = -1, s_winPullValue = 1, s_winPullDelay = 0, s_winPulled = 0;
 // (tow=: the variable, its hooked and done values, the towed car's body; the car being pulled and how far off the race line it was hooked -- TowFrame)
 static int s_towVar = -1, s_towHooked = 0, s_towDone = 0, s_towBody = -1, s_towActor = -1;
+// (tow='s fifth number, the towed car's entity: the engine draws the car itself, on a bar behind Twinsen's, wherever he drives -- across
+// scenes -- to the drop place, GARAGEFIG.TXT's tow_drop=<x> <z> <reach> (world units): the Desert's racer towed back to his bay in the
+// garage tent, the user, 2026-12-01. TowDrawnFrame, DrawTowCar)
+static int s_towEntity = -1, s_towDrawn = 0, s_towCarReady = 0;
+static double s_towWX = 0, s_towWZ = 0, s_towWY = 0, s_towDropX = 0, s_towDropZ = 0, s_towDropReach = 0;
+static S32 s_towWBeta = 0, s_towCarIndex = -1;
+// (arrived: Twinsen's car by the bay, the towed car rolled round beside his and into its bay over RACE_TOW_PARK_MS, a curve through a
+// place beside his car -- then the bay's own car takes over)
+#define RACE_TOW_PARK_MS 2000
+#define RACE_TOW_PARK_SIDE 1500.0
+static S32 s_towParkAt = 0;
+static double s_towP0X, s_towP0Z, s_towP1X, s_towP1Z;
+static T_OBJ_3D s_towCarObj;
 static double s_towSide0 = 0;
 // (the camera on the pulled-up car while its driver talks -- from its stop till the story moves win_pull='s variable on: the user,
 // 2026-11-23, "make sure HAL is visible on screen whilst he talks to Twinsen")
@@ -3245,6 +3258,10 @@ static void LoadFigures(const char *name) {
         if (!strncmp(line, "figure_cubes=", 13)) ParseFigureCubes(line + 13);
         else if (!strncmp(line, "figure=", 7)) ParseFigure(line + 7);
         else if (!strncmp(line, "racer_hide=", 11)) ParseRaceHide(line + 11, 1);
+        else if (!strncmp(line, "tow_drop=", 9)) {
+            double x, z, r;
+            if (sscanf(line + 9, "%lf %lf %lf", &x, &z, &r) == 3) { s_towDropX = x; s_towDropZ = z; s_towDropReach = r; }
+        }
     }
     fclose(f);
     Log_Info("[racemod] figures: %d from %s, not drawn in %d cube(s)", s_nbFigures, name, s_nbFigCubes);
@@ -6163,7 +6180,10 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "win_stop")) { s_winStopVar = atoi(v); if (s_winStopVar < 0 || s_winStopVar >= MAX_VARS_GAME) s_winStopVar = -1; }
         else if (!strcmp(key, "tow")) {
             s_towActor = -1;
-            if (sscanf(v, "%d %d %d %d", &s_towVar, &s_towHooked, &s_towDone, &s_towBody) != 4 || s_towVar < 0 || s_towVar >= MAX_VARS_GAME) s_towVar = -1;
+            s_towEntity = -1;
+            const int got = sscanf(v, "%d %d %d %d %d", &s_towVar, &s_towHooked, &s_towDone, &s_towBody, &s_towEntity);
+            if (got < 4 || s_towVar < 0 || s_towVar >= MAX_VARS_GAME) s_towVar = -1;
+            if (got < 5) s_towEntity = -1;
         }
         else if (!strcmp(key, "lap_record")) { if (sscanf(v, "%d %d %d", &s_lapRecordMs, &s_lapRecordVar, &s_lapRecordValue) != 3) s_lapRecordVar = -1; }
         else if (!strcmp(key, "margin_win")) { if (sscanf(v, "%d %d %d", &s_marginMs, &s_marginVar, &s_marginValue) != 3) s_marginVar = -1; }
@@ -8646,7 +8666,69 @@ static void WinStopFrame(S32 now) {
 extern S32 CalculAltitudeObjet(S32 x, S32 z, S32 cj);
 static U32 PalSum(int *six);   // (below: the palette's checksum -- the rope's colour found again for a new one)
 static S32 TowBeta(double vx, double vz) { return (S32)floor(atan2(vx, vz) * 2048.0 / 3.14159265358979 + 0.5) & 4095; }
+static void TowDrawnFrame(void) {
+    if (ListVarGame[s_towVar] != (S16)s_towHooked) { s_towDrawn = 0; s_towActor = -1; return; }
+    if (CubeMode != CUBE_EXTERIEUR) return;
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0, hx = h->X + cx, hz = h->Z + cz;
+    if (!s_towDrawn) {
+        // (hooked on: the beached car's actor, wherever its script has it -- it hides itself on its scene's next visit -- hidden here, the
+        // car drawn in its place from now on)
+        int found = -1;
+        double best = RACE_TOW_FIND * RACE_TOW_FIND;
+        for (int i = 1; i < (int)NbObjets; i++) {
+            const T_OBJET *a = &ListObjet[i];
+            if (a->GenBody != s_towBody || a->Obj.Y <= RACE_OUT_OF_SIGHT_Y) continue;
+            const double dx = a->Obj.X - h->X, dz = a->Obj.Z - h->Z, d2 = dx * dx + dz * dz;
+            if (d2 < best) { best = d2; found = i; }
+        }
+        if (found < 0) return;
+        T_OBJET *a = &ListObjet[found];
+        s_towWX = a->Obj.X + cx; s_towWZ = a->Obj.Z + cz; s_towWY = a->Obj.Y; s_towWBeta = a->Obj.Beta & 4095;
+        a->Flags |= INVISIBLE; a->Obj.Y = -20000;
+        s_towDrawn = 1;
+        Log_Info("[racemod] tow: actor %d (body %d) hooked on behind Twinsen's car, drawn by the engine from (%.0f,%.0f) to the drop at (%.0f,%.0f)",
+                 found, s_towBody, s_towWX, s_towWZ, s_towDropX, s_towDropZ);
+    }
+    if (s_towParkAt) {
+        const double t = (TimerRefHR - s_towParkAt) / (double)RACE_TOW_PARK_MS;
+        if (t >= 1) {
+            ListVarGame[s_towVar] = (S16)s_towDone;
+            s_towDrawn = 0; s_towParkAt = 0;
+            Log_Info("[racemod] tow: the car rolled into its bay at (%.0f,%.0f) -- variable %d at %d", s_towDropX, s_towDropZ, s_towVar, s_towDone);
+            return;
+        }
+        const double u = 1 - t, nx = u * u * s_towP0X + 2 * u * t * s_towP1X + t * t * s_towDropX, nz = u * u * s_towP0Z + 2 * u * t * s_towP1Z + t * t * s_towDropZ;
+        if (fabs(nx - s_towWX) + fabs(nz - s_towWZ) > 1) s_towWBeta = TowBeta(nx - s_towWX, nz - s_towWZ);
+        s_towWX = nx; s_towWZ = nz;
+        const S32 g = CalculAltitudeObjet((S32)floor(s_towWX - cx + 0.5), (S32)floor(s_towWZ - cz + 0.5), -1);
+        if (g >= 0) s_towWY = g;
+        return;
+    }
+    if (Comportement != C_BUGGY) return;
+    // (his car by the bay: the towed car rolled into it -- round his, on the side it is on)
+    if (s_towDropReach > 0 && (hx - s_towDropX) * (hx - s_towDropX) + (hz - s_towDropZ) * (hz - s_towDropZ) < s_towDropReach * s_towDropReach) {
+        s_towParkAt = TimerRefHR ? TimerRefHR : 1;
+        s_towP0X = s_towWX; s_towP0Z = s_towWZ;
+        double ax = s_towDropX - s_towWX, az = s_towDropZ - s_towWZ;
+        const double al = sqrt(ax * ax + az * az);
+        if (al > 1) { ax /= al; az /= al; }
+        // (the side of the line from the towed car to the bay his car isn't on)
+        double sx = -az, sz = ax;
+        if ((hx - s_towWX) * sx + (hz - s_towWZ) * sz > 0) { sx = -sx; sz = -sz; }
+        s_towP1X = hx + sx * RACE_TOW_PARK_SIDE; s_towP1Z = hz + sz * RACE_TOW_PARK_SIDE;
+        Log_Info("[racemod] tow: Twinsen's car by the bay -- the towed car rolled round his into it");
+        return;
+    }
+    // (on a bar: always the bar's length behind his car's middle, its nose to his hitch)
+    const double dx = s_towWX - hx, dz = s_towWZ - hz, d = sqrt(dx * dx + dz * dz);
+    if (d > 1) { s_towWX = hx + dx / d * RACE_TOW_ROPE; s_towWZ = hz + dz / d * RACE_TOW_ROPE; }
+    const S32 ground = CalculAltitudeObjet((S32)floor(s_towWX - cx + 0.5), (S32)floor(s_towWZ - cz + 0.5), -1);
+    if (ground >= 0) s_towWY = ground;
+    s_towWBeta = TowBeta(hx - s_towWX, hz - s_towWZ);
+}
 static void TowFrame(void) {
+    if (s_towVar >= 0 && s_towVar < MAX_VARS_GAME && s_towEntity >= 0) { TowDrawnFrame(); return; }
     if (s_towVar < 0 || s_towVar >= MAX_VARS_GAME || CubeMode != CUBE_EXTERIEUR || ListVarGame[s_towVar] != (S16)s_towHooked) { s_towActor = -1; return; }
     const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
     const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
@@ -8690,9 +8772,44 @@ static void TowFrame(void) {
     }
 }
 // The rope (RaceMod_Draw): from his car's hitch to the towed car's, sagging a little when slack
+static S32 EntityEntry(S32 entity, U8 what, S32 generic);
+static void DrawTowCar(void) {
+    if (!s_towDrawn || s_towEntity < 0 || CubeMode != CUBE_EXTERIEUR) return;
+    T_OBJ_3D *o = &s_towCarObj;
+    if (!s_towCarReady) {
+        if ((s_towCarIndex = EntityEntry(s_towEntity, F_BODY, s_towBody)) < 0 || !GivePtrBody(s_towCarIndex)) {
+            Log_Info("[racemod] tow: entity %d has no body %d -- the towed car not drawn", s_towEntity, s_towBody);
+            s_towCarReady = -1;
+        } else {
+            ObjectReady(o, s_towCarIndex);
+            s_towCarReady = 1;
+        }
+    }
+    if (s_towCarReady <= 0) return;
+    const S32 x = (S32)floor(s_towWX - CurrentCubeX * 32768.0 + 0.5), y = (S32)floor(s_towWY + 0.5), z = (S32)floor(s_towWZ - CurrentCubeY * 32768.0 + 0.5);
+    o->X = x; o->Y = y; o->Z = z; o->Alpha = 0; o->Beta = s_towWBeta; o->Gamma = 0;
+    memset(o->CurrentFrame, 0, sizeof(o->CurrentFrame));
+    LongWorldRotatePoint(x, y + 300, z);
+    const S32 zr = CameraZr - Z0;
+    if (zr < -4000 || zr > ClipZFar + 4000) return;
+    BackdropDisplay(o, zr, SceneClut());
+}
 static void DrawTowRope(void) {
-    if (s_towActor < 0 || s_towVar < 0 || ListVarGame[s_towVar] != (S16)s_towHooked || CubeMode != CUBE_EXTERIEUR) return;
-    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj, *a = &ListObjet[s_towActor].Obj;
+    DrawTowCar();
+    // (the drawn car's place, as an object's, for the rope)
+    T_OBJ_3D drawn;
+    const T_OBJ_3D *a = NULL;
+    if (s_towDrawn && s_towEntity >= 0 && CubeMode == CUBE_EXTERIEUR) {
+        if (s_towParkAt) return;   // (the rope off: rolled into its bay)
+        memset(&drawn, 0, sizeof(drawn));
+        drawn.X = (S32)floor(s_towWX - CurrentCubeX * 32768.0 + 0.5); drawn.Y = (S32)floor(s_towWY + 0.5); drawn.Z = (S32)floor(s_towWZ - CurrentCubeY * 32768.0 + 0.5);
+        drawn.Beta = s_towWBeta;
+        a = &drawn;
+    } else {
+        if (s_towActor < 0 || s_towVar < 0 || ListVarGame[s_towVar] != (S16)s_towHooked || CubeMode != CUBE_EXTERIEUR) return;
+        a = &ListObjet[s_towActor].Obj;
+    }
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
     const double hb = Radians(h->Beta & 4095), ab = Radians(a->Beta & 4095);
     const double x0 = h->X - sin(hb) * RACE_TOW_HITCH, z0 = h->Z - cos(hb) * RACE_TOW_HITCH, y0 = h->Y + 260;
     const double x1 = a->X + sin(ab) * RACE_TOW_HITCH, z1 = a->Z + cos(ab) * RACE_TOW_HITCH, y1 = a->Y + 260;
@@ -13068,6 +13185,12 @@ static void ForgetPowerUps(const char *why) {
 // SAVEGAME.CPP, once a saved game is loaded (its clock set).
 void RaceMod_GameLoaded(void) {
     if (RaceMod_Active()) ForgetPowerUps("a saved game loaded");
+    // (a tow the engine drew, tow='s entity: its car's place was the session's -- loaded while on it, the car is back in the sand, asked)
+    if (s_towVar >= 0 && s_towVar < MAX_VARS_GAME && s_towEntity >= 0 && ListVarGame[s_towVar] == (S16)s_towHooked) {
+        ListVarGame[s_towVar] = (S16)(s_towHooked - 1);
+        Log_Info("[racemod] tow: a game loaded mid-tow -- the car back in the sand (variable %d at %d)", s_towVar, s_towHooked - 1);
+    }
+    s_towDrawn = 0; s_towParkAt = 0;
     s_winStop = 0; s_justWon = 0;
     // (a game saved past a won race whose win_pull= cue was never given: given now. Here, not as the island loads -- the save's wide game
     // variables, the cue's among them, are read after its island)

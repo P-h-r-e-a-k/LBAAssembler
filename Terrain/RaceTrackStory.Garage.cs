@@ -187,7 +187,7 @@ void comportement_1()
     // The garage's people and cars, each in the scene of the cube it stands in (the tent may reach over a cube's edge: the Desert's does);
     // and Baldino's house without him while he's there. `desert`: the island's chapters (the story's); `baldino`: a copy of the game's
     // Baldino (null: none); `startScene`: the start line's (its grid cars, whose bodies the tent's cars are)
-    private static void DesertGarage(string gameDirectory, IslandBeatsA b, RaceTrackReport report, Func<DesertLine, int> say, string desert, SceneActorModel? baldino, int startScene, List<string> log, DryerTalk dryer)
+    private static void DesertGarage(string gameDirectory, IslandBeatsA b, RaceTrackReport report, Func<DesertLine, int> say, string desert, SceneActorModel? baldino, int startScene, List<string> log, DryerTalk dryer, int towThanks = -1)
     {
         if (report.Garage is not { } g) { log.Add("the racers' garage left out: the island has no tent (RaceTrackBuilder.GarageTent)"); return; }
         FiltersInstall(gameDirectory, log);
@@ -197,6 +197,7 @@ void comportement_1()
         var stand = "void comportement_0()\n{\n}\n";
         // who stands where: `u` along the tent, `v` from its middle towards its open front (world units)
         var people = new List<(SceneActorModel Actor, double U, double V, int Beta, string Life, string Who)>();
+        var towCar = -1;   // (the towed racer's car among them: its bay the tow's drop)
         // (raised: a car on a lift -- its people's index, how far over the floor)
         var rise = new Dictionary<int, int>();
         // (the cars up on lifts, being worked on -- the user, 2026-11-13 -- in these bays; the mechanic at work there: the moon base's Esmer
@@ -251,6 +252,9 @@ void comportement_1()
                 // (the racer beached at the Temple bend: his bay empty till he's towed out -- RaceTrackStory.Tow)
                 var towBay = IsTowRacer(grid[k - 1].Body);
                 string Bay(string life) => towBay ? TowBayLife(life) : life;
+                // (his thanks from the racer by the car, towed home -- and the car's own place, the tow's drop: tow_drop=)
+                string BayRacer(string life) => towBay ? TowBayLife(life, towThanks) : life;
+                if (towBay) towCar = people.Count;
                 people.Add((car, u, bayV, facingOut, Bay(stand), baldinos ? "Baldino's car, empty" : empty is not null && racer is not null ? $"{who!.Name}, empty" : "a car in its bay"));
                 var side = k % 2 == 0 ? 1 : -1;
                 if (liftBays.Contains(k) && liftMechanic is not null)
@@ -275,13 +279,13 @@ void comportement_1()
                     man.Entity = r.Entity; man.Body = r.Body; man.Anim = r.Anim;
                     // (talked to where they stand, their own word -- the car's racer, by the car as it was: the car itself is the empty one now)
                     var standing = RacerLine(grid[k - 1].Body) is { } own ? RacerTalker(garageTime, say(own), say(DesertLine.RacerAfter), own == DesertLine.RacerTalk ? say(DesertLine.RacerHelmet) : -1) : MechanicTalker(say(DesertLine.RacerAfter));
-                    people.Add((man, u + side * w * RacerOut, bayV + RacerFront, facingOut, Bay(standing), who!.Driver));
+                    people.Add((man, u + side * w * RacerOut, bayV + RacerFront, facingOut, BayRacer(standing), who!.Driver));
                 }
                 else
                 {
                     // (a racer in the car -- the Desert track's own, an LBA1 entrant -- talked to there: a word of their own and where they're
                     // from -- the user, 2026-11-17: RacerLines)
-                    if (RacerLine(car.Body) is { } line) people[carAt] = people[carAt] with { Life = Bay(RacerTalker(garageTime, say(line), say(DesertLine.RacerAfter), line == DesertLine.RacerTalk ? say(DesertLine.RacerHelmet) : -1)) };
+                    if (RacerLine(car.Body) is { } line) people[carAt] = people[carAt] with { Life = BayRacer(RacerTalker(garageTime, say(line), say(DesertLine.RacerAfter), line == DesertLine.RacerTalk ? say(DesertLine.RacerHelmet) : -1)) };
                     else log.Add($"the racers' garage: bay {k + 1}'s car (body {grid[k - 1].Body}) has no empty copy or no racer to stand by it -- the car as it is");
                 }
             }
@@ -425,6 +429,12 @@ void comportement_1()
             figures.Append($"figure={actor.Entity} {actor.Body & 255} {anim} {(int)Math.Round(wx)} {y} {(int)Math.Round(wz)} {beta}{when}{(AwayAtRace(who) ? " away" : "")}\n");
         }
         foreach (var (scene, actor) in racerHides) figures.Append($"racer_hide={scene} {actor}\n");
+        // (the tow's drop: the towed racer's bay -- RACEMOD.CPP tow_drop=, the car drawn on the bar till it's this near its bay)
+        if (towCar >= 0)
+        {
+            var (_, tu, tv, _, _, _) = people[towCar];
+            figures.Append($"tow_drop={(int)Math.Round(g.X * 512 + g.AlongX * tu + g.OutX * tv)} {(int)Math.Round(g.Z * 512 + g.AlongZ * tu + g.OutZ * tv)} {TowDropReach}\n");
+        }
         File.WriteAllText(Path.Combine(gameDirectory, GarageFiguresFile), figures.ToString());
         log.Add($"the racers' garage: {people.Count} placed (Baldino {(baldino is null ? "left out" : "there")} while {garageTime}), and drawn as figures from every cube but {string.Join(", ", reached)}; {people.Count(p => AwayAtRace(p.Who))} away at the race ({racerHides.Count} scene actors)");
     }
