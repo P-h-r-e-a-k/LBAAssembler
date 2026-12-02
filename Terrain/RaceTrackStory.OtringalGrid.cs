@@ -99,12 +99,12 @@ internal static partial class RaceTrackStory
         new[] { "Not today.", "Pas aujourd'hui.", "Heute nicht.", "Hoy no.", "Non oggi.", "Hoje não." },
         new[]
         {
-            "Bruno's waiting for you in the ring downstairs -- I've had my best table cleared for it. Left and right to dodge him, rabbit -- Action to punch, when he's open.",
-            "Bruno t'attend sur le ring, en bas -- j'ai fait dégager ma meilleure table pour ça. Gauche et droite pour l'esquiver, lapin -- Action pour frapper, quand il se découvre.",
-            "Bruno wartet unten im Ring auf dich -- ich hab dafür meinen besten Tisch räumen lassen. Links und rechts zum Ausweichen, Hase -- Aktion zum Schlagen, wenn er offen ist.",
-            "Bruno te espera abajo, en el ring: he hecho despejar mi mejor mesa para ello. Izquierda y derecha para esquivarlo, conejo... Acción para golpear, cuando se descubra.",
-            "Bruno ti aspetta di sotto, sul ring: ho fatto sgomberare il mio tavolo migliore apposta. Sinistra e destra per schivarlo, coniglio... Azione per colpire, quando si scopre.",
-            "O Bruno está à tua espera no ringue, lá em baixo -- mandei desocupar a minha melhor mesa para isso. Esquerda e direita para te desviares, coelho... Ação para bater, quando ele se descobrir.",
+            "Bruno's waiting for you in the ring downstairs -- I've had my best table cleared for it. Ten rounds, rabbit. Watch his fists: duck his jabs, hit him when he's open -- and don't go down three times.",
+            "Bruno t'attend sur le ring, en bas -- j'ai fait dégager ma meilleure table pour ça. Dix rounds, lapin. Surveille ses poings : baisse-toi sous ses directs, frappe quand il se découvre -- et ne va pas trois fois au tapis.",
+            "Bruno wartet unten im Ring auf dich -- ich hab dafür meinen besten Tisch räumen lassen. Zehn Runden, Hase. Achte auf seine Fäuste: duck dich unter seinen Geraden weg, schlag zu, wenn er offen ist -- und geh nicht dreimal zu Boden.",
+            "Bruno te espera abajo, en el ring: he hecho despejar mi mejor mesa para ello. Diez asaltos, conejo. Vigila sus puños: agáchate bajo sus directos, golpea cuando se descubra... y no caigas a la lona tres veces.",
+            "Bruno ti aspetta di sotto, sul ring: ho fatto sgomberare il mio tavolo migliore apposta. Dieci round, coniglio. Occhio ai suoi pugni: abbassati sotto i suoi diretti, colpisci quando si scopre... e non andare al tappeto tre volte.",
+            "O Bruno está à tua espera no ringue, lá em baixo -- mandei desocupar a minha melhor mesa para isso. Dez assaltos, coelho. Atenção aos punhos dele: baixa-te sob os diretos, bate quando ele se descobrir... e não vás ao tapete três vezes.",
         },
         new[]
         {

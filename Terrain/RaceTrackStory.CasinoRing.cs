@@ -12,9 +12,10 @@ namespace LBAAssembler.Terrain;
 //     scoreboard's -- and Twinsen's bets at the cabinets and his word with the croupier with it;
 //   - the ring on the table (RingProps): the canvas, the corner posts (Bruno's red to the north-west, Twinsen's blue to the south-east),
 //     the ropes, the stools, the velvet skirts, the steps up at the south face's middle;
-//   - Bruno, Golum's fighter (the monkey monster, BoxingAnims), in his guard north of the ring's middle; Action at the steps (Q_GRID 3,
-//     the bout paid for: GridBoxPaid) -- Bruno's word, and the bout (Q_GRID 4: RACEMOD.CPP BoxFrame, its places the game folder's
-//     BOXRING.TXT -- Twinsen lifted into the ring, put back by the steps after it); after it Bruno's word on the result;
+//   - Bruno, Golum's fighter (the monkey monster, BoxingAnims), in his guard north of the ring's middle; Action at the steps, or walking
+//     up them (Q_GRID 3, the bout paid for: GridBoxPaid) -- Bruno's word, and the bout (Q_GRID 4: RACEMOD.CPP BoxFrame, its places the
+//     game folder's BOXRING.TXT -- Twinsen climbs the steps and through the ropes, ten rounds, and back down the steps after it); after it
+//     Bruno's word on the result;
 //   - the crowd round the table on the Casino's floor, facing the ring, cheering in turn: each its own line, and after the bout the
 //     loser's or the winner's;
 //   - the way in: the Casino's doors -- from Golum's room upstairs (133) and from the Lower City (89) -- lead here, not to the Casino, while
@@ -30,6 +31,8 @@ internal static partial class RaceTrackStory
     private const int LowerCityStreet = 89;
     // how near the steps Twinsen asks Bruno up; how near one of the crowd he talks to them (none of them that near the steps)
     private const int StepsReach = 900, CrowdReach = 800;
+    // how far inside the ropes the fighters' feet stay; the bout's rounds, each round's seconds and the break's between them
+    private const int RingInside = 280, BoxRounds = 10, BoxRoundSeconds = 30, BoxBreakSeconds = 6;
     // the bout's places: Twinsen south of the ring's middle facing north, Bruno north of it facing him
     private static readonly (int X, int Z, int Beta) RingTwinsen = (CasinoRing.MiddleX, CasinoRing.MiddleZ + 600, 2048),
                                                      RingBruno = (CasinoRing.MiddleX, CasinoRing.MiddleZ - 600, 0);
@@ -177,6 +180,16 @@ internal static partial class RaceTrackStory
         File.WriteAllText(Path.Combine(b.GameDirectory, "BOXRING.TXT"),
             $"box {QGrid} {GridBoxOn} {GridBoxWon} {GridBoxLost} {CasinoRing.Scene} {brunoIndex} {RingTwinsen.X} {RingTwinsen.Z} {RingTwinsen.Beta} " +
             $"{RingBruno.X} {RingBruno.Z} {RingBruno.Beta} {BoxingAnims.Guard} {BoxingAnims.Wind} {BoxingAnims.Punch} {BoxingAnims.Hurt} {BoxingAnims.Fall}\n" +
+            // (the ring: where the fighters' feet may go, inside the ropes; the steps -- walked up into the ring, Q_GRID at "paid" or "on",
+            // and down again after it -- at the south face's middle, the table's face, how far out they reach, the Casino's floor; Bruno's
+            // line as Twinsen climbs in. The user, 2026-12-01: "Twinsen is unable to get into the boxing ring")
+            $"ring {west + RingInside} {north + RingInside} {east - RingInside} {south - RingInside} {GridBoxPaid} {Mx} {faceSouth} {(int)RingProps.StepsOut} {Floor} {GridSay(GridLine.BrunoLine)}\n" +
+            // (the moves -- BoxingAnims: Bruno's left wind-up and punch, his uppercut, his duck, knocked down and up again; Twinsen's guard,
+            // uppercut, duck, knocked down and up again; and the rounds: how many, their seconds, the break's -- the user, 2026-12-01:
+            // "Boxing to have 10 rounds")
+            $"moves {BoxingAnims.WindLeft} {BoxingAnims.PunchLeft} {BoxingAnims.Uppercut} {BoxingAnims.Duck} {BoxingAnims.Down} {BoxingAnims.Up} " +
+            $"{BoxingAnims.TGuard} {BoxingAnims.TUppercut} {BoxingAnims.TDuck} {BoxingAnims.TDown} {BoxingAnims.TUp}\n" +
+            $"rounds {BoxRounds} {BoxRoundSeconds} {BoxBreakSeconds}\n" +
             // (the ring's props drawn whole, no brick of the table redrawn over them: brown triangles of the table's bricks cut across the
             // canvas and the ropes by the north side's spectators -- the user, 2026-12-01; RACEMOD.CPP RaceMod_NoRecover, by the props' entity)
             $"norecover {CasinoRing.Scene} {props}\n");

@@ -74,8 +74,11 @@ internal static class RaceSounds
         var folder = Path.Combine(gameDirectory, Folder);
         if (Directory.Exists(folder)) foreach (var old in Directory.GetFiles(folder, "*.WAV")) File.Delete(old);
         var carried = Carried();
-        if (carried.Count == 0) return log;
         Directory.CreateDirectory(folder);
+        // (the boxing ring's bell, made here -- RACEMOD.CPP BoxFrame rings it as each round starts and ends)
+        WriteWav(Path.Combine(folder, BellFile), Bell());
+        log.Add($"The boxing ring's bell: {BellFile}, made");
+        if (carried.Count == 0) return log;
         var made = new List<string>();
         foreach (var (kind, name, res) in carried)
         {
@@ -171,6 +174,35 @@ internal static class RaceSounds
             gains[i] = now;
         }
         return gains;
+    }
+
+    // The boxing ring's bell (the user, 2026-12-01: "a round timer; the bell"): one strike of a brass bell -- a struck bell's partials (the
+    // hum, the prime, the tierce, the quint, the nominal and two over it, each its own ring time), a click of the hammer at the start --
+    // 1.6 seconds, as loud as the race's sounds (Prepare's level, Loud)
+    public const string BellFile = "BOXBELL.WAV";
+    public static byte[] Bell()
+    {
+        const double F = 880, Seconds = 1.6;
+        (double Ratio, double Level, double Ring)[] partials = { (0.5, 0.35, 1.1), (1, 1, 0.9), (1.19, 0.45, 0.6), (1.5, 0.3, 0.5), (2, 0.55, 0.45), (2.52, 0.25, 0.3), (3.01, 0.18, 0.22) };
+        var n = (int)(Rate * Seconds);
+        var v = new double[n];
+        var rnd = new Random(1201);
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (double)Rate;
+            double s = 0;
+            foreach (var (ratio, level, ring) in partials) s += level * Math.Exp(-t / ring * 2.2) * Math.Sin(2 * Math.PI * F * ratio * t + ratio);
+            if (t < 0.006) s += (rnd.NextDouble() * 2 - 1) * (1 - t / 0.006) * 0.8;
+            v[i] = s * Math.Min(1, t / 0.0015);
+        }
+        var rms = 0.0;
+        for (var i = 0; i < Math.Min(n, Rate / 10); i++) rms += v[i] * v[i];
+        rms = Math.Sqrt(rms / Math.Min(n, Rate / 10));
+        var peak = v.Max(Math.Abs);
+        var gain = Math.Min(Loud / Math.Max(rms, 1e-9), Peak / Math.Max(peak, 1e-9));
+        var mono = new byte[n * 2];
+        for (var i = 0; i < n; i++) BinaryPrimitives.WriteInt16LittleEndian(mono.AsSpan(i * 2), (short)Math.Clamp(Math.Round(v[i] * gain * 32767), -32767, 32767));
+        return mono;
     }
 
     // A 16-bit mono 44.1 kHz WAV

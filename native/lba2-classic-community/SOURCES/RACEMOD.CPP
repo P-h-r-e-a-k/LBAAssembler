@@ -1884,17 +1884,22 @@ typedef struct {
     int On, Var, VOn, VWon, VLost, Scene, Bruno;
     S32 Tx, Tz, Tbeta, Bx, Bz, Bbeta;
     int Guard, Wind, Punch, Hurt, Fall;
+    // (BOXRING.TXT's ring line: the square the fighters' feet stay in, inside the ropes; Var's value once the bout is paid for -- walking up
+    // the steps then starts it; the steps at the table's face, how far out they reach, the floor they stand on; Bruno's line as Twinsen
+    // climbs in)
+    int HasRing, Paid, BrunoLine;
+    S32 X0, Z0, X1, Z1, StepsX, FaceZ, StepsOut, FloorY;
+    // (its moves line: Bruno's left wind-up and punch, his uppercut, his duck, knocked down and up again; Twinsen's guard, uppercut, duck,
+    // knocked down and up again)
+    int WindL, PunchL, Upper, Duck, BDown, BUp, TGuard, TUpper, TDuck, TDown, TUp;
+    // (its rounds line: how many, each one's length, the break's between them)
+    int Rounds;
+    S32 RoundMs, BreakMs;
 } T_RACE_BOUT;
 static T_RACE_BOUT s_bout;
-static int s_boxState = 0;          // 0 waiting, 1 the intro, 2 the bout, 3 the result shown
-static int s_boxB = 0;              // Bruno: 0 guard, 1 wind-up, 2 open, 3 hurt, 4 down, 5 winning (Twinsen down)
-static int s_boxHpT = 0, s_boxHpB = 0, s_boxRight = 0, s_boxActWas = 1, s_boxKeysWas = 0, s_boxWon = 0;
-static S32 s_boxAt = 0, s_boxBAt = 0, s_boxBFor = 0, s_boxTUntil = 0, s_boxDodgeUntil = 0, s_boxHitAt = 0, s_boxMsgUntil = 0, s_boxBy = 0;
-static S32 s_boxWindFor = 0, s_boxPunchAt = 0, s_boxPrevPunchAt = 0;
-static S32 s_boxHx, s_boxHy, s_boxHz, s_boxHbeta;   // where Twinsen stood when the bout began: put back there after it (the ring's steps)
+static int s_boxState = 0;          // BOX_WAITING ... BOX_CLIMB_OUT: BoxFrame
 static int s_boxHeld = 0;
 static U32 s_boxInput = 0, s_boxSeed = 20261201u;
-static char s_boxMsg[48] = "";
 static int BoxFighting(void);
 static int s_boutFileTried;
 #define RACE_MAX_OPENERS 48
@@ -5085,7 +5090,7 @@ static U32 RacePlaySound(const T_RACE_SOUND *s, int user, S32 volume, S32 pan) {
 // sounds\firework.mp3, which the race track's build writes there: Terrain/RaceSounds.cs): RACESOUNDS/<name>, read once and kept, played as
 // the items' are (RacePlaySound: at the sound effects' volume, none with the samples off), in the middle. PlaySample's handle (0xFFFFFFFF:
 // none -- no file, or the samples off) and, in *ms, how long it plays (0 none).
-#define RACE_GAME_SOUNDS 16
+#define RACE_GAME_SOUNDS 24
 static struct { char Name[32]; T_RACE_SOUND Sound; } s_gameSound[RACE_GAME_SOUNDS];
 static int s_nbGameSounds = 0;
 // count_voice=<voice> (the user, 2026-12-01: "Race start: audio for the race marshal's countdown" -- "Let's voice it", each island's
@@ -16746,9 +16751,9 @@ U32 RaceMod_FilterInput(U32 input) {
     if (s_plaqueOn >= 0 || s_plaqueEat) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_MENUS | I_COMPORTEMENT | I_INVENTORY | I_HOLOMAP);
     if (s_dtOn && (S32)NumCube == s_dtScene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
     if (s_pk >= 0) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT);
-    // (a bout on: its keys are the bout's -- BoxFrame)
-    // (and while the result shows: he's put back by the ring's steps after it -- BoxGiveBack)
-    if ((BoxFighting() || s_boxState == 3) && (S32)NumCube == s_bout.Scene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT);
+    // (a bout on -- climbing in, the rounds, the result, climbing out: its keys are the bout's -- BoxFrame)
+    // (its keys A, D, W and S the bout's too: W the search key, S the save key -- neither while it's on)
+    if (BoxFighting() && (S32)NumCube == s_bout.Scene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS | I_ACTION | I_INVENTORY | I_HOLOMAP | I_COMPORTEMENT | I_SAVE);
     if (s_bowlGame >= 0 && s_bowlInit && (S32)NumCube == s_blScene) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
     if (s_nbPools && !s_swimming && !s_poolDive && PoolBoardDive(input)) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M);
     if (s_nbPools && (s_swimming || s_poolDive)) input &= ~(U32)(I_JOY | I_FIRE | I_ESQUIVE | I_ACTION_M | I_ACTION_ALWAYS);
@@ -22304,214 +22309,746 @@ static void PkThink(S32 now, int p) {
     }
     PkAct(now, p, move, to);
 }
-// ---- Boxing in the Casino owner's back room (box=) -------------------------------------------------------------------------------------
+// ---- Boxing in the Casino's ring (box=, BOXRING.TXT) -----------------------------------------------------------------------------------
 // The user, 2026-11-30 (SecretIdeas.txt, Otringal): Golum, the Casino's owner -- "if you can beat my best fighter in a boxing match I'll tell
-// you, but boxing isn't free either. 100 to take part, but if you win you get double". On game variable Var at On (his word taken, the
-// zlitos paid: the story's script), in the room's scene, Twinsen and his fighter (Bruno, the scene's actor Bruno) are put face to face at
-// their places and the bout is on: Bruno guards, winds up -- his tell -- and swings; Left or Right dodges it (a miss leaves him open a
-// moment), Action throws a glove punch -- landing while he's open after a miss, or early in his wind-up as a counter; into his guard it's
-// blocked, and he answers sooner. Hearts each (Twinsen BOX_HP_T, Bruno BOX_HP_B); the first down loses: Var Won or Lost, and both back at
-// ease. Left by a door mid-bout: lost. Twinsen's punches and dodges are his own glove punches and dodges (every behaviour has them), his
-// hit and his fall the game's; Bruno's guard, wind-up and punch the build's animations of his entity (LBA Assembler's BoxingAnims), his
-// hit and fall his own. The animations' actions are left off (their hits would be the game's combat's, not the bout's).
+// you, but boxing isn't free either. 100 to take part, but if you win you get double". The bout as the user had it, 2026-12-01: "arrow keys
+// for Twinsen to walk around the ring. A to punch with left hand, D to punch with right hand, S to duck, W to uppercut. Boxing to have 10
+// rounds. Health bars for both players to be displayed at the top of the screen", a little health back after each round, a fighter out of
+// health knocked down -- Space pressed again and again to get Twinsen up before the count reaches ten, else he's knocked out -- the third
+// knock-down of either losing, and after the tenth round the one who knocked the other down more often winning, else the one with more
+// health left. And getting in: "Twinsen is unable to get into the boxing ring" -- he climbs in, up the ring's steps and through the ropes.
+//
+// On game variable Var at On (Action at the steps: Bruno's word, the story's script), or at Paid with Twinsen walking up the steps (Bruno's
+// line said here), the engine walks Twinsen up the steps and through the ropes to his place, and Bruno to his, and the rounds begin. Both
+// are moved here, inside the ropes' square, facing each other: Twinsen by the arrows -- Up toward Bruno, Down away, Left and Right round
+// him -- and his punches by their keys (S held a duck); Bruno closes in to his reach, circles, and winds up -- his tell -- before each punch:
+// a jab either side, or an uppercut out of a dip. A punch lands within its reach, the one throwing it facing the other: a jab misses a
+// fighter ducked under it, an uppercut hits him the harder; into Bruno's guard from in front it's blocked (a little damage), from his side
+// it isn't; Bruno caught in his wind-up -- a counter -- loses his punch. Var at Won or Lost after it, and Twinsen walked back down the steps.
+// Left by a door mid-bout: lost. Twinsen's punches are his glove punches and the build's (BoxingAnims), his hit the game's; Bruno's the
+// build's animations of his entity, his hit his own. The animations' actions are left off (their hits would be the game's combat's, not the
+// bout's); a landed punch's sound and a glove's swish are played here, and the ring's bell (RACESOUNDS/BOXBELL.WAV) as rounds start and end.
 //   box=<var> <on> <won> <lost> <scene> <bruno actor> <twinsen x> <z> <beta> <bruno x> <z> <beta> <guard> <wind> <punch> <hurt> <fall>
-#define BOX_HP_T 5
-#define BOX_HP_B 6
-#define BOX_INTRO_MS 1800
-#define BOX_WIND_MS 650          // his tell, before the swing lands
-#define BOX_QUICK_MS 380         // his answer to a punch into his guard: a quicker swing
-#define BOX_COUNTER_MS 200       // a punch landing this early in his wind-up counters it -- if Twinsen wasn't swinging already: BOX_FRESH_MS
-#define BOX_FRESH_MS 500         // (punches thrown one after another, flailing: no counter -- the first try, every wind-up countered, was
-                                 // won by holding Action down)
-#define BOX_OPEN_MS 950          // open after a miss
-#define BOX_HURT_MS 600
-#define BOX_PUNCH_MS 420         // Twinsen's punch, its contact at half
-#define BOX_DODGE_MS 520         // a dodge, out of the way for all of it
+//   BOXRING.TXT also: ring <x0> <z0> <x1> <z1> <paid> <steps x> <face z> <steps out> <floor y> <bruno's line>
+//                     moves <wind left> <punch left> <uppercut> <duck> <down> <up> <twinsen's guard> <uppercut> <duck> <down> <up>
+//                     rounds <count> <seconds> <break seconds>
+enum { BOX_WAITING, BOX_CALL, BOX_FIGHT, BOX_RESULT, BOX_BREAK, BOX_DOWN, BOX_CLIMB_IN, BOX_CLIMB_OUT };
+enum { BB_GUARD, BB_WIND, BB_OPEN, BB_HURT, BB_DUCK, BB_DOWN };
+#define BOX_HP 100
+#define BOX_CALL_MS 2200          // "Round n" before the bell
 #define BOX_RESULT_MS 3500
-static int BoxFighting(void) { return s_boxState == 1 || s_boxState == 2; }
+#define BOX_COUNT_MS 1000         // each of the count's numbers
+#define BOX_COUNT_TO 10
+#define BOX_RECOVER 12            // health back between rounds
+// the moves: walking speeds (units a second), turning to face the other (4096ths a second) -- Bruno slower: get round his side and his
+// punches miss -- walking in and out and to the corners; their middles never nearer than BOX_APART
+#define BOX_T_FORWARD 1300.0
+#define BOX_T_BACK 1000.0
+#define BOX_T_SIDE 1100.0
+#define BOX_T_TURN 7000.0
+#define BOX_B_TURN 2400.0
+#define BOX_B_CLOSE 950.0
+#define BOX_B_SHUFFLE 600.0
+#define BOX_WALK 900.0
+#define BOX_APART 480.0
+// a punch's reach (middle to middle), and how near straight ahead the other must be: Bruno's guard blocks what comes this near straight at him
+#define BOX_JAB_REACH 860.0
+#define BOX_UPPER_REACH 680.0
+#define BOX_FACING 440
+#define BOX_GUARD_ARC 520
+// Twinsen's punches: their contact, their length; hurt, his punches held off
+#define BOX_JAB_HIT_MS 190
+#define BOX_JAB_MS 420
+#define BOX_UPPER_HIT_MS 260
+#define BOX_UPPER_MS 620
+#define BOX_T_HURT_MS 380
+#define BOX_T_UP_MS 900           // getting up off the canvas
+// damage: Twinsen's jab and uppercut landing clean, into the guard, a counter's more; Bruno's; an uppercut on a fighter ducked, half again
+#define BOX_T_JAB 7
+#define BOX_T_UPPER 13
+#define BOX_T_BLOCKED 1
+#define BOX_COUNTER_BONUS 3
+// (a punch thrown fresh -- BOX_FRESH_MS after the one before -- counters Bruno caught in his wind-up and chips his guard; one of a flurry
+// doesn't: into his guard it does nothing and he answers at once, quickly (BOX_B_QUICK_MS, his tell too short to counter), and in his
+// wind-up the two trade -- both land. Landing clean, a flurry's punches hit for BOX_FLURRY_SHARE percent. The first try had punches
+// thrown as fast as they came win the first round: every one into the guard brought his next punch on, and the next caught it)
+#define BOX_FRESH_MS 700
+#define BOX_FLURRY_SHARE 45
+#define BOX_B_JAB 8
+#define BOX_B_UPPER 15
+// Bruno's timings: his tells (the jab's wind-up -- quicker each round, to BOX_B_WIND_FASTEST -- and the uppercut's dip), the contact after
+// it, open after a punch (the longer after a miss), hurt, a duck's length, his chance of ducking a jab as it comes (more each round)
+#define BOX_B_WIND_MS 560
+#define BOX_B_QUICK_MS 300
+#define BOX_B_WIND_FASTEST 400
+#define BOX_B_DIP_MS 600
+#define BOX_B_LAND_MS 120
+#define BOX_B_OPEN_MS 650
+#define BOX_B_MISS_MS 350
+#define BOX_B_HURT_MS 420
+#define BOX_B_DUCK_MS 650
+#define BOX_B_DUCK_CHANCE 16
+// knock-downs: Space presses to get Twinsen up (the first time, the second), the health a fighter gets up with; Bruno's chance of getting
+// up (the first time, the second); the knock-down that loses
+#define BOX_UP_PRESSES_1 14
+#define BOX_UP_PRESSES_2 22
+#define BOX_UP_HP_1 45
+#define BOX_UP_HP_2 30
+#define BOX_B_UP_CHANCE_1 80
+#define BOX_B_UP_CHANCE_2 55
+#define BOX_DOWNS_LOSE 3
+// sounds: SAMPLES.HQR's -- a punch landing (the game's hit's own), a glove's swish (his glove punch's own)
+#define BOX_HIT_SAMPLE 115
+#define BOX_SWISH_SAMPLE 122
+#define BOX_SWISH_FREQ 0x1385
+
+static int s_boxB = 0;              // Bruno: BB_GUARD ... BB_DOWN
+static int s_boxWon = 0, s_boxRound = 0, s_boxDownsT = 0, s_boxDownsB = 0, s_boxDownWho = 0, s_boxPresses = 0, s_boxNeed = 0;
+static int s_boxBGetsUp = 0, s_boxBUpAt = 0, s_boxSpaceWas = 1, s_boxKeyWas[4] = {1, 1, 1, 1}, s_boxBSide = 1, s_boxBRight = 1, s_boxBUpper = 0;
+static int s_boxTFresh = 0, s_boxBQuick = 0;
+static S32 s_boxTLastPunch = -100000;
+static int s_boxTUpper = 0, s_boxTDucking = 0, s_boxTAnim = -1, s_boxBAnim = -1, s_boxHow = 0;
+static S32 s_boxAt = 0, s_boxRoundLeft = 0, s_boxLastNow = 0, s_boxMsgUntil = 0, s_boxBell2At = 0;
+static S32 s_boxTUntil = 0, s_boxTHitAt = 0, s_boxBAt = 0, s_boxBFor = 0, s_boxBHitAt = 0, s_boxBNext = 0, s_boxBSideAt = 0;
+static double s_boxTX, s_boxTY, s_boxTZ, s_boxBX, s_boxBY, s_boxBZ, s_boxTop;
+static S32 s_boxTBeta = 0, s_boxBBeta = 0;
+static U32 s_boxHeroFlags = 0;
+// a walk of Twinsen's: its points (x, y, z) in turn -- up the steps and through the ropes, back down them
+#define BOX_PATH 6
+static double s_boxPath[BOX_PATH][3];
+static int s_boxPathN = 0, s_boxPathI = 0;
+static char s_boxMsg[48] = "";
+static int s_boxDialing = 0;        // Bruno's line on the screen: its redraws run the frame too -- the bout held meanwhile
+// the health bars' colours (the palette's nearest): the frame, the empty, Twinsen's blue, Bruno's red, low
+static U32 s_boxPalSum = 0;
+static U8 s_boxCol[5];
+
+static int BoxFighting(void) { return s_boxState != BOX_WAITING; }
 static void BoxSay(S32 now, const char *t) { snprintf(s_boxMsg, sizeof(s_boxMsg), "%s", t); s_boxMsgUntil = now + 1100; }
+static int s_boxHpT, s_boxHpB;
+// (each punch's outcome in the log, a line each: the log of a bout a player had trouble with says why)
+static void BoxPunchLog(const char *who, int upper, const char *what, double d, S32 off) {
+    Log_Info("[racemod] boxing: %s's %s -- %s (%d apart, %d off straight ahead); Twinsen %d, Bruno %d", who, upper ? "uppercut" : "jab", what, (int)d, (int)off, s_boxHpT, s_boxHpB);
+}
 static S32 BoxRnd(S32 lo, S32 hi) { s_boxSeed = s_boxSeed * 1664525u + 1013904223u; return lo + (S32)((s_boxSeed >> 8) % (U32)(hi - lo + 1)); }
-// an animation once, then the actor's standing one again (its last ANIM_REPEAT): its actions -- hits, sounds -- left off
+static S32 BoxAngleOff(S32 a, S32 b) { S32 d = (a - b) & 4095; return d > 2048 ? 4096 - d : d; }
+static S32 BoxTurn(S32 from, S32 to, double most) {
+    S32 d = (to - from) & 4095;
+    if (d > 2048) d -= 4096;
+    const S32 m = (S32)most + 1;
+    if (d > m) d = m;
+    if (d < -m) d = -m;
+    return (from + d) & 4095;
+}
+// an animation of Twinsen's or Bruno's: once, or as the one he stands or moves in -- its actions (hits, sounds) left off. Once, it starts
+// over if it's on already (InitAnim leaves the one playing be), and after it Bruno is back in his guard (InitAnim's NextGenAnim: the last
+// he stood in, his knock-down's lying too); Twinsen, as the game has the hero, standing -- the bout's next frame his guard
 static void BoxAnim(int actor, int gen, int once) {
     if (actor < 0 || actor >= NbObjets || gen < 0) return;
-    InitAnim((U16)gen, once ? ANIM_ALL_THEN : ANIM_REPEAT, (U8)actor);
-    ListObjet[actor].PtrAnimAction = 0;
+    T_OBJET *o = &ListObjet[actor];
+    if (once && o->GenAnim == gen) InitAnim(actor == NUM_PERSO || s_bout.Guard < 0 ? GEN_ANIM_RIEN : (U16)s_bout.Guard, ANIM_REPEAT, (U8)actor);
+    InitAnim((U16)gen, once ? ANIM_THEN : ANIM_REPEAT, (U8)actor);
+    o->PtrAnimAction = 0;
+    if (once && actor != NUM_PERSO && s_bout.Guard >= 0) o->NextGenAnim = (U16)s_bout.Guard;
 }
-// (both on Bruno's floor: the Casino's ring is raised over the floor Twinsen walks up to it on -- he's lifted into it, 2026-12-01)
+static void BoxTAnim(int gen, int once) {
+    if (!once && s_boxTAnim == gen && ListObjet[NUM_PERSO].GenAnim == gen) return;
+    s_boxTAnim = once ? -1 : gen;
+    BoxAnim(NUM_PERSO, gen, once);
+}
+static void BoxBAnim(int gen, int once) {
+    if (!once && s_boxBAnim == gen && ListObjet[s_bout.Bruno].GenAnim == gen) return;
+    s_boxBAnim = once ? -1 : gen;
+    BoxAnim(s_bout.Bruno, gen, once);
+}
+static void BoxSample(int sample, S32 freq, double x, double y, double z) {
+    HQ_3D_MixSample(sample, freq, 300, 1, (S32)x, (S32)y + 600, (S32)z);
+}
+static void BoxBell(void) { RaceMod_PlaySound("BOXBELL.WAV", NULL); }
+// both where the bout has them -- each frame, the engine's own moves and falls kept off Twinsen
 static void BoxPlace(void) {
     T_OBJET *h = &ListObjet[NUM_PERSO], *b = &ListObjet[s_bout.Bruno];
-    if (s_boxBy == 0) s_boxBy = b->Obj.Y;
-    h->Obj.X = s_bout.Tx; h->Obj.Y = s_boxBy; h->Obj.Z = s_bout.Tz; h->Obj.Beta = s_bout.Tbeta & 4095; h->Move = NO_MOVE;
-    b->Obj.X = s_bout.Bx; b->Obj.Z = s_bout.Bz; b->Obj.Beta = s_bout.Bbeta & 4095;
-    b->Obj.Y = s_boxBy;
+    h->Obj.X = (S32)floor(s_boxTX + 0.5); h->Obj.Y = (S32)floor(s_boxTY + 0.5); h->Obj.Z = (S32)floor(s_boxTZ + 0.5); h->Obj.Beta = s_boxTBeta & 4095;
+    h->Move = NO_MOVE; h->WorkFlags &= ~FALLING;
+    b->Obj.X = (S32)floor(s_boxBX + 0.5); b->Obj.Y = (S32)floor(s_boxBY + 0.5); b->Obj.Z = (S32)floor(s_boxBZ + 0.5); b->Obj.Beta = s_boxBBeta & 4095;
 }
-// (and after it, back where he stood when it began -- outside the ropes, by the ring's steps)
+// inside the ropes' square
+static void BoxKeepIn(double *x, double *z) {
+    if (!s_bout.HasRing) return;
+    if (*x < s_bout.X0) *x = s_bout.X0;
+    if (*x > s_bout.X1) *x = s_bout.X1;
+    if (*z < s_bout.Z0) *z = s_bout.Z0;
+    if (*z > s_bout.Z1) *z = s_bout.Z1;
+}
+// a step of a walk toward (x, z) at `speed` -- true once there; the walker faces where he's going
+static int BoxStepTo(double *px, double *pz, S32 *beta, double x, double z, double speed, double dt) {
+    const double dx = x - *px, dz = z - *pz, d = sqrt(dx * dx + dz * dz), step = speed * dt;
+    if (d <= step || d < 1) { *px = x; *pz = z; return 1; }
+    *px += dx / d * step; *pz += dz / d * step;
+    *beta = TowBeta(dx, dz);
+    return 0;
+}
+// Twinsen along his walk's points, his height between each two in turn (the steps a slope): true once at its end
+static int BoxWalk(double dt) {
+    if (s_boxPathI >= s_boxPathN) return 1;
+    const double *p = s_boxPath[s_boxPathI];
+    const double fx = s_boxTX, fz = s_boxTZ, fy = s_boxTY;
+    const double total = sqrt((p[0] - fx) * (p[0] - fx) + (p[2] - fz) * (p[2] - fz));
+    if (BoxStepTo(&s_boxTX, &s_boxTZ, &s_boxTBeta, p[0], p[2], BOX_WALK, dt)) {
+        s_boxTY = p[1];
+        s_boxPathI++;
+        return s_boxPathI >= s_boxPathN;
+    }
+    const double left = sqrt((p[0] - s_boxTX) * (p[0] - s_boxTX) + (p[2] - s_boxTZ) * (p[2] - s_boxTZ));
+    s_boxTY = total > 1 ? p[1] + (fy - p[1]) * left / total : p[1];
+    return 0;
+}
+static void BoxPathAdd(double x, double y, double z) {
+    if (s_boxPathN >= BOX_PATH) return;
+    s_boxPath[s_boxPathN][0] = x; s_boxPath[s_boxPathN][1] = y; s_boxPath[s_boxPathN][2] = z;
+    s_boxPathN++;
+}
+// the steps' way: before their foot on the floor, their foot, their top at the table's face (the ring's floor, Bruno's), through the ropes
+// into the ring, his place; and back out
+static void BoxPathIn(void) {
+    const T_RACE_BOUT *x = &s_bout;
+    s_boxPathN = s_boxPathI = 0;
+    BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut + 220);
+    BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut);
+    BoxPathAdd(x->StepsX, s_boxTop, x->FaceZ);
+    BoxPathAdd(x->StepsX, s_boxTop, x->Z1);
+    BoxPathAdd(x->Tx, s_boxTop, x->Tz);
+}
+static void BoxPathOut(void) {
+    const T_RACE_BOUT *x = &s_bout;
+    s_boxPathN = s_boxPathI = 0;
+    BoxPathAdd(x->StepsX, s_boxTop, x->Z1);
+    BoxPathAdd(x->StepsX, s_boxTop, x->FaceZ);
+    BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut);
+    BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut + 260);
+}
+// how it ended: 1 knocked out, 2 the third knock-down, 3 on points
+static void BoxEnd(S32 now, int won, int how, const char *why) {
+    ListVarGame[s_bout.Var] = (S16)(won ? s_bout.VWon : s_bout.VLost);
+    s_boxState = BOX_RESULT; s_boxAt = now; s_boxWon = won; s_boxHow = how;
+    s_boxTHitAt = s_boxBHitAt = 0;
+    BoxBell();
+    s_boxBell2At = now + 350;
+    Log_Info("[racemod] boxing: %s -- round %d, Twinsen %d health and down %d time(s), Bruno %d and down %d; game variable %d at %d", why, s_boxRound,
+             s_boxHpT, s_boxDownsT, s_boxHpB, s_boxDownsB, s_bout.Var, (int)ListVarGame[s_bout.Var]);
+}
+// Twinsen his own again: his moves, his falls, the keys
 static void BoxGiveBack(void) {
     if (!s_boxHeld) return;
     T_OBJET *h = &ListObjet[NUM_PERSO];
     s_boxHeld = 0;
-    h->Obj.X = s_boxHx; h->Obj.Y = s_boxHy; h->Obj.Z = s_boxHz; h->Obj.Beta = s_boxHbeta & 4095;
+    h->Flags |= s_boxHeroFlags;
+    h->Move = MOVE_MANUAL;
+    h->WorkFlags &= ~FALLING;
     ClearRealAngle(h);
+    s_boxTAnim = -1;
+    InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
 }
-static void BoxEnd(S32 now, int won, const char *why) {
-    ListVarGame[s_bout.Var] = (S16)(won ? s_bout.VWon : s_bout.VLost);
-    s_boxState = 3; s_boxAt = now; s_boxWon = won;
-    Log_Info("[racemod] boxing: %s -- Twinsen %d, Bruno %d; game variable %d at %d", why, s_boxHpT, s_boxHpB, s_bout.Var, (int)ListVarGame[s_bout.Var]);
-}
-// (the bout's line also from the game folder's BOXRING.TXT -- "box <the race file's box= values>", written with the room by LBA Assembler --
-// read once a race file's keys are in, when none of them gave one)
+// (the bout's lines also from the game folder's BOXRING.TXT -- "box <the race file's box= values>", ring, moves, rounds, written with the
+// room by LBA Assembler -- read once a race file's keys are in)
 static void BoxLoad(void) {
-    if (s_bout.On || s_boutFileTried) return;
+    if (s_boutFileTried) return;
     s_boutFileTried = 1;
     s_nbNoRecEnt = 0;
+    T_RACE_BOUT *x = &s_bout;
+    const int fromKey = x->On;
+    x->HasRing = 0; x->BrunoLine = -1;
+    x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
+    x->Rounds = 10; x->RoundMs = 30000; x->BreakMs = 6000;
     char path[260], line[256];
     GetResPath(path, sizeof(path), "BOXRING.TXT");
     FILE *f = fopen(path, "r");
     if (!f) { Log_Info("[racemod] BOXRING.TXT: none at %s", path); return; }
     while (fgets(line, sizeof(line), f)) {
-        T_RACE_BOUT *x = &s_bout;
         int sc, en;
         if (!strncmp(line, "norecover ", 10) && s_nbNoRecEnt < RACE_MAX_NO_RECOVER_ENT && sscanf(line + 10, "%d %d", &sc, &en) == 2) {
             s_noRecEnt[s_nbNoRecEnt][0] = sc; s_noRecEnt[s_nbNoRecEnt][1] = en; s_nbNoRecEnt++;
             Log_Info("[racemod] BOXRING.TXT: scene %d's props of entity %d drawn whole, no brick over them", sc, en);
             continue;
         }
-        if (strncmp(line, "box ", 4)) continue;
-        memset(x, 0, sizeof(*x));
+        if (!strncmp(line, "ring ", 5)) {
+            x->HasRing = sscanf(line + 5, "%d %d %d %d %d %d %d %d %d %d", &x->X0, &x->Z0, &x->X1, &x->Z1, &x->Paid, &x->StepsX, &x->FaceZ, &x->StepsOut,
+                                &x->FloorY, &x->BrunoLine) == 10 && x->X0 < x->X1 && x->Z0 < x->Z1;
+            if (x->HasRing) Log_Info("[racemod] BOXRING.TXT: the ring (%d,%d)-(%d,%d), its steps at x %d from z %d, %d out", (int)x->X0, (int)x->Z0, (int)x->X1, (int)x->Z1,
+                                     (int)x->StepsX, (int)x->FaceZ, (int)x->StepsOut);
+            continue;
+        }
+        if (!strncmp(line, "moves ", 6)) {
+            if (sscanf(line + 6, "%d %d %d %d %d %d %d %d %d %d %d", &x->WindL, &x->PunchL, &x->Upper, &x->Duck, &x->BDown, &x->BUp, &x->TGuard, &x->TUpper, &x->TDuck,
+                       &x->TDown, &x->TUp) != 11)
+                x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
+            continue;
+        }
+        if (!strncmp(line, "rounds ", 7)) {
+            int n, s, b;
+            if (sscanf(line + 7, "%d %d %d", &n, &s, &b) == 3 && n > 0 && s > 0 && b >= 0) { x->Rounds = n; x->RoundMs = s * 1000; x->BreakMs = b * 1000; }
+            continue;
+        }
+        if (strncmp(line, "box ", 4) || fromKey) continue;
         x->On = sscanf(line + 4, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &x->Var, &x->VOn, &x->VWon, &x->VLost, &x->Scene, &x->Bruno, &x->Tx, &x->Tz,
                        &x->Tbeta, &x->Bx, &x->Bz, &x->Bbeta, &x->Guard, &x->Wind, &x->Punch, &x->Hurt, &x->Fall) == 17 && x->Var >= 0 && x->Var < MAX_VARS_GAME;
         if (x->On) Log_Info("[racemod] BOXRING.TXT: a bout on game variable %d at %d, scene %d, Bruno actor %d", x->Var, x->VOn, x->Scene, x->Bruno);
     }
     fclose(f);
 }
+// The bout taken on: Twinsen held by the bout (in his everyday behaviours: their entities have the boxing's animations), up the steps
+static void BoxBegin(S32 now) {
+    T_OBJET *h = &ListObjet[NUM_PERSO], *b = &ListObjet[s_bout.Bruno];
+    if (Comportement > C_DISCRET) SetComportement(C_NORMAL);
+    s_boxHeroFlags = h->Flags & (OBJ_FALLABLE | CHECK_BRICK_COL | CHECK_OBJ_COL);
+    h->Flags &= ~(OBJ_FALLABLE | CHECK_BRICK_COL | CHECK_OBJ_COL);
+    s_boxHeld = 1;
+    s_boxTop = b->Obj.Y;
+    s_boxTX = h->Obj.X; s_boxTY = h->Obj.Y; s_boxTZ = h->Obj.Z; s_boxTBeta = h->Obj.Beta & 4095;
+    s_boxBX = b->Obj.X; s_boxBY = s_boxTop; s_boxBZ = b->Obj.Z; s_boxBBeta = b->Obj.Beta & 4095;
+    s_boxHpT = s_boxHpB = BOX_HP; s_boxRound = 0; s_boxDownsT = s_boxDownsB = 0;
+    s_boxB = BB_GUARD; s_boxTUntil = s_boxTHitAt = s_boxBHitAt = 0; s_boxTDucking = 0; s_boxBell2At = 0; s_boxMsgUntil = 0;
+    s_boxTLastPunch = now - BOX_FRESH_MS; s_boxBQuick = 0;
+    s_boxTAnim = s_boxBAnim = -1;
+    s_boxSpaceWas = 1;
+    for (int k = 0; k < 4; k++) s_boxKeyWas[k] = 1;
+    s_boxSeed ^= (U32)now * 2654435761u;
+    ClearRealAngle(h);
+    s_boxAt = now;
+    if (s_bout.HasRing) { BoxPathIn(); s_boxState = BOX_CLIMB_IN; }
+    else { s_boxTX = s_bout.Tx; s_boxTZ = s_bout.Tz; s_boxTY = s_boxTop; s_boxTBeta = s_bout.Tbeta & 4095; s_boxState = BOX_CALL; s_boxRound = 1; }
+    Log_Info("[racemod] boxing: the bout taken on -- Twinsen climbs into the ring, %d rounds of %d s", s_bout.Rounds, (int)(s_bout.RoundMs / 1000));
+}
+// Bruno back to his place, facing Twinsen once there
+static void BoxBrunoHome(double dt) {
+    if (s_boxB == BB_DOWN) return;
+    if (BoxStepTo(&s_boxBX, &s_boxBZ, &s_boxBBeta, s_bout.Bx, s_bout.Bz, BOX_WALK, dt)) {
+        s_boxBBeta = BoxTurn(s_boxBBeta, TowBeta(s_boxTX - s_boxBX, s_boxTZ - s_boxBZ), BOX_B_TURN * dt);
+        BoxBAnim(s_bout.Guard, 0);
+    } else BoxBAnim(GEN_ANIM_MARCHE, 0);
+}
+// Twinsen to his place in the ring (between rounds), facing Bruno once there
+static int BoxTwinsenHome(double dt) {
+    if (BoxStepTo(&s_boxTX, &s_boxTZ, &s_boxTBeta, s_bout.Tx, s_bout.Tz, BOX_WALK, dt)) {
+        s_boxTBeta = BoxTurn(s_boxTBeta, TowBeta(s_boxBX - s_boxTX, s_boxBZ - s_boxTZ), BOX_T_TURN * dt);
+        BoxTAnim(s_bout.TGuard >= 0 ? s_bout.TGuard : GEN_ANIM_RIEN, 0);
+        return 1;
+    }
+    BoxTAnim(GEN_ANIM_MARCHE, 0);
+    return 0;
+}
+// a fighter out of health: down -- the third time, beaten; else the count
+static void BoxKnockDown(S32 now, int twinsen) {
+    const int downs = twinsen ? ++s_boxDownsT : ++s_boxDownsB;
+    s_boxTHitAt = s_boxBHitAt = 0; s_boxTDucking = 0;
+    if (twinsen) {
+        s_boxHpT = 0;
+        BoxTAnim(s_bout.TDown >= 0 ? s_bout.TDown : GEN_ANIM_TOMBE, 0);
+        s_boxB = BB_GUARD; BoxBAnim(s_bout.Guard, 0);
+    } else {
+        s_boxHpB = 0; s_boxB = BB_DOWN;
+        BoxBAnim(s_bout.BDown >= 0 ? s_bout.BDown : s_bout.Fall, 0);
+        s_boxTDucking = 0; s_boxTUntil = 0; BoxTAnim(s_bout.TGuard >= 0 ? s_bout.TGuard : GEN_ANIM_RIEN, 0);
+    }
+    if (downs >= BOX_DOWNS_LOSE) {
+        BoxSay(now, twinsen ? "Down a third time!" : "Bruno's down a third time!");
+        BoxEnd(now, !twinsen, 2, twinsen ? "Twinsen down a third time" : "Bruno down a third time");
+        return;
+    }
+    s_boxState = BOX_DOWN; s_boxDownWho = twinsen ? 1 : 2; s_boxAt = now; s_boxPresses = 0;
+    s_boxNeed = downs == 1 ? BOX_UP_PRESSES_1 : BOX_UP_PRESSES_2;
+    s_boxBGetsUp = BoxRnd(0, 99) < (downs == 1 ? BOX_B_UP_CHANCE_1 : BOX_B_UP_CHANCE_2);
+    s_boxBUpAt = BoxRnd(4, 8);
+    s_boxSpaceWas = 1;
+    Log_Info("[racemod] boxing: %s down (%d time%s) in round %d", twinsen ? "Twinsen" : "Bruno", downs, downs == 1 ? "" : "s", s_boxRound);
+}
+// a punch landing: its damage, the one hit hurt (or down)
+static void BoxHitTwinsen(S32 now, int damage, const char *what) {
+    s_boxHpT -= damage;
+    BoxSample(BOX_HIT_SAMPLE, 0x1000, s_boxTX, s_boxTY, s_boxTZ);
+    if (s_boxHpT <= 0) { BoxKnockDown(now, 1); return; }
+    s_boxTHitAt = 0; s_boxTDucking = 0;
+    BoxTAnim(GEN_ANIM_ENCAISSE, 1);
+    s_boxTUntil = now + BOX_T_HURT_MS;
+    BoxSay(now, what);
+}
+static void BoxHitBruno(S32 now, int damage, const char *what) {
+    s_boxHpB -= damage;
+    BoxSample(BOX_HIT_SAMPLE, 0x1000, s_boxBX, s_boxBY, s_boxBZ);
+    if (s_boxHpB <= 0) { BoxKnockDown(now, 0); return; }
+    s_boxBHitAt = 0;
+    s_boxB = BB_HURT; s_boxBAt = now; s_boxBFor = BOX_B_HURT_MS;
+    BoxBAnim(s_bout.Hurt, 1);
+    BoxSay(now, what);
+}
+// Twinsen's punch at its contact: within its reach, facing Bruno
+static void BoxTwinsenLands(S32 now, double d) {
+    const int upper = s_boxTUpper;
+    const S32 toB = TowBeta(s_boxBX - s_boxTX, s_boxBZ - s_boxTZ), toT = TowBeta(s_boxTX - s_boxBX, s_boxTZ - s_boxBZ), off = BoxAngleOff(s_boxTBeta, toB);
+    if (s_boxB == BB_DOWN || d > (upper ? BOX_UPPER_REACH : BOX_JAB_REACH) + 40 || off > BOX_FACING) { BoxSay(now, "Missed!"); BoxPunchLog("Twinsen", upper, "missed", d, off); return; }
+    const int fresh = s_boxTFresh, base = upper ? BOX_T_UPPER : BOX_T_JAB, flurry = base * BOX_FLURRY_SHARE / 100;
+    if (s_boxB == BB_DUCK) {
+        if (!upper) { BoxSay(now, "He ducked it!"); BoxPunchLog("Twinsen", upper, "ducked", d, off); return; }
+        BoxHitBruno(now, (fresh ? base : flurry) * 3 / 2, "Uppercut -- caught him ducking!");
+        BoxPunchLog("Twinsen", upper, "landed on him ducking", d, off);
+        return;
+    }
+    if (s_boxB == BB_GUARD && BoxAngleOff(s_boxBBeta, toT) <= BOX_GUARD_ARC) {
+        if (fresh) s_boxHpB -= BOX_T_BLOCKED + upper;
+        BoxPunchLog("Twinsen", upper, fresh ? "blocked" : "blocked, one of a flurry", d, off);
+        if (s_boxHpB <= 0) { BoxKnockDown(now, 0); return; }
+        BoxSay(now, "Blocked!");
+        // (flailing into his guard: he answers at once, quickly)
+        if (!fresh) { s_boxBNext = now + 120; s_boxBQuick = 1; }
+        return;
+    }
+    const int state = s_boxB;
+    if (state == BB_WIND && !fresh) {
+        // (a trade: his punch comes on all the same)
+        s_boxHpB -= flurry;
+        BoxSample(BOX_HIT_SAMPLE, 0x1000, s_boxBX, s_boxBY, s_boxBZ);
+        BoxPunchLog("Twinsen", upper, "a trade, landed", d, off);
+        if (s_boxHpB <= 0) { BoxKnockDown(now, 0); return; }
+        BoxSay(now, "Trading punches!");
+        return;
+    }
+    if (state == BB_WIND) BoxHitBruno(now, base + BOX_COUNTER_BONUS, "Counter!");
+    else BoxHitBruno(now, fresh ? base : flurry, state == BB_GUARD ? "From the side!" : upper ? "Uppercut!" : "Hit!");
+    BoxPunchLog("Twinsen", upper, state == BB_WIND ? "a counter, landed" : state == BB_GUARD ? "landed from his side" : fresh ? "landed" : "landed, one of a flurry", d, off);
+}
+// Bruno's punch at its contact
+static void BoxBrunoLands(S32 now, double d) {
+    const int upper = s_boxBUpper;
+    const S32 toT = TowBeta(s_boxTX - s_boxBX, s_boxTZ - s_boxBZ);
+    const S32 off = BoxAngleOff(s_boxBBeta, toT);
+    int missed = d > (upper ? BOX_UPPER_REACH : BOX_JAB_REACH) + 40 || off > BOX_FACING;
+    if (!missed && s_boxTDucking && !upper) { BoxSay(now, "Ducked!"); missed = 1; BoxPunchLog("Bruno", upper, "ducked", d, off); }
+    else if (missed) { BoxSay(now, "Dodged!"); BoxPunchLog("Bruno", upper, "missed", d, off); }
+    else {
+        const int ducked = s_boxTDucking;
+        BoxHitTwinsen(now, upper ? (ducked ? BOX_B_UPPER * 3 / 2 : BOX_B_UPPER) : BOX_B_JAB, upper ? "Uppercut!" : "Ouch!");
+        BoxPunchLog("Bruno", upper, ducked ? "landed on him ducking" : "landed", d, off);
+    }
+    if (s_boxState != BOX_FIGHT) return;
+    s_boxB = BB_OPEN; s_boxBAt = now; s_boxBFor = BOX_B_OPEN_MS + (missed ? BOX_B_MISS_MS : 0);
+}
+// the round over: the bell, the break -- or after the last, the decision
+static void BoxRoundOver(S32 now) {
+    s_boxTHitAt = s_boxBHitAt = 0; s_boxTDucking = 0;
+    if (s_boxB != BB_DOWN) s_boxB = BB_GUARD;
+    if (s_boxRound >= s_bout.Rounds) {
+        const int won = s_boxDownsB > s_boxDownsT || (s_boxDownsB == s_boxDownsT && s_boxHpT >= s_boxHpB);
+        BoxEnd(now, won, 3, s_boxDownsB != s_boxDownsT ? "the decision after the last round, by the knock-downs" : "the decision after the last round, by the health left");
+        return;
+    }
+    BoxBell();
+    s_boxBell2At = now + 350;
+    s_boxHpT = s_boxHpT + BOX_RECOVER > BOX_HP ? BOX_HP : s_boxHpT + BOX_RECOVER;
+    s_boxHpB = s_boxHpB + BOX_RECOVER > BOX_HP ? BOX_HP : s_boxHpB + BOX_RECOVER;
+    s_boxState = BOX_BREAK; s_boxAt = now;
+    Log_Info("[racemod] boxing: the end of round %d -- Twinsen %d, Bruno %d", s_boxRound, s_boxHpT, s_boxHpB);
+}
 static void BoxFrame(S32 now) {
     BoxLoad();
-    if (!s_bout.On) return;
-    if (BoxFighting() && ((S32)NumCube != s_bout.Scene || NewCube != -1 || CubeMode != CUBE_INTERIEUR)) {
-        ListObjet[NUM_PERSO].Move = MOVE_MANUAL;
-        BoxEnd(now, 0, "Twinsen left the room mid-bout");
-        s_boxState = 0; s_boxHeld = 0;
+    if (!s_bout.On || s_boxDialing) return;
+    const S32 dtMs = s_boxLastNow && now > s_boxLastNow ? (now - s_boxLastNow < 100 ? now - s_boxLastNow : 100) : 0;
+    s_boxLastNow = now;
+    const double dt = dtMs / 1000.0;
+    if (s_boxState != BOX_WAITING && ((S32)NumCube != s_bout.Scene || NewCube != -1 || CubeMode != CUBE_INTERIEUR)) {
+        // (out of the room: mid-bout, lost)
+        if (s_boxState != BOX_RESULT && s_boxState != BOX_CLIMB_OUT) {
+            ListVarGame[s_bout.Var] = (S16)s_bout.VLost;
+            Log_Info("[racemod] boxing: Twinsen left the room mid-bout -- lost");
+        }
+        BoxGiveBack();
+        s_boxState = BOX_WAITING;
         return;
     }
-    if ((S32)NumCube != s_bout.Scene || NewCube != -1 || s_bout.Bruno <= 0 || s_bout.Bruno >= NbObjets) { if (s_boxState == 3) { s_boxState = 0; s_boxHeld = 0; } return; }
+    if ((S32)NumCube != s_bout.Scene || NewCube != -1 || s_bout.Bruno <= 0 || s_bout.Bruno >= NbObjets) return;
     T_OBJET *h = &ListObjet[NUM_PERSO];
-    if (s_boxState == 0) {
-        if (ListVarGame[s_bout.Var] != s_bout.VOn || Comportement == C_BUGGY) return;
-        s_boxHpT = BOX_HP_T; s_boxHpB = BOX_HP_B; s_boxB = 0; s_boxRight = 0; s_boxBy = 0;
-        s_boxActWas = 1; s_boxKeysWas = (int)(s_boxInput & (I_LEFT | I_RIGHT));
-        s_boxTUntil = s_boxDodgeUntil = s_boxHitAt = 0;
-        s_boxPunchAt = -100000; s_boxPrevPunchAt = -200000; s_boxWindFor = BOX_WIND_MS;
-        s_boxHx = h->Obj.X; s_boxHy = h->Obj.Y; s_boxHz = h->Obj.Z; s_boxHbeta = h->Obj.Beta; s_boxHeld = 1;
+    if (s_boxBell2At && now >= s_boxBell2At) { s_boxBell2At = 0; BoxBell(); }
+    if (s_boxState == BOX_WAITING) {
+        if (Comportement == C_BUGGY) return;
+        if (ListVarGame[s_bout.Var] == s_bout.VOn) { BoxBegin(now); return; }
+        // (walking up the steps, the bout paid for: Bruno's line, and in)
+        if (s_bout.HasRing && ListVarGame[s_bout.Var] == s_bout.Paid && (s_boxInput & I_UP) && h->Move == MOVE_MANUAL && fabs((double)h->Obj.X - s_bout.StepsX) < 420
+            && h->Obj.Z > s_bout.FaceZ && h->Obj.Z < s_bout.FaceZ + s_bout.StepsOut + 300 && BoxAngleOff(h->Obj.Beta & 4095, 2048) < 700) {
+            ListVarGame[s_bout.Var] = (S16)s_bout.VOn;
+            Log_Info("[racemod] boxing: Twinsen walks up the ring's steps, the bout paid for -- Bruno's line %d, and in", s_bout.BrunoLine);
+            BoxBegin(now);
+            BoxPlace();
+            if (s_bout.BrunoLine >= 0) {
+#ifdef CDROM
+                NumObjSpeak = s_bout.Bruno;
+#endif
+                NumObjDial = s_bout.Bruno;
+                Palette(PtrPal);
+                s_boxDialing = 1;
+                Dial(s_bout.BrunoLine, TRUE);
+                s_boxDialing = 0;
+                s_boxLastNow = 0;
+            }
+        }
+        return;
+    }
+    const double dx = s_boxBX - s_boxTX, dz = s_boxBZ - s_boxTZ, d = sqrt(dx * dx + dz * dz);
+    const S32 toB = TowBeta(dx, dz), toT = TowBeta(-dx, -dz);
+    if (s_boxState == BOX_CLIMB_IN) {
+        const int done = BoxWalk(dt);
+        BoxTAnim(GEN_ANIM_MARCHE, 0);
+        BoxBrunoHome(dt);
         BoxPlace();
-        ClearRealAngle(h);
-        InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
-        BoxAnim(s_bout.Bruno, s_bout.Guard, 0);
-        s_boxState = 1; s_boxAt = now;
-        s_boxSeed ^= (U32)now * 2654435761u;
-        Log_Info("[racemod] boxing: the bout begins -- Twinsen %d hearts, Bruno %d", s_boxHpT, s_boxHpB);
+        if (done) { s_boxRound = 1; s_boxState = BOX_CALL; s_boxAt = now; BoxTAnim(s_bout.TGuard >= 0 ? s_bout.TGuard : GEN_ANIM_RIEN, 0); }
         return;
     }
-    if (s_boxState == 3) {
-        if (now - s_boxAt > BOX_RESULT_MS) {
-            s_boxState = 0;
-            h->Move = MOVE_MANUAL;
+    if (s_boxState == BOX_CLIMB_OUT) {
+        // (up off the canvas first, if he was down)
+        const int done = now >= s_boxTUntil && BoxWalk(dt);
+        if (now >= s_boxTUntil) BoxTAnim(GEN_ANIM_MARCHE, 0);
+        if (s_boxB == BB_DOWN && now - s_boxAt > 600) { s_boxB = BB_GUARD; BoxBAnim(s_bout.BUp >= 0 ? s_bout.BUp : s_bout.Guard, 1); s_boxBAt = now; }
+        if (s_boxB != BB_DOWN && now - s_boxBAt > 1000) BoxBrunoHome(dt);
+        BoxPlace();
+        if (done) {
             BoxGiveBack();
-            InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
-            BoxAnim(s_bout.Bruno, s_bout.Guard, 0);
+            s_boxState = BOX_WAITING;
+            BoxBAnim(s_bout.Guard, 0);
+            s_boxBBeta = s_bout.Bbeta & 4095;
+            BoxPlace();
+            Log_Info("[racemod] boxing: Twinsen down the ring's steps again");
         }
         return;
     }
-    BoxPlace();
-    if (s_boxState == 1) {
-        if (now - s_boxAt >= BOX_INTRO_MS) { s_boxState = 2; s_boxAt = now; s_boxBAt = now; s_boxBFor = BoxRnd(900, 1500); }
-        return;
-    }
-    // Twinsen: Left or Right a dodge, Action a punch -- one at a time
-    const int act = ActionHeld(s_boxInput, 1), pressed = act && !s_boxActWas;
-    s_boxActWas = act;
-    const int keys = (int)(s_boxInput & (I_LEFT | I_RIGHT)), edge = keys & ~s_boxKeysWas;
-    s_boxKeysWas = keys;
-    if (now >= s_boxTUntil) {
-        if (edge) {
-            InitAnim((edge & I_LEFT) ? GEN_ANIM_ESQUIVE_GAUCHE : GEN_ANIM_ESQUIVE_DROITE, ANIM_ALL_THEN, NUM_PERSO);
-            h->PtrAnimAction = 0;
-            s_boxTUntil = s_boxDodgeUntil = now + BOX_DODGE_MS;
-        } else if (pressed) {
-            s_boxRight = !s_boxRight;
-            InitAnim(s_boxRight ? GEN_ANIM_GANT_DROIT : GEN_ANIM_GANT_GAUCHE, ANIM_ALL_THEN, NUM_PERSO);
-            h->PtrAnimAction = 0;
-            s_boxTUntil = now + BOX_PUNCH_MS;
-            s_boxHitAt = now + BOX_PUNCH_MS / 2;
-            s_boxPrevPunchAt = s_boxPunchAt; s_boxPunchAt = now;
-        }
-    }
-    // his punch's contact
-    if (s_boxHitAt && now >= s_boxHitAt) {
-        s_boxHitAt = 0;
-        // (a counter: his own wind-up, not the quick answer to a blocked punch, caught early -- by a punch thrown fresh, not one of a flurry)
-        const int counter = s_boxB == 1 && s_boxWindFor == BOX_WIND_MS && now - s_boxBAt < BOX_COUNTER_MS && s_boxPunchAt - s_boxPrevPunchAt > BOX_FRESH_MS;
-        if (s_boxB == 2 || counter) {
-            s_boxHpB--;
-            BoxSay(now, counter ? "Counter!" : "Hit!");
-            if (s_boxHpB <= 0) {
-                s_boxB = 4; BoxAnim(s_bout.Bruno, s_bout.Fall, 1);
-                BoxSay(now, "K.O.! You win!");
-                BoxEnd(now, 1, "Bruno knocked out");
-                return;
+    if (s_boxState == BOX_RESULT) {
+        BoxPlace();
+        if (now - s_boxAt > BOX_RESULT_MS) {
+            // (back down the steps; a fighter on the canvas up first)
+            s_boxTUntil = now;
+            if (s_boxHpT <= 0) { BoxTAnim(s_bout.TUp >= 0 ? s_bout.TUp : GEN_ANIM_RIEN, 1); s_boxTUntil = now + BOX_T_UP_MS; }
+            s_boxDownWho = 0;
+            if (s_bout.HasRing) { BoxPathOut(); s_boxState = BOX_CLIMB_OUT; s_boxAt = now; s_boxBAt = now; }
+            else {
+                s_boxTX = s_bout.StepsX; s_boxTZ = s_bout.FaceZ + s_bout.StepsOut + 260; s_boxTY = s_bout.FloorY;
+                BoxPlace();
+                BoxGiveBack();
+                s_boxState = BOX_WAITING;
             }
-            s_boxB = 3; s_boxBAt = now; s_boxBFor = BOX_HURT_MS;
-            BoxAnim(s_bout.Bruno, s_bout.Hurt, 1);
-        } else if (s_boxB == 0 || s_boxB == 1) {
-            BoxSay(now, "Blocked!");
-            // (into his guard -- or too late into his wind-up: he answers at once, with a quicker swing)
-            s_boxB = 1; s_boxBAt = now; s_boxWindFor = BOX_QUICK_MS;
-            BoxAnim(s_bout.Bruno, s_bout.Wind, 1);
         }
+        return;
     }
-    // Bruno
-    const S32 t = now - s_boxBAt;
-    if (s_boxB == 0 && t >= s_boxBFor) {
-        s_boxB = 1; s_boxBAt = now; s_boxWindFor = BOX_WIND_MS;
-        BoxAnim(s_bout.Bruno, s_bout.Wind, 1);
-    } else if (s_boxB == 1 && t >= s_boxWindFor) {
-        BoxAnim(s_bout.Bruno, s_bout.Punch, 1);
-        if (now < s_boxDodgeUntil) {
-            BoxSay(now, "Dodged!");
-            s_boxB = 2; s_boxBAt = now; s_boxBFor = BOX_OPEN_MS;
+    if (s_boxState == BOX_CALL || s_boxState == BOX_BREAK) {
+        const int home = BoxTwinsenHome(dt);
+        BoxBrunoHome(dt);
+        BoxPlace();
+        if (s_boxState == BOX_BREAK && now - s_boxAt >= s_bout.BreakMs) { s_boxRound++; s_boxState = BOX_CALL; s_boxAt = now; }
+        else if (s_boxState == BOX_CALL && home && now - s_boxAt >= BOX_CALL_MS) {
+            s_boxState = BOX_FIGHT; s_boxAt = now; s_boxRoundLeft = s_bout.RoundMs;
+            s_boxB = BB_GUARD; s_boxBNext = now + BoxRnd(700, 1400); s_boxBSideAt = now + BoxRnd(1200, 2600);
+            s_boxTUntil = 0; s_boxTHitAt = s_boxBHitAt = 0;
+            BoxBell();
+            BoxSay(now, "Fight!");
+            Log_Info("[racemod] boxing: round %d of %d", s_boxRound, s_bout.Rounds);
+        }
+        return;
+    }
+    if (s_boxState == BOX_DOWN) {
+        BoxPlace();
+        const int count = 1 + (now - s_boxAt) / BOX_COUNT_MS;
+        if (s_boxDownWho == 1) {
+            // (Space again and again -- or the action key -- each press nearer up)
+            const int space = CheckKey(K_SPACE) != 0 || (s_boxInput & I_ACTION_M) != 0;
+            if (space && !s_boxSpaceWas) s_boxPresses++;
+            s_boxSpaceWas = space;
+            if (s_boxPresses >= s_boxNeed) {
+                s_boxHpT = s_boxDownsT == 1 ? BOX_UP_HP_1 : BOX_UP_HP_2;
+                BoxTAnim(s_bout.TUp >= 0 ? s_bout.TUp : GEN_ANIM_RIEN, 1);
+                s_boxTUntil = now + BOX_T_UP_MS;
+                s_boxState = BOX_FIGHT;
+                s_boxB = BB_GUARD; s_boxBNext = now + 1500;
+                s_boxDownWho = 0;
+                snprintf(s_boxMsg, sizeof(s_boxMsg), "Up at %d!", count);
+                s_boxMsgUntil = now + 1100;
+                Log_Info("[racemod] boxing: Twinsen up at %d (%d presses)", count, s_boxPresses);
+            } else if (count > BOX_COUNT_TO) BoxEnd(now, 0, 1, "Twinsen counted out");
         } else {
-            s_boxHpT--;
-            InitAnim(GEN_ANIM_ENCAISSE, ANIM_ALL_THEN, NUM_PERSO);
-            h->PtrAnimAction = 0;
-            s_boxTUntil = now + 500; s_boxHitAt = 0;
-            if (s_boxHpT <= 0) {
-                InitAnim(GEN_ANIM_TOMBE, ANIM_ALL_THEN, NUM_PERSO);
-                h->PtrAnimAction = 0;
-                s_boxB = 5;
-                BoxSay(now, "Down and out!");
-                BoxEnd(now, 0, "Twinsen knocked down");
-                return;
-            }
-            BoxSay(now, "Ouch!");
-            s_boxB = 0; s_boxBAt = now; s_boxBFor = BoxRnd(700, 1300);
+            if (s_boxBGetsUp && count >= s_boxBUpAt) {
+                s_boxHpB = s_boxDownsB == 1 ? BOX_UP_HP_1 : BOX_UP_HP_2;
+                s_boxB = BB_HURT; s_boxBAt = now; s_boxBFor = BOX_T_UP_MS;
+                BoxBAnim(s_bout.BUp >= 0 ? s_bout.BUp : s_bout.Guard, 1);
+                s_boxBNext = now + 1500 + BoxRnd(0, 500);
+                s_boxState = BOX_FIGHT;
+                snprintf(s_boxMsg, sizeof(s_boxMsg), "Bruno's up at %d!", count);
+                s_boxMsgUntil = now + 1100;
+                Log_Info("[racemod] boxing: Bruno up at %d", count);
+            } else if (count > BOX_COUNT_TO) BoxEnd(now, 1, 1, "Bruno counted out");
         }
-    } else if ((s_boxB == 2 || s_boxB == 3) && t >= s_boxBFor) {
-        s_boxB = 0; s_boxBAt = now; s_boxBFor = BoxRnd(800, 1500);
+        return;
     }
+    // ---- the round: its clock
+    s_boxRoundLeft -= dtMs;
+    if (s_boxRoundLeft <= 0) { BoxRoundOver(now); BoxPlace(); return; }
+
+    // ---- Twinsen: the keys
+    const int keys[4] = {CheckKey(K_A) != 0, CheckKey(K_D) != 0, CheckKey(K_W) != 0, CheckKey(K_S) != 0};
+    int edge[4];
+    for (int k = 0; k < 4; k++) { edge[k] = keys[k] && !s_boxKeyWas[k]; s_boxKeyWas[k] = keys[k]; }
+    const int busy = now < s_boxTUntil;
+    const int ducking = !busy && keys[3];
+    if (ducking != s_boxTDucking) {
+        s_boxTDucking = ducking;
+        BoxTAnim(ducking ? (s_bout.TDuck >= 0 ? s_bout.TDuck : GEN_ANIM_RIEN) : (s_bout.TGuard >= 0 ? s_bout.TGuard : GEN_ANIM_RIEN), 0);
+    }
+    if (!busy && !ducking) {
+        // (a punch: A his left, D his right, W the uppercut)
+        int throwIt = -1;
+        if (edge[0]) throwIt = 0;
+        else if (edge[1]) throwIt = 1;
+        else if (edge[2] && s_bout.TUpper >= 0) throwIt = 2;
+        if (throwIt >= 0) {
+            s_boxTUpper = throwIt == 2;
+            s_boxTFresh = now - s_boxTLastPunch >= BOX_FRESH_MS;
+            s_boxTLastPunch = now;
+            BoxTAnim(throwIt == 0 ? GEN_ANIM_GANT_GAUCHE : throwIt == 1 ? GEN_ANIM_GANT_DROIT : s_bout.TUpper, 1);
+            s_boxTUntil = now + (s_boxTUpper ? BOX_UPPER_MS : BOX_JAB_MS);
+            s_boxTHitAt = now + (s_boxTUpper ? BOX_UPPER_HIT_MS : BOX_JAB_HIT_MS);
+            BoxSample(BOX_SWISH_SAMPLE, BOX_SWISH_FREQ, s_boxTX, s_boxTY, s_boxTZ);
+            // (Bruno sees a jab coming, in his guard and in its reach: now and then he ducks it)
+            if (!s_boxTUpper && s_boxB == BB_GUARD && d <= BOX_JAB_REACH + 40 && BoxRnd(0, 99) < BOX_B_DUCK_CHANCE + 2 * s_boxRound && s_bout.Duck >= 0) {
+                s_boxB = BB_DUCK; s_boxBAt = now; s_boxBFor = BOX_B_DUCK_MS;
+                BoxBAnim(s_bout.Duck, 0);
+            }
+        } else {
+            // (walking: Up toward Bruno, Down away, Left and Right round him -- facing him all the while)
+            double fwd = 0, side = 0;
+            if (s_boxInput & I_UP) fwd += BOX_T_FORWARD;
+            if (s_boxInput & I_DOWN) fwd -= BOX_T_BACK;
+            if (s_boxInput & I_LEFT) side += BOX_T_SIDE;
+            if (s_boxInput & I_RIGHT) side -= BOX_T_SIDE;
+            if (fwd != 0 || side != 0) {
+                const double a = s_boxTBeta * 2 * 3.14159265358979 / 4096, fx = sin(a), fz = cos(a), lx = cos(a), lz = -sin(a);
+                const double scale = fwd != 0 && side != 0 ? 0.7071 : 1;
+                s_boxTX += (fx * fwd + lx * side) * scale * dt;
+                s_boxTZ += (fz * fwd + lz * side) * scale * dt;
+                BoxTAnim(fwd > 0 ? GEN_ANIM_MARCHE : fwd < 0 ? GEN_ANIM_RECULE : side > 0 ? GEN_ANIM_GAUCHE : GEN_ANIM_DROITE, 0);
+            } else BoxTAnim(s_bout.TGuard >= 0 ? s_bout.TGuard : GEN_ANIM_RIEN, 0);
+        }
+    }
+    s_boxTBeta = BoxTurn(s_boxTBeta, toB, BOX_T_TURN * dt);
+
+    // ---- Bruno
+    const S32 wind = BOX_B_WIND_MS - 20 * (s_boxRound - 1) > BOX_B_WIND_FASTEST ? BOX_B_WIND_MS - 20 * (s_boxRound - 1) : BOX_B_WIND_FASTEST;
+    s_boxBBeta = BoxTurn(s_boxBBeta, toT, BOX_B_TURN * dt * (s_boxB == BB_WIND ? 0.35 : 1));
+    if (s_boxB == BB_GUARD) {
+        // (in to his reach, out of a clinch, round Twinsen now and then -- his guard up all the while)
+        double step = 0, side = 0;
+        if (d > BOX_JAB_REACH - 120) step = BOX_B_CLOSE;
+        else if (d < 600) step = -BOX_B_SHUFFLE;
+        if (now >= s_boxBSideAt) { s_boxBSide = BoxRnd(0, 2) - 1; s_boxBSideAt = now + BoxRnd(1200, 2600); }
+        side = s_boxBSide * BOX_B_SHUFFLE * 0.6;
+        const double a = s_boxBBeta * 2 * 3.14159265358979 / 4096, fx = sin(a), fz = cos(a), lx = cos(a), lz = -sin(a);
+        s_boxBX += (fx * step + lx * side) * dt;
+        s_boxBZ += (fz * step + lz * side) * dt;
+        BoxBAnim(d > 1400 ? GEN_ANIM_MARCHE : s_bout.Guard, 0);
+        // (a punch, once he may, in his reach and facing Twinsen: a jab either side, or near enough, now and then the uppercut)
+        if (now >= s_boxBNext && d <= BOX_JAB_REACH && BoxAngleOff(s_boxBBeta, toT) <= BOX_FACING) {
+            s_boxBUpper = s_bout.Upper >= 0 && d <= BOX_UPPER_REACH + 60 && BoxRnd(0, 99) < 30;
+            s_boxBRight = BoxRnd(0, 1);
+            s_boxB = BB_WIND; s_boxBAt = now;
+            if (s_boxBQuick) s_boxBUpper = 0;
+            s_boxBFor = s_boxBUpper ? BOX_B_DIP_MS : s_boxBQuick ? BOX_B_QUICK_MS : wind;
+            s_boxBQuick = 0;
+            s_boxBHitAt = 0;
+            BoxBAnim(s_boxBUpper ? s_bout.Upper : s_boxBRight || s_bout.WindL < 0 ? s_bout.Wind : s_bout.WindL, 1);
+        }
+    } else if (s_boxB == BB_WIND) {
+        if (!s_boxBHitAt && now - s_boxBAt >= s_boxBFor) {
+            // (thrown: its contact a moment on -- the uppercut's own animation goes on from its dip)
+            if (!s_boxBUpper) BoxBAnim(s_boxBRight || s_bout.PunchL < 0 ? s_bout.Punch : s_bout.PunchL, 1);
+            s_boxBHitAt = now + BOX_B_LAND_MS;
+        }
+    } else if (s_boxB == BB_OPEN || s_boxB == BB_HURT || s_boxB == BB_DUCK) {
+        if (now - s_boxBAt >= s_boxBFor) {
+            if (s_boxB == BB_DUCK) BoxBAnim(s_bout.Guard, 0);
+            s_boxBNext = now + (s_boxB == BB_HURT ? BoxRnd(300, 800) : s_boxB == BB_DUCK ? BoxRnd(200, 600) : BoxRnd(500, 1300) - 30 * s_boxRound);
+            s_boxB = BB_GUARD;
+        }
+    }
+    // ---- the punches' contacts
+    if (s_boxTHitAt && now >= s_boxTHitAt) { s_boxTHitAt = 0; BoxTwinsenLands(now, d); }
+    if (s_boxState == BOX_FIGHT && s_boxBHitAt && now >= s_boxBHitAt && s_boxB == BB_WIND) { s_boxBHitAt = 0; BoxBrunoLands(now, d); }
+    // ---- apart, inside the ropes
+    {
+        double ax = s_boxBX - s_boxTX, az = s_boxBZ - s_boxTZ, ad = sqrt(ax * ax + az * az);
+        if (ad < BOX_APART) {
+            if (ad < 1) { ax = sin(s_boxTBeta * 2 * 3.14159265358979 / 4096); az = cos(s_boxTBeta * 2 * 3.14159265358979 / 4096); ad = 1; }
+            s_boxTX = s_boxBX - ax / ad * BOX_APART; s_boxTZ = s_boxBZ - az / ad * BOX_APART;
+        }
+        BoxKeepIn(&s_boxTX, &s_boxTZ);
+        BoxKeepIn(&s_boxBX, &s_boxBZ);
+    }
+    s_boxTY = s_boxBY = s_boxTop;
+    BoxPlace();
+}
+static void BoxColours(void) {
+    if (!PtrPal) return;
+    int six;
+    const U32 sum = PalSum(&six);
+    if (sum == s_boxPalSum) return;
+    s_boxPalSum = sum;
+    static const U8 want[5][3] = {{20, 20, 24}, {70, 16, 16}, {50, 120, 255}, {235, 45, 35}, {255, 220, 40}};
+    const double k = six ? 0.25 : 1;
+    for (int c = 0; c < 5; c++) s_boxCol[c] = (U8)PalNearest(want[c][0] * k, want[c][1] * k, want[c][2] * k, 1);
+}
+// a health bar: its frame, the health from the left (Twinsen's) or the right (Bruno's), flashing at a little
+static void BoxBar(S32 x0, S32 y0, S32 x1, S32 y1, int hp, int fromRight, U8 colour, S32 now) {
+    Box(x0 - 2, y0 - 2, x1 + 2, y1 + 2, GpuOverlay_Black());
+    Box(x0, y0, x1, y1, s_boxCol[1]);
+    const S32 fill = (x1 - x0) * (hp < 0 ? 0 : hp) / BOX_HP;
+    const U8 c = hp <= 25 && (now / 250) % 2 ? s_boxCol[4] : colour;
+    if (fill > 0) {
+        if (fromRight) Box(x1 - fill, y0, x1, y1, c);
+        else Box(x0, y0, x0 + fill, y1, c);
+    }
+    BoxMovingAdd(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
 }
 static void BoxDraw(void) {
-    if (!s_bout.On || s_boxState == 0 || (S32)NumCube != s_bout.Scene || CubeMode != CUBE_INTERIEUR) return;
+    if (!s_bout.On || s_boxState == BOX_WAITING || (S32)NumCube != s_bout.Scene || CubeMode != CUBE_INTERIEUR) return;
     const S32 w = (S32)ModeDesiredX, now = TimerRefHR;
-    char line[64];
-    int k;
-    strcpy(line, "Twinsen ");
-    for (k = 0; k < BOX_HP_T; k++) strcat(line, k < s_boxHpT ? "o" : ".");
-    HudLine(16, 40, line, -1);
-    strcpy(line, "Bruno ");
-    for (k = 0; k < BOX_HP_B; k++) strcat(line, k < s_boxHpB ? "o" : ".");
-    HudLine(w - 16, 40, line, 1);
-    if (s_boxState == 1) HudCentred(w, 150, now - s_boxAt < BOX_INTRO_MS - 500 ? "Left, Right: dodge -- Action: punch" : "FIGHT!", 0);
-    else if (s_boxState == 3) HudCentred(w, 150, s_boxWon ? "K.O.! You win!" : "Down and out!", 0);
-    else if (now < s_boxMsgUntil && s_boxMsg[0]) HudCentred(w, 150, s_boxMsg, 0);
+    if (s_boxState == BOX_CLIMB_IN || s_boxState == BOX_CLIMB_OUT) return;
+    BoxColours();
+    char line[80];
+    // (the bars across the top from either edge; between them each fighter's knock-downs, a mark each; under them the names at the
+    // edges and the round and its clock in the middle)
+    const S32 barW = w * 38 / 100, mark = 12;
+    BoxBar(14, 12, 14 + barW, 28, s_boxHpT, 0, s_boxCol[2], now);
+    BoxBar(w - 14 - barW, 12, w - 14, 28, s_boxHpB, 1, s_boxCol[3], now);
+    for (int k = 0; k < s_boxDownsT; k++) { const S32 x = 14 + barW + 10 + k * (mark + 4); Box(x, 14, x + mark, 26, s_boxCol[4]); BoxMovingAdd(x, 14, x + mark, 26); }
+    for (int k = 0; k < s_boxDownsB; k++) { const S32 x = w - 14 - barW - 10 - mark - k * (mark + 4); Box(x, 14, x + mark, 26, s_boxCol[4]); BoxMovingAdd(x, 14, x + mark, 26); }
+    HudLine(14, 34, "Twinsen", -1);
+    HudLine(w - 14, 34, "Bruno", 1);
+    const S32 left = s_boxState == BOX_FIGHT || s_boxState == BOX_DOWN ? (s_boxRoundLeft + 999) / 1000 : s_boxState == BOX_RESULT ? 0 : s_bout.RoundMs / 1000;
+    snprintf(line, sizeof(line), "Round %d/%d  %d:%02d", s_boxRound < 1 ? 1 : s_boxRound, s_bout.Rounds, (int)(left / 60), (int)(left % 60));
+    HudCentred(w, 34, line, 0);
+    if (s_boxState == BOX_CALL) {
+        snprintf(line, sizeof(line), "Round %d", s_boxRound);
+        HudCentred(w, 130, line, 0);
+        if (s_boxRound == 1) HudCentred(w, 170, "Arrows: move -- A, D: punch -- W: uppercut -- S: duck", 0);
+    } else if (s_boxState == BOX_BREAK) {
+        snprintf(line, sizeof(line), "End of round %d", s_boxRound);
+        HudCentred(w, 130, line, 0);
+    } else if (s_boxState == BOX_DOWN) {
+        const int count = 1 + (now - s_boxAt) / BOX_COUNT_MS;
+        snprintf(line, sizeof(line), "%d", count > BOX_COUNT_TO ? BOX_COUNT_TO : count);
+        HudCentred(w, 120, line, 0);
+        if (s_boxDownWho == 1) {
+            HudCentred(w, 160, "Mash SPACE to get up!", 0);
+            const S32 pw = w / 3, px = (w - pw) / 2;
+            BoxBar(px, 205, px + pw, 217, s_boxPresses * BOX_HP / (s_boxNeed > 0 ? s_boxNeed : 1), 0, s_boxCol[4], now + 250);
+        } else HudCentred(w, 160, "Bruno's down!", 0);
+    } else if (s_boxState == BOX_RESULT) {
+        const char *t = s_boxWon ? (s_boxHow == 3 ? "You win on points!" : s_boxHow == 2 ? "Three knock-downs -- you win!" : "K.O.! You win!")
+                                 : (s_boxHow == 3 ? "Bruno wins on points" : s_boxHow == 2 ? "Three knock-downs -- you lose" : "Knocked out!");
+        HudCentred(w, 130, t, 0);
+    } else if (now < s_boxMsgUntil && s_boxMsg[0]) HudCentred(w, 150, s_boxMsg, 0);
 }
 // Twinsen out of his seat: his chips back into zlitos, he back where he stood
 static void PkLeave(const char *why) {
