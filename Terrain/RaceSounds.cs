@@ -54,6 +54,9 @@ internal static class RaceSounds
             var rel = res[ResourcePrefix.Length..].Replace('\\', '/');
             var slash = rel.IndexOf('/');
             if (slash < 0) { list.Add(("", Path.GetFileNameWithoutExtension(rel), res)); continue; }
+            // (the count-down's words, sounds\countdown: the race's own as a root sound is -- COUNT_<voice>_<language>_<3|2|1|GO>.WAV,
+            // RACEMOD.CPP count_voice=)
+            if (rel[..slash].Equals("countdown", StringComparison.OrdinalIgnoreCase)) { list.Add(("", Path.GetFileNameWithoutExtension(rel[(slash + 1)..]), res)); continue; }
             var kind = rel[..slash].ToLowerInvariant() switch { "pickup" => "PICKUP", "onuse" => "USE", _ => null };
             if (kind is null) continue;
             list.Add((kind, Path.GetFileNameWithoutExtension(rel[(slash + 1)..]), res));

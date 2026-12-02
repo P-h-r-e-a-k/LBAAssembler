@@ -5068,9 +5068,39 @@ static U32 RacePlaySound(const T_RACE_SOUND *s, int user, S32 volume, S32 pan) {
 // sounds\firework.mp3, which the race track's build writes there: Terrain/RaceSounds.cs): RACESOUNDS/<name>, read once and kept, played as
 // the items' are (RacePlaySound: at the sound effects' volume, none with the samples off), in the middle. PlaySample's handle (0xFFFFFFFF:
 // none -- no file, or the samples off) and, in *ms, how long it plays (0 none).
-#define RACE_GAME_SOUNDS 4
+#define RACE_GAME_SOUNDS 16
 static struct { char Name[32]; T_RACE_SOUND Sound; } s_gameSound[RACE_GAME_SOUNDS];
 static int s_nbGameSounds = 0;
+// count_voice=<voice> (the user, 2026-12-01: "Race start: audio for the race marshal's countdown" -- "Let's voice it", each island's
+// marshal her own voice): the grid's count-down said aloud as it shows -- 3, 2, 1, GO -- RACESOUNDS/COUNT_<voice>_<language>_<3|2|1|GO>.WAV,
+// the build's (Terrain/RaceSounds.cs, the repo's sounds\countdown: Chatterbox in Flick's voice or the race marshal's), in the language
+// the game's voices are said in (as MESSAGE.CPP SpeakClip: the text's, for the languages LBA2 has no voices in), else English's
+static char s_countVoice[16] = "";
+U32 RaceMod_PlaySound(const char *name, S32 *ms);
+static int s_countSaid = -1;
+static S32 s_countGoAt = 0;
+static void CountVoiceFrame(S32 now) {
+    if (!s_countVoice[0] || !RaceMod_Active()) return;
+    if (s_goAt != s_countGoAt) { s_countGoAt = s_goAt; s_countSaid = -1; }
+    // (as the HUD shows it: the last three seconds of the grid, then GO for a second)
+    int step = -1;
+    if (s_phase == PHASE_GRID && s_goAt && now >= s_goAt - 3000 && now < s_goAt) step = now < s_goAt - 2000 ? 3 : now < s_goAt - 1000 ? 2 : 1;
+    else if (s_nbSpots && s_phase == PHASE_RACE && s_goAt && now >= s_goAt && now < s_goAt + 1000) step = 0;
+    if (step < 0 || step == s_countSaid) return;
+    s_countSaid = step;
+    extern S32 Language, LanguageCD;
+    extern S32 GetVoiceLanguageCount(void);
+    extern const char *ListLanguage[];
+    const S32 lang = Language >= GetVoiceLanguageCount() ? Language : LanguageCD;
+    const char *word = step == 3 ? "3" : step == 2 ? "2" : step == 1 ? "1" : "GO";
+    char name[48];
+    snprintf(name, sizeof(name), "COUNT_%s_%.2s_%s.WAV", s_countVoice, lang >= 0 && lang < 6 ? ListLanguage[lang] : "EN", word);
+    if (RaceMod_PlaySound(name, NULL) == 0xFFFFFFFF && lang != 0) {
+        snprintf(name, sizeof(name), "COUNT_%s_EN_%s.WAV", s_countVoice, word);
+        RaceMod_PlaySound(name, NULL);
+    }
+}
+
 U32 RaceMod_PlaySound(const char *name, S32 *ms) {
     if (ms) *ms = 0;
     T_RACE_SOUND *s = NULL;
@@ -6129,6 +6159,7 @@ static void Load(const char *path, int carOnly = 0) {
                 s_winPullOpp = n - 1; s_winPullVar = var; s_winPullValue = value; s_winPullDelay = delay;
             }
         }
+        else if (!strcmp(key, "count_voice")) snprintf(s_countVoice, sizeof(s_countVoice), "%s", v);
         else if (!strcmp(key, "win_stop")) { s_winStopVar = atoi(v); if (s_winStopVar < 0 || s_winStopVar >= MAX_VARS_GAME) s_winStopVar = -1; }
         else if (!strcmp(key, "tow")) {
             s_towActor = -1;
@@ -25772,6 +25803,7 @@ void RaceMod_Frame(void) {
     WinPullFrame(TimerRefHR);
     TowFrame();   // (a car on tow behind his: tow=)
     WinStopFrame(TimerRefHR);
+    CountVoiceFrame(TimerRefHR);   // (count_voice=: the count-down said aloud)
     PullCamFrame();
     if (s_unlockAtVar >= 0 && s_unlockAtVar < MAX_VARS_GAME && !s_unlockAtDone && ListVarGame[s_unlockAtVar] >= s_unlockAtValue) {
         s_unlockAtDone = 1;
@@ -28889,7 +28921,7 @@ static void ResetTrack(void) {
     s_chaseOn = 0; s_chaseText[0] = s_chaseText[1] = s_chaseText[2] = -1; s_chaseHelper = s_chaseVar = -1; s_chaseStep = 0; s_trialHide[0] = s_trialHide[1] = -1; s_chaseAt = 0; s_chaseLead = 0; s_dreamAnyEnd = 0;
     s_startScene = -1; s_startInCar = 0; s_trial = 0; s_endToMenu = 0; s_menuAt = 0; s_raceTime = 0; s_raceRun = 0;
     GhostReset();
-    s_onFoot = 0; s_footArmed = 0; s_footSince = 0; s_footBack = NULL; s_footScene = s_footArrive = -1; s_footActWas = 0; s_walkN = 0; s_walkCar = 0; s_stopReach = 0; s_stopping = 0; s_stopResume = 0; s_winStopVar = -1; s_winPullOpp = -1; s_winPulled = 0; s_onceWon = 0; s_towVar = -1; s_towActor = -1;
+    s_onFoot = 0; s_footArmed = 0; s_footSince = 0; s_footBack = NULL; s_footScene = s_footArrive = -1; s_footActWas = 0; s_walkN = 0; s_walkCar = 0; s_stopReach = 0; s_stopping = 0; s_stopResume = 0; s_winStopVar = -1; s_winPullOpp = -1; s_winPulled = 0; s_onceWon = 0; s_towVar = -1; s_towActor = -1; s_countVoice[0] = 0;
     s_difficulty = -1; memset(s_hasLevel, 0, sizeof(s_hasLevel)); s_diffEase = 0; s_diffItems = 100; s_diffAim = 0; s_diffHazards = 100;
     s_powerups = 0; s_fuelAlways = 0; s_powerupOnly = -1; s_prizeForce = -1; s_nbOnly = 0; s_nbMush = 0; s_nbOilActors = 0; s_patchVar = -1; s_nbPatch = 0; memset(s_slicks, 0, sizeof(s_slicks));
     s_nbFakeActors = 0; s_fakeIconBody = -1; memset(s_fakes, 0, sizeof(s_fakes));

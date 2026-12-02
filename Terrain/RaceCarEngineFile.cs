@@ -338,6 +338,9 @@ internal static class RaceCarEngineFile
             if (track.Balloons is { Length: > 0 } balloons) text.Append($"haunt_balloons={string.Join(' ', balloons)}\n");
         }
         if (ghost >= 0) text.Append($"beat={ghost + 1}{(storm ? $" {RaceTrackStory.BeatVar} 1" : "")}\n");
+        // (the count-down said aloud by the flag marshal: Flick on Citadel Island and the Desert, the race marshal's voice elsewhere --
+        // RACEMOD.CPP count_voice=, the clips RaceSounds' sounds\countdown; the user, 2026-12-01)
+        if (info is not null) text.Append($"count_voice={CountVoice(RaceTrackIsland.ByName(info.Island))}\n");
         // the story's gates and the town circuit's race: Mr. Paul lets no one race without racing gloves; the aliens' track is ready the day
         // after the storm, once Twinsen has slept; three laps, and a win is Mr. Paul's ferry ticket
         if (storm) text.Append($"gate={RaceTrackStory.GlovesSlot} 1 Mr. Paul: driving gloves first!\n");
@@ -612,6 +615,10 @@ internal static class RaceCarEngineFile
 
     // The engine's car setup file, and beside it each opponent's line (racepath.txt, racepath2.txt ...; `prefix` before each name: a set's
     // tracks each have their own).
+    // (whose voice says a track's count-down: Flick, the marshal at Citadel Island's and the Desert's lines; the race marshal elsewhere)
+    private static string CountVoice(RaceTrackIsland island) =>
+        island.IleFile == RaceTrackIsland.Citadel.IleFile || island.IleFile == RaceTrackIsland.CitadelStorm.IleFile || island.IleFile == RaceTrackIsland.Desert.IleFile ? "FLICK" : "MARSHAL";
+
     internal static void WriteEngineFile(this RaceCarSetup car, string path, RaceTrackService.TrackInfo? info, bool story = false, string prefix = "")
     {
         var files = new List<string>();
