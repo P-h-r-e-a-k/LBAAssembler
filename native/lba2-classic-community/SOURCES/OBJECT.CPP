@@ -6355,7 +6355,11 @@ startaffscene:
 
     /*------------------------------------------------------------------------*/
     if (CubeMode == CUBE_EXTERIEUR) {
-        if (RAIN_FALLS AND RainEnable)
+        // (not through the race mod's telescope: its drops are strewn round the view's target 30,000 units across, so the lens's narrow
+        // far view caught only a stray few -- long streaks and single splash strokes over the Wizard and the cow, read as glitches: the
+        // user, 2026-11-30, "there appears to be a line passing through the wizard". RACEMOD.CPP lens=)
+        extern S32 RaceMod_LensOn(void);
+        if (RAIN_FALLS AND RainEnable AND !RaceMod_LensOn())
             AffRain();
         if (SnowFalls())
             AffSnow();

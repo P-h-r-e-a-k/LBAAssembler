@@ -769,6 +769,9 @@ void comportement_1()
 
         var store = new SceneStore(SceneGame.Lba2, gameDirectory);
         log.AddRange(Gloves(gameDirectory, store));
+        // (Rosa's tail and the Wizard's beard strand modelled, not drawn as lines -- seen from the lighthouse's telescope they crossed him as
+        // white strokes -- before the two are made one body for that shot: Citadel/CitadelCowTail)
+        log.AddRange(Citadel.CitadelCowTail.Install(gameDirectory));
         log.AddRange(Citadel.CitadelLighthouse.Install(gameDirectory));
         // (chapter 2's props: the old tyre, the umbrella on its hook, the tin of bait -- Citadel/CitadelProps)
         log.AddRange(Citadel.CitadelProps.Install(gameDirectory));

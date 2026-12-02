@@ -2075,6 +2075,12 @@ S32 RaceMod_HoldFade(void) {
 }
 #define RACE_LENS_RIM 6
 #define RACE_LENS_RIM_COLOUR 50
+// Whether the picture is seen through the telescope's lens now (lens=, lens_cube=)
+S32 RaceMod_LensOn(void) {
+    const int game = s_lensVar >= 0 && s_lensVar < MAX_VARS_GAME && ListVarGame[s_lensVar] == s_lensValue;
+    const int cube = s_lensCubeScene >= 0 && (int)NumCube == s_lensCubeScene && s_lensCubeVar >= 0 && s_lensCubeVar < 80 && ListVarCube[s_lensCubeVar] == s_lensCubeValue;
+    return game || cube;
+}
 static void LensDraw(void) {
     const int game = s_lensVar >= 0 && s_lensVar < MAX_VARS_GAME && ListVarGame[s_lensVar] == s_lensValue;
     const int cube = s_lensCubeScene >= 0 && (int)NumCube == s_lensCubeScene && s_lensCubeVar >= 0 && s_lensCubeVar < 80 && ListVarCube[s_lensCubeVar] == s_lensCubeValue;

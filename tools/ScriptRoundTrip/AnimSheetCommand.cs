@@ -33,6 +33,16 @@ internal static class AnimSheetCommand
         return 0;
     }
 
+    // cowtail <game folder> <out.png>: Rosa the cow with her tail modelled (Citadel/CitadelCowTail), her standing and her talking drawn
+    public static int CowTail(string[] args)
+    {
+        var body = LBAAssembler.Terrain.Citadel.CitadelCowTail.Make(HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(LBAAssembler.Terrain.Citadel.CitadelCowTail.CowBody), out var note);
+        Console.WriteLine(note);
+        var anims = HqrArchive.Open(Path.Combine(args[1], "ANIM.HQR"));
+        Render(body, new List<byte[]> { anims.Read(884), anims.Read(885) }, args[2]);
+        return 0;
+    }
+
     // bowlanims <game folder> <out folder>: the bowlers' own reactions (Terrain/BowlingAnims) drawn, a sheet each -- before they go into a game
     public static int Bowlers(string[] args)
     {
