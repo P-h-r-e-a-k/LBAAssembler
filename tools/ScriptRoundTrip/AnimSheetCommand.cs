@@ -43,6 +43,24 @@ internal static class AnimSheetCommand
         return 0;
     }
 
+    // gianttaxi <out.png>: the giant taxi (Citadel/CitadelProps.GiantTaxi), its ramps down, half up and up (the car ferry's turns, RACEMOD.CPP
+    // FerryRamps: the inner half +90 about z on the +x side, the outer folded -170 back down outside it; the -x side the mirror)
+    public static int GiantTaxi(string[] args)
+    {
+        var body = LBAAssembler.Terrain.Citadel.CitadelProps.BuildGiantTaxi(new byte[96]);
+        Console.WriteLine($"{body.Vertices.Count} points, {body.Faces.Count} polygons");
+        var a = new LBAAssembler.Characters.CharacterAnim { Generic = 0, Name = "ramps", LoopFrame = 0 };
+        foreach (var t in new[] { 0f, 0.5f, 1f })
+        {
+            var k = new LBAAssembler.Characters.CharacterAnim.Key { Milliseconds = 300, Bones = Enumerable.Range(0, 5).Select(_ => (0, Vector3.Zero)).ToList() };
+            k.Bones[1] = (0, new Vector3(0, 0, 90 * t)); k.Bones[2] = (0, new Vector3(0, 0, -170 * t));
+            k.Bones[3] = (0, new Vector3(0, 0, -90 * t)); k.Bones[4] = (0, new Vector3(0, 0, 170 * t));
+            a.Keys.Add(k);
+        }
+        Render(body, new List<byte[]> { a.Write(5) }, args[1]);
+        return 0;
+    }
+
     // bowlanims <game folder> <out folder>: the bowlers' own reactions (Terrain/BowlingAnims) drawn, a sheet each -- before they go into a game
     public static int Bowlers(string[] args)
     {

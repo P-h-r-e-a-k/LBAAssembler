@@ -285,6 +285,7 @@ internal static class Program
             "bowlanims" => AnimSheetCommand.Bowlers(args),
             "boxanims" => AnimSheetCommand.Boxers(args),
             "cowtail" => AnimSheetCommand.CowTail(args),
+            "gianttaxi" => AnimSheetCommand.GiantTaxi(args),
             "islandfreetex" => IslandFreeTextureCommand.Run(args),
             "islandheights" => IslandHeightsCommand.Run(args),
             "decorpoints" => DecorPointsCommand.Run(args),
