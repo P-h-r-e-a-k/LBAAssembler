@@ -18,6 +18,21 @@ internal static class AnimSheetCommand
         return 0;
     }
 
+    // boxanims <game folder> <out folder>: the boxing's animations drawn before they go into a game -- Bruno's (the kangaroo in his gloves
+    // and shorts: bruno.png) and Twinsen's (twinsen.png)
+    public static int Boxers(string[] args)
+    {
+        Directory.CreateDirectory(args[2]);
+        var r = LBAAssembler.Terrain.BoxingAnims.Rig;
+        var bodies = HqrArchive.Open(Path.Combine(args[1], "BODY.HQR"));
+        var anims = HqrArchive.Open(Path.Combine(args[1], "ANIM.HQR"));
+        var bruno = LBAAssembler.Terrain.BoxingAnims.MakeBrunoBody(bodies.Read(r.Body));
+        Render(bruno, LBAAssembler.Terrain.BoxingAnims.MakeBruno(anims.Read(r.Stand)).Select(a => a.Write(r.Bones)).ToList(), Path.Combine(args[2], "bruno.png"));
+        var twinsen = LbaBodyStudio.Body.Read(bodies.Read(0), 2);
+        Render(twinsen, LBAAssembler.Terrain.BoxingAnims.MakeHero().Select(a => a.Write(19)).ToList(), Path.Combine(args[2], "twinsen.png"));
+        return 0;
+    }
+
     // bowlanims <game folder> <out folder>: the bowlers' own reactions (Terrain/BowlingAnims) drawn, a sheet each -- before they go into a game
     public static int Bowlers(string[] args)
     {

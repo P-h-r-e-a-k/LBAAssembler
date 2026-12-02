@@ -12,7 +12,7 @@ namespace LBAAssembler.Terrain;
 //     scoreboard's -- and Twinsen's bets at the cabinets and his word with the croupier with it;
 //   - the ring on the table (RingProps): the canvas, the corner posts (Bruno's red to the north-west, Twinsen's blue to the south-east),
 //     the ropes, the stools, the velvet skirts, the steps up at the south face's middle;
-//   - Bruno, Golum's fighter (the monkey monster, BoxingAnims), in his guard north of the ring's middle; Action at the steps, or walking
+//   - Bruno, Golum's fighter (a kangaroo in red gloves and blue shorts, BoxingAnims), in his guard north of the ring's middle; Action at the steps, or walking
 //     up them (Q_GRID 3, the bout paid for: GridBoxPaid) -- Bruno's word, and the bout (Q_GRID 4: RACEMOD.CPP BoxFrame, its places the
 //     game folder's BOXRING.TXT -- Twinsen climbs the steps and through the ropes, ten rounds, and back down the steps after it); after it
 //     Bruno's word on the result;
@@ -185,10 +185,10 @@ internal static partial class RaceTrackStory
             // line as Twinsen climbs in. The user, 2026-12-01: "Twinsen is unable to get into the boxing ring")
             $"ring {west + RingInside} {north + RingInside} {east - RingInside} {south - RingInside} {GridBoxPaid} {Mx} {faceSouth} {(int)RingProps.StepsOut} {Floor} {GridSay(GridLine.BrunoLine)}\n" +
             // (the moves -- BoxingAnims: Bruno's left wind-up and punch, his uppercut, his duck, knocked down and up again; Twinsen's guard,
-            // uppercut, duck, knocked down and up again; and the rounds: how many, their seconds, the break's -- the user, 2026-12-01:
-            // "Boxing to have 10 rounds")
+            // uppercut, duck, knocked down and up again; Bruno's hop as he moves; and the rounds: how many, their seconds, the break's -- the
+            // user, 2026-12-01: "Boxing to have 10 rounds")
             $"moves {BoxingAnims.WindLeft} {BoxingAnims.PunchLeft} {BoxingAnims.Uppercut} {BoxingAnims.Duck} {BoxingAnims.Down} {BoxingAnims.Up} " +
-            $"{BoxingAnims.TGuard} {BoxingAnims.TUppercut} {BoxingAnims.TDuck} {BoxingAnims.TDown} {BoxingAnims.TUp}\n" +
+            $"{BoxingAnims.TGuard} {BoxingAnims.TUppercut} {BoxingAnims.TDuck} {BoxingAnims.TDown} {BoxingAnims.TUp} {BoxingAnims.Hop}\n" +
             $"rounds {BoxRounds} {BoxRoundSeconds} {BoxBreakSeconds}\n" +
             // (the ring's props drawn whole, no brick of the table redrawn over them: brown triangles of the table's bricks cut across the
             // canvas and the ropes by the north side's spectators -- the user, 2026-12-01; RACEMOD.CPP RaceMod_NoRecover, by the props' entity)

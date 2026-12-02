@@ -787,7 +787,7 @@ internal static class GolumProps
 
     // a part made on a CarMesh of one bone (world places), put on `bone` of `body`: its points after the bone's own (every later index
     // moved on), its polygons lit as the body is
-    private static void AddPart(Body body, int bone, Action<CarMesh> make)
+    internal static void AddPart(Body body, int bone, Action<CarMesh> make)
     {
         var m = new CarMesh("part", new[] { -1 });
         make(m);

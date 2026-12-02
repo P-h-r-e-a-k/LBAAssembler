@@ -1,13 +1,16 @@
 using System.IO;
 using System.Numerics;
 using LBAAssembler.Characters;
+using LbaBodyStudio;
 
 namespace LBAAssembler.Terrain;
 
 // The Casino's boxing (the user, 2026-11-30: the Casino owner's "best fighter in a boxing match"; the bout redesigned 2026-12-01 -- walking
-// round the ring, A and D left and right punches, W an uppercut, S a duck: RACEMOD.CPP BoxFrame, BOXRING.TXT). Bruno, the monkey monster
-// (entity 275, the bowling alley's bruiser -- BowlingAnims' first rig), animations made from his standing pose:
-//   - Guard: both fists up before his face, bobbing on his feet;
+// round the ring, A and D left and right punches, W an uppercut, S a duck: RACEMOD.CPP BoxFrame, BOXRING.TXT). Bruno is a kangaroo (the
+// user, 2026-12-01: "Bruno to be a kangaroo -- one of Celebration Island's kangaroo NPCs redressed in boxing clothes"): the kangaroos'
+// entity (214) given a body of his -- the kangaroo's own (BODY.HQR 308) bare-chested in red boxing gloves and blue shorts with a white waistband (Body)
+// -- and his animations, made from the kangaroo's standing pose (any rig's: Make, a Tune each):
+//   - Guard: both fists up before his face, bobbing on his feet; Hop: the same, bouncing (as he moves round the ring);
 //   - Wind, WindLeft: the right (the left) drawn back, the shoulders turned -- the tells Twinsen gets out of the way on;
 //   - Punch, PunchLeft: the right (the left) thrown, the shoulders turning into it, back to the guard;
 //   - Uppercut: a dip -- its own tell, the right fist low -- and the fist driven up;
@@ -23,14 +26,35 @@ namespace LBAAssembler.Terrain;
 internal static class BoxingAnims
 {
     public const int Guard = 650, Wind = 651, Punch = 652, WindLeft = 653, PunchLeft = 654, Uppercut = 655, Duck = 656, Hurt = 5, Fall = 7;
-    public const int Down = 670, Up = 671;
+    public const int Down = 670, Up = 671, Hop = 674;
     public const int TGuard = 657, TUppercut = 658, TDuck = 659, TDown = 672, TUp = 673;
-    public const int Entity = 275;
+    // Bruno: the kangaroos' entity, his body's number there (theirs is 0)
+    public const int Entity = 214, BrunoBody = 1;
     private static readonly int[] HeroEntities = { 0, 1, 2, 3 };
     private const int HeroBones = 19;
-    private static BowlingAnims.Rig Rig => BowlingAnims.Rigs[0];
-    // how high his hips stand over his feet, and Twinsen's (their shift down for lying on the canvas)
-    private const float BrunoHips = 560, HeroHips = 400;
+    // the kangaroo's rig: its body, its standing (ANIM.HQR 1427), its bones -- the arms (upper, fore; the right +x), the head, the chest, the
+    // legs (each one bone, hip to ankle)
+    public static readonly BowlingAnims.Rig Rig = new("the kangaroo", Entity, 308, 1427, 30, 20, 21, 17, 18, 6, 4, 25, 23, 1);
+    // A rig's guard: how far its upper arms turn forward and its forearms bend up from its standing pose for the fists before its face
+    // (degrees), how high its hips stand over its feet (knocked down: their shift down), how far back it goes down (degrees: a quarter flat
+    // on its back), its tail's first bone (-1 none: turned the other way as it goes down, kept along the canvas). The monkey monster's
+    // (Bruno before the kangaroo) was 65, 115, 560, 96; the kangaroo stands with its arms already up and bent before it, and goes down
+    // slumped back on its tail -- flat on its back, its tail went down through the canvas
+    internal sealed record Tune(float Fwd, float Bend, float Hips, float DownBack = 96, int Tail = -1);
+    private static readonly Tune KangarooTune = new(50, 80, -75, 58, 7);
+    // Twinsen's hips over his feet
+    private const float HeroHips = 400;
+    // the kangaroo's bones the clothes go on: its hips (the shorts, their waistband its belly's front), its legs, its forearms and hands
+    private const int KHips = 2, KChestLow = 3, KChest = 4, KArmR = 20, KArmL = 17, KBellyFront = 14, KLegR = 25, KLegL = 23, KHandR = 22, KHandL = 19;
+    private const int ShortsBlue = 192 + 4, WaistWhite = 48 + 10;
+    // (the kangaroo's a tourist: its shirt -- tan, 32-47, with blue spots, 96-111 -- on its chest and its arms' tops, its fur the red ramp's
+    // dark end, 79: the shirt off, the chest its fur, as a boxer's; red gloves on that fur, blue shorts)
+    private const int Fur = 64 + 15;
+    private static readonly Finish GloveRed = new(64 + 3, 0.7f), CuffWhite = new(48 + 10, 0.45f);
+    // the shorts reach this far down his legs (their polygons' middles over it), the waistband this far down his hips (theirs over it)
+    private const float ShortsHem = 170, WaistLow = 300;
+    // his box (from his place): the gloves out before him, his tail behind
+    public static readonly short[] BrunoBox = { -300, 0, -320, 300, 1220, 400 };
 
     // a keyframe: his standing pose with turns added (degrees about x, y, z)
     private static CharacterAnim.Key Key(CharacterAnim.Key stand, int ms, params (int Bone, float X, float Y, float Z)[] turns)
@@ -41,11 +65,17 @@ internal static class BoxingAnims
             if (b > 0 && b < k.Bones.Count && k.Bones[b].Type == 0) k.Bones[b] = (0, k.Bones[b].Value + new Vector3(x, y, z));
         return k;
     }
-
-    public static List<CharacterAnim> Make(byte[] standAnim)
+    // ... and its hips (slot 1, a shift) up or down
+    private static CharacterAnim.Key Shifted(CharacterAnim.Key k, float up)
     {
-        var r = Rig;
+        if (k.Bones.Count > 1 && k.Bones[1].Type == 1) k.Bones[1] = (1, k.Bones[1].Value + new Vector3(0, up, 0));
+        return k;
+    }
+
+    public static List<CharacterAnim> Make(BowlingAnims.Rig r, Tune t, byte[] standAnim)
+    {
         var stand = CharacterAnim.Read(standAnim, r.Bones, 0, "stand").Keys[0];
+        float F = t.Fwd, B = t.Bend;
         (int, float, float, float) RFwd(float deg) => (r.RUpper, -deg, 0, 0);
         (int, float, float, float) LFwd(float deg) => (r.LUpper, -deg, 0, 0);
         (int, float, float, float) RBend(float deg) => (r.RFore, -deg, 0, 0);
@@ -55,14 +85,14 @@ internal static class BoxingAnims
         (int, float, float, float) RLeg(float deg) => (r.RThigh, -deg, 0, 0);
         (int, float, float, float) LLeg(float deg) => (r.LThigh, -deg, 0, 0);
         // (the guard's fists: the upper arms forward and the forearms bent up to his face)
-        (int, float, float, float)[] Fists(float bob) => new[] { RFwd(65 + bob), LFwd(65 - bob), RBend(115), LBend(115), Chest(10 + bob, 0), Head(8), RLeg(8), LLeg(-6) };
+        (int, float, float, float)[] Fists(float bob) => new[] { RFwd(F + bob), LFwd(F - bob), RBend(B), LBend(B), Chest(10 + bob, 0), Head(8), RLeg(8), LLeg(-6) };
         // (a side's wind-up and its punch thrown; the left's the right's mirrored -- the chest's turn and the legs the other way)
         (int, float, float, float)[] Drawn(bool right, float back, float bend, float turn) => right
-            ? new[] { RFwd(back), RBend(bend), LFwd(70), LBend(115), Chest(14 + turn / 16, turn), Head(12), RLeg(-10 - turn / 8), LLeg(14 + turn / 8) }
-            : new[] { LFwd(back), LBend(bend), RFwd(70), RBend(115), Chest(14 + turn / 16, -turn), Head(12), LLeg(-10 - turn / 8), RLeg(14 + turn / 8) };
+            ? new[] { RFwd(back), RBend(bend), LFwd(F + 5), LBend(B), Chest(14 + turn / 16, turn), Head(12), RLeg(-10 - turn / 8), LLeg(14 + turn / 8) }
+            : new[] { LFwd(back), LBend(bend), RFwd(F + 5), RBend(B), Chest(14 + turn / 16, -turn), Head(12), LLeg(-10 - turn / 8), RLeg(14 + turn / 8) };
         (int, float, float, float)[] Thrown(bool right, float fwd, float bend) => right
-            ? new[] { RFwd(fwd), RBend(bend), LFwd(60), LBend(120), Chest(18, -30), Head(4), RLeg(18), LLeg(-14) }
-            : new[] { LFwd(fwd), LBend(bend), RFwd(60), RBend(120), Chest(18, 30), Head(4), LLeg(18), RLeg(-14) };
+            ? new[] { RFwd(fwd), RBend(bend), LFwd(F - 5), LBend(B + 5), Chest(18, -30), Head(4), RLeg(18), LLeg(-14) }
+            : new[] { LFwd(fwd), LBend(bend), RFwd(F - 5), RBend(B + 5), Chest(18, 30), Head(4), LLeg(18), RLeg(-14) };
 
         var guard = new CharacterAnim { Generic = Guard, Name = "guard", LoopFrame = 0 };
         guard.Keys.Add(Key(stand, 1, Fists(0)));
@@ -70,66 +100,121 @@ internal static class BoxingAnims
         guard.Keys.Add(Key(stand, 380, Fists(-4)));
         guard.Keys.Add(Key(stand, 380, Fists(0)));
 
+        // the hop: down into the legs, up off the canvas, down again -- the guard up all the while
+        var hop = new CharacterAnim { Generic = Hop, Name = "hop", LoopFrame = 0 };
+        hop.Keys.Add(Shifted(Key(stand, 1, Fists(0)), 0));
+        hop.Keys.Add(Shifted(Key(stand, 130, Fists(3)), -12));
+        hop.Keys.Add(Shifted(Key(stand, 150, Fists(-3).Concat(new[] { RLeg(10), LLeg(10) }).ToArray()), 70));
+        hop.Keys.Add(Shifted(Key(stand, 150, Fists(0)), 0));
+
         CharacterAnim WindOf(int generic, bool right, string name)
         {
             var a = new CharacterAnim { Generic = generic, Name = name, LoopFrame = 2 };
             a.Keys.Add(Key(stand, 1, Fists(0)));
-            a.Keys.Add(Key(stand, 300, Drawn(right, 20, 135, 28)));
-            a.Keys.Add(Key(stand, 400, Drawn(right, 15, 140, 32)));
+            a.Keys.Add(Key(stand, 300, Drawn(right, F * 0.3f, B + 20, 28)));
+            a.Keys.Add(Key(stand, 400, Drawn(right, F * 0.23f, B + 25, 32)));
             return a;
         }
         CharacterAnim PunchOf(int generic, bool right, string name)
         {
             var a = new CharacterAnim { Generic = generic, Name = name, LoopFrame = 3 };
-            a.Keys.Add(Key(stand, 1, Drawn(right, 15, 140, 32)));
-            a.Keys.Add(Key(stand, 120, Thrown(right, 95, 8)));
-            a.Keys.Add(Key(stand, 220, Thrown(right, 92, 12)));
+            a.Keys.Add(Key(stand, 1, Drawn(right, F * 0.23f, B + 25, 32)));
+            a.Keys.Add(Key(stand, 120, Thrown(right, F + 30, 8)));
+            a.Keys.Add(Key(stand, 220, Thrown(right, F + 27, 12)));
             a.Keys.Add(Key(stand, 300, Fists(0)));
             return a;
         }
 
-        // the uppercut: down and turned, the right fist low (the dip, 550 ms: his tell), then driven up past his face (landing ~680 ms)
+        // the uppercut: down and turned, the right fist low (the dip, 550 ms: his tell), then driven up before his face (landing ~680 ms)
         var upper = new CharacterAnim { Generic = Uppercut, Name = "uppercut", LoopFrame = 5 };
         upper.Keys.Add(Key(stand, 1, Fists(0)));
-        upper.Keys.Add(Key(stand, 300, RFwd(-5), RBend(100), LFwd(70), LBend(115), Chest(30, 22), Head(16), RLeg(22), LLeg(18)));
-        upper.Keys.Add(Key(stand, 250, RFwd(-10), RBend(105), LFwd(72), LBend(112), Chest(32, 26), Head(18), RLeg(24), LLeg(20)));
-        upper.Keys.Add(Key(stand, 130, RFwd(118), RBend(78), LFwd(62), LBend(118), Chest(-6, -25), Head(-8), RLeg(-6), LLeg(4)));
-        upper.Keys.Add(Key(stand, 200, RFwd(115), RBend(80), LFwd(62), LBend(118), Chest(-4, -22), Head(-6), RLeg(-4), LLeg(4)));
+        upper.Keys.Add(Key(stand, 300, RFwd(-5), RBend(B - 15), LFwd(F + 5), LBend(B), Chest(30, 22), Head(16), RLeg(22), LLeg(18)));
+        upper.Keys.Add(Key(stand, 250, RFwd(-10), RBend(B - 10), LFwd(F + 7), LBend(B - 3), Chest(32, 26), Head(18), RLeg(24), LLeg(20)));
+        upper.Keys.Add(Key(stand, 130, RFwd(F + 53), RBend(B - 37), LFwd(F - 3), LBend(B + 3), Chest(-6, -25), Head(-8), RLeg(-6), LLeg(4)));
+        upper.Keys.Add(Key(stand, 200, RFwd(F + 50), RBend(B - 35), LFwd(F - 3), LBend(B + 3), Chest(-4, -22), Head(-6), RLeg(-4), LLeg(4)));
         upper.Keys.Add(Key(stand, 300, Fists(0)));
 
         // the duck: bent low, the fists still up, the head down -- the low pose looped while it lasts
         var duck = new CharacterAnim { Generic = Duck, Name = "duck", LoopFrame = 1 };
-        (int, float, float, float)[] Low(float bob) => new[] { RFwd(75), LFwd(75), RBend(120), LBend(120), Chest(48 + bob, 0), Head(-22), RLeg(18), LLeg(14) };
+        (int, float, float, float)[] Low(float bob) => new[] { RFwd(F + 10), LFwd(F + 10), RBend(B + 5), LBend(B + 5), Chest(48 + bob, 0), Head(-22), RLeg(18), LLeg(14) };
         duck.Keys.Add(Key(stand, 1, Fists(0)));
-        duck.Keys.Add(Key(stand, 150, Low(0)));
-        duck.Keys.Add(Key(stand, 300, Low(4)));
+        duck.Keys.Add(Shifted(Key(stand, 150, Low(0)), -t.Hips * 0.15f));
+        duck.Keys.Add(Shifted(Key(stand, 300, Low(4)), -t.Hips * 0.15f));
 
         // down: rocked back, then flat on his back on the canvas (his hips -- bone 2 -- turned back a quarter, their shift -- bone 1 -- down
         // to the floor), the arms flung out; held there. Up: onto his knees, up, the guard
         CharacterAnim.Key Lying(int ms, float back, float drop, params (int Bone, float X, float Y, float Z)[] turns)
         {
             var k = Key(stand, ms, turns);
+            back *= t.DownBack / 96;
             k.Bones[2] = (0, k.Bones[2].Value + new Vector3(-back, 0, 0));
-            if (k.Bones[1].Type == 1) k.Bones[1] = (1, k.Bones[1].Value + new Vector3(0, -drop, 0));
-            return k;
+            if (t.Tail > 0 && t.Tail < k.Bones.Count && k.Bones[t.Tail].Type == 0) k.Bones[t.Tail] = (0, k.Bones[t.Tail].Value + new Vector3(back, 0, 0));
+            return Shifted(k, -drop);
         }
         (int, float, float, float)[] Flung(float arms) => new[] { (r.RUpper, 0f, 0f, arms * r.UpSign), (r.LUpper, 0f, 0f, -arms * r.UpSign), RBend(20), LBend(20), Head(-10), RLeg(20), LLeg(28) };
         var down = new CharacterAnim { Generic = Down, Name = "knocked down", LoopFrame = 3 };
         down.Keys.Add(Key(stand, 1, Fists(0)));
         down.Keys.Add(Lying(180, 30, 40, Flung(35)));
-        down.Keys.Add(Lying(220, 70, BrunoHips * 0.6f, Flung(60)));
-        down.Keys.Add(Lying(160, 96, BrunoHips, Flung(75)));
-        down.Keys.Add(Lying(800, 96, BrunoHips, Flung(78)));
+        down.Keys.Add(Lying(220, 70, t.Hips * 0.6f, Flung(60)));
+        down.Keys.Add(Lying(160, 96, t.Hips, Flung(75)));
+        down.Keys.Add(Lying(800, 96, t.Hips, Flung(78)));
         var up = new CharacterAnim { Generic = Up, Name = "getting up", LoopFrame = 3 };
-        up.Keys.Add(Lying(1, 96, BrunoHips, Flung(75)));
-        up.Keys.Add(Lying(320, 45, BrunoHips * 0.7f, RFwd(30), LFwd(30), RBend(40), LBend(40), Chest(30, 0), RLeg(70), LLeg(70)));
-        up.Keys.Add(Lying(300, 5, BrunoHips * 0.3f, RFwd(50), LFwd(50), RBend(90), LBend(90), Chest(24, 0), RLeg(35), LLeg(30)));
+        up.Keys.Add(Lying(1, 96, t.Hips, Flung(75)));
+        up.Keys.Add(Lying(320, 45, t.Hips * 0.7f, RFwd(F * 0.46f), LFwd(F * 0.46f), RBend(B * 0.35f), LBend(B * 0.35f), Chest(30, 0), RLeg(70), LLeg(70)));
+        up.Keys.Add(Lying(300, 5, t.Hips * 0.3f, RFwd(F * 0.77f), LFwd(F * 0.77f), RBend(B * 0.78f), LBend(B * 0.78f), Chest(24, 0), RLeg(35), LLeg(30)));
         up.Keys.Add(Key(stand, 260, Fists(0)));
         return new List<CharacterAnim>
         {
-            guard, WindOf(Wind, true, "wind"), PunchOf(Punch, true, "punch"), WindOf(WindLeft, false, "wind left"), PunchOf(PunchLeft, false, "punch left"), upper, duck,
-            down, up,
+            guard, hop, WindOf(Wind, true, "wind"), PunchOf(Punch, true, "punch"), WindOf(WindLeft, false, "wind left"), PunchOf(PunchLeft, false, "punch left"), upper,
+            duck, down, up,
         };
+    }
+    public static List<CharacterAnim> MakeBruno(byte[] standAnim) => Make(Rig, KangarooTune, standAnim);
+
+    // Bruno's body: the kangaroo's (BODY.HQR 308), its shirt off, in blue shorts -- its hips' polygons and its legs' down to ShortsHem, the hips' top and
+    // its belly's front a white waistband -- and red boxing gloves on its hands, a white cuff at each wrist (on the hand's bone: they go
+    // where the hand goes)
+    public static Body MakeBrunoBody(byte[] kangaroo)
+    {
+        var body = Body.Read(kangaroo, 2);
+        body.Lit = true;
+        // (more points than the classic engine's 550 -- the gloves: drawn by LBA Racing Adventure's own engine, 1,100)
+        body.LimitOverride = 1100;
+        var world = body.World();
+        int BoneOf(int p) => body.Bones.FindIndex(b => p >= b.Start && p < b.Start + b.Count);
+        for (var i = 0; i < body.Faces.Count; i++)
+        {
+            var f = body.Faces[i];
+            var bone = BoneOf(f.Points[0]);
+            var y = f.Points.Average(p => world[p].Y);
+            var clothed = bone is KHips or KChestLow or KChest or KArmR or KArmL or KBellyFront;
+            if (f.Texture is not null)
+            {
+                // (the shirt's print is a texture: off with it -- the chest its fur, the hips the shorts below)
+                if (!clothed) continue;
+                f = f with { Texture = null, Material = -1, Lba2Type = -1, Colour = Fur };
+                body.Faces[i] = f;
+            }
+            if (bone == KBellyFront || (bone == KHips && y > WaistLow)) body.Faces[i] = f with { Colour = WaistWhite };
+            else if (bone == KHips || ((bone == KLegR || bone == KLegL) && y > ShortsHem)) body.Faces[i] = f with { Colour = ShortsBlue };
+            else if ((bone is KChestLow or KChest or KArmR or KArmL) && f.Colour is >= 32 and < 48 or >= 96 and < 112) body.Faces[i] = f with { Colour = Fur };
+        }
+        foreach (var hand in new[] { KHandR, KHandL })
+        {
+            var b = body.Bones[hand];
+            var wrist = world[b.Pivot];
+            var tip = Enumerable.Range(b.Start, b.Count).Select(i => world[i]).OrderByDescending(v => Vector3.Distance(v, wrist)).First();
+            var axis = Vector3.Normalize(tip - wrist);
+            var u = Vector3.Normalize(Vector3.Cross(axis, Vector3.UnitZ));
+            var w = Vector3.Cross(axis, u);
+            GolumProps.AddPart(body, hand, m =>
+            {
+                HotelKit.Lathe(m, wrist, axis, u, w, new[] { (0f, -34f), (50f, -34f), (55f, -28f), (55f, 4f), (0f, 4f) }, 10, _ => CuffWhite);
+                HotelKit.Lathe(m, wrist, axis, u, w, new[] { (0f, 2f), (58f, 2f), (76f, 26f), (86f, 70f), (82f, 118f), (62f, 152f), (32f, 170f), (0f, 174f) }, 10, _ => GloveRed);
+            });
+            world = body.World();
+        }
+        return body;
     }
 
     // Twinsen's bone slots: 1 the hips' shift (raw units, -y down), 2 the hips' turn, 3 the torso, 4/5 his right arm (upper, fore), 6/7 his
@@ -241,10 +326,20 @@ internal static class BoxingAnims
         var file = File.ReadAllBytes(animPath);
         var at = HqrArchive.CountEntries(animPath);
         var added = new List<string>();
-        if (ent is null) log.Add($"Bruno's boxing: no entity {Entity}");
+        if (ent is null) log.Add($"Bruno's boxing: no entity {Entity} (the kangaroos')");
         else
         {
-            foreach (var a in Make(HqrArchive.Open(animPath).Read(Rig.Stand)))
+            // (his body: the kangaroo's in his gloves and shorts, the entity's BrunoBody)
+            if (!ent.Bodies.Any(x => x.Generic == BrunoBody))
+            {
+                var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+                var body = MakeBrunoBody(HqrArchive.Open(bodyPath).Read(Rig.Body));
+                var bodyIndex = HqrArchive.CountEntries(bodyPath);
+                HqrWriter.AppendToFile(bodyPath, body.Write());
+                table = Citadel.CitadelProps.WithBodyBox(table, Entity, BrunoBody, bodyIndex, BrunoBox);
+                log.Add($"Bruno: the kangaroo, its shirt off, in red boxing gloves and blue shorts -- entity {Entity}'s body {BrunoBody} (BODY.HQR {bodyIndex}, {body.Vertices.Count} points, {body.Faces.Count} polygons)");
+            }
+            foreach (var a in MakeBruno(HqrArchive.Open(animPath).Read(Rig.Stand)))
             {
                 if (ent.Anims.Any(x => x.Generic == a.Generic)) continue;
                 file = HqrWriter.AppendEntry(file, HqrWriter.StoredEntry(a.Write(Rig.Bones)));
@@ -252,7 +347,7 @@ internal static class BoxingAnims
                 added.Add($"{a.Name} {a.Generic} (ANIM.HQR {at})");
                 at++;
             }
-            if (added.Count > 0) log.Add($"Bruno's boxing: the monkey monster (entity {Entity}) -- {string.Join(", ", added)}");
+            if (added.Count > 0) log.Add($"Bruno's boxing: the kangaroo (entity {Entity}) -- {string.Join(", ", added)}");
         }
         var hero = MakeHero();
         var heroAdded = new List<string>();
@@ -266,8 +361,7 @@ internal static class BoxingAnims
             at++;
         }
         if (heroAdded.Count > 0) log.Add($"Twinsen's boxing: {string.Join("; ", heroAdded)}");
-        if (added.Count + heroAdded.Count == 0) return log;
-        File.WriteAllBytes(animPath, file);
+        if (added.Count + heroAdded.Count > 0) File.WriteAllBytes(animPath, file);
         File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
         return log;
     }

@@ -1890,8 +1890,8 @@ typedef struct {
     int HasRing, Paid, BrunoLine;
     S32 X0, Z0, X1, Z1, StepsX, FaceZ, StepsOut, FloorY;
     // (its moves line: Bruno's left wind-up and punch, his uppercut, his duck, knocked down and up again; Twinsen's guard, uppercut, duck,
-    // knocked down and up again)
-    int WindL, PunchL, Upper, Duck, BDown, BUp, TGuard, TUpper, TDuck, TDown, TUp;
+    // knocked down and up again; Bruno's as he moves -- his hop, the kangaroo's -- else the walk)
+    int WindL, PunchL, Upper, Duck, BDown, BUp, TGuard, TUpper, TDuck, TDown, TUp, BMove;
     // (its rounds line: how many, each one's length, the break's between them)
     int Rounds;
     S32 RoundMs, BreakMs;
@@ -22330,7 +22330,7 @@ static void PkThink(S32 now, int p) {
 // bout's); a landed punch's sound and a glove's swish are played here, and the ring's bell (RACESOUNDS/BOXBELL.WAV) as rounds start and end.
 //   box=<var> <on> <won> <lost> <scene> <bruno actor> <twinsen x> <z> <beta> <bruno x> <z> <beta> <guard> <wind> <punch> <hurt> <fall>
 //   BOXRING.TXT also: ring <x0> <z0> <x1> <z1> <paid> <steps x> <face z> <steps out> <floor y> <bruno's line>
-//                     moves <wind left> <punch left> <uppercut> <duck> <down> <up> <twinsen's guard> <uppercut> <duck> <down> <up>
+//                     moves <wind left> <punch left> <uppercut> <duck> <down> <up> <twinsen's guard> <uppercut> <duck> <down> <up> [<bruno moving>]
 //                     rounds <count> <seconds> <break seconds>
 enum { BOX_WAITING, BOX_CALL, BOX_FIGHT, BOX_RESULT, BOX_BREAK, BOX_DOWN, BOX_CLIMB_IN, BOX_CLIMB_OUT };
 enum { BB_GUARD, BB_WIND, BB_OPEN, BB_HURT, BB_DUCK, BB_DOWN };
@@ -22559,6 +22559,7 @@ static void BoxLoad(void) {
     const int fromKey = x->On;
     x->HasRing = 0; x->BrunoLine = -1;
     x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
+    x->BMove = GEN_ANIM_MARCHE;
     x->Rounds = 10; x->RoundMs = 30000; x->BreakMs = 6000;
     char path[260], line[256];
     GetResPath(path, sizeof(path), "BOXRING.TXT");
@@ -22579,8 +22580,8 @@ static void BoxLoad(void) {
             continue;
         }
         if (!strncmp(line, "moves ", 6)) {
-            if (sscanf(line + 6, "%d %d %d %d %d %d %d %d %d %d %d", &x->WindL, &x->PunchL, &x->Upper, &x->Duck, &x->BDown, &x->BUp, &x->TGuard, &x->TUpper, &x->TDuck,
-                       &x->TDown, &x->TUp) != 11)
+            if (sscanf(line + 6, "%d %d %d %d %d %d %d %d %d %d %d %d", &x->WindL, &x->PunchL, &x->Upper, &x->Duck, &x->BDown, &x->BUp, &x->TGuard, &x->TUpper, &x->TDuck,
+                       &x->TDown, &x->TUp, &x->BMove) < 11)
                 x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
             continue;
         }
@@ -22625,7 +22626,7 @@ static void BoxBrunoHome(double dt) {
     if (BoxStepTo(&s_boxBX, &s_boxBZ, &s_boxBBeta, s_bout.Bx, s_bout.Bz, BOX_WALK, dt)) {
         s_boxBBeta = BoxTurn(s_boxBBeta, TowBeta(s_boxTX - s_boxBX, s_boxTZ - s_boxBZ), BOX_B_TURN * dt);
         BoxBAnim(s_bout.Guard, 0);
-    } else BoxBAnim(GEN_ANIM_MARCHE, 0);
+    } else BoxBAnim(s_bout.BMove, 0);
 }
 // Twinsen to his place in the ring (between rounds), facing Bruno once there
 static int BoxTwinsenHome(double dt) {
@@ -22947,7 +22948,7 @@ static void BoxFrame(S32 now) {
         const double a = s_boxBBeta * 2 * 3.14159265358979 / 4096, fx = sin(a), fz = cos(a), lx = cos(a), lz = -sin(a);
         s_boxBX += (fx * step + lx * side) * dt;
         s_boxBZ += (fz * step + lz * side) * dt;
-        BoxBAnim(d > 1400 ? GEN_ANIM_MARCHE : s_bout.Guard, 0);
+        BoxBAnim(step != 0 || side != 0 ? s_bout.BMove : s_bout.Guard, 0);
         // (a punch, once he may, in his reach and facing Twinsen: a jab either side, or near enough, now and then the uppercut)
         if (now >= s_boxBNext && d <= BOX_JAB_REACH && BoxAngleOff(s_boxBBeta, toT) <= BOX_FACING) {
             s_boxBUpper = s_bout.Upper >= 0 && d <= BOX_UPPER_REACH + 60 && BoxRnd(0, 99) < 30;

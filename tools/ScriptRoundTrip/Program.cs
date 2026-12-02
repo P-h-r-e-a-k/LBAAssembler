@@ -283,6 +283,7 @@ internal static class Program
             "animsheet" => AnimSheetCommand.Run(args),
     "salesmansheet" => SalesmanSheet.Run(args),
             "bowlanims" => AnimSheetCommand.Bowlers(args),
+            "boxanims" => AnimSheetCommand.Boxers(args),
             "islandfreetex" => IslandFreeTextureCommand.Run(args),
             "islandheights" => IslandHeightsCommand.Run(args),
             "decorpoints" => DecorPointsCommand.Run(args),

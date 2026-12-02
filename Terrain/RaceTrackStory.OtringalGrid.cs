@@ -325,9 +325,9 @@ internal static partial class RaceTrackStory
     }}
 ";
 
-    // Bruno, Golum's fighter: the monkey monster (BoxingAnims.Entity, the bowling alley's bruiser), his body -- in the Casino's ring
-    // (RaceTrackStory.CasinoRing: his places for the bout, BOXRING.TXT)
-    private const int BrunoBody = 0;
+    // Bruno, Golum's fighter: a kangaroo in boxing gloves and shorts (BoxingAnims.Entity, the kangaroos', its body BoxingAnims.BrunoBody) --
+    // in the Casino's ring (RaceTrackStory.CasinoRing: his places for the bout, BOXRING.TXT)
+    private const int BrunoBody = BoxingAnims.BrunoBody;
 
     // The fixer at the bowling alley's empty poker table (RaceTrackStory.BowlingTalk gives him this): his offer, the 1,000 zlitos, the match
     // (the engine seats Twinsen: BowlingAlley.PokerAskVar at FixerTable); its end on Q_GRID -- won, the list; lost, the offer again
