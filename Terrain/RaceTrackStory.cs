@@ -981,6 +981,9 @@ void comportement_1()
                         double nx = -lz / ll, nz = lx / ll;
                         if ((pr.X - mx) * nx + (pr.Z - mz) * nz < 0) { nx = -nx; nz = -nz; }
                         double tx = mx + nx * TalkBack, tz = mz + nz * TalkBack;
+                        // (the lap of honour pulls up by this place, right by the two of them -- not by Raph's car, parked some 4 cells off
+                        // them: the user, 2026-12-01, "it must stop EXACTLY by them"; aimed at his car it stood against it, 2,700 from them)
+                        victoryStop = new[] { (int)Math.Round(tx * 512), (int)Math.Round(tz * 512) };
                         talkSpot = model.TrackPoints.Count;
                         model.TrackPoints.Add(new SceneTrackPoint(RaceTrackScenes.CubeLocal(tx, model.CubeX), (int)Math.Round(storm.GroundAfter?.Invoke(tx, tz) ?? zw.Y), RaceTrackScenes.CubeLocal(tz, model.CubeY)));
                         talkBeta = RaceTrackMath.Turn(Math.Atan2(mx - tx, mz - tz));
@@ -998,8 +1001,8 @@ void comportement_1()
                         victoryCamOff = $"set_camera({VictoryCamera}, 0);\n        ";
                     }
                     raphOut = model.TrackPoints.Count;
-                    // (Raph's car, parked by them on the road: the lap of honour pulls up just short of it)
-                    victoryStop = new[] { (int)Math.Round(pr.X * 512), (int)Math.Round(pr.Z * 512) };
+                    // (with no place before them, Raph's car, parked by them on the road: the lap of honour pulls up just short of it)
+                    victoryStop ??= new[] { (int)Math.Round(pr.X * 512), (int)Math.Round(pr.Z * 512) };
                     model.TrackPoints.Add(new SceneTrackPoint(RaceTrackScenes.CubeLocal(bx, model.CubeX), (int)Math.Round(storm.GroundAfter?.Invoke(bx, bz) ?? zw.Y), RaceTrackScenes.CubeLocal(bz, model.CubeY)));
                     // (and the way he runs off to the lighthouse: down the road, the way that goes towards it, out of sight)
                     raphRun = AlongRoad(storm, model, pr.X, pr.Z, LighthouseCells.X, LighthouseCells.Z, 4, 6);

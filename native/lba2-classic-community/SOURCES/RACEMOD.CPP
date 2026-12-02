@@ -1247,6 +1247,7 @@ static int s_walkActor = -1, s_walkAction = 0, s_walkCube = -1, s_walkOut = 0;
 static double s_goalX[WP_GOALS], s_goalZ[WP_GOALS];
 static int s_goalN = 0, s_goalAt = 0, s_goalCube = -1, s_goalTries = 0;
 static double s_walkReach = 800, s_walkLastX = 0, s_walkLastZ = 0;
+static double s_driveReach = 0;   // (the drive's points in the car reached this near, not RACE_DRIVE_REACH: the lap of honour's pull-up -- VictoryNear)
 static U32 s_walkLastAt = 0;
 // (stuck -- no headway for a second against a post, a fence's end, someone in the way: a detour, as a player steps round it -- a quarter
 // turn one way for a while, then the other way for longer, then back on course; reset at each point reached)
@@ -1310,12 +1311,18 @@ static double s_victoryX = 0, s_victoryZ = 0, s_victoryFrom = 0;
 static S32 s_victoryLap = 0;
 static double s_victoryLineX = 0, s_victoryLineZ = 0;
 #define RACE_VICTORY_TURN_OFF 1400.0      // (the pilot this near the line's point by them: off the line to them)
-#define RACE_VICTORY_GAP 1100.0           // (pulled up this far short of Raph's car)
+// (pulled up this far short of the place by them -- victory_lap='s, the story's: where Twinsen walks to talk to them -- the drive to that
+// place ended only this near it, then the brake from the drive's slow last stretch -- RACE_DRIVE_SLOW_KMH: the user, 2026-12-01, "it must
+// stop EXACTLY by them" -- before, 1,100 short of Raph's car and the drive over 900 off it, the car stood up to 2,000 from it)
+#define RACE_VICTORY_GAP 450.0
 static S32 s_victoryNearAt = 0;            // (when the pull-up's drive to its place began: VictoryNear)
 static int s_victoryFresh = 0;              // (the lap of honour's halfway mark seen cleared since the time was beaten)
 #define RACE_VICTORY_SHARE 0.6
 #define RACE_VICTORY_SHORT 1500.0
-#define RACE_VICTORY_REACH 900.0          // (of the place short of Raph's car: braking from there)
+#define RACE_VICTORY_REACH 200.0          // (of the place short of Raph's car: braking from there)
+// (the drive to it is the racewalk's, its point reached within RACE_VICTORY_DRIVE_END -- not the racewalk's own 1,024, which, whichever
+// way the car came, left it standing 1,250-1,390 from Raph's car, headless 2026-12-02 -- then the brake from its slow last stretch)
+#define RACE_VICTORY_DRIVE_END 300.0
 // win_stop=: a won race's end, a cut-scene (WinStopStart): its variable, the stage (1 the car braking, 2 Twinsen out and waiting), what
 // the variable held as the race was won, and since when the stage
 // (the file's key, read again with each track; the stage and the variable watched outlive a track loaded again on the way -- the car
@@ -6977,6 +6984,9 @@ void RaceMod_Lap(S32 x, S32 z) {
                 Message(text);
                 // (victory_lap=: a lap of honour, the pilot at the wheel, then up by the ones who watched -- VictoryFrame)
                 if (s_victoryOn && Comportement == C_BUGGY && !s_online) {
+                    // (no power-up through the lap of honour: on the super jet-pack the car flew on past them and came down somewhere
+                    // else -- the user, 2026-12-01, "check it ends in the same place when the car has the SUPER JETPACK power-up on")
+                    ForgetPowerUps("the lap of honour");
                     s_victory = 1; s_victoryFrom = PlayerProgress(); s_victoryLap = s_laps; s_victoryFresh = 0; s_auto = 1;
                     Log_Info("[racemod] victory_lap: a lap of honour, the pilot driving, then up by (%.0f, %.0f)", s_victoryX, s_victoryZ);
                 }
@@ -8750,8 +8760,9 @@ static void VictoryNear(void) {
     const double to[2] = { s_victoryX + dx * RACE_VICTORY_GAP, s_victoryZ + dz * RACE_VICTORY_GAP };
     s_victory = 3; s_auto = 0; s_victoryNearAt = TimerRefHR;
     RaceMod_Walk(1, to, 0, 0);
+    s_driveReach = RACE_VICTORY_DRIVE_END;
     s_stopX = to[0]; s_stopZ = to[1]; s_stopReach = RACE_VICTORY_REACH; s_stopping = 0; s_stopByVictory = 1;
-    Log_Info("[racemod] victory_lap: off the line to (%.0f, %.0f), %.0f short of Raph's car, and pulled up", to[0], to[1], RACE_VICTORY_GAP);
+    Log_Info("[racemod] victory_lap: off the line to (%.0f, %.0f), %.0f short of the place by them, and pulled up", to[0], to[1], RACE_VICTORY_GAP);
 }
 
 U32 RaceMod_AutoInput(void) {
@@ -8772,7 +8783,7 @@ U32 RaceMod_AutoInput(void) {
     if (s_victory == 3 && s_stopByVictory && s_walkN > 0 && Comportement == C_BUGGY) {
         const T_OBJET *vh = &ListObjet[NUM_PERSO];
         const double vx = vh->Obj.X + CurrentCubeX * 32768.0 - s_stopX, vz = vh->Obj.Z + CurrentCubeY * 32768.0 - s_stopZ;
-        if (vx * vx + vz * vz < s_stopReach * s_stopReach || TimerRefHR - s_victoryNearAt > 8000) {
+        if (vx * vx + vz * vz < s_stopReach * s_stopReach || TimerRefHR - s_victoryNearAt > 12000) {
             Log_Info("[racemod] victory_lap: the drive to the place ended %.0f from it -- pulling up", sqrt(vx * vx + vz * vz));
             s_walkN = 0;
         }
@@ -15628,7 +15639,7 @@ static void WalkBegun(void) {
     s_walkLastX = ListObjet[NUM_PERSO].Obj.X; s_walkLastZ = ListObjet[NUM_PERSO].Obj.Z;
 }
 void RaceMod_Walk(int n, const double *xz, int car, int more) {
-    if (!more) { s_walkN = 0; s_walkAt = 0; s_walkActor = -1; s_walkAction = 0; s_goalN = 0; s_goalAt = 0; }
+    if (!more) { s_walkN = 0; s_walkAt = 0; s_walkActor = -1; s_walkAction = 0; s_goalN = 0; s_goalAt = 0; s_driveReach = 0; }
     WalkBegun();
     for (int k = 0; k < n && s_walkN < RACE_WALK_POINTS; k++) { s_walkX[s_walkN] = xz[2 * k]; s_walkZ[s_walkN] = xz[2 * k + 1]; s_walkN++; }
     s_walkCar = car;
@@ -16109,8 +16120,9 @@ static U32 DriveInput(void) {
     // (reached within RACE_DRIVE_REACH -- or gone by it near enough, it beside or behind the car: at speed the car can't turn tightly
     // enough to come within reach of a point beside it, and drove round and round it -- the lap of honour's pull-up by Raph's car, the
     // user, 2026-11-13, "he got back to the start/finish line then started to drive around in circles")
-    if (away < RACE_DRIVE_REACH || (away < RACE_DRIVE_PASSED && abs(turn) > 1024)) {
-        Log_Info("[racemod] racewalk: the car at point %d (%.0f,%d,%.0f)%s", s_walkAt + 1, wx, (int)hero->Obj.Y, wz, away < RACE_DRIVE_REACH ? "" : ", gone by it");
+    const double reach = s_driveReach > 0 ? s_driveReach : RACE_DRIVE_REACH;
+    if (away < reach || (away < RACE_DRIVE_PASSED && abs(turn) > 1024)) {
+        Log_Info("[racemod] racewalk: the car at point %d (%.0f,%d,%.0f)%s", s_walkAt + 1, wx, (int)hero->Obj.Y, wz, away < reach ? "" : ", gone by it");
         s_walkAt++;
         return go;
     }
@@ -16187,7 +16199,9 @@ S32 RaceMod_Handbrake(void) {
 S32 RaceMod_CarInventory(void) {
     extern int RaceNet_Local(void);
     extern S32 RaceGame_LocalGuest(void);
-    return RaceMod_Active() && Comportement == C_BUGGY && !RaceOn() && !RaceRunning() && !s_online && !s_ghostWatch && !RaceNet_Local() &&
+    // (and once Twinsen has finished the race, though the others are still out on the lap: the phase stays the race's till the scene is
+    // loaded again, so after the Desert's race the inventory's key did nothing in the car until then -- the user, 2026-12-01)
+    return RaceMod_Active() && Comportement == C_BUGGY && ((!RaceOn() && !RaceRunning()) || s_place > 0) && !s_online && !s_ghostWatch && !RaceNet_Local() &&
            !RaceGame_LocalGuest() && !RaceMod_Takeover() && !s_winStop;
 }
 double RaceMod_HandbrakeSteer(S32 on) { return on ? s_hbSteer : 1; }
