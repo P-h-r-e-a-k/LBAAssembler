@@ -202,6 +202,10 @@ internal static partial class RaceTrackStory
         BloopStuckDoor,
         // (Twinsen asks Zoe for his driving gloves once he's been told he needs them -- the user, 2026-11-30)
         TwinsenGlovesZoe,
+        // (the town circuit's marshal in every state after the wheel, and its pit lane's drivers in their cars before the race -- the user,
+        // 2026-12-01: "the race marshal and the drivers waiting in the pit lane have no dialogue": PitTalk)
+        FlickTownEntry, FlickTownReady, FlickTownWon,
+        PitRaph, PitPaul, PitTralu, PitThief, PitLuc,
     }
     private static readonly string[][] ChapterLines =
     {
@@ -1110,6 +1114,86 @@ internal static partial class RaceTrackStory
             "Zoe, ¿has visto mis guantes de conducir? Los necesito para dar una vuelta al circuito.",
             "Zoe, hai visto i miei guanti da guida? Mi servono per fare un giro di pista.",
             "Zoe, viste as minhas luvas de condução? Preciso delas para dar uma volta à pista.",
+        },
+        // (Flick on the town circuit: the car's ready, the entry not paid)
+        new[]
+        {
+            "Your car's ready? Then see Mr. Paul -- he takes the entries. Twenty kashes and you're on the grid.",
+            "Ta voiture est prête ? Alors va voir M. Paul -- c'est lui qui prend les inscriptions. Vingt kashes et tu es sur la grille.",
+            "Dein Auto ist bereit? Dann geh zu Herrn Paul -- er nimmt die Anmeldungen an. Zwanzig Kashes, und du stehst in der Startaufstellung.",
+            "¿Tu coche está listo? Entonces ve a ver al señor Paul, él se encarga de las inscripciones. Veinte kashes y estás en la parrilla.",
+            "La tua macchina è pronta? Allora vai dal signor Paul, è lui che raccoglie le iscrizioni. Venti kashes e sei sulla griglia.",
+            "O teu carro está pronto? Então fala com o senhor Paul -- é ele que recebe as inscrições. Vinte kashes e estás na grelha.",
+        },
+        // (Flick: the entry paid, the race to come)
+        new[]
+        {
+            "Entry paid, car ready: line up on the grid and I'll start you off. Good luck, Twinsen!",
+            "Inscription payée, voiture prête : mets-toi sur la grille et je donnerai le départ. Bonne chance, Twinsen !",
+            "Startgeld bezahlt, Auto bereit: Stell dich in die Startaufstellung, dann gebe ich das Startsignal. Viel Glück, Twinsen!",
+            "Inscripción pagada, coche listo: colócate en la parrilla y daré la salida. ¡Buena suerte, Twinsen!",
+            "Iscrizione pagata, macchina pronta: mettiti sulla griglia e darò il via. Buona fortuna, Twinsen!",
+            "Inscrição paga, carro pronto: põe-te na grelha e eu dou a partida. Boa sorte, Twinsen!",
+        },
+        // (Flick: the race won)
+        new[]
+        {
+            "What a race! The island's winner -- you've earned that trophy, Twinsen.",
+            "Quelle course ! Le vainqueur de l'île -- tu l'as bien mérité, ce trophée, Twinsen.",
+            "Was für ein Rennen! Der Sieger der Insel -- diese Trophäe hast du dir verdient, Twinsen.",
+            "¡Menuda carrera! El ganador de la isla... te has ganado ese trofeo, Twinsen.",
+            "Che gara! Il vincitore dell'isola... quel trofeo te lo sei meritato, Twinsen.",
+            "Que corrida! O vencedor da ilha -- mereceste esse troféu, Twinsen.",
+        },
+        // (the pit lane before the race: Raph)
+        new[]
+        {
+            "Rain or shine, I know every bump on this circuit. Don't expect me to wave you past, Twinsen!",
+            "Pluie ou soleil, je connais chaque bosse de ce circuit. Ne compte pas sur moi pour te laisser passer, Twinsen !",
+            "Ob Regen oder Sonne, ich kenne jede Bodenwelle auf dieser Strecke. Erwarte nicht, dass ich dich vorbeiwinke, Twinsen!",
+            "Llueva o haga sol, conozco cada bache de este circuito. ¡No esperes que te deje pasar, Twinsen!",
+            "Pioggia o sole, conosco ogni dosso di questo circuito. Non aspettarti che ti lasci passare, Twinsen!",
+            "Com chuva ou com sol, conheço cada lomba deste circuito. Não esperes que te deixe passar, Twinsen!",
+        },
+        // (Mr. Paul in his car)
+        new[]
+        {
+            "My car's been tuned all morning. First place is mine, Twinsen -- I set this race up, after all!",
+            "Ma voiture a été réglée toute la matinée. La première place est à moi, Twinsen -- c'est moi qui ai organisé cette course, après tout !",
+            "Mein Auto wurde den ganzen Morgen eingestellt. Der erste Platz gehört mir, Twinsen -- schließlich habe ich dieses Rennen organisiert!",
+            "Han puesto a punto mi coche toda la mañana. El primer puesto es mío, Twinsen... ¡al fin y al cabo, yo organicé esta carrera!",
+            "La mia macchina è stata messa a punto tutta la mattina. Il primo posto è mio, Twinsen... dopotutto, questa gara l'ho organizzata io!",
+            "O meu carro esteve a ser afinado a manhã toda. O primeiro lugar é meu, Twinsen -- afinal, fui eu que organizei esta corrida!",
+        },
+        // (the Tralu in its car)
+        new[]
+        {
+            "Grrr... Tralu fast. Tralu very fast. You see.",
+            "Grrr... Tralu rapide. Tralu très rapide. Toi voir.",
+            "Grrr... Tralu schnell. Tralu sehr schnell. Du sehen.",
+            "Grrr... Tralu rápido. Tralu muy rápido. Tú ver.",
+            "Grrr... Tralu veloce. Tralu molto veloce. Tu vedere.",
+            "Grrr... Tralu rápido. Tralu muito rápido. Tu ver.",
+        },
+        // (the thief in his car)
+        new[]
+        {
+            "No hard feelings about the gloves, eh? Out here we're just two drivers. May the best one win.",
+            "Sans rancune pour les gants, hein ? Ici, on n'est que deux pilotes. Que le meilleur gagne.",
+            "Nichts für ungut wegen der Handschuhe, ja? Hier draußen sind wir nur zwei Fahrer. Möge der Bessere gewinnen.",
+            "Sin rencores por lo de los guantes, ¿eh? Aquí solo somos dos pilotos. Que gane el mejor.",
+            "Nessun rancore per i guanti, eh? Qui siamo solo due piloti. Che vinca il migliore.",
+            "Sem ressentimentos por causa das luvas, hã? Aqui somos só dois pilotos. Que ganhe o melhor.",
+        },
+        // (Luc in his car)
+        new[]
+        {
+            "The Tavern's back in business, and I'm racing for it! Every lap I lead is a round on the house.",
+            "La Taverne a rouvert, et je cours pour elle ! Chaque tour en tête, c'est une tournée offerte.",
+            "Die Taverne hat wieder geöffnet, und ich fahre für sie! Jede Runde in Führung ist eine Runde aufs Haus.",
+            "¡La Taberna vuelve a abrir y corro por ella! Cada vuelta que lidere es una ronda gratis.",
+            "La Taverna ha riaperto e corro per lei! Ogni giro in testa è un giro offerto dalla casa.",
+            "A Taberna voltou a abrir e corro por ela! Cada volta na frente é uma rodada por conta da casa.",
         },
     };
 
@@ -3042,6 +3126,48 @@ void comportement_2()
             }}", "the storm track's");
     }
 
+    // The town circuit's pit lane: its drivers wait in their cars (the race-track mode's parked opponents, the town circuit's start scene)
+    // -- each says a word of its own when Twinsen walks up. Only before the race: once it's won the race-track mode puts the cars away
+    // (headless, 2026-12-02: every one at y -20000). The cars' own scripts, not Talker's: out of their chapter they must stay, not suicide
+    // (the race needs them).
+    private static readonly (string Name, ChapterLine Line)[] PitDrivers =
+    {
+        ("Raph", ChapterLine.PitRaph), ("Mr. Paul", ChapterLine.PitPaul), ("The Tralu", ChapterLine.PitTralu), ("The thief", ChapterLine.PitThief),
+        ("Luc", ChapterLine.PitLuc),
+    };
+    private static void PitTalk(StoryParts p)
+    {
+        var scene = p.TownScenes.StartScene;
+        if (scene < 0) { p.Log.Add("the town circuit's pit lane drivers' words left out: no start scene"); return; }
+        var cars = PitDrivers.Select(d => (d, Actor: p.TownScenes.Drivers.FirstOrDefault(x => x.Driver.Name == d.Name).Actors is { } a && a.TryGetValue(scene, out var i) ? i : -1))
+            .Where(c => c.Actor > 0).ToList();
+        if (cars.Count == 0) { p.Log.Add("the town circuit's pit lane drivers' words left out: no drivers' cars in its start scene"); return; }
+        p.Edit(scene, $"the town circuit's pit lane: {string.Join(", ", cars.Select(c => c.d.Name))} each a word from their cars before the race", _ => scripts =>
+        {
+            foreach (var (d, actor) in cars)
+            {
+                var life = scripts.GetText(actor, ScriptKind.Life);
+                if (life.Contains("comportement_1", StringComparison.Ordinal)) { p.Log.Add($"{d.Name}'s car (actor {actor}) has a script of its own already: no word given"); continue; }
+                scripts.SetText(actor, ScriptKind.Life, $@"void comportement_0()
+{{
+    set_comportement(comportement_1);
+}}
+
+void comportement_1()
+{{
+    swif (1 == action())
+    {{
+        if (1300 > distance(0) && {Driving} != comportement_hero() && 1 < chapter())
+        {{
+            message({p.Say(d.Line)});
+        }}
+    }}
+}}
+");
+            }
+        });
+    }
+
     // A talker at the flag marshal's place by a track's start line (the race-track mode draws her there: RACEMOD.CPP marshal=)
     private static void Marshal(StoryParts p, RaceTrackReport track, string when, string talk, string which)
     {
@@ -4435,10 +4561,23 @@ stop();
     // The Esmer herald beside the line: the Two Worlds Cup, and the magic slate (item 28); Mr. Paul: six cars; and Flick at her place.
     private static void StartLine(StoryParts p)
     {
-        Marshal(p, p.Town, "2 == chapter()", $@"            if ({WheelFitted} > var_game({QLucCar}))
+        Marshal(p, p.Town, "1 < chapter()", $@"            if ({WheelFitted} > var_game({QLucCar}))
             {{
                 message({p.Say(ChapterLine.FlickTown)});
+            }}
+            else if (0 < var_game({WonVar}))
+            {{
+                message({p.Say(ChapterLine.FlickTownWon)});
+            }}
+            else if (0 == var_game({EntryPaid}))
+            {{
+                message({p.Say(ChapterLine.FlickTownEntry)});
+            }}
+            else
+            {{
+                message({p.Say(ChapterLine.FlickTownReady)});
             }}", "the town circuit's");
+        PitTalk(p);
         if (p.TownScenes.StartScene < 0 || p.Town.StartLine.Count == 0) { p.Log.Add("the herald and Mr. Paul at the town circuit's start line left out: no start scene"); return; }
         var herald = Copy(p.Originals, AliensScene, Alien);
         var paul = Copy(p.Originals, PaulHouse, PaulActor);
