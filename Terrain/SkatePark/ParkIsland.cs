@@ -24,7 +24,7 @@ internal static class ParkIsland
     private const int OutsideScene = 99, MineMusicScene = 100, MineEntrance = 122, Temple = 117, SecondRoom = 100, TempleWay = 112;
     // where the second room's door left Twinsen in the entrance, and the room before the temple's left him in the temple
     private static readonly int[] EntranceArrival = { 14848, 2048, 9216 }, TempleArrival = { 6144, 768, 11776 };
-    private const int Side = 32768, Edge = 512, Near = 512, Far = Side - 1024, ZoneTop = 32000;
+    private const int Side = 32768, Edge = 512, Near = 512, Far = Side - 1024, ZoneTop = 32000, NoBoxTop = -32000;
 
     public static int SceneOf(double x) => x < 64 ? West : East;
 
@@ -44,10 +44,23 @@ internal static class ParkIsland
         var design = ParkDesign.Build();
         var terrain = ParkTerrain.Build(gameDirectory, design, palette.Palette, IleFile);
         log.AddRange(terrain.Log);
+        // (the big pieces -- milestone 4.2: ParkModels -- island objects in the east cube, their textures on the object atlas)
+        var models = ParkModels.Build(terrain.Island.ObjectTexture, palette.Palette);
+        log.AddRange(models.Log);
+        var bodies = new List<byte[]> { RaceTrackPipes.Write(new List<Vector3> { Vector3.Zero }, new List<LbaBodyStudio.Face>(), lit: false) };
+        var entryOf = new Dictionary<LbaBodyStudio.Body, int>(ReferenceEqualityComparer.Instance);
+        var eastCube = terrain.Island.CubeAt(ParkDesign.CubeX0 + 1, ParkDesign.CubeZ0)!;
+        foreach (var piece in models.Pieces)
+        {
+            if (!entryOf.TryGetValue(piece.Body, out var entry)) { entry = entryOf[piece.Body] = bodies.Count; bodies.Add(piece.Body.Write()); }
+            var decor = IslandDecors.Blank(entry, piece.X, piece.Y, piece.Z, piece.Beta);
+            (decor.XMin, decor.XMax, decor.ZMin, decor.ZMax, decor.YMin, decor.YMax) = (piece.XMin, piece.XMax, piece.ZMin, piece.ZMax, piece.YMin, NoBoxTop);
+            eastCube.Decors.Add(decor);
+        }
+        terrain.Island.ObjectPages.Clear();
         var ilePath = Path.Combine(gameDirectory, IleFile);
         terrain.Island.Save(ilePath);
         if (File.Exists(ilePath + ".bak")) File.Delete(ilePath + ".bak");
-        var bodies = new List<byte[]> { RaceTrackPipes.Write(new List<Vector3> { Vector3.Zero }, new List<LbaBodyStudio.Face>(), lit: false) };
         File.WriteAllBytes(Path.Combine(gameDirectory, OblFile), PolarIsland.Hqr(bodies));
         var ress = HqrFile.Parse(File.ReadAllBytes(ressPath));
         var paletteEntry = ress.Count;
@@ -136,7 +149,8 @@ internal static class ParkIsland
         File.WriteAllBytes(scenePath, scenes.ToBytes());
 
         // ---- the skate engine's park
-        File.WriteAllText(Path.Combine(gameDirectory, "SKATEPARK.TXT"), $"# the Wannies' mine skate park (LBA Assembler, Terrain/SkatePark)\nskate_park={West} {East}\n");
+        File.WriteAllText(Path.Combine(gameDirectory, "SKATEPARK.TXT"), $"# the Wannies' mine skate park (LBA Assembler, Terrain/SkatePark)\nskate_park={West} {East}\n" +
+            string.Concat(models.SkateLines.Select(l => l + "\n")));
         log.Add($"the skate park: scenes {West} (the street side) and {East} (the Pit), island {IslandByte} on {IleFile}; the mine's entrance ({MineEntrance}) " +
                 $"leads in at the lift landing, the temple ({Temple}) at the temple landing; SKATEPARK.TXT");
         return log;

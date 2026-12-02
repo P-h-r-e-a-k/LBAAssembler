@@ -12,7 +12,7 @@ internal static class ParkTerrain
 {
     public const string LookIsland = "PLATFORM";
     // the sky plane well over the cliffs (black: ParkPalette.Sky), the light on flat ground (SnowTerrain's), the black fog's start and end
-    private const int SkyHeight = 20000, NormalLight = 12, StartZFog = 14000, ClipZFar = 32000;
+    private const int SkyHeight = 20000, NormalLight = 12, StartZFog = 14000, ClipZFar = 32000, SunAlpha = 640;
     private const double SlopeLight = 0.8;
     private const int Variants = 4;
 
@@ -29,6 +29,9 @@ internal static class ParkTerrain
         {
             var cube = island.CubeAt(cx, cz)!;
             cube.Info = (int[])settings.Info.Clone();
+            // (the sun high, the cave's lamps over it: the models' faces lit as the ground is -- the source cube's low sun from one side lit
+            // the vert ramp's walls and left its floor dark, 2026-12-02; the ground's own light is made level on the flat anyway, below)
+            cube.AlphaLight = SunAlpha;
             cube.Info[IslandCube.InfoNbDecors] = 0;
             cube.Info[IslandCube.InfoSkyY] = SkyHeight;
             cube.Info[IslandCube.InfoStartZFog] = StartZFog; cube.Info[IslandCube.InfoClipZFar] = ClipZFar;
@@ -72,6 +75,7 @@ internal static class ParkTerrain
                 cube.SetPolygon(gx % 64, gz % 64, half, island.WithGroundTexture(p.With(bank: Land.Bank, texFlag: Land.TexFlag, polyFlag: Land.PolyFlag, sampleStep: Land.SampleStep, codeJeu: 0), page, index).Raw);
             }
         }
+        log.Add($"the park's sun: alpha {island.CubeAt(cubes[0].X, cubes[0].Z)!.AlphaLight} (was {settings.AlphaLight}), beta {settings.BetaLight}");
         log.Add("the park's ground: " + string.Join(", ", counts.OrderByDescending(k => k.Value).Select(k => $"{k.Value} {k.Key}")) + $"; {pages.Place.Count} tiles on {pages.Count} page(s), at most {most} texture definitions in a cube");
 
         var bake = BakeOptions.For(island.CubeAt(cubes[0].X, cubes[0].Z)!);

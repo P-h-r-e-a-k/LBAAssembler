@@ -23,6 +23,10 @@ internal sealed class ParkDesign
     public const double CliffTop = Upper + 2600, RimTop = Floor + 1400;
 
     public enum Kind { Rock, Concrete, Smooth, Deck, Lava, Gravel, Steps }
+    // the ground under a vert wall, a cell at a time out from its line: under the model's circle (2,048 round, its foot 4 cells out)
+    private static readonly double[] UnderVert = { 1000, 420, 100, -150, -UnderFlat };
+    // (and under its flat: the model's own floor slab on it, the ground kept a little below -- level with it, the two flickered in turn)
+    public const double UnderFlat = 60;
 
     // heights at each vertex (Width + 1 by Depth + 1), each cell's kind
     public readonly double[,] Heights = new double[Width + 1, Depth + 1];
@@ -124,13 +128,19 @@ internal sealed class ParkDesign
             if (In(DeckSouth, x, z) && !In(Deck, x, z) && x < DeckSouth.X0 + 1) return Lerp(Floor, Upper, x - DeckSouth.X0);
             return Upper;
         }
-        // the vert ramp: a quarter-pipe each side of its flat, 4 m to its coping, a deck behind each
+        // the vert ramp: a quarter-pipe each side of its flat, 4 m to its coping, a deck behind each -- its walls the models'
+        // (ParkModels: a circle of 4 cells and an upright part); the ground under them kept under the curve all the way, the straight
+        // line between two of its points short of the curve's bulge (else it shows through the model), the wall's line itself well
+        // down: the upright part and the deck over it hide the steep step up to the deck behind
         if (In(VertRamp, x, z))
         {
-            const double R = 4;
-            if (z < VertRamp.Z0 + R) return Floor + Vert * (1 - Math.Sqrt(Math.Max(0, 1 - Math.Pow((VertRamp.Z0 + R - z) / R, 2))));
-            if (z > VertRamp.Z1 - R) return Floor + Vert * (1 - Math.Sqrt(Math.Max(0, 1 - Math.Pow((z - (VertRamp.Z1 - R)) / R, 2))));
-            return Floor;
+            var d = Math.Min(z - VertRamp.Z0, VertRamp.Z1 - z);
+            if (d < UnderVert.Length - 1)
+            {
+                var i = (int)Math.Floor(d);
+                return Floor + Lerp(UnderVert[i], UnderVert[i + 1], d - i);
+            }
+            return Floor - UnderFlat;
         }
         if (In((VertRamp.X0, VertRamp.Z0 - 2, VertRamp.X1, VertRamp.Z0), x, z) || In((VertRamp.X0, VertRamp.Z1, VertRamp.X1, VertRamp.Z1 + 1.5), x, z))
             return Floor + Vert;

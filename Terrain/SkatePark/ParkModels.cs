@@ -1,0 +1,231 @@
+using System.Numerics;
+using LbaBodyStudio;
+using LBAAssembler.Terrain.Polar;
+using LBAAssembler.Terrain.Snow;
+
+namespace LBAAssembler.Terrain.SkatePark;
+
+// The park's big pieces as island objects (milestone 4.2 -- E:/dump/TEMP/nov30/skate/M4_park_spec.md), each with the skate engine's shape
+// built from the same numbers (RACESKATE.CPP: the models collide with nothing, the physics reads only the shapes). Retail-quality scenery
+// (the user, 2026-11-30: "make sure ... it's all modelled to a high degree of quality, the same as the retail game, using lots of normals"):
+// Gouraud-lit textured polygons (type 10) in the park's own textures on the island's object atlas, smooth shared normals round the curves,
+// own corners on the edges; a round steel coping.
+//   - The vert ramp (ParkDesign.VertRamp, the Pit's east side, its axis east-west): two quarter-pipes facing each other across its flat,
+//     each a circle of VertRadius up from the floor to vertical, VertStraight upright to its coping (ParkDesign.Vert over the floor in all),
+//     a deck DeckDepth deep behind each; four segments of a wall along its length, the ends closed by side panels.
+internal static class ParkModels
+{
+    // the walls' circle and their upright part over it (together ParkDesign.Vert), the decks behind them, a segment's length (4 make
+    // the ramp's 28 cells), the facets round the circle (one every 0.1 m), the coping's radius and sides
+    public const float VertRadius = 2048, VertStraight = (float)ParkDesign.Vert - VertRadius, DeckDepth = 1024, Segment = 3584;
+    private const int Facets = 30, CopingSides = 10;
+    private const float CopingRadius = 46;
+    // world units a texel (a 32-texel tile = 640 units, nearly a metre of concrete or boards)
+    private const float TexelUnits = 20;
+    // the deck's planks, the ramp's smooth concrete, the side panels' (the concrete slabs')
+    private enum Tex { Smooth, Planks, Panel }
+    private const int NoBoxTop = -32000;
+
+    public sealed record Piece(string Name, Body Body, int X, int Y, int Z, int Beta, int XMin, int XMax, int ZMin, int ZMax, int YMin);
+    public sealed record Built(List<Piece> Pieces, List<string> SkateLines, List<string> Log);
+
+    // The object atlas's tiles (page 0 of the island's object textures: `objectTexture`, cleared) and the pieces of the park's east cube
+    public static Built Build(byte[] objectTexture, byte[] palette)
+    {
+        var log = new List<string>();
+        var pages = new PolarTextures.Pages(objectTexture, PolarTextures.Colours.AsTheyAre(palette), 1);
+        var place = new Dictionary<Tex, (int X, int Y)>();
+        foreach (var (tex, kind) in new[] { (Tex.Smooth, ParkDesign.Kind.Smooth), (Tex.Planks, ParkDesign.Kind.Deck), (Tex.Panel, ParkDesign.Kind.Concrete) })
+        {
+            if (!pages.Add(tex, ParkTiles.Tile(kind, 1, palette), PolarTextures.TileSize, PolarTextures.TileSize)) throw new InvalidOperationException("the park's object atlas is full");
+            var p = pages.Place[tex];
+            place[tex] = (p.X, p.Y);
+        }
+        var steel = SnowColour.Nearest(palette, 128, 130, 134);
+        var pieces = new List<Piece>();
+        var lines = new List<string>();
+
+        // ---- the vert ramp: the east cube's own coordinates (its cells from x 64)
+        var r = ParkDesign.VertRamp;
+        float x0 = (float)((r.X0 - 64) * 512), x1 = (float)((r.X1 - 64) * 512), north = (float)(r.Z0 * 512), south = (float)(r.Z1 * 512);
+        var floor = (float)ParkDesign.Floor;
+        var segments = (int)Math.Round((x1 - x0) / Segment);
+        var bodies = new Dictionary<int, Body>();
+        Body Wall(int caps) => bodies.TryGetValue(caps, out var b) ? b : bodies[caps] = VertWall(place, steel, caps);
+        for (var i = 0; i < segments; i++)
+        {
+            var cx = x0 + Segment * (i + 0.5f);
+            // (caps: 1 a side panel at the segment's -x end, 2 at its +x; the south wall turned round, its -x the world's +x)
+            int westEnd = i == 0 ? 1 : 0, eastEnd = i == segments - 1 ? 2 : 0;
+            pieces.Add(Place($"the vert ramp's north wall, segment {i + 1}", Wall(westEnd | eastEnd), cx, floor, north, 0));
+            pieces.Add(Place($"the vert ramp's south wall, segment {i + 1}", Wall((i == 0 ? 2 : 0) | (i == segments - 1 ? 1 : 0)), cx, floor, south, 2048));
+        }
+        // (its flat: slabs of the model's own, the ground sunk under them -- ParkDesign.UnderFlat; two a segment across the flat)
+        float flat0 = north + VertRadius, flat1 = south - VertRadius, slabDepth = (flat1 - flat0) / 2;
+        var slab = Slab(place, Segment, slabDepth);
+        for (var i = 0; i < segments; i++)
+            for (var j = 0; j < 2; j++)
+                pieces.Add(Place($"the vert ramp's flat, slab {i * 2 + j + 1}", slab, x0 + Segment * (i + 0.5f), floor, flat0 + slabDepth * (j + 0.5f), 0));
+        var top = floor + (float)ParkDesign.Vert;
+        lines.Add($"skate_scene={ParkIsland.East}");
+        lines.Add($"skate_quarter={(x0 + x1) / 2:0} {north:0} {top:0} {x1 - x0:0} 0 {VertRadius:0} {VertStraight:0} {DeckDepth:0}");
+        lines.Add($"skate_quarter={(x0 + x1) / 2:0} {south:0} {top:0} {x1 - x0:0} 2048 {VertRadius:0} {VertStraight:0} {DeckDepth:0}");
+        lines.Add($"skate_floor={x0:0} {north + VertRadius:0} {x1:0} {south - VertRadius:0} {floor:0}");
+        lines.Add($"skate_rail={x0:0} {top:0} {north:0} {x1:0} {top:0} {north:0} 2");
+        lines.Add($"skate_rail={x0:0} {top:0} {south:0} {x1:0} {top:0} {south:0} 2");
+        log.Add($"the vert ramp: {segments} segments a wall ({bodies.Count} bodies: {string.Join(", ", bodies.Values.Select(b => $"{b.Vertices.Count} points, {b.Faces.Count} faces"))}), " +
+                $"coping {top:0} high (the floor {floor:0}: a circle of {VertRadius:0} and {VertStraight:0} upright), decks {DeckDepth:0} deep");
+        return new Built(pieces, lines, log);
+    }
+
+    private static Piece Place(string name, Body body, float x, float y, float z, int beta)
+    {
+        // (its box from its points turned as the decor turns it: x across, z along the facing -- (sin, cos) of beta is its +z)
+        var a = beta * MathF.PI * 2 / 4096;
+        float c = MathF.Cos(a), s = MathF.Sin(a);
+        var world = body.Vertices.Select(v => new Vector2(x + v.X * c + v.Z * s, z - v.X * s + v.Z * c)).ToList();
+        return new Piece(name, body, (int)MathF.Round(x), (int)MathF.Round(y), (int)MathF.Round(z), beta,
+            (int)MathF.Floor(world.Min(p => p.X)), (int)MathF.Ceiling(world.Max(p => p.X)), (int)MathF.Floor(world.Min(p => p.Y)), (int)MathF.Ceiling(world.Max(p => p.Y)),
+            (int)MathF.Floor(y));
+    }
+
+    // A mesh of textured and plain faces, each wound to face the way it's meant to (the engine: (p1 - p0) x (p2 - p0) out)
+    private sealed class Mesh
+    {
+        public readonly List<Vector3> Points = new();
+        public readonly List<Face> Faces = new();
+        public readonly List<uint> Textures = new();
+        private readonly Dictionary<Tex, int> handles = new();
+        private readonly Dictionary<Tex, (int X, int Y)> place;
+        public Mesh(Dictionary<Tex, (int X, int Y)> place) { this.place = place; }
+
+        public int P(Vector3 v) { Points.Add(v); return Points.Count - 1; }
+
+        // a face over points (ids) with each corner's texture coordinates in world units (u, v), facing `normal`
+        public void Textured(int[] ids, (float U, float V)[] uv, Tex tex, Vector3 normal)
+        {
+            if (!handles.TryGetValue(tex, out var handle))
+            {
+                var (tx, ty) = place[tex];
+                handle = handles[tex] = Textures.Count;
+                Textures.Add(0x1F1F0000u | (uint)(ty * 256 + tx));
+            }
+            // (each corner's texel, 8.8 fixed: kept within the page's 256 by the smallest of each axis made the first tile's)
+            float u0 = uv.Min(t => t.U), v0 = uv.Min(t => t.V);
+            float ou = MathF.Floor(u0 / TexelUnits / 32) * 32, ov = MathF.Floor(v0 / TexelUnits / 32) * 32;
+            var coords = uv.SelectMany(t => new[] { (int)MathF.Round((t.U / TexelUnits - ou) * 256), (int)MathF.Round((t.V / TexelUnits - ov) * 256) }).ToArray();
+            Add(new Face(ids, 0, Texture: new FaceTexture(handle, coords)), normal);
+        }
+
+        public void Plain(int[] ids, int colour, Vector3 normal) => Add(new Face(ids, colour), normal);
+
+        private void Add(Face f, Vector3 normal)
+        {
+            var p = f.Points.Select(i => Points[i]).ToArray();
+            var n = Vector3.Cross(p[1] - p[0], p[2] - p[0]);
+            if (Vector3.Dot(n, normal) < 0)
+            {
+                var uv = f.Texture?.UV;
+                f = f with
+                {
+                    Points = f.Points.Reverse().ToArray(),
+                    Texture = uv is null ? null : f.Texture! with { UV = Enumerable.Range(0, f.Points.Length).Reverse().SelectMany(i => new[] { uv[i * 2], uv[i * 2 + 1] }).ToArray() },
+                };
+            }
+            Faces.Add(f);
+        }
+
+        public Body Body()
+        {
+            var header = new byte[96];
+            header[0] = 0x10;
+            return new Body
+            {
+                Game = 2, Static = true, Lit = true, Header = header, Vertices = Points,
+                Bones = new List<Bone> { new(0, Points.Count, 0, -1, new byte[8]) },
+                Faces = Faces, Textures = Textures.ToArray(),
+            };
+        }
+    }
+
+    // A flat slab of smooth concrete, `w` across (x) and `d` deep (z) round its middle, its top at y 0: quads of a cell or so each
+    private static Body Slab(Dictionary<Tex, (int X, int Y)> place, float w, float d)
+    {
+        var m = new Mesh(place);
+        int nx = (int)MathF.Ceiling(w / 900), nz = (int)MathF.Ceiling(d / 900);
+        var ids = new int[nx + 1, nz + 1];
+        for (var i = 0; i <= nx; i++)
+            for (var j = 0; j <= nz; j++)
+                ids[i, j] = m.P(new(-w / 2 + w * i / nx, 0, -d / 2 + d * j / nz));
+        for (var i = 0; i < nx; i++)
+            for (var j = 0; j < nz; j++)
+            {
+                float u0 = w * i / nx, u1 = w * (i + 1) / nx, v0 = d * j / nz, v1 = d * (j + 1) / nz;
+                m.Textured(new[] { ids[i, j], ids[i + 1, j], ids[i + 1, j + 1], ids[i, j + 1] }, new[] { (u0, v0), (u1, v0), (u1, v1), (u0, v1) }, Tex.Smooth, Vector3.UnitY);
+            }
+        return m.Body();
+    }
+
+    // One segment of a vert wall, its own frame: x across (-Segment/2 .. +Segment/2), y up from the floor, z out from the wall's line
+    // (z 0: the upright part and the coping) towards the flat it faces (+z); the deck behind it to z -DeckDepth. `caps`: side panels at
+    // its -x end (1), its +x end (2).
+    private static Body VertWall(Dictionary<Tex, (int X, int Y)> place, int steel, int caps)
+    {
+        var m = new Mesh(place);
+        float h = Segment / 2, R = VertRadius, top = R + VertStraight;
+        // the riding surface: round the circle from the floor (z R) up to vertical (z 0, y R), then straight up to the coping -- one row
+        // of points at each end of the segment, shared by the facets either side of it (smooth); u along the wall, v up its face
+        var profile = new List<(float Z, float Y, Vector3 N, float S)>();
+        for (var k = 0; k <= Facets; k++)
+        {
+            var t = MathF.PI / 2 * k / Facets;
+            profile.Add((R - R * MathF.Sin(t), R - R * MathF.Cos(t), new Vector3(0, MathF.Cos(t), MathF.Sin(t)), R * t));
+        }
+        profile.Add((0, top, Vector3.UnitZ, R * MathF.PI / 2 + VertStraight));
+        var left = profile.Select(p => m.P(new Vector3(-h, p.Y, p.Z))).ToArray();
+        var right = profile.Select(p => m.P(new Vector3(h, p.Y, p.Z))).ToArray();
+        for (var k = 0; k + 1 < profile.Count; k++)
+        {
+            var n = Vector3.Normalize(profile[k].N + profile[k + 1].N);
+            m.Textured(new[] { left[k], right[k], right[k + 1], left[k + 1] },
+                new[] { (0f, profile[k].S), (Segment, profile[k].S), (Segment, profile[k + 1].S), (0f, profile[k + 1].S) }, Tex.Smooth, n);
+        }
+        // the deck: its boards from the coping back, its own corners (a crisp edge at the back)
+        {
+            float z0 = -DeckDepth, z1 = -CopingRadius * 0.6f;
+            var ids = new[] { m.P(new(-h, top, z0)), m.P(new(h, top, z0)), m.P(new(h, top, z1)), m.P(new(-h, top, z1)) };
+            m.Textured(ids, new[] { (0f, 0f), (Segment, 0f), (Segment, z1 - z0), (0f, z1 - z0) }, Tex.Planks, Vector3.UnitY);
+            // (its back, down to the floor: the panel the pit's far side sees)
+            var back = new[] { m.P(new(-h, 0, z0)), m.P(new(h, 0, z0)), m.P(new(h, top, z0)), m.P(new(-h, top, z0)) };
+            m.Textured(back, new[] { (0f, 0f), (Segment, 0f), (Segment, top), (0f, top) }, Tex.Panel, -Vector3.UnitZ);
+        }
+        // the coping: a steel pipe along the top edge, a third of it proud of the face, a little over the deck
+        {
+            float cz = -CopingRadius * 0.35f, cy = top + CopingRadius * 0.25f;
+            var a = new int[CopingSides]; var b = new int[CopingSides];
+            for (var k = 0; k < CopingSides; k++)
+            {
+                var t = MathF.PI * 2 * k / CopingSides;
+                a[k] = m.P(new(-h, cy + CopingRadius * MathF.Sin(t), cz + CopingRadius * MathF.Cos(t)));
+                b[k] = m.P(new(h, cy + CopingRadius * MathF.Sin(t), cz + CopingRadius * MathF.Cos(t)));
+            }
+            for (var k = 0; k < CopingSides; k++)
+            {
+                int k1 = (k + 1) % CopingSides;
+                var t = MathF.PI * 2 * (k + 0.5f) / CopingSides;
+                m.Plain(new[] { a[k], b[k], b[k1], a[k1] }, steel, new Vector3(0, MathF.Sin(t), MathF.Cos(t)));
+            }
+        }
+        // the side panels: the wall's profile filled, from the floor under the deck's back
+        foreach (var (bit, x, n) in new[] { (1, -h, -Vector3.UnitX), (2, h, Vector3.UnitX) })
+        {
+            if ((caps & bit) == 0) continue;
+            var chain = profile.Select(p => (Z: p.Z, Y: p.Y)).Append((Z: -DeckDepth, Y: top)).ToList();
+            var corner = m.P(new(x, 0, -DeckDepth));
+            var ids = chain.Select(p => m.P(new(x, p.Y, p.Z))).ToArray();
+            for (var k = 0; k + 1 < ids.Length; k++)
+                m.Textured(new[] { corner, ids[k], ids[k + 1] }, new[] { (DeckDepth, 0f), (chain[k].Z + DeckDepth, chain[k].Y), (chain[k + 1].Z + DeckDepth, chain[k + 1].Y) }, Tex.Panel, n);
+        }
+        return m.Body();
+    }
+}
