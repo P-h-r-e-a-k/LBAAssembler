@@ -70,6 +70,8 @@ internal static partial class RaceTrackStory
         yield return Line(AltSea, SeaFerry, Citadel.CitadelProps.CarFerry, Citadel.CitadelProps.FerryDeck);
         yield return Line(AltDesertQuay, DesertFerry, Citadel.CitadelProps.CarFerryTall, Citadel.CitadelProps.FerryDeckTall, Citadel.CitadelProps.FerryRampTall - Citadel.CitadelProps.FerryRamp);
         yield return Line(AltSeaBack, SeaBackFerry, Citadel.CitadelProps.CarFerry, Citadel.CitadelProps.FerryDeck);
+        // (and the giant taxi's, Otringal's harbour and Celebration Island: RaceTrackStory.GiantTaxi)
+        foreach (var line in GiantTaxiLines()) yield return line;
     }
 
     private const int AltQuay = 197, AltSea = 198, AltDesertQuay = 199, AltSeaBack = 200;

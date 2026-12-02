@@ -122,6 +122,25 @@ internal static partial class RaceTrackStory
             "Il vincitore della Coppa? La corsa la paga la Coppa, campione. Si va all'isola della Celebrazione: sali.",
             "O vencedor da Taça? A Taça paga a tua viagem, campeão. Ilha da Celebração, então -- entra.",
         },
+        // (the giant taxi, the car's way too -- L26, RaceTrackStory.GiantTaxi: the driver sends the Cup's winner to it; and its lift-off)
+        new[]
+        {
+            "The Cup's winner -- and your car too? Then it's the big taxi you want, moored at the end of the jetty. Drive her aboard, champ: the Cup pays.",
+            "Le vainqueur de la Coupe -- et ta voiture avec ? Alors c'est le grand taxi qu'il te faut, amarré au bout de la jetée. Monte à bord avec elle, champion : c'est la Coupe qui paie.",
+            "Der Sieger des Pokals -- und dein Auto auch? Dann brauchst du das große Taxi, am Ende des Stegs festgemacht. Fahr damit an Bord, Champion: Der Pokal zahlt.",
+            "¿El ganador de la Copa, y con su coche? Entonces lo que quieres es el taxi grande, amarrado al final del muelle. Sube a bordo con el coche, campeón: paga la Copa.",
+            "Il vincitore della Coppa -- e anche la macchina? Allora ti serve il taxi grande, ormeggiato in fondo al molo. Salici sopra con la macchina, campione: paga la Coppa.",
+            "O vencedor da Taça -- e com o carro? Então é o táxi grande que queres, atracado ao fundo do cais. Entra a bordo com ele, campeão: a Taça paga.",
+        },
+        new[]
+        {
+            "The ramps fold up, the balloon swells, and the giant taxi lifts you and your car into the sky, bound for Celebration Island.",
+            "Les rampes se replient, le ballon se gonfle, et le taxi géant vous emporte dans le ciel, toi et ta voiture, en route pour l'île de la Célébration.",
+            "Die Rampen klappen hoch, der Ballon bläht sich auf, und das Riesentaxi trägt dich samt Auto in den Himmel -- Kurs auf die Insel der Feierlichkeiten.",
+            "Las rampas se pliegan, el globo se hincha, y el taxi gigante os eleva al cielo a ti y a tu coche, rumbo a la isla de la Celebración.",
+            "Le rampe si ripiegano, il pallone si gonfia, e il taxi gigante porta in cielo te e la tua macchina, diretto all'isola della Celebrazione.",
+            "As rampas dobram-se, o balão enche, e o táxi gigante leva-te a ti e ao teu carro pelos céus, a caminho da Ilha da Celebração.",
+        },
     };
     private static readonly string[][] DesertFerryLines =
     {
@@ -206,19 +225,16 @@ internal static partial class RaceTrackStory
             });
             var taxi = AddIslandTexts(gameDirectory, RaceTrackIsland.Otringal.IslandByte, OtringalTaxiLines, log, "Otringal's harbour taxi");
             if (taxi >= 0)
-                Edit(OtringalHarbour, "the harbour taxi: the Cup's winner flown to Celebration Island free, inc_chapter (in Johnny Rocket's place); before that the Cup's cabs stay parked", _ => scripts =>
+                Edit(OtringalHarbour, "the harbour taxi: the Cup's winner sent to the giant taxi with his car (RaceTrackStory.GiantTaxi); before that the Cup's cabs stay parked", _ => scripts =>
                 {
                     var driver = ActorWith(scripts, "set_var_cube(2, 95)");
                     var life = scripts.GetText(driver, ScriptKind.Life);
                     scripts.SetText(driver, ScriptKind.Life, AtStart(life, "comportement_3", $@"    if (21 == l_track() && 5 == chapter() && {FeeTold} <= var_game({QFee}) && {FeeDone} > var_game({QFee}))
     {{
-        message({taxi + 1});
-        set_var_game({QFee}, {FeeDone});
-        inc_chapter();
+        message({taxi + 2});
+        restore_l_track();
         set_var_cube(0, 0);
-        set_var_cube(2, 95);
-        set_track(label_30);
-        set_comportement(comportement_4);
+        set_comportement(comportement_1);
         return;
     }}
     if (21 == l_track() && 6 > chapter())
@@ -231,6 +247,14 @@ internal static partial class RaceTrackStory
     }}
 "));
                 });
+            // (the giant taxi: moored at the harbour's jetty, and at Celebration Island's north shore once it has flown -- RaceTrackStory.GiantTaxi;
+            // put in here, once every track is built: the statue track takes anyone standing on its road out of scene 95)
+            if (taxi >= 0)
+            {
+                Edit(OtringalHarbour, "the giant taxi moored at the jetty's west end: the Cup's winner's car driven aboard, the lift-off to Celebration Island (chapter 5 won: Q_FEE 5, inc_chapter)", OtringalGiantTaxi(taxi + 3));
+                if (store.SceneExists(CelebrationTaxiScene))
+                    Edit(CelebrationTaxiScene, "the giant taxi off Celebration Island's north shore, from chapter 6: coming in with the car on its deck, down onto its mooring, the car let go", CelebrationGiantTaxi());
+            }
             Edit(JohnnyRoom, "Johnny Rocket's room: no Dissidents' Ring (item 16) before chapter 10 -- he isn't there, and Twinsen's arrival that waits on him doesn't play", _ => scripts =>
             {
                 var johnny = ActorWith(scripts, "found_object(16)");

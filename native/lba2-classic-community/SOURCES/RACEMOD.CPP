@@ -1196,12 +1196,14 @@ static int s_startInCar = 0;               // start_in_car=
 // car_ferry= (FerryFrame): the user, 2026-11-18, "We need to redesign the ferry between Citadel and Desert Island into one that Twinsen can
 // drive onto and off again, after Twinsen shows his ferry ticket and drives on, we need to assign NoMove whilst the ferry pulls out of the
 // harbour, then back in on the other side until it's successfully docked again"
-#define RACE_MAX_FERRIES 8                 // (the crossing's four scenes, and the game's other four of the same cubes: 197-200)
+#define RACE_MAX_FERRIES 12                // (the crossing's four scenes, the game's other four of the same cubes: 197-200; the giant taxi's)
 // (HullHalf: the hull's half width across, the deck's own: "aboard" is within it, as the floor's Box takes the ramps either side too --
 // at the Desert's quay, its deck at the quay's height, the quay beside the bow inside the box counted as the deck; 0 the whole box)
 // (RampSide: the deck body's ramps hinged -- its bones 1, 2 the +x side's halves, 3, 4 the -x side's -- and the side its quays are on, +1
 // or -1: docked, that side's ramp let down onto the quay and the other kept up; away from the quay -- leaving, crossing, coming in -- both
 // up, bulwarks the car stays inside. 0: the ramps as the body has them, flat, both always down. FerryRamps)
+// (Ferry -1: no game's actor moved and hidden -- the deck's own actor, the first alive in the scene with the deck's entity and body, is
+// the ferry, moved by its own track: the giant taxi, its index known only once its scene is built. FerryHere resolves it)
 typedef struct { int Scene, Ferry, DeckEntity, DeckBody, Box[4], DeckY, HoldVar, AboardVar, InCarVar, ArriveZ, HullHalf, RampSide; } T_RACE_FERRY;
 static T_RACE_FERRY s_ferries[RACE_MAX_FERRIES];
 static int s_nbFerries = 0, s_ferryWasSet = 0, s_ferryWasScene = -1;
@@ -26956,8 +26958,20 @@ void RaceMod_Frame(void) {
 // ---- the car ferry (car_ferry=) ----
 static const T_RACE_FERRY *FerryHere(void) {
     if (CubeMode != CUBE_EXTERIEUR || NewCube != -1) return NULL;
-    for (int i = 0; i < s_nbFerries; i++)
-        if (s_ferries[i].Scene == (S32)NumCube && s_ferries[i].Ferry > 0 && s_ferries[i].Ferry < NbObjets) return &s_ferries[i];
+    for (int i = 0; i < s_nbFerries; i++) {
+        if (s_ferries[i].Scene != (S32)NumCube) continue;
+        if (s_ferries[i].Ferry > 0 && s_ferries[i].Ferry < NbObjets) return &s_ferries[i];
+        // (the deck its own ferry: its actor found -- and none while it's gone, its script's suicide: no deck to drive on where it was)
+        if (s_ferries[i].Ferry < 0) {
+            static T_RACE_FERRY live;
+            for (int k = 1; k < NbObjets; k++)
+                if (ListObjet[k].IndexFile3D == s_ferries[i].DeckEntity && ListObjet[k].GenBody == s_ferries[i].DeckBody && !(ListObjet[k].WorkFlags & OBJ_DEAD)) {
+                    live = s_ferries[i];
+                    live.Ferry = k;
+                    return &live;
+                }
+        }
+    }
     return NULL;
 }
 // (a point in a frame turned by beta from (ox, oz): x across, z along -- an actor's body's own x and z: its facing (sin, cos) is its +z)
@@ -27108,7 +27122,7 @@ static void FerryFrame(S32 now) {
         deck->Obj.X = ferry->Obj.X; deck->Obj.Y = ferry->Obj.Y; deck->Obj.Z = ferry->Obj.Z;
         if (deck->Obj.Beta != ferry->Obj.Beta) { deck->Obj.Beta = ferry->Obj.Beta; ClearRealAngle(deck); }
     }
-    if (!(ferry->Flags & INVISIBLE)) ferry->Flags |= INVISIBLE;
+    if (deckActor != f->Ferry && !(ferry->Flags & INVISIBLE)) ferry->Flags |= INVISIBLE;
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     // (the crossing's next scene: Twinsen in his car on the deck -- kept on its middle while the scene's car actor makes the car, then in it)
     if (f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1) {
