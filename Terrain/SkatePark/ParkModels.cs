@@ -18,7 +18,18 @@ internal static class ParkModels
     // the walls' circle and their upright part over it (together ParkDesign.Vert), the decks behind them, a segment's length (4 make
     // the ramp's 28 cells), the facets round the circle (one every 0.1 m), the coping's radius and sides
     public const float VertRadius = 2048, VertStraight = (float)ParkDesign.Vert - VertRadius, DeckDepth = 1024, Segment = 3584;
-    private const int Facets = 30, CopingSides = 10;
+    // the Big Wall: down from the Deck's edge (the upper tier, 5.4 m over the pit) to the pit's floor, 6 cells out -- a circle of 6 cells
+    // and the rest upright; its deck the Deck's own boards (the ground), a strip of the model's over the ground's last cell
+    public const float BigRadius = 3072, BigStraight = (float)(ParkDesign.Upper - ParkDesign.Floor) - BigRadius, BigDeck = 600;
+    private const int CopingSides = 10;
+    // (a wall's faces at most this long along it)
+    private const float WallPiece = 700;
+    // (the vert ramp's floor box a cell past its ends: the ground under the ramp is sunk a little -- ParkDesign.UnderFlat -- and riding in
+    // off the pit's floor across its end, the dip and the step back up to the box launched the board like a lip, 2026-12-02)
+    private const float FloorPast = 600;
+    // a wall: its circle, upright part, deck, segment length, whether its deck has a back panel down to the floor, facets round the circle
+    private sealed record WallSpec(float Radius, float Straight, float Deck, float Length, bool Back, int Facets);
+    private static readonly WallSpec VertSpec = new(VertRadius, VertStraight, DeckDepth, Segment, true, 30);
     private const float CopingRadius = 46;
     // world units a texel (a 32-texel tile = 640 units, nearly a metre of concrete or boards)
     private const float TexelUnits = 20;
@@ -51,7 +62,7 @@ internal static class ParkModels
         var floor = (float)ParkDesign.Floor;
         var segments = (int)Math.Round((x1 - x0) / Segment);
         var bodies = new Dictionary<int, Body>();
-        Body Wall(int caps) => bodies.TryGetValue(caps, out var b) ? b : bodies[caps] = VertWall(place, steel, caps);
+        Body Wall(int caps) => bodies.TryGetValue(caps, out var b) ? b : bodies[caps] = VertWall(place, steel, caps, VertSpec);
         for (var i = 0; i < segments; i++)
         {
             var cx = x0 + Segment * (i + 0.5f);
@@ -70,11 +81,28 @@ internal static class ParkModels
         lines.Add($"skate_scene={ParkIsland.East}");
         lines.Add($"skate_quarter={(x0 + x1) / 2:0} {north:0} {top:0} {x1 - x0:0} 0 {VertRadius:0} {VertStraight:0} {DeckDepth:0}");
         lines.Add($"skate_quarter={(x0 + x1) / 2:0} {south:0} {top:0} {x1 - x0:0} 2048 {VertRadius:0} {VertStraight:0} {DeckDepth:0}");
-        lines.Add($"skate_floor={x0:0} {north + VertRadius:0} {x1:0} {south - VertRadius:0} {floor:0}");
+        lines.Add($"skate_floor={x0 - FloorPast:0} {north + VertRadius:0} {x1 + FloorPast:0} {south - VertRadius:0} {floor:0}");
         lines.Add($"skate_rail={x0:0} {top:0} {north:0} {x1:0} {top:0} {north:0} 2");
         lines.Add($"skate_rail={x0:0} {top:0} {south:0} {x1:0} {top:0} {south:0} 2");
         log.Add($"the vert ramp: {segments} segments a wall ({bodies.Count} bodies: {string.Join(", ", bodies.Values.Select(b => $"{b.Vertices.Count} points, {b.Faces.Count} faces"))}), " +
                 $"coping {top:0} high (the floor {floor:0}: a circle of {VertRadius:0} and {VertStraight:0} upright), decks {DeckDepth:0} deep");
+
+        // ---- the Big Wall: facing east into the pit (beta 1024: its +z the world's +x, its +x the world's -z -- so its -x end the south)
+        {
+            var w = ParkDesign.BigWall;
+            float wx = (float)((w.X0 - 64) * 512), z0 = (float)(w.Z0 * 512), z1 = (float)(w.Z1 * 512), upper = (float)ParkDesign.Upper;
+            var length = z1 - z0;
+            const int Parts = 4;
+            var spec = new WallSpec(BigRadius, BigStraight, BigDeck, length / Parts, false, 45);
+            var big = new Dictionary<int, Body>();
+            Body BigWall(int caps) => big.TryGetValue(caps, out var b) ? b : big[caps] = VertWall(place, steel, caps, spec);
+            for (var i = 0; i < Parts; i++)
+                pieces.Add(Place($"the Big Wall, segment {i + 1}", BigWall((i == Parts - 1 ? 1 : 0) | (i == 0 ? 2 : 0)), wx, floor, z0 + spec.Length * (i + 0.5f), 1024));
+            lines.Add($"skate_quarter={wx:0} {(z0 + z1) / 2:0} {upper:0} {length:0} 1024 {BigRadius:0} {BigStraight:0} 4000");
+            lines.Add($"skate_rail={wx:0} {upper:0} {z0:0} {wx:0} {upper:0} {z1:0} 2");
+            log.Add($"the Big Wall: {Parts} segments ({string.Join(", ", big.Values.Select(b => $"{b.Vertices.Count} points, {b.Faces.Count} faces"))}), its coping {upper:0} high at x {wx:0}, " +
+                    $"a circle of {BigRadius:0} and {BigStraight:0} upright down to the pit's floor");
+        }
         return new Built(pieces, lines, log);
     }
 
@@ -152,7 +180,9 @@ internal static class ParkModels
     private static Body Slab(Dictionary<Tex, (int X, int Y)> place, float w, float d)
     {
         var m = new Mesh(place);
-        int nx = (int)MathF.Ceiling(w / 900), nz = (int)MathF.Ceiling(d / 900);
+        // (a quad a ground cell, on the cells' own lines: the ground just under it was drawn through it in steps where the two were cut
+        // differently)
+        int nx = (int)MathF.Ceiling(w / 512), nz = (int)MathF.Ceiling(d / 512);
         var ids = new int[nx + 1, nz + 1];
         for (var i = 0; i <= nx; i++)
             for (var j = 0; j <= nz; j++)
@@ -169,10 +199,12 @@ internal static class ParkModels
     // One segment of a vert wall, its own frame: x across (-Segment/2 .. +Segment/2), y up from the floor, z out from the wall's line
     // (z 0: the upright part and the coping) towards the flat it faces (+z); the deck behind it to z -DeckDepth. `caps`: side panels at
     // its -x end (1), its +x end (2).
-    private static Body VertWall(Dictionary<Tex, (int X, int Y)> place, int steel, int caps)
+    private static Body VertWall(Dictionary<Tex, (int X, int Y)> place, int steel, int caps, WallSpec spec)
     {
         var m = new Mesh(place);
-        float h = Segment / 2, R = VertRadius, top = R + VertStraight;
+        float Segment = spec.Length, DeckDepth = spec.Deck, VertStraight = spec.Straight;
+        int Facets = spec.Facets;
+        float h = Segment / 2, R = spec.Radius, top = R + VertStraight;
         // the riding surface: round the circle from the floor (z R) up to vertical (z 0, y R), then straight up to the coping -- one row
         // of points at each end of the segment, shared by the facets either side of it (smooth); u along the wall, v up its face
         var profile = new List<(float Z, float Y, Vector3 N, float S)>();
@@ -182,22 +214,31 @@ internal static class ParkModels
             profile.Add((R - R * MathF.Sin(t), R - R * MathF.Cos(t), new Vector3(0, MathF.Cos(t), MathF.Sin(t)), R * t));
         }
         profile.Add((0, top, Vector3.UnitZ, R * MathF.PI / 2 + VertStraight));
-        var left = profile.Select(p => m.P(new Vector3(-h, p.Y, p.Z))).ToArray();
-        var right = profile.Select(p => m.P(new Vector3(h, p.Y, p.Z))).ToArray();
-        for (var k = 0; k + 1 < profile.Count; k++)
+        // (and across its length every WallPiece or so: a face as long as the segment had its depth drawn straight across the screen, and
+        // the ground under the wall showed through the middle of each in blobs -- the Big Wall, 2026-12-02)
+        var pieces = (int)MathF.Ceiling(Segment / WallPiece);
+        var rows = Enumerable.Range(0, pieces + 1).Select(i => profile.Select(p => m.P(new Vector3(-h + Segment * i / pieces, p.Y, p.Z))).ToArray()).ToArray();
+        for (var i = 0; i < pieces; i++)
         {
-            var n = Vector3.Normalize(profile[k].N + profile[k + 1].N);
-            m.Textured(new[] { left[k], right[k], right[k + 1], left[k + 1] },
-                new[] { (0f, profile[k].S), (Segment, profile[k].S), (Segment, profile[k + 1].S), (0f, profile[k + 1].S) }, Tex.Smooth, n);
+            float u0 = Segment * i / pieces, u1 = Segment * (i + 1) / pieces;
+            for (var k = 0; k + 1 < profile.Count; k++)
+            {
+                var n = Vector3.Normalize(profile[k].N + profile[k + 1].N);
+                m.Textured(new[] { rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1] },
+                    new[] { (u0, profile[k].S), (u1, profile[k].S), (u1, profile[k + 1].S), (u0, profile[k + 1].S) }, Tex.Smooth, n);
+            }
         }
         // the deck: its boards from the coping back, its own corners (a crisp edge at the back)
         {
             float z0 = -DeckDepth, z1 = -CopingRadius * 0.6f;
             var ids = new[] { m.P(new(-h, top, z0)), m.P(new(h, top, z0)), m.P(new(h, top, z1)), m.P(new(-h, top, z1)) };
             m.Textured(ids, new[] { (0f, 0f), (Segment, 0f), (Segment, z1 - z0), (0f, z1 - z0) }, Tex.Planks, Vector3.UnitY);
-            // (its back, down to the floor: the panel the pit's far side sees)
-            var back = new[] { m.P(new(-h, 0, z0)), m.P(new(h, 0, z0)), m.P(new(h, top, z0)), m.P(new(-h, top, z0)) };
-            m.Textured(back, new[] { (0f, 0f), (Segment, 0f), (Segment, top), (0f, top) }, Tex.Panel, -Vector3.UnitZ);
+            // (its back, down to the floor: the panel the pit's far side sees -- none where the deck is the ground's, behind the Big Wall)
+            if (spec.Back)
+            {
+                var back = new[] { m.P(new(-h, 0, z0)), m.P(new(h, 0, z0)), m.P(new(h, top, z0)), m.P(new(-h, top, z0)) };
+                m.Textured(back, new[] { (0f, 0f), (Segment, 0f), (Segment, top), (0f, top) }, Tex.Panel, -Vector3.UnitZ);
+            }
         }
         // the coping: a steel pipe along the top edge, a third of it proud of the face, a little over the deck
         {

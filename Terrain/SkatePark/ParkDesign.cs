@@ -27,6 +27,15 @@ internal sealed class ParkDesign
     private static readonly double[] UnderVert = { 1000, 420, 100, -150, -UnderFlat };
     // (and under its flat: the model's own floor slab on it, the ground kept a little below -- level with it, the two flickered in turn)
     public const double UnderFlat = 60;
+    // the ground under a quarter-pipe's circle `d` cells out from its wall's line (its circle `radius` round, from the floor): four fifths of
+    // the model's height and 100 down -- a straight line between two grid points stays under the circle's bulge -- and the floor past its foot
+    private static double UnderQuarter(double d, double radius)
+    {
+        var u = d * 512;
+        if (u >= radius) return 0;
+        var h = radius - Math.Sqrt(radius * radius - (radius - u) * (radius - u));
+        return Math.Max(-150, 0.8 * h - 100);
+    }
 
     // heights at each vertex (Width + 1 by Depth + 1), each cell's kind
     public readonly double[,] Heights = new double[Width + 1, Depth + 1];
@@ -120,8 +129,11 @@ internal sealed class ParkDesign
         if (In(LongBank, x, z)) return Lerp(Upper, Floor, Smooth((z - 18) / (LongBank.Z1 - 18)));
         // the Temple Steps: down from the temple landing to the plaza
         if (In(TempleSteps, x, z) && z > TempleLanding.Z1) return Lerp(Upper, Floor, (z - TempleSteps.Z0) / (TempleSteps.Z1 - TempleSteps.Z0));
-        // the Big Wall: down from the Deck's edge to the pit, a quarter-pipe's curve (its model and its skate line are the real one)
-        if (In(BigWall, x, z)) { var t = (x - BigWall.X0) / (BigWall.X1 - BigWall.X0); return Floor + (Upper - Floor) * Math.Pow(1 - t, 2); }
+        // the Big Wall: down from the Deck's edge to the pit -- its model (ParkModels: a circle of 6 cells and an upright part) and its
+        // skate line the real one; the ground kept under its curve, and the Deck's last cell behind its coping a little down (the model's
+        // strip of boards over it, level with the Deck: the two flickered in turn)
+        if (x >= BigWall.X0 - 1 && x < BigWall.X0 && z >= BigWall.Z0 && z <= BigWall.Z1) return Upper - UnderFlat;
+        if (In(BigWall, x, z)) return Floor + UnderQuarter(x - BigWall.X0, 3072);
         if (OnUpper(x, z))
         {
             // (the Deck's south arm, down to the junction plaza at its west edge over a cell)
