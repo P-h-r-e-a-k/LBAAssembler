@@ -850,7 +850,7 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
            the chosen line. <question> and each <choice> are text ids in the loaded
            dialogue bank.
 
-              ui askchoice [--press <key>] <question-id> <choice-id>...
+              ui askchoice [--pick <key>] [--press <key>] <question-id> <choice-id>...
 
            The option list is picked automatically (Enter, once DoGameMenu is up), the
            way the other verbs auto-exit their modal, because a selection scheduled from
@@ -861,7 +861,17 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
            Reports MyKey and Input on return, so a caller can see what the modal left
            behind rather than inferring it from what the game does next. */
         int arg = 2;
-        U32 press = 0;
+        U32 press = 0, pickKey = K_ENTER;
+        /* --pick <key>: the key that answers the menu, Enter unless given (Esc: what the
+           question's Esc takes -- the first answer, or RACEMOD.CPP's esc_last / ESCPICK.TXT) */
+        if (argc >= 5 && !strcmp(argv[arg], "--pick")) {
+            pickKey = Console_ScancodeFromName(argv[arg + 1]);
+            if (!pickKey) {
+                Console_Print("ui askchoice: unknown key '%s' (run `key` for the list)", argv[arg + 1]);
+                return;
+            }
+            arg += 2;
+        }
         if (argc >= 4 && !strcmp(argv[arg], "--press")) {
             press = Console_ScancodeFromName(argv[arg + 1]);
             if (!press) {
@@ -872,7 +882,7 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
             arg += 2;
         }
         if (argc - arg < 2) {
-            Console_Print("Usage: ui askchoice [--press <key>] <question-id> <choice-id>...");
+            Console_Print("Usage: ui askchoice [--pick <key>] [--press <key>] <question-id> <choice-id>...");
             return;
         }
         S32 question = (S32)atoi(argv[arg++]);
@@ -887,7 +897,7 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
         NumObjDial = NUM_PERSO;
         Console_Print("ui askchoice: question=%d choices=%d press=%u", (int)question,
                       (int)GameNbChoices, (unsigned)press);
-        AskChoice_RequestDrive(K_ENTER, press);
+        AskChoice_RequestDrive(pickKey, press);
         U32 polls0 = Control_KeyPollCount();
         GameAskChoice(question);
         GameNbChoices = 0;
@@ -928,7 +938,7 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
     Console_Print("       ui slideshow <path>");
     Console_Print("       ui pcx-message <pcx-idx> <text-id> [<path>] [big|full|normal]");
     Console_Print("       ui found-object <numvar> <path>");
-    Console_Print("       ui askchoice [--press <key>] <question-id> <choice-id>...");
+    Console_Print("       ui askchoice [--pick <key>] [--press <key>] <question-id> <choice-id>...");
 }
 
 /* Strip optional `--black-bg` prefix, set the capture-mode flag for the

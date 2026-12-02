@@ -1964,6 +1964,32 @@ S32 RaceMod_EscLast(S32 dial) {
     for (int k = 0; k < s_nbEscLast; k++) if (s_escLast[k][0] == (int)Island && s_escLast[k][1] == (int)dial) return 1;
     return 0;
 }
+// Esc in a question takes the status quo (the user, 2026-12-01: "ESCAPE in a choice must default to the status quo -- generally no /
+// not buying"): the game folder's ESCPICK.TXT, written by LBA Assembler's story build (Terrain/RaceTrackStory.EscChoices.cs) from
+// every question's answers in English -- "<island> <question> <answer>" a line, the texts the island's bank's: Esc takes that answer
+// when the question offers it, not the first (GAMEMENU.CPP GameAskChoice). Read once, with a race file on.
+#define RACE_MAX_ESC_PICK 256
+static int s_escPick[RACE_MAX_ESC_PICK][3], s_nbEscPick = 0, s_escPickTried = 0;
+S32 RaceMod_EscPick(S32 dial) {
+    if (!RaceMod_Active()) return -1;
+    if (!s_escPickTried) {
+        s_escPickTried = 1;
+        char path[ADELINE_MAX_PATH], line[128];
+        GetResPath(path, ADELINE_MAX_PATH, "ESCPICK.TXT");
+        FILE *f = fopen(path, "r");
+        if (f) {
+            int isl, q, a;
+            while (fgets(line, sizeof(line), f))
+                if (line[0] != '#' && s_nbEscPick < RACE_MAX_ESC_PICK && sscanf(line, "%d %d %d", &isl, &q, &a) == 3) {
+                    s_escPick[s_nbEscPick][0] = isl; s_escPick[s_nbEscPick][1] = q; s_escPick[s_nbEscPick][2] = a; s_nbEscPick++;
+                }
+            fclose(f);
+            Log_Info("[racemod] ESCPICK.TXT: %d questions whose Esc takes a later answer", s_nbEscPick);
+        }
+    }
+    for (int k = 0; k < s_nbEscPick; k++) if (s_escPick[k][0] == (int)Island && s_escPick[k][1] == (int)dial) return s_escPick[k][2];
+    return -1;
+}
 // lens=<game var> <value> / lens_cube=<scene> <scene var> <value>: while it holds, the picture seen as through a telescope's lens -- black
 // outside a great round in the screen's middle, a dark rim round it (the user, 2026-11-14: "For the scenes Twinsen views through the
 // telescope can we have these through a giant circular lens please, where we only focus on the centre of the screen, we can turn

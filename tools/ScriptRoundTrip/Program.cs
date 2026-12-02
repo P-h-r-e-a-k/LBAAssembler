@@ -136,6 +136,8 @@ internal static class Program
             "speakercolours" => RaceTrackCommand.SpeakerColours(args),
             "colscan" => ColScanCommand.Run(args),
             "storytexts" => StoryTextsCommand.Run(args),
+            // escchoices <game folder>: every question in its scenes and the answer Esc takes (RaceTrackStory.EscChoices)
+            "escchoices" => EscChoicesList(args[1]),
             "newlines" => NewLinesCommand.Run(args),
             // voices --game <built game> --zip <voices.zip> [--retail <TEXT.HQR as the CD has it>]: the new lines' voices into the game's
             // VOICES\ (LBRA's setup does it for an install: VoiceClips), for a test build or the editor's story folder
@@ -468,6 +470,16 @@ internal static class Program
     private static int Echo(string line)
     {
         Console.WriteLine(line);
+        return 0;
+    }
+
+    private static int EscChoicesList(string game)
+    {
+        foreach (var q in LBAAssembler.Terrain.RaceTrackStory.EscQuestions(game))
+        {
+            var answers = string.Join(" | ", q.AnswerWords.Select((w, i) => $"{(i == q.Pick ? "[ESC] " : "")}{q.Answers[i]} {w}"));
+            Console.WriteLine($"isl {q.Island} sc {q.Scene} a {q.Actor} q {q.Question} \"{q.QuestionWords}\" :: {answers}{(q.Pick < 0 ? "  (NONE)" : "")}");
+        }
         return 0;
     }
 

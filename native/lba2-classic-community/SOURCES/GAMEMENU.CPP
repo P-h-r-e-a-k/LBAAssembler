@@ -4997,15 +4997,29 @@ void AskChoice_Queue(S32 pick) {
 
 S32 AskChoice_QueuedCount(void) { return s_choice_count - s_choice_next; }
 
+/* The answer Esc takes: the first; a race-track mod's question can have it take its last (esc_last=, RACEMOD.CPP) or the answer that
+   leaves things as they are (the story build's ESCPICK.TXT: RaceMod_EscPick) */
+static S32 AskChoice_EscIndex(S32 nummess) {
+    extern S32 RaceMod_EscPick(S32 dial);
+    S32 esc = RaceMod_EscLast(nummess) ? GameNbChoices - 1 : 0;
+    const S32 pick = RaceMod_EscPick(nummess);
+    for (S32 k = 0; pick >= 0 && k < GameNbChoices; k++)
+        if (GameListChoice[k] == pick) {
+            esc = k;
+            break;
+        }
+    return esc;
+}
+
 void GameAskChoice(S32 nummess) {
     S32 n;
 
-    // (headless with the dialogues skipped -- `skipmodals` -- and no answer queued: the first, as Esc takes it; the menu itself waited
+    // (headless with the dialogues skipped -- `skipmodals` -- and no answer queued: the one Esc takes; the menu itself waited
     // for a key no one would press, and the run hung -- the scripted playthrough, 2026-11-05)
     if (s_choice_next >= s_choice_count && DbgSkipModals) {
         MyDial(nummess);
-        GameChoice = GameListChoice[0];
-        Log_Info("[story] choose: none queued, the first of %d -> dial %d (skipmodals)", (int)GameNbChoices, (int)GameChoice);
+        GameChoice = GameListChoice[AskChoice_EscIndex(nummess)];
+        Log_Info("[story] choose: none queued, Esc's of %d -> dial %d (skipmodals)", (int)GameNbChoices, (int)GameChoice);
         return;
     }
     if (s_choice_next < s_choice_count) {
@@ -5041,8 +5055,7 @@ void GameAskChoice(S32 nummess) {
     if (DoGameMenu(GameChoiceMenu) != 1000)
         GameChoice = GameListChoice[GameChoiceMenu[0]]; // ret num mess
     else {
-        // (a race-track mod's question can have Esc take its last answer: esc_last=, RACEMOD.CPP)
-        const S32 esc = RaceMod_EscLast(nummess) ? GameNbChoices - 1 : 0;
+        const S32 esc = AskChoice_EscIndex(nummess);
         GameChoice = GameListChoice[esc]; // ESC
 
         // redessine curseur
