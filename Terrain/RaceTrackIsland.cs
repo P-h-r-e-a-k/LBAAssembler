@@ -33,8 +33,10 @@ internal sealed record RaceTrackIsland(
         // chairs facing the sea, a green towel -- BeachHire's own bodies; the user, 2026-11-22, "The hydroglyder hire place, can we add a couple of
         // sets of umbrella's with chairs", then 2026-11-24, "let's model those in please" from LBA1's ending. Before, the Desert beach's own
         // straw umbrellas and stools were copied there, PlaceDecors)
+        // (each parasol's two chairs side by side, a gap between them where its pole stands, facing the water -- they stood one behind the
+        // other: the user, 2026-12-01, "let's have them side by side with a gap in the centre facing the water")
         HireBeach = new BeachHire.Spec(10, 8, new[] { (4352, 10752), (6656, 11264) },
-            new[] { (4150, 10150, 0), (4150, 11350, 0), (6450, 10650, 0), (6450, 11880, 0) }, new[] { (7500, 11950, 1024) }),
+            new[] { (3832, 10752, 0), (4872, 10752, 0), (6136, 11264, 0), (7176, 11264, 0) }, new[] { (7500, 11950, 1024) }),
         OldActors = new[] { (RaceTrackScenes.RacerScene, 4) },
         // (the island's people and animals away from the road stay -- the camel: the user, 2026-10-27, "Let's make sure with Desert island
         // we're not removing any actors or zones we don't need the same as we checked with citadel")

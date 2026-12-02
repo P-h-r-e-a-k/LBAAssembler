@@ -511,6 +511,8 @@ internal static partial class RaceTrackStory
     internal const int DefaultVoice = 9, ZoeVoice = 4;
     // (ENGINE-set, read only: 1 while Twinsen is in the air -- falling, or in a jump -- RACEMOD.CPP HERO_AIR_VAR)
     internal const int HeroAirVar = 337;
+    // (ENGINE-set, read only: 1 while Twinsen is free on his feet -- seen, the player's to move, not in the air nor in the car -- HERO_FREE_VAR)
+    internal const int HeroFreeVar = 338;
     private static readonly Dictionary<string, Dictionary<int, int>> voices = new(StringComparer.OrdinalIgnoreCase);
     internal static void GiveVoice(SceneActorModel actor, SceneStore? store = null)
     {

@@ -16731,6 +16731,9 @@ S32 RaceMod_MoveBeta(S32 beta) {
 // Twinsen in the air -- falling, or in a jump -- for the story's scripts (a found object or a line held till he's landed: the game holds
 // him where he is while it's shown, and a statuette taken in a jump over Celebration Island's lava dropped him into it, 2026-12-01)
 #define HERO_AIR_VAR 337
+// Twinsen free on his feet -- seen, the player's to move, not in the air nor in the car: an arrival's word held till then (Celebration
+// Island's was said while the harbour taxi still had him, 2026-12-01)
+#define HERO_FREE_VAR 338
 // Every frame: the pipes over the road near Twinsen (steam=, drip=). A puff of steam from a pipe's top every so often, rising and
 // growing as it fades; a drop of oil falling from a pipe onto the road, and where it lands, a slick (DripOil; drawn and skidded on
 // with the power-ups' oil, Slicks).
@@ -25681,6 +25684,7 @@ void RaceMod_Frame(void) {
         const T_OBJET *h = &ListObjet[NUM_PERSO];
         const S32 g = h->GenAnim;
         ListVarGame[HERO_AIR_VAR] = (S16)((h->WorkFlags & FALLING) || g == GEN_ANIM_SAUTE || g == GEN_ANIM_SAUTE_GAUCHE || g == GEN_ANIM_SAUTE_DROIT || g == GEN_ANIM_TOMBE ? 1 : 0);
+        ListVarGame[HERO_FREE_VAR] = (S16)(!ListVarGame[HERO_AIR_VAR] && !(h->Flags & INVISIBLE) && h->Move == MOVE_MANUAL && Comportement != C_BUGGY ? 1 : 0);
     }
     ActorsAt();
     FerryFrame(TimerRefHR);

@@ -437,10 +437,12 @@ void comportement_5()
         // solid in their whole box up to the canopy, and laid on the mattress he was pushed up out of them onto its top -- asleep in the air
         // above the bed, the user, 2026-11-25. The Junior Suite's way up was the gap between the bed and the coffee table, narrower than him:
         // stuck there, the same day; now off the bed's foot, in the open.)
+        // (the Junior Suite's zone round its whole bed, wider than the Classic's: by its long side Twinsen stood outside it -- the user,
+        // 2026-12-01, "bed trigger zone too small, only works from the end and not the side")
         foreach (var (scene, night, bed, side, zone, wake) in new[]
                  {
                      (OtringalHotel.Classic, NightClassic, (X: 1280, Y: 256 + 450, Z: 3328, Beta: 1024), (X: 2900, Z: 3328), (X0: 512, X1: 3000, Z0: 2300, Z1: 4300), OtringalLine.WakeClassic),
-                     (OtringalHotel.Junior, NightJunior, (X: 1280, Y: 256 + 450, Z: 2300, Beta: 1024), (X: 2800, Z: 3700), (X0: 512, X1: 3000, Z0: 1300, Z1: 3300), OtringalLine.WakeJunior),
+                     (OtringalHotel.Junior, NightJunior, (X: 1280, Y: 256 + 450, Z: 2300, Beta: 1024), (X: 2800, Z: 3700), (X0: 300, X1: 3300, Z0: 500, Z1: 4000), OtringalLine.WakeJunior),
                      (OtringalHotel.Suite, NightSuite, (X: OtringalHotel.SuiteBed.X, Y: 256 + HotelProps.BedTop + 10, Z: OtringalHotel.SuiteBed.Z, Beta: 0), (X: OtringalHotel.SuiteBed.X, Z: OtringalHotel.SuiteBed.Z + 1900), (X0: 6800, X1: 10100, Z0: 1000, Z1: 4700), OtringalLine.WakeSuite),
                  })
             b.Edit(scene, "a room upstairs at the hotel: Action by its bed on his night there -- asleep, the morning, his word on the bed", model =>

@@ -4467,7 +4467,9 @@ stop();
                 Place(herald, model, h);
                 (heraldIndex, heraldSpot) = (model.Actors.Count, h);
                 p.Log.Add($"the herald at cell ({h.X:0.#}, {h.Z:0.#}), {h.Y:0}");
-                edits.Add(p.Add(model, herald, Talker("2 == chapter()", $@"            if (0 == var_game({Slate}))
+                // (the slate once the entry's paid to Mr. Paul, not before -- the user, 2026-12-01: "The Magic slate to be given to Twinsen
+                // after he's paid the race entry fee instead of before"; till then the herald's welcome)
+                edits.Add(p.Add(model, herald, Talker("2 == chapter()", $@"            if (0 == var_game({Slate}) && 0 < var_game({EntryPaid}))
             {{
                 message({p.Say(ChapterLine.HeraldWelcome)});
                 message({p.Say(ChapterLine.HeraldSlate)});

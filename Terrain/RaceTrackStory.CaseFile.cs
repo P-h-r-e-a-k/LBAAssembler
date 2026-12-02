@@ -40,7 +40,7 @@ internal static partial class RaceTrackStory
             "Past the town circuit's finish line, a black car with its engine running. No number plates, and no driver anyone could see. It drove off before anyone got near.",
             "Zoe's folder starts with what everyone saw on Citadel."),
         new(ClueOil, "White Leaf Desert", "Oil on the last bend",
-            "Moya: oil on the last bend on the morning of the race, and a black car came through in the night, slow, looking for something. Zoe: or putting something on the track?",
+            "One of the Desert's racers: oil on the last bend on the morning of the race, and a black car came through in the night, slow, looking for something. Zoe: or putting something on the track?",
             "Ask the racers once the Desert race is over."),
         new(ClueTemple, "White Leaf Desert", "A witness at the Temple of Bú",
             "A skeleton at the Temple of Bú saw a black car tear through towards the Esmers' hangar: \"Went by so fast my skull fell off.\" Its tyre marks lead the same way.",

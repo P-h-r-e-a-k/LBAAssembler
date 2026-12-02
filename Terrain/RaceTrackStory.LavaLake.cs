@@ -593,7 +593,9 @@ stop();
             "O rádio está a tocar. Atende a partir do inventário.",
         };
 
-        // An island's arrival: while `when` holds as the scene starts, Lyra's line once (`notSaid` true until `setSaid` runs), then -- with
+        // An island's arrival: while `when` holds as the scene starts, Lyra's line once (`notSaid` true until `setSaid` runs) -- once he's off
+        // the taxi that brings him, free on his feet (HeroFreeVar: said while the harbour taxi still had him on Celebration Island, the
+        // user, 2026-12-01: "this shouldn't happen until he's off the taxi") -- then -- with
         // the portable radio (item 26) -- "the radio is ringing" once a chapter (RadioRang), and answered from his inventory: Baldino's call
         // for the chapter (var 236 set to it).
         public static string Arrival(string when, int chapter, string notSaid, string setSaid, int lyra, int ring, int baldino) => $@"void comportement_0()
@@ -610,7 +612,7 @@ stop();
 
 void comportement_1()
 {{
-    if ({notSaid} && {Driving} != comportement_hero())
+    if ({notSaid} && {Driving} != comportement_hero() && 1 == var_game({HeroFreeVar}))
     {{
         {setSaid}
         message({lyra});

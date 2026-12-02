@@ -1336,6 +1336,23 @@ void comportement_1()
         if (first < 0) return log;
         int Say(DesertLine line) => first + (int)line;
         var b = new IslandBeatsA(gameDirectory, RaceTrackIsland.Desert, log);
+        // (the School of Magic's hearts gone -- the game's: taken only while Twinsen is hurt, so at full health they stood there like scenery,
+        // the user, 2026-12-01: "they appear to just be scenery objects and uncollectable. Let's just remove them" -- whichever school the
+        // build has, the 1996 demo's or the game's: every actor of its two rooms whose touch heals him)
+        foreach (var school in new[] { 27, 28 })
+            if (b.Store.SceneExists(school))
+                b.Edit(school, "the School of Magic's hearts gone", _ => scripts =>
+                {
+                    var gone = 0;
+                    for (var a = 1; a < scripts.ActorCount; a++)
+                    {
+                        var life = scripts.GetText(a, ScriptKind.Life);
+                        if (!life.Contains("add_life_point_obj(0,", StringComparison.Ordinal)) continue;
+                        scripts.SetText(a, ScriptKind.Life, Loose(life, "void comportement_0()\n{", "void comportement_0()\n{\n    if (0 <= chapter())\n    {\n        suicide();\n    }\n    else"));
+                        gone++;
+                    }
+                    log.Add($"scene {school}: {gone} heart(s) gone");
+                });
         // (the hair dryer for Baldino's rheostat, the Hoverboard his: the salesman in the village, Baldino at the tent and at home --
         // RaceTrackStory.HairDryer)
         var dryerFirst = GroupB.AddLines(gameDirectory, DesertTexts, DryerDesertLines, log, "the hair dryer's (the Desert)");
@@ -1866,7 +1883,8 @@ void comportement_1()
             set_used_inventory({Translator});
         }}
         message_obj({racer}, {Say(DesertLine.RacerNext)});
-        message_obj({moya}, {Say(DesertLine.MoyaOil)});
+        // (said by the racer -- Moya races no more, and no one heard her say it: the user, 2026-12-01)
+        message_obj({racer}, {Say(DesertLine.MoyaOil)});
         {Clue(ClueOil)}
         message_zoe({Say(DesertLine.ZoeOil)});
 {CaseHandover(caseFirst)}        message_obj({bal}, {Say(DesertLine.BaldinoRocket)});
