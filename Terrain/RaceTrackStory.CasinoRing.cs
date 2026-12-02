@@ -42,7 +42,7 @@ internal static partial class RaceTrackStory
     private static readonly (int Entity, int Body, int X, int Z, int Beta, int Cheer, GridLine Line, int Wait)[] RingCrowd =
     {
         (GloomEntity, 0, 10496, 6400, 0, BowlingAnims.Celebrate, GridLine.CrowdBruno, 2),
-        (SailorEntity, 186, 12032, 6350, 0, BowlingAnims.Celebrate, GridLine.CrowdTenOnMonkey, 3),
+        (SailorEntity, 186, 12032, 6350, 0, BowlingAnims.Celebrate, GridLine.CrowdTenOnBruno, 3),
         (SpheroEntity, 0, 13568, 6400, 0, Talking, GridLine.CrowdCoronation, 1),
         (SwordMonkeyEntity, BowlingAnims.Swordless, 10496, 12800, 2048, BowlingAnims.Remonstrate, GridLine.CrowdShoulders, 3),
         (GloomEntity, 151, 13568, 12800, 2048, BowlingAnims.Celebrate, GridLine.CrowdOnRabbit, 1),

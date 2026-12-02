@@ -34,7 +34,7 @@ internal static partial class RaceTrackStory
         FixerHello, FixerOffer, FixerAsk, TwinsenDealMe, TwinsenNotNow, FixerShort, FixerLost, FixerWon, FixerAfter,
         // (the Casino's ring, 2026-12-01: Golum waiting on the bout, Bruno after it, the crowd round the ring -- RaceTrackStory.CasinoRing)
         GolumWaiting, BrunoAgain, BrunoDown,
-        CrowdBruno, CrowdTenOnMonkey, CrowdOnRabbit, CrowdGolumWins, CrowdCoronation, CrowdShoulders, CrowdTable, CrowdMisses, CrowdNose, CrowdGuard,
+        CrowdBruno, CrowdTenOnBruno, CrowdOnRabbit, CrowdGolumWins, CrowdCoronation, CrowdShoulders, CrowdTable, CrowdMisses, CrowdNose, CrowdGuard,
         CrowdLost, CrowdWon,
     }
     internal static readonly string[][] GridLines =
@@ -230,7 +230,7 @@ internal static partial class RaceTrackStory
         new[] { "Bruno win. Rabbit go see boss.", "Bruno gagner. Lapin aller voir patron.", "Bruno gewinnen. Hase gehen zu Boss.", "Bruno ganar. Conejo ir ver jefe.", "Bruno vincere. Coniglio andare da capo.", "Bruno ganhar. Coelho ir ver chefe." },
         new[] { "Bruno... see... stars. Rabbit hit hard.", "Bruno... voir... étoiles. Lapin frapper fort.", "Bruno... sieht... Sterne. Hase schlägt hart.", "Bruno... ver... estrellas. Conejo pegar fuerte.", "Bruno... vedere... stelle. Coniglio colpire forte.", "Bruno... ver... estrelas. Coelho bater forte." },
         new[] { "Bruno! Bruno! Bruno!", "Bruno ! Bruno ! Bruno !", "Bruno! Bruno! Bruno!", "¡Bruno! ¡Bruno! ¡Bruno!", "Bruno! Bruno! Bruno!", "Bruno! Bruno! Bruno!" },
-        new[] { "A tip? Here's one: ten zlitos on the monkey!", "Un conseil ? En voilà un : dix zlitos sur le singe !", "Ein Tipp? Hier ist einer: zehn Zlitos auf den Affen!", "¿Un consejo? Ahí va uno: ¡diez zlitos al mono!", "Un consiglio? Eccone uno: dieci zlitos sulla scimmia!", "Um conselho? Aqui vai um: dez zlitos no macaco!" },
+        new[] { "A tip? Here's one: ten zlitos on the kangaroo!", "Un conseil ? En voilà un : dix zlitos sur le kangourou !", "Ein Tipp? Hier ist einer: zehn Zlitos auf das Känguru!", "¿Un consejo? Ahí va uno: ¡diez zlitos al canguro!", "Un consiglio? Eccone uno: dieci zlitos sul canguro!", "Um conselho? Aqui vai um: dez zlitos no canguru!" },
         new[] { "My money's on you, rabbit. Don't let me down!", "Je mise sur toi, lapin. Ne me déçois pas !", "Mein Geld steht auf dich, Hase. Enttäusch mich nicht!", "Mi dinero va por ti, conejo. ¡No me falles!", "I miei soldi sono su di te, coniglio. Non deludermi!", "O meu dinheiro está em ti, coelho. Não me desiludas!" },
         new[] { "Golum always wins. Even when his fighter loses, he wins.", "Golum gagne toujours. Même quand son boxeur perd, il gagne.", "Golum gewinnt immer. Selbst wenn sein Boxer verliert, gewinnt er.", "Golum siempre gana. Incluso cuando su púgil pierde, él gana.", "Golum vince sempre. Anche quando il suo pugile perde, lui vince.", "O Golum ganha sempre. Mesmo quando o pugilista dele perde, ele ganha." },
         new[] { "I haven't seen a crowd like this since the Emperor's coronation!", "Je n'ai pas vu une foule pareille depuis le couronnement de l'Empereur !", "So eine Menge hab ich seit der Krönung des Kaisers nicht mehr gesehen!", "¡No veía tanta gente desde la coronación del Emperador!", "Non vedevo una folla così dall'incoronazione dell'Imperatore!", "Não via uma multidão assim desde a coroação do Imperador!" },
