@@ -106,6 +106,8 @@ internal static partial class RaceTrackStory
         // (the Grobo's own thanks after her lap dance -- ClubThanks is the rabbibunny's: a voice is the text's, and the two said one text
         // in one voice; the user, 2026-12-01, "sounds like the same voice for both dancers though they're different NPCs")
         ClubThanksGrobo,
+        // (the moon base's crew -- RaceTrackStory.MoonCrew.cs, 2026-12-02)
+        QuartermasterBroken, QuartermasterMended, QuartermasterWon, WorkerBroken, WorkerMended, WorkerWon, ArchivistBroken, ArchivistMended, ArchivistWon, AttendantBroken, AttendantMended, AttendantWon, HostessAboard, PilotLift,
     }
     private static readonly string[][] MoonLines =
     {
@@ -716,6 +718,132 @@ internal static partial class RaceTrackStory
             "Lo spettacolo è finito, tesoro. Non sparire.",
             "O espetáculo acabou, querido. Não sejas um estranho.",
         },
+        new[]
+        {
+            "Every light on this moon answers to HAL. Since his voice box blew, nobody can even ask him for the start lights. The lab crew are with him now.",
+            "Chaque lumière de cette lune obéit à HAL. Depuis que sa boîte vocale a grillé, personne ne peut même lui demander les feux de départ. L'équipe du labo est avec lui en ce moment.",
+            "Jedes Licht auf diesem Mond hört auf HAL. Seit sein Sprachmodul durchgebrannt ist, kann ihn niemand auch nur um die Startampel bitten. Die Laborleute sind gerade bei ihm.",
+            "Todas las luces de esta luna obedecen a HAL. Desde que se le quemó la caja de voz, nadie puede ni pedirle el semáforo de salida. El equipo del laboratorio está con él ahora.",
+            "Ogni luce su questa luna risponde a HAL. Da quando gli è saltato il modulo vocale, nessuno riesce nemmeno a chiedergli il semaforo di partenza. Quelli del laboratorio sono con lui adesso.",
+            "Todas as luzes desta lua obedecem ao HAL. Desde que a caixa de voz dele queimou, ninguém lhe consegue sequer pedir as luzes da partida. A equipa do laboratório está com ele agora.",
+        },
+        new[]
+        {
+            "Lights green, air flowing, HAL humming. Whoever patched him up, I owe them a coffee.",
+            "Feux au vert, l'air qui circule, HAL qui ronronne. Celui qui l'a réparé, je lui dois un café.",
+            "Lichter auf Grün, die Luft strömt, HAL summt. Wer auch immer ihn geflickt hat, dem schulde ich einen Kaffee.",
+            "Luces en verde, el aire circula, HAL zumbando. Quien lo haya arreglado, le debo un café.",
+            "Luci verdi, l'aria circola, HAL ronza. Chiunque l'abbia rimesso in sesto, gli devo un caffè.",
+            "Luzes verdes, o ar a circular, o HAL a zumbir. Quem quer que o tenha remendado, devo-lhe um café.",
+        },
+        new[]
+        {
+            "A black car came through the base last night -- no markings, straight out to the saucer pad. Nobody signed my manifest.",
+            "Une voiture noire est passée par la base la nuit dernière -- aucune marque, droit vers l'aire des soucoupes. Personne n'a signé mon registre.",
+            "Letzte Nacht kam ein schwarzes Auto durch die Basis -- keine Kennzeichen, direkt hinaus zum Landeplatz der Untertassen. In meine Liste hat sich keiner eingetragen.",
+            "Anoche pasó un coche negro por la base: sin distintivos, directo a la plataforma de los platillos. Nadie firmó mi registro.",
+            "Ieri notte è passata una macchina nera dalla base -- nessun contrassegno, dritta alla piazzola dei dischi volanti. Nessuno ha firmato il mio registro.",
+            "Ontem à noite passou um carro preto pela base -- sem marcas, direito à plataforma dos discos voadores. Ninguém assinou o meu registo.",
+        },
+        new[]
+        {
+            "Moon dust gets into everything. The vents, the boots... I'd bet my mop it got into HAL's voice box.",
+            "La poussière de lune se glisse partout. Les aérations, les bottes... Je parie ma serpillière qu'elle s'est glissée dans la boîte vocale de HAL.",
+            "Mondstaub kommt überall rein. In die Lüftung, in die Stiefel... Ich wette meinen Mopp, dass er auch in HALs Sprachmodul steckt.",
+            "El polvo lunar se mete en todo. Los conductos, las botas... Me apuesto la fregona a que se le ha metido a HAL en la caja de voz.",
+            "La polvere lunare entra dappertutto. Nelle prese d'aria, negli stivali... Scommetto il mio mocio che è entrata nel modulo vocale di HAL.",
+            "O pó lunar entra em tudo. Nas condutas, nas botas... Aposto a minha esfregona em como entrou na caixa de voz do HAL.",
+        },
+        new[]
+        {
+            "HAL's chatting away again. Mostly to himself. He hums a song about a bicycle built for two.",
+            "HAL bavarde de nouveau. Surtout tout seul. Il fredonne « Au clair de la lune ».",
+            "HAL plaudert wieder munter drauflos. Meistens mit sich selbst. Er summt „Hänschen klein“.",
+            "HAL vuelve a charlar sin parar. Casi siempre consigo mismo. Tararea una canción sobre una tal Daisy.",
+            "HAL ha ripreso a chiacchierare. Per lo più da solo. Canticchia «Giro giro tondo».",
+            "O HAL voltou a tagarelar. Sobretudo sozinho. Cantarola uma canção sobre uma tal Daisy.",
+        },
+        new[]
+        {
+            "Race over, and the dust still hasn't settled. It never does up here. Back to the mop.",
+            "La course est finie, et la poussière n'est toujours pas retombée. Elle ne retombe jamais, ici. Retour à la serpillière.",
+            "Das Rennen ist vorbei, und der Staub hat sich immer noch nicht gelegt. Hier oben legt er sich nie. Zurück zum Mopp.",
+            "Se acabó la carrera, y el polvo sigue sin asentarse. Aquí arriba nunca se asienta. A la fregona otra vez.",
+            "La gara è finita, e la polvere non si è ancora posata. Quassù non si posa mai. Torniamo al mocio.",
+            "A corrida acabou, e o pó ainda não assentou. Cá em cima nunca assenta. De volta à esfregona.",
+        },
+        new[]
+        {
+            "I keep the base's records. Baldino left us a box of notes while he was locked up here -- radio circuits, page after page. That man would talk through anything with a speaker in it.",
+            "Je tiens les archives de la base. Baldino nous a laissé une boîte de notes quand il était enfermé ici -- des circuits radio, page après page. Cet homme parlerait à travers n'importe quoi, pourvu qu'il y ait un haut-parleur.",
+            "Ich führe das Archiv der Basis. Baldino hat uns eine Kiste Notizen dagelassen, als er hier eingesperrt war -- Funkschaltungen, Seite um Seite. Der Mann würde durch alles reden, was einen Lautsprecher hat.",
+            "Llevo los archivos de la base. Baldino nos dejó una caja de notas cuando estuvo encerrado aquí: circuitos de radio, página tras página. Ese hombre hablaría a través de cualquier cosa que tenga un altavoz.",
+            "Tengo l'archivio della base. Baldino ci ha lasciato una scatola di appunti quando era rinchiuso qui -- circuiti radio, pagina dopo pagina. Quell'uomo parlerebbe attraverso qualunque cosa abbia un altoparlante.",
+            "Guardo os arquivos da base. O Baldino deixou-nos uma caixa de notas quando esteve aqui preso -- circuitos de rádio, página atrás de página. Aquele homem falava através de qualquer coisa que tivesse um altifalante.",
+        },
+        new[]
+        {
+            "HAL's log is running again. Every launch and every landing on this moon goes down in it.",
+            "Le journal de HAL tourne de nouveau. Chaque décollage et chaque atterrissage sur cette lune y est noté.",
+            "HALs Protokoll läuft wieder. Jeder Start und jede Landung auf diesem Mond wird darin festgehalten.",
+            "El registro de HAL vuelve a funcionar. Cada despegue y cada aterrizaje en esta luna queda anotado en él.",
+            "Il registro di HAL è di nuovo in funzione. Ogni decollo e ogni atterraggio su questa luna ci finisce dentro.",
+            "O registo do HAL voltou a funcionar. Cada descolagem e cada aterragem nesta lua fica lá anotada.",
+        },
+        new[]
+        {
+            "There's an entry in HAL's log I can't file anywhere: last night's launch to Zeelich, no name on it. I've put it under 'mysteries'.",
+            "Il y a une entrée du journal de HAL que je n'arrive à classer nulle part : le décollage d'hier soir pour Zeelich, sans aucun nom. Je l'ai rangée dans « mystères ».",
+            "In HALs Protokoll steht ein Eintrag, den ich nirgends einordnen kann: der Start letzte Nacht nach Zeelich, ohne Namen. Ich habe ihn unter „Rätsel“ abgelegt.",
+            "Hay una entrada en el registro de HAL que no sé dónde archivar: el despegue de anoche rumbo a Zeelich, sin ningún nombre. La he puesto en «misterios».",
+            "C'è una voce nel registro di HAL che non so dove archiviare: il decollo della notte scorsa per Zeelich, senza nessun nome. L'ho messa sotto «misteri».",
+            "Há uma entrada no registo do HAL que não consigo arquivar em lado nenhum: a descolagem de ontem à noite para Zeelich, sem nome nenhum. Pu-la em «mistérios».",
+        },
+        new[]
+        {
+            "I check every spacesuit that goes through this airlock. Racers too -- though how you lot breathe out there in those cars, nobody tells me.",
+            "Je vérifie chaque scaphandre qui passe par ce sas. Les pilotes aussi -- mais comment vous respirez là-dehors dans vos voitures, personne ne me le dit.",
+            "Ich prüfe jeden Raumanzug, der durch diese Schleuse geht. Die Rennfahrer auch -- aber wie ihr da draußen in euren Autos atmet, sagt mir keiner.",
+            "Reviso cada escafandra que pasa por esta esclusa. A los pilotos también, aunque cómo respiráis ahí fuera en esos coches, nadie me lo dice.",
+            "Controllo ogni tuta spaziale che passa da questa camera stagna. Anche i piloti -- anche se come fate a respirare là fuori in quelle macchine, nessuno me lo dice.",
+            "Verifico cada escafandro que passa por esta câmara de descompressão. Os pilotos também -- se bem que como é que vocês respiram lá fora nesses carros, ninguém me diz.",
+        },
+        new[]
+        {
+            "The start lights are on -- I can see them from the porthole. Off you go, racer.",
+            "Les feux de départ sont allumés -- je les vois depuis le hublot. En route, pilote.",
+            "Die Startampel ist an -- ich sehe sie vom Bullauge aus. Ab mit dir, Rennfahrer.",
+            "El semáforo de salida está encendido: lo veo desde el ojo de buey. Adelante, piloto.",
+            "Il semaforo di partenza è acceso -- lo vedo dall'oblò. Vai pure, pilota.",
+            "As luzes da partida estão acesas -- vejo-as da vigia. Vai lá, piloto.",
+        },
+        new[]
+        {
+            "I watched your last lap from the porthole! The base will never let that guard forget it.",
+            "J'ai regardé ton dernier tour depuis le hublot ! À la base, on ne va jamais laisser ce garde l'oublier.",
+            "Ich habe deine letzte Runde vom Bullauge aus gesehen! Das wird man dem Wächter in der Basis ewig vorhalten.",
+            "¡Vi tu última vuelta desde el ojo de buey! En la base no dejarán que ese guardia lo olvide nunca.",
+            "Ho visto il tuo ultimo giro dall'oblò! Alla base non lo faranno mai dimenticare a quella guardia.",
+            "Vi a tua última volta pela vigia! Na base nunca mais deixam aquele guarda esquecer isto.",
+        },
+        new[]
+        {
+            "Welcome aboard. Your car's strapped down on the deck -- sit back, it's a short hop to Otringal.",
+            "Bienvenue à bord. Ta voiture est arrimée sur le pont -- installe-toi, Otringal n'est qu'à un saut de puce.",
+            "Willkommen an Bord. Dein Auto ist an Deck festgezurrt -- lehn dich zurück, bis Otringal ist es nur ein Katzensprung.",
+            "Bienvenido a bordo. Tu coche está bien sujeto en la cubierta: ponte cómodo, Otringal está a un saltito.",
+            "Benvenuto a bordo. La tua macchina è ben fissata sul ponte -- rilassati, Otringal è a due passi.",
+            "Bem-vindo a bordo. O teu carro está bem preso no convés -- descontrai, Otringal fica já ali.",
+        },
+        new[]
+        {
+            "This is your pilot. Next stop, Otringal -- hold on to something.",
+            "Ici votre pilote. Prochain arrêt, Otringal -- accrochez-vous.",
+            "Hier spricht Ihr Pilot. Nächster Halt: Otringal -- halten Sie sich gut fest.",
+            "Les habla su piloto. Próxima parada, Otringal: agárrense bien.",
+            "Vi parla il pilota. Prossima fermata, Otringal -- tenetevi forte.",
+            "Fala o vosso piloto. Próxima paragem, Otringal -- segurem-se bem.",
+        },
     };
 
     // The moon's landing pad (the outside scene with the game's door into its Esmer shuttle, scene 115 -- the platform's west face): the
@@ -723,7 +851,7 @@ internal static partial class RaceTrackStory
     // through the shuttle's door is aboard -- held, the lift-off said -- and on to Otringal's start
     private const int ShuttleInside = 115;
     private static readonly (int X, int Y, int Z) PadTop = (21248, 700, 17390);
-    private static void MoonSaucer(IslandBeatsA b, int liftLine)
+    private static void MoonSaucer(IslandBeatsA b, int liftLine, int hostessLine, int pilotLine)
     {
         var saucer = Copy(b.Originals, HangarScene, HangarSaucer);
         foreach (var scene in b.OutsideScenes.ToList())
@@ -772,8 +900,12 @@ void comportement_1()
         if (!b.Store.SceneExists(ShuttleInside)) { b.Log.Add($"the saucer to Otringal left out: no scene {ShuttleInside}"); return; }
         b.Edit(ShuttleInside, $"aboard the Esmers' saucer once the moon is won: the lift-off, on to Otringal's space port (scene {SpaceportScene}, in his car)", model =>
         {
+            // (the saucer's hostess and pilot, a word each before the narrated lift-off -- MoonCrew's SaucerCrew)
+            var crew = SaucerCrew(b, model);
+            var words = (crew.Hostess >= 0 ? $"        message_obj({crew.Hostess}, {hostessLine});\n" : "")
+                + (crew.Pilot >= 0 ? $"        message_obj({crew.Pilot}, {pilotLine});\n" : "");
             var helper = RaceTrackScenes.InvisibleHelper(model.Hero.X, model.Hero.Y, model.Hero.Z);
-            return IslandBeatsA.Add(model, helper, $@"void comportement_0()
+            var addHelper = IslandBeatsA.Add(model, helper, $@"void comportement_0()
 {{
     if (5 <= chapter() && {HalDone} == var_game({QHal}))
     {{
@@ -789,7 +921,7 @@ void comportement_1()
     add_var_cube({SaucerWait}, 1);
     if (20 < var_cube({SaucerWait}))
     {{
-        message({liftLine});
+{words}        message({liftLine});
         set_var_game({OtringalInCar}, 1);
         cinema_mode(0);
         change_cube({SpaceportScene});
@@ -801,6 +933,7 @@ void comportement_2()
 {{
 }}
 ");
+            return scripts => { crew.Add(scripts); addHelper(scripts); };
         });
     }
     // The moon base's X door (scene 23's actor 7, its X-striped door down into the floor while var_game 93 is 1) has its wheel (actor 3, on
@@ -1074,7 +1207,7 @@ void comportement_3()
         // (won, an Esmer saucer on to Otringal from the moon's own landing pad -- the user, 2026-11-14: "We need to have a different spaceship
         // take us from Emerald Moon to Otringal. Emerald Moon already has a place spaceships take off and land, let's use this area for
         // Twinsen to board a spaceship from the moon to otringal": MoonSaucer. The base's hangar, scene 208, no longer the way)
-        MoonSaucer(b, Say(MoonLine.HangarLift));
+        MoonSaucer(b, Say(MoonLine.HangarLift), Say(MoonLine.HostessAboard), Say(MoonLine.PilotLift));
         // (and the arrival: in the saucer with his car, driven out onto the landing pad, the ramp up onto the pit lane -- MoonArrival)
         MoonArrival(b);
         // (Zoe as companion's hints on the Emerald Moon: HAL, then the race -- RaceTrackStory.Companion.cs)
@@ -1313,6 +1446,8 @@ void comportement_1()
         // the eggs: petanque in low gravity (RaceTrackStory.Eggs.Emerald.cs)
         MoonPetanque(b, report, Say(MoonLine.BowlerUp), Say(MoonLine.BowlerTuesday));
         // Stella Entities' people: Rick's bouncers, his guard and his barman (RaceTrackStory.StellaEntities.cs)
+        // the base's crew: in the hall and the airlock, a word each on HAL (RaceTrackStory.MoonCrew.cs)
+        MoonCrew(b, Say);
         StellaPeople(b, Say);
         StellaLounge(b, Say);
         // (and nobody in the club pushed about -- the user, 2026-11-18, "Twinsen seems to be able to push a lot of the NPCs around in the strip
