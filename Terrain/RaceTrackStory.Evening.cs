@@ -563,8 +563,23 @@ internal static partial class RaceTrackStory
     // (Zoe on the top: beside Twinsen at its point 5, on the walkway round the lamp room; the lamp room's door, where the way down is --
     // Twinsen faces it, east, to go down (LighthouseClimb); Raph's way off down the hill from the door, towards the storm track: out of the
     // door's recess onto the ledge, along it and down past the bend in the path, where he is out of sight)
-    private static readonly (int X, int Y, int Z) ZoeOnTop = (13425, 7629, 10830), LampRoomDoor = (13470, 7629, 10990);
+    // (the two of them a step out from the lamp room's wall once the spell's done -- the user, 2026-12-01: "Raph tends to get stuck walking
+    // into Twinsen and Zoe and has to be teleported to the door, let's fix this so it's clean". The door's recess opens off the walkway at
+    // its edge, z 10869, between x 13250 and the wall (its scenario zones 63, DoorFront, and 62, LampDoor, the way down); the game's point
+    // 5 -- where the spell's one body of the two of them stood, and Twinsen with it after -- is 140 from the door, Zoe was in the recess's
+    // mouth, and the walkway's 860 deep: Raph walking in along the wall ran into them and stood till his 250 frames were up, then went.
+    // Now the spell's one body stands out on the walkway, TwinsenZoeOnTop, and parts there -- Twinsen at TwinsenOnTop, Zoe at ZoeOnTop --
+    // so the lane along the wall to the recess is clear: probed headless 2026-12-02, the walkway at x 12850..13650 from z 10869 on, the
+    // recess down to z 10677 from x 13250, nothing but a drop below z 10400)
+    private static readonly (int X, int Y, int Z) ZoeOnTop = (12975, 7629, 10900), TwinsenOnTop = (12975, 7628, 11192), TwinsenZoeOnTop = (12975, 7628, 11046),
+        LampRoomDoor = (13470, 7629, 10990), ZoeDoorAim = (13550, 7629, 10600);
     private static readonly (int X, int Y, int Z)[] RaphDownHill = { (17800, 2950, 11250), (18300, 2500, 12500), (17550, 1700, 13850), (16400, 1500, 13950) };
+    // (Raph's way in from point 8, along the walkway's wall and into the recess, in two gentle legs -- he turns slowly as he walks, and
+    // a sharp corner swung him out across the walkway through where Twinsen stands (headless, 2026-12-02): west along the wall's end,
+    // then aimed deep into the recess (each point is reached 500 short of it), so he comes down along the wall and is gone as he steps
+    // into the door's own zone, LampDoor)
+    private static readonly (int X, int Y, int Z)[] RaphToDoor = { (13550, 7629, 11980), (13600, 7629, 10000) };
+    private const int TwinsenAndZoeBody = 12, TwinsenAndZoeEntity = 116;
     // (Twinsen's own, Zoe's and Raph's labels and behaviours there: new)
     internal const int RaphHome = 170, RaphHomeDone = 171, RaphGoes = 2, WizardGoes = 5, WizardGone = 12, WizardHomeLabel = 11;
     // (Raph on the top for the spell: put there in its fade -- Chapters.cs Lighthouse -- at the walkway's point 8, east of Twinsen and Zoe,
@@ -593,10 +608,20 @@ internal static partial class RaceTrackStory
             model.TrackPoints.Add(new SceneTrackPoint(LampRoomDoor.X, LampRoomDoor.Y, LampRoomDoor.Z));
             foreach (var (x, y, z) in RaphDownHill) model.TrackPoints.Add(new SceneTrackPoint(x, y, z));
             int door = first, downHill = first + 1;
+            var raphWay = model.TrackPoints.Count;
+            foreach (var (x, y, z) in RaphToDoor) model.TrackPoints.Add(new SceneTrackPoint(x, y, z));
+            var twinsenTop = SceneOps.AddTrackPoint(model, new SceneTrackPoint(TwinsenOnTop.X, TwinsenOnTop.Y, TwinsenOnTop.Z));
+            // (the spell's one body of the two of them, out on the walkway between where they part)
+            if (model.Actors.Count <= TwinsenAndZoeBody || model.Actors[TwinsenAndZoeBody].Entity != TwinsenAndZoeEntity) throw new NotTheGames("the lighthouse top's Twinsen and Zoe (actor 12)");
+            (model.Actors[TwinsenAndZoeBody].X, model.Actors[TwinsenAndZoeBody].Z) = (TwinsenZoeOnTop.X, TwinsenZoeOnTop.Z);
+            // (Raph and Zoe gone the moment they step into the door's zone: an actor tests the scene's zones only with the game's
+            // CHECK_ZONE flag, 1 << 2, which neither had -- Raph stood a second and a half at the door, till his frames were up)
+            model.Actors[LighthouseKeeper].Flags |= 1u << 2;
             // (Zoe ahead of him: turned to the door and walking into it a moment -- she stands nearer it than goto_point's 500, which
             // had her there at once and gone on the spot)
-            var toDoor = RaceTrackMath.Turn(Math.Atan2(LampRoomDoor.X - ZoeOnTop.X, LampRoomDoor.Z - ZoeOnTop.Z));
+            var toDoor = RaceTrackMath.Turn(Math.Atan2(ZoeDoorAim.X - ZoeOnTop.X, ZoeDoorAim.Z - ZoeOnTop.Z));
             (zoe.X, zoe.Y, zoe.Z) = ZoeOnTop;
+            zoe.Flags |= 1u << 2;
             zoe.Beta = 0;
             var zoeIndex = model.Actors.Count;
             int ask = EveningId(p.Say, EveningLine.ZoeComingHome), yes = EveningId(p.Say, EveningLine.YesHome), soon = EveningId(p.Say, EveningLine.HomeSoon),
@@ -666,7 +691,7 @@ void comportement_3()
     invisible(0);
     obj_col(0);
     add_var_cube({ZoeLeaving}, 1);
-    if ({ZoeGoneDown} == l_track() || 250 < var_cube({ZoeLeaving}))
+    if ({ZoeGoneDown} == l_track() || {LampDoor} == zone() || 250 < var_cube({ZoeLeaving}))
     {{
         invisible(1);
         suicide();
@@ -704,7 +729,7 @@ stop();
 label({ZoeDown});
 anim(89);
 beta({toDoor});
-wait_nb_dizieme(7);
+wait_nb_dizieme(14);
 
 label({ZoeGoneDown});
 stop();
@@ -712,6 +737,8 @@ stop();
                 // the spell's end (Chapters.cs Lighthouse: Twinsen himself again on the top, the ways out open): the two of them in one body
                 // there (actor 12) each their own again -- Zoe beside him -- Raph off down the hill, the Wizard home
                 var hero = scripts.GetText(0, ScriptKind.Life);
+                // (Twinsen put out on the walkway with the spell's one body of them, not at the game's point 5 by the door)
+                hero = Loose(hero, "invisible(0);\npos_point(5);", $"invisible(0);\npos_point({twinsenTop});");
                 hero = Loose(hero, "set_change_cube(1, 1);", $@"set_change_cube(1, 1);
         kill_obj(12);
         set_var_cube({Once5}, 1);
@@ -728,8 +755,9 @@ stop();
 
 void comportement_{RaphGoes}()
 {{
+    obj_col(0);
     add_var_cube({RaphLeaving}, 1);
-    if ({RaphHomeDone} == l_track() || 250 < var_cube({RaphLeaving}))
+    if ({RaphHomeDone} == l_track() || {LampDoor} == zone() || 250 < var_cube({RaphLeaving}))
     {{
         invisible(1);
         suicide();
@@ -746,7 +774,8 @@ stop();
 
 label({RaphHome});
 anim(1);
-goto_point({door});
+goto_point({raphWay});
+goto_point({raphWay + 1});
 
 label({RaphHomeDone});
 stop();
