@@ -2354,8 +2354,10 @@ internal static class RaceTrackBuilder
     }
 
     // How many cells of each deck end have ground shaped under them (to meet the landing without a crack), and how far below
-    // the deck's top that ground sits (out of sight under the tiles, and not fighting their top faces for the same depth).
-    private const double DeckEndOverlap = 1.5, UnderDeckDepth = 40;
+    // the deck's top that ground sits (out of sight under the tiles -- 150 deep: RaceTrackDeckBody.AppendTo -- and not fighting their top
+    // faces for the same depth: at 40, and 15 under the deck's last cells (DeckEndUnder), the ground showed through both ends of Citadel's
+    // town circuit bridge in patches -- the user, 2026-12-01, "terrain pokes up through the track at both ends of the bridge")
+    private const double DeckEndOverlap = 1.5, UnderDeckDepth = 120;
 
     // Which road of a crossing carries the other: the straighter one over the bendier.
     private static (int Over, int Under) OverUnder(TrackRoad r, Crossing c, RaceTrackOptions o)
@@ -6499,7 +6501,7 @@ internal static class RaceTrackBuilder
         return (best / 16, best % 16);
     }
 
-    private const double RaisedEndPaint = 2.5, DeckEndUnder = 15;
+    private const double RaisedEndPaint = 2.5, DeckEndUnder = 120;
 
     private static bool NearDeckEnd(TrackRoad r, double s)
     {
