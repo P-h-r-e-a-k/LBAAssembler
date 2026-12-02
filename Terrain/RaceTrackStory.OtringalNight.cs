@@ -31,7 +31,7 @@ internal static partial class RaceTrackStory
     public const int QNight = 277, NightTold = 1, NightClassic = 2, NightJunior = 3, NightSuite = 4, HotelLiftRide = 278;
     private const int PriceClassic = 100, PriceJunior = 250, PriceSuite = 500, CoilPrice = 10, PalaceRoom = 80;
     // Rick's bar: the singer (actor 28) on the stage while game variable 131 is 2 -- the guitarist (24) at 0 and 3
-    private const int Singer = 28;
+    private const int Singer = 28, Guitarist = 24, SingerEntity = 290, GuitaristEntity = 289, StageTurn = 131;
     // her room behind the stage (scene 134, in from the stage's back door): the game's singer sat at her dressing table there, actor 8 --
     // her walking self, actor 11, hands over to it as she sits down
     private const int SingerRoom = 134, SingerSeated = 8;
@@ -545,11 +545,36 @@ void comportement_3()
         // actor 8 -- there when he comes in between her songs, or once she has come off the stage and sat down (her walking self, actor 11,
         // hands over to it at its track 53): Twinsen's hello there (the hero's script: var_cube(0) 1 near her) gets the letter taken and
         // her answer written, in place of her own word -- so nothing comes of it till she is sat at the table.
+        // And their turns on the stage go on while Twinsen's in the bar (the user, 2026-12-01: "the singer and the guitar player should swap
+        // places in turn" -- after a while there it "seemed broken"): the game moved its turn on only in the room behind the stage (scene
+        // 134's scripts: his walk out, her walk back to her table), so watched from the bar whoever was on stayed on for good. Now each
+        // plays a set of its own -- his guitar some 45 seconds, her four songs -- walks off at the back door (point 6), and the other
+        // comes on from there (points 7, then 8 his, 5 hers): variable 131 kept as the game keeps it (0 him on, 1 her coming on, 2 her
+        // singing, 3 her going off), so the back room and the barman's word on them (actor 29) go on as they did. Their own words when
+        // Twinsen's near the stage are kept, on the stage only.
         if (b.Store.SceneExists(RickBar))
-            b.Edit(RickBar, "Rick's bar: the singer on the stage while Twinsen carries the gazogem seller's letter -- not now, wait in the back", model =>
+            b.Edit(RickBar, "Rick's bar: the singer and the guitarist take turns on the stage; the singer on the stage while Twinsen carries the gazogem seller's letter -- not now, wait in the back", model =>
             {
+                if (model.Actors.Count <= Singer || model.Actors[Singer].Entity != SingerEntity || model.Actors[Guitarist].Entity != GuitaristEntity)
+                    throw new NotTheGames("Rick's bar's singer (actor 28) and guitarist (actor 24)");
+                // (and between the stage's way in and the back door, point 7 to point 6, neither collides with anything: the corridor's
+                // clear -- Twinsen walks it end to end -- but the guitarist walking off stood at (16655, 8959) for good, headless,
+                // 2026-12-02; on the stage they collide again)
+                // (each turned on the spot to the stage's way in before walking off: a walk begun facing the room turned round as it went,
+                // out into the room, and stood against the tables for good -- the guitarist at (16616, 10495), headless, 2026-12-02)
+                int Facing((int X, int Z) from, int point) => RaceTrackMath.Turn(Math.Atan2(model.TrackPoints[point].X - from.X, model.TrackPoints[point].Z - from.Z));
+                var hisOff = Facing((model.Actors[Guitarist].X, model.Actors[Guitarist].Z), 7);
+                var herOff = Facing((model.TrackPoints[5].X, model.TrackPoints[5].Z), 7);
                 return scripts =>
                 {
+                    var hisLife = scripts.GetText(Guitarist, ScriptKind.Life);
+                    if (!hisLife.Contains("message(335);", StringComparison.Ordinal)) throw new NotTheGames("Rick's guitarist's script (his word, 335)");
+                    var herLife = scripts.GetText(Singer, ScriptKind.Life);
+                    if (!herLife.Contains("message(266);", StringComparison.Ordinal)) throw new NotTheGames("Rick's singer's script (her word, 266)");
+                    scripts.SetText(Guitarist, ScriptKind.Life, GuitaristLife());
+                    scripts.SetText(Guitarist, ScriptKind.Track, GuitaristTrack(hisOff));
+                    scripts.SetText(Singer, ScriptKind.Life, SingerLife());
+                    scripts.SetText(Singer, ScriptKind.Track, SingerTrack(herOff));
                     var her = scripts.GetText(Singer, ScriptKind.Life);
                     scripts.SetText(Singer, ScriptKind.Life, AtStart(her, "comportement_2", $@"    swif (1 == action())
     {{
@@ -671,4 +696,277 @@ void comportement_5()
     private static string HeroLiftTrack(int front, int doorway) =>
         $"label({ToLift});\nanim(1);\ngoto_point({front});\ngoto_point({doorway});\n\nlabel({AtLift});\nstop();\n\n" +
         $"label({FromLift});\nanim(1);\ngoto_point({front});\nanim(0);\nbeta(1024);\n\nlabel({OutOfLift});\nstop();\n";
+
+    // ---- Rick's stage: the guitarist's and the singer's turns (OtringalNight, the bar's edit) -----------------------------------------------
+    // (each: 0 in by the game's turn or hidden behind the back door; 3 on the stage -- the game's own words, his 335 and her 266, as Twinsen
+    // comes near the stage, his turn to Twinsen and back when he's hit or spoken to; 6 walking off, 7 walking on, 8 called on by the
+    // other's going off, 9 behind the door. A set's end is its track's label 40, the back door 41; on, its label 10)
+    private static string GuitaristLife() => $@"void comportement_0()
+{{
+    if (1 == var_game({StageTurn}) || 2 == var_game({StageTurn}))
+    {{
+        no_body();
+        pos_point(6);
+        set_comportement(comportement_9);
+    }}
+    else
+    {{
+        set_var_game({StageTurn}, 0);
+        set_track(label_10);
+        set_comportement(comportement_3);
+    }}
+}}
+
+void comportement_3()
+{{
+    swif (3000 > cone_view(0) && 4 == zone_obj(0))
+    {{
+        message(335);
+        set_dir(MOVE_FOLLOW, 0);
+        set_track(label_22);
+    }}
+    if (20 > l_track() && 0 == hit_by())
+    {{
+        set_dir(MOVE_FOLLOW, 0);
+        set_track(label_20);
+    }}
+    if (21 == l_track())
+    {{
+        set_dir(NO_MOVE);
+        set_track(label_30);
+    }}
+    if (40 == l_track())
+    {{
+        brick_col(0);
+        obj_col(0);
+        set_comportement(comportement_6);
+    }}
+}}
+
+void comportement_6()
+{{
+    if (41 == l_track())
+    {{
+        no_body();
+        set_var_game({StageTurn}, 1);
+        set_comportement_obj({Singer}, comportement_8);
+        set_comportement(comportement_9);
+    }}
+}}
+
+void comportement_7()
+{{
+    if (10 == l_track())
+    {{
+        brick_col(1);
+        obj_col(1);
+        set_var_game({StageTurn}, 0);
+        set_comportement(comportement_3);
+    }}
+}}
+
+void comportement_8()
+{{
+    brick_col(0);
+    obj_col(0);
+    body(0);
+    pos_point(6);
+    beta(0);
+    set_track(label_5);
+    set_comportement(comportement_7);
+}}
+
+void comportement_9()
+{{
+}}
+";
+
+    // (his set: his tune's start, playing, a flourish, playing, a flourish, playing -- some 45 seconds; label 10 all through it, as the
+    // barman's word on him waits for)
+    private static string GuitaristTrack(int off) => $@"label(5);
+anim(1);
+goto_point(7);
+
+label(6);
+anim(1);
+goto_point(8);
+
+label(10);
+anim(0);
+angle(500);
+anim(211);
+wait_anim();
+anim(131);
+wait_nb_second(14);
+anim(276);
+wait_anim();
+anim(131);
+wait_nb_second(14);
+anim(276);
+wait_anim();
+anim(131);
+wait_nb_second(12);
+
+label(40);
+anim(0);
+angle({off});
+anim(1);
+goto_point(7);
+goto_point(6);
+
+label(41);
+stop();
+
+label(20);
+wait_anim();
+
+label(22);
+anim(564);
+wait_anim();
+
+label(21);
+stop();
+
+label(30);
+anim(0);
+angle(500);
+goto(label_10);
+";
+
+    private static string SingerLife() => $@"void comportement_0()
+{{
+    if (1 == var_game({StageTurn}) || 2 == var_game({StageTurn}))
+    {{
+        set_var_game({StageTurn}, 2);
+        set_track(label_10);
+        set_comportement(comportement_2);
+    }}
+    else
+    {{
+        no_body();
+        pos_point(6);
+        set_comportement(comportement_9);
+    }}
+}}
+
+void comportement_2()
+{{
+    swif (3000 > cone_view(0) && 4 == zone_obj(0))
+    {{
+        message(266);
+    }}
+    if (40 == l_track())
+    {{
+        brick_col(0);
+        obj_col(0);
+        set_comportement(comportement_6);
+    }}
+}}
+
+void comportement_6()
+{{
+    if (41 == l_track())
+    {{
+        no_body();
+        set_var_game({StageTurn}, 3);
+        set_comportement_obj({Guitarist}, comportement_8);
+        set_comportement(comportement_9);
+    }}
+}}
+
+void comportement_7()
+{{
+    if (10 == l_track())
+    {{
+        brick_col(1);
+        obj_col(1);
+        set_var_game({StageTurn}, 2);
+        set_comportement(comportement_2);
+    }}
+}}
+
+void comportement_8()
+{{
+    brick_col(0);
+    obj_col(0);
+    body(0);
+    pos_point(6);
+    beta(0);
+    set_track(label_5);
+    set_comportement(comportement_7);
+}}
+
+void comportement_9()
+{{
+}}
+";
+
+    // (her set: four songs, turned to one side of the room and the other between them, back to her place -- point 5 -- before each, as
+    // the game's loop had her: her song's own steps carry her about the stage)
+    private static string SingerTrack(int off) => $@"label(5);
+anim(1);
+goto_point(7);
+
+label(10);
+anim(145);
+goto_point(5);
+
+label(11);
+anim(0);
+angle(1024);
+
+label(12);
+anim(159);
+wait_anim();
+
+label(13);
+anim(145);
+goto_point(5);
+
+label(14);
+anim(0);
+angle(0);
+
+label(15);
+anim(159);
+wait_anim();
+
+label(16);
+anim(145);
+goto_point(5);
+
+label(17);
+anim(0);
+angle(1024);
+
+label(18);
+anim(159);
+wait_anim();
+
+label(19);
+anim(145);
+goto_point(5);
+
+label(20);
+anim(0);
+angle(0);
+
+label(21);
+anim(159);
+wait_anim();
+
+label(22);
+anim(145);
+goto_point(5);
+
+label(40);
+anim(0);
+angle({off});
+anim(145);
+goto_point(7);
+goto_point(6);
+
+label(41);
+stop();
+";
 }
