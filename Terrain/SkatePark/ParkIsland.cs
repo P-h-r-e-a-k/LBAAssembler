@@ -50,12 +50,13 @@ internal static class ParkIsland
         var bodies = new List<byte[]> { RaceTrackPipes.Write(new List<Vector3> { Vector3.Zero }, new List<LbaBodyStudio.Face>(), lit: false) };
         var entryOf = new Dictionary<LbaBodyStudio.Body, int>(ReferenceEqualityComparer.Instance);
         var eastCube = terrain.Island.CubeAt(ParkDesign.CubeX0 + 1, ParkDesign.CubeZ0)!;
+        var westCube = terrain.Island.CubeAt(ParkDesign.CubeX0, ParkDesign.CubeZ0)!;
         foreach (var piece in models.Pieces)
         {
             if (!entryOf.TryGetValue(piece.Body, out var entry)) { entry = entryOf[piece.Body] = bodies.Count; bodies.Add(piece.Body.Write()); }
             var decor = IslandDecors.Blank(entry, piece.X, piece.Y, piece.Z, piece.Beta);
             (decor.XMin, decor.XMax, decor.ZMin, decor.ZMax, decor.YMin, decor.YMax) = (piece.XMin, piece.XMax, piece.ZMin, piece.ZMax, piece.YMin, NoBoxTop);
-            eastCube.Decors.Add(decor);
+            (piece.West ? westCube : eastCube).Decors.Add(decor);
         }
         terrain.Island.ObjectPages.Clear();
         var ilePath = Path.Combine(gameDirectory, IleFile);

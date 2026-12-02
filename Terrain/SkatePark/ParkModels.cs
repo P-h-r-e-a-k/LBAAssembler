@@ -37,7 +37,8 @@ internal static class ParkModels
     private enum Tex { Smooth, Planks, Panel }
     private const int NoBoxTop = -32000;
 
-    public sealed record Piece(string Name, Body Body, int X, int Y, int Z, int Beta, int XMin, int XMax, int ZMin, int ZMax, int YMin);
+    // (West: in the west cube, the street side -- scene 403; else the east, the Pit -- 404)
+    public sealed record Piece(string Name, Body Body, int X, int Y, int Z, int Beta, int XMin, int XMax, int ZMin, int ZMax, int YMin, bool West = false);
     public sealed record Built(List<Piece> Pieces, List<string> SkateLines, List<string> Log);
 
     // The object atlas's tiles (page 0 of the island's object textures: `objectTexture`, cleared) and the pieces of the park's east cube
@@ -103,10 +104,117 @@ internal static class ParkModels
             log.Add($"the Big Wall: {Parts} segments ({string.Join(", ", big.Values.Select(b => $"{b.Vertices.Count} points, {b.Faces.Count} faces"))}), its coping {upper:0} high at x {wx:0}, " +
                     $"a circle of {BigRadius:0} and {BigStraight:0} upright down to the pit's floor");
         }
+        TempleSteps(place, steel, pieces, lines, log);
         return new Built(pieces, lines, log);
     }
 
-    private static Piece Place(string name, Body body, float x, float y, float z, int beta)
+    // ---- the Temple Steps (ParkDesign.TempleSteps, the street side): down from the temple landing to the plaza, a handrail down each
+    // side -- kinked flat over the landing and past the foot, on posts with base plates -- and a hubba ledge down the middle, its two
+    // top edges steel; the rails and the hubba's edges the skate engine's grind lines. (The steps themselves are the ground: a straight
+    // slope the board rides.)
+    // (the rails and the hubba low enough to ollie onto: the engine's ollie tops out about 0.6 m, 430 units (0.44 m from a roll at walking pace) -- a real handrail's 0.85 m is out of
+    // reach)
+    private const float RailHigh = 280, RailRadius = 30, RailRun = 420, HubbaHigh = 260, HubbaHalf = 260;
+    private static void TempleSteps(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    {
+        var st = ParkDesign.TempleSteps;
+        float z0 = (float)(ParkDesign.TempleLanding.Z1 * 512), z1 = (float)(st.Z1 * 512), floor = (float)ParkDesign.Floor, drop = (float)(ParkDesign.Upper - ParkDesign.Floor);
+        float run = z1 - z0;
+        lines.Add($"skate_scene={ParkIsland.West}");
+        var rail = Handrail(place, steel, run, drop);
+        foreach (var cells in new[] { st.X0 + 0.6, st.X1 - 0.6 })
+        {
+            var x = (float)(cells * 512);
+            pieces.Add(Place($"the Temple Steps' handrail at cell {cells}", rail, x, floor, z0, 0, west: true));
+            float top = floor + drop + RailHigh, foot = floor + RailHigh;
+            lines.Add($"skate_rail={x:0} {top:0} {z0 - RailRun:0} {x:0} {top:0} {z0:0} 0");
+            lines.Add($"skate_rail={x:0} {top:0} {z0:0} {x:0} {foot:0} {z1:0} 0");
+            lines.Add($"skate_rail={x:0} {foot:0} {z1:0} {x:0} {foot:0} {z1 + RailRun:0} 0");
+        }
+        var hx = (float)((st.X0 + st.X1) / 2 * 512);
+        var hubba = Hubba(place, steel, run, drop);
+        pieces.Add(Place("the Temple Steps' hubba", hubba, hx, floor, z0, 0, west: true));
+        foreach (var side in new[] { -1f, 1f })
+            lines.Add($"skate_rail={hx + side * HubbaHalf:0} {floor + drop + HubbaHigh:0} {z0:0} {hx + side * HubbaHalf:0} {floor + HubbaHigh:0} {z1:0} 1");
+        log.Add($"the Temple Steps: two handrails ({rail.Vertices.Count} points, {rail.Faces.Count} faces) {RailHigh:0} over the steps, kinked flat {RailRun:0} " +
+                $"past each end, and a hubba ({hubba.Vertices.Count} points) {HubbaHigh:0} high down the middle -- their grind lines in scene {ParkIsland.West}");
+    }
+
+    // A tube along a path (a ring of `sides` points at each of its points, shared by the faces either side: smooth), plain `colour`
+    private static void Tube(Mesh m, IReadOnlyList<Vector3> path, float r, int sides, int colour, bool caps = true)
+    {
+        var rings = new List<int[]>();
+        for (var i = 0; i < path.Count; i++)
+        {
+            var d = Vector3.Normalize((i + 1 < path.Count ? path[i + 1] - path[i] : Vector3.Zero) + (i > 0 ? path[i] - path[i - 1] : Vector3.Zero));
+            var u = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY));
+            var w = Vector3.Cross(d, u);
+            rings.Add(Enumerable.Range(0, sides).Select(k => m.P(path[i] + (u * MathF.Cos(MathF.Tau * k / sides) + w * MathF.Sin(MathF.Tau * k / sides)) * r)).ToArray());
+        }
+        for (var i = 0; i + 1 < rings.Count; i++)
+            for (var k = 0; k < sides; k++)
+            {
+                int k1 = (k + 1) % sides;
+                var mid = (m.Points[rings[i][k]] + m.Points[rings[i][k1]] + m.Points[rings[i + 1][k]] + m.Points[rings[i + 1][k1]]) / 4;
+                var axisMid = (path[i] + path[i + 1]) / 2;
+                m.Plain(new[] { rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1] }, colour, mid - axisMid);
+            }
+        if (!caps) return;
+        foreach (var (ring, at, out_) in new[] { (rings[0], path[0], path[0] - path[1]), (rings[^1], path[^1], path[^1] - path[^2]) })
+        {
+            var tip = m.P(at + Vector3.Normalize(out_) * r * 0.6f);
+            for (var k = 0; k < sides; k++) m.Plain(new[] { ring[k], ring[(k + 1) % sides], tip }, colour, out_);
+        }
+    }
+
+    // A handrail down a flight of steps, its own frame: z along the flight from its top (0) to its foot (`run`), y over the floor
+    // (the steps' surface `drop` at the top, 0 at the foot): the rail RailHigh over them, flat RailRun past each end; posts with base
+    // plates every third of the flight and on each flat
+    private static Body Handrail(Dictionary<Tex, (int X, int Y)> place, int steel, float run, float drop)
+    {
+        var m = new Mesh(place);
+        float Surface(float z) => drop * (1 - Math.Clamp(z / run, 0, 1));
+        var path = new[] { new Vector3(0, drop + RailHigh, -RailRun), new Vector3(0, drop + RailHigh, 0), new Vector3(0, RailHigh, run), new Vector3(0, RailHigh, run + RailRun) };
+        Tube(m, path, RailRadius, 8, steel);
+        foreach (var z in new[] { -RailRun + 90, run * 0.18f, run * 0.5f, run * 0.82f, run + RailRun - 90 })
+        {
+            var foot = Surface(z);
+            var top = (z <= 0 ? drop : z >= run ? 0 : Surface(z)) + RailHigh - RailRadius;
+            Tube(m, new[] { new Vector3(0, foot - 40, z), new Vector3(0, top, z) }, 24, 6, steel, caps: false);
+            // (its base plate: a flat hexagon on the step)
+            Tube(m, new[] { new Vector3(0, foot - 6, z), new Vector3(0, foot + 14, z) }, 80, 6, steel);
+        }
+        return m.Body();
+    }
+
+    // A hubba ledge down a flight of steps, its own frame as the handrail's: a concrete block HubbaHigh over the steps, HubbaHalf each
+    // side of its middle, sunk a little into them, its two top edges steel angle
+    private static Body Hubba(Dictionary<Tex, (int X, int Y)> place, int steel, float run, float drop)
+    {
+        var m = new Mesh(place);
+        const float Sunk = 160;
+        float h = HubbaHalf, slope = MathF.Sqrt(run * run + drop * drop);
+        Vector3 At(float x, float z, bool top) => new(x, (z <= 0 ? drop : drop * (1 - z / run)) + (top ? HubbaHigh : -Sunk), z);
+        // (each face its own corners: crisp edges)
+        int[] Q(params Vector3[] c) => c.Select(m.P).ToArray();
+        m.Textured(Q(At(-h, 0, true), At(h, 0, true), At(h, run, true), At(-h, run, true)), new[] { (0f, 0f), (2 * h, 0f), (2 * h, slope), (0f, slope) },
+            Tex.Smooth, Vector3.Normalize(new Vector3(0, run, drop)));
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var x = side * h;
+            m.Textured(Q(At(x, 0, false), At(x, 0, true), At(x, run, true), At(x, run, false)),
+                new[] { (0f, 0f), (0f, HubbaHigh + Sunk), (slope, HubbaHigh + Sunk), (slope, 0f) }, Tex.Panel, new Vector3(side, 0, 0));
+        }
+        foreach (var (z, n) in new[] { (0f, -Vector3.UnitZ), (run, Vector3.UnitZ) })
+            m.Textured(Q(At(-h, z, false), At(h, z, false), At(h, z, true), At(-h, z, true)),
+                new[] { (0f, 0f), (2 * h, 0f), (2 * h, HubbaHigh + Sunk), (0f, HubbaHigh + Sunk) }, Tex.Panel, n);
+        // (the steel angle along the top's edges)
+        foreach (var side in new[] { -1f, 1f })
+            Tube(m, new[] { At(side * (h - 6), 0, true) + new Vector3(0, 4, 0), At(side * (h - 6), run, true) + new Vector3(0, 4, 0) }, 22, 6, steel);
+        return m.Body();
+    }
+
+    private static Piece Place(string name, Body body, float x, float y, float z, int beta, bool west = false)
     {
         // (its box from its points turned as the decor turns it: x across, z along the facing -- (sin, cos) of beta is its +z)
         var a = beta * MathF.PI * 2 / 4096;
@@ -114,7 +222,7 @@ internal static class ParkModels
         var world = body.Vertices.Select(v => new Vector2(x + v.X * c + v.Z * s, z - v.X * s + v.Z * c)).ToList();
         return new Piece(name, body, (int)MathF.Round(x), (int)MathF.Round(y), (int)MathF.Round(z), beta,
             (int)MathF.Floor(world.Min(p => p.X)), (int)MathF.Ceiling(world.Max(p => p.X)), (int)MathF.Floor(world.Min(p => p.Y)), (int)MathF.Ceiling(world.Max(p => p.Y)),
-            (int)MathF.Floor(y));
+            (int)MathF.Floor(y), west);
     }
 
     // A mesh of textured and plain faces, each wound to face the way it's meant to (the engine: (p1 - p0) x (p2 - p0) out)
