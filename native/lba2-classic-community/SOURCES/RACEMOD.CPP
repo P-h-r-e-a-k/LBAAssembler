@@ -1989,14 +1989,20 @@ static int s_lensRaise = 0;
 // fade in after them -- its opening's scripts have put things in place by then (the night: Twinsen laid in his bed -- the user, 2026-11-14,
 // "When Twinsen wakes up in the morning he starts standing before laying down ... he enters the scene laying down"). OBJECT.CPP AffScene.
 #define RACE_LATE_FADE_FRAMES 14   // (his lying down blends from his standing pose over some 8 frames, the camera on the bedroom by 10)
+// (... and for this long at least: the blend is timed, not counted in frames -- at a high frame rate the frames were over before he lay
+// flat, the user, 2026-12-01: "Twinsen waking up in bed on day 2, he isn't flat on the bed for the first few frames")
+#define RACE_LATE_FADE_MS 800
 static int s_lateFade[8][3], s_nbLateFade = 0, s_lateFadeScene = -1, s_lateFadeFrames = 0;
+static S32 s_lateFadeFrom = 0;
 S32 RaceMod_HoldFade(void) {
     if (!RaceMod_Active() || !s_nbLateFade) return 0;
     if ((int)NumCube != s_lateFadeScene) { s_lateFadeScene = (int)NumCube; s_lateFadeFrames = 0; }
     for (int k = 0; k < s_nbLateFade; k++)
         if (s_lateFade[k][0] == (int)NumCube && s_lateFade[k][1] >= 0 && s_lateFade[k][1] < MAX_VARS_GAME && ListVarGame[s_lateFade[k][1]] == s_lateFade[k][2]) {
-            if (++s_lateFadeFrames <= RACE_LATE_FADE_FRAMES) return 1;
-            Log_Info("[racemod] late_fade: scene %d faded in after %d frames", (int)NumCube, RACE_LATE_FADE_FRAMES);
+            if (s_lateFadeFrames == 0) s_lateFadeFrom = TimerRefHR;
+            if (s_lateFadeFrames > RACE_LATE_FADE_FRAMES && TimerRefHR - s_lateFadeFrom >= RACE_LATE_FADE_MS) return 0;
+            if (++s_lateFadeFrames <= RACE_LATE_FADE_FRAMES || TimerRefHR - s_lateFadeFrom < RACE_LATE_FADE_MS) return 1;
+            Log_Info("[racemod] late_fade: scene %d faded in after %d frames, %d ms", (int)NumCube, s_lateFadeFrames, (int)(TimerRefHR - s_lateFadeFrom));
             return 0;
         }
     return 0;
