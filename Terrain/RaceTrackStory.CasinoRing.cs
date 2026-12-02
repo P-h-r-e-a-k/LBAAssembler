@@ -176,7 +176,10 @@ internal static partial class RaceTrackStory
         // the bout's places for the engine
         File.WriteAllText(Path.Combine(b.GameDirectory, "BOXRING.TXT"),
             $"box {QGrid} {GridBoxOn} {GridBoxWon} {GridBoxLost} {CasinoRing.Scene} {brunoIndex} {RingTwinsen.X} {RingTwinsen.Z} {RingTwinsen.Beta} " +
-            $"{RingBruno.X} {RingBruno.Z} {RingBruno.Beta} {BoxingAnims.Guard} {BoxingAnims.Wind} {BoxingAnims.Punch} {BoxingAnims.Hurt} {BoxingAnims.Fall}\n");
+            $"{RingBruno.X} {RingBruno.Z} {RingBruno.Beta} {BoxingAnims.Guard} {BoxingAnims.Wind} {BoxingAnims.Punch} {BoxingAnims.Hurt} {BoxingAnims.Fall}\n" +
+            // (the ring's props drawn whole, no brick of the table redrawn over them: brown triangles of the table's bricks cut across the
+            // canvas and the ropes by the north side's spectators -- the user, 2026-12-01; RACEMOD.CPP RaceMod_NoRecover, by the props' entity)
+            $"norecover {CasinoRing.Scene} {props}\n");
         b.Log.Add($"the Casino's ring: Bruno is scene {CasinoRing.Scene}'s actor {brunoIndex}; the bout's places, Twinsen ({RingTwinsen.X}, {RingTwinsen.Z}), " +
                   $"Bruno ({RingBruno.X}, {RingBruno.Z}) on the ring's floor ({Top}) -- BOXRING.TXT; {RingCrowd.Length} in the crowd");
         return true;

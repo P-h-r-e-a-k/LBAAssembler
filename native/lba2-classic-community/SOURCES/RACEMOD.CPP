@@ -15349,6 +15349,12 @@ S32 RaceMod_DialFace(S32 numobj) {
 // back over him) -- but the prop's actor stands far back in the room's corner, so every brick was in front of it, and the catwalk's
 // bricks were redrawn over the catwalk itself. And a prop lying on furniture of bricks -- the clothes folded on the chair by Twinsen's
 // bed: in the chair's cell, so that he is drawn over them when he stands in front of it, the chair's bricks are not redrawn over them.
+// (and a scene's props of an entity -- every body of it: BOXRING.TXT's "norecover <scene> <entity>", the Casino's ring, whose table's
+// bricks cut brown triangles across its canvas and ropes; the user, 2026-12-01. By entity, not body: the crowd round the table wears
+// bodies of the same numbers)
+#define RACE_MAX_NO_RECOVER_ENT 4
+static int s_noRecEnt[RACE_MAX_NO_RECOVER_ENT][2], s_nbNoRecEnt = 0;
+static void BoxLoad(void);
 S32 RaceMod_NoRecover(S32 numobj) {
     if (numobj == NUM_PERSO) {
         // (Twinsen in a bed of bricks: bed_scene=)
@@ -15359,8 +15365,11 @@ S32 RaceMod_NoRecover(S32 numobj) {
             if (s_bedScene[k] == (int)NumCube) return 1;
         return 0;
     }
-    if (s_nbNoRecoverScenes <= 0 || CubeMode != CUBE_INTERIEUR || numobj <= 0 || numobj >= (S32)NbObjets) return 0;
+    BoxLoad();
+    if ((s_nbNoRecoverScenes <= 0 && s_nbNoRecEnt <= 0) || CubeMode != CUBE_INTERIEUR || numobj <= 0 || numobj >= (S32)NbObjets) return 0;
     const T_OBJET *o = &ListObjet[numobj];
+    for (int k = 0; k < s_nbNoRecEnt; k++)
+        if ((S32)NumCube == s_noRecEnt[k][0] && (int)o->IndexFile3D == s_noRecEnt[k][1]) return 1;
     for (int k = 0; k < s_nbNoRecoverScenes; k++) {
         if ((S32)NumCube != s_noRecover[k].Scene) continue;
         for (int i = 0; i < s_noRecover[k].Nb; i++)
@@ -22231,12 +22240,19 @@ static void BoxEnd(S32 now, int won, const char *why) {
 static void BoxLoad(void) {
     if (s_bout.On || s_boutFileTried) return;
     s_boutFileTried = 1;
+    s_nbNoRecEnt = 0;
     char path[260], line[256];
     GetResPath(path, sizeof(path), "BOXRING.TXT");
     FILE *f = fopen(path, "r");
-    if (!f) return;
+    if (!f) { Log_Info("[racemod] BOXRING.TXT: none at %s", path); return; }
     while (fgets(line, sizeof(line), f)) {
         T_RACE_BOUT *x = &s_bout;
+        int sc, en;
+        if (!strncmp(line, "norecover ", 10) && s_nbNoRecEnt < RACE_MAX_NO_RECOVER_ENT && sscanf(line + 10, "%d %d", &sc, &en) == 2) {
+            s_noRecEnt[s_nbNoRecEnt][0] = sc; s_noRecEnt[s_nbNoRecEnt][1] = en; s_nbNoRecEnt++;
+            Log_Info("[racemod] BOXRING.TXT: scene %d's props of entity %d drawn whole, no brick over them", sc, en);
+            continue;
+        }
         if (strncmp(line, "box ", 4)) continue;
         memset(x, 0, sizeof(*x));
         x->On = sscanf(line + 4, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &x->Var, &x->VOn, &x->VWon, &x->VLost, &x->Scene, &x->Bruno, &x->Tx, &x->Tz,
