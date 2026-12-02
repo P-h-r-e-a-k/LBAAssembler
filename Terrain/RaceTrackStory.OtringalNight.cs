@@ -54,6 +54,8 @@ internal static partial class RaceTrackStory
     // requires a key, meaning Twinsen can't get to the current check-in location")
     private const int LobbyChain = 9, LobbyGateZ = 15616, LobbyGateHingeWest = 8720, LobbyGateHingeEast = 9708, LobbyGateOpen = 1024, LobbyGateTurn = 400,
         LobbyGateNear = 1500, LobbyGateFar = 2000;
+    // (the zone just past the gate: a scenario zone of the lobby's own number)
+    private const int LobbyGateZone = 12;
     // the pool's day pass (game variable 300: 1 bought, or a room taken -- a guest swims) and its price; the engine keeps whoever hasn't one
     // out of the water (RACEMOD.CPP pool_pass=: back on the deck at the steps' foot) -- the user, 2026-11-26, "allow Twinsen to be able to
     // pay 50 zilitos for a day pass to the hotel to be able to use the swimming pool"
@@ -222,7 +224,7 @@ void comportement_1()
 
 void comportement_1()
 {{
-    if ({LobbyGateNear} > distance(0))
+    if ({LobbyGateNear} > distance(0) && 0 < var_game({PoolPass}))
     {{
         set_track(label_1);
         set_comportement(comportement_2);
@@ -240,6 +242,26 @@ void comportement_2()
 ");
                 adds.Add(scripts => { addLeaf(scripts); scripts.SetText(leafIndex, ScriptKind.Track, $"label(0);\nangle({shut});\nstop();\n\nlabel(1);\nangle({LobbyGateOpen});\nstop();\n"); });
             }
+            // (and opened only for a guest -- a pool pass or a room, PoolPass -- the user, 2026-12-01: "Imperial hotel gate shouldn't allow
+            // access unless Twinsen has paid for access i.e. pool pass/hotel room". Its leaves are walked through, not run into -- a box
+            // doesn't turn with a leaf swinging open -- so past the gate without one, Twinsen is put back before it, his word on it)
+            model.Zones.Add(new SceneZoneModel { Type = 2, Num = LobbyGateZone, X0 = LobbyGateHingeWest, X1 = LobbyGateHingeEast, Y0 = OtringalHotel.LobbyFloorY - 200,
+                Y1 = OtringalHotel.LobbyFloorY + 2000, Z0 = LobbyGateZ + 120, Z1 = LobbyGateZ + 900, Info = new int[8] });
+            var beforeGate = SceneOps.AddTrackPoint(model, new SceneTrackPoint((LobbyGateHingeWest + LobbyGateHingeEast) / 2, OtringalHotel.LobbyFloorY, LobbyGateZ - 700));
+            // (his movement stopped while he's put back, given back the next frame: moved as he ran, the game's own move undid it)
+            adds.Add(scripts =>
+            {
+                var hero = Loose(scripts.GetText(0, ScriptKind.Life), "void comportement_1()\n{", $@"void comportement_1()
+{{
+    if ({LobbyGateZone} == zone() && 0 == var_game({PoolPass}))
+    {{
+        message({say(OtringalLine.GateGuestsOnly)});
+        set_dir(NO_MOVE);
+        pos_point({beforeGate});
+        set_comportement(comportement_77);
+    }}");
+                scripts.SetText(0, ScriptKind.Life, hero.TrimEnd() + "\n\nvoid comportement_77()\n{\n    set_dir(MOVE_MANUAL);\n    set_comportement(comportement_1);\n}\n");
+            });
             adds.Add(scripts =>
             {
                 try

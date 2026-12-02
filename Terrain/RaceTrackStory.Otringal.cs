@@ -66,6 +66,8 @@ internal static partial class RaceTrackStory
         RobotHalt,
         // (Golum on his throne -- RaceTrackStory.Golum.cs, 2026-12-01: a placeholder line)
         GolumHello,
+        // (the lobby's gate, past it guests and pool pass holders only -- RaceTrackStory.OtringalNight, 2026-12-02)
+        GateGuestsOnly,
     }
     private static readonly string[][] OtringalLines =
     {
@@ -872,6 +874,16 @@ internal static partial class RaceTrackStory
             "Soy Golum, y este Casino es mío. Cada zlito que se pierde abajo sube tarde o temprano esas escaleras hasta mí. ¿Qué quiere un piloto de Golum?",
             "Sono Golum, e questo Casinò è mio. Ogni zlito perso di sotto prima o poi sale quelle scale fino a me. Cosa vuole un pilota da Golum?",
             "Eu sou o Golum, e este Casino é meu. Cada zlito perdido lá em baixo sobe aquelas escadas até mim, mais cedo ou mais tarde. Que quer um piloto do Golum?",
+        },
+        // (Twinsen at the lobby's gate without a pool pass or a room)
+        new[]
+        {
+            "Locked. Guests only past here -- I'll need a pool pass or a room from the desk.",
+            "Fermé. Réservé aux clients -- il me faut un laissez-passer pour la piscine ou une chambre, à la réception.",
+            "Abgeschlossen. Nur für Gäste -- ich brauche einen Pool-Pass oder ein Zimmer von der Rezeption.",
+            "Cerrado. Solo para huéspedes... necesito un pase para la piscina o una habitación de la recepción.",
+            "Chiuso. Solo per gli ospiti... mi serve un pass per la piscina o una camera dalla reception.",
+            "Fechado. Só para hóspedes -- preciso de um passe para a piscina ou de um quarto na receção.",
         },
     };
 
