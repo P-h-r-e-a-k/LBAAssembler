@@ -341,6 +341,8 @@ internal static class RaceCarEngineFile
         // the story's gates and the town circuit's race: Mr. Paul lets no one race without racing gloves; the aliens' track is ready the day
         // after the storm, once Twinsen has slept; three laps, and a win is Mr. Paul's ferry ticket
         if (storm) text.Append($"gate={RaceTrackStory.GlovesSlot} 1 Mr. Paul: driving gloves first!\n");
+        // (and the laps timed only once Twinsen has told Mr. Paul -- or Raph -- he's ready: RaceTrackStory.TrialReady, the user, 2026-12-01)
+        if (storm) text.Append($"gate={RaceTrackStory.TrialReady} 1 Mr. Paul: tell me when you're ready!\n");
         // (no gate for the racing overalls since 2026-11-14: its line ran off the screen, and the user: "I'm not sure why we've added it,
         // let's remove it")
         // the storm track's story: Raph laps it in his car -- the town circuit's copies of it, out of sight in the storm -- until Twinsen comes

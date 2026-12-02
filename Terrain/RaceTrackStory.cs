@@ -117,7 +117,9 @@ internal static partial class RaceTrackStory
     // own names: the Weather Wizard is the Mage Météo, the Wettermagier, the Mago Meteo, the Mago Metereologo, the Mago do Tempo.
     // (EsmerTrack was the aliens' thanks with the new track ready tomorrow: since 2026-11-03 the middle of their landing speech, the morning
     // after -- RaceTrackStory.Chapters.cs)
-    private enum Line { Zoe, Wizard, WizardAfter, Raph, RaphBeaten, PaulGloves, PaulReady, EsmerTrack, Tired, Sleep, PaulTicket, RaphTime, PaulStop, ZoeJoins, RaphYell, ZoeCongrats }
+    private enum Line { Zoe, Wizard, WizardAfter, Raph, RaphBeaten, PaulGloves, PaulReady, EsmerTrack, Tired, Sleep, PaulTicket, RaphTime, PaulStop, ZoeJoins, RaphYell, ZoeCongrats,
+        // (the storm track's timed laps begun only once Twinsen has said he's ready -- TrialReady, the user, 2026-12-01)
+        TwinsenTrialReady, PaulStillGloves, TrialGoodLuck, PaulTellMeFirst }
     private static readonly string[][] Lines =
     {
         new[]
@@ -266,6 +268,46 @@ internal static partial class RaceTrackStory
             "¡Enhorabuena, Twinsen! ¡Has batido el tiempo de Raph! Ahora ve a decírselo a Raph, prometió abrirnos el faro.",
             "Congratulazioni, Twinsen! Hai battuto il tempo di Raph! Ora vai a dirlo a Raph, ha promesso di aprirci il faro.",
             "Parabéns, Twinsen! Bateste o tempo do Raph! Agora vai dizer-lho, ele prometeu abrir-nos o farol.",
+        },
+        // (Twinsen to Mr. Paul at the storm track's start line)
+        new[]
+        {
+            "I'm ready to beat Raph's time.",
+            "Je suis prêt à battre le temps de Raph.",
+            "Ich bin bereit, Raphs Zeit zu schlagen.",
+            "Estoy listo para batir el tiempo de Raph.",
+            "Sono pronto a battere il tempo di Raph.",
+            "Estou pronto para bater o tempo do Raph.",
+        },
+        // (Mr. Paul: no gloves yet)
+        new[]
+        {
+            "Sorry Twinsen, you still need some driving gloves.",
+            "Désolé Twinsen, il te faut encore des gants de pilote.",
+            "Tut mir leid, Twinsen, du brauchst noch Fahrhandschuhe.",
+            "Lo siento, Twinsen, todavía necesitas unos guantes de conducir.",
+            "Mi dispiace, Twinsen, ti servono ancora dei guanti da pilota.",
+            "Desculpa, Twinsen, ainda precisas de umas luvas de condução.",
+        },
+        // (Mr. Paul or Raph: the gloves on, the laps timed from the next crossing of the line -- TrialReady 1)
+        new[]
+        {
+            "Good luck Twinsen, the lap timer starts when you cross the start line.",
+            "Bonne chance, Twinsen : le chrono démarre quand tu passes la ligne de départ.",
+            "Viel Glück, Twinsen! Die Rundenzeit läuft, sobald du die Startlinie überquerst.",
+            "Buena suerte, Twinsen: el cronómetro empieza cuando cruces la línea de salida.",
+            "Buona fortuna, Twinsen: il cronometro parte quando attraversi la linea di partenza.",
+            "Boa sorte, Twinsen: o cronómetro começa quando passares a linha de partida.",
+        },
+        // (Mr. Paul, Twinsen driving over the line with his gloves but not yet ready: come and tell me)
+        new[]
+        {
+            "Twinsen! Come and tell me when you're ready, and I'll start the clock.",
+            "Twinsen ! Viens me dire quand tu es prêt, et je lancerai le chrono.",
+            "Twinsen! Sag mir Bescheid, wenn du bereit bist, dann starte ich die Uhr.",
+            "¡Twinsen! Ven a decirme cuándo estás listo y pondré en marcha el cronómetro.",
+            "Twinsen! Vieni a dirmi quando sei pronto e farò partire il cronometro.",
+            "Twinsen! Vem dizer-me quando estiveres pronto e eu ponho o cronómetro a andar.",
         },
     };
     // Raph's yell at the townsman who walks across the storm track while he laps (the race file's parade_walker=, RaphWalkerLine)
@@ -513,6 +555,10 @@ internal static partial class RaceTrackStory
     internal const int HeroAirVar = 337;
     // (ENGINE-set, read only: 1 while Twinsen is free on his feet -- seen, the player's to move, not in the air nor in the car -- HERO_FREE_VAR)
     internal const int HeroFreeVar = 338;
+    // Q_TRIAL: 1 once Twinsen has told Mr. Paul (or Raph) he's ready to beat Raph's time with his gloves on -- the storm track's start
+    // line times no lap till then (the race file's gate=339 1, RaceCarEngineFile; the user, 2026-12-01: "the lap time counter must NOT
+    // start unless Twinsen has spoken to the grobo/Raph first")
+    internal const int TrialReady = 339;
     private static readonly Dictionary<string, Dictionary<int, int>> voices = new(StringComparer.OrdinalIgnoreCase);
     internal static void GiveVoice(SceneActorModel actor, SceneStore? store = null)
     {
@@ -1037,6 +1083,8 @@ void comportement_2()
             if (0 < var_game({GlovesSlot}) && 0 < var_game({HasCar}))
             {{
                 message({Id(Line.RaphTime)});
+                message({Id(Line.TrialGoodLuck)});
+                set_var_game({TrialReady}, 1);
             }}
             else
             {{
@@ -1299,17 +1347,38 @@ void comportement_1()
     {{
         set_var_game({QGloves}, {GlovesNeeded});
     }}
+    // (driven over the line with the gloves on but not yet said he's ready: the race mode times nothing -- its gate -- and Mr. Paul calls him
+    // over; once a visit)
+    swif ({Driving} == comportement_hero() && {startZone} == zone_obj(0) && 0 < var_game({GlovesSlot}) && 0 == var_game({TrialReady}) && 0 == var_game({BeatVar}))
+    {{
+        message({Id(Line.PaulTellMeFirst)});
+    }}
     swif (1 == action())
     {{
-        if (1500 > distance(0))
+        if (1500 > distance(0) && {Driving} != comportement_hero())
         {{
             if (0 == var_game({GlovesSlot}))
             {{
-                message({Id(Line.PaulGloves)});
+                if (1 == var_game({RaphDealTold}))
+                {{
+                    message_obj(0, {Id(Line.TwinsenTrialReady)});
+                    message({Id(Line.PaulStillGloves)});
+                }}
+                else
+                {{
+                    message({Id(Line.PaulGloves)});
+                }}
                 if ({GlovesNeeded} > var_game({QGloves}))
                 {{
                     set_var_game({QGloves}, {GlovesNeeded});
                 }}
+            }}
+            else if (0 == var_game({TrialReady}) && 0 == var_game({BeatVar}))
+            {{
+                message_obj(0, {Id(Line.TwinsenTrialReady)});
+                message({Id(Line.TrialGoodLuck)});
+                set_var_game({TrialReady}, 1);
+                set_var_game({RaphDealTold}, 1);
             }}
             else
             {{
