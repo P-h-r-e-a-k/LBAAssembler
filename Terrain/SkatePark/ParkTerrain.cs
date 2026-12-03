@@ -110,7 +110,10 @@ internal static class ParkTiles
 {
     private const int Size = PolarTextures.TileSize;
 
-    public static int[] Tile(ParkDesign.Kind kind, int n, byte[] palette)
+    public static int[] Tile(ParkDesign.Kind kind, int n, byte[] palette) => Rgb(kind, n).Select(c => SnowColour.Nearest(palette, c.R, c.G, c.B)).ToArray();
+
+    // (its colours, before the palette: the graffiti's walls under them -- ParkGraffiti)
+    public static (double R, double G, double B)[] Rgb(ParkDesign.Kind kind, int n)
     {
         var tile = new (double R, double G, double B)[Size * Size];
         var seed = 70 + (int)kind * 13 + n * 5;
@@ -132,7 +135,7 @@ internal static class ParkTiles
                     _ => y >= Size - 3 ? (92, 90, 86) : Mix((160, 158, 152), (180, 178, 170), a * 0.6 + b * 0.4),
                 };
             }
-        return tile.Select(c => SnowColour.Nearest(palette, c.R, c.G, c.B)).ToArray();
+        return tile;
     }
 
     private static (double R, double G, double B) Mix((double R, double G, double B) a, (double R, double G, double B) b, double t)

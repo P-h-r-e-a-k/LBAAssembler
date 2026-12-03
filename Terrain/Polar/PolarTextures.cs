@@ -330,6 +330,43 @@ internal static class PolarTextures
             return at;
         }
 
+        // A picture of whole slots (w and h multiples of Slot) on page `page`: the first free block of them (rows from the top, columns from
+        // the left); its top left corner, or null when no block is free. (The skate park's graffiti: one picture a wall, its repeat mask
+        // wider than a tile)
+        public (int X, int Y)? AddBlock(object key, int[] picture, int w, int h, int page = 0)
+        {
+            if (Place.TryGetValue(key, out var known)) return (known.X, known.Y);
+            int sw = w / Slot, sh = h / Slot;
+            if (sw * Slot != w || sh * Slot != h || page >= List.Count) return null;
+            var slots = used[page];
+            for (var row = 0; row + sh <= SlotsPerRow; row++)
+                for (var col = 0; col + sw <= SlotsPerRow; col++)
+                {
+                    var free = true;
+                    for (var j = 0; j < sh && free; j++)
+                        for (var k = 0; k < sw && free; k++)
+                        {
+                            var s = (row + j) * SlotsPerRow + col + k;
+                            free = !slots[2 * s] && !slots[2 * s + 1];
+                        }
+                    if (!free) continue;
+                    for (var j = 0; j < sh; j++)
+                        for (var k = 0; k < sw; k++)
+                        {
+                            var s = (row + j) * SlotsPerRow + col + k;
+                            slots[2 * s] = slots[2 * s + 1] = true;
+                        }
+                    int x = col * Slot, y = row * Slot;
+                    var pixels = List[page];
+                    for (var j = 0; j < h; j++)
+                        for (var k = 0; k < w; k++)
+                            pixels[(y + j) * 256 + x + k] = (byte)colours.Nearest[picture[j * w + k]];
+                    Place[key] = (page, x, y);
+                    return (x, y);
+                }
+            return null;
+        }
+
         // How many half-slots a tile takes.
         public static int HalvesOf(int h) => h > Slot / 2 ? 2 : 1;
 

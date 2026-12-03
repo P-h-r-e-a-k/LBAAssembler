@@ -41,6 +41,63 @@ internal static class ParkModels
     public sealed record Piece(string Name, Body Body, int X, int Y, int Z, int Beta, int XMin, int XMax, int ZMin, int ZMax, int YMin, bool West = false);
     public sealed record Built(List<Piece> Pieces, List<string> SkateLines, List<string> Log);
 
+    // ---- the graffiti (M4.4 -- ParkGraffiti): a picture of whole slots on the object page for a face of its own, over the face's own
+    // concrete (its tile as the face around it would show it: `wall` its kind, (u0, v0) where the face's corner falls on it, world units)
+    private sealed record Art(uint Entry, int W, int H);
+    private static Art? Paint(PolarTextures.Pages pages, byte[] palette, string key, ParkGraffiti.Look look, int w, int h, double width, double height,
+        ParkDesign.Kind wall, (double X, double Y)? centre = null, List<string>? log = null, (double W, double H)? box = null)
+    {
+        var tile = ParkTiles.Rgb(wall, 1);
+        const int T = PolarTextures.TileSize;
+        (double R, double G, double B) Wall(double x, double y)
+        {
+            int u = ((int)Math.Floor(x / TexelUnits) % T + T) % T, v = ((int)Math.Floor(y / TexelUnits) % T + T) % T;
+            return tile[v * T + u];
+        }
+        var picture = ParkGraffiti.Indices(ParkGraffiti.Draw(look, w, h, width, height, Wall, centre, box), palette);
+        var at = pages.AddBlock(key, picture, w, h);
+        if (at is not { } p) { log?.Add($"the graffiti \"{look.Word}\" left out: no room on the object page"); return null; }
+        return new Art(0x7F7F0000u | (uint)(p.Y * 256 + p.X), w, h);
+    }
+    // the vert ramp's south deck's back panels, a production wall facing the Pit (west to east): words of the mine and of skating in the
+    // park's palette's reds, ochres, greens and blue-greys (its ends' side panels stand a cell or two from the Big Wall and the track: seen
+    // from nowhere, no throw-ups there)
+    private static readonly ParkGraffiti.Look[] BackPieces =
+    {
+        new(ParkGraffiti.Style.Piece, "SKATE", (232, 196, 120), (196, 56, 40), (70, 36, 64), (36, 100, 80), 11),
+        new(ParkGraffiti.Style.Piece, "WANNIE", (100, 200, 140), (28, 100, 72), (44, 30, 58), (176, 60, 48), 12, Fade: 0.35),
+        new(ParkGraffiti.Style.Piece, "GRIND", (244, 160, 132), (168, 40, 36), (36, 26, 48), (204, 150, 72), 13),
+        new(ParkGraffiti.Style.Piece, "SHRED", (150, 172, 186), (52, 72, 92), (30, 22, 36), (212, 112, 84), 14),
+    };
+    private const int BackW = 128, BackH = 64;
+
+    // The graffiti as pictures (the tool's parkgraffiti: a look at them without building the park) -- each a PPM in `folder`, `zoom` times
+    // its texels, in `palette` (768 bytes)
+    public static List<string> GraffitiPreview(string folder, byte[] palette, int zoom)
+    {
+        var made = new List<string>();
+        var tile = ParkTiles.Rgb(ParkDesign.Kind.Concrete, 1);
+        (double R, double G, double B) Wall(double x, double y) =>
+            tile[(((int)Math.Floor(y / TexelUnits) % 32 + 32) % 32) * 32 + ((int)Math.Floor(x / TexelUnits) % 32 + 32) % 32];
+        var jobs = BackPieces.Select((l, i) => ($"back{i}_{l.Word}", l, BackW, BackH, (double)Segment, ParkDesign.Vert, ((double, double)?)null, ((double, double)?)null));
+        foreach (var (name, look, w, h, width, height, centre, box) in jobs)
+        {
+            var idx = ParkGraffiti.Indices(ParkGraffiti.Draw(look, w, h, width, height, Wall, centre, box), palette);
+            var ppm = new List<byte>();
+            ppm.AddRange(System.Text.Encoding.ASCII.GetBytes($"P6 {w * zoom} {h * zoom} 255\n"));
+            for (var y = 0; y < h * zoom; y++)
+                for (var x = 0; x < w * zoom; x++)
+                {
+                    var c = idx[y / zoom * w + x / zoom];
+                    ppm.Add(palette[c * 3]); ppm.Add(palette[c * 3 + 1]); ppm.Add(palette[c * 3 + 2]);
+                }
+            var path = Path.Combine(folder, name + ".ppm");
+            File.WriteAllBytes(path, ppm.ToArray());
+            made.Add(path);
+        }
+        return made;
+    }
+
     // The object atlas's tiles (page 0 of the island's object textures: `objectTexture`, cleared) and the pieces of the park's east cube
     public static Built Build(byte[] objectTexture, byte[] palette)
     {
@@ -64,13 +121,16 @@ internal static class ParkModels
         var segments = (int)Math.Round((x1 - x0) / Segment);
         var bodies = new Dictionary<int, Body>();
         Body Wall(int caps) => bodies.TryGetValue(caps, out var b) ? b : bodies[caps] = VertWall(place, steel, caps, VertSpec);
+        // (the graffiti: a piece on each of the south wall's back panels -- a body of its own each)
+        var backArt = BackPieces.Select((look, i) => Paint(pages, palette, $"vert back {i}", look, BackW, BackH, Segment, ParkDesign.Vert, ParkDesign.Kind.Concrete, log: log)).ToArray();
         for (var i = 0; i < segments; i++)
         {
             var cx = x0 + Segment * (i + 0.5f);
             // (caps: 1 a side panel at the segment's -x end, 2 at its +x; the south wall turned round, its -x the world's +x)
             int westEnd = i == 0 ? 1 : 0, eastEnd = i == segments - 1 ? 2 : 0;
+            var southWall = VertWall(place, steel, (i == 0 ? 2 : 0) | (i == segments - 1 ? 1 : 0), VertSpec, back: i < backArt.Length ? backArt[i] : null);
             pieces.Add(Place($"the vert ramp's north wall, segment {i + 1}", Wall(westEnd | eastEnd), cx, floor, north, 0));
-            pieces.Add(Place($"the vert ramp's south wall, segment {i + 1}", Wall((i == 0 ? 2 : 0) | (i == segments - 1 ? 1 : 0)), cx, floor, south, 2048));
+            pieces.Add(Place($"the vert ramp's south wall, segment {i + 1}", southWall, cx, floor, south, 2048));
         }
         // (its flat: slabs of the model's own, the ground sunk under them -- ParkDesign.UnderFlat; two a segment across the flat)
         float flat0 = north + VertRadius, flat1 = south - VertRadius, slabDepth = (flat1 - flat0) / 2;
@@ -1168,6 +1228,15 @@ internal static class ParkModels
 
         public void Plain(int[] ids, int colour, Vector3 normal) => Add(new Face(ids, colour), normal);
 
+        // a face of a picture of its own (the graffiti: a texture entry of its own, its repeat mask the picture's), each corner's texel in it
+        public void Art(int[] ids, (float U, float V)[] texels, Art art, Vector3 normal)
+        {
+            if (!arts.TryGetValue(art.Entry, out var handle)) { handle = arts[art.Entry] = Textures.Count; Textures.Add(art.Entry); }
+            var coords = texels.SelectMany(t => new[] { (int)MathF.Round(t.U * 256), (int)MathF.Round(t.V * 256) }).ToArray();
+            Add(new Face(ids, 0, Texture: new FaceTexture(handle, coords)), normal);
+        }
+        private readonly Dictionary<uint, int> arts = new();
+
         private void Add(Face f, Vector3 normal)
         {
             var p = f.Points.Select(i => Points[i]).ToArray();
@@ -1220,7 +1289,7 @@ internal static class ParkModels
     // One segment of a vert wall, its own frame: x across (-Segment/2 .. +Segment/2), y up from the floor, z out from the wall's line
     // (z 0: the upright part and the coping) towards the flat it faces (+z); the deck behind it to z -DeckDepth. `caps`: side panels at
     // its -x end (1), its +x end (2).
-    private static Body VertWall(Dictionary<Tex, (int X, int Y)> place, int steel, int caps, WallSpec spec)
+    private static Body VertWall(Dictionary<Tex, (int X, int Y)> place, int steel, int caps, WallSpec spec, Art? back = null)
     {
         var m = new Mesh(place);
         float Segment = spec.Length, DeckDepth = spec.Deck, VertStraight = spec.Straight;
@@ -1257,8 +1326,12 @@ internal static class ParkModels
             // (its back, down to the floor: the panel the pit's far side sees -- none where the deck is the ground's, behind the Big Wall)
             if (spec.Back)
             {
-                var back = new[] { m.P(new(-h, 0, z0)), m.P(new(h, 0, z0)), m.P(new(h, top, z0)), m.P(new(-h, top, z0)) };
-                m.Textured(back, new[] { (0f, 0f), (Segment, 0f), (Segment, top), (0f, top) }, Tex.Panel, -Vector3.UnitZ);
+                var panel = new[] { m.P(new(-h, 0, z0)), m.P(new(h, 0, z0)), m.P(new(h, top, z0)), m.P(new(-h, top, z0)) };
+                // (a picture over the whole panel: its left edge at the panel's +x end, as one behind it sees it -- its top row at the top)
+                if (back is { } art)
+                    m.Art(panel, new[] { (art.W - 0.5f, art.H - 0.5f), (0.5f, art.H - 0.5f), (0.5f, 0.5f), (art.W - 0.5f, 0.5f) }, art, -Vector3.UnitZ);
+                else
+                    m.Textured(panel, new[] { (0f, 0f), (Segment, 0f), (Segment, top), (0f, top) }, Tex.Panel, -Vector3.UnitZ);
             }
         }
         // the coping: a steel pipe along the top edge, a third of it proud of the face, a little over the deck
