@@ -18,7 +18,7 @@ internal sealed class ParkDesign
     public const int CubeX0 = 8, CubeZ0 = 8;
     // the floor, the trenches' lava under it, the upper tier (5.4 m up: the mine's second room's plateaus over its pit), the vert ramp's
     // coping (4 m), the spine's crest, the bowl's depth
-    public const double Floor = 2048, LavaDrop = 768, Upper = Floor + 3840, Vert = 2840, Spine = 1400, BowlDepth = 1800;
+    public const double Floor = 2048, LavaDrop = 512, Upper = Floor + 3840, Vert = 2840, Spine = 1400, BowlDepth = 1800;
     // the rock: the north and west cliffs' top, the south and east rim's
     public const double CliffTop = Upper + 2600, RimTop = Floor + 1400;
 
@@ -100,6 +100,8 @@ internal sealed class ParkDesign
     }
 
     private static bool In((double X0, double Z0, double X1, double Z1) r, double x, double z) => x >= r.X0 && x <= r.X1 && z >= r.Z0 && z <= r.Z1;
+    // (a lava trench's bottom: inside its edges, which stay at the floor)
+    private static bool InTrench((double X0, double Z0, double X1, double Z1) r, double x, double z) => x > r.X0 && x < r.X1 && z > r.Z0 && z < r.Z1;
     private static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
     // the long bank's height `z` cells down: the upper tier at its north, eased down to the floor at its south (ParkModels' wall follows it)
     public static double LongBankAt(double z) => Lerp(Upper, Floor, Smooth((z - 18) / (LongBank.Z1 - 18)));
@@ -190,8 +192,9 @@ internal sealed class ParkDesign
             return Floor + Vert;
         // the spine: up to its crest in the middle and down again
         if (In(SpineArea, x, z)) { var mid = (SpineArea.Z0 + SpineArea.Z1) / 2; return Floor + Spine * Smooth(1 - Math.Abs(z - mid) / (mid - SpineArea.Z0)); }
-        // the trenches of lava
-        if (In(LavaMoat, x, z) || In(LavaChannel, x, z)) return Floor - LavaDrop;
+        // the trenches of lava: their sides 45 degrees over a cell (a board rides out, with the heat it took: ParkModels.LavaGaps -- a step
+        // up out of them threw it off at speed, and steeper they are a wall it can't climb out of), their bottom flat
+        if (InTrench(LavaMoat, x, z) || InTrench(LavaChannel, x, z)) return Floor - LavaDrop;
         // the kidney bowl: its wall a quarter circle of 3 cells down to its flat bottom
         var b = BowlInside(x, z);
         if (b > 0) return Floor - BowlDepth * (1 - Math.Sqrt(Math.Max(0, 1 - Math.Pow(1 - Math.Min(b, 3) / 3, 2))));

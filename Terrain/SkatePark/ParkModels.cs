@@ -107,7 +107,23 @@ internal static class ParkModels
         RollIn(place, steel, pieces, lines, log);
         TempleSteps(place, steel, pieces, lines, log);
         LongBankWall(place, steel, pieces, lines, log);
+        LavaGaps(lines, log);
         return new Built(pieces, lines, log);
+    }
+
+    // ---- the lava gaps: the street side's moat and the Pit's channel (ParkDesign.LavaMoat, LavaChannel), to ollie or air over. Dropped
+    // into, the board hovers on over the lava and the heat builds (RACESKATE.CPP's skate_lava: slowly at speed, fast when slow -- full, he
+    // burns); their sides ParkDesign's 45 degrees, ridden out of.
+    private static void LavaGaps(List<string> lines, List<string> log)
+    {
+        foreach (var (name, r) in new[] { ("the lava moat", ParkDesign.LavaMoat), ("the lava channel", ParkDesign.LavaChannel) })
+        {
+            var west = r.X1 <= 64;
+            double cx = west ? 0 : 64;
+            lines.Add($"skate_scene={(west ? ParkIsland.West : ParkIsland.East)}");
+            lines.Add($"skate_lava={(r.X0 - cx) * 512:0} {r.Z0 * 512:0} {(r.X1 - cx) * 512:0} {r.Z1 * 512:0}");
+            log.Add($"{name}: lava to the skate engine over cells {r.X0}..{r.X1} x {r.Z0}..{r.Z1} ({(west ? "the street side" : "the Pit")}), {ParkDesign.LavaDrop:0} down");
+        }
     }
 
     // ---- the Deck's roll-in (ParkDesign.RollIn, the Pit's side: scene 404): off the Deck's south edge at its west end, south down into the
