@@ -54,9 +54,12 @@
 //       ground, and a wall another bowl cuts away is left into the air.
 //   skate_box=<x0> <z0> <x1> <z1> <top y> <bank>   a funbox, ledge or manual pad top; its sides slope over <bank> (0: upright)
 //   skate_bank=<x0> <z0> <x1> <z1> <y0> <y1> <axis>  a plane ramp rising from y0 to y1 along x (axis 0) or z (axis 1)
-//   skate_rail=<x0> <y0> <z0> <x1> <y1> <z1> <kind>  a grind line: 0 a rail, 1 a ledge's edge, 2 a coping
+//   skate_rail=<x0> <y0> <z0> <x1> <y1> <z1> <kind>  a grind line: 0 a rail, 1 a ledge's edge, 2 a coping, 3 a mine-cart track (its
+//       middle: the board slides across both its rails, steadier). A rail that starts where another ends (or goes on in the next
+//       cube) carries the grind on: a bent handrail, a track round a corner.
 //   skate_lava=<x0> <z0> <x1> <z1>                 lava under the board: the heat builds
 //   skate_trace=1    a line in the log every half second while he rides (the harness's checks); 20 or more: every that many ms
+//   skate_steady=1   the balance on a rail holds (the harness's: a ride along a long line without a hand on left/right)
 
 #include <math.h>
 #include <stdio.h>
@@ -109,6 +112,10 @@
 #define RACESKATE_BALANCE_RATE 1.1                           // the balance's drift (per second, of itself), and its growth with time
 #define RACESKATE_BALANCE_GROW 0.5
 #define RACESKATE_BALANCE_KEY 1.6                            // left/right on a rail, per second
+#define RACESKATE_TRACK_DRIFT 0.3                            // ... across a mine-cart track's two rails: its drift, not growing
+#define RACESKATE_TRACK_FRICTION (0.2 * RACESKATE_UNITS_PER_M) // ... and its slowing (long and level along a park's rim: 0.4 stopped him half way)
+#define RACESKATE_RAIL_STALL (0.25 * RACESKATE_UNITS_PER_M)  // stopped on a level rail: off it
+#define RACESKATE_RAIL_JOIN 48                               // a rail this near where one ends (and his way along it) carries the grind on
 #define RACESKATE_HEAT_SLOW 1.2                              // the lava's heat per second standing; at speed v m/s: / (1 + v)
 #define RACESKATE_HEAT_COOL 0.5                              // per second off the lava
 #define RACESKATE_MAX_SCENES 8
@@ -116,7 +123,7 @@
 #define RACESKATE_MAX_BOXES 64
 #define RACESKATE_MAX_BANKS 32
 #define RACESKATE_MAX_FLOORS 16
-#define RACESKATE_MAX_RAILS 96
+#define RACESKATE_MAX_RAILS 128
 #define RACESKATE_MAX_LAVAS 16
 #define RACESKATE_PITCH_SIGN 1                               // the hero's Alpha for the nose up (the renderer's way round)
 #define RACESKATE_OLLIE_GEN 200                              // the rider's ollie (RACEMOD.CPP RACE_OLLIE_GEN: the story's animation)
@@ -155,7 +162,7 @@ typedef struct { int Scene; double X0, Z0, X1, Z1, Y, R; } T_SK_FLOOR;   // (R >
 typedef struct { int Scene, Kind; double X0, Y0, Z0, X1, Y1, Z1, Hx, Hz, Len; } T_SK_RAIL;
 typedef struct { int Scene; double X0, Z0, X1, Z1; } T_SK_LAVA;
 
-static int s_scenes[RACESKATE_MAX_SCENES], s_nbScenes = 0, s_trace = 0, s_shapeScene = -1;
+static int s_scenes[RACESKATE_MAX_SCENES], s_nbScenes = 0, s_trace = 0, s_steady = 0, s_shapeScene = -1;
 static T_SK_QUARTER s_q[RACESKATE_MAX_QUARTERS];
 static T_SK_BOX s_box[RACESKATE_MAX_BOXES];
 static T_SK_BANK s_bank[RACESKATE_MAX_BANKS];
@@ -214,6 +221,7 @@ static const T_SK_TRICKDEF s_grinds[9] = {{"50-50", 100, 0},         {"Nosegrind
                                           {"Boardslide", 150, 0},    {"Lipslide", 200, 0},    {"Crooked Grind", 200, 0},
                                           {"Smith Grind", 250, 0},   {"Feeble Grind", 250, 0}, {"Bluntslide", 300, 0}};
 static int Slide(int g) { return g == SKD_LEFT || g == SKD_RIGHT || g == SKD_DR; }
+static const char *RailName(int kind) { return kind == 3 ? "track" : kind == 2 ? "coping" : kind == 1 ? "ledge" : "rail"; }
 // Lip tricks on a vertical coping (Action reaching it slowly); the rocks are a moment, back in backward
 static const T_SK_TRICKDEF s_lips[9] = {{"Axle Stall", 150, 0}, {"Invert", 500, 0},    {"Rock to Fakie", 200, 0},
                                         {"Nose Stall", 150, 0}, {"Tail Stall", 150, 0}, {"Eggplant", 600, 0},
@@ -305,6 +313,7 @@ void RaceSkate_Reset(void) {
     s_nbScenes = s_nbQ = s_nbBox = s_nbBank = s_nbFloor = s_nbRail = s_nbLava = 0;
     s_parkFileTried = 0;
     s_trace = 0;
+    s_steady = 0;
     s_shapeScene = -1;
     memset(&s, 0, sizeof(s));
 }
@@ -391,6 +400,8 @@ S32 RaceSkate_Key(const char *key, const char *v) {
         if (sscanf(v, "%lf %lf %lf %lf", &l.X0, &l.Z0, &l.X1, &l.Z1) == 4) s_lava[s_nbLava++] = l;
     } else if (!strcmp(key, "skate_trace")) {
         s_trace = atoi(v);
+    } else if (!strcmp(key, "skate_steady")) {
+        s_steady = atoi(v);
     }
     return TRUE;
 }
@@ -776,6 +787,59 @@ static int RailNear(double x, double y, double z, double vx, double vz, double r
     }
     return best;
 }
+// The rail a grind carries on onto from where he is, the way he goes: one joined to the end of the last (within RACESKATE_RAIL_JOIN of
+// him, going along it within RACESKATE_RAIL_DEG, with some of it ahead), or the same line on in the next cube; -1 none. T: where along it.
+static int RailOn(int last, double *t) {
+    const double sp = sqrt(s.Vx * s.Vx + s.Vz * s.Vz);
+    if (sp < 1) return -1;
+    int best = -1;
+    double bestOff = RACESKATE_RAIL_JOIN;
+    for (int i = 0; i < s_nbRail; i++) {
+        const T_SK_RAIL *r = &s_rail[i];
+        if (i == last || r->Scene != (S32)NumCube) continue;
+        const double ox = s.X - r->X0, oz = s.Z - r->Z0;
+        const double along = ox * r->Hx + oz * r->Hz, across = fabs(ox * r->Hz - oz * r->Hx);
+        if (along < -RACESKATE_RAIL_JOIN || along > r->Len + RACESKATE_RAIL_JOIN || across >= bestOff) continue;
+        const double go = (s.Vx * r->Hx + s.Vz * r->Hz) / sp;
+        if (fabs(go) < cos(RACESKATE_RAIL_DEG * M_PI / 180.0)) continue;
+        const double a = Clampd(along, 0, r->Len);
+        // (some of it ahead of him: two rails side by side ending together would hand him back and forth)
+        if ((go > 0 ? r->Len - a : a) < 8) continue;
+        const double off = across + fabs(s.Y - (r->Y0 + (r->Y1 - r->Y0) * a / r->Len));
+        if (off >= bestOff) continue;
+        best = i; bestOff = off; *t = a;
+    }
+    return best;
+}
+// On along rail J, at T: the same grind, its balance and its time, his speed round the bend
+static void CarryOn(int j, double t) {
+    const T_SK_RAIL *n = &s_rail[j];
+    const double way = s.Vx * n->Hx + s.Vz * n->Hz >= 0 ? 1 : -1;
+    s.Rail = j;
+    s.T = t;
+    s.Vt = way * fabs(s.Vt);
+    s.X = n->X0 + n->Hx * t;
+    s.Z = n->Z0 + n->Hz * t;
+    s.Y = n->Y0 + (n->Y1 - n->Y0) * t / n->Len;
+    s.Vx = n->Hx * s.Vt;
+    s.Vz = n->Hz * s.Vt;
+    s.Yaw = atan2(n->Hx * way, n->Hz * way) + (Slide(s.Grind) ? M_PI / 2 : 0);
+    Log_Info("[skate] on along the next %s, %.2f m/s", RailName(n->Kind), fabs(s.Vt) / RACESKATE_UNITS_PER_M);
+}
+// Into a new cube grinding, where the game put him: on along the line that goes on there (TRUE); else he comes in in the air
+static int CarryInto(const T_OBJET *hero) {
+    if (s.Mode != SK_RAIL) return FALSE;
+    // (his height as it was: the cubes share theirs, and the game sets him down on the ground in the new one)
+    const double x = s.X, z = s.Z;
+    s.X = hero->Obj.X; s.Z = hero->Obj.Z;
+    double t;
+    const int j = RailOn(-1, &t);
+    if (j < 0) { s.X = x; s.Z = z; return FALSE; }
+    s.Cube = NumCube;
+    Log_Info("[skate] into scene %d, grinding on", (int)NumCube);
+    CarryOn(j, t);
+    return TRUE;
+}
 static void LockRail(int i, double t, const char *why, U32 input) {
     const T_SK_RAIL *r = &s_rail[i];
     const double sp = s.Vx * r->Hx + s.Vz * r->Hz;
@@ -792,11 +856,13 @@ static void LockRail(int i, double t, const char *why, U32 input) {
     s.Quarter = -1;
     // the grind: the direction held as he locks on; along the rail the way he goes (a slide: across it)
     s.Grind = DirOf(input);
+    // (across a mine-cart track's two rails the board lies across it: a boardslide, unless he held another slide)
+    if (r->Kind == 3 && !Slide(s.Grind)) s.Grind = SKD_LEFT;
     s.GrindFrom = s.Clock;
     s.Yaw = atan2(r->Hx * (sp >= 0 ? 1 : -1), r->Hz * (sp >= 0 ? 1 : -1)) + (Slide(s.Grind) ? M_PI / 2 : 0);
     SetMode(SK_RAIL, why);
     Log_Info("[skate] grind: %s", s_grinds[s.Grind].Name);
-    Log_Info("[skate] %s: %.1f m long, %.2f m/s along it, balance %.2f", r->Kind == 2 ? "coping" : r->Kind == 1 ? "ledge" : "rail",
+    Log_Info("[skate] %s: %.1f m long, %.2f m/s along it, balance %.2f", RailName(r->Kind),
              r->Len / RACESKATE_UNITS_PER_M, fabs(sp) / RACESKATE_UNITS_PER_M, s.Balance);
     Anim(GEN_ANIM_MARCHE, ANIM_REPEAT);
 }
@@ -1064,11 +1130,11 @@ static void Rail(double dt, U32 input) {
     const T_SK_RAIL *r = &s_rail[s.Rail];
     const double slope = (r->Y1 - r->Y0) / r->Len;
     s.Vt -= RACESKATE_G * slope / sqrt(1 + slope * slope) * dt;
-    s.Vt -= (s.Vt >= 0 ? 1 : -1) * fmin(fabs(s.Vt) / dt, RACESKATE_RAIL_FRICTION) * dt;
+    s.Vt -= (s.Vt >= 0 ? 1 : -1) * fmin(fabs(s.Vt) / dt, r->Kind == 3 ? RACESKATE_TRACK_FRICTION : RACESKATE_RAIL_FRICTION) * dt;
     s.Vt -= s.Vt * RACESKATE_DRAG * dt;
     // the balance: drifts off, faster the longer he holds it; left/right bring it back
     const double held = s.Clock - s.RailFrom;
-    s.Balance += s.Balance * (RACESKATE_BALANCE_RATE + RACESKATE_BALANCE_GROW * held) * dt;
+    if (!s_steady) s.Balance += s.Balance * (r->Kind == 3 ? RACESKATE_TRACK_DRIFT : RACESKATE_BALANCE_RATE + RACESKATE_BALANCE_GROW * held) * dt;
     if (input & I_LEFT) s.Balance -= RACESKATE_BALANCE_KEY * dt;
     if (input & I_RIGHT) s.Balance += RACESKATE_BALANCE_KEY * dt;
     s.T += s.Vt * dt;
@@ -1082,7 +1148,7 @@ static void Rail(double dt, U32 input) {
     Forward(s.Yaw, &fx, &fz);
     s.Pitch = atan(slope) * ((fx * r->Hx + fz * r->Hz) >= 0 ? 1 : -1);
     if (fabs(s.Balance) >= 1) {
-        Log_Info("[skate] lost his balance after %.2f s on the %s", held, r->Kind == 2 ? "coping" : r->Kind == 1 ? "ledge" : "rail");
+        Log_Info("[skate] lost his balance after %.2f s on the %s", held, RailName(r->Kind));
         Bail("off balance");
         return;
     }
@@ -1101,7 +1167,17 @@ static void Rail(double dt, U32 input) {
         return;
     }
     s.SpaceWas = space;
+    // (stopped on a level rail he steps off it: he stood on it till his balance went)
+    if (fabs(s.Vt) < RACESKATE_RAIL_STALL && fabs(slope) < 0.05) {
+        Log_Info("[skate] stopped on the %s after %.2f s grinding", RailName(r->Kind), held);
+        GrindEnd();
+        TakeOff("stopped on the rail");
+        return;
+    }
     if (s.T < 0 || s.T > r->Len) {
+        double t;
+        const int j = RailOn(s.Rail, &t);
+        if (j >= 0) { CarryOn(j, t); return; }
         Log_Info("[skate] off the end after %.2f s grinding", held);
         GrindEnd();
         if (fabs(s.Vt) > 1) s.Yaw = atan2(s.Vx, s.Vz);
@@ -1374,7 +1450,7 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         // put somewhere else by the game (a script, the console's teleport): on the board there, stopped
         Log_Info("[skate] moved by the game: %d %d %d -> %d %d %d", (int)s.OutX, (int)s.OutY, (int)s.OutZ, (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z);
         Start(hero);
-    } else if (s.Cube != (S32)NumCube) {
+    } else if (s.Cube != (S32)NumCube && !CarryInto(hero)) {
         const double vx = s.Vx, vz = s.Vz, vy = s.Vy, yaw = s.Yaw;
         const int mode = s.Mode == SK_QUARTER || s.Mode == SK_LIP ? SK_GROUND : s.Mode == SK_RAIL ? SK_AIR : s.Mode;
         GrindEnd();
