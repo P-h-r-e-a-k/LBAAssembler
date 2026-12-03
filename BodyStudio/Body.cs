@@ -271,7 +271,8 @@ public sealed class Body
             // blocks of triangles / quads, textured ones (type 8, or 10 = Gouraud lit when Lit) apart from the plain ones (type 0, or 4 = Gouraud);
             // a plain face whose Material is 0 stays flat and unlit (type 0) in a lit body too: drawn in its colour as it is (a flame, a shadow),
             // and one whose Material is 2 stays see-through (type 2: what is behind it, moved into its colour's ramp -- a wing, a pane)
-            // (faces with an explicit LBA2 type: a block of each type, textured from 8 up)
+            // (faces with an explicit LBA2 type: a block of each type, textured from 8 up; a flat-lit one -- 1, 9, 13, 17, 21 -- takes its light
+            // from the normal its FaceNormal names, a point's: AFF_OBJ.CPP ListLights[poly->Normale])
             foreach(var group in Faces.Where(f=>f.Lba2Type>=0).GroupBy(f=>(Quad:f.Points.Length==4,Type:f.Lba2Type)))
             {
                 bool quad=group.Key.Quad,textured=group.Key.Type>=8;int stride=textured?(quad?32:24):12;
@@ -279,10 +280,10 @@ public sealed class Body
                 w.Write((ushort)((quad?32768:0)|group.Key.Type));w.Write((ushort)group.Count());w.Write(8+group.Count()*stride);
                 foreach(var f in group)
                 {
-                    if(!textured){foreach(int i in f.Points)w.Write((ushort)i);if(!quad)w.Write((ushort)0);w.Write((ushort)f.Colour);w.Write((ushort)0);continue;}
+                    if(!textured){foreach(int i in f.Points)w.Write((ushort)i);if(!quad)w.Write((ushort)0);w.Write((ushort)f.Colour);w.Write((ushort)Math.Max(0,f.FaceNormal));continue;}
                     var t=f.Texture!;
-                    if(quad){foreach(int i in f.Points)w.Write((ushort)i);w.Write((ushort)f.Colour);w.Write((ushort)0);foreach(int uv in t.UV)w.Write((ushort)uv);w.Write((ushort)t.Handle);w.Write((ushort)0);}
-                    else{foreach(int i in f.Points)w.Write((ushort)i);w.Write((ushort)t.Handle);w.Write((ushort)f.Colour);w.Write((ushort)0);foreach(int uv in t.UV)w.Write((ushort)uv);}
+                    if(quad){foreach(int i in f.Points)w.Write((ushort)i);w.Write((ushort)f.Colour);w.Write((ushort)Math.Max(0,f.FaceNormal));foreach(int uv in t.UV)w.Write((ushort)uv);w.Write((ushort)t.Handle);w.Write((ushort)0);}
+                    else{foreach(int i in f.Points)w.Write((ushort)i);w.Write((ushort)t.Handle);w.Write((ushort)f.Colour);w.Write((ushort)Math.Max(0,f.FaceNormal));foreach(int uv in t.UV)w.Write((ushort)uv);}
                 }
             }
             foreach(var group in Faces.Where(f=>f.Lba2Type<0).GroupBy(f=>(Quad:f.Points.Length==4,Textured:f.Texture!=null,Flat:f.Texture==null&&f.Material==0,Trans:Lit&&f.Texture==null&&f.Material==2)))

@@ -84,7 +84,7 @@ internal sealed record RaceTrackIsland(
     public static readonly RaceTrackIsland Citadel = new("Citadel Island", "CITADEL.ILE", "CITADEL.OBL", 0, 42, 50, 27,
         "RaceTrackPlan.CitadelStorm.json", null)
     {
-        RoamFree = true, RockFaces = true,
+        RoamFree = true, RockFaces = true, TownWalls = true,
         TwinIleFile = "CITABAU.ILE", TwinOblFile = "CITABAU.OBL", TwinPlanResource = "RaceTrackPlan.Citadel.json", RacesTwin = true,
         // (58.6 frames a second at 848 x 480 to 60.2 at the island's own 60,000, 2026-11-02)
         View = (200000, 150000),
@@ -365,6 +365,9 @@ internal sealed record RaceTrackIsland(
     // The faces the build cut or raised near-vertical drawn as the island's own cliff rock, not its earth or paving stretched up them:
     // RaceTrackCliffs.Faces (Citadel Island, the user, 2026-11-26)
     public bool RockFaces { get; init; }
+    // The town's one-cell cliffs the build raised beside its own ground walled in the town's brick and coping: RaceTrackTownWalls (Citadel
+    // Island, the user, 2026-11-28)
+    public bool TownWalls { get; init; }
     public List<RaceDriver>? TwinRoster { get; init; }
 
     // The island's other file for other weather (EXTFUNC.CPP loads it instead once the storm is over), built with the same track -- or,

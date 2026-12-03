@@ -297,6 +297,7 @@ internal static class Program
             "museumblock" => MuseumStudy.Block(args),
             "hotelpreview" => HotelPreview.Run(args),
             "clubpreview" => ClubPreview.Run(args),
+            "bodytex" => BodyTexStudy.Run(args),
             "cyclepreview" => CyclePreview.Run(args),
             "golumpreview" => GolumPreview.Run(args),
             "oblpreview" => CyclePreview.Obl(args),
