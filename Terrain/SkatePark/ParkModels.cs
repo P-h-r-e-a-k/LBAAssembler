@@ -109,7 +109,180 @@ internal static class ParkModels
         LongBankWall(place, steel, pieces, lines, log);
         LavaGaps(lines, log);
         Spine(place, steel, pieces, lines, log);
+        Street(place, steel, pieces, lines, log);
         return new Built(pieces, lines, log);
+    }
+
+    // ---- the street side's obstacles (scene 403): the plaza's (ParkDesign.Plaza) -- two flat rails along the run down from the Temple
+    // Steps, a funbox and a manual pad, a long ledge on its east edge, a kicker before the lava moat; the ledges' (ParkDesign.Ledges) --
+    // three, low to high; the rail garden's (ParkDesign.RailGarden) -- flat rails low to high, a ledge, a rail on the diagonal. In cells
+    // (x across the run, z along it -- the street circuit's way, south); heights over the floor within the board's ollie (0.44 m from a
+    // slow roll: RACESKATE.CPP; the Temple Steps' rails came down to 280 for it).
+    private sealed record StreetRail(string Name, double X0, double Z0, double X1, double Z1, float High);
+    private sealed record StreetBox(string Name, double X0, double Z0, double X1, double Z1, float High, float Bank, bool Ledge);
+    private static readonly StreetRail[] StreetRails =
+    {
+        new("the plaza's west rail", 30, 22, 30, 32, 240), new("the plaza's east rail", 44, 22, 44, 32, 280),
+        new("the rail garden's low rail", 30, 42, 30, 53, 200), new("the rail garden's rail", 34, 42, 34, 53, 280),
+        new("the rail garden's high rail", 42, 42, 42, 53, 320), new("the rail garden's diagonal rail", 45, 42, 53, 52, 260),
+    };
+    private static readonly StreetBox[] StreetBoxes =
+    {
+        new("the plaza's funbox", 46.5, 23, 49.5, 27, 400, 768, false), new("the plaza's manual pad", 46, 30, 50, 32.5, 160, 0, true),
+        new("the plaza's long ledge", 51.5, 22, 52.5, 33, 260, 0, true),
+        new("the low ledge", 17.5, 20, 19, 32, 200, 0, true), new("the ledge", 14.5, 19, 15.5, 33, 280, 0, true), new("the high ledge", 21.5, 19, 22.5, 33, 300, 0, true),
+        new("the rail garden's ledge", 38, 42, 39, 53, 240, 0, true),
+    };
+    // (the kicker: on the run's middle line before the moat, its lip half a cell short of the moat's edge)
+    private static readonly (double X0, double Z0, double X1, double Z1, float High) Kicker = (35, 33, 39, 35.5, 380);
+    private const float StreetRailRadius = 28, StreetPiece = 512, LedgeSteel = 16;
+    private static void Street(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    {
+        var floor = (float)ParkDesign.Floor;
+        lines.Add($"skate_scene={ParkIsland.West}");
+        foreach (var r in StreetRails)
+        {
+            float x0 = (float)(r.X0 * 512), z0 = (float)(r.Z0 * 512), x1 = (float)(r.X1 * 512), z1 = (float)(r.Z1 * 512);
+            float dx = x1 - x0, dz = z1 - z0, length = MathF.Sqrt(dx * dx + dz * dz);
+            var beta = (int)MathF.Round(MathF.Atan2(dx, dz) * 4096 / MathF.Tau) & 4095;
+            var body = FlatRail(place, steel, length, r.High);
+            pieces.Add(Place(r.Name, body, (x0 + x1) / 2, floor, (z0 + z1) / 2, beta, west: true));
+            lines.Add($"skate_rail={x0:0} {floor + r.High:0} {z0:0} {x1:0} {floor + r.High:0} {z1:0} 0");
+            log.Add($"{r.Name}: {length / 512:0.#} cells, {r.High:0} high ({body.Vertices.Count} points)");
+        }
+        foreach (var b in StreetBoxes)
+        {
+            float x0 = (float)(b.X0 * 512), z0 = (float)(b.Z0 * 512), x1 = (float)(b.X1 * 512), z1 = (float)(b.Z1 * 512);
+            var body = BoxBody(place, steel, x1 - x0, z1 - z0, b.High, b.Bank);
+            pieces.Add(Place(b.Name, body, (x0 + x1) / 2, floor, (z0 + z1) / 2, 0, west: true));
+            lines.Add($"skate_box={x0:0} {z0:0} {x1:0} {z1:0} {floor + b.High:0} {b.Bank:0}");
+            // (its long edges ledges to grind)
+            foreach (var x in new[] { x0, x1 })
+                lines.Add($"skate_rail={x:0} {floor + b.High:0} {z0:0} {x:0} {floor + b.High:0} {z1:0} 1");
+            log.Add($"{b.Name}: {(x1 - x0) / 512:0.#} by {(z1 - z0) / 512:0.#} cells, {b.High:0} high{(b.Bank > 0 ? $", its sides sloping over {b.Bank:0}" : "")} ({body.Vertices.Count} points)");
+        }
+        {
+            var k = Kicker;
+            float x0 = (float)(k.X0 * 512), z0 = (float)(k.Z0 * 512), x1 = (float)(k.X1 * 512), z1 = (float)(k.Z1 * 512);
+            var body = KickerBody(place, steel, x1 - x0, z1 - z0, k.High);
+            pieces.Add(Place("the kicker before the lava moat", body, (x0 + x1) / 2, floor, z0, 0, west: true));
+            lines.Add($"skate_bank={x0:0} {z0:0} {x1:0} {z1:0} {floor:0} {floor + k.High:0} 1");
+            log.Add($"the kicker before the lava moat: {(x1 - x0) / 512:0} cells wide, up {k.High:0} over {(z1 - z0) / 512:0.#} cells, its lip {(ParkDesign.LavaMoat.Z0 - k.Z1) * 512:0} short of the moat");
+        }
+    }
+
+    // A straight path in pieces of a cell or less (a tube's face as long as a rail had the ground drawn over it between its posts)
+    private static List<Vector3> Line(Vector3 a, Vector3 b)
+    {
+        var n = Math.Max(1, (int)MathF.Ceiling(Vector3.Distance(a, b) / StreetPiece));
+        return Enumerable.Range(0, n + 1).Select(k => Vector3.Lerp(a, b, (float)k / n)).ToList();
+    }
+
+    // A flat rail, its own frame: z along it (-length/2 .. +length/2), its bar `high` over the floor; posts with base plates every 1,600 or so
+    private static Body FlatRail(Dictionary<Tex, (int X, int Y)> place, int steel, float length, float high)
+    {
+        var m = new Mesh(place);
+        float h = length / 2;
+        Tube(m, Line(new Vector3(0, high, -h), new Vector3(0, high, h)), StreetRailRadius, 8, steel);
+        var posts = Math.Max(2, (int)MathF.Ceiling(length / 1600) + 1);
+        for (var i = 0; i < posts; i++)
+        {
+            var z = -h + 120 + (length - 240) * i / (posts - 1);
+            Tube(m, new[] { new Vector3(0, -40, z), new Vector3(0, high - StreetRailRadius, z) }, 22, 6, steel, caps: false);
+            Tube(m, new[] { new Vector3(0, -6, z), new Vector3(0, 12, z) }, 70, 6, steel);
+        }
+        return m.Body();
+    }
+
+    // A box on the floor, its own frame round its footprint's middle: x across (`w`), z along (`d`), its top `high` up -- smooth concrete
+    // on top, its sides upright concrete (bank 0: a ledge, a manual pad -- a steel angle along each long top edge) or sloping out over
+    // `bank` to the floor on all four sides, meeting on the diagonals (a funbox: as the skate engine's box slopes -- steel round its top)
+    private static Body BoxBody(Dictionary<Tex, (int X, int Y)> place, int steel, float w, float d, float high, float bank)
+    {
+        var m = new Mesh(place);
+        float hw = w / 2, hd = d / 2;
+        int nx = Math.Max(1, (int)MathF.Ceiling(w / StreetPiece)), nz = Math.Max(1, (int)MathF.Ceiling(d / StreetPiece));
+        var top = new int[nx + 1, nz + 1];
+        for (var i = 0; i <= nx; i++)
+            for (var j = 0; j <= nz; j++)
+                top[i, j] = m.P(new(-hw + w * i / nx, high, -hd + d * j / nz));
+        for (var i = 0; i < nx; i++)
+            for (var j = 0; j < nz; j++)
+            {
+                float u0 = w * i / nx, u1 = w * (i + 1) / nx, v0 = d * j / nz, v1 = d * (j + 1) / nz;
+                m.Textured(new[] { top[i, j], top[i + 1, j], top[i + 1, j + 1], top[i, j + 1] }, new[] { (u0, v0), (u1, v0), (u1, v1), (u0, v1) }, Tex.Smooth, Vector3.UnitY);
+            }
+        // the sides: each its own points along its edge (a crisp edge), pieces of StreetPiece or so; (sx, sz) its outward way, the edge
+        // from (ax, az) to (bx, bz) on top -- out over `bank` and down to the floor (below it a little: the ground's under the box)
+        foreach (var (sx, sz) in new[] { (0f, -1f), (1f, 0f), (0f, 1f), (-1f, 0f) })
+        {
+            // (the edge on top, wound so the face looks out)
+            Vector2 a, b;
+            if (sz < 0) { a = new(hw, -hd); b = new(-hw, -hd); }
+            else if (sz > 0) { a = new(-hw, hd); b = new(hw, hd); }
+            else if (sx > 0) { a = new(hw, hd); b = new(hw, -hd); }
+            else { a = new(-hw, -hd); b = new(-hw, hd); }
+            var len = Vector2.Distance(a, b);
+            var n = Math.Max(1, (int)MathF.Ceiling((len + 2 * bank) / StreetPiece));
+            // (the floor edge: out by bank, longer by bank each end along the side)
+            var along = Vector2.Normalize(b - a);
+            Vector2 fa = a + new Vector2(sx, sz) * bank - along * bank, fb = b + new Vector2(sx, sz) * bank + along * bank;
+            var up = bank > 0 ? Vector3.Normalize(new Vector3(sx * high, bank, sz * high)) : new Vector3(sx, 0, sz);
+            var upper = Enumerable.Range(0, n + 1).Select(k => m.P(new Vector3(a.X + (b.X - a.X) * k / n, high, a.Y + (b.Y - a.Y) * k / n))).ToArray();
+            var lower = Enumerable.Range(0, n + 1).Select(k => m.P(new Vector3(fa.X + (fb.X - fa.X) * k / n, -20, fa.Y + (fb.Y - fa.Y) * k / n))).ToArray();
+            var slant = MathF.Sqrt(bank * bank + (high + 20) * (high + 20));
+            for (var k = 0; k < n; k++)
+            {
+                float u0 = (len + 2 * bank) * k / n, u1 = (len + 2 * bank) * (k + 1) / n;
+                m.Textured(new[] { lower[k], lower[k + 1], upper[k + 1], upper[k] }, new[] { (u0, 0f), (u1, 0f), (u1, slant), (u0, slant) }, bank > 0 ? Tex.Smooth : Tex.Panel, up);
+            }
+        }
+        // the steel: along the long top edges (a ledge), round the top (a funbox)
+        if (bank > 0)
+            Tube(m, new[] { new Vector3(-hw, high, -hd), new Vector3(hw, high, -hd), new Vector3(hw, high, hd), new Vector3(-hw, high, hd), new Vector3(-hw, high, -hd) }, LedgeSteel, 6, steel, caps: false);
+        else
+            foreach (var x in new[] { -hw, hw })
+                Tube(m, Line(new Vector3(x, high, -hd), new Vector3(x, high, hd)), LedgeSteel, 6, steel);
+        return m.Body();
+    }
+
+    // A kicker, its own frame: x across (`w`, round its middle), z from its foot (0) up to its lip (`run`), `high` there -- a plane of
+    // smooth concrete (the skate engine's bank), upright concrete sides and back, a steel lip
+    private static Body KickerBody(Dictionary<Tex, (int X, int Y)> place, int steel, float w, float run, float high)
+    {
+        var m = new Mesh(place);
+        float hw = w / 2;
+        int nx = Math.Max(1, (int)MathF.Ceiling(w / StreetPiece)), nz = Math.Max(1, (int)MathF.Ceiling(run / StreetPiece));
+        var slant = MathF.Sqrt(run * run + high * high);
+        var up = Vector3.Normalize(new Vector3(0, run, -high));
+        var top = new int[nx + 1, nz + 1];
+        for (var i = 0; i <= nx; i++)
+            for (var j = 0; j <= nz; j++)
+                top[i, j] = m.P(new(-hw + w * i / nx, high * j / nz, run * j / nz));
+        for (var i = 0; i < nx; i++)
+            for (var j = 0; j < nz; j++)
+            {
+                float u0 = w * i / nx, u1 = w * (i + 1) / nx, v0 = slant * j / nz, v1 = slant * (j + 1) / nz;
+                m.Textured(new[] { top[i, j], top[i + 1, j], top[i + 1, j + 1], top[i, j + 1] }, new[] { (u0, v0), (u1, v0), (u1, v1), (u0, v1) }, Tex.Smooth, up);
+            }
+        // (its sides: a triangle each in pieces along z, their own points)
+        foreach (var (x, n) in new[] { (-hw, -Vector3.UnitX), (hw, Vector3.UnitX) })
+        {
+            var edge = Enumerable.Range(0, nz + 1).Select(j => m.P(new Vector3(x, high * j / nz, run * j / nz))).ToArray();
+            var foot = Enumerable.Range(0, nz + 1).Select(j => m.P(new Vector3(x, -20, run * j / nz))).ToArray();
+            for (var j = 0; j < nz; j++)
+            {
+                float za = run * j / nz, zb = run * (j + 1) / nz;
+                var quad = x < 0 ? new[] { foot[j], foot[j + 1], edge[j + 1], edge[j] } : new[] { foot[j + 1], foot[j], edge[j], edge[j + 1] };
+                var uv = x < 0 ? new[] { (za, 0f), (zb, 0f), (zb, high * (j + 1) / nz + 20), (za, high * j / nz + 20) } : new[] { (zb, 0f), (za, 0f), (za, high * j / nz + 20), (zb, high * (j + 1) / nz + 20) };
+                m.Textured(quad, uv, Tex.Panel, n);
+            }
+        }
+        var back = Enumerable.Range(0, nx + 1).Select(i => (m.P(new Vector3(hw - w * i / nx, -20, run)), m.P(new Vector3(hw - w * i / nx, high, run)))).ToArray();
+        for (var i = 0; i < nx; i++)
+            m.Textured(new[] { back[i].Item1, back[i + 1].Item1, back[i + 1].Item2, back[i].Item2 }, new[] { (w * i / nx, 0f), (w * (i + 1) / nx, 0f), (w * (i + 1) / nx, high + 20), (w * i / nx, high + 20) }, Tex.Panel, Vector3.UnitZ);
+        Tube(m, new[] { new Vector3(-hw, high - 8, run - 10), new Vector3(hw, high - 8, run - 10) }, 20, 6, steel);
+        return m.Body();
     }
 
     // ---- the spine (ParkDesign.SpineArea, the Pit): two mini quarter-pipes back to back, north-south, the west one facing west (the pit
