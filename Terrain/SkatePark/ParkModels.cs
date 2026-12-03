@@ -112,6 +112,7 @@ internal static class ParkModels
         Street(place, steel, pieces, lines, log);
         KidneyBowl(place, steel, pieces, lines, log);
         TimberLine(place, steel, pieces, lines, log);
+        MineTrack(place, steel, SnowColour.Nearest(palette, 88, 60, 38), ParkDesign.Build(), pieces, lines, log);
         return new Built(pieces, lines, log);
     }
 
@@ -166,6 +167,258 @@ internal static class ParkModels
         }
         log.Add($"the Timber Line: a bank up to a deck {TimberHigh:0} high, a gap of 2 cells, a second deck, 3 steps down with a hubba, " +
                 $"a timber beam {TimberBeamHigh:0} high along its south side");
+    }
+
+    // ---- the mine-cart track (M4.3): the mine's old cart track round the open floor's upper rim, a grind line (the skate engine's kind 3:
+    // the board across both its rails) -- from the lift landing east along the north ledge and the Deck, level on the ground; then down
+    // on timber trestles, gently over the gap north of the Big Wall and along the vert ramp's north deck, round the north-east corner,
+    // steeply down the east side and round to the west onto the Pit's floor, the spine ahead. In cells, TrackIn in from the outline's
+    // edge (ParkDesign.Outline); its rails' tops TrackHigh over the ground where it lies on it. The engine's lines join end to end: the
+    // grind carries on round its bends and across the cubes' edge (the west line a little past it, the east from a little short of it).
+    private const double TrackIn = 1.1, TrackStart = 13, TrackDown = 84, TrackExitZ = 33.5, TrackExitRun = 2.5;
+    private const float TrackHigh = 130, Gauge = 426, RailTall = 84, RailHalf = 14, SleeperTall = 50, SleeperLong = 620, SleeperWide = 110,
+        SleeperEvery = 320, StringerTall = 90, StringerHalf = 55, CapTall = 70, CapLong = 720, PostHalf = 45, BentEvery = 1024,
+        TrackOverlap = 400, TrackChunk = 4096;
+    private static void MineTrack(Dictionary<Tex, (int X, int Y)> place, int steel, int wood, ParkDesign design, List<Piece> pieces, List<string> lines, List<string> log)
+    {
+        var o = ParkDesign.Outline;
+        // (the outline's north edge's z at x -- its first three edges -- and its east edge's x at z)
+        double North(double x)
+        {
+            for (var i = 0; i < 3; i++)
+                if (x <= o[i + 1].X) return o[i].Z + (o[i + 1].Z - o[i].Z) * (x - o[i].X) / (o[i + 1].X - o[i].X);
+            return o[3].Z;
+        }
+        double East(double z) => o[3].X + (o[4].X - o[3].X) * (z - o[3].Z) / (o[4].Z - o[3].Z);
+        // the route (cells): along the north to where it goes down, round the first corner into the east side, round the second to the west
+        var route = new List<Vector2>();
+        foreach (var x in new[] { TrackStart, o[1].X, 64, o[2].X, TrackDown })
+            route.Add(new((float)x, (float)(North(x) + TrackIn)));
+        var down = route.Count - 1;
+        var northWay = Vector2.Normalize(new((float)(o[3].X - o[2].X), (float)(o[3].Z - o[2].Z)));
+        var eastWay = Vector2.Normalize(new((float)(o[4].X - o[3].X), (float)(o[4].Z - o[3].Z)));
+        var eastAt = new Vector2((float)(East(TrackExitZ) - TrackIn), (float)TrackExitZ);
+        route.AddRange(Fillet(Intersect(route[^1], northWay, eastAt, eastWay), northWay, eastWay, 2, 4));
+        var round1 = route.Count - 1;
+        route.AddRange(Fillet(eastAt, eastWay, -Vector2.UnitX, 3, 4));
+        route.Add(route[^1] - Vector2.UnitX * (float)TrackExitRun);
+        // its rails' tops: level on the upper tier, down to the vert ramp's deck by the first corner and level round it, down the east
+        // side to the floor by the second, level round it and out
+        float floor = (float)ParkDesign.Floor, upper = (float)ParkDesign.Upper + TrackHigh, deck = floor + (float)ParkDesign.Vert + TrackHigh, low = floor + TrackHigh;
+        var at = route.Select((p, i) => new Vector3(p.X * 512, i <= down ? upper : i <= round1 ? deck : low, p.Y * 512)).ToList();
+        var from = new float[at.Count];
+        for (var i = 1; i < at.Count; i++) from[i] = from[i - 1] + Vector2.Distance(new(at[i - 1].X, at[i - 1].Z), new(at[i].X, at[i].Z));
+
+        // ---- the engine's lines, one a stretch (kind 3), the west cube's then the east's
+        const float CubeEdge = 64 * 512;
+        foreach (var west in new[] { true, false })
+        {
+            lines.Add($"skate_scene={(west ? ParkIsland.West : ParkIsland.East)}");
+            for (var i = 0; i + 1 < at.Count; i++)
+            {
+                Vector3 a = at[i], b = at[i + 1];
+                if ((b.X <= CubeEdge + 1) != west) continue;
+                var way = Vector3.Normalize(b - a);
+                if (west && b.X >= CubeEdge - 1) b += way * TrackOverlap;
+                if (!west && a.X <= CubeEdge + 1) a -= way * TrackOverlap;
+                var dx = west ? 0 : CubeEdge;
+                lines.Add($"skate_rail={a.X - dx:0} {a.Y:0} {a.Z:0} {b.X - dx:0} {b.Y:0} {b.Z:0} 3");
+            }
+        }
+
+        // ---- the model: a piece a chunk of a stretch (none across the cubes' edge), halved till its points fit
+        float Ground(float wx, float wz)
+        {
+            double cx = Math.Clamp(wx / 512.0, 0, ParkDesign.Width - 1e-3), cz = Math.Clamp(wz / 512.0, 0, ParkDesign.Depth - 1e-3);
+            int ix = (int)cx, iz = (int)cz;
+            double fx = cx - ix, fz = cz - iz, h = design.Heights[ix, iz] * (1 - fx) * (1 - fz) + design.Heights[ix + 1, iz] * fx * (1 - fz)
+                + design.Heights[ix, iz + 1] * (1 - fx) * fz + design.Heights[ix + 1, iz + 1] * fx * fz;
+            return (float)h;
+        }
+        var count = 0;
+        var points = 0;
+        void Chunk(int i, float s0, float s1)
+        {
+            Vector3 a = at[i], b = at[i + 1];
+            var len = from[i + 1] - from[i];
+            Vector3 P(float s) => Vector3.Lerp(a, b, s / len);
+            var mid = P((s0 + s1) / 2);
+            var origin = new Vector3(mid.X, MathF.Floor(Ground(mid.X, mid.Z)), mid.Z);
+            var body = TrackBody(place, steel, wood, a - origin, b - origin, len, s0, s1, from[i], i == 0 && s0 == 0, i + 2 == at.Count && s1 >= len,
+                (x, z) => Ground(x + origin.X, z + origin.Z) - origin.Y);
+            if (body.Vertices.Count > 540 && s1 - s0 > 600) { Chunk(i, s0, (s0 + s1) / 2); Chunk(i, (s0 + s1) / 2, s1); return; }
+            var west = mid.X < CubeEdge;
+            pieces.Add(Place($"the mine-cart track, piece {++count}", body, origin.X - (west ? 0 : CubeEdge), origin.Y, origin.Z, 0, west));
+            points += body.Vertices.Count;
+        }
+        for (var i = 0; i + 1 < at.Count; i++)
+        {
+            var len = from[i + 1] - from[i];
+            var n = Math.Max(1, (int)MathF.Ceiling(len / TrackChunk));
+            for (var k = 0; k < n; k++) Chunk(i, len * k / n, len * (k + 1) / n);
+        }
+        log.Add($"the mine-cart track: {from[^1] / 512:0} cells round the rim from the lift landing ({at[0].X / 512:0.#}, {at[0].Z / 512:0.#}), level at {upper:0} " +
+                $"to x {TrackDown:0}, down to {deck:0} by the north-east corner, to {low:0} by the second, out west at z {TrackExitZ}; {at.Count - 1} grind lines, " +
+                $"{count} pieces ({points} points)");
+    }
+
+    // the points round a bend of `radius` (cells) at the corner `p` from the way `a` into the way `b` (both lines through `p`), `pieces` of it
+    private static IEnumerable<Vector2> Fillet(Vector2 p, Vector2 a, Vector2 b, float radius, int pieces)
+    {
+        var turn = MathF.Acos(Math.Clamp(Vector2.Dot(a, b), -1f, 1f));
+        var start = p - a * radius * MathF.Tan(turn / 2);
+        // (its middle off to the inside of the bend: the side `b` turns to)
+        var side = a.X * b.Y - a.Y * b.X >= 0 ? 1 : -1;
+        var centre = start + new Vector2(-a.Y, a.X) * side * radius;
+        var r = start - centre;
+        for (var k = 0; k <= pieces; k++)
+        {
+            float ang = turn * k / pieces * side, c = MathF.Cos(ang), s = MathF.Sin(ang);
+            yield return centre + new Vector2(r.X * c - r.Y * s, r.X * s + r.Y * c);
+        }
+    }
+    private static Vector2 Intersect(Vector2 p, Vector2 d, Vector2 q, Vector2 e)
+    {
+        var t = ((q.X - p.X) * e.Y - (q.Y - p.Y) * e.X) / (d.X * e.Y - d.Y * e.X);
+        return p + d * t;
+    }
+
+    // A chunk of the mine-cart track, from `s0` to `s1` along a stretch from `a` to `b` (its rails' tops; `len` long across the ground,
+    // `before` along the track before it -- the sleepers and trestles spaced along the whole), round the piece's origin; `ground`: the
+    // ground's height there. Two steel rails, timber sleepers under them; where the ground falls away, two stringers under the sleepers on
+    // trestle bents -- a cap beam, two posts, a brace across the tall ones. The track's first and last ends a buffer stop, the rails' ends closed.
+    private static Body TrackBody(Dictionary<Tex, (int X, int Y)> place, int steel, int wood, Vector3 a, Vector3 b, float len, float s0, float s1, float before,
+        bool first, bool last, Func<float, float, float> ground)
+    {
+        var m = new Mesh(place);
+        var flat = Vector2.Normalize(new(b.X - a.X, b.Z - a.Z));
+        Vector3 along = new(flat.X, 0, flat.Y), across = new(-flat.Y, 0, flat.X);
+        float slope = (b.Y - a.Y) / len;
+        Vector3 P(float s) => a + along * s + Vector3.UnitY * slope * s;
+        // (a bar's rings along a straight stretch: pieces of a cell at most)
+        List<Vector3> Run(Vector3 p, Vector3 q) => Line(p, q);
+        float sleeperFoot = RailTall + SleeperTall, stringerFoot = sleeperFoot + StringerTall;
+        // the rails
+        var rail = new (float A, float B)[] { (-RailHalf, 0), (RailHalf, 0), (RailHalf, -RailTall), (-RailHalf, -RailTall) };
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var off = across * side * Gauge / 2;
+            Bar(m, Run(P(s0) + off, P(s1) + off), across, Vector3.UnitY, rail, null, steel, first && s0 == 0, last);
+        }
+        // the sleepers, every SleeperEvery along the track (from its start), their tops under the rails, sloping with them
+        for (var k = (int)MathF.Ceiling((before + s0 - SleeperEvery / 2) / SleeperEvery); ; k++)
+        {
+            var s = k * SleeperEvery + SleeperEvery / 2 - before;
+            if (s >= s1) break;
+            if (s < s0) continue;
+            var c = P(s) - Vector3.UnitY * RailTall;
+            var corners = new List<int>();
+            foreach (var (u, v, h) in new[] { (-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1) })
+                corners.Add(m.P(c + across * u * SleeperLong / 2 + along * v * SleeperWide / 2 + Vector3.UnitY * (slope * v * SleeperWide / 2 - h * SleeperTall)));
+            m.Textured(new[] { corners[0], corners[1], corners[2], corners[3] }, new[] { (0f, 0f), (SleeperLong, 0f), (SleeperLong, SleeperWide), (0f, SleeperWide) }, Tex.Planks, Vector3.UnitY);
+            foreach (var (i0, i1, n) in new[] { (0, 1, -along), (1, 2, across), (2, 3, along), (3, 0, -across) })
+            {
+                var w = (i0 + i1) % 2 == 1 ? SleeperLong : SleeperWide;
+                m.Textured(new[] { corners[i0], corners[i1], corners[i1 + 4], corners[i0 + 4] }, new[] { (0f, 0f), (w, 0f), (w, SleeperTall), (0f, SleeperTall) }, Tex.Planks, n);
+            }
+        }
+        // the trestle: where the sleepers' feet are over the ground anywhere along the chunk, the stringers; the bents every BentEvery
+        float Clear(float s) => P(s).Y - sleeperFoot - MathF.Max(ground(P(s).X + across.X * Gauge / 2, P(s).Z + across.Z * Gauge / 2),
+            ground(P(s).X - across.X * Gauge / 2, P(s).Z - across.Z * Gauge / 2));
+        var high = Enumerable.Range(0, 9).Max(k => Clear(s0 + (s1 - s0) * k / 8));
+        if (high > 20)
+        {
+            var stringer = new (float A, float B)[] { (-StringerHalf, -sleeperFoot), (StringerHalf, -sleeperFoot), (StringerHalf, -stringerFoot), (-StringerHalf, -stringerFoot) };
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var off = across * side * Gauge / 2;
+                Bar(m, Run(P(s0) + off, P(s1) + off), across, Vector3.UnitY, stringer, Tex.Planks, wood, first && s0 == 0, last);
+            }
+            for (var k = (int)MathF.Ceiling((before + s0 - BentEvery / 2) / BentEvery); ; k++)
+            {
+                var s = k * BentEvery + BentEvery / 2 - before;
+                if (s >= s1) break;
+                if (s < s0) continue;
+                var top = P(s) - Vector3.UnitY * stringerFoot;
+                if (Clear(s) < 30) continue;
+                var cap = new (float A, float B)[] { (-PostHalf, 0), (PostHalf, 0), (PostHalf, -CapTall), (-PostHalf, -CapTall) };
+                Bar(m, new[] { top - across * CapLong / 2, top + across * CapLong / 2 }, along, Vector3.UnitY, cap, Tex.Planks, wood, true, true);
+                var capFoot = top.Y - CapTall;
+                var feet = new List<(Vector3 Top, float Foot)>();
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    var p = top + across * side * Gauge / 2;
+                    var foot = ground(p.X, p.Z) - 40;
+                    if (capFoot - foot < 60) continue;
+                    var post = new (float A, float B)[] { (-PostHalf, -PostHalf), (PostHalf, -PostHalf), (PostHalf, PostHalf), (-PostHalf, PostHalf) };
+                    var n = Math.Max(1, (int)MathF.Ceiling((capFoot - foot) / WallPiece));
+                    var path = Enumerable.Range(0, n + 1).Select(j => new Vector3(p.X, foot + (capFoot - foot) * j / n, p.Z)).ToList();
+                    Bar(m, path, across, along, post, Tex.Planks, wood, false, true);
+                    feet.Add((new Vector3(p.X, capFoot, p.Z), foot));
+                }
+                // (a brace across a tall bent, one way and the next the other)
+                if (feet.Count == 2 && capFoot - MathF.Max(feet[0].Foot, feet[1].Foot) > 800)
+                {
+                    var (lo, hi) = k % 2 == 0 ? (feet[0], feet[1]) : (feet[1], feet[0]);
+                    Vector3 p0 = new(lo.Top.X, lo.Foot + 160, lo.Top.Z), p1 = new(hi.Top.X, capFoot - 60, hi.Top.Z);
+                    var dir = Vector3.Normalize(p1 - p0);
+                    var brace = new (float A, float B)[] { (-25, -40), (25, -40), (25, 40), (-25, 40) };
+                    // (just off the posts' faces, along the track: in front of them)
+                    var front = along * (PostHalf + 26);
+                    Bar(m, Line(p0 + front, p1 + front), along, Vector3.Normalize(Vector3.Cross(dir, along)), brace, Tex.Planks, wood, true, true);
+                }
+            }
+        }
+        // the buffer stop at the track's start: two posts and a beam across, just past its end
+        if (first && s0 == 0)
+        {
+            var c = P(0) - along * 160;
+            var beam = new (float A, float B)[] { (-60, 0), (60, 0), (60, -110), (-60, -110) };
+            Bar(m, new[] { c - across * CapLong / 2 + Vector3.UnitY * 150, c + across * CapLong / 2 + Vector3.UnitY * 150 }, along, Vector3.UnitY, beam, Tex.Planks, wood, true, true);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var p = c + across * side * Gauge / 2;
+                var post = new (float A, float B)[] { (-PostHalf, -PostHalf), (PostHalf, -PostHalf), (PostHalf, PostHalf), (-PostHalf, PostHalf) };
+                Bar(m, new[] { new Vector3(p.X, ground(p.X, p.Z) - 30, p.Z), new Vector3(p.X, c.Y + 40, p.Z) }, across, along, post, Tex.Planks, wood, false, true);
+            }
+        }
+        return m.Body();
+    }
+
+    // A bar along a path: at each of its points a ring of the profile's corners (offsets along `a` and `b`, across the path), shared round
+    // it (lit smooth) -- its sides textured (`tex`: u along it, v round it) or plain `colour`; its ends closed where asked
+    private static void Bar(Mesh m, IReadOnlyList<Vector3> path, Vector3 a, Vector3 b, (float A, float B)[] profile, Tex? tex, int colour, bool capStart, bool capEnd)
+    {
+        var n = profile.Length;
+        var rings = path.Select(p => profile.Select(c => m.P(p + a * c.A + b * c.B)).ToArray()).ToList();
+        var centre = new Vector2(profile.Average(c => c.A), profile.Average(c => c.B));
+        var round = new float[n + 1];
+        for (var k = 0; k < n; k++) round[k + 1] = round[k] + Vector2.Distance(new(profile[k].A, profile[k].B), new(profile[(k + 1) % n].A, profile[(k + 1) % n].B));
+        float run = 0;
+        for (var i = 0; i + 1 < rings.Count; i++)
+        {
+            var step = Vector3.Distance(path[i], path[i + 1]);
+            for (var k = 0; k < n; k++)
+            {
+                var k1 = (k + 1) % n;
+                var side = new Vector2((profile[k].A + profile[k1].A) / 2, (profile[k].B + profile[k1].B) / 2) - centre;
+                var normal = a * side.X + b * side.Y;
+                var ids = new[] { rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1] };
+                if (tex is { } t)
+                    m.Textured(ids, new[] { (run, round[k]), (run + step, round[k]), (run + step, round[k + 1]), (run, round[k + 1]) }, t, normal);
+                else
+                    m.Plain(ids, colour, normal);
+            }
+            run += step;
+        }
+        foreach (var (ring, cap, way) in new[] { (rings[0], capStart, path[0] - path[1]), (rings[^1], capEnd, path[^1] - path[^2]) })
+        {
+            if (!cap) continue;
+            if (tex is { } t)
+                m.Textured(ring, profile.Select(c => (c.A - profile.Min(q => q.A), c.B - profile.Min(q => q.B))).ToArray(), t, way);
+            else
+                m.Plain(ring, colour, way);
+        }
     }
 
     // Steps down, their own frame: x across (`w`, round its middle), z along from the top (0) to the foot (`run`), y over the floor -- `drop`

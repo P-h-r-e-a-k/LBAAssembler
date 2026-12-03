@@ -97,7 +97,7 @@ internal sealed class ParkDesign
     public static readonly (double X0, double Z0, double X1, double Z1) LiftDoor = (8, 6, 10, 7), TempleDoor = (36, 5, 38, 6);
 
     // the open floor's outline (cells), the cave's rock outside it
-    private static readonly (double X, double Z)[] Outline = { (4, 6), (40, 3), (70, 4), (122, 5), (124, 58), (90, 61), (50, 60), (6, 58) };
+    public static readonly (double X, double Z)[] Outline = { (4, 6), (40, 3), (70, 4), (122, 5), (124, 58), (90, 61), (50, 60), (6, 58) };
 
     public static ParkDesign Build()
     {
