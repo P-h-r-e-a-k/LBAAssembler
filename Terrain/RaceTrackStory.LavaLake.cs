@@ -31,8 +31,9 @@ internal static partial class RaceTrackStory
 
     // The lava lake's new lines, after the seller's own (SellerLines) at the end of Celebration Island's texts (file 8)
     internal enum LavaLine { LyraArrival, Ring, Baldino, Stall, Statuette, ZoeFour, AllFour, ZoeGlasses, TwinsenDream, LyraShip, Kangaroo, LavaNever, Statuette5, SellerFive, ZoeLooking,
-        // (the harbour taxi's driver at the dock, chapters 6 and 7 -- 2026-11-19)
-        TaxiWaits, TaxiFrancos }
+        // (the harbour taxi's driver at the dock, chapters 6 and 7 -- 2026-11-19; in chapter 7 he sends Twinsen to the giant taxi, whose
+        // lift-off is told -- 2026-12-03, RaceTrackStory.GiantTaxi)
+        TaxiWaits, TaxiFrancos, GiantTaxiLift }
     internal static readonly string[][] LavaLines =
     {
         new[]
@@ -178,12 +179,21 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "The Francos it is, champ. Lyra's paid -- hop in.",
-            "Direction les knartas, champion. Lyra a payé -- monte.",
-            "Auf zu den Bifiden, Champion. Lyra hat bezahlt -- steig ein.",
-            "A los purlones, campeón. Lyra ya ha pagado: sube.",
-            "Si va dai Knartas, campione. Lyra ha pagato: sali.",
-            "Os knartas, então, campeão. A Lyra já pagou -- entra.",
+            "The Francos it is, champ -- and your car's coming too. The big taxi's moored off the north shore: drive her aboard. Lyra's paid.",
+            "Direction les knartas, champion -- et ta voiture vient aussi. Le grand taxi est amarré au large de la rive nord : monte à bord avec elle. Lyra a payé.",
+            "Auf zu den Bifiden, Champion -- und dein Auto kommt mit. Das große Taxi liegt vor dem Nordufer: Fahr damit an Bord. Lyra hat bezahlt.",
+            "A los purlones, campeón, y tu coche también viene. El taxi grande está amarrado frente a la orilla norte: sube a bordo con el coche. Lyra ya ha pagado.",
+            "Si va dai Knartas, campione, e la macchina viene con te. Il taxi grande è ormeggiato al largo della riva nord: salici sopra con la macchina. Lyra ha pagato.",
+            "Os knartas, então, campeão -- e o carro também vai. O táxi grande está atracado ao largo da margem norte: entra a bordo com ele. A Lyra já pagou.",
+        },
+        new[]
+        {
+            "The ramps fold up, the balloon swells, and the giant taxi lifts you and your car off Celebration Island, bound for the Francos.",
+            "Les rampes se replient, le ballon se gonfle, et le taxi géant t'emporte, toi et ta voiture, loin de l'île de la Célébration, en route pour les knartas.",
+            "Die Rampen klappen hoch, der Ballon bläht sich auf, und das Riesentaxi hebt dich samt Auto von der Insel der Feierlichkeiten -- Kurs auf die Bifiden.",
+            "Las rampas se pliegan, el globo se hincha, y el taxi gigante os eleva a ti y a tu coche lejos de la isla de la Celebración, rumbo a los purlones.",
+            "Le rampe si ripiegano, il pallone si gonfia, e il taxi gigante solleva te e la tua macchina dall'isola della Celebrazione, diretto dai Knartas.",
+            "As rampas recolhem-se, o balão enche-se, e o táxi gigante leva-te a ti e ao teu carro da Ilha da Celebração, rumo aos knartas.",
         },
     };
     // the tourist kangaroo of scene 95 (BODY.HQR 308: entity 214), whose own line (185, retold by IslandRetell) waits for after the race
@@ -260,9 +270,10 @@ internal static partial class RaceTrackStory
         });
         // the taxi to the Francos (the user, 2026-11-19: "we'll redesign one of the Taxi's that already take Twinsen from Otringal to
         // Celebration Island and then on to the island of the francos"): the harbour taxi's driver, who flew Twinsen in, waits at the dock
-        // with his taxi in chapters 6 and 7; once the race is won (chapter 7) he flies him on -- the taxi's flight, then a door round him
-        // into the Francos' start switched on (scene 257: a change_cube names a scene up to 255 only). (Till 2026-11-19 a ship: a door
-        // round the scene's start, switched on as chapter 7 began.)
+        // with his taxi in chapters 6 and 7; once the race is won (chapter 7) he sends him on to the giant taxi with his car, whose lift-off
+        // switches on a door into the Francos' start (scene 257: a change_cube names a scene up to 255 only) round the end of its flight
+        // away (RaceTrackStory.GiantTaxi, 2026-12-03). (Till 2026-11-19 a ship: a door round the scene's start, switched on as chapter 7
+        // began; till 2026-12-03 the driver flew him on foot -- the taxi's flight, then the door round him -- the car left behind.)
         if (store.SceneExists(FrancosStart)) TaxiStand(gameDirectory, store, report, lava, travels, log);
         else log.Add($"the taxi to the Francos: no scene {FrancosStart} yet (the Island of the Francos isn't built before the lava lake): the won race takes Twinsen to the Francos' dock, scene {FrancosDock}");
         // the statuettes: all four there at once, found in any order -- on the temple's book, in the lava's middle, over two of the lap's jumps
@@ -274,13 +285,13 @@ internal static partial class RaceTrackStory
     // The taxi stand at Celebration Island's dock (LavaLakeBeats): Otringal's harbour taxi (scene 87: its driver, actor 3, and the taxi,
     // actor 2, copied) by the lava lake's start line, where Twinsen lands -- the driver TaxiSide cells to the side of the lap, on ground
     // Twinsen walks to, the taxi parked as far again beyond him. In chapter 6 he waits (Lyra's booked him); in chapter 7 (the race won)
-    // his ride: the taxi's flight (play_acf "taxi", the harbour's own), then the door round him switched on (set_change_cube(ShipSwitch,
-    // 1)) -- TaxiReach either way of him, more than Action's 1500, so Twinsen talking to him is in it and goes through at once, out at the
-    // Francos' start as far from it as he stood from the driver. The stand and its door are put in once every track is built (`travels`:
+    // he sends him to the giant taxi, moored off the north shore, with his car: its lift-off switches the door on (set_change_cube(
+    // ShipSwitch, 1)), round the end of its flight away (RaceTrackStory.GiantTaxi's CelebrationTaxiDoor), and Twinsen comes out in his
+    // car on its deck at the Francos. The stand and its door are put in once every track is built (`travels`:
     // RaceTrackStory.Travels.cs) -- the statue track, built after this one, clears scene 95's doors off its road (allstory14, 2026-11-05)
     // and takes out anyone standing on it (the taxi, 2026-11-19, and the driver made the stand-in for those it took out). They stand on
     // that road (the dock is its start too) only in chapters 6 and 7: the statue's race is chapter 8's.
-    private const int TaxiDriverOf87 = 3, TaxiOf87 = 2, TaxiReach = 1536;
+    private const int TaxiDriverOf87 = 3, TaxiOf87 = 2;
     private const double TaxiSide = 3;
     private static void TaxiStand(string gameDirectory, SceneStore store, RaceTrackReport? report, int lava, List<PendingTravel>? travels, List<string> log)
     {
@@ -291,10 +302,8 @@ internal static partial class RaceTrackStory
         IslandFile ile;
         try { ile = IslandFile.Load(Path.Combine(gameDirectory, RaceTrackIsland.CelebrationLava.IleFile)); }
         catch (Exception e) when (e is IOException or InvalidDataException) { log.Add($"the taxi to the Francos left out: {e.Message}"); return; }
-        var to = store.Load(FrancosStart).Hero;
-        // (the door round the driver, once he's placed)
-        int x = 0, z = 0, floor = 0;
-        (SceneZoneModel Zone, (int X, int Y, int Z) Offset) Door(SceneModel _) => DoorRound(x, z, TaxiReach, floor, 25000, FrancosStart, ShipSwitch, 0);
+        // (the door round the giant taxi's flight away)
+        Func<SceneModel, (SceneZoneModel Zone, (int X, int Y, int Z) Offset)> Door = CelebrationTaxiDoor;
         Action<SceneScripts> Stand(SceneModel model)
         {
             var dock = (X: report.StartLine[0].X, Z: report.StartLine[0].Z);
@@ -318,28 +327,26 @@ internal static partial class RaceTrackStory
             var ty = IslandOps.Altitude(ile, tx * 512, tz * 512) ?? at.Y;
             Place(driver, model, Facing(at, dock.X, dock.Z));
             Place(taxi, model, (tx, tz, ty, RaceTrackMath.Turn(Math.Atan2(ax, az))));
-            (x, z, floor) = (RaceTrackScenes.CubeLocal(at.X, model.CubeX), RaceTrackScenes.CubeLocal(at.Z, model.CubeY), (int)Math.Round(at.Y) - 300);
-            log.Add($"the taxi's driver at cell ({at.X:0.#}, {at.Z:0.#}) ({x}, {(int)Math.Round(at.Y)}, {z}), the taxi at cell ({tx:0.#}, {tz:0.#}); the dock (the lava lake's start line) at ({dock.X:0.#}, {dock.Z:0.#})");
+            log.Add($"the taxi's driver at cell ({at.X:0.#}, {at.Z:0.#}) ({RaceTrackScenes.CubeLocal(at.X, model.CubeX)}, {(int)Math.Round(at.Y)}, {RaceTrackScenes.CubeLocal(at.Z, model.CubeY)}), the taxi at cell ({tx:0.#}, {tz:0.#}); the dock (the lava lake's start line) at ({dock.X:0.#}, {dock.Z:0.#})");
             if (travels is null)
             {
-                var (door, offset) = Door(model);
-                door.Info[0] = to.X + offset.X; door.Info[1] = to.Y + offset.Y; door.Info[2] = to.Z + offset.Z;
+                var (door, _) = Door(model);
+                (door.Info[0], door.Info[1], door.Info[2]) = FrancosTaxiLanding;
                 model.Zones.Add(door);
             }
             var when = $"{LavaChapter} <= chapter() && {LavaChapter + 1} >= chapter()";
             var driverEdit = GroupB.Add(model, driver, Talker(when, $@"            if ({LavaChapter + 1} == chapter())
             {{
                 message({lava + (int)LavaLine.TaxiFrancos});
-                play_acf(""taxi"");
-                set_change_cube({ShipSwitch}, 1);
             }}
             else
             {{
                 message({lava + (int)LavaLine.TaxiWaits});
             }}"));
+            // (his cab parked by him in chapter 6 only: in chapter 7 it stood between the camera and the giant taxi's lift-off, 2026-12-03)
             var taxiEdit = GroupB.Add(model, taxi, $@"void comportement_0()
 {{
-    if ({when})
+    if ({LavaChapter} == chapter())
     {{
         end_life();
     }}
@@ -351,9 +358,9 @@ internal static partial class RaceTrackStory
 ");
             return scripts => { driverEdit(scripts); taxiEdit(scripts); };
         }
-        const string what = "the harbour taxi to the Francos (chapter 7)";
-        if (travels is not null) travels.Add(new(CelebrationScene, FrancosStart, ShipSwitch, what, Door, Stand));
-        else GroupB.EditScene(store, CelebrationScene, log, $"{what}: the driver waits at the dock (chapter 6), then flies Twinsen on (a door into scene {FrancosStart})", Stand);
+        const string what = "the giant taxi to the Francos (chapter 7)";
+        if (travels is not null) travels.Add(new(CelebrationScene, FrancosStart, ShipSwitch, what, Door, Stand, FrancosTaxiLanding));
+        else GroupB.EditScene(store, CelebrationScene, log, $"{what}: the harbour taxi's driver waits at the dock (chapter 6), then sends Twinsen to the giant taxi (a door into scene {FrancosStart} at the end of its flight away)", Stand);
     }
 
     // The ground of a scene's cube Twinsen can walk to from a place, cell by cell (island cells): a cell is ground to walk on if it is

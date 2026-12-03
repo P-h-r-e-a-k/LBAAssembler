@@ -27,9 +27,11 @@ internal static partial class RaceTrackStory
     // 95's start, where the lava lake's ship waits): the zone's box and, from the target's start, how far Twinsen comes out from it (the
     // zone's corner is that far before the place round which it was put: he comes out where he stood in it, from its corner). `What`: for
     // the log. `Stand`: people put in the scene first, who switch the door on (the taxi at Celebration Island's dock: put in once every
-    // track is built, as the door is -- the statue track, built after the lava lake, takes anyone standing on its road out of scene 95)
+    // track is built, as the door is -- the statue track, built after the lava lake, takes anyone standing on its road out of scene 95).
+    // `Landing`: where in the target he comes out instead (cube-local) -- the giant taxi's deck at the Francos, where the descent begins,
+    // so that the scene's camera opens on it, not on the start line far off (2026-12-03)
     public sealed record PendingTravel(int Scene, int Target, int Switch, string What, Func<SceneModel, (SceneZoneModel Zone, (int X, int Y, int Z) Offset)> Door,
-        Func<SceneModel, Action<SceneScripts>>? Stand = null);
+        Func<SceneModel, Action<SceneScripts>>? Stand = null, (int X, int Y, int Z)? Landing = null);
 
     // A door round a place in a scene (cube-local), `reach` either way, from height `y0` to `y1`, into `target`, Twinsen coming out at
     // the target's start raised by `dy`: the zone (its landing still to add the target's start to) and that offset
@@ -67,7 +69,9 @@ internal static partial class RaceTrackStory
             var to = store.Load(p.Target).Hero;
             var (zone, offset) = p.Door(model);
             zone.Num = p.Target;
-            zone.Info[0] = to.X + offset.X; zone.Info[1] = to.Y + offset.Y; zone.Info[2] = to.Z + offset.Z; zone.Info[4] = zoneSwitch;
+            if (p.Landing is { } land) (zone.Info[0], zone.Info[1], zone.Info[2]) = land;
+            else (zone.Info[0], zone.Info[1], zone.Info[2]) = (to.X + offset.X, to.Y + offset.Y, to.Z + offset.Z);
+            zone.Info[4] = zoneSwitch;
             try { SceneOps.AddZone(model, zone); }
             catch (SceneEditException e) { log.Add($"WARNING: the story's travel {p.What}: {e.Message}"); continue; }
             log.Add($"scene {p.Scene}: {p.What}: a door ({zone.X0}..{zone.X1}, {zone.Y0}..{zone.Y1}, {zone.Z0}..{zone.Z1}) into scene {p.Target} (switch {zoneSwitch}), Twinsen out at ({zone.Info[0]},{zone.Info[1]},{zone.Info[2]})");
@@ -247,14 +251,9 @@ internal static partial class RaceTrackStory
     }}
 "));
                 });
-            // (the giant taxi: moored at the harbour's jetty, and at Celebration Island's north shore once it has flown -- RaceTrackStory.GiantTaxi;
-            // put in here, once every track is built: the statue track takes anyone standing on its road out of scene 95)
+            // (the giant taxi moored at the harbour's jetty -- RaceTrackStory.GiantTaxi; at Celebration Island and the Francos below)
             if (taxi >= 0)
-            {
                 Edit(OtringalHarbour, "the giant taxi moored at the jetty's west end: the Cup's winner's car driven aboard, the lift-off to Celebration Island (chapter 5 won: Q_FEE 5, inc_chapter)", OtringalGiantTaxi(taxi + 3));
-                if (store.SceneExists(CelebrationTaxiScene))
-                    Edit(CelebrationTaxiScene, "the giant taxi off Celebration Island's north shore, from chapter 6: coming in with the car on its deck, down onto its mooring, the car let go", CelebrationGiantTaxi());
-            }
             Edit(JohnnyRoom, "Johnny Rocket's room: no Dissidents' Ring (item 16) before chapter 10 -- he isn't there, and Twinsen's arrival that waits on him doesn't play", _ => scripts =>
             {
                 var johnny = ActorWith(scripts, "found_object(16)");
@@ -265,6 +264,18 @@ internal static partial class RaceTrackStory
 "));
                 scripts.SetText(0, ScriptKind.Life, Once(scripts.GetText(0, ScriptKind.Life), "if (3 == var_game(124))", "if (3 == var_game(124) && 9 < chapter())"));
             });
+        }
+        // (the giant taxi at Celebration Island's north shore, from chapter 6 -- flown in from Otringal; in chapter 7 on to the Francos with
+        // the car, by the door its lift-off switches on (LavaLake's TaxiStand asks for it) -- and at the Francos' start from chapter 7:
+        // RaceTrackStory.GiantTaxi. Put in here, once every track is built: the statue track takes anyone standing on its road out of
+        // scene 95)
+        if ((story.Contains(RaceTrackIsland.Otringal) || story.Contains(RaceTrackIsland.CelebrationLava)) && store.SceneExists(CelebrationTaxiScene))
+        {
+            var lift = CelebrationLiftLine(gameDirectory, store);
+            Edit(CelebrationTaxiScene, "the giant taxi off Celebration Island's north shore, from chapter 6: coming in with the car on its deck, down onto its mooring, the car let go" +
+                (lift >= 0 ? $"; in chapter 7 the lava lake's winner's car driven aboard, the lift-off and the door into scene {FrancosStart} (switch {ShipSwitch})" : " (no lift-off on to the Francos: none in the folder)"), CelebrationGiantTaxi(lift));
+            if (lift >= 0 && store.SceneExists(FrancosStart))
+                Edit(FrancosStart, "the giant taxi beside the loop's bend south of the refinery, from chapter 7: coming in from Celebration Island with the car on its deck, down onto its mooring, the car let go", FrancosGiantTaxi());
         }
         if (story.Contains(RaceTrackIsland.CxTowerMk2))
             foreach (var scene in RaceTrackIsland.CxTowerMk2.MoreScenes.Prepend(RaceTrackIsland.CxTowerMk2.FirstScene))

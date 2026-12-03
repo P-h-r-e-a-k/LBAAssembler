@@ -724,6 +724,8 @@ internal static class RaceCarEngineFile
                 {
                     var drive = Path.Combine(folder, $"racecar_track{n}_drive.txt");
                     File.WriteAllLines(drive, File.ReadAllLines(file).Where(line => DriveOnlyKeys.Contains(line.Split('=')[0])));
+                    // (the lava lake's road at Celebration Island's north shore: its rail opened onto the giant taxi's deck -- RaceTrackStory.GiantTaxi)
+                    if (island == RaceTrackIsland.CelebrationLava) File.AppendAllLines(drive, RaceTrackStory.GiantTaxiDriveLines());
                     text.Append($"track={island.IslandByte} {when} {copied} {copied} {drive}\n");
                 }
             }
