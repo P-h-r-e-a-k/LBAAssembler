@@ -60,6 +60,9 @@ internal static class ParkGraffiti
         ['!'] = new[] { L(1, 0, 1, 6.4f), L(1, 9.4f, 1, 9.6f) },
     };
 
+    // a letter's strokes (a 6 by 10 box, y down; null for one it hasn't) -- the park's neon sign bends its tubes along them
+    public static Vector2[][]? Strokes(char c) => Glyphs.TryGetValue(char.ToUpperInvariant(c), out var g) ? g : null;
+
     // a letter set down: its strokes moved, turned and sized into the word's space (art units: a letter 10 high)
     private sealed record Placed(Vector2[][] Strokes, float Top, float Bottom, float Left, float Right);
 

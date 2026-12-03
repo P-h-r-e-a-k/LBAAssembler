@@ -34,7 +34,53 @@ internal static partial class ParkModels
     // world units a texel (a 32-texel tile = 640 units, nearly a metre of concrete or boards)
     private const float TexelUnits = 20;
     // the deck's planks, the ramp's smooth concrete, the side panels' (the concrete slabs')
-    private enum Tex { Smooth, Planks, Panel }
+    // (Worn: the ledges' tops -- WornRgb; Ply: plywood -- PlyRgb)
+    private enum Tex { Smooth, Planks, Panel, Worn, Ply }
+    // the ledges' tops worn by riding (M4.4: "wear"): the smooth concrete with dark wax down both grind edges (the tile's first and last
+    // columns: a ledge's top maps its width to one tile across -- BoxBody), wheels' streaks along it, a few black scuffs; each repeating
+    // every tile along (its v)
+    // plywood (the dressing's sheets): a wavy grain along v and two darker knots, repeating every tile both ways -- saturated ochres (a
+    // lit texture's shades darken towards the palette's nearest: a pale tan's went olive, then green)
+    private static (double R, double G, double B)[] PlyRgb()
+    {
+        const int T = PolarTextures.TileSize;
+        var tile = new (double R, double G, double B)[T * T];
+        for (var y = 0; y < T; y++)
+            for (var x = 0; x < T; x++)
+            {
+                var grain = 0.5 + 0.5 * Math.Sin(MathF.Tau * (x * 3 + 2.2 * Math.Sin(MathF.Tau * y / T) + 0.8 * Math.Sin(MathF.Tau * 2 * y / T + 1)) / T);
+                var c = ParkGraffiti.Mix((168, 112, 44), (212, 164, 92), 0.35 + 0.65 * grain * grain);
+                foreach (var (kx, ky) in new[] { (9, 7), (24, 22) })
+                {
+                    double dx = Math.Min(Math.Abs(x - kx), T - Math.Abs(x - kx)), dy = Math.Min(Math.Abs(y - ky), T - Math.Abs(y - ky)) * 0.55;
+                    var d = Math.Sqrt(dx * dx + dy * dy);
+                    if (d < 2.2) c = ParkGraffiti.Mix(c, (110, 62, 14), 0.75 * (1 - d / 2.2) + 0.2);
+                }
+                tile[y * T + x] = c;
+            }
+        return tile;
+    }
+    private static (double R, double G, double B)[] WornRgb()
+    {
+        const int T = PolarTextures.TileSize;
+        var tile = ParkTiles.Rgb(ParkDesign.Kind.Smooth, 1);
+        var rng = new Random(41);
+        var streak = new double[T];
+        for (var x = 0; x < T; x++) { var e = Math.Min(x, T - 1 - x); streak[x] = e < 3 ? 0.5 - e * 0.13 : 0; }
+        for (var k = 0; k < 4; k++) { var c = 6 + rng.Next(T - 12); streak[c] = Math.Max(streak[c], 0.16 + rng.NextDouble() * 0.1); }
+        for (var y = 0; y < T; y++)
+            for (var x = 0; x < T; x++)
+            {
+                var along = 0.8 + 0.2 * Math.Sin(MathF.Tau * (y + x * 7) / T) + 0.1 * Math.Sin(MathF.Tau * 3 * y / T + x);
+                tile[y * T + x] = ParkGraffiti.Mix(tile[y * T + x], (72, 68, 66), streak[x] * along);
+            }
+        for (var k = 0; k < 3; k++)
+        {
+            int sx = 6 + rng.Next(T - 14), sy = rng.Next(T);
+            for (var j = 0; j < 5; j++) { var p = (sy + j) % T * T + sx + j / 2; tile[p] = ParkGraffiti.Mix(tile[p], (40, 38, 36), 0.55); }
+        }
+        return tile;
+    }
     private const int NoBoxTop = -32000;
 
     // (West: in the west cube, the street side -- scene 403; else the east, the Pit -- 404)
@@ -131,9 +177,11 @@ internal static partial class ParkModels
         var log = new List<string>();
         var pages = new PolarTextures.Pages(objectTexture, PolarTextures.Colours.AsTheyAre(palette), 1);
         var place = new Dictionary<Tex, (int X, int Y)>();
-        foreach (var (tex, kind) in new[] { (Tex.Smooth, ParkDesign.Kind.Smooth), (Tex.Planks, ParkDesign.Kind.Deck), (Tex.Panel, ParkDesign.Kind.Concrete) })
+        foreach (var (tex, rgb) in new[] { (Tex.Smooth, ParkTiles.Rgb(ParkDesign.Kind.Smooth, 1)), (Tex.Planks, ParkTiles.Rgb(ParkDesign.Kind.Deck, 1)),
+                     (Tex.Panel, ParkTiles.Rgb(ParkDesign.Kind.Concrete, 1)), (Tex.Worn, WornRgb()), (Tex.Ply, PlyRgb()) })
         {
-            if (!pages.Add(tex, ParkTiles.Tile(kind, 1, palette), PolarTextures.TileSize, PolarTextures.TileSize)) throw new InvalidOperationException("the park's object atlas is full");
+            if (!pages.Add(tex, rgb.Select(c => SnowColour.Nearest(palette, c.R, c.G, c.B)).ToArray(), PolarTextures.TileSize, PolarTextures.TileSize))
+                throw new InvalidOperationException("the park's object atlas is full");
             var p = pages.Place[tex];
             place[tex] = (p.X, p.Y);
         }
@@ -202,6 +250,7 @@ internal static partial class ParkModels
         var design = ParkDesign.Build();
         MineTrack(place, steel, SnowColour.Nearest(palette, 88, 60, 38), design, pieces, lines, log);
         ParkProps(place, palette, design, pieces, log);
+        ParkDressing(place, palette, design, pieces, log);
         return new Built(pieces, lines, log);
     }
 
@@ -760,7 +809,8 @@ internal static partial class ParkModels
                 if (PaintOn(pages, palette, $"tag on {b.Name}", t.Look, w, h, span, high, ParkDesign.Kind.Concrete, (s, y) => (u0 + s, y), log) is { } art)
                     tag = new Tag(t.Side, t.K0, t.K1, art);
             }
-            var body = BoxBody(place, steel, x1 - x0, z1 - z0, b.High, b.Bank, tag: tag);
+            // (a ledge's top worn by the grinds along its edges)
+            var body = BoxBody(place, steel, x1 - x0, z1 - z0, b.High, b.Bank, topTex: b.Bank == 0 && x1 - x0 <= 800 ? Tex.Worn : Tex.Smooth, tag: tag);
             pieces.Add(Place(b.Name, body, (x0 + x1) / 2, floor, (z0 + z1) / 2, 0, west: true));
             lines.Add($"skate_box={x0:0} {z0:0} {x1:0} {z1:0} {floor + b.High:0} {b.Bank:0}");
             // (its long edges ledges to grind)
@@ -823,7 +873,9 @@ internal static partial class ParkModels
         for (var i = 0; i < nx; i++)
             for (var j = 0; j < nz; j++)
             {
-                float u0 = w * i / nx, u1 = w * (i + 1) / nx, v0 = d * j / nz, v1 = d * (j + 1) / nz;
+                // (worn: its width one tile across, the wax down both its edges)
+                var across = topTex == Tex.Worn ? PolarTextures.TileSize * TexelUnits : w;
+                float u0 = across * i / nx, u1 = across * (i + 1) / nx, v0 = d * j / nz, v1 = d * (j + 1) / nz;
                 m.Textured(new[] { top[i, j], top[i + 1, j], top[i + 1, j + 1], top[i, j + 1] }, new[] { (u0, v0), (u1, v0), (u1, v1), (u0, v1) }, topTex, Vector3.UnitY);
             }
         // the sides: each its own points along its edge (a crisp edge), pieces of StreetPiece or so; (sx, sz) its outward way, the edge
