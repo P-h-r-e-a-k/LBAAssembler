@@ -296,6 +296,7 @@ internal static class Program
             "lba2scene" => CitadelRoomsCommand.Scene(args),
             "museumblock" => MuseumStudy.Block(args),
             "hotelpreview" => HotelPreview.Run(args),
+            "clubpreview" => ClubPreview.Run(args),
             "cyclepreview" => CyclePreview.Run(args),
             "golumpreview" => GolumPreview.Run(args),
             "oblpreview" => CyclePreview.Obl(args),

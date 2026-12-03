@@ -479,6 +479,23 @@ void comportement_3()
         // the hall's round wall and curb (CitadelProps.Club), round its middle, drawn into the backdrop
         var round = new[] { Citadel.CitadelProps.ClubWall, Citadel.CitadelProps.ClubBoard, Citadel.CitadelProps.ClubFront, Citadel.CitadelProps.ClubCurb, Citadel.CitadelProps.ClubStage, Citadel.CitadelProps.ClubRail, Citadel.CitadelProps.ClubSteps, Citadel.CitadelProps.ClubShelf }
             .Select(g => SceneOps.AddActor(model, Backdrop(g, (int)(CentreX * 512) - Citadel.CitadelProps.ClubShiftX, floorY, (int)(CentreZ * 512) - Citadel.CitadelProps.ClubShiftZ))).ToList();
+        // (the remodel's pieces on an entity of their own -- the props' entity has no body numbers to spare: the wall's lamps, the
+        // doorways' velvet and frames, the back bar's bottles, drawn into the backdrop after the wall and the front's dark openings -- CitadelProps.ClubKit)
+        var backdropBox = new short[] { -1, 0, -1, 1, 1, 1 };
+        var (remodel, remodelLog) = Citadel.CitadelProps.InstallOwn(gameDirectory, "Stella Entities' remodel", new (int, string, Func<byte[], LbaBodyStudio.Body>, short[]?)[]
+        {
+            (Citadel.CitadelProps.ClubLamps, "the wall lamps", Citadel.CitadelProps.BuildClubLamps, backdropBox),
+            (Citadel.CitadelProps.ClubDoors, "the doorways and the office's door", Citadel.CitadelProps.BuildClubDoors, backdropBox),
+            (Citadel.CitadelProps.ClubBottles, "the back bar's bottles", Citadel.CitadelProps.BuildClubBottles, backdropBox),
+        });
+        log.Add(remodelLog);
+        if (remodel >= 0)
+            foreach (var g in new[] { Citadel.CitadelProps.ClubLamps, Citadel.CitadelProps.ClubDoors, Citadel.CitadelProps.ClubBottles })
+            {
+                var a = Backdrop(g, (int)(CentreX * 512) - Citadel.CitadelProps.ClubShiftX, floorY, (int)(CentreZ * 512) - Citadel.CitadelProps.ClubShiftZ);
+                a.Entity = remodel;
+                round.Add(SceneOps.AddActor(model, a));
+            }
         // ... and the room's furniture in its place among the people: the reactor's column on the stage, the poles round it, the bar's
         // counter, its stools, the tables
         (int X, int Z) Round(float degrees, float cells) => ((int)Math.Round(CentreX * 512 + cells * 512 * Math.Cos(degrees * Math.PI / 180)), (int)Math.Round(CentreZ * 512 + cells * 512 * Math.Sin(degrees * Math.PI / 180)));

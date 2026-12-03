@@ -22,100 +22,107 @@ internal static partial class CitadelProps
     private const int DeskWood = 1 * 16 + 4, DeskWoodDark = 1 * 16 + 2, DeskLeather = 8 * 16 + 3, DeskBrass = 6 * 16 + 9, DeskGlobe = 3 * 16 + 15, DeskPaper = 3 * 16 + 14,
         SilkBlack = 13 * 16 + 0, SilkShade = 3 * 16 + 0, SilkSheen = 13 * 16 + 2, HeadVelvet = 13 * 16 + 3, HeadButton = 13 * 16 + 1, MoonGold = 6 * 16 + 12, StarPale = 6 * 16 + 15, BedWood = 1 * 16 + 2;
 
+    // (both remodelled 2026-12-03, the club's total revisit -- E:/dump/TEMP/dec03/club/CLUB_REMODEL_SPEC.md: the same footprints and
+    // heights, modelled the Imperial Hotel's way, HotelKit)
+    private static readonly Finish OfficeWoodF = new(18, 1f), OfficeWoodTopF = new(19, 1f), OfficeWarmF = new(20, 1f), OfficeLeatherF = new(130, 0.85f),
+        SilkF = new(208, 0.75f), SilkSheenF = new(209, 1f), HeadVelvetF = new(210, 0.9f);
+
     public static Body BuildOfficeDesk(byte[] header)
     {
-        var m = new CarMesh("the office's desk", new[] { -1 });
-        m.Light = 0.8f;
+        var m = new CarMesh("the office's desk", new[] { -1 }) { Limit = 1100 };
         const float W = DeskHalf, D = DeskDepth, Top = DeskTop, Slab = 50, PedW = 380;
-        // the top: wood, a leather inlay set into it
-        m.Box(0, new Vector3(0, Top - Slab / 2, 0), new Vector3(2 * W, Slab, 2 * D), DeskWood, DeskWood + 1);
-        m.Up(new[] { m.P(0, new Vector3(-W + 70, Top + 2, -D + 60)), m.P(0, new Vector3(W - 70, Top + 2, -D + 60)), m.P(0, new Vector3(W - 70, Top + 2, D - 60)), m.P(0, new Vector3(-W + 70, Top + 2, D - 60)) }, DeskLeather);
-        // a pedestal of drawers at each end, three drawer fronts on each and a brass knob on each; the back panel between them
-        foreach (var sx in new[] { -1, 1 })
+        // the top, bevelled, a green leather pad let into it in a thin brass edge
+        HotelKit.BevelBox(m, new Vector3(0, Top - Slab / 2, 0), new Vector3(2 * W, Slab, 2 * D), 16, OfficeWoodF, OfficeWoodTopF);
+        HotelKit.BevelBox(m, new Vector3(0, Top + 3, 0), new Vector3(2 * W - 160, 6, 2 * D - 120), 3, ClubBrassF, OfficeLeatherF);
+        // a pedestal at each end: its sides, a dark plinth, three raised drawer fronts filling its front, a brass knob on each
+        foreach (var sx in new[] { -1f, 1f })
         {
             var cx = sx * (W - PedW / 2 - 20);
-            m.Box(0, new Vector3(cx, (Top - Slab) / 2, 0), new Vector3(PedW, Top - Slab, 2 * D - 40), DeskWoodDark, DeskWood);
+            foreach (var side in new[] { -1f, 1f })
+                HotelKit.HardBox(m, new Vector3(cx + side * (PedW / 2 - 15), (Top - Slab + 60) / 2, 0), new Vector3(30, Top - Slab - 60, 2 * D - 40), OfficeWoodF);
+            HotelKit.HardBox(m, new Vector3(cx, 30, -10), new Vector3(PedW - 10, 60, 2 * D - 60), new Finish(16, 0.6f));
+            var each = (Top - Slab - 60) / 3;
             for (var k = 0; k < 3; k++)
             {
-                var y = 110 + k * 200;
-                m.Box(0, new Vector3(cx, y, D - 15), new Vector3(PedW - 60, 170, 20), DeskWood, DeskWood);
-                m.Ball(0, new Vector3(cx, y, D + 8), 18, DeskBrass);
+                var y = 60 + each * (k + 0.5f);
+                ClubRaised(m, new Vector3(cx, y, D - 20), PedW / 2 - 30, each / 2 - 3, 16, 16, OfficeWarmF);
+                HotelKit.Orb(m, new Vector3(cx, y, D + 14), 18, ClubBrassF, 6, 3);
             }
         }
-        m.Box(0, new Vector3(0, Top - Slab - 220, -D + 40), new Vector3(2 * W - 2 * PedW, 420, 30), DeskWoodDark, DeskWoodDark);
-        // a drawer under the top between the pedestals
-        m.Box(0, new Vector3(0, Top - Slab - 60, D - 25), new Vector3(2 * W - 2 * PedW - 80, 100, 20), DeskWood, DeskWood);
-        // the lamp at its left end, at the back: a brass foot and stem, a white globe
-        var lx = -W + 230;
-        m.Box(0, new Vector3(lx, Top + 20, -D + 140), new Vector3(170, 40, 170), DeskBrass, DeskBrass);
-        m.Box(0, new Vector3(lx, Top + 170, -D + 140), new Vector3(40, 260, 40), DeskBrass, DeskBrass);
-        m.Ball(0, new Vector3(lx, Top + 400, -D + 140), 120, DeskGlobe);
-        // papers, an inkpot and its quill
-        m.Up(new[] { m.P(0, new Vector3(-80, Top + 6, -60)), m.P(0, new Vector3(180, Top + 6, -90)), m.P(0, new Vector3(220, Top + 6, 120)), m.P(0, new Vector3(-40, Top + 6, 150)) }, DeskPaper, unlit: true);
-        m.Up(new[] { m.P(0, new Vector3(-150, Top + 9, -20)), m.P(0, new Vector3(60, Top + 9, -80)), m.P(0, new Vector3(110, Top + 9, 90)), m.P(0, new Vector3(-100, Top + 9, 150)) }, DeskPaper - 2, unlit: true);
-        m.Box(0, new Vector3(W - 260, Top + 45, -D + 120), new Vector3(70, 90, 70), SilkShade, SilkShade);
-        m.Rod(0, new Vector3(W - 260, Top + 80, -D + 120), new Vector3(W - 330, Top + 260, -D + 60), DeskPaper);
+        // between them: an apron with a drawer under the top, a raised panel at the back of the knee hole
+        const float Knee = W - PedW - 20 - 30;
+        HotelKit.HardBox(m, new Vector3(0, Top - Slab - 55, -10), new Vector3(2 * Knee + 30, 110, 2 * D - 60), OfficeWoodF);
+        ClubRaised(m, new Vector3(0, Top - Slab - 55, D - 40), Knee - 20, 48, 12, 12, OfficeWarmF);
+        HotelKit.Orb(m, new Vector3(0, Top - Slab - 55, D - 8), 16, ClubBrassF, 6, 3);
+        ClubRaised(m, new Vector3(0, (Top - Slab - 110 + 80) / 2, -D + 60), Knee - 10, (Top - Slab - 110 - 80) / 2, 12, 22, OfficeWoodF);
+        // the lamp at its left end, at the back: a turned brass foot and stem, the white glass globe banded green (the hall's lamps')
+        var lamp = new Vector3(-W + 200, Top + 6, -D + 130);
+        HotelKit.Turned(m, lamp, new[] { (0f, 0f), (84f, 0f), (86f, 12f), (62f, 26f), (20f, 40f), (16f, 56f), (0f, 56f) }, 8, ClubBrassF);
+        HotelKit.Rod(m, lamp + new Vector3(0, 50, 0), lamp + new Vector3(0, 250, 0), 14, ClubBrassF);
+        HotelKit.Lathe(m, lamp + new Vector3(0, 246, 0), Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ,
+            new[] { (0f, 0f), (26f, 0f), (58f, 24f), (64f, 40f), (94f, 78f), (106f, 136f), (98f, 192f), (68f, 232f), (28f, 248f), (0f, 254f) }, 8,
+            k => k < 3 ? ClubBrassF : k == 4 ? ClubGlassBandF : ClubGlassF);
+        // papers on the pad, an inkpot and its quill
+        HotelKit.Unlit(m, DeskPaper, Vector3.UnitY, new Vector3(-120, Top + 9, -110), new Vector3(150, Top + 9, -140), new Vector3(190, Top + 9, 100), new Vector3(-80, Top + 9, 130));
+        HotelKit.Unlit(m, DeskPaper - 2, Vector3.UnitY, new Vector3(-170, Top + 12, -40), new Vector3(60, Top + 12, -100), new Vector3(120, Top + 12, 70), new Vector3(-110, Top + 12, 130));
+        var ink = new Vector3(W - 250, Top + 6, -D + 120);
+        HotelKit.Turned(m, ink, new[] { (0f, 0f), (40f, 0f), (46f, 10f), (46f, 50f), (30f, 70f), (16f, 74f), (16f, 88f), (0f, 88f) }, 6, new Finish(48, 0.6f));
+        HotelKit.Rod(m, ink + new Vector3(0, 60, 0), ink + new Vector3(-60, 300, -60), 9, new Finish(41, 0.7f), 4);
         return m.ToBody(header);
     }
 
     public static Body BuildMoonBed(byte[] header)
     {
-        var m = new CarMesh("the office's bed", new[] { -1 });
-        m.Light = 0.8f;
+        var m = new CarMesh("the office's bed", new[] { -1 }) { Limit = 1100 };
         // (the silk hangs only a little over the bed's wooden sides: hanging to the floor it read as a grey side to a brown bed -- the user,
         // 2026-11-17, "the side of the bed is grey but the rest of it is brown, let's make it all brown")
-        const float W = BedHalf, L = BedLength, Top = BedTop, Hang = 70;
-        // the frame: four posts, the side boards and the footboard, all wood
-        foreach (var sx in new[] { -1, 1 })
-            foreach (var sz in new[] { -1, 1 })
-                m.Box(0, new Vector3(sx * (W - 30), (sz < 0 ? 1290 : 650) / 2f, sz * (L - 30)), new Vector3(70, sz < 0 ? 1290 : 650, 70), BedWood, BedWood + 2);
-        // (each side board only its outer face and its top edge, in pieces along it: as a box, the left board's inner face -- a long panel the
-        // engine's sort gave the depth of its middle -- was drawn over the cover, a brown triangle across it; nothing inside the bed shows)
+        const float W = BedHalf, L = BedLength, Top = BedTop, Hang = 80;
+        // four turned posts, tall at the head
+        foreach (var sx in new[] { -1f, 1f })
+            foreach (var sz in new[] { -1f, 1f })
+                HotelKit.Post(m, new Vector3(sx * (W - 40), 0, sz * (L - 40)), sz < 0 ? 1240 : 600, 24, sz < 0 ? 2 : 1, OfficeWoodF);
+        // (each side board only its outer face, a chamfer and its top edge, in pieces along it: as a box, the left board's inner face was
+        // drawn over the cover, a brown triangle across it; nothing inside the bed shows)
         const int BoardPieces = 4;
-        foreach (var sx in new[] { -1, 1 })
+        foreach (var sx in new[] { -1f, 1f })
             for (var j = 0; j < BoardPieces; j++)
             {
-                float z0 = -L + 60 + (2 * L - 120) * j / BoardPieces, z1 = -L + 60 + (2 * L - 120) * (j + 1) / BoardPieces, xo = sx * (W - 7), xi = sx * (W - 53);
-                m.Out(new[] { m.P(0, new Vector3(xo, 150, z0)), m.P(0, new Vector3(xo, 150, z1)), m.P(0, new Vector3(xo, Top - 50, z1)), m.P(0, new Vector3(xo, Top - 50, z0)) },
-                      BedWood, new Vector3(0, (150 + Top - 50) / 2f, (z0 + z1) / 2));
-                m.Up(new[] { m.P(0, new Vector3(xi, Top - 50, z0)), m.P(0, new Vector3(xo, Top - 50, z0)), m.P(0, new Vector3(xo, Top - 50, z1)), m.P(0, new Vector3(xi, Top - 50, z1)) }, BedWood + 2);
+                float z0 = -L + 70 + (2 * L - 140) * j / BoardPieces, z1 = -L + 70 + (2 * L - 140) * (j + 1) / BoardPieces, xo = sx * (W - 7), xc = sx * (W - 25), xi = sx * (W - 53);
+                HotelKit.Face(m, OfficeWoodF, new Vector3(sx, 0, 0), new Vector3(xo, 150, z0), new Vector3(xo, 150, z1), new Vector3(xo, Top - 68, z1), new Vector3(xo, Top - 68, z0));
+                HotelKit.Face(m, OfficeWoodF, new Vector3(sx, 1, 0), new Vector3(xo, Top - 68, z0), new Vector3(xo, Top - 68, z1), new Vector3(xc, Top - 50, z1), new Vector3(xc, Top - 50, z0));
+                HotelKit.Face(m, OfficeWarmF, Vector3.UnitY, new Vector3(xc, Top - 50, z0), new Vector3(xc, Top - 50, z1), new Vector3(xi, Top - 50, z1), new Vector3(xi, Top - 50, z0));
             }
-        m.Box(0, new Vector3(0, 420, L - 30), new Vector3(2 * W - 60, 300, 40), BedWood, BedWood + 2);
-        // the headboard upholstered (the user, same evening: "Let's make the headboard uppolstered"): plum velvet deep-buttoned in diamonds,
-        // in a wooden frame -- its bottom rail at the mattress, its top rail over the padding -- the gold crescent moon on the top rail
+        // the footboard: a raised panel between the foot posts, its back plain, a rounded rail along its top
+        ClubRaised(m, new Vector3(0, 400, L - 30), W - 70, 170, 16, 26, OfficeWoodF, OfficeWarmF);
+        HotelKit.Face(m, OfficeWoodF, -Vector3.UnitZ, new Vector3(-W + 70, 230, L - 32), new Vector3(W - 70, 230, L - 32), new Vector3(W - 70, 570, L - 32), new Vector3(-W + 70, 570, L - 32));
+        HotelKit.Rod(m, new Vector3(-W + 40, 590, L - 30), new Vector3(W - 40, 590, L - 30), 30, OfficeWoodF);
+        // the headboard upholstered (the user, 2026-11-17: "Let's make the headboard uppolstered"): a plum velvet pad deep-buttoned in
+        // diamonds, between a rounded wooden rail over it and one under it -- the gold crescent moon on the top rail
         const float PadLow = Top - 20, PadHigh = 1170, PadFront = -L + 30 + 34;
-        m.Box(0, new Vector3(0, (PadLow + PadHigh) / 2, -L + 30), new Vector3(2 * W - 60, PadHigh - PadLow, 68), HeadVelvet, HeadVelvet + 1);
-        m.Box(0, new Vector3(0, PadHigh + 35, -L + 30), new Vector3(2 * W - 40, 70, 80), BedWood, BedWood + 2);
-        m.Box(0, new Vector3(0, PadLow - 30, -L + 30), new Vector3(2 * W - 40, 60, 80), BedWood, BedWood + 2);
+        HotelKit.Cushion(m, new Vector3(0, (PadLow + PadHigh) / 2, -L + 30), new Vector3(W - 50, (PadHigh - PadLow) / 2, 34), 8, HeadVelvetF, 16, 5);
+        HotelKit.Rod(m, new Vector3(-W + 40, PadHigh + 30, -L + 30), new Vector3(W - 40, PadHigh + 30, -L + 30), 42, OfficeWoodF);
+        HotelKit.Rod(m, new Vector3(-W + 40, PadLow - 24, -L + 30), new Vector3(W - 40, PadLow - 24, -L + 30), 30, OfficeWoodF);
         var buttons = new List<(float X, float Y)>();
         for (var row = 0; row < 3; row++)
             for (var x = -W + 160 + (row % 2) * 140f; x <= W - 150; x += 280)
                 buttons.Add((x, PadLow + 130 + row * 190));
         foreach (var (x, y) in buttons)
         {
-            m.Ball(0, new Vector3(x, y, PadFront + 6), 16, HeadButton);
+            m.Sphere(m.P(0, new Vector3(x, y, PadFront + 6)), 16, HeadButton);
             // (the creases to the buttons diagonally above it: the diamonds)
             foreach (var (ox, oy) in buttons.Where(o => MathF.Abs(o.Y - y - 190) < 1 && MathF.Abs(MathF.Abs(o.X - x) - 140) < 1))
                 m.Rod(0, new Vector3(x, y, PadFront + 3), new Vector3(ox, oy, PadFront + 3), HeadButton);
         }
-        // (small, set into the top rail's front: higher up, it stood against the poster's frame on the wall behind)
-        Crescent(m, new Vector3(0, PadHigh + 35, -L + 30 + 42), 32, false, MoonGold);
-        // the cover: black silk over the mattress, a little over its sides and its foot
-        float y0 = Top - Hang;
-        var c = new[] { new Vector3(-W + 40, Top, -L + 60), new Vector3(W - 40, Top, -L + 60), new Vector3(W - 40, Top, L - 60), new Vector3(-W + 40, Top, L - 60) };
-        m.Up(c.Select(v => m.P(0, v)).ToArray(), SilkBlack);
-        var mid = new Vector3(0, Top - 150, 0);
-        foreach (var (a, b) in new[] { (0, 3), (1, 2), (3, 2) })
-        {
-            var low = new[] { c[a] with { Y = y0 }, c[b] with { Y = y0 } };
-            var outward = (c[a] + c[b]) / 2 - new Vector3(0, Top, 0);
-            var push = Vector3.Normalize(outward with { Y = 0 }) * 25;
-            m.Out(new[] { m.P(0, c[a]), m.P(0, c[b]), m.P(0, low[1] + push), m.P(0, low[0] + push) }, SilkShade, mid);
-        }
-        // turned back at the head, its sheen, and the two pillows on it
-        m.Up(new[] { m.P(0, new Vector3(-W + 40, Top + 12, -L + 520)), m.P(0, new Vector3(W - 40, Top + 12, -L + 520)), m.P(0, new Vector3(W - 40, Top + 12, -L + 700)), m.P(0, new Vector3(-W + 40, Top + 12, -L + 700)) }, SilkSheen);
-        foreach (var sx in new[] { -1, 1 })
-            m.Box(0, new Vector3(sx * W / 2, Top + 70, -L + 260), new Vector3(W - 140, 120, 330), SilkBlack, SilkSheen);
+        Crescent(m, new Vector3(0, PadHigh + 30, -L + 30 + 46), 32, false, MoonGold);
+        // the cover: black silk over the mattress, hanging a little over its sides in soft folds
+        HotelKit.Face(m, SilkF, Vector3.UnitY, new Vector3(-W + 40, Top, -L + 60), new Vector3(W - 40, Top, -L + 60), new Vector3(W - 40, Top, L - 60), new Vector3(-W + 40, Top, L - 60));
+        HotelKit.Drape(m, new Vector3(-W + 40, Top, L - 60), new Vector3(-W + 40, Top, -L + 60), Hang, 6, 16, -Vector3.UnitX, SilkF);
+        HotelKit.Drape(m, new Vector3(W - 40, Top, -L + 60), new Vector3(W - 40, Top, L - 60), Hang, 6, 16, Vector3.UnitX, SilkF);
+        // turned back at the head -- the sheet's band and its rolled fold -- and the two pillows on it
+        HotelKit.Face(m, SilkSheenF, Vector3.UnitY, new Vector3(-W + 40, Top + 4, -L + 470), new Vector3(W - 40, Top + 4, -L + 470), new Vector3(W - 40, Top + 4, -L + 620), new Vector3(-W + 40, Top + 4, -L + 620));
+        HotelKit.Rod(m, new Vector3(-W + 44, Top + 22, -L + 630), new Vector3(W - 44, Top + 22, -L + 630), 28, SilkSheenF);
+        foreach (var sx in new[] { -1f, 1f })
+            HotelKit.Cushion(m, new Vector3(sx * (W / 2 - 10), Top + 64, -L + 270), new Vector3(W / 2 - 90, 60, 170), 3, new Finish(208, 0.95f), 10, 4);
         // the print: gold crescent moons and pale stars over the cover's top
         foreach (var (x, z, r) in new[] { (-420f, 0f, 120f), (300f, 300f, 140f), (-150f, 640f, 110f), (460f, 820f, 100f) })
             Crescent(m, new Vector3(x, Top + 5, z), r, true, MoonGold);
@@ -124,17 +131,24 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // a crescent moon, a strip of quads round half a circle thickest at its middle: lying flat (on y) or standing facing +z
+    // a crescent moon, a strip of quads round half a circle thickest at its middle (its points shared along it): lying flat (on y) or
+    // standing facing +z
     private static void Crescent(CarMesh m, Vector3 at, float r, bool flat, int colour)
     {
         const int N = 7;
         Vector3 On(float a, float k) { var p = new Vector3(MathF.Cos(a) * r * k, 0, MathF.Sin(a) * r * k); return flat ? at + p : at + new Vector3(p.X, -p.Z, 0); }
+        var outer = new int[N + 1];
+        var inner = new int[N + 1];
+        for (var i = 0; i <= N; i++)
+        {
+            var t = i / (float)N;
+            var a = MathF.PI / 2 + t * MathF.PI;
+            outer[i] = m.P(0, On(a, 1));
+            inner[i] = m.P(0, On(a, 1 - 0.6f * MathF.Sin(t * MathF.PI)));
+        }
         for (var i = 0; i < N; i++)
         {
-            float t0 = i / (float)N, t1 = (i + 1) / (float)N;
-            float a0 = MathF.PI / 2 + t0 * MathF.PI, a1 = MathF.PI / 2 + t1 * MathF.PI;
-            float k0 = 1 - 0.6f * MathF.Sin(t0 * MathF.PI), k1 = 1 - 0.6f * MathF.Sin(t1 * MathF.PI);
-            var q = new[] { m.P(0, On(a0, 1)), m.P(0, On(a1, 1)), m.P(0, On(a1, k1)), m.P(0, On(a0, k0)) };
+            var q = new[] { outer[i], outer[i + 1], inner[i + 1], inner[i] };
             if (flat) m.Up(q, colour, unlit: true);
             else m.In(q, colour, at + new Vector3(0, 0, 400), unlit: true);
         }

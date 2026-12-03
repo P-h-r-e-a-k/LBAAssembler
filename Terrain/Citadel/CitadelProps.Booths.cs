@@ -15,42 +15,33 @@ internal static partial class CitadelProps
 
     public static Body BuildBoothDrape(byte[] header)
     {
+        // (remodelled 2026-12-03, the club's total revisit: the velvet hung in soft pleats -- HotelKit.Drape, its points shared so the folds
+        // are lit as cloth -- from a brass pole with ball ends and rings, a swagged valance with a gold fringe over it as the hall's
+        // doorways have)
         var m = new CarMesh("a booth's drawn curtain", new[] { -1 });
-        m.Light = 0.7f;
-        const int Pleats = 12;
-        const float Deep = 45;
-        // (pleats: the cloth zig-zags in and out along its width, each fold a pair of panels, alternately lit and shaded)
-        for (var k = 0; k < Pleats; k++)
-        {
-            float x0 = -DrapeHalf + 2 * DrapeHalf * k / Pleats, x1 = x0 + 2 * DrapeHalf / Pleats, xm = (x0 + x1) / 2;
-            m.Plate(0, ClubVelvet, new(x0, 0, 0), new(xm, 0, Deep), new(xm, DrapeHigh, Deep), new(x0, DrapeHigh, 0));
-            m.Plate(0, ClubVelvet + 1, new(xm, 0, Deep), new(x1, 0, 0), new(x1, DrapeHigh, 0), new(xm, DrapeHigh, Deep));
-        }
-        // the rail along its top, brass
-        m.Box(0, new Vector3(0, DrapeHigh + 25, Deep / 2), new Vector3(2 * DrapeHalf + 60, 40, 40), ClubBrass, ClubBrass);
+        HotelKit.Drape(m, new Vector3(-DrapeHalf, DrapeHigh, 0), new Vector3(DrapeHalf, DrapeHigh, 0), DrapeHigh - 6, 12, 90, Vector3.UnitZ, new Finish(65, 0.95f), new[] { 1f, 1f, 1f }, 0, 4);
+        HotelKit.Rod(m, new Vector3(-DrapeHalf - 40, DrapeHigh + 30, 32), new Vector3(DrapeHalf + 40, DrapeHigh + 30, 32), 20, ClubBrassF);
+        foreach (var s in new[] { -1f, 1f }) HotelKit.Orb(m, new Vector3(s * (DrapeHalf + 70), DrapeHigh + 30, 32), 36, ClubBrassF, 6, 3);
+        for (var k = 0; k <= 12; k += 2) m.Sphere(m.P(0, new Vector3(-DrapeHalf + k * 2 * DrapeHalf / 12, DrapeHigh + 8, 40)), 22, 104);
+        ClubValance(m, new Vector3(-DrapeHalf - 40, DrapeHigh + 70, 80), new Vector3(DrapeHalf + 40, DrapeHigh + 70, 80), 240, 3, 60, Vector3.UnitZ);
         return m.ToBody(header);
     }
 
     public static Body BuildTissueBin(byte[] header)
     {
+        // (remodelled 2026-12-03: a turned bin in black lacquer, a brass band and a rolled brass rim, crumpled tissues heaped over it and two
+        // dropped beside it -- each tissue a ball pushed in and out, ClubCrumple)
         var m = new CarMesh("a waste paper bin, overflowing", new[] { -1 });
-        m.Light = 0.85f;
-        const float R = 150, High = 300;
-        const int Tissue = 47, TissueShade = 45;
-        // the bin: an eight-sided tub, dark steel
-        var low = m.Loop(0, new Vector3(0, 2, 0), new Vector3(R * 0.85f, 0, 0), new Vector3(0, 0, R * 0.85f), 8);
-        var top = m.Loop(0, new Vector3(0, High, 0), new Vector3(R, 0, 0), new Vector3(0, 0, R), 8);
-        for (var k = 0; k < 8; k++)
-            m.Out(new[] { low[k], low[(k + 1) % 8], top[(k + 1) % 8], top[k] }, ClubSteel, new Vector3(0, High / 2, 0), true);
-        // the tissues: crumpled balls heaped over the rim, and two on the floor beside it
-        var rnd = new Random(17);
-        (float X, float Y, float Z, float S)[] balls =
+        var lacquer = new Finish(49, 0.8f);
+        (float, float)[] bin = { (0, 0), (112, 0), (120, 10), (132, 120), (138, 150), (146, 262), (158, 274), (160, 292), (150, 302), (0, 302) };
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, bin, 10, k => k is 3 or 5 or 6 or 7 ? ClubBrassF : k == 8 ? new Finish(48, 0.3f) : lacquer);
+        var tissue = new Finish(42, 0.5f);
+        (float X, float Y, float Z, float R)[] heap =
         {
-            (0, High + 40, 0, 70), (-70, High + 20, 40, 60), (60, High + 25, -50, 62), (40, High + 70, 50, 55), (-50, High + 75, -40, 50),
-            (0, High + 110, 10, 48), (90, High + 10, 60, 50), (-95, High + 5, -30, 52), (240, 30, 90, 45), (-180, 28, 210, 42),
+            (0, 330, 0, 78), (-72, 318, 44, 64), (66, 320, -52, 66), (44, 372, 52, 58), (-54, 376, -42, 56),
+            (6, 412, 8, 52), (96, 306, 58, 54), (-98, 300, -30, 56), (240, 40, 90, 48), (-180, 36, 210, 46),
         };
-        foreach (var (x, y, z, s) in balls)
-            m.Ball(0, new Vector3(x, y, z), (int)s, rnd.Next(3) == 0 ? TissueShade : Tissue);
+        for (var k = 0; k < heap.Length; k++) ClubCrumple(m, new Vector3(heap[k].X, heap[k].Y, heap[k].Z), heap[k].R, tissue, k);
         return m.ToBody(header);
     }
 }

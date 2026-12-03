@@ -11,7 +11,6 @@ namespace LBAAssembler.Terrain;
 internal static class StellaPosters
 {
     public const int PosterBack = 91, PosterSide = 90;
-    private const int Frame = 106;
     // (the board a deep magenta, its edge neon pink: the palette's nearest)
     private static int Board = 211, Neon = 79;
     // (the performers on each, StellaPerformers.All's, with the key of their stage routine: 0 hands on hips, 22 arms up)
@@ -48,9 +47,10 @@ internal static class StellaPosters
         foreach (var (a, b) in new[] { (new Vector2(-wide / 2 + Bar, Bar), new Vector2(wide / 2 - Bar, Bar + Edge)), (new Vector2(-wide / 2 + Bar, High - Bar - Edge), new Vector2(wide / 2 - Bar, High - Bar)),
                                        (new Vector2(-wide / 2 + Bar, Bar), new Vector2(-wide / 2 + Bar + Edge, High - Bar)), (new Vector2(wide / 2 - Bar - Edge, Bar), new Vector2(wide / 2 - Bar, High - Bar)) })
             m.Flat(0, Neon, new Vector3(a.X, a.Y, 4), new Vector3(b.X, a.Y, 4), new Vector3(b.X, b.Y, 4), new Vector3(a.X, b.Y, 4));
-        m.Box(0, new Vector3(0, Bar / 2, 10), new Vector3(wide, Bar, 30), Frame);
-        m.Box(0, new Vector3(0, High - Bar / 2, 10), new Vector3(wide, Bar, 30), Frame);
-        foreach (var s in new[] { -1, 1 }) m.Box(0, new Vector3(s * (wide / 2 - Bar / 2), High / 2, 10), new Vector3(Bar, High, 30), Frame);
+        // (a gilt moulding round it since 2026-12-03, the club's total revisit: a lip off the board, a rounded crown, a slope to its edge --
+        // each side its own points, lit along its length as a moulding is)
+        Citadel.CitadelProps.ClubFrame(m, new Vector3(0, High / 2, 0), wide / 2 - Bar, High / 2 - Bar,
+            new[] { (0f, 6f), (0f, 24f), (12f, 38f), (30f, 42f), (44f, 30f), (Bar, 8f) }, new Finish(100, 1f));
         // the performers, side by side, each scaled to the board's height inside the frame
         var slot = (wide - 2 * Bar) / cast.Length;
         for (var c = 0; c < cast.Length; c++)

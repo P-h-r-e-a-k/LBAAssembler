@@ -37,74 +37,89 @@ internal static partial class CitadelProps
         new(ClubShiftX + radius * MathF.Cos(degrees * MathF.PI / 180), y, ClubShiftZ + radius * MathF.Sin(degrees * MathF.PI / 180));
     private static readonly Vector3 ClubMiddle = new(ClubShiftX, 0, ClubShiftZ);
 
+    // The wall, remodelled (2026-12-03, CitadelProps.ClubKit): from the curb up, a dark wood skirting with a rounded top, the stone wainscot
+    // in courses of ashlar (each block its own tone of the dark stone, the courses' joints staggered), a wood chair rail with a rounded
+    // nose and a brass bead under it, and over it the night (the user, 2026-11-13: "like a night sky, black with stars"). The lamps are a
+    // body of their own (ClubLamps), so is the doorways' velvet (ClubDoors): a body has at most 1,100 points.
+    public const int ClubRailTop = 1230;
     public static Body BuildClubWall(byte[] header)
     {
-        var m = new CarMesh("Stella Entities' wall", new[] { -1 });
-        m.Light = 0.85f;
-        const int Steps = 30;
-        var step = (ClubWallTo - ClubWallFrom) / Steps;
-        Vector3 Inside(float y) => ClubMiddle + new Vector3(0, y, 0);
-        // (each column: the stone's foot and top, the wall's top)
-        var foot = new int[Steps + 1]; var stone = new int[Steps + 1]; var top = new int[Steps + 1];
-        for (var k = 0; k <= Steps; k++)
-        {
-            var a = ClubWallFrom + k * step;
-            foot[k] = m.P(0, ClubAt(a, ClubWallRadius, 0));
-            stone[k] = m.P(0, ClubAt(a, ClubWallRadius, ClubStoneTop));
-            top[k] = m.P(0, ClubAt(a, ClubWallRadius, ClubWallTop));
-        }
-        // over the stone, the night: dark sky from the stone's top to the wall's top, unlit, stars scattered over it -- the user, 2026-11-13,
-        // "redo the walls from the blue and white clouds, let's make it like a night sky, black with stars" (the twinkling ones: ClubStar)
-        var rand = new Random(1996);
-        for (var k = 0; k < Steps; k++)
-        {
-            var a0 = ClubWallFrom + k * step;
-            m.In(new[] { foot[k], foot[k + 1], stone[k + 1], stone[k] }, ClubStone, Inside(ClubStoneTop / 2f));
-            m.In(new[] { stone[k], stone[k + 1], top[k + 1], top[k] }, ClubNight, Inside((ClubStoneTop + ClubWallTop) / 2f), unlit: true);
-            for (var s = 0; s < 2; s++)
+        var m = new CarMesh("Stella Entities' wall", new[] { -1 }) { Limit = 1100 };
+        const float R = ClubWallRadius;
+        const int Steps = 36, StoneSteps = 72;
+        // the chair rail and the skirting: profiles down the wall's inside (facing into the hall)
+        (float, float)[] rail = { (R, ClubRailTop), (R - 45, 1215), (R - 68, 1175), (R - 60, 1135), (R - 40, 1120), (R - 52, 1098), (R, 1075) };
+        ClubArc(m, rail, ClubWallFrom, ClubWallTo, Steps, k => k >= 4 ? ClubBrassF : ClubWoodF);
+        (float, float)[] skirting = { (R, 380), (R - 28, 372), (R - 42, 350), (R - 42, ClubCurbHigh - 10) };
+        ClubArc(m, skirting, ClubWallFrom, ClubWallTo, Steps, ClubWoodF);
+        // the ashlar: three courses between them, the blocks two steps long, each course's joints a step along from the one under it --
+        // their points shared (one curved face, lit smoothly round), each block in its own tone of the stone
+        var courses = new[] { 1075f, 843f, 612f, 380f };
+        var grid = courses.Select(y => Enumerable.Range(0, StoneSteps + 1).Select(j => { m.Light = 0.8f; return m.P(0, ClubAt(ClubWallFrom + (ClubWallTo - ClubWallFrom) * j / StoneSteps, R, y)); }).ToArray()).ToArray();
+        int[] tones = { 48, 50, 49, 52, 48, 51, 49, 53 };
+        for (var c = 0; c + 1 < courses.Length; c++)
+            for (var j = 0; j < StoneSteps; j++)
             {
-                var a = a0 + step * (float)rand.NextDouble();
-                var y = ClubStoneTop + 150 + (ClubWallTop - ClubStoneTop - 300) * (float)rand.NextDouble();
-                var size = 14 + 22 * (float)rand.NextDouble();
-                var da = size * 180 / (MathF.PI * ClubWallRadius);
-                var colour = rand.Next(3) == 0 ? ClubStarYellow : ClubStarWhite;
-                m.In(new[] { m.P(0, ClubAt(a - da, ClubWallRadius - 12, y)), m.P(0, ClubAt(a, ClubWallRadius - 12, y - size)), m.P(0, ClubAt(a + da, ClubWallRadius - 12, y)), m.P(0, ClubAt(a, ClubWallRadius - 12, y + size)) },
-                     colour, Inside(y), unlit: true);
+                var block = (j + c) / 2;
+                var h = (uint)(block * 73856093) ^ (uint)(c * 19349663);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                var hs = new[] { grid[c][j], grid[c][j + 1], grid[c + 1][j + 1], grid[c + 1][j] };
+                m.In(hs, tones[(h >> 9) & 7], ClubMiddle + new Vector3(0, (courses[c] + courses[c + 1]) / 2, 0));
             }
-        }
-        // brass lamps on the wall over the stone, every so far along: a bracket and a glowing globe
-        for (var a = ClubWallFrom + 14; a < ClubWallTo - 8; a += 30)
+        // over the rail, the night: dark sky to the wall's top, unlit, stars scattered over it (the twinkling ones: ClubStar)
+        const int NightSteps = 32;
+        var step = (ClubWallTo - ClubWallFrom) / NightSteps;
+        var low = new int[NightSteps + 1]; var top = new int[NightSteps + 1];
+        for (var k = 0; k <= NightSteps; k++)
         {
-            m.Box(0, ClubAt(a, ClubWallRadius - 50, 1250), new Vector3(110, 90, 110), ClubBrass);
-            m.Ball(0, ClubAt(a, ClubWallRadius - 170, 1320), 105, ClubGlow);
+            low[k] = m.P(0, ClubAt(ClubWallFrom + k * step, R, ClubRailTop));
+            top[k] = m.P(0, ClubAt(ClubWallFrom + k * step, R, ClubWallTop));
+        }
+        var rand = new Random(1996);
+        for (var k = 0; k < NightSteps; k++)
+        {
+            m.In(new[] { low[k], low[k + 1], top[k + 1], top[k] }, ClubNight, ClubMiddle + new Vector3(0, (ClubRailTop + ClubWallTop) / 2f, 0), unlit: true);
+            for (var s = 0; s < 1; s++)
+            {
+                var a = ClubWallFrom + k * step + step * (float)rand.NextDouble();
+                var y = ClubRailTop + 250 + (ClubWallTop - ClubRailTop - 400) * (float)rand.NextDouble();
+                var size = 14 + 22 * (float)rand.NextDouble();
+                var da = ClubDegrees(size, R);
+                var colour = rand.Next(3) == 0 ? ClubStarYellow : ClubStarWhite;
+                m.In(new[] { m.P(0, ClubAt(a - da, R - 12, y)), m.P(0, ClubAt(a, R - 12, y - size)), m.P(0, ClubAt(a + da, R - 12, y)), m.P(0, ClubAt(a, R - 12, y + size)) },
+                     colour, ClubMiddle + new Vector3(0, y, 0), unlit: true);
+            }
         }
         return m.ToBody(header);
     }
 
+    // The wall's lamps (ClubLamps, the remodel's own entity -- StellaEntities): the retail bar's globe lamps on brass swan necks, every 30
+    // degrees round the wall, over the chair rail -- higher over the bar's back shelves
+    public const int ClubLamps = 0;
+    public static Body BuildClubLamps(byte[] header)
+    {
+        var m = new CarMesh("Stella Entities' wall lamps", new[] { -1 }) { Limit = 1100 };
+        for (var a = ClubWallFrom + 14; a < ClubWallTo - 8; a += 30)
+        {
+            var high = a > BarFrom - 3 && a < BarTo + 3 ? 1850f : 1420f;
+            ClubOnWall(m, a, ClubWallRadius, () => ClubGlobeLamp(m, high));
+        }
+        return m.ToBody(header);
+    }
+
+    // The curb, remodelled: a step of the dark stone all round the hall's edge, its top polished, its inside edge a rounded brass nosing,
+    // open to the corridor; its ends closed
     public static Body BuildClubCurb(byte[] header)
     {
-        var m = new CarMesh("Stella Entities' curb", new[] { -1 });
-        m.Light = 0.85f;
-        const int Steps = 96;
-        var inTop = new int[Steps + 1]; var inFoot = new int[Steps + 1]; var outTop = new int[Steps + 1]; var outFoot = new int[Steps + 1];
-        for (var k = 0; k <= Steps; k++)
-        {
-            var a = k * 360f / Steps;
-            inTop[k] = m.P(0, ClubAt(a, ClubCurbIn, ClubCurbHigh));
-            inFoot[k] = m.P(0, ClubAt(a, ClubCurbIn, 0));
-            outTop[k] = m.P(0, ClubAt(a, ClubCurbOut, ClubCurbHigh));
-            outFoot[k] = m.P(0, ClubAt(a, ClubCurbOut, 0));
-        }
-        for (var k = 0; k < Steps; k++)
-        {
-            float a0 = k * 360f / Steps, a1 = (k + 1) * 360f / Steps;
-            // (the corridor's way in: no step there)
-            float Wrap(float a) => a > 180 ? a - 360 : a;
-            if (Wrap(a1) > ClubDoorFrom && Wrap(a0) < ClubDoorTo) continue;
-            m.Up(new[] { inTop[k], inTop[k + 1], outTop[k + 1], outTop[k] }, ClubCurbStone);
-            m.In(new[] { inFoot[k], inFoot[k + 1], inTop[k + 1], inTop[k] }, ClubStone, ClubMiddle + new Vector3(0, ClubCurbHigh / 2f, 0));
-            m.Out(new[] { outFoot[k], outFoot[k + 1], outTop[k + 1], outTop[k] }, ClubStone, ClubMiddle + new Vector3(0, ClubCurbHigh / 2f, 0));
-        }
+        var m = new CarMesh("Stella Entities' curb", new[] { -1 }) { Limit = 1100 };
+        const float I = ClubCurbIn, O = ClubCurbOut, H = ClubCurbHigh;
+        // (from the outside's foot up, over the top, down the inside: the solid on the far side of the way it runs)
+        (float, float)[] step = { (O, 0), (O, H - 50), (O - 20, H - 12), (O - 60, H), (I + 70, H), (I + 28, H - 6), (I + 4, H - 38), (I, H - 80), (I, 0) };
+        Finish F(int k) => k switch { 3 => ClubStoneTopF, 4 or 5 or 6 => ClubBrassF, _ => ClubStoneF };
+        float from = ClubDoorTo, to = 360 + ClubDoorFrom;
+        ClubArc(m, step, from, to, 60, F);
+        ClubArcEnd(m, step, from, -1, ClubStoneF);
+        ClubArcEnd(m, step, to, 1, ClubStoneF);
         return m.ToBody(header);
     }
 
@@ -147,22 +162,14 @@ internal static partial class CitadelProps
     public const int WingDoorway = 201;
     public static Body BuildWingDoorway(byte[] header)
     {
-        var m = new CarMesh("the back rooms' doorway", new[] { -1 });
-        m.Light = 0.85f;
-        const float Half = 420, Top = 1900, Rim = 70, Curtain = 260;
-        void Face(float z0, float z1, float y0, float y1, float off, int colour, bool unlit = false) =>
-            m.In(new[] { m.P(0, new Vector3(off, y0, z0)), m.P(0, new Vector3(off, y0, z1)), m.P(0, new Vector3(off, y1, z1)), m.P(0, new Vector3(off, y1, z0)) },
-                 colour, new Vector3(off + 500, (y0 + y1) / 2, (z0 + z1) / 2), unlit);
-        Face(-Half, Half, 0, Top, 20, ClubDoorway, true);
-        for (var k = 0; k < 3; k++)
-        {
-            Face(-Half + k * Curtain / 3, -Half + (k + 1) * Curtain / 3, 0, Top, 30 + 25 * (k % 2), ClubVelvet + (k % 2));
-            Face(Half - (k + 1) * Curtain / 3, Half - k * Curtain / 3, 0, Top, 30 + 25 * (k % 2), ClubVelvet + (k % 2));
-        }
-        // (the frame unlit: facing east, lit it came out black -- the hall's catches the light round the wall)
-        Face(-Half - Rim, Half + Rim, Top, Top + 90, 60, ClubBrass, true);
-        Face(-Half - Rim, -Half, 0, Top, 60, ClubBrass, true);
-        Face(Half, Half + Rim, 0, Top, 60, ClubBrass, true);
+        var m = new CarMesh("the back rooms' doorway", new[] { -1 }) { Limit = 1100 };
+        const float Half = 420, Top = 1900;
+        // (remodelled 2026-12-03 as the hall's doorways: built as they are -- x along the wall, z out of it -- then turned to face +x)
+        var from = m.Count;
+        HotelKit.Unlit(m, ClubDoorway, Vector3.UnitZ, new Vector3(-Half, 0, 20), new Vector3(Half, 0, 20), new Vector3(Half, Top, 20), new Vector3(-Half, Top, 20));
+        ClubCurtains(m, Half, 0, Top, 40);
+        ClubDoorFrame(m, Half, 0, Top, 30);
+        m.MoveFrom(from, v => new Vector3(v.Z, v.Y, -v.X));
         return m.ToBody(header);
     }
 
@@ -175,70 +182,70 @@ internal static partial class CitadelProps
     public const int RailTube = 32, RailSteps = 44, RailPostEvery = 4, RailPosts = RailSteps / RailPostEvery + 1;
     public static Body BuildClubRail(byte[] header)
     {
-        var m = new CarMesh("Stella Entities' stage rail", new[] { -1 });
-        m.Light = 0.9f;
-        const int Steps = RailSteps;
-        const float Tube = RailTube;
+        // (remodelled 2026-12-03: a round tube, lit smoothly round and along, on turned posts, a ball at either end)
+        var m = new CarMesh("Stella Entities' stage rail", new[] { -1 }) { Limit = 1100 };
         float from = 270 + RailGap, to = 270 + 360 - RailGap;
-        var rings = new int[Steps + 1][];
-        var middles = new Vector3[Steps + 1];
-        for (var k = 0; k <= Steps; k++)
-        {
-            var a = from + (to - from) * k / Steps;
-            var c = ClubAt(a, RailRadius, StageRailHigh);
-            var o = ClubAt(a, RailRadius + Tube, StageRailHigh) - c;
-            middles[k] = c;
-            rings[k] = new[] { m.P(0, c + new Vector3(0, Tube, 0)), m.P(0, c + o * 0.87f - new Vector3(0, Tube / 2, 0)), m.P(0, c - o * 0.87f - new Vector3(0, Tube / 2, 0)) };
-        }
-        for (var k = 0; k < Steps; k++)
-        {
-            var inside = (middles[k] + middles[k + 1]) / 2;
-            for (var s = 0; s < 3; s++)
-                m.Out(new[] { rings[k][s], rings[k][(s + 1) % 3], rings[k + 1][(s + 1) % 3], rings[k + 1][s] }, ClubBrass, inside);
-        }
-        // its posts, down to the floor, and a knob at either end
-        for (var k = 0; k <= Steps; k += RailPostEvery) m.Box(0, middles[k] - new Vector3(0, StageRailHigh / 2, 0), new Vector3(36, StageRailHigh, 36), ClubBrass);
-        m.Ball(0, middles[0], 48, ClubBrass); m.Ball(0, middles[Steps], 48, ClubBrass);
+        var tube = Enumerable.Range(0, 9).Select(k => { var th = k * MathF.Tau / 8; return (RailRadius + RailTube * MathF.Cos(th), StageRailHigh + RailTube * MathF.Sin(th)); }).ToArray();
+        ClubArc(m, tube, from, to, RailSteps, ClubBrassF);
+        for (var k = 0; k <= RailSteps; k += RailPostEvery)
+            HotelKit.Turned(m, ClubAt(from + (to - from) * k / RailSteps, RailRadius, 0), new[] { (0f, 0f), (75f, 0f), (62f, 35f), (30f, 70f), (22f, 120f), (22f, StageRailHigh - 90), (34f, StageRailHigh - 50), (0f, StageRailHigh) }, 6, ClubBrassF);
+        foreach (var a in new[] { from, to }) HotelKit.Orb(m, ClubAt(a, RailRadius, StageRailHigh), 52, ClubBrassF, 8, 4);
         return m.ToBody(header);
     }
 
+    // (remodelled 2026-12-03: the top in planks of two polished woods laid round from the middle, a rounded bullnose edge over a brass band,
+    // a skirt of red velvet in soft pleats down to the floor, brass footlights with glowing lenses round the edge; the catwalk decked in
+    // planks along it, brass along its edges, the same velvet down its sides)
     public static Body BuildClubStage(byte[] header)
     {
-        var m = new CarMesh("Stella Entities' stage", new[] { -1 });
-        m.Light = 0.85f;
-        const int Steps = 48;
-        var hub = m.P(0, ClubAt(0, 0, StageHigh));
-        var rimIn = new int[Steps + 1]; var rim = new int[Steps + 1]; var foot = new int[Steps + 1];
-        for (var k = 0; k <= Steps; k++)
+        var m = new CarMesh("Stella Entities' stage", new[] { -1 }) { Limit = 1100 };
+        const float R = StageRadius, H = StageHigh, Rim = R - 70;
+        // (the catwalk's way off the stage, north: its width of the edge left to it)
+        var gap = MathF.Asin((CatwalkHalf + 10) / R) * 180 / MathF.PI;
+        float e0 = 270 + gap, e1 = 270 + 360 - gap;
+        // the top: planks round from the middle, three rings of them, their ends staggered ring to ring
+        const int Sectors = 32;
+        float[] radii = { 0, 1250, 2450, Rim };
+        m.Light = 1;
+        var hub = m.P(0, ClubAt(0, 0, H));
+        var rings = radii.Skip(1).Select(r => Enumerable.Range(0, Sectors).Select(k => m.P(0, ClubAt(k * 360f / Sectors, r, H))).ToArray()).ToArray();
+        for (var k = 0; k < Sectors; k++)
         {
-            var a = k * 360f / Steps;
-            rimIn[k] = m.P(0, ClubAt(a, StageRadius - 360, StageHigh));
-            rim[k] = m.P(0, ClubAt(a, StageRadius, StageHigh));
-            foot[k] = m.P(0, ClubAt(a, StageRadius, 0));
+            var j = (k + 1) % Sectors;
+            m.Up(new[] { hub, rings[0][k], rings[0][j] }, k % 2 == 0 ? 20 : 21);
+            for (var r = 0; r + 1 < rings.Length; r++)
+                m.Up(new[] { rings[r][k], rings[r][j], rings[r + 1][j], rings[r + 1][k] }, (k + r) % 2 == 0 ? 21 : 20);
         }
-        for (var k = 0; k < Steps; k++)
+        // the edge: from the skirt's top up the brass band, over the bullnose, in to the planks
+        (float, float)[] edge = { (R - 30, H - 120), (R, H - 110), (R, H - 70), (R + 10, H - 45), (R - 5, H - 8), (R - 35, H), (Rim, H) };
+        ClubArc(m, edge, e0, e1, 48, k => k < 2 ? ClubBrassF : ClubWoodF);
+        ClubArcEnd(m, edge, e0, -1, ClubWoodF);
+        ClubArcEnd(m, edge, e1, 1, ClubWoodF);
+        // the skirt: velvet from under the band to the floor in pleats -- every other column further out -- all round but the catwalk's foot
+        const int Pleats = 30;
+        var cols = 2 * Pleats + 1;
+        m.Light = ClubVelvetF.Light;
+        var skirtTop = Enumerable.Range(0, cols).Select(j => m.P(0, ClubAt(e0 + (e1 - e0) * j / (cols - 1), R - 30 + (j % 2) * 45, H - 120))).ToArray();
+        var skirtFoot = Enumerable.Range(0, cols).Select(j => m.P(0, ClubAt(e0 + (e1 - e0) * j / (cols - 1), R - 30 + (j % 2) * 55, 0))).ToArray();
+        for (var j = 0; j + 1 < cols; j++)
+            m.Out(new[] { skirtTop[j], skirtTop[j + 1], skirtFoot[j + 1], skirtFoot[j] }, ClubVelvetF.Colour, ClubMiddle + new Vector3(0, H / 2, 0));
+        // footlights: a brass cup on the edge, its lens glowing
+        for (var k = 0; k < 12; k++)
         {
-            m.Up(new[] { hub, rimIn[k], rimIn[k + 1] }, k % 2 == 0 ? ClubWoodLight : ClubWoodLight + 1);
-            m.Up(new[] { rimIn[k], rimIn[k + 1], rim[k + 1], rim[k] }, ClubWood);
-            m.Out(new[] { foot[k], foot[k + 1], rim[k + 1], rim[k] }, ClubVelvet, ClubMiddle + new Vector3(0, StageHigh / 2, 0));
+            var a = 270 + 15 + k * (360 - 30) / 11f;
+            var at = ClubAt(a, R - 160, H);
+            HotelKit.Turned(m, at, new[] { (0f, 0f), (70f, 0f), (85f, 40f), (75f, 75f) }, 6, ClubBrassF);
+            var lens = Enumerable.Range(0, 6).Select(i => m.P(0, at + new Vector3(62 * MathF.Cos(i * MathF.Tau / 6), 70, 62 * MathF.Sin(i * MathF.Tau / 6)))).ToArray();
+            var mid = m.P(0, at + new Vector3(0, 80, 0));
+            for (var i = 0; i < 6; i++) m.In(new[] { mid, lens[i], lens[(i + 1) % 6] }, ClubGlow, at + new Vector3(0, 2000, 0), unlit: true);
         }
-        // footlights round the edge
-        for (var k = 0; k < 16; k++) m.Ball(0, ClubAt(k * 22.5f + 11.25f, StageRadius - 180, StageHigh + 30), 45, ClubGlow);
-        // the catwalk: north (-z) from inside the stage to the curb
-        var z0 = ClubShiftZ - CatwalkTo; var z1 = ClubShiftZ - StageRadius + 200;
-        float x0 = ClubShiftX - CatwalkHalf, x1 = ClubShiftX + CatwalkHalf;
-        int P(float x, float y, float z) => m.P(0, new Vector3(x, y, z));
-        int a0 = P(x0, StageHigh, z0), a1 = P(x1, StageHigh, z0), a2 = P(x1, StageHigh, z1), a3 = P(x0, StageHigh, z1);
-        int b0 = P(x0, 0, z0), b1 = P(x1, 0, z0), b2 = P(x1, 0, z1), b3 = P(x0, 0, z1);
-        m.Up(new[] { a0, a1, a2, a3 }, ClubWoodLight);
-        var mid = new Vector3(ClubShiftX, StageHigh / 2, (z0 + z1) / 2);
-        m.Out(new[] { b1, b2, a2, a1 }, ClubVelvet, mid);
-        m.Out(new[] { b3, b0, a0, a3 }, ClubVelvet, mid);
-        // (its lights along both edges)
-        for (var z = z0 + 400; z < z1 - 200; z += 900)
+        // the catwalk: north (-z) from inside the stage to the wall -- its deck in planks along it, brass along its edges, velvet down its sides
+        float z0 = ClubShiftZ - CatwalkTo, z1 = ClubShiftZ - R + 200, x0 = ClubShiftX - CatwalkHalf, x1 = ClubShiftX + CatwalkHalf;
+        HotelKit.Tiles(m, ClubWoodWarmF, Vector3.UnitY, new Vector3(x0, H + 6, z0), new Vector3(x1, H + 6, z0), new Vector3(x1, H + 6, z1), new Vector3(x0, H + 6, z1), 4, 6, (i, j) => (i + j) % 2 == 0 ? 20 : 21);
+        foreach (var (x, s) in new[] { (x0, -1f), (x1, 1f) })
         {
-            m.Ball(0, new Vector3(x0 + 70, StageHigh + 30, z), 40, ClubGlow);
-            m.Ball(0, new Vector3(x1 - 70, StageHigh + 30, z), 40, ClubGlow);
+            HotelKit.HardBox(m, new Vector3(x + s * 15, H - 50, (z0 + z1) / 2), new Vector3(36, 110, z1 - z0), ClubBrassF);
+            HotelKit.Drape(m, new Vector3(x + s * 10, H - 105, z0), new Vector3(x + s * 10, H - 105, z1 - 150), H - 105, 9, 40, new Vector3(s, 0, 0), ClubVelvetF);
         }
         return m.ToBody(header);
     }
@@ -250,28 +257,22 @@ internal static partial class CitadelProps
     public const int ClubSteps = 97, StepsCellX = 25, StepsCells = 3, StepsZ0 = 14, StepsZ1 = 15;
     public static Body BuildClubSteps(byte[] header)
     {
-        var m = new CarMesh("Stella Entities' steps", new[] { -1 });
-        m.Light = 0.85f;
+        // (remodelled 2026-12-03: each tread a wooden board with rounded edges over a velvet riser, a brass nosing along its front)
+        var m = new CarMesh("Stella Entities' steps", new[] { -1 }) { Limit = 1100 };
         // (the body's frame: the hall's middle at ClubMiddle, as the stage's -- a world place less the actor's, which stands at the hall's
         // middle less ClubShift)
         float worldToBodyX = ClubShiftX - 24 * 512, worldToBodyZ = ClubShiftZ - 32 * 512;
         float x0 = StepsCellX * 512 + worldToBodyX, z0 = StepsZ0 * 512 + worldToBodyZ, z1 = (StepsZ1 + 1) * 512 + worldToBodyZ;
         const int Treads = 6;
         var depth = StepsCells * 512f / Treads;
-        int P(float x, float y, float z) => m.P(0, new Vector3(x, y, z));
         for (var j = 0; j < Treads; j++)
         {
-            float a = x0 + j * depth, b = a + depth, top = StageHigh - StageHigh * (j + 0.5f) / Treads;
-            m.Up(new[] { P(a, top, z0), P(b, top, z0), P(b, top, z1), P(a, top, z1) }, j % 2 == 0 ? ClubWoodLight : ClubWoodLight + 1);
-            // (its riser, facing out, down to the next tread; its sides down to the floor)
-            var next = j + 1 < Treads ? StageHigh - StageHigh * (j + 1.5f) / Treads : 0;
-            m.Out(new[] { P(b, next, z0), P(b, next, z1), P(b, top, z1), P(b, top, z0) }, ClubVelvet, new Vector3(a, top / 2, (z0 + z1) / 2));
-            foreach (var (z, outward) in new[] { (z0, -1f), (z1, 1f) })
-                m.Out(new[] { P(a, 0, z), P(b, 0, z), P(b, top, z), P(a, top, z) }, ClubVelvet, new Vector3((a + b) / 2, top / 2, z - outward * 100));
+            float a = x0 + j * depth, top = StageHigh - StageHigh * (j + 0.5f) / Treads;
+            // the tread, the riser under its front down to the next (or the floor), a brass nosing on its front edge
+            HotelKit.BevelBox(m, new Vector3(a + depth / 2 + 10, top - 22, (z0 + z1) / 2), new Vector3(depth + 20, 44, z1 - z0), 14, ClubWoodF, ClubWoodWarmF);
+            HotelKit.HardBox(m, new Vector3(a + depth / 2, (top - 44) / 2, (z0 + z1) / 2), new Vector3(depth - 10, top - 44, z1 - z0 - 20), ClubVelvetF);
+            HotelKit.Rod(m, new Vector3(a + depth + 18, top - 10, z0 + 20), new Vector3(a + depth + 18, top - 10, z1 - 20), 14, ClubBrassF, 4);
         }
-        // (lights on every other tread's outer corner)
-        for (var j = 0; j < Treads; j += 2)
-            m.Ball(0, new Vector3(x0 + (j + 0.5f) * depth, StageHigh - StageHigh * (j + 0.5f) / Treads + 30, z1 - 60), 35, ClubGlow);
         return m.ToBody(header);
     }
 
@@ -378,49 +379,63 @@ internal static partial class CitadelProps
     }
     public static Body BuildClubBooth(byte[] header)
     {
-        var m = new CarMesh("a booth", new[] { -1 });
-        m.Light = 0.85f;
-        const int Steps = 8;
+        // (remodelled 2026-12-03: one profile along the arc -- the back's wooden outside and rounded top, its padded front in vertical
+        // channels, the seat cushion with a rolled front, a recessed wooden toe -- and at each end a wooden end panel, high behind and rolled
+        // into an arm over the seat)
+        var m = new CarMesh("a booth", new[] { -1 }) { Limit = 1100 };
         const float Depth = 560, Back = 140, BackHigh = 1350;
         float r = BoothCells * 512;
-        // a place at the hall's radius rr and angle th (degrees off the booth's middle), in the booth's frame
-        Vector3 At(float th, float rr, float y)
+        Vector3 At(float th, float rr, float y) { var a = th * MathF.PI / 180; return new Vector3(rr * MathF.Sin(a), y, r - rr * MathF.Cos(a)); }
+        Vector3 Out(float th) { var a = th * MathF.PI / 180; return new Vector3(MathF.Sin(a), 0, -MathF.Cos(a)); }
+        float inner = r - Depth / 2, outer = r + Depth / 2, backOut = outer + Back;
+        const float S = BoothSeat;
+        (float, float)[] p =
+        {
+            (backOut + 12, 0), (backOut + 12, 96), (backOut, 112), (backOut, 800), (backOut + 16, 816), (backOut + 16, 850), (backOut, 866),
+            (backOut, BackHigh - 90), (backOut - 22, BackHigh - 15), (backOut - 75, BackHigh + 5), (outer - 5, BackHigh - 25),
+            (outer - 32, BackHigh - 130), (outer - 42, 920), (outer - 34, S + 160), (outer - 62, S + 92), (inner + 80, S + 96),
+            (inner + 22, S + 72), (inner, S + 22), (inner + 14, S - 40), (inner + 40, 92), (inner + 62, 82), (inner + 62, 0),
+        };
+        // (the back's outside: a plinth, a dado rail, raised panels under and over it -- seen from the hall's open side)
+        const int Plinth = 6;
+        Finish F(int k) => k <= 3 + Plinth ? ClubWoodF : k >= 13 + Plinth ? ClubWoodF : ClubLeatherF;
+        // (the channels: the back's padded front, every other step pressed in)
+        Sweep(m, At, Out, p, -BoothArc, BoothArc, 14, F, (k, j) => k is 5 + Plinth or 6 + Plinth or 7 + Plinth && j % 2 == 1 ? 22 : 0);
+        foreach (var th in new[] { -BoothArc * 2 / 3, 0, BoothArc * 2 / 3 })
+        {
+            var hw = BoothArc * 2 / 3 * MathF.PI / 180 * backOut / 2 - 26;   // (half the arc between panels' middles, less a margin)
+            ClubPlace(m, At(th, backOut, 0), Out(th), () =>
+            {
+                ClubRaised(m, new Vector3(0, 460, 0), hw, 320, 14, 24, ClubWoodF, ClubWoodWarmF);
+                ClubRaised(m, new Vector3(0, 1045, 0), hw, 160, 14, 24, ClubWoodF, ClubWoodWarmF);
+            });
+        }
+        foreach (var (th, s) in new[] { (-BoothArc, -1f), (BoothArc, 1f) })
         {
             var a = th * MathF.PI / 180;
-            return new Vector3(rr * MathF.Sin(a), y, r - rr * MathF.Cos(a));
-        }
-        int P(Vector3 v) => m.P(0, v);
-        var inner = r - Depth / 2; var outer = r + Depth / 2; var backOut = outer + Back;
-        var middle = new Vector3(0, BoothSeat / 2f, r);   // (towards the hall's middle: the faces' inside is behind them)
-        for (var k = 0; k < Steps; k++)
-        {
-            float a0 = -BoothArc + 2 * BoothArc * k / Steps, a1 = a0 + 2 * BoothArc / Steps;
-            // the seat's top (leather), its front (wood) down to the floor
-            m.Up(new[] { P(At(a0, inner, BoothSeat)), P(At(a1, inner, BoothSeat)), P(At(a1, outer, BoothSeat)), P(At(a0, outer, BoothSeat)) }, ClubLeather);
-            m.Out(new[] { P(At(a0, inner, 0)), P(At(a1, inner, 0)), P(At(a1, inner, BoothSeat)), P(At(a0, inner, BoothSeat)) }, ClubWood, At(0, outer + 200, BoothSeat / 2f));
-            // the back: its padded front (leather) up from the seat, its top
-            m.Out(new[] { P(At(a0, outer, BoothSeat)), P(At(a1, outer, BoothSeat)), P(At(a1, outer, BackHigh)), P(At(a0, outer, BackHigh)) }, ClubLeather + 1, At(0, backOut + 300, BackHigh / 2));
-            m.Up(new[] { P(At(a0, outer, BackHigh)), P(At(a1, outer, BackHigh)), P(At(a1, backOut, BackHigh)), P(At(a0, backOut, BackHigh)) }, ClubWood);
-            // (and its outside, wood: the booths on the camera's side of the hall are seen from behind)
-            m.Out(new[] { P(At(a0, backOut, 0)), P(At(a1, backOut, 0)), P(At(a1, backOut, BackHigh)), P(At(a0, backOut, BackHigh)) }, ClubWood, At(0, inner, BackHigh / 2));
-        }
-        // the ends: high wooden panels at the arc's ends, from the back to the seat's front
-        foreach (var a in new[] { -BoothArc, BoothArc })
-        {
-            var face = new[] { P(At(a, inner - 60, 0)), P(At(a, backOut, 0)), P(At(a, backOut, BackHigh)), P(At(a, inner - 60, BoothSeat + 260)) };
-            m.Plate(0, ClubWoodLight, m.At(face[0]), m.At(face[1]), m.At(face[2]), m.At(face[3]));
+            ClubPlace(m, At(th, r, 0), new Vector3(-MathF.Sin(a), 0, MathF.Cos(a)), () =>
+            {
+                // (z: in from the booth's middle line towards the hall; x: along the arc, the panel standing just past the seat's end)
+                HotelKit.BevelBox(m, new Vector3(s * 36, 700, r - (outer + backOut) / 2 + 10), new Vector3(72, 1400, backOut - outer + 60), 22, ClubWoodF);
+                HotelKit.BevelBox(m, new Vector3(s * 36, 390, r - (inner + outer) / 2 + 20), new Vector3(72, 780, outer - inner + 40), 28, ClubWoodF, ClubWoodWarmF);
+            });
         }
         return m.ToBody(header);
     }
     public static Body BuildChangeMachine(byte[] header)
     {
+        // (remodelled 2026-12-03: the casino's machines' look -- a rounded dark-green cabinet on a plinth, brass at its edges, a lit sign over
+        // a coin slot and the tray)
         var m = new CarMesh("the change machine", new[] { -1 });
-        m.Light = 0.9f;
-        m.Box(0, new Vector3(0, 700, 0), new Vector3(560, 1400, 420), ClubSteel, ClubSteel);
-        m.Box(0, new Vector3(0, 1050, 215), new Vector3(420, 300, 20), ClubNeon, ClubNeon);
-        m.Box(0, new Vector3(0, 700, 215), new Vector3(200, 40, 20), ClubBrass, ClubBrass);
-        m.Box(0, new Vector3(0, 350, 215), new Vector3(300, 160, 30), ClubBoardColour, ClubBoardColour);
-        m.Ball(0, new Vector3(0, 1440, 0), 70, ClubGlow);
+        var green = new Finish(146, 0.9f);
+        HotelKit.HardBox(m, new Vector3(0, 40, 0), new Vector3(600, 80, 460), ClubWoodF);
+        HotelKit.BevelBox(m, new Vector3(0, 700, 0), new Vector3(560, 1240, 420), 45, green);
+        HotelKit.Cushion(m, new Vector3(0, 1320, 0), new Vector3(280, 110, 210), 2.4f, green, 12, 5);
+        HotelKit.Unlit(m, ClubNeon, Vector3.UnitZ, new Vector3(-200, 1000, 212), new Vector3(200, 1000, 212), new Vector3(200, 1200, 212), new Vector3(-200, 1200, 212));
+        HotelKit.Unlit(m, 47, Vector3.UnitZ, new Vector3(-170, 620, 212), new Vector3(170, 620, 212), new Vector3(170, 880, 212), new Vector3(-170, 880, 212));
+        HotelKit.HardBox(m, new Vector3(0, 560, 222), new Vector3(140, 40, 20), ClubBrassF);
+        HotelKit.BevelBox(m, new Vector3(0, 330, 250), new Vector3(320, 120, 90), 18, ClubBrassF);
+        foreach (var s in new[] { -1f, 1f }) HotelKit.Rod(m, new Vector3(s * 268, 90, 198), new Vector3(s * 268, 1300, 198), 18, ClubBrassF, 6);
         return m.ToBody(header);
     }
 
@@ -439,34 +454,31 @@ internal static partial class CitadelProps
 
     public static Body BuildClubColumn(byte[] header)
     {
-        var m = new CarMesh("the moon's reactor column", new[] { -1 });
-        m.Light = 0.9f;
-        const int Sides = 16;
-        // a steel collar on the stage, then glowing bands between steel rings, up out of sight
-        var collarLow = ClubRing(m, 1000, 0, Sides); var collarHigh = ClubRing(m, 1000, 260, Sides);
-        ClubSides(m, collarLow, collarHigh, ClubSteel);
-        var collarTop = ClubRing(m, 760, 260, Sides);
-        for (var k = 0; k < Sides; k++) m.Up(new[] { collarHigh[k], collarHigh[(k + 1) % Sides], collarTop[(k + 1) % Sides], collarTop[k] }, ClubSteel);
-        var y = 260f;
-        for (var band = 0; y < ColumnHigh; band++)
+        // (remodelled 2026-12-03: one turned shape, smooth round: a flared steel collar on the stage, then glowing bands -- brighter at their
+        // middles -- between rounded steel rings, up out of sight)
+        var m = new CarMesh("the moon's reactor column", new[] { -1 }) { Limit = 1100 };
+        var profile = new List<(float R, float Y)> { (0, 0), (1060, 0), (1060, 50), (1010, 110), (900, 170), (820, 240), (790, 300) };
+        var finishes = new List<Finish> { ClubSteelF, ClubSteelF, ClubSteelF, ClubSteelF, ClubSteelF, ClubSteelF };
+        Finish GlowLow = new(156, 0.2f), GlowMid = new(158, 0.15f);
+        var y = 300f;
+        while (y < ColumnHigh)
         {
-            var glow = band % 2 == 0;
-            var h = glow ? 520f : 140f;
-            var r = glow ? 700f : 780f;
-            ClubSides(m, ClubRing(m, r, y, Sides), ClubRing(m, r, y + h, Sides), glow ? ClubReactor : ClubSteel, glow);
-            y += h;
+            // a glowing band: in from the ring, its middle brightest, out to the next ring
+            profile.AddRange(new[] { (700f, y + 20), (690f, y + 160), (690f, y + 400), (700f, y + 540) }); finishes.AddRange(new[] { ClubSteelF, GlowLow, GlowMid, GlowLow });
+            y += 540;
+            // a steel ring, rounded
+            profile.AddRange(new[] { (790f, y + 20), (815f, y + 60), (790f, y + 100) }); finishes.AddRange(new[] { ClubSteelF, ClubSteelF, ClubSteelF });
+            y += 100;
         }
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, profile.ToArray(), 16, k => finishes[Math.Min(k, finishes.Count - 1)]);
         return m.ToBody(header);
     }
 
     public static Body BuildClubPole(byte[] header)
     {
+        // (remodelled 2026-12-03: turned brass, smooth: a flanged foot, a collar, the shaft, a capped top)
         var m = new CarMesh("a dancer's pole", new[] { -1 });
-        m.Light = 0.95f;
-        ClubSides(m, ClubRing(m, 150, 0, 10), ClubRing(m, 150, 40, 10), ClubBrass);
-        var capTop = ClubRing(m, 150, 40, 10); var capIn = ClubRing(m, 45, 40, 10);
-        for (var k = 0; k < 10; k++) m.Up(new[] { capTop[k], capTop[(k + 1) % 10], capIn[(k + 1) % 10], capIn[k] }, ClubBrass);
-        ClubSides(m, ClubRing(m, 45, 40, 8), ClubRing(m, 45, PoleHigh, 8), ClubBrass);
+        HotelKit.Turned(m, Vector3.Zero, new[] { (0f, 0f), (150f, 0f), (150f, 18f), (120f, 40f), (70f, 55f), (60f, 80f), (45f, 110f), (45f, PoleHigh - 90), (62f, PoleHigh - 60), (62f, PoleHigh - 20), (0f, PoleHigh) }, 10, ClubBrassF);
         return m.ToBody(header);
     }
 
@@ -480,95 +492,120 @@ internal static partial class CitadelProps
     }
     public static Body BuildClubCounter(byte[] header, float middle)
     {
+        // (remodelled 2026-12-03: one profile along the curve -- the barman's side, the polished top with a lip at its back, a padded
+        // leather arm rest rolled over the room side, the front, a brass kick plate on a recessed toe -- raised panels along the front, a brass
+        // foot rail on brackets)
         CounterMiddleAngle = middle;
-        var m = new CarMesh("Stella Entities' bar", new[] { -1 });
-        m.Light = 0.85f;
-        const int Steps = 6;
-        const float High = 560, Slab = 40, Over = 60;
-        var inner = new Vector3(-CounterMiddle * MathF.Cos(middle * MathF.PI / 180), 0, -CounterMiddle * MathF.Sin(middle * MathF.PI / 180));
+        var m = new CarMesh("Stella Entities' bar", new[] { -1 }) { Limit = 1100 };
+        const float High = 560, I = CounterIn, O = CounterOut;
         // (the bar's own two ends closed; where it meets the next piece open, each piece reaching JoinOverlap degrees into the next: an end
-        // plate at a join, drawn by whichever piece is drawn later, cut a dark seam down the other's front -- the user, 2026-11-18, "We
-        // need to fix the visible cuts in the bar")
+        // at a join, drawn by whichever piece is drawn later, cut a dark seam down the other's front -- the user, 2026-11-18, "We need to fix
+        // the visible cuts in the bar")
         const float JoinOverlap = 0.3f;
         bool first = middle <= CounterAt.Min(c => c.Angle), last = middle >= CounterAt.Max(c => c.Angle);
         float from = -CounterArc / 2 - (first ? 0 : JoinOverlap), to = CounterArc / 2 + (last ? 0 : JoinOverlap);
-        for (var k = 0; k < Steps; k++)
+        Vector3 Out(float a) { var r = (middle + a) * MathF.PI / 180; return new Vector3(MathF.Cos(r), 0, MathF.Sin(r)); }
+        (float, float)[] p =
         {
-            float a0 = from + k * (to - from) / Steps, a1 = a0 + (to - from) / Steps;
-            int P(float a, float r, float y) => m.P(0, Piece(a, r, y));
-            // the front (to the room), the back (the barman's side), the top slab overhanging both, its brass edge, a brass foot rail
-            m.In(new[] { P(a0, CounterIn, 0), P(a1, CounterIn, 0), P(a1, CounterIn, High), P(a0, CounterIn, High) }, ClubWood, inner + new Vector3(0, High / 2, 0));
-            m.Out(new[] { P(a0, CounterOut, 0), P(a1, CounterOut, 0), P(a1, CounterOut, High), P(a0, CounterOut, High) }, ClubWood, inner + new Vector3(0, High / 2, 0));
-            m.Up(new[] { P(a0, CounterIn - Over, High + Slab), P(a1, CounterIn - Over, High + Slab), P(a1, CounterOut + Over, High + Slab), P(a0, CounterOut + Over, High + Slab) }, ClubWoodLight);
-            m.In(new[] { P(a0, CounterIn - Over, High), P(a1, CounterIn - Over, High), P(a1, CounterIn - Over, High + Slab), P(a0, CounterIn - Over, High + Slab) }, ClubBrass, inner + new Vector3(0, High, 0));
-            m.In(new[] { P(a0, CounterIn - 70, 110), P(a1, CounterIn - 70, 110), P(a1, CounterIn - 70, 150), P(a0, CounterIn - 70, 150) }, ClubBrass, inner + new Vector3(0, 130, 0));
-        }
-        foreach (var a in new[] { first ? from : float.NaN, last ? to : float.NaN }.Where(a => !float.IsNaN(a)))
-            m.Plate(0, ClubWood, Piece(a, CounterIn, 0), Piece(a, CounterOut, 0), Piece(a, CounterOut, High), Piece(a, CounterIn, High));
+            (O, 0), (O, High - 20), (O + 50, High - 20), (O + 50, High + 22), (O + 35, High + 40), (I - 20, High + 40),
+            (I - 45, High + 62), (I - 85, High + 68), (I - 112, High + 48), (I - 120, High + 12), (I - 102, High - 20), (I - 65, High - 32),
+            (I - 20, High - 36), (I, High - 52), (I, 125), (I - 28, 110), (I - 28, 72), (I + 22, 62), (I + 22, 0),
+        };
+        Finish F(int k) => k switch { 4 => ClubWoodWarmF, >= 5 and <= 10 => ClubLeatherF, 14 or 15 or 16 => ClubBrassF, _ => ClubWoodF };
+        Sweep(m, Piece, Out, p, from, to, 10, F);
+        if (first) SweepEnd(m, Piece, p, from, -1, ClubWoodF);
+        if (last) SweepEnd(m, Piece, p, to, 1, ClubWoodF);
+        // the raised panels, four along each piece, and the foot rail's brackets between them
+        foreach (var a in new[] { -7.5f, -2.5f, 2.5f, 7.5f })
+            ClubPlace(m, Piece(a, I, 0), -Out(a), () => HotelKit.BevelBox(m, new Vector3(0, 300, 8), new Vector3(520, 300, 28), 11, new Finish(20, 1f)));
+        var tube = Enumerable.Range(0, 7).Select(k => { var th = k * MathF.Tau / 6; return (I - 115 + 26 * MathF.Cos(th), 150 + 26 * MathF.Sin(th)); }).ToArray();
+        Sweep(m, Piece, Out, tube, from, to, 10, _ => ClubBrassF);
+        foreach (var a in new[] { -5f, 5f }) HotelKit.Rod(m, Piece(a, I - 30, 210), Piece(a, I - 110, 160), 16, ClubBrassF, 4);
         return m.ToBody(header);
     }
 
+    // The back bar (remodelled 2026-12-03): a cabinet against the wall's curve -- a cupboard to counter height, its top a shelf, a mirror over it
+    // to a crown moulding, two glass shelves across the mirror, wooden pilasters between its panes. Its bottles are a body of their own
+    // (ClubBottles): a body has at most 1,100 points
     public static Body BuildClubShelf(byte[] header)
     {
-        var m = new CarMesh("Stella Entities' bottles", new[] { -1 });
-        m.Light = 0.85f;
-        const int Steps = 8;
-        var step = (BarTo - BarFrom) / Steps;
-        int[] bottleColours = { 130, 66, 164, 106, 36, 196 };
-        for (var k = 0; k < Steps; k++)
+        var m = new CarMesh("Stella Entities' back bar", new[] { -1 }) { Limit = 1100 };
+        const float I = ShelfIn, O = ShelfOut;
+        (float, float)[] p =
         {
-            float a0 = BarFrom + k * step, a1 = a0 + step;
-            // the back board, three shelves, a bottle on each
-            m.In(new[] { m.P(0, ClubAt(a0, ShelfOut, 0)), m.P(0, ClubAt(a1, ShelfOut, 0)), m.P(0, ClubAt(a1, ShelfOut, 1600)), m.P(0, ClubAt(a0, ShelfOut, 1600)) }, ClubWood, ClubMiddle + new Vector3(0, 800, 0));
-            foreach (var (y, j) in new[] { (500f, 0), (900f, 1), (1300f, 2) })
-            {
-                m.Up(new[] { m.P(0, ClubAt(a0, ShelfIn, y)), m.P(0, ClubAt(a1, ShelfIn, y)), m.P(0, ClubAt(a1, ShelfOut, y)), m.P(0, ClubAt(a0, ShelfOut, y)) }, ClubWoodLight);
-                var a = a0 + step * (0.3f + 0.4f * ((k + j) % 2));
-                m.Box(0, ClubAt(a, (ShelfIn + ShelfOut) / 2, y + 110), new Vector3(70, 220, 70), bottleColours[(k * 3 + j) % bottleColours.Length]);
-            }
-        }
+            (O, 0), (O, 1750), (O - 20, 1800), (I - 60, 1800), (I - 82, 1772), (I - 72, 1735), (I - 30, 1718), (O - 60, 1700),
+            (O - 60, 620), (I - 40, 600), (I - 52, 585), (I - 52, 85), (I - 30, 72), (I - 30, 0),
+        };
+        Finish F(int k) => k switch { 7 => new Finish(185, 0.7f), 8 => new Finish(19, 1f), _ => ClubWoodF };
+        ClubArc(m, p, BarFrom, BarTo, 24, F);
+        ClubArcEnd(m, p, BarFrom, -1, ClubWoodF);
+        ClubArcEnd(m, p, BarTo, 1, ClubWoodF);
+        // the glass shelves: thin, their edges catching the light
+        foreach (var y in new[] { 980f, 1340f })
+            ClubArc(m, new[] { (O - 60, y - 18), (I - 10, y - 18), (I - 18, y + 2), (O - 60, y + 2) }, BarFrom, BarTo, 24, _ => new Finish(183, 0.55f));
+        // the pilasters between the mirror's panes
+        for (var a = BarFrom + 7.5f; a < BarTo - 3; a += 7.5f)
+            ClubPlace(m, ClubAt(a, O - 60, 0), -ClubAt(a, 1, 0) + ClubMiddle, () => HotelKit.HardBox(m, new Vector3(0, 1160, 22), new Vector3(90, 1080, 44), ClubWoodF));
         return m.ToBody(header);
     }
 
+    // The back bar's bottles (ClubBottles, the remodel's own entity -- StellaEntities): three shapes turned smooth, in the glass colours, along
+    // the cupboard's top and the two glass shelves
+    public const int ClubBottles = 2;
+    public static Body BuildClubBottles(byte[] header)
+    {
+        var m = new CarMesh("Stella Entities' bottles", new[] { -1 }) { Limit = 1100 };
+        (float R, float Y)[][] shapes =
+        {
+            new[] { (40f, 0f), (42f, 150f), (18f, 195f), (14f, 245f), (0f, 250f) },
+            new[] { (52f, 0f), (54f, 165f), (22f, 192f), (16f, 228f), (0f, 232f) },
+            new[] { (56f, 0f), (60f, 88f), (30f, 120f), (18f, 160f), (0f, 165f) },
+        };
+        Finish[] glass = { new(132, 0.8f), new(100, 0.9f), new(68, 0.9f), new(185, 0.7f), new(196, 0.8f), new(133, 0.8f), new(101, 0.9f) };
+        var k = 0;
+        foreach (var y in new[] { 600f, 982f, 1342f })
+            for (var a = BarFrom + 2.2f; a < BarTo - 1.5f; a += 3.6f, k++)
+            {
+                var at = ClubAt(a + (k % 3) * 0.6f, (ShelfIn + ShelfOut) / 2 - 40, y);
+                HotelKit.Turned(m, at, shapes[(k * 7 + (int)(y / 300)) % 3], (k % 3) == 1 ? 4 : 6, glass[(k * 5 + 3) % glass.Length], k * 0.37f);
+            }
+        return m.ToBody(header);
+    }
+
+    // (remodelled 2026-12-03: a round table on a turned brass pedestal, its green felt in a rolled wooden rim; three cream leather club
+    // armchairs round it -- the retail office's: a deep base, a seat cushion, a padded back and rolled arms -- facing it)
     public static Body BuildClubTable(byte[] header)
     {
-        var m = new CarMesh("Rick's card table", new[] { -1 });
-        m.Light = 0.85f;
-        const int Sides = 12;
-        // the green top with its brass edge, the foot
-        var edgeLow = ClubRing(m, 420, 440, Sides); var edgeHigh = ClubRing(m, 420, 480, Sides);
-        ClubSides(m, edgeLow, edgeHigh, ClubBrass);
-        var hub = m.P(0, new Vector3(0, 480, 0));
-        for (var k = 0; k < Sides; k++) m.Up(new[] { hub, edgeHigh[k], edgeHigh[(k + 1) % Sides] }, ClubFelt);
-        ClubSides(m, ClubRing(m, 50, 0, 6), ClubRing(m, 50, 440, 6), ClubBrass);
-        ClubSides(m, ClubRing(m, 200, 0, 8), ClubRing(m, 200, 30, 8), ClubBrass);
-        // three chairs round it, their backs out
+        var m = new CarMesh("Rick's card table", new[] { -1 }) { Limit = 1100 };
+        HotelKit.Turned(m, Vector3.Zero, new[] { (0f, 0f), (240f, 0f), (235f, 18f), (160f, 40f), (70f, 70f), (50f, 110f), (46f, 400f), (70f, 425f), (110f, 435f) }, 8, ClubBrassF);
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, new[] { (110f, 435f), (440f, 442f), (463f, 460f), (458f, 480f), (432f, 492f), (408f, 485f), (0f, 483f) }, 16,
+            k => k == 5 ? ClubFeltF : ClubWoodWarmF);
+        var cream = new Finish(41, 0.55f);
         for (var c = 0; c < 3; c++)
         {
-            var a = c * 2 * MathF.PI / 3 + 0.5f;
+            var a = (c * 120f + 28.6f) * MathF.PI / 180;
             var dir = new Vector3(MathF.Cos(a), 0, MathF.Sin(a));
-            var seat = dir * 640;
-            m.Box(0, seat + new Vector3(0, 280, 0), new Vector3(240, 40, 240), ClubLeather);
-            foreach (var (u, w) in new[] { (1, 1), (1, -1), (-1, 1), (-1, -1) })
-                m.Box(0, seat + new Vector3(u * 95, 130, w * 95), new Vector3(24, 260, 24), ClubWood);
-            var back = seat + dir * 115 + new Vector3(0, 450, 0);
-            var side = new Vector3(-dir.Z, 0, dir.X) * 120;
-            m.Plate(0, ClubLeather, back - side - new Vector3(0, 150, 0), back + side - new Vector3(0, 150, 0), back + side + new Vector3(0, 150, 0), back - side + new Vector3(0, 150, 0));
+            // (built facing +z, then turned to face the table)
+            ClubPlace(m, dir * 680, -dir, () =>
+            {
+                HotelKit.Cushion(m, new Vector3(0, 140, -10), new Vector3(205, 140, 195), 5, cream, 12, 5);
+                HotelKit.Cushion(m, new Vector3(0, 318, 25), new Vector3(160, 42, 160), 3, cream, 12, 5);
+                HotelKit.Cushion(m, new Vector3(0, 470, -160), new Vector3(205, 210, 58), 3, cream, 12, 5);
+                foreach (var s in new[] { -1f, 1f }) HotelKit.Cushion(m, new Vector3(s * 180, 380, 0), new Vector3(48, 100, 195), 3, cream, 10, 5);
+            });
         }
         return m.ToBody(header);
     }
 
+    // (remodelled 2026-12-03: a turned brass pedestal on a domed foot, a foot ring, a round leather seat)
     public static Body BuildClubBarStool(byte[] header)
     {
         var m = new CarMesh("a bar stool", new[] { -1 });
-        m.Light = 0.9f;
-        ClubSides(m, ClubRing(m, 170, 0, 8), ClubRing(m, 170, 25, 8), ClubBrass);
-        ClubSides(m, ClubRing(m, 35, 25, 6), ClubRing(m, 35, 560, 6), ClubBrass);
-        ClubSides(m, ClubRing(m, 130, 180, 8), ClubRing(m, 130, 200, 8), ClubBrass);
-        var low = ClubRing(m, 170, 560, 10); var high = ClubRing(m, 170, 640, 10);
-        ClubSides(m, low, high, ClubLeather);
-        var hub = m.P(0, new Vector3(0, 650, 0));
-        for (var k = 0; k < 10; k++) m.Up(new[] { hub, high[k], high[(k + 1) % 10] }, ClubLeather);
+        HotelKit.Turned(m, Vector3.Zero, new[] { (0f, 0f), (175f, 0f), (175f, 14f), (150f, 28f), (70f, 48f), (42f, 80f), (38f, 480f), (55f, 520f), (120f, 545f), (130f, 556f) }, 10, ClubBrassF);
+        var ring = Enumerable.Range(0, 7).Select(k => { var th = k * MathF.Tau / 6; return (130 + 18 * MathF.Cos(th), 200 + 18 * MathF.Sin(th)); }).ToArray();
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, ring, 10, _ => ClubBrassF);
+        foreach (var k in new[] { 0, 1, 2 }) HotelKit.Rod(m, new Vector3(0, 200, 0), new Vector3(130 * MathF.Cos(k * MathF.Tau / 3), 200, 130 * MathF.Sin(k * MathF.Tau / 3)), 10, ClubBrassF, 4);
+        HotelKit.Cushion(m, new Vector3(0, 602, 0), new Vector3(178, 48, 178), 2.6f, ClubLeatherF, 12, 5);
         return m.ToBody(header);
     }
 
@@ -598,81 +635,118 @@ internal static partial class CitadelProps
 
     public static Body BuildClubFront(byte[] header) => BuildClubFront(header, false);
     public static Body BuildClubBoard(byte[] header) => BuildClubFront(header, true);
+    // the name: Pixel units a dot of the 5 x 7 letters, along the wall from its middle at BackstageAt, Line high
+    private const float NamePixel = 66, NameLine = 2250;
+    private static float NameWidth => ClubName.Length * 6 * NamePixel - NamePixel;
+    private static float NameAngle(float along) => BackstageAt + ClubDegrees(along - NameWidth / 2, ClubWallRadius - 40);
+    // (remodelled 2026-12-03: the board a dark panel in a rounded brass frame; the name in glowing pink neon tubes along the letters'
+    // strokes; the doorways' openings dark in the wall -- their velvet, frames and the office's door are ClubDoors, drawn after this)
     private static Body BuildClubFront(byte[] header, bool board)
     {
-        var m = new CarMesh(board ? "Stella Entities' name's board" : "Stella Entities' name and doors", new[] { -1 });
-        m.Light = 0.85f;
-        Vector3 Inside(float y) => ClubMiddle + new Vector3(0, y, 0);
-        // a patch of the wall's inside: from angle a0 to a1, height y0 to y1, `off` in from the wall
-        void Patch(float a0, float a1, float y0, float y1, float off, int colour, bool unlit = false) =>
-            m.In(new[] { m.P(0, ClubAt(a0, ClubWallRadius - off, y0)), m.P(0, ClubAt(a1, ClubWallRadius - off, y0)), m.P(0, ClubAt(a1, ClubWallRadius - off, y1)), m.P(0, ClubAt(a0, ClubWallRadius - off, y1)) },
-                 colour, Inside((y0 + y1) / 2), unlit);
-        // the name: Pixel units a dot, along the wall from its middle at BackstageAt, Line high
-        const float Pixel = 66, Line = 2250;
-        var degreesPerUnit = 180 / (MathF.PI * (ClubWallRadius - 40));
-        var width = ClubName.Length * 6 * Pixel - Pixel;
-        float A(float along) => BackstageAt + (along - width / 2) * degreesPerUnit;
-        // (its board, in a few curved strips behind it)
-        const int Strips = 6;
+        var m = new CarMesh(board ? "Stella Entities' name's board" : "Stella Entities' name and doorways", new[] { -1 }) { Limit = 1100 };
+        const float R = ClubWallRadius;
         if (board)
         {
-            for (var k = 0; k < Strips; k++)
-                Patch(A(-2 * Pixel + k * (width + 4 * Pixel) / Strips), A(-2 * Pixel + (k + 1) * (width + 4 * Pixel) / Strips), Line - 2 * Pixel, Line + 9 * Pixel, 20, ClubBoardColour, true);
+            float a0 = NameAngle(-2.5f * NamePixel), a1 = NameAngle(NameWidth + 2.5f * NamePixel);
+            float bot = NameLine - 2 * NamePixel, top = NameLine + 9 * NamePixel;
+            (float, float)[] profile = { (R - 10, top + 50), (R - 40, top + 42), (R - 62, top + 15), (R - 58, top - 20), (R - 38, top - 30), (R - 38, bot + 30), (R - 58, bot + 20), (R - 62, bot - 15), (R - 40, bot - 42), (R - 10, bot - 50) };
+            ClubArc(m, profile, a0, a1, 16, k => k is 4 ? new Finish(48, 0.5f) : ClubBrassF);
+            ClubArcEnd(m, profile, a0, -1, ClubBrassF);
+            ClubArcEnd(m, profile, a1, 1, ClubBrassF);
             return m.ToBody(header);
         }
+        // the name's strokes: each letter's runs of lit dots across, down and on the slant (a slant only where neither the dot beside nor
+        // the dot below carries the stroke on), each a neon tube from dot to dot
+        foreach (var (c, (x0, y0), (x1, y1)) in NameStrokes())
+        {
+            float u0 = c * 6 * NamePixel + (x0 + 0.5f) * NamePixel, u1 = c * 6 * NamePixel + (x1 + 0.5f) * NamePixel;
+            float h0 = NameLine + (6.5f - y0) * NamePixel, h1 = NameLine + (6.5f - y1) * NamePixel;
+            NeonTube(m, ClubAt(NameAngle(u0), R - 80, h0), ClubAt(NameAngle(u1), R - 80, h1));
+        }
+        // the doorways: dark openings in the wall, the backstage one from the catwalk's top, the private rooms' from the floor
+        const float DoorTop = 1900;
+        void Opening(float at, float half, float y0) =>
+            m.In(new[] { m.P(0, ClubAt(at - ClubDegrees(half, R), R - 15, y0)), m.P(0, ClubAt(at + ClubDegrees(half, R), R - 15, y0)), m.P(0, ClubAt(at + ClubDegrees(half, R), R - 15, DoorTop)), m.P(0, ClubAt(at - ClubDegrees(half, R), R - 15, DoorTop)) },
+                 ClubDoorway, ClubMiddle + new Vector3(0, DoorTop / 2, 0), unlit: true);
+        Opening(BackstageAt, CatwalkHalf + 60, StageHigh);
+        Opening(PrivateAt, 420, 0);
+        return m.ToBody(header);
+    }
+    // (the letter, its stroke's first dot and last: column, row from the top)
+    private static IEnumerable<(int Letter, (int X, int Y) A, (int X, int Y) B)> NameStrokes()
+    {
         for (var c = 0; c < ClubName.Length; c++)
         {
             if (!ClubFont.TryGetValue(ClubName[c], out var rows)) continue;
-            // each row's runs of lit dots, a run over runs of the same span below it merged into one rectangle
-            var done = new bool[7, 5];
-            for (var r = 0; r < 7; r++)
-                for (var col = 0; col < 5; col++)
-                {
-                    if (rows[r][col] != '#' || done[r, col]) continue;
-                    var end = col;
-                    while (end + 1 < 5 && rows[r][end + 1] == '#' && !done[r, end + 1]) end++;
-                    var bottom = r;
-                    while (bottom + 1 < 7 && Enumerable.Range(col, end - col + 1).All(i => rows[bottom + 1][i] == '#' && !done[bottom + 1, i])) bottom++;
-                    for (var rr = r; rr <= bottom; rr++) for (var i = col; i <= end; i++) done[rr, i] = true;
-                    var x0 = c * 6 * Pixel + col * Pixel; var x1 = c * 6 * Pixel + (end + 1) * Pixel;
-                    Patch(A(x0), A(x1), Line + (6 - bottom) * Pixel, Line + (7 - r) * Pixel, 40, ClubNeon, true);
-                }
+            // (the N's two uprights and one long slant, not the dots' steps)
+            if (ClubName[c] == 'N')
+            {
+                yield return (c, (0, 0), (0, 6)); yield return (c, (4, 0), (4, 6)); yield return (c, (0, 0), (4, 6));
+                continue;
+            }
+            bool Lit(int x, int y) => x >= 0 && x < 5 && y >= 0 && y < 7 && rows[y][x] == '#';
+            foreach (var (dx, dy) in new[] { (1, 0), (0, 1), (1, 1), (-1, 1) })
+                for (var y = 0; y < 7; y++)
+                    for (var x = 0; x < 5; x++)
+                    {
+                        // (a run starts at a lit dot whose dot before it along this way isn't part of the same run)
+                        bool Step(int px, int py) => Lit(px, py) && Lit(px + dx, py + dy) && (dx == 0 || dy == 0 || (!Lit(px + dx, py) && !Lit(px, py + dy)));
+                        if (!Step(x, y) || Step(x - dx, y - dy)) continue;
+                        int ex = x, ey = y;
+                        while (Step(ex, ey)) { ex += dx; ey += dy; }
+                        yield return (c, (x, y), (ex, ey));
+                    }
+            // (a dot on its own: a short tube across it)
+            for (var y = 0; y < 7; y++)
+                for (var x = 0; x < 5; x++)
+                    if (Lit(x, y) && !new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1) }.Any(d => Lit(x + d.Item1, y + d.Item2)))
+                        yield return (c, (x, y), (x, y));
         }
-        // the backstage door: a dark doorway the catwalk's width, red curtains drawn back either side of it, a brass frame
-        const float DoorTop = 1900;
-        var half = (CatwalkHalf + 60) * 180 / (MathF.PI * ClubWallRadius);
-        Patch(BackstageAt - half, BackstageAt + half, StageHigh, DoorTop, 20, ClubDoorway, true);
-        var curtain = 260 * 180 / (MathF.PI * ClubWallRadius);
-        for (var k = 0; k < 3; k++)
+    }
+    // A neon tube from a to b (in front of the wall): four long faces round it, the two towards the hall glowing -- the upper the brighter --
+    // its ends carried a tube's width on so the strokes meet
+    private static void NeonTube(CarMesh m, Vector3 a, Vector3 b)
+    {
+        const float Rr = 24;
+        var mid = (a + b) / 2;
+        var toward = Vector3.Normalize(new Vector3(ClubShiftX - mid.X, 0, ClubShiftZ - mid.Z));
+        var d = b - a;
+        var along = d.Length() < 1 ? Vector3.Normalize(Vector3.Cross(Vector3.UnitY, toward)) : Vector3.Normalize(d);
+        a -= along * Rr; b += along * Rr;
+        var up = Vector3.Normalize(Vector3.Cross(toward, along));
+        if (up.Y < 0 || (MathF.Abs(up.Y) < 0.01f && Vector3.Dot(up, Vector3.UnitY) < 0)) up = -up;
+        Vector3[] ring = { toward * Rr, up * Rr, -toward * Rr, -up * Rr };
+        var ha = ring.Select(o => m.P(0, a + o)).ToArray();
+        var hb = ring.Select(o => m.P(0, b + o)).ToArray();
+        int[] colour = { ClubNeon, ClubNeon - 4, ClubNeon - 6, ClubNeon - 2 };
+        for (var k = 0; k < 4; k++)
         {
-            Patch(BackstageAt - half + k * curtain / 3, BackstageAt - half + (k + 1) * curtain / 3, StageHigh, DoorTop, 30 + 25 * (k % 2), ClubVelvet + (k % 2));
-            Patch(BackstageAt + half - (k + 1) * curtain / 3, BackstageAt + half - k * curtain / 3, StageHigh, DoorTop, 30 + 25 * (k % 2), ClubVelvet + (k % 2));
+            var j = (k + 1) % 4;
+            var facing = (ring[k] + ring[j]) / 2;
+            m.In(new[] { ha[k], ha[j], hb[j], hb[k] }, colour[k], mid + facing * 40, unlit: true);
         }
-        var rim = 70 * 180 / (MathF.PI * ClubWallRadius);
-        // the private rooms' doorway: the same, narrower and from the floor -- a dark way in, red curtains drawn back, a brass frame
-        var priv = 420 * 180 / (MathF.PI * ClubWallRadius);
-        Patch(PrivateAt - priv, PrivateAt + priv, 0, DoorTop, 20, ClubDoorway, true);
-        for (var k = 0; k < 3; k++)
+    }
+
+    // The doorways' velvet and frames and the office's door (ClubDoors, the remodel's own entity -- StellaEntities), over the front's dark
+    // openings: the backstage doorway at the catwalk's end and the private rooms' doorway each between red velvet curtains tied back to
+    // their posts under a scalloped pelmet, in a moulded brass frame; the office's door a panelled wooden door (the retail office's), its
+    // brass knob and plate, in the same brass frame
+    public const int ClubDoors = 1;
+    public static Body BuildClubDoors(byte[] header)
+    {
+        var m = new CarMesh("Stella Entities' doorways", new[] { -1 }) { Limit = 1100 };
+        const float R = ClubWallRadius, DoorTop = 1900, OfficeTop = 1700, OfficeHalf = 420;
+        ClubOnWall(m, BackstageAt, R, () => { ClubCurtains(m, CatwalkHalf + 60, StageHigh, DoorTop, 40); ClubDoorFrame(m, CatwalkHalf + 60, StageHigh, DoorTop, 30); });
+        ClubOnWall(m, PrivateAt, R, () => { ClubCurtains(m, 420, 0, DoorTop, 40); ClubDoorFrame(m, 420, 0, DoorTop, 30); });
+        ClubOnWall(m, OfficeAt, R, () =>
         {
-            Patch(PrivateAt - priv + k * curtain / 3, PrivateAt - priv + (k + 1) * curtain / 3, 0, DoorTop, 30 + 25 * (k % 2), ClubVelvet + (k % 2));
-            Patch(PrivateAt + priv - (k + 1) * curtain / 3, PrivateAt + priv - k * curtain / 3, 0, DoorTop, 30 + 25 * (k % 2), ClubVelvet + (k % 2));
-        }
-        Patch(PrivateAt - priv - rim, PrivateAt + priv + rim, DoorTop, DoorTop + 90, 25, ClubBrass);
-        Patch(PrivateAt - priv - rim, PrivateAt - priv, 0, DoorTop, 25, ClubBrass);
-        Patch(PrivateAt + priv, PrivateAt + priv + rim, 0, DoorTop, 25, ClubBrass);
-        Patch(BackstageAt - half - rim, BackstageAt + half + rim, DoorTop, DoorTop + 90, 25, ClubBrass);
-        Patch(BackstageAt - half - rim, BackstageAt - half, StageHigh, DoorTop, 25, ClubBrass);
-        Patch(BackstageAt + half, BackstageAt + half + rim, StageHigh, DoorTop, 25, ClubBrass);
-        // the office's door: teal panels in a brass frame, a brass handle
-        var door = 420 * 180 / (MathF.PI * ClubWallRadius);
-        const float OfficeTop = 1700;
-        Patch(OfficeAt - door, OfficeAt + door, 0, OfficeTop, 20, ClubTeal);
-        Patch(OfficeAt - door * 0.8f, OfficeAt - door * 0.05f, 250, OfficeTop - 150, 30, ClubTeal + 2);
-        Patch(OfficeAt + door * 0.05f, OfficeAt + door * 0.8f, 250, OfficeTop - 150, 30, ClubTeal + 2);
-        Patch(OfficeAt - door - rim, OfficeAt + door + rim, OfficeTop, OfficeTop + 90, 25, ClubBrass);
-        Patch(OfficeAt - door - rim, OfficeAt - door, 0, OfficeTop, 25, ClubBrass);
-        Patch(OfficeAt + door, OfficeAt + door + rim, 0, OfficeTop, 25, ClubBrass);
-        m.Ball(0, ClubAt(OfficeAt + door * 0.6f, ClubWallRadius - 80, 850), 45, ClubBrass);
+            HotelKit.BevelBox(m, new Vector3(0, OfficeTop / 2, 30), new Vector3(2 * OfficeHalf, OfficeTop, 50), 22, ClubWoodWarmF);
+            HotelKit.BevelBox(m, new Vector3(0, 1110, 66), new Vector3(560, 720, 24), 14, new Finish(22, 1f));
+            HotelKit.BevelBox(m, new Vector3(0, 400, 66), new Vector3(560, 430, 24), 14, new Finish(22, 1f));
+            HotelKit.HardBox(m, new Vector3(310, 820, 60), new Vector3(70, 200, 12), ClubBrassF);
+            HotelKit.Orb(m, new Vector3(310, 820, 100), 38, ClubBrassF, 8, 4);
+            ClubDoorFrame(m, OfficeHalf, 0, OfficeTop, 30);
+        });
         return m.ToBody(header);
     }
 

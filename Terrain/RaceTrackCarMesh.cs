@@ -38,6 +38,13 @@ internal sealed class CarMesh(string name, int[]? parents = null)
 
     public int P(int bone, Vector3 v) { points[bone].Add(v); lights[bone].Add(Light); handles.Add((bone, points[bone].Count - 1)); return handles.Count - 1; }
     public Vector3 At(int handle) { var (b, i) = handles[handle]; return points[b][i]; }
+    // How many points made so far, and the points made since `from` moved by `f` -- a turn and a shift keep each face facing as it was made
+    // (no mirror): a part built square to the axes, turned into its place (Stella Entities' doors and lamps on its round wall, 2026-12-03)
+    public int Count => handles.Count;
+    public void MoveFrom(int from, Func<Vector3, Vector3> f)
+    {
+        for (var h = from; h < handles.Count; h++) { var (b, i) = handles[h]; points[b][i] = f(points[b][i]); }
+    }
     public void Pivot(int bone, int handle) => pivots[bone] = handle;
     public void Line(int a, int b, int colour) => lines.Add((a, b, colour));
     public void Sphere(int point, int radius, int colour) => spheres.Add((point, radius, colour));

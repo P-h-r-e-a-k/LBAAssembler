@@ -216,17 +216,20 @@ internal static class HotelKit
     // A hanging cloth in pleats: its top along `from` -> `to`, hanging `drop` down, `pleats` folds `depth` deep towards `front`; each row
     // (top to bottom, as many as `gather` has) only that fraction of the top's width, measured from `from` (a curtain tied back to its
     // post); `scallop` lifts the hem between the folds (a pelmet's scallops). Its points shared: the folds lit softly, as cloth is.
-    public static void Drape(CarMesh m, Vector3 from, Vector3 to, float drop, int pleats, float depth, Vector3 front, Finish f, float[]? gather = null, float scallop = 0)
+    // `perPleat` columns to a fold: 2 a zig-zag (each column's normal the average of two mirrored faces: straight out, the folds lit
+    // alike), 4 a rounded fold (2026-12-03, the club's booth curtains: the columns on its slopes turned, so each fold has its light and its
+    // shade)
+    public static void Drape(CarMesh m, Vector3 from, Vector3 to, float drop, int pleats, float depth, Vector3 front, Finish f, float[]? gather = null, float scallop = 0, int perPleat = 2)
     {
         m.Light = f.Light;
         gather ??= new[] { 1f, 1f };
-        var cols = 2 * pleats + 1;
+        var cols = perPleat * pleats + 1;
         var rows = gather.Select((g, r) => Enumerable.Range(0, cols).Select(j =>
         {
             var t = (float)j / (cols - 1);
             var y = -drop * r / (gather.Length - 1);
             if (r == gather.Length - 1 && scallop > 0) y += scallop * MathF.Sin(MathF.PI * (t * pleats - MathF.Floor(t * pleats)));
-            return m.P(0, from + (to - from) * t * g + new Vector3(0, y, 0) + front * (j % 2 == 1 ? depth : 0));
+            return m.P(0, from + (to - from) * t * g + new Vector3(0, y, 0) + front * (depth * (1 - MathF.Cos(MathF.Tau * j / perPleat)) / 2));
         }).ToArray()).ToArray();
         for (var r = 0; r + 1 < rows.Length; r++)
             for (var j = 0; j + 1 < cols; j++)

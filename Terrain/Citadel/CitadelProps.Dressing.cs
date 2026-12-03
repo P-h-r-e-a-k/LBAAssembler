@@ -36,116 +36,178 @@ internal static partial class CitadelProps
         _ => null,
     };
 
+    // (remodelled 2026-12-03, the club's total revisit -- E:/dump/TEMP/dec03/club/CLUB_REMODEL_SPEC.md: the same footprints and heights,
+    // modelled the Imperial Hotel's way, HotelKit)
+    private static readonly Finish DressWoodF = new(20, 1f), DressWoodTopF = new(21, 1f), DressWoodDarkF = new(18, 0.9f), DressGiltF = new(100, 1f),
+        DressMirrorF = new(185, 0.7f), DressChromeF = new(52, 1f), DressSteelF = new(179, 0.9f), DressSteelTopF = new(180, 0.95f);
+    // (the costumes' finishes: a red, a pink, the gold, a teal, a vivid purple, a white)
+    private static readonly Finish[] CostumeF = { new(66, 1f), new(70, 0.9f), new(99, 1f), new(161, 0.95f), new(3, 1f), new(39, 0.8f) };
+
     public static Body BuildDressingTable(byte[] header)
     {
-        var m = new CarMesh("the dressing table", new[] { -1 });
-        m.Light = 0.75f;
-        const float W = DressTableHalf, D = 280, Top = 720, Slab = 50;
-        // the top and its legs
-        m.Box(0, new Vector3(0, Top - Slab / 2, 0), new Vector3(2 * W, Slab, 2 * D), DressWood, DressWood + 2);
+        var m = new CarMesh("the dressing table", new[] { -1 }) { Limit = 1100 };
+        const float W = DressTableHalf, D = 280, Top = 720, Slab = 50, Apron = 140;
+        // the top, its edges bevelled; under it an apron, its front four raised drawer fronts with brass knobs
+        HotelKit.BevelBox(m, new Vector3(0, Top - Slab / 2, 0), new Vector3(2 * W, Slab, 2 * D), 16, DressWoodF, DressWoodTopF);
+        HotelKit.HardBox(m, new Vector3(0, Top - Slab - Apron / 2, -20), new Vector3(2 * W - 100, Apron, 2 * D - 80), DressWoodDarkF);
+        foreach (var k in Enumerable.Range(0, 4))
+        {
+            var x = -W + 50 + (2 * W - 100) * (k + 0.5f) / 4;
+            ClubRaised(m, new Vector3(x, Top - Slab - Apron / 2, D - 60), (2 * W - 100) / 8 - 6, Apron / 2 - 8, 16, 14, DressWoodF);
+            HotelKit.Orb(m, new Vector3(x, Top - Slab - Apron / 2, D - 60 + 34), 18, ClubBrassF, 6, 3);
+        }
+        // four turned legs, tapering to a bulb foot
+        (float, float)[] leg = { (0, 0), (20, 0), (27, 18), (18, 52), (24, 80), (34, 400), (40, 430), (32, 456), (36, Top - Slab - Apron), (0, Top - Slab - Apron) };
         foreach (var sx in new[] { -1, 1 })
             foreach (var sz in new[] { -1, 1 })
-                m.Box(0, new Vector3(sx * (W - 50), (Top - Slab) / 2, sz * (D - 50)), new Vector3(60, Top - Slab, 60), DressWoodDark);
-        // (a drawer front under the top, its handle)
-        m.Box(0, new Vector3(0, Top - Slab - 70, D - 20), new Vector3(2 * W - 200, 140, 30), DressWoodDark, DressWoodDark);
-        // the four mirrors along its back: a frame, the glass, bulbs round the glass's top and sides (four since 2026-11-17, the table longer --
-        // the user: "We can probably expend the table and have a fourth mirror")
-        const float MirrorW = 330, MirrorH = 820, Back = -D + 60;
+                HotelKit.Turned(m, new Vector3(sx * (W - 90), 0, sz * (D - 90)), leg, 6, DressWoodDarkF);
+        // the four mirrors along its back: a gilt frame moulded round the glass, bulbs round its top and sides -- and before each, the
+        // performers' things: scent, powder, a lipstick
+        const float MirrorW = 300, MirrorH = 780, Back = -D + 50;
+        (float, float)[] frame = { (0, 0), (0, 22), (20, 40), (48, 34), (62, 0) };
+        var k2 = 0;
         foreach (var mx in new[] { -3 * W / 4, -W / 4, W / 4, 3 * W / 4 })
         {
-            m.Box(0, new Vector3(mx, Top + MirrorH / 2, Back - 10), new Vector3(2 * MirrorW + 60, MirrorH + 60, 30), Frame, Frame);
-            // (the glass facing forward, +z: away from a point behind it -- Up turned a standing quad either way)
-            m.Out(new[] { m.P(0, new Vector3(mx - MirrorW, Top + 30, Back + 8)), m.P(0, new Vector3(mx + MirrorW, Top + 30, Back + 8)),
-                          m.P(0, new Vector3(mx + MirrorW, Top + MirrorH - 30, Back + 8)), m.P(0, new Vector3(mx - MirrorW, Top + MirrorH - 30, Back + 8)) },
-                  MirrorGlass, new Vector3(mx, Top + MirrorH / 2, Back - 200));
+            ClubFrame(m, new Vector3(mx, Top + 62 + MirrorH / 2, Back), MirrorW, MirrorH / 2, frame, DressGiltF, DressMirrorF);
             for (var k = 0; k <= 4; k++)
             {
-                var y = Top + 80 + k * (MirrorH - 160) / 4f;
-                m.Ball(0, new Vector3(mx - MirrorW - 10, y, Back + 30), 30, MirrorBulb);
-                m.Ball(0, new Vector3(mx + MirrorW + 10, y, Back + 30), 30, MirrorBulb);
+                var y = Top + 120 + k * (MirrorH - 120) / 4f;
+                m.Sphere(m.P(0, new Vector3(mx - MirrorW - 30, y, Back + 52)), 26, MirrorBulb);
+                m.Sphere(m.P(0, new Vector3(mx + MirrorW + 30, y, Back + 52)), 26, MirrorBulb);
             }
-            for (var k = 0; k <= 4; k++)
-                m.Ball(0, new Vector3(mx - MirrorW + k * MirrorW / 2, Top + MirrorH + 10, Back + 30), 30, MirrorBulb);
-            // before each mirror: a powder box, a lipstick, a bottle of scent
-            m.Box(0, new Vector3(mx - 160, Top + 30, 40), new Vector3(150, 60, 120), CostumeColours[1], CostumeColours[1] + 2);
-            m.Box(0, new Vector3(mx + 40, Top + 50, 80), new Vector3(30, 100, 30), CostumeColours[0]);
-            m.Box(0, new Vector3(mx + 180, Top + 70, 20), new Vector3(70, 140, 70), MirrorGlass, MirrorGlass);
-            m.Ball(0, new Vector3(mx + 180, Top + 160, 20), 28, Frame);
+            for (var k = 1; k <= 3; k++)
+                m.Sphere(m.P(0, new Vector3(mx - MirrorW + k * MirrorW / 2, Top + 80 + MirrorH + 30, Back + 52)), 26, MirrorBulb);
+            // a bottle of scent with a ball stopper, and by turns a powder box or a lipstick
+            var bottle = k2 % 2 == 0 ? new Finish(161, 0.7f) : new Finish(69, 0.8f);
+            HotelKit.Turned(m, new Vector3(mx + 170, Top, 10), new[] { (0f, 0f), (42f, 0f), (48f, 14f), (48f, 92f), (34f, 114f), (14f, 124f), (14f, 146f), (0f, 146f) }, 6, bottle);
+            HotelKit.Orb(m, new Vector3(mx + 170, Top + 146, 10), 24, DressGiltF, 6, 3);
+            if (k2 % 2 == 0)
+                HotelKit.Turned(m, new Vector3(mx - 150, Top, 50), new[] { (0f, 0f), (74f, 0f), (80f, 14f), (74f, 34f), (0f, 38f) }, 8, new Finish(72, 0.8f));
+            else
+                HotelKit.Lathe(m, new Vector3(mx - 90, Top, 60), Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, new[] { (0f, 0f), (18f, 0f), (18f, 64f), (13f, 68f), (13f, 96f), (0f, 108f) },
+                               6, k => k < 2 ? DressGiltF : new Finish(66, 1f));
+            k2++;
         }
         return m.ToBody(header);
     }
 
     public static Body BuildCostumeRail(byte[] header)
     {
-        var m = new CarMesh("the costume rail", new[] { -1 });
-        m.Light = 0.8f;
-        const float W = 650, High = 1500, Bar = 40;
-        // the uprights on their feet, the bar along their tops
-        foreach (var sx in new[] { -1, 1 })
+        var m = new CarMesh("the costume rail", new[] { -1 }) { Limit = 1100 };
+        const float W = 650, High = 1500;
+        // chrome: two upright tubes on feet with ball casters, the bar across their tops, ball ends past them
+        foreach (var sx in new[] { -1f, 1f })
         {
-            m.Box(0, new Vector3(sx * W, High / 2, 0), new Vector3(Bar, High, Bar), LockerSteel);
-            m.Box(0, new Vector3(sx * W, 20, 0), new Vector3(Bar, 40, 420), LockerSteel);
+            HotelKit.Rod(m, new Vector3(sx * W, 56, 0), new Vector3(sx * W, High + 10, 0), 22, DressChromeF);
+            HotelKit.Rod(m, new Vector3(sx * W, 56, -205), new Vector3(sx * W, 56, 205), 20, DressChromeF);
+            foreach (var sz in new[] { -1f, 1f }) HotelKit.Orb(m, new Vector3(sx * W, 0, sz * 190) + new Vector3(0, 28, 0), 28, new Finish(48, 0.6f), 6, 3);
+            HotelKit.Orb(m, new Vector3(sx * (W + 34), High, 0), 32, DressChromeF, 6, 3);
         }
-        m.Box(0, new Vector3(0, High, 0), new Vector3(2 * W + Bar, Bar, Bar), LockerSteel, LockerSteel);
-        // the costumes: each a short dress from a hanger, its skirt flaring, a gold trim at the hem -- side by side, each turned a little
-        var colours = CostumeColours;
+        HotelKit.Rod(m, new Vector3(-W - 10, High, 0), new Vector3(W + 10, High, 0), 20, DressChromeF);
+        // the costumes: each a short dress on a hanger -- a turned shape, oval across, its bodice, a gold belt, the skirt flaring to a gold
+        // hem -- turned a little each way, sequins on it
+        (float, float)[] dress = { (0, 0), (60, 4), (104, 40), (98, 150), (80, 300), (76, 352), (96, 432), (150, 630), (196, 790), (200, 824) };
         for (var k = 0; k < 6; k++)
         {
             var x = -W + 170 + k * (2 * W - 340) / 5f;
             var z = (k % 2 == 0 ? 1 : -1) * 30;
-            var c = colours[k];
-            float neck = High - 120, waist = High - 470, hem = High - 900;
-            m.Rod(0, new Vector3(x, High, z), new Vector3(x, neck + 40, z), Frame);
-            m.Rod(0, new Vector3(x - 110, neck, z), new Vector3(x + 110, neck, z), Frame);
-            // bodice and skirt, both sides
-            m.Plate(0, c, new Vector3(x - 100, neck, z), new Vector3(x + 100, neck, z), new Vector3(x + 80, waist, z), new Vector3(x - 80, waist, z));
-            m.Plate(0, c + 1, new Vector3(x - 80, waist, z), new Vector3(x + 80, waist, z), new Vector3(x + 170, hem, z), new Vector3(x - 170, hem, z));
-            m.Plate(0, Frame, new Vector3(x - 170, hem, z + 1), new Vector3(x + 170, hem, z + 1), new Vector3(x + 175, hem + 40, z + 1), new Vector3(x - 175, hem + 40, z + 1));
+            var turn = (k % 3 - 1) * 0.22f;
+            var u = new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn));
+            var v = new Vector3(-MathF.Sin(turn), 0, MathF.Cos(turn)) * 0.42f;
+            var neck = High - 120;
+            HotelKit.Rod(m, new Vector3(x, High + 26, z), new Vector3(x, neck + 26, z), 8, ClubBrassF, 4);
+            HotelKit.Rod(m, new Vector3(x, neck + 16, z) - u * 112, new Vector3(x, neck + 16, z) + u * 112, 14, DressWoodF, 4);
+            var f = CostumeF[k];
+            HotelKit.Lathe(m, new Vector3(x, neck, z), -Vector3.UnitY, u, v, dress, 8, b => b is 4 or 8 ? DressGiltF : f);
+            for (var q = 0; q < 5; q++)
+            {
+                var a = q * 1.3f + k;
+                var down = 200 + q * 110f;
+                var r = down < 300 ? 100 : down < 430 ? 80 : 80 + (down - 430) * 0.3f;
+                m.Sphere(m.P(0, new Vector3(x, neck - down, z) + u * (MathF.Cos(a) * r * 0.8f) + Vector3.Normalize(v) * (r * 0.42f + 6)), 12, k == 2 ? 111 : 15);
+            }
         }
-        // a feather boa thrown over the bar
-        for (var k = 0; k < 8; k++) m.Ball(0, new Vector3(-W + 100 + k * 90, High - 30 - (k % 2) * 30, 50), 45, colours[1] + 3);
+        // a pink feather boa slung over the bar, its loop hanging
+        for (var k = 0; k < 16; k++)
+        {
+            var t = k / 15f;
+            m.Sphere(m.P(0, new Vector3(-W + 80 + t * 560, High - 20 - 200 * MathF.Sin(MathF.PI * t), 50)), 42, k % 2 == 0 ? 79 : 78);
+        }
         return m.ToBody(header);
     }
 
     public static Body BuildFoldingScreen(byte[] header)
     {
-        var m = new CarMesh("the folding screen", new[] { -1 });
-        m.Light = 0.8f;
+        var m = new CarMesh("the folding screen", new[] { -1 }) { Limit = 1100 };
         const float Panel = 520, High = 1600, Zig = 160;
-        // three panels zig-zag along x: each a gilt frame round red velvet, both faces
+        // three panels zig-zag along x: each padded red velvet, deep-buttoned, between gilt rails; turned gilt posts at the hinges with
+        // finials; a pink silk robe thrown over its top, a black stocking hung on it
         var xs = new[] { -1.5f * Panel, -0.5f * Panel, 0.5f * Panel, 1.5f * Panel };
         var zs = new[] { 0f, Zig, 0f, Zig };
         for (var k = 0; k < 3; k++)
         {
-            Vector3 A(float y) => new(xs[k], y, zs[k]); Vector3 B(float y) => new(xs[k + 1], y, zs[k + 1]);
-            m.Plate(0, Velvet, A(80), B(80), B(High - 60), A(High - 60));
-            m.Strut(0, A(0), A(High), 40, Frame);
-            m.Rod(0, A(High), B(High), Frame);
-            m.Rod(0, A(60), B(60), Frame);
+            var a = new Vector3(xs[k], 0, zs[k]);
+            var b = new Vector3(xs[k + 1], 0, zs[k + 1]);
+            var d = Vector3.Normalize(b - a);
+            var len = (b - a).Length();
+            var kk = k;
+            ClubPlace(m, (a + b) / 2, new Vector3(-d.Z, 0, d.X), () =>
+            {
+                HotelKit.Cushion(m, new Vector3(0, 810, 0), new Vector3(len / 2 - 44, 640, 30), 8, ClubVelvetF, 12, 5);
+                for (var row = 0; row < 5; row++)
+                    for (var col = 0; col < 3 - row % 2; col++)
+                        m.Sphere(m.P(0, new Vector3((col - (2 - row % 2) / 2f) * len / 3.4f, 330 + row * 240, 34)), 12, 65);
+                HotelKit.Rod(m, new Vector3(-len / 2, 140, 0), new Vector3(len / 2, 140, 0), 24, DressGiltF);
+                HotelKit.Rod(m, new Vector3(-len / 2, High - 100, 0), new Vector3(len / 2, High - 100, 0), 24, DressGiltF);
+                if (kk == 0)
+                {
+                    var silk = new Finish(89, 0.7f);
+                    HotelKit.Rod(m, new Vector3(-150, High - 66, 0), new Vector3(130, High - 66, 0), 36, silk);
+                    HotelKit.Drape(m, new Vector3(-150, High - 66, 34), new Vector3(130, High - 66, 34), 460, 3, 30, Vector3.UnitZ, silk, new[] { 1f, 0.94f, 0.86f });
+                    HotelKit.Drape(m, new Vector3(130, High - 66, -34), new Vector3(-150, High - 66, -34), 320, 3, 30, -Vector3.UnitZ, silk, new[] { 1f, 0.94f });
+                }
+                if (kk == 2)
+                {
+                    var nylon = new Finish(48, 0.5f);
+                    HotelKit.Rod(m, new Vector3(-40, High - 70, 32), new Vector3(-10, High - 560, 40), 17, nylon, 4);
+                    HotelKit.Rod(m, new Vector3(-10, High - 560, 40), new Vector3(60, High - 610, 44), 19, nylon, 4);
+                }
+            });
         }
-        m.Strut(0, new Vector3(xs[3], 0, zs[3]), new Vector3(xs[3], High, zs[3]), 40, Frame);
-        // a stocking and a slip thrown over its top
-        m.Plate(0, CostumeColours[5], new Vector3(xs[1] - 60, High, zs[1]), new Vector3(xs[1] + 140, High, zs[1] + 20), new Vector3(xs[1] + 120, High - 380, zs[1] + 30), new Vector3(xs[1] - 40, High - 420, zs[1] + 10));
-        m.Plate(0, CostumeColours[0], new Vector3(xs[2] - 120, High, zs[2]), new Vector3(xs[2] + 40, High, zs[2] - 10), new Vector3(xs[2] + 20, High - 300, zs[2] - 20), new Vector3(xs[2] - 100, High - 280, zs[2]));
+        for (var k = 0; k < 4; k++) HotelKit.Post(m, new Vector3(xs[k], 0, zs[k]), High - 60, 22, 1, DressGiltF);
         return m.ToBody(header);
     }
 
     public static Body BuildLockers(byte[] header)
     {
-        var m = new CarMesh("the lockers", new[] { -1 });
-        m.Light = 0.75f;
+        var m = new CarMesh("the lockers", new[] { -1 }) { Limit = 1100 };
         const float Each = 400, High = 1800, D = 220;
         var w = 2 * Each;
-        // the cabinet, its top a shade lighter
-        m.Box(0, new Vector3(0, High / 2, 0), new Vector3(2 * w, High, 2 * D), LockerDark, LockerSteel + 2);
-        // four doors on its front, each with vents and a handle, a name plate
+        // painted steel: a recessed plinth, the sides, a bevelled top; four doors filling its front, each a raised panel with louvres at
+        // its head, a chrome handle, a brass-framed name card -- one locked with a padlock
+        HotelKit.HardBox(m, new Vector3(0, 40, -20), new Vector3(2 * w - 40, 80, 2 * D - 60), new Finish(48, 0.5f));
+        foreach (var s in new[] { -1f, 1f }) HotelKit.HardBox(m, new Vector3(s * (w - 15), High / 2, -12), new Vector3(30, High - 40, 2 * D - 24), DressSteelF);
+        HotelKit.BevelBox(m, new Vector3(0, High - 25, 0), new Vector3(2 * w + 20, 50, 2 * D), 14, DressSteelF, DressSteelTopF);
+        const float DoorLow = 80, DoorHigh = High - 50, Face = D - 24;
         for (var k = 0; k < 4; k++)
         {
-            var x = -w + Each / 2 + k * Each;
-            m.Box(0, new Vector3(x, High / 2, D + 6), new Vector3(Each - 30, High - 60, 12), LockerSteel, LockerSteel);
-            for (var v = 0; v < 4; v++) m.Box(0, new Vector3(x, High - 220 - v * 50, D + 14), new Vector3(Each - 140, 14, 6), LockerDark, LockerDark);
-            m.Box(0, new Vector3(x + Each / 2 - 70, High / 2, D + 20), new Vector3(24, 110, 16), Frame, Frame);
-            m.Box(0, new Vector3(x, High - 110, D + 14), new Vector3(150, 50, 6), CostumeColours[5], CostumeColours[5]);
+            var x = -w + 30 + (k + 0.5f) * (2 * w - 60) / 4;
+            var hw = (2 * w - 60) / 8;
+            ClubRaised(m, new Vector3(x, (DoorLow + DoorHigh) / 2, Face), hw - 3, (DoorHigh - DoorLow) / 2 - 3, 14, 10, DressSteelF);
+            for (var v = 0; v < 5; v++)
+            {
+                var y = DoorHigh - 200 - v * 46;
+                var z = Face + 14;
+                HotelKit.Unlit(m, 48, Vector3.UnitZ, new Vector3(x - hw + 60, y - 12, z + 1), new Vector3(x + hw - 60, y - 12, z + 1), new Vector3(x + hw - 60, y + 10, z + 1), new Vector3(x - hw + 60, y + 10, z + 1));
+                HotelKit.Face(m, DressSteelTopF, new Vector3(0, 1, 1.2f), new Vector3(x - hw + 60, y + 10, z + 1), new Vector3(x + hw - 60, y + 10, z + 1), new Vector3(x + hw - 60, y + 22, z + 14), new Vector3(x - hw + 60, y + 22, z + 14));
+            }
+            HotelKit.Rod(m, new Vector3(x + hw - 60, 840, Face + 34), new Vector3(x + hw - 60, 990, Face + 34), 13, DressChromeF);
+            ClubFrame(m, new Vector3(x, DoorHigh - 110, Face + 17), 70, 26, new[] { (0f, 0f), (0f, 8f), (10f, 8f), (12f, 0f) }, ClubBrassF, new Finish(41, 0.6f));
+            if (k == 2)
+            {
+                HotelKit.BevelBox(m, new Vector3(x + hw - 60, 720, Face + 40), new Vector3(70, 80, 30), 8, ClubBrassF);
+                HotelKit.Lathe(m, new Vector3(x + hw - 60, 760, Face + 40), Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, new[] { (0f, 0f), (26f, 0f), (26f, 30f), (16f, 52f), (0f, 60f) }, 6, _ => DressChromeF);
+            }
         }
         return m.ToBody(header);
     }

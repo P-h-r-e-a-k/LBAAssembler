@@ -28,13 +28,16 @@ internal static class HotelPreview
         return 0;
     }
 
-    internal static void Draw(Body body, (byte R, byte G, byte B)[] palette, string path)
+    // (scale: pixels a unit; betas: the turns drawn side by side; keep: only the polygons whose middle it keeps -- a close look at a part)
+    internal static void Draw(Body body, (byte R, byte G, byte B)[] palette, string path, float scale = 4 * 24f / 512, int[]? betas = null, Func<Vector3, bool>? keep = null)
     {
-        const float Scale = 4 * 24f / 512;
+        var Scale = scale;
         var world = body.World();
         var normals = body.VertexNormals();
         var light = Vector3.Normalize(new Vector3(-0.3f, 1f, 0.6f));
-        var views = new[] { 0, 1024, 2048, 3072 };
+        var views = betas ?? new[] { 0, 1024, 2048, 3072 };
+        var kept = keep is null ? body.Faces : body.Faces.Where(f => keep(f.Points.Aggregate(Vector3.Zero, (s, i) => s + world[i]) / f.Points.Length)).ToList();
+        var used = keep is null ? null : kept.SelectMany(f => f.Points).Distinct().ToArray();
         // each view's picture side by side
         var pts = views.Select(beta =>
         {
@@ -51,7 +54,7 @@ internal static class HotelPreview
         }).ToArray();
         (float X, float Y) Screen(Vector3 v) => (Scale * (v.X - v.Z), Scale * (0.5f * (v.X + v.Z)) - Scale * 1.25f * v.Y);
         float Depth(Vector3 v) => (v.X + v.Z) * 0.615f + v.Y * 0.492f;
-        var bounds = pts.Select(p => p.Select(Screen).ToArray()).Select(p => (X0: p.Min(q => q.X), X1: p.Max(q => q.X), Y0: p.Min(q => q.Y), Y1: p.Max(q => q.Y))).ToArray();
+        var bounds = pts.Select(p => (used is null ? p : used.Select(i => p[i]).ToArray()).Select(Screen).ToArray()).Select(p => (X0: p.Min(q => q.X), X1: p.Max(q => q.X), Y0: p.Min(q => q.Y), Y1: p.Max(q => q.Y))).ToArray();
         var cellW = (int)bounds.Max(b => b.X1 - b.X0) + 20;
         var height = (int)bounds.Max(b => b.Y1 - b.Y0) + 20;
         var width = cellW * views.Length;
@@ -64,7 +67,7 @@ internal static class HotelPreview
             var p = pts[v];
             var ox = v * cellW + 10 - bounds[v].X0; var oy = 10 - bounds[v].Y0;
             float Steps(int i) => body.Lit ? Math.Max(0, Vector3.Dot(rotNormals[v][i], light)) * 9.4f * (scales is { } ls && i < ls.Length ? ls[i] : 1) : 0;
-            foreach (var f in body.Faces)
+            foreach (var f in kept)
             {
                 var unlit = f.Material == 0;
                 var seeThrough = f.Material == 2;
@@ -109,7 +112,24 @@ internal static class HotelPreview
                         }
                 }
             }
-            foreach (var l in body.Lines)
+            // (the spheres: a disc each, in its colour, over what is behind it)
+            foreach (var sp in keep is null ? body.Spheres : new())
+            {
+                var (sx, sy) = Screen(p[sp.Point]);
+                sx += ox; sy += oy;
+                var rr = sp.Radius * Scale * 1.1f;
+                var sd = Depth(p[sp.Point]);
+                for (var y = (int)(sy - rr); y <= (int)(sy + rr); y++)
+                    for (var x = (int)(sx - rr); x <= (int)(sx + rr); x++)
+                    {
+                        if (x < 0 || y < 0 || x >= width || y >= height || (x - sx) * (x - sx) + (y - sy) * (y - sy) > rr * rr) continue;
+                        var k = y * width + x;
+                        if (sd < depth[k]) continue;
+                        var (r, g, bb) = palette[sp.Colour];
+                        px[k * 4] = bb; px[k * 4 + 1] = g; px[k * 4 + 2] = r;
+                    }
+            }
+            foreach (var l in keep is null ? body.Lines : new())
             {
                 var (ax, ay) = Screen(p[l.A]); var (bx, by) = Screen(p[l.B]);
                 var steps = (int)MathF.Max(MathF.Abs(bx - ax), MathF.Abs(by - ay)) + 1;
