@@ -18,7 +18,7 @@ internal sealed class ParkDesign
     public const int CubeX0 = 8, CubeZ0 = 8;
     // the floor, the trenches' lava under it, the upper tier (5.4 m up: the mine's second room's plateaus over its pit), the vert ramp's
     // coping (4 m), the spine's crest, the bowl's depth
-    public const double Floor = 2048, LavaDrop = 512, Upper = Floor + 3840, Vert = 2840, Spine = 1400, BowlDepth = 1800;
+    public const double Floor = 2048, LavaDrop = 512, Upper = Floor + 3840, Vert = 2840, BowlDepth = 1800;
     // the rock: the north and west cliffs' top, the south and east rim's
     public const double CliffTop = Upper + 2600, RimTop = Floor + 1400;
 
@@ -48,7 +48,7 @@ internal sealed class ParkDesign
         TempleSteps = (32, 9, 42, 20), Plaza = (28, 21, 54, 34), LavaMoat = (26, 36, 56, 39), RailGarden = (28, 41, 56, 55),
         LongBank = (8, 14, 12, 54), Ledges = (13, 18, 24, 34), Office = (13, 40, 25, 55), Junction = (56, 22, 72, 40),
         Deck = (66, 5, 84, 20), DeckSouth = (74, 20, 84, 33), BigWall = (84, 6, 90, 33), VertRamp = (92, 7, 120, 25),
-        SpineArea = (92, 27, 120, 31), LavaChannel = (74, 41, 122, 44), PitPlaza = (74, 33, 90, 40), TimberLine = (74, 46, 92, 57),
+        SpineArea = (104, 28, 108, 39), LavaChannel = (74, 41, 122, 44), PitPlaza = (74, 33, 90, 40), TimberLine = (74, 46, 92, 57),
         NorthLedge = (6, 3, 84, 6);
     // the Deck's roll-in (11, 2026-12-03): off the Deck's south edge at its west end, south down into the junction plaza (both in the east
     // cube: a model is drawn in its own cube's scene only) -- a rounded lip RollInLip round, a straight slope at RollInAngle, a curved foot
@@ -76,6 +76,15 @@ internal sealed class ParkDesign
     // (the places along it where the lip ends and the foot begins: the model's rows and the engine's banks keep to them)
     public static double RollInSlopeFrom => RollInLipRun;
     public static double RollInSlopeTo => RollInLipRun + RollInSlopeRun;
+
+    // the spine (14, 2026-12-03): two mini quarter-pipes back to back along SpineArea's middle (north-south, across the Pit's way from
+    // the pit plaza: a run-up of 30 cells to it -- along the vert ramp it had 5, between the ramp's deck and the lava channel), each a
+    // circle of SpineRadius (its 2 cells) stopped short of upright at SpineLip degrees so their copings meet at the crest -- Spine over the
+    // floor (1.24 m), Dc apart; a board up one side at speed flies over the crest onto the other (ParkModels.Spine). (It was the ground's
+    // own hump, 2 m: too steep to ride)
+    public const double SpineRadius = 1024, SpineLip = 82;
+    public static readonly double Spine = SpineRadius * (1 - Math.Cos(SpineLip * Math.PI / 180)), SpineDc = SpineRadius * (1 - Math.Sin(SpineLip * Math.PI / 180));
+    public static double SpineCrest => (SpineArea.X0 + SpineArea.X1) / 2;
 
     // the kidney bowl: two ellipses (cells: centre, half axes)
     public static readonly (double Cx, double Cz, double Rx, double Rz)[] Bowl = { (103, 52, 7, 6), (112, 54, 6, 5) };
@@ -188,10 +197,15 @@ internal sealed class ParkDesign
             }
             return Floor - UnderFlat;
         }
-        if (In((VertRamp.X0, VertRamp.Z0 - 2, VertRamp.X1, VertRamp.Z0), x, z) || In((VertRamp.X0, VertRamp.Z1, VertRamp.X1, VertRamp.Z1 + 1.5), x, z))
+        // (its north deck the ground's too, against the north ledge; under its south deck the floor -- the ground's slope from a raised
+        // deck down to the floor lay behind the deck's back panel, but the renderer orders the wall by its origin and drew that slope over
+        // the panel in lilac points, seen across the Pit, 2026-12-03; a board on that deck rides the skate engine's own)
+        if (In((VertRamp.X0, VertRamp.Z0 - 2, VertRamp.X1, VertRamp.Z0), x, z))
             return Floor + Vert;
-        // the spine: up to its crest in the middle and down again
-        if (In(SpineArea, x, z)) { var mid = (SpineArea.Z0 + SpineArea.Z1) / 2; return Floor + Spine * Smooth(1 - Math.Abs(z - mid) / (mid - SpineArea.Z0)); }
+        // the spine: the ground under its model -- a straight line from the crest down to a cell out stays under the curves (a chord of
+        // the convex circle lies over it: the crest's point only 600 up, the next a little under the floor), none past its ends
+        if (x > SpineArea.X0 && x < SpineArea.X1 && z > SpineArea.Z0 && z < SpineArea.Z1)
+            return Floor + (Math.Abs(x - SpineCrest) < 0.5 ? 600 : -UnderFlat);
         // the trenches of lava: their sides 45 degrees over a cell (a board rides out, with the heat it took: ParkModels.LavaGaps -- a step
         // up out of them threw it off at speed, and steeper they are a wall it can't climb out of), their bottom flat
         if (InTrench(LavaMoat, x, z) || InTrench(LavaChannel, x, z)) return Floor - LavaDrop;

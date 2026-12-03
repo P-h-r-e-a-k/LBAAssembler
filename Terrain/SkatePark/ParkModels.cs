@@ -108,7 +108,94 @@ internal static class ParkModels
         TempleSteps(place, steel, pieces, lines, log);
         LongBankWall(place, steel, pieces, lines, log);
         LavaGaps(lines, log);
+        Spine(place, steel, pieces, lines, log);
         return new Built(pieces, lines, log);
+    }
+
+    // ---- the spine (ParkDesign.SpineArea, the Pit): two mini quarter-pipes back to back, north-south, the west one facing west (the pit
+    // plaza's way in), the east one east, their copings meeting at the crest under one steel pipe. Two segments along its 11 cells (turned:
+    // their x the world's -z, their z the world's x), the ends closed by side panels. The skate engine: a quarter each side (stopped short
+    // of upright: up one at speed, off its lip and over the crest onto the other), each with the crest between the copings as its deck,
+    // and the crest a coping to grind.
+    private const int SpineFacets = 14, SpineSegments = 2;
+    private static void Spine(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    {
+        var a = ParkDesign.SpineArea;
+        float z0 = (float)(a.Z0 * 512), z1 = (float)(a.Z1 * 512), crest = (float)((ParkDesign.SpineCrest - 64) * 512), floor = (float)ParkDesign.Floor;
+        var length = (z1 - z0) / SpineSegments;
+        var bodies = new Dictionary<int, Body>();
+        Body Part(int caps) => bodies.TryGetValue(caps, out var b) ? b : bodies[caps] = SpineSegment(place, steel, caps, length);
+        // (beta 1024: a segment's -x end the world's south, its +x the north)
+        for (var i = 0; i < SpineSegments; i++)
+            pieces.Add(Place($"the spine, segment {i + 1}", Part((i == SpineSegments - 1 ? 1 : 0) | (i == 0 ? 2 : 0)), crest, floor, z0 + length * (i + 0.5f), 1024));
+        float top = floor + (float)ParkDesign.Spine, dc = (float)ParkDesign.SpineDc, r = (float)ParkDesign.SpineRadius, vert = (float)ParkDesign.Spine - r;
+        lines.Add($"skate_scene={ParkIsland.East}");
+        lines.Add($"skate_quarter={crest - dc:0.#} {(z0 + z1) / 2:0} {top:0} {z1 - z0:0} 3072 {r:0} {vert:0.#} {2 * dc + 1:0.#}");
+        lines.Add($"skate_quarter={crest + dc:0.#} {(z0 + z1) / 2:0} {top:0} {z1 - z0:0} 1024 {r:0} {vert:0.#} {2 * dc + 1:0.#}");
+        lines.Add($"skate_rail={crest:0} {top:0} {z0:0} {crest:0} {top:0} {z1:0} 2");
+        log.Add($"the spine: {SpineSegments} segments ({string.Join(", ", bodies.Values.Select(b => $"{b.Vertices.Count} points, {b.Faces.Count} faces"))}), its crest {ParkDesign.Spine:0} " +
+                $"over the floor at x {crest:0} (two circles of {r:0} to {ParkDesign.SpineLip} degrees, their copings {2 * dc:0} apart), z {z0:0} to {z1:0}");
+    }
+
+    // One segment of the spine, its own frame: x along it (-length/2 .. +length/2), y up from the floor, z across from the crest (0) --
+    // one wall's circle to z -SpineRadius, the other's to +SpineRadius. `caps`: side panels at its -x end (1), its +x end (2).
+    private static Body SpineSegment(Dictionary<Tex, (int X, int Y)> place, int steel, int caps, float length)
+    {
+        var m = new Mesh(place);
+        float h = length / 2, R = (float)ParkDesign.SpineRadius, top = (float)ParkDesign.Spine, lip = (float)(ParkDesign.SpineLip * Math.PI / 180);
+        // the profile across, north foot to south foot: round the north circle to its lip, over the crest, down the south one -- v its length
+        var profile = new List<(float Z, float Y, Vector3 N, float S)>();
+        for (var k = 0; k <= SpineFacets; k++)
+        {
+            var t = lip * k / SpineFacets;
+            profile.Add((-(R - R * MathF.Sin(t)), R - R * MathF.Cos(t), new Vector3(0, MathF.Cos(t), -MathF.Sin(t)), R * t));
+        }
+        var arc = R * lip;
+        for (var k = SpineFacets; k >= 0; k--)
+        {
+            var t = lip * k / SpineFacets;
+            profile.Add((R - R * MathF.Sin(t), R - R * MathF.Cos(t), new Vector3(0, MathF.Cos(t), MathF.Sin(t)), 2 * arc + 2 * (R - R * MathF.Sin(lip)) - R * t));
+        }
+        var pieces = (int)MathF.Ceiling(length / WallPiece);
+        var rows = Enumerable.Range(0, pieces + 1).Select(i => profile.Select(p => m.P(new Vector3(-h + length * i / pieces, p.Y, p.Z))).ToArray()).ToArray();
+        for (var i = 0; i < pieces; i++)
+        {
+            float u0 = length * i / pieces, u1 = length * (i + 1) / pieces;
+            for (var k = 0; k + 1 < profile.Count; k++)
+            {
+                // (the crest's strip between the two lips: flat, up)
+                var n = k == SpineFacets ? Vector3.UnitY : Vector3.Normalize(profile[k].N + profile[k + 1].N);
+                m.Textured(new[] { rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k], rows[i][k] },
+                    new[] { (u0, profile[k + 1].S), (u1, profile[k + 1].S), (u1, profile[k].S), (u0, profile[k].S) }, Tex.Smooth, n);
+            }
+        }
+        // the coping: one steel pipe over the crest, along its length
+        {
+            float cy = top + CopingRadius * 0.3f;
+            var ca = new int[CopingSides]; var cb = new int[CopingSides];
+            for (var k = 0; k < CopingSides; k++)
+            {
+                var t = MathF.PI * 2 * k / CopingSides;
+                ca[k] = m.P(new(-h, cy + CopingRadius * MathF.Sin(t), CopingRadius * MathF.Cos(t)));
+                cb[k] = m.P(new(h, cy + CopingRadius * MathF.Sin(t), CopingRadius * MathF.Cos(t)));
+            }
+            for (var k = 0; k < CopingSides; k++)
+            {
+                int k1 = (k + 1) % CopingSides;
+                var t = MathF.PI * 2 * (k + 0.5f) / CopingSides;
+                m.Plain(new[] { ca[k], cb[k], cb[k1], ca[k1] }, steel, new Vector3(0, MathF.Sin(t), MathF.Cos(t)));
+            }
+        }
+        // the side panels: the profile filled down to the floor (a fan from the floor under the crest), their own points (a sharp edge)
+        foreach (var (bit, x, n) in new[] { (1, -h, -Vector3.UnitX), (2, h, Vector3.UnitX) })
+        {
+            if ((caps & bit) == 0) continue;
+            var hub = m.P(new(x, 0, 0));
+            var ids = profile.Select(p => m.P(new(x, p.Y, p.Z))).ToArray();
+            for (var k = 0; k + 1 < ids.Length; k++)
+                m.Textured(new[] { hub, ids[k], ids[k + 1] }, new[] { (R, 0f), (profile[k].Z + R, profile[k].Y), (profile[k + 1].Z + R, profile[k + 1].Y) }, Tex.Panel, n);
+        }
+        return m.Body();
     }
 
     // ---- the lava gaps: the street side's moat and the Pit's channel (ParkDesign.LavaMoat, LavaChannel), to ollie or air over. Dropped
