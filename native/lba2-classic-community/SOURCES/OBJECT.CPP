@@ -4691,6 +4691,19 @@ void DoDir(U8 numobj) {
         if (ptrobj->GenAnim == GEN_ANIM_ARRIMAGE
                                    OR ptrobj->WorkFlags &
             SKATING) {
+            /* Upstream #748 (our PR #893, ported by hand): coming down to its float
+               height, the Super Jetpack -- LBRA's hoverboard off Twinsun -- turns as it
+               does flying level. Its descent anim is ANIM_MASTER_ROT, which the turn
+               below defers to, but it turns the hero nowhere: so the turn is made here
+               whatever that flag says. ManualRealAngle sets the speed and, the flag
+               being set, restarts the move, so each frame turns by one frame's worth. */
+            if (ptrobj->GenAnim == GEN_ANIM_ARRIMAGE) {
+                if (Input & (I_LEFT | I_RIGHT)) {
+                    ptrobj->Obj.Beta += GetDeltaMove(&ptrobj->BoundAngle.Move);
+                    ptrobj->Obj.Beta &= 4095;
+                }
+                ManualRealAngle(ptrobj);
+            }
             return;
         }
 
