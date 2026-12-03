@@ -13,7 +13,7 @@ namespace LBAAssembler.Terrain.SkatePark;
 //   - The vert ramp (ParkDesign.VertRamp, the Pit's east side, its axis east-west): two quarter-pipes facing each other across its flat,
 //     each a circle of VertRadius up from the floor to vertical, VertStraight upright to its coping (ParkDesign.Vert over the floor in all),
 //     a deck DeckDepth deep behind each; four segments of a wall along its length, the ends closed by side panels.
-internal static class ParkModels
+internal static partial class ParkModels
 {
     // the walls' circle and their upright part over it (together ParkDesign.Vert), the decks behind them, a segment's length (4 make
     // the ramp's 28 cells), the facets round the circle (one every 0.1 m), the coping's radius and sides
@@ -172,7 +172,9 @@ internal static class ParkModels
         Street(place, steel, pieces, lines, log);
         KidneyBowl(place, steel, pieces, lines, log);
         TimberLine(place, steel, pieces, lines, log);
-        MineTrack(place, steel, SnowColour.Nearest(palette, 88, 60, 38), ParkDesign.Build(), pieces, lines, log);
+        var design = ParkDesign.Build();
+        MineTrack(place, steel, SnowColour.Nearest(palette, 88, 60, 38), design, pieces, lines, log);
+        ParkProps(place, palette, design, pieces, log);
         return new Built(pieces, lines, log);
     }
 
