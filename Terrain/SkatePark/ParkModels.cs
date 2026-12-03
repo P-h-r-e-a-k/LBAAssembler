@@ -110,7 +110,157 @@ internal static class ParkModels
         LavaGaps(lines, log);
         Spine(place, steel, pieces, lines, log);
         Street(place, steel, pieces, lines, log);
+        KidneyBowl(place, steel, pieces, lines, log);
         return new Built(pieces, lines, log);
+    }
+
+    // ---- the kidney bowl (ParkDesign.Bowl, the Pit): two round bowls overlapping. Each in four quarters (a body's points), its centre the
+    // quarter's origin: round its rim a short upright, the wall's circle down to the flat bottom (smooth: the rows shared), the bottom to
+    // the middle; a steel pool coping round the rim, a flat concrete deck BowlDeck cells out. Where the other bowl is deeper a point goes
+    // down onto the other's surface (the two walls meet in a hip at the waist) and a face all on the other's is left to the other; the
+    // coping and the deck stop at the other's rim. The skate engine: a bowl each (the deeper the ground where they overlap: RACESKATE.CPP),
+    // a disc of floor under each deck (the ground is sunk there), the coping in straight pieces to grind.
+    private const int BowlArcFacets = 8, BowlDeckRows = 2;
+    private const float BowlFacet = 640, BowlCopingRadius = 40;
+    private static void KidneyBowl(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    {
+        float floor = (float)ParkDesign.Floor, depth = (float)ParkDesign.BowlDepth, wall = (float)ParkDesign.BowlWall, deck = (float)(ParkDesign.BowlDeck * 512);
+        var bowls = ParkDesign.Bowl.Select(b => (C: new Vector2((float)((b.Cx - 64) * 512), (float)(b.Cz * 512)), Rim: (float)(b.Rx * 512))).ToArray();
+        // (a bowl's surface `d` in from its rim, over the floor: the top of its wall's circle at the rim -- its upright part above that --
+        // down to the bottom)
+        float Profile(float d) => d >= wall ? -depth : -depth + wall - MathF.Sqrt(MathF.Max(0, wall * wall - (wall - d) * (wall - d)));
+        // (the deepest other bowl's surface at a point, if it is in one)
+        float? Other(int self, Vector2 p)
+        {
+            float? best = null;
+            for (var j = 0; j < bowls.Length; j++)
+            {
+                if (j == self) continue;
+                var d = bowls[j].Rim - Vector2.Distance(p, bowls[j].C);
+                if (d <= 1) continue;
+                var y = Profile(d);
+                if (best is null || y < best) best = y;
+            }
+            return best;
+        }
+        lines.Add($"skate_scene={ParkIsland.East}");
+        var counts = new List<string>();
+        for (var i = 0; i < bowls.Length; i++)
+        {
+            var (c, rim) = bowls[i];
+            var n = (int)MathF.Ceiling(MathF.Tau * rim / BowlFacet / 4) * 4;
+            // the profile in from the rim: (d, y over the floor, its way in (cos) and up (sin) for the normal, its length so far)
+            var prof = new List<(float D, float Y, float In, float Up, float S)> { (0, 0, 1, 0, 0), (0, -(depth - wall), 1, 0, depth - wall) };
+            for (var k = 0; k <= BowlArcFacets; k++)
+            {
+                var phi = MathF.PI / 2 * k / BowlArcFacets;
+                prof.Add((wall - wall * MathF.Cos(phi), -depth + wall - wall * MathF.Sin(phi), MathF.Cos(phi), MathF.Sin(phi), depth - wall + wall * phi));
+            }
+            var bottomS = depth - wall + wall * MathF.PI / 2;
+            prof.Add((wall + (rim - wall) / 2, -depth, 0, 1, bottomS + (rim - wall) / 2));
+            for (var qd = 0; qd < 4; qd++)
+            {
+                var m = new Mesh(place);
+                int k0 = qd * n / 4, cols = n / 4;
+                Vector2 Dir(int k) { var t = MathF.Tau * k / n; return new Vector2(MathF.Sin(t), MathF.Cos(t)); }
+                // the wall and the bottom: a point each row and column, down onto the other bowl where it is deeper
+                var ids = new int[prof.Count, cols + 1];
+                var down = new bool[prof.Count, cols + 1];
+                for (var r = 0; r < prof.Count; r++)
+                    for (var k = 0; k <= cols; k++)
+                    {
+                        var dir = Dir(k0 + k);
+                        var local = dir * (rim - prof[r].D);
+                        var y = prof[r].Y;
+                        var o = Other(i, c + local);
+                        if (o is float oy && oy < y - 1) { y = oy; down[r, k] = true; }
+                        ids[r, k] = m.P(new Vector3(local.X, y, local.Y));
+                    }
+                var centre = m.P(new Vector3(0, -depth, 0));
+                var centreDown = Other(i, c) is float cy && cy < -depth - 1;
+                for (var r = 0; r + 1 < prof.Count; r++)
+                    for (var k = 0; k < cols; k++)
+                    {
+                        if (down[r, k] && down[r, k + 1] && down[r + 1, k] && down[r + 1, k + 1]) continue;
+                        // (its normal: in and up at the face's middle -- the upright top and the bottom a crease from the circle)
+                        var mid = Dir(k0 + k) + Dir(k0 + k + 1);
+                        var inward = -Vector2.Normalize(mid);
+                        float ni = (prof[r].In + prof[r + 1].In) / 2, nu = (prof[r].Up + prof[r + 1].Up) / 2;
+                        if (r == 1) { ni = 1; nu = 0; }
+                        var nrm = Vector3.Normalize(new Vector3(inward.X * ni, nu, inward.Y * ni));
+                        float u0 = rim * MathF.Tau * (k0 + k) / n, u1 = rim * MathF.Tau * (k0 + k + 1) / n;
+                        // (rows 1 and 2 are the same place, the upright's foot and the circle's top: no face between them)
+                        if (r == 1) continue;
+                        m.Textured(new[] { ids[r, k], ids[r, k + 1], ids[r + 1, k + 1], ids[r + 1, k] },
+                            new[] { (u0, prof[r].S), (u1, prof[r].S), (u1, prof[r + 1].S), (u0, prof[r + 1].S) }, Tex.Smooth, nrm);
+                    }
+                for (var k = 0; k < cols; k++)
+                {
+                    var last = prof.Count - 1;
+                    if (down[last, k] && down[last, k + 1] && centreDown) continue;
+                    float u0 = rim * MathF.Tau * (k0 + k) / n, u1 = rim * MathF.Tau * (k0 + k + 1) / n;
+                    m.Textured(new[] { ids[last, k], ids[last, k + 1], centre }, new[] { (u0, prof[last].S), (u1, prof[last].S), ((u0 + u1) / 2, prof[last].S + (rim - wall) / 2) }, Tex.Smooth, Vector3.UnitY);
+                }
+                // the coping: round the rim, broken where it runs into the other bowl
+                var run = new List<Vector3>();
+                void Flush() { if (run.Count >= 2) Tube(m, run.ToList(), BowlCopingRadius, 6, steel); run.Clear(); }
+                for (var k = 0; k <= cols; k++)
+                {
+                    var p = Dir(k0 + k) * (rim + 10);
+                    if (Inside(i, c + p, BowlCopingRadius + 20)) { Flush(); continue; }
+                    run.Add(new Vector3(p.X, 16, p.Y));
+                }
+                Flush();
+                // the deck: flat, from the rim out, its pieces nearer this bowl's rim than another's and clear of the other's inside
+                var ring = new int[BowlDeckRows + 1, cols + 1];
+                for (var r = 0; r <= BowlDeckRows; r++)
+                    for (var k = 0; k <= cols; k++)
+                    {
+                        var p = Dir(k0 + k) * (rim + deck * r / BowlDeckRows);
+                        ring[r, k] = m.P(new Vector3(p.X, 0, p.Y));
+                    }
+                for (var r = 0; r < BowlDeckRows; r++)
+                    for (var k = 0; k < cols; k++)
+                    {
+                        var corners = new[] { (r, k), (r, k + 1), (r + 1, k + 1), (r + 1, k) }.Select(rk => c + Dir(k0 + rk.Item2) * (rim + deck * rk.Item1 / BowlDeckRows)).ToArray();
+                        if (corners.Any(p => Inside(i, p, 20))) continue;
+                        var middle = corners.Aggregate(Vector2.Zero, (a, b) => a + b) / 4;
+                        var mine = Vector2.Distance(middle, c) - rim;
+                        if (Enumerable.Range(0, bowls.Length).Any(j => j != i && Vector2.Distance(middle, bowls[j].C) - bowls[j].Rim < mine)) continue;
+                        var pts = new[] { ring[r, k], ring[r, k + 1], ring[r + 1, k + 1], ring[r + 1, k] };
+                        var cuv = corners.Select(p => (p.X, p.Y)).ToArray();
+                        m.Textured(pts, cuv, Tex.Panel, Vector3.UnitY);
+                        // (its outer edge a skirt down to the ground, UnderFlat under it)
+                        if (r == BowlDeckRows - 1)
+                        {
+                            Vector3 a = m.Points[ring[r + 1, k]], b = m.Points[ring[r + 1, k + 1]];
+                            var skirt = new[] { m.P(a), m.P(b), m.P(b - new Vector3(0, (float)ParkDesign.UnderFlat, 0)), m.P(a - new Vector3(0, (float)ParkDesign.UnderFlat, 0)) };
+                            var outward = Vector3.Normalize(new Vector3(a.X + b.X, 0, a.Z + b.Z));
+                            var len = Vector3.Distance(a, b);
+                            m.Textured(skirt, new[] { (0f, 0f), (len, 0f), (len, (float)ParkDesign.UnderFlat), (0f, (float)ParkDesign.UnderFlat) }, Tex.Panel, outward);
+                        }
+                    }
+                var body = m.Body();
+                pieces.Add(Place($"the kidney bowl's {(i == 0 ? "big" : "small")} bowl, quarter {qd + 1}", body, c.X, floor, c.Y, 0));
+                counts.Add($"{body.Vertices.Count}");
+            }
+            lines.Add($"skate_bowl={c.X:0} {c.Y:0} {floor:0} {rim:0} {depth:0} {wall:0}");
+            lines.Add($"skate_disc={c.X:0} {c.Y:0} {rim + deck:0} {floor:0}");
+            // (the coping to grind, in straight pieces -- not where it runs into the other bowl)
+            var pieces16 = n / 2;
+            for (var k = 0; k < pieces16; k++)
+            {
+                Vector2 a = c + new Vector2(MathF.Sin(MathF.Tau * k / pieces16), MathF.Cos(MathF.Tau * k / pieces16)) * rim,
+                    b = c + new Vector2(MathF.Sin(MathF.Tau * (k + 1) / pieces16), MathF.Cos(MathF.Tau * (k + 1) / pieces16)) * rim;
+                if (Inside(i, a, BowlCopingRadius) || Inside(i, b, BowlCopingRadius)) continue;
+                lines.Add($"skate_rail={a.X:0} {floor:0} {a.Y:0} {b.X:0} {floor:0} {b.Y:0} 2");
+            }
+        }
+        log.Add($"the kidney bowl: {bowls.Length} bowls {depth:0} deep (a circle of {wall:0} and {depth - wall:0} upright), rims {string.Join(" and ", bowls.Select(b => $"{b.Rim:0}"))}, " +
+                $"a deck {deck:0} wide round them; bodies of {string.Join(", ", counts)} points");
+
+        // (in another bowl than `self`, or less than `margin` outside its rim)
+        bool Inside(int self, Vector2 p, float margin) => Enumerable.Range(0, bowls.Length).Any(j => j != self && Vector2.Distance(p, bowls[j].C) < bowls[j].Rim + margin);
     }
 
     // ---- the street side's obstacles (scene 403): the plaza's (ParkDesign.Plaza) -- two flat rails along the run down from the Temple
