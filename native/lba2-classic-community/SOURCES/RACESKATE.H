@@ -24,5 +24,7 @@ void RaceSkate_Draw(void);
 // `when skate <state>` (CONSOLE_CMD.CPP, CONTROL.CPP) -- a scripted run's trick pressed in the air, at the coping
 S32 RaceSkate_ModeNow(void);
 S32 RaceSkate_ModeByName(const char *name);
+// The park's Wannie skaters round their loops, a frame (RACEMOD.CPP's frame, whoever is on the board or not)
+void RaceSkate_People(void);
 
 #endif

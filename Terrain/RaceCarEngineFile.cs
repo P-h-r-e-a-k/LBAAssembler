@@ -761,6 +761,9 @@ internal static class RaceCarEngineFile
                 // RaceTrackStory.TempleRemodel)
                 text.Append($"quiet_scene={TempleOfBuDrive.Scene}\n");
                 text.Append($"scene_music={TempleOfBuDrive.Scene} {TempleRemodelProps.TuneFile}\n");
+                // (and the Wannies' mine skate park: its own music in both its scenes, kept going from one to the other -- SkatePark.ParkSounds)
+                text.Append($"scene_music={SkatePark.ParkIsland.West} {SkatePark.ParkSounds.MusicFile}\n");
+                text.Append($"scene_music={SkatePark.ParkIsland.East} {SkatePark.ParkSounds.MusicFile}\n");
                 // (and its two rooms whose beds are the game's own bricks, solid to the canopy: Twinsen lying in one has no brick drawn over
                 // him -- RACEMOD.CPP bed_scene=, RaceTrackStory.OtringalNight's rooms)
                 text.Append($"bed_scene={OtringalHotel.Classic} {OtringalHotel.Junior}\n");

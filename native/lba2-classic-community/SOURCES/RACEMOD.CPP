@@ -26518,6 +26518,7 @@ void RaceMod_Frame(void) {
     BowlFrame(TimerRefHR);
     BowlLanesFrame(TimerRefHR);
     VeloFrame(TimerRefHR);
+    RaceSkate_People();   // (the skate park's Wannie skaters: RACESKATE.CPP)
     FruitFrame(TimerRefHR);
     FruitReels(TimerRefHR);
     HalFrame(TimerRefHR);

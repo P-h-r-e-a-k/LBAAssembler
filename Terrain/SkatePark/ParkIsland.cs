@@ -86,6 +86,10 @@ internal static class ParkIsland
         var source = SceneSerializer.Parse(SceneGame.Lba2, scenes.Read(OutsideScene + 1));
         var sound = SceneSerializer.Parse(SceneGame.Lba2, scenes.Read(MineMusicScene + 1));
         source.Music = sound.Music;
+        // (the park's own music -- ParkSounds: a file of the game folder's, RACEMOD.CPP scene_music=, the race file's -- in place of the mine's)
+        if (ParkSounds.InstallMusic(gameDirectory)) source.Music = -1;
+        var cheer = ParkSounds.InstallCheer(gameDirectory);
+        var board = ParkSounds.InstallBoard(gameDirectory);
         source.Ambient = sound.Ambient.Select(a => a.Clone()).ToArray();
         source.SecondMin = sound.SecondMin; source.SecondEcart = sound.SecondEcart;
         var largest = BinaryPrimitives.ReadInt32LittleEndian(scenes.Read(0));
@@ -102,6 +106,7 @@ internal static class ParkIsland
             Type = 0, Num = to, X0 = U(cells.X0, scene), X1 = U(cells.X1, scene) - 1, Z0 = (int)(cells.Z0 * 512), Z1 = (int)(cells.Z1 * 512) - 1,
             Y0 = (int)ParkDesign.Upper - 300, Y1 = (int)ParkDesign.Upper + 2500, Info = new[] { arrival[0], arrival[1], arrival[2], 0, 0, 0, 0, 1 },
         };
+        var parkScenes = new Dictionary<int, SceneModel>();
         foreach (var scene in new[] { West, East })
         {
             var model = source.Clone();
@@ -125,8 +130,14 @@ internal static class ParkIsland
                 model.Zones.Add(Door(MineEntrance, ParkDesign.LiftDoor, West, EntranceArrival));
                 model.Zones.Add(Door(Temple, ParkDesign.TempleDoor, West, TempleArrival));
             }
-            Store(scene, model);
+            parkScenes[scene] = model;
         }
+        // (its people -- the coach, the skaters, the people watching -- and the skate engine's lines for them: ParkPeople)
+        var people = ParkPeople.Install(gameDirectory, palette.Palette, parkScenes, design.HeightAt, log);
+        if (cheer >= 0) people.Add($"skate_cheer={cheer}");
+        if (board.Land >= 0) people.Add($"skate_sounds={board.Land} {board.Grind}");
+        log.Add($"the skate park's sounds: its music {(source.Music == -1 ? ParkSounds.MusicFile : "the mine's (no file written)")}, the crowd's cheer {(cheer >= 0 ? $"SAMPLES.HQR {cheer}" : "left out (no SAMPLES.HQR)")}, the board's landing and grind {board.Land} and {board.Grind}");
+        foreach (var (scene, model) in parkScenes) Store(scene, model);
 
         // ---- the mine's entrance and the temple lead into the park
         int[] At((double X, double Z, int Beta) cells) => new[] { U(cells.X, West), (int)ParkDesign.Upper, (int)(cells.Z * 512) };
@@ -154,7 +165,7 @@ internal static class ParkIsland
 
         // ---- the skate engine's park
         File.WriteAllText(Path.Combine(gameDirectory, "SKATEPARK.TXT"), $"# the Wannies' mine skate park (LBA Assembler, Terrain/SkatePark)\nskate_park={West} {East}\n" +
-            string.Concat(models.SkateLines.Select(l => l + "\n")));
+            string.Concat(models.SkateLines.Concat(people).Select(l => l + "\n")));
         log.Add($"the skate park: scenes {West} (the street side) and {East} (the Pit), island {IslandByte} on {IleFile}; the mine's entrance ({MineEntrance}) " +
                 $"leads in at the lift landing, the temple ({Temple}) at the temple landing; SKATEPARK.TXT");
         return log;

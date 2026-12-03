@@ -60,6 +60,20 @@
 //   skate_lava=<x0> <z0> <x1> <z1>                 lava under the board: the heat builds
 //   skate_trace=1    a line in the log every half second while he rides (the harness's checks); 20 or more: every that many ms
 //   skate_steady=1   the balance on a rail holds (the harness's: a ride along a long line without a hand on left/right)
+// Milestone 5 (the park's coach and its people -- LBA Assembler, Terrain/SkatePark and RaceTrackStory.SkatePark):
+//   skate_goals=<var>                              the coach's goals' game variable: 0 none given yet, k the k-th going, past the last
+//                                                  all done -- the next given as each is done ("Goal!" on screen)
+//   skate_goal=<kind> <a> <b>|<trick>|<title>      the next goal: combo (a combo worth a points), tricks (a combo of a tricks), trick
+//                                                  (a trick whose name has <trick> in it, landed in a combo), grind (one grind b
+//                                                  seconds long on a rail of kind a, -1 any), air (a vert air a metres high), manual
+//                                                  (a manual a seconds long); its title on the screen
+//   skate_path=<id> <x> <z> [<hop>]                a point of a skater's loop (the scene's that skate_scene= named): on the park's own
+//                                                  ground, an ollie <hop> high from it
+//   skate_rider=<path> <actor> <board> <speed> <start>   a Wannie skater carried round a loop at <speed> units a second, <start>
+//                                                  (thousandths) of the way round to begin, its board an actor of its own under it
+//   skate_cheer=<sample>                           the crowd's cheer (SAMPLES.HQR): a goal done, a combo of RACESKATE_CHEER_PTS or more
+//   skate_sounds=<landing> <grind>                 the board's sounds (SAMPLES.HQR): a clack as it lands, a scrape looped on a rail
+// A gap over the lava (an air from off it, over it, down off it again) is a trick, the Lava Gap.
 
 #include <math.h>
 #include <stdio.h>
@@ -71,6 +85,7 @@
 #include "DIRECTORIES.H"
 #include "RACEMOD.H"
 #include "RACESKATE.H"
+#include "AMBIANCE.H"   // HQ_MixSample: the goal's sound
 #include "3DEXT/MAPTOOLS.H"
 #include <3D/CAMERA.H>
 #include <3D/LROT2D.H>
@@ -140,6 +155,18 @@
 #define RACESKATE_MANUAL_MIN (0.5 * RACESKATE_UNITS_PER_M)   // a manual: going at least this fast
 #define RACESKATE_HELD_PTS 150                               // a grab, a grind, a stall, a manual: points a second held
 #define RACESKATE_MAX_COMBO 32
+#define RACESKATE_MAX_GOALS 16
+#define RACESKATE_GOAL_MS 3500                               // "Goal!" this long on the screen
+#define RACESKATE_GAP_PTS 250                                // the Lava Gap's points
+#define RACESKATE_CHEER_PTS 2000                             // the crowd cheers a combo worth this much
+#define RACESKATE_MAX_PATHS 8
+#define RACESKATE_PATH_POINTS 48
+#define RACESKATE_MAX_RIDERS 12
+#define RACESKATE_RIDER_DECK 74                              // a skater's feet over the ground: the board's deck, its wheels under it
+#define RACESKATE_RIDER_BOARD 8                              // the board's own place over the ground (its wheels' foot)
+#define RACESKATE_HOP_LEN 900.0f                             // a skater's ollie: this far along its loop
+#define RACESKATE_RIDER_LOOK 450.0f                          // a skater stops for Twinsen this near ahead of it ...
+#define RACESKATE_RIDER_CLEAR 380.0f                         // ... within this across
 #define RACESKATE_GOLD (6 * 16 + 13)                         // the display's colours (the race HUD's: RACEMOD.CPP)
 #define RACESKATE_RED (4 * 16 + 10)
 
@@ -197,6 +224,8 @@ static struct {
     double SpinNet;               // this air's turning, left +
     double DodgeAt, Grace;        // when Dodge last went down; the combo kept going until then
     int ThrowWas, ActWas;
+    int AirLava;                  // this air: -1 taken off over the lava, 1 over it since, 0 neither (a Lava Gap landed off it)
+    int GrindKind;                // the grind's rail's kind (the coach's grind goals)
 } s;
 
 // ---- the tricks ----
@@ -262,6 +291,60 @@ static void ComboNames(char *out, size_t size, int last) {
         snprintf(out + n, size - n, "%s%s", i > from ? " + " : "", s_combo.Item[i].Name);
     }
 }
+// The coach's goals (skate_goals=, skate_goal=): the one going is the game variable's, 1 the first; each done, the variable goes on to
+// the next -- "Goal!" and its title on the screen, the found-it sound -- and the coach's word changes with it (RaceTrackStory.SkatePark)
+enum { SKG_COMBO, SKG_TRICKS, SKG_TRICK, SKG_GRIND, SKG_AIR, SKG_MANUAL };
+static const char *const s_goalKind[] = {"combo", "tricks", "trick", "grind", "air", "manual"};
+typedef struct { int Kind; double A, B; char Trick[32], Title[80]; } T_SK_GOAL;
+static T_SK_GOAL s_goal[RACESKATE_MAX_GOALS];
+static int s_nbGoal = 0, s_goalVar = -1, s_cheer = -1;
+static void Cheer(void) {
+    if (s_cheer >= 0) HQ_MixSample(s_cheer, 0x1000, 0, 1, 64, 110);
+}
+// The board's sounds (skate_sounds=): a clack as it lands, a scrape looped while it grinds
+static int s_landSample = -1, s_grindSample = -1;
+static U32 s_grindHum = 0xFFFFFFFFu;   // the scrape's handle (none: 0xFFFFFFFF)
+static int s_grindOn = 0;
+static void GrindHum(int on) {
+    if (on && s_grindSample >= 0) {
+        if (!s_grindOn) Log_Info("[skate] the grind's scrape (sample %d) on", s_grindSample);
+        s_grindOn = 1;
+        // (repeat 0: looped until stopped; a driver that plays nothing gives no handle, and it isn't asked again this grind)
+        if (s_grindHum != 0xFFFFFFFFu && IsSamplePlaying(s_grindHum)) return;
+        if (s_grindHum == 0xFFFFFFFFu && !Sample_DriverPlaysSound()) return;
+        const U32 h = HQ_MixSample(s_grindSample, 0x1000, 0, 0, 64, 92);
+        s_grindHum = h == 0 || h == 0xFFFFFFFFu ? 0xFFFFFFFFu : h;
+    } else if (s_grindOn) {
+        Log_Info("[skate] the grind's scrape off");
+        s_grindOn = 0;
+        if (s_grindHum != 0xFFFFFFFFu) StopOneSample(s_grindHum);
+        s_grindHum = 0xFFFFFFFFu;
+    }
+}
+static S32 s_goalAt = -100000;
+static char s_goalMet[80];
+static const T_SK_GOAL *GoalNow(void) {
+    if (s_goalVar < 0 || s_goalVar >= MAX_VARS_GAME) return NULL;
+    const int k = ListVarGame[s_goalVar];
+    return k >= 1 && k <= s_nbGoal ? &s_goal[k - 1] : NULL;
+}
+// A trick or a combo just done, against the goal going: done, the next one's (one a frame: a combo that does two goals at once does the
+// first)
+static void GoalCheck(int kind, double a, double b, const char *name) {
+    const T_SK_GOAL *g = GoalNow();
+    if (!g || g->Kind != kind || s_goalAt == TimerRefHR) return;
+    int met = 0;
+    if (kind == SKG_TRICK) met = name && g->Trick[0] && strstr(name, g->Trick) != NULL;
+    else if (kind == SKG_GRIND) met = (g->A < 0 || (int)g->A == (int)a) && b >= g->B;
+    else met = a >= g->A;
+    if (!met) return;
+    snprintf(s_goalMet, sizeof(s_goalMet), "%s", g->Title);
+    ListVarGame[s_goalVar]++;
+    s_goalAt = TimerRefHR;
+    HQ_MixSample(SAMPLE_FOUND_OBJ, 0x1000, 0, 1, 64, 127);
+    Cheer();
+    Log_Info("[skate] goal %d of %d done: %s", ListVarGame[s_goalVar] - 1, s_nbGoal, g->Title);
+}
 static void ComboPay(void) {
     if (!s_combo.Nb) return;
     const int mult = s_combo.Mult > 0 ? s_combo.Mult : 1, total = s_combo.Base * mult;
@@ -272,6 +355,12 @@ static void ComboPay(void) {
     Log_Info("[skate] combo: %d x %d = %d (score %d, best %d): %s", s_combo.Base, mult, total, s_score, s_best, names);
     s_paid = total;
     s_paidAt = TimerRefHR;
+    // (the coach's goal going: a combo worth so much, so many tricks in one, a trick by name landed in it)
+    GoalCheck(SKG_COMBO, total, 0, NULL);
+    GoalCheck(SKG_TRICKS, s_combo.Nb, 0, NULL);
+    for (int i = 0; i < s_combo.Nb; i++) GoalCheck(SKG_TRICK, 0, 0, s_combo.Item[i].Name);
+    // (the crowd: a big combo cheered -- once, a goal's done with it)
+    if (total >= RACESKATE_CHEER_PTS && s_goalAt != TimerRefHR) Cheer();
     memset(&s_combo, 0, sizeof(s_combo));
 }
 static void ComboLose(const char *why) {
@@ -304,13 +393,31 @@ static void SetMode(int mode, const char *why) {
                  Speed3() / RACESKATE_UNITS_PER_M);
     }
     if (s.Mode != mode) s.SlopeOn = 0;
+    // (down from the air onto the ground or a wall: the board's clack, louder the harder it comes down)
+    if (s.Mode == SK_AIR && (mode == SK_GROUND || mode == SK_QUARTER) && s_landSample >= 0) {
+        const int vol = 70 + (int)(fabs(s.Vy) / RACESKATE_UNITS_PER_M * 8);
+        HQ_MixSample(s_landSample, 0x1000, 0, 1, 64, vol > 127 ? 127 : vol);
+    }
     s.Mode = mode;
     s.Since = TimerRefHR;
 }
 
+// The park's skaters' loops and the skaters on them (skate_path=, skate_rider=: RaceSkate_People)
+typedef struct { int Id, Scene, N; float X[RACESKATE_PATH_POINTS], Z[RACESKATE_PATH_POINTS], Hop[RACESKATE_PATH_POINTS], S[RACESKATE_PATH_POINTS + 1]; } T_SK_PATH;
+typedef struct { int Path, Actor, Board; float Speed, V, S; } T_SK_RIDER;
+static T_SK_PATH s_path[RACESKATE_MAX_PATHS];
+static T_SK_RIDER s_rider[RACESKATE_MAX_RIDERS];
+static int s_nbPath = 0, s_nbRider = 0;
+
 static int s_parkFileTried = 0;
 void RaceSkate_Reset(void) {
     s_nbScenes = s_nbQ = s_nbBox = s_nbBank = s_nbFloor = s_nbRail = s_nbLava = 0;
+    s_nbGoal = 0;
+    s_goalVar = -1;
+    s_cheer = -1;
+    s_landSample = s_grindSample = -1;
+    GrindHum(0);
+    s_nbPath = s_nbRider = 0;
     s_parkFileTried = 0;
     s_trace = 0;
     s_steady = 0;
@@ -398,6 +505,41 @@ S32 RaceSkate_Key(const char *key, const char *v) {
         T_SK_LAVA l;
         l.Scene = s_shapeScene;
         if (sscanf(v, "%lf %lf %lf %lf", &l.X0, &l.Z0, &l.X1, &l.Z1) == 4) s_lava[s_nbLava++] = l;
+    } else if (!strcmp(key, "skate_cheer")) {
+        s_cheer = atoi(v);
+    } else if (!strcmp(key, "skate_sounds")) {
+        sscanf(v, "%d %d", &s_landSample, &s_grindSample);
+    } else if (!strcmp(key, "skate_goals")) {
+        s_goalVar = atoi(v);
+    } else if (!strcmp(key, "skate_goal") && s_nbGoal < RACESKATE_MAX_GOALS) {
+        T_SK_GOAL g;
+        char kind[16];
+        memset(&g, 0, sizeof(g));
+        const char *bar = strchr(v, '|'), *bar2 = bar ? strchr(bar + 1, '|') : NULL;
+        if (bar2 && sscanf(v, "%15s %lf %lf", kind, &g.A, &g.B) == 3) {
+            g.Kind = -1;
+            for (int k = 0; k < (int)(sizeof(s_goalKind) / sizeof(s_goalKind[0])); k++)
+                if (!strcmp(kind, s_goalKind[k])) g.Kind = k;
+            const int n = (int)(bar2 - bar - 1);
+            snprintf(g.Trick, sizeof(g.Trick), "%.*s", n < (int)sizeof(g.Trick) - 1 ? n : (int)sizeof(g.Trick) - 1, bar + 1);
+            snprintf(g.Title, sizeof(g.Title), "%s", bar2 + 1);
+            if (g.Kind >= 0) s_goal[s_nbGoal++] = g;
+        }
+    } else if (!strcmp(key, "skate_path")) {
+        int id;
+        float x, z, hop = 0;
+        if (sscanf(v, "%d %f %f %f", &id, &x, &z, &hop) >= 3) {
+            int k = 0;
+            while (k < s_nbPath && s_path[k].Id != id) k++;
+            if (k == s_nbPath && s_nbPath < RACESKATE_MAX_PATHS) { memset(&s_path[k], 0, sizeof(s_path[k])); s_path[k].Id = id; s_path[k].Scene = s_shapeScene; s_nbPath++; }
+            T_SK_PATH *p = k < s_nbPath ? &s_path[k] : NULL;
+            if (p && p->N < RACESKATE_PATH_POINTS) { p->X[p->N] = x; p->Z[p->N] = z; p->Hop[p->N] = hop; p->N++; p->S[p->N] = 0; }
+        }
+    } else if (!strcmp(key, "skate_rider") && s_nbRider < RACESKATE_MAX_RIDERS) {
+        T_SK_RIDER r;
+        int start = 0;
+        memset(&r, 0, sizeof(r));
+        if (sscanf(v, "%d %d %d %f %d", &r.Path, &r.Actor, &r.Board, &r.Speed, &start) == 5) { r.S = -1.0f - start; r.V = r.Speed; s_rider[s_nbRider++] = r; }
     } else if (!strcmp(key, "skate_trace")) {
         s_trace = atoi(v);
     } else if (!strcmp(key, "skate_steady")) {
@@ -424,8 +566,8 @@ static void ParkFile(void) {
         RaceSkate_Key(line, v);
     }
     fclose(f);
-    Log_Info("[skate] SKATEPARK.TXT: %d scenes, %d walls, %d boxes, %d banks, %d floors, %d rails, %d lava", s_nbScenes, s_nbQ, s_nbBox, s_nbBank,
-             s_nbFloor, s_nbRail, s_nbLava);
+    Log_Info("[skate] SKATEPARK.TXT: %d scenes, %d walls, %d boxes, %d banks, %d floors, %d rails, %d lava, %d goals (var %d), %d skaters on %d loops",
+             s_nbScenes, s_nbQ, s_nbBox, s_nbBank, s_nbFloor, s_nbRail, s_nbLava, s_nbGoal, s_goalVar, s_nbRider, s_nbPath);
 }
 
 S32 RaceSkate_On(void) {
@@ -645,6 +787,7 @@ static void TakeOff(const char *why) {
     s.PickFlip = s.PickGrab = 0;
     s.AirFrom = s.Y;
     s.AirTop = s.Y;
+    s.AirLava = OnLava(s.X, s.Z) ? -1 : 0;
     s.Quarter = s.Rail = -1;
     SetMode(SK_AIR, why);
     Anim(RACESKATE_OLLIE_GEN, ANIM_ALL_THEN);
@@ -692,11 +835,13 @@ static void GrindEnd(void) {
     if (s.Grind < 0) return;
     const double held = s.Clock - s.GrindFrom;
     AddTrick(s_grinds[s.Grind].Name, s_grinds[s.Grind].Points + (int)(RACESKATE_HELD_PTS * held), 1);
+    GoalCheck(SKG_GRIND, s.GrindKind, held, NULL);
     s.Grind = -1;
 }
 static void ManualEnd(void) {
     if (!s.Manual) return;
     const double held = s.Clock - s.ManFrom;
+    GoalCheck(SKG_MANUAL, held, 0, NULL);
     if (held >= 0.2) AddTrick(s.Manual == 1 ? "Manual" : "Nose Manual", (s.Manual == 1 ? 50 : 75) + (int)(RACESKATE_HELD_PTS * 0.7 * held), 1);
     s.Manual = 0;
 }
@@ -741,7 +886,11 @@ static int AirFinish(void) {
         char name[40];
         snprintf(name, sizeof(name), "%.1f m Air", h);
         AddTrick(name, (int)(100 * h), 0);
+        GoalCheck(SKG_AIR, h, 0, NULL);
     } else if (s.AirOllie && !s.AirTricks && h >= 0.25) AddTrick(s.TakeoffStance ? "Fakie Ollie" : "Ollie", 25, 0);
+    // (from off the lava, over it, down off it again: a gap)
+    if (s.AirLava == 1 && !OnLava(s.X, s.Z)) AddTrick("Lava Gap", RACESKATE_GAP_PTS, 1);
+    s.AirLava = 0;
     return TRUE;
 }
 // Dodge just before landing back on a wall: a revert -- turned to ride out forward, the combo kept going to the next wall
@@ -850,6 +999,7 @@ static void LockRail(int i, double t, const char *why, U32 input) {
     const double off = 1 - fabs(fx * r->Hx + fz * r->Hz);
     s.Balance = (across >= 0 ? 1 : -1) * (0.08 + 0.3 * off + 0.2 * fabs(across) / RACESKATE_RAIL_REACH);
     s.Rail = i;
+    s.GrindKind = r->Kind;
     s.T = t;
     s.Vt = sp;
     s.RailFrom = s.Clock;
@@ -1215,6 +1365,7 @@ static void Air(double dt, U32 input) {
     s.Vy -= RACESKATE_G * dt;
     const double nx = s.X + s.Vx * dt, ny = s.Y + s.Vy * dt, nz = s.Z + s.Vz * dt;
     if (ny > s.AirTop) s.AirTop = ny;
+    if (s.AirLava == 0 && OnLava(nx, nz)) s.AirLava = 1;
     const double spins = s.SpinDone * 180.0 / M_PI;
     double t;
     // Dodge by a rail, or coming down onto one: onto it
@@ -1396,6 +1547,17 @@ void RaceSkate_Draw(void) {
     char line[200];
     snprintf(line, sizeof(line), "%d", s_score);
     SkText(width - 16, 12, line, 1, LBAWHITE);
+    // the coach's goal going at the top left; one just done, "Goal!" and its title over the middle (all done: back to the coach)
+    const T_SK_GOAL *goal = GoalNow();
+    if (goal) {
+        snprintf(line, sizeof(line), "Goal: %s", goal->Title);
+        SkText(16, 12, line, -1, LBAWHITE);
+    }
+    if (now - s_goalAt < RACESKATE_GOAL_MS) {
+        SkText(width / 2, height / 3 - 40, "Goal!", 0, RACESKATE_GOLD);
+        SkText(width / 2, height / 3, s_goalMet, 0, LBAWHITE);
+        if (!goal) SkText(width / 2, height / 3 + 40, "Every goal done: back to the coach!", 0, LBAWHITE);
+    }
     const char *going = Going();
     if (s_combo.Nb || going) {
         char names[200];
@@ -1439,6 +1601,7 @@ void RaceSkate_Draw(void) {
 S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
     (void)oldx; (void)oldy; (void)oldz;
     T_OBJET *hero = &ListObjet[NUM_PERSO];
+    GrindHum(RaceSkate_On() && s.Mode == SK_RAIL);
     if (!RaceSkate_On()) {
         if (s.Mode != SK_OFF && s.Mode != SK_BURNT) { ComboPay(); SetMode(SK_OFF, "park mode over"); hero->Obj.Alpha = 0; }
         if (s.Mode == SK_BURNT && hero->GenAnim != GEN_ANIM_FEU) { s.Mode = SK_OFF; hero->Obj.Alpha = 0; }
@@ -1515,4 +1678,88 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         if (s.Heat > 0) Log_Info("[skate]   heat %.2f", s.Heat);
     }
     return TRUE;
+}
+
+// ---- the park's skaters ----
+// Each carried round its loop (skate_rider=, skate_path=) on the park's own ground -- its shapes' heights, as Twinsen's board rides them
+// -- at its pace, an ollie where its loop has one, its board an actor of its own under its feet, tipped along the slope. It slows to a
+// stop short of Twinsen in its way and goes on once he is out of it (none of them in anyone's way: LBA Assembler gives them the armour
+// that is walked through, RACEMOD.CPP RaceMod_NoCollide).
+static void PathLengths(T_SK_PATH *p) {
+    p->S[0] = 0;
+    for (int i = 0; i < p->N; i++) {
+        const int j = (i + 1) % p->N;
+        const float dx = p->X[j] - p->X[i], dz = p->Z[j] - p->Z[i];
+        p->S[i + 1] = p->S[i] + sqrtf(dx * dx + dz * dz);
+    }
+}
+// Where along a loop `s` is, and how high its ollie has it there
+static void PathAt(const T_SK_PATH *p, float s, float *x, float *z, float *hop) {
+    const float len = p->S[p->N];
+    s = fmodf(s, len);
+    if (s < 0) s += len;
+    int i = 0;
+    while (i < p->N - 1 && p->S[i + 1] <= s) i++;
+    const int j = (i + 1) % p->N;
+    const float seg = p->S[i + 1] - p->S[i], u = seg > 0 ? (s - p->S[i]) / seg : 0;
+    *x = p->X[i] + (p->X[j] - p->X[i]) * u;
+    *z = p->Z[i] + (p->Z[j] - p->Z[i]) * u;
+    *hop = 0;
+    for (int k = 0; k < p->N; k++) {
+        if (p->Hop[k] <= 0) continue;
+        float d = s - p->S[k];
+        if (d < 0) d += len;
+        if (d < RACESKATE_HOP_LEN) { const float f = d / RACESKATE_HOP_LEN; *hop = p->Hop[k] * 4 * f * (1 - f); }
+    }
+}
+void RaceSkate_People(void) {
+    static S32 last = 0;
+    const S32 now = TimerRefHR;
+    float dt = (now - last) / 1000.0f;
+    last = now;
+    if (dt < 0) dt = 0;
+    if (dt > 0.1f) dt = 0.1f;
+    ParkFile();
+    if (!s_nbRider || CubeMode != CUBE_EXTERIEUR || NewCube != -1) return;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    for (int k = 0; k < s_nbRider; k++) {
+        T_SK_RIDER *r = &s_rider[k];
+        T_SK_PATH *p = NULL;
+        for (int i = 0; i < s_nbPath; i++)
+            if (s_path[i].Id == r->Path) p = &s_path[i];
+        if (!p || p->N < 2 || p->Scene != (S32)NumCube || r->Actor <= 0 || r->Actor >= NbObjets) continue;
+        if (p->S[p->N] <= 0) PathLengths(p);
+        const float len = p->S[p->N];
+        if (len <= 0) continue;
+        if (r->S < 0) r->S = (-r->S - 1.0f) / 1000.0f * len;   // (where it starts)
+        // (Twinsen ahead in its way: stopped short of him)
+        float target = r->Speed;
+        for (float ahead = 150; ahead <= RACESKATE_RIDER_LOOK; ahead += 150) {
+            float ax, az, ah;
+            PathAt(p, r->S + ahead, &ax, &az, &ah);
+            const float hx = hero->Obj.X - ax, hz = hero->Obj.Z - az;
+            if (hx * hx + hz * hz < RACESKATE_RIDER_CLEAR * RACESKATE_RIDER_CLEAR && fabs(hero->Obj.Y - GroundY(ax, az)) < 1200) target = 0;
+        }
+        const float dv = target - r->V;
+        r->V += dv < 0 ? fmaxf(dv, -4000.0f * dt) : fminf(dv, 1500.0f * dt);
+        r->S = fmodf(r->S + r->V * dt, len);
+        float x, z, hop, nx, nz, nhop;
+        PathAt(p, r->S, &x, &z, &hop);
+        PathAt(p, r->S + 200, &nx, &nz, &nhop);
+        const double y = GroundY(x, z), ny = GroundY(nx, nz);
+        const S32 beta = BetaOfYaw(atan2(nx - x, nz - z));
+        T_OBJET *a = &ListObjet[r->Actor];
+        a->Obj.X = (S32)x;
+        a->Obj.Y = (S32)(y + hop) + RACESKATE_RIDER_DECK;
+        a->Obj.Z = (S32)z;
+        a->Obj.Beta = beta;
+        if (r->Board > 0 && r->Board < NbObjets) {
+            T_OBJET *b = &ListObjet[r->Board];
+            b->Obj.X = a->Obj.X;
+            b->Obj.Y = (S32)(y + hop) + RACESKATE_RIDER_BOARD;
+            b->Obj.Z = a->Obj.Z;
+            b->Obj.Beta = beta;
+            b->Obj.Alpha = BetaOfYaw(atan2(ny - y, 200.0) * RACESKATE_PITCH_SIGN);
+        }
+    }
 }
