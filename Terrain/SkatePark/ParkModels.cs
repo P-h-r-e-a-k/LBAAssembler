@@ -104,9 +104,107 @@ internal static class ParkModels
             log.Add($"the Big Wall: {Parts} segments ({string.Join(", ", big.Values.Select(b => $"{b.Vertices.Count} points, {b.Faces.Count} faces"))}), its coping {upper:0} high at x {wx:0}, " +
                     $"a circle of {BigRadius:0} and {BigStraight:0} upright down to the pit's floor");
         }
+        RollIn(place, steel, pieces, lines, log);
         TempleSteps(place, steel, pieces, lines, log);
         LongBankWall(place, steel, pieces, lines, log);
         return new Built(pieces, lines, log);
+    }
+
+    // ---- the Deck's roll-in (ParkDesign.RollIn, the Pit's side: scene 404): off the Deck's south edge at its west end, south down into the
+    // junction plaza. Its surface ParkDesign.RollInHeight -- a rounded lip, a straight slope, a curved foot -- smooth concrete on the
+    // cells' lines across (the ground sunk under it), its rows shared (Gouraud round the curves), the straight slope's faces under 700
+    // along; its sides upright concrete down past the floor; a flat apron from its foot to the next cell line (the ground sunk there too:
+    // its dip under the apron, a 60-unit rise past it). Steel angles along both top edges and a coping across the lip. The skate engine:
+    // the surface a run of plane banks along z (the lip's and the foot's chords a few units off the curve), a flat bank past the foot over
+    // the sunk ground (a dip and a step back up launched the board 'off a lip' at the vert ramp's ends, 2026-12-02), each side's edge a
+    // ledge and the lip's edge a coping.
+    private const int RollInLipFacets = 8, RollInFootFacets = 16, RollInLipBanks = 3, RollInFootBanks = 6;
+    private const float RollInFaceMax = 700, RollInApronPast = 512;
+    private static void RollIn(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    {
+        var ri = ParkDesign.RollIn;
+        float x0 = (float)((ri.X0 - 64) * 512), width = (float)((ri.X1 - ri.X0) * 512), z0 = (float)(ri.Z0 * 512), floor = (float)ParkDesign.Floor;
+        double length = ParkDesign.RollInLength, from = ParkDesign.RollInSlopeFrom, to = ParkDesign.RollInSlopeTo;
+        float H(double u) => (float)ParkDesign.RollInHeight(u);
+        // (the rows: round the lip by angle, down the slope in pieces under RollInFaceMax along it, round the foot by angle)
+        double th = ParkDesign.RollInAngle * Math.PI / 180;
+        var us = new List<double>();
+        for (var k = 0; k < RollInLipFacets; k++) us.Add(ParkDesign.RollInLip * Math.Sin(th * k / RollInLipFacets));
+        var slopeAlong = (to - from) / Math.Cos(th);
+        var slopePieces = (int)Math.Ceiling(slopeAlong / RollInFaceMax);
+        for (var k = 0; k < slopePieces; k++) us.Add(from + (to - from) * k / slopePieces);
+        for (var k = 0; k <= RollInFootFacets; k++) us.Add(length - ParkDesign.RollInFoot * Math.Sin(th * (1 - (double)k / RollInFootFacets)));
+        var m = new Mesh(place);
+        var cols = (int)Math.Round(width / 512);
+        var top = new int[us.Count, cols + 1];
+        // (v down the surface: its length so far)
+        var along = new double[us.Count];
+        for (var i = 1; i < us.Count; i++)
+        {
+            double du = us[i] - us[i - 1], dh = H(us[i]) - H(us[i - 1]);
+            along[i] = along[i - 1] + Math.Sqrt(du * du + dh * dh);
+        }
+        for (var i = 0; i < us.Count; i++)
+            for (var j = 0; j <= cols; j++)
+                top[i, j] = m.P(new Vector3(width * j / cols, H(us[i]), z0 + (float)us[i]));
+        for (var i = 0; i + 1 < us.Count; i++)
+        {
+            double du = us[i + 1] - us[i], dh = H(us[i + 1]) - H(us[i]);
+            var up = Vector3.Normalize(new Vector3(0, (float)du, (float)-dh));
+            float va = (float)along[i], vb = (float)along[i + 1];
+            for (var j = 0; j < cols; j++)
+            {
+                float ua = width * j / cols, ub = width * (j + 1) / cols;
+                m.Textured(new[] { top[i, j], top[i, j + 1], top[i + 1, j + 1], top[i + 1, j] }, new[] { (ua, va), (ub, va), (ub, vb), (ua, vb) }, Tex.Smooth, up);
+            }
+        }
+        // (the apron: flat from the foot to the next cell line)
+        float zFoot = z0 + (float)length, zApron = (float)(Math.Ceiling(ri.Z1) * 512), vEnd = (float)along[^1];
+        var apron = Enumerable.Range(0, cols + 1).Select(j => m.P(new Vector3(width * j / cols, 0, zApron))).ToArray();
+        for (var j = 0; j < cols; j++)
+        {
+            float ua = width * j / cols, ub = width * (j + 1) / cols;
+            m.Textured(new[] { top[us.Count - 1, j], top[us.Count - 1, j + 1], apron[j + 1], apron[j] }, new[] { (ua, vEnd), (ub, vEnd), (ub, vEnd + zApron - zFoot), (ua, vEnd + zApron - zFoot) }, Tex.Smooth, Vector3.UnitY);
+        }
+        // (the lip's coping: across the Deck's edge, sunk a little into the deck so the board's way over it is the surface's)
+        Tube(m, new[] { new Vector3(0, H(0) - 10, z0), new Vector3(width, H(0) - 10, z0) }, 30, 8, steel);
+        var surface = m.Body();
+        // (the sides, a body of their own -- the two over a body's 550 points: upright, from the surface down past the floor)
+        m = new Mesh(place);
+        foreach (var (sx, outward) in new[] { (0f, -Vector3.UnitX), (width, Vector3.UnitX) })
+        {
+            var edge = us.Select(u => m.P(new Vector3(sx, H(u), z0 + (float)u))).ToArray();
+            var foot = us.Select(u => m.P(new Vector3(sx, -(float)ParkDesign.UnderFlat, z0 + (float)u))).ToArray();
+            for (var i = 0; i + 1 < us.Count; i++)
+            {
+                float za = z0 + (float)us[i], zb = z0 + (float)us[i + 1], ha = H(us[i]), hb = H(us[i + 1]);
+                if (ha < 1 && hb < 1) continue;
+                m.Textured(new[] { foot[i], foot[i + 1], edge[i + 1], edge[i] }, new[] { (za, 0f), (zb, 0f), (zb, hb + (float)ParkDesign.UnderFlat), (za, ha + (float)ParkDesign.UnderFlat) }, Tex.Panel, outward);
+            }
+            // (the steel angle along its top: a ring at every other row round the curves)
+            Tube(m, us.Where((u, i) => i % 2 == 0 || i == us.Count - 1).Select(u => new Vector3(sx == 0 ? 8 : sx - 8, H(u) + 6, z0 + (float)u)).ToList(), 22, 6, steel);
+        }
+        var sides = m.Body();
+        pieces.Add(Place("the Deck's roll-in", surface, x0, floor, 0, 0));
+        pieces.Add(Place("the Deck's roll-in's sides", sides, x0, floor, 0, 0));
+        // the skate engine (scene 404's lines)
+        lines.Add($"skate_scene={ParkIsland.East}");
+        float x1 = x0 + width;
+        var cuts = new List<double>();
+        for (var k = 0; k < RollInLipBanks; k++) cuts.Add(from * k / RollInLipBanks);
+        cuts.Add(from);
+        for (var k = 0; k <= RollInFootBanks; k++) cuts.Add(to + (length - to) * k / RollInFootBanks);
+        for (var k = 0; k + 1 < cuts.Count; k++)
+            lines.Add($"skate_bank={x0:0} {z0 + cuts[k]:0} {x1:0} {z0 + cuts[k + 1]:0} {floor + H(cuts[k]):0} {floor + H(cuts[k + 1]):0} 1");
+        lines.Add($"skate_bank={x0:0} {zFoot:0} {x1:0} {zApron + RollInApronPast:0} {floor:0} {floor:0} 1");
+        // (each side's edge a ledge: two pieces round the lip, the slope, three round the foot)
+        var ledge = new[] { 0, from / 2, from, to, to + (length - to) / 3, to + (length - to) * 2 / 3, length };
+        foreach (var ex in new[] { x0 + 8, x1 - 8 })
+            for (var k = 0; k + 1 < ledge.Length; k++)
+                lines.Add($"skate_rail={ex:0} {floor + H(ledge[k]):0} {z0 + ledge[k]:0} {ex:0} {floor + H(ledge[k + 1]):0} {z0 + ledge[k + 1]:0} 1");
+        lines.Add($"skate_rail={x0:0} {floor + H(0):0} {z0:0} {x1:0} {floor + H(0):0} {z0:0} 2");
+        log.Add($"the Deck's roll-in: {surface.Vertices.Count} + {sides.Vertices.Count} points, {surface.Faces.Count} + {sides.Faces.Count} faces, {width / 512:0} cells wide from z {z0:0} to {zFoot:0} " +
+                $"({ParkDesign.RollInAngle} degrees, {(ParkDesign.Upper - ParkDesign.Floor):0} down), {cuts.Count} skate banks, its edges ledges and its lip a coping");
     }
 
     // ---- the long bank's east side (ParkDesign.LongBank, the street side): the bank's own ground runs to its edge cell, then a cell's

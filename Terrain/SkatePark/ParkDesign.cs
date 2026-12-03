@@ -50,6 +50,33 @@ internal sealed class ParkDesign
         Deck = (66, 5, 84, 20), DeckSouth = (74, 20, 84, 33), BigWall = (84, 6, 90, 33), VertRamp = (92, 7, 120, 25),
         SpineArea = (92, 27, 120, 31), LavaChannel = (74, 41, 122, 44), PitPlaza = (74, 33, 90, 40), TimberLine = (74, 46, 92, 57),
         NorthLedge = (6, 3, 84, 6);
+    // the Deck's roll-in (11, 2026-12-03): off the Deck's south edge at its west end, south down into the junction plaza (both in the east
+    // cube: a model is drawn in its own cube's scene only) -- a rounded lip RollInLip round, a straight slope at RollInAngle, a curved foot
+    // RollInFoot round onto the floor; 6 cells (4.3 m) wide, its sides upright (ParkModels.RollIn). RollInHeight: its surface over the floor
+    // `u` units south of the Deck's edge; the ground kept UnderFlat under it.
+    public const double RollInAngle = 38, RollInLip = 1536, RollInFoot = 3072;
+    private static readonly double RollInTan = Math.Tan(RollInAngle * Math.PI / 180), RollInSin = Math.Sin(RollInAngle * Math.PI / 180),
+        RollInCos = Math.Cos(RollInAngle * Math.PI / 180);
+    // (the lip's run and drop, the foot's, the straight slope's between them; in all, the roll-in's length)
+    private static readonly double RollInLipRun = RollInLip * RollInSin, RollInLipDrop = RollInLip * (1 - RollInCos),
+        RollInFootRun = RollInFoot * RollInSin, RollInFootDrop = RollInFoot * (1 - RollInCos),
+        RollInSlopeRun = (Upper - Floor - RollInLipDrop - RollInFootDrop) / RollInTan;
+    public static readonly double RollInLength = RollInLipRun + RollInSlopeRun + RollInFootRun;
+    public static readonly (double X0, double Z0, double X1, double Z1) RollIn = (66, Deck.Z1, 72, Deck.Z1 + RollInLength / 512);
+    public static double RollInHeight(double u)
+    {
+        var h = Upper - Floor;
+        if (u <= 0) return h;
+        if (u >= RollInLength) return 0;
+        if (u <= RollInLipRun) return h - RollInLip + Math.Sqrt(RollInLip * RollInLip - u * u);
+        if (u <= RollInLipRun + RollInSlopeRun) return h - RollInLipDrop - (u - RollInLipRun) * RollInTan;
+        var back = RollInLength - u;
+        return RollInFoot - Math.Sqrt(RollInFoot * RollInFoot - back * back);
+    }
+    // (the places along it where the lip ends and the foot begins: the model's rows and the engine's banks keep to them)
+    public static double RollInSlopeFrom => RollInLipRun;
+    public static double RollInSlopeTo => RollInLipRun + RollInSlopeRun;
+
     // the kidney bowl: two ellipses (cells: centre, half axes)
     public static readonly (double Cx, double Cz, double Rx, double Rz)[] Bowl = { (103, 52, 7, 6), (112, 54, 6, 5) };
     // where Twinsen comes in from the mine's entrance (its lift), and from the temple's door: cells, and the way he faces
@@ -136,6 +163,9 @@ internal sealed class ParkDesign
         // strip of boards over it, level with the Deck: the two flickered in turn)
         if (x >= BigWall.X0 - 1 && x < BigWall.X0 && z >= BigWall.Z0 && z <= BigWall.Z1) return Upper - UnderFlat;
         if (In(BigWall, x, z)) return Floor + UnderQuarter(x - BigWall.X0, 3072);
+        // the roll-in: the ground under its surface between its sides (its upright sides stand on the floor at its edge lines), and under
+        // the apron past its foot to the next cell line
+        if (x > RollIn.X0 && x < RollIn.X1 && z > RollIn.Z0 && z < RollIn.Z1 + 1) return Floor + RollInHeight((z - RollIn.Z0) * 512) - UnderFlat;
         if (OnUpper(x, z))
         {
             // (the Deck's south arm, down to the junction plaza at its west edge over a cell)
@@ -175,6 +205,7 @@ internal sealed class ParkDesign
         if (In(TempleSteps, x, z) && z > TempleLanding.Z1) return Kind.Steps;
         if (In(LiftLanding, x, z) || In(TempleLanding, x, z) || In(Deck, x, z) || In(DeckSouth, x, z) || In(NorthLedge, x, z)) return Kind.Deck;
         if (In(Office, x, z)) return Kind.Gravel;
+        if (In(RollIn, x, z)) return Kind.Smooth;
         if (In(BigWall, x, z) || In(VertRamp, x, z) || In(SpineArea, x, z) || In(LongBank, x, z) || BowlInside(x, z) > -0.5) return Kind.Smooth;
         return Kind.Concrete;
     }
