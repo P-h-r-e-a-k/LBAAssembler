@@ -91,7 +91,9 @@ internal sealed class ParkDesign
     // a flat concrete deck BowlDeck cells wide round the rim (ParkModels.KidneyBowl). (They stood in from the rock and the lava channel)
     public static readonly (double Cx, double Cz, double Rx, double Rz)[] Bowl = { (103, 51.5, 5.5, 5.5), (112, 51.5, 4.75, 4.75) };
     public const double BowlWall = 1536, BowlDeck = 2;
-    // where Twinsen comes in from the mine's entrance (its lift), and from the temple's door: cells, and the way he faces
+    // where Twinsen comes in from the mine's entrance (its lift), and from the temple's door: cells, and the way he faces (0 south, 1024
+    // east, 2048 north): into the park, south. (A scene's start has no heading of its own -- the "skatepark" replay gives its own,
+    // RACEGAME.CPP: at the scene's he faced the rock two metres off and rode into it, 2026-12-03)
     public static readonly (double X, double Z, int Beta) FromMine = (12, 10, 0), FromTemple = (37, 7, 0);
     // the doors' cells: the lift back up to the mine's entrance, the temple's
     public static readonly (double X0, double Z0, double X1, double Z1) LiftDoor = (8, 6, 10, 7), TempleDoor = (36, 5, 38, 6);

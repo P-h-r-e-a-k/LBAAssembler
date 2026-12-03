@@ -3396,9 +3396,10 @@ static const T_RG_REPLAY s_replays[] = {
     // (Deadly Darts: the nine-darter thrown alone at the Tavern's board, scene 3 -- not the Tralu's bar's -- RACEMOD.CPP dart_show=, its
     // variable 262 set as his pose ends: over then, faded to the menu; the user, 2026-11-17)
     {"darts", 3, 0, 1, {{253, 2}}, 0, {RG_DART_SHOW_VAR, 1, 300}},
-    // (the Wannies' mine skate park: the mine's 2nd room, the Hoverboard in his slot (12, 1). The park is being built there -- docs
-    // and E:/dump/TEMP/nov30/skate: one 3D space of the mine's rooms -- and this row opens it as it stands)
-    {"skatepark", 100, 0, 1, {{12, 1}}},
+    // (the Wannies' mine skate park: its street side, scene 403 (LBA Assembler's Terrain/SkatePark -- the mine's rooms made one 3D
+    // space), Twinsen on the lift landing (its cell (12, 10), the upper tier) facing south into the park (beta 0) -- a scene's start
+    // has no heading of its own: at the scene's he faced the rock two metres off and rode into it -- the Hoverboard in his slot (12, 1))
+    {"skatepark", 403, 0, 1, {{12, 1}}, 0, {0, 0, 0}, {6144, 5888, 5120, 0}},
 };
 static const T_RG_REPLAY *ReplayOf(int k) {
     for (size_t i = 0; i < sizeof(s_replays) / sizeof(s_replays[0]); i++) if (!strcmp(s_replays[i].Id, s_ach[k].Id)) return &s_replays[i];

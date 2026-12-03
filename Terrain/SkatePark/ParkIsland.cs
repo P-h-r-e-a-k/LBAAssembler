@@ -130,18 +130,21 @@ internal static class ParkIsland
 
         // ---- the mine's entrance and the temple lead into the park
         int[] At((double X, double Z, int Beta) cells) => new[] { U(cells.X, West), (int)ParkDesign.Upper, (int)(cells.Z * 512) };
-        foreach (var (scene, from, to) in new[] { (MineEntrance, SecondRoom, ParkDesign.FromMine), (Temple, TempleWay, ParkDesign.FromTemple) })
+        // (a door keeps the way he walked into it, turned by its Info3 quarter turns (OBJECT.CPP: -Info3 * 1024; 0 south, 1024 east): the
+        // mine's entrance's he walks into heading east -- a quarter turn on to the south, into the park; the temple's heading south already.
+        // His place in the door's zone turns with it: `south` cells more to its point)
+        foreach (var (scene, from, to, turn, south) in new[] { (MineEntrance, SecondRoom, ParkDesign.FromMine, 1, 0.0), (Temple, TempleWay, ParkDesign.FromTemple, 0, 0.0) })
         {
             var model = SceneSerializer.Parse(SceneGame.Lba2, scenes.Read(scene + 1));
             var doors = model.Zones.Where(z => z.Type == 0 && z.Num == from).ToList();
             if (doors.Count == 0) { log.Add($"the skate park: scene {scene} has no door to {from} -- not led into the park"); continue; }
-            var arrival = At(to);
+            var arrival = At((to.X, to.Z + south, to.Beta));
             foreach (var door in doors)
             {
                 door.Num = West;
                 var info = door.Info.ToArray();
                 if (info.Length < 8) Array.Resize(ref info, 8);
-                (info[0], info[1], info[2], info[3]) = (arrival[0], arrival[1], arrival[2], 0);
+                (info[0], info[1], info[2], info[3]) = (arrival[0], arrival[1], arrival[2], turn);
                 door.Info = info;
             }
             Store(scene, model);
