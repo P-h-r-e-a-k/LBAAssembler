@@ -38,10 +38,14 @@ internal static class StellaPerformers
     // A polygon's new colour (To; -1 drops it) when its bone (of its first point) is one of Bones (any: null), its colour (low byte) From
     // (any: -1), its middle within the heights and depths given
     public sealed record Rule(int To, int From = -1, int[]? Bones = null, float YMin = float.MinValue, float YMax = float.MaxValue, float ZMin = float.MinValue, float ZMax = float.MaxValue);
-    public sealed record Spec(string Name, int Source, Rig Rig, bool Pole, Rule[] Rules, int DropFrom = -1, bool GridGirl = false);
+    // (Figure: her waist, hips and bust reshaped (StellaFigure); Thong: her thong's fit, made on her (StellaThong) in ThongColour, its waistband in ThongTrim (-1: the same); DropSpheres: the bone
+    // whose spheres go -- the Grobo bather's suit's buttons)
+    public sealed record Spec(string Name, int Source, Rig Rig, bool Pole, Rule[] Rules, int DropFrom = -1, bool GridGirl = false,
+                              StellaThong.Fit? Thong = null, int ThongColour = -1, int ThongTrim = -1, int DropSpheres = -1,
+                              StellaFigure.Shape? Figure = null);
 
     private static int[] B(params int[] b) => b;
-    private const int Red = 69, Gold = 100, Black = 49, Purple = 210, Teal = 147, Pink = 72;
+    private const int Red = 69, Gold = 100, Black = 49, Purple = 210, Teal = 147, Pink = 72, White = 237;
     // (the Sup's skin -- the palette's skin ramp, 32-47: 36 most of her, 32 and 35 its shades -- a darker one, the brown ramp's (16-31))
     // (deeper in it than the stage's wooden floor, which the light puts on 27-32 -- at 19-22 she was lit to 23-30, its very colour, and
     // standing on it parts of her vanished into it: the user, 2026-11-16, "The new stripper we've added in is partially transparent". The
@@ -53,52 +57,64 @@ internal static class StellaPerformers
     // (a pole dancer's grip: how high her hand holds the pole, bone 1's pivot -- what she turns and tips about)
     private const float GripHigh = 1500;
 
+    // (the flag marshal's hips, GridGirl's rings: the waist at 640, the bikini's top edge at 565, between her legs 418)
+    private static readonly StellaFigure.Shape SupFigure = new(WaistY: 660, WaistIn: 0.14f, HipY: 560, HipOut: 0.08f, BustY: 870, BustOut: 28);
+    private static readonly StellaThong.Fit SupThong = new(Crotch: 410, FrontTop: 526, SideTop: 598, BackTop: 558, FrontHalf: 48, ZMid: 29);
+
     public static readonly Spec[] All =
     {
         new("a Grobo", 122, new Rig(2, 3, -1, 4, B(9, 10), B(11, 12), B(5, 6, -1), B(7, 8, -1)), false, new Rule[]
         {
             new(192, 51, B(3, 9, 11)),                     // the bather's suit over her top: her skin
-            new(192, 51, B(2), YMin: 300),                 // its upper part at her middle too
-            new(Red, 51),                                  // the rest of it -- low at her hips, the legs' edges: a red thong
-        }),
+            new(192, 51),                                  // and the rest of it, at her hips and the legs' edges: skin, the thong made on it
+        // (its front up on her belly's crest, 2026-12-03: under it, her belly's underside, it faced the floor -- the private show looks down
+        // on her from Twinsen's eyes, and saw only its band)
+        }, Thong: new(Crotch: 140, FrontTop: 348, SideTop: 372, BackTop: 336, FrontHalf: 128, ZMid: 40, CrotchHalf: 30, Band: 10, BackHalf: 9, TeeHalf: 44, TeeDrop: 80),
+           // (gold, its band white: red on her navy blue was lost in the private room's dim light, only its band seen -- 2026-12-03)
+           ThongColour: Gold, ThongTrim: White, DropSpheres: 23,
+           Figure: new(WaistY: 440, WaistIn: 0.18f, HipY: 290, HipOut: 0.07f, BustY: 640, BustOut: 40, WaistReach: 140, HipReach: 120, BustReach: 130)),
         new("a rabbibunny", 121, new Rig(2, 3, -1, 16, B(4, 5), B(7, 8), B(10, 11, 12), B(13, 14, 15)), true, new Rule[]
         {
-            new(81, 101, B(3)),                            // the bikini's top: her fur
-            new(Black, 101, B(2)),                         // its bottom: a black thong
-        }),
+            new(81, 101),                                  // the bikini, top and bottom: her fur, the thong made on it
+        }, Thong: new(Crotch: 645, FrontTop: 704, SideTop: 756, BackTop: 728, FrontHalf: 52, ZMid: -113),
+           ThongColour: Black, ThongTrim: Gold,
+           Figure: new(WaistY: 840, WaistIn: 0.22f, HipY: 700, HipOut: 0.12f, BustY: 1020, BustOut: 40)),
         new("a Quetch", 172, new Rig(2, 3, -1, 16, B(4, 5), B(7, 8), B(10, 11, 12), B(13, 14, 15)), false, new Rule[]
         {
             new(22, -1, B(3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14)),   // her suit: skin, top to toe but for her shoes and hips
-            new(Gold, -1, B(2), YMax: 660),                // the hips' low band: a gold thong
-            new(22, -1, B(2)),
+            new(22, -1, B(2)),                             // her hips: skin, the thong made on it
             new(Gold, 64, B(12, 15)),                      // gold shoes
-        }, DropFrom: 21),
+        }, DropFrom: 21, Thong: new(Crotch: 628, FrontTop: 694, SideTop: 746, BackTop: 718, FrontHalf: 50, ZMid: -108),
+           ThongColour: Gold, Figure: new(WaistY: 800, WaistIn: 0.22f, HipY: 680, HipOut: 0.12f, BustY: 980, BustOut: 36)),
         new("a Sup", 440, new Rig(2, 3, -1, 4, B(8, 9), B(5, 6), B(14, 15, 16), B(11, 12, 13)), true, new Rule[]
         {
-            new(36, 69, B(3, 17, 18, 19)),                 // the marshal's bikini top: her skin
-            new(Black, 69),                                // its bottom and her shoes: black
-        }, GridGirl: true),
+            new(36, 69),                                   // the marshal's bikini, top and bottom: her skin, the thong made on it
+            new(Black, 66),                                // her shoes: black
+        }, GridGirl: true, Thong: SupThong, ThongColour: Black, ThongTrim: Gold, Figure: SupFigure),
         new("a Sup, darker, in pink", 440, new Rig(2, 3, -1, 4, B(8, 9), B(5, 6), B(14, 15, 16), B(11, 12, 13)), false, new Rule[]
         {
-            new(DarkSkin, 69, B(3, 17, 18, 19)),           // the marshal's bikini top: her skin
-            new(Pink, 69),                                 // its bottom: a pink thong
+            new(DarkSkin, 69),                             // the marshal's bikini, top and bottom: her skin, the thong made on it
+            new(Pink, 66),                                 // her shoes: pink
             new(DarkSkin, 36),                             // her skin, darker
             new(DarkSkinShade, 32),
             new(DarkSkinMid, 35),
-        }, GridGirl: true),
+        }, GridGirl: true, Thong: SupThong, ThongColour: Pink, Figure: SupFigure),
         new("a Franco", 443, new Rig(3, 4, -1, 6, B(10, 11), B(13, 14), B(16, 17, 18), B(20, 21, 22)), false, new Rule[]
         {
-            new(Purple, 70, B(3), YMax: 400),              // her shorts' low band: a purple thong
-            new(82, 70),                                   // the rest of them: skin
+            new(82, 70),                                   // her shorts: skin, the thong made on it
             new(82, 150, B(10, 13)),                       // her sleeves: skin
+            new(Gold, 150),                                // her shoes: gold
             new(82, 222),                                  // her socks: skin
-        }),
+        }, Thong: new(Crotch: 254, FrontTop: 334, SideTop: 408, BackTop: 366, FrontHalf: 54, ZMid: 0, CrotchHalf: 16),
+           ThongColour: Purple, ThongTrim: Gold, Figure: new(WaistY: 520, WaistIn: 0.16f, HipY: 360, HipOut: 0.10f)),
         new("a wizard", 189, new Rig(2, 3, 4, 6, B(14, 15), B(11, 12), B(20, 21, 22), B(17, 18, 19)), true, new Rule[]
         {
-            new(32, 160, B(4)),                            // her suit's top: skin
-            new(Gold, 64),                                 // its belt: a gold band
-            new(Purple, 160),                              // the rest -- at her hips and the boots: purple, a wizard's
-        }),
+            new(32, 160, B(2, 4, 17, 20)),                 // her suit's top, at her hips and over her thighs' tops: skin, the thong made on it
+            new(Gold, 64),                                 // its belt: a gold chain round her waist
+            new(Purple, 160),                              // the rest -- her boots: purple, a wizard's
+        }, Thong: new(Crotch: 566, FrontTop: 652, SideTop: 714, BackTop: 682, FrontHalf: 50, ZMid: 18, Stars: true),
+           ThongColour: Purple, ThongTrim: Gold,
+           Figure: new(WaistY: 790, WaistIn: 0.18f, HipY: 650, HipOut: 0.04f, BustY: 930, BustOut: 30)),
     };
 
     // ---- the bodies --------------------------------------------------------------------------------------------------------------
@@ -106,6 +122,35 @@ internal static class StellaPerformers
     // Her body from the game's (`source`, BODY.HQR's entry): recoloured by her rules, what she carried dropped, set beside the pole if she
     // dances on one; its box round all the room her routine takes
     public static byte[] Make(Spec s, byte[] source)
+    {
+        var p = Dressed(s, source);
+        byte[] bytes;
+        var reach = Reach(s, p);
+        if (s.Pole)
+        {
+            // (bone 1's pivot onto the pole's line -- the actor's spot -- at her grip's height, and her, from it, Reach out to her right: the
+            // pole at her left; her points kept where they are from the pivot front to back, so she stands on the line; tipped about that
+            // pivot she goes over her hand on the pole, upside down above it)
+            var pivot = p.Bones[s.Rig.Orbit].Pivot;
+            var below = GripHigh - p.Points[pivot].Y;
+            p.Points[pivot] = p.Points[pivot] with { X = 0, Y = (short)GripHigh, Z = 0 };
+            var start = p.StartOf(s.Rig.Orbit);
+            for (var i = start; i < start + p.Bones[s.Rig.Orbit].Count; i++)
+                p.Points[i] = p.Points[i] with { X = (short)(p.Points[i].X + reach), Y = (short)(p.Points[i].Y - below) };
+        }
+        bytes = p.Write();
+        var w = p.World();
+        var height = w.Max(v => v.Y);
+        // (one off a pole: her own size -- the engine sorts what it draws by the boxes, and at two cells across hers had the dressing room's
+        // costume rail, behind her, drawn over her: "This model is still partly transparent", the user, 2026-11-17)
+        var box = s.Pole ? new float[] { -reach - 900, reach + 900, 0, height + 2200, -reach - 900, reach + 900 }
+                         : new float[] { -350, 350, 0, height + 300, -350, 350 };
+        for (var k = 0; k < 6; k++) BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8 + k * 4), (int)box[k]);
+        return bytes;
+    }
+
+    // Her body as she dances, before a pole dancer's shift beside her pole: the game's, recoloured by her rules, what she carried dropped
+    internal static PalaceTorturers.Parts Dressed(Spec s, byte[] source)
     {
         if (s.GridGirl) source = GridGirl.Remodel(source);
         var p = PalaceTorturers.Parts.Read(source);
@@ -150,29 +195,14 @@ internal static class StellaPerformers
             p.Blocks[b] = (type, kept);
         }
         foreach (var (type, list) in plain) p.Blocks.Add((type, list));
-        byte[] bytes;
-        var reach = Reach(s, p);
-        if (s.Pole)
+        if (s.DropSpheres >= 0)
         {
-            // (bone 1's pivot onto the pole's line -- the actor's spot -- at her grip's height, and her, from it, Reach out to her right: the
-            // pole at her left; her points kept where they are from the pivot front to back, so she stands on the line; tipped about that
-            // pivot she goes over her hand on the pole, upside down above it)
-            var pivot = p.Bones[s.Rig.Orbit].Pivot;
-            var below = GripHigh - p.Points[pivot].Y;
-            p.Points[pivot] = p.Points[pivot] with { X = 0, Y = (short)GripHigh, Z = 0 };
-            var start = p.StartOf(s.Rig.Orbit);
-            for (var i = start; i < start + p.Bones[s.Rig.Orbit].Count; i++)
-                p.Points[i] = p.Points[i] with { X = (short)(p.Points[i].X + reach), Y = (short)(p.Points[i].Y - below) };
+            p.Spheres = p.Spheres.Chunk(8).Where(r => p.Points[BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(4))].Bone != s.DropSpheres).SelectMany(r => r).ToArray();
+            p.SphereCount = p.Spheres.Length / 8;
         }
-        bytes = p.Write();
-        var w = p.World();
-        var height = w.Max(v => v.Y);
-        // (one off a pole: her own size -- the engine sorts what it draws by the boxes, and at two cells across hers had the dressing room's
-        // costume rail, behind her, drawn over her: "This model is still partly transparent", the user, 2026-11-17)
-        var box = s.Pole ? new float[] { -reach - 900, reach + 900, 0, height + 2200, -reach - 900, reach + 900 }
-                         : new float[] { -350, 350, 0, height + 300, -350, 350 };
-        for (var k = 0; k < 6; k++) BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8 + k * 4), (int)box[k]);
-        return bytes;
+        if (s.Figure is { } figure) StellaFigure.Apply(p, s.Rig, figure);
+        if (s.Thong is { } fit) p = PalaceTorturers.Parts.Read(StellaThong.Dress(p, s.Rig, fit, s.ThongColour, s.ThongTrim >= 0 ? s.ThongTrim : s.ThongColour));
+        return p;
     }
 
     // How far beside the pole she stands: her B shoulder's way out, and a little more (her hand, up, on the pole)
@@ -207,6 +237,7 @@ internal static class StellaPerformers
         var r = new List<Pose>();
         Pose HandsOnHips(float sway) => new() { Ms = 650, Sway = sway, UpA = 45, ElbowA = 15, InA = 105, UpB = 45, ElbowB = 15, InB = 105, KneeA = sway > 0 ? 18 : 0, KneeB = sway < 0 ? 18 : 0, Tilt = -sway * 0.5f, Lean = -sway * 0.4f };
         r.Add(HandsOnHips(12)); r.Add(HandsOnHips(-12)); r.Add(HandsOnHips(12));
+        r.AddRange(HipCircle(420, behindHead: true));
         void Strut(float from, float to, float facing, int steps)
         {
             for (var k = 1; k <= steps; k++)
@@ -238,6 +269,16 @@ internal static class StellaPerformers
         Strut(700, 0, 90, 4);
         r.Add(new() { Ms = 300, Turn = 0, UpA = 45, ElbowA = 15, InA = 105, UpB = 45, ElbowB = 15, InB = 105 });
         return r;
+    }
+
+    // A slow circle of her hips -- out to one side, forward, the other side, back -- her knees giving with it, her hands up behind her head
+    // (or on her hips) (2026-12-03, the user: "make the strippers sexier")
+    public static IEnumerable<Pose> HipCircle(int ms, bool behindHead)
+    {
+        foreach (var (sway, tip) in new[] { (14f, 0f), (0f, 10f), (-14f, 0f), (0f, -10f), (14f, 0f) })
+            yield return behindHead
+                ? new Pose { Ms = ms, Sway = sway, Tip = tip, UpA = 150, ElbowA = 100, UpB = 150, ElbowB = 100, Nod = -12, Tilt = -sway * 0.4f, Lean = -sway * 0.3f, KneeA = sway > 0 ? 16 : 4, KneeB = sway < 0 ? 16 : 4 }
+                : new Pose { Ms = ms, Sway = sway, Tip = tip, UpA = 45, ElbowA = 15, InA = 105, UpB = 45, ElbowB = 15, InB = 105, Tilt = -sway * 0.4f, Lean = -sway * 0.3f, KneeA = sway > 0 ? 16 : 4, KneeB = sway < 0 ? 16 : 4 };
     }
 
     // The pole: a hand up on it, leaning out; walking round it; a spin, her legs tucked then one out; down; climbing it, legs wrapped round;
@@ -312,6 +353,10 @@ internal static class StellaPerformers
         int bones = p.Bones.Count;
         var rig = s.Rig;
         var routine = routineGiven ?? Phased(s, s.Pole ? PoleRoutine() : StageRoutine());
+        // (a dip -- her hips down, knees bent -- as deep as her legs are long: the routines are the bunny's, her hips' joints 720 up; the
+        // Grobo's are 266, and her lap dance's dip of 300 sank her into the floor)
+        var legScale = Math.Min(1f, world[p.Bones[rig.LegA[0]].Pivot].Y / 720f);
+        Vector3 Dip(Vector3 v) => v.Y < 0 ? v with { Y = v.Y * legScale } : v;
         var a = new CharacterAnim { Generic = generic, Name = $"stella {s.Name}" };
         foreach (var q in routine)
         {
@@ -323,10 +368,10 @@ internal static class StellaPerformers
                 // round the pole and tipped over her grip on it (bone 1, its pivot there); the lift (bone 2, a shift): up the pole by
                 // Pelvis.Y -- upright only (once tipped, the tip alone holds her up over her hand)
                 Turn(rig.Orbit, 0, q.Orbit, q.Invert);
-                Shift(rig.Lift, q.Invert == 0 ? new Vector3(0, q.Pelvis.Y, 0) : Vector3.Zero);
+                Shift(rig.Lift, q.Invert == 0 ? Dip(new Vector3(0, q.Pelvis.Y, 0)) : Vector3.Zero);
             }
             else
-                Shift(rig.Orbit, q.Pelvis);
+                Shift(rig.Orbit, Dip(q.Pelvis));
             // (hips that are the lift, on the pole, don't turn: nor then do her legs make up for them)
             var hipsTurn = key.Bones[rig.Hips].Item1 == 0;
             var sway = hipsTurn ? q.Sway : 0;

@@ -41,6 +41,9 @@ internal static class StellaPosters
     {
         var m = new CarMesh("a poster of Stella Entities' performers", new[] { -1 });
         m.Light = 0.8f;
+        // (our own engine's 1,100 points and polygons: two performers reshaped and in their thongs since 2026-12-03 are more than the
+        // classic 550 between them, and the club is only LBA Racing Adventure's)
+        m.Limit = 1100;
         // the board, its neon edge just in front of it, the frame round it
         m.Flat(0, Board, new Vector3(-wide / 2, 0, 0), new Vector3(wide / 2, 0, 0), new Vector3(wide / 2, High, 0), new Vector3(-wide / 2, High, 0));
         const float Edge = 26, Bar = 50;

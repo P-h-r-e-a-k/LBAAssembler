@@ -22,7 +22,7 @@ internal static class StellaStaff
     public const int Entity = 0;
     public const int Bunny = 77, BunnyTray = 78, BunnyThong = 79, GroboHost = 80;
     public const int BunnyStand = 490, BunnyWalk = 491, TrayStand = 492, TrayWalk = 493, BunnyLap = 494, GroboStand = 495, GroboWalk = 496, GroboLap = 497;
-    private const int BunnySource = 124, GroboSource = 122;
+    internal const int BunnySource = 124, GroboSource = 122;
     // (a walk's step: how far each key carries her -- the stewardess's walk, ANIM 751, 150-180 a key of 200-260 ms)
     private const float WalkStep = 165;
     private const int WalkKey = 240;
@@ -33,13 +33,16 @@ internal static class StellaStaff
     private static StellaPerformers.Rig GroboRig => StellaPerformers.All[0].Rig;
     // her colours: tights 80, corset 224 (and her heels), skin 83, collar and cuffs 237
     private const int Tights = 80, Corset = 224, Fur = 83;
-    private static readonly StellaPerformers.Spec ThongSpec = new("a rabbibunny in a thong", BunnySource, BunnyRig, false, new StellaPerformers.Rule[]
+    internal static readonly StellaPerformers.Spec ThongSpec = new("a rabbibunny in a thong", BunnySource, BunnyRig, false, new StellaPerformers.Rule[]
     {
-        new(Corset, -1, B(2), YMax: 790),              // the hips' low band: a black thong
-        new(Fur, -1, B(2)),                            // the rest of the hips: her fur
+        new(Fur, -1, B(2)),                            // the hips: her fur, the thong made on it
         new(Fur, Corset, B(3, 4)),                     // the corset: her fur
         new(Fur, Tights, B(3, 16, 17, 19, 20)),        // the tights: bare legs
-    });
+    }, Thong: new(Crotch: 724, FrontTop: 798, SideTop: 856, BackTop: 824, FrontHalf: 52, ZMid: -36),
+       ThongColour: Corset, ThongTrim: Collar,
+       Figure: new(WaistY: 930, WaistIn: 0.22f, HipY: 800, HipOut: 0.12f, BustY: 1100, BustOut: 40, WaistReach: 100));
+    // (her collar's and cuffs' white: the thong's waistband, a bunny girl's)
+    private const int Collar = 237;
     private static readonly StellaPerformers.Spec BunnySpec = new("the rabbibunny", BunnySource, BunnyRig, false, Array.Empty<StellaPerformers.Rule>());
     private static readonly StellaPerformers.Spec GroboSpec = new("the Grobo", GroboSource, GroboRig, false, Array.Empty<StellaPerformers.Rule>());
 
@@ -94,7 +97,7 @@ internal static class StellaStaff
     }
 
     // The corset's white trim (lines, on her hips', torso's and chest's bones, under her collar) gone with it
-    private static byte[] WithoutCorsetTrim(byte[] body)
+    internal static byte[] WithoutCorsetTrim(byte[] body)
     {
         var p = PalaceTorturers.Parts.Read(body);
         var world = p.World();
@@ -153,8 +156,16 @@ internal static class StellaStaff
         var r = new List<StellaPerformers.Pose>();
         StellaPerformers.Pose Hips(float sway, float turn = 0) => new() { Ms = 600, Turn = turn, Sway = sway, UpA = 45, ElbowA = 15, InA = 105, UpB = 45, ElbowB = 15, InB = 105, KneeA = sway > 0 ? 18 : 0, KneeB = sway < 0 ? 18 : 0, Tilt = -sway * 0.5f, Lean = -sway * 0.4f };
         r.Add(Hips(12)); r.Add(Hips(-12)); r.Add(Hips(12)); r.Add(Hips(-12));
+        // (2026-12-03, "sexier": her hands up behind her head and a slow circle of her hips; her hands down her sides)
+        r.AddRange(StellaPerformers.HipCircle(480, behindHead: true));
+        r.Add(new() { Ms = 700, Sway = 8, UpA = 30, ElbowA = 10, InA = 40, UpB = 30, ElbowB = 10, InB = 40, Bend = 6, Nod = 10, Tilt = -4 });
+        r.Add(new() { Ms = 700, Sway = -8, UpA = 15, ElbowA = 5, InA = 20, UpB = 15, ElbowB = 5, InB = 20, Bend = 12, Nod = 15, KneeA = 12, KneeB = 12, Tilt = 4 });
         r.Add(Hips(0, 90) with { Ms = 400 });
         r.Add(Hips(12, 180)); r.Add(Hips(-12, 180)); r.Add(Hips(12, 180));
+        // (her back to him: a look back over her shoulder, a slow bend at her hips, and up)
+        r.Add(new() { Ms = 700, Turn = 180, Sway = 12, Look = 70, Tilt = 10, UpA = 45, ElbowA = 15, InA = 105, UpB = 45, ElbowB = 15, InB = 105, KneeA = 15 });
+        r.Add(new() { Ms = 800, Turn = 180, Bend = 30, Tip = 8, Look = 55, Nod = -10, FwdA = 30, FwdB = 30, UpA = 10, UpB = 10, ElbowA = 15, ElbowB = 15, KneeA = 8, KneeB = 8 });
+        r.Add(new() { Ms = 600, Turn = 180, Sway = -12, Look = 60, Tilt = -8, UpA = 45, ElbowA = 15, InA = 105, UpB = 45, ElbowB = 15, InB = 105, KneeB = 15 });
         r.Add(new() { Ms = 600, Turn = 180, Pelvis = new(0, -300, 0), KickA = -75, OutA = 30, KneeA = 110, KickB = -75, OutB = 30, KneeB = 110, Bend = 20, FwdA = -40, FwdB = -40, UpA = 20, UpB = 20, ElbowA = 10, ElbowB = 10 });
         r.Add(new() { Ms = 500, Turn = 180, Pelvis = new(0, -140, 0), KickA = -35, OutA = 15, KneeA = 55, KickB = -35, OutB = 15, KneeB = 55, Tip = 12, Bend = 28, ChestBend = 10, Nod = 15, UpA = 30, UpB = 30, ElbowA = 60, ElbowB = 60 });
         r.Add(new() { Ms = 450, Turn = 180, Pelvis = new(0, -40, 0), KneeA = 15, KneeB = 15, Tip = -10, Bend = -8, ChestBend = -14, Nod = -20, UpA = 30, UpB = 30, ElbowA = 40, ElbowB = 40 });

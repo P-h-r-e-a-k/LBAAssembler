@@ -28402,7 +28402,12 @@ static void PovDraw(void) {
     const T_OBJET *her = &ListObjet[seen[0]];
     const double dx = her->Obj.X - hero->Obj.X, dz = her->Obj.Z - hero->Obj.Z;
     const double dist = fmax(400.0, sqrt(dx * dx + dz * dz));
-    const S32 eyeY = hero->Obj.Y + s_povEye, lookY = her->Obj.Y + s_povEye * 2 / 3;
+    // (looking at her middle: 2/3 of his eye's height, or under half of her own height if she is shorter -- the Grobo, 1,165 to the
+    // rabbibunny's 1,600, was looked at by her chest, her thong at the screen's foot and her legs under it; 2026-12-03)
+    const T_BODY_HEADER *herBody = (const T_BODY_HEADER *)GivePtrBody(her->Obj.Body.Num);
+    const S32 herTall = herBody ? herBody->YMax - herBody->YMin : 0;
+    const S32 herMiddle = herTall > 0 && herTall * 12 / 25 < s_povEye * 2 / 3 ? herTall * 12 / 25 : s_povEye * 2 / 3;
+    const S32 eyeY = hero->Obj.Y + s_povEye, lookY = her->Obj.Y + herMiddle;
     // (facing her from his eyes: the way along the floor, and down at her middle a little)
     // (the camera's beta a quarter turn from an actor's: 0 looks along x -- at 0 she showed her side)
     const S32 beta = ((S32)(atan2(dx, dz) * 2048 / 3.14159265358979) + 1024 + 4096) & 4095;

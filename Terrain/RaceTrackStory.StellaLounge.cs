@@ -43,6 +43,9 @@ internal static partial class RaceTrackStory
     // of the private dancers, we should script this". Following, BouncerTold: cell variables)
     private const int HostLead = 240, FollowHall = 140, Following = 66, BouncerTold = 67, BouncerPost = 0, BouncerAside = 1;
     private const int SeatBooth = 60, SeatWait = 61, Offered = 62, LaterRounds = 63, ShowFrames = 0, ShowRounds = 1;
+    // (her show: five rounds of 200 frames, about 17 seconds -- the whole of her dance once, StellaStaff.LapRoutine, since its hip circles,
+    // her look back over her shoulder and her bend, 2026-12-03; four rounds before, which cut it short of its shimmy)
+    private const int ShowLastRound = 4;
     // (turned down -- or too dear -- she comes again only after LaterAfter rounds of 250 frames more, if he's still sat there)
     private const int LaterAfter = 4;
     private const int ShowPrice = 250, LapPrice = 50, ShowWait = 200, ReturnSwitch = 7;
@@ -525,7 +528,7 @@ void comportement_3()
         set_var_cube({ShowFrames}, 0);
         add_var_cube({ShowRounds}, 1);
     }}
-    if (3 < var_cube({ShowRounds}))
+    if ({ShowLastRound} < var_cube({ShowRounds}))
     {{
         set_var_cube({PovVar}, 0);
         set_var_cube({ShowFrames}, 0);
