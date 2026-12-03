@@ -94,6 +94,8 @@
 #define RACESKATE_LAND_DEG 30.0                              // the board within this of the way he goes, forward or fakie
 #define RACESKATE_BAIL_MS 1200
 #define RACESKATE_STEP_UP 160                                // more than this up in one step is a wall, not ground
+#define RACESKATE_CLIMB_REACH 64                             // ... and ground ahead rising more than RACESKATE_MAX_CLIMB times this
+#define RACESKATE_MAX_CLIMB 1.2                              //     far (50 degrees) a wall too, at any frame rate (the rock round a park)
 #define RACESKATE_HOVER 24                                   // the board's height over what it rides
 #define RACESKATE_RAIL_REACH 200                             // Dodge locks onto a rail this near (across it)
 #define RACESKATE_RAIL_LAND 120                              // ... and a rail landed on from above, this near
@@ -840,8 +842,12 @@ static void Ground(double dt, U32 input) {
         return;
     }
     const double ny = GroundY(nx, nz);
-    // a wall ahead: stop, or off at speed
-    if (ny - s.Y > RACESKATE_STEP_UP) {
+    // a wall ahead: stop, or off at speed -- more than a step up this frame, or the ground a little way ahead steeper than a board climbs
+    // (a frame's step alone let a high frame rate ride up any slope: a board took the Wannies park's rock rim at 10 m/s and flew out of
+    // the park, 2026-12-03)
+    const double dir = sp < 0 ? -1 : 1;
+    const double climb = GroundY(s.X + fx * dir * RACESKATE_CLIMB_REACH, s.Z + fz * dir * RACESKATE_CLIMB_REACH) - s.Y;
+    if (ny - s.Y > RACESKATE_STEP_UP || (fabs(sp) > 0.3 * RACESKATE_UNITS_PER_M && climb > RACESKATE_MAX_CLIMB * RACESKATE_CLIMB_REACH)) {
         if (asp > 1.5 * RACESKATE_UNITS_PER_M) Bail("into a wall");
         else { s.Vx = s.Vz = 0; }
         return;
