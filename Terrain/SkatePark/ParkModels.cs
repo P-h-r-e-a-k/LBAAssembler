@@ -44,21 +44,45 @@ internal static partial class ParkModels
     // ---- the graffiti (M4.4 -- ParkGraffiti): a picture of whole slots on the object page for a face of its own, over the face's own
     // concrete (its tile as the face around it would show it: `wall` its kind, (u0, v0) where the face's corner falls on it, world units)
     private sealed record Art(uint Entry, int W, int H);
+    // (`tile`: the face's own texture coordinates, world units, at a place on the picture -- x across from its left, y up from its foot --
+    // when they aren't those; the picture padded out to whole slots across and whole slots or half a slot down, its last texels repeated)
     private static Art? Paint(PolarTextures.Pages pages, byte[] palette, string key, ParkGraffiti.Look look, int w, int h, double width, double height,
-        ParkDesign.Kind wall, (double X, double Y)? centre = null, List<string>? log = null, (double W, double H)? box = null)
+        ParkDesign.Kind wall, (double X, double Y)? centre = null, List<string>? log = null, (double W, double H)? box = null,
+        Func<double, double, (double U, double V)>? tile = null)
     {
-        var tile = ParkTiles.Rgb(wall, 1);
-        const int T = PolarTextures.TileSize;
+        var rgb = ParkTiles.Rgb(wall, 1);
+        const int T = PolarTextures.TileSize, S = PolarTextures.Pages.Slot;
         (double R, double G, double B) Wall(double x, double y)
         {
-            int u = ((int)Math.Floor(x / TexelUnits) % T + T) % T, v = ((int)Math.Floor(y / TexelUnits) % T + T) % T;
-            return tile[v * T + u];
+            var (wu, wv) = tile?.Invoke(x, y) ?? (x, y);
+            int u = ((int)Math.Floor(wu / TexelUnits) % T + T) % T, v = ((int)Math.Floor(wv / TexelUnits) % T + T) % T;
+            return rgb[v * T + u];
         }
         var picture = ParkGraffiti.Indices(ParkGraffiti.Draw(look, w, h, width, height, Wall, centre, box), palette);
-        var at = pages.AddBlock(key, picture, w, h);
+        int pw = (w + S - 1) / S * S, ph = h <= S / 2 ? S / 2 : (h + S - 1) / S * S;
+        if (pw != w || ph != h)
+        {
+            var padded = new int[pw * ph];
+            for (var y = 0; y < ph; y++)
+                for (var x = 0; x < pw; x++) padded[y * pw + x] = picture[Math.Min(y, h - 1) * w + Math.Min(x, w - 1)];
+            picture = padded;
+        }
+        var at = pages.AddBlock(key, picture, pw, ph);
         if (at is not { } p) { log?.Add($"the graffiti \"{look.Word}\" left out: no room on the object page"); return null; }
         return new Art(0x7F7F0000u | (uint)(p.Y * 256 + p.X), w, h);
     }
+    // A picture for a rectangle of a face `span` along and `high` up, w x h texels, its outer texels' middles on the rectangle's edges (a
+    // face's corners at texels (0.5, 0.5) and (w - 0.5, h - 0.5)); `tile(s, y)`: the face's own texture coordinates at s along the rectangle
+    // from its left edge and y up from its foot -- the concrete under the paint as the face round it shows it, so its edges don't show
+    private static Art? PaintOn(PolarTextures.Pages pages, byte[] palette, string key, ParkGraffiti.Look look, int w, int h, double span, double high,
+        ParkDesign.Kind wall, Func<double, double, (double U, double V)> tile, List<string> log)
+    {
+        double sx = span / (w - 1), sy = high / (h - 1);
+        return Paint(pages, palette, key, look, w, h, w * sx, h * sy, wall, log: log, tile: (x, y) => tile(x - sx / 2, y - sy / 2));
+    }
+    // a run of a face's pieces given a picture: piece k (of k0 .. k1, left to right as one in front of the face sees it) its columns
+    private static (float U0, float U1) Columns(Art art, int k, int k0, int k1) =>
+        (0.5f + (art.W - 1) * (float)(k - k0) / (k1 - k0), 0.5f + (art.W - 1) * (float)(k + 1 - k0) / (k1 - k0));
     // the vert ramp's south deck's back panels, a production wall facing the Pit (west to east): words of the mine and of skating in the
     // park's palette's reds, ochres, greens and blue-greys (its ends' side panels stand a cell or two from the Big Wall and the track: seen
     // from nowhere, no throw-ups there)
@@ -79,7 +103,10 @@ internal static partial class ParkModels
         var tile = ParkTiles.Rgb(ParkDesign.Kind.Concrete, 1);
         (double R, double G, double B) Wall(double x, double y) =>
             tile[(((int)Math.Floor(y / TexelUnits) % 32 + 32) % 32) * 32 + ((int)Math.Floor(x / TexelUnits) % 32 + 32) % 32];
-        var jobs = BackPieces.Select((l, i) => ($"back{i}_{l.Word}", l, BackW, BackH, (double)Segment, ParkDesign.Vert, ((double, double)?)null, ((double, double)?)null));
+        var jobs = BackPieces.Select((l, i) => ($"back{i}_{l.Word}", l, BackW, BackH, (double)Segment, ParkDesign.Vert, ((double, double)?)null, ((double, double)?)null))
+            .Concat(BankPieces.Select((p, i) => ($"bank{i}_{p.Look.Word}", p.Look, 128, 64, BankArtCells * 512 * 128 / 127, (double)BankArtHigh * 64 / 63, ((double, double)?)null, ((double, double)?)null)))
+            .Concat(StreetTags.Select(t => ($"tag_{t.Value.Look.Word.Trim('!')}", t.Value.Look, 52, 15, 1024.0 * 52 / 51, 300.0, ((double, double)?)null, ((double, double)?)null)))
+            .Append(("kicker_AIR", KickerPiece, 52, 21, 1024.0 * 52 / 51, 420.0, ((double, double)?)null, ((double, double)?)null));
         foreach (var (name, look, w, h, width, height, centre, box) in jobs)
         {
             var idx = ParkGraffiti.Indices(ParkGraffiti.Draw(look, w, h, width, height, Wall, centre, box), palette);
@@ -166,10 +193,10 @@ internal static partial class ParkModels
         }
         RollIn(place, steel, pieces, lines, log);
         TempleSteps(place, steel, pieces, lines, log);
-        LongBankWall(place, steel, pieces, lines, log);
+        LongBankWall(place, steel, pages, palette, pieces, lines, log);
         LavaGaps(lines, log);
         Spine(place, steel, pieces, lines, log);
-        Street(place, steel, pieces, lines, log);
+        Street(place, steel, pages, palette, pieces, lines, log);
         KidneyBowl(place, steel, pieces, lines, log);
         TimberLine(place, steel, pieces, lines, log);
         var design = ParkDesign.Build();
@@ -692,7 +719,20 @@ internal static partial class ParkModels
     // (the kicker: on the run's middle line before the moat, its lip half a cell short of the moat's edge)
     private static readonly (double X0, double Z0, double X1, double Z1, float High) Kicker = (35, 33, 39, 35.5, 380);
     private const float StreetRailRadius = 28, StreetPiece = 512, LedgeSteel = 16;
-    private static void Street(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    // the street's tags and throw-ups (M4.4): on a box's side (0 its north, 1 east, 2 south, 3 west -- BoxBody's) over its pieces k0 to k1
+    // (a cell each, left to right as one in front of it sees them), as tall as the side; and a throw-up on the kicker's back, facing
+    // the moat
+    private sealed record Tag(int Side, int K0, int K1, Art Art);
+    private static readonly Dictionary<string, (int Side, int K0, int K1, ParkGraffiti.Look Look)> StreetTags = new()
+    {
+        ["the plaza's long ledge"] = (1, 4, 6, new(ParkGraffiti.Style.ThrowUp, "DUST", (224, 226, 220), (156, 158, 160), (36, 28, 44), (60, 128, 96), 31, Size: 1.35)),
+        ["the high ledge"] = (1, 5, 7, new(ParkGraffiti.Style.Tag, "MOLE", (28, 26, 30), (28, 26, 30), (0, 0, 0), (0, 0, 0), 32, Size: 3.8)),
+        ["the ledge"] = (1, 2, 4, new(ParkGraffiti.Style.Tag, "RUST!", (176, 48, 36), (176, 48, 36), (0, 0, 0), (0, 0, 0), 33, Size: 3.6)),
+        ["the rail garden's ledge"] = (3, 3, 5, new(ParkGraffiti.Style.ThrowUp, "ZIP", (240, 204, 100), (196, 128, 48), (40, 24, 44), (84, 52, 96), 34, Size: 1.35)),
+    };
+    private static readonly ParkGraffiti.Look KickerPiece = new(ParkGraffiti.Style.ThrowUp, "AIR", (128, 214, 172), (32, 112, 92), (40, 24, 48), (232, 192, 112), 35, Size: 1.4);
+    private static void Street(Dictionary<Tex, (int X, int Y)> place, int steel, PolarTextures.Pages pages, byte[] palette, List<Piece> pieces,
+        List<string> lines, List<string> log)
     {
         var floor = (float)ParkDesign.Floor;
         lines.Add($"skate_scene={ParkIsland.West}");
@@ -709,7 +749,18 @@ internal static partial class ParkModels
         foreach (var b in StreetBoxes)
         {
             float x0 = (float)(b.X0 * 512), z0 = (float)(b.Z0 * 512), x1 = (float)(b.X1 * 512), z1 = (float)(b.Z1 * 512);
-            var body = BoxBody(place, steel, x1 - x0, z1 - z0, b.High, b.Bank);
+            Tag? tag = null;
+            if (b.Bank == 0 && StreetTags.TryGetValue(b.Name, out var t))
+            {
+                // (the side's pieces as BoxBody cuts them: u along it from its left end, v up from its foot under the floor)
+                var length = t.Side % 2 == 0 ? x1 - x0 : z1 - z0;
+                var n = Math.Max(1, (int)MathF.Ceiling(length / StreetPiece));
+                double span = length * (t.K1 - t.K0) / n, high = b.High + 20, u0 = length * t.K0 / n;
+                int w = (int)Math.Round(span / TexelUnits) + 1, h = Math.Min(PolarTextures.Pages.Slot / 2, (int)Math.Round(high / TexelUnits) + 1);
+                if (PaintOn(pages, palette, $"tag on {b.Name}", t.Look, w, h, span, high, ParkDesign.Kind.Concrete, (s, y) => (u0 + s, y), log) is { } art)
+                    tag = new Tag(t.Side, t.K0, t.K1, art);
+            }
+            var body = BoxBody(place, steel, x1 - x0, z1 - z0, b.High, b.Bank, tag: tag);
             pieces.Add(Place(b.Name, body, (x0 + x1) / 2, floor, (z0 + z1) / 2, 0, west: true));
             lines.Add($"skate_box={x0:0} {z0:0} {x1:0} {z1:0} {floor + b.High:0} {b.Bank:0}");
             // (its long edges ledges to grind)
@@ -720,7 +771,13 @@ internal static partial class ParkModels
         {
             var k = Kicker;
             float x0 = (float)(k.X0 * 512), z0 = (float)(k.Z0 * 512), x1 = (float)(k.X1 * 512), z1 = (float)(k.Z1 * 512);
-            var body = KickerBody(place, steel, x1 - x0, z1 - z0, k.High);
+            // (its back's middle two pieces: seen from the moat, u running right to left along it)
+            float kw = x1 - x0;
+            int nx = Math.Max(1, (int)MathF.Ceiling(kw / StreetPiece)), a1 = nx / 2 + 1;
+            double span = kw * 2 / nx, high = k.High + 20, uLeft = kw * a1 / nx;
+            var back = nx < 2 ? null : PaintOn(pages, palette, "piece on the kicker", KickerPiece, (int)Math.Round(span / TexelUnits) + 1, (int)Math.Round(high / TexelUnits) + 1,
+                span, high, ParkDesign.Kind.Concrete, (s, y) => (uLeft - s, y), log);
+            var body = KickerBody(place, steel, kw, z1 - z0, k.High, backArt: back);
             pieces.Add(Place("the kicker before the lava moat", body, (x0 + x1) / 2, floor, z0, 0, west: true));
             lines.Add($"skate_bank={x0:0} {z0:0} {x1:0} {z1:0} {floor:0} {floor + k.High:0} 1");
             log.Add($"the kicker before the lava moat: {(x1 - x0) / 512:0} cells wide, up {k.High:0} over {(z1 - z0) / 512:0.#} cells, its lip {(ParkDesign.LavaMoat.Z0 - k.Z1) * 512:0} short of the moat");
@@ -754,7 +811,7 @@ internal static partial class ParkModels
     // on top, its sides upright concrete (bank 0: a ledge, a manual pad -- a steel angle along each long top edge) or sloping out over
     // `bank` to the floor on all four sides, meeting on the diagonals (a funbox: as the skate engine's box slopes -- steel round its top)
     private static Body BoxBody(Dictionary<Tex, (int X, int Y)> place, int steel, float w, float d, float high, float bank,
-        Tex topTex = Tex.Smooth, Tex sideTex = Tex.Panel, bool steelEdges = true)
+        Tex topTex = Tex.Smooth, Tex sideTex = Tex.Panel, bool steelEdges = true, Tag? tag = null)
     {
         var m = new Mesh(place);
         float hw = w / 2, hd = d / 2;
@@ -771,8 +828,10 @@ internal static partial class ParkModels
             }
         // the sides: each its own points along its edge (a crisp edge), pieces of StreetPiece or so; (sx, sz) its outward way, the edge
         // from (ax, az) to (bx, bz) on top -- out over `bank` and down to the floor (below it a little: the ground's under the box)
-        foreach (var (sx, sz) in new[] { (0f, -1f), (1f, 0f), (0f, 1f), (-1f, 0f) })
+        var outward = new[] { (0f, -1f), (1f, 0f), (0f, 1f), (-1f, 0f) };
+        for (var side = 0; side < outward.Length; side++)
         {
+            var (sx, sz) = outward[side];
             // (the edge on top, wound so the face looks out)
             Vector2 a, b;
             if (sz < 0) { a = new(hw, -hd); b = new(-hw, -hd); }
@@ -791,7 +850,14 @@ internal static partial class ParkModels
             for (var k = 0; k < n; k++)
             {
                 float u0 = (len + 2 * bank) * k / n, u1 = (len + 2 * bank) * (k + 1) / n;
-                m.Textured(new[] { lower[k], lower[k + 1], upper[k + 1], upper[k] }, new[] { (u0, 0f), (u1, 0f), (u1, slant), (u0, slant) }, bank > 0 ? Tex.Smooth : sideTex, up);
+                // (a tag's pieces: its picture's columns, left to right along the edge from a to b)
+                if (tag is { } t && t.Side == side && k >= t.K0 && k < t.K1)
+                {
+                    var (c0, c1) = Columns(t.Art, k, t.K0, t.K1);
+                    m.Art(new[] { lower[k], lower[k + 1], upper[k + 1], upper[k] }, new[] { (c0, t.Art.H - 0.5f), (c1, t.Art.H - 0.5f), (c1, 0.5f), (c0, 0.5f) }, t.Art, up);
+                }
+                else
+                    m.Textured(new[] { lower[k], lower[k + 1], upper[k + 1], upper[k] }, new[] { (u0, 0f), (u1, 0f), (u1, slant), (u0, slant) }, bank > 0 ? Tex.Smooth : sideTex, up);
             }
         }
         // the steel: along the long top edges (a ledge), round the top (a funbox)
@@ -806,7 +872,8 @@ internal static partial class ParkModels
 
     // A kicker, its own frame: x across (`w`, round its middle), z from its foot (0) up to its lip (`run`), `high` there -- a plane of
     // smooth concrete (the skate engine's bank), upright concrete sides and back, a steel lip
-    private static Body KickerBody(Dictionary<Tex, (int X, int Y)> place, int steel, float w, float run, float high, Tex surface = Tex.Smooth, Tex sides = Tex.Panel)
+    private static Body KickerBody(Dictionary<Tex, (int X, int Y)> place, int steel, float w, float run, float high, Tex surface = Tex.Smooth, Tex sides = Tex.Panel,
+        Art? backArt = null)
     {
         var m = new Mesh(place);
         float hw = w / 2;
@@ -837,8 +904,16 @@ internal static partial class ParkModels
             }
         }
         var back = Enumerable.Range(0, nx + 1).Select(i => (m.P(new Vector3(hw - w * i / nx, -20, run)), m.P(new Vector3(hw - w * i / nx, high, run)))).ToArray();
+        // (`backArt`: a picture over its middle two pieces -- seen from behind, the pieces run right to left: piece i the picture's k = nx - 1 - i)
+        int a0 = nx / 2 - 1, a1 = nx / 2 + 1;
         for (var i = 0; i < nx; i++)
-            m.Textured(new[] { back[i].Item1, back[i + 1].Item1, back[i + 1].Item2, back[i].Item2 }, new[] { (w * i / nx, 0f), (w * (i + 1) / nx, 0f), (w * (i + 1) / nx, high + 20), (w * i / nx, high + 20) }, sides, Vector3.UnitZ);
+            if (backArt is { } art && nx >= 2 && i >= a0 && i < a1)
+            {
+                var (c0, c1) = Columns(art, nx - 1 - i, nx - a1, nx - a0);
+                m.Art(new[] { back[i].Item1, back[i + 1].Item1, back[i + 1].Item2, back[i].Item2 }, new[] { (c1, art.H - 0.5f), (c0, art.H - 0.5f), (c0, 0.5f), (c1, 0.5f) }, art, Vector3.UnitZ);
+            }
+            else
+                m.Textured(new[] { back[i].Item1, back[i + 1].Item1, back[i + 1].Item2, back[i].Item2 }, new[] { (w * i / nx, 0f), (w * (i + 1) / nx, 0f), (w * (i + 1) / nx, high + 20), (w * i / nx, high + 20) }, sides, Vector3.UnitZ);
         Tube(m, new[] { new Vector3(-hw, high - 8, run - 10), new Vector3(hw, high - 8, run - 10) }, 20, 6, steel);
         return m.Body();
     }
@@ -1046,7 +1121,17 @@ internal static partial class ParkModels
     // carried a cell further (eased as the bank is), its east face upright down to the floor, a steel angle along its top edge; the top
     // a run of skate banks (the ground under it slopes away) and the edge a ledge's grind line.
     private const int BankRows = 40, BankPhysics = 10;
-    private static void LongBankWall(Dictionary<Tex, (int X, int Y)> place, int steel, List<Piece> pieces, List<string> lines, List<string> log)
+    // the long bank's retaining wall's graffiti (its face looks east over the ledges, the street's riders along it): pieces BankArtCells
+    // along from their south ends, BankArtFoot over the floor (over the ledges) and 63 texels high on the wall's own concrete's texels
+    private const double BankArtCells = 5;
+    private const float BankArtFoot = 310, BankArtHigh = 63 * TexelUnits;
+    private static readonly (double South, ParkGraffiti.Look Look)[] BankPieces =
+    {
+        (25, new(ParkGraffiti.Style.Piece, "LAVA", (252, 208, 104), (204, 68, 36), (48, 24, 44), (64, 84, 104), 21)),
+        (32, new(ParkGraffiti.Style.ThrowUp, "OLLIE", (220, 222, 216), (150, 152, 156), (40, 30, 52), (196, 72, 52), 22, Size: 1.0)),
+    };
+    private static void LongBankWall(Dictionary<Tex, (int X, int Y)> place, int steel, PolarTextures.Pages pages, byte[] palette, List<Piece> pieces,
+        List<string> lines, List<string> log)
     {
         var lb = ParkDesign.LongBank;
         float x0 = (float)(lb.X1 * 512), x1 = x0 + 512, floor = (float)ParkDesign.Floor;
@@ -1054,11 +1139,9 @@ internal static partial class ParkModels
         float H(double zc) => (float)(ParkDesign.LongBankAt(zc) - ParkDesign.Floor);
         var m = new Mesh(place);
         var zs = Enumerable.Range(0, BankRows + 1).Select(i => zTop + (zFoot - zTop) * i / BankRows).ToArray();
-        // (the top: smooth along the bank, one row of quads; the face: upright, its rows sharing points)
+        // (the top: smooth along the bank, one row of quads)
         var topW = zs.Select(z => m.P(new Vector3(0, H(z), (float)(z * 512)))).ToArray();
         var topE = zs.Select(z => m.P(new Vector3(512, H(z), (float)(z * 512)))).ToArray();
-        var faceTop = zs.Select(z => m.P(new Vector3(512, H(z), (float)(z * 512)))).ToArray();
-        var faceFoot = zs.Select(z => m.P(new Vector3(512, -60, (float)(z * 512)))).ToArray();
         for (var i = 0; i < BankRows; i++)
         {
             float za = (float)(zs[i] * 512), zb = (float)(zs[i + 1] * 512), ha = H(zs[i]), hb = H(zs[i + 1]);
@@ -1066,8 +1149,56 @@ internal static partial class ParkModels
             var up = Vector3.Normalize(Vector3.Cross(along, Vector3.UnitX) * -1);
             if (up.Y < 0) up = -up;
             m.Textured(new[] { topW[i], topE[i], topE[i + 1], topW[i + 1] }, new[] { (0f, za), (512f, za), (512f, zb), (0f, zb) }, Tex.Smooth, up);
-            if (ha > 1 || hb > 1)
-                m.Textured(new[] { faceFoot[i], faceFoot[i + 1], faceTop[i + 1], faceTop[i] }, new[] { (za, 0f), (zb, 0f), (zb, hb + 60), (za, ha + 60) }, Tex.Panel, Vector3.UnitX);
+        }
+        // (the face: upright, each row line's points up it -- its foot, a piece's foot and top where one is, its top -- each row between two
+        // lines in quads where their points meet and triangles where one side has more; a piece's rows its picture between its foot and top.
+        // u along the wall (z), v up from the foot: the picture's left edge at its south end, as one in front of the wall sees it)
+        var art = BankPieces.Select((p, i) => (p.South, North: p.South - BankArtCells,
+            Art: PaintOn(pages, palette, $"long bank {i}", p.Look, 128, 64, BankArtCells * 512, BankArtHigh, ParkDesign.Kind.Concrete,
+                (s, y) => (p.South * 512 - s, BankArtFoot + 60 + y), log))).Where(a => a.Art is not null).ToArray();
+        int? PieceAt(double z) { for (var k = 0; k < art.Length; k++) if (z >= art[k].North - 1e-6 && z <= art[k].South + 1e-6) return k; return null; }
+        var levels = zs.Select(z =>
+        {
+            var ys = new List<float> { -60 };
+            if (PieceAt(z) is not null) { ys.Add(BankArtFoot); ys.Add(BankArtFoot + BankArtHigh); }
+            ys.Add(H(z));
+            return ys.Where((y, k) => k == 0 || k == ys.Count - 1 || y < H(z) - 40).Select(y => (Y: y, Id: m.P(new Vector3(512, y, (float)(z * 512))))).ToList();
+        }).ToArray();
+        for (var i = 0; i < BankRows; i++)
+        {
+            if (H(zs[i]) <= 1 && H(zs[i + 1]) <= 1) continue;
+            var (L, R) = (levels[i], levels[i + 1]);
+            float za = (float)(zs[i] * 512), zb = (float)(zs[i + 1] * 512);
+            int? piece = PieceAt(zs[i]) is { } pa && PieceAt(zs[i + 1]) == pa ? pa : null;
+            void Panel(params (int Id, float Z, float Y)[] c) =>
+                m.Textured(c.Select(p => p.Id).ToArray(), c.Select(p => (p.Z, p.Y + 60)).ToArray(), Tex.Panel, Vector3.UnitX);
+            int a = 0, b = 0;
+            while (a < L.Count - 1 || b < R.Count - 1)
+            {
+                if (a < L.Count - 1 && b < R.Count - 1 && Math.Abs(L[a + 1].Y - R[b + 1].Y) < 1)
+                {
+                    if (piece is { } k && L[a].Y == BankArtFoot && L[a + 1].Y == BankArtFoot + BankArtHigh)
+                    {
+                        var (pic, south, north) = (art[k].Art!, art[k].South, art[k].North);
+                        float Col(double z) => 0.5f + (pic.W - 1) * (float)((south - z) / (south - north));
+                        m.Art(new[] { L[a].Id, R[b].Id, R[b + 1].Id, L[a + 1].Id },
+                            new[] { (Col(zs[i]), pic.H - 0.5f), (Col(zs[i + 1]), pic.H - 0.5f), (Col(zs[i + 1]), 0.5f), (Col(zs[i]), 0.5f) }, pic, Vector3.UnitX);
+                    }
+                    else
+                        Panel((L[a].Id, za, L[a].Y), (R[b].Id, zb, R[b].Y), (R[b + 1].Id, zb, R[b + 1].Y), (L[a + 1].Id, za, L[a + 1].Y));
+                    a++; b++;
+                }
+                else if (b == R.Count - 1 || (a < L.Count - 1 && L[a + 1].Y < R[b + 1].Y))
+                {
+                    Panel((L[a].Id, za, L[a].Y), (R[b].Id, zb, R[b].Y), (L[a + 1].Id, za, L[a + 1].Y));
+                    a++;
+                }
+                else
+                {
+                    Panel((L[a].Id, za, L[a].Y), (R[b].Id, zb, R[b].Y), (R[b + 1].Id, zb, R[b + 1].Y));
+                    b++;
+                }
+            }
         }
         Tube(m, zs.Select(z => new Vector3(512 - 8, H(z) + 6, (float)(z * 512))).ToList(), 22, 6, steel);
         var wall = m.Body();

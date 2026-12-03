@@ -332,11 +332,29 @@ internal static class PolarTextures
 
         // A picture of whole slots (w and h multiples of Slot) on page `page`: the first free block of them (rows from the top, columns from
         // the left); its top left corner, or null when no block is free. (The skate park's graffiti: one picture a wall, its repeat mask
-        // wider than a tile)
+        // wider than a tile.) h half a slot: a strip of slots' top or bottom halves (a ledge's side).
         public (int X, int Y)? AddBlock(object key, int[] picture, int w, int h, int page = 0)
         {
             if (Place.TryGetValue(key, out var known)) return (known.X, known.Y);
             int sw = w / Slot, sh = h / Slot;
+            if (h == Slot / 2 && sw * Slot == w && page < List.Count)
+            {
+                var halves = used[page];
+                for (var i = 0; i < Halves; i++)
+                {
+                    int s0 = i / 2, half = i % 2;
+                    if (s0 % SlotsPerRow + sw > SlotsPerRow) continue;
+                    if (Enumerable.Range(s0, sw).Any(s => halves[2 * s + half])) continue;
+                    foreach (var s in Enumerable.Range(s0, sw)) halves[2 * s + half] = true;
+                    int x = s0 % SlotsPerRow * Slot, y = s0 / SlotsPerRow * Slot + half * (Slot / 2);
+                    for (var j = 0; j < h; j++)
+                        for (var k = 0; k < w; k++)
+                            List[page][(y + j) * 256 + x + k] = (byte)colours.Nearest[picture[j * w + k]];
+                    Place[key] = (page, x, y);
+                    return (x, y);
+                }
+                return null;
+            }
             if (sw * Slot != w || sh * Slot != h || page >= List.Count) return null;
             var slots = used[page];
             for (var row = 0; row + sh <= SlotsPerRow; row++)

@@ -77,7 +77,7 @@ internal static partial class ParkModels
             var west = p.X < 64;
             pieces.Add(Place(p.Name, body, wx - (west ? 0 : 64 * 512), y, wz, beta, west));
         }
-        log.Add($"the park's props: {Props.Length} ({string.Join(", ", Props.GroupBy(p => p.Kind.Split(' ')[0]).Select(g => $"{g.Count()} {g.Key switch { "bench" => "benches", "speakers" => "speaker stacks", "soda" => "soda machines", var k => k + "s" }}"))}), " +
+        log.Add($"the park's props: {Props.Length} ({string.Join(", ", Props.GroupBy(p => p.Kind.Split(' ')[0]).Select(g => $"{g.Count()} {g.Key switch { "speakers" => "speaker stack", "soda" => "soda machine", var k => k }}{(g.Count() == 1 ? "" : g.Key == "bench" ? "es" : "s")}"))}), " +
                 $"{bodies.Count} bodies ({string.Join(", ", bodies.Select(b => $"{b.Key} {b.Value.Vertices.Count}"))} points)");
     }
 
