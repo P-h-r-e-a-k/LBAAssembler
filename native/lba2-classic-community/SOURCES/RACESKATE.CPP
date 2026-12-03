@@ -43,13 +43,15 @@
 //   skate_park=<scene> [<scene>...]                the park's scenes
 //   skate_scene=<scene>                            the scene of the shapes on the lines after it
 //   skate_floor=<x0> <z0> <x1> <z1> <y>            the park's floor: inside it the ground is exactly y, whatever the island's is
+//   skate_disc=<cx> <cz> <r> <y>                   the same in a circle of r round (cx, cz): a bowl's deck, its ground sunk under it
 //   skate_quarter=<x> <z> <coping y> <length> <facing beta> <radius> <vert> [<deck>]
 //       the coping's middle at (x, z); the riding face looks along beta (0..4095); the wall runs <length> across it; a circle of
 //       <radius> rises from the floor (coping y - radius - vert) to vertical, then <vert> straight up; a deck <deck> deep behind it.
 //       A negative vert stops the circle short of vertical: a mini ramp's wall (radius + vert high).
 //   skate_bowl=<cx> <cz> <coping y> <rim> <depth> <radius>
 //       a round bowl sunk in the floor: its coping a circle of <rim> round (cx, cz), <depth> down to its flat bottom, its wall a
-//       circle of <radius> (vertical at the top where depth is more than radius)
+//       circle of <radius> (vertical at the top where depth is more than radius). Bowls may overlap (a kidney): the deeper is the
+//       ground, and a wall another bowl cuts away is left into the air.
 //   skate_box=<x0> <z0> <x1> <z1> <top y> <bank>   a funbox, ledge or manual pad top; its sides slope over <bank> (0: upright)
 //   skate_bank=<x0> <z0> <x1> <z1> <y0> <y1> <axis>  a plane ramp rising from y0 to y1 along x (axis 0) or z (axis 1)
 //   skate_rail=<x0> <y0> <z0> <x1> <y1> <z1> <kind>  a grind line: 0 a rail, 1 a ledge's edge, 2 a coping
@@ -149,7 +151,7 @@ typedef struct {
 typedef struct { double Fx, Fz, Tx, Tz, Wx, Wz; } T_SK_FRAME;
 typedef struct { int Scene; double X0, Z0, X1, Z1, Top, Bank; } T_SK_BOX;
 typedef struct { int Scene; double X0, Z0, X1, Z1, Y0, Y1; int Axis; } T_SK_BANK;
-typedef struct { int Scene; double X0, Z0, X1, Z1, Y; } T_SK_FLOOR;
+typedef struct { int Scene; double X0, Z0, X1, Z1, Y, R; } T_SK_FLOOR;   // (R > 0: a disc of R round (X0, Z0))
 typedef struct { int Scene, Kind; double X0, Y0, Z0, X1, Y1, Z1, Hx, Hz, Len; } T_SK_RAIL;
 typedef struct { int Scene; double X0, Z0, X1, Z1; } T_SK_LAVA;
 
@@ -368,7 +370,13 @@ S32 RaceSkate_Key(const char *key, const char *v) {
     } else if (!strcmp(key, "skate_floor") && s_nbFloor < RACESKATE_MAX_FLOORS) {
         T_SK_FLOOR f;
         f.Scene = s_shapeScene;
+        f.R = 0;
         if (sscanf(v, "%lf %lf %lf %lf %lf", &f.X0, &f.Z0, &f.X1, &f.Z1, &f.Y) == 5) s_floor[s_nbFloor++] = f;
+    } else if (!strcmp(key, "skate_disc") && s_nbFloor < RACESKATE_MAX_FLOORS) {
+        T_SK_FLOOR f;
+        f.Scene = s_shapeScene;
+        f.X1 = f.Z1 = 0;
+        if (sscanf(v, "%lf %lf %lf %lf", &f.X0, &f.Z0, &f.R, &f.Y) == 4 && f.R > 0) s_floor[s_nbFloor++] = f;
     } else if (!strcmp(key, "skate_rail") && s_nbRail < RACESKATE_MAX_RAILS) {
         T_SK_RAIL r;
         r.Scene = s_shapeScene;
@@ -473,23 +481,37 @@ static double CurveU(const T_SK_QUARTER *q, double d) { return q->Radius * asin(
 static double BaseY(double x, double z) {
     for (int i = 0; i < s_nbFloor; i++) {
         const T_SK_FLOOR *f = &s_floor[i];
-        if (f->Scene == (S32)NumCube && x >= f->X0 && x <= f->X1 && z >= f->Z0 && z <= f->Z1) return f->Y;
+        if (f->Scene != (S32)NumCube) continue;
+        if (f->R > 0 ? (x - f->X0) * (x - f->X0) + (z - f->Z0) * (z - f->Z0) <= f->R * f->R : x >= f->X0 && x <= f->X1 && z >= f->Z0 && z <= f->Z1) return f->Y;
     }
     return (double)CalculAltitudeObjet((S32)x, (S32)z, -1);
 }
-// The ground under a point: a bowl's inside where it is in one; else the floor, the park's shapes over it, a quarter's curve and
-// the deck behind its coping
-static double GroundY(double x, double z) {
+// The ground in the bowls at a point: the deepest of those it is in (overlapping bowls, a kidney: past where two walls meet, the other
+// bowl's inside) -- `in` how many it is in
+static double BowlY(double x, double z, int *in) {
     T_SK_FRAME f;
-    double d, w;
+    double d, w, y = 1e9;
+    *in = 0;
     for (int i = 0; i < s_nbQ; i++) {
         const T_SK_QUARTER *q = &s_q[i];
         if (!q->Bowl || q->Scene != (S32)NumCube) continue;
         const double ox = x - q->X, oz = z - q->Z;
         if (ox * ox + oz * oz >= q->Rim * q->Rim) continue;
         Frame(q, x, z, &f, &d, &w);
-        return QuarterFloor(q) + (d >= q->Radius ? 0 : CurveH(q, d));
+        const double h = QuarterFloor(q) + (d >= q->Radius ? 0 : CurveH(q, d));
+        if (h < y) y = h;
+        (*in)++;
     }
+    return y;
+}
+// The ground under a point: a bowl's inside where it is in one; else the floor, the park's shapes over it, a quarter's curve and
+// the deck behind its coping
+static double GroundY(double x, double z) {
+    T_SK_FRAME f;
+    double d, w;
+    int inBowl;
+    const double bowl = BowlY(x, z, &inBowl);
+    if (inBowl) return bowl;
     const double floorY = BaseY(x, z);
     double y = floorY;
     for (int i = 0; i < s_nbBox; i++) {
@@ -530,7 +552,12 @@ static int QuarterUnder(double x, double z, double y, T_SK_FRAME *f, double *d, 
         const T_SK_QUARTER *q = &s_q[i];
         if (q->Scene != (S32)NumCube) continue;
         Frame(q, x, z, f, d, w);
-        if (fabs(*w) <= q->Length / 2 && *d > q->Dc && *d < q->Radius && y >= QuarterFloor(q) - 200 && y <= q->Top + 200) return i;
+        if (fabs(*w) <= q->Length / 2 && *d > q->Dc && *d < q->Radius && y >= QuarterFloor(q) - 200 && y <= q->Top + 200) {
+            // (a bowl's wall where another bowl has cut it away: not there)
+            int in;
+            if (q->Bowl && QuarterFloor(q) + CurveH(q, *d) > BowlY(x, z, &in) + 8) continue;
+            return i;
+        }
     }
     return -1;
 }
@@ -1016,6 +1043,16 @@ static void Quarter(double dt, U32 input) {
         return;
     }
     PlaceOnQuarter(q, &f);
+    if (q->Bowl) {
+        // carved round onto where another bowl cut the wall away (a kidney's waist): into the air over the other's inside
+        // (this bowl's own ground here against the deepest's: on the wall's upright top he is over its own ground's height anyway)
+        T_SK_FRAME g;
+        double d, w;
+        int in;
+        Frame(q, s.X, s.Z, &g, &d, &w);
+        const double own = QuarterFloor(q) + (d >= q->Radius ? 0 : CurveH(q, Clampd(d, 0, q->Radius)));
+        if (BowlY(s.X, s.Z, &in) < own - 32) { TakeOff("off the wall, over the other bowl"); return; }
+    }
     Anim(GEN_ANIM_MARCHE, ANIM_REPEAT);
 }
 
