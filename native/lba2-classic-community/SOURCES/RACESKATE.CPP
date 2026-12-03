@@ -892,7 +892,11 @@ static void Ground(double dt, U32 input) {
         else { s.Vx = s.Vz = 0; }
         return;
     }
-    const double vy = (ny - s.Y) / dt;
+    double vy = (ny - s.Y) / dt;
+    // (a step up -- a curb, a seam between two shapes -- lifts him without throwing him: a rise past what the surface he is on slopes up
+    // by is no upward speed. As a speed, a 60-unit step at a bowl's deck threw him off its far side at 10 m/s, 2026-12-03)
+    const double up = fmax(0.0, sp >= 0 ? surf : -surf);
+    if (ny - s.Y > up * fabs(sp) * dt * 1.5 + 12) vy = up * fabs(sp);
     // the ground falls away faster than he would: off its lip into the air, keeping his rise -- and the speed across the ground he came
     // up the slope with (not the flat's, past the lip, that the line above just gave him)
     if (s.Vy > 0 && ny < s.Y + s.Vy * dt - RACESKATE_G * dt * dt * 0.5 - 4) {
