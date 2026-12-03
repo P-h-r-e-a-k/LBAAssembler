@@ -814,12 +814,15 @@ static void Ground(double dt, U32 input) {
     s.Pitch = atan(slope) + (s.Manual ? (s.Manual == 1 ? 0.3 : -0.3) + 0.15 * s.ManBal : 0);
     // (the speed is kept across the ground -- Vx, Vz: from one slope onto a steeper one the speed along the surface carries on, so across
     // the ground it drops, and gravity's pull along the surface counts by its share across the ground. Kept as it was, a bank ridden up
-    // at speed threw the board off its top at up to 1.7 times that speed -- the lava moat's side, 2026-12-02)
-    const double sq = 1 + slope * slope, spWas = sp;
+    // at speed threw the board off its top at up to 1.7 times that speed -- the lava moat's side, 2026-12-02. The surface he is on: the
+    // gentler of the two halves -- at an edge, a lip or a step the other half is the drop or the rise past it: read whole at a kicker's
+    // lip, it took three quarters of his speed just before he flew)
+    const double sa = (ahead - s.Y) / 48.0, sb = (s.Y - behind) / 48.0, surf = fabs(sa) < fabs(sb) ? sa : sb;
+    const double sq = 1 + surf * surf, spWas = sp;
     if (s.SlopeOn) sp *= sqrt((1 + s.Slope * s.Slope) / sq);
-    s.Slope = slope;
+    s.Slope = surf;
     s.SlopeOn = 1;
-    sp -= RACESKATE_G * slope / sq * dt;
+    sp -= RACESKATE_G * surf / sq * dt;
     sp -= sp * RACESKATE_DRAG * dt;
     // Dodge by a rail: onto it
     double t;
