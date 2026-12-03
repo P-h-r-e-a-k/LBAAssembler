@@ -2535,8 +2535,20 @@ int Lba2Main(int argc, char *argv[]) {
            that needs the game dir we haven't resolved yet; it derives the same path
            from the user dir alone. The console-buffer sink joins later in
            InitAdeline: there's no F12 overlay this early. */
+        /* LBRA: one copy of the game for its user folder, before the log is made -- a second start brings the first forward and ends
+           (RACEUPDATE.CPP RaceUpdate_OneCopy). A test's run (the control harness, --listen) and the second player's game (LBA2_PLAYER2)
+           are other copies by design. Started beside another anyway, the player asked: a log of its own, not the other's made new. */
+        {
+            extern int RaceUpdate_OneCopy(const char *userDirUtf8);
+            extern int RaceUpdate_Tested(void);
+            if (!Control_IsActive() && !RaceUpdate_Tested() && !getenv("LBA2_PLAYER2") && !RaceUpdate_OneCopy(userFolderPath))
+                return 0;
+        }
         char logFilePath[ADELINE_MAX_PATH] = "";
-        GetLogPathInDir(logFilePath, ADELINE_MAX_PATH, userFolderPath, LOG_NAME);
+        {
+            extern int RaceUpdate_Beside(void);
+            GetLogPathInDir(logFilePath, ADELINE_MAX_PATH, userFolderPath, RaceUpdate_Beside() ? "adeline.beside.log" : LOG_NAME);
+        }
         CreateLog(logFilePath);
         Log_Init();
         /* Master log level for every sink: --log-level wins, else LBA2_LOG_LEVEL,

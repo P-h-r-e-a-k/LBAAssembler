@@ -2773,7 +2773,8 @@ static void ReportClean(void) {
 }
 
 static void ReportMark(void) {
-    if (Control_IsActive() || RaceUpdate_Tested() || getenv("LBA2_PLAYER2")) return;
+    // (beside another copy of the game, the player asked: the mark is the other's -- RaceUpdate_OneCopy)
+    if (Control_IsActive() || RaceUpdate_Tested() || getenv("LBA2_PLAYER2") || RaceUpdate_Beside()) return;
     char path[ADELINE_MAX_PATH];
     GetResPath(path, ADELINE_MAX_PATH, RG_REPORT_MARK);
     if (FILE *f = fopen(path, "r")) { fclose(f); s_lastRunCrashed = 1; Log_Info("[racegame] the last run didn't close cleanly"); }

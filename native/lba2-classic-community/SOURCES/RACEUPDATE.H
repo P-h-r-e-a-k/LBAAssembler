@@ -8,6 +8,10 @@
 // Whether the file is there.
 int RaceUpdate_Exists(const char *pathUtf8);
 int RaceUpdate_Tested(void);
+// One copy of the game for a user folder (PERSO.CPP, before the log is made): 0 -- another copy was open and is in front now, this one
+// ends; non-zero -- go on (RaceUpdate_Beside: beside another copy, the player asked -- its own log, and no crash report of the other's mark).
+int RaceUpdate_OneCopy(const char *userDirUtf8);
+int RaceUpdate_Beside(void);
 // The game again as it was started but with --user-dir <dir> (any it had taken off): the player's folder -- RACEGAME.CPP players. Non-zero: started.
 int RaceUpdate_Relaunch(const char *userDirUtf8);
 // The updater started (non-zero), or not (its exe missing, CreateProcess failed). Paths in UTF-8 (the engine's code page).

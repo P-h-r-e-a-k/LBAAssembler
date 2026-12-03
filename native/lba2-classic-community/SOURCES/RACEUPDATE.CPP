@@ -23,6 +23,72 @@ static int Wide(const char *utf8, wchar_t *out, DWORD size) {
     return 1;
 }
 
+// One copy of the game for a user folder (2026-12-03, issue 33: on the user's PC a copy started at 16:57 was still open at "Who is
+// playing?" when the game was started again at 20:00 -- the second took the first's running mark, Update\running.txt, for a crash and
+// sent a report, and its log, made new, wrote over the one the first still had open). A named mutex for the folder, held by the first
+// copy's main thread till it ends; taken already: the other copy's window brought to the front and this one ends. Its window not up yet,
+// or not answering: up to 5 s for it (a copy closing lets the mutex go), then the player asked whether to start beside it.
+static HANDLE s_oneCopy = NULL;
+static HWND s_otherWindow = NULL;
+static int s_beside = 0;
+static BOOL CALLBACK FindOtherCopy(HWND w, LPARAM) {
+    if (!IsWindowVisible(w) || GetWindow(w, GW_OWNER)) return TRUE;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (!pid || pid == GetCurrentProcessId()) return TRUE;
+    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!p) return TRUE;
+    wchar_t theirs[MAX_PATH * 4], mine[MAX_PATH * 4];
+    DWORD n = MAX_PATH * 4;
+    const BOOL same = QueryFullProcessImageNameW(p, 0, theirs, &n) && GetModuleFileNameW(NULL, mine, MAX_PATH * 4) && !_wcsicmp(theirs, mine);
+    CloseHandle(p);
+    if (!same) return TRUE;
+    s_otherWindow = w;
+    return FALSE;
+}
+
+int RaceUpdate_OneCopy(const char *userDirUtf8) {
+    wchar_t dir[MAX_PATH * 4];
+    if (!Wide(userDirUtf8, dir, MAX_PATH * 4)) return 1;
+    unsigned h = 2166136261u;
+    for (const wchar_t *c = dir; *c; c++) {
+        wchar_t k = (wchar_t)towlower(*c);
+        if (k == L'/') k = L'\\';
+        h = (h ^ (unsigned)k) * 16777619u;
+    }
+    wchar_t name[64];
+    swprintf(name, sizeof(name) / sizeof(name[0]), L"Local\\LBRA-one-copy-%08X", h);
+    s_oneCopy = CreateMutexW(NULL, TRUE, name);
+    if (!s_oneCopy || GetLastError() != ERROR_ALREADY_EXISTS) return 1;
+    for (int waited = 0; waited < 5000; waited += 250) {
+        s_otherWindow = NULL;
+        EnumWindows(FindOtherCopy, 0);
+        if (s_otherWindow && !IsHungAppWindow(s_otherWindow)) {
+            if (IsIconic(s_otherWindow)) ShowWindow(s_otherWindow, SW_RESTORE);
+            // (Windows lets only the program in front hand the front on -- started from a shortcut, this one is; where it isn't, the
+            // other's button flashes in the taskbar instead)
+            if (!SetForegroundWindow(s_otherWindow) || GetForegroundWindow() != s_otherWindow) {
+                FLASHWINFO flash;
+                ZeroMemory(&flash, sizeof(flash));
+                flash.cbSize = sizeof(flash);
+                flash.hwnd = s_otherWindow;
+                flash.dwFlags = FLASHW_ALL | FLASHW_TIMERNOFG;
+                FlashWindowEx(&flash);
+            }
+            return 0;
+        }
+        const DWORD r = WaitForSingleObject(s_oneCopy, 250);
+        if (r == WAIT_OBJECT_0 || r == WAIT_ABANDONED) return 1;
+    }
+    const int yes = MessageBoxW(NULL, s_otherWindow ? L"Little Big Racing Adventure is already open, but it isn't answering.\n\nStart another copy anyway?"
+                                                     : L"Little Big Racing Adventure is already running.\n\nStart another copy anyway?",
+                                L"Little Big Racing Adventure", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
+    s_beside = yes;
+    return yes;
+}
+
+int RaceUpdate_Beside(void) { return s_beside; }
+
 // A test run, driven through --listen: no update checks, and nothing reported (a test stopped by force would look like a crash)
 int RaceUpdate_Tested(void) { return strstr(GetCommandLineA(), "--listen") != NULL; }
 
@@ -219,6 +285,13 @@ int RaceUpdate_Relaunch(const char *) { return 0; }
 void RaceUpdate_PlaceConsole(void) {}
 
 int RaceUpdate_Tested(void) { return 0; }
+
+int RaceUpdate_OneCopy(const char *userDirUtf8) {
+    (void)userDirUtf8;
+    return 1;
+}
+
+int RaceUpdate_Beside(void) { return 0; }
 
 int RaceUpdate_ClipboardImage(const unsigned char *rgb, int w, int h, const char *pngUtf8) {
     (void)rgb; (void)w; (void)h; (void)pngUtf8;
