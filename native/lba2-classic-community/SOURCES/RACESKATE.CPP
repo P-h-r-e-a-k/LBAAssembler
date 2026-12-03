@@ -170,6 +170,8 @@ static struct {
     double T, Vt, Balance, RailFrom, RailLeft;   // on a rail: along it from its start, the speed along it, the balance (-1..1), when locked, when last left (s)
     double SpinDone, AirTop, AirFrom;
     double Pitch;                 // the board's nose up (radians) along what it rides: drawn as the hero's Alpha
+    double Slope;                 // on the ground: its slope along the board last frame (rise over run) ...
+    int SlopeOn;                  // ... and whether he was on the ground then
     double Heat;                  // the lava's heat, 0..1
     double Clock;                 // seconds ridden (the rail's balance)
     S32 Last, CrouchFrom, Since, TraceAt;
@@ -291,6 +293,7 @@ static void SetMode(int mode, const char *why) {
         Log_Info("[skate] %s -> %s (%s) at %.0f %.0f %.0f speed %.2f m/s", s_modeName[s.Mode], s_modeName[mode], why, s.X, s.Y, s.Z,
                  Speed3() / RACESKATE_UNITS_PER_M);
     }
+    if (s.Mode != mode) s.SlopeOn = 0;
     s.Mode = mode;
     s.Since = TimerRefHR;
 }
@@ -809,7 +812,14 @@ static void Ground(double dt, U32 input) {
     const double ahead = GroundY(s.X + fx * 48, s.Z + fz * 48), behind = GroundY(s.X - fx * 48, s.Z - fz * 48);
     const double slope = (ahead - behind) / 96.0;
     s.Pitch = atan(slope) + (s.Manual ? (s.Manual == 1 ? 0.3 : -0.3) + 0.15 * s.ManBal : 0);
-    sp -= RACESKATE_G * slope / sqrt(1 + slope * slope) * dt;
+    // (the speed is kept across the ground -- Vx, Vz: from one slope onto a steeper one the speed along the surface carries on, so across
+    // the ground it drops, and gravity's pull along the surface counts by its share across the ground. Kept as it was, a bank ridden up
+    // at speed threw the board off its top at up to 1.7 times that speed -- the lava moat's side, 2026-12-02)
+    const double sq = 1 + slope * slope, spWas = sp;
+    if (s.SlopeOn) sp *= sqrt((1 + s.Slope * s.Slope) / sq);
+    s.Slope = slope;
+    s.SlopeOn = 1;
+    sp -= RACESKATE_G * slope / sq * dt;
     sp -= sp * RACESKATE_DRAG * dt;
     // Dodge by a rail: onto it
     double t;
@@ -853,10 +863,11 @@ static void Ground(double dt, U32 input) {
         return;
     }
     const double vy = (ny - s.Y) / dt;
-    // the ground falls away faster than he would: off its lip into the air, keeping his rise
+    // the ground falls away faster than he would: off its lip into the air, keeping his rise -- and the speed across the ground he came
+    // up the slope with (not the flat's, past the lip, that the line above just gave him)
     if (s.Vy > 0 && ny < s.Y + s.Vy * dt - RACESKATE_G * dt * dt * 0.5 - 4) {
-        s.X = nx; s.Z = nz; s.Y += s.Vy * dt;
-        s.Vx = fx * sp; s.Vz = fz * sp;
+        s.X += fx * spWas * dt; s.Z += fz * spWas * dt; s.Y += s.Vy * dt;
+        s.Vx = fx * spWas; s.Vz = fz * spWas;
         ManualEnd();
         TakeOff("off a lip");
         return;
