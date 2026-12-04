@@ -100,7 +100,7 @@ internal static partial class ArcadeRoom
     // child #1; Raph's quetch friend; a quetch; Raph's sphero friend -- ScriptRoundTrip entityof)
     public static Person[] Cast =
     {
-        new(ArcadeLine.Attendant, 60, 0, 8900, 15900, 1024),
+        new(ArcadeLine.Attendant, 60, 0, 9030, 15900, 1024),
         new(ArcadeLine.PinballTeen, 121, 0, 10300, 10600, 3072),
         new(ArcadeLine.CraneKid, 88, 0, 14800, 9500, 2048),
         new(ArcadeLine.HockeyGrobo, 90, 0, 10650, 15450, 1024),

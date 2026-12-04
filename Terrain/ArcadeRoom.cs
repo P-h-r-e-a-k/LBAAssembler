@@ -60,20 +60,36 @@ internal static partial class ArcadeRoom
     private const int ToCar = 60, InCar = 61, FromCar = 62, OutOfCar = 63;
     // (CX's floor tile: block 7 of its library, a 2 by 2 tile -- the carpet's bricks' shape)
     private const int Tile = 7;
-    // (the neon ARCADE sign over the lift: raised off the doors' header, under the frieze)
-    private const int SignLift = 330;
     // (actor flags: drawn into the background as bricks are, and never pre-clipped as a big body may be off the screen by its middle)
     private const uint ObjBackground = 1u << 13, NoPreClip = 1u << 19;
 
     // A machine on the floor: its body, where its origin stands, and whether Action before it plays a game (its game's number)
-    public sealed record Machine(int Generic, int X, int Z, int Game = 0);
+    public sealed record Machine(int Generic, int X, int Z, int Game = 0, int Beta = 0);
 
     // The room's machines and furniture (ArcadeProps' families), each a normal actor sorted among the people
     public static readonly Machine[] Machines =
     {
         new(ArcadeProps.EncounterCabinet, 15500, NorthFace - (int)ArcadeProps.CabBack, Encounter),
         new(ArcadeProps.EncounterMarquee, 15500, NorthFace - (int)ArcadeProps.CabBack),
+        // the west wall, north to south: the drinks machine and the token changer, the prize wall's two halves (their seam at PrizeSeam), the
+        // glass counter in front of them (the attendant between), the ticket muncher at its south end
+        new(ArcadeProps.PrizeVending, WestFace, 13250),
+        new(ArcadeProps.PrizeTokens, WestFace, 14000),
+        new(ArcadeProps.PrizeWallNorth, WestFace, PrizeSeam),
+        new(ArcadeProps.PrizeWallSouth, WestFace, PrizeSeam),
+        new(ArcadeProps.PrizeCounterBody, 9650, 15950),
+        new(ArcadeProps.PrizeMuncher, 9700, 17900),
+        // the floor's south-west: the popcorn cart, two bistro tables, each with a chair at its north (facing it, south) and its west (east)
+        new(ArcadeProps.PrizePopcorn, 14100, 17600),
+        new(ArcadeProps.PrizeTable, 15250, 17250),
+        new(ArcadeProps.PrizeStool, 15250, 16750),
+        new(ArcadeProps.PrizeStool, 14750, 17250, Beta: 1024),
+        new(ArcadeProps.PrizeTable, 16550, 17550),
+        new(ArcadeProps.PrizeStool, 16550, 17050),
+        new(ArcadeProps.PrizeStool, 16050, 17550, Beta: 1024),
     };
+    // (the prize wall's two halves meet here, along the west wall)
+    private const int PrizeSeam = 16300;
 
     public static List<string> Install(string gameDirectory)
     {
@@ -251,7 +267,7 @@ internal static partial class ArcadeRoom
         // the lift: its lintel, its car, the sign over it; its doors (a normal actor: shut, they stand in front of Twinsen in the car)
         Add(Backdrop(ArcadeProps.WallLintel, LiftX, FloorY, NorthFace));
         Add(Backdrop(ArcadeProps.LiftCar, LiftX, FloorY, CarEnd));
-        Add(Backdrop(ArcadeProps.NeonSign, LiftX, FloorY + SignLift, NorthFace));
+        Add(Backdrop(ArcadeProps.PrizeNeon, LiftX, FloorY, NorthFace));
         backdrops += 3;
         var liftDoors = Citadel.CitadelProps.Actor(ArcadeProps.LiftShut, LiftX, FloorY, LiftFace);
         liftDoors.Move = 3;
@@ -259,7 +275,7 @@ internal static partial class ArcadeRoom
         // the machines
         foreach (var machine in Machines)
         {
-            var a = Citadel.CitadelProps.Actor(machine.Generic, machine.X, FloorY, machine.Z);
+            var a = Citadel.CitadelProps.Actor(machine.Generic, machine.X, FloorY, machine.Z, machine.Beta);
             Add(a, machine.Game == 0 ? null : ($@"void comportement_0()
 {{
     swif (1 == action())

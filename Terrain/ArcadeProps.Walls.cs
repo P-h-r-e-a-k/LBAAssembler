@@ -20,7 +20,7 @@ internal static partial class ArcadeProps
 
     // (the walls' finishes: lit, their bases low in their ramps)
     private static readonly Finish WallBlack = new(3 * 16 + 1, 0.45f), WallViolet = new(13 * 16 + 4, 0.55f), WallVioletRaised = new(13 * 16 + 5, 0.6f),
-        WallNavy = new(12 * 16 + 4, 0.4f), WallMould = new(13 * 16 + 7, 0.6f), WallSteel = new(3 * 16 + 5, 0.9f), WallGold = new(6 * 16 + 5, 1f);
+        WallNavy = new(12 * 16 + 4, 0.4f), WallMould = new(13 * 16 + 7, 0.6f), WallSteel = new(3 * 16 + 5, 0.9f), WallPosterGold = new(6 * 16 + 5, 1f);
     // (glowing: the neon tubes, the mural's blacklight paint)
     private const int TubePink = 4 * 16 + 15, TubePinkEdge = 4 * 16 + 12, TubeCyan = 10 * 16 + 15, TubeCyanEdge = 10 * 16 + 12,
         TubeViolet = 1, TubeVioletEdge = 13 * 16 + 9;
@@ -32,14 +32,15 @@ internal static partial class ArcadeProps
     public sealed record WallSegment(int Generic, string Name, float Length, (float At, Poster Art)[] Posters, bool PilasterStart, bool PilasterEnd, bool Pier, bool West, int Seed);
     public enum Poster { SaucerAttack, RabbibunnyRun, TwinsunTilt, BuBeat, GrabAGrobo, DinoflySkies, CloverQuest, MagicBall, Holomap, GrandPrix, SpheroRoll, MosquibeeSwarm }
 
-    // (north: the segments' west ends 8,192, 10,240, 12,288, 14,336 | the doorway | 17,536, 19,008; west: from 8,192 south, 2,048 each)
+    // (north: the segments' west ends 8,192, 10,240, 12,288, 14,336 | the doorway | 17,536, 19,008; west: from 8,192 south, 2,048 each; the
+    // posters either side of the doorway clear of the ARCADE neon over it, 2,400 wide)
     public static readonly WallSegment[] WallSegments =
     {
         new(0, "the arcade's north wall, its west end", 2048, new[] { (-500f, Poster.TwinsunTilt), (520f, Poster.SaucerAttack) }, true, true, false, false, 11),
         new(1, "the arcade's north wall, over the cabinets", 2048, new[] { (-480f, Poster.RabbibunnyRun), (480f, Poster.MosquibeeSwarm) }, false, true, false, false, 12),
         new(2, "the arcade's north wall, over the cabinets (2)", 2048, new[] { (-480f, Poster.CloverQuest), (480f, Poster.MagicBall) }, false, true, false, false, 13),
-        new(3, "the arcade's north wall, over the cranes", 1920, new[] { (-420f, Poster.GrabAGrobo), (440f, Poster.DinoflySkies) }, false, false, false, false, 14),
-        new(4, "the arcade's north wall, over the lanes", 1472, new[] { (0f, Poster.SpheroRoll) }, false, true, false, false, 15),
+        new(3, "the arcade's north wall, over the cranes", 1920, new[] { (-560f, Poster.GrabAGrobo), (100f, Poster.DinoflySkies) }, false, false, false, false, 14),
+        new(4, "the arcade's north wall, over the lanes", 1472, new[] { (360f, Poster.SpheroRoll) }, false, true, false, false, 15),
         new(5, "the arcade's north wall, its east end", 1472, new[] { (-60f, Poster.GrandPrix) }, false, false, true, false, 16),
         new(10, "the arcade's west wall, its north end", 2048, new[] { (-480f, Poster.Holomap), (480f, Poster.TwinsunTilt) }, true, true, false, true, 21),
         new(11, "the arcade's west wall, over the pinballs", 2048, new[] { (-480f, Poster.BuBeat), (480f, Poster.SaucerAttack) }, false, true, false, true, 22),
@@ -277,7 +278,7 @@ internal static partial class ArcadeProps
     {
         var from = m.Count;
         float hw = PosterHalfWide, hh = PosterHalfTall, y = PosterMidY;
-        Citadel.CitadelProps.ClubFrame(m, new Vector3(0, y, 0), hw, hh, new[] { (0f, 6f), (10f, 26f), (34f, 30f), (46f, 14f), (52f, 0f) }, WallGold);
+        Citadel.CitadelProps.ClubFrame(m, new Vector3(0, y, 0), hw, hh, new[] { (0f, 6f), (10f, 26f), (34f, 30f), (46f, 14f), (52f, 0f) }, WallPosterGold);
         var p = new PosterCanvas(m, y, 7);
         switch (art)
         {
