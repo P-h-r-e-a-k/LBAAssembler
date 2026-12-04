@@ -60,9 +60,9 @@ internal static partial class ArcadeProps
         (ChangeMachine, "the arcade's change machine", BuildChangeMachine),
     };
     // Every body of the arcade's: the room's own above, then the machines' families, each in a file of its own and a range of numbers of its
-    // own -- ArcadeProps.Cabinets.cs (CabinetFirst-), ArcadeProps.Games.cs (GameFirst-), ArcadeProps.Prizes.cs (PrizeFirst-). (Properties,
+    // own -- ArcadeProps.Walls.cs (WallFirst-), ArcadeProps.Cabinets.cs (CabinetFirst-), ArcadeProps.Games.cs (GameFirst-), ArcadeProps.Prizes.cs (PrizeFirst-). (Properties,
     // not fields: a partial class's static fields across files start in no set order.)
-    internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => Bodies.Concat(CabinetBodies).Concat(GameBodies).Concat(PrizeBodies);
+    internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => Bodies.Concat(WallBodies).Concat(CabinetBodies).Concat(GameBodies).Concat(PrizeBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
@@ -84,7 +84,7 @@ internal static partial class ArcadeProps
         // (high on the wall: Twinsen walks under it)
         NeonSign => new short[] { -(short)(SignWide / 2), (short)SignBottom, 0, (short)(SignWide / 2), (short)SignTop, 50 },
         ChangeMachine => new short[] { -(short)ChangeHalf, 0, 0, (short)ChangeHalf, (short)ChangeTall, (short)(ChangeDeep + 40) },
-        _ => CabinetBox(generic) ?? GameBox(generic) ?? PrizeBox(generic),
+        _ => WallBox(generic) ?? CabinetBox(generic) ?? GameBox(generic) ?? PrizeBox(generic),
     };
 
     private static readonly Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
