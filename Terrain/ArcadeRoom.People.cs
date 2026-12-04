@@ -101,11 +101,11 @@ internal static partial class ArcadeRoom
     public static Person[] Cast =
     {
         new(ArcadeLine.Attendant, 60, 0, 9030, 15900, 1024),
-        new(ArcadeLine.PinballTeen, 121, 0, 10300, 10600, 3072),
+        new(ArcadeLine.PinballTeen, 121, 0, 10150, 10150, 3072),
         new(ArcadeLine.CraneKid, 88, 0, 14800, 9500, 2048),
         new(ArcadeLine.HockeyGrobo, 90, 0, 10650, 15450, 1024),
         new(ArcadeLine.HockeyQuetch, 91, 0, 13450, 15450, 3072),
-        new(ArcadeLine.Dancer, 29, 0, 18600, 13300, 2048),
+        new(ArcadeLine.Dancer, 29, 0, 18600, 15850, 2048),
         new(ArcadeLine.UprightQuetch, 73, 0, 12140, 13000, 2048),
         new(ArcadeLine.RacerSphero, 28, 0, 16900, 14400, 3072),
     };

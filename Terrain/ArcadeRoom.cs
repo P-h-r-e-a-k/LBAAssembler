@@ -69,8 +69,23 @@ internal static partial class ArcadeRoom
     // The room's machines and furniture (ArcadeProps' families), each a normal actor sorted among the people
     public static readonly Machine[] Machines =
     {
-        new(ArcadeProps.EncounterCabinet, 15500, NorthFace - (int)ArcadeProps.CabBack, Encounter),
-        new(ArcadeProps.EncounterMarquee, 15500, NorthFace - (int)ArcadeProps.CabBack),
+        new(ArcadeProps.EncounterCabinet, 13860, NorthFace - (int)ArcadeProps.CabBack, Encounter),
+        new(ArcadeProps.EncounterMarquee, 13860, NorthFace - (int)ArcadeProps.CabBack),
+        // the north wall, east of the uprights: the two cranes; past the lift, the three ball lanes, their targets against the wall
+        new(ArcadeProps.CraneGrobo, 14800, NorthFace + 450),
+        new(ArcadeProps.CraneBunny, 15750, NorthFace + 450),
+        new(ArcadeProps.LaneSun, 17900, NorthFace),
+        new(ArcadeProps.LaneSea, 18700, NorthFace),
+        new(ArcadeProps.LaneJungle, 19500, NorthFace),
+        // the west wall's north half: the four pinballs, their backboxes at the wall, played from the east
+        new(ArcadeProps.PinTwinsun, WestFace, 9100),
+        new(ArcadeProps.PinCasino, WestFace, 10150),
+        new(ArcadeProps.PinHolomap, WestFace, 11200),
+        new(ArcadeProps.PinDarkMonk, WestFace, 12250),
+        // the floor: air hockey in the west, the dance machine under the lanes, the swat game in the south-east
+        new(ArcadeProps.AirHockey, 12050, 15450),
+        new(ArcadeProps.DanceBuBeat, 18600, 14600),
+        new(ArcadeProps.SwatMosquibee, 19100, 17100),
         // the west wall, north to south: the drinks machine and the token changer, the prize wall's two halves (their seam at PrizeSeam), the
         // glass counter in front of them (the attendant between), the ticket muncher at its south end
         new(ArcadeProps.PrizeVending, WestFace, 13250),
