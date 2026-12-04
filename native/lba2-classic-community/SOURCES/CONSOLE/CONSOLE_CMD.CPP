@@ -26,6 +26,7 @@ extern S32 GfxDitherShading;
 #include "../INPUT.H"
 #include "../CONTROL.H" // Control_Input* harness timeline, Control_KeyHold
 #include "../RACEGAME.H"
+#include "../ARCADE.H" // arcade: the cabinets played full screen
 #include "../RECORD.H"  // session recorder: the `rec` verbs
 #include "../SCRIPT_BREAKPOINT.H" // breakpoint/continue/step: the editor's embedded Play debugger
 #include "../GERELIFE.H"          // DoLife: continue/step re-enter it directly for the paused actor
@@ -959,6 +960,20 @@ static void cmd_ui(int argc, const char *argv[]) {
     Console_SetCaptureBlackBg(black_bg);
     cmd_ui_dispatch(argc, argv);
     Console_SetCaptureBlackBg(0);
+}
+
+/* arcade encounter [frames] [shot.png] -- the arcade's Encounter HD cabinet full screen (ARCADE.CPP), as Action at it opens it. With
+   frames: a test, it leaves by itself after that many of the game's frames, the last one written to shot. */
+static void cmd_arcade(int argc, const char *argv[]) {
+    if (argc < 2 || strcmp(argv[1], "encounter")) {
+        Console_Print("usage: arcade encounter [frames] [shot.png]");
+        return;
+    }
+    const S32 frames = argc >= 3 ? (S32)atoi(argv[2]) : 0;
+    const S32 ok = Arcade_PlayEncounter(frames, argc >= 4 ? argv[3] : NULL);
+    FadeToBlack(PtrPalNormal);
+    FlagFade = TRUE;
+    Console_Print(ok ? "arcade encounter: left" : "arcade encounter: the game's files are missing (ENCOUNTER in the game's data)");
 }
 
 static void cmd_give(int argc, const char *argv[]) {
@@ -3412,6 +3427,11 @@ void Console_RegisterAll(void) {
                               "Same snapshot as --dump-state, on demand rather than once at exit. "
                               "Without a path, writes state_<time>.json under shoot/. Diffing two "
                               "dumps from one session says what changed between two moments.");
+    Console_RegisterCommandEx("arcade", cmd_arcade, "Play an arcade cabinet's game full screen",
+                              "arcade encounter [frames] [shot.png]",
+                              "Encounter HD (Mickael \"Dbug\" Pointier's Oric game, ported natively) as its cabinet opens it; "
+                              "F10 steps away. With frames it leaves by itself after that many of its frames, the last written "
+                              "to shot.png.");
     Console_RegisterCommandEx("ui", cmd_ui, "Open a UI modal and capture a screenshot",
                               "ui {inventory|holomap|menu-options|menu-camera|menu-main|config|slideshow} <path> | ui holoplan <island> <path> | ui video <name> <path> | ui {dialog|found-object} <id> <path> | ui pcx-message <pcx-idx> <text-id> [<path>] [big|full|normal] | ui askchoice [--press <key>] <question-id> <choice-id>...",
                               "Composite verb for UI regression fixtures: opens a UI modal "

@@ -4165,6 +4165,10 @@ S32 DeleteSavedGame(void) {
             // retourne 0 si Pb -> pas effacé
             //          1 si Ok
             ret = Delete(GamePathname);
+            if (ret) {
+                extern void Arcade_SaveDeleted(const char *save);
+                Arcade_SaveDeleted(GamePathname);   // the arcade cabinet's progress beside it (ARCADE.CPP)
+            }
             break;
         }
     }
@@ -4339,8 +4343,11 @@ void ShowGameSaveResult(S32 saved) {
 // macOS and Windows, so it is kept.
 void FinishSaveRename(S32 saved) {
     if (saved AND OldGamePathname[0] AND ade_strcasecmp(OldGamePathname, GamePathname)
-            AND FileSize(OldGamePathname))
+            AND FileSize(OldGamePathname)) {
+        extern void Arcade_SaveDeleted(const char *save);
         Delete(OldGamePathname);
+        Arcade_SaveDeleted(OldGamePathname);   // the arcade cabinet's progress beside it (ARCADE.CPP)
+    }
     OldGamePathname[0] = '\0';
 }
 

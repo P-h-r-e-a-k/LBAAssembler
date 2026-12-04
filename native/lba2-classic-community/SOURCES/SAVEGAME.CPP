@@ -628,6 +628,11 @@ written = Save(GamePathname, BufSpeak + 50000L, PtrSave - (BufSpeak + 50000L));
 // GamePathname distinguishes which, NumCube which scene.
 if (written)
     Log_Debug("save: wrote \"%s\" (cube %d)", GamePathname, (int)NumCube);
+// (the arcade cabinet's game: the player's progress in it beside the save, ARCADE.CPP)
+if (written) {
+    extern void Arcade_GameSaved(const char *save);
+    Arcade_GameSaved(GamePathname);
+}
 return written;
 }
 
@@ -850,6 +855,8 @@ S32 LoadGame(void) {
     SetTimerHR(savetimerrefhr);
     // (a race-track mod's power-ups belong to the moment they were taken: RACEMOD.CPP)
     { extern void RaceMod_GameLoaded(void); RaceMod_GameLoaded(); }
+    // (the arcade cabinet's game: the player's progress in it as the save left it, ARCADE.CPP)
+    { extern void Arcade_GameLoaded(const char *save); Arcade_GameLoaded(GamePathname); }
 
     /* Put the hero's animation on the clock the rest of the scene is on.
      *

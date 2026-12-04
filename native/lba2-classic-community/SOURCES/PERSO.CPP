@@ -307,6 +307,7 @@ void InitGame(int argc) {
         Log_Info("[game] a new game: the last game's SaveTimer left open (%d), closed without putting the clock back", (int)CmptMemoTimerRef);
         CmptMemoTimerRef = 0;
     }
+    { extern void Arcade_NewGame(void); Arcade_NewGame(); }   /* the arcade cabinet's game closed, its progress forgotten (a load reads the save's) */
     UnsetClip();
 
     AlphaLight = 896 * MUL_ANGLE;
@@ -2153,6 +2154,7 @@ restartloop:
 
     skip_simulation:
         { extern void RaceMod_Story(void); RaceMod_Story(); }        /* a race-track mod's sprint: its intro, its end, the dream's waking up (RACEMOD.CPP) */
+        { extern void Arcade_Frame(void); Arcade_Frame(); }          /* an arcade cabinet's game asked for by its script (ARCADE.CPP) */
         /* THE EYE HALF OF THE INTERIOR FOLLOW (FOLLOWCAM.H), and the last thing before the frame is
            drawn: it puts the eye on the hero, who the tick above has just moved, so the picture moves
            by his own step every frame instead of waiting for him to reach a tile and then catching up
