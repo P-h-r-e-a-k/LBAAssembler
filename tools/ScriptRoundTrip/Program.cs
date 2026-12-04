@@ -25,6 +25,31 @@ internal static class Program
         }
         return 0;
     }
+    // arcadepreview <game folder> <palette.bin> <out folder>: Island CX's arcade's bodies (ArcadeProps.Bodies) drawn as the hotel's are
+    private static int ArcadePreview(string[] args)
+    {
+        var header = LbaBodyStudio.Body.Read(LBAAssembler.HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(30), 2, allowStatic: true).Header;
+        var raw = File.ReadAllBytes(args[2]);
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[3]);
+        foreach (var (generic, name, build) in LBAAssembler.Terrain.ArcadeProps.Bodies)
+        {
+            var body = build(header);
+            var path = Path.Combine(args[3], $"{generic}.png");
+            HotelPreview.Draw(body, palette, path);
+            Console.WriteLine($"{generic} {name}: {body.Vertices.Count} points, {body.Faces.Count} polygons -> {path}");
+        }
+        return 0;
+    }
+
+    // arcadeinstall <game folder>: Island CX's arcade (scene 401, its props) installed into a game folder on its own -- for testing it
+    // without a whole story build (the build does the same: RaceTrackService)
+    private static int ArcadeInstall(string[] args)
+    {
+        foreach (var line in LBAAssembler.Terrain.ArcadeRoom.Install(args[1])) Console.WriteLine(line);
+        return 0;
+    }
+
     static int HoverStance(string[] args)
     {
         static int A(string v) => (int)Math.Round(double.Parse(v, System.Globalization.CultureInfo.InvariantCulture) * 4096 / 360);
@@ -156,6 +181,8 @@ internal static class Program
             "objfixsize" => RaceTrackCommand.ObjFixSize(args),
             "gridtop" => RaceTrackCommand.GridTop(args),
             "gridblocks" => RaceTrackCommand.GridBlocks(args),
+            "gridfloor" => RaceTrackCommand.GridFloor(args),
+            "arcadeinstall" => ArcadeInstall(args),
             "spankposes" => RaceTrackCommand.SpankPoses(args),
             "trackgrep" => RaceTrackCommand.TrackGrep(args),
             "griddump" => RaceTrackCommand.GridDump(args),
@@ -296,6 +323,7 @@ internal static class Program
             "lba2scene" => CitadelRoomsCommand.Scene(args),
             "museumblock" => MuseumStudy.Block(args),
             "hotelpreview" => HotelPreview.Run(args),
+            "arcadepreview" => ArcadePreview(args),
             "clubpreview" => ClubPreview.Run(args),
             "stellapreview" => StellaPreview.Run(args),
             "bodytex" => BodyTexStudy.Run(args),

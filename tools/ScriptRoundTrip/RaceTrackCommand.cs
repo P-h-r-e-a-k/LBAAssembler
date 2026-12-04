@@ -752,6 +752,27 @@ internal static class RaceTrackCommand
         return 0;
     }
 
+    // gridfloor <game> <scene>: each column's top filled layer (0-9, a-o; '.' none) -- a scene's floors and walls at a glance, x across, z down
+    public static int GridFloor(string[] args)
+    {
+        var backend = new LBAAssembler.Grids.Lba2GridBackend(args[1]);
+        if (backend.GridOfScene(int.Parse(args[2])) is not { } grid) { Console.WriteLine("no grid"); return 1; }
+        var cells = LBAAssembler.Lba1.Lba1GridCodec.Decode(backend.LoadGrid(grid));
+        Console.WriteLine("        " + string.Concat(Enumerable.Range(0, 64).Select(x => x % 10 == 0 ? (char)('0' + x / 10) : ' ')));
+        for (var z = 0; z < 64; z++)
+        {
+            var row = new System.Text.StringBuilder();
+            for (var x = 0; x < 64; x++)
+            {
+                var top = -1;
+                for (var y = 24; y >= 0; y--) if (cells[((z * 64 + x) * 25 + y) * 2] != 0) { top = y; break; }
+                row.Append(top < 0 ? '.' : "0123456789abcdefghijklmno"[top]);
+            }
+            if (row.ToString().Trim('.').Length > 0) Console.WriteLine($"z {z,2}:  {row}");
+        }
+        return 0;
+    }
+
     // gridblocks <game> <scene> <layer> <x0> <z0> <x1> <z1>: the real block numbers of a region of a scene's grid at one layer (0 empty),
     // then the sizes of the blocks seen (cells x, layers y, cells z) -- for laying out a room of the scene's own library (2026-11-11)
     public static int GridBlocks(string[] args)
