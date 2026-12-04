@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO;
+using LBAAssembler.Assets;
 using LBAAssembler.Grids;
 using LBAAssembler.Lba1;
 using LBAAssembler.LbaScript;
@@ -23,7 +24,8 @@ namespace LBAAssembler.Terrain;
 //   - its people, the scene's story, gone: Twinsen alone with the cabinets;
 //   - the cabinets: for now Encounter HD's (ArcadeProps.EncounterCabinet, its marquee's lettering stacked on it), by the lift, facing the
 //     hall -- Action before it plays the game full screen (game variable 344, ArcadeGame: ARCADE.CPP Arcade_Frame).
-// The redress (A2: carpet, neon, the other cabinets, a change machine) and the hint trail (A3) come after.
+// The redress (A2): the hall's clutter gone (CX's cable reels and the crate by the back wall), its floor carpeted (ArcadeCarpet: bricks of
+// the room's own, in a copy of CX's library); the hint trail (A3) comes after.
 internal static class ArcadeRoom
 {
     public const int Scene = 401, Source = 179, CxIsland = 9;
@@ -45,6 +47,9 @@ internal static class ArcadeRoom
     // Encounter's cabinet: left of the lift (west: on the right of it the cabinet stood between the camera and the doors), its back to the
     // wall, clear of the cable reel by the wall (cells x 36-37)
     public const int CabinetX = 39 * 512, CabinetZ = LiftFace - (int)ArcadeProps.CabBack;
+    // the neon sign: high on the back wall left of the cabinet, over the wall's stretch the arcade's own games' cabinets will stand along
+    // (x 34-38); the change machine: right of the lift, past its call button, its side to the east wall
+    public const int SignX = 18500, ChangeX = 22210;
     // (the cabinet's Action: how near Twinsen stands)
     private const int CabinetReach = 1000, LiftReach = 1300;
     // the game variable a cabinet sets to its game (ARCADE.H ARCADE_VAR; 1 Encounter)
@@ -57,6 +62,10 @@ internal static class ArcadeRoom
     // 2 by 2) and the invisible column above the east wall (block 177))
     private static readonly int[] KeptDoors = { 8, 15 };
     private const int CapBlock = 69, CapLayer = 13, EastWallTop = 177;
+    // (the hall's clutter, gone: CX's cable reels (block 137, at cells x 36-37 z 24-25 and x 34-35 z 27-28) and the crate (156, x 34-35
+    // z 25-26), standing on the floor by the back wall; the floor's layer)
+    private static readonly int[] Clutter = { 137, 156 };
+    private const int FloorLayer = 4;
 
     public static List<string> Install(string gameDirectory)
     {
@@ -85,10 +94,41 @@ internal static class ArcadeRoom
         // the lintel: the cap's four cells (its positions 0-3, x then z) over the doorway
         for (var dz = 0; dz < 2; dz++)
             for (var dx = 0; dx < 2; dx++) { room[At(40 + dx, CapLayer, 22 + dz)] = CapBlock; room[At(40 + dx, CapLayer, 22 + dz) + 1] = (byte)(dx + 2 * dz); }
-        // the east way out: the invisible wall in the doorway, up to the column over it
+        // the east way out bricked up: the wall's own columns beside it (x 44-45, z 32-33: the same pattern, two cells on) laid in the
+        // doorway between its pillars -- it looked out on nothing; then the invisible wall in what's left of it, up to the column over it
+        foreach (var (to, from) in new[] { (35, 33), (36, 32) })
+            for (var x = 44; x <= 45; x++)
+                for (var y = FloorLayer + 1; y < Height; y++)
+                {
+                    room[At(x, y, to)] = cells[At(x, y, from)];
+                    room[At(x, y, to) + 1] = cells[At(x, y, from) + 1];
+                }
         for (var z = 35; z <= 36; z++)
             for (var y = 5; y < 17; y++)
                 if (room[At(44, y, z)] == 0) { room[At(44, y, z)] = 0; room[At(44, y, z) + 1] = 1; }
+        // the clutter by the back wall gone, the floor under it bare
+        var cleared = 0;
+        for (var z = 23; z <= 29; z++)
+            for (var x = 33; x <= 38; x++)
+                for (var y = FloorLayer + 1; y < Height; y++)
+                    if (Clutter.Contains(room[At(x, y, z)])) { room[At(x, y, z)] = 0; room[At(x, y, z) + 1] = 0; cleared++; }
+        // the carpet: a library of the room's own (CX's, the carpet's blocks after its own), its bricks after the game's
+        var libraryNumber = header.Brk - header.Bll;
+        if (libraryNumber > 255) { log.Add("The arcade left out: LBA_BKG.HQR has 256 block libraries already"); return log; }
+        var library = bkg.Read(header.Bll + raw[0]);
+        bkg.InsertAt(header.Brk, library);
+        header.Brk += 1;
+        byte[]? Brick(int b) => b >= 0 && b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? bkg.Read(header.Brk + b) : null;
+        int AddBrick(byte[] bytes)
+        {
+            if (header.MaxBrk + 1 > MapBricks.RaceEngineMaxBricks) throw new InvalidDataException($"LBA_BKG.HQR has {MapBricks.RaceEngineMaxBricks} bricks already: the engine holds no more.");
+            bkg.InsertAt(header.Brk + header.MaxBrk, bytes);
+            header.MaxBrk += 1;
+            return header.MaxBrk - 1;
+        }
+        library = ArcadeCarpet.Lay(library, Brick, AddBrick, room, At, FloorLayer, out var carpeted);
+        bkg.SetStored(header.Bll + libraryNumber, library);
+        if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
         var edits = new List<Lba1GridCell>();
         for (var z = 0; z < Size; z++)
             for (var x = 0; x < Size; x++)
@@ -96,7 +136,7 @@ internal static class ArcadeRoom
                     if (room[At(x, y, z)] != cells[At(x, y, z)] || room[At(x, y, z) + 1] != cells[At(x, y, z) + 1])
                         edits.Add(new Lba1GridCell(x, y, z, room[At(x, y, z)], room[At(x, y, z) + 1]));
         var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(shape, edits));
-        grid[0] = raw[0];
+        grid[0] = (byte)libraryNumber;
         var gridNumber = header.Grm - header.Gri;
         if (gridNumber > 255) { log.Add("The arcade left out: LBA_BKG.HQR has 256 grids already"); return log; }
 
@@ -139,6 +179,8 @@ internal static class ArcadeRoom
         texts[Prop(ArcadeProps.CarBack, LiftX, CarEnd)] = (Still, Stop);
         var cabinet = Prop(ArcadeProps.EncounterCabinet, CabinetX, CabinetZ);
         texts[Prop(ArcadeProps.EncounterMarquee, CabinetX, CabinetZ)] = (Still, Stop);
+        texts[Prop(ArcadeProps.NeonSign, SignX, LiftFace)] = (Still, Stop);
+        texts[Prop(ArcadeProps.ChangeMachine, ChangeX, LiftFace)] = (Still, Stop);
 
         // ---- the scripts
         var heroTrack = $"label(0);\nstop();\n\n" +
@@ -231,6 +273,10 @@ void comportement_5()
         bkg.InsertAt(header.Grm, grid);
         header.Grm += 1; header.Bll += 1; header.Brk += 1;
         if (header.MaxGri < (uint)grid.Length) header.MaxGri = (uint)grid.Length;
+        // (the engine's buffers for one scene's bricks: the carpet's own bricks more than the hall had)
+        var (brickBytes, usedBricks) = MapBricks.UsedBrickBytes(grid, library, b => b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? BinaryPrimitives.ReadUInt32LittleEndian(bkg.ExtentOf(header.Brk + b)) : 0);
+        if (header.MaxBrickCube < (uint)((usedBricks + 1) * 4 + brickBytes)) header.MaxBrickCube = (uint)((usedBricks + 1) * 4 + brickBytes);
+        if (header.MaxMaskCube < (uint)((usedBricks + 1) * 4 + brickBytes + usedBricks * 64)) header.MaxMaskCube = (uint)((usedBricks + 1) * 4 + brickBytes + usedBricks * 64);
         bkg.SetStored(0, header.Bytes);
         table = bkg.Read(header.Brk + header.MaxBrk);
         if (table.Length < (Scene + 1) * 2) Array.Resize(ref table, (Scene + 1) * 2);
@@ -242,7 +288,8 @@ void comportement_5()
         if (result.Record!.Length > BinaryPrimitives.ReadInt32LittleEndian(scenes.Read(0)))
         { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, result.Record.Length); scenes.SetStored(0, size); }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
-        log.Add($"Island CX's arcade: scene {Scene} (grid {gridNumber}, Island CX's hall {Source}'s with the lift's lintel and its east way out walled: {edits.Count} cells), " +
+        log.Add($"Island CX's arcade: scene {Scene} (grid {gridNumber}, Island CX's hall {Source}'s with the lift's lintel and its east way out walled, " +
+                $"{cleared} cells of clutter gone, {carpeted} cells carpeted in library {libraryNumber}: {edits.Count} cells), " +
                 $"the lift in the back wall's doorway (x {LiftX}, its car to z {CarEnd}; up to scene {LiftTo.Scene} for now), Encounter HD's cabinet (entity {entity}), {model.Actors.Count} actors");
         return log;
     }
