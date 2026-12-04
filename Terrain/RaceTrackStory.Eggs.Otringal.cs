@@ -100,6 +100,9 @@ internal static partial class RaceTrackStory
         // (the Wannies' mine skate park, opened from the Achievements page once Twinsen owns the Hoverboard -- its slot, FLAG_PROTOPACK, 12: 1 the
         // board, 2 the hair dryer; the user, 2026-11-30, "Add it to the achievements menu")
         $"achieve=skatepark var {SkateParkBoardVar} 1",
+        // (Island CX's secret arcade, its hall entered -- replayed from the Achievements page into the lift's car as it arrives; the user,
+        // 2026-12-04)
+        $"achieve=arcade scene {ArcadeRoom.Scene}",
     };
     // (the Hoverboard's slot: RaceTrackStory.CycleShop's HoverboardItem)
     private const int SkateParkBoardVar = 12;

@@ -3296,6 +3296,9 @@ static const T_RG_ACH s_ach[] = {
     // (the Wannies' mine skate park, open to ride once Twinsen owns the Hoverboard -- LBA Assembler RaceTrackStory achieve=skatepark; the user,
     // 2026-11-30, "Add it to the achievements menu")
     {"skatepark", "Wannies", "Skate park"},
+    // (Island CX's secret arcade, its hall (scene 401, LBA Assembler's ArcadeRoom) entered -- RaceTrackStory achieve=arcade; the user,
+    // 2026-12-04, "add the arcade location to the achievements so it can be triggered to be viewed in game")
+    {"arcade", "Island CX", "Found the secret arcade"},
     {"postcards", "Anywhere", "Found every postcard"},
 };
 #define RG_ACH_N ((int)(sizeof(s_ach) / sizeof(s_ach[0])))
@@ -3401,6 +3404,9 @@ static const T_RG_REPLAY s_replays[] = {
     // space), Twinsen on the lift landing (its cell (12, 10), the upper tier) facing south into the park (beta 0) -- a scene's start
     // has no heading of its own: at the scene's he faced the rock two metres off and rode into it -- the Hoverboard in his slot (12, 1))
     {"skatepark", 403, 0, 1, {{12, 1}}, 0, {0, 0, 0}, {6144, 5888, 5120, 0}},
+    // (Island CX's secret arcade: the scene's own start, Twinsen in the lift's car as it arrives -- its doors open and he walks out into
+    // the hall, the cabinets before him)
+    {"arcade", 401, 0, 0, {{0, 0}}},
 };
 static const T_RG_REPLAY *ReplayOf(int k) {
     for (size_t i = 0; i < sizeof(s_replays) / sizeof(s_replays[0]); i++) if (!strcmp(s_replays[i].Id, s_ach[k].Id)) return &s_replays[i];
