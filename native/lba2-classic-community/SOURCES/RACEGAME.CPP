@@ -3298,7 +3298,7 @@ static const T_RG_ACH s_ach[] = {
     {"skatepark", "Wannies", "Skate park"},
     // (Island CX's secret arcade, its hall (scene 401, LBA Assembler's ArcadeRoom) entered -- RaceTrackStory achieve=arcade; the user,
     // 2026-12-04, "add the arcade location to the achievements so it can be triggered to be viewed in game")
-    {"arcade", "Island CX", "Found the secret arcade"},
+    {"arcade", "Island CX", "Secret arcade"},   // (a title the page has room for: a longer one ran into its scrollbar)
     {"postcards", "Anywhere", "Found every postcard"},
 };
 #define RG_ACH_N ((int)(sizeof(s_ach) / sizeof(s_ach[0])))

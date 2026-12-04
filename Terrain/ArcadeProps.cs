@@ -68,9 +68,10 @@ internal static class ArcadeProps
     {
         // (shut, a slab across the doorway's face: nobody walks into the car -- and Twinsen in the car as they shut on him isn't in it: a box
         // back over the whole car pushed him out through its far end, off the way up's zone; open, nothing -- Twinsen walks in and out under
-        // the script; the engine takes a body's own box as it changes, OBJECT.CPP InitBody)
+        // the script, down the doorway's middle; the engine takes a body's own box as it changes, OBJECT.CPP InitBody. Its point is up under
+        // the lintel, over his head: on the floor it stood on his line and stopped him in the doorway, walking on the spot)
         LiftShut => new short[] { -(short)JambOuter, 0, -40, (short)JambOuter, (short)Tall, 70 },
-        LiftOpen => new short[] { -1, 0, -1, 1, 1, 1 },
+        LiftOpen => new short[] { -1, (short)(Tall - 2), -1, 1, (short)Tall, 1 },
         CarBack => new short[] { -512, 0, 0, 512, (short)Tall, 90 },
         EncounterCabinet => new short[] { -(short)CabHalf, 0, (short)CabBack, (short)CabHalf, (short)CabTall, (short)CabFront },
         // (where its letters are, on the marquee's face: a point's box on the floor sorted it under the cabinet -- SORT.CPP takes the lower
