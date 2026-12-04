@@ -69,8 +69,26 @@ internal static partial class ArcadeRoom
     // The room's machines and furniture (ArcadeProps' families), each a normal actor sorted among the people
     public static readonly Machine[] Machines =
     {
-        new(ArcadeProps.EncounterCabinet, 13860, NorthFace - (int)ArcadeProps.CabBack, Encounter),
-        new(ArcadeProps.EncounterMarquee, 13860, NorthFace - (int)ArcadeProps.CabBack),
+        // the north wall's uprights, west to east, their backs to the wall -- Encounter HD's by the cranes
+        new(ArcadeProps.CabSaucer, 10500, Against(ArcadeProps.CabSaucer)),
+        new(ArcadeProps.CabRabbibunny, 11340, Against(ArcadeProps.CabRabbibunny)),
+        new(ArcadeProps.CabDinofly, 12180, Against(ArcadeProps.CabDinofly)),
+        new(ArcadeProps.CabClover, 13020, Against(ArcadeProps.CabClover)),
+        new(ArcadeProps.CabEncounter, 13860, Against(ArcadeProps.CabEncounter), Encounter),
+        new(ArcadeProps.CabStoolRed, 11340, 9350),
+        // the island in the floor's middle: two rows back to back along IslandSpine, the north row facing north (its boxes centred, the
+        // same turned), the south row facing the camera
+        new(ArcadeProps.CabGrobo, IslandX, IslandSpine - Half(ArcadeProps.CabGrobo), Beta: 2048),
+        new(ArcadeProps.CabMosquibee, IslandX + IslandStep, IslandSpine - Half(ArcadeProps.CabMosquibee), Beta: 2048),
+        new(ArcadeProps.CabEsmer, IslandX + 2 * IslandStep, IslandSpine - Half(ArcadeProps.CabEsmer), Beta: 2048),
+        new(ArcadeProps.CabFunfrock, IslandX + 3 * IslandStep, IslandSpine - Half(ArcadeProps.CabFunfrock), Beta: 2048),
+        new(ArcadeProps.CabWannie, IslandX, IslandSpine + Half(ArcadeProps.CabWannie)),
+        new(ArcadeProps.CabZeelich, IslandX + IslandStep, IslandSpine + Half(ArcadeProps.CabZeelich)),
+        new(ArcadeProps.CabGazogem, IslandX + 2 * IslandStep, IslandSpine + Half(ArcadeProps.CabGazogem)),
+        new(ArcadeProps.CabMagicBall, IslandX + 3 * IslandStep, IslandSpine + Half(ArcadeProps.CabMagicBall)),
+        new(ArcadeProps.CabStoolBlue, IslandX + 2 * IslandStep, 12950),
+        // the twin racer in the floor's middle east
+        new(ArcadeProps.CabRacer, 15600, 14400),
         // the north wall, east of the uprights: the two cranes; past the lift, the three ball lanes, their targets against the wall
         new(ArcadeProps.CraneGrobo, 14800, NorthFace + 450),
         new(ArcadeProps.CraneBunny, 15750, NorthFace + 450),
@@ -105,6 +123,11 @@ internal static partial class ArcadeRoom
     };
     // (the prize wall's two halves meet here, along the west wall)
     private const int PrizeSeam = 16300;
+    // (the island: its first cabinets' x, the step between them, the line its two rows' backs meet on)
+    private const int IslandX = 11200, IslandStep = 960, IslandSpine = 11800;
+    // (where a body stands with its back to the north wall: its box's back on the wall's face; half a body's depth)
+    private static int Against(int generic) => NorthFace - ArcadeProps.Box(generic)![2];
+    private static int Half(int generic) => ArcadeProps.Box(generic)![5];
 
     public static List<string> Install(string gameDirectory)
     {

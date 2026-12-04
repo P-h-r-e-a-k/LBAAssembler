@@ -97,7 +97,7 @@ internal static partial class ArcadeRoom
     public sealed record Person(ArcadeLine Who, int Entity, int Body, int X, int Z, int Beta, int Anim = 0, int Y = FloorY);
 
     // (the game's: the museum's clerk; the quetch in black, the quetch child's big brother; the rabbibunny child; the grobo child; quetch
-    // child #1; Raph's quetch friend; a quetch; Raph's sphero friend -- ScriptRoundTrip entityof)
+    // child #1; Raph's quetch friend; the quetch in love with the pharmacist (not 73, "a quetch": its rest pose sits in a chair); Raph's sphero friend -- ScriptRoundTrip entityof)
     public static Person[] Cast =
     {
         new(ArcadeLine.Attendant, 60, 0, 9030, 15900, 1024),
@@ -106,7 +106,7 @@ internal static partial class ArcadeRoom
         new(ArcadeLine.HockeyGrobo, 90, 0, 10650, 15450, 1024),
         new(ArcadeLine.HockeyQuetch, 91, 0, 13450, 15450, 3072),
         new(ArcadeLine.Dancer, 29, 0, 18600, 15850, 2048),
-        new(ArcadeLine.UprightQuetch, 73, 0, 12140, 13000, 2048),
+        new(ArcadeLine.UprightQuetch, 111, 0, 12160, 13000, 2048),
         new(ArcadeLine.RacerSphero, 28, 0, 16900, 14400, 3072),
     };
 
