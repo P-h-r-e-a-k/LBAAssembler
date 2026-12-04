@@ -4,22 +4,14 @@ using LBAAssembler.Grids;
 
 namespace LBAAssembler.Terrain;
 
-// Island CX's secret arcade's carpet (A2, 2026-12-04): the hall's stone floor tiles laid over with an arcade carpet in the grid itself --
-// bricks, not props, so nothing sorts wrong with Twinsen standing on it. Deep navy, busy with neon: four-point sparkles, ringed planets,
+// Island CX's secret arcade's carpet (2026-12-04): the arcade's floor an arcade carpet in the grid itself -- bricks, not props, so nothing
+// sorts wrong with Twinsen standing on it. Deep navy, busy with neon: four-point sparkles, ringed planets,
 // LBA's own clover leaves and magic balls, zigzags and triangles, a scatter of confetti, and a violet and cyan border where it meets a
 // wall, the platform or the lift's sill. One picture over the whole floor (Picture: 48 to a cell each way, U along the grid's x, V along
 // its z), each cell its own brick (Lay): the floor's own brick with its top repainted from the picture, its sides as they were.
 internal static class ArcadeCarpet
 {
     public const int Cell = 48;
-    // the picture's cells: the hall's west arm and the main hall, x 26-43, z 24-39 (ArcadeRoom's floor at layer 4)
-    public const int X0 = 26, Z0 = 24, Wide = 18, Deep = 16;
-    // the blocks laid: the main hall (x 34-43, z 24-39) and the west arm (x 26-33, z 32-39) -- a block's cells are numbered by a byte
-    public static readonly (int X, int Z, int W, int D)[] Rects = { (34, 24, 10, 16), (26, 32, 8, 8) };
-    // the floor's blocks in CX's library the carpet goes over: the 2 by 2 tile and the drains' grates
-    private static readonly int[] FloorBlocks = { 7, 15, 90 };
-    private const int Tile = 7;
-
     // (the palette's ramps: 12 the navy blues, 13 the violet greys, 10 the cyans, 15 the fire yellows, 4 the reds and pinks, 8 and 9 the
     // greens, 3 the greys; entry 1 the palette's vivid violet)
     private const byte Navy = 12 * 16 + 0, Speck = 12 * 16 + 2, SpeckViolet = 13 * 16 + 2, Violet = 1, VioletGlow = 12 * 16 + 4,
@@ -28,48 +20,117 @@ internal static class ArcadeCarpet
         White = 3 * 16 + 15;
     private static readonly byte[] Confetti = { Cyan, Pink, Yellow, Violet, Green, Orange };
 
-    // The carpet laid: the room's cells (layer `layer`, ArcadeRoom's At) over the floor's tiles, in the rectangles' blocks appended to the
-    // library (its own copy: the caller's), each cell's brick its own. `brick` reads a brick's bytes, `add` adds a brick and gives its number.
-    public static byte[] Lay(byte[] library, Func<int, byte[]?> brick, Func<byte[], int> add, byte[] room, Func<int, int, int, int> at, int layer, out int laid)
+    // The carpet laid over the cells `carpeted` says (in the area (X0, Z0) Wide by Deep cells), at layer `layer` of the room (`at` its cells'
+    // offsets), each cell its own brick: the template's brick (its 2 by 2 tile's quarter for the cell) with its top repainted from the
+    // picture, its sides kept. The cells go in blocks appended to the library (the caller's own copy), one per rectangle of `rects` (a
+    // block's cells are numbered by a byte: 256 at most). `brick` reads a brick's bytes, `add` adds a brick and gives its number.
+    public static byte[] Lay(byte[] library, Func<int, byte[]?> brick, Func<byte[], int> add, byte[] room, Func<int, int, int, int> at, int layer,
+        (int X0, int Z0, int Wide, int Deep) area, (int X, int Z, int W, int D)[] rects, Func<int, int, bool> carpeted, int[] template, int sound, out int laid)
     {
-        bool Floor(int x, int z)
-        {
-            if (x < X0 || x >= X0 + Wide || z < Z0 || z >= Z0 + Deep) return false;
-            return FloorBlocks.Contains(room[at(x, layer, z)]) && room[at(x, layer + 1, z)] == 0;
-        }
-        var canvas = Picture((cx, cz) => Floor(X0 + cx, Z0 + cz));
-        var tile = GridPaint.Entries(library, Tile).ToList();
+        var (X0, Z0, Wide, Deep) = area;
+        var canvas = Picture(Wide, Deep, (cx, cz) => carpeted(X0 + cx, Z0 + cz));
         laid = 0;
-        foreach (var (rx, rz, w, d) in Rects)
+        foreach (var (rx, rz, w, d) in rects)
         {
-            var sound = tile[0].Sound;
+            if (w * d > 256) throw new ArgumentException($"A carpet's block of {w} by {d} cells is more than a byte numbers");
             var number = GridPaint.BlockCount(library) + 1;
-            library = GridPaint.AppendBlock(library, w, 1, d, tile[0].Brick, 1, sound);
-            var cells = new List<(int X, int Z, int Pos)>();
+            library = GridPaint.AppendBlock(library, w, 1, d, template[0], 1, sound);
             for (var k = 0; k < d; k++)
                 for (var i = 0; i < w; i++)
-                    if (Floor(rx + i, rz + k)) cells.Add((rx + i, rz + k, i + w * k));
-            foreach (var (x, z, pos) in cells)
-            {
-                // (the floor's own quarter of its 2 by 2 tile under it, its sides kept: a drain's cell takes the tile's quarter there)
-                var quarter = tile[(x & 1) + 2 * (z & 1)].Brick;
-                var cur = room[at(x, layer, z)];
-                var under = cur == Tile ? tile[room[at(x, layer, z) + 1] & 3].Brick : quarter;
-                if (brick(under) is not { Length: >= 4 } data) continue;
-                var image = Repaint(GphImage.Decode(data), canvas, x - X0, z - Z0);
-                library = GridPaint.SetEntry(library, number, pos, add(Citadel.CitadelMuseum.EncodeBrick(image)), 1, sound);
-                room[at(x, layer, z)] = (byte)number;
-                room[at(x, layer, z) + 1] = (byte)pos;
-                laid++;
-            }
+                {
+                    int x = rx + i, z = rz + k, pos = i + w * k;
+                    if (!carpeted(x, z) || brick(template[(x & 1) + 2 * (z & 1)]) is not { Length: >= 4 } data) continue;
+                    var image = Repaint(GphImage.Decode(data), canvas, Wide, Deep, x - X0, z - Z0);
+                    library = GridPaint.SetEntry(library, number, pos, add(Citadel.CitadelMuseum.EncodeBrick(image)), 1, sound);
+                    room[at(x, layer, z)] = (byte)number;
+                    room[at(x, layer, z) + 1] = (byte)pos;
+                    laid++;
+                }
         }
         return library;
+    }
+
+    // ---- bricks painted whole: the room's low front rims and the lift car's floor
+    public enum BrickFace { Top, South, East }
+
+    // A brick of the template's shape painted pixel by pixel: the top by (u, v) from its back corner (u along the grid's x, v along its z,
+    // 0-48), a side by (along, down): along it 0-48 (the grid's x on the south face, its z on the east), down from its top edge in pixels
+    public static GphImage PaintBrick(GphImage template, Func<BrickFace, float, float, byte> colour)
+    {
+        int cu = int.MaxValue, cv = int.MaxValue;
+        for (var y = 0; y < template.Height; y++)
+            for (var x = 0; x < template.Width; x++)
+                if (template.Opaque[y * template.Width + x]) { cu = Math.Min(cu, x + 2 * y); cv = Math.Min(cv, 2 * y - x); }
+        var corner = (cu - cv) / 2f;
+        var result = new GphImage(template.Width, template.Height) { OffsetX = template.OffsetX, OffsetY = template.OffsetY };
+        for (var y = 0; y < template.Height; y++)
+            for (var x = 0; x < template.Width; x++)
+            {
+                var q = y * template.Width + x;
+                if (!(result.Opaque[q] = template.Opaque[q])) continue;
+                float u = x + 2 * y - cu + 0.5f, v = 2 * y - x - cv + 0.5f;
+                if (u <= 48.5f && v <= 48.5f) result.Pixels[q] = colour(BrickFace.Top, Math.Clamp(u, 0, 48), Math.Clamp(v, 0, 48));
+                else if (x + 0.5f < corner) { var d = Math.Max(0, (v - 48) / 2); result.Pixels[q] = colour(BrickFace.South, Math.Clamp(u - 2 * d, 0, 48), d); }
+                else { var d = Math.Max(0, (u - 48) / 2); result.Pixels[q] = colour(BrickFace.East, Math.Clamp(v - 2 * d, 0, 48), d); }
+            }
+        return result;
+    }
+
+    // The rim round the room's open sides (the south and east, towards the camera): a low wall a layer over the floor, its foot two layers
+    // under it. `level` 0 its top layer (a steel cap with a cyan tube along it -- along the south rim (`south`), down the east rim (`east`),
+    // both at the corner -- its face black with a pink tube), 1 and 2 under it (the wainscot's violet panels, a black foot at the bottom)
+    public static Func<BrickFace, float, float, byte> Rim(int level, bool south, bool east) => (face, a, b) =>
+    {
+        const byte CapEdge = 3 * 16 + 11, Cap = 3 * 16 + 7, CapDark = 3 * 16 + 5, Black = 3 * 16 + 1, Panel = 13 * 16 + 4, PanelLight = 13 * 16 + 6,
+            Groove = 13 * 16 + 1;
+        if (face == BrickFace.Top)
+        {
+            if (level > 0) return Cap;
+            // (the tube: along the south rim at v 24, down the east rim at u 24 -- at the corner each to the middle, an L)
+            float across = float.MaxValue;
+            if (south && (!east || a <= 26)) across = Math.Min(across, Math.Abs(b - 24));
+            if (east && (!south || b <= 26)) across = Math.Min(across, Math.Abs(a - 24));
+            if (across < 1.6f) return CyanHot;
+            if (across < 3.2f) return CyanGlow;
+            // (the cap's front edges lit, its back edges in shade)
+            if ((south && b > 45) || (east && a > 45)) return CapEdge;
+            if ((south && b < 3) || (east && a < 3)) return CapDark;
+            return Cap;
+        }
+        if (level == 0)
+        {
+            if (b < 1.5f) return CapEdge;
+            if (b < 2.5f) return Cap;
+            if (b >= 6 && b < 8.5f) return PinkHot;
+            if ((b >= 5 && b < 6) || (b >= 8.5f && b < 9.5f)) return PinkGlow;
+            return Black;
+        }
+        // (the panels: a groove every half cell, a lighter bevel down its left side; the foot black)
+        if (level == 2 && b >= 10) return Black;
+        var m = a % 24;
+        if (m < 1.5f) return Groove;
+        if (m < 3) return PanelLight;
+        if (level == 1 && b < 1) return Groove;
+        return Panel;
+    };
+
+    // The lift car's floor: steel tread plate, its raised diamonds lit on one side, a yellow and black edge at the doors (its south side)
+    public static byte CarFloor(BrickFace face, float u, float v)
+    {
+        const byte Plate = 3 * 16 + 6, Lit = 3 * 16 + 10, Shade = 3 * 16 + 3, Stripe = 15 * 16 + 5, Black = 3 * 16 + 1;
+        if (face != BrickFace.Top) return Shade;
+        if (v > 42) return ((int)((u + v) / 6) & 1) == 0 ? Stripe : Black;
+        // (a diamond every 8 pixels each way, staggered row by row)
+        var row = (int)(v / 8);
+        float du = (u + (row & 1) * 4) % 8 - 4, dv = v % 8 - 4;
+        if (Math.Abs(du) + Math.Abs(dv) < 2.2f) return du + dv < 0 ? Lit : Shade;
+        return Plate;
     }
 
     // A floor brick's top (its 48 by 48 diamond, U and V from its back corner: U = x + 2y, V = 2y - x on its picture) taken from the
     // carpet's picture at cell (cx, cz); a pixel or two past the diamond's front edges too, so the carpet runs on under the next cell's
     // edge with no seam of the stone's
-    private static GphImage Repaint(GphImage image, byte[] canvas, int cx, int cz)
+    private static GphImage Repaint(GphImage image, byte[] canvas, int Wide, int Deep, int cx, int cz)
     {
         int cu = int.MaxValue, cv = int.MaxValue;
         for (var y = 0; y < image.Height; y++)
@@ -93,7 +154,7 @@ internal static class ArcadeCarpet
     }
 
     // The carpet's picture, Wide by Deep cells, 48 a cell: what `carpeted` says is carpet gets its border where it meets what isn't
-    public static byte[] Picture(Func<int, int, bool> carpeted)
+    public static byte[] Picture(int Wide, int Deep, Func<int, int, bool> carpeted)
     {
         int W = Wide * Cell, H = Deep * Cell;
         var c = new byte[W * H];

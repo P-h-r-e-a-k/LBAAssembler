@@ -48,8 +48,15 @@ internal static class Program
 
     // arcadeinstall <game folder>: Island CX's arcade (scene 401, its props) installed into a game folder on its own -- for testing it
     // without a whole story build (the build does the same: RaceTrackService)
+    // (--replace: the scene's slot emptied first, for a game folder a build gave the arcade already)
     private static int ArcadeInstall(string[] args)
     {
+        if (args.Contains("--replace"))
+        {
+            var path = Path.Combine(args[1], "SCENE.HQR");
+            var scenes = LBAAssembler.HqrFile.Parse(File.ReadAllBytes(path));
+            if (LBAAssembler.Terrain.ArcadeRoom.Scene + 1 < scenes.Count) { scenes.Clear(LBAAssembler.Terrain.ArcadeRoom.Scene + 1); File.WriteAllBytes(path, scenes.ToBytes()); }
+        }
         foreach (var line in LBAAssembler.Terrain.ArcadeRoom.Install(args[1])) Console.WriteLine(line);
         return 0;
     }

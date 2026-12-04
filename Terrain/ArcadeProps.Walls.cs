@@ -83,10 +83,13 @@ internal static partial class ArcadeProps
     {
         var m = new CarMesh(s.Name, new[] { -1 }) { Limit = 1100 };
         float half = s.Length / 2;
-        WallBands(m, -half, half, 0, s.Seed, s.Posters.Select(p => p.At).ToArray());
-        if (s.PilasterStart) WallPilaster(m, -half + 50);
-        if (s.PilasterEnd) WallPilaster(m, half - 50);
-        if (s.Pier) WallPier(m, half);
+        // (a west segment is turned a quarter round onto the west wall, its -x end to the south: built with its ends swapped, its start
+        // (the corner's end) is the north one and its end the south, and a poster's At is along +z)
+        var w = s.West ? -1 : 1;
+        WallBands(m, -half, half, 0, s.Seed, s.Posters.Select(p => p.At * w).ToArray());
+        if (s.PilasterStart) WallPilaster(m, -half * w + 50 * w);
+        if (s.PilasterEnd) WallPilaster(m, half * w - 50 * w);
+        if (s.Pier) WallPier(m, half * w, w);
         if (s.West) m.MoveFrom(0, v => new Vector3(v.Z, v.Y, -v.X));
         return m.ToBody(header);
     }
@@ -133,12 +136,12 @@ internal static partial class ArcadeProps
 
     // A neon tube from a to b: its face towards the room in the bright colour, its top and bottom facets in the edge colour -- round
     // enough to read as a tube
-    private static void WallTube(CarMesh m, Vector3 a, Vector3 b, float r, int bright, int edge)
+    private static void WallTube(CarMesh m, Vector3 a, Vector3 b, float r, int bright, int edge, Vector3? facing = null)
     {
         var along = Vector3.Normalize(b - a);
         var up = MathF.Abs(along.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY;
         var side = Vector3.Normalize(Vector3.Cross(up, along));
-        if (side.Z < 0) side = -side;
+        if (facing is { } f ? Vector3.Dot(side, f) < 0 : side.Z < 0) side = -side;
         up = Vector3.Normalize(Vector3.Cross(along, side));
         const int n = 6;
         Vector3 Ring(Vector3 c, int k) { var t = MathF.PI * k / (n - 1) - MathF.PI / 2; return c + (side * MathF.Cos(t) + up * MathF.Sin(t)) * r; }
@@ -159,17 +162,20 @@ internal static partial class ArcadeProps
     {
         var rnd = new Random(seed * 7919);
         var placed = new List<Vector2>();
-        var count = (int)((x1 - x0) / 260);
+        // (bold: a shape under about 40 units a stroke reads as speckle at the game's scale -- 2026-12-04's first look)
+        var count = (int)((x1 - x0) / 430);
+        const float grow = 1.9f;
         const float z = 1.5f;
         for (var tries = 0; tries < 600 && placed.Count < count; tries++)
         {
             var p = new Vector2(x0 + (float)rnd.NextDouble() * (x1 - x0), y0 + (float)rnd.NextDouble() * (y1 - y0));
-            if (posterAt.Any(px => MathF.Abs(p.X - px) < 330 && p.Y > 1950)) continue;
-            if (placed.Any(q => Vector2.DistanceSquared(p, q) < 230 * 230)) continue;
+            if (posterAt.Any(px => MathF.Abs(p.X - px) < 450 && p.Y > 1800)) continue;
+            if (placed.Any(q => Vector2.DistanceSquared(p, q) < 420 * 420)) continue;
+            if (p.Y < y0 + 120 || p.Y > y1 - 120) continue;
             placed.Add(p);
             var colour = MuralPaint[rnd.Next(MuralPaint.Length)];
             var turn = (float)(rnd.NextDouble() * MathF.Tau);
-            Vector3 At(float dx, float dy) => new(p.X + dx * MathF.Cos(turn) - dy * MathF.Sin(turn), p.Y + dx * MathF.Sin(turn) + dy * MathF.Cos(turn), z);
+            Vector3 At(float dx, float dy) { dx *= grow; dy *= grow; return new(p.X + dx * MathF.Cos(turn) - dy * MathF.Sin(turn), p.Y + dx * MathF.Sin(turn) + dy * MathF.Cos(turn), z); }
             switch (rnd.Next(6))
             {
                 case 0: // a four-point star
@@ -247,11 +253,13 @@ internal static partial class ArcadeProps
     }
 
     // The wall's end seen from the open side: a pier the wall's thickness deep, its cap and its skirting turned round it
-    private static void WallPier(CarMesh m, float x)
+    // (at x, its end face towards `out`: +1 the wall's +x end, -1 its -x end)
+    private static void WallPier(CarMesh m, float x, int end = 1)
     {
-        HotelKit.BevelBox(m, new Vector3(x - 60, WallTall / 2, (60 - WallThick) / 2), new Vector3(120, WallTall, WallThick + 60), 16, WallBlack);
-        WallTube(m, new Vector3(x + 2, 160, -WallThick + 60), new Vector3(x + 2, 160, 40), 12, TubeCyan, TubeCyanEdge);
-        WallTube(m, new Vector3(x + 2, WallFriezeFoot + 100, -WallThick + 60), new Vector3(x + 2, WallFriezeFoot + 100, 40), 14, TubePink, TubePinkEdge);
+        HotelKit.BevelBox(m, new Vector3(x - 60 * end, WallTall / 2, (60 - WallThick) / 2), new Vector3(120, WallTall, WallThick + 60), 16, WallBlack);
+        var face = new Vector3(end, 0, 0);
+        WallTube(m, new Vector3(x + 2 * end, 160, -WallThick + 60), new Vector3(x + 2 * end, 160, 40), 12, TubeCyan, TubeCyanEdge, face);
+        WallTube(m, new Vector3(x + 2 * end, WallFriezeFoot + 100, -WallThick + 60), new Vector3(x + 2 * end, WallFriezeFoot + 100, 40), 14, TubePink, TubePinkEdge, face);
     }
 
     // ---- the posters: a bevelled gold frame, the picture in it, the game's name across its foot
@@ -399,17 +407,16 @@ internal static partial class ArcadeProps
             var a = R((-18, 0)); var b = R((18, 0)); var d = R((18, -50)); var e = R((-18, -50));
             HotelKit.Unlit(m, c, Vector3.UnitZ, P(cx + a.X, cy + a.Y), P(cx + b.X, cy + b.Y), P(cx + d.X, cy + d.Y), P(cx + e.X, cy + e.Y)); Next();
         }
-        // the name across the poster's foot, on a black band: one line or two
+        // the name's band across the poster's foot: black, the title a bold bar in its colour with a thinner one under it -- at the game's
+        // scale (a unit about 0.047 of a pixel) letters a poster's width could hold read as speckle (the first try, 2026-12-04); the names
+        // are kept for the cabinets' and the people's words
         public void Title(string top, string? bottom, int colour)
         {
-            var lines = bottom is null ? new[] { top } : new[] { top, bottom };
-            var widest = lines.Max(l => l.Length * 6 - 1);
-            var px = MathF.Min(13, (2 * PosterHalfWide - 50) / widest);
-            float band = lines.Length * 9 * px + 20;
+            _ = top; _ = bottom;
+            const float band = 150;
             Rect(3 * 16 + 0, -PosterHalfWide, PosterHalfWide, -PosterHalfTall, -PosterHalfTall + band);
-            for (var i = 0; i < lines.Length; i++)
-                Lettering(m, lines[i], px, midY - PosterHalfTall + 12 + (lines.Length - 1 - i) * 9 * px, z, colour);
-            Next();
+            Rect(colour, -PosterHalfWide + 50, PosterHalfWide - 50, -PosterHalfTall + 70, -PosterHalfTall + 125);
+            Rect(colour, -PosterHalfWide + 110, PosterHalfWide - 110, -PosterHalfTall + 25, -PosterHalfTall + 50);
         }
     }
 
