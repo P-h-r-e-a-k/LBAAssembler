@@ -21,7 +21,7 @@ namespace LBAAssembler.Terrain;
 //   - (A2, 2026-12-04) the neon sign high on the hall's back wall (NeonSign: "ARCADE" in pink tubes glowing violet on a black board, a cyan
 //     tube round it) and the change machine by the lift (ChangeMachine: red enamel, its lit "CHANGE" header, the note reader, the coin
 //     slot, its buttons and the cup the coins drop into).
-internal static class ArcadeProps
+internal static partial class ArcadeProps
 {
     public const int LiftShut = 229, LiftOpen = 230, CarBack = 231, EncounterCabinet = 232, EncounterMarquee = 233, NeonSign = 234, ChangeMachine = 235;
 
@@ -59,7 +59,11 @@ internal static class ArcadeProps
         (NeonSign, "the arcade's neon sign", BuildNeonSign),
         (ChangeMachine, "the arcade's change machine", BuildChangeMachine),
     };
-    private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => Bodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
+    // Every body of the arcade's: the room's own above, then the machines' families, each in a file of its own and a range of numbers of its
+    // own -- ArcadeProps.Cabinets.cs (CabinetFirst-), ArcadeProps.Games.cs (GameFirst-), ArcadeProps.Prizes.cs (PrizeFirst-). (Properties,
+    // not fields: a partial class's static fields across files start in no set order.)
+    internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => Bodies.Concat(CabinetBodies).Concat(GameBodies).Concat(PrizeBodies);
+    private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
 
@@ -80,7 +84,7 @@ internal static class ArcadeProps
         // (high on the wall: Twinsen walks under it)
         NeonSign => new short[] { -(short)(SignWide / 2), (short)SignBottom, 0, (short)(SignWide / 2), (short)SignTop, 50 },
         ChangeMachine => new short[] { -(short)ChangeHalf, 0, 0, (short)ChangeHalf, (short)ChangeTall, (short)(ChangeDeep + 40) },
-        _ => null,
+        _ => CabinetBox(generic) ?? GameBox(generic) ?? PrizeBox(generic),
     };
 
     private static readonly Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;

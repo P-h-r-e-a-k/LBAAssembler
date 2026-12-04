@@ -25,15 +25,19 @@ internal static class Program
         }
         return 0;
     }
-    // arcadepreview <game folder> <palette.bin> <out folder>: Island CX's arcade's bodies (ArcadeProps.Bodies) drawn as the hotel's are
+    // arcadepreview <game folder> <palette.bin> <out folder> [first-last]: Island CX's arcade's bodies (ArcadeProps.AllBodies, or those numbered first-last) drawn as the hotel's are
     private static int ArcadePreview(string[] args)
     {
         var header = LbaBodyStudio.Body.Read(LBAAssembler.HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(30), 2, allowStatic: true).Header;
         var raw = File.ReadAllBytes(args[2]);
         var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
         Directory.CreateDirectory(args[3]);
-        foreach (var (generic, name, build) in LBAAssembler.Terrain.ArcadeProps.Bodies)
+        // (a 4th argument "first-last": only those bodies)
+        int first = 0, last = 255;
+        if (args.Length > 4 && args[4].Split('-') is [var a, var b]) { first = int.Parse(a); last = int.Parse(b); }
+        foreach (var (generic, name, build) in LBAAssembler.Terrain.ArcadeProps.AllBodies)
         {
+            if (generic < first || generic > last) continue;
             var body = build(header);
             var path = Path.Combine(args[3], $"{generic}.png");
             HotelPreview.Draw(body, palette, path);
