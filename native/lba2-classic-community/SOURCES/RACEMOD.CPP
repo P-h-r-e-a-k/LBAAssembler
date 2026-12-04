@@ -12562,6 +12562,59 @@ static void FallenBelow(S32 now) {
     s_rescue = 1;
 }
 
+// The car gone off the raised road where nothing let it go: standing on a stretch well over the ground (not lying on it) at one frame's
+// end -- or since then only over it, in the air -- and at the next on no road at all, nor under one within a step: below it, or out past
+// its side. No jump's flight, loop, rail_open= drop, jet-pack, rescue or scene change was on (those take it off on purpose), nor a ferry's
+// deck, the wheel's bowl or an open area's floor under it. Said in the log with the frame's own story -- where it stood and where it went,
+// the rail's last say, the car's animation and flags -- for the next report to show how it went. (GitHub #34, a player's race on
+// Otringal, 2026-11-30: Twinsen's car "clipped through track" and was found on the plaza 2,262 under the final climb, wedged between a
+// pier and the fence, and put back 1.5 s later; nothing in the log said how it had left the road, and no drive in the tests -- laps,
+// hits and blasts on the deck, steering into either rail, four frame rates -- took it off.)
+#define RACE_DECK_WATCH_SAY_MS 2000
+static int s_deckWas = 0;                   // the car stood on a stretch over the ground at a frame's end, and is on it or over it since
+static int s_deckWasSeg = -1;
+static S32 s_deckWasScene = -1, s_deckWasY = 0, s_deckWasF = 0, s_deckWasGround = 0, s_deckWasAt = 0, s_deckSaidAt = 0;
+static double s_deckWasX = 0, s_deckWasZ = 0, s_deckWasLat = 0;
+static void DeckWatch(S32 now) {
+    const int was = s_deckWas && s_deckWasScene == (S32)NumCube;
+    s_deckWas = 0;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    if (!s_nbRaised || Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR || NewCube != -1 || s_ghostWatch || s_flying >= 0 || s_arcOn >= 0
+            || s_loopOn >= 0 || now < s_jetUntil || s_rescue || s_rescueArrive >= 0 || s_railLetGo || hero->Move == MOVE_BUGGY) return;
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0, wx = hero->Obj.X + cx, wz = hero->Obj.Z + cz;
+    const S32 y = hero->Obj.Y;
+    S32 f, deck;
+    int seg;
+    double lat, t;
+    if (RaisedAt(wx, wz, y + 64, RAISED_PAD, &f, &seg, &lat, &t) && y >= f - 200) {
+        // (over the road, in the air: as it was)
+        if (y > f + 300) { s_deckWas = was; return; }
+        const S32 ground = CalculAltitudeTerrain(hero->Obj.X, hero->Obj.Z, 0);
+        if (f - ground < RAISED_GROUNDED || RaisedUnder(seg)) return;
+        s_deckWas = 1; s_deckWasScene = NumCube; s_deckWasSeg = seg; s_deckWasLat = lat; s_deckWasX = wx; s_deckWasZ = wz; s_deckWasY = y;
+        s_deckWasF = f; s_deckWasGround = ground; s_deckWasAt = now;
+        return;
+    }
+    if (!was || (s_nbFerries && FerryDeckAt(hero->Obj.X, hero->Obj.Z, y, &deck)) || OnWheel(wx, y, wz) || OpenAreaAt(wx, wz, y) >= 0) return;
+    if (s_deckSaidAt && now - s_deckSaidAt < RACE_DECK_WATCH_SAY_MS) return;
+    s_deckSaidAt = now;
+    // (where it went: across the stretch it is beside or under, within four cells, and the road's height there)
+    char there[160];
+    S32 f2;
+    int seg2;
+    double lat2, t2;
+    if (RaisedAt(wx, wz, s_deckWasY + 64, 4 * 512, &f2, &seg2, &lat2, &t2))
+        snprintf(there, sizeof(there), "segment %d, %.0f across, the road %d over it", seg2, lat2, (int)(f2 - y));
+    else
+        snprintf(there, sizeof(there), "no road within four cells at its height");
+    Log_Info("[racemod] off the raised road where nothing let it go: stood on segment %d at (%.0f,%d,%.0f), %.0f across, the road %d high and "
+             "the ground %d under it, %d ms ago -- now at (%.0f,%d,%.0f), %s; the rail's last say %d at segment %d, %.0f across (kept %.0f..%.0f), "
+             "%d ms ago; anim %d, work flags 0x%x, carried by %d, speed %d%s", s_deckWasSeg, s_deckWasX, (int)s_deckWasY, s_deckWasZ, s_deckWasLat,
+             (int)s_deckWasF, (int)s_deckWasGround, (int)(now - s_deckWasAt), wx, (int)y, wz, there, s_railWhy, s_railSeg, s_railLat, s_railLo, s_railHi,
+             (int)(now - s_railAt), (int)hero->GenAnim, (unsigned)hero->WorkFlags, (int)hero->CarryBy, (int)ListBuggy[0].Speed,
+             now < s_hitUntil ? ", held after a hit" : "");
+}
+
 // EXTFUNC.CPP, the hero's move off the island's edge, where there is no cube: the race car is held there and put back on the road behind
 // (Rescue, as from the sea) -- non-zero -- instead of going into the phantom cube, the game's way to drown Twinsen, which took him out of
 // his car: he came back from it on foot and the race stood still (the super jet-pack over Mosquibees Island's plateau's edge, 2026-10-16).
@@ -26540,6 +26593,7 @@ void RaceMod_Frame(void) {
             Log_Info("[racemod] game variable %d held at %d", s_held[i][0], s_held[i][1]);
         }
     if (Comportement == C_BUGGY) TrackSafePlace();
+    DeckWatch(TimerRefHR);
     // (Twinsen's life while racing: any change said -- a race is not to end in his death, and one that did, a clover used and the game
     // taken back to its last save, was found only by where it ended up: Wannies Island's hall, 2026-10-25)
     { static S32 life = -1; const S32 now = ListObjet[NUM_PERSO].LifePoint;
@@ -29684,7 +29738,7 @@ static void ResetTrack(void) {
     s_railBack = s_railUp = s_railLead = 0; s_railTouch = 0; s_railHeld = 0; s_railSight = s_railSightKept = 0; s_railAim = RAIL_CAMERA_AIM; s_railSide = 0;
     s_jumpLo = 0.6; s_jumpHi = 4.0; s_jumpRate = 0; s_jumpFrac = 0; s_jumpOver = 0;
     s_autoIndex = -1;
-    s_faced = 0; s_stuckSince = 0; s_rescueScene = -1; s_backInCarUntil = 0; s_safeIndex = -1; s_safeScene = -1; s_safeAt = 0; s_rescueArrive = -1; s_rescue = 0; s_hitUntil = 0; s_belowSince = 0;
+    s_faced = 0; s_stuckSince = 0; s_rescueScene = -1; s_backInCarUntil = 0; s_safeIndex = -1; s_safeScene = -1; s_safeAt = 0; s_rescueArrive = -1; s_rescue = 0; s_hitUntil = 0; s_belowSince = 0; s_deckWas = 0; s_deckSaidAt = 0;
     memset(&s_ride, 0, sizeof(s_ride)); s_loopBeta = s_loopTime = 0;
     s_nbGates = 0; s_qStopVar = -1; s_noQualVar = -1; s_nbHeld = 0; s_beatOpp = -1; s_nbBeatSet = 0; s_raceLaps = 0; s_trialRuns = 1; s_runs = 0; s_runsBest = 0; s_runAgainAt = 0; s_nbWinSet = 0; s_nbWonSet = 0; s_cloversFill = -1; s_keyVar = -1; s_place = s_racers = 0;
     ListVarGame[209] = 0;
