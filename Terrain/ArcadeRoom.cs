@@ -26,7 +26,7 @@ namespace LBAAssembler.Terrain;
 //     now to Island CX's outside, scene 110 -- the CX end of the lift is the user's to place: LiftTo);
 //   - the machines: every one a body of the arcade's own (ArcadeProps' families), a normal actor sorted among the people, its box its
 //     footprint; Encounter HD's cabinet: Action before it plays the game full screen (game variable 344, ArcadeGame: ARCADE.CPP).
-internal static class ArcadeRoom
+internal static partial class ArcadeRoom
 {
     public const int Scene = 401, Source = 179, CxIsland = 9;
     private const int Size = 64, Height = 25;
@@ -273,10 +273,16 @@ internal static class ArcadeRoom
 ", Stop));
         }
 
+        // the people: their lines into Island CX's text file
+        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, CxTexts, Lines, log, "The arcade's people's (the attendant, the players)");
+        AddPeople(model, texts, l => firstLine + (int)l);
+
         // ---- the scripts
+        // (out of the car: turned to the doors first -- the scene can start him facing however he last faced (the harness's `cube`, a
+        // replay), and turning as he ran he struck the car's back, swung wide past his point and circled it, the arrival never done)
         var heroTrack = $"label(0);\nstop();\n\n" +
                         $"label({ToCar});\nanim(1);\ngoto_point({outPoint});\ngoto_point({carPoint});\nanim(0);\nbeta(0);\n\nlabel({InCar});\nstop();\n\n" +
-                        $"label({FromCar});\nanim(1);\ngoto_point({outPoint});\nanim(0);\n\nlabel({OutOfCar});\nstop();\n";
+                        $"label({FromCar});\nbeta(0);\nanim(1);\ngoto_point({outPoint});\nanim(0);\n\nlabel({OutOfCar});\nstop();\n";
         texts[0] = (Still, heroTrack);
         texts[lift] = ($@"void comportement_0()
 {{
@@ -371,7 +377,7 @@ void comportement_5()
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
         log.Add($"Island CX's arcade: scene {Scene} (grid {gridNumber}, a room of its own in Island CX's hall {Source}'s container: {carpeted} cells of carpet, " +
                 $"{walls} of wall, {rims} rim columns, library {libraryNumber}; {edits.Count} cells), the lift in the north wall (x {LiftX}, its car to z {CarEnd}; " +
-                $"up to scene {LiftTo.Scene} for now), {backdrops} pieces of wall, {Machines.Length} machines (entity {entity}), {model.Actors.Count} actors");
+                $"up to scene {LiftTo.Scene} for now), {backdrops} pieces of wall, {Machines.Length} machines (entity {entity}), {Cast.Length} people, {model.Actors.Count} actors");
         return log;
     }
 }

@@ -1,0 +1,135 @@
+using LBAAssembler.Scenes;
+
+namespace LBAAssembler.Terrain;
+
+// The arcade's people (2026-12-04, the rebuild: an arcade has people in it -- feedback_model_new_spaces_not_reskins): an attendant at the
+// prize counter, players at the machines and a few watching, each one of the game's own Twinsun folk, each with a word for Twinsen
+// whatever the story's state (feedback_characters_always_talk). Their lines are Island CX's (its text file, 3 + 9: the arcade's scene is
+// island 9's), added by the room's install; the hint at Encounter's cabinet is a breadcrumb, never its place.
+internal static partial class ArcadeRoom
+{
+    // Island CX's text file
+    private const int CxTexts = 3 + 9;
+    // (how near Twinsen is for Action to have a word)
+    private const int TalkReach = 1300;
+
+    public enum ArcadeLine { Attendant, PinballTeen, CraneKid, HockeyGrobo, HockeyQuetch, Dancer, UprightQuetch, RacerSphero }
+
+    // English, French, German, Spanish, Italian, Portuguese
+    internal static readonly string[][] Lines =
+    {
+        new[]
+        {
+            "Welcome to the arcade! Nobody up top knows we're down here, so let's keep it that way. Only one cabinet takes players today; the rest are waiting for their games.",
+            "Bienvenue à la salle de jeux ! Personne là-haut ne sait qu'on est ici, alors gardons le secret. Une seule borne accepte des joueurs aujourd'hui ; les autres attendent leurs jeux.",
+            "Willkommen in der Spielhalle! Oben weiß niemand, dass es uns hier unten gibt, und so soll es bleiben. Nur ein Automat nimmt heute Spieler an; die anderen warten noch auf ihre Spiele.",
+            "¡Bienvenido a los recreativos! Nadie allá arriba sabe que estamos aquí abajo, así que guardemos el secreto. Hoy solo funciona una máquina; las demás esperan sus juegos.",
+            "Benvenuto nella sala giochi! Lassù nessuno sa che siamo quaggiù, e teniamolo segreto. Oggi funziona un solo cabinato; gli altri aspettano i loro giochi.",
+            "Bem-vindo à sala de jogos! Ninguém lá em cima sabe que estamos cá em baixo, por isso guardemos o segredo. Hoje só uma máquina aceita jogadores; as outras esperam pelos seus jogos.",
+        },
+        new[]
+        {
+            "I've lost forty kashes to this table and I'd happily lose forty more. If you see my little brother, you never saw me down here.",
+            "J'ai perdu quarante kashes sur ce flipper et j'en perdrais bien quarante de plus. Si tu vois mon petit frère, tu ne m'as jamais vu ici.",
+            "Ich habe an diesem Flipper vierzig Kashes verloren und würde gern noch vierzig verlieren. Wenn du meinen kleinen Bruder siehst: Du hast mich hier unten nie gesehen.",
+            "He perdido cuarenta kashes en esta máquina y perdería otros cuarenta con gusto. Si ves a mi hermano pequeño, tú nunca me has visto aquí abajo.",
+            "Ho perso quaranta kash su questo flipper e ne perderei volentieri altri quaranta. Se vedi il mio fratellino, tu quaggiù non mi hai mai visto.",
+            "Já perdi quarenta kashes nesta máquina e perdia mais quarenta com gosto. Se vires o meu irmão mais novo, nunca me viste cá em baixo.",
+        },
+        new[]
+        {
+            "The claw always lets go right at the top. Always! Mum says it's physics. I say it's rigged.",
+            "La pince lâche toujours tout juste en haut. Toujours ! Maman dit que c'est la physique. Moi je dis que c'est truqué.",
+            "Der Greifer lässt immer ganz oben los. Immer! Mama sagt, das ist Physik. Ich sage, das ist Betrug.",
+            "La garra siempre lo suelta justo arriba. ¡Siempre! Mamá dice que es la física. Yo digo que está trucada.",
+            "La pinza molla sempre proprio in cima. Sempre! La mamma dice che è la fisica. Io dico che è truccata.",
+            "A garra larga sempre mesmo lá em cima. Sempre! A mãe diz que é física. Eu digo que está viciada.",
+        },
+        new[]
+        {
+            "First to seven goals wins. He's ahead, but only because the puck likes him better.",
+            "Le premier à sept buts a gagné. Il mène, mais seulement parce que le palet le préfère.",
+            "Wer zuerst sieben Tore hat, gewinnt. Er führt, aber nur, weil der Puck ihn lieber mag.",
+            "Gana el primero que meta siete goles. Va ganando, pero solo porque el disco le tiene más cariño.",
+            "Vince chi arriva prima a sette gol. È in vantaggio, ma solo perché il disco preferisce lui.",
+            "Ganha quem marcar sete golos primeiro. Ele vai à frente, mas só porque o disco gosta mais dele.",
+        },
+        new[]
+        {
+            "I'm not losing, I'm letting him think he's winning. That's tactics. And if you see my big brother, I'm not here.",
+            "Je ne perds pas, je le laisse croire qu'il gagne. C'est de la tactique. Et si tu vois mon grand frère, je ne suis pas là.",
+            "Ich verliere nicht, ich lasse ihn glauben, dass er gewinnt. Das ist Taktik. Und wenn du meinen großen Bruder siehst: Ich bin nicht hier.",
+            "No voy perdiendo, le dejo creer que gana. Es táctica. Y si ves a mi hermano mayor, yo no estoy aquí.",
+            "Non sto perdendo, gli lascio credere di vincere. È tattica. E se vedi mio fratello maggiore, io non ci sono.",
+            "Não estou a perder, estou a deixá-lo pensar que ganha. É tática. E se vires o meu irmão mais velho, eu não estou cá.",
+        },
+        new[]
+        {
+            "Arrow up, step up. Arrow down, step down. The monks of Bu never danced like this, I promise you.",
+            "Flèche en haut, pas en haut. Flèche en bas, pas en bas. Les moines de Bu n'ont jamais dansé comme ça, je te le promets.",
+            "Pfeil nach oben, Schritt nach oben. Pfeil nach unten, Schritt nach unten. So haben die Mönche von Bu nie getanzt, versprochen.",
+            "Flecha arriba, paso arriba. Flecha abajo, paso abajo. Los monjes de Bu nunca bailaron así, te lo prometo.",
+            "Freccia su, passo su. Freccia giù, passo giù. I monaci di Bu non hanno mai ballato così, te lo giuro.",
+            "Seta para cima, passo para cima. Seta para baixo, passo para baixo. Os monges de Bu nunca dançaram assim, prometo-te.",
+        },
+        new[]
+        {
+            "Have you tried the old adventure yet? You type what you want to do, like writing to a friend. Somebody made it for a computer older than my grandad.",
+            "Tu as essayé la vieille aventure ? On tape ce qu'on veut faire, comme une lettre à un ami. Quelqu'un l'a écrite pour un ordinateur plus vieux que mon grand-père.",
+            "Hast du schon das alte Abenteuer probiert? Man tippt ein, was man tun will, wie ein Brief an einen Freund. Jemand hat es für einen Computer gemacht, der älter ist als mein Opa.",
+            "¿Has probado ya la vieja aventura? Escribes lo que quieres hacer, como una carta a un amigo. Alguien la hizo para un ordenador más viejo que mi abuelo.",
+            "Hai già provato la vecchia avventura? Scrivi quello che vuoi fare, come una lettera a un amico. Qualcuno l'ha fatta per un computer più vecchio di mio nonno.",
+            "Já experimentaste a velha aventura? Escreves o que queres fazer, como uma carta a um amigo. Alguém a fez para um computador mais velho do que o meu avô.",
+        },
+        new[]
+        {
+            "Two seats, a wheel each, and the loser buys the drinks. I'd race you, but I can't reach the pedals. Or have feet.",
+            "Deux sièges, un volant chacun, et le perdant paie à boire. Je ferais bien la course, mais je n'atteins pas les pédales. Ni n'ai de pieds.",
+            "Zwei Sitze, für jeden ein Lenkrad, und der Verlierer zahlt die Getränke. Ich würde gegen dich fahren, aber ich komme nicht an die Pedale. Und Füße habe ich auch keine.",
+            "Dos asientos, un volante cada uno, y el que pierde paga las bebidas. Te echaría una carrera, pero no llego a los pedales. Ni tengo pies.",
+            "Due sedili, un volante a testa, e chi perde paga da bere. Ti sfiderei, ma non arrivo ai pedali. E non ho nemmeno i piedi.",
+            "Dois lugares, um volante cada, e quem perde paga as bebidas. Corria contra ti, mas não chego aos pedais. Nem tenho pés.",
+        },
+    };
+
+    // Who, which of the game's people (entity and body), where (the floor; units) and facing (0 south, 1024 east, 2048 north, 3072 west),
+    // and the animation (0 standing)
+    public sealed record Person(ArcadeLine Who, int Entity, int Body, int X, int Z, int Beta, int Anim = 0, int Y = FloorY);
+
+    // (the game's: the museum's clerk; the quetch in black, the quetch child's big brother; the rabbibunny child; the grobo child; quetch
+    // child #1; Raph's quetch friend; a quetch; Raph's sphero friend -- ScriptRoundTrip entityof)
+    public static Person[] Cast =
+    {
+        new(ArcadeLine.Attendant, 60, 0, 8900, 15900, 1024),
+        new(ArcadeLine.PinballTeen, 121, 0, 10300, 10600, 3072),
+        new(ArcadeLine.CraneKid, 88, 0, 14800, 9500, 2048),
+        new(ArcadeLine.HockeyGrobo, 90, 0, 10650, 15450, 1024),
+        new(ArcadeLine.HockeyQuetch, 91, 0, 13450, 15450, 3072),
+        new(ArcadeLine.Dancer, 29, 0, 18600, 13300, 2048),
+        new(ArcadeLine.UprightQuetch, 73, 0, 12140, 13000, 2048),
+        new(ArcadeLine.RacerSphero, 28, 0, 16900, 14400, 3072),
+    };
+
+    // The people into the scene: their actors (each its life a word for Twinsen on Action, `say` its line's text), nobody in anyone's way
+    private static void AddPeople(SceneModel model, Dictionary<int, (string Life, string Track)> texts, Func<ArcadeLine, int> say)
+    {
+        foreach (var p in Cast)
+        {
+            var a = SceneOps.BlankActor(SceneGame.Lba2, p.X, p.Y, p.Z, p.Entity);
+            a.Body = p.Body > 127 ? (sbyte)p.Body : p.Body; a.Anim = p.Anim; a.Beta = p.Beta; a.Flags = 0x1000;
+            a.Armor = RaceTrackStory.WalkOverArmour; a.LifePoints = -1; a.Move = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
+            a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
+            texts[SceneOps.AddActor(model, a)] = ($@"void comportement_0()
+{{
+    swif (1 == action())
+    {{
+        if ({TalkReach} > distance(0))
+        {{
+            message({say(p.Who)});
+        }}
+    }}
+}}
+", "label(0);\nstop();\n");
+        }
+    }
+}
