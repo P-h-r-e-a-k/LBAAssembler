@@ -1,18 +1,34 @@
 /* The sprites of SHOOTER.SPR (ARCADE\SHOOTER.SPR), in its order -- written by LBA Assembler's ScriptRoundTrip arcadesprites. */
 #ifndef ARCSPR_SHOOT_H
 #define ARCSPR_SHOOT_H
-#define SHOOT_SAUCER_B70 0
-#define SHOOT_SAUCER_B71 1
-#define SHOOT_SAUCER_B72 2
-#define SHOOT_SAUCER_B73 3
-#define SHOOT_ROYAL_B74 4
-#define SHOOT_ROYAL_B75 5
-#define SHOOT_ROYAL_B76 6
-#define SHOOT_ROYAL_B77 7
-#define SHOOT_SMALL_B78 8
-#define SHOOT_SHIP_Y0 9
-#define SHOOT_SHIP_Y90 10
-#define SHOOT_SHIP_Y180 11
-#define SHOOT_SHIP_Y270 12
-#define SHOOT_COUNT 13
+#define SHOOT_SHIP_C 0
+#define SHOOT_SHIP_L 1
+#define SHOOT_SHIP_R 2
+#define SHOOT_ICON_C 3
+#define SHOOT_HERO_A 4
+#define SHOOT_DRONE_OFF 5
+#define SHOOT_DRONE_LIT 6
+#define SHOOT_DRONE_DOOR 7
+#define SHOOT_DRONE_FEET 8
+#define SHOOT_RAIDER_OFF 9
+#define SHOOT_RAIDER_LIT 10
+#define SHOOT_RAIDER_DOOR 11
+#define SHOOT_RAIDER_FEET 12
+#define SHOOT_SCOUT_OFF 13
+#define SHOOT_SCOUT_LIT 14
+#define SHOOT_SCOUT_DOOR 15
+#define SHOOT_SCOUT_FEET 16
+#define SHOOT_ROYAL_OFF 17
+#define SHOOT_ROYAL_LIT 18
+#define SHOOT_ROYAL_DOOR 19
+#define SHOOT_ROYAL_FEET 20
+#define SHOOT_COLLECTOR_A 21
+#define SHOOT_COLLECTOR_B 22
+#define SHOOT_ITEM_KASH 23
+#define SHOOT_ITEM_HEART 24
+#define SHOOT_ITEM_FLASK 25
+#define SHOOT_ITEM_CLOVER 26
+#define SHOOT_SPARK_A 27
+#define SHOOT_BALDINO_A 28
+#define SHOOT_COUNT 29
 #endif
