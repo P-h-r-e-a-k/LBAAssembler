@@ -30,20 +30,20 @@ internal static partial class ArcadeProps
     // its end (the wall's last). The north wall runs west to east with the lift's doorway (16,256-17,536) between its 4th and 5th; the
     // west wall north to south.
     public sealed record WallSegment(int Generic, string Name, float Length, (float At, Poster Art)[] Posters, bool PilasterStart, bool PilasterEnd, bool Pier, bool West, int Seed);
-    public enum Poster { SaucerAttack, RabbibunnyRun, TwinsunTilt, BuBeat, GrabAGrobo, DinoflySkies, CloverQuest, MagicBall, Holomap, GrandPrix, SpheroRoll, MosquibeeSwarm }
+    public enum Poster { SaucerSiege, RabbibunnyRun, TwinsunTilt, BuBeat, GrabAGrobo, DinoflySkies, CloverQuest, MagicBall, Holomap, GrandPrix, SpheroRoll, MosquibeeSwarm }
 
     // (north: the segments' west ends 8,192, 10,240, 12,288, 14,336 | the doorway | 17,536, 19,008; west: from 8,192 south, 2,048 each; the
     // posters either side of the doorway clear of the ARCADE neon over it, 2,400 wide)
     public static readonly WallSegment[] WallSegments =
     {
-        new(0, "the arcade's north wall, its west end", 2048, new[] { (-500f, Poster.TwinsunTilt), (520f, Poster.SaucerAttack) }, true, true, false, false, 11),
+        new(0, "the arcade's north wall, its west end", 2048, new[] { (-500f, Poster.TwinsunTilt), (520f, Poster.SaucerSiege) }, true, true, false, false, 11),
         new(1, "the arcade's north wall, over the cabinets", 2048, new[] { (-480f, Poster.RabbibunnyRun), (480f, Poster.MosquibeeSwarm) }, false, true, false, false, 12),
         new(2, "the arcade's north wall, over the cabinets (2)", 2048, new[] { (-480f, Poster.CloverQuest), (480f, Poster.MagicBall) }, false, true, false, false, 13),
         new(3, "the arcade's north wall, over the cranes", 1920, new[] { (-560f, Poster.GrabAGrobo), (100f, Poster.DinoflySkies) }, false, false, false, false, 14),
         new(4, "the arcade's north wall, over the lanes", 1472, new[] { (360f, Poster.SpheroRoll) }, false, true, false, false, 15),
         new(5, "the arcade's north wall, its east end", 1472, new[] { (-60f, Poster.GrandPrix) }, false, false, true, false, 16),
         new(10, "the arcade's west wall, its north end", 2048, new[] { (-480f, Poster.Holomap), (480f, Poster.TwinsunTilt) }, true, true, false, true, 21),
-        new(11, "the arcade's west wall, over the pinballs", 2048, new[] { (-480f, Poster.BuBeat), (480f, Poster.SaucerAttack) }, false, true, false, true, 22),
+        new(11, "the arcade's west wall, over the pinballs", 2048, new[] { (-480f, Poster.BuBeat), (480f, Poster.SaucerSiege) }, false, true, false, true, 22),
         new(12, "the arcade's west wall, by the vending machine", 2048, new[] { (-480f, Poster.GrandPrix), (520f, Poster.MagicBall) }, false, true, false, true, 23),
         new(13, "the arcade's west wall, over the prizes", 2048, Array.Empty<(float, Poster)>(), false, true, false, true, 24),
         new(14, "the arcade's west wall, its south end", 2048, Array.Empty<(float, Poster)>(), false, false, true, true, 25),
@@ -282,14 +282,14 @@ internal static partial class ArcadeProps
         var p = new PosterCanvas(m, y, 7);
         switch (art)
         {
-            case Poster.SaucerAttack:
+            case Poster.SaucerSiege:
                 p.Rect(3 * 16 + 0, -hw, hw, -hh, hh);
                 foreach (var (sx, sy) in new[] { (-170f, 250f), (-60f, 200f), (120f, 260f), (180f, 120f), (-190f, 60f), (40f, 60f), (-120f, -40f), (150f, -20f) }) p.Star(3 * 16 + 15, sx, sy, 10);
                 p.Ellipse(8 * 16 + 4, 0, 120, 150, 40, 12);
                 p.Ellipse(10 * 16 + 14, 0, 150, 70, 45, 10);
                 p.Tri(15 * 16 + 4, (-20, 80), (20, 80), (0, -120));
                 p.Rect(4 * 16 + 13, -150, 150, -170, -150);
-                p.Title("SUP SAUCER", "ATTACK", 15 * 16 + 5);
+                p.Title("SAUCER", "SIEGE", 15 * 16 + 5);
                 break;
             case Poster.RabbibunnyRun:
                 p.Rect(15 * 16 + 2, -hw, hw, -hh, hh);

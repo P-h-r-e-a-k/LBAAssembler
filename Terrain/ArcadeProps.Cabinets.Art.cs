@@ -151,14 +151,14 @@ internal static partial class ArcadeProps
             c.Rect(ink, 0.06f, h * y, 0.06f + w, h * (y + 0.06f));
     }
 
-    // ---- 41: Sup Saucer Attack. A black cabinet, cyan moulding; on its sides a saucer beaming down over a ringed violet planet among the
-    // stars; "SUP" in yellow over a saucer on the marquee; the screen upright: rows of saucers over the gun
+    // ---- 41: Saucer Siege (the arcade's own, ARCGAMES/SHOOTER.CPP). A black cabinet, cyan moulding; on its sides a saucer beaming down over
+    // a ringed violet planet among the stars; a great saucer alone on the marquee; the screen upright: rows of saucers over the gun
     private static CabLook CabSaucerLook() => new()
     {
-        Generic = CabSaucer, Name = "Sup Saucer Attack's cabinet", Style = CabClassic, W = 760, D = 860, H = 1950, Portrait = true,
+        Generic = CabSaucer, Name = "Saucer Siege's cabinet", Style = CabClassic, W = 760, D = 860, H = 1950, Portrait = true,
         Side = new(50, 0.7f), Inside = new(49, 0.5f), Mould = new(172, 0.35f), Front = new(50, 0.7f), Top = new(51, 0.7f),
         Cp = new(49, 0.5f), CpEdge = new(171, 0.4f), Trim = new(171, 0.4f), Strip = 174,
-        MarqueeBack = 48, Title = new[] { "SUP" }, TitleInk = new[] { 245 }, TitleShadow = 1, TitlePx = 40,
+        MarqueeBack = 48,
         ButtonInk = new[] { 76, 174 }, Ball = new(171, 0.4f), Lamp = 174,
         SideArt = s =>
         {
