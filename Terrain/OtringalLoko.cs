@@ -17,7 +17,7 @@ namespace LBAAssembler.Terrain;
 //   - dark blue jeans, dark shoes;
 //   - his guitar a nylon-string classical's in the game's guitar's place (bone 26, so his left hand frets its neck and his right strums
 //     over its body as the animations move them): a warm tan top with, on its upper bout by the neck, a cluster of round soundholes -- one
-//     large, two small -- not a single rosette; dark brown sides, back and neck, a dark fretboard, six white strings from a white saddle on
+//     large, two small -- not a single rosette; dark brown sides, back and neck, a dark fretboard, six grey strings from a white saddle on
 //     a dark bridge to a white nut, a slotted headstock; a black strap from the front of his waist up over his left shoulder and down his
 //     back to the guitar's tail (all of it on him: the guitar hangs where the animations put it, and a strap to its head stood out from
 //     him as a pole -- the coordinator, 2026-12-06).
@@ -52,8 +52,8 @@ internal static class OtringalLoko
     // jeans (the blues'), shoes (the rose greys' darkest) on dark grey soles
     private const int Jeans = 195, Shoe = 225, Sole = 53;
     // the guitar: its top (the golds' -- a warm tan, lit to orange-gold), its sides, back and neck (the browns'), the fretboard, bridge
-    // and headstock face (the browns' darkest), nut, saddle and strings (the greys' whites), the soundholes (black, unlit)
-    private const int Top = 103, Wood = 19, NeckWood = 20, Fretboard = 17, Bone = 60, Strings = Bone, Hole = 49;
+    // and headstock face (the browns' darkest), nut and saddle (the greys' whites), the strings a mid grey (white strips merged into a white plank over the neck at the game's scale), the soundholes (black, unlit)
+    private const int Top = 103, Wood = 19, NeckWood = 20, Fretboard = 17, Bone = 60, Strings = 56, Hole = 49;
 
     // how much of the light each colour's points take (a point the polygons of several colours share takes the least of theirs: a dark
     // edge never lit up to grey by the skin beside it)
@@ -61,7 +61,7 @@ internal static class OtringalLoko
     {
         [Skin] = 0.95f, [Stubble] = 0.95f, [MouthLine] = 0.5f, [Eye] = 0.3f, [Hair] = 0.45f, [Pink] = 0.42f, [Leaf] = 0.42f, [Gold] = 0.42f,
         [Jeans] = 0.6f, [Shoe] = 0.4f, [Sole] = 0.3f,
-        [Top] = 0.45f, [Wood] = 0.6f, [NeckWood] = 0.6f, [Fretboard] = 0.3f, [Bone] = 0.2f, [Hole] = 0f,
+        [Top] = 0.45f, [Wood] = 0.6f, [NeckWood] = 0.6f, [Fretboard] = 0.3f, [Bone] = 0.2f, [Strings] = 0.3f, [Hole] = 0f,
     };
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
@@ -650,14 +650,14 @@ internal static class OtringalLoko
             Out(new[] { n2[0], n2[1], n2[2], n2[6] }, Fretboard, neckEnd);
             Out(new[] { n2[6], n2[2], n2[3], n2[5] }, NeckWood, neckEnd);
             Out(new[] { n2[5], n2[3], n2[4] }, NeckWood, neckEnd);
-            // the strings: six white strips from the saddle to the nut, a little over the top and the fretboard -- each piece over a single
+            // the strings: six thin grey strips from the saddle to the nut, a little over the top and the fretboard -- each piece over a single
             // polygon under it (the bridge's top, the channel, the fretboard's top), so it's always drawn after it
             var xs = new[] { Saddle + 3, BridgeTo, BoardEnd, Nut };
             float Z(float x) => x <= BridgeTo ? bz + 5 : x <= BoardEnd ? TopZ + 13 - (x - BridgeTo) / (BoardEnd - BridgeTo) * 2 : BoardZ + StringLift - (x - BoardEnd) / (Nut - BoardEnd) * 2;
             for (var sIndex = 0; sIndex < 6; sIndex++)
             {
                 float Y(float x) { var spread = 35 - (x - Saddle) / (Nut - Saddle) * 8; return (sIndex - 2.5f) / 2.5f * spread; }
-                var strip = xs.Select(x => (m.P(g, P(x, Y(x) - 2.2f, Z(x))), m.P(g, P(x, Y(x) + 2.2f, Z(x))))).ToArray();
+                var strip = xs.Select(x => (m.P(g, P(x, Y(x) - 1.4f, Z(x))), m.P(g, P(x, Y(x) + 1.4f, Z(x))))).ToArray();
                 for (var k = 0; k + 1 < strip.Length; k++)
                     Facing(new[] { strip[k].Item1, strip[k + 1].Item1, strip[k + 1].Item2, strip[k].Item2 }, Strings, Vector3.UnitZ);
             }
