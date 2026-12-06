@@ -1,0 +1,26 @@
+/* The sprites of MINE.SPR (ARCADE\MINE.SPR), in its order -- written by LBA Assembler's ScriptRoundTrip arcadesprites. */
+#ifndef ARCSPR_MINE_H
+#define ARCSPR_MINE_H
+#define MINE_WANNIE_UP0 0
+#define MINE_WANNIE_UP1 1
+#define MINE_WANNIE_UP2 2
+#define MINE_WANNIE_UP3 3
+#define MINE_WANNIE_DOWN0 4
+#define MINE_WANNIE_DOWN1 5
+#define MINE_WANNIE_DOWN2 6
+#define MINE_WANNIE_DOWN3 7
+#define MINE_WANNIE_LEFT0 8
+#define MINE_WANNIE_LEFT1 9
+#define MINE_WANNIE_LEFT2 10
+#define MINE_WANNIE_LEFT3 11
+#define MINE_WANNIE_RIGHT0 12
+#define MINE_WANNIE_RIGHT1 13
+#define MINE_WANNIE_RIGHT2 14
+#define MINE_WANNIE_RIGHT3 15
+#define MINE_WAGON_B347 16
+#define MINE_WAGON_B348 17
+#define MINE_WAGON_B349 18
+#define MINE_STONE_B316 19
+#define MINE_STONE_B317 20
+#define MINE_COUNT 21
+#endif

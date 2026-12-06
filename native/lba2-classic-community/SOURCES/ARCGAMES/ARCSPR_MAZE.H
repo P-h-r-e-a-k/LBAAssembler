@@ -1,0 +1,27 @@
+/* The sprites of MAZE.SPR (ARCADE\MAZE.SPR), in its order -- written by LBA Assembler's ScriptRoundTrip arcadesprites. */
+#ifndef ARCSPR_MAZE_H
+#define ARCSPR_MAZE_H
+#define MAZE_SPHERO_RIGHT0 0
+#define MAZE_SPHERO_RIGHT1 1
+#define MAZE_SPHERO_RIGHT2 2
+#define MAZE_SPHERO_RIGHT3 3
+#define MAZE_SPHERO_LEFT0 4
+#define MAZE_SPHERO_LEFT1 5
+#define MAZE_SPHERO_LEFT2 6
+#define MAZE_SPHERO_LEFT3 7
+#define MAZE_SPHERO_UP0 8
+#define MAZE_SPHERO_UP1 9
+#define MAZE_SPHERO_UP2 10
+#define MAZE_SPHERO_UP3 11
+#define MAZE_SPHERO_DOWN0 12
+#define MAZE_SPHERO_DOWN1 13
+#define MAZE_SPHERO_DOWN2 14
+#define MAZE_SPHERO_DOWN3 15
+#define MAZE_GHOST_F0 16
+#define MAZE_GHOST_F1 17
+#define MAZE_GHOST_F2 18
+#define MAZE_GHOST_F3 19
+#define MAZE_KASH_DOT 20
+#define MAZE_KASHBIG_BIG 21
+#define MAZE_COUNT 22
+#endif
