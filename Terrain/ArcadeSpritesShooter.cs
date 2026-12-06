@@ -1,7 +1,7 @@
 using System.Numerics;
-using static ScriptRoundTrip.ArcadeSprites;
+using static LBAAssembler.Terrain.ArcadeSprites;
 
-namespace ScriptRoundTrip;
+namespace LBAAssembler.Terrain;
 
 // The shooter's sprites (SHOOTER.SPR, the game SAUCER SIEGE): the Esmers' saucers as the fleet, Baldino's ship as the player's, LBA2's own
 // pickups as the prizes, and Baldino in his space suit for the title.

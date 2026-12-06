@@ -435,6 +435,8 @@ void comportement_5()
         log.Add($"Island CX's arcade: scene {Scene} (grid {gridNumber}, a room of its own in Island CX's hall {Source}'s container: {carpeted} cells of carpet, " +
                 $"{walls} of wall, {rims} rim columns, library {libraryNumber}; {edits.Count} cells), the lift in the north wall (x {LiftX}, its car to z {CarEnd}; " +
                 $"up to scene {LiftTo.Scene} for now), {backdrops} pieces of wall, {Machines.Length} machines (entity {entity}), {Cast.Length} people, {model.Actors.Count} actors");
+        // (the cabinets' own games' sprites, drawn from the player's own game: ArcadeSprites)
+        log.AddRange(ArcadeSprites.Install(gameDirectory));
         return log;
     }
 }

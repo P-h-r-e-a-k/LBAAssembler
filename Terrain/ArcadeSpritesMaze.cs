@@ -1,6 +1,6 @@
-using static ScriptRoundTrip.ArcadeSprites;
+using static LBAAssembler.Terrain.ArcadeSprites;
 
-namespace ScriptRoundTrip;
+namespace LBAAssembler.Terrain;
 
 // The maze game's sprites (MAZE.SPR): the sphero who eats kashes (a sphero, Raph's friend: BODY.HQR 41, entity 28), the School of Magic's
 // ghost (BODY.HQR 125, entity 78) recoloured once for each ghost, and the game's own kash (SPRIRAW.HQR 18).

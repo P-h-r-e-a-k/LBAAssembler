@@ -1,7 +1,7 @@
 using System.Numerics;
-using static ScriptRoundTrip.ArcadeSprites;
+using static LBAAssembler.Terrain.ArcadeSprites;
 
-namespace ScriptRoundTrip;
+namespace LBAAssembler.Terrain;
 
 // The mine game's sprites (MINE.SPR, "Burrow Bound"): a wannie miner (Wannie guy #1: BODY.HQR 323, entity 223) crossing the Wannies' mine
 // home to his family -- his walk (ANIM.HQR 1491) seen from behind, in front and from each side, his standing (1489) and his leap (1496) for

@@ -194,7 +194,7 @@ internal static class Program
             "gridblocks" => RaceTrackCommand.GridBlocks(args),
             "gridfloor" => RaceTrackCommand.GridFloor(args),
             "arcadeinstall" => ArcadeInstall(args),
-            "arcadesprites" => ArcadeSprites.Run(args),
+            "arcadesprites" => ArcadeSpritesCommand.Run(args),
             "spankposes" => RaceTrackCommand.SpankPoses(args),
             "trackgrep" => RaceTrackCommand.TrackGrep(args),
             "griddump" => RaceTrackCommand.GridDump(args),
