@@ -11,7 +11,12 @@
    last one. Returns 0 when the game's files are not there. */
 S32 Arcade_PlayEncounter(S32 frames, const char *shot);
 
-/* Game variable 344, ArcadeGame: a cabinet's script sets it to the cabinet's game (1 = Encounter) as Twinsen presses Action at it;
+/* One of the arcade's own games (ARCGAMES/ARCGAME.H: ARC_GAME_MAZE, _SHOOTER, _MINE) until the player steps away (F10); each starts
+   at its title. frames and shot as above; a test's buttons from LBRA_ARCADE_INPUT, its pictures along the way at LBRA_ARCADE_SHOTS'
+   frames. Returns 0 when the game's files (ARCADE in the game's data) are not there. */
+S32 Arcade_PlayGame(S32 game, S32 frames, const char *shot);
+
+/* Game variable 344, ArcadeGame: a cabinet's script sets it to the cabinet's game (1 = Encounter, 2-4 the arcade's own) as Twinsen presses Action at it;
    Arcade_Frame (the main loop's, each frame) plays that game and sets it back to 0 */
 #define ARCADE_VAR 344
 void Arcade_Frame(void);

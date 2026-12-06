@@ -14,9 +14,11 @@
 #include "C_EXTERN.H"
 #include "AMBIANCE.H" // FadeToBlack: the scene faded back in after the cabinet
 #include "ARCADE.H"
+#include "ARCGAMES/ARCGAME.H"
 #include "CONTROL.H"
 #include "DIRECTORIES.H"
 #include "ENCOUNTER/ENCAPI.H"
+#include "INPUT.H"
 #include "MUSIC.H"
 
 #include <AIL/PCM_PULL.H>
@@ -331,6 +333,212 @@ S32 Arcade_PlayEncounter(S32 frames, const char *shot) {
     return 1;
 }
 
+// ---- the arcade's own games (ARCGAMES): the maze, the shooter, the mine game ------------------------------------------------------
+// Each draws a picture of its own size in its own palette at 60 frames a second; the cabinet shows it at a whole number of screen
+// pixels a pixel in the bezel, its name above and the way out below. The buttons: the player's own moves (the game's bindings, the
+// gamepad's too) and the arrows; fire is the action keys (Space, Alt, W, Ctrl) or Enter; start is Enter. A key held as the cabinet
+// opens (the Action that opened it) counts only once it has been let go.
+
+static void ArcGameAudioFill(void *user, S16 *out, S32 samples) {
+    (void)user;
+    ArcGame_Audio((short *)out, (int)samples, ARC_AUDIO_RATE);
+    S32 peak = s_audioPeak;
+    for (S32 i = 0; i < samples; i++) {
+        const S32 v = out[i] < 0 ? -out[i] : out[i];
+        if (v > peak) peak = v;
+    }
+    s_audioPeak = peak;
+    s_audioPulled += samples;
+    if (s_audioTee) fwrite(out, sizeof(S16), (size_t)samples, s_audioTee);
+}
+
+static U32 ArcButtonsNow(void) {
+    U32 b = 0;
+    if ((Input & I_UP) || CheckKey(K_UP)) b |= ARC_BTN_UP;
+    if ((Input & I_DOWN) || CheckKey(K_DOWN)) b |= ARC_BTN_DOWN;
+    if ((Input & I_LEFT) || CheckKey(K_LEFT)) b |= ARC_BTN_LEFT;
+    if ((Input & I_RIGHT) || CheckKey(K_RIGHT)) b |= ARC_BTN_RIGHT;
+    if ((Input & (I_ACTION_M | I_ACTION_ALWAYS | I_THROW | I_COMPORTEMENT)) || CheckKey(K_SPACE) || CheckKey(K_CTRL_LEFT) ||
+        CheckKey(K_CTRL_RIGHT))
+        b |= ARC_BTN_FIRE;
+    if ((Input & I_RETURN) || CheckKey(K_ENTER) || CheckKey(K_NUMPAD_ENTER)) b |= ARC_BTN_START | ARC_BTN_FIRE;
+    return b;
+}
+
+// (a test's buttons: LBRA_ARCADE_INPUT names a file of lines "<frame> <buttons>" -- UP DOWN LEFT RIGHT FIRE START, or - -- each held
+// from its frame on, as the games' own test program reads them)
+#define ARC_SCRIPT_MAX 512
+static S32 s_scriptAt[ARC_SCRIPT_MAX];
+static U32 s_scriptButtons[ARC_SCRIPT_MAX];
+static S32 s_scriptCount;
+
+static void ArcReadScript(void) {
+    s_scriptCount = 0;
+    const char *path = getenv("LBRA_ARCADE_INPUT");
+    FILE *f = path && path[0] ? fopen(path, "r") : NULL;
+    if (!f) return;
+    char line[256];
+    while (s_scriptCount < ARC_SCRIPT_MAX && fgets(line, sizeof line, f)) {
+        char *p = line;
+        if (*p == '#' || *p < '0' || *p > '9') continue;
+        const S32 at = (S32)strtol(p, &p, 10);
+        U32 b = 0;
+        for (char *t = strtok(p, " \t\r\n"); t && *t != '#'; t = strtok(NULL, " \t\r\n")) {
+            if (!strcmp(t, "UP")) b |= ARC_BTN_UP;
+            else if (!strcmp(t, "DOWN")) b |= ARC_BTN_DOWN;
+            else if (!strcmp(t, "LEFT")) b |= ARC_BTN_LEFT;
+            else if (!strcmp(t, "RIGHT")) b |= ARC_BTN_RIGHT;
+            else if (!strcmp(t, "FIRE")) b |= ARC_BTN_FIRE;
+            else if (!strcmp(t, "START")) b |= ARC_BTN_START;
+        }
+        s_scriptAt[s_scriptCount] = at;
+        s_scriptButtons[s_scriptCount++] = b;
+    }
+    fclose(f);
+}
+
+S32 Arcade_PlayGame(S32 game, S32 frames, const char *shot) {
+    char root[ADELINE_MAX_PATH], scores[ADELINE_MAX_PATH];
+    GetResPath(root, ADELINE_MAX_PATH, "ARCADE");
+    GetCfgPath(scores, ADELINE_MAX_PATH, "ARCADE.SAV");
+    if (!ArcGame_Open((int)game, root, scores, (int)Language)) {
+        Log_Warn("[arcade] game %d: its files are not in %s", (int)game, root);
+        return 0;
+    }
+    const S32 gw = (S32)ArcGame_Width(), gh = (S32)ArcGame_Height();
+    Log_Info("[arcade] %s started (%dx%d, %s)", ArcGame_Title(), (int)gw, (int)gh, root);
+
+    // The game's palette, the scene's kept to put back; the bezel's colours from the game's
+    static U8 palWas[768], pal[768];
+    memcpy(palWas, PtrPal, 768);
+    memcpy(pal, ArcGame_Palette(), 768);
+    pal[0] = pal[1] = pal[2] = 0;
+    const U8 cabinet = NearestOf(pal, 26, 24, 30), rimLight = NearestOf(pal, 92, 88, 104), rimDark = NearestOf(pal, 8, 8, 10),
+             glass = NearestOf(pal, 4, 4, 6), marquee = NearestOf(pal, 255, 196, 64), credit = NearestOf(pal, 220, 220, 228),
+             hint = NearestOf(pal, 150, 150, 160);
+    Palette(pal);
+
+    S32 wasOpaque[4];
+    GpuRenderer_GetOverlayOpaqueRect(&wasOpaque[0], &wasOpaque[1], &wasOpaque[2], &wasOpaque[3]);
+    GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
+
+    const S32 W = (S32)ModeDesiredX, H = (S32)ModeDesiredY;
+    S32 scale = W / gw < H / gh ? W / gw : H / gh;
+    if (scale < 1) scale = 1;
+    const S32 pw = gw * scale, ph = gh * scale, px = (W - pw) / 2, py = (H - ph) / 2;
+
+    MyGetInput();
+    U32 heldAtOpen = ArcButtonsNow();
+    ArcReadScript();
+
+    PauseSamples();
+    PauseMusic(FALSE);
+    s_audioPulled = s_audioPeak = 0;
+    const char *tee = getenv("LBRA_ARCADE_PCM");
+    s_audioTee = tee && tee[0] ? fopen(tee, "ab") : NULL;
+    void *sound = StartPcmPull(ARC_AUDIO_RATE, ArcGameAudioFill, NULL);
+    if (sound) {
+        PcmPullGain(sound, (float)SampleVolume / 127.0f);
+        PcmPullResume(sound);
+    } else
+        Log_Info("[arcade] %s plays without sound (no sound device)", ArcGame_Title());
+    S32 soundOn = 1, nextScript = 0;
+    U32 scripted = 0;
+    const U32 start = TimerRefHR;
+    S32 done = 0, ran = 0, f10Was = CheckKey(K_F10) != 0;
+    // (LBRA_ARCADE_SHOTS: a test's pictures along the way, "<frame>,<frame>,...", each <shot>_<frame>.png)
+    const char *shotsAt = getenv("LBRA_ARCADE_SHOTS");
+    for (;;) {
+        ManageTime();
+        MyGetInput();
+        const S32 soundWanted = (AppActive || s_audioTee) ? 1 : 0;
+        if (sound && soundOn != soundWanted) {
+            soundOn = soundWanted;
+            if (soundOn) PcmPullResume(sound);
+            else PcmPullPause(sound);
+        }
+        const S32 f10 = CheckKey(K_F10) != 0;
+        if (f10 && !f10Was) break;
+        f10Was = f10;
+        U32 buttons = ArcButtonsNow();
+        heldAtOpen &= buttons;
+        buttons &= ~heldAtOpen;
+        const S32 due = frames > 0 ? ran + 1 : (S32)((U32)(TimerRefHR - start) * ARC_RATE / 1000u);
+        if (due - done > 4) done = due - 4;
+        while (done < due) {
+            while (nextScript < s_scriptCount && s_scriptAt[nextScript] <= ran) scripted = s_scriptButtons[nextScript++];
+            ArcGame_Frame((unsigned)(buttons | scripted));
+            done++;
+            ran++;
+            if (shot && shot[0] && shotsAt) {
+                char key[16];
+                snprintf(key, sizeof key, "%d", (int)ran);
+                const char *hit = strstr(shotsAt, key);
+                const size_t kl = strlen(key);
+                if (hit && (hit == shotsAt || hit[-1] == ',') && (hit[kl] == 0 || hit[kl] == ',')) {
+                    char path[ADELINE_MAX_PATH];
+                    snprintf(path, sizeof path, "%.*s_%d.png", (int)(strlen(shot) > 4 ? strlen(shot) - 4 : strlen(shot)), shot, (int)ran);
+                    SavePNG(path, (U8 *)ArcGame_Pixels(), gw, gh, pal);
+                }
+            }
+        }
+
+        Box(0, 0, W - 1, H - 1, cabinet);
+        Box(px - 6, py - 6, px + pw + 5, py + ph + 5, rimLight);
+        Box(px - 4, py - 4, px + pw + 5, py + ph + 5, rimDark);
+        Box(px - 4, py - 4, px + pw + 3, py + ph + 3, glass);
+        const U8 *pix = (const U8 *)ArcGame_Pixels();
+        if (pix)
+            for (S32 y = 0; y < ph; y++) {
+                U8 *out = (U8 *)Log + TabOffLine[py + y] + px;
+                const U8 *in = pix + (y / scale) * gw;
+                for (S32 x = 0; x < gw; x++) {
+                    const U8 c = in[x];
+                    for (S32 k = 0; k < scale; k++) *out++ = c;
+                }
+            }
+        // The game's name and the way out: down the sides when the picture is tall (it is: the games stand upright), else above and
+        // below it
+        const S32 ls = scale > 1 ? scale / 2 + 1 : 1, side = px - 6;
+        const char *title = ArcGame_Title(), *byline = ArcGame_Byline();
+        if (side >= 14 * 6 * ls) {
+            PixText((side - PixWidth(title, ls)) / 2, py + 12 * ls, title, ls, marquee, rimDark);
+            PixText((side - PixWidth(byline, ls > 1 ? ls - 1 : 1)) / 2, py + 24 * ls, byline, ls > 1 ? ls - 1 : 1, credit, rimDark);
+            const S32 rx = px + pw + 6, rw = W - rx;
+            PixText(rx + (rw - PixWidth("F10: STEP AWAY", ls)) / 2, py + ph - 14 * ls, "F10: STEP AWAY", ls, hint, rimDark);
+        } else if (py >= 3 * 9 * ls) {
+            PixText((W - PixWidth(title, ls)) / 2, py / 2 - 8 * ls, title, ls, marquee, rimDark);
+            PixText((W - PixWidth("F10: STEP AWAY", ls)) / 2, py + ph + (H - py - ph - 7 * ls) / 2, "F10: STEP AWAY", ls, hint, rimDark);
+        }
+        if (frames > 0 && ran >= frames) {
+            if (shot && shot[0]) {
+                if (GpuRenderer_IsActive()) Control_ScreenshotTo(shot);
+                else SavePNG((char *)shot, Log, W, H, pal);
+            }
+            break;
+        }
+        BoxStaticAdd(0, 0, W - 1, H - 1);
+        BoxUpdate();
+    }
+
+    StopPcmPull(sound);
+    if (s_audioTee) {
+        fclose(s_audioTee);
+        s_audioTee = NULL;
+    }
+    Log_Info("[arcade] %s left after %d frames (its sound: %d samples, peak %d, at %d/127)", ArcGame_Title(), (int)ran,
+             (int)s_audioPulled, (int)s_audioPeak, (int)SampleVolume);
+    ArcGame_Close();
+    ResumeMusic(FALSE);
+    ResumeSamples();
+
+    Box(0, 0, W - 1, H - 1, 0);
+    Palette(palWas);
+    GpuRenderer_SetOverlayOpaqueRect(wasOpaque[0], wasOpaque[1], wasOpaque[2], wasOpaque[3]);
+    FirstTime = AFF_ALL_FLIP;
+    return 1;
+}
+
 // ---- the player's progress in Encounter, beside each save ----------------------------------------------------------------
 // <save>.ENC next to <save>.LBA (the extension replaced: the save menus list every name holding ".LBA")
 static void ProgressPathOf(char *out, S32 size, const char *save) {
@@ -366,11 +574,13 @@ void Arcade_SaveDeleted(const char *save) {
 // A cabinet asked for by its scene's script: Twinsen's Action at it sets game variable ARCADE_VAR to the game's number (1, Encounter);
 // the game played, the variable back to 0 and the scene faded back in. The game time stands still while he plays.
 void Arcade_Frame(void) {
-    if (ListVarGame[ARCADE_VAR] != 1) return;
+    const S32 game = ListVarGame[ARCADE_VAR];
+    if (game != 1 && (game < ARC_GAME_FIRST || game > ARC_GAME_LAST)) return;
     ListVarGame[ARCADE_VAR] = 0;
-    Log_Info("[arcade] the cabinet's game asked for (game variable %d)", ARCADE_VAR);
+    Log_Info("[arcade] the cabinet's game %d asked for (game variable %d)", (int)game, ARCADE_VAR);
     SaveTimer();
-    Arcade_PlayEncounter(0, NULL);
+    if (game == 1) Arcade_PlayEncounter(0, NULL);
+    else Arcade_PlayGame(game, 0, NULL);
     // (F10 let go before the scene has the keys again)
     for (int i = 0; i < 200; i++) {
         ManageTime();

@@ -46,6 +46,14 @@ target_include_directories(encounter PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE
 find_package(Threads REQUIRED)
 target_link_libraries(encounter PUBLIC Threads::Threads)
 
+# The arcade's own games (the maze, the shooter, the mine game): C++17, the engine talks to them through ARCGAMES/ARCGAME.H alone
+# (ARCGAMES/HOST is their test program, built on its own). Never part of any upstream contribution.
+file(GLOB ARCGAMES_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ARCGAMES/*.CPP)
+add_library(arcgames STATIC ${ARCGAMES_SOURCES})
+set_target_properties(arcgames PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+target_include_directories(arcgames PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/ARCGAMES)
+target_link_libraries(arcgames PUBLIC Threads::Threads)
+
 # Windows specific sources (JOYSTICK.CPP moved to general sources — SDL3 gamepad API is portable)
 set(SOURCES_FILES_WIN)
 
@@ -76,7 +84,7 @@ list(REMOVE_ITEM RENDERER_ENGINE_SOURCES PERSO.CPP)
 add_library(lba2_renderer_engine STATIC ${RENDERER_ENGINE_SOURCES} ${SOURCES_FILES_ASM} ${EMBEDDED_LBA2_CFG_CPP})
 target_include_directories(lba2_renderer_engine PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/CONSOLE ../LIB386/H)
 target_compile_definitions(lba2_renderer_engine PRIVATE ONE_GAME_DIRECTORY LBA_GAME CDROM USE_MVIDEO_NULL USE_SOUND_NULL LBA2_RENDERER_HOST)
-target_link_libraries(lba2_renderer_engine PUBLIC 3dext console 3D ail ani fio obj poly svg sys gpur gly gs3 netkit encounter)
+target_link_libraries(lba2_renderer_engine PUBLIC 3dext console 3D ail ani fio obj poly svg sys gpur gly gs3 netkit encounter arcgames)
 if(TARGET lba2_renderer)
     target_link_libraries(lba2_renderer PUBLIC lba2_renderer_engine)
     add_dependencies(lba2_renderer lba2_renderer_engine)
@@ -162,7 +170,7 @@ target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE console)
 target_include_directories(${LBA2_EXECUTABLE_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/CONSOLE)
 # Explicit order matters for GNU static linking: poly references RoundType/ROUND in libsys (UTILS.CPP);
 # sys must follow poly. (Transitive deps from 3dext alone order sys before poly and break -m32 links.)
-target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE 3dext 3D ail ani fio obj poly svg sys gpur gly gs3 lba2_platform netkit encounter)
+target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE 3dext 3D ail ani fio obj poly svg sys gpur gly gs3 lba2_platform netkit encounter arcgames)
 # The GL renderer core is always built (DEFINES/OFF picks stubs in
 # LIB386/GL/RENDER_GL.CPP), so the engine always links it. USE_GPURENDERER
 # selects the parts of SOURCES that are GPU-specific (boot path, menu rows,
