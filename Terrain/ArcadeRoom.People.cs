@@ -13,19 +13,19 @@ internal static partial class ArcadeRoom
     // (how near Twinsen is for Action to have a word)
     private const int TalkReach = 1300;
 
-    public enum ArcadeLine { Attendant, PinballTeen, CraneKid, HockeyGrobo, HockeyQuetch, Dancer, UprightQuetch, RacerSphero }
+    public enum ArcadeLine { Attendant, PinballTeen, CraneKid, HockeyGrobo, HockeyQuetch, Dancer, UprightQuetch, RacerSphero, WackWannie }
 
     // English, French, German, Spanish, Italian, Portuguese
     internal static readonly string[][] Lines =
     {
         new[]
         {
-            "Welcome to the arcade! Nobody up top knows we're down here, so let's keep it that way. Four cabinets take players today: the old adventure on the back wall, and our own three in the middle row. The rest are still waiting for their games.",
-            "Bienvenue à la salle de jeux ! Personne là-haut ne sait qu'on est ici, alors gardons le secret. Quatre bornes acceptent des joueurs aujourd'hui : la vieille aventure au mur du fond, et nos trois jeux à nous dans la rangée du milieu. Les autres attendent encore leurs jeux.",
-            "Willkommen in der Spielhalle! Oben weiß niemand, dass es uns hier unten gibt, und so soll es bleiben. Vier Automaten nehmen heute Spieler an: das alte Abenteuer an der hinteren Wand und unsere eigenen drei in der mittleren Reihe. Die anderen warten noch auf ihre Spiele.",
-            "¡Bienvenido a los recreativos! Nadie allá arriba sabe que estamos aquí abajo, así que guardemos el secreto. Hoy funcionan cuatro máquinas: la vieja aventura en la pared del fondo y nuestras tres propias en la fila del medio. Las demás aún esperan sus juegos.",
-            "Benvenuto nella sala giochi! Lassù nessuno sa che siamo quaggiù, e teniamolo segreto. Oggi funzionano quattro cabinati: la vecchia avventura sulla parete di fondo e i nostri tre nella fila centrale. Gli altri aspettano ancora i loro giochi.",
-            "Bem-vindo à sala de jogos! Ninguém lá em cima sabe que estamos cá em baixo, por isso guardemos o segredo. Hoje quatro máquinas aceitam jogadores: a velha aventura na parede do fundo e as nossas três na fila do meio. As outras ainda esperam pelos seus jogos.",
+            "Welcome to the arcade! Nobody up top knows we're down here, so let's keep it that way. Five machines take players today: the old adventure on the back wall, our own three in the middle row, and the wannie table by the corner. The rest are still waiting for their games.",
+            "Bienvenue à la salle de jeux ! Personne là-haut ne sait qu'on est ici, alors gardons le secret. Cinq machines acceptent des joueurs aujourd'hui : la vieille aventure au mur du fond, nos trois jeux à nous dans la rangée du milieu, et la table des wannies près du coin. Les autres attendent encore leurs jeux.",
+            "Willkommen in der Spielhalle! Oben weiß niemand, dass es uns hier unten gibt, und so soll es bleiben. Fünf Automaten nehmen heute Spieler an: das alte Abenteuer an der hinteren Wand, unsere eigenen drei in der mittleren Reihe und der Wannie-Tisch bei der Ecke. Die anderen warten noch auf ihre Spiele.",
+            "¡Bienvenido a los recreativos! Nadie allá arriba sabe que estamos aquí abajo, así que guardemos el secreto. Hoy funcionan cinco máquinas: la vieja aventura en la pared del fondo, nuestras tres propias en la fila del medio y la mesa de los wannies junto a la esquina. Las demás aún esperan sus juegos.",
+            "Benvenuto nella sala giochi! Lassù nessuno sa che siamo quaggiù, e teniamolo segreto. Oggi funzionano cinque macchine: la vecchia avventura sulla parete di fondo, i nostri tre nella fila centrale e il tavolo dei wannie vicino all'angolo. Gli altri aspettano ancora i loro giochi.",
+            "Bem-vindo à sala de jogos! Ninguém lá em cima sabe que estamos cá em baixo, por isso guardemos o segredo. Hoje cinco máquinas aceitam jogadores: a velha aventura na parede do fundo, as nossas três na fila do meio e a mesa dos wannies junto ao canto. As outras ainda esperam pelos seus jogos.",
         },
         new[]
         {
@@ -90,6 +90,15 @@ internal static partial class ArcadeRoom
             "Due sedili, un volante a testa, e chi perde paga da bere. Ti sfiderei, ma non arrivo ai pedali. E non ho nemmeno i piedi.",
             "Dois lugares, um volante cada, e quem perde paga as bebidas. Corria contra ti, mas não chego aos pedais. Nem tenho pés.",
         },
+        new[]
+        {
+            "We wannies love this one. Bonk the hard hats as much as you like, the mallet's padded. But leave the fellow with the lantern be, unless you fancy playing in the dark.",
+            "Nous, les wannies, on adore celle-là. Tape sur les casques autant que tu veux, le maillet est rembourré. Mais laisse tranquille celui qui tient la lanterne, à moins de vouloir jouer dans le noir.",
+            "Wir Wannies lieben dieses Spiel. Hau auf die Helme, so viel du willst, der Hammer ist gepolstert. Aber lass den mit der Laterne in Ruhe, außer du willst im Dunkeln spielen.",
+            "A los wannies nos encanta esta. Golpea los cascos todo lo que quieras, el mazo está acolchado. Pero deja en paz al de la linterna, a menos que quieras jugar a oscuras.",
+            "Noi wannie adoriamo questo gioco. Colpisci i caschi quanto vuoi, il martello è imbottito. Ma lascia stare quello con la lanterna, a meno che tu non voglia giocare al buio.",
+            "Nós, os wannies, adoramos esta. Bate nos capacetes quanto quiseres, o maço é almofadado. Mas deixa em paz o da lanterna, a não ser que queiras jogar às escuras.",
+        },
     };
 
     // Who, which of the game's people (entity and body), where (the floor; units) and facing (0 south, 1024 east, 2048 north, 3072 west),
@@ -97,7 +106,8 @@ internal static partial class ArcadeRoom
     public sealed record Person(ArcadeLine Who, int Entity, int Body, int X, int Z, int Beta, int Anim = 0, int Y = FloorY);
 
     // (the game's: the museum's clerk; the quetch in black, the quetch child's big brother; the rabbibunny child; the grobo child; quetch
-    // child #1; Raph's quetch friend; the quetch in love with the pharmacist (not 73, "a quetch": its rest pose sits in a chair); Raph's sphero friend -- ScriptRoundTrip entityof)
+    // child #1; Raph's quetch friend; the quetch in love with the pharmacist (not 73, "a quetch": its rest pose sits in a chair); Raph's sphero friend;
+    // Wannie guy #1 by WACK-A-WANNIE, west of its front, watching the player -- ScriptRoundTrip entityof)
     public static Person[] Cast =
     {
         new(ArcadeLine.Attendant, 60, 0, 9030, 15900, 1024),
@@ -108,6 +118,7 @@ internal static partial class ArcadeRoom
         new(ArcadeLine.Dancer, 29, 0, 18600, 15850, 2048),
         new(ArcadeLine.UprightQuetch, 111, 0, 14080, 13000, 2048),
         new(ArcadeLine.RacerSphero, 28, 0, 16900, 14400, 3072),
+        new(ArcadeLine.WackWannie, 223, 0, 16850, 18150, 1024),
     };
 
     // The people into the scene: their actors (each its life a word for Twinsen on Action, `say` its line's text), nobody in anyone's way

@@ -54,7 +54,7 @@ internal static partial class ArcadeRoom
     private const int CabinetReach = 1000, LiftReach = 1300;
     // the game variable a cabinet sets to its game (ARCADE.H ARCADE_VAR; 1 Encounter)
     // (game variable 344's values: ARCADE.CPP, ARCGAMES/ARCGAME.H)
-    public const int ArcadeGame = 344, Encounter = 1, MazeGame = 2, ShooterGame = 3, MineGame = 4;
+    public const int ArcadeGame = 344, Encounter = 1, MazeGame = 2, ShooterGame = 3, MineGame = 4, WackGame = 5;
     // (the lift's zones: the car, scenario zone ArrivalZone; the way up, its switch)
     private const int ArrivalZone = 1, LiftSwitch = 1;
     // (the hero's track labels: into the car, in it, out of it, out)
@@ -103,10 +103,12 @@ internal static partial class ArcadeRoom
         new(ArcadeProps.PinCasino, WestFace, 10150),
         new(ArcadeProps.PinHolomap, WestFace, 11200),
         new(ArcadeProps.PinDarkMonk, WestFace, 12250),
-        // the floor: air hockey in the west, the dance machine under the lanes, the swat game in the south-east
+        // the floor: air hockey in the west, the dance machine under the lanes, the swat game in the south-east and the arcade's own
+        // WACK-A-WANNIE beside it to the west, between it and the bistro tables
         new(ArcadeProps.AirHockey, 12050, 15450),
         new(ArcadeProps.DanceBuBeat, 18600, 14600),
         new(ArcadeProps.SwatMosquibee, 19100, 17100),
+        new(ArcadeProps.WackWannie, 17700, 17150, WackGame),
         // the west wall, north to south: the drinks machine and the token changer, the prize wall's two halves (their seam at PrizeSeam), the
         // glass counter in front of them (the attendant between), the ticket muncher at its south end
         new(ArcadeProps.PrizeVending, WestFace, 13250),

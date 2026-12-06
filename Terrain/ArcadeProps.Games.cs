@@ -11,7 +11,8 @@ namespace LBAAssembler.Terrain;
 //   - 100-103 four pinball tables for the west wall, facing +x: TWINSUN TILT, CITADEL CASINO, HOLOMAP, DARK MONK -- each its own
 //     cabinet colours and trim, side art, backbox shape and lit picture, playfield art and toys;
 //   - 104 the air hockey table, 105-106 two GRAB-A-GROBO crane machines, 107-109 three SPHERO ROLL ball lanes (one design, three
-//     colour schemes), 110 the BU BEAT dance machine, 111 the SWAT-A-MOSQUIBEE swat game -- all facing +z.
+//     colour schemes), 110 the BU BEAT dance machine, 111 the SWAT-A-MOSQUIBEE swat game, 112 WACK-A-WANNIE (the arcade's own game:
+//     Action before it plays it, ARCGAMES/WACK.CPP) -- all facing +z.
 // At the game's scale a unit is about 0.047 of a screen pixel: lettering only where its font's pixel can be 40 units or more (a short
 // word on a wide header), pictures and logos of a few bold shapes, no detail under about 40 units that matters.
 // (The palette's rows are ramps, dark to light, each 16 entries: a lit face's colour its base plus up to nine steps of light -- so a
@@ -20,7 +21,7 @@ internal static partial class ArcadeProps
 {
     public const int GameFirst = 100, GameLast = 149;
     public const int PinTwinsun = 100, PinCasino = 101, PinHolomap = 102, PinDarkMonk = 103, AirHockey = 104, CraneGrobo = 105, CraneBunny = 106,
-        LaneSun = 107, LaneSea = 108, LaneJungle = 109, DanceBuBeat = 110, SwatMosquibee = 111;
+        LaneSun = 107, LaneSea = 108, LaneJungle = 109, DanceBuBeat = 110, SwatMosquibee = 111, WackWannie = 112;
 
     internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> GameBodies => new (int, string, Func<byte[], Body>)[]
     {
@@ -36,6 +37,7 @@ internal static partial class ArcadeProps
         (LaneJungle, "the SPHERO ROLL lane (jungle)", h => BuildLane(h, GameLaneJungle())),
         (DanceBuBeat, "the BU BEAT dance machine", BuildDance),
         (SwatMosquibee, "the SWAT-A-MOSQUIBEE game", BuildSwat),
+        (WackWannie, "the WACK-A-WANNIE game", BuildWack),
     };
 
     // Each body's box (null: none of this file's), in its own axes as it stands at beta 0 -- all it reaches (the lanes' ticket
@@ -47,6 +49,7 @@ internal static partial class ArcadeProps
         LaneSun or LaneSea or LaneJungle => new short[] { -(short)LaneHalf - 5, 0, 0, (short)LaneHalf + 5, (short)LaneTall + 5, (short)LaneLong + 130 },
         DanceBuBeat => new short[] { -(short)DanceHalfX, 0, (short)DanceBack, (short)DanceHalfX, (short)DanceTall, (short)DanceFront },
         SwatMosquibee => new short[] { -(short)SwatHalf, 0, (short)SwatBack, (short)SwatHalf, (short)SwatTall + 126, (short)SwatFront + 55 },
+        WackWannie => new short[] { -(short)WackSignHalf, 0, (short)WackBack, (short)WackSignHalf, (short)WackTop, (short)WackFront + 55 },
         AirHockey => new short[] { -(short)HockeyHalfX, 0, -(short)HockeyHalfZ, (short)HockeyHalfX, (short)HockeyTower + 80, (short)HockeyHalfZ + 5 },
         _ => null,
     };
