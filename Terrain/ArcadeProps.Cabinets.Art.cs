@@ -609,54 +609,96 @@ internal static partial class ArcadeProps
         CpArt = c => { c.Light = 0.4f; c.Rect(59, 0, 0, 1, 0.06f); },
     };
 
-    // ---- 48: Wannie Warrior. The curved cabinet in rust, black in front, gold moulding; on its sides the warrior's round shield and spear
-    // against the mountains and a great orange sun; "WAR" on the marquee; on the screen two warriors face off in the arena
+    // ---- 48: Burrow Bound (the arcade's own, ARCGAMES/MINE.CPP). The curved cabinet in rust, black in front, gold moulding; on its sides
+    // the Wannies' mine: the lava river at the foot with a raft on it, the rails and a wagon of stones over it, the rock wall at the top
+    // and a burrow in it, its lamp lit and two eyes shining inside; on the marquee the row of burrows over the lava; the screen upright:
+    // the game's own lanes, the burrows, the lava with its rafts, the ledge, the rails with their wagons, the boardwalk and the wannie
     private static CabLook CabWannieLook() => new()
     {
-        Generic = CabWannie, Name = "Wannie Warrior's cabinet", Style = CabCurved, W = 760, D = 860, H = 2040,
+        Generic = CabWannie, Name = "Burrow Bound's cabinet", Style = CabCurved, W = 760, D = 860, H = 2040, Portrait = true,
         Side = new(84, 0.7f), Inside = new(83, 0.6f), Mould = new(106, 0.45f), Front = new(50, 0.6f), Top = new(85, 0.7f),
         Cp = new(50, 0.55f), CpEdge = new(106, 0.45f), Trim = new(106, 0.45f), Strip = 243,
-        MarqueeBack = 67, Title = new[] { "WAR" }, TitleInk = new[] { 243 }, TitleShadow = 48, TitlePx = 40,
+        MarqueeBack = 227,
         ButtonInk = new[] { 243, 74 }, Ball = new(106, 0.45f), Lamp = 243,
         SideArt = s =>
         {
+            // (every point counts twice, once on each board: the body's 1100 points)
+            // the lava, glowing
             s.Light = -1;
             s.L = 1;
-            s.Disc(243, -150, 1520, 260, -1, 14);
-            s.Light = 0.45f;
-            s.Tri(82, -620, 0, -160, 1060, 300, 0);
+            s.Rect(242, -720, 0, 720, 420);
             s.L = 2;
-            s.Tri(83, -120, 0, 230, 760, 600, 0);
+            foreach (var (z, y, w) in new[] { (-520f, 110f, 320f), (-60f, 280f, 420f), (380f, 120f, 300f) }) s.Disc(244, z, y, w / 2, 30, 6);
+            // the raft on it: three logs and a cross-plank
+            s.Light = 0.45f;
             s.L = 3;
-            s.Band(57, -420, 160, 60, 1500, 48);
+            foreach (var y in new[] { 150f, 205f, 260f }) s.Band(102, -380, y, 60, y, 50);
+            s.L = 4;
+            s.Rect(98, -180, 125, -144, 290);
+            // the rock floor and the rails
+            s.L = 1;
+            s.Rect(227, -720, 420, 720, 1120);
+            s.L = 2;
+            foreach (var z in new[] { -520f, 330f, 560f }) s.Rect(100, z - 26, 560, z + 26, 760);
+            s.L = 3;
+            foreach (var y in new[] { 600f, 720f }) s.Band(59, -720, y, 720, y, 22);
+            // a wagon of stones on them
+            s.L = 4;
+            s.Quad(101, -300, 700, 120, 700, 160, 960, -340, 960);
+            s.L = 5;
+            s.Rect(99, -320, 900, 140, 940);
+            s.Disc(229, -170, 990, 90, 60, 6);
+            s.Disc(231, 20, 995, 80, 55, 6);
+            s.Disc(49, -220, 690, 62, -1, 8);
+            s.Disc(49, 40, 690, 62, -1, 8);
+            // the rock wall and its burrow, its lamp lit and two eyes inside
+            s.L = 1;
+            s.Rect(230, -720, 1120, 720, 2100);
+            s.L = 3;
+            s.Rect(48, -270, 1140, 110, 1420);
+            s.Disc(48, -80, 1420, 190, 170, 10);
             s.Light = -1;
             s.L = 4;
-            s.Poly(61, new(0, 1530), new(120, 1470), new(150, 1740));
-            s.Light = 0.45f;
+            s.Disc(245, -150, 1380, 24, 34, 4);
+            s.Disc(245, -10, 1380, 24, 34, 4);
+            s.L = 3;
+            s.Disc(243, -80, 1720, 70, -1, 8);
             s.L = 4;
-            s.Disc(103, -120, 700, 230, -1, 12);
-            s.L = 5;
-            s.Disc(86, -120, 700, 170, -1, 12);
-            s.L = 6;
-            s.Disc(104, -120, 700, 64, -1, 8);
-            s.Band(104, -270, 700, 30, 700, 34);
+            s.Disc(245, -80, 1720, 38, -1, 6);
+        },
+        MarqueeArt = c =>
+        {
+            var h = c.Ht;
+            c.Rect(242, 0, 0, 1, h * 0.28f);
+            c.L = 2;
+            c.Disc(244, 0.5f, h * 0.14f, 0.3f, h * 0.05f, 6);
+            for (var k = 0; k < 5; k++)
+            {
+                var x = 0.1f + 0.2f * k;
+                c.Rect(48, x - 0.06f, h * 0.36f, x + 0.06f, h * 0.62f);
+                c.Disc(48, x, h * 0.62f, 0.06f, h * 0.12f, 6);
+            }
+            c.L = 3;
+            c.Disc(245, 0.48f, h * 0.55f, 0.01f, h * 0.03f, 4);
+            c.Disc(245, 0.52f, h * 0.55f, 0.01f, h * 0.03f, 4);
         },
         ScreenArt = c =>
         {
             var h = c.Ht;
-            c.Rect(88, 0.02f, h * 0.3f, 0.98f, h * 0.98f);
-            c.Rect(105, 0.02f, h * 0.02f, 0.98f, h * 0.3f);
+            c.Rect(48, 0.02f, h * 0.02f, 0.98f, h * 0.98f);
             c.L = 2;
-            c.Disc(244, 0.5f, h * 0.75f, 0.12f, -1, 10);
-            foreach (var (x, f) in new[] { (0.25f, 1f), (0.75f, -1f) })
-            {
-                c.Disc(49, x, h * 0.62f, 0.05f, -1, 8);
-                c.Rect(49, x - 0.05f, h * 0.3f, x + 0.05f, h * 0.56f);
-                c.Band(57, x + f * 0.06f, h * 0.3f, x + f * 0.1f, h * 0.75f, 0.025f);
-                c.L = 3;
-                c.Disc(104, x + f * 0.04f, h * 0.45f, 0.06f, -1, 8);
-                c.L = 2;
-            }
+            c.Rect(100, 0.02f, h * 0.02f, 0.98f, h * 0.1f);
+            c.Rect(51, 0.02f, h * 0.1f, 0.98f, h * 0.44f);
+            c.Rect(57, 0.02f, h * 0.44f, 0.98f, h * 0.5f);
+            c.Rect(242, 0.02f, h * 0.5f, 0.98f, h * 0.82f);
+            c.Rect(229, 0.02f, h * 0.82f, 0.98f, h * 0.98f);
+            c.L = 3;
+            foreach (var r in new[] { 0.2f, 0.32f }) c.Rect(59, 0.02f, h * r, 0.98f, h * (r + 0.006f));
+            foreach (var (x, y) in new[] { (0.25f, 0.2f), (0.7f, 0.2f), (0.45f, 0.32f) }) c.Rect(101, x - 0.06f, h * (y + 0.006f), x + 0.06f, h * (y + 0.05f));
+            foreach (var (x, y, w) in new[] { (0.3f, 0.55f, 0.3f), (0.7f, 0.65f, 0.35f), (0.35f, 0.74f, 0.3f) }) c.Rect(102, x - w / 2, h * y, x + w / 2, h * (y + 0.04f));
+            for (var k = 0; k < 5; k++) c.Rect(48, 0.09f + 0.18f * k, h * 0.84f, 0.19f + 0.18f * k, h * 0.93f);
+            c.L = 4;
+            c.Disc(214, 0.5f, h * 0.07f, 0.035f, h * 0.025f, 6);
         },
         CpArt = c => { c.Light = 0.45f; c.Rect(106, 0, 0, 1, 0.06f); },
     };
