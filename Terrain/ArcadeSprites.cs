@@ -43,7 +43,7 @@ public static class ArcadeSprites
     public static Func<int, int> Ramp(params (int From, int To)[] moves) =>
         i => moves.FirstOrDefault(m => (i >> 4) == m.From) is var m && m != default ? (m.To << 4) | (i & 15) : i;
 
-    public static IEnumerable<Sheet> Sheets => ArcadeSpritesMaze.Sheets.Concat(ArcadeSpritesShooter.Sheets).Concat(ArcadeSpritesMine.Sheets);
+    public static IEnumerable<Sheet> Sheets => ArcadeSpritesMaze.Sheets.Concat(ArcadeSpritesShooter.Sheets).Concat(ArcadeSpritesMine.Sheets).Concat(ArcadeSpritesWack.Sheets);
 
     public const string Folder = "ARCADE";
 
