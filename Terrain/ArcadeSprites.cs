@@ -47,13 +47,17 @@ public static class ArcadeSprites
 
     public const string Folder = "ARCADE";
 
+    // A game file as the retail game has it: the copy the race track build keeps before its first change to the file, when it has
+    // changed it (its own inventory objects in OBJFIX.HQR's slots, its bodies, the islands' objects), else the file itself
+    public static string Retail(string path) => File.Exists(path + RaceTrackService.BackupSuffix) ? path + RaceTrackService.BackupSuffix : path;
+
     // A sprite drawn: its name in its sheet (group_frame), its size, its pixels
     public sealed record Drawn(string Name, int W, int H, byte[] Px);
 
     // The game's palette (RESS.HQR 0)
     public static byte[] Palette(string game)
     {
-        var pal = HqrArchive.Open(Path.Combine(game, "RESS.HQR")).Read(0);
+        var pal = HqrArchive.Open(Retail(Path.Combine(game, "RESS.HQR"))).Read(0);
         if (pal.Length < 768) throw new InvalidDataException("RESS.HQR entry 0 isn't a palette");
         return pal[..768];
     }
@@ -109,7 +113,7 @@ public static class ArcadeSprites
         private GphLibrary? pictures, raws;
         internal HqrArchive Archive(string folderFile)
         {
-            if (!archives.TryGetValue(folderFile, out var a)) archives[folderFile] = a = HqrArchive.Open(folderFile);
+            if (!archives.TryGetValue(folderFile, out var a)) archives[folderFile] = a = HqrArchive.Open(Retail(folderFile));
             return a;
         }
         public Body Body(Source s) => s.Kind == Kind.Body
