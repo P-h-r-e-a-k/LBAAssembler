@@ -68,6 +68,9 @@ internal static partial class RaceTrackStory
         GolumHello,
         // (the lobby's gate, past it guests and pool pass holders only -- RaceTrackStory.OtringalNight, 2026-12-02)
         GateGuestsOnly,
+        // (Loko, Rick's bar's guitarist since 2026-12-06 (OtringalLoko): his hello as Twinsen comes near the stage, in place of the game's
+        // "Hey get lost man!!", and his word talked to)
+        LokoHello, LokoTune,
     }
     private static readonly string[][] OtringalLines =
     {
@@ -885,6 +888,26 @@ internal static partial class RaceTrackStory
             "Cerrado. Solo para huéspedes... necesito un pase para la piscina o una habitación de la recepción.",
             "Chiuso. Solo per gli ospiti... mi serve un pass per la piscina o una camera dalla reception.",
             "Fechado. Só para hóspedes -- preciso de um passe para a piscina ou de um quarto na receção.",
+        },
+        // (Loko on Rick's stage as Twinsen comes near it)
+        new[]
+        {
+            "Hey, friend! Grab a seat, this one's a tune from Twinsun.",
+            "Salut, l'ami ! Prends un siège, celle-ci est un air de Twinsun.",
+            "Hey, Freund! Setz dich, das hier ist eine Melodie von Twinsun.",
+            "¡Eh, amigo! Siéntate, esta es una melodía de Twinsun.",
+            "Ehi, amico! Prendi una sedia, questa è una melodia di Twinsun.",
+            "Ei, amigo! Senta-te, esta é uma melodia de Twinsun.",
+        },
+        // (Loko talked to)
+        new[]
+        {
+            "A traveller from Twinsun hummed me this melody once, and I've played it every night since. Some tunes just stay with you, you know?",
+            "Un voyageur de Twinsun m'a fredonné cette mélodie un jour, et je la joue chaque soir depuis. Il y a des airs qui ne vous quittent plus, tu sais ?",
+            "Ein Reisender von Twinsun hat mir diese Melodie einmal vorgesummt, und seitdem spiele ich sie jeden Abend. Manche Melodien lassen einen einfach nicht los, weißt du?",
+            "Un viajero de Twinsun me tarareó esta melodía una vez, y desde entonces la toco todas las noches. Hay melodías que no se te van nunca, ¿sabes?",
+            "Un viaggiatore di Twinsun una volta mi ha canticchiato questa melodia, e da allora la suono ogni sera. Certe melodie ti restano dentro, sai?",
+            "Um viajante de Twinsun trauteou-me esta melodia uma vez, e desde então toco-a todas as noites. Há melodias que nunca nos largam, sabes?",
         },
     };
 

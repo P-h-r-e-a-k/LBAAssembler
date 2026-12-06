@@ -99,6 +99,14 @@ internal static class NewLinesCommand
         (new(@"^(Holomap|Mushroom|Standing stone|Piece of flying saucer|Three darts|Notes|Memory viewer|Container|Trunk|Flask|Hourglass|Blowgun test|Light from|Elevator \(|Ferry \(|Flying saucer|Royal saucer|Small flying saucer|Boat is|Trash can|Propeller|Crate|Cart in|Arrow in|Race car|Oil slick|Racing gloves)"), null),
     };
 
+    // characters whose sample.wav is a recording of the real person they are, not the game's: none written here (nor over it by
+    // --samples-only); NewLines\_samples\<character>.wav is copied into each language's folder by hand, with sample.lang naming the
+    // language it is spoken in (the batch voicer clones cross-language at cfg 0 for the others)
+    private static readonly Dictionary<string, string> OwnSamples = new()
+    {
+        ["Loko"] = "Loko is Rick's bar's guitarist (the user, 2026-12-06: the man in the video took the game guitarist's place): sample.wav is his own speaking voice, " +
+            "19 s of his talk in the video with no guitar under it, mains hum filtered out (NewLines\\_samples\\Loko.wav), in English (sample.lang).",
+    };
     // characters whose voice no retail one stands in for (a voice off: the sample would be whoever's script says it)
     private static readonly HashSet<string> NoStandIn = new() { "Unseen voice", "HAL" };
     // Characters the retail LBA2 never voiced whose voice LBA1 has: their sample.wav LBA1's own recordings of their lines (the user,
@@ -140,6 +148,8 @@ internal static class NewLinesCommand
         ("Racer", "Desert champion", true), ("Sister", "Brune sisters", true), ("Hide", "Mosquibee dissident", false),
         // (Otringal's race marshal at the start line, the race mode's flag marshal -- an unseen talker stands for her: RaceTrackStory.OtringalDays)
         ("Marshal", "Race marshal", true),
+        // (Rick's bar's guitarist since 2026-12-06, OtringalLoko: in the game guitarist's place, never his voice)
+        ("Loko", "Loko", true),
     };
     // ... and lines whose name says nothing of who, said by an unseen talker that stands for a character (LateStory's Talker for Lyra, the
     // flag marshal the race mode draws)
@@ -423,6 +433,12 @@ internal static class NewLinesCommand
                 string from = "";
                 // (--samples-only: into the folders there only -- a character new since has none yet)
                 if (samplesOnly && !Directory.Exists(folder)) continue;
+                if (OwnSamples.TryGetValue(character, out var ownSample))
+                {
+                    if (!samplesOnly) File.WriteAllText(Path.Combine(folder, "README.txt"), ownSample + "\r\n", utf8);
+                    report.Append($"{LanguageNames[lang]}\t{character}\t(their own, by hand: NewLines\\_samples)\n");
+                    continue;
+                }
                 var hasVoice = voices.TryGetValue(character, out var voice);
                 // (a character LBA1 voiced, LBA2 never: LBA1's recordings of them -- in English, French and German; the others the English)
                 if (!hasVoice && Lba1Voices.TryGetValue(character, out var lba1Lines) && Lba1Sample(lba1Lines, lang, seconds) is { Wav: { } lba1Wav } lba1Sample)

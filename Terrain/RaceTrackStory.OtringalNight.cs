@@ -571,7 +571,7 @@ void comportement_3()
                     if (!hisLife.Contains("message(335);", StringComparison.Ordinal)) throw new NotTheGames("Rick's guitarist's script (his word, 335)");
                     var herLife = scripts.GetText(Singer, ScriptKind.Life);
                     if (!herLife.Contains("message(266);", StringComparison.Ordinal)) throw new NotTheGames("Rick's singer's script (her word, 266)");
-                    scripts.SetText(Guitarist, ScriptKind.Life, GuitaristLife());
+                    scripts.SetText(Guitarist, ScriptKind.Life, GuitaristLife(say(OtringalLine.LokoHello), say(OtringalLine.LokoTune)));
                     scripts.SetText(Guitarist, ScriptKind.Track, GuitaristTrack(hisOff));
                     scripts.SetText(Singer, ScriptKind.Life, SingerLife());
                     scripts.SetText(Singer, ScriptKind.Track, SingerTrack(herOff));
@@ -698,10 +698,10 @@ void comportement_5()
         $"label({FromLift});\nanim(1);\ngoto_point({front});\nanim(0);\nbeta(1024);\n\nlabel({OutOfLift});\nstop();\n";
 
     // ---- Rick's stage: the guitarist's and the singer's turns (OtringalNight, the bar's edit) -----------------------------------------------
-    // (each: 0 in by the game's turn or hidden behind the back door; 3 on the stage -- the game's own words, his 335 and her 266, as Twinsen
+    // (each: 0 in by the game's turn or hidden behind the back door; 3 on the stage -- his hello (Loko's, in place of the game's 335) and her 266, as Twinsen
     // comes near the stage, his turn to Twinsen and back when he's hit or spoken to; 6 walking off, 7 walking on, 8 called on by the
     // other's going off, 9 behind the door. A set's end is its track's label 40, the back door 41; on, its label 10)
-    private static string GuitaristLife() => $@"void comportement_0()
+    private static string GuitaristLife(int hello, int tune) => $@"void comportement_0()
 {{
     if (1 == var_game({StageTurn}) || 2 == var_game({StageTurn}))
     {{
@@ -719,9 +719,16 @@ void comportement_5()
 
 void comportement_3()
 {{
+    swif (1 == action())
+    {{
+        if (2300 > distance(0) && {Driving} != comportement_hero())
+        {{
+            message({tune});
+        }}
+    }}
     swif (3000 > cone_view(0) && 4 == zone_obj(0))
     {{
-        message(335);
+        message({hello});
         set_dir(MOVE_FOLLOW, 0);
         set_track(label_22);
     }}
