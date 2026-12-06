@@ -53,7 +53,8 @@ internal static partial class ArcadeRoom
     // (an Action's reach: a cabinet's, the lift's)
     private const int CabinetReach = 1000, LiftReach = 1300;
     // the game variable a cabinet sets to its game (ARCADE.H ARCADE_VAR; 1 Encounter)
-    public const int ArcadeGame = 344, Encounter = 1;
+    // (game variable 344's values: ARCADE.CPP, ARCGAMES/ARCGAME.H)
+    public const int ArcadeGame = 344, Encounter = 1, MazeGame = 2, ShooterGame = 3, MineGame = 4;
     // (the lift's zones: the car, scenario zone ArrivalZone; the way up, its switch)
     private const int ArrivalZone = 1, LiftSwitch = 1;
     // (the hero's track labels: into the car, in it, out of it, out)
@@ -69,24 +70,26 @@ internal static partial class ArcadeRoom
     // The room's machines and furniture (ArcadeProps' families), each a normal actor sorted among the people
     public static readonly Machine[] Machines =
     {
-        // the north wall's uprights, west to east, their backs to the wall -- Encounter HD's by the cranes
-        new(ArcadeProps.CabSaucer, 10500, Against(ArcadeProps.CabSaucer)),
+        // the north wall's uprights, west to east, their backs to the wall -- Encounter HD's by the cranes, where the island doesn't hide
+        // the player
+        new(ArcadeProps.CabZeelich, 10500, Against(ArcadeProps.CabZeelich)),
         new(ArcadeProps.CabRabbibunny, 11340, Against(ArcadeProps.CabRabbibunny)),
         new(ArcadeProps.CabDinofly, 12180, Against(ArcadeProps.CabDinofly)),
         new(ArcadeProps.CabClover, 13020, Against(ArcadeProps.CabClover)),
         new(ArcadeProps.CabEncounter, 13860, Against(ArcadeProps.CabEncounter), Encounter),
         new(ArcadeProps.CabStoolRed, 11340, 9350),
         // the island in the floor's middle: two rows back to back along IslandSpine, the north row facing north (its boxes centred, the
-        // same turned), the south row facing the camera
+        // same turned), the south row facing the camera -- the arcade's own three games there, their players in sight: the mine game,
+        // the saucer game, the maze game, and Magic Ball Mania's for the watcher
         new(ArcadeProps.CabGrobo, IslandX, IslandSpine - Half(ArcadeProps.CabGrobo), Beta: 2048),
         new(ArcadeProps.CabMosquibee, IslandX + IslandStep, IslandSpine - Half(ArcadeProps.CabMosquibee), Beta: 2048),
         new(ArcadeProps.CabEsmer, IslandX + 2 * IslandStep, IslandSpine - Half(ArcadeProps.CabEsmer), Beta: 2048),
         new(ArcadeProps.CabFunfrock, IslandX + 3 * IslandStep, IslandSpine - Half(ArcadeProps.CabFunfrock), Beta: 2048),
-        new(ArcadeProps.CabWannie, IslandX, IslandSpine + Half(ArcadeProps.CabWannie)),
-        new(ArcadeProps.CabZeelich, IslandX + IslandStep, IslandSpine + Half(ArcadeProps.CabZeelich)),
-        new(ArcadeProps.CabGazogem, IslandX + 2 * IslandStep, IslandSpine + Half(ArcadeProps.CabGazogem)),
+        new(ArcadeProps.CabWannie, IslandX, IslandSpine + Half(ArcadeProps.CabWannie), MineGame),
+        new(ArcadeProps.CabSaucer, IslandX + IslandStep, IslandSpine + Half(ArcadeProps.CabSaucer), ShooterGame),
+        new(ArcadeProps.CabGazogem, IslandX + 2 * IslandStep, IslandSpine + Half(ArcadeProps.CabGazogem), MazeGame),
         new(ArcadeProps.CabMagicBall, IslandX + 3 * IslandStep, IslandSpine + Half(ArcadeProps.CabMagicBall)),
-        new(ArcadeProps.CabStoolBlue, IslandX + 2 * IslandStep, 12950),
+        new(ArcadeProps.CabStoolBlue, 14650, 13050),
         // the twin racer in the floor's middle east
         new(ArcadeProps.CabRacer, 15600, 14400),
         // the north wall, east of the uprights: the two cranes; past the lift, the three ball lanes, their targets against the wall

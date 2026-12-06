@@ -106,7 +106,7 @@ internal static partial class ArcadeRoom
         new(ArcadeLine.HockeyGrobo, 90, 0, 10650, 15450, 1024),
         new(ArcadeLine.HockeyQuetch, 91, 0, 13450, 15450, 3072),
         new(ArcadeLine.Dancer, 29, 0, 18600, 15850, 2048),
-        new(ArcadeLine.UprightQuetch, 111, 0, 12160, 13000, 2048),
+        new(ArcadeLine.UprightQuetch, 111, 0, 14080, 13000, 2048),
         new(ArcadeLine.RacerSphero, 28, 0, 16900, 14400, 3072),
     };
 
