@@ -230,7 +230,7 @@ class Siege : public Game {
     // the sounds
     Sound sShot, sPop, sClank, sBoom, sBoomLow, sPlasma, sNeedle, sZig, sSparkShot, sDive, sCollector, sChip, sShieldPop, sBurst, sPrize,
         sBlip, sLand, sNextWave;
-    Sound jStart, jClear, jLose, jOver, jExtra, jTable;
+    Sound jStart, jClear, jLose, jOver, jExtra, jTable, jTitle;
 
     const char *T(Word w) const { return kWords[w][lang]; }
     int Difficulty() const { return std::min(wave - 1, 14); }
@@ -351,6 +351,8 @@ void Siege::MakeSounds() {
     jOver = Tune(W::Square, "A4:2 G4 E4:2 D4 C4:2 D4 E4 A3:8", 150, 0.45f, 0.5f);
     jExtra = Tune(W::Square, "E6 G6 E6 G6 C7:4", 60, 0.45f, 0.25f);
     jTable = Tune(W::Triangle, "C5 E5 G5 C6 E6 G6 E6 C7:6", 60, 0.7f);
+    // the title coming round: a short sting of its own
+    jTitle = Tune(W::Square, "E5 B5 G5 E6 - D6 B5 C6 D6 E6:4", 80, 0.5f, 0.25f);
 }
 
 // A clover leaf of four hearts, their points meeting in the middle, lit from the top left, a vein down each and a stem below: the
@@ -466,7 +468,7 @@ void Siege::Tick() {
 void Siege::NewGame(bool asDemo) {
     demo = asDemo;
     synth.StopAll();
-    synth.volume = demo ? 0.25f : 0.6f;
+    synth.volume = 0.6f;
     rng = Rng(demo ? 0xDE3011u + (frame & 0xFF) : 0x5A0CE125u + frame);
     score = 0, lives = 3, wave = 1, nextExtra = 6000, collectorsShot = 0, paused = false, idleT = 0, humTier = -1;
     ship = Ship();
@@ -474,7 +476,7 @@ void Siege::NewGame(bool asDemo) {
     lastIn = held;
     mode = Mode::Play;
     StartWave();
-    if (!demo) synth.Play(0, jStart);
+    synth.Play(0, jStart);
 }
 
 void Siege::StartWave() {
@@ -621,7 +623,7 @@ void Siege::TickPlay() {
     if (!form.entered && entering == 0) form.entered = true;
 
     // the formation's throb, quicker as it thins
-    const bool throb = (phase == Phase::Fight || phase == Phase::Ready) && alive > 0 && !demo;
+    const bool throb = (phase == Phase::Fight || phase == Phase::Ready) && alive > 0;
     const int tier = throb ? std::min(5, (total - alive) * 6 / std::max(1, total)) : -1;
     if (tier != humTier) {
         humTier = tier;
@@ -647,7 +649,7 @@ void Siege::TickPlay() {
             for (const Bomb &b : bombs) Explode(b.x, b.y, -1, 4, 0.6f);
             bombs.clear();
             synth.Stop(5);
-            if (!demo) synth.Play(0, jClear);
+            synth.Play(0, jClear);
             bonus = 0;
             for (int i = 0; i < CoverCount; i++) {
                 int left = 0;
@@ -679,7 +681,7 @@ void Siege::TickPlay() {
         if (phaseT >= 220) {
             wave++;
             StartWave();
-            if (!demo) synth.Play(0, sNextWave);
+            synth.Play(0, sNextWave);
         }
         break;
     case Phase::Over:
@@ -1167,7 +1169,7 @@ void Siege::HurtShip() {
     coll.on = false;
     synth.Play(2, sBoom);
     synth.Play(3, sBoomLow);
-    if (!demo) synth.Play(0, jLose);
+    synth.Play(0, jLose);
     SetPhase(Phase::Dying);
 }
 
@@ -1466,6 +1468,7 @@ void Siege::Gradient(int y, const std::string &text, int scale, int ramp, int to
 
 void Siege::TickTitle() {
     pageT++;
+    if (page == 0 && pageT == 1) synth.Play(0, jTitle);
     if (Pressed(ARC_BTN_FIRE) || Pressed(ARC_BTN_START)) {
         NewGame(false);
         return;

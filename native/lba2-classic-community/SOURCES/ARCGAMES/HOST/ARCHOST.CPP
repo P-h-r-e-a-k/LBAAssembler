@@ -5,6 +5,7 @@
 // The input script: a line "<frame> <buttons>" holds those buttons from that frame on (UP DOWN LEFT RIGHT FIRE START, or - for none);
 // '#' starts a comment. Shots: frame numbers with commas ("60,300,900"), or "every:<n>". Each shot is <out>/f<frame>.png at twice the
 // game's size; the sound of the whole run is <out>/audio.wav (mono, 44100); the high scores go in <out>/scores.txt.
+// The game's language: ARCHOST_LANG (0 English, 1 French, 2 German, 3 Spanish, 4 Italian, 5 Portuguese; 0 when not set).
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "../../../LIB386/FILEIO/stb_image_write.h"
 
@@ -76,7 +77,8 @@ int main(int argc, char **argv) {
             while (std::getline(in, n, ',')) shots.insert(atoi(n.c_str()));
         }
     }
-    if (!ArcGame_Open(game, data.c_str(), (out + "/scores.txt").c_str(), 0)) {
+    const char *lang = getenv("ARCHOST_LANG");
+    if (!ArcGame_Open(game, data.c_str(), (out + "/scores.txt").c_str(), lang ? atoi(lang) : 0)) {
         fprintf(stderr, "game %d: its data isn't in %s\n", game, data.c_str());
         return 1;
     }

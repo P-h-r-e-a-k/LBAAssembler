@@ -132,7 +132,7 @@ struct Sfx {
     Sound hop, landWood, landStone, bonk, home, firefly, ballUp, ballHome, glove, dig, under, bell, screech, horn, clack, fireWarn,
         fireLeap, squash, sizzle, bloop, burn, lampOut, tick, tock, blip, confirm, extra, spawn;
     Sound startLead, startBass, clearLead, clearBass, loseLead, loseBass, overLead, overBass;
-    Sound musicLead, musicBass, hurryLead, hurryBass;
+    Sound musicLead, musicBass, hurryLead, hurryBass, titleLead, titleBass;
     Sound blup[4];
 
     Sfx() {
@@ -180,6 +180,9 @@ struct Sfx {
         musicBass = Bass(MUSIC_BASS, 118, .42f);
         hurryLead = Notes(Sq, MUSIC_LEAD, 92, .26f, .25f);
         hurryBass = Bass(MUSIC_BASS, 92, .42f);
+        // the title coming round: a short sting
+        titleLead = Notes(Sq, "D5 A5 F5 D6 - C6 A5 Bb5 A5:4", 85, .4f, .25f);
+        titleBass = Bass("D3:4 Bb2:2 A2:2 D3:4", 85, .55f);
     }
 };
 enum Voice { V_LEAD, V_BASS, V_HERO, V_REWARD, V_HAZARD, V_DEATH, V_AMBIENT, V_UI };
@@ -391,17 +394,13 @@ class Mine : public Game {
     // ---- helpers
     const char *Tx(int id) const { return TEXT[lang][id] ? TEXT[lang][id] : TEXT[0][id]; }
     float FSin(float a) const { return sinT[(int)std::floor(a * (1024 / 6.2831853f)) & 1023]; }
-    void Snd(int voice, const Sound &s) {
-        if (!demo) synth.Play(voice, s);
-    }
+    void Snd(int voice, const Sound &s) { synth.Play(voice, s); }
     void PlayJingle(const Sound &lead, const Sound &bass) {
-        if (demo) return;
         synth.Play(V_LEAD, lead);
         synth.Play(V_BASS, bass);
         musicOn = false;
     }
     void StartMusic(bool fast) {
-        if (demo) return;
         hurry = fast;
         synth.Play(V_LEAD, fast ? sfx.hurryLead : sfx.musicLead, true);
         synth.Play(V_BASS, fast ? sfx.hurryBass : sfx.musicBass, true);
@@ -1870,6 +1869,7 @@ void Mine::FancyText(int y, const std::string &text, int scale) {
 void Mine::TickTitle() {
     pageT++;
     clock++;
+    if (page == 0 && pageT == 1) PlayJingle(sfx.titleLead, sfx.titleBass);
     if (Pressed(ARC_BTN_FIRE) || Pressed(ARC_BTN_START)) {
         NewGame(false);
         DrawGame();
