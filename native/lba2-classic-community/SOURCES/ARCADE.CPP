@@ -505,6 +505,10 @@ S32 Arcade_PlayGame(S32 game, S32 frames, const char *shot) {
             PixText((side - PixWidth(title, ls)) / 2, py + 12 * ls, title, ls, marquee, rimDark);
             PixText((side - PixWidth(byline, ls > 1 ? ls - 1 : 1)) / 2, py + 24 * ls, byline, ls > 1 ? ls - 1 : 1, credit, rimDark);
             const S32 rx = px + pw + 6, rw = W - rx;
+            // (the keys that always work, whatever the player has bound: the arrows, Space, Enter)
+            static const char *const keys[] = {"ARROWS: MOVE", "SPACE: FIRE", "ENTER: START"};
+            for (S32 k = 0; k < 3; k++)
+                PixText(rx + (rw - PixWidth(keys[k], ls)) / 2, py + 12 * ls + k * 10 * ls, keys[k], ls, credit, rimDark);
             PixText(rx + (rw - PixWidth("F10: STEP AWAY", ls)) / 2, py + ph - 14 * ls, "F10: STEP AWAY", ls, hint, rimDark);
         } else if (py >= 3 * 9 * ls) {
             PixText((W - PixWidth(title, ls)) / 2, py / 2 - 8 * ls, title, ls, marquee, rimDark);
