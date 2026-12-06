@@ -478,7 +478,12 @@ S32 Arcade_PlayGame(S32 game, S32 frames, const char *shot) {
                 if (hit && (hit == shotsAt || hit[-1] == ',') && (hit[kl] == 0 || hit[kl] == ',')) {
                     char path[ADELINE_MAX_PATH];
                     snprintf(path, sizeof path, "%.*s_%d.png", (int)(strlen(shot) > 4 ? strlen(shot) - 4 : strlen(shot)), shot, (int)ran);
-                    SavePNG(path, (U8 *)ArcGame_Pixels(), gw, gh, pal);
+                    // (the game's own picture, gw wide: SavePNG reads rows the screen's width apart)
+                    static U8 rgb[256 * 320 * 3];
+                    const U8 *src = ArcGame_Pixels();
+                    for (S32 i = 0; src && i < gw * gh && i < 256 * 320; i++)
+                        for (S32 c = 0; c < 3; c++) rgb[i * 3 + c] = pal[src[i] * 3 + c];
+                    if (src && gw * gh <= 256 * 320) SaveRgbPNG(path, rgb, gw, gh);
                 }
             }
         }
