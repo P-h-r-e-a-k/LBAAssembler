@@ -347,6 +347,7 @@ internal static class Program
             "doorways" => Doorways.Run(args),
             "riderpose" => RiderPose.Run(args),
             "rickpreview" => RickPreview.Run(args),
+            "lokopreview" => LokoPreview.Run(args),
             "templeremodel" => TempleRemodelPreview.Run(args),
             "libstats" => CitadelRoomsCommand.LibStats(args),
             "lba1port" => CitadelRoomsCommand.Port(args),

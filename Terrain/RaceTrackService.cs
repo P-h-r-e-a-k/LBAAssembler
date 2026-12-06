@@ -705,6 +705,9 @@ internal static class RaceTrackService
             // (and Rick on his day off by the Imperial Hotel's pool, in his Hawaiian shirt and shorts, sitting on the lounger -- after even that:
             // OtringalRick, RaceTrackStory.Eggs.Otringal's RickPoolScore)
             if (tracks.Any(t => t.Options.Story)) log.AddRange(OtringalRick.Install(gameDirectory));
+            // (and Rick's bar's guitarist Loko -- his curly mop, his printed black shirt, his classical guitar -- on the game's guitarist's
+            // bones: OtringalLoko)
+            if (tracks.Any(t => t.Options.Story)) log.AddRange(OtringalLoko.Install(gameDirectory));
             // (the race items' sounds, every track's: RACESOUNDS\, which the engine plays as an item comes into the item box and as one is
             // used -- RaceSounds)
             log.AddRange(RaceSounds.Install(gameDirectory));
