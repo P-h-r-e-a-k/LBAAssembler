@@ -20,12 +20,12 @@ internal static partial class ArcadeRoom
     {
         new[]
         {
-            "Welcome to the arcade! Nobody up top knows we're down here, so let's keep it that way. Only one cabinet takes players today; the rest are waiting for their games.",
-            "Bienvenue à la salle de jeux ! Personne là-haut ne sait qu'on est ici, alors gardons le secret. Une seule borne accepte des joueurs aujourd'hui ; les autres attendent leurs jeux.",
-            "Willkommen in der Spielhalle! Oben weiß niemand, dass es uns hier unten gibt, und so soll es bleiben. Nur ein Automat nimmt heute Spieler an; die anderen warten noch auf ihre Spiele.",
-            "¡Bienvenido a los recreativos! Nadie allá arriba sabe que estamos aquí abajo, así que guardemos el secreto. Hoy solo funciona una máquina; las demás esperan sus juegos.",
-            "Benvenuto nella sala giochi! Lassù nessuno sa che siamo quaggiù, e teniamolo segreto. Oggi funziona un solo cabinato; gli altri aspettano i loro giochi.",
-            "Bem-vindo à sala de jogos! Ninguém lá em cima sabe que estamos cá em baixo, por isso guardemos o segredo. Hoje só uma máquina aceita jogadores; as outras esperam pelos seus jogos.",
+            "Welcome to the arcade! Nobody up top knows we're down here, so let's keep it that way. Four cabinets take players today: the old adventure on the back wall, and our own three in the middle row. The rest are still waiting for their games.",
+            "Bienvenue à la salle de jeux ! Personne là-haut ne sait qu'on est ici, alors gardons le secret. Quatre bornes acceptent des joueurs aujourd'hui : la vieille aventure au mur du fond, et nos trois jeux à nous dans la rangée du milieu. Les autres attendent encore leurs jeux.",
+            "Willkommen in der Spielhalle! Oben weiß niemand, dass es uns hier unten gibt, und so soll es bleiben. Vier Automaten nehmen heute Spieler an: das alte Abenteuer an der hinteren Wand und unsere eigenen drei in der mittleren Reihe. Die anderen warten noch auf ihre Spiele.",
+            "¡Bienvenido a los recreativos! Nadie allá arriba sabe que estamos aquí abajo, así que guardemos el secreto. Hoy funcionan cuatro máquinas: la vieja aventura en la pared del fondo y nuestras tres propias en la fila del medio. Las demás aún esperan sus juegos.",
+            "Benvenuto nella sala giochi! Lassù nessuno sa che siamo quaggiù, e teniamolo segreto. Oggi funzionano quattro cabinati: la vecchia avventura sulla parete di fondo e i nostri tre nella fila centrale. Gli altri aspettano ancora i loro giochi.",
+            "Bem-vindo à sala de jogos! Ninguém lá em cima sabe que estamos cá em baixo, por isso guardemos o segredo. Hoje quatro máquinas aceitam jogadores: a velha aventura na parede do fundo e as nossas três na fila do meio. As outras ainda esperam pelos seus jogos.",
         },
         new[]
         {
@@ -74,12 +74,12 @@ internal static partial class ArcadeRoom
         },
         new[]
         {
-            "Have you tried the old adventure yet? You type what you want to do, like writing to a friend. Somebody made it for a computer older than my grandad.",
-            "Tu as essayé la vieille aventure ? On tape ce qu'on veut faire, comme une lettre à un ami. Quelqu'un l'a écrite pour un ordinateur plus vieux que mon grand-père.",
-            "Hast du schon das alte Abenteuer probiert? Man tippt ein, was man tun will, wie ein Brief an einen Freund. Jemand hat es für einen Computer gemacht, der älter ist als mein Opa.",
-            "¿Has probado ya la vieja aventura? Escribes lo que quieres hacer, como una carta a un amigo. Alguien la hizo para un ordenador más viejo que mi abuelo.",
-            "Hai già provato la vecchia avventura? Scrivi quello che vuoi fare, come una lettera a un amico. Qualcuno l'ha fatta per un computer più vecchio di mio nonno.",
-            "Já experimentaste a velha aventura? Escreves o que queres fazer, como uma carta a um amigo. Alguém a fez para um computador mais velho do que o meu avô.",
+            "In the sphero one, the pale ghost drifts right through the walls, so don't hide behind one. And in the wannie one, grab the glove: you can dig in and let the wagons roll over you.",
+            "Dans celui du sphero, le fantôme pâle traverse les murs, alors ne te cache pas derrière. Et dans celui du wannie, prends le gant : tu peux creuser et laisser les wagons te passer dessus.",
+            "Beim Sphero-Spiel schwebt der blasse Geist glatt durch die Wände, also versteck dich nicht dahinter. Und beim Wannie-Spiel schnapp dir den Handschuh: Dann kannst du dich eingraben und die Loren über dich rollen lassen.",
+            "En el del sphero, el fantasma pálido atraviesa las paredes, así que no te escondas detrás de una. Y en el del wannie, coge el guante: puedes cavar y dejar que las vagonetas te pasen por encima.",
+            "In quello dello sphero il fantasma pallido passa attraverso i muri, quindi non nasconderti dietro. E in quello del wannie prendi il guanto: puoi scavare e lasciare che i vagoni ti passino sopra.",
+            "No do sphero, o fantasma pálido atravessa as paredes, por isso não te escondas atrás de uma. E no do wannie, apanha a luva: podes escavar e deixar os vagões passar por cima de ti.",
         },
         new[]
         {
