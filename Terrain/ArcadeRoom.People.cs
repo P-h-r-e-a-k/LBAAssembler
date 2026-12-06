@@ -74,12 +74,12 @@ internal static partial class ArcadeRoom
         },
         new[]
         {
-            "In the sphero one, the pale ghost drifts right through the walls, so don't hide behind one. And in the wannie one, grab the glove: you can dig in and let the wagons roll over you.",
-            "Dans celui du sphero, le fantôme pâle traverse les murs, alors ne te cache pas derrière. Et dans celui du wannie, prends le gant : tu peux creuser et laisser les wagons te passer dessus.",
-            "Beim Sphero-Spiel schwebt der blasse Geist glatt durch die Wände, also versteck dich nicht dahinter. Und beim Wannie-Spiel schnapp dir den Handschuh: Dann kannst du dich eingraben und die Loren über dich rollen lassen.",
-            "En el del sphero, el fantasma pálido atraviesa las paredes, así que no te escondas detrás de una. Y en el del wannie, coge el guante: puedes cavar y dejar que las vagonetas te pasen por encima.",
-            "In quello dello sphero il fantasma pallido passa attraverso i muri, quindi non nasconderti dietro. E in quello del wannie prendi il guanto: puoi scavare e lasciare che i vagoni ti passino sopra.",
-            "No do sphero, o fantasma pálido atravessa as paredes, por isso não te escondas atrás de uma. E no do wannie, apanha a luva: podes escavar e deixar os vagões passar por cima de ti.",
+            "In the sphero one, the pale ghost nods off now and then, but it wakes up in a hurry, so don't dawdle beside it. And in the wannie one, grab the glove: you can dig in and let the wagons roll over you.",
+            "Dans celui du sphero, le fantôme pâle pique un somme de temps en temps, mais il se réveille pressé, alors ne traîne pas à côté de lui. Et dans celui du wannie, prends le gant : tu peux creuser et laisser les wagons te passer dessus.",
+            "Beim Sphero-Spiel nickt der blasse Geist ab und zu ein, aber er wacht in großer Eile auf, also trödel nicht neben ihm herum. Und beim Wannie-Spiel schnapp dir den Handschuh: Dann kannst du dich eingraben und die Loren über dich rollen lassen.",
+            "En el del sphero, el fantasma pálido se echa una cabezadita de vez en cuando, pero se despierta con prisa, así que no te entretengas a su lado. Y en el del wannie, coge el guante: puedes cavar y dejar que las vagonetas te pasen por encima.",
+            "In quello dello sphero il fantasma pallido ogni tanto si appisola, ma si sveglia di gran fretta, quindi non attardarti vicino a lui. E in quello del wannie prendi il guanto: puoi scavare e lasciare che i vagoni ti passino sopra.",
+            "No do sphero, o fantasma pálido passa pelas brasas de vez em quando, mas acorda cheio de pressa, por isso não te demores ao pé dele. E no do wannie, apanha a luva: podes escavar e deixar os vagões passar por cima de ti.",
         },
         new[]
         {
