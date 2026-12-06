@@ -4,7 +4,8 @@
 // wardrobe. Four halls in turn, each its own maze and its own walls: the Great Hall, the Library, the Greenhouse, the Cellars.
 //
 // The ghosts: GRUMBLE (moss green) follows the sphero's every step and grows quicker as the kashes run out; LURKSY (lavender) heads for
-// the crossing the sphero is coming to; SEEPY (ivory) drifts slowly straight through the walls at him; BLIPPO (crimson) wanders, and every
+// the crossing the sphero is coming to; SLEEPY (ivory) chases him along the corridors like the rest, but dozes off now and then where it
+// stands -- its eyes shut, its z's rising, snoring -- and wakes in a hurry; BLIPPO (crimson) wanders, and every
 // few seconds vanishes and pops up somewhere else -- a sparkle shows where a second before. Now and then they all rest, each drifting to
 // its own corner.
 #include "ARCKIT.H"
@@ -70,40 +71,40 @@ const Hall Halls[4] = {
 // ---- the words on the screen, in the game's six languages (no accents: the font has none) -----------------------------------------
 enum Say {
     SayPressFire, SayGameOver, SayLevel, SayHighScores, SayScore, SayBest, SayGetSet, SayGo, SayDemo, SayNewHigh, SayEnterInitials,
-    SayCast, SayBonusLife, SayWellDone, SayFollows, SayCutsOff, SayWalls, SayPopsUp, SayHall0, SayHall1, SayHall2, SayHall3, SayKash,
+    SayCast, SayBonusLife, SayWellDone, SayFollows, SayCutsOff, SayNaps, SayPopsUp, SayHall0, SayHall1, SayHall2, SayHall3, SayKash,
     SayMagicBall, SayGhosts, SayTreasures, SayCount
 };
 
 const char *const Words[6][SayCount] = {
     {"PRESS FIRE", "GAME OVER", "LEVEL", "HIGH SCORES", "SCORE", "BEST", "GET SET", "GO!", "DEMO", "NEW HIGH SCORE!", "ENTER YOUR INITIALS",
-     "THE GHOSTS", "BONUS SPHERO AT 10000", "WELL DONE!", "FOLLOWS YOUR EVERY STEP", "CUTS YOU OFF", "DRIFTS THROUGH WALLS",
+     "THE GHOSTS", "BONUS SPHERO AT 10000", "WELL DONE!", "FOLLOWS YOUR EVERY STEP", "CUTS YOU OFF", "DOZES OFF, THEN HURRIES",
      "POPS UP ANYWHERE", "THE GREAT HALL", "THE LIBRARY", "THE GREENHOUSE", "THE CELLARS", "KASH", "MAGIC BALL", "EACH GHOST",
      "TREASURES"},
     {"APPUIE SUR FEU", "FIN DE PARTIE", "NIVEAU", "MEILLEURS SCORES", "SCORE", "RECORD", "PRETS", "PARTEZ!", "DEMO", "NOUVEAU RECORD!",
      "ENTRE TES INITIALES", "LES FANTOMES", "SPHERO BONUS A 10000", "BRAVO!", "SUIT CHACUN DE TES PAS", "TE COUPE LA ROUTE",
-     "TRAVERSE LES MURS", "SURGIT N'IMPORTE OU", "LA GRANDE SALLE", "LA BIBLIOTHEQUE", "LA SERRE", "LES CAVES", "KASH", "BALLE MAGIQUE",
+     "FAIT LA SIESTE PUIS FONCE", "SURGIT N'IMPORTE OU", "LA GRANDE SALLE", "LA BIBLIOTHEQUE", "LA SERRE", "LES CAVES", "KASH", "BALLE MAGIQUE",
      "CHAQUE FANTOME", "TRESORS"},
     {"DRUECKE FEUER", "SPIEL VORBEI", "LEVEL", "BESTENLISTE", "PUNKTE", "REKORD", "ACHTUNG", "LOS!", "DEMO", "NEUER REKORD!",
      "GIB DEINE INITIALEN EIN", "DIE GEISTER", "BONUS-SPHERO BEI 10000", "GUT GEMACHT!", "FOLGT JEDEM DEINER SCHRITTE",
-     "SCHNEIDET DIR DEN WEG AB", "SCHWEBT DURCH WAENDE", "TAUCHT UEBERALL AUF", "DER GROSSE SAAL", "DIE BIBLIOTHEK", "DAS GEWAECHSHAUS",
+     "SCHNEIDET DIR DEN WEG AB", "SCHLAEFT EIN, DANN EILT ER", "TAUCHT UEBERALL AUF", "DER GROSSE SAAL", "DIE BIBLIOTHEK", "DAS GEWAECHSHAUS",
      "DIE KELLER", "KASH", "ZAUBERBALL", "JEDER GEIST", "SCHAETZE"},
     {"PULSA FUEGO", "FIN DEL JUEGO", "NIVEL", "TABLA DE RECORDS", "PUNTOS", "RECORD", "PREPARADOS", "YA!", "DEMO", "NUEVO RECORD!",
      "ESCRIBE TUS INICIALES", "LOS FANTASMAS", "SPHERO EXTRA A LOS 10000", "BIEN HECHO!", "SIGUE CADA PASO TUYO", "TE CORTA EL PASO",
-     "ATRAVIESA LAS PAREDES", "APARECE EN CUALQUIER SITIO", "EL GRAN SALON", "LA BIBLIOTECA", "EL INVERNADERO", "LAS BODEGAS", "KASH",
+     "SE DUERME Y LUEGO CORRE", "APARECE EN CUALQUIER SITIO", "EL GRAN SALON", "LA BIBLIOTECA", "EL INVERNADERO", "LAS BODEGAS", "KASH",
      "BOLA MAGICA", "CADA FANTASMA", "TESOROS"},
     {"PREMI FUOCO", "FINE PARTITA", "LIVELLO", "MIGLIORI PUNTEGGI", "PUNTI", "RECORD", "PRONTI", "VIA!", "DEMO", "NUOVO RECORD!",
      "INSERISCI LE INIZIALI", "I FANTASMI", "SPHERO EXTRA A 10000", "BEN FATTO!", "SEGUE OGNI TUO PASSO", "TI TAGLIA LA STRADA",
-     "ATTRAVERSA I MURI", "SPUNTA OVUNQUE", "IL GRANDE SALONE", "LA BIBLIOTECA", "LA SERRA", "LE CANTINE", "KASH", "SFERA MAGICA",
+     "SONNECCHIA, POI SI AFFRETTA", "SPUNTA OVUNQUE", "IL GRANDE SALONE", "LA BIBLIOTECA", "LA SERRA", "LE CANTINE", "KASH", "SFERA MAGICA",
      "OGNI FANTASMA", "TESORI"},
     {"CARREGA EM FOGO", "FIM DE JOGO", "NIVEL", "TABELA DE RECORDES", "PONTOS", "RECORDE", "PREPARAR", "JA!", "DEMO", "NOVO RECORDE!",
      "ESCREVE AS INICIAIS", "OS FANTASMAS", "SPHERO EXTRA AOS 10000", "MUITO BEM!", "SEGUE CADA PASSO TEU", "CORTA-TE O CAMINHO",
-     "ATRAVESSA PAREDES", "APARECE EM QUALQUER LADO", "O GRANDE SALAO", "A BIBLIOTECA", "A ESTUFA", "AS CAVES", "KASH", "BOLA MAGICA",
+     "DORMITA E DEPOIS CORRE", "APARECE EM QUALQUER LADO", "O GRANDE SALAO", "A BIBLIOTECA", "A ESTUFA", "AS CAVES", "KASH", "BOLA MAGICA",
      "CADA FANTASMA", "TESOUROS"},
 };
 
 // ---- the ghosts -----------------------------------------------------------------------------------------------------------------
-enum Mind { Grumble, Lurksy, Seepy, Blippo };
-const char *const GhostNames[4] = {"GRUMBLE", "LURKSY", "SEEPY", "BLIPPO"};
+enum Mind { Grumble, Lurksy, Sleepy, Blippo };
+const char *const GhostNames[4] = {"GRUMBLE", "LURKSY", "SLEEPY", "BLIPPO"};
 // each one's ramp, and how far its colours move along it (the model's blue lies high in its ramp)
 const int GhostRamp[4] = {8, 13, 3, 4}, GhostShift[4] = {-1, -4, 1, -3};
 // where each rests: a corner (tiles; outside the maze, so the grid's ghosts circle the corner's block)
@@ -126,7 +127,7 @@ struct Ghost {
     int release = 0;                        // frames before it leaves the wardrobe
     int blink = 0;                          // Blippo: frames to its next vanishing
     int warn = 0, warnCol = 0, warnRow = 0; // Blippo: the warning's frames left, and where it will be
-    int sway = 0;                           // Seepy's
+    int nap = 0, awake = 0, hurry = 0;      // Sleepy's: frames asleep left, frames to its next nap, frames of its hurry
     uint8_t remap[256] = {};
 };
 
@@ -181,7 +182,7 @@ class KashGobbler : public Game {
 
     // ---- the sounds
     Sound sKash[8], sBall, sGhost, sEyes, sDrone[3], sSpell, sTreasure, sTreasureShows, sExtra[2], sWarn, sBlip, sDizzy, sBonk, sStart[3],
-        sClear[3], sOver[3], sTick, sEnter;
+        sClear[3], sOver[3], sTick, sEnter, sSnore, sWake, sTitle[2];
 
     // ---- the state
     Mode mode = Mode::Title;
@@ -221,13 +222,12 @@ class KashGobbler : public Game {
     void BuildArt();
     void BuildSounds();
     void BuildWalls(int hall, std::vector<uint8_t> &out, bool lit);
-    void Sfx(int voice, const Sound &s, bool loop = false) {
-        if (!demo) synth.Play(voice, s, loop);
-    }
+    void Sfx(int voice, const Sound &s, bool loop = false) { synth.Play(voice, s, loop); }
     void Jingle(const Sound *three) {
-        if (demo) return;
         for (int i = 0; i < 3; i++) synth.Play(4 + i, three[i]);
     }
+    int NapEvery() const { return std::max(240, 420 - Hard() * 20); } // (Sleepy's: frames awake between naps,
+    int NapLength() const { return std::max(150, 270 - Hard() * 12); } //  and asleep)
     void StartGame(bool asDemo);
     void StartLevel();
     void ResetActors();
@@ -261,10 +261,9 @@ class KashGobbler : public Game {
     void DrawHud();
     void DrawHero(int sx, int sy);
     void DrawGhost(const Ghost &g);
-    void DrawGhostBody(const Sprite &s, int x, int y, const Ghost &g, bool sooty, bool dither);
-    void DrawEyes(const Sprite &s, int x, int y, Dir look, bool sooty, uint8_t colour);
+    void DrawGhostBody(const Sprite &s, int x, int y, const Ghost &g, bool sooty);
+    void DrawEyes(const Sprite &s, int x, int y, Dir look, bool sooty, uint8_t colour, bool shut = false);
     void DrawParticles();
-    void DrawSpriteDither(const Sprite &s, int x, int y, const uint8_t *remap, int phase);
     void Centred(int y, const std::string &t, uint8_t c, int scale = 1) {
         while (scale > 1 && Font::Width(t, scale) > ScreenW - 4) scale--;
         Font::Centre(screen, y, t, c, scale, cBlack);
@@ -400,13 +399,20 @@ void KashGobbler::BuildSounds() {
     sOver[1] = Tune(Wave::Triangle, "C5:2 B4:2 A4:2 F4:2 E4:2 C4:6", 130, 0.28f);
     sOver[2] = Tune(Wave::Triangle, "A2:4 D2:4 E2:2 A1:6", 130, 0.55f);
     sTick = {{Wave::Square, 1400, 1400, 0.3f, 0.0f, 30, 0.25f}};
+    // Sleepy: a snore, breathed in and out (looped while it naps); waking with a start
+    sSnore = {{Wave::Noise, 300, 500, 0.0f, 0.22f, 700, 0.5f}, {Wave::Triangle, 90, 70, 0.30f, 0.05f, 600, 0.5f}, {Wave::Noise, 400, 400, 0.0f, 0.0f, 300, 0.5f}};
+    sWake = {{Wave::Square, 260, 1100, 0.35f, 0.25f, 110, 0.25f}, {Wave::Square, 1100, 900, 0.25f, 0.0f, 80, 0.25f}};
+    // the title's: a short sting each time the title comes round (the tune and its bass)
+    sTitle[0] = Tune(Wave::Square, "E5 A5 C6 E6 - D6 C6 B5 A5:3", 85, 0.40f, 0.25f);
+    sTitle[1] = Tune(Wave::Triangle, "A2:4 F2:2 E2:2 A2:3", 85, 0.55f);
     sEnter = Tune(Wave::Square, "G5 C6 E6 G6:2", 70, 0.4f, 0.25f);
 
     // all of it louder (the chip mixes eight voices quietly), the halls' heartbeat less so
     auto louder = [](Sound &snd, float k) {
         for (Tone &t : snd) t.vol0 = std::min(1.0f, t.vol0 * k), t.vol1 = std::min(1.0f, t.vol1 * k);
     };
-    for (Sound *snd : {&sBall, &sGhost, &sEyes, &sSpell, &sTreasure, &sTreasureShows, &sWarn, &sBlip, &sDizzy, &sBonk, &sTick, &sEnter})
+    for (Sound *snd : {&sBall, &sGhost, &sEyes, &sSpell, &sTreasure, &sTreasureShows, &sWarn, &sBlip, &sDizzy, &sBonk, &sTick, &sEnter, &sSnore,
+                       &sWake, &sTitle[0], &sTitle[1]})
         louder(*snd, 1.8f);
     for (int i = 0; i < 8; i++) louder(sKash[i], 1.8f);
     for (int i = 0; i < 2; i++) louder(sExtra[i], 1.8f);
@@ -548,7 +554,8 @@ void KashGobbler::ResetActors() {
         g.frightened = false;
         g.warn = 0;
         g.blink = 600 - lv * 25;
-        g.sway = 0;
+        g.nap = g.hurry = 0;
+        g.awake = NapEvery();
         if (i == Grumble) {
             g.state = GS::Out;
             g.x = Centre(DoorCol);
@@ -561,7 +568,7 @@ void KashGobbler::ResetActors() {
             g.y = HouseY * Unit;
             g.dir = g.look = i == Lurksy ? Down : Up;
             // (the later ghosts leave later; less so in the later halls)
-            g.release = i == Lurksy ? 40 : (i == Seepy ? std::max(60, 330 - lv * 30) : std::max(120, 600 - lv * 45));
+            g.release = i == Lurksy ? 40 : (i == Sleepy ? std::max(60, 330 - lv * 30) : std::max(120, 600 - lv * 45));
         }
     }
     fright = chain = 0;
@@ -592,9 +599,9 @@ int KashGobbler::GhostSpeed(const Ghost &g) const {
     const int lv = Hard();
     if (g.state == GS::Eyes) return 150;
     if (g.state != GS::Out) return 40;
-    if (g.frightened) return g.mind == Seepy ? 30 : 42;
+    if (g.frightened) return 42;
     int base = lv == 1 ? 66 : (lv < 5 ? 74 : (lv < 9 ? 79 : 83));
-    if (g.mind == Seepy) return base * (lv == 1 ? 50 : (lv < 5 ? 55 : 60)) / 100; // (slow: it goes through walls)
+    if (g.mind == Sleepy && g.hurry > 0) base = base * 115 / 100; // (just woken)
     if (g.mind == Grumble && phase % 2 == 1) {
         // grumpier as the kashes run out
         if (kashLeft * 100 < kashTotal * 15) base = base * 112 / 100;
@@ -742,8 +749,9 @@ void KashGobbler::Frighten() {
     for (Ghost &g : ghosts) {
         if (g.state == GS::Eyes || g.state == GS::Entering) continue;
         g.frightened = true;
-        if (g.state == GS::Out && g.mind != Seepy) g.dir = Opposite(g.dir);
+        if (g.state == GS::Out) g.dir = Opposite(g.dir);
         g.warn = 0;
+        if (g.nap > 0) g.nap = 0, synth.Stop(6); // (the spell wakes Sleepy)
     }
     synth.Stop(1);
     droneLevel = -1;
@@ -769,7 +777,7 @@ void KashGobbler::Burst(int x, int y, uint8_t colour, int count, int speed) {
 }
 
 void KashGobbler::UpdateDrone() {
-    if (demo || fright > 0 || mode != Mode::Play) return;
+    if (fright > 0 || mode != Mode::Play) return;
     const int want = kashLeft * 3 > kashTotal * 2 ? 0 : (kashLeft * 3 > kashTotal ? 1 : 2);
     if (want != droneLevel) {
         droneLevel = want;
@@ -779,7 +787,6 @@ void KashGobbler::UpdateDrone() {
 
 void KashGobbler::MoveGhost(Ghost &g) {
     const int speed = GhostSpeed(g);
-    g.sway++;
     switch (g.state) {
     case GS::Home: {
         // bobbing in its place until it's let out
@@ -824,28 +831,25 @@ void KashGobbler::MoveGhost(Ghost &g) {
     }
     default: break;
     }
-    // Seepy goes through the walls: straight for its target, swaying
-    if (g.mind == Seepy) {
-        int tx, ty;
-        if (g.state == GS::Eyes) tx = Centre(DoorCol), ty = AboveDoorY * Unit;
-        else if (g.frightened) tx = g.x + (g.x - hero.x) * 4, ty = g.y + (g.y - hero.y) * 4; // (away from the sphero)
-        else if (phase % 2 == 1) tx = hero.x, ty = hero.y;
-        else tx = Centre(RestCol[Seepy]), ty = Centre(RestRow[Seepy]);
-        const float dx = (float)(tx - g.x), dy = (float)(ty - g.y), d = std::sqrt(dx * dx + dy * dy);
-        if (d > 1) {
-            const float s = std::min((float)speed, d), sway = g.state == GS::Eyes ? 0 : std::sin(g.sway * 0.05f) * 0.35f;
-            g.x += (int)std::lround(dx / d * s - dy / d * s * sway);
-            g.y += (int)std::lround(dy / d * s + dx / d * s * sway);
-            g.look = std::fabs(dx) > std::fabs(dy) ? (dx > 0 ? Right : Left) : (dy > 0 ? Down : Up);
+    // Sleepy dozes off now and then where it stands -- in a chase, on a tile's middle, not spellbound -- and wakes in a hurry
+    if (g.mind == Sleepy && g.state == GS::Out) {
+        if (g.hurry > 0) g.hurry--;
+        if (g.nap > 0) {
+            if (--g.nap == 0) {
+                g.hurry = 150;
+                g.awake = NapEvery();
+                synth.Stop(6);
+                Sfx(6, sWake);
+            }
+            return;
         }
-        // (never further out than the hall's outer corridors, so the sphero can always reach it)
-        g.x = std::max(Centre(1), std::min(Centre(Cols - 2), g.x));
-        g.y = std::max(Centre(1), std::min(Centre(Rows - 2), g.y));
-        if (g.state == GS::Eyes && std::abs(g.x - tx) < Unit * 2 && std::abs(g.y - ty) < Unit * 2) {
-            g.x = tx, g.y = ty;
-            g.state = GS::Entering;
+        if (g.awake > 0) g.awake--;
+        if (g.awake == 0 && !g.frightened && phase % 2 == 1 && g.x == Centre(g.x / TileU) && g.y == Centre(g.y / TileU)) {
+            g.nap = NapLength();
+            g.look = Down;
+            Sfx(6, sSnore, true);
+            return;
         }
-        return;
     }
     // the grid's ghosts: at each tile's middle, the way nearest their target (any way, frightened) -- never straight back
     int left = speed;
@@ -938,15 +942,6 @@ Dir KashGobbler::DemoChoice(int c, int r) {
             if (near[(size_t)ni] == 99) near[(size_t)ni] = near[(size_t)queue[q]] + 1, queue.push_back(ni);
         }
     }
-    // Seepy comes straight through the walls, slowly
-    const Ghost &sp = ghosts[Seepy];
-    if (sp.state == GS::Out && !sp.frightened)
-        for (int rr = 0; rr < Rows; rr++)
-            for (int cc = 0; cc < Cols; cc++) {
-                const float dx = (float)(Centre(cc) - sp.x) / TileU, dy = (float)(Centre(rr) - sp.y) / TileU;
-                int &v = near[(size_t)at(cc, rr)];
-                v = std::min(v, (int)(std::sqrt(dx * dx + dy * dy) * 1.6f));
-            }
     // what he goes for
     std::vector<uint8_t> goal((size_t)n, 0);
     for (int rr = 0; rr < Rows; rr++)
@@ -1060,7 +1055,7 @@ void KashGobbler::TickPlay() {
             phase++;
             phaseTimer = 0;
             for (Ghost &g : ghosts)
-                if (g.state == GS::Out && g.mind != Seepy) g.dir = Opposite(g.dir);
+                if (g.state == GS::Out) g.dir = Opposite(g.dir);
         }
     }
 
@@ -1108,8 +1103,7 @@ void KashGobbler::TickPlay() {
             AddScore(pts);
             g.frightened = false;
             g.state = GS::Eyes;
-            // (on the grid again for the way home)
-            if (g.mind != Seepy) g.x = Centre(g.x / TileU), g.y = Centre(g.y / TileU), g.dir = Up;
+            g.dir = Up;
             Pop(g.x / Unit, g.y / Unit + MazeY - 4, std::to_string(pts), cGhost[i]);
             Burst(g.x / Unit, g.y / Unit + MazeY, cShade, 16, 30);
             Sfx(3, sGhost);
@@ -1233,7 +1227,7 @@ void KashGobbler::TickName() {
     for (int i = 0; i < 4; i++) {
         const Sprite &gs = spr[(size_t)(MAZE_GHOST_C0 + (frame / 8 + i) % 4)];
         const int gx = 30 + i * 56, gy = 262 + (int)(std::sin(frame * 0.08f + i) * 2);
-        DrawGhostBody(gs, gx, gy, ghosts[i], false, false);
+        DrawGhostBody(gs, gx, gy, ghosts[i], false);
         DrawEyes(gs, gx, gy, gx < ScreenW / 2 ? Right : Left, false, cCream);
     }
     if (!done) return;
@@ -1264,6 +1258,8 @@ void KashGobbler::TickBoard() {
 // ---- the title: the name and the ghosts, what everything's worth, the high scores, then a demo -- PRESS FIRE all along ---------------
 void KashGobbler::TickTitle() {
     const int pageLen[3] = {60 * 9, 60 * 7, 60 * 7};
+    if (page == 0 && pageTimer == 0)
+        for (int i = 0; i < 2; i++) synth.Play(4 + i, sTitle[i]); // (the title coming round)
     if (++pageTimer >= pageLen[page % 3]) {
         pageTimer = 0;
         if (++page == 3) {
@@ -1323,7 +1319,7 @@ void KashGobbler::DrawTitlePage() {
             const int y = 102 + i * 44;
             const Sprite &gs = spr[(size_t)(MAZE_GHOSTBIG_K0 + (frame / 9 + i) % 4)];
             const int gy = y + 16 + (int)(std::sin(frame * 0.07f + i) * 2);
-            DrawGhostBody(gs, 32, gy, ghosts[i], false, false);
+            DrawGhostBody(gs, 32, gy, ghosts[i], false);
             DrawEyes(gs, 32, gy, (frame / 90 + i) % 3 == 0 ? Right : Down, false, cCream);
             Font::Draw(screen, 60, y + 6, GhostNames[i], cGhost[i], 2, cBlack);
             Font::Draw(screen, 60, y + 24, W((Say)(SayFollows + i)), cWhite, 1, cBlack);
@@ -1338,7 +1334,7 @@ void KashGobbler::DrawTitlePage() {
         Font::Draw(screen, 70, y, std::string(W(SayMagicBall)) + "   50", cWhite, 1, cBlack);
         y += 30;
         const Sprite &gs = spr[(size_t)(MAZE_GHOST_C0 + (frame / 8) % 4)];
-        DrawGhostBody(gs, 52 + (frame / 3) % 2, y + 2, ghosts[Lurksy], true, false);
+        DrawGhostBody(gs, 52 + (frame / 3) % 2, y + 2, ghosts[Lurksy], true);
         DrawEyes(gs, 52 + (frame / 3) % 2, y + 2, Down, true, cGold);
         Font::Draw(screen, 70, y - 6, W(SayGhosts), cWhite, 1, cBlack);
         Font::Draw(screen, 70, y + 5, "250  500  1000  2000", cGold, 1, cBlack);
@@ -1451,7 +1447,7 @@ void KashGobbler::DrawHero(int sx, int sy) {
 }
 
 // A ghost's eyes: two glowing slits near the top of its head, a pixel towards where it looks; spellbound, two small gold dots
-void KashGobbler::DrawEyes(const Sprite &s, int x, int y, Dir look, bool sooty, uint8_t colour) {
+void KashGobbler::DrawEyes(const Sprite &s, int x, int y, Dir look, bool sooty, uint8_t colour, bool shut) {
     int top = -1, sum = 0, n = 0;
     for (int yy = 0; yy < s.h && top < 0; yy++)
         for (int xx = 0; xx < s.w; xx++)
@@ -1468,28 +1464,21 @@ void KashGobbler::DrawEyes(const Sprite &s, int x, int y, Dir look, bool sooty, 
         return;
     }
     for (int ex : {hx - 3 * k, hx + 2 * k}) {
+        if (shut) {
+            screen.Fill(ex, ey + k, 2 * k, k, cBlack); // (asleep: its eyes shut)
+            continue;
+        }
         screen.Fill(ex, ey - k, 2 * k, 3 * k, cBlack);
         screen.Fill(ex + (lx > 0 ? k : 0), ey - k, k, 3 * k, colour);
     }
 }
 
-void KashGobbler::DrawSpriteDither(const Sprite &s, int x, int y, const uint8_t *remap, int ph) {
-    const int left = x - s.ox, top = y - s.oy;
-    for (int sy = 0; sy < s.h; sy++)
-        for (int sx = 0; sx < s.w; sx++) {
-            const uint8_t c = s.px[(size_t)sy * s.w + sx];
-            if (c && !((left + sx + top + sy + ph) & 1)) screen.Pixel(left + sx, top + sy, remap ? remap[c] : c);
-        }
-}
-
-void KashGobbler::DrawGhostBody(const Sprite &s, int x, int y, const Ghost &g, bool sooty, bool dither) {
+void KashGobbler::DrawGhostBody(const Sprite &s, int x, int y, const Ghost &g, bool sooty) {
     if (sooty) {
         // spellbound: soot, rimmed in kash gold
         for (int d = 0; d < 4; d++) screen.Draw(s, x + DX[d], y + DY[d], false, nullptr, cGold);
         screen.Draw(s, x, y, false, soot);
-    } else if (dither)
-        DrawSpriteDither(s, x, y, g.remap, frame / 2);
-    else
+    } else
         screen.Draw(s, x, y, false, g.remap);
 }
 
@@ -1509,12 +1498,19 @@ void KashGobbler::DrawGhost(const Ghost &g) {
     bool sooty = g.frightened;
     if (sooty && fright < 120 && (fright / 10) % 2) sooty = false; // (the spell wearing off: flashing back)
     if (sooty) x += (frame / 3) % 2;                               // (shivering)
-    const bool inWall = g.mind == Seepy && g.state == GS::Out && !Open(g.x / TileU, g.y / TileU);
+    const bool asleep = g.mind == Sleepy && g.nap > 0;
     for (int copy = -1; copy <= 1; copy++) {
         const int cx = x + copy * ScreenW;
         if (cx < -12 || cx > ScreenW + 12) continue;
-        DrawGhostBody(s, cx, y, g, sooty, inWall && !sooty);
-        DrawEyes(s, cx, y, g.look, sooty, sooty ? cGold : cCream);
+        DrawGhostBody(s, cx, y, g, sooty);
+        DrawEyes(s, cx, y, g.look, sooty, sooty ? cGold : cCream, asleep);
+    }
+    if (asleep) {
+        // its z's rising from it, one after another
+        for (int k = 0; k < 2; k++) {
+            const int t = (frame + k * 40) % 80;
+            if (t < 64) Font::Draw(screen, x + 4 + t / 10, y - 16 - t / 5, "Z", t < 48 ? cCream : cDim, 1, cBlack);
+        }
     }
 }
 
