@@ -1248,7 +1248,7 @@ void Mine::StepDeath() {
     if (--lives <= 0) {
         mode = Mode::GameOver;
         modeT = 0;
-        PlayJingle(sfx.overLead, sfx.overBass);
+        if (!demo) PlayJingle(sfx.overLead, sfx.overBass); // (the demo's end: no lament for a game nobody played)
         return;
     }
     ResetHero();
