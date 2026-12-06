@@ -962,15 +962,15 @@ static void cmd_ui(int argc, const char *argv[]) {
     Console_SetCaptureBlackBg(0);
 }
 
-/* arcade <encounter|maze|shooter|mine> [frames] [shot.png] -- one of the arcade's cabinets full screen (ARCADE.CPP), as Action at it
+/* arcade <encounter|maze|shooter|mine|wack> [frames] [shot.png] -- one of the arcade's cabinets full screen (ARCADE.CPP), as Action at it
    opens it. With frames: a test, it leaves by itself after that many of the game's frames, the last one written to shot. */
 static void cmd_arcade(int argc, const char *argv[]) {
-    static const char *const names[] = {"encounter", "maze", "shooter", "mine"};
+    static const char *const names[] = {"encounter", "maze", "shooter", "mine", "wack"}; /* (game i + 1: ARC_GAME_*) */
     S32 game = 0;
-    for (S32 i = 0; argc >= 2 && i < 4; i++)
+    for (S32 i = 0; argc >= 2 && i < 5; i++)
         if (!strcmp(argv[1], names[i])) game = i + 1;
     if (!game) {
-        Console_Print("usage: arcade <encounter|maze|shooter|mine> [frames] [shot.png]");
+        Console_Print("usage: arcade <encounter|maze|shooter|mine|wack> [frames] [shot.png]");
         return;
     }
     const S32 frames = argc >= 3 ? (S32)atoi(argv[2]) : 0;
@@ -3434,7 +3434,7 @@ void Console_RegisterAll(void) {
                               "Without a path, writes state_<time>.json under shoot/. Diffing two "
                               "dumps from one session says what changed between two moments.");
     Console_RegisterCommandEx("arcade", cmd_arcade, "Play an arcade cabinet's game full screen",
-                              "arcade <encounter|maze|shooter|mine> [frames] [shot.png]",
+                              "arcade <encounter|maze|shooter|mine|wack> [frames] [shot.png]",
                               "Encounter HD (Mickael \"Dbug\" Pointier's Oric game, ported natively) or one of the arcade's own "
                               "games, as its cabinet opens it; F10 steps away. With frames it leaves by itself after that many of its frames, the last written "
                               "to shot.png.");

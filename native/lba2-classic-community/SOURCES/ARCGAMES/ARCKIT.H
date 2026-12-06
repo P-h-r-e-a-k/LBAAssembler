@@ -187,6 +187,7 @@ class Game {
 std::unique_ptr<Game> MakeMaze(const Env &env);
 std::unique_ptr<Game> MakeShooter(const Env &env);
 std::unique_ptr<Game> MakeMine(const Env &env);
+std::unique_ptr<Game> MakeWack(const Env &env);
 
 } // namespace ArcKit
 

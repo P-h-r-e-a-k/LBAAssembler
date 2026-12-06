@@ -18,6 +18,7 @@ int ArcGame_Open(int game, const char *dataDir, const char *scoreFile, int langu
     case ARC_GAME_MAZE: g = ArcKit::MakeMaze(env); break;
     case ARC_GAME_SHOOTER: g = ArcKit::MakeShooter(env); break;
     case ARC_GAME_MINE: g = ArcKit::MakeMine(env); break;
+    case ARC_GAME_WACK: g = ArcKit::MakeWack(env); break;
     default: break;
     }
     if (!g) return 0;

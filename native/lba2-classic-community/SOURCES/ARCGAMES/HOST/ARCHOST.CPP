@@ -1,6 +1,6 @@
 // ARCHOST: an arcade game run on its own, without the engine -- for its tests. Not part of the game's build (HOST/build_host.sh).
 //
-//   archost <game: 2 maze, 3 shooter, 4 mine> <ARCADE data folder> <out folder> <frames> [<input script>] [<shots>]
+//   archost <game: 2 maze, 3 shooter, 4 mine, 5 wack> <ARCADE data folder> <out folder> <frames> [<input script>] [<shots>]
 //
 // The input script: a line "<frame> <buttons>" holds those buttons from that frame on (UP DOWN LEFT RIGHT FIRE START, or - for none);
 // '#' starts a comment. Shots: frame numbers with commas ("60,300,900"), or "every:<n>". Each shot is <out>/f<frame>.png at twice the

@@ -18,8 +18,9 @@ extern "C" {
 #define ARC_GAME_MAZE 2    /* the sphero who eats kashes, the School of Magic's ghosts after him */
 #define ARC_GAME_SHOOTER 3 /* Baldino's ship against the Esmers' saucers */
 #define ARC_GAME_MINE 4    /* a wannie across the Wannies' mine: the rails, then the lava */
+#define ARC_GAME_WACK 5    /* the whack machine: wannies popping up out of nine burrows, bonked back down with a padded mallet */
 #define ARC_GAME_FIRST ARC_GAME_MAZE
-#define ARC_GAME_LAST ARC_GAME_MINE
+#define ARC_GAME_LAST ARC_GAME_WACK
 
 /* the buttons, held */
 #define ARC_BTN_UP 1

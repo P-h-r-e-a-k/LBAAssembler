@@ -46,7 +46,7 @@ target_include_directories(encounter PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE
 find_package(Threads REQUIRED)
 target_link_libraries(encounter PUBLIC Threads::Threads)
 
-# The arcade's own games (the maze, the shooter, the mine game): C++17, the engine talks to them through ARCGAMES/ARCGAME.H alone
+# The arcade's own games (the maze, the shooter, the mine game, the whack game): C++17, the engine talks to them through ARCGAMES/ARCGAME.H alone
 # (ARCGAMES/HOST is their test program, built on its own). Never part of any upstream contribution.
 file(GLOB ARCGAMES_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ARCGAMES/*.CPP)
 add_library(arcgames STATIC ${ARCGAMES_SOURCES})
