@@ -87,7 +87,7 @@ internal static partial class ArcadeRoom
         new(ArcadeProps.CabFunfrock, IslandX + 3 * IslandStep, IslandSpine - Half(ArcadeProps.CabFunfrock), Beta: 2048),
         new(ArcadeProps.CabWannie, IslandX, IslandSpine + Half(ArcadeProps.CabWannie), MineGame),
         new(ArcadeProps.CabSaucer, IslandX + IslandStep, IslandSpine + Half(ArcadeProps.CabSaucer), ShooterGame),
-        new(ArcadeProps.CabGazogem, IslandX + 2 * IslandStep, IslandSpine + Half(ArcadeProps.CabGazogem), MazeGame),
+        new(ArcadeProps.CabGobbler, IslandX + 2 * IslandStep, IslandSpine + Half(ArcadeProps.CabGobbler), MazeGame),
         new(ArcadeProps.CabMagicBall, IslandX + 3 * IslandStep, IslandSpine + Half(ArcadeProps.CabMagicBall)),
         new(ArcadeProps.CabStoolBlue, 14650, 13050),
         // the twin racer in the floor's middle east

@@ -13,7 +13,7 @@ internal static partial class ArcadeProps
     private static IEnumerable<CabLook> CabLooks => new[]
     {
         CabEncounterLook(), CabSaucerLook(), CabRabbibunnyLook(), CabGroboLook(), CabMosquibeeLook(), CabEsmerLook(), CabFunfrockLook(),
-        CabCloverLook(), CabWannieLook(), CabDinoflyLook(), CabZeelichLook(), CabGazogemLook(), CabMagicBallLook(),
+        CabCloverLook(), CabWannieLook(), CabDinoflyLook(), CabZeelichLook(), CabGobblerLook(), CabMagicBallLook(),
     };
 
     // ---- drawing helpers on any canvas
@@ -67,18 +67,6 @@ internal static partial class ArcadeProps
     // an arc of a band: centre, radius, from a0 to a1 degrees, w wide, in n stretches
     private static void CabArcBand(CabCanvas c, int colour, float cx, float cy, float r, float a0, float a1, float w, int n = 6) =>
         CabRibbon(c, colour, w, Enumerable.Range(0, n + 1).Select(j => { var a = (a0 + (a1 - a0) * j / n) * MathF.PI / 180; return new Vector2(cx + r * MathF.Cos(a), cy + r * MathF.Sin(a)); }).ToArray());
-
-    // a cut gem: its crown (the table and two side facets) over its pavilion (two facets to the point), s wide
-    private static void CabGem(CabCanvas c, float cx, float cy, float s, int dark, int mid, int light)
-    {
-        float h = s / 2;
-        c.Quad(mid, cx - h, cy, cx + h, cy, cx + h * 0.6f, cy + s * 0.32f, cx - h * 0.6f, cy + s * 0.32f);
-        c.Tri(dark, cx - h, cy, cx, cy, cx, cy - s * 0.62f);
-        c.Tri(light, cx, cy, cx + h, cy, cx, cy - s * 0.62f);
-        c.L++;
-        c.Quad(light, cx - h * 0.3f, cy + s * 0.06f, cx + h * 0.3f, cy + s * 0.06f, cx + h * 0.42f, cy + s * 0.26f, cx - h * 0.42f, cy + s * 0.26f);
-        c.L--;
-    }
 
     // a saucer: its hull, its dome, its lamps (s wide; small: a plain hull and dome)
     private static void CabSaucerArt(CabCanvas c, float cx, float cy, float s, int hull, int dome, int lamp, bool small = false)
@@ -797,48 +785,98 @@ internal static partial class ArcadeProps
         CpArt = c => { c.Light = 0.4f; c.Rect(171, 0, 0, 1, 0.05f); c.Rect(171, 0.49f, 0, 0.51f, c.Ht); },
     };
 
-    // ---- 51: Gazogem Gold. A slim cabinet in plum, gold moulding; on its sides great cut gems (cyan, pink, green) sparkling over a stack
-    // of gold bars; the marquee one great gem between gold bars; on the screen the grid of gems to match
-    private static CabLook CabGazogemLook() => new()
+    // ---- 51: Kash Gobbler (the arcade's own, ARCGAMES/MAZE.CPP). A slim cabinet in the School of Magic's night blue, gold moulding; on its
+    // sides the sphero (his round body, his snout and his tuft) after a row of kashes, the school's green ghost in its pointed hood after
+    // him, the maze's walls at the foot; on the marquee the sphero and his kashes; the screen upright: a hall of the maze, its kashes, the
+    // sphero and a ghost
+    private static CabLook CabGobblerLook() => new()
     {
-        Generic = CabGazogem, Name = "Gazogem Gold's cabinet", Style = CabSlim, W = 660, D = 820, H = 1980,
-        Side = new(211, 0.8f), Inside = new(210, 0.6f), Mould = new(105, 0.6f), Front = new(211, 0.8f), Top = new(212, 0.8f),
+        Generic = CabGobbler, Name = "Kash Gobbler's cabinet", Style = CabSlim, W = 660, D = 820, H = 1980, Portrait = true,
+        Side = new(194, 0.8f), Inside = new(193, 0.6f), Mould = new(105, 0.6f), Front = new(194, 0.8f), Top = new(195, 0.8f),
         Cp = new(50, 0.55f), CpEdge = new(105, 0.6f), Trim = new(105, 0.6f), Strip = 111,
-        MarqueeBack = 213, ButtonInk = new[] { 174, 78 }, Ball = new(105, 0.5f), Lamp = 107,
+        MarqueeBack = 193, ButtonInk = new[] { 107, 73 }, Ball = new(105, 0.5f), Lamp = 107,
         SideArt = s =>
         {
-            s.Light = 0.45f;
-            s.L = 1;
-            foreach (var (z, y) in new[] { (-330f, 60f), (-90f, 60f), (-210f, 160f) }) s.Quad(104, z - 120, y - 40, z + 120, y - 40, z + 90, y + 50, z - 90, y + 50);
+            // (every point counts twice, once on each board: the body's 1100 points)
             s.Light = -1;
+            s.L = 1;
+            foreach (var (z0, y0, z1, y1) in new[] { (-400f, 300f, 250f, 330f), (-400f, 180f, -40f, 210f), (60f, 180f, 250f, 210f) }) s.Rect(182, z0, y0, z1, y1);
+            CabSphero(s, -250, 1300, 160, true);
             s.L = 2;
-            CabGem(s, -170, 1480, 300, 171, 173, 175);
-            CabGem(s, 80, 980, 340, 75, 77, 79);
-            CabGem(s, -260, 650, 240, 138, 140, 142);
-            s.L = 4;
-            foreach (var (z, y) in new[] { (-20f, 1700f), (220f, 1180f), (-380f, 880f), (60f, 520f) }) s.Star(246, z, y, 64, 14, 4);
+            foreach (var z in new[] { 70f, 190f })
+            {
+                s.Disc(104, z, 1290, 50, -1, 8);
+                s.L = 3;
+                s.Disc(107, z, 1290, 30, -1, 6);
+                s.L = 2;
+            }
+            CabGhost(s, -180, 520, 280, 135, 244);
         },
         MarqueeArt = c =>
         {
             var h = c.Ht;
-            CabGem(c, 0.5f, h * 0.62f, 0.32f, 171, 173, 175);
-            foreach (var x in new[] { 0.15f, 0.85f }) c.Quad(107, x - 0.1f, h * 0.15f, x + 0.1f, h * 0.15f, x + 0.07f, h * 0.45f, x - 0.07f, h * 0.45f);
+            CabSphero(c, 0.22f, h * 0.48f, h * 0.32f, true);
+            c.L = 2;
+            foreach (var x in new[] { 0.5f, 0.64f, 0.78f, 0.92f }) c.Disc(107, x, h * 0.48f, h * 0.11f, -1, 6);
         },
         ScreenArt = c =>
         {
             var h = c.Ht;
-            c.Rect(209, 0.02f, h * 0.02f, 0.98f, h * 0.98f);
-            int[] inks = { 173, 77, 141, 107 };
-            for (var r = 0; r < 4; r++)
-                for (var k = 0; k < 5; k++)
-                {
-                    float x = 0.12f + 0.19f * k, y = h * (0.14f + 0.24f * r);
-                    c.L = 2;
-                    c.Quad(inks[(r + k * 3) % 4], x, y - 0.08f, x + 0.08f, y, x, y + 0.08f, x - 0.08f, y);
-                }
+            c.Rect(193, 0.02f, h * 0.02f, 0.98f, h * 0.98f);
+            c.L = 2;
+            foreach (var (x0, y0, x1, y1) in new[] { (0.06f, 0.06f, 0.94f, 0.08f), (0.06f, 0.92f, 0.94f, 0.94f), (0.06f, 0.08f, 0.08f, 0.92f), (0.92f, 0.08f, 0.94f, 0.92f), (0.3f, 0.42f, 0.7f, 0.44f), (0.3f, 0.56f, 0.7f, 0.58f) })
+                c.Rect(183, x0, h * y0, x1, h * y1);
+            foreach (var y in new[] { 0.2f, 0.75f })
+                foreach (var x in new[] { 0.45f, 0.6f, 0.75f, 0.85f })
+                    c.Rect(107, x - 0.012f, h * y - 0.012f, x + 0.012f, h * y + 0.012f);
+            c.L = 3;
+            CabSphero(c, 0.26f, h * 0.2f, 0.05f, false);
+            CabGhost(c, 0.62f, h * 0.7f, 0.12f, 73, -1);
         },
         CpArt = c => { c.Light = 0.45f; c.Rect(105, 0, 0, 1, 0.06f); },
     };
+
+    // A sphero facing right, as LBA's are: his round teal body on two short legs, his snout out in front with his mouth open under it,
+    // the orange tuft on his crown and his eye (detail: the tuft, the legs and the eye; without, for the screen's small one)
+    private static void CabSphero(CabCanvas c, float x, float y, float r, bool detail)
+    {
+        var l = c.L;
+        if (detail)
+        {
+            foreach (var dx in new[] { -0.35f, 0.25f }) c.Rect(165, x + r * dx - r * 0.13f, y - r * 1.2f, x + r * dx + r * 0.13f, y - r * 0.7f);
+            c.L = l + 1;
+        }
+        c.Disc(167, x, y, r, -1, detail ? 12 : 8);
+        c.L = l + 2;
+        c.Tri(169, x + r * 0.7f, y + r * 0.35f, x + r * 0.75f, y - r * 0.25f, x + r * 1.75f, y + r * 0.1f);
+        c.Tri(48, x + r * 0.62f, y - r * 0.3f, x + r * 1.25f, y - r * 0.15f, x + r * 0.7f, y - r * 0.65f);
+        if (detail)
+        {
+            c.Tri(242, x - r * 0.25f, y + r * 0.9f, x + r * 0.2f, y + r * 0.95f, x - r * 0.45f, y + r * 1.6f);
+            c.Disc(246, x + r * 0.35f, y + r * 0.45f, r * 0.18f, -1, 6);
+            c.L = l + 3;
+            c.Disc(48, x + r * 0.42f, y + r * 0.45f, r * 0.08f, -1, 4);
+        }
+        c.L = l;
+    }
+
+    // The School of Magic's ghost: its hood rising to two points, wider to its ragged hem; its eyes when eye >= 0 (x, y its hem's middle, h its height)
+    private static void CabGhost(CabCanvas c, float x, float y, float h, int ink, int eye)
+    {
+        var l = c.L;
+        float w = h * 0.5f, top = y + h * 0.78f;
+        c.L = l + 1;
+        c.Quad(ink, x - w * 0.55f, top, x + w * 0.55f, top, x + w, y, x - w, y);
+        c.Tri(ink, x - w * 0.55f, top, x - w * 0.15f, top, x - w * 0.6f, y + h);
+        c.Tri(ink, x + w * 0.15f, top, x + w * 0.55f, top, x + w * 0.6f, y + h);
+        foreach (var k in new[] { -0.66f, 0f, 0.66f }) c.Tri(ink, x + w * (k - 0.34f), y, x + w * (k + 0.34f), y, x + w * k, y - h * 0.14f);
+        if (eye >= 0)
+        {
+            c.L = l + 2;
+            foreach (var dx in new[] { -0.22f, 0.22f }) c.Disc(eye, x + w * dx, y + h * 0.6f, h * 0.06f, -1, 4);
+        }
+        c.L = l;
+    }
 
     // ---- 52: Magic Ball Mania. The curved cabinet in violet grey, its moulding pink; on its sides the magic ball blazing at the top of
     // its bounces (a pink trail), the bricks it breaks at the foot, sparkles; a glowing violet marquee with the ball on it; on the screen

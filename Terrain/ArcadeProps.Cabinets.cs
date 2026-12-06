@@ -20,7 +20,7 @@ internal static partial class ArcadeProps
 {
     public const int CabinetFirst = 40, CabinetLast = 99;
     public const int CabEncounter = 40, CabSaucer = 41, CabRabbibunny = 42, CabGrobo = 43, CabMosquibee = 44, CabEsmer = 45, CabFunfrock = 46,
-        CabClover = 47, CabWannie = 48, CabDinofly = 49, CabZeelich = 50, CabGazogem = 51, CabMagicBall = 52, CabRacer = 53, CabStoolRed = 54,
+        CabClover = 47, CabWannie = 48, CabDinofly = 49, CabZeelich = 50, CabGobbler = 51, CabMagicBall = 52, CabRacer = 53, CabStoolRed = 54,
         CabStoolBlue = 55;
     // the racer's footprint and height, the stools'
     public const float RacerWide = 1800, RacerDeep = 2000, RacerTall = 1960, StoolWide = 380, StoolTall = 700;
