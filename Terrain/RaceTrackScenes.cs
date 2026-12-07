@@ -913,7 +913,10 @@ internal static class RaceTrackScenes
                     int hx = CubeLocal(ch.X, cx), hz = CubeLocal(ch.Z, cz);
                     home = (hx, here ? Ground(hx, hz) : 0, hz, ch.Beta, here);
                 }
-                if (buggyIndex > 0 && StartBuggyScript(model, scene, buggyIndex, log, park, home) is { } withBuggy) model = withBuggy;
+                // (and in the story, every other track's car too where Twinsen left it -- but a dream's or a sprint's, which the story
+                // starts on foot at the start line, the car made there for it: Polar Island's dream, the Emperor's palace)
+                var whereLeft = home is null && !options.Island.Dream && !options.Island.Sprint && t.Report.FinishLine is null;
+                if (buggyIndex > 0 && StartBuggyScript(model, scene, buggyIndex, log, park, home, whereLeft) is { } withBuggy) model = withBuggy;
             }
             // Every outside scene its car actor, as each of the Desert island's has one (the user, 2026-11-06: "Twinsen can't get out of his
             // car in some scenes"): the engine lets him out only through the scene's car actor -- its script answers the action key, and
@@ -2143,6 +2146,10 @@ void comportement_1()
     // point of its own).
     // (`home`: the story's car -- RaceTrackIsland.CarHome: on the start line only when the race file starts the game there, game variable
     // GridCarVar 1; otherwise made at home the first time, in home's scene, and anywhere else shown where Twinsen left it)
+    // (`whereLeft`: any other track's car in the story, GridCarVar 0 -- shown where Twinsen left it (INIT_BUGGY 1: made on the start line only
+    // when the game has no car yet, or has it on another island). Put back on pole, it was taken from wherever he had parked it whenever he
+    // walked into the start line's scene -- the user, 2026-12-07, "My car just teleported to the start line on desert island": parked by
+    // the Temple of Bú's door in the Desert's start scene, 67, it stood on pole when he came back out)
     public const int GridCarVar = 211;
 
     // A car actor's script waiting for Twinsen to get in (its comportement_1) follows him in when the engine put him in the car itself --
@@ -2164,7 +2171,7 @@ void comportement_1()
     }
 
     private static SceneModel? StartBuggyScript(SceneModel model, int scene, int buggy, List<string> log, (int X, int Y, int Z, int Beta, int When)? park = null,
-        (int X, int Y, int Z, int Beta, bool Here)? home = null)
+        (int X, int Y, int Z, int Beta, bool Here)? home = null, bool whereLeft = false)
     {
         var parkPoint = -1;
         if (park is { } pk) { parkPoint = model.TrackPoints.Count; model.TrackPoints.Add(new SceneTrackPoint(pk.X, pk.Y, pk.Z)); }
@@ -2181,6 +2188,7 @@ void comportement_1()
                 ? $"        else if (0 == var_game({GridCarVar}))\n        {{\n" +
                   (h.Here ? $"            pos_point({homePoint});\n            beta({h.Beta});\n            init_buggy(1);\n" : "            init_buggy(0);\n") +
                   "            set_comportement(comportement_1);\n        }\n"
+                : whereLeft ? $"        else if (0 == var_game({GridCarVar}))\n        {{\n            init_buggy(1);\n            set_comportement(comportement_1);\n        }}\n"
                 : "";
             text = pattern.Replace(text, "if (12 == comportement_hero())\n        {\n            init_buggy($1);\n            set_comportement(comportement_2);\n        }\n" + story + "        else\n        {\n" + parked +
                 "            init_buggy(2);\n            set_comportement(comportement_1);\n        }", 1);
@@ -2192,6 +2200,7 @@ void comportement_1()
             scripts.SetText(buggy, ScriptKind.Life, text);
             return true;
         }, () => "the buggy is put on the start line whenever the scene starts on foot (INIT_BUGGY 2), not when Twinsen drives in" +
+                 (whereLeft ? $" -- in the story (game variable {GridCarVar} 0) shown where he left it" : "") +
                  (park is { } q ? $"; in the other weather (game variable 206 = {q.When}) it parks at ({q.X}, {q.Y}, {q.Z}) turn {q.Beta}, track point {parkPoint}" : ""),
             invalidOperation: true);
     }
