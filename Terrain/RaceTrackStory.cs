@@ -555,9 +555,10 @@ internal static partial class RaceTrackStory
     internal const int HeroAirVar = 337;
     // (ENGINE-set, read only: 1 while Twinsen is free on his feet -- seen, the player's to move, not in the air nor in the car -- HERO_FREE_VAR)
     internal const int HeroFreeVar = 338;
-    // Q_TRIAL: 1 once Twinsen has told Mr. Paul (or Raph) he's ready to beat Raph's time with his gloves on -- the storm track's start
-    // line times no lap till then (the race file's gate=339 1, RaceCarEngineFile; the user, 2026-12-01: "the lap time counter must NOT
-    // start unless Twinsen has spoken to the grobo/Raph first")
+    // Q_TRIAL: 1 once Twinsen has told Mr. Paul (or Raph) he's ready to beat Raph's time with his gloves on (the user, 2026-12-01: "the lap
+    // time counter must NOT start unless Twinsen has spoken to the grobo/Raph first"). No gate on it since 2026-12-07 -- the user: "we also
+    // have to speak to Raph on the start line to trigger the lap timer, this is counter intuitive" -- the gloves alone open the line; kept
+    // for the talks' answers (and old saves)
     internal const int TrialReady = 339;
     private static readonly Dictionary<string, Dictionary<int, int>> voices = new(StringComparer.OrdinalIgnoreCase);
     internal static void GiveVoice(SceneActorModel actor, SceneStore? store = null)
@@ -1353,12 +1354,7 @@ void comportement_1()
     {{
         set_var_game({QGloves}, {GlovesNeeded});
     }}
-    // (driven over the line with the gloves on but not yet said he's ready: the race mode times nothing -- its gate -- and Mr. Paul calls him
-    // over; once a visit)
-    swif ({Driving} == comportement_hero() && {startZone} == zone_obj(0) && 0 < var_game({GlovesSlot}) && 0 == var_game({TrialReady}) && 0 == var_game({BeatVar}))
-    {{
-        message({Id(Line.PaulTellMeFirst)});
-    }}
+    // (no call over to say he's ready any more, Line.PaulTellMeFirst: the gloves on, the line times his lap -- RaceCarEngineFile, 2026-12-07)
     swif (1 == action())
     {{
         if (1500 > distance(0) && {Driving} != comportement_hero())
