@@ -45,17 +45,28 @@ internal static class VoiceClips
 
     // The game folder's VOICES\ made again from the clips (its .ogg files emptied first: a clip of a line no longer in the game, or of
     // one whose id moved, must not stay to say the wrong words). retailText: TEXT.HQR as the CD has it. Returns the clips written.
-    public static int Install(string game, byte[] retailText, Stream voicesZip, Action<string> log)
+    public static int Install(string game, byte[] retailText, Stream voicesZip, Action<string> log) => Install(game, retailText, new[] { voicesZip }, log);
+
+    // (2026-12-07) The packs the player chose, one a language (LBRA's voices-<EN..PO>.zip: the setup downloads those): their clips together.
+    // None: VOICES\ emptied, every line shown and spoken as the retail game does.
+    public static int Install(string game, byte[] retailText, IReadOnlyList<Stream> packs, Action<string> log)
     {
         var dir = Path.Combine(game, "VOICES");
         if (Directory.Exists(dir))
             foreach (var old in Directory.GetFiles(dir, "*.ogg"))
                 try { File.Delete(old); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log($"{old} not removed: {e.Message}"); }
 
-        using var zip = new ZipArchive(voicesZip, ZipArchiveMode.Read);
+        var zips = packs.Select(p => new ZipArchive(p, ZipArchiveMode.Read)).ToList();
+        try { return Install(game, retailText, zips, dir, log); }
+        finally { foreach (var z in zips) z.Dispose(); }
+    }
+
+    private static int Install(string game, byte[] retailText, List<ZipArchive> zips, string dir, Action<string> log)
+    {
         var clips = new Dictionary<string, ZipArchiveEntry>(StringComparer.Ordinal);
-        foreach (var e in zip.Entries)
-            if (e.Name.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase)) clips[e.FullName] = e;
+        foreach (var zip in zips)
+            foreach (var e in zip.Entries)
+                if (e.Name.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase)) clips[e.FullName] = e;
         if (clips.Count == 0) { log("voices: none in the archive"); return 0; }
         Directory.CreateDirectory(dir);
 

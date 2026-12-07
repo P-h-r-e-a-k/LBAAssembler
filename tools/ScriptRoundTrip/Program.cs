@@ -534,19 +534,34 @@ internal static class Program
         return 0;
     }
 
-    // voices --game <built game> --zip <voices.zip> [--retail <TEXT.HQR as the CD has it>]: LBRA's packed voice clips into the game's
-    // VOICES\, each under its text's id in that game (LBAAssembler.Terrain.VoiceClips). --retail: by default the copy newlines took
-    // from the disc (E:\dump\TEMP\nov18\newlines_work\retail\TEXT.HQR).
+    // voices --game <built game> [--zip <pack.zip>]... [--retail <TEXT.HQR as the CD has it>]: LBRA's packed voice clips into the game's
+    // VOICES\, each under its text's id in that game (LBAAssembler.Terrain.VoiceClips). --zip, once or more: by default every language's
+    // pack LBRA's tools\pack_voices.py made (out\voices\voices-*.zip). --retail: by default the copy newlines took from the disc
+    // (E:\dump\TEMP\nov18\newlines_work\retail\TEXT.HQR).
     private static int VoicesCommand(string[] args)
     {
         string Arg(string name, string fallback) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
         var game = Arg("--game", "");
-        var zip = Arg("--zip", @"E:\dump\LittleBigRacingAdventure\out\voices.zip");
+        var zips = args.Select((a, i) => (a, i)).Where(x => x.a == "--zip" && x.i + 1 < args.Length).Select(x => args[x.i + 1]).ToList();
+        if (zips.Count == 0)
+        {
+            var packs = @"E:\dump\LittleBigRacingAdventure\out\voices";
+            zips = Directory.Exists(packs) ? Directory.GetFiles(packs, "voices-*.zip").OrderBy(f => f).ToList() : new List<string>();
+        }
         var retail = Arg("--retail", @"E:\dump\TEMP\nov18\newlines_work\retail\TEXT.HQR");
-        if (game.Length == 0 || !File.Exists(Path.Combine(game, "TEXT.HQR"))) { Console.WriteLine("voices --game <built game folder> --zip <voices.zip> [--retail <TEXT.HQR>]"); return 2; }
-        using var stream = File.OpenRead(zip);
-        var written = LBAAssembler.Terrain.VoiceClips.Install(game, File.ReadAllBytes(retail), stream, Console.WriteLine);
-        return written > 0 ? 0 : 1;
+        if (game.Length == 0 || !File.Exists(Path.Combine(game, "TEXT.HQR")) || zips.Count == 0)
+        {
+            Console.WriteLine("voices --game <built game folder> [--zip <pack.zip>]... [--retail <TEXT.HQR>]  (no --zip: LBRA's out\\voices\\voices-*.zip)");
+            return 2;
+        }
+        var streams = zips.Select(z => (Stream)File.OpenRead(z)).ToList();
+        try
+        {
+            Console.WriteLine($"voices: {string.Join(", ", zips.Select(Path.GetFileName))}");
+            var written = LBAAssembler.Terrain.VoiceClips.Install(game, File.ReadAllBytes(retail), streams, Console.WriteLine);
+            return written > 0 ? 0 : 1;
+        }
+        finally { foreach (var s in streams) s.Dispose(); }
     }
 
     // houseshade <game folder>: the house's west-wall colours as its north wall's (CitadelHouseRooms.WestToNorth), the map and how well it fits
