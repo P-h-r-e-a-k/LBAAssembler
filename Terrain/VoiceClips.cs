@@ -19,6 +19,10 @@ internal static class VoiceClips
 {
     private static readonly string[] Prefixes = { "EN_", "FR_", "DE_", "SP_", "IT_", "PO_" };   // MESSAGE.CPP ListLanguage
     private const int FirstFile = 2, LastFile = 15;                                             // GAM, the twelve islands, Polar Island
+    // (2026-12-07) Spanish, Italian, Portuguese: LBA2 has no voices in them, so the retail game's own lines are voiced too, each in its
+    // speaker's French actor's voice (ScriptRoundTrip newlines --retail, LBRA's RetailLines), as <SP_000>/r<retail id>-<key>.ogg: by id,
+    // since the same words are said by different people in one file ("Hola"), and by words, so a line the mod changes since loses it
+    private const int FirstUnvoiced = 3;
 
     // MESSAGE.CPP ListFileText: the VOX file's name of a text file
     public static string Vox(int file) => file == 2 ? "GAM" : (file - 3).ToString("000");
@@ -57,7 +61,7 @@ internal static class VoiceClips
 
         var built = HqrArchive.Open(Path.Combine(game, "TEXT.HQR"));
         var retail = HqrArchive.FromBytes(retailText);
-        int written = 0, mods = 0;
+        int written = 0, mods = 0, retailWritten = 0;
         var used = new HashSet<string>(StringComparer.Ordinal);
         for (var lang = 0; lang < Prefixes.Length; lang++)
             for (var file = FirstFile; file <= LastFile; file++)
@@ -66,18 +70,35 @@ internal static class VoiceClips
                 var old = Bank(retail, lang, file).GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First().Bytes);
                 foreach (var (id, bytes) in Bank(built, lang, file))
                 {
-                    if (bytes.Length == 0 || old.TryGetValue(id, out var was) && was.AsSpan().SequenceEqual(bytes)) continue;
+                    if (bytes.Length == 0) continue;
+                    if (old.TryGetValue(id, out var was) && was.AsSpan().SequenceEqual(bytes))
+                    {
+                        // a retail line: its VOX recording plays, but in a language LBA2 has none in, its clip, if there is one
+                        if (lang >= FirstUnvoiced && clips.TryGetValue($"{name}/r{id}-{Key(Words(bytes))}.ogg", out var own))
+                        {
+                            Copy(own, Path.Combine(dir, $"{name}_{id}.ogg"));
+                            used.Add(own.FullName);
+                            retailWritten++;
+                        }
+                        continue;
+                    }
                     mods++;
                     if (!clips.TryGetValue($"{name}/{Key(Words(bytes))}.ogg", out var clip)) continue;
-                    using (var from = clip.Open())
-                    using (var to = File.Create(Path.Combine(dir, $"{name}_{id}.ogg")))
-                        from.CopyTo(to);
+                    Copy(clip, Path.Combine(dir, $"{name}_{id}.ogg"));
                     used.Add(clip.FullName);
                     written++;
                 }
             }
-        log($"voices: {written} of the mod's {mods} texts spoken (VOICES\\), {clips.Count - used.Count} of the archive's {clips.Count} clips not used");
-        return written;
+        log($"voices: {written} of the mod's {mods} texts spoken (VOICES\\), {retailWritten} of the retail game's lines in the languages it has no voices in, " +
+            $"{clips.Count - used.Count} of the archive's {clips.Count} clips not used");
+        return written + retailWritten;
+
+        static void Copy(ZipArchiveEntry clip, string path)
+        {
+            using var from = clip.Open();
+            using var to = File.Create(path);
+            from.CopyTo(to);
+        }
     }
 
     // A text file of TEXT.HQR, (id, characters) in its order (island 12's file, the engine's 15, is in entries after the retail ones)

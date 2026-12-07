@@ -46,7 +46,7 @@ internal static class NewLinesCommand
 {
     private static readonly string[] LanguageNames = { "English", "French", "German", "Spanish", "Italian", "Portuguese" };
     private static readonly string[] VoxPrefixes = { "EN_", "FR_", "DE_", "SP_", "IT_", "PO_" };   // MESSAGE.CPP ListLanguage
-    private const int RetailFiles = 15, GameFile = 2;
+    private const int RetailFiles = 15, GameFile = 2, French = 1;
     private const int Rate = 22050;                                  // sample.wav: 16-bit mono at this rate
     private const double Gap = 0.4, Shortest = 0.8;                  // seconds of silence between lines; lines shorter than this skipped
     private const string Unknown = "_Unknown", Narrator = "Narrator";
@@ -351,6 +351,10 @@ internal static class NewLinesCommand
         // (the narrator: what the game says of the things Twinsen finds and of his inventory, EN_GAM.VOX)
         ownLines[Narrator] = retailBanks[(0, GameFile)].Where(t => t.Bytes.Length > 0 && (t.Id < 40 || t.Id is >= 200 and < 240)).Select(t => (GameFile, t.Id)).ToList();
 
+        if (args.Contains("--retail") || args.Contains("--retail-scan"))
+            return RetailLines(args.Contains("--retail-scan"), output, languages, voiced, retailBanks, builtBanks, lines.Keys.ToHashSet(), retailSaid, answers,
+                ownLines, name => voxOnDisc.TryGetValue(name, out var f) ? HqrArchive.FromBytes(disc.Read(f)) : null);
+
         // ---- 3. each line's character
         var retold = Retold();
         var names = LineNames();
@@ -408,6 +412,16 @@ internal static class NewLinesCommand
         }
         var report = new StringBuilder();
         var englishSamples = new Dictionary<string, byte[]>();
+        // (2026-12-07: a language LBA2 has no voices in takes the character's French sample -- French the one Romance language it was
+        // voiced in, nearest to Spanish, Italian and Portuguese -- else their English; sample.lang names the sample's language whenever
+        // it isn't the folder's, so Chatterbox clones it across languages, cfg_weight 0)
+        var frenchSamples = new Dictionary<string, byte[]>();
+        void SaidIn(string folder, string? language)
+        {
+            var path = Path.Combine(folder, "sample.lang");
+            if (language is null) { if (File.Exists(path)) File.Delete(path); }
+            else File.WriteAllText(path, language, utf8);
+        }
         // each character's voice: their own lines in the retail game; else the retail character whose body they wear (VoiceOf, or the body
         // their lines are said in); else the game's texts their lines retell (an unseen voice's own recordings)
         var voices = new Dictionary<string, (List<(int File, int Id)> Lines, string Whose)>();
@@ -431,6 +445,7 @@ internal static class NewLinesCommand
                 var source = voiced.Contains(lang) ? lang : 0;
                 byte[]? wav = null;
                 string from = "";
+                var said = lang;
                 // (--samples-only: into the folders there only -- a character new since has none yet)
                 if (samplesOnly && !Directory.Exists(folder)) continue;
                 if (OwnSamples.TryGetValue(character, out var ownSample))
@@ -440,10 +455,11 @@ internal static class NewLinesCommand
                     continue;
                 }
                 var hasVoice = voices.TryGetValue(character, out var voice);
-                // (a character LBA1 voiced, LBA2 never: LBA1's recordings of them -- in English, French and German; the others the English)
+                // (a character LBA1 voiced, LBA2 never: LBA1's recordings of them -- in English, French and German; the others the French)
                 if (!hasVoice && Lba1Voices.TryGetValue(character, out var lba1Lines) && Lba1Sample(lba1Lines, lang, seconds) is { Wav: { } lba1Wav } lba1Sample)
                 {
                     File.WriteAllBytes(Path.Combine(folder, "sample.wav"), lba1Wav);
+                    SaidIn(folder, lba1Sample.Lang == lang ? null : LanguageNames[lba1Sample.Lang]);
                     report.Append($"{LanguageNames[lang]}\t{character}\t(LBA1's own) {lba1Sample.From}\n");
                     if (!samplesOnly)
                         File.WriteAllText(Path.Combine(folder, "README.txt"), $"{character} is a character of the first game's, never voiced in LBA2: sample.wav is LBA1's own recordings of their lines ({lba1Sample.From}).\r\n", utf8);
@@ -454,13 +470,16 @@ internal static class NewLinesCommand
                     tracing = character;
                     (wav, from) = Sample(voice.Lines, lang, retailBanks, Vox, seconds);
                     if (lang == 0 && wav is not null) englishSamples[character] = wav;
+                    if (lang == French && wav is not null) frenchSamples[character] = wav;
                 }
-                else if (source != lang && englishSamples.TryGetValue(character, out var english)) { wav = english; from = "the English sample"; }
+                else if (source != lang && frenchSamples.TryGetValue(character, out var french)) { wav = french; from = "the French sample"; said = French; }
+                else if (source != lang && englishSamples.TryGetValue(character, out var english)) { wav = english; from = "the English sample"; said = 0; }
                 // (a voiced language whose recordings of them are missing or too short: the English sample too)
-                if (wav is null && lang != 0 && englishSamples.TryGetValue(character, out var fallback)) { wav = fallback; from = $"the English sample (no {LanguageNames[lang]} recording of theirs long enough)"; }
+                if (wav is null && lang != 0 && englishSamples.TryGetValue(character, out var fallback)) { wav = fallback; from = $"the English sample (no {LanguageNames[lang]} recording of theirs long enough)"; said = 0; }
                 if (wav is not null)
                 {
                     File.WriteAllBytes(Path.Combine(folder, "sample.wav"), wav);
+                    SaidIn(folder, said == lang ? null : LanguageNames[said]);
                     if (samplesOnly) { report.Append($"{LanguageNames[lang]}\t{character}\t{(voice.Whose == character ? "" : voice.Whose.Length == 0 ? "(the lines theirs retell) " : $"({voice.Whose}) ")}{from}\n"); continue; }
                     report.Append($"{LanguageNames[lang]}\t{character}\t{(voice.Whose == character ? "" : voice.Whose.Length == 0 ? "(the lines theirs retell) " : $"({voice.Whose}) ")}{from}\n");
                     if (voice.Whose != character)
@@ -476,8 +495,8 @@ internal static class NewLinesCommand
             }
             if (!voiced.Contains(lang) && !samplesOnly)
                 File.WriteAllText(Path.Combine(output, LanguageNames[lang], "README.txt"),
-                    $"LBA2 has no {LanguageNames[lang]} voices (its CD is voiced in {string.Join(", ", voiced.Select(l => LanguageNames[l]))} only), so each sample.wav in this folder is the character's English sample: " +
-                    $"the voice to match, in {LanguageNames[lang]}. The .txt files are the {LanguageNames[lang]} words the game shows.\r\n", utf8);
+                    $"LBA2 has no {LanguageNames[lang]} voices (its CD is voiced in {string.Join(", ", voiced.Select(l => LanguageNames[l]))} only), so each sample.wav in this folder is the character's French sample (French the nearest " +
+                    $"voiced language), else their English (sample.lang names which): the voice to match, in {LanguageNames[lang]}. The .txt files are the {LanguageNames[lang]} words the game shows.\r\n", utf8);
         }
 
         // the index and what was left out
@@ -503,6 +522,129 @@ internal static class NewLinesCommand
     }
 
     private static string FileName(NewLine l) => $"{BankName(l.File)}_{l.Id}.txt";
+
+    // ---- the retail game's own spoken lines in the languages LBA2 was never voiced in (the user, 2026-12-06: "create voices for all the
+    // translations that the game offers even the ones that it doesn't natively provide voices for. We can base these on actors for other
+    // languages, which ever language is most natively closest"): Spanish, Italian and Portuguese, each line in its speaker's FRENCH actor's
+    // voice -- French the one Romance language LBA2 was voiced in. A line is one the retail game speaks (its English VOX has its entry) and
+    // the mod hasn't changed (those are new lines, NewLines). Written to <out>\<Language>\<Character>\<bank>_<id>.txt (the words the game
+    // shows in that language), with the character's sample.wav -- their French recordings, else their English -- and sample.lang naming
+    // its language (D:\Chatterbox\batch_lines.py: cross-language cloning). A line whose speaker no script names (or Twinsen's own script's
+    // plain message: a sign read now and then, or another's voice) goes in _PerLine with its own French recording beside it,
+    // <bank>_<id>.ref.wav, the voice to clone for that line alone. --retail-scan: the counts only. MESSAGE.CPP SpeakClip plays
+    // VOICES\<SP|IT|PO>_<file>_<id>.ogg before the VOX entry when the text language is one of those three.
+    private const string PerLine = "_PerLine";
+    private static int RetailLines(bool scanOnly, string output, int languages, List<int> voiced, Dictionary<(int Lang, int File), List<Text>> retailBanks,
+        Dictionary<(int Lang, int File), List<Text>> builtBanks, HashSet<(int File, int Id)> changed, Dictionary<(int File, int Id), List<string>> retailSaid,
+        HashSet<(int File, int Id)> answers, Dictionary<string, List<(int File, int Id)>> ownLines, Func<string, HqrArchive?> openVox)
+    {
+        var targets = Enumerable.Range(0, languages).Where(l => !voiced.Contains(l)).ToList();
+        var vox = new Dictionary<string, HqrArchive?>();
+        HqrArchive? Vox(string name) => vox.TryGetValue(name, out var a) ? a : vox[name] = openVox(name);
+        short[]? Recording(int lang, int file, int id)
+        {
+            var place = retailBanks[(lang, file)].FindIndex(t => t.Id == id);
+            var archive = Vox(VoxName(lang, file));
+            if (place < 0 || archive is null || !archive.IsValid(place)) return null;
+            try
+            {
+                var parts = archive.ReadParts(place).Select(Decode).Where(c => c is not null).ToList();
+                return parts.Count == 0 ? null : parts.SelectMany(c => c!).ToArray();
+            }
+            catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException) { return null; }
+        }
+
+        // the lines and who says each
+        var rows = new List<(int File, int Id, int Place, string Character, string Why)>();
+        int unspoken = 0, modded = 0, gone = 0;
+        for (var file = GameFile; file <= RetailFiles; file++)
+        {
+            var english = retailBanks[(0, file)];
+            var enVox = Vox(VoxName(0, file));
+            for (var place = 0; place < english.Count; place++)
+            {
+                var t = english[place];
+                if (t.Bytes.Length == 0) continue;
+                if (enVox is null || !enVox.IsValid(place)) { unspoken++; continue; }
+                if (changed.Contains((file, t.Id))) { modded++; continue; }
+                if (targets.All(l => builtBanks[(l, file)].FirstOrDefault(b => b.Id == t.Id) is not { } b || b.Bytes.Length == 0)) { gone++; continue; }
+                string character, why;
+                if (retailSaid.TryGetValue((file, t.Id), out var who))
+                {
+                    var person = who.GroupBy(w => w).OrderByDescending(g => g.Count()).First().Key;
+                    (character, why) = person == "Twinsen" && !answers.Contains((file, t.Id)) ? (PerLine, "Twinsen's own script's message") : (person, "script");
+                }
+                else if (file == GameFile) (character, why) = (Narrator, "the game file");
+                else (character, why) = (PerLine, "no script says it");
+                rows.Add((file, t.Id, place, character, why));
+            }
+        }
+        var byCharacter = rows.GroupBy(r => r.Character).OrderByDescending(g => g.Count()).ToList();
+        Console.WriteLine($"retail lines: {rows.Count} spoken lines to voice in {string.Join(", ", targets.Select(l => LanguageNames[l]))} " +
+                          $"({rows.Count * targets.Count} recordings); left out: {unspoken} texts the game never speaks, {modded} the mod changed (NewLines), {gone} emptied");
+        Console.WriteLine($"  {byCharacter.Count} characters; per line (no named speaker): {rows.Count(r => r.Character == PerLine)}");
+        foreach (var g in byCharacter.Take(scanOnly ? 400 : 12)) Console.WriteLine($"  {g.Key}: {g.Count()}");
+        if (scanOnly) return 0;
+
+        if (Directory.Exists(output) && Directory.EnumerateFiles(output, "*.wav", SearchOption.AllDirectories).Any(f => !Path.GetFileName(f).StartsWith("sample") && !f.EndsWith(".ref.wav")))
+        {
+            Console.WriteLine($"{output} holds voice recordings: not written over. Pick another --out.");
+            return 1;
+        }
+        if (Directory.Exists(output)) Directory.Delete(output, true);
+        var utf8 = new UTF8Encoding(false);
+        var index = new StringBuilder("character\tfile\tbank\tid\tplace\twhy\tenglish\n");
+        var samples = new StringBuilder("language\tcharacter\tsample\n");
+        var frenchSamples = new Dictionary<string, (byte[] Wav, string Lang, string From)?>();
+        (byte[] Wav, string Lang, string From)? SampleOf(string character)
+        {
+            if (frenchSamples.TryGetValue(character, out var s)) return s;
+            if (!ownLines.TryGetValue(character, out var own)) return frenchSamples[character] = null;
+            var (wav, from) = Sample(own, French, retailBanks, Vox, 0);
+            if (wav is not null) return frenchSamples[character] = (wav, "French", from);
+            (wav, from) = Sample(own, 0, retailBanks, Vox, 0);
+            return frenchSamples[character] = wav is null ? null : (wav, "English", from);
+        }
+        foreach (var r in rows) index.Append($"{r.Character}\t{r.File}\t{BankName(r.File)}\t{r.Id}\t{r.Place}\t{r.Why}\t{Words(retailBanks[(0, r.File)][r.Place].Bytes).Replace('\n', ' ')}\n");
+        int written = 0, perLineRefs = 0;
+        foreach (var lang in targets)
+            foreach (var g in byCharacter)
+            {
+                var folder = Path.Combine(output, LanguageNames[lang], Safe(g.Key));
+                Directory.CreateDirectory(folder);
+                if (g.Key != PerLine)
+                {
+                    if (SampleOf(g.Key) is { } s)
+                    {
+                        File.WriteAllBytes(Path.Combine(folder, "sample.wav"), s.Wav);
+                        File.WriteAllText(Path.Combine(folder, "sample.lang"), s.Lang, utf8);
+                        samples.Append($"{LanguageNames[lang]}\t{g.Key}\t{s.Lang}: {s.From}\n");
+                    }
+                    else samples.Append($"{LanguageNames[lang]}\t{g.Key}\t(none: the model's own voice)\n");
+                }
+                foreach (var r in g)
+                {
+                    if (builtBanks[(lang, r.File)].FirstOrDefault(b => b.Id == r.Id) is not { } b || b.Bytes.Length == 0) continue;
+                    var stem = $"{BankName(r.File)}_{r.Id}";
+                    File.WriteAllText(Path.Combine(folder, stem + ".txt"), Words(b.Bytes), utf8);
+                    written++;
+                    if (g.Key == PerLine && (Recording(French, r.File, r.Id) ?? Recording(0, r.File, r.Id)) is { Length: > 0 } own)
+                    {
+                        File.WriteAllBytes(Path.Combine(folder, stem + ".ref.wav"), Wav(own.ToList()));
+                        perLineRefs++;
+                    }
+                }
+            }
+        File.WriteAllText(Path.Combine(output, "index.tsv"), index.ToString(), utf8);
+        File.WriteAllText(Path.Combine(output, "samples.tsv"), samples.ToString(), utf8);
+        File.WriteAllText(Path.Combine(output, "README.txt"),
+            "The retail game's own spoken lines in the languages LBA2 was never voiced in (Spanish, Italian, Portuguese), for Chatterbox to voice " +
+            "in each speaker's French actor's voice: <Language>\\<Character>\\<bank>_<id>.txt, sample.wav + sample.lang per character; _PerLine: " +
+            "lines no script names a speaker for, each with its own French recording (<bank>_<id>.ref.wav). Written by LBA Assembler's " +
+            "ScriptRoundTrip newlines --retail. index.tsv: every line, its speaker and why.\r\n", utf8);
+        Console.WriteLine($"retail lines written: {written} texts, {perLineRefs} per-line references, into {output}");
+        return 0;
+    }
 
     private static string Safe(string name)
     {
@@ -745,12 +887,12 @@ internal static class NewLinesCommand
     }
 
     // A character's sample from LBA1's own recordings (Lba1Voices): their lines' places in LBA1's TEXT.HQR lists, those entries of its VOX
-    // files, in `lang` where LBA1 is voiced in it, else in English. Null: no LBA1 folder (the editor's, or LBA1_DIR).
-    private static (byte[]? Wav, string From)? Lba1Sample((int File, int Id)[] own, int lang, double seconds)
+    // files, in `lang` where LBA1 is voiced in it, else in French (the nearest voiced language to the Romance ones it isn't). Null: no LBA1 folder (the editor's, or LBA1_DIR).
+    private static (byte[]? Wav, string From, int Lang)? Lba1Sample((int File, int Id)[] own, int lang, double seconds)
     {
         var lba1 = LBAAssembler.Terrain.RaceTrackService.Lba1Folder();
         if (string.IsNullOrEmpty(lba1) || !File.Exists(Path.Combine(lba1, "TEXT.HQR"))) return null;
-        var l = lang < Lba1VoicedLanguages ? lang : 0;
+        var l = lang < Lba1VoicedLanguages ? lang : Lba1VoicedLanguages > French ? French : 0;
         var text = HqrArchive.Open(Path.Combine(lba1, "TEXT.HQR"));
         var banks = new Dictionary<(int Lang, int File), List<Text>>();
         foreach (var file in own.Select(o => o.File).Distinct())
@@ -766,7 +908,7 @@ internal static class NewLinesCommand
         }
         HqrArchive? Vox(string name) { var p = Path.Combine(lba1, "VOX", name); return File.Exists(p) ? HqrArchive.Open(p) : null; }
         var (wav, from) = Sample(own.ToList(), l, banks, Vox, seconds);
-        return (wav, from.Length > 0 ? "LBA1's " + from : from);
+        return (wav, from.Length > 0 ? "LBA1's " + from : from, l);
     }
 
     // A VOX entry: a RIFF WAV -- LBA2's are IMA ADPCM, 22050 Hz mono -- whose first byte is a flag, not the 'R' (MESSAGE.CPP: FlagNextVoc,
