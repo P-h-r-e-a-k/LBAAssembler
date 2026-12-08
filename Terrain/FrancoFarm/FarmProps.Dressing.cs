@@ -9,11 +9,10 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //   - ChurnCart: a timber handcart on two big spoked wheels, its pull handle out front, three milk churns on its bed (steel, brass lids);
 //   - FeedSacks: three sacks of ant feed slumped on a pallet, tied at the neck, the ant painted on the front one, a scoop leaning on it;
 //   - PumpTrough: a stone trough of water (a glossy blue-green surface) with a cast-iron hand pump at its end, its handle up;
-//   - BellPost: a post with a brass bell hung from a bracket, its rope down to a cleat -- the milker's bell ("ring the bell");
-//   - ToolRack: a rack against a wall (its back on z 0): a pitchfork, a rake, a shovel and a hoe hung on pegs, a coil of hose below.
+//   - BellPost: a post with a brass bell hung from a bracket, its rope down to a cleat -- the milker's bell ("ring the bell").
 internal static partial class FarmProps
 {
-    public const int HayBales = 160, Wheelbarrow = 161, ChurnCart = 162, FeedSacks = 163, PumpTrough = 164, BellPost = 165, ToolRack = 166;
+    public const int HayBales = 160, Wheelbarrow = 161, ChurnCart = 162, FeedSacks = 163, PumpTrough = 164, BellPost = 165;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> DressingBodies => new (int, string, Func<byte[], Body>)[]
     {
@@ -23,7 +22,6 @@ internal static partial class FarmProps
         (FeedSacks, "the farm's sacks of ant feed", BuildFeedSacks),
         (PumpTrough, "the farm's pump and trough", BuildPumpTrough),
         (BellPost, "the milking parlour's bell", BuildBellPost),
-        (ToolRack, "the farm's tool rack", BuildToolRack),
     };
     private static short[]? DressingBox(int generic) => generic switch
     {
@@ -33,7 +31,6 @@ internal static partial class FarmProps
         FeedSacks => new short[] { -620, 0, -480, 620, 750, 480 },
         PumpTrough => new short[] { -900, 0, -340, 1000, 1500, 340 },
         BellPost => new short[] { -90, 0, -90, 90, 2600, 90 },
-        ToolRack => new short[] { -560, 0, 0, 560, 2100, 260 },
         _ => null,
     };
 
@@ -42,7 +39,7 @@ internal static partial class FarmProps
     private static readonly Finish Straw = new(6 * 16 + 8, 0.7f), StrawDark = new(6 * 16 + 6, 0.7f), Twine = new(1 * 16 + 4, 0.6f),
         RedPaint = new(4 * 16 + 8, 0.7f), Rubber = new(3 * 16 + 2, 0.5f), Soil = new(1 * 16 + 4, 0.5f), Steel = new(3 * 16 + 8, 0.75f),
         Hessian = new(14 * 16 + 9, 0.6f), HessianDark = new(14 * 16 + 7, 0.5f), Stone = new(14 * 16 + 6, 0.6f), StoneTop = new(14 * 16 + 8, 0.6f),
-        CastIron = new(8 * 16 + 2, 0.7f), Bronze = new(6 * 16 + 5, 0.9f), Rope = new(6 * 16 + 6, 0.6f), Hose = new(8 * 16 + 6, 0.8f);
+        CastIron = new(8 * 16 + 2, 0.7f), Bronze = new(6 * 16 + 5, 0.9f), Rope = new(6 * 16 + 6, 0.6f);
     private const int Water = 10 * 16 + 9, WaterLight = 10 * 16 + 12;
 
     // ---- straw bales: three, two, one
@@ -268,51 +265,6 @@ internal static partial class FarmProps
         HotelKit.Rod(m, hang - Y * 300 + Z * 20, new Vector3(0, 1150, 110), 12, Rope, 4);
         HotelKit.Rod(m, new Vector3(0, 1150, 110), new Vector3(0, 900, 110), 12, Rope, 4);
         HotelKit.HardBox(m, new Vector3(0, 1100, 80), new Vector3(40, 160, 40), IronDark);
-        return m.ToBody(header);
-    }
-
-    // ---- the tool rack: its back on z 0, the tools hung on its front
-    private static Body BuildToolRack(byte[] header)
-    {
-        var m = new CarMesh("the farm's tool rack", new[] { -1 }) { Limit = 1100 };
-        // two uprights and two rails, pegs on the top rail
-        foreach (var s in new[] { -1f, 1f })
-            HotelKit.BevelBox(m, new Vector3(s * 500, 1000, 50), new Vector3(110, 2000, 100), 12, Timber);
-        foreach (var y in new[] { 1700f, 500f })
-            HotelKit.BevelBox(m, new Vector3(0, y, 70), new Vector3(1120, 150, 60), 10, TimberDark);
-        // (west to east: the rake, the pitchfork, the hoe, the shovel)
-        float[] pegs = { -380, -130, 130, 380 };
-        foreach (var x in pegs) HotelKit.Rod(m, new Vector3(x, 1730, 90), new Vector3(x, 1760, 220), 16, IronDark, 4);
-        Vector3 Hang(float x) => new(x, 1770, 180);
-        // the pitchfork: a shaft down from the peg, a crosspiece and four tines
-        var f = Hang(pegs[1]);
-        HotelKit.Rod(m, f + Y * 300, f - Y * 1000, 24, Plank, 6);
-        HotelKit.Rod(m, f - Y * 1000 + X * -110, f - Y * 1000 + X * 110, 18, Iron, 4);
-        for (var k = 0; k < 4; k++)
-            HotelKit.Rod(m, f + new Vector3(-90 + k * 60, -1000, 0), f + new Vector3(-100 + k * 66, -1480, 20), 10, Iron, 4);
-        // the rake: a shaft, a head with teeth
-        var r = Hang(pegs[0]);
-        HotelKit.Rod(m, r + Y * 300, r - Y * 1100, 22, Plank, 6);
-        HotelKit.HardBox(m, r - Y * 1110, new Vector3(400, 36, 40), IronDark);
-        for (var k = 0; k < 8; k++) HotelKit.Rod(m, r + new Vector3(-180 + k * 51, -1120, 0), r + new Vector3(-180 + k * 51, -1210, 30), 8, IronDark, 3);
-        // the shovel: a D-handle, the shaft, the blade
-        var sh = Hang(pegs[3]);
-        HotelKit.Rod(m, sh + Y * 250, sh - Y * 900, 24, Plank, 6);
-        HotelKit.Rod(m, sh + new Vector3(-70, 320, 0), sh + new Vector3(70, 320, 0), 16, TimberDark, 4);
-        HotelKit.Rod(m, sh + new Vector3(-70, 320, 0), sh + new Vector3(-20, 230, 0), 14, TimberDark, 4);
-        HotelKit.Rod(m, sh + new Vector3(70, 320, 0), sh + new Vector3(20, 230, 0), 14, TimberDark, 4);
-        var blade = sh - Y * 900;
-        var bn = Vector3.Normalize(new Vector3(0, 0.1f, 1));
-        HotelKit.Face(m, Steel, bn, blade + new Vector3(-150, 0, 10), blade + new Vector3(150, 0, 10), blade + new Vector3(140, -380, 40), blade + new Vector3(-140, -380, 40));
-        HotelKit.Face(m, Steel, bn, blade + new Vector3(-140, -380, 40), blade + new Vector3(140, -380, 40), blade + new Vector3(0, -440, 44));
-        HotelKit.Face(m, Iron, -Z, blade + new Vector3(150, 0, -10), blade + new Vector3(-150, 0, -10), blade + new Vector3(-140, -380, 20), blade + new Vector3(140, -380, 20));
-        HotelKit.Face(m, Iron, -Z, blade + new Vector3(140, -380, 20), blade + new Vector3(-140, -380, 20), blade + new Vector3(0, -440, 24));
-        // the hoe: a shaft and its blade turned in
-        var h = Hang(pegs[2]);
-        HotelKit.Rod(m, h + Y * 300, h - Y * 1150, 20, Plank, 6);
-        HotelKit.HardBox(m, h - Y * 1170 + Z * 60, new Vector3(220, 120, 20), Steel);
-        // a coil of green hose on the bottom rail
-        HotelKit.Lathe(m, new Vector3(0, 280, 130), Z, X, Y, new[] { (200f, 0f), (240f, 20f), (240f, 80f), (200f, 100f), (160f, 80f), (160f, 20f), (200f, 0f) }, 12, _ => Hose);
         return m.ToBody(header);
     }
 }

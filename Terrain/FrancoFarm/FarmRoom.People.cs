@@ -65,8 +65,10 @@ internal static partial class FarmRoom
     // start in no set order)
     public static Person[] Cast => new Person[]
     {
-        new(FarmLine.Manager, 194, 0, DoorX + 1100, NorthFace + 2400, 2048 + 512),
-        new(FarmLine.Milker, 163, 0, 17150, 11264, 1024),
+        // (the manager west of the door's line, facing the door where Twinsen comes in: east of it the signpost and the parlour's yield
+        // board, which hid him)
+        new(FarmLine.Manager, 194, 0, DoorX - 700, NorthFace + 1900, 1536),
+        new(FarmLine.Milker, 163, 0, MilkerSpot.X, MilkerSpot.Z, MilkerSpot.Beta),
         new(FarmLine.Gardener, 127, 0, GardenerSpot.X, GardenerSpot.Z, GardenerSpot.Beta),
         new(FarmLine.EggCollector, 126, 0, EggCollectorSpot.X, EggCollectorSpot.Z, EggCollectorSpot.Beta),
     };
