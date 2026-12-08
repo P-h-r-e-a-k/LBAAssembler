@@ -22,6 +22,20 @@ internal static partial class FarmProps
         _ => null,
     };
 
+    // An LED frame over a table: a T-post at each end, the crossbar on each, LED bars along it at `xs` hung from the crossbars at height y;
+    // the driver box on the south post, its lamp
+    private static void CropLedFrame(CarMesh m, float L, float y, float[] xs)
+    {
+        foreach (var z in new[] { -L + 40, L - 40 })
+        {
+            GrowPost(m, new Vector3(0, 0, z), y + 80, 50, GrowGalv);
+            GrowAlongX(m, xs.Min() - 80, xs.Max() + 80, y + 60, z, 50, 40, GrowGalv);
+        }
+        foreach (var x in xs) CropLedBarZ(m, -L + 70, L - 70, y, x, 80, 56);
+        GrowBox(m, new Vector3(0, 700, L + 10), new Vector3(140, 200, 60), 0, GrowSteelDark);
+        CropGlow(m, CropLampGreen, CropZ, new(-40, 760, L + 41), new(-15, 760, L + 41), new(-15, 780, L + 41), new(-40, 780, L + 41));
+    }
+
     // =====================================================================================================================================
     // 90: the ebb-and-flow table: a black flood tray on a steel table (its legs, aprons), the reservoir tub under it with the fill hose and the
     // overflow; two rows of square pots in the tray -- sweet peppers (red and yellow fruit hanging) down the east row, herbs down the west --
