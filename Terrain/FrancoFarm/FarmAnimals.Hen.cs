@@ -5,6 +5,8 @@ using static LBAAssembler.Terrain.FrancoFarm.EggKit;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
+// (NOT INSTALLED: the farm's owl floor uses the game's own mechanic owls since the three-floor remake, 2026-12-08 -- the user liked this
+// model, so it is kept here for a place of its own; FarmRoom.Install no longer calls InstallHen.)
 // The clockwork hens of the egg-laying house (the user, 2026-12-08: "an egg laying area using '375: Mechanic owl' as inspiration in place of
 // hens. This NPC is mechanical so let's have it produce mechanical eggs"): an entity of their own (never the game's owl's, 262: the Francos'
 // platform's own owl walks on it), its bodies hens built on the mechanic owl's own skeleton (BODY.HQR 375, 11 bones) so that the owl's

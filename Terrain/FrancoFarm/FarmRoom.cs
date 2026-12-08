@@ -104,7 +104,6 @@ internal static partial class FarmRoom
         Backdrop,   // the same drawn into the background as bricks are (a wall piece: nobody walks behind it)
         Ant,        // a dairy ant (FarmAnimals.Ant's entity), Generic its body
         Owl,        // a mechanical owl (FarmAnimals.InstallOwl's entity), Generic its body
-        Hen,        // a clockwork hen (FarmAnimals.Hen's entity), Generic its body
     }
     // A thing placed: what, where its origin stands (y: FloorY on the floor's main level), facing (0 south, 1024 east, 2048 north, 3072
     // west), its animation, its life and track scripts (null: still -- "{actor:Tag}" in them is the actor placed with that Tag, "{point:n}"
@@ -118,7 +117,6 @@ internal static partial class FarmRoom
         public required int PropEntity { get; init; }
         public required int AntEntity { get; init; }
         public required int OwlEntity { get; init; }
-        public required int HenEntity { get; init; }
         public required Func<int, int, int, int> Point { get; init; }
         public int Floor => FloorY;
         // the top of a cell's ground (its rise counted)
@@ -143,8 +141,7 @@ internal static partial class FarmRoom
         var propEntity = FarmProps.Entity(gameDirectory);
         var (antEntity, antLog) = FarmAnimals.InstallAnt(gameDirectory);
         var (owlEntity, owlLog) = FarmAnimals.InstallOwl(gameDirectory);
-        var (henEntity, henLog) = FarmAnimals.InstallHen(gameDirectory);
-        log.Add(antLog); log.Add(owlLog); log.Add(henLog);
+        log.Add(antLog); log.Add(owlLog);
 
         // ---- the grids: the mine's, emptied, each floor laid in a copy
         var bkg = HqrFile.Parse(File.ReadAllBytes(bkgPath));
@@ -224,7 +221,7 @@ internal static partial class FarmRoom
         {
             var record = BuildScene(l, store, new Context
             {
-                Level = l, PropEntity = propEntity, AntEntity = antEntity, OwlEntity = owlEntity, HenEntity = henEntity,
+                Level = l, PropEntity = propEntity, AntEntity = antEntity, OwlEntity = owlEntity,
                 Point = (_, _, _) => throw new InvalidOperationException("set per scene"),
             }, i => firstLine + i, log);
             if (record is null) return log;
@@ -419,7 +416,7 @@ internal static partial class FarmRoom
         // the floor's things
         var context = new Context
         {
-            Level = level, PropEntity = template.PropEntity, AntEntity = template.AntEntity, OwlEntity = template.OwlEntity, HenEntity = template.HenEntity,
+            Level = level, PropEntity = template.PropEntity, AntEntity = template.AntEntity, OwlEntity = template.OwlEntity,
             Point = (x, y, z) => SceneOps.AddTrackPoint(model, new SceneTrackPoint(x, y, z)),
         };
         var placed = new List<(int Actor, Placement P)>();
@@ -436,13 +433,13 @@ internal static partial class FarmRoom
             var n = 0;
             foreach (var p in things)
             {
-                var entity = p.Kind switch { Kind.Ant => template.AntEntity, Kind.Owl => template.OwlEntity, Kind.Hen => template.HenEntity, _ => template.PropEntity };
+                var entity = p.Kind switch { Kind.Ant => template.AntEntity, Kind.Owl => template.OwlEntity, _ => template.PropEntity };
                 if (entity < 0) { skipped.Add($"{part}: {p.Kind} {p.Generic}"); continue; }
                 var a = Citadel.CitadelProps.Actor(p.Generic, p.X, p.Y, p.Z, p.Beta);
                 a.Entity = entity; a.Anim = p.Anim; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
                 if (p.Kind == Kind.Backdrop) a.Flags |= ObjBackground | NoPreClip;
                 if (p.Carrier) { a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; }
-                if (p.Kind is Kind.Ant or Kind.Owl or Kind.Hen) { a.Armor = RaceTrackStory.WalkOverArmour; a.Move = p.Track is null ? 0 : 3; }
+                if (p.Kind is Kind.Ant or Kind.Owl) { a.Armor = RaceTrackStory.WalkOverArmour; a.Move = p.Track is null ? 0 : 3; }
                 else if (p.Track is not null) a.Move = 3;
                 var actor = SceneOps.AddActor(model, a);
                 placed.Add((actor, p));
