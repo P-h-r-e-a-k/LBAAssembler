@@ -14,7 +14,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //     grow room (the leaf) -- their signs painted on their fronts.
 internal static partial class FarmProps
 {
-    public const int FarmDoor = 1, LampPost = 2, Signpost = 3, DoorLeaves = 4, StairsDown = 5, StairsUp = 6;
+    public const int FarmDoor = 1, LampPost = 2, Signpost = 3, DoorLeaves = 4;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> WallBodies => new (int, string, Func<byte[], Body>)[]
     {
@@ -22,13 +22,17 @@ internal static partial class FarmProps
         (LampPost, "a lamp post of the farm's", BuildLampPost),
         (Signpost, "the farm's signpost", BuildSignpost),
         (DoorLeaves, "the farm's doorway's leaves", BuildDoorLeaves),
-        (StairsDown, "the farm's stairway down", h => BuildStairway(h, down: true)),
-        (StairsUp, "the farm's stairway up", h => BuildStairway(h, down: false)),
+        (StairsDownToOwls, "the farm's stairway down to the owls", h => BuildStairway(h, true, StairSign.Owl)),
+        (StairsUpToGrow, "the farm's stairway up to the grow floor", h => BuildStairway(h, false, StairSign.Leaf)),
+        (StairsDownToAnts, "the farm's stairway down to the ants", h => BuildStairway(h, true, StairSign.Ant)),
+        (StairsUpToOwls, "the farm's stairway up to the owls", h => BuildStairway(h, false, StairSign.Owl)),
+        (StairPassageDown, "the farm's stairway down's steps", h => BuildStairPassage(h, true)),
+        (StairPassageUp, "the farm's stairway up's steps", h => BuildStairPassage(h, false)),
     };
     private static short[]? WallBox(int generic) => generic switch
     {
         // (the door: only its posts stop a walker -- a box over the frame's top, out of anyone's way; the leaves lie flat on the rock)
-        FarmDoor or DoorLeaves or StairsDown or StairsUp => new short[] { -1, 2400, -1, 1, 2440, 1 },
+        FarmDoor or DoorLeaves or StairsDownToOwls or StairsUpToGrow or StairsDownToAnts or StairsUpToOwls or StairPassageDown or StairPassageUp => new short[] { -1, 2400, -1, 1, 2440, 1 },
         LampPost => new short[] { -90, 0, -90, 90, 2900, 90 },
         Signpost => new short[] { -90, 0, -90, 90, 2300, 90 },
         _ => null,

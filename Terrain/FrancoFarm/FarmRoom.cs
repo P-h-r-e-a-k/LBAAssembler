@@ -73,6 +73,7 @@ internal static partial class FarmRoom
     public static int MidOf(int cellX) => (cellX + 1) * 512;
     // where Twinsen comes out of a stairway, a few steps in from its doorway facing south (the zone turns him about: he walked in north)
     public static (int X, int Z) StairsArrival(int cellX) => (MidOf(cellX), NorthFace + 800);
+    private const int StairsZoneDepth = 700;
 
     public enum Opening { TunnelDoor, StairsUp, StairsDown }
     // A floor's openings: which, its first cell, where it leads
@@ -154,12 +155,13 @@ internal static partial class FarmRoom
         var shape = Lba2GridBackend.ToLba1Shape(raw);
         var mine = Lba1GridCodec.Decode(shape);
 
-        // a library of the farm's own: the mine's, the farm's painted blocks after its own; its bricks after the game's
-        var libraryNumber = header.Brk - header.Bll;
-        if (libraryNumber > 255) { log.Add("The farm left out: LBA_BKG.HQR has 256 block libraries already"); return log; }
-        var library = bkg.Read(header.Bll + raw[0]);
-        bkg.InsertAt(header.Brk, library);
-        header.Brk += 1;
+        // a library of each floor's own (a grid's cell names its block in a byte: the mine's library has some 190 blocks, too many to add
+        // the floors' painted ones to): the mine's blocks its walls use, copied as they are wanted, and its painted blocks; the bricks after
+        // the game's, a painting the floors share made once
+        var firstLibrary = header.Brk - header.Bll;
+        if (firstLibrary + Levels.Length > 256) { log.Add("The farm left out: LBA_BKG.HQR has no room for three more block libraries"); return log; }
+        var mineLibrary = bkg.Read(header.Bll + raw[0]);
+        foreach (var _ in Levels) { bkg.InsertAt(header.Brk, mineLibrary); header.Brk += 1; }
         byte[]? Brick(int b) => b >= 0 && b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? bkg.Read(header.Brk + b) : null;
         int AddBrick(byte[] bytes)
         {
@@ -171,31 +173,49 @@ internal static partial class FarmRoom
         // (the painted bricks' shape: the library's brick with the most pixels a cube's width across -- a whole cube, its top and sides)
         GphImage? cube = null;
         var seen = new HashSet<int>();
-        for (var b = 1; b <= GridPaint.BlockCount(library); b++)
-            foreach (var e in GridPaint.Entries(library, b))
+        for (var b = 1; b <= GridPaint.BlockCount(mineLibrary); b++)
+            foreach (var e in GridPaint.Entries(mineLibrary, b))
                 if (seen.Add(e.Brick) && Brick(e.Brick) is { Length: >= 4 } bytes && GphImage.Decode(bytes) is { Width: 48 } image &&
                     (cube is null || image.Opaque.Count(o => o) > cube.Opaque.Count(o => o)))
                     cube = image;
         if (cube is null) { log.Add("The farm left out: the mine's library has no brick a cube's shape"); return log; }
-        var sound = GridPaint.Entries(library, FloorBlock).FirstOrDefault().Sound;
-        var painted = new Dictionary<string, int>();
-        // (a block of one cell, its brick painted whole; the same painting asked for again, the same block)
-        int Painted(string key, Func<ArcadeCarpet.BrickFace, float, float, byte> colour)
-        {
-            if (painted.TryGetValue(key, out var have)) return have;
-            var number = GridPaint.BlockCount(library) + 1;
-            library = GridPaint.AppendBlock(library, 1, 1, 1, AddBrick(Citadel.CitadelMuseum.EncodeBrick(ArcadeCarpet.PaintBrick(cube, colour))), 1, sound);
-            return painted[key] = number;
-        }
+        var sound = GridPaint.Entries(mineLibrary, FloorBlock).FirstOrDefault().Sound;
+        var bricks = new Dictionary<string, int>();
         var grids = new Dictionary<Level, byte[]>();
+        var libraries = new Dictionary<Level, byte[]>();
+        var paintedCount = 0;
         foreach (var l in Levels)
         {
-            var (grid, note) = LayFloor(l, mine, raw, shape, Painted);
+            var library = Array.Empty<byte>();
+            var mineMap = new Dictionary<int, int>();
+            var painted = new Dictionary<string, int>();
+            int Add(byte[] entry)
+            {
+                if (LibraryCount(library) >= 255) throw new InvalidDataException($"The farm's {NameOf(l)}: its library is full (255 blocks): fewer grounds or shades");
+                library = AppendEntry(library, entry);
+                return LibraryCount(library);
+            }
+            // (a block of one cell, its brick painted whole; the same painting asked for again, the same block)
+            int Painted(string key, Func<ArcadeCarpet.BrickFace, float, float, byte> colour)
+            {
+                if (painted.TryGetValue(key, out var have)) return have;
+                if (!bricks.TryGetValue(key, out var brick)) bricks[key] = brick = AddBrick(Citadel.CitadelMuseum.EncodeBrick(ArcadeCarpet.PaintBrick(cube, colour)));
+                return painted[key] = Add(PaintedEntry(brick, sound));
+            }
+            // (a block of the mine's, copied into the floor's library the first time a wall wants it)
+            int Mine(int block) => block == 0 ? 0 : mineMap.TryGetValue(block, out var have) ? have : mineMap[block] = Add(EntryOf(mineLibrary, block));
+            var (grid, note) = LayFloor(l, mine, raw, shape, Painted, Mine);
             grids[l] = grid;
-            log.Add(note);
+            libraries[l] = library;
+            paintedCount += painted.Count;
+            log.Add($"{note}; its library {LibraryCount(library)} blocks ({mineMap.Count} of the mine's, {painted.Count} painted)");
         }
-        bkg.SetStored(header.Bll + libraryNumber, library);
-        if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
+        for (var k = 0; k < Levels.Length; k++)
+        {
+            var library = libraries[Levels[k]];
+            bkg.SetStored(header.Bll + firstLibrary + k, library);
+            if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
+        }
 
         // ---- the scenes: the mine's header (its light, its music) each; the people's lines into the Francos' text file once
         var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines, log, "The farm's people's");
@@ -218,7 +238,8 @@ internal static partial class FarmRoom
             var gridNumber = header.Grm - header.Gri;
             if (gridNumber > 255) { log.Add("The farm left out: LBA_BKG.HQR has 256 grids already"); return log; }
             var grid = grids[l];
-            grid[0] = (byte)libraryNumber;
+            var library = libraries[l];
+            grid[0] = (byte)(firstLibrary + Array.IndexOf(Levels, l));
             bkg.InsertAt(header.Grm, grid);
             header.Grm += 1; header.Bll += 1; header.Brk += 1;
             if (header.MaxGri < (uint)grid.Length) header.MaxGri = (uint)grid.Length;
@@ -245,13 +266,14 @@ internal static partial class FarmRoom
             { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, records[l].Length); scenes.SetStored(0, size); }
         }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
-        log.Add($"The Francos' farm: scenes {string.Join(", ", Levels.Select(l => $"{SceneOf(l)} ({NameOf(l)}, grid {gridNumbers[l]})"))}, library {libraryNumber} " +
-                $"(the Wannies' mine's {raw[0]} and {painted.Count} painted blocks), props entity {propEntity}, ants {antEntity}, owls {owlEntity}");
+        log.Add($"The Francos' farm: scenes {string.Join(", ", Levels.Select(l => $"{SceneOf(l)} ({NameOf(l)}, grid {gridNumbers[l]})"))}, libraries {firstLibrary}-{firstLibrary + Levels.Length - 1} " +
+                $"(the Wannies' mine's {raw[0]}'s blocks its walls use and {paintedCount} painted, {bricks.Count} bricks painted), props entity {propEntity}, ants {antEntity}, owls {owlEntity}");
         return log;
     }
 
     // ---- a floor's grid: the mine's emptied, the floor's cells, its walls, its openings, its rims
-    private static (byte[] Grid, string Note) LayFloor(Level level, byte[] mine, byte[] raw, byte[] shape, Func<string, Func<ArcadeCarpet.BrickFace, float, float, byte>, int> painted)
+    private static (byte[] Grid, string Note) LayFloor(Level level, byte[] mine, byte[] raw, byte[] shape, Func<string, Func<ArcadeCarpet.BrickFace, float, float, byte>, int> painted,
+        Func<int, int> mineBlock)
     {
         int At(int x, int y, int z) => ((z * Size + x) * Height + y) * 2;
         var room = new byte[mine.Length];
@@ -301,7 +323,7 @@ internal static partial class FarmRoom
         var walls = 0;
         void Stack(int x, int z, List<(int Y, int Block, int Pos)> column)
         {
-            foreach (var (y, block, pos) in column) if (y > FloorLayer || block == 0) Put(x, y, z, block, pos);
+            foreach (var (y, block, pos) in column) if (y > FloorLayer || block == 0) Put(x, y, z, mineBlock(block), pos);
             // (and solid up to the walls' top wherever the rock stops short: nobody climbs over)
             for (var y = FloorLayer + 1; y <= TopLayer; y++) if (room[At(x, y, z)] == 0 && room[At(x, y, z) + 1] == 0) Solid(x, y, z);
             walls++;
@@ -313,13 +335,18 @@ internal static partial class FarmRoom
             Stack(x, RoomZ0 - 1, Column(EwX + Mod(x, EwRepeat), EwZ, FloorLayer - EwFloor));
         }
         for (var z = RoomZ0; z <= RoomZ1 + 1; z++) Stack(RoomX0 - 1, z, Column(NsX, NsZ + Mod(z, NsRepeat), FloorLayer - NsFloor));
-        // the openings' cells: their floor the concrete, their sides the rock; solid over their lintels
-        foreach (var x in gaps)
-        {
-            var (key, paint) = Paint(new Cell(Ground.Concrete), x & 1, 1, 0, -1);
-            Put(x, FloorLayer, RoomZ0 - 1, painted(key, paint), 0);
-            for (var y = FloorLayer + 9; y <= TopLayer; y++) Solid(x, y, RoomZ0 - 1);
-        }
+        // the openings' cells: their floor the concrete (none in a stairway down's: its steps go down into the dark there), their sides the
+        // rock; solid over their lintels
+        foreach (var (what, cellX, _) in OpeningsOf(level))
+            for (var x = cellX; x <= cellX + 1; x++)
+            {
+                if (what != Opening.StairsDown)
+                {
+                    var (key, paint) = Paint(new Cell(Ground.Concrete), x & 1, 1, 0, -1);
+                    Put(x, FloorLayer, RoomZ0 - 1, painted(key, paint), 0);
+                }
+                for (var y = FloorLayer + 9; y <= TopLayer; y++) Solid(x, y, RoomZ0 - 1);
+            }
         // the rims, south and east: rock-painted bricks from under the floor to a layer over it, solid above them to the walls' top
         var rims = 0;
         void RimColumn(int x, int z, bool south, bool east)
@@ -336,7 +363,7 @@ internal static partial class FarmRoom
         for (var z = 0; z < Size; z++)
             for (var x = 0; x < Size; x++)
                 for (var y = 0; y < Height; y++)
-                    if (room[At(x, y, z)] != mine[At(x, y, z)] || room[At(x, y, z) + 1] != mine[At(x, y, z) + 1])
+                    if (room[At(x, y, z)] != mine[At(x, y, z)] || room[At(x, y, z) + 1] != mine[At(x, y, z) + 1] || room[At(x, y, z)] != 0)
                         edits.Add(new Lba1GridCell(x, y, z, room[At(x, y, z)], room[At(x, y, z) + 1]));
         var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(shape, edits));
         return (grid, $"The farm's {NameOf(level)}: {floorCells} cells of floor, {walls} wall columns, {rims} rim columns, {edits.Count} cells");
@@ -378,9 +405,10 @@ internal static partial class FarmRoom
             var (ax, az) = StairsArrival(cellX);
             model.Zones.Add(new SceneZoneModel
             {
-                Type = 0, Num = SceneOf(to!.Value), X0 = mid - 512, X1 = mid + 511, Z0 = NorthFace - 512, Z1 = NorthFace - 1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+                // (from well under the floor: a stairway down's gap has no floor, and he may have begun to drop into it)
+                Type = 0, Num = SceneOf(to!.Value), X0 = mid - 512, X1 = mid + 511, Z0 = NorthFace - 512, Z1 = NorthFace - 1, Y0 = FloorY - StairsZoneDepth, Y1 = FloorY + 1500,
                 // (he enters the zone at its south edge, his offset (dx, ~500): turned half round it comes out (-dx, -500))
-                Info = new[] { ax + 511, FloorY - 100, az + 500, 2, 0, 0, 0, 1 },
+                Info = new[] { ax + 511, FloorY - StairsZoneDepth, az + 500, 2, 0, 0, 0, 1 },
             });
         }
 
@@ -436,6 +464,28 @@ internal static partial class FarmRoom
         if (!result.Ok) { log.AddRange(result.Errors.Select(e => $"The farm left out: its {NameOf(level)}: {e}")); return null; }
         log.Add($"The farm's {NameOf(level)}: scene {SceneOf(level)}, {placed.Count} things placed, {people} people, {model.Actors.Count} actors");
         return result.Record!;
+    }
+
+    // ---- block libraries: a table of offsets (a uint a block), each block's entry its size (dx, dy, dz) and per cell its shape, sound and
+    // brick + 1 (GridPaint)
+    private static int LibraryCount(byte[] library) => library.Length < 4 ? 0 : (int)(BinaryPrimitives.ReadUInt32LittleEndian(library) / 4);
+    private static byte[] EntryOf(byte[] library, int block)
+    {
+        var at = (int)BinaryPrimitives.ReadUInt32LittleEndian(library.AsSpan((block - 1) * 4));
+        var length = 3 + library[at] * library[at + 1] * library[at + 2] * 4;
+        return library.AsSpan(at, length).ToArray();
+    }
+    private static byte[] PaintedEntry(int brick, int sound) => new byte[] { 1, 1, 1, 1, (byte)sound, (byte)((brick + 1) & 255), (byte)((brick + 1) >> 8) };
+    private static byte[] AppendEntry(byte[] library, byte[] entry)
+    {
+        var count = LibraryCount(library);
+        var body = library.AsSpan(count * 4).ToArray();
+        var result = new byte[(count + 1) * 4 + body.Length + entry.Length];
+        for (var i = 0; i < count; i++) BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(i * 4), BinaryPrimitives.ReadUInt32LittleEndian(library.AsSpan(i * 4)) + 4);
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(count * 4), (uint)((count + 1) * 4 + body.Length));
+        body.CopyTo(result, (count + 1) * 4);
+        entry.CopyTo(result, (count + 1) * 4 + body.Length);
+        return result;
     }
 
     // the mine's stretches the walls are copied from (FrancoTunnels': the north arm's west wall, its rows' repeat and floor layer; the east

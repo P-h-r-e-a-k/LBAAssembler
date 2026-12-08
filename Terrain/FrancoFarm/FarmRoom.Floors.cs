@@ -45,7 +45,7 @@ internal static partial class FarmRoom
         return cell with { Rise = rise };
     }
 
-    private static IEnumerable<Glow> GlowsOf(Level level) => LiftGlows(level).Concat(level switch { Level.Grow => GrowGlows, Level.Owls => OwlGlows, _ => AntGlows });
+    private static IEnumerable<Glow> GlowsOf(Level level) => DoorwayGlows(level).Concat(LiftGlows(level)).Concat(level switch { Level.Grow => GrowGlows, Level.Owls => OwlGlows, _ => AntGlows });
 
     // Each cell's shade in ramp steps (-2 to 2): a step under the ground's own colours, the glows' pools over it, darker along the back
     // walls
@@ -73,18 +73,18 @@ internal static partial class FarmRoom
     private static byte Step(int colour, int steps) => (byte)(colour / 16 * 16 + Math.Clamp(colour % 16 + steps, 1, 15));
 
     // A cell's brick: its key (the same painting, the same block) and its painting. `down` 0 the cell's top brick (its top its ground's,
-    // its sides its side's), more the bricks under it (all side); `shade` the cell's light in steps (quartered; the fraction dithered)
+    // its sides its side's), more the bricks under it (all side); `shade` the cell's light in steps (in half steps; a half dithered)
     private static (string Key, Func<ArcadeCarpet.BrickFace, float, float, byte> Paint) Paint(Cell cell, int px, int pz, int down, float shade)
     {
-        var q = (int)MathF.Round(shade * 4);
+        var q = (int)MathF.Round(shade * 2);
         var side = cell.Side ?? cell.Top;
         var key = down == 0 ? $"{cell.Top}/{side}{px}{pz}q{q}" : $"{side}{px}{pz}d{Math.Min(down, 2)}q{q}";
-        int whole = (int)MathF.Floor(q / 4f), frac = q - whole * 4;
+        int whole = (int)MathF.Floor(q / 2f), frac = q - whole * 2;
         return (key, (face, a, b) =>
         {
             // (the step: the whole part, one more where the Bayer pattern's threshold is under the fraction)
             var i = ((int)b & 3) * 4 + ((int)a & 3);
-            var steps = whole + (Bayer[i] < frac * 4 ? 1 : 0);
+            var steps = whole + (Bayer[i] < frac * 8 ? 1 : 0);
             if (face == Top && down == 0) return Step(TopOf(cell.Top, a, b, px, pz), steps);
             // (the sides: the south face lit, the east in shade; deeper bricks darker; a raised cell's top edge a lit lip)
             var c = SideOf(side, face, a, b, px, pz, down);
