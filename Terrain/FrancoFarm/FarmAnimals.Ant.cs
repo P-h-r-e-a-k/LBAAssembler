@@ -57,7 +57,7 @@ internal static class DairyAnt
     // Its bell's clank (SAMPLES.HQR, made by InstallAnt): the parlour's ants ring it on Action
     public static int AntBellSample { get; private set; } = -1;
 
-    // ---- the body (2026-12-09, the farm in three floors: remodelled for the user's "very flat" -- lit strongly (light 0.9-1.0 from a low
+    // ---- the body (2026-12-08, the farm in three floors: remodelled for the user's "very flat" -- lit strongly (light 0.9-1.0 from a low
     // step of each ramp, so a face turned to the light and one turned away differ by eight steps or so), the legs jointed tubes -- a coxa's
     // knob, the femur, the knee's knob, the tibia, the tarsus's two segments to the claw -- where they were single tapered tubes)
     private static readonly Finish Chitin = new(1 * 16 + 2, 1f), LegChitin = new(1 * 16 + 1, 1f), Joint = new(1 * 16 + 3, 0.95f), Face = new(1 * 16 + 3, 1f),

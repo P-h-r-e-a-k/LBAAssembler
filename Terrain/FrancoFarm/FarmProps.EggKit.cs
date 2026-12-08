@@ -6,7 +6,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // The owl floor's modelling kit (FarmProps.Eggs, FarmProps.Owls*, FarmAnimals.Owl): HotelKit's shapes on any bone of a body, plates of any
 // convex outline with bevelled faces, cogs, rivets and bolts, bevelled beams, glowing bulbs, tubes, and the mechanical eggs themselves.
 // Hard faces have corners of their own (lit as the plane they are, their edges showing); round things share their points round them (the
-// user, 2026-11-23: "make sure you use lots of normals to give the models a 3D look so they don't look flat"; 2026-12-09: "The whole scene
+// user, 2026-11-23: "make sure you use lots of normals to give the models a 3D look so they don't look flat"; 2026-12-08: "The whole scene
 // seems very flat, most of the models seem very flat").
 internal static class EggKit
 {

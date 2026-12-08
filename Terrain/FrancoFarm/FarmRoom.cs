@@ -11,7 +11,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 
 // The Francos' underground farm (the user, 2026-12-08: "a new underground location for the island of the franco's ... a large farm area
 // complete with milking parlour, instead of cows however let's milk ants ... some crops growing under artificial lights ... an egg laying area
-// using '375: Mechanic owl' ... mechanical eggs"; 2026-12-09: "Let's remake the farm with 3 different floors, each floor around the curent
+// using '375: Mechanic owl' ... mechanical eggs"; 2026-12-08: "Let's remake the farm with 3 different floors, each floor around the curent
 // size. Let's also add in an elevator perhaps similar to the one in the wannies mines ... that carries the manure from the animals back up to
 // the top room where it's used to help fertilise the hydroponics"). Three caverns one over another, each a scene of its own:
 //   - the grow floor (Level.Grow, scene Scene), the top: the farm's door from the Francos' tunnels (FrancoTunnels, scene 394; FarmLinks) in

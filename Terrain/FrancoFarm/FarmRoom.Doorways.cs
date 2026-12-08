@@ -29,8 +29,4 @@ internal static partial class FarmRoom
 
     // the doorways' lamps' pools of light, in front of each
     private static IEnumerable<Glow> DoorwayGlows(Level level) => OpeningsOf(level).Select(o => new Glow(MidOf(o.CellX), NorthFace + 300, 1700, 2.2f));
-
-    // (the one-floor farm's sections, 2026-12-08: the floors' files place by them until each is laid out anew on its own floor)
-    public static readonly Area HenHouse = new(6, 20, 10, 39), Aisle = new(21, 26, 10, 39), Parlour = new(27, 40, 10, 39), GrowRoom = new(41, 53, 10, 39),
-        Yard = new(6, 53, 40, 45);
 }

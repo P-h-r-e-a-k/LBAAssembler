@@ -4,7 +4,7 @@ using LbaBodyStudio;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
-// The ant floor's modelling kit (its bodies: FarmProps.Parlour.cs, FarmProps.Ants*.cs). The user, 2026-12-09: "The whole scene seems very
+// The ant floor's modelling kit (its bodies: FarmProps.Parlour.cs, FarmProps.Ants*.cs). The user, 2026-12-08: "The whole scene seems very
 // flat, most of the models seem very flat" -- so every body here is built to read solid from the room's camera (south-east, 30 degrees down):
 //   - hard things (boxes, boards, bars) with every face its own corners and their edges chamfered (BevelBox, Bar): each face lit as the
 //     plane it is, a bevel between catching the light;

@@ -6,7 +6,7 @@ using static LBAAssembler.Terrain.FrancoFarm.EggKit;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
-// The owl floor's layers (the user, 2026-12-09: "I like the mechanical chicken model, but I asked you to use the mechanical owls that alraedy
+// The owl floor's layers (the user, 2026-12-08: "I like the mechanical chicken model, but I asked you to use the mechanical owls that alraedy
 // existed in-game to produce the mechanical eggs"): the game's own mechanic owl (BODY.HQR 375, as the Francos' platform's owl, entity 262, is)
 // on an entity of the farm's own -- never 262 itself, the platform's owl walks on it. Its records are the owl's (its idle: the key turning,
 // the wings flapping open, the eyes rolling; its walk, its turns, its spin when hit), its body 0 the owl's own body, and more of its own:

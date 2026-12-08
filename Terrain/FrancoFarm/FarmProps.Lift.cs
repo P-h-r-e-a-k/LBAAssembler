@@ -3,7 +3,7 @@ using LbaBodyStudio;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
-// The manure lift's bodies (30-39; FarmRoom.Lift.cs places them) -- the user, 2026-12-09: "an elevator perhaps similar to the one in the
+// The manure lift's bodies (30-39; FarmRoom.Lift.cs places them) -- the user, 2026-12-08: "an elevator perhaps similar to the one in the
 // wannies mines (122: Wannies Island, the mine, 1st room (room #72)) that carries the manure from the animals back up to the top room where
 // it's used to help fertilise the hydroponics". The mine's is a paternoster: two dark steel towers, a spoked wheel at each one's top, the
 // chain over them, platforms going up one side and coming down the other. The farm's is its cousin for muck: a pivoted-bucket elevator,

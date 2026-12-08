@@ -5,7 +5,7 @@ using static LBAAssembler.Terrain.FrancoFarm.EggKit;
 namespace LBAAssembler.Terrain.FrancoFarm;
 
 // The owl floor's bodies (120-159, 240-254: FarmRoom.Owls places them): the egg-laying house of the game's own mechanic owls (the user,
-// 2026-12-09: "I like the mechanical chicken model, but I asked you to use the mechanical owls that already existed in-game to produce the
+// 2026-12-08: "I like the mechanical chicken model, but I asked you to use the mechanical owls that already existed in-game to produce the
 // mechanical eggs"; the owls themselves, and the bodies with the owl in them, FarmAnimals.Owl). A real laying house, made in clockwork:
 // what a commercial one holds -- banks of roll-away nests in tiers, curtained to keep them dark, the eggs rolling out of the owl's reach
 // into a gutter and onto the egg belt along their foot, the belt carrying them to the egg room (a candling booth, a grader sorting them by

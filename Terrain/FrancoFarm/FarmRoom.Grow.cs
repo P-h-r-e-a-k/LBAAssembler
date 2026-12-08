@@ -1,7 +1,7 @@
 namespace LBAAssembler.Terrain.FrancoFarm;
 
 // The grow floor (Level.Grow, scene 399, the top): the farm's hydroponics under their lamps, and the fertiliser plant at the manure lift's
-// head (the user, 2026-12-09: the lift "carries the manure from the animals back up to the top room where it's used to help fertilise the
+// head (the user, 2026-12-08: the lift "carries the manure from the animals back up to the top room where it's used to help fertilise the
 // hydroponics"). Laid out on the whole room (cells x 6-53, z 10-45); its bodies FarmProps.Crops* and FarmProps.Grow*.
 // The fertiliser plant, round the lift's corner (LiftArea, x 6-13, z 10-15) in the order the muck goes (what a manure-to-nutrient plant
 // has: a receiving hopper, an in-vessel composting drum with its exhaust to a biofilter, a bucket elevator and conveyor, aerated compost-tea

@@ -4,7 +4,7 @@ using static LBAAssembler.Terrain.FrancoFarm.FarmRoom;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
-// The fertiliser plant at the manure lift's head (FarmRoom.Grow.cs says where; the user, 2026-12-09: the lift "carries the manure from the
+// The fertiliser plant at the manure lift's head (FarmRoom.Grow.cs says where; the user, 2026-12-08: the lift "carries the manure from the
 // animals back up to the top room where it's used to help fertilise the hydroponics"). What a real manure-to-nutrient line has, in the order
 // the muck goes: a receiving hopper with a grizzly grate and a rotary valve, an inclined screw conveyor, an in-vessel composting drum turning
 // on trunnion rollers (riding tyres, a girth gear and its chain drive, inspection hatches, an exhaust duct to the biofilter), a bucket

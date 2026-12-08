@@ -3,7 +3,7 @@ using LbaBodyStudio;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
-// The grow floor's solid kit (2026-12-09, the user on the first farm: "The whole scene seems very flat, most of the models seem very flat, I
+// The grow floor's solid kit (2026-12-08, the user on the first farm: "The whole scene seems very flat, most of the models seem very flat, I
 // know previously this was due to a lack of normals in the models"). What makes a body read solid in the engine's light, learned the hard way:
 //   - hard things are boxes and bars whose every face has corners of its own (HotelKit.BevelBox, GrowBeam): each face is lit as the plane it
 //     is, its edges and bevels catching the light between -- never eight shared corners (every face then shades alike);

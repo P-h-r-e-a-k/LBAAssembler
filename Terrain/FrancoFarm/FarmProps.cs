@@ -5,7 +5,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // The Francos' underground farm's own bodies (the user, 2026-12-08: "We need to create a new underground location for the island of the
 // franco's. The new location is going to be a large farm area complete with milking parlour, instead of cows however let's milk ants loosely
 // based on this NPC '257: Ant guy with backpack on Zeelich' ... some crops growing under artificial lights ... an egg laying area using '375:
-// Mechanic owl' as inspiration in place of hens. This NPC is mechanical so let's have it produce mechanical eggs"; 2026-12-09: three floors
+// Mechanic owl' as inspiration in place of hens. This NPC is mechanical so let's have it produce mechanical eggs"; 2026-12-08: three floors
 // and a manure lift). FarmRoom builds the floors. Each body stands on the floor at its origin, its front towards +z (an actor's beta 0 looks
 // along +z); a wall piece's back on z 0. On an entity of the farm's own (CitadelProps.InstallOwn). The families, each in files and ranges
 // of numbers of their own (properties, not fields: a partial class's static fields across files start in no set order; generics are a
