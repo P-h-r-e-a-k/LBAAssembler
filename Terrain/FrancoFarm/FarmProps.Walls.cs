@@ -31,8 +31,10 @@ internal static partial class FarmProps
     };
     private static short[]? WallBox(int generic) => generic switch
     {
-        // (the door: only its posts stop a walker -- a box over the frame's top, out of anyone's way; the leaves lie flat on the rock)
-        FarmDoor or DoorLeaves or StairsDownToOwls or StairsUpToGrow or StairsDownToAnts or StairsUpToOwls or StairPassageDown or StairPassageUp => new short[] { -1, 2400, -1, 1, 2440, 1 },
+        // (the doorways: a box nobody touches, on the floor behind the wall's face, past the doorway's zone -- so it sorts behind anyone in
+        // the room: drawn into the background as these are, a box over the frame's top sorted them in front of Twinsen arriving at the
+        // doorway, and the full redraw's copy of the backdrop into the background took his legs with it, left standing at the jamb)
+        FarmDoor or DoorLeaves or StairsDownToOwls or StairsUpToGrow or StairsDownToAnts or StairsUpToOwls or StairPassageDown or StairPassageUp => new short[] { -1, 0, -700, 1, 40, -600 },
         LampPost => new short[] { -90, 0, -90, 90, 2900, 90 },
         Signpost => new short[] { -90, 0, -90, 90, 2300, 90 },
         _ => null,
