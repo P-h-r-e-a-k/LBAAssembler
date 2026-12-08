@@ -98,7 +98,7 @@ internal static partial class FarmRoom
         new(FarmLine.Fertiliser, Level.Grow, 189, 0, FertiliserSpot.X, FertiliserSpot.Z, FertiliserSpot.Beta),
         new(FarmLine.EggCollector, Level.Owls, 126, 0, EggCollectorSpot.X, EggCollectorSpot.Z, EggCollectorSpot.Beta),
         new(FarmLine.Mechanic, Level.Owls, 203, 149, MechanicSpot.X, MechanicSpot.Z, MechanicSpot.Beta),
-        new(FarmLine.Milker, Level.Ants, 163, 0, MilkerSpot.X, MilkerSpot.Z, MilkerSpot.Beta),
+        new(FarmLine.Milker, Level.Ants, 163, 0, MilkerSpot.X, MilkerSpot.Z, MilkerSpot.Beta, Y: MilkerY),
         new(FarmLine.Mucker, Level.Ants, 131, 0, MuckerSpot.X, MuckerSpot.Z, MuckerSpot.Beta),
     };
 
