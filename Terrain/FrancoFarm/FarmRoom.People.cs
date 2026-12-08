@@ -93,7 +93,7 @@ internal static partial class FarmRoom
     // fields of other files, a partial class's static fields across files start in no set order)
     public static Person[] Cast => new Person[]
     {
-        new(FarmLine.Manager, Level.Grow, 194, 0, DoorX - 700, NorthFace + 1900, 1536),
+        new(FarmLine.Manager, Level.Grow, 194, 0, DoorX - 1000, NorthFace + 1900, 1536),
         new(FarmLine.Gardener, Level.Grow, 127, 0, GardenerSpot.X, GardenerSpot.Z, GardenerSpot.Beta),
         new(FarmLine.Fertiliser, Level.Grow, 189, 0, FertiliserSpot.X, FertiliserSpot.Z, FertiliserSpot.Beta),
         new(FarmLine.EggCollector, Level.Owls, 126, 0, EggCollectorSpot.X, EggCollectorSpot.Z, EggCollectorSpot.Beta),
