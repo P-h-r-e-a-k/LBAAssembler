@@ -29,7 +29,7 @@ internal static partial class FarmAnimals
 // (the ant's own: kept out of FarmAnimals, whose other half -- the hens -- is another file's)
 internal static class DairyAnt
 {
-    public const int AntPlain = 0, AntMilked = 1;
+    public const int AntPlain = 0, AntMilked = 1, AntResting = 2;
     public const int AntStand = 0, AntWalk = 1, AntChew = 700, AntRing = 701;
     // (bones)
     private const int Thorax = 0, Head = 1, LScape = 2, LFlag = 3, RScape = 4, RFlag = 5, LMandible = 6, RMandible = 7, Gaster = 8, Bell = 21, AntBones = 22;
@@ -42,6 +42,10 @@ internal static class DairyAnt
     private const float AntScale = 0.9f;
     // its box (the room's axes: square, the same at any turn -- it is placed at angles)
     public static readonly short[] AntBox = { -480, 0, -480, 480, 780, 480 };
+    // (lying down, its legs folded under it: lower)
+    public static readonly short[] RestingBox = { -480, 0, -480, 480, 620, 480 };
+    // how far a resting ant's body is let down onto its folded legs (as built: before AntScale)
+    private const float RestDrop = 150;
     // (an animated body's header: the errands' and the salesman's donor)
     private const int AntHeaderDonor = 30;
 
@@ -53,39 +57,45 @@ internal static class DairyAnt
     // Its bell's clank (SAMPLES.HQR, made by InstallAnt): the parlour's ants ring it on Action
     public static int AntBellSample { get; private set; } = -1;
 
-    // ---- the body
-    private static readonly Finish Chitin = new(18, 0.62f), LegChitin = new(17, 0.6f), Face = new(19, 0.6f), Eye = new(48, 0.4f), Membrane = new(37, 0.72f),
-        Plate = new(18, 0.6f), Teat = new(85, 0.6f), Collar = new(66, 0.6f), Brass = new(99, 0.85f), Steel = new(53, 0.9f), Rubber = new(49, 0.5f);
+    // ---- the body (2026-12-09, the farm in three floors: remodelled for the user's "very flat" -- lit strongly (light 0.9-1.0 from a low
+    // step of each ramp, so a face turned to the light and one turned away differ by eight steps or so), the legs jointed tubes -- a coxa's
+    // knob, the femur, the knee's knob, the tibia, the tarsus's two segments to the claw -- where they were single tapered tubes)
+    private static readonly Finish Chitin = new(1 * 16 + 2, 1f), LegChitin = new(1 * 16 + 1, 1f), Joint = new(1 * 16 + 3, 0.95f), Face = new(1 * 16 + 3, 1f),
+        Eye = new(3 * 16 + 0, 0.6f), Membrane = new(2 * 16 + 4, 1f), Plate = new(1 * 16 + 1, 1f), Teat = new(5 * 16 + 4, 1f), Collar = new(4 * 16 + 3, 1f),
+        Brass = new(6 * 16 + 3, 1f), Steel = new(3 * 16 + 4, 1f), Rubber = new(3 * 16 + 1, 0.8f);
     private const int Glint = 15 * 16 + 12;
     // the head (and its eyes, mandibles and antennae) and the bell, each a size up from its first measure about where it hangs on
     private const float HeadSize = 1.15f, BellSize = 1.5f;
 
-    public static Body BuildAnt(byte[] header, bool milked)
+    public static Body BuildAnt(byte[] header, bool milked) => BuildAnt(header, milked ? AntMilked : AntPlain);
+
+    public static Body BuildAnt(byte[] header, int which)
     {
-        var m = new CarMesh(milked ? "a dairy ant being milked" : "a dairy ant", AntParents) { Limit = 1100 };
+        var milked = which == AntMilked;
+        var resting = which == AntResting;
+        var m = new CarMesh(milked ? "a dairy ant being milked" : resting ? "a dairy ant lying down" : "a dairy ant", AntParents) { Limit = 1100 };
         var X = Vector3.UnitX; var Y = Vector3.UnitY; var Z = Vector3.UnitZ;
 
-        // ---- the thorax (bone 0): a hump behind the neck, a waist, the propodeum's slope down to the petiole -- rings along z, shared
+        // ---- the thorax (bone 0): a hump behind the neck, a waist, the propodeum's slope down to the petiole -- rings along z, shared; the
+        // waist's band a step darker (where the pronotum meets the mesonotum)
         var thorax = new (float Z, float Y, float W, float H)[]
         {
-            (-110, 445, 50, 45), (-70, 460, 115, 105), (20, 478, 158, 132), (110, 462, 146, 106), (200, 470, 178, 128), (300, 485, 182, 132), (380, 485, 138, 105), (430, 485, 72, 62),
+            (-110, 445, 50, 45), (-70, 460, 115, 105), (20, 478, 158, 132), (110, 462, 140, 102), (200, 470, 178, 128), (300, 485, 182, 132), (380, 485, 138, 105), (430, 485, 72, 62),
         };
         m.Light = Chitin.Light;
-        var rings = thorax.Select(t => m.Loop(Thorax, new Vector3(0, t.Y, t.Z), X * t.W, Y * t.H, 10, 0.5f)).ToArray();
+        var rings = thorax.Select(t => m.Loop(Thorax, new Vector3(0, t.Y, t.Z), X * t.W, Y * t.H, 8, 0.5f)).ToArray();
         for (var k = 0; k + 1 < rings.Length; k++)
             m.Skin(rings[k], rings[k + 1], _ => k == 2 ? Chitin.Colour - 1 : Chitin.Colour, new Vector3(0, (thorax[k].Y + thorax[k + 1].Y) / 2, (thorax[k].Z + thorax[k + 1].Z) / 2));
         m.Cap(rings[0], m.P(Thorax, new Vector3(0, 445, -132)), Chitin.Colour, new Vector3(0, 450, -80));
         m.Cap(rings[^1], m.P(Thorax, new Vector3(0, 487, 450)), Chitin.Colour, new Vector3(0, 485, 400));
         // the petiole's node, up between the thorax and the gaster
-        Ellipsoid(m, Thorax, new Vector3(0, 492, -160), X * 58, Y * 82, Z * 42, 6, 3, _ => Chitin.Colour, Chitin.Light);
-        // the collar round the neck (red leather, an edge folded in at its front) and its buckle on top
+        Ellipsoid(m, Thorax, new Vector3(0, 492, -160), X * 58, Y * 82, Z * 42, 6, 3, _ => Joint.Colour, Joint.Light);
+        // the collar round the neck (red leather, its front edge folded in)
         m.Light = Collar.Light;
-        var collar = new[] { (385f, 150f, 118f), (406f, 158f, 125f), (427f, 142f, 112f), (427f, 78f, 68f) }
-            .Select(c => m.Loop(Thorax, new Vector3(0, 485, c.Item1), X * c.Item2, Y * c.Item3, 10, 0.5f)).ToArray();
+        var collar = new[] { (385f, 150f, 118f), (408f, 158f, 125f), (430f, 104f, 88f) }
+            .Select(c => m.Loop(Thorax, new Vector3(0, 485, c.Item1), X * c.Item2, Y * c.Item3, 8, 0.5f)).ToArray();
         m.Skin(collar[0], collar[1], _ => Collar.Colour, new Vector3(0, 485, 400));
-        m.Skin(collar[1], collar[2], _ => Collar.Colour, new Vector3(0, 485, 410));
-        m.Skin(collar[2], collar[3], _ => Collar.Colour - 1, new Vector3(0, 485, 380));
-        HardOn(m, Thorax, new Vector3(0, 485 + 126, 406), new Vector3(46, 12, 36), Brass);
+        m.Skin(collar[1], collar[2], _ => Collar.Colour - 1, new Vector3(0, 485, 380));
 
         // ---- the head (bone 1), on the neck: round, its face (the clypeus) paler, two big dark eyes with a glint, its mouth parts (made
         // to an ant's measure, then the head and all on it a size up about the neck: at the parlour's distance it reads as the ant's face)
@@ -113,8 +123,8 @@ internal static class DairyAnt
         foreach (var (bone, s) in new[] { (LMandible, -1f), (RMandible, 1f) })
         {
             m.Pivot(bone, m.P(Head, new Vector3(s * 62, 448, 712)));
-            Tube(m, bone, new[] { new Vector3(s * 62, 448, 706), new Vector3(s * 90, 440, 772), new Vector3(s * 72, 432, 834), new Vector3(s * 32, 428, 866) },
-                new[] { 30f, 25f, 17f, 9f }, 5, k => k == 2 ? 16 : 17, 0.6f, start: 0, end: 12);
+            Tube(m, bone, new[] { new Vector3(s * 62, 448, 706), new Vector3(s * 92, 438, 790), new Vector3(s * 36, 428, 862) },
+                new[] { 30f, 22f, 10f }, 5, k => k == 1 ? Joint.Colour : LegChitin.Colour, Joint.Light, start: 0, end: 12);
         }
         // the antennae (bones 2-5): the scape up and out from the face to the elbow, the flagellum on forward to its club; a red tag on the right's
         foreach (var (scape, flag, s) in new[] { (LScape, LFlag, -1f), (RScape, RFlag, 1f) })
@@ -122,46 +132,47 @@ internal static class DairyAnt
             var socket = new Vector3(s * 72, 628, 700);
             var elbow = new Vector3(s * 168, 868, 660);
             m.Pivot(scape, m.P(Head, socket));
-            Tube(m, scape, new[] { socket, new Vector3(s * 120, 752, 690), elbow }, new[] { 24f, 22f, 20f }, 5, _ => LegChitin.Colour, LegChitin.Light, start: -1, end: -1);
+            Tube(m, scape, new[] { socket, new Vector3(s * 120, 752, 690), elbow }, new[] { 24f, 21f, 22f }, 5, _ => LegChitin.Colour, LegChitin.Light, start: -1, end: -1);
             m.Pivot(flag, m.P(scape, elbow));
             var tip = new Vector3(s * 282, 1004, 884);
-            Tube(m, flag, new[] { elbow, new Vector3(s * 214, 936, 722), new Vector3(s * 254, 986, 802), tip }, new[] { 20f, 17f, 15f, 14f }, 5, _ => LegChitin.Colour, LegChitin.Light, start: 10, end: -1);
+            Tube(m, flag, new[] { elbow, new Vector3(s * 214, 936, 722), new Vector3(s * 254, 986, 802), tip }, new[] { 22f, 16f, 15f, 14f }, 5, k => k == 0 ? Joint.Colour : LegChitin.Colour, LegChitin.Light, start: 12, end: -1);
             var along = Vector3.Normalize(new Vector3(s * 0.22f, 0.1f, 1));
             var side = Vector3.Normalize(Vector3.Cross(along, Y));
-            Ellipsoid(m, flag, tip + along * 52, side * 30, Vector3.Cross(side, along) * 30, along * 66, 6, 3, _ => Chitin.Colour, Chitin.Light);
+            Ellipsoid(m, flag, tip + along * 52, side * 30, Vector3.Cross(side, along) * 30, along * 66, 5, 3, _ => Chitin.Colour, Chitin.Light);
             if (s > 0)
             {
                 // (the tag: a red card hung from the scape, facing out)
                 m.Light = Collar.Light;
-                m.Plate(scape, Collar.Colour + 1, new Vector3(136, 744, 664), new Vector3(136, 744, 716), new Vector3(150, 650, 722), new Vector3(150, 650, 660));
+                m.Plate(scape, Collar.Colour + 2, new Vector3(136, 744, 664), new Vector3(136, 744, 716), new Vector3(150, 650, 722), new Vector3(150, 650, 660));
             }
         }
         m.MoveFrom(headFrom, v => neck + (v - neck) * HeadSize);
 
-        // ---- the gaster (bone 8) on its petiole: the swollen honeypot, pale membrane between its dark plates -- the plates on its top and
-        // underneath, the membrane showing along its sides
+        // ---- the gaster (bone 8) on its petiole: the swollen honeypot, pale membrane between its dark plates -- the plates islands on its top
+        // and underneath, the membrane showing between them and along its sides
         m.Pivot(Gaster, m.P(Thorax, new Vector3(0, 470, -165)));
-        var ts = new[] { 0f, 0.05f, 0.14f, 0.24f, 0.31f, 0.37f, 0.47f, 0.58f, 0.64f, 0.74f, 0.84f, 0.90f, 0.955f };
+        var ts = new[] { 0f, 0.05f, 0.18f, 0.31f, 0.37f, 0.48f, 0.58f, 0.64f, 0.75f, 0.84f, 0.90f, 0.955f };
         bool PlateBand(float t0, float t1) => (t0 >= 0 && t1 <= 0.05f) || (t0 >= 0.31f && t1 <= 0.37f) || (t0 >= 0.58f && t1 <= 0.64f) || (t0 >= 0.84f && t1 <= 0.90f);
         Vector3 GasterAt(float t) => new(0, 505 - 50 * t, -165 - 705 * t);
         float GasterF(float t) => MathF.Max(0.22f, MathF.Pow(MathF.Sin(MathF.PI * t), 0.7f));
-        const int GN = 12;
+        const int GN = 10;
         m.Light = Membrane.Light;
-        var gr = ts.Select(t => m.Loop(Gaster, GasterAt(t), X * 365 * GasterF(t), Y * 292 * GasterF(t), GN, 0.5f)).ToArray();
+        var gr = ts.Select(t => m.Loop(Gaster, GasterAt(t), X * 365 * GasterF(t), Y * 292 * GasterF(t), GN)).ToArray();
         for (var k = 0; k + 1 < gr.Length; k++)
         {
             var plate = PlateBand(ts[k], ts[k + 1]);
-            // (panel j round from +x: 1-4 the top, 7-10 underneath)
-            m.Skin(gr[k], gr[k + 1], j => plate && (j is >= 1 and <= 4 or >= 7 and <= 10) ? Plate.Colour : plate && k == 0 ? Plate.Colour : Membrane.Colour,
+            // (panel j round from +x: 1-3 the top, 6-8 underneath)
+            m.Skin(gr[k], gr[k + 1], j => plate && (j is >= 1 and <= 3 or >= 6 and <= 8) ? Plate.Colour : plate && k == 0 ? Plate.Colour : Membrane.Colour,
                 (GasterAt(ts[k]) + GasterAt(ts[k + 1])) / 2);
         }
         m.Cap(gr[0], m.P(Gaster, GasterAt(0) + Z * 20), Plate.Colour, GasterAt(0.05f));
         m.Cap(gr[^1], m.P(Gaster, GasterAt(1)), Plate.Colour, GasterAt(0.9f));
-        // the udder under its rear, and its four teats (or the cluster's cups on them)
+        // the udder under its rear, and its four teats (or the cluster's cups on them; a resting ant's tucked under it)
         Ellipsoid(m, Gaster, new Vector3(0, 205, -600), X * 105, Y * 48, Z * 100, 8, 3, _ => Teat.Colour, Teat.Light);
         foreach (var tz in new[] { -555f, -648f })
             foreach (var tx in new[] { -54f, 54f })
             {
+                if (resting) continue;
                 if (!milked)
                 {
                     m.Light = Teat.Light;
@@ -188,24 +199,6 @@ internal static class DairyAnt
             Tube(m, Gaster, new[] { new Vector3(0, ClawY, ClawZ - 30), new Vector3(0, ClawY, ClawZ - 62) }, new[] { 12f, 12f }, 4, _ => Rubber.Colour, Rubber.Light, start: -1, end: -1);
         }
 
-        // ---- the legs (bones 9-20): the femur from its coxa under the thorax out and up to the knee, the tibia down and out to the foot on the
-        // ground, its tarsus along it to the claws
-        var coxaZ = new[] { 300f, 150f, 10f };
-        var femurZ = new[] { (380f, 450f), (160f, 170f), (-70f, -150f) };
-        var tibiaZ = new[] { (520f, 580f, 625f, 670f), (175f, 180f, 185f, 190f), (-230f, -320f, -370f, -420f) };
-        for (var leg = 0; leg < 6; leg++)
-        {
-            var s = SideOf(leg);
-            var p = leg / 2;
-            var coxa = new Vector3(s * 85, 372, coxaZ[p]);
-            var knee = new Vector3(s * 335, 600, femurZ[p].Item2);
-            m.Pivot(Femur(leg), m.P(Thorax, coxa));
-            Tube(m, Femur(leg), new[] { coxa, new Vector3(s * 215, 522, femurZ[p].Item1), knee }, new[] { 52f, 47f, 40f }, 5, _ => LegChitin.Colour, LegChitin.Light, start: 20, end: 22);
-            m.Pivot(Tibia(leg), m.P(Femur(leg), knee));
-            Tube(m, Tibia(leg), new[] { knee, new Vector3(s * 420, 360, tibiaZ[p].Item1), new Vector3(s * 505, 85, tibiaZ[p].Item2), new Vector3(s * 560, 32, tibiaZ[p].Item3), new Vector3(s * 612, 10, tibiaZ[p].Item4) },
-                new[] { 38f, 33f, 26f, 20f, 13f }, 5, k => k >= 3 ? LegChitin.Colour - 1 : LegChitin.Colour, LegChitin.Light, start: -1, end: 14);
-        }
-
         // ---- the bell (bone 21) hung from the collar's underside: a cow bell, flared, brass, its clapper in its mouth (made to a cow
         // bell's measure, then a size up about where it hangs: big enough to see swing)
         var hang = new Vector3(0, 364, 406);
@@ -221,9 +214,42 @@ internal static class DairyAnt
         Ellipsoid(m, Bell, new Vector3(0, 244, 406), X * 13, Y * 13, Z * 13, 4, 2, _ => Brass.Colour - 2, Brass.Light);
         m.MoveFrom(bellFrom, v => hang + (v - hang) * BellSize);
 
+        // (lying down: all but the legs let down onto them)
+        if (resting) m.MoveFrom(0, v => v - Y * RestDrop);
+
+        // ---- the legs (bones 9-20), jointed: the coxa's knob under the thorax and the femur out and up to the knee; the knee's knob and the
+        // tibia down to the ankle; the tarsus's two segments along the ground to the claw (a joint's swelling between them)
+        for (var leg = 0; leg < 6; leg++)
+        {
+            var s = SideOf(leg);
+            var (c, k, a, f) = LegJoints(leg, resting);
+            m.Pivot(Femur(leg), m.P(Thorax, c));
+            Tube(m, Femur(leg), new[] { c, Vector3.Lerp(c, k, 0.2f), Vector3.Lerp(c, k, 0.58f) + Y * 24, k }, new[] { 50f, 34f, 45f, 32f }, 6,
+                i => i == 0 ? Joint.Colour : LegChitin.Colour, LegChitin.Light, start: 26, end: -1);
+            m.Pivot(Tibia(leg), m.P(Femur(leg), k));
+            Tube(m, Tibia(leg), new[] { k, Vector3.Lerp(k, a, 0.14f), Vector3.Lerp(k, a, 0.55f) + X * s * 16, a }, new[] { 38f, 26f, 25f, 18f }, 6,
+                i => i == 0 ? Joint.Colour : LegChitin.Colour, LegChitin.Light, start: 30, end: 6);
+            Tube(m, Tibia(leg), new[] { a, Vector3.Lerp(a, f, 0.45f), f }, new[] { 15f, 13f, 8f }, 4, i => i == 0 ? LegChitin.Colour : LegChitin.Colour - 1, LegChitin.Light, start: -1, end: 16);
+        }
+
         m.ScaleAll(AntScale);
         try { return m.ToBody(header); }
         catch (InvalidDataException e) { throw new InvalidDataException($"{e.Message} ({m.Count} points)"); }
+    }
+
+    // A leg's joints (as built): the coxa on the thorax, the knee, the ankle, the claw's tip on the ground. Standing: the knee high out to the
+    // side, the tibia down to the ground, the tarsus along it (the front pair reaching forward, the hind back). Lying down: the body let down
+    // RestDrop onto them, each knee folded up beside the thorax, the tarsi along the ground forward, out and back.
+    private static (Vector3 Coxa, Vector3 Knee, Vector3 Ankle, Vector3 Foot) LegJoints(int leg, bool resting)
+    {
+        var s = SideOf(leg);
+        var p = leg / 2;
+        var coxaZ = new[] { 300f, 150f, 10f }[p];
+        if (!resting)
+            return (new Vector3(s * 85, 372, coxaZ), new Vector3(s * 335, 600, new[] { 450f, 170f, -150f }[p]),
+                    new Vector3(s * 505, 88, new[] { 580f, 180f, -320f }[p]), new Vector3(s * 625, 8, new[] { 690f, 195f, -440f }[p]));
+        return (new Vector3(s * 85, 372 - RestDrop, coxaZ), new Vector3(s * 280, 405, new[] { 430f, 165f, -125f }[p]),
+                new Vector3(s * 360, 62, new[] { 560f, 205f, -265f }[p]), new Vector3(s * new[] { 410f, 480f, 420f }[p], 8, new[] { 730f, 240f, -445f }[p]));
     }
 
     // An ellipsoid of rings round `pole` (its half axes a, pole, b), its points shared: smooth. colour(k): the band between ring k and k + 1
@@ -438,6 +464,7 @@ internal static class DairyAnt
         var header = Body.Read(HqrArchive.Open(bodyPath).Read(AntHeaderDonor), 2).Header;
         var plain = BuildAnt(header, false).Write();
         var milked = BuildAnt(header, true).Write();
+        var lying = BuildAnt(header, AntResting).Write();
         var table = HqrArchive.Open(ressPath).Read(44);
         var bodies = HqrArchive.Open(bodyPath);
         var bodyCount = HqrArchive.CountEntries(bodyPath);
@@ -449,9 +476,11 @@ internal static class DairyAnt
         var file = File.ReadAllBytes(bodyPath);
         file = HqrWriter.AppendEntry(file, HqrWriter.StoredEntry(plain));
         file = HqrWriter.AppendEntry(file, HqrWriter.StoredEntry(milked));
+        file = HqrWriter.AppendEntry(file, HqrWriter.StoredEntry(lying));
         File.WriteAllBytes(bodyPath, file);
         table = Citadel.CitadelProps.WithBodyBox(table, entity, AntPlain, bodyCount, AntBox);
         table = Citadel.CitadelProps.WithBodyBox(table, entity, AntMilked, bodyCount + 1, AntBox);
+        table = Citadel.CitadelProps.WithBodyBox(table, entity, AntResting, bodyCount + 2, RestingBox);
         var anims = AntAnims();
         var animIndex = HqrArchive.CountEntries(animPath);
         var animFile = File.ReadAllBytes(animPath);
@@ -464,7 +493,9 @@ internal static class DairyAnt
         HqrWriter.ReplaceInFile(ressPath, 44, table);
         NameAntBody(gameDirectory, bodyCount, "Dairy ant (the Francos' farm: a livestock ant, its honeypot gaster, red collar and cow bell)");
         NameAntBody(gameDirectory, bodyCount + 1, "Dairy ant being milked (the Francos' farm: the milking cluster on its teats)");
-        return (entity, $"the farm's dairy ants: entity {entity} (BODY.HQR {bodyCount}, {bodyCount + 1}: {Body.Read(plain, 2).Vertices.Count} and {Body.Read(milked, 2).Vertices.Count} points; " +
+        NameAntBody(gameDirectory, bodyCount + 2, "Dairy ant lying down (the Francos' farm: resting in its cubicle, its legs folded under it)");
+        return (entity, $"the farm's dairy ants: entity {entity} (BODY.HQR {bodyCount}-{bodyCount + 2}: {Body.Read(plain, 2).Vertices.Count}, {Body.Read(milked, 2).Vertices.Count} and " +
+                        $"{Body.Read(lying, 2).Vertices.Count} points, {Body.Read(plain, 2).Faces.Count}, {Body.Read(milked, 2).Faces.Count} and {Body.Read(lying, 2).Faces.Count} polygons; " +
                         $"ANIM.HQR {animIndex}-{animIndex + anims.Count - 1}: {string.Join(", ", anims.Select(x => $"{x.Name} {x.Generic}"))}); the bell SAMPLES.HQR {AntBellSample}");
     }
 
