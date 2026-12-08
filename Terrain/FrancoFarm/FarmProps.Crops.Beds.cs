@@ -104,12 +104,13 @@ internal static partial class FarmProps
             var t = Math.Clamp((y - foot) / (top - foot), 0, 1);
             return 30 + MathF.Sqrt(MathF.Sin(MathF.PI * (0.12f + 0.8f * t))) * (110 + 110 * CropRand((int)(z / 40) + 3, (int)(y / 40)));
         }
-        CropHedge(m, 0, -L + 170, L - 170, foot, top, 16, 5, Bulge, (i, j) =>
+        // (its tiles all greens of one ramp, a step apart, lighter towards the top: two ramps mixed read as a checkerboard close up)
+        CropHedge(m, 0, -L + 170, L - 170, foot, top, 22, 5, Bulge, (i, j) =>
         {
             var r = CropRand(830 + i, j);
-            if (j >= 4) return r < 0.5f ? 7 * 16 + 5 : r < 0.8f ? 7 * 16 + 4 : 8 * 16 + 5;
-            if (j == 3) return r < 0.35f ? 7 * 16 + 4 : r < 0.7f ? 8 * 16 + 4 : 7 * 16 + 3;
-            return r < 0.2f ? 8 * 16 + 1 : r < 0.6f ? 8 * 16 + 3 : r < 0.85f ? 7 * 16 + 3 : 8 * 16 + 4;
+            if (j >= 4) return r < 0.6f ? 8 * 16 + 5 : 8 * 16 + 4;
+            if (j == 3) return r < 0.5f ? 8 * 16 + 4 : 8 * 16 + 3;
+            return r < 0.15f ? 8 * 16 + 2 : r < 0.75f ? 8 * 16 + 3 : 8 * 16 + 4;
         });
         CropMark(m, "foliage");
         // leaves standing out of it, and over its top
@@ -167,11 +168,11 @@ internal static partial class FarmProps
         const float x0 = W - 150, y0 = soil + 90, y1 = ridge - 40;
         var lean = (40 - x0) / (y1 - y0);
         float Bulge(float z, float y) => 40 + 100 * CropRand((int)(z / 40) + 11, (int)(y / 40)) * MathF.Sin(MathF.PI * Math.Clamp((y - y0) / (y1 - y0) * 0.85f + 0.1f, 0, 1));
-        CropHedge(m, x0, -L + 160, L - 160, y0, y1, 16, 5, Bulge, (i, j) =>
+        CropHedge(m, x0, -L + 160, L - 160, y0, y1, 22, 5, Bulge, (i, j) =>
         {
             var r = CropRand(840 + i, j);
-            if (j >= 4) return r < 0.5f ? 7 * 16 + 5 : 8 * 16 + 5;
-            return r < 0.25f ? 8 * 16 + 2 : r < 0.7f ? 8 * 16 + 4 : r < 0.9f ? 8 * 16 + 5 : 9 * 16 + 4;
+            if (j >= 4) return r < 0.6f ? 8 * 16 + 5 : 8 * 16 + 4;
+            return r < 0.2f ? 8 * 16 + 3 : r < 0.85f ? 8 * 16 + 4 : 8 * 16 + 5;
         }, 0.9f, lean);
         CropMark(m, "foliage");
         Vector3 Surface(float z, float y) => new(x0 + lean * (y - y0) + Bulge(z, y), y, z);

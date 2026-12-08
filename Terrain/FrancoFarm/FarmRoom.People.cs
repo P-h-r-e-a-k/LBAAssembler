@@ -60,12 +60,14 @@ internal static partial class FarmRoom
 
     // (the game's: the old Franco, Leontine's skipper (entity 194), the farm's manager in the aisle, facing the door; the bearded Franco
     // bowler (163) the milker, in the parlour's pit; the Franco with the glass (127) the grow room's gardener; the Franco with the plates
-    // (126) -- his stack the egg trays -- by the egg-laying house's packing table -- ScriptRoundTrip entityof)
-    public static Person[] Cast =
+    // (126) -- his stack the egg trays -- by the egg-laying house's packing table -- ScriptRoundTrip entityof). The sections say where
+    // theirs stand (a property, not a field: the sections' spots are fields of other files, a partial class's static fields across files
+    // start in no set order)
+    public static Person[] Cast => new Person[]
     {
         new(FarmLine.Manager, 194, 0, DoorX + 1100, NorthFace + 2400, 2048 + 512),
         new(FarmLine.Milker, 163, 0, 17150, 11264, 1024),
-        new(FarmLine.Gardener, 127, 0, 23300, 15600, 3072),
+        new(FarmLine.Gardener, 127, 0, GardenerSpot.X, GardenerSpot.Z, GardenerSpot.Beta),
         new(FarmLine.EggCollector, 126, 0, 8700, 18900, 3072),
     };
 
