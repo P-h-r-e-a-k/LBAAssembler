@@ -45,6 +45,36 @@ internal sealed class CarMesh(string name, int[]? parents = null)
     {
         for (var h = from; h < handles.Count; h++) { var (b, i) = handles[h]; points[b][i] = f(points[b][i]); }
     }
+    // The polygons the camera never sees left out, and their points: a polygon of points of its own (a hard face: HotelKit.Face's) whose
+    // normal (Newell's, as In and Out made it face) `seen` turns down -- a polygon sharing a point with another (a round thing's) stays, its
+    // neighbours' lighting with it. Then the points nothing uses any more. For a body only ever drawn from one side, built where it stands:
+    // the Francos' tunnels' props (TunnelProps), whose camera looks from the south-east (2026-12-08).
+    public void CullUnseen(Func<Vector3, bool> seen)
+    {
+        var uses = new Dictionary<int, int>();
+        foreach (var f in faces) foreach (var h in f.Points.Distinct()) uses[h] = uses.GetValueOrDefault(h) + 1;
+        faces.RemoveAll(f => f.Points.All(h => uses[h] == 1) && !seen(Normal(f.Points)));
+        var used = new HashSet<int>(faces.SelectMany(f => f.Points).Concat(lines.SelectMany(l => new[] { l.A, l.B })).Concat(spheres.Select(s => s.Point)).Concat(pivots.Where(p => p >= 0)));
+        var remap = new Dictionary<int, int>();
+        var oldHandles = handles.ToList();
+        var oldPoints = points.Select(p => p.ToList()).ToArray();
+        var oldLights = lights.Select(l => l.ToList()).ToArray();
+        handles.Clear();
+        foreach (var p in points) p.Clear();
+        foreach (var l in lights) l.Clear();
+        for (var h = 0; h < oldHandles.Count; h++)
+        {
+            if (!used.Contains(h)) continue;
+            var (b, i) = oldHandles[h];
+            points[b].Add(oldPoints[b][i]); lights[b].Add(oldLights[b][i]);
+            handles.Add((b, points[b].Count - 1));
+            remap[h] = handles.Count - 1;
+        }
+        for (var k = 0; k < faces.Count; k++) faces[k] = (faces[k].Points.Select(h => remap[h]).ToArray(), faces[k].Colour, faces[k].Material, faces[k].Texture);
+        for (var k = 0; k < lines.Count; k++) lines[k] = (remap[lines[k].A], remap[lines[k].B], lines[k].Colour);
+        for (var k = 0; k < spheres.Count; k++) spheres[k] = (remap[spheres[k].Point], spheres[k].Radius, spheres[k].Colour);
+        for (var b = 0; b < pivots.Length; b++) if (pivots[b] >= 0) pivots[b] = remap[pivots[b]];
+    }
     public void Pivot(int bone, int handle) => pivots[bone] = handle;
     public void Line(int a, int b, int colour) => lines.Add((a, b, colour));
     public void Sphere(int point, int radius, int colour) => spheres.Add((point, radius, colour));

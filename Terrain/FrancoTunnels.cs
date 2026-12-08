@@ -31,7 +31,7 @@ namespace LBAAssembler.Terrain;
 //     from its foot to the huts' tunnel, south, a stub west to the west hut (171) and one east to the north hut (172);
 //   - the four elevators, on the tunnels' floor near the building whose hatch they go up to: the west hut's at the huts' tunnel's south
 //     end, the north hut's halfway up it, the refinery's two up and down its tunnel.
-internal static class FrancoTunnels
+internal static partial class FrancoTunnels
 {
     public const int Scene = 394, Prison = 84, Mine = 118;
     private const int FloorLayer = 6, Size = 64, Height = 25;
@@ -42,52 +42,96 @@ internal static class FrancoTunnels
     // the tunnels: along z (north-south) or x, the first cross cell (the wall's), the first and last cells along, a dead end's wall at either
     // end (the door there); NS seven cells across (floor the third to the sixth), EW five (floor the second to the fourth)
     private record Tunnel(bool AlongZ, int Cross, int From, int To, bool CapFrom, bool CapTo);
+    // the farm's branch (the farm, FrancoFarm.FarmRoom, scene 399, 2026-12-08): east from the refinery tunnel's foot, then south, the farm's
+    // gate in its west wall near its end, facing the camera (a gate across the branch's south end hid Twinsen walking up to it) -- he walks
+    // west through it and comes into the farm through its north wall walking south, the zone turning him a quarter
+    public const int FarmCross = 38, FarmFrom = 28, FarmTo = 48;
+    public const int FarmGateRow = 44, FarmGateFace = (FarmCross + 1) * 512 + 256;   // (its two rows, 44 and 45; the frame's line, in the ledge)
     private static readonly Tunnel[] Tunnels =
     {
         new(true, 25, 4, 31, true, false),      // the refinery's, its lower door (140) at its north end
         new(false, 15, 31, 37, false, true),    // east from it to the refinery's upper door (143)
-        new(false, 28, 14, 30, false, false),   // west from its foot to the huts' tunnel
+        new(false, 28, 14, FarmCross + 5, false, false),   // west from its foot to the huts' tunnel, and east to the farm's
         new(true, 12, 29, 60, false, true),     // the huts', south
         new(false, 50, 5, 13, true, false),     // west from it to the west hut (171)
         new(false, 40, 18, 24, false, true),    // east from it to the north hut (172)
+        new(true, FarmCross, FarmFrom, FarmTo, true, true),   // the farm's, south, its gate in its west wall
     };
-    // (the corners the tunnels' meeting leaves open: a stack of the east-west tunnel's wall or edge each)
-    private static readonly (int X, int Z, bool North)[] Corners = { (12, 28, true), (13, 28, true), (31, 32, false) };
+    // (the corners the tunnels' meeting leaves open: the far wall's)
+    private static readonly (int X, int Z)[] WallCorners = { (12, 28), (13, 28) };
+    // the farm's gate: its opening (two cells along z) in the ledge, its door zone from the wall's face to the gate's line (256 deep, 1,024
+    // along) -- turned a quarter into the farm's (FarmRoom.DoorZone: 1,024 across x): the offset (dx, dz) comes out (dz, -dx) (the engine's
+    // LongRotate by 1,024), so the corner in the farm is FarmRoom.DoorArrival 255 further south, and he arrives where he would through a
+    // door in line; and where he comes back out of the farm (its door zone's offset (dx, dz) turned three quarters: (-dz, dx)): along the
+    // gate (dx), and a step or two east of it (FarmLinks.TunnelSide, walked in at dz 511), facing east
+    public static readonly (int X0, int X1, int Z0, int Z1) FarmDoor = ((FarmCross + 1) * 512, FarmGateFace - 1, FarmGateRow * 512, (FarmGateRow + 2) * 512 - 1);
+    public const int FarmDoorTurns = 3;
+    public static readonly (int X, int Y, int Z) FarmSide = ((FarmCross + 2) * 512 + 300 + 511, FloorY + 20, FarmGateRow * 512);
     // the lifts' middles (the corner between four cells): the west hut's, the north hut's, the refinery's upper door's, its lower door's --
     // in the order of the hatches (RaceTrackStory.FrancoTunnels TunnelHatches)
     public static readonly (int X, int Z)[] Lifts = { (16, 58), (16, 47), (29, 22), (29, 10) };
     public const int LiftCount = 4;
 
-    // where the doors of each interior come out in the tunnels (T_ZONE Info: the corner of where a walker's offset in the zone is added to):
-    // Tunnel (cells) -> interior arrival; the interiors' own exits to the tunnels
-    public record Door(int Interior, int X0, int X1, int Z0, int Z1, int InX, int InY, int InZ);
+    // where the doors of each interior come out in the tunnels (T_ZONE Info: the corner of where a walker's offset in the zone is added to,
+    // and the quarter turns from one scene's ground to the other's -- Info3: the offset turned by -Info3 quarters (1: (dx, dz) comes out
+    // (-dz, dx); 2: (-dx, -dz); 3: (dz, -dx)), Twinsen's heading with it): Tunnel (cells) -> interior arrival; the interiors' own exits to the
+    // tunnels. Each arrives a few steps in from the door he came through, facing away from it (the huts' doorways are in their south walls:
+    // walked west or east into them from the tunnels, he comes in turned to walk north; the refinery's upper door is its hall's east wall's,
+    // walked east into it, he comes in turned round). Unturned, the west hut put him in its doorway's west post (and up on the counter by it),
+    // the north hut a step from its doorway's side, facing along it, the upper hall a step from its door, facing it.
+    public record Door(int Interior, int X0, int X1, int Z0, int Z1, int InX, int InY, int InZ, int Turns);
     public static readonly Door[] Doors =
     {
-        // the refinery's lower door (scene 140): the refinery tunnel's north end, walked north into it
-        new(140, 27 * 512, 31 * 512 - 1, 5 * 512, 5 * 512 + 255, 12800, 3584, 25088),
-        // the refinery's upper door (scene 143): the east stub's end, walked east
-        new(143, 36 * 512 + 256, 37 * 512 - 1, 16 * 512, 19 * 512 - 1, 31744 - 200, 1536, 25344 - 768),
-        // the huts' doors: the west hut (171) at the west stub's end, walked west; the north hut (172) at the east stub's end, walked east
-        new(171, 6 * 512, 6 * 512 + 255, 51 * 512, 54 * 512 - 1, 19456 - 768, 768, 19456 - 220),
-        new(172, 23 * 512 + 256, 24 * 512 - 1, 41 * 512, 44 * 512 - 1, 18432 - 768, 256, 17920 - 220),
+        // the refinery's lower door (scene 140): the refinery tunnel's north end, walked north into it (into its hall, east of its west doors)
+        new(140, 27 * 512, 31 * 512 - 1, 5 * 512, 5 * 512 + 255, 12800, 3584, 25088, 0),
+        // the refinery's upper door (scene 143): the east stub's end, walked east (its door zone x 32,256-32,768, z 24,576-26,112: 700 in
+        // front of it, the stub's 1,536 across along the door)
+        new(143, 36 * 512 + 256, 37 * 512 - 1, 16 * 512, 19 * 512 - 1, 31744 - 200, 1536, 26112, 2),
+        // the huts' doors: the west hut (171) at the west stub's end, walked west; the north hut (172) at the east stub's end, walked east --
+        // across their doorways (171's x 18,944-19,968, its zone from z 19,968; 172's x 17,920-18,944, from z 18,432), 350 in from them
+        new(171, 6 * 512, 6 * 512 + 255, 51 * 512, 54 * 512 - 1, 19456 + 768, 768, 19968 - 350 - 255, 1),
+        new(172, 23 * 512 + 256, 24 * 512 - 1, 41 * 512, 44 * 512 - 1, 18432 - 768, 256, 18432 - 350, 3),
     };
-    // each interior's way out into the tunnels, as the zone's info (x, y, z of the corner a walker's offset is added to): a few cells in
-    // from its door
+    // each interior's way out into the tunnels, as the zone's info (x, y, z of the corner a walker's offset is added to, the quarter turns):
+    // 450 out from the tunnels' door, across the tunnel, facing away from the door (the refinery's lower hall's west doors (512 deep, 1,536
+    // along) turned to walk south down the refinery's tunnel; the upper hall's east door turned round, west along its stub; the huts'
+    // south doorways (1,024 along, walked out at their zones' north edges) turned east along the west hut's stub, west along the north hut's)
+    // -- 1,300 out from the two east ends' doors: their end sets stand east of him, between him and the camera (450 out they hid him, 900 out
+    // still when he came out at a doorway's side)
     // (a game variable: 1 when Twinsen last came through the tunnels, set as their scene starts -- the refinery's buildings go out the way he
     // came in, the tunnels' door or their own on the ground: RaceTrackStory.FrancoTunnels.cs, the user, 2026-11-30)
     public const int CameUnder = 333;
-    public static (int X, int Y, int Z) Exit(int interior) => interior switch
+    public static (int X, int Y, int Z, int Turns) Exit(int interior) => interior switch
     {
-        140 => (29 * 512 - 768, FloorY + 20, 7 * 512),
-        143 => (34 * 512, FloorY + 20, 17 * 512 + 256 - 768),
-        171 => (8 * 512, FloorY + 20, 52 * 512 + 256 - 768),
-        172 => (21 * 512, FloorY + 20, 42 * 512 + 256 - 768),
+        140 => (29 * 512 - 768, FloorY + 20, 5 * 512 + 255 + 450 + 511, 3),
+        143 => (36 * 512 + 256 - 1300, FloorY + 20, 17 * 512 + 256 + 768, 2),
+        171 => (6 * 512 + 255 + 450, FloorY + 20, 52 * 512 + 256 + 512, 3),
+        172 => (23 * 512 + 256 - 1300, FloorY + 20, 42 * 512 + 256 - 512, 1),
         _ => throw new ArgumentOutOfRangeException(nameof(interior)),
     };
 
+    // The buildings' ways out into the tunnels in a built game folder (the story's build made them, RaceTrackStory.FrancoTunnelEdits) set to
+    // Exit's places again -- for the tunnels rebuilt on their own (ScriptRoundTrip tunnelsinstall)
+    public static List<string> SetExits(string gameDirectory)
+    {
+        var log = new List<string>();
+        var store = new SceneStore(SceneGame.Lba2, gameDirectory);
+        foreach (var interior in Doors.Select(d => d.Interior))
+        {
+            if (!store.SceneExists(interior)) continue;
+            var model = store.Load(interior);
+            var ways = model.Zones.Where(zn => zn.Type == 0 && zn.Num == Scene).ToList();
+            if (ways.Count == 0) { log.Add($"scene {interior}: no way out into the tunnels to set"); continue; }
+            var exit = Exit(interior);
+            foreach (var zn in ways) { zn.Info[0] = exit.X; zn.Info[1] = exit.Y; zn.Info[2] = exit.Z; zn.Info[3] = exit.Turns; }
+            store.Save(interior, model, allowErrors: true);
+            log.Add($"scene {interior}: {ways.Count} way(s) out into the tunnels at ({exit.X}, {exit.Y}, {exit.Z}), {exit.Turns} quarter turn(s)");
+        }
+        return log;
+    }
+
     // scene 118's stretches: the north arm's cross-section (its columns, its rows' repeat and floor layer) and the east arm's
     private const int NsX = 21, NsZ = 15, NsRepeat = 5, NsFloor = 14, EwX = 39, EwZ = 25, EwRepeat = 3, EwFloor = 6;
-    private const int FloorBlock = 12;
 
     private const string Idle = "label(0);\nstop();\n";
     private static string Still() => "void comportement_0()\n{\n}\n";
@@ -107,77 +151,19 @@ internal static class FrancoTunnels
         if (Scene + 1 < scenes.Count && !scenes.IsEmpty(Scene + 1)) { log.Add($"The Francos' tunnels left out: scene {Scene} is already another part of the build's"); return log; }
         var bkg = HqrFile.Parse(File.ReadAllBytes(bkgPath));
         var header = new MapBricks.BkgHeader(bkg.Read(0));
-        var table = bkg.Read(header.Brk + header.MaxBrk);
-        if (!store.SceneExists(Mine) || table.Length < (Mine + 1) * 2) { log.Add("The Francos' tunnels left out: no Wannies' mine (scene 118)"); return log; }
-        var type = table[Mine * 2];
-        var raw = bkg.Read(header.Gri + table[Mine * 2 + 1]);
-        var shape = Lba2GridBackend.ToLba1Shape(raw);
-        var mine = Lba1GridCodec.Decode(shape);
-        int At(int x, int y, int z) => ((z * Size + x) * Height + y) * 2;
-        int Mod(int a, int m) => ((a % m) + m) % m;
-        // a column of the mine's, its layers moved by `shift`: (layer, block, place) of every cell with something (an empty cell with collision too)
-        List<(int Y, int Block, int Pos)> Column(int x, int z, int shift)
-        {
-            var list = new List<(int, int, int)>();
-            for (var y = 0; y < Height; y++)
-            {
-                var at = At(x, y, z);
-                if (mine[at] == 0 && mine[at + 1] == 0) continue;
-                if (y + shift >= 0 && y + shift < Height) list.Add((y + shift, mine[at], mine[at + 1]));
-            }
-            return list;
-        }
-        var ns = FloorLayer - NsFloor;
-        List<(int, int, int)> NsColumn(int d, int z) => Column(NsX + d, NsZ + Mod(z, NsRepeat), ns);
-        List<(int, int, int)> EwColumn(int x, int d) => Column(EwX + Mod(x, EwRepeat), EwZ + d, 0);
-
-        // ---- the tunnels' columns, the floor's cells
-        var columns = new Dictionary<(int X, int Z), List<(int Y, int Block, int Pos)>>();
-        var floor = new HashSet<(int X, int Z)>();
-        var floorColumn = new HashSet<(int X, int Z)>();
-        foreach (var t in Tunnels)
-            for (var a = t.From; a <= t.To; a++)
-            {
-                var capped = (a == t.From && t.CapFrom) || (a == t.To && t.CapTo);
-                for (var d = 0; d < (t.AlongZ ? 7 : 5); d++)
-                {
-                    var (x, z) = t.AlongZ ? (t.Cross + d, a) : (a, t.Cross + d);
-                    var isFloor = !capped && (t.AlongZ ? d is >= 2 and <= 5 : d is >= 1 and <= 3);
-                    columns[(x, z)] = capped
-                        ? (t.AlongZ ? EwColumn(x, a == t.From ? 0 : 4) : NsColumn(a == t.From ? 0 : 6, z))
-                        : (t.AlongZ ? NsColumn(d, z) : EwColumn(x, d));
-                    if (isFloor) { floor.Add((x, z)); floorColumn.Add((x, z)); }
-                    else floorColumn.Remove((x, z));
-                }
-            }
-        foreach (var (x, z, north) in Corners) columns[(x, z)] = EwColumn(x, north ? 0 : 4);
-        // (where tunnels meet, a wall's or an edge's column on another's floor is floor: the mine's own tile)
-        foreach (var c in floor.Where(c => !floorColumn.Contains(c)))
-            columns[c] = new List<(int, int, int)> { (FloorLayer, FloorBlock, Mod(c.X + 1, 4) + 4 * Mod(c.Z, 4)) };
-        var edits = new List<Lba1GridCell>();
-        for (var z = 0; z < Size; z++)
-        for (var x = 0; x < Size; x++)
-        {
-            var stack = columns.TryGetValue((x, z), out var col) ? col : null;
-            for (var y = 0; y < Height; y++)
-            {
-                var cell = stack?.FirstOrDefault(c => c.Y == y);
-                edits.Add(cell is { } k && (k.Block != 0 || k.Pos != 0) ? new Lba1GridCell(x, y, z, k.Block, k.Pos) : new Lba1GridCell(x, y, z, 0, 0));
-            }
-        }
-        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(shape, edits));
-        grid[0] = raw[0];
+        if (header.Grm - header.Gri > 255) { log.Add("The Francos' tunnels left out: LBA_BKG.HQR has 256 grids already"); return log; }
+        if (BuildGrid(bkg, header, log) is not { } made) return log;
+        var (grid, libraryNumber, type, gridLog) = made;
         var gridNumber = header.Grm - header.Gri;
-        if (gridNumber > 255) { log.Add("The Francos' tunnels left out: LBA_BKG.HQR has 256 grids already"); return log; }
         bkg.InsertAt(header.Grm, grid);
         header.Grm += 1; header.Bll += 1; header.Brk += 1;
         if (header.MaxGri < (uint)grid.Length) header.MaxGri = (uint)grid.Length;
-        var library = bkg.Read(header.Bll + raw[0]);
+        var library = bkg.Read(header.Bll + libraryNumber);
         var (bytes, usedBricks) = MapBricks.UsedBrickBytes(grid, library, b => b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? BinaryPrimitives.ReadUInt32LittleEndian(bkg.ExtentOf(header.Brk + b)) : 0);
         if (header.MaxBrickCube < (uint)((usedBricks + 1) * 4 + bytes)) header.MaxBrickCube = (uint)((usedBricks + 1) * 4 + bytes);
         if (header.MaxMaskCube < (uint)((usedBricks + 1) * 4 + bytes + usedBricks * 64)) header.MaxMaskCube = (uint)((usedBricks + 1) * 4 + bytes + usedBricks * 64);
         bkg.SetStored(0, header.Bytes);
-        table = bkg.Read(header.Brk + header.MaxBrk);
+        var table = bkg.Read(header.Brk + header.MaxBrk);
         if (table.Length < (Scene + 1) * 2) Array.Resize(ref table, (Scene + 1) * 2);
         table[Scene * 2] = type; table[Scene * 2 + 1] = (byte)gridNumber;
         bkg.SetStored(header.Brk + header.MaxBrk, table);
@@ -242,8 +228,19 @@ internal static class FrancoTunnels
             model.Zones.Add(new SceneZoneModel
             {
                 Type = 0, Num = d.Interior, X0 = d.X0, X1 = d.X1, Z0 = d.Z0, Z1 = d.Z1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
-                Info = new[] { d.InX, d.InY - 70, d.InZ, 0, 0, 0, 0, 1 },
+                Info = new[] { d.InX, d.InY - 70, d.InZ, d.Turns, 0, 0, 0, 1 },
             });
+        // the farm's gate: through it west into the farm, at its door in its north wall, turned to walk south
+        var farmIn = FrancoFarm.FarmRoom.DoorArrival;
+        model.Zones.Add(new SceneZoneModel
+        {
+            Type = 0, Num = FrancoFarm.FarmRoom.Scene, X0 = FarmDoor.X0, X1 = FarmDoor.X1, Z0 = FarmDoor.Z0, Z1 = FarmDoor.Z1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+            Info = new[] { farmIn.X, farmIn.Y - 70, farmIn.Z + (FarmDoor.X1 - FarmDoor.X0), FarmDoorTurns, 0, 0, 0, 1 },
+        });
+
+        // ---- the tunnels' timber, rails, lamps and dressing (FrancoTunnels.Props)
+        var propsLog = PlaceProps(gameDirectory, model, texts);
+        log.AddRange(propsLog);
         var heroLife = $@"void comportement_0()
 {{
     set_var_game({CameUnder}, 1);
@@ -267,6 +264,7 @@ void comportement_3()
 {string.Concat(waits)}";
 
         // ---- the scripts
+        if (model.Actors.Count > 100) { log.Add($"The Francos' tunnels left out: {model.Actors.Count} actors, the engine's scene holds 100"); return log; }
         {
             var built = SceneScripts.Load(SceneSerializer.Write(model), Scene);
             built.SetText(0, ScriptKind.Life, heroLife);
@@ -280,7 +278,7 @@ void comportement_3()
             { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, result.Record.Length); scenes.SetStored(0, size); }
         }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
-        log.Add($"The Francos' tunnels: scene {Scene} (grid {gridNumber}, the Wannies' mine's library {raw[0]}): {floor.Count} cells of tunnel floor, {Doors.Length} doors into the refinery and the huts, {LiftCount} elevators to the surface");
+        log.Add($"The Francos' tunnels: scene {Scene} (grid {gridNumber}, {gridLog}), {Doors.Length} doors into the refinery and the huts and the farm's gate, {LiftCount} elevators to the surface, {model.Actors.Count} actors");
         return log;
     }
 

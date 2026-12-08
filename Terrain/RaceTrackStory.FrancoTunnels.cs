@@ -50,6 +50,10 @@ internal static partial class RaceTrackStory
         _ => null,
     };
 
+    // The hatches' places as the story's build gives them to FrancoTunnels.Install (ScriptRoundTrip tunnelsinstall: the tunnels rebuilt
+    // alone into a built game folder, its island's scenes as they are)
+    internal static List<FrancoTunnels.Pad> FrancoTunnelPads() => TunnelHatches.Select(h => new FrancoTunnels.Pad(h.Scene, h.X, h.Y, h.Z)).ToList();
+
     // Returns the hatches' places (for FrancoTunnels.Install, once the scenes are saved), or null when there's no room for them
     private static List<FrancoTunnels.Pad>? FrancoTunnelEdits(IslandBeatsA b, RaceTrackReport report)
     {
@@ -122,7 +126,7 @@ void comportement_1()
                         zn.Info[4] = TunnelWayOut;
                     }
                     zn.Num = FrancoTunnels.Scene;
-                    zn.Info[0] = exit.X; zn.Info[1] = exit.Y; zn.Info[2] = exit.Z; zn.Info[3] = 0;
+                    zn.Info[0] = exit.X; zn.Info[1] = exit.Y; zn.Info[2] = exit.Z; zn.Info[3] = exit.Turns;
                 }
                 if (!both) return _ => { };
                 var door = model.Zones.First(zn => zn.Type == 0 && zn.Num == FrancoTunnels.Scene);
