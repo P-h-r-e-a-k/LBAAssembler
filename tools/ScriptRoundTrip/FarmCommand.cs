@@ -43,7 +43,9 @@ internal static class FarmCommand
         {
             var path = Path.Combine(args[1], "SCENE.HQR");
             var scenes = HqrFile.Parse(File.ReadAllBytes(path));
-            if (FarmRoom.Scene + 1 < scenes.Count) { scenes.Clear(FarmRoom.Scene + 1); File.WriteAllBytes(path, scenes.ToBytes()); }
+            foreach (var level in FarmRoom.Levels)
+                if (FarmRoom.SceneOf(level) + 1 < scenes.Count) scenes.Clear(FarmRoom.SceneOf(level) + 1);
+            File.WriteAllBytes(path, scenes.ToBytes());
         }
         foreach (var line in FarmRoom.Install(args[1])) Console.WriteLine(line);
         return 0;

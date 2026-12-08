@@ -19,7 +19,13 @@ internal static partial class FarmRoom
     // where the gardener stands: the walkway between the salad bed and the root bed, facing west to the salads
     public static readonly (int X, int Z, int Beta) GardenerSpot = (24250, 15600, 3072);
 
-    private static IEnumerable<Placement> CropPlacements(Context c)
+    // ---- the grow floor's ground (null: washed concrete at the main level) and its lamps' pools of light (FarmRoom.Floors.cs)
+    private static Cell? GrowGround(int x, int z) => GrowRoom.Has(x, z) ? new Cell(Ground.Soil) : null;
+    private static IEnumerable<Glow> GrowGlows => Array.Empty<Glow>();
+    // where the fertiliser mixer stands (at the lift's head), facing (FarmRoom.People places her)
+    public static readonly (int X, int Z, int Beta) FertiliserSpot = (8200, 9000, 3072);
+
+    private static IEnumerable<Placement> GrowPlacements(Context c)
     {
         var y = c.Floor;
         // the north wall

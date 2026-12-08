@@ -11,20 +11,34 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 
 // The Francos' underground farm (the user, 2026-12-08: "a new underground location for the island of the franco's ... a large farm area
 // complete with milking parlour, instead of cows however let's milk ants ... some crops growing under artificial lights ... an egg laying area
-// using '375: Mechanic owl' as inspiration in place of hens ... mechanical eggs"). Scene Scene, a cavern under the village, its door in its
-// north wall out to the Francos' tunnels (FrancoTunnels, scene 394; FarmLinks). The Wannies' mine (scene 118) is only its container -- its
-// header's light and music, its grid's format, its library's rock for the cavern's walls -- the grid emptied and laid anew:
-//   - the floor (layer FloorLayer, its top FloorY): cells x RoomX0-RoomX1, z RoomZ0-RoomZ1, bricks of the farm's own painted per section --
-//     straw in the egg-laying house, washed concrete in the parlour and along the aisles, dark soil in the grow room;
-//   - the back walls, north and west: the mine's rock wall, its columns copied cell by cell (as the tunnels' are), the sections' own walls
-//     stood in front of it as props (FarmProps.Walls);
+// using '375: Mechanic owl' ... mechanical eggs"; 2026-12-09: "Let's remake the farm with 3 different floors, each floor around the curent
+// size. Let's also add in an elevator perhaps similar to the one in the wannies mines ... that carries the manure from the animals back up to
+// the top room where it's used to help fertilise the hydroponics"). Three caverns one over another, each a scene of its own:
+//   - the grow floor (Level.Grow, scene Scene), the top: the farm's door from the Francos' tunnels (FrancoTunnels, scene 394; FarmLinks) in
+//     its north wall; the hydroponics under their lamps, the fertiliser plant at the lift's head (FarmRoom.Grow.cs);
+//   - the owl floor (Level.Owls, scene OwlScene), the middle: the game's mechanical owls laying mechanical eggs (FarmRoom.Owls.cs);
+//   - the ant floor (Level.Ants, scene AntScene), the bottom: the dairy ants, their milking parlour, the dairy, the pens and the muck
+//     (FarmRoom.Ants.cs);
+//   - the manure lift, a paternoster after the Wannies' mine's (scene 122), up through all three in the north-west corner (LiftArea:
+//     FarmRoom.Lift.cs): loaded at the ant floor, emptied at the grow floor;
+//   - the stairs, doorways in the north walls: the grow floor's down to the owls' (StairsACellX), the owls' down to the ants' (StairsBCellX).
+// The Wannies' mine (scene 118) is only their container -- its header's light and music, its grid's format, its library's rock for the
+// caverns' walls -- each floor's grid emptied and laid anew (one library for the three, the mine's and the farm's painted blocks):
+//   - the floor (its main level layer FloorLayer, its top FloorY): cells x RoomX0-RoomX1, z RoomZ0-RoomZ1, each cell its floor's Cell --
+//     its ground (painted: FarmRoom.Floors.cs) and its rise, in layers, over or under the main level (a pit, a plinth, a raised bed);
+//     lit by its floor's glows (pools of light under the lamps), darker along the back walls;
+//   - the back walls, north and west: the mine's rock wall, its columns copied cell by cell (as the tunnels' are);
 //   - the open sides, south and east (towards the camera): a low rim of rock-painted bricks, solid above it;
-//   - the door: a gap of two cells in the north wall (DoorCellX), the farm's door in it, its zone back into the tunnels;
-//   - the sections, west to east: the egg-laying house (HenHouse: FarmRoom.Hens.cs), the aisle from the door, the milking parlour (Parlour:
-//     FarmRoom.Parlour.cs), the grow room (GrowRoom: FarmRoom.Crops.cs); along the south, the farmyard (Yard); the people (FarmRoom.People.cs).
+//   - the openings: gaps of two cells in the north wall, a doorway in each (a prop), its zone to where it leads.
 internal static partial class FarmRoom
 {
-    public const int Scene = 399, Source = 118;
+    public enum Level { Grow, Owls, Ants }
+    public static readonly Level[] Levels = { Level.Grow, Level.Owls, Level.Ants };
+    // (Scene: the grow floor's, the tunnels' gate leads there)
+    public const int Scene = 399, OwlScene = 388, AntScene = 389, Source = 118;
+    public static int SceneOf(Level l) => l switch { Level.Grow => Scene, Level.Owls => OwlScene, _ => AntScene };
+    public static string NameOf(Level l) => l switch { Level.Grow => "grow floor", Level.Owls => "owl floor", _ => "ant floor" };
+
     private const int Size = 64, Height = 25;
     public const int FloorLayer = 2;
     public const int FloorY = (FloorLayer + 1) * 256;
@@ -33,6 +47,8 @@ internal static partial class FarmRoom
     public const int WestFace = RoomX0 * 512, NorthFace = RoomZ0 * 512, EastEdge = (RoomX1 + 1) * 512, SouthEdge = (RoomZ1 + 1) * 512;
     // (the rims: from two layers under the floor to one over it; solid above them up to TopLayer)
     private const int TopLayer = FloorLayer + 14, RimFoot = FloorLayer - 2, RimTop = FloorLayer + 1;
+    // how far a cell may rise or sink, in layers (a pit's floor no lower than the grid's bottom layer)
+    public const int MinRise = -FloorLayer, MaxRise = 4;
 
     // An area of the floor, in cells (inclusive); its edges in units
     public sealed record Area(int X0, int X1, int Z0, int Z1)
@@ -41,38 +57,71 @@ internal static partial class FarmRoom
         public int MidX => (Left + Right) / 2; public int MidZ => (Back + Front) / 2;
         public bool Has(int x, int z) => x >= X0 && x <= X1 && z >= Z0 && z <= Z1;
     }
-    // the sections, west to east, and the farmyard along the south: keep the aisle and the yard's middle clear for walking
-    public static readonly Area HenHouse = new(6, 20, 10, 39), Aisle = new(21, 26, 10, 39), Parlour = new(27, 40, 10, 39), GrowRoom = new(41, 53, 10, 39),
-        Yard = new(6, 53, 40, 45);
+    public static readonly Area Room = new(RoomX0, RoomX1, RoomZ0, RoomZ1);
+    // the manure lift's corner, the same cells on every floor (FarmRoom.Lift.cs places in it; the floors keep out of it)
+    public static readonly Area LiftArea = new(6, 13, 10, 15);
 
-    // the door: its gap in the north wall, cells x DoorCellX and the next; the zone in it back to the tunnels (1024 across by 512 deep, from
-    // the wall's face in); where Twinsen comes in from the tunnels (the corner his offset in their door zone is added to), facing south
+    // ---- the openings in the north wall: two cells each, x CellX and the next; its middle (x) the line between them
+    // the farm's door from the tunnels (the grow floor's): its zone back to the tunnels (1024 across by 512 deep, from the wall's face in);
+    // where Twinsen comes in from the tunnels (the corner his offset in their door zone is added to), facing south
     public const int DoorCellX = 23;
     public const int DoorX = (DoorCellX + 1) * 512;
     public static readonly (int X0, int X1, int Z0, int Z1) DoorZone = (DoorX - 512, DoorX + 511, NorthFace - 512, NorthFace - 1);
     public static readonly (int X, int Y, int Z) DoorArrival = (DoorX - 512, FloorY, NorthFace + 300);
+    // the stairs: A between the grow floor and the owls', B between the owls' and the ants'
+    public const int StairsACellX = 44, StairsBCellX = 48;
+    public static int MidOf(int cellX) => (cellX + 1) * 512;
+    // where Twinsen comes out of a stairway, a few steps in from its doorway facing south (the zone turns him about: he walked in north)
+    public static (int X, int Z) StairsArrival(int cellX) => (MidOf(cellX), NorthFace + 800);
 
-    // ---- what the sections place
+    public enum Opening { TunnelDoor, StairsUp, StairsDown }
+    // A floor's openings: which, its first cell, where it leads
+    public static IEnumerable<(Opening What, int CellX, Level? To)> OpeningsOf(Level l)
+    {
+        switch (l)
+        {
+            case Level.Grow:
+                yield return (Opening.TunnelDoor, DoorCellX, null);
+                yield return (Opening.StairsDown, StairsACellX, Level.Owls);
+                break;
+            case Level.Owls:
+                yield return (Opening.StairsUp, StairsACellX, Level.Grow);
+                yield return (Opening.StairsDown, StairsBCellX, Level.Ants);
+                break;
+            default:
+                yield return (Opening.StairsUp, StairsBCellX, Level.Owls);
+                break;
+        }
+    }
+    // the cells in front of an opening (two deep), kept level and clear for walking in and out
+    public static bool BeforeAnOpening(Level l, int x, int z) => z <= RoomZ0 + 2 && OpeningsOf(l).Any(o => x >= o.CellX - 1 && x <= o.CellX + 2);
+
+    // ---- what the floors place
     public enum Kind
     {
         Prop,       // a body of the farm's props' entity (FarmProps), sorted among the people
         Backdrop,   // the same drawn into the background as bricks are (a wall piece: nobody walks behind it)
         Ant,        // a dairy ant (FarmAnimals.Ant's entity), Generic its body
+        Owl,        // a mechanical owl (FarmAnimals.InstallOwl's entity), Generic its body
         Hen,        // a clockwork hen (FarmAnimals.Hen's entity), Generic its body
     }
-    // A thing placed: what, where its origin stands (y: FloorY on the floor), facing (0 south, 1024 east, 2048 north, 3072 west), its
-    // animation, its life and track scripts (null: still -- "{actor:Tag}" in them is the actor placed with that Tag, "{point:n}" a point the
-    // section's Context.Point gave), whether it carries what stands on it (a moving platform: CarrierFlag)
+    // A thing placed: what, where its origin stands (y: FloorY on the floor's main level), facing (0 south, 1024 east, 2048 north, 3072
+    // west), its animation, its life and track scripts (null: still -- "{actor:Tag}" in them is the actor placed with that Tag, "{point:n}"
+    // a point the floor's Context.Point gave), whether it carries what stands on it (a moving platform: CarrierFlag)
     public sealed record Placement(Kind Kind, int Generic, int X, int Y, int Z, int Beta = 0, int Anim = 0, string? Life = null, string? Track = null,
         string? Tag = null, bool Carrier = false);
-    // What a section's placing is given: the entities, a track point's maker (its index), the floor
+    // What a floor's placing is given: which floor, the entities, a track point's maker (its index), the floor's main level
     public sealed class Context
     {
+        public required Level Level { get; init; }
         public required int PropEntity { get; init; }
         public required int AntEntity { get; init; }
+        public required int OwlEntity { get; init; }
         public required int HenEntity { get; init; }
         public required Func<int, int, int, int> Point { get; init; }
         public int Floor => FloorY;
+        // the top of a cell's ground (its rise counted)
+        public int TopAt(int cellX, int cellZ) => FloorY + CellOf(Level, cellX, cellZ).Rise * 256;
     }
 
     private const string Still = "void comportement_0()\n{\n}\n", Stop = "label(0);\nstop();\n";
@@ -87,14 +136,16 @@ internal static partial class FarmRoom
         var store = new SceneStore(SceneGame.Lba2, gameDirectory);
         if (!store.SceneExists(Source)) { log.Add($"The farm left out: no Wannies' mine (scene {Source})"); return log; }
         var scenes = HqrFile.Parse(File.ReadAllBytes(scenePath));
-        if (Scene + 1 < scenes.Count && !scenes.IsEmpty(Scene + 1)) { log.Add($"The farm left out: scene {Scene} is already another part of the build's"); return log; }
+        foreach (var l in Levels)
+            if (SceneOf(l) + 1 < scenes.Count && !scenes.IsEmpty(SceneOf(l) + 1)) { log.Add($"The farm left out: scene {SceneOf(l)} (its {NameOf(l)}) is already another part of the build's"); return log; }
         log.AddRange(FarmProps.Install(gameDirectory));
         var propEntity = FarmProps.Entity(gameDirectory);
         var (antEntity, antLog) = FarmAnimals.InstallAnt(gameDirectory);
+        var (owlEntity, owlLog) = FarmAnimals.InstallOwl(gameDirectory);
         var (henEntity, henLog) = FarmAnimals.InstallHen(gameDirectory);
-        log.Add(antLog); log.Add(henLog);
+        log.Add(antLog); log.Add(owlLog); log.Add(henLog);
 
-        // ---- the grid: the mine's emptied, the cavern laid in it
+        // ---- the grids: the mine's, emptied, each floor laid in a copy
         var bkg = HqrFile.Parse(File.ReadAllBytes(bkgPath));
         var header = new MapBricks.BkgHeader(bkg.Read(0));
         var table = bkg.Read(header.Brk + header.MaxBrk);
@@ -102,10 +153,6 @@ internal static partial class FarmRoom
         var raw = bkg.Read(header.Gri + table[Source * 2 + 1]);
         var shape = Lba2GridBackend.ToLba1Shape(raw);
         var mine = Lba1GridCodec.Decode(shape);
-        int At(int x, int y, int z) => ((z * Size + x) * Height + y) * 2;
-        var room = new byte[mine.Length];
-        void Put(int x, int y, int z, int block, int pos) { room[At(x, y, z)] = (byte)block; room[At(x, y, z) + 1] = (byte)pos; }
-        void Solid(int x, int y, int z) => Put(x, y, z, 0, 1);
 
         // a library of the farm's own: the mine's, the farm's painted blocks after its own; its bricks after the game's
         var libraryNumber = header.Brk - header.Bll;
@@ -140,27 +187,113 @@ internal static partial class FarmRoom
             library = GridPaint.AppendBlock(library, 1, 1, 1, AddBrick(Citadel.CitadelMuseum.EncodeBrick(ArcadeCarpet.PaintBrick(cube, colour))), 1, sound);
             return painted[key] = number;
         }
+        var grids = new Dictionary<Level, byte[]>();
+        foreach (var l in Levels)
+        {
+            var (grid, note) = LayFloor(l, mine, raw, shape, Painted);
+            grids[l] = grid;
+            log.Add(note);
+        }
+        bkg.SetStored(header.Bll + libraryNumber, library);
+        if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
 
-        // the floor: each cell its section's floor, one of four bricks by its place in a 2 by 2 tile
+        // ---- the scenes: the mine's header (its light, its music) each; the people's lines into the Francos' text file once
+        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines, log, "The farm's people's");
+        var records = new Dictionary<Level, byte[]>();
+        foreach (var l in Levels)
+        {
+            var record = BuildScene(l, store, new Context
+            {
+                Level = l, PropEntity = propEntity, AntEntity = antEntity, OwlEntity = owlEntity, HenEntity = henEntity,
+                Point = (_, _, _) => throw new InvalidOperationException("set per scene"),
+            }, i => firstLine + i, log);
+            if (record is null) return log;
+            records[l] = record;
+        }
+
+        // ---- saved: the grids after the others, the scenes in their slots
+        var gridNumbers = new Dictionary<Level, int>();
+        foreach (var l in Levels)
+        {
+            var gridNumber = header.Grm - header.Gri;
+            if (gridNumber > 255) { log.Add("The farm left out: LBA_BKG.HQR has 256 grids already"); return log; }
+            var grid = grids[l];
+            grid[0] = (byte)libraryNumber;
+            bkg.InsertAt(header.Grm, grid);
+            header.Grm += 1; header.Bll += 1; header.Brk += 1;
+            if (header.MaxGri < (uint)grid.Length) header.MaxGri = (uint)grid.Length;
+            var (brickBytes, usedBricks) = MapBricks.UsedBrickBytes(grid, library, b => b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? BinaryPrimitives.ReadUInt32LittleEndian(bkg.ExtentOf(header.Brk + b)) : 0);
+            if (header.MaxBrickCube < (uint)((usedBricks + 1) * 4 + brickBytes)) header.MaxBrickCube = (uint)((usedBricks + 1) * 4 + brickBytes);
+            if (header.MaxMaskCube < (uint)((usedBricks + 1) * 4 + brickBytes + usedBricks * 64)) header.MaxMaskCube = (uint)((usedBricks + 1) * 4 + brickBytes + usedBricks * 64);
+            gridNumbers[l] = gridNumber;
+        }
+        bkg.SetStored(0, header.Bytes);
+        table = bkg.Read(header.Brk + header.MaxBrk);
+        foreach (var l in Levels)
+        {
+            var s = SceneOf(l);
+            if (table.Length < (s + 1) * 2) Array.Resize(ref table, (s + 1) * 2);
+            table[s * 2] = type; table[s * 2 + 1] = (byte)gridNumbers[l];
+        }
+        bkg.SetStored(header.Brk + header.MaxBrk, table);
+        foreach (var l in Levels)
+        {
+            var entry = SceneOf(l) + 1;
+            while (scenes.Count <= entry) scenes.Slots.Add(new HqrFile.Slot());
+            scenes.SetStored(entry, records[l]);
+            if (records[l].Length > BinaryPrimitives.ReadInt32LittleEndian(scenes.Read(0)))
+            { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, records[l].Length); scenes.SetStored(0, size); }
+        }
+        new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
+        log.Add($"The Francos' farm: scenes {string.Join(", ", Levels.Select(l => $"{SceneOf(l)} ({NameOf(l)}, grid {gridNumbers[l]})"))}, library {libraryNumber} " +
+                $"(the Wannies' mine's {raw[0]} and {painted.Count} painted blocks), props entity {propEntity}, ants {antEntity}, owls {owlEntity}");
+        return log;
+    }
+
+    // ---- a floor's grid: the mine's emptied, the floor's cells, its walls, its openings, its rims
+    private static (byte[] Grid, string Note) LayFloor(Level level, byte[] mine, byte[] raw, byte[] shape, Func<string, Func<ArcadeCarpet.BrickFace, float, float, byte>, int> painted)
+    {
+        int At(int x, int y, int z) => ((z * Size + x) * Height + y) * 2;
+        var room = new byte[mine.Length];
+        void Put(int x, int y, int z, int block, int pos) { room[At(x, y, z)] = (byte)block; room[At(x, y, z) + 1] = (byte)pos; }
+        void Solid(int x, int y, int z) => Put(x, y, z, 0, 1);
+
+        // the floor: each cell its ground at its rise, a column of bricks under its top down to its lowest neighbour's (a pit's walls are
+        // its neighbours' columns' sides), lit by the floor's glows
+        var tops = new int[Size, Size];
+        for (var z = RoomZ0; z <= RoomZ1; z++)
+            for (var x = RoomX0; x <= RoomX1; x++)
+                tops[x, z] = FloorLayer + CellOf(level, x, z).Rise;
         var floorCells = 0;
+        var light = LightMap(level);
         for (var z = RoomZ0; z <= RoomZ1; z++)
             for (var x = RoomX0; x <= RoomX1; x++)
             {
-                var (kind, paint) = FloorOf(x, z);
-                Put(x, FloorLayer, z, Painted($"{kind}{x & 1}{z & 1}", paint), 0);
+                var cell = CellOf(level, x, z);
+                var top = tops[x, z];
+                var lowest = top;
+                for (var dz = -1; dz <= 1; dz++)
+                    for (var dx = -1; dx <= 1; dx++)
+                        if (Room.Has(x + dx, z + dz)) lowest = Math.Min(lowest, tops[x + dx, z + dz] + 1);
+                var shade = light[x, z];
+                for (var y = Math.Max(0, lowest); y <= top; y++)
+                {
+                    var down = top - y;
+                    var (key, paint) = Paint(cell, x & 1, z & 1, down, shade);
+                    Put(x, y, z, painted(key, paint), 0);
+                }
                 floorCells++;
             }
         // the back walls: the mine's rock wall, its columns copied -- the north wall a row of the east arm's north wall's columns, the west
-        // wall a column of the north arm's west wall's, each shifted to the farm's floor; the door's two cells left open (its frame a prop)
-        var mineGrid = mine;
+        // wall a column of the north arm's west wall's, each shifted to the farm's floor; the openings' cells left open (their doorways props)
         List<(int Y, int Block, int Pos)> Column(int x, int z, int shift)
         {
             var list = new List<(int, int, int)>();
             for (var y = 0; y < Height; y++)
             {
                 var at = At(x, y, z);
-                if (mineGrid[at] == 0 && mineGrid[at + 1] == 0) continue;
-                if (y + shift >= 0 && y + shift < Height) list.Add((y + shift, mineGrid[at], mineGrid[at + 1]));
+                if (mine[at] == 0 && mine[at + 1] == 0) continue;
+                if (y + shift >= 0 && y + shift < Height) list.Add((y + shift, mine[at], mine[at + 1]));
             }
             return list;
         }
@@ -173,23 +306,25 @@ internal static partial class FarmRoom
             for (var y = FloorLayer + 1; y <= TopLayer; y++) if (room[At(x, y, z)] == 0 && room[At(x, y, z) + 1] == 0) Solid(x, y, z);
             walls++;
         }
+        var gaps = OpeningsOf(level).SelectMany(o => new[] { o.CellX, o.CellX + 1 }).ToHashSet();
         for (var x = RoomX0 - 1; x <= RoomX1 + 1; x++)
         {
-            if (x == DoorCellX || x == DoorCellX + 1) continue;
+            if (gaps.Contains(x)) continue;
             Stack(x, RoomZ0 - 1, Column(EwX + Mod(x, EwRepeat), EwZ, FloorLayer - EwFloor));
         }
         for (var z = RoomZ0; z <= RoomZ1 + 1; z++) Stack(RoomX0 - 1, z, Column(NsX, NsZ + Mod(z, NsRepeat), FloorLayer - NsFloor));
-        // the door's cells: its floor the aisle's concrete, its sides the rock; solid over its lintel
-        for (var x = DoorCellX; x <= DoorCellX + 1; x++)
+        // the openings' cells: their floor the concrete, their sides the rock; solid over their lintels
+        foreach (var x in gaps)
         {
-            Put(x, FloorLayer, RoomZ0 - 1, Painted($"concrete{x & 1}1", Concrete), 0);
+            var (key, paint) = Paint(new Cell(Ground.Concrete), x & 1, 1, 0, -1);
+            Put(x, FloorLayer, RoomZ0 - 1, painted(key, paint), 0);
             for (var y = FloorLayer + 9; y <= TopLayer; y++) Solid(x, y, RoomZ0 - 1);
         }
         // the rims, south and east: rock-painted bricks from under the floor to a layer over it, solid above them to the walls' top
         var rims = 0;
         void RimColumn(int x, int z, bool south, bool east)
         {
-            for (var y = RimFoot; y <= RimTop; y++) Put(x, y, z, Painted($"rim{RimTop - y}{(south ? 1 : 0)}{(east ? 1 : 0)}", Rim(RimTop - y, south, east)), 0);
+            for (var y = RimFoot; y <= RimTop; y++) Put(x, y, z, painted($"rim{RimTop - y}{(south ? 1 : 0)}{(east ? 1 : 0)}", Rim(RimTop - y, south, east)), 0);
             for (var y = RimTop + 1; y <= TopLayer; y++) Solid(x, y, z);
             rims++;
         }
@@ -197,8 +332,6 @@ internal static partial class FarmRoom
         for (var z = RoomZ0 - 1; z <= RoomZ1; z++) RimColumn(RoomX1 + 1, z, false, true);
         RimColumn(RoomX1 + 1, RoomZ1 + 1, true, true);
 
-        bkg.SetStored(header.Bll + libraryNumber, library);
-        if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
         var edits = new List<Lba1GridCell>();
         for (var z = 0; z < Size; z++)
             for (var x = 0; x < Size; x++)
@@ -206,99 +339,103 @@ internal static partial class FarmRoom
                     if (room[At(x, y, z)] != mine[At(x, y, z)] || room[At(x, y, z) + 1] != mine[At(x, y, z) + 1])
                         edits.Add(new Lba1GridCell(x, y, z, room[At(x, y, z)], room[At(x, y, z) + 1]));
         var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(shape, edits));
-        grid[0] = (byte)libraryNumber;
-        var gridNumber = header.Grm - header.Gri;
-        if (gridNumber > 255) { log.Add("The farm left out: LBA_BKG.HQR has 256 grids already"); return log; }
+        return (grid, $"The farm's {NameOf(level)}: {floorCells} cells of floor, {walls} wall columns, {rims} rim columns, {edits.Count} cells");
+    }
 
-        // ---- the scene: the mine's header (its light, its music), Twinsen in from the tunnels at the door
+    // ---- a floor's scene: Twinsen in at its first opening, its openings' zones, its things, its people
+    private static byte[]? BuildScene(Level level, SceneStore store, Context template, Func<int, int> lineOf, List<string> log)
+    {
         var model = store.Load(Source).Clone();
         model.Island = RaceTrackIsland.Knartas.IslandByte;
         model.Actors.RemoveRange(1, model.Actors.Count - 1);
         model.Zones.Clear();
         model.TrackPoints.Clear();
         var texts = new Dictionary<int, (string Life, string Track)>();
+        var first = OpeningsOf(level).First();
+        var startX = first.What == Opening.TunnelDoor ? DoorX : StairsArrival(first.CellX).X;
         // (actor 1 the engine's penguin's slot: an invisible helper, never a prop -- reference_actor1_penguin_slot)
-        texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(DoorX, FloorY, NorthFace + 1500))] = (Still, Stop);
+        texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(startX, FloorY, NorthFace + 1500))] = (Still, Stop);
         var hero = model.Hero;
-        (hero.X, hero.Y, hero.Z, hero.Beta) = (DoorX, FloorY, NorthFace + 700, 0);
+        (hero.X, hero.Y, hero.Z, hero.Beta) = (startX, FloorY, NorthFace + 700, 0);
         hero.Life = new byte[] { 0 }; hero.Track = new byte[] { 0 };
-        SceneOps.AddTrackPoint(model, new SceneTrackPoint(DoorX, FloorY, NorthFace + 1500));   // (point 0 unused: a goto to it never arrives)
-        // the door back into the tunnels
-        var (tx, ty, tz) = FarmLinks.TunnelSide;
-        model.Zones.Add(new SceneZoneModel
-        {
-            Type = 0, Num = FrancoTunnels.Scene, X0 = DoorZone.X0, X1 = DoorZone.X1, Z0 = DoorZone.Z0, Z1 = DoorZone.Z1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
-            Info = new[] { tx, ty - 70, tz, FarmLinks.TunnelTurns, 0, 0, 0, 1 },
-        });
+        SceneOps.AddTrackPoint(model, new SceneTrackPoint(startX, FloorY, NorthFace + 1500));   // (point 0 unused: a goto to it never arrives)
 
-        // the sections' things
+        // the openings' zones: the tunnel door back into the tunnels; a stairway to the other floor's, Twinsen turned about (he walked in
+        // north, he comes out of the other floor's doorway walking south: his offset in the zone turned half round, Info3 2)
+        foreach (var (what, cellX, to) in OpeningsOf(level))
+        {
+            var mid = MidOf(cellX);
+            if (what == Opening.TunnelDoor)
+            {
+                var (tx, ty, tz) = FarmLinks.TunnelSide;
+                model.Zones.Add(new SceneZoneModel
+                {
+                    Type = 0, Num = FrancoTunnels.Scene, X0 = DoorZone.X0, X1 = DoorZone.X1, Z0 = DoorZone.Z0, Z1 = DoorZone.Z1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+                    Info = new[] { tx, ty - 70, tz, FarmLinks.TunnelTurns, 0, 0, 0, 1 },
+                });
+                continue;
+            }
+            var (ax, az) = StairsArrival(cellX);
+            model.Zones.Add(new SceneZoneModel
+            {
+                Type = 0, Num = SceneOf(to!.Value), X0 = mid - 512, X1 = mid + 511, Z0 = NorthFace - 512, Z1 = NorthFace - 1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+                // (he enters the zone at its south edge, his offset (dx, ~500): turned half round it comes out (-dx, -500))
+                Info = new[] { ax + 511, FloorY - 100, az + 500, 2, 0, 0, 0, 1 },
+            });
+        }
+
+        // the floor's things
         var context = new Context
         {
-            PropEntity = propEntity, AntEntity = antEntity, HenEntity = henEntity,
+            Level = level, PropEntity = template.PropEntity, AntEntity = template.AntEntity, OwlEntity = template.OwlEntity, HenEntity = template.HenEntity,
             Point = (x, y, z) => SceneOps.AddTrackPoint(model, new SceneTrackPoint(x, y, z)),
         };
         var placed = new List<(int Actor, Placement P)>();
         var skipped = new List<string>();
-        foreach (var (section, things) in new[] { ("walls", WallPlacements(context)), ("egg-laying house", HenPlacements(context)), ("parlour", ParlourPlacements(context)),
-                                                  ("grow room", CropPlacements(context)), ("farmyard", YardPlacements(context)) })
+        var parts = new List<(string, IEnumerable<Placement>)> { ("doorways", DoorwayPlacements(context)), ("lift", LiftPlacements(context)) };
+        parts.Add(level switch
+        {
+            Level.Grow => ("hydroponics", GrowPlacements(context)),
+            Level.Owls => ("owl house", OwlPlacements(context)),
+            _ => ("ant byre", AntPlacements(context)),
+        });
+        foreach (var (part, things) in parts)
         {
             var n = 0;
             foreach (var p in things)
             {
-                var entity = p.Kind switch { Kind.Ant => antEntity, Kind.Hen => henEntity, _ => propEntity };
-                if (entity < 0) { skipped.Add($"{section}: {p.Kind} {p.Generic}"); continue; }
+                var entity = p.Kind switch { Kind.Ant => template.AntEntity, Kind.Owl => template.OwlEntity, Kind.Hen => template.HenEntity, _ => template.PropEntity };
+                if (entity < 0) { skipped.Add($"{part}: {p.Kind} {p.Generic}"); continue; }
                 var a = Citadel.CitadelProps.Actor(p.Generic, p.X, p.Y, p.Z, p.Beta);
                 a.Entity = entity; a.Anim = p.Anim; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
                 if (p.Kind == Kind.Backdrop) a.Flags |= ObjBackground | NoPreClip;
                 if (p.Carrier) { a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; }
-                if (p.Kind is Kind.Ant or Kind.Hen) { a.Armor = RaceTrackStory.WalkOverArmour; a.Move = p.Track is null ? 0 : 3; }
+                if (p.Kind is Kind.Ant or Kind.Owl or Kind.Hen) { a.Armor = RaceTrackStory.WalkOverArmour; a.Move = p.Track is null ? 0 : 3; }
                 else if (p.Track is not null) a.Move = 3;
                 var actor = SceneOps.AddActor(model, a);
                 placed.Add((actor, p));
                 n++;
             }
-            log.Add($"The farm's {section}: {n} placed");
+            log.Add($"The farm's {NameOf(level)}, its {part}: {n} placed");
         }
-        if (skipped.Count > 0) log.Add($"The farm: {skipped.Count} things left out, their entity not made ({string.Join("; ", skipped.Take(6))}{(skipped.Count > 6 ? " ..." : "")})");
+        if (skipped.Count > 0) log.Add($"The farm's {NameOf(level)}: {skipped.Count} things left out, their entity not made ({string.Join("; ", skipped.Take(6))}{(skipped.Count > 6 ? " ..." : "")})");
         var tags = placed.Where(t => t.P.Tag is not null).ToDictionary(t => t.P.Tag!, t => t.Actor);
         string Fill(string script) => System.Text.RegularExpressions.Regex.Replace(script, @"\{actor:([^}]+)\}", m =>
             tags.TryGetValue(m.Groups[1].Value, out var i) ? i.ToString() : throw new InvalidDataException($"The farm: no actor tagged {m.Groups[1].Value}"));
         foreach (var (actor, p) in placed) texts[actor] = (Fill(p.Life ?? Still), Fill(p.Track ?? Stop));
 
-        // the people: their lines into the Francos' text file
-        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines, log, "The farm's people's");
-        AddPeople(model, texts, l => firstLine + (int)l);
+        // the people
+        var people = AddPeople(level, model, texts, l => lineOf((int)l));
 
         // ---- the scripts
         texts[0] = (Still, Stop);
-        if (model.Actors.Count > 100) { log.Add($"The farm left out: {model.Actors.Count} actors, the engine's scene holds 100"); return log; }
-        var built = SceneScripts.Load(SceneSerializer.Write(model), Scene);
+        if (model.Actors.Count > 100) { log.Add($"The farm left out: its {NameOf(level)} has {model.Actors.Count} actors, the engine's scene holds 100"); return null; }
+        var built = SceneScripts.Load(SceneSerializer.Write(model), SceneOf(level));
         foreach (var (actor, (life, track)) in texts) { built.SetText(actor, ScriptKind.Life, life); built.SetText(actor, ScriptKind.Track, track); }
         var result = built.Build();
-        if (!result.Ok) { log.AddRange(result.Errors.Select(e => $"The farm left out: {e}")); return log; }
-
-        // ---- saved: the grid after the others, the scene in its slot
-        bkg.InsertAt(header.Grm, grid);
-        header.Grm += 1; header.Bll += 1; header.Brk += 1;
-        if (header.MaxGri < (uint)grid.Length) header.MaxGri = (uint)grid.Length;
-        var (brickBytes, usedBricks) = MapBricks.UsedBrickBytes(grid, library, b => b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? BinaryPrimitives.ReadUInt32LittleEndian(bkg.ExtentOf(header.Brk + b)) : 0);
-        if (header.MaxBrickCube < (uint)((usedBricks + 1) * 4 + brickBytes)) header.MaxBrickCube = (uint)((usedBricks + 1) * 4 + brickBytes);
-        if (header.MaxMaskCube < (uint)((usedBricks + 1) * 4 + brickBytes + usedBricks * 64)) header.MaxMaskCube = (uint)((usedBricks + 1) * 4 + brickBytes + usedBricks * 64);
-        bkg.SetStored(0, header.Bytes);
-        table = bkg.Read(header.Brk + header.MaxBrk);
-        if (table.Length < (Scene + 1) * 2) Array.Resize(ref table, (Scene + 1) * 2);
-        table[Scene * 2] = type; table[Scene * 2 + 1] = (byte)gridNumber;
-        bkg.SetStored(header.Brk + header.MaxBrk, table);
-        var entry = Scene + 1;
-        while (scenes.Count <= entry) scenes.Slots.Add(new HqrFile.Slot());
-        scenes.SetStored(entry, result.Record!);
-        if (result.Record!.Length > BinaryPrimitives.ReadInt32LittleEndian(scenes.Read(0)))
-        { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, result.Record.Length); scenes.SetStored(0, size); }
-        new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
-        log.Add($"The Francos' farm: scene {Scene} (grid {gridNumber}, library {libraryNumber}, the Wannies' mine's {raw[0]} and {painted.Count} painted blocks; " +
-                $"{floorCells} cells of floor, {walls} wall columns, {rims} rim columns, {edits.Count} cells), the door to the tunnels at x {DoorX}, " +
-                $"{placed.Count} things placed (props entity {propEntity}, ants {antEntity}, hens {henEntity}), {Cast.Length} people, {model.Actors.Count} actors");
-        return log;
+        if (!result.Ok) { log.AddRange(result.Errors.Select(e => $"The farm left out: its {NameOf(level)}: {e}")); return null; }
+        log.Add($"The farm's {NameOf(level)}: scene {SceneOf(level)}, {placed.Count} things placed, {people} people, {model.Actors.Count} actors");
+        return result.Record!;
     }
 
     // the mine's stretches the walls are copied from (FrancoTunnels': the north arm's west wall, its rows' repeat and floor layer; the east

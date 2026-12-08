@@ -24,7 +24,13 @@ internal static partial class FarmRoom
     // where the egg collector stands (the lead's FarmRoom.People places him: north of the packing table, facing south over it)
     public static readonly (int X, int Z, int Beta) EggCollectorSpot = (7000, 15500, 0);
 
-    private static IEnumerable<Placement> HenPlacements(Context c)
+    // ---- the owl floor's ground (null: washed concrete at the main level) and its lamps' pools of light (FarmRoom.Floors.cs)
+    private static Cell? OwlGround(int x, int z) => HenHouse.Has(x, z) ? new Cell(Ground.Straw) : null;
+    private static IEnumerable<Glow> OwlGlows => Array.Empty<Glow>();
+    // where the owl mechanic stands, facing (FarmRoom.People places him)
+    public static readonly (int X, int Z, int Beta) MechanicSpot = (14000, 9000, 0);
+
+    private static IEnumerable<Placement> OwlPlacements(Context c)
     {
         int west = HenHouse.Left, north = HenHouse.Back, floor = c.Floor;
 

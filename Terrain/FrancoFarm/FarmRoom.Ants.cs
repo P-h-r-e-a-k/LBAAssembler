@@ -16,7 +16,13 @@ internal static partial class FarmRoom
     // From the pit's middle Twinsen talks to him out of the ants' reach; nearer the stall her bell rings too
     public static readonly (int X, int Z, int Beta) MilkerSpot = (16900, 11600, 3072);
 
-    private static IEnumerable<Placement> ParlourPlacements(Context c)
+    // ---- the ant floor's ground (null: washed concrete at the main level) and its lamps' pools of light (FarmRoom.Floors.cs)
+    private static Cell? AntGround(int x, int z) => null;
+    private static IEnumerable<Glow> AntGlows => Array.Empty<Glow>();
+    // where the mucker stands (at the lift's foot), facing (FarmRoom.People places him)
+    public static readonly (int X, int Z, int Beta) MuckerSpot = (8200, 9000, 3072);
+
+    private static IEnumerable<Placement> AntPlacements(Context c)
     {
         var floor = c.Floor;
         // ---- the props
