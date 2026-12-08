@@ -365,7 +365,11 @@ internal static partial class FarmRoom
                 for (var y = 0; y < Height; y++)
                     if (room[At(x, y, z)] != mine[At(x, y, z)] || room[At(x, y, z) + 1] != mine[At(x, y, z) + 1] || room[At(x, y, z)] != 0)
                         edits.Add(new Lba1GridCell(x, y, z, room[At(x, y, z)], room[At(x, y, z) + 1]));
-        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(shape, edits));
+        // (the used-block bitmap the engine loads bricks by, emptied first: the mine's names the mine's library's blocks, and the floor's
+        // library is its own -- a bit past its last block and the engine reads a block that isn't there)
+        var blank = (byte[])shape.Clone();
+        Array.Clear(blank, blank.Length - 32, 32);
+        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(blank, edits));
         return (grid, $"The farm's {NameOf(level)}: {floorCells} cells of floor, {walls} wall columns, {rims} rim columns, {edits.Count} cells");
     }
 
