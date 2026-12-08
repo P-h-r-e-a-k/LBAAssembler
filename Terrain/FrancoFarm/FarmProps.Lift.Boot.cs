@@ -111,14 +111,16 @@ internal static partial class FarmProps
             var m = Mesh(name);
             float fy = FarmRoom.FloorY;
             // the hopper: its rim (x 6650 to the lip at LiftLoading, z either side of it), its bottom sitting on the screw's tail (the tube
-            // level under it, rising only west of it: nothing through anything, which would be drawn wrong one side or the other)
-            float hx0 = FarmRoom.LiftLoading.X - 550, hx1 = FarmRoom.LiftLoading.X, hz0 = FarmRoom.LiftLoading.Z - 250, hz1 = FarmRoom.LiftLoading.Z + 250, ht = fy + 600;
+            // level under it, rising only west of it: nothing through anything, which would be drawn wrong one side or the other); its lip
+            // (535 over the floor at its top) under the flared hood of the ant floor's auger (AntMuck.SpoutMouth: its mouth 700 over the
+            // floor, the hood's foot 150 under it), its east edge over the reception pit's west edge
+            float hx0 = FarmRoom.LiftLoading.X - 550, hx1 = FarmRoom.LiftLoading.X, hz0 = FarmRoom.LiftLoading.Z - 250, hz1 = FarmRoom.LiftLoading.Z + 250, ht = fy + 500;
             float bx0 = hx0 + 150, bx1 = hx1 - 150, bz0 = hz0 + 200, bz1 = hz1 - 200, hb = fy + 260;
             Face(m, Green, Z - Y * 0.4f, new Vector3(hx0, ht, hz1), new Vector3(hx1, ht, hz1), new Vector3(bx1, hb, bz1), new Vector3(bx0, hb, bz1));
             Face(m, GreenDark, X - Y * 0.4f, new Vector3(hx1, ht, hz0), new Vector3(hx1, ht, hz1), new Vector3(bx1, hb, bz1), new Vector3(bx1, hb, bz0));
             Face(m, GreenInside, Z + Y, new Vector3(hx0, ht, hz0), new Vector3(hx1, ht, hz0), new Vector3(bx1, hb, bz0), new Vector3(bx0, hb, bz0));
             Face(m, GreenInside, X + Y, new Vector3(hx0, ht, hz1), new Vector3(hx0, ht, hz0), new Vector3(bx0, hb, bz0), new Vector3(bx0, hb, bz1));
-            HotelKit.Lathe(m, new Vector3((hx0 + hx1) / 2 - 20, ht - 108, (hz0 + hz1) / 2), Y, X * 200, Z * 170, new (float, float)[] { (1.0f, 0), (0.75f, 60), (0.35f, 105), (0, 115) }, 8, _ => Muck);
+            HotelKit.Lathe(m, new Vector3((hx0 + hx1) / 2 - 20, ht - 108, (hz0 + hz1) / 2), Y, X * 190, Z * 150, new (float, float)[] { (1.0f, 0), (0.75f, 60), (0.35f, 105), (0, 115) }, 8, _ => Muck);
             Orb(m, new Vector3((hx0 + hx1) / 2 + 70, ht - 90, (hz0 + hz1) / 2 - 60), 55, MuckWet, 5, 2);
             Rod(m, new Vector3(hx0 + 160, ht - 110, hz0 + 220), new Vector3(hx0 + 330, ht - 60, hz0 + 300), 9, Straw, 4);
             // its rim, the lip it's tipped over striped, its legs
@@ -127,9 +129,11 @@ internal static partial class FarmProps
             Beam(m, new Vector3(hx0 - 10, ht, hz0), new Vector3(hx0 - 10, ht, hz1), Y, 50, 40, 0, Green);
             Beam(m, new Vector3(hx1 + 15, ht, hz0 - 30), new Vector3(hx1 + 15, ht, hz1 + 30), Y, 70, 50, 0, RailPaint);
             Hazard(m, new Vector3(hx1 + 40, ht - 30, hz1 + 10), -Z, hz1 - hz0 + 20, Y, 60, 7, X);
-            // (the legs at the rim's corners, outside the sloping walls, up to the rim's beams)
-            foreach (var (x, z) in new[] { (hx0 - 20, hz1 + 20), (hx1 + 25, hz1 + 20), (hx1 + 25, hz0 - 20), (hx0 - 20, hz0 - 20) })
-                Box(m, new Vector3(x - 30, fy, z - 30), new Vector3(x + 30, ht - 35, z + 30), GreenDark);
+            // (the legs: the west ones at the rim's corners, outside the sloping walls, up to the rim's beams; the east ones in from the pit's
+            // edge, x 7168, up to the east wall's underside)
+            var eastLegTop = hb + (hx1 - 90 - bx1) * (ht - hb) / (hx1 - bx1) - 4;
+            foreach (var (x, z, top) in new[] { (hx0 - 20, hz1 + 20, ht - 35), (hx1 - 60, hz1 - 60, eastLegTop), (hx1 - 60, hz0 + 60, eastLegTop), (hx0 - 20, hz0 - 20, ht - 35) })
+                Box(m, new Vector3(x - 30, fy, z - 30), new Vector3(x + 30, top, z + 30), GreenDark);
             // the screw conveyor: its tube from under the hopper up to its head over the boot's front, flanged; the head's end plate, the
             // gearmotor beyond it on the tube's line; the spout down into the boot
             // (the tube level under the hopper -- its top just under the hopper's bottom -- bent up west of it; its tail end closed)
@@ -160,7 +164,7 @@ internal static partial class FarmProps
             Box(m, new Vector3(head.X - 45, fy, head.Z - 45), new Vector3(head.X + 45, head.Y - 130, head.Z + 45), GreenDark);
             // the guard rail and its sign; a lamp on a post by the hopper, over the floor before the lift
             Rail(m, sign: true);
-            var post = new Vector3(hx1 - 40, fy, hz0 - 120);
+            var post = new Vector3(hx1 - 80, fy, hz0 - 120);
             Box(m, post - new Vector3(35, 0, 35), post + new Vector3(35, 1700, 35), RailPaint);
             Lamp(m, post + new Vector3(-60, 1600, 40), Vector3.Normalize(Z * 0.6f - Y - X * 0.3f));
             return Done(m, P.FeederAt, header, name);
