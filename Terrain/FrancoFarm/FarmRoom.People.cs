@@ -68,7 +68,7 @@ internal static partial class FarmRoom
         new(FarmLine.Manager, 194, 0, DoorX + 1100, NorthFace + 2400, 2048 + 512),
         new(FarmLine.Milker, 163, 0, 17150, 11264, 1024),
         new(FarmLine.Gardener, 127, 0, GardenerSpot.X, GardenerSpot.Z, GardenerSpot.Beta),
-        new(FarmLine.EggCollector, 126, 0, 8700, 18900, 3072),
+        new(FarmLine.EggCollector, 126, 0, EggCollectorSpot.X, EggCollectorSpot.Z, EggCollectorSpot.Beta),
     };
 
     // The people into the scene: their actors (each its life a word for Twinsen on Action, `say` its line's text)
