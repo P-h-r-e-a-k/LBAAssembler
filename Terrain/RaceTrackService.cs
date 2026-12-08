@@ -571,6 +571,8 @@ internal static class RaceTrackService
             if (tracks.Any(t => t.Options.Story)) made.AddRange(ArcadeRoom.Install(gameDirectory));
             // (the Wannies' mine made a skate park, an underground island of its own: SkatePark.ParkIsland)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Wannies.IleFile)) made.AddRange(LBAAssembler.Terrain.SkatePark.ParkIsland.Install(gameDirectory));
+            // (the Francos' underground farm off their tunnels: its ant parlour, its grow room, its clockwork hens -- FrancoFarm.FarmRoom)
+            if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Knartas.IleFile)) made.AddRange(LBAAssembler.Terrain.FrancoFarm.FarmRoom.Install(gameDirectory));
             if (islands.Contains(RaceTrackIsland.Sendell)) { progress?.Report(new((setup - 0.3) / whole, "Sendell's Well: making the island")); made.AddRange(SendellWell.Install(gameDirectory)); }
             else SendellWell.Remove(gameDirectory);
             if (islands.Contains(RaceTrackIsland.Palace))
