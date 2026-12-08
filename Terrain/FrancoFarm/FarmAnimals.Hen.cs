@@ -21,7 +21,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // here (FarmAnimals.HenSound) and put at SAMPLES.HQR's end.
 internal static partial class FarmAnimals
 {
-    public const int OwlEntity = 262, OwlBody = 375, OwlIdle = 1668;
+    // (the game's mechanic owl: OwlEntity, OwlBody, OwlIdle -- FarmAnimals.Owl)
     // the owl's animations' generics (its entity's: 0 standing, 1 walking, 7 and 8 its turns, 5, 6 and 22 hit -- a spin with a hop)
     public const int HenStand = 0, HenWalk = 1, HenHop = 22;
     public const int HenLooks = 3;

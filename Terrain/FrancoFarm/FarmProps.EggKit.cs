@@ -1,10 +1,13 @@
+using System.IO;
 using System.Numerics;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
-// The egg-laying house's modelling kit (FarmProps.Eggs, FarmAnimals.Hen): HotelKit's shapes on any bone of a body (the clockwork hens' parts
-// hang on the mechanic owl's bones), plates of any convex outline with bevelled faces, cogs, rivets, and the mechanical eggs themselves.
-// Hard faces have corners of their own (lit as the plane they are, their edges showing); round things share their points round them.
+// The owl floor's modelling kit (FarmProps.Eggs, FarmProps.Owls*, FarmAnimals.Owl): HotelKit's shapes on any bone of a body, plates of any
+// convex outline with bevelled faces, cogs, rivets and bolts, bevelled beams, glowing bulbs, tubes, and the mechanical eggs themselves.
+// Hard faces have corners of their own (lit as the plane they are, their edges showing); round things share their points round them (the
+// user, 2026-11-23: "make sure you use lots of normals to give the models a 3D look so they don't look flat"; 2026-12-09: "The whole scene
+// seems very flat, most of the models seem very flat").
 internal static class EggKit
 {
     public static readonly Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
@@ -29,9 +32,20 @@ internal static class EggKit
         }).ToArray();
     }
 
+    // ---- the camera: the interiors' looks from the south-east, 30 degrees down; a body placed at beta 0 never shows a face turned away from
+    // it (north, west, down), so such faces of their own corners are left out (CarMesh.CullUnseen), and the body checked within its limit
+    public static Vector3 ToCamera => Vector3.Normalize(new Vector3(0.612f, 0.5f, 0.612f));
+    public static bool Seen(Vector3 normal) => Vector3.Dot(Vector3.Normalize(normal), ToCamera) > -0.04f;
+    public static CarMesh Culled(CarMesh m)
+    {
+        m.CullUnseen(Seen);
+        if (m.Count > 1100) throw new InvalidDataException($"{m.Count} points, of the 1,100 a body may have");
+        return m;
+    }
+
     // which faces of a block to make: a body's back against a wall, its bottom on the floor and the ends the camera never sees left out
     [Flags]
-    public enum Sides { Top = 1, Bottom = 2, Front = 4, Back = 8, Left = 16, Right = 32, Seen = Top | Front | Left | Right, Round = Top | Front | Back | Left | Right, All = 63 }
+    public enum Sides { Top = 1, Bottom = 2, Front = 4, Back = 8, Left = 16, Right = 32, Seen = Top | Front | Left | Right, Round = Top | Front | Back | Left | Right, All = 63, Lit = Top | Front | Right }
 
     // A box from lo to hi, each face its own corners (lit as the plane it is), only the sides asked for; its top in its own finish if given;
     // its top front edge chamfered `chamfer` (a slope between the top and the front catching its own light)
@@ -60,6 +74,104 @@ internal static class EggKit
         }
     }
 
+    // A box with every edge the camera sees bevelled `b` (HotelKit.BevelBox: the top, four sloping bevels, the corners' facets, the sides and
+    // the upright chamfers, each its own corners) -- from lo to hi
+    public static void Bevel(CarMesh m, Vector3 lo, Vector3 hi, float b, Finish f, Finish? top = null) =>
+        HotelKit.BevelBox(m, (lo + hi) / 2, hi - lo, MathF.Min(b, MathF.Min(hi.X - lo.X, MathF.Min(hi.Y - lo.Y, hi.Z - lo.Z)) * 0.45f), f, top);
+
+    // A beam from a to b, w across (along `side`, squared to it) and h deep, its four long edges chamfered `c` -- eight long faces and its two
+    // ends, each face its own corners: each catches its own light (TunnelProps.Beam's)
+    public static void Beam(CarMesh m, Vector3 a, Vector3 b, Vector3 side, float w, float h, float c, Finish f, Finish? ends = null)
+    {
+        var d = Vector3.Normalize(b - a);
+        var u = Vector3.Normalize(side - d * Vector3.Dot(side, d));
+        var v = Vector3.Cross(d, u);
+        float hw = w / 2, hh = h / 2;
+        c = MathF.Min(c, MathF.Min(hw, hh) * 0.8f);
+        var sec = c > 0
+            ? new[] { (hw, -hh + c), (hw, hh - c), (hw - c, hh), (-hw + c, hh), (-hw, hh - c), (-hw, -hh + c), (-hw + c, -hh), (hw - c, -hh) }
+            : new[] { (hw, -hh), (hw, hh), (-hw, hh), (-hw, -hh) };
+        Vector3 At(Vector3 o, (float U, float V) p) => o + u * p.U + v * p.V;
+        for (var k = 0; k < sec.Length; k++)
+        {
+            var p = sec[k]; var q = sec[(k + 1) % sec.Length];
+            var mid = new Vector2((p.Item1 + q.Item1) / 2, (p.Item2 + q.Item2) / 2);
+            var edge = new Vector2(q.Item1 - p.Item1, q.Item2 - p.Item2);
+            var n2 = Vector2.Normalize(new Vector2(edge.Y, -edge.X));
+            if (Vector2.Dot(n2, mid) < 0) n2 = -n2;
+            HotelKit.Face(m, f, u * n2.X + v * n2.Y, At(a, p), At(a, q), At(b, q), At(b, p));
+        }
+        foreach (var (o, n) in new[] { (a, -d), (b, d) })
+        {
+            var pts = sec.Select(p => At(o, p)).ToArray();
+            var e = ends ?? f;
+            if (pts.Length == 4) HotelKit.Face(m, e, n, pts);
+            else { HotelKit.Face(m, e, n, pts[0], pts[1], pts[2], pts[3]); HotelKit.Face(m, e, n, pts[0], pts[3], pts[4], pts[7]); HotelKit.Face(m, e, n, pts[4], pts[5], pts[6], pts[7]); }
+        }
+    }
+    // an upright post, a beam laid along x, along z: the same, square to the axes
+    public static void Post(CarMesh m, Vector3 foot, float top, float w, float d, float c, Finish f, Finish? ends = null) =>
+        Beam(m, foot, new Vector3(foot.X, top, foot.Z), X, w, d, c, f, ends);
+    public static void AlongX(CarMesh m, float x0, float x1, float y, float z, float h, float d, float c, Finish f, Finish? ends = null) =>
+        Beam(m, new Vector3(x0, y, z), new Vector3(x1, y, z), Z, d, h, c, f, ends);
+    public static void AlongZ(CarMesh m, float z0, float z1, float y, float x, float h, float w, float c, Finish f, Finish? ends = null) =>
+        Beam(m, new Vector3(x, y, z0), new Vector3(x, y, z1), X, w, h, c, f, ends);
+
+    // a hexagonal bolt head (or a nut) standing off a face at `at` along `normal`
+    public static void Bolt(CarMesh m, Vector3 at, Vector3 normal, float r, Finish f)
+    {
+        normal = Vector3.Normalize(normal);
+        var u = Vector3.Normalize(Vector3.Cross(normal, MathF.Abs(normal.Y) > 0.9f ? X : Y));
+        var v = Vector3.Cross(normal, u);
+        HotelKit.Lathe(m, at, normal, u, v, new[] { (r, 0f), (r, r * 0.6f), (r * 0.55f, r * 0.85f), (0f, r * 0.9f) }, 6, _ => f, 0.5f);
+    }
+
+    // a ball drawn as it is (a lamp's bulb): smooth rings, unlit, its upper half the hotter colour
+    public static void GlowOrb(CarMesh m, Vector3 c, float r, int colour, int colourHot, int n = 6, float tall = 1.3f)
+    {
+        var rings = new List<int[]>();
+        var top = m.P(0, c + Y * r * tall);
+        var bottom = m.P(0, c - Y * r * tall);
+        foreach (var t in new[] { 0.33f, 0.66f })
+        {
+            var a = MathF.PI * t;
+            rings.Add(Enumerable.Range(0, n).Select(j => { var b = MathF.Tau * j / n; return m.P(0, c + new Vector3(MathF.Sin(a) * r * MathF.Cos(b), MathF.Cos(a) * r * tall, MathF.Sin(a) * r * MathF.Sin(b))); }).ToArray());
+        }
+        for (var j = 0; j < n; j++)
+        {
+            var k = (j + 1) % n;
+            m.Out(new[] { rings[0][j], rings[0][k], top }, colourHot, c, unlit: true);
+            m.Out(new[] { rings[0][j], rings[0][k], rings[1][k], rings[1][j] }, colourHot, c, unlit: true);
+            m.Out(new[] { rings[1][j], rings[1][k], bottom }, colour, c, unlit: true);
+        }
+    }
+
+    // a tube along a path (a pipe bent round, a cable), its rings' points shared
+    public static void Tube(CarMesh m, Vector3[] path, float r, Finish f, int n = 6)
+    {
+        m.Light = f.Light;
+        var rings = new int[path.Length][];
+        for (var i = 0; i < path.Length; i++)
+        {
+            var d = Vector3.Normalize(path[Math.Min(i + 1, path.Length - 1)] - path[Math.Max(i - 1, 0)]);
+            var u = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > 0.9f ? X : Y));
+            var v = Vector3.Cross(d, u);
+            rings[i] = Enumerable.Range(0, n).Select(j => { var a = MathF.Tau * j / n; return m.P(0, path[i] + (u * MathF.Cos(a) + v * MathF.Sin(a)) * r); }).ToArray();
+        }
+        for (var i = 0; i + 1 < path.Length; i++)
+            for (var j = 0; j < n; j++)
+            {
+                var hs = new[] { rings[i][j], rings[i][(j + 1) % n], rings[i + 1][(j + 1) % n], rings[i + 1][j] };
+                m.Out(hs, f.Colour, (path[i] + path[i + 1]) / 2);
+            }
+    }
+    // a thin rod from a to b as a three-sided prism without ends (six points, lit round): a clip's arm, a wire, a handle
+    public static void Wire(CarMesh m, Vector3 a, Vector3 b, float r, Finish f) => Tube(m, new[] { a, b }, r, f, 3);
+
+    // a hanging line from a to b sagging `sag` at its middle
+    public static void Sagging(CarMesh m, Vector3 a, Vector3 b, float sag, float r, Finish f, int segments = 6, int n = 4) =>
+        Tube(m, Enumerable.Range(0, segments + 1).Select(i => { var t = (float)i / segments; return Vector3.Lerp(a, b, t) - Y * sag * 4 * t * (1 - t); }).ToArray(), r, f, n);
+
     // a convex polygon of the handles given (round it in order) as quads (and a last triangle) fanned from its first corner, facing `towards`
     public static void Fan(CarMesh m, int[] hs, int colour, Vector3 towards, bool unlit = false)
     {
@@ -78,8 +190,7 @@ internal static class EggKit
 
     // A plate: a convex outline (round it in either order) on f, its face on f's plane, `thick` deep behind it (along -N); the face inset by
     // `bevel` with sloping bevels round it to the outline, then the edge's walls back to the plate's back (its back face if asked: a thing
-    // seen from behind as well -- a wing flapped open, a key's bow). Each band its own corners (the bevel lit apart from the face and the
-    // wall), shared round it (each band smooth round the outline's turns).
+    // seen from behind as well). Each band its own corners (the bevel lit apart from the face and the wall), shared round it.
     public static void Plate(CarMesh m, int bone, Frame f, IReadOnlyList<(float A, float B)> outline, float thick, float bevel, Finish face, Finish? edge = null, bool back = false)
     {
         var e = edge ?? face;
@@ -96,7 +207,6 @@ internal static class EggKit
         m.Light = face.Light;
         var front = outline.Select(p => { var q = Inset(p); return m.P(bone, f.At(q.Item1, q.Item2)); }).ToArray();
         Fan(m, front, face.Colour, f.At(ca, cb) + f.N * 1000);
-        // (each edge's way out from the middle, in the plane)
         Vector3 Out(int i)
         {
             var a = f.At(outline[i].A, outline[i].B); var b = f.At(outline[(i + 1) % n].A, outline[(i + 1) % n].B);
@@ -233,47 +343,19 @@ internal static class EggKit
         Lathe(m, bone, c - ax * r * tall, ax, u, v, p, n, _ => f);
     }
 
-    // A clockwork hen sat on its nest, for a prop (a nest box's, the winding station's): what shows of it over a nest's lip -- its breast, its
-    // head with the goggle eyes, beak, comb and wattles -- facing +z from `at` (on the nest's floor), in a look's metals (FarmAnimals.Hen's:
-    // 0 brass, 1 copper, 2 steel)
-    public static readonly Finish HenRedFinish = new(67, 0.7f), HenLensFinish = new(196, 0.55f);
-    public static void SittingHen(CarMesh m, Vector3 at, int look, float turn = 0)
-    {
-        var from = m.Count;
-        var (main, breast) = look switch { 1 => (Copper, Brass), 2 => (Steel, Copper), _ => (Brass, Copper) };
-        // the breast, a dome of plates, its front band the breastplate, a dark seam over it
-        Lathe(m, 0, Vector3.Zero, Y, X * 108, Z * 122, new[] { (1f, 0f), (0.92f, 70f), (0.88f, 84f), (0.6f, 150f), (0f, 196f) }, 6,
-            k => k == 1 ? DarkSeam : k < 1 ? breast : main, 0.5f);
-        // the head, its strap round it at the goggles' height
-        var head = new Vector3(0, 210, 62);
-        Lathe(m, 0, head, Y, X * 56, Z * 60, new[] { (0f, 0f), (0.9f, 22f), (1f, 50f), (0.7f, 86f), (0f, 104f) }, 6, k => k == 1 ? new Finish(17, 0.4f) : main);
-        foreach (var s in new[] { 1f, -1f })
-            Lathe(m, 0, head + new Vector3(s * 29, 50, 42), Z, X, Y, new[] { (25f, 0f), (25f, 16f), (0f, 19f) }, 5, k => k == 1 ? HenLensFinish : Brass);
-        var beakAxis = Vector3.Normalize(new Vector3(0, -0.3f, 1));
-        var beakUp = Vector3.Normalize(Vector3.Cross(beakAxis, X));
-        if (beakUp.Y < 0) beakUp = -beakUp;
-        Lathe(m, 0, head + new Vector3(0, 26, 52), beakAxis, X * 0.85f, beakUp, new[] { (19f, 0f), (9f, 26f), (0f, 40f) }, 4, _ => new Finish(102, 0.55f));
-        foreach (var s in new[] { 1f, -1f }) Orb(m, 0, head + new Vector3(s * 10, -4, 56), 13, HenRedFinish, 5, 2, 1.5f);
-        // the comb: three teeth, plates on its -x side (the side a nest bank, turned to face east, shows the camera: south)
-        foreach (var (z0, z1, zt, yt) in new[] { (-58f, -20f, -46f, 158f), (-24f, 12f, -6f, 170f), (8f, 40f, 30f, 152f) })
-            Decal(m, 0, new Frame(head - X * 6, Z, Y, -X), new (float, float)[] { (-z0, 90), (-z1, 90), (-zt, yt) }, HenRedFinish);
-        var c = MathF.Cos(turn); var sn = MathF.Sin(turn);
-        m.MoveFrom(from, p => at + new Vector3(p.X * c + p.Z * sn, p.Y, -p.X * sn + p.Z * c));
-    }
-
     // ---- the mechanical eggs (the user, 2026-12-08: "This NPC is mechanical so let's have it produce mechanical eggs"): an egg's shape in
     // riveted metal -- its broad half in one metal, its narrow half in another, a dark seam round its waist where the two are riveted
     // together, a little brass winding stud at its tip. Its broad end at `foot`, along `axis`, `len` long and `r` round at its widest.
     public sealed record EggLook(Finish Broad, Finish Narrow, Finish Seam, Finish Stud);
-    public static readonly Finish Brass = new(99, 0.85f), Copper = new(82, 0.8f), Steel = new(179, 0.8f), Iron = new(49, 0.7f), DarkSeam = new(48, 0.35f),
-        BrassStud = new(101, 0.6f);
+    public static readonly Finish Brass = new(6 * 16 + 3, 1f), Copper = new(5 * 16 + 2, 1f), Steel = new(11 * 16 + 3, 0.95f), Iron = new(3 * 16 + 1, 0.95f),
+        DarkSeam = new(3 * 16 + 0, 0.5f), BrassStud = new(6 * 16 + 4, 0.9f);
     public static readonly EggLook[] EggLooks =
     {
-        new(Brass, Brass, DarkSeam, new(83, 0.6f)),
+        new(Brass, Brass, DarkSeam, new(5 * 16 + 3, 0.9f)),
         new(Copper, Brass, DarkSeam, BrassStud),
         new(Steel, Copper, DarkSeam, BrassStud),
-        new(Steel, Steel, new(82, 0.5f), BrassStud),
-        new(Copper, Copper, DarkSeam, new(178, 0.6f)),
+        new(Steel, Steel, new(5 * 16 + 2, 0.6f), BrassStud),
+        new(Copper, Copper, DarkSeam, new(11 * 16 + 2, 0.9f)),
     };
     // (`detail`: 0 the whole egg, 6 round, its stud; 1 the same in 5 sides without the stud (a tray's or a crate's many); 2 only its top half
     // and seam over a tray's cell; 3 a cheap whole one (five sides, six rings); 4 only its cap out of a tray's cell, five sides, two rings)
