@@ -171,7 +171,7 @@ public sealed class Body
     public void Validate(bool strict = true)
     {
         if(Vertices.Count<1||Vertices.Count>Limit||Bones.Count<1||Bones.Count>30)
-            throw new InvalidDataException("Body exceeds classic engine point or bone limits.");
+            throw new InvalidDataException($"Body exceeds classic engine point or bone limits ({Vertices.Count} points of {Limit}, {Bones.Count} bones of 30).");
         if(strict&&Faces.Count+Lines.Count+Spheres.Count>Limit)
             throw new InvalidDataException("Body exceeds classic engine point, primitive, or bone limits.");
         if(Game==1&&DrawBufferBytes>10000)throw new InvalidDataException("Body exceeds LBA1's 10,000-byte projected entity buffer.");

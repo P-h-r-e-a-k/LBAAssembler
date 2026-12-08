@@ -27,7 +27,9 @@ internal static class FarmCommand
         foreach (var (generic, name, build) in FarmProps.AllBodies)
         {
             if (generic < first || generic > last) continue;
-            var body = build(header);
+            Body body;
+            try { body = build(header); }
+            catch (InvalidDataException e) { Console.WriteLine($"{generic} {name}: {e.Message}"); continue; }
             var path = Path.Combine(outDir, $"{generic}.png");
             HotelPreview.Draw(body, palette, path);
             Console.WriteLine($"{generic} {name}: {body.Vertices.Count} points, {body.Faces.Count} polygons -> {path}");
