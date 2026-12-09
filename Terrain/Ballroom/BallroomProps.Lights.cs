@@ -7,34 +7,40 @@ namespace LBAAssembler.Terrain.Ballroom;
 //   - the crystal chandeliers over the dance floor (BallroomRoom.Chandeliers, one body hung three times): a cut-glass bowl at the foot with
 //     its pendant drop, a gilt stem turned in knops with a crystal ball, a lower tier of eight scrolled arms and an upper tier of five,
 //     each arm ending in a glass drip pan with a candle burning in it and a crystal drop hanging from it; festoons of crystal beads
-//     from pan to pan and strands from the corona down to each, the corona hung with drops, and the gilt chain up out of sight. Its origin the pendant drop's tip (ChandelierHeight);
-//     its box round it up there, out of everyone's reach, so it is drawn over whoever dances under it;
+//     from pan to pan and strands from the corona down to each, the corona hung with drops, and the gilt chain up into the dark over the
+//     room, darkening as it goes where the walls' tops are behind it (ChandelierWest: the west one's, seen over the west wall's top lower
+//     down). Its origin the pendant drop's tip (ChandelierHeight); its box round it up there, out of everyone's reach, so it is drawn over
+//     whoever dances under it;
 //   - a candelabrum (for the tables): a gilt foot and stem, three arms, three candles (Candelabrum, built into the tables' bodies).
 internal static partial class BallroomProps
 {
-    public const int Chandelier = 60;
+    public const int Chandelier = 60, ChandelierWest = 61;
 
     // (the lower and upper tiers: how many arms, how far out each candle stands, how high its drip pan is over the origin)
     private const int LowerArms = 8, UpperArms = 5;
-    private const float LowerReach = 540, LowerPan = 620, UpperReach = 300, UpperPan = 960, ChainTop = 8800, ChandelierScale = 1.2f;
+    private const float LowerReach = 540, LowerPan = 620, UpperReach = 300, UpperPan = 960, ChandelierScale = 1.2f;
+    // (where each one's chain, as drawn before the scale, goes up past the walls' tops on the screen and so darkens into the black: the
+    // middle and east ones' over the north wall's top, the west one's over the west wall's)
+    private const float ChainDark = 7400, ChainDarkWest = 5000;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> LightsBodies => new (int, string, Func<byte[], Body>)[]
     {
-        (Chandelier, "a crystal chandelier of the ballroom's", BuildChandelier),
+        (Chandelier, "a crystal chandelier of the ballroom's", h => BuildChandelier(h, ChainDark)),
+        (ChandelierWest, "the ballroom's west crystal chandelier", h => BuildChandelier(h, ChainDarkWest)),
     };
 
     // (a chandelier's box: round its arms and up its stem, from its foot -- the actor hangs at ChandelierHeight, far over anyone's head)
     private static short[]? LightsBox(int generic) => generic switch
     {
-        Chandelier => new short[] { -700, 0, -700, 700, 1700, 700 },
+        Chandelier or ChandelierWest => new short[] { -700, 0, -700, 700, 1700, 700 },
         _ => null,
     };
 
     // The chandeliers placed over the dance floor, their drops' tips at ChandelierHeight
-    internal static IEnumerable<BallroomRoom.Placement> LightPlacements() => BallroomRoom.Chandeliers.Select(c =>
-        new BallroomRoom.Placement(BallroomRoom.Kind.Prop, Chandelier, c.X, BallroomRoom.ChandelierHeight, c.Z));
+    internal static IEnumerable<BallroomRoom.Placement> LightPlacements() => BallroomRoom.Chandeliers.Select((c, k) =>
+        new BallroomRoom.Placement(BallroomRoom.Kind.Prop, k == 0 ? ChandelierWest : Chandelier, c.X, BallroomRoom.ChandelierHeight, c.Z));
 
-    private static Body BuildChandelier(byte[] header)
+    private static Body BuildChandelier(byte[] header, float chainDark)
     {
         var m = Mesh("a crystal chandelier of the ballroom's");
         // the pendant drop and the cut-glass bowl over it, a gilt rim round its top
@@ -89,8 +95,10 @@ internal static partial class BallroomProps
             var a = k * MathF.Tau / 5 + 0.25f;
             Drop(m, new Vector3(MathF.Cos(a) * 146, corona - 4, MathF.Sin(a) * 146), 120, 22, k);
         }
-        // the chain up out of sight: a gilt rod, knots along it
-        Tube(m, new[] { Y * (corona + 20), Y * ChainTop }, 17, 4, Gilt, closeB: false);
+        // the chain up into the dark: a gilt rod, a knot on it; from chainDark up it darkens, a step at a time, to black
+        var chain = new[] { (corona + 20, Gilt), (chainDark, GiltDeep), (chainDark + 300, new Finish(1 * 16 + 2, 0.5f)), (chainDark + 600, new Finish(3 * 16 + 0, 0.2f)), (chainDark + 900, new Finish(3 * 16 + 0, 0.2f)) };
+        var rings = chain.Select(c => { m.Light = c.Item2.Light; return m.Loop(0, Y * c.Item1, X * 17, Z * 17, 4, 0.5f); }).ToArray();
+        for (var k = 0; k + 1 < rings.Length; k++) m.Skin(rings[k], rings[k + 1], _ => chain[k].Item2.Colour, Y * ((chain[k].Item1 + chain[k + 1].Item1) / 2));
         Bead(m, Y * 2000, 30, Gilt);
         // (all of it a fifth larger than drawn: a ballroom's chandelier is as wide as a man is tall)
         m.MoveFrom(0, v => v * ChandelierScale);

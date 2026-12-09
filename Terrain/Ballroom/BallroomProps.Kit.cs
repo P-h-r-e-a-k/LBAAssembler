@@ -21,7 +21,7 @@ internal static partial class BallroomProps
     private static readonly Finish Gilt = new(6 * 16 + 4, 1f), GiltDeep = new(6 * 16 + 2, 1f), GiltPale = new(6 * 16 + 6, 1f),
         Walnut = new(1 * 16 + 3, 1f), WalnutDeep = new(1 * 16 + 1, 1f), Cherry = new(5 * 16 + 3, 1f),
         Velvet = new(4 * 16 + 2, 0.85f), VelvetDeep = new(4 * 16 + 1, 0.85f), Damask = new(4 * 16 + 3, 0.9f),
-        Ivory = new(2 * 16 + 6, 1f), IvoryShade = new(2 * 16 + 4, 1f), Linen = new(3 * 16 + 6, 1f), LinenShade = new(3 * 16 + 5, 1f),
+        Ivory = new(2 * 16 + 6, 1f), IvoryShade = new(2 * 16 + 4, 1f), Linen = new(3 * 16 + 9, 0.66f), LinenShade = new(3 * 16 + 7, 0.8f),
         Silver = new(3 * 16 + 4, 1f), Crystal = new(11 * 16 + 6, 1f), Wax = new(2 * 16 + 10, 0.55f),
         Lacquer = new(3 * 16 + 0, 0.75f), LacquerUnder = new(3 * 16 + 1, 0.7f), CreamMarble = new(2 * 16 + 5, 1f), PaleMarble = new(14 * 16 + 5, 1f);
     // (drawn as they are: the flames, a sparkle on the crystal, the gold's glints, the sky's blues and its stars)

@@ -21,7 +21,7 @@ internal static partial class BallroomProps
     private static int TableZ => NorthFace + 900 + TableDepth;
     private static readonly int[] TableXs = { 20700, 22300 };
 
-    private static readonly Finish Icing = new(3 * 16 + 7, 0.9f), Piping = new(5 * 16 + 9, 0.6f);
+    private static readonly Finish Icing = new(3 * 16 + 10, 0.55f), Piping = new(5 * 16 + 9, 0.6f);
     private const int PinkPunch = 4 * 16 + 12, BluePunch = 12 * 16 + 10, Champagne = 6 * 16 + 12;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> RefreshmentBodies => new (int, string, Func<byte[], Body>)[]
