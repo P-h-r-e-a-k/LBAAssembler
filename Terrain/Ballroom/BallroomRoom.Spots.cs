@@ -14,24 +14,35 @@ internal static partial class BallroomRoom
     // the bandstand's
     public const int SeatTop = 420, PodiumTop = 220;
 
-    // ---- the musicians' places on the bandstand, facing east, the conductor on the podium at the bandstand's front facing west, his back
-    // to the floor
+    // ---- the musicians' places on the bandstand: the conductor on his podium at its front's middle (the balustrade's opening behind him)
+    // facing west, his back to the floor; the orchestra in two arcs round him facing him -- the strings near (the violins on his left,
+    // south; the viola and the cello on his right), the third violin, the flute, the clarinet and the double bass (standing) beyond them;
+    // the harp at the south end turned to him, the piano at the north end, its pianist facing east along it
+    public static readonly (int X, int Z) Podium = (BandArea.Right - 600, BandArea.MidZ);
     public enum Instrument { Conductor, Violin, Viola, Cello, DoubleBass, Harp, Flute, Clarinet, Piano }
     public sealed record Seat(Instrument What, int X, int Z, int Beta);
     public static Seat[] BandSeats => new Seat[]
     {
-        new(Instrument.Conductor, BandArea.Right - 300, BandArea.MidZ, 3072),
-        new(Instrument.Violin, BandArea.Right - 1300, BandArea.MidZ - 1900, 1024 - 160),
-        new(Instrument.Violin, BandArea.Right - 1500, BandArea.MidZ - 900, 1024 - 80),
-        new(Instrument.Violin, BandArea.Right - 2500, BandArea.MidZ - 2400, 1024 - 200),
-        new(Instrument.Viola, BandArea.Right - 1500, BandArea.MidZ + 900, 1024 + 80),
-        new(Instrument.Cello, BandArea.Right - 1300, BandArea.MidZ + 1900, 1024 + 160),
-        new(Instrument.Flute, BandArea.Right - 2700, BandArea.MidZ - 500, 1024),
-        new(Instrument.Clarinet, BandArea.Right - 2700, BandArea.MidZ + 500, 1024),
-        new(Instrument.DoubleBass, BandArea.Right - 2500, BandArea.MidZ + 2500, 1024 + 200),
-        new(Instrument.Harp, BandArea.Left + 900, BandArea.MidZ - 3200, 1024 + 120),
-        new(Instrument.Piano, BandArea.Left + 1300, BandArea.MidZ + 3300, 1024 - 120),
+        new(Instrument.Conductor, Podium.X, Podium.Z, 3072),
+        Arc(Instrument.Violin, 1300, 58),
+        Arc(Instrument.Violin, 1300, 20),
+        Arc(Instrument.Violin, 2350, 40),
+        Arc(Instrument.Viola, 1300, -20),
+        Arc(Instrument.Cello, 1300, -58),
+        Arc(Instrument.Flute, 2350, 12),
+        Arc(Instrument.Clarinet, 2350, -12),
+        Arc(Instrument.DoubleBass, 2350, -40),
+        Facing(Instrument.Harp, BandArea.Right - 1350, BandArea.MidZ + 2950),
+        new(Instrument.Piano, BandArea.Left + 900, BandArea.MidZ - 3350, 1024),
     };
+    // (a place `reach` from the conductor, `degrees` round from straight before him -- west -- towards the south; facing him)
+    private static Seat Arc(Instrument what, int reach, int degrees)
+    {
+        var a = degrees * Math.PI / 180;
+        return Facing(what, Podium.X - (int)Math.Round(reach * Math.Cos(a)), Podium.Z + (int)Math.Round(reach * Math.Sin(a)));
+    }
+    private static Seat Facing(Instrument what, int x, int z)
+        => new(what, x, z, ((int)Math.Round(Math.Atan2(Podium.X - x, Podium.Z - z) * 2048 / Math.PI) + 4096) % 4096);
     // (who stands: the conductor on his podium, the double bass player; the rest sit)
     public static bool Stands(Instrument i) => i is Instrument.Conductor or Instrument.DoubleBass;
     // the feet's height of whoever is at a seat (the conductor's on his podium)
@@ -42,19 +53,20 @@ internal static partial class BallroomRoom
     public sealed record Spot(string Name, int X, int Z, int Beta, bool Sitting);
     public static Spot[] GuestSpots => new Spot[]
     {
-        // the settees along the north wall, west of the doors, facing south over the floor
-        new("north settee A left", 4900, NorthFace + 650, 0, true),
-        new("north settee A right", 5800, NorthFace + 650, 0, true),
-        new("north settee B left", 8900, NorthFace + 650, 0, true),
-        new("north settee B right", 9800, NorthFace + 650, 0, true),
+        // the settees along the north wall, west of the doors (under its west window, 6,144, and its pier glass, 9,216), facing south over the
+        // floor: two to a settee, either side of its middle, on its seat's middle
+        new("north settee A left", 6144 - 450, NorthFace + 430, 0, true),
+        new("north settee A right", 6144 + 450, NorthFace + 430, 0, true),
+        new("north settee B left", 9216 - 450, NorthFace + 430, 0, true),
+        new("north settee B right", 9216 + 450, NorthFace + 430, 0, true),
         // by the refreshment table (along the north wall east of the doors): someone with a glass, the waiter behind it
         new("refreshments guest", 20800, NorthFace + 1900, 2048 + 300, false),
         new("refreshments waiter", 22600, NorthFace + 500, 0, false),
         // the master of ceremonies by the doors, facing whoever comes in
         new("master of ceremonies", DoorX - 1500, NorthFace + 1100, 1024 - 200, false),
-        // the settees along the west wall, either side of the bandstand, facing east
-        new("west settee north", WestFace + 650, 7200, 1024, true),
-        new("west settee south", WestFace + 650, 20800, 1024, true),
+        // the settees along the west wall, either side of the bandstand (under its window, 8,092, and its pier glass, 20,580), facing east
+        new("west settee north", WestFace + 430, 8092 - 450, 1024, true),
+        new("west settee south", WestFace + 430, 20580 + 450, 1024, true),
         // gilt chairs along the east side (the camera's side: low), facing west over the floor
         new("east chair 1", EastEdge - 800, 9200, 3072, true),
         new("east chair 2", EastEdge - 800, 13300, 3072, true),

@@ -12,14 +12,14 @@ namespace LBAAssembler.Terrain.Ballroom;
 //     the swags of a valance under a gilt pelmet, a tail at each end; and between the windows, tall pier glasses in carved gilt frames, a
 //     crest on each;
 //   - the grand doorcase round the doors' gap: two columns on pedestals, an architrave, the entablature and a broken pediment with a
-//     cartouche; the doors' two leaves swung back into the passage, the passage's steps up into the dark beyond, a lamp on its wall;
+//     cartouche; a door leaf swung back against the gap's jamb, the dark passage beyond with a lamp glowing on its wall;
 //   - behind the orchestra, the bandstand's crimson curtain under a long valance, the ballroom's gilt lyre in a laurel wreath on it.
 // Each wall's bodies are made of pieces at their places along the wall (WallBodies): a body holds as many as its 1,100 points allow, and is
 // placed once with its origin on the wall's face at the floor. Their boxes are behind the wall: nobody walks into a wall piece, and it is
 // always drawn behind whoever stands before it.
 internal static partial class BallroomProps
 {
-    public const int Doorcase = 10, DoorcaseTop = 20, NorthSconcesB = 21;
+    public const int Doorcase = 10, DoorcaseTop = 20;
     public const int NorthWindowA = 11, NorthWindowB = 12, NorthWindowC = 13, NorthWindowD = 14, NorthMirrors = 15;
     public const int NorthPilastersA = 16, NorthPilastersB = 17, NorthPilastersC = 18, NorthSconces = 19;
     public const int WestWindow = 22, WestMirror = 23, BandCurtain = 24, WestPilasters = 25, WestPilastersB = 26;

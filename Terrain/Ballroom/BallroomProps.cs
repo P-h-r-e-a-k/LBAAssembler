@@ -11,19 +11,19 @@ namespace LBAAssembler.Terrain.Ballroom;
 //   - BallroomProps.Walls*.cs           10-59            the doorcase, pilasters, windows, mirrors, drapes, sconces
 //   - BallroomProps.Lights*.cs          60-79            the chandeliers, candelabra
 //   - BallroomProps.Band*.cs            80-119           the bandstand's dressing: its balustrade, the musicians' chairs and stands, the piano,
-//                                                        the harp, the double bass, the conductor's podium
+//                                                        the harp, the conductor's podium
 //   - BallroomProps.Furniture*.cs       120-179          the gallery, the stairs, settees, gilt chairs, tables, the refreshment table
 //   - BallroomProps.Plants*.cs          180-209          palms in urns, flowers on pedestals, garlands
 internal static partial class BallroomProps
 {
     private const string What = "the secret ballroom";
 
-    internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => TempleBodies.Concat(WallsBodies);
+    internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => TempleBodies.Concat(WallsBodies).Concat(LightsBodies).Concat(BandBodies).Concat(FurnitureBodies).Concat(PlantsBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
 
     // The boxes they stand in, in the room's own axes (at beta 0: the engine never turns a box with its actor -- a body placed turned a
     // quarter needs a box of its own, or one square enough either way); null: the body's own extent
-    public static short[]? Box(int generic) => TempleBox(generic) ?? WallsBox(generic);
+    public static short[]? Box(int generic) => TempleBox(generic) ?? WallsBox(generic) ?? LightsBox(generic) ?? BandBox(generic) ?? FurnitureBox(generic) ?? PlantsBox(generic);
 }
