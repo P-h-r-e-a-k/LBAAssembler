@@ -346,6 +346,7 @@
 #include "INPUT_BINDINGS.H"
 #include "RACEMOD.H"
 #include "RACESKATE.H"
+#include "RACEDANCE.H"
 #include "RACEGAME.H"
 #include "CONTROL.H"
 #include <SYSTEM/HQRLOAD.H>
@@ -26572,6 +26573,7 @@ void RaceMod_Frame(void) {
     BowlLanesFrame(TimerRefHR);
     VeloFrame(TimerRefHR);
     RaceSkate_People();   // (the skate park's Wannie skaters: RACESKATE.CPP)
+    RaceDance_Frame();    // (the secret ballroom's dancing couples: RACEDANCE.CPP)
     FruitFrame(TimerRefHR);
     FruitReels(TimerRefHR);
     HalFrame(TimerRefHR);
