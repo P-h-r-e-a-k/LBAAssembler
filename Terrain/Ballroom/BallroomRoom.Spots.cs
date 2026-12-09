@@ -19,7 +19,7 @@ internal static partial class BallroomRoom
     // south; the viola and the cello on his right), the third violin, the flute, the clarinet and the double bass (standing) beyond them;
     // the harp at the south end turned to him, the piano at the north end, its pianist facing east along it
     public static readonly (int X, int Z) Podium = (BandArea.Right - 600, BandArea.MidZ);
-    public enum Instrument { Conductor, Violin, Viola, Cello, DoubleBass, Harp, Flute, Clarinet, Piano }
+    public enum Instrument { Conductor, Violin, Viola, Cello, DoubleBass, Harp, Flute, Clarinet, Piano, Horn }
     public sealed record Seat(Instrument What, int X, int Z, int Beta);
     public static Seat[] BandSeats => new Seat[]
     {
