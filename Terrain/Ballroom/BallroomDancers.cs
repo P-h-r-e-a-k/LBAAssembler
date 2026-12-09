@@ -9,8 +9,9 @@ internal static partial class BallroomDancers
 {
     // An actor's look: its entity, its body (the entity's body number), its animation (the entity's animation number)
     public sealed record Dancer(int Entity, int Body, int Anim);
-    // A couple: who leads, who follows, the line they answer Action with
-    public sealed record Couple(Dancer Leader, Dancer Follower, BallroomRoom.BallLine Line);
+    // A couple: who leads, who follows, the line they answer Action with, how far each stands from the couple's middle (0: the room's
+    // HoldReach) -- the engine places each partner that far out, facing the other
+    public sealed record Couple(Dancer Leader, Dancer Follower, BallroomRoom.BallLine Line, int Hold = 0);
     // Someone placed: who, the line they answer with, where (units; y their feet's) and facing (0 south, 1024 east, 2048 north, 3072 west)
     public sealed record Person(Dancer Who, BallroomRoom.BallLine Line, int X, int Y, int Z, int Beta);
     // What Install made: its log, the couples, the musicians (one for each of BallroomRoom.BandSeats, in its order; null: none there), the

@@ -74,7 +74,9 @@ internal static partial class BallroomRoom
     // its corners' radius, every couple's pace along it (units a second) and its turn (milliseconds a turn about its middle, clockwise:
     // the waltz's natural turn, a turn every two bars)
     public static readonly (int X, int Z) LineMiddle = (DanceFloor.MidX, DanceFloor.MidZ);
-    public const int LineHalfX = 5600, LineHalfZ = 4200, LineCorner = 2400, LinePace = 420, TurnMs = 2400;
+    // (the waltz's tempo: 150 beats a minute, three to a bar -- BallroomMusic plays it, the dancers' and musicians' animations go by it)
+    public const int BeatMs = 400, BarMs = 3 * BeatMs;
+    public const int LineHalfX = 5600, LineHalfZ = 4200, LineCorner = 2400, LinePace = 420, TurnMs = 2 * BarMs;
     // (each partner's place this far from the couple's middle: a closed hold)
     public const int HoldReach = 120;
 

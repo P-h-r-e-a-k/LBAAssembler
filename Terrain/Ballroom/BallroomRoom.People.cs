@@ -140,7 +140,7 @@ internal static partial class BallroomRoom
         {
             var leader = AddDancer(model, texts, c.Leader, lineOf((int)c.Line));
             var follower = AddDancer(model, texts, c.Follower, lineOf((int)c.Line));
-            file.Append($"dance_couple={Scene} {leader} {follower} {n * 1000 / Math.Max(1, cast.Couples.Length)}\n");
+            file.Append($"dance_couple={Scene} {leader} {follower} {n * 1000 / Math.Max(1, cast.Couples.Length)} {(c.Hold > 0 ? c.Hold : HoldReach)}\n");
             n++;
         }
         return (n, file.ToString());
