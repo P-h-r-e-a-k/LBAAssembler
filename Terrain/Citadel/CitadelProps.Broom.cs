@@ -32,7 +32,6 @@ internal static partial class CitadelProps
     public static Body BuildMop(byte[] header, int frame)
     {
         var m = new CarMesh("a mop in a bucket", new[] { -1 });
-        m.Light = BucketLight;
         // the plane of the fall: `u` along the floor towards the button, the tip about the bucket's foot on that side (`edge`)
         var u = Vector3.Normalize(new Vector3(MopButton.X, 0, MopButton.Z));
         var edge = u * BucketLow;
@@ -49,33 +48,53 @@ internal static partial class CitadelProps
         var fall = Angle(top0 - edge) - Angle(MopButton - edge);
         var turn = Quaternion.CreateFromAxisAngle(axis, fall * MopTilt[frame]);
         Vector3 At(Vector3 v) => edge + Vector3.Transform(v - edge, turn);
-        Vector3 Dir(Vector3 v) => Vector3.Transform(v, turn);
-        // (the rings across the bucket's own upright)
-        var across1 = Dir(u);
-        var across2 = Dir(Vector3.Normalize(Vector3.Cross(u, Vector3.UnitY)));
-        int[] Ring(float y, float r) => m.Loop(0, At(new Vector3(0, y, 0)), across1 * r, across2 * r, 10);
-        var mid = At(new Vector3(0, BucketHigh / 2, 0));
-        // the bucket: its tapered side, out and in (seen into from above), a rim, its floor; the water in it
-        var low = Ring(0, BucketLow);
-        var high = Ring(BucketHigh, BucketTop);
-        m.Skin(low, high, _ => BucketSide, mid);
-        var lowIn = Ring(4, BucketLow - 4);
-        var highIn = Ring(BucketHigh, BucketTop - 6);
-        for (var k = 0; k < 10; k++)
-            m.In(new[] { lowIn[k], lowIn[(k + 1) % 10], highIn[(k + 1) % 10], highIn[k] }, BucketInside, mid);
-        var rimHigh = Ring(BucketHigh + 22, BucketTop + 10);
-        m.Skin(high, rimHigh, _ => BucketRim, mid);
-        m.Cap(low, m.P(0, At(Vector3.Zero)), BucketSide, mid);
-        m.Cap(Ring(WaterAt, BucketLow + (BucketTop - BucketLow) * WaterAt / BucketHigh - 6), m.P(0, At(new Vector3(0, WaterAt, 0))), Water, At(new Vector3(0, -100, 0)));
-        // the mop's strands: a skirt from the handle out to the water, a little above the rim
-        m.Light = StrandLight;
-        var strandsTop = foot0 + d0 * (BucketHigh + 90);
-        var skirtTop = m.Loop(0, At(strandsTop), across1 * 45, across2 * 45, 8);
-        var skirtLow = m.Loop(0, At(foot0 + d0 * (WaterAt - MopFoot)), across1 * 170, across2 * 170, 8);
-        m.Skin(skirtTop, skirtLow, _ => MopStrand, At(foot0 + d0 * (WaterAt - MopFoot)));
-        // the handle
-        m.Light = HandleLight;
-        m.Strut(0, At(strandsTop - d0 * 30), At(top0), 36, MopHandle);
+        // (the pair is built standing -- the quality sweep, 2026-12-09: turned and lit round, where it was two rings of ten and a cone --
+        // and then tipped as far as this body's part of the fall, all of it at once)
+        Finish side = new(BucketSide, BucketLight), inside = new(BucketInside, BucketLight), rim = new(BucketRim, BucketLight), water = new(Water, BucketLight),
+            wire = new(BucketInside - 2, 0.6f), wood = new(MopHandle, HandleLight);
+        // the bucket: a galvanised pail turned in one -- its floor, its tapered side with a hoop pressed round it, the rolled rim, down
+        // inside it to the water and across the water
+        float R(float y) => BucketLow + (BucketTop - BucketLow) * y / BucketHigh;
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, new[]
+        {
+            (0f, 0f), (BucketLow, 0f), (BucketLow, 0f), (R(190), 190f), (R(198) + 7, 198f), (R(206), 206f), (BucketTop, BucketHigh),
+            (BucketTop + 12, BucketHigh + 8), (BucketTop + 12, BucketHigh + 20), (BucketTop - 2, BucketHigh + 24), (BucketTop - 6, BucketHigh),
+            (R(WaterAt) - 6, WaterAt), (R(WaterAt) - 6, WaterAt), (0f, WaterAt),
+        }, 10, k => k < 6 ? side : k < 9 ? rim : k < 12 ? inside : water);
+        // (its bail: a wire from ear to ear lying down outside it, on the side away from the button, a wooden grip at its middle)
+        {
+            var away = Vector3.Normalize(-u * MathF.Cos(0.35f) - Vector3.UnitY * MathF.Sin(0.35f));
+            var ear = Vector3.Normalize(Vector3.Cross(u, Vector3.UnitY));
+            var hub = new Vector3(0, BucketHigh + 12, 0);
+            float reach = BucketTop + 16;
+            var arc = Enumerable.Range(0, 9).Select(k => { var t = MathF.PI * k / 8; return hub + ear * (reach * MathF.Cos(t)) + away * (reach * MathF.Sin(t)); }).ToArray();
+            Tube(m, arc, 7, wire, 4);
+            Tube(m, new[] { arc[4] - ear * 62, arc[4] + ear * 62 }, 17, wood, 5);
+            foreach (var s in new[] { 1, -1 }) HotelKit.Orb(m, hub + ear * (s * (BucketTop + 12)), 17, rim, 5, 3);
+        }
+        // the mop: its strands a skirt from the head out to the water -- twelve round it, every other one drawn in and darker: strands,
+        // not a cone --, the head's clamp over them, the handle with its rounded end
+        {
+            var a1 = Vector3.Normalize(Vector3.Cross(d0, Vector3.UnitZ));
+            var a2 = Vector3.Cross(d0, a1);
+            var strandsTop = foot0 + d0 * (BucketHigh + 90);
+            var strandsLow = foot0 + d0 * (WaterAt - MopFoot);
+            const int Strands = 12;
+            (float T, float R)[] down = { (0f, 40f), (0.3f, 92f), (0.68f, 150f), (1f, 172f) };
+            m.Light = StrandLight;
+            var rings = down.Select(p => Enumerable.Range(0, Strands).Select(j =>
+            {
+                var a = j * MathF.Tau / Strands;
+                var r = p.R * (j % 2 == 0 || p.T == 0 ? 1f : 0.8f);
+                return m.P(0, Vector3.Lerp(strandsTop, strandsLow, p.T) + (a1 * MathF.Cos(a) + a2 * MathF.Sin(a)) * r);
+            }).ToArray()).ToArray();
+            for (var k = 0; k + 1 < rings.Length; k++)
+                for (var j = 0; j < Strands; j++)
+                    m.Out(new[] { rings[k][j], rings[k][(j + 1) % Strands], rings[k + 1][(j + 1) % Strands], rings[k + 1][j] }, j % 2 == 0 ? MopStrand : MopStrand - 2, (strandsTop + strandsLow) / 2);
+            TurnedAlong(m, strandsTop - d0 * 34, d0, new[] { (46f, 0f), (50f, 22f), (40f, 52f), (22f, 70f) }, 8, _ => new Finish(BucketSide, 0.6f));
+            Tube(m, new[] { strandsTop + d0 * 30, top0 }, 18, wood, 6);
+        }
+        m.MoveFrom(0, At);
         // (standing: two points no face uses, at the corners of a box round it and the floor before it, towards the room's door -- its box,
         // what a magic ball hits. Down, its own box)
         if (frame == 0)
