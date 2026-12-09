@@ -357,6 +357,7 @@ internal static class Program
             "ballpeople" => BallroomPeoplePreview.Run(args),
             // ballwaltz frames|slide ...: the ballroom's waltz against the engine's carrying of the couples (BallroomWaltzCheck)
             "ballwaltz" => BallroomWaltzCheck.Run(args),
+            "qualitysweep" => QualitySweep.Run(args),
             "tunnelsinstall" => TunnelsCommand.Install(args),
             "tunnelspreview" => TunnelsCommand.Preview(args),
             "templeremodel" => TempleRemodelPreview.Run(args),
