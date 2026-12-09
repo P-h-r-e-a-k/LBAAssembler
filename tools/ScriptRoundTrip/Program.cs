@@ -337,6 +337,7 @@ internal static class Program
             "hotelpreview" => HotelPreview.Run(args),
             "arcadepreview" => ArcadePreview(args),
             "clubpreview" => ClubPreview.Run(args),
+            "housepreview" => HousePreview.Run(args),
             "stellapreview" => StellaPreview.Run(args),
             "bodytex" => BodyTexStudy.Run(args),
             "cyclepreview" => CyclePreview.Run(args),

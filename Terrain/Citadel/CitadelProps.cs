@@ -56,14 +56,20 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The hook on the wall: a little wooden plate against it (the wall in the y-z plane, at x 0) and a steel peg out of it along +x
+    // The hook on the wall (the wall in the y-z plane, at x 0): an oak back plate, raised, its edge sloping to the wall; a brass rosette
+    // and a steel peg out of it along +x, turned up at its end, a ball on the elbow and on the tip
     public static Body BuildHook(byte[] header)
     {
         var m = new CarMesh("the umbrella's hook", new[] { -1 });
-        m.Light = 0.7f;
-        m.Box(0, new Vector3(8, 0, 0), new Vector3(16, 160, 110), Wood);
-        m.Strut(0, new Vector3(10, 30, 0), new Vector3(110, 30, 0), 26, Steel);
-        m.Strut(0, new Vector3(110, 30, 0), new Vector3(110, 70, 0), 26, Steel);
+        FacingX(m, Vector3.Zero, () =>
+        {
+            ClubRaised(m, Vector3.Zero, 55, 80, 16, 14, OakF, OakWarmF);
+            HotelKit.Lathe(m, new Vector3(0, 30, 16), Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY, new[] { (32f, 0f), (32f, 5f), (22f, 11f), (0f, 13f) }, 8, _ => BrassF);
+            Tube(m, new[] { new Vector3(0, 30, 24), new Vector3(0, 30, 96), new Vector3(0, 34, 107), new Vector3(0, 44, 110), new Vector3(0, 62, 110) }, 11, SteelF, 6);
+            HotelKit.Orb(m, new Vector3(0, 67, 110), 13, BrassF, 6, 4);
+            // (the plate's two screws)
+            foreach (var y in new[] { -52f, 62f }) HotelKit.Orb(m, new Vector3(0, y, 16), 8, BrassF, 5, 2, 0.5f);
+        });
         return m.ToBody(header);
     }
 
@@ -100,19 +106,26 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The tin of fishing bait: a steel tin with a green label round it, its lid open on a few pink worms. `height` its height as a part of
-    // the counter's tin's (the inventory's is squatter: the user, 2026-11-08, "Its inventory model is too tall")
+    // The tin of fishing bait: a steel tin, a rolled bead round its foot and its rim, a green label round it with a cream band; open, dark
+    // earth in it and a few pink worms, one over the rim. `height` its height as a
+    // part of the counter's tin's (the inventory's is squatter: the user, 2026-11-08, "Its inventory model is too tall")
     public static Body BuildBait(byte[] header) => BuildBait(header, 1);
     public static Body BuildBait(byte[] header, float height)
     {
         var m = new CarMesh("the tin of bait", new[] { -1 });
-        m.Light = 0.6f;
-        var levels = new[] { 0f, 35, 115, 150 }.Select(y => y * height).ToArray();
-        var rings = levels.Select(y => m.Loop(0, new Vector3(0, y, 0), new Vector3(95, 0, 0), new Vector3(0, 0, 95), 10)).ToArray();
-        for (var j = 0; j + 1 < rings.Length; j++) m.Skin(rings[j], rings[j + 1], _ => j == 1 ? Green : Steel, new Vector3(0, (levels[j] + levels[j + 1]) / 2, 0));
-        m.Cap(rings[^1], m.P(0, new Vector3(0, 150 * height - 8, 0)), Rust, new Vector3(0, 80 * height, 0));
-        m.Light = 1;
-        foreach (var (x, z) in new[] { (-35f, 10f), (20f, -28f), (25f, 32f) }) m.Ball(0, new Vector3(x, 150 * height + 10, z), 22, Worm);
+        float H(float y) => y * height;
+        Finish label = new(130, 0.85f), band = new(38, 0.8f), inside = new(49, 0.5f), earth = new(16, 0.7f);
+        var tin = new (float R, float Y)[]
+        {
+            (0, 0), (88, 0), (95, H(5)), (95, H(13)), (91, H(18)), (91, H(34)), (91, H(34)), (91, H(58)), (91, H(58)), (91, H(92)), (91, H(92)),
+            (91, H(116)), (91, H(116)), (91, H(132)), (95, H(137)), (95, H(145)), (90, H(150)), (84, H(150)), (84, H(150)), (82, H(126)), (0, H(124)),
+        };
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, tin, 12,
+            k => k is 6 or 10 ? label : k == 8 ? band : k == 18 ? inside : k == 19 ? earth : SteelF);
+        // the worms: two curled on the earth, one hanging out over the rim
+        Tube(m, new[] { new Vector3(-52, H(128), 18), new Vector3(-30, H(134), 34), new Vector3(-4, H(132), 28), new Vector3(8, H(136), 6), new Vector3(-10, H(132), -12) }, 8, PinkF, 5);
+        Tube(m, new[] { new Vector3(18, H(130), -40), new Vector3(40, H(136), -24), new Vector3(52, H(132), 2), new Vector3(36, H(130), 22) }, 7, PinkF, 5);
+        Tube(m, new[] { new Vector3(30, H(130), 44), new Vector3(50, H(142), 58), new Vector3(62, H(152), 68), new Vector3(72, H(144), 78), new Vector3(74, H(118), 80) }, 7, PinkF, 5);
         return m.ToBody(header);
     }
 
@@ -132,118 +145,97 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // A plate for the same: a shallow cream dish with a rim
+    // A plate for the same: a cream dish turned round -- a foot ring under it, its side curving up to a rolled edge, a broad rim with a
+    // blue band painted round it, the well sloping down inside to its flat middle
     public static Body BuildPlate(byte[] header)
     {
         var m = new CarMesh("a plate", new[] { -1 });
-        m.Light = 0.8f;
-        var foot = m.Loop(0, new Vector3(0, 0, 0), new Vector3(70, 0, 0), new Vector3(0, 0, 70), 12);
-        var rim = m.Loop(0, new Vector3(0, 30, 0), new Vector3(140, 0, 0), new Vector3(0, 0, 140), 12);
-        m.Skin(foot, rim, _ => Cream, new Vector3(0, 15, 0));
-        m.Cap(rim, m.P(0, new Vector3(0, 12, 0)), Cream, new Vector3(0, -40, 0));
+        Finish glaze = new(38, 0.9f), paint = new(196, 0.8f), well = new(39, 0.8f);
+        var dish = new (float R, float Y)[]
+        {
+            (0, 0), (62, 0), (70, 3), (76, 10), (118, 21), (138, 26), (140, 30), (134, 31), (128, 30), (128, 30), (112, 27), (112, 27),
+            (104, 25), (80, 13), (62, 9), (0, 8),
+        };
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, dish, 14, k => k == 9 ? paint : k >= 13 ? well : glaze);
         return m.ToBody(header);
     }
 
-    // The candle's flame in the house at night (the user, 2026-11-07: "we should also make sure the candle is actually lit"): an orange
-    // teardrop round a yellow core, unlit (its own colours whatever the light -- the night's dark_scene= dims the others), two shapes the
-    // flame actor flickers between (RaceTrackStory.Evening.cs)
-    // A fire on the floor (Baldino's old cell on the moon, alight -- the user, 2026-11-16: "add some random flames in Baldino's cell so it
-    // looks like it's on fire, this will be a subtle hint to the fire extinguisher on the wall that holds the key"): three tongues of
-    // flame, each the candle's shape grown, in the moon's own reds and golds (its palette's row 15, the candle's, is blue and green
-    // there); two of them, Fire and Fire2, flickered between (StellaEntities.CellFires)
-    public const int Fire = 157, Fire2 = 158;
-    // (and a big one, the same tongues twice the size, by the cell's door, seen through it from outside -- the user, 2026-11-17: "let's have
-    // some large flames just by the door that are visible from outside the cell, but don't actually hurt Twinsen")
-    public const int FireBig = 172, FireBig2 = 173;
-    private const int FireOuter = 4 * 16 + 9, FireMid = 6 * 16 + 9, FireCore = 6 * 16 + 13;
-    public static Body BuildFire(byte[] header) => FireBody(header, 0);
-    public static Body BuildFire2(byte[] header) => FireBody(header, 1);
-    public static Body BuildFireBig(byte[] header) => FireBody(header, 0, 3.0f);   // (2.2 till 2026-11-18: "more and bigger flames")
-    public static Body BuildFireBig2(byte[] header) => FireBody(header, 1, 3.0f);
-    private static Body FireBody(byte[] header, int phase, float scale = 1f)
-    {
-        var m = new CarMesh("a fire", new[] { -1 });
-        var tongues = new (float X, float Z, float Tall, float Wide, float Lean)[]
-        {
-            (0, 0, phase == 0 ? 620 : 540, 150, phase == 0 ? 30 : -40),
-            (-130, 70, phase == 0 ? 400 : 460, 105, phase == 0 ? -50 : 20),
-            (120, -60, phase == 0 ? 340 : 300, 95, phase == 0 ? 40 : 60),
-        };
-        foreach (var (x0, z0, tall0, wide0, lean0) in tongues)
-        {
-            float x = x0 * scale, z = z0 * scale, tall = tall0 * scale, wide = wide0 * scale, lean = lean0 * scale;
-            var at = new Vector3(x, 0, z);
-            var low = m.Loop(0, at + new Vector3(0, 4, 0), new Vector3(wide * 0.6f, 0, 0), new Vector3(0, 0, wide * 0.6f), 8);
-            var mid = m.Loop(0, at + new Vector3(lean * 0.4f, tall * 0.35f, 0), new Vector3(wide, 0, 0), new Vector3(0, 0, wide), 8);
-            var tip = m.P(0, at + new Vector3(lean, tall, 0));
-            for (var k = 0; k < 8; k++)
-                m.Out(new[] { low[k], low[(k + 1) % 8], mid[(k + 1) % 8], mid[k] }, k % 2 == 0 ? FireOuter : FireMid, at + new Vector3(0, tall * 0.2f, 0), true);
-            m.Cap(mid, tip, FireOuter, at + new Vector3(lean * 0.5f, tall * 0.5f, 0), true);
-            m.Cap(low, m.P(0, at + new Vector3(0, -6, 0)), FireOuter, at + new Vector3(0, 20, 0), true);
-            var core = m.Loop(0, at + new Vector3(lean * 0.3f, tall * 0.25f, 0), new Vector3(wide * 0.45f, 0, 0), new Vector3(0, 0, wide * 0.45f), 6);
-            m.Cap(core, m.P(0, at + new Vector3(lean * 0.6f, tall * 0.62f, 0)), FireCore, at + new Vector3(lean * 0.3f, tall * 0.1f, 0), true);
-            m.Cap(core, m.P(0, at + new Vector3(0, 8, 0)), FireCore, at + new Vector3(0, tall * 0.4f, 0), true);
-        }
-        return m.ToBody(header);
-    }
-    public static Body BuildFlame(byte[] header) => FlameBody(header, 96, 0);
-    public static Body BuildFlame2(byte[] header) => FlameBody(header, 80, 8);
-    private static Body FlameBody(byte[] header, float tall, float lean)
-    {
-        var m = new CarMesh("a candle's flame", new[] { -1 });
-        var low = m.Loop(0, new Vector3(0, 4, 0), new Vector3(13, 0, 0), new Vector3(0, 0, 13), 8);
-        var mid = m.Loop(0, new Vector3(lean * 0.4f, tall * 0.35f, 0), new Vector3(22, 0, 0), new Vector3(0, 0, 22), 8);
-        var tip = m.P(0, new Vector3(lean, tall, 0));
-        for (var k = 0; k < 8; k++)
-        {
-            m.Out(new[] { low[k], low[(k + 1) % 8], mid[(k + 1) % 8], mid[k] }, FlameOuter, new Vector3(0, tall * 0.2f, 0), true);
-        }
-        m.Cap(mid, tip, FlameOuter, new Vector3(lean * 0.5f, tall * 0.5f, 0), true);
-        m.Cap(low, m.P(0, new Vector3(0, -6, 0)), FlameOuter, new Vector3(0, 20, 0), true);
-        var core = m.Loop(0, new Vector3(lean * 0.3f, tall * 0.25f, 0), new Vector3(10, 0, 0), new Vector3(0, 0, 10), 6);
-        m.Cap(core, m.P(0, new Vector3(lean * 0.6f, tall * 0.62f, 0)), FlameCore, new Vector3(lean * 0.3f, tall * 0.1f, 0), true);
-        m.Cap(core, m.P(0, new Vector3(0, 8, 0)), FlameCore, new Vector3(0, tall * 0.4f, 0), true);
-        return m.ToBody(header);
-    }
+    // (the candle's flame and the fires: CitadelProps.Flames)
 
     // One of the Dean's exam pages lying on the Desert's road (the user, 2026-11-08: the pages were unseen places on the road): a sheet of
-    // paper, curled up at two corners as the wind left it, with lines of writing across it, both sides showing
+    // paper as the wind left it -- two corners curled up, a ripple across it -- its top and its underside each with points of their own
+    // (a sheet of two faces on the same points is lit as no face at all: flat); on it a heading, lines of writing that follow its curl,
+    // the Dean's red mark in its corner
     public static Body BuildPage(byte[] header)
     {
         var m = new CarMesh("an exam page", new[] { -1 });
-        m.Light = 0.95f;
         const float W = 230, D = 300;
-        // (a 3 x 3 grid of the sheet's corners, lifted at the two curled corners)
-        float Lift(int i, int j) => (i == 0 && j == 0) ? 40 : (i == 2 && j == 2) ? 26 : (i == 1 && j == 1) ? 4 : 0;
-        var p = new int[3, 3];
-        for (var i = 0; i < 3; i++)
-            for (var j = 0; j < 3; j++)
-                p[i, j] = m.P(0, new Vector3(-W + i * W, 6 + Lift(i, j), -D + j * D));
-        for (var i = 0; i < 2; i++)
-            for (var j = 0; j < 2; j++)
-            {
-                m.Both(new[] { p[i, j], p[i + 1, j], p[i + 1, j + 1] }, Paper);
-                m.Both(new[] { p[i, j], p[i + 1, j + 1], p[i, j + 1] }, Paper);
-            }
-        // (the writing: thin dark strokes just over the sheet)
-        for (var r = 0; r < 5; r++)
+        const int Nu = 6, Nv = 8;
+        // (the sheet's height over the road at (s, t), each 0 to 1 across and along it: the curled corners, the ripple)
+        float High(float s, float t)
         {
-            var z = -D + 70 + r * 62f;
-            var x0 = -W + 40; var x1 = W - 40 - (r % 2) * 50;
-            m.Both(new[] { m.P(0, new Vector3(x0, 12, z)), m.P(0, new Vector3(x1, 12, z)), m.P(0, new Vector3(x1, 12, z + 14)), m.P(0, new Vector3(x0, 12, z + 14)) }, Ink);
+            float near = MathF.Max(0, 1 - MathF.Sqrt(s * s + t * t) / 0.55f), far = MathF.Max(0, 1 - MathF.Sqrt((1 - s) * (1 - s) + (1 - t) * (1 - t)) / 0.5f);
+            return 6 + 40 * near * near + 26 * far * far + 3 * (1 + MathF.Sin(t * 9 + s * 4));
         }
+        Vector3 At(float s, float t, float over = 0) => new(-W + 2 * W * s, High(s, t) + over, -D + 2 * D * t);
+        foreach (var (over, finish, up) in new[] { (0f, LinenF, true), (-1.5f, new Finish(38, 0.6f), false) })
+        {
+            m.Light = finish.Light;
+            var g = new int[Nu + 1, Nv + 1];
+            for (var i = 0; i <= Nu; i++)
+                for (var j = 0; j <= Nv; j++)
+                    g[i, j] = m.P(0, At((float)i / Nu, (float)j / Nv, over));
+            for (var i = 0; i < Nu; i++)
+                for (var j = 0; j < Nv; j++)
+                {
+                    var hs = new[] { g[i, j], g[i + 1, j], g[i + 1, j + 1], g[i, j + 1] };
+                    var mid = hs.Aggregate(Vector3.Zero, (a, h) => a + m.At(h)) / 4;
+                    m.In(hs, finish.Colour, mid + (up ? Vector3.UnitY : -Vector3.UnitY) * 1000);
+                }
+        }
+        // (the writing: a stroke in short lengths along the sheet, a hair over it)
+        void Stroke(float s0, float s1, float t, float thick, Finish f)
+        {
+            const int Lengths = 4;
+            m.Light = f.Light;
+            var a = Enumerable.Range(0, Lengths + 1).Select(k => m.P(0, At(s0 + (s1 - s0) * k / Lengths, t, 2))).ToArray();
+            var b = Enumerable.Range(0, Lengths + 1).Select(k => m.P(0, At(s0 + (s1 - s0) * k / Lengths, t + thick, 2))).ToArray();
+            for (var k = 0; k < Lengths; k++) m.Up(new[] { a[k], a[k + 1], b[k + 1], b[k] }, f.Colour);
+        }
+        Stroke(0.22f, 0.78f, 0.1f, 0.035f, InkF);
+        for (var r = 0; r < 7; r++) Stroke(0.1f, 0.9f - (r % 3) * 0.12f, 0.24f + r * 0.085f, 0.022f, InkF);
+        // (the mark: a red ring's four sides, bottom right)
+        Finish red = new(68, 0.6f);
+        Stroke(0.66f, 0.86f, 0.84f, 0.02f, red); Stroke(0.66f, 0.86f, 0.93f, 0.02f, red);
+        Stroke(0.66f, 0.69f, 0.86f, 0.07f, red); Stroke(0.83f, 0.86f, 0.86f, 0.07f, red);
         return m.ToBody(header);
     }
 
-    // A wooden stool for the secret chamber (Zoe sits on it: CitadelSpanking.StoolTop high), a square seat on four legs
+    // A stool for the secret chamber (Zoe sits on it: CitadelSpanking.StoolTop high): four turned legs splayed a little, a bead and a
+    // ball foot on each, stretchers between them; a bevelled oak seat and on it a red leather cushion, its top the seat's height
     public static Body BuildStool(byte[] header)
     {
         var m = new CarMesh("a stool", new[] { -1 });
-        m.Light = 0.7f;
-        const float Top = CitadelSpanking.StoolTop, Half = 150, Seat = 40, Leg = 22;
-        m.Box(0, new Vector3(0, Top - Seat / 2, 0), new Vector3(2 * Half, Seat, 2 * Half), Wood);
-        foreach (var (x, z) in new[] { (1, 1), (1, -1), (-1, 1), (-1, -1) })
-            m.Box(0, new Vector3(x * (Half - Leg), (Top - Seat) / 2, z * (Half - Leg)), new Vector3(2 * Leg, Top - Seat, 2 * Leg), Rust);
+        const float Top = CitadelSpanking.StoolTop, Half = 150, Pad = 36, Board = 30;
+        float under = Top - Pad - Board;
+        // the legs: from under the seat's corners out to the footprint's
+        foreach (var (sx, sz) in new[] { (1, 1), (1, -1), (-1, 1), (-1, -1) })
+        {
+            Vector3 head = new(sx * (Half - 46), under, sz * (Half - 46)), foot = new(sx * (Half - 22), 2, sz * (Half - 22));
+            var length = (head - foot).Length();
+            TurnedAlong(m, foot, head - foot, new[]
+            {
+                (0f, 0f), (14f, 0f), (19f, 10f), (19f, 22f), (12f, 34f), (13f, length * 0.3f), (20f, length * 0.36f), (13f, length * 0.42f),
+                (16f, length * 0.7f), (22f, length * 0.86f), (22f, length),
+            }, 6, _ => OakF);
+        }
+        // the stretchers: a rod between each pair of legs, a third of the way up
+        float sy = under * 0.36f, sr = Half - 22 - (Half - 46 - (Half - 22)) * -0.36f - 2;
+        foreach (var (a, b) in new[] { (new Vector3(-1, 0, -1), new Vector3(1, 0, -1)), (new Vector3(1, 0, -1), new Vector3(1, 0, 1)), (new Vector3(1, 0, 1), new Vector3(-1, 0, 1)), (new Vector3(-1, 0, 1), new Vector3(-1, 0, -1)) })
+            HotelKit.Rod(m, new Vector3(a.X * sr, sy, a.Z * sr), new Vector3(b.X * sr, sy, b.Z * sr), 9, OakWarmF, 5);
+        // the seat's board, its edge chamfered; the cushion over it
+        HotelKit.BevelBox(m, new Vector3(0, under + Board / 2, 0), new Vector3(2 * Half, Board, 2 * Half), 10, OakWarmF);
+        HotelKit.Cushion(m, new Vector3(0, Top - Pad / 2 - 2, 0), new Vector3(Half - 14, Pad / 2 + 2, Half - 14), 4, new Finish(66, 0.85f), 16, 6);
         return m.ToBody(header);
     }
 

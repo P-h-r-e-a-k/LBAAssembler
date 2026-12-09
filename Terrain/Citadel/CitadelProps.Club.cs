@@ -296,61 +296,123 @@ internal static partial class CitadelProps
     public const int ClubStar = 93, ClubStarDim = 92;
     public static Body BuildClubStar(byte[] header) => BuildStar(header, true);
     public static Body BuildClubStarDim(byte[] header) => BuildStar(header, false);
+    // (2026-12-09: the star a faceted thing, not a flat cut-out -- eight rays, long and short by turns, each a ridge from the star's
+    // raised middle down to its tip with a facet either side, the one a tone lighter than the other, as a cut gem's are; a white-hot
+    // bulb domed in its middle; bright, its glow behind it in three rings paling to the star. Unlit: a light is its own colours)
     private static Body BuildStar(byte[] header, bool bright)
     {
         var m = new CarMesh(bright ? "a twinkling star" : "a twinkling star, dim", new[] { -1 });
-        m.Light = 1f;
-        int P(float x, float y) => m.P(0, new Vector3(x, y, 0));
-        var c = P(0, 0);
-        void Ray(float dx, float dy, float w, int colour)
-        {
-            var tip = P(dx, dy); var l = P(-dy * w, dx * w); var r = P(dy * w, -dx * w);
-            m.In(new[] { c, l, tip }, colour, new Vector3(0, 0, 100), unlit: true); m.In(new[] { c, tip, r }, colour, new Vector3(0, 0, 100), unlit: true);
-        }
+        float size = bright ? 1f : 45f / 190, proud = bright ? 44 : 12;
+        var front = new Vector3(0, 0, 1000);
         if (bright)
         {
-            // (its glow: pale halos round it, a little behind -- the wider one the darker)
-            const int Sides = 12;
-            foreach (var (radius, depth, colour) in new[] { (300f, -12f, TwinkleGlowFar), (170f, -6f, TwinkleGlow) })
+            // (its glow: halos round it, a little behind -- the wider the darker)
+            const int Sides = 16;
+            foreach (var (radius, depth, colour) in new[] { (300f, -12f, TwinkleGlowFar), (236f, -9f, TwinkleGlowFar + 1), (170f, -6f, TwinkleGlow) })
             {
                 var halo = Enumerable.Range(0, Sides).Select(k => m.P(0, new Vector3(radius * MathF.Cos(k * 2 * MathF.PI / Sides), radius * MathF.Sin(k * 2 * MathF.PI / Sides), depth))).ToArray();
                 var hc = m.P(0, new Vector3(0, 0, depth));
-                for (var k = 0; k < Sides; k++) m.In(new[] { hc, halo[k], halo[(k + 1) % Sides] }, colour, new Vector3(0, 0, 100), unlit: true);
+                for (var k = 0; k < Sides; k++) m.In(new[] { hc, halo[k], halo[(k + 1) % Sides] }, colour, front, unlit: true);
             }
-            foreach (var (dx, dy) in new[] { (0f, 190f), (0f, -190f), (190f, 0f), (-190f, 0f) }) Ray(dx, dy, 0.16f, TwinkleYellow);
-            foreach (var (dx, dy) in new[] { (75f, 75f), (-75f, 75f), (75f, -75f), (-75f, -75f) }) Ray(dx, dy, 0.25f, TwinkleGold);
         }
-        else
-            foreach (var (dx, dy) in new[] { (0f, 45f), (0f, -45f), (45f, 0f), (-45f, 0f) }) Ray(dx, dy, 0.3f, TwinkleGold);
+        // the rays: tips at 190 (up, down and either side) and 106 (between), the valleys between them at 46
+        var apex = m.P(0, new Vector3(0, 0, proud));
+        var tips = Enumerable.Range(0, 8).Select(k => { var a = k * MathF.Tau / 8; var r = (k % 2 == 0 ? 190f : 106f) * size; return m.P(0, new Vector3(r * MathF.Sin(a), r * MathF.Cos(a), 0)); }).ToArray();
+        var valleys = Enumerable.Range(0, 8).Select(k => { var a = (k + 0.5f) * MathF.Tau / 8; var r = 46f * size; return m.P(0, new Vector3(r * MathF.Sin(a), r * MathF.Cos(a), proud * 0.25f)); }).ToArray();
+        for (var k = 0; k < 8; k++)
+        {
+            var (light, dark) = bright ? (k % 2 == 0 ? (TwinkleYellow, TwinkleGold) : (TwinkleGold, 243)) : (TwinkleGold, 243);
+            m.In(new[] { apex, valleys[(k + 7) % 8], tips[k] }, light, front, unlit: true);
+            m.In(new[] { apex, tips[k], valleys[k] }, dark, front, unlit: true);
+        }
+        if (bright)
+        {
+            // (the bulb: a low dome, white at its crown)
+            var ring = m.Loop(0, new Vector3(0, 0, proud * 0.8f), new Vector3(30, 0, 0), new Vector3(0, 30, 0), 8);
+            var crown = m.Loop(0, new Vector3(0, 0, proud + 14), new Vector3(17, 0, 0), new Vector3(0, 17, 0), 8);
+            for (var k = 0; k < 8; k++) m.In(new[] { ring[k], ring[(k + 1) % 8], crown[(k + 1) % 8], crown[k] }, TwinkleYellow, front, unlit: true);
+            m.Cap(crown, m.P(0, new Vector3(0, 0, proud + 20)), 251, Vector3.Zero, unlit: true);
+        }
         return m.ToBody(header);
     }
     public static Body BuildCarLift(byte[] header) => CarLiftBody(header, CarLiftHigh);
     public static Body BuildCarLiftDown(byte[] header) => CarLiftBody(header, CarLiftLow);
+    // (2026-12-09: a garage's two-post lift -- each post a bevelled yellow column on a bolted base plate, the dark slot its carriage
+    // runs in down its inner face, a chrome hydraulic ram up its back; the carriage round the post at the arms' height, two swing arms
+    // from it in under the car, a round rubber pad on each arm's end; the beam across the posts' heads with its hazard stripes, the hoses
+    // along it; the power unit on the right post, its lever and its button. Its posts, its arms' height and its width as before)
     private static Body CarLiftBody(byte[] header, int CarLiftHigh)
     {
-        var m = new CarMesh("a car lift", new[] { -1 });
-        m.Light = 0.9f;
-        const int Steel = 56, Yellow = 100, Base = 50;
+        var m = new CarMesh("a car lift", new[] { -1 }) { Limit = 1100 };
+        Finish yellow = new(100, 0.9f), yellowTop = new(102, 0.9f), steel = new(51, 1f), dark = new(49, 0.7f), rubber = new(48, 0.5f), red = new(68, 0.7f);
+        float arm = CarLiftHigh - 30;
         foreach (var s in new[] { -1, 1 })
         {
-            m.Box(0, new Vector3(s * 820, 900, 0), new Vector3(150, 1800, 180), Yellow, Yellow);
-            m.Box(0, new Vector3(s * 820, 20, 0), new Vector3(340, 40, 400), Base, Base);
+            // the base plate and its bolts, the post
+            HotelKit.BevelBox(m, new Vector3(s * 820, 20, 0), new Vector3(340, 40, 400), 10, dark, new Finish(50, 0.8f));
+            foreach (var (bx, bz) in new[] { (-130f, -160f), (130f, -160f), (-130f, 160f), (130f, 160f) })
+                HotelKit.Orb(m, new Vector3(s * 820 + bx, 40, bz), 16, steel, 5, 2, 0.6f);
+            HotelKit.BevelBox(m, new Vector3(s * 820, 40 + 870, 0), new Vector3(150, 1740, 180), 16, yellow, yellowTop);
+            // (the slot down its inner face: the carriage's track)
+            HotelKit.Face(m, rubber, new Vector3(-s, 0, 0), new Vector3(s * 744, 120, -34), new Vector3(s * 744, 1700, -34), new Vector3(s * 744, 1700, 34), new Vector3(s * 744, 120, 34));
+            // the ram up its back: a cylinder, its bright rod out of it up to the head
+            HotelKit.Turned(m, new Vector3(s * 820, 40, -122), new[] { (0f, 0f), (34f, 0f), (34f, 20f), (26f, 30f), (26f, 980f), (32f, 990f), (32f, 1030f), (15f, 1040f), (15f, 1690f), (0f, 1690f) }, 5,
+                steel);
+            // the carriage round the post, the swing arms and their pads
+            HotelKit.HardBox(m, new Vector3(s * 800, arm, 0), new Vector3(230, 90, 260), steel, new Finish(53, 0.9f));
             foreach (var f in new[] { -1, 1 })
-                m.Box(0, new Vector3(s * 560, CarLiftHigh - 30, f * 380), new Vector3(520, 50, 80), Steel, Steel);
-            m.Box(0, new Vector3(s * 820, CarLiftHigh - 30, 0), new Vector3(170, 90, 860), Steel, Steel);
+            {
+                Vector3 pivot = new(s * 716, arm, f * 96), pad = new(s * 330, arm, f * 384);
+                var along = Vector3.Normalize(pad - pivot);
+                var length = (pad - pivot).Length();
+                // (a bar built along z, turned to run from the pivot to the pad)
+                Placed(m, pivot, Vector3.Cross(Vector3.UnitY, along), Vector3.UnitY, along, () =>
+                    HotelKit.BevelBox(m, new Vector3(0, 0, length / 2), new Vector3(84, 50, length), 12, steel, new Finish(53, 0.9f)));
+                HotelKit.Turned(m, pad + Vector3.UnitY * 5, new[] { (44f, 0f), (44f, 8f), (62f, 10f), (62f, 20f), (0f, 20f) }, 6, rubber);
+            }
         }
-        m.Box(0, new Vector3(0, 1790, 0), new Vector3(1800, 80, 120), Yellow, Yellow);
+        // the beam across the heads: yellow, black stripes down its front, the hoses along its top
+        HotelKit.BevelBox(m, new Vector3(0, 1790, 0), new Vector3(1800, 80, 120), 12, yellow, yellowTop);
+        for (var k = -3; k <= 3; k++)
+        {
+            var x = k * 230f;
+            HotelKit.Face(m, rubber, Vector3.UnitZ, new Vector3(x - 70, 1754, 61), new Vector3(x - 10, 1754, 61), new Vector3(x + 70, 1818, 61), new Vector3(x + 10, 1818, 61));
+        }
+        Tube(m, new[] { new Vector3(-820, 1700, -122), new Vector3(-820, 1826, -100), new Vector3(-700, 1842, -30), new Vector3(700, 1842, -30), new Vector3(820, 1826, -100), new Vector3(820, 1700, -122) }, 10, rubber, 5);
+        // the power unit on the right post's outer side: its tank, its motor on top, the lever and the button
+        HotelKit.BevelBox(m, new Vector3(930, 1010, 0), new Vector3(110, 300, 150), 14, steel, new Finish(53, 0.9f));
+        HotelKit.Turned(m, new Vector3(930, 1160, 0), new[] { (0f, 0f), (46f, 0f), (46f, 110f), (34f, 124f), (0f, 128f) }, 8, dark);
+        Tube(m, new[] { new Vector3(950, 960, 76), new Vector3(950, 990, 110), new Vector3(950, 1060, 132) }, 9, steel, 5);
+        HotelKit.Orb(m, new Vector3(950, 1072, 136), 20, red, 6, 4);
+        HotelKit.Orb(m, new Vector3(930, 1090, 76), 18, red, 6, 3, 0.6f);
         return m.ToBody(header);
     }
+    // (2026-12-09: a glove, not a row of blocks -- the hand a rounded pad, four fingers bent a little down to the floor at their tips
+    // and the thumb out to the side, each a tube lit smoothly round; padded knuckles across its back; a broad gauntlet cuff, oval,
+    // flaring to a rolled hem, a strap round its wrist with a brass buckle. Lying palm down, its fingers to +z, as it lay)
     public static Body BuildWannieGlove(byte[] header)
     {
         var m = new CarMesh("the Wannie's glove", new[] { -1 });
-        m.Light = 0.9f;
-        const int Leather = 96, Cuff = 22;
-        m.Box(0, new Vector3(0, 60, 0), new Vector3(300, 110, 320), Leather, Leather);
-        for (var k = 0; k < 4; k++) m.Box(0, new Vector3(-110 + k * 73, 50, 260), new Vector3(58, 80, 200), Leather, Leather);
-        m.Box(0, new Vector3(190, 50, 60), new Vector3(150, 80, 70), Leather, Leather);
-        m.Box(0, new Vector3(0, 70, -220), new Vector3(330, 140, 140), Cuff, Cuff);
+        Finish leather = new(96, 1f), pad = new(98, 0.9f), cuff = new(21, 1f), strap = new(96, 0.6f);
+        HotelKit.Cushion(m, new Vector3(0, 58, 10), new Vector3(152, 56, 165), 3f, leather, 12, 6);
+        for (var k = 0; k < 4; k++)
+        {
+            var x = -110 + k * 73f;
+            float reach = k is 1 or 2 ? 360 : 338;
+            Tube(m, new[] { new Vector3(x, 62, 120), new Vector3(x, 60, 210), new Vector3(x * 1.02f, 50, 290), new Vector3(x * 1.04f, 34, reach - 12) }, 30, leather, 6,
+                radius: i => new[] { 31f, 32f, 29f, 24f }[i]);
+            // (a knuckle's pad on the hand's back)
+            HotelKit.Cushion(m, new Vector3(x, 108, 118), new Vector3(30, 12, 36), 2.5f, pad, 8, 4);
+        }
+        Tube(m, new[] { new Vector3(118, 52, 0), new Vector3(176, 46, 40), new Vector3(222, 40, 78), new Vector3(246, 34, 112) }, 34, leather, 6, radius: i => new[] { 36f, 36f, 32f, 26f }[i]);
+        // the cuff: from the wrist back to its hem, an oval -- wider than it is high
+        HotelKit.Lathe(m, new Vector3(0, 70, -120), -Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY * 0.42f, new[]
+        {
+            (128f, -10f), (140f, 30f), (152f, 90f), (164f, 140f), (166f, 158f), (158f, 170f), (140f, 170f), (140f, 170f), (128f, 130f), (0f, 120f),
+        }, 12, k => k >= 7 ? strap : cuff);
+        // the strap round the wrist and its buckle on top
+        HotelKit.Lathe(m, new Vector3(0, 70, -112), -Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY * 0.42f, new[] { (140f, 0f), (150f, 4f), (152f, 34f), (144f, 40f) }, 12, _ => strap);
+        HotelKit.BevelBox(m, new Vector3(40, 134, -130), new Vector3(60, 10, 50), 4, BrassF);
         return m.ToBody(header);
     }
     // (two of them where the bar was, south-west: 185 and 220 were in its way round the north-west)

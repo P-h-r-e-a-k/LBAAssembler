@@ -138,7 +138,8 @@ internal static partial class CitadelProps
 
     // A swagged valance across a doorway's top: `swags` swags of velvet from `from` to `to`, each hanging lowest in its middle (`drop` there,
     // a third less at the joins) and bellied out towards `front` there, a gold fringe along its hem; its points shared, lit as soft cloth
-    private static void ClubValance(CarMesh m, Vector3 from, Vector3 to, float drop, int swags, float belly, Vector3 front)
+    // (`fringe`: the fringe's gold -- 104 the club's; lower in its ramp where the hem may face the light full on)
+    private static void ClubValance(CarMesh m, Vector3 from, Vector3 to, float drop, int swags, float belly, Vector3 front, int fringe = 104)
     {
         const int PerSwag = 4;
         var cols = swags * PerSwag + 1;
@@ -164,7 +165,7 @@ internal static partial class CitadelProps
             {
                 var hs = new[] { rows[r][j], rows[r][j + 1], rows[r + 1][j + 1], rows[r + 1][j] };
                 var mid = hs.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / 4;
-                m.In(hs, r == down.Length - 1 ? 104 : ClubVelvetDeepF.Colour, mid + front * 1000);
+                m.In(hs, r == down.Length - 1 ? fringe : ClubVelvetDeepF.Colour, mid + front * 1000);
             }
     }
 

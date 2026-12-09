@@ -125,16 +125,8 @@ internal static partial class CitadelProps
         Cylinder(m, Vector3.Zero, 26, 40, CandleStem, 8, CandleIron);
         Cylinder(m, Vector3.Zero, 110, CandleStem, CandleStem + 30, 10, CandleIron, CandleIron);
         Cylinder(m, Vector3.Zero, 50, CandleStem + 30, CandleStem + 30 + CandleWax, 10, CandleWaxColour, CandleWaxColour);
-        // the flame (the candle's own: BuildFlame's shape, on the wick)
-        var at = new Vector3(0, CandleStem + 30 + CandleWax + 6, 0);
-        const float tall = 110;
-        var low = m.Loop(0, at + new Vector3(0, 4, 0), new Vector3(14, 0, 0), new Vector3(0, 0, 14), 8);
-        var mid = m.Loop(0, at + new Vector3(0, tall * 0.35f, 0), new Vector3(24, 0, 0), new Vector3(0, 0, 24), 8);
-        var tip = m.P(0, at + new Vector3(0, tall, 0));
-        for (var k = 0; k < 8; k++) m.Out(new[] { low[k], low[(k + 1) % 8], mid[(k + 1) % 8], mid[k] }, FlameOuter, at + new Vector3(0, tall * 0.2f, 0), true);
-        m.Cap(mid, tip, FlameOuter, at + new Vector3(0, tall * 0.5f, 0), true);
-        var core = m.Loop(0, at + new Vector3(0, tall * 0.25f, 0), new Vector3(11, 0, 0), new Vector3(0, 0, 11), 6);
-        m.Cap(core, m.P(0, at + new Vector3(0, tall * 0.62f, 0)), FlameCore, at + new Vector3(0, tall * 0.1f, 0), true);
+        // the flame (the candle's own: CitadelProps.Flames, on the wick)
+        CandleFlame(m, new Vector3(0, CandleStem + 30 + CandleWax + 8, 0), 110, 52, new Vector3(4, 0, 0), 2, 0.4f);
         return m.ToBody(header);
     }
 }

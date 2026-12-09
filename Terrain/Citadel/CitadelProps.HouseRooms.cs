@@ -208,16 +208,31 @@ internal static partial class CitadelProps
 
     // The shower's door: a glass pane in a slim chrome frame, from its hinge (its place) along +x, ShowerDoorWide; a chrome handle near its
     // free end, both sides. Turned about its hinge (ShowerDoorAjar, ShowerDoorOpen)
+    // (2026-12-09: the frame round chrome tube, two hinge barrels on its hinge side, a D handle each side of the glass, a dark rubber
+    // seal along its foot, two pale streaks of light across the glass)
     public static Body BuildShowerDoor(byte[] header)
     {
         var m = new CarMesh("the shower's door", new[] { -1 });
         m.Light = 0.8f;
         const float W = ShowerDoorWide, Low = ShowerTray, High = ShowerHigh;
         m.Pane(0, HrTeal + 8, new Vector3(0, Low, 0), new Vector3(W, Low, 0), new Vector3(W, High, 0), new Vector3(0, High, 0));
-        foreach (var (a, b) in new[] { (new Vector3(0, Low, 0), new Vector3(0, High, 0)), (new Vector3(W, Low, 0), new Vector3(W, High, 0)),
-                                       (new Vector3(0, High, 0), new Vector3(W, High, 0)), (new Vector3(0, Low, 0), new Vector3(W, Low, 0)) })
-            m.Strut(0, a, b, 14, HrChrome);
-        foreach (var z in new[] { -14f, 14f }) m.Strut(0, new Vector3(W - 40, 1000, z), new Vector3(W - 40, 1250, z), 12, HrChrome);
+        foreach (var z in new[] { -1f, 1f })
+        {
+            // (the streaks: see-through, paler -- on each side, a hair off the glass)
+            m.Light = 0.8f;
+            foreach (var (x0, x1) in new[] { (60f, 110f), (130f, 150f) })
+            {
+                var hs = new[] { m.P(0, new Vector3(x0, Low + 300, z)), m.P(0, new Vector3(x1, Low + 300, z)), m.P(0, new Vector3(x1 + 110, High - 250, z)), m.P(0, new Vector3(x0 + 110, High - 250, z)) };
+                m.Raw(z > 0 ? hs : hs.Reverse().ToArray(), HrTeal + 9, CarMesh.SeeThrough);
+            }
+        }
+        Tube(m, new[] { new Vector3(0, Low, 0), new Vector3(0, High, 0), new Vector3(W, High, 0), new Vector3(W, Low, 0) }, 8, ChromeF, 6, loop: true);
+        foreach (var y in new[] { Low + 260, High - 260 })
+            HotelKit.Turned(m, new Vector3(0, y - 60, 0), new[] { (0f, 0f), (13f, 0f), (15f, 8f), (15f, 112f), (13f, 120f), (0f, 120f) }, 6, SteelF);
+        foreach (var z in new[] { -1f, 1f })
+            Tube(m, new[] { new Vector3(W - 44, 1250, z * 4), new Vector3(W - 44, 1250, z * 30), new Vector3(W - 44, 1220, z * 36), new Vector3(W - 44, 1030, z * 36), new Vector3(W - 44, 1000, z * 30), new Vector3(W - 44, 1000, z * 4) },
+                7, ChromeF, 5, caps: false);
+        HotelKit.HardBox(m, new Vector3(W / 2, Low - 2, 0), new Vector3(W - 10, 12, 12), new Finish(48, 0.5f));
         return m.ToBody(header);
     }
 
@@ -435,41 +450,100 @@ internal static partial class CitadelProps
     public static Body BuildCornerBathFull(byte[] header) => CornerBathBody(header, "the corner bath, full", BathRim - 70);
 
     // The towel rail: two brass brackets off the wall (-z), the bar, a folded towel over it in the house's teal
+    // (2026-12-09: each bracket a brass rosette on the wall and a turned arm out to the bar, the bar a round rod with a ball on each
+    // end; the towel hung over it in one soft fold -- over the bar's round, down behind and further down in front, its hem waving a
+    // little, two darker bands woven across near the hem, a fringe along it)
     public static Body BuildTowelRail(byte[] header)
     {
         var m = new CarMesh("the towel rail", new[] { -1 });
-        m.Light = 0.8f;
-        foreach (var x in new[] { -350f, 350f }) m.Strut(0, new Vector3(x, 1100, -20), new Vector3(x, 1100, 90), 26, HrBrass);
-        m.Strut(0, new Vector3(-380, 1100, 90), new Vector3(380, 1100, 90), 24, HrBrass);
-        m.Box(0, new Vector3(0, 880, 90), new Vector3(520, 440, 40), HrTeal);
-        m.Box(0, new Vector3(0, 860, 112), new Vector3(520, 30, 6), HrTealDark);
-        m.Box(0, new Vector3(0, 700, 112), new Vector3(520, 30, 6), HrTealDark);
+        foreach (var x in new[] { -350f, 350f })
+        {
+            HotelKit.Lathe(m, new Vector3(x, 1100, -20), Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY, new[]
+            {
+                (36f, 0f), (36f, 6f), (24f, 14f), (11f, 22f), (11f, 84f), (16f, 92f), (16f, 124f), (0f, 128f),
+            }, 7, _ => BrassF);
+        }
+        HotelKit.Rod(m, new Vector3(-374, 1100, 90), new Vector3(374, 1100, 90), 11, BrassF, 6);
+        // the towel: its section -- (z off the wall, height) -- from its back hem up over the bar and down to its front hem
+        (float Z, float Y)[] section = { (70, 760), (72, 900), (74, 1040), (78, 1104), (90, 1116), (103, 1104), (108, 1000), (110, 880), (111, 800), (112, 770), (112, 720), (113, 690), (113, 664) };
+        Finish towel = new(HrTeal - 3, 0.9f), band = new(HrTealDark - 2, 0.8f), fringe = new(HrTeal - 1, 0.9f);
+        const int Across = 8;
+        var rows = new int[section.Length][];
+        for (var k = 0; k < section.Length; k++)
+        {
+            m.Light = towel.Light;
+            rows[k] = Enumerable.Range(0, Across + 1).Select(i =>
+            {
+                var x = -260 + 520f * i / Across;
+                // (the cloth's wave: none over the bar, more towards each hem)
+                var sway = (k < 3 ? (3 - k) / 3f : k > 5 ? (k - 5) / 7f : 0) * 7 * MathF.Sin(i * 1.7f + (k < 4 ? 2 : 0));
+                return m.P(0, new Vector3(x, section[k].Y, section[k].Z + (k < 4 ? -sway : sway)));
+            }).ToArray();
+        }
+        for (var k = 0; k + 1 < section.Length; k++)
+            for (var i = 0; i < Across; i++)
+            {
+                var hs = new[] { rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i] };
+                var mid = hs.Aggregate(Vector3.Zero, (a, h) => a + m.At(h)) / 4;
+                // (the back fall faces the wall, the top up, the front fall out)
+                var facing = k < 3 ? new Vector3(0, 0, -1000) : k < 5 ? new Vector3(0, 1000, k == 3 ? -400 : 400) : new Vector3(0, 0, 1000);
+                m.In(hs, k is 8 or 10 ? band.Colour : k == 11 ? fringe.Colour : towel.Colour, mid + facing);
+            }
         return m.ToBody(header);
     }
 
     // The toilet roll holder: a brass plate on the wall (-z) at the seat's height and over, two brass arms out from it, a white roll between
     // them across the wall (walked by: under the floor's box, BathMatBox)
+    // (2026-12-09: the plate raised, its edge sloping to the wall; the holder one brass rod bent out from it, across through the roll
+    // and back; the roll round, its paper's edges turned in to the card tube's hole, a sheet hanging from it down the front)
     public static Body BuildToiletRoll(byte[] header)
     {
         var m = new CarMesh("the toilet roll holder", new[] { -1 });
-        m.Light = 0.8f;
-        const float Y = 720, Out = 100, Roll = 58;
-        m.Box(0, new Vector3(0, Y, 6), new Vector3(180, 90, 12), HrBrass);
-        foreach (var x in new[] { -75f, 75f }) m.Strut(0, new Vector3(x, Y, 6), new Vector3(x, Y, Out), 9, HrBrass);
-        m.Strut(0, new Vector3(-66, Y, Out), new Vector3(66, Y, Out), Roll, HrPorcelain);
-        m.Strut(0, new Vector3(-67, Y, Out), new Vector3(67, Y, Out), 14, HrPorcelainShade);
+        const float Y = 720, Out = 100;
+        ClubRaised(m, new Vector3(0, Y, 0), 90, 45, 12, 10, BrassF, GiltF);
+        Tube(m, new[] { new Vector3(-80, Y, 10), new Vector3(-80, Y, Out - 14), new Vector3(-72, Y, Out), new Vector3(72, Y, Out), new Vector3(80, Y, Out - 14), new Vector3(80, Y, 10) }, 5, BrassF, 5, caps: false);
+        TurnedAlong(m, new Vector3(-64, Y, Out), Vector3.UnitX, new[] { (9f, 6f), (24f, 0f), (29f, 4f), (29f, 124f), (24f, 128f), (9f, 122f) }, 10, k => k is 0 or 4 ? new Finish(52, 0.8f) : WhiteF);
+        // (the hanging sheet: down the front of the roll, a tear's line across it)
+        HotelKit.Tiles(m, WhiteF, Vector3.UnitZ, new Vector3(-62, Y - 45, Out + 29), new Vector3(62, Y - 45, Out + 29), new Vector3(62, Y, Out + 29), new Vector3(-62, Y, Out + 29), 1, 2, (_, j) => j == 0 ? WhiteF.Colour - 1 : WhiteF.Colour);
         return m.ToBody(header);
     }
 
     // The bath mat: a wide teal rug with a darker border and two stripes, flat on the floor (walked over: BathMatBox)
+    // (2026-12-09: a woven mat -- a rolled hem round it, sloping up from the floor and down again to the field; the field woven in a
+    // lattice of diamonds in two teals, a darker band inside the hem; a fringe of tassels along each short end)
     public static Body BuildBathMat(byte[] header)
     {
         var m = new CarMesh("the bath mat", new[] { -1 });
-        m.Light = 0.75f;
-        m.Box(0, new Vector3(0, 4, 0), new Vector3(2 * MatHalfX, 8, 2 * MatHalfZ), HrTealDark, top: HrTealDark);
-        m.Box(0, new Vector3(0, 9, 0), new Vector3(2 * MatHalfX - 160, 4, 2 * MatHalfZ - 160), HrTeal, top: HrTeal);
-        foreach (var z in new[] { -MatHalfZ + 260f, MatHalfZ - 260f }) m.Box(0, new Vector3(0, 12, z), new Vector3(2 * MatHalfX - 160, 2, 60), HrTealDark, top: HrTealDark);
-        foreach (var x in new[] { -MatHalfX + 260f, MatHalfX - 260f }) m.Box(0, new Vector3(x, 12, 0), new Vector3(60, 2, 2 * MatHalfZ - 160), HrTealDark, top: HrTealDark);
+        const float X = MatHalfX, Z = MatHalfZ, Hem = 70, Fringe = 60, High = 13, Field = 8;
+        Finish teal = new(HrTeal, 0.75f), dark = new(HrTealDark, 0.75f), hem = new(HrTealDark - 1, 0.75f), tassel = new(HrTeal + 1, 0.75f);
+        float x0 = -X + Fringe, x1 = X - Fringe;
+        // the hem: round the mat, up from the floor to its crown and down to the field
+        (float In, float Y)[] roll = { (0, 0), (Hem * 0.35f, High), (Hem * 0.7f, High), (Hem, Field) };
+        var corners = new[] { new Vector2(x0, -Z), new Vector2(x1, -Z), new Vector2(x1, Z), new Vector2(x0, Z) };
+        var inward = new[] { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(-1, -1), new Vector2(1, -1) };
+        for (var s = 0; s < 4; s++)
+        {
+            int a = s, b = (s + 1) % 4;
+            Vector3 At(int c, int k) => new(corners[c].X + inward[c].X * roll[k].In, roll[k].Y, corners[c].Y + inward[c].Y * roll[k].In);
+            var outward = -(inward[a] + inward[b]) / 2;
+            for (var k = 0; k + 1 < roll.Length; k++)
+            {
+                float rise = roll[k + 1].Y - roll[k].Y, run = roll[k + 1].In - roll[k].In;
+                HotelKit.Face(m, hem, new Vector3(outward.X * rise, run, outward.Y * rise), At(a, k), At(b, k), At(b, k + 1), At(a, k + 1));
+            }
+        }
+        // the field: a lattice of diamonds, a darker band round it
+        const int Nu = 20, Nv = 11;
+        HotelKit.Tiles(m, teal, Vector3.UnitY, new Vector3(x0 + Hem, Field, -Z + Hem), new Vector3(x1 - Hem, Field, -Z + Hem), new Vector3(x1 - Hem, Field, Z - Hem), new Vector3(x0 + Hem, Field, Z - Hem), Nu, Nv,
+            (i, j) => i == 0 || j == 0 || i == Nu - 1 || j == Nv - 1 ? dark.Colour : (i + j) % 4 == 0 || (i - j + 40) % 4 == 0 ? dark.Colour : (i + j) % 2 == 0 ? teal.Colour + 1 : teal.Colour);
+        // the fringe: tassels flat on the floor off each short end
+        const int Tassels = 16;
+        foreach (var sx in new[] { -1, 1 })
+            for (var k = 0; k < Tassels; k++)
+            {
+                float z0 = -Z + 2 * Z * k / Tassels + 8, z1 = -Z + 2 * Z * (k + 1) / Tassels - 8, xa = sx * (X - Fringe), xb = sx * X;
+                HotelKit.Face(m, tassel, new Vector3(sx * 0.2f, 1, 0), new Vector3(xa, 5, z0), new Vector3(xa, 5, z1), new Vector3(xb, 1, (z0 + z1) / 2 + 14), new Vector3(xb, 1, (z0 + z1) / 2 - 14));
+            }
         return m.ToBody(header);
     }
 
