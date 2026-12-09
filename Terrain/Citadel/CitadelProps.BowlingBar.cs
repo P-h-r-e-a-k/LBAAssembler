@@ -42,70 +42,194 @@ internal static partial class CitadelProps
         // (the alley's other props: the boxes they stood in before the 2026-12-09 remodel -- CitadelProps.BowlingKit)
         _ => AlleyBox(generic),
     };
-    private const int BarWood = 1 * 16 + 3, BarWoodDark = 1 * 16 + 1, BarTop = 4 * 16 + 4, BarBrass = 6 * 16 + 7;
-
-    // A straight piece of counter `length` long, its front to `front` (+z, -x or +x), round its own middle: the front panel and its brass foot
-    // rail, the back (the barman's side) with a shelf under the top, the top slab overhanging both, its ends closed
-    private static Body BuildBarCounter(byte[] header, float length, Vector3 front)
+    // A straight piece of counter `length` long, its front to `front` (+z, -x or +x), round its own middle, its measures as they were
+    // (BarDepth deep and BarHigh high under a slab 44 thick that overhangs 50 all round, the brass foot rail 70 before the front):
+    //   - the front: a toe space under it, and a fielded panel to each bay -- a raised field, its four bevels -- in a darker frame;
+    //   - the brass foot rail on brackets;
+    //   - the back, the barman's side: open, a shelf in each bay between uprights, its inside dark;
+    //   - the slab: red, its edges chamfered over a brass band, mitred at the corners;
+    //   - the ends panelled as the front is;
+    //   - glasses of beer and bottles on it, and on the front run the beer pumps.
+    // In bays, a little over 500 long: the engine draws a body's faces here in the order of their farthest corners, with no depth,
+    // and a long face would be drawn before everything that stands behind its near end. The alley's camera sees a piece's +x and +z
+    // sides alone (the pieces stand unturned): `shown` says whether that is its front or its back, and the other is a plain board
+    private static Body BuildBarCounter(byte[] header, float length, Vector3 front, bool frontShown, bool pumps)
     {
-        var m = new CarMesh("the alley's bar", new[] { -1 });
-        m.Light = 0.42f;
+        var m = new CarMesh("the alley's bar", new[] { -1 }) { Limit = 1100 };
         var along = new Vector3(MathF.Abs(front.Z), 0, MathF.Abs(front.X));     // the piece's length across its front
-        Vector3 At(float a, float d, float y) => along * a + front * d + new Vector3(0, y, 0);
-        const float Slab = 44, Over = 50;
-        float h = length / 2, d = BarDepth / 2;
-        int[] Quad(Vector3 p, Vector3 q, Vector3 r, Vector3 s) => new[] { m.P(0, p), m.P(0, q), m.P(0, r), m.P(0, s) };
-        var middle = new Vector3(0, BarHigh / 2, 0);
-        // the front's panels (a darker frame round each), the back, the ends
-        const int Panels = 8;
-        for (var k = 0; k < Panels; k++)
+        Vector3 At(float a, float d, float y) => along * a + front * d + AY * y;
+        const float Slab = 44, Over = 50, Kick = 80, Toe = 30, Chamfer = 14, Field = 14, Bevel = 26, Stile = 60, Inside = 110, Shelf = 300;
+        float h = length / 2, d = BarDepth / 2, top = BarHigh + Slab;
+        Finish frame = AlleyOakDarkF, field = AlleyOakWarmF, slab = AlleyRedF, slabEdge = AlleyRedDeepF, dark = new(1 * 16 + 0, 0.5f);
+        // (a fielded panel on the board from (a0, y0) to (a1, y1), `out` the board's way, `across` its length's)
+        void Panel(Func<float, float, float, Vector3> at, Vector3 @out, Vector3 across, float a0, float a1, float y0, float y1)
         {
-            float a0 = -h + k * length / Panels, a1 = a0 + length / Panels;
-            m.Out(Quad(At(a0, d, 0), At(a1, d, 0), At(a1, d, BarHigh), At(a0, d, BarHigh)), BarWoodDark, middle);
-            m.Out(Quad(At(a0 + 40, d + 6, 90), At(a1 - 40, d + 6, 90), At(a1 - 40, d + 6, BarHigh - 70), At(a0 + 40, d + 6, BarHigh - 70)), BarWood, middle);
+            HotelKit.Face(m, field, @out, at(a0 + Bevel, Field, y0 + Bevel), at(a1 - Bevel, Field, y0 + Bevel), at(a1 - Bevel, Field, y1 - Bevel), at(a0 + Bevel, Field, y1 - Bevel));
+            HotelKit.Face(m, AlleyOakF, @out * Bevel - across * Field, at(a0, 0, y0), at(a0 + Bevel, Field, y0 + Bevel), at(a0 + Bevel, Field, y1 - Bevel), at(a0, 0, y1));
+            HotelKit.Face(m, AlleyOakF, @out * Bevel + across * Field, at(a1, 0, y0), at(a1 - Bevel, Field, y0 + Bevel), at(a1 - Bevel, Field, y1 - Bevel), at(a1, 0, y1));
+            HotelKit.Face(m, AlleyOakDarkF, @out * Bevel - AY * Field, at(a0, 0, y0), at(a1, 0, y0), at(a1 - Bevel, Field, y0 + Bevel), at(a0 + Bevel, Field, y0 + Bevel));
+            HotelKit.Face(m, AlleyPineDarkF, @out * Bevel + AY * Field, at(a0, 0, y1), at(a1, 0, y1), at(a1 - Bevel, Field, y1 - Bevel), at(a0 + Bevel, Field, y1 - Bevel));
         }
-        m.Out(Quad(At(-h, -d, 0), At(h, -d, 0), At(h, -d, BarHigh), At(-h, -d, BarHigh)), BarWoodDark, middle);
-        foreach (var e in new[] { -h, h })
-            m.Out(Quad(At(e, -d, 0), At(e, d, 0), At(e, d, BarHigh), At(e, -d, BarHigh)), BarWood, middle + along * MathF.Sign(e) * h);
-        // the top, its front edge, the foot rail
-        m.Up(Quad(At(-h - Over, -d - Over, BarHigh + Slab), At(h + Over, -d - Over, BarHigh + Slab), At(h + Over, d + Over, BarHigh + Slab), At(-h - Over, d + Over, BarHigh + Slab)), BarTop);
-        m.Out(Quad(At(-h - Over, d + Over, BarHigh), At(h + Over, d + Over, BarHigh), At(h + Over, d + Over, BarHigh + Slab), At(-h - Over, d + Over, BarHigh + Slab)), BarTop - 2, middle);
-        m.Out(Quad(At(-h - Over, -d - Over, BarHigh), At(h + Over, -d - Over, BarHigh), At(h + Over, -d - Over, BarHigh + Slab), At(-h - Over, -d - Over, BarHigh + Slab)), BarTop - 2, middle);
-        m.Out(Quad(At(-h, d + 70, 100), At(h, d + 70, 100), At(h, d + 70, 140), At(-h, d + 70, 140)), BarBrass, middle);
-        // glasses and a bottle or two on the top
-        var rnd = new Random((int)length);
-        for (var a = -h + 260; a < h - 200; a += 420 + rnd.Next(0, 300))
+        var bays = (int)MathF.Round(length / 520);
+        float Cut(int k) => -h + k * length / bays;
+        if (!frontShown) HotelKit.Face(m, frame, front, At(-h, d, 0), At(h, d, 0), At(h, d, BarHigh), At(-h, d, BarHigh));
+        else HotelKit.Face(m, frame, -front, At(-h, -d, 0), At(h, -d, 0), At(h, -d, BarHigh), At(-h, -d, BarHigh));
+        for (var k = 0; k < bays; k++)
         {
-            var p = At(a, rnd.Next(-60, 60), BarHigh + Slab);
-            if (rnd.Next(3) == 0) m.Box(0, p + new Vector3(0, 110, 0), new Vector3(46, 220, 46), 7 * 16 + 4, top: 7 * 16 + 6);
-            else m.Box(0, p + new Vector3(0, 45, 0), new Vector3(40, 90, 40), 3 * 16 + 9, top: 6 * 16 + 9);
+            float a0 = Cut(k), a1 = Cut(k + 1);
+            if (frontShown)
+            {
+                // the front: the toe space, the board, its fielded panel
+                HotelKit.Face(m, AlleyBlackF, front, At(a0, d - Toe, 0), At(a1, d - Toe, 0), At(a1, d - Toe, Kick), At(a0, d - Toe, Kick));
+                HotelKit.Face(m, frame, front, At(a0, d, Kick), At(a1, d, Kick), At(a1, d, BarHigh), At(a0, d, BarHigh));
+                Panel((a, o, y) => At(a, d + o, y), front, along, a0 + 56, a1 - 56, Kick + 64, BarHigh - 64);
+            }
+            else
+            {
+                // the back: an upright, the rails over and under the opening, and the opening's inside -- its back, its floor, its
+                // side behind the upright, the shelf across it and the shelf's edge
+                float o0 = a0 + Stile, o1 = k == bays - 1 ? a1 - Stile : a1, b = -d, inner = -d + Inside;
+                HotelKit.Face(m, dark, -front, At(o0, inner, Stile), At(o1, inner, Stile), At(o1, inner, BarHigh - Stile), At(o0, inner, BarHigh - Stile));
+                HotelKit.Face(m, dark, AY, At(o0, inner, Stile), At(o1, inner, Stile), At(o1, b, Stile), At(o0, b, Stile));
+                HotelKit.Face(m, AlleyOakDarkF, along, At(o0, inner, Stile), At(o0, b, Stile), At(o0, b, BarHigh - Stile), At(o0, inner, BarHigh - Stile));
+                HotelKit.Face(m, AlleyOakF, AY, At(o0, inner, Shelf), At(o1, inner, Shelf), At(o1, b, Shelf), At(o0, b, Shelf));
+                HotelKit.Face(m, field, -front, At(o0, b, Shelf - 24), At(o1, b, Shelf - 24), At(o1, b, Shelf), At(o0, b, Shelf));
+                HotelKit.Face(m, AlleyOakF, -front, At(a0, b, 0), At(o0, b, 0), At(o0, b, BarHigh), At(a0, b, BarHigh));
+                HotelKit.Face(m, AlleyOakF, -front, At(o0, b, 0), At(o1, b, 0), At(o1, b, Stile), At(o0, b, Stile));
+                HotelKit.Face(m, AlleyOakF, -front, At(o0, b, BarHigh - Stile), At(o1, b, BarHigh - Stile), At(o1, b, BarHigh), At(o0, b, BarHigh));
+                if (k == bays - 1) HotelKit.Face(m, AlleyOakF, -front, At(o1, b, 0), At(a1, b, 0), At(a1, b, BarHigh), At(o1, b, BarHigh));
+            }
+            // the slab's top over the bay, and its two long edges: the chamfer and the brass band under it
+            float s0 = k == 0 ? -h - Over : a0, s1 = k == bays - 1 ? h + Over : a1, reach = d + Over;
+            float t0 = k == 0 ? s0 + Chamfer : s0, t1 = k == bays - 1 ? s1 - Chamfer : s1;
+            HotelKit.Face(m, slab, AY, At(t0, -reach + Chamfer, top), At(t1, -reach + Chamfer, top), At(t1, reach - Chamfer, top), At(t0, reach - Chamfer, top));
+            // (the first bay's edges in two, cut at its upright: whole, its far end past the counter's would have them drawn before
+            // the rail over the first opening, which they overhang)
+            foreach (var (b0, b1) in k == 0 ? new[] { (s0, a0 + Stile), (a0 + Stile, s1) } : new[] { (s0, s1) })
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    float e0 = b0 == s0 ? t0 : b0, e1 = b1 == s1 ? t1 : b1;
+                    HotelKit.Face(m, slabEdge, front * side + AY, At(e0, side * (reach - Chamfer), top), At(e1, side * (reach - Chamfer), top), At(b1, side * reach, top - Chamfer), At(b0, side * reach, top - Chamfer));
+                    HotelKit.Face(m, AlleyBrassF, front * side, At(b0, side * reach, BarHigh), At(b1, side * reach, BarHigh), At(b1, side * reach, top - Chamfer), At(b0, side * reach, top - Chamfer));
+                }
         }
+        // the ends: panelled, and the slab's edges over them
+        foreach (var e in new[] { -1f, 1f })
+        {
+            HotelKit.Face(m, frame, along * e, At(e * h, -d, 0), At(e * h, d, 0), At(e * h, d, BarHigh), At(e * h, -d, BarHigh));
+            Panel((a, o, y) => At(e * (h + o), a, y), along * e, front, -d + 50, d - 50, Kick + 64, BarHigh - 64);
+            float reach = d + Over, far = e * (h + Over);
+            HotelKit.Face(m, slabEdge, along * e + AY, At(far - e * Chamfer, -reach + Chamfer, top), At(far - e * Chamfer, reach - Chamfer, top), At(far, reach, top - Chamfer), At(far, -reach, top - Chamfer));
+            HotelKit.Face(m, AlleyBrassF, along * e, At(far, -reach, BarHigh), At(far, reach, BarHigh), At(far, reach, top - Chamfer), At(far, -reach, top - Chamfer));
+        }
+        // the foot rail before the front: a brass tube, a bracket to the board at each bay's end
+        const float RailOut = 70, RailHigh = 120;
+        AlleyTube(m, Enumerable.Range(0, bays + 1).Select(k => At(Cut(k) + (k == 0 ? 20 : k == bays ? -20 : 0), d + RailOut, RailHigh)).ToArray(), 18, AlleyBrassF, 5, closed: true);
+        if (frontShown)
+            for (var k = 0; k <= bays; k++)
+            {
+                var a = Cut(k) + (k == 0 ? 60 : k == bays ? -60 : 0);
+                HotelKit.Face(m, AlleyBrassDarkF, AY, At(a - 12, d, RailHigh + 8), At(a + 12, d, RailHigh + 8), At(a + 12, d + RailOut, RailHigh + 8), At(a - 12, d + RailOut, RailHigh + 8));
+                HotelKit.Face(m, AlleyBrassDarkF, along, At(a + 12, d, RailHigh - 40), At(a + 12, d + RailOut, RailHigh - 8), At(a + 12, d + RailOut, RailHigh + 8), At(a + 12, d, RailHigh + 8));
+            }
+        // on the slab: glasses of beer, each with its head, and bottles; the front run's two beer pumps
+        var item = 0;
+        for (var a = -h + 330; a < h - 250; a += length > 3500 ? 520 : 560, item++)
+        {
+            var foot = At(a, item % 2 == 0 ? -70 : 60, top);
+            if (item % 3 == 1)
+                AlleyLathe(m, foot, AY, AX, AZ, new[] { (25f, 0f), (25f, 104f), (11f, 150f), (11f, 196f), (14f, 200f), (0f, 208f) }, 5,
+                    (band, _) => band >= 3 ? AlleyGoldF : item % 2 == 0 ? AlleyGlassGreenF : AlleyGlassBrownF, 0.5f);
+            else
+                AlleyLathe(m, foot, AY, AX, AZ, new[] { (18f, 0f), (23f, 58f), (24f, 78f), (0f, 84f) }, 5, (band, _) => band == 0 ? new Finish(6 * 16 + 5, 1f) : AlleyCreamF, 0.5f);
+        }
+        if (pumps)
+            foreach (var a in new[] { 150f, 250f })
+                AlleyLathe(m, At(a, -90, top), AY, AX, AZ, new[] { (30f, 0f), (30f, 16f), (15f, 30f), (15f, 76f), (15f, 76f), (19f, 84f), (22f, 200f), (13f, 214f), (0f, 220f) }, 5,
+                    (band, _) => band < 4 ? AlleyBrassF : band < 7 ? AlleyBlackF : AlleyRedBrightF, 0.5f);
         return m.ToBody(header);
     }
-    public static Body BuildBarFront(byte[] header) => BuildBarCounter(header, BarFrontLength, Vector3.UnitZ);
-    public static Body BuildBarWest(byte[] header) => BuildBarCounter(header, BarArmLength, -Vector3.UnitX);
-    public static Body BuildBarEast(byte[] header) => BuildBarCounter(header, BarArmLength, Vector3.UnitX);
+    public static Body BuildBarFront(byte[] header) => BuildBarCounter(header, BarFrontLength, Vector3.UnitZ, true, true);
+    public static Body BuildBarWest(byte[] header) => BuildBarCounter(header, BarArmLength, -Vector3.UnitX, false, false);
+    public static Body BuildBarEast(byte[] header) => BuildBarCounter(header, BarArmLength, Vector3.UnitX, true, false);
 
-    // The bottles' shelf: a back board on the wall (its back at -z), three shelves, bottles of every colour, a mirror strip
+    // The bottles' shelves on the wall behind the barman (its back at -z), as long and as high as they were, the shelves at their
+    // heights: a back board between two pilasters under a moulded cornice; a cupboard's front under the lowest shelf; three shelves,
+    // their front edges lighter; behind the top shelf a mirror in three lights between gilt bars, a streak of shine across each; and
+    // bottles of every colour along the shelves, each turned -- its body, its shoulder, its neck and a cap.
+    // (The shelves and the cornice in bays and the pilasters in lengths a shelf high, for the engine's order of faces; a bottle no
+    // taller than 230, so the shelf over it hides none of it and need not be drawn after it)
     public static Body BuildBarShelf(byte[] header)
     {
-        var m = new CarMesh("the alley's bottles", new[] { -1 });
-        m.Light = 0.5f;
-        const float H = ShelfLength / 2f, Depth = 240, High = 1700;
-        m.In(new[] { m.P(0, new(-H, 0, 0)), m.P(0, new(H, 0, 0)), m.P(0, new(H, High, 0)), m.P(0, new(-H, High, 0)) }, BarWoodDark, new Vector3(0, High / 2, 400));
-        m.In(new[] { m.P(0, new(-H + 80, 1050, 4)), m.P(0, new(H - 80, 1050, 4)), m.P(0, new(H - 80, 1500, 4)), m.P(0, new(-H + 80, 1500, 4)) }, 3 * 16 + 6, new Vector3(0, 1200, 400));
-        int[] colours = { 7 * 16 + 5, 4 * 16 + 6, 6 * 16 + 9, 12 * 16 + 6, 2 * 16 + 10, 8 * 16 + 6 };
-        var rnd = new Random(16);
-        foreach (var y in new[] { 300f, 650f, 1000f })
+        var m = new CarMesh("the alley's bottles", new[] { -1 }) { Limit = 1100 };
+        const float H = ShelfLength / 2f, Depth = 240, High = 1700, Post = 60, Board = 8, Thick = 30, Cornice = 1600;
+        float[] shelves = { 300f, 650f, 1000f };
+        const int Bays = 3;
+        float Cut(int k) => -H + Post / 2 + k * (ShelfLength - Post) / Bays;
+        HotelKit.Face(m, AlleyOakDarkF, AZ, new(-H, 0, Board), new(H, 0, Board), new(H, High, Board), new(-H, High, Board));
+        // the mirror behind the top shelf: three lights, a streak of shine across each, gilt bars between and round them
+        const float M0 = 1090, M1 = 1540, Bar = 44, Proud = 24;
+        for (var k = 0; k < Bays; k++)
         {
-            m.Box(0, new Vector3(0, y - 15, Depth / 2), new Vector3(ShelfLength, 30, Depth), BarWood, top: BarWood + 1);
-            for (var x = -H + 120; x < H - 100; x += 110 + rnd.Next(0, 90))
+            float x0 = Cut(k) + Bar / 2, x1 = Cut(k + 1) - Bar / 2;
+            HotelKit.Face(m, new Finish(11 * 16 + 4, 0.7f), AZ, new(x0, M0, Board + 2), new(x1, M0, Board + 2), new(x1, M1, Board + 2), new(x0, M1, Board + 2));
+            foreach (var (at, wide) in new[] { (0.22f, 90f), (0.62f, 40f) })
             {
-                var tall = 180 + rnd.Next(0, 120);
-                m.Box(0, new Vector3(x, y + tall / 2, Depth / 2), new Vector3(56, tall, 56), colours[rnd.Next(colours.Length)], top: 3 * 16 + 4);
+                var x = x0 + (x1 - x0) * at;
+                HotelKit.Unlit(m, 11 * 16 + 9, AZ, new(x, M0, Board + 4), new(x + wide, M0, Board + 4), new(x + wide + 300, M1, Board + 4), new(x + 300, M1, Board + 4));
             }
+            // (the bars under and over this light)
+            HotelKit.Face(m, AlleyGoldF, AZ, new(x0, M0 - Bar, Proud), new(x1, M0 - Bar, Proud), new(x1, M0, Proud), new(x0, M0, Proud));
+            HotelKit.Face(m, AlleyBrassF, AY, new(x0, M0, Board), new(x1, M0, Board), new(x1, M0, Proud), new(x0, M0, Proud));
+            HotelKit.Face(m, AlleyGoldF, AZ, new(x0, M1, Proud), new(x1, M1, Proud), new(x1, M1 + Bar, Proud), new(x0, M1 + Bar, Proud));
         }
-        foreach (var x in new[] { -H, H }) m.Box(0, new Vector3(x, High / 2, Depth / 2), new Vector3(60, High, Depth), BarWood);
+        for (var k = 0; k <= Bays; k++)
+        {
+            var x = Cut(k);
+            HotelKit.Face(m, AlleyGoldF, AZ, new(x - Bar / 2, M0 - Bar, Proud), new(x + Bar / 2, M0 - Bar, Proud), new(x + Bar / 2, M1 + Bar, Proud), new(x - Bar / 2, M1 + Bar, Proud));
+            HotelKit.Face(m, AlleyBrassDarkF, AX, new(x + Bar / 2, M0, Board), new(x + Bar / 2, M0, Proud), new(x + Bar / 2, M1, Proud), new(x + Bar / 2, M1, Board));
+        }
+        // the cupboard's front under the lowest shelf, and its toe space
+        for (var k = 0; k < Bays; k++)
+        {
+            HotelKit.Face(m, AlleyBlackF, AZ, new(Cut(k), 0, Depth - 30), new(Cut(k + 1), 0, Depth - 30), new(Cut(k + 1), 60, Depth - 30), new(Cut(k), 60, Depth - 30));
+            HotelKit.Face(m, AlleyOakF, AZ, new(Cut(k), 60, Depth), new(Cut(k + 1), 60, Depth), new(Cut(k + 1), shelves[0] - Thick, Depth), new(Cut(k), shelves[0] - Thick, Depth));
+        }
+        // the shelves: each bay's top and its front edge
+        foreach (var y in shelves)
+            for (var k = 0; k < Bays; k++)
+            {
+                HotelKit.Face(m, AlleyOakF, AY, new(Cut(k), y, Board), new(Cut(k + 1), y, Board), new(Cut(k + 1), y, Depth), new(Cut(k), y, Depth));
+                HotelKit.Face(m, AlleyOakWarmF, AZ, new(Cut(k), y - Thick, Depth), new(Cut(k + 1), y - Thick, Depth), new(Cut(k + 1), y, Depth), new(Cut(k), y, Depth));
+            }
+        // the bottles
+        Finish[] glass = { AlleyGlassGreenF, AlleyRedBrightF, AlleyGoldF, AlleyGlassBlueF, AlleyCreamF, AlleyGlassBrownF, new Finish(7 * 16 + 4, 1f), AlleyGlassClearF };
+        var rnd = new Random(16);
+        foreach (var y in shelves)
+            for (var x = -H + 150f; x < H - 240; x += 170 + rnd.Next(0, 70))
+            {
+                float tall = 150 + rnd.Next(0, 80), r = 22 + rnd.Next(0, 9);
+                var f = glass[rnd.Next(glass.Length)];
+                AlleyLathe(m, new Vector3(x, y, 140), AY, AX, AZ, new[] { (r, 0f), (r, tall * 0.56f), (r * 0.4f, tall * 0.74f), (r * 0.36f, tall * 0.95f), (0f, tall) }, 4,
+                    (band, _) => band == 3 ? AlleyChromeF : f, 0.5f);
+            }
+        // the pilasters, in lengths a shelf high, and the cornice over all: its fascia, the cove under its top, its top's edge and its top
+        float[] lengths = { 0f, shelves[0], shelves[1], shelves[2], Cornice };
+        foreach (var x in new[] { -H, H })
+            for (var k = 0; k + 1 < lengths.Length; k++)
+            {
+                HotelKit.Face(m, AlleyOakWarmF, AZ, new(x - Post / 2, lengths[k], Depth + 10), new(x + Post / 2, lengths[k], Depth + 10), new(x + Post / 2, lengths[k + 1], Depth + 10), new(x - Post / 2, lengths[k + 1], Depth + 10));
+                HotelKit.Face(m, AlleyOakF, AX, new(x + Post / 2, lengths[k], 0), new(x + Post / 2, lengths[k], Depth + 10), new(x + Post / 2, lengths[k + 1], Depth + 10), new(x + Post / 2, lengths[k + 1], 0));
+            }
+        for (var k = 0; k < Bays; k++)
+        {
+            float x0 = k == 0 ? -H - Post / 2 : Cut(k), x1 = k == Bays - 1 ? H + Post / 2 : Cut(k + 1);
+            HotelKit.Face(m, AlleyOakWarmF, AZ, new(x0, Cornice, Depth + 10), new(x1, Cornice, Depth + 10), new(x1, Cornice + 40, Depth + 10), new(x0, Cornice + 40, Depth + 10));
+            HotelKit.Face(m, AlleyOakF, AZ - AY, new(x0, Cornice + 40, Depth + 10), new(x1, Cornice + 40, Depth + 10), new(x1, Cornice + 76, Depth + 46), new(x0, Cornice + 76, Depth + 46));
+            HotelKit.Face(m, AlleyPineF, AZ, new(x0, Cornice + 76, Depth + 46), new(x1, Cornice + 76, Depth + 46), new(x1, High, Depth + 46), new(x0, High, Depth + 46));
+            HotelKit.Face(m, AlleyOakWarmF, AY, new(x0, High, 0), new(x1, High, 0), new(x1, High, Depth + 46), new(x0, High, Depth + 46));
+        }
+        HotelKit.Face(m, AlleyOakF, AX, new(H + Post / 2, Cornice, 0), new(H + Post / 2, Cornice, Depth + 10), new(H + Post / 2, High, Depth + 46), new(H + Post / 2, High, 0));
         return m.ToBody(header);
     }
 
