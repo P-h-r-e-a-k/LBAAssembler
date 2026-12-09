@@ -493,6 +493,8 @@ internal static class Program
             "buildingprobe" => BuildingProbe.Run(args),
             "heroarmor" => HeroArmor.Run(args),
             "bodyfaces" => BodyFaces.Run(args),
+            "bowlpreview" => BowlPreview.Run(args),
+            "bowlboxes" => BowlPreview.Boxes(args),
             "palace" => PalaceCommand.Run(args),
             "snowdesign" => SnowCommand.Design(args),
             "snowisland" => SnowCommand.Island(args),

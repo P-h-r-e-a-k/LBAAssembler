@@ -151,9 +151,8 @@ internal static partial class CitadelProps
     public static readonly (float X, float Z)[] LaneLampSpots = { (LaneX0 - LaneMiddleX, -2560), (0, -2560), (LaneX1 - LaneMiddleX, -2560), (LaneX0 - LaneMiddleX, 2560), (0, 2560), (LaneX1 - LaneMiddleX, 2560) };
     public static Body BuildLaneLamps(byte[] header)
     {
-        var m = new CarMesh("the lamps over the lanes", new[] { -1 });
-        m.Light = 0.6f;
-        foreach (var (x, z) in LaneLampSpots) HangingLampAt(m, new Vector3(x, 0, z));
+        var m = new CarMesh("the lamps over the lanes", new[] { -1 }) { Limit = 1100 };
+        foreach (var (x, z) in LaneLampSpots) AlleyLampAt(m, new Vector3(x, 0, z), 10);
         return m.ToBody(header);
     }
 }

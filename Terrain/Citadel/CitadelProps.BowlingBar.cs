@@ -38,7 +38,8 @@ internal static partial class CitadelProps
         PoolWhite or PoolRed => new short[] { -PoolBallR - 10, 0, -PoolBallR - 10, PoolBallR + 10, PoolTop + 200, PoolBallR + 10 },
         BarFront => new short[] { -BarFrontLength / 2, 0, -BarHalfDeep, BarFrontLength / 2, BarBoxTop, BarHalfDeep },
         BarWest or BarEast => new short[] { -BarHalfDeep, 0, -BarArmLength / 2, BarHalfDeep, BarBoxTop, BarArmLength / 2 },
-        _ => null,
+        // (the alley's other props: the boxes they stood in before the 2026-12-09 remodel -- CitadelProps.BowlingKit)
+        _ => AlleyBox(generic),
     };
     private const int BarWood = 1 * 16 + 3, BarWoodDark = 1 * 16 + 1, BarTop = 4 * 16 + 4, BarBrass = 6 * 16 + 7;
 
