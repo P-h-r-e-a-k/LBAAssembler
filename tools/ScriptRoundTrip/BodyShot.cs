@@ -19,7 +19,7 @@ internal static class BodyShot
         var hqr = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
         foreach (var n in args.Skip(3).Where(a => !a.Contains('=')).Select(int.Parse))
         {
-            var body = Body.Read(hqr.Read(n), 2);
+            var body = Body.Read(hqr.Read(n), 2, allowStatic: true);
             body.Lit = true;
             var xs = body.Vertices.Select(v => v.X); var ys = body.Vertices.Select(v => v.Y); var zs = body.Vertices.Select(v => v.Z);
             Console.WriteLine($"BODY.HQR {n}: {body.Vertices.Count} points, {body.Bones.Count} bones, {body.Faces.Count} polygons, {body.Lines.Count} lines, {body.Spheres.Count} spheres; " +

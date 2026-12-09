@@ -1,0 +1,25 @@
+using System.IO;
+using LbaBodyStudio;
+
+namespace LBAAssembler.Terrain;
+
+// The quality sweep's mixed bag (2026-12-09, the user: "make sure everything is modelled to the same standard or higher than the retail
+// game"): the bodies remodelled then, each by the name the preview draws it under (ScriptRoundTrip miscpreview) and built as its own
+// code builds it for the game -- a look at one before a build.
+internal static class SweepMiscBodies
+{
+    public static IEnumerable<(string Name, Func<Body> Build)> All(string game)
+    {
+        byte[] Header(int body) => Body.Read(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(body), 2, allowStatic: true).Header;
+        var mushroom = Header(Citadel.CitadelLba1Rooms.MushroomBody);
+        // the LBA1 rooms' props (the mushroom's entity's bodies 30-34 and 50-52)
+        yield return ("slab", () => Citadel.CitadelLba1Rooms.Slab(mushroom));
+        yield return ("sign0", () => Citadel.CitadelLba1Rooms.Sign(mushroom, 0));
+        yield return ("sign1", () => Citadel.CitadelLba1Rooms.Sign(mushroom, 1));
+        yield return ("sign2", () => Citadel.CitadelLba1Rooms.Sign(mushroom, 2));
+        yield return ("bottle", () => Citadel.CitadelLba1Rooms.Bottle(mushroom));
+        yield return ("snowboard", () => Citadel.CitadelLba1Rooms.Snowboard(mushroom));
+        yield return ("guitar", () => Citadel.CitadelLba1Rooms.Guitar(mushroom));
+        yield return ("catamaran", () => Citadel.CitadelLba1Rooms.CatamaranBody(mushroom));
+    }
+}
