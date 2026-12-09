@@ -18,6 +18,7 @@ internal static class QualitySweep
 {
     public static int Run(string[] args)
     {
+        if (args.Length > 1 && args[1] == "obl") return QualitySweepObl.Run(args);
         string retail = args[1], built = args[2], outDir = args[3];
         var pics = !args.Contains("nopics");
         Directory.CreateDirectory(Path.Combine(outDir, "bodies"));
