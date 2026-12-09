@@ -145,6 +145,10 @@ internal static partial class TempleHalloween
         var body = Body.Read(HqrArchive.Open(bodyPath).Read(RabbiSkeletonBody), 2);
         body.Faces = body.Faces.Select(f => f.Colour is >= 48 and < 64 ? f with { Colour = Math.Max(f.Colour, RiserColour) } : f).ToList();
         body.Lines = body.Lines.Select(l => l.Colour is >= 48 and < 64 ? l with { Colour = RiserLineColour } : l).ToList();
+        // (lit, as the game's own is -- written without Lit it was one flat grey, the quality sweep of 2026-12-09 --, no point taking more
+        // than the light's own nine steps or so: from 53 that stays inside the greys, 63 the last)
+        body.Lit = true;
+        body.LightScale = body.LightScale?.Select(k => Math.Min(k, 1f)).ToArray();
         var index = HqrArchive.CountEntries(bodyPath);
         File.WriteAllBytes(bodyPath, HqrWriter.AppendEntry(File.ReadAllBytes(bodyPath), HqrWriter.StoredEntry(body.Write())));
         table = RaceTrackBaldinoCar.WithBody(table, kind.Entity, RiserBody, index);

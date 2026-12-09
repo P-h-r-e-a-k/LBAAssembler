@@ -566,6 +566,15 @@ internal static partial class RaceTrackCharacterCars
         car.Spheres.RemoveAll(sp => Wheel(sp.Point));
         return car;
     }
+    // A car's body again, to be changed (its bytes read back), lit as the car is: a body read back is written flat and unlit unless Lit
+    // says otherwise -- every parked car, Luc's barrel in the carport and the black car were drawn in their ramps' first colours, no light
+    // on them (the quality sweep, 2026-12-09)
+    public static Body CopyOf(Body car)
+    {
+        var copy = Body.Read(car.Write(), 2);
+        copy.Lit = car.Lit;
+        return copy;
+    }
     public static Body WithoutDriver(Body car)
     {
         if (car.Bones.Count <= DriverSeatBone) return car;
@@ -604,7 +613,7 @@ internal static partial class RaceTrackCharacterCars
         // (the cars kept empty too: EmptyOnes)
         foreach (var (car, body) in cars.Where(c => EmptyOnes.Contains(c.Car)))
         {
-            var empty = WithoutDriver(Body.Read(body.Write(), 2));
+            var empty = WithoutDriver(CopyOf(body));
             bodyFile = HqrWriter.AppendEntry(bodyFile, HqrWriter.StoredEntry(empty.Write()));
             table = RaceTrackBaldinoCar.WithBody(table, RaceTrackBaldinoCar.RacerEntity, EmptyGeneric(car.Generic)!.Value, next);
             index[car.Name + ", empty"] = next;
@@ -616,7 +625,7 @@ internal static partial class RaceTrackCharacterCars
         {
             foreach (var (generic, name, wheelShort) in new[] { (LucEmptyGeneric, "Luc's barrel, empty", false), (LucShortGeneric, "Luc's barrel, empty, a back wheel short", true) })
             {
-                var parked = WithoutDriver(Body.Read(lucBody.Write(), 2));
+                var parked = WithoutDriver(CopyOf(lucBody));
                 if (wheelShort) parked = WithoutWheel(parked);
                 bodyFile = HqrWriter.AppendEntry(bodyFile, HqrWriter.StoredEntry(parked.Write()));
                 table = RaceTrackBaldinoCar.WithBody(table, RaceTrackBaldinoCar.RacerEntity, generic, next);
@@ -628,7 +637,7 @@ internal static partial class RaceTrackCharacterCars
         // (the masked driver's black car: Raph's, empty, black)
         if (cars.FirstOrDefault(c => c.Car == Raph) is { Body: { } raphBody })
         {
-            var masked = Masked(WithoutDriver(Body.Read(raphBody.Write(), 2)));
+            var masked = Masked(WithoutDriver(CopyOf(raphBody)));
             bodyFile = HqrWriter.AppendEntry(bodyFile, HqrWriter.StoredEntry(masked.Write()));
             table = RaceTrackBaldinoCar.WithBody(table, RaceTrackBaldinoCar.RacerEntity, MaskedGeneric, next);
             index["the masked driver's black car"] = next;

@@ -527,11 +527,16 @@ internal static class TempleRemodelProps
     }
 
     // The game's skeleton's bones lighter: its greys (49 lit, the start of the ramp) from BoneGrey, its black polygons (colour 0: its arms,
-    // its ribs' undersides) a dark grey -- in the temple's dark halls the game's own was a black shape on a dark floor, its sun hat floating
-    // over nothing (the first look, 2026-11-28)
+    // its ribs' undersides) a dark grey -- in the temple's dark halls the game's own is a dark shape on a dark floor, its sun hat floating
+    // over nothing (the first look, 2026-11-28) -- and LIT, as the game's own body is: a bone turned from the light is BoneGrey, as all
+    // of it was while these were written without Lit (flat, one grey: found by the quality sweep of 2026-12-09), and the light runs the
+    // rest up the greys to their last, 63 -- no point taking more than the light's own nine steps or so (LightScale at most 1), so none
+    // runs past the greys into the next colours.
     private const int BoneGrey = 3 * 16 + 6, BoneDark = 3 * 16 + 3;
     private static Body Lighter(Body b)
     {
+        b.Lit = true;
+        b.LightScale = b.LightScale?.Select(k => Math.Min(k, 1f)).ToArray();
         b.Faces = b.Faces.Select(f => f.Colour is >= 48 and < 64 ? f with { Colour = Math.Max(f.Colour, BoneGrey) } : f.Colour == 0 ? f with { Colour = BoneDark } : f).ToList();
         b.Lines = b.Lines.Select(l => l.Colour is 0 or (>= 48 and < 64) ? l with { Colour = BoneGrey + 2 } : l).ToList();
         b.Spheres = b.Spheres.Select(s => s.Colour is 0 or (>= 48 and < 64) ? s with { Colour = BoneGrey } : s).ToList();

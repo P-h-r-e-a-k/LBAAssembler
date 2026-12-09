@@ -208,6 +208,9 @@ internal static class BowlingAnims
         body.Faces.RemoveAll(f => f.Points.Any(q => Sword(q, f.Colour)));
         body.Lines.RemoveAll(l => Sword(l.A, l.Colour) || Sword(l.B, l.Colour));
         body.Spheres.RemoveAll(q => Sword(q.Point, q.Colour));
+        // (lit, as the game's own body of his is: written without Lit, he was drawn flat, every polygon its ramp's first colour -- the
+        // quality sweep, 2026-12-09)
+        body.Lit = true;
         return body;
     }
 

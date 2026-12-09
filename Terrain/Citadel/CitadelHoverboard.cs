@@ -112,9 +112,12 @@ internal static class CitadelHoverboard
         // Twinsen in his tunic, Twinsen should always be in his racing suit when he's on the hoverboard" -- the suit's shape, not the tunic's
         // recoloured: CitadelOveralls' own body of his, its back patch, made the rider's; and with the helmet on, one more body)
         CitadelOveralls.Colour = CitadelOveralls.Chosen();
-        Body Suit() => CitadelOveralls.WithBackPatch(CitadelOveralls.Overalls(Body.Read(bodies.Read(SuitFrom), 2)));
+        // (lit, as his suit's body is off the board: a body read and written without Lit is drawn flat, every polygon its ramp's first
+        // colour -- the rider was, till the quality sweep of 2026-12-09)
+        static Body Lit(Body b) { b.Lit = true; return b; }
+        Body Suit() => Lit(CitadelOveralls.WithBackPatch(CitadelOveralls.Overalls(Body.Read(bodies.Read(SuitFrom), 2))));
         var bare = SuitRider(Suit().Write(), Plain, out var bareNote);
-        var helmeted = SuitRider(CitadelOveralls.WithBackPatch(CitadelOveralls.WithHelmet(CitadelOveralls.Overalls(Body.Read(bodies.Read(SuitFrom), 2)))).Write(), Plain, out _);
+        var helmeted = SuitRider(Lit(CitadelOveralls.WithBackPatch(CitadelOveralls.WithHelmet(CitadelOveralls.Overalls(Body.Read(bodies.Read(SuitFrom), 2))))).Write(), Plain, out _);
         foreach (var entry in new[] { ProtoBody, JetBody })
         {
             HqrWriter.ReplaceInFile(bodyPath, entry, bare);

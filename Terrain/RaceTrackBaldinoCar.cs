@@ -250,7 +250,7 @@ internal static class RaceTrackBaldinoCar
         var car = Build(Body.Read(bodies.Read(BaldinoBody), 2), Body.Read(bodies.Read(RacerBody), 2));
         var index = HqrArchive.CountEntries(bodyPath);
         HqrWriter.AppendToFile(bodyPath, car.Write());
-        HqrWriter.AppendToFile(bodyPath, RaceTrackCharacterCars.WithoutDriver(Body.Read(car.Write(), 2)).Write());
+        HqrWriter.AppendToFile(bodyPath, RaceTrackCharacterCars.WithoutDriver(RaceTrackCharacterCars.CopyOf(car)).Write());
 
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var table = WithBody(HqrArchive.Open(ressPath).Read(44), RacerEntity, Generic, index);

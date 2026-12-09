@@ -142,6 +142,9 @@ internal static class CitadelSpanking
                 var bottom = bone is 2 or 3 && middle.Z < 20;
                 b.Faces[i] = f with { Colour = bottom ? colour : Skin, Material = bottom ? 0 : -1, Texture = null };
             }
+            // (lit, as his suit's body is: written without Lit, all of him was drawn flat -- the quality sweep, 2026-12-09; his bottom alone
+            // stays its colour as it is, Material 0)
+            b.Lit = true;
             return b;
         }
 
