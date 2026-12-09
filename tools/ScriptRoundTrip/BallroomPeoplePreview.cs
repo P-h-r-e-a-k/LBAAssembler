@@ -101,6 +101,29 @@ internal static class BallroomPeoplePreview
                 }
                 return 0;
             }
+            case "pose":
+            {
+                // ballpeople pose <game> <out> <scale> <m3|g5> [key...]: a musician or guest posed at its animation's keys
+                var outDir = args[3];
+                Directory.CreateDirectory(outDir);
+                var scale = float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture);
+                var name = args[5];
+                var keys = args.Skip(6).Select(int.Parse).ToList();
+                var n = int.Parse(name[1..]);
+                var (body, anim) = name[0] == 'm'
+                    ? BallroomDancers.MakeMusician(bodies, BallroomDancers.Band[n], LBAAssembler.Terrain.Ballroom.BallroomRoom.BandSeats[n].What)
+                    : BallroomDancers.MakeGuest(bodies, BallroomDancers.Guests[n]);
+                Console.WriteLine($"{name}: {Body.Read(body, 2).Vertices.Count} points, {anim.Keys.Count} keys, {anim.TotalMilliseconds} ms");
+                if (keys.Count == 0) keys.Add(0);
+                foreach (var key in keys)
+                {
+                    var path = Path.Combine(outDir, $"pose_{name}_k{key}.png");
+                    // (the floor's line drawn in: a flat plate at y 0 under the feet, a seat's top at SeatTop)
+                    HotelPreview.Draw(Merge(new[] { (body, (List<(int Type, Vector3 Value)>?)anim.Keys[key].Bones, Vector3.Zero, 0f) }), palette, path, scale);
+                    Console.WriteLine($"  -> {path}");
+                }
+                return 0;
+            }
             case "raw":
             {
                 var outDir = args[3];

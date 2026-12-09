@@ -63,10 +63,11 @@ internal static partial class BallroomDancers
     // gown's, or the waiter's and the master of ceremonies' white ones), bare feet (the kinds that go barefoot), no shirt front (a Sphero's
     // face is where it would be), the skin's colour (-1: the face's own, the ramp its hands are in); the waist, collar and neckline's
     // heights and the skirt's fullness (0: from the body); colours swapped where the body keeps its own (a cap made hair: (From, To) pairs);
-    // the face on the body (a Franco's: the collar below it, all above kept as it is)
+    // the face on the body (a Franco's: the collar below it, all above kept as it is); what it carried in the game hidden -- its polygons of
+    // these colours, or on these bones (a ticket in the hand, a stack of plates)
     public sealed record Look(Dress Dress, int Colour = Black, bool Sleeves = false, int Gloves = -1, bool Barefoot = false, bool NoShirt = false,
         int Skin = -1, float Waist = 0, float Collar = 0, float Neckline = 0, float Hem = 0, float Fullness = 1, bool NoTails = false,
-        (int From, int To)[]? Swap = null, bool FaceOnBody = false);
+        (int From, int To)[]? Swap = null, bool FaceOnBody = false, int[]? Hide = null, int[]? HideBones = null);
 
     // A bone's part of the body (from its rig)
     private enum Part { Other, Head, Neck, Torso, Hips, Upper, Fore, Hand, Thigh, Shin, Foot }
@@ -243,15 +244,14 @@ internal static partial class BallroomDancers
             var onFace = polys.Where(q => (Part)PartOf(q) == Part.Torso && q.Colour / 16 == hand / 16 && Middle(q).Z > 0 && Middle(q).Y > m.Waist).ToList();
             // (and its eyes: the small bones on its body's front in its upper half -- the face goes a little below them)
             var torsoTop = Enumerable.Range(p.StartOf(r.Torso), p.Bones[r.Torso].Count).Select(i => w[i].Y).DefaultIfEmpty(m.Collar).Max();
-            var eyes = Enumerable.Range(0, p.Bones.Count).Where(b => p.Bones[b].Parent == r.Torso && part[b] == Part.Torso && p.Bones[b].Count is > 0 and <= 6)
+            var eyes = Enumerable.Range(0, p.Bones.Count).Where(b => p.Bones[b].Parent == r.Torso && part[b] == Part.Other && p.Bones[b].Count is > 0 and <= 6)
                 .Select(b => Enumerable.Range(p.StartOf(b), p.Bones[b].Count).Select(i => w[i]).ToList())
                 .Where(v => v.Average(x => x.Z) > 0 && v.Average(x => x.Y) > (m.Waist + torsoTop) / 2).ToList();
-            var lows = onFace.Select(q => q.Points.Min(i => w[i].Y)).Concat(eyes.Select(v => v.Min(x => x.Y) - 40)).ToList();
-            if (lows.Count > 0)
-            {
-                faceLine = lows.Min();
-                if (look.Collar <= 0) m.Collar = faceLine - 10;
-            }
+            // (a Franco's face reaches from its eyes a little over half way down to its waist: its mouth under them; with no eyes found, its
+            // skin's lowest on its front)
+            if (eyes.Count > 0) faceLine = eyes.Min(v => v.Min(x => x.Y)) is var low ? low - 0.55f * (low - m.Waist) : faceLine;
+            else if (onFace.Count > 0) faceLine = onFace.Min(q => q.Points.Min(i => w[i].Y));
+            if (faceLine < float.MaxValue && look.Collar <= 0) m.Collar = faceLine - 10;
         }
         var neckline = look.Neckline > 0 ? look.Neckline : m.Collar - (m.Collar - m.Waist) * 0.28f;
         int Own(Poly q)
@@ -261,6 +261,7 @@ internal static partial class BallroomDancers
         }
         Recolour(p, q0 =>
         {
+            if (look.Hide?.Contains(q0.Colour) == true || look.HideBones?.Contains(p.Points[q0.Points[0]].Bone) == true) return null;
             var q = q0 with { Colour = Own(q0) };
             var c = Middle(q);
             var what = (Part)PartOf(q);
@@ -306,9 +307,12 @@ internal static partial class BallroomDancers
         var s = k.Pose(pose ?? Enumerable.Range(0, k.Bones).Select(_ => (0, Vector3.Zero)).ToList());
         var e = new GridGirl.Edit(p);
         bool Body(int b) => part[b] is Part.Torso or Part.Hips or Part.Neck;
+        // (a Franco's coat or bodice: a wrap round its body from the waist to under its face, its polygons there too tall to cut)
+        var wrapped = look.FaceOnBody && faceLine < float.MaxValue;
+        if (wrapped) Wrap(e, r, m, faceLine - 4, look.Dress == Dress.Gown ? look.Colour : coat, look.Dress != Dress.Gown && !look.NoShirt);
         if (look.Dress != Dress.Gown)
         {
-            if (!look.NoShirt) ShirtFront(p, e, w, part, m, look);
+            if (!look.NoShirt && !wrapped) ShirtFront(p, e, w, part, m, look);
             BowTie(e, r, m, w, part, look);
             if (!look.NoTails) CoatTails(e, r, m, coat, look);
             if (look.Dress == Dress.Livery) Buttons(e, r, m, w, part);
@@ -317,6 +321,38 @@ internal static partial class BallroomDancers
         else LapSkirt(e, k, s, r, m, look);
         extra?.Invoke(p, e, k);
         return e.Finish();
+    }
+
+    // ---- a wrap: a band round the body from the waist to `top`, sixteen round, a little off it -- a Franco's coat (its front a white
+    // shirt in a V, wide at the top, to a point at the waist) or a Franco lady's bodice
+    private static void Wrap(GridGirl.Edit e, Rig r, Measures m, float top, int colour, bool shirt)
+    {
+        const int Round = 16;
+        bool Torso(int b) => b == r.Torso || b == r.Hips || b == r.Shoulders;
+        var bottom = m.Waist - 10;
+        if (top < bottom + 40) return;
+        var zMid = m.At((bottom + top) / 2, Torso, 400).Middle;
+        var heights = new[] { bottom, bottom + (top - bottom) * 0.5f, top };
+        var rings = heights.Select(y => e.Add(r.Torso, Enumerable.Range(0, Round).Select(j =>
+        {
+            var deg = j * 360f / Round;
+            var a = deg * MathF.PI / 180;
+            var rad = MathF.Max(m.Radius(y, deg > 180 ? deg - 360 : deg, Torso, zMid, 320), 40) + 10;
+            return new Vector3(MathF.Sin(a) * rad, y, zMid + MathF.Cos(a) * rad);
+        }).ToArray())).ToList();
+        for (var i = 0; i + 1 < rings.Count; i++)
+        {
+            // (the shirt's V: narrow at the waist, wide under the face)
+            var half = i == 0 ? 13f : 36f;
+            for (var j = 0; j < Round; j++)
+            {
+                var j2 = (j + 1) % Round;
+                var quad = new[] { rings[i][j], rings[i][j2], rings[i + 1][j2], rings[i + 1][j] };
+                var mid = quad.Select(e.World).Aggregate(Vector3.Zero, (acc, v) => acc + v) / 4;
+                var deg = MathF.Atan2(mid.X, mid.Z - zMid) * 180 / MathF.PI;
+                e.Face(quad, shirt && MathF.Abs(deg) < half ? ShirtWhite : colour, new Vector3(mid.X, 0, mid.Z - zMid));
+            }
+        }
     }
 
     // ---- the shirt front: the chest's own polygons that face forward, cut to a V (the collar's width at the top, to a point at the

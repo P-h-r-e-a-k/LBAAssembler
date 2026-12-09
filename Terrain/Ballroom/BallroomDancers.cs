@@ -117,7 +117,7 @@ internal static partial class BallroomDancers
         {
             var generic = made.Count;
             anim.Generic = generic;
-            made.Add((name, body, anim, BoxOf(body)));
+            made.Add((name, body, anim, BoxOf(body, anim.Keys.Count > 0 ? anim.Keys[0].Bones : null)));
             return generic;
         }
         var couples = new List<(int Leader, int Follower, BallroomRoom.BallLine Line, int Hold)>();
@@ -187,10 +187,13 @@ internal static partial class BallroomDancers
         return cast;
     }
 
-    // A body's box (the engine's ZV): round the body as it stands, a little more round it for its arms and steps
-    private static short[] BoxOf(byte[] body)
+    // A body's box (the engine's ZV): round the body as its animation's first key has it (sitting: up on the seat), a little more round it
+    // for its arms and steps
+    private static short[] BoxOf(byte[] body, List<(int Type, Vector3 Value)>? pose)
     {
-        var w = PalaceTorturers.Parts.Read(body).World();
+        var parts = PalaceTorturers.Parts.Read(body);
+        var k = new Skeleton(parts);
+        var w = pose is null ? parts.World() : k.All(k.Pose(pose));
         short S(float v) => (short)Math.Clamp(MathF.Round(v), -32000, 32000);
         var half = MathF.Max(MathF.Max(-w.Min(v => v.X), w.Max(v => v.X)), MathF.Max(-w.Min(v => v.Z), w.Max(v => v.Z)));
         half = Math.Clamp(half, 150, 700);
