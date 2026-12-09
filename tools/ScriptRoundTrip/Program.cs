@@ -353,6 +353,8 @@ internal static class Program
             "farminstall" => FarmCommand.Install(args),
             "ballroominstall" => BallroomCommand.Install(args),
             "ballroompreview" => BallroomCommand.Preview(args),
+            // ballpeople dump|raw ...: the ballroom's people (BallroomPeoplePreview)
+            "ballpeople" => BallroomPeoplePreview.Run(args),
             "tunnelsinstall" => TunnelsCommand.Install(args),
             "tunnelspreview" => TunnelsCommand.Preview(args),
             "templeremodel" => TempleRemodelPreview.Run(args),

@@ -1,10 +1,19 @@
+using System.Buffers.Binary;
+using System.IO;
+using System.Numerics;
+using LBAAssembler.Characters;
+using LBAAssembler.Terrain.Palace;
+
 namespace LBAAssembler.Terrain.Ballroom;
 
 // The ballroom's people (BallroomRoom): the dancing couples of both worlds -- Twinsun's Quetches, Grobos, Rabbibunnies, Spheros; Zeelich's
 // Francos, Sups, Mosquibees, Wannies -- dressed for a ball, the orchestra on the bandstand, the master of ceremonies at the doors, the
-// guests round the floor and the waiters. Install makes their bodies and animations (the game's own bodies of each kind, dressed: tail coats,
-// ball gowns) and says who is who; BallroomRoom places them (the couples carried round the floor by the engine: dance_couple=, each partner an
-// actor of its own at the couple's middle, its animation drawing it HoldReach out on its own side, facing its partner).
+// guests round the floor and the waiter. Each is one of the game's own bodies of its kind (BODY.HQR's, its bones as they are), dressed
+// (BallroomDancers.Outfits: tail coats, ball gowns, livery), given what it holds (BallroomDancers.Things: instruments, a baton, a tray, a
+// fan, a glass, a staff), and an animation made for its own bones from one routine for all (BallroomDancers.Waltz, .Band, .Guests).
+// Install puts them on an entity of their own -- body and animation generic numbers its own, one each -- and says who is who; BallroomRoom
+// places them (the couples carried round the floor by the engine: dance_couple=, each partner an actor of its own at the couple's middle,
+// set its hold out from it, facing its partner).
 internal static partial class BallroomDancers
 {
     // An actor's look: its entity, its body (the entity's body number), its animation (the entity's animation number)
@@ -18,20 +27,187 @@ internal static partial class BallroomDancers
     // people standing or sitting round the room
     public sealed record Made(List<string> Log, Couple[] Couples, Dancer?[] Musicians, Person[] People);
 
-    // A placeholder (the dancers' maker's to make): two couples of the game's Francos as they stand, a master of ceremonies
+    // ---- who is who -------------------------------------------------------------------------------------------------------------------
+
+    // Someone of the game's: a name, the BODY.HQR body they are made from, how they're dressed, the bones dropped from (what they carried
+    // in the game), what they hold
+    public sealed record Who(string Name, int Source, Look Look, int[]? Drop = null, Held Holds = Held.Nothing);
+    public enum Held { Nothing, Fan, Glass, Tray, Staff }
+    public sealed record Pair(Who Leader, Who Follower, Hold Hold, BallroomRoom.BallLine Line);
+
+    private static Look Tails(bool barefoot = false, bool noShirt = false) => new(Dress.TailCoat, Black, Barefoot: barefoot, NoShirt: noShirt);
+    private static Look Gown(int colour, int gloves = -1, bool barefoot = false, float fullness = 1, int skin = -1, bool sleeves = false) =>
+        new(Dress.Gown, colour, Sleeves: sleeves, Gloves: gloves, Barefoot: barefoot, Fullness: fullness, Skin: skin);
+
+    // The couples: five of one kind, five of the two worlds together (the ball celebrates the races fraternizing)
+    public static readonly Pair[] Pairs =
+    {
+        new(new("a Sup in tails", 393, Tails()), new("a Quetch in pearl white", 232, Gown(Pearl, gloves: Ivory), Drop: new[] { 21 }), Hold.Closed, BallroomRoom.BallLine.DancerA),
+        new(new("a Quetch in tails", 102, Tails()), new("a Quetch in rose", 44, Gown(Rose)), Hold.Closed, BallroomRoom.BallLine.DancerB),
+        new(new("a Franco in tails and top hat", 96, Tails()), new("a Quetch in emerald", 45, Gown(Emerald, gloves: Ivory)), Hold.Closed, BallroomRoom.BallLine.DancerC),
+        new(new("a Rabbibunny in tails", 68, Tails()), new("a Franco in gold", 402, Gown(Gold)), Hold.Closed, BallroomRoom.BallLine.DancerC),
+        new(new("a Grobo in tails", 142, Tails(barefoot: true)), new("a Grobo in ivory", 122, Gown(Ivory, barefoot: true)), Hold.Apart, BallroomRoom.BallLine.DancerA),
+        new(new("a Sphero in tails", 228, Tails(noShirt: true)), new("a Sphero in sky blue", 243, Gown(SkyBlue)), Hold.Hands, BallroomRoom.BallLine.DancerB),
+        new(new("a Mosquibee in tails", 192, Tails(barefoot: true)), new("a Mosquibee in crimson", 193, Gown(Crimson, barefoot: true, fullness: 0.9f)), Hold.Apart, BallroomRoom.BallLine.DancerA),
+        new(new("a Wannie in tails", 323, Tails(barefoot: true)), new("a Rabbibunny in teal", 121, Gown(Teal)), Hold.Hands, BallroomRoom.BallLine.DancerC),
+        new(new("a Sup in tails", 411, Tails()), new("a Rabbibunny in royal blue", 124, Gown(Royal, gloves: Ivory)), Hold.Closed, BallroomRoom.BallLine.DancerC),
+        new(new("a Franco in tails", 233, Tails()), new("a Sup in lilac", 144, Gown(Lilac, gloves: ShirtWhite) with { Swap = new[] { (194, 86) } }), Hold.Closed, BallroomRoom.BallLine.DancerC),
+    };
+
+    // ---- the bodies -----------------------------------------------------------------------------------------------------------------
+
+    // Someone's body as the game has it, what they carried dropped: its parts and rig
+    internal static (PalaceTorturers.Parts Parts, Rig Rig, byte[] Bytes) Source(byte[] body, Who w)
+    {
+        if (w.Drop is { Length: > 0 })
+        {
+            var p0 = PalaceTorturers.Parts.Read(body);
+            var e0 = new GridGirl.Edit(p0);
+            e0.DropBonesFrom(w.Drop.Min());
+            body = e0.Finish();
+        }
+        var p = PalaceTorturers.Parts.Read(body);
+        return (p, FindRig(p), body);
+    }
+
+    // Their body dressed, standing (or sitting: `seated`), and their things on it
+    internal static byte[] Body(byte[] source, Who w, Func<Skeleton, List<(int Type, Vector3 Value)>>? seated = null,
+        Action<PalaceTorturers.Parts, GridGirl.Edit, Skeleton>? things = null)
+    {
+        var (_, rig, bytes) = Source(source, w);
+        // (a Franco's face is on its body, under its hat: the collar goes under the face)
+        var look = w.Name.Contains("Franco") ? w.Look with { FaceOnBody = true } : w.Look;
+        var dressed = Settled(Dressed(bytes, rig, look, seated, null, things));
+        var check = LbaBodyStudio.Body.Read(dressed, 2);
+        if (check.Vertices.Count > 1100) throw new InvalidDataException($"{w.Name}: {check.Vertices.Count} points, more than the engine's 1100");
+        return dressed;
+    }
+
+    // A couple's two bodies and waltzes, and their hold (each partner's way out from the middle)
+    internal static (byte[] Leader, byte[] Follower, CharacterAnim LeaderWaltz, CharacterAnim FollowerWaltz, CoupleHold Hold) MakeCouple(HqrArchive bodies, Pair pair)
+    {
+        var (lp, lr, _) = Source(bodies.Read(pair.Leader.Source), pair.Leader);
+        var (fp, fr, _) = Source(bodies.Read(pair.Follower.Source), pair.Follower);
+        var lk = new Skeleton(lp); var fk = new Skeleton(fp);
+        var lf = FrameOf(lk, lr); var ff = FrameOf(fk, fr);
+        var holdKind = lf.Arms && ff.Arms ? pair.Hold : Hold.Apart;
+        var hold = HoldFor(lf, ff, holdKind);
+        var leader = Body(bodies.Read(pair.Leader.Source), pair.Leader);
+        var follower = Body(bodies.Read(pair.Follower.Source), pair.Follower);
+        var lw = Waltz(lk, lr, lf, true, holdKind, hold, 0, $"waltz {pair.Leader.Name}");
+        var fw = Waltz(fk, fr, ff, false, holdKind, hold, 0, $"waltz {pair.Follower.Name}");
+        return (leader, follower, lw, fw, hold);
+    }
+
+    // ---- installing ------------------------------------------------------------------------------------------------------------------
+
+    // Into the game folder: every body and animation at the ends of BODY.HQR and ANIM.HQR, given to an entity of their own (at the entity
+    // table's end) as its bodies and animations 0 on, one each; who is who for BallroomRoom to place
     public static Made Install(string gameDirectory)
     {
-        var log = new List<string> { "The ballroom's people: placeholders (two couples of the game's Francos)" };
-        var couples = new[]
+        var log = new List<string>();
+        var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+        var animPath = Path.Combine(gameDirectory, "ANIM.HQR");
+        var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
+        var none = new Made(log, Array.Empty<Couple>(), new Dancer?[BallroomRoom.BandSeats.Length], Array.Empty<Person>());
+        if (!File.Exists(bodyPath) || !File.Exists(animPath) || !File.Exists(ressPath)) { log.Add("WARNING: the ballroom's people: no BODY.HQR, ANIM.HQR or RESS.HQR -- none made"); return none; }
+        var bodies = HqrArchive.Open(bodyPath);
+        var made = new List<(string Name, byte[] Body, CharacterAnim Anim, short[] Box)>();
+        int Add(string name, byte[] body, CharacterAnim anim)
         {
-            new Couple(new Dancer(194, 0, 0), new Dancer(189, 0, 0), BallroomRoom.BallLine.DancerA),
-            new Couple(new Dancer(127, 0, 0), new Dancer(126, 0, 0), BallroomRoom.BallLine.DancerB),
-        };
-        var musicians = new Dancer?[BallroomRoom.BandSeats.Length];
-        var people = new[]
+            var generic = made.Count;
+            anim.Generic = generic;
+            made.Add((name, body, anim, BoxOf(body)));
+            return generic;
+        }
+        var couples = new List<(int Leader, int Follower, BallroomRoom.BallLine Line, int Hold)>();
+        foreach (var pair in Pairs)
         {
-            new Person(new Dancer(163, 0, 0), BallroomRoom.BallLine.Mc, BallroomRoom.DoorX - 1400, BallroomRoom.FloorY, BallroomRoom.NorthFace + 1300, 1024),
-        };
-        return new Made(log, couples, musicians, people);
+            try
+            {
+                var c = MakeCouple(bodies, pair);
+                var l = Add(pair.Leader.Name, c.Leader, c.LeaderWaltz);
+                var f = Add(pair.Follower.Name, c.Follower, c.FollowerWaltz);
+                couples.Add((l, f, pair.Line, c.Hold.Hold));
+                log.Add($"  {pair.Leader.Name} (BODY {pair.Leader.Source}) and {pair.Follower.Name} (BODY {pair.Follower.Source}): {pair.Hold} hold, {c.Hold.Hold} out each");
+            }
+            catch (InvalidDataException e) { log.Add($"WARNING: the ballroom's couple {pair.Leader.Name} and {pair.Follower.Name} left out: {e.Message}"); }
+        }
+        var musicians = new int?[BallroomRoom.BandSeats.Length];
+        for (var seat = 0; seat < Band.Length && seat < musicians.Length; seat++)
+        {
+            var who = Band[seat];
+            try
+            {
+                var (body, anim) = MakeMusician(bodies, who, BallroomRoom.BandSeats[seat].What);
+                musicians[seat] = Add(who.Name, body, anim);
+            }
+            catch (InvalidDataException e) { log.Add($"WARNING: the ballroom's {who.Name} left out: {e.Message}"); }
+        }
+        var people = new List<(int Generic, Guest Guest)>();
+        foreach (var g in Guests)
+        {
+            try
+            {
+                var (body, anim) = MakeGuest(bodies, g);
+                people.Add((Add(g.Who.Name, body, anim), g));
+            }
+            catch (InvalidDataException e) { log.Add($"WARNING: the ballroom's {g.Who.Name} left out: {e.Message}"); }
+        }
+        if (made.Count == 0) { log.Add("WARNING: the ballroom's people: none made"); return none; }
+
+        // ---- into the game folder: the entity at the table's end, its bodies and animations
+        var table = HqrArchive.Open(ressPath).Read(44);
+        (table, var entity) = WithNewEntity(table);
+        var firstBody = HqrArchive.CountEntries(bodyPath);
+        var firstAnim = HqrArchive.CountEntries(animPath);
+        var bodyFile = File.ReadAllBytes(bodyPath);
+        var animFile = File.ReadAllBytes(animPath);
+        for (var k = 0; k < made.Count; k++)
+        {
+            bodyFile = HqrWriter.AppendEntry(bodyFile, HqrWriter.StoredEntry(made[k].Body));
+            table = Citadel.CitadelProps.WithBodyBox(table, entity, k, firstBody + k, made[k].Box);
+            var bones = PalaceTorturers.Parts.Read(made[k].Body).Bones.Count;
+            animFile = HqrWriter.AppendEntry(animFile, HqrWriter.StoredEntry(made[k].Anim.Write(bones)));
+            table = RaceTrackJumpAnim.WithAnim(table, entity, k, firstAnim + k);
+        }
+        File.WriteAllBytes(bodyPath, bodyFile);
+        File.WriteAllBytes(animPath, animFile);
+        HqrWriter.ReplaceInFile(ressPath, 44, table);
+        for (var k = 0; k < made.Count; k++)
+            File.WriteAllText(Path.Combine(gameDirectory, HqdWriter.SidecarName("BODY.HQR")),
+                HqdWriter.Describe(gameDirectory, "BODY.HQR", Scenes.SceneGame.Lba2, firstBody + k, $"The ballroom: {made[k].Name}"), System.Text.Encoding.Latin1);
+        Dancer D(int generic) => new(entity, generic, generic);
+        var cast = new Made(log,
+            couples.Select(c => new Couple(D(c.Leader), D(c.Follower), c.Line, c.Hold)).ToArray(),
+            musicians.Select(m => m is { } g ? D(g) : null).ToArray(),
+            people.Select(p => Place(D(p.Generic), p.Guest)).ToArray());
+        log.Insert(0, $"The ballroom's people: {couples.Count} couples, {musicians.Count(m => m is not null)} musicians, {people.Count} guests and staff -- entity {entity}, " +
+                      $"BODY.HQR {firstBody}-{firstBody + made.Count - 1}, ANIM.HQR {firstAnim}-{firstAnim + made.Count - 1} ({made.Max(m => PalaceTorturers.Parts.Read(m.Body).Points.Count)} points at most)");
+        return cast;
+    }
+
+    // A body's box (the engine's ZV): round the body as it stands, a little more round it for its arms and steps
+    private static short[] BoxOf(byte[] body)
+    {
+        var w = PalaceTorturers.Parts.Read(body).World();
+        short S(float v) => (short)Math.Clamp(MathF.Round(v), -32000, 32000);
+        var half = MathF.Max(MathF.Max(-w.Min(v => v.X), w.Max(v => v.X)), MathF.Max(-w.Min(v => v.Z), w.Max(v => v.Z)));
+        half = Math.Clamp(half, 150, 700);
+        return new[] { S(-half), S(half), (short)0, S(w.Max(v => v.Y) + 20), S(-half), S(half) };
+    }
+
+    // The entity table with a new entity at its end, no records yet (as the farm's ants': FarmAnimals.DairyAnt.WithNewEntity)
+    private static (byte[] Table, int Entity) WithNewEntity(byte[] table)
+    {
+        var count = BinaryPrimitives.ReadInt32LittleEndian(table) / 4 - 1;
+        var offsets = Enumerable.Range(0, count + 1).Select(i => BinaryPrimitives.ReadInt32LittleEndian(table.AsSpan(i * 4))).ToArray();
+        var data = table.AsSpan(offsets[0], offsets[count] - offsets[0]).ToArray();
+        var result = new byte[(count + 2) * 4 + data.Length + 1];
+        for (var i = 0; i <= count; i++) BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(i * 4), offsets[i] + 4);
+        BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan((count + 1) * 4), offsets[count] + 4 + 1);
+        data.CopyTo(result.AsSpan((count + 2) * 4));
+        result[^1] = 255;
+        return (result, count);
     }
 }
