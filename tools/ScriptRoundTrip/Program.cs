@@ -351,6 +351,8 @@ internal static class Program
             "bodyshot" => BodyShot.Run(args),
             "farmpreview" => FarmCommand.Preview(args),
             "farminstall" => FarmCommand.Install(args),
+            "ballroominstall" => BallroomCommand.Install(args),
+            "ballroompreview" => BallroomCommand.Preview(args),
             "tunnelsinstall" => TunnelsCommand.Install(args),
             "tunnelspreview" => TunnelsCommand.Preview(args),
             "templeremodel" => TempleRemodelPreview.Run(args),
