@@ -19,7 +19,7 @@ internal static partial class BallroomDancers
         new(new("an old Sup lady in plum", 263, Gown(Plum, sleeves: true), Drop: new[] { 20 }, Holds: Held.Fan), "north settee A left", BallroomRoom.BallLine.GuestD),
         new(new("a Wannie grandmother in wine", 329, Gown(Wine, barefoot: true)), "north settee A right", BallroomRoom.BallLine.GuestC),
         new(new("a Grobo in tails", 54, Tails(barefoot: true)), "north settee B left", BallroomRoom.BallLine.GuestA),
-        new(new("a Quetch in silver", 229, Gown(Silver), Holds: Held.Fan), "north settee B right", BallroomRoom.BallLine.GuestD),
+        new(new("a moustached Quetch in tails", 229, Tails()), "north settee B right", BallroomRoom.BallLine.GuestC),
         new(new("a Rabbibunny in tails with a glass", 56, Tails() with { Hide = new[] { 221 } }, Holds: Held.Glass), "refreshments guest", BallroomRoom.BallLine.GuestA),
         new(new("the waiter, a Franco", 186, Tails() with { Gloves = ShirtWhite, HideBones = new[] { 6, 7, 8, 18, 22, 23, 28, 29 } }, Holds: Held.Tray), "refreshments waiter", BallroomRoom.BallLine.Waiter),
         new(new("the master of ceremonies, a Sup", 84, new Look(Dress.Livery, Crimson, Gloves: ShirtWhite), Holds: Held.Staff), "master of ceremonies", BallroomRoom.BallLine.Mc),
