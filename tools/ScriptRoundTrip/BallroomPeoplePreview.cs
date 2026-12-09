@@ -33,6 +33,40 @@ internal static class BallroomPeoplePreview
                 for (var r = 0; r < 16; r++)
                     Console.WriteLine($"{r * 16,3}: " + string.Join(" ", Enumerable.Range(r * 16, 16).Select(i => $"{palette[i].R:x2}{palette[i].G:x2}{palette[i].B:x2}")));
                 return 0;
+            case "polys":
+            {
+                // ballpeople polys <game> <BODY> <bone>...: each polygon on the bones given (by its first point's bone): its colour, type, its
+                // middle and the angle round the body's middle line (0: its front, +z; 90: +x), its heights
+                var n = int.Parse(args[3]);
+                var p = PalaceTorturers.Parts.Read(bodies.Read(n));
+                var w = p.World();
+                var want = args.Skip(4).Select(int.Parse).ToHashSet();
+                foreach (var (type, records) in p.Blocks)
+                {
+                    var k = (type & 0x8000) != 0 ? 4 : 3;
+                    foreach (var r in records)
+                    {
+                        var pts = Enumerable.Range(0, k).Select(j => (int)BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(j * 2))).ToArray();
+                        if (!want.Contains(p.Points[pts[0]].Bone)) continue;
+                        var at = pts.Select(i => w[i]).ToArray();
+                        var mid = at.Aggregate(Vector3.Zero, (a, b) => a + b) / k;
+                        var deg = MathF.Atan2(mid.X, mid.Z) * 180 / MathF.PI;
+                        Console.WriteLine($"  bone {p.Points[pts[0]].Bone,2} c{BinaryPrimitives.ReadUInt16LittleEndian(r.AsSpan(8)) & 0xFF,3} type 0x{type:X} mid ({mid.X:0},{mid.Y:0},{mid.Z:0}) {deg,5:0} deg  y {at.Min(v => v.Y):0}..{at.Max(v => v.Y):0}");
+                    }
+                }
+                return 0;
+            }
+            case "points":
+            {
+                // ballpeople points <game> <BODY> <bone>...: each point on the bones given, as the body stands
+                var n = int.Parse(args[3]);
+                var p = PalaceTorturers.Parts.Read(bodies.Read(n));
+                var w = p.World();
+                var want = args.Skip(4).Select(int.Parse).ToHashSet();
+                for (var i = 0; i < p.Points.Count; i++)
+                    if (want.Contains(p.Points[i].Bone)) Console.WriteLine($"  {i,4} bone {p.Points[i].Bone,2} ({w[i].X:0},{w[i].Y:0},{w[i].Z:0})");
+                return 0;
+            }
             case "rig":
                 foreach (var n in args.Skip(3).Select(int.Parse))
                 {

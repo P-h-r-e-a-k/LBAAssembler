@@ -78,9 +78,19 @@ internal static partial class BallroomDancers
         var (_, rig, bytes) = Source(source, w);
         // (a Franco's face is on its body, under its hat: the collar goes under the face)
         var look = w.Name.Contains("Franco") ? w.Look with { FaceOnBody = true } : w.Look;
-        var dressed = Settled(Dressed(bytes, rig, look, seated, null, things));
+        // (the points nothing uses any more -- under the clothes, a dropped tray -- taken away: the engine's 1,100 are for what's seen;
+        // still over them, the clothes made leaner, a step at a time)
+        byte[] dressed;
+        for (var lean = 0; ; lean++)
+        {
+            dressed = Settled(Pruned(Dressed(bytes, rig, look with { Lean = lean }, seated, null, things)));
+            if (lean == 2 || PalaceTorturers.Parts.Read(dressed).Points.Count <= 1100) break;
+        }
+        var points = PalaceTorturers.Parts.Read(dressed).Points.Count;
+        if (points > 1100) throw new InvalidDataException($"{w.Name}: {points} points, more than the engine's 1100");
         var check = LbaBodyStudio.Body.Read(dressed, 2);
         if (check.Vertices.Count > 1100) throw new InvalidDataException($"{w.Name}: {check.Vertices.Count} points, more than the engine's 1100");
+        if (check.Faces.Count > 1100) throw new InvalidDataException($"{w.Name}: {check.Faces.Count} polygons, more than the engine's 1100");
         return dressed;
     }
 

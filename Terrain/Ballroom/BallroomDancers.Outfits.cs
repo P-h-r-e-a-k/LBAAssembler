@@ -28,7 +28,7 @@ internal static partial class BallroomDancers
     {
         [Black] = 52, [Satin] = 53, [ShirtWhite] = 63, [Pearl] = 63, [Ivory] = 47, [Rose] = 79, [Emerald] = 141, [Gold] = 109, [Lilac] = 222,
         [SkyBlue] = 207, [Crimson] = 75, [Teal] = 157, [Royal] = 202, [Silver] = 61, [Plum] = 218, [Wine] = 72, [Peach] = 94, [Walnut] = 89,
-        [Brass] = 108, [Ebony] = 230,
+        [Brass] = 108, [Ebony] = 230, [Silk] = 56,
     };
 
     // The body with each point's share of the light no more than its polygons' colours allow (each lit to its top at most: the ramp's
@@ -67,7 +67,7 @@ internal static partial class BallroomDancers
     // these colours, or on these bones (a ticket in the hand, a stack of plates)
     public sealed record Look(Dress Dress, int Colour = Black, bool Sleeves = false, int Gloves = -1, bool Barefoot = false, bool NoShirt = false,
         int Skin = -1, float Waist = 0, float Collar = 0, float Neckline = 0, float Hem = 0, float Fullness = 1, bool NoTails = false,
-        (int From, int To)[]? Swap = null, bool FaceOnBody = false, int[]? Hide = null, int[]? HideBones = null);
+        (int From, int To)[]? Swap = null, bool FaceOnBody = false, int[]? Hide = null, int[]? HideBones = null, int Lean = 0);
 
     // A bone's part of the body (from its rig)
     private enum Part { Other, Head, Neck, Torso, Hips, Upper, Fore, Hand, Thigh, Shin, Foot }
@@ -253,6 +253,9 @@ internal static partial class BallroomDancers
             else if (onFace.Count > 0) faceLine = onFace.Min(q => q.Points.Min(i => w[i].Y));
             if (faceLine < float.MaxValue && look.Collar <= 0) m.Collar = faceLine - 10;
         }
+        // (a Franco in a tail coat: the coat cut for its cylinder -- BallroomDancers.FrancoCoat -- its face kept from its mouth up)
+        var cut = look.FaceOnBody && look.Dress != Dress.Gown && hand >= 0 ? FrancoCutOf(p, r, m, w, part, seated is not null) : null;
+        if (cut is not null) faceLine = cut.Face;
         var neckline = look.Neckline > 0 ? look.Neckline : m.Collar - (m.Collar - m.Waist) * 0.28f;
         int Own(Poly q)
         {
@@ -265,6 +268,28 @@ internal static partial class BallroomDancers
             var q = q0 with { Colour = Own(q0) };
             var c = Middle(q);
             var what = (Part)PartOf(q);
+            if (cut is not null)
+            {
+                // (a Franco's coat: what it covers goes, and the arms' sticks inside the sleeves; the face kept, the hair above the coat;
+                // anything left in the opening behind the shirt white, the rest the coat's -- its trousers' -- colour)
+                switch (what)
+                {
+                    case Part.Torso or Part.Hips:
+                    {
+                        if (q.Points.All(i => cut.Covers(w[i]))) return null;
+                        var deg = MathF.Abs(cut.Angle(c));
+                        if (c.Y > cut.Face && deg < cut.Open(c.Y) + 10) return q.Colour;
+                        if (c.Y > cut.Top) return q.Colour;
+                        return deg < cut.Open(c.Y) && c.Y > cut.Bottom ? ShirtWhite : coat;
+                    }
+                    case Part.Upper: return null;
+                    case Part.Fore: return AnyHandEnd(q) ? (look.Gloves >= 0 ? look.Gloves : q.Colour) : null;
+                    // (what hangs from the body below the face and off its front -- a sash's end at the hip -- is under the coat or its tails)
+                    case Part.Other when p.Bones[p.Points[q.Points[0]].Bone].Parent is var up && (up == r.Torso || up == r.Hips)
+                                         && c.Y < cut.Face && MathF.Abs(cut.Angle(c)) >= cut.Open(c.Y):
+                        return null;
+                }
+            }
             if (look.Dress != Dress.Gown)
             {
                 return what switch
@@ -307,18 +332,23 @@ internal static partial class BallroomDancers
         var s = k.Pose(pose ?? Enumerable.Range(0, k.Bones).Select(_ => (0, Vector3.Zero)).ToList());
         var e = new GridGirl.Edit(p);
         bool Body(int b) => part[b] is Part.Torso or Part.Hips or Part.Neck;
-        // (a Franco's coat or bodice: a wrap round its body from the waist to under its face, its polygons there too tall to cut)
+        // (a Franco's tail coat: cut for its cylinder, all of it made there; a Franco lady's bodice: a wrap round her body from the waist to
+        // under her face, its polygons there too tall to cut)
         var wrapped = look.FaceOnBody && faceLine < float.MaxValue;
-        if (wrapped) Wrap(e, r, m, faceLine - 4, look.Dress == Dress.Gown ? look.Colour : coat, look.Dress != Dress.Gown && !look.NoShirt);
-        if (look.Dress != Dress.Gown)
+        if (cut is not null) FrancoCoat(e, p, r, cut, coat, ShirtWhite, look.Gloves >= 0 ? look.Gloves : hand, pose is not null, look.Lean);
+        else
         {
-            if (!look.NoShirt && !wrapped) ShirtFront(p, e, w, part, m, look);
-            BowTie(e, r, m, w, part, look);
-            if (!look.NoTails) CoatTails(e, r, m, coat, look);
-            if (look.Dress == Dress.Livery) Buttons(e, r, m, w, part);
+            if (wrapped) Wrap(e, r, m, faceLine - 4, look.Dress == Dress.Gown ? look.Colour : coat, look.Dress != Dress.Gown && !look.NoShirt);
+            if (look.Dress != Dress.Gown)
+            {
+                if (!look.NoShirt && !wrapped) ShirtFront(p, e, w, part, m, look);
+                BowTie(e, r, m, w, part, look);
+                if (!look.NoTails) CoatTails(e, r, m, coat, look);
+                if (look.Dress == Dress.Livery) Buttons(e, r, m, w, part);
+            }
+            else if (pose is null) Skirt(e, r, m, look, Body);
+            else LapSkirt(e, k, s, r, m, look);
         }
-        else if (pose is null) Skirt(e, r, m, look, Body);
-        else LapSkirt(e, k, s, r, m, look);
         extra?.Invoke(p, e, k);
         return e.Finish();
     }
