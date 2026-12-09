@@ -78,25 +78,6 @@ internal static partial class BallroomRoom
     // (each partner's place this far from the couple's middle: a closed hold)
     public const int HoldReach = 120;
 
-    // ---- the musicians' places on the bandstand (BandSeats: BallroomProps furnishes a chair and a stand at each, BallroomDancers seats a
-    // musician of its own in each), facing east; the conductor on the podium at the bandstand's front, facing west, his back to the floor
-    public enum Instrument { Conductor, Violin, Viola, Cello, DoubleBass, Harp, Flute, Clarinet, Piano }
-    public sealed record Seat(Instrument What, int X, int Z, int Beta);
-    public static Seat[] BandSeats => new Seat[]
-    {
-        new(Instrument.Conductor, BandArea.Right - 300, BandArea.MidZ, 3072),
-        new(Instrument.Violin, BandArea.Right - 1300, BandArea.MidZ - 1900, 1024 - 160),
-        new(Instrument.Violin, BandArea.Right - 1500, BandArea.MidZ - 900, 1024 - 80),
-        new(Instrument.Violin, BandArea.Right - 2500, BandArea.MidZ - 2400, 1024 - 200),
-        new(Instrument.Viola, BandArea.Right - 1500, BandArea.MidZ + 900, 1024 + 80),
-        new(Instrument.Cello, BandArea.Right - 1300, BandArea.MidZ + 1900, 1024 + 160),
-        new(Instrument.Flute, BandArea.Right - 2700, BandArea.MidZ - 500, 1024),
-        new(Instrument.Clarinet, BandArea.Right - 2700, BandArea.MidZ + 500, 1024),
-        new(Instrument.DoubleBass, BandArea.Right - 2500, BandArea.MidZ + 2500, 1024 + 200),
-        new(Instrument.Harp, BandArea.Left + 900, BandArea.MidZ - 3200, 1024 + 120),
-        new(Instrument.Piano, BandArea.Left + 1300, BandArea.MidZ + 3300, 1024 - 120),
-    };
-
     // ---- what the room places
     public enum Kind
     {

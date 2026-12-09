@@ -163,7 +163,7 @@ internal static partial class BallroomRoom
             if (cast.Musicians[k] is not { } m) continue;
             var seat = BandSeats[k];
             var line = seat.What == Instrument.Conductor ? BallLine.Conductor : BallLine.Musician;
-            texts[SceneOps.AddActor(model, Actor(m, seat.X, BandTop, seat.Z, seat.Beta))] = (Talk(lineOf((int)line), TalkReach), Stop);
+            texts[SceneOps.AddActor(model, Actor(m, seat.X, FeetAt(seat), seat.Z, seat.Beta))] = (Talk(lineOf((int)line), TalkReach), Stop);
             n++;
         }
         foreach (var p in cast.People)
