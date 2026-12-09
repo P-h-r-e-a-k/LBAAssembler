@@ -198,8 +198,8 @@ internal static partial class BallroomDancers
         return cast;
     }
 
-    // A body's box (the engine's ZV): round the body as its animation's first key has it (sitting: up on the seat), a little more round it
-    // for its arms and steps
+    // A body's box (the engine's ZV, as it reads it: X, Y and Z's least, then X, Y and Z's most): round the body as its animation's first
+    // key has it (sitting: up on the seat), square -- the engine doesn't turn it with the body
     private static short[] BoxOf(byte[] body, List<(int Type, Vector3 Value)>? pose)
     {
         var parts = PalaceTorturers.Parts.Read(body);
@@ -208,7 +208,7 @@ internal static partial class BallroomDancers
         short S(float v) => (short)Math.Clamp(MathF.Round(v), -32000, 32000);
         var half = MathF.Max(MathF.Max(-w.Min(v => v.X), w.Max(v => v.X)), MathF.Max(-w.Min(v => v.Z), w.Max(v => v.Z)));
         half = Math.Clamp(half, 150, 700);
-        return new[] { S(-half), S(half), (short)0, S(w.Max(v => v.Y) + 20), S(-half), S(half) };
+        return new[] { S(-half), (short)0, S(-half), S(half), S(w.Max(v => v.Y) + 20), S(half) };
     }
 
     // The entity table with a new entity at its end, no records yet (as the farm's ants': FarmAnimals.DairyAnt.WithNewEntity)
