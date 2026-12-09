@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using LbaBodyStudio;
 
@@ -55,28 +56,46 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // A pin's helmet alone, round the pin's feet (the Franco's head about 1,050 up): the steel dome, its brim, and the eye on top its chain
-    // hooks on (RACEMOD.CPP BOWL_HELMET_TOP, 1,360) -- turned with the pin as it falls
+    // A pin's helmet alone, round the pin's feet (the Franco's head about 1,050 up): a steel helmet turned round -- its brim, a band
+    // round its base, the dome over it -- and the eye on top its chain hooks on (RACEMOD.CPP BOWL_HELMET_TOP, 1,360), a ring of steel
+    // bar; open underneath, the pin's head in it -- turned with the pin as it falls
     public static Body BuildPinHelmet(byte[] header)
     {
-        var m = new CarMesh("a pin's helmet", new[] { -1 });
-        m.Light = 0.7f;
-        m.Ball(0, new Vector3(0, 1150, 0), 190, PinSteel);
-        m.Box(0, new Vector3(0, 1010, 0), new Vector3(340, 50, 340), PinSteel);
-        m.Box(0, new Vector3(0, 1325, 0), new Vector3(60, 70, 24), ChainColour);
+        var m = new CarMesh("a pin's helmet", new[] { -1 }) { Limit = 1100 };
+        AlleyLathe(m, Vector3.Zero, AY, AX, AZ,
+            new[] { (214f, 1000f), (214f, 1016f), (214f, 1016f), (178f, 1042f), (178f, 1042f), (186f, 1072f), (186f, 1072f), (184f, 1120f), (172f, 1190f), (142f, 1256f), (96f, 1304f), (44f, 1330f), (0f, 1336f) },
+            10, (band, _) => band < 3 ? AlleyIronF : band < 6 ? AlleyBrassDarkF : AlleySteelF);
+        // the eye: a ring of bar standing on the crown, across the helmet
+        var eye = Enumerable.Range(0, 6).Select(k => { var a = MathF.Tau * k / 6; return new Vector3(22.5f * MathF.Cos(a), 1331 + 22.5f * MathF.Sin(a), 0); }).ToArray();
+        AlleyTube(m, eye, 9, AlleyIronF, 4, loop: true);
         return m.ToBody(header);
     }
 
-    // A chain's link, a body of its own the engine draws again and again down a chain (RACEMOD.CPP BowlChainsDraw): an upright oval of thick
-    // steel bars, 110 long -- the chain's way its y; thicker than the first chains' rods, the user, 2026-11-15: "let's make the chains holding
-    // them up slightly thicker so they're more visible"
+    // A chain's link, a body of its own the engine draws again and again down a chain (RACEMOD.CPP BowlChainsDraw): an upright oval of
+    // thick steel bar, 110 long -- the chain's way its y; thicker than the first chains' rods, the user, 2026-11-15: "let's make the chains
+    // holding them up slightly thicker so they're more visible". The bar bent round in eight lengths, four-sided with an edge outward and
+    // an edge to the front, its points shared, so it is lit round as bar is (as wide, as long and as thick as the first link of boxes)
     public static Body BuildChainLink(byte[] header)
     {
         var m = new CarMesh("a chain's link", new[] { -1 });
-        m.Light = 0.75f;
-        const float W = 46, H = 62, T = 28;
-        foreach (var x in new[] { -W, W }) m.Box(0, new Vector3(x, 0, 0), new Vector3(T, 2 * H, T), ChainColour, top: ChainColour + 3);
-        foreach (var y in new[] { -H, H }) m.Box(0, new Vector3(0, y, 0), new Vector3(2 * W + T, T, T), ChainColour, top: ChainColour + 3);
+        const float W = 46, H = 62, T = 14;
+        var path = new[] { new Vector2(W, -30), new Vector2(W, 30), new Vector2(26, H), new Vector2(-26, H), new Vector2(-W, 30), new Vector2(-W, -30), new Vector2(-26, -H), new Vector2(26, -H) };
+        m.Light = AlleySteelF.Light;
+        var rings = path.Select(q =>
+        {
+            // (outward: from the oval's middle, by its own axes' measure)
+            var o = Vector2.Normalize(new Vector2(q.X / W, q.Y / H));
+            var c = new Vector3(q.X, q.Y, 0);
+            var side = new Vector3(o.X, o.Y, 0) * T;
+            return new[] { m.P(0, c + side), m.P(0, c + AZ * T), m.P(0, c - side), m.P(0, c - AZ * T) };
+        }).ToArray();
+        for (var i = 0; i < path.Length; i++)
+            for (var j = 0; j < 4; j++)
+            {
+                int n = (i + 1) % path.Length, k = (j + 1) % 4;
+                var mid = new Vector3((path[i].X + path[n].X) / 2, (path[i].Y + path[n].Y) / 2, 0);
+                m.Out(new[] { rings[i][j], rings[i][k], rings[n][k], rings[n][j] }, j is 0 or 3 ? AlleySteelF.Colour : AlleyIronF.Colour, mid);
+            }
         return m.ToBody(header);
     }
 
@@ -157,17 +176,44 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The giant lever: a stand and its arm, up or thrown down toward the bowler (+z), a red knob on the end
+    // The giant lever, up or thrown down toward the bowler (+z): a cast iron housing on a bevelled plinth, bolted at its corners, a
+    // brass maker's plate on its front; on it the winding drum the pins' chains run to, flanged, on brass hubs; and out of the drum's
+    // middle the arm -- a rubber boot at its foot, a tapered steel bar, a brass collar, a black grip under the knob -- with a red knob
+    // on the end. The stand's measures, the arm's foot (0, 500, 0) and its end, up and down, and the knob's size as they were
     private static Body BuildLever(byte[] header, bool down)
     {
-        var m = new CarMesh(down ? "the giant lever, pulled" : "the giant lever", new[] { -1 });
-        m.Light = 0.3f;
-        m.Box(0, new Vector3(0, 250, 0), new Vector3(700, 500, 500), LeverSteel, top: LeverSteel + 2);
+        var m = new CarMesh(down ? "the giant lever, pulled" : "the giant lever", new[] { -1 }) { Limit = 1100 };
+        // the plinth and the housing on it
+        HotelKit.BevelBox(m, new Vector3(0, 45, 0), new Vector3(700, 90, 500), 20, AlleyIronDarkF, AlleyIronF);
+        HotelKit.BevelBox(m, new Vector3(0, 240, 0), new Vector3(560, 300, 400), 28, AlleyIronF, AlleySteelF);
+        // (its bolts: the plinth's corners, and the corners of the housing's front and side)
+        foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+            AlleyStud(m, new Vector3(sx * 314, 90, sz * 214), AY, 20, AlleySteelF, 5);
+        foreach (var (su, y) in new[] { (-1f, 130f), (1f, 130f), (-1f, 322f), (1f, 322f) })
+        {
+            AlleyStud(m, new Vector3(su * 214, y, 200), AZ, 17, AlleySteelF, 5);
+            AlleyStud(m, new Vector3(280, y, su * 134), AX, 17, AlleySteelF, 5);
+            AlleyStud(m, new Vector3(-280, y, su * 134), -AX, 17, AlleySteelF, 5);
+        }
+        // (the maker's plate: brass, a brighter field in a darker edge)
+        HotelKit.HardBox(m, new Vector3(0, 226, 203), new Vector3(250, 112, 6), AlleyBrassDarkF);
+        HotelKit.Face(m, AlleyBrassF, AZ, new(-108, 187, 207), new(108, 187, 207), new(108, 265, 207), new(-108, 265, 207));
+        // the winding drum across the housing's top, round the arm's foot: its barrel between two flanges, a brass hub at each end
+        var foot = new Vector3(0, 500, 0);
+        AlleyLathe(m, foot, AX, AY, AZ,
+            new[] { (0f, -142f), (110f, -142f), (110f, -142f), (110f, -118f), (110f, -118f), (92f, -118f), (92f, -118f), (92f, 118f), (92f, 118f), (110f, 118f), (110f, 118f), (110f, 142f), (110f, 142f), (0f, 142f) },
+            10, (band, _) => band is 6 ? AlleySteelF : band is 4 or 8 ? AlleyIronDarkF : AlleyIronF);
+        AlleyLathe(m, foot, AX, AY, AZ, new[] { (0f, -166f), (30f, -166f), (46f, -156f), (46f, -156f), (46f, -142f) }, 8, (_, _) => AlleyBrassF);
+        AlleyLathe(m, foot, AX, AY, AZ, new[] { (46f, 142f), (46f, 156f), (46f, 156f), (30f, 166f), (0f, 166f) }, 8, (_, _) => AlleyBrassF);
+        // the arm, from the drum's barrel to the knob
         var tip = down ? new Vector3(0, 650, 1250) : new Vector3(0, 1900, -250);
-        m.Rod(0, new Vector3(0, 500, 0), tip, LeverSteel);
-        m.Rod(0, new Vector3(30, 500, 0), tip + new Vector3(30, 0, 0), LeverSteel);
-        m.Rod(0, new Vector3(-30, 500, 0), tip + new Vector3(-30, 0, 0), LeverSteel);
-        m.Ball(0, tip, 110, Knob);
+        var way = Vector3.Normalize(tip - foot);
+        var length = (tip - foot).Length();
+        float collar = length * 0.36f, grip = length - 340;
+        AlleyLathe(m, foot, way, AX, Vector3.Cross(way, AX),
+            new[] { (54f, 88f), (54f, 132f), (38f, 172f), (34f, collar - 30), (46f, collar - 30), (46f, collar + 30), (33f, collar + 30), (30f, grip), (38f, grip), (38f, length - 100) },
+            8, (band, _) => band < 2 ? AlleyBlackF : band is 3 or 4 or 5 ? AlleyBrassF : band >= 7 ? AlleyBlackF : AlleyChromeF);
+        HotelKit.Orb(m, tip, 110, AlleyRedBrightF, 10, 6);
         return m.ToBody(header);
     }
     public static Body BuildLeverUp(byte[] header) => BuildLever(header, false);

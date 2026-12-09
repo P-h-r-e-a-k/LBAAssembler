@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using LbaBodyStudio;
 
@@ -108,63 +109,131 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The pool table: along x, green cloth in wooden cushions, six pockets, thick legs; the balls racked at one end, the white at the other
+    // The pool table: along x, its measures as they were (the cloth PoolTop up, 110 of rail and cushion round it, the rails' tops 60
+    // over the cloth, six pockets, the legs 160 in from the corners). The rails are wood with a bevelled outer edge, the cushions cloth
+    // sloping down from them to a nose over the cloth; each pocket a hole between the rails' ends -- its leather sides, the dark at
+    // its bottom, a brass plate round its outside; the frame under the rails a recessed apron on turned legs; the balls racked at one
+    // end, a cube of chalk on the rail.
+    // Built for the alley's camera (from +x +z, the tables unturned) and the engine's way with a body there -- no depth, each face
+    // drawn in the order of its farthest corner: the long sides and the apron are in bays cut at the same places, a pocket's bottom
+    // stops where its near sides hide it, the back corner's leg is not made and the others only as high as they are seen under the
+    // apron (whole, a leg's faces sorted over the cloth drew it through the table -- the user, 2026-11-21: "The leg should be entirely
+    // hidden by the table and the area isn't 3D so it doesn't even need to be drawn")
     public static Body BuildPoolTable(byte[] header)
     {
-        var m = new CarMesh("the alley's pool table", new[] { -1 });
-        m.Light = 0.45f;
-        const float L = PoolLength / 2f, W = PoolWidth / 2f, Rail = 110;
-        const int Cloth = 8 * 16 + 5, Wood = 1 * 16 + 4, Pocket = 3 * 16 + 0;
-        m.Up(new[] { m.P(0, new(-L + Rail, PoolTop, -W + Rail)), m.P(0, new(L - Rail, PoolTop, -W + Rail)), m.P(0, new(L - Rail, PoolTop, W - Rail)), m.P(0, new(-L + Rail, PoolTop, W - Rail)) }, Cloth);
-        // (the cushions and the rails, the apron under them)
-        foreach (var s in new[] { -1, 1 })
+        var m = new CarMesh("the alley's pool table", new[] { -1 }) { Limit = 1100 };
+        const float L = PoolLength / 2f, W = PoolWidth / 2f, Rail = 110, RailTop = PoolTop + 60, Nose = PoolTop + 36, Hole = PoolTop + 28, Mouth = 60;
+        const float Wood = 70, Edge = 14, Plate = 44, Skirt = PoolTop - 60, Under = PoolTop - 180, Recess = 30;
+        Finish cloth = new(8 * 16 + 5, 0.7f), cushion = new(8 * 16 + 4, 0.9f), wood = AlleyOakWarmF, frame = AlleyOakF;
+        HotelKit.Face(m, cloth, AY, new(-L + Rail, PoolTop, -W + Rail), new(L - Rail, PoolTop, -W + Rail), new(L - Rail, PoolTop, W - Rail), new(-L + Rail, PoolTop, W - Rail));
+        // the rails between the pockets, each: the wood's top, the cushion's slope and its nose, and its two ends, a pocket's sides
+        foreach (var (n, u, far, pieces) in new[]
+                 {
+                     (-AZ, AX, W, new[] { (-L + Rail, -Mouth), (Mouth, L - Rail) }), (-AX, AZ, L, new[] { (-W + Rail, W - Rail) }),
+                     (AX, AZ, L, new[] { (-W + Rail, W - Rail) }), (AZ, AX, W, new[] { (-L + Rail, -Mouth), (Mouth, L - Rail) }),
+                 })
         {
-            m.Box(0, new Vector3(0, PoolTop + 30, s * (W - Rail / 2)), new Vector3(PoolLength, 60, Rail), Wood, top: Wood + 2);
-            m.Box(0, new Vector3(s * (L - Rail / 2), PoolTop + 30, 0), new Vector3(Rail, 60, PoolWidth - 2 * Rail), Wood, top: Wood + 2);
+            Vector3 P(float a, float d, float y) => u * a + n * d + AY * y;
+            foreach (var (a0, a1) in pieces)
+            {
+                HotelKit.Face(m, wood, AY, P(a0, far - Wood, RailTop), P(a1, far - Wood, RailTop), P(a1, far - Edge, RailTop), P(a0, far - Edge, RailTop));
+                HotelKit.Face(m, cushion, AY * (Rail - Wood) - n * (RailTop - Nose), P(a0, far - Rail, Nose), P(a1, far - Rail, Nose), P(a1, far - Wood, RailTop), P(a0, far - Wood, RailTop));
+                HotelKit.Face(m, cushion, -n, P(a0, far - Rail, PoolTop), P(a1, far - Rail, PoolTop), P(a1, far - Rail, Nose), P(a0, far - Rail, Nose));
+                foreach (var (a, way) in new[] { (a0, -1f), (a1, 1f) })
+                {
+                    HotelKit.Face(m, AlleyLeatherF, u * way, P(a, far - Rail, Hole), P(a, far - Rail, Nose), P(a, far - Wood, RailTop), P(a, far - Wood, Hole));
+                    HotelKit.Face(m, AlleyLeatherF, u * way, P(a, far - Wood, Hole), P(a, far - Wood, RailTop), P(a, far - Plate, RailTop), P(a, far - Plate, Hole));
+                }
+            }
         }
-        m.Box(0, new Vector3(0, PoolTop - 90, 0), new Vector3(PoolLength, 180, PoolWidth), Wood - 2);
-        foreach (var (x, z) in new[] { (-L + 60, -W + 60), (0, -W + 50), (L - 60, -W + 60), (-L + 60, W - 60), (0, W - 50), (L - 60, W - 60) })
-            m.Box(0, new Vector3(x, PoolTop + 62, z), new Vector3(90, 6, 90), Pocket);
-        // (the legs as the alley's camera sees them -- from +x +z, the tables unturned: the back corner's leg (-x -z) never seen, the
-        // others only their +x and +z sides. Whole boxes, a leg's faces sorted over the cloth drew it through the table -- the user,
-        // 2026-11-21: "The leg should be entirely hidden by the table and the area isn't 3D so it doesn't even need to be drawn")
+        // the pockets: four at the corners, between two rails' ends, and one in the middle of each long rail
+        foreach (var (x0, x1, z0, z1) in new[]
+                 {
+                     (-L + Plate, -L + Rail, -W + Plate, -W + Rail), (-Mouth, Mouth, -W + Plate, -W + Rail), (L - Rail, L - Plate, -W + Plate, -W + Rail),
+                     (-L + Plate, -L + Rail, W - Rail, W - Plate), (-Mouth, Mouth, W - Rail, W - Plate), (L - Rail, L - Plate, W - Rail, W - Plate),
+                 })
+        {
+            // (its bottom: as far toward the camera as the brass plate lets it be seen where the plate is on its near side -- 32
+            // down, so 40 short of it: the table's long side under the plate is drawn before the pocket; a rail's end on its near
+            // side is drawn after it, and hides what it hides)
+            float hidden = (RailTop - Hole) / 0.8f, xs = x1 > L - Rail ? x1 - hidden : x1, zs = z0 > 0 ? z1 - hidden : z1;
+            HotelKit.Unlit(m, 3 * 16 + 0, AY, new(x0, Hole, z0), new(xs, Hole, z0), new(xs, Hole, zs), new(x0, Hole, zs));
+            // (its sides the rails' ends don't make: under the brass plate, and its mouth on the cloth)
+            if (x0 < -L + Rail) HotelKit.Face(m, AlleyLeatherF, AX, new(x0, Hole, z0), new(x0, Hole, z1), new(x0, RailTop, z1), new(x0, RailTop, z0));
+            if (x1 > L - Rail) HotelKit.Face(m, AlleyLeatherF, -AX, new(x1, Hole, z0), new(x1, Hole, z1), new(x1, RailTop, z1), new(x1, RailTop, z0));
+            if (z0 < 0) HotelKit.Face(m, AlleyLeatherF, AZ, new(x0, Hole, z0), new(x1, Hole, z0), new(x1, RailTop, z0), new(x0, RailTop, z0));
+            else HotelKit.Face(m, AlleyLeatherF, -AZ, new(x0, Hole, z1), new(x1, Hole, z1), new(x1, RailTop, z1), new(x0, RailTop, z1));
+            if (x1 - x0 > Rail) HotelKit.Unlit(m, 3 * 16 + 0, z0 < 0 ? AZ : -AZ, new(x0, PoolTop, z0 < 0 ? z1 : z0), new(x1, PoolTop, z0 < 0 ? z1 : z0), new(x1, Hole, z0 < 0 ? z1 : z0), new(x0, Hole, z0 < 0 ? z1 : z0));
+            // (the brass plate round its outside, level with the rails' tops)
+            float zp0 = z0 < 0 ? -W + Edge : z1, zp1 = z0 < 0 ? z0 : W - Edge;
+            float xa = x0 < -L + Rail ? -L + Edge : x0, xb = x1 > L - Rail ? L - Edge : x1;
+            HotelKit.Face(m, AlleyBrassF, AY, new(xa, RailTop, zp0), new(xb, RailTop, zp0), new(xb, RailTop, zp1), new(xa, RailTop, zp1));
+            float zq0 = z0 < 0 ? z0 : z0, zq1 = z0 < 0 ? z1 : z1;
+            if (x0 < -L + Rail) HotelKit.Face(m, AlleyBrassF, AY, new(-L + Edge, RailTop, zq0), new(x0, RailTop, zq0), new(x0, RailTop, zq1), new(-L + Edge, RailTop, zq1));
+            if (x1 > L - Rail) HotelKit.Face(m, AlleyBrassF, AY, new(x1, RailTop, zq0), new(L - Edge, RailTop, zq0), new(L - Edge, RailTop, zq1), new(x1, RailTop, zq1));
+        }
+        // the rails' bevelled outer edge and their sides, and the apron under them set back, the long sides in five bays and the
+        // ends in three, cut at the same places
+        foreach (var (n, u, far, half) in new[] { (-AZ, AX, W, L), (-AX, AZ, L, W), (AX, AZ, L, W), (AZ, AX, W, L) })
+        {
+            Vector3 P(float a, float d, float y) => u * a + n * d + AY * y;
+            var bays = half > 800 ? 5 : 3;
+            for (var k = 0; k < bays; k++)
+            {
+                float At(int i, float reach) => i == 0 ? -reach : i == bays ? reach : (half - Recess) * (2f * i / bays - 1);
+                HotelKit.Face(m, wood, n + AY, P(At(k, half - Edge), far - Edge, RailTop), P(At(k + 1, half - Edge), far - Edge, RailTop), P(At(k + 1, half), far, RailTop - Edge), P(At(k, half), far, RailTop - Edge));
+                HotelKit.Face(m, wood, n, P(At(k, half), far, Skirt), P(At(k + 1, half), far, Skirt), P(At(k + 1, half), far, RailTop - Edge), P(At(k, half), far, RailTop - Edge));
+                HotelKit.Face(m, frame, n, P(At(k, half - Recess), far - Recess, Under), P(At(k + 1, half - Recess), far - Recess, Under), P(At(k + 1, half - Recess), far - Recess, Skirt), P(At(k, half - Recess), far - Recess, Skirt));
+            }
+        }
+        // the legs: turned, a bulb over the ankle, a square of neck under the frame (the three the camera sees, up to where the apron
+        // hides them)
         foreach (var (x, z) in new[] { (L - 160, -W + 160), (-L + 160, W - 160), (L - 160, W - 160) })
-        {
-            const float Half = 75, Top = PoolTop - 180;
-            m.In(new[] { m.P(0, new(x + Half, 0, z - Half)), m.P(0, new(x + Half, 0, z + Half)), m.P(0, new(x + Half, Top, z + Half)), m.P(0, new(x + Half, Top, z - Half)) }, Wood - 2, new(x + 1000, Top / 2, z));
-            m.In(new[] { m.P(0, new(x - Half, 0, z + Half)), m.P(0, new(x + Half, 0, z + Half)), m.P(0, new(x + Half, Top, z + Half)), m.P(0, new(x - Half, Top, z + Half)) }, Wood - 2, new(x, Top / 2, z + 1000));
-        }
-        // (the balls: a triangle of reds and golds, the black in it, the white)
-        var balls = new[] { 4 * 16 + 7, 6 * 16 + 10, 4 * 16 + 7, 6 * 16 + 10, 3 * 16 + 1, 4 * 16 + 7, 6 * 16 + 10, 4 * 16 + 7, 6 * 16 + 10, 4 * 16 + 7 };
-        var n = 0;
+            AlleyLathe(m, new Vector3(x, 0, z), AY, AX, AZ,
+                new[] { (50f, 0f), (56f, 16f), (40f, 38f), (44f, 72f), (68f, 122f), (68f, 150f), (46f, 190f), (46f, 204f), (62f, 216f), (62f, 264f) },
+                8, (band, _) => band < 2 ? AlleyOakDarkF : frame, 0.5f);
+        // the balls: a triangle of reds and golds, the black in it (the white and the red in play are actors of their own -- PoolWhite,
+        // PoolRed -- and so is the player's cue, PoolCueLaid, slid back and through with his stroke)
+        Finish red = new(4 * 16 + 5, 1f), gold = new(6 * 16 + 8, 0.7f), black = new(3 * 16 + 1, 0.5f);
+        var balls = new[] { red, gold, red, gold, black, red, gold, red, gold, red };
+        var count = 0;
         for (var row = 0; row < 4; row++)
             for (var k = 0; k <= row; k++)
-                m.Ball(0, new Vector3(L - 420 + row * 52, PoolTop + 26, (k - row / 2f) * 60), 26, balls[n++ % balls.Length]);
-        // (the white is an actor now -- PoolWhite, struck up the table -- so it is not part of the table any more)
-        // (the cue is an actor now -- PoolCueLaid, slid back and through with his stroke on the same clock as his animation. Baked into the
-        // table it stood still while his hands drew back and struck, so his hands passed straight through it: the user, 2026-11-17, "Our
-        // pool players in the bowling alley don't appear to actually be playing")
+                HotelKit.Orb(m, new Vector3(L - 420 + row * 52, PoolTop + 26, (k - row / 2f) * 60), 26, balls[count++ % balls.Length], 6, 3);
+        // a cube of chalk on the near rail
+        HotelKit.HardBox(m, new Vector3(-330, RailTop + 13, W - 42), new Vector3(30, 26, 30), AlleyGlassBlueF, new Finish(12 * 16 + 7, 0.8f));
         return m.ToBody(header);
     }
 
     // A ball in play on the cloth, an actor of its own so it can roll (PoolWhite, PoolRed): its own box, taller than the table's box top,
     // so the engine's sort has the two apart -- a box wholly inside the table's left the ball drawn behind the table it sits on
-    // (reference: the catwalk and the bar's counter, where the same sort put an actor on the wrong side of a prop)
+    // (reference: the catwalk and the bar's counter, where the same sort put an actor on the wrong side of a prop). A ball of
+    // polygons, lit round (`colour`: its brightest; its shades run down from it)
     public static Body BuildPoolBall(byte[] header, int colour)
     {
         var m = new CarMesh("a pool ball", new[] { -1 });
-        m.Light = 0.75f;
-        m.Ball(0, new Vector3(0, PoolBallR, 0), PoolBallR, colour);
+        HotelKit.Orb(m, new Vector3(0, PoolBallR, 0), PoolBallR, new Finish(colour - Math.Min(colour & 15, 8), 0.9f), 8, 5);
         return m.ToBody(header);
+    }
+
+    // A cue from its butt's end to its tip's: a rubber bumper, the butt's dark wrap, a brass ring, the ash shaft tapering, an ivory
+    // ferrule and the blue-chalked tip -- turned round its own line, six-sided, lit round
+    private static void AlleyCue(CarMesh m, Vector3 butt, Vector3 tip)
+    {
+        var way = Vector3.Normalize(tip - butt);
+        var length = (tip - butt).Length();
+        var u = Vector3.Normalize(Vector3.Cross(way, MathF.Abs(way.Y) > 0.9f ? AX : AY));
+        AlleyLathe(m, butt, way, u, Vector3.Cross(way, u),
+            new[] { (0f, 0f), (17f, 4f), (19f, 18f), (19f, 18f), (17f, length * 0.26f), (20f, length * 0.26f), (20f, length * 0.26f + 14), (16f, length * 0.26f + 14),
+                    (10f, length - 64), (10f, length - 64), (10f, length - 22), (10f, length - 22), (8f, length - 6), (0f, length) },
+            6, (band, _) => band < 2 ? AlleyBlackF : band < 4 ? AlleyLeatherF : band < 7 ? AlleyBrassF : band < 9 ? AlleyAshF : band < 11 ? AlleyIvoryF : AlleyGlassBlueF);
     }
 
     // A cue leaning against the table's end (its tip up, at -x of its foot)
     public static Body BuildPoolCue(byte[] header)
     {
         var m = new CarMesh("a cue", new[] { -1 });
-        m.Light = 0.6f;
-        m.Strut(0, new Vector3(0, 0, 0), new Vector3(-260, 1350, 0), 30, 2 * 16 + 8);
-        m.Strut(0, new Vector3(-260, 1350, 0), new Vector3(-268, 1400, 0), 18, 3 * 16 + 13);
+        AlleyCue(m, new Vector3(0, 0, 0), new Vector3(-268, 1400, 0));
         return m.ToBody(header);
     }
 
@@ -191,12 +260,10 @@ internal static partial class CitadelProps
     public static Body BuildPoolCueLaid(byte[] header)
     {
         var m = new CarMesh("the pool player's cue", new[] { -1 });
-        m.Light = 0.7f;
         // (its box only just over the table's -- the table's drawn over a cue whose box runs into it: the tip over the cushion, the white
         // there; the player stands PoolStand back from the table's end)
         Vector3 butt = new(-150, PoolTop + 250, -420), tip = new(-40, PoolTop + 90, PoolStand + 60);   // (on his side toward the camera: -x)
-        m.Strut(0, butt, tip, 30, 2 * 16 + 9);
-        m.Strut(0, tip, tip + Vector3.Normalize(tip - butt) * 50, 18, 3 * 16 + 13);
+        AlleyCue(m, butt, tip + Vector3.Normalize(tip - butt) * 50);
         return m.ToBody(header);
     }
 }
