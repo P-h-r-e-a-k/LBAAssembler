@@ -36,5 +36,8 @@ internal static class SweepMiscBodies
         // the Desert's balloons: the bunch and one (the race's bodies; pal=29, the Desert's)
         yield return ("balloons", () => Temple.TempleBalloons.Bunch().ToBody(racer));
         yield return ("balloon", () => Temple.TempleBalloons.One(4).ToBody(racer));
+        // the steam jets' signals, safe and dangerous (the race's bodies)
+        yield return ("signal-safe", () => RaceTrackSignals.Build(false));
+        yield return ("signal-danger", () => RaceTrackSignals.Build(true));
     }
 }

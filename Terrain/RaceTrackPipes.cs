@@ -463,17 +463,8 @@ internal static class RaceTrackPipes
     // The signal on a gantry's upright over a steam jet (the user, 2026-10-31: "a couple of lights, one on top of the other, either side of our steam
     // obstacles, green for the safe side, red for the dangerous side"): a dark housing, red over green, seen from either way along the road, unlit
     // so the lit one glows. Two bodies, the game drawing the one the jet's side asks for (RACEMOD.CPP jet_signals=). Their BODY.HQR entries, the safe one first.
-    private const int LampRed = 75, LampRedOff = 66, LampGreen = 140, LampGreenOff = 131, SignalCase = 50;
-    private const float SignalWide = 280, SignalDeep = 117, SignalTall = 1235, LampRadius = 247, LampOut = 58;
-    private static byte[] SignalBody(bool danger)
-    {
-        var pts = new List<Vector3>();
-        var faces = new List<Face>();
-        Box(pts, faces, Vector3.Zero, Vector3.UnitX * SignalWide, Vector3.UnitZ * SignalDeep, 0, SignalTall, SignalCase, SignalCase, SignalCase);
-        foreach (var (high, colour) in new[] { (SignalTall * 0.72f, danger ? LampRed : LampRedOff), (SignalTall * 0.28f, danger ? LampGreenOff : LampGreen) })
-            Cylinder(pts, faces, new Vector3(0, high, -SignalDeep - LampOut), new Vector3(0, high, SignalDeep + LampOut), LampRadius, colour, 10);
-        return Write(pts, faces, false);
-    }
+    // (the model: RaceTrackSignals -- a signal head with hooded, domed lamps, lit; the lamp that is on unlit)
+    private static byte[] SignalBody(bool danger) => RaceTrackSignals.Build(danger).Write();
 
     public static int[] InstallSignals(string gameDirectory)
     {
