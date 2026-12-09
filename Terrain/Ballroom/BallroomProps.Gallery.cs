@@ -224,7 +224,7 @@ internal static partial class BallroomProps
         return Done(m, header);
     }
     // (a stand's place from its player's, how far it's turned from facing him square, and its desk's height over the gallery's floor)
-    private const float StandAside = -260, StandOut = 130, StandHigh = 900;
+    private const float StandAside = -340, StandOut = 130, StandHigh = 900;
     private const int StandTurn = 128;
 
     // A music stand on the gallery, its foot at the origin, its desk facing +z: a turned gilt foot (the balustrade hides where a tripod's
