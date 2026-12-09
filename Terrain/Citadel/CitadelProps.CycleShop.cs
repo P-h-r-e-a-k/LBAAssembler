@@ -287,18 +287,19 @@ internal static partial class CitadelProps
     // the plinth the champion's bike stands on: a round dais, dark, a strip of light round its top edge
     private static Body BuildShowPlinth(byte[] header)
     {
-        var m = new CarMesh("the cycle shop's plinth", new[] { -1 });
-        m.Rounded = true; m.Limit = 1100;
-        m.Light = 1f;
+        // (the quality sweep, 2026-12-09: it was a plain drum. Turned in one: a base course, a drum set back in the shadow, the top slab
+        // standing out over it with the strip of light under its edge, the slab's edge and rounded nose; on the top a steel ring let in
+        // round the bike's place. As wide and as high as it was: the bike stands on PlinthTop)
+        var m = new CarMesh("the cycle shop's plinth", new[] { -1 }) { Limit = 1100 };
         const int N = 20;
         const float R = 720;
-        var bottom = m.Loop(0, Vector3.Zero, new Vector3(R, 0, 0), new Vector3(0, 0, R), N);
-        var top = m.Loop(0, new Vector3(0, PlinthTop - 30, 0), new Vector3(R, 0, 0), new Vector3(0, 0, R), N);
-        var lip = m.Loop(0, new Vector3(0, PlinthTop, 0), new Vector3(R - 10, 0, 0), new Vector3(0, 0, R - 10), N);
-        var middle = new Vector3(0, PlinthTop / 2, 0);
-        m.Skin(bottom, top, _ => ShopDark, middle);
-        for (var k = 0; k < N; k++) m.Out(new[] { top[k], top[(k + 1) % N], lip[(k + 1) % N], lip[k] }, InkWhite, middle, unlit: true);
-        m.Cap(lip, m.P(0, new Vector3(0, PlinthTop, 0)), ShopDark, new Vector3(0, -1000, 0));
+        Finish dark = new(ShopDark, 1f), shadow = new(ShopRubber, 0.5f), light = new(InkWhite, 0f), steel = new(54, 1f), top = new(ShopDark, 0.8f);
+        HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, new[]
+        {
+            (R, 0f), (R, 34f), (R, 34f), (R - 26, 42f), (R - 26, 42f), (R - 26, PlinthTop - 62), (R - 26, PlinthTop - 62), (R - 6, PlinthTop - 62),
+            (R - 6, PlinthTop - 44), (R - 6, PlinthTop - 44), (R, PlinthTop - 40), (R, PlinthTop - 14), (R - 12, PlinthTop), (R - 12, PlinthTop),
+            (R - 58, PlinthTop), (R - 76, PlinthTop), (0f, PlinthTop),
+        }, N, k => k is >= 4 and <= 6 ? shadow : k is 7 or 8 ? light : k == 14 ? steel : k >= 13 ? top : dark);
         return m.ToBody(header);
     }
 

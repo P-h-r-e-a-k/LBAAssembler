@@ -17,40 +17,54 @@ internal static partial class CitadelProps
     public const int FoldedShiftX = 0, FoldedShiftZ = 0;
     private static readonly Vector3 Shift = new(-FoldedShiftX, 0, -FoldedShiftZ);
 
-    private static void FoldedStack(CarMesh m, int cloth, int edge)
+    // Three folds lying one on another, each a little smaller than the one under it and soft-edged (a rounded slab, lit smoothly: cloth,
+    // not planks), the edge's colour in a band along each fold's front. `cloth(k)` and `edge(k)` each fold's, from the bottom
+    private const float FoldW = 190, FoldD = 150, FoldH = 34;
+    private static void FoldedStack(CarMesh m, Func<int, Finish> cloth, Func<int, Finish> edge)
     {
-        // three layers, each a little smaller than the one under it, the edge colour along each fold's front
-        const float W = 190, D = 150, H = 34;
         for (var k = 0; k < 3; k++)
         {
-            float w = W - k * 14, d = D - k * 10, y = H / 2 + k * H;
-            m.Box(0, Shift + new Vector3(0, y, 0), new Vector3(2 * w, H - 4, 2 * d), cloth, cloth);
-            m.Box(0, Shift + new Vector3(0, y, d + 2), new Vector3(2 * w - 20, H - 12, 6), edge, edge);
+            float w = FoldW - k * 14, d = FoldD - k * 10, y = FoldH / 2 + k * FoldH;
+            HotelKit.Cushion(m, Shift + new Vector3(0, y, 0), new Vector3(w, FoldH / 2, d), 6f, cloth(k), 12, 4);
+            HotelKit.HardBox(m, Shift + new Vector3(0, y, d - 1), new Vector3(2 * w - 60, FoldH - 16, 8), edge(k));
         }
     }
+    // (a white with room in the greys' row for the light: CitadelPyjamas.White, 63, lit at 0.85 ran into the next row's reds -- the suit's
+    // white stripes and belt, and the nightcap's pompom's band, were red)
+    private static readonly Finish FoldWhite = new(55, 0.85f);
 
     public static Body BuildFoldedSuit(byte[] header)
     {
         var m = new CarMesh("the racing suit, folded", new[] { -1 });
-        m.Light = 0.85f;
-        FoldedStack(m, CitadelOveralls.SuitLit, CitadelPyjamas.White);
-        // (its belt's buckle on top)
-        m.Box(0, Shift + new Vector3(0, 3 * 34 + 4, 0), new Vector3(220, 8, 40), CitadelPyjamas.White, CitadelPyjamas.White);
+        Finish suit = new(CitadelOveralls.SuitLit, 0.85f);
+        FoldedStack(m, _ => suit, _ => FoldWhite);
+        // (its belt laid across the top fold, the buckle at its middle; the collar's two points turned back at the front)
+        float top = 3 * FoldH, w = FoldW - 28;
+        HotelKit.HardBox(m, Shift + new Vector3(0, top + 3, -20), new Vector3(2 * w - 30, 8, 40), FoldWhite);
+        HotelKit.BevelBox(m, Shift + new Vector3(0, top + 7, -20), new Vector3(62, 14, 54), 5, BrassF);
+        foreach (var s in new[] { 1, -1 })
+            HotelKit.Face(m, FoldWhite, Vector3.UnitY, Shift + new Vector3(s * 8, top + 2, 118), Shift + new Vector3(s * 96, top + 2, 118), Shift + new Vector3(s * 30, top + 6, 52));
         return m.ToBody(header);
     }
 
     public static Body BuildFoldedPyjamas(byte[] header)
     {
         var m = new CarMesh("the pyjamas, folded", new[] { -1 });
-        m.Light = 0.85f;
-        FoldedStack(m, CitadelPyjamas.Gown, CitadelPyjamas.Stripe);
-        // (the nightcap on top: a long cone lying along the stack, its pompom off the end)
-        var top = 3 * 34f;
-        var ring = m.Loop(0, Shift + new Vector3(-110, top + 40, 0), new Vector3(0, 40, 0), new Vector3(0, 0, 60), 8);
-        var tip = m.P(0, Shift + new Vector3(150, top + 18, 30));
-        m.Cap(ring, tip, CitadelPyjamas.Gown, Shift + new Vector3(0, top + 40, 0));
-        m.Cap(ring, m.P(0, Shift + new Vector3(-130, top + 40, 0)), CitadelPyjamas.Stripe, Shift + new Vector3(0, top + 40, 0));
-        m.Ball(0, Shift + new Vector3(175, top + 18, 34), 30, CitadelPyjamas.White);
+        Finish gown = new(CitadelPyjamas.Gown, 0.85f), stripe = new(CitadelPyjamas.Stripe, 0.85f);
+        FoldedStack(m, _ => gown, _ => stripe);
+        // (the gown's stripes across the top fold)
+        float top = 3 * FoldH, w = FoldW - 28, d = FoldD - 20;
+        for (var k = 0; k < 5; k++)
+        {
+            var x = -w * 0.78f + k * w * 0.39f;
+            HotelKit.Face(m, stripe, Vector3.UnitY, Shift + new Vector3(x - 9, top + 1, -d * 0.8f), Shift + new Vector3(x + 9, top + 1, -d * 0.8f),
+                Shift + new Vector3(x + 9, top + 1, d * 0.8f), Shift + new Vector3(x - 9, top + 1, d * 0.8f));
+        }
+        // (the nightcap on top: a long soft cone lying along the stack, drooping to its tip, a band round its brim, its pompom off the end)
+        var cap = new[] { new Vector3(-118, top + 44, -8), new Vector3(-40, top + 37, 0), new Vector3(58, top + 25, 14), new Vector3(140, top + 13, 30) };
+        Tube(m, cap.Select(v => Shift + v).ToArray(), 44, gown, 7, radius: i => new[] { 44f, 36f, 22f, 9f }[i]);
+        Tube(m, new[] { Shift + new Vector3(-134, top + 46, -10), Shift + new Vector3(-108, top + 44, -7) }, 49, stripe, 7);
+        HotelKit.Orb(m, Shift + new Vector3(170, top + 26, 35), 28, FoldWhite, 6, 4);
         return m.ToBody(header);
     }
 
@@ -62,16 +76,17 @@ internal static partial class CitadelProps
     public static Body BuildFoldedCasual(byte[] header)
     {
         var m = new CarMesh("his everyday clothes, folded", new[] { -1 });
-        m.Light = 0.85f;
-        const float W = 190, D = 150, H = 34;
-        for (var k = 0; k < 3; k++)
-        {
-            float w = W - k * 14, d = D - k * 10, y = H / 2 + k * H;
-            var (cloth, edge) = k < 2 ? (CasualJeans, CasualJeansSeam) : (CasualShirt, CitadelPyjamas.White);
-            m.Box(0, Shift + new Vector3(0, y, 0), new Vector3(2 * w, H - 4, 2 * d), cloth, cloth);
-            m.Box(0, Shift + new Vector3(0, y, d + 2), new Vector3(2 * w - 20, H - 12, 6), edge, edge);
-        }
-        m.Box(0, Shift + new Vector3(60, 3 * H + 10, 20), new Vector3(90, 20, 90), CasualBelt, CasualBelt);
+        Finish jeans = new(CasualJeans, 0.85f), seam = new(CasualJeansSeam, 0.85f), shirt = new(CasualShirt, 0.85f), collar = new(CasualShirt + 3, 0.85f), belt = new(CasualBelt, 0.85f);
+        FoldedStack(m, k => k < 2 ? jeans : shirt, k => k < 2 ? seam : FoldWhite);
+        float top = 3 * FoldH;
+        // (the shirt's collar, its two points turned back at the front, a button under them; the belt rolled on top, its buckle outside
+        // the roll)
+        foreach (var s in new[] { 1, -1 })
+            HotelKit.Face(m, collar, Vector3.UnitY, Shift + new Vector3(s * 8, top + 2, 118), Shift + new Vector3(s * 96, top + 2, 118), Shift + new Vector3(s * 30, top + 6, 52));
+        HotelKit.Orb(m, Shift + new Vector3(0, top + 3, 96), 7, FoldWhite, 5, 2, 0.6f);
+        var roll = Shift + new Vector3(60, top, 0);
+        HotelKit.Turned(m, roll, new[] { (48f, 0f), (50f, 13f), (48f, 26f), (48f, 26f), (22f, 26f), (22f, 26f), (22f, 6f) }, 9, belt);
+        HotelKit.BevelBox(m, roll + new Vector3(57, 13, 0), new Vector3(16, 26, 34), 4, BrassF);
         return m.ToBody(header);
     }
 
