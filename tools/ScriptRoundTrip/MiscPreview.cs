@@ -4,7 +4,7 @@ using LbaBodyStudio;
 
 namespace ScriptRoundTrip;
 
-// miscpreview <game folder> <out folder> [name...] [scale=<s>] [pal=<RESS.HQR entry>] [betas=a,b,...]: the bodies of the quality sweep's
+// miscpreview <game folder> <out folder> [name...] [scale=<s>] [pal=<RESS.HQR entry>] [betas=a,b,...] [under=1]: the bodies of the quality sweep's
 // mixed bag (2026-12-09: the LBA1 rooms' props, the Tralu's tankard, Celebration Island's slabs, the volcano's roof, the flag marshals'
 // plinth, the hair dryer salesman, the balloons, the steam jets' signals, the temple's lane lights, the ninth portrait's cover) drawn
 // straight from the code as the game's camera sees them -- <out>/<name>.png -- with each one's points and polygons on the console.
@@ -31,6 +31,8 @@ internal static class MiscPreview
             float sx = w.Max(v => v.X) - w.Min(v => v.X), sy = w.Max(v => v.Y) - w.Min(v => v.Y), sz = w.Max(v => v.Z) - w.Min(v => v.Z);
             var reach = MathF.Max(sx + sz, 1.25f * sy + 0.5f * (sx + sz));
             var path = Path.Combine(outDir, $"{name}.png");
+            // (under: turned over about its x axis, to look at it from underneath -- a thing hung overhead)
+            if (args.Contains("under=1")) { body.SetWorld(w.Select(v => new System.Numerics.Vector3(v.X, -v.Y, -v.Z)).ToArray()); path = Path.Combine(outDir, $"{name}-under.png"); }
             HotelPreview.Draw(body, palette, path, scaleArg ?? 420f / MathF.Max(1, reach), betas);
             int unlit = body.Faces.Count(f => f.Material == 0), see = body.Faces.Count(f => f.Material is 2 or 3);
             Console.WriteLine($"{name}: {body.Vertices.Count} points, {body.Bones.Count} bones, {body.Faces.Count} polygons ({unlit} unlit, {see} see-through, {body.Faces.Count - unlit - see} lit), " +

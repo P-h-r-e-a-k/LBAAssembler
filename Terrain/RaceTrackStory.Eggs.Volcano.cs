@@ -199,46 +199,4 @@ void comportement_1()
         if (changed) File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
         return true;
     }
-
-    // The roof's piece (units: its middle at the actor's place, y up, the road's way +z): two slabs of rock either side of a crack across
-    // the road (along x), lumps of rock under them; the crack black, or -- `risen` -- glowing red, a red glow high over it, and two great
-    // grey stone toes side by side hanging down through it, round-tipped, toenails towards the cars coming.
-    private static Body Roof(byte[] header, bool risen)
-    {
-        var m = new CarMesh(risen ? "the cave's roof, the statue's toes" : "the cave's roof", new[] { -1 });
-        const float W = 9000, D = 7000, T = 1100, Gap = 1400;
-        m.Light = 0.55f;
-        m.Box(0, new Vector3(0, T / 2, -(D + Gap) / 4), new Vector3(W, T, (D - Gap) / 2), RoofRock);
-        m.Box(0, new Vector3(0, T / 2, (D + Gap) / 4), new Vector3(W, T, (D - Gap) / 2), RoofRock);
-        // (lumps of rock under the slabs, so the roof doesn't read as two boards -- clear of the crack)
-        foreach (var (lx, lz, size) in new[] { (-3200f, -2200f, 900f), (-1800f, 2400f, 700f), (2600f, -2000f, 800f), (3300f, 2300f, 1000f), (-400f, -2900f, 600f), (1200f, 2900f, 650f), (-3600f, 1700f, 550f) })
-            m.Box(0, new Vector3(lx, -size / 3, lz), new Vector3(size * 1.2f, size, size), RoofRock);
-        m.Light = 1;
-        if (!risen)
-        {
-            // the crack: darkness in it
-            m.Flat(0, CrackBlack, new Vector3(-W / 2, T * 0.6f, -Gap / 2 - 20), new Vector3(W / 2, T * 0.6f, -Gap / 2 - 20), new Vector3(W / 2, T * 0.6f, Gap / 2 + 20), new Vector3(-W / 2, T * 0.6f, Gap / 2 + 20));
-            return m.ToBody(header);
-        }
-        // the crack glowing red, and a red glow high above it (the lava-lit sky round the statue), brighter in its middle
-        m.Flat(0, GlowRed, new Vector3(-W / 2, T * 0.6f, -Gap / 2 - 20), new Vector3(W / 2, T * 0.6f, -Gap / 2 - 20), new Vector3(W / 2, T * 0.6f, Gap / 2 + 20), new Vector3(-W / 2, T * 0.6f, Gap / 2 + 20));
-        m.Flat(0, GlowRed, new Vector3(-W / 2, T + 2500, -D / 2), new Vector3(W / 2, T + 2500, -D / 2), new Vector3(W / 2, T + 2500, D / 2), new Vector3(-W / 2, T + 2500, D / 2));
-        m.Flat(0, GlowCore, new Vector3(-1800, T + 2480, -1500), new Vector3(1800, T + 2480, -1500), new Vector3(1800, T + 2480, 1500), new Vector3(-1800, T + 2480, 1500));
-        // the toes: the big toe and the next, side by side, from over the roof down through the crack, a round tip under each, a nail on
-        // each tip's front
-        // (unlit greys: lit, the toes' undersides -- all anyone sees of them -- were as dark as the rock; a sphere is drawn in its own colour)
-        foreach (var (tx, half, low) in new[] { (-650f, 600f, -900f), (650f, 470f, -600f) })
-        {
-            var centre = new Vector3(tx, (T + 900 + low) / 2, 0);
-            var size = new Vector3(half * 2, T + 900 - low, Gap - 160) / 2;
-            var c = new[] { new Vector3(-1, -1, -1), new(1, -1, -1), new(1, -1, 1), new(-1, -1, 1), new(-1, 1, -1), new(1, 1, -1), new(1, 1, 1), new(-1, 1, 1) }
-                .Select(v => m.P(0, centre + v * size)).ToArray();
-            foreach (var (a, b, cc, d, colour) in new[] { (0, 1, 2, 3, ToeStone + 6), (4, 5, 6, 7, ToeStone + 6), (0, 1, 5, 4, ToeStone + 9), (1, 2, 6, 5, ToeStone + 7), (2, 3, 7, 6, ToeStone + 8), (3, 0, 4, 7, ToeStone + 7) })
-                m.Out(new[] { c[a], c[b], c[cc], c[d] }, colour, centre, unlit: true);
-            m.Ball(0, new Vector3(tx, low, 0), (int)half, ToeStone + 8);
-            m.Flat(0, ToeStone + 12, new Vector3(tx - half * 0.55f, low - half * 0.6f, -half - 30), new Vector3(tx + half * 0.55f, low - half * 0.6f, -half - 30),
-                new Vector3(tx + half * 0.6f, low + half * 0.3f, -Gap / 2 + 60), new Vector3(tx - half * 0.6f, low + half * 0.3f, -Gap / 2 + 60));
-        }
-        return m.ToBody(header);
-    }
 }

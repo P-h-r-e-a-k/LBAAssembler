@@ -27,5 +27,9 @@ internal static class SweepMiscBodies
         var prop = Header(30);   // (CitadelProps.HeaderBody: the body the props are made like)
         foreach (var (look, i) in CelebrationProps.Looks.Select((l, i) => (l, i)))
             yield return (new[] { "cel-ladder", "cel-step", "cel-pillar", "cel-lift", "cel-top" }[i], () => look.Build(prop));
+        // the Volcano's piece of cave roof, dark and with the statue's toes (entity 218's bodies 100 and 101; the island's palette: pal=38)
+        var racer = Body.Read(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(RaceTrackBaldinoCar.RacerBody), 2).Header;
+        yield return ("roof", () => RaceTrackStory.RoofLook(racer, false));
+        yield return ("roof-risen", () => RaceTrackStory.RoofLook(racer, true));
     }
 }
