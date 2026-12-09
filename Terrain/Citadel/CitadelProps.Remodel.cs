@@ -78,6 +78,37 @@ internal static partial class CitadelProps
     private static void Slab(CarMesh m, float x0, float z0, float x1, float z1, float top, float thick, float b, Finish f, Finish? face = null) =>
         HotelKit.BevelBox(m, new Vector3((x0 + x1) / 2, top - thick / 2, (z0 + z1) / 2), new Vector3(x1 - x0, thick, z1 - z0), b, f, face);
 
+    // A moulded section run round a rectangle lying flat, from its top down: `steps` (out from the rectangle hw x hd, height, the finish of
+    // the band that ends there, whether that band shares its points with the one before -- a round moulding -- or has its own, a sharp
+    // arris), each side its own points, its corners mitred. `top`: the rectangle closed at the first step's height. A tomb, a plinth,
+    // a dais with its steps, a cornice.
+    private static void Course(CarMesh m, float hw, float hd, Finish? top, params (float O, float Y, Finish F, bool Smooth)[] steps)
+    {
+        var cs = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
+        Vector3 Corner(int i, int k) => new(cs[i].X * (hw + steps[k].O), steps[k].Y, cs[i].Y * (hd + steps[k].O));
+        for (var s = 0; s < 4; s++)
+        {
+            int i = s, j = (s + 1) % 4;
+            var mid = (cs[i] + cs[j]) / 2;
+            var outward = new Vector3(mid.X, 0, mid.Y);
+            (int A, int B)? last = null;
+            for (var k = 1; k < steps.Length; k++)
+            {
+                var f = steps[k].F;
+                m.Light = f.Light;
+                var (a0, b0) = steps[k].Smooth && last is { } l ? l : (m.P(0, Corner(i, k - 1)), m.P(0, Corner(j, k - 1)));
+                int a1 = m.P(0, Corner(i, k)), b1 = m.P(0, Corner(j, k));
+                last = (a1, b1);
+                float dO = steps[k].O - steps[k - 1].O, dY = steps[k].Y - steps[k - 1].Y;
+                var n = outward * -dY + Vector3.UnitY * dO;
+                var hs = new[] { a0, b0, b1, a1 };
+                var centre = hs.Aggregate(Vector3.Zero, (a, h) => a + m.At(h)) / 4;
+                m.In(hs, f.Colour, centre + n * 1000);
+            }
+        }
+        if (top is { } t) HotelKit.Face(m, t, Vector3.UnitY, Corner(0, 0), Corner(1, 0), Corner(2, 0), Corner(3, 0));
+    }
+
     // a number from a place, the same every build: 0 to 1
     private static float Scatter(int a, int b, int seed = 0)
     {
