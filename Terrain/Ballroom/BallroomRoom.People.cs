@@ -9,7 +9,7 @@ namespace LBAAssembler.Terrain.Ballroom;
 internal static partial class BallroomRoom
 {
     // (how near Twinsen is for Action to have a word; a dancer's, as they go by)
-    private const int TalkReach = 1300, DancerReach = 900;
+    private const int TalkReach = 1300, DancerReach = 900, WaiterReach = 1900;
     // the engine's couples' file (RACEMOD.CPP BallroomFile)
     public const string DanceFile = "BALLROOM.TXT";
 
@@ -168,7 +168,9 @@ internal static partial class BallroomRoom
         }
         foreach (var p in cast.People)
         {
-            texts[SceneOps.AddActor(model, Actor(p.Who, p.X, p.Y, p.Z, p.Beta))] = (Talk(lineOf((int)p.Line), TalkReach), Stop);
+            // (the waiter behind the refreshment table: Twinsen in front of it is some 1,300 off him, across its width)
+            var reach = p.Line == BallLine.Waiter ? WaiterReach : TalkReach;
+            texts[SceneOps.AddActor(model, Actor(p.Who, p.X, p.Y, p.Z, p.Beta))] = (Talk(lineOf((int)p.Line), reach), Stop);
             n++;
         }
         return n;
@@ -183,13 +185,23 @@ internal static partial class BallroomRoom
         return a;
     }
 
+    // (one answer to one press of Action: the first in reach, in the actors' order, takes the turn -- TalkTurnVar set -- and the rest in
+    // reach keep quiet; the helper, actor 1, run before all of them each frame, gives the turn back. On the bandstand the conductor and
+    // three players would otherwise each have spoken in turn)
+    private const int TalkTurnVar = 1;
+    internal static readonly string TalkTurn = $"void comportement_0()\n{{\n    set_var_cube({TalkTurnVar}, 0);\n}}\n";
+
     private static string Talk(int line, int reach) => $@"void comportement_0()
 {{
     swif (1 == action())
     {{
         if ({reach} > distance(0))
         {{
-            message({line});
+            if (0 == var_cube({TalkTurnVar}))
+            {{
+                set_var_cube({TalkTurnVar}, 1);
+                message({line});
+            }}
         }}
     }}
 }}

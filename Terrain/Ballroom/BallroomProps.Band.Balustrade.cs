@@ -13,7 +13,7 @@ internal static partial class BallroomProps
     public const int BalustradeNorth = 86, BalustradeSouth = 87;
 
     // (the way up: as wide as the podium and a little more, behind it; the balustrade's line in from the bandstand's edge; its height)
-    private static int OpeningHalf => PodiumHalf + 306;
+    private static int OpeningHalf => WayUpHalf;
     private const float RailIn = 110, RailTop = 660;
     private static (int From, int To) NorthHalf => (BandArea.Back, Podium.Z - OpeningHalf);
     private static (int From, int To) SouthHalf => (Podium.Z + OpeningHalf, BandArea.Front);

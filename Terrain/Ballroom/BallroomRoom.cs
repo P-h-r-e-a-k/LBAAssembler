@@ -153,17 +153,31 @@ internal static partial class BallroomRoom
         var sound = GridPaint.Entries(templeLibrary, TempleFloorBlock).FirstOrDefault().Sound;
         var library = Array.Empty<byte>();
         var painted = new Dictionary<string, int>();
+        var brickOf = new Dictionary<int, int>();
         int Painted(string key, Func<ArcadeCarpet.BrickFace, float, float, byte> colour)
         {
             if (painted.TryGetValue(key, out var have)) return have;
             if (LibraryCount(library) >= 255) throw new InvalidDataException("The ballroom: its library is full (255 blocks): fewer grounds or shades");
             var brick = AddBrick(Citadel.CitadelMuseum.EncodeBrick(ArcadeCarpet.PaintBrick(cube, colour)));
             library = AppendEntry(library, PaintedEntry(brick, sound));
+            brickOf[LibraryCount(library)] = brick;
             return painted[key] = LibraryCount(library);
+        }
+        // (a block's twin with the same brick drawn, its collision a slope rising west -- shape 5, OBJECT.CPP's ReajustPos: walked up as a
+        // ramp, seen as the step it is)
+        var sloped = new Dictionary<int, int>();
+        int Sloped(int block)
+        {
+            if (sloped.TryGetValue(block, out var have)) return have;
+            if (LibraryCount(library) >= 255) throw new InvalidDataException("The ballroom: its library is full (255 blocks): fewer grounds or shades");
+            var entry = PaintedEntry(brickOf[block], sound);
+            entry[3] = SlopeWest;
+            library = AppendEntry(library, entry);
+            return sloped[block] = LibraryCount(library);
         }
         byte[] grid;
         string note;
-        try { (grid, note) = LayRoom(temple, raw, shape, Painted); }
+        try { (grid, note) = LayRoom(temple, raw, shape, Painted, Sloped); }
         catch (InvalidDataException e) { log.Add($"The ballroom left out: {e.Message}"); return log; }
         log.Add($"{note}; its library {LibraryCount(library)} blocks, all painted");
         bkg.SetStored(header.Bll + firstLibrary, library);
@@ -204,7 +218,13 @@ internal static partial class BallroomRoom
     }
 
     // ---- the room's grid: the temple's emptied, the floor's cells, the walls, the doors' gap, the rims
-    private static (byte[] Grid, string Note) LayRoom(byte[] temple, byte[] raw, byte[] shape, Func<string, Func<ArcadeCarpet.BrickFace, float, float, byte>, int> painted)
+    // (a brick's collision shape: a slope rising towards the west, a layer over its cell -- OBJECT.CPP ReajustPos, case 5)
+    private const byte SlopeWest = 5;
+    // the way up onto the bandstand: the gap in its balustrade behind the conductor's podium (BallroomProps.Band.Balustrade: the podium's
+    // half, 330, and 560 either side: Twinsen past it either way), the step's and the stage's edge's top bricks there walked up as slopes
+    public const int WayUpHalf = 330 + 560;
+
+    private static (byte[] Grid, string Note) LayRoom(byte[] temple, byte[] raw, byte[] shape, Func<string, Func<ArcadeCarpet.BrickFace, float, float, byte>, int> painted, Func<int, int> sloped)
     {
         int At(int x, int y, int z) => ((z * Size + x) * Height + y) * 2;
         var room = new byte[temple.Length];
@@ -233,6 +253,14 @@ internal static partial class BallroomRoom
                     Put(x, y, z, painted(key, paint), 0);
                 }
                 floorCells++;
+            }
+        // the way up onto the bandstand, in its balustrade's gap: the step's top and the stage edge's top sloped (each a layer: the floor to
+        // the step, the step to the stage) -- Twinsen walks up to the conductor and on among the players
+        for (var z = (Podium.Z - WayUpHalf) / 512; z <= (Podium.Z + WayUpHalf) / 512; z++)
+            foreach (var x in new[] { BandArea.X1 + 1, BandArea.X1 })
+            {
+                var at = At(x, tops[x, z], z);
+                room[at] = (byte)sloped(room[at]);
             }
         // the back walls, north (z RoomZ0 - 1) and west (x RoomX0 - 1): painted from the floor's foot to the top, the doors' gap open
         var walls = 0;
@@ -299,7 +327,7 @@ internal static partial class BallroomRoom
         model.TrackPoints.Clear();
         var texts = new Dictionary<int, (string Life, string Track)>();
         // (actor 1 the engine's penguin's slot: an invisible helper, never a prop -- reference_actor1_penguin_slot)
-        texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(DoorX, FloorY, NorthFace + 1500))] = (Still, Stop);
+        texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(DoorX, FloorY, NorthFace + 1500))] = (TalkTurn, Stop);
         var hero = model.Hero;
         (hero.X, hero.Y, hero.Z, hero.Beta) = (DoorArrival.X, DoorArrival.Y, DoorArrival.Z, 0);
         hero.Life = new byte[] { 0 }; hero.Track = new byte[] { 0 };
