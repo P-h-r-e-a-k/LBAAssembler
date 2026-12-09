@@ -634,63 +634,8 @@ internal static class TempleMarshal
 
     // Her plinth, a body of its own (one bone, its top at its origin): a block of stone, a slab on it, Scale times as big -- the game's body's
     // (`retail`) header, its own box; lit as hers is.
-    public static byte[] MakePlinth(byte[] retail, Rig? rig = null)
-    {
-        var scale = (rig ?? TempleRig).Scale;
-        var game = PalaceTorturers.Parts.Read(retail);
-        var p = new PalaceTorturers.Parts { Header = (byte[])game.Header.Clone() };
-        var points = new List<Vector3>();
-        var light = new List<float>();
-        var polys = new List<Poly>();
-        int Add(Vector3 at, float share) { points.Add(at); light.Add(share); return points.Count - 1; }
-        void Face(int[] q, int colour, Vector3 outward)
-        {
-            var n = PalaceTorturers.Newell(q.Select(i => points[i]).ToArray());
-            polys.Add(new Poly(Vector3.Dot(n, outward) >= 0 ? q : q.Reverse().ToArray(), colour));
-        }
-        int[] Box(float half, float bottom, float top, float share) =>
-            new[] { bottom, top }.SelectMany(y => new[] { (1, 1), (-1, 1), (-1, -1), (1, -1) }.Select(k => Add(new Vector3(k.Item1 * half, y, k.Item2 * half), share))).ToArray();
-        void Sides(int[] box, int colour)
-        {
-            for (var s = 0; s < 4; s++)
-            {
-                var q = new[] { box[s], box[(s + 1) % 4], box[4 + (s + 1) % 4], box[4 + s] };
-                var mid = q.Select(i => points[i]).Aggregate(Vector3.Zero, (a, b) => a + b) / 4;
-                Face(q, colour, new Vector3(mid.X, 0, mid.Z));
-            }
-        }
-        var block = Box(BlockHalf, BlockBottom, SlabBottom, StoneLight);
-        var slab = Box(SlabHalf, SlabBottom, 0, SlabLight);
-        Sides(block, Stone);
-        Sides(slab, Slab);
-        Face(new[] { slab[4], slab[5], slab[6], slab[7] }, Slab, Vector3.UnitY);
-        Face(new[] { slab[0], slab[1], slab[2], slab[3] }, Slab, -Vector3.UnitY);
-        p.Bones.Add((game.Bones[0].Parent, 0, points.Count, 0));
-        foreach (var v in points) p.Points.Add(((short)Math.Round(v.X), (short)Math.Round(v.Y), (short)Math.Round(v.Z), 0));
-        // (each point's normal: from the polygons round it, as long as its share of the light)
-        var sum = new Vector3[points.Count];
-        foreach (var poly in polys)
-        {
-            var n = PalaceTorturers.Newell(poly.Points.Select(i => points[i]).ToArray());
-            foreach (var i in poly.Points) sum[i] += n;
-        }
-        for (var i = 0; i < points.Count; i++)
-        {
-            var n = sum[i].LengthSquared() > 1e-9f ? Vector3.Normalize(sum[i]) * 10240 * light[i] : Vector3.Zero;
-            p.Normals.Add(((short)Math.Round(n.X), (short)Math.Round(n.Y), (short)Math.Round(n.Z), 0));
-        }
-        p.Blocks.Add((0x8000 | 4, polys.Select(q =>
-        {
-            var r = new byte[12];
-            for (var k = 0; k < 4; k++) BinaryPrimitives.WriteUInt16LittleEndian(r.AsSpan(k * 2), (ushort)q.Points[k]);
-            BinaryPrimitives.WriteUInt16LittleEndian(r.AsSpan(8), (ushort)q.Colour);
-            return r;
-        }).ToList()));
-        var bytes = p.Write();
-        var box = new[] { -SlabHalf, SlabHalf, BlockBottom, 0, -SlabHalf, SlabHalf };
-        for (var k = 0; k < 6; k++) BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8 + k * 4), (int)Math.Round(box[k]));
-        return RaceTrackSmallCars.Scaled(bytes, scale);
-    }
+    // (2026-12-09: modelled -- TempleMarshalPlinth: a pedestal with a foot, a panelled die and a cornice -- the same size, box and scale)
+    public static byte[] MakePlinth(byte[] retail, Rig? rig = null) => TempleMarshalPlinth.Make(retail, (rig ?? TempleRig).Scale);
 
     // (a box round her as she stands and with both flags as high and as far out as they go: her arms' reach and the poles' length round each
     // shoulder)
