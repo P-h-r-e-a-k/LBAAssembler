@@ -250,6 +250,28 @@ internal static partial class CitadelProps
         }
     }
 
+    // A square post on `foot`, `half` from its middle to its sides, in lengths between the heights `cuts` (the engine draws a body's
+    // faces in the order of their farthest corners: a tall post in one piece is drawn as if it all stood at its foot), its top's edges
+    // bevelled `b` and in the finish `cap`
+    private static void AlleyPost(CarMesh m, Vector3 foot, float half, float[] cuts, float b, Finish f, Finish cap)
+    {
+        Vector3 V(float x, float y, float z) => foot + new Vector3(x * half, y, z * half);
+        for (var k = 0; k + 1 < cuts.Length; k++)
+        {
+            float y0 = cuts[k], y1 = cuts[k + 1] - (k + 2 == cuts.Length ? b : 0);
+            HotelKit.Face(m, f, AX, V(1, y0, -1), V(1, y1, -1), V(1, y1, 1), V(1, y0, 1));
+            HotelKit.Face(m, f, -AX, V(-1, y0, -1), V(-1, y1, -1), V(-1, y1, 1), V(-1, y0, 1));
+            HotelKit.Face(m, f, AZ, V(-1, y0, 1), V(1, y0, 1), V(1, y1, 1), V(-1, y1, 1));
+            HotelKit.Face(m, f, -AZ, V(-1, y0, -1), V(1, y0, -1), V(1, y1, -1), V(-1, y1, -1));
+        }
+        float top = cuts[^1], i = 1 - b / half;
+        HotelKit.Face(m, cap, AY, V(-i, top, -i), V(i, top, -i), V(i, top, i), V(-i, top, i));
+        HotelKit.Face(m, cap, AX + AY, V(1, top - b, -1), V(i, top, -i), V(i, top, i), V(1, top - b, 1));
+        HotelKit.Face(m, cap, -AX + AY, V(-1, top - b, -1), V(-i, top, -i), V(-i, top, i), V(-1, top - b, 1));
+        HotelKit.Face(m, cap, AZ + AY, V(-1, top - b, 1), V(-i, top, i), V(i, top, i), V(1, top - b, 1));
+        HotelKit.Face(m, cap, -AZ + AY, V(-1, top - b, -1), V(-i, top, -i), V(i, top, -i), V(1, top - b, -1));
+    }
+
     // The boxes the alley's props stood in before the remodel: the engine's own for a body with none in the entity table -- a square of
     // a quarter of the body's width and depth together round its origin, its height the body's (FICHE.CPP InitBodyZV) -- written down
     // from the old bodies' extents, so a body modelled further out or in stands, sorts and carries exactly as it did (BarBox's own

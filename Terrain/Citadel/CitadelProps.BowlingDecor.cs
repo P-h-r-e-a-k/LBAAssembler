@@ -178,38 +178,42 @@ internal static partial class CitadelProps
     public static Body BuildCrate(byte[] header)
     {
         var m = new CarMesh("a crate", new[] { -1 }) { Limit = 1100 };
-        const float H = 290, Post = 50, Slat = H - 12, In = Slat - 24, Top = 440, Floor = 330, Between = H - Post;
+        const float H = 290, Post = 50, Slat = H - 12, Back = Slat - 12, In = Slat - 24, Top = 440, Floor = 262, Between = H - Post;
+        const int Bays = 3;
         foreach (var (n, u) in new[] { (AZ, AX), (AX, AZ), (-AZ, AX), (-AX, AZ) })
         {
-            // the dark behind the slats, and the wall's inside over the bottles
-            HotelKit.Face(m, AlleyBlackF, n, n * In - u * Between, n * In + u * Between, n * In + u * Between + AY * 410, n * In - u * Between + AY * 410);
-            HotelKit.Face(m, AlleyPineDarkF, -n, n * (In - 6) - u * (In - 6) + AY * Floor, n * (In - 6) + u * (In - 6) + AY * Floor, n * (In - 6) + u * (In - 6) + AY * 410, n * (In - 6) - u * (In - 6) + AY * 410);
-            // three slats between the posts: each its face, its top edge's chamfer and the ledge behind it
+            // the dark behind the slats' gaps, and the wall's inside over the bottles, between the posts (in bays: the engine draws
+            // a body's faces in the order of their farthest corners, and a wall in one piece would be drawn before the bottles behind it)
+            foreach (var gap in new[] { 120f, 260f })
+                HotelKit.Face(m, AlleyBlackF, n, n * Back - u * Between + AY * gap, n * Back + u * Between + AY * gap, n * Back + u * Between + AY * (gap + 46), n * Back - u * Between + AY * (gap + 46));
+            AlleyBays(m, AlleyPineDarkF, -n, n * In - u * Between + AY * Floor, n * In + u * Between + AY * Floor, n * In + u * Between + AY * 406, n * In - u * Between + AY * 406, Bays);
+            // three slats between the posts: each its face and its top edge's chamfer, and the top one's top behind it
             for (var k = 0; k < 3; k++)
             {
                 float y0 = 20 + k * 140, y1 = y0 + 106;
                 var f = k == 1 ? AlleyPineDarkF : AlleyPineF;
-                HotelKit.Face(m, f, n, n * Slat - u * Between + AY * y0, n * Slat + u * Between + AY * y0, n * Slat + u * Between + AY * (y1 - 10), n * Slat - u * Between + AY * (y1 - 10));
-                HotelKit.Face(m, f, n + AY, n * Slat - u * Between + AY * (y1 - 10), n * Slat + u * Between + AY * (y1 - 10), n * (Slat - 10) + u * Between + AY * y1, n * (Slat - 10) - u * Between + AY * y1);
-                HotelKit.Face(m, f, AY, n * (Slat - 10) - u * Between + AY * y1, n * (Slat - 10) + u * Between + AY * y1, n * In + u * Between + AY * y1, n * In - u * Between + AY * y1);
+                AlleyBays(m, f, n, n * Slat - u * Between + AY * y0, n * Slat + u * Between + AY * y0, n * Slat + u * Between + AY * (y1 - 10), n * Slat - u * Between + AY * (y1 - 10), Bays);
+                AlleyBays(m, f, n + AY, n * Slat - u * Between + AY * (y1 - 10), n * Slat + u * Between + AY * (y1 - 10), n * (Slat - 10) + u * Between + AY * y1, n * (Slat - 10) - u * Between + AY * y1, Bays);
+                if (k == 2) AlleyBays(m, f, AY, n * (Slat - 10) - u * Between + AY * y1, n * (Slat - 10) + u * Between + AY * y1, n * In + u * Between + AY * y1, n * In - u * Between + AY * y1, Bays);
             }
             // (a hand hole in the top slat)
-            HotelKit.Unlit(m, 3 * 16 + 0, n, n * (Slat + 2) - u * 70 + AY * 338, n * (Slat + 2) + u * 70 + AY * 338, n * (Slat + 2) + u * 70 + AY * 374, n * (Slat + 2) - u * 70 + AY * 374);
+            HotelKit.Unlit(m, 3 * 16 + 0, n, n * (Slat + 2) - u * 64 + AY * 338, n * (Slat + 2) + u * 64 + AY * 338, n * (Slat + 2) + u * 64 + AY * 372, n * (Slat + 2) - u * 64 + AY * 372);
         }
-        foreach (var (sx, sz) in new[] { (1f, 1f), (-1f, 1f), (1f, -1f), (-1f, -1f) })
-        {
-            var foot = new Vector3(sx * (H - Post / 2), 0, sz * (H - Post / 2));
-            AlleyBeam(m, foot, foot + AY * Top, AX, Post, Post, 9, AlleyOakWarmF, AlleyEndGrainF, capA: false);
-        }
-        // the bottles' shoulders and necks, on the dark of the crate's floor
-        HotelKit.Face(m, AlleyBlackF, AY, new(-In + 6, Floor, -In + 6), new(In - 6, Floor, -In + 6), new(In - 6, Floor, In - 6), new(-In + 6, Floor, In - 6));
+        // the corner posts, each in three lengths, a slat's height each (so the nearest post is drawn after the slats that end behind it)
+        foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+            AlleyPost(m, new Vector3(sx * (H - Post / 2), 0, sz * (H - Post / 2)), Post / 2, new[] { 0f, 130, 270, Top }, 8, AlleyOakWarmF, AlleyEndGrainF);
+        // the bottles on the dark of the crate's floor: a shoulder, a long neck and a crown cap each
+        HotelKit.Face(m, AlleyBlackF, AY, new(-In, Floor, -In), new(In, Floor, -In), new(In, Floor, In), new(-In, Floor, In));
         var bottle = 0;
-        foreach (var z in new[] { -160f, 0f, 160f })
-            foreach (var x in new[] { -160f, 0f, 160f })
+        foreach (var z in new[] { -150f, 0f, 150f })
+            foreach (var x in new[] { -150f, 0f, 150f })
             {
                 // (none in the corner nearest the camera: it would stand behind the corner post)
                 if (x > 0 && z > 0) continue;
-                HotelKit.Turned(m, new Vector3(x, 0, z), new[] { (60f, Floor + 2f), (60f, Floor + 22f), (25f, Floor + 66f), (23f, Floor + 100f), (0f, Floor + 106f) }, 5, bottle++ % 3 == 1 ? AlleyGlassBrownF : AlleyGlassGreenF);
+                var glass = bottle++ % 3 == 1 ? AlleyGlassBrownF : AlleyGlassGreenF;
+                AlleyLathe(m, new Vector3(x, 0, z), AY, AX, AZ,
+                    new[] { (55f, Floor + 2f), (55f, Floor + 66f), (21f, Floor + 112f), (17f, Floor + 154f), (24f, Floor + 160f), (0f, Floor + 178f) },
+                    6, (band, _) => band >= 3 ? AlleyGoldF : glass, 0.5f);
             }
         return m.ToBody(header);
     }
