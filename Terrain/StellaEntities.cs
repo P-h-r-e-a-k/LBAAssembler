@@ -140,17 +140,26 @@ internal static class StellaEntities
         var edits = new List<Lba1GridCell>();
         var set = new Dictionary<(int, int, int), (int Block, int Pos)>();
         void Put(int x, int y, int z, int block, int pos) => set[(x, y, z)] = (block, pos);
-        // (the blocks of Rick's walls copied: painted the night below)
-        var walls = new HashSet<int>();
-        // (a column of Rick's, copied whole into (x, z))
-        void Column(int x, int z, Func<int, (int X, int Z)> from)
+        // the club's own bricks (StellaClubBricks, 2026-12-09: the quality sweep): Rick's floor tile carried into a library of the club's
+        // own, the corridor's and the lift's foot's walls, rims and carpet painted in it -- his cloud walls and his stone foot's kerb
+        // blocks are no longer copied
+        var bricks = StellaClubBricks.Begin(bkg, header, bkg.Read(header.Bll + raw[0]), Tile, log);
+        if (bricks is null) return log;
+        // (the way in's carpet: a runner down the corridor's middle from the hall's door to the lift's foot, a tongue of it up to the lift)
+        bool Carpet(int x, int z) => Passage(x, z) && ((z >= CorridorZ0 + 1 && z <= CorridorZ1 - 1 && x <= FootX1 - 1) || (x >= ClubLiftCellX && x <= ClubLiftCellX + 1 && z >= ClubLiftCellZ + 2 && z <= CorridorZ0));
+        // (a wall's column, painted: the lift's foot's north and west walls, StellaClubBricks.WallLayers high)
+        void WallColumn(int x, int z)
         {
-            for (var y = FloorLayer + 1; y < Height; y++)
-            {
-                var (sx, sz) = from(y);
-                var at = At(sx, y, sz);
-                if (cells[at] != 0) { Put(x, y, z, cells[at], cells[at + 1]); walls.Add(cells[at]); }
-            }
+            for (var k = 0; k < StellaClubBricks.WallLayers; k++)
+                Put(x, FloorLayer + 1 + k, z, bricks.Wall(k, x, z, Passage(x + 1, z), Passage(x, z + 1)), 0);
+        }
+        // (a rim's column: a low wall a layer over the floor, a layer under it for its foot -- painted, a brass nosing towards the floor)
+        var rimCells = new List<(int X, int Z)>();
+        void RimColumn(int x, int z)
+        {
+            Put(x, FloorLayer, z, bricks.Rim(1, x, z, Passage(x, z - 1), Passage(x, z + 1), Passage(x - 1, z), Passage(x + 1, z)), 0);
+            Put(x, FloorLayer + 1, z, bricks.Rim(0, x, z, Passage(x, z - 1), Passage(x, z + 1), Passage(x - 1, z), Passage(x + 1, z)), 0);
+            rimCells.Add((x, z));
         }
         int Mod(int a, int m) => ((a % m) + m) % m;
         int floors = 0, northWalls = 0, westWalls = 0, rims = 0, rings = 0, stageCells = 0, counterCells = 0, barEnds = 0, benchCells = 0;
@@ -159,7 +168,8 @@ internal static class StellaEntities
         {
             if (Floor(x, z))
             {
-                Put(x, FloorLayer, z, Tile, Mod(x - 1, 3) + 3 * Mod(z - 1, 3));
+                if (Carpet(x, z)) Put(x, FloorLayer, z, bricks.Carpet(x, z, !Carpet(x, z - 1), !Carpet(x, z + 1), !Carpet(x - 1, z), !Carpet(x + 1, z)), 0);
+                else Put(x, FloorLayer, z, bricks.Tile, Mod(x - 1, 3) + 3 * Mod(z - 1, 3));
                 floors++;
                 // (the hall's ring of invisible solid cells inside the curb: block 0, collision 1 -- not where the corridor comes in)
                 double dx = x + 0.5 - CentreX, dz = z + 0.5 - CentreZ;
@@ -182,7 +192,7 @@ internal static class StellaEntities
                     // stage's top), so the bricks under the prop never show; the round stage's cells reach past its edge, so they stay
                     // invisible)
                     for (var y = FloorLayer + 1; y <= FloorLayer + (int)(Citadel.CitadelProps.StageHigh / 256); y++)
-                        if (onStage) Put(x, y, z, 0, 1); else Put(x, y, z, Tile, Mod(x - 1, 3) + 3 * Mod(z - 1, 3));
+                        if (onStage) Put(x, y, z, 0, 1); else Put(x, y, z, bricks.Tile, Mod(x - 1, 3) + 3 * Mod(z - 1, 3));
                     stageCells++;
                 }
                 // (the bar's counter: invisible solid cells along its curve, two layers)
@@ -227,22 +237,22 @@ internal static class StellaEntities
             // north-east from the camera; the lift's foot keeps his tall walls)
             if (x < FootX0 - 1 && (Passage(x, z + 1) || Passage(x + 1, z) || Passage(x + 1, z + 1)))
             {
-                Put(x, FloorLayer + 1, z, LowWall, Mod(x + z, 2));
+                RimColumn(x, z);
                 rims++;
             }
             else if (Passage(x, z + 1) || (Passage(x + 1, z + 1) && !Floor(x + 1, z)))
             {
-                Column(x, z, y => (North.X + Mod(x - North.X, 3), North.Z));
+                WallColumn(x, z);
                 northWalls++;
             }
             else if (Passage(x + 1, z))
             {
-                Column(x, z, y => (West.X, West.Z + Mod(z - West.Z, y >= WestUpper ? 3 : 4)));
+                WallColumn(x, z);
                 westWalls++;
             }
             else if (Passage(x, z - 1) || Passage(x - 1, z) || Passage(x - 1, z - 1) || Passage(x + 1, z - 1) || Passage(x - 1, z + 1))
             {
-                Put(x, FloorLayer + 1, z, LowWall, Mod(x + z, 2));
+                RimColumn(x, z);
                 rims++;
             }
         }
@@ -268,9 +278,8 @@ internal static class StellaEntities
         // standing jump cleared them and Twinsen fell for ever past the grid's edge, nothing under him -- the user, 2026-11-15, "jump all
         // around the edge and make sure Twinsen doesn't get stuck anywhere")
         var rimTops = 0;
-        foreach (var ((x, y, z), (block, _)) in set.ToList())
+        foreach (var (x, z) in rimCells)
         {
-            if (y != FloorLayer + 1 || block != LowWall) continue;
             for (var yy = FloorLayer + 2; yy <= RingTop; yy++) if (!set.ContainsKey((x, yy, z))) Put(x, yy, z, 0, 1);
             rimTops++;
         }
@@ -302,15 +311,8 @@ internal static class StellaEntities
                 slots++;
             }
         log.Add($"Stella Entities: {slots} one-cell slots filled (none to fall into)");
-        // Rick's walls round the lift's foot and the corridor: his blue sky and white clouds the night, as the hall's (the user, 2026-11-13:
-        // "redo the walls from the blue and white clouds, let's make it like a night sky")
-        var libraryAt = header.Bll + raw[0];
-        var wallLibrary = bkg.Read(libraryAt);
-        var night = StellaRooms.NightBlocks(gameDirectory, bkg, header, ref wallLibrary, walls);
-        bkg.SetStored(libraryAt, wallLibrary);
-        if (header.MaxBll < (uint)wallLibrary.Length) header.MaxBll = (uint)wallLibrary.Length;
-        foreach (var key in set.Keys.ToList()) if (night.TryGetValue(set[key].Block, out var nightBlock)) set[key] = (nightBlock, set[key].Pos);
-        log.Add($"Stella Entities: Rick's sky-and-cloud walls the night in {night.Count} blocks ({string.Join(", ", night.Select(kv => $"{kv.Key} as {kv.Value}"))})");
+        // (the walls round the lift's foot: the night, as the hall's -- the user, 2026-11-13: "redo the walls from the blue and white clouds,
+        // let's make it like a night sky" -- painted since 2026-12-09, StellaClubBricks, with the hall's own wainscot and chair rail under it)
         for (var z = 0; z < Size; z++)
         for (var y = 0; y < Height; y++)
         for (var x = 0; x < Size; x++)
@@ -318,14 +320,18 @@ internal static class StellaEntities
             var (block, pos) = set.TryGetValue((x, y, z), out var c) ? c : (0, 0);
             edits.Add(new Lba1GridCell(x, y, z, block, pos));
         }
-        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(shape, edits));
-        grid[0] = raw[0];
+        // (the used-block bitmap the engine loads bricks by, emptied first: Rick's names his library's blocks, and the club's library is its
+        // own -- as the ballroom's)
+        var blank = (byte[])shape.Clone();
+        Array.Clear(blank, blank.Length - 32, 32);
+        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(blank, edits));
+        grid[0] = (byte)bricks.Library;
         var gridNumber = header.Grm - header.Gri;
         if (gridNumber > 255) { log.Add("Stella Entities left out: LBA_BKG.HQR has 256 grids already"); return log; }
         bkg.InsertAt(header.Grm, grid);
         header.Grm += 1; header.Bll += 1; header.Brk += 1;
         if (header.MaxGri < (uint)grid.Length) header.MaxGri = (uint)grid.Length;
-        var library = bkg.Read(header.Bll + raw[0]);
+        var library = bricks.Bytes;
         var (bytes, usedBricks) = MapBricks.UsedBrickBytes(grid, library, b => b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? BinaryPrimitives.ReadUInt32LittleEndian(bkg.ExtentOf(header.Brk + b)) : 0);
         if (header.MaxBrickCube < (uint)((usedBricks + 1) * 4 + bytes)) header.MaxBrickCube = (uint)((usedBricks + 1) * 4 + bytes);
         if (header.MaxMaskCube < (uint)((usedBricks + 1) * 4 + bytes + usedBricks * 64)) header.MaxMaskCube = (uint)((usedBricks + 1) * 4 + bytes + usedBricks * 64);
@@ -337,7 +343,9 @@ internal static class StellaEntities
         // seen inside Baldino's cell, it shouldn't be visible at all")
         bkg.SetStored(header.Brk + header.MaxBrk, table);
         // the back rooms (the private show's: StellaRooms.Private), a grid of their own from Rick's bricks, the walls the night
-        WingGrid = BuildWing(cells, raw, night, bkg, ref header, log);
+        WingGrid = BuildWing(raw, bricks, bkg, header, log);
+        bricks.Store();
+        log.Add($"Stella Entities' own bricks: library {bricks.Library}, {bricks.Count} painted blocks (the walls, the carpets, the rims) and Rick's floor tile");
 
         // the scene: Rick's bar's header (its light, its music), the Moon's, Twinsen arriving on the lift
         var cell = store.Load(Cell);
@@ -589,8 +597,8 @@ void comportement_3()
             { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, record.Length); scenes.SetStored(0, size); }
         }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
-        log.Add($"Stella Entities: scene {Scene} (grid {gridNumber}, Rick's bar's block library {raw[0]}): a round hall {Radius * 2:0} cells across, the corridor and the " +
-                $"lift's foot -- {floors} floor cells, {northWalls} of north wall, {westWalls} of west wall, {rims} of low wall, {rings} invisible cells round the hall's edge, {stageCells} under the stage and catwalk, {counterCells} along the bar, {barEnds} shutting its ends, {benchCells} under the booths' benches; Baldino's cell (scene {Cell}, its floor whole): " +
+        log.Add($"Stella Entities: scene {Scene} (grid {gridNumber}): a round hall {Radius * 2:0} cells across, the corridor and the " +
+                $"lift's foot (the club's own block library {bricks.Library}) -- {floors} floor cells, {northWalls} of north wall, {westWalls} of west wall, {rims} of low wall, {rings} invisible cells round the hall's edge, {stageCells} under the stage and catwalk, {counterCells} along the bar, {barEnds} shutting its ends, {benchCells} under the booths' benches; Baldino's cell (scene {Cell}, its floor whole): " +
                 $"the hidden lift in its corner by the door (cells x 32-33, z 31-32): Action on the spot and down onto the club's platform, and back up onto the spot");
         return log;
     }
@@ -638,54 +646,67 @@ void comportement_3()
     private static bool BoothBlock(int x, int z) =>
         x >= WingWestX0 - 1 && x <= WingWestX1 + 1 && z >= WingRooms.Min(r => r.Z0) - 1 && z <= WingRooms.Max(r => r.Z1) + 1;
 
-    private static int BuildWing(byte[] cells, byte[] raw, Dictionary<int, int> night, HqrFile bkg, ref MapBricks.BkgHeader header, List<string> log)
+    // The back rooms' grid, in the club's own bricks (StellaClubBricks; the quality sweep, 2026-12-09 -- it was Rick's stone foot and his
+    // cloud wall painted the night, a ragged top, kerb blocks along the open sides, a bare tiled floor):
+    //   - the booths' walls, the corridor's west wall and its north end wall StellaClubBricks.WallLayers high (3,072), every one with the
+    //     hall's wainscot, the night, a velvet frieze and a wood cornice, one neat top line. The west wall carried on south past the door from
+    //     the hall (cells (29, 46) and (29, 47), a two-layer stub before): the doorway stands in a whole wall;
+    //   - a lintel over each booth's way in, from StellaClubBricks.LintelFrom layers up (2,048 clear under it): the wall's frieze and cornice
+    //     run on over the curtains;
+    //   - the open sides (east and south, the camera's) a low rim of polished stone with a brass nosing;
+    //   - a carpet runner down the corridor's middle two cells, his tile either side of it; the booths and their ways in carpeted.
+    // Where Twinsen walks is as it was: the same floor cells, a wall or a rim wherever one stood.
+    private static int BuildWing(byte[] raw, StellaClubBricks bricks, HqrFile bkg, MapBricks.BkgHeader header, List<string> log)
     {
-        int At(int x, int y, int z) => ((z * Size + x) * Height + y) * 2;
         var shape = Lba2GridBackend.ToLba1Shape(raw);
         var set = new Dictionary<(int, int, int), (int Block, int Pos)>();
-        void Put(int x, int y, int z, int block, int pos) => set[(x, y, z)] = (night.TryGetValue(block, out var n) ? n : block, pos);
-        void Column(int x, int z, Func<int, (int X, int Z)> from)
-        {
-            for (var y = FloorLayer + 1; y < Height; y++)
-            {
-                var (sx, sz) = from(y);
-                var at = At(sx, y, sz);
-                if (cells[at] != 0) Put(x, y, z, cells[at], cells[at + 1]);
-            }
-        }
+        void Put(int x, int y, int z, int block, int pos) => set[(x, y, z)] = (block, pos);
         int Mod(int a, int m) => ((a % m) + m) % m;
         bool F(int x, int z) => x is >= 0 and < Size && z is >= 0 and < Size && WingFloor(x, z);
-        int floors = 0, tall = 0, low = 0;
+        bool Near(int x, int z) => F(x + 1, z) || F(x, z + 1) || F(x - 1, z) || F(x, z - 1) || F(x + 1, z + 1) || F(x - 1, z - 1) || F(x + 1, z - 1) || F(x - 1, z + 1);
+        // (the booths' walls all full height -- between them, along the corridor either side of each one's curtain, round their backs: the
+        // camera, looking in from the south-east, sees the curtains and nothing behind them -- the user, 2026-11-17, "with curtains drawn
+        // that we can't see into"; the corridor's west wall on to its south end, and its north end wall: nothing is behind either)
+        bool Tall(int x, int z) => !F(x, z) && (
+            (BoothBlock(x, z) && Near(x, z)) ||
+            (x == WingWestX1 + 1 && z > WingRooms.Max(r => r.Z1) + 1 && z <= WingCorrZ1 + 1) ||
+            (z == WingCorrZ0 - 1 && x >= WingCorrX0 && x <= WingCorrX1));
+        // (the open sides' rim: every other cell by the floor)
+        bool Low(int x, int z) => x is >= 0 and < Size && z is >= 0 and < Size && !F(x, z) && !Tall(x, z) && Near(x, z);
+        // (a wall's face is towards the room with floor before it, or the rim: it shows over the rim)
+        bool Open(int x, int z) => F(x, z) || Low(x, z);
+        // (the carpet: the runner, the booths, their ways in)
+        bool Rug(int x, int z) => F(x, z) && (x <= WingWestX1 + 1 || (x >= WingCorrX0 + 1 && x <= WingCorrX1 - 1));
+        int floors = 0, tall = 0, low = 0, lintels = 0;
         for (var z = 0; z < Size; z++)
         for (var x = 0; x < Size; x++)
         {
-            if (F(x, z)) { Put(x, FloorLayer, z, Tile, Mod(x - 1, 3) + 3 * Mod(z - 1, 3)); floors++; continue; }
-            // (the booths' walls all full height -- between them, along the corridor either side of each one's curtain, round their backs:
-            // the camera, looking in from the south-east, sees the curtains and nothing behind them -- the user, 2026-11-17, "with curtains
-            // drawn that we can't see into". Facing the corridor, the west wall's blocks; facing a booth to the south, the north wall's)
-            if (BoothBlock(x, z) && (F(x + 1, z) || F(x, z + 1) || F(x - 1, z) || F(x, z - 1) || F(x + 1, z + 1) || F(x - 1, z - 1) || F(x + 1, z - 1) || F(x - 1, z + 1)))
+            if (F(x, z))
             {
-                // (every one of them Rick's west wall's, the walls running east-west too: his north wall's columns are half as high -- seven
-                // layers to thirteen -- and over the one south of the first booth the camera saw its chair and its dancer. Only that wall's
-                // first and third columns of four, z 36 and 38 of his bar: the second carries his ladder, a teal block on its top)
-                var lower = Mod(x + z, 2) == 0 ? 0 : 2;
-                Column(x, z, y => (West.X, West.Z + (y >= WestUpper ? Mod(x + z, 3) : lower)));
-                tall++;
+                if (Rug(x, z)) Put(x, FloorLayer, z, bricks.Carpet(x, z, !Rug(x, z - 1), !Rug(x, z + 1), !Rug(x - 1, z), !Rug(x + 1, z)), 0);
+                else Put(x, FloorLayer, z, bricks.Tile, Mod(x - 1, 3) + 3 * Mod(z - 1, 3));
+                floors++;
+                // (a booth's way in: the wall's top over it)
+                if (x == WingWestX1 + 1)
+                {
+                    for (var k = StellaClubBricks.LintelFrom; k < StellaClubBricks.WallLayers; k++)
+                        Put(x, FloorLayer + 1 + k, z, bricks.Wall(k, x, z, true, false), 0);
+                    lintels++;
+                }
                 continue;
             }
-            bool south = F(x, z + 1), east = F(x + 1, z), north = F(x, z - 1), west = F(x - 1, z);
-            bool diagBack = F(x + 1, z + 1), diagOther = F(x - 1, z - 1) || F(x + 1, z - 1) || F(x - 1, z + 1);
-            // (tall only with nothing to walk on north or west of it, nor on those diagonals: a wall the camera looks past to a floor behind it
-            // is low -- one by a side room's corner stood tall in the corridor's middle)
-            if ((south || east || diagBack) && (north || west || diagOther))
+            if (Tall(x, z))
             {
-                // (between two of the rooms: low, two layers -- a tall one stood between the camera and the room behind it)
-                Put(x, FloorLayer + 1, z, LowWall, Mod(x + z, 2)); Put(x, FloorLayer + 2, z, LowWall, Mod(x + z + 1, 2));
+                for (var k = 0; k < StellaClubBricks.WallLayers; k++)
+                    Put(x, FloorLayer + 1 + k, z, bricks.Wall(k, x, z, Open(x + 1, z), Open(x, z + 1)), 0);
+                tall++;
+            }
+            else if (Low(x, z))
+            {
+                Put(x, FloorLayer, z, bricks.Rim(1, x, z, F(x, z - 1), F(x, z + 1), F(x - 1, z), F(x + 1, z)), 0);
+                Put(x, FloorLayer + 1, z, bricks.Rim(0, x, z, F(x, z - 1), F(x, z + 1), F(x - 1, z), F(x + 1, z)), 0);
                 low++;
             }
-            else if (south || (diagBack && !east)) { Column(x, z, y => (North.X + Mod(x - North.X, 3), North.Z)); tall++; }
-            else if (east) { Column(x, z, y => (West.X, West.Z + Mod(z - West.Z, y >= WestUpper ? 3 : 4))); tall++; }
-            else if (north || west || diagOther || diagBack) { Put(x, FloorLayer + 1, z, LowWall, Mod(x + z, 2)); low++; }
         }
         var edits = new List<Lba1GridCell>();
         for (var z = 0; z < Size; z++)
@@ -695,20 +716,23 @@ void comportement_3()
             var (block, pos) = set.TryGetValue((x, y, z), out var c) ? c : (0, 0);
             edits.Add(new Lba1GridCell(x, y, z, block, pos));
         }
-        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(shape, edits));
-        grid[0] = raw[0];
+        // (the used-block bitmap emptied first, as the hall's: the library is the club's own)
+        var blank = (byte[])shape.Clone();
+        Array.Clear(blank, blank.Length - 32, 32);
+        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(blank, edits));
+        grid[0] = (byte)bricks.Library;
         var gridNumber = header.Grm - header.Gri;
         if (gridNumber > 255) { log.Add("Stella Entities' back rooms left out: LBA_BKG.HQR has 256 grids already"); return -1; }
         bkg.InsertAt(header.Grm, grid);
         header.Grm += 1; header.Bll += 1; header.Brk += 1;
         if (header.MaxGri < (uint)grid.Length) header.MaxGri = (uint)grid.Length;
-        var library = bkg.Read(header.Bll + raw[0]);
+        var library = bricks.Bytes;
         var hdr = header;
         var (bytes, usedBricks) = MapBricks.UsedBrickBytes(grid, library, b => b < hdr.MaxBrk && !bkg.IsEmpty(hdr.Brk + b) ? BinaryPrimitives.ReadUInt32LittleEndian(bkg.ExtentOf(hdr.Brk + b)) : 0);
         if (header.MaxBrickCube < (uint)((usedBricks + 1) * 4 + bytes)) header.MaxBrickCube = (uint)((usedBricks + 1) * 4 + bytes);
         if (header.MaxMaskCube < (uint)((usedBricks + 1) * 4 + bytes + usedBricks * 64)) header.MaxMaskCube = (uint)((usedBricks + 1) * 4 + bytes + usedBricks * 64);
         bkg.SetStored(0, header.Bytes);
-        log.Add($"Stella Entities' back rooms: grid {gridNumber} -- a corridor (cells x {WingCorrX0}-{WingCorrX1}, z {WingCorrZ0}-{WingCorrZ1}), {WingRooms.Length} booths along its west side; {floors} floor cells, {tall} of tall wall, {low} of low");
+        log.Add($"Stella Entities' back rooms: grid {gridNumber} -- a corridor (cells x {WingCorrX0}-{WingCorrX1}, z {WingCorrZ0}-{WingCorrZ1}), {WingRooms.Length} booths along its west side; {floors} floor cells, {tall} of wall {StellaClubBricks.WallLayers} layers high, {lintels} of lintel over the booths' ways in, {low} of rim");
         return gridNumber;
     }
 
