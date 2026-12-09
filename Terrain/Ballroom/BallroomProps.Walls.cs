@@ -11,8 +11,9 @@ namespace LBAAssembler.Terrain.Ballroom;
 //     glazing bars round the panes, a fanlight), each dressed in crimson velvet -- the curtains drawn back to their tie-backs and tassels,
 //     the swags of a valance under a gilt pelmet, a tail at each end; and between the windows, tall pier glasses in carved gilt frames, a
 //     crest on each;
-//   - the grand doorcase round the doors' gap: two columns on pedestals, an architrave, the entablature and a broken pediment with a
-//     cartouche; a door leaf swung back against the gap's jamb, the dark passage beyond with a lamp glowing on its wall;
+//   - the grand doorcase round the doors' gap: two columns on pedestals and an architrave, the musicians' gallery's back on the wall over
+//     them (the gallery itself BallroomProps.Gallery.cs); a door leaf swung back against the gap's jamb, the dark passage beyond with a
+//     lamp glowing on its wall;
 //   - behind the orchestra, the bandstand's crimson curtain under a long valance, the ballroom's gilt lyre in a laurel wreath on it.
 // Each wall's bodies are made of pieces at their places along the wall (WallBodies): a body holds as many as its 1,100 points allow, and is
 // placed once with its origin on the wall's face at the floor. Their boxes are behind the wall: nobody walks into a wall piece, and it is
@@ -45,7 +46,7 @@ internal static partial class BallroomProps
     private static IEnumerable<WallBody> WallBodies => new WallBody[]
     {
         new(Doorcase, "the ballroom's doorcase, its columns, its doors open", false, BallroomRoom.DoorX, new[] { (Part.Doorcase, BallroomRoom.DoorX) }),
-        new(DoorcaseTop, "the ballroom's doorcase's pediment, the passage beyond", false, BallroomRoom.DoorX, new[] { (Part.DoorcaseTop, BallroomRoom.DoorX) }),
+        new(DoorcaseTop, "the ballroom's musicians' gallery's back, the passage beyond the doors", false, BallroomRoom.DoorX, new[] { (Part.DoorcaseTop, BallroomRoom.DoorX) }),
         new(NorthWindowA, "a window of the ballroom's, its drapes", false, 6144, new[] { (Part.Window, 6144) }, 1),
         new(NorthWindowB, "a window of the ballroom's, its drapes", false, 12288, new[] { (Part.Window, 12288) }, 2),
         new(NorthWindowC, "a window of the ballroom's, its drapes", false, 18432, new[] { (Part.Window, 18432) }, 3),

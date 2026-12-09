@@ -5,9 +5,10 @@ namespace LBAAssembler.Terrain.Ballroom;
 
 // The walls' two great pieces (BallroomProps.Walls.cs places them):
 //   - the doorcase round the doors' gap in the north wall (its origin the gap's middle on the wall's face): a moulded architrave round the
-//     opening, two rose marble columns on walnut pedestals with gilded Corinthian capitals, the entablature across them, a broken segmental
-//     pediment with a gilt cartouche in its break; the doors' leaves swung back into the gap against its jambs, and the passage
-//     beyond as far as it's seen through the gap -- its crimson floor, its dim walnut wall and the lamp glowing on it;
+//     opening, two rose marble columns on walnut pedestals with gilded Corinthian capitals, carrying the musicians' gallery over the doors
+//     (BallroomProps.Gallery.cs) -- its back, the hanging on the wall behind the players, built here; the doors' leaves swung back into the
+//     gap against its jambs, and the passage beyond as far as it's seen through the gap -- its crimson floor, its dim walnut wall and the
+//     lamp glowing on it;
 //   - the bandstand's curtain on the west wall behind the orchestra (its origin the bandstand's middle): crimson velvet in deep rounded
 //     folds from a long gilt pelmet down to the bandstand, a valance of six swags along its top, a tail at each end, and on the curtain
 //     over the conductor's line the ballroom's emblem: a gilt lyre in a laurel wreath.
@@ -15,8 +16,8 @@ internal static partial class BallroomProps
 {
     // (the doors' gap: half its width, its height -- BallroomRoom.DoorLintel layers)
     private const float DoorHalf = 512, DoorHigh = BallroomRoom.DoorLintel * 256;
-    // (the columns' middles out from the opening's middle, their radius; the entablature's foot)
-    private const float DoorColX = 930, DoorColR = 140, DoorEntablature = 2620;
+    // (the columns' middles out from the opening's middle, their radius; their abaci's tops, under the musicians' gallery's outer modillions)
+    private const float DoorColX = 930, DoorColR = 140, DoorEntablature = 2520;
     private static readonly Finish RoseMarble = new(5 * 16 + 4, 1f), PassageFloor = new(4 * 16 + 1, 0.55f), PassageWall = new(1 * 16 + 2, 0.6f),
         PassagePanel = new(1 * 16 + 3, 0.55f);
 
@@ -31,7 +32,7 @@ internal static partial class BallroomProps
         foreach (var s in new[] { -1f, 1f }) HotelKit.BevelBox(m, new Vector3(s * (DoorHalf + 105), 150, 64), new Vector3(230, 300, 128), 14, Walnut);
 
         // the columns: walnut pedestals, a raised panel on each; the base, the rose marble shaft swelling a little, the gilded capital
-        const float ColX = DoorColX, ColZ = 210, ColR = DoorColR, Pedestal = 700, ShaftFoot = 840, CapFoot = 2330, Entablature = DoorEntablature;
+        const float ColX = DoorColX, ColZ = 210, ColR = DoorColR, Pedestal = 600, ShaftFoot = 740, CapFoot = 2230, Entablature = DoorEntablature;
         foreach (var s in new[] { -1f, 1f })
         {
             var c = new Vector3(s * ColX, 0, ColZ);
@@ -52,57 +53,11 @@ internal static partial class BallroomProps
         WestLeaf(m);
     }
 
-    // the doorcase's top: the entablature over the columns, its garland, the broken pediment and its cartouche; the passage seen through
-    // the gap
+    // the doorcase's top: the musicians' gallery's back on the wall over the doors (BallroomProps.Gallery.cs -- its floor carried on the
+    // columns' abaci); the passage seen through the gap
     private static void DoorcaseUpper(CarMesh m)
     {
-        const float ColX = DoorColX, ColR = DoorColR, Entablature = DoorEntablature;
-        // the entablature across the columns: a fascia'd architrave, a frieze, the cornice overhanging it (O up the wall, H out)
-        var ent = new (float O, float H)[]
-        {
-            (430, 0), (430, 560), (430, 560), (410, 580), (386, 566), (386, 566), (386, 470), (360, 456), (330, 440), (330, 440), (110, 440), (110, 440),
-            (100, 456), (80, 456), (66, 440), (66, 440), (0, 440), (0, 440), (0, 0),
-        };
-        Rail(m, -ColX - ColR - 140, ColX + ColR + 140, Entablature, 0, ent, k => k < 3 ? Ivory : k < 9 ? Gilt : k < 11 ? Ivory : k < 16 ? Gilt : IvoryShade);
-        // (a gilt garland swagged along the frieze, a rosette at each end of it)
-        var frieze = Entablature + 200;
-        foreach (var s in new[] { -1f, 1f })
-        {
-            Tube(m, Curve(new[] { new Vector3(s * 820, frieze + 30, 446), new Vector3(s * 560, frieze - 80, 452), new Vector3(s * 300, frieze + 20, 446), new Vector3(s * 130, frieze - 40, 452) }, 2), i => 24 - i * 1.2f, 4, Gilt);
-            Rosette(m, new Vector3(s * ColX, frieze, 442), Z, 56, GiltPale);
-        }
-
-        // the pediment: two arcs of cornice rising from its ends to the break in its middle, the cartouche there
-        var foot = Entablature + 430;
-        const float Half = 1200, Rise = 520;
-        foreach (var s in new[] { -1f, 1f })
-        {
-            // (out is up: each half walked from its end inwards on the right, outwards on the left -- the way -x either side)
-            var arc = Enumerable.Range(0, 5).Select(k =>
-            {
-                var t = s > 0 ? k / 4f : 1 - k / 4f;
-                var xx = s * (Half - (Half - 340) * t);
-                return new Vector3(xx, foot + 40 + Rise * MathF.Sin(t * MathF.PI * 0.45f), 0);
-            }).ToArray();
-            var pc = new (float O, float H)[] { (150, 0), (150, 420), (150, 420), (128, 440), (104, 426), (104, 426), (80, 380), (40, 364), (0, 364), (0, 364), (0, 0) };
-            Sweep(m, arc, Z, pc, k => k < 2 ? Ivory : k < 5 ? Gilt : k < 8 ? GiltDeep : IvoryShade);
-            var inner = s > 0 ? arc[^1] : arc[0];
-            SweepEnd(m, inner, Y, Z, new Vector3(-s, 0, 0), pc, Gilt);
-            // (the tympanum under the arc: ivory, fanned down to the cornice's top)
-            m.Light = Ivory.Light;
-            var hub = m.P(0, new Vector3(s * (Half + 340) / 2, foot + 20, 300));
-            var rim = arc.Select(p => m.P(0, new Vector3(p.X, p.Y, 300))).ToArray();
-            for (var k = 0; k + 1 < rim.Length; k++) m.In(new[] { hub, rim[k], rim[k + 1] }, IvoryShade.Colour, m.At(hub) + Z * 1000);
-        }
-        // the cartouche in the break: a gilt oval shield on a plinth, scrolls either side, a plume of leaves over it
-        var car = new Vector3(0, foot + 380, 250);
-        HotelKit.BevelBox(m, new Vector3(0, foot + 60, 250), new Vector3(420, 120, 300), 16, GiltDeep);
-        HotelKit.Lathe(m, car, Z, X * 0.78f, Y * 1.05f, new[] { (210f, 0f), (210f, 40f), (176f, 80f), (100f, 110f), (0f, 118f) }, 10, k => k == 1 ? GiltPale : Gilt);
-        HotelKit.Lathe(m, car + Z * 108, Z, X * 0.55f, Y * 0.75f, new[] { (150f, 0f), (110f, 20f), (0f, 28f) }, 8, _ => Velvet);
-        foreach (var s in new[] { -1f, 1f })
-            Tube(m, Curve(new[] { car + new Vector3(s * 150, -200, 40), car + new Vector3(s * 300, -120, 60), car + new Vector3(s * 290, 60, 60), car + new Vector3(s * 200, 40, 70) }, 2), i => 34 - i * 3f, 4, Gilt);
-        foreach (var (dx, tilt) in new[] { (-60f, -1f), (0f, 0f), (60f, 1f) })
-            Tube(m, Curve(new[] { car + new Vector3(dx * 0.5f, 200, 40), car + new Vector3(dx + tilt * 40, 330, 50), car + new Vector3(dx + tilt * 120, 420, 40) }, 2), i => 30 - i * 5f, 4, GiltPale);
+        GalleryBack(m);
 
         // the passage beyond the gap (the wall's 512 deep, the void past it), drawn only as far as it's seen through the gap: a ray from
         // the camera comes in going 1 west and 0.8 down for each 1 north, so past the wall's back it meets the passage's floor in a
