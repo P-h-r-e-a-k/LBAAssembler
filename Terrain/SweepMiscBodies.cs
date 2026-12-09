@@ -23,5 +23,9 @@ internal static class SweepMiscBodies
         yield return ("catamaran", () => Citadel.CitadelLba1Rooms.CatamaranBody(mushroom));
         // the Tralu bar's tankard (the mushroom's entity's body 47)
         yield return ("tankard", () => Citadel.TraluTankard.Build(mushroom));
+        // Celebration Island's ways to the statuettes (entity 380: the ladder, a stepping slab, the block, the lift, the ladder's top)
+        var prop = Header(30);   // (CitadelProps.HeaderBody: the body the props are made like)
+        foreach (var (look, i) in CelebrationProps.Looks.Select((l, i) => (l, i)))
+            yield return (new[] { "cel-ladder", "cel-step", "cel-pillar", "cel-lift", "cel-top" }[i], () => look.Build(prop));
     }
 }
