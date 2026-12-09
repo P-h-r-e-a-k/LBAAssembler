@@ -24,6 +24,7 @@ internal static class HalHints
         ($"{Stem(RaceTrackIsland.Otringal)}", "-", "HAL here. The Imperial Hotel has a pool with a diving board, and Lyra keeps score of the dives. Mind you can't swim. HAL!!"),
         ($"{Stem(RaceTrackIsland.Polar)}", "dinofly", "HAL here. An old friend of yours is out there in the snow. He'd like a word. HAL!!"),
         ($"{Stem(RaceTrackIsland.Palace)}", "dungeon", "HAL here. The palace goes deeper than the Emperor lets on. Find a way down under its rooms to the dungeon. HAL!!"),
+        ($"{Stem(RaceTrackIsland.Celebration)}", "ballroom", "HAL here. The plaque in the Dark Monk's temple told the races to fraternize. Somebody took it to heart: put your ear to the stones in there and you'll hear a waltz. HAL!!"),
         ("*", "postcards", "HAL here. There's a postcard hidden on every island the Cup visits. Find them all and someone will be very grateful. HAL!!"),
     }.DistinctBy(h => (h.Item1, h.Item2)).Select(h => $"hal {h.Item1} {h.Item2} {h.Item3}");   // (the storm's Citadel is Citadel's file)
 

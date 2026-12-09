@@ -115,6 +115,7 @@ internal static partial class BallroomRoom
         var scenes = HqrFile.Parse(File.ReadAllBytes(scenePath));
         if (Scene + 1 < scenes.Count && !scenes.IsEmpty(Scene + 1)) { log.Add($"The ballroom left out: scene {Scene} is already another part of the build's"); return log; }
         log.AddRange(BallroomProps.Install(gameDirectory));
+        log.Add(BallroomMusic.Install(gameDirectory) ? $"The ballroom's waltz: {BallroomMusic.MusicFile}" : $"The ballroom's waltz left out: {BallroomMusic.MusicFile} couldn't be written");
         var propEntity = BallroomProps.Entity(gameDirectory);
         var cast = BallroomDancers.Install(gameDirectory);
         log.AddRange(cast.Log);
@@ -289,6 +290,10 @@ internal static partial class BallroomRoom
     {
         var model = store.Load(Source).Clone();
         model.Island = CelebrationIsland;
+        // (its music the orchestra's waltz -- BallroomMusic, a file of the game folder's played by RACEMOD.CPP scene_music= -- in place of
+        // the temple's, and none of the temple's ambient sounds: no sample in any slot)
+        model.Music = -1;
+        foreach (var a in model.Ambient) { a.Sample = -1; a.Repeat = 0; }
         model.Actors.RemoveRange(1, model.Actors.Count - 1);
         model.Zones.Clear();
         model.TrackPoints.Clear();

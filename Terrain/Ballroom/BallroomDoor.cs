@@ -79,12 +79,16 @@ internal static class BallroomDoor
         {
             var up = SceneOps.AddTrackPoint(model, new SceneTrackPoint(MidX, TempleFloor, WallFace - BallroomProps.TempleStoneDepth / 2));
             var down = SceneOps.AddTrackPoint(model, new SceneTrackPoint(MidX, TempleFloor - SinkDepth, WallFace - BallroomProps.TempleStoneDepth / 2));
+            // (half way down: the grinding played again there, as long as the sinking)
+            var half = SceneOps.AddTrackPoint(model, new SceneTrackPoint(MidX, TempleFloor - SinkDepth / 2, WallFace - BallroomProps.TempleStoneDepth / 2));
             var passage = Citadel.CitadelProps.Actor(BallroomProps.TemplePassage, MidX, TempleFloor, WallCellZ * 512, 0);
             passage.Entity = propEntity; passage.Flags |= (1u << 13) | (1u << 19);
             passage.Life = new byte[] { 0 }; passage.Track = new byte[] { 0 };
             var passageIndex = SceneOps.AddActor(model, passage);
             var stone = Citadel.CitadelProps.Actor(BallroomProps.TempleStone, MidX, TempleFloor, WallFace - BallroomProps.TempleStoneDepth / 2, 0);
-            stone.Entity = propEntity; stone.Move = 3; stone.Flags |= 1u << 19;
+            // (a carrier: goto_point_3d moves a body only so -- GERETRAK.CPP: the retail command moved sprites alone -- and Twinsen standing
+            // on its top as it goes down goes with it)
+            stone.Entity = propEntity; stone.Move = 3; stone.Flags |= (1u << 14) | (1u << 19);
             stone.Life = new byte[] { 0 }; stone.Track = new byte[] { 0 };
             var stoneIndex = SceneOps.AddActor(model, stone);
             model.Zones.Add(new SceneZoneModel
@@ -131,11 +135,14 @@ void comportement_2()
 {{
 }}
 ");
-                scripts.SetText(stoneIndex, ScriptKind.Track, $"label(0);\nstop();\nlabel(1);\nspeed(260);\ngoto_point_3d({down});\nstop();\n");
+                scripts.SetText(stoneIndex, ScriptKind.Track, $"label(0);\nstop();\nlabel(1);\nspeed({SinkSpeed});\ngoto_point_3d({half});\nsample({StoneSample});\ngoto_point_3d({down});\nstop();\n");
             };
         });
         return log;
     }
-    // (the stone's grinding as it sinks: SAMPLES.HQR -- the game's heavy stone door)
-    public const int StoneSample = 144;
+    // (the stone's grinding as it sinks: SAMPLES.HQR's heavy slab sliding, 1.2 seconds, low -- the game's own for its sliding stone doors at
+    // that pace, scene 134's at speed 250 (the same sound as 349, Citadel's); 144, guessed at first, is a 0.3-second click)
+    public const int StoneSample = 552;
+    // (its pace down, units a second for a body -- GERETRAK.CPP TM_SPEED: SinkDepth in three seconds)
+    private const int SinkSpeed = 700;
 }

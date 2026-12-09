@@ -4084,7 +4084,11 @@ void DoAnim(U8 numobj) {
     // mettre a jour test a 0
 
     // Grosse Magouille Cage de la fin
-    if (Nyw < 0 AND !(APtObj->Flags & OBJ_ZBUFFER))
+    // (nor a body carried by its track below the floor -- a carrier's goto_point_3d, GERETRAK.CPP: the secret ballroom's stone in the
+    // Dark Monk's temple sinks into the floor, drawn under the bricks in front of it as anything below them is; LBA Assembler's
+    // Ballroom.BallroomDoor. No retail track puts a point under a floor)
+    if (Nyw < 0 AND !(APtObj->Flags & OBJ_ZBUFFER)
+            AND !(APtObj->Move == MOVE_TRACK AND (APtObj->Flags & OBJ_CARRIER) AND !(APtObj->Flags & SPRITE_3D)))
         Nyw = 0;
 
     // a mettre en commentaire ????

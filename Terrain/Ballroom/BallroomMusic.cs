@@ -1,0 +1,228 @@
+using System.IO;
+
+namespace LBAAssembler.Terrain.Ballroom;
+
+// The ballroom's music: a waltz of our own, played by the orchestra on the bandstand (the user, 2026-12-08: "NPCs from both planets dancing
+// around the room to the music with a partner"). D major, 150 beats a minute in three (BallroomRoom.BeatMs, BarMs -- the couples turn once
+// every two bars, the dancers' and musicians' animations go by the same bar), 32 bars played twice:
+//   - A (bars 1-16): the tune on the violins -- a rising arpeggio, a held top note, a falling answer -- over the waltz's "oom-pah-pah": the
+//     double bass plucked on each bar's first beat, the chord on the second and third (violas and second violins, short and light);
+//   - B (bars 17-24): to B minor and F sharp minor, the tune climbing, the harp's arpeggios rising under its ends;
+//   - A again (bars 25-32), its turn through G minor before home, a harp run up at the last bar.
+//   The second time round the flute doubles the tune an octave over the violins, and the chords swell a little.
+// Each part from a voice of its own: the strings a section (three voices a little apart, a sawtooth's harmonics rolled off, vibrato
+// coming in on held notes), the flute (a few harmonics, breath, vibrato), the harp and the plucked bass (harmonics dying away, the high ones
+// first). The whole in a hall: a reverb (four combs, two all-passes) run over the loop twice, so its tail at the end rings on into its start.
+// Written as a WAV of the game folder's (mono, 22,050 a second), the ballroom's music (RACEMOD.CPP scene_music=).
+internal static class BallroomMusic
+{
+    public const string MusicFile = "BALLROOM.WAV";
+    private const int Rate = 22050;
+    private const double Beat = BallroomRoom.BeatMs / 1000.0, Bar = 3 * Beat;
+    private const int Bars = 32, Rounds = 2;
+
+    private static double Hz(int midi) => 440.0 * Math.Pow(2, (midi - 69) / 12.0);
+
+    public static bool Install(string gameDirectory)
+    {
+        try
+        {
+            var music = Music();
+            var pcm = new byte[music.Length * 2];
+            for (var i = 0; i < music.Length; i++)
+            {
+                var v = (short)Math.Round(Math.Clamp(music[i], -1, 1) * 32000);
+                pcm[i * 2] = (byte)v;
+                pcm[i * 2 + 1] = (byte)(v >> 8);
+            }
+            using var f = File.Create(Path.Combine(gameDirectory, MusicFile));
+            using var w = new BinaryWriter(f);
+            w.Write("RIFF"u8); w.Write(36 + pcm.Length); w.Write("WAVE"u8);
+            w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
+            w.Write("data"u8); w.Write(pcm.Length); w.Write(pcm);
+            return true;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    // ---- the score: each bar's chord (its root and its tones) and the tune (a note's bar, beat, MIDI number, beats long; 0: a rest)
+    private sealed record Chord(int Root, int[] Tones);
+    private static readonly Chord D = new(38, new[] { 62, 66, 69 }), A7 = new(45, new[] { 61, 64, 67 }), G = new(43, new[] { 62, 67, 71 }),
+        Gm = new(43, new[] { 62, 67, 70 }), Bm = new(47, new[] { 62, 66, 71 }), Fsm = new(42, new[] { 61, 66, 69 }), DoverA = new(45, new[] { 62, 66, 69 });
+    private static readonly Chord[] Chords =
+    {
+        D, D, A7, A7, A7, A7, D, D,          // A: home, the dominant, home
+        D, D, G, G, D, A7, D, D,             // A: to the subdominant and back
+        Bm, Bm, Fsm, Fsm, G, G, A7, A7,      // B: the minor keys, the climb back
+        D, D, G, Gm, DoverA, A7, D, D,       // A: its turn through G minor, home
+    };
+    private static readonly (int Bar, int Beat, int Note, int Beats)[] Tune =
+    {
+        (0, 0, 74, 2), (0, 2, 78, 1), (1, 0, 81, 3), (2, 0, 79, 2), (2, 2, 76, 1), (3, 0, 73, 3),
+        (4, 0, 76, 2), (4, 2, 79, 1), (5, 0, 83, 2), (5, 2, 81, 1), (6, 0, 78, 3), (7, 0, 74, 2),
+        (8, 0, 74, 2), (8, 2, 78, 1), (9, 0, 81, 2), (9, 2, 86, 1), (10, 0, 86, 2), (10, 2, 83, 1), (11, 0, 79, 3),
+        (12, 0, 78, 2), (12, 2, 81, 1), (13, 0, 79, 2), (13, 2, 76, 1), (14, 0, 74, 3), (15, 0, 74, 2), (15, 2, 69, 1),
+        (16, 0, 71, 1), (16, 1, 74, 1), (16, 2, 78, 1), (17, 0, 83, 3), (18, 0, 81, 2), (18, 2, 78, 1), (19, 0, 73, 3),
+        (20, 0, 74, 1), (20, 1, 76, 1), (20, 2, 79, 1), (21, 0, 83, 2), (21, 2, 81, 1), (22, 0, 79, 2), (22, 2, 76, 1), (23, 0, 73, 2), (23, 2, 69, 1),
+        (24, 0, 74, 2), (24, 2, 78, 1), (25, 0, 81, 3), (26, 0, 83, 2), (26, 2, 86, 1), (27, 0, 82, 2), (27, 2, 79, 1),
+        (28, 0, 78, 2), (28, 2, 81, 1), (29, 0, 76, 2), (29, 2, 73, 1), (30, 0, 74, 3), (31, 0, 74, 1),
+    };
+
+    // ---- the voices: one cycle of each timbre, read at a note's pitch
+    private const int TableSize = 4096;
+    private static double[] Table(Func<int, double> harmonic, int count)
+    {
+        var t = new double[TableSize];
+        for (var k = 1; k <= count; k++)
+        {
+            var a = harmonic(k);
+            if (a == 0) continue;
+            for (var i = 0; i < TableSize; i++) t[i] += a * Math.Sin(2 * Math.PI * k * i / TableSize);
+        }
+        var peak = t.Max(Math.Abs);
+        for (var i = 0; i < TableSize; i++) t[i] /= peak;
+        return t;
+    }
+    private static double Read(double[] table, double phase)
+    {
+        var p = (phase - Math.Floor(phase)) * TableSize;
+        var i = (int)p;
+        var f = p - i;
+        return table[i] * (1 - f) + table[(i + 1) % TableSize] * f;
+    }
+
+    private static double[] Music()
+    {
+        var n = (int)(Rate * Bar * Bars * Rounds);
+        var mix = new double[n];
+        // (a sound into the mix from `at` seconds, `length` long, wrapped round to the start: its tail rings on across the seam)
+        void Put(double at, double length, double level, Func<double, double> voice)
+        {
+            var i0 = (int)(at * Rate);
+            var count = (int)(length * Rate);
+            for (var k = 0; k < count; k++) mix[(i0 + k) % n] += level * voice(k / (double)Rate);
+        }
+        // the strings: a sawtooth's harmonics rolled off (the body's warmth), a bump round the fourth (the bow's bite)
+        var strings = Table(k => 1.0 / k * Math.Exp(-0.16 * k) * (k == 4 || k == 5 ? 1.3 : 1), 18);
+        // the flute: mostly its fundamental, a little of the next two
+        var flute = Table(k => k switch { 1 => 1.0, 2 => 0.22, 3 => 0.09, 4 => 0.03, _ => 0 }, 4);
+        var rng = new Random(1995);
+
+        // A held string note: three voices a few cents apart (a section), vibrato coming in after the attack, a swell to the note's middle
+        double String(double t, double hz, double length, double attack, double release, double vib)
+        {
+            var depth = 0.0045 * vib * Math.Min(1, Math.Max(0, (t - 0.12) / 0.25));
+            var v = 0.0;
+            foreach (var (cents, rate) in new[] { (-6.0, 5.3), (0.0, 5.7), (7.0, 6.1) })
+            {
+                var f = hz * Math.Pow(2, cents / 1200);
+                var phase = f * t + f * depth * (1 - Math.Cos(2 * Math.PI * rate * t)) / (2 * Math.PI * rate);
+                v += Read(strings, phase);
+            }
+            var env = Math.Min(1, t / attack) * Math.Min(1, Math.Max(0, (length - t) / release));
+            return v / 3 * env * (0.85 + 0.15 * Math.Sin(Math.PI * Math.Min(1, t / length)));
+        }
+        // A plucked note (the bass's, the harp's): harmonics dying away, the high ones first
+        double Pluck(double t, double hz, double decay, int harmonics, double bright)
+        {
+            var v = 0.0;
+            for (var k = 1; k <= harmonics; k++)
+                v += Math.Pow(bright, k - 1) / k * Math.Sin(2 * Math.PI * hz * k * t) * Math.Exp(-t * decay * (1 + 0.6 * (k - 1)));
+            return v * Math.Min(1, t / 0.003);
+        }
+        // The flute: its tone, vibrato, a breath of noise at the start
+        double Flute(double t, double hz, double length)
+        {
+            var depth = 0.004 * Math.Min(1, Math.Max(0, (t - 0.15) / 0.3));
+            var phase = hz * t + hz * depth * (1 - Math.Cos(2 * Math.PI * 5.0 * t)) / (2 * Math.PI * 5.0);
+            var breath = (rng.NextDouble() * 2 - 1) * 0.12 * Math.Exp(-t * 14);
+            var env = Math.Min(1, t / 0.06) * Math.Min(1, Math.Max(0, (length - t) / 0.12));
+            return (Read(flute, phase) + breath) * env;
+        }
+
+        for (var round = 0; round < Rounds; round++)
+        {
+            var start = round * Bars * Bar;
+            var swell = round == 0 ? 1.0 : 1.15;
+            for (var b = 0; b < Bars; b++)
+            {
+                var at = start + b * Bar;
+                var chord = Chords[b];
+                // oom: the double bass plucked on the bar's first beat (its root, and an octave over it, softly)
+                var root = Hz(chord.Root);
+                Put(at, 1.6, 0.42, t => Pluck(t, root, 2.4, 5, 0.55) + 0.35 * Pluck(t, root * 2, 3.0, 3, 0.4));
+                // pah-pah: the chord, short and light, on beats two and three (violas and second violins)
+                foreach (var beat in new[] { 1, 2 })
+                    foreach (var m in chord.Tones)
+                    {
+                        var hz = Hz(m);
+                        Put(at + beat * Beat, Beat * 0.75, 0.085 * swell, t => String(t, hz, Beat * 0.75, 0.018, 0.12, 0.2));
+                    }
+                // the harp: a rising arpeggio under the B section's phrase ends and the last bar, in sixteenths across the bar
+                if (b is 19 or 23 or 31 || (b == 7 && round == 1))
+                {
+                    var tones = chord.Tones.Concat(chord.Tones.Select(m => m + 12)).Concat(chord.Tones.Select(m => m + 24)).OrderBy(m => m).ToArray();
+                    for (var s = 0; s < 12; s++)
+                    {
+                        var hz = Hz(tones[Math.Min(tones.Length - 1, s * tones.Length / 12)] - 12);
+                        Put(at + s * Bar / 12, 1.8, 0.16, t => Pluck(t, hz, 1.6, 6, 0.6));
+                    }
+                }
+            }
+            // the tune: the first violins (and, the second time round, the flute an octave over them)
+            foreach (var (bar, beat, note, beats) in Tune)
+            {
+                var hz = Hz(note);
+                var at = start + bar * Bar + beat * Beat;
+                var length = beats * Beat * 0.97;
+                Put(at, length + 0.05, 0.34, t => String(t, hz, length, beats > 1 ? 0.07 : 0.035, 0.09, beats > 1 ? 1 : 0.5));
+                if (round == 1) Put(at, length + 0.05, 0.13, t => Flute(t, hz * 2, length));
+            }
+        }
+
+        // ---- the hall: a reverb over the loop twice (the second pass kept: its tail at the end has rung on into its start)
+        int[] combs = { 557, 593, 641, 677 };
+        int[] passes = { 277, 211 };
+        var wet = new double[n];
+        var buffers = combs.Select(c => new double[c]).ToArray();
+        var lows = new double[combs.Length];
+        var apBuffers = passes.Select(p => new double[p]).ToArray();
+        var positions = new int[combs.Length];
+        var apPositions = new int[passes.Length];
+        for (var pass = 0; pass < 2; pass++)
+            for (var i = 0; i < n; i++)
+            {
+                var input = mix[i] * 0.3;
+                var sum = 0.0;
+                for (var c = 0; c < combs.Length; c++)
+                {
+                    var buf = buffers[c];
+                    var y = buf[positions[c]];
+                    lows[c] = y * 0.7 + lows[c] * 0.3;
+                    buf[positions[c]] = input + lows[c] * 0.8;
+                    positions[c] = (positions[c] + 1) % buf.Length;
+                    sum += y;
+                }
+                for (var a = 0; a < passes.Length; a++)
+                {
+                    var buf = apBuffers[a];
+                    var y = buf[apPositions[a]];
+                    buf[apPositions[a]] = sum + y * 0.5;
+                    apPositions[a] = (apPositions[a] + 1) % buf.Length;
+                    sum = y - sum;
+                }
+                if (pass == 1) wet[i] = sum;
+            }
+        var result = new double[n];
+        for (var i = 0; i < n; i++) result[i] = mix[i] * 0.85 + wet[i] * 0.32;
+        // (a gentle low pass over the whole -- the synthesis's edge off -- and the level brought to just under full)
+        // (warmed on the loop's last second first, so its start carries on from its end: no click at the seam)
+        var lp = 0.0;
+        for (var i = n - Rate; i < n; i++) lp += (result[i] - lp) * 0.55;
+        for (var i = 0; i < n; i++) { lp += (result[i] - lp) * 0.55; result[i] = lp; }
+        var peak = result.Max(Math.Abs);
+        for (var i = 0; i < n; i++) result[i] = Math.Tanh(result[i] / peak * 1.1) * 0.9;
+        return result;
+    }
+}

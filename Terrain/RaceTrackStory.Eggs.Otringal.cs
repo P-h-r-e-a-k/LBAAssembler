@@ -103,6 +103,8 @@ internal static partial class RaceTrackStory
         // (Island CX's secret arcade, its hall entered -- replayed from the Achievements page into the lift's car as it arrives; the user,
         // 2026-12-04)
         $"achieve=arcade scene {ArcadeRoom.Scene}",
+        // (Celebration Island's secret ballroom, its hall entered -- replayed from the Achievements page at its doors: Ballroom.BallroomRoom)
+        $"achieve=ballroom scene {Ballroom.BallroomRoom.Scene}",
     };
     // (the Hoverboard's slot: RaceTrackStory.CycleShop's HoverboardItem)
     private const int SkateParkBoardVar = 12;

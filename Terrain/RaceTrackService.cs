@@ -573,6 +573,9 @@ internal static class RaceTrackService
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Wannies.IleFile)) made.AddRange(LBAAssembler.Terrain.SkatePark.ParkIsland.Install(gameDirectory));
             // (the Francos' underground farm off their tunnels: its ant parlour, its grow room, its clockwork hens -- FrancoFarm.FarmRoom)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Knartas.IleFile)) made.AddRange(LBAAssembler.Terrain.FrancoFarm.FarmRoom.Install(gameDirectory));
+            // (Celebration Island's secret ballroom under the Dark Monk's temple, its sinking stone, its orchestra and its dancing couples of
+            // both planets: Ballroom.BallroomRoom)
+            if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Celebration.IleFile)) made.AddRange(LBAAssembler.Terrain.Ballroom.BallroomRoom.Install(gameDirectory));
             if (islands.Contains(RaceTrackIsland.Sendell)) { progress?.Report(new((setup - 0.3) / whole, "Sendell's Well: making the island")); made.AddRange(SendellWell.Install(gameDirectory)); }
             else SendellWell.Remove(gameDirectory);
             if (islands.Contains(RaceTrackIsland.Palace))

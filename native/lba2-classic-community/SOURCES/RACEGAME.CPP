@@ -3299,6 +3299,9 @@ static const T_RG_ACH s_ach[] = {
     // (Island CX's secret arcade, its hall (scene 401, LBA Assembler's ArcadeRoom) entered -- RaceTrackStory achieve=arcade; the user,
     // 2026-12-04, "add the arcade location to the achievements so it can be triggered to be viewed in game")
     {"arcade", "Island CX", "Secret arcade"},   // (a title the page has room for: a longer one ran into its scrollbar)
+    // (Celebration Island's secret ballroom under the Dark Monk's temple, its hall entered -- LBA Assembler Ballroom.BallroomRoom,
+    // RaceTrackStory achieve=ballroom)
+    {"ballroom", "Celebration", "Secret ballroom"},
     {"postcards", "Anywhere", "Found every postcard"},
 };
 #define RG_ACH_N ((int)(sizeof(s_ach) / sizeof(s_ach[0])))
@@ -3407,6 +3410,8 @@ static const T_RG_REPLAY s_replays[] = {
     // (Island CX's secret arcade: the scene's own start, Twinsen in the lift's car as it arrives -- its doors open and he walks out into
     // the hall, the cabinets before him)
     {"arcade", 401, 0, 0, {{0, 0}}},
+    // (the ballroom: the scene's own start, Twinsen in at its doors from the passage, the orchestra playing and the couples dancing)
+    {"ballroom", 405, 0, 0, {{0, 0}}},
 };
 static const T_RG_REPLAY *ReplayOf(int k) {
     for (size_t i = 0; i < sizeof(s_replays) / sizeof(s_replays[0]); i++) if (!strcmp(s_replays[i].Id, s_ach[k].Id)) return &s_replays[i];
