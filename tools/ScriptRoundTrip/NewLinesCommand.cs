@@ -167,6 +167,13 @@ internal static class NewLinesCommand
     {
         ["Lyra"] = "Female sup in the flying saucer", ["Race marshal"] = "Female sup in the flying saucer", ["Priest"] = "Sup priest", ["Brune sisters"] = "Mrs Brune", ["Moon bowler"] = "Quetch bowl player", ["Mechanic"] = "Mechanic owl",
         ["Rabbibunny skeleton"] = "Rabbibunny in shop on Desert Island",
+        // (Celebration's secret ballroom, scene 405: its people wear new bodies, so each takes a retail voice of their own race)
+        ["The ballroom: a Franco in tails and top hat"] = "The old franco", ["The ballroom: a Grobo in tails"] = "Grobo in the hotel on Desert Island",
+        ["The ballroom: a Mosquibee in tails"] = "Mosquibee guy with beard", ["The ballroom: a Quetch in tails"] = "A quetch",
+        ["The ballroom: a Sup in tails"] = "Sup sailor with glass of drink", ["The ballroom: a Wannie grandmother in wine"] = "Wannie grandma with plate with piece of tart",
+        ["The ballroom: a violinist, a Quetch"] = "Quetch, in love with the pharmacist", ["The ballroom: an old Sup lady in plum"] = "Old sup lady in Imperial Hotel",
+        ["The ballroom: the conductor, a Sup"] = "Sup in space suit", ["The ballroom: the master of ceremonies, a Sup"] = "Sup #1 in the shop",
+        ["The ballroom: the waiter, a Franco"] = "Glass-cleaning franco",
     };
     // ... and why that one
     private static readonly Dictionary<string, string> VoiceWhy = new()
@@ -178,6 +185,17 @@ internal static class NewLinesCommand
         ["Moon bowler"] = "one of the Desert's bowlers, as the moon's bowler is one (in a space suit)",
         ["Mechanic"] = "the retail game's only mechanic line; a short one",
         ["Rabbibunny skeleton"] = "the Temple of Bú's skeletons (the remodel, 2026-11-28) are rabbibunnies' bones, on the Desert: the Desert shop's rabbibunny",
+        ["The ballroom: a Franco in tails and top hat"] = "a Franco gentleman: the retail game's old Franco",
+        ["The ballroom: a Grobo in tails"] = "a Grobo guest: the Desert hotel's Grobo",
+        ["The ballroom: a Mosquibee in tails"] = "a Mosquibee gentleman: the bearded Mosquibee",
+        ["The ballroom: a Quetch in tails"] = "a Quetch gentleman: the retail game's plain Quetch",
+        ["The ballroom: a Sup in tails"] = "a Sup at a party: the Sup sailor with a glass in his hand",
+        ["The ballroom: a Wannie grandmother in wine"] = "a Wannie grandmother: the Wannie grandma with the tart",
+        ["The ballroom: a violinist, a Quetch"] = "a Quetch musician, another voice than the Quetch dancer's: the Quetch in love with the pharmacist",
+        ["The ballroom: an old Sup lady in plum"] = "an old Sup lady: the Imperial Hotel's old Sup lady",
+        ["The ballroom: the conductor, a Sup"] = "a Sup, another voice than the other ballroom Sups': the Sup in the space suit",
+        ["The ballroom: the master of ceremonies, a Sup"] = "a Sup with plenty to say: the first Sup in the shop",
+        ["The ballroom: the waiter, a Franco"] = "a Franco who serves drinks: the glass-cleaning Franco",
     };
 
     // ---- lines no script names a speaker for (the race mode says them from its race files: gates, hints, chases; radios; voices off) or
