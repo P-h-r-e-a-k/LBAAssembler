@@ -247,52 +247,15 @@ void comportement_1()
     }
 
     // The back of the frame: a body into BODY.HQR (once: an entity 16 body CoverGeneric that is this already stays) and entity 16's body
-    // CoverGeneric in RESS.HQR's entity table. In the island's palette (Otringal's, the palace's), drawn as it is (unlit), its own frame:
+    // CoverGeneric in RESS.HQR's entity table. In the island's palette (Otringal's, the palace's), lit, its own frame:
     // x across its thickness, y up from the floor (its foot FootOver less CoverOver over it), z along the wall -- the actor turned 0.
     private static string InstallCover(string gameDirectory)
     {
-        var palette = IslandMapRenderer.LoadPaletteEntry(gameDirectory, PalaceIsland.PaletteEntry);
-        var matched = new Dictionary<(float, float, float), int>();
-        int Colour((float R, float G, float B) c) => BrickBuilding.Nearest(palette, c, matched);
-        int wood = Colour((88, 62, 38)), dark = Colour((58, 40, 24)), linen = Colour((150, 132, 104)), edge = Colour((120, 90, 46));
-        var pts = new List<Vector3>();
-        var faces = new List<Face>();
-        // (a box, each face wound so that the plain cross product looks out of it, as the decors' are; `side` its four sides' colour)
-        void Box(Vector3 lo, Vector3 hi, int front, int side)
-        {
-            var c = new[]
-            {
-                new Vector3(lo.X, lo.Y, lo.Z), new Vector3(hi.X, lo.Y, lo.Z), new Vector3(hi.X, lo.Y, hi.Z), new Vector3(lo.X, lo.Y, hi.Z),
-                new Vector3(lo.X, hi.Y, lo.Z), new Vector3(hi.X, hi.Y, lo.Z), new Vector3(hi.X, hi.Y, hi.Z), new Vector3(lo.X, hi.Y, hi.Z),
-            };
-            var middle = (lo + hi) / 2;
-            void Quad(int a, int b, int d, int e, int colour)
-            {
-                var first = pts.Count;
-                var q = new[] { c[a], c[b], c[d], c[e] };
-                var ids = new[] { 0, 1, 2, 3 };
-                var n = Vector3.Cross(q[1] - q[0], q[2] - q[0]);
-                if (Vector3.Dot(n, (q[0] + q[2]) / 2 - middle) < 0) Array.Reverse(ids);
-                pts.AddRange(ids.Select(i => q[i]));
-                faces.Add(new Face(new[] { first, first + 1, first + 2, first + 3 }, colour, Material: 0));
-            }
-            Quad(0, 3, 7, 4, front); Quad(1, 2, 6, 5, front);       // (the faces across x: the back the room sees, and the one to the wall)
-            Quad(0, 1, 5, 4, side); Quad(3, 2, 6, 7, side);         // (its ends along z)
-            Quad(4, 5, 6, 7, side); Quad(0, 1, 2, 3, side);         // (its top and foot)
-        }
+        // (the model: RaceTrackStory.Eggs.Palace.Cover -- lit)
+        var body = CoverBody();
+        var bytes = body.Write();
         float t = (float)(CoverThick / 2), w = (float)(PalaceWanted.PictureWide / 2 + CoverOver);
-        float y0 = (float)(PalaceWanted.FootOver - CoverOver), y1 = (float)(PalaceWanted.FootOver + PalaceWanted.PictureHigh + CoverOver);
-        const float Rim = 90, Bar = 60;
-        // (the linen, a little back from the frame; the frame round it; the stretchers' cross, standing out of the linen)
-        Box(new Vector3(-t + 10, y0 + Rim, -w + Rim), new Vector3(t - 10, y1 - Rim, w - Rim), linen, linen);
-        Box(new Vector3(-t, y0, -w), new Vector3(t, y0 + Rim, w), wood, edge);
-        Box(new Vector3(-t, y1 - Rim, -w), new Vector3(t, y1, w), wood, edge);
-        Box(new Vector3(-t, y0 + Rim, -w), new Vector3(t, y1 - Rim, -w + Rim), wood, edge);
-        Box(new Vector3(-t, y0 + Rim, w - Rim), new Vector3(t, y1 - Rim, w), wood, edge);
-        float my = (y0 + y1) / 2;
-        Box(new Vector3(-t + 4, my - Bar / 2, -w + Rim), new Vector3(t - 4, my + Bar / 2, w - Rim), dark, dark);
-        Box(new Vector3(-t + 4, y0 + Rim, -Bar / 2), new Vector3(t - 4, y1 - Rim, Bar / 2), dark, dark);
-        var bytes = RaceTrackPipes.Write(pts, faces, lit: false);
+        var y1 = (float)(PalaceWanted.FootOver + PalaceWanted.PictureHigh + CoverOver);
 
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
@@ -320,7 +283,7 @@ void comportement_1()
         if (at < 0 && (at = Lba2EntityTable.EndOf(table, CoverEntity)) < 0) throw new InvalidDataException($"Entity {CoverEntity}'s records have no end mark.");
         table = Lba2EntityTable.Splice(table, CoverEntity, at, gone, record);
         File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
-        return $"the ninth portrait's cover (the back of a frame): BODY.HQR {index}, entity {CoverEntity}'s body {CoverGeneric} ({faces.Count} faces)";
+        return $"the ninth portrait's cover (the back of a frame): BODY.HQR {index}, entity {CoverEntity}'s body {CoverGeneric} ({body.Faces.Count} faces)";
     }
 
     // The final's crowd (`s`, `model`, `at`, `here`: ApplyFinal's): Mrs. Brune and her four sisters, by the crowd, while EggSisters is 1 --

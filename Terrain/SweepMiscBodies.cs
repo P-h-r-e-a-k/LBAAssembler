@@ -41,5 +41,7 @@ internal static class SweepMiscBodies
         yield return ("signal-danger", () => RaceTrackSignals.Build(true));
         // the Temple of Bu's short row of lane lights (entity 374's body 13; the long row is the same eight times)
         yield return ("lanelights", () => TempleRemodelProps.Props.First(p => p.Name == "a short row of lane lights").Build(prop));
+        // the ninth portrait's cover in the Emperor's palace's dungeon (entity 16's body 97; pal=31)
+        yield return ("cover", () => RaceTrackStory.CoverBody());
     }
 }
