@@ -77,6 +77,8 @@ internal static partial class CitadelProps
     {
         var m = new CarMesh("a candle's flame", new[] { -1 });
         CandleFlame(m, new Vector3(0, 2, 0), tall, 44 * 96 / tall, lean, sway, turn);
+        // (as wide and deep as the old flame of its pair: Flame, then Flame2)
+        FitInto(m, x: turn == 0 ? (-22, 22) : (-19, 26), z: (-22, 22));
         return m.ToBody(header);
     }
     // (a candle's flame on a wick at `wick`: the tomb's candlesticks' too)
@@ -148,6 +150,8 @@ internal static partial class CitadelProps
         }[phase];
         foreach (var (x, y, z, tall, wide, leanX, turn) in licks)
             Tongue(m, new Vector3(x, y, z) * scale, tall * scale, wide * scale, new Vector3(leanX, 0, 0) * scale, 0, turn, 5, LickLayers);
+        // (in the old fire's extent exactly -- Fire, then Fire2; the big ones three times it but for their foot)
+        FitInto(m, x: phase == 0 ? (-255 * scale, 231 * scale) : (-227 * scale, 239 * scale), y: (-6, (phase == 0 ? 620 : 540) * scale), z: (-155 * scale, 175 * scale));
         return m.ToBody(header);
     }
 }

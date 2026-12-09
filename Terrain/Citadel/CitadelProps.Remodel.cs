@@ -109,6 +109,23 @@ internal static partial class CitadelProps
         if (top is { } t) HotelKit.Face(m, t, Vector3.UnitY, Corner(0, 0), Corner(1, 0), Corner(2, 0), Corner(3, 0));
     }
 
+    // The body's points moved and scaled along each axis given so that its extent there is exactly `to` (min, max): a remodelled body
+    // kept in the old body's extent. Where the entity's table gives a body no box the engine makes one from the body's extent (FICHE.CPP
+    // InitBodyZV: a square, half the mean of its x and z sizes, as high as the body) -- so the box stays what it was
+    private static void FitInto(CarMesh m, (float Min, float Max)? x = null, (float Min, float Max)? y = null, (float Min, float Max)? z = null)
+    {
+        var pts = Enumerable.Range(0, m.Count).Select(m.At).ToArray();
+        Func<float, float> Map(Func<Vector3, float> of, (float Min, float Max)? to)
+        {
+            if (to is not { } t) return v => v;
+            float lo = pts.Min(of), hi = pts.Max(of);
+            if (hi - lo < 0.001f) return v => v;
+            return v => v <= lo ? t.Min : v >= hi ? t.Max : t.Min + (v - lo) * (t.Max - t.Min) / (hi - lo);
+        }
+        var (fx, fy, fz) = (Map(p => p.X, x), Map(p => p.Y, y), Map(p => p.Z, z));
+        m.MoveFrom(0, v => new Vector3(fx(v.X), fy(v.Y), fz(v.Z)));
+    }
+
     // a number from a place, the same every build: 0 to 1
     private static float Scatter(int a, int b, int seed = 0)
     {

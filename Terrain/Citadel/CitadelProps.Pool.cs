@@ -86,6 +86,7 @@ internal static partial class CitadelProps
         }
         foreach (var y in new[] { -120f, -260f, -400f })
             HotelKit.BevelBox(m, new Vector3(0, y, Out), new Vector3(2 * Half, 24, 110), 7, new Finish(LadderStep - 2, 0.9f), new Finish(LadderStep, 0.9f));
+        FitInto(m, x: (-247, 247), y: (-500, 657), z: (-177, 205));
         return m.ToBody(header);
     }
 

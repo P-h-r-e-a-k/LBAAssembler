@@ -44,6 +44,7 @@ internal static partial class CitadelProps
         HotelKit.BevelBox(m, Shift + new Vector3(0, top + 7, -20), new Vector3(62, 14, 54), 5, BrassF);
         foreach (var s in new[] { 1, -1 })
             HotelKit.Face(m, FoldWhite, Vector3.UnitY, Shift + new Vector3(s * 8, top + 2, 118), Shift + new Vector3(s * 96, top + 2, 118), Shift + new Vector3(s * 30, top + 6, 52));
+        FitInto(m, x: (-190, 190), z: (-150, 155));
         return m.ToBody(header);
     }
 
@@ -65,6 +66,7 @@ internal static partial class CitadelProps
         Tube(m, cap.Select(v => Shift + v).ToArray(), 44, gown, 7, radius: i => new[] { 44f, 36f, 22f, 9f }[i]);
         Tube(m, new[] { Shift + new Vector3(-134, top + 46, -10), Shift + new Vector3(-108, top + 44, -7) }, 49, stripe, 7);
         HotelKit.Orb(m, Shift + new Vector3(170, top + 26, 35), 28, FoldWhite, 6, 4);
+        FitInto(m, x: (-190, 190), z: (-150, 155));
         return m.ToBody(header);
     }
 
@@ -87,6 +89,7 @@ internal static partial class CitadelProps
         var roll = Shift + new Vector3(60, top, 0);
         HotelKit.Turned(m, roll, new[] { (48f, 0f), (50f, 13f), (48f, 26f), (48f, 26f), (22f, 26f), (22f, 26f), (22f, 6f) }, 9, belt);
         HotelKit.BevelBox(m, roll + new Vector3(57, 13, 0), new Vector3(16, 26, 34), 4, BrassF);
+        FitInto(m, x: (-190, 190), z: (-150, 155));
         return m.ToBody(header);
     }
 

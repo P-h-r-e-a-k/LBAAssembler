@@ -70,6 +70,7 @@ internal static partial class CitadelProps
             // (the plate's two screws)
             foreach (var y in new[] { -52f, 62f }) HotelKit.Orb(m, new Vector3(0, y, 16), 8, BrassF, 5, 2, 0.5f);
         });
+        FitInto(m, x: (0, 123));
         return m.ToBody(header);
     }
 
@@ -126,6 +127,7 @@ internal static partial class CitadelProps
         Tube(m, new[] { new Vector3(-52, H(128), 18), new Vector3(-30, H(134), 34), new Vector3(-4, H(132), 28), new Vector3(8, H(136), 6), new Vector3(-10, H(132), -12) }, 8, PinkF, 5);
         Tube(m, new[] { new Vector3(18, H(130), -40), new Vector3(40, H(136), -24), new Vector3(52, H(132), 2), new Vector3(36, H(130), 22) }, 7, PinkF, 5);
         Tube(m, new[] { new Vector3(30, H(130), 44), new Vector3(50, H(142), 58), new Vector3(62, H(152), 68), new Vector3(72, H(144), 78), new Vector3(74, H(118), 80) }, 7, PinkF, 5);
+        FitInto(m, x: (-95, 95), z: (-91, 91));
         return m.ToBody(header);
     }
 
@@ -157,6 +159,7 @@ internal static partial class CitadelProps
             (104, 25), (80, 13), (62, 9), (0, 8),
         };
         HotelKit.Lathe(m, Vector3.Zero, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, dish, 14, k => k == 9 ? paint : k >= 13 ? well : glaze);
+        FitInto(m, x: (-140, 140), y: (0, 30), z: (-140, 140));
         return m.ToBody(header);
     }
 
@@ -208,6 +211,7 @@ internal static partial class CitadelProps
         Finish red = new(68, 0.6f);
         Stroke(0.66f, 0.86f, 0.84f, 0.02f, red); Stroke(0.66f, 0.86f, 0.93f, 0.02f, red);
         Stroke(0.66f, 0.69f, 0.86f, 0.07f, red); Stroke(0.83f, 0.86f, 0.86f, 0.07f, red);
+        FitInto(m, y: (6, 46));
         return m.ToBody(header);
     }
 
@@ -236,6 +240,7 @@ internal static partial class CitadelProps
         // the seat's board, its edge chamfered; the cushion over it
         HotelKit.BevelBox(m, new Vector3(0, under + Board / 2, 0), new Vector3(2 * Half, Board, 2 * Half), 10, OakWarmF);
         HotelKit.Cushion(m, new Vector3(0, Top - Pad / 2 - 2, 0), new Vector3(Half - 14, Pad / 2 + 2, Half - 14), 4, new Finish(66, 0.85f), 16, 6);
+        FitInto(m, x: (-150, 150), y: (0, 293), z: (-150, 150));
         return m.ToBody(header);
     }
 

@@ -371,20 +371,21 @@ internal static partial class CitadelProps
                 HotelKit.Turned(m, pad + Vector3.UnitY * 5, new[] { (44f, 0f), (44f, 8f), (62f, 10f), (62f, 20f), (0f, 20f) }, 6, rubber);
             }
         }
-        // the beam across the heads: yellow, black stripes down its front, the hoses along its top
+        // the beam across the heads: yellow, black stripes down its front, the hose along its back (under the old body's height)
         HotelKit.BevelBox(m, new Vector3(0, 1790, 0), new Vector3(1800, 80, 120), 12, yellow, yellowTop);
         for (var k = -3; k <= 3; k++)
         {
             var x = k * 230f;
             HotelKit.Face(m, rubber, Vector3.UnitZ, new Vector3(x - 70, 1754, 61), new Vector3(x - 10, 1754, 61), new Vector3(x + 70, 1818, 61), new Vector3(x + 10, 1818, 61));
         }
-        Tube(m, new[] { new Vector3(-820, 1700, -122), new Vector3(-820, 1826, -100), new Vector3(-700, 1842, -30), new Vector3(700, 1842, -30), new Vector3(820, 1826, -100), new Vector3(820, 1700, -122) }, 10, rubber, 5);
+        Tube(m, new[] { new Vector3(-820, 1700, -122), new Vector3(-820, 1790, -100), new Vector3(-700, 1802, -74), new Vector3(700, 1802, -74), new Vector3(820, 1790, -100), new Vector3(820, 1700, -122) }, 10, rubber, 5);
         // the power unit on the right post's outer side: its tank, its motor on top, the lever and the button
         HotelKit.BevelBox(m, new Vector3(930, 1010, 0), new Vector3(110, 300, 150), 14, steel, new Finish(53, 0.9f));
         HotelKit.Turned(m, new Vector3(930, 1160, 0), new[] { (0f, 0f), (46f, 0f), (46f, 110f), (34f, 124f), (0f, 128f) }, 8, dark);
         Tube(m, new[] { new Vector3(950, 960, 76), new Vector3(950, 990, 110), new Vector3(950, 1060, 132) }, 9, steel, 5);
         HotelKit.Orb(m, new Vector3(950, 1072, 136), 20, red, 6, 4);
         HotelKit.Orb(m, new Vector3(930, 1090, 76), 18, red, 6, 3, 0.6f);
+        FitInto(m, z: (-430, 430));
         return m.ToBody(header);
     }
     // (2026-12-09: a glove, not a row of blocks -- the hand a rounded pad, four fingers bent a little down to the floor at their tips

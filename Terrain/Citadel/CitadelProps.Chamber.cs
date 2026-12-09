@@ -56,6 +56,7 @@ internal static partial class CitadelProps
             }
         foreach (var end in new[] { strip[0], strip[^1] }) m.In(end, sign.Colour, m.At(end[1]) + Vector3.UnitZ * 1000 + (m.At(end[1]) - new Vector3(0, 60, 0)));
         HotelKit.Lathe(m, new Vector3(0, -60, Field - 8), Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY, new[] { (112f, 0f), (100f, 16f), (64f, 28f), (0f, 34f) }, 10, _ => sign);
+        FitInto(m, z: (0, 50));
         return m.ToBody(header);
     }
 
@@ -113,6 +114,8 @@ internal static partial class CitadelProps
             var x = -W + 60 + (2 * W - 120) * k / 4f;
             Tube(m, new[] { new Vector3(x, 0, Off(x, 0)), new Vector3(x, 22, 24), new Vector3(x, 28, 12), new Vector3(x, 18, 0), new Vector3(x, 0, 2) }, 1, cloth, 4, caps: false, radius: _ => 26);
         }
+        // (the old hanging was 836 wide and 36 deep; this one, with its rod and its ripples, a little narrower and deeper -- the two together the same)
+        FitInto(m, x: (-409, 409), y: (-1100, 28), z: (-14, 40));
         return m.ToBody(header);
     }
     public static Body BuildTapestryRed(byte[] header) => Tapestry(header, RedClothF, "a red tapestry");
@@ -443,6 +446,7 @@ internal static partial class CitadelProps
                 Facet(mid[k], mid[j], top);
             }
         }
+        FitInto(m, x: (lo.X, hi.X), y: (lo.Y, hi.Y), z: (lo.Z, hi.Z));
         return m.ToBody(header);
     }
     // (the extent of the boulder as it was first made: its rings' rolls, in their order)
@@ -712,6 +716,7 @@ internal static partial class CitadelProps
         Tube(m, new[] { new Vector3(tx - 96, tie + 8, 10), new Vector3(tx - 60, tie, 78), new Vector3(tx, tie - 8, 92), new Vector3(tx + 60, tie, 78), new Vector3(tx + 96, tie + 8, 10) }, 13, GiltF, 6);
         HotelKit.Orb(m, new Vector3(tx, tie - 10, 94), 20, GiltF, 6, 4);
         HotelKit.Turned(m, new Vector3(tx, tie - 124, 94), new[] { (0f, 0f), (22f, 8f), (15f, 60f), (20f, 76f), (8f, 100f), (0f, 104f) }, 6, GiltF);
+        FitInto(m, z: (5, 95));
         return m.ToBody(header);
     }
     public static Body BuildCurtainLeft(byte[] header) => BuildCurtain(header, -1, "a curtain tied to its left");

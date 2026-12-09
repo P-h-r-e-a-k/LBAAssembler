@@ -95,6 +95,12 @@ internal static partial class CitadelProps
             Tube(m, new[] { strandsTop + d0 * 30, top0 }, 18, wood, 6);
         }
         m.MoveFrom(0, At);
+        // (each tipping body in its old extent: the engine makes its box from it)
+        if (frame > 0)
+        {
+            var (x0, x1, y0, y1, z0, z1) = new[] { (-594, 172, -1, 1522, -277, 212), (-948, 141, 0, 1366, -355, 179), (-1277, 83, 0, 1086, -473, 165), (-1473, 25, 0, 801, -543, 149) }[frame - 1];
+            FitInto(m, x: (x0, x1), y: (y0, y1), z: (z0, z1));
+        }
         // (standing: two points no face uses, at the corners of a box round it and the floor before it, towards the room's door -- its box,
         // what a magic ball hits. Down, its own box)
         if (frame == 0)

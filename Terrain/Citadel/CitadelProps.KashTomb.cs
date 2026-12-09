@@ -207,6 +207,7 @@ internal static partial class CitadelProps
         Tube(m, new[] { new Vector3(0, waxTop, 0), new Vector3(2, waxTop + 14, 0) }, 4, new Finish(48, 0.3f), 3, caps: false);
         // the flame (the candle's own: CitadelProps.Flames, on the wick)
         CandleFlame(m, new Vector3(0, CandleStem + 30 + CandleWax + 8, 0), 110, 52, new Vector3(4, 0, 0), 2, 0.4f);
+        FitInto(m, x: (-150, 150), y: (0, 1306), z: (-143, 143));
         return m.ToBody(header);
     }
 }
