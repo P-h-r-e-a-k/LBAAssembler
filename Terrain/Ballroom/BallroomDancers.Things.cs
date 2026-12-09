@@ -3,10 +3,11 @@ using System.Numerics;
 namespace LBAAssembler.Terrain.Ballroom;
 
 // What the ballroom's people hold, modelled on their bones: the string players' violins, viola, cello and double bass with their bows, the
-// flute, the clarinet, the conductor's baton; a lady's fan, a glass of something sparkling, the waiter's tray of glasses, the master of
-// ceremonies' staff. Each is made where it is in the body's pose (its first keyframe's: a violin under the chin, a cello between the
-// knees) and bound to the bone it moves with -- the violin to the chest, the bow to the hand, the cello to the body as a whole -- so the
-// animation carries it. Round things are rings of points joined by quads (each lit across its curve), flat ones rounded at their edges.
+// flute, the clarinet, the conductor's baton, the gallery's French horns (and the risers their players stand on); a lady's fan, a glass of
+// something sparkling, the waiter's tray of glasses, the master of ceremonies' staff. Each is made where it is in the body's pose (its first
+// keyframe's: a violin under the chin, a cello between the knees) and bound to the bone it moves with -- the violin to the chest, the bow
+// to the hand, the cello to the body as a whole -- so the animation carries it. Round things are rings of points joined by quads (each lit
+// across its curve), flat ones rounded at their edges.
 internal static partial class BallroomDancers
 {
     // A maker of things in a posed body's space, bound to its bones: points given where the pose has them go to the bone's standing place
@@ -16,6 +17,8 @@ internal static partial class BallroomDancers
         private readonly Skeleton k;
         public readonly Skeleton.Posed S;
         public Maker(GridGirl.Edit e, Skeleton k, Skeleton.Posed s) { this.e = e; this.k = k; S = s; }
+        // (the same maker for another pose of the body: things placed as that pose has them)
+        public Maker At(Skeleton.Posed s) => new(e, k, s);
 
         // (an index handed out may move as more points go into its bone: Edit keeps the arrays it handed out up to date)
         public int[] Add(int bone, IEnumerable<Vector3> posed) => e.Add(bone, posed.Select(v => k.Standing(S, bone, v)).ToArray());
@@ -241,5 +244,183 @@ internal static partial class BallroomDancers
         var (a, u, x) = Axes(up, Vector3.UnitZ);
         m.Loft(bone, foot, a, x, u, new[] { (0f, 9f, 9f, Gold), (40f, 11f, 11f, Gold), (50f, 12f, 12f, Ebony), (height - 30, 13f, 13f, Ebony), (height - 20, 15f, 15f, Gold) }, 6);
         m.Sphere(bone, foot + a * (height + 14), 30, Gold + 3);
+    }
+
+    // ---- a French horn, as its player on the gallery holds it: brass tubing wound in a coil before the chest; the silver mouthpiece at
+    // the lips and the leadpipe down from it into the valves -- three rotary valves inside the coil on one side, their levers for that
+    // side's hand's fingers -- and the tubing out of the coil's side widening into the bell, flared, out to the other side, the other hand
+    // in it. (A horn's bell is to its player's right; on the gallery a music stand stands there, so these are held the other way round,
+    // the bell to the left.) Where it goes (posed): the mouthpiece's rim at the lips; the coil's middle, the way out of its front face and
+    // its radius; the side the bell goes out to; the bell's mouth's middle; where round the coil the bell's tubing leaves it (degrees:
+    // 0 its top, 90 the bell's side -- 150 for a bell held down by the hip, less for one raised: "bells up")
+    internal sealed record HornPlan(Vector3 Lips, Vector3 Centre, Vector3 Facing, Vector3 BellSide, float Radius, Vector3 BellMouth, float Exit = 150)
+    {
+        public Vector3 N => Vector3.Normalize(Facing);
+        public Vector3 Up { get { var u = Vector3.UnitY - N * N.Y; return u.LengthSquared() < 1e-4f ? Vector3.UnitZ : Vector3.Normalize(u); } }
+        // (across the coil, towards the bell's side; the valves are on the other)
+        public Vector3 R { get { var r = Vector3.Cross(Up, N); return Vector3.Dot(r, BellSide) < 0 ? -r : r; } }
+        public float Tube => MathF.Max(7, Radius * 0.12f);
+        // (a place round the coil: 0 degrees its top, 90 the bell's side; `outward` along its facing)
+        public Vector3 Round(float deg, float rad, float outward = 0)
+        {
+            var a = deg * MathF.PI / 180;
+            return Centre + (Up * MathF.Cos(a) + R * MathF.Sin(a)) * rad + N * outward;
+        }
+        public Vector3[] Valves => new[] { 0.32f, 0.06f, -0.2f }.Select(h => Centre - R * (Radius * 0.48f) + Up * (Radius * h) + N * (Tube * 0.3f)).ToArray();
+        public Vector3 LeverTip(Vector3 valve) => valve - R * (Radius * 0.4f) + Up * (Radius * 0.12f) + N * (Tube * 1.9f);
+        // (where the fingers go: on the levers' tips)
+        public Vector3 Levers => Valves.Select(LeverTip).Aggregate(Vector3.Zero, (a, b) => a + b) / 3 + N * Tube;
+        public Vector3 BellAxis => Vector3.Normalize(BellMouth - Round(Exit, Radius * 0.9f));
+        public float BellRadius => Radius * 0.92f;
+        public Vector3 FlareFrom => BellMouth - BellAxis * (Radius * 0.74f);
+        // (where the other hand goes: in the bell's throat, against its lower side)
+        public Vector3 InBell
+        {
+            get
+            {
+                var down = Vector3.UnitY - BellAxis * BellAxis.Y;
+                down = down.LengthSquared() < 1e-4f ? Vector3.Zero : -Vector3.Normalize(down);
+                return FlareFrom + BellAxis * (Radius * 0.5f) + down * (BellRadius * 0.25f);
+            }
+        }
+    }
+
+    internal static void FrenchHorn(Maker m, int bone, HornPlan h)
+    {
+        var n = h.N; var up = h.Up; var aside = -h.R;   // (towards the valves' side)
+        var radius = h.Radius;
+        var tube = h.Tube;
+
+        // the coil: two wraps of tubing side by side, the inner one a little smaller and in front
+        foreach (var (rad, off) in new[] { (radius, -tube * 1.05f), (radius * 0.84f, tube * 1.05f) })
+            Pipe(m, bone, Enumerable.Range(0, 16).Select(j => h.Round(j * 22.5f, rad, off)).ToList(), Enumerable.Repeat(tube, 16).ToList(), Brass, 5, closed: true, start: n);
+
+        // the valves: three rotary casings in a column inside the coil on the valves' side, their axes through the coil, their caps lighter;
+        // a lever from each, out to that side and a little up, for the fingers
+        var valves = h.Valves;
+        foreach (var v in valves)
+        {
+            m.Loft(bone, v - n * (tube * 1.6f), n, up, aside, new[] { (0f, tube * 1.3f, tube * 1.3f, Brass), (tube * 2.6f, tube * 1.3f, tube * 1.3f, Brass), (tube * 3.1f, tube * 1.05f, tube * 1.05f, Gold) }, 6);
+            m.Stick(bone, v + n * (tube * 1.6f), h.LeverTip(v), MathF.Max(2.5f, tube * 0.3f), Gold, up);
+        }
+        // (the valves joined to the coil: from the lowest down into the coil's side, from the top one out into the inner wrap)
+        Pipe(m, bone, Bend(valves[2] - up * (tube * 1.3f), valves[2] - up * (radius * 0.3f), h.Round(-120, radius, -tube * 1.05f), 4), Enumerable.Repeat(tube * 0.9f, 4).ToList(), Brass, 5);
+        Pipe(m, bone, Bend(valves[0] + aside * (tube * 1.2f), valves[0] + aside * (radius * 0.3f) + up * (radius * 0.2f), h.Round(-40, radius * 0.84f, tube * 1.05f), 4), Enumerable.Repeat(tube * 0.9f, 4).ToList(), Brass, 5);
+
+        // the mouthpiece at the lips, its cup and stem, and the leadpipe from it down into the top valve, bowing out to the valves' side
+        var into = valves[0] + up * (tube * 1.4f);
+        var dir = Vector3.Normalize(into - h.Lips);
+        var mouthLen = radius * 0.42f;
+        var (ma, mu, mx) = Axes(dir, up);
+        m.Loft(bone, h.Lips, ma, mx, mu, new[] { (0f, tube * 0.95f, tube * 0.95f, Silver), (mouthLen * 0.25f, tube * 0.7f, tube * 0.7f, Silver), (mouthLen * 0.55f, tube * 0.4f, tube * 0.4f, Silver), (mouthLen, tube * 0.5f, tube * 0.5f, Silver) }, 6);
+        var lead = Bend(h.Lips + dir * (mouthLen * 0.9f), Vector3.Lerp(h.Lips, into, 0.55f) + aside * (radius * 0.22f) + n * (tube * 1.5f), into, 6);
+        Pipe(m, bone, lead, Enumerable.Range(0, 6).Select(i => tube * (0.55f + 0.35f * i / 5f)).ToList(), Brass, 5);
+
+        // the bell: the tubing out of the coil a little past where it leaves, widening as it bends out round the coil towards the bell's
+        // mouth, then flaring
+        var throatFrom = h.Round(h.Exit + 15, radius, -tube * 1.05f);
+        var flareFrom = h.FlareFrom;
+        var outward = throatFrom - h.Centre; outward = Vector3.Normalize(outward - n * Vector3.Dot(outward, n));
+        var throat = Bend(throatFrom, Vector3.Lerp(throatFrom, flareFrom, 0.5f) + outward * (radius * 0.25f), flareFrom, 5);
+        Pipe(m, bone, throat, Enumerable.Range(0, 5).Select(i => tube * (1f + 0.6f * i / 4f)).ToList(), Brass, 6);
+        var bell = h.BellRadius;
+        var flare = new (float T, float R)[] { (0, tube * 1.6f), (radius * 0.3f, tube * 2.3f), (radius * 0.52f, bell * 0.42f), (radius * 0.66f, bell * 0.7f), (radius * 0.74f, bell) };
+        Flare(m, bone, flareFrom, h.BellAxis, up, flare, Brass, BrassShade, 10);
+    }
+
+    // A low walnut riser under a player's feet, for a short one to be seen over a balustrade: a box from `low` to `high` (posed corners;
+    // its top at high's y), its top's edges bevelled -- its sides and top lit as they face. (No bottom: it stands on the floor)
+    internal static void Riser(Maker m, int bone, Vector3 low, Vector3 high, float bevel)
+    {
+        Vector3[] Ring(float y, float inset) => new[]
+        {
+            new Vector3(low.X + inset, y, low.Z + inset), new Vector3(high.X - inset, y, low.Z + inset),
+            new Vector3(high.X - inset, y, high.Z - inset), new Vector3(low.X + inset, y, high.Z - inset),
+        };
+        var foot = m.Add(bone, Ring(low.Y, 0));
+        var edge = m.Add(bone, Ring(high.Y - bevel, 0));
+        var top = m.Add(bone, Ring(high.Y, bevel));
+        // (round from the north side's: -z, +x, +z, -x)
+        var sides = new[] { -Vector3.UnitZ, Vector3.UnitX, Vector3.UnitZ, -Vector3.UnitX };
+        for (var j = 0; j < 4; j++)
+        {
+            var j2 = (j + 1) % 4;
+            m.Face(new[] { foot[j], foot[j2], edge[j2], edge[j] }, RiserWood, sides[j], bone);
+            m.Face(new[] { edge[j], edge[j2], top[j2], top[j] }, RiserWood, sides[j] + Vector3.UnitY, bone);
+        }
+        m.Face(top, RiserWood, Vector3.UnitY, bone);
+    }
+
+    // A quadratic bend from a through b (its control point) to c: `count` points along it
+    private static List<Vector3> Bend(Vector3 a, Vector3 b, Vector3 c, int count) =>
+        Enumerable.Range(0, count).Select(i => { var t = i / (float)(count - 1); return (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c; }).ToList();
+
+    // A tube along a path (posed points), `round` round, each ring square to the path there (its radius `radii`'s), each ring's first point
+    // carried on from the last's so that the tube doesn't twist; `closed`: the last ring joined to the first (a coil); `start` the first
+    // ring's first point's way out
+    private static void Pipe(Maker m, int bone, List<Vector3> path, List<float> radii, int colour, int round, bool closed = false, Vector3? start = null)
+    {
+        var count = path.Count;
+        var rings = new List<(int[] Ids, Vector3[] P, Vector3 C)>();
+        var u = Vector3.Zero;
+        for (var i = 0; i < count; i++)
+        {
+            var along = closed ? path[(i + 1) % count] - path[(i + count - 1) % count]
+                : i == 0 ? path[1] - path[0] : i == count - 1 ? path[i] - path[i - 1] : path[i + 1] - path[i - 1];
+            along = Vector3.Normalize(along);
+            var want = i == 0 ? start ?? (MathF.Abs(along.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX) : u;
+            u = want - along * Vector3.Dot(want, along);
+            u = u.LengthSquared() < 1e-6f ? Vector3.Normalize(Vector3.Cross(along, Vector3.UnitX)) : Vector3.Normalize(u);
+            var v = Vector3.Cross(along, u);
+            var c = path[i];
+            var rad = radii[i];
+            var pts = Enumerable.Range(0, round).Select(j => c + (u * MathF.Cos(j * MathF.Tau / round) + v * MathF.Sin(j * MathF.Tau / round)) * rad).ToArray();
+            rings.Add((m.Add(bone, pts), pts, c));
+        }
+        for (var i = 0; i + 1 < count; i++) m.Tube(bone, rings[i].Ids, rings[i].P, rings[i + 1].Ids, rings[i + 1].P, rings[i].C, rings[i + 1].C, colour);
+        if (closed) m.Tube(bone, rings[^1].Ids, rings[^1].P, rings[0].Ids, rings[0].P, rings[^1].C, rings[0].C, colour);
+        else
+        {
+            // (an open end capped: a pipe's end into something else, or seen)
+            m.Cap(bone, rings[0].Ids, colour, path[0] - path[1]);
+            m.Cap(bone, rings[^1].Ids, colour, path[^1] - path[^2]);
+        }
+    }
+
+    // A bell's flare along `axis` from `from`: its sections (how far along, its radius) a ring each, the outside lit as a trumpet's is --
+    // facing out and back along the flare's slope -- the inside, a little within, darker and facing in and forward, the rim between them
+    private static void Flare(Maker m, int bone, Vector3 from, Vector3 axis, Vector3 up, (float T, float R)[] sections, int outside, int inside, int round)
+    {
+        axis = Vector3.Normalize(axis);
+        var u = up - axis * Vector3.Dot(up, axis);
+        u = Vector3.Normalize(u);
+        var v = Vector3.Cross(axis, u);
+        Vector3 At(float t, float rad, int j) => from + axis * t + (u * MathF.Cos(j * MathF.Tau / round) + v * MathF.Sin(j * MathF.Tau / round)) * rad;
+        var thick = MathF.Max(2.5f, sections[0].R * 0.25f);
+        var outer = sections.Select(s => m.Add(bone, Enumerable.Range(0, round).Select(j => At(s.T, s.R, j)))).ToList();
+        // (the inside from the flare's second section on: in its throat it can't be seen)
+        var inner = sections.Skip(1).Select(s => m.Add(bone, Enumerable.Range(0, round).Select(j => At(s.T - thick * 0.5f, MathF.Max(1, s.R - thick), j)))).ToList();
+        for (var i = 0; i + 1 < sections.Length; i++)
+        {
+            var dt = sections[i + 1].T - sections[i].T;
+            var dr = sections[i + 1].R - sections[i].R;
+            for (var j = 0; j < round; j++)
+            {
+                var j2 = (j + 1) % round;
+                var a = (j + 0.5f) * MathF.Tau / round;
+                var radial = u * MathF.Cos(a) + v * MathF.Sin(a);
+                var slope = Vector3.Normalize(radial * dt - axis * dr);
+                m.Face(new[] { outer[i][j], outer[i][j2], outer[i + 1][j2], outer[i + 1][j] }, outside, slope, bone);
+                if (i >= 1) m.Face(new[] { inner[i - 1][j2], inner[i - 1][j], inner[i][j], inner[i][j2] }, inside, -slope, bone);
+            }
+        }
+        // (the rim: from the outside's last ring round to the inside's, facing forward out of the bell)
+        for (var j = 0; j < round; j++)
+        {
+            var j2 = (j + 1) % round;
+            var a = (j + 0.5f) * MathF.Tau / round;
+            var radial = u * MathF.Cos(a) + v * MathF.Sin(a);
+            m.Face(new[] { outer[^1][j], outer[^1][j2], inner[^1][j2], inner[^1][j] }, outside, axis + radial * 0.3f, bone);
+        }
     }
 }

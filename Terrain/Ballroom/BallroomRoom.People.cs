@@ -8,8 +8,9 @@ namespace LBAAssembler.Terrain.Ballroom;
 // added by the room's install -- and the temple's stone's (Carving: Twinsen's, at the stone).
 internal static partial class BallroomRoom
 {
-    // (how near Twinsen is for Action to have a word; a dancer's, as they go by)
-    private const int TalkReach = 1300, DancerReach = 900, WaiterReach = 1900;
+    // (how near Twinsen is for Action to have a word; a dancer's, as they go by; a horn player's on the gallery, measured through the
+    // air -- he is GalleryFloorY - FloorY over the floor, so this reaches some 2,000 round under him)
+    private const int TalkReach = 1300, DancerReach = 900, WaiterReach = 1900, GalleryReach = 3600;
     // the engine's couples' file (RACEMOD.CPP BallroomFile)
     public const string DanceFile = "BALLROOM.TXT";
 
@@ -177,6 +178,17 @@ internal static partial class BallroomRoom
             texts[SceneOps.AddActor(model, Actor(p.Who, p.X, p.Y, p.Z, p.Beta))] = (Talk(lineOf((int)p.Line), reach), Stop);
             n++;
         }
+        // (the horn players on the gallery over the doors, their feet on its floor -- no bricks under them: they don't fall (Actor's flags);
+        // last, so anyone on the floor near Twinsen answers before them. The engine's distance(0) is 32,000 for an actor 1,500 or more over
+        // Twinsen, so theirs is measured through the air: distance_3d)
+        var horns = cast.Horns ?? Array.Empty<BallroomDancers.Dancer?>();
+        for (var k = 0; k < GallerySeats.Length && k < horns.Length; k++)
+        {
+            if (horns[k] is not { } h) continue;
+            var seat = GallerySeats[k];
+            texts[SceneOps.AddActor(model, Actor(h, seat.X, GalleryFloorY, seat.Z, seat.Beta))] = (Talk(lineOf((int)BallLine.Musician), GalleryReach, "distance_3d"), Stop);
+            n++;
+        }
         return n;
     }
 
@@ -195,11 +207,11 @@ internal static partial class BallroomRoom
     private const int TalkTurnVar = 1;
     internal static readonly string TalkTurn = $"void comportement_0()\n{{\n    set_var_cube({TalkTurnVar}, 0);\n}}\n";
 
-    private static string Talk(int line, int reach) => $@"void comportement_0()
+    private static string Talk(int line, int reach, string distance = "distance") => $@"void comportement_0()
 {{
     swif (1 == action())
     {{
-        if ({reach} > distance(0))
+        if ({reach} > {distance}(0))
         {{
             if (0 == var_cube({TalkTurnVar}))
             {{

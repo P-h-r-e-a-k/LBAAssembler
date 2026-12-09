@@ -13,7 +13,12 @@ namespace LBAAssembler.Terrain.Ballroom;
 //     the knees, the double bass standing by its player;
 //   - the flute held out to the right from the lips, the clarinet down from them, both hands on it, the body swaying with the bar;
 //   - the conductor beats three: down on one, out on two, up on three, the baton in his right hand, his left a little raised;
-//   - the harpist's hands pluck in turn, the pianist's play the keys before him.
+//   - the harpist's hands pluck in turn, the pianist's play the keys before him;
+//   - on the musicians' gallery (BallroomRoom.GallerySeats), the two horn players stand at the balustrade -- a Grobo of Twinsun and a Wannie
+//     of Zeelich -- each on a low riser, the horn's mouthpiece at the lips (the Grobo's trunk curled up out of its way), its coil high
+//     before the chest, the right hand's fingers on the valves' levers and the left hand in the bell, the bell raised, out to the left
+//     (clear of the music stand on their right) -- from the floor far below, over the balustrade, the horns are seen; the horn lifting a
+//     little on each bar's strong beat, a breath taken at the end of the two bars.
 // Sitting, their hips are on the chair's seat (SeatTop over the bandstand), thighs along it, feet on the boards -- or hanging, a short one's.
 internal static partial class BallroomDancers
 {
@@ -34,6 +39,20 @@ internal static partial class BallroomDancers
         new("the harpist, a Quetch", 172, Concert(), Drop: new[] { 21 }),
         new("the pianist, a Sphero", 42, Tails(noShirt: true) with { Swap = new[] { (130, Black) } }),
     };
+
+    // One for each of BallroomRoom.GallerySeats, in its order: the horn players (of the kinds the ball has fewest of on each world; the
+    // Grobo's pencil behind his ear put away)
+    public static readonly Who[] Horns =
+    {
+        new("a horn player, a Grobo", 99, Tails(barefoot: true) with { Hide = new[] { 33, 65 } }),
+        new("a horn player, a Wannie", 325, Tails(barefoot: true)),
+    };
+
+    // (the horn players stand -- at the gallery's balustrade -- whatever BallroomRoom.Stands says of the bandstand's seats)
+    private static bool Standing(BallroomRoom.Instrument what) => what == BallroomRoom.Instrument.Horn || BallroomRoom.Stands(what);
+    // (the tallest a horn player may stand over the gallery's floor, his riser and all: much over 1,296 and his head shows above the wall's
+    // top line on screen; the highest his riser goes)
+    private const float GalleryTallest = 1280, RiserHighest = 120;
 
     // Where the pianist's hands find the keys (over the bandstand's top, in front of the pianist's spot: the piano's to match) and the
     // harpist's the strings (in front of her, between her hands)
@@ -133,7 +152,7 @@ internal static partial class BallroomDancers
         var (p, r, _) = Source(source, who);
         var k = new Skeleton(p);
         var me = FrameOf(k, r);
-        var sits = !BallroomRoom.Stands(what);
+        var sits = !Standing(what);
         var basePose = sits ? Seated(k, r, me, BallroomRoom.SeatTop, who.Name.Contains("Wannie")) : Zero(k);
         var play = Plan(k, r, me, what, basePose);
         var keys = new List<List<(int Type, Vector3 Value)>>();
@@ -337,6 +356,73 @@ internal static partial class BallroomDancers
                 play.Right = (key, s) => new Vector3(-70 * sc, y - (key % 4 < 2 ? 30 : -30) * sc, z - (key % 2 == 1 ? 0 : 40) * sc);
                 play.PoleL = new Vector3(1, -0.5f, -0.2f); play.PoleR = new Vector3(-1, -0.5f, -0.2f);
                 play.Body = (key, bones) => Sway(key, bones, 3);
+                break;
+            }
+            case BallroomRoom.Instrument.Horn:
+            {
+                // the lips: a Grobo's under its trunk's root (the trunk curled up before its brow, out of the way), a snout's at its tip's
+                // underside
+                var trunk = TrunkOf(k, r);
+                Vector3 lips;
+                if (trunk.Length > 0)
+                {
+                    var root2 = sBase.Origin[trunk[0]];
+                    var below = k.PointsOf(r.Head).Select(i => k.PointAt(sBase, i)).Where(v => MathF.Abs(v.X) < 70 && v.Y < root2.Y - 60).ToList();
+                    lips = below.Count > 0 ? new Vector3(0, below.Average(v => v.Y), below.Max(v => v.Z) + 8) : mouth;
+                }
+                else
+                {
+                    var tip = headPts.Where(v => MathF.Abs(v.X) < 70).ToList();
+                    var most = tip.Count > 0 ? tip.Max(v => v.Z) : mouth.Z;
+                    var low = tip.Where(v => v.Z > most - 60).DefaultIfEmpty(mouth).MinBy(v => v.Y);
+                    lips = new Vector3(0, low.Y - 5, low.Z - 8);
+                }
+                // the coil high before the chest, a little to the left -- from the floor below, the gallery's music stand, before the player on
+                // his right, stands over his right side -- as near the body (and the face under the trunk) as clears it, even under a long
+                // snout: the balustrade before the player hides what is low or out towards it. Facing out a little to the left and up; the
+                // bell raised ("bells up"), its mouth up beside the coil on the left, forward a little. (Held the other way round from a
+                // horn's usual: the stand is on the player's right.) Big enough to read from the floor far below
+                var radius = Math.Clamp(me.Height * 0.1f, 70, 120);
+                var tube = MathF.Max(7, radius * 0.12f);
+                var cy = lips.Y - radius * 1.25f;
+                var cx = radius * 0.35f;
+                var body = new[] { r.Hips, r.Torso, r.Chest, r.Shoulders, r.Head }.Where(b => b >= 0).Distinct().SelectMany(k.PointsOf).Select(i => k.PointAt(sBase, i)).ToList();
+                float FrontAt(float y, float x, float half) => body.Where(v => MathF.Abs(v.Y - y) < half && MathF.Abs(v.X - x) < half * 1.1f).Select(v => v.Z).DefaultIfEmpty(front).Max();
+                var centre = new Vector3(cx, cy, MathF.Max(FrontAt(cy, cx, radius * 1.2f) + tube * 2 + 4, lips.Z - radius * 2.6f));
+                var held = new HornPlan(lips, centre, new Vector3(0.35f, 0.15f, 1), Vector3.UnitX, radius, centre, Exit: 95);
+                var horn = held with { BellMouth = centre + held.R * (radius * 1.3f) + held.Up * (radius * 0.95f) + held.N * (radius * 0.25f) };
+                // (stood on a riser, as high as keeps the head under the wall's top line on screen: the horn over the balustrade)
+                var riser = Math.Clamp(GalleryTallest - headHigh - 20, 0, RiserHighest);
+                var soles = Enumerable.Range(0, k.Bones).SelectMany(k.PointsOf).Select(i => k.PointAt(sBase, i)).Where(v => v.Y < 60 * sc).ToList();
+                var leversOn = On(head, horn.Levers); var bellOn = On(head, horn.InBell);
+                play.Right = (key, s) => leversOn(key, s);
+                play.Left = (key, s) => bellOn(key, s);
+                play.PoleR = new Vector3(-1, -0.8f, -0.2f); play.PoleL = new Vector3(1, -0.3f, -0.6f);
+                // (the trunk's tip up before the brow, a little to the right: clear of the horn and the bell, and no higher than the head --
+                // the riser has the rest)
+                var trunkTip = trunk.Length > 0 ? sBase.Origin[trunk[0]] + new Vector3(-radius * 0.8f, radius * 2.4f, -radius * 0.1f) : Vector3.Zero;
+                play.Body = (key, bones) =>
+                {
+                    // (the horn lifted on each bar's strong beat -- keys 0 and 6 -- and down through the bar; a breath at the two bars' end,
+                    // the chest up, held into the downbeat; a little sway with the bar)
+                    var lift = 4 * (1 + MathF.Cos(key * MathF.PI / 3)) / 2;
+                    var breath = key == 10 ? 0.6f : key == 11 ? 1f : key == 0 ? 0.4f : 0;
+                    var sway = MathF.Sin(key * MathF.PI / 6) * 2.5f;
+                    bones[r.Root] = (1, new Vector3(0, riser + 6 * sc * breath, 0));
+                    if (r.Torso != r.Hips && r.Torso != r.Head) Set(bones, r.Torso, new Vector3(-2.5f * breath, 0, sway));
+                    if (r.Chest >= 0 && r.Chest != r.Head && r.Chest != r.Torso) Set(bones, r.Chest, new Vector3(-1.5f * breath, 0, 0));
+                    if (r.Head != r.Hips && r.Head != r.Torso) Set(bones, r.Head, new Vector3(-lift, 0, -sway * 0.4f));
+                    if (trunk.Length > 0) Curl(k, bones, trunk, trunkTip + new Vector3(0, 20 * Swell(key), 15 * MathF.Sin(key * MathF.PI / 6)));
+                };
+                // (made where the body as it stands has it -- where the hands' places were worked out -- bound to the head, so it lifts with it;
+                // the riser under the soles, bound to the root that lifts the player onto it)
+                play.Things = (m, s0) =>
+                {
+                    FrenchHorn(m.At(sBase), head, horn);
+                    if (riser > 0 && soles.Count > 0)
+                        Riser(m.At(sBase), r.Root, new Vector3(soles.Min(v => v.X) - 50, -riser, soles.Min(v => v.Z) - 50),
+                            new Vector3(soles.Max(v => v.X) + 50, 0, soles.Max(v => v.Z) + 50), 14);
+                };
                 break;
             }
             case BallroomRoom.Instrument.Piano:

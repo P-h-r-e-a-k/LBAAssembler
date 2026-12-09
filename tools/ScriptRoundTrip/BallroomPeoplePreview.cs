@@ -121,6 +121,11 @@ internal static class BallroomPeoplePreview
                     var g = BallroomDancers.Guests[k];
                     all.Add(($"g{k}", () => BallroomDancers.MakeGuest(bodies, g).Body));
                 }
+                for (var k = 0; k < BallroomDancers.Horns.Length; k++)
+                {
+                    var who = BallroomDancers.Horns[k]; var seat = k;
+                    all.Add(($"h{k}", () => BallroomDancers.MakeMusician(bodies, who, LBAAssembler.Terrain.Ballroom.BallroomRoom.GallerySeats[seat].What).Body));
+                }
                 foreach (var (name, make) in all)
                 {
                     if (only.Count > 0 && !only.Contains(name)) continue;
@@ -137,16 +142,19 @@ internal static class BallroomPeoplePreview
             }
             case "pose":
             {
-                // ballpeople pose <game> <out> <scale> <m3|g5> [key...]: a musician or guest posed at its animation's keys
+                // ballpeople pose <game> <out> <scale> <m3|g5|h1> [key...]: a musician, guest or gallery horn player posed at its animation's keys
                 var outDir = args[3];
                 Directory.CreateDirectory(outDir);
                 var scale = float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture);
                 var name = args[5];
                 var keys = args.Skip(6).Select(int.Parse).ToList();
                 var n = int.Parse(name[1..]);
-                var (body, anim) = name[0] == 'm'
-                    ? BallroomDancers.MakeMusician(bodies, BallroomDancers.Band[n], LBAAssembler.Terrain.Ballroom.BallroomRoom.BandSeats[n].What)
-                    : BallroomDancers.MakeGuest(bodies, BallroomDancers.Guests[n]);
+                var (body, anim) = name[0] switch
+                {
+                    'm' => BallroomDancers.MakeMusician(bodies, BallroomDancers.Band[n], LBAAssembler.Terrain.Ballroom.BallroomRoom.BandSeats[n].What),
+                    'h' => BallroomDancers.MakeMusician(bodies, BallroomDancers.Horns[n], LBAAssembler.Terrain.Ballroom.BallroomRoom.GallerySeats[n].What),
+                    _ => BallroomDancers.MakeGuest(bodies, BallroomDancers.Guests[n]),
+                };
                 Console.WriteLine($"{name}: {Body.Read(body, 2).Vertices.Count} points, {anim.Keys.Count} keys, {anim.TotalMilliseconds} ms");
                 if (keys.Count == 0) keys.Add(0);
                 foreach (var key in keys)

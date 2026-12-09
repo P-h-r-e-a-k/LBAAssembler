@@ -22,13 +22,15 @@ internal static partial class BallroomDancers
     // ---- the colours (the interiors' palette's ramps; each a shadow, its top the lightest it is lit to)
     public const int Black = 48, ShirtWhite = 59, Ivory = 40, Pearl = 57, Rose = 71, Emerald = 132, Gold = 102, Lilac = 214, SkyBlue = 198,
         Crimson = 67, Teal = 148, Royal = 194, Silver = 54, Plum = 211, Wine = 65, Peach = 86, GoldTrim = 106, Satin = 49, Walnut = 82,
-        Brass = 101, Ebony = 225;
+        Brass = 101, Ebony = 225, BrassShade = 98,
+        // (the gallery's walnut, as its handrail's -- BallroomProps.Kit's -- for the horn players' risers)
+        RiserWood = 1 * 16 + 3;
 
     private static readonly Dictionary<int, int> Tops = new()
     {
         [Black] = 52, [Satin] = 53, [ShirtWhite] = 63, [Pearl] = 63, [Ivory] = 47, [Rose] = 79, [Emerald] = 141, [Gold] = 109, [Lilac] = 222,
         [SkyBlue] = 207, [Crimson] = 75, [Teal] = 157, [Royal] = 202, [Silver] = 61, [Plum] = 218, [Wine] = 72, [Peach] = 94, [Walnut] = 89,
-        [Brass] = 108, [Ebony] = 230, [Silk] = 56,
+        [Brass] = 108, [Ebony] = 230, [Silk] = 56, [BrassShade] = 104, [RiserWood] = 26,
     };
 
     // The body with each point's share of the light no more than its polygons' colours allow (each lit to its top at most: the ramp's

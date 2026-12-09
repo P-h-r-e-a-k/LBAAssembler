@@ -25,8 +25,8 @@ internal static partial class BallroomDancers
     // Someone placed: who, the line they answer with, where (units; y their feet's) and facing (0 south, 1024 east, 2048 north, 3072 west)
     public sealed record Person(Dancer Who, BallroomRoom.BallLine Line, int X, int Y, int Z, int Beta);
     // What Install made: its log, the couples, the musicians (one for each of BallroomRoom.BandSeats, in its order; null: none there), the
-    // people standing or sitting round the room
-    public sealed record Made(List<string> Log, Couple[] Couples, Dancer?[] Musicians, Person[] People);
+    // people standing or sitting round the room, the horn players (one for each of BallroomRoom.GallerySeats, in its order; null: none)
+    public sealed record Made(List<string> Log, Couple[] Couples, Dancer?[] Musicians, Person[] People, Dancer?[]? Horns = null);
 
     // ---- who is who -------------------------------------------------------------------------------------------------------------------
 
@@ -120,15 +120,15 @@ internal static partial class BallroomDancers
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var animPath = Path.Combine(gameDirectory, "ANIM.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
-        var none = new Made(log, Array.Empty<Couple>(), new Dancer?[BallroomRoom.BandSeats.Length], Array.Empty<Person>());
+        var none = new Made(log, Array.Empty<Couple>(), new Dancer?[BallroomRoom.BandSeats.Length], Array.Empty<Person>(), new Dancer?[BallroomRoom.GallerySeats.Length]);
         if (!File.Exists(bodyPath) || !File.Exists(animPath) || !File.Exists(ressPath)) { log.Add("WARNING: the ballroom's people: no BODY.HQR, ANIM.HQR or RESS.HQR -- none made"); return none; }
         var bodies = HqrArchive.Open(bodyPath);
         var made = new List<(string Name, byte[] Body, CharacterAnim Anim, short[] Box)>();
-        int Add(string name, byte[] body, CharacterAnim anim)
+        int Add(string name, byte[] body, CharacterAnim anim, float widest = 700)
         {
             var generic = made.Count;
             anim.Generic = generic;
-            made.Add((name, body, anim, BoxOf(body, anim.Keys.Count > 0 ? anim.Keys[0].Bones : null)));
+            made.Add((name, body, anim, BoxOf(body, anim.Keys.Count > 0 ? anim.Keys[0].Bones : null, widest)));
             return generic;
         }
         var couples = new List<(int Leader, int Follower, BallroomRoom.BallLine Line, CoupleHold Hold)>();
@@ -152,6 +152,21 @@ internal static partial class BallroomDancers
             {
                 var (body, anim) = MakeMusician(bodies, who, BallroomRoom.BandSeats[seat].What);
                 musicians[seat] = Add(who.Name, body, anim);
+            }
+            catch (InvalidDataException e) { log.Add($"WARNING: the ballroom's {who.Name} left out: {e.Message}"); }
+        }
+        // (the horn players' boxes kept within GalleryBoxReach of them: the gallery's rail, in front of them, is drawn after them only
+        // while their boxes stop short of it)
+        var gallery = BallroomRoom.GallerySeats;
+        var horns = new int?[gallery.Length];
+        for (var seat = 0; seat < Horns.Length && seat < horns.Length; seat++)
+        {
+            var who = Horns[seat];
+            try
+            {
+                var (body, anim) = MakeMusician(bodies, who, gallery[seat].What);
+                horns[seat] = Add(who.Name, body, anim, GalleryBoxReach);
+                log.Add($"  {who.Name} (BODY {who.Source}) on the gallery: {PalaceTorturers.Parts.Read(body).Points.Count} points, its box {string.Join(' ', made[^1].Box)}");
             }
             catch (InvalidDataException e) { log.Add($"WARNING: the ballroom's {who.Name} left out: {e.Message}"); }
         }
@@ -192,22 +207,27 @@ internal static partial class BallroomDancers
         var cast = new Made(log,
             couples.Select(c => new Couple(D(c.Leader), D(c.Follower), c.Line, c.Hold.Hold, c.Hold.TurnMs, c.Hold.Pace == 0)).ToArray(),
             musicians.Select(m => m is { } g ? D(g) : null).ToArray(),
-            people.Select(p => Place(D(p.Generic), p.Guest)).ToArray());
-        log.Insert(0, $"The ballroom's people: {couples.Count} couples, {musicians.Count(m => m is not null)} musicians, {people.Count} guests and staff -- entity {entity}, " +
+            people.Select(p => Place(D(p.Generic), p.Guest)).ToArray(),
+            horns.Select(m => m is { } g ? D(g) : null).ToArray());
+        log.Insert(0, $"The ballroom's people: {couples.Count} couples, {musicians.Count(m => m is not null)} musicians and {horns.Count(m => m is not null)} on the gallery, {people.Count} guests and staff -- entity {entity}, " +
                       $"BODY.HQR {firstBody}-{firstBody + made.Count - 1}, ANIM.HQR {firstAnim}-{firstAnim + made.Count - 1} ({made.Max(m => PalaceTorturers.Parts.Read(m.Body).Points.Count)} points at most)");
         return cast;
     }
 
+    // How far a horn player's box reaches round him at most (units): the engine draws the gallery's rail, in front of him, after him -- him
+    // behind it -- only while his box reaches no more than 650 in front of his place
+    public const int GalleryBoxReach = 640;
+
     // A body's box (the engine's ZV, as it reads it: X, Y and Z's least, then X, Y and Z's most): round the body as its animation's first
-    // key has it (sitting: up on the seat), square -- the engine doesn't turn it with the body
-    private static short[] BoxOf(byte[] body, List<(int Type, Vector3 Value)>? pose)
+    // key has it (sitting: up on the seat), square -- the engine doesn't turn it with the body -- and no wider than `widest` each way
+    private static short[] BoxOf(byte[] body, List<(int Type, Vector3 Value)>? pose, float widest = 700)
     {
         var parts = PalaceTorturers.Parts.Read(body);
         var k = new Skeleton(parts);
         var w = pose is null ? parts.World() : k.All(k.Pose(pose));
         short S(float v) => (short)Math.Clamp(MathF.Round(v), -32000, 32000);
         var half = MathF.Max(MathF.Max(-w.Min(v => v.X), w.Max(v => v.X)), MathF.Max(-w.Min(v => v.Z), w.Max(v => v.Z)));
-        half = Math.Clamp(half, 150, 700);
+        half = Math.Clamp(half, 150, widest);
         return new[] { S(-half), (short)0, S(-half), S(half), S(w.Max(v => v.Y) + 20), S(half) };
     }
 
