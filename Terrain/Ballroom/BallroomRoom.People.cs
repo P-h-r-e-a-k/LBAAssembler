@@ -133,14 +133,18 @@ internal static partial class BallroomRoom
     private static (int Couples, string File) AddDancers(SceneModel model, Dictionary<int, (string Life, string Track)> texts, BallroomDancers.Made cast, Func<int, int> lineOf)
     {
         var file = new System.Text.StringBuilder();
-        file.Append($"# The secret ballroom's couples (LBA Assembler, BallroomRoom): RACEMOD.CPP dance_line=, dance_couple=\n");
-        file.Append($"dance_line={Scene} {LineMiddle.X} {LineMiddle.Z} {LineHalfX} {LineHalfZ} {LineCorner} {LinePace} {TurnMs} {HoldReach} {FloorY}\n");
+        file.Append($"# The secret ballroom's couples (LBA Assembler, BallroomRoom): RACEDANCE.CPP dance_line=, dance_couple=\n");
+        file.Append($"dance_line={Scene} {LineMiddle.X} {LineMiddle.Z} {LineHalfX} {LineHalfZ} {LineCorner} {LinePace} {TurnMs} {HoldReach} {FloorY} {BeatMs}\n");
+        // (dance_couple=: its two actors, where along the line it starts -- thousandths of the way round, and as far through its turn -- its
+        // hold, how often it turns; a couple on a spot of its own: where)
         var n = 0;
+        var spots = 0;
         foreach (var c in cast.Couples)
         {
             var leader = AddDancer(model, texts, c.Leader, lineOf((int)c.Line));
             var follower = AddDancer(model, texts, c.Follower, lineOf((int)c.Line));
-            file.Append($"dance_couple={Scene} {leader} {follower} {n * 1000 / Math.Max(1, cast.Couples.Length)} {(c.Hold > 0 ? c.Hold : HoldReach)}\n");
+            var spot = c.Spot && spots < DanceSpots.Length ? $" {DanceSpots[spots].X} {DanceSpots[spots++].Z}" : "";
+            file.Append($"dance_couple={Scene} {leader} {follower} {n * 1000 / Math.Max(1, cast.Couples.Length)} {(c.Hold > 0 ? c.Hold : HoldReach)} {c.TurnMs}{spot}\n");
             n++;
         }
         return (n, file.ToString());

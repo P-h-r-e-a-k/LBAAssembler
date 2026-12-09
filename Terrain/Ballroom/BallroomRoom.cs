@@ -72,11 +72,16 @@ internal static partial class BallroomRoom
     // ---- the line of dance: the couples carried round the dance floor anticlockwise (as seen from above: down the west side, along the
     // south, up the east, back along the north) on a rounded oblong inside it -- its middle, its half-lengths (to the straight sides' lines),
     // its corners' radius, every couple's pace along it (units a second) and its turn (milliseconds a turn about its middle, clockwise:
-    // the waltz's natural turn, a turn every two bars)
+    // the waltz's natural turn, a turn every four bars -- a turn every two would want strides longer than the dancers' legs to keep their
+    // feet from sliding)
     public static readonly (int X, int Z) LineMiddle = (DanceFloor.MidX, DanceFloor.MidZ);
     // (the waltz's tempo: 150 beats a minute, three to a bar -- BallroomMusic plays it, the dancers' and musicians' animations go by it)
     public const int BeatMs = 400, BarMs = 3 * BeatMs;
-    public const int LineHalfX = 5600, LineHalfZ = 4200, LineCorner = 2400, LinePace = 420, TurnMs = 2 * BarMs;
+    public const int LineHalfX = 5600, LineHalfZ = 4200, LineCorner = 2400, LinePace = 420, TurnMs = 4 * BarMs;
+    // The spots inside the line of dance where a couple too short in the leg for the line's going (BallroomDancers.OnSpot) turns on its own,
+    // slowly -- a turn every eight bars -- as slower couples keep to a ballroom's middle: either side of the floor's compass star
+    public const int SpotTurnMs = 8 * BarMs;
+    public static readonly (int X, int Z)[] DanceSpots = { (LineMiddle.X - 2700, LineMiddle.Z + 500), (LineMiddle.X + 2700, LineMiddle.Z - 500) };
     // (each partner's place this far from the couple's middle: a closed hold)
     public const int HoldReach = 120;
 

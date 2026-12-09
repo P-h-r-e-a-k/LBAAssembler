@@ -4,15 +4,17 @@ namespace LBAAssembler.Terrain.Ballroom;
 
 // The ballroom's music: a waltz of our own, played by the orchestra on the bandstand (the user, 2026-12-08: "NPCs from both planets dancing
 // around the room to the music with a partner"). D major, 150 beats a minute in three (BallroomRoom.BeatMs, BarMs -- the couples turn once
-// every two bars, the dancers' and musicians' animations go by the same bar), 32 bars played twice:
+// every four bars, the dancers' and musicians' animations go by the same bar), 32 bars played twice:
 //   - A (bars 1-16): the tune on the violins -- a rising arpeggio, a held top note, a falling answer -- over the waltz's "oom-pah-pah": the
 //     double bass plucked on each bar's first beat, the chord on the second and third (violas and second violins, short and light);
 //   - B (bars 17-24): to B minor and F sharp minor, the tune climbing, the harp's arpeggios rising under its ends;
 //   - A again (bars 25-32), its turn through G minor before home, a harp run up at the last bar.
 //   The second time round the flute doubles the tune an octave over the violins, and the chords swell a little.
+//   The two horns in the musicians' gallery over the doors hold the chord under it all, a bar a breath: in the B section the first time
+//   round, everywhere the second.
 // Each part from a voice of its own: the strings a section (three voices a little apart, a sawtooth's harmonics rolled off, vibrato
 // coming in on held notes), the flute (a few harmonics, breath, vibrato), the harp and the plucked bass (harmonics dying away, the high ones
-// first). The whole in a hall: a reverb (four combs, two all-passes) run over the loop twice, so its tail at the end rings on into its start.
+// first), the horns (a brass tone's harmonics, mellow, breathed in slowly). The whole in a hall: a reverb (four combs, two all-passes) run over the loop twice, so its tail at the end rings on into its start.
 // Written as a WAV of the game folder's (mono, 22,050 a second), the ballroom's music (RACEMOD.CPP scene_music=).
 internal static class BallroomMusic
 {
@@ -107,6 +109,8 @@ internal static class BallroomMusic
         var strings = Table(k => 1.0 / k * Math.Exp(-0.16 * k) * (k == 4 || k == 5 ? 1.3 : 1), 18);
         // the flute: mostly its fundamental, a little of the next two
         var flute = Table(k => k switch { 1 => 1.0, 2 => 0.22, 3 => 0.09, 4 => 0.03, _ => 0 }, 4);
+        // the horn: a brass tone's harmonics, strongest low down and falling off quickly (a horn's bell turned away, its sound mellow)
+        var horn = Table(k => Math.Exp(-0.42 * (k - 1)) * (k == 2 || k == 3 ? 1.25 : 1), 10);
         var rng = new Random(1995);
 
         // A held string note: three voices a few cents apart (a section), vibrato coming in after the attack, a swell to the note's middle
@@ -141,6 +145,14 @@ internal static class BallroomMusic
             return (Read(flute, phase) + breath) * env;
         }
 
+        // A held horn note: breathed in slowly, swelling to the bar's middle and easing off, a slight waver
+        double Horn(double t, double hz, double length)
+        {
+            var phase = hz * t + hz * 0.0015 * (1 - Math.Cos(2 * Math.PI * 4.6 * t)) / (2 * Math.PI * 4.6);
+            var env = Math.Min(1, t / 0.11) * Math.Min(1, Math.Max(0, (length - t) / 0.2));
+            return Read(horn, phase) * env * (0.8 + 0.2 * Math.Sin(Math.PI * Math.Min(1, t / length)));
+        }
+
         for (var round = 0; round < Rounds; round++)
         {
             var start = round * Bars * Bar;
@@ -158,6 +170,13 @@ internal static class BallroomMusic
                     {
                         var hz = Hz(m);
                         Put(at + beat * Beat, Beat * 0.75, 0.085 * swell, t => String(t, hz, Beat * 0.75, 0.018, 0.12, 0.2));
+                    }
+                // the horns: the chord's third and fifth an octave down, held through the bar (the B section, and all of the second time round)
+                if (round == 1 || b is >= 16 and < 24)
+                    foreach (var m in chord.Tones.Skip(1))
+                    {
+                        var hz = Hz(m - 12);
+                        Put(at, Bar * 0.96 + 0.2, 0.075 * swell, t => Horn(t, hz, Bar * 0.96));
                     }
                 // the harp: a rising arpeggio under the B section's phrase ends and the last bar, in sixteenths across the bar
                 if (b is 19 or 23 or 31 || (b == 7 && round == 1))

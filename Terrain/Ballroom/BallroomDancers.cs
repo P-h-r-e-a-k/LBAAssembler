@@ -19,8 +19,9 @@ internal static partial class BallroomDancers
     // An actor's look: its entity, its body (the entity's body number), its animation (the entity's animation number)
     public sealed record Dancer(int Entity, int Body, int Anim);
     // A couple: who leads, who follows, the line they answer Action with, how far each stands from the couple's middle (0: the room's
-    // HoldReach) -- the engine places each partner that far out, facing the other
-    public sealed record Couple(Dancer Leader, Dancer Follower, BallroomRoom.BallLine Line, int Hold = 0);
+    // HoldReach) -- the engine places each partner that far out, facing the other -- how often it turns (ms), and whether it dances on a
+    // spot of its own rather than round the line of dance (BallroomDancers.OnSpot)
+    public sealed record Couple(Dancer Leader, Dancer Follower, BallroomRoom.BallLine Line, int Hold = 0, int TurnMs = BallroomRoom.TurnMs, bool Spot = false);
     // Someone placed: who, the line they answer with, where (units; y their feet's) and facing (0 south, 1024 east, 2048 north, 3072 west)
     public sealed record Person(Dancer Who, BallroomRoom.BallLine Line, int X, int Y, int Z, int Beta);
     // What Install made: its log, the couples, the musicians (one for each of BallroomRoom.BandSeats, in its order; null: none there), the
@@ -46,7 +47,7 @@ internal static partial class BallroomDancers
         new(new("a Quetch in tails", 102, Tails()), new("a Quetch in rose", 44, Gown(Rose)), Hold.Closed, BallroomRoom.BallLine.DancerB),
         new(new("a Franco in tails and top hat", 96, Tails()), new("a Quetch in emerald", 45, Gown(Emerald, gloves: Ivory)), Hold.Closed, BallroomRoom.BallLine.DancerC),
         new(new("a Rabbibunny in tails", 68, Tails()), new("a Franco in gold", 402, Gown(Gold)), Hold.Closed, BallroomRoom.BallLine.DancerC),
-        new(new("a Grobo in tails", 142, Tails(barefoot: true)), new("a Grobo in ivory", 122, Gown(Ivory, barefoot: true)), Hold.Apart, BallroomRoom.BallLine.DancerA),
+        new(new("a Grobo in tails", 142, Tails(barefoot: true)), new("a Grobo in ivory", 122, Gown(Ivory, barefoot: true)), Hold.Trunks, BallroomRoom.BallLine.DancerA),
         new(new("a Sphero in tails", 228, Tails(noShirt: true)), new("a Sphero in sky blue", 243, Gown(SkyBlue)), Hold.Hands, BallroomRoom.BallLine.DancerB),
         new(new("a Mosquibee in tails", 192, Tails(barefoot: true)), new("a Mosquibee in crimson", 193, Gown(Crimson, barefoot: true, fullness: 0.9f)), Hold.Apart, BallroomRoom.BallLine.DancerA),
         new(new("a Wannie in tails", 323, Tails(barefoot: true)), new("a Rabbibunny in teal", 121, Gown(Teal)), Hold.Hands, BallroomRoom.BallLine.DancerC),
@@ -90,8 +91,8 @@ internal static partial class BallroomDancers
         var (fp, fr, _) = Source(bodies.Read(pair.Follower.Source), pair.Follower);
         var lk = new Skeleton(lp); var fk = new Skeleton(fp);
         var lf = FrameOf(lk, lr); var ff = FrameOf(fk, fr);
-        var holdKind = lf.Arms && ff.Arms ? pair.Hold : Hold.Apart;
-        var hold = HoldFor(lf, ff, holdKind);
+        var holdKind = HoldKind(lf, ff, pair.Hold);
+        var hold = HoldFor(lf, ff, holdKind, spot: OnSpot(lf, ff));
         var leader = Body(bodies.Read(pair.Leader.Source), pair.Leader);
         var follower = Body(bodies.Read(pair.Follower.Source), pair.Follower);
         var lw = Waltz(lk, lr, lf, true, holdKind, hold, 0, $"waltz {pair.Leader.Name}");
@@ -120,7 +121,7 @@ internal static partial class BallroomDancers
             made.Add((name, body, anim, BoxOf(body, anim.Keys.Count > 0 ? anim.Keys[0].Bones : null)));
             return generic;
         }
-        var couples = new List<(int Leader, int Follower, BallroomRoom.BallLine Line, int Hold)>();
+        var couples = new List<(int Leader, int Follower, BallroomRoom.BallLine Line, CoupleHold Hold)>();
         foreach (var pair in Pairs)
         {
             try
@@ -128,7 +129,7 @@ internal static partial class BallroomDancers
                 var c = MakeCouple(bodies, pair);
                 var l = Add(pair.Leader.Name, c.Leader, c.LeaderWaltz);
                 var f = Add(pair.Follower.Name, c.Follower, c.FollowerWaltz);
-                couples.Add((l, f, pair.Line, c.Hold.Hold));
+                couples.Add((l, f, pair.Line, c.Hold));
                 log.Add($"  {pair.Leader.Name} (BODY {pair.Leader.Source}) and {pair.Follower.Name} (BODY {pair.Follower.Source}): {pair.Hold} hold, {c.Hold.Hold} out each");
             }
             catch (InvalidDataException e) { log.Add($"WARNING: the ballroom's couple {pair.Leader.Name} and {pair.Follower.Name} left out: {e.Message}"); }
@@ -179,7 +180,7 @@ internal static partial class BallroomDancers
                 HqdWriter.Describe(gameDirectory, "BODY.HQR", Scenes.SceneGame.Lba2, firstBody + k, $"The ballroom: {made[k].Name}"), System.Text.Encoding.Latin1);
         Dancer D(int generic) => new(entity, generic, generic);
         var cast = new Made(log,
-            couples.Select(c => new Couple(D(c.Leader), D(c.Follower), c.Line, c.Hold)).ToArray(),
+            couples.Select(c => new Couple(D(c.Leader), D(c.Follower), c.Line, c.Hold.Hold, c.Hold.TurnMs, c.Hold.Pace == 0)).ToArray(),
             musicians.Select(m => m is { } g ? D(g) : null).ToArray(),
             people.Select(p => Place(D(p.Generic), p.Guest)).ToArray());
         log.Insert(0, $"The ballroom's people: {couples.Count} couples, {musicians.Count(m => m is not null)} musicians, {people.Count} guests and staff -- entity {entity}, " +
