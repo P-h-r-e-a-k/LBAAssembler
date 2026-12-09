@@ -277,29 +277,8 @@ internal static class TraluBarRoom
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var like = LbaBodyStudio.Body.Read(HqrArchive.Open(bodyPath).Read(CitadelLba1Rooms.MushroomBody), 2, allowStatic: true).Header;
-        var palette = HqrArchive.Open(ressPath).Read(0);
-        var m = new Snow.SnowMesh(new Snow.SnowShading(palette, 225, 50));
-        var wood = new Snow.Rgb(126, 80, 42);
-        var iron = new Snow.Rgb(96, 96, 104);
-        var foam = new Snow.Rgb(238, 228, 196);
-        const int Sides = 12;
-        m.Transform = System.Numerics.Matrix4x4.CreateScale(1.5f);
-        // (the staves, a little narrower at the top; the hoops round them; the foam heaped over the brim and down its lip)
-        m.Cylinder(new(0, 0, 0), new(0, 300, 0), 120, 108, Sides, wood, capB: false);
-        m.Cylinder(new(0, 34, 0), new(0, 70, 0), 127, 125, Sides, iron, capA: false, capB: false);
-        m.Cylinder(new(0, 226, 0), new(0, 262, 0), 117, 115, Sides, iron, capA: false, capB: false);
-        m.Cylinder(new(0, 300, 0), new(0, 318, 0), 112, 116, Sides, foam, capA: false, capB: false);
-        m.Ellipsoid(new(0, 318, 0), 116, 54, 116, 6, Sides, foam, below: false);
-        // (the handle: out from the side, down, and back in)
-        m.Beam(new(108, 250, 0), new(190, 240, 0), 34, 30, wood);
-        m.Beam(new(190, 248, 0), new(190, 72, 0), 34, 30, wood);
-        m.Beam(new(190, 80, 0), new(112, 70, 0), 34, 30, wood);
-        var body = new LbaBodyStudio.Body { Game = 2, Lit = false, Static = true, Header = like };
-        body.Bones.Add(new LbaBodyStudio.Bone(0, m.Points.Count, 0, -1, new byte[8]));
-        body.Vertices.AddRange(m.Points);
-        body.SetWorld(m.Points.ToArray());
-        body.Faces.AddRange(m.Faces);
-        body.Validate();
+        // (the model: TraluTankard -- lit, staved, hooped)
+        var body = TraluTankard.Build(like);
         var index = HqrArchive.CountEntries(bodyPath);
         HqrWriter.AppendToFile(bodyPath, body.Write());
         HqrWriter.ReplaceInFile(ressPath, 44, RaceTrackBaldinoCar.WithBody(HqrArchive.Open(ressPath).Read(44), CitadelLba1Rooms.PropEntity, TankardGeneric, index));

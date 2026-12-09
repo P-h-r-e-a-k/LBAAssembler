@@ -21,5 +21,7 @@ internal static class SweepMiscBodies
         yield return ("snowboard", () => Citadel.CitadelLba1Rooms.Snowboard(mushroom));
         yield return ("guitar", () => Citadel.CitadelLba1Rooms.Guitar(mushroom));
         yield return ("catamaran", () => Citadel.CitadelLba1Rooms.CatamaranBody(mushroom));
+        // the Tralu bar's tankard (the mushroom's entity's body 47)
+        yield return ("tankard", () => Citadel.TraluTankard.Build(mushroom));
     }
 }
