@@ -51,7 +51,7 @@ internal static partial class BallroomDancers
         new(new("a Mosquibee in tails", 192, Tails(barefoot: true)), new("a Mosquibee in crimson", 193, Gown(Crimson, barefoot: true, fullness: 0.9f)), Hold.Apart, BallroomRoom.BallLine.DancerA),
         new(new("a Wannie in tails", 323, Tails(barefoot: true)), new("a Rabbibunny in teal", 121, Gown(Teal)), Hold.Hands, BallroomRoom.BallLine.DancerC),
         new(new("a Sup in tails", 411, Tails()), new("a Rabbibunny in royal blue", 124, Gown(Royal, gloves: Ivory)), Hold.Closed, BallroomRoom.BallLine.DancerC),
-        new(new("a Franco in tails", 233, Tails()), new("a Sup in lilac", 144, Gown(Lilac, gloves: ShirtWhite) with { Swap = new[] { (194, 86) } }), Hold.Closed, BallroomRoom.BallLine.DancerC),
+        new(new("a Franco in tails", 233, Tails()), new("a Sup in lilac", 144, Gown(Lilac, gloves: ShirtWhite) with { Swap = new[] { (194, 86) } }), Hold.Closed, BallroomRoom.BallLine.DancerB),   // (both of Zeelich: not "my partner's from the other planet")
     };
 
     // ---- the bodies -----------------------------------------------------------------------------------------------------------------
