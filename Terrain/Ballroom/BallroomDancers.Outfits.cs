@@ -335,6 +335,8 @@ internal static partial class BallroomDancers
         // (a Franco's tail coat: cut for its cylinder, all of it made there; a Franco lady's bodice: a wrap round her body from the waist to
         // under her face, its polygons there too tall to cut)
         var wrapped = look.FaceOnBody && faceLine < float.MaxValue;
+        // (a head floating over its body -- a Mosquibee's -- joined to it by a neck, the collar and tie on that: BallroomDancers.Necks)
+        var neck = FloatingNeck(p, r, w, polys);
         if (cut is not null) FrancoCoat(e, p, r, cut, coat, ShirtWhite, look.Gloves >= 0 ? look.Gloves : hand, pose is not null, look.Lean);
         else
         {
@@ -342,13 +344,14 @@ internal static partial class BallroomDancers
             if (look.Dress != Dress.Gown)
             {
                 if (!look.NoShirt && !wrapped) ShirtFront(p, e, w, part, m, look);
-                BowTie(e, r, m, w, part, look);
+                if (neck is null) BowTie(e, r, m, w, part, look);
                 if (!look.NoTails) CoatTails(e, r, m, coat, look);
                 if (look.Dress == Dress.Livery) Buttons(e, r, m, w, part);
             }
             else if (pose is null) Skirt(e, r, m, look, Body);
             else LapSkirt(e, k, s, r, m, look);
         }
+        if (neck is not null) Neck(e, neck, skin, coat, look.Dress == Dress.Gown);
         extra?.Invoke(p, e, k);
         return e.Finish();
     }
