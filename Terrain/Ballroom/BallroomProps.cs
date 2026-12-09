@@ -18,12 +18,12 @@ internal static partial class BallroomProps
 {
     private const string What = "the secret ballroom";
 
-    internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => TempleBodies;
+    internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => TempleBodies.Concat(WallsBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
 
     // The boxes they stand in, in the room's own axes (at beta 0: the engine never turns a box with its actor -- a body placed turned a
     // quarter needs a box of its own, or one square enough either way); null: the body's own extent
-    public static short[]? Box(int generic) => TempleBox(generic);
+    public static short[]? Box(int generic) => TempleBox(generic) ?? WallsBox(generic);
 }

@@ -6,6 +6,7 @@ internal static partial class BallroomRoom
 {
     private static IEnumerable<Placement> PropPlacements(Context c)
     {
-        yield break;
+        // the walls' dressing: each of its bodies once, on its wall (BallroomProps.Walls.cs)
+        foreach (var p in BallroomProps.WallPlacements()) yield return p;
     }
 }
