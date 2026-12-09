@@ -376,16 +376,37 @@ internal static class TempleRemodelProps
         return m.ToBody(header);
     }
 
-    // ---- a row of lane lights in the floor along +x: eight, 640 apart from 0, each a bevelled housing with its lens lit
+    // ---- a row of lane lights in the floor along +x: eight, 640 apart from 0, each a housing with its lens lit
+    // (2026-12-09, the quality sweep: a box with a flat lens on it). A housing as long, wide and high as it was: its four sides sloped in
+    // to its top, each its own face, a darker frame round the lens on top; the lens a low dome standing out of the frame -- four slopes
+    // and a top, drawn as the light it is, the top brightest.
     public const float LaneSpacing = 640;
+    private static readonly Finish HousingTop = new(11 * 16 + 2, 0.6f);
     private static Body BuildLaneLights(byte[] header, int lights)
     {
         var m = new CarMesh("a row of lane lights", new[] { -1 });
+        const float L = 100, W = 55, High = 30, In = 18, LensL = 72, LensW = 30, DomeIn = 20, Dome = 12;
         for (var k = 0; k < lights; k++)
         {
-            var x = k * LaneSpacing;
-            HotelKit.HardBox(m, new(x, 15, 0), new(200, 30, 110), HousingF);
-            Flat(m, Lens, new(x, 1000, 0), new(x - 80, 31, -38), new(x + 80, 31, -38), new(x + 80, 31, 38), new(x - 80, 31, 38));
+            var o = new Vector3(k * LaneSpacing, 0, 0);
+            Vector3 At(float x, float y, float z) => o + new Vector3(x, y, z);
+            // the housing's sloped sides
+            HotelKit.Face(m, HousingF, new Vector3(0, In, High), At(-L, 0, W), At(L, 0, W), At(L - In, High, W - In), At(-L + In, High, W - In));
+            HotelKit.Face(m, HousingF, new Vector3(0, In, -High), At(-L, 0, -W), At(L, 0, -W), At(L - In, High, -W + In), At(-L + In, High, -W + In));
+            HotelKit.Face(m, HousingF, new Vector3(High, In, 0), At(L, 0, -W), At(L, 0, W), At(L - In, High, W - In), At(L - In, High, -W + In));
+            HotelKit.Face(m, HousingF, new Vector3(-High, In, 0), At(-L, 0, -W), At(-L, 0, W), At(-L + In, High, W - In), At(-L + In, High, -W + In));
+            // its top: a frame round the lens (one plane: its points shared)
+            m.Light = HousingTop.Light;
+            var outer = new[] { At(-L + In, High, -W + In), At(L - In, High, -W + In), At(L - In, High, W - In), At(-L + In, High, W - In) }.Select(v => m.P(0, v)).ToArray();
+            var inner = new[] { At(-LensL, High, -LensW), At(LensL, High, -LensW), At(LensL, High, LensW), At(-LensL, High, LensW) }.Select(v => m.P(0, v)).ToArray();
+            for (var e = 0; e < 4; e++) m.In(new[] { outer[e], outer[(e + 1) % 4], inner[(e + 1) % 4], inner[e] }, HousingTop.Colour, At(0, 1000, 0));
+            // the lens: a low dome out of the frame, lit from inside
+            var foot = new[] { At(-LensL, High, -LensW), At(LensL, High, -LensW), At(LensL, High, LensW), At(-LensL, High, LensW) }.Select(v => m.P(0, v)).ToArray();
+            var crown = new[] { At(-LensL + DomeIn, High + Dome, -LensW + DomeIn * 0.6f), At(LensL - DomeIn, High + Dome, -LensW + DomeIn * 0.6f), At(LensL - DomeIn, High + Dome, LensW - DomeIn * 0.6f),
+                At(-LensL + DomeIn, High + Dome, LensW - DomeIn * 0.6f) }.Select(v => m.P(0, v)).ToArray();
+            for (var e = 0; e < 4; e++)
+                m.Out(new[] { foot[e], foot[(e + 1) % 4], crown[(e + 1) % 4], crown[e] }, e % 2 == 0 ? Lens - 2 : Lens - 3, At(0, High, 0), unlit: true);
+            m.In(crown, Lens, At(0, 1000, 0), unlit: true);
         }
         return m.ToBody(header);
     }

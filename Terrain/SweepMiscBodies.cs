@@ -39,5 +39,7 @@ internal static class SweepMiscBodies
         // the steam jets' signals, safe and dangerous (the race's bodies)
         yield return ("signal-safe", () => RaceTrackSignals.Build(false));
         yield return ("signal-danger", () => RaceTrackSignals.Build(true));
+        // the Temple of Bu's short row of lane lights (entity 374's body 13; the long row is the same eight times)
+        yield return ("lanelights", () => TempleRemodelProps.Props.First(p => p.Name == "a short row of lane lights").Build(prop));
     }
 }
