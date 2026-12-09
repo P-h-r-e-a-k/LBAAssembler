@@ -37,6 +37,8 @@ internal static class BallroomDoor
     private const int Reach = 1400;
     // the temple's floor block (13) and its two cells' bricks in the floor's tiling at the passage's x (the row before the bench: z 6)
     private const int FloorBlock = 13;
+    // the temple's wall masonry (its north wall's bricks)
+    private const int WallBlock = 9;
     private static readonly int[] FloorPos = { 5, 4 };
 
     public static List<string> Install(string gameDirectory, int firstLine)
@@ -66,6 +68,13 @@ internal static class BallroomDoor
                 for (var y = 1; y <= OpeningLayers; y++) edits.Add(new Lba1GridCell(x, y, z, 0, 0));
             }
         }
+        // the opening's west side: the cells west of it (x StoneCellX - 1, under the middle pilaster) were never seen in the game -- the
+        // bench ran on under the pilaster, the wall's foot behind it -- and have no bricks low down (the wall's from layer 5, the bench's top
+        // at 3, its front from 1): seen now through the cut from the east, they drew black. Filled with the wall's own masonry (block 9, its
+        // bricks two wide and three high: pos 6 + the column's parity + 2 x the layer's place in the three, as the wall above lays them)
+        foreach (var (z, top) in new[] { (WallCellZ, 4), (WallCellZ + 1, 2), (WallCellZ + 2, 0) })
+            for (var y = 0; y <= top; y++)
+                edits.Add(new Lba1GridCell(StoneCellX - 1, y, z, WallBlock, 6 + ((StoneCellX - 1) & 1) + 2 * (((y - 7) % 3 + 3) % 3)));
         shape = Lba1GridEdit.SetCells(shape, edits);
         raw = Lba2GridBackend.FromLba1Shape(raw, shape);
         bkg.SetStored(gridEntry, raw);
