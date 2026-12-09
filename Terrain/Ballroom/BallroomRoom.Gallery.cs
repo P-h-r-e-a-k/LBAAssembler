@@ -9,12 +9,12 @@ namespace LBAAssembler.Terrain.Ballroom;
 internal static partial class BallroomRoom
 {
     // the gallery floor's top (units, as FloorY is the room's)
-    public const int GalleryFloorY = FloorY + 2816;
+    public const int GalleryFloorY = FloorY + 2944;
 
     // the horn players' places on the gallery, facing south over the floor
     public static Seat[] GallerySeats => new Seat[]
     {
-        new(Instrument.Horn, DoorX - 700, NorthFace + 420, 0),
-        new(Instrument.Horn, DoorX + 700, NorthFace + 420, 0),
+        new(Instrument.Horn, DoorX - 620, NorthFace + 500, 0),
+        new(Instrument.Horn, DoorX + 620, NorthFace + 500, 0),
     };
 }

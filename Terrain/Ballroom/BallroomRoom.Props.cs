@@ -1,13 +1,16 @@
 namespace LBAAssembler.Terrain.Ballroom;
 
-// The ballroom's things placed (BallroomProps' bodies): its walls' dressing, its lights, the bandstand's, the furniture round the floor, the
-// plants. Each family's own file says where its things go; here they're gathered.
+// The ballroom's things placed (BallroomProps' bodies): its walls' dressing, the musicians' gallery over the doors, its lights, the
+// bandstand's, the furniture round the floor, the plants. Each family's own file says where its things go; here they're gathered.
 internal static partial class BallroomRoom
 {
     private static IEnumerable<Placement> PropPlacements(Context c)
     {
         // the walls' dressing: each of its bodies once, on its wall (BallroomProps.Walls.cs)
         foreach (var p in BallroomProps.WallPlacements()) yield return p;
+        // the musicians' gallery over the doors, after the walls' (its floor is drawn over the doorcase's columns, with a box the same as
+        // theirs: the actors' order decides) (BallroomProps.Gallery.cs)
+        foreach (var p in BallroomProps.GalleryPlacements()) yield return p;
         // the chandeliers over the dance floor (BallroomProps.Lights.cs)
         foreach (var p in BallroomProps.LightPlacements()) yield return p;
         // the bandstand: the musicians' chairs and stands, the podium, the harp, the piano, the balustrade (BallroomProps.Band*.cs)
