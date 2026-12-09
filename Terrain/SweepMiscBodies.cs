@@ -33,5 +33,8 @@ internal static class SweepMiscBodies
         yield return ("roof-risen", () => RaceTrackStory.RoofLook(racer, true));
         // the flag marshal's plinth (entity 77's and 317's body 41), at the Temple's marshal's size
         yield return ("plinth", () => Body.Read(Temple.TempleMarshal.MakePlinth(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(Temple.TempleMarshal.Retail)), 2));
+        // the Desert's balloons: the bunch and one (the race's bodies; pal=29, the Desert's)
+        yield return ("balloons", () => Temple.TempleBalloons.Bunch().ToBody(racer));
+        yield return ("balloon", () => Temple.TempleBalloons.One(4).ToBody(racer));
     }
 }
