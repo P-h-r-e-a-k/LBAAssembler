@@ -44,14 +44,25 @@ internal static partial class BallroomDancers
 
     // The body sitting on a seat `seatTop` over its feet's level: its hips' joints over the seat's back half, a thigh's thickness over it,
     // thighs along it, its shins down to the floor (the knees rising if they're long) or hanging (a short one's), feet level
-    internal static List<(int Type, Vector3 Value)> Seated(Skeleton k, Rig r, Frame me, float seatTop)
+    internal static List<(int Type, Vector3 Value)> Seated(Skeleton k, Rig r, Frame me, float seatTop, bool onBody = false)
+    {
+        // (first the hips' joints a thigh's thickness over the seat; then, the thighs laid along it, the whole raised or lowered so their
+        // undersides are on it -- a Grobo's legs hang from low on its body -- or, `onBody`, its body's own underside: a Wannie's round
+        // body hangs below where its legs join it)
+        var over = Math.Clamp(me.HipY * 0.1f, 30, 80);
+        var bones = SeatedAt(k, r, seatTop + over - me.HipY);
+        var s = k.Pose(bones);
+        var on = onBody ? new[] { r.LegL[0], r.LegR[0], r.Hips } : new[] { r.LegL[0], r.LegR[0] };
+        var under = on.SelectMany(k.PointsOf).Select(i => k.PointAt(s, i).Y).DefaultIfEmpty(seatTop).Min();
+        return SeatedAt(k, r, bones[r.Root].Value.Y + seatTop + 4 - under);
+    }
+
+    private static List<(int Type, Vector3 Value)> SeatedAt(Skeleton k, Rig r, float lift)
     {
         var bones = Zero(k);
         var hipL = k.RestPivot(r.LegL[0]);
         var kneeBone = r.LegL[1];
         var thigh = Vector3.Distance(hipL, k.RestPivot(kneeBone));
-        var over = Math.Clamp(me.HipY * 0.1f, 30, 80);
-        var lift = seatTop + over - me.HipY;
         var back = -MathF.Min(thigh * 0.45f, 160);
         bones[r.Root] = (1, new Vector3(0, lift, back));
         foreach (var leg in new[] { r.LegL, r.LegR })
@@ -123,7 +134,7 @@ internal static partial class BallroomDancers
         var k = new Skeleton(p);
         var me = FrameOf(k, r);
         var sits = !BallroomRoom.Stands(what);
-        var basePose = sits ? Seated(k, r, me, BallroomRoom.SeatTop) : Zero(k);
+        var basePose = sits ? Seated(k, r, me, BallroomRoom.SeatTop, who.Name.Contains("Wannie")) : Zero(k);
         var play = Plan(k, r, me, what, basePose);
         var keys = new List<List<(int Type, Vector3 Value)>>();
         double[]? keptRel = null;

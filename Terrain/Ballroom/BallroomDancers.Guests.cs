@@ -47,7 +47,7 @@ internal static partial class BallroomDancers
         var k = new Skeleton(p);
         var me = FrameOf(k, r);
         var sits = SpotOf(g).Sitting;
-        var basePose = sits ? Seated(k, r, me, BallroomRoom.SeatTop) : Zero(k);
+        var basePose = sits ? Seated(k, r, me, BallroomRoom.SeatTop, who.Name.Contains("Wannie")) : Zero(k);
         var sBase = k.Pose(basePose);
         var sc = Math.Clamp(me.Height / 1600, 0.55f, 1f);
         var shL = me.Arms ? sBase.Origin[r.ArmL[0]] : Vector3.Zero;
@@ -56,7 +56,7 @@ internal static partial class BallroomDancers
         var front = me.ChestFront + root.Z;
         var reach = me.Reach;
         // (the lap: on the thighs, a little in from the knees)
-        var hipY = sits ? BallroomRoom.SeatTop + Math.Clamp(me.HipY * 0.1f, 30, 80) : me.HipY;
+        var hipY = me.HipY + basePose[r.Root].Value.Y;
         var thigh = r.LegL[1] >= 0 ? Vector3.Distance(k.RestPivot(r.LegL[0]), k.RestPivot(r.LegL[1])) : 150;
         var lapZ = root.Z + thigh * 0.55f;
         var lapY = hipY + 50;

@@ -124,6 +124,48 @@ internal static class BallroomPeoplePreview
                 }
                 return 0;
             }
+            case "seat":
+            {
+                // ballpeople seat <game>: each sitter's lowest point of its hips and thighs over its feet' level (the seat's top is SeatTop), its
+                // feet's lowest, at its first key
+                var who = new List<(string Name, Func<(byte[], LBAAssembler.Characters.CharacterAnim)> Make)>();
+                for (var n = 0; n < BallroomDancers.Band.Length; n++)
+                {
+                    var i = n;
+                    if (!LBAAssembler.Terrain.Ballroom.BallroomRoom.Stands(LBAAssembler.Terrain.Ballroom.BallroomRoom.BandSeats[i].What))
+                        who.Add(($"m{i} {BallroomDancers.Band[i].Name}", () => BallroomDancers.MakeMusician(bodies, BallroomDancers.Band[i], LBAAssembler.Terrain.Ballroom.BallroomRoom.BandSeats[i].What)));
+                }
+                for (var n = 0; n < BallroomDancers.Guests.Length; n++)
+                {
+                    var i = n;
+                    if (BallroomDancers.SpotOf(BallroomDancers.Guests[i]).Sitting) who.Add(($"g{i} {BallroomDancers.Guests[i].Who.Name}", () => BallroomDancers.MakeGuest(bodies, BallroomDancers.Guests[i])));
+                }
+                foreach (var (name, make) in who)
+                {
+                    var (body, anim) = make();
+                    var parts = PalaceTorturers.Parts.Read(body);
+                    var src = name[0] == 'm' ? BallroomDancers.Band[int.Parse(name[1..name.IndexOf(' ')])] : BallroomDancers.Guests[int.Parse(name[1..name.IndexOf(' ')])].Who;
+                    var rig = BallroomDancers.FindRig(PalaceTorturers.Parts.Read(BallroomDancers.Source(bodies.Read(src.Source), src).Bytes));
+                    var k = new BallroomDancers.Skeleton(parts);
+                    var s0 = k.Pose(anim.Keys[0].Bones);
+                    var seatBones = new HashSet<int> { rig.Hips, rig.LegL[0], rig.LegR[0] };
+                    // (only the body's own points: the first ones of each bone, as many as the source had -- the clothes come after)
+                    var srcParts = PalaceTorturers.Parts.Read(BallroomDancers.Source(bodies.Read(src.Source), src).Bytes);
+                    var low = float.MaxValue; var feet = float.MaxValue;
+                    for (var b = 0; b < parts.Bones.Count; b++)
+                    {
+                        var start = parts.StartOf(b);
+                        for (var j = 0; j < Math.Min(parts.Bones[b].Count, srcParts.Bones[b].Count); j++)
+                        {
+                            var v = k.PointAt(s0, start + j);
+                            if (seatBones.Contains(b)) low = MathF.Min(low, v.Y);
+                            if (b == rig.LegL[^1] || b == rig.LegR[^1] || (rig.LegL[2] < 0 && b == rig.LegL[1])) feet = MathF.Min(feet, v.Y);
+                        }
+                    }
+                    Console.WriteLine($"{name}: seat at {low:0} (SeatTop {LBAAssembler.Terrain.Ballroom.BallroomRoom.SeatTop}), feet {feet:0}");
+                }
+                return 0;
+            }
             case "raw":
             {
                 var outDir = args[3];
