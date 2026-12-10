@@ -1778,6 +1778,64 @@ static S32 SpinMs(S32 hold) {
 }
 // Twinsen's car just out of a spin (hit_spin=): the next hit passes it by.
 static int HeroSafe(S32 now) { return s_spinOn && now >= s_skidUntil && now < s_safeUntil; }
+//
+// A turbo: a short lift of the car's top speed and pull (RaceMod_SpeedFactor, as Gazogem's), eased out over its last RACE_TURBO_EASE_MS,
+// flames from the back of the car while it lasts (FunFrame) -- what the skill moves pay with: the slide's mini-turbo, the start boost, a
+// jump's trick. One at a time: the stronger and the later-ending of the one running and a new one. Twinsen's own car's alone -- each
+// player's game drives its own car, so online it is in step as the car's place is.
+#define RACE_TURBO_EASE_MS 350
+#define RACE_TURBO_FLAME_MS 55             // a flame from the back of the car this often while a turbo lasts ...
+#define RACE_TURBO_FLAME_SPRITE 11         // ... the fire ball's sprite, ...
+#define RACE_TURBO_FLAME_LIFE 240          // ... for this long, ...
+#define RACE_TURBO_FLAME_SCALE 22          // ... this size (an extra's scale: the bigger the smaller)
+static S32 s_turboFrom = 0, s_turboUntil = 0, s_turboFlame = 0;
+static double s_turboLift = 1;
+static int s_turbos = 0;                   // (how many this race: the log's)
+static double TurboFactor(S32 now) {
+    const S32 left = s_turboUntil - now;
+    if (left <= 0 || s_turboLift <= 1) return 1;
+    return left >= RACE_TURBO_EASE_MS ? s_turboLift : 1 + (s_turboLift - 1) * left / (double)RACE_TURBO_EASE_MS;
+}
+// A word on the screen for a moment, for what the player has just done (fun_words=0: none): "Mini-turbo!", "Boost start!", "Trick!".
+#define RACE_FUN_WORD_MS 900
+static int s_funWords = 1;
+static char s_funWord[32] = "";
+static S32 s_funWordUntil = 0;
+static void FunSay(const char *word) {
+    if (!s_funWords) return;
+    snprintf(s_funWord, sizeof(s_funWord), "%s", word);
+    s_funWordUntil = TimerRefHR + RACE_FUN_WORD_MS;
+}
+//
+// The slide's mini-turbo (drift_boost=<0|1> [lift %] [time %] [charge %]): the handbrake's slide was only for show -- it scrubs speed, and
+// the quick way round a bend was never to use it. Held in a slide -- RACE_DRIFT_SLIP sideways or more, at RACE_DRIFT_SPEED of the top
+// speed or more, not against a rail -- it charges: sparks from the back wheels, yellow after s_driftAt[0] ms, green after s_driftAt[1],
+// fire after s_driftAt[2]. Let go, the charge is a turbo of that level: the top speed lifted s_driftLift for s_driftMs. A slide that ends
+// any other way -- stopped, spun, a rail -- loses it. One turbo a slide: the handbrake pressed again in the same slide charges nothing (the
+// key tapped through a long bend paid a turbo every 0.6 s), and nothing charges while a turbo runs nor for RACE_DRIFT_REST after it (the
+// car snaked down a straight from one to the next).
+#define RACE_DRIFT_REST 500
+#define RACE_DRIFT_SLIP 130                // 4096ths of a turn: 11 degrees
+#define RACE_DRIFT_SPEED 0.45
+#define RACE_DRIFT_SPARK_MS 70
+#define RACE_DRIFT_SPARK_LIFE 170
+#define RACE_DRIFT_SPARK_SCALE 34
+static const double s_driftLift0[3] = {1.18, 1.26, 1.34};
+static const S32 s_driftMs0[3] = {800, 1200, 1700}, s_driftAt0[3] = {600, 1300, 2200};
+static const S16 s_driftSprite[3] = {8, 9, 11};     // (the yellow, green and fire balls' sprites)
+static const char *const s_driftWord[3] = {"Mini-turbo!", "Super turbo!", "Ultra turbo!"};
+static int s_driftOn = 1;
+static double s_driftLift[3] = {1.18, 1.26, 1.34};
+static S32 s_driftMs[3] = {800, 1200, 1700}, s_driftAt[3] = {600, 1300, 2200};
+static double s_driftCharge = 0;           // ms of charging slide so far
+static int s_driftLevel = 0;
+static int s_driftSpent = 0;               // this slide's turbo was paid
+static S32 s_driftSpark = 0;
+static int s_driftWheel = 0;
+static void DriftDefaults(void) {
+    s_driftOn = 1; s_driftCharge = 0; s_driftLevel = 0;
+    for (int i = 0; i < 3; i++) { s_driftLift[i] = s_driftLift0[i]; s_driftMs[i] = s_driftMs0[i]; s_driftAt[i] = s_driftAt0[i]; }
+}
 // oil_patch=<var> <below> <half> <x> <z> <y> ... (world units, up to RACE_MAX_PATCH_POINTS points): a stretch of road under oil while game
 // variable <var> is under <below> -- Twinsen's car on it, within <half> of its line, skids as on a slick, again and again until it is off
 // (the Desert's road by the School of Magic, the Dean's -- RaceTrackStory.DeanOil)
@@ -5511,6 +5569,21 @@ static void Load(const char *path, int carOnly = 0) {
             if (sscanf(v, "%lf %lf", &s_jumpLo, &s_jumpHi) != 2) s_jumpHi = 0;
         }
         else if (!strcmp(key, "rail_held")) s_railHeld = atoi(v) != 0;
+        else if (!strcmp(key, "fun_words")) s_funWords = atoi(v) != 0;
+        else if (!strcmp(key, "drift_boost")) {
+            // (drift_boost=<on 0|1> [lift %] [time %] [charge %]: the slide's mini-turbo -- each a share of its own numbers, 100 as they are)
+            int on = 1; double lift = 100, time = 100, charge = 100;
+            sscanf(v, "%d %lf %lf %lf", &on, &lift, &time, &charge);
+            DriftDefaults();
+            s_driftOn = on != 0;
+            for (int i = 0; i < 3; i++) {
+                s_driftLift[i] = 1 + (s_driftLift0[i] - 1) * (lift < 0 ? 0 : lift > 300 ? 3 : lift / 100);
+                s_driftMs[i] = (S32)(s_driftMs0[i] * (time < 10 ? 0.1 : time > 500 ? 5 : time / 100));
+                s_driftAt[i] = (S32)(s_driftAt0[i] * (charge < 10 ? 0.1 : charge > 500 ? 5 : charge / 100));
+            }
+            Log_Info("[racemod] drift_boost: %s -- charged after %d / %d / %d ms of slide, the top speed x%.2f / x%.2f / x%.2f for %d / %d / %d ms", s_driftOn ? "on" : "off",
+                     (int)s_driftAt[0], (int)s_driftAt[1], (int)s_driftAt[2], s_driftLift[0], s_driftLift[1], s_driftLift[2], (int)s_driftMs[0], (int)s_driftMs[1], (int)s_driftMs[2]);
+        }
         else if (!strcmp(key, "hit_spin")) {
             // (hit_spin=<on 0|1> [speed kept %] [ms safe after] [speed kept on oil %]: a hit spins the car, it doesn't stop it -- HeroStruck)
             int on = 1; double keep = RACE_SPIN_KEEP * 100, oil = RACE_OIL_KEEP * 100; int safe = RACE_SPIN_SAFE;
@@ -6642,6 +6715,7 @@ void RaceMod_ResetGear(void) {
 }
 
 static int s_auto = 0; // (the test pilot, autodrive: RaceMod_AutoDrive below)
+static int s_autoHand = 0;                 // (... holding the handbrake: autoslide -- HandbrakeKey)
 
 // The gearbox: always automatic (2026-11-23 -- the hand-changed box, X up and Z down, gone: Z is the handbrake, the user: "Let's put
 // handbrake on Z"; every car the setup installs was automatic already)
@@ -9136,10 +9210,14 @@ U32 RaceMod_AutoInput(void) {
         while (wayErr < -2048) wayErr += 4096;
         if (!s_autoSliding && fabs(wayErr) > s_autoSlideOn && speed > 2800) s_autoSliding = 1;
         else if (s_autoSliding && (fabs(wayErr) < s_autoSlideOff || speed < 1400)) s_autoSliding = 0;
-        if (s_autoSliding) return bits | I_INVENTORY | I_UP;
+        // (the handbrake is the car's own key since 2026-11-23, not the inventory's: held for the pilot through HandbrakeKey)
+        s_autoHand = s_autoSliding;
+        if (s_autoSliding) return bits | I_UP;
     }
     // (the golden Gazogem running, or just off a boost panel: no brakes -- a player holds the accelerator, keeping every 10 km/h it gives)
-    bits |= speed > here * 1.05 + 150 && !RaceMod_NoTopSpeed() && (S32)TimerRefHR - s_panelAt > RACE_PANEL_PILOT_MS ? I_DOWN : I_UP;
+    // (nor through a turbo where the line is flat out: the road straight enough for the car's own top speed)
+    const int turboOn = (S32)TimerRefHR < s_turboUntil && o->V[best] >= 0.93 * PlayerCar()->GearTop[s_car.Gears - 1];
+    bits |= speed > here * 1.05 + 150 && !RaceMod_NoTopSpeed() && !turboOn && (S32)TimerRefHR - s_panelAt > RACE_PANEL_PILOT_MS ? I_DOWN : I_UP;
     return bits;
 }
 
@@ -13300,7 +13378,7 @@ static void ForgetPowerUps(const char *why) {
     // (a protection spell the save had on while Twinsen drives: the race's is the power-up's, gone with it)
     if (ProtectActif && Comportement == C_BUGGY) ToggleSortProtection();
     s_boostUntil = s_protectUntil = s_shrunkUntil = s_jetUntil = 0;
-    s_skidUntil = s_hitUntil = 0; s_safeUntil = 0; s_autoIndex = -1; s_boltUntil = 0; s_nbBolts = 0; s_passageAt = s_passageUntil = 0;
+    s_skidUntil = s_hitUntil = 0; s_safeUntil = 0; s_turboUntil = 0; s_turboLift = 1; s_turbos = 0; s_funWordUntil = 0; s_driftCharge = 0; s_driftLevel = 0; s_autoIndex = -1; s_boltUntil = 0; s_nbBolts = 0; s_passageAt = s_passageUntil = 0;
     for (int k = 0; k < RACE_ITEM_SLOTS; k++) s_item[k] = -1;
     s_takeAt = 0; s_goldUntil = 0; s_goldLast = 0; s_slotOn = 0;
     for (int n = 0; n < RACE_MAX_OPPONENTS; n++) {
@@ -16495,7 +16573,7 @@ static double SlideGap(S32 beta) {
 // handbrake on Z" -- unless moved: the car's keys, Options > Controls, INPUT_BINDINGS.CPP CAR_SLOT_HANDBRAKE. Two players at one keyboard:
 // their handbrake keys, E and Right Shift, come in through Bindings_Inject -- RACEGAME.CPP RaceGame_SharedKeys)
 static int HandbrakeKey(void) {
-    return Bindings_CarHeld(CAR_SLOT_HANDBRAKE);
+    return Bindings_CarHeld(CAR_SLOT_HANDBRAKE) || (s_auto && s_autoSlide && s_autoHand);
 }
 // Whether the player has the car: nothing drives it for him, and it isn't flying or going round a loop. (Across a cube's edge -- the
 // next scene, NewCube -- the slide goes on.)
@@ -16520,9 +16598,68 @@ S32 RaceMod_CarInventory(void) {
 double RaceMod_HandbrakeSteer(S32 on) { return on ? s_hbSteer : 1; }
 double RaceMod_HandbrakeBrake(void) { return s_hbBrake; }
 
+// A turbo given to Twinsen's car (the race's fun): its lift for `ms`, a kick of speed towards it now, its sound (Gazogem's, quieter) and
+// its word on the screen.
+static void Turbo(S32 now, double lift, S32 ms, const char *what, const char *word, S32 *speed) {
+    if (lift <= 1 || ms <= 0) return;
+    const double running = TurboFactor(now);
+    if (running > lift && s_turboUntil >= now + ms) return;
+    s_turboLift = lift > running ? lift : running;
+    if (s_turboUntil < now + ms) s_turboUntil = now + ms;
+    s_turboFrom = now; s_turbos++;
+    // (the kick: half of the way from its speed to the lifted top speed, at once -- the pull does the rest)
+    const T_RACE_CAR *car = PlayerCar();
+    const double top = car->Gears >= 1 ? car->GearTop[car->Gears - 1] * lift : 0;
+    S32 *v = speed ? speed : &ListBuggy[0].Speed;
+    const S32 was = *v;
+    if (*v >= 0 && *v < top) *v += (S32)((top - *v) * 0.5);
+    Log_Info("[racemod] %s: the top speed x%.2f for %d ms, %d to %d km/h (turbo %d of the race)", what, lift, (int)ms, (int)(was * 36 / 5120), (int)(*v * 36 / 5120), s_turbos);
+    if (word) FunSay(word);
+    if (const T_RACE_SOUND *snd = RaceSound(1, PU_FUEL)) RacePlaySound(snd, 0xFC, 96, 64);
+}
+
+// The slide's charge: built while the handbrake holds a real slide, shown by the sparks at the back wheels; let go, it pays (DriftRelease).
+static void DriftCharge(S32 now, int charging, double dt, const T_OBJET *hero) {
+    if (!s_driftOn) return;
+    if (s_driftSpent || now < s_turboUntil + RACE_DRIFT_REST) charging = 0;
+    if (charging) s_driftCharge += dt * 1000;
+    const int level = s_driftCharge >= s_driftAt[2] ? 3 : s_driftCharge >= s_driftAt[1] ? 2 : s_driftCharge >= s_driftAt[0] ? 1 : 0;
+    if (level != s_driftLevel) {
+        s_driftLevel = level;
+        if (level) Log_Info("[racemod] mini-turbo charged to level %d (%.0f ms of slide)", level, s_driftCharge);
+    }
+    if (level && charging && now - s_driftSpark >= RACE_DRIFT_SPARK_MS) {
+        s_driftSpark = now;
+        const double a = Radians(hero->Obj.Beta & 4095), fx = sin(a), fz = cos(a);
+        const double side = (s_driftWheel ^= 1) ? 400 : -400, back = -420;
+        InitExtraAnimSprite(255, (S32)(hero->Obj.X + fx * back + fz * side), hero->Obj.Y + 90, (S32)(hero->Obj.Z + fz * back - fx * side),
+                            s_driftSprite[level - 1], s_driftSprite[level - 1], RACE_DRIFT_SPARK_LIFE, RACE_DRIFT_SPARK_SCALE, 1, 0);
+    }
+}
+static void DriftRelease(S32 now, S32 *speed) {
+    if (s_driftOn && s_driftLevel > 0) {
+        char what[48];
+        snprintf(what, sizeof(what), "mini-turbo level %d", s_driftLevel);
+        Turbo(now, s_driftLift[s_driftLevel - 1], s_driftMs[s_driftLevel - 1], what, s_driftWord[s_driftLevel - 1], speed);
+        s_driftSpent = 1;
+    }
+    s_driftCharge = 0; s_driftLevel = 0;
+}
+
+// Every frame: a turbo's flames from the back of the car while it lasts.
+static void FunFrame(S32 now, int driving) {
+    if (!driving || CubeMode != CUBE_EXTERIEUR || now >= s_turboUntil || now - s_turboFlame < RACE_TURBO_FLAME_MS) return;
+    s_turboFlame = now;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double a = Radians(hero->Obj.Beta & 4095), fx = sin(a), fz = cos(a);
+    InitExtraAnimSprite(255, (S32)(hero->Obj.X - fx * 560), hero->Obj.Y + 260, (S32)(hero->Obj.Z - fz * 560), RACE_TURBO_FLAME_SPRITE, RACE_TURBO_FLAME_SPRITE,
+                        RACE_TURBO_FLAME_LIFE, RACE_TURBO_FLAME_SCALE, 1, 0);
+}
+
 static void SlideEnd(const char *why) {
     if (!s_slide) return;
     s_slide = 0;
+    s_driftCharge = 0; s_driftLevel = 0;
     Log_Info("[racemod] handbrake: the slide over after %.2f s (%s) -- %d to %d km/h, %.0f degrees sideways at most", (TimerRefHR - s_slideFrom) / 1000.0, why,
              Kmh(s_slideV0), Kmh(ListBuggy[0].Speed), s_slideMost * 360 / 4096);
 }
@@ -16567,13 +16704,19 @@ void RaceMod_Slide(S32 beta, S32 *speed, S32 deltatimer, S32 airborne) {
         if (!key || *speed < RACE_HB_MIN_SPEED || airborne) return;
         s_slide = 1; s_slideBeta = beta & 4095; s_slideFrom = now; s_slideLet = 0; s_slideLog = 0; s_slideMost = 0; s_slideV0 = *speed;
         s_slideSmoke = now; s_slideMeant = 0; s_slidePrevBeta = beta & 4095;
+        s_driftCharge = 0; s_driftLevel = 0; s_driftSpent = 0;
         Log_Info("[racemod] handbrake on at %d km/h, heading %d", Kmh(*speed), (int)(beta & 4095));
     }
     if (!free) { SlideEnd(Comportement != C_BUGGY ? "out of the car" : "the car taken over"); return; }
     if (airborne) { s_slideMeant = 0; return; }   // (in the air it goes on the way it went)
     if (*speed <= 0) { SlideEnd("stopped"); return; }
     if (key) s_slideLet = 0;
-    else if (!s_slideLet) { s_slideLet = now; Log_Info("[racemod] handbrake let go at %d km/h, %.0f degrees sideways", Kmh(*speed), fabs(SlideGap(beta)) * 360 / 4096); }
+    else if (!s_slideLet) {
+        s_slideLet = now;
+        Log_Info("[racemod] handbrake let go at %d km/h, %.0f degrees sideways", Kmh(*speed), fabs(SlideGap(beta)) * 360 / 4096);
+        // (the slide's charge pays: its mini-turbo)
+        DriftRelease(now, speed);
+    }
     double dt = deltatimer / 1000.0;
     if (dt < 0) dt = 0; else if (dt > 0.1) dt = 0.1;
     double grip = s_hbGrip;
@@ -16599,6 +16742,11 @@ void RaceMod_Slide(S32 beta, S32 *speed, S32 deltatimer, S32 airborne) {
     if (gap > s_hbSlip) gap = s_hbSlip; else if (gap < -s_hbSlip) gap = -s_hbSlip;
     s_slideBeta = fmod((beta & 4095) - gap + 4096.0, 4096.0);
     if (fabs(gap) > s_slideMost) s_slideMost = fabs(gap);
+    // (the mini-turbo's charge: a real slide held, fast enough, not along a rail)
+    {
+        const T_RACE_CAR *pc = PlayerCar();
+        DriftCharge(now, key && !railed && fabs(gap) >= RACE_DRIFT_SLIP && pc->Gears >= 1 && *speed >= pc->GearTop[pc->Gears - 1] * RACE_DRIFT_SPEED, dt, hero);
+    }
     // (sideways the tyres scrub the speed off)
     *speed -= (S32)(dt * RACE_HB_SCRUB * sin(Radians(fabs(gap))) * *speed);
     if (*speed < 0) *speed = 0;
@@ -17036,6 +17184,9 @@ double RaceMod_SpeedFactor(void) {
     // (a boost panel's, unless the rest lifts it more)
     const double panel = PanelFactor(now);
     if (panel > f) f = panel;
+    // (a turbo's -- a slide's mini-turbo, the start boost, a jump's trick -- unless the rest lifts it more)
+    const double turbo = TurboFactor(now);
+    if (turbo > f) f = turbo;
     if (now < s_shrunkUntil && now >= s_jetUntil) f *= RACE_SHRUNK;
     // (close behind another car: its slipstream -- PackFactors)
     if (s_heroDraft > 1 && RaceOn()) f *= s_heroDraft;
@@ -26589,7 +26740,7 @@ static void RaceWatchFrame(S32 now) {
     if (now < s_hitUntil) f[k++] = 'H';
     if (now < s_skidUntil) f[k++] = 'S';
     if (now < s_shrunkUntil) f[k++] = 's';
-    if (RaceMod_SpeedFactor() > 1.2) f[k++] = 'B';
+    if (RaceMod_SpeedFactor() > 1.1) f[k++] = 'B';
     if (now < s_jetUntil) f[k++] = 'J';
     if (now < s_protectUntil) f[k++] = 'P';
     if (s_heroDraft > 1.01) f[k++] = 'D';
@@ -26843,6 +26994,7 @@ void RaceMod_Frame(void) {
     if (s_powerups || s_trial) PowerUps(now, driving);
     JetHumFrame(now);
     SkidSound();
+    FunFrame(now, driving);
     HeroLook(now, driving);
     Vents(now);
     Jets(now, driving);
@@ -29797,6 +29949,8 @@ void RaceMod_Draw(void) {
     // (wrapped at its spaces into lines that fit the screen, each in the middle, three at most: a gate's or a breakdown's words ran off
     // both sides on one line -- the user, 2026-11-08, of Flick's "No helmet, no race!": "doesn't wrap, and goes off the screen")
     if (hud && now < s_messageUntil && s_message[0]) HudCentred(width, height / 5, s_message, 0);
+    // (the race's fun: a word for what the player has just done, under where the messages go)
+    if (hud && now < s_funWordUntil && s_funWord[0] && Comportement == C_BUGGY) HudCentred(width, height * 3 / 10, s_funWord, 0);
     if (hud) DrawNetBoard(now);
 
     RestoreClipWindow();
@@ -29847,6 +30001,7 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
+    DriftDefaults(); s_funWords = 1; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
     s_nbVents = s_nbDrips = 0; memset(s_puffEnd, 0, sizeof(s_puffEnd));
