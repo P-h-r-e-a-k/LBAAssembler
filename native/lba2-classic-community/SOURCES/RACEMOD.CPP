@@ -387,6 +387,7 @@ extern void AdjustDirObject(T_OBJET *ptrobj, S32 oldmove);       // GERELIFE.CPP
 #include <SVGA/BOX.H>
 #include <SVGA/CLIP.H>
 #include <SYSTEM/LOG.H>
+#include <SYSTEM/STRING.H> /* CopyUtf8ToCp850: the race's words into the font's code page (Tx) */
 #include <SVGA/FONT.H>
 #include <SVGA/SCREEN.H>
 #include <SVGA/VIDEO.H>
@@ -1836,6 +1837,124 @@ static double TurboFactor(S32 now) {
     if (left <= 0 || s_turboLift <= 1) return 1;
     return left >= RACE_TURBO_EASE_MS ? s_turboLift : 1 + (s_turboLift - 1) * left / (double)RACE_TURBO_EASE_MS;
 }
+// ---- the race's words in the game's text language --------------------------------------------------------------------------------
+// The race's display was English whatever the game's language (the user, 2026-12-10: "Translate the race's on-screen text ... Make it
+// follow the game's text language (Language / ListLanguage: EN FR DE SP IT PO), as the count-down voice already does, from one table of
+// strings, with proper ordinals per language"). One table, a row a line of the display: its English, as the code has it and the log
+// keeps it, then French, German, Spanish, Italian and Portuguese (Brazil's, as the game's own text is), UTF-8 here and turned into the
+// font's code page as a language is first asked for. Tx(english) is the row's line in the game's language -- the same %d and %s in the
+// same order in all six -- and the English itself where there is no row. The count-down's GO! stays: its big letters are drawn by hand
+// (BigText), and it is said in every language's voice. Not here: the race menus (RACEGAME.CPP), the lines a race's file gives (a
+// gate's, a breakdown's), a ghost beaten's line, and the story's games in this file (boxing, poker, bowling, darts).
+#define RACE_TX_LANGS 6
+static const char *const s_tx[][RACE_TX_LANGS] = {
+    {"Gear R", "Vitesse R", "Gang R", "Marcha R", "Marcia R", "Marcha R"},
+    {"Gear %d/%d auto", "Vitesse %d/%d auto", "Gang %d/%d auto", "Marcha %d/%d auto", "Marcia %d/%d auto", "Marcha %d/%d auto"},
+    {"Gear %d/%d", "Vitesse %d/%d", "Gang %d/%d", "Marcha %d/%d", "Marcia %d/%d", "Marcha %d/%d"},
+    {"Slipstream", "Aspiration", "Windschatten", "Rebufo", "Scia", "Vácuo"},
+    {"Ghost lap  %s / %s", "Tour fantôme  %s / %s", "Geisterrunde  %s / %s", "Vuelta fantasma  %s / %s", "Giro fantasma  %s / %s", "Volta fantasma  %s / %s"},
+    {"%s ghost  %s", "Fantôme %s  %s", "Geist %s  %s", "Fantasma %s  %s", "Fantasma %s  %s", "Fantasma %s  %s"},
+    {"%s ghost", "Fantôme %s", "Geist %s", "Fantasma %s", "Fantasma %s", "Fantasma %s"},
+    {"Ghost", "Fantôme", "Geist", "Fantasma", "Fantasma", "Fantasma"},
+    {"Finished in %s", "Arrivée en %s", "Im Ziel nach %s", "Meta en %s", "Arrivo in %s", "Chegada em %s"},
+    {"Best run", "Meilleure course", "Bester Lauf", "Mejor carrera", "Miglior corsa", "Melhor corrida"},
+    {"Best lap", "Meilleur tour", "Beste Runde", "Mejor vuelta", "Miglior giro", "Melhor volta"},
+    {"Finished %d%s of %d", "Arrivé %d%s sur %d", "Im Ziel: %d%s von %d", "Llegada: %d%s de %d", "Arrivo: %d%s di %d", "Chegada: %d%s de %d"},
+    {"Drive to the start line", "Rejoins la ligne de départ", "Fahr zur Startlinie", "Ve a la línea de salida", "Vai alla linea di partenza", "Vá para a linha de largada"},
+    {"Qualifying lap  %s", "Qualification  %s", "Qualifikation  %s", "Clasificación  %s", "Qualifica  %s", "Qualificação  %s"},
+    {"Run %d/%d  %s", "Course %d/%d  %s", "Lauf %d/%d  %s", "Carrera %d/%d  %s", "Corsa %d/%d  %s", "Corrida %d/%d  %s"},
+    {"Run %d  %s", "Course %d  %s", "Lauf %d  %s", "Carrera %d  %s", "Corsa %d  %s", "Corrida %d  %s"},
+    {"Race  %s", "Course  %s", "Rennen  %s", "Carrera  %s", "Gara  %s", "Corrida  %s"},
+    {"Lap %d/%d  %s", "Tour %d/%d  %s", "Runde %d/%d  %s", "Vuelta %d/%d  %s", "Giro %d/%d  %s", "Volta %d/%d  %s"},
+    {"Lap %d  %s", "Tour %d  %s", "Runde %d  %s", "Vuelta %d  %s", "Giro %d  %s", "Volta %d  %s"},
+    {"Lap %d", "Tour %d", "Runde %d", "Vuelta %d", "Giro %d", "Volta %d"},
+    {"Best", "Record", "Bestzeit", "Mejor", "Migliore", "Melhor"},
+    {"To beat", "À battre", "Zu schlagen", "A batir", "Da battere", "A bater"},
+    {"Cross the start line", "Franchis la ligne de départ", "Überquere die Startlinie", "Cruza la línea de salida", "Supera la linea di partenza", "Cruze a linha de largada"},
+    {"Best time  %s", "Meilleur temps  %s", "Bestzeit  %s", "Mejor tiempo  %s", "Miglior tempo  %s", "Melhor tempo  %s"},
+    {"ahead", "d'avance", "vorn", "por delante", "avanti", "à frente"},
+    {"behind", "de retard", "zurück", "por detrás", "indietro", "atrás"},
+    {"Position %d%s of %d", "Position %d%s sur %d", "Platz %d%s von %d", "Posición %d%s de %d", "Posizione %d%s di %d", "Posição %d%s de %d"},
+    {"Waiting for the other players", "En attente des autres joueurs", "Warte auf die anderen Spieler", "Esperando a los otros jugadores", "In attesa degli altri giocatori", "Esperando os outros jogadores"},
+    {"Accelerate just before GO for a boost start", "Accélère juste avant le départ pour un départ turbo", "Gib kurz vor dem Start Gas für einen Turbostart", "Acelera justo antes de la salida para una salida turbo", "Accelera appena prima del via per una partenza turbo", "Acelere logo antes da largada para uma largada turbo"},
+    {"Final lap!", "Dernier tour !", "Letzte Runde!", "¡Última vuelta!", "Ultimo giro!", "Última volta!"},
+    {"Trick!", "Figure !", "Trick!", "¡Truco!", "Acrobazia!", "Acrobacia!"},
+    {"Mini-turbo!", "Mini-turbo !", "Mini-Turbo!", "¡Miniturbo!", "Mini turbo!", "Mini-turbo!"},
+    {"Super turbo!", "Super turbo !", "Super-Turbo!", "¡Superturbo!", "Super turbo!", "Super turbo!"},
+    {"Ultra turbo!", "Ultra turbo !", "Ultra-Turbo!", "¡Ultraturbo!", "Ultra turbo!", "Ultra turbo!"},
+    {"Slingshot!", "Aspiration !", "Windschatten!", "¡Rebufo!", "Effetto scia!", "Vácuo!"},
+    {"Boost start!", "Départ turbo !", "Turbostart!", "¡Salida turbo!", "Partenza turbo!", "Largada turbo!"},
+    {"Rocket start!", "Départ fusée !", "Raketenstart!", "¡Salida cohete!", "Partenza a razzo!", "Largada foguete!"},
+    {"Missed checkpoint %d", "Point de contrôle %d manqué", "Kontrollpunkt %d verpasst", "Control %d saltado", "Checkpoint %d mancato", "Checkpoint %d perdido"},
+    {"Missed checkpoint %d: back to it", "Point de contrôle %d manqué : retournes-y", "Kontrollpunkt %d verpasst: zurück dorthin", "Control %d saltado: vuelve a él", "Checkpoint %d mancato: torna indietro", "Checkpoint %d perdido: volte até ele"},
+    {"Missed checkpoint %d: the lap starts again", "Point de contrôle %d manqué : le tour recommence", "Kontrollpunkt %d verpasst: die Runde beginnt neu", "Control %d saltado: la vuelta empieza de nuevo", "Checkpoint %d mancato: il giro ricomincia", "Checkpoint %d perdido: a volta recomeça"},
+    {"Not all the way round: the lap starts again", "Tour incomplet : le tour recommence", "Runde unvollständig: die Runde beginnt neu", "Vuelta incompleta: la vuelta empieza de nuevo", "Giro incompleto: il giro ricomincia", "Volta incompleta: a volta recomeça"},
+    {"Missed checkpoint %d: no lap", "Point de contrôle %d manqué : tour non compté", "Kontrollpunkt %d verpasst: Runde zählt nicht", "Control %d saltado: la vuelta no cuenta", "Checkpoint %d mancato: il giro non conta", "Checkpoint %d perdido: a volta não conta"},
+    {"You beat %s's time!", "Temps de %s battu !", "Zeit von %s geschlagen!", "¡Tiempo de %s batido!", "Tempo di %s battuto!", "Tempo de %s batido!"},
+    {"%s's time not beaten", "Temps de %s non battu", "Zeit von %s nicht geschlagen", "Tiempo de %s no batido", "Tempo di %s non battuto", "Tempo de %s não batido"},
+    {"You beat %s!", "Tu as battu %s !", "Du hast %s geschlagen!", "¡Has vencido a %s!", "Hai battuto %s!", "Você venceu %s!"},
+    {"%s beat you", "%s t'a battu", "%s hat dich geschlagen", "%s te ha vencido", "%s ti ha battuto", "%s venceu você"},
+    {"You win!", "Victoire !", "Gewonnen!", "¡Has ganado!", "Hai vinto!", "Você venceu!"},
+    {"You finished %d%s", "Tu finis %d%s", "Du bist %d%s", "Has llegado %d%s", "Sei arrivato %d%s", "Você chegou em %d%s"},
+    {"Best lap %s  A new record!", "Meilleur tour %s  Nouveau record !", "Beste Runde %s  Neuer Rekord!", "Mejor vuelta %s  ¡Nuevo récord!", "Miglior giro %s  Nuovo record!", "Melhor volta %s  Novo recorde!"},
+    {"Best lap %s  %d%s best", "Meilleur tour %s  %d%s temps", "Beste Runde %s  %d%s beste Zeit", "Mejor vuelta %s  %d%s mejor tiempo", "Miglior giro %s  %d%s miglior tempo", "Melhor volta %s  %d%s melhor tempo"},
+    {"Best lap  %s", "Meilleur tour  %s", "Beste Runde  %s", "Mejor vuelta  %s", "Miglior giro  %s", "Melhor volta  %s"},
+    {"%s got there first", "%s est arrivé en premier", "%s war zuerst da", "%s ha llegado primero", "%s è arrivato per primo", "%s chegou primeiro"},
+    {"%s: your best run! Again from the start", "%s : ta meilleure course ! On repart du début", "%s: dein bester Lauf! Noch einmal von vorn", "%s: ¡tu mejor carrera! Otra vez desde la salida", "%s: la tua corsa migliore! Di nuovo dall'inizio", "%s: sua melhor corrida! De novo desde o início"},
+    {"%s: again from the start", "%s : on repart du début", "%s: noch einmal von vorn", "%s: otra vez desde la salida", "%s: di nuovo dall'inizio", "%s: de novo desde o início"},
+    {"Qualifying lap: over the start line!", "Qualification : franchis la ligne de départ !", "Qualifikation: über die Startlinie!", "Clasificación: ¡cruza la línea de salida!", "Qualifica: supera la linea di partenza!", "Qualificação: cruze a linha de largada!"},
+    {"Back on the road", "De retour sur la piste", "Zurück auf der Strecke", "De vuelta a la pista", "Di nuovo in pista", "De volta à pista"},
+    {"Hard landing", "Atterrissage brutal", "Harte Landung", "Aterrizaje duro", "Atterraggio duro", "Aterrissagem dura"},
+    {"Fell off the loop", "Tombé du looping", "Aus dem Looping gefallen", "Caída del looping", "Caduto dal giro della morte", "Você caiu do looping"},
+    {"%s unlocked!", "%s débloqué !", "%s freigeschaltet!", "¡%s desbloqueado!", "%s sbloccato!", "%s desbloqueado!"},
+    {"%d new cars unlocked!", "%d nouvelles voitures débloquées !", "%d neue Autos freigeschaltet!", "¡%d coches nuevos desbloqueados!", "%d nuove auto sbloccate!", "%d carros novos desbloqueados!"},
+    {"%s disqualified: you win!", "%s disqualifié : victoire !", "%s disqualifiziert: gewonnen!", "%s descalificado: ¡has ganado!", "%s squalificato: hai vinto!", "%s desclassificado: você venceu!"},
+    {"%s disqualified", "%s disqualifié", "%s disqualifiziert", "%s descalificado", "%s squalificato", "%s desclassificado"},
+    {"The winner", "Le vainqueur", "Der Sieger", "El ganador", "Il vincitore", "O vencedor"},
+    {"Camera: %s", "Caméra : %s", "Kamera: %s", "Cámara: %s", "Visuale: %s", "Câmera: %s"},
+    {"inside the car", "dans la voiture", "im Auto", "dentro del coche", "dentro l'auto", "dentro do carro"},
+    {"just behind", "juste derrière", "direkt dahinter", "justo detrás", "subito dietro", "logo atrás"},
+    {"further back", "plus loin", "weiter hinten", "más atrás", "più indietro", "mais atrás"},
+    {"On foot: Space by your car to drive, Ctrl to go back", "À pied : Espace près de ta voiture pour conduire, Ctrl pour y revenir", "Zu Fuß: Leertaste am Auto zum Fahren, Strg bringt dich zurück", "A pie: Espacio junto al coche para conducir, Ctrl para volver", "A piedi: Spazio accanto all'auto per guidare, Ctrl per tornare", "A pé: Espaço ao lado do carro para dirigir, Ctrl para voltar"},
+    {"Back to your car", "Retour à ta voiture", "Zurück zu deinem Auto", "De vuelta a tu coche", "Di nuovo alla tua auto", "De volta ao seu carro"},
+    {"Back in your car", "De retour dans ta voiture", "Zurück in deinem Auto", "De vuelta en tu coche", "Di nuovo nella tua auto", "De volta no seu carro"},
+    {"Out of the car: the lap session is over", "Hors de la voiture : la session est terminée", "Ausgestiegen: die Rundenzeiten sind beendet", "Fuera del coche: la sesión ha terminado", "Fuori dall'auto: la sessione è finita", "Fora do carro: a sessão terminou"},
+    {"Off the track: the lap session is over", "Hors piste : la session est terminée", "Von der Strecke: die Rundenzeiten sind beendet", "Fuera de la pista: la sesión ha terminado", "Fuori pista: la sessione è finita", "Fora da pista: a sessão terminou"},
+    {"You", "Toi", "Du", "Tú", "Tu", "Você"},
+    {"lap %d", "tour %d", "Runde %d", "vuelta %d", "giro %d", "volta %d"},
+    {"Winner!", "Gagné !", "Gewonnen!", "¡Premio!", "Hai vinto!", "Você venceu!"},
+    {"No luck", "Pas de chance", "Kein Glück", "Sin suerte", "Niente da fare", "Sem sorte"},
+    {"Super jackpot! A golden Gazogem!", "Super jackpot ! Un Gazogem doré !", "Super-Jackpot! Ein goldenes Gazogem!", "¡Superbote! ¡Un Gazogem dorado!", "Super jackpot! Un Gazogem d'oro!", "Super jackpot! Um Gazogem dourado!"},
+    {"Super jackpot!", "Super jackpot !", "Super-Jackpot!", "¡Superbote!", "Super jackpot!", "Super jackpot!"},
+    {"Black: no luck", "Noir : pas de chance", "Schwarz: kein Glück", "Negro: sin suerte", "Nero: niente da fare", "Preto: sem sorte"},
+};
+#define RACE_TX_ROWS ((int)(sizeof(s_tx) / sizeof(s_tx[0])))
+static int TxLanguage(void) {
+    extern S32 Language;
+    return Language >= 0 && Language < RACE_TX_LANGS ? (int)Language : 0;
+}
+static const char *Tx(const char *english) {
+    static char said[sizeof(s_tx) / sizeof(s_tx[0])][112];
+    static int lang = -1;
+    const int now = TxLanguage();
+    if (now != lang) {
+        for (int i = 0; i < RACE_TX_ROWS; i++) CopyUtf8ToCp850(said[i], sizeof(said[i]), s_tx[i][now] ? s_tx[i][now] : s_tx[i][0]);
+        lang = now;
+    }
+    if (!english) return "";
+    for (int i = 0; i < RACE_TX_ROWS; i++) if (!strcmp(english, s_tx[i][0])) return said[i];
+    return english;
+}
+// A place's ending after its number: 1st 2nd 3rd 4th; 1er 2e; 1. (German); 1º (Spanish, Italian, Portuguese: the font's code page 167).
+static const char *Ordinal(int n) {
+    switch (TxLanguage()) {
+    case 1: return n == 1 ? "er" : "e";
+    case 2: return ".";
+    case 3: case 4: case 5: return "\xA7";
+    default: return n % 100 / 10 == 1 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th";
+    }
+}
+
 // A word on the screen for a moment, for what the player has just done (fun_words=0: none): "Mini-turbo!", "Boost start!", "Trick!".
 #define RACE_FUN_WORD_MS 900
 static int s_funWords = 1;
@@ -1843,7 +1962,7 @@ static char s_funWord[32] = "";
 static S32 s_funWordUntil = 0;
 static void FunSay(const char *word) {
     if (!s_funWords) return;
-    snprintf(s_funWord, sizeof(s_funWord), "%s", word);
+    snprintf(s_funWord, sizeof(s_funWord), "%s", Tx(word));
     s_funWordUntil = TimerRefHR + RACE_FUN_WORD_MS;
     Log_Info("[racemod] on the screen: %s", word);
 }
@@ -6892,7 +7011,7 @@ void RaceMod_UpdateGear(S32 speed) {
 }
 
 static void Message(const char *text) {
-    snprintf(s_message, sizeof(s_message), "%s", text);
+    snprintf(s_message, sizeof(s_message), "%s", Tx(text));
     s_messageUntil = TimerRefHR + 2500;
 }
 
@@ -6942,8 +7061,8 @@ static void StoryUnlock(const char *id) {
     if (!id[0]) return;
     char first[96];
     const int n = (int)RaceGame_StoryUnlock(id, first, sizeof(first));
-    if (n == 1) snprintf(s_sayNext, sizeof(s_sayNext), "%s unlocked!", first);
-    else if (n > 1) snprintf(s_sayNext, sizeof(s_sayNext), "%d new cars unlocked!", n);
+    if (n == 1) snprintf(s_sayNext, sizeof(s_sayNext), Tx("%s unlocked!"), first);
+    else if (n > 1) snprintf(s_sayNext, sizeof(s_sayNext), Tx("%d new cars unlocked!"), n);
 }
 
 // A missed checkpoint, for testing the tracks (the user, 2026-10-14: "alerts me for when I miss a check point in a track complete with
@@ -6963,7 +7082,7 @@ static void MissedCheckpoint(int k, const char *how) {
     if (k < 0 || k >= s_nbCheckpoints || (k == s_missIndex && s_laps == s_missLap)) return;
     s_missIndex = k; s_missLap = s_laps;
     char text[64];
-    snprintf(text, sizeof(text), "Missed checkpoint %d", k + 1);
+    snprintf(text, sizeof(text), Tx("Missed checkpoint %d"), k + 1);
     Message(text);
     s_messageUntil = TimerRefHR + 4000;
     MissedBackSoon(RACE_MISS_RESET_MS);
@@ -7092,7 +7211,6 @@ static void ApplySets(const int *sets, int n) {
         }
 }
 
-static const char *Ordinal(int n) { return n % 100 / 10 == 1 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th"; }
 
 // The time to beat (beat=): its opponent's lap at its skill, ms (0: none).
 static S32 BeatTime(void) {
@@ -7245,7 +7363,7 @@ void RaceMod_Lap(S32 x, S32 z) {
         // Island's sprint had none: "a user has found a massive track shortcut")
         if (s_nbCheckpoints && s_next < s_nbCheckpoints) {
             char text[64];
-            snprintf(text, sizeof(text), "Missed checkpoint %d: back to it", s_next + 1);
+            snprintf(text, sizeof(text), Tx("Missed checkpoint %d: back to it"), s_next + 1);
             Message(text);
             Log_Info("[racemod] the finish line crossed with checkpoint %d of %d missed: no finish", s_next + 1, s_nbCheckpoints);
             // (and put back before it: the finish lines are a jump's lip, and "go back for it" left the car in the air with no way back,
@@ -7294,8 +7412,8 @@ void RaceMod_Lap(S32 x, S32 z) {
     // uncounted, as it always did: back for the checkpoint, then over the line)
     if (s_laps > 0 && s_trial && !s_ghostWatch && ((s_nbCheckpoints && s_next < s_nbCheckpoints) || (!s_nbCheckpoints && !s_halfway && Guide()))) {
         char text[64];
-        if (s_nbCheckpoints) snprintf(text, sizeof(text), "Missed checkpoint %d: the lap starts again", s_next + 1);
-        else snprintf(text, sizeof(text), "Not all the way round: the lap starts again");
+        if (s_nbCheckpoints) snprintf(text, sizeof(text), Tx("Missed checkpoint %d: the lap starts again"), s_next + 1);
+        else snprintf(text, sizeof(text), "%s", Tx("Not all the way round: the lap starts again"));
         Message(text);
         Log_Info("[racemod] %s (lap %d, %.2f s thrown away)", text, (int)s_laps, (now - s_lapStart) / 1000.0);
         s_lapStart = now; s_next = 0; s_halfway = 0; s_missBackAt = 0;
@@ -7304,7 +7422,7 @@ void RaceMod_Lap(S32 x, S32 z) {
     }
     if (s_laps > 0 && s_nbCheckpoints && s_next < s_nbCheckpoints) {
         char text[64];
-        snprintf(text, sizeof(text), "Missed checkpoint %d: no lap", s_next + 1);
+        snprintf(text, sizeof(text), Tx("Missed checkpoint %d: no lap"), s_next + 1);
         Message(text);
         Log_Info("[racemod] missed checkpoint %d of %d: no lap", s_next + 1, s_nbCheckpoints);
         MissedBackSoon(RACE_MISS_RESET_MS);
@@ -7338,7 +7456,7 @@ void RaceMod_Lap(S32 x, S32 z) {
             char text[64];
             if (s_lastLap < target && !SetsDone(s_beatSet, s_nbBeatSet)) {
                 ApplySets(s_beatSet, s_nbBeatSet);
-                snprintf(text, sizeof(text), "You beat %s's time!", s_opp[s_beatOpp].Name);
+                snprintf(text, sizeof(text), Tx("You beat %s's time!"), s_opp[s_beatOpp].Name);
                 Message(text);
                 // (victory_lap=: a lap of honour, the pilot at the wheel, then up by the ones who watched -- VictoryFrame)
                 if (s_victoryOn && Comportement == C_BUGGY && !s_online) {
@@ -7351,7 +7469,7 @@ void RaceMod_Lap(S32 x, S32 z) {
                 StoryUnlock(s_unlockBeat);
                 Log_Info("[racemod] %s (%.2f s against %.2f s)", text, s_lastLap / 1000.0, target / 1000.0);
             } else if (s_lastLap >= target) {
-                snprintf(text, sizeof(text), "%s's time not beaten", s_opp[s_beatOpp].Name);
+                snprintf(text, sizeof(text), Tx("%s's time not beaten"), s_opp[s_beatOpp].Name);
                 Message(text);
             }
         }
@@ -7368,14 +7486,14 @@ void RaceMod_Lap(S32 x, S32 z) {
             // Twinsen the cup, the user, 2026-11-24)
             s_beatMain = Rerun() ? place == 1 : mainOn ? s_opp[s_main].Laps <= s_raceLaps : place == 1;
             char text[64];
-            if (mainOn && !Rerun()) snprintf(text, sizeof(text), s_beatMain ? "You beat %s!" : "%s beat you", s_opp[s_main].Name);
-            else if (place == 1) snprintf(text, sizeof(text), "You win!");
-            else snprintf(text, sizeof(text), "You finished %d%s", place, Ordinal(place));
+            if (mainOn && !Rerun()) snprintf(text, sizeof(text), Tx(s_beatMain ? "You beat %s!" : "%s beat you"), s_opp[s_main].Name);
+            else if (place == 1) snprintf(text, sizeof(text), "%s", Tx("You win!"));
+            else snprintf(text, sizeof(text), Tx("You finished %d%s"), place, Ordinal(place));
             // (the race game's, 2026-10-20 -- the user: "We need to stop displaying the 'You beat the skeleton' at the end of the race":
             // a win is "You win!", ahead of the one to beat but not first the place; behind him as before)
             if (RaceGame_On() && mainOn && s_beatMain) {
-                if (place == 1) snprintf(text, sizeof(text), "You win!");
-                else snprintf(text, sizeof(text), "You finished %d%s", place, Ordinal(place));
+                if (place == 1) snprintf(text, sizeof(text), "%s", Tx("You win!"));
+                else snprintf(text, sizeof(text), Tx("You finished %d%s"), place, Ordinal(place));
             }
             // (the race game's: the race's time, GO to the line, and its fastest lap -- a time trial's goes to the best laps)
             const S32 total = s_goAt && now > s_goAt ? now - s_goAt : 0;
@@ -7388,9 +7506,9 @@ void RaceMod_Lap(S32 x, S32 z) {
             if (s_trial) {
                 char t[24];
                 Time(t, sizeof(t), s_bestLap);
-                if (rank == 1) snprintf(text, sizeof(text), "Best lap %s  A new record!", t);
-                else if (rank > 1) snprintf(text, sizeof(text), "Best lap %s  %d%s best", t, rank, Ordinal(rank));
-                else snprintf(text, sizeof(text), "Best lap  %s", t);
+                if (rank == 1) snprintf(text, sizeof(text), Tx("Best lap %s  A new record!"), t);
+                else if (rank > 1) snprintf(text, sizeof(text), Tx("Best lap %s  %d%s best"), t, rank, Ordinal(rank));
+                else snprintf(text, sizeof(text), Tx("Best lap  %s"), t);
             }
             Message(text);
             s_messageUntil = now + 6000;
@@ -7463,10 +7581,10 @@ static void SprintOver(S32 now, int crossed) {
     const int mainOn = s_main >= 0 && s_main < RACE_MAX_OPPONENTS && s_opp[s_main].Count && s_opp[s_main].Scenes;
     s_beatMain = crossed && (Rerun() ? place == 1 : mainOn ? s_opp[s_main].Laps <= 1 : place == 1);
     char text[64];
-    if (s_beatMain && mainOn && !Rerun()) snprintf(text, sizeof(text), "You beat %s!", s_opp[s_main].Name);
-    else if (s_beatMain) snprintf(text, sizeof(text), "You win!");
-    else if (mainOn) snprintf(text, sizeof(text), "%s got there first", s_opp[s_main].Name);
-    else snprintf(text, sizeof(text), "You finished %d%s", place, Ordinal(place));
+    if (s_beatMain && mainOn && !Rerun()) snprintf(text, sizeof(text), Tx("You beat %s!"), s_opp[s_main].Name);
+    else if (s_beatMain) snprintf(text, sizeof(text), "%s", Tx("You win!"));
+    else if (mainOn) snprintf(text, sizeof(text), Tx("%s got there first"), s_opp[s_main].Name);
+    else snprintf(text, sizeof(text), Tx("You finished %d%s"), place, Ordinal(place));
     Message(text);
     // (a won dream with wake_flight=: Twinsen wakes up in mid-flight, the car not held at the line)
     // (dream_any_end=: the one to beat there first -- over the jump, Twinsen watching -- the dream fades a moment later all the same)
@@ -7516,7 +7634,7 @@ static int SprintRunAgain(S32 now) {
     if (trialBest) RaceGame_TrialBest(run);
     char a[24], text[96];
     Time(a, sizeof(a), run);
-    snprintf(text, sizeof(text), best ? "%s: your best run! Again from the start" : "%s: again from the start", a);
+    snprintf(text, sizeof(text), Tx(best ? "%s: your best run! Again from the start" : "%s: again from the start"), a);
     Message(text);
     Log_Info("[racemod] sprint run %d in %.2f s%s: again from the start (%d of %s)", s_runs, run / 1000.0, best ? ", the track's best" : trialBest ? ", the trial's best" : "",
              s_runs, s_trialRuns > 0 ? "its runs" : "endless");
@@ -8812,7 +8930,7 @@ static void RerunSay(S32 now) {
             s_marshal.CBeta = TurnRound(atan2(hx - s_marshal.CX, hz - s_marshal.CZ));
         }
     }
-    const char *name = s_rerunDq >= 0 ? s_opp[s_rerunDq].Name : "The winner";
+    const char *name = s_rerunDq >= 0 ? s_opp[s_rerunDq].Name : Tx("The winner");
     Log_Info("[racemod] rerun: %s says text %d -- %s", speaker == NUM_PERSO ? "the flag marshal" : "the official", text, s_rerunDefault ? "the race won by default" : "the race to be run again");
     if (text >= 0 && FindText(text) >= 0) {
 #ifdef CDROM
@@ -8824,8 +8942,8 @@ static void RerunSay(S32 now) {
     } else if (text >= 0) Log_Warn("[racemod] rerun: text %d isn't in this island's texts -- not said", text);
     s_sayMarshal = 0;
     char msg[96];
-    if (s_rerunDefault) snprintf(msg, sizeof(msg), "%s disqualified: you win!", name);
-    else snprintf(msg, sizeof(msg), "%s disqualified", name);
+    if (s_rerunDefault) snprintf(msg, sizeof(msg), Tx("%s disqualified: you win!"), name);
+    else snprintf(msg, sizeof(msg), Tx("%s disqualified"), name);
     Message(msg);
     s_messageUntil = now + 6000;
     RerunCinema(0);
@@ -20631,7 +20749,7 @@ static void SetCameraView(int view, const char *how) {
     if (view == RACE_VIEW_INSIDE || s_camView == RACE_VIEW_INSIDE) { FollowCamEyeCut = TRUE; s_viewW = view == RACE_VIEW_FAR ? 1 : 0; }
     s_camView = view;
     char text[48];
-    snprintf(text, sizeof(text), "Camera: %s", s_viewName[view]);
+    snprintf(text, sizeof(text), Tx("Camera: %s"), Tx(s_viewName[view]));
     Message(text);
     Log_Info("[racemod] camera view: %s (%s)", s_viewName[view], how);
     RaceGame_CameraChosen(view);
@@ -22042,7 +22160,7 @@ static void DrawNetBoard(S32 now) {
     T_ROW rows[RACENET_MAX_OTHERS + 1];
     int n = 0;
     rows[n].Finish = s_raceTime; rows[n].Lap = s_laps; rows[n].Progress = (S32)PlayerProgress(); rows[n].Me = 1;
-    snprintf(rows[n].Name, sizeof(rows[n].Name), "You");
+    snprintf(rows[n].Name, sizeof(rows[n].Name), "%s", Tx("You"));
     n++;
     const int others = RaceNet_Others();
     for (int i = 0; i < others && n <= RACENET_MAX_OTHERS; i++) {
@@ -22067,7 +22185,7 @@ static void DrawNetBoard(S32 now) {
     for (int i = 0; i < n; i++) {
         char line[64], t[24];
         if (rows[i].Finish) { Time(t, sizeof(t), rows[i].Finish); snprintf(line, sizeof(line), "%d %s  %s", i + 1, rows[i].Name, t); }
-        else snprintf(line, sizeof(line), "%d %s  lap %d", i + 1, rows[i].Name, rows[i].Lap);
+        else { snprintf(line, sizeof(line), "%d %s  ", i + 1, rows[i].Name); snprintf(line + strlen(line), sizeof(line) - strlen(line), Tx("lap %d"), rows[i].Lap); }
         HudSmallIn(16, 96 + i * RACE_NET_ROW, line, -1, rows[i].Me ? LBAWHITE : RACE_NET_GREY);
     }
 }
@@ -30179,15 +30297,15 @@ void RaceMod_Draw(void) {
         // the mini-map in the corner, bottom right (with it on), and the gear and the speed over it -- bottom right without it
         const S32 mapTop = DrawMinimap(width, height), speedY = mapTop < height ? mapTop - 2 - RACE_LINE_STEP : bottom;
         if (s_speedo) {
-        if (speed < 0) snprintf(text, sizeof(text), "Gear R");
-        else snprintf(text, sizeof(text), s_car.Automatic ? "Gear %d/%d auto" : "Gear %d/%d", (int)s_gear, (int)s_car.Gears);
+        if (speed < 0) snprintf(text, sizeof(text), "%s", Tx("Gear R"));
+        else snprintf(text, sizeof(text), Tx(s_car.Automatic ? "Gear %d/%d auto" : "Gear %d/%d"), (int)s_gear, (int)s_car.Gears);
         HudLine(width - 16, speedY - RACE_LINE_STEP, text, 1);
         // (a cell taken as a metre: the original buggy's top speed, 3800 units a second, is 27 km/h)
         snprintf(text, sizeof(text), "%d km/h", (int)((abs(speed) * 36 + 2560) / 5120));
         HudLine(width - 16, speedY, text, 1);
         }
         // (in a slipstream -- DraftWake: over the gear, or where the speed would be)
-        if (s_heroInDraft) HudSmall(width - 16, s_speedo ? speedY - RACE_LINE_STEP - RACE_SMALL_STEP : speedY, "Slipstream", 1);
+        if (s_heroInDraft) HudSmall(width - 16, s_speedo ? speedY - RACE_LINE_STEP - RACE_SMALL_STEP : speedY, Tx("Slipstream"), 1);
         // the lap and its time, bottom left -- before the start what the start line wants, after the race the place
         text[0] = 0;
         S32 colour = LBAWHITE;
@@ -30198,27 +30316,27 @@ void RaceMod_Draw(void) {
                 if (t > s_ghost.Lap) t = s_ghost.Lap;
                 Time(a, sizeof(a), t);
                 Time(b, sizeof(b), s_ghost.Lap);
-                snprintf(text, sizeof(text), "Ghost lap  %s / %s", a, b);
+                snprintf(text, sizeof(text), Tx("Ghost lap  %s / %s"), a, b);
                 char about[200];
-                if (s_ghost.Level[0]) snprintf(about, sizeof(about), "%s ghost  %s", s_ghost.Level, s_ghost.Car);
+                if (s_ghost.Level[0]) snprintf(about, sizeof(about), Tx("%s ghost  %s"), s_ghost.Level, s_ghost.Car);
                 else if (s_ghost.Driver[0]) snprintf(about, sizeof(about), "%s  %s", s_ghost.Driver, s_ghost.Car);
                 else snprintf(about, sizeof(about), "%s  %s", s_ghost.Car, s_ghost.Date);
                 HudSmall(16, bottom - RACE_SMALL_STEP, about, -1);
             }
             else if (s_place && s_trial) {
                 Time(a, sizeof(a), s_raceTime);
-                snprintf(text, sizeof(text), "Finished in %s", a);
+                snprintf(text, sizeof(text), Tx("Finished in %s"), a);
                 // (a time trial's fastest lap over it -- a sprint's best run -- what its best laps keep)
                 const S32 fastest = s_sprint ? s_raceRun : s_bestLap;
                 if (fastest > 0) {
                     char best[48];
                     Time(b, sizeof(b), fastest);
-                    snprintf(best, sizeof(best), "%s %s", s_sprint ? "Best run" : "Best lap", b);
+                    snprintf(best, sizeof(best), "%s %s", s_sprint ? Tx("Best run") : Tx("Best lap"), b);
                     HudSmall(16, bottom - RACE_SMALL_STEP, best, -1);
                 }
             }
-            else if (s_place) snprintf(text, sizeof(text), "Finished %d%s of %d", s_place, Ordinal(s_place), s_racers);
-            else if (s_phase == PHASE_WAIT) { if (!Inert()) snprintf(text, sizeof(text), "Drive to the start line"); }
+            else if (s_place) snprintf(text, sizeof(text), Tx("Finished %d%s of %d"), s_place, Ordinal(s_place), s_racers);
+            else if (s_phase == PHASE_WAIT) { if (!Inert()) snprintf(text, sizeof(text), "%s", Tx("Drive to the start line")); }
             else if (s_phase == PHASE_GRID) text[0] = 0;
             else if (s_laps > 0 && (!s_victory || Held(now))) {
                 // (a lap just driven: its number and time held a moment, still, before the new lap's clock -- a time trial's new best
@@ -30227,13 +30345,13 @@ void RaceMod_Draw(void) {
                 const S32 lap = held ? s_heldLap : s_laps;
                 if (held && s_heldBest) colour = RACE_GOLD;
                 Time(a, sizeof(a), held ? s_heldTime : now - s_lapStart);
-                if (s_phase == PHASE_QUALIFYING) snprintf(text, sizeof(text), "Qualifying lap  %s", a);
+                if (s_phase == PHASE_QUALIFYING) snprintf(text, sizeof(text), Tx("Qualifying lap  %s"), a);
                 else if (s_sprint && s_trial && s_trialRuns != 1 && !s_ghostWatch) {
                     // (a time trial of several runs: which run this is -- SprintRunAgain)
-                    if (s_trialRuns > 0) snprintf(text, sizeof(text), "Run %d/%d  %s", s_runs + 1, s_trialRuns, a);
-                    else snprintf(text, sizeof(text), "Run %d  %s", s_runs + 1, a);
-                } else if (s_sprint) snprintf(text, sizeof(text), "Race  %s", a);
-                else if (s_raceLaps > 0 && s_nbOrder > 0 && lap <= s_raceLaps) snprintf(text, sizeof(text), "Lap %d/%d  %s", (int)lap, s_raceLaps, a);
+                    if (s_trialRuns > 0) snprintf(text, sizeof(text), Tx("Run %d/%d  %s"), s_runs + 1, s_trialRuns, a);
+                    else snprintf(text, sizeof(text), Tx("Run %d  %s"), s_runs + 1, a);
+                } else if (s_sprint) snprintf(text, sizeof(text), Tx("Race  %s"), a);
+                else if (s_raceLaps > 0 && s_nbOrder > 0 && lap <= s_raceLaps) snprintf(text, sizeof(text), Tx("Lap %d/%d  %s"), (int)lap, s_raceLaps, a);
                 else if (const S32 target = Inert() ? s_bestLap : BeatTime()) {
                     // (a time to beat: Raph's -- on a line of its own over the lap's: on one line, "Lap 3  0:20.04  to beat 0:12.86", the
                     // font's digits of different widths slid the time to beat to and fro as the lap's clock ticked, a flicker -- the user,
@@ -30242,21 +30360,25 @@ void RaceMod_Draw(void) {
                     // grows either)
                     char label[24];
                     Time(b, sizeof(b), target);
-                    snprintf(label, sizeof(label), "Lap %d", (int)lap);
+                    snprintf(label, sizeof(label), Tx("Lap %d"), (int)lap);
                     // (a won race's lap session, lap_session=: nothing to beat -- the best lap so far in its place)
-                    const char *over = Inert() ? "Best" : "To beat";
-                    const S32 wBeat = SizeFont((char *)"To beat  "), wLap = SizeFont((char *)"Lap 99  ");
+                    const char *over = Inert() ? Tx("Best") : Tx("To beat");
+                    char wide[2][48];
+                    snprintf(wide[0], sizeof(wide[0]), "%s  ", Tx("To beat"));
+                    snprintf(wide[1], sizeof(wide[1]), Tx("Lap %d"), 99);
+                    snprintf(wide[1] + strlen(wide[1]), sizeof(wide[1]) - strlen(wide[1]), "  ");
+                    const S32 wBeat = SizeFont(wide[0]), wLap = SizeFont(wide[1]);
                     const S32 col = 16 + (wBeat > wLap ? wBeat : wLap) * RACE_SMALL_NUM / RACE_SMALL_DEN;
                     HudSmall(16, bottom - RACE_SMALL_STEP, over, -1);
                     HudSmall(col, bottom - RACE_SMALL_STEP, b, -1);
                     HudSmallIn(16, bottom, label, -1, colour);
                     HudSmallIn(col, bottom, a, -1, colour);
                     text[0] = 0;
-                } else snprintf(text, sizeof(text), "Lap %d  %s", (int)lap, a);
+                } else snprintf(text, sizeof(text), Tx("Lap %d  %s"), (int)lap, a);
             } else if (ClosedGate())
                 text[0] = 0;   // (a closed race: no line in the corner -- the start line's crossing says why not)
             else if (!Inert())
-                snprintf(text, sizeof(text), "Cross the start line");
+                snprintf(text, sizeof(text), "%s", Tx("Cross the start line"));
         }
         if (text[0]) HudSmallIn(16, bottom, text, -1, colour);
         // a time trial's best time over the lap, until it is over (then its best lap is there): the track's record or the trial's own
@@ -30265,7 +30387,7 @@ void RaceMod_Draw(void) {
             const S32 best = TrialBestTime();
             if (best > 0) Time(b, sizeof(b), best);
             else snprintf(b, sizeof(b), "--:--.--");
-            snprintf(text, sizeof(text), "Best time  %s", b);
+            snprintf(text, sizeof(text), Tx("Best time  %s"), b);
             HudSmallIn(16, bottom - RACE_SMALL_STEP, text, -1, Held(now) && s_heldBest ? RACE_GOLD : LBAWHITE);
             // ... and over it the ghost raced, its lap's time -- and at a checkpoint, and the line, how far ahead of it (green) or behind it
             // (red) the car is, a moment
@@ -30274,13 +30396,13 @@ void RaceMod_Draw(void) {
                 S32 colour = LBAWHITE;
                 // (whose: the game's level ghost, another player's by name, or the player's own)
                 char who[64];
-                if (s_ghost.Level[0]) snprintf(who, sizeof(who), "%s ghost", s_ghost.Level);
-                else snprintf(who, sizeof(who), "%s", s_ghost.Driver[0] ? s_ghost.Driver : "Ghost");
+                if (s_ghost.Level[0]) snprintf(who, sizeof(who), Tx("%s ghost"), s_ghost.Level);
+                else snprintf(who, sizeof(who), "%s", s_ghost.Driver[0] ? s_ghost.Driver : Tx("Ghost"));
                 if (s_ghostSplitAt && now - s_ghostSplitAt < RACE_GHOST_SPLIT_MS) {
                     const S32 d = s_ghostSplitDiff < 0 ? -s_ghostSplitDiff : s_ghostSplitDiff;
                     // (in words: the font has no '+')
                     snprintf(text, sizeof(text), "%s  %s   %d.%02d %s", who, b, (int)(d / 1000), (int)(d / 10 % 100),
-                             s_ghostSplitDiff <= 0 ? "ahead" : "behind");
+                             s_ghostSplitDiff <= 0 ? Tx("ahead") : Tx("behind"));
                     colour = s_ghostSplitDiff <= 0 ? RACE_GREEN : RACE_RED;
                 } else snprintf(text, sizeof(text), "%s  %s", who, b);
                 HudSmallIn(16, bottom - 2 * RACE_SMALL_STEP, text, -1, colour);
@@ -30289,7 +30411,7 @@ void RaceMod_Draw(void) {
         // the place as the race stands, over the lap
         int racers = 0;
         if (s_car.HasLine && !s_place) if (const int place = RacePlace(&racers)) {
-            snprintf(text, sizeof(text), "Position %d%s of %d", place, Ordinal(place), racers);
+            snprintf(text, sizeof(text), Tx("Position %d%s of %d"), place, Ordinal(place), racers);
             HudSmall(16, bottom - RACE_SMALL_STEP, text, -1);
         }
 
@@ -30298,7 +30420,7 @@ void RaceMod_Draw(void) {
         // the flag marshal on the road, away from her flag)
         const char *count = NULL;
         // (an online race's held till every player is at the start: NetRaceFrame)
-        if (s_online && !s_netGo && s_phase == PHASE_GRID) HudCentred(width, height / 3, "Waiting for the other players", 0);
+        if (s_online && !s_netGo && s_phase == PHASE_GRID) HudCentred(width, height / 3, Tx("Waiting for the other players"), 0);
         else if (s_phase == PHASE_GRID && now >= s_goAt - 3000) count = now < s_goAt - 2000 ? "3" : now < s_goAt - 1000 ? "2" : "1";
         else if (s_nbSpots && s_phase == PHASE_RACE && s_goAt && now < s_goAt + 1000) count = "GO!";
         if (count) {
@@ -30306,7 +30428,7 @@ void RaceMod_Draw(void) {
             BigText(width / 2, height / 3, count, k, count[0] == 'G' ? RACE_GREEN : RACE_RED);
             // (the start boost's hint, under the 3 and the 2, the first races: StartBoost)
             if (s_startOn && s_startHints > 0 && s_nbSpots && !s_ghostWatch && (count[0] == '3' || count[0] == '2'))
-                HudCentred(width, height / 3 + 6 * k, "Accelerate just before GO for a boost start", 0);
+                HudCentred(width, height / 3 + 6 * k, Tx("Accelerate just before GO for a boost start"), 0);
         }
     }
     // a message of the race-track mode's (Message: "Back on the road", the roulette wheel's prize), in the middle near the top -- set
