@@ -3251,6 +3251,14 @@ static void cmd_cartrace(int argc, const char *argv[]) {
     Console_Print("cartrace: %s", on ? "ON" : "OFF");
 }
 
+/* racewatch <0|1>: every car's gap to Twinsen's and what holds it, twice a second of a race (RACEMOD.CPP RaceMod_Watch). */
+static void cmd_racewatch(int argc, const char *argv[]) {
+    extern void RaceMod_Watch(int on);
+    const int on = argc >= 2 ? atoi(argv[1]) : 1;
+    RaceMod_Watch(on);
+    Console_Print("racewatch: %s", on ? "ON" : "OFF");
+}
+
 static void cmd_input(int argc, const char *argv[]) {
     if (argc < 2) {
         Console_Print("Usage: input <flags> [ticks] | input seq <t:flags:dur[/...]>");
@@ -3545,6 +3553,9 @@ void Console_RegisterAll(void) {
     Console_RegisterCommandEx("racecars", cmd_racecars, "Race-track: where every car is", "racecars",
                               "Twinsen's car and each opponent's, a line each: car <n> <x> <z> <beta> <name> (island units; n -1 "
                               "Twinsen). The editor's minimap asks for it while it plays a race (RACEMOD.CPP).");
+    Console_RegisterCommandEx("racewatch", cmd_racewatch, "Race-track test: log every car's gap to Twinsen's twice a second", "racewatch <0|1>",
+                              "[racemod] watch lines: the race's time, Twinsen's speed, item and state, then each opponent's gap to him in "
+                              "seconds (+ ahead), its speed and state (tools/RaceTrackStress/fun.py).");
     Console_RegisterCommandEx("cartrace", cmd_cartrace, "Race-track test: log Twinsen's car each frame", "cartrace <0|1>",
                               "[cartrace] lines: tick, island x y z, pitch and roll (BUGGY.CPP's), speed, falling, the raised road's floor "
                               "under the car and the ground's (RACEMOD.CPP).");

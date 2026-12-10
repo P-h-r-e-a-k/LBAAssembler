@@ -26502,6 +26502,48 @@ static void InCarFrame(void) {
     Log_Info("[racemod] in_car: Twinsen arrives in his car in scene %d at (%d,%d,%d), turn %d", (int)NumCube, (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z, (int)hero->Obj.Beta);
 }
 
+// racewatch (tests, the console; tools/RaceTrackStress/fun.py reads it): twice a second of a race, a line of where every car is -- how far
+// ahead of Twinsen's (+) or behind it (-) in seconds of the guide's planned lap -- and what holds each: H stopped by a hit, S skidding or
+// spun, s shrunk, B a boost, J a jet-pack, P the protection spell, D the slipstream, L sliding on the handbrake. For measuring how close
+// the cars race, how long a hit costs and how much of a race Twinsen drives alone (2026-12-10). It changes nothing.
+static int s_raceWatch = 0;
+static S32 s_raceWatchAt = 0;
+void RaceMod_Watch(int on) { s_raceWatch = on; s_raceWatchAt = 0; }
+static void RaceWatchFrame(S32 now) {
+    if (!s_raceWatch || !RaceOn() || now - s_raceWatchAt < 500) return;
+    const T_RACE_OPPONENT *g = Guide();
+    if (!g || s_plannedLap <= 0 || g->Length <= 0) return;
+    s_raceWatchAt = now;
+    const double perS = g->Length / s_plannedLap, mine = RaceShare(-1);
+    char line[640]; int len = 0;
+    char f[12]; int k = 0;
+    if (now < s_hitUntil) f[k++] = 'H';
+    if (now < s_skidUntil) f[k++] = 'S';
+    if (now < s_shrunkUntil) f[k++] = 's';
+    if (RaceMod_SpeedFactor() > 1.2) f[k++] = 'B';
+    if (now < s_jetUntil) f[k++] = 'J';
+    if (now < s_protectUntil) f[k++] = 'P';
+    if (s_heroDraft > 1.01) f[k++] = 'D';
+    if (s_slide) f[k++] = 'L';
+    f[k] = 0;
+    len += snprintf(line + len, sizeof(line) - len, "t %.1f Twinsen v %d item %d [%s] finished %d |", (now - s_goAt) / 1000.0, (int)ListBuggy[0].Speed,
+                    s_item[RACE_BOX], f, s_place);
+    for (int n = 0; n < RACE_MAX_OPPONENTS && len < (int)sizeof(line) - 60; n++) {
+        const T_RACE_OPPONENT *o = &s_opp[n];
+        if (!o->Count || !o->Scenes) continue;
+        k = 0;
+        if (now < o->HitUntil) f[k++] = 'H';
+        if (now < o->SkidUntil) f[k++] = 'S';
+        if (now < o->ShrunkUntil) f[k++] = 's';
+        if (now < o->BoostUntil) f[k++] = 'B';
+        if (now < o->JetUntil) f[k++] = 'J';
+        if (CarFinished(n)) f[k++] = 'F';
+        f[k] = 0;
+        len += snprintf(line + len, sizeof(line) - len, " %d %+.2f %d [%s]", n, (RaceShare(n) - mine) / perS, (int)o->Speed, f);
+    }
+    Log_Info("[racemod] watch %s", line);
+}
+
 void RaceMod_Frame(void) {
     OpenerFrame();
     DarkFrame();
@@ -26767,6 +26809,7 @@ void RaceMod_Frame(void) {
     // (how far round the player is, for the opponents that push harder when they have fallen behind)
     const double me = moving && s_opp[0].Count ? PlayerProgress() : 0;
     if (moving) PackWatch();
+    if (moving) RaceWatchFrame(now);
     // (the pack kept together: each opponent's factor and Twinsen's slipstream -- where his car is first, for whether he is lined up
     // behind one)
     HeroMotion(now);
