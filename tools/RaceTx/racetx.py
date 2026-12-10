@@ -83,7 +83,7 @@ LOOKUPS = ['RaceTx', 'RaceTxCp', 'T', 'Tx', 'TX']
 SHOWN = {
     'RACEGAME.CPP': ['Label', 'Text', 'TextFitted', 'SmallText', 'SmallFitted', 'TextRoom', 'SmallWrapped', 'Wrapped', 'Page', 'PageFrame', 'AskPage', 'SayPage',
                      'TypePage', 'ScreenPage', 'GateFrame', 'PicText', 'GridPage'],
-    'RACEMOD.CPP': ['Message', 'FunSay', 'HudCentred', 'HudLeft', 'HudRight', 'StoryLine'],
+    'RACEMOD.CPP': ['Message', 'FunSay', 'HudCentred', 'HudLeft', 'HudRight', 'StoryLine', 'HudLine', 'HudLineIn', 'HudSmall', 'HudSmallIn', 'PkCentred', 'PkSay', 'BoxSay', 'BowlSay', 'DartSay', 'BigText', 'PkWide'],
 }
 ALLOW_RE = re.compile(r'^[^A-Za-z]*$|^%[-0-9.]*[sd]$')
 

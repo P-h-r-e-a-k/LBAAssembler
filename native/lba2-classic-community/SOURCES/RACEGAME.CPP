@@ -3370,7 +3370,7 @@ S32 RaceGame_Achieve(const char *id, char *title, S32 size) {
             if (s_achPart[i][0] && s_achPart[i][1]) s_achGot[i] = 1;
             if (title && size > 0) {
                 if (s_achGot[i]) snprintf(title, (size_t)size, "%s", s_ach[i].Title);
-                else snprintf(title, (size_t)size, T("%s, half of it: %s"), T(s_ach[i].Lead), T(s_ach[i].PartTitle[p]));
+                else snprintf(title, (size_t)size, "%s, half of it: %s", s_ach[i].Lead, s_ach[i].PartTitle[p]);  // (English to the toast, which draws in the font's code page: RACEMOD.CPP looks a whole line up)
             }
             Log_Info("[racegame] achievement earned: %s, half of %s (%s)%s", id, s_ach[i].Id, s_ach[i].PartTitle[p], s_achGot[i] ? " -- both halves now" : "");
             return 1;

@@ -1110,7 +1110,7 @@ static int s_bowlGame = -1, s_bowlInit = 0, s_bowlState = 0, s_bowlActWas = 0, s
 static double s_bowlX = 0, s_bowlPower = 0, s_bowlFinalX = 0, s_bowlStartX = 0;
 static S32 s_bowlAt = 0, s_bowlAt2 = 0, s_bowlLast = 0, s_bowlMsgUntil = 0, s_bowlBest = 0;
 static int s_bowlDown[6], s_bowlHome[6][2], s_bowlRolls[21], s_bowlNRolls = 0, s_bowlThisBall = 0, s_bowlReact = 0;
-static char s_bowlMsg[64] = "";
+static char s_bowlMsg[128] = "";
 static U32 s_bowlInput = 0;
 // darts=<scene> <spot x> <spot z> <reach> <board x> <board z> <board y>, dart_foe=<body> <anim> <scatter> <name>, dart_zoe=<same>: the Tavern's darts (DartFrame)
 typedef struct { S32 Body, Anim, Scatter; char Name[24]; S32 Entity, Walk; } T_DART_FOE;   // (Entity, Walk: dart_foe='s last two, or -1 -- the regular
@@ -1138,7 +1138,7 @@ static int s_dtOn = 0, s_dtState = 0, s_dtTurn = 0, s_dtLeft = 3, s_dtScore[2], 
 static int s_dtDarts[2];
 static double s_dtAimX = 0, s_dtAimY = 0, s_dtMark[3][2], s_dtFx = 0, s_dtFy = 0;
 static S32 s_dtAt = 0, s_dtMsgUntil = 0, s_dtLast = 0, s_dtThrowAt = 0;
-static char s_dtMsg[64] = "";
+static char s_dtMsg[128] = "";
 // a wager on the match (the user, 2026-11-14: "the option to wager money on the darts in the Citadel Tavern, if Twinsen wins he doubles any
 // money he wagers. Let's have fixed wager options, 25, 50, and 100"): before the first dart against one of the regulars (not Zoe), state 6 --
 // Left and Right pick none or a stake Twinsen has, Action takes it from his purse; a win gives it back twice over
@@ -17407,7 +17407,7 @@ typedef struct {
     // game variable ResVar: ResWon or ResLost -- the user, 2026-11-30, the grid's fixer: "Texas hold'em, winner takes all, head to head")
     int Heads, ResVar, ResWon, ResLost;
 } T_RACE_PK_TABLE;
-typedef struct { S32 Chips, Bet, Put, Won; int Card[2], Folded, AllIn, Acted; char Last[28]; } T_RACE_PK_PLAYER;
+typedef struct { S32 Chips, Bet, Put, Won; int Card[2], Folded, AllIn, Acted; char Last[40]; } T_RACE_PK_PLAYER;
 static T_RACE_PK_TABLE s_pkTables[RACE_PK_TABLES];
 static int s_nbPk = 0;
 static int s_pk = -1;                       // the table Twinsen sits at (-1: none)
@@ -21435,21 +21435,19 @@ static void GhostLapDone(S32 lap) {
     if (top >= 0 && top + 1 > s_ghostBeaten) {
         // (the race game keeps it, and opens the next level: Medium once Easy is beaten, Hard once Medium is -- RACEGAME.CPP GhostPage)
         const char *opened = RaceGame_GhostBeaten(levels[top]);
-        char beat[64], text[140];
-        // (the levels beaten, the raced one to the hardest: "the Easy ghost", "Easy and Medium", "Easy, Medium and Hard" ...; no game's
-        // ghost raced: "the Hard ghost's time")
-        if (raced < 0) snprintf(beat, sizeof(beat), "the %s ghost's time", levels[top]);
-        else if (top == raced) snprintf(beat, sizeof(beat), "the %s ghost", levels[raced]);
-        else {
-            beat[0] = 0;
-            for (int k = raced; k <= top; k++)
-                snprintf(beat + strlen(beat), sizeof(beat) - strlen(beat), "%s%s", k == raced ? "" : k == top ? " and " : ", ", levels[k]);
-        }
-        // (a later lap: only the harder ones it adds)
-        if (raced >= 0 && s_ghostBeaten > raced) snprintf(beat, sizeof(beat), "%s's time", levels[top]);
+        char text[200];
+        // (the levels beaten, the raced one to the hardest: "the Easy ghost", "the Easy and Medium ghosts", "Easy, Medium and Hard" ...;
+        // no game's ghost raced, or a later lap that adds only a harder one: "the Hard ghost's time". A row of the table for each shape
+        // of the line, the levels' names put in it in the game's language)
+        char name[4][24];
+        for (int k = 0; k < 4; k++) snprintf(name[k], sizeof(name[k]), "%s", Tx(levels[k]));
+        if (raced < 0 || s_ghostBeaten > raced) snprintf(text, sizeof(text), Tx("You beat the %s ghost's time!"), name[top]);
+        else if (top == raced) snprintf(text, sizeof(text), Tx("You beat the %s ghost!"), name[raced]);
+        else if (top == raced + 1) snprintf(text, sizeof(text), Tx("You beat the %s and %s ghosts!"), name[raced], name[top]);
+        else if (top == raced + 2) snprintf(text, sizeof(text), Tx("You beat the %s, %s and %s ghosts!"), name[raced], name[raced + 1], name[top]);
+        else snprintf(text, sizeof(text), "%s", Tx("You beat all four ghosts!"));
         s_ghostBeaten = top + 1;
-        if (opened) snprintf(text, sizeof(text), "You beat %s! %s unlocked", beat, opened);
-        else snprintf(text, sizeof(text), "You beat %s!", beat);
+        if (opened) { const size_t n = strlen(text); if (n + 1 < sizeof(text)) { text[n] = ' '; snprintf(text + n + 1, sizeof(text) - n - 1, Tx("%s unlocked!"), Tx(opened)); } }
         Message(text);
         Log_Info("[racemod] ghost: %s (%.2f s; the ghost raced %.2f s)", text, lap / 1000.0, s_ghost.Lap / 1000.0);
     }
@@ -22694,7 +22692,7 @@ static void SlateFrame(S32 now) {
 static int s_cardShot = 0, s_cardShotWait = 0;
 static void PostcardNote(int card, S32 now) {
     snprintf(s_achHead, sizeof(s_achHead), "Into the scrapbook");
-    snprintf(s_achText, sizeof(s_achText), "Postcard %d of %d", card, s_cardN);
+    snprintf(s_achText, sizeof(s_achText), Tx("Postcard %d of %d"), card, s_cardN);
     snprintf(s_achId, sizeof(s_achId), "postcards");
     s_achUntil = now + 6000;
 }
@@ -22755,7 +22753,7 @@ static double PkRndF(void) { return (PkRnd() & 0xFFFF) / 65536.0; }
 static S32 *PkPurse(void) { return MONEY_ZLITOS ? &NbZlitosPieces : &NbGoldPieces; }
 static const char *PkName(int i) { return i == 0 ? "Twinsen" : s_pkTables[s_pk].Name[i - 1]; }
 static void PkSay(S32 now, int who, const char *text) {
-    snprintf(s_pkTalk, sizeof(s_pkTalk), "%s: %s", PkName(who), text);
+    snprintf(s_pkTalk, sizeof(s_pkTalk), "%s: %s", PkName(who), RaceTxCp_Line(text));
     s_pkTalkUntil = now + RACE_PK_TALK_MS;
 }
 
@@ -22899,8 +22897,8 @@ static void PkStartHand(S32 now) {
     s_pkDealer = t->Heads ? (s_pkDealer == 0 ? 2 : 0) : (s_pkDealer + 1) % 4;
     // (heads-up the dealer posts the small blind and the other the big)
     const int sb = t->Heads ? s_pkDealer : (s_pkDealer + 1) % 4, bb = t->Heads ? 2 - s_pkDealer : (s_pkDealer + 2) % 4;
-    PkPut(sb, t->Small); snprintf(s_pkP[sb].Last, sizeof(s_pkP[sb].Last), "small blind %d", (int)s_pkP[sb].Bet);
-    PkPut(bb, t->Big); snprintf(s_pkP[bb].Last, sizeof(s_pkP[bb].Last), "big blind %d", (int)s_pkP[bb].Bet);
+    PkPut(sb, t->Small); snprintf(s_pkP[sb].Last, sizeof(s_pkP[sb].Last), Tx("small blind %d"), (int)s_pkP[sb].Bet);
+    PkPut(bb, t->Big); snprintf(s_pkP[bb].Last, sizeof(s_pkP[bb].Last), Tx("big blind %d"), (int)s_pkP[bb].Bet);
     s_pkHigh = t->Big; s_pkMinRaise = t->Big;
     s_pkTurn = PkNext(bb);
     s_pkAt = now; s_pkPick = 1; s_pkRaiseTo = 0;
@@ -22945,10 +22943,13 @@ static void PkShowdown(S32 now) {
     int split = 0;
     for (int i = 0; i < 4; i++) if (i != top && s_pkP[i].Won > 0) split = 1;
     if (top >= 0) {
-        const char *who = top == 0 ? "You" : PkName(top), *verb = top == 0 ? "win" : "wins";
-        if (!contested) snprintf(s_pkResult, sizeof(s_pkResult), "%s %s the pot, %d", who, top == 0 ? "take" : "takes", (int)s_pkPot);
-        else if (split) snprintf(s_pkResult, sizeof(s_pkResult), "%s %s %d with %s -- shared", who, verb, (int)s_pkP[top].Won, PkKindName(value[top]));
-        else snprintf(s_pkResult, sizeof(s_pkResult), "%s %s %d with %s", who, verb, (int)s_pkP[top].Won, PkKindName(value[top]));
+        // (a line each for Twinsen and for another: "you win" and "he wins" are not one phrase with a word changed in every language)
+        const char *kind = Tx(PkKindName(value[top]));
+        if (top == 0) {
+            if (!contested) snprintf(s_pkResult, sizeof(s_pkResult), Tx("You take the pot, %d"), (int)s_pkPot);
+            else snprintf(s_pkResult, sizeof(s_pkResult), Tx(split ? "You win %d with %s -- shared" : "You win %d with %s"), (int)s_pkP[top].Won, kind);
+        } else if (!contested) snprintf(s_pkResult, sizeof(s_pkResult), Tx("%s takes the pot, %d"), PkName(top), (int)s_pkPot);
+        else snprintf(s_pkResult, sizeof(s_pkResult), Tx(split ? "%s wins %d with %s -- shared" : "%s wins %d with %s"), PkName(top), (int)s_pkP[top].Won, kind);
     }
     Log_Info("[racemod] poker: %s (Twinsen %d, %s %d, %s %d, %s %d)", s_pkResult, (int)s_pkP[0].Chips, PkName(1), (int)s_pkP[1].Chips, PkName(2),
              (int)s_pkP[2].Chips, PkName(3), (int)s_pkP[3].Chips);
@@ -23009,15 +23010,15 @@ static void PkAct(S32 now, int p, int move, S32 to) {
         PkPut(p, call > 0 ? call : 0);
         if (call <= 0) snprintf(q->Last, sizeof(q->Last), "checks");
         else if (q->AllIn) snprintf(q->Last, sizeof(q->Last), "calls, all in");
-        else snprintf(q->Last, sizeof(q->Last), "calls %d", (int)call);
+        else snprintf(q->Last, sizeof(q->Last), Tx("calls %d"), (int)call);
     } else {
         const int opens = s_pkHigh == 0;
         if (to - s_pkHigh > s_pkMinRaise) s_pkMinRaise = to - s_pkHigh;
         s_pkHigh = to;
         PkPut(p, to - q->Bet);
-        if (q->AllIn) snprintf(q->Last, sizeof(q->Last), "all in, %d", (int)to);
-        else if (opens) snprintf(q->Last, sizeof(q->Last), "bets %d", (int)to);
-        else snprintf(q->Last, sizeof(q->Last), "raises to %d", (int)to);
+        if (q->AllIn) snprintf(q->Last, sizeof(q->Last), Tx("all in, %d"), (int)to);
+        else if (opens) snprintf(q->Last, sizeof(q->Last), Tx("bets %d"), (int)to);
+        else snprintf(q->Last, sizeof(q->Last), Tx("raises to %d"), (int)to);
         for (int i = 0; i < 4; i++) if (i != p) s_pkP[i].Acted = 0;
     }
     q->Acted = 1;
@@ -23173,7 +23174,7 @@ static U32 s_boxHeroFlags = 0;
 #define BOX_PATH 6
 static double s_boxPath[BOX_PATH][3];
 static int s_boxPathN = 0, s_boxPathI = 0;
-static char s_boxMsg[48] = "";
+static char s_boxMsg[96] = "";
 static int s_boxDialing = 0;        // Bruno's line on the screen: its redraws run the frame too -- the bout held meanwhile
 // the health bars' colours (the palette's nearest): the frame, the empty, Twinsen's blue, Bruno's red, low
 static U32 s_boxPalSum = 0;
@@ -23633,7 +23634,7 @@ static void BoxFrame(S32 now) {
                 BoxBAnim(s_bout.BUp >= 0 ? s_bout.BUp : s_bout.Guard, 1);
                 s_boxBNext = now + 1500 + BoxRnd(0, 500);
                 s_boxState = BOX_FIGHT;
-                snprintf(s_boxMsg, sizeof(s_boxMsg), "Bruno's up at %d!", count);
+                snprintf(s_boxMsg, sizeof(s_boxMsg), Tx("Bruno's up at %d!"), count);
                 s_boxMsgUntil = now + 1100;
                 Log_Info("[racemod] boxing: Bruno up at %d", count);
             } else if (count > BOX_COUNT_TO) BoxEnd(now, 1, 1, "Bruno counted out");
@@ -23783,14 +23784,14 @@ static void BoxDraw(void) {
     HudLine(14, 34, "Twinsen", -1);
     HudLine(w - 14, 34, "Bruno", 1);
     const S32 left = s_boxState == BOX_FIGHT || s_boxState == BOX_DOWN ? (s_boxRoundLeft + 999) / 1000 : s_boxState == BOX_RESULT ? 0 : s_bout.RoundMs / 1000;
-    snprintf(line, sizeof(line), "Round %d/%d  %d:%02d", s_boxRound < 1 ? 1 : s_boxRound, s_bout.Rounds, (int)(left / 60), (int)(left % 60));
+    snprintf(line, sizeof(line), Tx("Round %d/%d  %d:%02d"), s_boxRound < 1 ? 1 : s_boxRound, s_bout.Rounds, (int)(left / 60), (int)(left % 60));
     HudCentred(w, 34, line, 0);
     if (s_boxState == BOX_CALL) {
-        snprintf(line, sizeof(line), "Round %d", s_boxRound);
+        snprintf(line, sizeof(line), Tx("Round %d"), s_boxRound);
         HudCentred(w, 130, line, 0);
         if (s_boxRound == 1) HudCentred(w, 170, "Arrows: move -- A, D: punch -- W: uppercut -- S: duck", 0);
     } else if (s_boxState == BOX_BREAK) {
-        snprintf(line, sizeof(line), "End of round %d", s_boxRound);
+        snprintf(line, sizeof(line), Tx("End of round %d"), s_boxRound);
         HudCentred(w, 130, line, 0);
     } else if (s_boxState == BOX_DOWN) {
         const int count = 1 + (now - s_boxAt) / BOX_COUNT_MS;
@@ -23966,7 +23967,7 @@ static void PkPanel(S32 x0, S32 y0, S32 x1, S32 y1, int lit) {
     Box(x0 + 2, y0 + 2, x1 - 2, y1 - 2, 3 * 16 + 1);
     BoxMovingAdd(x0, y0, x1, y1);
 }
-static S32 PkWide(const char *text) { char buf[96]; snprintf(buf, sizeof(buf), "%s", text); return SizeFont(buf) * 3 / 4; }
+static S32 PkWide(const char *text) { char buf[96]; snprintf(buf, sizeof(buf), "%s", RaceTxCp_Line(text)); return SizeFont(buf) * 3 / 4; }
 // A row of choices, the one picked on gold
 static void PkChoices(S32 x, S32 y, const char *const *opt, int n, int pick) {
     for (int k = 0; k < n; k++) {
@@ -23991,7 +23992,7 @@ static void PokerDraw(void) {
         if (i < s_pkNBoard) PkCard(x, y, s_pkBoard[i], 1, 1);
         else Box(x, y, x + 34, y + 48, 8 * 16 + 2);
     }
-    if (s_pkState == 0) { snprintf(line, sizeof(line), "Pot %d", (int)s_pkPot); PkCentred(w, fy1 - 34, line, 6 * 16 + 13); }
+    if (s_pkState == 0) { snprintf(line, sizeof(line), Tx("Pot %d"), (int)s_pkPot); PkCentred(w, fy1 - 34, line, 6 * 16 + 13); }
     BoxMovingAdd(fx0 - 4, fy0 - 4, fx1 + 4, fy1 + 4);
     // the three at the table: west at the left, north at the top, east at the right -- their name, cards, chips, bet, last move
     const S32 PW = 156, PH = 108;
@@ -24009,7 +24010,7 @@ static void PokerDraw(void) {
         }
         snprintf(line, sizeof(line), "%d", (int)q->Chips);
         HudSmallIn(x0 + 64, y0 + 24, line, -1, 6 * 16 + 13);
-        if (q->Bet > 0 && s_pkState == 0) { snprintf(line, sizeof(line), "bet %d", (int)q->Bet); HudSmallIn(x0 + 64, y0 + 48, line, -1, 3 * 16 + 12); }
+        if (q->Bet > 0 && s_pkState == 0) { snprintf(line, sizeof(line), Tx("bet %d"), (int)q->Bet); HudSmallIn(x0 + 64, y0 + 48, line, -1, 3 * 16 + 12); }
         if (q->Last[0]) HudSmallIn(x0 + 6, y0 + 76, q->Last, -1, 3 * 16 + 10);
     }
     // the hand's result and the table's talk, under the felt
@@ -24020,19 +24021,19 @@ static void PokerDraw(void) {
     const S32 x0 = w / 2 - 230, x1 = w / 2 + 230, y0 = h - 110, y1 = h - 4, tx = x0 + 94;
     PkPanel(x0, y0, x1, y1, s_pkTurn == 0 && s_pkState == 0);
     if (!q->Folded) { PkCard(x0 + 8, y0 + 12, q->Card[0], 1, 1); PkCard(x0 + 48, y0 + 12, q->Card[1], 1, 1); }
-    if (q->Bet > 0 && s_pkState == 0) snprintf(line, sizeof(line), "Chips %d   Bet %d%s", (int)q->Chips, (int)q->Bet, s_pkDealer == 0 ? "   D" : "");
-    else snprintf(line, sizeof(line), "Chips %d%s", (int)q->Chips, s_pkDealer == 0 ? "   D" : "");
+    if (q->Bet > 0 && s_pkState == 0) snprintf(line, sizeof(line), Tx("Chips %d   Bet %d%s"), (int)q->Chips, (int)q->Bet, s_pkDealer == 0 ? "   D" : "");
+    else snprintf(line, sizeof(line), Tx("Chips %d%s"), (int)q->Chips, s_pkDealer == 0 ? "   D" : "");
     HudSmallIn(tx, y0 - 2, line, -1, 6 * 16 + 13);
     if (s_pkState == 0 && s_pkTurn == 0) {
         const S32 call = s_pkHigh - q->Bet, most = q->Bet + q->Chips;
-        char c[32], r[32];
+        char c[48], r[48];
         if (call <= 0) snprintf(c, sizeof(c), "Check");
-        else if (call >= q->Chips) snprintf(c, sizeof(c), "All in %d", (int)q->Chips);
-        else snprintf(c, sizeof(c), "Call %d", (int)call);
+        else if (call >= q->Chips) snprintf(c, sizeof(c), Tx("All in %d"), (int)q->Chips);
+        else snprintf(c, sizeof(c), Tx("Call %d"), (int)call);
         const S32 to = s_pkRaiseTo ? s_pkRaiseTo : s_pkHigh + s_pkMinRaise;
         if (most > s_pkHigh && PkCanAnswer(0)) {
-            if (to >= most) snprintf(r, sizeof(r), "All in %d", (int)most);
-            else snprintf(r, sizeof(r), s_pkHigh > 0 ? "Raise to %d" : "Bet %d", (int)to);
+            if (to >= most) snprintf(r, sizeof(r), Tx("All in %d"), (int)most);
+            else snprintf(r, sizeof(r), Tx(s_pkHigh > 0 ? "Raise to %d" : "Bet %d"), (int)to);
         } else snprintf(r, sizeof(r), "-");
         const char *opt[3] = {call > 0 ? "Fold" : "-", c, r};
         HudSmallIn(tx, y0 + 24, s_pkPick == 2 ? "Up, Down: how much" : "Left, Right -- Action", -1, 3 * 16 + 10);
@@ -24049,7 +24050,7 @@ static void PokerDraw(void) {
         const char *opt[1] = {"Leave the table"};
         PkChoices(tx, y0 + 56, opt, 1, 0);
     } else if (q->Folded) HudSmallIn(tx, y0 + 24, "You fold", -1, 3 * 16 + 9);
-    else if (s_pkTurn > 0) { snprintf(line, sizeof(line), "%s to play...", t->Name[s_pkTurn - 1]); HudSmallIn(tx, y0 + 24, line, -1, 3 * 16 + 10); }
+    else if (s_pkTurn > 0) { snprintf(line, sizeof(line), Tx("%s to play..."), t->Name[s_pkTurn - 1]); HudSmallIn(tx, y0 + 24, line, -1, 3 * 16 + 10); }
 }
 static void BowlLoad(void) {
     if (s_bowlLoaded) return;
@@ -24653,17 +24654,17 @@ static void VeloRaceDraw(void) {
     if (!q->On || q->State == 0 || CubeMode != CUBE_INTERIEUR || (S32)NumCube != s_veloScene) return;
     const S32 w = (S32)ModeDesiredX, t = TimerRefHR - q->At;
     char line[64];
-    static const char *const nth[] = {"1st", "2nd", "3rd", "4th", "5th", "6th", "7th"};
-    const char *place = nth[q->Place >= 1 && q->Place <= 7 ? q->Place - 1 : 6];
+    char place[16];
+    { const int p = q->Place >= 1 && q->Place <= 7 ? q->Place : 7; snprintf(place, sizeof(place), "%d%s", p, Ordinal(p)); }
     if (q->State == 1) {
         snprintf(line, sizeof(line), "%d", (int)(3 - t / 1000));
         HudCentred(w, 150, line, 0);
     } else if (q->State == 2) {
         if (t < 1000) HudCentred(w, 150, "GO!", 0);
-        snprintf(line, sizeof(line), "Lap %d/%d   %s", q->Lap, q->Laps, place);
+        snprintf(line, sizeof(line), Tx("Lap %d/%d   %s"), q->Lap, q->Laps, place);
         HudLine(16, 40, line, -1);
     } else {
-        snprintf(line, sizeof(line), q->Place == 1 ? "You win!" : "Finished %s", place);
+        snprintf(line, sizeof(line), Tx(q->Place == 1 ? "You win!" : "Finished %s"), place);
         HudCentred(w, 150, line, 0);
     }
 }
@@ -25034,7 +25035,7 @@ static void HalDraw(void) {
     Box(x0 - 4, y0 - 4, x0 + pw + 3, y0 + 36 + n * 26 + 10, 9 * 16 + 4);
     Box(x0, y0, x0 + pw - 1, y0 + 36 + n * 26 + 6, GpuOverlay_Black());
     BoxMovingAdd(x0 - 4, y0 - 4, x0 + pw + 3, y0 + 36 + n * 26 + 10);
-    HudLine(w / 2 - SizeFont("HAL on the radio") / 2, y0 + 4, "HAL on the radio", -1);
+    { char hal[64]; snprintf(hal, sizeof(hal), "%s", Tx("HAL on the radio")); HudLine(w / 2 - SizeFont(hal) / 2, y0 + 4, hal, -1); }
     for (int i = 0; i < n; i++) HudLine(x0 + 14, y0 + 36 + i * 26, lines[i], -1);
 }
 // The chains: each pin's, link by link from the dark over its home down to its helmet's top -- the helmet where the pin's turned head is
@@ -25156,12 +25157,12 @@ static void BowlFrame(S32 now) {
             s_bowlRolls[s_bowlNRolls < 21 ? s_bowlNRolls++ : 20] = down;
             int standing = 0;
             for (int i = 0; i < BOWL_PINS; i++) if (!s_bowlDown[i]) standing++;
-            char said[64];
+            char said[128];
             if (gutter) snprintf(said, sizeof(said), "Gutter ball");
             else if (weak) snprintf(said, sizeof(said), "Too soft: it never reached them");
             else if (!standing && bl == 1) snprintf(said, sizeof(said), "Strike!");
             else if (!standing) snprintf(said, sizeof(said), "Spare!");
-            else snprintf(said, sizeof(said), "%d pin%s", down, down == 1 ? "" : "s");
+            else snprintf(said, sizeof(said), Tx(down == 1 ? "%d pin" : "%d pins"), down);
             BowlSay(now, said);
             s_bowlReact = !standing ? me->Cheer : down >= 3 ? me->Shrug : me->Dismay;
             InitAnim((U16)s_bowlReact, ANIM_REPEAT, me->Actor);
@@ -25177,7 +25178,7 @@ static void BowlFrame(S32 now) {
                 const int best = RaceGame_BowlingBest(s_bowlGame, score);
                 s_bowlBest = best;
                 char text[64];
-                snprintf(text, sizeof(text), "Game over: %d (best %d)", score, best);
+                snprintf(text, sizeof(text), Tx("Game over: %d (best %d)"), score, best);
                 BowlSay(now, text);
                 s_bowlMsgUntil = now + 60000;
                 s_menuAt = now + 7000;
@@ -25202,9 +25203,9 @@ static void BowlDraw(void) {
     char text[160];
     snprintf(text, sizeof(text), "%s", s_bw[s_bowlGame].Name);
     HudLine(16, 12, text, -1);
-    snprintf(text, sizeof(text), "Frame %d of 10   Ball %d", frame, bl);
+    snprintf(text, sizeof(text), Tx("Frame %d of 10   Ball %d"), frame, bl);
     HudLine(16, 40, text, -1);
-    snprintf(text, sizeof(text), "Score %d   Best %d", score, s_bowlBest);
+    snprintf(text, sizeof(text), Tx("Score %d   Best %d"), score, s_bowlBest);
     HudLine(16, 68, text, -1);
     char rolls[96] = "";
     for (int r = 0; r < s_bowlNRolls && strlen(rolls) < 80; r++) {
@@ -25235,15 +25236,15 @@ static int DartScore(double x, double y, char *words, size_t size) {
     static const int order[20] = {20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5};
     const double r = sqrt(x * x + y * y);
     s_dtDouble = 0;
-    if (r > 1.0) { snprintf(words, size, "Missed the board"); return 0; }
-    if (r < 0.045) { snprintf(words, size, "Bull!"); s_dtDouble = 1; return 50; }
-    if (r < 0.11) { snprintf(words, size, "Outer bull"); return 25; }
+    if (r > 1.0) { snprintf(words, size, "%s", Tx("Missed the board")); return 0; }
+    if (r < 0.045) { snprintf(words, size, "%s", Tx("Bull!")); s_dtDouble = 1; return 50; }
+    if (r < 0.11) { snprintf(words, size, "%s", Tx("Outer bull")); return 25; }
     double a = atan2(x, -y);
     if (a < 0) a += 2 * 3.14159265358979;
     const int sector = (int)floor((a + 3.14159265358979 / 20) / (3.14159265358979 / 10)) % 20;
     const int v = order[sector];
-    if (r >= 0.58 && r <= 0.65) { snprintf(words, size, "Treble %d", v); return 3 * v; }
-    if (r >= 0.91) { snprintf(words, size, "Double %d", v); s_dtDouble = 1; return 2 * v; }
+    if (r >= 0.58 && r <= 0.65) { snprintf(words, size, Tx("Treble %d"), v); return 3 * v; }
+    if (r >= 0.91) { snprintf(words, size, Tx("Double %d"), v); s_dtDouble = 1; return 2 * v; }
     snprintf(words, size, "%d", v);
     return v;
 }
@@ -25425,7 +25426,7 @@ static void DartLand(S32 now, double x, double y) {
     // (a bust: below nothing, or 1 left -- no double makes 1 -- or nothing reached on a dart that isn't a double)
     if (rest < 0 || rest == 1 || (rest == 0 && !s_dtDouble)) {
         s_dtScore[who] = s_dtStartScore[who];
-        snprintf(said, sizeof(said), rest == 0 ? "%s: bust, finish on a double" : rest == 1 ? "%s: bust, 1 can't be finished" : "%s: bust, the turn does not count", words);
+        snprintf(said, sizeof(said), Tx(rest == 0 ? "%s: bust, finish on a double" : rest == 1 ? "%s: bust, 1 can't be finished" : "%s: bust, the turn does not count"), words);
         endTurn = 1;
     }
     else { s_dtScore[who] = rest; snprintf(said, sizeof(said), "%s: %d", words, value); }
@@ -25440,8 +25441,8 @@ static void DartLand(S32 now, double x, double y) {
         // (a leg of a longer match: its score, and the next leg after a moment -- state 9)
         s_dtLegsWon[who]++;
         if (s_dtLegs > 1 && s_dtLegsWon[who] <= s_dtLegs / 2) {
-            if (who == 0) snprintf(said, sizeof(said), "Leg to you! %d-%d", s_dtLegsWon[0], s_dtLegsWon[1]);
-            else snprintf(said, sizeof(said), "Leg to %s, %d-%d", DartOpponent()->Name, s_dtLegsWon[1], s_dtLegsWon[0]);
+            if (who == 0) snprintf(said, sizeof(said), Tx("Leg to you! %d-%d"), s_dtLegsWon[0], s_dtLegsWon[1]);
+            else snprintf(said, sizeof(said), Tx("Leg to %s, %d-%d"), DartOpponent()->Name, s_dtLegsWon[1], s_dtLegsWon[0]);
             DartSay(now, said, 3500);
             Log_Info("[racemod] darts: leg %d to %s (%d darts), legs %d-%d", s_dtLegNo, who == 0 ? "Twinsen" : DartOpponent()->Name, s_dtDarts[who], s_dtLegsWon[0], s_dtLegsWon[1]);
             s_dtState = 9; s_dtAt = now;
@@ -25451,16 +25452,16 @@ static void DartLand(S32 now, double x, double y) {
         // (the match's score, when it had more than one leg)
         char legs[16] = "";
         if (s_dtLegs > 1) snprintf(legs, sizeof(legs), " %d-%d", s_dtLegsWon[who], s_dtLegsWon[1 - who]);
-        if (who == 0 && s_dtLegs > 1) snprintf(said, sizeof(said), "You win the match%s!", legs);
-        else if (who == 0) snprintf(said, sizeof(said), "You win!");
-        else if (s_dtLegs > 1) snprintf(said, sizeof(said), "%s wins the match%s", DartOpponent()->Name, legs);
-        else snprintf(said, sizeof(said), "%s wins", DartOpponent()->Name);
+        if (who == 0 && s_dtLegs > 1) snprintf(said, sizeof(said), Tx("You win the match%s!"), legs);
+        else if (who == 0) snprintf(said, sizeof(said), "%s", Tx("You win!"));
+        else if (s_dtLegs > 1) snprintf(said, sizeof(said), Tx("%s wins the match%s"), DartOpponent()->Name, legs);
+        else snprintf(said, sizeof(said), Tx("%s wins"), DartOpponent()->Name);
         // (the wager: won, twice the stake back; lost, it stays the opponent's)
         if (s_dtStake > 0) {
             if (who == 0) {
                 if (MONEY_ZLITOS) MONEY_GAIN(NbZlitosPieces, s_dtStake * 2); else MONEY_GAIN(NbGoldPieces, s_dtStake * 2);
-                snprintf(said, sizeof(said), "You win%s: %d %s!", legs, s_dtStake * 2, MONEY_ZLITOS ? "zlitos" : "kashes");
-            } else snprintf(said, sizeof(said), "%s wins%s: your %d %s", DartOpponent()->Name, legs, s_dtStake, MONEY_ZLITOS ? "zlitos" : "kashes");
+                snprintf(said, sizeof(said), Tx("You win%s: %d %s!"), legs, s_dtStake * 2, MONEY_ZLITOS ? "zlitos" : "kashes");
+            } else snprintf(said, sizeof(said), Tx("%s wins%s: your %d %s"), DartOpponent()->Name, legs, s_dtStake, MONEY_ZLITOS ? "zlitos" : "kashes");
             Log_Info("[racemod] darts: the wager of %d %s", s_dtStake, who == 0 ? "won, twice over" : "lost");
             s_dtStake = 0;
         }
@@ -25579,11 +25580,11 @@ static void DartFormat(S32 now, int format) {
     s_dtLegsWon[0] = s_dtLegsWon[1] = 0; s_dtLegNo = 1;
     s_dtLegFirst = format == 0 && s_dtFoe >= 0 && DartRnd() < 0.5 ? 1 : 0;
     s_dtTurn = s_dtLegFirst;
-    char said[64];
-    if (format != 0 && s_dtLegs > 1) snprintf(said, sizeof(said), "Best of %d legs: arrows aim, Action throws", s_dtLegs);
+    char said[128];
+    if (format != 0 && s_dtLegs > 1) snprintf(said, sizeof(said), Tx("Best of %d legs: arrows aim, Action throws"), s_dtLegs);
     else if (format != 0) snprintf(said, sizeof(said), "One leg: arrows aim, Action throws");
     else if (s_dtTurn == 0) snprintf(said, sizeof(said), "A friendly game: you throw first");
-    else snprintf(said, sizeof(said), "A friendly game: %s throws first", DartOpponent()->Name);
+    else snprintf(said, sizeof(said), Tx("A friendly game: %s throws first"), DartOpponent()->Name);
     DartSay(now, said, 3000);
     Log_Info("[racemod] darts: format %d -- a wager of %d, %d leg%s, %s first", format, s_dtStake, s_dtLegs, s_dtLegs == 1 ? "" : "s", s_dtTurn == 0 ? "Twinsen" : DartOpponent()->Name);
 }
@@ -25911,9 +25912,9 @@ static void DartFrame(S32 now) {
             DartsPulled();
             s_dtNextState = s_dtTurn == 0 ? 0 : 1;
             s_dtState = 5; s_dtSwapAt = now; s_dtAt = now;
-            char said[64];
-            if (s_dtTurn == 0) snprintf(said, sizeof(said), "Leg %d: you throw first", s_dtLegNo);
-            else snprintf(said, sizeof(said), "Leg %d: %s throws first", s_dtLegNo, DartOpponent()->Name);
+            char said[128];
+            if (s_dtTurn == 0) snprintf(said, sizeof(said), Tx("Leg %d: you throw first"), s_dtLegNo);
+            else snprintf(said, sizeof(said), Tx("Leg %d: %s throws first"), s_dtLegNo, DartOpponent()->Name);
             DartSay(now, said, 2500);
             Log_Info("[racemod] darts: leg %d of %d, %s first", s_dtLegNo, s_dtLegs, s_dtTurn == 0 ? "Twinsen" : DartOpponent()->Name);
         }
@@ -26079,27 +26080,27 @@ static void DartDraw(void) {
         }
         if (s_dtLegs > 1) {
             Line(x0 + 10, foot, x1 - 10, foot, 15);
-            char nb[24];
-            snprintf(nb, sizeof(nb), "Legs %d - %d", s_dtLegsWon[0], s_dtLegsWon[1]);
+            char nb[48];
+            snprintf(nb, sizeof(nb), Tx("Legs %d - %d"), s_dtLegsWon[0], s_dtLegsWon[1]);
             HudSmallIn(mid - SizeFont(nb) * 3 / 8, foot - 10, nb, -1, LBAWHITE);
-            snprintf(nb, sizeof(nb), "Leg %d of %d", s_dtLegNo, s_dtLegs);
+            snprintf(nb, sizeof(nb), Tx("Leg %d of %d"), s_dtLegNo, s_dtLegs);
             HudSmallIn(mid - SizeFont(nb) * 3 / 8, foot + 10, nb, -1, LBAWHITE);
         }
         BoxMovingAdd(x0, y0, x1, y1);
     }
     char line[96];
-    snprintf(line, sizeof(line), "%s: %d dart%s left", s_dtTurn == 0 ? "You" : f->Name, s_dtLeft, s_dtLeft == 1 ? "" : "s");
+    snprintf(line, sizeof(line), Tx(s_dtLeft == 1 ? "%s: %d dart left" : "%s: %d darts left"), s_dtTurn == 0 ? Tx("You") : f->Name, s_dtLeft);
     HudLine(16, 12, line, -1);
     if (s_dtState == 1 && s_dtFoe < 0) HudLine(16, 40, "Zoe: press Action!", -1);
     if (s_dtState == 6) {
         char wager[64];
         const char *money = MONEY_ZLITOS ? "zlitos" : "kashes";
         // (no < > round it: the font has neither, they came out as stars -- the user's picture of the Tralu bar's board, 2026-11-15)
-        if (s_dtFormatLegs[s_dtStakePick] > 1) snprintf(wager, sizeof(wager), "Best of %d legs: %d %s", s_dtFormatLegs[s_dtStakePick], s_dtStakes[s_dtStakePick], money);
-        else if (s_dtStakes[s_dtStakePick]) snprintf(wager, sizeof(wager), "One leg: %d %s", s_dtStakes[s_dtStakePick], money);
+        if (s_dtFormatLegs[s_dtStakePick] > 1) snprintf(wager, sizeof(wager), Tx("Best of %d legs: %d %s"), s_dtFormatLegs[s_dtStakePick], s_dtStakes[s_dtStakePick], money);
+        else if (s_dtStakes[s_dtStakePick]) snprintf(wager, sizeof(wager), Tx("One leg: %d %s"), s_dtStakes[s_dtStakePick], money);
         else snprintf(wager, sizeof(wager), "Wager: none, a friendly game");
         char ask[96];
-        snprintf(ask, sizeof(ask), "%s: How much is the wager?", f->Name);
+        snprintf(ask, sizeof(ask), Tx("%s: How much is the wager?"), f->Name);
         HudCentred(w, h - 120, ask, 1);
         HudCentred(w, h - 90, wager, 0);
         HudCentred(w, h - 60, "Left, Right: the stake -- Action: play", 0);
@@ -28392,7 +28393,8 @@ static void Time(char *out, size_t size, S32 ms) {
 #define RACE_LINE_STEP 34
 static void HudLineIn(S32 x, S32 y, const char *text, int align, S32 colour) {
     char buf[96];
-    snprintf(buf, sizeof(buf), "%s", text);
+    // (a whole line that has a row in the table: in the game's language -- every line of the mod's HUD passes one of these three)
+    snprintf(buf, sizeof(buf), "%s", RaceTxCp_Line(text));
     const S32 w = SizeFont(buf), x0 = align > 0 ? x - w : x;
     // (the shadow a black other than index 0: over the OpenGL renderer's picture index 0 is see-through, and the white line had no
     // shadow -- over a white kerb its letters vanished, 2026-11-21)
@@ -28409,6 +28411,7 @@ static void HudLine(S32 x, S32 y, const char *text, int align) { HudLineIn(x, y,
 // a line near the screen's foot. Every centred line of the mod's HUD is drawn so.
 static void HudCentred(S32 w, S32 y, const char *text, int up) {
     if (!text || !text[0]) return;
+    text = RaceTxCp_Line(text);
     const S32 room = w - 64;
     char lines[4][128];
     int n = 0;
@@ -28484,9 +28487,10 @@ static void AchToast(S32 now) {
     if (!s_achText[0] || now >= s_achUntil) return;
     const S32 w = (S32)ModeDesiredX, h = (S32)ModeDesiredY;
     // (the display's smaller font, the box as wide as its words need and no wider than the screen)
-    char head[32], title[96];
-    snprintf(head, sizeof(head), "%s", s_achHead);
-    snprintf(title, sizeof(title), "%s", s_achText);
+    // (both in the game's language: the head a row of the table, the title the achievement's own row)
+    char head[64], title[96];
+    snprintf(head, sizeof(head), "%s", RaceTxCp_Line(s_achHead));
+    snprintf(title, sizeof(title), "%s", RaceTxCp_Line(s_achText));
     const S32 words = (SizeFont(title) > SizeFont(head) ? SizeFont(title) : SizeFont(head)) * 3 / 4;
     const S32 margin = 14, boxH = 64;
     S32 boxW = 70 + words + 16;
@@ -28554,7 +28558,7 @@ void RaceMod_ShrunkText(const char *cp850, S32 colour, S32 shadow, S32 px0, S32 
 }
 static void HudSmallIn(S32 x, S32 y, const char *text, int align, S32 colour) {
     char buf[96];
-    snprintf(buf, sizeof(buf), "%s", text);
+    snprintf(buf, sizeof(buf), "%s", RaceTxCp_Line(text));
     const S32 fw = SizeFont(buf) + 2, fh = RACE_SMALL_MAXH;
     const S32 sw = fw * RACE_SMALL_NUM / RACE_SMALL_DEN, sh = fh * RACE_SMALL_NUM / RACE_SMALL_DEN;
     const S32 sx0 = align > 0 ? x - sw : x, sy0 = y + RACE_LINE_STEP - sh + 4;
@@ -30402,7 +30406,7 @@ void RaceMod_Draw(void) {
                 Time(b, sizeof(b), s_ghost.Lap);
                 snprintf(text, sizeof(text), Tx("Ghost lap  %s / %s"), a, b);
                 char about[200];
-                if (s_ghost.Level[0]) snprintf(about, sizeof(about), Tx("%s ghost  %s"), s_ghost.Level, s_ghost.Car);
+                if (s_ghost.Level[0]) snprintf(about, sizeof(about), Tx("%s ghost  %s"), Tx(s_ghost.Level), s_ghost.Car);
                 else if (s_ghost.Driver[0]) snprintf(about, sizeof(about), "%s  %s", s_ghost.Driver, s_ghost.Car);
                 else snprintf(about, sizeof(about), "%s  %s", s_ghost.Car, s_ghost.Date);
                 HudSmall(16, bottom - RACE_SMALL_STEP, about, -1);
@@ -30480,7 +30484,7 @@ void RaceMod_Draw(void) {
                 S32 colour = LBAWHITE;
                 // (whose: the game's level ghost, another player's by name, or the player's own)
                 char who[64];
-                if (s_ghost.Level[0]) snprintf(who, sizeof(who), Tx("%s ghost"), s_ghost.Level);
+                if (s_ghost.Level[0]) snprintf(who, sizeof(who), Tx("%s ghost"), Tx(s_ghost.Level));
                 else snprintf(who, sizeof(who), "%s", s_ghost.Driver[0] ? s_ghost.Driver : Tx("Ghost"));
                 if (s_ghostSplitAt && now - s_ghostSplitAt < RACE_GHOST_SPLIT_MS) {
                     const S32 d = s_ghostSplitDiff < 0 ? -s_ghostSplitDiff : s_ghostSplitDiff;
