@@ -1,6 +1,7 @@
 /* RACEUPDATE: the race game's updater started -- RACEUPDATE.H says what it is. Its own file for windows.h, whose names (Font, RGB, ...)
  * the engine's sources have too. */
 #include "RACEUPDATE.H"
+#include "RACETX.H"
 
 #include <SYSTEM/LOG.H>
 
@@ -21,6 +22,15 @@ static int Wide(const char *utf8, wchar_t *out, DWORD size) {
     size_t len = wcslen(out);
     while (len > 3 && (out[len - 1] == L'\\' || out[len - 1] == L'/')) out[--len] = 0;
     return 1;
+}
+
+// The language the game is running in, for the setup's windows it starts (the update's, shared tracks', ghosts', a report's): LBRA_LANGUAGE
+// in the environment it inherits, EN FR DE SP IT PO as the setup's VoicePacks names them, in RaceTx_Language's order. Set again before
+// each start: the player may have changed it in Options since.
+static void TellLanguage(void) {
+    static const wchar_t *const codes[] = {L"EN", L"FR", L"DE", L"SP", L"IT", L"PO"};
+    const int lang = RaceTx_Language();
+    SetEnvironmentVariableW(L"LBRA_LANGUAGE", codes[lang >= 0 && lang < 6 ? lang : 0]);
 }
 
 // One copy of the game for a user folder (2026-12-03, issue 33: on the user's PC a copy started at 16:57 was still open at "Who is
@@ -162,6 +172,7 @@ int RaceUpdate_Spawn(const char *exeUtf8, const char *installDirUtf8, int manual
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi;
     ZeroMemory(&pi, sizeof(pi));
+    TellLanguage();
     // (no handles handed down, no window, a process group of its own: it outlives the game, which it waits for)
     if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL, slash ? work : NULL, &si, &pi)) {
         Log_Warn("[racegame] the updater could not be started (%s): error %lu", exeUtf8, (unsigned long)GetLastError());
@@ -189,6 +200,7 @@ int RaceUpdate_Tool(const char *exeUtf8, const char *what, const char *folderUtf
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi;
     ZeroMemory(&pi, sizeof(pi));
+    TellLanguage();
     if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, CREATE_NEW_PROCESS_GROUP, NULL, slash ? work : NULL, &si, &pi)) {
         Log_Warn("[racegame] %s %s could not be started: error %lu", exeUtf8, what, (unsigned long)GetLastError());
         return 0;

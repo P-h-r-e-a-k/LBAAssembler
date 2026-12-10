@@ -52,8 +52,19 @@ internal sealed record TrackPiece(Section Section, double X, double Z, double Y,
     public bool IsPit => Section.Kind == SketchKind.Pit;
 }
 
+// What the track pieces' check, the lap's closing and a shared track's reading say, in another language: the LBRA setup hands its own
+// table in (its Tx.T -- the user, 2026-12-10: the setup in the player's language); the editor's are as written. Each a whole line, {0} {1}
+// what goes in it.
+internal static class TrackWords
+{
+    public static Func<string, string> Translate { get; set; } = s => s;
+    public static string Say(string english, params object[] args) => string.Format(System.Globalization.CultureInfo.InvariantCulture, Translate(english), args);
+}
+
 internal sealed class TrackPieceSet
 {
+    private static string W(string english, params object[] args) => TrackWords.Say(english, args);
+
     // a piece dropped within this of an open end (cells across, world units up) goes on from it; open ends this near are one road
     public const double SnapCells = 8, SnapHeight = 1200, JoinCells = 3;
     // (the last piece's end this near the first's start closes the lap: laid by hand, round a lap, it seldom meets it exactly -- the
@@ -297,7 +308,7 @@ internal sealed class TrackPieceSet
         var chain = Chain(out var closed, out var left, out var order);
         if (chain is null || chain.Count < 2)
         {
-            problems.Add(Pieces.Count == 0 ? "No track pieces laid yet." : "No road pieces laid yet: a pit lane goes beside a road.");
+            problems.Add(Pieces.Count == 0 ? W("No track pieces laid yet.") : W("No road pieces laid yet: a pit lane goes beside a road."));
             return new SketchResult(null, new(), new(), false, 0, null, null, notes, problems);
         }
         // (a track not finished yet: tried as far as it goes, start to finish once -- the user, 2026-11-03: "check users can test it in
@@ -357,7 +368,7 @@ internal sealed class TrackPieceSet
             }
             if (chain.Count < 2 || LengthTo(chain, chain.Count - 1) - openStart < 4)
             {
-                problems.Add("There is no road to drive from the flag: lay some first.");
+                problems.Add(W("There is no road to drive from the flag: lay some first."));
                 return new SketchResult(null, new(), new(), false, 0, null, null, notes, problems);
             }
         }
@@ -490,11 +501,12 @@ internal sealed class TrackPieceSet
     public List<TrackPiece>? CloseLap(out string why)
     {
         var chain = Chain(out var closed, out _, out var order);
-        if (chain is null || order.Count == 0) { why = "Lay some road first."; return null; }
-        if (closed) { why = "The road is a lap already."; return null; }
+        if (chain is null || order.Count == 0) { why = W("Lay some road first."); return null; }
+        if (closed) { why = W("The road is a lap already."); return null; }
         var end = order[^1].End; var start = order[0];
         var rise = start.Y - end.Y;
-        if (Math.Abs(rise) > TrackPiece.TiltMost * 2) { why = $"The road's end is {Math.Abs(rise):0} {(rise < 0 ? "above" : "below")} its start: more than two Ramps can make up -- lay a spiral to bring it {(rise < 0 ? "down" : "up")} first."; return null; }
+        if (Math.Abs(rise) > TrackPiece.TiltMost * 2) { why = rise < 0 ? W("The road's end is {0:0} above its start: more than two Ramps can make up -- lay a spiral to bring it down first.", Math.Abs(rise))
+                                                                 : W("The road's end is {0:0} below its start: more than two Ramps can make up -- lay a spiral to bring it up first.", Math.Abs(rise)); return null; }
         var flat = new[] { "Straight", "Long straight", "Left 45°", "Right 45°", "Left 90°", "Right 90°", "Hairpin left", "Hairpin right" }
             .Select(n => Section.Named(n, out _)!).ToArray();
         static double Turned(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 2 * Math.PI));
@@ -530,7 +542,7 @@ internal sealed class TrackPieceSet
             }
         }
         Search(new List<TrackPiece>(), at, 4);
-        if (best is null) { why = "No four pieces bring the end round to its start from here: lay a few towards it first (the yellow rings), then try again."; return null; }
+        if (best is null) { why = W("No four pieces bring the end round to its start from here: lay a few towards it first (the yellow rings), then try again."); return null; }
         why = "";
         return lead.Concat(best).ToList();
     }
@@ -548,7 +560,7 @@ internal sealed class TrackPieceSet
         var roads = Pieces.Where(p => !p.IsPit).ToList();
         if (roads.Count == 0)
         {
-            Item(CheckKind.Problem, Pieces.Count == 0 ? "No pieces yet: choose a piece and click on the island." : "Only a pit lane: lay some road first.");
+            Item(CheckKind.Problem, Pieces.Count == 0 ? W("No pieces yet: choose a piece and click on the island.") : W("Only a pit lane: lay some road first."));
             return items;
         }
         var line = Chain(out var closed, out var left, out var order) ?? new();
@@ -558,21 +570,23 @@ internal sealed class TrackPieceSet
         if (left > 0)
         {
             var apart = roads.Where(r => !order.Contains(r)).Select(r => { var l = r.Line(); var m = l[l.Count / 2]; return (m.X, m.Z, m.Y); }).ToList();
-            Item(CheckKind.Problem, $"{left} piece{(left > 1 ? "s aren't" : " isn't")} joined to the road (marked in red): join {(left > 1 ? "them" : "it")} on, or delete {(left > 1 ? "them" : "it")}.", apart);
+            Item(CheckKind.Problem, left > 1 ? W("{0} pieces aren't joined to the road (marked in red): join them on, or delete them.", left)
+                                       : W("1 piece isn't joined to the road (marked in red): join it on, or delete it."), apart);
         }
-        else Item(CheckKind.Ok, $"{order.Count} piece{(order.Count > 1 ? "s" : "")}, one road.");
+        else Item(CheckKind.Ok, order.Count > 1 ? W("{0} pieces, one road.", order.Count) : W("1 piece, one road."));
         // (a lap, or a sprint -- and a sprint whose ends nearly meet, but at different heights)
-        if (closed) Item(CheckKind.Ok, "A lap: the road comes back round to its start.");
+        if (closed) Item(CheckKind.Ok, W("A lap: the road comes back round to its start."));
         else
         {
             var s = order[0]; var e = order[^1].End;
             var across = Gap((e.X, e.Z, e.Y), (s.X, s.Z, s.Y));
             if (order.Count > 1 && across < CloseCells && Math.Abs(e.Y - s.Y) >= SnapHeight)
-                Item(CheckKind.Problem, $"The road's end is over its start but {Math.Abs(e.Y - s.Y):0} {(e.Y > s.Y ? "higher" : "lower")}: tilt a Ramp the other way for a lap.", new() { (e.X, e.Z, e.Y), (s.X, s.Z, s.Y) });
-            else Item(CheckKind.Note, "A sprint: its two ends (the yellow rings) don't meet. Join them for a lap, or race it as it is.");
+                Item(CheckKind.Problem, e.Y > s.Y ? W("The road's end is over its start but {0:0} higher: tilt a Ramp the other way for a lap.", Math.Abs(e.Y - s.Y))
+                                                  : W("The road's end is over its start but {0:0} lower: tilt a Ramp the other way for a lap.", Math.Abs(e.Y - s.Y)), new() { (e.X, e.Z, e.Y), (s.X, s.Z, s.Y) });
+            else Item(CheckKind.Note, W("A sprint: its two ends (the yellow rings) don't meet. Join them for a lap, or race it as it is."));
         }
-        if (length < ShortestTry) Item(CheckKind.Problem, $"Only {length:0} cells of road: {ShortestTry:0} at least to race (a start, room to get going, a finish).");
-        else Item(CheckKind.Ok, $"{length:0} cells of road.");
+        if (length < ShortestTry) Item(CheckKind.Problem, W("Only {0:0} cells of road: {1:0} at least to race (a start, room to get going, a finish).", length, ShortestTry));
+        else Item(CheckKind.Ok, W("{0:0} cells of road.", length));
         // (where the road passes over or across itself: room for a car between the decks, or a crossroads the build jumps)
         const double deckRoom = 1600, apartAlong = 30;
         var cumulative = new double[line.Count];
@@ -595,13 +609,15 @@ internal sealed class TrackPieceSet
                 else overs++;
             }
         if (tight.Count > 0)
-            Item(CheckKind.Problem, $"Where the road passes over itself ({tight.Count} place{(tight.Count > 1 ? "s" : "")}, marked in red) there's no room for a car between the decks: {deckRoom:0} apart at least (PgUp raises a piece by 250).", tight);
-        else if (overs > 0) Item(CheckKind.Ok, "It passes over itself with room for a car underneath.");
+            Item(CheckKind.Problem, tight.Count > 1 ? W("Where the road passes over itself ({0} places, marked in red) there's no room for a car between the decks: {1:0} apart at least (PgUp raises a piece by 250).", tight.Count, deckRoom)
+                                    : W("Where the road passes over itself (1 place, marked in red) there's no room for a car between the decks: {0:0} apart at least (PgUp raises a piece by 250).", deckRoom), tight);
+        else if (overs > 0) Item(CheckKind.Ok, W("It passes over itself with room for a car underneath."));
         if (crossroads.Count > 0)
-            Item(CheckKind.Note, $"The road crosses itself at the same height ({crossroads.Count} place{(crossroads.Count > 1 ? "s" : "")}): the build puts a jump there.", crossroads);
+            Item(CheckKind.Note, crossroads.Count > 1 ? W("The road crosses itself at the same height ({0} places): the build puts a jump there.", crossroads.Count)
+                                                 : W("The road crosses itself at the same height (1 place): the build puts a jump there."), crossroads);
         // (the pit lane: optional)
-        if (Pieces.Any(p => p.IsPit)) Item(CheckKind.Ok, "A pit lane.");
-        else Item(CheckKind.Note, "No pit lane (it's optional: lay one beside a straight on the ground).");
+        if (Pieces.Any(p => p.IsPit)) Item(CheckKind.Ok, W("A pit lane."));
+        else Item(CheckKind.Note, W("No pit lane (it's optional: lay one beside a straight on the ground)."));
         return items;
     }
 }

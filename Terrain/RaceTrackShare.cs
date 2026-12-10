@@ -25,8 +25,8 @@ internal static class RaceTrackShare
     public static void Write(string path, string name, RaceTrackIsland island, string planPath)
     {
         name = name.Trim();
-        if (name.Length == 0) throw new InvalidDataException("The track needs a name.");
-        if (name.Length > MaxName) throw new InvalidDataException($"The name is longer than {MaxName} letters.");
+        if (name.Length == 0) throw new InvalidDataException(TrackWords.Say("The track needs a name."));
+        if (name.Length > MaxName) throw new InvalidDataException(TrackWords.Say("The name is longer than {0} letters.", MaxName));
         var text = File.ReadAllText(planPath);
         // (a plan that reads as one: the same check the build makes)
         using (var check = new MemoryStream(Encoding.UTF8.GetBytes(text))) RaceTrackPlan.Read(check);
@@ -48,17 +48,17 @@ internal static class RaceTrackShare
     {
         JsonNode? root;
         try { root = JsonNode.Parse(File.ReadAllText(path), documentOptions: Reading); }
-        catch (JsonException error) { throw new InvalidDataException($"{Path.GetFileName(path)} isn't a shared track (it doesn't read as one).", error); }
+        catch (JsonException error) { throw new InvalidDataException(TrackWords.Say("{0} isn't a shared track (it doesn't read as one).", Path.GetFileName(path)), error); }
         if (root is not JsonObject o || o["lbrtrack"] is not JsonValue v || !v.TryGetValue<int>(out var format))
-            throw new InvalidDataException($"{Path.GetFileName(path)} isn't a shared track.");
-        if (format > Format) throw new InvalidDataException($"{Path.GetFileName(path)} was made by a newer LBA Assembler: update the game to race it.");
+            throw new InvalidDataException(TrackWords.Say("{0} isn't a shared track.", Path.GetFileName(path)));
+        if (format > Format) throw new InvalidDataException(TrackWords.Say("{0} was made by a newer LBA Assembler: update the game to race it.", Path.GetFileName(path)));
         var name = (o["name"] as JsonValue)?.TryGetValue<string>(out var n) == true ? n.Trim() : "";
-        if (name.Length == 0) throw new InvalidDataException($"{Path.GetFileName(path)} has no name for its track.");
+        if (name.Length == 0) throw new InvalidDataException(TrackWords.Say("{0} has no name for its track.", Path.GetFileName(path)));
         if (name.Length > MaxName) name = name[..MaxName].TrimEnd();
         var islandName = (o["island"] as JsonValue)?.TryGetValue<string>(out var i) == true ? i : "";
         var island = RaceTrackIsland.BuiltIn.FirstOrDefault(b => string.Equals(b.Name, islandName, StringComparison.OrdinalIgnoreCase))
-                     ?? throw new InvalidDataException($"{name} is drawn on an island this game doesn't know: \"{islandName}\".");
-        if (o["plan"] is not JsonObject plan) throw new InvalidDataException($"{name} has no plan in it.");
+                     ?? throw new InvalidDataException(TrackWords.Say("{0} is drawn on an island this game doesn't know: \"{1}\".", name, islandName));
+        if (o["plan"] is not JsonObject plan) throw new InvalidDataException(TrackWords.Say("{0} has no plan in it.", name));
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(plan.ToJsonString()));
         return new Track(name, island, RaceTrackPlan.Read(stream));
     }
