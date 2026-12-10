@@ -626,6 +626,12 @@ static double DifficultyEase(const T_RACE_OPPONENT *o, double me);
 static const double s_backLevels[3] = {0.12, 0.18, 0.24};   // easy, medium (and a race with no level), hard
 static double s_backPush = -1, s_backFrom = RACE_BACK_FROM, s_backFull = RACE_BACK_FULL;   // (-1: the level's)
 static double BackPush(const T_RACE_OPPONENT *o, double me);
+// (AheadEase, ahead_ease=<percent> [full s]: how much a car in front of Twinsen eases off, all of it from this far ahead; by level)
+#define RACE_AHEAD_FROM 0.3
+#define RACE_AHEAD_FULL 2.5
+static const double s_aheadLevels[3] = {0.12, 0.08, 0};      // easy, medium (and a race with no level), hard
+static double s_aheadEase = -1, s_aheadFull = RACE_AHEAD_FULL;   // (-1: the level's)
+static double AheadEase(const T_RACE_OPPONENT *o, double me);
 static int PackTakes(int n, double back);
 static int PackLevel(void);
 // (row_share=<percent>: an opponent over the place of a mushroom a car in front has taken draws an item all the same, this often -- the
@@ -5658,6 +5664,14 @@ static void Load(const char *path, int carOnly = 0) {
             const double share = atof(v) / 100;
             s_rowShare = share < 0 ? 0 : share > 1 ? 1 : share;
             Log_Info("[racemod] row_share: an opponent draws an item at a mushroom already taken %.0f %% of the time", s_rowShare * 100);
+        }
+        else if (!strcmp(key, "ahead_ease")) {
+            // (ahead_ease=<percent> [full s]: how much a car in front of Twinsen eases off -- AheadEase; 0: not at all)
+            double share = 6, full = RACE_AHEAD_FULL;
+            sscanf(v, "%lf %lf", &share, &full);
+            s_aheadEase = share < 0 ? 0 : share > 30 ? 0.3 : share / 100;
+            s_aheadFull = full < RACE_AHEAD_FROM + 0.5 ? RACE_AHEAD_FROM + 0.5 : full;
+            Log_Info("[racemod] ahead_ease: a car eases off up to %.0f %% in front of Twinsen, all of it %.1f s ahead", s_aheadEase * 100, s_aheadFull);
         }
         else if (!strcmp(key, "slingshot")) {
             // (slingshot=<on 0|1> [lift %] [time %] [ms to charge]: the slipstream held pays a turbo -- DraftWake)
@@ -14875,6 +14889,23 @@ static double BackPush(const T_RACE_OPPONENT *o, double me) {
     if (behind <= s_backFrom) return 1;
     const double u = behind >= s_backFull ? 1 : (behind - s_backFrom) / (s_backFull - s_backFrom);
     return 1 + share * u * u * (3 - 2 * u);
+}
+
+// How much an opponent in front of Twinsen eases off (ahead_ease=<percent> [full s]; the race's fun, 2026-12-10): 1 within
+// RACE_AHEAD_FROM seconds of him, down to 1 - the level's share (s_aheadLevels) at RACE_AHEAD_FULL seconds and beyond. With the pack
+// kept close behind him (BackPush) any car's jet-pack or Gazogem puts it in front, and a car in front at its own pace stayed there to
+// the line: the test pilot driving the racing line's own speed went from winning 44 of 56 races to winning 32, most of the rest lost
+// by under a second. A car that has got by him is still to be caught, but it can be: it does not drive off. Not on the hard level,
+// not in a chase (chase_lead=). Its own pace is what eases: a jet-pack's or the Gazogem's lift is over that, as before.
+static double AheadEase(const T_RACE_OPPONENT *o, double me) {
+    const double share = s_aheadEase >= 0 ? s_aheadEase : s_aheadLevels[PackLevel()];
+    if (share <= 0 || !s_opp[0].Count || s_chaseLead > 0 || s_plannedLap <= 0 || !RaceOn()) return 1;
+    const T_RACE_OPPONENT *g = Guide();
+    if (!g || g->Length <= 0) return 1;
+    const double ahead = (OpponentProgress(o) - me) / (g->Length / s_plannedLap);
+    if (ahead <= RACE_AHEAD_FROM) return 1;
+    const double u = ahead >= s_aheadFull ? 1 : (ahead - RACE_AHEAD_FROM) / (s_aheadFull - RACE_AHEAD_FROM);
+    return 1 - share * u;
 }
 
 // A hazard's wait (ms) at the level's rate: longer the less often they come (none at 0 %).
@@ -27329,6 +27360,8 @@ void RaceMod_Frame(void) {
             // (and, in an easy race, easing off ahead of him)
             pace *= DifficultyEase(o, me);
             // (and, left well behind him, pushing on -- BackPush)
+            // (in front of him, easing off a little -- AheadEase)
+            pace *= AheadEase(o, me);
             // (... no faster than the racing line's own pace by it: it closes a gap, it does not take a clean lap's driver)
             {
                 const double push = BackPush(o, me);
@@ -30270,7 +30303,7 @@ static void ResetTrack(void) {
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
     DriftDefaults(); StartDefaults(); s_funWords = 1; s_rowShare = -1; s_shrunkPace = RACE_SHRUNK;
-    s_backPush = -1; s_backFrom = RACE_BACK_FROM; s_backFull = RACE_BACK_FULL;
+    s_backPush = -1; s_backFrom = RACE_BACK_FROM; s_backFull = RACE_BACK_FULL; s_aheadEase = -1; s_aheadFull = RACE_AHEAD_FULL;
     s_slingOn = 1; s_slingLift = RACE_SLING_LIFT; s_slingMs = RACE_SLING_MS; s_slingAt = RACE_SLING_CHARGE; s_slingCharge = 0; s_slingRest = 0; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
