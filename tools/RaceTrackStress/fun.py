@@ -175,7 +175,7 @@ def gather(v):
         t = json.load(open(f'{ROOT}/{key}/track.json'))
         for tag in sorted(os.listdir(d)):
             m = re.match(r'p(\d+)s(\d+)$', tag)
-            if not m or not os.path.exists(f'{d}/{tag}/run.log'): continue
+            if not m or not os.path.exists(f'{d}/{tag}/fun.json'): continue   # (a race still running has none)
             r = read(f'{d}/{tag}', t)
             r['finished'] = 1 if r['finished'] else 0
             rows.setdefault((key, int(m.group(1))), []).append(r)

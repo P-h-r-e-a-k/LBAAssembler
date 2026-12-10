@@ -1864,6 +1864,18 @@ static double s_trickLift = RACE_TRICK_LIFT;
 static S32 s_trickMs = RACE_TRICK_MS;
 static int s_airWas = 0, s_trickDone = 0, s_trickKeyWas = 0;
 static S32 s_airFrom = 0;
+//
+// The slipstream's slingshot (slingshot=<0|1> [lift %] [time %] [ms to charge]): the slipstream is 3.5 % of speed (RACE_DRAFT) -- behind a
+// car as fast as his own Twinsen gained a car's length in six seconds, and nobody sat in one on purpose. Held for RACE_SLING_CHARGE ms
+// (in it: DraftWake's s_heroInDraft; out of it the charge runs down twice as fast) it pays now: a turbo, "Slingshot!", to go by the car
+// in front with. Then none for RACE_SLING_REST.
+#define RACE_SLING_CHARGE 1500
+#define RACE_SLING_REST 4000
+#define RACE_SLING_LIFT 1.20
+#define RACE_SLING_MS 1500
+static int s_slingOn = 1;
+static double s_slingLift = RACE_SLING_LIFT, s_slingCharge = 0;
+static S32 s_slingMs = RACE_SLING_MS, s_slingAt = RACE_SLING_CHARGE, s_slingRest = 0, s_slingLast = 0;
 static void DriftDefaults(void) {
     s_driftOn = 1; s_driftCharge = 0; s_driftLevel = 0;
     for (int i = 0; i < 3; i++) { s_driftLift[i] = s_driftLift0[i]; s_driftMs[i] = s_driftMs0[i]; s_driftAt[i] = s_driftAt0[i]; }
@@ -5602,6 +5614,16 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "rail_held")) s_railHeld = atoi(v) != 0;
         else if (!strcmp(key, "fun_words")) s_funWords = atoi(v) != 0;
+        else if (!strcmp(key, "slingshot")) {
+            // (slingshot=<on 0|1> [lift %] [time %] [ms to charge]: the slipstream held pays a turbo -- DraftWake)
+            int on = 1; double lift = 100, time = 100; int charge = RACE_SLING_CHARGE;
+            sscanf(v, "%d %lf %lf %d", &on, &lift, &time, &charge);
+            s_slingOn = on != 0;
+            s_slingLift = 1 + (RACE_SLING_LIFT - 1) * (lift < 0 ? 0 : lift > 300 ? 3 : lift / 100);
+            s_slingMs = (S32)(RACE_SLING_MS * (time < 10 ? 0.1 : time > 500 ? 5 : time / 100));
+            s_slingAt = charge < 200 ? 200 : charge > 20000 ? 20000 : charge;
+            Log_Info("[racemod] slingshot: %s -- %d ms in a slipstream: the top speed x%.2f for %d ms", s_slingOn ? "on" : "off", (int)s_slingAt, s_slingLift, (int)s_slingMs);
+        }
         else if (!strcmp(key, "jump_trick")) {
             // (jump_trick=<on 0|1> [lift %] [time %]: the handbrake's key tapped in a jump's flight -- TrickFrame)
             int on = 1; double lift = 100, time = 100;
@@ -13433,6 +13455,7 @@ static void ForgetPowerUps(const char *why) {
     // (a protection spell the save had on while Twinsen drives: the race's is the power-up's, gone with it)
     if (ProtectActif && Comportement == C_BUGGY) ToggleSortProtection();
     s_boostUntil = s_protectUntil = s_shrunkUntil = s_jetUntil = 0;
+    s_slingCharge = 0; s_slingRest = 0;
     s_skidUntil = s_hitUntil = 0; s_safeUntil = 0; s_turboUntil = 0; s_turboLift = 1; s_turbos = 0; s_funWordUntil = 0; s_driftCharge = 0; s_driftLevel = 0; s_autoIndex = -1; s_boltUntil = 0; s_nbBolts = 0; s_passageAt = s_passageUntil = 0;
     for (int k = 0; k < RACE_ITEM_SLOTS; k++) s_item[k] = -1;
     s_takeAt = 0; s_goldUntil = 0; s_goldLast = 0; s_slotOn = 0;
@@ -26240,6 +26263,23 @@ static void DraftWake(S32 now) {
         const int front = CarInFront(-1);
         Log_Info("[racemod] Twinsen in %s's slipstream", front >= 0 ? s_opp[front].Name : "a car");
     } else if (s_heroInDraft && (share < RACE_WAKE_OFF || !RaceOn())) s_heroInDraft = 0;
+    // (the slingshot: the slipstream held long enough pays a turbo)
+    {
+        S32 dt = now - s_slingLast;
+        s_slingLast = now;
+        if (dt < 0 || dt > 200) dt = 0;
+        if (!s_slingOn || now < s_slingRest || Comportement != C_BUGGY) s_slingCharge = 0;
+        else if (s_heroInDraft) s_slingCharge += dt;
+        else { s_slingCharge -= 2 * dt; if (s_slingCharge < 0) s_slingCharge = 0; }
+        if (s_slingCharge >= s_slingAt) {
+            s_slingCharge = 0; s_slingRest = now + s_slingMs + RACE_SLING_REST;
+            const int front = CarInFront(-1);
+            char what[80];
+            snprintf(what, sizeof(what), "slingshot out of %s's slipstream", front >= 0 ? s_opp[front].Name : "a car");
+            // (a quarter of the way to its speed at once, not the half: it comes where the car in front is, a bend as likely as a straight)
+            Turbo(now, s_slingLift, s_slingMs, what, "Slingshot!", NULL, 0.25);
+        }
+    }
     if (!s_heroInDraft || Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR || now - s_wakeAt < RACE_WAKE_MS) return;
     s_wakeAt = now;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -30112,7 +30152,8 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
-    DriftDefaults(); StartDefaults(); s_funWords = 1; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
+    DriftDefaults(); StartDefaults(); s_funWords = 1;
+    s_slingOn = 1; s_slingLift = RACE_SLING_LIFT; s_slingMs = RACE_SLING_MS; s_slingAt = RACE_SLING_CHARGE; s_slingCharge = 0; s_slingRest = 0; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
     s_nbVents = s_nbDrips = 0; memset(s_puffEnd, 0, sizeof(s_puffEnd));
