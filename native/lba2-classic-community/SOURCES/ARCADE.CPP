@@ -15,6 +15,7 @@
 #include "AMBIANCE.H" // FadeToBlack: the scene faded back in after the cabinet
 #include "ARCADE.H"
 #include "ARCGAMES/ARCGAME.H"
+#include "RACETX.H"   // (the bezel's words: capitals with no accents, the bezel's letters having none)
 #include "CONTROL.H"
 #include "DIRECTORIES.H"
 #include "ENCOUNTER/ENCAPI.H"
@@ -288,7 +289,7 @@ S32 Arcade_PlayEncounter(S32 frames, const char *shot) {
         if (py >= 4 * 9 * ls) {
             PixText((W - PixWidth("ENCOUNTER HD", 2 * ls)) / 2, py / 2 - 16 * ls, "ENCOUNTER HD", 2 * ls, marquee, rimDark);
             PixText((W - PixWidth("BY DBUG - DEFENCE FORCE", ls)) / 2, py / 2 + 2 * ls, "BY DBUG - DEFENCE FORCE", ls, credit, rimDark);
-            PixText((W - PixWidth("F10: STEP AWAY", ls)) / 2, py + ph + (H - py - ph - 7 * ls) / 2, "F10: STEP AWAY", ls, hint, rimDark);
+            PixText((W - PixWidth(RaceTx("F10: STEP AWAY"), ls)) / 2, py + ph + (H - py - ph - 7 * ls) / 2, RaceTx("F10: STEP AWAY"), ls, hint, rimDark);
         } else if (px >= 6 * 6 * ls) {
             const char *title = "ENCOUNTER";
             const S32 lx = (px - 6 - 5 * ls) / 2;
@@ -302,7 +303,7 @@ S32 Arcade_PlayEncounter(S32 frames, const char *shot) {
             PixText((px - 6 - PixWidth("DBUG", ls)) / 2, py + ph - 14 * ls, "DBUG", ls, credit, rimDark);
             const S32 rx = px + pw + 6, rw = W - rx;
             PixText(rx + (rw - PixWidth("F10", ls)) / 2, py + ph - 24 * ls, "F10", ls, hint, rimDark);
-            PixText(rx + (rw - PixWidth("LEAVE", ls)) / 2, py + ph - 14 * ls, "LEAVE", ls, hint, rimDark);
+            PixText(rx + (rw - PixWidth(RaceTx("LEAVE"), ls)) / 2, py + ph - 14 * ls, RaceTx("LEAVE"), ls, hint, rimDark);
         }
         if (frames > 0 && ran >= frames) {
             if (shot && shot[0]) {
@@ -505,7 +506,7 @@ S32 Arcade_PlayGame(S32 game, S32 frames, const char *shot) {
         // The game's name and the way out: down the sides when the picture is tall (it is: the games stand upright), else above and
         // below it
         const S32 ls = scale > 1 ? scale / 2 + 1 : 1, side = px - 6;
-        const char *title = ArcGame_Title(), *byline = ArcGame_Byline();
+        const char *title = ArcGame_Title(), *byline = RaceTx(ArcGame_Byline());
         if (side >= 14 * 6 * ls) {
             PixText((side - PixWidth(title, ls)) / 2, py + 12 * ls, title, ls, marquee, rimDark);
             PixText((side - PixWidth(byline, ls > 1 ? ls - 1 : 1)) / 2, py + 24 * ls, byline, ls > 1 ? ls - 1 : 1, credit, rimDark);
@@ -513,11 +514,11 @@ S32 Arcade_PlayGame(S32 game, S32 frames, const char *shot) {
             // (the keys that always work, whatever the player has bound: the arrows, Space, Enter)
             static const char *const keys[] = {"ARROWS: MOVE", "SPACE: FIRE", "ENTER: START"};
             for (S32 k = 0; k < 3; k++)
-                PixText(rx + (rw - PixWidth(keys[k], ls)) / 2, py + 12 * ls + k * 10 * ls, keys[k], ls, credit, rimDark);
-            PixText(rx + (rw - PixWidth("F10: STEP AWAY", ls)) / 2, py + ph - 14 * ls, "F10: STEP AWAY", ls, hint, rimDark);
+                PixText(rx + (rw - PixWidth(RaceTx(keys[k]), ls)) / 2, py + 12 * ls + k * 10 * ls, RaceTx(keys[k]), ls, credit, rimDark);
+            PixText(rx + (rw - PixWidth(RaceTx("F10: STEP AWAY"), ls)) / 2, py + ph - 14 * ls, RaceTx("F10: STEP AWAY"), ls, hint, rimDark);
         } else if (py >= 3 * 9 * ls) {
             PixText((W - PixWidth(title, ls)) / 2, py / 2 - 8 * ls, title, ls, marquee, rimDark);
-            PixText((W - PixWidth("F10: STEP AWAY", ls)) / 2, py + ph + (H - py - ph - 7 * ls) / 2, "F10: STEP AWAY", ls, hint, rimDark);
+            PixText((W - PixWidth(RaceTx("F10: STEP AWAY"), ls)) / 2, py + ph + (H - py - ph - 7 * ls) / 2, RaceTx("F10: STEP AWAY"), ls, hint, rimDark);
         }
         if (frames > 0 && ran >= frames) {
             if (shot && shot[0]) {

@@ -85,6 +85,7 @@
 #include "DIRECTORIES.H"
 #include "RACEMOD.H"
 #include "RACESKATE.H"
+#include "RACETX.H"     // (the park's lines in the game's language)
 #include "AMBIANCE.H"   // HQ_MixSample: the goal's sound
 #include "3DEXT/MAPTOOLS.H"
 #include <3D/CAMERA.H>
@@ -1512,7 +1513,8 @@ S32 RaceSkate_MayAct(void) {
 // One line of the display: a dark shadow under it so it reads on any ground; its place marked to redraw
 static void SkText(S32 x, S32 y, const char *text, int align, S32 colour) {
     char buf[160];
-    snprintf(buf, sizeof(buf), "%s", text);
+    // (a whole line that has a row in the table, a goal's title among them; a trick's name is the same in every language)
+    snprintf(buf, sizeof(buf), "%s", RaceTxCp_Line(text));
     const S32 w = SizeFont(buf), x0 = align > 0 ? x - w : align == 0 ? x - w / 2 : x;
     ColorFont(GpuOverlay_Black());
     Font(x0 + 2, y + 2, buf);
@@ -1550,7 +1552,7 @@ void RaceSkate_Draw(void) {
     // the coach's goal going at the top left; one just done, "Goal!" and its title over the middle (all done: back to the coach)
     const T_SK_GOAL *goal = GoalNow();
     if (goal) {
-        snprintf(line, sizeof(line), "Goal: %s", goal->Title);
+        snprintf(line, sizeof(line), RaceTxCp("Goal: %s"), RaceTxCp_Line(goal->Title));
         SkText(16, 12, line, -1, LBAWHITE);
     }
     if (now - s_goalAt < RACESKATE_GOAL_MS) {
