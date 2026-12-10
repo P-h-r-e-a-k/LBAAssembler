@@ -129,7 +129,8 @@ def read(run, t):
     finished = end is not None
     race = info[go:(end if end is not None else len(info)) + 1]
     grid = next((l for l in info if l.startswith('grid: ')), '')
-    cars = max(1, len(re.findall(r'\d+ [^;]+? [\d.]+ s;', grid)))
+    # (a place given without a qualifying time, grid_back=<n>: "2 Twinsen (no qualifying: this place);")
+    cars = max(1, len(re.findall(r'\d+ [^;]+? (?:[\d.]+ s|\([^;]*\));', grid)))
     s = {'finished': finished, 'cars': cars}
     # ("(slot N; ..." before the one item box, 2026-10-17; "(0.50 of the way back)" since)
     s['tw_take'] = sum(1 for l in race if re.match(r"Twinsen takes .+? \((slot|[\d.]+ of the way back)", l))
