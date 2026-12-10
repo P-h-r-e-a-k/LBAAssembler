@@ -4748,6 +4748,7 @@ static void RoadWallRail(S32 oy, S32 *nx, S32 *nz) {
     }
 }
 
+static void LoopFootHold(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz);
 void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     // (on foot -- exploring, on_foot=, or anywhere out of his car: nothing holds him on the road, he jumps or walks off its edge as off any
     // ledge; its side a wall to him. The rail is the car's: the user, 2026-10-27, "Twinsen is unable to jump off the track at the raised
@@ -4755,6 +4756,7 @@ void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     if (Comportement != C_BUGGY) { FootDeckWall(ox, oy, oz, nx, nz); return; }
     if (CubeMode != CUBE_EXTERIEUR) return;
     if (s_flying >= 0 || s_arcOn >= 0) return; // (a jump's flight is scripted: the rail held a car on it back at the lip, and the flight went nowhere)
+    LoopFootHold(ox, oy, oz, nx, nz);
     if (s_nbRoadWalls) RoadWallRail(oy, nx, nz);
     if (!s_nbRaised) return;
     const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
@@ -10391,6 +10393,7 @@ S32 RaceMod_CarHit(void) {
 #define RACE_LOOP_STEER 0.35       // the car turned across the band at the most (radians)
 #define RACE_LOOP_INSET 640.0      // the car's half width: its middle is kept this far inside the band's rails
 static int RescueOn(void);
+#define RACE_LOOP_FUNNEL_STEP 512  // ... and a car further past that wall than this the frame before did not come along the road: left where it is
 #define RACE_LOOP_FUNNEL 8.0       // cells before the ring over which the road's right half closes (the ring's way down stands there)
 static T_LOOP_RIDE s_ride;
 static S32 s_loopBeta = 0, s_loopTime = 0;
@@ -12091,6 +12094,30 @@ static S32 ArcCamera(S32 *eye, S32 *target) {
 // Also stands the car level again whenever neither a loop nor a flight's master rotation pitches it (a flight cut short left it so).
 static int Teleport(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *ny, S32 *nz);
 
+// The ring's way out is shut behind: a car on that half of the road at or past the ring's foot is not moved back over the foot's line.
+// Behind it there is the ring's way down and no road (the lane's deck begins a half cell before the foot), and the road's other half
+// closes there (the funnel, RaceMod_Loop). The Emerald Moon, 2026-12-10: a car out of loop 4 a frame after an opponent's, which goes on
+// along its line from that lane's first point, came out inside the opponent's box and was put back out of it by the game's collisions
+// (CheckObjCol), 358 units behind the foot's line; the funnel took it for a car on the wrong half and moved it 2,957 units across in one
+// frame, to the way in's lane, the ring not taking a car just out of it; it drove on past that lane's end and fell to the ground, 4,904
+// below ("off the raised road where nothing let it go"). The same after loops 1, 2 and 3 in other races. For RaceMod_Rail, the hero's
+// car, after its move and again after the game's collisions.
+static void LoopFootHold(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
+    if (!s_nbLoops || s_loopState != LOOP_NONE) return;
+    for (int i = 0; i < s_nbLoops; i++) {
+        const T_RACE_LOOP *l = &s_loops[i];
+        if (l->CubeX != CurrentCubeX || l->CubeZ != CurrentCubeY || fabs(oy - l->Y) > 600) continue;
+        const double a0 = (ox - l->X) * l->DirX + (oz - l->Z) * l->DirZ, a1 = (*nx - l->X) * l->DirX + (*nz - l->Z) * l->DirZ;
+        if (a0 < 0 || a0 > 2 * l->R || a1 >= 0) continue;
+        const double sg = l->Shift < 0 ? -1 : 1, shift = fabs(l->Shift);
+        const double c0s = sg * (-(ox - l->X) * l->DirZ + (oz - l->Z) * l->DirX);
+        if (c0s <= 0 || c0s > shift / 2 + l->Band + 1024) continue;
+        *nx = (S32)floor(*nx - l->DirX * a1 + 0.5); *nz = (S32)floor(*nz - l->DirZ * a1 + 0.5);
+        s_railTouch = 1;
+        return;
+    }
+}
+
 S32 RaceMod_Loop(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *ny, S32 *nz) {
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     T_OBJ_3D *obj = &hero->Obj;
@@ -12111,11 +12138,17 @@ S32 RaceMod_Loop(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *ny, S32 *nz) {
             // (the road's right half closes before the ring: its way down comes down onto the road there -- the left half, a ring the car
             // goes into on the right: `sg` turns such a ring's across round, its way out on the + side)
             const double sg = l->Shift < 0 ? -1 : 1, shift = fabs(l->Shift), c1s = sg * c1;
+            // (a wall to a car coming along the road, which it leans on a move at a time -- not a place a car is put: one already well
+            // past it the frame before -- knocked back over the foot's line in the ring's way out -- was carried across to the way in's
+            // half in one frame, 2,957 units, and drove off that lane's end: LoopFootHold)
             const double funnel = l->R + RACE_LOOP_FUNNEL * 512;
             if (a1 > -funnel && a1 < 0) {
                 const double t = (a1 + funnel) / (funnel - l->R) > 1 ? 1 : (a1 + funnel) / (funnel - l->R);
                 const double right = (shift / 2 + l->Band) * (1 - t) + (-shift / 2 + l->Band - RACE_LOOP_INSET) * t;
-                if (c1s > right) { *nx = (S32)floor(*nx + sg * l->DirZ * (c1s - right) + 0.5); *nz = (S32)floor(*nz - sg * l->DirX * (c1s - right) + 0.5); s_railTouch = 1; }
+                const double a0f = (ox - l->X) * l->DirX + (oz - l->Z) * l->DirZ, c0s = sg * (-(ox - l->X) * l->DirZ + (oz - l->Z) * l->DirX);
+                const double t0 = a0f <= -funnel ? 0 : (a0f + funnel) / (funnel - l->R) > 1 ? 1 : (a0f + funnel) / (funnel - l->R);
+                const double right0 = (shift / 2 + l->Band) * (1 - t0) + (-shift / 2 + l->Band - RACE_LOOP_INSET) * t0;
+                if (c1s > right && c0s <= right0 + RACE_LOOP_FUNNEL_STEP) { *nx = (S32)floor(*nx + sg * l->DirZ * (c1s - right) + 0.5); *nz = (S32)floor(*nz - sg * l->DirX * (c1s - right) + 0.5); s_railTouch = 1; }
             }
             if (ListBuggy[0].Speed <= 0) continue;
             // (not the ring the car has just come round: put down at its foot, a hair short of the line, it crossed it again and went
