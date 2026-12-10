@@ -176,6 +176,10 @@ internal static class Program
             "storytexts" => StoryTextsCommand.Run(args),
             // escchoices <game folder>: every question in its scenes and the answer Esc takes (RaceTrackStory.EscChoices)
             "escchoices" => EscChoicesList(args[1]),
+            // storyobjects <game folder> [full]: every actor whose script gives an object (RaceTrackStory.StoryGivers)
+            "storyobjects" => StoryObjectsList(args[1], args.Length > 2),
+            // storyonly <game folder>: its STORYONLY.TXT written, as a story build does last (RaceTrackStory.StoryOnlyObjects)
+            "storyonly" => StoryOnlyWrite(args[1]),
             "newlines" => NewLinesCommand.Run(args),
             // voices --game <built game> --zip <voices.zip> [--retail <TEXT.HQR as the CD has it>]: the new lines' voices into the game's
             // VOICES\ (LBRA's setup does it for an install: VoiceClips), for a test build or the editor's story folder
@@ -545,6 +549,22 @@ internal static class Program
     private static int Echo(string line)
     {
         Console.WriteLine(line);
+        return 0;
+    }
+
+    private static int StoryObjectsList(string game, bool full)
+    {
+        foreach (var o in LBAAssembler.Terrain.RaceTrackStory.StoryGivers(game))
+        {
+            Console.WriteLine($"sc {o.Scene} isl {o.Island} a {o.Actor} ent {o.Entity} body {o.Body} spr {o.Sprite} talks {(o.Talks ? 1 : 0)} near {(o.Near ? 1 : 0)} items {string.Join(",", o.Items)}{(o.StoryOnly ? $" STORY ONLY: {o.What}" : "")}");
+            if (full) Console.WriteLine(o.Life);
+        }
+        return 0;
+    }
+
+    private static int StoryOnlyWrite(string game)
+    {
+        foreach (var line in LBAAssembler.Terrain.RaceTrackStory.StoryOnlyObjects(game)) Console.WriteLine(line);
         return 0;
     }
 

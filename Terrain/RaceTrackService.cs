@@ -664,6 +664,8 @@ internal static class RaceTrackService
             log.AddRange(travels);
             // (and Esc in every question the status quo -- its "no", its "not now" -- once every scene is made: RaceTrackStory.EscChoices)
             if (session.StoryIslands.Count > 0) log.AddRange(RaceTrackStory.EscChoices(gameDirectory));
+            // (and the story's objects listed, out of the scenes unless the story is played: RaceTrackStory.StoryOnly)
+            if (session.StoryIslands.Count > 0) log.AddRange(RaceTrackStory.StoryOnlyObjects(gameDirectory));
             // (the palace dungeon's torturers' body and animations after every track's: Finish)
             if (session.Torturers) log.AddRange(LBAAssembler.Terrain.Palace.PalaceTorturers.Install(gameDirectory));
             // (Twinsen's pumpkin F1, the Temple of Bú's own car and anyone's to drive, after every track's bodies: no body before it moves)
@@ -861,6 +863,7 @@ internal static class RaceTrackService
         // track built alone)
         if (!session.Together) extra.AddRange(RaceTrackStory.Travels(gameDirectory, session.Travels, session.StoryIslands));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.EscChoices(gameDirectory));
+        if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.StoryOnlyObjects(gameDirectory));
         // (a dreamt sprint's texts, and where it ends; or the Emperor's palace's, its end the Dark Monk's teleporter to Celebration Island)
         DreamInfo? dream = null;
         if (options.Island.Sprint && report.FinishLine is { } end)
