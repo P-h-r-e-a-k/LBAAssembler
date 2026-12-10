@@ -1465,6 +1465,8 @@ void comportement_1()
                     log.Add($"scene {scene}: {cleared} people no longer shoved about");
                     return _ => { };
                 });
+        // (and the club's corridors dressed -- last, so every actor before keeps its number: RaceTrackStory.StellaCorridors.cs)
+        StellaCorridors(b, log);
 
         b.Save();
         log.Add($"the Emerald Moon's race file: gate={QHal} {HalMended} (HAL mended), win={QHal} {HalWon}");

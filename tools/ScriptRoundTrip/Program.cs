@@ -342,6 +342,7 @@ internal static class Program
             "clubpreview" => ClubPreview.Run(args),
             "housepreview" => HousePreview.Run(args),
             "stellapreview" => StellaPreview.Run(args),
+            "wingpreview" => WingPreview.Run(args),
             "bodytex" => BodyTexStudy.Run(args),
             "cyclepreview" => CyclePreview.Run(args),
             "golumpreview" => GolumPreview.Run(args),

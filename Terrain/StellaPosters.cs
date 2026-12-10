@@ -37,7 +37,8 @@ internal static class StellaPosters
     private static int entity = -1;
     public static int Entity(string gameDirectory) { Install(gameDirectory); return entity; }
 
-    private static Body Poster(byte[] header, byte[][] made, (int Who, int Key)[] cast, float wide)
+    // (internal since 2026-12-09: the corridors' posters are made by it too, StellaWingProps -- after Install, which finds the board's colours)
+    internal static Body Poster(byte[] header, byte[][] made, (int Who, int Key)[] cast, float wide)
     {
         var m = new CarMesh("a poster of Stella Entities' performers", new[] { -1 });
         m.Light = 0.8f;

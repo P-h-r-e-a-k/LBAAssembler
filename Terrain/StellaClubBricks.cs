@@ -93,10 +93,19 @@ internal sealed class StellaClubBricks
         return count + 1;
     }
 
-    // A painted block (one cube), made once for its key
-    public int Painted(string key, Func<ArcadeCarpet.BrickFace, float, float, byte> colour)
+    // A painted block (one cube), made once for its key. `covered`: a brick stands on it -- the one row of its top that shows under that
+    // brick's foot (along its south and east edges) is its sides' own top row, so a wall's face runs unbroken from layer to layer
+    public int Painted(string key, Func<ArcadeCarpet.BrickFace, float, float, byte> paint, bool covered = false)
     {
         if (painted.TryGetValue(key, out var have)) return have;
+        // (PaintBrick gives the south face's last column of pixels to the east face, `along` 48 or more: it is the south face's here -- a
+        // wall running east-west, each brick's east face against the next, showed a line of that hidden face's colour down every joint)
+        byte colour(ArcadeCarpet.BrickFace face, float a, float b)
+        {
+            if (face == ArcadeCarpet.BrickFace.East && a > 47.6f) return paint(South, 47.5f, b);
+            if (covered && face == Top && Math.Max(a, b) > 46.4f) return b >= a ? paint(South, a, 0) : paint(ArcadeCarpet.BrickFace.East, b, 0);
+            return paint(face, a, b);
+        }
         if (header.MaxBrk + 1 > MapBricks.RaceEngineMaxBricks) throw new InvalidDataException($"LBA_BKG.HQR has {MapBricks.RaceEngineMaxBricks} bricks already: the engine holds no more.");
         bkg.InsertAt(header.Brk + header.MaxBrk, Citadel.CitadelMuseum.EncodeBrick(ArcadeCarpet.PaintBrick(cube, colour)));
         header.MaxBrk += 1;
@@ -128,7 +137,7 @@ internal sealed class StellaClubBricks
             // (the night the same on both faces, as the hall's round wall; the rest a step darker on the east face)
             var colour = Decor(row, along, variant, layers);
             return row >= NightFrom && row < NightTo(layers) ? colour : Step(colour, face == South ? 0 : -1);
-        });
+        }, covered: !top);
     }
 
     // a carpet's brick, the floor's: its edges (north, south, west, east) where the carpet stops
@@ -173,7 +182,7 @@ internal sealed class StellaClubBricks
             if (b >= 12) return Step(C(3, 1), lit);
             if ((along + 48) % 96 < 1) return Step(C(3, 1), lit);
             return Step(C(3, 3), lit);
-        });
+        }, covered: level > 0);
     }
 
     // ---- the paintings
@@ -213,9 +222,9 @@ internal sealed class StellaClubBricks
             var c = (row - SkirtTop - 1) / CourseRows;
             var r = (row - SkirtTop - 1) % CourseRows;
             var at = (along + (c & 1) * 48) % 96;
-            if (r == 0 || at < 1) return C(3, 1);
+            if (r == 0 || at < 2) return C(3, 1);
             if (r == CourseRows - 1) return C(3, 6);
-            if (at < 2) return C(3, 5);
+            if (at < 4) return C(3, 6);
             var block = (int)((along + (c & 1) * 48) / 96) + (c & 1);
             var tone = (int)(Hash(block * 3 + c * 5, c) % 3);
             // (a little wear: a darker fleck here and there)

@@ -145,8 +145,10 @@ internal static class StellaEntities
         // blocks are no longer copied
         var bricks = StellaClubBricks.Begin(bkg, header, bkg.Read(header.Bll + raw[0]), Tile, log);
         if (bricks is null) return log;
-        // (the way in's carpet: a runner down the corridor's middle from the hall's door to the lift's foot, a tongue of it up to the lift)
-        bool Carpet(int x, int z) => Passage(x, z) && ((z >= CorridorZ0 + 1 && z <= CorridorZ1 - 1 && x <= FootX1 - 1) || (x >= ClubLiftCellX && x <= ClubLiftCellX + 1 && z >= ClubLiftCellZ + 2 && z <= CorridorZ0));
+        // (the way in's carpet: a runner down the corridor's middle from the hall's door to the lift's foot, there a landing as wide as the
+        // lift and a cell either side of it, up to the lift's plates)
+        bool Carpet(int x, int z) => Passage(x, z) && z <= CorridorZ1 - 1 &&
+            ((z >= CorridorZ0 + 1 && x <= FootX0) || (x >= ClubLiftCellX - 1 && x <= ClubLiftCellX + 2 && z >= ClubLiftCellZ + 2));
         // (a wall's column, painted: the lift's foot's north and west walls, StellaClubBricks.WallLayers high)
         void WallColumn(int x, int z)
         {
@@ -628,6 +630,11 @@ void comportement_3()
     // its far end, past curtains, the room with the chair. Rick's floor and his walls painted the night; the walls the game's camera looks
     // past -- every one between two of the rooms, and the outer south and east sides -- low.
     public static int WingGrid = -1;
+
+    // The way in's things, last in scene 390 (StellaWingProps.WayIn; RaceTrackStory.StellaCorridors): the balustrade's runs along the
+    // corridor's two rims between the hall and the lift's foot's wall, the sign on the foot's north wall, the poster and lamps on its west
+    public static IEnumerable<(int Generic, int X, int Up, int Z, int Beta)> WayInProps() =>
+        StellaWingProps.WayIn((CorridorX0 + 1) * 512, (FootX0 - 1) * 512, (CorridorZ0 - 1) * 512 + 256, (CorridorZ1 + 1) * 512 + 256, FootX0, FootX1, FootZ0, CorridorZ0);
     // (cells) the corridor; the side rooms' columns and their rows (each room's z from, to); the room at the end
     // (since 2026-11-17 smaller: the corridor no further than its last booth, the booths along its west side only, four cells deep -- the
     // user, "It doesn't need to be as big as it is currently. Some smaller booths, perhaps just one side, with curtains drawn that we can't

@@ -780,6 +780,8 @@ void comportement_1()
         log.AddRange(StellaPerformers.Install(gameDirectory));
         log.AddRange(StellaStaff.Install(gameDirectory));
         log.AddRange(StellaPosters.Install(gameDirectory));
+        // (and its corridors' lamps, stars, posters, ropes, palms and the way in's sign: StellaWingProps)
+        log.AddRange(StellaWingProps.Install(gameDirectory));
         log.AddRange(HangarProps.Install(gameDirectory));
         // (the Imperial Hotel's upper floor's furniture: OtringalHotel)
         log.AddRange(HotelProps.Install(gameDirectory));
