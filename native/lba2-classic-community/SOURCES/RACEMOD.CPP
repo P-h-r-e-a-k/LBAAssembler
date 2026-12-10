@@ -1832,6 +1832,26 @@ static int s_driftLevel = 0;
 static int s_driftSpent = 0;               // this slide's turbo was paid
 static S32 s_driftSpark = 0;
 static int s_driftWheel = 0;
+//
+// The start boost (start_boost=<0|1> [lift %] [time %] [window ms]): on the grid every car pulled away alike, the accelerator held from
+// whenever. Now when it goes down counts: pressed in the count-down's last RACE_START_WINDOW ms and held to GO, the car leaves with a
+// turbo ("Boost start!"); in its last RACE_START_PERFECT ms, a longer and stronger one ("Rocket start!"). Down any earlier -- held through
+// the count-down -- it leaves as it always did: no boost, and nothing lost. The count-down says so, small, under its 3 and 2, until the
+// player has had one (s_startHints: the first races of a session).
+#define RACE_START_WINDOW 800
+#define RACE_START_PERFECT 300
+#define RACE_START_KICK 0.3                // (of the way to the lifted top speed, at once: from a standstill)
+static const double s_startLift0[2] = {1.28, 1.40};
+static const S32 s_startMs0[2] = {1400, 2000};
+static int s_startOn = 1;
+static double s_startLift[2] = {1.28, 1.40};
+static S32 s_startMs[2] = {1400, 2000}, s_startWindow = RACE_START_WINDOW;
+static S32 s_startUpAt = 0;                // when the accelerator last went down on the grid (0: it is up)
+static int s_startHints = 3;               // the count-down's hint, this many more races (0 once a start boost was had)
+static void StartDefaults(void) {
+    s_startOn = 1; s_startWindow = RACE_START_WINDOW; s_startUpAt = 0;
+    for (int i = 0; i < 2; i++) { s_startLift[i] = s_startLift0[i]; s_startMs[i] = s_startMs0[i]; }
+}
 static void DriftDefaults(void) {
     s_driftOn = 1; s_driftCharge = 0; s_driftLevel = 0;
     for (int i = 0; i < 3; i++) { s_driftLift[i] = s_driftLift0[i]; s_driftMs[i] = s_driftMs0[i]; s_driftAt[i] = s_driftAt0[i]; }
@@ -5570,6 +5590,20 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "rail_held")) s_railHeld = atoi(v) != 0;
         else if (!strcmp(key, "fun_words")) s_funWords = atoi(v) != 0;
+        else if (!strcmp(key, "start_boost")) {
+            // (start_boost=<on 0|1> [lift %] [time %] [window ms]: the accelerator pressed just before GO -- StartBoost)
+            int on = 1; double lift = 100, time = 100; int window = RACE_START_WINDOW;
+            sscanf(v, "%d %lf %lf %d", &on, &lift, &time, &window);
+            StartDefaults();
+            s_startOn = on != 0;
+            s_startWindow = window < RACE_START_PERFECT ? RACE_START_PERFECT : window > 3000 ? 3000 : window;
+            for (int i = 0; i < 2; i++) {
+                s_startLift[i] = 1 + (s_startLift0[i] - 1) * (lift < 0 ? 0 : lift > 300 ? 3 : lift / 100);
+                s_startMs[i] = (S32)(s_startMs0[i] * (time < 10 ? 0.1 : time > 500 ? 5 : time / 100));
+            }
+            Log_Info("[racemod] start_boost: %s -- the accelerator down within %d ms of GO: x%.2f for %d ms; within %d: x%.2f for %d ms", s_startOn ? "on" : "off",
+                     (int)s_startWindow, s_startLift[0], (int)s_startMs[0], RACE_START_PERFECT, s_startLift[1], (int)s_startMs[1]);
+        }
         else if (!strcmp(key, "drift_boost")) {
             // (drift_boost=<on 0|1> [lift %] [time %] [charge %]: the slide's mini-turbo -- each a share of its own numbers, 100 as they are)
             int on = 1; double lift = 100, time = 100, charge = 100;
@@ -16600,19 +16634,19 @@ double RaceMod_HandbrakeBrake(void) { return s_hbBrake; }
 
 // A turbo given to Twinsen's car (the race's fun): its lift for `ms`, a kick of speed towards it now, its sound (Gazogem's, quieter) and
 // its word on the screen.
-static void Turbo(S32 now, double lift, S32 ms, const char *what, const char *word, S32 *speed) {
+static void Turbo(S32 now, double lift, S32 ms, const char *what, const char *word, S32 *speed, double kick = 0.5) {
     if (lift <= 1 || ms <= 0) return;
     const double running = TurboFactor(now);
     if (running > lift && s_turboUntil >= now + ms) return;
     s_turboLift = lift > running ? lift : running;
     if (s_turboUntil < now + ms) s_turboUntil = now + ms;
     s_turboFrom = now; s_turbos++;
-    // (the kick: half of the way from its speed to the lifted top speed, at once -- the pull does the rest)
+    // (the kick: `kick` of the way from its speed to the lifted top speed, at once -- half, but for the start's -- the pull does the rest)
     const T_RACE_CAR *car = PlayerCar();
     const double top = car->Gears >= 1 ? car->GearTop[car->Gears - 1] * lift : 0;
     S32 *v = speed ? speed : &ListBuggy[0].Speed;
     const S32 was = *v;
-    if (*v >= 0 && *v < top) *v += (S32)((top - *v) * 0.5);
+    if (*v >= 0 && *v < top) *v += (S32)((top - *v) * kick);
     Log_Info("[racemod] %s: the top speed x%.2f for %d ms, %d to %d km/h (turbo %d of the race)", what, lift, (int)ms, (int)(was * 36 / 5120), (int)(*v * 36 / 5120), s_turbos);
     if (word) FunSay(word);
     if (const T_RACE_SOUND *snd = RaceSound(1, PU_FUEL)) RacePlaySound(snd, 0xFC, 96, 64);
@@ -26729,6 +26763,29 @@ static void InCarFrame(void) {
 static int s_raceWatch = 0;
 static S32 s_raceWatchAt = 0;
 void RaceMod_Watch(int on) { s_raceWatch = on; s_raceWatchAt = 0; }
+
+// The start boost (the race's fun): on the grid, when the accelerator went down; at GO, what that earns. The test pilot holds the
+// accelerator from the first, so its start is by its pace: a rocket start at 98 % and over, a boost start from 88 %, none below.
+static void StartWatch(S32 now) {
+    if (s_phase != PHASE_GRID || !s_goAt) { s_startUpAt = 0; return; }
+    if (!(Input & I_UP)) s_startUpAt = 0;
+    else if (!s_startUpAt) s_startUpAt = now;
+}
+static void StartBoost(S32 now, int driving) {
+    const S32 at = s_startUpAt;
+    s_startUpAt = 0;
+    if (s_startHints > 0) s_startHints--;
+    if (!s_startOn || !driving || !s_nbSpots) return;
+    S32 early = at ? (s_goAt > at ? s_goAt - at : 0) : -1;
+    if (s_auto) early = s_autoPace >= 98 ? 100 : s_autoPace >= 88 ? 500 : 5000;
+    if (early < 0) { Log_Info("[racemod] start boost: none -- the accelerator up at GO"); return; }
+    if (early > s_startWindow) { Log_Info("[racemod] start boost: none -- the accelerator down %d ms before GO (within %d for one)", (int)early, (int)s_startWindow); return; }
+    const int k = early <= RACE_START_PERFECT;
+    char what[64];
+    snprintf(what, sizeof(what), "start boost (%s, the accelerator down %d ms before GO)", k ? "a rocket start" : "a boost start", (int)early);
+    Turbo(now, s_startLift[k], s_startMs[k], what, k ? "Rocket start!" : "Boost start!", NULL, RACE_START_KICK);
+    s_startHints = 0;
+}
 static void RaceWatchFrame(S32 now) {
     if (!s_raceWatch || !RaceOn() || now - s_raceWatchAt < 500) return;
     const T_RACE_OPPONENT *g = Guide();
@@ -26981,6 +27038,7 @@ void RaceMod_Frame(void) {
     // (and a driver lapping on his own: parade=)
     ParadeStep(now, dt);
     NetRaceFrame(now, driving);
+    StartWatch(now);
     if (s_phase == PHASE_GRID && now >= s_goAt) {
         s_phase = PHASE_RACE;
         for (int n = 0; n < RACE_MAX_OPPONENTS; n++) s_opp[n].LapStart = now;
@@ -26989,6 +27047,8 @@ void RaceMod_Frame(void) {
         // race starts with an empty box, and the car update's start_item=)
         ForgetPowerUps("the race starts");
         StartItem(now);
+        // (the accelerator pressed just before it: the start boost)
+        StartBoost(now, driving);
     }
     // the power-ups: the mushrooms in this scene, the player's car over one, the penguins' fuses (a time trial: its cans of Gazogem alone)
     if (s_powerups || s_trial) PowerUps(now, driving);
@@ -29940,6 +30000,9 @@ void RaceMod_Draw(void) {
         if (count) {
             const S32 k = height / 48 > 3 ? height / 48 : 3;
             BigText(width / 2, height / 3, count, k, count[0] == 'G' ? RACE_GREEN : RACE_RED);
+            // (the start boost's hint, under the 3 and the 2, the first races: StartBoost)
+            if (s_startOn && s_startHints > 0 && s_nbSpots && !s_ghostWatch && (count[0] == '3' || count[0] == '2'))
+                HudCentred(width, height / 3 + 6 * k, "Accelerate just before GO for a boost start", 0);
         }
     }
     // a message of the race-track mode's (Message: "Back on the road", the roulette wheel's prize), in the middle near the top -- set
@@ -30001,7 +30064,7 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
-    DriftDefaults(); s_funWords = 1; s_turboUntil = 0; s_turboLift = 1;
+    DriftDefaults(); StartDefaults(); s_funWords = 1; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
     s_nbVents = s_nbDrips = 0; memset(s_puffEnd, 0, sizeof(s_puffEnd));
