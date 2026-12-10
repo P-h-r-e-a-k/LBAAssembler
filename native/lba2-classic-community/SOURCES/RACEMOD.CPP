@@ -577,6 +577,8 @@ typedef struct {
     double ShoveX, ShoveZ;                 // ... and which way (world, a unit long)
     S32 SkidUntil, SkidStart; int SkidDir; // skidding on oil: until when, since when, and which way it spins ...
     double SkidSpeed;                      // ... and how fast it was going
+    S32 SkidMs; double SkidKeep;           // ... how long the skid lasts, and the share of its speed it comes out with (0: RACE_SKID_MS, a stop)
+    S32 SpinFor, SafeUntil;                // a hit's spin (hit_spin=): the HitUntil it was started for, and no hit taken until when after it
     int Small, Normal;                     // its car's shrunk generic body (-1 none) and its own (-1: not seen yet)
     S32 ShrunkUntil;                       // shrunk by Twinsen's lightning until when (ShrinkMs: longer the further ahead it is)
     double FinishS;                        // a sprint's: where its line crosses the finish line (it stops there)
@@ -1747,6 +1749,35 @@ static void PoolHide(const int *scene, const int *actor, int n, int k) {
 }
 static int s_nbOilActors = 0;
 static S32 s_skidUntil = 0, s_skidStart = 0, s_skidBeta = 0, s_skidSpeed = 0;
+
+// ---- the race's fun (2026-12-10, the user: "They should be similar to Mario Kart in nature. Races should be action packed. We've had a
+// lot of complaints that the racing isn't actually fun") -- every number of it here, each mechanic with a key of the race file's to turn
+// it off or tune it (Load), all back to these in ResetTrack. Measured before and after by tools/RaceTrackStress/fun.py.
+//
+// A hit spins the car, it doesn't stop it (hit_spin=<0|1> [speed kept %] [ms safe after]): a ball, a blast, a fake mushroom, a mine, a
+// hazard stopped the car dead and held it there (RACE_PENGUIN_HOLD 1.5 s), then it pulled away from a standstill -- 3.5 s before it was
+// back at four fifths of its speed, measured, and an oil slick much the same; one hit decided a place, two a race. Now the car spins
+// round once as it slides on the way it was going, its speed down to RACE_SPIN_KEEP of what it had -- the oil's skid, which ran it down
+// to a stop, to RACE_OIL_KEEP -- and the player has it back, moving: about a second lost. Nothing hits it again for RACE_SPIN_SAFE after.
+// The opponents' cars the same.
+#define RACE_SPIN_KEEP 0.50                // the share of its speed a car keeps through a hit's spin ...
+#define RACE_OIL_KEEP 0.40                 // ... and through an oil slick's skid
+#define RACE_SPIN_SHARE 0.6                // the spin lasts this share of the stop the hit had (the blasts' 1.5 s: 0.9 s) ...
+#define RACE_SPIN_LEAST 600                // ... no shorter than this ...
+#define RACE_SPIN_MOST 1100                // ... nor longer
+#define RACE_SPIN_SAFE 1500                // ms after a spin or a skid ends with no hit taken
+static int s_spinOn = 1;
+static double s_spinKeep = RACE_SPIN_KEEP, s_oilKeep = RACE_OIL_KEEP;
+static S32 s_spinSafe = RACE_SPIN_SAFE;
+static S32 s_safeUntil = 0;                // Twinsen's car just out of a spin: nothing hits it until then (HeroSafe)
+static S32 s_skidMs = RACE_SKID_MS;        // how long the spin or skid Twinsen's car is in lasts, and the share of its speed it comes out with
+static double s_skidKeep = 0;
+static S32 SpinMs(S32 hold) {
+    const S32 ms = (S32)(hold * RACE_SPIN_SHARE);
+    return ms < RACE_SPIN_LEAST ? RACE_SPIN_LEAST : ms > RACE_SPIN_MOST ? RACE_SPIN_MOST : ms;
+}
+// Twinsen's car just out of a spin (hit_spin=): the next hit passes it by.
+static int HeroSafe(S32 now) { return s_spinOn && now >= s_skidUntil && now < s_safeUntil; }
 // oil_patch=<var> <below> <half> <x> <z> <y> ... (world units, up to RACE_MAX_PATCH_POINTS points): a stretch of road under oil while game
 // variable <var> is under <below> -- Twinsen's car on it, within <half> of its line, skids as on a slick, again and again until it is off
 // (the Desert's road by the School of Magic, the Dean's -- RaceTrackStory.DeanOil)
@@ -5480,6 +5511,16 @@ static void Load(const char *path, int carOnly = 0) {
             if (sscanf(v, "%lf %lf", &s_jumpLo, &s_jumpHi) != 2) s_jumpHi = 0;
         }
         else if (!strcmp(key, "rail_held")) s_railHeld = atoi(v) != 0;
+        else if (!strcmp(key, "hit_spin")) {
+            // (hit_spin=<on 0|1> [speed kept %] [ms safe after] [speed kept on oil %]: a hit spins the car, it doesn't stop it -- HeroStruck)
+            int on = 1; double keep = RACE_SPIN_KEEP * 100, oil = RACE_OIL_KEEP * 100; int safe = RACE_SPIN_SAFE;
+            sscanf(v, "%d %lf %d %lf", &on, &keep, &safe, &oil);
+            s_spinOn = on != 0;
+            s_spinKeep = keep < 0 ? 0 : keep > 90 ? 0.9 : keep / 100;
+            s_oilKeep = oil < 0 ? 0 : oil > 90 ? 0.9 : oil / 100;
+            s_spinSafe = safe < 0 ? 0 : safe > 10000 ? 10000 : safe;
+            Log_Info("[racemod] hit_spin: %s, %.0f%% of its speed kept (oil %.0f%%), no hit for %d ms after", s_spinOn ? "on" : "off", s_spinKeep * 100, s_oilKeep * 100, (int)s_spinSafe);
+        }
         else if (!strcmp(key, "handbrake")) {
             // (handbrake=<on 0|1> [brake] [steer] [grip] [slip]: RaceMod_Handbrake; a number left out keeps its default)
             int on = 1;
@@ -9838,6 +9879,28 @@ static void TrackSafePlace(void) {
 #define RACE_HIT_HOLD 600
 static S32 s_hitUntil = 0;
 
+// Twinsen's car hit, by whatever would have stopped it for `hold` ms: spun round once, sliding on the way it went, and out of it with
+// s_spinKeep of its speed (hit_spin=; RaceMod_Skid turns it and runs its speed down, RaceMod_Takeover has its keys meanwhile) -- or,
+// with hit_spin=0, stopped dead and held as before. A hit while it spins is the same spin.
+static void HeroStruck(S32 now, S32 hold) {
+    if (!s_spinOn) {
+        ListBuggy[0].Speed = 0;
+        if (s_hitUntil < now + hold) s_hitUntil = now + hold;
+        return;
+    }
+    if (now < s_skidUntil) {
+        // (the hit's own stop after the game's -- HitObj's, RaceMod_CarHit, in the same frame: the longer of the two)
+        if (s_skidStart == now && SpinMs(hold) > s_skidMs) { s_skidMs = SpinMs(hold); s_skidUntil = now + s_skidMs; s_safeUntil = s_skidUntil + s_spinSafe; }
+        return;
+    }
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    s_skidMs = SpinMs(hold); s_skidKeep = s_spinKeep;
+    s_skidUntil = now + s_skidMs; s_skidStart = now; s_skidBeta = hero->Obj.Beta; s_skidSpeed = ListBuggy[0].Speed;
+    s_skidDir = (now >> 5) & 1 ? 1 : -1;    // (its own toss: the race's dice, RaceRandom, stay as they were)
+    s_safeUntil = s_skidUntil + s_spinSafe;
+    Log_Info("[racemod] Twinsen's car spun by the hit: %d ms, %d to %d km/h", (int)s_skidMs, (int)(s_skidSpeed * 36 / 5120), (int)(s_skidSpeed * s_skidKeep * 36 / 5120));
+}
+
 S32 RaceMod_CarHit(void) {
     if (!RaceMod_Active() || Comportement != C_BUGGY) return 0;
     // (a ghost played back: what it drives through doesn't stop it -- nor flash the screen -- it is where its lap had it)
@@ -9845,9 +9908,9 @@ S32 RaceMod_CarHit(void) {
     // (the protection spell: the mine goes off, the car drives on)
     if (TimerRefHR < s_protectUntil) { Log_Info("[racemod] the car is hit, but protected"); return 1; }
     if (TimerRefHR < s_jetUntil) { Log_Info("[racemod] the car is hit, but on the super jet-pack"); return 1; }
-    ListBuggy[0].Speed = 0;
-    s_hitUntil = TimerRefHR + RACE_HIT_HOLD;
-    Log_Info("[racemod] the car is hit: stopped");
+    if (HeroSafe(TimerRefHR)) { Log_Info("[racemod] the car is hit, but just out of a spin"); return 1; }
+    HeroStruck(TimerRefHR, RACE_HIT_HOLD);
+    Log_Info("[racemod] the car is hit: %s", s_spinOn ? "spun" : "stopped");
     return 1;
 }
 
@@ -13237,12 +13300,13 @@ static void ForgetPowerUps(const char *why) {
     // (a protection spell the save had on while Twinsen drives: the race's is the power-up's, gone with it)
     if (ProtectActif && Comportement == C_BUGGY) ToggleSortProtection();
     s_boostUntil = s_protectUntil = s_shrunkUntil = s_jetUntil = 0;
-    s_skidUntil = s_hitUntil = 0; s_autoIndex = -1; s_boltUntil = 0; s_nbBolts = 0; s_passageAt = s_passageUntil = 0;
+    s_skidUntil = s_hitUntil = 0; s_safeUntil = 0; s_autoIndex = -1; s_boltUntil = 0; s_nbBolts = 0; s_passageAt = s_passageUntil = 0;
     for (int k = 0; k < RACE_ITEM_SLOTS; k++) s_item[k] = -1;
     s_takeAt = 0; s_goldUntil = 0; s_goldLast = 0; s_slotOn = 0;
     for (int n = 0; n < RACE_MAX_OPPONENTS; n++) {
         T_RACE_OPPONENT *o = &s_opp[n];
         o->BoostUntil = o->HitUntil = o->JetUntil = o->ShoveUntil = o->SkidUntil = o->ShrunkUntil = 0;
+        o->SpinFor = o->SafeUntil = 0;
     }
     for (int i = 0; i < RACE_MAX_PENGUINS; i++) s_penguins[i].On = 0;
     for (int i = 0; i < RACE_MAX_SLICKS; i++) s_slicks[i].On = 0;
@@ -13373,9 +13437,11 @@ static void Slicks(S32 now, int driving) {
         // Twinsen's car over it: it skids, unless the protection spell is on (or it is the oil he has just dropped)
         const int fresh = now - sl->Dropped < RACE_OIL_ARM;
         if (driving && CubeMode == CUBE_EXTERIEUR && now >= s_skidUntil && now >= s_protectUntil && now >= s_jetUntil && !(fresh && sl->Dropper == -1)
-            && Near(hero, lx, (S32)sl->Y, lz, RACE_OIL_REACH)) {
+            && !HeroSafe(now) && Near(hero, lx, (S32)sl->Y, lz, RACE_OIL_REACH)) {
+            s_skidMs = RACE_SKID_MS; s_skidKeep = s_spinOn ? s_oilKeep : 0;
             s_skidUntil = now + RACE_SKID_MS; s_skidStart = now; s_skidBeta = hero->Obj.Beta; s_skidSpeed = ListBuggy[0].Speed;
             s_skidDir = RaceRandom() < 0.5 ? 1 : -1;
+            if (s_spinOn) s_safeUntil = s_skidUntil + s_spinSafe;
             Log_Info("[racemod] Twinsen skids on oil%s", sl->Until ? " (a pipe's drip)" : "");
             NetSay(RACENET_EV_GONE, 0, 0, sl->X, sl->Y, sl->Z, 0);
             sl->On = 0;                     // (the car took it with it: a slick is one car's)
@@ -13393,6 +13459,8 @@ static void Slicks(S32 now, int driving) {
             if ((x - sl->X) * (x - sl->X) + (z - sl->Z) * (z - sl->Z) >= (double)RACE_OIL_REACH * RACE_OIL_REACH || fabs(y - sl->Y) > 900) continue;
             if (now < o->JetUntil) continue;  // (on a super jet-pack: nothing touches it)
             o->SkidUntil = now + RACE_SKID_MS; o->SkidStart = now; o->SkidDir = RaceRandom() < 0.5 ? 1 : -1; o->SkidSpeed = o->Speed;
+            o->SkidMs = RACE_SKID_MS; o->SkidKeep = s_spinOn ? s_oilKeep : 0;
+            if (s_spinOn) o->SafeUntil = o->SkidUntil + s_spinSafe;
             Log_Info("[racemod] %s skids on oil%s", o->Name, sl->Until ? " (a pipe's drip)" : "");
             sl->On = 0;
             break;
@@ -13689,14 +13757,13 @@ static void CarStruck(int who, S32 now, const char *what, const char *by) { CarS
 static void CarStruckFor(int who, S32 now, const char *what, const char *by, S32 hold, const char *message) {
     if (who < 0) {
         T_OBJET *hero = &ListObjet[NUM_PERSO];
-        if (now < s_protectUntil || now < s_jetUntil || (hero->Flags & NO_CHOC) || RaceMod_InFlight()) {
+        if (now < s_protectUntil || now < s_jetUntil || (hero->Flags & NO_CHOC) || RaceMod_InFlight() || HeroSafe(now)) {
             Log_Info("[racemod] %s hits Twinsen's car: %s", what, now < s_protectUntil ? "the protection spell holds" : now < s_jetUntil ? "the super jet-pack"
-                     : RaceMod_InFlight() ? "in a jump's flight" : "he can't be hit");
+                     : RaceMod_InFlight() ? "in a jump's flight" : HeroSafe(now) ? "just out of a spin" : "he can't be hit");
             return;
         }
         HitObj(PenguinHitter(), NUM_PERSO, RACE_SHOT_FORCE, -1);
-        ListBuggy[0].Speed = 0;
-        if (s_hitUntil < now + hold) s_hitUntil = now + hold;
+        HeroStruck(now, hold);
         NetSay(RACENET_EV_STRUCK, 0, 0, hero->Obj.X + CurrentCubeX * 32768.0, hero->Obj.Y, hero->Obj.Z + CurrentCubeY * 32768.0, 0);
         // (not said on the screen: the car stopped, its stars, say it -- the user, 2026-10-10: "We don't need messages saying 'Hit by
         // shuttle', 'bitten by gas monster', or 'Hit by gunner'"; the log has it)
@@ -13706,6 +13773,8 @@ static void CarStruckFor(int who, S32 now, const char *what, const char *by, S32
     }
     T_RACE_OPPONENT *op = &s_opp[who];
     if (now < op->JetUntil) return;
+    // (just out of a spin, hit_spin=: passed by)
+    if (s_spinOn && now >= op->HitUntil && now < op->SafeUntil) return;
     if (op->HitUntil < now + hold) op->HitUntil = now + hold;
     Log_Info("[racemod] %s hit by %s%s%s", op->Name, by ? by : "", by ? "'s " : "", what);
     const int index = OpponentActor(op);
@@ -15161,14 +15230,14 @@ static void PenguinOff(int i, S32 now) {
         const int own = now < pg->Dropped + RACE_PENGUIN_ARM ? pg->Dropper : -3;
         int heroIn = driving && (Near(hero, lx, (S32)pg->Y, lz, RACE_PENGUIN_REACH) || pg->Caught == 1);
         if (heroIn && own == -1) { heroIn = 0; Log_Info("[racemod] the blast spares Twinsen's car: his own penguin, %d ms after he dropped it", (int)(now - pg->Dropped)); }
+        if (heroIn && HeroSafe(now)) { heroIn = 0; Log_Info("[racemod] the blast leaves Twinsen's car as it is: just out of a spin"); }
         if (heroIn && (now < s_protectUntil || now < s_jetUntil || (hero->Flags & NO_CHOC) || hero->Armure > RACE_BLAST_FORCE || flying))
             Log_Info("[racemod] the blast leaves Twinsen's car as it is: %s", now < s_protectUntil ? "the protection spell" : now < s_jetUntil ? "the super jet-pack"
                      : flying ? "in a jump's flight"
                      : (hero->Flags & NO_CHOC) ? (ProtectActif ? "the game's protection spell is on" : "he can't be hit (NO_CHOC)") : "his armour");
         if (heroIn && now >= s_protectUntil && now >= s_jetUntil && !flying) {
             HitObj(PenguinHitter(), NUM_PERSO, RACE_BLAST_FORCE, -1);
-            ListBuggy[0].Speed = 0;
-            if (s_hitUntil < now + RACE_PENGUIN_HOLD) s_hitUntil = now + RACE_PENGUIN_HOLD;
+            HeroStruck(now, RACE_PENGUIN_HOLD);
             Log_Info("[racemod] Twinsen's car blown up by a penguin: stopped");
         }
         for (int n = 0; n < RACE_MAX_OPPONENTS; n++) {
@@ -15178,6 +15247,7 @@ static void PenguinOff(int i, S32 now) {
             PathAt(o, o->S, &x, &z, &y2, &v, &dx, &dz);
             if ((x - pg->X) * (x - pg->X) + (z - pg->Z) * (z - pg->Z) >= (double)RACE_PENGUIN_REACH * RACE_PENGUIN_REACH && pg->Caught != 2 + n) continue;
             if (own == n) { Log_Info("[racemod] the blast spares %s's car: its own penguin, %d ms after it dropped it", o->Name, (int)(now - pg->Dropped)); continue; }
+            if (s_spinOn && now >= o->HitUntil && now < o->SafeUntil) continue;   // (just out of a spin)
             o->HitUntil = now + RACE_PENGUIN_HOLD;
             const int index = OpponentActor(o);
             if (index < 0) continue;
@@ -17004,10 +17074,11 @@ double RaceMod_SkidCoast(void) { return 1; }
 // was going as it turns, not round in a circle.
 void RaceMod_Skid(S32 *beta, S32 *speed) {
     if (!RaceMod_Active() || Comportement != C_BUGGY || TimerRefHR >= s_skidUntil) return;
-    double p = (double)(TimerRefHR - s_skidStart) / RACE_SKID_MS;
+    double p = (double)(TimerRefHR - s_skidStart) / (s_skidMs > 0 ? s_skidMs : RACE_SKID_MS);
     if (p < 0) p = 0; else if (p > 1) p = 1;
     *beta = (s_skidBeta + s_skidDir * (S32)(4096.0 * (1 - (1 - p) * (1 - p)))) & 4095;
-    *speed = (S32)(s_skidSpeed * (1 - p) * (1 - p));
+    // (run down to a stop -- or, hit_spin=, to the share of its speed it keeps)
+    *speed = (S32)(s_skidSpeed * (s_skidKeep + (1 - s_skidKeep) * (1 - p) * (1 - p)));
 }
 S32 RaceMod_MoveBeta(S32 beta) {
     if (!RaceMod_Active() || Comportement != C_BUGGY) return beta;
@@ -17148,8 +17219,7 @@ static void Jets(S32 now, int driving) {
                 Log_Info("[racemod] through the steam unharmed: %s", now < s_protectUntil ? "the protection spell" : now < s_jetUntil ? "the super jet-pack" : "he can't be hit");
             else {
                 HitObj(PenguinHitter(), NUM_PERSO, RACE_STEAM_FORCE, -1);
-                ListBuggy[0].Speed = 0;
-                if (s_hitUntil < now + RACE_STEAM_HOLD) s_hitUntil = now + RACE_STEAM_HOLD;
+                HeroStruck(now, RACE_STEAM_HOLD);
                 if (across) Log_Info("[racemod] Twinsen's car hit by a steam jet (lap %d, %.1f cells from the road's middle towards the jet, the steam %.1f past it)",
                                      (int)s_laps, side / 512.0, (j->Reach - j->Half) / 512.0);
                 else Log_Info("[racemod] Twinsen's car hit by a steam jet");
@@ -17306,8 +17376,7 @@ static void LavaBalls(S32 now, int driving) {
                 Log_Info("[racemod] %s lands on Twinsen's car: %s", what, now < s_protectUntil ? "the protection spell holds" : now < s_jetUntil ? "the super jet-pack" : "he can't be hit");
             else {
                 HitObj(PenguinHitter(), NUM_PERSO, shard ? RACE_SHARD_FORCE : RACE_LAVA_FORCE, -1);
-                ListBuggy[0].Speed = 0;
-                if (s_hitUntil < now + hold) s_hitUntil = now + hold;
+                HeroStruck(now, hold);
                 Log_Info("[racemod] Twinsen's car hit by %s", what);
             }
         }
@@ -19557,8 +19626,7 @@ static void Shuttles(S32 now, int driving) {
                 Log_Info("[racemod] Twinsen's car runs into the shuttle: %s", now < s_protectUntil ? "the protection spell holds" : now < s_jetUntil ? "the super jet-pack" : "he can't be hit");
             else {
                 HitObj(PenguinHitter(), NUM_PERSO, RACE_SHUTTLE_FORCE, -1);
-                ListBuggy[0].Speed = 0;
-                if (s_hitUntil < now + RACE_PENGUIN_HOLD) s_hitUntil = now + RACE_PENGUIN_HOLD;
+                HeroStruck(now, RACE_PENGUIN_HOLD);
                 Log_Info("[racemod] Twinsen's car hits the shuttle");
             }
         }
@@ -26477,6 +26545,7 @@ static void OilPatchFrame(void) {
         if (t < 0) t = 0; else if (t > 1) t = 1;
         const double ex = hx - ax - sx * t, ez = hz - az - sz * t, y = s_patch[i][2] + (s_patch[i + 1][2] - s_patch[i][2]) * t;
         if (ex * ex + ez * ez > s_patchHalf * s_patchHalf || fabs(hero->Obj.Y - y) > 900) continue;
+        s_skidMs = RACE_SKID_MS; s_skidKeep = 0;   // (the story's oil: to a stop, as it was)
         s_skidUntil = now + RACE_SKID_MS; s_skidStart = now; s_skidBeta = hero->Obj.Beta; s_skidSpeed = ListBuggy[0].Speed;
         s_skidDir = RaceRandom() < 0.5 ? 1 : -1;
         s_patchNext = s_skidUntil + RACE_OIL_GRACE_MS;
@@ -26854,7 +26923,20 @@ void RaceMod_Frame(void) {
             if (now < o->ShrunkUntil) pace *= RACE_SHRUNK;
             pace *= HauntPace(n, now);
             pace *= ChaseLead(o, n);
-            if (now < o->HitUntil) { pace = 0; o->Speed = 0; }
+            if (now < o->HitUntil) {
+                if (!s_spinOn) { pace = 0; o->Speed = 0; }
+                else if (o->SpinFor != o->HitUntil) {
+                    // (hit_spin=: a fresh hit -- spun round once on its way, out of it with s_spinKeep of its speed; hit again while it
+                    // spins, the same spin)
+                    if (now >= o->SkidUntil) {
+                        o->SkidMs = SpinMs(o->HitUntil - now); o->SkidKeep = s_spinKeep;
+                        o->SkidUntil = now + o->SkidMs; o->SkidStart = now; o->SkidSpeed = o->Speed; o->SkidDir = ((now >> 5) + n) & 1 ? 1 : -1;
+                        o->SafeUntil = o->SkidUntil + s_spinSafe;
+                        Log_Info("[racemod] %s's car spun by the hit: %d ms, %d to %d km/h", o->Name, (int)o->SkidMs, (int)(o->SkidSpeed * 36 / 5120), (int)(o->SkidSpeed * o->SkidKeep * 36 / 5120));
+                    }
+                    o->HitUntil = o->SkidUntil; o->SpinFor = o->HitUntil;
+                }
+            }
 
             // its line's speed at its skill, reached from a standstill no faster than the car pulls away (the plan's braking is kept)
             double target = v * pace / 100.0;
@@ -26881,7 +26963,7 @@ void RaceMod_Frame(void) {
                 }
             } else {
                 // (skidding on oil: run down to a stop as it turns round once, then away again from a standstill)
-                if (now < o->SkidUntil) { const double p = (double)(now - o->SkidStart) / RACE_SKID_MS; o->Speed = o->SkidSpeed * (1 - p) * (1 - p); }
+                if (now < o->SkidUntil) { const double p = (double)(now - o->SkidStart) / (o->SkidMs > 0 ? o->SkidMs : RACE_SKID_MS); o->Speed = o->SkidSpeed * (o->SkidKeep + (1 - o->SkidKeep) * (1 - p) * (1 - p)); }
                 // (out of its line to pass, or held up behind a car: lanes=)
                 else if (s_phase == PHASE_RACE || !s_nbSpots) OpponentSide(n, o, x, z, y, dx, dz, now, dt);
                 const double before = o->S, step = o->Speed * dt / 1000.0;
@@ -27033,7 +27115,7 @@ void RaceMod_Frame(void) {
         ClearRealAngle(car);
         // skidding on oil: the car turning round once, quickly at first, as it slides to a stop along its line
         if (now < o->SkidUntil) {
-            const double p = (double)(now - o->SkidStart) / RACE_SKID_MS, turn = 4096.0 * (1 - (1 - p) * (1 - p));
+            const double p = (double)(now - o->SkidStart) / (o->SkidMs > 0 ? o->SkidMs : RACE_SKID_MS), turn = 4096.0 * (1 - (1 - p) * (1 - p));
             car->Obj.Beta = (car->Obj.Beta + o->SkidDir * (S32)turn) & 4095;
         }
         // haunted by Twinsen's ghost: weaving across its road
@@ -29765,6 +29847,7 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
+    s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
     s_nbVents = s_nbDrips = 0; memset(s_puffEnd, 0, sizeof(s_puffEnd));
     s_nbFalls = 0; s_nbPanels = 0; s_lavaModel = -1; s_fallFootNext = s_fallLipNext = 0;
