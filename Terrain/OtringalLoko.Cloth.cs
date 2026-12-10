@@ -49,6 +49,14 @@ internal static partial class OtringalLoko
             var n = Vector3.Normalize(Vector3.Cross(su, st));
             return Vector3.Dot(n, Pos(u, t) - inside(u, t)) < 0 ? -n : n;
         }
+        // From (u, t), the way `v` along the cloth (what of it lies in the cloth there): where
+        public (float U, float T) Along(float u, float t, Vector3 v)
+        {
+            var (su, st) = Tangents(u, t);
+            var e1 = Vector3.Normalize(su);
+            var e2 = Vector3.Normalize(st - e1 * Vector3.Dot(st, e1));
+            return Local(u, t, Vector3.Dot(v, e1), Vector3.Dot(v, e2));
+        }
         // From (u, t), `across` units along the cloth towards greater u and `up` units up it, square to that: where
         public (float U, float T) Local(float u, float t, float across, float up)
         {

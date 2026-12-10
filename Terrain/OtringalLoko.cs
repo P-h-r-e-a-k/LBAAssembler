@@ -9,18 +9,27 @@ namespace LBAAssembler.Terrain;
 // black with his long tongue out (scene 136's actor 24; BODY.HQR 404) -- in a body of his own, made here on the game's guitarist's bones (all
 // 27 of them, their pivots where his are, so every one of the entity's animations -- standing, walking, his tune's start, his playing, his
 // flourish -- moves him as it moved the other):
-//   - a slim young man, tan; a full mop of black curly hair, high on top, lumpy with curls, falling over his ears and past them to his
-//     jaw at his sides and his nape at the back, his fringe falling across his forehead on his right; thick dark eyebrows, dark eyes, a
-//     straight nose, the shadow of a moustache, a dark line of a mouth (the video's headset left off: the user, 2026-12-06);
-//   - a black short-sleeved shirt open at the neck, printed with a few pink flamingos and green and yellow leaves, small, scattered at
-//     angles (each its own two faces folded along its middle, on the black); his forearms bare;
+//   - a slim young man, tan; a full mop of black curly hair, high on top, falling over his ears and past them to his jaw at his sides
+//     and his nape at the back, his fringe across his forehead: the hair is locks, each a ridge that takes the light between two dark
+//     hollows, swaying from side to side down its length as a curl does, the locks' ends at different heights and flicked out (the
+//     user, 2026-12-10: "improve his hair" -- it was a smooth lumpy cap); thick dark eyebrows, dark eyes, a straight nose, the shadow
+//     of a moustache, a dark line of a mouth (the video's headset left off: the user, 2026-12-06);
+//   - a black short-sleeved camp shirt, printed all over -- front, back and sleeves -- with pink flamingos, green palm fronds and broad
+//     leaves and yellow sprigs and blades, each a shape of its own some 60-110 across, turned and mirrored at its place (the user,
+//     2026-12-10: "more detailing of his shirt" -- it had a few small two-faced flecks); its collar open and lying flat, the lapels
+//     showing the cloth's blue-grey reverse either side of a V of his chest, a placket with four buttons down the front. The print is
+//     not laid on the shirt: the shirt's surface is CUT into the motifs, the collar, the lapels, the placket and the guitar's strap
+//     (OtringalLoko.Cloth.cs), so no polygon lies over another for the engine's depth sort to draw in the wrong order; his forearms bare;
 //   - dark blue jeans, dark shoes;
 //   - his guitar a nylon-string classical's in the game's guitar's place (bone 26, so his left hand frets its neck and his right strums
 //     over its body as the animations move them): a warm tan top with, on its upper bout by the neck, a cluster of round soundholes -- one
 //     large, two small -- not a single rosette; dark brown sides, back and neck, a dark fretboard, six grey strings from a white saddle on
-//     a dark bridge to a white nut, a slotted headstock; a black strap from the front of his waist up over his left shoulder and down his
-//     back to the guitar's tail (all of it on him: the guitar hangs where the animations put it, and a strap to its head stood out from
-//     him as a pole -- the coordinator, 2026-12-06).
+//     a dark bridge to a white nut, a slotted headstock; a brown leather strap (the user, 2026-12-10: brown, to be seen on the
+//     printed shirt) from the front of his waist up over his left shoulder and down his back to the guitar's tail -- a band of the
+//     shirt's own surface, raised a little, all but its last length from the shirt's hem to the guitar (all of it on him: the guitar
+//     hangs where the animations put it, and a strap to its head stood out from him as a pole -- the coordinator, 2026-12-06).
+// Some 1,600 points and 1,750 polygons (1,076 and 1,001 before the shirt and the hair): over the 1,100 the engine drew, so its limit
+// is 2,000 now (AFF_OBJ.CPP MAX_NB_POINTS / MAX_NB_POLYS; Body.RacingLimit) -- an engine older than that must not be given him.
 // The game's guitarist's long tongue's bones (20-24) and the point under his nose (19) are kept, inside his mouth, with nothing on them.
 // His left is the body's +x (the hand on that side, 9, frets the neck in the playing animations), his front +z.
 // ScriptRoundTrip lokopreview pictures him (before.png, after.png, his head, and posed in his animations' keys with his hands on the guitar).
@@ -42,15 +51,20 @@ internal static partial class OtringalLoko
     // skin: the browns' 28 up into the skin tones (the two ramps run on into each other, 16-47): tan, lit to a light brown
     // (his mouth: a darker brown line, no redder than his skin)
     private const int Skin = 29, Stubble = 27, MouthLine = 25, Eye = 17;
+    // (his eyebrows: the browns' darkest -- a colour of their own, their points the skin's too)
+    private const int Brow = 16;
     // hair and eyebrows: black (the greys' darkest), a sheen where the light catches it
     private const int Hair = 48;
     // the strap and the collar's inside: black
     private const int Black = Hair;
-    // the shirt: black, printed -- flamingo pink (the reds' pinks), leaf green (the greens'), yellow leaves (the golds'); each motif
-    // takes the shirt's light, three steps
-    private const int Shirt = Black, Pink = 76, Leaf = 135, Gold = 104;
-    // (the print cut into the shirt's own surface, OtringalLoko.Cloth.cs -- not on him yet: a flamingo's wing end, a deeper pink)
-    private const int PinkDeep = 74;
+    // the shirt: black, printed -- flamingo pink (the reds' pinks; a wing's end deeper), leaf greens (the greens', three of them), yellow
+    // sprigs (the golds'); each motif takes a third of the light, three steps up its ramp. The cloth's reverse, seen on the lapels: a
+    // blue grey. Its buttons: a pale grey
+    private const int Shirt = Black, Pink = 76, PinkDeep = 74, Leaf = 135, LeafDark = 133, LeafLit = 137, Gold = 105;
+    private const int Reverse = 180, ReverseDark = 177, Button = 58;
+    // the guitar's strap: brown leather, a mid tan well lighter than the guitar's dark sides (the user, 2026-12-10: brown, to be seen
+    // on the printed shirt), its edge darker
+    private const int Leather = 24, LeatherDark = 21;
     // jeans (the blues'), shoes (the rose greys' darkest) on dark grey soles
     private const int Jeans = 195, Shoe = 225, Sole = 53;
     // the guitar: its top (the golds' -- a warm tan, lit to orange-gold), its sides, back and neck (the browns'), the fretboard, bridge
@@ -58,10 +72,14 @@ internal static partial class OtringalLoko
     private const int Top = 103, Wood = 19, NeckWood = 20, Fretboard = 17, Bone = 60, Strings = 56, Hole = 49;
 
     // how much of the light each colour's points take (a point the polygons of several colours share takes the least of theirs: a dark
-    // edge never lit up to grey by the skin beside it)
+    // edge never lit up to grey by the skin beside it). Black has none of its own: what is black -- his hair, his shirt, the collar --
+    // is lit by its points' own shares (CarMesh.Light as they are made): a lock's ridge takes the light and shines, the hollow beside it
+    // stays dark
     private static readonly Dictionary<int, float> Light = new()
     {
-        [Skin] = 0.95f, [Stubble] = 0.95f, [MouthLine] = 0.5f, [Eye] = 0.3f, [Hair] = 0.45f, [Pink] = 0.42f, [PinkDeep] = 0.42f, [Leaf] = 0.42f, [Gold] = 0.42f,
+        [Skin] = 0.95f, [Stubble] = 0.95f, [MouthLine] = 0.5f, [Eye] = 0.3f, [Brow] = 0.3f,
+        [Pink] = 0.33f, [PinkDeep] = 0.33f, [Leaf] = 0.36f, [LeafDark] = 0.36f, [LeafLit] = 0.36f, [Gold] = 0.36f,
+        [Reverse] = 0.55f, [ReverseDark] = 0.4f, [Button] = 0.3f, [Leather] = 0.45f, [LeatherDark] = 0.4f,
         [Jeans] = 0.6f, [Shoe] = 0.4f, [Sole] = 0.3f,
         [Top] = 0.45f, [Wood] = 0.6f, [NeckWood] = 0.6f, [Fretboard] = 0.3f, [Bone] = 0.2f, [Strings] = 0.3f, [Hole] = 0f,
     };
@@ -81,7 +99,7 @@ internal static partial class OtringalLoko
     {
         var rest = retail.World();
         var parents = retail.Bones.Select(b => b.Parent).ToArray();
-        var m = new CarMesh("Loko", parents) { Limit = int.TryParse(Environment.GetEnvironmentVariable("LOKO_LIMIT"), out var limit) ? limit : 1100 };
+        var m = new CarMesh("Loko", parents) { Limit = int.TryParse(Environment.GetEnvironmentVariable("LOKO_LIMIT"), out var limit) ? limit : Body.RacingLimit };
         Vector3 PivotOf(int b) => rest[retail.Bones[b].Pivot];
         // the bones' pivots, each a point of its parent where the game's guitarist's is (the unused ones in his mouth)
         var pivot = new Vector3[parents.Length];
@@ -100,11 +118,12 @@ internal static partial class OtringalLoko
             Parts.Add((name, m.Count - before));
         }
         var body = m.ToBody(retail.Header);
-        // (each point's light: the least its polygons' colours take)
+        // (each point's light: the least its polygons' colours take, and no more than its own share)
+        var own = body.LightScale;
         var scale = Enumerable.Repeat(float.MaxValue, body.Vertices.Count).ToArray();
         foreach (var f in body.Faces)
             foreach (var p in f.Points) scale[p] = Math.Min(scale[p], f.Material == 0 ? 0 : Light.GetValueOrDefault(f.Colour, 1f));
-        body.LightScale = scale.Select(v => v == float.MaxValue ? 1f : v).ToArray();
+        body.LightScale = scale.Select((v, i) => Math.Min(v == float.MaxValue ? 1f : v, own is null ? 1f : own[i])).ToArray();
         return body;
     }
 
@@ -197,118 +216,258 @@ internal static partial class OtringalLoko
             }
         }
 
-        // ---- the shirt: black, printed, open at the neck; the neck --------------------------------------------------------------------
-        private const int Cols = 16;
-        // (the shirt's black panels, and its sleeves': each the points it's made of, the inside it faces away from, where it is -- t<band>.<k>
-        // the shirt's, round from his front towards his left; s<side>.<band>.<k> a sleeve's, its k round from his outside -- and the bone
-        // a motif on it goes on)
-        private readonly List<(int[] Points, Vector3 Inside, string Tag, int Bone)> print = new();
-        private int[] Ring(int bone, float y, float a, float f, float b, float power = 2.6f) => Enumerable.Range(0, Cols).Select(k =>
+        // ---- the shirt: black, printed all over, open at the neck with a camp collar; the neck ---------------------------------------------
+        // Its body's rings from the hem up to the neck's seam: height, half width, front, back, how square. Between them the cloth runs
+        // straight; t is how far up it from the hem, u how far round a ring from his front's middle towards his left, by its length.
+        private static readonly (float Y, float A, float F, float B, float Power)[] ShirtRings =
         {
-            var t = Rad(k * 360f / Cols);
-            return m.P(bone, V(a * Sq(MathF.Sin(t), power), y, (MathF.Cos(t) >= 0 ? f : b) * Sq(MathF.Cos(t), power)));
-        }).ToArray();
+            (672, 132, 100, 100, 2.6f), (810, 121, 92, 86, 2.6f), (946, 130, 97, 84, 2.6f), (1040, 142, 100, 84, 2.6f),
+            (1122, 150, 96, 84, 2.6f), (1182, 160, 76, 74, 2.6f), (1207, 116, 68, 66, 2.4f), (1222, 64, 60, 56, 2.2f),
+        };
+        private float[] shirtT = [];
+        private (float Y, float A, float F, float B, float Power) RingAt(float t)
+        {
+            var i = 0;
+            while (i + 2 < ShirtRings.Length && t > shirtT[i + 1]) i++;
+            var s = Math.Clamp((t - shirtT[i]) / (shirtT[i + 1] - shirtT[i]), 0, 1);
+            var (a, b) = (ShirtRings[i], ShirtRings[i + 1]);
+            return (a.Y + (b.Y - a.Y) * s, a.A + (b.A - a.A) * s, a.F + (b.F - a.F) * s, a.B + (b.B - a.B) * s, a.Power + (b.Power - a.Power) * s);
+        }
+        private static Vector3 OnRing((float Y, float A, float F, float B, float Power) r, float angle)
+            => V(r.A * Sq(MathF.Sin(angle), r.Power), r.Y, (MathF.Cos(angle) >= 0 ? r.F : r.B) * Sq(MathF.Cos(angle), r.Power));
+        // (a ring's length from his front's middle round to each of ArcSteps angles: u is a share of the whole -- a superellipse's own
+        // angle runs away from its flat front, and a motif there would be pulled out of shape)
+        private const int ArcSteps = 120;
+        private readonly Dictionary<int, float[]> arcs = new();
+        private float[] Arc(float t)
+        {
+            var key = (int)MathF.Round(t * 8);
+            if (arcs.TryGetValue(key, out var have)) return have;
+            var r = RingAt(key / 8f);
+            var arc = new float[ArcSteps + 1];
+            var last = OnRing(r, 0);
+            for (var k = 1; k <= ArcSteps; k++)
+            {
+                var p = OnRing(r, k * MathF.Tau / ArcSteps);
+                arc[k] = arc[k - 1] + Vector3.Distance(p, last);
+                last = p;
+            }
+            return arcs[key] = arc;
+        }
+        private float AngleAt(float u, float t)
+        {
+            var arc = Arc(t);
+            var target = (u - MathF.Floor(u)) * arc[ArcSteps];
+            int lo = 0, hi = ArcSteps;
+            while (hi - lo > 1) { var mid = (lo + hi) / 2; if (arc[mid] <= target) lo = mid; else hi = mid; }
+            return (lo + (target - arc[lo]) / MathF.Max(1e-4f, arc[hi] - arc[lo])) * MathF.Tau / ArcSteps;
+        }
+        private float UOf(float angle, float t)
+        {
+            var arc = Arc(t);
+            var k = Math.Clamp(angle / MathF.Tau * ArcSteps, 0, ArcSteps - 0.001f);
+            var i = (int)k;
+            return (arc[i] + (arc[i + 1] - arc[i]) * (k - i)) / arc[ArcSteps];
+        }
+        private (Vector3 P, int Bone) ShirtAt(float u, float t)
+        {
+            var r = RingAt(t);
+            return (OnRing(r, AngleAt(u, t)), r.Y < 741 ? Hips : r.Y < 985 ? Waist : Chest);
+        }
+        private float TOfY(float y)
+        {
+            for (var i = 0; i + 1 < ShirtRings.Length; i++)
+                if (y <= ShirtRings[i + 1].Y) return shirtT[i] + (shirtT[i + 1] - shirtT[i]) * Math.Clamp((y - ShirtRings[i].Y) / (ShirtRings[i + 1].Y - ShirtRings[i].Y), 0, 1);
+            return shirtT[^1];
+        }
+        // where on the shirt a place seen from his front is (x to his left, its height), and one seen from his back
+        private (float U, float T) Front(float x, float y)
+        {
+            var t = TOfY(y);
+            var r = RingAt(t);
+            var s = MathF.Asin(Math.Clamp(MathF.Pow(MathF.Abs(x) / r.A, r.Power / 2), 0, 1));
+            return (UOf(x >= 0 ? s : MathF.Tau - s, t), t);
+        }
+        private (float U, float T) Back(float x, float y)
+        {
+            var t = TOfY(y);
+            var r = RingAt(t);
+            var s = MathF.Asin(Math.Clamp(MathF.Pow(MathF.Abs(x) / r.A, r.Power / 2), 0, 1));
+            return (UOf(x >= 0 ? MathF.PI - s : MathF.PI + s, t), t);
+        }
+        // (the strap's end at the shirt's hem, for its last length to the guitar)
+        private int[] strapEnd = [];
 
         public void Torso()
         {
-            var rings = new[]
+            shirtT = new float[ShirtRings.Length];
+            for (var i = 1; i < ShirtRings.Length; i++)
             {
-                Ring(Hips, 672, 132, 100, 100), Ring(Waist, 810, 121, 92, 86), Ring(Waist, 946, 130, 97, 84),
-                Ring(Chest, 1040, 142, 100, 84), Ring(Chest, 1122, 150, 96, 84), Ring(Chest, 1182, 160, 76, 74), Ring(Chest, 1222, 64, 60, 56, 2.2f),
-            };
-            var ringBones = new[] { Hips, Waist, Waist, Chest, Chest, Chest, Chest };
-            // the open neck: the V of skin (down to the second button) between the collar's ends; the rest printed
-            bool Open(int band, int k) => (band == 5 && (k is 0 or 15 or 1 or 14)) || (band == 4 && k is 0 or 15);
-            for (var r = 0; r + 1 < rings.Length; r++)
+                var (a, b) = (ShirtRings[i - 1], ShirtRings[i]);
+                var across = (2 * MathF.Abs(b.A - a.A) + MathF.Abs(b.F - a.F) + MathF.Abs(b.B - a.B)) / 4;
+                shirtT[i] = shirtT[i - 1] + MathF.Sqrt((b.Y - a.Y) * (b.Y - a.Y) + across * across);
+            }
+            var top = shirtT[^1];
+            var cloth = new Cloth(m, ShirtAt, (_, t) => V(0, RingAt(t).Y, 0), top, 800, 0.45f);
+            cloth.Add(0, 0); cloth.Add(0, top);
+            // how far down the cloth from its top a way along it is, at u
+            float Down(float u, float way)
             {
-                var inside = V(0, (At(rings[r][0]).Y + At(rings[r + 1][0]).Y) / 2, 0);
-                for (var k = 0; k < Cols; k++)
+                var t = top; var last = cloth.Pos(u, t); var gone = 0f;
+                while (gone < way && t > 0) { t -= 1.5f; var p = cloth.Pos(u, t); gone += Vector3.Distance(p, last); last = p; }
+                return t;
+            }
+            static (float U, float T) Mirror((float U, float T) p) => (1 - p.U, p.T);
+            // The open neck: the V of skin from the neck's seam down to A on his breastbone, sunk under the cloth; either side of it a
+            // lapel, the cloth's grey reverse turned out, from A up to its tip L and in to the notch M; over the lapel's top the collar,
+            // from the neck (C) out to its point K and on round the back of his neck, standing a little at the neck
+            var apex = TOfY(1080);
+            var c = (U: UOf(MathF.Asin(MathF.Pow(36f / ShirtRings[^1].A, ShirtRings[^1].Power / 2)), top), T: top);
+            var (notch, point, tip) = (Front(50, 1185), Front(88, 1168), Front(64, 1142));
+            var outer = Enumerable.Range(3, 11).Select(k => (k / 16f, Down(k / 16f, 34))).ToList();
+            var collar = cloth.Area(new[] { c, notch, point }.Concat(outer).Concat(new[] { Mirror(point), Mirror(notch), Mirror(c) }), Black);
+            collar.Group = "collar"; collar.Light = 0.7f; collar.Lift = (_, _) => 8;
+            collar.Shift = (u, t) => V(0, 10 * Math.Clamp((t - (top - 34)) / 34, 0, 1) * (0.3f + 0.7f * Math.Clamp((MathF.Min(u, 1 - u) - 0.08f) / 0.12f, 0, 1)), 0);
+            foreach (var right in new[] { false, true })
+            {
+                (float U, float T) Side((float U, float T) p) => right ? Mirror(p) : p;
+                var seam = right ? 1f : 0f;
+                var lapel = cloth.Area(new[] { (seam, apex), Side(tip), Side(notch), Side(c) }, Reverse);
+                lapel.Group = "lapel"; lapel.Light = 0.55f; lapel.Wall = ReverseDark;
+                lapel.Lift = (_, t) => 5 * Math.Clamp((t - apex) / 30, 0, 1);
+                var skin = cloth.Area(new[] { (seam, apex), Side(c), (seam, top) }, Skin);
+                skin.Group = "neck"; skin.Light = 0.95f;
+                skin.Lift = (_, t) => -6 * Math.Clamp((t - apex) / 30, 0, 1);
+                // the placket down from A to the hem, a strip standing a little off the cloth, and its buttons on the middle line
+                float Half(float t, float way) { var u = way / Arc(t)[ArcSteps]; return right ? 1 - u : u; }
+                var edge = new List<(float, float)> { (seam, apex), (Half(apex - 14, 13), apex - 14) };
+                edge.AddRange(shirtT.Where(t => t < apex - 30).Reverse().Select(t => (Half(t, 13), t)));
+                edge.Add((seam, 0));
+                var placket = cloth.Area(edge, Black);
+                placket.Group = "placket"; placket.Light = 0.6f;
+                placket.Lift = (_, t) => 3 * Math.Clamp((apex - t) / 14, 0, 1);
+                foreach (var y in new[] { 1036f, 946, 856, 766 })
                 {
-                    var q = new[] { rings[r][k], rings[r][(k + 1) % Cols], rings[r + 1][(k + 1) % Cols], rings[r + 1][k] };
-                    if (Open(r, k)) Out(q, Skin, inside);
-                    else print.Add((q, inside, $"t{r}.{k}", ringBones[r + 1]));
+                    var t = TOfY(y) + 9;
+                    cloth.Area(new[] { (seam, t - 6), (Half(t, 6), t), (seam, t + 6) }, Button);
                 }
             }
-            // the collar: standing round the back of his neck, its ends folded down over his chest either side of the V
-            var collar = Enumerable.Range(0, Cols).Select(k =>
+            // the guitar's strap, brown leather: from the front of his waist up over his left shoulder and down his back to the hem by
+            // his right hip -- an area of the shirt's own, standing off it
+            var way = new[] { Front(66, 868), Front(72, 905), Front(90, 1010), Front(118, 1150), (0.25f, Down(0.25f, 62)), Back(110, 1110), Back(-40, 900), (0.664f, TOfY(700)) };
+            var (lefts, rights) = (new List<(float, float)>(), new List<(float, float)>());
+            for (var k = 0; k < way.Length; k++)
             {
-                var t = Rad(k * 360f / Cols);
-                var front = MathF.Max(0, MathF.Cos(t));
-                var lift = 30 - 46 * front * front;
-                return m.P(Chest, V(70 * Sq(MathF.Sin(t), 2.2f) * (1 + 0.5f * front), 1222 + lift, (MathF.Cos(t) >= 0 ? 66 + 30 * front : 60) * Sq(MathF.Cos(t), 2.2f)));
+                var (before, after) = (way[Math.Max(0, k - 1)], way[Math.Min(way.Length - 1, k + 1)]);
+                var along = Vector3.Normalize(cloth.Pos(after.Item1, after.Item2) - cloth.Pos(before.Item1, before.Item2));
+                var acrossIt = Vector3.Normalize(Vector3.Cross(cloth.Normal(way[k].Item1, way[k].Item2), along));
+                var half = k == 0 ? 7 : 15;
+                var (l, r) = (cloth.Along(way[k].Item1, way[k].Item2, acrossIt * half), cloth.Along(way[k].Item1, way[k].Item2, -acrossIt * half));
+                lefts.Add((l.U, MathF.Max(l.T, 3))); rights.Add((r.U, MathF.Max(r.T, 3)));
+            }
+            // (its end on the hem)
+            var hemWide = 19 / Arc(0)[ArcSteps];
+            var (endA, endB) = ((0.69f - hemWide, 0f), (0.69f + hemWide, 0f));
+            var first = lefts[^1].Item1 < rights[^1].Item1;
+            lefts.Add(first ? endA : endB); rights.Add(first ? endB : endA);
+            var strap = cloth.Area(lefts.Concat(Enumerable.Reverse(rights)), Leather);
+            strap.Group = "strap"; strap.Light = 0.45f; strap.Lift = (_, _) => 6; strap.Wall = LeatherDark;
+
+            // the print: flamingos, palm fronds, broad leaves and yellow sprigs in rows round him, each row half a step round from the
+            // one under it, every one a little off its place, turned its own way -- none under the sleeves, where nothing shows
+            var kinds = new[]
+            {
+                (Flamingo(true), 0.74f, true), (Frond(Leaf, 4, 52, 74), 1f, false), (Sprig(Gold, 76), 1f, false), (BroadLeaf(LeafDark, LeafLit, 80, 44), 1f, false),
+                (Flamingo(false), 0.8f, true), (Frond(LeafLit, 3, 38, 80), 1f, false), (Blade(Gold, 76), 1f, false), (Frond(LeafDark, 5, 64, 70), 1f, false),
+            };
+            var small = new[] { Blade(Leaf, 52), Sprig(Gold, 46), Blade(Pink, 40), Blade(LeafLit, 44) };
+            var row = 0;
+            for (var t = 46f; t < top - 16; t += 88, row++)
+            {
+                var count = Math.Max(3, (int)MathF.Round(Arc(t)[ArcSteps] / 98));
+                for (var k = 0; k < count; k++)
+                {
+                    var seed = row * 131 + k * 17;
+                    var u = (k + 0.5f + (row % 2) * 0.5f + 0.16f * Noise(seed + 1)) / count;
+                    u -= MathF.Floor(u);
+                    var at = Math.Clamp(t + 12 * Noise(seed + 2), 20, top - 12);
+                    var p = cloth.Pos(u, at);
+                    if (p.Y > 965 && p.Y < 1186 && MathF.Abs(p.X) > 128) continue;
+                    var (motif, size, upright) = kinds[(k * 3 + row * 5) % kinds.Length];
+                    var turn = (upright ? 26 : 170) * Noise(seed + 3);
+                    var mirror = Noise(seed + 4) > 0;
+                    size *= 1.1f + 0.08f * Noise(seed + 5);
+                    if (Print(cloth, motif, u, at, turn, size, mirror, 5)) continue;
+                    if (Print(cloth, motif, u, at, turn + 50, size * 0.84f, mirror)) continue;
+                    for (var tries = 0; tries < 6; tries++)
+                    {
+                        var (du, dt) = (0.02f * Noise(seed + 10 + tries), 22 * Noise(seed + 20 + tries));
+                        if (u + du < 0.01f || u + du > 0.99f || at + dt < 16 || at + dt > top - 10) continue;
+                        if (Print(cloth, small[(seed + tries) % small.Length], u + du, at + dt, 170 * Noise(seed + 30 + tries), 1, mirror)) break;
+                    }
+                }
+            }
+            // (and small ones in the gaps left between them, half a row up)
+            var fills = 0;
+            for (var t = 90f; t < top - 40 && fills < 16; t += 88)
+            {
+                var count = Math.Max(3, (int)MathF.Round(Arc(t)[ArcSteps] / 98));
+                for (var k = 0; k < count && fills < 16; k++)
+                {
+                    var seed = (int)t * 7 + k * 29;
+                    var u = (k + 0.25f + 0.2f * Noise(seed)) / count;
+                    var p = cloth.Pos(u, t);
+                    if (p.Y > 965 && p.Y < 1186 && MathF.Abs(p.X) > 128) continue;
+                    if (u > 0.02f && u < 0.98f && Print(cloth, small[(seed & 0x7fff) % small.Length], u, t + 10 * Noise(seed + 1), 170 * Noise(seed + 2), 1, false, 9)) fills++;
+                }
+            }
+            cloth.Grid(Enumerable.Range(0, 17).Select(k => k / 16f), shirtT, 17);
+            cloth.Build(Shirt);
+            Parts.Add(("shirt's cloth", cloth.Points));
+
+            // the neck: from inside the collar up into his head; the shirt's top joined to its foot -- skin in the open V, the collar's
+            // dark inside round the rest
+            int[] NeckRing(int bone, float y, float z, float r, Func<int, float> lit) => Enumerable.Range(0, 8).Select(k =>
+            {
+                m.Light = lit(k);
+                var a = k * MathF.Tau / 8;
+                return m.P(bone, V(r * MathF.Sin(a), y, z + (r - 1) * MathF.Cos(a)));
             }).ToArray();
-            for (var k = 0; k < Cols; k++)
-            {
-                if (k is 0 or 15) continue;
-                var q = new[] { rings[^1][k], rings[^1][(k + 1) % Cols], collar[(k + 1) % Cols], collar[k] };
-                m.Both(q, Black);
-            }
-            // the neck: from inside the collar up into his head
-            var n0 = Round(Chest, V(0, 1186, 6), V(0, 1, 0), 45, 42, 6, V(1, 0, 0));
-            var n1 = Round(Neck, V(0, 1262, 10), V(0, 1, 0), 43, 42, 6, V(1, 0, 0));
-            var n2 = Round(Head, V(0, 1318, 12), V(0, 1, 0), 42, 42, 6, V(1, 0, 0));
-            Band(n0, n1, Skin, V(0, 1220, 8));
+            var n0 = NeckRing(Chest, 1226, 6, 45, k => k == 0 ? 0.95f : k is 1 or 7 ? 0.6f : 0.35f);
+            var n1 = NeckRing(Neck, 1262, 10, 43, _ => 1);
+            var n2 = NeckRing(Head, 1318, 12, 42, _ => 1);
+            m.Light = 1;
+            Band(n0, n1, Skin, V(0, 1244, 8));
             Band(n1, n2, Skin, V(0, 1290, 10));
-        }
-
-        // The print: the shirt black, and on it a few motifs, small, scattered, each turned its own way -- pink flamingos (a teardrop) and
-        // green and yellow leaves (a sliver). Where (a panel of the shirt, print's tags), its colour, a flamingo or a leaf, and its turn
-        // (degrees from the panel's up). None where the strap crosses the shirt (its front leg up his left front, its back leg from his
-        // left shoulder down to his right hip): they'd sort with it.
-        private static readonly (string At, int Colour, bool Flamingo, float Turn)[] Motifs =
-        {
-            // his front: his right breast, low on his right, his left side, low on his left
-            ("t3.13", Pink, true, 20), ("t1.14", Leaf, false, -35), ("t2.3", Gold, false, 40), ("t1.2", Pink, true, -25),
-            // his back: under his right shoulder blade, his right side, low on his left, over his belt
-            ("t3.9", Leaf, false, 25), ("t2.11", Gold, false, -50), ("t1.5", Pink, true, -20), ("t0.7", Pink, true, 30),
-            // each sleeve's outside
-            ("s1.1.7", Pink, true, 15), ("s-1.1.7", Leaf, false, -30),
-        };
-
-        private void Print()
-        {
-            foreach (var (q, inside, _, _) in print) Out(q, Shirt, inside);
-            foreach (var (at, colour, flamingo, turn) in Motifs)
+            int Near(int a, int b) { var mid = (At(a) + At(b)) / 2; return (int)MathF.Round(MathF.Atan2(mid.X, mid.Z - 6) / MathF.Tau * 8 + 8) % 8; }
+            var edges = cloth.Top;
+            for (var k = 0; k < edges.Count; k++)
             {
-                var (q, inside, _, bone) = print.Single(p => p.Tag == at);
-                Motif(q, inside, bone, colour, flamingo, turn);
+                var (e, next) = (edges[k], edges[(k + 1) % edges.Count]);
+                var j = Near(e.A, e.B);
+                var colour = e.Group == "neck" ? Skin : Black;
+                m.Up(new[] { e.A, e.B, n0[j] }, colour);
+                var between = e.Group == "neck" && next.Group == "neck" ? Skin : Black;
+                var at = e.B;
+                if (next.A != e.B && k + 1 < edges.Count) { m.Up(new[] { e.B, next.A, n0[j] }, between); at = next.A; }
+                // (the seam: the last edge's end is the first's start, on the other side of the domain)
+                if (k + 1 == edges.Count) at = next.A;
+                for (var jn = Near(next.A, next.B); j != jn && (jn - j + 8) % 8 <= 3; j = (j + 1) % 8) m.Up(new[] { at, n0[j], n0[(j + 1) % 8] }, between);
             }
-        }
-
-        // A motif on the panel q: a flamingo's teardrop or a leaf's sliver, its long way turned `turn` from the panel's up, as long as fits
-        // inside the panel with a margin all round (inside it, it's drawn after the panel under it, whichever way he's seen) -- two faces
-        // folded along its middle, a little off the cloth, each lit its own way
-        private void Motif(int[] q, Vector3 inside, int bone, int colour, bool flamingo, float turn)
-        {
-            var corners = q.Select(At).ToArray();
-            var c = Mid(q);
-            var n = Vector3.Normalize(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(corners));
-            if (Vector3.Dot(n, c - inside) < 0) n = -n;
-            var up = (corners[2] + corners[3] - corners[0] - corners[1]) / 2;
-            up = Vector3.Normalize(up - n * Vector3.Dot(up, n));
-            var across = Vector3.Cross(n, up);
-            var d = up * MathF.Cos(Rad(turn)) + across * MathF.Sin(Rad(turn));
-            var w = Vector3.Cross(n, d);
-            // its outline along d and across w, in its length: the tip, a side, the tail, the other side
-            var shape = flamingo
-                ? new (float A, float B)[] { (0.5f, 0), (-0.16f, 0.25f), (-0.5f, 0), (-0.16f, -0.25f) }
-                : new (float A, float B)[] { (0.5f, 0), (0.04f, 0.13f), (-0.5f, 0), (0.04f, -0.13f) };
-            Vector2 Flat(Vector3 p) => new(Vector3.Dot(p - c, across), Vector3.Dot(p - c, up));
-            var quad = corners.Select(Flat).ToArray();
-            var turnWay = MathF.Sign(Enumerable.Range(0, 4).Sum(i => quad[i].X * quad[(i + 1) % 4].Y - quad[(i + 1) % 4].X * quad[i].Y));
-            bool InPanel(Vector2 p) => Enumerable.Range(0, 4).All(i =>
+            // the hem's inside, dark: nothing seen through the shirt from under it
+            var inner = new Dictionary<int, int>();
+            int Inner(int h)
             {
-                var e = quad[(i + 1) % 4] - quad[i];
-                var f = p - quad[i];
-                return turnWay * (e.X * f.Y - e.Y * f.X) / e.Length() >= 3;
-            });
-            var length = 110f;
-            Vector3 On(float a, float b) => c + d * (a * length) + w * (b * length);
-            while (length > 12 && !shape.All(s => InPanel(Flat(On(s.A, s.B))))) length *= 0.93f;
-            var lift = new[] { 6f, 4f, 6f, 4f };
-            var hs = shape.Select((s, i) => m.P(bone, On(s.A, s.B) + n * lift[i])).ToArray();
-            Facing(new[] { hs[0], hs[1], hs[2] }, colour, n);
-            Facing(new[] { hs[0], hs[2], hs[3] }, colour, n);
+                if (inner.TryGetValue(h, out var have)) return have;
+                var p = At(h);
+                m.Light = 0.12f;
+                inner[h] = have = m.P(Hips, V(p.X * 0.86f, p.Y + 24, p.Z * 0.86f));
+                m.Light = 1;
+                return have;
+            }
+            foreach (var e in cloth.Hem) Facing(new[] { e.A, e.B, Inner(e.B), Inner(e.A) }, Black, -Vector3.UnitY);
+            var ofStrap = cloth.Hem.Where(e => e.Group == "strap").ToList();
+            strapEnd = new[] { ofStrap[0].A, ofStrap[^1].B };
         }
 
         // ---- arms: short sleeves, bare forearms, hands ------------------------------------------------------------------------------------
@@ -322,14 +481,48 @@ internal static partial class OtringalLoko
                 var foreDown = Vector3.Normalize(wrist - elbow);
                 var outward = V(side, 0, 0);
                 Vector3 OnUpper(float y) => Lerp(shoulder, elbow, y);
-                // the sleeve: domed over the shoulder, down to above the elbow, its hem's inside black
-                var s0 = Round(upper, OnUpper(1186) + V(-side * 6, 0, 0), down, 50, 52, 8, outward);
-                var s1 = Round(upper, OnUpper(1080), down, 61, 60, 8, outward);
-                var s2 = Round(upper, OnUpper(950), down, 58, 57, 8, outward);
+                // the sleeve: a loose tube from over the shoulder down to above the elbow, printed as the shirt is (its seam on its
+                // inside, towards his body, where nothing is printed), domed over the shoulder; its hem's inside dark
+                Vector3 c0 = OnUpper(950), c1 = OnUpper(1186) + V(-side * 6, 0, 0);
+                var length = (c1 - c0).Length();
+                var axis = (c1 - c0) / length;
+                var su = Vector3.Normalize(outward - axis * Vector3.Dot(outward, axis));
+                var sv = Vector3.Cross(axis, su);
+                (Vector3, int) SleeveAt(float u, float t)
+                {
+                    var s = t / length;
+                    var (ru, rv) = s < 0.55f ? (59 + 2 * s / 0.55f, 58 + 2 * s / 0.55f) : (61 - 11 * (s - 0.55f) / 0.45f, 60 - 8 * (s - 0.55f) / 0.45f);
+                    var a = (u + 0.5f) * MathF.Tau;
+                    return (c0 + axis * t + su * (ru * MathF.Cos(a)) + sv * (rv * MathF.Sin(a)), upper);
+                }
+                var sleeve = new Cloth(m, SleeveAt, (_, t) => c0 + axis * t, length, 370, 0.45f);
+                sleeve.Add(0, 0); sleeve.Add(0, length);
+                var prints = new[]
+                {
+                    (Flamingo(false), 0.72f, 20f), (Frond(Leaf, 4, 52, 66), 1f, 150f), (Sprig(Gold, 64), 1f, -30f), (BroadLeaf(LeafDark, LeafLit, 70, 40), 1f, 70f),
+                    (Frond(LeafLit, 3, 38, 68), 1f, -120f), (Flamingo(false), 0.66f, -15f), (Blade(Gold, 64), 1f, 40f),
+                };
+                var places = new[] { (0.2f, 0.3f), (0.4f, 0.26f), (0.6f, 0.32f), (0.8f, 0.28f), (0.3f, 0.72f), (0.5f, 0.68f), (0.7f, 0.73f) };
+                for (var k = 0; k < places.Length; k++)
+                {
+                    var (motif, size, turn) = prints[(k + (side > 0 ? 0 : 3)) % prints.Length];
+                    if (!Print(sleeve, motif, places[k].Item1, places[k].Item2 * length, turn, size, side < 0, 6, 8))
+                        Print(sleeve, Blade(k % 2 == 0 ? Pink : LeafLit, 44), places[k].Item1, places[k].Item2 * length, turn, 1, false, 6, 8);
+                }
+                sleeve.Grid(Enumerable.Range(0, 9).Select(k => k / 8f), new[] { 0, length * 0.5f, length }, 15);
+                sleeve.Build(Shirt);
+                m.Light = 0.45f;
                 var dome = m.P(upper, shoulder + V(-side * 14, 34, 0));
-                for (var k = 0; k < 8; k++) print.Add((new[] { s0[k], s0[(k + 1) % 8], dome }, shoulder, $"d{side}.{k}", upper));
-                foreach (var (a, b, band) in new[] { (s0, s1, 0), (s1, s2, 1) })
-                    for (var k = 0; k < 8; k++) print.Add((new[] { a[k], a[(k + 1) % 8], b[(k + 1) % 8], b[k] }, OnUpper((At(a[0]).Y + At(b[0]).Y) / 2), $"s{side}.{band}.{k}", upper));
+                foreach (var e in sleeve.Top) Out(new[] { e.A, e.B, dome }, Shirt, c1 - axis * 30);
+                var mouth = new Dictionary<int, int>();
+                int Mouth(int h)
+                {
+                    if (mouth.TryGetValue(h, out var have)) return have;
+                    m.Light = 0.12f;
+                    return mouth[h] = m.P(upper, c0 + axis * 18 + (At(h) - c0) * 0.68f);
+                }
+                foreach (var e in sleeve.Hem) Facing(new[] { e.A, e.B, Mouth(e.B), Mouth(e.A) }, Black, -axis);
+                m.Light = 1;
                 // bare arm: from inside the sleeve to the elbow (the upper arm's), on to the wrist (the forearm's)
                 var a0 = Round(upper, OnUpper(985), down, 37, 36, 8, outward);
                 var a1 = Round(upper, OnUpper(870), down, 34, 33, 8, outward);
@@ -339,7 +532,6 @@ internal static partial class OtringalLoko
                 for (var k = 0; k + 1 < arm.Length; k++) Band(arm[k], arm[k + 1], Skin, (Mid(arm[k]) + Mid(arm[k + 1])) / 2);
                 Hand(hand, wrist, foreDown, side, a4);
             }
-            Print();
         }
 
         // A hand (on `bone`, from the wrist down `down`): the palm (towards his middle, -side), the fingers together and a little curled,
@@ -374,9 +566,11 @@ internal static partial class OtringalLoko
         }
 
         // ---- head and hair -------------------------------------------------------------------------------------------------------------
-        // the head's columns round it (degrees from his front, towards his left), closer together across his face; round the back of his
-        // head enough of them for its curls
-        private static readonly float[] HeadCols = { 0, 14, 29, 46, 68, 84, 100, 120, 150, 180, -150, -120, -100, -84, -68, -46, -29, -14 };
+        // the head's columns round it (degrees from his front, towards his left): close together across his face; from his temple round
+        // the back to the other, seventeen more for his hair's locks -- an even number in all, so that ridge and hollow take turns all
+        // the way round
+        private static readonly float[] HeadCols = new float[] { 0, 14, 29, 46, 68 }
+            .Concat(Enumerable.Range(1, 17).Select(k => 68 + k * 224f / 18)).Concat(new float[] { -68, -46, -29, -14 }).Select(d => d > 180 ? d - 360 : d).ToArray();
         // its rows, from under his jaw to his crown: height, half width, front, back (from the head's middle, HeadZ)
         private static readonly (float Y, float W, float F, float B)[] HeadRows =
         {
@@ -409,11 +603,45 @@ internal static partial class OtringalLoko
             return true;
         }
 
+        // His hair is one skin with his head's (nothing lies on anything): a mop of black curls in locks. Every other column of it is a
+        // lock's ridge, standing out, and the one between the hollow beside it; a ridge's points take the light and a hollow's hardly
+        // any, so each lock shines along its back and is dark at its sides, whichever way he's seen. The locks run from his crown: forward
+        // as his fringe, down over his ears and down the back of his head, each swaying side to side row by row as a curl does and
+        // swelling and narrowing; at the foot each ridge hangs on past the hollows either side as a lock's end and turns out, so the hem
+        // is a row of points, not a line.
         public void HeadAndHair()
         {
             int nc = HeadCols.Length, nr = HeadRows.Length;
             var grid = new int[nr, nc];
             var hair = new bool[nr, nc];
+            for (var r = 0; r < nr; r++) for (var c = 0; c < nc; c++) hair[r, c] = IsHair(r, HeadCols[c]);
+            int Colour(int r, int c)
+            {
+                var c1 = (c + 1) % nc;
+                var count = (hair[r, c] ? 1 : 0) + (hair[r, c1] ? 1 : 0) + (hair[r + 1, c] ? 1 : 0) + (hair[r + 1, c1] ? 1 : 0);
+                // (a cell by where it is on his face: from column c to c1, its lower row r)
+                float lo = HeadCols[c], hi = HeadCols[c1];
+                if (hi < lo && lo > 0) hi = 360 + hi;
+                float centre = (lo + hi) / 2 > 180 ? (lo + hi) / 2 - 360 : (lo + hi) / 2;
+                var a = MathF.Abs(centre);
+                if (count >= 2) return Hair;
+                if (r == RowEyeLow && a > 14 && a < 29) return Eye;
+                if (r == RowBrowLow && a > 14 && a < 46) return Brow;
+                if (r == 2 && a < 14) return MouthLine;
+                if ((r == 2 && a < 29) || (r == 3 && a < 29) || (r == 1 && a < 29)) return Stubble;
+                return Skin;
+            }
+            // (a point of his skin that a cell of hair has a corner on: dark, or the hair's edge would be lit up to grey by it)
+            bool EdgeOfHair(int r, int c)
+            {
+                foreach (var dr in new[] { -1, 0 })
+                    foreach (var dc in new[] { -1, 0 })
+                    {
+                        var (rr, cc) = (r + dr, (c + dc + nc) % nc);
+                        if (rr >= 0 && rr + 1 < nr && Colour(rr, cc) == Hair) return true;
+                    }
+                return false;
+            }
             for (var r = 0; r < nr; r++)
                 for (var c = 0; c < nc; c++)
                 {
@@ -432,53 +660,50 @@ internal static partial class OtringalLoko
                     else if (a == 46) push = r switch { 7 => 3, 10 => 2, _ => 0 };
                     if (a == 0 && r == 5) p.Y -= 3;
                     p += outward * push;
-                    hair[r, c] = IsHair(r, deg);
+                    m.Light = EdgeOfHair(r, c) ? 0.4f : 1;
                     if (hair[r, c])
                     {
-                        // a full mop of curls standing off his head: high on top, its fringe hanging over his forehead -- low on his right (-x),
-                        // high on his left, sweeping across -- down over his ears to his jaw and at the back to his nape. Lumpy: every other
-                        // point a curl standing out (and up), the ones between in, each a little of its own -- an outline of lobes, its faces
-                        // all at angles
-                        var curl = (r + c) % 2 == 0;
-                        var off = 15f + (curl ? 14 : -2) + 4 * Noise(r * 31 + c * 7);
-                        p.Y += 6 * Noise(r * 17 + c * 53 + 5) + (curl ? 5 : 0);
-                        if (r >= 13) { off += 12; p.Y += 18 + 6 * Noise(c * 11 + r); }
+                        var ridge = c % 2 == 0;
+                        var strand = c / 2 + (c % 2);              // (the lock a column is of: a hollow goes with the ridge after it)
+                        var sway = (r + strand) % 2 == 0 ? 1 : -1;
+                        var around = V(outward.Z, 0, -outward.X);
+                        var off = 21f + (ridge ? 10 : -5) + 3 * Noise(r * 31 + c * 7);
+                        // (a curl's swell: every other stretch of a lock fuller)
+                        if (ridge && (r + strand) % 2 == 0) off += 9;
+                        if (a > 68 && r is >= 4 and <= 10) off += 5;
+                        p.Y += 4 * Noise(r * 17 + c * 53 + 5);
+                        if (r >= 13) { off += 9; p.Y += 18 + 5 * Noise(c * 11 + r) + (ridge ? 7 * Noise(strand * 5 + 2) : -4); }
                         if (r == RowHairline + 1 && a <= 46) off += 6;
                         // (the fringe: from low over his right brow, sweeping up across his forehead to his left temple)
                         if (r == RowHairline && a <= 46)
                         {
-                            p.Y += deg < 0 ? -12 - a * 0.48f : deg == 0 ? -12 : 0;
-                            off -= 3;
+                            p.Y += (deg < 0 ? -12 - a * 0.5f : deg == 0 ? -11 : 0) + (ridge ? -11 : 5);
+                            off -= 1;
                         }
                         if (r == RowHairline + 1 && deg is >= 14 and <= 29) { p.Y -= 16; off -= 4; }
-                        // (beside his face close to his cheek; over his ears as full as anywhere)
-                        if (a == 68 && r <= 9) off = 8 + (curl ? 6 : 0);
-                        // (hanging: at his sides past his ears to his jaw, at the back to his nape, its ends curling out)
-                        if (a >= 84 && r <= 3) { p.Y -= (4 - r) * 12; off += 6 + (curl ? 6 : 0); }
-                        if (a == 68 && r <= 4) p.Y -= (5 - r) * 4;
-                        p += outward * off;
+                        // (beside his face close to his cheek, its end turned out at his jaw)
+                        if (a == 68 && r <= 9) off = r == 3 ? 15 : 9 + (r % 2) * 3;
+                        if (a == 68 && r <= 4) p.Y -= (5 - r) * 5;
+                        // (the hem, at his sides past his ears to his jaw and at the back to his nape: each lock's end hangs on past
+                        // the hollows beside it and turns out -- some longer than others; under them the hair's underside, in to his neck)
+                        if (a > 68 && r <= 3)
+                        {
+                            var longer = 8 * Noise(strand * 37 + 3);
+                            if (r == 0) { off = 3; p.Y += 8; }
+                            else if (ridge) { p.Y -= (r == 1 ? 36 : r == 2 ? 22 : 9) + longer * (4 - r) / 3; off += r == 1 ? 15 : r == 2 ? 8 : 3; }
+                            else { p.Y -= r == 1 ? 2 : r == 2 ? 9 : 5; off += r == 1 ? -6 : 1; }
+                        }
+                        p += outward * off + around * (sway * (r >= 13 ? 4 : 11 + 3 * Noise(strand * 3 + r)) * (a > 68 && r <= 1 ? 0.3f : 1));
+                        m.Light = a > 68 && r == 0 ? 0.08f : r >= 13 ? (ridge ? 0.6f : 0.26f) : ridge ? ((r + strand) % 2 == 0 ? 0.85f : 0.5f) : 0.26f;
                     }
                     grid[r, c] = m.P(Head, p);
                 }
+            m.Light = 0.4f;
             var top = m.P(Head, V(0, 1648, HeadZ - 8));
+            m.Light = 0.08f;
             var bottom = m.P(Head, V(0, 1304, HeadZ + 4));
+            m.Light = 1;
             var middle = V(0, 1440, HeadZ);
-            int Colour(int r, int c)
-            {
-                var c1 = (c + 1) % nc;
-                var count = (hair[r, c] ? 1 : 0) + (hair[r, c1] ? 1 : 0) + (hair[r + 1, c] ? 1 : 0) + (hair[r + 1, c1] ? 1 : 0);
-                // (a cell by where it is on his face: from column c to c1, its lower row r)
-                float lo = HeadCols[c], hi = HeadCols[c1];
-                if (hi < lo && lo > 0) hi = 360 + hi;
-                float centre = (lo + hi) / 2 > 180 ? (lo + hi) / 2 - 360 : (lo + hi) / 2;
-                var a = MathF.Abs(centre);
-                if (count >= 2) return Hair;
-                if (r == RowEyeLow && a > 14 && a < 29) return Eye;
-                if (r == RowBrowLow && a > 14 && a < 46) return Hair;
-                if (r == 2 && a < 14) return MouthLine;
-                if ((r == 2 && a < 29) || (r == 3 && a < 29) || (r == 1 && a < 29)) return Stubble;
-                return Skin;
-            }
             for (var r = 0; r + 1 < nr; r++)
                 for (var c = 0; c < nc; c++)
                 {
@@ -668,30 +893,18 @@ internal static partial class OtringalLoko
 
         private Vector3 tail;
 
-        // ---- the strap: from the front of his waist up over his left shoulder, down his back to the guitar's tail ---------------------------
-        // (on his body all the way but its last length to the guitar's tail by his hip: wherever the animations put the guitar, it never
+        // ---- the strap's last length: from the shirt's hem by his right hip to the guitar's tail -------------------------------------------
+        // (the rest of it is an area of the shirt, Torso's: on his body all the way, so wherever the animations put the guitar it never
         // stands off him)
         public void Strap()
         {
-            const float half = 15;
-            int[] Across((int Bone, Vector3 P, Vector3 Across) s) => new[] { m.P(s.Bone, s.P - s.Across * half), m.P(s.Bone, s.P + s.Across * half) };
-            var way = new (int Bone, Vector3 P, Vector3 Across)[]
-            {
-                (Waist, V(70, 900, 96), V(1, -0.2f, 0)),
-                (Chest, V(90, 1010, 94), V(1, -0.25f, 0)),
-                (Chest, V(125, 1150, 82), V(1, -0.4f, 0)),
-                (Chest, V(160, 1222, 4), V(1, 0, 0)),
-                (Chest, V(110, 1110, -92), V(1, 0.5f, 0)),
-                (Waist, V(-40, 900, -98), V(1, 0.8f, 0)),
-                (Hips, V(-140, 700, -60), V(0.6f, 1, 0)),
-                (Guitar, tail + V(0, 0, 0), V(0, 1, 0)),
-            };
-            var pts = way.Select(w => Across((w.Bone, w.P, Vector3.Normalize(w.Across)))).ToArray();
-            for (var k = 0; k + 1 < pts.Length; k++)
-            {
-                var q = new[] { pts[k][0], pts[k][1], pts[k + 1][1], pts[k + 1][0] };
-                m.Both(q, Black);
-            }
+            m.Light = 0.45f;
+            var ends = new[] { m.P(Guitar, tail + V(0, 15, 0)), m.P(Guitar, tail - V(0, 15, 0)) };
+            m.Light = 1;
+            // (the hem's two points to the tail's two, whichever way round keeps the strip flat)
+            var straight = Vector3.Distance(At(strapEnd[0]), At(ends[0])) + Vector3.Distance(At(strapEnd[1]), At(ends[1]));
+            var crossed = Vector3.Distance(At(strapEnd[0]), At(ends[1])) + Vector3.Distance(At(strapEnd[1]), At(ends[0]));
+            m.Both(straight <= crossed ? new[] { strapEnd[0], strapEnd[1], ends[1], ends[0] } : new[] { strapEnd[0], strapEnd[1], ends[0], ends[1] }, Leather);
         }
 
         // ---- a polygon with holes cut in triangles (ear clipping, each hole joined to the outline by a cut first) --------------------------
