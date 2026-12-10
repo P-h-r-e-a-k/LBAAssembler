@@ -14588,6 +14588,8 @@ static void RunawayAttacks(S32 now) {
 }
 
 void RaceMod_TestAttack(int n, int pu) {
+    // (item 2, the lightning spell: Twinsen's car shrunk now, as an opponent's strike leaves it -- tests)
+    if (RaceMod_Active() && pu == PU_LIGHTNING) { s_shrunkUntil = TimerRefHR + RACE_SHRINK_MS; Log_Info("[racemod] test: Twinsen's car shrunk for %d ms", (int)RACE_SHRINK_MS); return; }
     if (!RaceMod_Active() || n < 0 || n >= RACE_MAX_OPPONENTS || !s_opp[n].Count || !s_opp[n].Scenes || pu < PU_BALL_YELLOW || pu > PU_BALL_FIRE) return;
     const T_RACE_OPPONENT *o = &s_opp[n];
     double x, y, z, lx, lz, ly, v, dx, dz;
@@ -15407,7 +15409,14 @@ static void PowerUps(S32 now, int driving) {
     const S32 smallBody = CasualNow() && s_casualSmall >= 0 ? s_casualSmall : s_heroSmall;
     const int small = driving && smallBody >= 0 && now < s_shrunkUntil && now >= s_jetUntil;
     s_driveSmallNow = driving && now < s_shrunkUntil && now >= s_jetUntil;
-    if (small && hero->GenBody != smallBody) { InitBody((U8)smallBody, NUM_PERSO); s_heroIsSmall = 1; }
+    if (small && hero->GenBody != smallBody) {
+        // (the full-size car's box kept: with the half-size body's own -- 316 either way, not 633 -- the car went where its box no
+        // longer held it to the road's way. In the Emperor's palace, past the spiral, every shrunk car stopped dead at
+        // (195154, 10640, 270337) for 3 s and was put back on the road, the race lost)
+        const S32 x0 = hero->XMin, x1 = hero->XMax, y0 = hero->YMin, y1 = hero->YMax, z0 = hero->ZMin, z1 = hero->ZMax;
+        InitBody((U8)smallBody, NUM_PERSO); s_heroIsSmall = 1;
+        hero->XMin = x0; hero->XMax = x1; hero->YMin = y0; hero->YMax = y1; hero->ZMin = z0; hero->ZMax = z1;
+    }
     else if (!small && s_heroIsSmall) { if (driving) InitBody(GEN_BODY_TUNIQUE, NUM_PERSO); s_heroIsSmall = 0; }
     // the protection spell's time up
     if (s_protectSpell && now >= s_protectUntil) { ProtectionOff(); Log_Info("[racemod] the protection spell is over"); }
