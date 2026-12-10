@@ -15518,6 +15518,26 @@ static void JetHumStop(const char *why) {
     Log_Info("[racemod] the jet-pack's hum stopped after %.1f s: %s", (TimerRefHR - s_jetHumFrom) / 1000.0, why);
 }
 
+// Shrunk by an opponent's lightning: Twinsen's car at half its size while it lasts. Asked twice a frame: with the power-ups, and before
+// the car's place and body are sent to another player's game (NetRaceFrame) -- a scene's change puts the full-size body back, and sent
+// before the power-ups' turn the other game drew the car full size for one sample at every cube's edge.
+static void ShrunkBody(S32 now, int driving) {
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    // (in his everyday clothes before the suit: their half-size body -- twinsen_casual=)
+    const S32 smallBody = CasualNow() && s_casualSmall >= 0 ? s_casualSmall : s_heroSmall;
+    const int small = driving && smallBody >= 0 && now < s_shrunkUntil && now >= s_jetUntil;
+    s_driveSmallNow = driving && now < s_shrunkUntil && now >= s_jetUntil;
+    if (small && hero->GenBody != smallBody) {
+        // (the full-size car's box kept: with the half-size body's own -- 316 either way, not 633 -- the car went where its box no
+        // longer held it to the road's way. In the Emperor's palace, past the spiral, every shrunk car stopped dead at
+        // (195154, 10640, 270337) for 3 s and was put back on the road, the race lost)
+        const S32 x0 = hero->XMin, x1 = hero->XMax, y0 = hero->YMin, y1 = hero->YMax, z0 = hero->ZMin, z1 = hero->ZMax;
+        InitBody((U8)smallBody, NUM_PERSO); s_heroIsSmall = 1;
+        hero->XMin = x0; hero->XMax = x1; hero->YMin = y0; hero->YMax = y1; hero->ZMin = z0; hero->ZMax = z1;
+    }
+    else if (!small && s_heroIsSmall) { if (driving) InitBody(GEN_BODY_TUNIQUE, NUM_PERSO); s_heroIsSmall = 0; }
+}
+
 // Every frame the race-track mode runs
 static void JetHumFrame(S32 now) {
     if (!(Comportement == C_BUGGY && s_jetUntil && now < s_jetUntil && NewCube == -1)) {
@@ -15700,19 +15720,7 @@ static void PowerUps(S32 now, int driving) {
     if (used) s_usedAt = now;
     s_useWas = use;
     // shrunk by an opponent's lightning: Twinsen's car at half its size while it lasts
-    // (in his everyday clothes before the suit: their half-size body -- twinsen_casual=)
-    const S32 smallBody = CasualNow() && s_casualSmall >= 0 ? s_casualSmall : s_heroSmall;
-    const int small = driving && smallBody >= 0 && now < s_shrunkUntil && now >= s_jetUntil;
-    s_driveSmallNow = driving && now < s_shrunkUntil && now >= s_jetUntil;
-    if (small && hero->GenBody != smallBody) {
-        // (the full-size car's box kept: with the half-size body's own -- 316 either way, not 633 -- the car went where its box no
-        // longer held it to the road's way. In the Emperor's palace, past the spiral, every shrunk car stopped dead at
-        // (195154, 10640, 270337) for 3 s and was put back on the road, the race lost)
-        const S32 x0 = hero->XMin, x1 = hero->XMax, y0 = hero->YMin, y1 = hero->YMax, z0 = hero->ZMin, z1 = hero->ZMax;
-        InitBody((U8)smallBody, NUM_PERSO); s_heroIsSmall = 1;
-        hero->XMin = x0; hero->XMax = x1; hero->YMin = y0; hero->YMax = y1; hero->ZMin = z0; hero->ZMax = z1;
-    }
-    else if (!small && s_heroIsSmall) { if (driving) InitBody(GEN_BODY_TUNIQUE, NUM_PERSO); s_heroIsSmall = 0; }
+    ShrunkBody(now, driving);
     // the protection spell's time up
     if (s_protectSpell && now >= s_protectUntil) { ProtectionOff(); Log_Info("[racemod] the protection spell is over"); }
     // ... or the game's spell gone before it: the game ends it whenever a script takes Twinsen's moves (GERELIFE.CPP SET_DIR) -- a jump's
@@ -27535,6 +27543,7 @@ void RaceMod_Frame(void) {
         }
     // (and a driver lapping on his own: parade=)
     ParadeStep(now, dt);
+    ShrunkBody(now, driving);
     NetRaceFrame(now, driving);
     StartWatch(now);
     if (s_phase == PHASE_GRID && now >= s_goAt) {
