@@ -7262,6 +7262,8 @@ void RaceMod_Lap(S32 x, S32 z) {
         s_heldBest = s_trial && s_phase != PHASE_QUALIFYING && (!bestBefore || s_lastLap < bestBefore);
         Log_Info("[racemod] lap %d in %.2f s%s", (int)s_laps, s_lastLap / 1000.0, s_phase == PHASE_QUALIFYING ? " (qualifying)" : "");
         if (s_phase == PHASE_RACE) PackLapLog((int)s_laps);
+        // (the last lap said so: over the line into it, in a race of laps -- the race's fun, 2026-12-10)
+        if (s_phase == PHASE_RACE && s_raceLaps > 1 && s_laps == s_raceLaps - 1 && !s_place && !s_victory) FunSay("Final lap!");
         // (a time trial's lap: its ghost kept when it is the track's best -- GhostLapDone)
         if (s_trial && s_phase == PHASE_RACE) GhostLapDone(s_lastLap);
         // (a time trial's fastest lap into Best laps as it comes -- over the line, kept for good: an endless one has no end to wait for,
