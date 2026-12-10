@@ -1800,6 +1800,13 @@ static S32 s_spinSafe = RACE_SPIN_SAFE;
 static S32 s_safeUntil = 0;                // Twinsen's car just out of a spin: nothing hits it until then (HeroSafe)
 static S32 s_skidMs = RACE_SKID_MS;        // how long the spin or skid Twinsen's car is in lasts, and the share of its speed it comes out with
 static double s_skidKeep = 0;
+// (hit_spin_opp=<speed kept %> [spin's time %]: what a hit costs an opponent's car, apart from what it costs Twinsen's -- measured,
+// 2026-12-10: with the spin for a stop the opponents' laps came out 8 % quicker and the player's race 6 %, and a driver at 80 % of the
+// line's pace lost places by it (2.24 to 2.65 over 78 races; 2.09 with 20 % kept and the spin half as long again). The share of its speed an opponent's car comes out of the spin with (RACE_OPP_KEEP; below 0: Twinsen's
+// own), and its spin's length against Twinsen's (RACE_OPP_TIME; never longer than the stop the hit had before hit_spin=))
+#define RACE_OPP_KEEP 0.20
+#define RACE_OPP_TIME 1.5
+static double s_oppKeep = RACE_OPP_KEEP, s_oppTime = RACE_OPP_TIME;
 static S32 SpinMs(S32 hold) {
     const S32 ms = (S32)(hold * RACE_SPIN_SHARE);
     return ms < RACE_SPIN_LEAST ? RACE_SPIN_LEAST : ms > RACE_SPIN_MOST ? RACE_SPIN_MOST : ms;
@@ -5736,6 +5743,14 @@ static void Load(const char *path, int carOnly = 0) {
             s_oilKeep = oil < 0 ? 0 : oil > 90 ? 0.9 : oil / 100;
             s_spinSafe = safe < 0 ? 0 : safe > 10000 ? 10000 : safe;
             Log_Info("[racemod] hit_spin: %s, %.0f%% of its speed kept (oil %.0f%%), no hit for %d ms after", s_spinOn ? "on" : "off", s_spinKeep * 100, s_oilKeep * 100, (int)s_spinSafe);
+        }
+        else if (!strcmp(key, "hit_spin_opp")) {
+            // (hit_spin_opp=<speed kept %> [spin's time %]: an opponent's car hit -- the share of its speed it keeps, its spin's length)
+            double keep = RACE_OPP_KEEP * 100, time = RACE_OPP_TIME * 100;
+            sscanf(v, "%lf %lf", &keep, &time);
+            s_oppKeep = keep < 0 ? -1 : keep > 90 ? 0.9 : keep / 100;
+            s_oppTime = time < 50 ? 0.5 : time > 400 ? 4 : time / 100;
+            Log_Info("[racemod] hit_spin_opp: an opponent's car hit keeps %.0f%% of its speed (-100: as Twinsen's), its spin %.0f%% as long", s_oppKeep * 100, s_oppTime * 100);
         }
         else if (!strcmp(key, "handbrake")) {
             // (handbrake=<on 0|1> [brake] [steer] [grip] [slip]: RaceMod_Handbrake; a number left out keeps its default)
@@ -27388,7 +27403,15 @@ void RaceMod_Frame(void) {
                     // (hit_spin=: a fresh hit -- spun round once on its way, out of it with s_spinKeep of its speed; hit again while it
                     // spins, the same spin)
                     if (now >= o->SkidUntil) {
-                        o->SkidMs = SpinMs(o->HitUntil - now); o->SkidKeep = s_spinKeep;
+                        o->SkidMs = SpinMs(o->HitUntil - now); o->SkidKeep = s_oppKeep < 0 ? s_spinKeep : s_oppKeep;
+                        if (s_oppTime != 1) {
+                            const S32 hold = o->HitUntil - now;
+                            S32 ms = (S32)(o->SkidMs * s_oppTime);
+                            if (ms > hold && hold > o->SkidMs) ms = hold;
+                            else if (ms > hold) ms = o->SkidMs;
+                            if (ms < RACE_SPIN_LEAST) ms = RACE_SPIN_LEAST;
+                            o->SkidMs = ms;
+                        }
                         o->SkidUntil = now + o->SkidMs; o->SkidStart = now; o->SkidSpeed = o->Speed; o->SkidDir = ((now >> 5) + n) & 1 ? 1 : -1;
                         o->SafeUntil = o->SkidUntil + s_spinSafe;
                         Log_Info("[racemod] %s's car spun by the hit: %d ms, %d to %d km/h", o->Name, (int)o->SkidMs, (int)(o->SkidSpeed * 36 / 5120), (int)(o->SkidSpeed * o->SkidKeep * 36 / 5120));
@@ -30314,7 +30337,7 @@ static void ResetTrack(void) {
     DriftDefaults(); StartDefaults(); s_funWords = 1; s_rowShare = -1; s_shrunkRest = RACE_SHRINK_REST; s_shrunkEnd = 0; s_shrunkPace = RACE_SHRUNK;
     s_backPush = -1; s_backFrom = RACE_BACK_FROM; s_backFull = RACE_BACK_FULL; s_aheadEase = -1; s_aheadFull = RACE_AHEAD_FULL;
     s_slingOn = 1; s_slingLift = RACE_SLING_LIFT; s_slingMs = RACE_SLING_MS; s_slingAt = RACE_SLING_CHARGE; s_slingCharge = 0; s_slingRest = 0; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
-    s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
+    s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_oppKeep = RACE_OPP_KEEP; s_oppTime = RACE_OPP_TIME; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
     s_nbVents = s_nbDrips = 0; memset(s_puffEnd, 0, sizeof(s_puffEnd));
     s_nbFalls = 0; s_nbPanels = 0; s_lavaModel = -1; s_fallFootNext = s_fallLipNext = 0;
