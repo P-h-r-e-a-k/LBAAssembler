@@ -224,6 +224,7 @@ internal static class Program
             "polarthin" => PolarThinStudy.Run(args),
             "polarroute" => PolarThinStudy.Route(args),
             "polarrocks" => PolarThinStudy.Rocks(args),
+            "polarmodels" => PolarThinStudy.Models(args),
             "polarstats" => PolarStudy.Stats(args),
             "polarzones" => PolarStudy.Zones(args),
             "polarlayout" => PolarStudy.Layout(args),

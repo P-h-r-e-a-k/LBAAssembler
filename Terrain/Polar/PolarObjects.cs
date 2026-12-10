@@ -25,6 +25,8 @@ internal static class PolarObjects
 
     // LBA1's sea: the water bricks' layer (its top the surface), the engine's sea at its bottom
     private const int SeaLayer = 1, MaxSunk = 11, GapFill = 2, MaxInside = 10;
+    // the engine's sea height (Y_SEA, TERRAIN.H)
+    private const int SeaY = -50;
     private const double WholeDrawn = 0.8, BlackBrick = 60, BlackShare = 0.7;
 
     public sealed record Built(List<byte[]> Bodies, int Decors, List<string> Log);
@@ -135,6 +137,32 @@ internal static class PolarObjects
                 }
         foreach (var (c, v) in filled) if (!PolarProps.InPit(c.X, c.Z)) cells[c] = v;
         log.Add($"{filled.Count} cells of the backs of buildings LBA1's camera never showed filled (gaps of up to {GapFill} closed in at both ends)");
+        // (the things modelled whole, PolarModels -- a post, a boulder in the water: their cells are objects as before, in the chunks and the decors' boxes they were
+        // in; only their boxes are not drawn, the thing itself is, in the body of the chunk its first cell is in)
+        var modelled = PolarModels.Find(cells);
+        foreach (var g in modelled.Values.Distinct().GroupBy(p => p.Kind)) log.Add($"{g.Count()} modelled, not boxes: {g.Key.Name}");
+        PolarModels.Site SiteOf(PolarModels.Placing p)
+        {
+            // (from its first cell's corner, at its foot -- the bottom of that cell -- in the island's units)
+            double wx = PolarTerrain.IslandX(p.X) * 512.0, wz = PolarTerrain.IslandZ(p.Z) * 512.0;
+            var foot = PolarTerrain.LayerY(p.Y - 1);
+            (int X, int Z) Column(float x, float z) => (PolarTerrain.LayoutX((int)Math.Floor((wx + x) / 512)), PolarTerrain.LayoutZ((int)Math.Floor((wz + z) / 512)));
+            // (what it stands on: an object's cell under it -- a deck, a quay -- else the island's ground, else the sea)
+            int? Deck((int X, int Z) c)
+            {
+                for (var y = p.Y - 1; y >= SeaLayer; y--) if (cells.ContainsKey((c.X, y, c.Z)) && !modelled.ContainsKey((c.X, y, c.Z))) return PolarTerrain.LayerY(y);
+                return null;
+            }
+            bool Sea(float x, float z) { var c = Column(x, z); return Deck(c) is null && (!columns.TryGetValue(c, out var col) || col.Water); }
+            float Ground(float x, float z)
+            {
+                var c = Column(x, z);
+                var land = columns.TryGetValue(c, out var col) && !col.Water ? IslandOps.Altitude(island, wx + x, wz + z) ?? SeaY : SeaY;
+                return (float)(Math.Max(land, Deck(c) ?? int.MinValue) - foot);
+            }
+            return new PolarModels.Site(Ground, Sea, p.X * 7919 + p.Z * 104729 + p.Y * 31);
+        }
+        var fallen = new List<string>();
         // (objects standing on the car tracks: as LBA1 has them, but worth a look)
         var onTracks = cells.Keys.Where(k => PolarTerrain.TrackCells.Contains((k.X, k.Z)) && columns.TryGetValue((k.X, k.Z), out var col) && k.Y == col.Top + 1).ToList();
         log.Add($"{onTracks.Count} object cells stand on car track cells" + (onTracks.Count > 0 ? ": " + string.Join(" ", onTracks.Take(40).Select(k => $"({k.X},{k.Z}){cells[k].Brick}/{cells[k].Code:X2}")) : ""));
@@ -270,7 +298,7 @@ internal static class PolarObjects
             // doesn't)
             var walkedThrough = WalksInto(chunk);
             System.Numerics.Vector3 origin = default;
-            var body = walkedThrough ? null : Mesh(chunk, shown, cells, key => { var (_, x, y) = pages.Place[key]; return (x, y); }, BoxOf, out origin);
+            var body = walkedThrough ? null : Mesh(chunk, shown, cells, key => { var (_, x, y) = pages.Place[key]; return (x, y); }, BoxOf, out origin, modelled, SiteOf, fallen);
             if (body is null)
             {
                 // too big, or its box over ground it doesn't cover: halves along x or z
@@ -312,6 +340,7 @@ internal static class PolarObjects
                         if (d.YMin < surface + 256 * PolarTerrain.Scale && d.YMax > surface && !objectColumns.Contains(at)) blocked.Add(at);
                     }
         log.Add($"{blocked.Count} car track cells inside an object's box with nothing of the object on them" + (blocked.Count > 0 ? ": " + string.Join(" ", blocked.Take(30)) : ""));
+        if (fallen.Count > 0) log.Add($"{fallen.Count} modelled things left as boxes, their chunk's body too big with them: " + string.Join("; ", fallen.Take(20)));
         decors += PolarProps.Build(game, layout, island, pages, bodies, log);
         island.ObjectPages.Clear();
         island.ObjectPages.AddRange(pages.List.Skip(1));
@@ -350,7 +379,48 @@ internal static class PolarObjects
 
     // A chunk's body: its faces as textured quads, its points relative to the origin (the middle of its footprint, at the foot of its
     // lowest cell, island-wide world units). Null when it is too big for a body.
+    // (the cells of a modelled thing, PolarModels: no boxes; the thing itself, lit polygons, where its first cell is in the chunk -- and where the chunk has
+    // nothing else to draw and the thing is in another chunk's body, a speck inside it: a decor needs a body. The chunk is as big as its boxes made it -- too big
+    // for a body with boxes, it is split as before: the chunks and so the decors are the same with the things modelled as without.)
     private static Body? Mesh(List<(int X, int Y, int Z)> chunk, List<((int X, int Y, int Z) Cell, int Dir)> shown, Dictionary<(int X, int Y, int Z), PolarLayout.Cell> cells,
+        Func<object, (int X, int Y)> place, Func<int, PolarTextures.Box> boxOf, out Vector3 origin, IReadOnlyDictionary<(int X, int Y, int Z), PolarModels.Placing> modelled,
+        Func<PolarModels.Placing, PolarModels.Site> siteOf, List<string> fallen)
+    {
+        var boxes = Boxes(chunk, shown, cells, place, boxOf, out origin);
+        if (boxes is null || !chunk.Any(modelled.ContainsKey)) return boxes;
+        var own = chunk.Where(modelled.ContainsKey).ToHashSet();
+        var placings = own.Select(c => modelled[c]).Distinct().OrderBy(p => p.Z).ThenBy(p => p.X).ThenBy(p => p.Y).ToList();
+        var o = origin;
+        var size = "";
+        // (as they are; and where the body is too big with them so -- two boulders and a quay in one chunk -- each with less to it, Site.Lean; boxes at the last)
+        foreach (var lean in new[] { false, true })
+        {
+            var body = Boxes(chunk, shown.Where(f => !own.Contains(f.Cell)).ToList(), cells, place, boxOf, out _) ?? throw new InvalidOperationException("A chunk's body with fewer boxes is too big.");
+            var lights = Enumerable.Repeat(1f, body.Vertices.Count).ToList();
+            void Add(CarMesh mesh, PolarModels.Placing p)
+            {
+                var part = mesh.ToBody(new byte[96]);
+                // (the thing's points are from its first cell's corner at its foot; the body's from the chunk's origin)
+                var shift = new Vector3((p.X - o.X) * PolarModels.Cell, (p.Y - 1 - o.Y) * PolarModels.Layer, (p.Z - o.Z) * PolarModels.Cell);
+                var first = body.Vertices.Count;
+                body.Vertices.AddRange(part.Vertices.Select(v => v + shift));
+                lights.AddRange(part.LightScale ?? Enumerable.Repeat(1f, part.Vertices.Count));
+                body.Faces.AddRange(part.Faces.Select(f => f with { Points = f.Points.Select(i => i + first).ToArray() }));
+            }
+            foreach (var p in placings.Where(p => chunk.Contains((p.X, p.Y, p.Z)))) Add(PolarModels.Make(p.Kind, siteOf(p) with { Lean = lean }), p);
+            if (body.Faces.Count == 0) Add(PolarModels.Speck(placings[0].Kind), placings[0]);
+            size = $"{body.Vertices.Count} points, {body.Faces.Count} polygons";
+            if (body.Vertices.Count > MaxPoints || body.Faces.Count > MaxFaces) continue;
+            body.Lit = true;
+            body.LightScale = lights.ToArray();
+            body.Bones = new List<Bone> { new(0, body.Vertices.Count, 0, -1, new byte[8]) };
+            return body;
+        }
+        fallen.Add($"{placings[0].Kind.Name} at ({placings[0].X}, {placings[0].Y}, {placings[0].Z}): {size}");
+        return boxes;
+    }
+
+    private static Body? Boxes(List<(int X, int Y, int Z)> chunk, List<((int X, int Y, int Z) Cell, int Dir)> shown, Dictionary<(int X, int Y, int Z), PolarLayout.Cell> cells,
         Func<object, (int X, int Y)> place, Func<int, PolarTextures.Box> boxOf, out Vector3 origin)
     {
         int x0 = chunk.Min(c => c.X), x1 = chunk.Max(c => c.X) + 1, z0 = chunk.Min(c => c.Z), z1 = chunk.Max(c => c.Z) + 1, y0 = chunk.Min(c => c.Y) - 1;

@@ -128,4 +128,26 @@ internal static class PolarThinStudy
         }
         return 0;
     }
+
+    // polarmodels <palette.rgb (768 bytes)> <out folder> [drop]: each of the island's modelled things (PolarModels.Kinds) drawn alone from four sides, lit the engine's
+    // way (HotelPreview) -- on flat ground, and where the ground is `drop` units (1024) below its foot: over a slope's foot, or the sea -- with its points and polygons
+    public static int Models(string[] args)
+    {
+        var raw = File.ReadAllBytes(args[1]);
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[2]);
+        var drop = args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 1024;
+        for (var k = 0; k < PolarModels.Kinds.Length; k++)
+        {
+            var kind = PolarModels.Kinds[k];
+            foreach (var (name, site) in new[] { ("flat", PolarModels.Site.Flat), ("drop", new PolarModels.Site((_, _) => -drop, (_, _) => true, 7 + k)), ("other", new PolarModels.Site((_, _) => 0, (_, _) => false, 1234 + k)) })
+            {
+                var body = PolarModels.Make(kind, site).ToBody(new byte[96]);
+                var path = Path.Combine(args[2], $"kind{k}_{name}.png");
+                HotelPreview.Draw(body, palette, path, 0.16f);
+                Console.WriteLine($"{kind.Name} ({name}): {body.Vertices.Count} points, {body.Faces.Count} polygons, y {body.Vertices.Min(v => v.Y):0}..{body.Vertices.Max(v => v.Y):0} -> {path}");
+            }
+        }
+        return 0;
+    }
 }
