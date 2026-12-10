@@ -5021,6 +5021,15 @@ static S32 AskChoice_EscIndex(S32 nummess) {
 void GameAskChoice(S32 nummess) {
     S32 n;
 
+    // (a race with another player: no question asked, the answer Esc gives -- RACEMOD.CPP RaceMod_SharedRace)
+    {
+        extern S32 RaceMod_SharedRace(const char *what, S32 num);
+        if (RaceMod_SharedRace("question", nummess)) {
+            GameChoice = GameListChoice[AskChoice_EscIndex(nummess)];
+            return;
+        }
+    }
+
     // (headless with the dialogues skipped -- `skipmodals` -- and no answer queued: the one Esc takes; the menu itself waited
     // for a key no one would press, and the run hung -- the scripted playthrough, 2026-11-05)
     if (s_choice_next >= s_choice_count && DbgSkipModals) {

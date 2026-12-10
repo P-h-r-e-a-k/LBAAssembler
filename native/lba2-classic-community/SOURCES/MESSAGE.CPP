@@ -2485,6 +2485,14 @@ void Dial(S32 text, S32 drawscene) {
                 (int)text, (int)DemoSlide);
 #endif
 
+#ifndef LBA_EDITOR
+    /* (a race with another player stops for no line that waits for a key: RACEMOD.CPP RaceMod_SharedRace) */
+    {
+        extern S32 RaceMod_SharedRace(const char *what, S32 num);
+        if (!Dial_IsSayText(text) && RaceMod_SharedRace("line", text)) return;
+    }
+#endif
+
     /* Harness capture pre-arm.  Match the normal LM_MESSAGE caller
        (GERELIFE.CPP:1246-1257): NumObjDial set explicitly (otherwise the
        speaker's portrait/bubble follows whatever NumObjDial happened to be

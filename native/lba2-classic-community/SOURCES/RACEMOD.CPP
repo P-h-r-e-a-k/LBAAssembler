@@ -17617,6 +17617,8 @@ S32 RaceMod_NoCinema(void) {
     // (the win's pull-up watched, win_pull=: Twinsen out of his car, the story's words a cut scene -- its bars (the user, 2026-11-30, of
     // HAL's after the Emerald Moon race: "We should possibly also add black cut scene bars"; a race started in the car left them out)
     if (s_pullCam) return 0;
+    // (a race with another player: no film nor bars, in the car or out of it)
+    { extern S32 RaceMod_SharedRace(const char *what, S32 num); if (RaceMod_SharedRace(NULL, 0)) return 1; }
     return RaceMod_Active() && s_car.HasLine && (Comportement == C_BUGGY || s_startInCar) ? 1 : 0;
 }
 
@@ -30726,6 +30728,25 @@ void RaceMod_Island(S32 island) {
         Log_Warn("[racemod] win_pull: the race won before its pull-up -- variable %d at %d", s_winPullVar, s_winPullValue);
     }
     else if (!want) Log_Info("[racemod] island %d: no track -- the car alone", (int)island);
+}
+
+// A race two games share -- online, or two players at one PC -- stops for no one: a line that waits for a key, a thing found shown in its
+// box, a question, a picture or a film holds one player's game while the other's races on (seen in a test of the Desert online,
+// 2026-12-10: a car knocked off the road drove over one of the Dean's exam pages, and stood behind "You found one of the Dean's exam
+// pages" until a key was pressed). On foot as in the car -- a player out of his car is still in the race -- and whatever asks: a
+// scene's script, an Easter egg's, the race file's own lines. MESSAGE.CPP Dial, INVENT.CPP DoFoundObj, GAMEMENU.CPP GameAskChoice and
+// GERELIFE.CPP's pictures and films ask here first; a line said over its speaker's head holds no one and is said.
+S32 RaceMod_SharedRace(const char *what, S32 num) {
+    extern int RaceNet_Local(void);
+    extern S32 RaceGame_LocalGuest(void);
+    if (!RaceMod_Active() || !(s_online || RaceNet_Local() || RaceGame_LocalGuest())) return 0;
+    static int saidScene = -1, saidNum = -1;
+    static const char *saidWhat = NULL;
+    if (what && (saidScene != NumCube || saidNum != num || saidWhat != what)) {
+        saidScene = NumCube; saidNum = num; saidWhat = what;
+        Log_Info("[racemod] scene %d: %s %d left out (a race with another player: nothing stops it)", (int)NumCube, what, (int)num);
+    }
+    return 1;
 }
 
 // tired=: on Citadel Island, while the story's variable says so, anyone but Twinsen says the tired line instead of their own (GERELIFE.CPP,

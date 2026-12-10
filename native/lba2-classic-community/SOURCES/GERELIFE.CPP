@@ -2374,6 +2374,8 @@ HERCULE( HPrintf( "errno= %d: %s\n", errno, strerror(errno) ) ) ;
             //---------------------------------------------------------------------------
         case LM_PCX:
             num = *PtrPrg++;
+            // (a race with another player: no picture held on the screen -- RACEMOD.CPP RaceMod_SharedRace)
+            { extern S32 RaceMod_SharedRace(const char *what, S32 num); if (RaceMod_SharedRace("picture", num)) { PtrPrg++; break; } }
             EffectPcx((U8)num, (U8 *)Screen, *PtrPrg++, TRUE);
             break;
 
@@ -2382,6 +2384,7 @@ HERCULE( HPrintf( "errno= %d: %s\n", errno, strerror(errno) ) ) ;
             num = *PtrPrg++; // numpcx
             n = *PtrPrg++;   // effect
             obj = *PtrPrg++; // numobj
+            { extern S32 RaceMod_SharedRace(const char *what, S32 num); if (RaceMod_SharedRace("picture", num)) { PtrPrg += 2; break; } }
             if (ListObjet[obj].LifePoint > 0) {
                 NumObjDial = (U8)obj;
                 EffectPcxMess((U8)num, (U8 *)Screen, (U8)n, *(S16 *)PtrPrg);

@@ -1517,6 +1517,12 @@ void DoFoundObj(S32 numvar) {
                         "cinematic; under DemoSlide it auto-advances on a timer\n",
                 (int)numvar, (int)DemoSlide);
 
+    /* (a race with another player: the thing is his all the same, its box not shown -- RACEMOD.CPP RaceMod_SharedRace) */
+    {
+        extern S32 RaceMod_SharedRace(const char *what, S32 num);
+        if (RaceMod_SharedRace("found-object box", numvar)) return;
+    }
+
     S16 *ptr3do;
     T_OBJET *ptrobj;
     S32 x0, y0, x1, y1;
