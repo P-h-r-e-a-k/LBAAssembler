@@ -396,6 +396,7 @@ extern void AdjustDirObject(T_OBJET *ptrobj, S32 oldmove);       // GERELIFE.CPP
 #include <SYSTEM/TIMER.H>
 #include <SDL3/SDL.h>
 #include "NETRACE.H"
+#include "RACETX.H"
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -1846,105 +1847,9 @@ static double TurboFactor(S32 now) {
 // same order in all six -- and the English itself where there is no row. The count-down's GO! stays: its big letters are drawn by hand
 // (BigText), and it is said in every language's voice. Not here: the race menus (RACEGAME.CPP), the lines a race's file gives (a
 // gate's, a breakdown's), a ghost beaten's line, and the story's games in this file (boxing, poker, bowling, darts).
-#define RACE_TX_LANGS 6
-static const char *const s_tx[][RACE_TX_LANGS] = {
-    {"Gear R", "Vitesse R", "Gang R", "Marcha R", "Marcia R", "Marcha R"},
-    {"Gear %d/%d auto", "Vitesse %d/%d auto", "Gang %d/%d auto", "Marcha %d/%d auto", "Marcia %d/%d auto", "Marcha %d/%d auto"},
-    {"Gear %d/%d", "Vitesse %d/%d", "Gang %d/%d", "Marcha %d/%d", "Marcia %d/%d", "Marcha %d/%d"},
-    {"Slipstream", "Aspiration", "Windschatten", "Rebufo", "Scia", "Vácuo"},
-    {"Ghost lap  %s / %s", "Tour fantôme  %s / %s", "Geisterrunde  %s / %s", "Vuelta fantasma  %s / %s", "Giro fantasma  %s / %s", "Volta fantasma  %s / %s"},
-    {"%s ghost  %s", "Fantôme %s  %s", "Geist %s  %s", "Fantasma %s  %s", "Fantasma %s  %s", "Fantasma %s  %s"},
-    {"%s ghost", "Fantôme %s", "Geist %s", "Fantasma %s", "Fantasma %s", "Fantasma %s"},
-    {"Ghost", "Fantôme", "Geist", "Fantasma", "Fantasma", "Fantasma"},
-    {"Finished in %s", "Arrivée en %s", "Im Ziel nach %s", "Meta en %s", "Arrivo in %s", "Chegada em %s"},
-    {"Best run", "Meilleure course", "Bester Lauf", "Mejor carrera", "Miglior corsa", "Melhor corrida"},
-    {"Best lap", "Meilleur tour", "Beste Runde", "Mejor vuelta", "Miglior giro", "Melhor volta"},
-    {"Finished %d%s of %d", "Arrivé %d%s sur %d", "Im Ziel: %d%s von %d", "Llegada: %d%s de %d", "Arrivo: %d%s di %d", "Chegada: %d%s de %d"},
-    {"Drive to the start line", "Rejoins la ligne de départ", "Fahr zur Startlinie", "Ve a la línea de salida", "Vai alla linea di partenza", "Vá para a linha de largada"},
-    {"Qualifying lap  %s", "Qualification  %s", "Qualifikation  %s", "Clasificación  %s", "Qualifica  %s", "Qualificação  %s"},
-    {"Run %d/%d  %s", "Course %d/%d  %s", "Lauf %d/%d  %s", "Carrera %d/%d  %s", "Corsa %d/%d  %s", "Corrida %d/%d  %s"},
-    {"Run %d  %s", "Course %d  %s", "Lauf %d  %s", "Carrera %d  %s", "Corsa %d  %s", "Corrida %d  %s"},
-    {"Race  %s", "Course  %s", "Rennen  %s", "Carrera  %s", "Gara  %s", "Corrida  %s"},
-    {"Lap %d/%d  %s", "Tour %d/%d  %s", "Runde %d/%d  %s", "Vuelta %d/%d  %s", "Giro %d/%d  %s", "Volta %d/%d  %s"},
-    {"Lap %d  %s", "Tour %d  %s", "Runde %d  %s", "Vuelta %d  %s", "Giro %d  %s", "Volta %d  %s"},
-    {"Lap %d", "Tour %d", "Runde %d", "Vuelta %d", "Giro %d", "Volta %d"},
-    {"Best", "Record", "Bestzeit", "Mejor", "Migliore", "Melhor"},
-    {"To beat", "À battre", "Zu schlagen", "A batir", "Da battere", "A bater"},
-    {"Cross the start line", "Franchis la ligne de départ", "Überquere die Startlinie", "Cruza la línea de salida", "Supera la linea di partenza", "Cruze a linha de largada"},
-    {"Best time  %s", "Meilleur temps  %s", "Bestzeit  %s", "Mejor tiempo  %s", "Miglior tempo  %s", "Melhor tempo  %s"},
-    {"ahead", "d'avance", "vorn", "por delante", "avanti", "à frente"},
-    {"behind", "de retard", "zurück", "por detrás", "indietro", "atrás"},
-    {"Position %d%s of %d", "Position %d%s sur %d", "Platz %d%s von %d", "Posición %d%s de %d", "Posizione %d%s di %d", "Posição %d%s de %d"},
-    {"Waiting for the other players", "En attente des autres joueurs", "Warte auf die anderen Spieler", "Esperando a los otros jugadores", "In attesa degli altri giocatori", "Esperando os outros jogadores"},
-    {"Accelerate just before GO for a boost start", "Accélère juste avant le départ pour un départ turbo", "Gib kurz vor dem Start Gas für einen Turbostart", "Acelera justo antes de la salida para una salida turbo", "Accelera appena prima del via per una partenza turbo", "Acelere logo antes da largada para uma largada turbo"},
-    {"Final lap!", "Dernier tour !", "Letzte Runde!", "¡Última vuelta!", "Ultimo giro!", "Última volta!"},
-    {"Trick!", "Figure !", "Trick!", "¡Truco!", "Acrobazia!", "Acrobacia!"},
-    {"Mini-turbo!", "Mini-turbo !", "Mini-Turbo!", "¡Miniturbo!", "Mini turbo!", "Mini-turbo!"},
-    {"Super turbo!", "Super turbo !", "Super-Turbo!", "¡Superturbo!", "Super turbo!", "Super turbo!"},
-    {"Ultra turbo!", "Ultra turbo !", "Ultra-Turbo!", "¡Ultraturbo!", "Ultra turbo!", "Ultra turbo!"},
-    {"Slingshot!", "Aspiration !", "Windschatten!", "¡Rebufo!", "Effetto scia!", "Vácuo!"},
-    {"Boost start!", "Départ turbo !", "Turbostart!", "¡Salida turbo!", "Partenza turbo!", "Largada turbo!"},
-    {"Rocket start!", "Départ fusée !", "Raketenstart!", "¡Salida cohete!", "Partenza a razzo!", "Largada foguete!"},
-    {"Missed checkpoint %d", "Point de contrôle %d manqué", "Kontrollpunkt %d verpasst", "Control %d saltado", "Checkpoint %d mancato", "Checkpoint %d perdido"},
-    {"Missed checkpoint %d: back to it", "Point de contrôle %d manqué : retournes-y", "Kontrollpunkt %d verpasst: zurück dorthin", "Control %d saltado: vuelve a él", "Checkpoint %d mancato: torna indietro", "Checkpoint %d perdido: volte até ele"},
-    {"Missed checkpoint %d: the lap starts again", "Point de contrôle %d manqué : le tour recommence", "Kontrollpunkt %d verpasst: die Runde beginnt neu", "Control %d saltado: la vuelta empieza de nuevo", "Checkpoint %d mancato: il giro ricomincia", "Checkpoint %d perdido: a volta recomeça"},
-    {"Not all the way round: the lap starts again", "Tour incomplet : le tour recommence", "Runde unvollständig: die Runde beginnt neu", "Vuelta incompleta: la vuelta empieza de nuevo", "Giro incompleto: il giro ricomincia", "Volta incompleta: a volta recomeça"},
-    {"Missed checkpoint %d: no lap", "Point de contrôle %d manqué : tour non compté", "Kontrollpunkt %d verpasst: Runde zählt nicht", "Control %d saltado: la vuelta no cuenta", "Checkpoint %d mancato: il giro non conta", "Checkpoint %d perdido: a volta não conta"},
-    {"You beat %s's time!", "Temps de %s battu !", "Zeit von %s geschlagen!", "¡Tiempo de %s batido!", "Tempo di %s battuto!", "Tempo de %s batido!"},
-    {"%s's time not beaten", "Temps de %s non battu", "Zeit von %s nicht geschlagen", "Tiempo de %s no batido", "Tempo di %s non battuto", "Tempo de %s não batido"},
-    {"You beat %s!", "Tu as battu %s !", "Du hast %s geschlagen!", "¡Has vencido a %s!", "Hai battuto %s!", "Você venceu %s!"},
-    {"%s beat you", "%s t'a battu", "%s hat dich geschlagen", "%s te ha vencido", "%s ti ha battuto", "%s venceu você"},
-    {"You win!", "Victoire !", "Gewonnen!", "¡Has ganado!", "Hai vinto!", "Você venceu!"},
-    {"You finished %d%s", "Tu finis %d%s", "Du bist %d%s", "Has llegado %d%s", "Sei arrivato %d%s", "Você chegou em %d%s"},
-    {"Best lap %s  A new record!", "Meilleur tour %s  Nouveau record !", "Beste Runde %s  Neuer Rekord!", "Mejor vuelta %s  ¡Nuevo récord!", "Miglior giro %s  Nuovo record!", "Melhor volta %s  Novo recorde!"},
-    {"Best lap %s  %d%s best", "Meilleur tour %s  %d%s temps", "Beste Runde %s  %d%s beste Zeit", "Mejor vuelta %s  %d%s mejor tiempo", "Miglior giro %s  %d%s miglior tempo", "Melhor volta %s  %d%s melhor tempo"},
-    {"Best lap  %s", "Meilleur tour  %s", "Beste Runde  %s", "Mejor vuelta  %s", "Miglior giro  %s", "Melhor volta  %s"},
-    {"%s got there first", "%s est arrivé en premier", "%s war zuerst da", "%s ha llegado primero", "%s è arrivato per primo", "%s chegou primeiro"},
-    {"%s: your best run! Again from the start", "%s : ta meilleure course ! On repart du début", "%s: dein bester Lauf! Noch einmal von vorn", "%s: ¡tu mejor carrera! Otra vez desde la salida", "%s: la tua corsa migliore! Di nuovo dall'inizio", "%s: sua melhor corrida! De novo desde o início"},
-    {"%s: again from the start", "%s : on repart du début", "%s: noch einmal von vorn", "%s: otra vez desde la salida", "%s: di nuovo dall'inizio", "%s: de novo desde o início"},
-    {"Qualifying lap: over the start line!", "Qualification : franchis la ligne de départ !", "Qualifikation: über die Startlinie!", "Clasificación: ¡cruza la línea de salida!", "Qualifica: supera la linea di partenza!", "Qualificação: cruze a linha de largada!"},
-    {"Back on the road", "De retour sur la piste", "Zurück auf der Strecke", "De vuelta a la pista", "Di nuovo in pista", "De volta à pista"},
-    {"Hard landing", "Atterrissage brutal", "Harte Landung", "Aterrizaje duro", "Atterraggio duro", "Aterrissagem dura"},
-    {"Fell off the loop", "Tombé du looping", "Aus dem Looping gefallen", "Caída del looping", "Caduto dal giro della morte", "Você caiu do looping"},
-    {"%s unlocked!", "%s débloqué !", "%s freigeschaltet!", "¡%s desbloqueado!", "%s sbloccato!", "%s desbloqueado!"},
-    {"%d new cars unlocked!", "%d nouvelles voitures débloquées !", "%d neue Autos freigeschaltet!", "¡%d coches nuevos desbloqueados!", "%d nuove auto sbloccate!", "%d carros novos desbloqueados!"},
-    {"%s disqualified: you win!", "%s disqualifié : victoire !", "%s disqualifiziert: gewonnen!", "%s descalificado: ¡has ganado!", "%s squalificato: hai vinto!", "%s desclassificado: você venceu!"},
-    {"%s disqualified", "%s disqualifié", "%s disqualifiziert", "%s descalificado", "%s squalificato", "%s desclassificado"},
-    {"The winner", "Le vainqueur", "Der Sieger", "El ganador", "Il vincitore", "O vencedor"},
-    {"Camera: %s", "Caméra : %s", "Kamera: %s", "Cámara: %s", "Visuale: %s", "Câmera: %s"},
-    {"inside the car", "dans la voiture", "im Auto", "dentro del coche", "dentro l'auto", "dentro do carro"},
-    {"just behind", "juste derrière", "direkt dahinter", "justo detrás", "subito dietro", "logo atrás"},
-    {"further back", "plus loin", "weiter hinten", "más atrás", "più indietro", "mais atrás"},
-    {"On foot: Space by your car to drive, Ctrl to go back", "À pied : Espace près de ta voiture pour conduire, Ctrl pour y revenir", "Zu Fuß: Leertaste am Auto zum Fahren, Strg bringt dich zurück", "A pie: Espacio junto al coche para conducir, Ctrl para volver", "A piedi: Spazio accanto all'auto per guidare, Ctrl per tornare", "A pé: Espaço ao lado do carro para dirigir, Ctrl para voltar"},
-    {"Back to your car", "Retour à ta voiture", "Zurück zu deinem Auto", "De vuelta a tu coche", "Di nuovo alla tua auto", "De volta ao seu carro"},
-    {"Back in your car", "De retour dans ta voiture", "Zurück in deinem Auto", "De vuelta en tu coche", "Di nuovo nella tua auto", "De volta no seu carro"},
-    {"Out of the car: the lap session is over", "Hors de la voiture : la session est terminée", "Ausgestiegen: die Rundenzeiten sind beendet", "Fuera del coche: la sesión ha terminado", "Fuori dall'auto: la sessione è finita", "Fora do carro: a sessão terminou"},
-    {"Off the track: the lap session is over", "Hors piste : la session est terminée", "Von der Strecke: die Rundenzeiten sind beendet", "Fuera de la pista: la sesión ha terminado", "Fuori pista: la sessione è finita", "Fora da pista: a sessão terminou"},
-    {"You", "Toi", "Du", "Tú", "Tu", "Você"},
-    {"lap %d", "tour %d", "Runde %d", "vuelta %d", "giro %d", "volta %d"},
-    {"Winner!", "Gagné !", "Gewonnen!", "¡Premio!", "Hai vinto!", "Você venceu!"},
-    {"No luck", "Pas de chance", "Kein Glück", "Sin suerte", "Niente da fare", "Sem sorte"},
-    {"Super jackpot! A golden Gazogem!", "Super jackpot ! Un Gazogem doré !", "Super-Jackpot! Ein goldenes Gazogem!", "¡Superbote! ¡Un Gazogem dorado!", "Super jackpot! Un Gazogem d'oro!", "Super jackpot! Um Gazogem dourado!"},
-    {"Super jackpot!", "Super jackpot !", "Super-Jackpot!", "¡Superbote!", "Super jackpot!", "Super jackpot!"},
-    {"Black: no luck", "Noir : pas de chance", "Schwarz: kein Glück", "Negro: sin suerte", "Nero: niente da fare", "Preto: sem sorte"},
-};
-#define RACE_TX_ROWS ((int)(sizeof(s_tx) / sizeof(s_tx[0])))
-static int TxLanguage(void) {
-    extern S32 Language;
-    return Language >= 0 && Language < RACE_TX_LANGS ? (int)Language : 0;
-}
-static const char *Tx(const char *english) {
-    static char said[sizeof(s_tx) / sizeof(s_tx[0])][112];
-    static int lang = -1;
-    const int now = TxLanguage();
-    if (now != lang) {
-        for (int i = 0; i < RACE_TX_ROWS; i++) CopyUtf8ToCp850(said[i], sizeof(said[i]), s_tx[i][now] ? s_tx[i][now] : s_tx[i][0]);
-        lang = now;
-    }
-    if (!english) return "";
-    for (int i = 0; i < RACE_TX_ROWS; i++) if (!strcmp(english, s_tx[i][0])) return said[i];
-    return english;
-}
+// (RACETX.CPP has the table since 2026-12-10, for every screen: RACETX.TXT)
+static int TxLanguage(void) { return RaceTx_Language(); }
+static const char *Tx(const char *english) { return RaceTxCp(english); }
 // A place's ending after its number: 1st 2nd 3rd 4th; 1er 2e; 1. (German); 1º (Spanish, Italian, Portuguese: the font's code page 167).
 static const char *Ordinal(int n) {
     switch (TxLanguage()) {
@@ -1962,7 +1867,7 @@ static char s_funWord[32] = "";
 static S32 s_funWordUntil = 0;
 static void FunSay(const char *word) {
     if (!s_funWords) return;
-    snprintf(s_funWord, sizeof(s_funWord), "%s", Tx(word));
+    snprintf(s_funWord, sizeof(s_funWord), "%s", RaceTxCp_Line(word));
     s_funWordUntil = TimerRefHR + RACE_FUN_WORD_MS;
     Log_Info("[racemod] on the screen: %s", word);
 }
@@ -7013,7 +6918,7 @@ void RaceMod_UpdateGear(S32 speed) {
 }
 
 static void Message(const char *text) {
-    snprintf(s_message, sizeof(s_message), "%s", Tx(text));
+    snprintf(s_message, sizeof(s_message), "%s", RaceTxCp_Line(text));
     s_messageUntil = TimerRefHR + 2500;
 }
 
