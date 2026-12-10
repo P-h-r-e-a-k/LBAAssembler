@@ -356,6 +356,7 @@ internal static class Program
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
             "palswatch" => MiscPreview.Swatch(args),
+            "bodyprims" => MiscPreview.Prims(args),
             "farmpreview" => FarmCommand.Preview(args),
             "farminstall" => FarmCommand.Install(args),
             "ballroominstall" => BallroomCommand.Install(args),

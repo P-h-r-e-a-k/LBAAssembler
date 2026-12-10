@@ -43,5 +43,7 @@ internal static class SweepMiscBodies
         yield return ("lanelights", () => TempleRemodelProps.Props.First(p => p.Name == "a short row of lane lights").Build(prop));
         // the ninth portrait's cover in the Emperor's palace's dungeon (entity 16's body 97; pal=31)
         yield return ("cover", () => RaceTrackStory.CoverBody());
+        // the hair dryer salesman as he stands (his own entity's body 0)
+        yield return ("salesman", () => HairDryerSalesman.Modelled(prop));
     }
 }

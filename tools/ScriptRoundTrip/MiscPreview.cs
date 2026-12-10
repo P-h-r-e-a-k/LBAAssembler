@@ -63,6 +63,16 @@ internal static class MiscPreview
         return 0;
     }
 
+    // bodyprims <game folder> <BODY.HQR entry>: a body's lines and spheres, where each is as the body stands
+    public static int Prims(string[] args)
+    {
+        var body = Body.Read(HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(int.Parse(args[2])), 2, allowStatic: true);
+        var w = body.World();
+        foreach (var l in body.Lines) Console.WriteLine($"line {l.A} ({w[l.A].X:0}, {w[l.A].Y:0}, {w[l.A].Z:0}) - {l.B} ({w[l.B].X:0}, {w[l.B].Y:0}, {w[l.B].Z:0}) colour {l.Colour}");
+        foreach (var sp in body.Spheres) Console.WriteLine($"sphere at {sp.Point} ({w[sp.Point].X:0}, {w[sp.Point].Y:0}, {w[sp.Point].Z:0}) radius {sp.Radius} colour {sp.Colour}");
+        return 0;
+    }
+
     private static (byte R, byte G, byte B)[] Palette(string game, int entry)
     {
         var raw = IslandMapRenderer.LoadPaletteEntry(game, entry);

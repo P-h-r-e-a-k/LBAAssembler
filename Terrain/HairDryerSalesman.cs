@@ -16,7 +16,7 @@ namespace LBAAssembler.Terrain;
 //     walking, KnockGeneric his knock at a door).
 // A new entity at the entity table's end with these alone (none of another's), or the one this build gave him already, known by his body's
 // bytes. Without LBA1's files: -1, and the story's salesman is the cycle shop's owner instead (RaceTrackStory.HairDryer).
-internal static class HairDryerSalesman
+internal static partial class HairDryerSalesman
 {
     public const int Lba1Entity = 15, Lba1Body = 29;
     public const int Stand = 0, Walk = 1, Knock = 62, Reels = 6;
@@ -32,7 +32,10 @@ internal static class HairDryerSalesman
         var lba1Body = HqrArchive.Open(Path.Combine(lba1, "BODY.HQR")).Read(Lba1Body);
         var header = LbaBodyStudio.Body.Read(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(HeaderDonor), 2).Header;
         var colours = RaceTrackCharacterCars.Lba1ToLba2Colours(HqrArchive.Open(Path.Combine(lba1, "RESS.HQR")).Read(0), HqrArchive.Open(Path.Combine(game, "RESS.HQR")).Read(0));
-        return ToLba2(LbaBodyStudio.Body.Read(lba1Body, 1), header, colours);
+        // (2026-12-09: modelled on LBA1's bones -- HairDryerSalesman.Model -- while LBA1's body has the bones it was made on; else LBA1's
+        // own, converted)
+        var own = LbaBodyStudio.Body.Read(lba1Body, 1);
+        return SameRig(own) ? Modelled(header) : ToLba2(own, header, colours);
     }
 
     // An LBA1 body as an LBA2 one: its bones and points as they are, its faces lit (LBA1's lit types 7-10) or see-through (5, 6) or flat
