@@ -1852,6 +1852,18 @@ static void StartDefaults(void) {
     s_startOn = 1; s_startWindow = RACE_START_WINDOW; s_startUpAt = 0;
     for (int i = 0; i < 2; i++) { s_startLift[i] = s_startLift0[i]; s_startMs[i] = s_startMs0[i]; }
 }
+//
+// A jump's trick (jump_trick=<0|1> [lift %] [time %]): a jump was a ride -- the flight is the track's own, nothing to do in the air. Now
+// the handbrake's key tapped in the air (a jump's flight, a carried jump) is a trick: a ring of sparks round the car and "Trick!", and as
+// the car lands, a turbo. Once a jump; none for a landing that is a rescue.
+#define RACE_TRICK_LIFT 1.24
+#define RACE_TRICK_MS 1100
+#define RACE_TRICK_SPARKS 8
+static int s_trickOn = 1;
+static double s_trickLift = RACE_TRICK_LIFT;
+static S32 s_trickMs = RACE_TRICK_MS;
+static int s_airWas = 0, s_trickDone = 0, s_trickKeyWas = 0;
+static S32 s_airFrom = 0;
 static void DriftDefaults(void) {
     s_driftOn = 1; s_driftCharge = 0; s_driftLevel = 0;
     for (int i = 0; i < 3; i++) { s_driftLift[i] = s_driftLift0[i]; s_driftMs[i] = s_driftMs0[i]; s_driftAt[i] = s_driftAt0[i]; }
@@ -5590,6 +5602,15 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "rail_held")) s_railHeld = atoi(v) != 0;
         else if (!strcmp(key, "fun_words")) s_funWords = atoi(v) != 0;
+        else if (!strcmp(key, "jump_trick")) {
+            // (jump_trick=<on 0|1> [lift %] [time %]: the handbrake's key tapped in a jump's flight -- TrickFrame)
+            int on = 1; double lift = 100, time = 100;
+            sscanf(v, "%d %lf %lf", &on, &lift, &time);
+            s_trickOn = on != 0;
+            s_trickLift = 1 + (RACE_TRICK_LIFT - 1) * (lift < 0 ? 0 : lift > 300 ? 3 : lift / 100);
+            s_trickMs = (S32)(RACE_TRICK_MS * (time < 10 ? 0.1 : time > 500 ? 5 : time / 100));
+            Log_Info("[racemod] jump_trick: %s -- landed, the top speed x%.2f for %d ms", s_trickOn ? "on" : "off", s_trickLift, (int)s_trickMs);
+        }
         else if (!strcmp(key, "start_boost")) {
             // (start_boost=<on 0|1> [lift %] [time %] [window ms]: the accelerator pressed just before GO -- StartBoost)
             int on = 1; double lift = 100, time = 100; int window = RACE_START_WINDOW;
@@ -16680,8 +16701,35 @@ static void DriftRelease(S32 now, S32 *speed) {
     s_driftCharge = 0; s_driftLevel = 0;
 }
 
+// Every frame: a jump's trick -- the handbrake's key tapped in the air, paid as the car lands (the test pilot does one on every jump from
+// 88 % of the line's speed, a moment after take-off).
+static void TrickFrame(S32 now, int driving) {
+    const int air = driving && CubeMode == CUBE_EXTERIEUR && (s_flying >= 0 || s_arcOn >= 0);
+    const int key = driving && Bindings_CarHeld(CAR_SLOT_HANDBRAKE);
+    if (air && !s_airWas) { s_trickDone = 0; s_airFrom = now; }
+    if (air && s_trickOn && !s_trickDone && !s_ghostWatch && ((key && !s_trickKeyWas) || (s_auto && s_autoPace >= 88 && now - s_airFrom >= 200))) {
+        s_trickDone = 1;
+        FunSay("Trick!");
+        const T_OBJET *hero = &ListObjet[NUM_PERSO];
+        for (int i = 0; i < RACE_TRICK_SPARKS; i++) {
+            const double a = 2 * RACE_PI * i / RACE_TRICK_SPARKS;
+            InitExtraAnimSprite(255, (S32)(hero->Obj.X + sin(a) * 620), hero->Obj.Y + 320, (S32)(hero->Obj.Z + cos(a) * 620), s_driftSprite[i & 1], s_driftSprite[i & 1],
+                                320, RACE_DRIFT_SPARK_SCALE, 1, 0);
+        }
+        Log_Info("[racemod] jump trick: done %d ms into the flight", (int)(now - s_airFrom));
+    }
+    if (!air && s_airWas && s_trickDone) {
+        s_trickDone = 0;
+        // (a landing that is one: on its wheels and moving, not put back on the road)
+        if (driving && ListBuggy[0].Speed > 0 && !s_rescue && now >= s_skidUntil) Turbo(now, s_trickLift, s_trickMs, "jump trick: landed", NULL, NULL);
+        else Log_Info("[racemod] jump trick: no landing to pay it");
+    }
+    s_airWas = air; s_trickKeyWas = key;
+}
+
 // Every frame: a turbo's flames from the back of the car while it lasts.
 static void FunFrame(S32 now, int driving) {
+    TrickFrame(now, driving);
     if (!driving || CubeMode != CUBE_EXTERIEUR || now >= s_turboUntil || now - s_turboFlame < RACE_TURBO_FLAME_MS) return;
     s_turboFlame = now;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -30064,7 +30112,7 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
-    DriftDefaults(); StartDefaults(); s_funWords = 1; s_turboUntil = 0; s_turboLift = 1;
+    DriftDefaults(); StartDefaults(); s_funWords = 1; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
     s_nbVents = s_nbDrips = 0; memset(s_puffEnd, 0, sizeof(s_puffEnd));
