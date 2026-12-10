@@ -21501,7 +21501,8 @@ static void NetItem(const T_RACENET_EVENT *e, S32 now) {
         Strike(now, &me, 1);
         const S32 ms = ShrinkMs(BackShare(-1));
         if (now < s_protectUntil) Log_Info("[racemod] %s's lightning strikes Twinsen's car: the protection spell holds", e->Name);
-        else { s_shrunkUntil = now + ms; Log_Info("[racemod] Twinsen's car struck and shrunk by %s's lightning for %.1f s", e->Name, ms / 1000.0); }
+        else if (ShrinkSpared(now)) Log_Info("[racemod] %s's lightning strikes Twinsen's car: shrunk too lately, it stays as it is", e->Name);
+        else { s_shrunkEnd = s_shrunkUntil = now + ms; Log_Info("[racemod] Twinsen's car struck and shrunk by %s's lightning for %.1f s", e->Name, ms / 1000.0); }
     }
     Log_Info("[racemod] online: %s uses %s", e->Name, pu >= 0 && pu < PU_COUNT ? s_puName[pu] : "?");
 }
