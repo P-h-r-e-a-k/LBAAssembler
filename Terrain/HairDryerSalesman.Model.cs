@@ -92,8 +92,9 @@ internal static partial class HairDryerSalesman
             var b = Ring(2, new Vector3(0, 814, 0), 147, 102, 10, Suit);
             Wrap(a, b, Suit, new Vector3(0, 776, 0));
         }
-        // ---- the chest (bone 10): the jacket up to its collar, the neck, the shoulders
-        (float Y, float Rx, float Rz)[] chest = { (796, 150, 104), (900, 162, 108), (1000, 172, 106), (1062, 170, 92), (1100, 118, 76), (1128, 56, 54) };
+        // ---- the chest (bone 10): the jacket up to its collar, the neck, the shoulders (the jacket's own shoulder line out over the arms'
+        // heads and sloping up to the collar: in the game a chest that narrowed under them left the balls standing beside it like a doll's joints)
+        (float Y, float Rx, float Rz)[] chest = { (796, 150, 104), (900, 162, 108), (1000, 178, 106), (1052, 206, 98), (1084, 198, 90), (1108, 120, 76), (1128, 56, 54) };
         {
             var rings = chest.Select(c => Ring(10, new Vector3(0, c.Y, 0), c.Rx, c.Rz, 10, Suit)).ToArray();
             for (var k = 0; k + 1 < rings.Length; k++) Wrap(rings[k], rings[k + 1], Suit, new Vector3(0, (chest[k].Y + chest[k + 1].Y) / 2, 0));
@@ -104,7 +105,7 @@ internal static partial class HairDryerSalesman
             var n0 = Ring(10, new Vector3(0, 1140, 0), 37, 37, 6, Skin);
             var n1 = Ring(10, new Vector3(0, 1192, 0), 35, 35, 6, Skin);
             Wrap(n0, n1, Skin, new Vector3(0, 1165, 0));
-            foreach (var s in new[] { -1f, 1f }) EggKit.Orb(m, 10, new Vector3(s * 198, 1034, 0), 47, Suit, 6, 4);
+            foreach (var s in new[] { -1f, 1f }) EggKit.Orb(m, 10, new Vector3(s * 198, 1034, 0), 42, Suit, 6, 4);
         }
         // (the jacket's front where the shirt, the tie and the lapels lie on it: how far forward at x and y, and `proud` of it)
         Vector3 Front(float x, float y, float proud)
@@ -199,7 +200,10 @@ internal static partial class HairDryerSalesman
             // eyes under brows, a mouth
             foreach (var s in new[] { -1f, 1f })
             {
-                Face(17, Dark, Z + X * s * 0.4f, On(s * 19, 1259, 3), On(s * 46, 1259, 3), On(s * 46, 1272, 3), On(s * 19, 1272, 3));
+                // (an eye: its white either side of a dark pupil, three strips side by side -- nothing lies on another to be sorted wrongly;
+                // one dark bar from corner to corner read as dark glasses)
+                foreach (var (x0, x1, f) in new[] { (18f, 27f, Shirt), (27f, 38f, Dark), (38f, 46f, Shirt) })
+                    Face(17, f, Z + X * s * 0.4f, On(s * x0, 1258, 3), On(s * x1, 1258, 3), On(s * x1, 1271, 3), On(s * x0, 1271, 3));
                 Face(17, Hair, Z + X * s * 0.4f, On(s * 14, 1281, 4), On(s * 50, 1278, 4), On(s * 50, 1287, 4), On(s * 14, 1291, 4));
                 Face(17, Mouth, Z + X * s * 0.2f, On(0, 1203, 3), On(s * 22, 1206, 3), On(s * 22, 1212, 3), On(0, 1210, 3));
             }
