@@ -337,6 +337,7 @@
  */
 #include <errno.h>
 #include <string.h>
+#include <time.h>
 #include "C_EXTERN.H"
 #include "COMMON.H"
 #include "AMBIANCE.H"
@@ -20586,6 +20587,18 @@ static void CarTraceLine(void) {
              (int)hero->Obj.Y, wz, (int)ListBuggy[0].Alpha, (int)ListBuggy[0].Gamma, (int)ListBuggy[0].Speed, (hero->WorkFlags & FALLING) ? 1 : 0,
              (int)f, seg, lat, (int)CalculAltitudeTerrain(hero->Obj.X, hero->Obj.Z, 0), (int)BuggyPitchProbe[0], (int)BuggyPitchProbe[1],
              (int)BuggyPitchProbe[2], (int)(hero->Obj.Beta & 4095));
+    // (online: this car's state and each other player's car as this game draws it, against the PC's clock -- two games at one PC
+    // compared line for line: a spin, a shrinking, a boost seen the same on both)
+    if (s_online) {
+        struct timespec ts;
+        timespec_get(&ts, TIME_UTC);
+        const unsigned wall = (unsigned)((ts.tv_sec % 100000) * 1000 + ts.tv_nsec / 1000000);
+        Log_Info("[nettrace] wall %u own x %.0f z %.0f beta %d body %d speed %d", wall, wx, wz, (int)(hero->Obj.Beta & 4095), (int)hero->Obj.Body.Num, (int)ListBuggy[0].Speed);
+        for (int i = 0; i < RaceNet_Others() && i < RACENET_MAX_OTHERS; i++) {
+            T_RACENET_CAR c;
+            if (RaceNet_CarOf(i, &c)) Log_Info("[nettrace] wall %u other %d x %d z %d beta %d body %d speed %d", wall, i, (int)c.X, (int)c.Z, (int)(c.Beta & 4095), (int)c.Body, (int)c.Speed);
+        }
+    }
 }
 
 // The race camera's view changed (camera=: s_camView) -- by V, or a pad's Back, during a race (RaceCameraKey), or the console's raceview
