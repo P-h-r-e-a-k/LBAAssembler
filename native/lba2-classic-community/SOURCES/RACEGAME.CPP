@@ -4495,7 +4495,7 @@ static int TracksPage(int shared) {
                 if (sp == -4) snprintf(line, sizeof(line), "Build in the folder's new tracks");
                 else if (sp == -5) snprintf(line, sizeof(line), "Open the shared tracks folder");
                 else if (sp < 0) snprintf(line, sizeof(line), "Add or remove tracks...");
-                else snprintf(line, sizeof(line), "%d. %s", k + 1, s_sp[sp].Name);
+                else snprintf(line, sizeof(line), "%d. %s", k + 1, T(s_sp[sp].Name));
                 Label(text, line);
                 TextAt(lx0 + 12, y, text, k == at ? RG_ORANGE : LBAWHITE);
             }
@@ -4879,7 +4879,7 @@ static void GridViewChanged(int car, int *sel, int *pages, const char *find, int
 static int GridFilter(const char *find, int stat) {
     int view[RG_MAX_GRID], n = 0;
     for (int i = 0; i < s_nbGrid; i++) {
-        if (!NameHas(s_grid[i].Name, find) || (stat && s_grid[i].Stars[stat - 1] < RG_FILTER_STARS)) continue;
+        if ((!NameHas(s_grid[i].Name, find) && !NameHas(RaceTx_Line(s_grid[i].Name), find)) || (stat && s_grid[i].Stars[stat - 1] < RG_FILTER_STARS)) continue;
         // (the strongest first; cars as strong in the grid's order)
         int at = n++;
         for (; stat && at > 0 && s_grid[view[at - 1]].Stars[stat - 1] < s_grid[i].Stars[stat - 1]; at--) view[at] = view[at - 1];
@@ -5624,9 +5624,9 @@ static void CelebratePage(int car) {
     int salvo = 3, done = 0, frames = 0;
     S32 cx = UI_CENTER_X, oy = UI_VCENTER_OFS;
     char won[160], line1[160], line2[160];
-    snprintf(won, sizeof(won), T("You won the %s race!"), s_raceSp >= 0 && s_raceSp < s_nbSp ? s_sp[s_raceSp].Name : "");
+    snprintf(won, sizeof(won), T("You won the %s race!"), s_raceSp >= 0 && s_raceSp < s_nbSp ? T(s_sp[s_raceSp].Name) : "");
     if (s_raceSp < 0 || s_raceSp >= s_nbSp) snprintf(won, sizeof(won), "You won the race!");
-    snprintf(line1, sizeof(line1), T("%s is unlocked"), c->Name);
+    snprintf(line1, sizeof(line1), T("%s is unlocked"), T(c->Name));
     snprintf(line2, sizeof(line2), c->TrialOnly ? T("for your time trials!") : T("for your races!"));
     Log_Info("[racegame] congratulations: %s (%s %s), fireworks for %.1f s%s", won, line1, line2, length / 1000.0,
              sound == 0xFFFFFFFF ? ", no sound" : "");
@@ -6407,9 +6407,9 @@ static int LobbyPage(void) {
         int stageLeft = 0, stageTrack = -1;
         const int stage = rounds ? RaceNet_Stage(&stageLeft, &stageTrack) : RACENET_STAGE_LOBBY;
         char stageLine[128] = "";
-        if (stage == RACENET_STAGE_CARS) snprintf(stageLine, sizeof(stageLine), T("Next: %s"), stageTrack >= 0 && stageTrack < s_nbSp ? s_sp[stageTrack].Name : "?");
+        if (stage == RACENET_STAGE_CARS) snprintf(stageLine, sizeof(stageLine), T("Next: %s"), stageTrack >= 0 && stageTrack < s_nbSp ? T(s_sp[stageTrack].Name) : "?");
         else if (stage == RACENET_STAGE_QUALIFYING) snprintf(stageLine, sizeof(stageLine), "Qualifying: waiting for the others");
-        else if (stage == RACENET_STAGE_GRID) snprintf(stageLine, sizeof(stageLine), T("The grid: %s"), stageTrack >= 0 && stageTrack < s_nbSp ? s_sp[stageTrack].Name : "?");
+        else if (stage == RACENET_STAGE_GRID) snprintf(stageLine, sizeof(stageLine), T("The grid: %s"), stageTrack >= 0 && stageTrack < s_nbSp ? T(s_sp[stageTrack].Name) : "?");
         Text(cx, y0 + 14, stageLine[0] ? stageLine : local || s_localGuest > 0 ? "Two players" : host ? "Hosting an online race" : connected ? "In an online race" : "Joining ...", RG_ORANGE);
         S32 y = y0 + 52;
         const char *ipv6 = host ? RaceNet_Ipv6() : "";

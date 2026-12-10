@@ -1096,7 +1096,7 @@ static T_BOWL_ANIM s_ba[2];
 #define HAL_MAX 24
 #define HAL_SHOW_MS 9000
 static int s_halN = 0, s_halLoaded = 0, s_halNext = 0, s_halMendVar = -1, s_halMendValue = 0;
-static char s_halIsland[HAL_MAX][16], s_halAch[HAL_MAX][16], s_halWords[HAL_MAX][200], s_halSay[220];
+static char s_halIsland[HAL_MAX][16], s_halAch[HAL_MAX][16], s_halWords[HAL_MAX][200], s_halSay[320];
 static S32 s_halUsedAt = 0, s_halUntil = 0;
 // The alley's fruit machines (BOWLMAP.TXT fruit x z; the user, 2026-11-15: "You've added fruit machines, but they're lacking wheels, and
 // don't respond when Twinsen attempts to interact with them"): Action by one, a coin of the planet's in, three reels spun on the screen
@@ -6713,7 +6713,7 @@ static void Load(const char *path, int carOnly = 0) {
             else if (!strcmp(rest, "top")) o->Top = atoi(v);
             else if (!strcmp(rest, "grip")) o->Grip = atoi(v);
             else if (!strcmp(rest, "catchup")) o->Catchup = atoi(v);
-            else if (!strcmp(rest, "name")) snprintf(o->Name, sizeof(o->Name), "%s", v);
+            else if (!strcmp(rest, "name")) snprintf(o->Name, sizeof(o->Name), "%s", RaceTxCp_Line(v));  // (in the game's language where the table has the name: every line that names the car has it from here)
             else if (!strcmp(rest, "when")) {
                 int var, least, below = 0;
                 if (sscanf(v, "%d %d %d", &var, &least, &below) >= 2 && var >= 0 && var < MAX_VARS_GAME) { o->WhenVar = var; o->WhenLeast = least; o->WhenBelow = below; }
@@ -6806,7 +6806,7 @@ static void Load(const char *path, int carOnly = 0) {
             o->Pace = (int)floor(mid + (drawn - mid) * RACE_PACK_SKILL + 0.5);
         }
         if (o->Pace < 10) o->Pace = 10;
-        if (!o->Name[0]) snprintf(o->Name, sizeof(o->Name), "Opponent %d", n + 1);
+        if (!o->Name[0]) snprintf(o->Name, sizeof(o->Name), Tx("Opponent %d"), n + 1);
         if (o->Count && o->PaceHi > 0) Log_Info("[racemod] %s: skill %d%% (drawn from %d-%d%%, nearer the middle for the pack)", o->Name, o->Pace, o->PaceLo, o->PaceHi);
         OpponentLoops(o);
         if (!o->Count) continue;
@@ -24923,8 +24923,8 @@ static void HalCall(S32 now) {
                 if (strcmp(s_halAch[i], "-") && RaceGame_Achieved(s_halAch[i])) continue;
                 pick = i;
             }
-        if (pick >= 0) { s_halNext = pick + 1; snprintf(s_halSay, sizeof(s_halSay), "%s", s_halWords[pick]); }
-        else snprintf(s_halSay, sizeof(s_halSay), "HAL here. My sensors find nothing hidden on this island that you haven't found already. HAL!!");
+        if (pick >= 0) { s_halNext = pick + 1; snprintf(s_halSay, sizeof(s_halSay), "%s", RaceTxCp_Line(s_halWords[pick])); }
+        else snprintf(s_halSay, sizeof(s_halSay), "%s", Tx("HAL here. My sensors find nothing hidden on this island that you haven't found already. HAL!!"));
     }
     s_halUntil = now + HAL_SHOW_MS;
     HQ_MixSample(575, 0x1000, 0, 1, 64, 127);
