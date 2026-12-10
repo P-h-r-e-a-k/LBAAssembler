@@ -586,7 +586,9 @@ internal static partial class CitadelProps
         // sloping sides. Nothing over LiftTop: the lift stands Twinsen there)
         var m = new CarMesh("the moon's lift", new[] { -1 });
         const float H = LiftSize / 2f, R = 36, Y = LiftTop, Sunk = 5;
-        Finish plate = new(MoonPlate - 2, 0.9f), tread = new(MoonRib, 0.6f), treadTop = new(MoonRib + 1, 0.7f), rim = new(MoonRim + 1, 0.8f), rimTop = new(MoonRim + 3, 0.85f);
+        // (the plate a mid steel and its treads dark rubber: at MoonPlate - 2 lit by 0.9 the plate's top, which takes the light whole, came
+        // out near white under the club's lift -- a white sheet with stripes beside the club's dark carpet, seen in the game 2026-12-10)
+        Finish plate = new(MoonPlate - 4, 0.6f), tread = new(MoonRib, 0.35f), treadTop = new(MoonRib + 1, 0.35f), rim = new(MoonRim + 1, 0.8f), rimTop = new(MoonRim + 3, 0.85f);
         // the frame: its section -- (how far in from the plate's edge, how high) -- round the four sides, each band a face of its own
         (float In, float Y)[] section = { (0, 0), (0, Y - 12), (10, Y), (R - 7, Y), (R, Y - Sunk) };
         var corners = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) };
