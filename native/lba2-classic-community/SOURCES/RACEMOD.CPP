@@ -572,6 +572,7 @@ typedef struct {
     int PaceLo, PaceHi;                    // its skill drawn between these when the track loads (opponent_pace=<lo> <hi>; 0: Pace as given)
     S32 BoostUntil, HitUntil;              // a power-up's boost, and a penguin's blast that stopped it, until when
     S32 TakeAt;                            // when it last took a mushroom's power-up (one a row)
+    S32 RowAt;                             // when it was last over a mushroom's place, there or taken (row_share=: one draw a row)
     S32 JetUntil; double JetFactor;        // a jet-pack: its pace times JetFactor until then
     S32 ShoveStart, ShoveUntil;            // pushed aside by Twinsen's super jet-pack: since when, until when ...
     double ShoveX, ShoveZ;                 // ... and which way (world, a unit long)
@@ -625,6 +626,13 @@ static const double s_backLevels[3] = {0.12, 0.18, 0.24};   // easy, medium (and
 static double s_backPush = -1, s_backFrom = RACE_BACK_FROM, s_backFull = RACE_BACK_FULL;   // (-1: the level's)
 static double BackPush(const T_RACE_OPPONENT *o, double me);
 static int PackTakes(int n, double back);
+static int PackLevel(void);
+// (row_share=<percent>: an opponent over the place of a mushroom a car in front has taken draws an item all the same, this often -- the
+// race's fun, 2026-12-10. A row is three mushrooms and each grows back after 15 s: with seven cars through it in four seconds the first
+// took them and the rest found the row bare -- measured on the Desert Island, Twinsen took 20 items in a race and the seven others 5
+// between them, so nothing much was ever thrown. 0: only from a mushroom that is there, as before)
+static const double s_rowLevels[3] = {0.4, 0.65, 0.9};      // easy, medium (and a race with no level), hard
+static double s_rowShare = -1;              // (-1: the level's)
 #define RACE_RUNAWAY_S 5.0                  // Twinsen this many seconds clear of every car: the opponents gang up on him (TwinsenLead) ...
 #define RACE_RUNAWAY_BOOST 4.0              // ... their attacks on him this many times as likely
 static double TwinsenLead(void);
@@ -5636,6 +5644,11 @@ static void Load(const char *path, int carOnly = 0) {
             const double share = atof(v) / 100;
             s_shrunkPace = share < 0.3 ? 0.3 : share > 1 ? 1 : share;
             Log_Info("[racemod] shrunk_pace: a shrunk car at %.0f %% of its speed", s_shrunkPace * 100);
+        }
+        else if (!strcmp(key, "row_share")) {
+            const double share = atof(v) / 100;
+            s_rowShare = share < 0 ? 0 : share > 1 ? 1 : share;
+            Log_Info("[racemod] row_share: an opponent draws an item at a mushroom already taken %.0f %% of the time", s_rowShare * 100);
         }
         else if (!strcmp(key, "slingshot")) {
             // (slingshot=<on 0|1> [lift %] [time %] [ms to charge]: the slipstream held pays a turbo -- DraftWake)
@@ -13552,10 +13565,19 @@ static void OpponentMushrooms(int n, T_OBJET *car) {
     for (int i = 0; i < s_nbMush; i++) {
         T_RACE_MUSHROOM *m = &s_mush[i];
         const int a = MushroomActor(m);
-        if (a < 0 || m->Back || !Near(car, ListObjet[a].Obj.X, m->Y, ListObjet[a].Obj.Z, RACE_MUSHROOM_REACH)) continue;
-        m->Back = now + RACE_MUSHROOM_BACK;
-        // (one from a row: the others it passes give way, empty)
-        if (now - o->TakeAt < RACE_ROW_MS) continue;
+        if (a < 0 || !Near(car, ListObjet[a].Obj.X, m->Y, ListObjet[a].Obj.Z, RACE_MUSHROOM_REACH)) continue;
+        if (m->Back) {
+            // (taken by a car in front and not grown back: a draw all the same, row_share= of the time -- decided once a row)
+            const int fresh = now - o->RowAt >= RACE_ROW_MS;
+            o->RowAt = now;
+            if (!fresh || now - o->TakeAt < RACE_ROW_MS) continue;
+            if (RaceRandom() >= (s_rowShare >= 0 ? s_rowShare : s_rowLevels[PackLevel()])) continue;
+        } else {
+            m->Back = now + RACE_MUSHROOM_BACK;
+            o->RowAt = now;
+            // (one from a row: the others it passes give way, empty)
+            if (now - o->TakeAt < RACE_ROW_MS) continue;
+        }
         o->TakeAt = now;
         // (the race's level: an item from only so many of the rows, none while it holds one -- and an attack held until it would hit
         // Twinsen, OpponentAims)
@@ -30221,7 +30243,7 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
-    DriftDefaults(); StartDefaults(); s_funWords = 1; s_shrunkPace = RACE_SHRUNK;
+    DriftDefaults(); StartDefaults(); s_funWords = 1; s_rowShare = -1; s_shrunkPace = RACE_SHRUNK;
     s_backPush = -1; s_backFrom = RACE_BACK_FROM; s_backFull = RACE_BACK_FULL;
     s_slingOn = 1; s_slingLift = RACE_SLING_LIFT; s_slingMs = RACE_SLING_MS; s_slingAt = RACE_SLING_CHARGE; s_slingCharge = 0; s_slingRest = 0; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
