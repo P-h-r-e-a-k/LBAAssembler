@@ -120,42 +120,36 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The poker table: round, green baize in a dark wooden rim on a thick post and a cross foot; the pot's chips in the middle, a hand of cards
-    // face down before each of four places, a bottle -- its top TableTop up, Radius round
+    // The poker table: round, its top TableTop up and TableRadius round as it was -- green baize inside a padded leather rail, turned
+    // round (its inner side, its rounded top, its outer side), a wooden apron under the rail, on a turned pedestal with a bell foot;
+    // the pot's stacks of chips in the middle, a hand of cards before each of four places with one turned up and a stack of chips by
+    // it, a bottle and two glasses of whisky
     // (bigger since 2026-11-16 -- the user: "The poker table looks too small against the other tables and with the three large NPCs sat at it")
     public const int TableTop = 600, TableRadius = 780;
     public static Body BuildPokerTable(byte[] header)
     {
-        var m = new CarMesh("the poker table", new[] { -1 });
-        m.Light = 0.45f;
-        const int Felt = 8 * 16 + 3, Rim = 1 * 16 + 3, Foot = 1 * 16 + 1, CardBack = 4 * 16 + 4, CardFace = 2 * 16 + 12, Chip = 4 * 16 + 6, ChipW = 3 * 16 + 12, ChipG = 6 * 16 + 9;
+        var m = new CarMesh("the poker table", new[] { -1 }) { Limit = 1100 };
         const int N = 20;
-        // (the top: the felt, the rim round it a little higher, the rim's edge down)
-        // (fans of triangles about the middle: no face of more than a few points)
-        var felt = m.Loop(0, new Vector3(0, TableTop, 0), new Vector3(TableRadius - 60, 0, 0), new Vector3(0, 0, TableRadius - 60), N);
+        Finish felt = new(8 * 16 + 4, 0.7f), leather = new(5 * 16 + 0, 0.75f), cardBack = AlleyRedF, cardFace = AlleyCreamF;
+        // (the felt: a fan of triangles about the middle -- no face of more than a few points, and each far triangle drawn before
+        // what stands on it)
+        m.Light = felt.Light;
+        var rim = m.Loop(0, new Vector3(0, TableTop, 0), new Vector3(TableRadius - 80, 0, 0), new Vector3(0, 0, TableRadius - 80), N);
         var mid = m.P(0, new Vector3(0, TableTop, 0));
-        for (var i = 0; i < N; i++) m.Up(new[] { mid, felt[i], felt[(i + 1) % N] }, Felt);
-        var rimIn = m.Loop(0, new Vector3(0, TableTop + 14, 0), new Vector3(TableRadius - 60, 0, 0), new Vector3(0, 0, TableRadius - 60), N);
-        var rimOut = m.Loop(0, new Vector3(0, TableTop + 14, 0), new Vector3(TableRadius, 0, 0), new Vector3(0, 0, TableRadius), N);
-        var rimLow = m.Loop(0, new Vector3(0, TableTop - 60, 0), new Vector3(TableRadius, 0, 0), new Vector3(0, 0, TableRadius), N);
-        for (var i = 0; i < N; i++)
-        {
-            var j = (i + 1) % N;
-            m.Up(new[] { rimIn[i], rimIn[j], rimOut[j], rimOut[i] }, Rim);
-            m.Out(new[] { rimOut[i], rimOut[j], rimLow[j], rimLow[i] }, Rim, new Vector3(0, TableTop, 0));
-            m.In(new[] { rimIn[i], rimIn[j], felt[j], felt[i] }, Rim, new Vector3(0, TableTop, 0));
-        }
-        var low = m.P(0, new Vector3(0, TableTop - 60, 0));
-        for (var i = 0; i < N; i++) m.Out(new[] { low, rimLow[i], rimLow[(i + 1) % N] }, Foot, new Vector3(0, TableTop + 200, 0));
-        // (the post and the foot -- the post only as high as the camera can see of it under the rim: from the room's camera everything of it
-        // over about 100 up lies behind the felt, and as a box up to the table's underside its front, sorted by its middle as nearer than the
-        // felt's far side, was drawn over the felt -- a brown slab standing on the green, found 2026-11-18)
-        m.Box(0, new Vector3(0, 100, 0), new Vector3(180, 200, 180), Foot);
-        m.Box(0, new Vector3(0, 30, 0), new Vector3(900, 60, 140), Foot);
-        m.Box(0, new Vector3(0, 30, 0), new Vector3(140, 60, 900), Foot);
-        // (the pot: stacks of chips, red, white and gold)
-        foreach (var (x, z, h, c) in new[] { (-40, 20, 70, Chip), (30, -30, 50, ChipW), (60, 50, 90, ChipG), (-20, -70, 40, Chip), (-80, -20, 60, ChipG) })
-            m.Box(0, new Vector3(x, TableTop + h / 2, z), new Vector3(56, h, 56), c, top: c + 1);
+        for (var i = 0; i < N; i++) m.Up(new[] { mid, rim[i], rim[(i + 1) % N] }, felt.Colour);
+        // the rail and the apron under it
+        AlleyLathe(m, Vector3.Zero, AY, AX, AZ, new[] { (TableRadius + 0f, TableTop - 14f), (TableRadius + 0f, TableTop + 24f), (TableRadius - 24f, TableTop + 42f), (TableRadius - 56f, TableTop + 42f), (TableRadius - 76f, TableTop + 28f), (TableRadius - 80f, TableTop + 0f) },
+            N, (_, _) => leather);
+        AlleyLathe(m, Vector3.Zero, AY, AX, AZ, new[] { (TableRadius - 30f, TableTop - 84f), (TableRadius - 12f, TableTop - 72f), (TableRadius - 12f, TableTop - 14f) }, N, (band, _) => band == 1 ? AlleyOakF : AlleyOakDarkF);
+        // (the pedestal -- only as high as the camera can see of it under the table: from the room's camera everything of it over
+        // about 150 up lies behind the felt, and as a box up to the table's underside its front, sorted by its middle as nearer than
+        // the felt's far side, was drawn over the felt -- a brown slab standing on the green, found 2026-11-18)
+        AlleyLathe(m, Vector3.Zero, AY, AX, AZ, new[] { (300f, 0f), (312f, 18f), (292f, 36f), (176f, 72f), (124f, 112f), (112f, 200f) }, 10, (band, _) => band < 2 ? AlleyOakDarkF : AlleyOakF);
+        // (the pot: stacks of chips, red, white and gold, each a turned stack with a lighter top)
+        Finish red = new(4 * 16 + 4, 1f), white = AlleyChalkF, gold = new(6 * 16 + 6, 1f);
+        void Chips(Vector3 foot, float high, Finish f) => AlleyLathe(m, foot, AY, AX, AZ, new[] { (28f, 0f), (28f, high), (28f, high), (0f, high) }, 6, (band, _) => band < 2 ? f : new Finish(f.Colour + 2, f.Light * 0.8f));
+        foreach (var (x, z, h, f) in new[] { (-40, 20, 70, red), (30, -30, 50, white), (60, 50, 90, gold), (-20, -70, 40, red), (-80, -20, 60, gold) })
+            Chips(new Vector3(x, TableTop, z), h, f);
         // (a hand of cards face down before each place, and one turned up; a few chips by each)
         foreach (var (dx, dz) in new[] { (0, 1), (1, 0), (0, -1), (-1, 0) })
         {
@@ -163,16 +157,17 @@ internal static partial class CitadelProps
             var (ux, uz) = (dz * 1f, -dx * 1f);   // across the place
             for (var k = -1; k <= 1; k++)
             {
-                var o = new Vector3(cx + ux * k * 46, TableTop + 4 + k + 1, cz + uz * k * 46);
+                var o = new Vector3(cx + ux * k * 64, TableTop + 4, cz + uz * k * 64);
                 var a = new Vector3(ux * 30 + dx * 44, 0, uz * 30 + dz * 44);
                 var b = new Vector3(ux * 30 - dx * 44, 0, uz * 30 - dz * 44);
-                m.Flat(0, k == 1 ? CardFace : CardBack, o + a, o + b, o - a, o - b);
+                HotelKit.Face(m, k == 1 ? cardFace : cardBack, AY, o + a, o + b, o - a, o - b);
             }
-            m.Box(0, new Vector3(cx + ux * 140 - dx * 30, TableTop + 20, cz + uz * 140 - dz * 30), new Vector3(50, 40, 50), Chip, top: Chip + 1);
+            Chips(new Vector3(cx + ux * 170 - dx * 30, TableTop, cz + uz * 170 - dz * 30), 40, dx + dz > 0 ? red : white);
         }
-        // (a bottle by the pot)
-        m.Box(0, new Vector3(150, TableTop + 110, -140), new Vector3(60, 220, 60), 7 * 16 + 3, top: 7 * 16 + 5);
-        m.Box(0, new Vector3(150, TableTop + 260, -140), new Vector3(26, 80, 26), 7 * 16 + 3);
+        // (a bottle by the pot, and a glass of whisky at two places)
+        AlleyLathe(m, new Vector3(150, TableTop, -140), AY, AX, AZ, new[] { (30f, 0f), (30f, 150f), (12f, 210f), (12f, 280f), (16f, 284f), (0f, 296f) }, 6, (band, _) => band >= 3 ? AlleyGoldF : AlleyGlassGreenF, 0.5f);
+        foreach (var (x, z) in new[] { (-190f, 330f), (360f, -150f) })
+            AlleyLathe(m, new Vector3(x, TableTop, z), AY, AX, AZ, new[] { (19f, 0f), (24f, 62f), (24f, 62f), (0f, 58f) }, 5, (band, _) => band < 2 ? AlleyGlassClearF : new Finish(6 * 16 + 5, 1f), 0.5f);
         return m.ToBody(header);
     }
 
