@@ -2880,14 +2880,16 @@ static void cmd_autoline(int argc, const char *argv[]) {
 }
 
 /* autoslide <0|1> [on degrees] [plan]: the test pilot slides round the bends on the handbrake -- held while the way the car goes is more
-   than `on` degrees off the line's bearing, the bends planned at `plan` times the steering's speed (RACEMOD.CPP). */
+   than `on` degrees off the line's bearing, the bends planned at `plan` times the steering's speed (RACEMOD.CPP).
+   autoslide 2 [on degrees] [plan] [most degrees]: a slide for its mini-turbo through each bend the line shows ahead that turns `on` to
+   `most` degrees in the next 1.1 s. */
 static void cmd_autoslide(int argc, const char *argv[]) {
-    extern void RaceMod_AutoSlide(int on, double onDeg, double plan);
+    extern void RaceMod_AutoSlide(int on, double onDeg, double plan, double mostDeg);
     if (argc < 2) {
-        Console_Print("Usage: autoslide <0|1> [on degrees] [plan]");
+        Console_Print("Usage: autoslide <0|1|2> [on degrees] [plan] [most degrees]");
         return;
     }
-    RaceMod_AutoSlide(atoi(argv[1]), argc > 2 ? atof(argv[2]) : 0, argc > 3 ? atof(argv[3]) : 0);
+    RaceMod_AutoSlide(atoi(argv[1]), argc > 2 ? atof(argv[2]) : 0, argc > 3 ? atof(argv[3]) : 0, argc > 4 ? atof(argv[4]) : 0);
     Console_Print("autoslide: %s", atoi(argv[1]) ? "on" : "off");
 }
 
@@ -3607,7 +3609,7 @@ void Console_RegisterAll(void) {
                               "The autodrive's line smoothed within the raised road's width, the bends cut as wide as the road "
                               "gives, `margin` cells inside its edges (RACEMOD.CPP SmoothAutoLine).");
     Console_RegisterCommandEx("autoslide", cmd_autoslide, "Race-track test pilot: slide round the bends on the handbrake",
-                              "autoslide <0|1> [on degrees] [plan]",
+                              "autoslide <0|1|2> [on degrees] [plan] [most degrees]",
                               "The handbrake held while the way the car goes is more than `on` degrees off the line's bearing; "
                               "the bends planned at `plan` times the steering's speed (RACEMOD.CPP RaceMod_AutoInput).");
     Console_RegisterCommandEx("autodrive", cmd_autodrive, "Race-track test pilot: drive the player's car along the racing line",

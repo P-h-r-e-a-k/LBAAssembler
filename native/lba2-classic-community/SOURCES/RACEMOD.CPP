@@ -8659,6 +8659,48 @@ static int s_autoSmooth = 0;
 static double s_autoMargin = 1.5 * 512;
 static int s_autoSlide = 0, s_autoSliding = 0;
 static double s_autoSlideOn = 160, s_autoSlideOff = 50;   // (4096ths: 14 and 4 degrees)
+// autoslide 2: a slide made for its mini-turbo alone, at the clean line's own speeds (the racing's leftovers, 2026-12-10: "teach the test
+// pilot to slide in suitable corners"). The first kind holds the handbrake once the car is already off its bearing, its bends planned
+// faster than the steering takes them. This one reads the line ahead for a bend a held slide can follow: one that turns s_autoBend or
+// more within the next s_autoBendS seconds of road -- enough for the first charge -- and no more than s_autoBendMost, which is as quick
+// as a held slide turns the way the car goes (s_hbGrip a second, the nose at most s_hbSlip ahead of it); begun (s_autoBendIn within the
+// next third of a second); taken at RACE_AUTO_BEND_SPEED of the top speed or more; the car steering into it, within RACE_AUTO_BEND_OFF
+// of the line. The handbrake held and the accelerator down until the road straightens (less than s_autoBendOut in the next third of a
+// second: let go there, the charge pays down the straight), tightens past what a slide follows, or the car is slow or wide. Sliding,
+// the car is steered by the way it GOES, not its nose (the autodrive, below). The bends planned at the steering's own speed unless a
+// plan is given. Measured on the tracks' time trials, a lap's time against the clean line's (Wannies Island left out: its frog's mouth
+// makes a lap 12 s or 19 s by its own clock): this kind +0.8 % -- it finds few bends to its liking, a turbo a lap or none; the first
+// kind at the clean line's speeds -2.0 % (-1.3 % with drift_boost=0); and with its bends planned 1.35 times as fast -9.5 %, where the
+// same plan driven with no handbrake at all is -10.2 % (the clean line is well inside what the car will do) and with drift_boost=0
+// -8.0 %. So a slide costs about 2 % of a lap by itself, the mini-turbo gives about 1.5 % back, and sliding is a small gain on the
+// clean line and about even at the limit; 1.3 times the lift and the time moved those by half a point (drift_boost=1 130 130).
+#define RACE_AUTO_BEND_SPEED 0.55
+#define RACE_AUTO_BEND_OFF (1.5 * 512)
+static double s_autoBend = 320, s_autoBendIn = 110, s_autoBendOut = 50, s_autoBendS = 1.1;   // (4096ths: 28, 10 and 4 degrees)
+static int s_autoBendSign = 0, s_autoBends = 0;
+static double s_autoBendNose = 560;
+static double s_autoBendMost = 820;        // (72 degrees in s_autoBendS: a held slide turns the way the car goes no quicker -- s_hbGrip times s_hbSlip)
+// How far the line turns over the next `dist` of it from point i (4096ths, the bearing's own sign)
+static double LineTurn(const T_RACE_OPPONENT *o, int i, double dist) {
+    const int n = o->Count;
+    if (n < 3 || dist <= 0) return 0;
+    double turned = 0, gone = 0, was = 0;
+    for (int k = 0; k < n && gone < dist; k++) {
+        int a = i + k, b = a + 1;
+        if (s_sprint) { if (b >= n) break; } else { a %= n; b %= n; }
+        const double dx = (double)o->X[b] - o->X[a], dz = (double)o->Z[b] - o->Z[a], len = hypot(dx, dz);
+        if (len < 1) continue;
+        const double bearing = atan2(dx, dz) * 4096.0 / (2 * RACE_PI);
+        if (k) {
+            double d = bearing - was;
+            while (d >= 2048) d -= 4096;
+            while (d < -2048) d += 4096;
+            turned += d;
+        }
+        was = bearing; gone += len;
+    }
+    return turned;
+}
 
 // Whether point i of the pilot's line may move: on the raised road, clear of what it must go through as it is
 static int SmoothFree(const T_RACE_OPPONENT *o, int i, int *segOut) {
@@ -8842,9 +8884,21 @@ void RaceMod_AutoLine(int on, double marginCells) {
 
 // autoslide <0|1> [on degrees] [plan]: the pilot slides round the bends on the handbrake -- held from `on` degrees off the line's bearing,
 // the bends planned at `plan` times the steering's speed
-void RaceMod_AutoSlide(int on, double onDeg, double plan) {
+void RaceMod_AutoSlide(int on, double onDeg, double plan, double mostDeg) {
     s_autoSlide = on;
     s_autoSliding = 0;
+    s_autoHand = 0;
+    if (on == 2) {
+        // (the bends read from the line: `on degrees` the bend's turn, and the plan the steering's own unless given)
+        if (onDeg > 0) s_autoBend = onDeg * 4096 / 360;
+        if (mostDeg > 0) s_autoBendMost = mostDeg * 4096 / 360;
+        s_autoSteerPlan = plan > 0 ? plan : 1;
+        PlayerPlan();
+        BuildAutoLine();
+        Log_Info("[racemod] autoslide 2 (a slide through each bend of %.0f to %.0f degrees in %.1f s for its mini-turbo, the bends planned at %.2f times the steering)",
+                 s_autoBend * 360 / 4096, s_autoBendMost * 360 / 4096, s_autoBendS, s_autoSteerPlan);
+        return;
+    }
     if (onDeg > 0) { s_autoSlideOn = onDeg * 4096 / 360; s_autoSlideOff = s_autoSlideOn / 3; }
     s_autoSteerPlan = on ? (plan > 0 ? plan : s_autoSteerPlan > 1 ? s_autoSteerPlan : 1.35) : 1;
     PlayerPlan();
@@ -9487,7 +9541,43 @@ U32 RaceMod_AutoInput(void) {
                         * (s_auto && (S32)TimerRefHR >= s_jetUntil ? s_autoPace / 100.0 : 1.0), speed = ListBuggy[0].Speed;
     // (autoslide: the handbrake held while the way the car goes -- sliding, not the way it points -- is well off the bearing to the line
     // ahead, from twice the speed a slide starts at; no brakes meanwhile. Let go once it is back on it)
-    if (s_autoSlide && (S32)TimerRefHR >= s_jetUntil) {
+    if (s_autoSlide == 2) {
+        // (a slide made for its mini-turbo: through a bend the line shows ahead -- LineTurn)
+        const double top = PlayerCar()->GearTop[s_car.Gears - 1];
+        const double far = LineTurn(o, best, speed * s_autoBendS), near = LineTurn(o, best, speed * 0.35);
+        const int free = (S32)TimerRefHR >= s_jetUntil && s_flying < 0 && s_arcOn < 0 && s_loopOn < 0;
+        if (!free) s_autoSliding = 0;
+        else if (!s_autoSliding) {
+            if (fabs(far) >= s_autoBend && fabs(far) <= s_autoBendMost && fabs(near) >= s_autoBendIn && fabs(near) <= s_autoBendMost * 0.4 && far * near > 0 && far * err > 0
+                && speed >= top * RACE_AUTO_BEND_SPEED
+                && bd < RACE_AUTO_BEND_OFF * RACE_AUTO_BEND_OFF && (S32)TimerRefHR >= s_turboUntil + RACE_DRIFT_REST) {
+                s_autoSliding = 1; s_autoBendSign = far > 0 ? 1 : -1; s_autoBends++;
+                Log_Info("[racemod] autoslide: into bend %d at lap point %d, %d km/h -- %.0f degrees of it ahead", s_autoBends, best, (int)(speed * 36 / 5120), fabs(far) * 360 / 4096);
+            }
+        } else if (fabs(near) < s_autoBendOut || near * s_autoBendSign < 0 || fabs(near) > s_autoBendMost * 0.5 || speed < top * RACE_DRIFT_SPEED
+                   || bd > RACE_AUTO_BEND_OFF * RACE_AUTO_BEND_OFF) {
+            s_autoSliding = 0;
+            Log_Info("[racemod] autoslide: out of the bend at lap point %d, %d km/h (%s)", best, (int)(speed * 36 / 5120),
+                     fabs(near) < s_autoBendOut || near * s_autoBendSign < 0 ? "the road straight" : fabs(near) > s_autoBendMost * 0.5 ? "the bend tightens"
+                     : speed < top * RACE_DRIFT_SPEED ? "slow" : "wide");
+        }
+        s_autoHand = s_autoSliding;
+        if (s_autoSliding) {
+            // (sliding, the car goes s_slideBeta's way and that way only follows its nose: steered until the way it GOES is for the point
+            // ahead, the nose as far inside the bend as that takes -- steered for the point by its nose, as on its grip, it ran three
+            // cells wide of every bend -- and no further round than s_autoBendNose ahead of the way it goes)
+            double wayErr = want - (s_slide ? s_slideBeta : (double)(hero->Obj.Beta & 4095));
+            while (wayErr >= 2048) wayErr -= 4096;
+            while (wayErr < -2048) wayErr += 4096;
+            double nose = s_slide ? (double)(hero->Obj.Beta & 4095) - s_slideBeta : 0;
+            while (nose >= 2048) nose -= 4096;
+            while (nose < -2048) nose += 4096;
+            bits &= ~(U32)(I_LEFT | I_RIGHT);
+            if (wayErr > 24 && nose < s_autoBendNose) bits |= I_LEFT;
+            else if (wayErr < -24 && nose > -s_autoBendNose) bits |= I_RIGHT;
+            return bits | I_UP;
+        }
+    } else if (s_autoSlide && (S32)TimerRefHR >= s_jetUntil) {
         double wayErr = want - (s_slide ? s_slideBeta : (double)(hero->Obj.Beta & 4095));
         while (wayErr >= 2048) wayErr -= 4096;
         while (wayErr < -2048) wayErr += 4096;
