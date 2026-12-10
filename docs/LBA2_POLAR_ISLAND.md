@@ -320,7 +320,7 @@ Headless engine checks (sandbox copy of the game):
 * **Characters:** none yet. LBA1's actors and their scripts aren't ported.
 * **Getting there:** no way in from the story's islands: Play, `cube 252`, or a new game in a folder with the island's race track built
   (the dream: see above).
-* **Shapes:** objects are boxes, so the huts' curved roofs are square, and a post split over several bricks is a few small boxes.
+* **Shapes:** objects are boxes, so the huts' curved roofs are square, and a thin thing split over several bricks is a few small boxes -- but for the kinds `PolarModels` knows by their bricks, which are modelled whole as lit polygons in their chunk's body (the decors and their boxes as before): the posts with a red end and a stay (bricks 8232-8234 and 8200-8202, 106 of them) and the boulders in the water (8168-8171, 22). Still boxes: the wire fences' posts (8265-8274, 8349-8358), the bent pipes (8376-8378), the sawhorse, table, wheelbarrow and cement mixer.
 * **Tall cliffs:** a cliff higher than two layers stretches its two-layer rock texture over the whole slope.
 * **Missing scene:** the rocky peak's own scene (110) isn't a separate place: its mountain stands in 107's water.
 * **The peak's sides:** they are LBA1's crystal blocks, so they look like stacked blocks rather than rock.
