@@ -26349,7 +26349,51 @@ static void RaceDecorPose(T_DECORS *list, S32 count) { WheelDecors(list, count);
 // The actors in the way of this weather's road only (actor_at=), put aside as their scene starts: its first frame, after the scripts'
 // own first placing
 // (as the scene loads -- OBJECT.CPP ChangeCube: the marks to be read; on its first frame, read: cube_shift_marks)
+// The story's objects are in the story only (the user, 2026-12-10: "Let's have story objects that are on a track be hidden outside of
+// story mode"). The scenes a race from Track select, a time trial, a ghost's race, an online race or two players' at one PC is driven
+// in are the story's own, and its things to be found lay on the road in them: one of the Dean's exam pages, driven over in an online
+// race of the Desert, went into the inventory behind the game's found-object box. The game folder's STORYONLY.TXT, written by LBA
+// Assembler's story build once every scene is made (Terrain/RaceTrackStory.StoryOnly.cs: the actors that are things to be found, not
+// people to talk to), lists them, "<scene> <actor> <what>" a line. As a scene loads, before any script of it has run, each of its
+// listed actors is taken out as by its own suicide() -- no body, no box, no zone, no script -- unless the story is what is played
+// (RaceGame_StoryPlayed: Story Mode, Zoe's game of a story for two too). Whichever way he comes back to the story its scene loads
+// again, and they are there.
+#define RACE_MAX_STORY_ONLY 400
+static int s_storyOnly[RACE_MAX_STORY_ONLY][2], s_nbStoryOnly = -1;
+static void StoryOnly(void) {
+    if (s_nbStoryOnly < 0) {
+        s_nbStoryOnly = 0;
+        char path[ADELINE_MAX_PATH], line[200];
+        GetResPath(path, ADELINE_MAX_PATH, "STORYONLY.TXT");
+        if (FILE *f = fopen(path, "r")) {
+            int scene, actor;
+            while (fgets(line, sizeof(line), f))
+                if (line[0] != '#' && s_nbStoryOnly < RACE_MAX_STORY_ONLY && sscanf(line, "%d %d", &scene, &actor) == 2 && actor > 0) {
+                    s_storyOnly[s_nbStoryOnly][0] = scene; s_storyOnly[s_nbStoryOnly][1] = actor; s_nbStoryOnly++;
+                }
+            fclose(f);
+            Log_Info("[racemod] STORYONLY.TXT: %d of the story's objects, out of their scenes unless the story is played", s_nbStoryOnly);
+        }
+    }
+    if (!s_nbStoryOnly || !RaceMod_Active() || RaceGame_StoryPlayed()) return;
+    int out = 0;
+    char who[160] = "";
+    for (int k = 0; k < s_nbStoryOnly; k++) {
+        if (s_storyOnly[k][0] != (int)NewCube || s_storyOnly[k][1] >= NbObjets) continue;
+        T_OBJET *o = &ListObjet[s_storyOnly[k][1]];
+        o->WorkFlags |= OBJ_DEAD;
+        o->Obj.Body.Num = -1;
+        o->ZoneSce = -1;
+        o->LifePoint = 0;
+        o->Flags = (o->Flags | INVISIBLE) & ~(U32)CHECK_OBJ_COL;
+        if (strlen(who) + 8 < sizeof(who)) snprintf(who + strlen(who), sizeof(who) - strlen(who), " %d", s_storyOnly[k][1]);
+        out++;
+    }
+    if (out) Log_Info("[racemod] scene %d: %d of the story's objects taken out (not the story: a race from the menus) -- actor%s%s", (int)NewCube, out, out > 1 ? "s" : "", who);
+}
+
 void RaceMod_ScenePastEdge(void) {
+    StoryOnly();
     memset(s_pastEdge, 0, sizeof(s_pastEdge));
     s_pastEdgeDue = 1;
     // (quiet_scene=: the music stopped as it loads)

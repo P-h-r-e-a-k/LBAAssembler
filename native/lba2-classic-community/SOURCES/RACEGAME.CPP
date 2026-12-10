@@ -4652,10 +4652,21 @@ int RaceGame_StoryShare(void) {
     return 1;
 }
 
+// Whether the story is what is played: Story Mode's New story, Continue or Load, its demo, an achievement played again, and player 2's
+// game of a story for two (Zoe's) -- not a race, a time trial or a ghost's race from Track select or the Racing menu, nor an online race
+// or two players' at one PC (StartRace clears s_storyOn). A game with no race game's menus (LBA Assembler's Play, a test's run) is the
+// story's unless `storymode 0` has said it isn't. For the story's objects, which are in the story only (RACEMOD.CPP StoryOnly).
+static int s_storyTold = 0;                 // (tests: `storymode` has said which)
+int RaceGame_StoryPlayed(void) {
+    if (s_storyOn || s_storyZoe) return 1;
+    return RaceGame_On() || s_storyTold ? 0 : 1;
+}
+
 // (tests: the run played as Story Mode's story -- the console's `storymode` -- as if the menu had started it: its scene changes keep
 // story.lba, RaceGame_SceneEntered. A headless run has no menu to choose Story Mode from.)
 void RaceGame_StoryTest(int on) {
     s_storyOn = on ? 1 : 0;
+    s_storyTold = 1;
     Log_Info("[racegame] tests: the story %s", s_storyOn ? "played (Story Mode)" : "not played");
 }
 

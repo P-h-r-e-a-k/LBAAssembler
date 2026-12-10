@@ -60,6 +60,7 @@ int RaceGame_StoryShare(void);
 void RaceGame_StoryZoeJoin(void);
 int RaceGame_StoryZoeWait(char *path, int size);   // ... before the menus (tests): the first save to load waited for          // ... player 2's started straight into a game (tests): joined from it
 int RaceGame_StoryTwoTest(int x, int y, int w, int h);   // (tests: the console's storytwo)           // ... player 1's: the story kept now and player 2's told to load it
+int RaceGame_StoryPlayed(void);            // the story is what is played, not a race from the menus (the story's objects: RACEMOD.CPP StoryOnly)
 void RaceGame_StoryTest(int on);            // (tests: the run played as Story Mode's story, the console's `storymode`)
 
 /* The player playing is 18 or more (or the game has no players): Stella Entities' way in open (RACEMOD.CPP adult_var=) */
