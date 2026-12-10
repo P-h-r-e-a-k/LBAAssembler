@@ -618,6 +618,12 @@ static void ApplyDifficulty(void);
 static int DifficultyTakes(int n);
 static int DifficultyHolds(int n, int pu, S32 now);
 static double DifficultyEase(const T_RACE_OPPONENT *o, double me);
+// (BackPush, back_push=: from how many seconds behind Twinsen a car pushes on, where it is all of the level's share, and the shares)
+#define RACE_BACK_FROM 1.2
+#define RACE_BACK_FULL 4.5
+static const double s_backLevels[3] = {0.12, 0.18, 0.24};   // easy, medium (and a race with no level), hard
+static double s_backPush = -1, s_backFrom = RACE_BACK_FROM, s_backFull = RACE_BACK_FULL;   // (-1: the level's)
+static double BackPush(const T_RACE_OPPONENT *o, double me);
 static int PackTakes(int n, double back);
 #define RACE_RUNAWAY_S 5.0                  // Twinsen this many seconds clear of every car: the opponents gang up on him (TwinsenLead) ...
 #define RACE_RUNAWAY_BOOST 4.0              // ... their attacks on him this many times as likely
@@ -5614,6 +5620,15 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "rail_held")) s_railHeld = atoi(v) != 0;
         else if (!strcmp(key, "fun_words")) s_funWords = atoi(v) != 0;
+        else if (!strcmp(key, "back_push")) {
+            // (back_push=<percent> [from s] [full s]: how much harder a car well behind Twinsen pushes -- BackPush; 0: not at all)
+            double share = 10, from = RACE_BACK_FROM, full = RACE_BACK_FULL;
+            sscanf(v, "%lf %lf %lf", &share, &from, &full);
+            s_backPush = share < 0 ? 0 : share > 40 ? 0.4 : share / 100;
+            s_backFrom = from < 0.5 ? 0.5 : from;
+            s_backFull = full < s_backFrom + 1 ? s_backFrom + 1 : full;
+            Log_Info("[racemod] back_push: a car pushes up to %.0f %% harder from %.1f s behind Twinsen, all of it at %.1f s", s_backPush * 100, s_backFrom, s_backFull);
+        }
         else if (!strcmp(key, "slingshot")) {
             // (slingshot=<on 0|1> [lift %] [time %] [ms to charge]: the slipstream held pays a turbo -- DraftWake)
             int on = 1; double lift = 100, time = 100; int charge = RACE_SLING_CHARGE;
@@ -14795,6 +14810,24 @@ static double DifficultyEase(const T_RACE_OPPONENT *o, double me) {
     const double ahead = OpponentProgress(o) - me;
     if (ahead <= 0) return 1;
     return 1 - s_diffEase / 100.0 * (ahead < 60 * 512 ? ahead / (60 * 512) : 1);
+}
+
+// How much harder an opponent pushes for being well behind Twinsen (back_push=<percent> [from s] [full s]; the race's fun, 2026-12-10):
+// 1 within RACE_BACK_FROM seconds of him, up to 1 + the level's share (s_backLevels) at RACE_BACK_FULL seconds and beyond. Measured before it, the test
+// pilot at the racing line's own speed led for 64 % of a race, with no car within 3 s of him for 40 % of it and none within 6 s for 17 %:
+// the pack's push and the level's catch-up together are a tenth at the most, and a car a tenth quicker than its skill is still slower
+// than a clean lap. A car he has left behind comes back at him now -- and is its own pace again once it is 1.2 s from him, so it is the
+// car's own skill, its items and its slipstream that pass him, never this. From GO (the level's catch-up waits for his first lap), not
+// in a chase (chase_lead=: the one to beat keeps his own lead), and no car is ever slowed by it.
+static double BackPush(const T_RACE_OPPONENT *o, double me) {
+    const double share = s_backPush >= 0 ? s_backPush : s_backLevels[PackLevel()];
+    if (share <= 0 || !s_opp[0].Count || s_chaseLead > 0 || s_plannedLap <= 0 || !RaceOn()) return 1;
+    const T_RACE_OPPONENT *g = Guide();
+    if (!g || g->Length <= 0) return 1;
+    const double behind = (me - OpponentProgress(o)) / (g->Length / s_plannedLap);
+    if (behind <= s_backFrom) return 1;
+    const double u = behind >= s_backFull ? 1 : (behind - s_backFrom) / (s_backFull - s_backFrom);
+    return 1 + share * u * u * (3 - 2 * u);
 }
 
 // A hazard's wait (ms) at the level's rate: longer the less often they come (none at 0 %).
@@ -27241,6 +27274,8 @@ void RaceMod_Frame(void) {
             pace *= o->Band > 0 ? o->Band : 1;
             // (and, in an easy race, easing off ahead of him)
             pace *= DifficultyEase(o, me);
+            // (and, left well behind him, pushing on -- BackPush)
+            pace *= BackPush(o, me);
             // (a power-up's boost, shrunk by Twinsen's lightning, stopped by a penguin's blast)
             if (now < o->JetUntil) pace *= JetFactor(o->JetUntil, o->JetFactor);
             else if (now < o->BoostUntil || s_fuelAlways) pace *= RACE_BOOST * 0.9;
@@ -30177,6 +30212,7 @@ static void ResetTrack(void) {
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
     DriftDefaults(); StartDefaults(); s_funWords = 1;
+    s_backPush = -1; s_backFrom = RACE_BACK_FROM; s_backFull = RACE_BACK_FULL;
     s_slingOn = 1; s_slingLift = RACE_SLING_LIFT; s_slingMs = RACE_SLING_MS; s_slingAt = RACE_SLING_CHARGE; s_slingCharge = 0; s_slingRest = 0; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
     s_nbLoops = 0; s_nbJumpCams = 0; s_nbArcs = 0; s_nbCubeScenes = 0; s_nbOpen = 0; s_nbRailOpen = 0; s_railLetGo = 0; s_dropOn = 0; s_trailN = 0; s_trailHead = -1;
