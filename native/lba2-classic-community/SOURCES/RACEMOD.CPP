@@ -573,6 +573,7 @@ typedef struct {
     S32 BoostUntil, HitUntil;              // a power-up's boost, and a penguin's blast that stopped it, until when
     S32 TakeAt;                            // when it last took a mushroom's power-up (one a row)
     S32 RowAt;                             // when it was last over a mushroom's place, there or taken (row_share=: one draw a row)
+    S32 BonusAt;                           // when it last drew at a taken mushroom (RACE_ROW_REST between two)
     S32 JetUntil; double JetFactor;        // a jet-pack: its pace times JetFactor until then
     S32 ShoveStart, ShoveUntil;            // pushed aside by Twinsen's super jet-pack: since when, until when ...
     double ShoveX, ShoveZ;                 // ... and which way (world, a unit long)
@@ -631,8 +632,15 @@ static int PackLevel(void);
 // race's fun, 2026-12-10. A row is three mushrooms and each grows back after 15 s: with seven cars through it in four seconds the first
 // took them and the rest found the row bare -- measured on the Desert Island, Twinsen took 20 items in a race and the seven others 5
 // between them, so nothing much was ever thrown. 0: only from a mushroom that is there, as before)
-static const double s_rowLevels[3] = {0.4, 0.65, 0.9};      // easy, medium (and a race with no level), hard
+static const double s_rowLevels[3] = {0.3, 0.5, 0.8};       // easy, medium (and a race with no level), hard
 static double s_rowShare = -1;              // (-1: the level's)
+// (... and such a draw is a lesser one: no sooner than RACE_ROW_REST after the car's last -- on a short lap the rows come every few
+// seconds, and three cars behind Twinsen drew at every one -- and drawn as a car RACE_ROW_BACK as far back as it is, never as one
+// ganging up on a runaway Twinsen. Without the two the cars at the back drew the super jet-pack three times as often as before
+// (107 against 36 over twelve races on Celebration Island, the Volcano and the Elevator) and flew past a clean lap's driver, who went
+// from winning ten of the twelve to winning one)
+#define RACE_ROW_REST 15000
+#define RACE_ROW_BACK 0.6
 #define RACE_RUNAWAY_S 5.0                  // Twinsen this many seconds clear of every car: the opponents gang up on him (TwinsenLead) ...
 #define RACE_RUNAWAY_BOOST 4.0              // ... their attacks on him this many times as likely
 static double TwinsenLead(void);
@@ -1819,6 +1827,7 @@ static void FunSay(const char *word) {
     if (!s_funWords) return;
     snprintf(s_funWord, sizeof(s_funWord), "%s", word);
     s_funWordUntil = TimerRefHR + RACE_FUN_WORD_MS;
+    Log_Info("[racemod] on the screen: %s", word);
 }
 //
 // The slide's mini-turbo (drift_boost=<0|1> [lift %] [time %] [charge %]): the handbrake's slide was only for show -- it scrubs speed, and
@@ -13566,6 +13575,7 @@ static void OpponentMushrooms(int n, T_OBJET *car) {
         T_RACE_MUSHROOM *m = &s_mush[i];
         const int a = MushroomActor(m);
         if (a < 0 || !Near(car, ListObjet[a].Obj.X, m->Y, ListObjet[a].Obj.Z, RACE_MUSHROOM_REACH)) continue;
+        int bonus = 0;
         if (m->Back) {
             // (taken by a car in front and not grown back: a draw all the same, row_share= of the time -- decided once a row)
             const int fresh = now - o->RowAt >= RACE_ROW_MS;
@@ -13573,7 +13583,8 @@ static void OpponentMushrooms(int n, T_OBJET *car) {
             if (!fresh || now - o->TakeAt < RACE_ROW_MS) continue;
             // (row_share=0 throws no dice: the race's draws as they were)
             const double share = s_rowShare >= 0 ? s_rowShare : s_rowLevels[PackLevel()];
-            if (share <= 0 || RaceRandom() >= share) continue;
+            if (share <= 0 || (o->BonusAt && now - o->BonusAt < RACE_ROW_REST) || RaceRandom() >= share) continue;
+            o->BonusAt = now; bonus = 1;
         } else {
             m->Back = now + RACE_MUSHROOM_BACK;
             o->RowAt = now;
@@ -13588,8 +13599,8 @@ static void OpponentMushrooms(int n, T_OBJET *car) {
         // (the pack kept together: the cars at the front pass more of the rows by -- PackTakes)
         if (!PackTakes(n, back)) continue;
         // (Twinsen running away: its draw leans to the attacks on him -- DrawPowerUp)
-        s_drawRunaway = Runaway();
-        const int pu = RandomPowerUp(back);
+        s_drawRunaway = !bonus && Runaway();
+        const int pu = RandomPowerUp(bonus && back > 0 ? back * RACE_ROW_BACK : back);
         if (s_drawRunaway) Log_Info("[racemod] %s draws %s: Twinsen %.1f s clear of every car (the attacks on him %.0f times as likely)", o->Name, s_puName[pu], TwinsenLead(), RACE_RUNAWAY_BOOST);
         s_drawRunaway = 0;
         if (DifficultyHolds(n, pu, now)) continue;
@@ -27318,7 +27329,11 @@ void RaceMod_Frame(void) {
             // (and, in an easy race, easing off ahead of him)
             pace *= DifficultyEase(o, me);
             // (and, left well behind him, pushing on -- BackPush)
-            pace *= BackPush(o, me);
+            // (... no faster than the racing line's own pace by it: it closes a gap, it does not take a clean lap's driver)
+            {
+                const double push = BackPush(o, me);
+                if (push > 1 && pace < 100) { pace *= push; if (pace > 100) pace = 100; }
+            }
             // (a power-up's boost, shrunk by Twinsen's lightning, stopped by a penguin's blast)
             if (now < o->JetUntil) pace *= JetFactor(o->JetUntil, o->JetFactor);
             else if (now < o->BoostUntil || s_fuelAlways) pace *= RACE_BOOST * 0.9;
