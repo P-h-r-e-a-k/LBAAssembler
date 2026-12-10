@@ -24,7 +24,7 @@ namespace LBAAssembler.Terrain;
 // The game's guitarist's long tongue's bones (20-24) and the point under his nose (19) are kept, inside his mouth, with nothing on them.
 // His left is the body's +x (the hand on that side, 9, frets the neck in the playing animations), his front +z.
 // ScriptRoundTrip lokopreview pictures him (before.png, after.png, his head, and posed in his animations' keys with his hands on the guitar).
-internal static class OtringalLoko
+internal static partial class OtringalLoko
 {
     public const int Entity = 289, Retail = 404, StandAnim = 1795;
 
@@ -49,6 +49,8 @@ internal static class OtringalLoko
     // the shirt: black, printed -- flamingo pink (the reds' pinks), leaf green (the greens'), yellow leaves (the golds'); each motif
     // takes the shirt's light, three steps
     private const int Shirt = Black, Pink = 76, Leaf = 135, Gold = 104;
+    // (the print cut into the shirt's own surface, OtringalLoko.Cloth.cs -- not on him yet: a flamingo's wing end, a deeper pink)
+    private const int PinkDeep = 74;
     // jeans (the blues'), shoes (the rose greys' darkest) on dark grey soles
     private const int Jeans = 195, Shoe = 225, Sole = 53;
     // the guitar: its top (the golds' -- a warm tan, lit to orange-gold), its sides, back and neck (the browns'), the fretboard, bridge
@@ -59,7 +61,7 @@ internal static class OtringalLoko
     // edge never lit up to grey by the skin beside it)
     private static readonly Dictionary<int, float> Light = new()
     {
-        [Skin] = 0.95f, [Stubble] = 0.95f, [MouthLine] = 0.5f, [Eye] = 0.3f, [Hair] = 0.45f, [Pink] = 0.42f, [Leaf] = 0.42f, [Gold] = 0.42f,
+        [Skin] = 0.95f, [Stubble] = 0.95f, [MouthLine] = 0.5f, [Eye] = 0.3f, [Hair] = 0.45f, [Pink] = 0.42f, [PinkDeep] = 0.42f, [Leaf] = 0.42f, [Gold] = 0.42f,
         [Jeans] = 0.6f, [Shoe] = 0.4f, [Sole] = 0.3f,
         [Top] = 0.45f, [Wood] = 0.6f, [NeckWood] = 0.6f, [Fretboard] = 0.3f, [Bone] = 0.2f, [Strings] = 0.3f, [Hole] = 0f,
     };

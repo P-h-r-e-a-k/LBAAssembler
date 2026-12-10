@@ -19,10 +19,13 @@
 #include <math.h>
 #include <SYSTEM/DEBUG_TRACES.H>
 
-// (1,100, twice the game's 550: LBA Racing Adventure's bodies -- Twinsen arm in arm with Zoe in his racing suit with its back patch,
-// 2026-11-15 -- are over it; the arrays are static and small)
-#define MAX_NB_POINTS 1100
-#define MAX_NB_POLYS 1100
+// (2,000, where the game has 550: LBA Racing Adventure's bodies are over it -- Twinsen arm in arm with Zoe in his racing suit with its
+// back patch, 1,100 from 2026-11-15; Loko, Rick's bar's guitarist, his shirt's print cut into the shirt's own surface and his hair in
+// locks, 2026-12-10. Everything a body's points or polygons are counted into is one of the static arrays below, sized by these two --
+// the rotated and projected points, the lights (a point's or a face's normal each), the sort list's two halves, the cut polygons --
+// and they are small; the OpenGL path takes its polygons one by one from the same sorted list into a batch it empties when full)
+#define MAX_NB_POINTS 2000
+#define MAX_NB_POLYS 2000
 #define MAX_NB_GROUPES 30
 #define SIZE_MATRICE (sizeof(S16) * 15)
 #define W_NORM (1 << 30)

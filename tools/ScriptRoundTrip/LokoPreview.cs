@@ -20,6 +20,7 @@ internal static class LokoPreview
         var raw = IslandMapRenderer.LoadPaletteEntry(game, 42);
         var six = raw.Take(768).Max() <= 63;
         var palette = Enumerable.Range(0, 256).Select(i => ((byte)(raw[i * 3] * (six ? 4 : 1)), (byte)(raw[i * 3 + 1] * (six ? 4 : 1)), (byte)(raw[i * 3 + 2] * (six ? 4 : 1)))).ToArray();
+        if (Environment.GetEnvironmentVariable("LOKO_PALETTE") is { Length: > 0 } palettePath) File.WriteAllBytes(palettePath, palette.SelectMany(c => new[] { c.Item1, c.Item2, c.Item3 }).ToArray());
         var bytes = HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(OtringalLoko.Retail);
         var before = Body.Read(bytes, 2);
         if (args.Length > 3 && args[3] == "faces")
@@ -32,6 +33,11 @@ internal static class LokoPreview
             if (before.LightScale is { } ls)
                 for (var b = 0; b < before.Bones.Count; b++)
                     Console.WriteLine($"bone {b} light scales: " + string.Join(" ", Enumerable.Range(before.Bones[b].Start, before.Bones[b].Count).Select(i => $"p{i}={ls[i]:0.##}")));
+        }
+        if (Environment.GetEnvironmentVariable("LOKO_PIVOTS") == "1")
+        {
+            var w0 = before.World();
+            for (var b = 1; b < before.Bones.Count; b++) Console.WriteLine($"bone {b}: parent {before.Bones[b].Parent}, pivot {Fmt(w0[before.Bones[b].Pivot])}, {before.Bones[b].Count} points");
         }
         before.Lit = true;
         HotelPreview.Draw(before, palette, Path.Combine(outDir, "before.png"));

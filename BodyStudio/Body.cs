@@ -44,8 +44,10 @@ public sealed class Body
     public int[] NormalBone = [];
     public List<BodyLine> Lines = [];
     public List<BodySphere> Spheres = [];
-    // (LimitOverride: a body only LBA Racing Adventure's own engine draws, whose limit is 1,100 -- LIB386 AFF_OBJ.CPP since 2026-11-15 --
-    // e.g. Twinsen arm in arm with Zoe in his racing suit with its back patch; null: the classic engine's)
+    // (LimitOverride: a body only LBA Racing Adventure's own engine draws, whose limit is RacingLimit -- LIB386 AFF_OBJ.CPP's
+    // MAX_NB_POINTS / MAX_NB_POLYS: 1,100 since 2026-11-15, e.g. Twinsen arm in arm with Zoe in his racing suit with its back patch; 2,000
+    // since 2026-12-10, Loko with his shirt's print cut into its surface -- null: the classic engine's)
+    public const int RacingLimit = 2000;
     public int? LimitOverride;
     public int Limit => LimitOverride ?? (Game == 1 ? 500 : 550);
     public int DrawBufferBytes => Faces.Sum(f=>4+6*f.Points.Length)+(Lines.Count+Spheres.Count)*12;
@@ -113,9 +115,9 @@ public sealed class Body
         {
             Range(b,0,96); m.Static=(I(b,0)&256)==0; if (m.Static&&!allowStatic) throw new InvalidDataException("Choose an animated body template.");
             m.Header=b[..96]; groupCount=I(b,32);groupOffset=I(b,36);count=I(b,40);p=I(b,44);
-            // (up to 1,100 points: LBA Racing Adventure's own engine's -- its bodies over the classic 550 read with that limit, LimitOverride)
-            if(count<1||count>1100||groupCount<1||groupCount>30)throw new InvalidDataException("Body exceeds engine limits.");
-            if(count>550)m.LimitOverride=1100;
+            // (up to RacingLimit points: LBA Racing Adventure's own engine's -- its bodies over the classic 550 read with that limit, LimitOverride)
+            if(count<1||count>RacingLimit||groupCount<1||groupCount>30)throw new InvalidDataException("Body exceeds engine limits.");
+            if(count>550)m.LimitOverride=RacingLimit;
             Range(b,p,count*8);Range(b,groupOffset,groupCount*8);
             for(int i=0;i<count;i++,p+=8)m.Vertices.Add(ReadVector(b,p));
             // normals notably shorter or longer than 10240: the body's own light scales (LightScale)

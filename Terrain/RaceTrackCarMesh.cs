@@ -32,8 +32,9 @@ internal sealed class CarMesh(string name, int[]? parents = null)
     // or so; less keeps a polygon to the few colours above its own (a pink from the end of the reds, a black from the start of the greys).
     public float Light { get; set; } = 1;
 
-    // The most points and polygons the body may have (Body.LimitOverride): null the classic engine's 550, 1,100 a body only LBA Racing
-    // Adventure's own engine draws (LIB386 AFF_OBJ.CPP since 2026-11-15 -- the hotel's furniture, modelled round, 2026-11-23)
+    // The most points and polygons the body may have (Body.LimitOverride): null the classic engine's 550; more for a body only LBA Racing
+    // Adventure's own engine draws (LIB386 AFF_OBJ.CPP: 1,100 since 2026-11-15 -- the hotel's furniture, modelled round, 2026-11-23 -- and
+    // up to Body.RacingLimit, 2,000, since 2026-12-10: Loko)
     public int? Limit { get; set; }
 
     public int P(int bone, Vector3 v) { points[bone].Add(v); lights[bone].Add(Light); handles.Add((bone, points[bone].Count - 1)); return handles.Count - 1; }
