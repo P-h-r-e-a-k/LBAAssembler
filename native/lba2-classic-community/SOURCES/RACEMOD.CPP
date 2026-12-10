@@ -56,7 +56,11 @@
  *                                no grobo, and out of the car Twinsen couldn't get back in ("asks for the ignition key", 2026-11-16)
  *     qualifying=1               a qualifying lap first (0: the grid is formed as soon as the player is in his car, he on pole)
  *     grid_back=1                with qualifying=0: the player at the back of the grid instead, the opponents before him in their
- *                                qualifying times' order (the race game's "skip qualifying", RACEGAME.CPP)
+ *                                qualifying times' order (the race game's "skip qualifying", RACEGAME.CPP). grid_back=<n>, 2 and
+ *                                over: on the grid's place n instead (2 second, ...; past the last car: at the back) -- a start from
+ *                                the middle of the grid, measured 2026-12-10. Neither where the track's file says
+ *                                qualifying_always=1 (Citadel Island's twin, the Desert, the Emerald Moon, Otringal): the qualifying
+ *                                lap is driven there all the same, and the grid is by its time
  *     qualifying_seed=<n>        the opponents' qualifying times' randomness (default: the clock)
  *     inv_count=<slot>           (2026-11-07) that inventory slot's box shows its count (the game variable of the slot), as the darts'
  *                                does: a story's counted item in a slot the game counts nothing in (the Dean's exam pages)
@@ -9921,6 +9925,12 @@ static void FormGrid(S32 now) {
             const int t = s_order[j]; s_order[j] = s_order[j - 1]; s_order[j - 1] = t;
             const S32 u = s_orderTime[j]; s_orderTime[j] = s_orderTime[j - 1]; s_orderTime[j - 1] = u;
         }
+    // (grid_back=<n>, 2 and over: the player from the back, where his time put him, up to the grid's place n)
+    if (!s_qualifying && s_gridBack >= 2 && !PitStart())
+        for (int j = s_nbOrder - 1; j > 0 && j > s_gridBack - 1 && s_order[j] < 0; j--) {
+            const int t = s_order[j]; s_order[j] = s_order[j - 1]; s_order[j - 1] = t;
+            const S32 u = s_orderTime[j]; s_orderTime[j] = s_orderTime[j - 1]; s_orderTime[j - 1] = u;
+        }
     for (int i = 0; i < s_nbOrder; i++) {
         const T_RACE_SPOT *spot = &s_spots[i < s_nbSpots ? i : s_nbSpots - 1];
         // (pit_start=: he starts where he is, in the pit lane -- last in the order, the others on the grid from pole)
@@ -9938,7 +9948,7 @@ static void FormGrid(S32 now) {
     int used = snprintf(text, sizeof(text), "[racemod] grid:");
     for (int i = 0; i < s_nbOrder && used < (int)sizeof(text); i++) {
         if (s_order[i] < 0 && PitStart()) used += snprintf(text + used, sizeof(text) - used, " %d Twinsen (from the pit lane);", i + 1);
-        else if (s_order[i] < 0 && s_orderTime[i] == RACE_GRID_BACK) used += snprintf(text + used, sizeof(text) - used, " %d Twinsen (no qualifying: at the back);", i + 1);
+        else if (s_order[i] < 0 && s_orderTime[i] == RACE_GRID_BACK) used += snprintf(text + used, sizeof(text) - used, s_gridBack >= 2 ? " %d Twinsen (no qualifying: this place);" : " %d Twinsen (no qualifying: at the back);", i + 1);
         else used += snprintf(text + used, sizeof(text) - used, " %d %s %.2f s;", i + 1, s_order[i] < 0 ? "Twinsen" : s_opp[s_order[i]].Name, s_orderTime[i] / 1000.0);
     }
     Log_Info("%s", text);
