@@ -1913,12 +1913,15 @@ static double s_hbBrake = RACE_HB_BRAKE, s_hbSteer = RACE_HB_STEER, s_hbGrip = R
 #define RACE_SHRINK_SPREAD 0.25            // ... longer for a car ahead, shorter for one behind: the leader's x1.25, the last's x0.75
 #define RACE_JETPACK_MS 10000
 #define RACE_BOOST 1.5                     // the top speed and the pull with Gazogem fuel
-#define RACE_SHRUNK 0.7                    // a shrunk car's
+#define RACE_SHRUNK 0.85                   // a shrunk car's
 #define RACE_FLASH_MS 700                  // the lightning spell's flash
 #define RACE_BOLT_MS 600                   // ... and its bolts onto the cars it strikes
 #define RACE_GOLD_EDGE 244                 // (the palette's gold: the bolts' edges)
 #define RACE_BLAST_FORCE 20                // a penguin's blast, as HitObj takes it
 static S32 s_boostUntil = 0, s_protectUntil = 0, s_shrunkUntil = 0, s_jetUntil = 0;
+// (shrunk_pace=<percent>: a shrunk car's share of its speed. 0.7 until 2026-12-10: 20 s of it cost the car 6 s, four times what any other
+// hit costs now that a hit spins the car -- and it came once a race and more to the car in front. At 0.85, 3 s: still the worst of them)
+static double s_shrunkPace = RACE_SHRUNK;
 static double s_jetFactor = 1;             // the jet-pack on: the car's speed times this (s_puJet) -- easing back to 1 at its end (JetFactor)
 static double JetFactor(S32 until, double full);
 // ... and the car turned into it: the super jet-pack's model at about the car's size (superjet_model=, OBJFIX.HQR: the builder adds it),
@@ -5628,6 +5631,11 @@ static void Load(const char *path, int carOnly = 0) {
             s_backFrom = from < 0.5 ? 0.5 : from;
             s_backFull = full < s_backFrom + 1 ? s_backFrom + 1 : full;
             Log_Info("[racemod] back_push: a car pushes up to %.0f %% harder from %.1f s behind Twinsen, all of it at %.1f s", s_backPush * 100, s_backFrom, s_backFull);
+        }
+        else if (!strcmp(key, "shrunk_pace")) {
+            const double share = atof(v) / 100;
+            s_shrunkPace = share < 0.3 ? 0.3 : share > 1 ? 1 : share;
+            Log_Info("[racemod] shrunk_pace: a shrunk car at %.0f %% of its speed", s_shrunkPace * 100);
         }
         else if (!strcmp(key, "slingshot")) {
             // (slingshot=<on 0|1> [lift %] [time %] [ms to charge]: the slipstream held pays a turbo -- DraftWake)
@@ -17349,7 +17357,7 @@ double RaceMod_SpeedFactor(void) {
     // (a turbo's -- a slide's mini-turbo, the start boost, a jump's trick -- unless the rest lifts it more)
     const double turbo = TurboFactor(now);
     if (turbo > f) f = turbo;
-    if (now < s_shrunkUntil && now >= s_jetUntil) f *= RACE_SHRUNK;
+    if (now < s_shrunkUntil && now >= s_jetUntil) f *= s_shrunkPace;
     // (close behind another car: its slipstream -- PackFactors)
     if (s_heroDraft > 1 && RaceOn()) f *= s_heroDraft;
     return f;
@@ -27279,7 +27287,7 @@ void RaceMod_Frame(void) {
             // (a power-up's boost, shrunk by Twinsen's lightning, stopped by a penguin's blast)
             if (now < o->JetUntil) pace *= JetFactor(o->JetUntil, o->JetFactor);
             else if (now < o->BoostUntil || s_fuelAlways) pace *= RACE_BOOST * 0.9;
-            if (now < o->ShrunkUntil) pace *= RACE_SHRUNK;
+            if (now < o->ShrunkUntil) pace *= s_shrunkPace;
             pace *= HauntPace(n, now);
             pace *= ChaseLead(o, n);
             if (now < o->HitUntil) {
@@ -30211,7 +30219,7 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
-    DriftDefaults(); StartDefaults(); s_funWords = 1;
+    DriftDefaults(); StartDefaults(); s_funWords = 1; s_shrunkPace = RACE_SHRUNK;
     s_backPush = -1; s_backFrom = RACE_BACK_FROM; s_backFull = RACE_BACK_FULL;
     s_slingOn = 1; s_slingLift = RACE_SLING_LIFT; s_slingMs = RACE_SLING_MS; s_slingAt = RACE_SLING_CHARGE; s_slingCharge = 0; s_slingRest = 0; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
