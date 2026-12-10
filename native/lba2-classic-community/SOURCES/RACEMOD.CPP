@@ -10172,6 +10172,7 @@ S32 RaceMod_CarHit(void) {
 #define RACE_LOOP_HARD 2400.0      // a landing faster than this into the ring is a hard one: the car keeps a third of its speed along it
 #define RACE_LOOP_STEER 0.35       // the car turned across the band at the most (radians)
 #define RACE_LOOP_INSET 640.0      // the car's half width: its middle is kept this far inside the band's rails
+static int RescueOn(void);
 #define RACE_LOOP_FUNNEL 8.0       // cells before the ring over which the road's right half closes (the ring's way down stands there)
 static T_LOOP_RIDE s_ride;
 static S32 s_loopBeta = 0, s_loopTime = 0;
@@ -11948,6 +11949,10 @@ S32 RaceMod_Loop(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *ny, S32 *nz) {
         RidePlace(l, &s_ride, &x, &y, &z, &pitch);
         y = l->Y;
         LoopEnd(obj, s_ride.V, "rolled back out");
+        // (too slow into it: it would roll in and out at the ring's foot for as long as the throttle is held -- the pedal pushes it on
+        // from where it stops, a car's length short of the foot, and the ring takes it at a few km/h again. Put back on the road with a
+        // run-up, as a car off the road is: RescueAt's RunUp)
+        if (RescueOn()) { s_rescue = 1; Log_Info("[racemod] loop %d: too slow to go round -- back on the road for a run-up", s_loopLeft + 1); }
         // (it may come at the ring again at once: left out of it, a car crawling forward crossed the foot and drove on past the ring into the air, the sweep, 2026-11-01)
         s_loopLeft = -1;
     } else if (out == STEP_FELL) {
@@ -12634,8 +12639,13 @@ static int IntoLoop(const T_RACE_OPPONENT *o, int j) {
     for (int l = 0; l < s_nbLoops; l++) {
         const T_RACE_LOOP *lp = &s_loops[l];
         const double dx = o->X[j] - (lp->CubeX * 32768.0 + lp->X), dz = o->Z[j] - (lp->CubeZ * 32768.0 + lp->Z);
-        const double along = dx * lp->DirX + dz * lp->DirZ, across = fabs(dz * lp->DirX - dx * lp->DirZ);
+        const double along = dx * lp->DirX + dz * lp->DirZ, side = dz * lp->DirX - dx * lp->DirZ, across = fabs(side);
         if (along > -1536 && along < -128 && across < fabs(lp->Shift) / 2 + 1024) return l;
+        // (... and a point at the foot itself on the way in's lane -- the side of the foot Lane has at the ring's start, -Shift / 2: the
+        // Emerald Moon's loop 4, the benchmark, 2026-12-10 -- the car round it, off the deck on its way out and put back on line point
+        // 336, 88 short of the foot: standing, it crossed the foot at 8 km/h, rolled back out, crossed it again, and so on for the
+        // rest of the race, never finished)
+        if (along >= -128 && along < 256 && side * lp->Shift < 0 && across < fabs(lp->Shift) / 2 + 1024) return l;
     }
     return -1;
 }
