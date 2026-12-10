@@ -6413,7 +6413,12 @@ static int LobbyPage(void) {
             }
         }
         const int listed = stage != RACENET_STAGE_GRID;
-        snprintf(line, sizeof(line), "%s (you)", local ? "Player 1" : s_netName);
+        // (the race just run, each player's time by the name and "still racing" by one still out: the lobby says how it went, and goes on
+        // saying it as the others come in. Until 2026-12-10 the only word of it was the race's own list, caught in the picture behind
+        // this page as the first car home left the road -- the other player's "lap 3" for good, whatever he did after)
+        const int ownMs = RaceNet_SelfFinish();
+        if (ownMs > 0) snprintf(line, sizeof(line), "%s (you)  %d:%02d.%02d", local ? "Player 1" : s_netName, ownMs / 60000, ownMs / 1000 % 60, ownMs / 10 % 100);
+        else snprintf(line, sizeof(line), "%s (you)", local ? "Player 1" : s_netName);
         if (listed) Text(cx, y, line, LBAWHITE);
         y += RG_LOBBY_ROW;
         const int rows = !listed ? 0 : host ? RG_LOBBY_ROWS - (ipv6[0] ? 3 : 2) - (rounds ? 1 : 0) : RG_LOBBY_ROWS;
@@ -6421,6 +6426,7 @@ static int LobbyPage(void) {
             T_RACENET_PLAYER who;
             if (!RaceNet_Other(i, &who)) continue;
             if (i == rows - 1 && others > rows) snprintf(line, sizeof(line), "and %d more", others - rows + 1);
+            else if (!who.Pending && who.Finish > 0) snprintf(line, sizeof(line), "%s  %d:%02d.%02d", who.Name, who.Finish / 60000, who.Finish / 1000 % 60, who.Finish / 10 % 100);
             else snprintf(line, sizeof(line), "%s%s", who.Name, who.Pending ? " (asked for the password)" : who.InRace ? " (still racing)" : "");
             Text(cx, y, line, who.Pending ? RG_GREY : LBAWHITE);
             y += RG_LOBBY_ROW;

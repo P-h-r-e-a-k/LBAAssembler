@@ -22253,6 +22253,7 @@ static void DrawStoryCar(void) {
 
 
 // The list of the players, in the order of the race (finished first, by time), down the left of the screen
+#define RACE_NET_BOARD_OFF 400             // ... and off it this long before the menu comes up (ms)
 static void DrawNetBoard(S32 now) {
     (void)now;
     if (!s_online) return;
@@ -30541,7 +30542,10 @@ void RaceMod_Draw(void) {
     if (hud && now < s_messageUntil && s_message[0]) HudCentred(width, height / 5, s_message, 0);
     // (the race's fun: a word for what the player has just done, under where the messages go)
     if (hud && now < s_funWordUntil && s_funWord[0] && Comportement == C_BUGGY) HudCentred(width, height * 3 / 10, s_funWord, 0);
-    if (hud) DrawNetBoard(now);
+    // (not on the last pictures before the race game's menu comes up over the race, end_to_menu=: the menu keeps the scene as it stood
+    // behind its pages, and the first car home had the other player's "lap 3" there for as long as the lobby was up -- the lobby lists
+    // the times itself, as they come in: RACEGAME.CPP LobbyPage)
+    if (hud && !(s_menuAt && now >= s_menuAt - RACE_NET_BOARD_OFF)) DrawNetBoard(now);
 
     RestoreClipWindow();
     UnsetClip();

@@ -125,6 +125,7 @@ int RaceNet_TakeStoryLoad(char *path, int size, int *cube);
 int RaceNet_TakeStoryVars(int *cube, int16_t *vars, uint8_t *cubeVars);
 int RaceNet_CarOf(int i, T_RACENET_CAR *out);   // where the other player's car is to be drawn now: 0 none yet, or it has gone quiet
 void RaceNet_Finished(int ms);
+int RaceNet_SelfFinish(void);               // this game's time in the race just run (ms), 0 none: for the lobby's list
 void RaceNet_SendEvent(const T_RACENET_EVENT *e);
 int RaceNet_NextEvent(T_RACENET_EVENT *out);
 

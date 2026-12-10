@@ -1223,6 +1223,15 @@ int RaceNet_StatusLine(char *out, int size) {
     return used;
 }
 
+// This game's own time in the race just run (ms; 0: still racing, or none run): kept, as the others' are, until the next race starts.
+int RaceNet_SelfFinish(void) {
+    if (!s_kit) return 0;
+    SDL_LockMutex(s_lock);
+    const int ms = s_selfFinish;
+    SDL_UnlockMutex(s_lock);
+    return ms;
+}
+
 void RaceNet_Finished(int ms) {
     if (!s_kit) return;
     uint8_t b[8], *p = b;
