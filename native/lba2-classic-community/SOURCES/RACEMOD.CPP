@@ -1945,6 +1945,12 @@ static S32 s_boostUntil = 0, s_protectUntil = 0, s_shrunkUntil = 0, s_jetUntil =
 // (shrunk_pace=<percent>: a shrunk car's share of its speed. 0.7 until 2026-12-10: 20 s of it cost the car 6 s, four times what any other
 // hit costs now that a hit spins the car -- and it came once a race and more to the car in front. At 0.85, 3 s: still the worst of them)
 static double s_shrunkPace = RACE_SHRUNK;
+// (shrunk_rest=<ms>: an opponent's lightning does nothing to Twinsen's car while it is shrunk nor for this long after -- the flash and
+// the thunder all the same. With the pack close behind him three cars drew it in turn: struck three times in a race of under a minute,
+// his car was small for most of it. 0: every strike shrinks it, as before. Another player's lightning, online, as it was)
+#define RACE_SHRINK_REST 15000
+static S32 s_shrunkRest = RACE_SHRINK_REST, s_shrunkEnd = 0;
+static int ShrinkSpared(S32 now) { return s_shrunkRest > 0 && s_shrunkEnd && now < s_shrunkEnd + s_shrunkRest; }
 static double s_jetFactor = 1;             // the jet-pack on: the car's speed times this (s_puJet) -- easing back to 1 at its end (JetFactor)
 static double JetFactor(S32 until, double full);
 // ... and the car turned into it: the super jet-pack's model at about the car's size (superjet_model=, OBJFIX.HQR: the builder adds it),
@@ -5673,6 +5679,7 @@ static void Load(const char *path, int carOnly = 0) {
             s_aheadFull = full < RACE_AHEAD_FROM + 0.5 ? RACE_AHEAD_FROM + 0.5 : full;
             Log_Info("[racemod] ahead_ease: a car eases off up to %.0f %% in front of Twinsen, all of it %.1f s ahead", s_aheadEase * 100, s_aheadFull);
         }
+        else if (!strcmp(key, "shrunk_rest")) { s_shrunkRest = atoi(v) < 0 ? 0 : atoi(v); Log_Info("[racemod] shrunk_rest: no second shrinking for %d ms after one", (int)s_shrunkRest); }
         else if (!strcmp(key, "slingshot")) {
             // (slingshot=<on 0|1> [lift %] [time %] [ms to charge]: the slipstream held pays a turbo -- DraftWake)
             int on = 1; double lift = 100, time = 100; int charge = RACE_SLING_CHARGE;
@@ -13627,10 +13634,11 @@ static void OpponentMushrooms(int n, T_OBJET *car) {
             // shrugs off)
             const int me = NUM_PERSO;
             Strike(now, &me, 1);
-            const int protect = now < s_protectUntil;
+            const int protect = now < s_protectUntil, spared = ShrinkSpared(now);
             const S32 ms = ShrinkMs(BackShare(-1));
-            if (!protect) s_shrunkUntil = now + ms;
+            if (!protect && !spared) s_shrunkEnd = s_shrunkUntil = now + ms;
             if (protect) Log_Info("[racemod] %s's lightning strikes Twinsen's car: the protection spell holds", o->Name);
+            else if (spared) Log_Info("[racemod] %s's lightning strikes Twinsen's car: shrunk too lately, it stays as it is", o->Name);
             else Log_Info("[racemod] Twinsen's car struck and shrunk by %s's lightning for %.1f s", o->Name, ms / 1000.0);
         } else if (pu == PU_GHOST) {
             // (its ghost flying to Twinsen's car: GhostLaunch)
@@ -14608,7 +14616,8 @@ static void RunawayAttacks(S32 now) {
         Strike(now, &me, 1);
         const S32 ms = ShrinkMs(BackShare(-1));
         if (now < s_protectUntil) Log_Info("[racemod] %s's lightning strikes Twinsen's car: the protection spell holds", o->Name);
-        else { s_shrunkUntil = now + ms; Log_Info("[racemod] Twinsen's car struck and shrunk by %s's lightning for %.1f s", o->Name, ms / 1000.0); }
+        else if (ShrinkSpared(now)) Log_Info("[racemod] %s's lightning strikes Twinsen's car: shrunk too lately, it stays as it is", o->Name);
+        else { s_shrunkEnd = s_shrunkUntil = now + ms; Log_Info("[racemod] Twinsen's car struck and shrunk by %s's lightning for %.1f s", o->Name, ms / 1000.0); }
     }
 }
 
@@ -30302,7 +30311,7 @@ static void ResetTrack(void) {
     s_music[0] = 0; s_musicSet = 0;
     RaceSoundsFree(); JetHumStop("the race reset"); SkidSoundStop(); SlideEnd("the race reset");
     s_hbOn = 1; s_hbBrake = RACE_HB_BRAKE; s_hbSteer = RACE_HB_STEER; s_hbGrip = RACE_HB_GRIP_HELD; s_hbSlip = RACE_HB_SLIP;
-    DriftDefaults(); StartDefaults(); s_funWords = 1; s_rowShare = -1; s_shrunkPace = RACE_SHRUNK;
+    DriftDefaults(); StartDefaults(); s_funWords = 1; s_rowShare = -1; s_shrunkRest = RACE_SHRINK_REST; s_shrunkEnd = 0; s_shrunkPace = RACE_SHRUNK;
     s_backPush = -1; s_backFrom = RACE_BACK_FROM; s_backFull = RACE_BACK_FULL; s_aheadEase = -1; s_aheadFull = RACE_AHEAD_FULL;
     s_slingOn = 1; s_slingLift = RACE_SLING_LIFT; s_slingMs = RACE_SLING_MS; s_slingAt = RACE_SLING_CHARGE; s_slingCharge = 0; s_slingRest = 0; s_trickOn = 1; s_trickLift = RACE_TRICK_LIFT; s_trickMs = RACE_TRICK_MS; s_airWas = 0; s_trickDone = 0; s_turboUntil = 0; s_turboLift = 1;
     s_spinOn = 1; s_spinKeep = RACE_SPIN_KEEP; s_oilKeep = RACE_OIL_KEEP; s_spinSafe = RACE_SPIN_SAFE; s_safeUntil = 0; s_skidMs = RACE_SKID_MS; s_skidKeep = 0;
