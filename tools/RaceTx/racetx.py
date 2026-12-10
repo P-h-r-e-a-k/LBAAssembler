@@ -81,7 +81,7 @@ def gen():
 # The calls whose text goes to the screen, by file: a literal given to one of them has a row (or is in ALLOW: not words).
 LOOKUPS = ['RaceTx', 'RaceTxCp', 'T', 'Tx', 'TX']
 SHOWN = {
-    'RACEGAME.CPP': ['Label', 'Text', 'TextFitted', 'SmallText', 'SmallFitted', 'SmallWrapped', 'Wrapped', 'Page', 'PageFrame', 'AskPage', 'SayPage',
+    'RACEGAME.CPP': ['Label', 'Text', 'TextFitted', 'SmallText', 'SmallFitted', 'TextRoom', 'SmallWrapped', 'Wrapped', 'Page', 'PageFrame', 'AskPage', 'SayPage',
                      'TypePage', 'ScreenPage', 'GateFrame', 'PicText', 'GridPage'],
     'RACEMOD.CPP': ['Message', 'FunSay', 'HudCentred', 'HudLeft', 'HudRight', 'StoryLine'],
 }
@@ -145,7 +145,7 @@ def check():
                 inner = args
                 for other in LOOKUPS + ['strcmp', 'strncmp', 'strstr', 'getenv', 'Log_Info', 'sizeof']:
                     if other == fn and fn in LOOKUPS: continue
-                    for _, a in call_args(inner, other): inner = inner.replace(a, '')
+                    for _, a in call_args(inner, other): inner = inner.replace('(' + a + ')', '()')
                 for lit in literals(inner):
                     s = unescape(lit)
                     if ALLOW_RE.match(s): continue

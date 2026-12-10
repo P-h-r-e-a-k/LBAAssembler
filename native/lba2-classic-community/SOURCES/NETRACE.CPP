@@ -30,6 +30,7 @@
 #include "NETRACE.H"
 #include "NET/netkit.h"
 #include "NETUPNP.H"
+#include "RACETX.H"                   // (what the player is told, in the game's language)
 
 #include <SDL3/SDL.h>
 #include <SYSTEM/LOG.H>
@@ -260,8 +261,8 @@ static void SyncMembers(void) {
 // The host on another version: each player and their version, a line each (RACEGAME.CPP SayPage)
 static void WrongVersion(const T_RN_PEER *host, const char *version) {
     snprintf(s_hostVersion, sizeof(s_hostVersion), "%s", version);
-    snprintf(s_error, sizeof(s_error), "Your games don't match\n%s: %s\n%s: %s\nUpdate the older one", host && host->Name[0] ? host->Name : "The host",
-             version[0] ? version : "(older)", s_name[0] ? s_name : "You", s_version);
+    snprintf(s_error, sizeof(s_error), "%s\n%s: %s\n%s: %s\n%s", RaceTx("Your games don't match"), host && host->Name[0] ? host->Name : RaceTx("The host"),
+             version[0] ? version : RaceTx("(older)"), s_name[0] ? s_name : RaceTx("You"), s_version, RaceTx("Update the older one"));
     Log_Warn("[racenet] the host is on version %s, this game on %s", version[0] ? version : "(older)", s_version);
 }
 
@@ -509,7 +510,7 @@ static int SDLCALL Worker(void *unused) {
                 // (the first word on it: a host gone is followed by netkit's join window running out, which says nothing)
                 if (e.type != NETKIT_EVENT_REFUSED && e.type != NETKIT_EVENT_CLOSED) continue;
                 if (!s_error[0]) {
-                    if (e.type == NETKIT_EVENT_REFUSED) snprintf(s_error, sizeof(s_error), "The host refused: %s", NetKit_RefuseText(e.reason));
+                    if (e.type == NETKIT_EVENT_REFUSED) snprintf(s_error, sizeof(s_error), RaceTx("The host refused: %s"), RaceTx_Line(NetKit_RefuseText(e.reason)));
                     else snprintf(s_error, sizeof(s_error), "%s", s_hosting ? "The game closed" : "The host left");
                     Log_Warn("[racenet] %s", s_error);
                 }
@@ -570,7 +571,7 @@ int RaceNet_Host(const char *name, const char *password, unsigned short port) {
     snprintf(s_password, sizeof(s_password), "%s", password);
     s_hostPort = port;
     struct NetKit *kit = NetKit_Host(port, name);
-    if (!kit) { snprintf(s_error, sizeof(s_error), "Port %d is in use on this PC", (int)port); Log_Warn("[racenet] %s", s_error); return 0; }
+    if (!kit) { snprintf(s_error, sizeof(s_error), RaceTx("Port %d is in use on this PC"), (int)port); Log_Warn("[racenet] %s", s_error); return 0; }
     s_kit = kit; s_hosting = 1;
     snprintf(s_name, sizeof(s_name), "%s", name);
     if (!Begin()) { RaceNet_Stop(); return 0; }
@@ -584,7 +585,7 @@ int RaceNet_HostLocal(const char *name, unsigned short port) {
     RaceNet_Stop();
     s_password[0] = 0;
     struct NetKit *kit = NetKit_Host(port, name);
-    if (!kit) { snprintf(s_error, sizeof(s_error), "Port %d is in use on this PC", port); Log_Warn("[racenet] %s", s_error); return 0; }
+    if (!kit) { snprintf(s_error, sizeof(s_error), RaceTx("Port %d is in use on this PC"), port); Log_Warn("[racenet] %s", s_error); return 0; }
     s_kit = kit; s_hosting = 1; s_local = 1;
     snprintf(s_name, sizeof(s_name), "%s", name);
     if (!Begin()) { RaceNet_Stop(); return 0; }
@@ -665,7 +666,7 @@ int RaceNet_Join(const char *address, const char *name) {
     }
     if (!host[0] || port <= 0 || port > 65535) { snprintf(s_error, sizeof(s_error), "%s", "That address can't be right"); return 0; }
     struct NetKit *kit = NetKit_Join(host, (unsigned short)port, name);
-    if (!kit) { snprintf(s_error, sizeof(s_error), "%s isn't an address that can be reached", host); Log_Warn("[racenet] %s", s_error); return 0; }
+    if (!kit) { snprintf(s_error, sizeof(s_error), RaceTx("%s isn't an address that can be reached"), host); Log_Warn("[racenet] %s", s_error); return 0; }
     s_kit = kit; s_hosting = 0;
     snprintf(s_name, sizeof(s_name), "%s", name);
     if (!Begin()) { RaceNet_Stop(); return 0; }

@@ -114,6 +114,7 @@
 #include "SAVEGAME.H"
 #include "BOOT_EXIT.H"
 #include "RACEMOD.H"
+#include "RACETX.H"
 #include "RACEUPDATE.H"
 #include "NETRACE.H"
 #include "RES_CATALOG.H"
@@ -1373,7 +1374,11 @@ S32 RaceGame_RowDisabled(S32 num) {
     return (num == RG_ID_STORY && (!s_story || !s_storyFile[0])) || (num == RG_ID_TRACKS && (!s_tracks || !s_nbTracks));
 }
 
-static void Label(char *string, const char *utf8) { CopyUtf8ToCp850(string, 256, utf8); }
+// Every line the menus draw goes through here, into the font's code page: a whole line that has a row in the game's table of languages
+// (RACETX.TXT) is drawn in the game's language -- so a line given in English anywhere in this file is translated with no more said --
+// and a line built from parts is built from T("...") parts, each a row (tools/RaceTx/racetx.py check finds one that isn't).
+#define T(english) RaceTx(english)
+static void Label(char *string, const char *utf8) { CopyUtf8ToCp850(string, 256, RaceTx_Line(utf8)); }
 
 S32 RaceGame_MenuText(S32 num, char *string) {
     // (the main menu's Quit: this player's game left for the player menu, whose own Quit ends the game -- the user, 2026-11-12)
@@ -1394,9 +1399,9 @@ S32 RaceGame_MenuText(S32 num, char *string) {
         return 1;
     }
     switch (num) {
-    case RG_ID_PLAYER: { char row[96]; snprintf(row, sizeof(row), "Player: %s", PlayerNow()); Label(string, row); return 1; }
-    case RG_ID_ACHIEVEMENTS: { char row[64]; snprintf(row, sizeof(row), "Achievements: %d of %d", AchievementsEarned(), AchievementsAll()); Label(string, row); return 1; }
-    case RG_ID_SCRAPBOOK: { char row[64]; snprintf(row, sizeof(row), "Scrapbook: %d of %d", CardsGot(), CardsAll()); Label(string, row); return 1; }
+    case RG_ID_PLAYER: { char row[96]; snprintf(row, sizeof(row), T("Player: %s"), PlayerNow()); Label(string, row); return 1; }
+    case RG_ID_ACHIEVEMENTS: { char row[64]; snprintf(row, sizeof(row), T("Achievements: %d of %d"), AchievementsEarned(), AchievementsAll()); Label(string, row); return 1; }
+    case RG_ID_SCRAPBOOK: { char row[64]; snprintf(row, sizeof(row), T("Scrapbook: %d of %d"), CardsGot(), CardsAll()); Label(string, row); return 1; }
     case RG_ID_PLAYER_NEW: Label(string, "New player..."); return 1;
     case RG_ID_STORY: Label(string, "Story Mode"); return 1;
     case RG_ID_STORY_NEW: Label(string, "New story"); return 1;
@@ -1406,7 +1411,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_STORY_TWO: Label(string, s_storyTwo && RaceNet_Local() ? "Two players: Zoe is player 2" : "Two players"); return 1;
     case RG_ID_STORY_LEVEL: {
         char row[64];
-        snprintf(row, sizeof(row), "Difficulty: %s", s_levelName[s_storyLevel >= 0 && s_storyLevel <= 2 ? s_storyLevel : 1]);
+        snprintf(row, sizeof(row), T("Difficulty: %s"), T(s_levelName[s_storyLevel >= 0 && s_storyLevel <= 2 ? s_storyLevel : 1]));
         Label(string, row);
         return 1;
     }
@@ -1460,7 +1465,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_GHOST_NONE: Label(string, "No ghost"); return 1;
     case RG_ID_GHOST_OTHER: {
         char line[64];
-        if (s_gpOthers > 0) snprintf(line, sizeof(line), "Other people's ghosts (%d)", s_gpOthers);
+        if (s_gpOthers > 0) snprintf(line, sizeof(line), T("Other people's ghosts (%d)"), s_gpOthers);
         else snprintf(line, sizeof(line), "Other people's ghosts");
         Label(string, line);
         return 1;
@@ -1481,7 +1486,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_LAPS_1: case RG_ID_LAPS_1 + 1: case RG_ID_LAPS_1 + 2: case RG_ID_LAPS_1 + 3: {
         char line[32];
         const int n = s_trialLapsChoice[num - RG_ID_LAPS_1];
-        snprintf(line, sizeof(line), s_lapsRuns ? (n == 1 ? "%d run" : "%d runs") : n == 1 ? "%d lap" : "%d laps", n);
+        snprintf(line, sizeof(line), s_lapsRuns ? (n == 1 ? T("%d run") : T("%d runs")) : n == 1 ? T("%d lap") : T("%d laps"), n);
         Label(string, line);
         return 1;
     }
@@ -1493,9 +1498,9 @@ S32 RaceGame_MenuText(S32 num, char *string) {
         static const char *const before[5] = {"", "", "Easy", "Medium", "Hard"};
         const int k = num == RG_ID_GHOST_OWN ? 0 : GhostRowK(num);
         char line[96], time[24];
-        if (k >= 2 && !GhostLevelOpen(k - 1)) snprintf(line, sizeof(line), "%s: beat %s", what[k], before[k]);
-        else if (!s_gpLap[k]) snprintf(line, sizeof(line), k ? "%s: none" : "Your best lap: none yet", what[k]);
-        else { TimeText(time, sizeof(time), s_gpLap[k]); snprintf(line, sizeof(line), "%s  %s", what[k], time); }
+        if (k >= 2 && !GhostLevelOpen(k - 1)) snprintf(line, sizeof(line), T("%s: beat %s"), T(what[k]), T(before[k]));
+        else if (!s_gpLap[k]) snprintf(line, sizeof(line), k ? T("%s: none") : T("Your best lap: none yet"), T(what[k]));
+        else { TimeText(time, sizeof(time), s_gpLap[k]); snprintf(line, sizeof(line), "%s  %s", T(what[k]), time); }
         Label(string, line);
         return 1;
     }
@@ -1556,6 +1561,7 @@ static void Text(S32 x, S32 y, const char *utf8, S32 colour) {
 // it doesn't fit on one -- else on one, a line down.
 static void TextFitted(S32 x, S32 y, S32 width, const char *utf8, S32 colour) {
     char text[256];
+    utf8 = RaceTx_Line(utf8);
     Label(text, utf8);
     const size_t n = strlen(utf8);
     if (SizeFont(text) <= width || n < 3) { Text(x, y + 13, utf8, colour); return; }
@@ -1760,7 +1766,7 @@ static int CarPage(const char *what, int trial) {
         const S32 top = y0 - 36, bottom = last + 38 < (S32)ModeDesiredY ? last + 38 : (S32)ModeDesiredY - 1;
         CopyBlock(0, top, (S32)ModeDesiredX - 1, bottom, Screen, 0, top, Log);
         char header[96];
-        snprintf(header, sizeof(header), rated ? "Choose your car for %s" : "Choose your car", what);
+        snprintf(header, sizeof(header), rated ? T("Choose your car for %s") : T("Choose your car"), what);
         Text(cx, y0 - 34, header, RG_ORANGE);
         ShadeBoxBlk(x0, y0, x1, y1, MENU_SHADE_LVL);
         RaceMod_DrawBody(x0 + 2, y0 + 2, x1 - 2, y1 - 2, s_cars[s_car].Body, (S32)(((TimerRefHR - start) / 3 + 3072) & 4095), 0, s_cars[s_car].Anim);
@@ -1779,11 +1785,11 @@ static int CarPage(const char *what, int trial) {
         if (rated) {
             if (s_cars[s_car].Rated) Stats(cx, y1 + 42, RG_STAT_LINE, &s_cars[s_car]);
             char text[256];
-            snprintf(count, sizeof(count), "%d of %d", s_car + 1, s_nbCars);
+            snprintf(count, sizeof(count), T("%d of %d"), s_car + 1, s_nbCars);
             Label(text, count);
             TextAt(x1 - 12 - SizeFont(text), y0 + 6, text, RG_GREY);
         } else {
-            snprintf(count, sizeof(count), "Car %d of %d, for %s", s_car + 1, s_nbCars, what);
+            snprintf(count, sizeof(count), T("Car %d of %d, for %s"), s_car + 1, s_nbCars, what);
             Text(cx, y1 + 46, count, RG_GREY);
         }
         Text(cx, last, takeable ? "Left, right: car    Enter: race    Esc: back" : "Left, right: car    Esc: back", RG_GREY);
@@ -1831,6 +1837,7 @@ static void SmallText(S32 x, S32 y, const char *utf8, S32 colour, int align) {
 // ... cut with "..." to no wider than `width` (at its small size)
 static void SmallFitted(S32 x, S32 y, S32 width, const char *utf8, S32 colour, int align) {
     char text[256], cut[260], probe[256];
+    utf8 = RaceTx_Line(utf8);
     snprintf(text, sizeof(text), "%s", utf8);
     snprintf(cut, sizeof(cut), "%s", text);
     Label(probe, text);
@@ -1843,9 +1850,19 @@ static void SmallFitted(S32 x, S32 y, S32 width, const char *utf8, S32 colour, i
     }
     SmallText(x, y, cut, colour, align);
 }
+// A line of the big letters about x where it fits in `width`, of the small ones where it does not: a language's longer words (the car
+// grid's two lines side by side ran into each other in French)
+static void TextRoom(S32 x, S32 y, S32 width, const char *utf8, S32 colour) {
+    char probe[256];
+    utf8 = RaceTx_Line(utf8);
+    Label(probe, utf8);
+    if (SizeFont(probe) <= width) Text(x, y, utf8, colour);
+    else SmallFitted(x, y + 6, width, utf8, colour, 0);
+}
 // ... in lines no wider than `width`, `step` apart, from x, at most `most` of them (the last cut with "..." where more is left)
 static void SmallWrapped(S32 x, S32 y, S32 width, S32 step, const char *utf8, S32 colour, int most) {
     char line[256], probe[256];
+    utf8 = RaceTx_Line(utf8);
     const char *p = utf8;
     for (int k = 0; k < most && *p; k++) {
         while (*p == ' ') p++;
@@ -1930,6 +1947,7 @@ static S32 AllBestRows(S32 x0, S32 x1, S32 y, S32 step, int cars, S32 nameW = 19
 extern U8 Font8x8[];
 
 static void PicText(U8 *rgb, S32 w, S32 h, S32 x, S32 y, const char *text, const U8 *colour) {
+    text = RaceTx_Line(text);
     for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
         // (the font's ASCII: a letter past it a question mark, once)
         if (*p >= 0x80 && (*p & 0xC0) == 0x80) continue;
@@ -1957,15 +1975,15 @@ static int AllBestPicture(void) {
     }
     char name[64], title[128], time[24], line[96];
     GhostOwnerName(name, sizeof(name));
-    if (name[0]) snprintf(title, sizeof(title), "%s's best laps", name);
+    if (name[0]) snprintf(title, sizeof(title), T("%s's best laps"), name);
     else snprintf(title, sizeof(title), "Best laps");
     // (the game's name, RACEGAME.TXT's title= -- Little Big Racing Adventure since 2026-11-25, the Halloween edition's before)
     const char *const game = s_title[0] ? s_title : "Little Big Racing Adventure";
     int missing;
     const S32 sum = SumOfBest(&missing);
     TimeText(time, sizeof(time), sum);
-    if (missing) snprintf(line, sizeof(line), "Sum of best  %s  (%d without a lap)", time, missing);
-    else snprintf(line, sizeof(line), "Sum of best  %s", time);
+    if (missing) snprintf(line, sizeof(line), T("Sum of best  %s  (%d without a lap)"), time, missing);
+    else snprintf(line, sizeof(line), T("Sum of best  %s"), time);
     const int timeW = 9, chars = nameW + 2 + timeW + 2 + carW;
     int cols = chars;
     if ((int)strlen(game) > cols) cols = (int)strlen(game);
@@ -2143,7 +2161,7 @@ static int TimesPage(void) {
                 int at = 0;
                 for (int i = 0; i <= sp && i <= s_nbSp; i++) at += i == all ? shown > 1 : TimesShown(i);
                 char count[32], text[64];
-                snprintf(count, sizeof(count), "%d of %d", at, pages);
+                snprintf(count, sizeof(count), T("%d of %d"), at, pages);
                 Label(text, count);
                 TextAt(x1 - 16 - SizeFont(text), y0 + 8, text, RG_GREY);
             }
@@ -2157,8 +2175,8 @@ static int TimesPage(void) {
                 // (the sum as the page is drawn: the one worked out above was for the page before a left or right)
                 const S32 sumNow = SumOfBest(&missingLaps);
                 TimeText(time, sizeof(time), sumNow);
-                if (missingLaps) snprintf(line, sizeof(line), "Sum of best  %s  (%d without a lap)", time, missingLaps);
-                else snprintf(line, sizeof(line), "Sum of best  %s", time);
+                if (missingLaps) snprintf(line, sizeof(line), T("Sum of best  %s  (%d without a lap)"), time, missingLaps);
+                else snprintf(line, sizeof(line), T("Sum of best  %s"), time);
                 Text(cx, allY[1], line, row == 1 ? RG_ORANGE : sumNow > 0 ? LBAWHITE : RG_GREY);
                 Text(cx, allY[2], copied > 0 ? "Copied to the clipboard!" : copied < 0 ? "Couldn't copy it" : "Copy as an image",
                      row == 2 ? RG_ORANGE : sumNow > 0 ? LBAWHITE : RG_GREY);
@@ -2190,7 +2208,7 @@ static int TimesPage(void) {
                 const T_RG_TIME *t = &s_times[sp][order[k]];
                 char time[24], line[200];
                 TimeText(time, sizeof(time), t->Lap);
-                if (t->Missed) snprintf(line, sizeof(line), "--  %s   Invalid lap", time);   // (which checkpoint: BESTTIMES.TXT's missed=)
+                if (t->Missed) snprintf(line, sizeof(line), T("--  %s   Invalid lap"), time);   // (which checkpoint: BESTTIMES.TXT's missed=)
                 else snprintf(line, sizeof(line), "%d.  %s   %s", ++rank, time, t->Car);
                 char text[256];
                 Label(text, line);
@@ -2205,10 +2223,10 @@ static int TimesPage(void) {
             // Watch: the player's best lap, a ghost of the game's
             Text(cx, y0 + 248, "Watch", RG_ORANGE);
             char line[160], time[24];
-            if (ownLap > 0) { TimeText(time, sizeof(time), ownLap); snprintf(line, sizeof(line), "%s  %s", OwnLapName(sp, ownLap, ownMine), time); }
+            if (ownLap > 0) { TimeText(time, sizeof(time), ownLap); snprintf(line, sizeof(line), "%s  %s", T(OwnLapName(sp, ownLap, ownMine)), time); }
             else snprintf(line, sizeof(line), "Your best lap: none yet");
             Text(cx, rowY[1], line, row == 1 ? RG_ORANGE : ownLap > 0 ? LBAWHITE : RG_GREY);
-            if (anyGhost) { TimeText(time, sizeof(time), levelLap[level]); snprintf(line, sizeof(line), "Ghost:  %s  %s", levelName[level], time); }
+            if (anyGhost) { TimeText(time, sizeof(time), levelLap[level]); snprintf(line, sizeof(line), T("Ghost:  %s  %s"), T(levelName[level]), time); }
             else snprintf(line, sizeof(line), "No ghosts for this track");
             Text(cx, rowY[2], line, row == 2 ? RG_ORANGE : anyGhost ? LBAWHITE : RG_GREY);
             // the keys
@@ -2280,7 +2298,7 @@ static void TextAt(S32 x, S32 y, const char *cp850, S32 colour) {
 // A sentence from (x, y), broken between words into lines no wider than `width`, `step` apart: the lines drawn.
 static int Wrapped(S32 x, S32 y, S32 width, S32 step, const char *utf8, S32 colour) {
     char text[512], line[512];
-    CopyUtf8ToCp850(text, sizeof(text), utf8);
+    CopyUtf8ToCp850(text, sizeof(text), RaceTx_Line(utf8));
     int lines = 0;
     const char *p = text;
     while (*p) {
@@ -2339,9 +2357,9 @@ extern void GetKeyText(char *string, U32 scan);   // CONFIG.CPP
 static void CarKeyName(char *out, size_t size, S32 slot, int pad) {
     const T_DEF_KEY *k = pad ? &CarPadKeys[slot] : &CarKeys[slot];
     const U32 key = k->Key1 ? k->Key1 : k->Key2;
-    if (!key) { snprintf(out, size, "(none)"); return; }
+    if (!key) { snprintf(out, size, T("(none)")); return; }
     // (both Ctrls, the power-up's own two: "Ctrl")
-    if (!pad && k->Key1 == K_CTRL && k->Key2 == K_CTRL_RIGHT) { snprintf(out, size, "Ctrl"); return; }
+    if (!pad && k->Key1 == K_CTRL && k->Key2 == K_CTRL_RIGHT) { snprintf(out, size, T("Ctrl")); return; }
     if (key >= K_GAMEPAD_BASE && key < K_GAMEPAD_BASE + K_GAMEPAD_COUNT) {
         static const char *const names[K_GAMEPAD_COUNT] = {
             "A button", "B button", "X button", "Y button", "Back", "Guide", "Start", "Left stick press", "Right stick press",
@@ -2354,16 +2372,16 @@ static void CarKeyName(char *out, size_t size, S32 slot, int pad) {
     char name[64];
     GetKeyText(name, key);
     // (the arrows as the page always called them)
-    if (key == K_GRAY_UP) snprintf(out, size, "Up arrow");
-    else if (key == K_GRAY_DOWN) snprintf(out, size, "Down arrow");
+    if (key == K_GRAY_UP) snprintf(out, size, T("Up arrow"));
+    else if (key == K_GRAY_DOWN) snprintf(out, size, T("Down arrow"));
     else snprintf(out, size, "%s", name);
 }
 // A key of two players' at one keyboard (TwoKeys) as the pages say it
 static void TwoKeyName(char *out, size_t size, int row) {
     const U32 key = TwoKeys[row].Key1 ? TwoKeys[row].Key1 : TwoKeys[row].Key2;
-    if (!key) { snprintf(out, size, "(none)"); return; }
-    if (key == K_GRAY_UP) { snprintf(out, size, "Up arrow"); return; }
-    if (key == K_GRAY_DOWN) { snprintf(out, size, "Down arrow"); return; }
+    if (!key) { snprintf(out, size, T("(none)")); return; }
+    if (key == K_GRAY_UP) { snprintf(out, size, T("Up arrow")); return; }
+    if (key == K_GRAY_DOWN) { snprintf(out, size, T("Down arrow")); return; }
     if (key == PLATFORM_SCANCODE_SLASH) { snprintf(out, size, "/"); return; }
     char name[64];
     GetKeyText(name, key);
@@ -2373,8 +2391,8 @@ static void TwoKeyName(char *out, size_t size, int row) {
 static void SteerName(char *out, size_t size, int pad) {
     const T_DEF_KEY *l = pad ? &CarPadKeys[2] : &CarKeys[2], *r = pad ? &CarPadKeys[3] : &CarKeys[3];
     const U32 left = l->Key1 ? l->Key1 : l->Key2, right = r->Key1 ? r->Key1 : r->Key2;
-    if (!pad && left == K_GRAY_LEFT && right == K_GRAY_RIGHT) { snprintf(out, size, "Left, right"); return; }
-    if (pad && left == K_GAMEPAD_LSTICK_LEFT && right == K_GAMEPAD_LSTICK_RIGHT) { snprintf(out, size, "Left stick"); return; }
+    if (!pad && left == K_GRAY_LEFT && right == K_GRAY_RIGHT) { snprintf(out, size, T("Left, right")); return; }
+    if (pad && left == K_GAMEPAD_LSTICK_LEFT && right == K_GAMEPAD_LSTICK_RIGHT) { snprintf(out, size, T("Left stick")); return; }
     char a[48], b[48];
     CarKeyName(a, sizeof(a), 2, pad);
     CarKeyName(b, sizeof(b), 3, pad);
@@ -2413,7 +2431,7 @@ static void DrawControls(const T_RACE_PAGE *pg) {
         char a[48], b[48];
         TwoKeyName(a, sizeof(a), r + TWO_LEFT);
         TwoKeyName(b, sizeof(b), r + TWO_RIGHT);
-        if (TwoKeys[r + TWO_LEFT].Key1 == K_GRAY_LEFT && TwoKeys[r + TWO_RIGHT].Key1 == K_GRAY_RIGHT) snprintf(two[p][2], sizeof(two[p][2]), "Left, right");
+        if (TwoKeys[r + TWO_LEFT].Key1 == K_GRAY_LEFT && TwoKeys[r + TWO_RIGHT].Key1 == K_GRAY_RIGHT) snprintf(two[p][2], sizeof(two[p][2]), T("Left, right"));
         else snprintf(two[p][2], sizeof(two[p][2]), "%s, %s", a, b);
         TwoKeyName(two[p][3], sizeof(two[p][3]), r + TWO_ITEM);
         TwoKeyName(two[p][4], sizeof(two[p][4]), r + TWO_HANDBRAKE);
@@ -2448,7 +2466,7 @@ static void DrawControls(const T_RACE_PAGE *pg) {
     {
         char view[48];
         CarKeyName(view, sizeof(view), CAR_SLOT_VIEW, 1);
-        snprintf(padName[6], sizeof(padName[6]), "%s, Start", view);
+        snprintf(padName[6], sizeof(padName[6]), T("%s, Start"), view);
     }
     const char *const pad[][2] = {
         {padName[0], "Accelerate"},
@@ -2563,11 +2581,11 @@ static void Pages(const T_RACE_PAGE *pg, int controls, int items, int intro) {
         char keys[160];
         // (the second player's right Ctrl is their Enter, and they have no Esc: RaceGame_SharedKeys)
         const int guest = s_localGuest > 0;
-        const char *last = guest ? (intro ? "Right Ctrl: start" : "Right Ctrl: back") : intro ? "Enter: start" : "Enter: back";
-        if (guest && pages > 1) snprintf(keys, sizeof(keys), "Page %d of %d    %s", at + 1, pages, at + 1 < pages ? "Right Ctrl: next" : last);
+        const char *last = guest ? (intro ? T("Right Ctrl: start") : T("Right Ctrl: back")) : intro ? T("Enter: start") : T("Enter: back");
+        if (guest && pages > 1) snprintf(keys, sizeof(keys), T("Page %d of %d    %s"), at + 1, pages, at + 1 < pages ? T("Right Ctrl: next") : last);
         else if (guest) snprintf(keys, sizeof(keys), "%s", last);
-        else if (pages > 1) snprintf(keys, sizeof(keys), "Page %d of %d    %s    Esc: %s", at + 1, pages, at + 1 < pages ? "Enter: next" : last, intro ? "skip" : "back");
-        else if (intro) snprintf(keys, sizeof(keys), "%s    Esc: skip", last);
+        else if (pages > 1) snprintf(keys, sizeof(keys), T("Page %d of %d    %s    Esc: %s"), at + 1, pages, at + 1 < pages ? T("Enter: next") : last, intro ? T("skip") : T("back"));
+        else if (intro) snprintf(keys, sizeof(keys), T("%s    Esc: skip"), last);
         else snprintf(keys, sizeof(keys), "Esc: back");
         Text(cx, RG_PAGE_BOTTOM + oy - 32, keys, RG_GREY);
         Present();
@@ -2960,7 +2978,7 @@ static int AskBorn(const char *who, char *out, size_t size) {
     for (;;) {
         char typed[24] = "";
         char title[80];
-        snprintf(title, sizeof(title), "%s's date of birth", who);
+        snprintf(title, sizeof(title), T("%s's date of birth"), who);
         if (!TypePage(title, "Year / month / day, e.g. 1997/06/21, then Enter", typed, sizeof(typed), 0, 0)) return 0;
         if (ParseBorn(typed, out, size)) return 1;
         SayPage("Date of birth", "That isn't a date: type the year, the month and the day, e.g. 1997/06/21.");
@@ -3141,7 +3159,7 @@ static void MoveFirstPlayer(void) {
     for (const char *c = name; *c && k < 30; c++) if (isalnum((unsigned char)*c) || *c == ' ' || *c == '-' || *c == '_') clean[k++] = *c;
     clean[k] = 0;
     Trim(clean);
-    if (!clean[0]) snprintf(clean, sizeof(clean), "Player 1");
+    if (!clean[0]) snprintf(clean, sizeof(clean), T("Player 1"));
     // (a player of that name already there: the next free "<name> 2", "<name> 3")
     snprintf(s_moveTo, sizeof(s_moveTo), "%s/%s", s_plRoot, clean);
     for (int n = 2; IsDir(s_moveTo) && n < 10; n++) snprintf(s_moveTo, sizeof(s_moveTo), "%s/%s %d", s_plRoot, clean, n);
@@ -3206,7 +3224,7 @@ static int PlayersPage(void) {
             PageFrame("Who is playing?");
             for (int r = 0; r < n; r++) {
                 char line[96];
-                if (r < shown) snprintf(line, sizeof(line), r == s_plNow ? "%s  (playing)" : "%s", s_plName[r]);
+                if (r < shown) snprintf(line, sizeof(line), r == s_plNow ? T("%s  (playing)") : "%s", s_plName[r]);
                 else if (r == shown && canNew) snprintf(line, sizeof(line), "New player...");
                 else snprintf(line, sizeof(line), "Quit the game");
                 Text(cx, top + r * RG_PL_LINE, line, r == at ? RG_ORANGE : LBAWHITE);
@@ -3222,7 +3240,7 @@ static int PlayersPage(void) {
         Page(NULL, 0);
         if (del) {
             char line[200];
-            snprintf(line, sizeof(line), "Delete %s? Their saves, ghosts, best laps and achievements go with them, for good.", s_plName[chosen]);
+            snprintf(line, sizeof(line), T("Delete %s? Their saves, ghosts, best laps and achievements go with them, for good."), s_plName[chosen]);
             if (AskPage("Delete a player", line, "Enter: delete    Esc: keep")) {
                 char name[48], dir[ADELINE_MAX_PATH];
                 snprintf(name, sizeof(name), "%s", s_plName[chosen]);
@@ -3352,7 +3370,7 @@ S32 RaceGame_Achieve(const char *id, char *title, S32 size) {
             if (s_achPart[i][0] && s_achPart[i][1]) s_achGot[i] = 1;
             if (title && size > 0) {
                 if (s_achGot[i]) snprintf(title, (size_t)size, "%s", s_ach[i].Title);
-                else snprintf(title, (size_t)size, "%s, half of it: %s", s_ach[i].Lead, s_ach[i].PartTitle[p]);
+                else snprintf(title, (size_t)size, T("%s, half of it: %s"), T(s_ach[i].Lead), T(s_ach[i].PartTitle[p]));
             }
             Log_Info("[racegame] achievement earned: %s, half of %s (%s)%s", id, s_ach[i].Id, s_ach[i].PartTitle[p], s_achGot[i] ? " -- both halves now" : "");
             return 1;
@@ -3423,10 +3441,10 @@ static void AchRowLabel(int k, char *out, size_t size) {
     if (k < 0 || k >= RG_ACH_N) { out[0] = 0; return; }
     // (one in halves, one of them earned: the half readable, the other not yet)
     if (s_ach[k].Lead && !s_achGot[k] && (s_achPart[k][0] || s_achPart[k][1])) {
-        snprintf(out, size, "%s: %s: %s, %s", s_ach[k].Group, s_ach[k].Lead, s_achPart[k][0] ? s_ach[k].PartTitle[0] : "#####", s_achPart[k][1] ? s_ach[k].PartTitle[1] : "#####");
+        snprintf(out, size, "%s: %s: %s, %s", T(s_ach[k].Group), T(s_ach[k].Lead), s_achPart[k][0] ? T(s_ach[k].PartTitle[0]) : "#####", s_achPart[k][1] ? T(s_ach[k].PartTitle[1]) : "#####");
         return;
     }
-    snprintf(out, size, "%s: %s", s_ach[k].Group, s_achGot[k] ? s_ach[k].Title : "##########");
+    snprintf(out, size, "%s: %s", T(s_ach[k].Group), s_achGot[k] ? T(s_ach[k].Title) : "##########");
 }
 static const char *BowlerName(int k) {
     static const char *const names[4] = {"The monkey monster", "The sailor", "The swordsman monkey", "The green gloom"};   // (the user's four, 2026-11-15)
@@ -3865,13 +3883,13 @@ static void ScrapbookPage(void) {
             }
         PageFrame("Scrapbook");
         char line[320];
-        snprintf(line, sizeof(line), "%d of %d postcards found", CardsGot(), n);
+        snprintf(line, sizeof(line), T("%d of %d postcards found"), CardsGot(), n);
         SmallText(cx, RG_PAGE_TOP + oy + 40, line, RG_GREY, 0);
         for (int k = 0; k < n; k++)
             DrawCard(left + (k % cols) * (RG_CARD_W + RG_CARD_GAP), top + (k / cols) * (RG_CARD_H + RG_CARD_GAP), k + 1, s_cardGot[k], k == at);
         const T_RG_CARD *cd = &s_cards[at];
         if (s_cardGot[at]) {
-            snprintf(line, sizeof(line), "Greetings from %s!", cd->Place);
+            snprintf(line, sizeof(line), T("Greetings from %s!"), cd->Place);
             Text(cx, below, line, RG_ORANGE);
             // (its picture larger, beside its words, where there's room under the cards)
             if (CardPicture(at + 1) && below + 30 + RG_BIG_H + 2 <= keysY - 6) {
@@ -3882,9 +3900,9 @@ static void ScrapbookPage(void) {
             } else
                 Wrapped(cx - RG_PAGE_HALF + 40, below + 32, 2 * RG_PAGE_HALF - 80, RG_LINE, cd->Words, LBAWHITE);
         } else {
-            snprintf(line, sizeof(line), "Postcard %d: not found yet", at + 1);
+            snprintf(line, sizeof(line), T("Postcard %d: not found yet"), at + 1);
             Text(cx, below, line, RG_GREY);
-            snprintf(line, sizeof(line), "The wind took it somewhere off the race's road: %s.", cd->Where);
+            snprintf(line, sizeof(line), T("The wind took it somewhere off the race's road: %s."), cd->Where);
             Wrapped(cx - RG_PAGE_HALF + 40, below + 32, 2 * RG_PAGE_HALF - 80, RG_LINE, line, RG_GREY);
         }
         Text(cx, keysY, "Arrows: choose    Esc: back", RG_GREY);
@@ -3991,7 +4009,7 @@ void RaceGame_CaseFileTo(const char *shot) {
         if (click == 1) at = (at + (mx < cx ? n - 1 : 1)) % n;
         PageFrame("The black car's case file");
         char line[400];
-        snprintf(line, sizeof(line), "%d of %d clues    Page %d of %d", found, n, at + 1, n);
+        snprintf(line, sizeof(line), T("%d of %d clues    Page %d of %d"), found, n, at + 1, n);
         SmallText(cx, RG_PAGE_TOP + oy + 40, line, RG_GREY, 0);
         const T_RG_CLUE *c = &s_clues[at];
         // (the note's small lines no wider than 400: each is drawn at full size first, half as wide again, and a line too wide for the
@@ -4004,7 +4022,7 @@ void RaceGame_CaseFileTo(const char *shot) {
             SmallWrapped(left, RG_PAGE_TOP + oy + 284, width, 22, c->Note, LBAWHITE, 6);
         } else {
             Text(cx, RG_PAGE_TOP + oy + 70, c->Island, RG_GREY);
-            snprintf(line, sizeof(line), "Nothing on %s yet.", c->Island);
+            snprintf(line, sizeof(line), T("Nothing on %s yet."), c->Island);
             Text(cx, RG_PAGE_TOP + oy + 160, line, RG_GREY);
             if (c->Where[0]) SmallWrapped(left, RG_PAGE_TOP + oy + 204, width, 22, c->Where, RG_GREY, 4);
         }
@@ -4503,7 +4521,7 @@ static int TracksPage(int shared) {
                 char line[160], best[24];
                 if (BestOf(sp)) {
                     TimeText(best, sizeof(best), BestOf(sp)->Lap);
-                    snprintf(line, sizeof(line), "Best lap: %s", best);
+                    snprintf(line, sizeof(line), T("Best lap: %s"), best);
                 } else snprintf(line, sizeof(line), "No best lap yet");
                 Text(cx, bestY, line, RG_GREY);
             }
@@ -5007,8 +5025,8 @@ static int GridPage(const char *what, int trial) {
         // the page: the backdrop, the header, the grid
         CopyScreen(Screen, Log);
         char header[96];
-        if (s_pageOver) snprintf(header, sizeof(header), "Choose your car: %d s", s_pageLeft);
-        else snprintf(header, sizeof(header), "Choose your car for %s", what);
+        if (s_pageOver) snprintf(header, sizeof(header), T("Choose your car: %d s"), s_pageLeft);
+        else snprintf(header, sizeof(header), T("Choose your car for %s"), what);
         // (the header over the menu picture's title: a shaded strip under it)
         ShadeBoxBlk(cx - 318, 4 + oy, cx + 316, 38 + oy, MENU_SHADE_LVL);
         Text(cx, 8 + oy, header, RG_ORANGE);
@@ -5024,19 +5042,19 @@ static int GridPage(const char *what, int trial) {
             FrameBox(x, y, x + RG_CELL_W - 1, y + RG_CELL_H - 1, RG_ORANGE);
         }
         char text[256], line[96];
-        snprintf(line, sizeof(line), "Page %d of %d", page + 1, pages);
+        snprintf(line, sizeof(line), T("Page %d of %d"), page + 1, pages);
         Text((gx + gx1) / 2, gy1 + 10, line, RG_GREY);
         // (under it what is looked for, and beside it the stat)
-        if (s_allCarsAt && TimerRefHR - s_allCarsAt < RG_ALL_CARS_MS) Text((gx + gx1) / 2, gy1 + 36, "All cars unlocked", RG_ORANGE);
+        if (s_allCarsAt && TimerRefHR - s_allCarsAt < RG_ALL_CARS_MS) TextRoom((gx + gx1) / 2, gy1 + 36, gx1 - gx, "All cars unlocked", RG_ORANGE);
         else if (refused[0] && TimerRefHR - refusedAt < RG_FIND_SAID_MS) {
-            snprintf(line, sizeof(line), "No car called %s", refused);
-            Text((gx + gx1) / 2, gy1 + 36, line, RG_ORANGE);
+            snprintf(line, sizeof(line), T("No car called %s"), refused);
+            TextRoom((gx + gx1) / 2, gy1 + 36, gx1 - gx, line, RG_ORANGE);
         } else if (find[0]) {
-            snprintf(line, sizeof(line), "Name: %s", find);
-            Text((gx + gx1) / 2, gy1 + 36, line, LBAWHITE);
-        } else Text((gx + gx1) / 2, gy1 + 36, "Type a name to search", RG_GREY);
-        snprintf(line, sizeof(line), "Tab: %s", s_gridFilterName[stat]);
-        Text(pcx, gy1 + 36, line, stat ? LBAWHITE : RG_GREY);
+            snprintf(line, sizeof(line), T("Name: %s"), find);
+            TextRoom((gx + gx1) / 2, gy1 + 36, gx1 - gx, line, LBAWHITE);
+        } else TextRoom((gx + gx1) / 2, gy1 + 36, gx1 - gx, "Type a name to search", RG_GREY);
+        snprintf(line, sizeof(line), T("Tab: %s"), T(s_gridFilterName[stat]));
+        TextRoom(pcx, gy1 + 36, px1 - px0, line, stat ? LBAWHITE : RG_GREY);
         // the car chosen: turning in its box, dark and padlocked while it is locked, its name and stats under it
         const int locked = Locked(c), takeable = TakenFor(c, trial);
         ShadeBoxBlk(px0, py0, px1, py1, MENU_SHADE_LVL);
@@ -5047,7 +5065,7 @@ static int GridPage(const char *what, int trial) {
             TextFitted(pcx, py1 - 60, px1 - px0 - 20, c->Hint[0] ? c->Hint : "Win a race to unlock", RG_ORANGE);
         } else if (!takeable) Text(pcx, py1 - 36, "For time trials", RG_ORANGE);
         DrawCadre(px0, py0, px1, py1, ALL_ANGLES);
-        snprintf(line, sizeof(line), "%d of %d", sel + 1, s_nbGridView);
+        snprintf(line, sizeof(line), T("%d of %d"), sel + 1, s_nbGridView);
         Label(text, line);
         TextAt(px1 - 10 - SizeFont(text), py0 + 6, text, RG_GREY);
         TextFitted(pcx, py1 + 6, px1 - px0 - 8, c->Name, takeable ? LBAWHITE : RG_GREY);
@@ -5325,7 +5343,7 @@ static int ModePage(int sp) {
                 continue;
             }
             // (a special's car page -- its own few cars, one at a time -- or Track select's car grid, every car: 2026-10-22)
-            const char *what = trial ? "a time trial" : "a race";
+            const char *what = trial ? T("a time trial") : T("a race");
             int car;
             while ((car = s_sp[sp].Track ? GridPage(what, trial) : CarPage(what, trial)) >= 0 && !QualifyingPage(sp, trial)) {}
             if (car >= 0) { if (StartRace(sp, trial, s_sp[sp].Track ? &s_grid[car] : &s_cars[car], level)) return 1; break; }
@@ -5606,10 +5624,10 @@ static void CelebratePage(int car) {
     int salvo = 3, done = 0, frames = 0;
     S32 cx = UI_CENTER_X, oy = UI_VCENTER_OFS;
     char won[160], line1[160], line2[160];
-    snprintf(won, sizeof(won), "You won the %s race!", s_raceSp >= 0 && s_raceSp < s_nbSp ? s_sp[s_raceSp].Name : "");
+    snprintf(won, sizeof(won), T("You won the %s race!"), s_raceSp >= 0 && s_raceSp < s_nbSp ? s_sp[s_raceSp].Name : "");
     if (s_raceSp < 0 || s_raceSp >= s_nbSp) snprintf(won, sizeof(won), "You won the race!");
-    snprintf(line1, sizeof(line1), "%s is unlocked", c->Name);
-    snprintf(line2, sizeof(line2), c->TrialOnly ? "for your time trials!" : "for your races!");
+    snprintf(line1, sizeof(line1), T("%s is unlocked"), c->Name);
+    snprintf(line2, sizeof(line2), c->TrialOnly ? T("for your time trials!") : T("for your races!"));
     Log_Info("[racegame] congratulations: %s (%s %s), fireworks for %.1f s%s", won, line1, line2, length / 1000.0,
              sound == 0xFFFFFFFF ? ", no sound" : "");
     while (!done) {
@@ -5783,8 +5801,10 @@ static int TypePage(const char *what, const char *hint, char *value, int size, i
 // What the player must read, and Enter or Esc to answer: 1 Enter, 0 Esc
 static int AskPage(const char *what, const char *line, const char *keys) {
     int answer = 1;
-    char copy[320];
-    snprintf(copy, sizeof(copy), "%s", line);
+    char copy[480];
+    Log_Info("[racegame] %s: %s", what, line);
+    // (the line in the game's language before it is cut into the box's lines)
+    snprintf(copy, sizeof(copy), "%s", RaceTx_Line(line));
     const char *lines[RG_SAY_LINES];
     int nbLines = 0;
     for (char *s = copy; s && nbLines < RG_SAY_LINES;) {
@@ -5801,7 +5821,6 @@ static int AskPage(const char *what, const char *line, const char *keys) {
     }
     S32 padDir;
     PageLoopStart(&padDir);
-    Log_Info("[racegame] %s: %s", what, line);
     for (;;) {
         ManageTime();
         MyGetInput();
@@ -6058,10 +6077,11 @@ static void ScreenName(char *out, size_t size, SDL_DisplayID id) {
     SDL_zero(m);
     SDL_GetDisplayBounds(id, &r);
     SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &m);
-    if (id == SDL_GetPrimaryDisplay()) { snprintf(out, size, "Main, %dx%d", r.w, r.h); return; }
+    if (id == SDL_GetPrimaryDisplay()) { snprintf(out, size, T("Main, %dx%d"), r.w, r.h); return; }
     const int upDown = r.y + r.h / 2 < m.y ? -1 : r.y + r.h / 2 > m.y + m.h ? 1 : 0, leftRight = r.x + r.w / 2 < m.x ? -1 : r.x + r.w / 2 > m.x + m.w ? 1 : 0;
-    snprintf(out, size, "%s%s%s, %dx%d", upDown < 0 ? (leftRight ? "Above " : "Above") : upDown > 0 ? (leftRight ? "Below " : "Below") : "",
-             leftRight < 0 ? (upDown ? "left" : "Left") : leftRight > 0 ? (upDown ? "right" : "Right") : "", !upDown && !leftRight ? "Other" : "", r.w, r.h);
+    // (where it is from the main one, a row of the table each: "Above left" is one phrase in every language)
+    static const char *const where[3][3] = {{"Above left", "Above", "Above right"}, {"Left", "Other", "Right"}, {"Below left", "Below", "Below right"}};
+    snprintf(out, size, "%s, %dx%d", T(where[upDown + 1][leftRight + 1]), r.w, r.h);
 }
 
 // Which screen a player is on: rows of the PC's screens. Its SDL_DisplayID, or 0
@@ -6274,7 +6294,7 @@ static int VotePage(void) {
         ShadeBoxBlk(x0, y0, x1, y1, RG_PAGE_SHADE);
         DrawCadre(x0, y0, x1, y1, ALL_ANGLES);
         char line[128];
-        snprintf(line, sizeof(line), "Vote for a track: %d s", (left + 999) / 1000);
+        snprintf(line, sizeof(line), T("Vote for a track: %d s"), (left + 999) / 1000);
         Text(cx, y0 + 12, line, RG_ORANGE);
         for (int i = 0; i < n; i++) {
             const int col = i >= rows;
@@ -6292,7 +6312,7 @@ static int VotePage(void) {
             if (SizeFont(shown) <= colW - 10 && rowH >= RG_LOBBY_ROW - 4) Text(x, y + 2, line, colour);
             else SmallFitted(x, y + rowH / 4, colW - 10, line, colour, 0);
         }
-        snprintf(line, sizeof(line), "%d of %d voted", voted, players);
+        snprintf(line, sizeof(line), T("%d of %d voted"), voted, players);
         Text(cx, y1 - 72, line, RG_GREY);
         Text(cx, y1 - 38, "Arrows: track    Enter: vote", RG_GREY);
         Present();
@@ -6387,9 +6407,9 @@ static int LobbyPage(void) {
         int stageLeft = 0, stageTrack = -1;
         const int stage = rounds ? RaceNet_Stage(&stageLeft, &stageTrack) : RACENET_STAGE_LOBBY;
         char stageLine[128] = "";
-        if (stage == RACENET_STAGE_CARS) snprintf(stageLine, sizeof(stageLine), "Next: %s", stageTrack >= 0 && stageTrack < s_nbSp ? s_sp[stageTrack].Name : "?");
+        if (stage == RACENET_STAGE_CARS) snprintf(stageLine, sizeof(stageLine), T("Next: %s"), stageTrack >= 0 && stageTrack < s_nbSp ? s_sp[stageTrack].Name : "?");
         else if (stage == RACENET_STAGE_QUALIFYING) snprintf(stageLine, sizeof(stageLine), "Qualifying: waiting for the others");
-        else if (stage == RACENET_STAGE_GRID) snprintf(stageLine, sizeof(stageLine), "The grid: %s", stageTrack >= 0 && stageTrack < s_nbSp ? s_sp[stageTrack].Name : "?");
+        else if (stage == RACENET_STAGE_GRID) snprintf(stageLine, sizeof(stageLine), T("The grid: %s"), stageTrack >= 0 && stageTrack < s_nbSp ? s_sp[stageTrack].Name : "?");
         Text(cx, y0 + 14, stageLine[0] ? stageLine : local || s_localGuest > 0 ? "Two players" : host ? "Hosting an online race" : connected ? "In an online race" : "Joining ...", RG_ORANGE);
         S32 y = y0 + 52;
         const char *ipv6 = host ? RaceNet_Ipv6() : "";
@@ -6397,9 +6417,9 @@ static int LobbyPage(void) {
             if (!answered) Text(cx, y, "Asking the router to open the port ...", RG_GREY);
             else {
                 // (a router that won't open it by UPnP still says its address, and a port forwarded by hand works all the same)
-                snprintf(address, sizeof(address), "%s %s:%d", ok ? "Friends join:" : "Port forwarded by hand?", outside[0] ? outside : "(not known)", RaceNet_Port());
+                snprintf(address, sizeof(address), "%s %s:%d", ok ? T("Friends join:") : T("Port forwarded by hand?"), outside[0] ? outside : T("(not known)"), RaceNet_Port());
                 Text(cx, y, ok || outside[0] ? address : "The router didn't open the port", ok ? LBAWHITE : RG_ORANGE);
-                snprintf(address, sizeof(address), "In this house: %s:%d", inside[0] ? inside : "(not known)", RaceNet_Port());
+                snprintf(address, sizeof(address), T("In this house: %s:%d"), inside[0] ? inside : T("(not known)"), RaceNet_Port());
                 Text(cx, y + RG_LOBBY_ROW, address, RG_GREY);
             }
             y += RG_LOBBY_ROW * 2;
@@ -6428,17 +6448,17 @@ static int LobbyPage(void) {
         // saying it as the others come in. Until 2026-12-10 the only word of it was the race's own list, caught in the picture behind
         // this page as the first car home left the road -- the other player's "lap 3" for good, whatever he did after)
         const int ownMs = RaceNet_SelfFinish();
-        if (ownMs > 0) snprintf(line, sizeof(line), "%s (you)  %d:%02d.%02d", local ? "Player 1" : s_netName, ownMs / 60000, ownMs / 1000 % 60, ownMs / 10 % 100);
-        else snprintf(line, sizeof(line), "%s (you)", local ? "Player 1" : s_netName);
+        if (ownMs > 0) snprintf(line, sizeof(line), T("%s (you)  %d:%02d.%02d"), local ? T("Player 1") : s_netName, ownMs / 60000, ownMs / 1000 % 60, ownMs / 10 % 100);
+        else snprintf(line, sizeof(line), T("%s (you)"), local ? T("Player 1") : s_netName);
         if (listed) Text(cx, y, line, LBAWHITE);
         y += RG_LOBBY_ROW;
         const int rows = !listed ? 0 : host ? RG_LOBBY_ROWS - (ipv6[0] ? 3 : 2) - (rounds ? 1 : 0) : RG_LOBBY_ROWS;
         for (int i = 0; i < others && i < rows; i++) {
             T_RACENET_PLAYER who;
             if (!RaceNet_Other(i, &who)) continue;
-            if (i == rows - 1 && others > rows) snprintf(line, sizeof(line), "and %d more", others - rows + 1);
+            if (i == rows - 1 && others > rows) snprintf(line, sizeof(line), T("and %d more"), others - rows + 1);
             else if (!who.Pending && who.Finish > 0) snprintf(line, sizeof(line), "%s  %d:%02d.%02d", who.Name, who.Finish / 60000, who.Finish / 1000 % 60, who.Finish / 10 % 100);
-            else snprintf(line, sizeof(line), "%s%s", who.Name, who.Pending ? " (asked for the password)" : who.InRace ? " (still racing)" : "");
+            else snprintf(line, sizeof(line), "%s%s", who.Name, who.Pending ? T(" (asked for the password)") : who.InRace ? T(" (still racing)") : "");
             Text(cx, y, line, who.Pending ? RG_GREY : LBAWHITE);
             y += RG_LOBBY_ROW;
         }
@@ -6453,10 +6473,10 @@ static int LobbyPage(void) {
                 if (dy) s_netQualify = !s_netQualify;
                 WriteOnline();
             }
-            snprintf(line, sizeof(line), "Left, Right: %d lap%s    Up, Down: %s", s_onlineLaps, s_onlineLaps == 1 ? "" : "s", s_netQualify ? "qualifying lap" : "no qualifying");
+            snprintf(line, sizeof(line), s_onlineLaps == 1 ? T("Left, Right: %d lap    Up, Down: %s") : T("Left, Right: %d laps    Up, Down: %s"), s_onlineLaps, s_netQualify ? T("qualifying lap") : T("no qualifying"));
             Text(cx, y1 - (rounds ? 174 : 140), line, LBAWHITE);
         }
-        if (host && s_netPassword[0]) { snprintf(line, sizeof(line), "Password: %s", s_netPassword); Text(cx, y1 - (rounds ? 208 : 106), line, RG_GREY); }
+        if (host && s_netPassword[0]) { snprintf(line, sizeof(line), T("Password: %s"), s_netPassword); Text(cx, y1 - (rounds ? 208 : 106), line, RG_GREY); }
         if (rounds) {
             // (the chat: the last lines said, what is being typed under them)
             char said[RACENET_NAME + RACENET_CHAT + 4];
@@ -6477,13 +6497,13 @@ static int LobbyPage(void) {
             TwoKeyName(k[2], sizeof(k[2]), r + TWO_BRAKE);
             TwoKeyName(k[3], sizeof(k[3]), r + TWO_RIGHT);
             if (TwoKeys[r + TWO_ACCEL].Key1 == K_GRAY_UP && TwoKeys[r + TWO_LEFT].Key1 == K_GRAY_LEFT)
-                snprintf(hint[0], sizeof(hint[0]), "Player %d: the arrow keys", r ? 2 : 1);
+                snprintf(hint[0], sizeof(hint[0]), T("Player %d: the arrow keys"), r ? 2 : 1);
             else
-                snprintf(hint[0], sizeof(hint[0]), "Player %d: %s %s %s %s", r ? 2 : 1, k[0], k[1], k[2], k[3]);
+                snprintf(hint[0], sizeof(hint[0]), T("Player %d: %s %s %s %s"), r ? 2 : 1, k[0], k[1], k[2], k[3]);
             TwoKeyName(k[0], sizeof(k[0]), r + TWO_ITEM);
             TwoKeyName(k[1], sizeof(k[1]), r + TWO_HANDBRAKE);
             TwoKeyName(k[2], sizeof(k[2]), r + TWO_VIEW);
-            snprintf(hint[1], sizeof(hint[1]), "%s item, %s handbrake, %s view", k[0], k[1], k[2]);
+            snprintf(hint[1], sizeof(hint[1]), T("%s item, %s handbrake, %s view"), k[0], k[1], k[2]);
             Text(cx, y1 - 140, hint[0], RG_GREY);
             Text(cx, y1 - 106, hint[1], RG_GREY);
         }
@@ -6493,7 +6513,7 @@ static int LobbyPage(void) {
         if (!rounds) Text(cx, y1 - 38, picks ? "Enter: track and car    Esc: leave" : s_localGuest > 0 ? "Right Ctrl: pick your car" : "Enter: pick your car    Esc: leave", RG_GREY);
         else if (stage == RACENET_STAGE_LOBBY) Text(cx, y1 - 38, picks ? "Enter: vote for a track    Esc: leave" : "Waiting for the host    Esc: leave", RG_GREY);
         else {
-            snprintf(line, sizeof(line), stage == RACENET_STAGE_CARS ? "Others are choosing cars: %d s" : "Starting ...", (stageLeft + 999) / 1000);
+            snprintf(line, sizeof(line), stage == RACENET_STAGE_CARS ? T("Others are choosing cars: %d s") : T("Starting ..."), (stageLeft + 999) / 1000);
             Text(cx, y1 - 38, line, RG_GREY);
         }
         Present();
@@ -6552,7 +6572,7 @@ static int LobbyPage(void) {
         if (!host && RaceNet_Announced(track, sizeof(track), &laps, &qualifying)) {
             int sp = -1;
             for (int i = 0; i < s_nbSp; i++) if (!strcmp(s_sp[i].Name, track)) sp = i;
-            if (sp < 0) { snprintf(failed, sizeof(failed), "This game doesn't have %s", track); result = 0; break; }
+            if (sp < 0) { snprintf(failed, sizeof(failed), T("This game doesn't have %s"), track); result = 0; break; }
             // (joined with the race on: their car first, as no one is waiting)
             if (RaceNet_Late() && !s_netCar && s_nbGrid > 0) {
                 const int car = GridPage("an online race", 1);
@@ -6646,7 +6666,7 @@ static int UpdateGate(void) {
     char version[64] = "";
     sscanf(said + 8, "%63[^:]", version);
     char line[96];
-    snprintf(line, sizeof(line), "Version %s is ready", version);
+    snprintf(line, sizeof(line), T("Version %s is ready"), version);
     int yes = 0;
     for (;;) {
         ManageTime();
@@ -6896,7 +6916,7 @@ static S32 PausePage(void) {
             break;
         case RG_ID_PAUSE_CAR: {
             const int sp = s_raceSp, trial = s_raceTrial, track = s_sp[sp].Track != 0;
-            const int car = track ? GridPage(trial ? "a time trial" : "a race", trial) : CarPage(trial ? "a time trial" : "a race", trial);
+            const int car = track ? GridPage(trial ? T("a time trial") : T("a race"), trial) : CarPage(trial ? T("a time trial") : T("a race"), trial);
             if (car >= 0) {
                 Log_Info("[racegame] change car: %s's %s again", s_sp[sp].Name, trial ? "time trial" : "race");
                 if (RaceAgain(track ? &s_grid[car] : &s_cars[car])) { Page(NULL, 0); return RACEGAME_START; }
