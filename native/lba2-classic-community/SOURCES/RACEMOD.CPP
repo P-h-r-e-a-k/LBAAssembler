@@ -16751,8 +16751,32 @@ static void TrickFrame(S32 now, int driving) {
 }
 
 // Every frame: a turbo's flames from the back of the car while it lasts.
+// A hit's spin follows the road: the way the car slides (s_skidBeta) turned towards the racing line's own, two cells on from where it
+// is, at up to RACE_SPIN_FOLLOW a second. Sliding dead straight for its second, a car hit before a bend went off the road -- into the
+// sea on the Desert Island's and Citadel Island's coast roads, a rescue on top of the hit. Not when it was going more than a quarter
+// turn off the road's way (backwards, across it), nor round a loop, nor with hit_spin=0 (the oil's old skid, run down to a stop).
+#define RACE_SPIN_FOLLOW 3072.0
+static S32 s_spinFollowAt = 0;
+static void SpinFollow(S32 now) {
+    S32 dt = now - s_spinFollowAt;
+    s_spinFollowAt = now;
+    if (dt <= 0 || dt > 200 || now >= s_skidUntil || !s_spinOn || s_skidKeep <= 0 || Comportement != C_BUGGY || s_loopState != LOOP_NONE) return;
+    const T_RACE_OPPONENT *g = Guide();
+    if (!g || g->Count < 2 || s_playerIndex < 0 || s_playerIndex >= g->Count) return;
+    double x, z, y, v, dx, dz;
+    PathAt(g, fmod(g->Cum[s_playerIndex] + 2 * 512.0, g->Length), &x, &z, &y, &v, &dx, &dz);
+    if (dx == 0 && dz == 0) return;
+    S32 off = (TurnOf(atan2(dx, dz)) - s_skidBeta) & 4095;
+    if (off > 2048) off -= 4096;
+    if (off > 1024 || off < -1024) return;
+    S32 step = (S32)(RACE_SPIN_FOLLOW * dt / 1000.0);
+    if (step < 1) step = 1;
+    s_skidBeta = (s_skidBeta + (off > step ? step : off < -step ? -step : off)) & 4095;
+}
+
 static void FunFrame(S32 now, int driving) {
     TrickFrame(now, driving);
+    SpinFollow(now);
     if (!driving || CubeMode != CUBE_EXTERIEUR || now >= s_turboUntil || now - s_turboFlame < RACE_TURBO_FLAME_MS) return;
     s_turboFlame = now;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
