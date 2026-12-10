@@ -13571,7 +13571,9 @@ static void OpponentMushrooms(int n, T_OBJET *car) {
             const int fresh = now - o->RowAt >= RACE_ROW_MS;
             o->RowAt = now;
             if (!fresh || now - o->TakeAt < RACE_ROW_MS) continue;
-            if (RaceRandom() >= (s_rowShare >= 0 ? s_rowShare : s_rowLevels[PackLevel()])) continue;
+            // (row_share=0 throws no dice: the race's draws as they were)
+            const double share = s_rowShare >= 0 ? s_rowShare : s_rowLevels[PackLevel()];
+            if (share <= 0 || RaceRandom() >= share) continue;
         } else {
             m->Back = now + RACE_MUSHROOM_BACK;
             o->RowAt = now;
