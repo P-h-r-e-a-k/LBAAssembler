@@ -28,6 +28,7 @@ namespace ScriptRoundTrip;
 //                 under 200 high
 //   NO-COLLISION  a prop (or a still body on a character's entity) with armour 118 (RACE_WALK_OVER: RaceMod_NoCollide), where he walks
 //   HIDDEN-SOLID  INVISIBLE but still a box (CheckObjCol does not skip the invisible)
+//   STOP          the same made so: a box with nothing drawn (its body named "a stop ..."), where a drawn body's own box can't stop him
 //   EMPTY-BOX     (a note) the box more than 200 past the body at his height: he stops at nothing
 //   PERSON/ANIMAL armour 118 on a character's entity, walked through by design
 //   CHARACTER     a solid character whose arms, tail and the like go past its box (as the game's own do)
@@ -35,7 +36,7 @@ namespace ScriptRoundTrip;
 // walk-throughs (its mushrooms, penguins, oil), an exterior's ground (the actor's own y is the floor there, and nothing is out of reach).
 // Seen against the engine (2026-12-11, lba2cc --headless, scene 388): Twinsen walked north into the parts cabinet stopped at z 5930, its
 // box's 5680 + his 250, as given here; into the brooder (NO-COLLISION here) he walked on through it.
-internal static class ZvCheckCommand
+internal static partial class ZvCheckCommand
 {
     private const int WalkOver = 118, PropEntity = 17;
     private const uint Invisible = 1 << 9, Sprite3D = 1 << 10, Carrier = 1 << 14, MiniZv = 1 << 15;
@@ -65,6 +66,8 @@ internal static class ZvCheckCommand
         public string[] SourceFiles = Array.Empty<string>();
         public readonly Dictionary<string, string[]> Lines = new();
         public readonly Dictionary<int, Family?> FamilyOfEntity = new();
+        // (--try: an actor's box put in place of its own, from its origin -- to try a box before building it)
+        public readonly Dictionary<int, (int X0, int Y0, int Z0, int X1, int Y1, int Z1)> Try = new();
         public required (int X0, int Y0, int Z0, int X1, int Y1, int Z1) Hero;
     }
 
@@ -72,17 +75,25 @@ internal static class ZvCheckCommand
     {
         var rest = new List<string>();
         string? outDir = null, src = null;
-        var all = false;
+        bool all = false, routes = false;
+        var tries = new Dictionary<int, (int, int, int, int, int, int)>();
         for (var i = 1; i < args.Length; i++)
         {
+            if (args[i] == "--try" && i + 1 < args.Length)
+            {
+                var (who, box) = (args[++i].Split('=')[0], args[i].Split('=')[1].Split(',').Select(int.Parse).ToArray());
+                tries[int.Parse(who)] = (box[0], box[1], box[2], box[3], box[4], box[5]);
+                continue;
+            }
             if (args[i] == "--out" && i + 1 < args.Length) outDir = args[++i];
             else if (args[i] == "--src" && i + 1 < args.Length) src = args[++i];
             else if (args[i] == "--all") all = true;
+            else if (args[i] == "--routes") routes = true;
             else rest.Add(args[i]);
         }
         if (rest.Count < 2)
         {
-            Console.WriteLine("zvcheck <game folder> <scene> [scene...] [--out <folder>] [--src <source folder>] [--all: every actor's lines, not only the findings']");
+            Console.WriteLine("zvcheck <game folder> <scene> [scene...] [--out <folder>] [--src <source folder>] [--all: every actor's lines, not only the findings'] [--routes: where he can walk among the boxes, what he gets to, and the order the boxes draw in, to <scene>.routes.txt] [--try <actor>=x0,y0,z0,x1,y1,z1: that actor's box, from its origin, in place of its own -- one scene]");
             return 1;
         }
         var game = rest[0];
@@ -95,6 +106,7 @@ internal static class ZvCheckCommand
         };
         var heroRecord = SearchBody(table, HeroEntity, HeroGeneric) ?? throw new InvalidDataException("no Twinsen body");
         ctx.Hero = BoxOf(ctx, heroRecord, 0);
+        foreach (var (who, box) in tries) ctx.Try[who] = box;
         ctx.Source = src ?? FindSource();
         if (ctx.Source is not null)
             ctx.SourceFiles = Directory.GetFiles(Path.Combine(ctx.Source, "Terrain"), "*.cs", SearchOption.AllDirectories);
@@ -108,9 +120,11 @@ internal static class ZvCheckCommand
         {
             var scene = int.Parse(arg);
             var text = new StringBuilder();
-            findings += Scene(ctx, scene, all, text);
+            var walks = routes ? new StringBuilder() : null;
+            findings += Scene(ctx, scene, all, text, walks);
             Console.Write(text.ToString());
             if (outDir is not null) File.WriteAllText(Path.Combine(outDir, $"{scene}.txt"), text.ToString());
+            if (walks is not null && outDir is not null) File.WriteAllText(Path.Combine(outDir, $"{scene}.routes.txt"), walks.ToString());
         }
         return 0;
     }
@@ -126,6 +140,7 @@ internal static class ZvCheckCommand
         public bool HasBox;           // a body: CheckObjCol tests it (Obj.Body.Num != -1)
         public bool WalkThrough;      // armour 118
         public bool BoxStops = true;  // its box at his height on its floor (CheckObjCol's y test)
+        public readonly List<(Vector3 P, float Depth)> Open = new();   // the points of it he walks into, and how deep each
         public bool Prop;             // a prop's entity (17's, or one made like it), not a character's -- or a still body on a character's
         public bool Still;            // ... that one
         public int Floor;
@@ -137,7 +152,7 @@ internal static class ZvCheckCommand
         public int Worst;
     }
 
-    private static int Scene(Context ctx, int scene, bool all, StringBuilder o)
+    private static int Scene(Context ctx, int scene, bool all, StringBuilder o, StringBuilder? walks = null)
     {
         var store = new SceneStore(SceneGame.Lba2, ctx.Game);
         var model = store.Load(scene);
@@ -160,7 +175,7 @@ internal static class ZvCheckCommand
             r.Record = generic == 255 ? null : SearchBody(ctx.Table, a.Entity, generic) ?? SearchBody(ctx.Table, a.Entity, 0);
             if (r.Record is null) { r.Verdict = "NO-BODY"; r.Notes.Add("no body: not drawn, no box"); continue; }
             r.HasBox = true;
-            var b = BoxOf(ctx, r.Record, a.Flags);
+            var b = ctx.Try.TryGetValue(i, out var tried) ? tried : BoxOf(ctx, r.Record, a.Flags);
             r.Box = (a.X + b.X0, a.Y + b.Y0, a.Z + b.Z0, a.X + b.X1, a.Y + b.Y1, a.Z + b.Z1);
             r.Body = LoadBody(ctx, r.Record.Hqr).Body;
             // (a character's entity can carry a still thing too -- the farm's brooder on the owls': its points nearly all on the first bone)
@@ -180,13 +195,13 @@ internal static class ZvCheckCommand
         {
             if (scriptNotes.TryGetValue(r.Index, out var sn)) r.Notes.Add("scripts: " + string.Join(", ", sn));
             var a = r.Actor;
-            var finding = r.Verdict is not ("OK" or "SPRITE" or "NO-BODY") || r.Notes.Any(n => n.StartsWith("EMPTY-BOX"));
+            var finding = r.Verdict is not ("OK" or "SPRITE" or "NO-BODY" or "STOP") || r.Notes.Any(n => n.StartsWith("EMPTY-BOX"));
             if (!all && !finding) continue;
             o.AppendLine(Line(ctx, r));
         }
         // the summary: by verdict
         o.AppendLine($"-- scene {scene} summary");
-        foreach (var verdict in new[] { "WALK-INTO", "WALK-INTO-LOW", "NO-COLLISION", "HIDDEN-SOLID", "PERSON/ANIMAL", "CHARACTER" })
+        foreach (var verdict in new[] { "WALK-INTO", "WALK-INTO-LOW", "NO-COLLISION", "HIDDEN-SOLID", "PERSON/ANIMAL", "CHARACTER", "STOP" })
         {
             var list = rows.Where(r => r.Verdict == verdict).ToList();
             o.AppendLine($"   {verdict}: {list.Count}" + (list.Count > 0 ? " -- actors " + string.Join(" ", list.Select(r => r.Index)) : ""));
@@ -195,6 +210,7 @@ internal static class ZvCheckCommand
         o.AppendLine($"   EMPTY-BOX (note): {empty.Count}" + (empty.Count > 0 ? " -- actors " + string.Join(" ", empty.Select(r => r.Index)) : ""));
         o.AppendLine($"   OK: {rows.Count(r => r.Verdict == "OK")}, sprites {rows.Count(r => r.Verdict == "SPRITE")}, no body {rows.Count(r => r.Verdict == "NO-BODY")}");
         o.AppendLine();
+        if (walks is not null) Routes(ctx, model, rows, room, walks);
         return rows.Count(r => r.Verdict is "WALK-INTO" or "WALK-INTO-LOW" or "NO-COLLISION" or "HIDDEN-SOLID");
     }
 
@@ -224,6 +240,39 @@ internal static class ZvCheckCommand
     // ---- the check: the body at his height against its box ---------------------------------------------------------------------------------
     private static void Check(Context ctx, Row r, List<Row> solidRows, Room room)
     {
+        CheckBody(ctx, r, solidRows, room);
+        // (what of it he walks into, in pieces: the points within 120 of each other together -- a leg, a drape, a lamp's flex)
+        if (r.Open.Count == 0 || r.Verdict is "OK") return;
+        foreach (var part in Pieces(r.Open, 120).OrderByDescending(c => c.Max(q => q.Depth)).Take(10))
+        {
+            var a = r.Actor;
+            r.Sides.Add(FormattableString.Invariant(
+                $"  piece from its origin x {part.Min(q => q.P.X) - a.X:0}..{part.Max(q => q.P.X) - a.X:0} z {part.Min(q => q.P.Z) - a.Z:0}..{part.Max(q => q.P.Z) - a.Z:0}, y {part.Min(q => q.P.Y) - r.Floor:0}..{part.Max(q => q.P.Y) - r.Floor:0} over the floor: {part.Max(q => q.Depth):0} deep"));
+        }
+    }
+
+    private static List<List<(Vector3 P, float Depth)>> Pieces(List<(Vector3 P, float Depth)> points, float near)
+    {
+        var parent = Enumerable.Range(0, points.Count).ToArray();
+        int Find(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
+        var cells = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < points.Count; i++)
+        {
+            var key = ((int)Math.Floor(points[i].P.X / near), (int)Math.Floor(points[i].P.Z / near));
+            if (!cells.TryGetValue(key, out var list)) cells[key] = list = new List<int>();
+            list.Add(i);
+        }
+        foreach (var ((cx, cz), list) in cells)
+            for (var dx = -1; dx <= 1; dx++)
+                for (var dz = -1; dz <= 1; dz++)
+                    if (cells.TryGetValue((cx + dx, cz + dz), out var other))
+                        parent[Find(other[0])] = Find(list[0]);
+        foreach (var list in cells.Values) foreach (var i in list) parent[Find(i)] = Find(list[0]);
+        return Enumerable.Range(0, points.Count).GroupBy(Find).Select(g => g.Select(i => points[i]).ToList()).ToList();
+    }
+
+    private static void CheckBody(Context ctx, Row r, List<Row> solidRows, Room room)
+    {
         var a = r.Actor;
         var (hx0, hy0, hz0, hx1, hy1, hz1) = ctx.Hero;
         int lo = r.Floor + Ankle, hi = r.Floor + hy1 - 1;   // (a part at his box's very top does not touch: CheckObjCol's tests are strict)
@@ -234,7 +283,7 @@ internal static class ZvCheckCommand
         var whole = (X0: world.Min(p => p.X), X1: world.Max(p => p.X), Y0: world.Min(p => p.Y), Y1: world.Max(p => p.Y), Z0: world.Min(p => p.Z), Z1: world.Max(p => p.Z));
         r.Notes.Add(FormattableString.Invariant($"body: x {whole.X0:0}..{whole.X1:0} y {whole.Y0:0}..{whole.Y1:0} z {whole.Z0:0}..{whole.Z1:0}") +
                     (foot.Count == 0 ? $"; nothing at his height ({lo}..{hi})" :
-                        FormattableString.Invariant($"; at his height ({lo}..{hi}): x {foot.Min(p => p.X):0}..{foot.Max(p => p.X):0} z {foot.Min(p => p.Z):0}..{foot.Max(p => p.Z):0}")));
+                        FormattableString.Invariant($"; at his height ({lo}..{hi}): x {foot.Min(p => p.X):0}..{foot.Max(p => p.X):0} z {foot.Min(p => p.Z):0}..{foot.Max(p => p.Z):0} (from its origin: x {foot.Min(p => p.X) - a.X:0}..{foot.Max(p => p.X) - a.X:0} z {foot.Min(p => p.Z) - a.Z:0}..{foot.Max(p => p.Z) - a.Z:0}, y {whole.Y0 - a.Y:0}..{whole.Y1 - a.Y:0})")));
         var b = r.Box;
         // (does the box stop him at all, standing on this floor: CheckObjCol's y0 < yt1 AND y1 > yt0)
         var stops = r.BoxStops = b.Y0 < r.Floor + hy1 && b.Y1 > r.Floor + hy0;
@@ -251,7 +300,7 @@ internal static class ZvCheckCommand
             {
                 var by = Covered(p, r, solidRows, room, ctx.Hero, out var depth);
                 if (by is not null) { by118.Add(by.StartsWith("within") ? "shallow (within 100 of a wall or box)" : by); continue; }
-                openAll.Add(p); deep = Math.Max(deep, depth);
+                openAll.Add(p); deep = Math.Max(deep, depth); r.Open.Add((p, depth));
             }
             if (by118.Count > 0) r.Notes.Add("armour 118; kept from him by: " + string.Join(", ", by118.OrderBy(c => c)));
             if (openAll.Count == 0) { r.Notes.Add("armour 118 (walked through), but none of it where he can walk into it"); return; }
@@ -262,8 +311,10 @@ internal static class ZvCheckCommand
         }
         if (invisible)
         {
-            r.Verdict = stops ? "HIDDEN-SOLID" : "OK";
-            r.Notes.Add(stops ? "INVISIBLE (not drawn) but its box stops him" : "INVISIBLE, its box off his height");
+            // (a stop: a box with nothing drawn, made to stop him where a drawn body's own box can't -- its body named "a stop ...")
+            var stop = r.Name.Contains("\"a stop", StringComparison.Ordinal);
+            r.Verdict = stops ? (stop ? "STOP" : "HIDDEN-SOLID") : "OK";
+            r.Notes.Add(stops ? (stop ? "a stop: INVISIBLE, its box stops him" : "INVISIBLE (not drawn) but its box stops him") : "INVISIBLE, its box off his height");
             return;
         }
         if (foot.Count == 0)
@@ -282,7 +333,7 @@ internal static class ZvCheckCommand
             {
                 var by = Covered(p, r, solidRows, room, ctx.Hero, out var depth);
                 if (by is not null) { byOff.Add(by.StartsWith("within") ? "shallow (within 100 of a wall or box)" : by); continue; }
-                openOff.Add(p); deepOff = Math.Max(deepOff, depth);
+                openOff.Add(p); deepOff = Math.Max(deepOff, depth); r.Open.Add((p, depth));
             }
             var offNote = $"its box (y {b.Y0}..{b.Y1}) is off his height on this floor (him: {r.Floor + hy0}..{r.Floor + hy1})";
             if (byOff.Count > 0) r.Notes.Add("box off his height; kept from him by: " + string.Join(", ", byOff.OrderBy(c => c)));
@@ -309,6 +360,7 @@ internal static class ZvCheckCommand
             if (by is not null) { coveredBy.Add(by); continue; }
             open[k0] = Math.Max(open[k0], depth);
             openPts[k0].Add(p);
+            r.Open.Add((p, depth));
         }
         for (var k = 0; k < 4; k++)
         {
