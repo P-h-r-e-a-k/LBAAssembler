@@ -202,7 +202,8 @@ internal static partial class BallroomRoom
     }
 
     // (one answer to one press of Action: the first in reach, in the actors' order, takes the turn -- TalkTurnVar set -- and the rest in
-    // reach keep quiet; the helper, actor 1, run before all of them each frame, gives the turn back. On the bandstand the conductor and
+    // reach keep quiet; Twinsen's own life, actor 0's, played before all of theirs each frame, gives the turn back (not actor 1's: the
+    // engine's penguin's slot, dead from the scene's load, whose life is never played). On the bandstand the conductor and
     // three players would otherwise each have spoken in turn)
     private const int TalkTurnVar = 1;
     internal static readonly string TalkTurn = $"void comportement_0()\n{{\n    set_var_cube({TalkTurnVar}, 0);\n}}\n";

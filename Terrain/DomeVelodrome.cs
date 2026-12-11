@@ -61,6 +61,8 @@ internal static class DomeVelodrome
     private const double DoorHalf = 512, DoorRise = 1700, Recess = Tw - 120, ShutDepth = 90;
     // the podium in the infield's middle (cells): first 2 x 2 at (31, 31) two layers high, second at (31, 33) and third at (33, 31) one layer
     private static readonly (int X, int Z, int Layers)[] Podium = { (31, 31, 2), (31, 33, 1), (33, 31, 1) };
+    // (the middle of the 2 x 2 cells at (33, 33), the open corner in front of the three steps, out along the infield's diagonal: 1,024 by 1,024)
+    private const double PodiumFront = 2 * Cell / IRt2;
     // the finish line across the far straight, the 200 m line across the near
     private const double FinishA = 3.5 * Cell, LineA200 = -3.5 * Cell;
 
@@ -1246,9 +1248,10 @@ internal static class DomeVelodrome
             ("FanChild", 88, 0, 0, AtOval(5500, -(R3 + Ft + FanOut), FOut), FacingDown),
             ("FanTeacher", 89, 0, 295, AtOval(-2000, R3 + Ft + 900, FOut), FacingUp),
             ("FanSphero", 28, 43, 0, AtOval(2600, R3 + Ft + 900, FOut), FacingUp),
-            // (the Comets' owner, the Desert's spanner's -- RaceTrackStory.SpannerChain: in the infield's middle, near 2,900 from each coach
-            // and further from the rest, so that no Action has two answers)
-            ("CometsOwner", 101, 0, 0, AtOval(0, 700, FIn), FacingDown),
+            // (the Comets' owner, the Desert's spanner's -- RaceTrackStory.SpannerChain: in the infield's middle, 3,600 from each coach and
+            // further from the rest, so that no Action has two answers; on the floor in the podium's open corner, the 2 x 2 cells at (33, 33)
+            // its three steps leave, in front of them -- at 700 out he stood in the winner's step, sunk to his waist in it)
+            ("CometsOwner", 101, 0, 0, AtOval(0, PodiumFront, FIn), FacingDown),
         };
         foreach (var p in people)
         {

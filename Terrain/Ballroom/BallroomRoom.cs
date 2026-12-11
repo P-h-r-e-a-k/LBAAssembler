@@ -331,8 +331,9 @@ internal static partial class BallroomRoom
         model.Zones.Clear();
         model.TrackPoints.Clear();
         var texts = new Dictionary<int, (string Life, string Track)>();
-        // (actor 1 the engine's penguin's slot: an invisible helper, never a prop -- reference_actor1_penguin_slot)
-        texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(DoorX, FloorY, NorthFace + 1500))] = (TalkTurn, Stop);
+        // (actor 1 the engine's penguin's slot: an invisible helper, never a prop, and never a script that has to run -- the engine
+        // makes it dead at each scene's load (RestartMecaPingouin), so its life is never played; reference_actor1_penguin_slot)
+        texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(DoorX, FloorY, NorthFace + 1500))] = (Still, Stop);
         var hero = model.Hero;
         (hero.X, hero.Y, hero.Z, hero.Beta) = (DoorArrival.X, DoorArrival.Y, DoorArrival.Z, 0);
         hero.Life = new byte[] { 0 }; hero.Track = new byte[] { 0 };
@@ -375,7 +376,7 @@ internal static partial class BallroomRoom
         var people = AddPeople(model, texts, cast, lineOf);
 
         // ---- the scripts
-        texts[0] = (Still, Stop);
+        texts[0] = (TalkTurn, Stop);      // (Twinsen's own life, the first played each frame: gives the turn to talk back -- TalkTurn)
         if (model.Actors.Count > 100) { log.Add($"The ballroom left out: {model.Actors.Count} actors, the engine's scene holds 100"); return null; }
         var built = SceneScripts.Load(SceneSerializer.Write(model), Scene);
         foreach (var (actor, (life, track)) in texts) { built.SetText(actor, ScriptKind.Life, life); built.SetText(actor, ScriptKind.Track, track); }
