@@ -5171,9 +5171,11 @@ static void PlayerPlan(void) {
     free(keepV);
 }
 
-// The keys an island with no track keeps from the set (Load's carOnly): the car's handling, and the set's own.
+// The keys an island with no track keeps from the set (Load's carOnly): the car's handling, and the set's own -- Twinsen's hellos and Zoe
+// never greeted among them (opener_hello=, opener_quiet=: RaceTrackStory.OpenerSetKeys), so he says hello where no island's file is raced
 static int CarKey(const char *key) {
-    static const char *const keys[] = {"gears", "accel", "brake", "coast", "reverse", "steer", "automatic", "hud", "track", "tired", "dark_scene", "inv_kinds"};
+    static const char *const keys[] = {"gears", "accel", "brake", "coast", "reverse", "steer", "automatic", "hud", "track", "tired", "dark_scene", "inv_kinds",
+                                       "opener_hello", "opener_quiet"};
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) if (!strcmp(key, keys[i])) return 1;
     return !strncmp(key, "gear", 4) && key[4] >= '1' && key[4] <= '0' + RACE_MAX_GEARS && !key[5];
 }
@@ -11242,6 +11244,13 @@ S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text) {
         int holds = 1;
         for (int k = 0; k < o->NbConds && holds; k++) { const S32 v = ListVarGame[o->Var[k]]; holds = v >= o->Lo[k] && v <= o->Hi[k]; }
         if (holds) say = o->Text;
+    }
+    // (his goal's line not in this island's texts -- another island's goal, its file still loaded: a hello, not nothing)
+    if (say >= 0 && FindText(say) < 0) {
+        static S32 lost = -1;
+        if (lost != say) Log_Warn("[racemod] opener: text %d isn't in this island's texts -- a hello", (int)say);
+        lost = say;
+        say = -1;
     }
     const int hello = say < 0;
     if (hello) {
@@ -30680,11 +30689,8 @@ static void HoldVars(void) {
         }
 }
 
-void RaceMod_Island(S32 island) {
-    if (!RaceMod_Active()) return;
-    // (the win's scene over, the next scene loaded: the race just won is a race won already from here)
-    if (s_justWon && !s_winStop) s_justWon = 0;
-    if (!s_nbTracks) { HoldVars(); return; }
+// The track file raced on `island` now, in this scene (NumCube), weather and statue: NULL, none there
+static const char *TrackFileFor(S32 island) {
     const int fine = ListVarGame[FLAG_CHAPTER] >= 2 || s_setFine, risen = ListVarGame[FLAG_CELEBRATION] != 0;
     const char *want = NULL;
     // (a track raced in scenes of its own before one raced in any of the island's: the set lists them in the order they were built, and
@@ -30696,6 +30702,16 @@ void RaceMod_Island(S32 island) {
             if (t->Island != island || (t->First >= 0) != own || (t->First >= 0 && ((S32)NumCube < t->First || (S32)NumCube > t->Last))) continue;
             if (t->When == 0 || (t->When == 1 && !fine) || (t->When == 2 && fine) || (t->When == 3 && risen) || (t->When == 4 && !risen)) want = t->Path;
         }
+    return want;
+}
+
+void RaceMod_Island(S32 island) {
+    if (!RaceMod_Active()) return;
+    // (the win's scene over, the next scene loaded: the race just won is a race won already from here)
+    if (s_justWon && !s_winStop) s_justWon = 0;
+    if (!s_nbTracks) { HoldVars(); return; }
+    const int fine = ListVarGame[FLAG_CHAPTER] >= 2 || s_setFine;
+    const char *want = TrackFileFor(island);
     // (the same track goes on -- unless its race is over: coming back to it is a race afresh)
     if (want ? s_ownTrack && !strcmp(want, s_loaded) && !s_place : !s_ownTrack) { HoldVars(); return; }
     // (and a race just over whose end isn't followed up yet -- RaceMod_Story at s_endAt: the waking, the race again -- goes on too, here or
@@ -30727,6 +30743,24 @@ void RaceMod_Island(S32 island) {
         Log_Warn("[racemod] win_pull: the race won before its pull-up -- variable %d at %d", s_winPullVar, s_winPullValue);
     }
     else if (!want) Log_Info("[racemod] island %d: no track -- the car alone", (int)island);
+}
+
+// An inside scene of `island` loading (OBJECT.CPP ChangeCube, before its grid): the island's file where another island's is loaded, or
+// none -- a game loaded inside, a scene gone to straight from another island. Only the outside scenes chose the file (RaceMod_Island,
+// InitGrilleExt), so a game loaded in the farm or the ballroom had no island's file at all till Twinsen went out -- no opening line, no
+// hello -- and one reached straight from the dream kept Polar Island's, whose chapter-0 line ("Have you seen FunFrock?", 3003) the
+// farm's texts haven't: "[racemod] opener: text 3003 isn't in this island's texts" (the collision tests, 2026-12-11). Kept as it is:
+// the island's own file (an inside of the island Twinsen came in from), an island with none raced in its inside scenes (the arcade,
+// island 9, reached from the Desert: the Desert's goes on), a race on.
+void RaceMod_IslandInside(S32 island) {
+    if (!RaceMod_Active() || !s_nbTracks) return;
+    const char *want = TrackFileFor(island);
+    if (!want || !strcmp(want, s_loaded)) return;
+    if (s_ownTrack && s_place) return;
+    ResetTrack();
+    Load(want, 0);
+    HoldVars();
+    Log_Info("[racemod] island %d, inside (scene %d): its track, %s", (int)island, (int)NumCube, want);
 }
 
 // A race two games share -- online, or two players at one PC -- stops for no one: a line that waits for a key, a thing found shown in its

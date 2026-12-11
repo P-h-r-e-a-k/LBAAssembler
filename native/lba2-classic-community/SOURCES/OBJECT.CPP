@@ -1437,6 +1437,10 @@ void ChangeCube() {
 
     ManageSystem(); // for streaming
 
+    // (an inside scene: its island's race file, where another island's or none is loaded -- RACEMOD.CPP RaceMod_IslandInside; an outside
+    // scene's is chosen in InitGrilleExt)
+    if (CubeMode == CUBE_INTERIEUR) { extern void RaceMod_IslandInside(S32 island); RaceMod_IslandInside(Island); }
+
     // load gri
 
     PtrInitGrille(NewCube); /*	HQR	*/

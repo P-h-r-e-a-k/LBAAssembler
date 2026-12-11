@@ -670,10 +670,13 @@ internal static class RaceCarEngineFile
     }
 
     // A track file's keys for driving its road outside the race: the car's handling, the raised road and its lanes, the island's file
+    // (and Twinsen's first lines there, RaceTrackStory.OpenerKeys: the island's goals, the hellos, Zoe never greeted -- the lava lake's
+    // file is raced in its copy, 223, alone, and Celebration Island's own scene, 95, and the places inside it, the ballroom with them, read
+    // this file: without them the souvenir seller in 95 never heard chapter 6's "picture" goal and nobody there a hello, 2026-12-11)
     private static readonly HashSet<string> DriveOnlyKeys = new()
     {
         "twinsen_body", "gears", "gear1", "gear2", "gear3", "gear4", "gear5", "gear6", "accel", "brake", "coast", "reverse", "steer", "automatic",
-        "hud", "raised", "lanes", "gravity", "statue", "roam_free",
+        "hud", "raised", "lanes", "gravity", "statue", "roam_free", "opener", "opener_hello", "opener_quiet",
     };
 
     // The game played as a game (RaceTrackService.CarFileWriter's story): every track of the folder in a car file of its own beside `path`,
@@ -741,6 +744,8 @@ internal static class RaceCarEngineFile
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LensLines);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.StellaPovLine);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LateFadeLines);
+            // (Twinsen's hello where no island's file is raced: RaceTrackStory.OpenerSetKeys, kept by an island with no track -- RACEMOD.CPP CarKey)
+            if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.OpenerSetKeys());
             // (the giant frog's mouth, open or shut, for the Wannies' glove: RACEMOD.CPP frog_var=)
             if (t.Story is { TiredText: >= 0 }) text.Append($"frog_var={RaceTrackStory.FrogOpenVar}\n");
             // (a seat -- Stella Entities' booths, the house's kitchen chairs: Twinsen got up by Action -- RACEMOD.CPP seat_cube=, a scene

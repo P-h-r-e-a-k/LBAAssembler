@@ -259,6 +259,13 @@ internal static partial class RaceTrackStory
         return text.ToString();
     }
 
+    // The set's own (the story file, read on every island): the hellos and Zoe never greeted, for wherever no island's file is raced --
+    // Celebration Island before the statue rises (the ballroom, 405), the moon outside its track's scenes, a game loaded there: no island's
+    // file, and Twinsen said nothing first (the user, 2026-11-22: "We need Twinsen's opening line goal led everywhere. If there's times he
+    // isn't explicitly goal led then he can just say hello"). An island's own file puts its goals in place of these as it loads.
+    internal static string OpenerSetKeys() =>
+        $"opener_hello={string.Join(' ', OpenerHellos.Select(h => OpenerBase + (int)h))}\nopener_quiet={CompanionEntityId}\n";
+
     // The lines into the island's text bank, every language (RaceTrackService.Story, each island's track): the hellos and the island's goals
     // at OpenerBase + their number -- the bank's earlier ones there first taken out, so a build made again puts the same in
     internal static List<string> OpenerTexts(string gameDirectory, RaceTrackIsland island)
