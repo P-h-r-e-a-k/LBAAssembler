@@ -48,7 +48,10 @@ internal static class DomeVelodrome
     // over), so that no cell in front of it holds a stand's pixel -- a brick within Twinsen's height is a wall (GRILLE.CPP WorldColBrickFull)
     // -- and the walkway between the fence's cells and the stands' four rows of cells wide, a lane of three half-steps (1086) clear all
     // along it: on one of a single half-step he was pushed from one staircase to the other all the way (the user, 2026-11-24)
-    private const double Walkway = 5 * Cell * IRt2 - Ft + 8, RowD = 640, RowR = 320, StandHalf = 13.5 * Cell, SeatPitch = 460, SeatHalf = 180;
+    // (their ends, which run across the grid as well, 8 inside a line through cells' corners, as their front is 8 behind one -- 19
+    // diagonal half-steps from the middle: the cells cut by the end face's line then hold its pixels a step from the solid cells behind it,
+    // MovedPixel; at 13.5 cells, 33 past the line, the face was in the cells beyond it, two steps from them, and walled them -- 2026-12-11)
+    private const double Walkway = 5 * Cell * IRt2 - Ft + 8, RowD = 640, RowR = 320, StandHalf = 19 * Cell * IRt2 - 8, SeatPitch = 460, SeatHalf = 180;
     private const int Rows = 8;
     // the dome's wall: round the hall, full height on the far side, a low kerb on the near (cut away, as the game's rooms are)
     private const double Rw = 30.5 * Cell, Tw = Cell, Hw = 6300, Stub = 110, FarCos = 0.22, ColR = 175, ColAt = Rw - 70, ColStep = 9 * Math.PI / 180;
@@ -691,9 +694,13 @@ internal static class DomeVelodrome
         Oval(x, z, out var a, out var b, out var d, out var psi, out _);
         var h = d <= R3 + Ft ? Deck(d, Bank(psi), out _) : FOut;
         var q = -b - (R3 + Ft + Walkway);
-        // (their front a little out, their ends further: the ends' line runs across the grid, and the cells it cuts let him half into them.
-        // 600 further walled a staircase of cells off the floor past their ends, 2026-11-26: 200)
-        if (q >= -250 && Math.Abs(a) <= StandHalf + 200) return Height * Lay;
+        // (solid from what's drawn back: the front's and the ends' lines run across the grid, so the cells' edge is a saw of whole cells'
+        // corners -- its points on the drawn line (8 out of it, the front's and the ends'), its notches a half-step behind it,
+        // where he may go a little into the first row and is drawn over it (MovedPixel puts its pixels in the cells behind). Their front
+        // 250 out and their ends 200 put the saw's points 370 in front of the seats and 330 past their ends, nothing drawn there: walking
+        // along the seats he was pushed off to 720 from them, the user, 2026-12-11: "Walking along the edge of the seating in the velodrome
+        // doesn't allow Twinsen to walk in a straight line due to invisible blocks". 2026-11-26: 200; before it 600)
+        if (q >= 0 && Math.Abs(a) <= StandHalf - 100) return Height * Lay;
         foreach (var (px, pz, layers) in Podium)
             if (x >= px * Cell && x <= (px + 2) * Cell && z >= pz * Cell && z <= (pz + 2) * Cell) h = Math.Max(h, FIn + layers * Lay);
         return h;
