@@ -90,6 +90,7 @@ internal static partial class BallroomRoom
     {
         Prop,       // a body of the ballroom's props' entity (BallroomProps), sorted among the people
         Backdrop,   // the same drawn into the background as bricks are (a wall piece: nobody walks behind it)
+        Stop,       // a box with nothing drawn (BallroomProps.Stops.cs), placed invisible: it stops him where a body's own box can't
     }
     // A thing placed: what, where its origin stands (y: FloorY on the floor's main level), facing (0 south, 1024 east, 2048 north, 3072
     // west), its animation, its life and track scripts (null: still -- "{actor:Tag}" in them is the actor placed with that Tag, "{point:n}"
@@ -359,6 +360,7 @@ internal static partial class BallroomRoom
                 var a = Citadel.CitadelProps.Actor(p.Generic, p.X, p.Y, p.Z, p.Beta);
                 a.Entity = propEntity; a.Anim = p.Anim; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
                 if (p.Kind == Kind.Backdrop) a.Flags |= ObjBackground | NoPreClip;
+                if (p.Kind == Kind.Stop) a.Flags |= RaceTrackScenes.InvisibleFlag;
                 if (p.Track is not null) a.Move = 3;
                 var actor = SceneOps.AddActor(model, a);
                 placed.Add((actor, p));

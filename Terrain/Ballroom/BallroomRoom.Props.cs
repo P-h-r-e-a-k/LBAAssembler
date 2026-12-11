@@ -19,5 +19,7 @@ internal static partial class BallroomRoom
         foreach (var p in BallroomProps.FurniturePlacements()) yield return p;
         // the palms in their urns, the roses by the doors (BallroomProps.Plants.cs)
         foreach (var p in BallroomProps.PlantPlacements()) yield return p;
+        // the stops: boxes with nothing drawn where a wall piece or the bandstand's chairs and stands can't stop him (BallroomProps.Stops.cs)
+        foreach (var p in BallroomProps.StopPlacements()) yield return p;
     }
 }
