@@ -10,7 +10,11 @@ namespace LBAAssembler.Terrain.Ballroom;
 //     two greens -- at the room's back corners, the south-west corner and the bandstand's two back corners;
 //   - roses on a pedestal (by the doors, either side): a fluted cream column with a gilt capital, a gilt vase on it, a dome of roses --
 //     crimson, pink and white -- among their leaves.
-// Their boxes: the urn's or the pedestal's own, the fronds and the roses over everyone's heads.
+// Their boxes: a palm's over its urn and out into its fronds at his height as far as the order it's drawn in with its neighbours allows
+// (one box to a body, never turned, the same box wherever the palm stands): the first palm's 400 west of its urn's middle, east and north
+// to its fronds' tips, 420 south -- further and the musicians' chairs would be drawn under the bandstand's back palm; the second's 950
+// all round, short of its tips (1,180) -- further and the bandstand's front palm would be drawn over the settee below it; the roses' out
+// to the dome of roses (the user, 2026-12-10: "There's also an issue where a lot of items don't have colission").
 internal static partial class BallroomProps
 {
     public const int PalmA = 180, PalmB = 181, RosesPedestal = 182;
@@ -40,8 +44,9 @@ internal static partial class BallroomProps
 
     private static short[]? PlantsBox(int generic) => generic switch
     {
-        PalmA or PalmB => new short[] { -280, 0, -280, 280, 640, 280 },
-        RosesPedestal => new short[] { -220, 0, -220, 220, 1500, 220 },
+        PalmA => new short[] { -400, 0, -1124, 1124, 1500, 420 },
+        PalmB => new short[] { -950, 0, -950, 950, 1500, 950 },
+        RosesPedestal => new short[] { -420, 0, -428, 420, 1500, 428 },
         _ => null,
     };
 

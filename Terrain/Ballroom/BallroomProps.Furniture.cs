@@ -36,9 +36,12 @@ internal static partial class BallroomProps
         // (a settee's origin at its back's middle against the wall: low, over its whole depth)
         SetteeNorth => new short[] { -SetteeHalf, 0, 0, SetteeHalf, 300, SetteeDepth },
         SetteeWest => new short[] { 0, 0, -SetteeHalf, SetteeDepth, 300, SetteeHalf },
-        // (a chair's origin under its sitter: the box on the back's side, tall -- the camera's side for these)
-        ChairEast => new short[] { 120, 0, -260, 480, 1000, 260 },
-        ChairSouth => new short[] { -260, 0, 120, 260, 1000, 480 },
+        // (a chair's origin under its sitter: the box over the chair and its table, to the back's side as before, tall -- the camera's side
+        // for these, so it's still drawn after its sitter: the south chairs' out east past the sitter's own box for that (the user,
+        // 2026-12-10: "There's also an issue where a lot of items don't have colission"; zvcheck had him 547 into the table, the box
+        // having been on the back's side only)
+        ChairEast => new short[] { -384, 0, -260, 480, 1000, 810 },
+        ChairSouth => new short[] { -810, 0, -384, 480, 1000, 480 },
         _ => RefreshmentBox(generic),
     };
 

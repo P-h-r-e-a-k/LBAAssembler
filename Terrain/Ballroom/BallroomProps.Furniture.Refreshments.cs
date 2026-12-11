@@ -30,8 +30,9 @@ internal static partial class BallroomProps
         (RefreshmentsEast, "the refreshment table, the champagne and the blue punch", h => BuildRefreshments(h, false)),
     };
 
+    // (to what stands out over the table's front edge, south)
     private static short[]? RefreshmentBox(int generic) => generic is RefreshmentsWest or RefreshmentsEast
-        ? new short[] { -TableHalf, 0, -TableDepth, TableHalf, TableTop, TableDepth } : null;
+        ? new short[] { -TableHalf, 0, -TableDepth, TableHalf, TableTop, TableDepth + 185 } : null;
 
     private static IEnumerable<Placement> RefreshmentPlacements()
     {
