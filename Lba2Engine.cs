@@ -112,8 +112,11 @@ internal sealed class Lba2PlayOptions
         if (NewGame) { args.Add("--exec-at"); args.Add("1"); args.Add("status"); }
         else if (LoadSave is not null) { args.Add("--load"); args.Add(LoadSave); }
         else { args.Add("--exec-at"); args.Add("5"); args.Add($"cube {Scene}"); }
-        // where the player put the hero: moved there once the scene is running
-        if (Spawn is { } spawn) { args.Add("--exec-at"); args.Add("40"); args.Add($"teleport {spawn.X} {spawn.Y} {spawn.Z}"); }
+        // where the player put the hero: moved there once the scene is running and its own opening has let him go (`when free`: his moves
+        // his own, no cut-scene -- CONTROL.CPP). Moved at a fixed tick he was taken out of the arcade's lift (scene 401) in the middle of its
+        // walk out: `teleport` stops his walk, his track never arrived, and the lift that gives him back his moves at its end waited for
+        // ever -- the user, 2026-12-10, "Twinsen doesn't seem to respond to inputs"
+        if (Spawn is { } spawn) { args.Add("--exec-at"); args.Add("40"); args.Add($"when free | teleport {spawn.X} {spawn.Y} {spawn.Z}"); }
         // a scene whose own jingle is 255 (native: "keep whatever's already playing") started cold, with
         // nothing playing yet, would otherwise sit in silence -- see MainWindow.ResolveLba2MusicFallback
         if (FallbackMusic is { } music) { args.Add("--exec-at"); args.Add("42"); args.Add($"playmusic {music} 1"); }

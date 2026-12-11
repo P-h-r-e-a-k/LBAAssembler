@@ -2368,6 +2368,8 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
         what = 0; op = strcasecmp(tok[0], "cube") ? 1 : 0; v = atoi(tok[1]); used = 2;
     } else if (nt >= 1 && !strcasecmp(tok[0], "walkdone")) {
         what = 4; op = 0; v = 0; used = 1; /* (no racewalk / walkto / goto going any more) */
+    } else if (nt >= 1 && !strcasecmp(tok[0], "free")) {
+        what = 9; op = 0; v = 0; used = 1; /* (Twinsen the player's: manual moves, no cut-scene -- CONTROL.CPP control_watch_holds) */
     } else if (nt >= 1 && (!strcasecmp(tok[0], "incar") || !strcasecmp(tok[0], "onfoot"))) {
         what = 5; op = 0; v = strcasecmp(tok[0], "incar") ? 0 : 1; used = 1; /* (Twinsen at the wheel of his car, or not) */
     } else if (nt >= 3 && !strcasecmp(tok[0], "facing")) {
@@ -2388,7 +2390,7 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
                 op = k;
     }
     if (what < 0 || op < 0) {
-        Console_Print("%s: what condition is that? (cube N | notcube N | var N op V | varcube N op V | said N | walkdone | incar | onfoot | near ACTOR X Z R)", until ? "until" : "when");
+        Console_Print("%s: what condition is that? (cube N | notcube N | var N op V | varcube N op V | said N | walkdone | free | incar | onfoot | near ACTOR X Z R)", until ? "until" : "when");
         return;
     }
     for (int k = used; k + 1 < nt; k += 2) {
@@ -3655,7 +3657,7 @@ void Console_RegisterAll(void) {
                               "ASK_CHOICE (the choices and the one taken), FOUND_OBJECT, CHANGE_CUBE, and each game or scene "
                               "variable an object's Life changed (obj -1: changed outside a Life).");
     Console_RegisterCommandEx("when", cmd_when, "Run commands once a condition holds",
-                              "when <cube N | notcube N | var N op V | varcube N op V> | cmd | cmd ...",
+                              "when <cube N | notcube N | var N op V | varcube N op V | free> | cmd | cmd ...",
                               "For scripted runs: the commands after the bars run once, the first tick the condition holds.");
     Console_RegisterCommandEx("until", cmd_until, "Run commands again and again until a condition holds",
                               "until <cube N | notcube N | var N op V | varcube N op V> [every T] [max M] | cmd | cmd ...",

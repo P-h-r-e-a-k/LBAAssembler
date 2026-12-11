@@ -1137,6 +1137,14 @@ static int control_watch_all(int i) {
 }
 static int control_watch_holds(const T_CONTROL_WATCH *w) {
     S32 have;
+    /* (9: free -- Twinsen the player's: his moves his own, on foot or at the wheel, and no cut-scene holding him. The editor's Play puts
+       him where he was placed only then: moved at a fixed tick he was taken out of a scene's opening walk -- the arcade's lift (scene
+       401) had him by NO_MOVE, `teleport` stopped his walk anim, his track's goto_point never arrived, and the lift's script that gives
+       him back MOVE_MANUAL at its end waited for ever: the user, 2026-12-10, "Twinsen doesn't seem to respond to inputs") */
+    if (w->what == 9) {
+        const S32 move = ListObjet[NUM_PERSO].Move;
+        return (move == MOVE_MANUAL || move == MOVE_BUGGY_MANUAL) && !CinemaMode;
+    }
     /* (8: skate -- the skate park's board in state v: RACESKATE.CPP) */
     if (w->what == 8) {
         return RaceSkate_ModeNow() == w->v;
