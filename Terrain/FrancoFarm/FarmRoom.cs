@@ -104,6 +104,7 @@ internal static partial class FarmRoom
         Backdrop,   // the same drawn into the background as bricks are (a wall piece: nobody walks behind it)
         Ant,        // a dairy ant (FarmAnimals.Ant's entity), Generic its body
         Owl,        // a mechanical owl (FarmAnimals.InstallOwl's entity), Generic its body
+        Stop,       // a box with nothing drawn (FarmProps.Stops.cs), placed invisible: it stops him where a body's own box can't
     }
     // A thing placed: what, where its origin stands (y: FloorY on the floor's main level), facing (0 south, 1024 east, 2048 north, 3072
     // west), its animation, its life and track scripts (null: still -- "{actor:Tag}" in them is the actor placed with that Tag, "{point:n}"
@@ -438,8 +439,15 @@ internal static partial class FarmRoom
                 var a = Citadel.CitadelProps.Actor(p.Generic, p.X, p.Y, p.Z, p.Beta);
                 a.Entity = entity; a.Anim = p.Anim; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
                 if (p.Kind == Kind.Backdrop) a.Flags |= ObjBackground | NoPreClip;
+                if (p.Kind == Kind.Stop) a.Flags |= RaceTrackScenes.InvisibleFlag;
                 if (p.Carrier) { a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; }
-                if (p.Kind is Kind.Ant or Kind.Owl) { a.Armor = RaceTrackStory.WalkOverArmour; a.Move = p.Track is null ? 0 : 3; }
+                // (the ants and owls are walked through; the brooder, a ring of owlets under its lamp on the owls' entity, stops him -- the
+                // user, 2026-12-10: "Farm scene 388 can we make sure everything has collision, this appears not to")
+                if (p.Kind is Kind.Ant or Kind.Owl)
+                {
+                    if (!(p.Kind == Kind.Owl && p.Generic == FarmAnimals.OwlBrood)) a.Armor = RaceTrackStory.WalkOverArmour;
+                    a.Move = p.Track is null ? 0 : 3;
+                }
                 else if (p.Track is not null) a.Move = 3;
                 var actor = SceneOps.AddActor(model, a);
                 placed.Add((actor, p));

@@ -32,11 +32,16 @@ internal static partial class FarmProps
         (GrowHerbBed, "the grow floor's herb bed: rosemary, thyme, sage, chives, parsley and basil, their labels, under LED bars", BuildGrowHerbBed),
     };
 
+    // (the tomatoes', the corn's and the squash's out to their leaves over the aisles -- zvcheck had him 176 to 323 into them; the aisles
+    // between the beds stay 696 wide at the least)
     private static short[]? GrowBedBox(int generic) => generic switch
     {
-        CropTomatoBed or CropBeanBed or CropCornBed or GrowCucumberBed => new short[] { -(short)GrowBedX, 0, -(short)GrowTallZ, (short)GrowBedX, 2200, (short)GrowTallZ },
+        CropTomatoBed => new short[] { -560, 0, -(short)GrowTallZ, 690, 2200, (short)GrowTallZ },
+        CropCornBed => new short[] { -840, 0, -(short)GrowTallZ, 826, 2200, (short)GrowTallZ },
+        CropSquashBed => new short[] { -770, 0, -(short)GrowLowZ, 760, 1300, (short)GrowLowZ },
+        CropBeanBed or GrowCucumberBed => new short[] { -(short)GrowBedX, 0, -(short)GrowTallZ, (short)GrowBedX, 2200, (short)GrowTallZ },
         CropZeelichBed or GrowPepperBed => new short[] { -(short)GrowBedX, 0, -(short)GrowTallZ, (short)GrowBedX, 1600, (short)GrowTallZ },
-        CropLettuceBed or CropRootBed or CropSquashBed or GrowStrawberryBed or GrowBrassicaBed or GrowHerbBed
+        CropLettuceBed or CropRootBed or GrowStrawberryBed or GrowBrassicaBed or GrowHerbBed
             => new short[] { -(short)GrowBedX, 0, -(short)GrowLowZ, (short)GrowBedX, 1300, (short)GrowLowZ },
         _ => null,
     };

@@ -14,6 +14,9 @@ internal static partial class FarmRoom
                 case Opening.TunnelDoor:
                     yield return new Placement(Kind.Backdrop, FarmProps.FarmDoor, mid, FloorY, NorthFace);
                     yield return new Placement(Kind.Backdrop, FarmProps.DoorLeaves, mid, FloorY, NorthFace);
+                    // (its posts and leaves stop him: their own boxes are behind the wall, FarmProps.Stops.cs)
+                    yield return new Placement(Kind.Stop, FarmProps.StopDoorWest, mid, FloorY, NorthFace);
+                    yield return new Placement(Kind.Stop, FarmProps.StopDoorEast, mid, FloorY, NorthFace);
                     break;
                 case Opening.StairsDown:
                     yield return new Placement(Kind.Backdrop, c.Level == Level.Grow ? FarmProps.StairsDownToOwls : FarmProps.StairsDownToAnts, mid, FloorY, NorthFace);
@@ -23,6 +26,13 @@ internal static partial class FarmRoom
                     yield return new Placement(Kind.Backdrop, c.Level == Level.Owls ? FarmProps.StairsUpToGrow : FarmProps.StairsUpToOwls, mid, FloorY, NorthFace);
                     yield return new Placement(Kind.Backdrop, FarmProps.StairPassageUp, mid, FloorY, NorthFace);
                     break;
+            }
+            // (a stairway's frame and its handrail's foot stop him, the gap between kept open)
+            if (what != Opening.TunnelDoor)
+            {
+                yield return new Placement(Kind.Stop, FarmProps.StopStairJambWest, mid, FloorY, NorthFace);
+                yield return new Placement(Kind.Stop, FarmProps.StopStairJambEast, mid, FloorY, NorthFace);
+                yield return new Placement(Kind.Stop, FarmProps.StopStairRail, mid, FloorY, NorthFace);
             }
         }
     }

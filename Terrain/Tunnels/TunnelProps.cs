@@ -10,7 +10,8 @@ namespace LBAAssembler.Terrain;
 // engine never turns a box with its actor), its faces the camera never sees (those facing north, west or down: the interiors' camera looks
 // from the south-east, 30 degrees down) left out. The families, each in a file and a range of numbers of its own:
 //   - TunnelProps.Timber.cs   1-39    the square sets across the passages (posts, cap, braces, lagging, iron, a work lamp, the cable and
-//                                     the pipe along the far wall), the doors' portals
+//                                     the pipe along the far wall), the doors' portals; TunnelProps.Stops.cs (20-29) boxes with nothing
+//                                     drawn that stop him at their posts, jambs and doors
 //   - TunnelProps.Rails.cs    40-59   the mine railway from the farm's gate to the refinery tunnel: straights, curves, the buffer stop
 //   - TunnelProps.Dressing.cs 60-99   carts, crates, barrels, sacks, the pump, the tool rack, the cable drum, the telephone, ...
 //   - TunnelProps.Signs.cs    100-119 the signposts at the junctions, the farm's gate
@@ -19,13 +20,13 @@ internal static partial class TunnelProps
     private const string What = "the Francos' tunnels";
 
     internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies =>
-        TimberBodies.Concat(RailBodies).Concat(DressingBodies).Concat(SignBodies);
+        TimberBodies.Concat(RailBodies).Concat(DressingBodies).Concat(SignBodies).Concat(StopBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     // the bodies into the game folder, on the tunnels' own entity: its number (-1: not made) and a line for the log
     public static (int Entity, string Log) Install(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own);
 
     // The boxes they stand in (null: the body's own extent)
-    public static short[]? Box(int generic) => TimberBox(generic) ?? RailBox(generic) ?? DressingBox(generic) ?? SignBox(generic);
+    public static short[]? Box(int generic) => StopBox(generic) ?? TimberBox(generic) ?? RailBox(generic) ?? DressingBox(generic) ?? SignBox(generic);
 
     // (properties, not fields: the parts' static fields are set in no order the language promises, and the signposts' use these)
     private static Vector3 X => Vector3.UnitX;

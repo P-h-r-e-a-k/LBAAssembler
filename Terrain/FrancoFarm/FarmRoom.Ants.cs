@@ -90,11 +90,15 @@ internal static partial class FarmRoom
         foreach (var g in new[] { ParlourModels.PlatformWest, ParlourModels.PlatformEast, ParlourModels.HeadsWest, ParlourModels.HeadsEast, ParlourModels.LineWest, ParlourModels.LineEast })
             yield return new Placement(Kind.Prop, g, ParlourModels.PitMid, floor, ParlourModels.RowMid);
         yield return new Placement(Kind.Backdrop, ParlourModels.PitFloor, ParlourModels.PitMid, floor - ParlourModels.PitDepth, ParlourModels.RowMid);
+        // (stops: the pit's handrail by its steps (a backdrop's box is kept under it), the west milk line's north end over the steps)
+        yield return new Placement(Kind.Stop, FarmProps.StopPitRail, ParlourModels.PitMid, floor - ParlourModels.PitDepth, ParlourModels.RowMid);
+        yield return new Placement(Kind.Stop, FarmProps.StopLineNorth, ParlourModels.PitMid, floor, ParlourModels.RowMid);
         yield return new Placement(Kind.Prop, ParlourModels.Front, ParlourModels.PitMid, floor, ParlourModels.FrontZ);
         // ---- the dairy
         var (wx, wz) = ParlourModels.DairyWallAt;
         yield return new Placement(Kind.Backdrop, ParlourModels.DairyWall, wx, floor, wz);
         yield return new Placement(Kind.Backdrop, ParlourModels.DairyWallEast, wx, floor, wz);
+        yield return new Placement(Kind.Stop, FarmProps.StopDairyEnd, wx, floor, wz);
         var (tx, tz) = ParlourModels.TankAt;
         yield return new Placement(Kind.Prop, ParlourModels.BulkTank, tx, c.TopAt(tx / 512, tz / 512), tz);
         var (bx, bz) = ParlourModels.BenchAt;
@@ -126,6 +130,7 @@ internal static partial class FarmRoom
         // ---- the muck: the reception pit (its body from the pit's floor), the muck yard's heap (on its bed); the notice board at the landing
         yield return new Placement(Kind.Prop, AntMuck.MuckPit, AntMuck.PitAt.X, c.TopAt(AntMuck.PitAt.X / 512, AntMuck.PitAt.Z / 512), AntMuck.PitAt.Z);
         yield return new Placement(Kind.Prop, AntMuck.MuckHeap, AntMuck.HeapAt.X, c.TopAt(AntMuck.HeapAt.X / 512, AntMuck.HeapAt.Z / 512), AntMuck.HeapAt.Z);
+        yield return new Placement(Kind.Stop, FarmProps.StopMuckTools, AntMuck.HeapAt.X, c.TopAt(AntMuck.HeapAt.X / 512, AntMuck.HeapAt.Z / 512), AntMuck.HeapAt.Z);
         yield return new Placement(Kind.Prop, AntMuck.LandingBoard, AntMuck.BoardAt.X, floor, AntMuck.BoardAt.Z);
         // (the channel's rails, from its floor)
         yield return new Placement(Kind.Prop, AntMuck.ChannelRails, AntMuck.ChannelAt.X, c.TopAt(AntMuck.ChannelAt.X / 512, AntMuck.ChannelAt.Z / 512), AntMuck.ChannelAt.Z);

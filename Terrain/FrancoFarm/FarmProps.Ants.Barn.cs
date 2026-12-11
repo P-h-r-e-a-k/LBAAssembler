@@ -60,14 +60,16 @@ internal static class AntBarn
             (CrossTrough, "the crossover's water trough", BuildTrough),
         }.Concat(Enumerable.Range(0, Cubicles + 1).Select(k => (DividerFirst + k, $"the cubicles' divider {k}", (Func<byte[], Body>)(h => BuildDivider(h, k)))));
 
+    // (what is past the dividers' boxes is 52 over the floor at most, the footbath's edge 160: stepped on; the scraper's box to its drive and
+    // the chain behind it, the brush's to its arm out west -- zvcheck had him 391 and 550 into them)
     public static short[]? Box(int generic) => generic switch
     {
         FeedFenceNorth or FeedFenceMiddle or FeedFenceSouth => new short[] { -700, 0, -FenceHalf, 80, 1400, FenceHalf },
         >= DividerFirst and <= DividerLast => new short[] { -1536, 0, -60, 1536, 1150, 60 },
-        Scraper => new short[] { -768, 0, -320, 768, 640, 240 },
+        Scraper => new short[] { -768, 0, -320, 768, 640, 636 },
         BarnFenceNorth => new short[] { -50, 0, -BarnNorthHalf, 50, 1100, BarnNorthHalf },
         BarnFenceSouth => new short[] { -50, 0, -BarnSouthHalf, 50, 1100, BarnSouthHalf },
-        Brush => new short[] { -260, 0, -260, 260, 2100, 260 },
+        Brush => new short[] { -814, 0, -260, 260, 2100, 260 },
         CrossTrough => new short[] { -1024, 0, -256, 1024, 430, 256 },
         _ => null,
     };

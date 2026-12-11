@@ -29,10 +29,11 @@ internal static partial class FarmProps
         (GrowSupply, "the fertiliser plant's supply pumps, pressure vessel, UV steriliser, manifold and the main's riser", BuildGrowSupply),
     };
 
+    // (the drum's box to the last of it south -- zvcheck had him 275 into it)
     private static short[]? GrowPlantBox(int generic) => generic switch
     {
         GrowHopper => new short[] { -480, 0, -1150, 520, 1900, 470 },
-        GrowDrum => new short[] { -1300, 0, 100, 1240, 1700, 1500 },
+        GrowDrum => new short[] { -1300, 0, 100, 1240, 1700, 1816 },
         // (the gallery high over the walk: Twinsen walks under it; the elevator's foot is on the drum's plinth)
         GrowElevator => new short[] { -330, 1300, -330, 330, 2900, (short)(GrowGalleryEnd - GrowElevatorZ + 250) },
         GrowBrewers => new short[] { -1270, 0, -1010, 1270, 1700, 1010 },

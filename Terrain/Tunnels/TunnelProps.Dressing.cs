@@ -55,7 +55,8 @@ internal static partial class TunnelProps
         Barrow => new short[] { -280, 0, -560, 280, 600, 560 },
         TimberPile => new short[] { -900, 0, -330, 900, 620, 330 },
         FirePoint => new short[] { -380, 0, -90, 380, 1500, 90 },
-        FirePointEast => new short[] { -90, 0, -380, 90, 1500, 380 },
+        // (the one on a west wall out to the fire buckets hung on it, at his chest -- zvcheck had him 170 into them)
+        FirePointEast => new short[] { -90, 0, -380, 266, 1500, 380 },
         _ => null,
     };
 

@@ -32,9 +32,10 @@ internal static class AntNursery
         (HatchDivider, "the hatchling pens' divider", BuildPensDivider),
     };
 
+    // (the cribs' box to the last of them south)
     public static short[]? Box(int generic) => generic switch
     {
-        Crib => new short[] { -1460, 0, -420, 1460, 760, 420 },
+        Crib => new short[] { -1460, 0, -420, 1460, 760, 540 },
         Incubator => new short[] { -540, 0, -380, 540, 1900, 380 },
         HatchFence => new short[] { 0, 0, -40, PensEast - 42 * 512, 1100, PensSouth - 32 * 512 },
         HatchDivider => new short[] { -50, 0, -DividerHalf, 50, 1100, DividerHalf },

@@ -31,7 +31,9 @@ internal static partial class TunnelProps
 
     public static short[]? SignBox(int generic) => generic switch
     {
-        SignpostHub or SignpostHuts or SignpostFarm => new short[] { -110, 0, -110, 110, 1900, 110 },
+        // (out to their arms' ends, at his head: east, the farm's west -- zvcheck had him 144 to 204 into them)
+        SignpostHub or SignpostHuts => new short[] { -110, 0, -110, 704, 1900, 110 },
+        SignpostFarm => new short[] { -704, 0, -110, 110, 1900, 110 },
         // (the gate's slab across the tunnel's end: Twinsen behind it, north, is drawn under it, seen through its doorway; the grid's solid
         // cells either side of the doorway are its panels' walls -- the box itself walked through)
         // (against the branch's west wall, facing east; its doors in front of it: a slab of their own, so the two never overlap)

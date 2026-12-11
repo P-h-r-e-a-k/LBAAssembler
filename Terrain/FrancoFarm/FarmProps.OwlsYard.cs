@@ -40,10 +40,11 @@ internal static partial class FarmProps
 
     // (boxes: the perches' no higher than the lowest rung an owl stands on, so the owls on them are drawn over them; the drinker line's only
     // its pipe, over an owl's head (FarmAnimals' OwlBox: 470 tall), so the line is drawn over the owls sipping under it; the lamp's only
-    // round its post's foot and its head)
+    // round its post's foot and its head; the hopper's to the foot of its ladder, the drums' to the cradled drum's tap, east -- zvcheck had him
+    // 193 into each)
     private static short[]? OwlYardBox(int generic) => generic switch
     {
-        FeedHopper => Bx(-500, 0, -500, FeedHopperReach, 2000, 520),
+        FeedHopper => Bx(-500, 0, -500, FeedHopperReach, 2000, 716),
         FeedLine => Bx(-FeedLineLength / 2, 0, -190, FeedLineLength / 2, FeedPipeY + 60, 190),
         OilTank => Bx(-560, 0, -360, 700, 1400, 380),
         DrinkerLine => Bx(-DrinkerLength / 2, 471, -120, DrinkerLength / 2, DrinkerTip + 120, 120),
@@ -51,7 +52,7 @@ internal static partial class FarmProps
         PerchTiers => Bx(-TiersHalf - 60, 0, -560, TiersHalf + 60, TierRails[0].Y, 560),
         DustBathKit => Bx(-700, 0, -250, 700, 900, 300),
         HangingLamp => Bx(-160, 0, -160, 160, 900, 160),
-        OilDrums => Bx(-700, 0, -450, 800, 1000, 450),
+        OilDrums => Bx(-700, 0, -450, 996, 1000, 450),
         _ => null,
     };
 

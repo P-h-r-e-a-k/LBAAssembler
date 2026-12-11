@@ -105,6 +105,8 @@ internal static partial class FarmRoom
         yield return new Placement(Kind.Backdrop, FarmProps.RepairBench, BenchX, floor, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.ToolBoard, BenchX, floor, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.PartsCabinet, CabinetX, floor, NorthFace);
+        // (its open drawer past its box (a backdrop's: kept to the cabinet so it sorts behind him) stops him)
+        yield return new Placement(Kind.Stop, FarmProps.StopCabinetDoor, CabinetX, floor, NorthFace);
         yield return new Placement(Kind.Prop, FarmProps.WindingStation, StationX, OwlPlinthTop, StationZ);
         yield return new Placement(Kind.Prop, FarmProps.WindingControls, ControlsX, floor, ControlsZ);
         yield return new Placement(Kind.Prop, FarmProps.PerchTiers, TiersX, floor, TiersZ);

@@ -88,15 +88,18 @@ internal static class ParlourModels
     };
 
     // The boxes (the room's axes, at the bodies' origins): each row's pieces apart along x -- the dividers' platform flat (walked over: the
-    // ants come after it), the milk line a thin wall at the pit's edge, the feeders out past the ants' heads; the fences thin
+    // ants come after it), the milk line from the platform to its units hanging over the pit (the west one from the pit's steps on: its
+    // north end is a stop, FarmProps.Stops.cs, the steps' width under the units kept; and short of the bearded Franco in the pit by them, so
+    // he is still drawn over it), the feeders out past the ants' heads; the fences thin, each to what it carries inside the pen: the
+    // trough, the sugar lick, the south rails' gate latch (the user, 2026-12-10: "Check all farm scenes please")
     public static short[]? Box(int generic) => generic switch
     {
         PlatformWest => new short[] { -2816, 0, -3584, -768, 16, 3584 },
         PlatformEast => new short[] { 768, 0, -3584, 2816, 16, 3584 },
         HeadsWest => new short[] { -2816, 0, -4400, -1868, 2900, 3584 },
         HeadsEast => new short[] { 1868, 0, -4400, 2816, 1600, 3584 },
-        LineWest => new short[] { -848, 0, -3584, -768, 2400, 3584 },
-        LineEast => new short[] { 768, 0, -3584, 848, 2400, 3584 },
+        LineWest => new short[] { -930, 0, -2640, -472, 2400, 3584 },
+        LineEast => new short[] { 460, 0, -3584, 930, 2400, 3584 },
         Front => new short[] { -2816, 0, -70, 2816, 1300, 50 },
         DairyWall => new short[] { -4200, 0, 0, -350, 2700, 700 },
         DairyWallEast => new short[] { -450, 0, 0, 4800, 2700, 700 },
@@ -104,8 +107,10 @@ internal static class ParlourModels
         BulkTank => new short[] { -1300, 0, -650, 1450, 2300, 700 },
         DairyBench => new short[] { -850, 0, -400, 850, 1300, 400 },
         YieldBoard => new short[] { -560, 0, -120, 560, 2000, 120 },
-        PenNorth or PenSouth => new short[] { (short)(PenX0 - PenMidX), 0, -40, (short)(PenX1 - PenMidX), 1200, 40 },
-        PenWest or PenEast => new short[] { -40, 0, (short)(PenZ0 - PenMidZ), 40, 1200, (short)(PenZ1 - PenMidZ) },
+        PenNorth => new short[] { (short)(PenX0 - PenMidX), 0, -40, (short)(PenX1 - PenMidX), 1200, 40 },
+        PenSouth => new short[] { (short)(PenX0 - PenMidX), 0, -266, (short)(PenX1 - PenMidX), 1200, 40 },
+        PenWest => new short[] { -40, 0, (short)(PenZ0 - PenMidZ), 476, 1200, (short)(PenZ1 - PenMidZ) },
+        PenEast => new short[] { -428, 0, (short)(PenZ0 - PenMidZ), 40, 1200, (short)(PenZ1 - PenMidZ) },
         _ => null,
     };
 

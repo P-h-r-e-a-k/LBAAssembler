@@ -23,10 +23,12 @@ internal static partial class FarmProps
         (PumpTrough, "the farm's pump and trough", BuildPumpTrough),
         (BellPost, "the milking parlour's bell", BuildBellPost),
     };
+    // (the wheelbarrow's as it stands on the grow floor, turned to beta 3400 (FarmRoom.Grow.cs): the engine never turns a box -- zvcheck had
+    // him 314 into its wheel and 255 into its handles)
     private static short[]? DressingBox(int generic) => generic switch
     {
         HayBales => new short[] { -1100, 0, -420, 1100, 1250, 420 },
-        Wheelbarrow => new short[] { -380, 0, -700, 380, 750, 700 },
+        Wheelbarrow => new short[] { -700, 0, -786, 1070, 750, 524 },
         ChurnCart => new short[] { -760, 0, -640, 760, 1000, 1100 },
         FeedSacks => new short[] { -620, 0, -480, 620, 750, 480 },
         PumpTrough => new short[] { -900, 0, -340, 1000, 1500, 340 },

@@ -35,12 +35,13 @@ internal static class AntMuck
         (ChannelRails, "the cross channel's rails", BuildChannelRails),
     };
 
-    // (the pit's box from its floor over the whole pit: nobody walks or falls into it; the heap's over its bed and the barrow; the board's)
+    // (the pit's box from its floor over the whole pit: nobody walks or falls into it; the heap's over its bed and the barrow (the hose reel
+    // west of it a stop, FarmProps.Stops.cs); the board's over its boot dip too -- zvcheck had him wading 670 into it)
     public static short[]? Box(int generic) => generic switch
     {
         MuckPit => new short[] { -512, 0, -1024, 512, 1800, 1024 },
         MuckHeap => new short[] { -800, -256, -512, 1600, 1000, 1100 },
-        LandingBoard => new short[] { -450, 0, -90, 450, 1800, 90 },
+        LandingBoard => new short[] { -564, 0, -90, 450, 1800, 764 },
         // (the channel's from its floor over the whole channel: walked along the cross walk or out of the yard, Twinsen stops at its rails
         // rather than dropping a layer into it, where he could not walk out)
         ChannelRails => new short[] { -ChannelHalfX, 0, -ChannelHalfZ, ChannelHalfX, 900, ChannelHalfZ },

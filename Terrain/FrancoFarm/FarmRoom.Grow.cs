@@ -140,6 +140,11 @@ internal static partial class FarmRoom
         // ---- the main on its rack, four lengths from the riser east
         for (var k = 0; k < FarmProps.GrowMainRuns.Length; k++)
             yield return new Placement(Kind.Prop, FarmProps.GrowMainWest + k, (int)FarmProps.GrowMainRuns[k].X0, y, GrowMainZ);
+        // (stops under its overhead box: the west length's posts, standing free (the others' are at the beds' north ends), and the drops to
+        // the tall beds, their valves and gauges a little east of the drop's line)
+        foreach (var px in FarmProps.GrowMainRuns[0].Posts) yield return new Placement(Kind.Stop, FarmProps.StopMainPost, (int)px, y, GrowMainZ + 300);
+        foreach (var run in FarmProps.GrowMainRuns)
+            foreach (var dx in run.Drops) yield return new Placement(Kind.Stop, FarmProps.StopMainDrop, (int)dx + 32, y, GrowMainZ + 198);
         // ---- the north wall: the racks, the towers (nobody walks behind them)
         yield return new Placement(Kind.Backdrop, FarmProps.CropRackLettuce, RackXs[0], y, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.CropRackHerbs, RackXs[1], y, NorthFace);

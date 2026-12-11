@@ -10,7 +10,8 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // along +z); a wall piece's back on z 0. On an entity of the farm's own (CitadelProps.InstallOwn). The families, each in files and ranges
 // of numbers of their own (properties, not fields: a partial class's static fields across files start in no set order; generics are a
 // byte):
-//   - FarmProps.Walls.cs, .Stairs.cs    1-29             the doorways in the north walls (the tunnels' door, the stairways), lamp posts, signs
+//   - FarmProps.Walls.cs, .Stairs.cs    1-10             the doorways in the north walls (the tunnels' door, the stairways), lamp posts, signs
+//   - FarmProps.Stops.cs                11-29            boxes with nothing drawn, placed invisible: they stop him where a body's own box can't
 //   - FarmProps.Lift*.cs                30-39            the manure lift (FarmRoom.Lift.cs)
 //   - FarmProps.Parlour*.cs, .Ants*.cs  40-79, 200-219   the ant floor (the dairy ants themselves: FarmAnimals.Ant)
 //   - FarmProps.Crops*.cs, .Grow*.cs    80-119, 220-239  the grow floor: the hydroponics, the fertiliser plant
@@ -21,7 +22,7 @@ internal static partial class FarmProps
     private const string What = "the Francos' underground farm";
 
     internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies =>
-        WallBodies.Concat(LiftBodies).Concat(ParlourBodies).Concat(CropBodies).Concat(EggBodies).Concat(DressingBodies);
+        WallBodies.Concat(LiftBodies).Concat(ParlourBodies).Concat(CropBodies).Concat(EggBodies).Concat(DressingBodies).Concat(StopBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
@@ -29,5 +30,5 @@ internal static partial class FarmProps
     // The boxes they stand in, in the room's own axes (at beta 0: the engine never turns a box with its actor -- a body placed turned a
     // quarter needs a box of its own, or one square enough either way); null: the body's own extent
     public static short[]? Box(int generic) =>
-        WallBox(generic) ?? LiftBox(generic) ?? ParlourBox(generic) ?? CropBox(generic) ?? EggBox(generic) ?? DressingBox(generic);
+        StopBox(generic) ?? WallBox(generic) ?? LiftBox(generic) ?? ParlourBox(generic) ?? CropBox(generic) ?? EggBox(generic) ?? DressingBox(generic);
 }
