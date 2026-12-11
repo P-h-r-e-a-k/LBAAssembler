@@ -347,6 +347,17 @@ void comportement_3()
         // ---- the dressing (CitadelProps.BowlingDecor): the neon pin on the back wall over the lanes, the neon BAR hung over the bar, dim lamps
         // over the lanes, a scoreboard over each played lane's pins, the ball returns the Spheros wait in, kegs and crates
         void Decor(int generic, int x, int y, int z, int beta = 0) { var d = Prop(generic, x, y, z, beta); Text(d, Still(), "label(0);\nstop();\n"); }
+        // (a chair turned to face north -- the poker tables' empty seats, Twinsen's -- its seat past its own box: a stop under the seat, at the
+        // chair's place, invisible, under where he sits -- CitadelProps.StopChairNorth; the user, 2026-12-10: "There's also an issue where a
+        // lot of items don't have colission")
+        void Chair(int x, int z, int beta)
+        {
+            Decor(CitadelProps.Chair, x, FloorY, z, beta);
+            if (beta != 2048) return;
+            var stop = CitadelProps.Actor(CitadelProps.StopChairNorth, x, FloorY, z);
+            stop.Flags |= RaceTrackScenes.InvisibleFlag; stop.Life = new byte[] { 0 }; stop.Track = new byte[] { 0 };
+            Text(SceneOps.AddActor(model, stop), Still(), "label(0);\nstop();\n");
+        }
         Decor(CitadelProps.NeonPin, CitadelProps.LaneMiddleX, FloorY + 1700, (BowlingRoom.RoomZ0 * 512) + 40);
         // ---- the bar (since 2026-11-16 props -- CitadelProps.BowlingBar -- its U's gap against the north wall, the user: "the U shape of the
         // bar in the bowling alley needs turning around so the gap is against the wall"): its front run facing the room, its arms back to the
@@ -544,7 +555,7 @@ void comportement_4()
         Decor(CitadelProps.HangingLamp, Pool2X, FloorY + 2200, Pool2Z);
         Decor(CitadelProps.PokerTable, EmptyPokerX, FloorY, EmptyPokerZ);
         foreach (var (dz, beta) in new[] { (-1, 0), (1, 2048) })
-            Decor(CitadelProps.Chair, EmptyPokerX, FloorY, EmptyPokerZ + dz * (PokerSeat + CitadelProps.ChairAhead), beta);
+            Chair(EmptyPokerX, EmptyPokerZ + dz * (PokerSeat + CitadelProps.ChairAhead), beta);
         // (the grid's fixer in its north chair, the south one Twinsen's: heads-up, winner takes all -- the user, 2026-11-30: "I can get you on
         // the grid all you have to do is beat me at poker ... Texas hold'em, winner takes all, head to head, buy in is 1000"; RaceTrackStory.
         // OtringalGrid, RACEMOD.CPP's heads-up table: BOWLMAP pokerhead, the result on Q_GRID)
@@ -559,7 +570,7 @@ void comportement_4()
         foreach (var (entity, body, dx, dz, beta, who) in new[] { (204, 151, -1, 0, 1024, "CardsGloom"), (203, 0, 0, -1, 0, "CardsFranco"), (295, 0, 1, 0, 3072, "CardsSailor"), (-1, 0, 0, 1, 2048, "") })
         {
             var (sx, sz) = (cardsX + dx * PokerSeat, cardsZ + dz * PokerSeat);
-            Decor(CitadelProps.Chair, sx + dx * CitadelProps.ChairAhead, FloorY, sz + dz * CitadelProps.ChairAhead, beta);
+            Chair(sx + dx * CitadelProps.ChairAhead, sz + dz * CitadelProps.ChairAhead, beta);
             // (the blue sailor takes this table's pots: the two tables' winners on different clocks, so the room never cheers twice at once)
             if (entity >= 0) lowSeats[dx < 0 ? 0 : dx > 0 ? 2 : 1] = Regular(entity, body, sx, sz, beta, BowlingAnims.Poker, who, track: entity == 295 ? PotWin(23, 17) : null);
         }
@@ -574,7 +585,7 @@ void comportement_4()
         foreach (var (entity, body, dx, dz, beta, who) in new[] { (204, 150, 0, -1, 0, "PokerGloom"), (274, 0, -1, 0, 1024, "PokerWannie"), (56, 93, 1, 0, 3072, "PokerDissident"), (-1, 0, 0, 1, 2048, "") })
         {
             var (sx, sz) = (PokerX + dx * PokerSeat, PokerZ + dz * PokerSeat);
-            Decor(CitadelProps.Chair, sx + dx * CitadelProps.ChairAhead, FloorY, sz + dz * CitadelProps.ChairAhead, beta);
+            Chair(sx + dx * CitadelProps.ChairAhead, sz + dz * CitadelProps.ChairAhead, beta);
             // (the dissident takes this table's pots)
             if (entity >= 0) highSeats[dx < 0 ? 0 : dx > 0 ? 2 : 1] = Regular(entity, body, sx, sz, beta, BowlingAnims.Poker, who, track: entity == 56 ? PotWin(16, 26) : null);
         }
