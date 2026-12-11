@@ -37,7 +37,7 @@ internal static class ActorPrefabs
     public static int Place(SceneModel scene, ActorPrefab prefab, int x, int y, int z)
     {
         if (prefab.Game != scene.Game) throw new InvalidOperationException($"'{prefab.Name}' is for the other game.");
-        if (scene.Actors.Count >= SceneValidator.MaxObjects) throw new InvalidOperationException($"The scene already has {SceneValidator.MaxObjects} actors, the most the engine allows.");
+        if (scene.Actors.Count >= SceneValidator.MaxObjectsFor(scene)) throw new InvalidOperationException($"The scene already has {SceneValidator.MaxObjectsFor(scene)} actors, the most the engine allows.");
         var index = scene.Actors.Count;
         scene.Actors.Add(prefab.Build(index, x, y, z));
         return index;

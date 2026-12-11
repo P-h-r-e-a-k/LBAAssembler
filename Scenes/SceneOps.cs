@@ -51,7 +51,7 @@ internal static class SceneOps
 
     public static int AddActor(SceneModel scene, SceneActorModel actor)
     {
-        if (scene.Actors.Count >= SceneValidator.MaxObjects) throw new SceneEditException($"The scene already has {SceneValidator.MaxObjects} actors, the most the engine allows.");
+        if (scene.Actors.Count >= SceneValidator.MaxObjectsFor(scene)) throw new SceneEditException($"The scene already has {SceneValidator.MaxObjectsFor(scene)} actors, the most the engine allows.");
         scene.Actors.Add(actor);
         return scene.Actors.Count - 1;
     }
@@ -61,7 +61,7 @@ internal static class SceneOps
     public static void InsertActor(SceneModel scene, int index, SceneActorModel actor)
     {
         if (index <= 0 || index > scene.Actors.Count) throw new SceneEditException($"An actor goes after the hero and at most after the last actor ({scene.Actors.Count}).");
-        if (scene.Actors.Count >= SceneValidator.MaxObjects) throw new SceneEditException($"The scene already has {SceneValidator.MaxObjects} actors, the most the engine allows.");
+        if (scene.Actors.Count >= SceneValidator.MaxObjectsFor(scene)) throw new SceneEditException($"The scene already has {SceneValidator.MaxObjectsFor(scene)} actors, the most the engine allows.");
         var oldCount = scene.Actors.Count;
         Rewrite(scene, (role, value, _) => role != ArgRole.Obj || value < index || value >= oldCount ? value : value + 1, null);
         foreach (var a in scene.Actors.Skip(1))

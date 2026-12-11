@@ -377,7 +377,7 @@ internal static partial class BallroomRoom
 
         // ---- the scripts
         texts[0] = (TalkTurn, Stop);      // (Twinsen's own life, the first played each frame: gives the turn to talk back -- TalkTurn)
-        if (model.Actors.Count > 100) { log.Add($"The ballroom left out: {model.Actors.Count} actors, the engine's scene holds 100"); return null; }
+        if (model.Actors.Count > SceneValidator.MaxObjects) { log.Add($"The ballroom left out: {model.Actors.Count} actors, the engine's scene holds {SceneValidator.MaxObjects}"); return null; }
         var built = SceneScripts.Load(SceneSerializer.Write(model), Scene);
         foreach (var (actor, (life, track)) in texts) { built.SetText(actor, ScriptKind.Life, life); built.SetText(actor, ScriptKind.Track, track); }
         var result = built.Build();

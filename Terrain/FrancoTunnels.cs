@@ -264,7 +264,7 @@ void comportement_3()
 {string.Concat(waits)}";
 
         // ---- the scripts
-        if (model.Actors.Count > 100) { log.Add($"The Francos' tunnels left out: {model.Actors.Count} actors, the engine's scene holds 100"); return log; }
+        if (model.Actors.Count > SceneValidator.MaxObjects) { log.Add($"The Francos' tunnels left out: {model.Actors.Count} actors, the engine's scene holds {SceneValidator.MaxObjects}"); return log; }
         {
             var built = SceneScripts.Load(SceneSerializer.Write(model), Scene);
             built.SetText(0, ScriptKind.Life, heroLife);

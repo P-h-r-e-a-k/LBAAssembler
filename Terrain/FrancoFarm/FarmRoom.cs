@@ -466,7 +466,7 @@ internal static partial class FarmRoom
 
         // ---- the scripts
         texts[0] = (Still, Stop);
-        if (model.Actors.Count > 100) { log.Add($"The farm left out: its {NameOf(level)} has {model.Actors.Count} actors, the engine's scene holds 100"); return null; }
+        if (model.Actors.Count > SceneValidator.MaxObjects) { log.Add($"The farm left out: its {NameOf(level)} has {model.Actors.Count} actors, the engine's scene holds {SceneValidator.MaxObjects}"); return null; }
         var built = SceneScripts.Load(SceneSerializer.Write(model), SceneOf(level));
         foreach (var (actor, (life, track)) in texts) { built.SetText(actor, ScriptKind.Life, life); built.SetText(actor, ScriptKind.Track, track); }
         var result = built.Build();

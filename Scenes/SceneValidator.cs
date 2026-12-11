@@ -23,7 +23,11 @@ internal sealed class SceneValidationOptions
 // overflow; warnings are things that are legal but almost certainly not what was meant.
 internal static class SceneValidator
 {
-    public const int MaxObjects = 100;   // MAX_OBJETS
+    // MAX_OBJETS: 200 in LBA Assembler's own engine (COMMON.H, raised 2026-12-11 for the ballroom's and the bowling alley's stops; an
+    // actor's number a byte, 255 none), 100 in the retail LBA2 and in LBA1
+    public const int MaxObjects = 200;
+    public const int MaxObjectsRetail = 100;
+    public static int MaxObjectsFor(SceneModel scene) => scene.Game == SceneGame.Lba1 ? MaxObjectsRetail : MaxObjects;
     public const int MaxZones = 255;     // MAX_ZONES
     public const int MaxTrackPoints = 255; // MAX_TRACKS
 
@@ -42,7 +46,8 @@ internal static class SceneValidator
         if (scene.Actors.Count < 1) { Error("scene", "the scene has no hero."); return issues; }
         if (SceneOps.MecaPenguinSlotTaken(scene))
             Warn("actor 1", "actor 1 is the slot the game keeps for the Meca-penguin, and it hides whatever is there: this actor never appears (adding an actor in Build > Actors and zones puts the slot back).");
-        if (scene.Actors.Count > MaxObjects) Error("scene", $"{scene.Actors.Count} actors; the engine holds at most {MaxObjects} (the hero counts as one).");
+        if (scene.Actors.Count > MaxObjectsFor(scene)) Error("scene", $"{scene.Actors.Count} actors; the engine holds at most {MaxObjectsFor(scene)} (the hero counts as one).");
+        else if (!lba1 && scene.Actors.Count > MaxObjectsRetail) Warn("scene", $"{scene.Actors.Count} actors: LBA Assembler's engine holds them (up to {MaxObjects}), the retail game's only {MaxObjectsRetail}.");
         if (scene.Zones.Count > MaxZones) Error("scene", $"{scene.Zones.Count} zones; the engine's limit is {MaxZones}.");
         if (scene.TrackPoints.Count > MaxTrackPoints) Error("scene", $"{scene.TrackPoints.Count} track points; the engine's limit is {MaxTrackPoints}.");
 

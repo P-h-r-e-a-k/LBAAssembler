@@ -50,7 +50,7 @@ internal static class BowlingAlley
     // (the cue's three moves, each about as long as the matching part of his animation: drawn back over 0.4 s, through over 0.15 s, eased
     // back over the beat after)
     private const int CueDrawSpeed = 600, CueStrikeSpeed = 2400, CueEaseSpeed = 200;
-    private const int EngineMaxActors = 100;   // COMMON.H MAX_OBJETS
+    private const int EngineMaxActors = SceneValidator.MaxObjects;   // COMMON.H MAX_OBJETS
     private const int CellDown = 1600, CellUp = 1200, ClubDown = 1200, ClubUp = 1800;
     // the animations: the Franco's standing and its fall (entity 297), the Sphero's rolling, the bowlers' throw and swing
     // (the bowlers the user listed, 2026-11-12, by BODY.HQR entry as LBA Assembler lists them: 388 monkey monster = entity 275, 363 monkey

@@ -585,7 +585,11 @@ S32 RaceMod_EscLast(S32 dial);   // (RACEMOD.CPP esc_last=: a question whose Esc
 
 /*---------------- OBJECTS ------------------*/
 
-#define MAX_OBJETS              100
+// (200, the retail game 100: LBRA's own rooms need more -- the ballroom's stops at the wall dressing, the bowling alley's poker seats; the user,
+// 2026-12-10: "If we need to modify the engine to allow more characters and objects in a scene then let's do so". An actor's number is a
+// byte everywhere it is kept (ObjCol, HitBy, the scripts' operands, 255 none), so never past 254. The editor builds no scene of more:
+// SceneValidator.MaxObjects, the room builders' checks)
+#define MAX_OBJETS              200
 
 #define MAX_EXTRAS              50
 

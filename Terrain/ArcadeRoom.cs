@@ -409,7 +409,7 @@ void comportement_5()
 {{
 }}
 ", "label(0);\nstop();\n\nlabel(20);\nwait_nb_dizieme(20);\n\nlabel(21);\nstop();\n\nlabel(30);\nwait_nb_dizieme(15);\n\nlabel(31);\nstop();\n");
-        if (model.Actors.Count > 100) { log.Add($"The arcade left out: {model.Actors.Count} actors, the engine's scene holds 100"); return log; }
+        if (model.Actors.Count > SceneValidator.MaxObjects) { log.Add($"The arcade left out: {model.Actors.Count} actors, the engine's scene holds {SceneValidator.MaxObjects}"); return log; }
         var built = SceneScripts.Load(SceneSerializer.Write(model), Scene);
         foreach (var (actor, (life, track)) in texts) { built.SetText(actor, ScriptKind.Life, life); built.SetText(actor, ScriptKind.Track, track); }
         var result = built.Build();
