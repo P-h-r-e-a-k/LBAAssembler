@@ -158,6 +158,8 @@ internal static class Program
             "loopanim" => LoopAnimCommand.Run(args),
             "sceneinfo" => SceneInfoCommand.Run(args),
             "actors" => ActorsCommand.Run(args),
+            // zvcheck <game folder> <scene>... [--out <folder>] [--all]: where props show past what stops Twinsen (ZvCheckCommand)
+            "zvcheck" => ZvCheckCommand.Run(args),
             "racecheck" => SceneInfoCommand.Check(args),
             "islandview" => SceneInfoCommand.IslandView(args),
             "entityrecords" => SceneInfoCommand.EntityAnims(args),
