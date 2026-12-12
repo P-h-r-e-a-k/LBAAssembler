@@ -33,10 +33,16 @@ internal sealed record RaceTrackIsland(
         // chairs facing the sea, a green towel -- BeachHire's own bodies; the user, 2026-11-22, "The hydroglyder hire place, can we add a couple of
         // sets of umbrella's with chairs", then 2026-11-24, "let's model those in please" from LBA1's ending. Before, the Desert beach's own
         // straw umbrellas and stools were copied there, PlaceDecors)
-        // (each parasol's two chairs side by side, a gap between them where its pole stands, facing the water -- they stood one behind the
-        // other: the user, 2026-12-01, "let's have them side by side with a gap in the centre facing the water")
-        HireBeach = new BeachHire.Spec(10, 8, new[] { (4352, 10752), (6656, 11264) },
-            new[] { (3832, 10752, 0), (4872, 10752, 0), (6136, 11264, 0), (7176, 11264, 0) }, new[] { (7500, 11950, 1024) }),
+        // (each parasol's two chairs side by side, a gap between them where its pole stands, facing the water -- the user, 2026-12-01, "let's
+        // have them side by side with a gap in the centre facing the water"; and the two sets in one row with a slight gap between them --
+        // the user, 2026-12-11, "there's an umbrella and two chairs side by side, then the other umbrella and two chairs are next to them
+        // with a slight gap, so both sets of umbrella and chairs are side by side just with a gap between them": the chairs had faced east
+        // along their row, each one behind the other, and the second set stood off to the side. Now the row runs along the shore, south-east
+        // (u = (0.707, 0.707)), every chair facing the sea to the north-east (turn 512: the chair's front is its +x), through (4585, 10937),
+        // behind the hire man, clear of the slope to its south-east; the poles 2,300 apart, the canopies (1,000 out from the pole) 300
+        // apart, each pole's chairs 520 either side of it)
+        HireBeach = new BeachHire.Spec(10, 8, new[] { (3772, 10124), (5398, 11750) },
+            new[] { (3404, 9756, 512), (4140, 10492, 512), (5030, 11382, 512), (5766, 12118, 512) }, new[] { (7500, 11950, 1024) }),
         OldActors = new[] { (RaceTrackScenes.RacerScene, 4) },
         // (the island's people and animals away from the road stay -- the camel: the user, 2026-10-27, "Let's make sure with Desert island
         // we're not removing any actors or zones we don't need the same as we checked with citadel")
@@ -479,9 +485,21 @@ internal sealed record RaceTrackIsland(
     // pieces placed there (RaceTrackBuilder.DropDecors) -- Citadel Island's car under Twinsen's carport, a model that can't be driven,
     // where the build parks the real one (2026-10-06: the user found two cars by the house, the island's and the build's).
     public (int CubeX, int CubeZ, int X, int Z)[]? DropDecors { get; init; }
+    // ... the dark patch the island painted under each lifted with it (IslandBake.LiftFootprintShadow): Otringal's harbour boat on the
+    // quay -- not Citadel's car, under the carport's own shadow
+    public bool DropShadows { get; init; }
+    // Otringal's way down beside the casino, by car or on foot (OtringalCasinoWay): a landing level with the plateau, the ramp widened and
+    // made gentler down to the harbour path, the fence along the cube edge opened beside it and the rest of it put back
+    public bool CasinoWay { get; init; }
+    // Crossings of a cube's edge the island's scenes have no zone for where the ground now lets him over: each the scene, the scene it
+    // leads into, the edge it is on ('E' or 'W'), its stretch along the edge (cube units) and its heights (RaceTrackScenes.AddEdgeWays)
+    public (int Scene, int Into, char Side, int From, int To, int Y0, int Y1)[]? EdgeWays { get; init; }
     // ... and decors of its own moved, each the cube, its pieces' origin and the new origin (cube units; the height as it was), and copied
     // beside themselves, each the cube, the origin and the copy's shift (RaceTrackBuilder.DropDecors)
     public (int CubeX, int CubeZ, int X, int Z, int ToX, int ToZ)[]? MoveDecors { get; init; }
+    // ... and moved with their baked shadows: the dark patch painted under each lifted where it stood, one as deep painted under its new
+    // place (IslandBake.MoveDecorShaded; Otringal's quay)
+    public (int CubeX, int CubeZ, int X, int Z, int ToX, int ToZ)[]? MoveDecorsShaded { get; init; }
     // ... and its ground widened, a column at a time (island units, rows Z0-Z1): a column of vertices' heights and light copied onto
     // another's, and a column of cells' triangles (texture, flags, code, diagonal) onto another's -- a deck of ground made wider
     // (RaceTrackBuilder.DropDecors; Otringal's footbridge)
@@ -711,6 +729,31 @@ internal sealed record RaceTrackIsland(
         // a full review of all islands checking for actors that have been removed that we can restore")
         KeepOffRoadActors = true,
         HiddenFromRaces = new[] { (89, 6) },
+        // (the harbour boat on its stone quay in cube (6,8), body 64: the giant taxi's hull is that boat -- RaceTrackStory.GiantTaxi --
+        // and the original stood on beside it. Gone, and the dark patch painted under it with it -- the user, 2026-12-11: "Our remodelled
+        // boat is supposed to be at the dock next to the large one we based it on, which is nolonger supposed to be there"; then "I want
+        // the giant taxi moved onto the quay where the boat was": moored afloat at that quay's west edge since 12-12)
+        DropDecors = new[] { (6, 8, 17152, 7616) },
+        DropShadows = true,
+        // (the quay's way in for the car to the giant taxi -- its south-east corner, cells x 417-419 between the cars' walls -- had two of
+        // the harbour's props in it, bodies 65 and 66, 880 high, at (418.4, 532.5) and (417.5, 530.4): under 900 left either side, the car
+        // 1,266 wide. Both to the quay's north-east corner, against the cliff's foot, clear of the car's way across to the ramp, their dark
+        // patches with them)
+        MoveDecorsShaded = new[] { (6, 8, 17600, 10496, 17664, 6144), (6, 8, 17152, 9408, 16640, 6144) },
+        // (the raised road's piers down the harbour's path in cube (6,8), from the casino's side to the quay -- at (437.9, 532.5) on the
+        // path, (427.9, 532.8) up its slope and (419.1, 536.9) on the quay; the one in the sea at (413.2, 547.3) stays: the user,
+        // 2026-12-11, "There's three race track struts on Otringal near the port area on the path, can we just remove these please")
+        NoPiersAt = new[] { (437.9, 532.5, 1.5), (427.9, 532.8, 1.5), (419.1, 536.9, 1.5) },
+        // (the way down by the casino's west side to the harbour path, and over the cube edge into the casino's lane both ways where the
+        // fence is opened -- the user, 2026-12-11: "We need to make this slope slightly more gentle down to the path to allow Twinsen do
+        // drive by the side of the casino and then down to the ship area ... we need to leave a wind enough gap to allow the car to use this
+        // new path easily, but then restore the rest of the fence")
+        CasinoWay = true,
+        EdgeWays = new[]
+        {
+            (87, 89, 'E', OtringalCasinoWay.CrossZ0, OtringalCasinoWay.GapZ1, OtringalCasinoWay.CrossY0, OtringalCasinoWay.CrossY1),
+            (89, 87, 'W', OtringalCasinoWay.CrossZ0, OtringalCasinoWay.GapZ1, OtringalCasinoWay.CrossY0, OtringalCasinoWay.CrossY1),
+        },
         // (the footbridge into the town, cube (7,8) by the raised road's tightest bend, widened for the car -- the user, 2026-11-22, live:
         // "let's widen it slightly so his car fits across it, we'll probably have to move the two street lights fractionally to either side
         // to allow us ot move the sides of the bridge out": its walls (bodies 86-90 west, 91-95 east) stood 1,000 apart, the car 1,266 wide.

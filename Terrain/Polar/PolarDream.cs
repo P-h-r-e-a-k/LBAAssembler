@@ -21,13 +21,15 @@ namespace LBAAssembler.Terrain.Polar;
 internal static class PolarDream
 {
     public const int IntroText = 1, LoseText = 2;
-    // The story's start (the user, 2026-10-27): FunFrock's taunt as he drives off, Twinsen's cry after him, the grobo's word as he gives
-    // Twinsen the digger's key (RACEMOD.CPP chase=, ChaseOpening) -- texts of the island's file after the grobo's own (PolarGrobo, 20-22);
+    // The story's start (the user, 2026-10-27): FunFrock's taunt as he drives off, the grobo's word as he lends Twinsen the digger
+    // (RACEMOD.CPP chase=, ChaseOpening) -- texts of the island's file;
     // FunFrock holds a lead of ChaseLeadCells over Twinsen (chase_lead=), and the race ends the dream whoever gets there first
     // (dream_any_end=): FunFrock, a little ahead, takes the jump into the peak as Twinsen watches
     // (24 cells, and his push in RACEMOD.CPP eased, since LBRA issue #7, the user: "Make the Polar race with Funfrock marginally easier to win"; 30 until then)
     // ... and starts ChaseHeadCells down the road the moment Twinsen is at the wheel, just short of the first jump, 728 cells on (chase_head=)
-    public const int ChaseFunFrockText = 23, ChaseTwinsenText = 24, ChaseGroboText = 25, ChaseLeadCells = 24, ChaseHeadCells = 690;
+    // (Twinsen's own cry after him, "No, FunFrock, come back!" -- text 24 -- gone since 2026-12-11, the user: "After a couple of seconds, normally
+    // Just after Twinsen starts driving he says "No Funfrock come back" - this stops the car in position, let's remove this also")
+    public const int ChaseFunFrockText = 23, ChaseGroboText = 25, ChaseLeadCells = 24, ChaseHeadCells = 690;
     // the game variable a win sets (the race-track mode's win=): 1, Twinsen wakes up in his bed; 2 once Zoe has woken him, 3 as he gets
     // up, 4 as she comes to kiss him (200-204 are the race track story's, nothing in the game uses 205; 206 is the engine's Citadel weather)
     public const int DreamVar = 205;
@@ -69,16 +71,6 @@ internal static class PolarDream
         "¡Nunca me alcanzarás! ¡Quien llegue primero a las Sendell obtendrá todos sus poderes mágicos!",
         "Non mi prenderai mai! Chi arriva per primo dalle Sendell avrà tutti i loro poteri magici!",
         "Nunca me vais apanhar! Quem chegar primeiro às Sendell fica com todos os seus poderes mágicos!",
-    };
-
-    private static readonly string[] ChaseTwinsen =
-    {
-        "No, FunFrock, come back! What am I going to do? I need to stop him!",
-        "Non, FunFrock, reviens ! Qu'est-ce que je vais faire ? Il faut que je l'arrête !",
-        "Nein, FunFrock, komm zurück! Was soll ich nur tun? Ich muss ihn aufhalten!",
-        "¡No, FunFrock, vuelve! ¿Qué voy a hacer? ¡Tengo que detenerle!",
-        "No, FunFrock, torna qui! Che cosa faccio? Devo fermarlo!",
-        "Não, FunFrock, volta! O que é que eu faço? Tenho de o parar!",
     };
 
     private static readonly string[] ChaseGrobo =
@@ -172,7 +164,6 @@ internal static class PolarDream
         yield return (IntroText, Intro[words]);
         yield return (LoseText, Lose[words]);
         yield return (ChaseFunFrockText, ChaseFunFrock[words]);
-        yield return (ChaseTwinsenText, ChaseTwinsen[words]);
         yield return (ChaseGroboText, ChaseGrobo[words]);
     }
 
@@ -334,6 +325,7 @@ stop();
     {{
         set_var_game({DreamVar}, 3);
         shadow_obj(0, 1);
+        set_var_game({Citadel.HouseDuvet.DuvetVar}, 1);
         set_track_obj(0, label_151);
     }}
     if (3 == var_game({DreamVar}) && 2 == l_track_obj(0))

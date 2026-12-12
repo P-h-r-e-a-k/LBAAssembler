@@ -41,6 +41,11 @@ internal static partial class RaceTrackStory
         // (not an opening line: Twinsen's own word at a fixed id for the race file -- Otringal's race day, his car won't start, car_dead=;
         // the user, 2026-12-01: "needs to be spoken by Twinsen and not just displayed in the middle of the screen")
         TwinsenCoilMissing,
+        // (the Desert: the racer beached at the Temple bend, once he knows -- TOW_TOLD, RaceTrackStory.Tow; 2026-12-11)
+        TwinsenSeekStranded,
+        // (not Twinsen's: the town's answers to his question for the killer blue robot -- OpenerAnswers; 2026-12-11)
+        AnswerRobotBack, AnswerRobotEmperor, AnswerRobotRound, AnswerRobotDistance, AnswerRobotNeverSleeps, AnswerRobotNobodyEscaped,
+        AnswerRobotNoIdea, AnswerRobotNeverHeard,
     }
 
     // English, French, German, Spanish, Italian, Portuguese -- in OpenerLine's order; each goal a question to whoever he talks to, in the
@@ -57,7 +62,9 @@ internal static partial class RaceTrackStory
         // find Raph the lighthouse keeper?")
         new[] { "Hi, do you know where the Weather Wizard is?", "Bonjour, savez-vous où est le Mage Météo ?", "Hallo, wissen Sie, wo der Wettermagier ist?", "Hola, ¿sabe dónde está el Mago Meteo?", "Salve, sa dov'è il Mago Metereologo?", "Olá, sabe onde está o Mago do Tempo?" },
         new[] { "Hi, do you know where I can find Raph?", "Bonjour, savez-vous où je peux trouver Raph ?", "Hallo, wissen Sie, wo ich Raph finde?", "Hola, ¿sabe dónde puedo encontrar a Raph?", "Salve, sa dove posso trovare Raph?", "Olá, sabe onde posso encontrar o Raph?" },
-        new[] { "Hi, do you know where I can find some racing gloves?", "Bonjour, savez-vous où je peux trouver des gants de course ?", "Hallo, wissen Sie, wo ich Rennhandschuhe finde?", "Hola, ¿sabe dónde puedo encontrar unos guantes de carreras?", "Salve, sa dove posso trovare dei guanti da corsa?", "Olá, sabe onde posso encontrar umas luvas de corrida?" },
+        // (his own gloves, once Raph's deal has him needing them -- the user, 2026-12-11: "Twinsen gets told he needs racing gloves, then
+        // Twinsen tries to find his racing gloves")
+        new[] { "Hi, have you seen my racing gloves? I need them to beat Raph's time.", "Bonjour, avez-vous vu mes gants de course ? Il me les faut pour battre le temps de Raph.", "Hallo, haben Sie meine Rennhandschuhe gesehen? Ich brauche sie, um Raphs Zeit zu schlagen.", "Hola, ¿ha visto mis guantes de carreras? Los necesito para batir el tiempo de Raph.", "Salve, ha visto i miei guanti da corsa? Mi servono per battere il tempo di Raph.", "Olá, viu as minhas luvas de corrida? Preciso delas para bater o tempo do Raph." },
         new[] { "Hi, any tips for beating Raph's lap time on the storm track?", "Bonjour, un conseil pour battre le temps au tour de Raph sur le circuit de la tempête ?", "Hallo, haben Sie einen Tipp, wie ich Raphs Rundenzeit auf der Sturmstrecke schlage?", "Hola, ¿algún consejo para batir el tiempo por vuelta de Raph en el circuito de la tormenta?", "Salve, qualche consiglio per battere il tempo sul giro di Raph sul circuito della tempesta?", "Olá, algum conselho para bater o tempo de volta do Raph no circuito da tempestade?" },
         new[] { "Hi, is this the way to the lighthouse? The Weather Wizard is waiting for me.", "Bonjour, c'est bien par ici, le phare ? Le Mage Météo m'attend.", "Hallo, geht es hier zum Leuchtturm? Der Wettermagier wartet auf mich.", "Hola, ¿se va por aquí al faro? El Mago Meteo me espera.", "Salve, è da questa parte il faro? Il Mago Metereologo mi aspetta.", "Olá, é por aqui o farol? O Mago do Tempo está à minha espera." },
         new[] { "Is it that late already? I'd better get home to bed.", "Il est déjà si tard ? Je ferais mieux de rentrer me coucher.", "Ist es schon so spät? Ich gehe besser nach Hause ins Bett.", "¿Ya es tan tarde? Mejor me voy a casa a dormir.", "È già così tardi? Farei meglio ad andare a casa a dormire.", "Já é assim tão tarde? É melhor ir para casa dormir." },
@@ -114,13 +121,38 @@ internal static partial class RaceTrackStory
         new[] { "Hi, have you seen the Comets' owner? He wants me to ride in his race.", "Bonjour, avez-vous vu le propriétaire des Comets ? Il veut que je coure pour lui.", "Hallo, haben Sie den Besitzer der Comets gesehen? Er will, dass ich in seinem Rennen fahre.", "Hola, ¿ha visto al dueño de los Comets? Quiere que corra en su carrera.", "Salve, ha visto il proprietario dei Comets? Vuole che corra nella sua gara.", "Olá, viu o dono dos Comets? Quer que eu corra na corrida dele." },
         new[] { "Hi, is Citadel Cycles still open? I've its payment, and a spanner to buy.", "Bonjour, Citadel Cycles est encore ouvert ? J'ai son paiement, et une clé à acheter.", "Hallo, hat Citadel Cycles noch offen? Ich habe das Geld für den Laden und muss einen Schlüssel kaufen.", "Hola, ¿sigue abierto Citadel Cycles? Llevo su pago, y tengo una llave que comprar.", "Salve, Citadel Cycles è ancora aperto? Ho il suo pagamento, e una chiave da comprare.", "Olá, a Citadel Cycles ainda está aberta? Tenho o pagamento deles, e uma chave para comprar." },
         new[] { "Hi, have you seen Zoe? I've got the spanner for my sand filters.", "Bonjour, avez-vous vu Zoé ? J'ai la clé pour mes filtres à sable.", "Hallo, haben Sie Zoe gesehen? Ich habe den Schlüssel für meine Sandfilter.", "Hola, ¿ha visto a Zoe? Tengo la llave para mis filtros de arena.", "Salve, ha visto Zoe? Ho la chiave per i miei filtri per la sabbia.", "Olá, viu a Zoe? Tenho a chave para os meus filtros de areia." },
-        // (Otringal: the Casino's owner, his boxer, the hidden elevator, the fixer's poker)
-        new[] { "Hi, do you know where I can find the Casino's owner?", "Bonjour, savez-vous où je peux trouver le patron du Casino ?", "Hallo, wissen Sie, wo ich den Besitzer des Casinos finde?", "Hola, ¿sabe dónde puedo encontrar al dueño del Casino?", "Salve, sa dove posso trovare il proprietario del Casinò?", "Olá, sabe onde posso encontrar o dono do Casino?" },
+        // (Otringal: the bowling alley Rick told of, his boxer, the killer blue robot by the hidden elevator (the town's answers: OpenerAnswers), the fixer's poker. The first the bowling alley itself, not
+        // the Casino's owner: asked of the owner too, the one Rick sent him to for its way, whose answer is "The bowling alley? Sure, I can
+        // tell you where it is" -- the user, 2026-12-11: "he currently asks "Do you know where I can find the casino owner", he should be
+        // asking "Do you know where I can find the bowling alley"")
+        new[] { "Hi, do you know where I can find the bowling alley?", "Bonjour, savez-vous où je peux trouver le bowling ?", "Hallo, wissen Sie, wo ich die Bowlingbahn finde?", "Hola, ¿sabe dónde puedo encontrar la bolera?", "Salve, sa dove posso trovare la sala da bowling?", "Olá, sabe onde posso encontrar o bowling?" },
         new[] { "Hi! Any tips for beating a boxer?", "Bonjour ! Un conseil pour battre un boxeur ?", "Hallo! Haben Sie einen Tipp, wie man einen Boxer schlägt?", "¡Hola! ¿Algún consejo para ganar a un boxeador?", "Salve! Qualche consiglio per battere un pugile?", "Olá! Algum conselho para vencer um pugilista?" },
-        new[] { "Hi, do you know anything about a hidden elevator behind the prison?", "Bonjour, savez-vous quelque chose sur un ascenseur caché derrière la prison ?", "Hallo, wissen Sie etwas über einen versteckten Aufzug hinter dem Gefängnis?", "Hola, ¿sabe algo de un ascensor oculto detrás de la prisión?", "Salve, sa qualcosa di un ascensore nascosto dietro la prigione?", "Olá, sabe alguma coisa sobre um elevador escondido atrás da prisão?" },
+        new[] { "Hi, do you know where I can find the killer blue robot?", "Bonjour, savez-vous où je peux trouver le robot bleu tueur ?", "Hallo, wissen Sie, wo ich den blauen Killerroboter finde?", "Hola, ¿sabe dónde puedo encontrar al robot azul asesino?", "Salve, sa dove posso trovare il robot blu assassino?", "Olá, sabe onde posso encontrar o robô azul assassino?" },
         new[] { "Hi! Any tips for beating a man at poker?", "Bonjour ! Un conseil pour battre un homme au poker ?", "Hallo! Haben Sie einen Tipp, wie man jemanden beim Poker schlägt?", "¡Hola! ¿Algún consejo para ganar a alguien al póquer?", "Salve! Qualche consiglio per battere qualcuno a poker?", "Olá! Algum conselho para ganhar a alguém no póquer?" },
         // (Otringal's race day: the car won't start)
         new[] { "The engine won't start... the ignition coil's missing!", "Le moteur ne démarre pas... la bobine d'allumage a disparu !", "Der Motor springt nicht an ... die Zündspule fehlt!", "El motor no arranca... ¡falta la bobina de encendido!", "Il motore non parte... manca la bobina d'accensione!", "O motor não pega... falta a bobina de ignição!" },
+        // (the Desert's stranded racer)
+        new[] { "Hi, have you seen a racer stuck in the sand?", "Bonjour, avez-vous vu un pilote ensablé ?", "Hallo, haben Sie einen Rennfahrer gesehen, der im Sand feststeckt?", "Hola, ¿ha visto a un piloto atascado en la arena?", "Salve, ha visto un pilota insabbiato?", "Olá, viu algum piloto atolado na areia?" },
+        // (Otringal: the town's answers to "where can I find the killer blue robot?" -- most the same pointer in their own words, behind the
+        // prison, kept there so no one escapes; some don't know. The user, 2026-12-11: "Twinsen should be told it's kept behind the prison as
+        // a security measure to prevent people escaping"; "Not everybody Twinsen talks to should use the same line, most should give him
+        // similar pointers, some may not know and this is okay also")
+        new[] { "The killer blue robot? They keep it behind the prison. Security, so nobody walks out of there.", "Le robot bleu tueur ? On le garde derrière la prison. Par sécurité, pour que personne n'en sorte.", "Der blaue Killerroboter? Den halten sie hinter dem Gefängnis. Zur Sicherheit, damit keiner da rausspaziert.", "¿El robot azul asesino? Lo tienen detrás de la prisión. Por seguridad, para que nadie salga de allí.", "Il robot blu assassino? Lo tengono dietro la prigione. Per sicurezza, così nessuno esce da lì.", "O robô azul assassino? Mantêm-no atrás da prisão. Por segurança, para ninguém sair de lá." },
+        new[] { "Behind the prison, last I heard. The Emperor's idea: anyone who escapes runs straight into it.", "Derrière la prison, aux dernières nouvelles. Une idée de l'Empereur : tout évadé tombe droit dessus.", "Hinter dem Gefängnis, soweit ich weiß. Die Idee des Kaisers: Wer ausbricht, läuft ihm direkt in die Arme.", "Detrás de la prisión, que yo sepa. Idea del Emperador: quien se escapa, se topa de frente con él.", "Dietro la prigione, per quel che so. Un'idea dell'Imperatore: chi evade ci finisce dritto addosso.", "Atrás da prisão, pelo que sei. Ideia do Imperador: quem foge vai direitinho contra ele." },
+        new[] { "Round the back of the prison, dear. It's there to stop the prisoners escaping, and it's very good at its job.", "Derrière la prison, mon petit. Il est là pour empêcher les prisonniers de s'évader, et il fait très bien son travail.", "Hinten am Gefängnis, mein Junge. Er soll die Gefangenen am Ausbrechen hindern, und das macht er sehr gut.", "En la parte de atrás de la prisión, cielo. Está ahí para que los presos no se escapen, y hace muy bien su trabajo.", "Sul retro della prigione, caro. È lì per impedire ai prigionieri di evadere, e fa benissimo il suo lavoro.", "Nas traseiras da prisão, querido. Está lá para impedir os presos de fugir, e faz muito bem o seu trabalho." },
+        new[] { "You'll find it behind the prison, making sure nobody breaks out. I'd keep my distance if I were you.", "Tu le trouveras derrière la prison, à veiller à ce que personne ne s'évade. À ta place, je garderais mes distances.", "Du findest ihn hinter dem Gefängnis, wo er aufpasst, dass keiner ausbricht. An deiner Stelle würde ich Abstand halten.", "Lo encontrarás detrás de la prisión, vigilando que nadie se fugue. Yo que tú, guardaría las distancias.", "Lo troverai dietro la prigione, a controllare che nessuno evada. Fossi in te, starei alla larga.", "Vais encontrá-lo atrás da prisão, a garantir que ninguém foge. No teu lugar, mantinha a distância." },
+        new[] { "Behind the prison walls, they say. A guard that never sleeps, so no one ever gets out.", "Derrière les murs de la prison, à ce qu'on dit. Un gardien qui ne dort jamais, pour que personne ne sorte.", "Hinter den Gefängnismauern, heißt es. Ein Wächter, der nie schläft, damit keiner je rauskommt.", "Detrás de los muros de la prisión, dicen. Un guardia que nunca duerme, para que nadie salga jamás.", "Dietro le mura della prigione, dicono. Una guardia che non dorme mai, così nessuno esce più.", "Atrás dos muros da prisão, dizem. Um guarda que nunca dorme, para ninguém sair de lá." },
+        new[] { "It guards the back of the prison. Nobody's escaped since they put it there.", "Il garde l'arrière de la prison. Personne ne s'est évadé depuis qu'on l'a mis là.", "Er bewacht die Rückseite des Gefängnisses. Seit er dort steht, ist keiner mehr ausgebrochen.", "Vigila la parte trasera de la prisión. Nadie se ha escapado desde que lo pusieron allí.", "Sorveglia il retro della prigione. Da quando l'hanno messo lì, nessuno è più evaso.", "Guarda as traseiras da prisão. Ninguém fugiu desde que o puseram lá." },
+        new[] { "A killer robot? No idea, and I'd rather not find out.", "Un robot tueur ? Aucune idée, et je préfère ne pas le savoir.", "Ein Killerroboter? Keine Ahnung, und ich will's auch gar nicht wissen.", "¿Un robot asesino? Ni idea, y prefiero no saberlo.", "Un robot assassino? Non ne ho idea, e preferisco non saperlo.", "Um robô assassino? Não faço ideia, e prefiro não saber." },
+        new[] { "Sorry, never heard of it. Ask someone who's been in trouble with the law.", "Désolé, jamais entendu parler. Demande à quelqu'un qui a eu des ennuis avec la justice.", "Tut mir leid, nie davon gehört. Frag jemanden, der schon mal Ärger mit dem Gesetz hatte.", "Lo siento, nunca he oído hablar de él. Pregunta a alguien que haya tenido problemas con la ley.", "Mi dispiace, mai sentito. Chiedi a qualcuno che ha avuto guai con la legge.", "Desculpa, nunca ouvi falar. Pergunta a alguém que já teve problemas com a lei." },
+    };
+
+    // The town's answers to a goal's question (RACEMOD.CPP opener_answer=: the one asked answers first, the same answer each time from the
+    // same person) -- the goal, its answers
+    private static readonly (OpenerLine Goal, OpenerLine[] Answers)[] OpenerAnswers =
+    {
+        (OpenerLine.TwinsenSeekLift, new[] { OpenerLine.AnswerRobotBack, OpenerLine.AnswerRobotEmperor, OpenerLine.AnswerRobotRound, OpenerLine.AnswerRobotDistance,
+                                            OpenerLine.AnswerRobotNeverSleeps, OpenerLine.AnswerRobotNobodyEscaped, OpenerLine.AnswerRobotNoIdea, OpenerLine.AnswerRobotNeverHeard }),
     };
 
     private static readonly OpenerLine[] OpenerHellos = { OpenerLine.TwinsenHello, OpenerLine.TwinsenHowsItGoing, OpenerLine.TwinsenGoodDay };
@@ -142,15 +174,18 @@ internal static partial class RaceTrackStory
         // told he needs them to drive a lap (Q_GLOVES 1: Raph, Mr. Paul, Flick, the start line's gate), the thief once he knows they're gone
         // (2: Zoe's word, the empty car, Tim's -- the user, 2026-11-30: "remove the references to Twinsen's driving gloves until he realises
         // he needs them"); the Wizard till he's met him (StormPlot 1, the game's own), then Raph till Raph stops for him
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekThief, new[] { Chapter(1), Is(GlovesSlot, 0), Is(QGloves, GlovesGone) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekGloves, new[] { Chapter(1), Is(GlovesSlot, 0), Is(QGloves, GlovesNeeded) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekWizard, new[] { Chapter(1), Is(StormPlot, 0) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekRaph, new[] { Chapter(1), Is(StormPlot, 1), Is(RaphHere, 0) }),
+        // (since 2026-12-11 on the storm's one line of steps, STORM_STEP -- the user: "why not have a single byte that we increment 0 =
+        // looking for weather wizard, 1 = talk to raph, 2 = need gloves...." -- the thief only once he knows they're gone, within the gloves'
+        // step)
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekThief, new[] { Chapter(1), Is(StormStep, StepGloves), Is(GlovesSlot, 0), Is(QGloves, GlovesGone) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekGloves, new[] { Chapter(1), Is(StormStep, StepGloves), Is(GlovesSlot, 0) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekWizard, new[] { Chapter(1), Is(StormStep, StepWizard) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekRaph, new[] { Chapter(1), Is(StormStep, StepRaph), Is(RaphHere, 0) }),
         // (each goal said only once he's been told of it -- the user, 2026-11-30, the sweep after "Twinsen wakes up in the imperial hotel and
         // is instantly asking people about an ignition coil even before he knows he needs one"; before it, a hello)
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBeatRaph, new[] { Chapter(1), Is(BeatVar, 0), Is(RaphDealTold, 1) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToLighthouse, new[] { Chapter(1), In(BeatVar, 1, 2), In(KeeperPlot, 0, KeeperSpell - 1) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToBed, new[] { Chapter(1), In(KeeperPlot, KeeperSpell, OpenerAny) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBeatRaph, new[] { Chapter(1), Is(StormStep, StepBeat), Is(BeatVar, 0) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToLighthouse, new[] { Chapter(1), Is(StormStep, StepLighthouse) }),
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenToBed, new[] { Chapter(1), Is(StormStep, StepBed) }),
         // the town circuit: Luc's wheel (Felix's tyre for bait), the entry fee, the race, the ferry
         // (the tyre in hand is the bait traded for it, QBait BaitTraded, whatever Luc's own step -- traded before Luc had told, his step
         // never came to WheelFound and Twinsen went on asking for a tyre with one in hand: the user, 2026-11-23)
@@ -165,7 +200,12 @@ internal static partial class RaceTrackStory
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekSpanner, new[] { Chapter(3), Is(QSpanner, SpannerAsked) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenDeliverParts, new[] { Chapter(3), Is(QSpanner, SpannerParts) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenCometsOwner, new[] { Chapter(3), In(QSpanner, SpannerRaceAsked, SpannerRaceOn) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBuySpanner, new[] { Chapter(3), In(QSpanner, SpannerRaceLost, SpannerPaid) }),
+        // (the payment to Citadel Cycles and the spanner to buy: a hello -- the user, 2026-12-11, of "Hi, is Citadel Cycles still open? I've its
+        // payment, and a spanner to buy.": "this line is silly, it can just be replaced with "Hello". Twinsen already knows where Citadel Cycles
+        // is, so he doesn't need to ask anybody, and he knows it's open as the owner is waiting for his payment". A hello as the goal, not
+        // none, so no later goal of the chapter is said in its place; TwinsenBuySpanner's line kept in the bank, unsaid, so the lines after it
+        // keep their ids)
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenHello, new[] { Chapter(3), In(QSpanner, SpannerRaceLost, SpannerPaid) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSpannerForZoe, new[] { Chapter(3), Is(QSpanner, SpannerHeld) }),
         // (the race won, the ferry to the Desert next: a hello -- "I've a ferry to catch to the White Leaf Desert" told no one anything; the
         // user, 2026-11-22, "In this instance we can just have Twinsen say hello, as it's clear where he's heading". TwinsenFerry's line kept
@@ -181,10 +221,13 @@ internal static partial class RaceTrackStory
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekSpanner, new[] { Chapter(3), Is(QSpanner, SpannerAsked) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenDeliverParts, new[] { Chapter(3), Is(QSpanner, SpannerParts) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenCometsOwner, new[] { Chapter(3), In(QSpanner, SpannerRaceAsked, SpannerRaceOn) }),
-        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenBuySpanner, new[] { Chapter(3), In(QSpanner, SpannerRaceLost, SpannerPaid) }),
+        // (a hello, as on Citadel: the payment and the spanner -- the user, 2026-12-11, "it can just be replaced with "Hello"")
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenHello, new[] { Chapter(3), In(QSpanner, SpannerRaceLost, SpannerPaid) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSpannerForZoe, new[] { Chapter(3), Is(QSpanner, SpannerHeld) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenFitFilters, new[] { Chapter(3), Is(QFilters, FiltersGiven) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekHelmet, new[] { Chapter(3), In(Citadel.CitadelOveralls.GlovesSlot, 0, Citadel.CitadelOveralls.GearBoth - 1), Is(HelmetTold, 1) }),
+        // (the racer stranded at the Temple bend, once he knows of him, till they've talked -- RaceTrackStory.Tow)
+        new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenSeekStranded, new[] { Chapter(3), Is(TowTold, 1), Is(QTow, 0) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenDesertRace, new[] { Chapter(3), In(QPages, 0, PagesWon - 1) }),
         new(RaceTrackIsland.Desert.IslandByte, OpenerLine.TwinsenToMoon, new[] { In(OpenerChapter, 3, 4) }),
         // the Emerald Moon: HAL, his race, then Otringal
@@ -247,7 +290,8 @@ internal static partial class RaceTrackStory
 
     // The race file's keys for an island (RaceCarEngineFile.EngineFile): its goals in the story, the hellos, Zoe never greeted and the thief
     // not in the sewers
-    internal static string OpenerKeys(RaceTrackIsland island, bool story)
+    // (`plain`: Citadel's plain greetings, OpenerPlainKeys -- read from the built game as the race file is written)
+    internal static string OpenerKeys(RaceTrackIsland island, bool story, string? plain = null)
     {
         var text = new System.Text.StringBuilder();
         if (story)
@@ -256,7 +300,39 @@ internal static partial class RaceTrackStory
         text.Append($"opener_hello={string.Join(' ', OpenerHellos.Select(h => OpenerBase + (int)h))}\n");
         text.Append($"opener_quiet={CompanionEntityId}\n");
         if (story) text.Append($"opener_quiet={ThiefEntityId} {OpenerChapter} 1 1 {QThief} {ThiefDown} {ThiefCornered}\n");
+        if (story && island.IslandByte == RaceTrackIsland.Citadel.IslandByte && plain is not null) text.Append(plain);
+        // (the town's answers to the island's goals that have them)
+        if (story)
+            foreach (var (goal, answers) in OpenerAnswers.Where(a => OpenerGoals().Any(g => g.Island == island.IslandByte && g.Line == a.Goal)))
+                text.Append($"opener_answer={OpenerBase + (int)goal} {string.Join(' ', answers.Select(a => OpenerBase + (int)a))}\n");
         return text.ToString();
+    }
+
+    // Twinsen's own plain greetings in Citadel's game scenes -- "Hello.", "Hello Mr. Paul.", "Hello Mrs. Brune." -- said by his own life
+    // before the other's answer, where no opener= line reaches: in chapter 1 his goal said in their place (the user, 2026-12-11: "Twinsen's
+    // opening lines, and the response he gets from NPCs should reflect this and follow this story line" -- RACEMOD.CPP opener_plain=). The
+    // game's ids; a retold one ("Hello Miss.": IslandRetell.Citadel) under its new id, found in the built bank by its words. Not the
+    // Wizard's "Good day, Master": his own goal. Not the gloves' and thief's goals: the scripts ask about the thief after the hello
+    // themselves then (ThiefHunt).
+    private static readonly int[] CitadelPlainHellos = { 100, 101, 326, 425, 500, 501, 502, 503, 504, 505, 506, 507, 508, 509, 510 };
+    private static readonly OpenerLine[] PlainGoals =
+        { OpenerLine.TwinsenSeekWizard, OpenerLine.TwinsenSeekRaph, OpenerLine.TwinsenBeatRaph, OpenerLine.TwinsenToLighthouse, OpenerLine.TwinsenToBed };
+
+    internal static string? OpenerPlainKeys(string gameDirectory)
+    {
+        var path = Path.Combine(gameDirectory, "TEXT.HQR");
+        if (!File.Exists(path)) return null;
+        var hqr = HqrArchive.Open(path);
+        var bank = Lba2TextBank.Load(hqr, Lba2TextBank.English(hqr), RaceTrackIsland.Citadel.IslandByte + 3);
+        var ids = new SortedSet<int>();
+        foreach (var retail in CitadelPlainHellos)
+        {
+            if (bank.Find(retail) is { } own && own.Value.Length > 0) ids.Add(retail);
+            if (IslandRetell.Citadel.FirstOrDefault(l => l.Retail == retail).Words is [var words, ..] &&
+                bank.Texts.FirstOrDefault(t => t.Id < OpenerBase && t.Value == words) is { } retold) ids.Add(retold.Id);
+        }
+        return ids.Count == 0 ? null
+            : $"opener_plain={string.Join(' ', ids)}\nopener_plain_goal={string.Join(' ', PlainGoals.Select(g => OpenerBase + (int)g))}\n";
     }
 
     // The set's own (the story file, read on every island): the hellos and Zoe never greeted, for wherever no island's file is raced --

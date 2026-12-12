@@ -55,8 +55,9 @@ internal static partial class RaceTrackStory
         var store = new SceneStore(SceneGame.Lba2, gameDirectory);
         var changes = new Dictionary<int, SceneModel>();
         // (the people a door's story puts in first, saved before any scene here is read)
+        // (not where the door would go nowhere: the taxi's driver at Celebration Island sending Twinsen to a taxi with no way on)
         foreach (var p in pending)
-            if (p.Stand is not null) GroupB.EditScene(store, p.Scene, log, $"{p.What}: its people", p.Stand);
+            if (p.Stand is not null && store.SceneExists(p.Target)) GroupB.EditScene(store, p.Scene, log, $"{p.What}: its people", p.Stand);
         RetailTravels(gameDirectory, store, changes, story, log);
         SceneModel Model(int scene) => changes.TryGetValue(scene, out var m) ? m : changes[scene] = store.Load(scene);
         foreach (var p in pending)
@@ -129,12 +130,12 @@ internal static partial class RaceTrackStory
         // (the giant taxi, the car's way too -- L26, RaceTrackStory.GiantTaxi: the driver sends the Cup's winner to it; and its lift-off)
         new[]
         {
-            "The Cup's winner -- and your car too? Then it's the big taxi you want, moored at the end of the jetty. Drive her aboard, champ: the Cup pays.",
-            "Le vainqueur de la Coupe -- et ta voiture avec ? Alors c'est le grand taxi qu'il te faut, amarré au bout de la jetée. Monte à bord avec elle, champion : c'est la Coupe qui paie.",
-            "Der Sieger des Pokals -- und dein Auto auch? Dann brauchst du das große Taxi, am Ende des Stegs festgemacht. Fahr damit an Bord, Champion: Der Pokal zahlt.",
-            "¿El ganador de la Copa, y con su coche? Entonces lo que quieres es el taxi grande, amarrado al final del muelle. Sube a bordo con el coche, campeón: paga la Copa.",
-            "Il vincitore della Coppa -- e anche la macchina? Allora ti serve il taxi grande, ormeggiato in fondo al molo. Salici sopra con la macchina, campione: paga la Coppa.",
-            "O vencedor da Taça -- e com o carro? Então é o táxi grande que queres, atracado ao fundo do cais. Entra a bordo com ele, campeão: a Taça paga.",
+            "The Cup's winner -- and your car too? Then it's the big taxi you want, moored at the quay where the old ship used to stand. Drive her aboard, champ: the Cup pays.",
+            "Le vainqueur de la Coupe -- et ta voiture avec ? Alors c'est le grand taxi qu'il te faut, amarré au quai où se dressait le vieux navire. Monte à bord avec elle, champion : c'est la Coupe qui paie.",
+            "Der Sieger des Pokals -- und dein Auto auch? Dann brauchst du das große Taxi, am Kai festgemacht, wo früher das alte Schiff stand. Fahr damit an Bord, Champion: Der Pokal zahlt.",
+            "¿El ganador de la Copa, y con su coche? Entonces lo que quieres es el taxi grande, amarrado en el muelle donde antes estaba el viejo barco. Sube a bordo con el coche, campeón: paga la Copa.",
+            "Il vincitore della Coppa -- e anche la macchina? Allora ti serve il taxi grande, ormeggiato alla banchina dove un tempo c'era la vecchia nave. Salici sopra con la macchina, campione: paga la Coppa.",
+            "O vencedor da Taça -- e com o carro? Então é o táxi grande que queres, atracado no cais onde antes estava o velho navio. Entra a bordo com ele, campeão: a Taça paga.",
         },
         new[]
         {
@@ -251,9 +252,9 @@ internal static partial class RaceTrackStory
     }}
 "));
                 });
-            // (the giant taxi moored at the harbour's jetty -- RaceTrackStory.GiantTaxi; at Celebration Island and the Francos below)
+            // (the giant taxi moored at the quay where the harbour boat stood -- RaceTrackStory.GiantTaxi; at Celebration Island and the Francos below)
             if (taxi >= 0)
-                Edit(OtringalHarbour, "the giant taxi moored at the jetty's west end: the Cup's winner's car driven aboard, the lift-off to Celebration Island (chapter 5 won: Q_FEE 5, inc_chapter)", OtringalGiantTaxi(taxi + 3));
+                Edit(OtringalHarbour, "the giant taxi moored at the quay where the harbour boat stood: the Cup's winner's car driven aboard, the lift-off to Celebration Island (chapter 5 won: Q_FEE 5, inc_chapter)", OtringalGiantTaxi(taxi + 3));
             Edit(JohnnyRoom, "Johnny Rocket's room: no Dissidents' Ring (item 16) before chapter 10 -- he isn't there, and Twinsen's arrival that waits on him doesn't play", _ => scripts =>
             {
                 var johnny = ActorWith(scripts, "found_object(16)");

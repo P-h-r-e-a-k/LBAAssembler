@@ -59,6 +59,17 @@ internal static partial class RaceTrackStory
     // (Q_THIEF 1 at least: the thief on the quay); 3 the gloves back. The game's people's questions and answers of the thief -- the game's
     // own about Raph the lighthouse keeper, on var 51 1 -- are on 2 (ThiefHunt); nothing of the gloves before 1
     public const int QGloves = 334, GlovesNeeded = 1, GlovesGone = 2, GlovesFound = 3;
+    // STORM_STEP: the storm's one line of steps, each a single value (the user, 2026-12-11: "The story line is Twinsen needs to stop the
+    // rain, so Twinsen needs to find the weather wizard, twinsen speaks to the weather wizard who needs Raph to unlock the light house for
+    // the weather wizard to stop the rain, Twinsen speaks to Raph, Raph tells Twinsen he'll only come if Twinsen beats his time. Twinsen gets
+    // told he needs racing gloves, then Twinsen tries to find his racing gloves"; and "why not have a single byte that we increment 0 =
+    // looking for weather wizard, 1 = talk to raph, 2 = need gloves...."): 0 find the Weather Wizard, 1 find Raph (the Wizard's word), 2
+    // find his gloves (Raph's deal: beat his time, gloves on), 3 beat Raph's time (the gloves back), 4 to the lighthouse (Raph beaten and
+    // off there), 5 to bed (the spell cast). Twinsen's opening lines go by it (RaceTrackStory.Openers), the game's people's round of
+    // questions of the thief (ThiefHunt: the game's unstructured IF's take a single comparison), the thief on the quay. Set only forward
+    // (StormStepTo), beside the variables of each step's own.
+    public const int StormStep = 347, StepWizard = 0, StepRaph = 1, StepGloves = 2, StepBeat = 3, StepLighthouse = 4, StepBed = 5;
+    internal static string StormStepTo(int step) => $"if ({step} > var_game({StormStep}))\n{{\nset_var_game({StormStep}, {step});\n}}\n";
     // Q_LUCCAR: 1 Zoe's word at the door read (no longer said, 2026-11-09), 2 Luc has told, 3 the tyre traded for after he told, 4 the wheel fitted (the town circuit's
     // gate)
     public const int QLucCar = 214, LucWord = 1, LucTold = 2, WheelFound = 3, WheelFitted = 4;
@@ -1225,6 +1236,12 @@ internal static partial class RaceTrackStory
         TwinsenPayment, ShopSpannerSold, ShopSpannerShort,
         OwnerHello, TwinsenParts, OwnerAsk, TwinsenRide, TwinsenNotNow, OwnerGo, OwnerWait, OwnerLost, OwnerWon, OwnerAfter,
         CoachBikeParts, CoachBoss,
+        // (Citadel Cycles' coffee bar, 2026-12-11 -- RaceTrackStory.CycleShop: the owner's offer, short of kashes, a second cup the same
+        // visit; Twinsen's word on his stool, the cup drunk)
+        CoffeeOffer, CoffeeShort, CoffeeHadOne, TwinsenCoffee,
+        // (the storm track's start line before Raph's deal -- STORM_STEP under 2: Raph's, Zoe's, Mr. Paul's, Flick's word then; Raph's
+        // after it, no gloves yet. The user, 2026-12-11: the chain, the Wizard first, then Raph, then the gloves)
+        RaphBusy, RaphNoGloves, ZoeSeekWizard, PaulEarly, FlickEarly,
     }
     private static int CitadelLaterId(Func<ChapterLine, int> say, CitadelLater line) => DartsTalkId(say, 0) + DartsTalkLines.Length + (int)line;
     internal static readonly string[][] CitadelLaterLines =
@@ -1763,6 +1780,93 @@ internal static partial class RaceTrackStory
             "Pezzi da Citadel Cycles? Sono affari del capo: è al centro, dentro la pista.",
             "Peças da Citadel Cycles? Isso é com o patrão: está ao centro, dentro da pista.",
         },
+        // (the coffee bar: the owner's offer -- its price CoffeePrice -- short of kashes, a second cup; Twinsen's word, the cup drunk)
+        new[]
+        {
+            "A coffee, Twinsen? Three kashes, and it's the best on the island. Take a stool.",
+            "Un café, Twinsen ? Trois kashes, et c'est le meilleur de l'île. Installe-toi sur un tabouret.",
+            "Einen Kaffee, Twinsen? Drei Kashes, und es ist der beste der Insel. Setz dich auf einen Hocker.",
+            "¿Un café, Twinsen? Tres kashes, y es el mejor de la isla. Siéntate en un taburete.",
+            "Un caffè, Twinsen? Tre kashes, ed è il migliore dell'isola. Accomodati su uno sgabello.",
+            "Um café, Twinsen? Três kashes, e é o melhor da ilha. Senta-te num banco.",
+        },
+        new[]
+        {
+            "Three kashes for a coffee, Twinsen. Come back when your pockets jingle.",
+            "Trois kashes le café, Twinsen. Reviens quand tes poches feront du bruit.",
+            "Drei Kashes für einen Kaffee, Twinsen. Komm wieder, wenn deine Taschen klimpern.",
+            "Tres kashes el café, Twinsen. Vuelve cuando te suenen los bolsillos.",
+            "Tre kashes per un caffè, Twinsen. Torna quando ti tintinnano le tasche.",
+            "Três kashes o café, Twinsen. Volta quando os teus bolsos tilintarem.",
+        },
+        new[]
+        {
+            "One cup's plenty, Twinsen. Any more and you'll be vibrating off that stool!",
+            "Une tasse, ça suffit, Twinsen. Une de plus et tu vas vibrer jusqu'à tomber du tabouret !",
+            "Eine Tasse reicht, Twinsen. Noch eine, und du vibrierst vom Hocker!",
+            "Con una taza basta, Twinsen. ¡Una más y vas a salir vibrando del taburete!",
+            "Una tazza basta, Twinsen. Ancora una e schizzerai giù dallo sgabello a forza di tremare!",
+            "Uma chávena chega, Twinsen. Mais uma e sais a vibrar desse banco!",
+        },
+        new[]
+        {
+            "Mmm, now that's coffee! I feel like I could run right round the island.",
+            "Mmm, ça, c'est du café ! J'ai l'impression que je pourrais faire le tour de l'île en courant.",
+            "Mmm, das ist mal ein Kaffee! Ich fühle mich, als könnte ich einmal um die ganze Insel laufen.",
+            "Mmm, ¡esto sí que es café! Me siento capaz de dar la vuelta a la isla corriendo.",
+            "Mmm, questo sì che è caffè! Mi sento capace di fare il giro dell'isola di corsa.",
+            "Mmm, isto é que é café! Sinto que era capaz de dar a volta à ilha a correr.",
+        },
+        // (Raph, before the Wizard has sent Twinsen to him)
+        new[]
+        {
+            "The Weather Wizard? He's been after me all week about my lighthouse. Tell him it can wait -- I'm setting a lap record nobody will ever beat!",
+            "Le Mage Météo ? Il me harcèle toute la semaine avec mon phare. Dis-lui que ça peut attendre : je suis en train de battre un record du tour que personne ne battra jamais !",
+            "Der Wettermagier? Der liegt mir schon die ganze Woche wegen meines Leuchtturms in den Ohren. Sag ihm, das kann warten -- ich fahre gerade einen Rundenrekord, den keiner je schlagen wird!",
+            "¿El Mago Meteo? Lleva toda la semana dándome la lata con mi faro. Dile que puede esperar: ¡estoy marcando un récord de vuelta que nadie batirá jamás!",
+            "Il Mago Metereologo? È tutta la settimana che mi assilla per il mio faro. Digli che può aspettare: sto facendo un record sul giro che nessuno batterà mai!",
+            "O Mago do Tempo? Passou a semana a chatear-me por causa do meu farol. Diz-lhe que pode esperar: estou a fazer um recorde de volta que ninguém vai bater!",
+        },
+        // (Raph, his deal told, the gloves not found yet)
+        new[]
+        {
+            "Still no gloves? Then the lighthouse stays locked. Find them, and come and beat my time!",
+            "Toujours pas de gants ? Alors le phare reste fermé. Retrouve-les, et viens battre mon temps !",
+            "Immer noch keine Handschuhe? Dann bleibt der Leuchtturm zu. Find sie, und dann komm und schlag meine Zeit!",
+            "¿Todavía sin guantes? Entonces el faro sigue cerrado. ¡Encuéntralos y ven a batir mi tiempo!",
+            "Ancora niente guanti? Allora il faro resta chiuso. Trovali, e vieni a battere il mio tempo!",
+            "Ainda sem luvas? Então o farol fica fechado. Encontra-as e vem bater o meu tempo!",
+        },
+        // (Zoe by the start line, the Wizard not found yet)
+        new[]
+        {
+            "Have you found the Weather Wizard yet, Twinsen? This rain isn't going to stop by itself!",
+            "Tu as trouvé le Mage Météo, Twinsen ? Cette pluie ne va pas s'arrêter toute seule !",
+            "Hast du den Wettermagier schon gefunden, Twinsen? Dieser Regen hört nicht von allein auf!",
+            "¿Ya has encontrado al Mago Meteo, Twinsen? ¡Esta lluvia no va a parar sola!",
+            "Hai già trovato il Mago Metereologo, Twinsen? Questa pioggia non smetterà da sola!",
+            "Já encontraste o Mago do Tempo, Twinsen? Esta chuva não vai parar sozinha!",
+        },
+        // (Mr. Paul at the start line, before Raph's deal)
+        new[]
+        {
+            "Only Raph's mad enough to lap my track in this weather. He's been at it since breakfast.",
+            "Il n'y a que Raph d'assez fou pour tourner sur mon circuit par ce temps. Il y est depuis le petit-déjeuner.",
+            "Nur Raph ist verrückt genug, bei diesem Wetter auf meiner Strecke zu fahren. Er dreht seit dem Frühstück seine Runden.",
+            "Solo Raph está lo bastante loco para dar vueltas a mi circuito con este tiempo. Lleva en ello desde el desayuno.",
+            "Solo Raph è abbastanza matto da girare sulla mia pista con questo tempo. È lì dalla colazione.",
+            "Só o Raph é maluco o bastante para dar voltas à minha pista com este tempo. Anda nisto desde o pequeno-almoço.",
+        },
+        // (Flick, the marshal, before Raph's deal)
+        new[]
+        {
+            "I'm the School of Magic's assistant, but on race days I'm the marshal. Not that anyone's racing in this rain -- except Raph, of course.",
+            "Je suis l'assistante de l'École de Magie, mais les jours de course, je suis commissaire. Enfin, personne ne court sous cette pluie... sauf Raph, bien sûr.",
+            "Ich bin die Assistentin der Zauberschule, aber an Renntagen bin ich Rennkommissarin. Nicht, dass bei diesem Regen jemand fährt ... außer Raph natürlich.",
+            "Soy la ayudante de la Escuela de Magia, pero los días de carrera soy la comisaria. Aunque con esta lluvia nadie corre... salvo Raph, claro.",
+            "Sono l'assistente della Scuola di Magia, ma nei giorni di gara faccio la commissaria. Non che qualcuno corra con questa pioggia... a parte Raph, s'intende.",
+            "Sou a assistente da Escola de Magia, mas em dias de corrida sou a comissária. Não que alguém corra com esta chuva... a não ser o Raph, claro.",
+        },
     };
 
     // The new lines into a language's bank from `first` on (`words`: their column), the pharmacist's price in the game's own words there.
@@ -2164,6 +2268,8 @@ void comportement_1()
             $"message({p.Say(ChapterLine.PharmacyFerry)});\nclr_holo_pos(22);");
         Gate(Harbour, QuayPaul, "Mr. Paul on the quay: no word of Ker'aooc and the Dino-Fly (no arrow to the Desert)",
             "if (0 == var_game(62))\n{\nmessage(950);\nset_holo_pos(35);\nset_var_game(62, 1);\n}", "");
+        Gate(Attic, 0, "Twinsen at the attic's transmitter: his gloves' question while he looks for them (STORM_STEP 2), not while he looks for Raph",
+            "if (1 != var_game(51))\n{\nmessage(30);", $"if ({StepGloves} != var_game({StormStep}))\n{{\nmessage(30);");
         Gate(Attic, Transmitter, "the attic's transmitter: Baldino's call in chapter 2 only, no arrow to his house",
             "if (3 > chapter() && 0 == var_game(26) && 2 < var_game(51))\n{\nmessage(31);\nset_holo_pos(38);",
             "if (2 == chapter() && 0 == var_game(26) && 2 < var_game(51))\n{\nmessage(31);");
@@ -2208,20 +2314,38 @@ message_obj(0, 303);";
         }}");
         DinoFlyFlights(p);
         ThiefHunt(p);
+        SewerQuestion(p);
     }
+
+    // Twinsen to the sewers' painter: the game's chapter-1 case of his greeting is the gloves' question -- said at every step, the sewers
+    // reached by the quay's lift before anyone had told him of gloves (the audit of 2026-12-11). Asked only while he looks for them,
+    // STORM_STEP 2; before and after, the later chapters' hello. The decompiler's unstructured switch on chapter(): its case 1 jumps to the
+    // hellos' block (the cases 2-6) off the step.
+    private static void SewerQuestion(StoryParts p) => p.Edit(Sewers, "Twinsen's question to the sewers' painter only while he looks for his gloves (STORM_STEP 2), a hello before", _ => scripts =>
+    {
+        var hero = scripts.GetText(0, ScriptKind.Life);
+        var ask = Regex.Match(hero, @"CASE\(1, L\d+\);(?=\s*SWITCH\(rnd\(2\)\);\s*CASE\(0, L\d+\);\s*message\(520\);)");
+        if (!ask.Success) throw new NotTheGames("Twinsen's chapter-1 question in the sewers");
+        var hello = Regex.Match(hero[ask.Index..], @"OR_CASE\(2, (L\d+)\);");
+        if (!hello.Success) throw new NotTheGames("the sewers' hellos of later chapters");
+        hero = hero[..(ask.Index + ask.Length)] + $"\nIF({StepGloves} == var_game({StormStep}), {hello.Groups[1].Value});" + hero[(ask.Index + ask.Length)..];
+        scripts.SetText(0, ScriptKind.Life, hero);
+    });
 
     // The game's own round of questions in the storm -- Twinsen's "Do you know where I can find Raph the lighthouse keeper?" to everyone,
     // and their answers, while var 51 is 1 (from the Wizard's word till Raph is found) -- is the thief's in the story: IslandRetell.Citadel
     // retells his question "Have you seen a thief with a pair of driving gloves?" and their answers "A thief? ...". Since 2026-11-30 it is
-    // asked only once he knows his gloves are gone (Q_GLOVES 2), not from the Wizard's word on, before anyone had told him he needed them
-    // (the user: "remove the references to Twinsen's driving gloves until he realises he needs them"). Every one of the island's scripts
-    // that says one of those lines on var 51 1 says it on Q_GLOVES 2 instead: an if's (`if (1 == var_game(51))` whose block first says one),
-    // the decompiler's unstructured IF's, and a switch on var 51 whose case 1 says one (that line said before the switch on Q_GLOVES 2, case
-    // 1 joined to case 0's). With var 51 1 now the Wizard's word only, they say their own lines of the day then.
+    // asked only once he's looking for his gloves -- STORM_STEP 2: told he needs them (Q_GLOVES 1) or knows they're gone (2) -- not from the
+    // Wizard's word on, before anyone had told him he needed them (the user, 2026-11-30: "remove the references to Twinsen's driving gloves
+    // until he realises he needs them"; 2026-12-11, from the first word of them: "Twinsen gets told he needs racing gloves, then Twinsen
+    // tries to find his racing gloves"). Every one of the island's scripts that says one of those lines on var 51 1 says it on STORM_STEP 2
+    // instead: an if's (`if (1 == var_game(51))` whose block first says one), the decompiler's unstructured IF's, and a switch on var 51
+    // whose case 1 says one (that line said before the switch on STORM_STEP 2, case 1 joined to case 0's). With var 51 1 now the Wizard's
+    // word only, they say their own lines of the day then.
     private static void ThiefHunt(StoryParts p)
     {
         var thief = IslandRetell.Citadel.Where(l => Regex.IsMatch(l.Words[0], @"\b(thief|gloves?)\b", RegexOptions.IgnoreCase)).Select(l => l.Retail).ToHashSet();
-        var hunt = $"{GlovesGone} == var_game({QGloves})";
+        var hunt = $"{StepGloves} == var_game({StormStep})";
         var said = @"(?:message|message_obj|add_message)\((?:\d+,\s*)?(\d+)\);";
         var asks = new Regex(@"if \(1 == var_game\(51\)\)(?=\s*\{(?:\s*[a-z_]+\([^;{}]*\);)*?\s*" + said + ")");
         var low = new Regex(@"IF\(1 == var_game\(51\), (L\d+)\);(?=\s*" + said + ")");
@@ -2253,7 +2377,7 @@ message_obj(0, 303);";
             }
             n = count + Regex.Matches(life, Regex.Escape($"IF({hunt},")).Count;
             // (and the same person's other tests of that time, "not then" -- the hello said again, Miss Bloop's "Still here?" -- with it)
-            if (n > 0) life = life.Replace("1 != var_game(51)", $"{GlovesGone} != var_game({QGloves})");
+            if (n > 0) life = life.Replace("1 != var_game(51)", $"{StepGloves} != var_game({StormStep})");
             return life;
         }
         for (var scene = 0; scene < p.Originals.SceneCount; scene++)
@@ -2269,7 +2393,7 @@ message_obj(0, 303);";
                 catch (InvalidOperationException) { return false; }
             }).ToList();
             if (actors.Count == 0) continue;
-            p.Edit(scene, $"the thief's questions and answers (the game's of Raph on var 51 1) on Q_GLOVES {GlovesGone}, once he knows his gloves are gone", _ => scripts =>
+            p.Edit(scene, $"the thief's questions and answers (the game's of Raph on var 51 1) while he looks for his gloves (STORM_STEP {StormStep} {StepGloves})", _ => scripts =>
             {
                 var done = new List<string>();
                 for (var a = 0; a < scripts.ActorCount; a++)
@@ -2282,13 +2406,13 @@ message_obj(0, 303);";
                     scripts.SetText(a, ScriptKind.Life, now);
                     done.Add($"{a} ({n})");
                 }
-                p.Log.Add($"scene {scene}: the thief's round on Q_GLOVES {GlovesGone} -- actors {string.Join(", ", done)}");
+                p.Log.Add($"scene {scene}: the thief's round on STORM_STEP {StepGloves} -- actors {string.Join(", ", done)}");
             });
         }
         // (the harbour's man by the quay, a switch the decompiler leaves unstructured: his case 1, "A thief? He ran along the quay", said
         // before it on Q_GLOVES 2 and case 1 his race track line -- its own edit, so the scene's others stand if this doesn't compile)
         foreach (var (scene, actor) in new[] { (Harbour, HarbourMan), (DemoHarbour, HarbourMan) })
-            p.Edit(scene, $"the harbour's man: \"A thief? He ran along the quay\" on Q_GLOVES {GlovesGone}, his race track line on var 51 1", _ => scripts =>
+            p.Edit(scene, $"the harbour's man: \"A thief? He ran along the quay\" while he looks for his gloves, his race track line on var 51 1", _ => scripts =>
             {
                 var life = scripts.GetText(actor, ScriptKind.Life);
                 if (life.Contains($"IF({hunt}, L90);")) return;
@@ -2449,8 +2573,12 @@ message_obj(0, 303);";
         model.TrackPoints.Add(new SceneTrackPoint(OutOfBed.X, OutOfBed.Y, OutOfBed.Z));
         model.TrackPoints.Add(new SceneTrackPoint(ZoeAside.X, ZoeAside.Y, ZoeAside.Z));
         int bed = first, up = first + 1, aside = first + 2;
+        // (the duvet over him on the bed -- thrown back as he sits up: Citadel/HouseDuvet, RACEMOD.CPP fold= and cover=)
+        var duvetEntity = Citadel.HouseDuvet.Entity(p.Store.Directory);
+        var duvetLife = duvetEntity < 0 ? null : p.Add(model, Citadel.HouseDuvet.Actor(duvetEntity), "void comportement_0()\n{\n}\n");
         return scripts =>
         {
+            duvetLife?.Invoke(scripts);
             var hero = scripts.GetText(0, ScriptKind.Life);
             hero = Loose(hero, "void comportement_0()\n{", $@"void comportement_0()
 {{
@@ -2524,6 +2652,7 @@ void comportement_70()
         message({p.Say(ChapterLine.ZoeMorning)});
         message_obj(0, {p.Say(ChapterLine.TwinsenComing)});
         set_track(label_182);
+        set_var_game({Citadel.HouseDuvet.DuvetVar}, 1);
         set_track_obj(0, label_171);
         set_comportement(comportement_71);
     }}
@@ -2659,7 +2788,9 @@ stop();
             var plateIndex = SceneOps.AddActor(model, plate);
             var helper = RaceTrackScenes.InvisibleHelper(hx, hy, hz);
             // (Action on it only -- the user, 2026-11-16: "The port elevator to the sewers should only work when Twinsen uses action on it,
-            // not when he walks on it": walked over it, it took him; and the thief rides it, below)
+            // not when he walks on it": walked over it, it took him; and the thief rides it, below. Every time, whatever the chapter -- until
+            // 2026-12-11 not in chapter 1 before the thief had gone down it, and Action on it did nothing: the user, "The thief hasn't gone
+            // down it, it should always respond")
             var helperLife = p.Add(model, helper, $@"void comportement_0()
 {{
     set_comportement(comportement_1);
@@ -2669,7 +2800,7 @@ void comportement_1()
 {{
     swif (1 == action())
     {{
-        if ({QuayLiftZone} == zone_obj(0) && {Driving} != comportement_hero() && (1 < chapter() || {ThiefDown} <= var_game({QThief})))
+        if ({QuayLiftZone} == zone_obj(0) && {Driving} != comportement_hero())
         {{
             set_dir_obj(0, NO_MOVE);
             anim_obj(0, 0);
@@ -2717,9 +2848,12 @@ void comportement_7()
     }}
 }}
 ");
+            // (there once Twinsen has been told he needs his gloves, by anyone -- not only once Zoe or Tim had told him they're gone: the user,
+            // 2026-12-11, "the thief doesn't spawn currently unless Twinsen has spoken to Zoe about his gloves, but he could have spoken to
+            // somebody else and had a hint about his gloves")
             var life = p.Add(model, thief, $@"void comportement_0()
 {{
-    if (2 > chapter() && 0 < var_game({QThief}) && {ThiefDown} > var_game({QThief}))
+    if (2 > chapter() && {StepGloves} == var_game({StormStep}) && {ThiefDown} > var_game({QThief}))
     {{
         body(100);
         set_track(label_0);
@@ -2987,6 +3121,7 @@ void comportement_1()
             set_var_game({Umbrella}, 1);
             set_var_game({QThief}, {GlovesBack});
             set_var_game({QGloves}, {GlovesFound});
+            {StormStepTo(StepBeat)}
             set_change_cube({LadderSwitch}, 1);
             clr_holo_pos({HarbourPos});
             suicide();
@@ -3057,16 +3192,18 @@ void comportement_1()
                 }}
                 set_holo_pos({HarbourPos});
             }}
+            // (the thief's way said first each visit, the drinks' ban after -- asked about the gloves, the ban first read as no answer:
+            // the audit of 2026-12-11)
             else if ({GlovesBack} > var_game({QThief}))
             {{
                 if (0 == var_cube({Once4}))
                 {{
                     set_var_cube({Once4}, 1);
-                    message({p.Say(ChapterLine.TimBan)});
+                    message({p.Say(ChapterLine.TimThief)});
                 }}
                 else
                 {{
-                    message({p.Say(ChapterLine.TimThief)});
+                    message({p.Say(ChapterLine.TimBan)});
                 }}
             }}
             else
@@ -3098,7 +3235,12 @@ void comportement_2()
                 };
             });
         else p.Log.Add("Tim on the Tavern's doorstep left out: no room off the storm track there, or no Tim in scene 3");
-        Marshal(p, p.Storm, "2 > chapter()", $@"            if (0 == var_game({GlovesSlot}))
+        // (before Raph's deal -- STORM_STEP under 2 -- no word of gloves nor of a fellow with a pair: the user, 2026-12-11)
+        Marshal(p, p.Storm, "2 > chapter()", $@"            if ({StepGloves} > var_game({StormStep}))
+            {{
+                message({CitadelLaterId(p.Say, CitadelLater.FlickEarly)});
+            }}
+            else if (0 == var_game({GlovesSlot}))
             {{
                 message({p.Say(ChapterLine.FlickStorm)});
                 if ({GlovesNeeded} > var_game({QGloves}))
@@ -3215,7 +3357,8 @@ void comportement_1()
         message_obj({LighthouseWizard}, {p.Say(ChapterLine.WizardSpell)});
         message_obj({LighthouseKeeper}, {p.Say(ChapterLine.RaphBed)});
         message_zoe({p.Say(ChapterLine.ZoeLights)});
-        set_var_game({DayVar}, {Tired});");
+        set_var_game({DayVar}, {Tired});
+        {StormStepTo(StepBed)}");
         // (his body back: the spell's cutscene took it -- no_body, comportement_4 -- and the game gave it back in scene 42's landing
         // cutscene, restore_hero, which chapter 2 starts; the chapter stays 1 now, so he stood bodiless, no walking, no one answering him:
         // the scripted playthrough, chapter 1, 2026-11-05. The game's body after a cutscene, body(1): his tunic once he has it, his

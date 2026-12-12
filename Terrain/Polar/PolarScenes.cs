@@ -127,9 +127,9 @@ internal static class PolarScenes
             {
                 var copy = buggy.Clone();
                 copy.X = car.X; copy.Y = car.Y; copy.Z = car.Z; copy.Beta = 0;
-                var carIndex = SceneOps.AddActor(model, copy);
-                // (LBA1's digger, which it is drawn as outside a race, asks for its key: PolarGrobo)
-                if (!PolarGrobo.GateCar(model, carIndex)) log.Add($"scene {SceneOf(cx, cz)}: the car's script isn't the Desert buggy's as expected -- it doesn't ask for the key");
+                // (LBA1's digger, which it is drawn as outside a race: in at once, no key -- the user, 2026-12-11: "Twinsen can't get
+                // straight into the digger, he gets a line "I need a key" -let's remove the need for key")
+                SceneOps.AddActor(model, copy);
                 cars++;
                 if ((cx, cz) == (start.Cx, start.Cz))
                 {
@@ -342,7 +342,7 @@ internal static class PolarScenes
         if (text.Count < Languages * RetailFiles * 2) throw new InvalidDataException($"TEXT.HQR has {text.Count} entries, fewer than the game's {Languages * RetailFiles * 2}.");
         for (var lang = 0; lang < Languages; lang++)
         {
-            var (ids, data) = Bank(PolarDream.IslandTexts(lang).Concat(PolarGrobo.IslandTexts(lang)).Concat(PolarDinofly.IslandTexts(lang)).Prepend((0, "Polar Island")).OrderBy(t => t.Item1).ToList());
+            var (ids, data) = Bank(PolarDream.IslandTexts(lang).Concat(PolarDinofly.IslandTexts(lang)).Prepend((0, "Polar Island")).OrderBy(t => t.Item1).ToList());
             foreach (var (k, payload) in new[] { (0, ids), (1, data) })
             {
                 var at = TextEntry(lang) + k;

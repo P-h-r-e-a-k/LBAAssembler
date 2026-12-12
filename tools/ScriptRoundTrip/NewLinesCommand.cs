@@ -158,9 +158,19 @@ internal static class NewLinesCommand
         ["CLine.Arrive"] = "Lyra", ["CLine.Won"] = "Lyra", ["CLine.Palace"] = "Lyra", ["PLine.Arrive"] = "Lyra", ["PLine.Fragments"] = "Lyra",
         ["PLine.NoFragments"] = "Lyra", ["VLine.Arrive"] = "Lyra", ["VLine.Won"] = "Lyra", ["FLine.Won"] = "Lyra",
         ["MoonLine.HangarGo"] = "Lyra",
+        // (the Esmers' ten zlitos, told by Otringal's race marshal straight after "the race is full" -- its name's "Esmer" gave it an Esmer's
+        // voice, from no one to be seen: the user, 2026-12-11, "we hear a different voice with no visible NPC telling him that the Esmers left
+        // "a little money" for him")
+        ["OtringalLine.EsmerMoney"] = "Race marshal",
         // (the Desert's towed racer, said from his giant carrot -- a race car, a thing: RaceTrackStory.Tow)
         ["TowLine.Stuck"] = "Hamalayi rabbibunny", ["TowLine.Ask"] = "Hamalayi rabbibunny", ["TowLine.Hooked"] = "Hamalayi rabbibunny",
         ["TowLine.Out"] = "Hamalayi rabbibunny",
+        // (Otringal's people answering Twinsen's question for the killer blue robot -- said by whoever he asks (RACEMOD.CPP opener_answer=),
+        // so no one script's actor says them: each its own Otringal or Zeelich voice, the town's mix of Sups, Francos, Spheros and the rest)
+        ["OpenerLine.AnswerRobotBack"] = "Sup in orange dressing", ["OpenerLine.AnswerRobotEmperor"] = "Franco at the gas station on Otringal with hammer",
+        ["OpenerLine.AnswerRobotRound"] = "Old sup lady in Imperial Hotel", ["OpenerLine.AnswerRobotDistance"] = "Sup in light green dressing with newspaper",
+        ["OpenerLine.AnswerRobotNeverSleeps"] = "A sphero", ["OpenerLine.AnswerRobotNobodyEscaped"] = "Giraffe guy with camera on Zeelich",
+        ["OpenerLine.AnswerRobotNoIdea"] = "Green gloom with tie", ["OpenerLine.AnswerRobotNeverHeard"] = "Ant guy with backpack on Zeelich",
     };
     // a character the retail game never voiced, sampled from the retail character whose body they wear in the game
     private static readonly Dictionary<string, string> VoiceOf = new()

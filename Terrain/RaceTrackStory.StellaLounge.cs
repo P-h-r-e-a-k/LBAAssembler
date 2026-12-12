@@ -61,7 +61,11 @@ internal static partial class RaceTrackStory
     // (the private booths, StellaEntities.WingRooms: the bunny's the one nearest the door, the Grobo's the next; Twinsen waits by its mouth
     // this many tenths of a second while she goes in)
     private const int BunnyBooth = 0, GroboBooth = 1, HeroWaits = 12;
-    internal static string StellaPovLine => $"pov={StellaRooms.Private} {PovVar} 1 {PovEye} {PovArmour}\n";
+    // (and, led from his booth round the hall to the private rooms -- Following -- Twinsen through the people and props about him, and they
+    // through him: RACEMOD.CPP led_walk=. The user, 2026-12-11: "When Twinsen is walking into the back area after paying for a private show we
+    // need to make sure he isn't getting stuck on any NPCs, either the other girl or the bouncer, or any of the tables, this needs testing from
+    // all locations")
+    internal static string StellaPovLine => $"pov={StellaRooms.Private} {PovVar} 1 {PovEye} {PovArmour}\nled_walk={StellaEntities.Scene} {Following} 1\n";
     // (into the private room: a door zone over each booth's seat, off till the hostess's "Follow me" -- change_cube takes scenes up to 255)
     private const int PrivateSwitch = 8;
     // (the hostesses' home just before the bar's near end, BarFrom: by the catwalk's foot the bar is there now; walking round with the angle
@@ -371,7 +375,7 @@ void comportement_4()
         {{
             give_gold_pieces({LapPrice});
             set_var_game({SeatVar}, {PaidGrobo});
-            message_obj({groboIndex}, {say(MoonLine.ClubFollow)});
+            message_obj({groboIndex}, {say(MoonLine.ClubFollowGrobo)});
             set_var_cube({SeatCube}, 0);
             set_var_cube({Following}, 1);
 {ForBooth(k => $"            set_track_obj(0, label_{FollowHall + k});\n            set_track_obj({groboIndex}, label_{HostLead + k});\n")}            set_change_cube({PrivateSwitch}, 1);

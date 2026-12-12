@@ -606,14 +606,16 @@ internal static partial class IslandRetell
             "Ehi! Qui ci vuole un po' di musica! Una corsa ha bisogno di una colonna sonora.",
             "Ei! Está faltando música aqui! Uma corrida precisa de trilha sonora.",
         }),
+        // (his question while he looks for his gloves, told he needs them or knowing they're gone alike -- the user, 2026-12-11: "Twinsen
+        // gets told he needs racing gloves, then Twinsen tries to find his racing gloves"; the answers' "A thief?" follow his guess)
         (107, new[]
         {
-            "I'm looking for a thief with my driving gloves.",
-            "Je cherche un voleur qui a pris mes gants de pilote.",
-            "Ich suche einen Dieb mit meinen Fahrhandschuhen.",
-            "Busco a un ladrón que tiene mis guantes de conducir.",
-            "Cerco un ladro con i miei guanti da guida.",
-            "Estou procurando um ladrão que levou minhas luvas de condução.",
+            "I'm looking for my driving gloves. I think somebody's taken them.",
+            "Je cherche mes gants de pilote. Je crois que quelqu'un me les a pris.",
+            "Ich suche meine Fahrhandschuhe. Ich glaube, jemand hat sie mitgenommen.",
+            "Busco mis guantes de conducir. Creo que alguien se los ha llevado.",
+            "Cerco i miei guanti da guida. Credo che qualcuno li abbia presi.",
+            "Estou procurando minhas luvas de condução. Acho que alguém as levou.",
         }),
         (201, new[]
         {
@@ -1179,12 +1181,12 @@ internal static partial class IslandRetell
         }),
         (520, new[]
         {
-            "Have you seen a thief with a pair of driving gloves?",
-            "Tu n'aurais pas vu un voleur avec une paire de gants de pilote ?",
-            "Hast du einen Dieb mit einem Paar Fahrhandschuhe gesehen?",
-            "¿Has visto a un ladrón con unos guantes de conducir?",
-            "Hai visto un ladro con un paio di guanti da guida?",
-            "Você viu um ladrão com um par de luvas de condução?",
+            "Have you seen my driving gloves? I think somebody's taken them.",
+            "Tu n'aurais pas vu mes gants de pilote ? Je crois que quelqu'un me les a pris.",
+            "Hast du meine Fahrhandschuhe gesehen? Ich glaube, jemand hat sie mitgenommen.",
+            "¿Has visto mis guantes de conducir? Creo que alguien se los ha llevado.",
+            "Hai visto i miei guanti da guida? Credo che qualcuno li abbia presi.",
+            "Você viu minhas luvas de condução? Acho que alguém as levou.",
         }),
         // (Twinsen to Raph's fiancée at the lighthouse while he hunts the thief: Raph is out at the race track, and she says so)
         (535, new[]

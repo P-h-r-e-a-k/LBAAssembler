@@ -79,8 +79,12 @@ If he didn't: **Zoe:** "You were shouting in your sleep. Something about a big m
 
 **Zoe:** "Twinsen, I am sick of all this rain! Go and find the Weather Wizard and get him to fix it!"
 
-Talking to Zoe again, the same. Nothing is said of the driving gloves until Twinsen has been told he needs them to drive a lap (Raph,
-Mr. Paul, Flick, or the start line driven up to without them). Then, asking her (at home, in the yard or at the start line):
+The chapter goes in order, one step at a time (STORM_STEP, game variable 347): the Weather Wizard first, then Raph, then the gloves,
+then Raph's time, then the lighthouse, then bed. Nobody sends Twinsen ahead of his step: before the Wizard, Raph is too busy lapping to
+talk and the start line's people only say he's been at it since breakfast; nobody mentions gloves before Raph's deal.
+
+Talking to Zoe again, the same. Nothing is said of the driving gloves until Twinsen has been told he needs them to drive a lap (Raph's
+deal). Then, asking her (at home, in the yard or at the start line):
 **Twinsen:** "Zoe, have you seen my driving gloves? I need them to drive a lap." **Zoe:** "You probably left them in your car again,
 under the carport. And if they're not in there, then they've been stolen! I warned you that would happen." Asked again: **Zoe:** "Tell
 me, Twinsen, have you found your gloves yet?" **Twinsen:** "Not yet. But I'll find whoever took them."
@@ -88,7 +92,9 @@ me, Twinsen, have you found your gloves yet?" **Twinsen:** "Not yet. But I'll fi
 At the carport, once told: **Twinsen:** "My car's ready to go. Now, where are my driving gloves?" -- gone. From then on (Zoe's word,
 the empty car or Tim's) he asks everyone "Have you seen a thief with a pair of driving gloves?", and they answer of the thief. Before
 that, his opening lines are "Hi, do you know where the Weather Wizard is?", then "Hi, do you know where I can find Raph?", and once
-told, "Hi, do you know where I can find some racing gloves?".
+told, "Hi, do you know where I can find some racing gloves?". In the game's own scenes his plain "Hello Mr. Paul." or "Hello Mrs.
+Brune." becomes the Wizard, Raph, beat-Raph, lighthouse or bed goal of the moment; while the gloves are missing he says hello there and
+then asks about the thief.
 
 **2. The Weather Wizard's tent.** Twinsen goes out of the house. Zoe comes out after him:
 
@@ -854,17 +860,36 @@ Twinsen is back by the steps; the crowd: "Ha! Nobody beats Bruno. Better luck ne
 Bruno! Wait till Golum hears about this..."; Bruno at the steps: "Bruno win. Rabbit go see boss." or "Bruno... see... stars. Rabbit hit
 hard." The ring stays until the bout's fought; afterwards the Casino is itself again.
 
-Back up to Golum. Lost: "Not bad! Come back and try again sometime -- Bruno could always use an opponent like you." (Again for another
-100.) Won: "Well, well. Nobody beats Bruno. Double your money, as promised. And a deal's a deal: there's a hidden elevator behind the
-prison, guarded by a killer blue robot." (200 zlitos.) Talked to after: the elevator, and the black car's driver who emptied one of his
-machines.
+**The bookmaker** (optional; a way to make money). South of the ring, facing it, stands the jackpot room's old host, taking bets on
+the bout. With the bout paid for: "You're the rabbit who's fighting Bruno? Ha! Fancy a little something on it? Bruno pays evens.
+You... three to one." -- "Who's your money on?": "On me!" / "On Bruno" / "No bet" (Esc), then "How much?": 50, 100, 250, 500 or 1,000
+zlitos, or "Never mind" (Esc). The odds move with every bout Twinsen loses (counted as Golum tells him so): on Twinsen three, four,
+five, seven, then ten to one; on Bruno evens, one to two, three, four, then five -- each offer says them ("Back for more, rabbit? After
+last time, Bruno's down to one to two. You're four to one now." ... "Nobody bets on you any more, rabbit. Ten to one on you. Bruno? One
+to five -- hardly worth the bother."), and a bet is paid at the odds it was taken at. Not enough
+zlitos: "You haven't got that many zlitos, friend. A smaller bet, maybe?" With a bet down: "Your bet's down. Now get up those steps,
+rabbit -- the crowd's waiting." After the bout, talk to him (in the ring's Casino or the Casino after it): a winning bet, "A winning
+ticket! Here you are, every zlito of it. Pleasure doing business." (paid); a losing one, "Bad luck, rabbit. The house keeps your stake
+-- it always does, in the end." Betting on Bruno and losing the bout on purpose pays every time Golum's 100 zlitos are paid for
+another bout, less each time; betting on himself pays more the more he's lost first. With no bout on: "No bout on just now. When the boss upstairs puts his kangaroo in the ring, I take the bets."; after the
+bout's won: "The rabbit who beat Bruno! You cost half this room a fortune. Nobody will bet against you now."
+
+Back up to Golum: coming in, Twinsen walks up the corridor on his own (the bars down) until Golum is on screen, hears him out, and is
+his own again. Lost: "Not bad! Come back and try again sometime -- Bruno could always use an opponent like you." (Again for another
+100.) Won: "Well, well. Nobody beats Bruno. Double your money, as promised. And a deal's a deal: the way into the bowling alley is a
+hidden elevator, guarded by a killer blue robot. Find the robot, and you've found the elevator." (200 zlitos.) Talked to after: find
+the robot, and the black car's driver who emptied one of his machines.
+
+Twinsen asks around: "Hi, do you know where I can find the killer blue robot?" Each person answers first, the same answer each time:
+most that it's kept behind the prison so nobody escapes ("Behind the prison, last I heard. The Emperor's idea: anyone who escapes runs
+straight into it."), a few that they've no idea.
 
 **6. The hidden elevator.** The square platform by the prison's way out, its blue robot on guard (it never attacks): Action in the
 square's middle takes Twinsen down -- only once Golum has told of it.
 
 **7. The fixer.** In the bowling alley, at the empty poker table: "A place in the race? Sure, I can get you on the grid -- all you have
-to do is beat me at poker. Texas hold'em, head to head, winner takes all. The buy-in is 1,000 zlitos. If that's too much, try one of the
-other tables and come back to me. I'll be here." Heads-up, his 1,000 against Twinsen's: lost, "Better luck next time, kid. The grid's
+to do is beat me at poker. Texas hold'em, head to head, winner takes all. The buy-in is 500 zlitos. If that's too much, try one of the
+other tables and come back to me. I'll be here." Heads-up, his 500 against Twinsen's: lost, "Better luck next time, kid. The grid's
 still full -- and my offer still stands."; won, "Your name's on the grid. Good luck in the race. That black car bribed me in old Sup
 coins -- I should have known better." On the list: qualifying, the night in the stewards' garage, the coil (as before).
 

@@ -227,21 +227,24 @@ internal static partial class RaceTrackStory
                 }}";
 
     // ... and after the race won, once the seller has told (ApplyCelebration's after-race controller): Zoe, Twinsen, Lyra, the next chapter
-    // -- back to scene 95's start, the taxi waiting at the dock (LavaLakeBeats: its driver flies Twinsen to the Francos' start, scene 257,
-    // past what a change_cube can name, by a door round him); or, with no scene 257 in the folder when this is built (the Island of the
-    // Francos built after the lava lake, or not at all), to the Francos' dock where the game's own taxi from Celebration lands (scene 109)
-    internal static string LavaWon(int lava, SceneStore store) => $@"message_zoe({lava + (int)LavaLine.ZoeGlasses});
+    // -- back to scene 95's start, the taxi waiting at the dock (LavaLakeBeats: its driver sends Twinsen to the giant taxi, whose lift-off
+    // opens a door into the Francos' start, scene 257, past what a change_cube can name); or, with the Francos neither in the folder nor to
+    // come in this build (`francos`: ApplyCelebration), to the Francos' dock where the game's own taxi from Celebration lands (scene 109).
+    // (Till 2026-12-11 the folder alone decided, and a whole build makes the lava lake before the Francos: every release sent the winner
+    // straight to scene 109 -- the user, "We need to have the same Taxi that takes Twinsen from Otringal to Celebration island take him
+    // from Celebration island to the island of the franco's after the race")
+    internal static string LavaWon(int lava, bool francos) => $@"message_zoe({lava + (int)LavaLine.ZoeGlasses});
             message_obj(0, {lava + (int)LavaLine.TwinsenDream});
             message({lava + (int)LavaLine.LyraShip});
             if ({LavaChapter} == chapter())
             {{
                 inc_chapter();
             }}
-            change_cube({(store.SceneExists(FrancosStart) ? CelebrationScene : FrancosDock)});";
+            change_cube({(francos ? CelebrationScene : FrancosDock)});";
 
     // Scene 95's beats (after ApplyCelebration has saved the seller): Lyra's word and the radio, and the four statuettes. `lava`: the first
     // of LavaLines' ids. `travels`: the build's doors put in once every track is built (null: the ship's door put in now).
-    internal static List<string> LavaLakeBeats(string gameDirectory, RaceTrackReport? report, int lava, List<PendingTravel>? travels = null)
+    internal static List<string> LavaLakeBeats(string gameDirectory, RaceTrackReport? report, int lava, List<PendingTravel>? travels = null, bool francos = false)
     {
         var log = new List<string>();
         var store = new SceneStore(SceneGame.Lba2, gameDirectory);
@@ -274,8 +277,8 @@ internal static partial class RaceTrackStory
         // switches on a door into the Francos' start (scene 257: a change_cube names a scene up to 255 only) round the end of its flight
         // away (RaceTrackStory.GiantTaxi, 2026-12-03). (Till 2026-11-19 a ship: a door round the scene's start, switched on as chapter 7
         // began; till 2026-12-03 the driver flew him on foot -- the taxi's flight, then the door round him -- the car left behind.)
-        if (store.SceneExists(FrancosStart)) TaxiStand(gameDirectory, store, report, lava, travels, log);
-        else log.Add($"the taxi to the Francos: no scene {FrancosStart} yet (the Island of the Francos isn't built before the lava lake): the won race takes Twinsen to the Francos' dock, scene {FrancosDock}");
+        if (francos || store.SceneExists(FrancosStart)) TaxiStand(gameDirectory, store, report, lava, travels, log);
+        else log.Add($"the taxi to the Francos: no scene {FrancosStart}, and the Island of the Francos isn't in this build: the won race takes Twinsen to the Francos' dock, scene {FrancosDock}");
         // the statuettes: all four there at once, found in any order -- on the temple's book, in the lava's middle, over two of the lap's jumps
         // (RaceTrackStory.CelebrationStatuettes; till 2026-11-27 four on the ground by the lap, one seen at a time)
         CelebrationStatuettes(gameDirectory, store, report, lava, before, log);

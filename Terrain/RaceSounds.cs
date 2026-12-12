@@ -56,7 +56,9 @@ internal static class RaceSounds
             if (slash < 0) { list.Add(("", Path.GetFileNameWithoutExtension(rel), res)); continue; }
             // (the count-down's words, sounds\countdown: the race's own as a root sound is -- COUNT_<voice>_<language>_<3|2|1|GO>.WAV,
             // RACEMOD.CPP count_voice=)
-            if (rel[..slash].Equals("countdown", StringComparison.OrdinalIgnoreCase)) { list.Add(("", Path.GetFileNameWithoutExtension(rel[(slash + 1)..]), res)); continue; }
+            // (and the boxing crowd's shouts, sounds\crowd: CROWD_<language>_<its number, from 1>.WAV -- RACEMOD.CPP BoxShout, s_boxShouts' order)
+            if (rel[..slash].Equals("countdown", StringComparison.OrdinalIgnoreCase) || rel[..slash].Equals("crowd", StringComparison.OrdinalIgnoreCase))
+            { list.Add(("", Path.GetFileNameWithoutExtension(rel[(slash + 1)..]), res)); continue; }
             var kind = rel[..slash].ToLowerInvariant() switch { "pickup" => "PICKUP", "onuse" => "USE", _ => null };
             if (kind is null) continue;
             list.Add((kind, Path.GetFileNameWithoutExtension(rel[(slash + 1)..]), res));
@@ -78,6 +80,9 @@ internal static class RaceSounds
         // (the boxing ring's bell, made here -- RACEMOD.CPP BoxFrame rings it as each round starts and ends)
         WriteWav(Path.Combine(folder, BellFile), Bell());
         log.Add($"The boxing ring's bell: {BellFile}, made");
+        // (and its crowd's roar -- RACEMOD.CPP BoxCheer, at a knock-down and the bout's end)
+        WriteWav(Path.Combine(folder, CheerFile), Cheer());
+        log.Add($"The boxing crowd's cheer: {CheerFile}, made");
         if (carried.Count == 0) return log;
         var made = new List<string>();
         foreach (var (kind, name, res) in carried)
@@ -202,6 +207,90 @@ internal static class RaceSounds
         var gain = Math.Min(Loud / Math.Max(rms, 1e-9), Peak / Math.Max(peak, 1e-9));
         var mono = new byte[n * 2];
         for (var i = 0; i < n; i++) BinaryPrimitives.WriteInt16LittleEndian(mono.AsSpan(i * 2), (short)Math.Clamp(Math.Round(v[i] * gain * 32767), -32767, 32767));
+        return mono;
+    }
+
+    // The boxing crowd's cheer (the user, 2026-12-11: "Let's also add in some lines from the crowd during the boxing, shouting out various
+    // things and cheering"): a crowd on its feet, 2.4 seconds -- forty voices, each a voice's buzz (its harmonics to 5 kHz) shaped by an
+    // open vowel's formants ("yeah", "hey", "oh", "ah"), at its own pitch, rising as it shouts and falling away, starting in the first half
+    // second; under them the room's roar, noise through a band round 1 kHz; as loud as the race's sounds
+    public const string CheerFile = "BOXCHEER.WAV";
+    public static byte[] Cheer()
+    {
+        const double Seconds = 2.4;
+        var n = (int)(Rate * Seconds);
+        var v = new double[n];
+        var rnd = new Random(1211);
+        // (the vowels: their first three formants, Hz)
+        (double F1, double F2, double F3)[] vowels = { (750, 1300, 2500), (550, 1850, 2550), (500, 900, 2400), (800, 1200, 2600) };
+        static double Envelope(double t, double start, double length)
+        {
+            var u = t - start;
+            if (u < 0 || u > length) return 0;
+            return Math.Min(1, u / 0.07) * Math.Min(1, (length - u) / 0.35);
+        }
+        for (var voice = 0; voice < 40; voice++)
+        {
+            var (f1, f2, f3) = vowels[rnd.Next(vowels.Length)];
+            var pitch = 130 + rnd.NextDouble() * 220;          // (men's and women's voices, shouting high)
+            var start = rnd.NextDouble() * 0.5;
+            var length = 1.1 + rnd.NextDouble() * 1.0;
+            var level = 0.5 + rnd.NextDouble() * 0.5;
+            var vibrato = 4 + rnd.NextDouble() * 3;
+            var phase = new double[40];
+            for (var k = 0; k < phase.Length; k++) phase[k] = rnd.NextDouble() * Math.PI * 2;
+            var first = Math.Max(0, (int)(start * Rate));
+            var last = Math.Min(n, (int)((start + length) * Rate));
+            var angle = 0.0;
+            for (var i = first; i < last; i++)
+            {
+                var t = i / (double)Rate;
+                var u = (t - start) / length;
+                // (the shout's pitch: up a fifth by a third of the way, then down past where it started)
+                var f0 = pitch * (u < 0.3 ? 1 + 0.5 * u / 0.3 : 1.5 - 0.7 * (u - 0.3) / 0.7) * (1 + 0.015 * Math.Sin(2 * Math.PI * vibrato * t));
+                angle += 2 * Math.PI * f0 / Rate;
+                double sample = 0;
+                for (var k = 1; k * f0 < 5000 && k <= phase.Length; k++)
+                {
+                    var f = k * f0;
+                    var shape = 1 / (1 + Math.Pow((f - f1) / 90, 2)) + 0.6 / (1 + Math.Pow((f - f2) / 110, 2)) + 0.3 / (1 + Math.Pow((f - f3) / 160, 2));
+                    sample += shape / k * Math.Sin(k * angle + phase[k - 1]);
+                }
+                v[i] += level * Envelope(t, start, length) * sample;
+            }
+        }
+        // (the roar: white noise through a band-pass biquad round 1 kHz, Q 0.7, swelling with the voices)
+        {
+            double w0 = 2 * Math.PI * 1000 / Rate, alpha = Math.Sin(w0) / (2 * 0.7), a0 = 1 + alpha;
+            double b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.Cos(w0) / a0, a2 = (1 - alpha) / a0;
+            double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+            for (var i = 0; i < n; i++)
+            {
+                var t = i / (double)Rate;
+                var x = rnd.NextDouble() * 2 - 1;
+                var y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1; x1 = x; y2 = y1; y1 = y;
+                v[i] += 2.2 * y * Math.Min(1, t / 0.25) * Math.Min(1, (Seconds - t) / 0.9);
+            }
+        }
+        // (as loud as the race's sounds: the loudest 100 ms at Loud, the peak no more than Peak)
+        var window = Rate / 10;
+        var loudest = 0.0;
+        for (var i = 0; i + window <= n; i += window / 2)
+        {
+            var e = 0.0;
+            for (var j = i; j < i + window; j++) e += v[j] * v[j];
+            loudest = Math.Max(loudest, Math.Sqrt(e / window));
+        }
+        var peak = v.Max(Math.Abs);
+        var gain = Math.Min(Loud / Math.Max(loudest, 1e-9), Peak / Math.Max(peak, 1e-9));
+        var mono = new byte[n * 2];
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (double)Rate;
+            var fade = Math.Min(1, (Seconds - t) / 0.01);
+            BinaryPrimitives.WriteInt16LittleEndian(mono.AsSpan(i * 2), (short)Math.Clamp(Math.Round(v[i] * gain * fade * 32767), -32767, 32767));
+        }
         return mono;
     }
 

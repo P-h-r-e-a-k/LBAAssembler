@@ -45,5 +45,9 @@ internal static class SweepMiscBodies
         yield return ("cover", () => RaceTrackStory.CoverBody());
         // the hair dryer salesman as he stands (his own entity's body 0)
         yield return ("salesman", () => HairDryerSalesman.Modelled(prop));
+        // Citadel Cycles' coffee bar and the cup of coffee served on it (entity 17's bodies 225 and 229)
+        foreach (var (generic, _, build) in Citadel.CitadelProps.CycleShopBodies())
+            if (generic is Citadel.CitadelProps.CafeBar or Citadel.CitadelProps.CoffeeCup)
+                yield return (generic == Citadel.CitadelProps.CafeBar ? "cafebar" : "coffeecup", () => build(prop));
     }
 }

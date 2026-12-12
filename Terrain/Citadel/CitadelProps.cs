@@ -293,7 +293,8 @@ internal static partial class CitadelProps
     // the velodrome's. A new entity at the entity table's end, like entity 17 -- or the one this build gave the feature already, known by its
     // first body's bytes -- its bodies under the feature's own numbers, each with its box if it has one. Its number (-1: not made) and a line
     // for the build's log. The feature's actors take that entity (SceneActorModel.Entity).
-    public static (int Entity, string Log) InstallOwn(string gameDirectory, string what, IEnumerable<(int Generic, string Name, Func<byte[], Body> Build, short[]? Box)> bodies)
+    // (`lookOnly`: the entity this build gave the feature, if it has one -- nothing made: -1 without)
+    public static (int Entity, string Log) InstallOwn(string gameDirectory, string what, IEnumerable<(int Generic, string Name, Func<byte[], Body> Build, short[]? Box)> bodies, bool lookOnly = false)
     {
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
@@ -314,6 +315,7 @@ internal static partial class CitadelProps
         foreach (var e in entities.Where(e => e.Id > Prop))
             if (e.Bodies.FirstOrDefault(b => b.Generic == built[0].Generic) is { } first && Same(first.Body, built[0].Bytes)) { entity = e.Id; break; }
         var made = entity < 0;
+        if (lookOnly) return (entity, made ? $"{what}: not in this build" : $"{what}: entity {entity}");
         if (made) (table, entity) = RaceTrackCharacterCars.WithEntityLike(table, Prop);
         var have = Lba2EntityTable.Parse(table).Entities.First(e => e.Id == entity).Bodies.GroupBy(b => b.Generic).ToDictionary(g => g.Key, g => g.First().Body);
         var bodyFile = File.ReadAllBytes(bodyPath);

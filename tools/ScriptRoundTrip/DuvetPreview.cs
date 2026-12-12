@@ -1,0 +1,358 @@
+using System.Buffers.Binary;
+using System.Numerics;
+using LBAAssembler;
+using LBAAssembler.Terrain;
+using LBAAssembler.Terrain.Citadel;
+using LbaBodyStudio;
+
+namespace ScriptRoundTrip;
+
+// duvetpreview <game folder> <out folder> [measure]: Twinsen in his bed's animations (entity 0's Asleep, SitUp, GetUp: ANIM.HQR 33-35, and
+// HouseDuvet's reversed ones) posed at the bed's spot with the duvet over him (HouseDuvet's body, its flap turned by the fold= the
+// animation's time stands for), drawn as the game's iso camera draws them -- each keyframe its own picture <out>/<anim>_<frame>.png.
+// `measure`: only the posed body's extent, each keyframe's, from his place; `install` <folder> install: HouseDuvet's install, its keys. The duvet trial, the user 2026-12-11: "let's do Twinsen in
+// bed under the duvet, and Twinsen getting out of bed, and Twinsen getting into bed under the duvet, we'll evaluate how it looks".
+// For the duvet's modelling (2026-12-12): `fit` prints HouseDuvet.Over laid over him anew; `check` the body's size, how far over him its
+// top lies and the polygons whose facing the engine would take wrongly; `hangs` what of his half, thrown back, shows past the west half.
+// The pictures' options: fold=<0..1> the flap's turn whatever the keyframe, scale=<n>, beta=<turn> (another side), only=<anim>_<frame>
+// (several), tag=<added to the file's name>, alone (no Twinsen), after (the duvet over him wherever they meet, as the software
+// renderer draws it while it covers him).
+internal static class DuvetPreview
+{
+    public static int Run(string[] args)
+    {
+        var game = args[1];
+        // (`install`: HouseDuvet's install into the folder -- a scratch copy -- its log and the race file's keys)
+        if (args.Skip(2).Contains("install"))
+        {
+            foreach (var line in HouseDuvet.Install(game)) Console.WriteLine(line);
+            Console.Write(HouseDuvet.Keys(game));
+            return 0;
+        }
+        Directory.CreateDirectory(args[2]);
+        var measure = args.Skip(3).Contains("measure") || args.Skip(3).Contains("profile");
+        var bodies = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
+        var anims = HqrArchive.Open(Path.Combine(game, "ANIM.HQR"));
+        var him = bodies.Read(0);
+        var palette = BallroomPeoplePreview.Palette(game);
+        var header = Body.Read(bodies.Read(30), 2, allowStatic: true).Header;
+        var duvet = HouseDuvet.Build(header).Write();
+        var sets = new List<(string Name, byte[] Anim)>
+        {
+            ("asleep", anims.Read(33)), ("situp", anims.Read(34)), ("getup", anims.Read(35)),
+            ("sitdown", HouseDuvet.Reversed(anims.Read(35))), ("liedown", HouseDuvet.Reversed(anims.Read(34), HouseDuvet.SitUpKept)),
+        };
+        if (args.Skip(3).Contains("bones"))
+        {
+            var parts = LBAAssembler.Terrain.Palace.PalaceTorturers.Parts.Read(him);
+            for (var i = 0; i < 16; i++) { try { var q = LBAAssembler.Terrain.Palace.PalaceTorturers.Parts.Read(bodies.Read(i)); Console.WriteLine($"BODY.HQR {i}: {q.Bones.Count} bones, {q.Points.Count} points, height {q.World().Max(v => v.Y):0}"); } catch (Exception e) { Console.WriteLine($"BODY.HQR {i}: {e.Message}"); } }
+            Console.WriteLine($"body 0: {parts.Bones.Count} bones, parents {string.Join(",", parts.Bones.Select(b => b.Parent))}");
+            foreach (var (name, anim) in sets.Take(3))
+            {
+                int bn = BinaryPrimitives.ReadUInt16LittleEndian(anim.AsSpan(2));
+                Console.WriteLine($"{name} frame 0: " + string.Join(" ", Enumerable.Range(0, bn).Select(b => { var r = 16 + b * 8; return $"[{b}:{BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(r))} {BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(r + 2))},{BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(r + 4))},{BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(r + 6))}]"; })));
+            }
+            return 0;
+        }
+        // (`fit`: his half's top's heights laid over him; `check`: how far over him the duvet's top lies)
+        if (args.Skip(3).Contains("fit") || args.Skip(3).Contains("check") || args.Skip(3).Contains("hangs"))
+        {
+            var lying = new List<Vector3>();
+            foreach (var (name, anim, f) in new[] { ("asleep", sets[0].Anim, 0), ("asleep", sets[0].Anim, 1), ("asleep", sets[0].Anim, 2), ("asleep", sets[0].Anim, 3), ("asleep", sets[0].Anim, 4), ("situp", sets[1].Anim, 0), ("liedown", sets[4].Anim, HouseDuvet.SitUpKept - 1) })
+                lying.AddRange(Samples(Posed(him, anim, f, new Vector3(HouseDuvet.Bed.X - HouseDuvet.Place.X, HouseDuvet.Bed.Y - HouseDuvet.Place.Y, HouseDuvet.Bed.Z - HouseDuvet.Place.Z))));
+            // (`hangs`: thrown back, the polygons of his half turned to the camera that hang where the west half doesn't hide them)
+            if (args.Skip(3).Contains("hangs"))
+            {
+                var back = Posed(duvet, Fold((short)HouseDuvet.FoldAngle), 0, Vector3.Zero);
+                var cam = new Vector3(1, 0.8f, 1);
+                foreach (var f in back.Body.Faces)
+                {
+                    var p = f.Points.Select(k => back.World[k]).ToArray();
+                    if (Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), cam) * Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p), cam) <= 0) Console.WriteLine("   (a polygon whose first three points turn the other way: " + string.Join(" ", p.Select(v => $"({v.X:0},{v.Y:0},{v.Z:0})")) + ")");
+                    // (seen past the west half: looked at along the camera's line, a point of it shows under the foot's roll's lower
+                    // edge -- at z 520, ShortDrape under the mattress's top -- or under the fold's roll at the hinge's east)
+                    if (Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p), cam) <= 0 || f.Points.All(k => k < back.Body.Bones[1].Start)) continue;
+                    if (!p.Any(v => v.Y + 0.8f * (520 - v.Z) < -70 || v.Y + 0.8f * (165 - v.X) < 0)) continue;
+                    Console.WriteLine(string.Join(" ", p.Select(v => $"({v.X:0},{v.Y:0},{v.Z:0})")));
+                }
+                return 0;
+            }
+            // (a polygon whose first three points face the camera when the whole of it doesn't, or the other way: the engine would draw
+            // one it should leave, or leave a hole -- over him, at each quarter of the turn, thrown back)
+            if (args.Skip(3).Contains("check"))
+                for (var q = 0; q <= 4; q++)
+                {
+                    var turned = Posed(duvet, Fold((short)(HouseDuvet.FoldAngle * q / 4)), 0, Vector3.Zero);
+                    var cam = new Vector3(1, 0.8f, 1);
+                    var wrong = turned.Body.Faces.Select(f => f.Points.Select(k => turned.World[k]).ToArray())
+                        .Where(p => Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), cam) * Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p), cam) < 0).ToList();
+                    Console.WriteLine($"turned {q}/4: {wrong.Count} polygons whose first three points face the other way than the whole" + string.Concat(wrong.Take(4).Select(p => "\n   " + string.Join(" ", p.Select(v => $"({v.X:0},{v.Y:0},{v.Z:0})")))));
+                }
+            if (args.Skip(3).Contains("fit")) Fit(lying, header);
+            else
+            {
+                Check(lying, Posed(duvet, Fold(0), 0, Vector3.Zero));
+                // (and were it still over him as he stirs before sitting up -- sitting up's keyframes 1 to 6, his arm stretched: not fitted)
+                Console.WriteLine("stirring (sitting up's keyframes 1-6), if the duvet were still over him:");
+                Check(Enumerable.Range(1, 6).SelectMany(f => Samples(Posed(him, sets[1].Anim, f, new Vector3(HouseDuvet.Bed.X - HouseDuvet.Place.X, HouseDuvet.Bed.Y - HouseDuvet.Place.Y, HouseDuvet.Bed.Z - HouseDuvet.Place.Z)))).ToList(), Posed(duvet, Fold(0), 0, Vector3.Zero), brief: true);
+            }
+            return 0;
+        }
+        // (fold=<0..1>: the flap's turn whatever the keyframe; scale=<pixels a cell>; beta=<turn>: seen from another side; only=<anim>_<frame>)
+        float? foldArg = args.Skip(3).Where(a => a.StartsWith("fold=")).Select(a => (float?)float.Parse(a[5..], System.Globalization.CultureInfo.InvariantCulture)).FirstOrDefault();
+        var zoom = args.Skip(3).Where(a => a.StartsWith("scale=")).Select(a => float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(3).First();
+        var beta = args.Skip(3).Where(a => a.StartsWith("beta=")).Select(a => int.Parse(a[5..])).DefaultIfEmpty(0).First();
+        var only = args.Skip(3).Where(a => a.StartsWith("only=")).Select(a => a[5..]).ToHashSet();
+        var tag = args.Skip(3).Where(a => a.StartsWith("tag=")).Select(a => a[4..]).FirstOrDefault() ?? "";
+        var alone = args.Skip(3).Contains("alone");
+        var after = args.Skip(3).Contains("after");
+        foreach (var (name, anim) in sets)
+        {
+            int frames = BinaryPrimitives.ReadUInt16LittleEndian(anim), bones = BinaryPrimitives.ReadUInt16LittleEndian(anim.AsSpan(2));
+            var size = 8 + bones * 8;
+            // (an animation played backwards starts where its original ended: the steps carry him back to the bed)
+            var step = -Enumerable.Range(0, frames).Aggregate(Vector3.Zero, (s, f) => s + new Vector3(BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(8 + f * size + 2)), BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(8 + f * size + 4)), BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(8 + f * size + 6))));
+            if (!name.EndsWith("down")) step = Vector3.Zero;
+            for (var f = 0; f < frames; f++)
+            {
+                var at = 8 + f * size;
+                // (the root's step into this keyframe: the actor carried by it, turned by his heading -- here 0)
+                step += new Vector3(BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(at + 2)), BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(at + 4)), BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(at + 6)));
+                var place = new Vector3(HouseDuvet.Bed.X, HouseDuvet.Bed.Y, HouseDuvet.Bed.Z) + step;
+                var his = Posed(him, anim, f, place);
+                var w = his.World;
+                Console.WriteLine($"{name} {f}: t {BinaryPrimitives.ReadUInt16LittleEndian(anim.AsSpan(at))} step ({step.X:0},{step.Y:0},{step.Z:0}) x {w.Min(v => v.X):0}..{w.Max(v => v.X):0} y {w.Min(v => v.Y):0}..{w.Max(v => v.Y):0} z {w.Min(v => v.Z):0}..{w.Max(v => v.Z):0}");
+                if (args.Skip(3).Contains("profile") && name is "asleep" or "liedown" && (name == "asleep" || f == frames - 1))
+                    for (var z0 = 1200; z0 < 2800; z0 += 100)
+                    {
+                        var sl = w.Where(v => v.Z >= z0 && v.Z < z0 + 100).ToList();
+                        if (sl.Count > 0) Console.WriteLine($"   z {z0}: x {sl.Min(v => v.X):0}..{sl.Max(v => v.X):0} y {sl.Min(v => v.Y):0}..{sl.Max(v => v.Y):0}");
+                    }
+                if (measure) continue;
+                if (only.Count > 0 && !only.Contains($"{name}_{f}")) continue;
+                // (the duvet over him as it would be at this keyframe: thrown back from the moment he sits up, laid over him once he lies)
+                var open = name switch { "asleep" => 0f, "situp" => f == 0 ? 0.5f : 1f, "liedown" => f == frames - 1 ? 0f : 1f, _ => 1f };
+                var laid = Posed(duvet, Fold((short)MathF.Round(HouseDuvet.FoldAngle * (foldArg ?? open))), 0, new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z));
+                // (drawn about the duvet's place, so another beta turns the bed where it stands)
+                var about = new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z);
+                his = (his.Body, his.World.Select(v => v - about).ToArray());
+                laid = (laid.Body, laid.World.Select(v => v - about).ToArray());
+                // (`after`: as the software renderer draws them while the duvet isn't thrown all the way back -- the duvet after him, over
+                // him wherever the two meet on the screen (RACEMOD.CPP cover=): he is moved away along the camera's line, behind all of it)
+                if (after && (foldArg ?? open) < 1) his = (his.Body, his.World.Select(v => v - new Vector3(1, 0.8f, 1) * 4000).ToArray());
+                var all = alone ? Merge(laid) : Merge(his, laid);
+                HotelPreview.Draw(all, palette, Path.Combine(args[2], $"{name}_{f}{tag}.png"), zoom * 24f / 512, new[] { beta });
+            }
+        }
+        return 0;
+    }
+
+    // a body posed by an animation's keyframe as the engine poses it (CitadelHoverboard.Pose), moved to `at`
+    private static (Body Body, Vector3[] World) Posed(byte[] bytes, byte[] anim, int frame, Vector3 at)
+    {
+        var parts = LBAAssembler.Terrain.Palace.PalaceTorturers.Parts.Read(bytes);
+        var posed = CitadelHoverboard.Pose(parts, parts.World(), anim, frame);
+        return (Body.Read(bytes, 2), posed.Select(v => v + at).ToArray());
+    }
+    // the duvet's one keyframe: his half (bone 1) turned `alpha` about HouseDuvet.FoldAxis, as RACEMOD.CPP fold= turns it
+    private static byte[] Fold(short alpha)
+    {
+        var a = new byte[8 + 8 + 2 * 8];
+        BinaryPrimitives.WriteUInt16LittleEndian(a, 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(2), 2);
+        BinaryPrimitives.WriteInt16LittleEndian(a.AsSpan(8 + 8 + 8 + 2 + 2 * HouseDuvet.FoldAxis), alpha);
+        return a;
+    }
+    // posed bodies as one still body (as BallroomPeoplePreview.Merge)
+    private static Body Merge(params (Body Body, Vector3[] World)[] parts)
+    {
+        var m = new Body { Game = 2, Lit = true };
+        var scales = new List<float>();
+        foreach (var (b, world) in parts)
+        {
+            var first = m.Vertices.Count;
+            m.Vertices.AddRange(world);
+            m.Faces.AddRange(b.Faces.Select(f => f with { Points = f.Points.Select(i => i + first).ToArray(), PointNormals = null, Texture = null }));
+            m.Spheres.AddRange(b.Spheres.Select(x => x with { Point = x.Point + first }));
+            m.Lines.AddRange(b.Lines.Select(x => x with { A = x.A + first, B = x.B + first }));
+            scales.AddRange(b.LightScale ?? Enumerable.Repeat(1f, b.Vertices.Count).ToArray());
+        }
+        m.LightScale = scales.ToArray();
+        m.Bones.Add(new Bone(0, m.Vertices.Count, 0, -1, new byte[38]));
+        return m;
+    }
+    // Points all over a posed body: its polygons' corners and points across each (a sixth of a side apart), its spheres' tops
+    private static List<Vector3> Samples((Body Body, Vector3[] World) posed)
+    {
+        var at = new List<Vector3>();
+        foreach (var f in posed.Body.Faces)
+            for (var t = 1; t + 1 < f.Points.Length; t++)
+            {
+                Vector3 a = posed.World[f.Points[0]], b = posed.World[f.Points[t]], c = posed.World[f.Points[t + 1]];
+                const int n = 6;
+                for (var i = 0; i <= n; i++)
+                    for (var j = 0; i + j <= n; j++)
+                        at.Add(a + (b - a) * i / n + (c - a) * j / n);
+            }
+        foreach (var s in posed.Body.Spheres)
+            for (var k = 0; k < 9; k++)
+                at.Add(posed.World[s.Point] + (k == 0 ? new Vector3(0, s.Radius, 0) : new Vector3(MathF.Cos(k * MathF.Tau / 8), 1, MathF.Sin(k * MathF.Tau / 8)) * s.Radius * 0.707f));
+        return at;
+    }
+    // a triangle's height at (x, z), if it is over or under it
+    private static float? HeightAt(Vector3 a, Vector3 b, Vector3 c, float x, float z, out (float A, float B, float C) w)
+    {
+        w = default;
+        var d = (b.Z - c.Z) * (a.X - c.X) + (c.X - b.X) * (a.Z - c.Z);
+        if (MathF.Abs(d) < 1e-4f) return null;
+        var wa = ((b.Z - c.Z) * (x - c.X) + (c.X - b.X) * (z - c.Z)) / d;
+        var wb = ((c.Z - a.Z) * (x - c.X) + (a.X - c.X) * (z - c.Z)) / d;
+        var wc = 1 - wa - wb;
+        if (wa < -1e-3f || wb < -1e-3f || wc < -1e-3f) return null;
+        w = (wa, wb, wc);
+        return wa * a.Y + wb * b.Y + wc * c.Y;
+    }
+    // `fit`: HouseDuvet.Over made anew. The duvet is built with each of the table's numbers changed in turn, to learn which of its
+    // points each one moves and by how much; then every point of him lying (asleep, stirring, lain down) under a polygon of his half's
+    // top -- under either way a square is cut in two -- holds that polygon HouseDuvet.OverMargin over it. From high over all of him the
+    // numbers are let down a little at a time, as far as what they hold up lets them, none more than a slope's worth under the ones
+    // beside it; then smoothed -- each drawn toward those beside it -- and raised again wherever that let the top down onto him, a few
+    // times over: a soft shape over him, not his own. The hinge's line stays where the west half's top is. Printed as the table's rows.
+    private static void Fit(List<Vector3> lying, byte[] header)
+    {
+        float[] xs = HouseDuvet.HisX, zs = HouseDuvet.RowZ;
+        const float High = 400;
+        float[][] Table(float v) => zs.Select(_ => xs.Select(_ => v).ToArray()).ToArray();
+        (Body Body, Vector3[] World) Laid(float[][] t) => Posed(HouseDuvet.Build(header, t).Write(), Fold(0), 0, Vector3.Zero);
+        var high = Laid(Table(High));
+        // (each number's points: how much of its change each takes)
+        var takes = high.World.Select(_ => new List<(int Node, float Share)>()).ToArray();
+        for (var j = 0; j < zs.Length; j++)
+            for (var i = 0; i < xs.Length; i++)
+            {
+                var t = Table(High);
+                t[j][i] += 100;
+                var moved = Laid(t).World;
+                for (var v = 0; v < moved.Length; v++)
+                    if (MathF.Abs(moved[v].Y - high.World[v].Y) > 0.5f) takes[v].Add((j * xs.Length + i, (moved[v].Y - high.World[v].Y) / 100));
+            }
+        var used = takes.SelectMany(t => t.Select(q => q.Node)).ToHashSet();
+        bool Free(int node) => used.Contains(node) && node % xs.Length != 0;
+        var h = Enumerable.Range(0, xs.Length * zs.Length).Select(n => Free(n) ? High : HouseDuvet.Base).ToArray();
+        // (what holds the top up: a point of him under a triangle of it -- the numbers' shares of the top's height there, the rest of it)
+        var holds = new List<((int Node, float Share)[] Of, float Else, float Need)>();
+        var beside = new Dictionary<int, HashSet<int>>();
+        foreach (var f in high.Body.Faces)
+        {
+            var p = f.Points.Select(k => high.World[k]).ToArray();
+            if (LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p).Y <= 0 || f.Points.All(k => takes[k].Count == 0)) continue;
+            var nodes = f.Points.SelectMany(k => takes[k].Select(q => q.Node)).Distinct().ToArray();
+            var tris = p.Length == 4 ? new[] { (0, 1, 2), (0, 2, 3), (1, 2, 3), (1, 3, 0) } : new[] { (0, 1, 2) };
+            float x0 = p.Min(v => v.X), x1 = p.Max(v => v.X), z0 = p.Min(v => v.Z), z1 = p.Max(v => v.Z);
+            foreach (var s in lying)
+            {
+                if (s.X < x0 || s.X > x1 || s.Z < z0 || s.Z > z1) continue;
+                foreach (var (a, b, c) in tris)
+                {
+                    if (HeightAt(p[a], p[b], p[c], s.X, s.Z, out var w) is not { } top) continue;
+                    var of = new[] { (a, w.A), (b, w.B), (c, w.C) }.SelectMany(q => takes[f.Points[q.Item1]].Select(t => (t.Node, Share: t.Share * q.Item2))).GroupBy(q => q.Node).Select(g => (g.Key, g.Sum(q => q.Share))).ToArray();
+                    // (the top there with every number High: less each number's share of it, the rest)
+                    holds.Add((of, top - of.Sum(q => q.Item2) * High, s.Y + HouseDuvet.OverMargin));
+                }
+            }
+        }
+        Console.WriteLine($"// {holds.Count} holds; {used.Count} numbers used; the highest of him {lying.Max(v => v.Y):0}");
+        float Top(((int Node, float Share)[] Of, float Else, float Need) hold) => hold.Else + hold.Of.Sum(q => q.Share * h[q.Node]);
+        (float X, float Z) At(int node) => (xs[node % xs.Length], zs[node / xs.Length]);
+        // (the numbers beside a number: those whose points stand within a tuft's raised square's width or so of its own)
+        foreach (var a in used)
+            beside[a] = used.Where(b => b != a && MathF.Sqrt(Dist2(a, b)) <= Near).ToHashSet();
+        float Dist2(int a, int b) => (At(a).X - At(b).X) * (At(a).X - At(b).X) + (At(a).Z - At(b).Z) * (At(a).Z - At(b).Z);
+        var mine = holds.SelectMany(hold => hold.Of.Select(q => (q.Node, q.Share, hold))).ToLookup(q => q.Node);
+        const float Fall = 1.1f;
+        for (var pass = 0; pass < 300; pass++)
+        {
+            var moved = 0f;
+            for (var n = 0; n < h.Length; n++)
+            {
+                if (!Free(n)) continue;
+                var least = HouseDuvet.Base;
+                foreach (var (_, share, hold) in mine[n])
+                    if (share >= 0.02f) least = MathF.Max(least, h[n] + (hold.Need - Top(hold)) / share);
+                if (beside.TryGetValue(n, out var near))
+                    foreach (var o in near)
+                        least = MathF.Max(least, h[o] - Fall * MathF.Sqrt(Dist2(o, n)));
+                var to = MathF.Max(MathF.Min(h[n], least), h[n] - 4);
+                moved += h[n] - to;
+                h[n] = to;
+            }
+            if (moved < 0.5f) break;
+        }
+        void Raise()
+        {
+            for (var pass = 0; pass < 400; pass++)
+            {
+                var worst = 0f;
+                foreach (var hold in holds)
+                {
+                    var gap = Top(hold) - hold.Need;
+                    if (gap >= 0) continue;
+                    var free = hold.Of.Where(q => Free(q.Node)).Sum(q => q.Share);
+                    if (free < 0.05f) continue;
+                    worst = MathF.Max(worst, -gap);
+                    foreach (var q in hold.Of) if (Free(q.Node)) h[q.Node] -= gap * 0.7f / free;
+                }
+                if (worst < 0.2f) break;
+            }
+        }
+        Raise();
+        for (var round = 0; round < SmoothRounds; round++)
+        {
+            var was = h.ToArray();
+            for (var n = 0; n < h.Length; n++)
+                if (Free(n) && beside.TryGetValue(n, out var near))
+                {
+                    // (the east edge's drawn down toward the quilt's own thickness too: a shoulder falling to the bed's edge, not a wall)
+                    var toward = n % xs.Length == xs.Length - 1 ? 0.5f * near.Average(o => was[o]) + 0.5f * HouseDuvet.Base : near.Average(o => was[o]);
+                    h[n] = MathF.Max(HouseDuvet.Base, 0.5f * was[n] + 0.5f * toward);
+                }
+            Raise();
+        }
+        Console.WriteLine($"// the least over him {holds.Min(hold => Top(hold) - hold.Need) + HouseDuvet.OverMargin:0.0}");
+        for (var j = 0; j < zs.Length; j++) Console.WriteLine("        new float[] { " + string.Join(", ", Enumerable.Range(0, xs.Length).Select(i => MathF.Ceiling(h[j * xs.Length + i]).ToString("0"))) + " },");
+    }
+    private const int SmoothRounds = 30;
+    private const float Near = 125;
+    // `check`: every point of him lying under the duvet's top (its polygons facing up, laid over him): how far under, the least; where
+    // any is over it
+    private static void Check(List<Vector3> lying, (Body Body, Vector3[] World) duvet, bool brief = false)
+    {
+        var tris = new List<(Vector3 A, Vector3 B, Vector3 C, int Face)>();
+        for (var k = 0; k < duvet.Body.Faces.Count; k++)
+        {
+            var p = duvet.Body.Faces[k].Points.Select(i => duvet.World[i]).ToArray();
+            if (LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p).Y <= 0) continue;
+            tris.Add((p[0], p[1], p[2], k));
+            if (p.Length == 4) { tris.Add((p[0], p[2], p[3], k)); tris.Add((p[1], p[2], p[3], k)); tris.Add((p[1], p[3], p[0], k)); }
+        }
+        var bones = duvet.Body.Bones;
+        if (!brief) Console.WriteLine($"the duvet: {duvet.Body.Vertices.Count} points ({string.Join(" + ", bones.Select(b => b.Count))} a bone), {duvet.Body.Faces.Count} polygons ({string.Join(" + ", bones.Select(b => duvet.Body.Faces.Count(f => f.Points.All(i => i >= b.Start && i < b.Start + b.Count))))} a bone)");
+        if (!brief) Console.WriteLine($"   x {duvet.World.Min(v => v.X):0}..{duvet.World.Max(v => v.X):0} y {duvet.World.Min(v => v.Y):0}..{duvet.World.Max(v => v.Y):0} z {duvet.World.Min(v => v.Z):0}..{duvet.World.Max(v => v.Z):0} from its place");
+        var gaps = new List<(float Gap, Vector3 At)>();
+        foreach (var v in lying)
+        {
+            // (the top over a point: the highest polygon over it -- a square's two ways of cutting, the lower)
+            var byFace = new Dictionary<int, float>();
+            foreach (var t in tris)
+                if (HeightAt(t.A, t.B, t.C, v.X, v.Z, out _) is { } y) byFace[t.Face] = byFace.TryGetValue(t.Face, out var was) ? MathF.Min(was, y) : y;
+            if (byFace.Count > 0) gaps.Add((byFace.Values.Max() - v.Y, v));
+        }
+        Console.WriteLine($"{gaps.Count} points of him under it (of {lying.Count}); the least gap {gaps.Min(g => g.Gap):0.0}; over it: {gaps.Count(g => g.Gap < 0)}");
+        foreach (var g in gaps.OrderBy(g => g.Gap).Take(8)) Console.WriteLine($"   gap {g.Gap:0.0} at x {g.At.X:0} y {g.At.Y:0} z {g.At.Z:0}");
+        for (var z0 = -500; z0 < 520 && !brief; z0 += 100)
+        {
+            var sl = gaps.Where(g => g.At.Z >= z0 && g.At.Z < z0 + 100).ToList();
+            if (sl.Count > 0) Console.WriteLine($"   z {z0}..{z0 + 100}: least gap {sl.Min(g => g.Gap):0}, him up to {sl.Max(g => g.At.Y):0}");
+        }
+    }
+}

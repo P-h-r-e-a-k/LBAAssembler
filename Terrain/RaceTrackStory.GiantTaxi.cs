@@ -8,8 +8,10 @@ namespace LBAAssembler.Terrain;
 // (the car driven aboard, the fare, departure, the crossing with the car on deck, arrival on the far quay) but a taxi". Its body:
 // Citadel/CitadelProps.GiantTaxi (a flying boat under a balloon, the car deck amidships, ferry-style ramps on both sides). The car ferry's
 // engine carries it (RACEMOD.CPP car_ferry=, its ferry -1: the taxi's own actor, moved by its own track -- FerryHere):
-//   - Otringal's harbour (scene 87): moored at the wooden jetty's west end (the jetty's top 1,398 high, x 6,482-16,902, z 15,355-17,384),
-//     side on, its +x ramp let down onto the jetty's end -- driven straight off the jetty onto its deck. Till chapter 5 is won it waits;
+//   - Otringal's harbour (scene 87): moored where the game's harbour boat stood on its plinth (the user, 2026-12-11: "I want the giant
+//     taxi moved onto the quay where the boat was"; the boat itself gone, RaceTrackIsland's DropDecors) -- afloat beside that quay's west
+//     edge, side on, its +x ramp let down onto the quay -- driven across the quay where the boat stood and onto its deck (until 12-12 it
+//     was moored at the wooden jetty's west end, further south). Till chapter 5 is won it waits;
 //     the Cup's winner told (Q_FEE 4), the harbour taxi's driver sends him to it (no longer flying him on foot, his car left behind), and
 //     his car aboard and still (the engine's aboard variable): the ramps up (the hold), the lift-off told, the taxi up off the water and
 //     away (its track: goto_point_3d, a carrier's glide) -- the fare the Cup's (Q_FEE 5, inc_chapter) -- and on to Celebration Island in
@@ -34,10 +36,18 @@ internal static partial class RaceTrackStory
     private const int TaxiWait = 70, TaxiRampFrames = 45;
     private const int OtringalTaxiScene = 87, CelebrationTaxiScene = 95;   // (and the Francos' start, FrancosStart: 257)
     // its moorings: the actor's place (the keel's middle; the main deck GiantTaxiDeck over it) and facing. At Otringal the deck at the
-    // jetty's top (1,398: the keel a little under the sea, the hull floating as the harbour boat stands), its +x side (beta 0: world +x)
-    // east, the let-down ramp's outer 300 on the jetty's end, the ramps' middle on the jetty's. At Celebration the deck at the road's edge's
-    // height, the hull deep in the sea, its +x side (beta 3072: world +z) south to the road.
-    private static readonly (int X, int Y, int Z, int Beta) OtringalMooring = (4772, -269, 16370, 0), CelebrationMooring = (6200, -1361, 358, 3072);
+    // quay's top, its +x side (beta 0: world +x) east to it, the let-down ramp's outer 300 on the quay. The quay (cube (6,8): island cells
+    // x 411-419, z 522-531, all 1,400 high, the game's boat stood on it on a plinth): its west edge the grid line x 411 (cube-local
+    // 13,824), the cell west of it its wall down to the stone at the sea's level (x 409-410), the sea past that; the car comes onto it from
+    // the harbour path through its south-east corner (cells x 417-419). The hull afloat along the edge, its car deck's middle at the quay's
+    // (z 527: the deck z 525-529, the hull's ends past the quay's corners over the stone and the sea); the ground's blocking on the wall
+    // under the ramp counts for nothing on a car ferry's deck (RACEMOD.CPP RaisedCol: FerryDeckAt). At Celebration the deck at the road's
+    // edge's height, the hull deep in the sea, its +x side (beta 3072: world +z) south to the road.
+    private const int OtringalQuayEdgeX = (411 - 6 * 64) * 512, OtringalQuayTop = 1400, OtringalQuayMiddleZ = (527 - 8 * 64) * 512;
+    private static readonly (int X, int Y, int Z, int Beta) OtringalMooring = (
+        OtringalQuayEdgeX + 300 - Citadel.CitadelProps.GiantTaxiHalfWide - Citadel.CitadelProps.GiantTaxiRamp,
+        OtringalQuayTop - Citadel.CitadelProps.GiantTaxiDeck, OtringalQuayMiddleZ, 0);
+    private static readonly (int X, int Y, int Z, int Beta) CelebrationMooring = (6200, -1361, 358, 3072);
     // At the Francos the deck at the road's height, its +x side (beta 1024: world -z) north to the road, the let-down ramp's outer 300 on
     // its edge. The road there (the race file of the island, track4_raceraised.txt, 2026-12-03): the bend's bottom, its middle at z 25,600
     // for x 23,345 to 24,881, 7,034 high, 2,432 either side of its middle -- the race's line rounds it westwards, then north to the start.
@@ -46,7 +56,7 @@ internal static partial class RaceTrackStory
         FrancosRoadEdgeZ + Citadel.CitadelProps.GiantTaxiHalfWide + Citadel.CitadelProps.GiantTaxiRamp - 300, 1024);
     // (the flight, low enough for the camera -- it follows the car across, not up -- and inside the cube: an actor's place stops 256 short
     // of its edge, and a glide to a point past it never ends -- found at Otringal, 2026-12-02, the taxi held at x 256 over the sea: up off
-    // the jetty, then up a little and away north-west over the harbour; into Celebration across from the east over the sea, then straight
+    // the quay, then up a little and away north-west over the harbour, the cliffs east of it; into Celebration across from the east over the sea, then straight
     // down onto its mooring)
     private const int TaxiLiftUp = 1300, TaxiAwayUp = 500, TaxiAwayWest = 2800, TaxiAwayNorth = 4500, TaxiArriveHigh = 1700, TaxiArriveFrom = 3200;
     private const int TaxiLiftSpeed = 900, TaxiAwaySpeed = 1500, TaxiDescendSpeed = 800;

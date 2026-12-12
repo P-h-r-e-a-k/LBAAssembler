@@ -1312,6 +1312,8 @@ internal static class RaceTrackBuilder
         // 7,000 onto the start of the raised road round the rocky peak)
         ClearDecors(island, index, options, report, roads, keepBodies, plan.KeepAbove, through, plan.KeepPlaced);
         ClearAdrift(island, adrift, report, through);
+        // (Otringal's way down beside the casino: after the clearing, so the fence it puts back stays)
+        if (options.Island.CasinoWay) OtringalCasinoWay.Apply(island, report);
         // (the pipes after the clearing: they stand over the road, out of its way)
         // (the steam jets out of the gantries' uprights where there are some: with them)
         var jetRuns = planned && plan.SteamJets is { Length: > 0 } jets
@@ -4899,6 +4901,9 @@ internal static class RaceTrackBuilder
             if (island.CubeAt(cx, cz) is not { } cube) continue;
             foreach (var d in cube.Decors.Where(d => d.X == x && d.Z == z).ToList())
             {
+                // (and the dark patch painted under it, where the island's record says: RaceTrackIsland.DropShadows)
+                if (o.Island.DropShadows)
+                    report.Notes.Add($"decor body {d.Body & 0xFFFF}'s baked shadow lifted ({IslandBake.LiftFootprintShadow(island, cx, cz, d, BakeOptions.For(cube))} vertices)");
                 cube.Decors.Remove(d);
                 report.Removed.Add((cx, cz, d.Body & 0xFFFF, "dropped"));
                 report.DecorsRemoved++;
@@ -4912,6 +4917,16 @@ internal static class RaceTrackBuilder
             {
                 d.MoveTo(tx, d.Y, tz);
                 report.Notes.Add($"decor body {d.Body & 0xFFFF} at ({x}, {z}) in cube ({cx},{cz}) moved to ({tx}, {tz}) (the island's record says so)");
+            }
+        }
+        foreach (var (cx, cz, x, z, tx, tz) in o.Island.MoveDecorsShaded ?? Array.Empty<(int, int, int, int, int, int)>())
+        {
+            if (island.CubeAt(cx, cz) is not { } cube) continue;
+            foreach (var d in cube.Decors.Where(d => d.X == x && d.Z == z).ToList())
+            {
+                var (depth, lifted, painted) = IslandBake.MoveDecorShaded(island, cx, cz, d, tx, tz, BakeOptions.For(cube));
+                report.Notes.Add($"decor body {d.Body & 0xFFFF} at ({x}, {z}) in cube ({cx},{cz}) moved to ({tx}, {tz}) with its shadow (depth {depth}: " +
+                                 $"{lifted} vertices lifted, {painted} painted) (the island's record says so)");
             }
         }
         foreach (var (fromX, toX, z0, z1) in o.Island.CopyGroundVertices ?? Array.Empty<(int, int, int, int)>())

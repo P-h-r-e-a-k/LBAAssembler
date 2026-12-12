@@ -286,6 +286,30 @@ internal static class RaceTrackScenes
         return added;
     }
 
+    // The island's own crossings over a cube edge where the build opened the ground and no zone of the scene's led over it
+    // (RaceTrackIsland.EdgeWays -- Otringal's way down beside the casino, OtringalCasinoWay): as CoverEdges' are, the last cell before the
+    // edge, the arrival 512 into the next cube's near side or 31,744 its far side, the other coordinate (Info2: the zone's start) and the
+    // height (Info1: its bottom) carried over; first in the scene's zones.
+    private static int AddEdgeWays(SceneModel model, int scene, (int Scene, int Into, char Side, int From, int To, int Y0, int Y1)[]? ways, List<string> log)
+    {
+        if (ways is null) return 0;
+        var added = 0;
+        const int Cube = IslandFile.CubeSize, Cell = 512, Near = 512, Far = Cube - 1024;
+        foreach (var w in ways.Where(w => w.Scene == scene))
+        {
+            if (model.Zones.Any(z => z.Type == 0 && z.Num == w.Into && z.Z0 == w.From && z.Z1 == w.To)) continue;
+            if (model.Zones.Count >= SceneValidator.MaxZones) { log.Add($"scene {scene}: WARNING: no room for the {w.Side} edge's crossing zone into scene {w.Into} (the engine's {SceneValidator.MaxZones} zones)"); continue; }
+            var zone = new SceneZoneModel { Type = 0, Num = w.Into, Info = new int[8], Y0 = w.Y0, Y1 = w.Y1, Z0 = w.From, Z1 = w.To };
+            zone.Info[1] = w.Y0; zone.Info[2] = w.From; zone.Info[7] = 1;
+            if (w.Side == 'E') { zone.X0 = Cube - Cell; zone.X1 = Cube; zone.Info[0] = Near; }
+            else { zone.X0 = 0; zone.X1 = Cell; zone.Info[0] = Far; }
+            model.Zones.Insert(0, zone);
+            added++;
+            log.Add($"scene {scene}: a crossing over its {w.Side} edge into scene {w.Into} where the island's ground was opened (z {w.From}..{w.To}, height {w.Y0}..{w.Y1})");
+        }
+        return added;
+    }
+
     // The motorbike Rabbibunny to copy: the first of Citadel Island's outside scenes that has him (SCENE.HQR holds every island's scenes, so
     // the Desert island's track gets him too). Null when none can be read.
     private static SceneActorModel? BikerTemplate(SceneStore store, List<string> log)
@@ -1389,6 +1413,7 @@ internal static class RaceTrackScenes
                 foreach (var mine in t.Report.Mines)
                     if (InCube(model, mine.X, mine.Z) && AddMine(model, scene, mine, t.Report, originals, log) is { } mined) model = mined;
             foreach (var t in tracks) edgeZonesAdded += CoverEdges(model, scene, t.Edges, log);
+            edgeZonesAdded += AddEdgeWays(model, scene, options.Island.EdgeWays, log);
             changes.Add(new SceneChange(scene, model, null));
         }
         // (a track raced in a copy of the island's scene -- the lava lake's 223, of Celebration Island's 95 before the statue rises -- driven

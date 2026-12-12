@@ -69,7 +69,8 @@ internal static class BowlingAlley
     // sets POKER_ASK to the table's (1 the low table, the card table; 2 the high, the poker table) -- RaceTrackStory.BowlingTalk. By seat,
     // west, north, east: a name, a style (RACEMOD: 0 tight, 1 a bluffer, 2 a calling station, 3 aggressive, 4 a calculator, 5 reckless)
     public const int PokerAskVar = 279, LowTable = 1, HighTable = 2;
-    public const int LowBuyIn = 50, LowSmall = 1, LowBig = 2, HighBuyIn = 500, HighSmall = 10, HighBig = 20;
+    // (the high table 200, not 500 -- the user, 2026-12-11: "Let's change the buy-ins for the poker tables, to 50/200/500")
+    public const int LowBuyIn = 50, LowSmall = 1, LowBig = 2, HighBuyIn = 200, HighSmall = 5, HighBig = 10;
     public static readonly Dictionary<string, (string Name, int Style, int Table)> PokerPlayers = new()
     {
         ["CardsGloom"] = ("Lucky Grey", 2, LowTable), ["CardsFranco"] = ("Gaston", 1, LowTable), ["CardsSailor"] = ("Bosun", 3, LowTable),

@@ -236,7 +236,8 @@ internal static class RaceCarEngineFile
             if (info is not null && RaceTrackIsland.ByName(info.Island) == RaceTrackIsland.Polar)
             {
                 if (story && car.Opponents(track).Any(o => o.Main))
-                    text.Append($"chase={LBAAssembler.Terrain.Polar.PolarDream.ChaseFunFrockText} {LBAAssembler.Terrain.Polar.PolarDream.ChaseTwinsenText} " +
+                    // (Twinsen says nothing -- -1: a line stopped his car where it was, 2026-12-11 -- and the grobo speaks only to him on foot)
+                    text.Append($"chase={LBAAssembler.Terrain.Polar.PolarDream.ChaseFunFrockText} -1 " +
                                 $"{LBAAssembler.Terrain.Polar.PolarGrobo.Entity} {LBAAssembler.Terrain.Polar.PolarDream.ChaseGroboText} {LBAAssembler.Terrain.Polar.PolarGrobo.KeyVar}\n" +
                                 $"chase_lead={LBAAssembler.Terrain.Polar.PolarDream.ChaseLeadCells}\nchase_head={LBAAssembler.Terrain.Polar.PolarDream.ChaseHeadCells}\ndream_any_end=1\nwake={dream.WakeScene} {dream.WakeText} {dream.WakeActor}\n" +
                                 // (Twinsen caught FunFrock: Zoe's waking line and FunFrock's at the final say so -- RaceTrackStory.DreamCaught)
@@ -246,9 +247,7 @@ internal static class RaceCarEngineFile
                 {
                     text.Append($"wake={dream.WakeScene} {dream.WakeText} {dream.WakeActor}\n");
                     foreach (var p in info.StoryPeople ?? new()) text.Append($"hide_actor={p[0]} {p[1]}\n");
-                    // (no grobo to give the digger's key: held from the start, or out of the car Twinsen couldn't get back in -- "asks for
-                    // the ignition key", LBRA issue 22, 2026-11-16)
-                    text.Append($"key_var={LBAAssembler.Terrain.Polar.PolarGrobo.KeyVar}\n");
+                    // (key_var= until 2026-12-11, for LBRA issue 22: the digger needs no key now -- PolarGrobo)
                 }
             }
             else text.Append($"intro={dream.IntroText}\nlose={dream.LoseText}\nwake={dream.WakeScene} {dream.WakeText} {dream.WakeActor}\n");
@@ -399,7 +398,7 @@ internal static class RaceCarEngineFile
         // chapters 8-10's (the Elevator Platform, Wannies Island's glove, Mosquibees Island's ring: RaceTrackStory.StoryRaceKeysB)
         if (story && info is not null) text.Append(RaceTrackStory.StoryRaceKeysB(RaceTrackIsland.ByName(info.Island)));
         // Twinsen's opening line to whoever he talks to: his goal on the island in the story, else a hello (RaceTrackStory.Openers.cs)
-        if (info is not null) text.Append(RaceTrackStory.OpenerKeys(RaceTrackIsland.ByName(info.Island), story));
+        if (info is not null) text.Append(RaceTrackStory.OpenerKeys(RaceTrackIsland.ByName(info.Island), story, car.PlainGreetingKeys));
         // a won story race's end, a cut-scene: the car braked to a stop past the line, Twinsen out of it, the controls his again once the
         // story's congratulations have played -- RACEMOD.CPP win_stop= (WinStopVar)
         if (story && info is not null && WinStopVar(RaceTrackIsland.ByName(info.Island), town) is int winStop) text.Append($"win_stop={winStop}\n");
@@ -677,6 +676,11 @@ internal static class RaceCarEngineFile
     {
         "twinsen_body", "gears", "gear1", "gear2", "gear3", "gear4", "gear5", "gear6", "accel", "brake", "coast", "reverse", "steer", "automatic",
         "hud", "raised", "lanes", "gravity", "statue", "roam_free", "opener", "opener_hello", "opener_quiet",
+        // (and the island's own things in a shared slot: Celebration Island's Dark Monk statuettes in the exam pages' slot -- the island's
+        // own scene, 95, loads this file, not the lava lake's, and a game loaded there had no inv_kinds= for slot 6: a statuette found
+        // said the Dean's pages' message again -- the user, 2026-12-11: "I just had "one of the deans pages" show when picking up a
+        // statuette on Celebration island, this was supposed to be fixed already")
+        "inv_count", "inv_kinds",
     };
 
     // The game played as a game (RaceTrackService.CarFileWriter's story): every track of the folder in a car file of its own beside `path`,
@@ -744,6 +748,8 @@ internal static class RaceCarEngineFile
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LensLines);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.StellaPovLine);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LateFadeLines);
+            // (Twinsen's duvet on his bed: thrown back, pulled up over him, drawn over him in bed -- Citadel/HouseDuvet, RACEMOD.CPP fold=, cover=)
+            if (t.Story is { TiredText: >= 0 } && car.DuvetKeys is { Length: > 0 } duvet) text.Append(duvet);
             // (Twinsen's hello where no island's file is raced: RaceTrackStory.OpenerSetKeys, kept by an island with no track -- RACEMOD.CPP CarKey)
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.OpenerSetKeys());
             // (the giant frog's mouth, open or shut, for the Wannies' glove: RACEMOD.CPP frog_var=)
@@ -756,6 +762,8 @@ internal static class RaceCarEngineFile
             if (!onceWritten)
             {
                 text.Append($"seat_cube={RaceTrackStory.SeatCube}\n");
+                // (a coffee at Citadel Cycles: quicker on foot for a while, never in the car -- RACEMOD.CPP coffee=, RaceTrackStory.CycleShop)
+                text.Append($"coffee={RaceTrackStory.CoffeeVar} {RaceTrackStory.CoffeeSeconds} {RaceTrackStory.CoffeePercent}\n");
                 // (the hoverboard's rider in his racing helmet once he has it -- the helmet's slot, the helmeted rider's body: RACEMOD.CPP
                 // hover_helmet=, Citadel/CitadelHoverboard)
                 text.Append($"hover_helmet={Citadel.CitadelOveralls.HelmetSlot} {Citadel.CitadelOveralls.HelmetBody}\n");

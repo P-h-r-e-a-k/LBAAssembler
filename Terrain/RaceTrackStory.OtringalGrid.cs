@@ -23,8 +23,9 @@ internal static partial class RaceTrackStory
 {
     public const int QGrid = 336, GridRickTold = 1, GridBoxOffered = 2, GridBoxPaid = 3, GridBoxOn = 4, GridBoxLost = 5, GridBoxWon = 6, GridLiftTold = 7,
                      GridPokerOffered = 8, GridPokerOn = 9, GridPokerLost = 10, GridPokerWon = 11, GridOnList = 12;
-    // the bout's stake, back doubled; the fixer's buy-in and blinds; his table's ask (BowlingAlley.PokerAskVar's value)
-    public const int BoutStake = 100, FixerBuyIn = 1000, FixerSmall = 25, FixerBig = 50, FixerTable = 3;
+    // the bout's stake, back doubled; the fixer's buy-in and blinds; his table's ask (BowlingAlley.PokerAskVar's value) -- the buy-in 500,
+    // not 1,000 (the user, 2026-12-11: "Let's change the buy-ins for the poker tables, to 50/200/500")
+    public const int BoutStake = 100, FixerBuyIn = 500, FixerSmall = 10, FixerBig = 20, FixerTable = 3;
 
     internal enum GridLine
     {
@@ -133,23 +134,27 @@ internal static partial class RaceTrackStory
             "Niente male! Torna a riprovarci qualche volta: a Bruno serve sempre un avversario come te.",
             "Nada mal! Volta e tenta outra vez um dia destes -- ao Bruno dava sempre jeito um adversário como tu.",
         },
+        // (where the robot is kept the town tells him, not Golum: the user, 2026-12-11, "After Twinsen learns the bowling alley is guarded by
+        // the "killer blue robot" from the Casino owner he should ask people if they know where he can find the killer blue robot. Twinsen
+        // should be told it's kept behind the prison as a security measure to prevent people escaping" -- RaceTrackStory.Openers'
+        // TwinsenSeekLift and its answers)
         new[]
         {
-            "Well, well. Nobody beats Bruno. Double your money, as promised. And a deal's a deal: there's a hidden elevator behind the prison, guarded by a killer blue robot.",
-            "Tiens, tiens. Personne ne bat Bruno. Le double de ta mise, comme promis. Et marché conclu : il y a un ascenseur caché derrière la prison, gardé par un robot bleu tueur.",
-            "Sieh mal an. Niemand schlägt Bruno. Das Doppelte deines Einsatzes, wie versprochen. Und abgemacht ist abgemacht: Hinter dem Gefängnis gibt es einen versteckten Aufzug, bewacht von einem mörderischen blauen Roboter.",
-            "Vaya, vaya. Nadie gana a Bruno. El doble de tu dinero, como prometí. Y lo prometido es deuda: hay un ascensor oculto detrás de la prisión, vigilado por un robot azul asesino.",
-            "Bene, bene. Nessuno batte Bruno. Il doppio dei tuoi soldi, come promesso. E i patti sono patti: c'è un ascensore nascosto dietro la prigione, sorvegliato da un robot blu assassino.",
-            "Ora, ora. Ninguém vence o Bruno. O dobro do teu dinheiro, como prometido. E o prometido é devido: há um elevador escondido atrás da prisão, guardado por um robô azul assassino.",
+            "Well, well. Nobody beats Bruno. Double your money, as promised. And a deal's a deal: the way into the bowling alley is a hidden elevator, guarded by a killer blue robot. Find the robot, and you've found the elevator.",
+            "Tiens, tiens. Personne ne bat Bruno. Le double de ta mise, comme promis. Et marché conclu : on entre au bowling par un ascenseur caché, gardé par un robot bleu tueur. Trouve le robot, et tu auras trouvé l'ascenseur.",
+            "Sieh mal an. Niemand schlägt Bruno. Das Doppelte deines Einsatzes, wie versprochen. Und abgemacht ist abgemacht: In die Bowlingbahn kommt man über einen versteckten Aufzug, bewacht von einem mörderischen blauen Roboter. Find den Roboter, dann hast du den Aufzug.",
+            "Vaya, vaya. Nadie gana a Bruno. El doble de tu dinero, como prometí. Y lo prometido es deuda: a la bolera se entra por un ascensor oculto, vigilado por un robot azul asesino. Encuentra al robot y habrás encontrado el ascensor.",
+            "Bene, bene. Nessuno batte Bruno. Il doppio dei tuoi soldi, come promesso. E i patti sono patti: alla sala da bowling si entra da un ascensore nascosto, sorvegliato da un robot blu assassino. Trova il robot e avrai trovato l'ascensore.",
+            "Ora, ora. Ninguém vence o Bruno. O dobro do teu dinheiro, como prometido. E o prometido é devido: entra-se no bowling por um elevador escondido, guardado por um robô azul assassino. Encontra o robô e terás encontrado o elevador.",
         },
         new[]
         {
-            "The elevator behind the prison, rabbit. Mind the robot: it doesn't like visitors.",
-            "L'ascenseur derrière la prison, lapin. Attention au robot : il n'aime pas les visites.",
-            "Der Aufzug hinter dem Gefängnis, Hase. Pass auf den Roboter auf: Er mag keinen Besuch.",
-            "El ascensor detrás de la prisión, conejo. Cuidado con el robot: no le gustan las visitas.",
-            "L'ascensore dietro la prigione, coniglio. Attento al robot: non gli piacciono le visite.",
-            "O elevador atrás da prisão, coelho. Cuidado com o robô: não gosta de visitas.",
+            "Find the killer blue robot, rabbit, and you've found the elevator. Mind it: it doesn't like visitors.",
+            "Trouve le robot bleu tueur, lapin, et tu auras trouvé l'ascenseur. Attention à lui : il n'aime pas les visites.",
+            "Find den blauen Killerroboter, Hase, dann hast du den Aufzug. Pass auf ihn auf: Er mag keinen Besuch.",
+            "Encuentra al robot azul asesino, conejo, y habrás encontrado el ascensor. Cuidado con él: no le gustan las visitas.",
+            "Trova il robot blu assassino, coniglio, e avrai trovato l'ascensore. Attento a lui: non gli piacciono le visite.",
+            "Encontra o robô azul assassino, coelho, e terás encontrado o elevador. Cuidado com ele: não gosta de visitas.",
         },
         new[]
         {
@@ -172,24 +177,24 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "A place in the race? Sure, I can get you on the grid -- all you have to do is beat me at poker. Texas hold'em, head to head, winner takes all. The buy-in is 1,000 zlitos. If that's too much, try one of the other tables and come back to me. I'll be here.",
-            "Une place dans la course ? Bien sûr, je peux te mettre sur la grille -- il te suffit de me battre au poker. Texas hold'em, en tête-à-tête, le gagnant rafle tout. La mise d'entrée est de 1 000 zlitos. Si c'est trop, essaie une des autres tables et reviens me voir. Je serai là.",
-            "Ein Platz im Rennen? Klar, ich bring dich ins Starterfeld -- du musst mich nur beim Poker schlagen. Texas Hold'em, Mann gegen Mann, der Gewinner kriegt alles. Der Einsatz ist 1.000 Zlitos. Wenn dir das zu viel ist, versuch's an einem der anderen Tische und komm dann wieder. Ich bin hier.",
-            "¿Una plaza en la carrera? Claro, puedo meterte en la parrilla: solo tienes que ganarme al póquer. Texas hold'em, mano a mano, el ganador se lo lleva todo. La entrada es de 1.000 zlitos. Si es demasiado, prueba en una de las otras mesas y vuelve a verme. Aquí estaré.",
-            "Un posto nella gara? Certo, posso metterti in griglia: devi solo battermi a poker. Texas hold'em, testa a testa, chi vince prende tutto. L'entrata è di 1.000 zlitos. Se è troppo, prova a uno degli altri tavoli e poi torna da me. Sarò qui.",
-            "Um lugar na corrida? Claro, posso pôr-te na grelha -- só tens de me ganhar ao póquer. Texas hold'em, cara a cara, o vencedor leva tudo. A entrada é de 1000 zlitos. Se for demais, experimenta uma das outras mesas e volta a falar comigo. Eu estarei aqui.",
+            "A place in the race? Sure, I can get you on the grid -- all you have to do is beat me at poker. Texas hold'em, head to head, winner takes all. The buy-in is 500 zlitos. If that's too much, try one of the other tables and come back to me. I'll be here.",
+            "Une place dans la course ? Bien sûr, je peux te mettre sur la grille -- il te suffit de me battre au poker. Texas hold'em, en tête-à-tête, le gagnant rafle tout. La mise d'entrée est de 500 zlitos. Si c'est trop, essaie une des autres tables et reviens me voir. Je serai là.",
+            "Ein Platz im Rennen? Klar, ich bring dich ins Starterfeld -- du musst mich nur beim Poker schlagen. Texas Hold'em, Mann gegen Mann, der Gewinner kriegt alles. Der Einsatz ist 500 Zlitos. Wenn dir das zu viel ist, versuch's an einem der anderen Tische und komm dann wieder. Ich bin hier.",
+            "¿Una plaza en la carrera? Claro, puedo meterte en la parrilla: solo tienes que ganarme al póquer. Texas hold'em, mano a mano, el ganador se lo lleva todo. La entrada es de 500 zlitos. Si es demasiado, prueba en una de las otras mesas y vuelve a verme. Aquí estaré.",
+            "Un posto nella gara? Certo, posso metterti in griglia: devi solo battermi a poker. Texas hold'em, testa a testa, chi vince prende tutto. L'entrata è di 500 zlitos. Se è troppo, prova a uno degli altri tavoli e poi torna da me. Sarò qui.",
+            "Um lugar na corrida? Claro, posso pôr-te na grelha -- só tens de me ganhar ao póquer. Texas hold'em, cara a cara, o vencedor leva tudo. A entrada é de 500 zlitos. Se for demais, experimenta uma das outras mesas e volta a falar comigo. Eu estarei aqui.",
         },
-        new[] { "Sit down for 1,000 zlitos?", "T'asseoir pour 1 000 zlitos ?", "Für 1.000 Zlitos Platz nehmen?", "¿Te sientas por 1.000 zlitos?", "Ti siedi per 1.000 zlitos?", "Sentas-te por 1000 zlitos?" },
+        new[] { "Sit down for 500 zlitos?", "T'asseoir pour 500 zlitos ?", "Für 500 Zlitos Platz nehmen?", "¿Te sientas por 500 zlitos?", "Ti siedi per 500 zlitos?", "Sentas-te por 500 zlitos?" },
         new[] { "Deal me in", "Distribue-moi", "Teil mir aus", "Repárteme", "Dammi le carte", "Dá-me cartas" },
         new[] { "Not now", "Pas maintenant", "Jetzt nicht", "Ahora no", "Non ora", "Agora não" },
         new[]
         {
-            "A thousand zlitos, or no game. Try the other tables -- and come back to me.",
-            "Mille zlitos, ou pas de partie. Essaie les autres tables -- et reviens me voir.",
-            "Tausend Zlitos, oder kein Spiel. Versuch's an den anderen Tischen -- und komm wieder.",
-            "Mil zlitos, o no hay partida. Prueba en las otras mesas... y vuelve a verme.",
-            "Mille zlitos, o niente partita. Prova agli altri tavoli... e torna da me.",
-            "Mil zlitos, ou não há jogo. Experimenta as outras mesas... e volta a falar comigo.",
+            "Five hundred zlitos, or no game. Try the other tables -- and come back to me.",
+            "Cinq cents zlitos, ou pas de partie. Essaie les autres tables -- et reviens me voir.",
+            "Fünfhundert Zlitos, oder kein Spiel. Versuch's an den anderen Tischen -- und komm wieder.",
+            "Quinientos zlitos, o no hay partida. Prueba en las otras mesas... y vuelve a verme.",
+            "Cinquecento zlitos, o niente partita. Prova agli altri tavoli... e torna da me.",
+            "Quinhentos zlitos, ou não há jogo. Experimenta as outras mesas... e volta a falar comigo.",
         },
         new[]
         {
@@ -311,10 +316,13 @@ internal static partial class RaceTrackStory
             {{
                 message({GridSay(GridLine.GolumHello)});
             }}";
-    // (every frame of his life, not on Action: the bout's end)
+    // (his watch's word due: the bout over, won or lost -- RaceTrackStory.Golum walks Twinsen in to him first)
+    private static string GolumWatchDue() => $"{GridBoxWon} == var_game({QGrid}) || {GridBoxLost} == var_game({QGrid})";
+    // (every frame of his life, not on Action: the bout's end -- a lost one counted, once, for the bookie's odds: RaceTrackStory.Bookie QBoutsLost)
     private static string GolumWatch() => $@"    if ({GridBoxLost} == var_game({QGrid}))
     {{
         message({GridSay(GridLine.GolumLost)});
+        add_var_game({QBoutsLost}, 1);
         set_var_game({QGrid}, {GridBoxOffered});
     }}
     if ({GridBoxWon} == var_game({QGrid}))
@@ -329,7 +337,7 @@ internal static partial class RaceTrackStory
     // in the Casino's ring (RaceTrackStory.CasinoRing: his places for the bout, BOXRING.TXT)
     private const int BrunoBody = BoxingAnims.BrunoBody;
 
-    // The fixer at the bowling alley's empty poker table (RaceTrackStory.BowlingTalk gives him this): his offer, the 1,000 zlitos, the match
+    // The fixer at the bowling alley's empty poker table (RaceTrackStory.BowlingTalk gives him this): his offer, the 500 zlitos, the match
     // (the engine seats Twinsen: BowlingAlley.PokerAskVar at FixerTable); its end on Q_GRID -- won, the list; lost, the offer again
     private static string FixerLife(int actor) => $@"void comportement_0()
 {{

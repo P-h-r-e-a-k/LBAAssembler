@@ -34,9 +34,11 @@ internal static class BeachHire
             cube.Decors.Add(Boxed(parasol, x, Ground(x, z), z, 0, 90, 90, 2250));
         foreach (var (x, z, beta) in spec.Chairs)
         {
-            // (the chair's box: 1,200 along its length, 520 across, turned with it)
+            // (the chair's box: 1,200 along its length, 520 across, turned with it -- turned between the axes, a square 900 across round its
+            // middle: the boxes are the world's way, square to it)
             var along = (beta & 2047) == 0;
-            cube.Decors.Add(Boxed(chair, x, Ground(x, z), z, beta, along ? 620 : 270, along ? 270 : 620, 900));
+            var square = (beta & 1023) != 0;
+            cube.Decors.Add(Boxed(chair, x, Ground(x, z), z, beta, square ? 450 : along ? 620 : 270, square ? 450 : along ? 270 : 620, 900));
         }
         foreach (var (x, z, beta) in spec.Towels)
         {

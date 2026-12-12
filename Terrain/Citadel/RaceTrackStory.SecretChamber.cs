@@ -285,8 +285,10 @@ void comportement_1()
             model.TrackPoints.Add(new SceneTrackPoint((int)Math.Round(ZoeInChamber.X + fx * 170), ZoeInChamber.Y, (int)Math.Round(ZoeInChamber.Z + fz * 170)));
             var standUp = SceneOps.AddTrackPoint(model, new SceneTrackPoint((int)Math.Round(ZoeInChamber.X + fx * 750), ZoeInChamber.Y, (int)Math.Round(ZoeInChamber.Z + fz * 750)));
             var across = (zoe.Beta - 1024 + 4096) % 4096;
-            // (Slaps3: one more, for the driving gloves left on the car's seat and stolen that morning, as Zoe had told him not to many a time --
-            // the user, 2026-11-16, "get her to spank him an extra time for leaving his driving gloves in his car where they got stolen")
+            // (Slaps3: more, for the driving gloves left on the car's seat and stolen that morning, as Zoe had told him not to many a time --
+            // the user, 2026-11-16, "get her to spank him an extra time for leaving his driving gloves in his car where they got stolen"; five
+            // of them, the most of the three sets: 2026-12-11, "the last set is only a single spank, let's increase this to be the same or
+            // more than the other ones")
             // (labels of their own, none ZoeRide's: with Slaps3 at 30 too, set_track_obj to her ride found the gloves' slap first -- she
             // spanked the air once more on the chair while Twinsen rode up alone: the user, 2026-11-17, "she keeps her spanking animation
             // for a couple of seconds after Twinsen has moved")
@@ -341,7 +343,7 @@ stop();
 label({Slaps3});
 anim({Citadel.CitadelSpanking.ZoeSpank});
 wait_nb_dizieme(2);
-{Slaps(1)}
+{Slaps(5)}
 label({Slapped3});
 anim({Citadel.CitadelSpanking.ZoeSit});
 stop();

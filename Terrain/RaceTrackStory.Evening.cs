@@ -419,12 +419,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "And one more for your driving gloves! How many times have I told you not to leave them in the car? And now they've been stolen!",
-            "Et une de plus pour tes gants de pilote ! Combien de fois je t'ai dit de ne pas les laisser dans la voiture ? Et maintenant, on te les a volés !",
-            "Und noch einer für deine Fahrhandschuhe! Wie oft habe ich dir gesagt, du sollst sie nicht im Auto liegen lassen? Und jetzt sind sie gestohlen!",
-            "¡Y otra más por tus guantes de conducir! ¿Cuántas veces te he dicho que no los dejes en el coche? ¡Y ahora te los han robado!",
-            "E un'altra per i tuoi guanti da pilota! Quante volte ti ho detto di non lasciarli in macchina? E adesso te li hanno rubati!",
-            "E mais uma pelas tuas luvas de condução! Quantas vezes te disse para não as deixares no carro? E agora roubaram-tas!",
+            "And these are for your driving gloves! How many times have I told you not to leave them in the car? And now they've been stolen!",
+            "Et ça, c'est pour tes gants de pilote ! Combien de fois je t'ai dit de ne pas les laisser dans la voiture ? Et maintenant, on te les a volés !",
+            "Und die hier sind für deine Fahrhandschuhe! Wie oft habe ich dir gesagt, du sollst sie nicht im Auto liegen lassen? Und jetzt sind sie gestohlen!",
+            "¡Y estos son por tus guantes de conducir! ¿Cuántas veces te he dicho que no los dejes en el coche? ¡Y ahora te los han robado!",
+            "E queste sono per i tuoi guanti da pilota! Quante volte ti ho detto di non lasciarli in macchina? E adesso te li hanno rubati!",
+            "E estas são pelas tuas luvas de condução! Quantas vezes te disse para não as deixares no carro? E agora roubaram-tas!",
         },
         new[]
         {
@@ -847,7 +847,8 @@ stop();
     // The day's house sends Twinsen to the night's while he is tired (whichever way he comes in: the front door, the attic's stairs, a game
     // loaded there). The night's: Twinsen come in with Zoe arm in arm is himself again and she beside him by the door; or she is waiting by
     // the dining room's chairs. His bed (zone 5 round its three open sides: the left, the foot, the right below the bedside table -- and on
-    // it, should he jump up): "What a day!", the screen dark a moment, he is in bed; Zoe's goodnight and his, the candle out (the screen
+    // it, should he jump up): "What a day!", the screen dark a moment, he is on the bed's edge and gets into it (sits, lies down; the duvet
+// pulled up over him -- Citadel/HouseDuvet, the trial of 2026-12-12); Zoe's goodnight and his, the candle out (the screen
     // goes black), and it is the night (DayVar Night): the day's house, his bed, the morning (Morning). His body stays what it was.
     private static readonly (int X, int Y, int Z) ZoeWaiting = (10240, 2048, 3584), ZoeByTheDoor = (12032, 768, 9728);
     // the bed's three open sides, a cell and a half deep (round the bed's cells x 9-11, z 1-4: x 7.5-12 and z 1-6.5; the right side only
@@ -855,6 +856,8 @@ stop();
     internal static readonly (int X0, int X1, int Z0, int Z1)[] BedSides = { (3840, 6143, 512, 3327), (6144, 6911, 1024, 3327) };
     internal const int BedY0 = 2048, BedY1 = 3839;
     private const int IntoBed = 200, InBed = 201, Goodnight = 202, CandleOut = 203;
+    // (getting into bed, seen -- the duvet trial, Citadel/HouseDuvet: on the bed's edge, sitting down, lying down; then the duvet over him)
+    private const int GettingIn = 204, LainDown = 205;
     // (his goodnight said lying down: his talking animation the sleeping one for it -- the game's own, 28, back after; a hero who talks
     // plays it, and he stood up out of bed to answer Zoe's "Don't forget the candle": the user, 2026-11-13)
     private const int TalkAnim = 28;
@@ -932,6 +935,12 @@ void comportement_1()
             model.TrackPoints.Add(new SceneTrackPoint(foot.X - 250, foot.Y - HouseLiftUp + Citadel.CitadelProps.LiftTop + 4, foot.Z + 330));
             model.TrackPoints.Add(new SceneTrackPoint(foot.X - 250, foot.Y + Citadel.CitadelProps.LiftTop + 4, foot.Z + 330));
             int bed = first, byDoor = first + 1, onLift = first + 2, zoeUnder = first + 3, zoeUp = first + 4;
+            // (where getting into bed starts: where getting out of it ends -- on the bed's west edge, HouseDuvet.BedEdge)
+            var edge = model.TrackPoints.Count;
+            model.TrackPoints.Add(new SceneTrackPoint(Citadel.HouseDuvet.BedEdge.X, Citadel.HouseDuvet.BedEdge.Y, Citadel.HouseDuvet.BedEdge.Z));
+            // (the duvet on the bed: turned down -- thrown back since the morning -- till he has lain down)
+            var duvetEntity = Citadel.HouseDuvet.Entity(p.Store.Directory);
+            var duvetLife = duvetEntity < 0 ? null : p.Add(model, Citadel.HouseDuvet.Actor(duvetEntity), "void comportement_0()\n{\n}\n");
             // (up from the chamber, sent to wash: his way from the lift in the storeroom down its two steps, across the bedroom and in at the
             // bathroom's door -- RaceTrackStory.Pyjamas)
             var toBath = model.TrackPoints.Count;
@@ -1002,6 +1011,7 @@ void comportement_1()
             return scripts =>
             {
                 flameLife(scripts);
+                duvetLife?.Invoke(scripts);
                 if (backCandle is null) scripts.SetText(flameIndex, ScriptKind.Track, $@"label(0);
 body({Citadel.CitadelProps.Flame});
 wait_nb_dizieme(1);
@@ -1165,9 +1175,10 @@ void comportement_1()
             fade_to_pal(3);
             shadow_obj(0, 0);
             comportement_hero(0);
-            pos_point({bed});
+            set_var_game({Citadel.HouseDuvet.DuvetVar}, 1);
+            pos_point({edge});
             beta(0);
-            anim({Asleep});
+            anim(0);
             set_track(label_{IntoBed});
             set_comportement(comportement_2);
         }}
@@ -1179,6 +1190,17 @@ void comportement_2()
     if ({InBed} == l_track())
     {{
         fade_to_pal(1);
+        set_track(label_{GettingIn});
+        set_comportement(comportement_4);
+    }}
+}}
+
+// (lain down: the duvet pulled up over him -- RACEMOD.CPP fold= -- and the goodnights)
+void comportement_4()
+{{
+    if ({LainDown} == l_track())
+    {{
+        set_var_game({Citadel.HouseDuvet.DuvetVar}, 0);
         set_track(label_{Goodnight});
         set_comportement(comportement_3);
     }}
@@ -1207,6 +1229,17 @@ anim({Asleep});
 wait_nb_dizieme(3);
 
 label({InBed});
+stop();
+
+label({GettingIn});
+anim({Citadel.HouseDuvet.BedSitDown});
+wait_anim();
+anim({Citadel.HouseDuvet.BedLieDown});
+wait_anim();
+pos_point({bed});
+anim({Asleep});
+
+label({LainDown});
 stop();
 
 label({Goodnight});

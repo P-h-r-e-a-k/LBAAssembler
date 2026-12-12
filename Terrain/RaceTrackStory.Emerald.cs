@@ -108,6 +108,10 @@ internal static partial class RaceTrackStory
         ClubThanksGrobo,
         // (the moon base's crew -- RaceTrackStory.MoonCrew.cs, 2026-12-02)
         QuartermasterBroken, QuartermasterMended, QuartermasterWon, WorkerBroken, WorkerMended, WorkerWon, ArchivistBroken, ArchivistMended, ArchivistWon, AttendantBroken, AttendantMended, AttendantWon, HostessAboard, PilotLift,
+        // (the Grobo's own "follow me" for her lap dance -- ClubFollow is the rabbibunny's: one text, one voice, and both said it in it;
+        // the user, 2026-12-11, "the line "This way, sugar. Follow me." sounds like it's the same voice line for both girls, it should be
+        // different". Other words too: the voices are matched to the texts by their words)
+        ClubFollowGrobo,
     }
     private static readonly string[][] MoonLines =
     {
@@ -843,6 +847,15 @@ internal static partial class RaceTrackStory
             "Les habla su piloto. Próxima parada, Otringal: agárrense bien.",
             "Vi parla il pilota. Prossima fermata, Otringal -- tenetevi forte.",
             "Fala o vosso piloto. Próxima paragem, Otringal -- segurem-se bem.",
+        },
+        new[]
+        {
+            "Right this way, handsome. Stay close.",
+            "Par ici, beau gosse. Reste près de moi.",
+            "Hier lang, Hübscher. Bleib dicht bei mir.",
+            "Por aquí, guapo. No te separes de mí.",
+            "Da questa parte, bello. Stammi vicino.",
+            "Por aqui, bonitão. Fica perto de mim.",
         },
     };
 

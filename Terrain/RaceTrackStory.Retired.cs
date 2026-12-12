@@ -292,7 +292,7 @@ internal static partial class RaceTrackStory
         // he needs them to drive a lap, Q_GLOVES 1 -- the user, 2026-11-30: "nor should Twinsen comment when he gets in his car unless he's
         // already been told that he needs them to drive a lap" -- the car without them, he knows they're gone: Q_GLOVES 2, Q_THIEF 1)
         new(49, 0, @"2 > var_game\(74\) && 4 == zone\(\)", "Twinsen asks for his driving gloves at the carport only without them (item 7), once he's been told he needs them",
-            Swap("if (2 > var_game(74) && 4 == zone())\n{\nmessage(32);\n}", $@"if ({GlovesNeeded} <= var_game({QGloves}) && 0 == var_game({GlovesSlot}) && 4 == zone())
+            Swap("if (2 > var_game(74) && 4 == zone())\n{\nmessage(32);\n}", $@"if ({GlovesNeeded} == var_game({QGloves}) && 0 == var_game({GlovesSlot}) && 4 == zone())
 {{
 message(32);
 if ({GlovesGone} > var_game({QGloves}))

@@ -30,6 +30,11 @@ internal static partial class RaceTrackStory
     private const int CorridorDoor = 5, StairsArch = 32;
     // how near Twinsen is to talk to him: from in front of the dais (its front 900 from him) or beside it
     private const int GolumReach = 2600;
+    // (the walk in, his word due -- `due`: the corridor's middle, then in front of the dais, 3,900 from Golum, turned to him (west); the
+    // hero's track's labels for it; the scene's var_cubes counting its time -- the game's own in this room are 0 to 5 -- and how long it
+    // may take, in tens of frames, before it ends where he stands)
+    private static readonly (int X, int Z)[] GolumWalkIn = { (25600, 23552), (22800, 23700) };
+    private const int GolumWalkLabel = 60, GolumWalkedLabel = 61, GolumWalkFacing = 3072, GolumWalkTick = 40, GolumWalkWait = 41, GolumWalkGiveUp = 100;
     // the room's floor, and the throne's place: its dais's back to the west wall's balustrade (x 17,920), its middle on the corridor's way
     // in from the east, as far north as the podium (x 17,920-18,944, z up to 22,528) leaves room for
     private const int GolumFloor = 1792;
@@ -63,7 +68,13 @@ internal static partial class RaceTrackStory
     // The room (scene 133): its props, Golum (`when`: a script's test, the chapters he's there; `talk`: what Action by him says and does;
     // `watch`: statements of his life's every frame -- the bout's end), the wheel and its host gone. Golum's actor's index in the scene:
     // the log says it.
-    private static void GolumThroneRoom(IslandBeatsA b, string when, string talk, string watch = "")
+    // (`due`: a script's test, his watch's word due -- then, as Twinsen comes in by the corridor, he's walked in to where Golum is on
+    // screen first, the bars down (cinema_mode), and only there Golum's word, then Twinsen his own again: the user, 2026-12-11, "After the
+    // boxing when Twinsen enters the back room the Casino owner talks before being on screen, let's wait for Twinsen to be close enough, we
+    // can script Twinsen from entering the room until he's walked close enough for the Casino owner to be on screen, and have the dialogue
+    // then too, before giving control back". He comes in at the corridor's east end, (27,648, 23,040) -- the ring's and the Casino's way up --
+    // and Golum, 8,700 west of him, is off the screen's left edge.)
+    private static void GolumThroneRoom(IslandBeatsA b, string when, string talk, string watch = "", string due = "")
     {
         if (!b.Store.SceneExists(GolumScene)) { b.Log.Add($"Golum's throne room left out: no scene {GolumScene}"); return; }
         int props;
@@ -139,6 +150,9 @@ internal static partial class RaceTrackStory
 
             // Golum: the grey gloom's entity, his own body, sitting; not pushed by the throne he sits in nor falling through it (no
             // collisions, no falling), no shadow; the host's voice colour
+            // (the walk in: down the corridor's middle -- its floor z cells 45 and 46 -- and into the room, Golum then on screen, facing him)
+            var walkIn = model.TrackPoints.Count;
+            foreach (var (x, z) in GolumWalkIn) model.TrackPoints.Add(new SceneTrackPoint(x, GolumFloor, z));
             var place = ThroneAt + GolumProps.Turn(GolumProps.GolumAt, GolumProps.ThroneBeta);
             var golum = SceneOps.BlankActor(SceneGame.Lba2, (int)MathF.Round(place.X), (int)MathF.Round(place.Y), (int)MathF.Round(place.Z), GolumProps.GloomEntity);
             golum.Body = unchecked((sbyte)GolumProps.GolumBody); golum.Anim = GolumProps.GolumSit; golum.Beta = GolumProps.ThroneBeta;
@@ -150,19 +164,52 @@ internal static partial class RaceTrackStory
             SpeechBubbleAt(b.GameDirectory, GolumScene, index, ((int)MathF.Round(bubble.X), (int)MathF.Round(bubble.Y), (int)MathF.Round(bubble.Z)));
             // (his talking animation his sitting one's: the engine plays a speaker's set_anim_dial animation while he talks, the standing
             // talk by default -- it stood Lyra up out of her lounger, RaceTrackStory.Eggs.Otringal)
+            var walk = due.Length == 0 ? "" : $@"
+// (his word due: Twinsen walked in first -- held, the bars down -- then the word, then Twinsen his own; a walk held up somewhere ends
+// after a while all the same)
+void comportement_2()
+{{
+    add_var_cube({GolumWalkTick}, 1);
+    if (10 < var_cube({GolumWalkTick}))
+    {{
+        set_var_cube({GolumWalkTick}, 0);
+        add_var_cube({GolumWalkWait}, 1);
+    }}
+    if ({GolumWalkedLabel} == l_track_obj(0) || {GolumWalkGiveUp} < var_cube({GolumWalkWait}))
+    {{
+        set_track_obj(0, label_{GolumWalkedLabel});
+{watch}        cinema_mode(0);
+        set_dir_obj(0, MOVE_MANUAL);
+        set_comportement(comportement_1);
+    }}
+}}
+";
+            var start = due.Length == 0 ? "        set_comportement(comportement_1);" : $@"        if ({due})
+        {{
+            set_dir_obj(0, NO_MOVE);
+            cinema_mode(1);
+            set_var_cube({GolumWalkTick}, 0);
+            set_var_cube({GolumWalkWait}, 0);
+            set_track_obj(0, label_{GolumWalkLabel});
+            set_comportement(comportement_2);
+        }}
+        else
+        {{
+            set_comportement(comportement_1);
+        }}";
             var addGolum = IslandBeatsA.Add(model, golum, $@"void comportement_0()
 {{
     set_anim_dial({GolumProps.GolumTalk});
     if ({when})
     {{
-        set_comportement(comportement_1);
+{start}
     }}
     else
     {{
         suicide();
     }}
 }}
-
+{walk}
 void comportement_1()
 {{
 {watch}    swif (1 == action())
@@ -180,6 +227,21 @@ void comportement_1()
                 foreach (var add in adds) add(scripts);
                 addGolum(scripts);
                 scripts.SetText(index, ScriptKind.Track, $"label(0);\nanim({GolumProps.GolumSit});\nstop();\n");
+                if (due.Length > 0)
+                {
+                    // (Twinsen's walk in: his track's labels after the game's own -- 10, 11, 19 to 21)
+                    var steps = string.Concat(Enumerable.Range(walkIn, GolumWalkIn.Length).Select(k => $"goto_point({k});\n"));
+                    scripts.SetText(0, ScriptKind.Track, scripts.GetText(0, ScriptKind.Track).TrimEnd() + $@"
+
+label({GolumWalkLabel});
+anim(1);
+{steps}anim(0);
+beta({GolumWalkFacing});
+
+label({GolumWalkedLabel});
+stop();
+");
+                }
             };
         });
     }

@@ -131,7 +131,12 @@ internal static partial class RaceTrackStory
     // (`talk`: what the one on the lounger says to Action. Lyra's at the start line was the same by the pool: Twinsen who met her there first
     // couldn't reach her to talk -- the user, 2026-11-09/11: "the only thing to work on for Otringal is being able to talk to Lyra so we don't
     // have a softlock". From the pool's edge: PoolReach)
-    private const int PoolReach = 3200;
+    // (since 2026-12-11 from beside the lounger, facing him: 3,200 all round reached the hotel's other people by the pool -- 1,328 and 1,881
+    // from him -- and he answered Action said to them; the user, 2026-12-11: "Inside the Imperial hotel, this NPCs trigger zone is too big
+    // causing them to respond when Twisnen talks to one of the other NPCs nearby". Twinsen turned to him within PoolFacing, 45 degrees --
+    // angle_obj(0), GERELIFE.CPP LF_ANGLE_OBJ: Twinsen's heading against the way to Rick -- and within PoolReach of his hips: by the lounger's
+    // sides or its foot; talking to the others from their far side is past it, and from their near side faces away from him)
+    private const int PoolReach = 1500, PoolFacing = 512;
     // A speaker's bubble put at a place of its own, from the actor's (BUBBLES.TXT in the game folder, a line a speaker: scene, actor, the
     // place's x, y and z from the actor's -- RACEMOD.CPP RaceMod_BulleAt): the line for that scene's actor written again, the others kept
     internal static void SpeechBubbleAt(string gameDirectory, int scene, int actor, (int X, int Y, int Z) at)
@@ -217,7 +222,7 @@ void comportement_2()
 {{
     swif (1 == action())
     {{
-        if ({PoolReach} > distance(0))
+        if ({PoolReach} > distance(0) && {PoolFacing} > angle_obj(0))
         {{
 {talk}
         }}

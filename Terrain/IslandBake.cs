@@ -168,6 +168,64 @@ internal static class IslandBake
         return changed;
     }
 
+    // Lifts the baked shadow a decor taken away leaves: each vertex under its footprint 2 or more levels under the plain lighting there
+    // to the light round it -- the median of the nearest vertices (5 x 5 about it, wider if none) that aren't shadowed so (a mean
+    // left a smudge, 10-13 on a quay of 14). The retail
+    // islands paint a dark patch under a prop by hand, not a footprint: Otringal's harbour boat, taken away, left one black on the quay
+    // (light 0 against 14 round it) -- the user, 2026-12-11: "the large one we based it on, which is nolonger supposed to be there".
+    public static int LiftFootprintShadow(IslandFile island, int cubeCellX, int cubeCellZ, IslandDecor decor, BakeOptions options)
+    {
+        var field = new IslandHeightField(island);
+        var (x0, z0, x1, z1) = Footprint(cubeCellX, cubeCellZ, decor);
+        bool Shadowed(int gx, int gz) => island.LightAt(gx, gz) is { } l && l <= Lit(field, gx, gz, options) - 2;
+        var lifts = new List<(int Gx, int Gz, int Light)>();
+        for (var gz = z0; gz <= z1; gz++)
+        for (var gx = x0; gx <= x1; gx++)
+        {
+            if (!Shadowed(gx, gz)) continue;
+            for (var r = 2; r <= 4; r++)
+            {
+                var round = new List<int>();
+                for (var dz = -r; dz <= r; dz++)
+                for (var dx = -r; dx <= r; dx++)
+                    if (!Shadowed(gx + dx, gz + dz) && island.LightAt(gx + dx, gz + dz) is { } l) round.Add(l);
+                if (round.Count == 0) continue;
+                round.Sort();
+                lifts.Add((gx, gz, round[round.Count / 2]));
+                break;
+            }
+        }
+        // (all worked out first: a vertex lifted isn't counted round the next)
+        var changed = 0;
+        foreach (var (gx, gz, light) in lifts)
+            if (island.LightAt(gx, gz) is { } current && light > current) { island.SetLight(gx, gz, light); changed++; }
+        return changed;
+    }
+
+    // How deep a decor's baked shadow is: the most any vertex under its footprint lies under the plain lighting there (0: none).
+    public static int FootprintDepth(IslandFile island, int cubeCellX, int cubeCellZ, IslandDecor decor, BakeOptions options)
+    {
+        var field = new IslandHeightField(island);
+        var (x0, z0, x1, z1) = Footprint(cubeCellX, cubeCellZ, decor);
+        var depth = 0.0;
+        for (var gz = z0; gz <= z1; gz++)
+        for (var gx = x0; gx <= x1; gx++)
+            if (island.LightAt(gx, gz) is { } l) depth = Math.Max(depth, Lit(field, gx, gz, options) - l);
+        return (int)Math.Round(depth);
+    }
+
+    // A decor moved with its baked shadow (cube-local origin, its height kept): the dark patch under it where it stood lifted to the light
+    // round it (LiftFootprintShadow), and its footprint at the new place darkened as deep as the old patch was (FootprintShadow) -- a
+    // prop moved off Otringal's quay's way in for the car left a dark square behind it and stood unshadowed (2026-12-12).
+    public static (int Depth, int Lifted, int Painted) MoveDecorShaded(IslandFile island, int cubeCellX, int cubeCellZ, IslandDecor decor, int toX, int toZ, BakeOptions options)
+    {
+        var depth = FootprintDepth(island, cubeCellX, cubeCellZ, decor, options);
+        var lifted = LiftFootprintShadow(island, cubeCellX, cubeCellZ, decor, options);
+        decor.MoveTo(toX, decor.Y, toZ);
+        var painted = depth >= 2 ? FootprintShadow(island, cubeCellX, cubeCellZ, decor, options, depth, remove: false) : 0;
+        return (depth, lifted, painted);
+    }
+
     // Footprint shadows under every decor at least `minSize` world units across (small props like bushes stay unshadowed).
     public static int FootprintShadowAll(IslandFile island, BakeOptions options, int depth, bool remove, int minSize = 1024)
     {

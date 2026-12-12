@@ -595,7 +595,8 @@ internal static partial class RaceTrackStory
     // `scenes`: what the lava lake's scenes were given (its start scene, 223, is its race's). Returns lines for the log.
     // (`report`: the lava lake's track, for chapter 6's statuettes beside it -- RaceTrackStory.LavaLake.cs)
     // (`travels`: the build's doors past scene 255, put in once every track is built -- RaceTrackStory.Travels.cs)
-    public static List<string> ApplyCelebration(string gameDirectory, RaceTrackScenes.Result scenes, RaceTrackReport? report = null, List<PendingTravel>? travels = null)
+    public static List<string> ApplyCelebration(string gameDirectory, RaceTrackScenes.Result scenes, RaceTrackReport? report = null, List<PendingTravel>? travels = null,
+        bool francosComing = false)
     {
         var log = new List<string>();
         if (scenes.StartScene < 0) { log.Add("no story: the lava lake's track has no start scene"); return log; }
@@ -620,6 +621,9 @@ internal static partial class RaceTrackStory
         log.Add($"the souvenir seller's {SellerLines.Length} lines are texts {first}-{first + SellerLines.Length - 1} of Celebration Island's, chapter 6's {LavaLines.Length} texts {lava}-{lava + LavaLines.Length - 1}, in all {languages} languages");
 
         var store = new SceneStore(SceneGame.Lba2, gameDirectory);
+        // (on to the Francos by the giant taxi: its start, scene 257, in the folder already, or the Island of the Francos built later in this
+        // build -- its door then put in once every track is built, RaceTrackStory.Travels)
+        var francos = store.SceneExists(FrancosStart) || (travels is not null && francosComing);
         // (the dive into the lava past the jump: RaceTrackStory.LavaLake.cs)
         log.AddRange(LavaDive(store, report, lava));
         var changes = new List<SceneChange>();
@@ -690,7 +694,7 @@ void comportement_1()
             message(172);
             set_var_game({Told}, 1);
             set_var_game({SellerBeaten}, 2);
-            {LavaWon(lava, store)}
+            {LavaWon(lava, francos)}
         }}
         else
         {{
@@ -712,7 +716,7 @@ void comportement_1()
         }
         store.SaveMany(changes, allowErrors: true);
         // (chapter 6's arrival, radio and statuettes in scene 95)
-        log.AddRange(LavaLakeBeats(gameDirectory, report, lava, travels));
+        log.AddRange(LavaLakeBeats(gameDirectory, report, lava, travels, francos));
         // (the fifth statuette, an easter egg: RaceTrackStory.Eggs.Celebration.cs)
         log.AddRange(FifthStatuette(gameDirectory, report, lava));
         return log;
@@ -885,10 +889,12 @@ void comportement_1()
         Edit(WizardTent, "the Weather Wizard tells of Raph at the race track (the start line's arrow), and once Raph is back at the lighthouse to meet him there", _ => scripts =>
         {
             var wizard = scripts.GetText(Wizard, ScriptKind.Life);
+            // (and the storm's step on to Raph -- STORM_STEP 1: the Wizard's word that he needs Raph, the user, 2026-12-11)
             wizard = Once(wizard, "message(26);", $@"if (3 > var_game({StormPlot}))
                 {{
                     message({Id(Line.Wizard)});
                     set_holo_pos({StartArrow});
+                    {StormStepTo(StepRaph)}
                 }}
                 else
                 {{
@@ -1042,6 +1048,9 @@ void comportement_1()
                 // full turn a second. And no collisions with the others as he runs: Twinsen, who has just talked to him, stood in his way.
                 // The user, 2026-11-07: "Raph the lighthouse keeper is just running around in circles instead of off to the lighthouse")
                 raph.SRot = 12;
+                // (his talk, comportement_2: the Wizard not met yet -- STORM_STEP 0 -- no deal, nothing asked of him; his deal once the Wizard
+                // has sent Twinsen, said again till the gloves are found as "still no gloves?" -- the user, 2026-12-11: the Wizard first,
+                // then Raph, then the gloves)
                 var raphScript = Add(model, raph, $@"void comportement_0()
 {{
     if (1 < chapter() || 2 < var_game({KeeperPlot}))
@@ -1087,13 +1096,21 @@ void comportement_2()
     }}
     swif (1 == action())
     {{
-        if (1500 > distance(0) && {Driving} != comportement_hero())
+        if (1500 > distance(0) && {Driving} != comportement_hero() && {StepRaph} > var_game({StormStep}))
+        {{
+            message({CitadelLaterId(Say, CitadelLater.RaphBusy)});
+        }}
+        else if (1500 > distance(0) && {Driving} != comportement_hero())
         {{
             if (0 < var_game({GlovesSlot}) && 0 < var_game({HasCar}))
             {{
                 message({Id(Line.RaphTime)});
                 message({Id(Line.TrialGoodLuck)});
                 set_var_game({TrialReady}, 1);
+            }}
+            else if (0 == var_game({GlovesSlot}) && 1 == var_game({RaphDealTold}))
+            {{
+                message({CitadelLaterId(Say, CitadelLater.RaphNoGloves)});
             }}
             else
             {{
@@ -1108,6 +1125,7 @@ void comportement_2()
             {{
                 set_var_game({StormPlot}, 2);
             }}
+            {StormStepTo(StepGloves)}
         }}
     }}
 }}
@@ -1121,6 +1139,7 @@ void comportement_3()
             message({Id(Line.RaphBeaten)});
             set_var_game({StormPlot}, 3);
             set_var_game({KeeperPlot}, 3);
+            {StormStepTo(StepLighthouse)}
             set_var_game({BeatVar}, 2);
             obj_col(0);
             set_track(label_{RaphRunsLabel});
@@ -1220,8 +1239,12 @@ void comportement_1()
         if (700 > distance(0) && {Driving} != comportement_hero())
         {{
             // (his gloves asked for once he's been told he needs them: where they'll be -- in his car, or stolen; asked again, found yet?
-            // the user, 2026-11-30)
-            if (0 == var_game({GlovesSlot}) && {GlovesNeeded} == var_game({QGloves}))
+            // the user, 2026-11-30. Before, the Wizard not found yet: has he? -- STORM_STEP 0, 2026-12-11)
+            if ({StepRaph} > var_game({StormStep}))
+            {{
+                message({CitadelLaterId(Say, CitadelLater.ZoeSeekWizard)});
+            }}
+            else if (0 == var_game({GlovesSlot}) && {GlovesNeeded} == var_game({QGloves}))
             {{
                 message_obj(0, {Say(ChapterLine.TwinsenGlovesZoe)});
                 message({Say(ChapterLine.ZoeGloves)});
@@ -1318,6 +1341,7 @@ void comportement_4()
         message_obj({raphIndex}, {Id(Line.RaphBeaten)});
         set_var_game({StormPlot}, 3);
         set_var_game({KeeperPlot}, 3);
+        {StormStepTo(StepLighthouse)}
         set_comportement_obj({raphIndex}, comportement_5);
         set_comportement(comportement_6);
     }}
@@ -1351,8 +1375,10 @@ void comportement_6()
 
 void comportement_1()
 {{
-    // (the start line's gate driven up to without gloves -- the race mode's ""driving gloves first!"": told he needs them, Q_GLOVES 1)
-    if ({Driving} == comportement_hero() && {startZone} == zone_obj(0) && 0 == var_game({GlovesSlot}) && {GlovesNeeded} > var_game({QGloves}))
+    // (the start line's gate driven up to without gloves -- the race mode's ""driving gloves first!"": told he needs them, Q_GLOVES 1 -- once
+    // Raph's deal is told: the gloves are for beating his time, the user, 2026-12-11: ""Raph tells Twinsen he'll only come if Twinsen beats
+    // his time. Twinsen gets told he needs racing gloves, then Twinsen tries to find his racing gloves"")
+    if ({Driving} == comportement_hero() && {startZone} == zone_obj(0) && 0 == var_game({GlovesSlot}) && {GlovesNeeded} > var_game({QGloves}) && 1 == var_game({RaphDealTold}))
     {{
         set_var_game({QGloves}, {GlovesNeeded});
     }}
@@ -1361,18 +1387,23 @@ void comportement_1()
     {{
         if (1500 > distance(0) && {Driving} != comportement_hero())
         {{
-            if (0 == var_game({GlovesSlot}))
+            // (before Raph's deal -- STORM_STEP under 2: no word of gloves, Raph out lapping; after it, no gloves yet: still none -- no
+            // Twinsen's word that he's ready to beat Raph's time without them. The user, 2026-12-11)
+            if ({StepGloves} > var_game({StormStep}))
+            {{
+                message({CitadelLaterId(Say, CitadelLater.PaulEarly)});
+            }}
+            else if (0 == var_game({GlovesSlot}))
             {{
                 if (1 == var_game({RaphDealTold}))
                 {{
-                    message_obj(0, {Id(Line.TwinsenTrialReady)});
                     message({Id(Line.PaulStillGloves)});
                 }}
                 else
                 {{
                     message({Id(Line.PaulGloves)});
                 }}
-                if ({GlovesNeeded} > var_game({QGloves}))
+                if ({GlovesNeeded} > var_game({QGloves}) && 1 == var_game({RaphDealTold}))
                 {{
                     set_var_game({QGloves}, {GlovesNeeded});
                 }}
@@ -1625,6 +1656,9 @@ void comportement_1()
         FerryEveryChapter(Edit, FerryScene, AltQuay);
         // (and the hovercraft the island draws at the mooring, seen from every cube about: the car ferry)
         log.AddRange(FerryDecor(gameDirectory));
+
+        // (Twinsen's duvet on his bed, and his getting into bed: the trial of 2026-12-12 -- Citadel/HouseDuvet.cs)
+        log.AddRange(Citadel.HouseDuvet.Install(gameDirectory));
 
         // 8. the new story's beats, chapters 1 and 2 (RaceTrackStory.Chapters.cs)
         var parts = new StoryParts(store, originals, storm, town, scenes, townScenes, log, Edit, Add, Say, Id);

@@ -35,6 +35,8 @@ internal static partial class RaceTrackStory
     // her room behind the stage (scene 134, in from the stage's back door): the game's singer sat at her dressing table there, actor 8 --
     // her walking self, actor 11, hands over to it as she sits down
     private const int SingerRoom = 134, SingerSeated = 8;
+    // ... and the guitarist there, the game's (his body Loko's since 2026-12-06: OtringalLoko)
+    private const int RoomGuitarist = 10;
     // the lobby: the clerk (the doorman's uniform: scene 81's actor 8) by the lift, beside its doors, facing the room -- the reception desk
     // that stood facing the street's door is gone, and the sofa at the alcove's edge (the user, 2026-11-23: the desk "is ugly and seems to
     // have no point. It also stops Twinsen getting inside to speak to the race marshall"; the sofa "near the pool needs removing")
@@ -613,6 +615,26 @@ void comportement_3()
                 };
             });
         else b.Log.Add($"the singer's back room left out: no room behind the stage (scene {SingerRoom})");
+
+        // Loko behind the stage too: the game guitarist's words there -- "You're on!" to the singer as he comes off (336), "Lousy audience.
+        // They used to be so cool!..." talked to (337; retold by IslandRetell after the story) -- were still his, in his voice (the user,
+        // 2026-12-11: "his voice and line still seem to be the original ... we should change the voice line and revoice with Loko's voice
+        // from the video"). Loko's own now (voiced in his: NewLinesCommand's "Loko" lines)
+        if (b.Store.SceneExists(SingerRoom))
+            b.Edit(SingerRoom, "Loko in the room behind Rick's stage: his own words, not the game guitarist's", model =>
+            {
+                if (model.Actors.Count <= RoomGuitarist || model.Actors[RoomGuitarist].Entity != GuitaristEntity)
+                    throw new NotTheGames($"the guitarist behind the stage (actor {RoomGuitarist}, entity {GuitaristEntity})");
+                return scripts =>
+                {
+                    var life = scripts.GetText(RoomGuitarist, ScriptKind.Life);
+                    if (!life.Contains("message(336);", StringComparison.Ordinal) || !life.Contains("message(337);", StringComparison.Ordinal))
+                        throw new NotTheGames("the guitarist behind the stage's words (336, 337)");
+                    scripts.SetText(RoomGuitarist, ScriptKind.Life, life
+                        .Replace("message(336);", $"message({say(OtringalLine.LokoYoureOn)});", StringComparison.Ordinal)
+                        .Replace("message(337);", $"message({say(OtringalLine.LokoBackRoom)});", StringComparison.Ordinal));
+                };
+            });
     }
 
     // A lift's life: Action before it -- its doors open, Twinsen walks to them and is in (his comportement `hidden`: out of sight), the doors

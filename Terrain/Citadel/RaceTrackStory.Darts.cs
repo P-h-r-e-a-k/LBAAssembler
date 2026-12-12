@@ -24,14 +24,18 @@ internal static partial class RaceTrackStory
     // bench took him up onto it), his lines (DartsTalk: Ask, Stakes, Low, Deal,
     // Later, in that order from `Lines`) and his foe among the board's (the one of his entity: the match is against him). His script: walked
     // up to, he asks -- yes or no, then the stakes -- and sets DartsAsk; the engine starts the match.
-    internal sealed record DartPlayer(int Entity, int GenBody, int Throw, int Back, DartsTalk Lines);
+    // (Reach: how near Twinsen comes for him to ask, walked up to or by Action -- null, DartsAskNear walked up to and DartsActionReach by
+    // Action. Benny's in the Tralu's bar is shorter than where Twinsen stands up from the bar's bench, 1,100 from him: the Action that
+    // stood him up asked Benny for a game too -- the user, 2026-12-11, "let's make the darts player trigger zone smaller so the two don't
+    // comflict")
+    internal sealed record DartPlayer(int Entity, int GenBody, int Throw, int Back, DartsTalk Lines, int? Reach = null);
     // (ANIM.HQR 228: Raph's own gesture, the arm up and forward and back -- his entity's generic 131 -- drawn right on the rabbibunnies' bodies
     // only, the drunk rabbibunny's and the blue-and-white one's among them: the throw)
     private const int RaphEntity = 19, DartThrow = 228, BennyEntity = 45, BennyBody = 43;
     // the game variable the dialogue sets (RACEMOD.CPP dart_ask=): 1 a friendly game, 2-4 the formats -- one leg for 25, best of three legs
     // for 100, best of five for 200 (the user, 2026-11-19); -1 while a match is on
     internal const int DartsAsk = 267;
-    private const int DartsAskNear = 1800, DartsAskAgain = 3000;
+    private const int DartsAskNear = 1800, DartsActionReach = 1500, DartsAskAgain = 3000, BennyReach = 900;
 
     // the Tavern's (scene 3): on the window wall in the corner at the end of the bar where the potted plant stood (the user, 2026-11-12:
     // "remove plant from the corner at the end of the bar and put the dart board against that wall instead"; the plant is
@@ -51,7 +55,7 @@ internal static partial class RaceTrackStory
             (44, 302, "Pat", 20, 29, 304), (41, 297, "Fab", 15, 28, 299), (38, 277, "Bunny", 24, 25, 279),
             // (Benny, the one at the board: a rabbibunny in blue and white -- entity 45's other body, BODY.HQR 68, its stand and walk)
             (68, 393, "Benny", 17, BennyEntity, 397),
-        }, new DartPlayer(BennyEntity, BennyBody, DartThrow, 200, DartsTalk.BennyAsk)),
+        }, new DartPlayer(BennyEntity, BennyBody, DartThrow, 200, DartsTalk.BennyAsk, BennyReach)),
     };
     private const int TraluBarHall = 19;
     internal const int DartsReach = 1500;
@@ -59,7 +63,10 @@ internal static partial class RaceTrackStory
     // Ask, Stakes, Low, Deal, Later, Fun in that order (DartPlayer.Lines: the first of his; Fun: a friendly game agreed, its first thrower
     // drawn -- Deal has Twinsen throw first, as he does in the first leg of a match for kashes). (A question -- Ask, Stakes -- fits the choice box's
     // one page: Benny's first, 108 letters, wanted a second and the question waited there for a key, 2026-11-19.)
-    internal enum DartsTalk { Yes, No, Fun, Leg1, Legs3, Legs5, RaphAsk, RaphStakes, RaphLow, RaphDeal, RaphLater, RaphFun, BennyAsk, BennyStakes, BennyLow, BennyDeal, BennyLater, BennyFun }
+    // (ChangedMind: the stakes' last answer, no game after all -- the user, 2026-12-11: "add an additional option "Actually I changed my
+    // mind" - to allow Twinsen to skip having to play. A user may wish to play for 200 kashes, not have 200 kashes, and not wish to play
+    // for a lower amount"; the player's Later said to it, and Esc takes it: EscChoices)
+    internal enum DartsTalk { Yes, No, Fun, Leg1, Legs3, Legs5, RaphAsk, RaphStakes, RaphLow, RaphDeal, RaphLater, RaphFun, BennyAsk, BennyStakes, BennyLow, BennyDeal, BennyLater, BennyFun, ChangedMind }
     private static int DartsTalkId(Func<ChapterLine, int> say, DartsTalk line) => say(ChapterLine.ZoeSmiling) + ChapterLines.Length + EveningLines.Length + (int)line;
     internal static readonly string[][] DartsTalkLines =
     {
@@ -179,6 +186,8 @@ internal static partial class RaceTrackStory
             "Un'amichevole, allora. Vediamo chi comincia.",
             "Uma amigável, então. Vamos ver quem começa.",
         },
+        // (the stakes' last answer: no game after all)
+        new[] { "Actually, I've changed my mind.", "En fait, j'ai changé d'avis.", "Ach, ich hab's mir anders überlegt.", "Pensándolo mejor, he cambiado de idea.", "A dire il vero, ho cambiato idea.", "Afinal, mudei de ideias." },
     };
 
     // Zoe, for the game with two players: her body and animation, and her own steadiness
@@ -251,8 +260,13 @@ internal static partial class RaceTrackStory
 {pad}add_choice({Id(DartsTalk.Leg1)});
 {pad}add_choice({Id(DartsTalk.Legs3)});
 {pad}add_choice({Id(DartsTalk.Legs5)});
+{pad}add_choice({Id(DartsTalk.ChangedMind)});
 {pad}ask_choice({Said(1)});
-{pad}if ({Id(DartsTalk.Fun)} == choice())
+{pad}if ({Id(DartsTalk.ChangedMind)} == choice())
+{pad}{{
+{pad}    message({Said(4)});
+{pad}}}
+{pad}else if ({Id(DartsTalk.Fun)} == choice())
 {pad}{{
 {pad}    message({Said(5)});
 {pad}    set_var_game({DartsAsk}, 1);
@@ -316,7 +330,7 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-    if ({DartsAskNear} > distance(0) && {near})
+    if ({player.Reach ?? DartsAskNear} > distance(0) && {near})
     {{
         set_comportement(comportement_2);
 {ask}
@@ -331,7 +345,7 @@ void comportement_2()
     }}
     swif (1 == action())
     {{
-        if (1500 > distance(0) && {near})
+        if ({player.Reach ?? DartsActionReach} > distance(0) && {near})
         {{
 {ask}
         }}

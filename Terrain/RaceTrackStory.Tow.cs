@@ -19,6 +19,12 @@ internal static partial class RaceTrackStory
     internal const int QTow = 304;
     // (1 asked; 2 on the rope behind Twinsen's car -- the engine pulls it, tow=; 3 out of the sand: the race's gate opens at 3)
     private const int TowAsked = 1, TowHooked = 2, Towed = 3;
+    // TOW_TOLD: 1 once Twinsen knows a racer is stranded -- Flick's word with the diploma, or the racer calling out to him -- for his opening
+    // line. The rope goes on only once he has talked to the racer, QTow TowAsked (the user, 2026-12-11: "Twinsen's car automatically connects
+    // to it when he drives past even if he hasn't spoken to the driver or been made aware he's stuck, we should improve this. i.e. Twinsen
+    // gets told there's a stranded racer, Twinsen goes to free stranded racer, Twinsen talks to stranded racer, Twinsen tows stranded racer
+    // to the garage"). A variable of its own, not a step of QTow: a game whose tow is done keeps QTow at Towed.
+    internal const int TowTold = 348;
     // how near Twinsen comes in his car for the tow (world units from the stuck car's middle: about two car lengths) and on foot to talk
     private const int TowReach = 2200, TowTalkReach = 1600;
     // (how near its bay the towed car comes for the tow to be over: the bar's length behind Twinsen's car, and some -- he drives into the
@@ -31,7 +37,7 @@ internal static partial class RaceTrackStory
     private const string TowDriver = "The Hamalayi rabbibunny";
     private const int TowIdleLabel = 1, TowAwayLabel = 3, TowGoneLabel = 4;
 
-    private enum TowLine { Stuck, Ask, Hooked, Out }
+    private enum TowLine { Stuck, Ask, Hooked, Out, CallOut }
     private static readonly string[][] TowLines =
     {
         new[]
@@ -69,6 +75,16 @@ internal static partial class RaceTrackStory
             "¡Sano y salvo! Gracias por el remolque, Twinsen. Nos vemos en la parrilla. Y a partir de ahora freno pronto en la curva del Templo.",
             "Sano e salvo! Grazie per il traino, Twinsen. Ci vediamo sulla griglia. E d'ora in poi alla curva del Tempio frenerò presto.",
             "São e salvo! Obrigado pelo reboque, Twinsen. Vemo-nos na grelha. E a partir de agora travo cedo na curva do Templo.",
+        },
+        // (Twinsen driven up to him before they've talked: no rope yet -- he calls him out of the car)
+        new[]
+        {
+            "Hey! You in the car! Hop out a minute, would you? I could use a hand over here!",
+            "Hé ! Vous, dans la voiture ! Descendez une minute, vous voulez bien ? J'aurais besoin d'un coup de main !",
+            "He! Sie da im Auto! Steigen Sie mal kurz aus, ja? Ich könnte hier Hilfe gebrauchen!",
+            "¡Eh! ¡Usted, el del coche! Bájese un momento, ¿quiere? ¡Me vendría bien una mano!",
+            "Ehi! Lei, nella macchina! Scenda un attimo, per favore. Avrei bisogno di una mano!",
+            "Ei! O do carro! Saia um minuto, pode ser? Dava-me jeito uma ajuda aqui!",
         },
     };
 
@@ -118,6 +134,7 @@ void comportement_stuck()
     private static string FlickOpenLine(Func<DesertLine, int> say) => $@"if ({TowStuck})
                 {{
                     message({say(DesertLine.FlickTowFirst)});
+                    set_var_game({TowTold}, 1);
                 }}
                 else if ({Towed} == var_game({QTow}))
                 {{
@@ -156,11 +173,21 @@ void comportement_stuck()
 
 void comportement_1()
 {{
+    // (driven up to: the rope on once they've talked; before, he calls Twinsen out of the car to talk -- once till he's out of it or gone)
     if ({Driving} == comportement_hero() && {TowReach} > distance(0))
     {{
-        message({say(TowLine.Hooked)});
-        set_var_game({QTow}, {TowHooked});
-        set_comportement(comportement_2);
+        if ({TowAsked} == var_game({QTow}))
+        {{
+            message({say(TowLine.Hooked)});
+            set_var_game({QTow}, {TowHooked});
+            set_comportement(comportement_2);
+        }}
+        else
+        {{
+            message({say(TowLine.CallOut)});
+            set_var_game({TowTold}, 1);
+            set_comportement(comportement_4);
+        }}
     }}
     swif (1 == action())
     {{
@@ -170,9 +197,18 @@ void comportement_1()
             {{
                 message({say(TowLine.Stuck)});
                 set_var_game({QTow}, {TowAsked});
+                set_var_game({TowTold}, 1);
             }}
             message({say(TowLine.Ask)});
         }}
+    }}
+}}
+
+void comportement_4()
+{{
+    if ({Driving} != comportement_hero() || {TowReach * 2} < distance(0))
+    {{
+        set_comportement(comportement_1);
     }}
 }}
 

@@ -71,6 +71,10 @@ internal static partial class RaceTrackStory
         // (Loko, Rick's bar's guitarist since 2026-12-06 (OtringalLoko): his hello as Twinsen comes near the stage, in place of the game's
         // "Hey get lost man!!", and his word talked to)
         LokoHello, LokoTune,
+        // (and in the room behind the stage, in place of the game guitarist's "You're on!" to the singer and his "Lousy audience..." talked to
+        // -- the user, 2026-12-11: "his voice and line still seem to be the original ... we should change the voice line and revoice with
+        // Loko's voice from the video": RaceTrackStory.OtringalNight)
+        LokoYoureOn, LokoBackRoom,
     }
     private static readonly string[][] OtringalLines =
     {
@@ -909,6 +913,26 @@ internal static partial class RaceTrackStory
             "Un viaggiatore di Twinsun una volta mi ha canticchiato questa melodia, e da allora la suono ogni sera. Certe melodie ti restano dentro, sai?",
             "Um viajante de Twinsun trauteou-me esta melodia uma vez, e desde então toco-a todas as noites. Há melodias que nunca nos largam, sabes?",
         },
+        // (Loko to the singer as he comes off the stage)
+        new[]
+        {
+            "Your turn -- they're all warmed up for you!",
+            "À toi -- je te les ai bien chauffés !",
+            "Du bist dran -- ich hab sie für dich aufgewärmt!",
+            "Te toca... ¡te los he dejado calentitos!",
+            "Tocca a te... te li ho scaldati per bene!",
+            "É a tua vez -- já tos deixei bem aquecidos!",
+        },
+        // (Loko talked to behind the stage)
+        new[]
+        {
+            "Quiet crowd tonight -- half the island's out watching the race. Doesn't matter. I play every song like the room's packed.",
+            "Salle calme ce soir -- la moitié de l'île est dehors à regarder la course. Peu importe. Je joue chaque morceau comme si la salle était pleine.",
+            "Ruhiges Publikum heute Abend -- die halbe Insel ist draußen beim Rennen. Egal. Ich spiele jedes Stück, als wäre der Saal voll.",
+            "Público tranquilo esta noche: media isla está fuera viendo la carrera. No importa. Toco cada canción como si la sala estuviera llena.",
+            "Pubblico tranquillo stasera: mezza isola è fuori a guardare la corsa. Non importa. Suono ogni pezzo come se la sala fosse piena.",
+            "Público calmo esta noite -- meia ilha está lá fora a ver a corrida. Não faz mal. Toco cada música como se a sala estivesse cheia.",
+        },
     };
 
     // The nearest place to an island cell clear of every road of a track by `clear` cells, on its ground: searched outward ring by ring
@@ -939,6 +963,8 @@ internal static partial class RaceTrackStory
         // (the way onto the full grid: the hotel, Rick, Golum's bout, the lift, the fixer's poker -- RaceTrackStory.OtringalGrid; Bruno's
         // boxing animations)
         GridTextsInstall(gameDirectory, log);
+        // (the Casino's bookmaker, bets on the bout: RaceTrackStory.Bookie)
+        BookieTextsInstall(gameDirectory, log);
         log.AddRange(BoxingAnims.Install(gameDirectory));
         int Say(OtringalLine line) => first + (int)line;
         var b = new IslandBeatsA(gameDirectory, RaceTrackIsland.Otringal, log);
@@ -1155,7 +1181,10 @@ void comportement_1()
         // (Golum on his throne in the Casino's upstairs room, the jackpot room that was: RaceTrackStory.Golum.cs -- the room's props in every
         // chapter, Golum while `when` holds, his Action answer `talk`)
         // (his talk: the bout's offer, its stake -- RaceTrackStory.OtringalGrid; his watch: its result, his word and his pay)
-        GolumThroneRoom(b, otringal, GolumTalk(Say), GolumWatch());
+        GolumThroneRoom(b, otringal, GolumTalk(Say), GolumWatch(), GolumWatchDue());
+        // (the Casino's bookmaker, bets on the bout for Twinsen or against him -- before the save: the ring's copy is made from it, so he's
+        // in both: RaceTrackStory.Bookie)
+        CasinoBookie(b);
 
         b.Save();
         // the Casino made a boxing ring for the bout -- a copy of the Casino as the story leaves it, its middle the ring (CasinoRing), its

@@ -340,6 +340,8 @@ internal static class RaceTrackService
         car.DriveAsKey = RaceCarEngineFile.DriveAsLine(gameDirectory, car.DriveAs);
         car.DriveAsIslandKeys = RaceCarEngineFile.DriveAsIslandLines(gameDirectory, car.DriveAs);
         car.TrackCarKeys = RaceCarEngineFile.TrackCarLines(gameDirectory, car.DriveAs);
+        car.PlainGreetingKeys = RaceTrackStory.OpenerPlainKeys(gameDirectory);
+        car.DuvetKeys = Citadel.HouseDuvet.Keys(gameDirectory);
         if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, fine);
         return path => car.WriteEngineFile(path, track ?? ReadInfo(gameDirectory));
     }
@@ -623,6 +625,7 @@ internal static class RaceTrackService
             }
 
             var session = new BuildSession { Together = true };
+            foreach (var t in tracks) session.Building.Add(t.Options.Island);
             var log = new List<string>();
             var starts = new List<string>();
             RaceTrackReport? first = null;
@@ -758,6 +761,12 @@ internal static class RaceTrackService
         // the build's islands with the story (RaceTrackStory.Travels then looks over the finished folder's ways between scenes, and shuts
         // the game's own that would skip a chapter on those islands)
         public HashSet<RaceTrackIsland> StoryIslands { get; } = new();
+        // every island the build will have built by the end -- known before the first is built: Celebration Island's lava lake, built before
+        // the Island of the Francos, sends its winner on by the giant taxi into the Francos' start (scene 257) only if that island is to
+        // come (the user, 2026-12-11: "We need to have the same Taxi that takes Twinsen from Otringal to Celebration island take him from
+        // Celebration island to the island of the franco's after the race" -- the release's lava lake, finding no scene 257 yet, sent him
+        // straight to the Francos' dock, scene 109, and the taxi stand and its door were left out)
+        public HashSet<RaceTrackIsland> Building { get; } = new();
         // where the track being built has got to (the part of it done, 0..1, and what it is doing), for Build's progress; null: no one asks
         public Action<double, string>? Progress;
         public void Step(double done, string doing) => Progress?.Invoke(done, doing);
@@ -856,7 +865,7 @@ internal static class RaceTrackService
         if (!copiedFirst && RaceTrackScenes.AddScene(gameDirectory, options.Island) is { } added) extra.Add(added);
         var scenes = RaceTrackScenes.Apply(gameDirectory, report, options, own is null ? null : (own.Report, own.Options));
         session.Step(0.98, "the story and the race's settings");
-        var story = Story(gameDirectory, report, options, own, scenes, session.Travels);
+        var story = Story(gameDirectory, report, options, own, scenes, session.Travels, session.Building);
         extra.AddRange(story.Log);
         if (options.Story) session.StoryIslands.Add(options.Island);
         // (the story's doors past scene 255 and the look over its travels: once every track of a build is built -- Build -- or now, for a
@@ -1031,9 +1040,9 @@ internal static class RaceTrackService
     // `travels`: the build's doors past scene 255, which the islands' stories ask for and Build puts in once every track is built
     // (RaceTrackStory.Travels.cs).
     public static (List<string> Log, StoryInfo? Info) Story(string gameDirectory, RaceTrackReport report, RaceTrackOptions options, TwinTrack? town, RaceTrackScenes.Result scenes,
-        List<RaceTrackStory.PendingTravel>? travels = null)
+        List<RaceTrackStory.PendingTravel>? travels = null, IReadOnlyCollection<RaceTrackIsland>? building = null)
     {
-        var told = IslandStory(gameDirectory, report, options, town, scenes, travels);
+        var told = IslandStory(gameDirectory, report, options, town, scenes, travels, building);
         // (and Zoe with Twinsen from chapter 2, in every outside scene of the island: RaceTrackStory.Companion.cs)
         if (options.Story && RaceTrackStory.CompanionOn) told.Log.AddRange(RaceTrackStory.Companion(gameDirectory, options.Island));
         // (the masked driver's black car past the finish, in the island's chapter: RaceTrackStory.MaskedCar.cs)
@@ -1043,7 +1052,7 @@ internal static class RaceTrackService
         return told;
     }
     private static (List<string> Log, StoryInfo? Info) IslandStory(string gameDirectory, RaceTrackReport report, RaceTrackOptions options, TwinTrack? town, RaceTrackScenes.Result scenes,
-        List<RaceTrackStory.PendingTravel>? travels)
+        List<RaceTrackStory.PendingTravel>? travels, IReadOnlyCollection<RaceTrackIsland>? building)
     {
         if (!options.Story) return (new List<string>(), null);
         if (options.Island.IleFile == RaceTrackIsland.Citadel.IleFile && town is { Own: true } && scenes.Twin is { } townScenes)
@@ -1068,7 +1077,8 @@ internal static class RaceTrackService
         // comes first)
         if (options.Island == RaceTrackIsland.CelebrationLava)
         {
-            var seller = RaceTrackStory.ApplyCelebration(gameDirectory, scenes, report, travels);
+            // (the Francos to come in this build: the giant taxi on there from the lava lake -- BuildSession.Building)
+            var seller = RaceTrackStory.ApplyCelebration(gameDirectory, scenes, report, travels, building?.Contains(RaceTrackIsland.Knartas) == true);
             seller.AddRange(RaceTrackStory.RetireQuests(gameDirectory, options.Island));
             seller.AddRange(IslandRetell.Apply(gameDirectory, options.Island.IslandByte, IslandRetell.Celebration, "Celebration Island"));
             seller.AddRange(RaceTrackStory.Postcards(gameDirectory, options.Island, report, scenes));

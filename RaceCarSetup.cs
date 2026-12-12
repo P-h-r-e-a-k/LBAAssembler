@@ -92,6 +92,10 @@ public sealed partial class RaceCarSetup
     // the islands whose palette draws the violet -- RaceCarEngineFile.DriveAsIslandLines)
     [System.Text.Json.Serialization.JsonIgnore] internal Dictionary<string, string>? DriveAsIslandKeys { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] internal Dictionary<string, string>? TrackCarKeys { get; set; }
+    // (Twinsen's plain greetings on Citadel, as the built game's texts have them: RaceTrackStory.OpenerPlainKeys)
+    [System.Text.Json.Serialization.JsonIgnore] internal string? PlainGreetingKeys { get; set; }
+    // (Twinsen's duvet's keys, the story's file: Citadel.HouseDuvet.Keys -- its entity the folder's build's)
+    [System.Text.Json.Serialization.JsonIgnore] internal string? DuvetKeys { get; set; }
     // Each track's best setup (TrackSetups) in place of the sliders' top speed, acceleration and steering on the track Play races; braking,
     // rolling, reverse and the gearbox stay this setup's own, and a track with no best setup drives as the sliders say. Off unless asked for
     // (2026-10-17, the user: "Yesterday we calculated the optimum car setup for each track, let's add this as an option to override the test

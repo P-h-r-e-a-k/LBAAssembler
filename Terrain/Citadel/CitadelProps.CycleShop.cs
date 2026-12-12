@@ -24,6 +24,8 @@ internal static partial class CitadelProps
     // (the redesign, 2026-11-21 evening)
     public const int PennyFarthing = 219, Tandem = 220, FitBike = 221, SaddleStand = 222, JerseyWall = 223, ToolWall = 224, CafeBar = 225,
                      ShopBanner = 226, ShowPlinth = 227, RepairBike = 228;
+    // (the coffee bar remodelled, 2026-12-11: the cup of coffee served on it)
+    public const int CoffeeCup = 229;
     private const int ShopGold = 106, ShopTeal = 150, ShopSteel = 56, ShopRubber = 48, ShopWood = 20, ShopWoodLight = 25, ShopDark = 49;
     private const int ShopRed = 66, ShopCream = 36, ShopWhite = 62, ShopYellow = 6 * 16 + 13, ShopBlue = 197;
     // (unlit, as drawn: the sign's and the banner's -- white on near black, a red rule; the price tags white)
@@ -52,6 +54,7 @@ internal static partial class CitadelProps
         (JerseyWall, "the cycle shop's signed jerseys", BuildJerseyWall),
         (ToolWall, "the cycle shop's tool wall and bench", BuildToolWall),
         (CafeBar, "the cycle shop's coffee bar", BuildCafeBar),
+        (CoffeeCup, "the cycle shop's cup of coffee", BuildCoffeeCup),
         (ShopBanner, "Citadel Cycles' banner, over the baggage claim's sign", BuildShopBanner),
         (ShowPlinth, "the cycle shop's plinth", BuildShowPlinth),
         (RepairBike, "a racer's bike, in for repair", BuildRepairBike),
@@ -71,6 +74,9 @@ internal static partial class CitadelProps
         ['y'] = new[] { "....", "....", "#..#", "#..#", "#..#", "#..#", ".###", "...#", ".##." },
         ['c'] = new[] { "....", "....", ".###", "#...", "#...", "#...", ".###", "....", "...." },
         ['s'] = new[] { "....", "....", ".###", "#...", ".##.", "...#", "###.", "....", "...." },
+        // (the coffee bar's board: Coffee)
+        ['o'] = new[] { "....", "....", ".##.", "#..#", "#..#", "#..#", ".##.", "....", "...." },
+        ['f'] = new[] { ".##", "#..", "###", "#..", "#..", "#..", "#..", "...", "..." },
         [' '] = new[] { "..", "..", "..", "..", "..", "..", "..", "..", ".." },
     };
     public const int GlyphRows = 9;
@@ -612,50 +618,186 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The coffee bar: a counter along x, red, a wooden top, an espresso machine and cups on it -- the racers' coffee after training. Foot at
-    // 0, its middle at x 0, z 0
+    // ---- the coffee bar, remodelled (the user, 2026-12-11: "The coffee bar in Citadel Cycles, it's impossible to tell what it's supposed
+    // to be" -- it was the red counter with a plain steel box and three tiny cups: a sideboard). Its finishes: each colour's place in its
+    // ramp and its light keep a lit face inside the ramp (colour % 16 + light * 9 <= 15)
+    private static readonly Finish CafeChrome = new(3 * 16 + 5, 1f), CafeChina = new(3 * 16 + 10, 0.55f), CafeBlack = new(3 * 16, 0.5f),
+                                   CafeCoffee = new(16 + 1, 0.5f), CafeCrema = new(16 + 9, 0.6f), CafeBean = new(16 + 4, 0.9f),
+                                   CafeBrass = new(6 * 16 + 6, 1f), CafePastry = new(5 * 16 + 5, 0.9f), CafeSteam = new(3 * 16 + 11, 0.4f),
+                                   CafeEnamel = new(4 * 16 + 5, 1f), CafeShade = new(3 * 16 + 7, 0.4f);
+    private const int CafeGlass = 11 * 16 + 13;
+
+    // A cup of coffee on its saucer, `k` times the served cup's size (a saucer 120 across, the cup's rim 67 up), its foot at `foot`, its
+    // handle to `handle` (level, a unit), `n` sides: white china, turned -- the saucer's well and rim, the cup's foot, its belly, its lip
+    // and its inside down to the coffee, dark brown inside a ring of lighter crema; the handle a tube bent round; over it, if asked, a
+    // wisp of steam, three round lobes one over another. `fine`: every band of the profile (the served cup, the sign's); else the few
+    // a small cup on the counter needs
+    private static void AddCoffee(CarMesh m, Vector3 foot, float k, Vector3 handle, int n, bool fine, bool steam)
+    {
+        (float, float)[] S(params (float R, float Y)[] p) => p.Select(q => (q.R * k, q.Y * k)).ToArray();
+        HotelKit.Turned(m, foot, fine ? S((0, 0), (24, 0), (56, 8), (60, 13), (56, 13), (26, 8)) : S((24, 0), (58, 9), (60, 13), (26, 8)), n, CafeChina);
+        var cup = fine ? S((20, 7), (24, 10), (37, 32), (41, 62), (41, 67), (36, 67), (34, 58), (24, 58), (0, 58))
+                       : S((20, 7), (38, 34), (41, 67), (35, 66), (24, 58), (0, 58));
+        HotelKit.Lathe(m, foot, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, cup, n,
+            b => b == cup.Length - 2 ? CafeCoffee : b == cup.Length - 3 ? CafeCrema : CafeChina, 0.5f);
+        Vector3 H(float r, float y) => foot + (handle * r + Vector3.UnitY * y) * k;
+        Tube(m, fine ? new[] { H(37, 58), H(52, 61), H(63, 52), H(64, 38), H(54, 27), H(34, 23) } : new[] { H(37, 56), H(60, 52), H(58, 30), H(34, 24) }, (fine ? 5 : 5.5f) * k, CafeChina, fine ? 5 : 3, caps: false);
+        if (!steam) return;
+        var side = Vector3.Cross(Vector3.UnitY, handle);
+        HotelKit.Orb(m, foot + (side * 5 + Vector3.UnitY * 78) * k, 9 * k, CafeSteam, 6, fine && k < 2 ? 4 : 3, 1.2f);
+        HotelKit.Orb(m, foot + (side * -7 + handle * 3 + Vector3.UnitY * 96) * k, 11 * k, CafeSteam, 6, fine && k < 2 ? 4 : 3, 1.15f);
+        HotelKit.Orb(m, foot + (side * 4 + handle * -2 + Vector3.UnitY * 113) * k, 8 * k, CafeSteam, 6, fine && k < 2 ? 4 : 3, 1.2f);
+    }
+
+    // The cup of coffee Twinsen is served at the bar: on its saucer, steaming. Foot at 0, its middle at x 0, z 0, its handle to +x
+    private static Body BuildCoffeeCup(byte[] header)
+    {
+        var m = new CarMesh("the cycle shop's cup of coffee", new[] { -1 });
+        m.Rounded = true; m.Limit = 1100;
+        m.Light = 1f;
+        AddCoffee(m, Vector3.Zero, 1, Vector3.UnitX, 12, fine: true, steam: true);
+        return m.ToBody(header);
+    }
+
+    // The coffee bar: a counter along x, red, a wooden top, the racers' coffee after training. Foot at 0, its middle at x 0, z 0. Its front,
+    // -z, is the customers' (the foot rail); its back, +z, the side the room's camera looks at from the south-east and the side its things
+    // face:
+    //   - the espresso machine at its west end: chrome, a round-shouldered housing with red enamelled ends, its head overhanging the drip
+    //     tray; two groups under the head, a portafilter locked in each, its black handle out to the barista, a cup under each; the
+    //     pressure gauge between them; a steam knob and its wand at either end; a row of cups warming on its top inside a brass rail;
+    //   - the grinder beside it: a dark turned body, its hopper a funnel full of brown beans under a black lid;
+    //   - a cake stand under a glass dome, pastries in it; two coffees poured, on their saucers;
+    //   - over it all, on two brass posts at the customers' edge, a blackboard: Coffee, chalked; and on the board's top the sign a
+    //     passer-by reads from across the shop -- a giant cup of coffee on its saucer, steaming, on a brass foot.
+    // The east end of the top (x 520 on) is left clear: where a coffee is served (CoffeeCup)
     private static Body BuildCafeBar(byte[] header)
     {
         var m = new CarMesh("the cycle shop's coffee bar", new[] { -1 });
-        m.Rounded = true; m.Limit = 1100;
+        // (its polygons under 1,100; its points -- every flat face has its own, to be lit as it faces -- more: the engine's 2,000)
+        m.Rounded = true; m.Limit = Body.RacingLimit;
         m.Light = 1f;
         const float Long = 1800, Deep = 560, Top = 1000, BodyDeep = Deep - 60;
-        // the counter (its front -z, to the room): a dark plinth, the red body, its front in four fielded panels, a wooden top with a rounded
-        // front edge, a brass foot rail on brackets
-        HotelKit.BevelBox(m, new Vector3(0, 60, 20), new Vector3(Long - 160, 120, Deep - 120), 10, ShopLit(ShopDark));
+        // the counter (its front -z, to the room): a dark plinth, the red body, a wooden top, a brass foot rail on brackets
+        HotelKit.HardBox(m, new Vector3(0, 60, 20), new Vector3(Long - 160, 120, Deep - 120), ShopLit(ShopDark));
         HotelKit.BevelBox(m, new Vector3(0, 120 + (Top - 170) / 2, 0), new Vector3(Long - 100, Top - 170, BodyDeep), 30, ShopLit(ShopRed));
-        var face = new WallAxes(new Vector3(0, 0, -BodyDeep / 2), Vector3.UnitX, -Vector3.UnitZ);
         var back = new WallAxes(new Vector3(0, 0, BodyDeep / 2), Vector3.UnitX, Vector3.UnitZ);
         const int Panels = 4;
         var panelW = (Long - 100) / Panels;
         for (var k = 0; k < Panels; k++)
         {
             var px = -(Long - 100) / 2 + panelW * (k + 0.5f);
-            FieldedPanel(m, face, px - panelW / 2 + 50, px + panelW / 2 - 50, 210, Top - 150, 0, 26, 44, ShopLit(ShopRed));
             // (its back, the side the room's camera sees: cupboard doors, fielded the same, a brass knob on each)
             FieldedPanel(m, back, px - panelW / 2 + 50, px + panelW / 2 - 50, 210, Top - 150, 0, 26, 44, ShopLit(ShopRed));
-            HotelKit.Orb(m, back.At(px + panelW / 2 - 110, Top - 260, 40), 20, ShopLit(ShopGold), 6, 3);
+            HotelKit.Orb(m, back.At(px + panelW / 2 - 110, Top - 260, 36), 20, CafeBrass, 5, 2);
         }
         HotelKit.BevelBox(m, new Vector3(0, Top - 25, 0), new Vector3(Long, 50, Deep), 14, ShopLit(ShopWood));
-        HotelKit.Rod(m, new Vector3(-Long / 2, Top - 30, -Deep / 2), new Vector3(Long / 2, Top - 30, -Deep / 2), 30, ShopLit(ShopWood), 8);
-        HotelKit.Rod(m, new Vector3(-Long / 2 + 80, 210, -Deep / 2 - 130), new Vector3(Long / 2 - 80, 210, -Deep / 2 - 130), 22, ShopLit(ShopGold), 8);
-        foreach (var x in new[] { -Long / 2 + 120, 0f, Long / 2 - 120 })
-            HotelKit.Rod(m, new Vector3(x, 210, -Deep / 2 - 130), new Vector3(x, 210, -Deep / 2 + 20), 14, ShopLit(ShopGold), 6);
-        // the espresso machine: steel, its edges well rounded, a red band, two round group heads and a cup under each, a gauge on its front
-        HotelKit.BevelBox(m, new Vector3(-480, Top + 170, 0), new Vector3(460, 300, 320), 36, ShopLit(ShopSteel));
-        HotelKit.BevelBox(m, new Vector3(-480, Top + 330, 0), new Vector3(470, 26, 330), 8, ShopLit(InkRed));
-        HotelKit.Orb(m, new Vector3(-480, Top + 240, -168), 44, ShopLit(ShopWhite), 8, 4);
-        foreach (var x in new[] { -580f, -380f })
+        HotelKit.Rod(m, new Vector3(-Long / 2 + 80, 210, -Deep / 2 - 130), new Vector3(Long / 2 - 80, 210, -Deep / 2 - 130), 22, CafeBrass, 5);
+        foreach (var x in new[] { -Long / 2 + 120, Long / 2 - 120 })
+            Tube(m, new[] { new Vector3(x, 210, -Deep / 2 - 130), new Vector3(x, 210, -Deep / 2 + 40) }, 14, CafeBrass, 4, caps: false);
+
+        // ---- the espresso machine, its middle at x Mx, its front (the groups) to +z
+        const float Mx = -450, MHalf = 300, Tray = Top + 60;
+        // (its base, the drip tray out in front: dark, its top steel)
+        HotelKit.BevelBox(m, new Vector3(Mx, Top + 30, 20), new Vector3(2 * MHalf + 20, 60, 480), 12, ShopLit(ShopDark), CafeChrome);
+        // (its housing: one profile -- up its front, out under the head, the head's face, round its shoulders, the flat top the cups stand
+        // on, down its back -- drawn along x, its points shared so the chrome is lit round; an end plate at either end, red enamel)
+        (float Z, float Y)[] shape = { (30, Tray), (30, Tray + 190), (170, Tray + 208), (180, Tray + 285), (150, Tray + 340), (70, Tray + 370), (-110, Tray + 370), (-180, Tray + 340), (-215, Tray + 280), (-215, Tray) };
+        const float MTop = Tray + 370;
+        m.Light = CafeChrome.Light;
+        var ends = new[] { Mx - MHalf, Mx + MHalf }.Select(x => shape.Select(q => m.P(0, new Vector3(x, q.Y, q.Z))).ToArray()).ToArray();
+        for (var k = 0; k + 1 < shape.Length; k++)
         {
-            HotelKit.Turned(m, new Vector3(x, Top + 70, -190), new[] { (0f, 0f), (38f, 0f), (40f, 40f), (28f, 60f), (0f, 60f) }, 8, ShopLit(ShopDark));
-            HotelKit.Turned(m, new Vector3(x, Top, -200), new[] { (0f, 0f), (26f, 0f), (32f, 50f), (34f, 60f), (0f, 60f) }, 6, ShopLit(ShopWhite));
+            var hs = new[] { ends[0][k], ends[1][k], ends[1][k + 1], ends[0][k + 1] };
+            var mid = hs.Aggregate(Vector3.Zero, (t, h) => t + m.At(h)) / 4;
+            m.In(hs, CafeChrome.Colour, mid + new Vector3(0, -(shape[k + 1].Z - shape[k].Z), shape[k + 1].Y - shape[k].Y) * 1000);
         }
-        // three cups and their saucers along the counter
-        foreach (var x in new[] { 150f, 260f, 370f })
+        m.Light = CafeEnamel.Light;
+        foreach (var s in new[] { -1f, 1f })
         {
-            HotelKit.Turned(m, new Vector3(x, Top, 60), new[] { (0f, 0f), (55f, 0f), (58f, 8f), (0f, 8f) }, 8, ShopLit(ShopWhite));
-            HotelKit.Turned(m, new Vector3(x, Top + 8, 60), new[] { (0f, 0f), (30f, 0f), (38f, 55f), (40f, 62f), (0f, 62f) }, 8, ShopLit(ShopWhite));
+            var plate = shape.Select(q => m.P(0, new Vector3(Mx + s * (MHalf + 4), q.Y, q.Z))).ToArray();
+            for (var k = 0; k < shape.Length / 2 - 1; k++)
+                m.In(new[] { plate[k], plate[k + 1], plate[^(k + 2)], plate[^(k + 1)] }, CafeEnamel.Colour, new Vector3(Mx + s * 5000, Tray + 200, 0));
         }
+        foreach (var gx in new[] { Mx - 140, Mx + 140 })
+        {
+            // (a group under the head, the portafilter's basket locked in under it, dark; its handle out and a little down; a cup under it)
+            HotelKit.Lathe(m, new Vector3(gx, Tray + 96, 100), Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ,
+                new[] { (0f, 0f), (30f, 0f), (40f, 10f), (40f, 36f), (47f, 42f), (47f, 100f) }, 6, b => b < 3 ? CafeBlack : CafeChrome);
+            Tube(m, new[] { new Vector3(gx, Tray + 116, 132), new Vector3(gx + 12, Tray + 104, 205), new Vector3(gx + 22, Tray + 90, 256) }, 15, CafeBlack, 5);
+            HotelKit.Turned(m, new Vector3(gx, Tray, 100), new[] { (22f, 0f), (32f, 52f), (27f, 52f), (0f, 44f) }, 6, CafeChina);
+        }
+        // (the gauge on the head's face: a chrome bezel, a white dial, its needle)
+        HotelKit.Lathe(m, new Vector3(Mx, Tray + 246, 172), Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY,
+            new[] { (52f, 0f), (52f, 14f), (40f, 16f), (0f, 16f) }, 8, b => b < 2 ? CafeBlack : CafeChina);
+        m.Line(m.P(0, new Vector3(Mx, Tray + 246, 190)), m.P(0, new Vector3(Mx + 24, Tray + 272, 190)), InkRed);
+        foreach (var s in new[] { -1f, 1f })
+        {
+            // (a steam knob at either end of the head, its wand down to the tray)
+            HotelKit.Orb(m, new Vector3(Mx + s * 250, Tray + 250, 190), 28, CafeBlack, 6, 3);
+            Tube(m, new[] { new Vector3(Mx + s * 250, Tray + 200, 150), new Vector3(Mx + s * 270, Tray + 120, 205), new Vector3(Mx + s * 285, Tray + 40, 228) }, 9, CafeChrome, 4);
+        }
+        // (the cups warming on its top, a row of them; a brass rail round them)
+        for (var k = 0; k < 6; k++)
+            HotelKit.Lathe(m, new Vector3(Mx - 215 + k * 86, MTop, -20), Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ,
+                new[] { (24f, 0f), (37f, 56f), (30f, 56f), (0f, 44f) }, 6, b => b == 2 ? CafeShade : CafeChina);
+        Tube(m, new[] { new Vector3(Mx - MHalf + 12, MTop + 22, -112), new Vector3(Mx - MHalf + 12, MTop + 22, 72), new Vector3(Mx + MHalf - 12, MTop + 22, 72), new Vector3(Mx + MHalf - 12, MTop + 22, -112) }, 7, CafeBrass, 4, caps: false);
+
+        // ---- the grinder: a dark turned body on its foot, the hopper's funnel full of beans, its clear rim, its lid
+        HotelKit.Lathe(m, new Vector3(20, Top, -90), Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ,
+            new[] { (74f, 0f), (74f, 26f), (54f, 46f), (50f, 205f), (62f, 222f), (62f, 240f), (34f, 244f), (36f, 256f), (86f, 335f), (90f, 372f), (70f, 386f), (0f, 392f) }, 7,
+            b => b < 7 ? CafeBlack : b < 9 ? CafeBean : CafeBlack);
+        Tube(m, new[] { new Vector3(20, Top + 170, -50), new Vector3(20, Top + 140, 0), new Vector3(20, Top + 95, 12) }, 16, CafeChrome, 4);
+
+        // ---- the cake stand: turned china, pastries on it, a glass dome over them, a brass knob on the dome
+        var cake = new Vector3(300, Top, -90);
+        HotelKit.Turned(m, cake, new[] { (62f, 0f), (20f, 14f), (16f, 52f), (112f, 64f), (114f, 72f), (0f, 72f) }, 8, CafeChina);
+        HotelKit.Orb(m, cake + new Vector3(-40, 88, 20), 40, CafePastry, 5, 2, 0.5f);
+        HotelKit.Orb(m, cake + new Vector3(42, 88, 10), 38, CafePastry, 5, 2, 0.5f);
+        HotelKit.Orb(m, cake + new Vector3(0, 90, -45), 40, CafePastry, 5, 2, 0.55f);
+        HotelKit.Orb(m, cake + new Vector3(0, 122, 0), 34, CafePastry, 5, 2, 0.5f);
+        {
+            const int N = 8;
+            var rings = new[] { (104f, 72f), (98f, 122f), (66f, 160f), (0f, 174f) }.Select(q => q.Item1 == 0
+                ? new[] { m.P(0, cake + Vector3.UnitY * q.Item2) }
+                : Enumerable.Range(0, N).Select(j => m.P(0, cake + new Vector3(MathF.Cos(j * MathF.Tau / N) * q.Item1, q.Item2, MathF.Sin(j * MathF.Tau / N) * q.Item1))).ToArray()).ToArray();
+            for (var k = 0; k + 1 < rings.Length; k++)
+                for (var j = 0; j < N; j++)
+                {
+                    var hs = rings[k + 1].Length == 1 ? new[] { rings[k][j], rings[k][(j + 1) % N], rings[k + 1][0] }
+                                                      : new[] { rings[k][j], rings[k][(j + 1) % N], rings[k + 1][(j + 1) % N], rings[k + 1][j] };
+                    var mid = hs.Aggregate(Vector3.Zero, (t, h) => t + m.At(h)) / hs.Length;
+                    var outward = mid - (cake + Vector3.UnitY * 72);
+                    if (Vector3.Dot(Vector3.Cross(m.At(hs[1]) - m.At(hs[0]), m.At(hs[2]) - m.At(hs[0])), outward) < 0) Array.Reverse(hs);
+                    m.Raw(hs, CafeGlass, CarMesh.SeeThrough);
+                }
+        }
+        HotelKit.Orb(m, cake + new Vector3(0, 186, 0), 14, CafeBrass, 4, 2);
+
+        // ---- two coffees poured, on their saucers, their handles to the barista's right
+        AddCoffee(m, new Vector3(215, Top, 150), 1, Vector3.UnitX, 6, fine: false, steam: false);
+        AddCoffee(m, new Vector3(390, Top, 150), 1, Vector3.UnitX, 6, fine: false, steam: false);
+
+        // ---- the blackboard over the bar, on two brass posts at the customers' edge: a wooden frame, its face black, a red rule, Coffee
+        // chalked across it (to +z: to the camera); on its top the giant cup, steaming
+        const float BoardZ = -240, BoardLow = 1560, Pixel = 40, BoardHigh = BoardLow + 7 * Pixel + 100;
+        foreach (var x in new[] { -Long / 2 + 30, Long / 2 - 30 })
+            Tube(m, new[] { new Vector3(x, Top, BoardZ), new Vector3(x, BoardLow + 10, BoardZ) }, 20, CafeBrass, 6, caps: false);
+        HotelKit.HardBox(m, new Vector3(0, (BoardLow + BoardHigh) / 2, BoardZ), new Vector3(Long, BoardHigh - BoardLow, 56), ShopLit(ShopWood), bottom: true);
+        var toRoom = new Vector3(0, (BoardLow + BoardHigh) / 2, 5000);
+        float bx = Long / 2 - 36, by0 = BoardLow + 30, by1 = BoardHigh - 36, bz = BoardZ + 28;
+        FlatQuad(m, new(-bx, by0, bz + 2), new(bx, by0, bz + 2), new(bx, by1, bz + 2), new(-bx, by1, bz + 2), InkBlack, toRoom);
+        const string Word = "Coffee";
+        float left = -TextRuns(Word).Columns * Pixel / 2, top = (by0 + by1) / 2 + 3.5f * Pixel;
+        // (the chalk's pixels share their corners: drawn as they are, unlit, they need no light of their own)
+        var chalk = new Dictionary<(int, int), int>();
+        int Dot(int c, int r) => chalk.TryGetValue((c, r), out var h) ? h : chalk[(c, r)] = m.P(0, new Vector3(left + c * Pixel, top - r * Pixel, bz + 6));
+        foreach (var (r, c0, c1) in TextRuns(Word).Runs)
+            m.In(new[] { Dot(c0, r), Dot(c1 + 1, r), Dot(c1 + 1, r + 1), Dot(c0, r + 1) }, InkWhite, toRoom, unlit: true);
+        foreach (var s in new[] { -1f, 1f })
+            FlatQuad(m, new(s * (-left + 70), (by0 + by1) / 2 - 8, bz + 6), new(s * (bx - 50), (by0 + by1) / 2 - 8, bz + 6),
+                     new(s * (bx - 50), (by0 + by1) / 2 + 8, bz + 6), new(s * (-left + 70), (by0 + by1) / 2 + 8, bz + 6), InkRed, toRoom);
+        HotelKit.Turned(m, new Vector3(0, BoardHigh, BoardZ), new[] { (60f, 0f), (22f, 30f), (22f, 70f) }, 6, CafeBrass);
+        AddCoffee(m, new Vector3(0, BoardHigh + 70, BoardZ), 3.2f, Vector3.UnitX, 8, fine: true, steam: true);
         return m.ToBody(header);
     }
 

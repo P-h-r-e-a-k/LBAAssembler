@@ -5,37 +5,19 @@ using LbaBodyStudio;
 
 namespace LBAAssembler.Terrain.Polar;
 
-// The grobo who gives Twinsen the digger's ignition key (the user, 2026-10-27: "We also need to pull across the grobo character that gives
-// Twinsen the key to the tractor into Polar Island near the start line. LBA2 already has grobo's so we could base it on one of those and
-// change the clothing"): LBA1's scene 109 actor 6 (entity 11, BODY.HQR 17: "Grobo: Green vest"); without his key Twinsen says "Can't start
-// this machine without an ignition key!" (LBA1's id 10). Here: LBA2's baggage-claim grobo (entity 33, BODY.HQR 54) in a green vest -- his teal
-// top LBA2's green ramp, its red trim the green's dark end -- as a body of his entity's own (generic GroboGeneric), standing on the dock beside
-// Twinsen's start. Spoken to, he says the story's line (PolarDream.ChaseGroboText: LBA1's two lines of his are gone, the user, 2026-11-02) and
-// sets game variable KeyVar; the car's script on the island (every scene's copy of it) lets Twinsen in only once it is set, else he says
-// that third line.
+// The grobo who lends Twinsen the digger (the user, 2026-10-27: "We also need to pull across the grobo character that gives Twinsen the key to
+// the tractor into Polar Island near the start line. LBA2 already has grobo's so we could base it on one of those and change the clothing"):
+// LBA1's scene 109 actor 6 (entity 11, BODY.HQR 17: "Grobo: Green vest"). Here: LBA2's baggage-claim grobo (entity 33, BODY.HQR 54) in a green
+// vest -- his teal top LBA2's green ramp, its red trim the green's dark end -- as a body of his entity's own (generic GroboGeneric), standing on
+// the dock beside Twinsen's start. Spoken to, he says the story's line (PolarDream.ChaseGroboText: LBA1's two lines of his are gone, the user,
+// 2026-11-02) and sets game variable KeyVar (that he has said it). The digger needs no key since 2026-12-11 (the user: "Twinsen can't get
+// straight into the digger, he gets a line "I need a key" -let's remove the need for key"): LBA1's "Can't start this machine without an
+// ignition key!" and the car scripts' gate are gone.
 internal static class PolarGrobo
 {
     public const int Entity = 33, BaseBody = 54, Generic = 1, KeyVar = 230;
-    public const int NoKeyText = 22;
     // (LBA2's ramps: 10 the teal top, 4 its red trim -> 8 the greens)
     private const int TealBank = 10, RedBank = 4, GreenBank = 8;
-
-    // Twinsen's line (LBA1's TEXT.HQR, the island's bank, id 10), in the island text file's languages: English, French, German, Spanish,
-    // Italian -- LBA1's own -- and Portuguese
-    private static readonly string[] NoKey =
-    {
-        "Can't start this machine without an ignition key!",
-        "Impossible de faire démarrer cet engin sans clef de contact !",
-        "Es ist unmöglich dieses Gerät ohne Zündschlüssel zu starten !",
-        "¡Imposible hacer arrancar esta máquina sin la llave de contacto!",
-        "Impossibile far partire questo veicolo senza chiave!",
-        "Não consigo ligar esta máquina sem a chave da ignição!",
-    };
-
-    public static IEnumerable<(int Id, string Text)> IslandTexts(int language)
-    {
-        yield return (NoKeyText, NoKey[language < NoKey.Length ? language : 0]);
-    }
 
     // His body: the baggage-claim grobo's, recoloured
     public static byte[] BuildBody(byte[] baseBody)
@@ -102,21 +84,6 @@ internal static class PolarGrobo
 }}
 ";
         actor.Life = Compile(model, index, life);
-    }
-
-    // The car's script (the Desert buggy's, every scene's copy) with getting in asking for the key: without it Twinsen says NoKeyText.
-    // The script as the build has it (comportement_1's two ways in: Action beside the car, or being carried onto it), changed in place.
-    public static bool GateCar(SceneModel model, int index)
-    {
-        var scripts = SceneScripts.Load(SceneSerializer.Write(model), -1);
-        var text = scripts.GetText(index, ScriptKind.Life);
-        const string In = "        if (768 > angle_obj(0) && 1500 > distance(0))\n        {\n            set_var_cube(30, 1);";
-        if (!text.Contains(In)) return false;
-        text = text.Replace(In, $"        if (768 > angle_obj(0) && 1500 > distance(0) && 0 == var_game({KeyVar}))\n        {{\n            message_obj(0, {NoKeyText});\n        }}\n" +
-                                "        else if (768 > angle_obj(0) && 1500 > distance(0))\n        {\n            set_var_cube(30, 1);");
-        text = text.Replace("    if (6 == carry_obj_by(0))", $"    if (6 == carry_obj_by(0) && 0 != var_game({KeyVar}))");
-        model.Actors[index].Life = Compile(model, index, text);
-        return true;
     }
 
     private static byte[] Compile(SceneModel scene, int index, string life)

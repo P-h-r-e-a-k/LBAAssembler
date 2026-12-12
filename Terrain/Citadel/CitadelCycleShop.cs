@@ -26,7 +26,8 @@ namespace LBAAssembler.Terrain.Citadel;
 //     jerseys on the wall behind him; on the north wall the Hoverboard left behind leaning there, the shop's name (the wall only 2,304
 //     high: under it nothing taller than the tandem), the tandem, the racing bike hung up; the wall of wheels on the west wall by the
 //     corner; on the floor the champion's bike on its plinth under a lamp, the town bike on its stand by the door, the penny-farthing on
-//     its plinth along the front, the fitting bike on its trainer with a stand of saddles, the coffee bar and its stools at its end; the
+//     its plinth along the front, the fitting bike on its trainer with a stand of saddles, the coffee bar and its stools at its end (a cup
+//     served on it, a coffee bought: RaceTrackStory.CycleShop); the
 //     workshop by the back doorway -- the tool wall and bench, the repair stand with a racer's bike on it. Each bike and the jerseys and
 //     wheels: Action before it, its price tag or its plaque (RaceTrackStory.CycleShop, the hero's script);
 //   - outside, over the baggage claim's old sign on its door (CITADEL.OBL body 33's, scene 48), the shop's banner (the user: "a temporary
@@ -74,6 +75,14 @@ internal static class CitadelCycleShop
     // the actors' numbers in the scene, for the story's scripts: the owner, the Hoverboard, and what Action before it tells of
     public const int OwnerActor = 2, BoardActor = 3, TownActor = 4, RacingActor = 5, ChampionActor = 6, PennyActor = 7, TandemActor = 8,
                      RepairActor = 9, FitActor = 10, JerseysActor = 11, WheelsActor = 12;
+    // the coffee bar (Action before it: a coffee -- RaceTrackStory.CycleShop) and the cup served on its counter, unseen till bought, before
+    // the stool Twinsen sits on (StoolsAt[0]: his seat on its cushion's top, SeatTop over the floor, facing the bar, west); the counter's top
+    // CafeTop over the floor (CitadelProps.BuildCafeBar)
+    public const int CafeBarActor = 17, CupActor = 23, SeatTop = 650, CafeTop = 1000;
+    // (the stool he sits on, StoolsAt[0]'s: a carrier -- its box, 650 high, is the seat's top, and the game lets an actor stand on another's
+    // top only if that one carries (OBJECT.CPP CheckObjCol); put on a plain prop's he was pushed off it onto the floor, the engine 2026-12-12)
+    public const int StoolActor = CafeBarActor + 1;
+    public static readonly (int X, int Z) CupAt = (6380, 4650);
     // outside: the banner over the baggage claim's sign (CITADEL.OBL body 33's: x 11332, z 14892-15492, y 1150-1650 -- the building's
     // front at x 11282, the ground at 250)
     public static readonly (int X, int Y, int Z) BannerAt = (11282, 250, 15192);
@@ -202,6 +211,7 @@ internal static class CitadelCycleShop
         var signLow = Math.Max(0, Math.Min(SignLowest, (wallTop + 1) * 256 - FloorY - (int)CitadelProps.SignHeight - 120));
         texts[SceneOps.AddActor(model, CitadelProps.Actor(CitadelProps.ShopSign, SignX, FloorY + signLow, 512, 0))] = (Still, Stop);
         // the rest, nothing to say: the champion's plinth and its lamp, the saddles, the coffee bar and its stools, the workshop
+        var firstRest = model.Actors.Count;
         foreach (var (generic, x, y, z, beta) in new (int, int, int, int, int)[]
                  {
                      (CitadelProps.ShowPlinth, PlinthAt.X, FloorY, PlinthAt.Z, 0), (CitadelProps.HangingLamp, PlinthAt.X, FloorY + LampHigh, PlinthAt.Z, 0),
@@ -210,12 +220,20 @@ internal static class CitadelCycleShop
                      (CitadelProps.ToolWall, ToolsAt.X, FloorY, ToolsAt.Z, 0), (CitadelProps.RepairStand, StandAt.X, FloorY, StandAt.Z, 1024),
                  })
             texts[SceneOps.AddActor(model, CitadelProps.Actor(generic, x, y, z, beta))] = (Still, Stop);
+        if (firstRest + 3 != CafeBarActor) { log.Add($"The cycle shop left out: its coffee bar isn't actor {CafeBarActor}"); return log; }
+        model.Actors[StoolActor].Flags |= RaceTrackScenes.CarrierFlag;
         // the back door, shut and locked: Action at it, Twinsen's "It's locked." (the game's own line, 110) -- no way through to the baggage claim's
         // hall (the user, 2026-11-22, "The cycle shop, let's add a door at the back and have it locked. We may add something there later, but we
         // definitely don't want it to lead into the original shop"; it was a doorway, and the hall's way out came back in through it)
         var doorway = CitadelProps.Actor(CitadelProps.ShopDoorway, BackDoorX, FloorY, BackDoorZ, 0);
         doorway.Armor = RaceTrackStory.WalkOverArmour;
-        texts[SceneOps.AddActor(model, doorway)] = ($@"void comportement_0()
+        var doorwayIndex = SceneOps.AddActor(model, doorway);
+        // the cup of coffee on the counter's end, before the stool (its script the story's: unseen till bought)
+        var cup = CitadelProps.Actor(CitadelProps.CoffeeCup, CupAt.X, FloorY + CafeTop, CupAt.Z, 0);
+        cup.Armor = RaceTrackStory.WalkOverArmour;
+        if (SceneOps.AddActor(model, cup) != CupActor) { log.Add($"The cycle shop left out: its cup of coffee isn't actor {CupActor}"); return log; }
+        texts[CupActor] = ("void comportement_0()\n{\n    invisible(1);\n}\n", Stop);
+        texts[doorwayIndex] = ($@"void comportement_0()
 {{
     swif (1 == action())
     {{

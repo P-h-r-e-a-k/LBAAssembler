@@ -191,8 +191,11 @@ internal static partial class RaceTrackStory
             $"{BoxingAnims.TGuard} {BoxingAnims.TUppercut} {BoxingAnims.TDuck} {BoxingAnims.TDown} {BoxingAnims.TUp} {BoxingAnims.Hop}\n" +
             $"rounds {BoxRounds} {BoxRoundSeconds} {BoxBreakSeconds}\n" +
             // (the ring's props drawn whole, no brick of the table redrawn over them: brown triangles of the table's bricks cut across the
-            // canvas and the ropes by the north side's spectators -- the user, 2026-12-01; RACEMOD.CPP RaceMod_NoRecover, by the props' entity)
-            $"norecover {CasinoRing.Scene} {props}\n");
+            // canvas and the ropes by the north side's spectators -- the user, 2026-12-01; RACEMOD.CPP RaceMod_NoRecover, by the props' entity.
+            // And the table under them -- its cells' x0 z0 x1 z1 and its top: the canvas drawn again over whoever stands behind it, where the
+            // table's brown bricks were pasted over them and it: the user, 2026-12-11, "During the boxing there's like rectangular shadows on
+            // the boxing ring ... they're still there" -- RACEMOD.CPP RaceMod_RedrawOver)
+            $"norecover {CasinoRing.Scene} {props} {CasinoRing.X0 * 512} {CasinoRing.Z0 * 512} {(CasinoRing.X1 + 1) * 512} {(CasinoRing.Z1 + 1) * 512} {Top}\n");
         b.Log.Add($"the Casino's ring: Bruno is scene {CasinoRing.Scene}'s actor {brunoIndex}; the bout's places, Twinsen ({RingTwinsen.X}, {RingTwinsen.Z}), " +
                   $"Bruno ({RingBruno.X}, {RingBruno.Z}) on the ring's floor ({Top}) -- BOXRING.TXT; {RingCrowd.Length} in the crowd");
         return true;
