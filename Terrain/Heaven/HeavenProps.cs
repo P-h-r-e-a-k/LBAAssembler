@@ -130,6 +130,17 @@ internal static partial class HeavenProps
         };
     }
 
+    // The platform's panel as an actor for the Elevator Platform's scene (RaceTrackStory.Heaven places it by the game's lift door):
+    // the cloud's entity's body PlatformPanel at (x, y, z), its lamps' face turned `beta`; null when the entity isn't made
+    public static Scenes.SceneActorModel? PlatformPanelActor(string gameDirectory, int x, int y, int z, int beta)
+    {
+        var entity = Entity(gameDirectory);
+        if (entity < 0) return null;
+        var a = Citadel.CitadelProps.Actor(PlatformPanel, x, y, z, beta);
+        a.Entity = entity;
+        return a;
+    }
+
     // ---- the kit
 
     private static readonly Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
