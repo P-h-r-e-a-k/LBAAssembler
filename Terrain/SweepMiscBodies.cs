@@ -27,10 +27,8 @@ internal static class SweepMiscBodies
         var prop = Header(30);   // (CitadelProps.HeaderBody: the body the props are made like)
         foreach (var (look, i) in CelebrationProps.Looks.Select((l, i) => (l, i)))
             yield return (new[] { "cel-ladder", "cel-step", "cel-pillar", "cel-lift", "cel-top" }[i], () => look.Build(prop));
-        // the Volcano's piece of cave roof, dark and with the statue's toes (entity 218's bodies 100 and 101; the island's palette: pal=38)
+        // (the race's bodies' header: the racer's)
         var racer = Body.Read(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(RaceTrackBaldinoCar.RacerBody), 2).Header;
-        yield return ("roof", () => RaceTrackStory.RoofLook(racer, false));
-        yield return ("roof-risen", () => RaceTrackStory.RoofLook(racer, true));
         // the flag marshal's plinth (entity 77's and 317's body 41), at the Temple's marshal's size
         yield return ("plinth", () => Body.Read(Temple.TempleMarshal.MakePlinth(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(Temple.TempleMarshal.Retail)), 2));
         // the Desert's balloons: the bunch and one (the race's bodies; pal=29, the Desert's)

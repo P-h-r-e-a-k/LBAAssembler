@@ -417,8 +417,6 @@ void comportement_1()
             _ = mIndex;
             return scripts => { foreach (var e in edits) e(scripts); };
         });
-        // the easter egg: the statue's feet over a crack in the cave's roof (RaceTrackStory.Eggs.Volcano.cs)
-        StatueFeet(s);
         s.Save();
         s.Log.Add($"chapter 11: Q_SLABS is variable {QSlabs} (the race's gate at {SlabsSealed}, a win {SlabsWon}), the slabs found {LateSlabsFound}, the radio answered {LateRadioAnswered}");
         return s.Log;

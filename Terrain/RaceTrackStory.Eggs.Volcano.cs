@@ -12,15 +12,8 @@ namespace LBAAssembler.Terrain;
 //     lava. Zoe: 'Twinsen. We still need that.' Twinsen: '...Right. Sorry. It felt like the thing to do.'" (The Lord of the Rings: the
 //     ring into the volcano.) Helpers on the plateau's rim where it drops to the lava, the nearest to the start line first: the ring used
 //     from the inventory (use_inventory(16)) within reach of one, on foot: the two lines.
-//   - The statue's feet. The proposal: "a crack high in the cavern roof. Through it, in chapters 11-13, darkness. Come back in Track select
-//     after the Cup (or in chapter 14's ending), and there's a red glow and two enormous stone toes above the crack." (LBA2: the Dark
-//     Monk's statue rises out of Celebration Island, right above this cave.) The cave has no roof to crack (the island is drawn open to its
-//     sky), and the statue is Celebration Island's own decor (CELEBRA2.OBL), which no actor can carry and no variable can show or hide.
-//     So a piece of roof of its own: a body made here (two slabs of dark rock with a crack between them) for the volcano's standing stone's
-//     entity (218, beside its own body 0), in two kinds -- the crack black (darkness) or, the statue risen (var 79 set) or the Cup won
-//     (chapter() past 14), lit red from above with two great grey stone toes hanging down through it -- hung high over the road a way on
-//     from the start line, where the cars drive at it and under it and the camera, which looks little above the horizon, sees it ahead
-//     (a place with no other part of the lap near its height). Its script picks the kind as the scene starts.
+//   (The statue's feet -- a piece of cave roof with a crack, hung 4,500 over the road -- taken out 2026-12-12: with no cave round it,
+//   it hung in the open air as a stray rock; the user: "Remove it please".)
 internal static partial class RaceTrackStory
 {
     // the ring (item 16, the Dissidents'), how near the rim's helper Twinsen uses it, how many places along the rim, how far apart (cells)
@@ -29,15 +22,6 @@ internal static partial class RaceTrackStory
     // the lava: the island's ground at its height or under it (SOUSCELB's lava is its "sea", at 0); the plateau's rim: ground within
     // RimDrop of the start line's, with lava within RimLava cells
     private const double LavaTop = 400, RimDrop = 1500, RimLava = 4;
-
-    // the roof's piece: the standing stone's entity, its two new bodies (generic numbers the entity hasn't: an actor's is -128..127), how
-    // high over the road it hangs, how far along the lap from the start line it may (cells, the first with room), how near no other part
-    // of the lap may come round it (cells)
-    private const int StoneEntity = 218, RoofDark = 100, RoofRisen = 101, RoofOver = 4500;
-    private static readonly double[] RoofAlong = Enumerable.Range(0, 60).Select(k => 18 + 4.0 * k).ToArray();
-    private const double RoofClear = 10;
-    // its colours (island palette 38's ramp starts): the rock's dark brown, the toes' stone grey, the crack's black, the glow's reds
-    private const int RoofRock = 48, ToeStone = 176, CrackBlack = 0, GlowRed = 72, GlowCore = 86;
 
     // Not that ring: helpers along the plateau's rim in the start scene (its model). Lines for the log go to the story's.
     private static Action<SceneScripts> NotThatRing(LateStory s, SceneModel model, int zoe, int twinsen)
@@ -104,99 +88,5 @@ void comportement_1()
             }
         }
         return found;
-    }
-
-    // The statue's feet: the roof's piece over the road RoofAlong cells on from the start line (the first of them with no other part of
-    // the lap within RoofClear cells round it and near its height) in the start scene's cube
-    private static void StatueFeet(LateStory s)
-    {
-        var report = s.Report;
-        var n = report.LapX.Length;
-        if (n < 10 || report.LapY.Length != n || report.StartLine.Count == 0) { s.Log.Add("the statue's feet: no lap to hang the roof's piece over -- left out"); return; }
-        var line = report.StartLine[0];
-        var from = Enumerable.Range(0, n).OrderBy(i => Math.Pow(report.LapX[i] - line.X, 2) + Math.Pow(report.LapZ[i] - line.Z, 2)).First();
-        // (the lap's points by how far along it they are from the start line's, and the lap's way there: the way it goes on from the line)
-        var ahead = (report.LapX[(from + 3) % n] - report.LapX[from]) * line.DirX + (report.LapZ[(from + 3) % n] - report.LapZ[from]) * line.DirZ >= 0;
-        int At(int k) => ahead ? (from + k) % n : (from - k % n + n) % n;
-        var along = new double[n];
-        for (var k = 1; k < n; k++)
-        {
-            int a = At(k - 1), b = At(k);
-            along[k] = along[k - 1] + Math.Sqrt(Math.Pow(report.LapX[b] - report.LapX[a], 2) + Math.Pow(report.LapZ[b] - report.LapZ[a], 2));
-        }
-        // (in the start scene's cube: the race-track mode keeps the start scene on while the car climbs out of its cube and back, so an
-        // actor of the next scene over a road there isn't drawn while the cars pass under it -- seen 2026-11-04, the cars on the spiral's
-        // upper turn past the cube's edge in scene 130)
-        if (!s.Store.SceneExists(s.StartScene)) { s.Log.Add("the statue's feet: no start scene -- left out"); return; }
-        var home = s.Store.Load(s.StartScene);
-        bool Home(int i) => report.LapX[i] - home.CubeX * 64 is > 2 and < 62 && report.LapZ[i] - home.CubeY * 64 is > 2 and < 62;
-        int? place = null;
-        foreach (var want in RoofAlong)
-        {
-            var k = Enumerable.Range(0, n).OrderBy(j => Math.Abs(along[j] - want)).First();
-            int i = At(k);
-            if (!Home(i)) continue;
-            double py = report.LapY[i] + RoofOver;
-            // (no other part of the lap round it between the road under it and over the roof's top)
-            var clear = Enumerable.Range(0, n).All(j => Math.Abs(along[j] - along[k]) < RoofClear + 2 ||
-                Math.Pow(report.LapX[At(j)] - report.LapX[i], 2) + Math.Pow(report.LapZ[At(j)] - report.LapZ[i], 2) > RoofClear * RoofClear ||
-                report.LapY[At(j)] < report.LapY[i] - 500 || report.LapY[At(j)] > py + 4000);
-            if (clear) { place = k; break; }
-        }
-        if (place is not { } pk) { s.Log.Add("the statue's feet: no room over the road near the start line -- left out"); return; }
-        s.Log.Add($"the statue's feet: over the road {along[pk]:0} cells on from the start line");
-        var top = At(pk);
-        double x = report.LapX[top], z = report.LapZ[top], y = report.LapY[top] + RoofOver;
-        var scene = s.StartScene;
-        if (!InstallRoof(s.Game, s.Log)) return;
-        // (its crack along the road there)
-        var next = At(pk + 1);
-        var beta = RaceTrackMath.Turn(Math.Atan2(report.LapX[next] - x, report.LapZ[next] - z));
-        s.Edit(scene, $"the statue's feet: a crack in the cave's roof at cell ({x:0.#}, {z:0.#}), {y:0} high (entity {StoneEntity}, body {RoofDark}; " +
-                      $"{RoofRisen} -- the toes -- once var {StatueRisen} is set or the Cup won)", model =>
-        {
-            var roof = SceneOps.BlankActor(SceneGame.Lba2, RaceTrackScenes.CubeLocal(x, model.CubeX), (int)Math.Round(y), RaceTrackScenes.CubeLocal(z, model.CubeY), entity: StoneEntity);
-            // (drawn only: no shadow, nothing touches it, not clipped by its middle -- a big one; NO_SHADOW | NO_PRE_CLIP)
-            roof.Flags = 0x1000 | 0x80000; roof.Body = RoofDark; roof.Anim = 0; roof.Beta = beta; roof.Armor = 51; roof.LifePoints = -1;
-            return s.Add(model, roof, $@"void comportement_0()
-{{
-    if (0 < var_game({StatueRisen}) || {FinalChapter} < chapter())
-    {{
-        body({RoofRisen});
-    }}
-    end_life();
-}}
-");
-        });
-    }
-
-    // The roof's two bodies into the game folder (BODY.HQR's end) as the standing stone entity's RoofDark and RoofRisen (RESS.HQR's entity
-    // table) -- a body already there as made here is kept. False (and a line for the log) when the entity isn't the game's standing stone.
-    private static bool InstallRoof(string game, List<string> log)
-    {
-        var bodyPath = Path.Combine(game, "BODY.HQR");
-        var ressPath = Path.Combine(game, "RESS.HQR");
-        var table = HqrArchive.Open(ressPath).Read(44);
-        var entity = Lba2EntityTable.Parse(table).Entities.FirstOrDefault(e => e.Id == StoneEntity);
-        if (entity is null || !entity.Anims.Any(a => a.Generic == 0) || !entity.Bodies.Any(b => b.Generic == 0))
-        {
-            log.Add($"WARNING: the statue's feet: entity {StoneEntity} isn't the volcano's standing stone -- left out");
-            return false;
-        }
-        var header = Body.Read(HqrArchive.Open(bodyPath).Read(RaceTrackBaldinoCar.RacerBody), 2).Header;
-        var changed = false;
-        foreach (var (generic, risen) in new[] { (RoofDark, false), (RoofRisen, true) })
-        {
-            var bytes = Roof(header, risen).Write();
-            var count = HqrArchive.CountEntries(bodyPath);
-            if (entity.Bodies.FirstOrDefault(b => b.Generic == generic) is { Body: var have } && have > 0 && have < count &&
-                HqrArchive.Open(bodyPath).Read(have).AsSpan().SequenceEqual(bytes)) continue;
-            File.WriteAllBytes(bodyPath, HqrWriter.AppendEntry(File.ReadAllBytes(bodyPath), HqrWriter.StoredEntry(bytes)));
-            table = RaceTrackBaldinoCar.WithBody(table, StoneEntity, generic, count);
-            changed = true;
-            log.Add($"the statue's feet: the roof's piece {(risen ? "with the statue's toes" : "dark")}, BODY.HQR {count}, entity {StoneEntity}'s body {generic}");
-        }
-        if (changed) File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
-        return true;
     }
 }
