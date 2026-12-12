@@ -10,7 +10,7 @@ namespace ScriptRoundTrip;
 //                                                         scene's slot emptied first). Start from fresh copies of SCENE.HQR, RESS.HQR,
 //                                                         TEXT.HQR, BODY.HQR, ANIM.HQR and ISLANDS.TXT each time: every install adds a
 //                                                         palette, a sky, lines and bodies
-internal static class HeavenCommand
+internal static partial class HeavenCommand
 {
     public static int Install(string[] args)
     {
