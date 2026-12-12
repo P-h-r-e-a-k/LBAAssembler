@@ -21,7 +21,7 @@ internal static partial class RaceTrackStory
     // (an answer that leaves things as they are, in English: a no, a not now, a later, staying put, leaving it, too dear; "One more
     // lap!" to "Shall I take the bike back?" -- keeping what he has)
     private static readonly Regex StatusQuo = new(
-        @"^(no\b|nope\b|nah\b|not\b|never mind|nothing\b|maybe later|later\b|i'll pass|i'll think|i'll come .*\b(soon|later)\b|i'm staying|i'll stay|i am not|one more\b|" +
+        @"^(no\b|nope\b|nah\b|not\b|neither\b|never mind|nothing\b|maybe later|later\b|i'll pass|i'll think|i'll come .*\b(soon|later)\b|i'm staying|i'll stay|i am not|one more\b|" +
         @"leave it|forget it|i'm fine|i'm ok|i'm good|i'm not|i don't|don't\b|no thanks|no, thanks|cancel\b|keep\b|stay\b|let me think)" +
         @"|\b(not now|not yet|not today|no thanks|no, thank|another time|some other time|next time|later\.?$|maybe later|i'll stay|stay here|staying here|too much|too expensive|changed my mind)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

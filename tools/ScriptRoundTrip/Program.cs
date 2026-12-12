@@ -370,6 +370,7 @@ internal static class Program
             "duvetpreview" => DuvetPreview.Run(args),
             "farminstall" => FarmCommand.Install(args),
             "ballroominstall" => BallroomCommand.Install(args),
+            "heaveninstall" => HeavenCommand.Install(args),
             "ballroompreview" => BallroomCommand.Preview(args),
             // ballpeople dump|raw ...: the ballroom's people (BallroomPeoplePreview)
             "ballpeople" => BallroomPeoplePreview.Run(args),

@@ -314,6 +314,8 @@ void comportement_1()
 "));
             return scripts => { foreach (var e in edits) e(scripts); };
         });
+        // (the lift's panel: UP to the cloud where God sits, DOWN to the undergas once the race is won -- RaceTrackStory.Heaven.cs)
+        HeavenLift(gameDirectory, store, log);
         return log;
     }
 }
