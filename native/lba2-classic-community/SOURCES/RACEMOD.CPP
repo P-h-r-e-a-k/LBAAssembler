@@ -3828,10 +3828,20 @@ static int s_raisedLoop = 0;               // the road is a whole lap: its last 
 // A spur (To -1): a way off the lap that doesn't come back -- its last point lies on the ground, an open end the car drives off onto it
 // and back up by: the Emerald Moon's ramp from the landing pad up onto the pit lane (the user, 2026-11-17, "there's a short section of
 // extra track that can take him up to the race track ... This should help prevent users struggling to get on and off the race track").
+// A spur shut while racing (raised_branch='s fifth number, 1): no road while a race, a counted lap or the grid is on (RaceSetting) -- the
+// lap's own edge the rail across its mouth, a barrier drawn there (spur_gate=) -- and open to drive outside a race: the Island of the
+// Francos' spiral down off the U by the giant taxi's berth (the user, 2026-12-12: "a spiral somewhere that won't be confusing when racing").
 #define RACE_MAX_BRANCHES 4
-typedef struct { int First, Last, From, To; } T_RACE_BRANCH;
+typedef struct { int First, Last, From, To, Shut; } T_RACE_BRANCH;
 static T_RACE_BRANCH s_branches[RACE_MAX_BRANCHES];
 static int s_nbBranches = 0, s_nbLap = 0;
+static int s_branchShut = 0;               // the shut spurs are shut now: set once a frame, from RaceSetting
+// The barrier across a shut spur's mouth (spur_gate=): where it stands, its two bodies (boom down while racing, up otherwise), each made
+// ready the first time it is drawn (Ready -1: no such body)
+#define RACE_MAX_SPUR_GATES 2
+typedef struct { double X, Z, Y; S32 Beta; int Body[2], Ready[2]; T_OBJ_3D Obj[2]; } T_RACE_SPUR_GATE;
+static T_RACE_SPUR_GATE s_spurGates[RACE_MAX_SPUR_GATES];
+static int s_nbSpurGates = 0;
 static int LapPoints(void) { return s_nbLap > 1 && s_nbLap <= s_nbRaised ? s_nbLap : s_nbRaised; }
 static int BranchOf(int i) {
     for (int b = 0; b < s_nbBranches; b++) if (i >= s_branches[b].First && i <= s_branches[b].Last) return b;
@@ -3984,6 +3994,8 @@ static int RaisedNext(T_RAISED_WALK *w) {
         }
         const int i = s_rbItem[w->K++];
         if (i >= s_nbRaised - 1) continue;
+        // (a spur shut while racing: no road -- the lap's edge holds the car across its mouth)
+        if (s_branchShut && i >= LapPoints()) { const int b = BranchOf(i); if (b >= 0 && s_branches[b].Shut) continue; }
         if (s_onlyNear >= 0 && RaisedApart(i, s_onlyNear) > RAISED_SIGHT) continue;
         if (w->Own >= 0 && RaisedApart(i, w->Own) <= RAISED_OWN) continue;
         const T_RACE_RAISED *a = &s_raised[i], *c = a + 1;
@@ -5799,7 +5811,23 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "raised_lap")) s_nbLap = atoi(v);
         else if (!strcmp(key, "raised_branch")) {
             T_RACE_BRANCH b;
-            if (s_nbBranches < RACE_MAX_BRANCHES && sscanf(v, "%d %d %d %d", &b.First, &b.Last, &b.From, &b.To) == 4 && b.First < b.Last) { if (b.To < 0) b.To = -1; s_branches[s_nbBranches++] = b; }
+            b.Shut = 0;
+            if (s_nbBranches < RACE_MAX_BRANCHES && sscanf(v, "%d %d %d %d %d", &b.First, &b.Last, &b.From, &b.To, &b.Shut) >= 4 && b.First < b.Last) {
+                if (b.To < 0) b.To = -1;
+                b.Shut = b.To < 0 && b.Shut != 0;   // (only a spur: a branch back onto the lap is the lap's own way round)
+                s_branches[s_nbBranches++] = b;
+            }
+        }
+        else if (!strcmp(key, "spur_gate") && s_nbSpurGates < RACE_MAX_SPUR_GATES) {
+            // (spur_gate=<x> <z> <y> <beta> <shut body> <open body>: the barrier across a shut spur's mouth -- island units, the deck's
+            // height, the way the spur runs there -- its boom down while racing, up otherwise: BODY.HQR entries)
+            T_RACE_SPUR_GATE g;
+            memset(&g, 0, sizeof(g));
+            int x, z, y, beta;
+            if (sscanf(v, "%d %d %d %d %d %d", &x, &z, &y, &beta, &g.Body[0], &g.Body[1]) == 6) {
+                g.X = x; g.Z = z; g.Y = y; g.Beta = beta & 4095;
+                s_spurGates[s_nbSpurGates++] = g;
+            }
         }
         else if (!strcmp(key, "statue")) s_statue = atoi(v);
         else if (!strcmp(key, "rescue")) s_rescueOn = atoi(v);
@@ -11775,12 +11803,14 @@ static void DrawKeptCar(void) {
 static void DrawSpooks(void);
 static void DrawWebs(void);
 static void DrawJetSignals(void);
+static void DrawSpurGates(void);
 
 void RaceMod_DrawBackdrop(void) {
     if (!RaceMod_Active() || CubeMode != CUBE_EXTERIEUR) return;
     DrawSpooks();
     if (s_nbWebs) DrawWebs();
     if (s_nbJetSignals && s_signalBody[0] >= 0) DrawJetSignals();
+    if (s_nbSpurGates) DrawSpurGates();
     DrawMarshal();
     DrawFarActors();
     DrawPitCrew();
@@ -11978,6 +12008,27 @@ static void DrawJetSignals(void) {
             BackdropBody(&s_signalObj[danger], &s_signalReady[danger], s_signalBody[danger], x, y, z, beta, 0, 0);
             drawn++;
         }
+    }
+    if (drawn) SetCLUT(clut);
+}
+
+// The barriers across the shut spurs' mouths (spur_gate=): the boom down while racing (the spur shut, s_branchShut), up otherwise -- drawn
+// into the background where they stand, the fog by their distance, as the jets' signals are.
+static void DrawSpurGates(void) {
+    const U32 clut = SceneClut();
+    int drawn = 0;
+    for (int i = 0; i < s_nbSpurGates; i++) {
+        T_RACE_SPUR_GATE *g = &s_spurGates[i];
+        const int k = s_branchShut ? 0 : 1;
+        if (g->Body[k] < 0 || g->Ready[k] < 0) continue;
+        LongWorldRotatePoint((S32)floor(g->X - CurrentCubeX * 32768.0 + 0.5), (S32)floor(g->Y + 0.5), (S32)floor(g->Z - CurrentCubeY * 32768.0 + 0.5));
+        const S32 zr = CameraZr - Z0;
+        if (zr < -4000 || zr > ClipZFar + 4000) continue;
+        SetCLUT(FogClut(zr));
+        Switch_Fillers(FILL_POLY_FOG_ZBUFFER);
+        UnsetClip();
+        BackdropBody(&g->Obj[k], &g->Ready[k], g->Body[k], g->X, g->Y, g->Z, g->Beta, 0, 0);
+        drawn++;
     }
     if (drawn) SetCLUT(clut);
 }
@@ -13288,9 +13339,19 @@ static int SideArea(const T_RACE_OPPONENT *o, int a) {
         if (o->X[i] >= ar->X0 && o->X[i] <= ar->X1 && o->Z[i] >= ar->Z0 && o->Z[i] <= ar->Z1 && fabs(o->Y[i] - ar->Floor) < 900) return 0;
     return 1;
 }
+static int HeroBranch(S32 now, int *seg, double *t);
 static void FallenBelow(S32 now) {
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     const T_RACE_OPPONENT *o = Guide();
+    // (down a spur onto the ground -- the road he was last on a spur: on it, or off its foot onto the island, where it takes him. The lap
+    // may be high over him there all the same: the Island of the Francos' spiral comes down by the refinery's high road, 11,900 over its
+    // foot, and a car stopped there was put back on the lap, 2026-12-12)
+    if (s_nbBranches && !s_branchShut) {
+        int sg;
+        double st;
+        const int b = HeroBranch(now, &sg, &st);
+        if (b >= 0 && s_branches[b].To < 0) { s_belowSince = 0; return; }
+    }
     // (driven free off a race too -- roam_free=, the story's island after its race or before it: a car fallen off a raised road to the
     // ground far under it has no way back up. Only this: a car off the road on the ground stays where he drove it. The user, 2026-11-21,
     // the Moon after its race was won: "Twinsen's car has just slipped off the track and is now unrecoverable")
@@ -27825,6 +27886,12 @@ void RaceMod_Frame(void) {
             ListVarGame[s_held[i][0]] = (S16)s_held[i][1];
             Log_Info("[racemod] game variable %d held at %d", s_held[i][0], s_held[i][1]);
         }
+    // (the spurs shut while racing: a race, a counted lap, or the grid formed -- raised_branch='s fifth number, spur_gate=)
+    { int any = 0;
+      for (int b = 0; b < s_nbBranches; b++) any |= s_branches[b].Shut;
+      const int shut = any && (RaceSetting() || s_phase == PHASE_GRID);
+      if (shut != s_branchShut) Log_Info("[racemod] the spurs shut while racing: %s", shut ? "shut" : "open");
+      s_branchShut = shut; }
     if (Comportement == C_BUGGY) TrackSafePlace();
     DeckWatch(TimerRefHR);
     // (Twinsen's life while racing: any change said -- a race is not to end in his death, and one that did, a clover used and the game
@@ -31118,7 +31185,7 @@ static void ResetTrack(void) {
     s_nbGuards = 0; memset(s_thrown, 0, sizeof(s_thrown)); memset(s_guardGrace, 0, sizeof(s_guardGrace)); memset(s_carLastT, 0, sizeof(s_carLastT));
     s_guardSize = 1.0; s_nbTeleports = 0; s_teleportedAt = 0; s_passageAt = s_passageUntil = 0;
     memset(&s_frog, 0, sizeof(s_frog)); s_frog.Arc = -1;
-    s_nbLap = 0; s_nbBranches = 0;
+    s_nbLap = 0; s_nbBranches = 0; s_branchShut = 0; s_nbSpurGates = 0; memset(s_spurGates, 0, sizeof(s_spurGates));
     s_arcOn = s_arcLast = -1; s_arcS = s_arcV = s_arcAcross = s_arcAcross1 = 0; s_arcTime = s_arcLandedAt = 0;
     s_flying = -1; s_landed = -1; s_landedAt = 0; s_statue = -1; s_raisedLoop = 0; s_gravity = 0;
     s_railBack = s_railUp = s_railLead = 0; s_railTouch = 0; s_railHeld = 0; s_railSight = s_railSightKept = 0; s_railAim = RAIL_CAMERA_AIM; s_railSide = 0;
