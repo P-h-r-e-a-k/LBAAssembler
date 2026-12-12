@@ -77,6 +77,9 @@
  *                                back on the road, RaceMod_Rescue)
  *     jump_speed=<lo> <hi>       a jump's flight flown at the car's speed at the take-off (RaceMod_JumpClock): its clock that many times
  *                                as fast as the flight's own speed, kept between lo and hi (default 0.6 4; 0: the flight in its own time)
+ *     coffee=<var> <seconds> <percent>   a script sets game variable <var> to 1 (a coffee drunk): for <seconds> of the game's clock Twinsen
+ *                                walks and runs <percent> as fast on foot (his walk's clock, RaceMod_JumpClock) -- the variable 2 while it
+ *                                lasts, 0 after; never in the car, on the bike or any other ride
  *     jumpcam=<anim> <cube x> <cube z> <x> <y> <z>   while the hero flies the jump whose flight is generic animation <anim>, and a moment
  *                                after it lands, the camera that follows the car stands there (cube-local) and looks at the car (JumpCamera)
  *     arcjump=<foot> <lip> <land> <land foot> [side]   a jump the car is carried over (RaceArc): places in the raised road's file, its
@@ -182,9 +185,10 @@
  *                                keeps its handling with these gears
  *     chase=<said by the one to beat> <said by Twinsen> <helper entity> <said by the helper> <game var>
  *                                a story start instead of the grid (Polar Island's dream, 2026-10-27): in the start line's scene the one to
- *                                beat takes pole, says his line and drives off; Twinsen says his; the helper (an actor of that entity in the
- *                                scene) turns to him, says its line and the game variable is set (the car's key); the race is on, no count
- *                                and no grid -- Twinsen gets in his car when he likes and chases (ChaseOpening)
+ *                                beat takes pole, says his line and drives off; Twinsen says his (-1: nothing, and the helper sooner); the
+ *                                helper (an actor of that entity in the scene) turns to him, says its line -- only while Twinsen is still on
+ *                                foot: a line stops a car where it is -- and the game variable is set; the race is on, no count and no grid --
+ *                                Twinsen gets in his car when he likes and chases (ChaseOpening)
  *     chase_car=<body> <anim> <entity>
  *                                (2026-10-27) the one to beat starts outside his car: it stands on pole empty (BODY.HQR <body>, ANIM.HQR
  *                                <anim>) with him beside it (an actor of <entity>); he says his line, walks to it and gets in, and only
@@ -266,6 +270,12 @@
  *                                variables are all within their bounds -- his goal there; none, a hello. Said by him before their first line,
  *                                once a scene visit for each person and line; not to things, nor when his script speaks first (RaceMod_Opener)
  *     opener_hello=<text>...     the hellos, said in turn where no opener= holds
+ *     opener_plain=<text>...     (2026-12-11) Twinsen's own plain greetings in the island's scripts ("Hello.", "Hello Tim."), up to 32: one
+ *                                of them the first line of his answer to an Action press, he says his goal instead -- the first opener=
+ *                                that holds, if it is one of opener_plain_goal='s (RaceMod_Opener, RaceMod_Dial)
+ *     opener_plain_goal=<text>...   the goals said in place of a plain greeting, up to 16 -- not those the island's scripts ask themselves
+ *     opener_answer=<goal> <text>...  the one he asks answers that goal's question first: one of these (up to 10), the same one from the
+ *                                same person each time, before their own line -- up to 16 goals (RaceMod_Opener)
  *     opener_quiet=<entity> [<var> <lo> <hi>]...   an entity he never opens to (the companion, Zoe), or not while its game
  *                                variables all hold (the thief cornered); one a line, up to 8
  *     companion=<entity> <armour> (2026-11-11) that entity's actor with that armour, in any scene: put beside Twinsen as the scene starts
@@ -701,8 +711,13 @@ static int PitStart(void);
 // "Twinsen started on the main track right at the front of the grid rather than to the side area in the pitlane where the other cars used
 // to wait"). NULL: the track has no pit lane.
 static const T_RACE_SPOT *PitCarSpot(void) { return s_nbPits > 0 ? &s_pits[s_nbPits - 1] : NULL; }
+// (and never once the race is won (once_won=, Inert): the story leaves the variable at the coil got back for good, so after the win every
+// game loaded on Otringal sent the car off to the pit lane the moment Twinsen got out of it -- the user, 2026-12-11, "On Otringal Twinsen's
+// car appears to have just teleported to the grind, please find out why")
+static int Inert(void);
 static int PitStart(void) {
-    return s_pitStartVar >= 0 && s_pitStartVar < MAX_VARS_GAME && ListVarGame[s_pitStartVar] >= s_pitStartLeast && ListVarGame[s_pitStartVar] < s_pitStartBelow;
+    return s_pitStartVar >= 0 && s_pitStartVar < MAX_VARS_GAME && ListVarGame[s_pitStartVar] >= s_pitStartLeast && ListVarGame[s_pitStartVar] < s_pitStartBelow &&
+           !Inert();
 }
 enum { PHASE_RACE, PHASE_QUALIFYING, PHASE_WAIT, PHASE_GRID };
 static int s_phase = PHASE_RACE;
@@ -1217,6 +1232,7 @@ static int s_cubeShiftMarks = 0;
 static U8 s_pastEdge[MAX_OBJETS];
 static int s_pastEdgeDue = 0;   // (a scene loaded: its marks read on the first frame -- the island's track file, with the key, may come after)
 #define RACE_CHASE_PAUSE_MS 2600           // FunFrock driving off before Twinsen speaks
+#define RACE_CHASE_QUIET_MS 700            // ... and before the helper turns to him, where Twinsen has nothing to say (chase='s second text -1)
 #define RACE_DREAM_END_FLIGHT_MS 1600      // dream_any_end=: the one to beat over the jump this long before the dream fades
 static int s_fadeFromWhite = 0;             // the waking scene fades in from white (set by the wake; RaceMod_FadeFromWhite takes it)
 static S32 s_whiteUntil = 0;                // ... once its opening has laid Twinsen in his bed: the picture held white till then (RaceMod_Story)
@@ -1249,6 +1265,9 @@ static double s_ferryWas[4];                  // (the ferry's x, y, z and beta l
 static S32 s_ferryStillSince = 0;
 static int s_ferryArriveFrames = 0;
 static int s_ferryArrived = 0, s_ferryHoldWas = 0;   // (come in on its deck in this scene; the hold last frame: arrive z at its release)
+// (the hold begun at the quay, the car not aboard and still -- Mr. Paul asking for the ticket over the gangway: no crossing, the ferry docked,
+// its ramps left down and the car not locked to the deck; FerryFrame)
+static int s_ferryQuayHold = 0;
 static int s_ferryStillFrames = 0;                  // (frames the ferry has stood still, no crossing under way: FerryFrame's docking)
 // (the ramps of the scene's ferry, RampSide: how far up each side's is -- [0] its +x, [1] its -x; 0 down, 1 up -- and whether set this scene)
 static double s_ferryFold[2] = {0, 0};
@@ -1275,6 +1294,7 @@ static T_RACE_PLAQUE s_plaques[RACE_MAX_PLAQUES];
 static int s_nbPlaques = 0, s_plaqueOn = -1, s_plaqueKeysWere = 1, s_plaqueEat = 0;
 static U32 s_plaqueInput = 0;
 static void FerryFrame(S32 now);
+static void CoverFrame(S32 now);
 static void FerryLock(const T_RACE_FERRY *f, T_OBJET *ferry, T_OBJET *hero, int inCar);
 static int FerryHolding(void);
 // (on_foot=: out of the car to explore -- the Temple of Bú's secret party; OnFoot, RaceMod_FilterInput)
@@ -1312,11 +1332,15 @@ static int s_detourTurn = 0, s_detourN = 0;
 static unsigned long long s_invCount = 0;
 S32 RaceMod_InvCount(S32 slot) { return slot >= 0 && slot < 64 && ((s_invCount >> slot) & 1) ? 1 : 0; }
 // inv_kinds=<slot> <model>... (2026-11-08): an inventory slot that holds one of a few things in turn, by its game variable -- 1 the first
-// model's (OBJFIX.HQR entry, its found message, name and description the texts of that number, +100, +200), 2 the second's, up to four.
+// model's (OBJFIX.HQR entry, its found message, name and description the texts of that number, +100, +200), 2 the second's, up to
+// RACE_MAX_KIND_MODELS. More than the game's slot keeps (T_INV_TABOBJ3D_COUNT, 4): the one held now its first, at its state 0 -- the
+// Desert's filters' slot has five (filters, love letter, reply, bike parts, spanner), and the fifth was held as the fourth: the spanner
+// bought said "gave you a box of bike parts" (the user, 2026-12-11).
 // The story's errands that are never had together share a slot so (the user, 2026-11-08: "things like the bait and tyre we never have
 // at the same time so they only need a single slot"). Kept once read, as inv_count=.
 #define RACE_MAX_INV_KINDS 6
-static int s_invKindSlot[RACE_MAX_INV_KINDS], s_invKindN[RACE_MAX_INV_KINDS], s_invKind[RACE_MAX_INV_KINDS][4], s_nbInvKinds = 0;
+#define RACE_MAX_KIND_MODELS 8
+static int s_invKindSlot[RACE_MAX_INV_KINDS], s_invKindN[RACE_MAX_INV_KINDS], s_invKind[RACE_MAX_INV_KINDS][RACE_MAX_KIND_MODELS], s_nbInvKinds = 0;
 // (each slot's own thing: the game's first model for it in its starting table -- TabInv, which inv_kinds= writes over, is copied from it
 // only once a game starts: read at the race file's parsing it was all zeros, and no slot held its own thing -- the board never flew)
 extern T_INV_OBJ InitTabInv[MAX_INVENTORY];
@@ -1341,11 +1365,16 @@ S32 RaceMod_InvKindHas(S32 slot) {
 void RaceMod_InvKinds(void) {
     for (int i = 0; i < s_nbInvKinds; i++) {
         T_INV_OBJ *inv = &TabInv[s_invKindSlot[i]];
-        for (int k = 0; k < s_invKindN[i]; k++) inv->TabObj3D[k] = (U8)s_invKind[i][k];
         int which = ListVarGame[s_invKindSlot[i]] - 1;
         if (which < 0) which = 0;
         if (which >= s_invKindN[i]) which = s_invKindN[i] - 1;
-        inv->IdObj3D = which;
+        if (s_invKindN[i] <= T_INV_TABOBJ3D_COUNT) {
+            for (int k = 0; k < s_invKindN[i]; k++) inv->TabObj3D[k] = (U8)s_invKind[i][k];
+            inv->IdObj3D = which;
+        } else {
+            inv->TabObj3D[0] = (U8)s_invKind[i][which];
+            inv->IdObj3D = 0;
+        }
         inv->FlagInv &= ~FLAG_INV_UNUSABLE;
     }
 }
@@ -1413,12 +1442,16 @@ static double s_towSide0 = 0;
 // (the camera on the pulled-up car while its driver talks -- from its stop till the story moves win_pull='s variable on: the user,
 // 2026-11-23, "make sure HAL is visible on screen whilst he talks to Twinsen")
 static int s_pullCam = 0, s_pullCamWant = 0;
+// (and the flag marshal not drawn while it's on, when no way of looking at the two kept clear of her: PullTurn)
+static int s_pullHideMarshal = 0, s_pullTurnSet = 0;
+static double s_pullTurn = 0;
 extern S32 FollowCamEyeCut;                // FOLLOWCAM.CPP (the cut onto the pull-up's own eye, PullCamera, and back)
 static void PullClassicCamera(int on);     // (by PullCamera: the game's own camera, when the follow camera is off)
 static void PullCamFrame(void) {
     if (!s_pullCam) return;
     if (s_winPullVar >= 0 && s_winPullVar < MAX_VARS_GAME && ListVarGame[s_winPullVar] == (S16)s_winPullValue && NewCube == -1) return;
     s_pullCam = 0;
+    s_pullHideMarshal = 0; s_pullTurnSet = 0;
     PullClassicCamera(0);
     NumObjFollow = NUM_PERSO;
     FirstTime = AFF_ALL_FLIP;
@@ -2143,6 +2176,23 @@ static int s_nbOpeners = 0, s_nbHellos = 0, s_helloNext = 0;
 static T_RACE_OPENER s_openerQuiet[RACE_MAX_OPENER_QUIET];
 static int s_nbOpenerQuiet = 0;
 static S16 s_hellos[RACE_MAX_HELLOS];
+// opener_plain=, opener_plain_goal= (the user, 2026-12-11: "Twinsen's opening lines, and the response he gets from NPCs should reflect this
+// and follow this story line"): where the game's own scripts have him speak first -- a plain "Hello." before the other's answer, which the
+// opener= lines never reach -- his goal said in its place. The swap asked for by RaceMod_Opener, made by RaceMod_Dial as the line is said.
+#define RACE_MAX_PLAIN 32
+#define RACE_MAX_PLAIN_GOALS 16
+static S16 s_plain[RACE_MAX_PLAIN], s_plainGoal[RACE_MAX_PLAIN_GOALS];
+static int s_nbPlain = 0, s_nbPlainGoal = 0;
+static S32 s_plainFrom = -1, s_plainTo = -1;
+// opener_answer=<goal text> <answer text>... (the user, 2026-12-11, of Twinsen asking where the killer blue robot is: "Not everybody Twinsen
+// talks to should use the same line, most should give him similar pointers, some may not know and this is okay also"): the one he asks
+// answers his goal's question first, one of its answers -- the same one each time from the same person (by the scene and the actor), so
+// that the town's people differ -- before their own line (RaceMod_Opener)
+#define RACE_MAX_ANSWER_GOALS 16
+#define RACE_MAX_ANSWERS 10
+typedef struct { S16 Goal; int Nb; S16 Line[RACE_MAX_ANSWERS]; } T_RACE_ANSWER;
+static T_RACE_ANSWER s_answers[RACE_MAX_ANSWER_GOALS];
+static int s_nbAnswers = 0;
 // The ollie (2026-11-22, the user: "perhaps an ollie animation that allows Twinsen to do a basic jump if he presses space whilst riding the
 // hoverboard"): Space on the hoverboard -- Twinsun's, the protopack's behaviour -- plays the rider's ollie once, uninterrupted: a crouch,
 // the pop, up with the board under his feet, down onto bent knees (the story's animation, the board's entities' generic RACE_OLLIE_GEN:
@@ -2251,6 +2301,33 @@ static int s_lensVar = -1, s_lensValue = 0, s_lensCubeScene = -1, s_lensCubeVar 
 // high over his feet, looking the way he faces (PovDraw). The user, 2026-11-14, of Stella Entities' private show: "Let's watch the show
 // from Twinsen's view point" -- the rooms' bricks are drawn for the game's slanted view only, so the room itself is not.
 static int s_povScene = -1, s_povVar = 0, s_povValue = 0, s_povEye = 0, s_povMark = -1;
+// led_walk=<scene> <cube var> <value> (2026-12-11): while the scene's variable is that, Twinsen -- walked by a script, led somewhere -- goes
+// through the people and props about him, and they through him: Stella Entities' lounge, a hostess leading him from his booth round the
+// hall to the private rooms (the user, 2026-12-11: "When Twinsen is walking into the back area after paying for a private show we need to
+// make sure he isn't getting stuck on any NPCs, either the other girl or the bouncer, or any of the tables"). Not the walls: only actors.
+static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
+// fold=<scene> <entity> <body> <bone> <axis> <angle> <game var> <ms> (2026-12-12): a prop's bone turned on its hinge -- not at all while the
+// game variable is 0, all of <angle> (4096 a turn; about its x, y or z: axis 0, 1, 2) while it isn't -- eased over <ms> as the car ferry's
+// ramps are (FerryRamps), and where it would be as the scene opens: Twinsen's duvet, thrown back as he sits up, pulled up over him once he
+// lies down (the user, 2026-12-11: "let's do Twinsen in bed under the duvet, and Twinsen getting out of bed, and Twinsen getting into bed
+// under the duvet"). The prop: the actor of that entity and generic body in the scene (CoverFrame).
+// cover=<scene> <entity> <body> <x0> <z0> <x1> <z1> <anim> [<anim> ...]: that prop drawn after Twinsen while his place is inside the
+// rectangle (scene units) and his animation is one of those -- in bed under it, lying, sitting up, getting in or out: its box and his
+// can't tell the drawing which is in front (RaceMod_DrawnAfter). Not while a fold= of the same prop has it thrown all the way back: it lies
+// beside him then, its box where it lies, and is sorted as any prop.
+#define RACE_MAX_FOLDS 4
+#define RACE_MAX_COVERS 4
+#define RACE_MAX_COVER_ANIMS 8
+// (a fold's place taken at once, not eased, for so long after a scene opens: its scripts set the variable as it starts)
+#define RACE_FOLD_SNAP_MS 600
+typedef struct { int Scene, Entity, Body, Bone, Axis, Angle, Var, Ms, Set; double T; S32 At; } T_RACE_FOLD;
+typedef struct { int Scene, Entity, Body, X0, Z0, X1, Z1, NbAnims, Anims[RACE_MAX_COVER_ANIMS]; } T_RACE_COVER;
+static T_RACE_FOLD s_folds[RACE_MAX_FOLDS];
+static int s_nbFolds = 0;
+static T_RACE_COVER s_covers[RACE_MAX_COVERS];
+static int s_nbCovers = 0;
+// (this frame: the prop drawn after Twinsen, -1 none -- RaceMod_DrawnAfter; the scene the folds were last set in, and when it opened)
+static S32 s_coverActor = -1, s_foldScene = -1, s_foldSceneAt = 0;
 // drive_in=<scene> [<scene> ...] | all: the inside scenes Twinsen's car may be driven into through a door (the game's own lets it through
 // doors into the island's outside cubes only: OBJECT.CPP GereZoneChangeCube) -- and, racing, not kept out of them (RaceMod_CarKeptOut).
 // Every file's lines add to the list. In the room the car drives on its bricks (OBJECT.CPP DoAnim, BUGGY.CPP BuggyFloorY); got out of
@@ -4779,6 +4856,12 @@ void RaceMod_Floor(S32 ox, S32 oy, S32 oz, S32 nx, S32 *ny, S32 nz) {
                                            // the shared tracks' from 296, four each: RaceTrackJumpAnim.SharedFirst -- as many as there are)
 static double s_jumpLo = 0.6, s_jumpHi = 4.0; // jump_speed=<lo> <hi>: the bounds of the rate (0: the flight in its own time)
 static double s_jumpRate = 0;              // the flight's clock rate (0: not flying)
+// coffee=<var> <seconds> <percent>: a coffee's quicker feet -- the game variable a script sets to 1, how long, how much quicker; while it
+// lasts, the game's clock it ends at (the user, 2026-12-11, Citadel Cycles' coffee bar: "perhaps make Twinsen walk/run faster for 5
+// minutes. This shouldn't affect the racing though"). Not cleared with the race's state: it lasts from scene to scene.
+static int s_coffeeVar = -1;
+static U32 s_coffeeMs = 0, s_coffeeUntil = 0;
+static double s_coffeeRate = 1, s_footRate = 0;
 static double s_jumpFrac = 0;              // the part of a millisecond of the flight's clock carried to the next frame
 static U32 s_jumpOver = 0;                 // how far the flight's clock ran past a keyframe's end this frame
 
@@ -4809,7 +4892,48 @@ static double FlightSpeed(const T_OBJ_3D *obj) {
 
 // Before the hero's animation is moved on (OBJECT.CPP GereObjAnim): while he flies a jump, the keyframe's start and end are brought nearer
 // by the extra time the flight's clock runs this frame (or put back, flown slower), so ObjectSetInterDep finds it that much further on.
+// The coffee's quicker feet: its variable's 1 starts them (2 while they last), their time up -- or a game loaded while they ran, their end
+// unknown -- 0 again. While they last, Twinsen's walk and run forward or back on foot (his four behaviours, moved by the player) have
+// their clock that much quicker: his legs and his steps both. Never on a ride: the car, the bike, the Proto-Pack, anything else.
+static double CoffeeRate(S32 genAnim, S32 move) {
+    if (s_coffeeVar < 0 || s_coffeeVar >= MAX_VARS_GAME) return 0;
+    S16 *v = &ListVarGame[s_coffeeVar];
+    if (*v == 1) {
+        s_coffeeUntil = TimerRefHR + s_coffeeMs; if (!s_coffeeUntil) s_coffeeUntil = 1;
+        *v = 2;
+        Log_Info("[racemod] coffee: Twinsen quicker on foot (x%.2f) for %u s", s_coffeeRate, (unsigned)(s_coffeeMs / 1000));
+    }
+    if (*v != 2) return 0;
+    if (!s_coffeeUntil || (S32)(TimerRefHR - s_coffeeUntil) >= 0) {
+        *v = 0; s_coffeeUntil = 0;
+        Log_Info("[racemod] coffee: worn off");
+        return 0;
+    }
+    if (Comportement != C_NORMAL && Comportement != C_SPORTIF && Comportement != C_AGRESSIF && Comportement != C_DISCRET) return 0;
+    if (move != MOVE_MANUAL || (genAnim != GEN_ANIM_MARCHE && genAnim != GEN_ANIM_RECULE)) return 0;
+    return s_coffeeRate;
+}
+
+// (a clock run `rate` times as fast this frame: the keyframe's start and end brought nearer by the extra time, so ObjectSetInterDep finds
+// it that much further on)
+static void RunClock(T_OBJ_3D *obj, double rate) {
+    const U32 dt = TimerRefHR - obj->Time;
+    const double run = rate * dt + s_jumpFrac;
+    const U32 step = (U32)run;
+    s_jumpFrac = run - step;
+    obj->LastTimer += dt - step; // (modulo 2^32: brought nearer when the step is longer than the frame)
+    obj->NextTimer += dt - step;
+    s_jumpOver = (S32)(TimerRefHR - obj->NextTimer) > 0 ? TimerRefHR - obj->NextTimer : 0;
+}
+
 void RaceMod_JumpClock(T_OBJ_3D *obj, S32 genAnim, S32 move) {
+    const double coffee = CoffeeRate(genAnim, move);
+    if (coffee > 1 && (S32)(TimerRefHR - obj->Time) > 0) {
+        if (!s_footRate) s_jumpFrac = 0;
+        s_footRate = coffee;
+        RunClock(obj, coffee);
+    } else
+        s_footRate = 0;
     if (!s_active || genAnim < RACE_JUMP_ANIM_FIRST || genAnim > RACE_JUMP_ANIM_LAST || move != MOVE_BUGGY) {
         if (s_flying >= 0) {
             const T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -4832,13 +4956,7 @@ void RaceMod_JumpClock(T_OBJ_3D *obj, S32 genAnim, S32 move) {
         s_jumpRate = rate; s_jumpFrac = 0;
         Log_Info("[racemod] jump: the car at %.0f km/h, the flight's own speed %.0f km/h: flown x%.2f", car * 3.6 / 512, own * 3.6 / 512, rate);
     }
-    const U32 dt = TimerRefHR - obj->Time;
-    const double run = s_jumpRate * dt + s_jumpFrac;
-    const U32 step = (U32)run;
-    s_jumpFrac = run - step;
-    obj->LastTimer += dt - step; // (modulo 2^32: brought nearer when the step is longer than the frame)
-    obj->NextTimer += dt - step;
-    s_jumpOver = (S32)(TimerRefHR - obj->NextTimer) > 0 ? TimerRefHR - obj->NextTimer : 0;
+    RunClock(obj, s_jumpRate);
 }
 
 // Twinsen's car flying a jump: the flight is the hero's animation, and whatever else plays one on him ends it where he is -- in the air
@@ -4852,7 +4970,7 @@ S32 RaceMod_InFlight(void) {
 
 // ... and after it: a keyframe just reached, the time run past its end goes into the next one (no more than the whole of it).
 void RaceMod_JumpClockAfter(T_OBJ_3D *obj, S32 flag) {
-    if (!s_jumpRate || !(flag & FLAG_FRAME) || (flag & FLAG_LAST_FRAME) || !s_jumpOver) return;
+    if ((!s_jumpRate && !s_footRate) || !(flag & FLAG_FRAME) || (flag & FLAG_LAST_FRAME) || !s_jumpOver) return;
     U32 over = s_jumpOver;
     const U32 whole = obj->NextTimer - obj->LastTimer;
     if (over > whole) over = whole;
@@ -6219,8 +6337,8 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "case_file")) { s_caseSlot = atoi(v); if (s_caseSlot < 0 || s_caseSlot >= MAX_INVENTORY) s_caseSlot = -1; }
         else if (!strcmp(key, "inv_kinds")) {
-            int slot, m[4], n;
-            if ((n = sscanf(v, "%d %d %d %d %d", &slot, &m[0], &m[1], &m[2], &m[3])) >= 2 && slot >= 0 && slot < MAX_INVENTORY) {
+            int slot, m[RACE_MAX_KIND_MODELS], n;
+            if ((n = sscanf(v, "%d %d %d %d %d %d %d %d %d", &slot, &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &m[6], &m[7])) >= 2 && slot >= 0 && slot < MAX_INVENTORY) {
                 int i = 0;
                 while (i < s_nbInvKinds && s_invKindSlot[i] != slot) i++;
                 if (i < RACE_MAX_INV_KINDS) {
@@ -6329,6 +6447,25 @@ static void Load(const char *path, int carOnly = 0) {
             int text, used = 0;
             s_nbHellos = 0;
             while (s_nbHellos < RACE_MAX_HELLOS && sscanf(p, "%d%n", &text, &used) == 1) { s_hellos[s_nbHellos++] = (S16)text; p += used; }
+        }
+        else if (!strcmp(key, "opener_plain") || !strcmp(key, "opener_plain_goal")) {
+            const int goals = !strcmp(key, "opener_plain_goal");
+            S16 *list = goals ? s_plainGoal : s_plain;
+            int *nb = goals ? &s_nbPlainGoal : &s_nbPlain;
+            const int most = goals ? RACE_MAX_PLAIN_GOALS : RACE_MAX_PLAIN;
+            const char *p = v;
+            int text, used = 0;
+            while (*nb < most && sscanf(p, "%d%n", &text, &used) == 1) { if (text >= 0) list[(*nb)++] = (S16)text; p += used; }
+        }
+        else if (!strcmp(key, "opener_answer")) {
+            T_RACE_ANSWER a;
+            int text, used = 0;
+            const char *p = v;
+            if (s_nbAnswers < RACE_MAX_ANSWER_GOALS && sscanf(p, "%d%n", &text, &used) == 1 && text >= 0) {
+                a.Goal = (S16)text; a.Nb = 0; p += used;
+                while (a.Nb < RACE_MAX_ANSWERS && sscanf(p, "%d%n", &text, &used) == 1) { if (text >= 0) a.Line[a.Nb++] = (S16)text; p += used; }
+                if (a.Nb > 0) s_answers[s_nbAnswers++] = a;
+            }
         }
         else if (!strcmp(key, "opener_quiet")) {
             T_RACE_OPENER q;
@@ -6573,6 +6710,11 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "hal_mended")) { if (!setRead && sscanf(v, "%d %d", &s_halMendVar, &s_halMendValue) != 2) s_halMendVar = -1; }
         else if (!strcmp(key, "seat_var")) { if (!setRead) s_seatVar = atoi(v); }
         else if (!strcmp(key, "seat_cube")) { if (!setRead) s_seatCube = atoi(v); }
+        else if (!strcmp(key, "coffee")) {
+            int var = -1, seconds = 0, percent = 100;
+            if (!setRead && sscanf(v, "%d %d %d", &var, &seconds, &percent) == 3 && var >= 0 && var < MAX_VARS_GAME && seconds > 0 && percent > 100)
+            { s_coffeeVar = var; s_coffeeMs = (U32)seconds * 1000; s_coffeeRate = percent / 100.0; }
+        }
         else if (!strcmp(key, "adult_var")) { if (!setRead) s_adultVar = atoi(v); }
         else if (!strcmp(key, "bed_scene")) {
             int scene, used = 0;
@@ -6622,6 +6764,26 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "pov")) {
             if (!setRead && sscanf(v, "%d %d %d %d %d", &s_povScene, &s_povVar, &s_povValue, &s_povEye, &s_povMark) != 5) s_povScene = -1;
+        }
+        else if (!strcmp(key, "led_walk")) {
+            if (!setRead && sscanf(v, "%d %d %d", &s_ledScene, &s_ledVar, &s_ledValue) != 3) s_ledScene = -1;
+        }
+        else if (!strcmp(key, "fold")) {
+            T_RACE_FOLD f;
+            memset(&f, 0, sizeof f);
+            if (!setRead && s_nbFolds < RACE_MAX_FOLDS && sscanf(v, "%d %d %d %d %d %d %d %d", &f.Scene, &f.Entity, &f.Body, &f.Bone, &f.Axis, &f.Angle, &f.Var, &f.Ms) == 8
+                && f.Bone >= 1 && f.Bone < 30 && f.Axis >= 0 && f.Axis <= 2)
+                s_folds[s_nbFolds++] = f;
+        }
+        else if (!strcmp(key, "cover")) {
+            T_RACE_COVER c;
+            int used = 0;
+            memset(&c, 0, sizeof c);
+            if (!setRead && s_nbCovers < RACE_MAX_COVERS && sscanf(v, "%d %d %d %d %d %d %d%n", &c.Scene, &c.Entity, &c.Body, &c.X0, &c.Z0, &c.X1, &c.Z1, &used) == 7) {
+                int anim, n;
+                for (const char *q = v + used; c.NbAnims < RACE_MAX_COVER_ANIMS && sscanf(q, "%d%n", &anim, &n) == 1; q += n) c.Anims[c.NbAnims++] = anim;
+                if (c.NbAnims > 0) s_covers[s_nbCovers++] = c;
+            }
         }
         else if (!strcmp(key, "lens_cube")) { if (!setRead && sscanf(v, "%d %d %d", &s_lensCubeScene, &s_lensCubeVar, &s_lensCubeValue) != 3) s_lensCubeScene = -1; }
         else if (!strcmp(key, "esc_last")) {
@@ -7567,9 +7729,13 @@ static int StartScene(void) {
 // for it):
 //   0  in the start line's scene: a moment;
 //   1  the one to beat on pole, says his line; the race is on -- he drives off, the clock running, no count and no grid;
-//   2  RACE_CHASE_PAUSE_MS later, Twinsen says his;
+//   2  RACE_CHASE_PAUSE_MS later, Twinsen says his (none: RACE_CHASE_QUIET_MS later, on to 3);
 //   3  the helper turns to face him;
-//   4  and says its line, and the game variable is set: the car's key. Twinsen gets in when he likes and gives chase.
+//   4  and says its line -- unless Twinsen is in his car already: a line holds the game, and his car with it, where it is -- and the game
+//      variable is set. Twinsen gets in when he likes and gives chase.
+// (Twinsen's own line, "No, FunFrock, come back!", is gone since 2026-12-11, the user: "After a couple of seconds, normally Just after Twinsen
+// starts driving he says "No Funfrock come back" - this stops the car in position, let's remove this also"; the car's key with it: "Twinsen
+// can't get straight into the digger, he gets a line "I need a key" -let's remove the need for key")
 static void PlayerOnSpot(const T_RACE_SPOT *spot);
 // (the dream's car in the story: the island's own, ISLANDCARS.TXT -- LBA1's tractor -- which it is only with no race on otherwise, and the chase is a race: the user, 2026-11-02, "spawns in
 // Twinsen's car instead of the tractor that's meant to be spawned in")
@@ -7641,7 +7807,7 @@ static void ChaseOpening(S32 now) {
         s_wantGrid = 0; s_place = 0; s_laps = 0;
         s_wantFlip = 1;
         Log_Info("[racemod] chase: %s gets in and drives off", s_opp[n].Count ? s_opp[n].Name : "the one to beat");
-        s_chaseAt = now + RACE_CHASE_PAUSE_MS; s_chaseStep = 2;
+        s_chaseAt = now + (s_chaseText[1] >= 0 ? RACE_CHASE_PAUSE_MS : RACE_CHASE_QUIET_MS); s_chaseStep = 2;
         return;
     }
     if (now < s_chaseAt) return;
@@ -7668,13 +7834,14 @@ static void ChaseOpening(S32 now) {
         Log_Info("[racemod] chase: %s says text %d and drives off", s_opp[n].Count ? s_opp[n].Name : "the one to beat", s_chaseText[0]);
         if (s_chaseText[0] >= 0) Dial(s_chaseText[0], TRUE);
         s_wantFlip = 1;
-        s_chaseAt = TimerRefHR + RACE_CHASE_PAUSE_MS; s_chaseStep = 2;
+        s_chaseAt = TimerRefHR + (s_chaseText[1] >= 0 ? RACE_CHASE_PAUSE_MS : RACE_CHASE_QUIET_MS); s_chaseStep = 2;
         break;
     }
     case 2:
+        if (s_chaseText[1] < 0) { s_chaseStep = 3; break; }
         NumObjDial = NUM_PERSO;
         Log_Info("[racemod] chase: Twinsen says text %d", s_chaseText[1]);
-        if (s_chaseText[1] >= 0) Dial(s_chaseText[1], TRUE);
+        Dial(s_chaseText[1], TRUE);
         s_wantFlip = 1;
         s_chaseAt = TimerRefHR + 500; s_chaseStep = 3;
         break;
@@ -7699,8 +7866,15 @@ static void ChaseOpening(S32 now) {
             s_chaseStep = 5;
             break;
         }
+        // (Twinsen in his car already -- or on his way in -- and away: the line would stop him where he is. Said only to him on foot)
+        if (Comportement == C_BUGGY || hero->Move == MOVE_BUGGY || hero->Move == MOVE_BUGGY_MANUAL) {
+            Log_Info("[racemod] chase: Twinsen is in his car already: the helper's (actor %d) line not said", actor);
+            if (s_chaseVar >= 0 && s_chaseVar < MAX_VARS_GAME) ListVarGame[s_chaseVar] = 1;
+            s_chaseStep = 5;
+            break;
+        }
         NumObjDial = (U8)(actor > 0 && actor < NbObjets ? actor : NUM_PERSO);
-        Log_Info("[racemod] chase: the helper (actor %d) says text %d and gives the key (game variable %d)", actor, s_chaseText[2], s_chaseVar);
+        Log_Info("[racemod] chase: the helper (actor %d) says text %d (game variable %d)", actor, s_chaseText[2], s_chaseVar);
         if (s_chaseText[2] >= 0) Dial(s_chaseText[2], TRUE);
         if (s_chaseVar >= 0 && s_chaseVar < MAX_VARS_GAME) ListVarGame[s_chaseVar] = 1;
         s_wantFlip = 1;
@@ -11181,6 +11355,26 @@ static int OpenerPerson(S32 num, int depth = 0) {
     }
     return best > 0 && OpenerPerson(best, depth + 1);
 }
+// The first line of Twinsen's answer to an Action press is his own: one of opener_plain='s greetings, his goal in its place -- the first
+// opener= that holds, if opener_plain_goal= lists it and the island's texts have it (said by RaceMod_Dial as the line is said)
+static void OpenerPlain(S32 text) {
+    s_plainFrom = -1;
+    int plain = 0;
+    for (int i = 0; i < s_nbPlain && !plain; i++) plain = s_plain[i] == text;
+    if (!plain) return;
+    S32 say = -1;
+    for (int i = 0; i < s_nbOpeners && say < 0; i++) {
+        const T_RACE_OPENER *o = &s_openers[i];
+        int holds = 1;
+        for (int k = 0; k < o->NbConds && holds; k++) { const S32 v = ListVarGame[o->Var[k]]; holds = v >= o->Lo[k] && v <= o->Hi[k]; }
+        if (holds) say = o->Text;
+    }
+    int listed = 0;
+    for (int i = 0; i < s_nbPlainGoal && say >= 0 && !listed; i++) listed = s_plainGoal[i] == say;
+    if (!listed || FindText(say) < 0) return;
+    s_plainFrom = text; s_plainTo = say;
+    Log_Info("[racemod] opener: Twinsen's own greeting, text %d, his goal instead -- text %d", (int)text, (int)say);
+}
 // A line about to be said by `speaker` in the life of `lifeObj` (GERELIFE.CPP: message, message_obj, ask_choice... before each): the first
 // line of an answer to Twinsen's Action -- his opening line first, said by him (his speech bubble, his voice), and its text returned for
 // the story log; -1 none. None when he speaks first himself (a script's own opener -- the coil's, HAL's room's), to a thing, to Zoe, in a
@@ -11193,6 +11387,7 @@ S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text) {
     // so the press is marked answered till the loop's next pass: RaceMod_ActionSeen, RaceMod_FilterInput)
     memset(s_actionAsked, 0, sizeof(s_actionAsked));
     s_pressAnswered = 1;
+    if (speaker == NUM_PERSO && RaceMod_Active()) OpenerPlain(text);
     if (!RaceMod_Active() || (!s_nbOpeners && !s_nbHellos) || speaker == NUM_PERSO || speaker < 0 || speaker >= (S32)NbObjets || speaker >= 256) return -1;
     if (RaceMod_Hush(text)) return -1;
     if (s_openerScene != (S32)NumCube) { memset(s_openerSaid, 0, sizeof(s_openerSaid)); s_openerScene = (S32)NumCube; }
@@ -11271,12 +11466,28 @@ S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text) {
     NumObjDial = NUM_PERSO;
     Palette(PtrPal);
     Dial(say, TRUE);
+    // (his goal's question answered first by the one he asked, if the story gives it answers: opener_answer=)
+    for (int i = 0; i < s_nbAnswers && !hello; i++) {
+        const T_RACE_ANSWER *a = &s_answers[i];
+        if (a->Goal != say) continue;
+        const S32 line = a->Line[((U32)NumCube * 7u + (U32)speaker * 13u) % (U32)a->Nb];
+        if (FindText(line) < 0) break;
+        Log_Info("[racemod] opener: actor %d of scene %d answers his question first -- text %d", (int)speaker, (int)NumCube, (int)line);
+#ifdef CDROM
+        NumObjSpeak = speaker;
+#endif
+        NumObjDial = (U8)speaker;
+        Dial(line, TRUE);
+        break;
+    }
     return say;
 }
 
 static void DrawMarshal(void) {
     T_RACE_MARSHAL *m = &s_marshal;
     if (!m->On) return;
+    // (out of the win's pull-up shot, when no way of looking at the two kept clear of her: PullTurn)
+    if (s_pullCam && s_pullHideMarshal) return;
     const U32 clut = SceneClut();
     if (m->HasPlinth && m->PlinthReady >= 0) {
         T_OBJ_3D *p = &m->PlinthObj;
@@ -12544,6 +12755,57 @@ static S32 InsideCamera(S32 *eye, S32 *target) {
 #define RACE_PULL_CAM_SIDE 1900.0
 #define RACE_PULL_CAM_UP 1000.0
 #define RACE_PULL_CAM_LOOK 550.0
+// The shot kept clear (the user, 2026-12-11: "Twinsen and HAL both need to be clearly on screen at the end of the race when the dialogue
+// happens" -- the flag marshal by the line, her chequered flag held out over the road, stood between the game's camera and the two): the
+// usual way of looking at them turned, from it outwards a step at a time either way, to the first whose sight lines to both keep clear of
+// her and of the start gantry's frames (GantryRead), looking side-on at the two so neither stands in front of the other. None clear: the
+// least hidden, and she isn't drawn till the words are over (DrawMarshal).
+#define RACE_PULL_TURN_STEP (RACE_PI / 16)
+#define RACE_PULL_TURN_STEPS 16                // (either way: right round to the other side)
+#define RACE_PULL_CLEAR_MARSHAL 950.0          // (her middle, up her height and her flag's, from a sight line)
+#define RACE_PULL_CLEAR_GANTRY 250.0
+#define RACE_PULL_SIDE_ON 0.8                  // (the eye's way from them against the line between them: its cosine under this)
+static int PullInTheWay(double ex, double ey, double ez, double vx, double vy, double vz, double vv, double px, double py, double pz, double clear) {
+    const double t = ((px - ex) * vx + (py - ey) * vy + (pz - ez) * vz) / vv;
+    if (t <= 0.02 || t >= 0.97) return 0;
+    const double dx = ex + vx * t - px, dy = ey + vy * t - py, dz = ez + vz * t - pz;
+    return dx * dx + dy * dy + dz * dz < clear * clear;
+}
+// (how hidden the two are from an eye: the marshal's points in the way count four each, the gantry's one; *marshal: hers among them)
+static int PullHidden(double ex, double ey, double ez, const double tx[2], const double ty[2], const double tz[2], int *marshal) {
+    int n = 0;
+    *marshal = 0;
+    for (int w = 0; w < 2; w++) {
+        const double vx = tx[w] - ex, vy = ty[w] - ey, vz = tz[w] - ez, vv = vx * vx + vy * vy + vz * vz;
+        if (vv <= 1) continue;
+        if (s_marshal.On)
+            for (double h = 200; h <= 2600; h += 400)
+                if (PullInTheWay(ex, ey, ez, vx, vy, vz, vv, s_marshal.CX, s_marshal.CY + h, s_marshal.CZ, RACE_PULL_CLEAR_MARSHAL)) { n += 4; *marshal = 1; }
+        for (int k = 0; k < s_gantryPts; k++)
+            n += PullInTheWay(ex, ey, ez, vx, vy, vz, vv, s_gantryPt[k][0], s_gantryPt[k][1], s_gantryPt[k][2], RACE_PULL_CLEAR_GANTRY);
+    }
+    return n;
+}
+// The turn (radians) of the usual eye -- (ox, oy, oz) from the two's middle (mx, my, mz) -- that sees both, (tx, ty, tz), clearest.
+static double PullTurn(const char *which, double mx, double my, double mz, double ox, double oy, double oz, const double tx[2], const double ty[2], const double tz[2]) {
+    GantryRead();
+    const double px = tx[1] - tx[0], pz = tz[1] - tz[0], pl = sqrt(px * px + pz * pz);
+    double best = 0;
+    int bestN = -1, bestMarshal = 0;
+    for (int k = 0; k <= 2 * RACE_PULL_TURN_STEPS; k++) {
+        const double a = (k & 1 ? 1 : -1) * ((k + 1) / 2) * RACE_PULL_TURN_STEP;   // (0, a step one way, the other, two steps...)
+        const double c = cos(a), sn = sin(a), rx = ox * c - oz * sn, rz = ox * sn + oz * c, rl = sqrt(rx * rx + rz * rz);
+        if (pl > 1 && rl > 1 && fabs((rx * px + rz * pz) / (rl * pl)) > RACE_PULL_SIDE_ON) continue;
+        int marshal;
+        const int n = PullHidden(mx + rx, my + oy, mz + rz, tx, ty, tz, &marshal);
+        if (bestN < 0 || n < bestN) { bestN = n; best = a; bestMarshal = marshal; }
+        if (!n) break;
+    }
+    if (bestMarshal) s_pullHideMarshal = 1;
+    Log_Info("[racemod] win_pull: the %s camera turned %.0f degrees from the usual -- %s", which, best * 180 / RACE_PI,
+             bestN <= 0 ? "both in clear view" : bestMarshal ? "nothing clear: the flag marshal not drawn till the words are over" : "the gantry's frame in the way a little");
+    return best;
+}
 static S32 PullCamera(S32 *eye, S32 *target) {
     if (!s_pullCam || s_winPullOpp < 0 || CubeMode != CUBE_EXTERIEUR) return FALSE;
     const T_RACE_OPPONENT *o = &s_opp[s_winPullOpp];
@@ -12557,9 +12819,17 @@ static S32 PullCamera(S32 *eye, S32 *target) {
     // (Twinsen's side of the road: from the car towards him, across the road)
     double sx = -uz, sz = ux;
     if ((hx - o->WX) * sx + (hz - o->WZ) * sz < 0) { sx = -sx; sz = -sz; }
-    eye[0] = (S32)floor(mx + ux * RACE_PULL_CAM_AHEAD + sx * RACE_PULL_CAM_SIDE - cx + 0.5);
+    double ox = ux * RACE_PULL_CAM_AHEAD + sx * RACE_PULL_CAM_SIDE, oz = uz * RACE_PULL_CAM_AHEAD + sz * RACE_PULL_CAM_SIDE;
+    // (turned clear of the marshal and the gantry, once a pull-up: PullTurn)
+    if (!(s_pullTurnSet & 1)) {
+        const double tx[2] = {hx, o->WX}, ty[2] = {(double)h->Y + 700, o->WY + 400}, tz[2] = {hz, o->WZ};
+        s_pullTurn = PullTurn("follow", mx, my, mz, ox, RACE_PULL_CAM_UP, oz, tx, ty, tz);
+        s_pullTurnSet |= 1;
+    }
+    { const double c = cos(s_pullTurn), sn = sin(s_pullTurn), rx = ox * c - oz * sn; oz = ox * sn + oz * c; ox = rx; }
+    eye[0] = (S32)floor(mx + ox - cx + 0.5);
     eye[1] = (S32)floor(my + RACE_PULL_CAM_UP + 0.5);
-    eye[2] = (S32)floor(mz + uz * RACE_PULL_CAM_AHEAD + sz * RACE_PULL_CAM_SIDE - cz + 0.5);
+    eye[2] = (S32)floor(mz + oz - cz + 0.5);
     target[0] = (S32)floor(mx - cx + 0.5); target[1] = (S32)floor(my + RACE_PULL_CAM_LOOK + 0.5); target[2] = (S32)floor(mz - cz + 0.5);
     return TRUE;
 }
@@ -12593,8 +12863,17 @@ static void PullClassicCamera(int on) {
     double sx = -uz, sz = ux;
     if ((hx - o->WX) * sx + (hz - o->WZ) * sz < 0) { sx = -sx; sz = -sz; }
     const double mx = (hx + o->WX) / 2, mz = (hz + o->WZ) / 2, my = (h->Y + o->WY) / 2 + RACE_PULL_CLASSIC_LOOK;
-    // (it looks back along the road, the eye ahead and out to his side: the way it looks, as a heading)
-    const double lx = -(ux + sx * RACE_PULL_CLASSIC_SIDE), lz = -(uz + sz * RACE_PULL_CLASSIC_SIDE);
+    // (it looks back along the road, the eye ahead and out to his side: the way it looks, as a heading -- turned clear of the marshal and
+    // the gantry, PullTurn: the eye VueDistance back along it at AlphaCam's pitch)
+    double lx = -(ux + sx * RACE_PULL_CLASSIC_SIDE), lz = -(uz + sz * RACE_PULL_CLASSIC_SIDE);
+    {
+        const double ll = sqrt(lx * lx + lz * lz), pitch = RACE_PULL_CLASSIC_ALPHA * 2 * RACE_PI / 4096;
+        const double back = RACE_PULL_CLASSIC_DIST * cos(pitch), up = RACE_PULL_CLASSIC_DIST * sin(pitch);
+        const double tx[2] = {hx, o->WX}, ty[2] = {(double)h->Y + 700, o->WY + 400}, tz[2] = {hz, o->WZ};
+        const double a = PullTurn("game's", mx, my, mz, -lx / ll * back, up, -lz / ll * back, tx, ty, tz);
+        const double c = cos(a), sn = sin(a), rx = lx * c - lz * sn;
+        lz = lx * sn + lz * c; lx = rx;
+    }
     const S32 look = (S32)floor(atan2(lx, lz) * 2048.0 / 3.14159265358979 + 0.5) & 4095;
     if (!s_pcSaved) { s_pcBeta = BetaCam; s_pcAlpha = AlphaCam; s_pcDist = VueDistance; s_pcAdd = AddBetaCam; s_pcSaved = 1; }
     BetaCam = (2048 - look) & 4095; AddBetaCam = 0;
@@ -12732,10 +13011,18 @@ S32 RaceMod_SoftLanding(void) {
 // Whether the car is put back on the road (rescue=) -- not while Twinsen drives his car freely off the race, on an island where it may
 // roam (roam_free=, Citadel Island's): before the first lap is begun or once the race is over, no race on (the user, 2026-11-12: "If Twinsen
 // is driving around on citadel island can we stop the 'Back on the road' script from activating")
+// And only in a race setting (RaceSetting): the race run, or a timed lap under way -- a qualifying lap, a time trial's -- not before the
+// first lap nor after the race, nor after the day's qualifying (qualify_stop= back to waiting, its lap still counted), nor a lap begun and
+// left, nor once the race is won (the user, 2026-12-11: "Can we stop the 'Back on the road' script during story mode outside of a race
+// setting please" -- the story writes roam_free=1 on every island)
+static int RaceSetting(void) {
+    if (RaceOn()) return 1;
+    return s_laps > 0 && !s_place && s_lapStart && (s_phase == PHASE_QUALIFYING || s_phase == PHASE_RACE) && !Inert();
+}
 static int RescueOn(void) {
     if (!s_rescueOn) return 0;
     // (the test pilot at the wheel, autodrive, is put back as ever: it drives to the line and round, and has no one to back it out of a corner)
-    if (s_roamFree && !s_auto && !RaceOn() && (s_laps == 0 || s_place)) return 0;
+    if (s_roamFree && !s_auto && !RaceSetting()) return 0;
     return 1;
 }
 
@@ -16109,6 +16396,9 @@ S32 RaceMod_DialFace(S32 numobj) {
 // bodies of the same numbers)
 #define RACE_MAX_NO_RECOVER_ENT 4
 static int s_noRecEnt[RACE_MAX_NO_RECOVER_ENT][2], s_nbNoRecEnt = 0;
+// (and the table those props stand on -- its x0 z0 x1 z1 and top, the line's optional last five: RaceMod_RedrawOver)
+static S32 s_noRecBox[RACE_MAX_NO_RECOVER_ENT][5];
+static int s_noRecHasBox[RACE_MAX_NO_RECOVER_ENT];
 static void BoxLoad(void);
 S32 RaceMod_NoRecover(S32 numobj) {
     if (numobj == NUM_PERSO) {
@@ -16131,6 +16421,37 @@ S32 RaceMod_NoRecover(S32 numobj) {
             if ((int)o->GenBody == s_noRecover[k].Body[i]) return 1;
     }
     return 0;
+}
+
+// Someone standing behind the ring's table -- north or west of it, on the floor below its top (the Casino's crowd, Twinsen walking round):
+// the bricks in front of them that the engine pastes back over them (DrawRecover: so that the table hides their feet) are the table's,
+// whose top is the bare brown under the canvas -- and the canvas, a flat prop walked over, was drawn before anyone (SORT.CPP
+// SortFloorFirst), so the bricks went over it too: brown rectangles across the canvas by the north and west sides' spectators (the user,
+// 2026-12-11: "During the boxing there's like rectangular shadows on the boxing ring, you said these were shadows previously when I asked
+// you to fix them, but they're still there"). The canvas drawn again inside their box: over the brown, and over their feet as the table's
+// top would be. (OBJECT.CPP, after DrawRecover; BOXRING.TXT's norecover line with its table)
+void RaceMod_RedrawOver(S32 numobj) {
+    BoxLoad();
+    if (s_nbNoRecEnt <= 0 || CubeMode != CUBE_INTERIEUR || numobj < 0 || numobj >= (S32)NbObjets) return;
+    const T_OBJET *o = &ListObjet[numobj];
+    if (o->WorkFlags & WAIT_COORD) return;   // (its points are read after it's drawn: not the canvas's in their place)
+    for (int k = 0; k < s_nbNoRecEnt; k++) {
+        if ((S32)NumCube != s_noRecEnt[k][0] || !s_noRecHasBox[k] || (int)o->IndexFile3D == s_noRecEnt[k][1]) continue;
+        const S32 *b = s_noRecBox[k];
+        if (o->Obj.Y >= b[4] - 64 || !(o->Obj.X < b[0] || o->Obj.Z < b[1])) continue;   // (on the table, or in front of it: nothing of it over them)
+        const S32 sx0 = ScreenXMin, sy0 = ScreenYMin, sx1 = ScreenXMax, sy1 = ScreenYMax;
+        const S32 cx0 = ClipXMin, cy0 = ClipYMin, cx1 = ClipXMax, cy1 = ClipYMax;
+        for (int i = 1; i < (int)NbObjets; i++) {
+            T_OBJET *c = &ListObjet[i];
+            if (i == numobj || (int)c->IndexFile3D != s_noRecEnt[k][1] || !RaceMod_WalkOver(i) || !(c->WorkFlags & WAS_DRAWN) || (c->Flags & INVISIBLE)
+                || c->GenBody == NO_BODY) continue;
+            SetClip(cx0, cy0, cx1, cy1);
+            ObjectDisplay(&c->Obj);
+        }
+        ScreenXMin = sx0; ScreenYMin = sy0; ScreenXMax = sx1; ScreenYMax = sy1;
+        SetClip(cx0, cy0, cx1, cy1);
+        return;
+    }
 }
 
 S32 RaceMod_NoCollide(S32 numobj) {
@@ -16166,6 +16487,8 @@ S32 RaceMod_NoCollide(S32 numobj) {
                 if (s_guards[i].SeenScene[k] == (S32)NumCube && s_guards[i].SeenActor[k] == numobj) return 1;
     // (nothing runs into Twinsen's car on the super jet-pack either: a shuttle coming down onto it)
     if (numobj == NUM_PERSO && RaceMod_JetGhost()) return 1;
+    // (nor into Twinsen led by a script's walk: led_walk= -- the lounge's waitresses walking round the hall, the bouncer stepping aside)
+    if (numobj == NUM_PERSO && RaceMod_LedWalk()) return 1;
     // (on foot, exploring -- on_foot=: the opponents' cars race on through him, and he walks through them; they pushed him along the road
     // at their speed, and off its edge)
     if (RaceMod_OnFoot() && numobj >= 0 && numobj < MAX_OBJETS) {
@@ -16205,6 +16528,11 @@ S32 RaceMod_JetGhost(void) {
 S32 RaceMod_Seated(void) {
     if (s_seatCube >= 0 && s_seatCube < MAX_VARS_CUBE && ListVarCube[s_seatCube] == 1) return 1;
     return s_seatVar >= 0 && s_seatVar < MAX_VARS_GAME && ListVarGame[s_seatVar] == 1;
+}
+
+// OBJECT.CPP CheckObjCol (and RaceMod_NoCollide, the others' way): Twinsen led by a script's walk -- led_walk= -- through the actors about him
+S32 RaceMod_LedWalk(void) {
+    return s_ledScene >= 0 && (S32)NumCube == s_ledScene && s_ledVar >= 0 && s_ledVar < MAX_VARS_CUBE && ListVarCube[s_ledVar] == s_ledValue;
 }
 
 // BUGGY.CPP RaceSpeed: the golden Gazogem running -- from its first use till its time is up -- the car keeps whatever speed it has over
@@ -17592,7 +17920,7 @@ S32 RaceMod_WantsMenu(void) {
 void RaceMod_LoadFile(const char *path) {
     RaceMod_Active();
     ResetTrack();
-    s_nbTracks = 0; s_tiredVar = -1; s_nbTiredKeep = 0; s_nbTiredSkip = 0; s_nbZlitoScenes = 0; s_exchangeVar = -1; s_nbEscLast = 0; s_lensVar = -1; s_lensCubeScene = -1; s_povScene = -1; s_nbDriveIn = 0; s_driveInAll = 0; s_nbLateFade = 0; s_lateFadeScene = -1; s_frogVar = -1; s_halMendVar = -1; s_seatVar = -1; s_seatCube = -1; s_pyjVar = -1; s_hoverHelmetVar = s_hoverHelmetBody = -1; s_markVar = -1; s_markCount = 0; s_markBrake = 0; s_carryScene = -1; s_carryVar = -1; s_nbInCar = 0; s_ballScene = -1; s_occScene = -1; s_adultVar = -1; s_darkScene = -1; s_dreamScene = -1; s_setFine = 0;
+    s_nbTracks = 0; s_tiredVar = -1; s_nbTiredKeep = 0; s_nbTiredSkip = 0; s_nbZlitoScenes = 0; s_exchangeVar = -1; s_nbEscLast = 0; s_lensVar = -1; s_lensCubeScene = -1; s_povScene = -1; s_ledScene = -1; s_nbDriveIn = 0; s_driveInAll = 0; s_nbLateFade = 0; s_lateFadeScene = -1; s_frogVar = -1; s_halMendVar = -1; s_seatVar = -1; s_seatCube = -1; s_pyjVar = -1; s_hoverHelmetVar = s_hoverHelmetBody = -1; s_markVar = -1; s_markCount = 0; s_markBrake = 0; s_carryScene = -1; s_carryVar = -1; s_nbInCar = 0; s_ballScene = -1; s_occScene = -1; s_adultVar = -1; s_darkScene = -1; s_dreamScene = -1; s_setFine = 0;
     s_carHome = -1; s_carSeenAt = -2;   // (car_home=: the story file's, as tired= is -- not a track file's)
     s_compEntity = -1; s_compCube = -2;   // (companion=: the story file's too)
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
@@ -20342,6 +20670,16 @@ S32 RaceMod_CubeChangeAllowed(S32 scene) {
     // (a ghost played back: the scene changes are its own, made where its lap made them -- GhostWatch; a zone's, a step early or late with
     // the car put half a cell on, sent it back and forth between two scenes, each change a flash)
     if (s_ghostWatch) return 0;
+    // (a won race's car braking to its stop (win_stop='s stage 1): held in the scene of the line it crossed -- the story's scene after the
+    // win plays there, at the line, and over a cube's edge into the next scene Twinsen stood out of his car with no one to walk him to it,
+    // his controls kept from him till win_stop's time ran out: the user, 2026-12-11, "Twinsen's crossed the finish line after the Citadel 2
+    // race but I'm not able to control him and he isn't automatically being walked to the after race cut scene")
+    if (s_winStop == 1) {
+        static S32 s_heldFor = -1;
+        if (s_heldFor != scene) Log_Info("[racemod] win_stop: the car braking in scene %d held there -- not into scene %d", (int)NumCube, (int)scene);
+        s_heldFor = scene;
+        return 0;
+    }
     NoteScene();
     return scene != s_sceneLeft || TimerRefHR - s_sceneAt >= RACE_BACK_MS;
 }
@@ -23191,6 +23529,49 @@ static U8 s_boxCol[5];
 
 static int BoxFighting(void) { return s_boxState != BOX_WAITING; }
 static void BoxSay(S32 now, const char *t) { snprintf(s_boxMsg, sizeof(s_boxMsg), "%s", t); s_boxMsgUntil = now + 1100; }
+// The crowd round the ring calls out as the bout goes, and cheers a knock-down and the end (the user, 2026-12-11: "Let's also add in some
+// lines from the crowd during the boxing, shouting out various things and cheering"): a shout every few seconds of a round, one of
+// BOX_SHOUTS_ANY; a knock-down's own, Bruno's or Twinsen's; now and then a punch that lands. Shown at the screen's foot in quotes, said
+// aloud -- RACESOUNDS/CROWD_<language>_<its number, from 1>.WAV, else English's, else not (the build's voices) -- and the crowd's roar,
+// BOXCHEER.WAV (Terrain/RaceSounds.cs makes it), at a knock-down and the result. Every line a row of RACETX.TXT.
+static const char *const s_boxShouts[] = {
+    "Hit him, rabbit!", "Come on, Bruno!", "Keep your guard up!", "Knock him out!", "My money's on the kangaroo!", "Go on, rabbit, go on!",
+    "Bruno! Bruno! Bruno!", "Watch the uppercut!", "Get in there!", "Is that all you've got?", "Duck, you fool!", "What a fight!",
+    // (Bruno down)
+    "He's down! Bruno's down!", "Stay down, Bruno!", "Get up, you lazy kangaroo!",
+    // (Twinsen down)
+    "The rabbit's down!", "Get up, rabbit!", "That's gotta hurt!",
+    // (a punch that lands)
+    "Ooh, what a punch!", "Right on the nose!", "He felt that one!",
+};
+#define BOX_SHOUTS_ANY 12
+#define BOX_SHOUT_BRUNO_DOWN 12
+#define BOX_SHOUT_TWINSEN_DOWN 15
+#define BOX_SHOUT_LANDS 18
+#define BOX_SHOUT_MS 2400
+#define BOX_SHOUT_LANDS_CHANCE 30
+static int s_boxShout = -1, s_boxShoutLast = -1;
+static S32 s_boxShoutUntil = 0, s_boxShoutNext = 0;
+static S32 BoxRnd(S32 lo, S32 hi);
+static void BoxShout(S32 now, int first, int count) {
+    int k = first + BoxRnd(0, count - 1);
+    if (count > 1 && k == s_boxShoutLast) k = first + (k - first + 1) % count;
+    s_boxShout = s_boxShoutLast = k;
+    s_boxShoutUntil = now + BOX_SHOUT_MS;
+    s_boxShoutNext = now + BoxRnd(4500, 8000);
+    extern S32 Language, LanguageCD;
+    extern S32 GetVoiceLanguageCount(void);
+    extern const char *ListLanguage[];
+    const S32 lang = Language >= GetVoiceLanguageCount() ? Language : LanguageCD;
+    char name[48];
+    snprintf(name, sizeof(name), "CROWD_%.2s_%02d.WAV", lang >= 0 && lang < 6 ? ListLanguage[lang] : "EN", k + 1);
+    if (RaceMod_PlaySound(name, NULL) == 0xFFFFFFFF && lang != 0) {
+        snprintf(name, sizeof(name), "CROWD_EN_%02d.WAV", k + 1);
+        RaceMod_PlaySound(name, NULL);
+    }
+    Log_Info("[racemod] boxing: the crowd -- \"%s\"", s_boxShouts[k]);
+}
+static void BoxCheer(void) { RaceMod_PlaySound("BOXCHEER.WAV", NULL); }
 static int s_boxHpT, s_boxHpB;
 // (each punch's outcome in the log, a line each: the log of a bout a player had trouble with says why)
 static void BoxPunchLog(const char *who, int upper, const char *what, double d, S32 off) {
@@ -23299,6 +23680,8 @@ static void BoxEnd(S32 now, int won, int how, const char *why) {
     s_boxState = BOX_RESULT; s_boxAt = now; s_boxWon = won; s_boxHow = how;
     s_boxTHitAt = s_boxBHitAt = 0;
     BoxBell();
+    BoxCheer();
+    s_boxShoutUntil = 0;
     s_boxBell2At = now + 350;
     Log_Info("[racemod] boxing: %s -- round %d, Twinsen %d health and down %d time(s), Bruno %d and down %d; game variable %d at %d", why, s_boxRound,
              s_boxHpT, s_boxDownsT, s_boxHpB, s_boxDownsB, s_bout.Var, (int)ListVarGame[s_bout.Var]);
@@ -23334,8 +23717,13 @@ static void BoxLoad(void) {
     while (fgets(line, sizeof(line), f)) {
         int sc, en;
         if (!strncmp(line, "norecover ", 10) && s_nbNoRecEnt < RACE_MAX_NO_RECOVER_ENT && sscanf(line + 10, "%d %d", &sc, &en) == 2) {
-            s_noRecEnt[s_nbNoRecEnt][0] = sc; s_noRecEnt[s_nbNoRecEnt][1] = en; s_nbNoRecEnt++;
-            Log_Info("[racemod] BOXRING.TXT: scene %d's props of entity %d drawn whole, no brick over them", sc, en);
+            int bx0, bz0, bx1, bz1, btop;
+            const int k = s_nbNoRecEnt++;
+            s_noRecEnt[k][0] = sc; s_noRecEnt[k][1] = en;
+            s_noRecHasBox[k] = sscanf(line + 10, "%*d %*d %d %d %d %d %d", &bx0, &bz0, &bx1, &bz1, &btop) == 5 && bx0 < bx1 && bz0 < bz1;
+            if (s_noRecHasBox[k]) { s_noRecBox[k][0] = bx0; s_noRecBox[k][1] = bz0; s_noRecBox[k][2] = bx1; s_noRecBox[k][3] = bz1; s_noRecBox[k][4] = btop; }
+            Log_Info("[racemod] BOXRING.TXT: scene %d's props of entity %d drawn whole, no brick over them%s", sc, en,
+                     s_noRecHasBox[k] ? "; their table's canvas drawn again over who stands behind it" : "");
             continue;
         }
         if (!strncmp(line, "ring ", 5)) {
@@ -23375,6 +23763,7 @@ static void BoxBegin(S32 now) {
     s_boxBX = b->Obj.X; s_boxBY = s_boxTop; s_boxBZ = b->Obj.Z; s_boxBBeta = b->Obj.Beta & 4095;
     s_boxHpT = s_boxHpB = BOX_HP; s_boxRound = 0; s_boxDownsT = s_boxDownsB = 0;
     s_boxB = BB_GUARD; s_boxTUntil = s_boxTHitAt = s_boxBHitAt = 0; s_boxTDucking = 0; s_boxBell2At = 0; s_boxMsgUntil = 0;
+    s_boxShout = s_boxShoutLast = -1; s_boxShoutUntil = 0; s_boxShoutNext = now + 3000;
     s_boxTLastPunch = now - BOX_FRESH_MS; s_boxBQuick = 0;
     s_boxTAnim = s_boxBAnim = -1;
     s_boxSpaceWas = 1;
@@ -23408,6 +23797,9 @@ static int BoxTwinsenHome(double dt) {
 static void BoxKnockDown(S32 now, int twinsen) {
     const int downs = twinsen ? ++s_boxDownsT : ++s_boxDownsB;
     s_boxTHitAt = s_boxBHitAt = 0; s_boxTDucking = 0;
+    // (the crowd: on its feet, and its word on who's down)
+    BoxCheer();
+    BoxShout(now, twinsen ? BOX_SHOUT_TWINSEN_DOWN : BOX_SHOUT_BRUNO_DOWN, 3);
     if (twinsen) {
         s_boxHpT = 0;
         BoxTAnim(s_bout.TDown >= 0 ? s_bout.TDown : GEN_ANIM_TOMBE, 0);
@@ -23438,6 +23830,7 @@ static void BoxHitTwinsen(S32 now, int damage, const char *what) {
     BoxTAnim(GEN_ANIM_ENCAISSE, 1);
     s_boxTUntil = now + BOX_T_HURT_MS;
     BoxSay(now, what);
+    if (now >= s_boxShoutUntil && BoxRnd(0, 99) < BOX_SHOUT_LANDS_CHANCE) BoxShout(now, BOX_SHOUT_LANDS, 3);
 }
 static void BoxHitBruno(S32 now, int damage, const char *what) {
     s_boxHpB -= damage;
@@ -23447,6 +23840,7 @@ static void BoxHitBruno(S32 now, int damage, const char *what) {
     s_boxB = BB_HURT; s_boxBAt = now; s_boxBFor = BOX_B_HURT_MS;
     BoxBAnim(s_bout.Hurt, 1);
     BoxSay(now, what);
+    if (now >= s_boxShoutUntil && BoxRnd(0, 99) < BOX_SHOUT_LANDS_CHANCE) BoxShout(now, BOX_SHOUT_LANDS, 3);
 }
 // Twinsen's punch at its contact: within its reach, facing Bruno
 static void BoxTwinsenLands(S32 now, double d) {
@@ -23576,12 +23970,15 @@ static void BoxFrame(S32 now) {
         if (s_boxB != BB_DOWN && now - s_boxBAt > 1000) BoxBrunoHome(dt);
         BoxPlace();
         if (done) {
-            BoxGiveBack();
-            s_boxState = BOX_WAITING;
+            // (Bruno home and facing the steps again -- BoxPlace, which holds Twinsen too -- and only then Twinsen given back: the other
+            // way about BoxPlace took his move again, and down the steps he stood for good; the user, 2026-12-11: "Twinsen won the boxing,
+            // has been walked out of the ring, but I don't have control back of him")
             BoxBAnim(s_bout.Guard, 0);
             s_boxBBeta = s_bout.Bbeta & 4095;
             BoxPlace();
-            Log_Info("[racemod] boxing: Twinsen down the ring's steps again");
+            BoxGiveBack();
+            s_boxState = BOX_WAITING;
+            Log_Info("[racemod] boxing: Twinsen down the ring's steps again -- his own again (move %d)", (int)ListObjet[NUM_PERSO].Move);
         }
         return;
     }
@@ -23602,6 +23999,8 @@ static void BoxFrame(S32 now) {
         }
         return;
     }
+    // (the crowd's shouts through a round)
+    if (s_boxState == BOX_FIGHT && now >= s_boxShoutNext && now >= s_boxShoutUntil) BoxShout(now, 0, BOX_SHOUTS_ANY);
     if (s_boxState == BOX_CALL || s_boxState == BOX_BREAK) {
         const int home = BoxTwinsenHome(dt);
         BoxBrunoHome(dt);
@@ -23795,27 +24194,36 @@ static void BoxDraw(void) {
     const S32 left = s_boxState == BOX_FIGHT || s_boxState == BOX_DOWN ? (s_boxRoundLeft + 999) / 1000 : s_boxState == BOX_RESULT ? 0 : s_bout.RoundMs / 1000;
     snprintf(line, sizeof(line), Tx("Round %d/%d  %d:%02d"), s_boxRound < 1 ? 1 : s_boxRound, s_bout.Rounds, (int)(left / 60), (int)(left % 60));
     HudCentred(w, 34, line, 0);
+    // (the calls -- "Ducked!", the round, the count, the result -- under the round's clock at the top, and what to press at the screen's
+    // foot: in its middle, where they were, they hid Twinsen and Bruno, the camera's on the two of them; the user, 2026-12-11: "We also
+    // need to move the text away from the centre where the fight is happening i.e. "Ducked" so we can actually see Twinsen and Bruno")
+    const S32 step = 34, callY = 34 + step + 4, footY = (S32)ModeDesiredY - 64;   // (step: a HUD line's, RACE_LINE_STEP)
     if (s_boxState == BOX_CALL) {
         snprintf(line, sizeof(line), Tx("Round %d"), s_boxRound);
-        HudCentred(w, 130, line, 0);
-        if (s_boxRound == 1) HudCentred(w, 170, "Arrows: move -- A, D: punch -- W: uppercut -- S: duck", 0);
+        HudCentred(w, callY, line, 0);
+        if (s_boxRound == 1) HudCentred(w, footY, "Arrows: move -- A, D: punch -- W: uppercut -- S: duck", 1);
     } else if (s_boxState == BOX_BREAK) {
         snprintf(line, sizeof(line), Tx("End of round %d"), s_boxRound);
-        HudCentred(w, 130, line, 0);
+        HudCentred(w, callY, line, 0);
     } else if (s_boxState == BOX_DOWN) {
         const int count = 1 + (now - s_boxAt) / BOX_COUNT_MS;
         snprintf(line, sizeof(line), "%d", count > BOX_COUNT_TO ? BOX_COUNT_TO : count);
-        HudCentred(w, 120, line, 0);
+        HudCentred(w, callY, line, 0);
         if (s_boxDownWho == 1) {
-            HudCentred(w, 160, "Mash SPACE to get up!", 0);
+            HudCentred(w, footY, "Mash SPACE to get up!", 1);
             const S32 pw = w / 3, px = (w - pw) / 2;
-            BoxBar(px, 205, px + pw, 217, s_boxPresses * BOX_HP / (s_boxNeed > 0 ? s_boxNeed : 1), 0, s_boxCol[4], now + 250);
-        } else HudCentred(w, 160, "Bruno's down!", 0);
+            BoxBar(px, footY + step + 4, px + pw, footY + step + 16, s_boxPresses * BOX_HP / (s_boxNeed > 0 ? s_boxNeed : 1), 0, s_boxCol[4], now + 250);
+        } else HudCentred(w, callY + step, "Bruno's down!", 0);
     } else if (s_boxState == BOX_RESULT) {
         const char *t = s_boxWon ? (s_boxHow == 3 ? "You win on points!" : s_boxHow == 2 ? "Three knock-downs -- you win!" : "K.O.! You win!")
                                  : (s_boxHow == 3 ? "Bruno wins on points" : s_boxHow == 2 ? "Three knock-downs -- you lose" : "Knocked out!");
-        HudCentred(w, 130, t, 0);
-    } else if (now < s_boxMsgUntil && s_boxMsg[0]) HudCentred(w, 150, s_boxMsg, 0);
+        HudCentred(w, callY, t, 0);
+    } else if (now < s_boxMsgUntil && s_boxMsg[0]) HudCentred(w, callY, s_boxMsg, 0);
+    // (the crowd's shout, in quotes, at the screen's foot -- over what Twinsen's to press when he's down)
+    if ((s_boxState == BOX_FIGHT || s_boxState == BOX_DOWN) && now < s_boxShoutUntil && s_boxShout >= 0) {
+        snprintf(line, sizeof(line), "\"%s\"", Tx(s_boxShouts[s_boxShout]));
+        HudCentred(w, footY - step - 8, line, 1);
+    }
 }
 // Twinsen out of his seat: his chips back into zlitos, he back where he stood
 static void PkLeave(const char *why) {
@@ -23857,7 +24265,9 @@ static void PokerFrame(S32 now) {
             hero->Obj.X = t->SeatX; hero->Obj.Y = t->SeatY; hero->Obj.Z = t->SeatZ; hero->Obj.Beta = t->SeatBeta & 4095;
             ClearRealAngle(hero);
             hero->Move = NO_MOVE;
-            if (t->SitAnim >= 0) InitAnim((U16)t->SitAnim, ANIM_REPEAT, NUM_PERSO);
+            // (his sitting from his normal set, as a script's anim is: the sporty, aggressive and discreet sets have none, and in them he stood
+            // by the stool through the game -- the user, 2026-12-11: "During poker Twinsen should be sat at the table not stood by the chair")
+            if (t->SitAnim >= 0) { RaceMod_ScriptAnim(1); InitAnim((U16)t->SitAnim, ANIM_REPEAT, NUM_PERSO); RaceMod_ScriptAnim(0); }
             s_pkSeed ^= (U32)now * 2654435761u;
             s_pkDealer = (int)(PkRnd() % 4);
             s_pkActWas = 1; s_pkKeysWas = (int)(s_pkInput & (I_LEFT | I_RIGHT | I_UP | I_DOWN));
@@ -23883,6 +24293,8 @@ static void PokerFrame(S32 now) {
     hero->Obj.X = t->SeatX; hero->Obj.Y = t->SeatY; hero->Obj.Z = t->SeatZ; hero->Obj.Beta = t->SeatBeta & 4095;
     hero->WorkFlags &= ~FALLING;
     hero->Move = NO_MOVE;
+    // (and sitting still: a player's word -- a dialogue's end puts the speaker's own animation back -- stood him up)
+    if (t->SitAnim >= 0 && hero->GenAnim != (U8)t->SitAnim) { RaceMod_ScriptAnim(1); InitAnim((U16)t->SitAnim, ANIM_REPEAT, NUM_PERSO); RaceMod_ScriptAnim(0); }
     const int act = ActionHeld(s_pkInput, 1) || (s_pkInput & I_RETURN), pressed = act && !s_pkActWas;
     s_pkActWas = act;
     const int keys = (int)(s_pkInput & (I_LEFT | I_RIGHT | I_UP | I_DOWN));
@@ -27353,6 +27765,7 @@ void RaceMod_Frame(void) {
     }
     ActorsAt();
     FerryFrame(TimerRefHR);
+    CoverFrame(TimerRefHR);
     HovercraftFrame();
     HoverRaftFrame();
     Hover();
@@ -27769,6 +28182,7 @@ void RaceMod_Frame(void) {
         if (s_pullCamWant == n + 1) {
             s_pullCamWant = 0;
             s_pullCam = 1;
+            s_pullHideMarshal = 0; s_pullTurnSet = 0;
             NumObjFollow = index;
             FirstTime = AFF_ALL_FLIP;
             FollowCamEyeCut = TRUE;   // (a cut onto the pull-up's own eye, PullCamera: a cut scene's first shot)
@@ -27866,6 +28280,8 @@ void RaceMod_Frame(void) {
 }
 
 // ---- the car ferry (car_ferry=) ----
+// (Twinsen on the deck, in his car or on foot: the ferry's actor and its deck's, drawn before him -- RaceMod_DrawnAfter; -1 none)
+static S32 s_deckBelow[2] = {-1, -1}, s_deckBelowScene = -1;
 static const T_RACE_FERRY *FerryHere(void) {
     if (CubeMode != CUBE_EXTERIEUR || NewCube != -1) return NULL;
     for (int i = 0; i < s_nbFerries; i++) {
@@ -27958,13 +28374,75 @@ static int FerryHolding(void) {
     for (int i = 0; i < s_nbFerries && !f; i++) if (s_ferries[i].Scene == (S32)NumCube) f = &s_ferries[i];
     return f && f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0;
 }
+// (the drawing's sort, SORT.CPP TreeInsert: actor a always after actor b -- Twinsen after the car ferry he stands on)
+S32 RaceMod_DrawnAfter(S32 a, S32 b) {
+    // (a cover='s prop over Twinsen in bed: CoverFrame)
+    if (b == NUM_PERSO && a > 0 && a == s_coverActor && RaceMod_Active()) return 1;
+    return a == NUM_PERSO && b > 0 && s_deckBelowScene == (S32)NumCube && RaceMod_Active() && (b == s_deckBelow[0] || b == s_deckBelow[1]);
+}
+
+// The scene's actor of that entity and generic body (fold=, cover=): -1 none
+static S32 PropActorOf(int entity, int body) {
+    for (S32 i = 1; i < NbObjets; i++)
+        if (ListObjet[i].IndexFile3D == entity && ListObjet[i].GenBody == body && !(ListObjet[i].WorkFlags & OBJ_DEAD)) return i;
+    return -1;
+}
+
+// Each frame: fold='s bones turned toward their variables' (bone b's turn is CurrentFrame[b - 1], as the car ferry's ramps': it has no
+// animation of its own to undo it), and cover='s prop to be drawn after Twinsen this frame, if any.
+static void CoverFrame(S32 now) {
+    s_coverActor = -1;
+    if (s_foldScene != (S32)NumCube) {
+        s_foldScene = (S32)NumCube;
+        s_foldSceneAt = now;
+        for (int k = 0; k < s_nbFolds; k++) s_folds[k].Set = 0;
+    }
+    for (int k = 0; k < s_nbFolds; k++) {
+        T_RACE_FOLD *f = &s_folds[k];
+        if (f->Scene != (S32)NumCube) continue;
+        const S32 actor = PropActorOf(f->Entity, f->Body);
+        if (actor < 0) continue;
+        const double want = f->Var >= 0 && f->Var < MAX_VARS_GAME && ListVarGame[f->Var] != 0 ? 1.0 : 0.0;
+        if (!f->Set || now - s_foldSceneAt < RACE_FOLD_SNAP_MS) { f->T = want; f->Set = 1; f->At = now; }
+        else {
+            const double was = f->T, step = f->Ms > 0 ? (now - f->At) / (double)f->Ms : 1.0;
+            f->At = now;
+            if (f->T < want) f->T = f->T + step > want ? want : f->T + step;
+            else if (f->T > want) f->T = f->T - step < want ? want : f->T - step;
+            if ((was == 0 || was == 1) && was != f->T)
+                Log_Info("[racemod] fold (scene %d, actor %d): bone %d %s", (int)NumCube, (int)actor, f->Bone, want > 0 ? "turning over" : "turning back");
+        }
+        const double e = f->T * f->T * (3 - 2 * f->T);
+        const S16 turn = (S16)lround(f->Angle * e);
+        T_GROUP_INFO *g = &ListObjet[actor].Obj.CurrentFrame[f->Bone - 1];
+        g->Type = 0;
+        g->Alpha = f->Axis == 0 ? turn : 0;
+        g->Beta = f->Axis == 1 ? turn : 0;
+        g->Gamma = f->Axis == 2 ? turn : 0;
+    }
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    for (int k = 0; k < s_nbCovers && s_coverActor < 0; k++) {
+        const T_RACE_COVER *c = &s_covers[k];
+        if (c->Scene != (S32)NumCube || hero->Obj.X < c->X0 || hero->Obj.X > c->X1 || hero->Obj.Z < c->Z0 || hero->Obj.Z > c->Z1) continue;
+        int playing = 0;
+        for (int i = 0; i < c->NbAnims; i++) playing |= hero->GenAnim == c->Anims[i];
+        if (!playing) continue;
+        // (only while it covers him: thrown back by a fold= -- turned all the way -- it lies beside him, sorted as any prop)
+        const S32 actor = PropActorOf(c->Entity, c->Body);
+        int back = 0;
+        for (int k2 = 0; k2 < s_nbFolds; k2++)
+            back |= s_folds[k2].Scene == (S32)NumCube && s_folds[k2].Set && s_folds[k2].T >= 1.0 && PropActorOf(s_folds[k2].Entity, s_folds[k2].Body) == actor;
+        if (!back) s_coverActor = actor;
+    }
+}
 // The ferry's hinged ramps (car_ferry='s ramp side -- the user, 2026-12-01: "make them hinged sides that RAISE before the ferry departs (up
 // as bulwarks: the car kept safely on during the crossing) and LOWER only the side near the dock at each quay, to drive on and off"):
 // docked -- still a moment, no crossing under way -- the quays' side let down, the other kept up; else both raised, over RACE_FERRY_RAMP_MS.
 // Each ramp's inner half turned up on its hinge along the deck's edge, its outer half folded back down outside it: the deck actor's bones,
 // turned here each frame (it has no animation of its own). A raised side the car can't drive onto, nor off: kept inside the hull.
 static void FerryRamps(const T_RACE_FERRY *f, int deckActor, T_OBJET *hero, int inCar, S32 now) {
-    const int hold = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0;
+    // (the quay's hold no crossing: s_ferryQuayHold)
+    const int hold = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0 && !s_ferryQuayHold;
     if (s_ferryFoldScene != (S32)NumCube) { s_ferryFoldSet = 0; s_ferryFoldScene = (S32)NumCube; s_ferryMovedHere = 0; }
     // (docked: still a moment -- or not moved at all since the scene opened, the ferry at its quay as it starts)
     const int docked = !hold && (s_ferryStillFrames >= RACE_FERRY_SETTLE_FRAMES || !s_ferryMovedHere);
@@ -28019,7 +28497,7 @@ static void FerryRamps(const T_RACE_FERRY *f, int deckActor, T_OBJET *hero, int 
 }
 static void FerryFrame(S32 now) {
     const T_RACE_FERRY *f = FerryHere();
-    if (!f) { s_ferryWasSet = 0; s_ferryArriveFrames = 0; s_ferryArrived = 0; s_ferryHoldWas = 0; s_ferryStillFrames = 0; s_ferryFoldSet = 0; return; }
+    if (!f) { s_ferryWasSet = 0; s_ferryArriveFrames = 0; s_ferryArrived = 0; s_ferryHoldWas = 0; s_ferryQuayHold = 0; s_ferryStillFrames = 0; s_ferryFoldSet = 0; s_deckBelow[0] = s_deckBelow[1] = -1; return; }
     T_OBJET *ferry = &ListObjet[f->Ferry];
     // (the game's ferry hidden, the car ferry's body where it is)
     int deckActor = -1;
@@ -28034,6 +28512,14 @@ static void FerryFrame(S32 now) {
     }
     if (deckActor != f->Ferry && !(ferry->Flags & INVISIBLE)) ferry->Flags |= INVISIBLE;
     T_OBJET *hero = &ListObjet[NUM_PERSO];
+    // (on its deck or a ramp let down, at the deck's height or over it: drawn after the ferry -- the drawing's sort, RaceMod_DrawnAfter)
+    {
+        const S32 deckY = ferry->Obj.Y + f->DeckY;
+        const int on = hero->Obj.Y >= deckY - 200 && hero->Obj.Y <= deckY + 2500 && FerryOnDeck(f, ferry->Obj.X, ferry->Obj.Z, ferry->Obj.Beta, hero->Obj.X, hero->Obj.Z);
+        s_deckBelow[0] = on ? f->Ferry : -1;
+        s_deckBelow[1] = on ? deckActor : -1;
+        s_deckBelowScene = (S32)NumCube;
+    }
     // (the crossing's next scene: Twinsen in his car on the deck -- kept on its middle while the scene's car actor makes the car, then in it)
     if (f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1) {
         // (on the deck's middle, across it, whether he came in on foot or in the car -- the car's own record with him)
@@ -28082,7 +28568,25 @@ static void FerryFrame(S32 now) {
     {
         const int moved = fx != s_ferryWas[0] || fz != s_ferryWas[2] || fb != s_ferryWas[3];
         const int hold = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0;
-        s_ferryStillFrames = moved || hold ? 0 : s_ferryStillFrames + 1;
+        // (the hold as it begins: a crossing's -- the car aboard and still, the scripts' word for it, or a scene of the crossing opening with
+        // the car to put on its deck -- or the quay's, Mr. Paul's ticket asked with the car on a ramp or the quay. The quay's raised the ramp
+        // under the car and locked it there, out on the ramp, for the crossing after (the user, 2026-12-11: "The side of the boat on Desert
+        // island just went up before Twinsen had driven fully on"))
+        if (!hold) s_ferryQuayHold = 0;
+        else if (!s_ferryHoldWas) {
+            const int wasAboard = f->AboardVar >= 0 && f->AboardVar < MAX_VARS_GAME && ListVarGame[f->AboardVar] == 1;
+            const int arriving = f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1;
+            s_ferryQuayHold = inCar && !wasAboard && !arriving;
+            if (s_ferryQuayHold)
+                Log_Info("[racemod] car ferry (scene %d, actor %d): held at the quay, the car not aboard -- docked still, its ramps down, the car not locked", (int)NumCube, f->Ferry);
+        }
+        // (and the ferry moving off under a hold that began at the quay -- the scripts' departure straight after it, no frame let go
+        // between: a crossing after all)
+        else if (s_ferryQuayHold && moved) {
+            s_ferryQuayHold = 0;
+            Log_Info("[racemod] car ferry (scene %d, actor %d): moving off under the quay's hold -- a crossing", (int)NumCube, f->Ferry);
+        }
+        s_ferryStillFrames = moved || (hold && !s_ferryQuayHold) ? 0 : s_ferryStillFrames + 1;
         if (moved) s_ferryMovedHere = 1;
         if (s_ferryStillFrames >= RACE_FERRY_SETTLE_FRAMES && ferry->Obj.Y > 0 && ferry->Obj.Y <= RACE_FERRY_SETTLE_MAX) {
             Log_Info("[racemod] car ferry (scene %d, actor %d): docked at %d over the sea -- set down to it, its deck the quay's height", (int)NumCube, f->Ferry, (int)ferry->Obj.Y);
@@ -28132,7 +28636,8 @@ static void FerryFrame(S32 now) {
 // it is put back there every frame: on the deck's floor, turned as the ferry turns, NO_MOVE, no speed, not fallable. Let go, Twinsen's
 // move and fallable flag are given back. On foot the game's own crossing hides him aboard, as ever.
 static void FerryLock(const T_RACE_FERRY *f, T_OBJET *ferry, T_OBJET *hero, int inCar) {
-    const int hold = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0;
+    // (the quay's hold no crossing: the car stands where it is, RaceMod_Held, not put on the deck -- s_ferryQuayHold)
+    const int hold = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0 && !s_ferryQuayHold;
     const int arriving = f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1;
     if (!hold || !inCar) {
         if (s_ferryLock) {
@@ -28168,6 +28673,13 @@ static void FerryLock(const T_RACE_FERRY *f, T_OBJET *ferry, T_OBJET *hero, int 
         s_ferryLock = 1; s_ferryLockScene = (S32)NumCube;
         Log_Info("[racemod] car ferry (scene %d, actor %d): the car locked to its deck at (%.0f,%.0f) in the ferry's frame, no move till docked",
                  (int)NumCube, f->Ferry, s_ferryLockX, s_ferryLockZ);
+    }
+    // (locked by a side whose ramp is raising, nearer its edge than a raised side keeps the car (FerryRamps): eased in to that, as driven
+    // forward a little -- the lock put it back each frame where the ramp's clamp had moved it from)
+    if (f->RampSide && f->HullHalf > RACE_FERRY_WALL_IN) {
+        const double lim = f->HullHalf - RACE_FERRY_WALL_IN;
+        if (s_ferryLockX > lim) s_ferryLockX = s_ferryLockX - 25 < lim ? lim : s_ferryLockX - 25;
+        else if (s_ferryLockX < -lim) s_ferryLockX = s_ferryLockX + 25 > -lim ? -lim : s_ferryLockX + 25;
     }
     hero->Obj.X = (S32)lround(fx + s_ferryLockX * cos(a) + s_ferryLockZ * sin(a));
     hero->Obj.Z = (S32)lround(fz - s_ferryLockX * sin(a) + s_ferryLockZ * cos(a));
@@ -30658,7 +31170,7 @@ static void ResetTrack(void) {
     s_noSuit = 0;
     s_brkVar = -1; s_broken = 0;
     s_heldVar = -1; s_heldCube = -1; s_deadVar = -1; s_deadTextId = -1; s_deadSay = 0;
-    s_nbOpeners = 0; s_nbHellos = 0; s_nbOpenerQuiet = 0;
+    s_nbOpeners = 0; s_nbHellos = 0; s_nbOpenerQuiet = 0; s_nbPlain = 0; s_nbPlainGoal = 0; s_plainFrom = -1; s_nbAnswers = 0;
     // (s_nbHoverDoors, s_nbFarActors, s_nbQuiet: story.txt's, read once -- not the island's track file's, so not undone as it loads)
     s_victoryOn = 0;
     s_hoverEntity = -1;
@@ -30815,6 +31327,12 @@ static int SpeakerIsThing(S32 n) {
 }
 
 S32 RaceMod_Dial(S32 num) {
+    // (his own greeting, his goal in its place: OpenerPlain)
+    if (s_plainFrom >= 0) {
+        const S32 from = s_plainFrom;
+        s_plainFrom = -1;
+        if (num == from && NumObjDial == NUM_PERSO) return s_plainTo;
+    }
     if (RaceMod_Active() && s_pendWakeScene >= 0 && (S32)NumCube == s_pendWakeScene && NewCube == -1
             && (s_pendWakeActor <= 0 || NumObjDial == s_pendWakeActor)) {
         const int text = s_pendWakeText;

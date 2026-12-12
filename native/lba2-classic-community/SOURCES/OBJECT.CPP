@@ -1911,7 +1911,7 @@ S32 CheckObjCol(U8 numobj) {
             //		AND (!(ptrobj->Flags&INVISIBLE))
             AND(ptrobjt->CarryBy != numobj)
                 AND !RaceMod_NoCollide(n)         /* a race-track mod's mushrooms, penguins and oil slicks (RACEMOD.CPP) */
-                AND !(numobj == NUM_PERSO AND (RaceMod_JetGhost() OR RaceMod_Seated()))) {   /* ... and its super jet-pack, through everything; Twinsen seated, held on his seat */
+                AND !(numobj == NUM_PERSO AND (RaceMod_JetGhost() OR RaceMod_Seated() OR RaceMod_LedWalk()))) {   /* ... and its super jet-pack, through everything; Twinsen seated, held on his seat; led by a script's walk */
             xt0 = ptrobjt->Obj.X + ptrobjt->XMin;
             xt1 = ptrobjt->Obj.X + ptrobjt->XMax;
             yt0 = ptrobjt->Obj.Y + ptrobjt->YMin;
@@ -5383,6 +5383,8 @@ S32 AffOneObject(T_SORT *pt) {
                         }
                     } else if (numobj == NumObjFollow)
                         TestNumObjFollow = TRUE;
+                    // (behind the Casino ring's table: its canvas drawn again over the table's bricks just pasted -- RACEMOD.CPP)
+                    RaceMod_RedrawOver(numobj);
                 }
 
                 if ((ptrobj->Flags & OBJ_BACKGROUND)

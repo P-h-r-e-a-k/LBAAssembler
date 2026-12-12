@@ -163,6 +163,14 @@ extern S32 RaceMod_WalkOver(S32 numobj);
 // Indoors too (2026-11-23), but only a flat one: the Imperial Hotel's rugs, whose box is a point at their middle (so the bricks in front of
 // them are redrawn over them as over a floor), came after the furniture standing on them and were drawn over it -- a wardrobe, a sofa's
 // feet. A walked-over thing that stands up (the sea cave's hovercraft, carrying Twinsen) is sorted by its box as anything else is.
+// A pair a race-track mod orders itself, whatever their boxes say (RACEMOD.CPP RaceMod_DrawnAfter): Twinsen on a car ferry's deck after the
+// ferry -- its box a speck at the waterline, so that it never stops the car, the car on its deck sorted before it as often as not and the
+// deck drawn over him (the user, 2026-12-11: "Twinsen appears to have fallen through the deck we should fix this")
+extern S32 RaceMod_DrawnAfter(S32 a, S32 b);
+static S32 SortActor(S16 numtype) {
+    return (numtype & ~(SORT_NO_PRECLIP | 1023)) == TYPE_OBJ_3D ? (numtype & 1023) : -1;
+}
+
 static S32 SortFloorFirst(S16 numtype, S32 ymin, S32 ymax) {
     if ((numtype & ~(SORT_NO_PRECLIP | 1023)) != TYPE_OBJ_3D || !RaceMod_WalkOver(numtype & 1023))
         return FALSE;
@@ -257,7 +265,20 @@ S32 TreeInsert(S16 numtype, S32 posx, S32 posy, S32 posz,
     elem = Base.aElem;
 
     const S32 floorNew = SortFloorFirst(numtype, tymin, tymax);
+    const S32 actorNew = SortActor(numtype);
     for (i = 0; i < Base.cElem; i++, pt++, elem++) {
+        // (a pair ordered by the race-track mod -- RaceMod_DrawnAfter)
+        if (actorNew >= 0) {
+            const S32 actorOld = SortActor(pt->NumObj);
+            if (actorOld >= 0 && RaceMod_DrawnAfter(actorNew, actorOld)) {
+                BaseAddRelation(Base.cElem, i);
+                continue;
+            }
+            if (actorOld >= 0 && RaceMod_DrawnAfter(actorOld, actorNew)) {
+                BaseAddRelation(i, Base.cElem);
+                continue;
+            }
+        }
         // (a floor prop before every other thing, whatever their boxes say -- SortFloorFirst)
         if (floorNew != SortFloorFirst(pt->NumObj, pt->YMin, pt->YMax)) {
             if (floorNew)
