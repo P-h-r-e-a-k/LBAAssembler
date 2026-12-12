@@ -94,6 +94,7 @@ internal static class NewLinesCommand
         (new(@"^Dark Monk|FunFrock"), "FunFrock"),                   // (LBA2's Dark Monk is FunFrock hidden: the mod's FunFrock)
         (new(@"^Brother of francos' burgermaster"), "De La Fontaine"),
         (new(@"^Female rabbibunny in the School of Magic"), "Flick"),  // (the Dean's assistant: in the mod, Flick, the School's marshal)
+        (new(@"^God, sat"), "God"),                                  // (the cloud over the Elevator Platform: Heaven/HeavenGod's body)
         (new(@"^Sup in dark green dressing"), "Esmer"),             // (LBA2's Esmers, Johnny Rocket's clones: the mod's Esmers)
         (new(@"^Shy sup girl in Imperial Hotel: body \d+ of its kind"), "Lyra"),   // (the flag marshal the build makes of her: Lyra)
         (new(@"^(Holomap|Mushroom|Standing stone|Piece of flying saucer|Three darts|Notes|Memory viewer|Container|Trunk|Flask|Hourglass|Blowgun test|Light from|Elevator \(|Ferry \(|Flying saucer|Royal saucer|Small flying saucer|Boat is|Trash can|Propeller|Crate|Cart in|Arrow in|Race car|Oil slick|Racing gloves)"), null),
@@ -177,6 +178,8 @@ internal static class NewLinesCommand
     {
         ["Lyra"] = "Female sup in the flying saucer", ["Race marshal"] = "Female sup in the flying saucer", ["Priest"] = "Sup priest", ["Brune sisters"] = "Mrs Brune", ["Moon bowler"] = "Quetch bowl player", ["Mechanic"] = "Mechanic owl",
         ["Rabbibunny skeleton"] = "Rabbibunny in shop on Desert Island",
+        // (the cloud over the Elevator Platform, scene 406: a stand-in until the user names a voice)
+        ["God"] = "The Emperor",
         // (Celebration's secret ballroom, scene 405: its people wear new bodies, so each takes a retail voice of their own race)
         ["The ballroom: a Franco in tails and top hat"] = "The old franco", ["The ballroom: a Grobo in tails"] = "Grobo in the hotel on Desert Island",
         ["The ballroom: a Mosquibee in tails"] = "Mosquibee guy with beard", ["The ballroom: a Quetch in tails"] = "A quetch",
@@ -194,6 +197,7 @@ internal static class NewLinesCommand
         ["Brune sisters"] = "their sister's voice, Mrs. Brune of the Citadel ferry",
         ["Moon bowler"] = "one of the Desert's bowlers, as the moon's bowler is one (in a space suit)",
         ["Mechanic"] = "the retail game's only mechanic line; a short one",
+        ["God"] = "an old, unhurried man's voice with authority: the Emperor's (a stand-in, 2026-12-12; the user may name another)",
         ["Rabbibunny skeleton"] = "the Temple of Bú's skeletons (the remodel, 2026-11-28) are rabbibunnies' bones, on the Desert: the Desert shop's rabbibunny",
         ["The ballroom: a Franco in tails and top hat"] = "a Franco gentleman: the retail game's old Franco",
         ["The ballroom: a Grobo in tails"] = "a Grobo guest: the Desert hotel's Grobo",
@@ -229,6 +233,10 @@ internal static class NewLinesCommand
         // (a story race lost: the official's word -- RACEMOD.CPP rerun=, RaceTrackStory.Rerun)
         (new(@"^Hold on, Twinsen! There were some irregularities|^Twinsen! More irregularities, I'm afraid"), "Mr Paul", null),
         (new(@"^Twinsen, wait! The stewards found irregularities|^Twinsen! The stewards found irregularities again"), "Flick", null),
+        // (the Citadel marshal in the rain before Raph's deal: said from the chapters' table, no script's actor of hers)
+        (new(@"^I'm the School of Magic's assistant, but on race days I'm the marshal"), "Flick", null),
+        // (the Elevator Platform's lift panel, read when Twinsen uses it: Heaven)
+        (new(@"^The lift's panel: UP and DOWN\.|^A note is taped over the DOWN button"), null, "a sign or a notice"),
         (new(@"^I'm terribly sorry, Mr\. Twinsen, every crossing to White Leaf Desert"), "Quetch in the Inter-Islands Ferry", null),
         // (the velodrome's riders: props of their own entity, each a quetch of the game's on a bike -- DomeVelodrome, CitadelProps.Velodrome)
         (new(@"^On your left, Twinsen! Can't stop|^Can't talk -- chasing the Dome's lap record"), "A quetch", null),
