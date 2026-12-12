@@ -3433,8 +3433,9 @@ static const T_RG_REPLAY s_replays[] = {
     {"arcade", 401, 0, 0, {{0, 0}}},
     // (the ballroom: the scene's own start, Twinsen in at its doors from the passage, the orchestra playing and the couples dancing)
     {"ballroom", 405, 0, 0, {{0, 0}}},
-    // (the cloud: the scene's own start, Twinsen out of the lift at the golden path's foot, God on his throne at its head)
-    {"heaven", 406, 0, 1, {{253, 8}}},
+    // (the cloud: the scene's own start, Twinsen out of the lift at the golden path's foot, God on his throne at its head -- in the
+    // chapter he can first reach it in, the Wannies' (super up from the lift's foot there, after the Elevator Platform's race))
+    {"heaven", 406, 0, 1, {{253, 9}}},
 };
 static const T_RG_REPLAY *ReplayOf(int k) {
     for (size_t i = 0; i < sizeof(s_replays) / sizeof(s_replays[0]); i++) if (!strcmp(s_replays[i].Id, s_ach[k].Id)) return &s_replays[i];

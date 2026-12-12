@@ -23,19 +23,23 @@ namespace LBAAssembler.Terrain.Heaven;
 //   - SCENE.HQR: the scene (Scene), the header of the platform's (120) -- its music and its wind -- nobody but Twinsen, the engine's Zoe
 //     placeholder, God on his throne at the path's head, the lift's top at its foot, and their scripts:
 //       - God (Action near him): the first time, his welcome and the user's line; after it, one more of his each time, round and round;
-//       - the lift (Action at it): its two buttons -- DOWN takes him back down to the platform; UP the first time "Looks like it doesn't
-//         work from here", after that a secret button, "Up, or super up?" -- up: nothing; super up: God's "Not that one!" and down he goes.
-// The platform's lift's buttons (UP here, DOWN to the undergas once the race is won): RaceTrackStory.Heaven.cs. The ride either way:
-// save_hero and no_body as he leaves, HeavenVar saying which way he went; restore_hero where he arrives.
+//       - the lift (Action at it): its two buttons -- DOWN takes him back down to the platform; UP "Looks like it doesn't work from here"
+//         (and after that, "Nothing. It really doesn't work from here.").
+// The way up (the user, 2026-12-12: "The super up button for the lift should only work when Twinsen has gone down to the island of the
+// wannies and not actually from the elevator platform"): the secret button at the lift's foot in the Wannies' hall, super up -- the game's
+// ride up the shaft, and the platform's cab on up without stopping (RaceTrackStory.Heaven.cs, with the platform's panel: UP doesn't work
+// from there either, DOWN to the undergas once the race is won). The ride either way: save_hero and no_body as he leaves, HeavenVar saying
+// which way he went; restore_hero where he arrives.
 internal static partial class HeavenIsland
 {
     public const string FileStem = "HEAVEN", IleFile = FileStem + ".ILE", OblFile = FileStem + ".OBL";
     public const int Scene = 406, IslandByte = 10, Platform = 120;
     // (the Elevator Platform's text file: the cloud's lines with the platform's)
     public const int Texts = 3 + IslandByte;
-    // The ride: 1 up from the platform (restore_hero in the cloud), 2 down from the cloud (restore_hero at the platform's lift); 0 after.
+    // The ride: 2 super up from the Wannies' hall (the platform sends its cab on up), 1 up from the platform (restore_hero in the cloud); 0
+    // after.
     public const int HeavenVar = 354;
-    // the scene's own variables: God met (1), his next line (0-2), the lift's UP tried (1: the secret button found next time)
+    // the scene's own variables: God met (1), his next line (0-2), the lift's UP tried (1)
     private const int GodMet = 1, GodNext = 2, UpTried = 3, GoDown = 4;
     // the platform's lift's landing (scene 120's point 1, where the game's ride down leaves him), facing west; the door zone's corner here
     private static readonly (int X, int Y, int Z, int Beta) Landing = (24528, 3181, 18736, 3072);
@@ -47,7 +51,7 @@ internal static partial class HeavenIsland
     // how near Twinsen is for Action to reach God (his throne's front), the lift's buttons
     private const int NearGod = 2000, NearLift = 1500;
 
-    internal enum Line { God1, God2, God3, God4, God5, LiftAsk, Up, Down, Neither, NoGo, SecretButton, UpOrSuperUp, SuperUp, StillNothing, GodSuperUp }
+    internal enum Line { God1, God2, God3, God4, God5, LiftAsk, Up, Down, Neither, NoGo, StillNothing }
     internal static readonly string[][] Lines =
     {
         new[]
@@ -118,32 +122,12 @@ internal static partial class HeavenIsland
         },
         new[]
         {
-            "Hang on, a secret button! Push it? Who wouldn't.",
-            "Attends, un bouton secret ! Appuyer dessus ? Qui ne le ferait pas.",
-            "Moment, ein geheimer Knopf! Draufdrücken? Wer würde das nicht.",
-            "¡Un momento, un botón secreto! ¿Pulsarlo? ¿Quién no lo haría?",
-            "Aspetta, un pulsante segreto! Premerlo? Chi non lo farebbe.",
-            "Espera, um botão secreto! Carregar nele? Quem não carregaria.",
-        },
-        new[] { "Up, or super up?", "Haut, ou super haut ?", "Auf, oder super auf?", "¿Arriba, o superarriba?", "Su, o super su?", "Cima, ou super cima?" },
-        new[] { "Super up", "Super haut", "Super auf", "Superarriba", "Super su", "Super cima" },
-        new[]
-        {
             "Nothing. It really doesn't work from here.",
             "Rien. Ça ne marche vraiment pas d'ici.",
             "Nichts. Von hier aus geht es wirklich nicht.",
             "Nada. De verdad que desde aquí no funciona.",
             "Niente. Da qui proprio non funziona.",
             "Nada. Daqui não funciona mesmo.",
-        },
-        new[]
-        {
-            "Not that one! That's the Esmers' button. Everything they make only goes one way: down.",
-            "Pas celui-là ! C'est le bouton des Esmers. Tout ce qu'ils fabriquent ne va que dans un sens : vers le bas.",
-            "Nicht den! Das ist der Knopf der Esmer. Alles, was sie bauen, geht nur in eine Richtung: abwärts.",
-            "¡Ese no! Es el botón de los Esmer. Todo lo que fabrican va en una sola dirección: hacia abajo.",
-            "Non quello! È il pulsante degli Esmer. Tutto ciò che costruiscono va in una sola direzione: giù.",
-            "Esse não! É o botão dos Esmers. Tudo o que eles fazem só vai num sentido: para baixo.",
         },
     };
 
@@ -286,21 +270,7 @@ internal static partial class HeavenIsland
                 }}
                 else
                 {{
-                    message_obj(0, {Say(Line.SecretButton)});
-                    add_choice({Say(Line.Up)});
-                    add_choice({Say(Line.SuperUp)});
-                    bulle(0);
-                    ask_choice({Say(Line.UpOrSuperUp)});
-                    bulle(1);
-                    if ({Say(Line.SuperUp)} == choice())
-                    {{
-                        message_obj({godIndex}, {Say(Line.GodSuperUp)});
-                        {rideDown}
-                    }}
-                    else
-                    {{
-                        message_obj(0, {Say(Line.StillNothing)});
-                    }}
+                    message_obj(0, {Say(Line.StillNothing)});
                 }}
             }}
         }}

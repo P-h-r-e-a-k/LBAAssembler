@@ -4,16 +4,24 @@ using LBAAssembler.Terrain.Heaven;
 
 namespace LBAAssembler.Terrain;
 
-// The Elevator Platform's lift and its two buttons (the user's secret ideas: "Lift has two buttons up/down - up goes to hidden cloud area
-// with God sat there" -- the cloud: Heaven/HeavenIsland, scene 406): Action at the lift's door (the game's own landing, scene 120's point 1,
-// where its ride comes down -- the game's own lift up to the Francos is never on in the story: chapter 6 alone, or game variable 160), on
-// foot, the panel -- UP, DOWN, neither:
-//   - UP: the game's own ride up the shaft (its cab, actor 3, with Twinsen in it -- body 176 -- from point 11, ten seconds of its climb:
-//     the game's ride to the Francos', retold), into the cloud (HeavenIsland.HeavenVar 1: restore_hero there). Twinsen's own life hides him
-//     for it (no_body and set_dir work on the actor whose script runs them: his, comportement RideUp, switched to by the panel's helper);
-//   - DOWN: once the race is won (the chapter past 8) down to the undergas, as the win takes him (Wannies Island, scene 98); before it, the
-//     monkey monster's note taped over the button;
-//   - back from the cloud (its lift's DOWN): out at the landing, facing west, by the cloud's own door zone (HeavenIsland).
+// The Elevator Platform's lift and its two buttons, and the Wannies' end of it (the user's secret ideas: "Lift has two buttons up/down - up
+// goes to hidden cloud area with God sat there", "Perhaps hidden dialogue that's only triggered if Twinsen tries to go back up again 'Up, or
+// super up'", "'Looks like it doesn't work from here', 'A secret button, push it, who wouldn't'"; the user, 2026-12-12: "The super up button
+// for the lift should only work when Twinsen has gone down to the island of the wannies and not actually from the elevator platform" -- the
+// cloud: Heaven/HeavenIsland, scene 406):
+//   - the platform (scene 120): Action at the lift's door (the game's own landing, its point 1, where its ride comes down -- the game's own
+//     lift up to the Francos is never on in the story: chapter 6 alone, or game variable 160), on foot, the panel -- UP, DOWN, neither:
+//       - UP: "Looks like it doesn't work from here." (and after that, "Nothing. It really doesn't work from here.");
+//       - DOWN: once the race is won (the chapter past 8) down to the undergas, as the win takes him (Wannies Island, scene 98); before it,
+//         the monkey monster's note taped over the button;
+//   - the Wannies' hall at the lift's foot (scene 123, ElevatorFoot): its two buttons up (actors 14 and 15, the game's way back up -- kept
+//     after the race is won: the game has them only with game variable 160, which no chapter of the story's sets): the first time "Hang on,
+//     a secret button! Push it? Who wouldn't.", then every time "Up, or super up?" -- up: the game's ride; super up: the game's ride up the
+//     shaft to the platform (HeavenIsland.HeavenVar 2), and on up from there in its cab without stopping: the game's ride to the Francos',
+//     retold (its cab, actor 3, with Twinsen in it -- body 176 -- from point 11, ten seconds of its climb), into the cloud (HeavenVar 1:
+//     restore_hero there). Twinsen's own life hides him for it (no_body and set_dir work on the actor whose script runs them: his,
+//     comportement RideUp, switched to as he comes out of the game's ride);
+//   - back from the cloud (its lift's DOWN): out at the platform's landing, facing west, by the cloud's own door zone (HeavenIsland).
 internal static partial class RaceTrackStory
 {
     private const int PlatformLanding = 1, PlatformCab = 3, CabClimbFrom = 11, CabBody = 176, NearPanel = 1500;
@@ -22,8 +30,13 @@ internal static partial class RaceTrackStory
     private const int CabUp = 60, UpDoorCorner = 1024, UpDoorY = 30000;
     // (the comportements added: Twinsen's, hidden for the ride and waiting; the cab's, the climb and the change into the cloud)
     private const int RideUp = 5, RideWait = 6, CabClimb = 4, CabArrive = 5;
+    // (the panel's UP tried: the scene's variable)
+    private const int PanelUpTried = 61;
+    // (the Wannies' hall at the lift's foot: its two buttons up, actors 14 and 15 -- the game's; the secret button found: a game variable)
+    private static readonly int[] HallButtons = { 14, 15 };
+    internal const int HeavenButton = 355;
 
-    internal enum PanelLine { Ask, Up, Down, Neither, Taped }
+    internal enum PanelLine { Ask, Up, Down, Neither, Taped, NoGo, StillNothing }
     internal static readonly string[][] PanelLines =
     {
         new[]
@@ -47,6 +60,25 @@ internal static partial class RaceTrackStory
             "Sul pulsante GIÙ è attaccato un biglietto: «PRIMA LA CORSA. -- M.»",
             "Há um bilhete colado no botão BAIXO: «PRIMEIRO A CORRIDA. -- M.»",
         },
+        HeavenIsland.Lines[(int)HeavenIsland.Line.NoGo],
+        HeavenIsland.Lines[(int)HeavenIsland.Line.StillNothing],
+    };
+
+    internal enum HallLine { SecretButton, UpOrSuperUp, Up, SuperUp }
+    internal static readonly string[][] HallLines =
+    {
+        new[]
+        {
+            "Hang on, a secret button! Push it? Who wouldn't.",
+            "Attends, un bouton secret ! Appuyer dessus ? Qui ne le ferait pas.",
+            "Moment, ein geheimer Knopf! Draufdrücken? Wer würde das nicht.",
+            "¡Un momento, un botón secreto! ¿Pulsarlo? ¿Quién no lo haría?",
+            "Aspetta, un pulsante segreto! Premerlo? Chi non lo farebbe.",
+            "Espera, um botão secreto! Carregar nele? Quem não carregaria.",
+        },
+        new[] { "Up, or super up?", "Haut, ou super haut ?", "Auf, oder super auf?", "¿Arriba, o superarriba?", "Su, o super su?", "Cima, ou super cima?" },
+        new[] { "Up", "Haut", "Auf", "Arriba", "Su", "Cima" },
+        new[] { "Super up", "Super haut", "Super auf", "Superarriba", "Super su", "Super cima" },
     };
 
     // ... into a built game folder on its own (ScriptRoundTrip's heaveninstall, for testing without a whole story build)
@@ -57,12 +89,13 @@ internal static partial class RaceTrackStory
         return log;
     }
 
-    // The platform's lift's panel (scene 120); called with the Elevator Platform's other beats (ApplyElevator)
+    // The platform's lift's panel (scene 120) and the hall's buttons at its foot (scene 123); called with the Elevator Platform's other beats
+    // (ApplyElevator)
     private static void HeavenLift(string gameDirectory, SceneStore store, List<string> log)
     {
         var first = GroupB.AddLines(gameDirectory, ElevatorTexts, PanelLines, log, "the Elevator Platform lift's panel");
         int Say(PanelLine l) => first + (int)l;
-        GroupB.EditScene(store, PlatformScene, log, "the lift's panel: UP to the cloud (scene " + HeavenIsland.Scene + "), DOWN to the undergas once the race is won", model =>
+        GroupB.EditScene(store, PlatformScene, log, "the lift's panel: UP doesn't work from here, DOWN to the undergas once the race is won; the cab on up into the cloud (scene " + HeavenIsland.Scene + ") after the Wannies' super up", model =>
         {
             if (model.TrackPoints.Count <= CabClimbFrom || model.Actors.Count <= PlatformCab || model.Actors[PlatformCab].Entity != 257)
             {
@@ -92,7 +125,15 @@ internal static partial class RaceTrackStory
             bulle(1);
             if ({Say(PanelLine.Up)} == choice())
             {{
-                set_comportement_obj(0, comportement_{RideUp});
+                if (0 == var_cube({PanelUpTried}))
+                {{
+                    set_var_cube({PanelUpTried}, 1);
+                    message_obj(0, {Say(PanelLine.NoGo)});
+                }}
+                else
+                {{
+                    message_obj(0, {Say(PanelLine.StillNothing)});
+                }}
             }}
             else if ({Say(PanelLine.Down)} == choice())
             {{
@@ -114,8 +155,15 @@ internal static partial class RaceTrackStory
             return scripts =>
             {
                 panel(scripts);
-                // (Twinsen's: hidden, still, the bars on, the cab sent up with him in it)
-                var hero = scripts.GetText(0, ScriptKind.Life).TrimEnd() + $@"
+                // (Twinsen's: out of the game's ride up from the Wannies (its comportement 3, his every frame on the platform after it) after
+                // super up, hidden, still, the bars on, the cab sent on up with him in it)
+                var hero = Loose(scripts.GetText(0, ScriptKind.Life), "void comportement_3()\n{", $@"void comportement_3()
+{{
+    if (2 == var_game({HeavenIsland.HeavenVar}))
+    {{
+        set_var_game({HeavenIsland.HeavenVar}, 0);
+        set_comportement(comportement_{RideUp});
+    }}").TrimEnd() + $@"
 
 void comportement_{RideUp}()
 {{
@@ -167,6 +215,39 @@ void comportement_{CabClimb + 2}()
 ";
                 scripts.SetText(PlatformCab, ScriptKind.Life, cab);
             };
+        });
+
+        // The hall at the lift's foot: its buttons up kept once the race is won, the secret button and super up at them
+        var hall = GroupB.AddLines(gameDirectory, WanniesTexts, HallLines, log, "the Wannies' lift's super up");
+        int Hall(HallLine l) => hall + (int)l;
+        GroupB.EditScene(store, ElevatorFoot, log, "the lift's buttons up: kept after the race is won, \"Up, or super up?\" at them", _ => scripts =>
+        {
+            scripts.SetText(0, ScriptKind.Life, Loose(scripts.GetText(0, ScriptKind.Life), "else if (0 == var_game(160) || 8 > chapter())",
+                $"else if (8 > chapter() || (0 == var_game(160) && {ElevatorChapter + 1} > chapter()))"));
+            foreach (var button in HallButtons)
+            {
+                var text = scripts.GetText(button, ScriptKind.Life);
+                if (!text.Contains("change_cube(98)")) throw new NotTheGames($"the hall's lift button (actor {button})");
+                scripts.SetText(button, ScriptKind.Life, Loose(text, "void comportement_2()\n{\n    if (11 == l_track())\n    {", $@"void comportement_2()
+{{
+    if (11 == l_track())
+    {{
+        if ({ElevatorChapter} < chapter())
+        {{
+            if (0 == var_game({HeavenButton}))
+            {{
+                set_var_game({HeavenButton}, 1);
+                message_obj(0, {Hall(HallLine.SecretButton)});
+            }}
+            add_choice({Hall(HallLine.Up)});
+            add_choice({Hall(HallLine.SuperUp)});
+            ask_choice_obj(0, {Hall(HallLine.UpOrSuperUp)});
+            if ({Hall(HallLine.SuperUp)} == choice())
+            {{
+                set_var_game({HeavenIsland.HeavenVar}, 2);
+            }}
+        }}"));
+            }
         });
     }
 }
