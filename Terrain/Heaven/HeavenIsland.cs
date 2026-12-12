@@ -202,9 +202,12 @@ internal static partial class HeavenIsland
             texts[index] = (Still, StopTrack);
             if (p.Tag is not null) tagged[p.Tag] = index;
         }
+        // (the throne's own shot, as he comes up to it: HeavenProps.ThroneCamera)
+        model.Zones.Add(HeavenProps.ThroneCamera());
         // God on his throne, facing south down the path
         var godActor = SceneOps.BlankActor(SceneGame.Lba2, U(god.X), god.Y, U(god.Z), god.Entity);
-        godActor.Body = god.Body; godActor.Anim = god.Anim; godActor.Beta = 0; godActor.Flags = 0x0803; godActor.Armor = 51; godActor.LifePoints = -1;
+        // (no collisions of his own: his box is in his throne's, and with them he was pushed out of it, behind its back)
+        godActor.Body = god.Body; godActor.Anim = god.Anim; godActor.Beta = 0; godActor.Flags = 0x1000; godActor.Armor = 51; godActor.LifePoints = -1;
         godActor.CoulObj = RaceTrackStory.DefaultVoice;
         var godIndex = SceneOps.AddActor(model, godActor);
         texts[godIndex] = ($@"void comportement_0()

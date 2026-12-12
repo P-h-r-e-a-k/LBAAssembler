@@ -217,7 +217,7 @@ internal static class HeavenPalette
     private static readonly (double At, int R, int G, int B)[] CloudStops = { (0, 112, 134, 204), (4, 146, 168, 224), (8, 188, 204, 240), (12, 226, 234, 251), (15, 255, 255, 255) };
     private static readonly (double At, int R, int G, int B)[] GoldStops = { (0, 84, 46, 6), (4, 150, 96, 16), (8, 214, 158, 36), (11, 246, 204, 72), (13, 255, 228, 120), (15, 255, 246, 190) };
     private static readonly (double At, int R, int G, int B)[] SkyStops = { (0, 40, 84, 176), (5, 66, 124, 214), (10, 110, 168, 238), (15, 190, 222, 250) };
-    private static readonly (double At, int R, int G, int B)[] PearlStops = { (0, 122, 100, 138), (5, 176, 156, 186), (10, 226, 212, 222), (13, 246, 238, 236), (15, 255, 252, 244) };
+    private static readonly (double At, int R, int G, int B)[] PearlStops = { (0, 128, 114, 150), (5, 178, 166, 196), (10, 226, 218, 232), (13, 246, 241, 240), (15, 255, 253, 246) };
 
     private static (double R, double G, double B) Along((double At, int R, int G, int B)[] stops, double at)
     {

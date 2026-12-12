@@ -38,6 +38,35 @@ internal static partial class HeavenCommand
         return 0;
     }
 
+    // heavenpreview <game folder> <out folder> [generic...]: the cloud's bodies (HeavenProps), each from four sides, lit the engine's
+    // way in the cloud's palette (the platform's panel in the platform's own) -> <out>/<generic>.png; God -> <out>/god.png
+    public static int Preview(string[] args)
+    {
+        var game = args[1]; var outDir = args[2];
+        Directory.CreateDirectory(outDir);
+        var header = Body.Read(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(30), 2, allowStatic: true).Header;
+        var source = HqrArchive.Open(Path.Combine(game, "RESS.HQR")).Read(HeavenPalette.Source);
+        (byte, byte, byte)[] Pal(byte[] p) => Enumerable.Range(0, 256).Select(i => (p[i * 3], p[i * 3 + 1], p[i * 3 + 2])).ToArray();
+        var cloud = Pal(HeavenPalette.Build(source).Palette);
+        var platform = Pal(source.AsSpan(BitConverter.ToInt32(source, 4), 768).ToArray());
+        var only = args.Skip(3).Where(a => int.TryParse(a, out _)).Select(int.Parse).ToHashSet();
+        foreach (var (generic, name, build) in HeavenProps.AllBodies)
+        {
+            if (generic > HeavenProps.StopRun || (only.Count > 0 && !only.Contains(generic))) continue;
+            var body = build(header);
+            var path = Path.Combine(outDir, $"{generic}.png");
+            HotelPreview.Draw(body, generic == HeavenProps.PlatformPanel ? platform : cloud, path, generic == HeavenProps.SideTable || generic == HeavenProps.PlatformPanel ? 0.5f : 4 * 24f / 512);
+            Console.WriteLine($"{generic} {name}: {body.Vertices.Count} points, {body.Faces.Count} polygons -> {path}");
+        }
+        if (only.Count == 0)
+        {
+            var god = HeavenGod.Build(Body.Read(HqrArchive.Open(Path.Combine(game, "BODY.HQR")).Read(30), 2).Header);
+            HotelPreview.Draw(god, cloud, Path.Combine(outDir, "god.png"), 0.42f);
+            Console.WriteLine($"God: {god.Vertices.Count} points, {god.Faces.Count} polygons -> {Path.Combine(outDir, "god.png")}");
+        }
+        return 0;
+    }
+
     private static void Swatch(byte[] palette, string path)
     {
         const int S = 24;

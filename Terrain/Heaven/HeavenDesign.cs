@@ -14,7 +14,8 @@ namespace LBAAssembler.Terrain.Heaven;
 //     tops far below, the blue sky all round. The ground past the rim is marked as a wall (Blocked: HeavenTerrain sets the game's own
 //     flag on every triangle of it), so he is stopped at the rim's line.
 //   - The cloud sea: puffs of cloud tops out to the cube's edge, the sky's sea beyond (HeavenPalette.Sky).
-//   - The lift's top at the south end (Lift: the platform's lift come up through the cloud), Twinsen out of it at Arrival, facing north;
+//   - The lift's top at the south end, beside the path's foot (Lift: the platform's lift come up through the cloud), Twinsen out of
+//     it at Arrival, turned north;
 //     a short path of gold paving up the middle to the throne at the north end (Throne: God on it, facing south, down the path), cloud
 //     lapping over the paving's edges.
 internal sealed class HeavenDesign
@@ -30,12 +31,17 @@ internal sealed class HeavenDesign
     // the cloud's top: an oval round its middle (cells; its rim a little wavy)
     public static readonly (double X, double Z) Middle = (32, 30.5);
     public const double RadiusX = 9.5, RadiusZ = 12.5;
-    // the lift's top (its middle; it opens north), where he steps out (facing north), the throne (its middle; God faces south)
-    public static readonly (double X, double Z) Lift = (32, 36.5);
-    public static readonly (double X, double Z, int Beta) Arrival = (32, 34.4, 2048);
+    // the lift's top (its middle): beside the path's foot, to its west, its door east onto the paving -- not behind him as he steps
+    // out: the camera looks from behind him, and a cab there hid him -- where he steps out (turned north, up the path); the throne
+    // (its middle; God faces south)
+    public static readonly (double X, double Z) Lift = (28.7, 34.5);
+    public const int LiftBeta = 1024;
+    public static readonly (double X, double Z, int Beta) Arrival = (31.1, 34.5, 2048);
     public static readonly (double X, double Z) Throne = (32, 22.5);
+    // the pearly gates across the path, half-way
+    public static readonly (double X, double Z) Gates = (32, 30);
     // the path of gold from the lift to the throne's steps: its half-width in cells, its ends
-    public const double PathHalf = 1.5, PathNorth = 25, PathSouth = 35;
+    public const double PathHalf = 1.5, PathNorth = 24, PathSouth = 35;
 
     // heights at each vertex (Size + 1 by Size + 1), the heights the light is worked out from, each cell's kind
     public readonly double[,] Heights = new double[Size + 1, Size + 1];
