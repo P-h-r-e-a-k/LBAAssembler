@@ -214,6 +214,9 @@ internal static class RaceTrackService
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int[]? JetSignals = null,
         // JetSignalPlaces: where they stand (RaceTrackReport.JetSignalPlaces; RACEMOD.CPP jet_signal=)
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<int[]>? JetSignalPlaces = null,
+        // SpurGates: the barriers across the mouths of spurs shut while racing, each [x, z, y, the way the spur runs, the body with its boom
+        // down, the one with it up (BODY.HQR)] (RaceTrackReport.SpurGatePlaces, RaceTrackSpurGate; RACEMOD.CPP spur_gate=) -- since 2026-12-12
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<int[]>? SpurGates = null,
         // WindowSmash: the palace's round window the first car smashes (PalaceWindow; RACEMOD.CPP smash_window=), since 2026-10-30
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int[]? WindowSmash = null,
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<int[]>? BoostPanels = null,
@@ -754,6 +757,8 @@ internal static class RaceTrackService
         public int[]? CrystalShardModels, Footballs;
         public int? CrabModel, BarrelModel;
         public int[]? JetSignals;
+        // (the spurs' barriers in BODY.HQR, boom down and boom up: RaceTrackSpurGate.Install)
+        public int[]? SpurGateBodies;
         public int[]? WindowSmash;
         // FunFrock's car empty: its BODY.HQR entry and the racer's driving animation (TrackInfo.ChaseCar)
         public int[]? FunFrockEmpty;
@@ -1165,6 +1170,8 @@ internal static class RaceTrackService
         // (whether this report has any or not: a twin's are in its own report, Citadel 2's Felix was left without his crab)
         if (!session.GuardBodies) { log.AddRange(RaceTrackGuards.Install(gameDirectory)); session.CrabModel = RaceTrackGuards.InstallCrab(gameDirectory); session.BarrelModel = RaceTrackStory.InstallBarrel(gameDirectory); session.GuardBodies = true; }
         if (report.Jets.Any(j => j.Length >= 10) && session.JetSignals is null) session.JetSignals = RaceTrackPipes.InstallSignals(gameDirectory);
+        // ... and the barrier across a spur's mouth, shut while racing
+        if (report.SpurGatePlaces.Count > 0 && session.SpurGateBodies is null) session.SpurGateBodies = RaceTrackSpurGate.Install(gameDirectory);
         // ... and each of the racer entity's cars shrunk to half its size, for the lightning spell (RaceTrackSmallCars)
         if (!session.SmallCars)
         {
@@ -1279,7 +1286,8 @@ internal static class RaceTrackService
     {
         // (the models the session installed, the same for every track it builds)
         TrackInfo WithModels(TrackInfo t) => t with { OilIcon = session.OilIcon, GoldIcon = session.GoldIcon, SuperJetModel = session.SuperJetModel, TwinsenSmall = session.TwinsenSmall,
-            LaserModels = session.LaserModels, LavaBallModel = options.Island == RaceTrackIsland.Harvest ? session.GravyBall : session.LavaBallModel, CrystalShardModels = options.Island == RaceTrackIsland.Harvest ? session.Footballs : session.CrystalShardModels, CrabModel = session.CrabModel, BarrelModel = options.Island == RaceTrackIsland.Elevator ? session.BarrelModel : null, JetSignals = report.Jets.Count > 0 ? session.JetSignals : null };
+            LaserModels = session.LaserModels, LavaBallModel = options.Island == RaceTrackIsland.Harvest ? session.GravyBall : session.LavaBallModel, CrystalShardModels = options.Island == RaceTrackIsland.Harvest ? session.Footballs : session.CrystalShardModels, CrabModel = session.CrabModel, BarrelModel = options.Island == RaceTrackIsland.Elevator ? session.BarrelModel : null, JetSignals = report.Jets.Count > 0 ? session.JetSignals : null,
+            SpurGates = report.SpurGatePlaces.Count > 0 && session.SpurGateBodies is [var shutBody, var openBody] ? report.SpurGatePlaces.Select(g => g.Append(shutBody).Append(openBody).ToArray()).ToList() : null };
         var info = WithModels(Info(report, options, scenes)) with { Story = story, Dream = dream,
             ChaseCar = options.Island.ChaseDriver is { } chaseDriver && session.FunFrockEmpty is [var ce, var ca] ? new[] { ce, ca, chaseDriver.Entity } : null };
         // (and for a teleporter into another cube -- the Temple of Bú's hidden passage: the scene it puts the car into)

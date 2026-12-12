@@ -35,6 +35,10 @@ internal sealed class BranchRun
     // its stretches with no road at all ([first, last], its own points) that no carried jump flies: a teleporter's gap -- its road runs up
     // to the teleporter (RACEMOD.CPP teleport=) and on from where the teleporter puts the car out (the Temple of Bú's hidden passage)
     public int[][]? Gaps { get; set; }
+    // a spur shut while racing (RACEMOD.CPP raised_branch='s fifth number): a barrier across its mouth then (spur_gate=), open to drive
+    // outside a race -- the Island of the Francos' spiral by the giant taxi's berth (the user, 2026-12-12: "a spiral somewhere that won't be
+    // confusing when racing")
+    public bool RaceShut { get; set; }
 }
 
 // The frog as placed: its mouth (island cells, the road's middle there) and the road's height there, the way the lap runs into it (a unit

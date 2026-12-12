@@ -364,6 +364,7 @@ internal static class Program
             "casualdriver" => CasualDriverCommand.Run(args),
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
+            "spurgatepreview" => MiscPreview.SpurGate(args),
             "palswatch" => MiscPreview.Swatch(args),
             "bodyprims" => MiscPreview.Prims(args),
             "farmpreview" => FarmCommand.Preview(args),

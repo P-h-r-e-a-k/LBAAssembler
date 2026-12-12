@@ -111,6 +111,8 @@ internal static class RaceCarEngineFile
         foreach (var wall in track?.RoadWalls ?? new()) text.Append($"road_wall={string.Join(' ', wall)}\n");
         if (track?.JetSignals is { } signals) text.Append($"jet_signals={string.Join(' ', signals)}\n");
         foreach (var place in track?.JetSignalPlaces ?? new()) text.Append($"jet_signal={string.Join(' ', place)}\n");
+        // the barriers across the mouths of spurs shut while racing (raised_branch='s fifth number): boom down then, up otherwise
+        foreach (var gate in track?.SpurGates ?? new()) text.Append($"spur_gate={string.Join(' ', gate)}\n");
         foreach (var tunnel in track?.Tunnels ?? new()) text.Append($"tunnel={string.Join(' ', tunnel)}\n");
         // the spaceships it flies over their pads on the road (Otringal's square island)
         foreach (var shuttle in track?.Shuttles ?? new()) text.Append($"shuttle={string.Join(' ', shuttle)}\n");

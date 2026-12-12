@@ -675,6 +675,9 @@ internal sealed class RaceTrackReport
     public List<int[]> Jets { get; } = new();
     // ... and where their signals stand: the first gantry of each stretch of them, [x, y, z (the road's middle), the road's way x and z (thousandths), the uprights' half width]
     public List<int[]> JetSignalPlaces { get; } = new();
+    // The barriers across the mouths of spurs shut while racing (BranchRun.RaceShut; RACEMOD.CPP spur_gate=): each [x, z (world units), the
+    // deck's height there, the way the spur runs (0 +z, 1024 +x)] -- the bodies added by RaceTrackService (RaceTrackSpurGate)
+    public List<int[]> SpurGatePlaces { get; } = new();
     // the tunnels over the raised road (RaceTrackTunnel): each one's first and last point (the lap's) and its roof's height over the deck,
     // and the height the camera's eye is kept under there (TunnelRun.Ceiling), if any
     public List<(int From, int To, double Roof, double? Ceiling)> Tunnels { get; } = new();
@@ -8013,6 +8016,30 @@ internal static class RaceTrackBuilder
         return b;
     }
 
+    // A spur's barrier (BranchRun.RaceShut): where its middle comes off the lap's deck -- the first of its points past the lap's edge
+    // (RaceTrackOptions.RaisedHalfWidth, or the lap's own width there) by GateOut cells -- [x, z, its height, the way the spur runs there].
+    private const double GateOut = 0.6;
+    private static int[]? SpurGate(TrackRoad main, TrackRoad spur, RaceTrackOptions o)
+    {
+        for (var k = 1; k < spur.Count - 1; k++)
+        {
+            var (near, at) = (double.MaxValue, -1);
+            for (var m = 0; m < main.Count; m++)
+            {
+                if (main.Raised?[m] != true || Math.Abs(main.H[m] - spur.H[k]) > 600) continue;
+                var d = Sq(main.X[m] - spur.X[k]) + Sq(main.Z[m] - spur.Z[k]);
+                if (d < near) (near, at) = (d, m);
+            }
+            if (at < 0) return null;
+            var edge = (main.RaisedHalfs?[at] ?? o.RaisedHalfWidth) + GateOut;
+            if (Math.Sqrt(near) < edge) continue;
+            double dx = spur.X[k + 1] - spur.X[k - 1], dz = spur.Z[k + 1] - spur.Z[k - 1];
+            var beta = (int)Math.Round(Math.Atan2(dx, dz) * 2048 / Math.PI) & 4095;
+            return new[] { (int)Math.Round(spur.X[k] * 512), (int)Math.Round(spur.Z[k] * 512), (int)Math.Round(spur.H[k]), beta };
+        }
+        return null;
+    }
+
     // Where one raised road's rail lies on another's deck, at about its height -- a branch leaving the lap or coming back onto it -- the
     // first road has no rail on that side there (TrackRoad.OpenMinus, OpenPlus).
     private static void OpenRails(TrackRoad r, TrackRoad other, RaceTrackOptions o)
@@ -8053,7 +8080,9 @@ internal static class RaceTrackBuilder
         var spur = plan.To < 0;
         int from = report.RaisedSpan.IndexOf(plan.From), to = spur ? -1 : report.RaisedSpan.IndexOf(plan.To);
         if (last <= first || from < 0 || (to < 0 && !spur)) { report.Notes.Add("WARNING: a branch of the raised road doesn't leave the lap's raised road or come back onto it -- left out of the engine's road"); return; }
-        report.RaisedBranches.Add(new[] { first, last, from, to });
+        report.RaisedBranches.Add(spur && run.RaceShut ? new[] { first, last, from, to, 1 } : new[] { first, last, from, to });
+        // (a spur shut while racing: its barrier where its middle leaves the lap's deck, across it)
+        if (spur && run.RaceShut && SpurGate(main, b, o) is { } gate) report.SpurGatePlaces.Add(gate);
         report.Notes.Add($"a {(spur ? "spur" : "branch")} of the raised road: {b.Length:0} cells from cell ({b.X[0]:0.0}, {b.Z[0]:0.0}) on the lap to ({b.X[n - 1]:0.0}, {b.Z[n - 1]:0.0}), " +
                          (spur ? $"down onto the ground there ({b.H[n - 1]:0} high), " : "back onto it, ") +
                          $"{run.ArcJumps?.Length ?? 0} carried jump(s), {b.Boosts.Count} boost panel(s)");
