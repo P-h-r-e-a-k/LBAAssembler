@@ -131,6 +131,8 @@ internal static partial class FarmRoom
         yield return new Placement(Kind.Prop, FarmProps.GrowHopper, GrowHopperX, y, GrowHopperZ);
         yield return new Placement(Kind.Prop, FarmProps.GrowDrum, GrowDrumX, c.TopAt(18, 11), NorthFace);
         yield return new Placement(Kind.Prop, FarmProps.GrowElevator, GrowElevatorX, y, GrowElevatorZ);
+        yield return new Placement(Kind.Prop, FarmProps.GrowGallery, GrowElevatorX, y, GrowElevatorZ);
+        yield return new Placement(Kind.Prop, FarmProps.GrowGalleryPost, GrowElevatorX, y, GrowElevatorZ);
         yield return new Placement(Kind.Prop, FarmProps.GrowBrewers, GrowDeckX, c.TopAt(18, 18), GrowDeckZ);
         yield return new Placement(Kind.Prop, FarmProps.GrowBrewDeck, GrowDeckX, c.TopAt(18, 18), GrowDeckZ);
         yield return new Placement(Kind.Prop, FarmProps.GrowFilters, GrowFilterX, y, GrowBundZ);
@@ -140,11 +142,12 @@ internal static partial class FarmRoom
         // ---- the main on its rack, four lengths from the riser east
         for (var k = 0; k < FarmProps.GrowMainRuns.Length; k++)
             yield return new Placement(Kind.Prop, FarmProps.GrowMainWest + k, (int)FarmProps.GrowMainRuns[k].X0, y, GrowMainZ);
-        // (stops under its overhead box: the west length's posts, standing free (the others' are at the beds' north ends), and the drops to
-        // the tall beds, their valves and gauges a little east of the drop's line)
-        foreach (var px in FarmProps.GrowMainRuns[0].Posts) yield return new Placement(Kind.Stop, FarmProps.StopMainPost, (int)px, y, GrowMainZ + 300);
+        // (under its overhead box, each post and each drop to a tall bed a body of its own, boxed where it stands from the floor: it stops him
+        // there, and it sorts with him by what it is -- the length's one box overhead drew a post or a drop behind him over him)
         foreach (var run in FarmProps.GrowMainRuns)
-            foreach (var dx in run.Drops) yield return new Placement(Kind.Stop, FarmProps.StopMainDrop, (int)dx + 32, y, GrowMainZ + 198);
+            foreach (var px in run.Posts) yield return new Placement(Kind.Prop, FarmProps.GrowMainPost, (int)px, y, GrowMainZ + FarmProps.GrowPostDz);
+        foreach (var run in FarmProps.GrowMainRuns)
+            foreach (var dx in run.Drops) yield return new Placement(Kind.Prop, FarmProps.GrowMainDrop, (int)dx, y, GrowMainZ);
         // ---- the north wall: the racks, the towers (nobody walks behind them)
         yield return new Placement(Kind.Backdrop, FarmProps.CropRackLettuce, RackXs[0], y, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.CropRackHerbs, RackXs[1], y, NorthFace);

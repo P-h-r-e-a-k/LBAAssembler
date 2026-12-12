@@ -46,7 +46,7 @@ internal static partial class FarmProps
         // the engine sorts at most 1,100 polygons of a body (AFF_OBJ.CPP's sort list) and leaves the rest undrawn: every one of these faces
         // the camera, so every one counts
         var polygons = body.Faces.Count + body.Lines.Count + body.Spheres.Count;
-        if (polygons > 1100) throw new InvalidDataException($"{name}: {polygons} polygons of the engine's 1,100 ({marks})");
+        if (polygons > BodyMax) throw new InvalidDataException($"{name}: {polygons} polygons of the {BodyMax} a body may have ({marks})");
         return body;
     }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CarMesh, List<(string Label, int Count)>> CropMarks = new();
@@ -68,38 +68,67 @@ internal static partial class FarmProps
 
     private static CarMesh CropRackFrame(string name, Action<CarMesh, int, float> tier)
     {
-        var m = new CarMesh(name, new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float W = CropRackHalf, D = CropRackDeep;
-        // the back sheet: per tier a violet band and, up under the next tray's lights, a magenta one (shared points: one row of each)
+        // The back: a reflective sheet in four quilted bays between the rear posts and three battens -- each bay of each tier a raised panel
+        // (drawn as it is: the lights' wash must read): its face magenta up under the next tray's lights and violet below, its top bevel
+        // catching them pale, its east bevel blue-violet. (2026-12-11, the user: "A lot of the farm models look flat and need revisiting" --
+        // it was two flat bands a tier, the rack's whole height and width.)
+        float[] bays = { -W + 55, -600, 0, 600, W - 55 };
         for (var t = 0; t < CropTrayTops.Length; t++)
         {
-            var y0 = CropTrayTops[t];
-            var y1 = t + 1 < CropTrayTops.Length ? CropTrayTops[t + 1] - CropTray : CropRackTop - 70;
-            var ym = y0 + (y1 - y0) * 0.55f;
-            int P(float x, float y) => m.P(0, new Vector3(x, y, 24));
-            int a = P(-W + 30, y0), b = P(W - 30, y0), c = P(W - 30, ym), d = P(-W + 30, ym), e = P(W - 30, y1), f = P(-W + 30, y1);
-            m.In(new[] { a, b, c, d }, CropViolet, new Vector3(0, ym, 1000), unlit: true);
-            m.In(new[] { d, c, e, f }, CropMagenta, new Vector3(0, ym, 1000), unlit: true);
+            var y0 = CropTrayTops[t] + 70;
+            var y1 = (t + 1 < CropTrayTops.Length ? CropTrayTops[t + 1] - CropTray : CropRackTop - 70) - 8;
+            var ym = y0 + (y1 - y0) * 0.5f;
+            const float b = 44, zb = 22, zf = 54;
+            for (var k = 0; k + 1 < bays.Length; k++)
+            {
+                float x0 = bays[k] + 22, x1 = bays[k + 1] - 22;
+                int P(float x, float y, float z) => m.P(0, new Vector3(x, y, z));
+                int o0 = P(x0, y1, zb), o1 = P(x1, y1, zb), o2 = P(x1, y0, zb);
+                int i0 = P(x0 + b, y1 - b, zf), i1 = P(x1 - b, y1 - b, zf), i2 = P(x1 - b, y0 + b, zf), i3 = P(x0 + b, y0 + b, zf), mL = P(x0 + b, ym, zf), mR = P(x1 - b, ym, zf);
+                var to = new Vector3((x0 + x1) / 2, ym, 4000);
+                m.In(new[] { o0, o1, i1, i0 }, CropLavender, to + CropY * 4000, unlit: true);
+                m.In(new[] { i0, i1, mR, mL }, CropMagenta, to, unlit: true);
+                m.In(new[] { mL, mR, i2, i3 }, CropViolet, to, unlit: true);
+                m.In(new[] { i1, o1, o2, i2 }, CropBlueViolet, to + CropX * 4000, unlit: true);
+            }
         }
+        // (the battens between the bays, and the rear posts at its ends)
+        foreach (var x in new[] { -600f, 0f, 600f })
+            CropSlab(m, new Vector3(x, (CropTrayTops[0] + CropRackTop - 60) / 2, 44), new Vector3(40, CropRackTop - 60 - CropTrayTops[0], 44), CropAluDark, south: CropAlu);
+        foreach (var x in new[] { -W + 30, W - 30 }) GrowPost(m, new Vector3(x, 0, 40), CropRackTop - 60, 60, CropAluDark, 12);
         CropMark(m, "back sheet");
-        // the uprights: three at the front (a slot down each one's face)
-        foreach (var x in new[] { -W + 25, 0f, W - 25 })
+        // the uprights: three at the front, chamfered (a slot down each one's face), each on a foot plate
+        foreach (var x in new[] { -W + 30, 0f, W - 30 })
         {
-            CropSlab(m, new Vector3(x, CropRackTop / 2, D - 25), new Vector3(50, CropRackTop, 50), CropAlu);
-            CropFace(m, CropAluDark, CropZ, new(x - 6, 40, D + 1), new(x + 6, 40, D + 1), new(x + 6, CropRackTop - 40, D + 1), new(x - 6, CropRackTop - 40, D + 1));
+            GrowPost(m, new Vector3(x, 0, D - 30), CropRackTop - 60, 60, CropAlu, 13);
+            CropFace(m, CropAluDark, CropZ, new(x - 6, 60, D + 1), new(x + 6, 60, D + 1), new(x + 6, CropRackTop - 80, D + 1), new(x - 6, CropRackTop - 80, D + 1));
+            CropSlab(m, new Vector3(x, 12, D - 30), new Vector3(130, 24, 130), CropAluDark, CropAlu);
+        }
+        // (the east end's braces, front to back between the tiers: the rack is a frame, not a face)
+        for (var t = 0; t + 1 < CropTrayTops.Length; t++)
+        {
+            float ya = CropTrayTops[t] + 10, yb = CropTrayTops[t + 1] - CropTray - 10;
+            var (za, zb2) = t % 2 == 0 ? (70f, D - 60) : (D - 60, 70f);
+            CropTube(m, new Vector3(W - 2, ya, za), new Vector3(W - 2, yb, zb2), 11, CropAluDark, 3);
         }
         CropMark(m, "uprights");
         // the trays, their gutters (white PVC: the top, the south side, a chamfer between), the tier's plants, the LED bar over each tier
         for (var t = 0; t < CropTrayTops.Length; t++)
         {
             var y = CropTrayTops[t];
-            CropSlab(m, new Vector3(0, y - CropTray / 2, D / 2 + 10), new Vector3(2 * W - 60, CropTray, D - 60), CropAlu, CropAluDark);
+            // (the tray a pan: its floor dark, its bevelled lip round it catching the light)
+            CropBlock(m, new Vector3(0, y - CropTray / 2, D / 2 + 10), new Vector3(2 * W - 70, CropTray, D - 60), 18, CropAlu, CropAluDark);
             foreach (var gz in new[] { CropGutterBack, CropGutterFront })
             {
                 float gx0 = -W + 60, gx1 = W - 60, g0 = gz - 60, g1 = gz + 60;
                 CropFace(m, CropPvcGrey, CropY, new(gx0, y + 80, g0), new(gx1, y + 80, g0), new(gx1, y + 80, g1 - 16), new(gx0, y + 80, g1 - 16));
                 CropFace(m, CropPvc, new(0, 1, 1), new(gx0, y + 80, g1 - 16), new(gx1, y + 80, g1 - 16), new(gx1, y + 64, g1), new(gx0, y + 64, g1));
                 CropFace(m, CropPvc, CropZ, new(gx0, y, g1), new(gx1, y, g1), new(gx1, y + 64, g1), new(gx0, y + 64, g1));
+                // (its east end's cap)
+                CropFace(m, CropPvcGrey, CropX, new(gx1, y, g0), new(gx1, y + 80, g0), new(gx1, y + 80, g1 - 16), new(gx1, y + 64, g1));
+                CropFace(m, CropPvcGrey, CropX, new(gx1, y, g0), new(gx1, y + 64, g1), new(gx1, y, g1));
             }
             // its label on the tray's lip
             CropGlow(m, CropWhite, CropZ, new(-W + 120, y - 50, D - 19), new(-W + 300, y - 50, D - 19), new(-W + 300, y - 12, D - 19), new(-W + 120, y - 12, D - 19));
@@ -111,9 +140,10 @@ internal static partial class FarmProps
             foreach (var x in new[] { -W * 0.5f, W * 0.5f }) CropFace(m, CropAluDark, CropZ, new(x - 10, lightY + 20, D - 100), new(x + 10, lightY + 20, D - 100), new(x + 10, lightY + 60, D - 100), new(x - 10, lightY + 60, D - 100));
         }
         CropMark(m, "LEDs");
-        // the top rail along the front and its crosspiece over the back
-        CropSlab(m, new Vector3(0, CropRackTop - 30, D - 25), new Vector3(2 * W, 60, 50), CropAlu);
-        CropSlab(m, new Vector3(0, CropRackTop - 30, 45), new Vector3(2 * W, 60, 50), CropAluDark);
+        // the top frame: chamfered rails along the front and the back, across at each end and the middle
+        GrowAlongX(m, -W, W, CropRackTop - 30, D - 30, 60, 60, CropAlu, 13);
+        GrowAlongX(m, -W, W, CropRackTop - 30, 40, 60, 60, CropAluDark, 13);
+        foreach (var x in new[] { -W + 30, 0f, W - 30 }) GrowAlongZ(m, 70, D - 60, CropRackTop - 30, x, 56, 56, CropAlu, 11);
         // the feed riser up the east end, a spur into each tier's front gutter; the return down the west end
         CropTube(m, new Vector3(W + 50, 0, D - 120), new Vector3(W + 50, CropTrayTops[^1] + 120, D - 120), 30, CropPvc, 6);
         CropCap(m, new Vector3(W + 50, CropTrayTops[^1] + 120, D - 120), CropY, 30, CropPvc, 6);
@@ -123,7 +153,8 @@ internal static partial class FarmProps
         foreach (var y in new[] { CropTrayTops[0], CropTrayTops[2] }) CropTube(m, new Vector3(-W + 60, y + 30, CropGutterFront), new Vector3(-W - 50, y - 10, D - 160), 18, CropPvcGrey, 4);
         CropMark(m, "plumbing");
         // the timer box on the east front upright: its lit face, a green lamp
-        CropSlab(m, new Vector3(W + 25, 1150, D + 10), new Vector3(150, 220, 70), CropSteel, CropSteelDark);
+        CropBlock(m, new Vector3(W + 25, 1150, D + 10), new Vector3(150, 220, 70), 16, CropSteel, CropSteelDark);
+        CropTube(m, new Vector3(W + 40, 1040, D + 10), new Vector3(W + 40, 0, D + 10), 10, CropRubber, 3);
         CropGlow(m, CropLampGreen, CropZ, new(W - 20, 1200, D + 46), new(W + 10, 1200, D + 46), new(W + 10, 1225, D + 46), new(W - 20, 1225, D + 46));
         CropGlow(m, CropScreen, CropZ, new(W - 30, 1080, D + 46), new(W + 70, 1080, D + 46), new(W + 70, 1160, D + 46), new(W - 30, 1160, D + 46));
         CropMark(m, "timer");
@@ -220,10 +251,13 @@ internal static partial class FarmProps
             var x0 = -CropRackHalf + 120 + k * 740;
             var x1 = x0 + 680;
             var zc = (CropGutterBack + CropGutterFront) / 2 + 20;
-            CropSlab(m, new Vector3((x0 + x1) / 2, y + 10, zc), new Vector3(x1 - x0, 60, 440), CropBlack);
+            CropBlock(m, new Vector3((x0 + x1) / 2, y + 10, zc), new Vector3(x1 - x0, 60, 440), 14, CropCharcoal, CropBlack);
             var z0 = zc - 210;
-            HotelKit.Tiles(m, CropGreen, CropY, new(x0 + 15, y + 50, z0), new(x1 - 15, y + 50, z0), new(x1 - 15, y + 70, z0 + 420), new(x0 + 15, y + 70, z0 + 420), 4, 2,
-                (i, j) => (CropRand(seed + k, i * 5 + j) * 10) switch { < 2 => 8 * 16 + 5, < 5 => 8 * 16 + 6, < 7 => 8 * 16 + 7, < 8.5f => 7 * 16 + 7, _ => 13 * 16 + 8 });
+            // (the carpet a lumpy sheet, its points shared: each tuft its own slope and shade)
+            var kk = k;
+            CropCanopy(m, x0 + 18, x1 - 18, z0 + 14, z0 + 406, y + 44, 5, 3,
+                (x, z) => 14 + 34 * CropRand(seed + kk * 13 + (int)x, (int)z),
+                (i, j) => (CropRand(seed + kk, i * 5 + j) * 10) switch { < 2 => 8 * 16 + 4, < 5 => 8 * 16 + 5, < 7 => 8 * 16 + 6, < 8.5f => 7 * 16 + 6, _ => 13 * 16 + 6 });
             for (var s = 0; s < 3; s++)
             {
                 var x = x0 + 90 + s * 200 + CropRand(seed + k, s + 40) * 40;

@@ -62,7 +62,7 @@ internal static partial class FarmProps
     // (never drawn: the least a body may be, a small iron cube at the origin)
     private static Body BuildStop(byte[] header)
     {
-        var m = new CarMesh("a stop", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("a stop", new[] { -1 }) { Limit = FarmProps.BodyMax };
         HotelKit.HardBox(m, new Vector3(0, 10, 0), new Vector3(20, 20, 20), Iron);
         return m.ToBody(header);
     }

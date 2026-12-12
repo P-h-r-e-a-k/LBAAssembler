@@ -29,7 +29,7 @@ internal static partial class FarmProps
 
     private static Body BuildStairway(byte[] header, bool down, StairSign sign)
     {
-        var m = new CarMesh(down ? "the farm's stairway down's portal" : "the farm's stairway up's portal", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(down ? "the farm's stairway down's portal" : "the farm's stairway up's portal", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // ---- the jambs: six blocks a side, long and short by turns, each bevelled, a shade of their own
         var heights = new[] { 380f, 300f, 420f, 340f, 380f, 430f };
         foreach (var s in new[] { -1f, 1f })
@@ -81,7 +81,8 @@ internal static partial class FarmProps
     // the stairway's passage (a body of its own at the same spot: the portal's points are many): its lining, its lamp, its steps
     private static Body BuildStairPassage(byte[] header, bool down)
     {
-        var m = new CarMesh(down ? "the farm's stairway down's steps" : "the farm's stairway up's steps", new[] { -1 }) { Limit = 1100 };
+        if (down) return BuildStairPassageDown(header);
+        var m = new CarMesh(down ? "the farm's stairway down's steps" : "the farm's stairway up's steps", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // ---- the passage's west lining: boards on end, a waling across them, a lamp on them further in
         var depth = down ? 1250f : 1500f;
         var bottom = down ? -900f : 0f;
@@ -122,6 +123,66 @@ internal static partial class FarmProps
         }
         HotelKit.Rod(m, RailAt(railStart) + Y * 10, RailAt(0) + Y * 10, 30, StairTimber, 6);
         HotelKit.Rod(m, RailAt(0) + Y * 10, RailAt(railEnd) + Y * 10, 30, StairTimber, 6);
+        m.CullUnseen(SeenFromCamera);
+        return m.ToBody(header);
+    }
+
+    // The stairway down's passage, made to be seen (the user, 2026-12-11: "I found the stairway down from the first scene, it's just not very
+    // obvious, we need to improve it"; "The down stiarcase works but isn't visible" -- the steps went down 150 in 170, steeper than the
+    // camera looks down (it rises 0.8 for each unit it comes back along x and z), so the floor's edge in front of the gap hid every one,
+    // and what showed was the tall west lining and the dark wall at the landing: a shut door). From the camera a point down in the gap
+    // shows where its sightline gets out over the floor's edge (z 0) before it meets the wall east of the gap (x GapHalf + 62): depth no
+    // more than 0.8 of its way north from the edge, and that way less than its way west of the gap's east side -- a wedge of the top steps,
+    // deepest along the west side. So:
+    //   - the steps a gentle 120 in 300 (under the sightline), pale treads, each tread's leading edge (north, where he steps down) a yellow
+    //     nosing, a dark strip on the tread below it where the drop's shadow falls -- bands going down into the dark;
+    //   - the west lining dark and only as deep as can be seen, no wall at the end: past the treads the rock's black;
+    //   - a caged lamp low on the lining a few steps down, glowing;
+    //   - yellow handrails both sides dipping with the steps (the west one from its post on the floor in front, StopStairRail).
+    private const float DownRise = 120, DownGoing = 300;
+    private const int DownSteps = 6;
+    private static readonly Finish DownTread = new(1 * 16 + 6, 1.0f), DownNosing = new(6 * 16 + 6, 1.0f), DownShadow = new(1 * 16 + 1, 0.4f),
+        DownLining = new(1 * 16 + 1, 0.5f), DownLiningDark = new(14 * 16 + 1, 0.5f), DownRail = new(6 * 16 + 5, 1.0f);
+
+    private static Body BuildStairPassageDown(byte[] header)
+    {
+        var m = new CarMesh("the farm's stairway down's steps", new[] { -1 }) { Limit = FarmProps.BodyMax };
+        const float width = 2 * GapHalf - 40;
+        // ---- the steps: each tread a rise thick, its yellow nosing along its north edge, the shadow of the drop on the next one's south edge
+        for (var k = 0; k < DownSteps; k++)
+        {
+            float z0 = -k * DownGoing, z1 = -(k + 1) * DownGoing, top = -(k + 1) * DownRise;
+            HotelKit.HardBox(m, new Vector3(0, top - DownRise / 2, (z0 + z1) / 2), new Vector3(width, DownRise, DownGoing), StairTimber, top: DownTread);
+            HotelKit.HardBox(m, new Vector3(0, top - 10, z1 + 20), new Vector3(width - 20, 22, 40), DownNosing);
+            if (k > 0) HotelKit.HardBox(m, new Vector3(0, top + 2, z0 - 45), new Vector3(width - 20, 4, 90), DownShadow);
+        }
+        // ---- the west lining: boards on end, dark, from under the last step seen to the lintel; a waling across them
+        const float depth = 1200f, bottom = -DownSteps * DownRise - 120;
+        for (var k = 0; k < 4; k++)
+        {
+            float z0 = -k * depth / 4 - 10, z1 = -(k + 1) * depth / 4 + 10;
+            HotelKit.HardBox(m, new Vector3(-GapHalf - 25, (bottom + LintelY0) / 2, (z0 + z1) / 2), new Vector3(50, LintelY0 - bottom, z0 - z1), k % 2 == 0 ? DownLining : DownLiningDark);
+        }
+        HotelKit.BevelBox(m, new Vector3(-GapHalf + 20, LintelY0 - 600, -depth / 2), new Vector3(40, 140, depth), 10, StairTimberDark);
+        // ---- the lamp, low on the lining two steps down, its cage, glowing
+        var lamp = new Vector3(-GapHalf + 60, -170, -650);
+        HotelKit.Lathe(m, lamp, X, Z, Y, new[] { (70f, 0f), (70f, 30f), (55f, 50f), (0f, 50f) }, 8, _ => StairSteel);
+        HotelKit.Lathe(m, lamp + X * 50, X, Z, Y, new[] { (50f, 0f), (50f, 50f), (0f, 80f) }, 8, _ => new Finish(Glow, 0));
+        foreach (var dz in new[] { -40f, 40f })
+            HotelKit.Rod(m, lamp + new Vector3(50, -45, dz), lamp + new Vector3(50, 45, dz), 6, StairSteel, 4);
+        // ---- the handrails, both sides, dipping with the steps: the west one from its post on the floor in front of the gap, the east one
+        // from the wall's line (its post in the gap, where he is already on his way down)
+        const float railHeight = 850;
+        static float StepsAt(float z) => z >= 0 ? 0 : Math.Max(-DownSteps * DownRise, z / DownGoing * DownRise);
+        foreach (var (railX, start) in new[] { (-GapHalf + 90, 140f), (GapHalf - 90, -30f) })
+        {
+            Vector3 At(float z) => new(railX, StepsAt(z) + railHeight, z);
+            var end = -depth + 100;
+            foreach (var z in new[] { start, -depth / 2, end })
+                HotelKit.Rod(m, At(z) - Y * railHeight, At(z), 26, StairSteel, 6);
+            if (start > 0) HotelKit.Rod(m, At(start) + Y * 10, At(0) + Y * 10, 30, DownRail, 6);
+            HotelKit.Rod(m, At(Math.Min(0, start)) + Y * 10, At(end) + Y * 10, 30, DownRail, 6);
+        }
         m.CullUnseen(SeenFromCamera);
         return m.ToBody(header);
     }

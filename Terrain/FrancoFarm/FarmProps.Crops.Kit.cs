@@ -108,14 +108,61 @@ internal static partial class FarmProps
     }
 
     // A plain box's faces the camera sees: its top, east and south (a slat, a shelf's lip, a crate's side)
+    // (2026-12-11, the user: "A lot of the farm models look flat and need revisiting": anything stouter than a sheet -- a leg, a post, a
+    // rail, a tray -- takes a small bevel along its top and down its south-east edge, CropBlock's, so its edges catch a light of their own)
     private static void CropSlab(CarMesh m, Vector3 c, Vector3 size, Finish f, Finish? top = null, Finish? south = null, Finish? east = null)
     {
+        var least = MathF.Min(size.X, MathF.Min(size.Y, size.Z));
+        if (least >= 34) { CropBlock(m, c, size, Math.Clamp(least * 0.2f, 7, 16), f, top, south, east); return; }
         var h = size / 2;
         float x0 = c.X - h.X, x1 = c.X + h.X, y0 = c.Y - h.Y, y1 = c.Y + h.Y, z0 = c.Z - h.Z, z1 = c.Z + h.Z;
         Vector3 V(float x, float y, float z) => new(x, y, z);
         CropFace(m, top ?? f, CropY, V(x0, y1, z0), V(x1, y1, z0), V(x1, y1, z1), V(x0, y1, z1));
         CropFace(m, east ?? f, CropX, V(x1, y0, z0), V(x1, y1, z0), V(x1, y1, z1), V(x1, y0, z1));
         CropFace(m, south ?? f, CropZ, V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1));
+    }
+
+    // A produce crate (a stacking tray of moulded plastic), its middle at `c`, its half sizes (hx, hy, hz): its east and south walls set in
+    // under a proud rim (the rim's faces, its top round all four sides, the far walls' insides seen over it), two ribs up each wall, a
+    // hand hole under the rim in each (drawn as it is: a hole); `open`: empty, its floor seen
+    private static void CropCrate(CarMesh m, Vector3 c, float hx, float hy, float hz, Finish shell, bool open = false)
+    {
+        const float lip = 14, rim = 46, wall = 22;
+        var dark = new Finish(shell.Colour - 2, shell.Light);
+        var lit = new Finish(shell.Colour + 1, shell.Light);
+        float x1 = c.X + hx, x0 = c.X - hx, z1 = c.Z + hz, z0 = c.Z - hz, y0 = c.Y - hy, y1 = c.Y + hy, yr = y1 - rim;
+        Vector3 V(float x, float y, float z) => new(x, y, z);
+        // the walls under the rim
+        CropFace(m, shell, CropX, V(x1 - lip, y0, z0 + lip), V(x1 - lip, yr, z0 + lip), V(x1 - lip, yr, z1 - lip), V(x1 - lip, y0, z1 - lip));
+        CropFace(m, shell, CropZ, V(x0 + lip, y0, z1 - lip), V(x1 - lip, y0, z1 - lip), V(x1 - lip, yr, z1 - lip), V(x0 + lip, yr, z1 - lip));
+        // the rim: its outer faces, a chamfer under its top, its top round the crate
+        CropFace(m, shell, CropX, V(x1, yr, z0), V(x1, y1 - 10, z0), V(x1, y1 - 10, z1), V(x1, yr, z1));
+        CropFace(m, shell, CropZ, V(x0, yr, z1), V(x1, yr, z1), V(x1, y1 - 10, z1), V(x0, y1 - 10, z1));
+        CropFace(m, lit, new(1, 1, 0), V(x1, y1 - 10, z0), V(x1 - 10, y1, z0), V(x1 - 10, y1, z1 - 10), V(x1, y1 - 10, z1));
+        CropFace(m, lit, new(0, 1, 1), V(x0, y1 - 10, z1), V(x1, y1 - 10, z1), V(x1 - 10, y1, z1 - 10), V(x0, y1, z1 - 10));
+        CropFace(m, lit, CropY, V(x1 - wall, y1, z0), V(x1 - 10, y1, z0), V(x1 - 10, y1, z1 - 10), V(x1 - wall, y1, z1 - wall));
+        CropFace(m, lit, CropY, V(x0, y1, z1 - wall), V(x1 - wall, y1, z1 - wall), V(x1 - 10, y1, z1 - 10), V(x0, y1, z1 - 10));
+        CropFace(m, lit, CropY, V(x0, y1, z0), V(x1 - wall, y1, z0), V(x1 - wall, y1, z0 + wall), V(x0, y1, z0 + wall));
+        CropFace(m, lit, CropY, V(x0, y1, z0 + wall), V(x0 + wall, y1, z0 + wall), V(x0 + wall, y1, z1 - wall), V(x0, y1, z1 - wall));
+        // the far walls' insides
+        var deep = open ? y0 + 30 : y1 - 70;
+        CropFace(m, dark, CropZ, V(x0 + wall, deep, z0 + wall), V(x1 - wall, deep, z0 + wall), V(x1 - wall, y1, z0 + wall), V(x0 + wall, y1, z0 + wall));
+        CropFace(m, dark, CropX, V(x0 + wall, deep, z0 + wall), V(x0 + wall, y1, z0 + wall), V(x0 + wall, y1, z1 - wall), V(x0 + wall, deep, z1 - wall));
+        if (open) CropFace(m, new Finish(shell.Colour - 3, 0.6f), CropY, V(x0 + wall, deep, z0 + wall), V(x1 - wall, deep, z0 + wall), V(x1 - wall, deep, z1 - wall), V(x0 + wall, deep, z1 - wall));
+        // the ribs: two up the east wall, two up the south
+        foreach (var t in new[] { 0.3f, 0.7f })
+        {
+            var z = z0 + 2 * hz * t;
+            CropFace(m, lit, CropX, V(x1, y0, z - 16), V(x1, yr, z - 16), V(x1, yr, z + 16), V(x1, y0, z + 16));
+            CropFace(m, shell, CropZ, V(x1 - lip, y0, z + 16), V(x1, y0, z + 16), V(x1, yr, z + 16), V(x1 - lip, yr, z + 16));
+            var x = x0 + 2 * hx * t;
+            CropFace(m, lit, CropZ, V(x - 16, y0, z1), V(x + 16, y0, z1), V(x + 16, yr, z1), V(x - 16, yr, z1));
+            CropFace(m, dark, CropX, V(x + 16, y0, z1 - lip), V(x + 16, yr, z1 - lip), V(x + 16, yr, z1), V(x + 16, y0, z1));
+        }
+        // the hand holes
+        float hw = MathF.Min(70, hz * 0.3f), hh = MathF.Min(70, hx * 0.3f);
+        CropGlow(m, CropBlack.Colour, CropX, V(x1 - lip + 1, yr - 44, c.Z - hw), V(x1 - lip + 1, yr - 10, c.Z - hw), V(x1 - lip + 1, yr - 10, c.Z + hw), V(x1 - lip + 1, yr - 44, c.Z + hw));
+        CropGlow(m, CropBlack.Colour, CropZ, V(c.X - hh, yr - 44, z1 - lip + 1), V(c.X + hh, yr - 44, z1 - lip + 1), V(c.X + hh, yr - 10, z1 - lip + 1), V(c.X - hh, yr - 10, z1 - lip + 1));
     }
 
     // A turned shape (HotelKit.Lathe), only its panels the camera sees, its points made as they're needed: neighbouring rings share them, so

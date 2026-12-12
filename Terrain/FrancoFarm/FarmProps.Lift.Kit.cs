@@ -18,6 +18,7 @@ internal static partial class FarmProps
         // the structure: machinery green (ramp 9's teal-greens), its shaded side darker; the iron of the chains and the wheels (ramp 3);
         // the wheels' red oxide (ramp 4); the buckets' galvanised steel (ramp 11's slate blue-greys); the muck (ramp 1's earth browns, wet)
         public static readonly Finish Green = new(9 * 16 + 2, 1.0f), GreenDark = new(9 * 16 + 1, 0.9f), GreenInside = new(9 * 16 + 0, 0.7f),
+            GreenLit = new(9 * 16 + 3, 1.0f),
             Iron = new(3 * 16 + 2, 1.0f), IronDark = new(3 * 16 + 1, 1.0f), IronBright = new(3 * 16 + 4, 1.0f),
             Red = new(4 * 16 + 3, 1.0f), RedDark = new(4 * 16 + 2, 0.9f),
             Galv = new(11 * 16 + 4, 1.0f), GalvDark = new(11 * 16 + 2, 0.9f), GalvInside = new(11 * 16 + 1, 0.55f),
@@ -42,15 +43,15 @@ internal static partial class FarmProps
         }
 
         // A new body of the lift's (one bone), built in the room's units
-        public static CarMesh Mesh(string name) => new(name, new[] { -1 }) { Limit = 1100 };
-        // ... finished: its unseen hard faces left out, moved to its actor's origin, within the engine's 1,100 points and polygons
+        public static CarMesh Mesh(string name) => new(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
+        // ... finished: its unseen hard faces left out, moved to its actor's origin, within the points and polygons a farm body may have
         public static Body Done(CarMesh m, Vector3 origin, byte[] header, string name)
         {
             m.CullUnseen(Seen);
             m.MoveFrom(0, p => p - origin);
             var body = m.ToBody(header);
-            if (body.Vertices.Count > 1100 || body.Faces.Count > 1100)
-                throw new InvalidDataException($"{name}: {body.Vertices.Count} points, {body.Faces.Count} polygons, of the 1,100 a body may have");
+            if (body.Vertices.Count > BodyMax || body.Faces.Count > BodyMax)
+                throw new InvalidDataException($"{name}: {body.Vertices.Count} points, {body.Faces.Count} polygons, of the {BodyMax} a body may have");
             DrawInOrder(body);
             // (LIFT_DUMP set: the body's points and polygons written to that folder, for checking the engine's drawing order of them)
             if (Environment.GetEnvironmentVariable("LIFT_DUMP") is { } dump)
@@ -107,6 +108,24 @@ internal static partial class FarmProps
         // the same, its top and upright edges chamfered b
         public static void Bevel(CarMesh m, Vector3 lo, Vector3 hi, float b, Finish f, Finish? top = null)
             => HotelKit.BevelBox(m, (lo + hi) / 2, Vector3.Abs(hi - lo), b, f, top);
+
+        // A pressed panel on a sheet (the user, 2026-12-11: "A lot of the farm models look flat and need revisiting" -- the lift's casings
+        // were plain sheets): its middle `c` on the sheet's face, `normal` out of it, `right` along it; w by h, standing `proud` of the sheet,
+        // its four edges sloping `bevel` wide down to it -- the slope turned up catches the light, the one turned down is in shade, so the
+        // sheet reads as pressed steel. Bold enough to show at the game's scale (an interior draws 21 units to a pixel).
+        public static void Plate(CarMesh m, Vector3 c, Vector3 normal, Vector3 right, float w, float h, float proud, float bevel, Finish face, Finish? edge = null)
+        {
+            var up = Vector3.Normalize(Vector3.Cross(normal, right));
+            if (up.Y < 0) up = -up;
+            Vector3 O(float sx, float sy) => c + right * (sx * w / 2) + up * (sy * h / 2) + normal;
+            Vector3 I(float sx, float sy) => c + right * (sx * (w / 2 - bevel)) + up * (sy * (h / 2 - bevel)) + normal * proud;
+            var e = edge ?? face;
+            Face(m, face, normal, I(-1, -1), I(1, -1), I(1, 1), I(-1, 1));
+            Face(m, e, normal + up, O(-1, 1), O(1, 1), I(1, 1), I(-1, 1));
+            Face(m, e, normal - up, O(-1, -1), O(1, -1), I(1, -1), I(-1, -1));
+            Face(m, e, normal + right, O(1, -1), O(1, 1), I(1, 1), I(1, -1));
+            Face(m, e, normal - right, O(-1, -1), O(-1, 1), I(-1, 1), I(-1, -1));
+        }
 
         // A bar from a to b, w across (along `side`, squared to it) and h deep, its four long edges chamfered c: eight long faces and its
         // ends, each its own corners -- a rolled steel bar, a girder's flange, a sawn timber (an end left open where it's against something)

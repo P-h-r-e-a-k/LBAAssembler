@@ -12,7 +12,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // at the stairs' landing the byre's notice board and its boot dip.
 internal static class AntMuck
 {
-    public const int MuckPit = 72, MuckHeap = 73, LandingBoard = 74, ChannelRails = 79;
+    public const int MuckPit = 72, MuckHeap = 73, LandingBoard = 74, ChannelRails = 79, MuckReel = 200, MuckHose = 201;
 
     // ---- the plan (the room's units): the pit's middle (cells x 14-15, z 12-15; its floor two layers down), the heap's (cells x 18-20,
     // z 10-11, a layer up), the notice board's (cell x 52, z 12: east of the landing)
@@ -30,7 +30,9 @@ internal static class AntMuck
     public static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> Bodies => new (int, string, Func<byte[], Body>)[]
     {
         (MuckPit, "the muck's reception pit: its rails and the auger up to the lift's hopper", BuildPit),
-        (MuckHeap, "the muck yard: the heap, the tools, the barrow and the hose reel", BuildHeap),
+        (MuckHeap, "the muck yard: the heap, its fork and board, the barrow and the lamp", BuildHeap),
+        (MuckReel, "the muck yard's hose reel on the rock and the shovel against it", BuildReel),
+        (MuckHose, "the muck yard's hose across the yard and its lance", BuildHose),
         (LandingBoard, "the byre's notice board and boot dip", BuildBoard),
         (ChannelRails, "the cross channel's rails", BuildChannelRails),
     };
@@ -41,6 +43,12 @@ internal static class AntMuck
     {
         MuckPit => new short[] { -512, 0, -1024, 512, 1800, 1024 },
         MuckHeap => new short[] { -800, -256, -512, 1600, 1000, 1100 },
+        // (west of the heap, bodies of their own: drawn in the heap's box they came after Twinsen wherever he stood south-west of it -- the
+        // user, 2026-12-11: "Some of the object draw order in the Farm is wrong causing Twinsen to appear behind objects instead of in front
+        // of them"; the reel and the shovel against the rock in the box the reel's stop had (StopMuckTools), the hose flat on the yard, walked
+        // over and drawn before him (SORT.CPP SortFloorFirst: a walk-over's box no more than 64 high))
+        MuckReel => new short[] { -2034, -256, -512, -880, 1000, -185 },
+        MuckHose => new short[] { -1720, -256, -190, -600, -200, 1100 },
         LandingBoard => new short[] { -564, 0, -90, 450, 1800, 764 },
         // (the channel's from its floor over the whole channel: walked along the cross walk or out of the yard, Twinsen stops at its rails
         // rather than dropping a layer into it, where he could not walk out)
@@ -132,8 +140,6 @@ internal static class AntMuck
         foreach (var (x, y, z) in new[] { (-200f, 640f, 60f), (160f, 580f, 210f), (380f, 330f, 120f), (-520f, 420f, 300f) })
             Hard(m, new Vector3(x, y, z), new Vector3(130, 24, 70), 4, StrawDark);
         Shovel(m, new Vector3(120, 420, 80), new Vector3(300, 1480, 280), Galv, Timber, fork: true);
-        // shovels against the rock, west of the heap's bed
-        Shovel(m, new Vector3(-960, Yard, -330), new Vector3(-930, 980, -490), Steel, Timber);
         Sign(m, new Vector3(-180, 1250, -496), Z, 760, 200, Board, "MUCK HEAP", 20, 1 * 16 + 1, TimberDark);
         // the barrow in the yard: its tray (a tub, its rim rolled), the muck in it, the wheel at its east end, the handles and legs
         var b = new Vector3(1180, Yard, 720);
@@ -147,17 +153,37 @@ internal static class AntMuck
             Hard(m, b + new Vector3(-700, 600, s * 230), new Vector3(140, 40, 40), 4, RubberLight);
             Bar(m, b + new Vector3(-280, 330, s * 190), b + new Vector3(-300, 0, s * 200), Z, 30, 30, 0, GalvDark);
         }
-        // the hose reel on the rock west of the heap, its hose down and across the yard towards the pit, its lance
-        var reel = new Vector3(-1700, 700, -400);
-        Hard(m, reel + new Vector3(0, 0, -90), new Vector3(220, 420, 30), 6, SteelDark);
-        HotelKit.Lathe(m, reel + new Vector3(0, 0, -70), Z, X, Y, new[] { (0f, 0f), (330f, 0f), (330f, 24f), (230f, 40f), (230f, 180f), (330f, 196f), (330f, 220f), (0f, 220f) }, 10,
-            i => i == 3 ? Hose : RedPaint);
-        Pipe(m, 22, Hose, 6, 150, 0, reel + new Vector3(0, -200, 90), new Vector3(-1680, Yard + 22, -150), new Vector3(-1500, Yard + 22, 500), new Vector3(-1250, Yard + 22, 900), new Vector3(-980, Yard + 22, 1000));
-        Pipe(m, 14, SteelDark, 5, 0, 6, new Vector3(-980, Yard + 26, 1000), new Vector3(-640, Yard + 40, 1060));
-        Hard(m, new Vector3(-1000, Yard + 40, 1000), new Vector3(90, 60, 60), 4, Yellow);
         // the lamp on its bracket off the rock
         Bar(m, new Vector3(300, 2300, -512), new Vector3(300, 2300, -120), Y, 60, 80, 10, GalvDark);
         HangingLamp(m, new Vector3(300, 1980, -160), 140, Enamel);
+        return Done(m, header, name);
+    }
+
+    // The hose reel on the rock west of the heap (the heap's origin), its hose down to the yard, and the shovel against the rock by it.
+    private static readonly Vector3 ReelAt = new(-1700, 700, -400), HoseFoot = new(-1680, -256 + 22, -150);
+    private static Body BuildReel(byte[] header)
+    {
+        const string name = "the muck yard's hose reel";
+        var m = Mesh(name);
+        const float Yard = -256;
+        Shovel(m, new Vector3(-960, Yard, -330), new Vector3(-930, 980, -490), Steel, Timber);
+        var reel = ReelAt;
+        Hard(m, reel + new Vector3(0, 0, -90), new Vector3(220, 420, 30), 6, SteelDark);
+        HotelKit.Lathe(m, reel + new Vector3(0, 0, -70), Z, X, Y, new[] { (0f, 0f), (330f, 0f), (330f, 24f), (230f, 40f), (230f, 180f), (330f, 196f), (330f, 220f), (0f, 220f) }, 10,
+            i => i == 3 ? Hose : RedPaint);
+        Pipe(m, 22, Hose, 6, 150, 0, reel + new Vector3(0, -200, 90), HoseFoot);
+        return Done(m, header, name);
+    }
+
+    // The hose across the yard from the reel's foot towards the pit, its lance and nozzle: flat on the yard (the heap's origin), walked over.
+    private static Body BuildHose(byte[] header)
+    {
+        const string name = "the muck yard's hose";
+        var m = Mesh(name);
+        const float Yard = -256;
+        Pipe(m, 22, Hose, 6, 150, 0, HoseFoot, new Vector3(-1500, Yard + 22, 500), new Vector3(-1250, Yard + 22, 900), new Vector3(-980, Yard + 22, 1000));
+        Pipe(m, 14, SteelDark, 5, 0, 6, new Vector3(-980, Yard + 26, 1000), new Vector3(-640, Yard + 40, 1060));
+        Hard(m, new Vector3(-1000, Yard + 40, 1000), new Vector3(90, 60, 60), 4, Yellow);
         return Done(m, header, name);
     }
 
@@ -169,26 +195,44 @@ internal static class AntMuck
         const string name = "the byre's notice board";
         var m = Mesh(name);
         foreach (var s in new[] { -1f, 1f }) Upright(m, new Vector3(s * 380, 0, 0), 1760, 90, TimberDark);
-        Hard(m, new Vector3(0, 1360, 10), new Vector3(860, 640, 40), 8, Board);
-        foreach (var (a, b2) in new[] { (new Vector3(-440, 1050, 40), new Vector3(440, 1050, 40)), (new Vector3(-440, 1670, 40), new Vector3(440, 1670, 40)) })
-            Bar(m, a, b2, Y, 50, 40, 8, TimberDark);
+        // (the board before the legs, set in a frame of four chamfered timbers standing proud of it; a pitched roof over it -- two
+        // slopes to a ridge, its fascia and its gable; cross feet under the legs: the user, 2026-12-11: "A lot of the farm models look
+        // flat and need revisiting")
+        HotelKit.HardBox(m, new Vector3(0, 1360, 62), new Vector3(880, 640, 30), Board);
+        foreach (var sy in new[] { -1f, 1f })
+            Bar(m, new Vector3(-476, 1360 + sy * 320, 76), new Vector3(476, 1360 + sy * 320, 76), Z, 62, 56, 15, TimberDark);
+        foreach (var sx in new[] { -1f, 1f })
+        {
+            Bar(m, new Vector3(sx * 448, 1012, 76), new Vector3(sx * 448, 1708, 76), X, 56, 62, 15, TimberDark);
+            Bar(m, new Vector3(sx * 380, 26, -80), new Vector3(sx * 380, 26, 150), X, 120, 52, 14, TimberDark);
+        }
         // its roof
-        Bar(m, new Vector3(-500, 1800, -60), new Vector3(500, 1800, -60), Z, 180, 40, 8, RedDark);
-        Bar(m, new Vector3(-500, 1770, 90), new Vector3(500, 1770, 90), Z, 160, 36, 8, RedPaint);
-        Text(m, "ANT BYRE", new Vector3(-TextWidth("ANT BYRE", 26) / 2, 1630, 34), X, -Y, 26, Z, 4 * 16 + 3, 0.6f);
-        Text(m, "DIP BOOTS", new Vector3(-TextWidth("DIP BOOTS", 18) / 2, 1440, 34), X, -Y, 18, Z, 1 * 16 + 1, 0.4f);
-        Text(m, "SHUT GATES", new Vector3(-TextWidth("SHUT GATES", 18) / 2, 1290, 34), X, -Y, 18, Z, 1 * 16 + 1, 0.4f);
-        // the caged lamp
-        Hard(m, new Vector3(0, 1840, 40), new Vector3(140, 50, 100), 6, SteelDark);
-        GlowOrb(m, new Vector3(0, 1930, 40), 50, Glow, GlowWarm);
+        {
+            const float Ridge = 1930, Eave = 1790, Rz = 10, Front = 200, Back = -150, Hw = 540, T = 34;
+            Vector3 R(float x, float y, float z) => new(x, y, z);
+            Face(m, RedPaint, new Vector3(0, 1, 0.74f), R(-Hw, Ridge, Rz), R(Hw, Ridge, Rz), R(Hw, Eave, Front), R(-Hw, Eave, Front));
+            Face(m, RedDark, new Vector3(0, 1, -0.74f), R(-Hw, Ridge, Rz), R(Hw, Ridge, Rz), R(Hw, Eave + 10, Back), R(-Hw, Eave + 10, Back));
+            Face(m, RedDark, Z, R(-Hw, Eave, Front), R(Hw, Eave, Front), R(Hw, Eave - T, Front), R(-Hw, Eave - T, Front));
+            Face(m, new Finish(4 * 16 + 2, 0.8f), X, R(Hw, Ridge, Rz), R(Hw, Eave, Front), R(Hw, Eave - T, Front), R(Hw, Ridge - T, Rz));
+            Face(m, new Finish(4 * 16 + 2, 0.8f), X, R(Hw, Ridge, Rz), R(Hw, Ridge - T, Rz), R(Hw, Eave + 10 - T, Back), R(Hw, Eave + 10, Back));
+            Pipe(m, 17, RedDark, 5, 0, 6, R(-Hw - 10, Ridge + 4, Rz), R(Hw + 10, Ridge + 4, Rz));
+        }
+        Text(m, "ANT BYRE", new Vector3(-TextWidth("ANT BYRE", 26) / 2, 1630, 79), X, -Y, 26, Z, 4 * 16 + 3, 0.6f);
+        Text(m, "DIP BOOTS", new Vector3(-TextWidth("DIP BOOTS", 18) / 2, 1440, 79), X, -Y, 18, Z, 1 * 16 + 1, 0.4f);
+        Text(m, "SHUT GATES", new Vector3(-TextWidth("SHUT GATES", 18) / 2, 1290, 79), X, -Y, 18, Z, 1 * 16 + 1, 0.4f);
+        // the caged lamp on the ridge
+        Hard(m, new Vector3(0, 1960, 10), new Vector3(140, 50, 100), 6, SteelDark);
+        GlowOrb(m, new Vector3(0, 2050, 10), 50, Glow, GlowWarm);
         foreach (var a in new[] { 0f, 1.57f, 3.14f, 4.71f })
-            Pipe(m, 6, SteelDark, 4, 0, -1, new Vector3(MathF.Cos(a) * 64, 1870, 40 + MathF.Sin(a) * 64), new Vector3(MathF.Cos(a) * 64, 2000, 40 + MathF.Sin(a) * 64));
-        // the boot dip before it
+            Pipe(m, 6, SteelDark, 4, 0, -1, new Vector3(MathF.Cos(a) * 64, 1990, 10 + MathF.Sin(a) * 64), new Vector3(MathF.Cos(a) * 64, 2120, 10 + MathF.Sin(a) * 64));
+        // the boot dip before it: a rubber tray, hollow, its rim and its walls down to the disinfectant; the scrubbing brush beside it,
+        // its bristles and its handle
         var d = new Vector3(-200, 0, 520);
-        HardOn(m, d, new Vector3(720, 90, 480), 20, Rubber);
-        Face(m, Disinfect, Y, d + new Vector3(-320, 80, -200), d + new Vector3(320, 80, -200), d + new Vector3(320, 80, 200), d + new Vector3(-320, 80, 200));
+        Basin(m, d + new Vector3(-360, 0, -240), d + new Vector3(360, 96, 240), 44, 46, 14, Rubber, new Finish(3 * 16 + 0, 0.8f), Disinfect, RubberLight);
         Hard(m, d + new Vector3(500, 60, 0), new Vector3(220, 120, 140), 12, GreenPaint);
-        Hard(m, d + new Vector3(500, 135, 0), new Vector3(180, 30, 100), 4, Ink);
+        for (var k = 0; k < 3; k++)
+            HotelKit.HardBox(m, d + new Vector3(430 + k * 70, 138, 0), new Vector3(44, 40, 104), Ink);
+        Pipe(m, 13, Timber, 5, 30, 6, d + new Vector3(500, 120, -50), d + new Vector3(500, 200, -110), d + new Vector3(500, 560, -150));
         return Done(m, header, name);
     }
 

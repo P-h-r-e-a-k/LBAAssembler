@@ -43,7 +43,7 @@ internal static partial class FarmProps
     private static Body BuildCropEbbTable(byte[] header)
     {
         const string name = "the ebb-and-flow table";
-        var m = new CarMesh(name, new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float X = CropEbbHalfX - 20, Z = CropEbbHalfZ - 20, top = 780;
         foreach (var (x, z) in new[] { (X - 30, Z - 30), (X - 30, -Z + 30), (-X + 30, Z - 30) })
             CropSlab(m, new Vector3(x, (top - 60) / 2, z), new Vector3(60, top - 60, 60), CropSteel);
@@ -96,7 +96,7 @@ internal static partial class FarmProps
     private static Body BuildCropSeedCart(byte[] header)
     {
         const string name = "the propagation cart";
-        var m = new CarMesh(name, new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float X = CropCartHalfX - 20, Z = CropCartHalfZ - 60;
         float[] shelves = { 260, 700, 1140 };
         foreach (var (x, z) in new[] { (X - 20, Z - 20), (X - 20, -Z + 20), (-X + 20, Z - 20) })
@@ -116,8 +116,10 @@ internal static partial class FarmProps
                 var zc = (t == 0 ? -1 : 1) * (Z / 2);
                 CropSlab(m, new Vector3(0, y + 25, zc), new Vector3(2 * X - 60, 50, Z - 40), CropBlack);
                 float x0 = -X + 45, x1 = X - 45, z0 = zc - Z / 2 + 35, z1 = zc + Z / 2 - 35;
-                HotelKit.Tiles(m, CropGreen, CropY, new(x0, y + 52, z0), new(x1, y + 52, z0), new(x1, y + 58, z1), new(x0, y + 58, z1), 3, 3,
-                    (i, j) => (CropRand(910 + s * 2 + t, i * 3 + j) * 5) switch { < 1 => 1 * 16 + 3, < 3 => 8 * 16 + 5, < 4.2f => 8 * 16 + 6, _ => 13 * 16 + 6 });
+                // (the seedlings a lumpy carpet, its points shared: each cell's tuft its own slope and shade, bare compost between)
+                var (ss, tt) = (s, t);
+                CropCanopy(m, x0, x1, z0, z1, y + 46, 4, 4, (x, z) => 8 + 36 * CropRand(910 + ss * 7 + (int)x, tt * 3 + (int)z),
+                    (i, j) => (CropRand(910 + ss * 2 + tt, i * 3 + j) * 5) switch { < 1 => 1 * 16 + 3, < 3 => 8 * 16 + 4, < 4.2f => 8 * 16 + 5, _ => 13 * 16 + 5 });
                 // a few seedlings standing taller: two seed leaves each
                 for (var k = 0; k < 4; k++)
                 {
@@ -163,7 +165,7 @@ internal static partial class FarmProps
     private static Body BuildCropPottingBench(byte[] header)
     {
         const string name = "the potting bench";
-        var m = new CarMesh(name, new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float X = CropBenchHalfX - 30, top = 850, z0 = -CropBenchHalfZ + 40, z1 = 500;
         float mz = (z0 + z1) / 2, len = z1 - z0;
         // the bench
@@ -172,7 +174,18 @@ internal static partial class FarmProps
         foreach (var (x, z) in new[] { (X - 40, z1 - 40), (X - 40, z0 + 40), (-X + 40, z1 - 40) })
             CropSlab(m, new Vector3(x, (top - 50) / 2, z), new Vector3(70, top - 50, 70), CropCedar);
         CropSlab(m, new Vector3(0, 220, mz), new Vector3(2 * X - 60, 30, len - 60), CropPlank);
-        CropSlab(m, new Vector3(-X + 15, top + 320, mz), new Vector3(30, 640, len), CropCedar, null, CropPlank);
+        // (the back board: four boards between two stiles under a capping rail, each board's top edge a bevel that catches the light)
+        for (var k = 0; k < 4; k++)
+        {
+            float by0 = top + k * 150, by1 = by0 + 140;
+            CropFace(m, k % 2 == 0 ? CropCedar : new Finish(5 * 16 + 3, 0.65f), CropX, new(-X + 30, by0, z0 + 50), new(-X + 30, by1 - 12, z0 + 50), new(-X + 30, by1 - 12, z1 - 50), new(-X + 30, by0, z1 - 50));
+            CropFace(m, CropPlank, new(1, 1, 0), new(-X + 30, by1 - 12, z0 + 50), new(-X + 18, by1, z0 + 50), new(-X + 18, by1, z1 - 50), new(-X + 30, by1 - 12, z1 - 50));
+        }
+        foreach (var z in new[] { z0 + 25, z1 - 25 }) CropSlab(m, new Vector3(-X + 22, top + 310, z), new Vector3(60, 620, 50), CropCedar, null, CropPlank);
+        CropSlab(m, new Vector3(-X + 30, top + 640, mz), new Vector3(90, 40, len + 20), CropPlank, null, CropPlank, CropCedar);
+        // (the shelf's brackets)
+        foreach (var z in new[] { z0 + 120, mz, z1 - 120 })
+            CropFace(m, CropTimberDark, CropZ, new(-X + 30, top + 300, z), new(-X + 190, top + 438, z), new(-X + 30, top + 438, z));
         CropSlab(m, new Vector3(-X + 110, top + 450, mz), new Vector3(190, 25, len - 40), CropPlank, CropCedar);
         CropMark(m, "bench");
         // on the shelf: a row of small pots
@@ -240,7 +253,7 @@ internal static partial class FarmProps
     private static Body BuildCropHarvestCart(byte[] header)
     {
         const string name = "the harvest cart";
-        var m = new CarMesh(name, new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float X = CropHarvestHalfX - 60, deck = 330, cz0 = -CropHarvestHalfZ + 120, cz1 = 420;
         float cm = (cz0 + cz1) / 2;
         CropBlock(m, new Vector3(0, deck - 25, cm), new Vector3(2 * X, 50, cz1 - cz0), 12, CropSteel, CropSteelDark);
@@ -255,14 +268,9 @@ internal static partial class FarmProps
         void Crate(Vector3 c, Finish shell, Func<int, int, int> produce, float bumps, Action<Vector3>? extra = null)
         {
             const float hx = 170, hy = 130, hz = 270;
-            CropFace(m, shell, CropX, c + new Vector3(hx, -hy, -hz), c + new Vector3(hx, hy, -hz), c + new Vector3(hx, hy, hz), c + new Vector3(hx, -hy, hz));
-            CropFace(m, shell, CropZ, c + new Vector3(-hx, -hy, hz), c + new Vector3(hx, -hy, hz), c + new Vector3(hx, hy, hz), c + new Vector3(-hx, hy, hz));
-            CropGlow(m, CropBlack.Colour, CropX, c + new Vector3(hx + 1, hy - 60, -70), c + new Vector3(hx + 1, hy - 25, -70), c + new Vector3(hx + 1, hy - 25, 70), c + new Vector3(hx + 1, hy - 60, 70));
-            CropGlow(m, CropBlack.Colour, CropZ, c + new Vector3(-50, hy - 60, hz + 1), c + new Vector3(50, hy - 60, hz + 1), c + new Vector3(50, hy - 25, hz + 1), c + new Vector3(-50, hy - 25, hz + 1));
-            CropFace(m, shell, CropY, c + new Vector3(hx - 20, hy, -hz), c + new Vector3(hx, hy, -hz), c + new Vector3(hx, hy, hz), c + new Vector3(hx - 20, hy, hz));
-            CropFace(m, shell, CropY, c + new Vector3(-hx, hy, hz - 20), c + new Vector3(hx, hy, hz - 20), c + new Vector3(hx, hy, hz), c + new Vector3(-hx, hy, hz));
+            CropCrate(m, c, hx, hy, hz, shell);
             var seed = (int)(c.X + c.Z * 3);
-            CropCanopy(m, c.X - hx + 15, c.X + hx - 20, c.Z - hz + 15, c.Z + hz - 20, c.Y + hy - 40, 3, 4, (x, z) => bumps * (0.5f + 0.5f * MathF.Sin(x / 47f + seed) * MathF.Cos(z / 53f)), produce, 0.8f);
+            CropCanopy(m, c.X - hx + 22, c.X + hx - 22, c.Z - hz + 22, c.Z + hz - 22, c.Y + hy - 50, 3, 4, (x, z) => bumps * (0.5f + 0.5f * MathF.Sin(x / 47f + seed) * MathF.Cos(z / 53f)), produce, 0.8f);
             extra?.Invoke(c + CropY * (hy + 30));
         }
         float y1 = deck + 130, y2 = deck + 390;
@@ -301,8 +309,7 @@ internal static partial class FarmProps
         CropGlow(m, CropScreen, CropZ, sc + new Vector3(-330, 1040, -144), sc + new Vector3(-150, 1040, -144), sc + new Vector3(-150, 1110, -144), sc + new Vector3(-330, 1110, -144));
         for (var d = 0; d < 3; d++) CropGlow(m, CropLampGreen, CropZ, sc + new Vector3(-315 + d * 50, 1052, -143), sc + new Vector3(-285 + d * 50, 1052, -143), sc + new Vector3(-285 + d * 50, 1098, -143), sc + new Vector3(-315 + d * 50, 1098, -143));
         var weighed = sc + new Vector3(30, 90 + 130, 20);
-        CropFace(m, CropCrateBlue, CropX, weighed + new Vector3(170, -130, -270), weighed + new Vector3(170, 130, -270), weighed + new Vector3(170, 130, 270), weighed + new Vector3(170, -130, 270));
-        CropFace(m, CropCrateBlue, CropZ, weighed + new Vector3(-170, -130, 270), weighed + new Vector3(170, -130, 270), weighed + new Vector3(170, 130, 270), weighed + new Vector3(-170, 130, 270));
+        CropCrate(m, weighed, 170, 130, 270, CropCrateBlue);
         foreach (var (dx, dz) in new[] { (-70f, -130f), (70f, -20f), (-60f, 120f) }) CropOrb(m, weighed + new Vector3(dx, 70, dz), 110, CropGreenPale, 6, 3, 0.85f);
         // the clipboard on the top crate
         CropFace(m, CropPlank, CropY, new Vector3(-100, y2 + 160, cm + 120), new Vector3(120, y2 + 160, cm + 120), new Vector3(120, y2 + 160, cm + 260), new Vector3(-100, y2 + 160, cm + 260));
@@ -317,7 +324,7 @@ internal static partial class FarmProps
     private static Body BuildCropWorkCorner(byte[] header)
     {
         const string name = "the corner of tools";
-        var m = new CarMesh(name, new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the step ladder, facing south: front rails up to the platform, back rails behind
         var lz = -CropCornerHalfZ + 420;
         const float lh = 1450;
@@ -383,11 +390,8 @@ internal static partial class FarmProps
         {
             var c = new Vector3(300, 130 + k * 255, 80);
             var f = k == 1 ? CropCrateBlue : CropCrateGreen;
-            CropSlab(m, c, new Vector3(340, 250, 520), f, f, f);
-            CropGlow(m, CropBlack.Colour, CropX, c + new Vector3(171, 50, -70), c + new Vector3(171, 85, -70), c + new Vector3(171, 85, 70), c + new Vector3(171, 50, 70));
-            CropGlow(m, CropBlack.Colour, CropZ, c + new Vector3(-50, 50, 261), c + new Vector3(50, 50, 261), c + new Vector3(50, 85, 261), c + new Vector3(-50, 85, 261));
+            CropCrate(m, c, 170, 125, 260, f, open: k == 2);
         }
-        CropGlow(m, CropCharcoal.Colour, CropY, new(150, 766, -165), new(450, 766, -165), new(450, 766, 325), new(150, 766, 325));
         var sprayer = new Vector3(170, 0, 430);
         CropTurned(m, sprayer, new[] { (130f, 0f), (140f, 30f), (140f, 460f), (110f, 520f), (50f, 540f), (50f, 580f), (0f, 580f) }, 8, k => k >= 4 ? CropBlack : CropPvc);
         CropTube(m, new[] { sprayer + new Vector3(80, 120, 100), sprayer + new Vector3(160, 260, 170), sprayer + new Vector3(180, 640, 120) }, 10, 10, CropRubber, 3);

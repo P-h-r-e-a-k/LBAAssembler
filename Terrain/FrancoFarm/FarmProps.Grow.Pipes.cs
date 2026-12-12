@@ -10,9 +10,13 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // to its north end (an elbow, a ball valve, a gauge, the drip header into the soil); in the second length the branch north over the
 // aisle to the raft tank (its drop is the rafts' own: FarmProps.Grow.Water.cs). Flow arrows painted on the supply. Each length's origin
 // its west end on the floor at the main's line (FarmRoom.GrowMainZ), placed at beta 0; its box overhead only (people walk under).
+// What comes down from it to the floor is a body of its own, boxed where it stands (118 a post, 119 a drop): one box over the run, overhead,
+// put the whole length after Twinsen when he stood under or beside it, and a post or a drop behind him was drawn over him (the user,
+// 2026-12-11: "Some of the object draw order in the Farm is wrong causing Twinsen to appear behind objects instead of in front of them";
+// zvcheck --routes' draw order: 1,167 of the places he stands on the grow floor).
 internal static partial class FarmProps
 {
-    public const int GrowMainWest = 114, GrowMainBeds = 115, GrowMainMiddle = 116, GrowMainEast = 117;
+    public const int GrowMainWest = 114, GrowMainBeds = 115, GrowMainMiddle = 116, GrowMainEast = 117, GrowMainPost = 118, GrowMainDrop = 119;
 
     // the lengths: their west and east ends (x, units), the posts' x, the drops' x (to the tall beds), a branch north to the rafts (x, or 0)
     public static readonly (float X0, float X1, float[] Posts, float[] Drops, float Branch)[] GrowMainRuns =
@@ -24,7 +28,10 @@ internal static partial class FarmProps
     };
 
     // the rack's lines (over the floor; z from the main's line): the supply, the return, the tray; the posts' line south of them
-    private const float GrowSupplyY = 2280, GrowReturnY = 2280, GrowTrayY = 2520, GrowSupplyDz = -110, GrowReturnDz = 110, GrowPostDz = 300;
+    private const float GrowSupplyY = 2280, GrowReturnY = 2280, GrowTrayY = 2520, GrowSupplyDz = -110, GrowReturnDz = 110;
+    public const int GrowPostDz = 300;
+    // (a drop: where it leaves the run's elbow (y, z from the main's line), down to its header in the bed's north end)
+    private const float GrowDropTopY = 2020, GrowDropDz = GrowPostDz - 120;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> GrowPipeBodies => new (int, string, Func<byte[], Body>)[]
     {
@@ -32,10 +39,16 @@ internal static partial class FarmProps
         (GrowMainBeds, "the grow floor's main, its second length: drops to two tall beds, the branch to the raft tank", h => BuildGrowMain(h, 1)),
         (GrowMainMiddle, "the grow floor's main, its third length: drops to two tall beds, over the stairs' aisle", h => BuildGrowMain(h, 2)),
         (GrowMainEast, "the grow floor's main, its east length: drops to the last two tall beds, its end cap and air valve", h => BuildGrowMain(h, 3)),
+        (GrowMainPost, "a post of the grow floor's main: its base plate and its column up to the cable tray", BuildGrowMainPost),
+        (GrowMainDrop, "a drop off the grow floor's main into a tall bed: the pipe, its valve, gauge and label", BuildGrowMainDrop),
     };
 
     private static short[]? GrowPipeBox(int generic)
     {
+        // (a post: its column, as the stop at the west length's posts was; a drop: from its header in the bed to the elbow, its valve and
+        // gauge east of its line)
+        if (generic == GrowMainPost) return new short[] { -55, 0, -55, 55, 2700, 55 };
+        if (generic == GrowMainDrop) return new short[] { -30, 290, (short)(GrowDropDz - 30), 90, 2050, 500 };
         if (generic < GrowMainWest || generic > GrowMainEast) return null;
         var r = GrowMainRuns[generic - GrowMainWest];
         var north = r.Branch > 0 ? GrowMainZ - (RaftTankSouth - 60) : 250;
@@ -52,11 +65,10 @@ internal static partial class FarmProps
         float L = X1 - X0;
         float X(float x) => x - X0;
         // the posts: a square post at the aisle's edge, a base plate, the crosshead cantilevered north under the lines, a knee brace
+        // (the post itself, from the floor: GrowMainPost)
         foreach (var px in posts)
         {
             var x = X(px);
-            GrowBoxOn(m, new Vector3(x, 0, GrowPostDz), new Vector3(220, 24, 220), 0, GrowSteelDark);
-            GrowPost(m, new Vector3(x, 0, GrowPostDz), GrowTrayY + 40, 100, GrowYellow);
             GrowAlongZ(m, GrowSupplyDz - 160, GrowPostDz + 60, GrowSupplyY - 100, x, 80, 90, GrowYellow);
             GrowBeam(m, new Vector3(x, GrowSupplyY - 600, GrowPostDz - 40), new Vector3(x, GrowSupplyY - 140, GrowSupplyDz - 60), CropX, 50, 50, 0, GrowYellow);
             GrowAlongZ(m, GrowSupplyDz - 160, GrowPostDz + 60, GrowTrayY - 60, x, 60, 60, GrowYellow);
@@ -80,17 +92,11 @@ internal static partial class FarmProps
                 CropTube(m, new Vector3(0, GrowTrayY + 30, z0 + dz), new Vector3(L, GrowTrayY + 30, z0 + dz), 22, 22, f, 4);
         }
         CropMark(m, "lines");
-        // the drops to the tall beds: off the supply's south side, an elbow down, a valve, a gauge, the header into the bed's north end
+        // the drops to the tall beds: off the supply's south side, an elbow down (the rest of the drop from there: GrowMainDrop)
         foreach (var dx in drops)
         {
             var x = X(dx);
-            var bedNorth = 12288 - GrowMainZ + 90;
-            var path = new[] { new Vector3(x, GrowSupplyY, GrowSupplyDz), new Vector3(x, GrowSupplyY - 160, GrowSupplyDz + 40), new Vector3(x, GrowSupplyY - 260, GrowPostDz - 120),
-                new Vector3(x, 700, GrowPostDz - 120), new Vector3(x, 450, bedNorth), new Vector3(x, 290, bedNorth) };
-            GrowPipe(m, path, 30, GrowBlue, 6);
-            GrowValve(m, new Vector3(x, 1350, GrowPostDz - 120), CropY, CropZ, 26, GrowRed);
-            GrowGauge(m, new Vector3(x + 40, 1050, GrowPostDz - 90), Vector3.Normalize(new Vector3(0.6f, 0.2f, 1)), 42);
-            GrowLit(m, 3 * 16 + 12, new Vector3(x + 33, 1700, GrowPostDz - 120), CropX, CropZ, 90, 120);
+            GrowPipe(m, new[] { new Vector3(x, GrowSupplyY, GrowSupplyDz), new Vector3(x, GrowSupplyY - 160, GrowSupplyDz + 40), new Vector3(x, GrowDropTopY, GrowDropDz) }, 30, GrowBlue, 6);
         }
         CropMark(m, "drops");
         // the branch north to the raft tank: up off the supply's top, north over the aisle, its drop (the rafts' own pipe takes it on)
@@ -115,6 +121,31 @@ internal static partial class FarmProps
             GrowLathe(m, new Vector3(L, GrowReturnY, GrowReturnDz), CropX, new[] { (65f, 0f), (65f, 40f), (45f, 70f), (0f, 80f) }, 6, GrowGrey);
         }
         CropMark(m, "ends");
+        return GrowDone(m, header, name);
+    }
+
+    // A post of the main (its origin its foot, placed at the post's x, GrowPostDz south of the main's line): a base plate, the square column
+    // up to the cable tray (the crosshead, its brace and the tray's arm are the run's, overhead).
+    private static Body BuildGrowMainPost(byte[] header)
+    {
+        const string name = "the main's post";
+        var m = GrowMesh(name);
+        GrowBoxOn(m, Vector3.Zero, new Vector3(220, 24, 220), 0, GrowSteelDark);
+        GrowPost(m, Vector3.Zero, GrowTrayY + 40, 100, GrowYellow);
+        return GrowDone(m, header, name);
+    }
+
+    // A drop into a tall bed (its origin on the floor at the drop's x, on the main's line): from the run's elbow down the post line, a ball
+    // valve, a gauge, its label lit, then forward into the header in the bed's north end.
+    private static Body BuildGrowMainDrop(byte[] header)
+    {
+        const string name = "a drop off the main";
+        var m = GrowMesh(name);
+        var bedNorth = 12288 - GrowMainZ + 90;
+        GrowPipe(m, new[] { new Vector3(0, GrowDropTopY, GrowDropDz), new Vector3(0, 700, GrowDropDz), new Vector3(0, 450, bedNorth), new Vector3(0, 290, bedNorth) }, 30, GrowBlue, 6);
+        GrowValve(m, new Vector3(0, 1350, GrowDropDz), CropY, CropZ, 26, GrowRed);
+        GrowGauge(m, new Vector3(40, 1050, GrowPostDz - 90), Vector3.Normalize(new Vector3(0.6f, 0.2f, 1)), 42);
+        GrowLit(m, 3 * 16 + 12, new Vector3(33, 1700, GrowDropDz), CropX, CropZ, 90, 120);
         return GrowDone(m, header, name);
     }
 }

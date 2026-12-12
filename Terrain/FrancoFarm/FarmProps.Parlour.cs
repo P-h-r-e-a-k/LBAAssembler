@@ -378,16 +378,37 @@ internal static class ParlourModels
         var first = (int)MathF.Round((X0 - WallWest) / TileWidth);
         HotelKit.Tiles(m, Tile, Z, W(X0, 0, WallZ), W(X1, 0, WallZ), W(X1, Top, WallZ), W(X0, Top, WallZ), columns, 6,
             (i, j) => j == 0 ? 3 * 16 + 3 : j == 2 ? 12 * 16 + 4 : ((i + first + j) % 2 == 0 ? 3 * 16 + 6 : 3 * 16 + 5));
-        Bar(m, W(X0, Top + 20, WallZ + 30), W(X1, Top + 20, WallZ + 30), Z, 60, 50, 14, Steel);
-        Bar(m, W(X0, 40, WallZ + 24), W(X1, 40, WallZ + 24), Z, 48, 80, 0, SteelDark);
+        // The wall's own depth (the user, 2026-12-11: "A lot of the farm models look flat and need revisiting" -- it was one sheet of
+        // checks): tiled piers stand out of it on plinths, the blue band carried round them, each with a steel cap; a bullnose course over
+        // and under the band; a cove of tiles leaning out under a chamfered steel coping; a chamfered kerb along its foot. All of it
+        // within the 120 the wall's pipes stand off it.
+        var blue = new Finish(12 * 16 + 4, 1f);
+        var plinth = new Finish(3 * 16 + 3, 1f);
+        var tileW = (X1 - X0) / columns;
+        foreach (var px in east ? new[] { X0 + 80, X0 + 4 * tileW, X0 + 9 * tileW, X1 - 80 } : new[] { X0 + 3 * tileW, X0 + 6 * tileW })
+        {
+            Bar(m, W(px, 0, WallZ + 52), W(px, 450, WallZ + 52), X, 230, 104, 26, plinth);
+            Bar(m, W(px, 450, WallZ + 44), W(px, 900, WallZ + 44), X, 184, 88, 30, Tile);
+            Bar(m, W(px, 900, WallZ + 44), W(px, 1350, WallZ + 44), X, 184, 88, 30, blue);
+            Bar(m, W(px, 1350, WallZ + 44), W(px, Top - 150, WallZ + 44), X, 184, 88, 30, Tile);
+            HotelKit.BevelBox(m, W(px, Top - 105, WallZ + 46), new Vector3(220, 90, 104), 20, Steel, SteelBright);
+        }
+        Bar(m, W(X0, 1350, WallZ + 22), W(X1, 1350, WallZ + 22), Z, 44, 56, 16, Tile);
+        Bar(m, W(X0, 900, WallZ + 18), W(X1, 900, WallZ + 18), Z, 36, 44, 12, Tile);
+        Face(m, Tile, new Vector3(0, -1, 1), W(X0, Top - 110, WallZ + 2), W(X1, Top - 110, WallZ + 2), W(X1, Top - 10, WallZ + 84), W(X0, Top - 10, WallZ + 84));
+        Bar(m, W(X0, Top + 20, WallZ + 48), W(X1, Top + 20, WallZ + 48), Z, 104, 60, 18, Steel);
+        Bar(m, W(X0, 50, WallZ + 40), W(X1, 50, WallZ + 40), Z, 80, 100, 30, SteelDark);
         if (east) { DairyEast(m, W, WallZ); return Done(m, header, name); }
 
-        // the low tiled wall at the dairy's west end (between it and the muck yard): a wall a tile thick, capped
+        // the low tiled wall at the dairy's west end (between it and the muck yard): a wall a tile thick, a kerb along its foot, a
+        // chamfered steel capping, a capped pier at its end
         const float EndX = 13380;
         HotelKit.Tiles(m, Tile, X, W(EndX + 60, 0, WallZ), W(EndX + 60, 0, DairyZ + 2700), W(EndX + 60, 900, DairyZ + 2700), W(EndX + 60, 900, WallZ), 7, 2,
             (i, j) => j == 0 ? 3 * 16 + 3 : (i + j) % 2 == 0 ? 3 * 16 + 6 : 3 * 16 + 5);
-        Bar(m, W(EndX, 940, WallZ), W(EndX, 940, DairyZ + 2700), X, 140, 80, 0, Steel);
-        Face(m, Tile, Z, W(EndX - 60, 0, DairyZ + 2700), W(EndX + 60, 0, DairyZ + 2700), W(EndX + 60, 900, DairyZ + 2700), W(EndX - 60, 900, DairyZ + 2700));
+        Bar(m, W(EndX + 76, 40, WallZ + 90), W(EndX + 76, 40, DairyZ + 2610), X, 40, 80, 22, SteelDark);
+        Bar(m, W(EndX + 4, 936, WallZ), W(EndX + 4, 936, DairyZ + 2620), X, 152, 72, 20, Steel);
+        HotelKit.BevelBox(m, W(EndX + 4, 480, DairyZ + 2700 - 80), new Vector3(152, 960, 160), 22, Tile);
+        HotelKit.BevelBox(m, W(EndX + 4, 985, DairyZ + 2700 - 80), new Vector3(176, 50, 184), 14, Steel, SteelBright);
 
         // the hose reel: a bracket, the drum's flanges, the green hose wound on it and hanging down to its nozzle on the floor
         var reel = W(13780, 1500, WallZ);
@@ -402,10 +423,13 @@ internal static class ParlourModels
         foreach (var (t0, t1) in new[] { (14080f, 14760f), (14820f, 15500f) })
         {
             const float TTop = 900, TBottom = 420, TFront = DairyZ + 640;
-            Hard(m, W((t0 + t1) / 2, (TTop + TBottom) / 2, (WallZ + TFront) / 2), new Vector3(t1 - t0, TTop - TBottom, TFront - WallZ), 18, Steel);
-            Face(m, SteelDark, Y, W(t0 + 40, TTop + 1, WallZ + 30), W(t1 - 40, TTop + 1, WallZ + 30), W(t1 - 40, TTop + 1, TFront - 40), W(t0 + 40, TTop + 1, TFront - 40));
-            Face(m, Water, Y, W(t0 + 50, TTop + 3, WallZ + 40), W(t1 - 50, TTop + 3, WallZ + 40), W(t1 - 50, TTop + 3, TFront - 50), W(t0 + 50, TTop + 3, TFront - 50));
-            Lit(m, Glint, Y, W(t0 + 160, TTop + 5, WallZ + 250), W(t0 + 420, TTop + 5, WallZ + 200), W(t0 + 440, TTop + 5, WallZ + 240), W(t0 + 180, TTop + 5, WallZ + 290));
+            // (a sink is hollow: its rolled rim, its walls down inside to the water; a splashback up the wall behind it, a pressed rib
+            // round its apron)
+            Basin(m, W(t0, TBottom, WallZ + 40), W(t1, TTop, TFront), 46, 150, 16, Steel, SteelDark, Water, SteelBright);
+            Hard(m, W((t0 + t1) / 2, TTop + 90, WallZ + 24), new Vector3(t1 - t0, 180, 40), 12, Steel, SteelBright);
+            Bar(m, W(t0 + 30, TTop - 190, TFront + 6), W(t1 - 30, TTop - 190, TFront + 6), Z, 24, 50, 10, SteelBright);
+            Bar(m, W(t1 + 6, TTop - 190, WallZ + 70), W(t1 + 6, TTop - 190, TFront - 30), X, 24, 50, 10, SteelBright);
+            Lit(m, Glint, Y, W(t0 + 160, TTop - 148, WallZ + 290), W(t0 + 420, TTop - 148, WallZ + 240), W(t0 + 440, TTop - 148, WallZ + 280), W(t0 + 180, TTop - 148, WallZ + 330));
             foreach (var lx in new[] { t0 + 60, t1 - 60 })
                 Pipe(m, 26, Steel, 6, 0, 0, W(lx, 0, TFront - 60), W(lx, TBottom, TFront - 60));
             var tx = (t0 + t1) / 2;
@@ -593,10 +617,27 @@ internal static class ParlourModels
         foreach (var s in new[] { -1f, 1f })
             Upright(m, new Vector3(s * (W / 2 + 30), 0, Fz), B1 + 60, 70, Timber);
         Bar(m, new Vector3(-W / 2 - 80, B0 - 40, Fz + 50), new Vector3(W / 2 + 80, B0 - 40, Fz + 50), Z, 120, 40, 10, Board);
-        // the frame and the slate
-        Face(m, Slate, Z, new Vector3(-W / 2, B0, Fz), new Vector3(W / 2, B0, Fz), new Vector3(W / 2, B1, Fz), new Vector3(-W / 2, B1, Fz));
-        Bar(m, new Vector3(-W / 2 - 60, B1 + 30, Fz), new Vector3(W / 2 + 60, B1 + 30, Fz), Z, 60, 60, 16, TimberDark);
-        Bar(m, new Vector3(-W / 2 - 60, B0 - 10, Fz), new Vector3(W / 2 + 60, B0 - 10, Fz), Z, 60, 40, 12, TimberDark);
+        // the frame and the slate: the slate set back in it, the frame's rebate sloping in to it all round (its top in shade, its foot
+        // and its west side lit), a cornice over the top rail, the legs on cross feet with a brace up each
+        Face(m, Slate, Z, new Vector3(-W / 2 + 36, B0 + 36, Fz), new Vector3(W / 2 - 36, B0 + 36, Fz), new Vector3(W / 2 - 36, B1 - 36, Fz), new Vector3(-W / 2 + 36, B1 - 36, Fz));
+        {
+            Vector3 O(float sx, float sy) => new(sx * (W / 2), sy > 0 ? B1 : B0, Fz + 34);
+            Vector3 I(float sx, float sy) => new(sx * (W / 2 - 36), sy > 0 ? B1 - 36 : B0 + 36, Fz);
+            Face(m, TimberDark, new Vector3(0, -1, 1), O(-1, 1), O(1, 1), I(1, 1), I(-1, 1));
+            Face(m, Board, new Vector3(0, 1, 1), O(-1, -1), O(1, -1), I(1, -1), I(-1, -1));
+            Face(m, Timber, new Vector3(1, 0, 1), O(-1, -1), O(-1, 1), I(-1, 1), I(-1, -1));
+            Face(m, TimberDark, new Vector3(-1, 0, 1), O(1, -1), O(1, 1), I(1, 1), I(1, -1));
+        }
+        Bar(m, new Vector3(-W / 2 - 60, B1 + 30, Fz), new Vector3(W / 2 + 60, B1 + 30, Fz), Z, 70, 60, 16, TimberDark);
+        Bar(m, new Vector3(-W / 2 - 90, B1 + 74, Fz + 6), new Vector3(W / 2 + 90, B1 + 74, Fz + 6), Z, 110, 30, 10, Board);
+        Bar(m, new Vector3(-W / 2 - 60, B0 - 10, Fz), new Vector3(W / 2 + 60, B0 - 10, Fz), Z, 70, 40, 12, TimberDark);
+        Bar(m, new Vector3(-W / 2 - 80, B0 - 12, Fz + 104), new Vector3(W / 2 + 80, B0 - 12, Fz + 104), Z, 16, 30, 5, TimberDark);
+        foreach (var s in new[] { -1f, 1f })
+        {
+            Bar(m, new Vector3(s * (W / 2 + 30), 28, -110), new Vector3(s * (W / 2 + 30), 28, 120), X, 96, 56, 14, TimberDark);
+            Bar(m, new Vector3(s * (W / 2 + 30), 60, 100), new Vector3(s * (W / 2 + 30), 420, Fz + 30), X, 44, 44, 10, Timber);
+            HotelKit.BevelBox(m, new Vector3(s * (W / 2 + 30), B1 + 84, Fz), new Vector3(96, 48, 96), 18, Timber);
+        }
         // the chalk and the rag on the ledge
         Pipe(m, 12, Sugar, 5, 0, 0, new Vector3(-300, B0 - 8, Fz + 60), new Vector3(-180, B0 - 8, Fz + 80));
         Pipe(m, 12, Yellow, 5, 0, 0, new Vector3(-120, B0 - 8, Fz + 50), new Vector3(-30, B0 - 8, Fz + 64));
@@ -643,9 +684,21 @@ internal static class ParlourModels
         Sign(m, new Vector3(0, 760, 34), Z, 520, 200, Enamel, "STAFF", 24, 4 * 16 + 4, RedDark);
         // the parlour's sign board over the pit, on the two posts: PARLOUR, painted, in a timber frame
         Bar(m, new Vector3(w0 - 40, 2380, 0), new Vector3(e0 + 40, 2380, 0), Z, 60, 80, 16, TimberDark);
-        Hard(m, new Vector3(0, 2140, 30), new Vector3(1500, 360, 40), 14, Board);
-        Hard(m, new Vector3(0, 2140, 14), new Vector3(1600, 440, 24), 12, TimberDark);
-        Text(m, "PARLOUR", new Vector3(-TextWidth("PARLOUR", 34) / 2, 2230, 52), X, -Y, 34, Z, 4 * 16 + 3, 0.6f);
+        // (a board of some thickness set in a moulded frame: four chamfered timbers standing proud of it, brass bolts at their
+        // corners, a weather cap over it, an iron strap to each post)
+        HotelKit.HardBox(m, new Vector3(0, 2140, 26), new Vector3(1500, 360, 44), Board);
+        foreach (var sy in new[] { -1f, 1f })
+            Bar(m, new Vector3(-800, 2140 + sy * 200, 44), new Vector3(800, 2140 + sy * 200, 44), Z, 84, 64, 18, TimberDark);
+        foreach (var sx in new[] { -1f, 1f })
+        {
+            Bar(m, new Vector3(sx * 768, 2140 - 232, 44), new Vector3(sx * 768, 2140 + 232, 44), X, 64, 84, 18, TimberDark);
+            foreach (var sy in new[] { -1f, 1f }) Bolt(m, new Vector3(sx * 768, 2140 + sy * 200, 86), Z, 17, Brass);
+            HotelKit.HardBox(m, new Vector3(sx * 708, 2140, -6), new Vector3(150, 90, 30), SteelDark);
+        }
+        Face(m, RedPaint, new Vector3(0, 1, 0.5f), new Vector3(-850, 2420, -10), new Vector3(850, 2420, -10), new Vector3(850, 2372, 110), new Vector3(-850, 2372, 110));
+        Face(m, RedDark, Z, new Vector3(-850, 2372, 110), new Vector3(850, 2372, 110), new Vector3(850, 2348, 110), new Vector3(-850, 2348, 110));
+        Face(m, RedDark, X, new Vector3(850, 2420, -10), new Vector3(850, 2372, 110), new Vector3(850, 2348, 110), new Vector3(850, 2396, -10));
+        Text(m, "PARLOUR", new Vector3(-TextWidth("PARLOUR", 34) / 2, 2230, 51), X, -Y, 34, Z, 4 * 16 + 3, 0.6f);
         foreach (var px in new[] { -650f, 650f })
             Pipe(m, 8, SteelDark, 4, 0, -1, new Vector3(px, 2320, 30), new Vector3(px, 2380, 0));
         return Done(m, header, name);
@@ -698,12 +751,24 @@ internal static class ParlourModels
         foreach (var (sz, sh) in new[] { (Pz0 + 380f, 384f), (Pz0 + 1080f, 0f) })
             Post(m, W(StepX1 + 40, sh, sz), PitDepth + 900 - sh - (sz - Pz0) * 0.6f + 20, 24, Steel, 6);
         // the yellow lines at the walls' feet, the puddle by the drain
+        // (kerbs, not paint: a chamfered yellow strip along each wall's foot, its slope catching the light)
         foreach (var lx in new[] { PitWest + 40f, PitEast - 70f })
-            Face(m, Yellow, Y, W(lx, 3, Pz0 + 900), W(lx + 30, 3, Pz0 + 900), W(lx + 30, 3, Pz1 - 60), W(lx, 3, Pz1 - 60));
+            Bar(m, W(lx + 15, 13, Pz0 + 900), W(lx + 15, 13, Pz1 - 60), X, 44, 26, 10, Yellow);
+        // the steps' steel string along their open side, under the handrail
+        Bar(m, W(StepX1 + 10, PitDepth - 70, Pz0 + 10), W(StepX1 + 10, 40, Pz0 + 900), X, 22, 150, 6, SteelDark);
         Lit(m, Glint, Y, W(PitMid - 150, 5, 13400), W(PitMid + 210, 5, 13320), W(PitMid + 260, 5, 13600), W(PitMid - 60, 5, 13740));
         // the hose coiled by the pit's south end
         var hc = W(PitWest + 420, 0, Pz1 - 500);
         HotelKit.Lathe(m, hc, Y, X, Z, new[] { (200f, 0f), (240f, 20f), (240f, 48f), (200f, 64f), (170f, 48f), (170f, 20f), (200f, 0f) }, 12, _ => Hose);
+        // (a second turn lying on the first, its end run out along the floor to the brass nozzle)
+        HotelKit.Lathe(m, hc + Y * 50, Y, X, Z, new[] { (190f, 0f), (222f, 18f), (222f, 42f), (190f, 58f), (164f, 42f), (164f, 18f), (190f, 0f) }, 10, _ => new Finish(8 * 16 + 4, 1f), 0.5f);
+        Pipe(m, 22, Hose, 6, 60, -1, hc + new Vector3(210, 24, 60), hc + new Vector3(330, 24, -200), hc + new Vector3(300, 24, -520));
+        HotelKit.Lathe(m, hc + new Vector3(300, 24, -520), -Z, X, Y, new[] { (24f, 0f), (30f, 30f), (30f, 110f), (14f, 170f), (0f, 172f) }, 6, _ => Brass);
+        // the milker's stool by the dip drum: a turned seat on three splayed legs
+        var st = W(PitWest + 250, 0, 13860);
+        HotelKit.Turned(m, st + Y * 300, new[] { (0f, 0f), (116f, 0f), (130f, 16f), (130f, 40f), (112f, 56f), (0f, 60f) }, 8, Board);
+        foreach (var a in new[] { 0.6f, 2.7f, 4.8f })
+            Pipe(m, 15, Timber, 5, 0, 0, st + new Vector3(MathF.Cos(a) * 130, 0, MathF.Sin(a) * 130), st + new Vector3(MathF.Cos(a) * 70, 304, MathF.Sin(a) * 70));
         // the bucket and the dip drum by the pit's west wall; the milker's stool
         var bk = W(PitWest + 230, 0, 12600);
         HotelKit.Lathe(m, bk, Y, X, Z, new[] { (0f, 0f), (120f, 0f), (126f, 30f), (160f, 330f), (168f, 344f), (152f, 344f), (0f, 250f) }, 8, i => i == 6 ? Milk : i >= 4 ? SteelDark : Galv);
@@ -726,11 +791,12 @@ internal static class ParlourModels
         foreach (var rh in new[] { 330f, 660f, 1000f }) Pipe(m, 24, Galv, 8, 0, -1, new Vector3(0, rh, z0 + 30), new Vector3(0, rh, z1 - 30));
         // the trough
         const float Tx0 = 70, Tx1 = 470, Tz = 640, Th = 540;
-        Hard(m, new Vector3((Tx0 + Tx1) / 2, (60 + Th) / 2, 0), new Vector3(Tx1 - Tx0, Th - 60, 2 * Tz), 20, Galv);
-        Face(m, GalvDark, Y, new Vector3(Tx0 + 30, Th + 1, -Tz + 30), new Vector3(Tx1 - 30, Th + 1, -Tz + 30), new Vector3(Tx1 - 30, Th + 1, Tz - 30), new Vector3(Tx0 + 30, Th + 1, Tz - 30));
-        Face(m, Water, Y, new Vector3(Tx0 + 40, Th + 3, -Tz + 40), new Vector3(Tx1 - 40, Th + 3, -Tz + 40), new Vector3(Tx1 - 40, Th + 3, Tz - 40), new Vector3(Tx0 + 40, Th + 3, Tz - 40));
-        Lit(m, Glint, Y, new Vector3(Tx0 + 120, Th + 5, -300), new Vector3(Tx0 + 260, Th + 5, -380), new Vector3(Tx0 + 280, Th + 5, -330), new Vector3(Tx0 + 140, Th + 5, -250));
-        Pipe(m, 18, GalvDark, 6, 30, -1, new Vector3(Tx0 + 15, Th + 10, -Tz + 15), new Vector3(Tx1 - 15, Th + 10, -Tz + 15), new Vector3(Tx1 - 15, Th + 10, Tz - 15), new Vector3(Tx0 + 15, Th + 10, Tz - 15), new Vector3(Tx0 + 15, Th + 10, -Tz + 30));
+        // (hollow: its rim, its walls down inside to the water; pressed ribs up its side and its end)
+        Basin(m, new Vector3(Tx0, 60, -Tz), new Vector3(Tx1, Th, Tz), 38, 90, 16, Galv, GalvDark, Water, Steel);
+        Lit(m, Glint, Y, new Vector3(Tx0 + 120, Th - 88, -200), new Vector3(Tx0 + 260, Th - 88, -280), new Vector3(Tx0 + 280, Th - 88, -230), new Vector3(Tx0 + 140, Th - 88, -150));
+        foreach (var rz in new[] { -430f, -145f, 145f, 430f })
+            Bar(m, new Vector3(Tx1 + 5, 80, rz), new Vector3(Tx1 + 5, Th - 30, rz), Z, 44, 22, 9, Galv);
+        Bar(m, new Vector3((Tx0 + Tx1) / 2, 80, Tz + 5), new Vector3((Tx0 + Tx1) / 2, Th - 30, Tz + 5), X, 44, 22, 9, Galv);
         foreach (var fz in new[] { -Tz + 80, Tz - 80 })
             Hard(m, new Vector3((Tx0 + Tx1) / 2, 30, fz), new Vector3(Tx1 - Tx0 - 40, 60, 80), 10, SteelDark);
         // the float valve's cover at the north end and its pipe from the post

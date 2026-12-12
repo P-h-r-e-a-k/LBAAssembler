@@ -50,14 +50,14 @@ internal static partial class FarmProps
         CropTube(m, new[] { new Vector3(560, 330, 60), new Vector3(720, 470, 100), new Vector3(780, 520, 110) }, 22, 14, new Finish(8 * 16 + 3, 1f), 4);
         CropMark(m, "frame");
         // the bench's tray (galvanised, its lip), the red heat mat showing round the trays
-        GrowBox(m, new Vector3(0, top, 0), new Vector3(2 * X, 60, 2 * Z), 0, GrowGalv);
+        GrowBox(m, new Vector3(0, top, 0), new Vector3(2 * X, 60, 2 * Z), 16, GrowGalv);
         GrowLit(m, 4 * 16 + 9, new Vector3(0, top + 31, 0), CropY, CropX, 2 * X - 80, 2 * Z - 80);
         // the trays: two rows of four, black, their seedlings a lumpy carpet (green, the odd one catching the tubes' light), their labels
         for (var k = 0; k < 8; k++)
         {
             var seed = 1200 + k + (plugs ? 50 : 0);
             float cx = -X + 150 + 250 + (k % 4) * 520, cz = k < 4 ? -200 : 200;
-            GrowBox(m, new Vector3(cx, top + 55, cz), new Vector3(490, 50, 370), 0, GrowBlack);
+            GrowBox(m, new Vector3(cx, top + 55, cz), new Vector3(490, 50, 370), 12, new Finish(3 * 16 + 2, 0.7f), GrowBlack);
             if (plugs)
             {
                 for (var j = 0; j < 4; j++)
@@ -109,15 +109,19 @@ internal static partial class FarmProps
         foreach (var s in new[] { -1f, 1f })
         {
             var zc = s * Z / 2;
-            GrowPanel(m, new Vector3(X, 1100, zc), CropX, CropZ, 2 * Z / 2 - 40, 1700, 20, GrowGrey);
-            GrowLit(m, 13 * 16 + 9, new Vector3(X + 21, 1100, zc), CropX, CropZ, Z - 180, 1500);
+            // (the door a frame of stiles and rails proud of its glass, bevelled out to the case and in to the pane)
+            GrowFrame(m, new Vector3(X, 1100, zc), CropX, CropZ, Z - 40, 1700, 40, 76, GrowGrey, GrowWhite);
+            GrowLit(m, 13 * 16 + 9, new Vector3(X + 13, 1100, zc), CropX, CropZ, Z - 190, 1550);
             for (var k = 0; k < 5; k++)
             {
                 var y = 450 + k * 300;
-                GrowLit(m, 3 * 16 + 2, new Vector3(X + 22, y, zc), CropX, CropZ, Z - 180, 26);
-                GrowLit(m, 8 * 16 + 6 + k % 2, new Vector3(X + 22, y + 60, zc), CropX, CropZ, Z - 260, 70);
+                GrowLit(m, 3 * 16 + 2, new Vector3(X + 14, y, zc), CropX, CropZ, Z - 190, 26);
+                GrowLit(m, 8 * 16 + 6 + k % 2, new Vector3(X + 14, y + 60, zc), CropX, CropZ, Z - 270, 70);
             }
-            GrowBeam(m, new Vector3(X + 40, 900, zc - s * (Z / 2 - 80)), new Vector3(X + 40, 1300, zc - s * (Z / 2 - 80)), CropZ, 30, 30, 0, GrowStainless);
+            // (its handle on two stand-offs)
+            var hz = zc - s * (Z / 2 - 80);
+            GrowBeam(m, new Vector3(X + 74, 900, hz), new Vector3(X + 74, 1300, hz), CropZ, 30, 30, 0, GrowStainless);
+            foreach (var y in new[] { 930f, 1270f }) GrowBeam(m, new Vector3(X + 38, y, hz), new Vector3(X + 62, y, hz), CropZ, 22, 22, 0, GrowStainlessDark);
         }
         // the controller over the doors
         GrowBox(m, new Vector3(X + 30, 2000, 0), new Vector3(60, 90, 2 * Z - 160), 0, GrowGrey);
@@ -127,9 +131,19 @@ internal static partial class FarmProps
         for (var k = 0; k < 3; k++) GrowLit(m, 3 * 16 + 9, new Vector3(X + 62, 2000, 120 + k * 80), CropX, CropZ, 50, 40);
         // the fan on top, the clipboard on the south side
         GrowLathe(m, new Vector3(0, 60 + H, 0), CropY, new[] { (220f, 0f), (220f, 60f), (200f, 70f), (60f, 80f), (0f, 82f) }, 8, GrowGrey);
-        GrowPanel(m, new Vector3(100, 1200, Z), CropZ, CropX, 260, 360, 10, new Finish(1 * 16 + 4, 1f));
-        GrowLit(m, 3 * 16 + 12, new Vector3(100, 1180, Z + 11), CropZ, CropX, 220, 280);
-        for (var k = 0; k < 4; k++) GrowLit(m, 3 * 16 + 6, new Vector3(100, 1260 - k * 50, Z + 12), CropZ, CropX, 170, 10);
+        // (its south side a pressed panel, a louvred vent low in it; the plinth's kick strip dark)
+        GrowFrame(m, new Vector3(0, 1150, Z), CropZ, CropX, 2 * X - 120, 1640, 22, 60, GrowWhite);
+        for (var k = 0; k < 4; k++)
+        {
+            var y = 480 + k * 70;
+            HotelKit.Face(m, GrowGrey, Vector3.Normalize(new Vector3(0, 1, 1)), new(-200, y, Z + 8), new(200, y, Z + 8), new(200, y + 26, Z + 34), new(-200, y + 26, Z + 34));
+            GrowLit(m, 3 * 16 + 1, new Vector3(0, y + 44, Z + 9), CropZ, CropX, 400, 34);
+        }
+        GrowLit(m, 3 * 16 + 2, new Vector3(0, 100, Z + 1), CropZ, CropX, 2 * X - 70, 70);
+        GrowLit(m, 3 * 16 + 2, new Vector3(X + 1, 100, 0), CropX, CropZ, 2 * Z - 70, 70);
+        GrowPanel(m, new Vector3(100, 1200, Z + 8), CropZ, CropX, 260, 360, 10, new Finish(1 * 16 + 4, 1f));
+        GrowLit(m, 3 * 16 + 12, new Vector3(100, 1180, Z + 19), CropZ, CropX, 220, 280);
+        for (var k = 0; k < 4; k++) GrowLit(m, 3 * 16 + 6, new Vector3(100, 1260 - k * 50, Z + 20), CropZ, CropX, 170, 10);
         return GrowDone(m, header, name);
     }
 
@@ -147,7 +161,7 @@ internal static partial class FarmProps
         for (var k = 0; k < 4; k++) GrowBox(m, new Vector3(-100, 250 + k * 22, 20), new Vector3(1200 - k * 30, 20, 700), 0, new Finish(6 * 16 + 2, 1f));
         CropMark(m, "table");
         // the crates and their pick
-        void Crate(Vector3 c, Finish f) { GrowBox(m, c + CropY * 110, new Vector3(520, 220, 360), 0, f); GrowLit(m, 3 * 16 + 1, c + new Vector3(0, 200, 0), CropY, CropX, 440, 280); }
+        void Crate(Vector3 c, Finish f) { CropCrate(m, c + CropY * 110, 260, 110, 180, f); GrowLit(m, 3 * 16 + 1, c + new Vector3(0, 150, 0), CropY, CropX, 470, 310); }
         var c1 = new Vector3(-560, top, -100);
         Crate(c1, new Finish(9 * 16 + 3, 1f));
         for (var k = 0; k < 8; k++) GrowFruit(m, c1 + new Vector3(-170 + (k % 4) * 115, 230 + (k / 4) * 20, -70 + (k / 4) * 130), 62, k % 5 == 0 ? 5 * 16 + 5 : 4 * 16 + 4);
@@ -155,12 +169,14 @@ internal static partial class FarmProps
         Crate(c2, new Finish(4 * 16 + 3, 1f));
         for (var k = 0; k < 3; k++) GrowHead(m, c2 + new Vector3(-150 + k * 150, 200, k % 2 == 0 ? -40 : 60), 120, 1300 + k, GrowGreenBright, GrowLeafLight, 0.7f);
         var c3 = new Vector3(-300, top, 250);
-        GrowBox(m, c3 + CropY * 90, new Vector3(440, 180, 300), 0, new Finish(12 * 16 + 3, 1f));
+        CropCrate(m, c3 + CropY * 90, 220, 90, 150, new Finish(12 * 16 + 3, 1f));
+        GrowLit(m, 3 * 16 + 1, c3 + new Vector3(0, 120, 0), CropY, CropX, 390, 250);
         for (var k = 0; k < 5; k++) GrowLongFruit(m, c3 + new Vector3(-150 + k * 75, 220, (k % 2) * 60 - 30), 55, 1.4f, k % 3 == 0 ? 6 * 16 + 4 : 4 * 16 + 4, k);
         CropMark(m, "crates");
         // the scale, its readout; the roll of bags; the open box
-        GrowBox(m, new Vector3(500, top + 40, -150), new Vector3(360, 80, 320), 0, GrowStainless);
-        GrowBox(m, new Vector3(500, top + 130, 40), new Vector3(200, 100, 50), 0, GrowGrey);
+        GrowBox(m, new Vector3(500, top + 40, -150), new Vector3(360, 80, 320), 14, GrowStainlessDark);
+        GrowBox(m, new Vector3(500, top + 90, -150), new Vector3(310, 20, 270), 0, GrowStainless);
+        GrowBox(m, new Vector3(500, top + 130, 40), new Vector3(200, 100, 50), 10, GrowGrey);
         GrowLit(m, GrowGlowGreen - 1, new Vector3(500, top + 135, 66), CropZ, CropX, 140, 40);
         GrowCylinder(m, new Vector3(250, top + 90, 270), new Vector3(560, top + 90, 270), 85, new Finish(3 * 16 + 6, 0.9f), 8);
         {
@@ -175,6 +191,13 @@ internal static partial class FarmProps
         for (var k = 0; k < 3; k++)
             GrowBox(m, new Vector3(1100 + (k % 2) * 30, 150 + k * 300, -100 + k * 20), new Vector3(400 - k * 20, 300, 360), 10, new Finish(6 * 16 + 3, 0.95f));
         GrowLit(m, 3 * 16 + 12, new Vector3(1100, 160, 81), CropZ, CropX, 160, 80);
+        // (each box's tape along its top's seam and down its south face)
+        for (var k = 0; k < 3; k++)
+        {
+            var bc = new Vector3(1100 + (k % 2) * 30, 150 + k * 300, -100 + k * 20);
+            GrowLit(m, 6 * 16 + 7, bc + new Vector3(0, 0, 181), CropZ, CropX, 44, 150 - 20 + 150);
+            if (k == 2) GrowLit(m, 6 * 16 + 7, bc + new Vector3(0, 151, 0), CropY, CropX, 44, 300);
+        }
         return GrowDone(m, header, name);
     }
 
@@ -186,7 +209,17 @@ internal static partial class FarmProps
         var m = GrowMesh(name);
         foreach (var (cx, letter) in new[] { (-560f, 'A'), (560f, 'B') })
         {
-            GrowBox(m, new Vector3(cx, 70, 0), new Vector3(1000, 140, 1200), 0, new Finish(3 * 16 + 2, 1f));
+            // (a pallet, not a slab: its deck on nine blocks over three skids, daylight between them; the cage's steel base frame on it)
+            var pallet = new Finish(3 * 16 + 2, 1f);
+            GrowBox(m, new Vector3(cx, 122, 0), new Vector3(1000, 36, 1200), 10, pallet, new Finish(3 * 16 + 3, 1f));
+            foreach (var bx in new[] { -430f, 0f, 430f })
+            {
+                GrowBox(m, new Vector3(cx + bx, 12, 0), new Vector3(140, 24, 1200), 0, pallet);
+                foreach (var bz in new[] { -530f, 0f, 530f })
+                    if (bx > 0 || bz > 0) GrowBox(m, new Vector3(cx + bx, 64, bz), new Vector3(140, 80, 140), 0, new Finish(3 * 16 + 1, 1f));
+            }
+            GrowBeam(m, new Vector3(cx - 490, 160, 586), new Vector3(cx + 490, 160, 586), CropZ, 36, 44, 10, GrowGalv);
+            GrowBeam(m, new Vector3(cx + 486, 160, -586), new Vector3(cx + 486, 160, 586), CropX, 36, 44, 10, GrowGalv);
             GrowBox(m, new Vector3(cx, 140 + 500, 0), new Vector3(920, 1000, 1120), 60, new Finish(3 * 16 + 6, 0.95f));
             // the cage: uprights on the south and east faces, three hoops round
             for (var k = 0; k < 5; k++)

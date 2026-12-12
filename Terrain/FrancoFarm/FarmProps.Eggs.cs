@@ -103,7 +103,7 @@ internal static partial class FarmProps
 
     private static Body BuildNestBank(byte[] header, int v)
     {
-        var m = new CarMesh($"nest bank {v}", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh($"nest bank {v}", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float half = NestBankLength / 2f, x0 = -half + NestEnd, x1 = half - NestEnd, front = NestOwlZ + NestFront;
         var owls = NestOwls(v);
         var open = NestOpen(v);
@@ -168,6 +168,12 @@ internal static partial class FarmProps
             var outline = new (float, float)[] { (0, 0), (front + 120, 0), (front + 120, NestRoofFront - 10), (60, NestRoofBack - 10), (0, NestRoofBack - 10) };
             Plate(m, 0, f, s < 0 ? outline : outline.Select(p => (-p.Item1, p.Item2)).ToArray(), NestEnd, 20, EgSteel, EgSteelLight);
         }
+        // (the east panel's pressed ribs and its bolts: a sheet with a form, not a slab)
+        foreach (var y in new[] { 560f, 1060f, 1460f })
+            Block(m, new(half, y, 70), new(half + 16, y + 44, y > 1400 ? front - 60 : front + 60), EgSteelLight, Sides.Lit, chamfer: 14);
+        foreach (var z in new[] { 110f, front + 40 })
+            foreach (var y in new[] { 120f, 400f, 880f, 1300f })
+                Bolt(m, new Vector3(half, y, z), X, 14, EgSteelLight);
         {
             var dial = new Vector3(half + 2, 1220, 380);
             Lathe(m, 0, dial, X, -Z, Y, new[] { (90f, 0f), (90f, 16f), (78f, 24f), (0f, 24f) }, 10, k => k == 2 ? EgDial : EgBrass);
@@ -179,21 +185,25 @@ internal static partial class FarmProps
         }
         // the roof: corrugated copper sloping up to the rock, its brass fascia along the front, the ridge flashing against the rock
         {
-            const int n = 16;
+            // (2026-12-11, the user: "A lot of the farm models look flat and need revisiting": the roof was one smooth sheet in two
+            // shades -- now standing seams: each pan a flat between two ribs, every face its own corners, so a rib's east side, its top
+            // and the pan each take their own light, and the sheet's front edge shows its profile)
+            const int n = 10;
             var slope = Vector3.Normalize(new Vector3(0, front + 180, NestRoofBack - NestRoofFront));
-            var cols = Enumerable.Range(0, n + 1).Select(i =>
-            {
-                var x = -half + 10 + (NestBankLength - 20) * i / (float)n;
-                var lift = i % 2 == 0 ? 0f : 26f;
-                m.Light = NbRoof.Light;
-                return (m.P(0, new Vector3(x, NestRoofFront + 40 + lift, front + 180)), m.P(0, new Vector3(x, NestRoofBack + lift, 30)));
-            }).ToArray();
+            const float rib = 34, ribW = 44;
+            Vector3 F(float x, float lift) => new(x, NestRoofFront + 40 + lift, front + 180);
+            Vector3 B(float x, float lift) => new(x, NestRoofBack + lift, 30);
+            var pitch = (NestBankLength - 20) / n;
             for (var i = 0; i < n; i++)
             {
-                var hs = new[] { cols[i].Item1, cols[i + 1].Item1, cols[i + 1].Item2, cols[i].Item2 };
-                // (each corrugation's two slopes facing apart a little: a shade each)
-                var tilt = (i % 2 == 0 ? 1 : -1) * 0.35f;
-                m.In(hs, i % 2 == 0 ? NbRoof.Colour : NbRoofDark.Colour, (m.At(hs[0]) + m.At(hs[2])) / 2 + (slope + X * tilt) * 1000);
+                float xa = -half + 10 + pitch * i, xb = xa + pitch - ribW;
+                var pan = (i + v) % 3 == 0 ? NbRoofDark : NbRoof;
+                HotelKit.Face(m, pan, slope, F(xa, 0), F(xb, 0), B(xb, 0), B(xa, 0));
+                // the rib: its west slope, its top, its east slope; its front end
+                HotelKit.Face(m, NbRoofDark, Vector3.Normalize(slope - X * 1.2f), F(xb, 0), F(xb + 12, rib), B(xb + 12, rib), B(xb, 0));
+                HotelKit.Face(m, new Finish(NbRoof.Colour + 1, 1f), slope, F(xb + 12, rib), F(xb + ribW - 12, rib), B(xb + ribW - 12, rib), B(xb + 12, rib));
+                HotelKit.Face(m, NbRoofDark, Vector3.Normalize(slope + X * 1.2f), F(xb + ribW - 12, rib), F(xb + ribW, 0), B(xb + ribW, 0), B(xb + ribW - 12, rib));
+                HotelKit.Face(m, NbRoofDark, Z, F(xb, 0), F(xb + ribW, 0), F(xb + ribW - 12, rib), F(xb + 12, rib));
             }
             AlongX(m, -half - 20, half + 20, NestRoofFront + 20, front + 190, 90, 50, 14, EgBrass);
             AlongX(m, -half, half, NestRoofBack + 20, 40, 50, 70, 12, EgBrassDark);
@@ -233,23 +243,16 @@ internal static partial class FarmProps
     // out along z, so each catches the light its own way), each strip's foot its own length, a shade apart
     private static void Pleats(CarMesh m, float x, float y, float z, float w, float drop, int seed)
     {
-        m.Light = EgRed.Light;
-        var tops = new int[4];
-        var feet = new int[4];
-        for (var i = 0; i < 4; i++)
-        {
-            var px = x - w / 2 + w * i / 3;
-            var dz = i % 2 == 0 ? 0f : 18f;
-            var len = drop - ((seed * 7 + i * 5) % 4) * 36;
-            tops[i] = m.P(0, new Vector3(px, y, z + dz));
-            feet[i] = m.P(0, new Vector3(px + ((seed + i) % 3 - 1) * 14, y - len, z + dz + 22));
-        }
+        // (each strip a fold of its own -- two faces a shade apart, its foot swung its own way, the middle one hung in front of its
+        // neighbours -- under a pelmet strip along the rail: a hanging thing with thickness, not a sheet)
         for (var i = 0; i < 3; i++)
         {
-            var hs = new[] { tops[i], tops[i + 1], feet[i + 1], feet[i] };
-            var mid = (m.At(hs[0]) + m.At(hs[2])) / 2;
-            m.In(hs, (i + seed) % 3 == 0 ? EgRedDark.Colour : EgRed.Colour, mid + new Vector3(i % 2 == 0 ? -0.4f : 0.4f, 0, 1) * 1000);
+            var sw = w / 3 + 14;
+            var len = drop - ((seed * 7 + i * 5) % 4) * 36;
+            var lean = ((seed + i) % 3 - 1) * 0.25f;
+            Strip(m, x - w / 3 + w / 3 * i, y, z + (i == 1 ? 16 : 0), sw, len, lean, (i + seed) % 3 == 0 ? EgRedDark : EgRed);
         }
+        HotelKit.Face(m, EgRedDark, Vector3.Normalize(new Vector3(0, 0.5f, 1)), new(x - w / 2 - 6, y - 46, z + 30), new(x + w / 2 + 6, y - 46, z + 30), new(x + w / 2 + 6, y + 8, z + 14), new(x - w / 2 - 6, y + 8, z + 14));
     }
 
     // ---- the egg belt along a bank's foot (123; 146 the line's east end, its drive beyond it): NestBankLength along x, across z
@@ -259,7 +262,7 @@ internal static partial class FarmProps
     public const int BeltDriveLength = 720;
     private static Body BuildNestBelt(byte[] header, bool drive)
     {
-        var m = new CarMesh(drive ? "the egg belt's drive" : "the egg belt", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh(drive ? "the egg belt's drive" : "the egg belt", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float half = NestBankLength / 2f, near = PlinthBeltNear, far = PlinthBeltFar, top = BeltTopOnPlinth, mid = (near + far) / 2;
         BeltFrame(m, new Vector3(-half, 0, 0), new Vector3(half, 0, 0), mid, top, 0);
         foreach (var (x, look, a) in new[] { (-1500f, 0, 0.2f), (-1350f, 2, -0.3f), (-300f, 1, 0.1f), (700f, 4, 0.5f), (820f, 3, -0.1f), (1700f, 2, 0.3f) })
@@ -323,7 +326,7 @@ internal static partial class FarmProps
     public const int BeltTop = 426, BeltRunLength = 3858, RunPlinthEdge = 778, PlinthRise = 256, BeltCornerR = 260;
     private static Body BuildBeltRun(byte[] header)
     {
-        var m = new CarMesh("the egg belt's corner and run", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the egg belt's corner and run", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float top = BeltTop, r = BeltCornerR;
         var centre = new Vector3(r, 0, r);
         var arcs = Enumerable.Range(0, 5).Select(i => i * MathF.PI / 8).ToArray();
@@ -349,7 +352,7 @@ internal static partial class FarmProps
     // ---- eggs riding the belt (141): four on the belt's top (their feet on y 0), lying every which way; moved along by their track
     private static Body BuildEggRun(byte[] header)
     {
-        var m = new CarMesh("eggs riding the belt", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("eggs riding the belt", new[] { -1 }) { Limit = FarmProps.BodyMax };
         foreach (var (x, z, a, look) in new[] { (-50f, -60f, 0.3f, 0), (60f, 10f, -0.9f, 2), (-30f, 80f, 1.6f, 1), (40f, -90f, 2.4f, 4) })
             Egg(m, 0, new Vector3(x, 50, z) - new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * 70, new Vector3(MathF.Cos(a), 0.04f, MathF.Sin(a)), 140, 50, EggLooks[look], 0);
         return m.ToBody(header);

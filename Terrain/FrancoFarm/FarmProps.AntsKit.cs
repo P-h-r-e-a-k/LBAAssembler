@@ -70,7 +70,7 @@ internal static class AntKit
         Display = 15 * 16 + 7, Glint = 10 * 16 + 13, Glass = 10 * 16 + 11, Chalk = 3 * 16 + 13, Ink = 12 * 16 + 3, DialFace = 3 * 16 + 14, Needle = 4 * 16 + 8,
         LedRed = 15 * 16 + 9, LedGreen = 15 * 16 + 7;
 
-    public static CarMesh Mesh(string name) => new(name, new[] { -1 }) { Limit = 1100 };
+    public static CarMesh Mesh(string name) => new(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
 
     // (the camera's way: from the south-east and 30 degrees up -- a hard face turned away from it is never seen)
     private static Vector3 ToCamera => Vector3.Normalize(new Vector3(0.612f, 0.5f, 0.612f));
@@ -79,7 +79,7 @@ internal static class AntKit
     public static Body Done(CarMesh m, byte[] header, string name)
     {
         m.CullUnseen(Seen);
-        if (m.Count > 1100) throw new InvalidDataException($"{name}: {m.Count} points, of the 1,100 a body may have");
+        if (m.Count > FarmProps.BodyMax) throw new InvalidDataException($"{name}: {m.Count} points, of the {FarmProps.BodyMax} a body may have");
         return m.ToBody(header);
     }
 
@@ -95,6 +95,31 @@ internal static class AntKit
     }
     // the same from its foot's middle
     public static void HardOn(CarMesh m, Vector3 foot, Vector3 size, float b, Finish f, Finish? top = null) => Hard(m, foot + Y * size.Y / 2, size, b, f, top);
+
+    // An open tank, sink or tray from `lo` to `hi`: its upright sides, a bevel round its top's outside, the rim's flat top `rim` wide, its
+    // inner walls sloping down `depth` to its floor or what is in it -- each face its own corners, so the rim, the walls inside and the
+    // liquid are each lit apart and it reads as a hollow thing, not a painted lid (the user, 2026-12-11: "A lot of the farm models look
+    // flat and need revisiting")
+    public static void Basin(CarMesh m, Vector3 lo, Vector3 hi, float rim, float depth, float bevel, Finish body, Finish inner, Finish? liquid = null, Finish? rimTop = null)
+    {
+        float x0 = lo.X, x1 = hi.X, y0 = lo.Y, y1 = hi.Y, z0 = lo.Z, z1 = hi.Z, yb = y1 - bevel;
+        Vector3[] Ring(float inset, float y) => new[] { new Vector3(x0 + inset, y, z0 + inset), new Vector3(x1 - inset, y, z0 + inset), new Vector3(x1 - inset, y, z1 - inset), new Vector3(x0 + inset, y, z1 - inset) };
+        var outward = new[] { -Z, X, Z, -X };
+        Vector3[] foot = Ring(0, y0), a = Ring(0, yb), b = Ring(bevel, y1), c = Ring(rim, y1), d = Ring(rim + depth * 0.18f, y1 - depth);
+        for (var s = 0; s < 4; s++)
+        {
+            var t = (s + 1) % 4;
+            Face(m, body, outward[s], foot[s], foot[t], a[t], a[s]);
+            if (bevel > 0) Face(m, body, outward[s] + Y, a[s], a[t], b[t], b[s]);
+            Face(m, rimTop ?? body, Y, b[s], b[t], c[t], c[s]);
+            Face(m, inner, -outward[s] + Y * 0.18f, c[s], c[t], d[t], d[s]);
+        }
+        Face(m, liquid ?? inner, Y, d);
+    }
+
+    // a low rounded heap on the floor at `foot` (straw, feed, muck): smooth, its points shared, so it is lit round
+    public static void Mound(CarMesh m, Vector3 foot, float rx, float rz, float h, Finish f, int n = 7, float phase = 0)
+        => HotelKit.Lathe(m, foot, Y, X * rx, Z * rz, new[] { (1f, 0f), (0.9f, h * 0.45f), (0.58f, h * 0.86f), (0f, h) }, n, _ => f, phase);
 
     // A bar from a to b (a timber, a steel section), w across (along `side`, squared to it) and h deep, its four long edges chamfered c:
     // eight long faces and two ends, each its own corners

@@ -39,7 +39,7 @@ internal static class EggKit
     public static CarMesh Culled(CarMesh m)
     {
         m.CullUnseen(Seen);
-        if (m.Count > 1100) throw new InvalidDataException($"{m.Count} points, of the 1,100 a body may have");
+        if (m.Count > FarmProps.BodyMax) throw new InvalidDataException($"{m.Count} points, of the {FarmProps.BodyMax} a body may have");
         return m;
     }
 

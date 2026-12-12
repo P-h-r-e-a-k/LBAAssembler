@@ -94,7 +94,7 @@ internal static partial class FarmRoom
     public static Person[] Cast => new Person[]
     {
         new(FarmLine.Manager, Level.Grow, 194, 0, DoorX - 1000, NorthFace + 1900, 1536),
-        new(FarmLine.Gardener, Level.Grow, 127, 0, GardenerSpot.X, GardenerSpot.Z, GardenerSpot.Beta),
+        new(FarmLine.Gardener, Level.Grow, GardenerEntity, 0, GardenerSpot.X, GardenerSpot.Z, GardenerSpot.Beta, GardenerIdle),
         new(FarmLine.Fertiliser, Level.Grow, 189, 0, FertiliserSpot.X, FertiliserSpot.Z, FertiliserSpot.Beta),
         new(FarmLine.EggCollector, Level.Owls, 126, 0, EggCollectorSpot.X, EggCollectorSpot.Z, EggCollectorSpot.Beta),
         new(FarmLine.Mechanic, Level.Owls, 203, 149, MechanicSpot.X, MechanicSpot.Z, MechanicSpot.Beta),
@@ -103,14 +103,19 @@ internal static partial class FarmRoom
     };
 
     // A floor's people into its scene: their actors (each its life a word for Twinsen on Action, `say` its line's text); how many
+    private const int PeopleArmour = 51;
     private static int AddPeople(Level level, SceneModel model, Dictionary<int, (string Life, string Track)> texts, Func<FarmLine, int> say)
     {
         var n = 0;
         foreach (var p in Cast.Where(p => p.Level == level))
         {
             var a = SceneOps.BlankActor(SceneGame.Lba2, p.X, p.Y, p.Z, p.Entity);
-            a.Body = p.Body > 127 ? (sbyte)p.Body : p.Body; a.Anim = p.Anim; a.Beta = p.Beta; a.Flags = 0x1000;
-            a.Armor = RaceTrackStory.WalkOverArmour; a.LifePoints = -1; a.Move = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
+            // (solid -- Twinsen stops at them, and they at the walls -- and their shadows under them: they were 0x1000, no shadow and nothing
+            // in their way, and the gardener's step aside took him through the grow floor -- the user, 2026-12-11, "an NPC with no
+            // collision": CHECK_OBJ_COL, CHECK_BRICK_COL, OBJ_FALLABLE, as the game's people; and not walked over -- with the walk-over
+            // armour Twinsen ran on through the gardener, pushing him across the floor before him, the engine 2026-12-12)
+            a.Body = p.Body > 127 ? (sbyte)p.Body : p.Body; a.Anim = p.Anim; a.Beta = p.Beta; a.Flags = 0x0803;
+            a.Armor = PeopleArmour; a.LifePoints = -1; a.Move = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
             a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
             texts[SceneOps.AddActor(model, a)] = ($@"void comportement_0()
 {{

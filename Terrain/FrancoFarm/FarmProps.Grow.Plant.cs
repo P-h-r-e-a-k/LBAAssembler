@@ -14,13 +14,15 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // Each body stands where it's placed at beta 0, its faces the camera never sees left out (GrowDone).
 internal static partial class FarmProps
 {
-    public const int GrowHopper = 95, GrowDrum = 96, GrowElevator = 97, GrowBrewers = 98, GrowFilters = 99, GrowDosing = 100, GrowReservoir = 101, GrowSupply = 102, GrowBrewDeck = 103;
+    public const int GrowHopper = 95, GrowDrum = 96, GrowElevator = 97, GrowBrewers = 98, GrowFilters = 99, GrowDosing = 100, GrowReservoir = 101, GrowSupply = 102, GrowBrewDeck = 103, GrowGallery = 226, GrowGalleryPost = 227;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> GrowPlantBodies => new (int, string, Func<byte[], Body>)[]
     {
         (GrowHopper, "the fertiliser plant's receiving hopper under the lift's chute, its grate, rotary valve and the screw conveyor up to the drum", BuildGrowHopper),
         (GrowDrum, "the fertiliser plant's composting drum on its rollers, its drive, hoods and exhaust duct", BuildGrowDrum),
-        (GrowElevator, "the fertiliser plant's bucket elevator and the conveyor gallery to the brewers", BuildGrowElevator),
+        (GrowElevator, "the fertiliser plant's bucket elevator", BuildGrowElevator),
+        (GrowGallery, "the fertiliser plant's conveyor gallery from the bucket elevator to the brewers", BuildGrowGallery),
+        (GrowGalleryPost, "the conveyor gallery's post on the brewers' deck", BuildGrowGalleryPost),
         (GrowBrewers, "the fertiliser plant's compost-tea brewers on their deck, the blower and air lines", BuildGrowBrewers),
         (GrowBrewDeck, "the fertiliser plant's brewers' deck: the regenerative blower and its air lines, the molasses, the railing and steps", BuildGrowBrewDeck),
         (GrowFilters, "the fertiliser plant's bag filters, screen filter and transfer pump", BuildGrowFilters),
@@ -34,8 +36,12 @@ internal static partial class FarmProps
     {
         GrowHopper => new short[] { -480, 0, -1150, 520, 1900, 470 },
         GrowDrum => new short[] { -1300, 0, 100, 1240, 1700, 1816 },
-        // (the gallery high over the walk: Twinsen walks under it; the elevator's foot is on the drum's plinth)
-        GrowElevator => new short[] { -330, 1300, -330, 330, 2900, (short)(GrowGalleryEnd - GrowElevatorZ + 250) },
+        // (the elevator from its foot on the drum's plinth; the gallery high over the walk, Twinsen walks under it -- one box overhead for
+        // both drew the elevator over him where he stood east of it: the user, 2026-12-11, "Some of the object draw order in the Farm is
+        // wrong causing Twinsen to appear behind objects instead of in front of them")
+        GrowElevator => new short[] { -330, 256, -330, 330, 2900, 330 },
+        GrowGallery => new short[] { -330, 1300, 330, 330, 2900, (short)(GrowGalleryEnd - GrowElevatorZ + 250) },
+        GrowGalleryPost => new short[] { -130, 256, (short)(GalleryPostZ - 130), 130, GrowGalleryY - 100, (short)(GalleryPostZ + 130) },
         GrowBrewers => new short[] { -1270, 0, -1010, 1270, 1700, 1010 },
         GrowBrewDeck => new short[] { -1270, 0, -1010, 1270, 1100, 1010 },
         GrowFilters => new short[] { -500, 0, -900, 500, 1200, 800 },
@@ -178,6 +184,10 @@ internal static partial class FarmProps
         // the inlet hood at the west end, the exhaust duct from its top up the rock, bending into it
         var hoodW = new Vector3(w - 85, 0, z);
         GrowBoxOn(m, hoodW + new Vector3(0, 0, 0), new Vector3(170, y + R + 200, 2 * R + 160), 50, GrowMachine, GrowMachineDark);
+        // (the end frames were plain slabs -- the user, 2026-12-11: "A lot of the farm models look flat and need revisiting": each
+        // stands on a bolted foot flange under a capping plate, the outlet's face in a moulded frame, bolted at its corners)
+        GrowBoxOn(m, hoodW, new Vector3(230, 56, 2 * R + 220), 14, GrowMachineDark, GrowMachine);
+        GrowBoxOn(m, hoodW + CropY * (y + R + 200), new Vector3(214, 40, 2 * R + 204), 12, GrowMachineDark, GrowMachine);
         var duct = new[] { new Vector3(w - 85, y + R + 200, z - 200), new Vector3(w - 85, y + R + 700, z - 200), new Vector3(w - 85, y + R + 1050, z - 420), new Vector3(w - 85, y + R + 1250, 40) };
         GrowPipe(m, duct, 120, GrowGalv, 8);
         foreach (var p in duct[..2]) GrowFlange(m, p + CropY * 40, CropY, 120, GrowSteelDark, 8);
@@ -185,6 +195,11 @@ internal static partial class FarmProps
         CropMark(m, "inlet hood");
         // the outlet hood at the east end: a box down to the plinth, its chute out east to the elevator's boot
         GrowBoxOn(m, new Vector3(e + 95, 0, z), new Vector3(190, y + R + 120, 2 * R + 140), 50, GrowMachine, GrowMachineDark);
+        GrowBoxOn(m, new Vector3(e + 95, 0, z), new Vector3(250, 56, 2 * R + 200), 14, GrowMachineDark, GrowMachine);
+        GrowBoxOn(m, new Vector3(e + 95, y + R + 120, z), new Vector3(234, 40, 2 * R + 184), 12, GrowMachineDark, GrowMachine);
+        GrowFrame(m, new Vector3(e + 191, (y + R + 120 + 56) / 2, z), CropX, CropZ, 2 * R + 40, y + R + 120 - 56 - 100, 30, 64, GrowMachine);
+        foreach (var (sz, sy) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+            AntKit.Bolt(m, new Vector3(e + 221, (y + R + 120 + 56) / 2 + sy * ((y + R + 120 - 56 - 100) / 2 - 32), z + sz * (R + 20 - 32)), CropX, 20, GrowGalv);
         GrowPanel(m, new Vector3(e + 191, y - 150, z + 60), CropX, CropZ, 560, 520, 18, GrowMachineDark);
         GrowBox(m, new Vector3(e + 215, y - 150, z + 270), new Vector3(30, 120, 40), 4, GrowGalv);
         GrowBeam(m, new Vector3(e + 190, 380, z + 120), new Vector3(GrowElevatorX - GrowDrumX - 170, 250, GrowElevatorZ - NorthFace), CropY, 180, 160, 26, GrowMachine);
@@ -224,7 +239,28 @@ internal static partial class FarmProps
         GrowLathe(m, new Vector3(-150, top + 60, 0), CropX, new[] { (0f, 0f), (300f, 0f), (320f, 15f), (320f, 285f), (300f, 300f), (0f, 300f) }, 10, GrowMachine);
         GrowMotor(m, new Vector3(380, top - 80, 0), new Vector3(-1, 0, 0), 100, 230, GrowYellow);
         GrowStripes(m, new Vector3(0, foot + 430, 301), CropZ, CropX, 400, 50, 7);
-        CropMark(m, "elevator");
+        return GrowDone(m, header, name);
+    }
+
+    // The gallery's post down to the brewers' deck (the elevator's origin), boxed from the deck up: in the gallery's box overhead it was drawn
+    // over Twinsen where he stood east of the deck.
+    private const int GalleryPostZ = GrowGalleryEnd - GrowElevatorZ - 220;
+    private static Body BuildGrowGalleryPost(byte[] header)
+    {
+        const string name = "the gallery's post";
+        var m = GrowMesh(name);
+        const float foot = 256;
+        GrowPost(m, new Vector3(0, foot, GalleryPostZ), GrowGalleryY - 160, 110, GrowGalv);
+        GrowBoxOn(m, new Vector3(0, foot, GalleryPostZ), new Vector3(260, 30, 260), 8, GrowGalv);
+        return GrowDone(m, header, name);
+    }
+
+    // The conveyor gallery (the elevator's origin): from the elevator's head south over the walk to the brewers, its post down to their deck.
+    private static Body BuildGrowGallery(byte[] header)
+    {
+        const string name = "the conveyor gallery";
+        var m = GrowMesh(name);
+        const float foot = 256;
         // the gallery: from the head south to over the brewer, the belt in it
         var a = new Vector3(0, GrowGalleryY, 330);
         var b = new Vector3(0, GrowGalleryY, GrowGalleryEnd - GrowElevatorZ);
@@ -244,9 +280,7 @@ internal static partial class FarmProps
         GrowCylinder(m, new Vector3(-200, y0 - 60, b.Z), new Vector3(200, y0 - 60, b.Z), 110, GrowSteelDark, 8, GrowGalv);
         GrowMotor(m, new Vector3(430, y0 - 60, b.Z), new Vector3(-1, 0, 0), 90, 210, GrowYellow);
         CropMark(m, "gallery");
-        // its post down to the deck, the downspout into the brewer
-        GrowPost(m, new Vector3(0, foot, b.Z - 220), GrowGalleryY - 160, 110, GrowGalv);
-        GrowBoxOn(m, new Vector3(0, foot, b.Z - 220), new Vector3(260, 30, 260), 8, GrowGalv);
+        // the downspout into the brewer (its post down to the deck: GrowGalleryPost)
         var spout = new Vector3(GrowBrewerBX - GrowElevatorX, 256 + 1720, GrowBrewerZ - GrowElevatorZ);
         GrowBeam(m, b + new Vector3(0, -20, 120), spout + CropY * 60, CropX, 200, 170, 30, GrowMachine);
         GrowCylinder(m, spout + CropY * 80, spout - CropY * 60, 110, GrowMachineDark, 8);
@@ -335,6 +369,12 @@ internal static partial class FarmProps
         // the railing along the south and east edges (a gap at the steps), the steps
         GrowRailing(m, new[] { new Vector3(-hx + 520, 0, hz - 40), new Vector3(0, 0, hz - 40), new Vector3(hx - 40, 0, hz - 40), new Vector3(hx - 40, 0, 0), new Vector3(hx - 40, 0, -hz + 40) }, 1000, GrowYellow, true, GrowYellow);
         for (var k = 0; k < 2; k++) GrowBoxOn(m, new Vector3(-hx + 260, -256 + k * 128, hz + 120 + (1 - k) * 160), new Vector3(420, 128, 160 + (1 - k) * 160), 10, GrowGalv);
+        // (steps, not two blocks: a yellow nosing along each tread's edge, a steel string down each side -- nothing standing up past
+        // the deck's box for him to walk into)
+        for (var k = 0; k < 2; k++)
+            GrowBeam(m, new Vector3(-hx + 50, -128 + k * 128 + 6, hz + 440 - k * 240 - 14), new Vector3(-hx + 470, -128 + k * 128 + 6, hz + 440 - k * 240 - 14), CropZ, 34, 26, 8, GrowYellow);
+        foreach (var sx in new[] { -hx + 36, -hx + 484 })
+            GrowBeam(m, new Vector3(sx, -30, hz + 30), new Vector3(sx, -236, hz + 430), CropX, 28, 130, 6, GrowMachineDark);
         return GrowDone(m, header, name);
     }
 

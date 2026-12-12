@@ -124,32 +124,51 @@ internal static partial class FarmProps
                 Face(m, GreenInside, Z, new Vector3(l + 30, y0, Zb + 30), new Vector3(r, y0, Zb + 30), new Vector3(r, y1, Zb + 30), new Vector3(l + 30, y1, Zb + 30));
                 Face(m, GreenInside, X, new Vector3(l + 30, y0, Zb + 30), new Vector3(l + 30, y0, Zf), new Vector3(l + 30, y1, Zf), new Vector3(l + 30, y1, Zb + 30));
                 // (the lips of the back walls, seen from in front over the trunk)
-                Beam(m, new Vector3(l - 20, y1 + 30, Zb + 10), new Vector3(r + 20, y1 + 30, Zb + 10), Z, 70, 60, 0, Green);
-                Beam(m, new Vector3(l + 10, y1 + 30, Zb), new Vector3(l + 10, y1 + 30, Zf), X, 70, 60, 0, Green);
+                Beam(m, new Vector3(l - 20, y1 + 30, Zb + 10), new Vector3(r + 20, y1 + 30, Zb + 10), Z, 70, 60, 14, Green);
+                Beam(m, new Vector3(l + 10, y1 + 30, Zb), new Vector3(l + 10, y1 + 30, Zf), X, 70, 60, 14, Green);
+                // (stiffeners up the insides of the back walls: chamfered bars standing off the dark sheet, lit)
+                foreach (var t in new[] { 0.36f, 0.7f })
+                {
+                    var x = l + 30 + (r - l - 30) * t;
+                    Beam(m, new Vector3(x, y0, Zb + 50), new Vector3(x, y1, Zb + 50), X, 64, 40, 12, GreenDark, openA: true, openB: true);
+                    var z = Zb + 30 + (Zf - Zb - 30) * t;
+                    Beam(m, new Vector3(l + 50, y0, z), new Vector3(l + 50, y1, z), Z, 64, 40, 12, GreenDark, openA: true, openB: true);
+                }
                 return;
             }
             // the walls, their tops' edges
             Face(m, Green, Z, new Vector3(l, y0, Zf), new Vector3(r, y0, Zf), new Vector3(r, y1, Zf), new Vector3(l, y1, Zf));
             Face(m, GreenDark, X, new Vector3(r, y0, Zb), new Vector3(r, y0, Zf), new Vector3(r, y1, Zf), new Vector3(r, y1, Zb));
             // the lip of angle round the top (south and east), a hair proud of the walls
-            Beam(m, new Vector3(l - 20, y1 + 30, Zf + 6), new Vector3(r + 26, y1 + 30, Zf + 6), Z, 70, 60, 0, Green);
-            Beam(m, new Vector3(r + 6, y1 + 30, Zb - 20), new Vector3(r + 6, y1 + 30, Zf), X, 70, 60, 0, Green);
-            if (plain) return;
+            Beam(m, new Vector3(l - 20, y1 + 30, Zf + 6), new Vector3(r + 26, y1 + 30, Zf + 6), Z, 70, 60, 14, Green);
+            Beam(m, new Vector3(r + 6, y1 + 30, Zb - 20), new Vector3(r + 6, y1 + 30, Zf), X, 70, 60, 14, Green);
             // the band round the middle
             var yb = (y0 + y1) / 2 + 60;
-            Beam(m, new Vector3(l - 10, yb, Zf + 10), new Vector3(r + 16, yb, Zf + 10), Z, 30, 70, 0, GreenDark);
-            Beam(m, new Vector3(r + 10, yb, Zb - 10), new Vector3(r + 10, yb, Zf), X, 30, 70, 0, GreenDark);
+            Beam(m, new Vector3(l - 10, yb, Zf + 23), new Vector3(r + 45, yb, Zf + 23), Z, 44, 80, 12, GreenDark);
+            Beam(m, new Vector3(r + 23, yb, Zb - 10), new Vector3(r + 23, yb, Zf + 1), X, 44, 80, 12, GreenDark, openB: true);
+            // (the sheet's own depth: a chamfered angle up each of its corners, a pressed panel in each field over and under the band --
+            // the door takes the south wall's lower field)
+            // (each angle's leg lies on its wall, none through it: a polygon through another is drawn wrong one side of it or the other)
+            // (and stops at the band, the foot's flange and the lip)
+            foreach (var (a0, a1) in new[] { (y0 + 52, yb - 41), (yb + 41, y1 - 2) })
+            {
+                Beam(m, new Vector3(r - 14.5f, a0, Zf + 15), new Vector3(r - 14.5f, a1, Zf + 15), X, 87, 28, 10, Green, openA: true, openB: true);
+                Beam(m, new Vector3(l + 36, a0, Zf + 15), new Vector3(l + 36, a1, Zf + 15), X, 72, 28, 10, Green, openA: true, openB: true);
+                Beam(m, new Vector3(r + 15, a0, Zf - 36), new Vector3(r + 15, a1, Zf - 36), Z, 72, 28, 10, GreenDark, openA: true, openB: true);
+                Beam(m, new Vector3(r + 15, a0, Zb + 36), new Vector3(r + 15, a1, Zb + 36), Z, 72, 28, 10, GreenDark, openA: true, openB: true);
+            }
+            foreach (var (f0, f1, lower) in new[] { (yb + 70, y1 - 30, false), (y0 + 90, yb - 70, true) })
+            {
+                if (!(lower && door))
+                    Plate(m, new Vector3((l + r) / 2 + 6, (f0 + f1) / 2, Zf), Z, X, 560, f1 - f0, 26, 34, GreenLit, Green);
+                Plate(m, new Vector3(r, (f0 + f1) / 2, P.Zc + 6), X, Z, 600, f1 - f0, 26, 34, Green, GreenDark);
+            }
+            if (plain) return;
             // the foot: a flange round it on the plinth, bolted down
             Beam(m, new Vector3(l - 40, y0 + 25, Zf + 30), new Vector3(r + 40, y0 + 25, Zf + 30), Z, 60, 50, 0, GreenDark);
             Beam(m, new Vector3(r + 30, y0 + 25, Zb - 40), new Vector3(r + 30, y0 + 25, Zf + 50), X, 60, 50, 0, GreenDark);
-            foreach (var x in new[] { l + 60, r - 60 }) Nut(m, new Vector3(x, y0 + 50, Zf + 30), Y, 20, IronBright);
+            foreach (var x in new[] { l + 220, r - 220 }) Nut(m, new Vector3(x, y0 + 50, Zf + 44), Y, 20, IronBright);
             Nut(m, new Vector3(r + 30, y0 + 50, P.Zc), Y, 20, IronBright);
-            // rivets along the front's upright edges
-            for (var y = y0 + 200; y < y1 - 60; y += 330)
-            {
-                Stud(m, new Vector3(l + 34, y, Zf), Z, 11, GreenDark);
-                Stud(m, new Vector3(r - 34, y, Zf), Z, 11, GreenDark);
-            }
             if (door)
             {
                 // an inspection door: a framed panel, its hinges and a handle
@@ -166,13 +185,17 @@ internal static partial class FarmProps
         {
             float l = Left(leg), r = Right(leg);
             Bevel(m, new Vector3(l, y0, Zb), new Vector3(r, y1, Zf), 26, Green, Rock);
-            Beam(m, new Vector3(l - 20, y0 + 20, Zf + 12), new Vector3(r + 30, y0 + 20, Zf + 12), Z, 40, 70, 0, GreenDark);
-            Beam(m, new Vector3(r + 12, y0 + 20, Zb - 10), new Vector3(r + 12, y0 + 20, Zf), X, 40, 70, 0, GreenDark);
+            Beam(m, new Vector3(l - 20, y0 + 20, Zf + 14), new Vector3(r + 34, y0 + 20, Zf + 14), Z, 48, 80, 12, GreenDark);
+            Beam(m, new Vector3(r + 14, y0 + 20, Zb - 10), new Vector3(r + 14, y0 + 20, Zf), X, 48, 80, 12, GreenDark);
             var yb = y0 + (y1 - y0) * 0.55f;
-            Beam(m, new Vector3(l - 10, yb, Zf + 8), new Vector3(r + 16, yb, Zf + 8), Z, 26, 60, 0, GreenDark);
-            Beam(m, new Vector3(r + 8, yb, Zb - 10), new Vector3(r + 8, yb, Zf), X, 26, 60, 0, GreenDark);
-            for (var x = l + 90; x < r - 40; x += 250) Stud(m, new Vector3(x, y0 + 130, Zf), Z, 11, GreenDark);
-            for (var z = Zb + 110; z < Zf - 40; z += 250) Stud(m, new Vector3(r, y0 + 130, z), X, 11, GreenDark);
+            Beam(m, new Vector3(l - 10, yb, Zf + 12), new Vector3(r + 20, yb, Zf + 12), Z, 40, 70, 10, GreenDark);
+            Beam(m, new Vector3(r + 12, yb, Zb - 10), new Vector3(r + 12, yb, Zf), X, 40, 70, 10, GreenDark);
+            // (a pressed panel in each field over and under the band, south and east)
+            foreach (var (f0, f1) in new[] { (y0 + 80, yb - 55), (yb + 55, y1 - 40) })
+            {
+                Plate(m, new Vector3((l + r) / 2, (f0 + f1) / 2, Zf), Z, X, 580, f1 - f0, 26, 34, GreenLit, Green);
+                Plate(m, new Vector3(r, (f0 + f1) / 2, P.Zc), X, Z, 600, f1 - f0, 26, 34, GreenLit, Green);
+            }
         }
 
         // the legs between two heights: the columns, their bracing and the chain's guides, front or back

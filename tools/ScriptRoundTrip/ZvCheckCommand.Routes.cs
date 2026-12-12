@@ -170,5 +170,6 @@ internal static partial class ZvCheckCommand
             }
             o.AppendLine($"backdrop {r.Index}: after him from {after} of the {near} places he stands near it");
         }
+        DrawOrder(ctx, rows, reached, o);
     }
 }

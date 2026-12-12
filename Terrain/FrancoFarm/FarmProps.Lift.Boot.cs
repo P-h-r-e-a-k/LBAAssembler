@@ -66,7 +66,13 @@ internal static partial class FarmProps
             // the deck (behind the buckets that rise out of it, in front of none) and its back edge
             Face(m, Green, Y, new Vector3(BootW, y1, BootN), new Vector3(BootE, y1, BootN), new Vector3(BootE, y1, P.Zc - P.TrunkZ), new Vector3(BootW, y1, P.Zc - P.TrunkZ));
             Face(m, Green, Y, new Vector3(P.Xw + P.TrunkX, y1, P.Zc - P.TrunkZ), new Vector3(P.Xe - P.TrunkX, y1, P.Zc - P.TrunkZ), new Vector3(P.Xe - P.TrunkX, y1, P.Zc + P.TrunkZ), new Vector3(P.Xw + P.TrunkX, y1, P.Zc + P.TrunkZ));
-            Beam(m, new Vector3(BootW - 20, y1 + 30, BootN - 10), new Vector3(BootE + 20, y1 + 30, BootN - 10), Y, 60, 50, 0, GreenDark);
+            Beam(m, new Vector3(BootW - 20, y1 + 30, BootN - 10), new Vector3(BootE + 20, y1 + 30, BootN - 10), Y, 60, 50, 12, GreenDark);
+            // (the deck between the legs: a bolted hatch pressed out of it, its lifting handle; a stiffener up the back wall between the
+            // sprockets' own)
+            Plate(m, new Vector3(P.Xc, y1, P.Zc), Y, X, 860, 560, 26, 36, GreenLit, Green);
+            foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) }) Nut(m, new Vector3(P.Xc + sx * 330, y1 + 26, P.Zc + sz * 180), Y, 24, IronBright);
+            Beam(m, new Vector3(P.Xc - 120, y1 + 40, P.Zc + 60), new Vector3(P.Xc + 120, y1 + 40, P.Zc + 60), Y, 28, 28, 8, IronBright);
+            Beam(m, new Vector3(P.Xc, y0 + 16, BootN + 40), new Vector3(P.Xc, y1, BootN + 40), X, 64, 40, 12, GreenDark, openA: true, openB: true);
             LegsOverBoot(m, front: false);
         }
 
@@ -76,10 +82,14 @@ internal static partial class FarmProps
             float y0 = P.Base, y1 = P.BootTop, zf = P.Zc + P.TrunkZ;
             // the east wall, its band, its front corner posts and the lintel over the opening
             Face(m, GreenDark, X, new Vector3(BootE, y0, BootN), new Vector3(BootE, y0, zf), new Vector3(BootE, y1, zf), new Vector3(BootE, y1, BootN));
-            Beam(m, new Vector3(BootE + 12, (y0 + y1) / 2, BootN - 10), new Vector3(BootE + 12, (y0 + y1) / 2, zf), X, 30, 70, 0, Green);
+            Beam(m, new Vector3(BootE + 14, (y0 + y1) / 2, BootN - 10), new Vector3(BootE + 14, (y0 + y1) / 2, zf), X, 44, 80, 12, Green);
+            // (a pressed panel in each field of the east wall, over and under its band; a chamfered angle up its north corner)
+            foreach (var (f0, f1) in new[] { (y0 + 70, (y0 + y1) / 2 - 70), ((y0 + y1) / 2 + 70, y1 - 150) })
+                Plate(m, new Vector3(BootE, (f0 + f1) / 2, (BootN + zf) / 2 - 20), X, Z, 760, f1 - f0, 26, 36, Green, GreenDark);
+            Beam(m, new Vector3(BootE + 15, y0, BootN + 36), new Vector3(BootE + 15, y1, BootN + 36), Z, 72, 28, 10, GreenDark, openA: true);
             foreach (var x in new[] { BootW + 30, BootE - 30 })
                 Box(m, new Vector3(x - 60, y0, zf - 50), new Vector3(x + 60, y1 - 120, zf + 50), Green);
-            Beam(m, new Vector3(BootW - 40, y1 - 50, zf + 20), new Vector3(BootE + 40, y1 - 50, zf + 20), Y, 140, 90, 0, Green);
+            Beam(m, new Vector3(BootW - 40, y1 - 50, zf + 20), new Vector3(BootE + 40, y1 - 50, zf + 20), Y, 140, 90, 16, Green);
             Hazard(m, new Vector3(BootW + 100, y1 - 115, zf + 66), X, BootE - BootW - 200, Y, 100, 14, Z);
             // the foot: a flange along the front, bolted down
             Beam(m, new Vector3(BootW - 30, y0 + 20, zf + 40), new Vector3(BootE + 30, y0 + 20, zf + 40), Y, 40, 60, 0, GreenDark);

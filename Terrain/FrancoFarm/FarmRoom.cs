@@ -110,7 +110,7 @@ internal static partial class FarmRoom
     // west), its animation, its life and track scripts (null: still -- "{actor:Tag}" in them is the actor placed with that Tag, "{point:n}"
     // a point the floor's Context.Point gave), whether it carries what stands on it (a moving platform: CarrierFlag)
     public sealed record Placement(Kind Kind, int Generic, int X, int Y, int Z, int Beta = 0, int Anim = 0, string? Life = null, string? Track = null,
-        string? Tag = null, bool Carrier = false);
+        string? Tag = null, bool Carrier = false, bool WalkOver = false);
     // What a floor's placing is given: which floor, the entities, a track point's maker (its index), the floor's main level
     public sealed class Context
     {
@@ -143,6 +143,8 @@ internal static partial class FarmRoom
         var (antEntity, antLog) = FarmAnimals.InstallAnt(gameDirectory);
         var (owlEntity, owlLog) = FarmAnimals.InstallOwl(gameDirectory);
         log.Add(antLog); log.Add(owlLog);
+        // (the gardener's pour over the salad bed without the game's step aside: FarmRoom.Idle.cs)
+        log.Add(InstallGardenerIdle(gameDirectory));
 
         // ---- the grids: the mine's, emptied, each floor laid in a copy
         var bkg = HqrFile.Parse(File.ReadAllBytes(bkgPath));
@@ -441,6 +443,8 @@ internal static partial class FarmRoom
                 if (p.Kind == Kind.Backdrop) a.Flags |= ObjBackground | NoPreClip;
                 if (p.Kind == Kind.Stop) a.Flags |= RaceTrackScenes.InvisibleFlag;
                 if (p.Carrier) { a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; }
+                // (a thing lying flat on the floor -- the muck yard's hose: walked over, drawn before whoever stands on it)
+                if (p.WalkOver) a.Armor = RaceTrackStory.WalkOverArmour;
                 // (the ants and owls are walked through; the brooder, a ring of owlets under its lamp on the owls' entity, stops him -- the
                 // user, 2026-12-10: "Farm scene 388 can we make sure everything has collision, this appears not to")
                 if (p.Kind is Kind.Ant or Kind.Owl)

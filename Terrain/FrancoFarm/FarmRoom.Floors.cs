@@ -28,6 +28,7 @@ internal static partial class FarmRoom
         Brick,      // red brick courses (a raised bed's or a plinth's sides)
         Checker,    // steel checker plate
         Water,      // dark still water (a tank's, a channel's)
+        Hazard,     // yellow and black stripes: the floor's edge before a stairway down
     }
     // A cell of a floor: its ground on top, its rise in layers over (or under) the floor's main level, its sides' ground (null: its top's)
     public readonly record struct Cell(Ground Top, int Rise = 0, Ground? Side = null);
@@ -42,6 +43,10 @@ internal static partial class FarmRoom
         var rise = Math.Clamp(cell.Rise, MinRise, MaxRise);
         if (rise < 0 && (x == RoomX0 || x == RoomX1 || z == RoomZ0 || z == RoomZ1)) rise = 0;
         if (BeforeAnOpening(level, x, z)) rise = 0;
+        // (the row in front of a stairway down's gap striped, its edge plain to see from across the room -- the user, 2026-12-11: "I found
+        // the stairway down from the first scene, it's just not very obvious, we need to improve it")
+        if (z == RoomZ0 && OpeningsOf(level).Any(o => o.What == Opening.StairsDown && x >= o.CellX && x <= o.CellX + 1))
+            return new Cell(Ground.Hazard, 0, cell.Side ?? Ground.Concrete);
         return cell with { Rise = rise };
     }
 
@@ -210,6 +215,12 @@ internal static partial class FarmRoom
                 float b = tv % 8, a = (tu + (row % 2) * 8) % 16;
                 if (b < 1 || a < 1) return 14 * 16 + 5;
                 return (byte)(5 * 16 + 4 + Hash(row, (int)((tu + (row % 2) * 8) / 16)) % 3);
+            }
+            case Ground.Hazard:
+            {
+                // stripes 8 wide at 45 degrees, yellow and near black; a dark lip along the cell's north edge, where the steps drop away
+                if (v < 2.5f) return 3 * 16 + 1;
+                return ((int)((tu + tv) / 8) & 1) == 0 ? (byte)(6 * 16 + 9) : (byte)(3 * 16 + 2);
             }
             case Ground.Checker:
             {

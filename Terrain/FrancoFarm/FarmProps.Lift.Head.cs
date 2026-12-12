@@ -61,14 +61,23 @@ internal static partial class FarmProps
                 HotelKit.Lathe(m, new Vector3(o.X - 30, yo + 150, o.Z), Y, X * 170, Z * 150, new (float, float)[] { (1.0f, 0), (0.7f, 70), (0.3f, 110), (0, 120) }, 8, _ => Muck);
                 Orb(m, new Vector3(o.X + 60, yo + 230, o.Z + 70), 50, MuckWet, 5, 2);
                 // the lips of its back walls
-                Beam(m, new Vector3(x0 - 30, yt + 20, z0 - 10), new Vector3(x1 + 30, yt + 20, z0 - 10), Y, 50, 40, 0, Green);
-                Beam(m, new Vector3(x0 - 10, yt + 20, z0 - 30), new Vector3(x0 - 10, yt + 20, z1 + 30), Y, 50, 40, 0, Green);
+                Beam(m, new Vector3(x0 - 30, yt + 20, z0 - 10), new Vector3(x1 + 30, yt + 20, z0 - 10), Y, 56, 46, 12, Green);
+                Beam(m, new Vector3(x0 - 10, yt + 20, z0 - 30), new Vector3(x0 - 10, yt + 20, z1 + 30), Y, 56, 46, 12, Green);
                 return;
             }
             Face(m, Green, Z - Y * 0.4f, new Vector3(x0, yt, z1), new Vector3(x1, yt, z1), new Vector3(ox1, yo, oz1), new Vector3(ox0, yo, oz1));
             Face(m, GreenDark, X - Y * 0.4f, new Vector3(x1, yt, z0), new Vector3(x1, yt, z1), new Vector3(ox1, yo, oz1), new Vector3(ox1, yo, oz0));
-            Beam(m, new Vector3(x0 - 30, yt + 20, z1 + 10), new Vector3(x1 + 30, yt + 20, z1 + 10), Y, 50, 40, 0, Green);
-            Beam(m, new Vector3(x1 + 10, yt + 20, z0 - 30), new Vector3(x1 + 10, yt + 20, z1 + 30), Y, 50, 40, 0, Green);
+            Beam(m, new Vector3(x0 - 30, yt + 20, z1 + 10), new Vector3(x1 + 30, yt + 20, z1 + 10), Y, 56, 46, 12, Green);
+            Beam(m, new Vector3(x1 + 10, yt + 20, z0 - 30), new Vector3(x1 + 10, yt + 20, z1 + 30), Y, 56, 46, 12, Green);
+            // (a stiffening rib round the hopper's sloping walls half way down, standing off the sheet)
+            {
+                Vector3 S0 = Vector3.Lerp(new Vector3(x0, yt, z1), new Vector3(ox0, yo, oz1), 0.5f), S1 = Vector3.Lerp(new Vector3(x1, yt, z1), new Vector3(ox1, yo, oz1), 0.5f);
+                Vector3 E0 = Vector3.Lerp(new Vector3(x1, yt, z0), new Vector3(ox1, yo, oz0), 0.5f);
+                var ns = Vector3.Normalize(new Vector3(0, -(z1 - oz1), yt - yo));
+                var ne = Vector3.Normalize(new Vector3(yt - yo, -(x1 - ox1), 0));
+                Beam(m, S0 + ns * 18, S1 + ns * 18 + X * 20, ns, 36, 60, 10, GreenLit);
+                Beam(m, E0 + ne * 18, S1 + ne * 18, ne, 36, 60, 10, Green);
+            }
             // the outlet's neck and its flange
             Box(m, new Vector3(ox0, yo - 160, oz0), new Vector3(ox1, yo, oz1), GreenDark);
 
@@ -97,9 +106,10 @@ internal static partial class FarmProps
             // flange, none through it: a polygon through another is drawn wrong one side of it or the other)
             var along = Vector3.Normalize(head - inlet);
             var joint = Vector3.Lerp(inlet, head, 0.5f);
-            Beam(m, inlet - along * 120, joint - along * 25, Y, 230, 230, 0, Green, openB: true);
-            Beam(m, joint - along * 25, joint + along * 25, Y, 280, 280, 0, GreenDark);
-            Beam(m, joint + along * 25, head + along * 100, Y, 230, 230, 0, Green, openA: true);
+            // (its long edges chamfered: the slope between its top and its side catches the light)
+            Beam(m, inlet - along * 120, joint - along * 25, Y, 230, 230, 40, Green, openB: true);
+            Beam(m, joint - along * 25, joint + along * 25, Y, 290, 290, 30, GreenDark);
+            Beam(m, joint + along * 25, head + along * 100, Y, 230, 230, 40, Green, openA: true);
             Box(m, new Vector3(inlet.X - 150, inlet.Y + 115, inlet.Z - 150), new Vector3(inlet.X + 150, inlet.Y + 200, inlet.Z + 150), GreenDark);
             Beam(m, head, mouth + Y * 60, Z, 200, 200, 0, Green, openA: true, openB: true);
             Beam(m, mouth + Y * 60, mouth - Y * 30, Z, 250, 250, 0, GreenDark);

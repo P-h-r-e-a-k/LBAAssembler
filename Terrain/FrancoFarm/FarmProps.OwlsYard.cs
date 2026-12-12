@@ -61,7 +61,7 @@ internal static partial class FarmProps
     // to the feed line, its motor; the ladder up its south side; its plate (a hex nut)
     private static Body BuildFeedHopper(byte[] header)
     {
-        var m = new CarMesh("the feed hopper", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the feed hopper", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float hw = 440, y0 = 1000, y1 = 1800, fw = 120, fy = 520;
         foreach (var x in new[] { -hw + 40, hw - 40 })
             foreach (var z in new[] { -hw + 40, hw - 40 })
@@ -118,7 +118,7 @@ internal static partial class FarmProps
     // floor with nuts in it
     private static Body BuildFeedLine(byte[] header)
     {
-        var m = new CarMesh("the pan feeder line", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the pan feeder line", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float half = FeedLineLength / 2f, y = FeedPipeY;
         Rod(m, 0, new Vector3(-half, y, 0), new Vector3(half, y, 0), 40, EgSteel, 8, false);
         foreach (var x in new[] { -half + 400, 0f, half - 400 })
@@ -154,7 +154,7 @@ internal static partial class FarmProps
     // outlet down and east to the drinker lines with its tap; its plate (a drop of oil)
     private static Body BuildOilTank(byte[] header)
     {
-        var m = new CarMesh("the oil header tank", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the oil header tank", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float r = 300, axisY = 900, x0 = -480, x1 = 480;
         HotelKit.Lathe(m, new Vector3(x0 - 120, axisY, 0), X, Z, Y, new[] { (0f, 0f), (190f, 30f), (270f, 80f), (r, 120f), (r + 12, 140f), (r, 160f), (r, 1080f - 40), (r + 12, 1080f - 20), (r, 1080f),
             (270f, 1120f), (190f, 1170f), (0f, 1200f) }, 12, k => k is 3 or 4 or 6 or 7 ? EgBrassDark : EgTeal);
@@ -163,6 +163,14 @@ internal static partial class FarmProps
             var f = new Frame(new Vector3(x + 50, 0, 0), Z, Y, X);
             Plate(m, 0, f, new (float, float)[] { (-320, 0), (320, 0), (320, 120), (r * 0.95f, axisY - r * 0.31f), (r * 0.59f, axisY - r * 0.81f), (0, axisY - r - 6),
                 (-r * 0.59f, axisY - r * 0.81f), (-r * 0.95f, axisY - r * 0.31f), (-320, 120) }, 100, 20, EgIron, EgIronDark);
+            // (a saddle is a web between flanges, not a slab: its base plate bolted down, two stiffening ribs up its face, a strap over
+            // the tank's back down to it)
+            Bevel(m, new Vector3(x - 80, 0, -350), new Vector3(x + 110, 44, 350), 12, EgIronDark, EgSteel);
+            foreach (var z in new[] { -215f, 215f })
+            {
+                Beam(m, new Vector3(x + 70, 44, z), new Vector3(x + 70, 520, z), Z, 56, 40, 12, EgSteel);
+                EggKit.Bolt(m, new Vector3(x + 80, 44, z * 1.4f), Y, 22, EgSteelLight);
+            }
         }
         for (var k = 0; k < 9; k++)
         {
@@ -193,7 +201,7 @@ internal static partial class FarmProps
     // down) one every DrinkerPitch with a red drip cup on a clip under each, a pressure regulator at its west end
     private static Body BuildDrinkerLine(byte[] header)
     {
-        var m = new CarMesh("a nipple drinker line", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("a nipple drinker line", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float half = DrinkerLength / 2f, y = DrinkerTip + 70;
         Rod(m, 0, new Vector3(-half, y, 0), new Vector3(half, y, 0), 26, EgBlue, 8, false);
         foreach (var x in new[] { -half + 200, 0f, half - 200 })
@@ -220,7 +228,7 @@ internal static partial class FarmProps
     // oil tray under it all (the owls drip)
     private static Body BuildPerchFrame(byte[] header)
     {
-        var m = new CarMesh("an A-frame perch", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("an A-frame perch", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float h = PerchHalf, apex = 1080, foot = 600;
         Bevel(m, new Vector3(-h + 80, 0, -foot + 120), new Vector3(h - 80, 30, foot - 120), 10, EgIronDark);
         HotelKit.Face(m, EgOil, Y, new(-h + 160, 31, -foot + 200), new(h - 160, 31, -foot + 200), new(h - 160, 31, foot - 200), new(-h + 160, 31, foot - 200));
@@ -245,7 +253,7 @@ internal static partial class FarmProps
     // Brass rails in four tiers rising towards the back (TierRails), on three stepped steel frames; skids under them
     private static Body BuildPerchTiers(byte[] header)
     {
-        var m = new CarMesh("the tiered perch", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the tiered perch", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float h = TiersHalf;
         foreach (var x in new[] { -h, 0f, h })
         {
@@ -274,13 +282,16 @@ internal static partial class FarmProps
     // grit) on its post
     private static Body BuildDustBathKit(byte[] header)
     {
-        var m = new CarMesh("the dust bath's things", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the dust bath's things", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the riddle
         const float rx = -250, ry = 560;
         foreach (var (x, z) in new[] { (-560f, -150f), (60f, -150f), (-560f, 150f), (60f, 150f) })
             Post(m, new Vector3(x, 0, z), ry, 40, 40, 8, EgWoodDark);
-        foreach (var z in new[] { -190f, 190f }) AlongX(m, -600, 100, ry + 30, z, 60, 40, 10, EgWood);
-        foreach (var x in new[] { -600f, 100f }) AlongZ(m, -190, 190, ry + 30, x, 60, 40, 10, EgWood);
+        // (a deep frame, the mesh sunk in it -- its far sides seen over the mesh -- and stretchers between the legs)
+        foreach (var z in new[] { -190f, 190f }) AlongX(m, -600, 100, ry + 55, z, 120, 44, 12, EgWood);
+        foreach (var x in new[] { -600f, 100f }) AlongZ(m, -190, 190, ry + 55, x, 120, 44, 12, EgWood);
+        foreach (var z in new[] { -150f, 150f }) AlongX(m, -540, 40, 200, z, 44, 30, 8, EgWoodDark);
+        foreach (var x in new[] { -560f, 60f }) AlongZ(m, -130, 130, 200, x, 44, 30, 8, EgWoodDark);
         HotelKit.Tiles(m, EgSteel, Y, new(-580, ry + 20, -170), new(80, ry + 20, -170), new(80, ry + 20, 170), new(-580, ry + 20, 170), 8, 4,
             (i, j) => (i + j) % 2 == 0 ? EgSteelDark.Colour : EgSteel.Colour);
         // the sack of sand
@@ -304,7 +315,7 @@ internal static partial class FarmProps
     // A cast foot, a bevelled post, the neck bent out LampReach along x, the enamel shade hanging from it and its bulb lit
     private static Body BuildHangingLamp(byte[] header)
     {
-        var m = new CarMesh("a gooseneck lamp", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("a gooseneck lamp", new[] { -1 }) { Limit = FarmProps.BodyMax };
         HotelKit.Lathe(m, Vector3.Zero, Y, X, Z, new[] { (0f, 60f), (150f, 60f), (170f, 40f), (170f, 0f) }, 10, _ => EgIron);
         Post(m, new Vector3(0, 60, 0), LampY + 300, 60, 60, 14, EgGreenDark);
         HotelKit.Turned(m, new Vector3(0, 60, 0), new[] { (70f, 0f), (70f, 40f), (40f, 60f), (40f, 70f) }, 8, EgBrass);
@@ -325,7 +336,7 @@ internal static partial class FarmProps
     // Two standing (red, blue; rolled hoops, a bung on top, a funnel in one), one lying on its cradle with its tap and the drip tray under it
     private static Body BuildOilDrums(byte[] header)
     {
-        var m = new CarMesh("oil drums", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("oil drums", new[] { -1 }) { Limit = FarmProps.BodyMax };
         (float, float)[] Drum(float r, float h) => new[] { (0f, 0f), (r - 10, 0f), (r, 16f), (r, h * 0.33f - 14), (r + 12, h * 0.33f), (r, h * 0.33f + 14), (r, h * 0.66f - 14), (r + 12, h * 0.66f),
             (r, h * 0.66f + 14), (r, h - 16), (r - 10, h), (r - 30, h), (r - 30, h - 14), (0f, h - 14) };
         HotelKit.Lathe(m, new Vector3(-420, 0, -180), Y, X, Z, Drum(280, 880), 12, k => k is 4 or 5 or 7 or 8 ? EgRedDark : EgRed);

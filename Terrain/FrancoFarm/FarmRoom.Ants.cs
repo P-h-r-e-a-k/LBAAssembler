@@ -130,7 +130,8 @@ internal static partial class FarmRoom
         // ---- the muck: the reception pit (its body from the pit's floor), the muck yard's heap (on its bed); the notice board at the landing
         yield return new Placement(Kind.Prop, AntMuck.MuckPit, AntMuck.PitAt.X, c.TopAt(AntMuck.PitAt.X / 512, AntMuck.PitAt.Z / 512), AntMuck.PitAt.Z);
         yield return new Placement(Kind.Prop, AntMuck.MuckHeap, AntMuck.HeapAt.X, c.TopAt(AntMuck.HeapAt.X / 512, AntMuck.HeapAt.Z / 512), AntMuck.HeapAt.Z);
-        yield return new Placement(Kind.Stop, FarmProps.StopMuckTools, AntMuck.HeapAt.X, c.TopAt(AntMuck.HeapAt.X / 512, AntMuck.HeapAt.Z / 512), AntMuck.HeapAt.Z);
+        yield return new Placement(Kind.Prop, AntMuck.MuckReel, AntMuck.HeapAt.X, c.TopAt(AntMuck.HeapAt.X / 512, AntMuck.HeapAt.Z / 512), AntMuck.HeapAt.Z);
+        yield return new Placement(Kind.Prop, AntMuck.MuckHose, AntMuck.HeapAt.X, c.TopAt(AntMuck.HeapAt.X / 512, AntMuck.HeapAt.Z / 512), AntMuck.HeapAt.Z, WalkOver: true);
         yield return new Placement(Kind.Prop, AntMuck.LandingBoard, AntMuck.BoardAt.X, floor, AntMuck.BoardAt.Z);
         // (the channel's rails, from its floor)
         yield return new Placement(Kind.Prop, AntMuck.ChannelRails, AntMuck.ChannelAt.X, c.TopAt(AntMuck.ChannelAt.X / 512, AntMuck.ChannelAt.Z / 512), AntMuck.ChannelAt.Z);

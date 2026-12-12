@@ -41,7 +41,7 @@ internal static partial class FarmProps
 
     // ---- a body begun and done
 
-    private static CarMesh GrowMesh(string name) => new(name, new[] { -1 }) { Limit = 1100 };
+    private static CarMesh GrowMesh(string name) => new(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
     // (the camera's way: a hard face turned further from it than this is never drawn)
     private static bool GrowCullSeen(Vector3 normal) => normal.LengthSquared() < 1e-6f || Vector3.Dot(Vector3.Normalize(normal), CropView) > -0.03f;
     // the body: the faces nobody sees left out, then checked against the engine's 1,100 points and polygons
@@ -58,7 +58,7 @@ internal static partial class FarmProps
     {
         var least = MathF.Min(size.X, MathF.Min(size.Y, size.Z));
         // (a small box: plain hard faces -- its bevels would be a pixel and cost a dozen points)
-        if (least < 110 || b < 6) { HotelKit.HardBox(m, c, size, f, top); return; }
+        if (least < 48 || b < 6) { HotelKit.HardBox(m, c, size, f, top); return; }
         b = MathF.Min(b, least * 0.3f);
         HotelKit.BevelBox(m, c, size, b, f, top);
     }
@@ -128,6 +128,35 @@ internal static partial class FarmProps
         HotelKit.Face(m, f, Vector3.Normalize(n + v), P(-hw + b, hh - b, t), P(hw - b, hh - b, t), P(hw, hh, 0), P(-hw, hh, 0));
         HotelKit.Face(m, f, Vector3.Normalize(n - v), P(-hw + b, -hh + b, t), P(hw - b, -hh + b, t), P(hw, -hh, 0), P(-hw, -hh, 0));
     }
+    // A frame on a face (a door's stiles and rails round its glass, a board's moulding, a hatch's surround): (w by h) in its face's (u, v),
+    // its middle at `c`, its bars `bar` wide and `t` proud -- each side an outer bevel up from the face, its flat, an inner bevel down to what
+    // it frames (set a third of `t` proud: pass that to what goes inside) -- twelve faces, each its own corners
+    private static void GrowFrame(CarMesh m, Vector3 c, Vector3 normal, Vector3 u, float w, float h, float t, float bar, Finish f, Finish? flat = null)
+    {
+        var n = Vector3.Normalize(normal);
+        u = Vector3.Normalize(u - n * Vector3.Dot(u, n));
+        var v = Vector3.Cross(n, u);
+        if (Vector3.Dot(v, CropY) < 0 && MathF.Abs(n.Y) < 0.9f) v = -v;
+        var b = MathF.Min(t, bar * 0.3f);
+        float hw = w / 2, hh = h / 2;
+        // the four rings: the outer edge on the face, the flat's outer and inner edges, the inner edge down on what it frames
+        (float In, float D)[] rings = { (0, 0), (b, t), (bar - b, t), (bar, t * 0.33f) };
+        Vector3 P(int ring, int corner)
+        {
+            var (inset, d) = rings[ring];
+            float a = (corner is 0 or 3 ? -1 : 1) * (hw - inset), bb = (corner is 0 or 1 ? -1 : 1) * (hh - inset);
+            return c + u * a + v * bb + n * d;
+        }
+        Vector3[] outward = { -v, u, v, -u };
+        for (var side = 0; side < 4; side++)
+        {
+            int c0 = side, c1 = (side + 1) % 4;
+            HotelKit.Face(m, f, Vector3.Normalize(n + outward[side]), P(0, c0), P(0, c1), P(1, c1), P(1, c0));
+            HotelKit.Face(m, flat ?? f, n, P(1, c0), P(1, c1), P(2, c1), P(2, c0));
+            HotelKit.Face(m, f, Vector3.Normalize(n - outward[side]), P(2, c0), P(2, c1), P(3, c1), P(3, c0));
+        }
+    }
+
     // a glowing rectangle on a face (a screen, a label, a lamp's lens): its middle, its face's normal and across-way, its size
     private static void GrowLit(CarMesh m, int colour, Vector3 c, Vector3 normal, Vector3 u, float w, float h)
     {

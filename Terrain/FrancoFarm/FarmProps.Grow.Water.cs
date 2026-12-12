@@ -102,7 +102,8 @@ internal static partial class FarmProps
         for (var k = 0; k < 3; k++)
         {
             var cx = (k - 1) * (raft + gap);
-            GrowBox(m, new Vector3(cx, 22, 0), new Vector3(raft, 44, 2 * rz), 0, foam);
+            // (a foam raft: its top edges and corners chamfered, so each raft has a lit rim and the gaps between them read)
+            HotelKit.BevelBox(m, new Vector3(cx, 26, 0), new Vector3(raft, 52, 2 * rz), 20, foam, new Finish(3 * 16 + 6, 1f));
             for (var j = 0; j < (third == 1 ? 8 : 7); j++)
             {
                 var seed = 1150 + third * 30 + k * 8 + j;

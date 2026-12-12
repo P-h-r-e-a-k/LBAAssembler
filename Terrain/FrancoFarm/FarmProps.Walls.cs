@@ -53,7 +53,7 @@ internal static partial class FarmProps
 
     private static Body BuildDoor(byte[] header)
     {
-        var m = new CarMesh("the farm's doorway", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's doorway", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the posts and the lintel, bevelled; knee braces from each post up to the lintel
         foreach (var s in new[] { -1f, 1f })
         {
@@ -88,7 +88,7 @@ internal static partial class FarmProps
     // the doorway's leaves (a body of their own: the doorway's points are many), at the same spot as it
     private static Body BuildDoorLeaves(byte[] header)
     {
-        var m = new CarMesh("the farm's doorway's leaves", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's doorway's leaves", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the leaves, swung open flat against the rock either side: boards with grooves, two ledges and a brace, strap hinges, a ring
         foreach (var s in new[] { -1f, 1f })
         {
@@ -253,7 +253,7 @@ internal static partial class FarmProps
     // ---- the signpost: a post, three arrow boards along x (their fronts facing +z, the camera's way)
     private static Body BuildSignpost(byte[] header)
     {
-        var m = new CarMesh("the farm's signpost", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's signpost", new[] { -1 }) { Limit = FarmProps.BodyMax };
         HotelKit.BevelBox(m, new Vector3(0, 1150, 0), new Vector3(140, 2300, 140), 18, Timber);
         HotelKit.Turned(m, new Vector3(0, 2300, 0), new[] { (0f, 0f), (100f, 0f), (0f, 90f) }, 4, TimberDark, 0.5f);
         HotelKit.HardBox(m, new Vector3(0, 70, 0), new Vector3(190, 140, 190), IronDark);

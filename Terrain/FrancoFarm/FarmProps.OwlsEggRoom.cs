@@ -48,7 +48,7 @@ internal static partial class FarmProps
     // dial, three switches, the ready lamp); rivets down its front edges; the hatch to the grader in its east side
     private static Body BuildCandlingBooth(byte[] header)
     {
-        var m = new CarMesh("the candling booth", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the candling booth", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float hw = BoothW / 2f, hd = BoothD / 2f, body = 1250;
         Bevel(m, new Vector3(-hw - 20, 0, -hd - 20), new Vector3(hw + 20, 90, hd + 20), 18, EgIronDark, EgIron);
         Bevel(m, new Vector3(-hw, 90, -hd), new Vector3(hw, body, hd), 34, EgSteel, EgSteelLight);
@@ -106,7 +106,7 @@ internal static partial class FarmProps
     // its stop; at the east end the scale cabinet (green enamel, its big dial, its knobs)
     private static Body BuildGrader(byte[] header)
     {
-        var m = new CarMesh("the egg grader", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the egg grader", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float hl = GraderLength / 2f, top = GraderTop, cab = 300;
         float east = hl - cab;
         // the table: legs, rails, the roller top
@@ -182,7 +182,7 @@ internal static partial class FarmProps
     // clipboard
     private static Body BuildPackingTable(byte[] header)
     {
-        var m = new CarMesh("the packing table", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the packing table", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float hx = PackingHalfX, hz = PackingHalfZ, top = PackingTop;
         Bevel(m, new Vector3(-hx, top - 60, -hz), new Vector3(hx, top, hz), 14, EgWood);
         HotelKit.Tiles(m, EgWood, Y, new(-hx + 14, top + 1, -hz + 14), new(hx - 14, top + 1, -hz + 14), new(hx - 14, top + 1, hz - 14), new(-hx + 14, top + 1, hz - 14), 8, 1,
@@ -194,20 +194,14 @@ internal static partial class FarmProps
         // the empty trays' stacks on the shelf
         foreach (var x in new[] { -620f, 40f })
         {
-            Block(m, new(x - 280, 250, -230), new(x + 280, 430, 230), EgPulp, Sides.Lit);
-            for (var k = 1; k < 6; k++) HotelKit.Face(m, EgPulpDark, Z, new(x - 280, 250 + k * 30, 231), new(x + 280, 250 + k * 30, 231), new(x + 280, 256 + k * 30, 231), new(x - 280, 256 + k * 30, 231));
+            TrayStack(m, new(x - 280, 250, -230), new(x + 280, 430, 230), 6);
         }
         // two trays on top, the stack of full ones
         EggTray(m, new Vector3(-560, top, 0), (i, j) => j >= 2 || (j == 1 && i < 2), 0);
         EggTray(m, new Vector3(110, top, 0), (i, j) => j >= 4 && i < 4, 2);
         {
             float x0 = 520, x1 = 940, y0 = top, y1 = top + 6 * 44;
-            Block(m, new(x0, y0, -220), new(x1, y1, 220), EgPulp, Sides.Lit);
-            for (var k = 1; k < 6; k++)
-            {
-                HotelKit.Face(m, EgPulpDark, Z, new(x0, y0 + k * 44, 221), new(x1, y0 + k * 44, 221), new(x1, y0 + k * 44 + 8, 221), new(x0, y0 + k * 44 + 8, 221));
-                HotelKit.Face(m, EgPulpDark, X, new(x1 + 1, y0 + k * 44, -220), new(x1 + 1, y0 + k * 44 + 8, -220), new(x1 + 1, y0 + k * 44 + 8, 220), new(x1 + 1, y0 + k * 44, 220));
-            }
+            TrayStack(m, new(x0, y0, -220), new(x1, y1, 220), 6);
             for (var i = 0; i < 4; i++)
                 for (var j = 1; j < 4; j++)
                     Egg(m, 0, new Vector3(x0 + 60 + i * 100, y1 - 52, -150 + j * 100), Y, 124, 44, EggLooks[(i * 3 + j) % EggLooks.Length], 4);
@@ -219,6 +213,20 @@ internal static partial class FarmProps
         HotelKit.Face(m, EgCream, Y, new(-130, top + 15, 165), new(50, top + 15, 165), new(50, top + 15, 280), new(-130, top + 15, 280));
         for (var k = 0; k < 4; k++) HotelKit.Face(m, EgBlack, Y, new(-110, top + 16, 190 + k * 22), new(10 - (k % 2) * 50, top + 16, 190 + k * 22), new(10 - (k % 2) * 50, top + 16, 198 + k * 22), new(-110, top + 16, 198 + k * 22));
         return Culled(m).ToBody(header);
+    }
+
+    // A stack of `n` pulp trays from lo to hi: each tray its own layer -- its rim proud, a chamfer under it, the next one's set in a little
+    // (2026-12-11: a stack was one block with lines drawn on it; now every tray's rim catches the light and throws its ledge)
+    private static void TrayStack(CarMesh m, Vector3 lo, Vector3 hi, int n)
+    {
+        var step = (hi.Y - lo.Y) / n;
+        for (var k = 0; k < n; k++)
+        {
+            float y = lo.Y + k * step, rim = step * 0.5f;
+            // the tray's foot (set in), its rim (proud) over it, the rim's top a ledge round the next one's foot
+            Block(m, new(lo.X + 12, y, lo.Z + 12), new(hi.X - 12, y + step - rim, hi.Z - 12), EgPulpDark, Sides.Front | Sides.Right);
+            Block(m, new(lo.X, y + step - rim, lo.Z), new(hi.X, y + step, hi.Z), EgPulp, Sides.Lit, null, k == n - 1 ? 8 : 0);
+        }
     }
 
     // A pulp tray of thirty (six by five, 100 apart) centred at `c` on what it lies on: its bevelled rim, its cups' rows (a shade each), the
@@ -238,7 +246,7 @@ internal static partial class FarmProps
     // its front
     private static Body BuildTrayTrolley(byte[] header)
     {
-        var m = new CarMesh("the tray trolley", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the tray trolley", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float hx = 300, hz = 440, top = 1250;
         foreach (var x in new[] { -hx + 30, hx - 30 })
             foreach (var z in new[] { -hz + 30, hz - 30 })
@@ -252,9 +260,7 @@ internal static partial class FarmProps
         {
             Bevel(m, new Vector3(-hx, y, -hz), new Vector3(hx, y + 24, hz), 6, EgSteelLight);
             var h = k == 3 ? 5 : 4;
-            Block(m, new(-260, y + 24, -400), new(260, y + 24 + h * 44, 220), EgPulp, Sides.Lit);
-            for (var t = 1; t < h; t++)
-                HotelKit.Face(m, EgPulpDark, Z, new(-260, y + 24 + t * 44, 221), new(260, y + 24 + t * 44, 221), new(260, y + 32 + t * 44, 221), new(-260, y + 32 + t * 44, 221));
+            TrayStack(m, new(-260, y + 24, -400), new(260, y + 24 + h * 44, 220), h);
             if (k != 3) continue;
             for (var i = 0; i < 5; i++)
                 for (var j = 0; j < 6; j++)
@@ -270,7 +276,7 @@ internal static partial class FarmProps
     // thermometer dial and a blue lamp; the refrigerating unit on top: its box, the fan's grille, the copper coil, a pressure dial
     private static Body BuildEggCooler(byte[] header)
     {
-        var m = new CarMesh("the cold store", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the cold store", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float d = CoolerDepth, hz = CoolerHalfZ, h = 1900;
         foreach (var z in new[] { -hz + 80, hz - 80 })
             Bevel(m, new Vector3(d - 160, 0, z - 50), new Vector3(d - 60, 70, z + 50), 10, EgIronDark);
@@ -285,11 +291,20 @@ internal static partial class FarmProps
             var outer = MathF.Abs(z0) > MathF.Abs(z1) ? z0 + 20 : z1 - 20;
             foreach (var y in new[] { 380f, 1500f })
                 Lathe(m, 0, new Vector3(d + 44, y - 90, outer), Y, X, Z, new[] { (0f, 0f), (30f, 0f), (34f, 10f), (34f, 170f), (30f, 180f), (0f, 180f) }, 6, _ => EgSteelLight);
+            // (a pressed panel in the door's lower half, standing off it: the door is more than one flat sheet)
+            Plate(m, 0, Front(zc, 500, 60), new (float, float)[] { (-(z1 - z0) / 2 + 80, -260), ((z1 - z0) / 2 - 80, -260), ((z1 - z0) / 2 - 80, 260), (-(z1 - z0) / 2 + 80, 260) },
+                26, 26, new Finish(EgTeal.Colour + 1, EgTeal.Light), EgTeal);
             var inner = MathF.Abs(z0) > MathF.Abs(z1) ? z1 - 70 : z0 + 70;
             Bevel(m, new Vector3(d + 34, 940, inner - 40), new Vector3(d + 64, 1100, inner + 40), 8, EgSteelLight);
             Beam(m, new Vector3(d + 80, 1080, inner), new Vector3(d + 110, 860, inner), Z, 34, 30, 8, EgSteelLight);
             EggKit.Bolt(m, new Vector3(d + 66, 1060, inner), X, 18, EgBrass);
         }
+        // (a kick plate along its foot, front and south, and a steel band round its head under the top's bevel)
+        Beam(m, new Vector3(d + 22, 150, -hz - 10), new Vector3(d + 22, 150, hz + 44), X, 44, 150, 14, EgIronDark);
+        Beam(m, new Vector3(20, 150, hz + 22), new Vector3(d, 150, hz + 22), Z, 44, 150, 14, EgIronDark);
+        Beam(m, new Vector3(20, h - 110, hz + 16), new Vector3(d - 40, h - 110, hz + 16), Z, 32, 70, 10, EgSteelLight);
+        foreach (var x in new[] { 260f, 620f })
+            Plate(m, 0, new Frame(new Vector3(x + (d - 880) / 2, 900, hz + 22), X, Y, Z), new (float, float)[] { (-150, -560), (150, -560), (150, 560), (-150, 560) }, 22, 24, EgTeal);
         // the frosted window in the south door, the trays' edges behind it
         {
             var f = Front(330, 1280, 36);
@@ -314,7 +329,7 @@ internal static partial class FarmProps
     // eggs bedded in straw, its lid leant against it; the refinery's plate on the rock over them (a drop of fuel)
     private static Body BuildRefineryCrates(byte[] header)
     {
-        var m = new CarMesh("crates of eggs for the refinery", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("crates of eggs for the refinery", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float s = 560;
         // the stack: three below along the rock, two on them (only the faces the room sees)
         foreach (var (x, y, z, k, seen) in new[] { (40f, 0f, -1180f, 0, Sides.Top | Sides.Right), (40f, 0f, -600f, 1, Sides.Top | Sides.Right), (40f, 0f, -20f, 2, Sides.Lit),
@@ -368,7 +383,7 @@ internal static partial class FarmProps
     // A timber pallet (its boards a shade each on three bearers), eight crates on it in two layers, two red straps round them, a tag
     private static Body BuildDispatchPallet(byte[] header)
     {
-        var m = new CarMesh("a pallet of egg crates", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("a pallet of egg crates", new[] { -1 }) { Limit = FarmProps.BodyMax };
         foreach (var z in new[] { -420f, 0f, 420f })
             AlongX(m, -500, 500, 50, z, 100, 90, 0, EgWoodDark);
         for (var k = 0; k < 7; k++)
@@ -395,7 +410,7 @@ internal static partial class FarmProps
     // and key), the clock over that; a shelf under it with the ledger and the inkwell; a clipboard on its nail beside it
     private static Body BuildLayingBoard(byte[] header)
     {
-        var m = new CarMesh("the laying board", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the laying board", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float y0 = 1050, y1 = 1850, hz = 560;
         Frame F(float z, float y, float x) => new(new Vector3(x, y, z), -Z, Y, X);
         // the paper, ruled; the bars

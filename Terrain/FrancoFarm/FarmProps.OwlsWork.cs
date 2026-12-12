@@ -41,7 +41,7 @@ internal static partial class FarmProps
     // ---- the winding station (131) ------------------------------------------------------------------------------------------------------
     private static Body BuildWindingStation(byte[] header)
     {
-        var m = new CarMesh("the winding station", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the winding station", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the turntable: its iron foot, its brass top with a ring of rivets, a pointer on its rim
         HotelKit.Lathe(m, Vector3.Zero, Y, X, Z, new[] { (460f, 0f), (460f, 22f), (430f, 30f), (430f, TurntableTop - 14), (400f, TurntableTop), (0f, TurntableTop) }, 12,
             k => k == 4 ? EgBrass : k >= 2 ? EgBrassDark : EgIron);
@@ -118,7 +118,7 @@ internal static partial class FarmProps
     // middle of the top is left clear for the opened owl on its stand (BenchOwlX, BenchOwlZ).
     private static Body BuildRepairBench(byte[] header)
     {
-        var m = new CarMesh("the repair bench", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the repair bench", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float h = BenchHalf, top = BenchTop, d = 720;
         Bevel(m, new Vector3(-h, top - 80, 20), new Vector3(h, top, d), 16, EgWood);
         HotelKit.Tiles(m, EgWood, Y, new(-h + 16, top + 1, 36), new(h - 16, top + 1, 36), new(h - 16, top + 1, d - 16), new(-h + 16, top + 1, d - 16), 1, 5,
@@ -175,10 +175,15 @@ internal static partial class FarmProps
     // (a key)
     private static Body BuildWindingControls(byte[] header)
     {
-        var m = new CarMesh("the winding station's controls", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the winding station's controls", new[] { -1 }) { Limit = FarmProps.BodyMax };
         {
             var p = Vector3.Zero;
-            Bevel(m, p + new Vector3(-90, 0, -90), p + new Vector3(90, 820, 90), 16, EgGreen, EgGreenDark);
+            // (the pillar on a stepped foot, a collar under the desk, a hatch in its south face: a cast pedestal, not a plain box)
+            Bevel(m, p + new Vector3(-130, 0, -130), p + new Vector3(130, 60, 130), 14, EgGreenDark, EgGreen);
+            Bevel(m, p + new Vector3(-90, 60, -90), p + new Vector3(90, 780, 90), 16, EgGreen, EgGreenDark);
+            Bevel(m, p + new Vector3(-112, 780, -112), p + new Vector3(112, 830, 112), 12, EgGreenDark, EgGreen);
+            Plate(m, 0, new Frame(p + new Vector3(0, 420, 90), X, Y, Z), new (float, float)[] { (-60, -220), (60, -220), (60, 220), (-60, 220) }, 14, 8, EgGreen, EgGreenDark);
+            EggKit.Bolt(m, p + new Vector3(40, 420, 104), Z, 10, EgBrass);
             var desk = Frame.Facing(p + new Vector3(0, 900, 0), X, Vector3.Normalize(new Vector3(0, 1, -0.7f)));
             Plate(m, 0, desk, new (float, float)[] { (-220, -150), (220, -150), (220, 150), (-220, 150) }, 50, 14, EgGreen, EgGreenDark);
             Lathe(m, 0, desk.At(-90, 30, 1), desk.N, desk.R, desk.U, new[] { (80f, 0f), (80f, 16f), (68f, 24f), (0f, 24f) }, 10, k => k == 2 ? EgDial : EgBrass);
@@ -210,11 +215,18 @@ internal static partial class FarmProps
     // (the owls' goggles)
     private static Body BuildToolBoard(byte[] header)
     {
-        var m = new CarMesh("the tool board", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the tool board", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the tool board on the rock
         {
             var f = new Frame(new Vector3(0, 1450, 40), X, Y, Z);
+            // (2026-12-11, the user: "A lot of the farm models look flat and need revisiting": the board was one slab -- now four boards a
+            // shade each in a chamfered frame proud of them, a ledge along its foot)
             Plate(m, 0, f, new (float, float)[] { (-660, -440), (660, -440), (660, 440), (-660, 440) }, 30, 12, EgBoard, EgWoodDark);
+            HotelKit.Tiles(m, EgBoard, Z, f.At(-600, -380, 1), f.At(600, -380, 1), f.At(600, 380, 1), f.At(-600, 380, 1), 1, 4,
+                (_, j) => j % 2 == 0 ? EgBoard.Colour : EgBoard.Colour - 1);
+            foreach (var y in new[] { -410f, 410f }) AlongX(m, -690, 690, 1450 + y, 48, 64, 76, 14, EgWood, EgWoodDark);
+            foreach (var x in new[] { -660f, 660f }) Post(m, new Vector3(x, 1450 - 378, 48), 1450 + 378, 64, 76, 14, EgWood);
+            Block(m, new(-640, 1450 - 470, 40), new(640, 1450 - 442, 118), EgWoodDark, Sides.Lit, EgWood, 10);
             // spanners, small to large
             foreach (var (x, len, w) in new[] { (-560f, 360f, 46f), (-480f, 420f, 54f), (-390f, 480f, 62f) })
             {
@@ -250,20 +262,23 @@ internal static partial class FarmProps
     // on top spare goggles on their strap, a jar of springs and a box of keys
     private static Body BuildPartsCabinet(byte[] header)
     {
-        var m = new CarMesh("the cabinet of owl parts", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the cabinet of owl parts", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float hw = 500, d = 520, h = 1900;
         Bevel(m, new Vector3(-hw, 0, 20), new Vector3(hw, h, d), 26, EgSteelDark, EgSteel);
         const int cols = 4, rows = 9;
         float x0 = -hw + 50, x1 = hw - 50, y0 = 120, y1 = h - 80, cw = (x1 - x0) / cols, rh = (y1 - y0) / rows;
-        HotelKit.Tiles(m, EgSteel, Z, new(x0, y0, d + 1), new(x1, y0, d + 1), new(x1, y1, d + 1), new(x0, y1, d + 1), cols, rows,
-            (i, j) => (i + j) % 2 == 0 ? EgSteel.Colour : EgSteelLight.Colour - 1);
+        // (each drawer's front a block of its own standing off the carcase, a dark joint round it: their tops lit, their sides in shade
+        // -- they were one sheet of checks; the user, 2026-12-11: "A lot of the farm models look flat and need revisiting")
+        const float proud = 30;
         for (var i = 0; i < cols; i++)
             for (var j = 0; j < rows; j++)
             {
                 if (i == 2 && j == 4) continue;
                 float cx = x0 + cw * (i + 0.5f), cy = y0 + rh * (j + 0.5f);
-                Decal(m, 0, new Frame(new Vector3(cx, cy + rh * 0.18f, d + 2), X, Y, Z), new (float, float)[] { (-40, -14), (40, -14), (40, 14), (-40, 14) }, (i * 3 + j) % 4 == 0 ? EgCream : EgBrass);
-                Block(m, new(cx - 36, cy - rh * 0.22f - 10, d + 1), new(cx + 36, cy - rh * 0.22f + 10, d + 18), EgBrassDark, Sides.Top | Sides.Front | Sides.Right);
+                Block(m, new(cx - cw / 2 + 13, cy - rh / 2 + 13, d + 1), new(cx + cw / 2 - 13, cy + rh / 2 - 13, d + proud),
+                    (i + j) % 2 == 0 ? EgSteel : new Finish(EgSteelLight.Colour - 1, EgSteelLight.Light), Sides.Top | Sides.Front | Sides.Right, EgSteelLight);
+                Decal(m, 0, new Frame(new Vector3(cx, cy + rh * 0.18f, d + proud + 1), X, Y, Z), new (float, float)[] { (-40, -14), (40, -14), (40, 14), (-40, 14) }, (i * 3 + j) % 4 == 0 ? EgCream : EgBrass);
+                Block(m, new(cx - 36, cy - rh * 0.22f - 10, d + proud), new(cx + 36, cy - rh * 0.22f + 10, d + proud + 16), EgBrassDark, Sides.Top | Sides.Front | Sides.Right);
             }
         // the drawer pulled out, its cogs
         {

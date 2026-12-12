@@ -145,8 +145,14 @@ internal static class AntBarn
                 Hard(m, c, new Vector3(number.Length > 1 ? 220 : 170, 130, 16), 4, Enamel);
                 Text(m, number, c + new Vector3(-TextWidth(number, 18) / 2, 45, 10), X, -Y, 18, Z, 12 * 16 + 2, 0.4f);
                 // straw bedding tucked in the cubicle south of it: tufts along its tail end and up at its head
+                // (heaps, not pads: each a rounded mound with a smaller one against it, lit round -- the user, 2026-12-11: "A lot of the
+                // farm models look flat and need revisiting"; no higher than the 52 the pads were: stepped on)
                 foreach (var (tx, tz, w) in new[] { (1220f, 420f, 220f), (1290f, 900f, 260f), (1180f, 1230f, 200f), (300f, 760f, 240f) })
-                    Hard(m, new Vector3(s * tx, 26, tz), new Vector3(w, 52, w * 0.8f), 10, ((int)tx + (int)tz) % 3 == 0 ? StrawDark : Straw);
+                {
+                    var dark = ((int)tx + (int)tz) % 3 == 0;
+                    Mound(m, new Vector3(s * tx, 0, tz), w * 0.66f, w * 0.52f, 52, dark ? StrawDark : Straw, 7, tx * 0.013f);
+                    Mound(m, new Vector3(s * tx + w * 0.42f, 0, tz + w * 0.3f), w * 0.36f, w * 0.3f, 38, dark ? Straw : StrawDark, 6, tz * 0.017f);
+                }
             }
         }
         if (k > 0 && k < Cubicles && DividerLamp(k))
@@ -273,8 +279,22 @@ internal static class AntBarn
         const string name = "the crossover's water trough";
         var m = Mesh(name);
         const float Hx = 1000, Hz = 236, Top = 256;
-        Pipe(m, 26, Galv, 6, 40, -1, new Vector3(-Hx, Top + 20, -Hz), new Vector3(Hx, Top + 20, -Hz), new Vector3(Hx, Top + 20, Hz), new Vector3(-Hx, Top + 20, Hz), new Vector3(-Hx, Top + 20, -Hz + 30));
-        Hard(m, new Vector3(Hx - 160, Top + 90, 0), new Vector3(260, 140, 2 * Hz - 20), 18, Galv, Steel);
+        // (a capping of chamfered steel angle round the bed's top, mitre plates at its corners, cross stays over the water, in place of
+        // one thin tube: the user, 2026-12-11: "A lot of the farm models look flat and need revisiting")
+        Bar(m, new Vector3(-Hx - 20, Top + 24, Hz - 14), new Vector3(Hx + 20, Top + 24, Hz - 14), Z, 64, 48, 14, Galv);
+        Bar(m, new Vector3(-Hx - 20, Top + 24, -Hz + 14), new Vector3(Hx + 20, Top + 24, -Hz + 14), Z, 64, 48, 14, Galv);
+        Bar(m, new Vector3(Hx - 12, Top + 24, -Hz + 40), new Vector3(Hx - 12, Top + 24, Hz - 40), X, 64, 48, 14, Galv);
+        Bar(m, new Vector3(-Hx + 12, Top + 24, -Hz + 40), new Vector3(-Hx + 12, Top + 24, Hz - 40), X, 64, 48, 14, Galv);
+        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+        {
+            HotelKit.BevelBox(m, new Vector3(sx * (Hx - 30), Top + 30, sz * (Hz - 30)), new Vector3(120, 68, 110), 14, SteelDark, Steel);
+            Bolt(m, new Vector3(sx * (Hx - 30), Top + 64, sz * (Hz - 30)), Y, 16, SteelBright);
+        }
+        foreach (var sx in new[] { -520f, -40f })
+            Bar(m, new Vector3(sx, Top + 30, -Hz + 40), new Vector3(sx, Top + 30, Hz - 40), X, 50, 30, 9, GalvDark);
+        Lit(m, Glint, Y, new Vector3(-760, Top + 4, -60), new Vector3(-600, Top + 4, -120), new Vector3(-580, Top + 4, -80), new Vector3(-740, Top + 4, -20));
+        HotelKit.BevelBox(m, new Vector3(Hx - 190, Top + 100, 0), new Vector3(260, 150, 2 * Hz - 90), 24, Galv, Steel);
+        Bar(m, new Vector3(Hx - 330, Top + 150, -120), new Vector3(Hx - 330, Top + 150, 120), X, 20, 30, 8, SteelDark);
         Pipe(m, 18, Copper, 6, 50, -1, new Vector3(Hx + 60, 0, -120), new Vector3(Hx + 60, Top + 60, -120), new Vector3(Hx - 40, Top + 60, -120));
         HotelKit.Orb(m, new Vector3(Hx - 420, Top + 30, 40), 70, Orange, 8, 4);
         Pipe(m, 10, GalvDark, 4, 0, -1, new Vector3(Hx - 360, Top + 40, 30), new Vector3(Hx - 260, Top + 80, 0));

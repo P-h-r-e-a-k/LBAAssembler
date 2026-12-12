@@ -48,7 +48,7 @@ internal static partial class FarmProps
     private const float BaleL = 760, BaleH = 380, BaleD = 400;
     private static Body BuildHayBales(byte[] header)
     {
-        var m = new CarMesh("the farm's stack of straw bales", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's stack of straw bales", new[] { -1 }) { Limit = FarmProps.BodyMax };
         void Bale(float x, float layer, float z, float lean)
         {
             var c = new Vector3(x, BaleH * layer + BaleH / 2, z);
@@ -88,7 +88,7 @@ internal static partial class FarmProps
     // ---- a wheelbarrow: the wheel out front (+z), the handles back (-z)
     private static Body BuildWheelbarrow(byte[] header)
     {
-        var m = new CarMesh("the farm's wheelbarrow of soil", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's wheelbarrow of soil", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the tray: a box wider at the top, its front sloping out over the wheel
         float yb = 300, yt = 620;
         Vector3 B(float x, float y, float z) => new(x, y, z);
@@ -150,7 +150,7 @@ internal static partial class FarmProps
     // ---- the churn cart: the handle out front (+z)
     private static Body BuildChurnCart(byte[] header)
     {
-        var m = new CarMesh("the farm's churn cart", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's churn cart", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float deckY = 420, wheelR = 380;
         // the bed: a deck of planks (one block, its joints painted) on two runners, low rails along its sides
         HotelKit.BevelBox(m, new Vector3(0, deckY, 0), new Vector3(1000, 50, 1000), 10, Plank);
@@ -190,7 +190,7 @@ internal static partial class FarmProps
     // ---- feed sacks on a pallet
     private static Body BuildFeedSacks(byte[] header)
     {
-        var m = new CarMesh("the farm's sacks of ant feed", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's sacks of ant feed", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the pallet: three bearers, five top boards
         foreach (var z in new[] { -380f, 0f, 380f })
             HotelKit.HardBox(m, new Vector3(0, 50, z), new Vector3(1100, 100, 90), TimberDark);
@@ -219,7 +219,7 @@ internal static partial class FarmProps
     // ---- the pump and the trough: the trough along x, the pump at its east end
     private static Body BuildPumpTrough(byte[] header)
     {
-        var m = new CarMesh("the farm's pump and trough", new[] { -1 }) { Limit = 1100 };
+        var m = new CarMesh("the farm's pump and trough", new[] { -1 }) { Limit = FarmProps.BodyMax };
         const float tx0 = -900, tx1 = 600, tz = 300, th = 480, wall = 80;
         // the trough: a stone floor and four walls, bevelled, the water's surface glossy inside them
         float ix0 = tx0 + wall, ix1 = tx1 - wall, iz = tz - wall, wy = th - 70;

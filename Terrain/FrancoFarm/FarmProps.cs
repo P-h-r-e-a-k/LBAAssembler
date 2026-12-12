@@ -21,6 +21,11 @@ internal static partial class FarmProps
 {
     private const string What = "the Francos' underground farm";
 
+    // The most points, and the most polygons, a farm body may have: the engine draws 2,000 of each (LIB386 AFF_OBJ.CPP's MAX_NB_POINTS and
+    // MAX_NB_POLYS), so a hundred to spare. Most bodies stay near the 1,100 they were first held to; the room is for bevels, frames and
+    // mouldings on the big plain ones (the user, 2026-12-11: "A lot of the farm models look flat and need revisiting").
+    internal const int BodyMax = 1900;
+
     internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies =>
         WallBodies.Concat(LiftBodies).Concat(ParlourBodies).Concat(CropBodies).Concat(EggBodies).Concat(DressingBodies).Concat(StopBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
