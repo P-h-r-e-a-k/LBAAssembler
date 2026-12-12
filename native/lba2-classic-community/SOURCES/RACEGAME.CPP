@@ -3313,6 +3313,9 @@ static const T_RG_ACH s_ach[] = {
     {"dungeon", "Palace", "Found the palace dungeon"},
     // (the Wannies' mine skate park, open to ride once Twinsen owns the Hoverboard -- LBA Assembler RaceTrackStory achieve=skatepark; the user,
     // 2026-11-30, "Add it to the achievements menu")
+    // (the cloud over the Elevator Platform where God sits, up its lift -- LBA Assembler Heaven.HeavenIsland, scene 406; RaceTrackStory
+    // achieve=heaven)
+    {"heaven", "Elevator", "Above the clouds"},
     {"skatepark", "Wannies", "Skate park"},
     // (Island CX's secret arcade, its hall (scene 401, LBA Assembler's ArcadeRoom) entered -- RaceTrackStory achieve=arcade; the user,
     // 2026-12-04, "add the arcade location to the achievements so it can be triggered to be viewed in game")
@@ -3430,6 +3433,8 @@ static const T_RG_REPLAY s_replays[] = {
     {"arcade", 401, 0, 0, {{0, 0}}},
     // (the ballroom: the scene's own start, Twinsen in at its doors from the passage, the orchestra playing and the couples dancing)
     {"ballroom", 405, 0, 0, {{0, 0}}},
+    // (the cloud: the scene's own start, Twinsen out of the lift at the golden path's foot, God on his throne at its head)
+    {"heaven", 406, 0, 1, {{253, 8}}},
 };
 static const T_RG_REPLAY *ReplayOf(int k) {
     for (size_t i = 0; i < sizeof(s_replays) / sizeof(s_replays[0]); i++) if (!strcmp(s_replays[i].Id, s_ach[k].Id)) return &s_replays[i];

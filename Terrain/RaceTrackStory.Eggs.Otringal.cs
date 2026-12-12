@@ -105,6 +105,8 @@ internal static partial class RaceTrackStory
         $"achieve=arcade scene {ArcadeRoom.Scene}",
         // (Celebration Island's secret ballroom, its hall entered -- replayed from the Achievements page at its doors: Ballroom.BallroomRoom)
         $"achieve=ballroom scene {Ballroom.BallroomRoom.Scene}",
+        // (the cloud over the Elevator Platform where God sits, up its lift -- replayed from the Achievements page at the lift: Heaven.HeavenIsland)
+        $"achieve=heaven scene {Heaven.HeavenIsland.Scene}",
     };
     // (the Hoverboard's slot: RaceTrackStory.CycleShop's HoverboardItem)
     private const int SkateParkBoardVar = 12;
