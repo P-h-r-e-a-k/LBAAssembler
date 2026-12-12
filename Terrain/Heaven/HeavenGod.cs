@@ -201,6 +201,22 @@ internal static class HeavenGod
         return anim;
     }
 
+    // His entity in a built game folder, known by his body's bytes; -1 when this build hasn't made him (the race file's opener_quiet=:
+    // RaceTrackStory.OpenerQuietKeys)
+    public static int Find(string gameDirectory)
+    {
+        var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+        var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
+        if (!File.Exists(bodyPath) || !File.Exists(ressPath)) return -1;
+        var bodies = HqrArchive.Open(bodyPath);
+        var bodyCount = HqrArchive.CountEntries(bodyPath);
+        var bytes = Build(Body.Read(bodies.Read(HeaderDonor), 2).Header).Write();
+        foreach (var e in Lba2EntityTable.Parse(HqrArchive.Open(ressPath).Read(44)).Entities)
+            if (e.Bodies.FirstOrDefault(b => b.Generic == BodyGeneric) is { } first && first.Body < bodyCount && bodies.Read(first.Body).AsSpan().SequenceEqual(bytes))
+                return e.Id;
+        return -1;
+    }
+
     // ---- into the game folder: his body, his animation and his entity -- or the one this build made already, known by his body's bytes
     public static Made Install(string gameDirectory)
     {

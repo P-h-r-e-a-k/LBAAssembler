@@ -32,6 +32,8 @@ internal static partial class RaceTrackStory
     private const int RideUp = 5, RideWait = 6, CabClimb = 4, CabArrive = 5;
     // (the panel's UP tried: the scene's variable)
     private const int PanelUpTried = 61;
+    // (the panel's post: off the landing, on the walkway by the lift's door)
+    private const int PanelOffX = 150, PanelOffZ = -300;
     // (the Wannies' hall at the lift's foot: its two buttons up, actors 14 and 15 -- the game's; the secret button found: a game variable)
     private static readonly int[] HallButtons = { 14, 15 };
     internal const int HeavenButton = 355;
@@ -103,6 +105,8 @@ internal static partial class RaceTrackStory
                 return _ => { };
             }
             var landing = model.TrackPoints[PlatformLanding];
+            // (the panel itself, modelled -- the cloud's things' entity, HeavenProps: its UP and DOWN lamps -- on the walkway beside the door)
+            if (HeavenProps.PlatformPanelActor(gameDirectory, landing.X + PanelOffX, landing.Y, landing.Z + PanelOffZ, 0) is { } panelProp) SceneOps.AddActor(model, panelProp);
             // (the door zone into the cloud, and its corner's point: he comes out at the cloud's arrival, by its lift)
             var upPoint = model.TrackPoints.Count;
             model.TrackPoints.Add(new SceneTrackPoint(UpDoorCorner, UpDoorY, UpDoorCorner));

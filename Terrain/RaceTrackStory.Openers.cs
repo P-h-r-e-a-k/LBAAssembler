@@ -288,10 +288,16 @@ internal static partial class RaceTrackStory
     // the town's other people of his entity opened to as before)
     private const int ThiefEntityId = 71;
 
+    // God on his cloud over the Elevator Platform (Heaven.HeavenGod, scene 406 -- island 10's: the Elevator Platform's file is raced there)
+    // never opened to: "Hi! When does the race against..." was said to him first. His entity is the build's own, read from the built game as
+    // the race file is written; null when the build hasn't made him.
+    internal static string? OpenerQuietKeys(string gameDirectory) =>
+        Heaven.HeavenGod.Find(gameDirectory) is var god and >= 0 ? $"opener_quiet={god}\n" : null;
+
     // The race file's keys for an island (RaceCarEngineFile.EngineFile): its goals in the story, the hellos, Zoe never greeted and the thief
     // not in the sewers
     // (`plain`: Citadel's plain greetings, OpenerPlainKeys -- read from the built game as the race file is written)
-    internal static string OpenerKeys(RaceTrackIsland island, bool story, string? plain = null)
+    internal static string OpenerKeys(RaceTrackIsland island, bool story, string? plain = null, string? quiet = null)
     {
         var text = new System.Text.StringBuilder();
         if (story)
@@ -300,6 +306,7 @@ internal static partial class RaceTrackStory
         text.Append($"opener_hello={string.Join(' ', OpenerHellos.Select(h => OpenerBase + (int)h))}\n");
         text.Append($"opener_quiet={CompanionEntityId}\n");
         if (story) text.Append($"opener_quiet={ThiefEntityId} {OpenerChapter} 1 1 {QThief} {ThiefDown} {ThiefCornered}\n");
+        if (story && island.IslandByte == RaceTrackIsland.Elevator.IslandByte && quiet is not null) text.Append(quiet);
         if (story && island.IslandByte == RaceTrackIsland.Citadel.IslandByte && plain is not null) text.Append(plain);
         // (the town's answers to the island's goals that have them)
         if (story)

@@ -41,6 +41,9 @@ internal static partial class HeavenIsland
     public const int HeavenVar = 354;
     // the scene's own variables: God met (1), his next line (0-2), the lift's UP tried (1)
     private const int GodMet = 1, GodNext = 2, UpTried = 3, GoDown = 4;
+    // the safety net: a scenario zone over the whole cube from the sea up to well under the cloud's top (HeavenDesign.Floor) -- off the
+    // edge past the rim's stops, he is put back where the lift lets him out before he reaches the sea
+    private const int FallZone = 5, FallTop = 3600;
     // the platform's lift's landing (scene 120's point 1, where the game's ride down leaves him), facing west; the door zone's corner here
     private static readonly (int X, int Y, int Z, int Beta) Landing = (24528, 3181, 18736, 3072);
     private const int DoorCorner = 1024, DoorY = 30000, DontReadjust = 1;
@@ -302,13 +305,20 @@ void comportement_1()
             // under the platform's deck that is the sea: he drowned, 2026-12-12)
             Info = new[] { Landing.X, Landing.Y, Landing.Z, 0, 0, 0, DontReadjust, 1 },
         });
-        // Twinsen's own life: come up in the lift, out of it (restore_hero: the platform's ride hid him); going down, to the door zone
+        // (the safety net, and its point: the lift's way out)
+        var arrivalPoint = model.TrackPoints.Count;
+        model.TrackPoints.Add(new SceneTrackPoint(ArrivalX, ArrivalY, ArrivalZ));
+        model.Zones.Add(new SceneZoneModel { Type = 2, Num = FallZone, X0 = 0, X1 = 32767, Y0 = 0, Y1 = FallTop, Z0 = 0, Z1 = 32767, Info = new[] { 0, 0, 0, 0, 0, 0, 0, 1 } });
+        // Twinsen's own life: come up in the lift, out of it (restore_hero: the platform's ride hid him; the camera his again -- the ride's
+        // follows the platform's cab, and that carries over into the scene: he was under the picture's bottom); going down, to the door
+        // zone; off the edge, back at the lift
         texts[0] = ($@"void comportement_0()
 {{
     if (1 == var_game({HeavenVar}))
     {{
         set_var_game({HeavenVar}, 0);
         restore_hero();
+        cam_follow(0);
         cinema_mode(0);
         set_dir(MOVE_MANUAL);
     }}
@@ -322,6 +332,11 @@ void comportement_1()
         set_var_cube({GoDown}, 0);
         beta({Landing.Beta});
         pos_point(0);
+    }}
+    if ({FallZone} == zone())
+    {{
+        beta({HeavenDesign.Arrival.Beta});
+        pos_point({arrivalPoint});
     }}
 }}
 ", StopTrack);

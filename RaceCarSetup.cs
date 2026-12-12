@@ -94,6 +94,8 @@ public sealed partial class RaceCarSetup
     [System.Text.Json.Serialization.JsonIgnore] internal Dictionary<string, string>? TrackCarKeys { get; set; }
     // (Twinsen's plain greetings on Citadel, as the built game's texts have them: RaceTrackStory.OpenerPlainKeys)
     [System.Text.Json.Serialization.JsonIgnore] internal string? PlainGreetingKeys { get; set; }
+    // (whom else Twinsen never opens to, as the built game has them -- God on his cloud: RaceTrackStory.OpenerQuietKeys)
+    [System.Text.Json.Serialization.JsonIgnore] internal string? QuietKeys { get; set; }
     // (Twinsen's duvet's keys, the story's file: Citadel.HouseDuvet.Keys -- its entity the folder's build's)
     [System.Text.Json.Serialization.JsonIgnore] internal string? DuvetKeys { get; set; }
     // Each track's best setup (TrackSetups) in place of the sliders' top speed, acceleration and steering on the track Play races; braking,
