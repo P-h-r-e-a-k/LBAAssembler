@@ -1418,6 +1418,9 @@ void ChangeCube() {
     ManageSystem(); // for streaming
 
     // lance usine
+    // (the palette the screen shows before the scene's own is chosen -- ChoicePalette, in LoadScene: a scene drawn in colours of its own
+    // next door to its island's, the same island's number, changes it with no fade below)
+    const S32 palBefore = LastIdxPalette;
     LoadScene(NewCube);
     // (the race mod's actors past the cube's edges, put there: RACEMOD.CPP cube_shift_marks)
     { extern void RaceMod_ScenePastEdge(void); RaceMod_ScenePastEdge(); }
@@ -1526,6 +1529,11 @@ void ChangeCube() {
             // (a console `cube` jump, outside to outside: no fade, so the screen kept the island before's palette -- the test
             // harness's storm Citadel was shown in the normal one, OpenGL's pictures with it, the software's saved with PtrPal,
             // 2026-11-21. The game's own changes of island pass through a fade.)
+            FlagPal = TRUE;
+        } else if (LastIdxPalette != palBefore AND !FlagFade) {
+            // (a door between two outside scenes of one island whose palettes differ -- ISLANDS.TXT's palette lines: the Elevator
+            // Platform's lift up into the cloud over it, scene 406, LBA Assembler's Heaven -- no fade either, so the screen kept the
+            // platform's colours: the cloud olive, its sky teal, 2026-12-12)
             FlagPal = TRUE;
         }
     }
