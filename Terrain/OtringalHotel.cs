@@ -34,6 +34,8 @@ internal static class OtringalHotel
 {
     public const int Corridor = 381, Classic = 382, Junior = 383, Suite = 384, LiftCar = 385, Lobby = 81, Island = 4;
     private const int RoomA = 79, RoomB = 170, Bath = 169;
+    // (how loud a hotel room's ambient sound is, of 127: room 79's, and every scene's of the game with these samples but room 170)
+    private const int RoomAmbientVolume = 30;
     private const int Size = 64, Height = 25, Library = 8;
     public const int FloorY = 256, LobbyFloorY = 3072;
     // the corridor: its interior x 1-34, z 2-6, the front wall at z 7, the east wall at x 35
@@ -440,6 +442,12 @@ internal static class OtringalHotel
         // the Junior Suite: its lounge -- the sofa against the back wall, the coffee table before it on the rug, a chair across the table
         // facing the sofa; the bathroom through its doorway, its toilet gilt as its basin's and its bath's fittings are
         var r2 = Room(RoomB, (JuniorArrival.X, JuniorArrival.Z, 2048));
+        // (room 170's ambient sound, sample 608 -- a low hum of 2.9 seconds, all of it between 150 and 500 Hz, once every 10 to 15 seconds --
+        // is at volume 110 of 127 in the game's scene, and at 30 in each of the seven other scenes that have it, as room 79's own is: 11 dB
+        // over them. Measured in the suite, it stood 9 to 10 dB out of the room's sound each time, where the Classic Room's stays within it.
+        // Here, at the others' 30; the game's room 170 as it is. The user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add")
+        foreach (var ambient in r2.Ambient)
+            if (ambient.Sample >= 0 && ambient.Volume > RoomAmbientVolume) ambient.Volume = RoomAmbientVolume;
         Put(r2, HotelProps.Sofa, 3584, FloorY, 1490, 0);
         Put(r2, HotelProps.HotelRug, 3584, FloorY, 2700, 1024, walkOver: true);
         Put(r2, HotelProps.CoffeeTable, 3584, FloorY, 2610, 0);
