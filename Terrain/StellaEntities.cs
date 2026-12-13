@@ -363,6 +363,18 @@ internal static class StellaEntities
         else { extinguisher.Info[0] = GiveKey; extinguisher.Info[1] = 1; }
         var model = store.Load(RickBar).Clone();
         model.Island = MoonIsland;
+        // (the room's ambience -- the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add": Rick's bar's header has no
+        // ambient sample at all, so under its music the club was silent. PlaceSounds' four -- the patrons' murmur twice, glasses at the
+        // bar, a few hands clapping -- in the header's free slots: one played every 3 to 9 seconds, from another side and at another
+        // pitch each time, quiet under the lounge music. No SAMPLES.HQR: as it was)
+        var clubSounds = PlaceSounds.InstallClub(gameDirectory);
+        var clubSlots = 0;
+        foreach (var (sample, volume) in new[] { (clubSounds.MurmurA, 36), (clubSounds.MurmurB, 36), (clubSounds.Glasses, 26), (clubSounds.Hands, 38) })
+            if (sample >= 0 && model.Ambient.FirstOrDefault(a => a.Sample < 0) is { } slot)
+            { slot.Sample = sample; slot.Repeat = 1; slot.Round = 300; slot.Frequency = 4096; slot.Volume = volume; clubSlots++; }
+        if (clubSlots > 0) { model.SecondMin = 3; model.SecondEcart = 6; }
+        log.Add(clubSlots > 0 ? $"Stella Entities' ambience: the patrons' murmur (samples {clubSounds.MurmurA}, {clubSounds.MurmurB}), glasses at the bar ({clubSounds.Glasses}) and a few hands clapping ({clubSounds.Hands}) in {clubSlots} of the scene's ambient slots, one every {model.SecondMin} to {model.SecondMin + model.SecondEcart} seconds"
+                              : "Stella Entities' ambience left as Rick's bar's, none: no SAMPLES.HQR, or no ambient slot free");
         model.Actors.RemoveRange(2, model.Actors.Count - 2);
         model.Zones.Clear();
         model.TrackPoints.Clear();

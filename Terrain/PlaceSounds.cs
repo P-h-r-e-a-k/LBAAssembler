@@ -23,10 +23,13 @@ internal static class PlaceSounds
     public sealed record Bowling(int Roll, int Knock, int Chains);
     public sealed record Arcade(int Blips, int Zaps, int Fanfare);
     public sealed record Pool(int Cue, int Clack);
+    public sealed record Club(int MurmurA, int MurmurB, int Glasses, int Hands);
 
     public static Bowling InstallBowling(string gameDirectory) => new(Put(gameDirectory, BowlRoll()), Put(gameDirectory, BowlKnock()), Put(gameDirectory, BowlChains()));
     public static Arcade InstallArcade(string gameDirectory) => new(Put(gameDirectory, ArcadeBlips()), Put(gameDirectory, ArcadeZaps()), Put(gameDirectory, ArcadeFanfare()));
     public static Pool InstallPool(string gameDirectory) => new(Put(gameDirectory, PoolCue()), Put(gameDirectory, PoolClack()));
+    public static Club InstallClub(string gameDirectory) =>
+        new(Put(gameDirectory, ClubMurmur(3901, 7)), Put(gameDirectory, ClubMurmur(3902, 5)), Put(gameDirectory, ClubGlasses()), Put(gameDirectory, ClubHands()));
     public static int InstallShopBell(string gameDirectory) => Put(gameDirectory, ShopBell());
     public static int InstallHydroponics(string gameDirectory) => Put(gameDirectory, Hydroponics());
     public static int InstallClockwork(string gameDirectory) => Put(gameDirectory, Clockwork());
@@ -38,6 +41,8 @@ internal static class PlaceSounds
         ("bowling_ball_roll", BowlRoll), ("bowling_pin_down", BowlKnock), ("bowling_chains_haul", BowlChains),
         ("pool_cue_on_the_white", PoolCue), ("pool_ball_on_ball", PoolClack),
         ("cycle_shop_door_bell", ShopBell),
+        ("stellas_patrons_murmur_a", () => ClubMurmur(3901, 7)), ("stellas_patrons_murmur_b", () => ClubMurmur(3902, 5)),
+        ("stellas_glasses_at_the_bar", ClubGlasses), ("stellas_a_few_hands_clap", ClubHands),
         ("arcade_blips", ArcadeBlips), ("arcade_zaps", ArcadeZaps), ("arcade_fanfare", ArcadeFanfare),
         ("farm_hydroponics_loop", Hydroponics), ("farm_owls_clockwork_loop", Clockwork), ("farm_milking_parlour_loop", Parlour),
     }.Select(s => (s.Item1, s.Item2()));
@@ -257,6 +262,53 @@ internal static class PlaceSounds
     // Ball on ball: two hard balls -- a sharp, bright clack, over in a few thousandths of a second, the slate's thump under it
     private static byte[] PoolClack() =>
         NearRoom(Knock(3936, 0.5, new[] { (3900.0, 5.0, 1.0), (5700.0, 7.0, 0.7), (2500.0, 4.0, 0.45), (8200.0, 8.0, 0.3) }, 210, 0.08), 0.9);
+
+    // ---- Stella Entities (scene 390, the club under the Emerald Moon's reactor; the user, 2026-12-13: "Revisit all of the
+    // soundscapes" -- then "room ambience fitting the place"): a club with its patrons round the stage and a bar, and under its lounge music
+    // nobody made a sound. Four short ones for the scene's ambient slots, played one at a time now and then, each time from another side
+    // and at another pitch (AMBIANCE.CPP GereAmbiance) -- a loop of voices would be heard coming round, these never do:
+    //   - the patrons talking, twice: a few voices' murmur (CrowdSounds: no words in it) swelling and dying away, dark, across the room;
+    //   - glasses at the bar: a bottle set down, two glasses touched, one again;
+    //   - a few pairs of hands clapping a dancer, briefly.
+    private static byte[] ClubMurmur(int seed, int voices)
+    {
+        const double Length = 2.8;
+        var talk = CrowdSounds.Murmur(Length, voices, seed, 0.5, 1500, loop: false);
+        for (var i = 0; i < talk.Length; i++) talk[i] *= Math.Pow(Math.Sin(Math.PI * i / talk.Length), 0.8);
+        return Wav8(AcrossTheRoom(talk, 0.25), 0.7);
+    }
+    private static byte[] ClubGlasses()
+    {
+        var n = (int)(1.1 * Rate);
+        var s = new double[n];
+        var rng = new Random(3903);
+        // the bottle set down on the bar: a short low knock
+        var knock = Ring(Noise(n, 3904).Select((v, i) => i < 60 ? v * Math.Exp(-i / 14.0) : 0).ToArray(), 420, 3);
+        for (var i = 0; i < n; i++) s[i] += 9 * knock[i];
+        // the glasses: each a glass's few partials, far apart, the high ones gone first
+        foreach (var (at, hz, level) in new[] { (0.21, 2350.0, 1.0), (0.3, 2790.0, 0.8), (0.62, 2350.0, 0.45) })
+        {
+            var i0 = (int)(at * Rate);
+            for (var i = i0; i < n; i++)
+            {
+                var t = (i - i0) / (double)Rate;
+                var ping = Math.Sin(2 * Math.PI * hz * t) * Math.Exp(-11 * t) + 0.5 * Math.Sin(2 * Math.PI * hz * 2.32 * t + 1) * Math.Exp(-19 * t)
+                         + 0.25 * Math.Sin(2 * Math.PI * hz * 3.86 * t + 2) * Math.Exp(-34 * t);
+                var tick = t < 0.0007 ? (rng.NextDouble() * 2 - 1) * 0.6 : 0;
+                s[i] += level * (ping * Math.Min(1, t / 0.0006) + tick);
+            }
+        }
+        var fade = (int)(0.08 * Rate);
+        for (var i = 0; i < fade; i++) s[n - 1 - i] *= i / (double)fade;
+        return Wav8(s, 0.7);
+    }
+    private static byte[] ClubHands()
+    {
+        var hands = CrowdSounds.Applause(1.9, 6, 3905, 900, 2300, 0.3, 0.55);
+        // (each clap's first spike held down against its body, as the pool table's knocks': a few hands are all spikes)
+        var top = hands.Max(Math.Abs);
+        return Wav8(AcrossTheRoom(hands.Select(v => Math.Tanh(2.2 * v / top)).ToArray(), 0.25), 0.75);
+    }
 
     // ---- the cycle shop's door (scene 398; the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- "a door bell as
     // Twinsen comes in"): a small brass bell on a spring over the door, knocked by it -- it rings, and twice more, fainter, as the spring
