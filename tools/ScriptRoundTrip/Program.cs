@@ -13,7 +13,10 @@ internal static class Program
         Directory.CreateDirectory(args[1]);
         foreach (var (name, wav) in LBAAssembler.Terrain.PlaceSounds.All().Concat(LBAAssembler.Terrain.SkatePark.ParkSounds.Samples()))
         { File.WriteAllBytes(Path.Combine(args[1], name + ".wav"), wav); Console.WriteLine($"{name}.wav: {(wav.Length - 44) / 22050.0:0.00} s"); }
-        // (and the music the build makes: the skate park's, the Temple of Bu's waltz, the cloud's, the ballroom's)
+        // (the bathroom's flush, the user's recording as the build levels it)
+        if (LBAAssembler.Terrain.RaceSounds.HouseSound(LBAAssembler.Terrain.Citadel.CitadelBathSounds.FlushRecording) is { } flush)
+        { File.WriteAllBytes(Path.Combine(args[1], "house_toilet_flush.wav"), flush); Console.WriteLine("house_toilet_flush.wav"); }
+        // (and the music the build makes: the skate park's, the Temple of Bu's waltz, the cloud's)
         Console.WriteLine($"{LBAAssembler.Terrain.SkatePark.ParkSounds.MusicFile}: {LBAAssembler.Terrain.SkatePark.ParkSounds.InstallMusic(args[1])}");
         Console.WriteLine($"{LBAAssembler.Terrain.TempleRemodelProps.TuneFile}: {LBAAssembler.Terrain.TempleRemodelProps.InstallTuneFile(args[1])}");
         Console.WriteLine($"{LBAAssembler.Terrain.Heaven.HeavenMusic.MusicFile}: {LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1])}");

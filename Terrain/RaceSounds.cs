@@ -119,8 +119,9 @@ internal static class RaceSounds
     }
 
     // 16-bit stereo samples as the engine's: mono (the two channels' mean), the silence at the ends trimmed, brought to Loud (or Peak; with
-    // `limit`, to Loud, its peaks held under Peak: Limited). A note for the log (how much it was raised or lowered)
-    public static (byte[] Mono, string Note) Prepare(byte[] stereo, bool limit = false)
+    // `limit`, to Loud, its peaks held under Peak: Limited; `loud`: another loudness than Loud). A note for the log (how much it was raised
+    // or lowered)
+    public static (byte[] Mono, string Note) Prepare(byte[] stereo, bool limit = false, double loud = Loud)
     {
         var frames = stereo.Length / 4;
         var v = new double[frames];
@@ -147,7 +148,7 @@ internal static class RaceSounds
             if (i >= win - 1) loudest = Math.Max(loudest, acc / win);
         }
         loudest = Math.Sqrt(Math.Max(loudest, 0));
-        var gain = limit && loudest > 0 ? Loud / loudest : Math.Min(Peak / peak, loudest > 0 ? Loud / loudest : double.MaxValue);
+        var gain = limit && loudest > 0 ? loud / loudest : Math.Min(Peak / peak, loudest > 0 ? loud / loudest : double.MaxValue);
         var gains = limit ? Limited(v, first, count, gain) : null;
         var fade = Math.Min(count, FadeMs * Rate / 1000);
         var mono = new byte[count * 2];
@@ -312,13 +313,17 @@ internal static class RaceSounds
     // null where the program doesn't carry it. Not the race's: Carried passes over that folder, so it isn't written into RACESOUNDS\.
     // (2026-11-23, the user: "E:\dump\LBAAssembler\sounds\toiletFlush2.wav can we use this sound for the toilet flush sound in Twinsen's
     // house" -- CitadelBathSounds)
+    public const double HouseLoud = 0.25;
     public static byte[]? HouseSound(string name)
     {
         var res = typeof(RaceSounds).Assembly.GetManifestResourceNames().FirstOrDefault(r =>
             r.Replace('\\', '/') is var p && p.StartsWith(ResourcePrefix + "House/", StringComparison.OrdinalIgnoreCase)
             && Path.GetFileNameWithoutExtension(p).Equals(name, StringComparison.OrdinalIgnoreCase));
         if (res is null || Read(res) is not { } pcm) return null;
-        var (mono, _) = Prepare(pcm);
+        // (to the middle of the game's own samples' loudness -- their loudest tenth of a second -12 dB at the median, 590 of them measured
+        // -- its peaks held by the limiter: kept whole under Peak as the race's sounds are, the flush's first splash held the rest of it
+        // down at -15.6 dB, among the game's quieter third. 2026-12-13)
+        var (mono, _) = Prepare(pcm, limit: true, loud: HouseLoud);
         return mono.Length == 0 ? null : Wav(mono);
     }
 }
