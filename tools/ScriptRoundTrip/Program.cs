@@ -157,6 +157,7 @@ internal static class Program
             "sendell" => SendellIsland.Run(args),
             "loopanim" => LoopAnimCommand.Run(args),
             "sceneinfo" => SceneInfoCommand.Run(args),
+            "soundsurvey" => SoundSurvey.Run(args),
             "actors" => ActorsCommand.Run(args),
             // zvcheck <game folder> <scene>... [--out <folder>] [--all]: where props show past what stops Twinsen (ZvCheckCommand)
             "zvcheck" => ZvCheckCommand.Run(args),
