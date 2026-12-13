@@ -8,6 +8,17 @@ internal static class Program
     // houserooms <scratch game folder>: Twinsen's house's bathroom and kitchen made there alone (Citadel/CitadelHouseRooms), to look at
     // propsinstall <scratch game folder>: the build's props (Citadel/CitadelProps.Install) into it alone, their BODY.HQR numbers printed
     static int PropsInstallTry(string[] args) { foreach (var l in LBAAssembler.Terrain.Citadel.CitadelProps.Install(args[1])) Console.WriteLine(l); return 0; }
+    static int PlaceSoundsTry(string[] args)
+    {
+        Directory.CreateDirectory(args[1]);
+        foreach (var (name, wav) in LBAAssembler.Terrain.PlaceSounds.All().Concat(LBAAssembler.Terrain.SkatePark.ParkSounds.Samples()))
+        { File.WriteAllBytes(Path.Combine(args[1], name + ".wav"), wav); Console.WriteLine($"{name}.wav: {(wav.Length - 44) / 22050.0:0.00} s"); }
+        // (and the music the build makes: the skate park's, the Temple of Bu's waltz, the cloud's, the ballroom's)
+        Console.WriteLine($"{LBAAssembler.Terrain.SkatePark.ParkSounds.MusicFile}: {LBAAssembler.Terrain.SkatePark.ParkSounds.InstallMusic(args[1])}");
+        Console.WriteLine($"{LBAAssembler.Terrain.TempleRemodelProps.TuneFile}: {LBAAssembler.Terrain.TempleRemodelProps.InstallTuneFile(args[1])}");
+        Console.WriteLine($"{LBAAssembler.Terrain.Heaven.HeavenMusic.MusicFile}: {LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1])}");
+        return 0;
+    }
     static int HouseRoomsTry(string[] args) { foreach (var l in LBAAssembler.Terrain.Citadel.CitadelHouseRooms.Install(args[1])) Console.WriteLine(l); return 0; }
     static int Lba1Bodies(string[] args)
     {
@@ -158,6 +169,9 @@ internal static class Program
             "loopanim" => LoopAnimCommand.Run(args),
             "sceneinfo" => SceneInfoCommand.Run(args),
             "soundsurvey" => SoundSurvey.Run(args),
+            // placesounds <folder>: the new places' own sounds (Terrain/PlaceSounds), the skate park's samples and the music the build
+            // makes, written there as WAVs, to listen to and to measure
+            "placesounds" => PlaceSoundsTry(args),
             "actors" => ActorsCommand.Run(args),
             // zvcheck <game folder> <scene>... [--out <folder>] [--all]: where props show past what stops Twinsen (ZvCheckCommand)
             "zvcheck" => ZvCheckCommand.Run(args),

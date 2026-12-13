@@ -608,6 +608,12 @@ void comportement_4()
             Text(slot, Still(), "label(0);\nstop();\n");
             map.Add($"fruit {fx} {fz + FruitFront} {slot}");
         }
+        // (the lanes' sounds -- the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add":
+        // the ball rolled, the pins fell and the chains hauled them up in silence. PlaceSounds' three, played by the engine where they
+        // happen -- RACEMOD.CPP BowlLaneFrame; a map without the line, or a sample not there (-1), is the silence it was)
+        var laneSounds = PlaceSounds.InstallBowling(gameDirectory);
+        map.Add($"sounds {laneSounds.Roll} {laneSounds.Knock} {laneSounds.Chains}");
+        log.Add($"The bowling alley's sounds: the ball's rumble, a pin going down and the chains' haul, samples {laneSounds.Roll}, {laneSounds.Knock} and {laneSounds.Chains}");
         File.WriteAllLines(Path.Combine(gameDirectory, "BOWLMAP.TXT"), map);
 
         // A table's BOWLMAP line: its middle, Twinsen's seat south of it (the empty chair's: its seat's top, the bar's sitting -- CitadelSpanking.

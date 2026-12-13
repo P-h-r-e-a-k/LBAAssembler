@@ -1125,6 +1125,8 @@ static int s_bowlGame = -1, s_bowlInit = 0, s_bowlState = 0, s_bowlActWas = 0, s
 static double s_bowlX = 0, s_bowlPower = 0, s_bowlFinalX = 0, s_bowlStartX = 0;
 static S32 s_bowlAt = 0, s_bowlAt2 = 0, s_bowlLast = 0, s_bowlMsgUntil = 0, s_bowlBest = 0;
 static int s_bowlDown[6], s_bowlHome[6][2], s_bowlRolls[21], s_bowlNRolls = 0, s_bowlThisBall = 0, s_bowlReact = 0;
+// (the lanes' sounds, BOWLMAP's sounds line: SAMPLES.HQR's numbers, -1 none -- BowlSound)
+static int s_bowlRollSample = -1, s_bowlKnockSample = -1, s_bowlChainSample = -1;
 static char s_bowlMsg[128] = "";
 static U32 s_bowlInput = 0;
 // darts=<scene> <spot x> <spot z> <reach> <board x> <board z> <board y>, dart_foe=<body> <anim> <scatter> <name>, dart_zoe=<same>: the Tavern's darts (DartFrame)
@@ -24547,6 +24549,7 @@ static void BowlLoad(void) {
         int a, b, c, d, e, g, h2, k, m, n2, o;
         char name[40];
         if (sscanf(line, "scene %d %d %d %d", &a, &b, &c, &d) == 4) { s_blScene = a; s_blVar = b; s_blFloor = c; s_blHalf = d; }
+        else if (sscanf(line, "sounds %d %d %d", &a, &b, &c) == 3) { s_bowlRollSample = a; s_bowlKnockSample = b; s_bowlChainSample = c; }
         else if (sscanf(line, "bowler %d %d %d %d %d %d %d %39s", &a, &b, &c, &d, &e, &g, &h2, name) == 8 && a >= 0 && a < 4) {
             s_bw[a].Lane = b; s_bw[a].Actor = c; s_bw[a].Throw = d; s_bw[a].Cheer = e; s_bw[a].Shrug = g; s_bw[a].Dismay = h2;
             snprintf(s_bw[a].Name, sizeof(s_bw[a].Name), "%s", name);
@@ -24656,15 +24659,47 @@ static void BowlTiltAngles(double t, double dx, double dz, S32 *alpha, S32 *gamm
     *gamma = BowlAng(asin(fmax(-1.0, fmin(1.0, -sn * dx))));
     *alpha = BowlAng(atan2(sn * dz, cs));
 }
+// The lanes' sounds (BOWLMAP's sounds line, 2026-12-13 -- the ball rolled, the pins fell and the chains hauled them up in silence): the
+// ball's rumble down the boards (stopped where its run ends), a pin going down (one for each, each at its own pitch -- the game leaves a
+// tenth of a second between two of a sample, so a strike is a clatter of three or four), the chains' haul. Each heard from the side it
+// happens on, as the game's own samples are (GiveBalance), but never fainter than `least` of 127: the game's samples in a room die away
+// to nothing 700 pixels from the screen's middle, and from the lift's foot the pins were at 7 to 13 -- a bowling alley is heard from
+// its bar. -1, none.
+static U32 s_bowlRollVoice[2] = {0xFFFFFFFFu, 0xFFFFFFFFu};
+static void BowlSound(int sample, S32 decal, S32 least, double x, double z, U32 *voice, const char *what) {
+    if (sample < 0) return;
+    PtrProjectPoint((S32)x, (S32)s_blFloor + 300, (S32)z);
+    U32 pan = 64;
+    S32 volume = 0;
+    if (!GiveBalance(Xp, Yp, Distance2D((S32)ModeDesiredX / 2, (S32)ModeDesiredY / 2, Xp, Yp), &pan, &volume)) {
+        pan = Xp < (S32)ModeDesiredX / 2 ? 12 : 115;
+        volume = 0;
+    }
+    if (volume < least) volume = least;
+    const U32 h = HQ_MixSample(sample, 0x1000, decal, 1, (S32)pan, volume);
+    if (voice) *voice = h == 0 || h == 0xFFFFFFFFu ? 0xFFFFFFFFu : h;
+    if (what) Log_Info("[racemod] bowling: %s (sample %d, at %d of 127, pan %d)", what, sample, (int)volume, (int)pan);
+}
+static void BowlRollStop(int lane) {
+    if (lane < 0 || lane > 1 || s_bowlRollVoice[lane] == 0xFFFFFFFFu) return;
+    if (IsSamplePlaying(s_bowlRollVoice[lane])) StopOneSample(s_bowlRollVoice[lane]);
+    s_bowlRollVoice[lane] = 0xFFFFFFFFu;
+}
 static void BowlKnock(T_BOWL_ANIM *ba, int i, double dx, double dz) {
     if (ba->Down[i]) return;
     const double l = sqrt(dx * dx + dz * dz);
     ba->Down[i] = 1; ba->Spread[i] = 0; ba->Tilt[i] = 0.02; ba->TiltV[i] = 2.2;
     ba->Dx[i] = l > 1e-6 ? dx / l : 0; ba->Dz[i] = l > 1e-6 ? dz / l : -1;
     ba->Knocked++;
+    BowlSound(s_bowlKnockSample, 700, 58, s_bowlHome[i][0], s_bowlHome[i][1], NULL, ba->Knocked == 1 ? "the first pin down" : NULL);
 }
 // The chains haul the pins up and set them down standing: from now
-static void BowlReset(T_BOWL_ANIM *ba, S32 now) { ba->LiftAt = now; }
+static void BowlReset(T_BOWL_ANIM *ba, S32 now) {
+    ba->LiftAt = now;
+    // (heard from the lane's own pins: its place among the lanes)
+    const int lane = (int)(ba - s_ba);
+    if (lane >= 0 && lane < 2) BowlSound(s_bowlChainSample, 0, 44, s_bl[lane].Cx, s_bl[lane].PinsZ, NULL, "the chains haul the pins up");
+}
 // A lane's frame: the pins falling, the chains' haul, and -- the lane's own round (not the player's) -- the ball by the round's phase
 static void BowlLaneFrame(int lane, S32 now, double dt, int npc) {
     T_BOWL_ANIM *ba = &s_ba[lane];
@@ -24711,6 +24746,8 @@ static void BowlLaneFrame(int lane, S32 now, double dt, int npc) {
                     ba->Btx = outcome == 0 ? ln->Cx + 90 : outcome == 1 ? ln->Cx + 470 : ln->Cx + s_blHalf + 256;
                 }
                 Log_Info("[racemod] bowling: lane %d's ball thrown (bowler %d, outcome %d)", lane, who, outcome);
+                BowlRollStop(lane);
+                BowlSound(s_bowlRollSample, 300, 44, ba->Bx, ba->Bz, &s_bowlRollVoice[lane], "the ball's rumble");
             }
         }
     }
@@ -24733,6 +24770,7 @@ static void BowlLaneFrame(int lane, S32 now, double dt, int npc) {
             }
         if (ba->Bz < ln->PinsZ - 900) {
             ba->BallState = 3;
+            BowlRollStop(lane);
             // (the throw's luck a strike: what the pins scattered didn't take down goes down now)
             if (npc && ListVarCube[ba->OutcomeVar] == 0)
                 for (int i = 0; i < BOWL_PINS; i++) if (!ba->Down[i]) BowlKnock(ba, i, (i % 2 ? 0.5 : -0.5), -1);
