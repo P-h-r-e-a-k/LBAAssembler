@@ -1973,6 +1973,8 @@ static void cmd_actorpos(int argc, const char *argv[]) {
    Entities' lift, Twinsen held at the shaft's edge) */
 static void cmd_colat(int argc, const char *argv[]) {
     if (argc < 4) { Console_Print("colat <x> <y> <z>"); return; }
+    // (a room's grid only: outdoors there is none to read, and the read crashed the user's game in Citadel's yard, 2026-12-13)
+    if (CubeMode != CUBE_INTERIEUR) { Console_Print("colat: indoors only (this scene is outdoors)"); return; }
     const S32 x = atoi(argv[1]), y = atoi(argv[2]), z = atoi(argv[3]);
     const int col = WorldColBrick(x, y, z), full = WorldColBrickFull(x, y, z, ListObjet[NUM_PERSO].YMax);
     const int cx = x >> 9, cy = y >> 8, cz = z >> 9;
