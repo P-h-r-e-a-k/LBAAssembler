@@ -240,6 +240,8 @@ internal static class NewLinesCommand
         (new(@"^I'm the School of Magic's assistant, but on race days I'm the marshal"), "Flick", null),
         // (the Elevator Platform's lift panel, read when Twinsen uses it: Heaven)
         (new(@"^The lift's panel: UP and DOWN\.|^A note is taped over the DOWN button"), null, "a sign or a notice"),
+        // (the sign by Volcano Island's hot spring's door, scene 131: HotSpring)
+        (new(@"^HOT SPRING\. Three pools"), null, "a sign or a notice"),
         (new(@"^I'm terribly sorry, Mr\. Twinsen, every crossing to White Leaf Desert"), "Quetch in the Inter-Islands Ferry", null),
         // (the velodrome's riders: props of their own entity, each a quetch of the game's on a bike -- DomeVelodrome, CitadelProps.Velodrome)
         (new(@"^On your left, Twinsen! Can't stop|^Can't talk -- chasing the Dome's lap record"), "A quetch", null),
