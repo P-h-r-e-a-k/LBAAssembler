@@ -36,6 +36,11 @@ internal static class PlaceSounds
     public static int InstallHydroponics(string gameDirectory) => Put(gameDirectory, Hydroponics());
     public static int InstallClockwork(string gameDirectory) => Put(gameDirectory, Clockwork());
     public static int InstallParlour(string gameDirectory) => Put(gameDirectory, Parlour());
+    // (Volcano Island's hot spring, HotSpring.HotSpringRoom: its pools and steam, a loop; the knock of each second of the fire spirit's
+    // count; the gauge's notch)
+    public static int InstallSpring(string gameDirectory) => Put(gameDirectory, Spring());
+    public static int InstallSpringKnock(string gameDirectory) => Put(gameDirectory, SpringKnock());
+    public static int InstallSpringNotch(string gameDirectory) => Put(gameDirectory, SpringNotch());
 
     // The sounds by name, for listening to them outside the game (ScriptRoundTrip placesounds <folder>)
     public static IEnumerable<(string Name, byte[] Wav)> All() => new (string, Func<byte[]>)[]
@@ -48,6 +53,7 @@ internal static class PlaceSounds
         ("stellas_glasses_at_the_bar", ClubGlasses), ("stellas_a_few_hands_clap", ClubHands),
         ("arcade_blips", ArcadeBlips), ("arcade_zaps", ArcadeZaps), ("arcade_fanfare", ArcadeFanfare),
         ("farm_hydroponics_loop", Hydroponics), ("farm_owls_clockwork_loop", Clockwork), ("farm_milking_parlour_loop", Parlour),
+        ("hot_spring_pools_loop", Spring), ("hot_spring_count_knock", SpringKnock), ("hot_spring_gauge_notch", SpringNotch),
     }.Select(s => (s.Item1, s.Item2()));
 
     // ---- the pieces
@@ -494,6 +500,69 @@ internal static class PlaceSounds
             }
         }
         return Wav8(s, 0.8);
+    }
+    // The hot spring: hot water bubbling up through three pools -- bubbles breaking, each a short note sliding up as it bursts, big slow
+    // ones and small quick ones -- under the steam's soft hiss off the hottest, its loudness wandering, and the lava's low rumble
+    // through the floor. 3.2 seconds, every wander a whole number of turns in it
+    private static byte[] Spring()
+    {
+        const double Length = 3.2;
+        var n = (int)(Length * Rate);
+        var noise = LoopNoise(n, 4471, n / 5);
+        double[] hiss = Ring(noise, 5200, 0.9, wrap: true), low = Ring(noise, 85, 3, wrap: true), wash = Ring(noise, 900, 1.1, wrap: true);
+        var s = new double[n];
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (double)Rate;
+            var wander = 1 + 0.3 * Math.Sin(2 * Math.PI * 2 * t / Length) + 0.18 * Math.Sin(2 * Math.PI * 5 * t / Length + 1.3);
+            s[i] = 0.55 * hiss[i] * wander + 2.2 * low[i] + 0.35 * wash[i];
+        }
+        var rng = new Random(4472);
+        for (var b = 0; b < 46; b++)
+        {
+            var big = b % 4 == 0;
+            double at = rng.NextDouble() * Length, hz = big ? 150 + rng.NextDouble() * 120 : 320 + rng.NextDouble() * 500, level = (big ? 0.5 : 0.22) * (0.6 + rng.NextDouble() * 0.6);
+            var length = big ? 0.11 : 0.05;
+            double phase = 0;
+            for (var k = 0; k < (int)(length * Rate); k++)
+            {
+                var t = k / (double)Rate;
+                // (a bubble's note rises as it breaks the surface)
+                phase += hz * (1 + (big ? 5 : 8) * t) / Rate;
+                s[((int)(at * Rate) + k) % n] += level * Math.Sin(2 * Math.PI * phase) * Math.Min(1, t / 0.004) * Math.Exp(-(big ? 28 : 60) * t);
+            }
+        }
+        return Wav8(s, 0.8);
+    }
+    // The fire spirit's count: a wooden block knocked once -- two notes of the wood, short -- and a puff of steam after it
+    private static byte[] SpringKnock()
+    {
+        var n = (int)(0.42 * Rate);
+        var s = new double[n];
+        var puff = Ring(Noise(n, 4481), 4300, 0.8);
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (double)Rate;
+            s[i] = (Math.Sin(2 * Math.PI * 830 * t) + 0.55 * Math.Sin(2 * Math.PI * 1370 * t + 0.4) + 0.2 * Math.Sin(2 * Math.PI * 2610 * t)) * Math.Min(1, t / 0.0015) * Math.Exp(-55 * t)
+                 + 1.6 * puff[i] * Math.Min(1, t / 0.05) * Math.Exp(-11 * Math.Max(0, t - 0.05));
+        }
+        return Wav8(s, 0.7);
+    }
+    // The gauge's notch: a small stone bowl struck -- a clear note, its partials a bowl's, ringing off in a second
+    private static byte[] SpringNotch()
+    {
+        const double Note = 1175;
+        var n = (int)(1.1 * Rate);
+        var s = new double[n];
+        (double Ratio, double Level, double Decay)[] partials = { (1, 1.0, 4), (2.76, 0.4, 7), (5.4, 0.18, 12), (0.5, 0.1, 3) };
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (double)Rate;
+            foreach (var (ratio, level, decay) in partials)
+                s[i] += level * Math.Sin(2 * Math.PI * Note * ratio * t) * Math.Exp(-decay * t) * Math.Min(1, t / 0.002);
+            s[i] *= Math.Min(1, (1.1 - t) / 0.08);
+        }
+        return Wav8(s, 0.6);
     }
     // The owl floor: the mechanical owls' clockwork -- an escapement's tick and tock, five a second, a second one a little slower and
     // fainter beside it, the gears' whirr and the egg belt's low run under them. 2.4 seconds: twelve ticks, eleven of the other's
