@@ -781,6 +781,10 @@ internal sealed record RaceTrackIsland(
     public static readonly RaceTrackIsland Volcano = new("Volcano Island", "SOUSCELB.ILE", "SOUSCELB.OBL", 11, 130, 132, 38, "RaceTrackPlan.Volcano.json", null)
     {
         Title = "Volcano Island: over the lava", Roster = RaceDriver.Volcano,
+        // (no pier in front of the hot spring's sign, by its door -- the sign scene 131's (8156, 5600, 10740), the pier a step south-east
+        // of it, between it and whoever comes to the door: the user, 2026-12-13, "If a road pillar is blocking the sign just remove the
+        // pillar")
+        NoPiersAt = new[] { (528.8, 467.2, 1.0) },
         // (the island's people and things away from the road stay, as Citadel Island's and the Desert's: the user, 2026-10-28, "Let's do
         // a full review of all islands checking for actors that have been removed that we can restore")
         KeepOffRoadActors = true,
