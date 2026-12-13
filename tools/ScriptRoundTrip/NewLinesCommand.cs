@@ -95,6 +95,7 @@ internal static class NewLinesCommand
         (new(@"^Brother of francos' burgermaster"), "De La Fontaine"),
         (new(@"^Female rabbibunny in the School of Magic"), "Flick"),  // (the Dean's assistant: in the mod, Flick, the School's marshal)
         (new(@"^God, sat"), "God"),                                  // (the cloud over the Elevator Platform: Heaven/HeavenGod's body)
+        (new(@"^The fire spirit"), "The fire spirit"),               // (Volcano Island's hot spring: HotSpring/HotSpringSpirit's body)
         (new(@"^Sup in dark green dressing"), "Esmer"),             // (LBA2's Esmers, Johnny Rocket's clones: the mod's Esmers)
         (new(@"^Shy sup girl in Imperial Hotel: body \d+ of its kind"), "Lyra"),   // (the flag marshal the build makes of her: Lyra)
         (new(@"^(Holomap|Mushroom|Standing stone|Piece of flying saucer|Three darts|Notes|Memory viewer|Container|Trunk|Flask|Hourglass|Blowgun test|Light from|Elevator \(|Ferry \(|Flying saucer|Royal saucer|Small flying saucer|Boat is|Trash can|Propeller|Crate|Cart in|Arrow in|Race car|Oil slick|Racing gloves)"), null),
@@ -180,6 +181,7 @@ internal static class NewLinesCommand
         ["Rabbibunny skeleton"] = "Rabbibunny in shop on Desert Island",
         // (the cloud over the Elevator Platform, scene 406: a stand-in until the user names a voice)
         ["God"] = "The Emperor",
+        ["The fire spirit"] = "The Weather Wizard",
         // (Celebration's secret ballroom, scene 405: its people wear new bodies, so each takes a retail voice of their own race)
         ["The ballroom: a Franco in tails and top hat"] = "The old franco", ["The ballroom: a Grobo in tails"] = "Grobo in the hotel on Desert Island",
         ["The ballroom: a Mosquibee in tails"] = "Mosquibee guy with beard", ["The ballroom: a Quetch in tails"] = "A quetch",
@@ -198,6 +200,7 @@ internal static class NewLinesCommand
         ["Moon bowler"] = "one of the Desert's bowlers, as the moon's bowler is one (in a space suit)",
         ["Mechanic"] = "the retail game's only mechanic line; a short one",
         ["God"] = "an old, unhurried man's voice with authority: the Emperor's (a stand-in, 2026-12-12; the user may name another)",
+        ["The fire spirit"] = "an old, gruff, short-tempered voice, never unkind: the Weather Wizard's (a stand-in, 2026-12-13; the user may name another)",
         ["Rabbibunny skeleton"] = "the Temple of Bú's skeletons (the remodel, 2026-11-28) are rabbibunnies' bones, on the Desert: the Desert shop's rabbibunny",
         ["The ballroom: a Franco in tails and top hat"] = "a Franco gentleman: the retail game's old Franco",
         ["The ballroom: a Grobo in tails"] = "a Grobo guest: the Desert hotel's Grobo",
