@@ -543,13 +543,23 @@ void MenuComportement(S32 affone) {
         // (outdoors: the GPU's frame read back, its actors in it -- INVENT.CPP MenuInventory's)
         extern S32 GpuOverlay_ScreenIndexed(U8 *dst, S32 asShown);
         extern S32 GpuScreenPlateStale;
+        // (indoors: Screen's plate is the room's bricks alone -- the bodies' polygons are the GPU's, whether or not the room itself
+        // is batched (GpuScene) -- so the menu's picture behind it is the frame read back, Log over it, as outdoors; taken before a
+        // batched room's plate empties Log. Screen keeps the plate for BackupScreen to keep and RestoreScreen to put back. Before,
+        // every actor and prop vanished while Ctrl was held: the user, 2026-12-13, "In the hot tub scene when pressing Ctrl to load
+        // the behaviour menu all of the objects are disappearing, then returning when Ctrl is released. I've also noticed this in
+        // Twinsen's house with the doors we've added")
+        S32 picture = FALSE;
         if (CubeMode == CUBE_EXTERIEUR AND GpuOverlay_ScreenIndexed((U8 *)Screen, FALSE))
             GpuScreenPlateStale = 1;
         else if (CubeMode == CUBE_EXTERIEUR)
             AffGrilleExt_BuildScreenPlate();
-        else if (GpuRenderer_IsSceneInterior())
-            AffGrille_BuildScreenPlate();
-        CopyScreen(Screen, Log);
+        else {
+            picture = GpuOverlay_ScreenIndexed((U8 *)ScreenAux, FALSE);
+            if (GpuRenderer_IsSceneInterior())
+                AffGrille_BuildScreenPlate();
+        }
+        CopyScreen(picture ? ScreenAux : Screen, Log);
     }
 
     BackupScreen(TRUE); // Screen => ScreenAux

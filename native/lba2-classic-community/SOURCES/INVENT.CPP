@@ -1179,7 +1179,12 @@ void MenuInventory(U32 tempo) {
             GpuScreenPlateStale = 1;
         else if (CubeMode == CUBE_EXTERIEUR)
             AffGrilleExt_BuildScreenPlate();
-        else if (GpuRenderer_IsSceneInterior())
+        else if (!GpuOverlay_ScreenIndexed((U8 *)Screen, FALSE) AND GpuRenderer_IsSceneInterior())
+            // (indoors the same: Screen's plate has the room's bricks alone, the bodies' polygons the GPU's whether or not the room is
+            // batched -- so the frame read back behind the wheel, as outdoors, read before a batched room's plate is drawn through Log
+            // and empties it; the plate only where it can't be read. ScreenAux is left alone: it is the caller's BackupScreen, the
+            // room without anyone in it, which RestoreScreen puts back. Before, every actor and prop vanished behind the wheel indoors:
+            // the user, 2026-12-13, as the behaviour menu's, COMPORTE.CPP)
             AffGrille_BuildScreenPlate();
     }
 
