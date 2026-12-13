@@ -221,6 +221,18 @@ internal static class RaceTrackScenes
                     foreach (var u in new[] { lo, hi }) Overhang(px, pz, px - dz / len * u, pz + dx / len * u, raised[k][2]);
             }
         }
+        // (the ways over the ground off the lap, and a bridge's deck: where one meets an edge, at the ground's height there -- its middle
+        // and each side)
+        foreach (var w in report.GroundWayLines.Where(w => w.Length >= 5))
+        {
+            double dx = w[2] - w[0], dz = w[3] - w[1], len = Math.Sqrt(dx * dx + dz * dz);
+            if (len <= 0) continue;
+            foreach (var u in new[] { 0.0, -w[4], w[4] })
+            {
+                double ax = w[0] - dz / len * u, az = w[1] + dx / len * u, bx = w[2] - dz / len * u, bz = w[3] + dx / len * u;
+                Overhang(ax, az, bx, bz, ground((ax + bx) / 2, (az + bz) / 2));
+            }
+        }
         for (var i = 0; i < n; i++)
         {
             if (up is not null && up[i]) continue;

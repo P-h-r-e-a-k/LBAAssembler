@@ -286,6 +286,11 @@ internal sealed class RaceTrackPlan
     // Crystals (RaceTrackCrystals): the island's own crystal clusters made big, standing by the road; and arches of crystal over it.
     public CrystalRun[]? Crystals { get; set; }
     public CrystalArchRun[]? CrystalArches { get; set; }
+    // The island by car off the race: bridges off the lap (RaceTrackBridge; RACEMOD.CPP open_area='s seventh number) and ways graded and
+    // opened over the ground (RaceTrackGroundWay) -- Volcano Island's, the user, 2026-12-13: "Let's also change the island so that a car
+    // can drive around it - there's a large lava river that runs though the island let's add a bridge"
+    public BridgeRun[]? Bridges { get; set; }
+    public GroundWayRun[]? GroundWays { get; set; }
     // The Temple of Bú's cells the road passes through (TempleLayout's x, layer, z): doorways cut through its walls where the road goes
     // (TempleTrack builds the island without them).
     public int[][]? TempleCuts { get; set; }
@@ -814,6 +819,9 @@ internal sealed class RaceTrackReport
     // Where the cars drive where they like (RaceTrackPlan.OpenAreas), each [x0, z0, x1, z1, its floor's height] in world units (RACEMOD.CPP
     // open_area=); and the arrows on the floor there (RaceTrackPlan.FloorArrows: x, z cells, y, the way it points).
     public List<int[]> OpenAreas { get; } = new();
+    // The ways over the ground for the car (RaceTrackGroundWay): each step [x0, z0, x1, z1, its half width] in island cells -- a crossing
+    // zone where one meets a cube's edge (RaceTrackScenes.EdgeCrossings)
+    public List<double[]> GroundWayLines { get; } = new();
     public List<double[]> FloorArrows { get; } = new();
     // The people in the cars' way (RaceTrackPlan.Guards: kind, which, x, z cells, the floor's height, the way they face, their leash cells)
     public List<double[]> Guards { get; } = new();
@@ -1393,6 +1401,10 @@ internal static class RaceTrackBuilder
             RaceTrackCrystals.Place(island, main, crystals, plan.OriginCellX, plan.OriginCellZ, options, report);
         if (planned && plan.CrystalArches is { Length: > 0 } arches)
             RaceTrackCrystals.PlaceArches(island, main, arches, plan.OriginCellX, plan.OriginCellZ, options, report);
+        if (planned && plan.GroundWays is { Length: > 0 } groundWays)
+            RaceTrackGroundWay.Carve(island, groundWays, plan.OriginCellX, plan.OriginCellZ, report, plan.Bridges);
+        if (planned && plan.Bridges is { Length: > 0 } bridges)
+            RaceTrackBridge.Place(island, bridges, plan.OriginCellX, plan.OriginCellZ, options, report);
         if (planned && plan.Hoops is { Length: > 0 } hoops)
             foreach (var h in hoops.Where(h => h.At is { Length: >= 2 }))
                 RaceTrackHoop.Place(island, main, h, h.At[0] + plan.OriginCellX, h.At[1] + plan.OriginCellZ, options, report);
