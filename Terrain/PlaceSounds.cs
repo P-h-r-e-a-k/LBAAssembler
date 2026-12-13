@@ -27,6 +27,7 @@ internal static class PlaceSounds
     public static Bowling InstallBowling(string gameDirectory) => new(Put(gameDirectory, BowlRoll()), Put(gameDirectory, BowlKnock()), Put(gameDirectory, BowlChains()));
     public static Arcade InstallArcade(string gameDirectory) => new(Put(gameDirectory, ArcadeBlips()), Put(gameDirectory, ArcadeZaps()), Put(gameDirectory, ArcadeFanfare()));
     public static Pool InstallPool(string gameDirectory) => new(Put(gameDirectory, PoolCue()), Put(gameDirectory, PoolClack()));
+    public static int InstallShopBell(string gameDirectory) => Put(gameDirectory, ShopBell());
     public static int InstallHydroponics(string gameDirectory) => Put(gameDirectory, Hydroponics());
     public static int InstallClockwork(string gameDirectory) => Put(gameDirectory, Clockwork());
     public static int InstallParlour(string gameDirectory) => Put(gameDirectory, Parlour());
@@ -36,6 +37,7 @@ internal static class PlaceSounds
     {
         ("bowling_ball_roll", BowlRoll), ("bowling_pin_down", BowlKnock), ("bowling_chains_haul", BowlChains),
         ("pool_cue_on_the_white", PoolCue), ("pool_ball_on_ball", PoolClack),
+        ("cycle_shop_door_bell", ShopBell),
         ("arcade_blips", ArcadeBlips), ("arcade_zaps", ArcadeZaps), ("arcade_fanfare", ArcadeFanfare),
         ("farm_hydroponics_loop", Hydroponics), ("farm_owls_clockwork_loop", Clockwork), ("farm_milking_parlour_loop", Parlour),
     }.Select(s => (s.Item1, s.Item2()));
@@ -255,6 +257,36 @@ internal static class PlaceSounds
     // Ball on ball: two hard balls -- a sharp, bright clack, over in a few thousandths of a second, the slate's thump under it
     private static byte[] PoolClack() =>
         NearRoom(Knock(3936, 0.5, new[] { (3900.0, 5.0, 1.0), (5700.0, 7.0, 0.7), (2500.0, 4.0, 0.45), (8200.0, 8.0, 0.3) }, 210, 0.08), 0.9);
+
+    // ---- the cycle shop's door (scene 398; the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- "a door bell as
+    // Twinsen comes in"): a small brass bell on a spring over the door, knocked by it -- it rings, and twice more, fainter, as the spring
+    // settles. A bell's partials (the hum an octave under its note, the third and the fifth over it, the octave, two more above), each a
+    // pair a few hertz apart -- a cast bell is never quite round: it shimmers -- the high ones dying first
+    private static byte[] ShopBell()
+    {
+        const double Note = 1870;
+        var n = (int)(1.5 * Rate);
+        var s = new double[n];
+        (double Ratio, double Level, double Decay)[] partials = { (0.5, 0.12, 3.5), (1, 1.0, 4.5), (1.2, 0.3, 6), (1.5, 0.18, 7), (2, 0.55, 8), (2.74, 0.28, 12), (3.76, 0.14, 18) };
+        var rng = new Random(398);
+        foreach (var (at, strength) in new[] { (0.0, 1.0), (0.12, 0.6), (0.29, 0.36), (0.5, 0.18) })
+        {
+            var i0 = (int)(at * Rate);
+            for (var i = i0; i < n; i++)
+            {
+                var t = (i - i0) / (double)Rate;
+                var v = 0.0;
+                foreach (var (ratio, level, decay) in partials)
+                    v += level * (Math.Sin(2 * Math.PI * Note * ratio * t) + 0.7 * Math.Sin(2 * Math.PI * (Note * ratio * 1.004 + 3) * t + 1)) * Math.Exp(-decay * t);
+                // (the clapper's knock: a thousandth of a second of noise)
+                var knock = t < 0.001 ? (rng.NextDouble() * 2 - 1) * 0.8 : 0;
+                s[i] += strength * (v * Math.Min(1, t / 0.0008) + knock);
+            }
+        }
+        var fade = (int)(0.1 * Rate);
+        for (var i = 0; i < fade; i++) s[n - 1 - i] *= i / (double)fade;
+        return Wav8(s, 0.8);
+    }
 
     // ---- the arcade: three machines' attract sounds, each heard across the room
     private static readonly int[] FiveNotes = { 0, 2, 4, 7, 9 };   // (a five-note scale: any run of it is a tune of nobody's)

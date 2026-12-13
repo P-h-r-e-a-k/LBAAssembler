@@ -244,6 +244,14 @@ internal static class CitadelCycleShop
     }}
 }}
 ", Stop);
+        // the door's bell (the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- "a door bell as Twinsen comes in"): a
+        // helper over the arch, nothing drawn, whose life rings it once each time the shop is come into -- an actor's life starts anew as
+        // its scene loads -- PlaceSounds' bell; no SAMPLES.HQR to put it in: no helper, no bell
+        var bell = PlaceSounds.InstallShopBell(gameDirectory);
+        if (bell >= 0)
+            texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(East * 512, FloorY + 1500, ArchZ))] =
+                ($"void comportement_0()\n{{\n    sample({bell});\n    set_comportement(comportement_1);\n}}\n\nvoid comportement_1()\n{{\n}}\n", Stop);
+        log.Add(bell >= 0 ? $"The cycle shop's door bell: SAMPLES.HQR {bell}, rung by actor {model.Actors.Count - 1} as the shop is come into" : "The cycle shop's door bell left out: no SAMPLES.HQR");
         // the door out: through the arch to the street, where the baggage claim's door put him
         model.Zones.Add(new SceneZoneModel
         {
