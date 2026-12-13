@@ -1060,8 +1060,13 @@ static int s_footEdge = 0, s_nbFootGaps = 0;
 static S32 s_footGaps[RACE_MAX_FOOT_GAPS][4];
 // pool=<scene> <x0> <z0> <x1> <z1> <floor y> <surface y>, pool_board=<scene> <x> <z> <tip x> <tip z> <tip y> <landing z>, pool_anims=<swim> <tread>
 // (the Imperial Hotel's pool, 2026-11-12: Twinsen swims in it and dives from its board -- PoolFrame)
-#define RACE_MAX_POOLS 4
-typedef struct { S32 Scene, X0, Z0, X1, Z1, Floor, Surface; } T_RACE_POOL;
+// (and two more numbers, for water that is bricks -- Volcano Island's hot spring, 2026-12-13, the user: "Twinsen stands on top of the water
+// instead of going into it. We already have water Twinsen can go into in the swimming pool of the imperial hotel on Otringal": <deck y> the
+// floor round the basin, where he is put climbing out -- without it 58 over the surface, the hotel's -- and <depth> how deep he stands in
+// it -- without it POOL_FLOAT, afloat, and the crawl where he goes; with it he treads and wades, drawn only above the water's line,
+// RaceMod_PoolWaterline, and the bricks pasted back over him are those in front of someone at the surface, RaceMod_PoolRecoverY)
+#define RACE_MAX_POOLS 8
+typedef struct { S32 Scene, X0, Z0, X1, Z1, Floor, Surface, Deck, Depth; } T_RACE_POOL;
 static T_RACE_POOL s_pools[RACE_MAX_POOLS];
 static int s_nbPools = 0, s_hasBoard = 0, s_poolSwimAnim = -1, s_poolTreadAnim = -1, s_poolDiveAnim = -1, s_poolFlipAnim = -1, s_diveBack = 0;
 static S32 s_board[8];
@@ -1073,7 +1078,7 @@ static U32 s_poolInput = 0;
 static S32 s_poolLadder[4], s_ladderUntil = 0, s_splashDue = 0, s_diveGlide = 0;
 static int s_hasPoolLadder = 0, s_boardSpaceWas = 0;
 // (pool_pass=: PoolRefused)
-static int s_poolPassVar = -1, s_poolPassLeast = 1;
+static int s_poolPassVar = -1, s_poolPassLeast = 1, s_poolPassScene = -1;   // (pool_pass_scene=: the pass asked for in that scene's water only)
 static int s_poolRefusedCube = -1;   // (pool_refused=<scene variable>: set to 1 as he's put out -- the pool's attendant says why)
 static S32 s_poolOut[4];
 static char s_poolPassText[160];
@@ -5760,7 +5765,13 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "replay_at")) s_hasReplayAt = sscanf(v, "%d %d %d %d", &s_replayAt[0], &s_replayAt[1], &s_replayAt[2], &s_replayAt[3]) == 4;
         else if (!strcmp(key, "pool") && s_nbPools < RACE_MAX_POOLS) {
             T_RACE_POOL *pl = &s_pools[s_nbPools];
-            if (sscanf(v, "%d %d %d %d %d %d %d", &pl->Scene, &pl->X0, &pl->Z0, &pl->X1, &pl->Z1, &pl->Floor, &pl->Surface) == 7) s_nbPools++;
+            pl->Deck = 0; pl->Depth = 0;
+            const int got = sscanf(v, "%d %d %d %d %d %d %d %d %d", &pl->Scene, &pl->X0, &pl->Z0, &pl->X1, &pl->Z1, &pl->Floor, &pl->Surface, &pl->Deck, &pl->Depth);
+            if (got >= 7) {
+                if (got < 8) pl->Deck = pl->Surface + 58;
+                if (got < 9) pl->Depth = 0;
+                s_nbPools++;
+            }
         }
         else if (!strcmp(key, "pool_board")) s_hasBoard = sscanf(v, "%d %d %d %d %d %d %d %d", &s_board[0], &s_board[1], &s_board[2], &s_board[3], &s_board[4], &s_board[5], &s_board[6], &s_board[7]) == 8;
         else if (!strcmp(key, "pool_anims")) sscanf(v, "%d %d %d %d", &s_poolSwimAnim, &s_poolTreadAnim, &s_poolDiveAnim, &s_poolFlipAnim);
@@ -5773,6 +5784,7 @@ static void Load(const char *path, int carOnly = 0) {
                 snprintf(s_poolPassText, sizeof(s_poolPassText), "%s", v + n);
             } else s_poolPassVar = -1;
         }
+        else if (!strcmp(key, "pool_pass_scene")) s_poolPassScene = atoi(v);
         else if (!strcmp(key, "pool_ladder")) s_hasPoolLadder = sscanf(v, "%d %d %d %d", &s_poolLadder[0], &s_poolLadder[1], &s_poolLadder[2], &s_poolLadder[3]) == 4;
         else if (!strcmp(key, "bike")) {
             int n = 0;
@@ -18013,7 +18025,7 @@ void RaceMod_LoadFile(const char *path) {
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
     RaceSkate_Reset();   // (skate_park= and its shapes: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
-    s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_boxHeld = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
+    s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_boxHeld = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolPassScene = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)
     s_camView = RACE_VIEW_BEHIND; s_viewChosen = 0; s_viewW = 0;
     s_checked = 1;
@@ -26657,6 +26669,28 @@ S32 RaceMod_PoolSwims(void) {
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     return s_swimming || s_poolDive || PoolAt(hero->Obj.X, hero->Obj.Z) != NULL;
 }
+// The water's line across Twinsen (OBJECT.CPP AffOneObject, as the game's own clips him drowning): in a pool whose water is bricks -- pool='s
+// <depth> -- he stands that deep in it, treading it or wading through it, and is drawn only above the surface where he is. Non-zero and
+// *y the surface's height: clip him at it
+S32 RaceMod_PoolWaterline(S32 *y) {
+    if (!s_swimming || s_poolDive || !s_nbPools || CubeMode != CUBE_INTERIEUR) return 0;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const T_RACE_POOL *here = PoolAt(hero->Obj.X, hero->Obj.Z);
+    if (!here || here->Depth <= 0) return 0;
+    if (s_poolTreadAnim < 0 || (int)hero->GenAnim != s_poolTreadAnim) return 0;
+    *y = here->Surface;
+    return 1;
+}
+// And the bricks pasted back over him there (DrawRecover): those in front of someone standing at the water's surface -- the basin's rim --
+// not the water's own bricks, which are over where his feet are and would be pasted over all of him. Non-zero and *y the surface
+S32 RaceMod_PoolRecoverY(S32 *y) {
+    if (!s_swimming || !s_nbPools || CubeMode != CUBE_INTERIEUR) return 0;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const T_RACE_POOL *here = PoolAt(hero->Obj.X, hero->Obj.Z);
+    if (!here || here->Depth <= 0 || hero->Obj.Y >= here->Surface) return 0;
+    *y = here->Surface;
+    return 1;
+}
 // Sporty's jump on the diving board's plank (RaceMod_FilterInput, the key's first frame): facing the water a dive, his back to it by the tip a
 // backflip, from where he stands into the water; anywhere else on the board, or sideways, the game's own jump. Non-zero: the key taken.
 static int PoolBoardDive(U32 input) {
@@ -26695,6 +26729,7 @@ static int PoolClimbing(const T_OBJET *hero) {
 // swimming pool"); without it, into the water by any way -- the ladder, a dive, off the side -- he is back on the deck at that place, told
 static int PoolRefused(T_OBJET *hero, S32 now) {
     if (s_poolPassVar < 0 || s_poolPassVar >= MAX_VARS_GAME || ListVarGame[s_poolPassVar] >= s_poolPassLeast) return 0;
+    if (s_poolPassScene >= 0 && s_poolPassScene != (S32)NumCube) return 0;   // (another scene's water: Volcano Island's hot spring asks for no pass)
     s_swimming = 0; s_poolDive = 0; s_splashDue = 0;
     FlagClimbing = FALSE;
     hero->WorkFlags &= ~FALLING;
@@ -26714,7 +26749,8 @@ static void PoolFrame(S32 now) {
     const double dt = fmin(0.1, fmax(0.0, (now - s_poolLast) / 1000.0));
     s_poolLast = now;
     const T_RACE_POOL *here = PoolAt(hero->Obj.X, hero->Obj.Z);
-    const S32 floatY = (here ? here->Surface : (s_nbPools ? s_pools[0].Surface : 0)) - POOL_FLOAT;
+    const S32 floatY = (here ? here->Surface : (s_nbPools ? s_pools[0].Surface : 0)) - (here && here->Depth > 0 ? here->Depth : POOL_FLOAT);
+    const S32 crawlY = (here ? here->Surface : (s_nbPools ? s_pools[0].Surface : 0)) - 533;
     // (the dive scored -- pool_splash= -- once he is in the water and settled, not as he reaches it)
     if (s_splashDue && now >= s_splashDue) {
         if (s_swimming && s_poolSplash >= 0 && s_poolSplash < MAX_VARS_CUBE) ListVarCube[s_poolSplash] = 1;
@@ -26796,9 +26832,13 @@ static void PoolFrame(S32 now) {
     const double a = beta * 2 * 3.14159265358979 / 4096;
     const int glide = now < s_diveGlide && !(in & (I_UP | I_DOWN)), moving = (in & (I_UP | I_DOWN)) != 0 || glide;
     double nx = s_poolX, nz = s_poolZ;
-    if (in & I_UP) { nx += sin(a) * POOL_SPEED * dt; nz += cos(a) * POOL_SPEED * dt; }
+    // (water that is bricks, pool='s <depth>: he wades through it as deep as he treads it, upright, slower -- no crawl: lying along the
+    // surface he would be drawn whole over it, and the turn from standing in it to lying on it showed him standing on the water)
+    const int wade = here->Depth > 0;
+    const double speed = wade ? 0.6 : 1.0;
+    if (in & I_UP) { nx += sin(a) * POOL_SPEED * speed * dt; nz += cos(a) * POOL_SPEED * speed * dt; }
     else if (glide) { nx += sin(a) * POOL_BACK * dt; nz += cos(a) * POOL_BACK * dt; }
-    else if (in & I_DOWN) { nx -= sin(a) * POOL_BACK * dt; nz -= cos(a) * POOL_BACK * dt; }
+    else if (in & I_DOWN) { nx -= sin(a) * POOL_BACK * speed * dt; nz -= cos(a) * POOL_BACK * speed * dt; }
     // (out past the edge where the deck beyond it is water again -- the corner where the basin's two arms meet: along the wall instead of out
     // onto a spot he only fell back in from)
     if (!PoolAt(nx, nz) && PoolAt(nx + sin(a) * 350, nz + cos(a) * 350)) {
@@ -26810,7 +26850,7 @@ static void PoolFrame(S32 now) {
     else {
         // (past the basin's edge: out onto the deck, walking again)
         hero->Obj.X = (S32)(nx + sin(a) * 350); hero->Obj.Z = (S32)(nz + cos(a) * 350);
-        hero->Obj.Y = here->Surface + 120;
+        hero->Obj.Y = here->Deck + 62;
         s_swimming = 0;
         s_splashDue = 0;
         hero->Flags &= ~NO_SHADOW;
@@ -26822,11 +26862,11 @@ static void PoolFrame(S32 now) {
     ClearRealAngle(hero);
     hero->WorkFlags &= ~FALLING;
     // (lying along the water to swim, the crawl turns him about his hips, 533 up: they float at the surface; treading water he stands in it)
-    const S32 target = moving ? floatY + POOL_FLOAT - 533 : floatY;
+    const S32 target = moving && !wade ? crawlY : floatY;
     hero->Flags |= NO_SHADOW;   // (no shadow on the floor under the water)
     s_poolY = s_poolY < target ? fmin(target, s_poolY + 1600.0 * dt) : fmax(target, s_poolY - 1600.0 * dt);
     hero->Obj.Y = (S32)s_poolY;   // (the engine's gravity pulls him down between frames: held at the water's surface each one)
-    PoolAnim(hero, moving ? s_poolSwimAnim : s_poolTreadAnim);
+    PoolAnim(hero, moving && !wade ? s_poolSwimAnim : s_poolTreadAnim);
 }
 // After AffScene's end (OBJECT.CPP), which clears FlagChgCube: the scene change asked for from inside it (DeckLiftFrame) given its flag back
 void RaceMod_ArmCubeChange(void) {

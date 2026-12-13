@@ -5297,6 +5297,15 @@ S32 AffOneObject(T_SORT *pt) {
                                     AND !ModeLabyrinthe) {
             SetClip(0, 0, ModeDesiredX - 1, FlagWater);
         }
+        // (treading water in a pool whose water is bricks, he is drawn above the water's line only -- RACEMOD.CPP pool=, RaceMod_PoolWaterline)
+        if (numobj == NUM_PERSO AND CubeMode == CUBE_INTERIEUR) {
+            extern S32 RaceMod_PoolWaterline(S32 *y);
+            S32 surface;
+            if (RaceMod_PoolWaterline(&surface)) {
+                LongProjectPoint(ptrobj->Obj.X, surface, ptrobj->Obj.Z);
+                SetClip(0, 0, ModeDesiredX - 1, Yp);
+            }
+        }
 
         /* Exterior bodies open the 3D pass so they batch into the offscreen
            target at render-scaled resolution; with GpuScene, interior bodies
@@ -5317,6 +5326,11 @@ S32 AffOneObject(T_SORT *pt) {
             if (ClipXMin <= ClipXMax
                                 AND ClipYMin <= ClipYMax) {
                 S32 yw = ptrobj->Obj.Y;
+                // (in a pool whose water is bricks: the bricks in front of someone at the surface -- RACEMOD.CPP RaceMod_PoolRecoverY)
+                if (numobj == NUM_PERSO AND CubeMode == CUBE_INTERIEUR) {
+                    extern S32 RaceMod_PoolRecoverY(S32 *y);
+                    RaceMod_PoolRecoverY(&yw);
+                }
 
                 // Magouille pour eviter de se faire recouvrir
                 // dans les penchés en Interieur
