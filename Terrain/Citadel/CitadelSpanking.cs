@@ -227,8 +227,8 @@ internal static class CitadelSpanking
         var path = Path.Combine(gameDirectory, "SAMPLES.HQR");
         var count = HqrArchive.CountEntries(path);
         var samples = HqrArchive.Open(path);
-        for (var k = Math.Max(0, count - 4); k < count; k++)
-            if (samples.Read(k).AsSpan().SequenceEqual(bytes)) return k;
+        for (var k = Math.Max(0, count - 128); k < count; k++)
+            if (samples.IsValid(k) && samples.Read(k).AsSpan().SequenceEqual(bytes)) return k;
         HqrWriter.AppendToFile(path, bytes);
         return count;
     }

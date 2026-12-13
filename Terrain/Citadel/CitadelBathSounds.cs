@@ -101,7 +101,7 @@ internal static class CitadelBathSounds
         var count = HqrArchive.CountEntries(path);
         var samples = HqrArchive.Open(path);
         // (the retail archive has empty slots among its last: passed over)
-        for (var k = Math.Max(0, count - 32); k < count; k++)
+        for (var k = Math.Max(0, count - 128); k < count; k++)
             if (samples.IsValid(k) && samples.Read(k).AsSpan().SequenceEqual(bytes)) return k;
         HqrWriter.AppendToFile(path, bytes);
         return count;

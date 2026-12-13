@@ -578,8 +578,8 @@ internal static class PlaceSounds
         if (!File.Exists(path)) return -1;
         var count = HqrArchive.CountEntries(path);
         var samples = HqrArchive.Open(path);
-        // (the retail archive has empty slots among its last: passed over; 48 back: the build's own sounds are some thirty by now)
-        for (var k = Math.Max(0, count - 48); k < count; k++)
+        // (the retail archive has empty slots among its last: passed over; 128 back: the build's own sounds are thirty by now -- 2026-12-13, every such helper of the build's looks as far, where they looked 4 to 64 back: past its reach a sound built again into a built folder was appended again, and its number moved)
+        for (var k = Math.Max(0, count - 128); k < count; k++)
             if (samples.IsValid(k) && samples.Read(k).AsSpan().SequenceEqual(bytes)) return k;
         HqrWriter.AppendToFile(path, bytes);
         return count;

@@ -391,7 +391,7 @@ internal static partial class FarmAnimals
             if (!File.Exists(path)) return -1;
             var count = HqrArchive.CountEntries(path);
             var samples = HqrArchive.Open(path);
-            for (var k = Math.Max(0, count - 32); k < count; k++)
+            for (var k = Math.Max(0, count - 128); k < count; k++)
                 if (samples.IsValid(k) && samples.Read(k).AsSpan().SequenceEqual(bytes)) return k;
             HqrWriter.AppendToFile(path, bytes);
             return count;
