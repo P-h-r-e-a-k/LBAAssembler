@@ -3758,7 +3758,11 @@ static void GoToScene(int scene, S32 x, S32 y, S32 z) {
 // Where the cars drive where they like (open_area=<x0> <z0> <x1> <z1> <floor>, world units): its floor the ground there for whatever is
 // near its height (RaisedAltitude), its camera the car's trail (OpenCamera). The Emperor's palace's rooms.
 #define RACE_MAX_OPEN 8
-typedef struct { double X0, Z0, X1, Z1, Floor; int Under; } T_RACE_OPEN;     // (Under: under the ground -- open_area='s sixth number -- as under= for the road)
+// A bridge (open_area='s seventh number 1): a deck over the ground, open at its ends and walled along its sides -- a move off it is made
+// only onto ground about as high as its floor (its banks), never off its side over what is far below (the river's lava: Volcano Island's
+// bridge, the user, 2026-12-13: "there's a large lava river that runs though the island let's add a bridge"); the ground's own blocking
+// triangles under it block nothing; the camera stays the car's own; and Twinsen on foot is kept on it the same way.
+typedef struct { double X0, Z0, X1, Z1, Floor; int Under; int Bridge; } T_RACE_OPEN;     // (Under: under the ground -- open_area='s sixth number -- as under= for the road)
 static T_RACE_OPEN s_open[RACE_MAX_OPEN];
 static int s_nbOpen = 0;
 static int OpenAreaAt(double wx, double wz, double y) {
@@ -4135,6 +4139,9 @@ static S32 RaisedCol(S32 x, S32 z, S32 col) {
     double lat, t;
     // (under the ground, its triangles block nothing: they are thousands over the floor)
     if (OpenUnderAt(x + CurrentCubeX * 32768.0, z + CurrentCubeY * 32768.0, s_floorRef)) return 0;
+    // (on a bridge's deck, the ground under it: its banks' rock)
+    { const int a = OpenAreaAt(x + CurrentCubeX * 32768.0, z + CurrentCubeY * 32768.0, s_floorRef);
+      if (a >= 0 && s_open[a].Bridge && x >= 0 && x <= 32767 && z >= 0 && z <= 32767 && s_open[a].Floor >= CalculAltitudeTerrain(x, z, 0)) return 0; }
     if (!RaisedAt(x + CurrentCubeX * 32768.0, z + CurrentCubeY * 32768.0, s_floorRef, RAISED_PAD, &f, &seg, &lat, &t)) return col;
     return f > CalculAltitudeTerrain(x, z, 0) || RaisedUnder(seg) ? 0 : col;
 }
@@ -4823,11 +4830,23 @@ void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
 // east wall had lost its box to the race track's build, and the car went through it and up onto the hilltop.)
 #define RACE_OPEN_STEP 600                  // ground this much over an area's floor is a wall's foot
 void RaceMod_OpenWall(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
-    if (!s_nbOpen || CubeMode != CUBE_EXTERIEUR || Comportement != C_BUGGY) return;
+    if (!s_nbOpen || CubeMode != CUBE_EXTERIEUR) return;
     const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
     const int from = OpenAreaAt(ox + cx, oz + cz, oy);
-    if (from < 0 || oy > s_open[from].Floor + RACE_OPEN_STEP) return;
+    // (on foot: only a bridge's sides hold him)
+    if (from < 0 || (Comportement != C_BUGGY && !s_open[from].Bridge) || oy > s_open[from].Floor + RACE_OPEN_STEP) return;
     if (*nx == ox && *nz == oz) return;
+    if (s_open[from].Bridge) {
+        // (a bridge: on its deck -- not under it, on the river's bed -- he moves along it as he likes and off it onto ground about its
+        // floor's height, its banks; over anything lower, its side, the move is not made)
+        if (oy < s_open[from].Floor - 200) return;
+        if (OpenAreaAt(*nx + cx, *nz + cz, oy) == from) return;
+        const S32 bx = *nx < 0 ? 0 : *nx > 32767 ? 32767 : *nx, bz = *nz < 0 ? 0 : *nz > 32767 ? 32767 : *nz;
+        if (CalculAltitudeTerrain(bx, bz, 0) >= s_open[from].Floor - RACE_OPEN_STEP) return;
+        *nx = ox; *nz = oz;
+        if (Comportement == C_BUGGY) s_railTouch = 1;
+        return;
+    }
     S32 f;
     int seg;
     double lat, t;
@@ -6002,8 +6021,11 @@ static void Load(const char *path, int carOnly = 0) {
         }
         else if (!strcmp(key, "open_area") && s_nbOpen < RACE_MAX_OPEN) {
             T_RACE_OPEN *a = &s_open[s_nbOpen];
-            a->Under = 0;
-            if (sscanf(v, "%lf %lf %lf %lf %lf %d", &a->X0, &a->Z0, &a->X1, &a->Z1, &a->Floor, &a->Under) >= 5) s_nbOpen++;
+            a->Under = 0; a->Bridge = 0;
+            if (sscanf(v, "%lf %lf %lf %lf %lf %d %d", &a->X0, &a->Z0, &a->X1, &a->Z1, &a->Floor, &a->Under, &a->Bridge) >= 5) {
+                if (a->Bridge) Log_Info("[racemod] a bridge: (%.0f,%.0f)-(%.0f,%.0f), its deck %.0f high", a->X0, a->Z0, a->X1, a->Z1, a->Floor);
+                s_nbOpen++;
+            }
         }
         else if (!strcmp(key, "cube_scene")) {
             int *c = s_cubeScenes[s_nbCubeScenes];
@@ -12693,7 +12715,7 @@ static S32 OpenCamera(S32 *eye, S32 *target) {
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
     const double hx = hero->Obj.X + cx, hy = hero->Obj.Y, hz = hero->Obj.Z + cz;
-    if (OpenAreaAt(hx, hz, hy) < 0) return FALSE;
+    { const int a = OpenAreaAt(hx, hz, hy); if (a < 0 || s_open[a].Bridge) return FALSE; }   // (a bridge: no room, the car's own camera)
     // (as far behind and as high as the rail camera has its eye, and looking as far ahead: from the rooms out onto the road it is the
     // same view -- railcam=, else its defaults)
     // (... and further back with it: camera=2)
