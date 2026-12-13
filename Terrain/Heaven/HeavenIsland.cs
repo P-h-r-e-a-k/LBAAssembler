@@ -44,6 +44,13 @@ internal static partial class HeavenIsland
     // the safety net: a scenario zone over the whole cube from the sea up to well under the cloud's top (HeavenDesign.Floor) -- off the
     // edge past the rim's stops, he is put back where the lift lets him out before he reaches the sea
     private const int FallZone = 5, FallTop = 3600;
+    // The cloud's sounds (the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- its lift and its gates made none):
+    //   - come up in the lift: the game's own lift's stop, sample 510 -- a second and a half of air let go, no note in it to sit against
+    //     the music, which starts as he arrives with its own bell and harp;
+    //   - the lift's way down: PlaceSounds' harp run down, on the cab's track as it sets off;
+    //   - the gates: PlaceSounds' glint as he walks between the posts -- a scenario zone across the path there (GateZone: over the
+    //     cloud's top, clear of the safety net under it), rung once each time he comes into it (GateRung, the scene's own variable).
+    private const int LiftStopSample = 510, GateZone = 6, GateRung = 5, GateDeep = 350;
     // the platform's lift's landing (scene 120's point 1, where the game's ride down leaves him), facing west; the door zone's corner here
     private static readonly (int X, int Y, int Z, int Beta) Landing = (24528, 3181, 18736, 3072);
     private const int DoorCorner = 1024, DoorY = 30000, DontReadjust = 1;
@@ -196,6 +203,9 @@ internal static partial class HeavenIsland
         var hero = model.Hero;
         hero.X = U(HeavenDesign.Arrival.X); hero.Z = U(HeavenDesign.Arrival.Z); hero.Y = (int)HeavenDesign.Floor; hero.Beta = HeavenDesign.Arrival.Beta;
         var texts = new Dictionary<int, (string Life, string Track)>();
+        var sounds = PlaceSounds.InstallCloud(gameDirectory);
+        log.Add(sounds.Gates >= 0 && sounds.LiftDown >= 0 ? $"the cloud's sounds: SAMPLES.HQR {sounds.Gates} (the gates' glint) and {sounds.LiftDown} (the lift's way down), the game's {LiftStopSample} as the lift comes up"
+                                                         : "The cloud's own sounds left out: no SAMPLES.HQR");
 
         // the things (the lift's top, the throne, the gates ...): HeavenProps' places
         var tagged = new Dictionary<string, int>();
@@ -296,7 +306,7 @@ void comportement_1()
     }}
 }}
 " : "")}", StopTrack);
-        if (cab >= 0) texts[cab] = (Still, HeavenProps.LiftTrack);
+        if (cab >= 0) texts[cab] = (Still, sounds.LiftDown >= 0 ? HeavenProps.LiftTrack.Replace("label(1);\n", $"label(1);\nsample({sounds.LiftDown});\n") : HeavenProps.LiftTrack);
 
         // the way down: a door zone in the cube's far corner, into the platform's scene at its lift's landing (the game's own spot its ride
         // comes down to, scene 120's point 1), facing west; Twinsen put on its corner (his place in the zone is kept: on its corner, the
@@ -313,6 +323,29 @@ void comportement_1()
         var arrivalPoint = model.TrackPoints.Count;
         model.TrackPoints.Add(new SceneTrackPoint(ArrivalX, ArrivalY, ArrivalZ));
         model.Zones.Add(new SceneZoneModel { Type = 2, Num = FallZone, X0 = 0, X1 = 32767, Y0 = 0, Y1 = FallTop, Z0 = 0, Z1 = 32767, Info = new[] { 0, 0, 0, 0, 0, 0, 0, 1 } });
+        // (the gates' zone: between the posts, GateDeep either side of their line)
+        if (sounds.Gates >= 0)
+            model.Zones.Add(new SceneZoneModel
+            {
+                Type = 2, Num = GateZone, X0 = U(HeavenDesign.Gates.X) - 1400, X1 = U(HeavenDesign.Gates.X) + 1400, Y0 = (int)HeavenDesign.Floor - 300, Y1 = (int)HeavenDesign.Floor + 2000,
+                Z0 = U(HeavenDesign.Gates.Z) - GateDeep, Z1 = U(HeavenDesign.Gates.Z) + GateDeep, Info = new[] { 0, 0, 0, 0, 0, 0, 0, 1 },
+            });
+        var gateLife = sounds.Gates >= 0 ? $@"
+    if ({GateZone} == zone())
+    {{
+        if (0 == var_cube({GateRung}))
+        {{
+            set_var_cube({GateRung}, 1);
+            sample({sounds.Gates});
+        }}
+    }}
+    else
+    {{
+        if (1 == var_cube({GateRung}))
+        {{
+            set_var_cube({GateRung}, 0);
+        }}
+    }}" : "";
         // Twinsen's own life: come up in the lift, out of it (restore_hero: the platform's ride hid him; the camera his again -- the ride's
         // follows the platform's cab, and that carries over into the scene: he was under the picture's bottom); going down, to the door
         // zone; off the edge, back at the lift
@@ -321,6 +354,7 @@ void comportement_1()
     if (1 == var_game({HeavenVar}))
     {{
         set_var_game({HeavenVar}, 0);
+        sample({LiftStopSample});
         restore_hero();
         cam_follow(0);
         cinema_mode(0);
@@ -341,7 +375,7 @@ void comportement_1()
     {{
         beta({HeavenDesign.Arrival.Beta});
         pos_point({arrivalPoint});
-    }}
+    }}{gateLife}
 }}
 ", StopTrack);
 

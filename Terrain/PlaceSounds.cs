@@ -24,12 +24,14 @@ internal static class PlaceSounds
     public sealed record Arcade(int Blips, int Zaps, int Fanfare);
     public sealed record Pool(int Cue, int Clack);
     public sealed record Club(int MurmurA, int MurmurB, int Glasses, int Hands);
+    public sealed record Cloud(int Gates, int LiftDown);
 
     public static Bowling InstallBowling(string gameDirectory) => new(Put(gameDirectory, BowlRoll()), Put(gameDirectory, BowlKnock()), Put(gameDirectory, BowlChains()));
     public static Arcade InstallArcade(string gameDirectory) => new(Put(gameDirectory, ArcadeBlips()), Put(gameDirectory, ArcadeZaps()), Put(gameDirectory, ArcadeFanfare()));
     public static Pool InstallPool(string gameDirectory) => new(Put(gameDirectory, PoolCue()), Put(gameDirectory, PoolClack()));
     public static Club InstallClub(string gameDirectory) =>
         new(Put(gameDirectory, ClubMurmur(3901, 7)), Put(gameDirectory, ClubMurmur(3902, 5)), Put(gameDirectory, ClubGlasses()), Put(gameDirectory, ClubHands()));
+    public static Cloud InstallCloud(string gameDirectory) => new(Put(gameDirectory, CloudGates()), Put(gameDirectory, CloudLiftDown()));
     public static int InstallShopBell(string gameDirectory) => Put(gameDirectory, ShopBell());
     public static int InstallHydroponics(string gameDirectory) => Put(gameDirectory, Hydroponics());
     public static int InstallClockwork(string gameDirectory) => Put(gameDirectory, Clockwork());
@@ -41,6 +43,7 @@ internal static class PlaceSounds
         ("bowling_ball_roll", BowlRoll), ("bowling_pin_down", BowlKnock), ("bowling_chains_haul", BowlChains),
         ("pool_cue_on_the_white", PoolCue), ("pool_ball_on_ball", PoolClack),
         ("cycle_shop_door_bell", ShopBell),
+        ("cloud_pearly_gates_glint", CloudGates), ("cloud_lift_down_harp", CloudLiftDown),
         ("stellas_patrons_murmur_a", () => ClubMurmur(3901, 7)), ("stellas_patrons_murmur_b", () => ClubMurmur(3902, 5)),
         ("stellas_glasses_at_the_bar", ClubGlasses), ("stellas_a_few_hands_clap", ClubHands),
         ("arcade_blips", ArcadeBlips), ("arcade_zaps", ArcadeZaps), ("arcade_fanfare", ArcadeFanfare),
@@ -308,6 +311,60 @@ internal static class PlaceSounds
         // (each clap's first spike held down against its body, as the pool table's knocks': a few hands are all spikes)
         var top = hands.Max(Math.Abs);
         return Wav8(AcrossTheRoom(hands.Select(v => Math.Tanh(2.2 * v / top)).ToArray(), 0.25), 0.75);
+    }
+
+    // ---- the cloud over the Elevator Platform (scene 406; the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- its
+    // lift and its gates made no sound). Both play over the cloud's music (Heaven/HeavenMusic: F major with the lydian's B natural, its
+    // chords F, G over F, D minor, B flat, G minor, C), at any moment of it -- so both are of the notes that sit in every one of those
+    // chords without a semitone against any, and in the music's own tuning:
+    //   - the gates: a glint as Twinsen walks through them -- a celesta's high bars struck a few at a time, no tune to it: C and G alone,
+    //     up and down three octaves, each softer than the last;
+    //   - the lift's way down: a harp's run down through C, D, G and A -- three octaves, a string every fourteenth of a second -- as the
+    //     cab sinks into the cloud. (The game's own lift sound, sample 506, is a low clunk on 160 and 230 Hz: beside F, a semitone under
+    //     it. It plays on the platform, where the ride up sets off -- not here.)
+    private static byte[] CloudGates()
+    {
+        var n = (int)(1.9 * Rate);
+        var s = new double[n];
+        var rng = new Random(4061);
+        int[] bars = { 84, 91, 96, 103, 108, 103, 96, 91, 96, 84 };   // C6, G6, C7, G7, C8 and back
+        for (var k = 0; k < bars.Length; k++)
+        {
+            double at = k * 0.075 + rng.NextDouble() * 0.02, hz = Hz(bars[k]), level = (1 - k / 14.0) * (0.75 + rng.NextDouble() * 0.25);
+            var i0 = (int)(at * Rate);
+            for (var i = i0; i < n; i++)
+            {
+                var t = (i - i0) / (double)Rate;
+                // (a struck bar: its note, and its own high partial -- left out where this rate can't hold it)
+                var v = Math.Sin(2 * Math.PI * hz * t) * Math.Exp(-5.5 * t) + (hz * 2.76 < 9000 ? 0.3 * Math.Sin(2 * Math.PI * hz * 2.76 * t) * Math.Exp(-15 * t) : 0);
+                s[i] += level * v * Math.Min(1, t / 0.0015);
+            }
+        }
+        var fade = (int)(0.25 * Rate);
+        for (var i = 0; i < fade; i++) s[n - 1 - i] *= i / (double)fade;
+        return Wav8(s, 0.6);
+    }
+    private static byte[] CloudLiftDown()
+    {
+        var n = (int)(2.0 * Rate);
+        var s = new double[n];
+        int[] strings = { 93, 91, 86, 84, 81, 79, 74, 72, 69, 67, 62, 60 };   // A6 down to C4: A, G, D, C in each octave
+        for (var k = 0; k < strings.Length; k++)
+        {
+            double at = k / 14.0, hz = Hz(strings[k]), level = 0.6 + 0.4 * k / (strings.Length - 1);
+            var i0 = (int)(at * Rate);
+            for (var i = i0; i < n; i++)
+            {
+                var t = (i - i0) / (double)Rate;
+                // (a plucked string: its harmonics dying away, the high ones first)
+                var v = 0.0;
+                for (var h = 1; h <= 6 && h * hz < 9000; h++) v += Math.Pow(0.6, h - 1) / h * Math.Sin(2 * Math.PI * hz * h * t) * Math.Exp(-t * 2.2 * (1 + 0.6 * (h - 1)));
+                s[i] += level * v * Math.Min(1, t / 0.003);
+            }
+        }
+        var fade = (int)(0.3 * Rate);
+        for (var i = 0; i < fade; i++) s[n - 1 - i] *= i / (double)fade;
+        return Wav8(s, 0.7);
     }
 
     // ---- the cycle shop's door (scene 398; the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- "a door bell as

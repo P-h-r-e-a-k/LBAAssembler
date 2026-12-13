@@ -37,6 +37,9 @@ internal static partial class RaceTrackStory
     // (the Wannies' hall at the lift's foot: its two buttons up, actors 14 and 15 -- the game's; the secret button found: a game variable)
     private static readonly int[] HallButtons = { 14, 15 };
     internal const int HeavenButton = 355;
+    // (the cab setting off up into the cloud: the game's own lift's start, sample 506 -- its lifts' clunk and hum, which the platform's
+    // ride never played; the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add", the cloud's lift's sounds)
+    private const int CabSetOffSample = 506;
 
     internal enum PanelLine { Ask, Up, Down, Neither, Taped, NoGo, StillNothing }
     internal static readonly string[][] PanelLines =
@@ -197,6 +200,7 @@ void comportement_{CabClimb}()
 {{
     pos_point({CabClimbFrom});
     beta(0);
+    sample({CabSetOffSample});
     set_track(label_20);
     body({CabBody});
     cam_follow({PlatformCab});
