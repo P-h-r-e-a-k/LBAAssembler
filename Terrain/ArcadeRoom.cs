@@ -252,6 +252,17 @@ internal static partial class ArcadeRoom
         // ---- the scene: the hall's header (its light, its music), Twinsen alone in it with the machines
         var model = store.Load(Source).Clone();
         model.Island = CxIsland;
+        // (its ambience -- the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add": the
+        // hall's hum stays, as quiet as it was, and the machines' attract sounds -- PlaceSounds: blips, zaps, a fanfare -- go into the
+        // slots it left empty, one played every 2 to 7 seconds, each time from another side and up to a semitone off its pitch)
+        var attract = PlaceSounds.InstallArcade(gameDirectory);
+        var attractSlots = 0;
+        foreach (var sample in new[] { attract.Blips, attract.Zaps, attract.Fanfare })
+            if (sample >= 0 && model.Ambient.FirstOrDefault(a => a.Sample < 0) is { } slot)
+            { slot.Sample = sample; slot.Repeat = 1; slot.Round = 480; slot.Frequency = 4096; slot.Volume = 40; attractSlots++; }
+        if (attractSlots > 0) { model.SecondMin = 2; model.SecondEcart = 5; }
+        log.Add(attractSlots > 0 ? $"The arcade's ambience: its machines' attract sounds, samples {attract.Blips}, {attract.Zaps} and {attract.Fanfare}, in {attractSlots} of the scene's ambient slots (one every {model.SecondMin} to {model.SecondMin + model.SecondEcart} s)"
+                                 : "The arcade's ambience left as the hall's: no SAMPLES.HQR, or no ambient slot free");
         model.Actors.RemoveRange(1, model.Actors.Count - 1);
         model.Zones.Clear();
         model.TrackPoints.Clear();
