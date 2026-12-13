@@ -47,7 +47,7 @@ internal static class CrowdSounds
         var woman = rng.Next(5) < 2;
         var pitch = woman ? 170 + rng.NextDouble() * 60 : 92 + rng.NextDouble() * 45;
         var reach = woman ? 1.15 : 1.0;                       // (a shorter throat: its formants higher)
-        var level = 0.45 + rng.NextDouble() * 0.9;            // (near and far)
+        var level = 0.55 + rng.NextDouble() * 0.6;            // (near and far)
         var glottis = 1 - Math.Exp(-2 * Math.PI * 650.0 / Rate);
         var glide = 1 - Math.Exp(-1.0 / (0.035 * Rate));      // (a mouth takes a moment between vowels)
         double phase = rng.NextDouble(), pending = 0, g1 = 0, g2 = 0;

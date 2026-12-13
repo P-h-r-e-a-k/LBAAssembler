@@ -23,6 +23,9 @@ internal static class Program
         Console.WriteLine($"{LBAAssembler.Terrain.SkatePark.ParkSounds.MusicFile}: {LBAAssembler.Terrain.SkatePark.ParkSounds.InstallMusic(args[1])}");
         Console.WriteLine($"{LBAAssembler.Terrain.TempleRemodelProps.TuneFile}: {LBAAssembler.Terrain.TempleRemodelProps.InstallTuneFile(args[1])}");
         Console.WriteLine($"{LBAAssembler.Terrain.Heaven.HeavenMusic.MusicFile}: {LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1])}");
+        // (the ballroom's waltz with its room -- the crowd's murmur, the applause at its end -- and the room alone, as loud as it is under the waltz)
+        Console.WriteLine($"{LBAAssembler.Terrain.Ballroom.BallroomMusic.MusicFile}: {LBAAssembler.Terrain.Ballroom.BallroomMusic.Install(args[1])}");
+        Console.WriteLine($"ballroom_room_alone.wav: {LBAAssembler.Terrain.Ballroom.BallroomMusic.Write(Path.Combine(args[1], "ballroom_room_alone.wav"), LBAAssembler.Terrain.Ballroom.BallroomMusic.WithRoom(roomAlone: true))}");
         return 0;
     }
     static int HouseRoomsTry(string[] args) { foreach (var l in LBAAssembler.Terrain.Citadel.CitadelHouseRooms.Install(args[1])) Console.WriteLine(l); return 0; }

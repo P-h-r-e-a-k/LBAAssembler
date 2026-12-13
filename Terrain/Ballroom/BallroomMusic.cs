@@ -25,11 +25,75 @@ internal static class BallroomMusic
 
     private static double Hz(int midi) => 440.0 * Math.Pow(2, (midi - 69) / 12.0);
 
-    public static bool Install(string gameDirectory)
+    // The room round the orchestra (the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- "a crowd murmur, plus
+    // applause between rounds", both well under the waltz): 143 people in the room and only the orchestra was heard. In the music's own
+    // file, not the scene's ambient samples, for two reasons: the applause has to come where the waltz ends, and only the file knows
+    // where that is (a script's clock and the music's drift apart); and a sample's loop is two or three seconds, whose coming round a
+    // murmur gives away, where the file's is the waltz's own 76.8.
+    //   - the murmur (CrowdSounds: voices with nothing said): MurmurVoices of them, each talking in phrases and listening between, dark
+    //     (nothing over MurmurDarkHz to speak of), its RMS MurmurUnder dB under the waltz's own; its end faded into its start as the
+    //     waltz's is;
+    //   - the applause: the waltz is its 32 bars played twice and then round again with no rest, so "between rounds" is its last two
+    //     bars -- the tune's last note held over home -- and there the room claps: gloved and polite (low, soft-edged), gathering over
+    //     the first half second, its loudest tenth of a second ApplauseUnder dB under the waltz's RMS, each pair of hands giving up
+    //     before the loop's end -- the next round starts clean, as coming into the room does. The talk drops by half under it.
+    private const int MurmurVoices = 34;
+    private const double MurmurDarkHz = 1200, MurmurUnder = 20, ApplauseUnder = 9, ApplauseBars = 2;
+
+    public static double[] Room(double[] music)
+    {
+        var n = music.Length;
+        var waltz = CrowdSounds.Rms(music);
+        var murmur = CrowdSounds.Murmur(n / (double)Rate, MurmurVoices, 405, 3.0, MurmurDarkHz, loop: true);
+        var length = (int)(ApplauseBars * Bar * Rate);
+        var hands = CrowdSounds.Applause(ApplauseBars * Bar, 44, 4051, 450, 1500, 0.5, 0.45);
+        // (no one clap over the rest: each one's spike held down against its body)
+        var top = hands.Max(Math.Abs);
+        if (top > 1e-12) for (var i = 0; i < length; i++) hands[i] = Math.Tanh(3 * hands[i] / top);
+        // (the hall round the hands: their top off, a few echoes)
+        var a = 1 - Math.Exp(-2 * Math.PI * 2400.0 / Rate);
+        var lp = 0.0;
+        for (var i = 0; i < length; i++) { lp += a * (hands[i] - lp); hands[i] = lp; }
+        var hall = (double[])hands.Clone();
+        foreach (var (ms, level) in new[] { (29.0, 0.32), (47.0, 0.26), (71.0, 0.2), (113.0, 0.14), (157.0, 0.09) })
+        {
+            var d = (int)(ms / 1000 * Rate);
+            for (var i = d; i < length; i++) hall[i] += level * hands[i - d];
+        }
+        var loudest = CrowdSounds.Loudest(hall);
+        double murmurLevel = waltz * Math.Pow(10, -MurmurUnder / 20), handsLevel = loudest > 1e-12 ? waltz * Math.Pow(10, -ApplauseUnder / 20) / loudest : 0;
+        var room = new double[n];
+        var from = n - length;
+        for (var i = 0; i < n; i++)
+        {
+            // (the talk under the applause: down by half over a third of a second, back up by the loop's end)
+            var k = i - from;
+            var talk = k < 0 ? 1 : 1 - 0.5 * Math.Min(1, Math.Min(k / (0.33 * Rate), (length - k) / (0.33 * Rate)));
+            room[i] = murmurLevel * murmur[i] * talk;
+            if (k >= 0) room[i] += handsLevel * hall[k] * Math.Min(1, (length - k) / (0.05 * Rate));
+        }
+        return room;
+    }
+
+    // The waltz with its room, as the file has it; `roomAlone`: the room without the waltz, at the level it has under it (to listen to)
+    public static double[] WithRoom(bool roomAlone = false)
+    {
+        var music = Music();
+        var room = Room(music);
+        if (roomAlone) return room;
+        var mixed = new double[music.Length];
+        for (var i = 0; i < mixed.Length; i++) mixed[i] = music[i] + room[i];
+        // (the waltz's own peaks are under full by a quarter: the room fits over them; held, should it ever not)
+        var peak = mixed.Max(Math.Abs);
+        if (peak > 0.98) for (var i = 0; i < mixed.Length; i++) mixed[i] *= 0.98 / peak;
+        return mixed;
+    }
+
+    public static bool Install(string gameDirectory) => Write(Path.Combine(gameDirectory, MusicFile), WithRoom());
+    public static bool Write(string path, double[] music)
     {
         try
         {
-            var music = Music();
             var pcm = new byte[music.Length * 2];
             for (var i = 0; i < music.Length; i++)
             {
@@ -37,7 +101,7 @@ internal static class BallroomMusic
                 pcm[i * 2] = (byte)v;
                 pcm[i * 2 + 1] = (byte)(v >> 8);
             }
-            using var f = File.Create(Path.Combine(gameDirectory, MusicFile));
+            using var f = File.Create(path);
             using var w = new BinaryWriter(f);
             w.Write("RIFF"u8); w.Write(36 + pcm.Length); w.Write("WAVE"u8);
             w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
