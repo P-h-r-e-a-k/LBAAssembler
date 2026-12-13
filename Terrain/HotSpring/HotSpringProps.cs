@@ -9,7 +9,7 @@ namespace LBAAssembler.Terrain.HotSpring;
 // The hot spring's own bodies (HotSpringRoom places them), on an entity of their own (CitadelProps.InstallOwn). Each stands on the floor
 // at its origin, its front towards +z; a wall piece's back on z 0. Modelled with faces of their own corners where they are hard and
 // shared corners where they are round (HotelKit), so the game's light shows their edges and their curves:
-//   - CaveMouth: the way in -- two leaning timber posts and a lintel across the gap in the north wall, a split curtain hung under it,
+//   - CaveMouth: the way in -- two leaning timber posts and a lintel across the gap in the rock (up the bridge's far bank), a split curtain hung under it,
 //     rust red with a flame in gold on each half, a rope of knots over it;
 //   - Bench: a bench cut from one block of basalt, its seat worn hollow, on two rough feet, a folded towel on one end;
 //   - TowelRack: a timber rail on two turned posts, three towels over it (white, rust, blue-green), hanging in folds;
@@ -20,7 +20,8 @@ namespace LBAAssembler.Terrain.HotSpring;
 //     a headrest, a towel left on the top tier;
 //   - SaunaStove: an iron stove on four legs, its basket heaped with hot stones (glowing where they touch), its flue up; a bucket by it;
 //   - SaunaScreen: a slatted timber screen, the sauna's side towards the pools;
-//   - PoolSteps: three stone steps down into the hottest pool, at its north edge (walked over: the pool's steps zone does the climbing);
+//   - PoolSteps: three stone steps down into the hottest pool's water, at its edge, their foot at the water's surface (walked over: down
+//     them he goes into the water, and swimming at them, as at any edge, the engine puts him out on the floor);
 //   - Stalagmites (two): clusters of basalt spikes, the tallest lit from inside its cracks;
 //   - Marker: the best time's mark on the gauge, a gold pointer on a ring;
 //   - Sign: the signpost outside, by the island's door -- a board on a post, a bowl with three wisps of steam painted on it;

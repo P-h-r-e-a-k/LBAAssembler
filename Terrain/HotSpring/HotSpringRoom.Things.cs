@@ -8,24 +8,27 @@ internal static partial class HotSpringRoom
     private static IEnumerable<Placement> Things()
     {
         const int C = 512;
-        yield return new Placement(Kind.Backdrop, HotSpringProps.CaveMouth, DoorX, FloorY, NorthFace);
+        // the cave mouth up the bridge's far bank, in the rock across its end (the bridge takes him out before he reaches the bank)
+        yield return new Placement(Kind.Backdrop, HotSpringProps.CaveMouth, MouthX, FloorY, BankZ0 * C);
+        yield return new Placement(Kind.Prop, HotSpringProps.Lantern, (BankX1 + 1) * C - 256, FloorY, (DoorCellZ + DoorCells) * C - 256);
         // by the door: the towels on their rail on the reed mat, a stool of them, a bucket
-        yield return new Placement(Kind.Prop, HotSpringProps.TowelRack, 21 * C + 256, FloorY, 9 * C);
-        yield return new Placement(Kind.Prop, HotSpringProps.Stool, 28 * C + 256, FloorY, 9 * C + 256);
-        yield return new Placement(Kind.Prop, HotSpringProps.Bucket, 29 * C + 400, FloorY, 10 * C);
+        yield return new Placement(Kind.Prop, HotSpringProps.TowelRack, 38 * C + 256, FloorY, 32 * C + 256);
+        yield return new Placement(Kind.Prop, HotSpringProps.Stool, 35 * C + 256, FloorY, 31 * C + 256);
+        yield return new Placement(Kind.Prop, HotSpringProps.Bucket, 36 * C + 200, FloorY, 32 * C + 300);
         // the warm pool: a bench against the north wall, one against the west wall, a bucket at its corner
         yield return new Placement(Kind.Prop, HotSpringProps.Bench, 14 * C + 256, FloorY, 9 * C);
         yield return new Placement(Kind.Prop, HotSpringProps.Bench, 9 * C, FloorY, 14 * C, 1024);
-        yield return new Placement(Kind.Prop, HotSpringProps.Bucket, 20 * C + 256, FloorY, 12 * C);
+        yield return new Placement(Kind.Prop, HotSpringProps.Bucket, 20 * C + 256, FloorY, 11 * C);
         // the hot pool: a bench west of it and one south, a stool of towels
-        yield return new Placement(Kind.Prop, HotSpringProps.Bench, 9 * C, FloorY, 25 * C + 256, 1024);
-        yield return new Placement(Kind.Prop, HotSpringProps.Bench, 15 * C, FloorY, 31 * C, 2048);
-        yield return new Placement(Kind.Prop, HotSpringProps.Stool, 19 * C + 256, FloorY, 30 * C);
-        // the hottest pool: its steps, the spirit's gauge and its best mark, a bench to watch from
-        yield return new Placement(Kind.Flat, HotSpringProps.PoolSteps, (FiercePool.X0 + FiercePool.X1 + 1) * 256, FloorY - 256, FiercePool.Z0 * C + 256);
+        yield return new Placement(Kind.Prop, HotSpringProps.Bench, 9 * C, FloorY, 23 * C + 256, 1024);
+        yield return new Placement(Kind.Prop, HotSpringProps.Bench, 15 * C, FloorY, 29 * C + 256, 2048);
+        yield return new Placement(Kind.Prop, HotSpringProps.Stool, 19 * C + 256, FloorY, 28 * C + 256);
+        // the hottest pool: its steps down into the water at its south edge, where the boards come to it (in the water's first row,
+        // their foot at its surface); the spirit's gauge and its best mark; a bench to watch from, north of it
+        yield return new Placement(Kind.Flat, HotSpringProps.PoolSteps, (FiercePool.X0 + FiercePool.X1 + 1) * 256, PoolSurface, (FiercePool.Z1 + 1) * C - 256, 2048);
         yield return new Placement(Kind.Prop, HotSpringProps.Gauge, GaugeAt.X, FloorY, GaugeAt.Z, 0, "gauge");
         yield return new Placement(Kind.Flat, HotSpringProps.Marker, GaugeAt.X, FloorY + HotSpringProps.GaugeFoot, GaugeAt.Z, 0, "marker");
-        yield return new Placement(Kind.Prop, HotSpringProps.Bench, 33 * C, FloorY, 28 * C, 2048);
+        yield return new Placement(Kind.Prop, HotSpringProps.Bench, 31 * C + 256, FloorY, 14 * C + 256);
         // the sauna: its benches along the north wall, its stove, its screen towards the pools
         yield return new Placement(Kind.Prop, HotSpringProps.SaunaBench, 40 * C, FloorY, NorthFace);
         yield return new Placement(Kind.Prop, HotSpringProps.SaunaStove, 38 * C, FloorY, 13 * C);
@@ -40,7 +43,7 @@ internal static partial class HotSpringRoom
         yield return new Placement(Kind.Prop, HotSpringProps.StalagmitesB, 9 * C + 100, FloorY, 34 * C);
         yield return new Placement(Kind.Prop, HotSpringProps.StalagmitesA, 24 * C, FloorY, 34 * C + 200);
         yield return new Placement(Kind.Prop, HotSpringProps.StalagmitesB, 42 * C, FloorY, 34 * C);
-        yield return new Placement(Kind.Prop, HotSpringProps.StalagmitesA, 42 * C + 200, FloorY, 26 * C);
+        yield return new Placement(Kind.Prop, HotSpringProps.StalagmitesA, 42 * C + 300, FloorY, 23 * C);
         yield return new Placement(Kind.Prop, HotSpringProps.StalagmitesB, 33 * C, FloorY, 9 * C + 100);
     }
 

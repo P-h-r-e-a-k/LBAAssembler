@@ -849,6 +849,11 @@ internal static class RaceCarEngineFile
                 // (the water for guests and day-pass holders: RaceTrackStory.OtringalNight's pass, the reception's)
                 var (ox, oy, oz, ob) = RaceTrackStory.PoolOutAt;
                 text.Append($"pool_pass={RaceTrackStory.PoolPass} 1 {ox} {oy} {oz} {ob} {RaceTrackStory.PoolPassText}\npool_refused={RaceTrackStory.PoolRefused}\n");
+                // (the pass the hotel's water's only: Volcano Island's hot spring has water of its own -- its three pools, their water
+                // bricks he goes through, each line's last two numbers the floor round the basin and how deep he treads: HotSpring/
+                // HotSpringRoom.PoolLines. The story's file is read once, at the game's start, and its pools kept on every island)
+                text.Append($"pool_pass_scene={RaceTrackStory.HotelSceneNumber}\n");
+                foreach (var line in HotSpring.HotSpringRoom.PoolLines()) text.Append(line + "\n");
                 // (the achievements: RaceTrackStory.Achievements -- a game variable at a value, or a scene entered)
                 // (the Tavern's darts: RaceTrackStory.Darts)
                 foreach (var line in RaceTrackStory.DartsLines()) text.Append(line + "\n");

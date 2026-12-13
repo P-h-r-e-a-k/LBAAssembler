@@ -10,6 +10,8 @@ namespace LBAAssembler.Terrain.HotSpring;
 // end with ramp 11's milky blue-greys and white, the hottest pool's, 5 the lava's reds through orange to cream, row 15's five flame
 // colours its white heat.
 //   - Each cell says its ground and its rise in layers over (or under) the floor (CellOf); a ground's pattern repeats over 2 by 2 cells.
+//   - A pool's cell is its water: the brick its surface, a layer under the floor, with no hold in it -- Twinsen goes through it into the
+//     basin (HotSpringRoom.Lay); whole rectangles, as the race file's pool= says them.
 //   - Relief: the basalt in cracked slabs, their joints sunk and their far lips lit; the duckboards' slats with gaps between; the pools'
 //     water in rings of ripples, paler where the steam lies -- each pool's water a water's colour (the user, 2026-12-13: "Let's have
 //     the hot springs be a water colour"), told apart by how pale and how troubled it is: the warm pool deep blue and calm, the hot
@@ -41,15 +43,15 @@ internal static partial class HotSpringRoom
     public readonly record struct Glow(int X, int Z, int Reach, float Steps = 2);
 
     private static bool In((int X0, int X1, int Z0, int Z1) a, int x, int z) => x >= a.X0 && x <= a.X1 && z >= a.Z0 && z <= a.Z1;
-    // (a pool's corners cut, so it is no square: a cell of the area is water unless it is one of its four corners)
-    private static bool Pool((int X0, int X1, int Z0, int Z1) a, int x, int z) =>
-        In(a, x, z) && !((x == a.X0 || x == a.X1) && (z == a.Z0 || z == a.Z1));
+    // (a pool is its whole rectangle -- the engine's water is a rectangle, pool=: no cell of floor in it, no water out of it)
+    private static bool Pool((int X0, int X1, int Z0, int Z1) a, int x, int z) => In(a, x, z);
+    public static bool Water(int x, int z) => Pool(WarmPool, x, z) || Pool(HotPool, x, z) || Pool(FiercePool, x, z);
     private static bool Beside((int X0, int X1, int Z0, int Z1) a, int x, int z) => In((a.X0 - 1, a.X1 + 1, a.Z0 - 1, a.Z1 + 1), x, z);
 
     public static Cell CellOf(int x, int z)
     {
-        // (the way in: level, the duckboards from the door)
-        if (x >= DoorCellX - 1 && x <= DoorCellX + DoorCells && z <= RoomZ0 + 1) return new Cell(x >= DoorCellX && x < DoorCellX + DoorCells ? Ground.Boards : Ground.Basalt);
+        // (the way in: level, the duckboards from the bridge)
+        if (z >= DoorCellZ - 1 && z <= DoorCellZ + DoorCells && x >= RoomX1 - 1) return new Cell(z >= DoorCellZ && z < DoorCellZ + DoorCells ? Ground.Boards : Ground.Basalt);
         if (Pool(WarmPool, x, z)) return new Cell(Ground.Warm, -1, Ground.Wet);
         if (Pool(HotPool, x, z)) return new Cell(Ground.Hot, -1, Ground.Wet);
         if (Pool(FiercePool, x, z)) return new Cell(Ground.Fierce, -1, Ground.Vein);
@@ -57,8 +59,9 @@ internal static partial class HotSpringRoom
         if (In(Plinth, x, z)) return new Cell(Ground.Rock, 1);
         // the sauna's corner: boards
         if (In(Sauna, x, z)) return new Cell(Ground.Planks);
-        // the duckboards: from the door south between the pools, across to the hottest pool's steps and on to the sauna
-        if (In(Walk1, x, z) || In(Walk2, x, z) || In(Walk3, x, z)) return new Cell(Ground.Boards);
+        // the duckboards: from the bridge west across the cave, north between the pools, a spur to the hottest pool's steps and one
+        // past the spirit to the sauna
+        if (In(Walk1, x, z) || In(Walk2, x, z) || In(Walk3, x, z) || In(Walk4, x, z)) return new Cell(Ground.Boards);
         if (In(Mat, x, z)) return new Cell(Ground.Reed);
         // round the hottest pool the lava shows in the floor's cracks; round the others the stone is wet
         if (Beside(FiercePool, x, z)) return new Cell(Ground.Vein);
@@ -77,7 +80,7 @@ internal static partial class HotSpringRoom
             for (var x = RoomX0 + 3; x <= RoomX1; x += 7) yield return new Glow(x * 512, SouthEdge, 2300, 1.6f);
             for (var z = RoomZ0 + 3; z <= RoomZ1; z += 7) yield return new Glow(EastEdge, z * 512, 2300, 1.6f);
             foreach (var (lx, lz) in Lamps) yield return new Glow(lx, lz, 1900, 1.8f);
-            yield return new Glow(DoorX, NorthFace + 300, 1700, 1.6f);
+            yield return new Glow(EastEdge - 300, DoorZ, 1700, 1.6f);
         }
     }
 
@@ -310,6 +313,14 @@ internal static partial class HotSpringRoom
             }
             case Ground.Lava:
                 return (byte)(d < 2 ? 15 * 16 + 2 : 5 * 16 + 6);
+            case Ground.Boards:
+            {
+                // the bridge's edge: the boards' ends over a heavy beam, the lava's light under it
+                if (d < 3) return (byte)((int)(along / 8) % 2 == 0 ? 1 * 16 + 9 : 1 * 16 + 7);
+                if (d < 4) return 1 * 16 + 2;
+                if (d > 13) return 5 * 16 + 6;
+                return (byte)(1 * 16 + 5 + (Hash((int)(along / 9), (int)d) % 5 == 0 ? -1 : 0));
+            }
             default:
             {
                 // rock in beds: a dark seam every so often, lumps between
