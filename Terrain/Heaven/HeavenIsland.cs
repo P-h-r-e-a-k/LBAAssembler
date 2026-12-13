@@ -180,11 +180,15 @@ internal static partial class HeavenIsland
         var god = HeavenGod.Install(gameDirectory);
         log.AddRange(god.Log);
         var first = RaceTrackStory.GroupB.AddLines(gameDirectory, Texts, Lines, log, "the cloud's (God's and its lift's)");
+        log.Add(HeavenMusic.Install(gameDirectory) ? $"the cloud's music: {HeavenMusic.MusicFile}" : $"The cloud's music left out: {HeavenMusic.MusicFile} couldn't be written");
         int Say(Line l) => first + (int)l;
 
         // ---- the scene
         var model = SceneSerializer.Parse(SceneGame.Lba2, scenes.Read(Platform + 1));
         model.Island = IslandByte; model.CubeX = HeavenDesign.CubeX; model.CubeY = HeavenDesign.CubeZ;
+        // (its music its own -- HeavenMusic, a file of the game folder's played by RACEMOD.CPP scene_music= -- in place of the platform's;
+        // the platform's wind kept)
+        model.Music = -1;
         var keepZoe = model.Actors.Count > 1 && model.Actors[1].Entity == 14 && model.Actors[1].X == 0 && model.Actors[1].Z == 0;
         model.Actors.RemoveRange(keepZoe ? 2 : 1, model.Actors.Count - (keepZoe ? 2 : 1));
         model.Zones.Clear(); model.TrackPoints.Clear();

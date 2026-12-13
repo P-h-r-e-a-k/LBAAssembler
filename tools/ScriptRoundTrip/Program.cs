@@ -365,6 +365,8 @@ internal static class Program
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
             "spurgatepreview" => MiscPreview.SpurGate(args),
+            // heavenmusic <folder>: the cloud's music (Terrain/Heaven/HeavenMusic) written there as HEAVEN.WAV, to listen to
+            "heavenmusic" => LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1]) ? 0 : 1,
             "palswatch" => MiscPreview.Swatch(args),
             "bodyprims" => MiscPreview.Prims(args),
             "farmpreview" => FarmCommand.Preview(args),

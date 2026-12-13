@@ -2085,7 +2085,9 @@ static int s_quiet[RACE_MAX_QUIET], s_nbQuiet = 0;
 // volume, kept going (MUSIC.CPP PlayMusicFile) -- and stopped as he leaves for a scene with none of its own (one with its own starts it
 // over the file anyway). The Temple of Bú's skeleton's xylophone waltz (RaceTrackStory.TempleRemodel), its player's loop of a sample
 // until then: the user, 2026-11-28, "the xylophone as the room's music".
-#define RACE_MAX_SCENE_MUSIC 4
+// (8 since 2026-12-13: the Temple, the skate park's two scenes, the ballroom and the cloud over the Elevator Platform had filled 4 -- a fifth
+// was dropped without a word)
+#define RACE_MAX_SCENE_MUSIC 8
 static int s_sceneMusic[RACE_MAX_SCENE_MUSIC], s_nbSceneMusic = 0, s_sceneMusicOn = -1;
 static char s_sceneMusicFile[RACE_MAX_SCENE_MUSIC][64];
 // far_actor= (DrawFarActors): as far as they are seen, as the far items are (RACE_FAR_ITEMS)
