@@ -58,12 +58,28 @@ internal static class ParkSounds
             for (var k = 0; k < count; k++) track[(i0 + k) % n] += voice(k / (double)Rate);
         }
         double Noise() => rng.NextDouble() * 2 - 1;
-        static double Saw(double t, double hz) { var p = t * hz; return 2 * (p - Math.Floor(p)) - 1; }
-        static double Square(double t, double hz) => (t * hz - Math.Floor(t * hz)) < 0.5 ? 1 : -1;
+        // (a saw and a square with their steps rounded over a sample or two -- a polynomial in place of the jump: a bare step at this
+        // rate has harmonics past the rate's half, and those fold back down as tones of no key, a fizz under every note. 2026-12-13)
+        static double Step(double p, double dp)
+        {
+            if (p < dp) { var x = p / dp; return x + x - x * x - 1; }
+            if (p > 1 - dp) { var x = (p - 1) / dp; return x * x + x + x + 1; }
+            return 0;
+        }
+        static double Saw(double t, double hz) { var p = t * hz; p -= Math.Floor(p); return 2 * p - 1 - Step(p, hz / Rate); }
+        static double Square(double t, double hz)
+        {
+            var p = t * hz; p -= Math.Floor(p);
+            var q = p + 0.5; q -= Math.Floor(q);
+            return (p < 0.5 ? 1 : -1) + Step(p, hz / Rate) - Step(q, hz / Rate);
+        }
 
         // the drums: a kick dropping in pitch, a snare of noise over a short tone, closed hats in eighths, an open one now and then, a
         // crash at each half's start; a snare fill in sixteenths at each half's end
-        void Kick(double at) => Put(drums, at, 0.3, t => Math.Sin(2 * Math.PI * (45 * t + 75 / 22.0 * (1 - Math.Exp(-22 * t)))) * Math.Exp(-9 * t) * 0.95);
+        // (the kick shorter and with its beater's knock since 2026-12-13: a small speaker has the knock, and the boom no longer fills
+        // the limiter)
+        void Kick(double at) => Put(drums, at, 0.3, t => Math.Sin(2 * Math.PI * (45 * t + 75 / 22.0 * (1 - Math.Exp(-22 * t)))) * Math.Exp(-13 * t) * 0.8
+                                                         + 0.3 * Math.Sin(2 * Math.PI * 1100 * t) * Math.Exp(-140 * t));
         void Snare(double at, double level = 0.55)
         {
             var noise = Enumerable.Range(0, (int)(0.2 * Rate)).Select(_ => Noise()).ToArray();
@@ -92,12 +108,14 @@ internal static class ParkSounds
         {
             var root = roots[b];
             var at = b * Bar;
-            // the bass in eighths, an octave and more under the chord, a little push on the last eighth
+            // the bass in eighths, an octave under the chord, a little push on the last eighth
+            // (its square was an octave under that again, 37 to 49 Hz, until 2026-12-13: with the kick it put 72% of the whole tune's
+            // energy under 150 Hz, where a laptop's speakers play nothing and the limiter still makes room for it)
             for (var e = 0; e < 8; e++)
             {
                 var note = root - 12 + (e == 7 && b % 2 == 1 ? 7 : 0);
                 var hz = Hz(note);
-                Put(bass, at + e * Beat / 2, Beat / 2 * 0.95, t => (0.6 * Saw(t, hz) + 0.4 * Square(t, hz / 2)) * Math.Min(1, t / 0.004) * Math.Exp(-3 * t));
+                Put(bass, at + e * Beat / 2, Beat / 2 * 0.95, t => (0.6 * Saw(t, hz) + 0.4 * Square(t, hz)) * Math.Min(1, t / 0.004) * Math.Exp(-3 * t));
             }
             // the power chords: palm-muted eighths in the first half, ringing in the second (root, fifth, octave; two saws a little apart)
             var chord = new[] { root, root + 7, root + 12 };
@@ -110,7 +128,9 @@ internal static class ParkSounds
                 Put(guitar, at + 2.5 * Beat, 0.2, t => Chord(t, 14));
             }
         }
-        // (the guitar driven: a soft clip, then the fizz taken off)
+        // (the guitar driven: a soft clip, then the fizz taken off -- and its top taken off before the clip too: what the clip makes of
+        // the chord's high harmonics lands past the rate's half and folds back)
+        LowPass(guitar, 3600);
         for (var i = 0; i < n; i++) guitar[i] = Math.Tanh(3.2 * guitar[i]);
 
         // the lead's hook over the second half: (bar, eighth, note, eighths long)
@@ -145,11 +165,11 @@ internal static class ParkSounds
             for (var pass = 0; pass < 2; pass++)
                 for (var i = 0; i < x.Length; i++) { y += a * (x[i] - y); if (pass == 1) x[i] = y; }
         }
-        LowPass(bass, 900);
+        LowPass(bass, 1300);
         LowPass(guitar, 2600);
         LowPass(lead, 3800);
         var mix = new double[n];
-        for (var i = 0; i < n; i++) mix[i] = 0.75 * drums[i] + 0.42 * bass[i] + 0.26 * guitar[i] + 0.16 * lead[i];
+        for (var i = 0; i < n; i++) mix[i] = 0.75 * drums[i] + 0.34 * bass[i] + 0.38 * guitar[i] + 0.2 * lead[i];
         var peak = mix.Max(Math.Abs);
         for (var i = 0; i < n; i++) mix[i] = Math.Tanh(1.3 * mix[i] / peak) / Math.Tanh(1.3) * 0.92;
         return mix;
@@ -171,6 +191,8 @@ internal static class ParkSounds
         if (!File.Exists(path)) return (-1, -1);
         return (Append(path, Land()), Append(path, Grind()));
     }
+    // The park's samples by name, for listening to them outside the game (ScriptRoundTrip placesounds <folder>)
+    public static IEnumerable<(string Name, byte[] Wav)> Samples() => new[] { ("skatepark_crowd_cheer", Cheer()), ("skatepark_board_landing", Land()), ("skatepark_board_grind_loop", Grind()) };
     private static int Append(string path, byte[] bytes)
     {
         var count = HqrArchive.CountEntries(path);
@@ -193,17 +215,23 @@ internal static class ParkSounds
     // A landing: the deck's thud, the wood's knock and the tail's crack (about a third each: a bump alone is lost on small speakers)
     private static byte[] Land()
     {
-        var n = (int)(0.22 * Rate);
+        var n = (int)(0.26 * Rate);
         const double Burst = 0.012;
         var rng = new Random(74);
         var click = Enumerable.Range(0, n).Select(i => i < Burst * Rate ? (rng.NextDouble() * 2 - 1) * Math.Exp(-i / (Burst / 3 * Rate)) : 0).ToArray();
-        double[] knock = Ring(click, 620, 9), crack = Ring(click, 1450, 12);
+        // (the knock and the crack ring longer and the burst that starts them is quieter since 2026-12-13: the burst alone stood at the
+        // sample's full height and the rest far under it -- its loudest tenth of a second measured -20 dB, with the game's quietest tenth
+        // of its samples; -13 now, with its first peak pressed down below)
+        double[] knock = Ring(click, 620, 14), crack = Ring(click, 1450, 18);
         var s = new double[n];
         for (var i = 0; i < n; i++)
         {
             var t = i / (double)Rate;
-            s[i] = 0.6 * Math.Sin(2 * Math.PI * (70 * t + 50 / 30.0 * (1 - Math.Exp(-30 * t)))) * Math.Exp(-26 * t) + 0.8 * click[i] + 6 * knock[i] + 12 * crack[i];
+            s[i] = 0.6 * Math.Sin(2 * Math.PI * (70 * t + 50 / 30.0 * (1 - Math.Exp(-30 * t)))) * Math.Exp(-26 * t) + 0.3 * click[i] + 8 * knock[i] + 14 * crack[i];
         }
+        // (and its first peak pressed down softly, so the rest stands nearer it)
+        var peak = s.Max(Math.Abs);
+        for (var i = 0; i < n; i++) s[i] = Math.Tanh(3 * s[i] / peak);
         return Wav8(s);
     }
     // A grind: noise through the rail's ringing bands, scraping unevenly; looped (its end faded into its start)
@@ -249,7 +277,7 @@ internal static class ParkSounds
         for (var c = 0; c < 420; c++)
         {
             var at = Length * Math.Pow(rng.NextDouble(), 1.6) * 0.92;
-            var ring = 900 + rng.NextDouble() * 1400;
+            var ring = 700 + rng.NextDouble() * 1200;
             var level = 0.25 + rng.NextDouble() * 0.35;
             var i0 = (int)(at * Rate);
             for (var k = 0; k < (int)(0.03 * Rate) && i0 + k < n; k++)
@@ -268,7 +296,20 @@ internal static class ParkSounds
                 var hz = t < 0.2 ? from + (to - from) * t / 0.2 : t < 0.5 ? to : to - (to - from) * 0.6 * (t - 0.5) / 0.2;
                 phase += 2 * Math.PI * hz / Rate;
                 var i = (int)(at * Rate) + k;
-                if (i < n) s[i] += 0.22 * Math.Sin(phase) * Math.Min(1, t / 0.03) * Math.Min(1, (0.7 - t) / 0.05);
+                if (i < n) s[i] += 0.12 * Math.Sin(phase) * Math.Min(1, t / 0.03) * Math.Min(1, (0.7 - t) / 0.05);
+            }
+        }
+        // (the crowd's voices under the clapping: a roar, round 450 and 800 Hz, swelling and dying with it. 2026-12-13: claps and
+        // whistles alone had 78% of their energy over 1.5 kHz -- thin and sharp beside the boxing crowd's cheer, 7%; the claps' ring is
+        // lower too, and the whistles half as loud)
+        {
+            var voices = Enumerable.Range(0, n).Select(_ => rng.NextDouble() * 2 - 1).ToArray();
+            double[] low = Ring(voices, 450, 2.5), high = Ring(voices, 800, 3);
+            for (var i = 0; i < n; i++)
+            {
+                var t = i / (double)Rate;
+                var swell = Math.Min(1, t / 0.15) * Math.Exp(-0.9 * t) * (1 + 0.2 * Math.Sin(2 * Math.PI * 2.3 * t) + 0.15 * Math.Sin(2 * Math.PI * 3.7 * t + 1));
+                s[i] += (1.2 * low[i] + 2.4 * high[i]) * swell;
             }
         }
         // (a fade at its end; brought up to near full)
