@@ -378,6 +378,20 @@ internal static partial class FarmRoom
     {
         var model = store.Load(Source).Clone();
         model.Island = RaceTrackIsland.Knartas.IslandByte;
+        // (its ambience -- the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add": the
+        // mine's drips stay, and the floor's own work is heard beside them, a loop in the next slot -- PlaceSounds: the hydroponics' water
+        // and lamps, the owls' clockwork, the parlour's pulsators and pump)
+        var (work, workVolume, workName) = level switch
+        {
+            Level.Grow => (PlaceSounds.InstallHydroponics(store.Directory), 32, "the hydroponics' water and lamps"),
+            Level.Owls => (PlaceSounds.InstallClockwork(store.Directory), 42, "the owls' clockwork"),
+            _ => (PlaceSounds.InstallParlour(store.Directory), 34, "the milking parlour's pulsators and pump"),
+        };
+        if (work >= 0 && model.Ambient.FirstOrDefault(a => a.Sample < 0) is { } workSlot)
+        {
+            workSlot.Sample = work; workSlot.Repeat = 0; workSlot.Round = 1; workSlot.Frequency = 4096; workSlot.Volume = workVolume;
+            log.Add($"The farm's {NameOf(level)}'s ambience: {workName}, sample {work}, looped at {workVolume} of 127 beside the mine's");
+        }
         model.Actors.RemoveRange(1, model.Actors.Count - 1);
         model.Zones.Clear();
         model.TrackPoints.Clear();
