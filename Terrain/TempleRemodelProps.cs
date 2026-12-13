@@ -928,13 +928,22 @@ internal static class TempleRemodelProps
     {
         try
         {
-            var one = Tune();
-            var data = new byte[one.Length * TuneFileRounds];
-            for (var k = 0; k < TuneFileRounds; k++) Buffer.BlockCopy(one, 0, data, k * one.Length, one.Length);
+            // (the tune's samples themselves, 16 bits each, since 2026-12-13. Until then each round was the sample's whole WAV file, its
+            // 44 bytes of header played as sound with it: a tick at the start of every round, each 8.6 seconds -- the file began
+            // "RIFF", its first sample 'R'. And in 8 bits the tune's quiet dying notes stood only some 33 dB over the steps' own hiss)
+            var one = TuneSamples();
+            var data = new byte[one.Length * 2 * TuneFileRounds];
+            for (var k = 0; k < TuneFileRounds; k++)
+                for (var i = 0; i < one.Length; i++)
+                {
+                    var v = (short)Math.Round(Math.Clamp(one[i], -1, 1) * 32000);
+                    data[(k * one.Length + i) * 2] = (byte)v;
+                    data[(k * one.Length + i) * 2 + 1] = (byte)(v >> 8);
+                }
             using var f = File.Create(Path.Combine(gameDirectory, TuneFile));
             using var w = new BinaryWriter(f);
             w.Write("RIFF"u8); w.Write(36 + data.Length); w.Write("WAVE"u8);
-            w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate); w.Write((short)1); w.Write((short)8);
+            w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate * 2); w.Write((short)2); w.Write((short)16);
             w.Write("data"u8); w.Write(data.Length); w.Write(data);
             return true;
         }
@@ -957,7 +966,9 @@ internal static class TempleRemodelProps
 
     private static double Hz(int midi) => 440.0 * Math.Pow(2, (midi - 69) / 12.0);
 
-    private static byte[] Tune()
+    private static byte[] Tune() => Wav(TuneSamples());
+
+    private static double[] TuneSamples()
     {
         var n = (int)(Rate * TuneSeconds);
         var s = new double[n];
@@ -1019,7 +1030,7 @@ internal static class TempleRemodelProps
         }
         var peak = s.Max(Math.Abs);
         if (peak > 0) for (var i = 0; i < n; i++) s[i] *= 0.85 / peak;
-        return Wav(s);
+        return s;
     }
 
     private static byte[] Wav(double[] s)
