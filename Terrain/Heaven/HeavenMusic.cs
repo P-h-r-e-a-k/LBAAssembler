@@ -16,6 +16,14 @@ namespace LBAAssembler.Terrain.Heaven;
 // dying away, the high ones first), the celesta (a struck bar: its fundamental, a little of its fourth harmonic, short), a bell (a church
 // bell's partials, the hum under them, ringing long), the low strings under it all (a section, held). The whole in a big hall: a long reverb
 // run over the loop twice, so its tail at the end rings on into its start.
+// (2026-12-13, the buzz once the choir sings "aah": measured, it was the soprano, not the choir -- 1.5 to 4 kHz held 15.7% of the whole's
+// energy (the ballroom's waltz: 5.4%), all but none of it hers: her "ooh"'s first formant (350 Hz) lies under every note she sings (520 to
+// 990 Hz), so her note's own pitch came out as weak as its fourth harmonic up at the third formant -- a thin, nasal reed, not a voice.
+// And that band's loudness fluttered 15 to 80 times a second, seven times more in the hall than dry (0.21 of its level against 0.03):
+// her vibrato sweeps those strong high harmonics across the reverb's few echoes -- a real hall has thousands. So: she tunes her first
+// formant up to her note, as sopranos do (TunedLevel), and the hall is sent the sound with its top taken off (HallSendHz) -- a hall's far
+// echoes are dark anyway. After: 1.5 to 4 kHz holds 2.5% and flutters by 0.05 to 0.09 of its level, 7 to 8 dB lower: the flutter 15 dB
+// down. (ScriptRoundTrip heavenmusic <folder> writes it to listen to.)
 // Written as a WAV of the game folder's (mono, 22,050 a second), the cloud's music (RACEMOD.CPP scene_music=).
 internal static class HeavenMusic
 {
@@ -95,10 +103,13 @@ internal static class HeavenMusic
     private static readonly Vowel Ooh = new(new[] { (350.0, 0.0, 50.0), (600.0, -20.0, 60.0), (2700.0, -17.0, 170.0), (2900.0, -14.0, 180.0), (3300.0, -26.0, 200.0) });
     private static readonly Vowel Aah = new(new[] { (800.0, 0.0, 80.0), (1150.0, -6.0, 90.0), (2800.0, -24.0, 120.0), (3500.0, -30.0, 130.0), (4950.0, -50.0, 140.0) });
     private const int TableSize = 4096;
-    private static readonly Dictionary<(int, Vowel), double[]> Voices = new();
-    private static double[] VoiceTable(int midi, Vowel vowel)
+    // (a soprano's note is above her vowel's first formant, where the formant gives it next to nothing: she opens her mouth till the
+    // formant sits on the note -- `tuned`: a peak of the first formant's width on the note itself, this high beside the vowel's own (1))
+    private const double TunedLevel = 0.03;
+    private static readonly Dictionary<(int, Vowel, bool), double[]> Voices = new();
+    private static double[] VoiceTable(int midi, Vowel vowel, bool tuned = false)
     {
-        if (Voices.TryGetValue((midi, vowel), out var have)) return have;
+        if (Voices.TryGetValue((midi, vowel, tuned), out var have)) return have;
         var f0 = Hz(midi);
         var t = new double[TableSize];
         for (var k = 1; k * f0 < 9000 && k < TableSize / 2; k++)
@@ -106,12 +117,13 @@ internal static class HeavenMusic
             var f = k * f0;
             // (each formant's peak with a skirt twice its width, a floor under them: the voice's own body)
             var env = 0.015 + vowel.Formants.Sum(p => Math.Pow(10, p.Db / 20) / (1 + Math.Pow((f - p.Hz) / p.Width, 2)));
+            if (tuned && f0 > vowel.Formants[0].Hz) env += TunedLevel / (1 + Math.Pow((f - f0) / vowel.Formants[0].Width, 2));
             var a = env / Math.Pow(k, 1.2);
             for (var i = 0; i < TableSize; i++) t[i] += a * Math.Sin(2 * Math.PI * k * i / TableSize);
         }
         var peak = t.Max(Math.Abs);
         for (var i = 0; i < TableSize; i++) t[i] /= peak;
-        return Voices[(midi, vowel)] = t;
+        return Voices[(midi, vowel, tuned)] = t;
     }
     private static double Read(double[] table, double phase)
     {
@@ -143,9 +155,9 @@ internal static class HeavenMusic
 
         // A sung note: `voices` voices a few cents apart (a choir's part, or one singer), each its own vibrato and its own start in the
         // cycle, the vibrato coming in after the note has begun
-        Func<double, double> Sung(int midi, Vowel vowel, double length, int voices, double spread, double attack, double release, double vib)
+        Func<double, double> Sung(int midi, Vowel vowel, double length, int voices, double spread, double attack, double release, double vib, bool tuned = false)
         {
-            var table = VoiceTable(midi, vowel);
+            var table = VoiceTable(midi, vowel, tuned);
             var hz = Hz(midi);
             var parts = Enumerable.Range(0, voices).Select(v => (
                 F: hz * Math.Pow(2, (voices == 1 ? 0 : spread * (2.0 * v / (voices - 1) - 1) + (rng.NextDouble() - 0.5) * 2) / 1200),
@@ -246,28 +258,36 @@ internal static class HeavenMusic
                 Put(bar * Bar + (beat + s * beats / notes) * Beat, 2.2, 0.07, t => Pluck(t, hz, 1.4, 6, 0.6));
             }
         }
-        // the soprano: the tune, alone, "ooh" -- a second voice under her at a third of her level for warmth
+        // the soprano: the tune, alone, "ooh" (her formant tuned to her note: VoiceTable) -- a second voice under her at two fifths of
+        // her level for warmth
         foreach (var (bar, beat, note, beats) in Tune)
         {
             var at = bar * Bar + beat * Beat;
             var length = beats * Beat * 0.98;
-            Put(at, length + 0.6, 0.30, Sung(note, Ooh, length + 0.45, 1, 0, beats > 1 ? 0.12 : 0.07, 0.35, 1.3));
+            Put(at, length + 0.6, 0.22, Sung(note, Ooh, length + 0.45, 1, 0, beats > 1 ? 0.12 : 0.07, 0.35, 1.3, tuned: true));
             Put(at, length + 0.6, 0.09, Sung(note, Aah, length + 0.45, 2, 6, beats > 1 ? 0.15 : 0.09, 0.35, 0.9));
         }
 
-        // ---- the hall: a long reverb over the loop twice (the second pass kept: its tail at the end has rung on into its start)
-        int[] combs = { 1116 / 2, 1188 / 2, 1277 / 2, 1356 / 2, 1422 / 2, 1491 / 2 };
-        int[] passes = { 556 / 2, 441 / 2, 341 / 2 };
+        // ---- the hall: a long reverb over the loop twice (the second pass kept: its tail at the end has rung on into its start); what
+        // it is sent has its top taken off first (two one-pole low passes at HallSendHz): the voices' high harmonics, wavering with their
+        // vibrato, flutter in so few echoes -- the grain of the buzz -- and stay out of the hall
+        const double HallSendHz = 800;
+        int[] combs = { 1116 / 2, 1188 / 2, 1277 / 2, 1356 / 2, 1422 / 2, 1491 / 2, 1557 / 2 + 1, 1617 / 2 };
+        int[] passes = { 556 / 2, 441 / 2 + 1, 341 / 2, 225 / 2 + 1 };
         var wet = new double[n];
         var buffers = combs.Select(c => new double[c]).ToArray();
         var lows = new double[combs.Length];
         var apBuffers = passes.Select(p => new double[p]).ToArray();
         var positions = new int[combs.Length];
         var apPositions = new int[passes.Length];
+        var sendStep = 1 - Math.Exp(-2 * Math.PI * HallSendHz / Rate);
+        double send1 = 0, send2 = 0;
         for (var pass = 0; pass < 2; pass++)
             for (var i = 0; i < n; i++)
             {
-                var input = mix[i] * 0.2;
+                send1 += sendStep * (mix[i] - send1);
+                send2 += sendStep * (send1 - send2);
+                var input = send2 * 0.16;
                 var sum = 0.0;
                 for (var c = 0; c < combs.Length; c++)
                 {
