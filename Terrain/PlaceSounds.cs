@@ -22,9 +22,11 @@ internal static class PlaceSounds
 
     public sealed record Bowling(int Roll, int Knock, int Chains);
     public sealed record Arcade(int Blips, int Zaps, int Fanfare);
+    public sealed record Pool(int Cue, int Clack);
 
     public static Bowling InstallBowling(string gameDirectory) => new(Put(gameDirectory, BowlRoll()), Put(gameDirectory, BowlKnock()), Put(gameDirectory, BowlChains()));
     public static Arcade InstallArcade(string gameDirectory) => new(Put(gameDirectory, ArcadeBlips()), Put(gameDirectory, ArcadeZaps()), Put(gameDirectory, ArcadeFanfare()));
+    public static Pool InstallPool(string gameDirectory) => new(Put(gameDirectory, PoolCue()), Put(gameDirectory, PoolClack()));
     public static int InstallHydroponics(string gameDirectory) => Put(gameDirectory, Hydroponics());
     public static int InstallClockwork(string gameDirectory) => Put(gameDirectory, Clockwork());
     public static int InstallParlour(string gameDirectory) => Put(gameDirectory, Parlour());
@@ -33,6 +35,7 @@ internal static class PlaceSounds
     public static IEnumerable<(string Name, byte[] Wav)> All() => new (string, Func<byte[]>)[]
     {
         ("bowling_ball_roll", BowlRoll), ("bowling_pin_down", BowlKnock), ("bowling_chains_haul", BowlChains),
+        ("pool_cue_on_the_white", PoolCue), ("pool_ball_on_ball", PoolClack),
         ("arcade_blips", ArcadeBlips), ("arcade_zaps", ArcadeZaps), ("arcade_fanfare", ArcadeFanfare),
         ("farm_hydroponics_loop", Hydroponics), ("farm_owls_clockwork_loop", Clockwork), ("farm_milking_parlour_loop", Parlour),
     }.Select(s => (s.Item1, s.Item2()));
@@ -201,6 +204,57 @@ internal static class PlaceSounds
         }
         return Wav8(s, 0.85);
     }
+
+    // ---- the alley's pool table (the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- the table's shot played the
+    // museum's button, sample 362, for both its knocks: a stand-in, 0.33 s of a switch's click, -24 dB at its loudest)
+    // A knock: a few samples of noise -- the contact -- rung through what was struck (each band: its pitch, how long it rings, how much),
+    // a low thump after it (the table's bed taking the knock), then the room
+    private static double[] Knock(int seed, double contactMs, (double Hz, double Q, double Level)[] rings, double thumpHz, double thump)
+    {
+        var n = (int)(0.16 * Rate);
+        var rng = new Random(seed);
+        var hit = new double[n];
+        var contact = (int)(contactMs / 1000 * Rate);
+        for (var k = 0; k < contact; k++) hit[k] = (rng.NextDouble() * 2 - 1) * Math.Sin(Math.PI * (k + 0.5) / contact);
+        var s = new double[n];
+        foreach (var (hz, q, level) in rings)
+        {
+            var rung = Ring(hit, hz, q);
+            var peak = rung.Max(Math.Abs);
+            for (var i = 0; i < n; i++) s[i] += level * rung[i] / peak;
+        }
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (double)Rate;
+            s[i] += thump * Math.Sin(2 * Math.PI * thumpHz * t) * Math.Exp(-55 * t) * Math.Min(1, t / 0.002);
+        }
+        // (its first spike held down against what rings after it -- the knock's body is what an 8-bit sample has room for: 6 dB more of
+        // it under the same peak)
+        var top = s.Max(Math.Abs);
+        for (var i = 0; i < n; i++) s[i] = Math.Tanh(2.6 * s[i] / top);
+        return s;
+    }
+    // (a knock's few echoes off the alley's near walls, short: the knock stays a knock)
+    private static byte[] NearRoom(double[] dry, double loud)
+    {
+        var n = dry.Length + (int)(0.1 * Rate);
+        var y = new double[n];
+        Array.Copy(dry, y, dry.Length);
+        foreach (var (ms, level) in new[] { (17.0, 0.2), (31.0, 0.14), (53.0, 0.09), (79.0, 0.05) })
+        {
+            var d = (int)(ms / 1000 * Rate);
+            for (var i = dry.Length - 1; i >= 0; i--) y[i + d] += level * dry[i];
+        }
+        var fade = (int)(0.02 * Rate);
+        for (var i = 0; i < fade; i++) y[n - 1 - i] *= i / (double)fade;
+        return Wav8(y, loud);
+    }
+    // The cue's tip on the white: leather on a ball -- a soft, short tock, the cue's wood ringing a moment under it
+    private static byte[] PoolCue() =>
+        NearRoom(Knock(3935, 1.6, new[] { (1150.0, 3.0, 1.0), (2300.0, 4.0, 0.5), (640.0, 5.0, 0.45) }, 170, 0.2), 0.8);
+    // Ball on ball: two hard balls -- a sharp, bright clack, over in a few thousandths of a second, the slate's thump under it
+    private static byte[] PoolClack() =>
+        NearRoom(Knock(3936, 0.5, new[] { (3900.0, 5.0, 1.0), (5700.0, 7.0, 0.7), (2500.0, 4.0, 0.45), (8200.0, 8.0, 0.3) }, 210, 0.08), 0.9);
 
     // ---- the arcade: three machines' attract sounds, each heard across the room
     private static readonly int[] FiveNotes = { 0, 2, 4, 7, 9 };   // (a five-note scale: any run of it is a tune of nobody's)

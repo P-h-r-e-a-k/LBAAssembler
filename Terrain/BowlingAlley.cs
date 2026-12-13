@@ -46,6 +46,8 @@ internal static class BowlingAlley
     // (the pool balls: how fast a struck ball crosses the cloth, and how it settles after the contact. ClackSample is a STAND-IN -- the
     // museum's button, the one short sharp knock the build already uses (RaceTrackStory's MuseumButtonSample); the game has no ball-on-ball
     // sample of its own and one cannot be picked by eye. Worth the user's ear.)
+    // (2026-12-13, the user: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- the stand-in's own two, made: PlaceSounds' cue on the
+    // white and ball on ball, in Install; ClackSample is what plays where there is no SAMPLES.HQR to put them in)
     private const int BallSpeed = 2600, BallSlow = 1200, BallBack = 700, ClackSample = 362;
     // (the cue's three moves, each about as long as the matching part of his animation: drawn back over 0.4 s, through over 0.15 s, eased
     // back over the beat after)
@@ -430,10 +432,15 @@ void comportement_3()
         var whiteRest = SceneOps.AddTrackPoint(model, new SceneTrackPoint(poolX + CitadelProps.PoolLength / 2 - 180, cloth, poolZ - 20));
         var redHome = SceneOps.AddTrackPoint(model, new SceneTrackPoint(poolX + 100, cloth, poolZ - 80));
         var redPocket = SceneOps.AddTrackPoint(model, new SceneTrackPoint(poolX + CitadelProps.PoolLength / 2 - 60, cloth, poolZ - CitadelProps.PoolWidth / 2 + 60));
+        // (the table's two sounds: the cue's tip on the white, the white on the red)
+        var poolSounds = PlaceSounds.InstallPool(gameDirectory);
+        int cueSample = poolSounds.Cue >= 0 ? poolSounds.Cue : ClackSample, clackSample = poolSounds.Clack >= 0 ? poolSounds.Clack : ClackSample;
+        log.Add(poolSounds.Cue >= 0 && poolSounds.Clack >= 0 ? $"The pool table's sounds: SAMPLES.HQR {poolSounds.Cue} (the cue on the white) and {poolSounds.Clack} (ball on ball)"
+                                                             : $"The pool table's sounds left as the game's sample {ClackSample}: no SAMPLES.HQR");
         var sailor = Regular(297, 0, shotX, shotZ, 1024, BowlingAnims.Pool, "PoolSailor",
             track: $"label(0);\nanim({BowlingAnims.Pool});\nwait_nb_dizieme(18);\n\n" +
                    $"label(1);\nanim({BowlingAnims.PoolStroke});\nwait_anim();\n\n" +
-                   $"label(2);\nsample({ClackSample});\nanim({BowlingAnims.PoolFollow});\nwait_anim();\n\n" +
+                   $"label(2);\nsample({cueSample});\nanim({BowlingAnims.PoolFollow});\nwait_anim();\n\n" +
                    $"label(3);\nanim({BowlingAnims.Pool});\nwait_nb_dizieme(30);\ngoto(label_0);\n");
         // (a ball is an ordinary prop -- the same flags as the cue beside it, which works -- moved in 3d, so a roll keeps to the cloth
         // instead of being put down on the floor)
@@ -540,7 +547,7 @@ void comportement_4()
         Text(white, BallLife(sailor, 2, sailor, WhiteRolls, potted: false),
             $"label(0);\npos_point({whiteHome});\nstop();\n\n" +
             $"label({WhiteRolls});\nspeed({BallSpeed});\ngoto_point_3d({whiteHit});\n\n" +
-            $"label({WhiteHits});\nsample({ClackSample});\nspeed({BallSlow});\ngoto_point_3d({whiteRest});\n" +
+            $"label({WhiteHits});\nsample({clackSample});\nspeed({BallSlow});\ngoto_point_3d({whiteRest});\n" +
             $"speed({BallBack});\ngoto_point_3d({whiteHome});\nstop();\n");
         var red = Ball(CitadelProps.PoolRed, poolX + 100, poolZ - 80);
         Text(red, BallLife(white, WhiteHits, sailor, RedRolls, potted: true),
