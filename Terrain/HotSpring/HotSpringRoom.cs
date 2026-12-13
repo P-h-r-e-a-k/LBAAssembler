@@ -19,9 +19,10 @@ namespace LBAAssembler.Terrain.HotSpring;
 // has it cracking; its dissident and Mosquibee are copied out of the game's own scene, RaceTrackStory.Volcano, before this is built):
 //   - the cave (its grid the hide-out's emptied; every brick painted here, HotSpringRoom.Floors.cs): 36 cells by 28, its floor basalt in
 //     cracked slabs, rock walls north and west, the open sides south and east a low rim of rock with the lava running beyond it;
-//   - three pools sunk a layer into the floor, each hotter than the last: the warm pool (blue-green, the big one by the west wall), the
-//     hot pool (green, south of it) and the hottest, over the lava's vent (its water lit orange from under, the floor round it veined
-//     with lava), the spirit's own; duckboards from the door between them; a reed mat and the towels by the door; rock benches; the
+//   - three pools sunk a layer into the floor, each hotter than the last: the warm pool (deep blue, the big one by the west wall), the
+//     hot pool (turquoise, south of it) and the hottest, over the lava's vent (its water milky, all but white, and boiling; the
+//     floor round it veined with lava), the spirit's own -- water every one, by its colour (the user, 2026-12-13: "Let's have the hot
+//     springs be a water colour"); duckboards from the door between them; a reed mat and the towels by the door; rock benches; the
 //     sauna in the north-east corner (HotSpringProps);
 //   - the way in: the island's door into the hide-out (scene 131's zone) leads in here through the north wall's cave mouth, and the
 //     cave mouth leads back out before that door;
@@ -320,14 +321,15 @@ internal static partial class HotSpringRoom
         var outPoint = Point(poolMidX, FloorY, stepsZ - 700);
         var steam = new[] { Point(poolMidX - 500, FloorY - 200, poolMidZ - 300), Point(poolMidX + 600, FloorY - 200, poolMidZ + 500), Point(poolMidX - 100, FloorY - 200, poolMidZ + 900) };
 
-        // (the helper's script: the pools steam on their own -- a wisp off one or another every few seconds, a frame's chance each)
+        // (the helper's script: the pools steam on their own -- a wisp off one or another every few seconds, a frame's chance each; the
+        // hotter the pool the more of it, and the hottest from three places: its steam says its heat, its water's colour a water's)
         var wisps = new[]
         {
             Point((WarmPool.X0 + WarmPool.X1 + 1) * 256 - 600, FloorY - 200, (WarmPool.Z0 + WarmPool.Z1 + 1) * 256), Point((WarmPool.X0 + WarmPool.X1 + 1) * 256 + 900, FloorY - 200, (WarmPool.Z0 + WarmPool.Z1 + 1) * 256 + 500),
             Point((HotPool.X0 + HotPool.X1 + 1) * 256, FloorY - 200, (HotPool.Z0 + HotPool.Z1 + 1) * 256 - 400), Point((HotPool.X0 + HotPool.X1 + 1) * 256 + 300, FloorY - 200, (HotPool.Z0 + HotPool.Z1 + 1) * 256 + 700),
-            steam[0], steam[2],
+            steam[0], steam[2], steam[1],
         };
-        texts[helper] = ("void comportement_0()\n{\n" + string.Concat(wisps.Select((p, i) => $"    if (1 > rnd(250))\n    {{\n        if ({(i < 2 ? 40 : i < 4 ? 70 : 100)} > rnd(250))\n        {{\n            flow_point({p}, {SteamFlow});\n        }}\n    }}\n")) + "}\n", Stop);
+        texts[helper] = ("void comportement_0()\n{\n" + string.Concat(wisps.Select((p, i) => $"    if (1 > rnd(250))\n    {{\n        if ({(i < 2 ? 40 : i < 4 ? 80 : 170)} > rnd(250))\n        {{\n            flow_point({p}, {SteamFlow});\n        }}\n    }}\n")) + "}\n", Stop);
 
         // the things
         var placed = new List<(int Actor, Placement P)>();

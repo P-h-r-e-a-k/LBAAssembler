@@ -49,21 +49,21 @@ internal static partial class HotSpringRoom
     {
         new[]   // Intro
         {
-            "What? Another one, dripping on my rocks. This is my spring. The big pool is warm, the green one is hot, and the red one over the lava vent is mine. Want to prove something? Get in the red one and stay in. I'll count. Out by the steps when you've had enough. Nobody lasts.",
-            "Quoi ? Encore un qui dégouline sur mes rochers. C'est ma source. Le grand bassin est tiède, le vert est chaud, et le rouge, au-dessus de la cheminée de lave, c'est le mien. Tu veux prouver quelque chose ? Entre dans le rouge et restes-y. Je compte. Tu sors par les marches quand tu n'en peux plus. Personne ne tient.",
-            "Was? Schon wieder einer, der mir auf die Felsen tropft. Das ist meine Quelle. Das große Becken ist warm, das grüne ist heiß, und das rote über dem Lavaschlot gehört mir. Willst du etwas beweisen? Steig ins rote und bleib drin. Ich zähle. Raus über die Stufen, wenn du genug hast. Keiner hält durch.",
-            "¿Qué? Otro más goteando sobre mis rocas. Este es mi manantial. La poza grande está tibia, la verde está caliente, y la roja, sobre la chimenea de lava, es la mía. ¿Quieres demostrar algo? Métete en la roja y quédate dentro. Yo cuento. Sales por los escalones cuando no puedas más. Nadie aguanta.",
-            "Cosa? Un altro che mi gocciola sulle rocce. Questa è la mia sorgente. La vasca grande è tiepida, quella verde è calda, e quella rossa sopra il camino di lava è mia. Vuoi dimostrare qualcosa? Entra in quella rossa e restaci. Conto io. Esci dai gradini quando non ne puoi più. Non resiste nessuno.",
-            "O quê? Mais um a pingar nas minhas rochas. Esta é a minha nascente. A poça grande está morna, a verde está quente, e a vermelha, por cima da chaminé de lava, é a minha. Queres provar alguma coisa? Entra na vermelha e fica lá dentro. Eu conto. Sais pelos degraus quando não aguentares mais. Ninguém aguenta.",
+            "What? Another one, dripping on my rocks. This is my spring. The big pool is warm, the turquoise one is hot, and the one boiling over the lava vent is mine. Want to prove something? Get in the boiling one and stay in. I'll count. Out by the steps when you've had enough. Nobody lasts.",
+            "Quoi ? Encore un qui dégouline sur mes rochers. C'est ma source. Le grand bassin est tiède, le turquoise est chaud, et celui qui bout au-dessus de la cheminée de lave, c'est le mien. Tu veux prouver quelque chose ? Entre dans celui qui bout et restes-y. Je compte. Tu sors par les marches quand tu n'en peux plus. Personne ne tient.",
+            "Was? Schon wieder einer, der mir auf die Felsen tropft. Das ist meine Quelle. Das große Becken ist warm, das türkise ist heiß, und das brodelnde über dem Lavaschlot gehört mir. Willst du etwas beweisen? Steig ins brodelnde und bleib drin. Ich zähle. Raus über die Stufen, wenn du genug hast. Keiner hält durch.",
+            "¿Qué? Otro más goteando sobre mis rocas. Este es mi manantial. La poza grande está tibia, la turquesa está caliente, y la que hierve sobre la chimenea de lava es la mía. ¿Quieres demostrar algo? Métete en la que hierve y quédate dentro. Yo cuento. Sales por los escalones cuando no puedas más. Nadie aguanta.",
+            "Cosa? Un altro che mi gocciola sulle rocce. Questa è la mia sorgente. La vasca grande è tiepida, quella turchese è calda, e quella che ribolle sopra il camino di lava è mia. Vuoi dimostrare qualcosa? Entra in quella che ribolle e restaci. Conto io. Esci dai gradini quando non ne puoi più. Non resiste nessuno.",
+            "O quê? Mais um a pingar nas minhas rochas. Esta é a minha nascente. A poça grande está morna, a turquesa está quente, e a que ferve por cima da chaminé de lava é a minha. Queres provar alguma coisa? Entra na que ferve e fica lá dentro. Eu conto. Sais pelos degraus quando não aguentares mais. Ninguém aguenta.",
         },
         new[]   // Again
         {
-            "Back for more? The red pool is where it always was. In you get. I'm counting.",
-            "Encore toi ? Le bassin rouge n'a pas bougé. Allez, dedans. Je compte.",
-            "Schon wieder da? Das rote Becken ist, wo es immer war. Rein mit dir. Ich zähle.",
-            "¿Otra vez? La poza roja sigue donde estaba. Adentro. Yo cuento.",
-            "Di nuovo qui? La vasca rossa è dov'è sempre stata. Dentro. Conto io.",
-            "Outra vez? A poça vermelha está onde sempre esteve. Para dentro. Eu conto.",
+            "Back for more? The boiling pool is where it always was. In you get. I'm counting.",
+            "Encore toi ? Le bassin qui bout n'a pas bougé. Allez, dedans. Je compte.",
+            "Schon wieder da? Das brodelnde Becken ist, wo es immer war. Rein mit dir. Ich zähle.",
+            "¿Otra vez? La poza que hierve sigue donde estaba. Adentro. Yo cuento.",
+            "Di nuovo qui? La vasca che ribolle è dov'è sempre stata. Dentro. Conto io.",
+            "Outra vez? A poça que ferve está onde sempre esteve. Para dentro. Eu conto.",
         },
         new[]   // AgainProud
         {

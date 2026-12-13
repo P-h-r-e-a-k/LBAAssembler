@@ -6,11 +6,15 @@ namespace LBAAssembler.Terrain.HotSpring;
 
 // The hot spring's cave, painted brick by brick (ArcadeCarpet.PaintBrick: a brick's top by (u, v) 0-48 from its back corner -- u along x,
 // v along z -- a side by (along, down)). In the game's own palette: ramp 13 the basalt's mauve greys, 3 its plain greys, 14 the warm
-// greys of worn stone, 1 the wood's browns and 6 its golds, 10 the warm pool's blue-greens, 9 the hot pool's greens, 5 the lava's reds
-// through orange to cream, row 15's five flame colours its white heat.
+// greys of worn stone, 1 the wood's browns and 6 its golds, 12 the warm pool's blues, 10 the hot pool's turquoise and, at its pale
+// end with ramp 11's milky blue-greys and white, the hottest pool's, 5 the lava's reds through orange to cream, row 15's five flame
+// colours its white heat.
 //   - Each cell says its ground and its rise in layers over (or under) the floor (CellOf); a ground's pattern repeats over 2 by 2 cells.
 //   - Relief: the basalt in cracked slabs, their joints sunk and their far lips lit; the duckboards' slats with gaps between; the pools'
-//     water in rings of ripples, paler where the steam lies; the lava in plates of dark crust drifting on the glow.
+//     water in rings of ripples, paler where the steam lies -- each pool's water a water's colour (the user, 2026-12-13: "Let's have
+//     the hot springs be a water colour"), told apart by how pale and how troubled it is: the warm pool deep blue and calm, the hot
+//     one turquoise, its ripples closer, the hottest milky and all but white, boiling -- rings of bubbles all over it; the lava in
+//     plates of dark crust drifting on the glow.
 //   - Light: the lava lights the cave from below -- each Glow a pool of light on the floor, warm; a cell's shade between whole steps of
 //     its ramp is dithered, so the pools of light fade out.
 internal static partial class HotSpringRoom
@@ -24,9 +28,9 @@ internal static partial class HotSpringRoom
         Boards,     // duckboards: slats along x, gaps between
         Planks,     // the sauna's floor: boards along z, tight
         Reed,       // a woven reed mat
-        Warm,       // the warm pool's water: blue-green
-        Hot,        // the hot pool's: green, steaming
-        Fierce,     // the hottest pool's: the lava's glow up through it, orange and gold
+        Warm,       // the warm pool's water: deep blue, calm
+        Hot,        // the hot pool's: turquoise, steaming
+        Fierce,     // the hottest pool's: milky pale blue, boiling -- bubbles all over it
         Vein,       // basalt with a vein of lava glowing in its cracks
         Lava,       // the lava itself: bright, crusted
         Rock,       // rough rock (the walls, the rims, a plinth)
@@ -117,15 +121,17 @@ internal static partial class HotSpringRoom
     {
         var q = (int)MathF.Round(shade * 2);
         var side = cell.Side ?? Ground.Rock;
-        // (water and lava give their own light: never shaded down)
-        var own = cell.Top is Ground.Fierce or Ground.Lava;
+        // (the lava gives its own light: never shaded down; the hottest pool's water is as pale as it is everywhere -- lit up it would
+        // be all white, shaded down no paler than the hot pool's)
+        var own = cell.Top is Ground.Lava;
+        var milky = cell.Top is Ground.Fierce;
         var key = down == 0 ? $"{cell.Top}/{side}{px}{pz}q{q}" : $"{side}{px}{pz}d{Math.Min(down, 2)}q{q}";
         int whole = (int)MathF.Floor(q / 2f), frac = q - whole * 2;
         return (key, (face, a, b) =>
         {
             var i = ((int)b & 3) * 4 + ((int)a & 3);
             var steps = whole + (Bayer[i] < frac * 8 ? 1 : 0);
-            if (face == Top && down == 0) return Step(TopOf(cell.Top, a, b, px, pz), own ? Math.Max(steps, 0) : steps);
+            if (face == Top && down == 0) return Step(TopOf(cell.Top, a, b, px, pz), milky ? 0 : own ? Math.Max(steps, 0) : steps);
             var c = SideOf(side, face, a, b, px, pz, down);
             var lit = face == South ? 0 : -2;
             if (down == 0 && b < 1.5f) lit += 2;
@@ -206,32 +212,57 @@ internal static partial class HotSpringRoom
                 return (byte)(6 * 16 + (over ? 9 : 7) + (fine == 0 ? -2 : fine == 1 ? 1 : 0));
             }
             case Ground.Warm:
-            case Ground.Hot:
             {
-                // still water over a pale bed: ripples in rings about the tile's middle, the steam's pale drift across them
-                var ramp = g == Ground.Warm ? 10 : 9;
+                // deep, still water, blue: wide slow rings of ripples about the tile's middle, a glint here and there
                 float dx = tu - 48, dz = tv - 48;
                 var r = MathF.Sqrt(dx * dx + dz * dz) + 3 * MathF.Sin(tu * 0.2f) + 2 * MathF.Sin(tv * 0.27f + 1);
-                var ring = r % 11;
+                var ring = r % 14;
                 var h = Hash((int)(tu / 5), (int)(tv / 2));
-                if (h % 23 == 0) return (byte)(ramp * 16 + 14);
-                if (ring < 1.2f) return (byte)(ramp * 16 + 13);
-                if (ring < 2.6f) return (byte)(ramp * 16 + 11);
-                if (ring > 9.5f) return (byte)(ramp * 16 + 8);
-                return (byte)(ramp * 16 + 9 + (h % 5 == 0 ? 1 : 0));
+                if (h % 37 == 0) return 12 * 16 + 13;
+                if (ring < 1.2f) return 12 * 16 + 12;
+                if (ring < 2.6f) return 12 * 16 + 10;
+                if (ring > 12.4f) return 12 * 16 + 7;
+                return (byte)(12 * 16 + 8 + (h % 5 == 0 ? 1 : 0));
+            }
+            case Ground.Hot:
+            {
+                // hotter: turquoise, paler, its ripples closer and crossed by a second set from the tile's corner; the steam's pale drift
+                // lying across them
+                float dx = tu - 48, dz = tv - 48;
+                var r = MathF.Sqrt(dx * dx + dz * dz) + 3 * MathF.Sin(tu * 0.2f) + 2 * MathF.Sin(tv * 0.27f + 1);
+                var ring = r % 9;
+                var cross = (MathF.Sqrt(tu * tu + tv * tv) + 2 * MathF.Sin(tu * 0.31f)) % 17;
+                var h = Hash((int)(tu / 5), (int)(tv / 2));
+                if (h % 13 == 0) return 11 * 16 + 14;
+                if (ring < 1.2f) return 10 * 16 + 15;
+                if (ring < 2.4f || cross < 1.2f) return 10 * 16 + 13;
+                if (ring > 7.8f) return 10 * 16 + 10;
+                return (byte)(10 * 16 + 11 + (h % 4 == 0 ? 1 : 0));
             }
             case Ground.Fierce:
             {
-                // water the lava lights from under: gold over orange, rings of ripples bright as flame, darker red between
+                // the hottest: water still, and plainly water -- milky with the spring's minerals, pale blue all but white, and boiling:
+                // bubbles all over it, each a white ring with the water's blue in its middle and a glint on its far side, no two of a
+                // size; between them tight ripples running out from the tile's middle, and the milk in pale drifts
+                int gu = (int)(tu / 16), gv = (int)(tv / 16);
+                var hb = Hash(gu * 5 + 1, gv * 7 + 2);
+                if (hb % 4 != 0)
+                {
+                    float bu = gu * 16 + 5 + hb % 7, bv = gv * 16 + 5 + (hb >> 4) % 7, size = 2.2f + (hb >> 8) % 5 * 0.55f;
+                    var d = MathF.Sqrt((tu - bu) * (tu - bu) + (tv - bv) * (tv - bv));
+                    if (d < size - 1) return (byte)(tu < bu && tv < bv ? 3 * 16 + 15 : 10 * 16 + 12);
+                    if (d < size) return 3 * 16 + 15;
+                    if (d < size + 1 && tu + tv > bu + bv) return 10 * 16 + 11;
+                }
                 float dx = tu - 48, dz = tv - 48;
                 var r = MathF.Sqrt(dx * dx + dz * dz) + 3 * MathF.Sin(tu * 0.23f) + 2 * MathF.Sin(tv * 0.19f + 2);
-                var ring = r % 9;
-                var h = Hash((int)(tu / 4), (int)(tv / 2));
-                if (h % 19 == 0) return 15 * 16 + 5;
-                if (ring < 1.2f) return 15 * 16 + 4;
-                if (ring < 2.4f) return 15 * 16 + 3;
-                if (ring > 7.6f) return 5 * 16 + 7;
-                return (byte)(5 * 16 + 9 + (h % 4 == 0 ? 1 : 0));
+                var ring = r % 7;
+                if (ring < 1.1f) return 11 * 16 + 15;
+                if (ring > 5.9f) return 10 * 16 + 12;
+                // (the milk: soft pale drifts, wide of the ripples, each edged in a dither)
+                var drift = MathF.Sin(tu * MathF.PI / 24 + 1) + MathF.Sin(tv * MathF.PI / 16 + 2 * MathF.Sin(tu * MathF.PI / 48));
+                if (drift > 1.15f || drift > 0.8f && Bayer[((int)tv & 3) * 4 + ((int)tu & 3)] < 8) return 11 * 16 + 15;
+                return 10 * 16 + 14;
             }
             case Ground.Lava:
             {
