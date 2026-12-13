@@ -584,6 +584,9 @@ internal static class RaceTrackService
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Celebration.IleFile)) made.AddRange(LBAAssembler.Terrain.Ballroom.BallroomRoom.Install(gameDirectory));
             // (the cloud over the Elevator Platform where God sits, up its lift: Heaven.HeavenIsland -- the lift's panel, RaceTrackStory.Heaven)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Elevator.IleFile)) made.AddRange(LBAAssembler.Terrain.Heaven.HeavenIsland.Install(gameDirectory));
+            // (Volcano Island's hot spring and its fire spirit, where the dissidents' hide-out was: HotSpring.HotSpringRoom -- after the story,
+            // whose chapter 11 copies the hide-out's dissident and Mosquibee out of the game's own scene)
+            if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Volcano.IleFile)) made.AddRange(LBAAssembler.Terrain.HotSpring.HotSpringRoom.Install(gameDirectory));
             if (islands.Contains(RaceTrackIsland.Sendell)) { progress?.Report(new((setup - 0.3) / whole, "Sendell's Well: making the island")); made.AddRange(SendellWell.Install(gameDirectory)); }
             else SendellWell.Remove(gameDirectory);
             if (islands.Contains(RaceTrackIsland.Palace))

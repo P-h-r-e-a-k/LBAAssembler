@@ -396,6 +396,8 @@ internal static class Program
             "farmpreview" => FarmCommand.Preview(args),
             "duvetpreview" => DuvetPreview.Run(args),
             "farminstall" => FarmCommand.Install(args),
+            // (hotspringinstall <built game folder>: Volcano Island's hot spring into it, HotSpring.HotSpringRoom -- its log on the console)
+            "hotspringinstall" => Echo(string.Join("\n", LBAAssembler.Terrain.HotSpring.HotSpringRoom.Install(args[1]))),
             "ballroominstall" => BallroomCommand.Install(args),
             "heaveninstall" => HeavenCommand.Install(args),
             "heavenpreview" => HeavenCommand.Preview(args),
