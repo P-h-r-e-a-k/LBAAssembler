@@ -333,7 +333,10 @@ internal static partial class FarmAnimals
                 var t = i / (double)Rate;
                 var f = 90 + 70 * t / 0.58;
                 phase += f / Rate;
-                var saw = 2 * (phase - Math.Floor(phase)) - 1;
+                // (a sawtooth of its harmonics under 9 kHz alone: a plain ramp's higher ones fold back down at this rate, as tones of no key)
+                var saw = 0.0;
+                for (var k = 1; k * f < 9000; k++) saw -= Math.Sin(2 * Math.PI * k * phase) / k;
+                saw *= 2 / Math.PI;
                 var env = Math.Min(1, t / 0.04) * Math.Min(1, (0.58 - t) / 0.08);
                 s[i] += 0.16 * env * saw * (0.7 + 0.3 * Math.Sin(2 * Math.PI * 36 * t));
             }
@@ -348,19 +351,29 @@ internal static partial class FarmAnimals
                     var u = t / length;
                     var f = f0 + (f1 - f0) * u + 12 * Math.Sin(2 * Math.PI * 9 * t);
                     ph += f / Rate;
-                    var x = ph - Math.Floor(ph);
-                    var pulse = x < 0.3 ? 1.0 : -0.43;
+                    // (the reed's pulse -- three tenths of each turn open -- of its harmonics under 9 kHz alone, as the whirr's)
+                    var pulse = 0.0;
+                    for (var k = 1; k * f < 9000; k++) pulse += Math.Sin(Math.PI * k * 0.3) / k * Math.Cos(2 * Math.PI * k * (ph - 0.15));
+                    pulse *= 1.43 * 2 / Math.PI;
                     // (its buzz through a tin box: the reed's harmonics round 1.2 kHz lifted, rung by a tin's 1.7 kHz)
                     var formant = Math.Sin(2 * Math.PI * 1200 * t) * 0.35;
                     var env = Math.Min(1, t / 0.006) * Math.Pow(1 - u, 0.6);
                     s[i0 + i] += level * env * (pulse * 0.6 + formant * pulse) * (1 + 0.3 * Math.Sin(2 * Math.PI * 1700 * t));
                 }
             }
-            Squawk(0.64, 0.085, 480, 380, 0.55);
-            Squawk(0.79, 0.085, 470, 370, 0.55);
-            Squawk(0.95, 0.06, 420, 400, 0.45);
-            Squawk(1.02, 0.2, 600, 700, 0.65);
+            Squawk(0.64, 0.085, 480, 380, 0.8);
+            Squawk(0.79, 0.085, 470, 370, 0.8);
+            Squawk(0.95, 0.06, 420, 400, 0.65);
+            Squawk(1.02, 0.2, 600, 700, 1.0);
+            // (2026-12-13, measured -- the user: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add", the hen's sound made ready for when she
+            // has a place: its loudest tenth of a second was at -19.1 dB of full scale, among the quieter fifth of the game's samples
+            // (their median -12.2), because the ratchet's clicks -- a thousandth of a second each -- were its peaks and her voice no
+            // louder than they; and the whirr's ramp and the reed's pulse were plain steps, their harmonics over 11 kHz folded back.
+            // So: her voice over the clicks, the clicks' spikes held down (a soft limit) and the whole at -11.3 dB, by the game's own
+            // middle; the two waves of their harmonics under 9 kHz alone.)
             var peak = s.Max(Math.Abs);
+            for (var i = 0; i < n; i++) s[i] = Math.Tanh(1.7 * s[i] / peak);
+            peak = s.Max(Math.Abs);
             for (var i = 0; i < n; i++) s[i] *= 0.85 / peak;
             var pcm = s.Select(v => (byte)Math.Round(128 + Math.Clamp(v, -1, 1) * 127)).ToArray();
             var wav = new MemoryStream();

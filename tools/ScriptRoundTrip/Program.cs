@@ -13,6 +13,9 @@ internal static class Program
         Directory.CreateDirectory(args[1]);
         foreach (var (name, wav) in LBAAssembler.Terrain.PlaceSounds.All().Concat(LBAAssembler.Terrain.SkatePark.ParkSounds.Samples()))
         { File.WriteAllBytes(Path.Combine(args[1], name + ".wav"), wav); Console.WriteLine($"{name}.wav: {(wav.Length - 44) / 22050.0:0.00} s"); }
+        // (the clockwork hen's: not installed -- FarmAnimals.Hen.cs -- kept ready)
+        File.WriteAllBytes(Path.Combine(args[1], "farm_clockwork_hen_not_installed.wav"), LBAAssembler.Terrain.FrancoFarm.FarmAnimals.HenSound.Make());
+        Console.WriteLine("farm_clockwork_hen_not_installed.wav");
         // (the bathroom's flush, the user's recording as the build levels it)
         if (LBAAssembler.Terrain.RaceSounds.HouseSound(LBAAssembler.Terrain.Citadel.CitadelBathSounds.FlushRecording) is { } flush)
         { File.WriteAllBytes(Path.Combine(args[1], "house_toilet_flush.wav"), flush); Console.WriteLine("house_toilet_flush.wav"); }
