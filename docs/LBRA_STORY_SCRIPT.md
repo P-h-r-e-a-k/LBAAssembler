@@ -1158,49 +1158,78 @@ added to Mr. Paul's prize, and the two pages' pictures.
 | Who | Made from | Where |
 |---|---|---|
 | Lyra | the marshal | her plinth |
-| De La Fontaine | the game's (BODY 450) | the refinery's gate |
-| Mr. Kurtz | the game's (BODY 446) | his laboratory |
-| The Franco nurse | the game's (BODY 447), with her pram | the village |
-| The oil slick | the race's oil body | the dock, by the start |
-| Zoe | the companion | |
+| De La Fontaine | a copy of scene 175's actor 2 (BODY 450) | the refinery's south gate: scene 260, cell (601, 544), on the ground at the top of the dirt road from the village, facing down it |
+| Mr. Kurtz | the laboratory's own, scene 173's actor 2 (entity 323, BODY 446) | his laboratory, standing facing the door (track label 20) from the can on in chapter 7 |
+| The Franco nurse | a copy of the nursery's nurse, scene 174's actor 2 (entity 324, BODY 447); the nursery's own out of sight in chapter 7 | her round: scene 262, cells (644, 597) to (645, 614), the dirt road west of Mr. Kurtz's door; a second copy in the laboratory at Q_FUEL 4 |
+| The oil slick | an invisible spot | the deck's edge, three cells past the start line |
+| The night watchman | a villager's copy as a light gray Franco guard with a tool, unarmed | the deck's edge, eight cells back from the start line |
+| Zoe | her line only (`message_zoe`) | (the companion is off since 2026-11-13) |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
 
 1. **Arrival.** Lyra:
    > **Lyra:** "The Francos' race is De La Fontaine's, and so is the refinery. Ask him about that fuel, if you dare."
+
+   Q_FUEL = 1.
 2. **The radio rings.**
    > **Baldino (radio):** "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And
    > Twinsen, find out who's buying that gazogem."
-3. **De La Fontaine:**
+3. **De La Fontaine,** at the refinery's south gate (any time before Mr. Kurtz has read the sample):
    > **De La Fontaine:** "Who buys my gazogem is my business. Race me, if you want to talk."
-4. **The dock.** A fresh slick by the start (the arrow):
+4. **The dock.** A fresh slick by the start (Action at the deck's edge):
    > **Twinsen:** "Fresh oil, still warm."
    >
    > **Zoe:** "I've got a can in the toolbox. Scoop some up."
 
-   Found: Can of GazoGem (item 15).
-5. **Mr. Kurtz:**
+   Found: Can of GazoGem (item 15). Q_FUEL = 2. Lyra then:
+   > **Lyra:** "A can of gazogem won't tell you who bought it. But they say a retired colonel in the village can read a drop of fuel
+   > like a book. His name's on his door."
+
+   The holomap's arrow at his door (position 173: the laboratory's own record, moved to its door).
+5. **Mr. Kurtz,** in his laboratory (scene 173; its door in scene 262, by his sign):
    > **Mr. Kurtz:** "A sample? Splendid! But my nurse has my glasses, and she's out with the pram. Bring her here and I'll tell you
    > everything that's in it."
 
-   Q_FUEL = 2. The arrow points at the nurse.
-6. **The nurse,** in the village:
+   Q_FUEL = 3. The holomap's arrow on the nurse's round (position 109, the village's record, moved there). Asked again: "Without my
+   glasses I can't tell gazogem from gravy. Find my nurse!" Lyra, asked now:
+   > **Lyra:** "Mr. Kurtz's nurse? She minds the village's babies, and the only thing that stops their crying is a ride in her pram.
+   > Round and round the village she goes."
+6. **The nurse,** on her round past his door (scene 262). Before Mr. Kurtz wants her:
+   > **The nurse:** "Shh! They've only just dropped off. A turn round the village always does it."
+
+   With Q_FUEL 3:
    > **The nurse:** "His glasses? On his head, as always. I'll come and show him."
 
-   She follows Twinsen (`MOVE_FOLLOW`) back to the laboratory, pram and all (no Zoe: the companion is off since 2026-11-13). Q_FUEL = 3.
-7. **Mr. Kurtz, with the nurse:**
+   Q_FUEL = 4; the arrow on her round off. She follows Twinsen (`set_dir(MOVE_FOLLOW, 0)`: walking while he is more than 1,300 away,
+   standing within 900, standing while he drives) in that scene; spoken to: "Lead the way, I'm right behind you." In the laboratory,
+   at Q_FUEL 4, a copy of her comes in at the door just behind Twinsen and walks up to Mr. Kurtz (her track's label 2 beside him). No
+   Zoe: the companion is off since 2026-11-13.
+7. **Mr. Kurtz, with the nurse** (automatic, once she is beside him and Twinsen is free on his feet):
+   > **The nurse:** "Colonel! Your glasses. On your head, as always."
+   >
+   > **Mr. Kurtz:** "The horror... the horror..." / "No, wait, that's the nurse's cooking. The fuel's fine." (the easter egg)
+   >
    > **Mr. Kurtz:** "On my head! Now then... this is the refinery's own gazogem, the best grade, sold only by the tanker-load. Keep the
    > can: it's evidence."
 
-   Q_FUEL = 4.
-8. **De La Fontaine again:**
+   Q_FUEL = 5; the arrow at his door off. She stays beside him while Twinsen is in the laboratory; next time she's on her round again.
+8. **De La Fontaine again** (Q_FUEL 5):
    > **De La Fontaine:** "...So you know. Beat me on the track and I'll tell you who I sold it to."
    >
    > **De La Fontaine:** "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out
    > of the barley."
 
-   Q_HENS (359) = 1 if it was 0. With Q_HENS 2 or more instead: the crew's line (step 12) and the gate opens.
+   Q_HENS (359) = 1 if it was 0. With Q_HENS 2 or more instead: the crew's line (step 12) and the gate opens. While Q_HENS is 1,
+   the trail to the farm (lines only: the farm has no holomap position of its own):
+   > **Lyra:** "Clockwork hens? The Francos keep their farm under the village, out of the wind. Somebody in the village will know the
+   > way down."
+   >
+   > **Mr. Kurtz:** "Clockwork hens! I told them those contraptions would get loose one day. Their farm is under our feet, young man,
+   > through the tunnels."
+   >
+   > **The nurse:** "The farm? Half its crew are fathers, and every one of their babies is with me today. The way down is by the huts,
+   > love: the hatches in the ground."
 9. **The farm,** under the village, through the tunnels. The manager (top floor):
    > **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
    > barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
@@ -1214,7 +1243,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
     > wound them up and let them loose, and the whole village was out chasing hens till dawn. Nobody was watching the refinery."
 
     Q_HENS = 3.
-12. **De La Fontaine, the crew back** (Q_FUEL 5, Q_HENS 2 or more):
+12. **De La Fontaine, the crew back** (Q_FUEL 5, Q_HENS 2 or more), after his "...So you know":
     > **De La Fontaine:** "My crew's back from the farm. The flag is down whenever you are ready."
 
     Q_FUEL = 6 (the race file's gate=219 6).
@@ -1232,7 +1261,12 @@ added to Mr. Paul's prize, and the two pages' pictures.
 
     `inc_chapter()` -> 8. `change_cube(120)`.
 
-**Flags:** Q_FUEL (219), Q_HENS (359: 0, 1 asked, 2 all ten down, 3 thanked), items 15 and 31.
+**Flags:** Q_FUEL (219: 1 Lyra has told, 2 the can, 3 Mr. Kurtz wants his glasses, 4 the nurse is coming, 5 the sample read, 6 the
+gate open, 7 won, 8 told), Q_HENS (359: 0, 1 asked, 2 all ten down, 3 thanked), items 15 and 31.
+
+**Not built:** the nurse's pram on foot (there's no walking pram model, only the race's pram car), and her following Twinsen out of
+her round's scene (the engine's `companion=` carries one actor, the companion Zoe's; the laboratory's door is in her round's scene, so
+the follow never needs it).
 
 ---
 

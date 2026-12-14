@@ -4,26 +4,68 @@ using LBAAssembler.Scenes;
 namespace LBAAssembler.Terrain;
 
 // The race mod's story on the Island of the Francos, chapter 7 (docs/LBRA_WALKTHROUGH.md; the build notes: docs/LBRA_STORY_SCRIPT.md).
-// A script-level version: the island is built twice its size, so the story's people stand round the start line (in the walkthrough at
-// the refinery's gate, the laboratory and the village), copies of the game's Francos:
-//   - Arriving (the lava lake's win), Lyra at her plinth: De La Fontaine's race and refinery (Q_FUEL 1); the radio rings, Baldino's call.
-//   - De La Fontaine (a copy of scene 175's actor 2, his family's): who buys his gazogem is his business.
-//   - The slick by the start line (Action there): Twinsen's and Zoe's lines, the Can of GazoGem (item 15, Q_FUEL 2).
-//   - Mr. Kurtz (a copy of scene 109's actor 8): his glasses -- the nurse has them (Q_FUEL 3); the nurse (scene 109's actor 2): on his
-//     head, she'll come (Q_FUEL 4); Mr. Kurtz again: the refinery's best grade, sold by the tanker-load (Q_FUEL 5); De La Fontaine: "So
-//     you know" (Q_FUEL 6: the race file's gate=219 6).
+// The island is built twice its size (the game's places doubled: x' = 2x - 229,376 in island coordinates, heights twice -- see
+// RaceTrackStory.FrancoTunnels.cs); the story's people stand where the walkthrough has them (the user, 2026-12-14: "We should make the game
+// match the walkthrough"):
+//   - Arriving (the lava lake's win), Lyra at her plinth by the start: De La Fontaine's race and refinery (Q_FUEL 1); the radio rings,
+//     Baldino's call.
+//   - De La Fontaine (a copy of scene 175's actor 2, his family's) at the refinery's south gate, on the island's ground where the dirt road
+//     from the village comes up to it (scene 260), facing down the road: who buys his gazogem is his business.
+//   - The slick by the start line (Action there): Twinsen's and Zoe's lines, the Can of GazoGem (item 15, Q_FUEL 2). Lyra then: a retired
+//     colonel in the village reads fuel like a book, his name on his door -- and the holomap's arrow at his door (173's record, put there).
+//   - Mr. Kurtz in his laboratory, scene 173, behind his door by his sign in the village (scene 262 on the doubled island): the game's own
+//     Mr. Kurtz there (actor 2, entity 323, BODY 446 -- the race's laboratory's driver; his "lost my glasses" is IslandRetell's), standing
+//     for the story while it needs him: his glasses -- the nurse has them, out with the pram (Q_FUEL 3), and the arrow at the village where
+//     she walks (109's record, put on her round).
+//   - The nurse (a copy of the nursery's nurse, scene 174's actor 2, entity 324, BODY 447 -- the race's pram's driver; the nursery's own out
+//     of sight in chapter 7) on her round along the road past the laboratory's door, scene 262: on his head, she'll come (Q_FUEL 4) -- and
+//     she follows Twinsen (MOVE_FOLLOW) in that scene; in the laboratory a copy of her comes in at the door behind him and walks up to Mr.
+//     Kurtz, and with her beside him he reads the sample: the refinery's best grade, sold by the tanker-load (Q_FUEL 5). She stays by him
+//     while Twinsen is there; next time she is on her round again.
+//   - De La Fontaine again: "So you know" -- but no race while the farm's clockwork hens are loose (Q_HENS 1); with the hens down (Q_HENS 2,
+//     the farm's -- Terrain/FrancoFarm), his crew's back and the flag is down (Q_FUEL 6: the race file's gate=219 6). While Q_HENS is 1, Lyra,
+//     Mr. Kurtz and the nurse each point a little further toward the farm under the village.
 //   - Won (win=219 7): out of the car -- Lyra and the Fragment of the Francos (item 31), De La Fontaine's clue (the masked man's tanker
 //     sent down the Elevator Platform), and the convoy (inc_chapter: 8; change_cube(120), the Elevator Platform).
-//   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off): the black car's full tank at
-//     midnight, paid in old Sup coins -- the black car's case file's page (319, RaceTrackStory.CaseFile; the user, 2026-11-28).
-// Not built: the nurse following Twinsen back (she says she'll come, and Mr. Kurtz is told she has).
+//   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off) along the deck from the
+//     start line: the black car's full tank at midnight, paid in old Sup coins -- the black car's case file's page (319,
+//     RaceTrackStory.CaseFile; the user, 2026-11-28).
+// Not built: the nurse's pram on foot (there's no walking pram model: only the race's pram car), and her following Twinsen out of her
+// round's scene (the engine's companion= carries one actor, the companion Zoe's, off since 2026-11-13; her round is in the laboratory
+// door's own scene, so the follow never needs it).
 internal static partial class RaceTrackStory
 {
     // Q_FUEL: 1 Lyra has told, 2 the can scooped, 3 Mr. Kurtz wants his glasses, 4 the nurse is coming, 5 Mr. Kurtz has read the sample,
     // 6 De La Fontaine has been told (the gate open), 7 the race won, 8 told
     public const int QFuel = 219, FuelCan = 2, FuelGlasses = 3, FuelNurse = 4, FuelRead = 5, FuelOpen = 6, FuelWon = 7, FuelDone = 8;
-    private const int GazoGemCan = 15, FragmentFrancos = 31, ElevatorScene = 120, FontaineScene = 175, FontaineActor = 2, VillageScene = 109,
-                      KurtzActor = 8, NurseActor = 2;
+    // Q_HENS (docs/LBRA_STORY_SCRIPT.md chapter 7): the farm's clockwork hens -- 1 asked (De La Fontaine or the farm's manager), 2 all ten
+    // down, 3 thanked (the farm's: Terrain/FrancoFarm)
+    public const int QHens = 359, HensAsked = 1, HensDown = 2;
+    private const int GazoGemCan = 15, FragmentFrancos = 31, ElevatorScene = 120, FontaineScene = 175, FontaineActor = 2, VillageScene = 109;
+    // (a villager of the village's, scene 109's actor 8 -- the night watchman's template: his entity, body and animation his own)
+    private const int VillagerTemplate = 8;
+    // Mr. Kurtz's laboratory (the game's scene 173, its door by his sign in the village) and Mr. Kurtz there, the game's (entity 323); the
+    // nursery (174, the north hut) and its nurse (entity 324)
+    private const int KurtzLab = 173, KurtzInLab = 2, KurtzEntity = 323, Nursery = 174, NurseInNursery = 2, NurseEntity = 324;
+    // De La Fontaine at the refinery's south gate (island cells: on the dirt road just before the gate's lattice, the ground 3,100), facing
+    // down the road toward where it leaves the spiral's foot on the shelf (RaceTrackPlan/knartas_spur.py)
+    private static readonly (double X, double Z) FontaineGate = (601.0, 544.0), FontaineFaces = (610.0, 566.0);
+    // The nurse's round (island cells): along the dirt road west of the laboratory's door (scene 262's x 648-650, z 601-604), north of the
+    // lap's deck where the road runs under it (z 619-628)
+    private static readonly (double X, double Z)[] NurseRound = { (644.0, 597.0), (645.0, 614.0) };
+    private static readonly (double X, double Z) NurseStart = (644.5, 605.0);
+    // In the laboratory: where she comes in, just inside the door (its way out is x 18,944-19,968, z 19,968-20,480) behind where Twinsen
+    // comes in (19,684, 18,833), and the point she walks to, level with Mr. Kurtz (who stands at 18,912, 17,024 for the story, facing the
+    // door) -- goto_point stops 500 short of it, so she stops beside him, some 550 from him on the door's side; the floor's height
+    private static readonly (int X, int Z) LabDoorIn = (19200, 19712), LabBesideKurtz = (19136, 17024);
+    private const int LabFloor = 768;
+    // (her track's label once she is beside him: Mr. Kurtz reads the sample then)
+    private const int NurseBeside = 2;
+    // The holomap's arrows: the laboratory's own record (its scene's) put at its door, and the village's (scene 109's: an outside scene's
+    // record, its place only an arrow's) on the nurse's round
+    private const int LabArrow = KurtzLab, NurseArrow = VillageScene;
+    // (how near Twinsen is for Action to have a word with each of them)
+    private const int FrancoReach = 1500;
     // (BODY.HQR's light gray Franco guard with a tool, unarmed -- the refinery's night watchman's body: entity 57's body 94. Not entity 56's
     // plain guard, 95: the island's guard entities are retired after the story is built, RaceTrackStory.Retired SoldierEntities)
     private const int WatchmanBody = 98;
@@ -36,6 +78,9 @@ internal static partial class RaceTrackStory
         KurtzHorror, KurtzCooking,
         // (the refinery's night watchman: the black car's page of the case file, then his word on it)
         WatchmanCar, WatchmanAgain,
+        // (2026-12-14, the walkthrough's chapter 7 built: De La Fontaine's hens and crew; the breadcrumbs to Mr. Kurtz, to the nurse and to the
+        // farm; the nurse's own words on her round, following, and in the laboratory)
+        FontaineHens, FontaineCrewBack, LyraKurtz, LyraNurse, LyraFarm, KurtzFarm, NurseRound, NurseFollow, NurseShows, NurseFarm,
     }
     private static readonly string[][] FrancosLines =
     {
@@ -237,6 +282,96 @@ internal static partial class RaceTrackStory
             "Vecchie monete sup, ti dico, e niente luci. Chi guida quell'auto nera non vuole farsi vedere.",
             "Velhas moedas sup, digo-te eu, e sem luzes. Quem conduz aquele carro preto não quer ser visto.",
         },
+        new[]
+        {
+            "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out of the barley.",
+            "Mais pas de course tant que les poules mécaniques de la ferme sont en liberté. La moitié de mon équipe est en bas à les chasser de l'orge.",
+            "Aber es gibt kein Rennen, solange die Uhrwerkhühner der Farm frei herumlaufen. Die Hälfte meiner Leute ist da unten und jagt sie aus der Gerste.",
+            "Pero no hay carrera mientras las gallinas de cuerda de la granja anden sueltas. La mitad de mi equipo está ahí abajo sacándolas de la cebada.",
+            "Ma niente gara finché le galline a molla della fattoria sono in libertà. Metà della mia squadra è laggiù a cacciarle dall'orzo.",
+            "Mas não há corrida enquanto as galinhas de corda da quinta andarem à solta. Metade da minha equipa está lá em baixo a enxotá-las da cevada.",
+        },
+        new[]
+        {
+            "My crew's back from the farm. The flag is down whenever you are ready.",
+            "Mon équipe est revenue de la ferme. Le drapeau tombe dès que tu es prêt.",
+            "Meine Leute sind von der Farm zurück. Die Flagge fällt, sobald du bereit bist.",
+            "Mi equipo ha vuelto de la granja. La bandera baja en cuanto estés listo.",
+            "La mia squadra è tornata dalla fattoria. La bandiera si abbassa quando sei pronto.",
+            "A minha equipa já voltou da quinta. A bandeira baixa quando estiveres pronto.",
+        },
+        new[]
+        {
+            "A can of gazogem won't tell you who bought it. But they say a retired colonel in the village can read a drop of fuel like a book. His name's on his door.",
+            "Un bidon de gazogem ne te dira pas qui l'a acheté. Mais on dit qu'un colonel en retraite, au village, lit une goutte de carburant comme un livre. Son nom est sur sa porte.",
+            "Ein Kanister Gazogem verrät dir nicht, wer es gekauft hat. Aber es heißt, ein General im Ruhestand im Dorf liest einen Tropfen Treibstoff wie ein Buch. Sein Name steht an seiner Tür.",
+            "Una lata de gazogem no te dirá quién lo compró. Pero dicen que un coronel retirado del pueblo lee una gota de combustible como un libro. Su nombre está en su puerta.",
+            "Una tanica di gazogem non ti dirà chi l'ha comprato. Ma dicono che un colonnello in pensione, in paese, legga una goccia di carburante come un libro. Il suo nome è sulla porta.",
+            "Uma lata de gazogem não te diz quem o comprou. Mas dizem que um coronel reformado da aldeia lê uma gota de combustível como um livro. O nome dele está na porta.",
+        },
+        new[]
+        {
+            "Mr. Kurtz's nurse? She minds the village's babies, and the only thing that stops their crying is a ride in her pram. Round and round the village she goes.",
+            "L'infirmière de M. Kurtz ? Elle garde les bébés du village, et la seule chose qui arrête leurs pleurs, c'est une promenade en landau. Elle fait le tour du village encore et encore.",
+            "Herrn Kurtz' Krankenschwester? Sie hütet die Babys des Dorfes, und das Einzige, was ihr Weinen stoppt, ist eine Fahrt im Kinderwagen. Sie schiebt ihn immer rund ums Dorf.",
+            "¿La enfermera del señor Kurtz? Cuida de los bebés del pueblo, y lo único que les quita el llanto es un paseo en su cochecito. Da vueltas y vueltas por el pueblo.",
+            "L'infermiera del signor Kurtz? Bada ai bambini del paese, e l'unica cosa che li fa smettere di piangere è un giro in carrozzina. Gira e rigira per il paese.",
+            "A enfermeira do senhor Kurtz? Toma conta dos bebés da aldeia, e a única coisa que os faz parar de chorar é um passeio no carrinho. Anda às voltas pela aldeia.",
+        },
+        new[]
+        {
+            "Clockwork hens? The Francos keep their farm under the village, out of the wind. Somebody in the village will know the way down.",
+            "Des poules mécaniques ? Les Francos ont leur ferme sous le village, à l'abri du vent. Quelqu'un au village connaîtra le chemin pour descendre.",
+            "Uhrwerkhühner? Die Francos haben ihre Farm unter dem Dorf, geschützt vor dem Wind. Irgendwer im Dorf kennt den Weg nach unten.",
+            "¿Gallinas de cuerda? Los Francos tienen su granja bajo el pueblo, al abrigo del viento. Alguien del pueblo sabrá cómo bajar.",
+            "Galline a molla? I Franco tengono la loro fattoria sotto il paese, al riparo dal vento. Qualcuno in paese saprà come scendere.",
+            "Galinhas de corda? Os Francos têm a quinta debaixo da aldeia, abrigada do vento. Alguém na aldeia há de saber o caminho para baixo.",
+        },
+        new[]
+        {
+            "Clockwork hens! I told them those contraptions would get loose one day. Their farm is under our feet, young man, through the tunnels.",
+            "Des poules mécaniques ! Je leur avais dit que ces machins finiraient par s'échapper. Leur ferme est sous nos pieds, jeune homme, par les tunnels.",
+            "Uhrwerkhühner! Ich habe ihnen gesagt, dass diese Apparate eines Tages ausbüxen. Ihre Farm liegt unter unseren Füßen, junger Mann, durch die Tunnel.",
+            "¡Gallinas de cuerda! Ya les dije que esos cacharros se escaparían algún día. Su granja está bajo nuestros pies, jovencito, por los túneles.",
+            "Galline a molla! Gliel'avevo detto che quegli aggeggi un giorno sarebbero scappati. La loro fattoria è sotto i nostri piedi, giovanotto, attraverso i tunnel.",
+            "Galinhas de corda! Eu bem lhes disse que essas geringonças um dia iam fugir. A quinta deles fica debaixo dos nossos pés, meu rapaz, pelos túneis.",
+        },
+        new[]
+        {
+            "Shh! They've only just dropped off. A turn round the village always does it.",
+            "Chut ! Ils viennent tout juste de s'endormir. Un tour du village, ça marche à tous les coups.",
+            "Pst! Sie sind gerade erst eingeschlafen. Eine Runde durchs Dorf hilft immer.",
+            "¡Chist! Se acaban de dormir. Una vuelta por el pueblo nunca falla.",
+            "Sst! Si sono appena addormentati. Un giro del paese funziona sempre.",
+            "Chiu! Acabaram de adormecer. Uma volta à aldeia resulta sempre.",
+        },
+        new[]
+        {
+            "Lead the way, I'm right behind you.",
+            "Passe devant, je te suis.",
+            "Geh voran, ich bin direkt hinter dir.",
+            "Tú primero, voy detrás de ti.",
+            "Fai strada, ti sono dietro.",
+            "Vai à frente, eu vou logo atrás.",
+        },
+        new[]
+        {
+            "Colonel! Your glasses. On your head, as always.",
+            "Colonel ! Vos lunettes. Sur votre tête, comme toujours.",
+            "Herr General! Ihre Brille. Auf Ihrem Kopf, wie immer.",
+            "¡Coronel! Sus gafas. En su cabeza, como siempre.",
+            "Colonnello! I suoi occhiali. Sulla testa, come sempre.",
+            "Coronel! Os seus óculos. Na sua cabeça, como sempre.",
+        },
+        new[]
+        {
+            "The farm? Half its crew are fathers, and every one of their babies is with me today. The way down is by the huts, love: the hatches in the ground.",
+            "La ferme ? La moitié de l'équipe, ce sont des papas, et tous leurs bébés sont avec moi aujourd'hui. Pour descendre, c'est près des cabanes, mon chou : les trappes dans le sol.",
+            "Die Farm? Die Hälfte der Leute dort sind Väter, und all ihre Babys sind heute bei mir. Der Weg nach unten ist bei den Hütten, Schätzchen: die Luken im Boden.",
+            "¿La granja? La mitad de su equipo son padres, y todos sus bebés están hoy conmigo. Se baja junto a las chozas, cielo: por las trampillas del suelo.",
+            "La fattoria? Metà della squadra sono papà, e tutti i loro bambini oggi sono con me. Si scende vicino alle capanne, tesoro: dalle botole nel terreno.",
+            "A quinta? Metade da equipa são pais, e todos os bebés deles estão hoje comigo. Desce-se ao pé das cabanas, querido: pelos alçapões no chão.",
+        },
     };
 
     private static List<string> ApplyFrancos(string gameDirectory, RaceTrackReport report, RaceTrackScenes.Result scenes)
@@ -290,11 +425,26 @@ void comportement_1()
                 return scripts => { foreach (var e in edits) e(scripts); };
             });
 
-        // Lyra at her plinth
+        // Lyra at her plinth: the race's way, and a step of the trail on each step that has no one to send him on (feedback breadcrumb hints:
+        // a hint, not the place) -- the can's reader in the village, with the holomap's arrow at his door; his nurse out with the babies; the
+        // farm under the village while the hens are loose
         MarshalA(b, report, francos, $@"            if (0 == var_game({QFuel}))
             {{
                 message({Say(FrancosLine.LyraArrive)});
                 set_var_game({QFuel}, 1);
+            }}
+            else if ({FuelCan} == var_game({QFuel}))
+            {{
+                message({Say(FrancosLine.LyraKurtz)});
+                set_holo_pos({LabArrow});
+            }}
+            else if ({FuelGlasses} == var_game({QFuel}))
+            {{
+                message({Say(FrancosLine.LyraNurse)});
+            }}
+            else if ({FuelRead} == var_game({QFuel}) && {HensAsked} == var_game({QHens}))
+            {{
+                message({Say(FrancosLine.LyraFarm)});
             }}
             else if ({FuelOpen} > var_game({QFuel}))
             {{
@@ -334,19 +484,6 @@ void comportement_1()
                 return IslandBeatsA.Add(model, who, Talker(francos, talk, reach));
             });
         }
-        Person("De La Fontaine: his gazogem is his business; with Mr. Kurtz's word, \"So you know\" (Q_FUEL 6)", Copy(b.Originals, FontaineScene, FontaineActor), 4, -1, $@"            if ({FuelRead} == var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.FontaineKnow)});
-                set_var_game({QFuel}, {FuelOpen});
-            }}
-            else if ({FuelOpen} <= var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.FontaineRace)});
-            }}
-            else
-            {{
-                message({Say(FrancosLine.FontaineBusiness)});
-            }}");
         // (the slick: an invisible spot Action is pressed at, on the deck's edge a few cells past the line)
         var slickAt = DeckEdge(-3, -1);
         if (slickAt is { } sl && b.SceneAt(sl.X, sl.Z) is var slickScene and >= 0)
@@ -364,50 +501,65 @@ void comportement_1()
                 message_obj(0, {Say(FrancosLine.SlickGone)});
             }}", 1200)));
         else log.Add("the slick left out: no room off the road past the start line");
-        Person("Mr. Kurtz: the sample, his glasses (Q_FUEL 3), read with the nurse's word (5)", Copy(b.Originals, VillageScene, KurtzActor), 8, 1, $@"            if ({FuelNurse} == var_game({QFuel}))
-            {{
-{KurtzHorror(Say)}                message({Say(FrancosLine.KurtzHead)});
-                set_var_game({QFuel}, {FuelRead});
-            }}
-            else if ({FuelCan} == var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.KurtzSample)});
-                set_var_game({QFuel}, {FuelGlasses});
-            }}
-            else if ({FuelGlasses} == var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.KurtzWait)});
-            }}
-            else if ({FuelRead} <= var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.KurtzHead)});
-            }}
-            else
-            {{
-                message({Say(FrancosLine.KurtzWait)});
-            }}");
-        Person("the nurse: Mr. Kurtz's glasses are on his head (Q_FUEL 4)", Copy(b.Originals, VillageScene, NurseActor), 9, -1, $@"            if ({FuelGlasses} == var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.NurseGlasses)});
-                set_var_game({QFuel}, {FuelNurse});
-            }}
-            else
-            {{
-                message({Say(FrancosLine.NurseGlasses)});
-            }}");
 
-        // the refinery's night watchman, at the race on his day off (added after the others: their actor numbers kept): a light gray Franco guard with a tool (unarmed: feedback no hostile NPCs), the
+        // De La Fontaine at the refinery's south gate, on the island's ground (not the deck: one who can fall, as the game's own villagers are,
+        // stands on the slope of the road), facing down the road the way Twinsen comes up it: his gazogem is his business; with Mr. Kurtz's
+        // word, "So you know" -- and no race while the farm's hens are loose (Q_HENS 1), or, once they are down (Q_HENS 2 on), his crew's back
+        // and the flag is down (Q_FUEL 6)
+        var gateScene = b.SceneAt(FontaineGate.X, FontaineGate.Z);
+        if (Copy(b.Originals, FontaineScene, FontaineActor) is not { } fontaine) log.Add("De La Fontaine left out: the game's actor isn't there");
+        else if (gateScene < 0) log.Add($"De La Fontaine left out: no scene at the refinery's gate, cell ({FontaineGate.X}, {FontaineGate.Z})");
+        else
+        {
+            var gateY = report.GroundAfter?.Invoke(FontaineGate.X, FontaineGate.Z) ?? 3100;
+            fontaine.Flags |= 0x800u;
+            b.Edit(gateScene, $"De La Fontaine at the refinery's south gate, cell ({FontaineGate.X}, {FontaineGate.Z}), the ground {gateY:0}: his gazogem is his business; " +
+                              $"with Mr. Kurtz's word, \"So you know\" -- the hens (Q_HENS {HensAsked}), or with them down his crew's back (Q_FUEL {FuelOpen})", model =>
+            {
+                Place(fontaine, model, Facing((FontaineGate.X, FontaineGate.Z, gateY), FontaineFaces.X, FontaineFaces.Z));
+                return IslandBeatsA.Add(model, fontaine, Talker(francos, $@"            if ({FuelRead} == var_game({QFuel}))
+            {{
+                message({Say(FrancosLine.FontaineKnow)});
+                if ({HensDown} <= var_game({QHens}))
+                {{
+                    message({Say(FrancosLine.FontaineCrewBack)});
+                    set_var_game({QFuel}, {FuelOpen});
+                }}
+                else
+                {{
+                    message({Say(FrancosLine.FontaineHens)});
+                    if (0 == var_game({QHens}))
+                    {{
+                        set_var_game({QHens}, {HensAsked});
+                    }}
+                }}
+            }}
+            else if ({FuelOpen} <= var_game({QFuel}))
+            {{
+                message({Say(FrancosLine.FontaineRace)});
+            }}
+            else
+            {{
+                message({Say(FrancosLine.FontaineBusiness)});
+            }}", FrancoReach));
+            });
+        }
+
+        var doorAt = KurtzAndNurse(b, report, Say, log);
+
+        // the refinery's night watchman, at the race on his day off: a light gray Franco guard with a tool (unarmed: feedback no hostile
+        // NPCs), along the deck from the start line where Mr. Kurtz stood till 2026-12-14 (before, five cells further back, past him), the
         // black car's page of the case file once, then his word on it (every chapter after, as the others talk)
         SceneActorModel? Watchman()
         {
             // (a villager's copy, as the others here are, in the guard's entity, body and standing animation: a blank actor of its own
             // stood there invisible, dead to the game -- body -1, life 0 -- 2026-11-28)
             if (Lba2EntityTable.Load(b.GameDirectory)?.KindForBody(WatchmanBody) is not { } kind) return null;
-            if (Copy(b.Originals, VillageScene, KurtzActor) is not { } a) return null;
+            if (Copy(b.Originals, VillageScene, VillagerTemplate) is not { } a) return null;
             a.Entity = kind.Entity; a.Body = kind.Body; a.Anim = kind.Anim; a.HitForce = 0;
             return a;
         }
-        Person("the refinery's night watchman: the black car's full tank at midnight (the case file's page, variable " + ClueWatchman + ")", Watchman(), 13, 1, $@"            if (0 == var_game({ClueWatchman}))
+        Person("the refinery's night watchman: the black car's full tank at midnight (the case file's page, variable " + ClueWatchman + ")", Watchman(), 8, 1, $@"            if (0 == var_game({ClueWatchman}))
             {{
                 message({Say(FrancosLine.WatchmanCar)});
                 {Clue(ClueWatchman)}
@@ -427,7 +579,316 @@ void comportement_1()
         var pads = FrancoTunnelEdits(b, report);
         b.Save();
         if (pads is not null) log.AddRange(FrancoTunnels.Install(gameDirectory, pads));
+        log.AddRange(FrancosArrows(b, report, doorAt));
         log.Add($"the Island of the Francos' race file: gate={QFuel} {FuelOpen} (De La Fontaine told), win={QFuel} {FuelWon}");
         return log;
+    }
+
+    // Mr. Kurtz in his laboratory (173) and the nurse: on her round in the laboratory door's scene, following Twinsen there once she has
+    // said she'll come, and in the laboratory a copy of her coming in at the door behind him (Q_FUEL 4) up to Mr. Kurtz, who reads the
+    // sample with her beside him. Returns the laboratory door's middle in island units, for the holomap's arrow (null: no door found).
+    private static (int X, int Y, int Z)? KurtzAndNurse(IslandBeatsA b, RaceTrackReport report, Func<FrancosLine, int> Say, List<string> log)
+    {
+        const string francos = "7 == chapter()";
+        var fuel = $"var_game({QFuel})";
+        var notDriving = $"{Driving} != comportement_hero()";
+
+        // -- the laboratory
+        if (Copy(b.Originals, KurtzLab, KurtzInLab) is not { Entity: KurtzEntity }) log.Add($"Mr. Kurtz in his laboratory left out: scene {KurtzLab}'s actor {KurtzInLab} isn't the game's Mr. Kurtz (entity {KurtzEntity})");
+        else if (Copy(b.Originals, Nursery, NurseInNursery) is not { Entity: NurseEntity } labNurse) log.Add($"Mr. Kurtz in his laboratory left out: scene {Nursery}'s actor {NurseInNursery} isn't the game's nurse (entity {NurseEntity})");
+        else
+            b.Edit(KurtzLab, $"Mr. Kurtz for the story in chapter 7 from the can on (Q_FUEL {FuelCan}): the sample, his glasses (Q_FUEL {FuelGlasses}), and with his nurse come in " +
+                             $"behind Twinsen and beside him (Q_FUEL {FuelNurse}), the read (Q_FUEL {FuelRead}); the farm while the hens are loose", model =>
+            {
+                // (she comes in where Twinsen does, just behind him: he comes in at 19,684, 18,833 facing into the room; she walks up the room's
+                // west side, clear of him, to beside Mr. Kurtz, and turns to him)
+                labNurse.X = LabDoorIn.X; labNurse.Y = LabFloor; labNurse.Z = LabDoorIn.Z; labNurse.Beta = 2048;
+                var beside = SceneOps.AddTrackPoint(model, new SceneTrackPoint(LabBesideKurtz.X, LabFloor, LabBesideKurtz.Z));
+                var kurtz = model.Actors[KurtzInLab];
+                // (turned to him from where she stops: 500 short of the point, on her way from the door)
+                double wayX = LabBesideKurtz.X - LabDoorIn.X, wayZ = LabBesideKurtz.Z - LabDoorIn.Z, way = Math.Sqrt(wayX * wayX + wayZ * wayZ);
+                var stops = ((LabBesideKurtz.X - 500 * wayX / way) / 512.0, (LabBesideKurtz.Z - 500 * wayZ / way) / 512.0, (double)LabFloor);
+                var toKurtz = Facing(stops, kurtz.X / 512.0, kurtz.Z / 512.0).Beta;
+                var nurse = model.Actors.Count;
+                var add = IslandBeatsA.Add(model, labNurse, $@"void comportement_0()
+{{
+    if ({francos} && {FuelNurse} == {fuel})
+    {{
+        set_track(label_1);
+        set_comportement(comportement_1);
+    }}
+    else
+    {{
+        suicide();
+    }}
+}}
+
+void comportement_1()
+{{
+    swif (1 == action())
+    {{
+        if ({FrancoReach} > distance(0) && {notDriving})
+        {{
+            if ({FuelNurse} == {fuel})
+            {{
+                message({Say(FrancosLine.NurseFollow)});
+            }}
+            else if ({HensAsked} == var_game({QHens}))
+            {{
+                message({Say(FrancosLine.NurseFarm)});
+            }}
+            else
+            {{
+                message({Say(FrancosLine.NurseRound)});
+            }}
+        }}
+    }}
+}}
+");
+                return scripts =>
+                {
+                    add(scripts);
+                    scripts.SetText(nurse, ScriptKind.Track, $@"label(0);
+anim(0);
+stop();
+
+label(1);
+anim(0);
+wait_nb_dizieme(8);
+anim(1);
+goto_point({beside});
+anim(0);
+angle({toKurtz});
+
+label({NurseBeside});
+stop();
+");
+                    // Mr. Kurtz: the story's from the can on in chapter 7 (standing facing the door, label 20 -- the game's own), the game's
+                    // wandering otherwise; his "Hello" (the hero's script, the game's) not while he's the story's
+                    var life = Loose(scripts.GetText(KurtzInLab, ScriptKind.Life), "void comportement_0()\n{\n    set_track(label_30);\n    set_comportement(comportement_1);\n}", $@"void comportement_0()
+{{
+    if ({francos} && {FuelCan} <= {fuel})
+    {{
+        set_track(label_20);
+        set_comportement(comportement_4);
+    }}
+    else
+    {{
+        set_track(label_30);
+        set_comportement(comportement_1);
+    }}
+}}");
+                    scripts.SetText(KurtzInLab, ScriptKind.Life, life.TrimEnd() + $@"
+
+void comportement_4()
+{{
+    if ({FuelNurse} == {fuel} && 1 == var_game({HeroFreeVar}) && ({NurseBeside} == l_track_obj({nurse}) || 900 > distance({nurse})))
+    {{
+        message_obj({nurse}, {Say(FrancosLine.NurseShows)});
+{KurtzHorror(Say)}        message({Say(FrancosLine.KurtzHead)});
+        set_var_game({QFuel}, {FuelRead});
+        clr_holo_pos({LabArrow});
+    }}
+    swif (1 == action())
+    {{
+        if ({FrancoReach} > distance(0) && {notDriving})
+        {{
+            if ({FuelCan} == {fuel})
+            {{
+                message({Say(FrancosLine.KurtzSample)});
+                set_var_game({QFuel}, {FuelGlasses});
+                set_holo_pos({NurseArrow});
+            }}
+            else if ({FuelGlasses} == {fuel})
+            {{
+                message({Say(FrancosLine.KurtzWait)});
+            }}
+            else if ({FuelRead} <= {fuel} && {HensAsked} == var_game({QHens}))
+            {{
+                message({Say(FrancosLine.KurtzFarm)});
+            }}
+            else if ({FuelRead} <= {fuel})
+            {{
+                message({Say(FrancosLine.KurtzHead)});
+            }}
+        }}
+    }}
+}}
+");
+                    scripts.SetText(0, ScriptKind.Life, Loose(scripts.GetText(0, ScriptKind.Life), "if (0 == var_cube(0))",
+                        $"if (0 == var_cube(0) && (7 != chapter() || {FuelCan} > {fuel}))"));
+                };
+            });
+
+        // -- the nursery's own nurse out on her round in chapter 7
+        b.Hide(Nursery, NurseInNursery, francos, "nursery's nurse (out on her round with the babies)");
+
+        // -- the laboratory's door: the outside scene with the way into 173
+        int doorScene = -1, cubeX = 0, cubeZ = 0;
+        SceneZoneModel? door = null;
+        foreach (var s in b.OutsideScenes)
+        {
+            var m = b.Store.Load(s);
+            if (m.Zones.FirstOrDefault(z => z.Type == 0 && z.Num == KurtzLab) is not { } zn) continue;
+            (doorScene, door, cubeX, cubeZ) = (s, zn, m.CubeX, m.CubeY);
+            break;
+        }
+        if (door is null) { log.Add($"the nurse's round left out: no way into scene {KurtzLab} on the island"); return null; }
+        var doorAt = (X: cubeX * IslandFile.CubeSize + (door.X0 + door.X1) / 2, Y: (door.Y0 + door.Y1) / 2, Z: cubeZ * IslandFile.CubeSize + (door.Z0 + door.Z1) / 2);
+        if (b.SceneAt(NurseStart.X, NurseStart.Z) != doorScene || NurseRound.Any(p => b.SceneAt(p.X, p.Z) != doorScene))
+        {
+            log.Add($"the nurse's round left out: it isn't all in the laboratory door's scene, {doorScene}");
+            return doorAt;
+        }
+        if (Copy(b.Originals, Nursery, NurseInNursery) is not { Entity: NurseEntity } roundNurse) { log.Add("the nurse's round left out: the nursery's nurse isn't the game's"); return doorAt; }
+        double Ground(double x, double z) => report.GroundAfter?.Invoke(x, z) ?? doorAt.Y;
+        b.Edit(doorScene, $"the nurse on her round past Mr. Kurtz's door, cells ({NurseRound[0].X}, {NurseRound[0].Z}) to ({NurseRound[1].X}, {NurseRound[1].Z}): the glasses on his head " +
+                          $"(Q_FUEL {FuelNurse}), and following Twinsen (MOVE_FOLLOW) while she's coming", model =>
+        {
+            // (one who can fall, on the island's ground)
+            roundNurse.Flags |= 0x800u;
+            Place(roundNurse, model, Facing((NurseStart.X, NurseStart.Z, Ground(NurseStart.X, NurseStart.Z)), NurseRound[0].X, NurseRound[0].Z));
+            var points = NurseRound.Select(p => SceneOps.AddTrackPoint(model, new SceneTrackPoint(RaceTrackScenes.CubeLocal(p.X, model.CubeX),
+                (int)Math.Round(Ground(p.X, p.Z)), RaceTrackScenes.CubeLocal(p.Z, model.CubeY)))).ToArray();
+            var nurse = model.Actors.Count;
+            var add = IslandBeatsA.Add(model, roundNurse, $@"void comportement_0()
+{{
+    if ({francos})
+    {{
+        if ({FuelNurse} == {fuel})
+        {{
+            set_dir(MOVE_FOLLOW, 0);
+            set_track(label_6);
+            set_comportement(comportement_3);
+        }}
+        else
+        {{
+            set_track(label_1);
+            set_comportement(comportement_1);
+        }}
+    }}
+    else
+    {{
+        suicide();
+    }}
+}}
+
+void comportement_1()
+{{
+    swif (1 == action())
+    {{
+        if ({FrancoReach} > distance(0) && {notDriving})
+        {{
+            if ({FuelGlasses} == {fuel})
+            {{
+                message({Say(FrancosLine.NurseGlasses)});
+                set_var_game({QFuel}, {FuelNurse});
+                clr_holo_pos({NurseArrow});
+                stop_l_track();
+                set_dir(MOVE_FOLLOW, 0);
+                set_track(label_6);
+                set_comportement(comportement_3);
+            }}
+            else if ({HensAsked} == var_game({QHens}))
+            {{
+                message({Say(FrancosLine.NurseFarm)});
+            }}
+            else
+            {{
+                message({Say(FrancosLine.NurseRound)});
+            }}
+        }}
+    }}
+}}
+
+void comportement_2()
+{{
+    if ({Driving} == comportement_hero() || 900 > distance(0))
+    {{
+        set_track(label_6);
+        set_comportement(comportement_3);
+    }}
+    swif (1 == action())
+    {{
+        if ({FrancoReach} > distance(0) && {notDriving})
+        {{
+            message({Say(FrancosLine.NurseFollow)});
+        }}
+    }}
+}}
+
+void comportement_3()
+{{
+    if ({notDriving} && 1300 < distance(0))
+    {{
+        set_track(label_5);
+        set_comportement(comportement_2);
+    }}
+    swif (1 == action())
+    {{
+        if ({FrancoReach} > distance(0) && {notDriving})
+        {{
+            message({Say(FrancosLine.NurseFollow)});
+        }}
+    }}
+}}
+");
+            return scripts =>
+            {
+                add(scripts);
+                scripts.SetText(nurse, ScriptKind.Track, $@"label(0);
+anim(0);
+stop();
+
+label(1);
+anim(1);
+goto_point({points[0]});
+anim(0);
+wait_nb_dizieme(30);
+anim(1);
+goto_point({points[1]});
+anim(0);
+wait_nb_dizieme(30);
+goto(label_1);
+
+label(5);
+anim(1);
+stop();
+
+label(6);
+anim(0);
+stop();
+");
+            };
+        });
+        return doorAt;
+    }
+
+    // The holomap's arrows for the trail: the laboratory's own record (173: where Twinsen is drawn while he's in it, and its arrow) put at its
+    // door, the village's (109, an outside scene's: only an arrow's place) in the middle of the nurse's round -- the island's records as the
+    // build made them twice its size, their heights the ground's
+    private static IEnumerable<string> FrancosArrows(IslandBeatsA b, RaceTrackReport report, (int X, int Y, int Z)? door)
+    {
+        if (door is not { } d) yield break;
+        var holoPath = Path.Combine(b.GameDirectory, RaceTrackHolomap.File);
+        var table = HqrArchive.Open(holoPath).Read(12);
+        var round = ((NurseRound[0].X + NurseRound[1].X) / 2, (NurseRound[0].Z + NurseRound[1].Z) / 2);
+        var places = new[]
+        {
+            (Position: LabArrow, X: d.X, Z: d.Z, What: "Mr. Kurtz's door"),
+            (Position: NurseArrow, X: (int)Math.Round(round.Item1 * 512), Z: (int)Math.Round(round.Item2 * 512), What: "the nurse's round"),
+        };
+        foreach (var p in places)
+        {
+            var record = (50 + p.Position) * ArrowRecordSize;
+            if (table.Length < record + ArrowRecordSize) { yield return "the Francos' holomap arrows left out: the table is shorter than the game's"; yield break; }
+            if (table[record + 31] != RaceTrackIsland.Knartas.IslandByte) { yield return $"the holomap's record {p.Position} left as it is: it isn't the Francos' island's"; continue; }
+            var y = (int)Math.Round(report.GroundAfter?.Invoke(p.X / 512.0, p.Z / 512.0) ?? System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(table.AsSpan(record + 4)));
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(record), p.X);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(record + 4), y);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(record + 8), p.Z);
+            yield return $"the holomap's record {p.Position} ({p.What}) at {p.X}, {y}, {p.Z} (cell {p.X / 512.0:0.#}, {p.Z / 512.0:0.#})";
+        }
+        File.WriteAllBytes(holoPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(holoPath), 12, HqrWriter.StoredEntry(table)));
     }
 }

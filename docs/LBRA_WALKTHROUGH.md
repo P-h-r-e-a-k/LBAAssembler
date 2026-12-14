@@ -992,7 +992,8 @@ A new page on the slate: the Francos' island.
 **Baldino** (radio): "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And
 Twinsen, find out who's buying that gazogem."
 
-**3. De La Fontaine.** He stands at the refinery's gate.
+**3. De La Fontaine.** He stands at the refinery's south gate, at the top of the dirt road that climbs from the village, between the
+gate's two lamp posts, looking down the road.
 
 **De La Fontaine:** "Who buys my gazogem is my business. Race me, if you want to talk."
 
@@ -1004,19 +1005,31 @@ Twinsen, find out who's buying that gazogem."
 
 **Found:** Can of GazoGem.
 
+Back at the start, Lyra has a lead for the can (and the holomap has an arrow at his door):
+
+**Lyra:** "A can of gazogem won't tell you who bought it. But they say a retired colonel in the village can read a drop of fuel like a
+book. His name's on his door."
+
 **5. Mr. Kurtz.** His laboratory is in the village, behind the door with his sign ("Mr. Kurtz - Retired Colonel - Specializing in
-non-scientific sciences"). Inside, Mr. Kurtz peers at the can without his glasses.
+non-scientific sciences"), just west of the race's deck where it crosses the village. Inside, Mr. Kurtz peers at the can without his
+glasses.
 
 **Mr. Kurtz:** "A sample? Splendid! But my nurse has my glasses, and she's out with the pram. Bring her here and I'll tell you
 everything that's in it."
 
-**6. The nurse.** She's pushing her pram round the village.
+**6. The nurse.** She walks her round on the dirt road past Mr. Kurtz's door, up and down beside his hut, with the village's babies
+(the holomap's arrow is on her round). Lyra, asked: "Mr. Kurtz's nurse? She minds the village's babies, and the only thing that stops
+their crying is a ride in her pram. Round and round the village she goes." Spoken to before Mr. Kurtz wants her: "Shh! They've only
+just dropped off. A turn round the village always does it."
 
 **The nurse:** "His glasses? On his head, as always. I'll come and show him."
 
-She follows Twinsen back to the laboratory, pram and all.
+She follows Twinsen, and comes into the laboratory at the door just behind him ("Lead the way, I'm right behind you"). She walks up to
+Mr. Kurtz.
 
 **7. Mr. Kurtz, with the nurse.**
+
+**The nurse:** "Colonel! Your glasses. On your head, as always."
 
 **Mr. Kurtz:** "On my head! Now then... this is the refinery's own gazogem, the best grade, sold only by the tanker-load. Keep the can:
 it's evidence."
@@ -1027,6 +1040,11 @@ it's evidence."
 
 **De La Fontaine:** "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out of
 the barley."
+
+While the hens are loose, Lyra, Mr. Kurtz and the nurse each point the way: Lyra, "Clockwork hens? The Francos keep their farm under
+the village, out of the wind. Somebody in the village will know the way down."; Mr. Kurtz, "Clockwork hens! I told them those
+contraptions would get loose one day. Their farm is under our feet, young man, through the tunnels."; the nurse, "The farm? Half its
+crew are fathers, and every one of their babies is with me today. The way down is by the huts, love: the hatches in the ground."
 
 **9. The farm.** The farm is under the village: down any of the elevators on the island's ground into the tunnels, and through the
 farm's gate. Its manager is on the top floor, among the crops under the lamps.
@@ -1047,7 +1065,7 @@ wound them up and let them loose, and the whole village was out chasing hens til
 
 **De La Fontaine:** "My crew's back from the farm. The flag is down whenever you are ready."
 
-**The night watchman** (2026-11-28), along the deck past Mr. Kurtz, at the race on his day off, any time: "I'm the refinery's night
+**The night watchman** (2026-11-28), on the deck by the start, a few steps back from the line, at the race on his day off, any time: "I'm the refinery's night
 watchman, here for the race on my day off. A black car? Funny you should ask. At midnight one pulled up at the pump, filled right up
 with gazogem and paid in old Sup coins! Haven't seen those since before FunFrock. Then off it went, no lights." (A clue for the black
 car's file.) Again: "Old Sup coins, I tell you, and no lights. Whoever drives that black car doesn't want to be seen."
