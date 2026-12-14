@@ -1031,7 +1031,8 @@ added to Mr. Paul's prize, and the two pages' pictures.
 | Johnny Rocket | the game's (BODY 154) | the space port |
 | A Dark Monk priest | the Sup priest (BODY 292) | in the crowd at the palace bend |
 | Rick | the game's (BODY 425) | the Lower City, at his piano |
-| Zoe | the companion | |
+| The farm's manager | the farm's (old Franco 194) | the farm's top floor (scene 399) |
+| Ten clockwork hens | the farm's own (FarmAnimals.Hen) | the barley field (scene 387) |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
@@ -1148,8 +1149,9 @@ added to Mr. Paul's prize, and the two pages' pictures.
 **Where:**
 - the Francos' island (made twice its size, built; the start in scene 257)
 - the refinery
-- Mr. Kurtz's laboratory
+- Mr. Kurtz's laboratory (scene 173, its door by his sign in the village)
 - the village
+- the farm under the village (scenes 399, 388, 389) and its barley field (387), through the tunnels (394)
 
 **Cast:**
 
@@ -1186,7 +1188,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
 6. **The nurse,** in the village:
    > **The nurse:** "His glasses? On his head, as always. I'll come and show him."
 
-   She follows Twinsen (`MOVE_FOLLOW`), with Zoe beside her. Q_FUEL = 3.
+   She follows Twinsen (`MOVE_FOLLOW`) back to the laboratory, pram and all (no Zoe: the companion is off since 2026-11-13). Q_FUEL = 3.
 7. **Mr. Kurtz, with the nurse:**
    > **Mr. Kurtz:** "On my head! Now then... this is the refinery's own gazogem, the best grade, sold only by the tanker-load. Keep the
    > can: it's evidence."
@@ -1194,8 +1196,30 @@ added to Mr. Paul's prize, and the two pages' pictures.
    Q_FUEL = 4.
 8. **De La Fontaine again:**
    > **De La Fontaine:** "...So you know. Beat me on the track and I'll tell you who I sold it to."
-9. **The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory, the nurse in her pram (built).
-10. **Won.**
+   >
+   > **De La Fontaine:** "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out
+   > of the barley."
+
+   Q_HENS (359) = 1 if it was 0. With Q_HENS 2 or more instead: the crew's line (step 12) and the gate opens.
+9. **The farm,** under the village, through the tunnels. The manager (top floor):
+   > **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
+   > barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
+
+   Q_HENS = 1 (asked; he asks whenever Q_HENS is 0, in the story or not).
+10. **The barley field** (scene 387, through a door from the crops floor): ten clockwork hens peck along the rows. Each one hit bursts
+    into cogs, springs and plates. All ten down: Q_HENS = 2. The field eaten bare first: the gardener sows it again, the hens wound back
+    up, the round starts over.
+11. **The manager again:**
+    > **The manager:** "All ten! And look what was jammed in the last one's works: an old Sup coin. The night the tanker went, someone
+    > wound them up and let them loose, and the whole village was out chasing hens till dawn. Nobody was watching the refinery."
+
+    Q_HENS = 3.
+12. **De La Fontaine, the crew back** (Q_FUEL 5, Q_HENS 2 or more):
+    > **De La Fontaine:** "My crew's back from the farm. The flag is down whenever you are ready."
+
+    Q_FUEL = 6 (the race file's gate=219 6).
+13. **The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory, the nurse in her pram (built).
+14. **Won.**
     > **Lyra:** "The Fragment of the Francos is yours!"
 
     Found: Fragment of the Francos (item 31).
@@ -1208,7 +1232,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
 
     `inc_chapter()` -> 8. `change_cube(120)`.
 
-**Flags:** Q_FUEL (219), items 15 and 31.
+**Flags:** Q_FUEL (219), Q_HENS (359: 0, 1 asked, 2 all ten down, 3 thanked), items 15 and 31.
 
 ---
 

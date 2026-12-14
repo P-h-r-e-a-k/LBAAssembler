@@ -1004,7 +1004,8 @@ Twinsen, find out who's buying that gazogem."
 
 **Found:** Can of GazoGem.
 
-**5. Mr. Kurtz.** In his laboratory, Mr. Kurtz peers at the can without his glasses.
+**5. Mr. Kurtz.** His laboratory is in the village, behind the door with his sign ("Mr. Kurtz - Retired Colonel - Specializing in
+non-scientific sciences"). Inside, Mr. Kurtz peers at the can without his glasses.
 
 **Mr. Kurtz:** "A sample? Splendid! But my nurse has my glasses, and she's out with the pram. Bring her here and I'll tell you
 everything that's in it."
@@ -1013,7 +1014,7 @@ everything that's in it."
 
 **The nurse:** "His glasses? On his head, as always. I'll come and show him."
 
-She follows Twinsen back to the laboratory, with Zoe beside her.
+She follows Twinsen back to the laboratory, pram and all.
 
 **7. Mr. Kurtz, with the nurse.**
 
@@ -1024,16 +1025,38 @@ it's evidence."
 
 **De La Fontaine:** "...So you know. Beat me on the track and I'll tell you who I sold it to."
 
+**De La Fontaine:** "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out of
+the barley."
+
+**9. The farm.** The farm is under the village: down any of the elevators on the island's ground into the tunnels, and through the
+farm's gate. Its manager is on the top floor, among the crops under the lamps.
+
+**The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
+barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
+
+**10. The barley field.** Through the door from the crops floor. Ten clockwork hens peck their way along the rows. Every hen Twinsen
+hits bursts apart in a shower of cogs, springs and plates. If they eat the field bare before all ten are down, the gardener sows it
+again, the hens are wound back up, and Twinsen tries again.
+
+**11. The manager again.**
+
+**The manager:** "All ten! And look what was jammed in the last one's works: an old Sup coin. The night the tanker went, someone
+wound them up and let them loose, and the whole village was out chasing hens till dawn. Nobody was watching the refinery."
+
+**12. De La Fontaine, the crew back.**
+
+**De La Fontaine:** "My crew's back from the farm. The flag is down whenever you are ready."
+
 **The night watchman** (2026-11-28), along the deck past Mr. Kurtz, at the race on his day off, any time: "I'm the refinery's night
 watchman, here for the race on my day off. A black car? Funny you should ask. At midnight one pulled up at the pump, filled right up
 with gazogem and paid in old Sup coins! Haven't seen those since before FunFrock. Then off it went, no lights." (A clue for the black
 car's file.) Again: "Old Sup coins, I tell you, and no lights. Whoever drives that black car doesn't want to be seen."
 
-**9. The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory on wheels, the nurse in her pram.
+**13. The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory on wheels, the nurse in her pram.
 
 *Tip:* the tanker is slow to turn but impossible to push. Pass it on the outside of the long bends, never the inside.
 
-**10. Won.**
+**14. Won.**
 
 **Lyra:** "The Fragment of the Francos is yours!"
 
