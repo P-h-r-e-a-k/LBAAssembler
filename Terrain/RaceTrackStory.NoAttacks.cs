@@ -266,7 +266,46 @@ internal static partial class RaceTrackStory
             new(20, 5, 358, "the demo's third hall's snake keeps to its round, no strike", All(Never("if", "1000 > distance(0)"), NoHits)),
             new(20, 6, 357, "the demo's third hall's fire-spitter spits straight ahead, not turned to Twinsen", Change("set_dir(MOVE_FOLLOW, 0);", "set_dir(NO_MOVE);")),
             new(20, 7, 357, "the demo's third hall's second fire-spitter spits straight ahead", Change("set_dir(MOVE_FOLLOW, 0);", "set_dir(NO_MOVE);")),
+        }.Concat(CitadelOccupation()).ToList();
+    }
+
+    // The game's Esmer occupation of Citadel, from its chapter 4 on (each actor's own gate: `4 > chapter()` or `4 != chapter()` suicide,
+    // the robot's `4 == chapter()`): the Esmer soldiers (entities 31, 32), the Sups who go armed with them (30, gun drawn), the robot (105),
+    // the officer (122), and the harbour road's explosion as Twinsen comes near (16, invisible). The audit of 2026-11-28 left them as the
+    // game has them -- "they come back only if Citadel is ever visited at chapter >= 4" -- and Citadel is: the ferries run both ways, and
+    // in chapter 7 the quay's soldier (scene 43's actor 14) followed Twinsen, shot him into the water and killed him (seen by the lifts'
+    // tests, 2026-12-14). No part in the story, so gone in every chapter, as the Desert's occupation is (Retired.cs SoldierEntities). The
+    // town's own Sups (kept, unarmed, above) are other actors.
+    private static IEnumerable<Disarm> CitadelOccupation()
+    {
+        var gone = Gone("127 > chapter()");
+        // (the two at the sewers' grids open the way down into scene 50 as they go, as the game has them do when they leave)
+        Func<string, string> goneOpening = life =>
+        {
+            var gate = "void comportement_0()\n{\n    if (127 > chapter())\n    {\n        set_change_cube(50, 1);\n        suicide();\n    }\n";
+            return Regex.IsMatch(life, LoosePattern(gate)) ? life : Loose(life, "void comportement_0()\n{", gate);
         };
+        var opening = new HashSet<(int, int)> { (43, 11), (48, 13) };
+        (int Scene, int Actor, int Entity, string Who)[] occupation =
+        {
+            (3, 16, 30, "the Tavern's brawl: a Sup with a gun"), (3, 17, 30, "the Tavern's brawl: a second Sup with a gun"),
+            (3, 18, 31, "the Tavern's brawl: an Esmer soldier"), (3, 19, 32, "the Tavern's brawl: a second Esmer soldier"),
+            (3, 20, 30, "the Tavern's brawl: a third Sup"), (3, 21, 30, "the Tavern's brawl: a fourth Sup"),
+            (15, 14, 31, "the museum's Esmer soldier"), (15, 15, 30, "the museum's armed Sup"), (15, 16, 30, "the museum's second armed Sup"),
+            (15, 17, 31, "the museum's second Esmer soldier"),
+            (42, 17, 30, "the Tavern's square: an armed Sup"), (42, 18, 31, "the Tavern's square: an Esmer soldier"),
+            (42, 19, 32, "the Tavern's square: a second Esmer soldier"), (42, 21, 31, "the Tavern's square: a third Esmer soldier"),
+            (42, 22, 105, "the Tavern's square: the Esmers' robot"), (42, 23, 16, "the harbour road's explosion as Twinsen comes near"),
+            (43, 11, 31, "the harbour: an Esmer soldier at the sewers' grid"), (43, 12, 32, "the harbour: a second Esmer soldier"),
+            (43, 13, 32, "the harbour: a third Esmer soldier"), (43, 14, 31, "the harbour's quay: the Esmer soldier on his round"),
+            (46, 14, 30, "the lighthouse's beach: an armed Sup"), (46, 15, 30, "the lighthouse's beach: a second armed Sup"),
+            (48, 13, 31, "the old town: an Esmer soldier at the sewers' grid"), (48, 14, 31, "the old town: a second Esmer soldier"),
+            (48, 15, 32, "the old town: a third Esmer soldier"), (48, 16, 32, "the old town: a fourth Esmer soldier"),
+            (48, 17, 31, "the old town: a fifth Esmer soldier"), (48, 18, 122, "the old town: the Esmers' officer"),
+            (49, 13, 31, "Twinsen's yard: an Esmer soldier"), (49, 14, 31, "Twinsen's yard: a second Esmer soldier"),
+        };
+        return occupation.Select(o => new Disarm(o.Scene, o.Actor, o.Entity, $"{o.Who} (the Esmers' occupation, the game's chapter 4 on) gone",
+                                                 opening.Contains((o.Scene, o.Actor)) ? goneOpening : gone));
     }
 
     private static List<Disarm> DesertDisarmed() => new()
