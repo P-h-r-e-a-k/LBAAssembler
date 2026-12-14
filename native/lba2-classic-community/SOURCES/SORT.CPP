@@ -167,6 +167,11 @@ extern S32 RaceMod_WalkOver(S32 numobj);
 // ferry -- its box a speck at the waterline, so that it never stops the car, the car on its deck sorted before it as often as not and the
 // deck drawn over him (the user, 2026-12-11: "Twinsen appears to have fallen through the deck we should fix this")
 extern S32 RaceMod_DrawnAfter(S32 a, S32 b);
+// (and an actor after a sprite actor: RaceMod_DrawnAfterSprite -- a bed's cover and the door in the wall behind the bed)
+extern S32 RaceMod_DrawnAfterSprite(S32 a, S32 sprite);
+static S32 SortSprite(S16 numtype) {
+    return (numtype & ~(SORT_NO_PRECLIP | 1023)) == TYPE_OBJ_SPRITE ? (numtype & 1023) : -1;
+}
 static S32 SortActor(S16 numtype) {
     return (numtype & ~(SORT_NO_PRECLIP | 1023)) == TYPE_OBJ_3D ? (numtype & 1023) : -1;
 }
@@ -278,6 +283,14 @@ S32 TreeInsert(S16 numtype, S32 posx, S32 posy, S32 posz,
                 BaseAddRelation(i, Base.cElem);
                 continue;
             }
+        }
+        if (actorNew >= 0 && SortSprite(pt->NumObj) >= 0 && RaceMod_DrawnAfterSprite(actorNew, SortSprite(pt->NumObj))) {
+            BaseAddRelation(Base.cElem, i);
+            continue;
+        }
+        if (SortSprite(numtype) >= 0 && SortActor(pt->NumObj) >= 0 && RaceMod_DrawnAfterSprite(SortActor(pt->NumObj), SortSprite(numtype))) {
+            BaseAddRelation(i, Base.cElem);
+            continue;
         }
         // (a floor prop before every other thing, whatever their boxes say -- SortFloorFirst)
         if (floorNew != SortFloorFirst(pt->NumObj, pt->YMin, pt->YMax)) {

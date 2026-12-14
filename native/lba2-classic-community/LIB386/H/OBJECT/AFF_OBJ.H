@@ -145,6 +145,11 @@ extern Func_TransNumPtr *TransFctBody; // Pointer to a conversion fct that conve
 /// type by its corners' mean depth. Only with the fog Z-buffered fillers (FILL_POLY_FOG_ZBUFFER); the CLUT's palette row is kept.
 extern S32 ObjFogByDepth;
 
+/// Only the polygons, lines and spheres whose first point is of one of these groups of the body -- bit g its group g -- are drawn; 0,
+/// all of them (LBA Assembler, 2026-12-14). A part of a body drawn again over what was drawn after the body: Twinsen's arms over
+/// the duvet he reaches over, his legs under it (RACEMOD.CPP pull=).
+extern U32 ObjOnlyGroups;
+
 extern S32 ObjectDisplay(T_OBJ_3D *obj);
 extern S32 BodyDisplay(S32 x, S32 y, S32 z, S32 alpha, S32 beta, S32 gamma,
                        void *obj);

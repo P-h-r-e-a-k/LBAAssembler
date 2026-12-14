@@ -9,13 +9,12 @@ namespace LBAAssembler.Terrain.Citadel;
 // Twinsen's duvet on the house's bed (the user, 2026-12-11: "let's do Twinsen in bed under the duvet, and Twinsen getting out of bed, and
 // Twinsen getting into bed under the duvet, we'll evaluate how it looks and if the rest of the work makes sense"). A TRIAL, in the home bed
 // only: scene 0 (the night and the morning Zoe wakes him) and the night house (CitadelNightHouse, where he goes to bed).
-//   - The duvet: a prop on an entity of its own -- a body of two bones, its foot end (bone 0) and its head end (bone 1), hinged across
-//     the bed between them. The engine folds the head end down over the foot end when a game variable is set (RACEMOD.CPP fold=:
-//     DuvetVar 1 thrown back, 0 over him) and draws the duvet after Twinsen while he is in bed in one of his bed animations (cover=):
-//     under it, not over it, in the software renderer too. Two bodies of it: the one over him, and one modelled as it lies thrown
-//     back, the prop's from half-way through the turn (fold='s ninth number).
-//   - Getting into bed: his getting-up animations played backwards, made here (BedSitDown = ANIM 35 reversed, BedLieDown = ANIM 34's
-//     sitting up, keyframes 0-11, reversed), added to entity 0.
+//   - The duvet: a prop on an entity of its own -- its foot end (bone 0) and its head end, three strips across the bed hinged one
+//     to the next (bones 1-3), drawn back over the foot end and up again by Twinsen's hands (below: Stages, HouseDuvet.Hands.cs;
+//     RACEMOD.CPP pull=). DuvetVar says where it lies with nobody moving it (1 drawn back, 0 over him). The engine draws the duvet
+//     after Twinsen while he is in bed in one of his bed animations (cover=): under it, not over it, in the software renderer too.
+//   - Getting into bed: BedSitDown (his getting up, ANIM 35, reversed), then BedLieDown; waking, BedSitUp in sitting up's place --
+//     added to entity 0 (HouseDuvet.Hands.cs).
 // The body (Fable, 2026-12-12, in place of the trial's stand-in slab): a soft tufted quilt, the cream sheet turned down over its head
 // edge, laid over him as he lies -- its heights fitted to his body by `ScriptRoundTrip duvetpreview <folder> <out> fit` (Over),
 // checked by `... check` (how far over him it lies, the polygons' facing through the turn).
@@ -25,9 +24,9 @@ namespace LBAAssembler.Terrain.Citadel;
 // not where its cells are (see Lift): on the screen he lies in the middle of it, and what was taken for the bed's west half is the
 // floor beside it -- half the duvet lay in the air west of the bed, and thrown back all of it did, his half (hollow, shaped over him)
 // on its back on top: a thick slab hanging off the bed. Now the duvet covers the mattress as it is drawn, from side to side and down
-// to the footboard, hanging down the side toward the camera; and thrown back it is folded down to the foot of the bed, one soft
-// layer on the other, where the mattress is.
-internal static class HouseDuvet
+// to the footboard, hanging down the side toward the camera; and thrown back it is folded down toward the foot of the bed, one
+// soft layer on the other, where the mattress is.
+internal static partial class HouseDuvet
 {
     private const string What = "Twinsen's duvet";
     public const int Generic = 1;
@@ -39,9 +38,6 @@ internal static class HouseDuvet
     public const int BedSitDown = 675, BedLieDown = 676;
     // entity 0's bed animations: asleep, sitting up, getting up (ANIM.HQR 33-35)
     public const int Asleep = 56, SitUp = 57, GetUp = 58;
-    // (ANIM.HQR 34, sitting up, keeps on from its keyframe 11 sitting -- its loop: the lying down is keyframes 0-11 reversed)
-    public const int SitUpKept = 12;
-    private const int SitUpAnim = 34, GetUpAnim = 35;
 
     // where he lies (RaceTrackStory.Chapters' BedSpot: beta 0 -- his head north, on the pillows)
     public static readonly (int X, int Y, int Z) Bed = (5900, 3072, 2000);
@@ -69,24 +65,18 @@ internal static class HouseDuvet
     // how far it hangs down beside the mattress: its west side and its foot, tucked down inside the frame (ShortDrape); its east
     // side, over the mattress's side toward the camera (EastDrape)
     private const float ShortDrape = 70, EastDrape = 120;
-    // The hinge: across the bed at HingeZ -- over his thighs: what is north of it, the head end, folds down over what is south of
-    // it, a little shorter than that -- at HingeHigh
-    private const float HingeZ = 140, HingeHigh = Base;
+    // The hinge: across the bed at HingeZ -- over the top of his thighs: what is north of it, the head end, is drawn back over
+    // what is south of it, the foot end, as far as his hands reach from where he sits -- its edge half-way down his shins
+    private const float HingeZ = -50;
     // The quilt: how thick it lies at its seams, a tuft's middle this much over them; the sheet this much over the quilt
     internal const float Base = 44, Puff = 18, SheetOver = 7;
-    // Thrown back (the body Thrown, from half-way through the turn): the head end lies on the foot end -- LaidOn over the mattress,
-    // a little into the tufts under it -- ThrownThick thick at its seams by the fold, ThrownShort of its length along (soft, it
-    // does not lie stretched), its free edge ThrownSkew further down the bed at its east end than at its west. Its hinge ThrownHinge
-    // high: half-way, standing on its edge, it stands where the middle of the first body's, shaped over him, does
-    public const int Thrown = 2;
-    private const float ThrownHinge = 100, ThrownThick = 36, LaidOn = Base + 6, ThrownShort = 0.9f, ThrownSkew = 18;
     // The lines across (nine tufts: seams at the mattress's sides, and 140 apart from 121 to 821 -- a hand and a leg of his under the
-    // middle of a tuft each, not under a seam) and along (the head edge, then seven tufts from the hem's fold to the foot: three to
-    // the hinge, four past it)
+    // middle of a tuft each, not under a seam) and along (the head edge, then eight tufts from the hem's fold to the foot: three to
+    // the hinge, a strip each, five past it)
     internal static readonly float[] AcrossX = Lines(WestEdge, (WestEdge + 121) / 2, 121, 261, 401, 541, 681, 821, (821 + EastEdge) / 2, EastEdge);
-    internal static readonly float[] RowZ = Lines(HeadEdge + Hem, HeadEdge + Hem + (HingeZ - HeadEdge - Hem) / 3, HeadEdge + Hem + 2 * (HingeZ - HeadEdge - Hem) / 3, HingeZ,
-        HingeZ + (FootEnd - HingeZ) / 4, HingeZ + (FootEnd - HingeZ) / 2, HingeZ + 3 * (FootEnd - HingeZ) / 4, FootEnd).Prepend(HeadEdge).ToArray();
-    private const int HeadTufts = 3;
+    private const int HeadTufts = 3, FootTufts = 5;
+    internal static readonly float[] RowZ = Lines(Enumerable.Range(0, HeadTufts).Select(k => HeadEdge + Hem + k * (HingeZ - HeadEdge - Hem) / HeadTufts)
+        .Concat(Enumerable.Range(0, FootTufts + 1).Select(k => HingeZ + k * (FootEnd - HingeZ) / FootTufts)).ToArray()).Prepend(HeadEdge).ToArray();
     // The top's heights over y 3,072: a row a RowZ (his chin to the foot), a number an AcrossX (west to east) -- the tufts' corners'
     // heights where two seams cross, their raised squares' (before Puff) inside; along the head edge, the hem's. Laid over him asleep
     // (and stirring, and as he has lain down), nowhere less than OverMargin over any of him, falling away from him to the quilt's
@@ -95,39 +85,104 @@ internal static class HouseDuvet
     internal const float OverMargin = 30;
     internal static readonly float[][] Over =
     {
-        new float[] { Base, 56, 59, 62, 69, 71, 81, 98, 111, 133, 158, 169, 191, 209, 218, 235, 220, 200, 177, 152, 141, 119, 102, 94, 80, 69, 66, 53 },
-        new float[] { Base, Base, Base, 63, Base, Base, 83, Base, Base, 134, Base, Base, 194, Base, Base, 232, Base, Base, 179, Base, Base, 120, Base, Base, 81, Base, Base, 54 },
-        new float[] { Base, 57, 61, Base, 69, 75, Base, 96, 120, Base, 159, 184, Base, 215, 223, Base, 216, 196, Base, 160, 137, Base, 107, 91, Base, 73, 66, Base },
-        new float[] { Base, 60, 63, Base, 73, 80, Base, 102, 126, Base, 183, 205, Base, 247, 252, Base, 220, 205, Base, 162, 144, Base, 109, 95, Base, 75, 71, Base },
-        new float[] { Base, Base, Base, 68, Base, Base, 92, Base, Base, 160, Base, Base, 262, Base, Base, 252, Base, Base, 188, Base, Base, 128, Base, Base, 87, Base, Base, 58 },
-        new float[] { Base, 62, 65, Base, 75, 82, Base, 105, 135, Base, 196, 245, Base, 328, 308, Base, 243, 216, Base, 172, 149, Base, 114, 99, Base, 78, 72, Base },
-        new float[] { Base, 63, 66, Base, 76, 84, Base, 108, 138, Base, 201, 246, Base, 336, 313, Base, 258, 233, Base, 180, 158, Base, 118, 103, Base, 80, 75, Base },
-        new float[] { Base, Base, Base, 70, Base, Base, 96, Base, Base, 168, Base, Base, 274, Base, Base, 282, Base, Base, 217, Base, Base, 139, Base, Base, 92, Base, Base, 60 },
-        new float[] { Base, 63, 66, Base, 77, 85, Base, 109, 136, Base, 197, 221, Base, 269, 276, Base, 252, 233, Base, 184, 162, Base, 121, 105, Base, 82, 76, Base },
-        new float[] { Base, 62, 66, Base, 76, 84, Base, 108, 139, Base, 181, 214, Base, 247, 259, Base, 252, 231, Base, 189, 160, Base, 126, 105, Base, 85, 78, Base },
-        new float[] { Base, Base, Base, 70, Base, Base, 95, Base, Base, 157, Base, Base, 238, Base, Base, 276, Base, Base, 216, Base, Base, 143, Base, Base, 96, Base, Base, 61 },
-        new float[] { Base, 60, 66, Base, 75, 85, Base, 107, 138, Base, 176, 213, Base, 246, 259, Base, 247, 223, Base, 189, 160, Base, 128, 105, Base, 86, 77, Base },
-        new float[] { Base, 60, 66, Base, 76, 85, Base, 107, 137, Base, 175, 208, Base, 240, 249, Base, 241, 218, Base, 189, 159, Base, 129, 107, Base, 87, 77, Base },
-        new float[] { Base, Base, Base, 70, Base, Base, 96, Base, Base, 155, Base, Base, 233, Base, Base, 254, Base, Base, 203, Base, Base, 146, Base, Base, 97, Base, Base, 61 },
-        new float[] { Base, 61, 66, Base, 76, 86, Base, 108, 138, Base, 175, 202, Base, 227, 234, Base, 229, 220, Base, 193, 163, Base, 132, 108, Base, 88, 78, Base },
-        new float[] { Base, 61, 67, Base, 78, 88, Base, 110, 141, Base, 176, 204, Base, 222, 229, Base, 230, 219, Base, 198, 171, Base, 135, 110, Base, 89, 78, Base },
-        new float[] { Base, Base, Base, 72, Base, Base, 100, Base, Base, 163, Base, Base, 220, Base, Base, 226, Base, Base, 248, Base, Base, 153, Base, Base, 100, Base, Base, 62 },
-        new float[] { Base, 62, 68, Base, 79, 90, Base, 113, 149, Base, 186, 215, Base, 226, 224, Base, 225, 225, Base, 219, 176, Base, 137, 111, Base, 89, 79, Base },
-        new float[] { Base, 63, 69, Base, 80, 91, Base, 117, 152, Base, 210, 246, Base, 224, 224, Base, 222, 221, Base, 225, 175, Base, 137, 111, Base, 89, 79, Base },
-        new float[] { Base, Base, Base, 74, Base, Base, 103, Base, Base, 185, Base, Base, 254, Base, Base, 217, Base, Base, 242, Base, Base, 153, Base, Base, 100, Base, Base, 62 },
-        new float[] { Base, 63, 70, Base, 81, 91, Base, 117, 151, Base, 190, 211, Base, 220, 218, Base, 216, 210, Base, 193, 170, Base, 135, 111, Base, 89, 79, Base },
-        new float[] { Base, 63, 70, Base, 81, 90, Base, 114, 148, Base, 180, 203, Base, 215, 212, Base, 208, 206, Base, 188, 162, Base, 133, 110, Base, 89, 78, Base },
-        new float[] { Base, Base, Base, 73, Base, Base, 100, Base, Base, 163, Base, Base, 205, Base, Base, 210, Base, Base, 192, Base, Base, 147, Base, Base, 99, Base, Base, 62 },
+        new float[] { Base, 57, 59, 63, 70, 74, 82, 99, 120, 141, 164, 185, 208, 229, 255, 279, 250, 208, 184, 159, 140, 120, 104, 91, 79, 70, 65, 53 },
+        new float[] { Base, Base, Base, 64, Base, Base, 84, Base, Base, 143, Base, Base, 208, Base, Base, 233, Base, Base, 183, Base, Base, 120, Base, Base, 79, Base, Base, 53 },
+        new float[] { Base, 57, 60, Base, 69, 74, Base, 96, 128, Base, 161, 196, Base, 222, 237, Base, 228, 197, Base, 166, 134, Base, 108, 87, Base, 72, 63, Base },
+        new float[] { Base, 58, 61, Base, 69, 75, Base, 99, 130, Base, 169, 202, Base, 229, 237, Base, 224, 199, Base, 165, 136, Base, 108, 89, Base, 72, 65, Base },
+        new float[] { Base, Base, Base, 65, Base, Base, 85, Base, Base, 152, Base, Base, 224, Base, Base, 239, Base, Base, 184, Base, Base, 122, Base, Base, 80, Base, Base, 53 },
+        new float[] { Base, 59, 62, Base, 70, 76, Base, 100, 134, Base, 175, 216, Base, 249, 253, Base, 235, 204, Base, 169, 138, Base, 109, 89, Base, 73, 65, Base },
+        new float[] { Base, 59, 62, Base, 71, 77, Base, 102, 138, Base, 186, 230, Base, 270, 274, Base, 247, 214, Base, 173, 142, Base, 111, 91, Base, 74, 66, Base },
+        new float[] { Base, Base, Base, 66, Base, Base, 88, Base, Base, 162, Base, Base, 296, Base, Base, 307, Base, Base, 196, Base, Base, 127, Base, Base, 83, Base, Base, 54 },
+        new float[] { Base, 60, 63, Base, 72, 78, Base, 104, 141, Base, 191, 242, Base, 347, 329, Base, 258, 221, Base, 179, 145, Base, 114, 93, Base, 75, 67, Base },
+        new float[] { Base, 60, 63, Base, 73, 79, Base, 106, 142, Base, 190, 243, Base, 322, 300, Base, 262, 230, Base, 183, 149, Base, 117, 95, Base, 77, 69, Base },
+        new float[] { Base, Base, Base, 67, Base, Base, 91, Base, Base, 166, Base, Base, 262, Base, Base, 286, Base, Base, 213, Base, Base, 134, Base, Base, 87, Base, Base, 56 },
+        new float[] { Base, 59, 65, Base, 74, 83, Base, 108, 141, Base, 189, 227, Base, 263, 270, Base, 253, 230, Base, 186, 156, Base, 120, 100, Base, 80, 74, Base },
+        new float[] { Base, 60, 65, Base, 75, 84, Base, 108, 138, Base, 182, 213, Base, 248, 257, Base, 252, 228, Base, 188, 159, Base, 125, 104, Base, 84, 78, Base },
+        new float[] { Base, Base, Base, 69, Base, Base, 93, Base, Base, 158, Base, Base, 242, Base, Base, 274, Base, Base, 213, Base, Base, 142, Base, Base, 96, Base, Base, 62 },
+        new float[] { Base, 60, 65, Base, 75, 84, Base, 107, 136, Base, 178, 210, Base, 238, 262, Base, 242, 227, Base, 187, 159, Base, 126, 106, Base, 86, 80, Base },
+        new float[] { Base, 60, 66, Base, 75, 85, Base, 107, 135, Base, 175, 204, Base, 234, 243, Base, 239, 218, Base, 185, 159, Base, 128, 108, Base, 88, 82, Base },
+        new float[] { Base, Base, Base, 70, Base, Base, 93, Base, Base, 153, Base, Base, 238, Base, Base, 263, Base, Base, 204, Base, Base, 144, Base, Base, 100, Base, Base, 64 },
+        new float[] { Base, 61, 66, Base, 76, 86, Base, 107, 135, Base, 174, 201, Base, 247, 237, Base, 233, 215, Base, 185, 161, Base, 130, 110, Base, 89, 83, Base },
+        new float[] { Base, 62, 67, Base, 78, 87, Base, 110, 137, Base, 174, 199, Base, 220, 226, Base, 225, 215, Base, 192, 169, Base, 134, 112, Base, 91, 84, Base },
+        new float[] { Base, Base, Base, 72, Base, Base, 97, Base, Base, 157, Base, Base, 210, Base, Base, 224, Base, Base, 242, Base, Base, 152, Base, Base, 103, Base, Base, 65 },
+        new float[] { Base, 62, 69, Base, 79, 90, Base, 113, 142, Base, 181, 211, Base, 223, 220, Base, 221, 217, Base, 197, 175, Base, 136, 113, Base, 92, 85, Base },
+        new float[] { Base, 63, 70, Base, 81, 92, Base, 119, 149, Base, 192, 250, Base, 221, 219, Base, 215, 213, Base, 234, 175, Base, 136, 113, Base, 91, 84, Base },
+        new float[] { Base, Base, Base, 74, Base, Base, 102, Base, Base, 203, Base, Base, 253, Base, Base, 212, Base, Base, 241, Base, Base, 155, Base, Base, 103, Base, Base, 65 },
+        new float[] { Base, 64, 70, Base, 82, 92, Base, 119, 148, Base, 188, 206, Base, 214, 211, Base, 208, 205, Base, 188, 169, Base, 133, 112, Base, 91, 84, Base },
+        new float[] { Base, 63, 70, Base, 81, 91, Base, 113, 139, Base, 170, 185, Base, 196, 197, Base, 194, 187, Base, 171, 154, Base, 128, 110, Base, 89, 83, Base },
+        new float[] { Base, Base, Base, 74, Base, Base, 97, Base, Base, 150, Base, Base, 185, Base, Base, 191, Base, Base, 174, Base, Base, 138, Base, Base, 99, Base, Base, 64 },
     };
-    public const int FoldAngle = 2048, FoldAxis = 0;
+    public const int FoldAxis = 0;
     // the colours: the bed's dark teal cover, its underside a shade lighter, a cream sheet's turned-down hem along the top edge
     private static readonly Finish Cover = new(10 * 16 + 3, 0.9f), Under = new(10 * 16 + 4, 0.9f), Sheet = new(3 * 16 + 4, 0.9f);
 
+    // ---- The duvet drawn back and drawn up (2026-12-14, the user: "we also need to make sure that the duvet is visibly pulled into
+    // position and doesn't just magically fold and unfold"). The head end is three strips across the bed, a tuft's row each, hinged
+    // to one another along their seams and the first to the foot end: bones 1 (by the hinge over his thighs), 2 and 3 (the head
+    // edge's, with the sheet's hem), a chain. Drawn back, the edge is lifted first and carried over toward the foot -- the strips
+    // turn one after the other, the fold rolling down the bed after the edge, till all three lie on their backs on the foot end;
+    // drawn up, the same the other way. Where the edge is on its way is a number, its phase: 0 over him, Stages thrown back. His
+    // hands hold the edge all the way (BedSitUp, BedLieDown: SitUpAnim / LieDownAnim) -- the phase is his animation's keyframe's,
+    // the engine's part (RACEMOD.CPP pull=): no turn of its own, no clock.
+    //   The body changes on the way, a stage at a time (each stage a body: generic 1 to Stages): over him it is shaped over him
+    // (Over), thrown back it is flat -- no body of his under the strips, and the foot end pressed flat under them. From stage to
+    // stage the shape over him sinks a little (Head, Foot: how much of it is left), the strips' sides -- hanging down beside the
+    // mattress, over him -- are taken up, so that no change is more than a pixel or two, and none where the body stands still.
+    //   A strip turns on its seam at the quilt's top: the tops stay joined, the seam opens underneath -- there a strip has a heel,
+    // a quarter round about the seam, out of sight inside the strip before it while the two lie straight (Heel: only in the
+    // stages that turn it into sight). The first strip's heel is the round fold across the bed, thrown back.
+    //   The engine draws a body's polygons the furthest first, each by its furthest point: of two layers, one lying on the other,
+    // a polygon of the lower was drawn over the upper's often. These bodies are drawn in the order their polygons are stored
+    // (Body.NoSort; all triangles) -- the room's camera never turns: the foot end, then the strips from the hinge on, once the
+    // edge is over the top (Layered); before it the strips from the head edge on, then the foot end; within each the furthest
+    // first as the stage's middle has them.
+    internal const int Stages = 14;
+    internal sealed record Stage(int Generic, float Head, float Foot, bool[] Underside, bool[] Heel, bool Layered, bool ArmsOver, float[] From, float[] To);
+    // (the strips' turns from lying over him -- degrees, each from the bed, not from the strip before it -- along the way, 0 to 1)
+    private static readonly float[][] Turns =
+    {
+        new float[] { 0.00f, 0, 0, 0 },
+        new float[] { 0.10f, 2, 10, 28 },
+        new float[] { 0.22f, 8, 28, 58 },
+        new float[] { 0.34f, 20, 52, 88 },
+        new float[] { 0.46f, 38, 80, 118 },
+        new float[] { 0.58f, 62, 110, 146 },
+        new float[] { 0.70f, 92, 140, 168 },
+        new float[] { 0.82f, 128, 165, 178 },
+        new float[] { 0.92f, 160, 178, 180 },
+        new float[] { 1.00f, 180, 180, 180 },
+    };
+    internal static float[] TurnAt(float u)
+    {
+        u = Math.Clamp(u, 0, 1);
+        var k = 0;
+        while (k + 2 < Turns.Length && u > Turns[k + 1][0]) k++;
+        var t = (u - Turns[k][0]) / (Turns[k + 1][0] - Turns[k][0]);
+        return Enumerable.Range(1, 3).Select(b => Turns[k][b] + (Turns[k + 1][b] - Turns[k][b]) * t).ToArray();
+    }
+    // (how much of the shape over him is left, the way along: the head end's gone by HeadFlat, the foot end's from FootFrom to FootFlat)
+    private const float HeadFrom = 0.05f, HeadFlat = 0.47f, FootFrom = 0.36f, FootFlat = 0.8f;
+    internal static readonly Stage[] StageList = Enumerable.Range(0, Stages).Select(k =>
+    {
+        float u0 = k / (float)Stages, u1 = (k + 1f) / Stages, um = (u0 + u1) / 2;
+        float[] from = TurnAt(u0), to = TurnAt(u1);
+        var head = k == 0 ? 1 : Math.Clamp(1 - (um - HeadFrom) / (HeadFlat - HeadFrom), 0, 1);
+        var foot = k == 0 ? 1 : k == Stages - 1 ? 0 : Math.Clamp(1 - (um - FootFrom) / (FootFlat - FootFrom), 0, 1);
+        var under = Enumerable.Range(0, 3).Select(b => MathF.Max(from[b], to[b]) > 108).ToArray();
+        var heel = new[]
+        {
+            MathF.Min(from[0], to[0]) >= 58,
+            MathF.Max(from[1], to[1]) > 130 && MathF.Max(from[1] - from[0], to[1] - to[0]) > 6,
+            MathF.Max(from[2], to[2]) > 130 && MathF.Max(from[2] - from[1], to[2] - to[1]) > 6,
+        };
+        var edge = (from[2] + to[2]) / 2;
+        return new Stage(Generic + k, head, foot, under, heel, edge >= 90, edge >= 141, from, to);
+    }).ToArray();
+
     public static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own =>
-        new (int, string, Func<byte[], Body>, short[]?)[] { (Generic, "Twinsen's duvet", Build, Box), (Thrown, "Twinsen's duvet, thrown back", BuildThrown, Box) };
+        StageList.Select(st => (st.Generic, st.Generic == Generic ? What : $"{What}, drawn back {st.Generic - Generic} of {Stages}", (Func<byte[], Body>)(h => Build(h, Over, st)), (short[]?)Box));
     // (its box: flat. Twinsen walks through it (WalkOverArmour), and a walked-over prop with a flat box is drawn before every other
-    // actor (SORT.CPP SortFloorFirst): Twinsen standing by the bed is never behind it -- its numbers are not where it is seen, Lift --
-    // and in bed RACEMOD.CPP cover= draws it after him)
+    // actor (SORT.CPP SortFloorFirst) -- but for who stands behind the bed, and Twinsen in it: RACEMOD.CPP cover=)
     private static readonly short[] Box = { (short)WestEdge, 0, (short)HeadEdge, (short)EastEdge, 40, (short)FootEnd };
 
     public static List<string> Install(string gameDirectory)
@@ -147,93 +202,104 @@ internal static class HouseDuvet
         return a;
     }
 
-    // The race file's lines: the head end's turn in each scene with the bed, and the duvet drawn after him in bed (RACEMOD.CPP fold=,
-    // cover=) -- none for a folder whose build has no duvet (looked for, not made)
+    // The race file's lines (RACEMOD.CPP pull=, pull_stage=, pull_anim=, cover=): the duvet in each scene with the bed -- its
+    // variable, how long it takes when no animation of his moves it, the turns' axis, his arms' bones (drawn again over it while
+    // he reaches over it) -- its stages (each its body, whether his arms are over it, the three strips' turns from the strip before
+    // as it starts and as it ends, 4,096 a turn), his two animations that move it (each keyframe's phase, in hundredths), and the
+    // duvet drawn after him in bed. None for a folder whose build has no duvet (looked for, not made)
     public static string Keys(string gameDirectory)
     {
         var entity = CitadelProps.InstallOwn(gameDirectory, What, Own, lookOnly: true).Entity;
         if (entity < 0) return "";
         var text = new System.Text.StringBuilder();
+        static int Units(float degrees) => (int)MathF.Round(degrees * 4096 / 360);
+        static string Rel(float[] a) => $"{Units(a[0])} {Units(a[1] - a[0])} {Units(a[2] - a[1])}";
+        foreach (var st in StageList) text.Append($"pull_stage={entity} {st.Generic} {(st.ArmsOver ? 1 : 0)} {Rel(st.From)} {Rel(st.To)}\n");
+        text.Append($"pull_anim={entity} {BedSitUp} {string.Join(" ", SitUpPhases.Select(p => (int)MathF.Round(p * 100)))}\n");
+        text.Append($"pull_anim={entity} {BedLieDown} {string.Join(" ", LieDownPhases.Select(p => (int)MathF.Round(p * 100)))}\n");
         foreach (var scene in Scenes)
         {
-            text.Append($"fold={scene} {entity} {Generic} 1 {FoldAxis} {FoldAngle} {DuvetVar} {FoldMs} {Thrown}\n");
-            text.Append($"cover={scene} {entity} {Generic} {BedX0} {BedZ0} {BedX1} {BedZ1} {Asleep} {SitUp} {GetUp} {BedSitDown} {BedLieDown}\n");
+            text.Append($"pull={scene} {entity} {DuvetVar} {FoldMs} {FoldAxis} {ArmBones}\n");
+            text.Append($"cover={scene} {entity} {Generic} {BedX0} {BedZ0} {BedX1} {BedZ1} {Asleep} {SitUp} {GetUp} {BedSitDown} {BedLieDown} {BedSitUp}\n");
         }
         return text.ToString();
     }
     // (the house's bedroom: scene 0, and the night house -- the same house's scene for the evening)
     private static readonly int[] Scenes = { 0, CitadelNightHouse.Scene };
 
-    // The bodies: the foot end (bone 0) and the head end (bone 1), hinged across the bed between them. Each is quilted in tufts: a
-    // tuft a cushion of points of its own -- its four corners on the seams, a smaller square raised inside them -- so its top is lit
-    // round, its four bevels each their own way, and a crease runs along every seam. Its west side and its foot are rolled down beside
-    // the mattress, its east side hangs down the mattress's side, round.
-    //   Over him (Generic): the top follows him (Over), the cream sheet turned down over the head edge.
-    //   Thrown back (Thrown): the foot end flat on the mattress, and the head end as it lies folded down on it -- modelled where it
-    // lies, and set down in the body the half turn before it, for the fold to turn it there: its tufted underside up, thinner toward
-    // its free edge, that edge askew and rolled down onto the layer under it, the sheet's cream along it, the fold across the bed a
-    // round roll down to the mattress, its east side hanging down outside the foot end's. Its other side -- the quilt's top, down as
-    // it lies -- is a plain sheet of the tufts' seams: seen only as it comes over, from standing on its edge till it is nearly down.
-    public static Body Build(byte[] header) => Build(header, Over, false);
-    public static Body BuildThrown(byte[] header) => Build(header, Over, true);
-    // (`over`: the top's heights, for duvetpreview's `fit` to lay over him)
-    internal static Body Build(byte[] header, float[][] over, bool thrown = false)
+    // The quilt's underside, the strips': this high over the mattress as they lie over him (a strip's turn is about its seam at the
+    // quilt's top, Base: on its back on the foot end its underside is up, 2 Base - UnderY high)
+    private const float UnderY = 8, SlabMid = 24;
+    // (the strips' seams along the bed: the hinge, the two between the strips; the bones' pivots)
+    private static float[] QuiltZ => RowZ[1..];
+    private static Vector3 PivotOf(int bone) => new(0, Base, QuiltZ[3 * (HeadTufts - bone + 1)]);
+    // a point of a strip (bone 1-3; 0 the foot end's, as it is) where the strips' turns have it (degrees, each from the bed)
+    internal static Vector3 Turned(int bone, Vector3 v, float[] turn)
     {
-        var m = new CarMesh(thrown ? What + ", thrown back" : What, new[] { -1, 0 }) { Limit = 1100 };
+        static Vector3 About(Vector3 p, Vector3 pivot, float degrees)
+        {
+            float a = degrees * MathF.PI / 180, c = MathF.Cos(a), s = MathF.Sin(a), y = p.Y - pivot.Y, z = p.Z - pivot.Z;
+            return new Vector3(p.X, pivot.Y + y * c - z * s, pivot.Z + y * s + z * c);
+        }
+        if (bone == 0) return v;
+        var pivots = new Vector3[4];
+        pivots[1] = PivotOf(1);
+        for (var b = 2; b <= bone; b++) pivots[b] = About(PivotOf(b) - PivotOf(b - 1) + pivots[b - 1], pivots[b - 1], turn[b - 2]);
+        return About(v - PivotOf(bone) + pivots[bone], pivots[bone], turn[bone - 1]);
+    }
+
+    // A stage's body. The foot end (bone 0) and the three strips (bones 1-3), each quilted in tufts: a tuft a cushion of points of
+    // its own -- its four corners on the seams, a smaller square raised inside them -- so its top is lit round, its four bevels
+    // each their own way, and a crease runs along every seam. The foot end's west side and its foot are rolled down beside the
+    // mattress, its east side hangs down the mattress's side, round; the strips' sides the same over him, rolled round to their
+    // undersides once they are drawn back. The cream sheet is turned down over the head edge, and lines the underside along it.
+    public static Body Build(byte[] header) => Build(header, Over, StageList[0]);
+    // (`over`: the top's heights, for duvetpreview's `fit` to lay over him)
+    internal static Body Build(byte[] header, float[][] over, Stage? stage = null)
+    {
+        var st = stage ?? StageList[0];
+        var m = new CarMesh(st.Generic == Generic ? What : $"{What}, drawn back {st.Generic - Generic}", new[] { -1, 0, 1, 2 }) { Limit = Body.RacingLimit };
+        var faces = new List<(int Bone, int[] Hs, int Colour)>();
         int Pt(int bone, Finish f, float x, float y, float z) { m.Light = f.Light; return m.P(bone, new Vector3(x, y, z)); }
-        // (thrown back: a place as the head end lies <-> the same place in the body, the half turn about the hinge before it)
-        Vector3 Turned(Vector3 v) => new(v.X, 2 * ThrownHinge - v.Y, 2 * HingeZ - v.Z);
-        // (a polygon facing away from `inside`. The engine takes a polygon's facing from its first three points alone (AFF_OBJ.CPP
-        // TestVisible), and a square over him is seldom flat: one that isn't is made two triangles, each faced on its own -- cut
-        // along the diagonal that stands out, the rounder of the two ways)
-        void Away(int[] hs, int colour, Vector3 inside)
+        var quiltZ = QuiltZ;
+        int across = AcrossX.Length / 3, footTufts = quiltZ.Length / 3 - HeadTufts, hingeLine = 3 * HeadTufts;
+        // (a polygon facing away from `inside`, in triangles. The engine takes a polygon's facing from its first three points
+        // alone (AFF_OBJ.CPP TestVisible), and a square over him is seldom flat: cut along the diagonal that stands out, the
+        // rounder of the two ways, each triangle faced on its own)
+        void Away(int bone, int[] hs, int colour, Vector3 inside)
         {
             var at = hs.Select(m.At).ToArray();
             if (Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(at), at.Aggregate(Vector3.Zero, (s, v) => s + v) / at.Length - inside) < 0) { hs = hs.Reverse().ToArray(); at = at.Reverse().ToArray(); }
-            if (hs.Length == 4)
-            {
-                var n = Vector3.Cross(at[1] - at[0], at[2] - at[0]);
-                if (n.LengthSquared() > 1e-6f && MathF.Abs(Vector3.Dot(Vector3.Normalize(n), at[3] - at[0])) > 2)
-                {
-                    // (the diagonal 0-2 stands out if the corner 3 lies under the first three's plane -- on the inside's side)
-                    var k = Vector3.Dot(n, at[3] - at[0]) < 0 ? 0 : 1;
-                    m.Raw(new[] { hs[k], hs[k + 1], hs[k + 2] }, colour, false);
-                    m.Raw(new[] { hs[k], hs[k + 2], hs[(k + 3) % 4] }, colour, false);
-                    return;
-                }
-            }
-            m.Raw(hs, colour, false);
+            if (hs.Length == 3) { faces.Add((bone, hs, colour)); return; }
+            var n = Vector3.Cross(at[1] - at[0], at[2] - at[0]);
+            // (the diagonal 0-2 stands out if the corner 3 lies under the first three's plane -- on the inside's side)
+            var k = n.LengthSquared() > 1e-6f && Vector3.Dot(n, at[3] - at[0]) > 0 ? 1 : 0;
+            faces.Add((bone, new[] { hs[k], hs[k + 1], hs[k + 2] }, colour));
+            faces.Add((bone, new[] { hs[k], hs[k + 2], hs[(k + 3) % 4] }, colour));
         }
-        // (a polygon facing away from its end's inside: the middle of the end's thickness, under or beside the polygon -- thrown
-        // back, the head end's as it lies: over the foot end, between the hinge and its free edge)
+        // (a polygon facing away from its part's inside: the middle of its thickness, under or beside the polygon)
+        (float Z0, float Z1) Along(int bone) => bone == 0 ? (HingeZ, FootEnd) : bone == HeadTufts ? (HeadEdge, quiltZ[3]) : (quiltZ[3 * (HeadTufts - bone)], quiltZ[3 * (HeadTufts - bone) + 3]);
         void Face(int bone, Finish f, params int[] hs)
         {
             var c = hs.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / hs.Length;
-            if (bone == 1 && thrown)
-            {
-                var l = Turned(c);
-                Away(hs, f.Colour, Turned(new Vector3(Math.Clamp(l.X, WestEdge + 60, EastEdge - 60), LaidOn + ThrownThick / 2, Math.Clamp(l.Z, HingeZ + 40, HingeZ + LaidLong(l.X) - 60))));
-            }
-            else Away(hs, f.Colour, new Vector3(Math.Clamp(c.X, WestEdge + 70, EastEdge - 70), 20, bone == 0 ? Math.Clamp(c.Z, HingeZ + 50, FootEnd - 70) : Math.Clamp(c.Z, HeadEdge + 50, HingeZ - 50)));
+            var (z0, z1) = Along(bone);
+            Away(bone, hs, f.Colour, new Vector3(Math.Clamp(c.X, WestEdge + 70, EastEdge - 70), bone == 0 ? 20 : SlabMid, Math.Clamp(c.Z, z0 + 45, z1 - 45)));
         }
         // (a strip between two rows of as many points)
         void Strip(int bone, Finish f, int[] a, int[] b) { for (var k = 0; k + 1 < a.Length; k++) Face(bone, f, a[k], a[k + 1], b[k + 1], b[k]); }
         // (an edge rolled over: from a point of the top's edge at `h`, out and down -- a third of the way, most of the way, then in under
         // it, to `low`)
-        (float Out, float Y)[] Roll(float h, float low) => new[] { (22f, h - 0.3f * (h - low)), (30f, h - 0.72f * (h - low)), (11f, low) };
-        // (`laid`: the head end thrown back -- the points' places as it lies)
-        void RollOver(int bone, Finish f, int[] edge, Vector3 away, float low, bool laid = false)
+        (float Out, float Y)[] Roll(float h, float low, float last = 11) => new[] { (22f, h - 0.3f * (h - low)), (30f, h - 0.72f * (h - low)), (last, low) };
+        void RollOver(int bone, Finish f, int[] edge, Vector3 away, float low, float last = 11)
         {
             var row = edge;
             for (var r = 0; r < 3; r++)
             {
                 var next = edge.Select(h =>
                 {
-                    var at = laid ? Turned(m.At(h)) : m.At(h);
-                    var q = Roll(at.Y, low)[r];
-                    var to = new Vector3(at.X + away.X * q.Out, q.Y, at.Z + away.Z * q.Out);
-                    if (laid) to = Turned(to);
-                    return Pt(bone, f, to.X, to.Y, to.Z);
+                    var at = m.At(h);
+                    var q = Roll(at.Y, low, last)[r];
+                    return Pt(bone, f, at.X + away.X * q.Out, q.Y, at.Z + away.Z * q.Out);
                 }).ToArray();
                 Strip(bone, f, row, next);
                 row = next;
@@ -241,17 +307,16 @@ internal static class HouseDuvet
         }
         // (a corner where two rolled edges meet, the two rolls joined round it: the top's corner at (x, h, z), the edges' rolls out
         // along x and along z, each to its own `low`)
-        void Corner(int bone, Finish f, float x, float h, float z, float outX, float outZ, float lowX, float lowZ, bool laid = false)
+        void Corner(int bone, Finish f, float x, float h, float z, float outX, float outZ, float lowX, float lowZ)
         {
-            int At(float px, float py, float pz) { var v = new Vector3(px, py, pz); if (laid) v = Turned(v); return Pt(bone, f, v.X, v.Y, v.Z); }
-            var top = At(x, h, z);
+            var top = Pt(bone, f, x, h, z);
             int[] alongX = new int[3], alongZ = new int[3], round = new int[3];
             for (var r = 0; r < 3; r++)
             {
                 (float Out, float Y) qx = Roll(h, lowX)[r], qz = Roll(h, lowZ)[r];
-                alongX[r] = At(x + outX * qx.Out, qx.Y, z);
-                alongZ[r] = At(x, qz.Y, z + outZ * qz.Out);
-                round[r] = At(x + outX * qx.Out * 0.72f, (qx.Y + qz.Y) / 2, z + outZ * qz.Out * 0.72f);
+                alongX[r] = Pt(bone, f, x + outX * qx.Out, qx.Y, z);
+                alongZ[r] = Pt(bone, f, x, qz.Y, z + outZ * qz.Out);
+                round[r] = Pt(bone, f, x + outX * qx.Out * 0.72f, (qx.Y + qz.Y) / 2, z + outZ * qz.Out * 0.72f);
             }
             Face(bone, f, top, alongX[0], round[0]); Face(bone, f, top, round[0], alongZ[0]);
             for (var r = 0; r < 2; r++)
@@ -261,9 +326,8 @@ internal static class HouseDuvet
             }
         }
         // (a quilted sheet of tufts: its lines across and along -- a seam, a tuft's raised square's two, the next seam... -- `at` a
-        // crossing's place, `puff` what the raised square stands out by. Each tuft's corners come back: [tuft across, along, east, south].
-        // A `bare` tuft is its corners alone, no polygons)
-        int[,,,] Quilt(int bone, Finish f, int across, int along, Func<int, int, Vector3> at, float puff, Func<int, int, bool>? bare = null)
+        // crossing's place, `puff` what the raised square stands out by. Each tuft's corners come back: [tuft across, along, east, south])
+        int[,,,] Quilt(int bone, Finish f, int along, Func<int, int, Vector3> at, float puff)
         {
             var corners = new int[across, along, 2, 2];
             for (var a = 0; a < across; a++)
@@ -276,9 +340,8 @@ internal static class HouseDuvet
                         {
                             Vector3 seam = at(3 * a + 3 * u, 3 * b + 3 * v), raised = at(3 * a + 1 + u, 3 * b + 1 + v);
                             corners[a, b, u, v] = q[u, v] = Pt(bone, f, seam.X, seam.Y, seam.Z);
-                            if (bare?.Invoke(a, b) != true) p[u, v] = Pt(bone, f, raised.X, raised.Y + puff, raised.Z);
+                            p[u, v] = Pt(bone, f, raised.X, raised.Y + puff, raised.Z);
                         }
-                    if (bare?.Invoke(a, b) == true) continue;
                     Face(bone, f, p[0, 0], p[1, 0], p[1, 1], p[0, 1]);
                     Face(bone, f, q[0, 0], q[1, 0], p[1, 0], p[0, 0]);
                     Face(bone, f, q[1, 0], q[1, 1], p[1, 1], p[1, 0]);
@@ -287,24 +350,18 @@ internal static class HouseDuvet
                 }
             return corners;
         }
-        var quiltZ = RowZ[1..];
-        int across = AcrossX.Length / 3, footTufts = quiltZ.Length / 3 - HeadTufts, hingeLine = 3 * HeadTufts;
-        // (the top's height at a crossing of the quilt's lines: over him, Over's; thrown back, the foot end lies flat)
-        float High(int i, int j) => thrown ? Base : over[1 + j][i];
-
-        // The foot end: its tufts; its foot and its west side rolled down beside the mattress, its east side hanging down. Thrown
-        // back, its tufts are only what shows past the head end's free edge: its last ones, from under that edge's roll to the foot.
-        // Under the head end its top is a flat sheet (below, with the head end), its sides kept: the engine draws a body's polygons
-        // the furthest first, no more, and a tuft of the layer under was drawn over the sheet's narrow band on the layer over it,
-        // the band seen in pieces
-        float FootZ(int i, int j)
+        // (how much of the shape over him a line along the bed keeps: the head end's, the foot end's, from one to the other across
+        // the strip by the hinge and the foot end's first tuft)
+        float Kept(int j)
         {
-            var last = 3 * (footTufts - 1);
-            if (!thrown || j < last) return quiltZ[hingeLine + j];
-            var from = HingeZ + LaidLong(AcrossX[i]) + 16;
-            return j == last ? from : j == last + 3 ? FootEnd : j == last + 1 ? from + TuftIn * (FootEnd - from) : FootEnd - TuftIn * (FootEnd - from);
+            var t = Math.Clamp((j - (hingeLine - 3)) / 6f, 0, 1);
+            return st.Head + (st.Foot - st.Head) * t * t * (3 - 2 * t);
         }
-        var foot = Quilt(0, Cover, across, footTufts, (i, j) => new Vector3(AcrossX[i], High(i, hingeLine + j), FootZ(i, j)), Puff, (a, b) => thrown && b < footTufts - 1);
+        float High(int i, int j) => Base + Kept(j) * (over[1 + j][i] - Base);
+        float HemHigh(int i) => Base + st.Head * (over[0][i] - Base);
+
+        // The foot end: its tufts; its foot and its west side rolled down beside the mattress, its east side hanging down
+        var foot = Quilt(0, Cover, footTufts, (i, j) => new Vector3(AcrossX[i], High(i, hingeLine + j), quiltZ[hingeLine + j]), Puff);
         for (var a = 0; a < across; a++) RollOver(0, Cover, new[] { foot[a, footTufts - 1, 0, 1], foot[a, footTufts - 1, 1, 1] }, Vector3.UnitZ, -ShortDrape);
         for (var b = 0; b < footTufts; b++)
         {
@@ -314,118 +371,84 @@ internal static class HouseDuvet
         Corner(0, Cover, WestEdge, High(0, quiltZ.Length - 1), FootEnd, -1, 1, -ShortDrape, -ShortDrape);
         Corner(0, Cover, EastEdge, High(AcrossX.Length - 1, quiltZ.Length - 1), FootEnd, 1, 1, -EastDrape, -ShortDrape);
 
-        if (thrown)
+        // The strips: each hinged to the part before it, at the quilt's top on their seam
+        m.Pivot(1, m.P(0, PivotOf(1)));
+        m.Pivot(2, m.P(1, PivotOf(2)));
+        m.Pivot(3, m.P(2, PivotOf(3)));
+        // (their sides: hanging down beside the mattress over him, as the foot end's; taken up as the shape over him goes, to the
+        // underside's height, rolled round to it)
+        float lowWest = UnderY + st.Head * (-ShortDrape - UnderY), lowEast = UnderY + st.Head * (-EastDrape - UnderY), lastOut = 11 * st.Head + 1;
+        for (var bone = 1; bone <= HeadTufts; bone++)
         {
-            // The head end thrown back. Its hinge: a point of the foot end's, across the bed at HingeZ, ThrownHinge up
-            m.Pivot(1, m.P(0, new Vector3(0, ThrownHinge, HingeZ)));
-            int At(Finish f, Vector3 l) { var v = Turned(l); return Pt(1, f, v.X, v.Y, v.Z); }
-            // (a crossing as it lies: its line across `i`, `part` of the way from the hinge to its free edge -- as far down the bed
-            // from the hinge as it was up it, less ThrownShort and its skew; its height the layer under it and its own thickness,
-            // thinner toward the free edge, with a slow swell across; a hair wider than the foot end, to hang outside it)
-            float PartOf(int k) => (HingeZ - quiltZ[hingeLine - k]) / (HingeZ - HeadEdge);
-            Vector3 Laid(int i, float part)
+            var line = 3 * (HeadTufts - bone);
+            var top = Quilt(bone, Cover, 1, (i, j) => new Vector3(AcrossX[i], High(i, line + j), quiltZ[line + j]), Puff);
+            RollOver(bone, Cover, new[] { top[0, 0, 0, 0], top[0, 0, 0, 1] }, -Vector3.UnitX, lowWest, lastOut);
+            RollOver(bone, Cover, new[] { top[across - 1, 0, 1, 0], top[across - 1, 0, 1, 1] }, Vector3.UnitX, lowEast, lastOut);
+            // (its underside: tufted too, its tufts out downward -- up, once it lies on its back)
+            if (st.Underside[bone - 1]) Quilt(bone, Under, 1, (i, j) => new Vector3(AcrossX[i], UnderY, quiltZ[line + j]), -Puff);
+            // (its heel: a quarter round about its seam with the part before it, from straight under the seam to the top's height
+            // on that part's side -- inside that part while the two lie straight. Its east end closed)
+            if (st.Heel[bone - 1])
             {
-                var x = WestEdge + (AcrossX[i] - WestEdge) * (1 + 14 / (EastEdge - WestEdge));
-                var thick = ThrownThick * (1 - 0.3f * part * part * part) + 5 * MathF.Sin(x / 170 + 1) * MathF.Sin(part * 3);
-                return new Vector3(x, LaidOn + thick, HingeZ + part * LaidLong(x));
+                var pivot = PivotOf(bone);
+                var radius = Base - UnderY + 7;
+                var xs = Enumerable.Range(0, across + 1).Select(a => AcrossX[3 * a]).ToArray();
+                xs[0] -= 18; xs[^1] += 18;
+                var rows = xs.Select(x => Enumerable.Range(0, 4).Select(t => Pt(bone, Under, x, pivot.Y - radius * MathF.Cos(t * MathF.PI / 6), pivot.Z + radius * MathF.Sin(t * MathF.PI / 6))).ToArray()).ToArray();
+                for (var k = 0; k + 1 < rows.Length; k++)
+                    for (var t = 0; t < 3; t++)
+                        Away(bone, new[] { rows[k][t], rows[k][t + 1], rows[k + 1][t + 1], rows[k + 1][t] }, Under.Colour, new Vector3((xs[k] + xs[k + 1]) / 2, pivot.Y, pivot.Z));
+                var centre = Pt(bone, Under, xs[^1], pivot.Y, pivot.Z);
+                for (var t = 0; t < 3; t++) Away(bone, new[] { centre, rows[^1][t], rows[^1][t + 1] }, Under.Colour, new Vector3(xs[^1] - 60, pivot.Y - radius / 2, pivot.Z + radius / 2));
             }
-            // (its tufts: up as it lies -- down, in the body)
-            var laid = Quilt(1, Under, across, HeadTufts, (i, k) => Turned(Laid(i, PartOf(k))), -Puff);
-            // (the foot end's top under it: flat, a little under the seams' height, cut where the layer over it is cut -- each
-            // polygon of it straight under one of that layer's, so drawn before it. Seen while the head end comes down)
-            {
-                Vector3 Flat(Vector3 l) => new(l.X, Base - 4, l.Z);
-                Quilt(0, Cover, across, HeadTufts, (i, k) => Flat(Laid(i, PartOf(k))), 0);
-                var lines = Enumerable.Range(0, across + 1).Select(a => 3 * a).ToArray();
-                var seam = lines.Select(i => { var l = Flat(Laid(i, PartOf(hingeLine))); return Pt(0, Cover, l.X, l.Y, l.Z); }).ToArray();
-                var edge = lines.Select(i => { var l = Flat(Laid(i, 1)); return Pt(0, Cover, l.X, l.Y, l.Z); }).ToArray();
-                Strip(0, Cover, seam, edge);
-                for (var a = 0; a < across; a++) Face(0, Cover, edge[a], edge[a + 1], foot[a, footTufts - 1, 1, 0], foot[a, footTufts - 1, 0, 0]);
-            }
-            // (the sheet's band along its free edge, and that edge rolled down onto the foot end -- onto its tufts' tops, no lower:
-            // rolled down into the seams between them, the tufts stood through it and the band was seen in pieces)
-            float laidLow = Base + Puff - 3, sideLow = -EastDrape + 34;
-            var seamLines = Enumerable.Range(0, across + 1).Select(a => 3 * a).ToArray();
-            var bandSeam = seamLines.Select(i => At(Sheet, Laid(i, PartOf(hingeLine)) + new Vector3(0, 1.5f, 0))).ToArray();
-            var bandEdge = seamLines.Select(i => At(Sheet, Laid(i, 1) - new Vector3(0, 4, 0))).ToArray();
-            Strip(1, Sheet, bandSeam, bandEdge);
-            RollOver(1, Sheet, bandEdge, Vector3.UnitZ, laidLow, laid: true);
-            // (its sides: the west one rolled down onto the foot end, the east one hanging down outside the foot end's; the corners
-            // at the free edge round)
-            for (var b = 0; b < HeadTufts; b++)
-            {
-                RollOver(1, Under, new[] { laid[0, b, 0, 0], laid[0, b, 0, 1] }, -Vector3.UnitX, laidLow, laid: true);
-                RollOver(1, Under, new[] { laid[across - 1, b, 1, 0], laid[across - 1, b, 1, 1] }, Vector3.UnitX, sideLow, laid: true);
-            }
-            RollOver(1, Sheet, new[] { bandSeam[0], bandEdge[0] }, -Vector3.UnitX, laidLow, laid: true);
-            RollOver(1, Sheet, new[] { bandSeam[^1], bandEdge[^1] }, Vector3.UnitX, sideLow, laid: true);
-            { var c = Turned(m.At(bandEdge[0])); Corner(1, Sheet, c.X, c.Y, c.Z, -1, 1, laidLow, laidLow, laid: true); }
-            { var c = Turned(m.At(bandEdge[^1])); Corner(1, Sheet, c.X, c.Y, c.Z, 1, 1, sideLow, laidLow, laid: true); }
-            // The fold across the bed: a round roll from the layer's top, north of the hinge, down to the mattress -- fuller in the
-            // middle of each tuft's width than at the seams. Its ends closed.
-            {
-                (float Out, float Part)[] turn = { (0, 1), (24, 0.95f), (44, 0.78f), (54, 0.5f), (50, 0.2f), (38, 0) };
-                var rows = new List<int[]>();
-                var xs = new List<float>();
-                void Row(float x, float top, float full) { xs.Add(x); rows.Add(turn.Select((t, k) => At(Under, new Vector3(x, k == 0 ? top : top * t.Part, HingeZ - t.Out * full))).ToArray()); }
-                for (var a = 0; a <= across; a++)
-                {
-                    var here = Laid(3 * a, 0);
-                    Row(here.X, here.Y, a == 0 || a == across ? 0.85f : 0.94f);
-                    if (a < across) { var next = Laid(3 * a + 3, 0); Row((here.X + next.X) / 2, (here.Y + next.Y) / 2 + 4, 1.08f); }
-                }
-                for (var k = 0; k + 1 < rows.Count; k++)
-                    for (var t = 0; t + 1 < turn.Length; t++)
-                        Away(new[] { rows[k][t], rows[k][t + 1], rows[k + 1][t + 1], rows[k + 1][t] }, Under.Colour, Turned(new Vector3((xs[k] + xs[k + 1]) / 2, LaidOn, HingeZ)));
-                foreach (var (x, end) in new[] { (xs[0], rows[0]), (xs[^1], rows[^1]) })
-                {
-                    var inside = Turned(new Vector3((x + (WestEdge + EastEdge) / 2) / 2, LaidOn, HingeZ - 20));
-                    Away(new[] { end[0], end[1], end[2], end[3] }, Under.Colour, inside);
-                    Away(new[] { end[0], end[3], end[4], end[5] }, Under.Colour, inside);
-                }
-            }
-            // Its other side, the quilt's top: down as it lies. A plain sheet of the seams' crossings, the sheet's hem along the
-            // free edge -- seen as it comes over
-            {
-                var rows = Enumerable.Range(0, HeadTufts + 1).Select(b => seamLines.Select(i => { var l = Laid(i, PartOf(3 * b)); return At(Cover, new Vector3(l.X, LaidOn + 4, l.Z)); }).ToArray()).ToArray();
-                for (var b = 0; b < HeadTufts; b++) Strip(1, Cover, rows[b], rows[b + 1]);
-                var hemSeam = seamLines.Select(i => { var l = Laid(i, PartOf(hingeLine)); return At(Sheet, new Vector3(l.X, LaidOn + 4 - SheetOver, l.Z)); }).ToArray();
-                var hemEdge = seamLines.Select(i => { var l = Laid(i, 1); return At(Sheet, new Vector3(l.X, LaidOn + 4 - SheetOver, l.Z)); }).ToArray();
-                Strip(1, Sheet, hemSeam, hemEdge);
-            }
-            return m.ToBody(header);
         }
-
-        // The head end over him. Its hinge: a point of the foot end's, across the bed at HingeZ, HingeHigh up
-        m.Pivot(1, m.P(0, new Vector3(0, HingeHigh, HingeZ)));
-        var head = Quilt(1, Cover, across, HeadTufts, (i, j) => new Vector3(AcrossX[i], High(i, j), quiltZ[j]), Puff);
-        for (var b = 0; b < HeadTufts; b++)
+        // The sheet's hem over the head edge (the last strip's): three rows -- the head edge, the fold's edge and its step down onto
+        // the quilt; along the first seam it lies on the tufts' edges, straight from corner to corner -- its ends rolled down as
+        // the quilt's sides; the head edge itself rolled under (a lip over him; round to the underside, drawn back), and the
+        // underside cream along it, the sheet's turn
         {
-            RollOver(1, Cover, new[] { head[0, b, 0, 0], head[0, b, 0, 1] }, -Vector3.UnitX, -ShortDrape);
-            RollOver(1, Cover, new[] { head[across - 1, b, 1, 0], head[across - 1, b, 1, 1] }, Vector3.UnitX, -EastDrape);
-        }
-        // (the sheet's hem over the head edge: three rows -- the head edge, the fold's edge and its step down onto the quilt; along
-        // the first seam it lies on the tufts' edges, straight from corner to corner -- its ends rolled down and hanging as the
-        // quilt's sides)
-        {
-            float Seam(int i) { int a = Math.Min(i / 3, across - 1), i0 = 3 * a, i1 = i0 + 3; return over[1][i0] + (over[1][i1] - over[1][i0]) * (AcrossX[i] - AcrossX[i0]) / (AcrossX[i1] - AcrossX[i0]); }
+            float Seam(int i) { int a = Math.Min(i / 3, across - 1), i0 = 3 * a, i1 = i0 + 3; return High(i0, 0) + (High(i1, 0) - High(i0, 0)) * (AcrossX[i] - AcrossX[i0]) / (AcrossX[i1] - AcrossX[i0]); }
             var fold = (Hem - 14) / Hem;
             var rows = new[]
             {
-                AcrossX.Select((x, i) => Pt(1, Sheet, x, over[0][i] + SheetOver, RowZ[0])).ToArray(),
-                AcrossX.Select((x, i) => Pt(1, Sheet, x, over[0][i] + (Seam(i) - over[0][i]) * fold + SheetOver, RowZ[1] - 14)).ToArray(),
-                AcrossX.Select((x, i) => Pt(1, Sheet, x, Seam(i) + 1.5f, RowZ[1])).ToArray(),
+                AcrossX.Select((x, i) => Pt(HeadTufts, Sheet, x, HemHigh(i) + SheetOver, RowZ[0])).ToArray(),
+                AcrossX.Select((x, i) => Pt(HeadTufts, Sheet, x, HemHigh(i) + (Seam(i) - HemHigh(i)) * fold + SheetOver, RowZ[1] - 14)).ToArray(),
+                AcrossX.Select((x, i) => Pt(HeadTufts, Sheet, x, Seam(i) + 1.5f, RowZ[1])).ToArray(),
             };
-            Strip(1, Sheet, rows[0], rows[1]);
-            Strip(1, Sheet, rows[1], rows[2]);
-            RollOver(1, Sheet, rows.Select(r => r[0]).ToArray(), -Vector3.UnitX, -ShortDrape);
-            RollOver(1, Sheet, rows.Select(r => r[^1]).ToArray(), Vector3.UnitX, -EastDrape);
+            Strip(HeadTufts, Sheet, rows[0], rows[1]);
+            Strip(HeadTufts, Sheet, rows[1], rows[2]);
+            RollOver(HeadTufts, Sheet, rows.Select(r => r[0]).ToArray(), -Vector3.UnitX, lowWest, lastOut);
+            RollOver(HeadTufts, Sheet, rows.Select(r => r[^1]).ToArray(), Vector3.UnitX, lowEast, lastOut);
+            var lip = new[] { (Out: 9f, Part: 0.3f), (Out: 12f, Part: 0.72f), (Out: 2f, Part: 1f) };
+            var row = rows[0];
+            foreach (var (o, part) in lip)
+            {
+                var next = rows[0].Select((h, i) =>
+                {
+                    var at = m.At(h);
+                    var low = UnderY - 1 + st.Head * (at.Y - 34 - (UnderY - 1));
+                    return Pt(HeadTufts, Sheet, at.X, at.Y - part * (at.Y - low), at.Z - o);
+                }).ToArray();
+                Strip(HeadTufts, Sheet, row, next);
+                row = next;
+            }
+            if (st.Underside[HeadTufts - 1])
+            {
+                var lines = Enumerable.Range(0, across + 1).Select(a => 3 * a).ToArray();
+                Strip(HeadTufts, Sheet, lines.Select(i => Pt(HeadTufts, Sheet, AcrossX[i], UnderY - 1, RowZ[0] + 2)).ToArray(), lines.Select(i => Pt(HeadTufts, Sheet, AcrossX[i], UnderY - 1, RowZ[1])).ToArray());
+            }
         }
-        return m.ToBody(header);
+
+        // The polygons in the order they are drawn
+        var mid = Enumerable.Range(0, 3).Select(b => (st.From[b] + st.To[b]) / 2).ToArray();
+        var camera = new Vector3(1, 0.8f, 1);
+        foreach (var bone in st.Layered ? new[] { 0, 1, 2, 3 } : new[] { 3, 2, 1, 0 })
+            foreach (var (_, hs, colour) in faces.Where(f => f.Bone == bone).OrderBy(f => f.Hs.Sum(h => Vector3.Dot(Turned(bone, m.At(h), mid), camera))))
+                m.Raw(hs, colour, false);
+        var body = m.ToBody(header);
+        body.NoSort = true;
+        return body;
     }
-    // (thrown back, how far down the bed from the hinge the head end's free edge lies at `x` across: its own length, short of
-    // stretched, askew -- further at its east end -- and its edge not straight)
-    private static float LaidLong(float x) => (HingeZ - HeadEdge) * ThrownShort + ThrownSkew * (x - (WestEdge + EastEdge) / 2) / ((EastEdge - WestEdge) / 2) + 8 * MathF.Sin(x / 130);
     // (so many tufts' lines from seam to seam: each tuft's seam, then its raised square's two, TuftIn of its width in from its seams)
     private const float TuftIn = 0.28f;
     private static float[] Lines(params float[] seams)
@@ -468,27 +491,5 @@ internal static class HouseDuvet
             down -= up;
         }
         return o;
-    }
-
-    // Entity 0's getting into bed: BedSitDown and BedLieDown appended to ANIM.HQR (once: a build that has them keeps them)
-    private static string InstallAnims(string gameDirectory)
-    {
-        var animPath = Path.Combine(gameDirectory, "ANIM.HQR");
-        var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
-        if (!File.Exists(animPath) || !File.Exists(ressPath)) return "WARNING: getting into bed: no ANIM.HQR or RESS.HQR -- not made";
-        var table = HqrArchive.Open(ressPath).Read(44);
-        var hero = Lba2EntityTable.Parse(table).Entities.FirstOrDefault(e => e.Id == 0);
-        if (hero is null) return "WARNING: getting into bed: no entity 0";
-        var made = new List<string>();
-        foreach (var (generic, source, keep, name) in new[] { (BedSitDown, GetUpAnim, 0, "sitting down on the bed"), (BedLieDown, SitUpAnim, SitUpKept, "lying down") })
-        {
-            if (hero.Anims.Any(a => a.Generic == generic)) { made.Add($"{generic} kept"); continue; }
-            var at = HqrArchive.CountEntries(animPath);
-            File.WriteAllBytes(animPath, HqrWriter.AppendEntry(File.ReadAllBytes(animPath), HqrWriter.StoredEntry(Reversed(HqrArchive.Open(animPath).Read(source), keep))));
-            table = RaceTrackJumpAnim.WithAnim(table, 0, generic, at);
-            made.Add($"{generic} {name} (ANIM.HQR {source} reversed) as ANIM.HQR {at}");
-        }
-        File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
-        return $"getting into bed, entity 0: {string.Join(", ", made)}";
     }
 }

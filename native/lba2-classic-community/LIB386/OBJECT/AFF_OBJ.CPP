@@ -292,6 +292,12 @@ static inline U16 ZBufferDepth(S32 z) {
 // (a polygon cut at the near plane is drawn by its own type's handler, and its call to Fill_Poly, made while ClipOn, goes to ClipFill:
 // see the cut polygons' comment, further down)
 static S32 ClipOn = 0;
+// (ObjOnlyGroups, AFF_OBJ.H: each point of the body being drawn, whether its group is one of them -- ObjectDisplay)
+U32 ObjOnlyGroups = 0;
+static U8 ObjPointShown[MAX_NB_POINTS];
+static inline bool ObjShown(U16 point) {
+    return !ObjOnlyGroups || (point < MAX_NB_POINTS && ObjPointShown[point]);
+}
 static S32 ClipFill(S32 type, S32 colour, S32 n, Struc_Point *points);
 static S32 (*const RealFillPoly)(S32, S32, S32, Struc_Point *) = Fill_Poly;
 // A body fogged by depth (ObjFogByDepth, AFF_OBJ.H), a polygon at a time: its corners all in one fog band -- most, the whole view
@@ -1678,7 +1684,9 @@ void InsertTriangle(U8 type, T_POLY_HEADER *header, void **poly, U32 *polyOffset
         // the real constraint. Dropping the rare extra primitive beyond the cap (instead of corrupting
         // adjacent memory, e.g. ListLights, declared immediately after ListSort) is the correct, always-safe
         // behaviour regardless of which body or camera angle triggers it.
-        if (TestVisible(poly3, g_disableBackfaceCulling) && Nb_Sort < MAX_NB_POLYS) {
+        if (!ObjShown(poly3->P1)) {
+            // (not of the groups being drawn: ObjOnlyGroups)
+        } else if (TestVisible(poly3, g_disableBackfaceCulling) && Nb_Sort < MAX_NB_POLYS) {
             U32 zFar = TestZFar3(poly3);
 
             // | ZFar | Poly Number |
@@ -1723,8 +1731,8 @@ void InsertQuad(U8 type, T_POLY_HEADER *header, void **poly, U32 *polyOffset) {
         // @@Do_Quad:
         STRUC_POLY3_ENV *poly3 = (STRUC_POLY3_ENV *)*poly;
 
-        bool queued = false;
-        if (TestVisible(poly3, g_disableBackfaceCulling)) {
+        bool queued = !ObjShown(poly3->P1); // (not of the groups being drawn, ObjOnlyGroups: as if it were)
+        if (!queued && TestVisible(poly3, g_disableBackfaceCulling)) {
             STRUC_POLY4_LIGHT *poly4 = (STRUC_POLY4_LIGHT *)*poly;
 
             S16 zFar = TestZFar4(poly3);
@@ -1849,7 +1857,7 @@ S32 EntityCreation(T_BODY_HEADER *body) {
             // Nb_Sort < MAX_NB_POLYS: see InsertTriangle's own matching guard/comment -- lines share the same
             // sort list and (unlike polygons) are never backface-culled, so they hit this cap first for a
             // body whose stored primitive total is over budget.
-            if (Nb_Sort < MAX_NB_POLYS) {
+            if (Nb_Sort < MAX_NB_POLYS && ObjShown(line->P1)) {
                 // | ZFar | Poly Number |
                 Off_Sort[0] = (minZ << 16) | Nb_Sort;
                 U8 polyType = line->Type;
@@ -1875,7 +1883,7 @@ S32 EntityCreation(T_BODY_HEADER *body) {
         for (int i = 0; i < body->NbSpheres; ++i) {
             // @@Loop_Spheres:
             // Nb_Sort < MAX_NB_POLYS: see InsertTriangle's own matching guard/comment.
-            if (Nb_Sort < MAX_NB_POLYS) {
+            if (Nb_Sort < MAX_NB_POLYS && ObjShown(sphere->P1)) {
                 S16 zFar = Obj_ListRotatedPoints[sphere->P1].Z;
                 // | ZFar | Poly Number |
                 Off_Sort[0] = (zFar << 16) | Nb_Sort;
@@ -2129,6 +2137,17 @@ S32 ObjectDisplay(T_OBJ_3D *obj) {
          ScreenXMax < ClipXMin || ScreenYMax < ClipYMin) &&
         !SomeBehind(lBody->NbPoints)) {
         return 0;
+    }
+
+    // (ObjOnlyGroups: which of the body's points are of the groups to draw -- a group's points follow the group's before it)
+    if (ObjOnlyGroups) {
+        const T_OBJ_GROUPE *groupe = (const T_OBJ_GROUPE *)((U8 *)lBody + lBody->OffGroupes);
+        U32 at = 0;
+        for (S32 g = 0; g < lBody->NbGroupes; g++) {
+            const U8 shown = g < 32 && ((ObjOnlyGroups >> g) & 1);
+            for (U32 k = 0; k < groupe[g].NbPts && at < MAX_NB_POINTS; k++) ObjPointShown[at++] = shown;
+        }
+        while (at < MAX_NB_POINTS && at < (U32)lBody->NbPoints) ObjPointShown[at++] = 0;
     }
 
     return EntityCreation(lBody);

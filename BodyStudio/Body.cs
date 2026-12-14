@@ -35,6 +35,10 @@ public sealed class Body
     public byte[]? TexturePage;
     // a body that is not animated (LBA2 fixed objects: OBJFIX.HQR); kept as such when written
     public bool Static;
+    // (LBA2: its polygons drawn in the order they are stored, not sorted by the engine -- MASK_OBJECT_NO_SORT, AFF_OBJ.CPP: a body
+    // seen from one side only, whose layers the engine's sort, each polygon by its furthest point, would draw in the wrong order.
+    // Its polygons must all be triangles, or all quads, plain: Write stores each kind as a block)
+    public bool NoSort;
     public byte[] Header = [];
     public List<Vector3> Vertices = [];
     public List<Bone> Bones = [];
@@ -113,7 +117,7 @@ public sealed class Body
         }
         else
         {
-            Range(b,0,96); m.Static=(I(b,0)&256)==0; if (m.Static&&!allowStatic) throw new InvalidDataException("Choose an animated body template.");
+            Range(b,0,96); m.Static=(I(b,0)&256)==0;m.NoSort=(I(b,0)&512)!=0; if (m.Static&&!allowStatic) throw new InvalidDataException("Choose an animated body template.");
             m.Header=b[..96]; groupCount=I(b,32);groupOffset=I(b,36);count=I(b,40);p=I(b,44);
             // (up to RacingLimit points: LBA Racing Adventure's own engine's -- its bodies over the classic 550 read with that limit, LimitOverride)
             if(count<1||count>RacingLimit||groupCount<1||groupCount>30)throw new InvalidDataException("Body exceeds engine limits.");
@@ -304,7 +308,7 @@ public sealed class Body
             int lines=(int)s.Position;foreach(var l in Lines){w.Write((ushort)0);w.Write((ushort)l.Colour);w.Write((ushort)l.A);w.Write((ushort)l.B);}
             int spheres=(int)s.Position;foreach(var sp in Spheres){w.Write((ushort)0);w.Write((ushort)sp.Colour);w.Write((ushort)sp.Point);w.Write((ushort)sp.Radius);}
             int end=(int)s.Position;foreach(uint t in Textures)w.Write(t);
-            s.Position=0;w.Write(Static?BitConverter.ToInt32(Header,0):256|(BitConverter.ToInt32(Header,0)&255));w.Write((short)96);w.Write((short)0);
+            s.Position=0;w.Write((Static?BitConverter.ToInt32(Header,0):256|(BitConverter.ToInt32(Header,0)&255))|(NoSort?512:0));w.Write((short)96);w.Write((short)0);
             for(int axis=0;axis<3;axis++){w.Write((int)Math.Floor(world.Min(v=>Component(v,axis))));w.Write((int)Math.Ceiling(world.Max(v=>Component(v,axis))));}
             foreach(int v in new[]{Bones.Count,groups,Vertices.Count,points,Vertices.Count,normals,0,polys,Faces.Count,polys,Lines.Count,lines,Spheres.Count,spheres,Textures.Length,end})w.Write(v);
         }

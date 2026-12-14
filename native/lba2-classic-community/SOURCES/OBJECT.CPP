@@ -5318,6 +5318,8 @@ S32 AffOneObject(T_SORT *pt) {
             GpuRenderer_Begin3DPass();
         }
         aff = ObjectDisplay(&ptrobj->Obj);
+        // (Twinsen's arms again over the duvet he reaches over -- RACEMOD.CPP pull=)
+        if (aff) RaceMod_DrawOver(numobj);
         if (GpuRenderer_IsActive() AND(CubeMode == CUBE_EXTERIEUR OR(GpuScene AND CubeMode == CUBE_INTERIEUR))) {
             GpuRenderer_End3DPass();
         }

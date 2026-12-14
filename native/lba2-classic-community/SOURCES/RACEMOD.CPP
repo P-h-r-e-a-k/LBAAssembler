@@ -2334,6 +2334,36 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 // rectangle (scene units) and his animation is one of those -- in bed under it, lying, sitting up, getting in or out: its box and his
 // can't tell the drawing which is in front (RaceMod_DrawnAfter). Not while a fold= of the same prop has it thrown all the way back: it lies
 // beside him then, its box where it lies, and is sorted as any prop.
+// pull=<scene> <entity> <game var> <ms> <axis> <groups> (2026-12-14): a prop drawn back and drawn up by hand -- Twinsen's duvet (the
+// user, 2026-12-14: "we also need to make sure that the duvet is visibly pulled into position and doesn't just magically fold and
+// unfold"). Where it is on its way is its phase: 0 as it lies while the game variable is 0, as many as it has stages while it isn't.
+//   pull_stage=<entity> <body> <arms over> <turn 1> <turn 2> <turn 3> <turn 1> <turn 2> <turn 3>: a stage of the way, in their order
+// -- stage k is the phase from k to k + 1: the prop wears that generic body of its entity's, and its bones 1 to 3 are turned (about
+// <axis>, 4,096 a turn) from the first three numbers at the stage's start to the last three at its end. Whatever the shape does
+// from stage to stage is the bodies' own.
+//   pull_anim=<entity> <animation> <phase> ...: while Twinsen plays that animation of his, the prop's phase is his keyframes' --
+// a number a keyframe, in hundredths, between two keyframes as far between as he is: his hands, which the animation has on the
+// prop's edge, move it; and the variable follows it (0 at phase 0, 1 at the last stage's end). Playing none of them, the phase goes
+// to where the variable has it, all the way in <ms>, and is there at once as the scene opens.
+//   <arms over> and <groups>: in a stage with it, while his animation moves the prop and cover= draws it after him, the groups of
+// his body in the mask <groups> -- his arms -- are drawn again after the prop (RaceMod_DrawOver): he reaches over it, his legs
+// under it.
+#define RACE_MAX_PULLS 4
+#define RACE_MAX_PULL_STAGES 32
+#define RACE_PULL_BONES 3
+#define RACE_MAX_PULL_ANIMS 4
+#define RACE_MAX_PULL_KEYS 48
+typedef struct { int Scene, Entity, Var, Ms, Axis, Groups, Set; double P; S32 At; } T_RACE_PULL;
+typedef struct { int Entity, Body, Over; S16 From[RACE_PULL_BONES], To[RACE_PULL_BONES]; } T_RACE_PULL_STAGE;
+typedef struct { int Entity, Anim, Nb; S16 Phase[RACE_MAX_PULL_KEYS]; } T_RACE_PULL_ANIM;
+static T_RACE_PULL s_pulls[RACE_MAX_PULLS];
+static T_RACE_PULL_STAGE s_pullStages[RACE_MAX_PULL_STAGES];
+static T_RACE_PULL_ANIM s_pullAnims[RACE_MAX_PULL_ANIMS];
+static int s_nbPulls = 0, s_nbPullStages = 0, s_nbPullAnims = 0;
+// (this frame: his body's groups drawn again after cover='s prop, 0 none; the scene's bed's cover -- cover='s prop whether or not he
+// is in the bed, -1 none -- and the bed's west and north sides: who stands past them is behind it, RaceMod_DrawnAfter)
+static U32 s_armsOver = 0;
+static S32 s_bedActor = -1, s_bedWest = 0, s_bedNorth = 0;
 #define RACE_MAX_FOLDS 4
 #define RACE_MAX_COVERS 4
 #define RACE_MAX_COVER_ANIMS 8
@@ -6859,6 +6889,32 @@ static void Load(const char *path, int carOnly = 0) {
                 int anim, n;
                 for (const char *q = v + used; c.NbAnims < RACE_MAX_COVER_ANIMS && sscanf(q, "%d%n", &anim, &n) == 1; q += n) c.Anims[c.NbAnims++] = anim;
                 if (c.NbAnims > 0) s_covers[s_nbCovers++] = c;
+            }
+        }
+        else if (!strcmp(key, "pull")) {
+            T_RACE_PULL p;
+            memset(&p, 0, sizeof p);
+            if (!setRead && s_nbPulls < RACE_MAX_PULLS && sscanf(v, "%d %d %d %d %d %d", &p.Scene, &p.Entity, &p.Var, &p.Ms, &p.Axis, &p.Groups) == 6
+                && p.Axis >= 0 && p.Axis <= 2)
+                s_pulls[s_nbPulls++] = p;
+        }
+        else if (!strcmp(key, "pull_stage")) {
+            int entity, body, over, a[2 * RACE_PULL_BONES];
+            if (!setRead && s_nbPullStages < RACE_MAX_PULL_STAGES
+                && sscanf(v, "%d %d %d %d %d %d %d %d %d", &entity, &body, &over, &a[0], &a[1], &a[2], &a[3], &a[4], &a[5]) == 9 && body >= 0 && body < 255) {
+                T_RACE_PULL_STAGE *st = &s_pullStages[s_nbPullStages++];
+                st->Entity = entity; st->Body = body; st->Over = over;
+                for (int b = 0; b < RACE_PULL_BONES; b++) { st->From[b] = (S16)a[b]; st->To[b] = (S16)a[RACE_PULL_BONES + b]; }
+            }
+        }
+        else if (!strcmp(key, "pull_anim")) {
+            T_RACE_PULL_ANIM a;
+            int used = 0;
+            memset(&a, 0, sizeof a);
+            if (!setRead && s_nbPullAnims < RACE_MAX_PULL_ANIMS && sscanf(v, "%d %d%n", &a.Entity, &a.Anim, &used) == 2) {
+                int phase, n;
+                for (const char *q = v + used; a.Nb < RACE_MAX_PULL_KEYS && sscanf(q, "%d%n", &phase, &n) == 1; q += n) a.Phase[a.Nb++] = (S16)phase;
+                if (a.Nb > 0) s_pullAnims[s_nbPullAnims++] = a;
             }
         }
         else if (!strcmp(key, "lens_cube")) { if (!setRead && sscanf(v, "%d %d %d", &s_lensCubeScene, &s_lensCubeVar, &s_lensCubeValue) != 3) s_lensCubeScene = -1; }
@@ -28563,12 +28619,52 @@ static int FerryHolding(void) {
 S32 RaceMod_DrawnAfter(S32 a, S32 b) {
     // (a cover='s prop over Twinsen in bed: CoverFrame)
     if (b == NUM_PERSO && a > 0 && a == s_coverActor && RaceMod_Active()) return 1;
+    // (the bed's cover after who stands behind the bed, north or west of it: it is a flat prop walked over, drawn before everyone
+    // -- SORT.CPP SortFloorFirst -- and Zoe, standing by the bed's west side to wake him, was drawn over its west corner: "her feet
+    // on the duvet", 2026-12-14)
+    if (a > 0 && a == s_bedActor && s_foldScene == (S32)NumCube && b >= 0 && b < NbObjets && b != a && RaceMod_Active()
+        && (ListObjet[b].Obj.X < s_bedWest || ListObjet[b].Obj.Z < s_bedNorth)) return 1;
     return a == NUM_PERSO && b > 0 && s_deckBelowScene == (S32)NumCube && RaceMod_Active() && (b == s_deckBelow[0] || b == s_deckBelow[1]);
 }
+// (and a sprite actor -- a door -- in the wall behind the bed, north or west of it: the bed's cover, and Twinsen in bed under it, after
+// it. The cover is before every sprite as a floor prop is, after Twinsen in bed, and he after the door by their boxes: a ring, which
+// left the door last, and the bricks in front of the door -- its frame's jamb -- pasted back over the two as a door has them (the
+// user, 2026-12-14: "the door frame appears to be drawing over the top of Twinsen and the duvet" -- seen once the duvet's head end,
+// turned up by his hands, and he sitting up behind it reached the jamb's place on the screen). SORT.CPP TreeInsert)
+S32 RaceMod_DrawnAfterSprite(S32 a, S32 sprite) {
+    if (a < 0 || s_bedActor <= 0 || s_foldScene != (S32)NumCube || sprite < 0 || sprite >= NbObjets || !RaceMod_Active()) return 0;
+    if (a != s_bedActor && !(a == NUM_PERSO && s_coverActor > 0)) return 0;
+    return ListObjet[sprite].Obj.X < s_bedWest || ListObjet[sprite].Obj.Z < s_bedNorth;
+}
 
-// The scene's actor of that entity and generic body (fold=, cover=): -1 none. (Wearing a fold='s thrown body it is still that fold's prop)
+// (Twinsen's groups drawn again after cover='s prop, just drawn: OBJECT.CPP AffOneObject. The prop's box on the screen takes his in)
+void RaceMod_DrawOver(S32 numobj) {
+    if (!s_armsOver || numobj <= 0 || numobj != s_coverActor || !RaceMod_Active()) return;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    if ((hero->Flags & INVISIBLE) || hero->GenBody == NO_BODY || !(hero->WorkFlags & WAS_DRAWN)) return;
+    const S32 x0 = ScreenXMin, y0 = ScreenYMin, x1 = ScreenXMax, y1 = ScreenYMax;
+    ObjOnlyGroups = s_armsOver;
+    const S32 drawn = ObjectDisplay(&hero->Obj);
+    ObjOnlyGroups = 0;
+    if (drawn) {
+        if (x0 < ScreenXMin) ScreenXMin = x0;
+        if (y0 < ScreenYMin) ScreenYMin = y0;
+        if (x1 > ScreenXMax) ScreenXMax = x1;
+        if (y1 > ScreenYMax) ScreenYMax = y1;
+    } else { ScreenXMin = x0; ScreenYMin = y0; ScreenXMax = x1; ScreenYMax = y1; }
+}
+
+// The scene's actor of that entity and generic body (fold=, cover=): -1 none. (Wearing a fold='s thrown body it is still that fold's
+// prop; a pull='s prop wears a body a stage)
 static S32 PropActorOf(int entity, int body) {
     int thrown = 0;
+    for (int k = 0; k < s_nbPullStages && thrown >= 0; k++)
+        if (s_pullStages[k].Entity == entity) thrown = -1;
+    if (thrown < 0) {
+        for (S32 i = 1; i < NbObjets; i++)
+            if (ListObjet[i].IndexFile3D == entity && ListObjet[i].GenBody != NO_BODY && !(ListObjet[i].WorkFlags & OBJ_DEAD)) return i;
+        return -1;
+    }
     for (int k = 0; k < s_nbFolds && !thrown; k++)
         if (s_folds[k].Entity == entity && s_folds[k].Body == body) thrown = s_folds[k].Body2;
     for (S32 i = 1; i < NbObjets; i++)
@@ -28584,6 +28680,7 @@ static void CoverFrame(S32 now) {
         s_foldScene = (S32)NumCube;
         s_foldSceneAt = now;
         for (int k = 0; k < s_nbFolds; k++) s_folds[k].Set = 0;
+        for (int k = 0; k < s_nbPulls; k++) s_pulls[k].Set = 0;
     }
     for (int k = 0; k < s_nbFolds; k++) {
         T_RACE_FOLD *f = &s_folds[k];
@@ -28614,6 +28711,70 @@ static void CoverFrame(S32 now) {
         g->Gamma = f->Axis == 2 ? turn : 0;
     }
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    // pull=: the prop's phase -- his animation's, or the variable's -- its stage's body and its bones' turns
+    s_armsOver = 0;
+    for (int k = 0; k < s_nbPulls; k++) {
+        T_RACE_PULL *p = &s_pulls[k];
+        if (p->Scene != (S32)NumCube || p->Var < 0 || p->Var >= MAX_VARS_GAME) continue;
+        const T_RACE_PULL_STAGE *stages[RACE_MAX_PULL_STAGES];
+        int n = 0;
+        for (int i = 0; i < s_nbPullStages; i++)
+            if (s_pullStages[i].Entity == p->Entity) stages[n++] = &s_pullStages[i];
+        const S32 actor = n > 0 ? PropActorOf(p->Entity, -1) : -1;
+        if (actor < 0) { p->Set = 0; continue; }
+        double phase = -1;
+        for (int i = 0; i < s_nbPullAnims && phase < 0; i++) {
+            const T_RACE_PULL_ANIM *a = &s_pullAnims[i];
+            if (a->Entity != p->Entity || (int)hero->GenAnim != a->Anim) continue;
+            // (between his last keyframe and his next; coming into the animation from another, its first keyframe's)
+            int next = hero->Obj.NextFrame, last = hero->Obj.LastFrame;
+            if (next < 0) next = 0;
+            if (next >= a->Nb) next = a->Nb - 1;
+            if (last < 0 || last >= a->Nb) last = next;
+            double part = hero->Obj.Interpolator / 65536.0;
+            if (part > 1) part = 1;
+            phase = (a->Phase[last] + (a->Phase[next] - a->Phase[last]) * part) / 100.0;
+            if (phase < 0) phase = 0;
+            if (phase > n) phase = n;
+        }
+        const double want = ListVarGame[p->Var] != 0 ? n : 0;
+        if (phase >= 0) {
+            if (p->Set <= 1) Log_Info("[racemod] pull (scene %d, actor %d): moved by his animation %d", (int)NumCube, (int)actor, (int)hero->GenAnim);
+            p->P = phase; p->Set = 2; p->At = now;
+            if (phase <= 0) ListVarGame[p->Var] = 0;
+            else if (phase >= n) ListVarGame[p->Var] = 1;
+        } else if (!p->Set || now - s_foldSceneAt < RACE_FOLD_SNAP_MS) { p->P = want; p->Set = 1; p->At = now; }
+        else {
+            const double step = p->Ms > 0 ? n * (now - p->At) / (double)p->Ms : n;
+            p->At = now; p->Set = 1;
+            if (p->P < want) p->P = p->P + step > want ? want : p->P + step;
+            else if (p->P > want) p->P = p->P - step < want ? want : p->P - step;
+        }
+        int stage = (int)p->P;
+        if (stage >= n) stage = n - 1;
+        if (stage < 0) stage = 0;
+        double part = p->P - stage;
+        if (part < 0) part = 0;
+        if (part > 1) part = 1;
+        const T_RACE_PULL_STAGE *st = stages[stage];
+        if ((int)ListObjet[actor].GenBody != st->Body) InitBody((U8)st->Body, (U8)actor);
+        for (int b = 0; b < RACE_PULL_BONES; b++) {
+            const S16 turn = (S16)lround(st->From[b] + (st->To[b] - st->From[b]) * part);
+            T_GROUP_INFO *g = &ListObjet[actor].Obj.CurrentFrame[b];
+            g->Type = 0;
+            g->Alpha = p->Axis == 0 ? turn : 0;
+            g->Beta = p->Axis == 1 ? turn : 0;
+            g->Gamma = p->Axis == 2 ? turn : 0;
+        }
+        if (phase >= 0 && st->Over) s_armsOver = (U32)p->Groups;
+    }
+    // (the scene's bed's cover, and the bed's west and north sides)
+    s_bedActor = -1;
+    for (int k = 0; k < s_nbCovers && s_bedActor < 0; k++)
+        if (s_covers[k].Scene == (S32)NumCube) {
+            s_bedActor = PropActorOf(s_covers[k].Entity, s_covers[k].Body);
+            s_bedWest = s_covers[k].X0; s_bedNorth = s_covers[k].Z0;
+        }
     for (int k = 0; k < s_nbCovers && s_coverActor < 0; k++) {
         const T_RACE_COVER *c = &s_covers[k];
         if (c->Scene != (S32)NumCube || hero->Obj.X < c->X0 || hero->Obj.X > c->X1 || hero->Obj.Z < c->Z0 || hero->Obj.Z > c->Z1) continue;

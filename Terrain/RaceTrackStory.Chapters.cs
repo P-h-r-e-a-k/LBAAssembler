@@ -2619,7 +2619,7 @@ anim({Asleep});
 stop();
 
 label(171);
-anim({SitUp});
+anim({Citadel.HouseDuvet.BedSitUp});
 wait_anim();
 anim({GetUp});
 wait_anim();
@@ -2652,7 +2652,6 @@ void comportement_70()
         message({p.Say(ChapterLine.ZoeMorning)});
         message_obj(0, {p.Say(ChapterLine.TwinsenComing)});
         set_track(label_182);
-        set_var_game({Citadel.HouseDuvet.DuvetVar}, 1);
         set_track_obj(0, label_171);
         set_comportement(comportement_71);
     }}

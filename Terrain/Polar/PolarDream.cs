@@ -276,7 +276,7 @@ anim({Asleep});
 stop();
 
 label(151);
-anim({SitUp});
+anim({Citadel.HouseDuvet.BedSitUp});
 wait_anim();
 anim({GetUp});
 wait_anim();
@@ -325,7 +325,6 @@ stop();
     {{
         set_var_game({DreamVar}, 3);
         shadow_obj(0, 1);
-        set_var_game({Citadel.HouseDuvet.DuvetVar}, 1);
         set_track_obj(0, label_151);
     }}
     if (3 == var_game({DreamVar}) && 2 == l_track_obj(0))
@@ -373,7 +372,7 @@ stop();
             store.SaveMany(new List<SceneChange> { new(WakeScene, SceneSerializer.Parse(SceneGame.Lba2, built.Record!), null) }, allowErrors: true);
             DreamVoiceFaces.WriteMap(gameDirectory, new[] { (WakeScene, ffVoice, faces.FunFrock), (WakeScene, seVoice, faces.Sendell) });
             return (true, $"{faces.Log}; FunFrock's voice actor {ffVoice}, Sendell's {seVoice}; scene {WakeScene}: won, Twinsen wakes up asleep in his bed (track point {bed}, animation {Asleep}), Zoe beside it wakes him (text {wake}), " +
-                          $"steps back (point {aside}), he sits up and gets out of bed ({SitUp}, {GetUp}; point {up}), she comes round to him (points {kiss}-{kiss + 2}) and kisses him " +
+                          $"steps back (point {aside}), he sits up and gets out of bed ({Citadel.HouseDuvet.BedSitUp}, {GetUp}; point {up}), she comes round to him (points {kiss}-{kiss + 2}) and kisses him " +
                           $"(her animation {ZoeKiss}) before her own opening line");
         }
         catch (Exception e) when (e is InvalidOperationException or ScriptCompileException or InvalidDataException or ArgumentException or IOException)
