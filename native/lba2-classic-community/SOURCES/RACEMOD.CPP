@@ -1040,7 +1040,11 @@ static struct { int Scene, X, Y, Z, Half, Pad, To, ToX, ToY, ToZ; char File[16];
 // z) drawn at its height plus dy -- a lift's grate, an island's own decor, going down and up with the scene's (invisible) plate that carries
 // Twinsen (the harbour quay's lift into the sewers: the user, 2026-11-17, "The elevator at the quay should look like this, with the flooring
 // flush to the edge" -- the game's own grate in its stone border)
-#define RACE_MAX_FOLLOW 4
+// (16: the quay's two -- one in each weather's file -- and the Island of the Francos' lifts down to their tunnels, a line for each of
+// their three scenes: the user, 2026-12-14, "I've noticed a few elevator platforms that are like the wrong ones we originally had
+// modelled on Citadel Island by the quay, they need replacing with proper elevators built in the same way". At 4 the quay's two and
+// the Francos' first two were read and their third dropped)
+#define RACE_MAX_FOLLOW 16
 static struct { int Scene, Generic, Body, Dy; char File[16]; } s_follow[RACE_MAX_FOLLOW];
 static int s_nbFollow = 0;
 #define RACE_LIFT_PRESS_MS 1500            // the sewer lift's: Twinsen's animation 11 at most this long
@@ -26906,8 +26910,12 @@ static void LiftDecors(T_DECORS *list, S32 count) {
 // are each entity's own, and another actor of the harbour's with a body 20 of its own entity, earlier in the list, held the quay's grate
 // down after the thief's ride though the plate was back up -- the user, 2026-11-17, "The elevator at the quay needs to come up again
 // after the thief takes it down")
+// (logged once a scene for each decor's actor: with one decor alone it was logged as the actor changed; two in one scene -- the
+// Francos' refinery's two lifts -- would change it twice a frame, and log as often)
 static void FollowDecors(T_DECORS *list, S32 count) {
-    static int s_followWas = -2, s_followCube = -1;
+    static int s_followCube = -1;
+    static U32 s_followLogged[RACE_MAX_FOLLOW][(MAX_OBJETS + 31) / 32];
+    if (s_followCube != (int)NumCube) { memset(s_followLogged, 0, sizeof(s_followLogged)); s_followCube = (int)NumCube; }
     for (int f = 0; f < s_nbFollow; f++) {
         if (s_follow[f].Scene != (S32)NumCube || CubeMode != CUBE_EXTERIEUR || (s_follow[f].File[0] && strcmp(s_follow[f].File, "*") && strcasecmp(s_follow[f].File, IslandName))) continue;
         for (S32 k = 0; k < count; k++) {
@@ -26917,10 +26925,10 @@ static void FollowDecors(T_DECORS *list, S32 count) {
             for (int i = 1; i < (int)NbObjets && which < 0; i++)
                 if ((int)ListObjet[i].GenBody == s_follow[f].Generic && abs(d->Xworld - ListObjet[i].Obj.X) <= 900 && abs(d->Zworld - ListObjet[i].Obj.Z) <= 900) which = i;
             if (which < 0) continue;
-            if (which != s_followWas || s_followCube != (int)NumCube) {
+            if (!(s_followLogged[f][which / 32] & (1u << (which % 32)))) {
                 Log_Info("[racemod] follow_decor: scene %d, the decor body %d at (%d,%d) goes with actor %d (body %d), at %d", (int)NumCube, s_follow[f].Body,
                          (int)d->Xworld, (int)d->Zworld, which, s_follow[f].Generic, (int)ListObjet[which].Obj.Y);
-                s_followWas = which; s_followCube = (int)NumCube;
+                s_followLogged[f][which / 32] |= 1u << (which % 32);
             }
             const S32 y = ListObjet[which].Obj.Y + s_follow[f].Dy;
             d->YMin += y - d->Yworld; d->YMax += y - d->Yworld;
