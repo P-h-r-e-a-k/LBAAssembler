@@ -21,7 +21,10 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //     (FarmRoom.Ants.cs);
 //   - the manure lift, a paternoster after the Wannies' mine's (scene 122), up through all three in the north-west corner (LiftArea:
 //     FarmRoom.Lift.cs): loaded at the ant floor, emptied at the grow floor;
-//   - the stairs, doorways in the north walls: the grow floor's down to the owls' (StairsACellX), the owls' down to the ants' (StairsBCellX).
+//   - the stairs, doorways in the north walls: the grow floor's down to the owls' (StairsACellX), the owls' down to the ants' (StairsBCellX);
+//   - the barley field (Level.Field, scene FieldScene), a fourth cavern beside the grow floor: through the gate at the east end of the
+//     grow floor's main aisle (a gap in its rim), in by a doorway in the field's west wall (FarmRoom.Field.cs) -- its rows of barley under
+//     the lamps, and the ten clockwork hens let loose in it (the user, 2026-12-14; the engine's RACEHENS.CPP runs the round).
 // The Wannies' mine (scene 118) is only their container -- its header's light and music, its grid's format, its library's rock for the
 // caverns' walls -- each floor's grid emptied and laid anew (one library for the three, the mine's and the farm's painted blocks):
 //   - the floor (its main level layer FloorLayer, its top FloorY): cells x RoomX0-RoomX1, z RoomZ0-RoomZ1, each cell its floor's Cell --
@@ -32,12 +35,12 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //   - the openings: gaps of two cells in the north wall, a doorway in each (a prop), its zone to where it leads.
 internal static partial class FarmRoom
 {
-    public enum Level { Grow, Owls, Ants }
-    public static readonly Level[] Levels = { Level.Grow, Level.Owls, Level.Ants };
+    public enum Level { Grow, Owls, Ants, Field }
+    public static readonly Level[] Levels = { Level.Grow, Level.Owls, Level.Ants, Level.Field };
     // (Scene: the grow floor's, the tunnels' gate leads there)
-    public const int Scene = 399, OwlScene = 388, AntScene = 389, Source = 118;
-    public static int SceneOf(Level l) => l switch { Level.Grow => Scene, Level.Owls => OwlScene, _ => AntScene };
-    public static string NameOf(Level l) => l switch { Level.Grow => "grow floor", Level.Owls => "owl floor", _ => "ant floor" };
+    public const int Scene = 399, OwlScene = 388, AntScene = 389, FieldScene = 387, Source = 118;
+    public static int SceneOf(Level l) => l switch { Level.Grow => Scene, Level.Owls => OwlScene, Level.Field => FieldScene, _ => AntScene };
+    public static string NameOf(Level l) => l switch { Level.Grow => "grow floor", Level.Owls => "owl floor", Level.Field => "barley field", _ => "ant floor" };
 
     private const int Size = 64, Height = 25;
     public const int FloorLayer = 2;
@@ -89,9 +92,10 @@ internal static partial class FarmRoom
                 yield return (Opening.StairsUp, StairsACellX, Level.Grow);
                 yield return (Opening.StairsDown, StairsBCellX, Level.Ants);
                 break;
-            default:
+            case Level.Ants:
                 yield return (Opening.StairsUp, StairsBCellX, Level.Owls);
                 break;
+            // (the field: none in its north wall -- its doorway is in its west wall, FarmRoom.Field.cs)
         }
     }
     // the cells in front of an opening (two deep), kept level and clear for walking in and out
@@ -105,6 +109,7 @@ internal static partial class FarmRoom
         Ant,        // a dairy ant (FarmAnimals.Ant's entity), Generic its body
         Owl,        // a mechanical owl (FarmAnimals.InstallOwl's entity), Generic its body
         Stop,       // a box with nothing drawn (FarmProps.Stops.cs), placed invisible: it stops him where a body's own box can't
+        Hen,        // a clockwork hen (FarmAnimals.InstallHen's entity), Generic its look: the barley field's, moved by the engine
     }
     // A thing placed: what, where its origin stands (y: FloorY on the floor's main level), facing (0 south, 1024 east, 2048 north, 3072
     // west), its animation, its life and track scripts (null: still -- "{actor:Tag}" in them is the actor placed with that Tag, "{point:n}"
@@ -118,6 +123,7 @@ internal static partial class FarmRoom
         public required int PropEntity { get; init; }
         public required int AntEntity { get; init; }
         public required int OwlEntity { get; init; }
+        public int HenEntity { get; init; } = -1;
         public required Func<int, int, int, int> Point { get; init; }
         public int Floor => FloorY;
         // the top of a cell's ground (its rise counted)
@@ -143,6 +149,11 @@ internal static partial class FarmRoom
         var (antEntity, antLog) = FarmAnimals.InstallAnt(gameDirectory);
         var (owlEntity, owlLog) = FarmAnimals.InstallOwl(gameDirectory);
         log.Add(antLog); log.Add(owlLog);
+        // (the clockwork hens, loose in the barley field: their entity, their peck, the parts they burst into -- FarmAnimals.Hen*.cs)
+        var (henEntity, henLog) = FarmAnimals.InstallHen(gameDirectory);
+        log.Add(henLog);
+        if (henEntity >= 0) log.Add(FarmAnimals.InstallHenPeck(gameDirectory, henEntity));
+        log.Add(FarmAnimals.InstallHenParts(gameDirectory));
         // (the gardener's pour over the salad bed without the game's step aside: FarmRoom.Idle.cs)
         log.Add(InstallGardenerIdle(gameDirectory));
 
@@ -159,7 +170,7 @@ internal static partial class FarmRoom
         // the floors' painted ones to): the mine's blocks its walls use, copied as they are wanted, and its painted blocks; the bricks after
         // the game's, a painting the floors share made once
         var firstLibrary = header.Brk - header.Bll;
-        if (firstLibrary + Levels.Length > 256) { log.Add("The farm left out: LBA_BKG.HQR has no room for three more block libraries"); return log; }
+        if (firstLibrary + Levels.Length > 256) { log.Add($"The farm left out: LBA_BKG.HQR has no room for {Levels.Length} more block libraries"); return log; }
         var mineLibrary = bkg.Read(header.Bll + raw[0]);
         foreach (var _ in Levels) { bkg.InsertAt(header.Brk, mineLibrary); header.Brk += 1; }
         byte[]? Brick(int b) => b >= 0 && b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? bkg.Read(header.Brk + b) : null;
@@ -218,13 +229,13 @@ internal static partial class FarmRoom
         }
 
         // ---- the scenes: the mine's header (its light, its music) each; the people's lines into the Francos' text file once
-        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines, log, "The farm's people's");
+        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines.Concat(HenLines).ToArray(), log, "The farm's people's");
         var records = new Dictionary<Level, byte[]>();
         foreach (var l in Levels)
         {
             var record = BuildScene(l, store, new Context
             {
-                Level = l, PropEntity = propEntity, AntEntity = antEntity, OwlEntity = owlEntity,
+                Level = l, PropEntity = propEntity, AntEntity = antEntity, OwlEntity = owlEntity, HenEntity = henEntity,
                 Point = (_, _, _) => throw new InvalidOperationException("set per scene"),
             }, i => firstLine + i, log);
             if (record is null) return log;
@@ -266,6 +277,8 @@ internal static partial class FarmRoom
             { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, records[l].Length); scenes.SetStored(0, size); }
         }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
+        // (the field's round is the engine's: what is where, in the game folder's HENFIELD.TXT -- RACEHENS.CPP)
+        log.Add(WriteHenField(gameDirectory));
         log.Add($"The Francos' farm: scenes {string.Join(", ", Levels.Select(l => $"{SceneOf(l)} ({NameOf(l)}, grid {gridNumbers[l]})"))}, libraries {firstLibrary}-{firstLibrary + Levels.Length - 1} " +
                 $"(the Wannies' mine's {raw[0]}'s blocks its walls use and {paintedCount} painted, {bricks.Count} bricks painted), props entity {propEntity}, ants {antEntity}, owls {owlEntity}");
         return log;
@@ -334,7 +347,18 @@ internal static partial class FarmRoom
             if (gaps.Contains(x)) continue;
             Stack(x, RoomZ0 - 1, Column(EwX + Mod(x, EwRepeat), EwZ, FloorLayer - EwFloor));
         }
-        for (var z = RoomZ0; z <= RoomZ1 + 1; z++) Stack(RoomX0 - 1, z, Column(NsX, NsZ + Mod(z, NsRepeat), FloorLayer - NsFloor));
+        for (var z = RoomZ0; z <= RoomZ1 + 1; z++)
+        {
+            // (the field's doorway in its west wall: its two cells left open, their floor the concrete, solid over the lintel)
+            if (level == Level.Field && (z == FieldDoorCellZ || z == FieldDoorCellZ + 1))
+            {
+                var (key, paint) = Paint(new Cell(Ground.Concrete), 1, z & 1, 0, -1);
+                Put(RoomX0 - 1, FloorLayer, z, painted(key, paint), 0);
+                for (var y = FloorLayer + 9; y <= TopLayer; y++) Solid(RoomX0 - 1, y, z);
+                continue;
+            }
+            Stack(RoomX0 - 1, z, Column(NsX, NsZ + Mod(z, NsRepeat), FloorLayer - NsFloor));
+        }
         // the openings' cells: their floor the concrete (none in a stairway down's: its steps go down into the dark there), their sides the
         // rock; solid over their lintels
         foreach (var (what, cellX, _) in OpeningsOf(level))
@@ -356,7 +380,22 @@ internal static partial class FarmRoom
             rims++;
         }
         for (var x = RoomX0 - 1; x <= RoomX1; x++) RimColumn(x, RoomZ1 + 1, true, false);
-        for (var z = RoomZ0 - 1; z <= RoomZ1; z++) RimColumn(RoomX1 + 1, z, false, true);
+        for (var z = RoomZ0 - 1; z <= RoomZ1; z++)
+        {
+            // (the grow floor's gate to the barley field: a gap in the east rim at the main aisle's end, boards across it at the floor's
+            // level, a brick of the rim's rock under them)
+            if (level == Level.Grow && (z == GateCellZ || z == GateCellZ + 1))
+            {
+                var (key, paint) = Paint(new Cell(Ground.Planks, 0, Ground.Concrete), 0, z & 1, 0, 0);
+                Put(RoomX1 + 1, FloorLayer, z, painted(key, paint), 0);
+                for (var y = RimFoot; y < FloorLayer; y++) Put(RoomX1 + 1, y, z, painted($"rim{RimTop - y}01", Rim(RimTop - y, false, true)), 0);
+                // (and the boards on out of the gap, a cell into the dark: a way on, not a ledge)
+                Put(RoomX1 + 2, FloorLayer, z, painted(key, paint), 0);
+                rims++;
+                continue;
+            }
+            RimColumn(RoomX1 + 1, z, false, true);
+        }
         RimColumn(RoomX1 + 1, RoomZ1 + 1, true, true);
 
         var edits = new List<Lba1GridCell>();
@@ -385,6 +424,7 @@ internal static partial class FarmRoom
         {
             Level.Grow => (PlaceSounds.InstallHydroponics(store.Directory), 32, "the hydroponics' water and lamps"),
             Level.Owls => (PlaceSounds.InstallClockwork(store.Directory), 42, "the owls' clockwork"),
+            Level.Field => (PlaceSounds.InstallHydroponics(store.Directory), 24, "the lamps' hum and the water (the hydroponics')"),
             _ => (PlaceSounds.InstallParlour(store.Directory), 34, "the milking parlour's pulsators and pump"),
         };
         if (work >= 0 && model.Ambient.FirstOrDefault(a => a.Sample < 0) is { } workSlot)
@@ -396,14 +436,28 @@ internal static partial class FarmRoom
         model.Zones.Clear();
         model.TrackPoints.Clear();
         var texts = new Dictionary<int, (string Life, string Track)>();
-        var first = OpeningsOf(level).First();
-        var startX = first.What == Opening.TunnelDoor ? DoorX : StairsArrival(first.CellX).X;
+        var first = OpeningsOf(level).FirstOrDefault();
+        var startX = level == Level.Field ? WestFace + 2600 : first.What == Opening.TunnelDoor ? DoorX : StairsArrival(first.CellX).X;
         // (actor 1 the engine's penguin's slot: an invisible helper, never a prop -- reference_actor1_penguin_slot)
         texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(startX, FloorY, NorthFace + 1500))] = (Still, Stop);
         var hero = model.Hero;
-        (hero.X, hero.Y, hero.Z, hero.Beta) = (startX, FloorY, NorthFace + 700, 0);
+        (hero.X, hero.Y, hero.Z, hero.Beta) = level == Level.Field ? (WestFace + 700, FloorY, FieldDoorZ, 1024) : (startX, FloorY, NorthFace + 700, 0);
         hero.Life = new byte[] { 0 }; hero.Track = new byte[] { 0 };
         SceneOps.AddTrackPoint(model, new SceneTrackPoint(startX, FloorY, NorthFace + 1500));   // (point 0 unused: a goto to it never arrives)
+        // the field's gate and doorway: the grow floor's gate in its east rim to the field's doorway in its west wall, and back -- he
+        // walks out east and comes in walking east, out west and in walking west (no turn; his offset in the zone added to the corner)
+        if (level == Level.Grow)
+            model.Zones.Add(new SceneZoneModel
+            {
+                Type = 0, Num = FieldScene, X0 = EastEdge + 60, X1 = EastEdge + 511, Z0 = GateCellZ * 512, Z1 = (GateCellZ + 2) * 512 - 1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+                Info = new[] { WestFace + 300, FloorY - 100, FieldDoorCellZ * 512, 0, 0, 0, 0, 1 },
+            });
+        if (level == Level.Field)
+            model.Zones.Add(new SceneZoneModel
+            {
+                Type = 0, Num = Scene, X0 = WestFace - 512, X1 = WestFace - 60, Z0 = FieldDoorCellZ * 512, Z1 = (FieldDoorCellZ + 2) * 512 - 1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+                Info = new[] { EastEdge - 300 - 452, FloorY - 100, GateCellZ * 512, 0, 0, 0, 0, 1 },
+            });
 
         // the openings' zones: the tunnel door back into the tunnels; a stairway to the other floor's, Twinsen turned about (he walked in
         // north, he comes out of the other floor's doorway walking south: his offset in the zone turned half round, Info3 2)
@@ -433,16 +487,18 @@ internal static partial class FarmRoom
         // the floor's things
         var context = new Context
         {
-            Level = level, PropEntity = template.PropEntity, AntEntity = template.AntEntity, OwlEntity = template.OwlEntity,
+            Level = level, PropEntity = template.PropEntity, AntEntity = template.AntEntity, OwlEntity = template.OwlEntity, HenEntity = template.HenEntity,
             Point = (x, y, z) => SceneOps.AddTrackPoint(model, new SceneTrackPoint(x, y, z)),
         };
         var placed = new List<(int Actor, Placement P)>();
         var skipped = new List<string>();
-        var parts = new List<(string, IEnumerable<Placement>)> { ("doorways", DoorwayPlacements(context)), ("lift", LiftPlacements(context)) };
+        var parts = new List<(string, IEnumerable<Placement>)> { ("doorways", DoorwayPlacements(context)) };
+        if (level != Level.Field) parts.Add(("lift", LiftPlacements(context)));
         parts.Add(level switch
         {
-            Level.Grow => ("hydroponics", GrowPlacements(context)),
+            Level.Grow => ("hydroponics", GrowPlacements(context).Concat(FieldGatePlacements(context))),
             Level.Owls => ("owl house", OwlPlacements(context)),
+            Level.Field => ("barley, lamps and hens", FieldPlacements(context)),
             _ => ("ant byre", AntPlacements(context)),
         });
         foreach (var (part, things) in parts)
@@ -450,7 +506,7 @@ internal static partial class FarmRoom
             var n = 0;
             foreach (var p in things)
             {
-                var entity = p.Kind switch { Kind.Ant => template.AntEntity, Kind.Owl => template.OwlEntity, _ => template.PropEntity };
+                var entity = p.Kind switch { Kind.Ant => template.AntEntity, Kind.Owl => template.OwlEntity, Kind.Hen => template.HenEntity, _ => template.PropEntity };
                 if (entity < 0) { skipped.Add($"{part}: {p.Kind} {p.Generic}"); continue; }
                 var a = Citadel.CitadelProps.Actor(p.Generic, p.X, p.Y, p.Z, p.Beta);
                 a.Entity = entity; a.Anim = p.Anim; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
@@ -467,6 +523,8 @@ internal static partial class FarmRoom
                     a.Move = p.Track is null ? 0 : 3;
                 }
                 else if (p.Track is not null) a.Move = 3;
+                // (a hen: walked through, never in his way; hit by anything -- its life kept, the engine bursts it: RACEHENS.CPP)
+                if (p.Kind == Kind.Hen) { a.Armor = RaceTrackStory.WalkOverArmour; a.LifePoints = 50; a.Move = 0; }
                 var actor = SceneOps.AddActor(model, a);
                 placed.Add((actor, p));
                 n++;
@@ -481,6 +539,9 @@ internal static partial class FarmRoom
 
         // the people
         var people = AddPeople(level, model, texts, l => lineOf((int)l));
+        if (level == Level.Field) people += AddFieldGardener(model, texts, l => lineOf((int)l));
+        // (the field: what the engine's round needs to know, kept for HENFIELD.TXT)
+        if (level == Level.Field) NoteField(placed);
 
         // ---- the scripts
         texts[0] = (Still, Stop);

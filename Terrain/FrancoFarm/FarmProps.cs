@@ -16,7 +16,8 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //   - FarmProps.Parlour*.cs, .Ants*.cs  40-79, 200-219   the ant floor (the dairy ants themselves: FarmAnimals.Ant)
 //   - FarmProps.Crops*.cs, .Grow*.cs    80-119, 220-239  the grow floor: the hydroponics, the fertiliser plant
 //   - FarmProps.Eggs*.cs, .Owls*.cs     120-159, 240-254 the owl floor and its mechanical eggs (the owls themselves: FarmAnimals.Owl)
-//   - FarmProps.Dressing.cs             160-199          the farm's odds and ends: bales, carts, sacks, the pump and trough, the bell
+//   - FarmProps.Dressing.cs             160-166          the farm's odds and ends: bales, carts, sacks, the pump and trough, the bell
+//   - FarmProps.Field.cs                167-179          the barley field: its barley standing, pecked and bare, its gate, doorway, lamps, the hens' shed
 internal static partial class FarmProps
 {
     private const string What = "the Francos' underground farm";
@@ -27,7 +28,7 @@ internal static partial class FarmProps
     internal const int BodyMax = 1900;
 
     internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies =>
-        WallBodies.Concat(LiftBodies).Concat(ParlourBodies).Concat(CropBodies).Concat(EggBodies).Concat(DressingBodies).Concat(StopBodies);
+        WallBodies.Concat(LiftBodies).Concat(ParlourBodies).Concat(CropBodies).Concat(EggBodies).Concat(DressingBodies).Concat(StopBodies).Concat(FieldBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
@@ -35,5 +36,5 @@ internal static partial class FarmProps
     // The boxes they stand in, in the room's own axes (at beta 0: the engine never turns a box with its actor -- a body placed turned a
     // quarter needs a box of its own, or one square enough either way); null: the body's own extent
     public static short[]? Box(int generic) =>
-        StopBox(generic) ?? WallBox(generic) ?? LiftBox(generic) ?? ParlourBox(generic) ?? CropBox(generic) ?? EggBox(generic) ?? DressingBox(generic);
+        StopBox(generic) ?? FieldBox(generic) ?? WallBox(generic) ?? LiftBox(generic) ?? ParlourBox(generic) ?? CropBox(generic) ?? EggBox(generic) ?? DressingBox(generic);
 }

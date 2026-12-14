@@ -362,6 +362,7 @@
 #include "RACEMOD.H"
 #include "RACESKATE.H"
 #include "RACEDANCE.H"
+#include "RACEHENS.H"
 #include "RACEGAME.H"
 #include "CONTROL.H"
 #include <SYSTEM/HQRLOAD.H>
@@ -14133,6 +14134,7 @@ static void ForgetPowerUps(const char *why) {
 
 // SAVEGAME.CPP, once a saved game is loaded (its clock set).
 void RaceMod_GameLoaded(void) {
+    RaceHens_Loaded();   // (the barley field's round, loaded in the field: from its start)
     if (RaceMod_Active()) ForgetPowerUps("a saved game loaded");
     // (a tow the engine drew, tow='s entity: its car's place was the session's -- loaded while on it, the car is back in the sand, asked)
     if (s_towVar >= 0 && s_towVar < MAX_VARS_GAME && s_towEntity >= 0 && ListVarGame[s_towVar] == (S16)s_towHooked) {
@@ -27976,6 +27978,7 @@ void RaceMod_Frame(void) {
     VeloFrame(TimerRefHR);
     RaceSkate_People();   // (the skate park's Wannie skaters: RACESKATE.CPP)
     RaceDance_Frame();    // (the secret ballroom's dancing couples: RACEDANCE.CPP)
+    RaceHens_Frame();     // (the Francos' farm's barley field and its clockwork hens: RACEHENS.CPP)
     FruitFrame(TimerRefHR);
     FruitReels(TimerRefHR);
     HalFrame(TimerRefHR);
@@ -31017,6 +31020,7 @@ void RaceMod_Draw(void) {
     // (an achievement's toast, on foot or in the car, out of doors or in: the screen's bottom right corner)
     AchToast(TimerRefHR);
     RaceSkate_Draw();   // (the skate park's score and tricks: RACESKATE.CPP)
+    RaceHens_Draw();    // (the barley field's count of hens and its barley left: RACEHENS.CPP)
     BowlDraw();
     DartDraw();
     PokerDraw();

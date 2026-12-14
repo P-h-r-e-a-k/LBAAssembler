@@ -11,7 +11,12 @@ internal static partial class FarmRoom
     // (how near Twinsen is for Action to have a word)
     private const int TalkReach = 1300;
 
-    public enum FarmLine { Manager, Milker, Gardener, EggCollector, Fertiliser, Mechanic, Mucker }
+    // (the people's own, then the clockwork hens' quest's -- HenLines, FarmRoom.Field.Lines.cs, in this order)
+    public enum FarmLine
+    {
+        Manager, Milker, Gardener, EggCollector, Fertiliser, Mechanic, Mucker,
+        ManagerAsk, ManagerRemind, ManagerThanks, ManagerAfter, FieldGist, FieldGo, FieldLend, FieldSown, FieldAllTen, FieldTalkRound, FieldTalkAfter, GardenerHens,
+    }
 
     // English, French, German, Spanish, Italian, Portuguese
     internal static readonly string[][] Lines =
@@ -102,6 +107,50 @@ internal static partial class FarmRoom
         new(FarmLine.Mucker, Level.Ants, 131, 0, MuckerSpot.X, MuckerSpot.Z, MuckerSpot.Beta),
     };
 
+    // What one says on Action. The manager carries the clockwork hens' quest (the story's Q_HENS, game variable HensVar -- the user,
+    // 2026-12-14: "We should always create story line around the farm area"): nobody has asked (0), his welcome and then the hens,
+    // and it is 1; asked (1), where the field is; all ten down (2, the engine's: RACEHENS.CPP), his thanks and the Sup coin, and it is
+    // 3; after (3), a word on it. He asks whenever it is 0, the story on or not. The gardener has heard, while it is 1.
+    private static string WordsOf(FarmLine who, Func<FarmLine, int> say) => who switch
+    {
+        FarmLine.Manager => $@"            if (0 == var_game({HensVar}))
+            {{
+                message({say(FarmLine.Manager)});
+                message({say(FarmLine.ManagerAsk)});
+                set_var_game({HensVar}, 1);
+            }}
+            else
+            {{
+                if (1 == var_game({HensVar}))
+                {{
+                    message({say(FarmLine.ManagerRemind)});
+                }}
+                else
+                {{
+                    if (2 == var_game({HensVar}))
+                    {{
+                        message({say(FarmLine.ManagerThanks)});
+                        set_var_game({HensVar}, 3);
+                    }}
+                    else
+                    {{
+                        message({say(FarmLine.ManagerAfter)});
+                    }}
+                }}
+            }}
+",
+        FarmLine.Gardener => $@"            if (1 == var_game({HensVar}))
+            {{
+                message({say(FarmLine.GardenerHens)});
+            }}
+            else
+            {{
+                message({say(FarmLine.Gardener)});
+            }}
+",
+        _ => $"            message({say(who)});\n",
+    };
+
     // A floor's people into its scene: their actors (each its life a word for Twinsen on Action, `say` its line's text); how many
     private const int PeopleArmour = 51;
     private static int AddPeople(Level level, SceneModel model, Dictionary<int, (string Life, string Track)> texts, Func<FarmLine, int> say)
@@ -123,8 +172,7 @@ internal static partial class FarmRoom
     {{
         if ({TalkReach} > distance(0))
         {{
-            message({say(p.Who)});
-        }}
+{WordsOf(p.Who, say)}        }}
     }}
 }}
 ", Stop);

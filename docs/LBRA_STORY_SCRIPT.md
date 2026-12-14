@@ -1235,9 +1235,11 @@ added to Mr. Paul's prize, and the two pages' pictures.
    > barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
 
    Q_HENS = 1 (asked; he asks whenever Q_HENS is 0, in the story or not).
-10. **The barley field** (scene 387, through a door from the crops floor): ten clockwork hens peck along the rows. Each one hit bursts
+10. **The barley field** (scene 387, through the gate at the east end of the crops floor's main aisle): ten clockwork hens peck along the rows. Each one hit bursts
     into cogs, springs and plates. All ten down: Q_HENS = 2. The field eaten bare first: the gardener sows it again, the hens wound back
-    up, the round starts over.
+    up, the round starts over. Twinsen without the magic ball is lent the farm's old scaring ball by the field's gardener while the
+    round is on (game variable 360), taken back when he leaves; anything that hits a hen bursts it. The gardener gives the gist and
+    sets Q_HENS = 1 if Twinsen comes in unasked.
 11. **The manager again:**
     > **The manager:** "All ten! And look what was jammed in the last one's works: an old Sup coin. The night the tanker went, someone
     > wound them up and let them loose, and the whole village was out chasing hens till dawn. Nobody was watching the refinery."

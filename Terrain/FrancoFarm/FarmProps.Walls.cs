@@ -51,7 +51,9 @@ internal static partial class FarmProps
     // ---- the doorway: its gap is 1024 across (x -512..512) in the rock, the posts just outside it
     private const float DoorHalf = 512, PostW = 200, PostD = 240, PostTop = 2200, LintelTop = 2440, LeafW = 500, LeafTop = 1950;
 
-    private static Body BuildDoor(byte[] header)
+    private static Body BuildDoor(byte[] header) => DoorMesh(false).ToBody(header);
+    // (field: the barley field's, barley on its board for the farm's three signs -- FarmProps.Field.cs turns it to stand in a west wall)
+    private static CarMesh DoorMesh(bool field)
     {
         var m = new CarMesh("the farm's doorway", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the posts and the lintel, bevelled; knee braces from each post up to the lintel
@@ -75,18 +77,24 @@ internal static partial class FarmProps
         HotelKit.HardBox(m, new Vector3(0, boardY0 + 10, boardZ), new Vector3(1360, 26, 90), TimberDark);
         HotelKit.HardBox(m, new Vector3(0, boardY1 - 10, boardZ), new Vector3(1360, 26, 90), TimberDark);
         var face = boardZ + 36;
-        AntSign(m, new Vector2(-410, (boardY0 + boardY1) / 2), 1.0f, face);
-        EggSign(m, new Vector2(0, (boardY0 + boardY1) / 2), 1.0f, face);
-        LeafSign(m, new Vector2(410, (boardY0 + boardY1) / 2), 1.0f, face);
+        if (field)
+            foreach (var sx in new[] { -400f, 0f, 400f }) BarleySign(m, new Vector2(sx, (boardY0 + boardY1) / 2 + 10), 0.52f, face);
+        else
+        {
+            AntSign(m, new Vector2(-410, (boardY0 + boardY1) / 2), 1.0f, face);
+            EggSign(m, new Vector2(0, (boardY0 + boardY1) / 2), 1.0f, face);
+            LeafSign(m, new Vector2(410, (boardY0 + boardY1) / 2), 1.0f, face);
+        }
 
         // a lantern each side on an iron bracket
         foreach (var s in new[] { -1f, 1f })
             Lantern(m, new Vector3(s * (DoorHalf + PostW + 120), 1750, PostD + 40), s);
-        return m.ToBody(header);
+        return m;
     }
 
     // the doorway's leaves (a body of their own: the doorway's points are many), at the same spot as it
-    private static Body BuildDoorLeaves(byte[] header)
+    private static Body BuildDoorLeaves(byte[] header) => DoorLeavesMesh().ToBody(header);
+    private static CarMesh DoorLeavesMesh()
     {
         var m = new CarMesh("the farm's doorway's leaves", new[] { -1 }) { Limit = FarmProps.BodyMax };
         // the leaves, swung open flat against the rock either side: boards with grooves, two ledges and a brace, strap hinges, a ring
@@ -114,7 +122,7 @@ internal static partial class FarmProps
             HotelKit.Lathe(m, new Vector3(x1 - s * 90, 1050, z1 + 54), Z, X, Y, new[] { (70f, 0f), (70f, 14f), (54f, 18f), (54f, 0f) }, 8, _ => Iron);
         }
 
-        return m.ToBody(header);
+        return m;
     }
 
     // A lantern hung from a bracket out from a post (side s: which way the bracket comes from): a brass cap and base, a glass of four

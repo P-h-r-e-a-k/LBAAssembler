@@ -39,7 +39,8 @@ internal static partial class FarmRoom
     // edges (the walls and rims have nothing under the floor's level), never off the main level before an opening
     public static Cell CellOf(Level level, int x, int z)
     {
-        var cell = LiftGround(level, x, z) ?? (level switch { Level.Grow => GrowGround(x, z), Level.Owls => OwlGround(x, z), _ => AntGround(x, z) }) ?? new Cell(Ground.Concrete);
+        var cell = (level == Level.Field ? null : LiftGround(level, x, z)) ??
+                   (level switch { Level.Grow => GrowGround(x, z), Level.Owls => OwlGround(x, z), Level.Field => FieldGround(x, z), _ => AntGround(x, z) }) ?? new Cell(Ground.Concrete);
         var rise = Math.Clamp(cell.Rise, MinRise, MaxRise);
         if (rise < 0 && (x == RoomX0 || x == RoomX1 || z == RoomZ0 || z == RoomZ1)) rise = 0;
         if (BeforeAnOpening(level, x, z)) rise = 0;
@@ -50,7 +51,8 @@ internal static partial class FarmRoom
         return cell with { Rise = rise };
     }
 
-    private static IEnumerable<Glow> GlowsOf(Level level) => DoorwayGlows(level).Concat(LiftGlows(level)).Concat(level switch { Level.Grow => GrowGlows, Level.Owls => OwlGlows, _ => AntGlows });
+    private static IEnumerable<Glow> GlowsOf(Level level) => level == Level.Field ? FieldGlows
+        : DoorwayGlows(level).Concat(LiftGlows(level)).Concat(level switch { Level.Grow => GrowGlows.Concat(FieldGateGlows), Level.Owls => OwlGlows, _ => AntGlows });
 
     // Each cell's shade in ramp steps (-2 to 2): a step under the ground's own colours, the glows' pools over it, darker along the back
     // walls

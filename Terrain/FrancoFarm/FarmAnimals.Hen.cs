@@ -5,8 +5,9 @@ using static LBAAssembler.Terrain.FrancoFarm.EggKit;
 
 namespace LBAAssembler.Terrain.FrancoFarm;
 
-// (NOT INSTALLED: the farm's owl floor uses the game's own mechanic owls since the three-floor remake, 2026-12-08 -- the user liked this
-// model, so it is kept here for a place of its own; FarmRoom.Install no longer calls InstallHen.)
+// (The farm's owl floor uses the game's own mechanic owls since the three-floor remake, 2026-12-08; the hens, kept for a place of their
+// own, have it since 2026-12-14: the ten loose in the barley field -- FarmRoom.Field.cs, the user: "a mini-game featuring the mechanical
+// chickens that we already have but aren't being used". What they burst into, and their peck: FarmAnimals.HenParts.cs.)
 // The clockwork hens of the egg-laying house (the user, 2026-12-08: "an egg laying area using '375: Mechanic owl' as inspiration in place of
 // hens. This NPC is mechanical so let's have it produce mechanical eggs"): an entity of their own (never the game's owl's, 262: the Francos'
 // platform's own owl walks on it), its bodies hens built on the mechanic owl's own skeleton (BODY.HQR 375, 11 bones) so that the owl's
@@ -72,8 +73,13 @@ internal static partial class FarmAnimals
     }
 
     private static readonly string[] HenLookName = { "brass, a copper breast", "copper, brass wings", "steel, brass wings" };
-    // (the box the hens stand in, square: the engine never turns it with them)
-    private static readonly short[] HenBox = { -130, 0, -130, 130, 420, 130 };
+    // (the box the hens stand in, square: the engine never turns it with them -- and taller than the hen: Twinsen's ball leaves his hand
+    // some 1,250 over the floor and flies nearly level for 2,000 before it drops, measured in the field 2026-12-14, so a box the hen's
+    // own height was hit only from six or seven cells off. They are walked through, the box is the ball's)
+    private static readonly short[] HenBox = { -300, 0, -300, 300, 1330, 300 };
+    // (the hens as big as they are built, times this: a toy on the owls' floor's scale is lost among the field's rows, and under the
+    // ball's flight)
+    private const float HenScale = 2.2f;
 
     // ---- the body ------------------------------------------------------------------------------------------------------------------------
     // (a hen's finishes: its main plates, its breastplate, its wings' panel and feathers, its tail's plates, its head. Each colour low enough
@@ -126,6 +132,7 @@ internal static partial class FarmAnimals
             make();
             HenParts.Add((name, m.Count - before));
         }
+        m.ScaleAll(HenScale);
         try { return m.ToBody(header); }
         catch (InvalidDataException e) { throw new InvalidDataException($"clockwork hen: {m.Count} points ({string.Join(", ", HenParts.Select(p => $"{p.Part} {p.Points}"))}) -- {e.Message}"); }
     }
@@ -300,6 +307,35 @@ internal static partial class FarmAnimals
         public const double Seconds = 1.25;
 
         public static int Install(string gameDirectory) => Put(gameDirectory, Make());
+        public static int InstallPeck(string gameDirectory) => Put(gameDirectory, MakePeck());
+
+        // a peck at the barley: two taps of a tin beak, a rustle of straw under them
+        public static byte[] MakePeck()
+        {
+            var n = (int)(Rate * 0.3);
+            var s = new double[n];
+            uint seed = 777;
+            double Noise() { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / (double)(1 << 24) * 2 - 1; }
+            foreach (var (start, level) in new[] { (0.005, 1.0), (0.125, 0.8) })
+            {
+                var i0 = (int)(start * Rate);
+                for (var i = 0; i < (int)(0.09 * Rate) && i0 + i < n; i++)
+                {
+                    var t = i / (double)Rate;
+                    var v = 0.6 * Math.Sin(2 * Math.PI * 1750 * t) * Math.Exp(-t / 0.012) + 0.4 * Math.Sin(2 * Math.PI * 3300 * t + 1) * Math.Exp(-t / 0.007)
+                          + 0.5 * Math.Sin(2 * Math.PI * 420 * t) * Math.Exp(-t / 0.02) + 0.35 * Noise() * Math.Exp(-t / 0.03);
+                    s[i0 + i] += level * v;
+                }
+            }
+            var peak = s.Max(Math.Abs);
+            var pcm = s.Select(v => (byte)Math.Round(128 + Math.Clamp(v * 0.7 / peak, -1, 1) * 127)).ToArray();
+            var wav = new MemoryStream();
+            var w = new BinaryWriter(wav);
+            w.Write("RIFF"u8); w.Write(36 + pcm.Length); w.Write("WAVE"u8);
+            w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate); w.Write((short)1); w.Write((short)8);
+            w.Write("data"u8); w.Write(pcm.Length); w.Write(pcm);
+            return wav.ToArray();
+        }
 
         public static byte[] Make()
         {

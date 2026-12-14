@@ -1052,9 +1052,10 @@ farm's gate. Its manager is on the top floor, among the crops under the lamps.
 **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
 barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
 
-**10. The barley field.** Through the door from the crops floor. Ten clockwork hens peck their way along the rows. Every hen Twinsen
+**10. The barley field.** Through the gate at the east end of the crops floor's main aisle. Ten clockwork hens peck their way along the rows. Every hen Twinsen
 hits bursts apart in a shower of cogs, springs and plates. If they eat the field bare before all ten are down, the gardener sows it
-again, the hens are wound back up, and Twinsen tries again.
+again, the hens are wound back up, and Twinsen tries again. If Twinsen has no magic ball, the field's gardener lends him the farm's old
+scaring ball for the round.
 
 **11. The manager again.**
 

@@ -27,6 +27,7 @@ extern S32 GfxDitherShading;
 #include "../CONTROL.H" // Control_Input* harness timeline, Control_KeyHold
 #include "../RACEGAME.H"
 #include "../RACETX.H"
+#include "../RACEHENS.H" // hens: the barley field's round for a test
 #include "../ARCADE.H" // arcade: the cabinets played full screen
 #include "../RECORD.H"  // session recorder: the `rec` verbs
 #include "../SCRIPT_BREAKPOINT.H" // breakpoint/continue/step: the editor's embedded Play debugger
@@ -3258,6 +3259,15 @@ static void cmd_cartrace(int argc, const char *argv[]) {
     Console_Print("cartrace: %s", on ? "ON" : "OFF");
 }
 
+/* hens [state|hit|all|bare]: the farm's barley field's round for a test (RACEHENS.CPP): its state logged, the nearest hen hit, every hen
+   hit, the field eaten bare. */
+static void cmd_hens(int argc, const char *argv[]) {
+    const char *what = argc >= 2 ? argv[1] : "state";
+    const int k = !strcasecmp(what, "hit") ? 1 : !strcasecmp(what, "all") ? 2 : !strcasecmp(what, "bare") ? 3 : 0;
+    RaceHens_Test(k);
+    Console_Print("hens: %s", k == 1 ? "the nearest hit" : k == 2 ? "all hit" : k == 3 ? "the field bare" : "state logged");
+}
+
 /* txwatch <0|1>: every line drawn that has words and no row in the game's table of languages, logged once (RACETX.CPP). */
 static void cmd_txwatch(int argc, const char *argv[]) {
     const int on = argc >= 2 ? atoi(argv[1]) : 1;
@@ -3570,6 +3580,9 @@ void Console_RegisterAll(void) {
     Console_RegisterCommandEx("racewatch", cmd_racewatch, "Race-track test: log every car's gap to Twinsen's twice a second", "racewatch <0|1>",
                               "[racemod] watch lines: the race's time, Twinsen's speed, item and state, then each opponent's gap to him in "
                               "seconds (+ ahead), its speed and state (tools/RaceTrackStress/fun.py).");
+    Console_RegisterCommandEx("hens", cmd_hens, "Barley field test: the clockwork hens' round", "hens [state|hit|all|bare]",
+                              "[hens] lines: state logs the round; hit bursts the hen nearest Twinsen as his ball would; all bursts "
+                              "every hen; bare has the field eaten bare (the gardener then sows it again).");
     Console_RegisterCommandEx("txwatch", cmd_txwatch, "Languages test: log every drawn line with no translation", "txwatch <0|1>",
                               "[tx] drawn lines: a line LBRA's screens draw that has words and no row in RACETX.TXT, once each. Names and "
                               "lines built from parts are listed too: read the list for English left on a screen.");

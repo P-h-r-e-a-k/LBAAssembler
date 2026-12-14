@@ -1106,6 +1106,11 @@ Goal: %s | Objectif : %s | Ziel: %s | Objetivo: %s | Obiettivo: %s | Objetivo: %
 Goal! | Objectif atteint ! | Ziel geschafft! | ¡Objetivo cumplido! | Obiettivo raggiunto! | Objetivo cumprido!
 Every goal done: back to the coach! | Tous les objectifs sont atteints : retourne voir le coach ! | Alle Ziele geschafft: zurück zum Trainer! | Todos los objetivos cumplidos: ¡vuelve con el entrenador! | Tutti gli obiettivi raggiunti: torna dal coach! | Todos os objetivos cumpridos: volte ao treinador!
 Bail | Chute | Sturz | Caída | Caduta | Queda
+## The Francos' farm's barley field (RACEHENS.CPP)
+Hens: %d/%d | Poules : %d/%d | Hühner: %d/%d | Gallinas: %d/%d | Galline: %d/%d | Galinhas: %d/%d
+Barley: %d%% | Orge : %d%% | Gerste: %d%% | Cebada: %d%% | Orzo: %d%% | Cevada: %d%%
+All the hens stopped! | Toutes les poules sont arrêtées ! | Alle Hühner gestoppt! | ¡Todas las gallinas detenidas! | Tutte le galline fermate! | Todas as galinhas paradas!
+The field is bare! | Le champ est rasé ! | Das Feld ist kahl! | ¡El campo está pelado! | Il campo è spoglio! | O campo ficou rapado!
 Land a 500-point combo | Réussis un combo de 500 points | Lande eine 500-Punkte-Combo | Clava un combo de 500 puntos | Fai una combo da 500 punti | Acerte um combo de 500 pontos
 Grind a rail for 1.5 seconds | Grinde un rail pendant 1,5 seconde | Grinde 1,5 Sekunden auf einem Rail | Grinda una barandilla 1,5 segundos | Fai un grind su un rail per 1,5 secondi | Faça um grind num corrimão por 1,5 segundo
 Jump the lava: a Lava Gap | Saute par-dessus la lave : un Lava Gap | Spring über die Lava: ein Lava Gap | Salta la lava: un Lava Gap | Salta la lava: un Lava Gap | Pule a lava: um Lava Gap

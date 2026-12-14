@@ -364,6 +364,8 @@ S32 RaceMod_NoRecover(S32 numobj);
 void RaceMod_RedrawOver(S32 numobj);
 void RaceMod_Occlude(S32 numobj);
 S32 RaceMod_BallThrough(S32 numobj);
+S32 RaceHens_FliesThrough(S32 numobj);   // (the farm's barley field's rows, thrown over: RACEHENS.CPP)
+S32 RaceHens_Struck(S32 numobj);         // (and its clockwork hens, hit: they burst)
 // Twinsen's car on the super jet-pack: through the island's objects and the scene's actors (EXTFUNC.CPP, OBJECT.CPP CheckObjCol).
 S32 RaceMod_JetGhost(void);
 // Twinsen seated by a script (seat_cube= / seat_var=): not pushed out of the actors about him (OBJECT.CPP CheckObjCol).
