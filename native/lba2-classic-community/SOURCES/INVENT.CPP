@@ -526,6 +526,11 @@ void InitTabIndir() //	NEW
             TabIndir[pt->Box] = (U8)i; //	Table d'indirection
         }
     }
+    // (a race-track mod's story's own slots -- counted or holding things of their own: RACEMOD.CPP inv_count=, inv_kinds= -- win a box they
+    // share with a game slot that is held too: the Celebration statuettes' slot, 6, shares its box with the Mayor's note, 38, which a game
+    // can still hold, and the note was shown in their place)
+    extern void RaceMod_InvIndir(U8 *indir);
+    RaceMod_InvIndir(TabIndir);
 }
 /*──────────────────────────────────────────────────────────────────────────*/
 #ifdef DEBUG_TOOLS

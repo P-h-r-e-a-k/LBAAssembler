@@ -59,6 +59,8 @@ internal static partial class RaceTrackStory
     // the gate's place: the arch's left edge, across its middle; the key's: in front of the sign of Sendell
     private static readonly (int X, int Y, int Z) GateAt = (3584, 3328, 9472), KeyAt = (4096, 1792, 11008);
     private const int KeyReach = 900;
+    // (how near the gate Twinsen is as the scene starts when he has come out of the bar: scene 19's way out lands him at z 9728, x 3584-4608)
+    private const int FromBarReach = 1600;
 
     private static void TraluBackGate(StoryParts p)
     {
@@ -74,10 +76,18 @@ internal static partial class RaceTrackStory
             (gate.X, gate.Y, gate.Z) = (GateAt.X, GateAt.Y, GateAt.Z);
             gate.Move = 0;
             var gateIndex = model.Actors.Count;
+            // (come out of the bar -- scene 19's door lands him on the ledge just past the gate, the cave's side -- it is open: he has just
+            // walked through it. The user, 2026-12-14: "The tralu locked gate when twinsen leaves the bar area is locked, we should have it
+            // open as he's just walked through it". The scene's other ways in, from 20 and 45, land him far from it)
             var addGate = p.Add(model, gate, $@"void comportement_0()
 {{
     if ({BackGateOpen} <= var_game({BackGateVar}))
     {{
+        suicide();
+    }}
+    else if ({FromBarReach} > distance(0))
+    {{
+        set_var_game({BackGateVar}, {BackGateOpen});
         suicide();
     }}
     else

@@ -1173,7 +1173,7 @@ void comportement_1()
         // His answer to Action the last argument, a script's statements: for now his Cup line, a placeholder for the story's (Lyra's by the
         // pool -- CoilAsked(Say, OtringalLine.LyraCoil) + LyraTalk(Say), the fee's bribe, Q_FEE 1 to 2 -- is said by nobody now)
         // (his word on the way onto the full grid: the bowling alley, the Casino's owner -- RaceTrackStory.OtringalGrid)
-        RickPoolScore(b, otringal, Say(OtringalLine.LyraNine), Say(OtringalLine.LyraEight), RickPoolTalk(Say));
+        RickPoolScore(b, otringal, RickPoolTalk(Say));
         // (the two days: the witness and the coil -- RaceTrackStory.OtringalDays.cs)
         OtringalDays(b, report, Say, otringal);
         // (the night at the Imperial Hotel, the lift and its upper floor, and the coil's fetch quest: RaceTrackStory.OtringalNight)

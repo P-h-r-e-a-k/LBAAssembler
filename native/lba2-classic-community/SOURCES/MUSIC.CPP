@@ -632,6 +632,15 @@ void FadeInVolumeMusic(void) {
 }
 /*──────────────────────────────────────────────────────────────────────────*/
 
+/* Music through a dialogue too (TestSpeak, every frame a dialogue waits): the game's frame -- CheckNextMusic -- does not run while a
+   dialogue is open, and a track that ran out there was silent until the dialogue closed; and a scene's own music, due a few seconds after
+   it is entered (NextMusic, its time NextMusicTimer -- the dialogue's frames keep TimerRefHR going, and put it back as it closes), did
+   not start at all while one was open: the Dark Monk's temple's stone read as Twinsen came in, a minute of silence (2026-12-14, the
+   ballroom's music -- the user: "The waltz music doesn't appear to be playing in the ball room"). So the game's frame's music, here too */
+void KeepMusicGoing(void) {
+    CheckNextMusic();
+}
+
 void CheckNextMusic(void) {
     // (music that keeps going, LoopMusic: not while other music waits for it to end)
     if (NextMusic == -1)

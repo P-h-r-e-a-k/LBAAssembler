@@ -26,6 +26,12 @@ internal static partial class RaceTrackStory
     // the bout's stake, back doubled; the fixer's buy-in and blinds; his table's ask (BowlingAlley.PokerAskVar's value) -- the buy-in 500,
     // not 1,000 (the user, 2026-12-11: "Let's change the buy-ins for the poker tables, to 50/200/500")
     public const int BoutStake = 100, FixerBuyIn = 500, FixerSmall = 10, FixerBig = 20, FixerTable = 3;
+    // his table rigged for Twinsen (BOWLMAP pokerhead's fifth number, RACEMOD.CPP PkRigDeal and PkThinkRigged -- the user, 2026-12-14: "Let's
+    // rig the poker game that Twinsen has to win to make it easy for him to win by making sure he gets good cards and "The Fixer" bets on bad
+    // hands"; "We should aim to have Twinsen beat the fixer in an average of 5 hands"): of the hands the Fixer's seven cards would beat
+    // Twinsen's at the river, this many in a hundred dealt the other way round -- Twinsen's best in about four hands of five, the Fixer
+    // betting big on his bad cards; the console's pokersim measures it
+    public const int FixerRig = 60;
 
     internal enum GridLine
     {

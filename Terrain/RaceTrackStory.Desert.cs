@@ -390,7 +390,8 @@ void comportement_1()
         // spanner that I don't have": RaceTrackStory.SpannerChain)
         ZoeNeedSpanner, ZoeWaitSpanner, ZoeSpannerFit,
         // (the helmet asked around the island: the Desert's own racer in the garage tent and Baldino point to the old hydroglider man on
-        // the beach, who tells the legend of Kash -- the user, 2026-12-01: HelmetTrail)
+        // the beach, who tells the legend of Kash -- the user, 2026-12-01: HelmetTrail; since 2026-12-14 to the one who beats Kash's record
+        // round his buoys, RaceTrackStory.Hovercraft)
         RacerHelmet, BaldinoHelmet, HireKash,
     }
     // (asking after a helmet: Flick has said no helmet, no race, and he has no helmet yet -- the gear's slot short of both)
@@ -1086,7 +1087,8 @@ void comportement_1()
             "Ne hai già uno! Divertiti, e riportalo qui quando hai finito.",
             "Já tens um! Diverte-te, e traz-mo de volta aqui quando acabares.",
         },
-        // (the question the two answers go with: short -- a long one paged before them)
+        // (the question the two answers went with: short -- a long one paged before them. Unused since 2026-12-14: the hire and the buoy course
+        // are asked together, the man's HydroLine.TrialChoose)
         new[]
         {
             "Ten kashes. What do you say?",
@@ -1171,15 +1173,15 @@ void comportement_1()
             "I caschi non sono il mio campo, Twinsen... io costruisco razzi! Ma il vecchio degli idroscivolanti sulla spiaggia non parla d'altro che dei grandi piloti di un tempo.",
             "Capacetes não são comigo, Twinsen -- eu faço foguetões! Mas o velhote dos hidrodeslizadores, na praia, não fala de outra coisa senão dos grandes pilotos de antigamente.",
         },
-        // (the hydroglider man: the legend of Kash, then his hire as ever)
+        // (the hydroglider man: the legend of Kash -- told once Kash's record round his buoys is beaten, RaceTrackStory.Hovercraft's trial)
         new[]
         {
-            "A racing helmet? There was only ever one worth wearing: Kash's, the greatest racer Twinsun ever had. When he died they laid him to rest in a cave facing the sea, his helmet on his tomb for the next racer worthy of it.",
-            "Un casque de course ? Il n'y en a jamais eu qu'un qui vaille la peine : celui de Kash, le plus grand pilote que Twinsun ait jamais eu. À sa mort, on l'a déposé dans une grotte face à la mer, son casque sur sa tombe, pour le prochain pilote qui en serait digne.",
-            "Ein Rennhelm? Es gab nur einen, der es wert war: Kashs, der größte Rennfahrer, den Twinsun je hatte. Als er starb, hat man ihn in einer Grotte mit Blick aufs Meer zur Ruhe gebettet, seinen Helm auf seinem Grab, für den nächsten Rennfahrer, der ihn verdient.",
-            "¿Un casco de carreras? Solo hubo uno que valiera la pena: el de Kash, el mejor piloto que ha tenido Twinsun. Cuando murió lo enterraron en una cueva frente al mar, con su casco sobre la tumba, para el próximo piloto que lo merezca.",
-            "Un casco da corsa? Ce n'è stato solo uno che valesse la pena: quello di Kash, il più grande pilota che Twinsun abbia mai avuto. Quando morì lo deposero in una grotta di fronte al mare, col suo casco sulla tomba, per il prossimo pilota che ne fosse degno.",
-            "Um capacete de corrida? Só houve um que valesse a pena: o do Kash, o maior piloto que Twinsun alguma vez teve. Quando morreu, deixaram-no numa gruta virada para o mar, com o capacete em cima do túmulo, para o próximo piloto que o merecesse.",
+            "There was only ever one racing helmet worth wearing: Kash's, the greatest racer Twinsun ever had. When he died they laid him to rest in a cave facing the sea, his helmet on his tomb for the next racer worthy of it.",
+            "Il n'y a jamais eu qu'un seul casque de course qui vaille la peine : celui de Kash, le plus grand pilote que Twinsun ait jamais eu. À sa mort, on l'a déposé dans une grotte face à la mer, son casque sur sa tombe, pour le prochain pilote qui en serait digne.",
+            "Es gab nur einen Rennhelm, der es wert war: Kashs, der größte Rennfahrer, den Twinsun je hatte. Als er starb, hat man ihn in einer Grotte mit Blick aufs Meer zur Ruhe gebettet, seinen Helm auf seinem Grab, für den nächsten Rennfahrer, der ihn verdient.",
+            "Solo hubo un casco de carreras que valiera la pena: el de Kash, el mejor piloto que ha tenido Twinsun. Cuando murió lo enterraron en una cueva frente al mar, con su casco sobre la tumba, para el próximo piloto que lo merezca.",
+            "C'è stato un solo casco da corsa che valesse la pena: quello di Kash, il più grande pilota che Twinsun abbia mai avuto. Quando morì lo deposero in una grotta di fronte al mare, col suo casco sulla tomba, per il prossimo pilota che ne fosse degno.",
+            "Só houve um capacete de corrida que valesse a pena: o do Kash, o maior piloto que Twinsun alguma vez teve. Quando morreu, deixaram-no numa gruta virada para o mar, com o capacete em cima do túmulo, para o próximo piloto que o merecesse.",
         },
     };
 
@@ -1517,7 +1519,9 @@ void comportement_1()
 ");
 
         // the hovercraft hire on the beach (RaceTrackStory.Hovercraft)
-        HovercraftHire(b, Say, desert);
+        // (and his buoy course, the hydroglider's time trial for the record that tells of Kash's helmet: HydroCourse, the man's own lines)
+        var hydroFirst = GroupB.AddLines(gameDirectory, DesertTexts, HydroLines, log, "the hydroglider trial's (the Desert)");
+        HovercraftHire(b, Say, hydroFirst, desert);
 
         // the three pages' places on the road, at 30, 55 and 80 % of the lap (each found driving over it or walking to it, in lap order),
         // and the pages as Twinsen carries them: the item and the arrows (PagesInstall)
@@ -1651,6 +1655,9 @@ void comportement_2()
         // Zoe's, the gate's, the helmet's own texts, and a Desert islander's (IslandRetell.Desert, the game's 627 -- the clam's -- retold).
         CarFerryDesertQuay((s, w, e) => b.Edit(s, w, e), IslandBeatsA.Add, l => Say(l));
         FerryEveryChapter((s, w, e) => b.Edit(s, w, e), DesertQuay, AltDesertQuay);
+        // (and the ferry at its berth seen from every cube about: RaceTrackStory.Ferry.cs DesertFerryDecor)
+        log.AddRange(DesertFerryDecor(gameDirectory));
+        DesertFerryAwayScenes((s, w, e) => b.Edit(s, w, e), b.Store.SceneExists);
         b.Edit(PearlCave, "Kash's tomb in the sea cave, in the giant clam's place: the inscription, his helmet on it (Action takes it: the racing gear), a candlestick either end; Twinsen's look round a text of the game's (337, not 327)", model =>
         {
             var clamAt = model.Actors.ElementAtOrDefault(PearlClam) ?? throw new NotTheGames($"no clam (actor {PearlClam})");

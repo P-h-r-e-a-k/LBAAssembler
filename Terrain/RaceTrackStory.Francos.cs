@@ -43,6 +43,8 @@ internal static partial class RaceTrackStory
     // down, 3 thanked (the farm's: Terrain/FrancoFarm)
     public const int QHens = 359, HensAsked = 1, HensDown = 2;
     private const int GazoGemCan = 15, FragmentFrancos = 31, ElevatorScene = 120, FontaineScene = 175, FontaineActor = 2, VillageScene = 109;
+    // (the bazaar: its shelf's pick-ax, the game's item 36)
+    private const int BazaarScene = 171, BazaarPickaxe = 3, PickaxeItem = 36;
     // (a villager of the village's, scene 109's actor 8 -- the night watchman's template: his entity, body and animation his own)
     private const int VillagerTemplate = 8;
     // Mr. Kurtz's laboratory (the game's scene 173, its door by his sign in the village) and Mr. Kurtz there, the game's (entity 323); the
@@ -576,6 +578,24 @@ void comportement_1()
         b.Edit(FontaineScene, "De La Fontaine's brother's line: \"But I beat him\" only once the race is won", _ => scripts =>
             scripts.SetText(FontaineActor, ScriptKind.Life, Loose(scripts.GetText(FontaineActor, ScriptKind.Life),
                 "if (0 == var_game(55) && 0 == var_game(31))", $"if ({FuelWon} > var_game({QFuel}) || (0 == var_game(55) && 0 == var_game({FragmentFrancos})))")));
+
+        // The bazaar's pick-ax (scene 171: the game's shop, "A pick-ax costs 20 Zlitos." -- Twinsen's own script sells it at the shelf's, actor
+        // 3): sold in the story again (the user, 2026-12-14: "unable to buy the pickaxe on the island of the franco's and I'm not sure why" --
+        // RaceTrackStory.Retired had shut the sale with the game's dig for the Francos' Fragment, which stays shut). The shelf's pick-ax, which
+        // the game takes away only as it's bought (kill_obj), gone on every visit once Twinsen has his (item 36) -- not sold twice.
+        if (b.Store.SceneExists(BazaarScene))
+            b.Edit(BazaarScene, $"the bazaar's pick-ax (item {PickaxeItem}) on its shelf only till Twinsen has bought it", _ => scripts =>
+            {
+                if (!scripts.GetText(0, ScriptKind.Life).Contains($"kill_obj({BazaarPickaxe});", StringComparison.Ordinal)) throw new NotTheGames($"scene {BazaarScene}: Twinsen's script sells no pick-ax from actor {BazaarPickaxe}");
+                scripts.SetText(BazaarPickaxe, ScriptKind.Life, $@"void comportement_0()
+{{
+    if (0 < var_game({PickaxeItem}))
+    {{
+        suicide();
+    }}
+}}
+");
+            });
 
         var pads = FrancoTunnelEdits(b, report);
         b.Save();

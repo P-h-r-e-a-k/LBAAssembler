@@ -217,6 +217,9 @@ internal static partial class RaceTrackStory
         // 2026-12-01: "the race marshal and the drivers waiting in the pit lane have no dialogue": PitTalk)
         FlickTownEntry, FlickTownReady, FlickTownWon,
         PitRaph, PitPaul, PitTralu, PitThief, PitLuc,
+        // (the Cup's rules: no racing outfit, no race -- Flick and the herald; the user, 2026-12-14, "Twinsen was supposed to require his
+        // racing outfit to take part in the Citadel 2 race ... this needs adding back in with relevant quest lines and dialogue")
+        FlickTownOutfit, HeraldOutfit,
     }
     private static readonly string[][] ChapterLines =
     {
@@ -590,12 +593,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Six cars on the grid or Mr. Paul won't start it. That's you, Raph, Mr. Paul, the Tralu, that thief again... and Luc, if he ever gets his barrel back on four wheels.",
-            "Six voitures sur la grille, ou M. Paul ne donnera pas le départ. Ça fait toi, Raph, M. Paul, le Tralu, encore ce voleur... et Luc, s'il remet un jour son tonneau sur quatre roues.",
-            "Sechs Autos in der Startaufstellung, sonst startet Herr Paul das Rennen nicht. Das sind du, Raph, Herr Paul, der Tral, schon wieder dieser Dieb... und Luc, falls er sein Fass je wieder auf vier Räder bekommt.",
-            "Seis coches en la parrilla o el señor Paul no da la salida. Eso sois tú, Raph, el señor Paul, el Tralú, ese ladrón otra vez... y Luc, si alguna vez vuelve a poner su barril sobre cuatro ruedas.",
-            "Sei macchine sulla griglia o il signor Paul non dà il via. Cioè tu, Raph, il signor Paul, il Tralù, di nuovo quel ladro... e Luc, se mai rimette la sua botte su quattro ruote.",
-            "Seis carros na grelha ou o senhor Paul não dá a partida. Isso és tu, o Raph, o senhor Paul, o Tralu, outra vez aquele ladrão... e o Luc, se algum dia voltar a pôr o barril em quatro rodas.",
+            "Six cars on the grid or the Esmers won't start it. That's you, Raph, Mr. Paul, the Tralu, that thief again... and Luc, if he ever gets his barrel back on four wheels.",
+            "Six voitures sur la grille, ou les Esmers ne donneront pas le départ. Ça fait toi, Raph, M. Paul, le Tralu, encore ce voleur... et Luc, s'il remet un jour son tonneau sur quatre roues.",
+            "Sechs Autos in der Startaufstellung, sonst starten die Esmer das Rennen nicht. Das sind du, Raph, Herr Paul, der Tral, schon wieder dieser Dieb... und Luc, falls er sein Fass je wieder auf vier Räder bekommt.",
+            "Seis coches en la parrilla o los Esmers no dan la salida. Eso sois tú, Raph, el señor Paul, el Tralú, ese ladrón otra vez... y Luc, si alguna vez vuelve a poner su barril sobre cuatro ruedas.",
+            "Sei macchine sulla griglia o gli Esmer non danno il via. Cioè tu, Raph, il signor Paul, il Tralù, di nuovo quel ladro... e Luc, se mai rimette la sua botte su quattro ruote.",
+            "Seis carros na grelha ou os Esmers não dão a partida. Isso és tu, o Raph, o senhor Paul, o Tralu, outra vez aquele ladrão... e o Luc, se algum dia voltar a pôr o barril em quatro rodas.",
         },
         new[]
         {
@@ -1129,12 +1132,12 @@ internal static partial class RaceTrackStory
         // (Flick on the town circuit: the car's ready, the entry not paid)
         new[]
         {
-            "Your car's ready? Then see Mr. Paul -- he takes the entries. Twenty kashes and you're on the grid.",
-            "Ta voiture est prête ? Alors va voir M. Paul -- c'est lui qui prend les inscriptions. Vingt kashes et tu es sur la grille.",
-            "Dein Auto ist bereit? Dann geh zu Herrn Paul -- er nimmt die Anmeldungen an. Zwanzig Kashes, und du stehst in der Startaufstellung.",
-            "¿Tu coche está listo? Entonces ve a ver al señor Paul, él se encarga de las inscripciones. Veinte kashes y estás en la parrilla.",
-            "La tua macchina è pronta? Allora vai dal signor Paul, è lui che raccoglie le iscrizioni. Venti kashes e sei sulla griglia.",
-            "O teu carro está pronto? Então fala com o senhor Paul -- é ele que recebe as inscrições. Vinte kashes e estás na grelha.",
+            "Your car's ready? Then see the Esmer herald by the start line -- he takes the entries. Twenty kashes and you're on the grid.",
+            "Ta voiture est prête ? Alors va voir le héraut esmer près de la ligne de départ -- c'est lui qui prend les inscriptions. Vingt kashes et tu es sur la grille.",
+            "Dein Auto ist bereit? Dann geh zum Esmer-Herold an der Startlinie -- er nimmt die Anmeldungen an. Zwanzig Kashes, und du stehst in der Startaufstellung.",
+            "¿Tu coche está listo? Entonces ve a ver al heraldo esmer junto a la línea de salida, él se encarga de las inscripciones. Veinte kashes y estás en la parrilla.",
+            "La tua macchina è pronta? Allora vai dall'araldo esmer vicino alla linea di partenza, è lui che raccoglie le iscrizioni. Venti kashes e sei sulla griglia.",
+            "O teu carro está pronto? Então fala com o arauto esmer junto à linha de partida -- é ele que recebe as inscrições. Vinte kashes e estás na grelha.",
         },
         // (Flick: the entry paid, the race to come)
         new[]
@@ -1169,12 +1172,12 @@ internal static partial class RaceTrackStory
         // (Mr. Paul in his car)
         new[]
         {
-            "My car's been tuned all morning. First place is mine, Twinsen -- I set this race up, after all!",
-            "Ma voiture a été réglée toute la matinée. La première place est à moi, Twinsen -- c'est moi qui ai organisé cette course, après tout !",
-            "Mein Auto wurde den ganzen Morgen eingestellt. Der erste Platz gehört mir, Twinsen -- schließlich habe ich dieses Rennen organisiert!",
-            "Han puesto a punto mi coche toda la mañana. El primer puesto es mío, Twinsen... ¡al fin y al cabo, yo organicé esta carrera!",
-            "La mia macchina è stata messa a punto tutta la mattina. Il primo posto è mio, Twinsen... dopotutto, questa gara l'ho organizzata io!",
-            "O meu carro esteve a ser afinado a manhã toda. O primeiro lugar é meu, Twinsen -- afinal, fui eu que organizei esta corrida!",
+            "My car's been tuned all morning. First place is mine, Twinsen -- I've raced this circuit since before you could walk!",
+            "Ma voiture a été réglée toute la matinée. La première place est à moi, Twinsen -- je cours sur ce circuit depuis avant que tu saches marcher !",
+            "Mein Auto wurde den ganzen Morgen eingestellt. Der erste Platz gehört mir, Twinsen -- ich bin auf dieser Strecke schon gefahren, bevor du laufen konntest!",
+            "Han puesto a punto mi coche toda la mañana. El primer puesto es mío, Twinsen... ¡corro en este circuito desde antes de que supieras andar!",
+            "La mia macchina è stata messa a punto tutta la mattina. Il primo posto è mio, Twinsen... corro su questo circuito da prima che tu sapessi camminare!",
+            "O meu carro esteve a ser afinado a manhã toda. O primeiro lugar é meu, Twinsen -- corro neste circuito desde antes de saberes andar!",
         },
         // (the Tralu in its car)
         new[]
@@ -1205,6 +1208,26 @@ internal static partial class RaceTrackStory
             "¡La Taberna vuelve a abrir y corro por ella! Cada vuelta que lidere es una ronda gratis.",
             "La Taverna ha riaperto e corro per lei! Ogni giro in testa è un giro offerto dalla casa.",
             "A Taberna voltou a abrir e corro por ela! Cada volta na frente é uma rodada por conta da casa.",
+        },
+        // (Flick: the entry paid, the car ready, and no racing outfit)
+        new[]
+        {
+            "Hold on, Twinsen: no racing outfit, no race! The Cup's rules. Zoe lent your overalls to Miss Bloop's museum -- go and get them back.",
+            "Attends, Twinsen : pas de combinaison, pas de course ! C'est le règlement de la Coupe. Zoé a prêté ta combinaison au musée de Mlle Bloop -- va la récupérer.",
+            "Moment, Twinsen: kein Rennoverall, kein Rennen! So lauten die Regeln des Pokals. Zoe hat deinen Overall dem Museum von Fräulein Bloop geliehen -- hol ihn dir zurück.",
+            "Espera, Twinsen: ¡sin mono de carreras no hay carrera! Son las reglas de la Copa. Zoe le prestó tu mono al museo de la señorita Bloop... ve a recuperarlo.",
+            "Aspetta, Twinsen: niente tuta da corsa, niente gara! È il regolamento della Coppa. Zoe ha prestato la tua tuta al museo della signorina Bloop... vai a riprenderla.",
+            "Espera, Twinsen: sem macacão de corrida, não há corrida! São as regras da Taça. A Zoe emprestou o teu macacão ao museu da menina Bloop -- vai buscá-lo.",
+        },
+        // (the herald: the Cup's rule, said till he has his racing outfit)
+        new[]
+        {
+            "And one more rule of the Cup, Twinsen: every driver races in his racing outfit. I hear yours is on show in Miss Bloop's museum.",
+            "Et encore une règle de la Coupe, Twinsen : chaque pilote court dans sa combinaison de course. Il paraît que la tienne est exposée au musée de Mlle Bloop.",
+            "Und noch eine Regel des Pokals, Twinsen: Jeder Fahrer fährt in seinem Rennoverall. Wie ich höre, ist deiner im Museum von Fräulein Bloop ausgestellt.",
+            "Y una regla más de la Copa, Twinsen: cada piloto corre con su mono de carreras. Tengo entendido que el tuyo está expuesto en el museo de la señorita Bloop.",
+            "E un'altra regola della Coppa, Twinsen: ogni pilota corre con la sua tuta da corsa. Ho sentito che la tua è esposta nel museo della signorina Bloop.",
+            "E mais uma regra da Taça, Twinsen: cada piloto corre com o seu macacão de corrida. Ouvi dizer que o teu está exposto no museu da menina Bloop.",
         },
     };
 
@@ -1242,6 +1265,11 @@ internal static partial class RaceTrackStory
         // (the storm track's start line before Raph's deal -- STORM_STEP under 2: Raph's, Zoe's, Mr. Paul's, Flick's word then; Raph's
         // after it, no gloves yet. The user, 2026-12-11: the chain, the Wizard first, then Raph, then the gloves)
         RaphBusy, RaphNoGloves, ZoeSeekWizard, PaulEarly, FlickEarly,
+        // (Mr. Paul's lesson, the first time Twinsen drives up to the storm track's start line in chapter 1 -- the user, 2026-12-14: "We've
+        // added in the ability to do tricks on jumps, but I've no idea how to. When Twinsen is on Citadel 1 and is driving on the track for
+        // the first time, let's have Mr. Paul explain racing to him, tell him about hand braking for faster cornering and mini-turbos, about
+        // tricks, how to perform them etc." -- the car stopped for it, then the tips on the screen: RACEMOD.CPP drive_tips=)
+        PaulLessonHello, PaulLessonHandbrake, PaulLessonTurbo, PaulLessonTrick, PaulLessonStart, TwinsenLessonThanks,
     }
     private static int CitadelLaterId(Func<ChapterLine, int> say, CitadelLater line) => DartsTalkId(say, 0) + DartsTalkLines.Length + (int)line;
     internal static readonly string[][] CitadelLaterLines =
@@ -1866,6 +1894,61 @@ internal static partial class RaceTrackStory
             "Soy la ayudante de la Escuela de Magia, pero los días de carrera soy la comisaria. Aunque con esta lluvia nadie corre... salvo Raph, claro.",
             "Sono l'assistente della Scuola di Magia, ma nei giorni di gara faccio la commissaria. Non che qualcuno corra con questa pioggia... a parte Raph, s'intende.",
             "Sou a assistente da Escola de Magia, mas em dias de corrida sou a comissária. Não que alguém corra com esta chuva... a não ser o Raph, claro.",
+        },
+        // (Mr. Paul's lesson: the car stopped by the start line, chapter 1)
+        new[]
+        {
+            "Whoa there, Twinsen! First time on my circuit in that car? Let an old racer give you a few tips before you wrap it round a tree.",
+            "Holà, Twinsen ! C'est ta première fois sur mon circuit avec cette voiture ? Laisse un vieux pilote te donner quelques conseils avant que tu l'enroules autour d'un arbre.",
+            "Langsam, Twinsen! Zum ersten Mal mit dem Wagen auf meiner Strecke? Lass dir von einem alten Rennfahrer ein paar Tipps geben, bevor du ihn um einen Baum wickelst.",
+            "¡Para, Twinsen! ¿Es tu primera vez en mi circuito con ese coche? Deja que un viejo piloto te dé unos consejos antes de que lo estampes contra un árbol.",
+            "Piano, Twinsen! È la prima volta sulla mia pista con quella macchina? Lascia che un vecchio pilota ti dia qualche consiglio prima che tu la avvolga attorno a un albero.",
+            "Calma aí, Twinsen! É a primeira vez na minha pista com esse carro? Deixa um velho piloto dar-te umas dicas antes que o enroles numa árvore.",
+        },
+        new[]
+        {
+            "Corners first. Don't brake for a bend: hold the handbrake and let the back end slide round. Once you have the knack it's much quicker.",
+            "D'abord les virages. Ne freine pas dans une courbe : garde le frein à main et laisse l'arrière glisser. Une fois le coup pris, c'est bien plus rapide.",
+            "Zuerst die Kurven. Bremse nicht vor einer Kurve: Halte die Handbremse und lass das Heck herumrutschen. Wenn du den Dreh raushast, ist das viel schneller.",
+            "Primero, las curvas. No frenes en una curva: mantén el freno de mano y deja que la parte trasera derrape. Cuando le cojas el truco, es mucho más rápido.",
+            "Prima le curve. Non frenare in curva: tieni il freno a mano e lascia scivolare il retro. Quando ci prendi la mano, è molto più veloce.",
+            "Primeiro, as curvas. Não travas numa curva: seguras o travão de mão e deixas a traseira deslizar. Quando apanhares o jeito, é muito mais rápido.",
+        },
+        new[]
+        {
+            "Keep the slide going and sparks fly from the back wheels: yellow, then green, then fire. Let go as the road straightens out and you get a mini-turbo. The longer the slide, the bigger the turbo.",
+            "Tiens la glissade et des étincelles jaillissent des roues arrière : jaunes, puis vertes, puis du feu. Lâche quand la route se redresse et tu as un mini-turbo. Plus la glissade est longue, plus le turbo est fort.",
+            "Halte den Drift, und aus den Hinterrädern sprühen Funken: erst gelb, dann grün, dann Feuer. Lass los, wenn die Straße wieder gerade wird, und du bekommst einen Mini-Turbo. Je länger der Drift, desto stärker der Turbo.",
+            "Mantén el derrape y saltarán chispas de las ruedas traseras: amarillas, luego verdes, luego fuego. Suelta cuando la carretera se enderece y tendrás un mini-turbo. Cuanto más largo el derrape, mayor el turbo.",
+            "Tieni la derapata e dalle ruote posteriori volano scintille: gialle, poi verdi, poi fuoco. Lascia quando la strada si raddrizza e avrai un mini-turbo. Più lunga la derapata, più forte il turbo.",
+            "Mantém a derrapagem e saltam faíscas das rodas de trás: amarelas, depois verdes, depois fogo. Larga quando a estrada endireitar e ganhas um mini-turbo. Quanto mais longa a derrapagem, maior o turbo.",
+        },
+        new[]
+        {
+            "And over a jump, tap the handbrake while you're in the air. That's a trick, and the car lands with a boost. One trick a jump, mind!",
+            "Et sur un tremplin, appuie sur le frein à main pendant que tu es en l'air. C'est une figure, et la voiture atterrit avec un boost. Une seule figure par saut, attention !",
+            "Und bei einem Sprung tippst du in der Luft kurz die Handbremse an. Das ist ein Trick, und der Wagen landet mit einem Schub. Aber nur ein Trick pro Sprung!",
+            "Y en un salto, pulsa el freno de mano mientras estás en el aire. Eso es un truco, y el coche aterriza con un impulso. ¡Ojo, un truco por salto!",
+            "E su un salto, premi il freno a mano mentre sei in aria. È un'acrobazia, e la macchina atterra con una spinta. Un'acrobazia per salto, però!",
+            "E num salto, toca no travão de mão enquanto estás no ar. É uma manobra, e o carro aterra com um impulso. Só uma manobra por salto, atenção!",
+        },
+        new[]
+        {
+            "One more for race day: on the grid, put your foot down just before GO and you'll leave with a boost. Too early and you get nothing. Off you go, then -- show me what you've learnt!",
+            "Un dernier pour les jours de course : sur la grille, accélère juste avant le départ et tu partiras avec un boost. Trop tôt, et tu n'as rien. Allez, file -- montre-moi ce que tu as appris !",
+            "Noch einer für den Renntag: Gib in der Startaufstellung kurz vor dem LOS Gas, dann startest du mit einem Schub. Zu früh, und du bekommst nichts. Und jetzt los -- zeig mir, was du gelernt hast!",
+            "Uno más para el día de carrera: en la parrilla, acelera justo antes de la salida y saldrás con un impulso. Demasiado pronto y no consigues nada. ¡Venga, adelante -- enséñame lo que has aprendido!",
+            "Un'ultima cosa per il giorno di gara: sulla griglia, accelera appena prima del via e partirai con una spinta. Troppo presto e non ottieni niente. Su, vai -- fammi vedere cosa hai imparato!",
+            "Mais uma para o dia da corrida: na grelha, acelera mesmo antes da partida e sais com um impulso. Cedo demais e não ganhas nada. Vai lá, então -- mostra-me o que aprendeste!",
+        },
+        new[]
+        {
+            "Thanks, Mr. Paul! Slide, sparks, let go -- and a tap in the air. I'll give it a try.",
+            "Merci, M. Paul ! Glisser, les étincelles, lâcher -- et un petit coup en l'air. Je vais essayer.",
+            "Danke, Herr Paul! Driften, Funken, loslassen -- und in der Luft kurz antippen. Ich probier's aus.",
+            "¡Gracias, señor Paul! Derrapar, chispas, soltar... y un toque en el aire. Voy a probarlo.",
+            "Grazie, signor Paul! Derapare, scintille, lasciare -- e un colpetto in aria. Ci provo.",
+            "Obrigado, Sr. Paul! Derrapar, faíscas, largar -- e um toque no ar. Vou experimentar.",
         },
     };
 
@@ -4729,7 +4812,7 @@ stop();
     });
 
     // ---- the town circuit's start line (its start scene) ------------------------------------------------------------------------------
-    // The Esmer herald beside the line: the Two Worlds Cup, and the magic slate (item 28); Mr. Paul: six cars; and Flick at her place.
+    // The Esmer herald beside the line: the Two Worlds Cup, the entry, six cars, and the magic slate (item 28); and Flick at her place.
     private static void StartLine(StoryParts p)
     {
         Marshal(p, p.Town, "1 < chapter()", $@"            if ({WheelFitted} > var_game({QLucCar}))
@@ -4744,16 +4827,20 @@ stop();
             {{
                 message({p.Say(ChapterLine.FlickTownEntry)});
             }}
+            else if (0 == var_game({Citadel.CitadelOveralls.OverallsSlot}))
+            {{
+                message({p.Say(ChapterLine.FlickTownOutfit)});
+                set_var_game({OutfitTold}, 1);
+            }}
             else
             {{
                 message({p.Say(ChapterLine.FlickTownReady)});
             }}", "the town circuit's");
         PitTalk(p);
-        if (p.TownScenes.StartScene < 0 || p.Town.StartLine.Count == 0) { p.Log.Add("the herald and Mr. Paul at the town circuit's start line left out: no start scene"); return; }
+        if (p.TownScenes.StartScene < 0 || p.Town.StartLine.Count == 0) { p.Log.Add("the herald at the town circuit's start line left out: no start scene"); return; }
         var herald = Copy(p.Originals, AliensScene, Alien);
-        var paul = Copy(p.Originals, PaulHouse, PaulActor);
         var start = p.Town.StartLine[0];
-        p.Edit(p.TownScenes.StartScene, "the Esmer herald (the magic slate) and Mr. Paul (six cars) by the town circuit's start line", model =>
+        p.Edit(p.TownScenes.StartScene, "the Esmer herald by the town circuit's start line: the Cup, the entry, six cars, the magic slate", model =>
         {
             var sides = new[] { -1, 1 };
             var edits = new List<Action<SceneScripts>>();
@@ -4770,83 +4857,77 @@ stop();
                 double x = start.X - start.DirX * back - start.DirZ * aside, z = start.Z - start.DirZ * back + start.DirX * aside;
                 return OffRoad(p.Town, x, z, 1, 24, (px, pz) => ClearOfWizard(px, pz, 2.5)) is { } o && Facing(o, start.X, start.Z) is var f && InCube(f) ? f : null;
             }
-            int heraldIndex = -1, paulIndex = -1;
-            (double X, double Z, double Y, int Beta)? heraldSpot = null, paulSpot = null;
+            int heraldIndex = -1;
+            (double X, double Z, double Y, int Beta)? heraldSpot = null;
             if (herald is not null && Near(3, 0) is { } h)
             {
                 Place(herald, model, h);
                 (heraldIndex, heraldSpot) = (model.Actors.Count, h);
                 p.Log.Add($"the herald at cell ({h.X:0.#}, {h.Z:0.#}), {h.Y:0}");
-                // (the slate once the entry's paid to Mr. Paul, not before -- the user, 2026-12-01: "The Magic slate to be given to Twinsen
-                // after he's paid the race entry fee instead of before"; till then the herald's welcome)
-                edits.Add(p.Add(model, herald, Talker("2 == chapter()", $@"            if (0 == var_game({Slate}) && 0 < var_game({EntryPaid}))
+                // (the slate once the entry's paid, not before -- the user, 2026-12-01: "The Magic slate to be given to Twinsen after he's
+                // paid the race entry fee instead of before"; till then the herald's welcome)
+                // (and the entry, twenty kashes, paid to him, as it was to Mr. Paul beside him till 2026-12-14 -- the user: "we appear to have
+                // Mr. Paul by the race track and also driving, let's remove him from besides the race track and give his line to either the
+                // wizard or the esmer": the Esmers run the Cup and pay its purse. Asked when Twinsen has the kashes, else to come back with
+                // them; paid, he's on the grid -- the start line's gate, ENTRY_PAID, open; a lost race runs again without paying twice. His
+                // welcome, the Cup's way, once a visit -- var_cube HeraldWelcomed -- then the entry)
+                edits.Add(p.Add(model, herald, Talker("2 == chapter()", $@"            if (0 != var_game({WonVar}))
             {{
-                message({p.Say(ChapterLine.HeraldWelcome)});
+                message({p.Say(ChapterLine.HeraldLeads)});
+            }}
+            else if (0 < var_game({EntryPaid}) && 0 == var_game({Slate}))
+            {{
                 message({p.Say(ChapterLine.HeraldSlate)});
                 found_object({Slate});
                 set_var_game({Slate}, 1);
             }}
-            else if (0 < var_game({WonVar}))
-            {{
-                message({p.Say(ChapterLine.HeraldLeads)});
-            }}
-            else
-            {{
-                message({p.Say(ChapterLine.HeraldWelcome)});
-            }}")));
-            }
-            // (Mr. Paul beside the herald, a cell and a half from him)
-            (double X, double Z, double Y, int Beta)? Beside2((double X, double Z, double Y, int Beta) by)
-            {
-                foreach (var (dx, dz) in new[] { (1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5), (1.1, 1.1), (-1.1, -1.1) })
-                    if (OffRoad(p.Town, by.X + dx, by.Z + dz, 1, 0, (px, pz) => ClearOfWizard(px, pz, 1.5)) is { } o && Facing(o, start.X, start.Z) is var f && InCube(f)) return f;
-                return null;
-            }
-            var heraldAt = herald is null ? null : Near(3, 0);
-            if (paul is not null && (heraldAt is { } nextTo ? Beside2(nextTo) : Near(3, 2.5)) is { } pa)
-            {
-                Place(paul, model, pa);
-                (paulIndex, paulSpot) = (model.Actors.Count, pa);
-                p.Log.Add($"Mr. Paul at cell ({pa.X:0.#}, {pa.Z:0.#}), {pa.Y:0}");
-                // (the entry, twenty kashes, paid to him: asked when Twinsen has them, else to come back with them; paid, he's on the grid --
-                // the start line's gate, ENTRY_PAID, open; a lost race runs again without paying twice -- the user, 2026-11-16)
-                // (there till the race is won: then back at the port, the game's own Mr. Paul on the quay -- the user, 2026-11-18, "After Twinsen
-                // wins the race on Citadel island the other racers should go back to their other locations ... Mr. Paul the Port"; their cars
-                // gone from the grid too, RACEMOD.CPP OpponentAway. Right after the win, still here: off back to the port, he says)
-                // (and till he's given the prize -- won, he gives it here, seen: PrizeAtLine)
-                edits.Add(p.Add(model, paul, Talker($"2 == chapter() && 2 > var_game({WonVar})", $@"            if (0 != var_game({WonVar}))
-            {{
-                message({CitadelLaterId(p.Say, CitadelLater.PaulBackToPort)});
-            }}
-            else if (0 == var_game({WonVar}) && 0 < var_game({EntryPaid}))
+            else if (0 < var_game({EntryPaid}))
             {{
                 message({p.Say(ChapterLine.PaulOnGrid)});
             }}
-            else if (0 == var_game({WonVar}) && {EntryFee} > nb_gold_pieces())
+            else
             {{
-                message({p.Say(ChapterLine.PaulEntry)});
-                message({p.Say(ChapterLine.PaulShort)});
-            }}
-            else if (0 == var_game({WonVar}))
-            {{
-                message({p.Say(ChapterLine.PaulEntry)});
-                add_choice({p.Say(ChapterLine.PaulPay)});
-                add_choice({p.Say(ChapterLine.PaulNotNow)});
-                ask_choice({p.Say(ChapterLine.PaulAsk)});
-                if ({p.Say(ChapterLine.PaulPay)} == choice())
+                if (0 == var_cube({HeraldWelcomed}))
                 {{
-                    give_gold_pieces({EntryFee});
-                    set_var_game({EntryPaid}, 1);
-                    message({p.Say(ChapterLine.PaulPaid)});
+                    message({p.Say(ChapterLine.HeraldWelcome)});
+                    set_var_cube({HeraldWelcomed}, 1);
+                }}
+                if ({EntryFee} > nb_gold_pieces())
+                {{
+                    message({p.Say(ChapterLine.PaulEntry)});
+                    message({p.Say(ChapterLine.PaulShort)});
+                }}
+                else
+                {{
+                    message({p.Say(ChapterLine.PaulEntry)});
+                    add_choice({p.Say(ChapterLine.PaulPay)});
+                    add_choice({p.Say(ChapterLine.PaulNotNow)});
+                    ask_choice({p.Say(ChapterLine.PaulAsk)});
+                    if ({p.Say(ChapterLine.PaulPay)} == choice())
+                    {{
+                        give_gold_pieces({EntryFee});
+                        set_var_game({EntryPaid}, 1);
+                        message({p.Say(ChapterLine.PaulPaid)});
+                        message({p.Say(ChapterLine.HeraldSlate)});
+                        found_object({Slate});
+                        set_var_game({Slate}, 1);
+                    }}
                 }}
             }}
-            if ({WheelFitted} > var_game({QLucCar}))
+            if (0 == var_game({WonVar}) && {WheelFitted} > var_game({QLucCar}))
             {{
                 message({p.Say(ChapterLine.PaulSix)});
+            }}
+            if (0 == var_game({WonVar}) && 0 == var_game({Citadel.CitadelOveralls.OverallsSlot}))
+            {{
+                message({p.Say(ChapterLine.HeraldOutfit)});
+                set_var_game({OutfitTold}, 1);
             }}")));
             }
+            // (Mr. Paul no longer stands beside the herald: he drives in the race -- his car on the grid, his word from it -- and won, he is
+            // back at the port, the game's own Mr. Paul on the quay)
             if (edits.Count == 0) throw new NotTheGames("no room by the start line");
-            edits.Add(PrizeAtLine(p, model, start, heraldIndex, heraldSpot, paulIndex, paulSpot));
+            edits.Add(PrizeAtLine(p, model, start, heraldIndex, heraldSpot, -1, null));
             return scripts => { foreach (var e in edits) e(scripts); };
         });
     }
@@ -4859,6 +4940,8 @@ stop();
     // his track's labels PrizeWalk on (past the game's 0-8 and 60 here); a walk that hasn't got there in PrizeTimeout frames (something in
     // his way) puts him there.
     private const int PrizeWalk = 250, PrizeTick = 70, PrizeWait = 71, PrizeTimeout = 40;   // (PrizeWait counts tens of frames)
+    // (the start scene's var_cube: the herald's welcome said this visit)
+    private const int HeraldWelcomed = 72;
     private const double PrizeBack = 2.2;
     private static Action<SceneScripts> PrizeAtLine(StoryParts p, SceneModel model, (double X, double Z, double Y, double DirX, double DirZ) start,
         int heraldIndex, (double X, double Z, double Y, int Beta)? heraldSpot, int paulIndex, (double X, double Z, double Y, int Beta)? paulSpot)

@@ -74,8 +74,6 @@ internal static partial class RaceTrackStory
     // been in the pool: her score, raising her flags -- the first dive of a visit's, then the other's (var_cube PoolDives, kept: the scene
     // is saved again when Twinsen next leaves the ground). (A clover lost to anything else in the hotel would be a dive to her: nothing
     // else there takes one in chapter 5. With no clover left the game is over, and nobody scores.)
-    // (var_cube 74: Twinsen has gone into the pool's water -- the engine's pool_splash=)
-    internal const int PoolSplash = 74;
     // The achievements (RACEGAME.CPP's list; the race file's achieve= lines): Zoe's spanking is the chamber's var 96 at Scolded, the postcards the last card
     // variable at its reward, the Dinofly's talk var 194 (PolarDinofly), Stella Entities and the telescope's field the scenes. Not yet: the palace dungeon
     // and the bowling alley (the achievements' ids are in the engine's list already).
@@ -110,10 +108,6 @@ internal static partial class RaceTrackStory
     };
     // (the Hoverboard's slot: RaceTrackStory.CycleShop's HoverboardItem)
     private const int SkateParkBoardVar = 12;
-    // (the dives' var_cubes: the clovers kept, the dives scored -- Lyra's, his now)
-    private const int PoolClovers = 72, PoolDives = 73;
-    // (the clovers: the game variable FLAG_CLOVER (COMMON.H), at most MAX_CLOVER_BOX)
-    private const int Clovers = 251, MostClovers = 10;
     // Lyra's places, his now: (on the deck at the pool's south side, a few cells from where the dive lands -- (18278, 1536, 18432) -- facing
     // the water)
     // (since 2026-11-19 lying on one of the loungers by the pool, on her back -- the user, "Lyra by the pool in the Imperial hotel seems to
@@ -151,9 +145,12 @@ internal static partial class RaceTrackStory
 
     // Rick on the lounger (OtringalRick: the game's Rick, entity 302, in his body Hawaiian -- the Hawaiian shirt and shorts -- sitting,
     // OtringalRick.Sit), chapter 5 (`when`): to Action from the pool's edge `talk` (the caller's lines: a script's statements, indented as
-    // an if's body is); the dive into the pool scored, the first of a visit `nine`, the others `eight` (var_cube PoolDives), his hand up with
-    // the score (OtringalRick.SitScore). His speech bubble at his head as he sits.
-    private static void RickPoolScore(IslandBeatsA b, string when, int nine, int eight, string talk)
+    // an if's body is). His speech bubble at his head as he sits.
+    // (He no longer scores the dive -- the user, 2026-12-14: "When Twinsen jumps into the pool inside the imperial hotel in otringal he gets
+    // rated out of 10 by the race marshall who's no longer present in this scene, let's just remove the rating": the score was Lyra's, the
+    // marshal's, and her words "Nine point five..." stayed his when he took her place. Gone with it: the clovers kept (var_cube PoolClovers),
+    // the dives counted (PoolDives), the engine's pool_splash= that told him of a dive, and his hand up with the score.)
+    private static void RickPoolScore(IslandBeatsA b, string when, string talk)
     {
         if (!b.Store.SceneExists(HotelScene)) { b.Log.Add($"Rick by the pool left out: no Imperial Hotel (scene {HotelScene})"); return; }
         if (Copy(b.Originals, RickScene, RickActor) is not { Entity: OtringalRick.Entity } original)
@@ -161,27 +158,13 @@ internal static partial class RaceTrackStory
             b.Log.Add($"Rick by the pool left out: scene {RickScene}'s actor {RickActor} isn't the game's Rick (entity {OtringalRick.Entity})");
             return;
         }
-        // (a script compares a value with a number: the clovers kept, and compared, one number at a time)
-        var keep = string.Concat(Enumerable.Range(0, MostClovers + 1).Select(k => $@"    if ({k} == var_game({Clovers}))
-    {{
-        set_var_cube({PoolClovers}, {k});
-    }}
-"));
-        // (Twinsen swims in the pool now -- PoolSwim, RACEMOD.CPP pool_splash= -- and the dive no longer costs a clover: the engine sets var_cube
-        // PoolSplash as he goes into the water, and the one on the lounger scores it)
-        var fewer = $@"    if (1 == var_cube({PoolSplash}))
-    {{
-        set_var_cube({PoolSplash}, 0);
-        set_comportement(comportement_3);
-    }}
-";
         var (bottom, head) = (RickSitBottom, RickSitHead);
         try { (bottom, _, head) = OtringalRick.SitGeometry(b.GameDirectory); }
         catch (Exception e) when (e is InvalidDataException or IOException or IndexOutOfRangeException) { b.Log.Add($"Rick sitting: his body not read ({e.Message}) -- placed by the usual numbers"); }
         var rickAt = OtringalRick.SitAt(bottom);
         // (his head as he sits, leant back: for his speech bubble, a little over it)
         var headAt = (head.X, head.Y + 230, head.Z);
-        b.Edit(HotelScene, $"Rick on his day off by the hotel's pool, in his Hawaiian shirt and shorts on the lounger: his score for the dive (var_cube {PoolClovers}, {PoolDives})", model =>
+        b.Edit(HotelScene, "Rick on his day off by the hotel's pool, in his Hawaiian shirt and shorts on the lounger", model =>
         {
             var rick = SceneOps.BlankActor(SceneGame.Lba2, rickAt.X, rickAt.Y, rickAt.Z, OtringalRick.Entity);
             // (not shoved by what he sits on: CHECK_OBJ_COL off -- with it the engine pushed Lyra out of the lounger's box and along the deck to
@@ -217,11 +200,6 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-{keep}    set_comportement(comportement_2);
-}}
-
-void comportement_2()
-{{
     swif (1 == action())
     {{
         if ({PoolReach} > distance(0) && {PoolFacing} > angle_obj(0))
@@ -229,21 +207,6 @@ void comportement_2()
 {talk}
         }}
     }}
-{fewer}}}
-
-void comportement_3()
-{{
-    add_var_cube({PoolDives}, 1);
-    set_track(label_1);
-    if (1 == var_cube({PoolDives}))
-    {{
-        message({nine});
-    }}
-    else
-    {{
-        message({eight});
-    }}
-    set_comportement(comportement_1);
 }}
 ");
             return scripts =>
@@ -251,14 +214,6 @@ void comportement_3()
                 add(scripts);
                 scripts.SetText(index, ScriptKind.Track, $@"label(0);
 anim({OtringalRick.Sit});
-stop();
-
-label(1);
-anim({OtringalRick.SitScore});
-wait_anim();
-anim({OtringalRick.Sit});
-
-label(2);
 stop();
 ");
             };

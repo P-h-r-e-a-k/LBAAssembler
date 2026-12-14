@@ -155,6 +155,9 @@ internal sealed record RaceTrackIsland(
         // from the bridge's leg north of the shop to the shop's south face and a car's glance past it (rows 601-608), walled for the cars
         // only: no car reaches the edge there, Twinsen on foot walks it)
         TwinCarWalls = new[] { (510, 601, 511, 608) },
+        // (the sewer lift by the storm track's start line, at the bottom of a pit in the town circuit's file -- the user, 2026-12-14, "This
+        // sewer grate by the track on Citabau.ile let's lift it up to the level of the nieghbouring ground": RaceTrackSewerLift)
+        TwinShaftRaised = true,
         // (the Tralu's cave's door, scene 45: its ledge at 5,625, x 506-511, z 470-474; the ladder against the road's side at its east end)
         TwinLadders = new[] { (511.05, 470.95, -1.0, 0.0, RaceTrackStory.TraluLadderZone) },
         // (the lifts the sewer lift by the storm track's start line: its striped frame, decor body 47 of the storm's file there, and its grate,
@@ -368,6 +371,9 @@ internal sealed record RaceTrackIsland(
     // Cells of the twin file's ground walled for the cars only (game code 10, open to Twinsen on foot), each x0, z0, x1, z1 inclusive: where a car
     // would come over a cube's edge into a decor standing just inside the next cube
     public (int X0, int Z0, int X1, int Z1)[]? TwinCarWalls { get; init; }
+    // The game's sewer lift by the storm track's start line raised out of the pit the twin file's build leaves it in, with the ground round
+    // it (RaceTrackSewerLift): Citadel Island's town circuit
+    public bool TwinShaftRaised { get; init; }
     // The Temple of Bu's doorway widened for a car (TempleDoorway): the Desert's.
     public bool WideTempleDoor { get; init; }
     // decors moved as the island is loaded, before its road is built: those of a cube at a place (cube-local), by so much

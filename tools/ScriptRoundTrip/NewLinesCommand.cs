@@ -121,6 +121,22 @@ internal static class NewLinesCommand
         // (the Desert grid's towed racer, LBA1's snow racer from the Hamalayi Mountains: a rabbibunny of LBA1's Hamalayi village, scene 15's
         // actor 2 -- island 6, text file 9 -- in his own recordings; the user, 2026-11-28, "Let's make those changes")
         ["Hamalayi rabbibunny"] = new[] { (9, 3), (9, 6), (9, 13), (9, 14), (9, 16), (9, 17) },
+        // (the Desert race's other LBA1 entrants, RaceTrackCharacterCars.Lba1Entrants, each in their own LBA1 recordings: Lieutenant Grap
+        // down in Rebellion Island's trench, scene 59's actor 4 -- island 4, text file 7; Tippet Island's groovy rabbibunny, scene 74's
+        // actor 2 -- island 7, file 10; Brundle Island's painter in white, scene 103's actor 2 -- island 8, file 11)
+        ["Lieutenant Grap"] = new[] { (7, 14), (7, 22), (7, 24) },
+        ["Tippet hipster"] = new[] { (10, 41), (10, 45), (10, 49) },
+        ["Brundle painter"] = new[] { (11, 1), (11, 14) },
+    };
+    // A race car says what its driver says from it (the user, 2026-12-14: "The racers on Citadel circuit appear to have voiced lines but
+    // they don't appear to be voiced"): its body's name "Race car N: <the car>, driven by <the driver>" -- the driver's voice. A driver
+    // not here leaves the car a thing (no one's voice).
+    private static readonly (Regex Rule, string Character)[] Drivers =
+    {
+        (new(@"^Raph\b"), "Raph"), (new(@"^Mr\.? Paul\b"), "Mr Paul"), (new(@"^the Tralu\b", RegexOptions.IgnoreCase), "The Tralu"),
+        (new(@"\bthief\b"), "The Thief"), (new(@"^Luc\b"), "Luc"), (new(@"^Lieutenant Grap\b"), "Lieutenant Grap"),
+        (new(@"rabbibunny of the Hamalayi"), "Hamalayi rabbibunny"), (new(@"hipster of Tippet"), "Tippet hipster"),
+        (new(@"painter of Brundle"), "Brundle painter"),
     };
     private const int Lba1Files = 14, Lba1VoicedLanguages = 3;
     // entities that are one character wherever they stand (the game's and the build's): the souvenir seller of Celebration Island
@@ -882,6 +898,9 @@ internal static class NewLinesCommand
 
         private static (string? Person, string? Thing) Named(string name)
         {
+            if (Regex.Match(name, @"^Race car \d+: .*?, driven by (.+?)(?:: body \d+ of its kind.*)?$") is { Success: true } car)
+                foreach (var (rule, driver) in Drivers)
+                    if (rule.IsMatch(car.Groups[1].Value)) return (driver, null);
             foreach (var (rule, character) in BodyRules)
                 if (rule.IsMatch(name)) return character is null ? (null, name) : (character, null);
             var clean = Regex.Replace(name, @": body \d+ of its kind of actor \(entity \d+\)$", "");

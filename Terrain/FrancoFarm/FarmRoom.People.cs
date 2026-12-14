@@ -68,7 +68,7 @@ internal static partial class FarmRoom
         },
         new[]
         {
-            "These owls were built to keep watch, but they turned out to be far better at laying. A drop of oil, a quarter turn of the key, and out pops an egg. If one ever starts ticking backwards, come and fetch me quick.",
+            "These owls were built to keep watch, but they turned out to be far better at laying. A drop of oil, a quarter turn of the key, and out pops an egg. If one ever starts ticking backwards, come and fetch me quickly.",
             "Ces hiboux ont été construits pour monter la garde, mais ils se sont révélés bien meilleurs pour pondre. Une goutte d'huile, un quart de tour de clé, et hop, un œuf. Si l'un d'eux se met à faire tic-tac à l'envers, viens me chercher vite.",
             "Diese Eulen wurden gebaut, um Wache zu halten, aber im Eierlegen sind sie viel besser. Ein Tropfen Öl, eine Vierteldrehung am Schlüssel, und schon kommt ein Ei heraus. Wenn eine je rückwärts zu ticken anfängt, hol mich schnell.",
             "Estos búhos se construyeron para vigilar, pero resultaron mucho mejores poniendo huevos. Una gota de aceite, un cuarto de vuelta a la llave y, ¡zas!, sale un huevo. Si alguno empieza a hacer tictac al revés, ven a buscarme enseguida.",

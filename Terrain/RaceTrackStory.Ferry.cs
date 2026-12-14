@@ -78,6 +78,74 @@ internal static partial class RaceTrackStory
     // The hovercraft the island itself draws at Citadel's mooring -- CITADEL.OBL body 56 and CITABAU.OBL 86, a decor shown while game
     // variable 166 is on (the game's scenes 197-200 set it) -- seen from every cube about: the car ferry's body in its place, as the
     // crossing's scenes show it (same place, same facing as the ferry actor at rest there).
+    // The car ferry at the Desert's mooring, seen from every cube about it (the user, 2026-12-14: "We need to make the ferry visible on
+    // desert island from all cubes that neighbour it"). The game draws no hovercraft of the island's own at the Desert's quay as it does at
+    // Citadel's (FerryDecor), only the quay scene's actor, so one is added: the Desert's car ferry's body (CarFerryTall) at the end of
+    // DESERT.OBL and a decor of it in DESERT.ILE's cube (9,8), where the ferry lies at its berth in scene 65 -- the deck's place and facing
+    // there, read from the game (a decor's turn is an actor's beta: Citadel's 1024 is its ferry actor's at rest). Its box touches nothing
+    // (its top under its bottom: the engine's own decors' way, drawn only, the hull and its quay-side ramp's reach its footprint for the
+    // view test alone). Hidden while game variable DesertFerryAway is on: on in the quay's two scenes (65, 199: the ferry actor is there)
+    // and while a crossing is under way (the game's journey variable 59 at 3, out of Citadel, or 7, out of the Desert -- 4 docked at the
+    // Desert, 8 at Citadel), set as each of the island's outside scenes opens (DesertFerryAwayRule) -- the sea's scenes about the quay among
+    // them, where the ferry sails with Twinsen on it.
+    internal const int DesertFerryAway = 380;
+    private const int DesertFerryCubeX = 9, DesertFerryCubeZ = 8;
+    private const int DesertBerthX = 9616, DesertBerthY = 0, DesertBerthZ = 16075, DesertBerthBeta = 4075, DesertBerthReach = 5100;
+    private const int DecorNoBoxTop = -32000;
+    // (the island's outside scenes -- the game's 55-73 and its other scenes of the same cubes -- but the quay's)
+    private static readonly int[] DesertOutside = { 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 198, 200, 201, 203, 204, 206 };
+    private static readonly string DesertFerryAwayRule = $@"set_var_game({DesertFerryAway}, 0);
+if (3 == var_game(59))
+{{
+set_var_game({DesertFerryAway}, 1);
+}}
+if (7 == var_game(59))
+{{
+set_var_game({DesertFerryAway}, 1);
+}}
+";
+
+    internal static List<string> DesertFerryDecor(string gameDirectory)
+    {
+        var log = new List<string>();
+        string ile = Path.Combine(gameDirectory, "DESERT.ILE"), obl = Path.Combine(gameDirectory, "DESERT.OBL"), bodies = Path.Combine(gameDirectory, "BODY.HQR");
+        if (!File.Exists(ile) || !File.Exists(obl) || !File.Exists(bodies)) { log.Add("the car ferry at the Desert's mooring left out: no DESERT.ILE, DESERT.OBL or BODY.HQR"); return log; }
+        var header = LbaBodyStudio.Body.Read(HqrArchive.Open(bodies).Read(30), 2, allowStatic: true).Header;
+        var body = Citadel.CitadelProps.BuildCarFerryTall(header).Write();
+        var island = IslandFile.Load(ile);
+        if (island.CubeAt(DesertFerryCubeX, DesertFerryCubeZ) is not { } cube) { log.Add($"the car ferry at the Desert's mooring left out: no cube ({DesertFerryCubeX},{DesertFerryCubeZ})"); return log; }
+        // (once: an island given it already -- the story put on a folder again -- has its body given the ferry anew, no second decor)
+        if (cube.Decors.FirstOrDefault(d => d.X == DesertBerthX && d.Z == DesertBerthZ && d.Beta >> 16 == DesertFerryAway) is { } mine)
+        {
+            HqrWriter.ReplaceInFile(obl, mine.Body & 0xFFFF, body);
+            log.Add($"the car ferry at the Desert's mooring: DESERT.OBL body {mine.Body & 0xFFFF} (its decor there already) the car ferry");
+            return log;
+        }
+        var index = HqrArchive.CountEntries(obl);
+        HqrWriter.AppendToFile(obl, body);
+        var decor = IslandDecors.Blank(index, DesertBerthX, DesertBerthY, DesertBerthZ, DesertBerthBeta | DesertFerryAway << 16);
+        decor.XMin = DesertBerthX - DesertBerthReach; decor.XMax = DesertBerthX + DesertBerthReach;
+        decor.ZMin = DesertBerthZ - DesertBerthReach; decor.ZMax = DesertBerthZ + DesertBerthReach;
+        decor.YMin = DesertBerthY; decor.YMax = DecorNoBoxTop;
+        cube.Decors.Add(decor);
+        island.Save();
+        log.Add($"the car ferry at the Desert's mooring: DESERT.OBL body {index}, a decor of cube ({DesertFerryCubeX},{DesertFerryCubeZ}) at ({DesertBerthX},{DesertBerthY},{DesertBerthZ}) turned {DesertBerthBeta}, hidden while game variable {DesertFerryAway} is on");
+        return log;
+    }
+
+    // ... and the variable kept, as each of the island's outside scenes opens: on in the quay's, else on while a crossing is under way
+    private static void DesertFerryAwayScenes(Func<int, string, Func<SceneModel, Action<SceneScripts>>, bool> edit, Func<int, bool> exists)
+    {
+        foreach (var scene in DesertOutside.Concat(new[] { DesertQuay, AltDesertQuay }))
+        {
+            if (!exists(scene)) continue;
+            var quay = scene is DesertQuay or AltDesertQuay;
+            edit(scene, quay ? $"the Desert's quay: the island's ferry at its berth hidden here (game variable {DesertFerryAway} on), the scene's own ferry in its place"
+                             : $"the Desert's outside: the island's ferry at its berth seen from here, hidden while a crossing is under way (game variable {DesertFerryAway})", _ => scripts =>
+                scripts.SetText(0, ScriptKind.Life, AtStart(scripts.GetText(0, ScriptKind.Life), "comportement_0", quay ? $"set_var_game({DesertFerryAway}, 1);\n" : DesertFerryAwayRule)));
+        }
+    }
+
     internal static List<string> FerryDecor(string gameDirectory)
     {
         var log = new List<string>();

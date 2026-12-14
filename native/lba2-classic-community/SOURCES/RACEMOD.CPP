@@ -210,6 +210,11 @@
  *                                (2026-10-27) the scene's door zone with that box brings Twinsen out at <x> <y> <z> instead while that
  *                                island file is shown (RaceMod_DoorTo): Citadel Island's museum, its front put back elsewhere in the town
  *                                circuit's file
+ *     zone_dy=<island file> <scene> <x0> <z0> <x1> <z1> <dy>
+ *                                (2026-12-14) the scene's zones lying within that box (x and z) dy higher while that island file is shown
+ *                                (RaceMod_SceneZones): the game's sewer lift by the storm track's start line, raised with the ground round it
+ *                                in the town circuit's file -- its place to press Action and its way down under the plate; the plate and its
+ *                                point by actor_at=
  *     door_off=<island file> <scene> <x0> <z0> <x1> <z1>
  *                                the scene's door zone with that box shut while that island file is shown (RaceMod_DoorShut): its lift or
  *                                wall is gone from it, not from the island's other file (Citadel Island's two weathers share their scenes,
@@ -224,7 +229,8 @@
  *     car_ferry=<scene> <ferry actor> <deck entity> <deck body> <x0> <z0> <x1> <z1> <deck y> <hold var> <aboard var>
  *                                (2026-11-19) a car ferry (FerryFrame): the ferry actor -- the game's, moved by its own track -- hidden, the
  *                                scene's actor of that entity and generic body (the car ferry's body) kept where it is and turned as it is; its deck a floor for the car (the box
- *                                x0..x1, z0..z1 in the ferry's own frame, turned with it, deck y over its origin), the car on it carried as
+ *                                x0..x1, z0..z1 in the ferry's own frame, turned with it, deck y over its origin; its edges over the sea
+ *                                walls the car stops at, 2026-12-14: RaceMod_FerryKeep), the car on it carried as
  *                                it moves and turns; the hold variable not 0: the car held (RaceMod_Held); the aboard variable 1 while the
  *                                car has stood on the deck a second, 0 off it; [<in car var>]: at 1 as the scene starts (the crossing's
  *                                next scene), Twinsen put in his car on the deck's middle, across it, and the variable 2 (FerryFrame);
@@ -255,6 +261,11 @@
  *     hovercraft=<var> <island> <body> <anim> <parked> <sea y> <scene> <x> <z> <beta> <reach>   (2026-11-21) a hovercraft hired: the variable 1
  *                                (asked) puts Twinsen in his car at x z in that scene, the car drawn as the body and held on the sea at sea y,
  *                                2 while it's his; on foot within reach of the hire point, or off the island, his own car back, 0 (HovercraftFrame)
+ *     hydro_trial=<var> <best var> <record ms> <island> <scene>   (2026-12-14) the hire man's buoy course, a time trial in the hovercraft:
+ *                                the variable 1 asked for, 2 in it in that scene (the clock from the first gate), 3 the record not beaten,
+ *                                4 the record (<record ms>) beaten, 5 his own best (<best var>, hundredths of a second) beaten (HydroFrame)
+ *     hydro_gate=<x0> <z0> <x1> <z1> <dir x> <dir z>   (2026-12-14) the course's gates in order, after hydro_trial=: between two buoys
+ *                                (world units), crossed its way -- the first the start, the last the finish
  *     twinsen_casual=<generic> <firing> <half size>   (2026-11-21) the buggy's bodies with Twinsen in his everyday clothes: on him while
  *                                he drives before the racing suit is his (FLAG_TUNIQUE 0), before twinsen_body='s (HeroLook)
  *     breakdown=<var> <least> <checkpoint> <speed> <text>   (2026-11-08) the player's car breaks down while game variable <var> is under
@@ -266,6 +277,8 @@
  *                                from once the variable moves on, or (a game loaded meanwhile) on the start line (CarHeld)
  *     car_dead=<var> <value> <text>   (2026-11-22) while the variable holds the value, Twinsen's car won't go: forward and back do nothing,
  *                                <text> over the screen as he tries (Otringal's race day, its ignition coil taken in the night)
+ *     car_dead_until=<var> <value> <text>   (2026-12-14) car_dead='s words another text of his while <var> is under <value> (before he
+ *                                has been told why: "It's not working. I should speak to the race marshal.")
  *     opener=<text> [<var> <lo> <hi>]...   (2026-11-22) Twinsen's opening line to whoever answers his Action: the first opener= whose game
  *                                variables are all within their bounds -- his goal there; none, a hello. Said by him before their first line,
  *                                once a scene visit for each person and line; not to things, nor when his script speaks first (RaceMod_Opener)
@@ -1031,6 +1044,10 @@ static struct { char File[16]; int Scene, X0, Z0, X1, Z1; } s_doorsOff[RACE_MAX_
 static int s_nbDoorsOff = 0;
 // door_to= (RaceMod_DoorTo)
 static struct { char File[16]; int Scene, X0, Z0, X1, Z1, X, Y, Z; } s_doorsTo[RACE_MAX_DOORS_OFF];
+// zone_dy= (RaceMod_SceneZones)
+#define RACE_MAX_ZONE_DY 8
+static struct { char File[16]; int Scene, X0, Z0, X1, Z1, Dy; } s_zoneDy[RACE_MAX_ZONE_DY];
+static int s_nbZoneDy = 0;
 static int s_nbDoorsTo = 0;
 // deck_lift= (DeckLift): the lifts; the one moving, which way, since when, and how far down its pad is
 #define RACE_MAX_LIFTS 4
@@ -1276,6 +1293,7 @@ static int s_nbFerries = 0, s_ferryWasSet = 0, s_ferryWasScene = -1;
 static double s_ferryWas[4];                  // (the ferry's x, y, z and beta last frame)
 static S32 s_ferryStillSince = 0;
 static int s_ferryArriveFrames = 0;
+static S32 s_ferryInCarOff = -1;             // (the last scene with a car ferry to see its in-car variable not 1: set 1 there, a departure)
 static int s_ferryArrived = 0, s_ferryHoldWas = 0;   // (come in on its deck in this scene; the hold last frame: arrive z at its release)
 // (the hold begun at the quay, the car not aboard and still -- Mr. Paul asking for the ticket over the gangway: no crossing, the ferry docked,
 // its ramps left down and the car not locked to the deck; FerryFrame)
@@ -1373,6 +1391,16 @@ S32 RaceMod_InvKindHas(S32 slot) {
             return s_invKind[i][which] != InitTabInv[slot].TabObj3D[0];
         }
     return 0;
+}
+void RaceMod_InvIndir(U8 *indir) {
+    if (!RaceMod_Active()) return;
+    for (int slot = 0; slot < MAX_INVENTORY && slot < 64; slot++) {
+        int ours = (int)((s_invCount >> slot) & 1);
+        for (int i = 0; i < s_nbInvKinds && !ours; i++) if (s_invKindSlot[i] == slot) ours = 1;
+        if (!ours || !ListVarGame[slot]) continue;
+        const S32 box = TabInv[slot].Box;
+        if (box >= 0 && box < MAX_BOX_INVENTORY) indir[box] = (U8)slot;
+    }
 }
 void RaceMod_InvKinds(void) {
     for (int i = 0; i < s_nbInvKinds; i++) {
@@ -1975,6 +2003,27 @@ static S32 s_trickMs = RACE_TRICK_MS;
 static int s_airWas = 0, s_trickDone = 0, s_trickKeyWas = 0;
 static S32 s_airFrom = 0;
 //
+// Mr. Paul's lesson on the storm track (drive_tips=<var> <value>; the user, 2026-12-14: "We've added in the ability to do tricks on jumps,
+// but I've no idea how to. When Twinsen is on Citadel 1 and is driving on the track for the first time, let's have Mr. Paul explain racing
+// to him, tell him about hand braking for faster cornering and mini-turbos, about tricks, how to perform them etc."). Game variable <var>:
+//   <value> - 1  not yet: and seen so in a scene, the scene where it may be asked for (s_tipsCube)
+//   <value>      his life's, Twinsen driven up to him: the car brought to a stop (RaceMod_Slide), then <value> + 1
+//   <value> + 1  his lesson, his life's -- the game frozen in its messages -- which sets <value> + 2 as he finishes
+//   <value> + 2  the tips at the screen's foot while Twinsen drives about outside, + 1 once a mini-turbo was had (the handbrake held in a
+//                bend, let go), + 2 once a jump's trick (the handbrake tapped in the air): both, <value> + 5, and no more tips. Kept in the
+//                variable, so a save keeps which he has had.
+#define RACE_TIPS_BRAKE 12000.0            // (speed a second: 100 km/h to a stop in 1.2 s)
+static int s_tipsVar = -1, s_tipsValue = 0, s_tipsHolding = 0, s_tipsCube = -1;
+static S32 s_tipsSpeed = 0;
+static int TipsState(void) { return s_tipsVar >= 0 && s_tipsVar < MAX_VARS_GAME ? ListVarGame[s_tipsVar] - s_tipsValue : -1; }
+// (a mini-turbo had, 1, or a trick, 2: the tips' variable on)
+static void TipsHad(int bit) {
+    const int t = TipsState();
+    if (t < 2 || t > 5 || ((t - 2) & bit)) return;
+    ListVarGame[s_tipsVar] = (S16)(s_tipsValue + 2 + ((t - 2) | bit));
+    Log_Info("[racemod] drive_tips: %s had -- game variable %d is %d", bit == 1 ? "a mini-turbo" : "a jump's trick", s_tipsVar, (int)ListVarGame[s_tipsVar]);
+}
+//
 // The slipstream's slingshot (slingshot=<0|1> [lift %] [time %] [ms to charge]): the slipstream is 3.5 % of speed (RACE_DRAFT) -- behind a
 // car as fast as his own Twinsen gained a car's length in six seconds, and nobody sat in one on purpose. Held for RACE_SLING_CHARGE ms
 // (in it: DraftWake's s_heroInDraft; out of it the charge runs down twice as fast) it pays now: a turbo, "Slingshot!", to go by the car
@@ -2088,6 +2137,23 @@ static int s_hoverDocked = -1, s_hoverDockedIn = 0;
 // Twinsen arriving in the cave on the turtle instead".
 #define RACE_MAX_HOVER_DOORS 4
 static int s_hoverDoor[RACE_MAX_HOVER_DOORS][6], s_nbHoverDoors = 0, s_hoverRoom = -1;
+// hydro_trial=<var> <best var> <record ms> <island> <scene> and its hydro_gate= lines (2026-12-14): the hire man's buoy course on the sea
+// off his beach, a time trial in the hovercraft -- the user, 2026-12-14: "For Twinsen's racing helmet let's have a water based time trial
+// using the hydroglider and if Twinsen sets a new fastest time on the time trial the hydroglider owner tells him about the cave and that
+// there's the helmet in there" (RaceTrackStory.Hovercraft, HydroCourse). The game variable: 1 the run asked for (the man's script, with
+// the hire's own variable 1: him in it at the hire point), 2 in it in the course's scene -- the clock from the first gate crossed its way,
+// then each gate in turn, the last (the first's buoys, the other way) the finish -- and then the result, for the man to call from the
+// beach: 3 the record not beaten, 4 the record (<record ms>, Kash's) beaten, 5 his own best beaten. <best var>: his best, in hundredths
+// of a second (0 none: the record the one to beat). The gates: (x0 z0)-(x1 z1) between their two buoys, world units, crossed toward
+// (dir x, dir z) (HydroFrame, HydroDraw).
+#define RACE_HYDRO_GATES 16
+static int s_hydroVar = -1, s_hydroBest = -1, s_hydroRecord = 0, s_hydroIsland = -1, s_hydroScene = -1, s_hydroN = 0;
+static double s_hydroGate[RACE_HYDRO_GATES][6];
+// (the run: the next gate, 0 the start; the clock's start; where he was the frame before; the result due and when the run ended, its
+// time and the record it was up against; the finish crossed too soon)
+static int s_hydroNext = 0, s_hydroLive = 0, s_hydroHas = 0, s_hydroResult = 0, s_hydroNewBest = 0;
+static S32 s_hydroT0 = 0, s_hydroDoneAt = 0, s_hydroTime = 0, s_hydroAgainst = 0, s_hydroMissAt = 0;
+static double s_hydroPx = 0, s_hydroPz = 0;
 // quiet_scene=<scene> (2026-11-23): a scene with no music -- the one playing stopped as it loads (the music goes on across scenes in the
 // race-track mode: RaceMusicFrame); the Imperial Hotel's lift car, its own tune a sample the ride plays (OtringalHotel.LiftCar). The next
 // scene's own music starts as it loads.
@@ -2144,7 +2210,13 @@ static char s_deadText[160] = "";
 static S32 s_deadTextId = -1;       // (car_dead='s words a text id: said by Twinsen -- asked by the input's filter, said by the frame: s_deadSay)
 static int s_deadSay = 0;
 static S32 s_deadSaidAt = -100000;
-static int CarDead(void) { return s_deadVar >= 0 && s_deadVar < MAX_VARS_GAME && ListVarGame[s_deadVar] == s_deadValue && Comportement == C_BUGGY; }
+static int CarDeadHeld(void) { return s_deadVar >= 0 && s_deadVar < MAX_VARS_GAME && ListVarGame[s_deadVar] == s_deadValue; }
+static int CarDead(void) { return CarDeadHeld() && Comportement == C_BUGGY; }
+// car_dead_until= (2026-12-14): another word of his while a variable is under a value -- before he knows why the car won't go (the user:
+// "let's have twinsen voice a line "It's not working, I should speak to the race marshall"")
+static int s_deadUntilVar = -1, s_deadUntilValue = 0;
+static S32 s_deadUntilTextId = -1;
+static S32 CarDeadTextId(void) { return s_deadUntilVar >= 0 && s_deadUntilVar < MAX_VARS_GAME && s_deadUntilTextId >= 0 && ListVarGame[s_deadUntilVar] < s_deadUntilValue ? s_deadUntilTextId : s_deadTextId; }
 // opener= (2026-11-22, the user: "We need Twinsen's opening line goal led everywhere. If there's times he isn't explicitly goal led then he
 // can just say hello and have the NPCs respond"): Twinsen speaks first to whoever answers his Action (RaceMod_Opener). Each opener= a text
 // and the game variables it wants, each within its bounds -- the first that holds is his goal there; none, one of opener_hello='s in
@@ -5874,6 +5946,17 @@ static void Load(const char *path, int carOnly = 0) {
                        &s_doorsTo[s_nbDoorsTo].X1, &s_doorsTo[s_nbDoorsTo].Z1, &s_doorsTo[s_nbDoorsTo].X, &s_doorsTo[s_nbDoorsTo].Y, &s_doorsTo[s_nbDoorsTo].Z) == 9)
                 s_nbDoorsTo++;
         }
+        else if (!strcmp(key, "zone_dy") && s_nbZoneDy < RACE_MAX_ZONE_DY) {
+            // (a line said twice -- a file of several tracks -- is one: the zones moved once)
+            if (sscanf(v, "%15s %d %d %d %d %d %d", s_zoneDy[s_nbZoneDy].File, &s_zoneDy[s_nbZoneDy].Scene, &s_zoneDy[s_nbZoneDy].X0, &s_zoneDy[s_nbZoneDy].Z0,
+                       &s_zoneDy[s_nbZoneDy].X1, &s_zoneDy[s_nbZoneDy].Z1, &s_zoneDy[s_nbZoneDy].Dy) == 7) {
+                int same = 0;
+                for (int k = 0; k < s_nbZoneDy && !same; k++)
+                    same = !strcasecmp(s_zoneDy[k].File, s_zoneDy[s_nbZoneDy].File) && s_zoneDy[k].Scene == s_zoneDy[s_nbZoneDy].Scene && s_zoneDy[k].X0 == s_zoneDy[s_nbZoneDy].X0
+                           && s_zoneDy[k].Z0 == s_zoneDy[s_nbZoneDy].Z0 && s_zoneDy[k].X1 == s_zoneDy[s_nbZoneDy].X1 && s_zoneDy[k].Z1 == s_zoneDy[s_nbZoneDy].Z1;
+                if (!same) s_nbZoneDy++;
+            }
+        }
         else if (!strcmp(key, "door_off") && s_nbDoorsOff < RACE_MAX_DOORS_OFF) {
             if (sscanf(v, "%15s %d %d %d %d %d", s_doorsOff[s_nbDoorsOff].File, &s_doorsOff[s_nbDoorsOff].Scene, &s_doorsOff[s_nbDoorsOff].X0, &s_doorsOff[s_nbDoorsOff].Z0,
                        &s_doorsOff[s_nbDoorsOff].X1, &s_doorsOff[s_nbDoorsOff].Z1) == 6) s_nbDoorsOff++;
@@ -5959,6 +6042,13 @@ static void Load(const char *path, int carOnly = 0) {
             s_trickLift = 1 + (RACE_TRICK_LIFT - 1) * (lift < 0 ? 0 : lift > 300 ? 3 : lift / 100);
             s_trickMs = (S32)(RACE_TRICK_MS * (time < 10 ? 0.1 : time > 500 ? 5 : time / 100));
             Log_Info("[racemod] jump_trick: %s -- landed, the top speed x%.2f for %d ms", s_trickOn ? "on" : "off", s_trickLift, (int)s_trickMs);
+        }
+        else if (!strcmp(key, "drive_tips")) {
+            // (drive_tips=<var> <value>: Mr. Paul's lesson -- the car stopped for it, then the handbrake's tips till both are had)
+            int var = -1, value = 0;
+            if (sscanf(v, "%d %d", &var, &value) == 2 && var >= 0 && var < MAX_VARS_GAME) { s_tipsVar = var; s_tipsValue = value; }
+            else s_tipsVar = -1;
+            Log_Info("[racemod] drive_tips: game variable %d from %d", s_tipsVar, s_tipsValue);
         }
         else if (!strcmp(key, "start_boost")) {
             // (start_boost=<on 0|1> [lift %] [time %] [window ms]: the accelerator pressed just before GO -- StartBoost)
@@ -6599,6 +6689,11 @@ static void Load(const char *path, int carOnly = 0) {
             }
             else s_deadVar = -1;
         }
+        else if (!strcmp(key, "car_dead_until")) {
+            int var = -1, value = 0, text = -1;
+            if (sscanf(v, "%d %d %d", &var, &value, &text) == 3 && var >= 0 && var < MAX_VARS_GAME && text >= 0) { s_deadUntilVar = var; s_deadUntilValue = value; s_deadUntilTextId = text; }
+            else s_deadUntilVar = -1;
+        }
         else if (!strcmp(key, "car_home")) {
             if (sscanf(v, "%d %d %d", &s_carHome, &s_carAwayVar, &s_carFetchVar) != 3 || s_carAwayVar < 0 || s_carAwayVar > 254 || s_carFetchVar < 0 || s_carFetchVar > 254) s_carHome = -1;
             s_carSeenAt = -2; s_carHomeIsland = -2;
@@ -6681,6 +6776,15 @@ static void Load(const char *path, int carOnly = 0) {
             if (sscanf(v, "%d %d %d %d %d %d %d %d %d %d %d %d", &s_hoverVar, &s_hoverIsland, &s_hoverEntity3D, &s_hoverBody, &s_hoverParked, &s_hoverAnim,
                        &s_hoverSeaY, &s_hoverScene, &s_hoverX, &s_hoverZ, &s_hoverBeta, &s_hireReach) != 12) s_hoverVar = -1;
             s_hoverResolved = 0;
+        }
+        else if (!strcmp(key, "hydro_trial")) {
+            if (sscanf(v, "%d %d %d %d %d", &s_hydroVar, &s_hydroBest, &s_hydroRecord, &s_hydroIsland, &s_hydroScene) != 5
+                    || s_hydroVar < 0 || s_hydroVar >= MAX_VARS_GAME || s_hydroBest < 0 || s_hydroBest >= MAX_VARS_GAME || s_hydroRecord <= 0) s_hydroVar = -1;
+            s_hydroN = 0;   // (its gates follow it: read again, the same ones again)
+        }
+        else if (!strcmp(key, "hydro_gate") && s_hydroN < RACE_HYDRO_GATES) {
+            double *g = s_hydroGate[s_hydroN];
+            if (sscanf(v, "%lf %lf %lf %lf %lf %lf", &g[0], &g[1], &g[2], &g[3], &g[4], &g[5]) == 6) s_hydroN++;
         }
         else if (!strcmp(key, "twinsen_casual")) {
             int body = -1, fire = -1, small = -1;
@@ -14204,6 +14308,8 @@ void RaceMod_GameLoaded(void) {
     }
     s_towDrawn = 0; s_towParkAt = 0;
     s_winStop = 0; s_justWon = 0;
+    // (a game saved as a crossing's next scene began, its in-car variable 1: that scene's arrival, whatever scene was seen before -- FerryFrame)
+    s_ferryInCarOff = -1;
     // (a game saved past a won race whose win_pull= cue was never given: given now. Here, not as the island loads -- the save's wide game
     // variables, the cue's among them, are read after its island)
     if (RaceMod_Active() && Inert() && s_winPullVar >= 0 && ListVarGame[s_winPullVar] == 0) {
@@ -17540,6 +17646,7 @@ static void DriftRelease(S32 now, S32 *speed) {
         snprintf(what, sizeof(what), "mini-turbo level %d", s_driftLevel);
         Turbo(now, s_driftLift[s_driftLevel - 1], s_driftMs[s_driftLevel - 1], what, s_driftWord[s_driftLevel - 1], speed);
         s_driftSpent = 1;
+        TipsHad(1);
     }
     s_driftCharge = 0; s_driftLevel = 0;
 }
@@ -17560,6 +17667,7 @@ static void TrickFrame(S32 now, int driving) {
                                 320, RACE_DRIFT_SPARK_SCALE, 1, 0);
         }
         Log_Info("[racemod] jump trick: done %d ms into the flight", (int)(now - s_airFrom));
+        if (!s_auto) TipsHad(2);
     }
     if (!air && s_airWas && s_trickDone) {
         s_trickDone = 0;
@@ -17628,6 +17736,30 @@ static void SlideSmoke(const T_OBJET *hero) {
 // BUGGY.CPP MoveBuggy, every frame of the player's car after its steering: the slide the handbrake starts, and its end.
 void RaceMod_Slide(S32 beta, S32 *speed, S32 deltatimer, S32 airborne) {
     const S32 now = TimerRefHR;
+    // (Mr. Paul's lesson, drive_tips=: the car brought to a stop as he flags Twinsen down -- the accelerator or not -- then his lesson, the
+    // game frozen in its messages. Asked for in another scene -- driven on out of his before the car had stopped -- it is asked again)
+    {
+        const int t = TipsState();
+        if (t == -1) s_tipsCube = (int)NumCube;
+        if (t == 0 && s_tipsCube != (int)NumCube) {
+            ListVarGame[s_tipsVar] = (S16)(s_tipsValue - 1);
+            s_tipsHolding = 0;
+            Log_Info("[racemod] drive_tips: asked for in scene %d, the car in %d -- asked again there", s_tipsCube, (int)NumCube);
+        } else if (t == 0) {
+            if (!s_tipsHolding) { s_tipsHolding = 1; s_tipsSpeed = *speed; SlideEnd("Mr. Paul's lesson"); Log_Info("[racemod] drive_tips: the car stopped for the lesson from %d km/h", Kmh(*speed)); }
+            double dt = deltatimer / 1000.0;
+            if (dt < 0) dt = 0; else if (dt > 0.1) dt = 0.1;
+            const S32 step = (S32)(dt * RACE_TIPS_BRAKE) + 1;
+            s_tipsSpeed = s_tipsSpeed > step ? s_tipsSpeed - step : s_tipsSpeed < -step ? s_tipsSpeed + step : 0;
+            *speed = s_tipsSpeed;
+            if (!s_tipsSpeed) {
+                ListVarGame[s_tipsVar] = (S16)(s_tipsValue + 1);
+                s_tipsHolding = 0;
+                Log_Info("[racemod] drive_tips: the car still -- game variable %d is %d, the lesson", s_tipsVar, s_tipsValue + 1);
+            }
+            return;
+        } else s_tipsHolding = 0;
+    }
     // (broken down, breakdown=: no faster than its speed, and smoking -- a dark puff from the engine every so often -- until what it
     // wants is in: Zoe fitting the sand filters mends it there and then. LBRA issue #14, the user, 2026-11-10: "After the car breaks
     // down on Desert island Zoe fitting the sand filters doesn't fix it" -- it stayed broken down to the race's end)
@@ -17909,6 +18041,13 @@ typedef struct {
     // (heads-up -- BOWLMAP pokerhead: the north player alone against him, no rebuys, the match over when one is out of chips, its result into
     // game variable ResVar: ResWon or ResLost -- the user, 2026-11-30, the grid's fixer: "Texas hold'em, winner takes all, head to head")
     int Heads, ResVar, ResWon, ResLost;
+    // (rigged for Twinsen -- pokerhead's fifth number: of the hands his rival's seven cards at the river would beat his, this many in a
+    // hundred dealt the other way round (PkRigDeal), the rest as they fall; his rival's play turned over (PkThinkRigged): he bets big on
+    // bad cards and checks or folds good ones. The
+    // user, 2026-12-14, of the grid's fixer: "Let's rig the poker game that Twinsen has to win to make it easy for him to win by making
+    // sure he gets good cards and "The Fixer" bets on bad hands"; "We should aim to have Twinsen beat the fixer in an average of 5
+    // hands". 0: a fair table, as every table was)
+    int Rig;
 } T_RACE_PK_TABLE;
 typedef struct { S32 Chips, Bet, Put, Won; int Card[2], Folded, AllIn, Acted; char Last[40]; } T_RACE_PK_PLAYER;
 static T_RACE_PK_TABLE s_pkTables[RACE_PK_TABLES];
@@ -17917,12 +18056,17 @@ static int s_pk = -1;                       // the table Twinsen sits at (-1: no
 static T_RACE_PK_PLAYER s_pkP[4];           // 0 Twinsen (south), 1-3 the west, north and east players
 static int s_pkDeck[52], s_pkDeckAt = 0, s_pkBoard[5], s_pkNBoard = 0, s_pkDealer = 0, s_pkTurn = -1, s_pkStage = 0;
 static S32 s_pkPot = 0, s_pkHigh = 0, s_pkMinRaise = 0, s_pkAt = 0, s_pkRaiseTo = 0, s_pkRepeatAt = 0;
-static int s_pkState = 0;                   // 0 a hand's betting, 1 a hand over (its result shown), 2 out of chips (to leave)
+static int s_pkState = 0;                   // 0 a hand's betting, 1 a hand over (its result shown), 2 out of chips (to leave), 3 a heads-up match
+                                            // won, 4 the primer before the first hand
 static int s_pkPick = 1, s_pkActWas = 1, s_pkKeysWas = 0, s_pkShow[4];
 static char s_pkResult[120], s_pkTalk[120];
 static S32 s_pkTalkUntil = 0;
 static U32 s_pkInput = 0, s_pkSeed = 20261123u, s_pkFallable = 0;
 static S32 s_pkFromX = 0, s_pkFromY = 0, s_pkFromZ = 0, s_pkFromBeta = 0;
+// (the hints: the seat whose bet or raise this round was a big one (-1 none) and how many big ones the rigged table's player has made
+// this match; the advice for Twinsen's move, worked out once a move -- s_pkMove counts the moves; the primer before the first hand of
+// the session; a simulation's run, quiet -- pokersim)
+static int s_pkBig = -1, s_pkBigCount = 0, s_pkMove = 0, s_pkAdviceAt = -1, s_pkAdvice = 0, s_pkPrimerSeen = 0, s_pkQuiet = 0;
 
 static int PokerSeated(void) { return s_pk >= 0; }
 static void BowlLoad(void);
@@ -17976,7 +18120,7 @@ U32 RaceMod_FilterInput(U32 input) {
         input &= ~(U32)(I_UP | I_DOWN);
         if (TimerRefHR - s_deadSaidAt > 4000) {
             s_deadSaidAt = TimerRefHR;
-            if (s_deadTextId >= 0) s_deadSay = 1;
+            if (CarDeadTextId() >= 0) s_deadSay = 1;
             else Message(s_deadText);
             Log_Info("[racemod] car_dead: %s", s_deadText);
         }
@@ -18063,6 +18207,8 @@ U8 *RaceMod_HeroAnimTable(S32 numobj) {
 S32 RaceMod_NoCinema(void) {
     // (a car ferry's crossing, car_ferry='s hold: its bars and films, as on foot)
     if (FerryHolding()) return 0;
+    // (Mr. Paul's lesson, drive_tips=: the car stopped for it, his words a cut scene's)
+    if (TipsState() == 1) return 0;
     // (the win's pull-up watched, win_pull=: Twinsen out of his car, the story's words a cut scene -- its bars (the user, 2026-11-30, of
     // HAL's after the Emerald Moon race: "We should possibly also add black cut scene bars"; a race started in the car left them out)
     if (s_pullCam) return 0;
@@ -23323,7 +23469,8 @@ static int PkEval(const int *cards, int n) {
         for (int x = 12; x >= 0 && k < 4; x--) if (x != pairs[0] && cnt[x]) r[k++] = x;
         return PkValue(1, r, 4);
     }
-    int r[5], k = 0;
+    // (zeroed: fewer than five cards -- his two before the flop, the hints' PkHandName -- leave ranks unfilled)
+    int r[5] = {0}, k = 0;
     for (int x = 12; x >= 0 && k < 5; x--) if (cnt[x]) r[k++] = x;
     return PkValue(0, r, 5);
 }
@@ -23340,8 +23487,10 @@ static int PkBest(int p) {
     for (int i = 0; i < s_pkNBoard; i++) c[n++] = s_pkBoard[i];
     return PkEval(c, n);
 }
-// His guess at his chances: the cards he can't see dealt out RACE_PK_TRIALS times, against `rivals` hands
-static double PkEquity(int p, int rivals) {
+// His guess at his chances: the cards he can't see dealt out RACE_PK_TRIALS times (or `trials`), against `rivals` hands
+static double PkEquityN(int p, int rivals, int trials);
+static double PkEquity(int p, int rivals) { return PkEquityN(p, rivals, RACE_PK_TRIALS); }
+static double PkEquityN(int p, int rivals, int trials) {
     int known[7], nk = 0;
     known[nk++] = s_pkP[p].Card[0]; known[nk++] = s_pkP[p].Card[1];
     for (int i = 0; i < s_pkNBoard; i++) known[nk++] = s_pkBoard[i];
@@ -23353,7 +23502,7 @@ static double PkEquity(int p, int rivals) {
     }
     double won = 0;
     const int need = (5 - s_pkNBoard) + 2 * rivals;
-    for (int t = 0; t < RACE_PK_TRIALS; t++) {
+    for (int t = 0; t < trials; t++) {
         for (int i = 0; i < need && i < nr; i++) { const int j = i + (int)(PkRnd() % (U32)(nr - i)); const int x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
         int board[5], nb = 0, at = 0;
         for (int i = 0; i < s_pkNBoard; i++) board[nb++] = s_pkBoard[i];
@@ -23369,7 +23518,7 @@ static double PkEquity(int p, int rivals) {
         }
         if (best) won += tied ? 1.0 / (tied + 1) : 1.0;
     }
-    return won / RACE_PK_TRIALS;
+    return trials > 0 ? won / trials : 0.0;
 }
 static int PkInHand(void) { int n = 0; for (int i = 0; i < 4; i++) if (!s_pkP[i].Folded) n++; return n; }
 // (others still able to answer a raise: in the hand, not all in)
@@ -23385,6 +23534,27 @@ static int PkNext(int from) {
     for (int k = 1; k <= 4; k++) { const int i = (from + k) % 4; if (!s_pkP[i].Folded && !s_pkP[i].AllIn) return i; }
     return -1;
 }
+// The rigged table's deal (Rig): the seven cards each will have at the river are known as the deck lies -- Twinsen's two its first, his
+// rival's (heads-up, the north seat) its fifth and sixth, the board its tenth to twelfth, fourteenth and sixteenth (a card burnt before
+// each round, PkNextStage) -- and of the hands his rival's seven would beat his, Rig in a hundred have their two cards swapped. The
+// rest fall as they fall: he can lose a hand, and his rival's cards are good now and then. (Counted for pokersim: the hands dealt, those
+// his seven beat his rival's, the ties. And for the rival's play, PkThinkRigged: his seven the better.)
+static int s_pkRigDealt = 0, s_pkRigAhead = 0, s_pkRigTied = 0, s_pkRigHisBest = 0;
+static void PkRigDeal(const T_RACE_PK_TABLE *t) {
+    if (!t->Heads || (t->Rig <= 0 && !s_pkQuiet)) return;
+    int *d = s_pkDeck;
+    const int mine[7] = {d[0], d[1], d[9], d[10], d[11], d[13], d[15]}, his[7] = {d[4], d[5], d[9], d[10], d[11], d[13], d[15]};
+    int a = PkEval(mine, 7), b = PkEval(his, 7);
+    if (t->Rig > 0 && b > a && (int)(PkRnd() % 100) < t->Rig) {
+        const int c0 = d[0], c1 = d[1];
+        d[0] = d[4]; d[1] = d[5]; d[4] = c0; d[5] = c1;
+        const int x = a; a = b; b = x;
+    }
+    s_pkRigHisBest = b > a;
+    s_pkRigDealt++;
+    if (a > b) s_pkRigAhead++;
+    else if (a == b) s_pkRigTied++;
+}
 static void PkStartHand(S32 now) {
     const T_RACE_PK_TABLE *t = &s_pkTables[s_pk];
     // (one of the table's down to less than the big blind: another stack from his own deep pockets)
@@ -23397,7 +23567,9 @@ static void PkStartHand(S32 now) {
         }
     for (int i = 0; i < 52; i++) s_pkDeck[i] = i;
     for (int i = 51; i > 0; i--) { const int j = (int)(PkRnd() % (U32)(i + 1)); const int x = s_pkDeck[i]; s_pkDeck[i] = s_pkDeck[j]; s_pkDeck[j] = x; }
+    PkRigDeal(t);
     s_pkDeckAt = 0;
+    s_pkBig = -1; s_pkMove++;
     s_pkPot = 0; s_pkNBoard = 0; s_pkStage = 0; s_pkState = 0; s_pkResult[0] = 0;
     for (int i = 0; i < 4; i++) {
         T_RACE_PK_PLAYER *q = &s_pkP[i];
@@ -23415,7 +23587,7 @@ static void PkStartHand(S32 now) {
     s_pkHigh = t->Big; s_pkMinRaise = t->Big;
     s_pkTurn = PkNext(bb);
     s_pkAt = now; s_pkPick = 1; s_pkRaiseTo = 0;
-    Log_Info("[racemod] poker: a hand -- the dealer %s, blinds %d/%d, Twinsen has %d", PkName(s_pkDealer), (int)t->Small, (int)t->Big, (int)s_pkP[0].Chips);
+    if (!s_pkQuiet) Log_Info("[racemod] poker: a hand -- the dealer %s, blinds %d/%d, Twinsen has %d", PkName(s_pkDealer), (int)t->Small, (int)t->Big, (int)s_pkP[0].Chips);
 }
 // The hand over: each layer of the pot (a side pot for anyone all in for less) to the best hand among those who put into it, shared on a
 // tie; or the whole pot to the last one in
@@ -23464,8 +23636,9 @@ static void PkShowdown(S32 now) {
         } else if (!contested) snprintf(s_pkResult, sizeof(s_pkResult), Tx("%s takes the pot, %d"), PkName(top), (int)s_pkPot);
         else snprintf(s_pkResult, sizeof(s_pkResult), Tx(split ? "%s wins %d with %s -- shared" : "%s wins %d with %s"), PkName(top), (int)s_pkP[top].Won, kind);
     }
-    Log_Info("[racemod] poker: %s (Twinsen %d, %s %d, %s %d, %s %d)", s_pkResult, (int)s_pkP[0].Chips, PkName(1), (int)s_pkP[1].Chips, PkName(2),
-             (int)s_pkP[2].Chips, PkName(3), (int)s_pkP[3].Chips);
+    if (!s_pkQuiet)
+        Log_Info("[racemod] poker: %s (Twinsen %d, %s %d, %s %d, %s %d)", s_pkResult, (int)s_pkP[0].Chips, PkName(1), (int)s_pkP[1].Chips, PkName(2),
+                 (int)s_pkP[2].Chips, PkName(3), (int)s_pkP[3].Chips);
     // (the winner's word: his style's)
     if (top > 0) {
         static const char *const won[6] = {"Slow and steady takes the pot.", "Never trust a smile at this table!", "See? Calling always pays.",
@@ -23473,7 +23646,8 @@ static void PkShowdown(S32 now) {
         PkSay(now, top, won[s_pkTables[s_pk].Style[top - 1] % 6]);
     } else if (top == 0 && contested) {
         static const char *const lost[3] = {"Beginner's luck, that's all.", "Hmph. Deal again.", "Well played, young man."};
-        PkSay(now, 1 + (int)(PkRnd() % 3), lost[PkRnd() % 3]);
+        // (heads-up the north seat's word: the empty seats have no name -- it was ": Hmph. Deal again." two times in three)
+        PkSay(now, s_pkTables[s_pk].Heads ? 2 : 1 + (int)(PkRnd() % 3), lost[PkRnd() % 3]);
     }
     s_pkPot = 0;
     s_pkState = s_pkP[0].Chips > 0 ? 1 : 2;
@@ -23486,6 +23660,7 @@ static void PkShowdown(S32 now) {
 static void PkNextStage(S32 now) {
     for (int i = 0; i < 4; i++) { s_pkP[i].Bet = 0; s_pkP[i].Acted = 0; if (!s_pkP[i].Folded && !s_pkP[i].AllIn) s_pkP[i].Last[0] = 0; }
     s_pkHigh = 0; s_pkMinRaise = s_pkTables[s_pk].Big;
+    s_pkBig = -1; s_pkMove++;
     if (s_pkStage >= 3) { PkShowdown(now); return; }
     s_pkStage++;
     const int n = s_pkStage == 1 ? 3 : 1;
@@ -23526,6 +23701,9 @@ static void PkAct(S32 now, int p, int move, S32 to) {
         else snprintf(q->Last, sizeof(q->Last), Tx("calls %d"), (int)call);
     } else {
         const int opens = s_pkHigh == 0;
+        // (a big one -- three big blinds or more and half the pot, or all in: the hints' tell, PkAdvise)
+        const S32 raise = to - s_pkHigh, bigBlind = s_pkTables[s_pk].Big;
+        s_pkBig = (raise >= 3 * bigBlind && raise * 2 >= s_pkPot) || to >= most ? p : -1;
         if (to - s_pkHigh > s_pkMinRaise) s_pkMinRaise = to - s_pkHigh;
         s_pkHigh = to;
         PkPut(p, to - q->Bet);
@@ -23535,16 +23713,55 @@ static void PkAct(S32 now, int p, int move, S32 to) {
         for (int i = 0; i < 4; i++) if (i != p) s_pkP[i].Acted = 0;
     }
     q->Acted = 1;
-    Log_Info("[racemod] poker: %s %s", PkName(p), q->Last);
+    if (!s_pkQuiet) Log_Info("[racemod] poker: %s %s", PkName(p), q->Last);
     s_pkAt = now;
+    s_pkMove++;
     if (PkInHand() <= 1) { PkShowdown(now); return; }
     if (PkRoundDone()) { PkNextStage(now); return; }
     s_pkTurn = PkNext(p);
     if (s_pkTurn < 0) PkNextStage(now);
 }
+// (a word now and then with his move: his style's)
+static void PkTalk(S32 now, int p, int move, S32 call, int style) {
+    if (PkRndF() < 0.25) {
+        static const char *const folds[6] = {"Not with these.", "Bah. Take it.", "Even I can't call that.", "Fine. Fine!", "The numbers say no.", "Boring hand anyway."};
+        static const char *const calls[6] = {"I'll see that.", "Let's see where this goes...", "I always call!", "Just this once.", "Worth a look.", "Why not!"};
+        static const char *const raises[6] = {"I like these cards.", "Feeling lucky? I am!", "Alright, a little more.", "Raise! Keep up if you can.", "The odds favour me.", "Let's make it interesting!"};
+        const char *const *set = move == 0 ? folds : move == 1 ? calls : raises;
+        if (move != 1 || call > 0) PkSay(now, p, set[style]);
+    }
+}
+// The rigged table's player (Rig): his play turned over. His cards are bad when they lose at the river -- the deck as PkRigDeal left
+// it, which the man who fixes things knows, and which most hands have him behind: then he bets or raises big, s_pkFixBet of the time
+// (three big blinds at the least, s_pkFixSize of the pot give or take a quarter), else calls; all in now and then (s_pkFixShove), and
+// when the bet would be more than s_pkFixCommit of what he has left. Good, he is quiet: he checks, calls a small bet (two big blinds,
+// or a third of the pot) and folds a big one. So his chips go in when he is behind -- the tell in the hints, and the card counter's tip
+// at the bar. Tuned with pokersim, the plain player (PkAdvise's hints followed) against him: the match won in about five hands.
+static double s_pkFixBet = 0.28, s_pkFixSize = 0.45, s_pkFixShove = 0.01, s_pkFixCommit = 0.85;
+static void PkThinkRigged(S32 now, int p) {
+    const T_RACE_PK_TABLE *t = &s_pkTables[s_pk];
+    const T_RACE_PK_PLAYER *q = &s_pkP[p];
+    const S32 call = s_pkHigh - q->Bet, most = q->Bet + q->Chips;
+    int move;
+    S32 to = 0;
+    if (!s_pkRigHisBest) {
+        if (PkCanAnswer(p) && most > s_pkHigh && PkRndF() < s_pkFixBet) {
+            move = 2;
+            S32 bet = (S32)((s_pkPot + call) * s_pkFixSize * (0.75 + 0.5 * PkRndF()));
+            if (bet < 3 * t->Big) bet = 3 * t->Big;
+            if (bet < s_pkMinRaise) bet = s_pkMinRaise;
+            bet = (bet + t->Big - 1) / t->Big * t->Big;
+            to = s_pkHigh + bet;
+            if (PkRndF() < s_pkFixShove || to - q->Bet > s_pkFixCommit * q->Chips) to = most;
+        } else move = 1;
+    } else move = call <= 0 || call <= 2 * t->Big || call * 3 <= s_pkPot ? 1 : 0;
+    PkTalk(now, p, move, call, t->Style[p - 1] % 6);
+    PkAct(now, p, move, to);
+}
 // A player of the table's turn: his style's way with his chances and the pot's odds
 static void PkThink(S32 now, int p) {
     const T_RACE_PK_TABLE *t = &s_pkTables[s_pk];
+    if (t->Rig > 0) { PkThinkRigged(now, p); return; }
     const int style = t->Style[p - 1] % 6;
     // (by style: how much better than the pot's odds he wants his chances to call, his chances to raise, how often he bluffs, how big he bets)
     static const double margin[6] = {0.10, 0.03, -0.14, 0.0, 0.0, -0.18}, raiseAt[6] = {0.72, 0.58, 0.88, 0.50, 0.62, 0.45},
@@ -23570,14 +23787,82 @@ static void PkThink(S32 now, int p) {
     else move = eq >= odds + margin[style] ? 1 : 0;
     // (the calling station hates to fold a small bet)
     if (move == 0 && style == 2 && call <= t->Big * 3) move = 1;
-    if (PkRndF() < 0.25) {
-        static const char *const folds[6] = {"Not with these.", "Bah. Take it.", "Even I can't call that.", "Fine. Fine!", "The numbers say no.", "Boring hand anyway."};
-        static const char *const calls[6] = {"I'll see that.", "Let's see where this goes...", "I always call!", "Just this once.", "Worth a look.", "Why not!"};
-        static const char *const raises[6] = {"I like these cards.", "Feeling lucky? I am!", "Alright, a little more.", "Raise! Keep up if you can.", "The odds favour me.", "Let's make it interesting!"};
-        const char *const *set = move == 0 ? folds : move == 1 ? calls : raises;
-        if (move != 1 || call > 0) PkSay(now, p, set[style]);
-    }
+    PkTalk(now, p, move, call, style);
     PkAct(now, p, move, to);
+}
+// ---- The hints (the user, 2026-12-14: "Let's also give hints for the poker to help the player know what to do"), at every table: his
+// hand as it stands named (PkHandName), and a line on his move (PkAdvise) -- his chances, guessed as the players' are (PkEquityN, more
+// deals), against an even share and the pot's odds; a draw to a flush or a straight; at the rigged table, the tell, as its player bets
+// big. Worked out once a move (s_pkMove), on his turn: PokerFrame.
+enum { PKA_NONE, PKA_STRONG, PKA_CALL, PKA_FAIR, PKA_WEAK_BET, PKA_WEAK, PKA_FLUSH_CALL, PKA_STRAIGHT_CALL, PKA_FLUSH, PKA_STRAIGHT, PKA_TELL,
+       PKA_TELL_AGAIN };
+static const char *const s_pkAdviceText[] = {"", "A strong hand: bet or raise", "Worth a call", "A fair hand: check, or bet a little",
+                                             "A weak hand: fold, or check if you can", "A weak hand: check, it costs nothing",
+                                             "One card from a flush: a cheap call is worth it", "One card from a straight: a cheap call is worth it",
+                                             "One card from a flush: check and see the next one", "One card from a straight: check and see the next one",
+                                             "The Fixer bets big -- he does that on bad cards", "The Fixer's betting big again -- he does that on bad cards"};
+#define PK_STRONG_SHARE 1.3       // (his chances against an even share -- 1 / the players in -- for "strong": heads-up 65%, AK and better before the
+                                  // flop; a tenth more for each rival past the first: KJ is no strong hand against three)
+#define PK_FAIR_SHARE 0.9
+#define PK_ADVICE_TRIALS 400
+// One card from a flush (four of a suit, one of them his) or a straight (four of five ranks in a row, one of them his, no straight yet),
+// with a card or two still to come: 1 a flush, 2 a straight, 0 neither
+static int PkDrawing(int p) {
+    if (s_pkNBoard < 3 || s_pkNBoard > 4) return 0;
+    int c[7], n = 0, suits[4] = {0}, mask = 0;
+    c[n++] = s_pkP[p].Card[0]; c[n++] = s_pkP[p].Card[1];
+    for (int i = 0; i < s_pkNBoard; i++) c[n++] = s_pkBoard[i];
+    for (int i = 0; i < n; i++) { suits[c[i] / 13]++; mask |= 1 << (c[i] % 13); }
+    for (int s = 0; s < 4; s++)
+        if (suits[s] >= 5) return 0;
+    for (int s = 0; s < 4; s++)
+        if (suits[s] == 4 && (c[0] / 13 == s || c[1] / 13 == s)) return 1;
+    if (PkStraightTop(mask) >= 0) return 0;
+    const int mine = 1 << (c[0] % 13) | 1 << (c[1] % 13);
+    for (int top = 12; top >= 3; top--) {
+        const int run = top == 3 ? 0x100F : 31 << (top - 4);      // (the wheel: A 2 3 4 5)
+        int have = 0;
+        for (int r = 0; r < 13; r++) if (run >> r & 1 && mask >> r & 1) have++;
+        if (have == 4 && (run & mine)) return 2;
+    }
+    return 0;
+}
+static int PkAdvise(void) {
+    const T_RACE_PK_TABLE *t = &s_pkTables[s_pk];
+    const T_RACE_PK_PLAYER *q = &s_pkP[0];
+    const S32 call = s_pkHigh - q->Bet;
+    // (the rigged table's player has bet big: the tell -- "again" from the second)
+    if (call > 0 && t->Rig > 0 && s_pkBig > 0) return s_pkBigCount++ ? PKA_TELL_AGAIN : PKA_TELL;
+    int rivals = PkInHand() - 1;
+    if (rivals < 1) rivals = 1;
+    const double eq = PkEquityN(0, rivals, PK_ADVICE_TRIALS), share = eq * (rivals + 1);
+    const double odds = call > 0 ? (double)call / (double)(s_pkPot + call) : 0.0;
+    if (share >= PK_STRONG_SHARE + 0.1 * (rivals - 1)) return PKA_STRONG;
+    const int draw = PkDrawing(0);
+    if (call <= 0) return draw == 1 ? PKA_FLUSH : draw == 2 ? PKA_STRAIGHT : share >= PK_FAIR_SHARE ? PKA_FAIR : PKA_WEAK;
+    // (a cheap call for a draw: a third of the pot or less)
+    if (draw && odds <= 0.25) return draw == 1 ? PKA_FLUSH_CALL : PKA_STRAIGHT_CALL;
+    return eq >= odds + 0.05 && share >= 0.7 ? PKA_CALL : PKA_WEAK_BET;
+}
+// His hand as it stands, a row of RACETX.TXT: "Nothing yet -- king high", "Pair of kings", "Two pair", "Three kings", "A flush"...
+static const char *PkHandName(int value) {
+    static const char *const high[13] = {"Nothing yet -- two high", "Nothing yet -- three high", "Nothing yet -- four high", "Nothing yet -- five high",
+                                         "Nothing yet -- six high", "Nothing yet -- seven high", "Nothing yet -- eight high", "Nothing yet -- nine high",
+                                         "Nothing yet -- ten high", "Nothing yet -- jack high", "Nothing yet -- queen high", "Nothing yet -- king high",
+                                         "Nothing yet -- ace high"};
+    static const char *const pair[13] = {"Pair of twos", "Pair of threes", "Pair of fours", "Pair of fives", "Pair of sixes", "Pair of sevens",
+                                         "Pair of eights", "Pair of nines", "Pair of tens", "Pair of jacks", "Pair of queens", "Pair of kings", "Pair of aces"};
+    static const char *const three[13] = {"Three twos", "Three threes", "Three fours", "Three fives", "Three sixes", "Three sevens", "Three eights",
+                                          "Three nines", "Three tens", "Three jacks", "Three queens", "Three kings", "Three aces"};
+    static const char *const more[6] = {"Two pair", "A straight", "A flush", "A full house", "Four of a kind", "A straight flush"};
+    int kind = value, top = value;
+    for (int i = 0; i < 5; i++) kind /= 13;
+    for (int i = 0; i < 4; i++) top /= 13;
+    top %= 13;
+    if (kind <= 0) return high[top < 1 ? 1 : top];
+    if (kind == 1) return pair[top];
+    if (kind == 3) return three[top];
+    return more[kind == 2 ? 0 : kind > 8 ? 5 : kind - 3];
 }
 // ---- Boxing in the Casino's ring (box=, BOXRING.TXT) -----------------------------------------------------------------------------------
 // The user, 2026-11-30 (SecretIdeas.txt, Otringal): Golum, the Casino's owner -- "if you can beat my best fighter in a boxing match I'll tell
@@ -24358,33 +24643,38 @@ static void BoxDraw(void) {
     HudLine(14, 34, "Twinsen", -1);
     HudLine(w - 14, 34, "Bruno", 1);
     const S32 left = s_boxState == BOX_FIGHT || s_boxState == BOX_DOWN ? (s_boxRoundLeft + 999) / 1000 : s_boxState == BOX_RESULT ? 0 : s_bout.RoundMs / 1000;
-    snprintf(line, sizeof(line), Tx("Round %d/%d  %d:%02d"), s_boxRound < 1 ? 1 : s_boxRound, s_bout.Rounds, (int)(left / 60), (int)(left % 60));
-    HudCentred(w, 34, line, 0);
-    // (the calls -- "Ducked!", the round, the count, the result -- under the round's clock at the top, and what to press at the screen's
-    // foot: in its middle, where they were, they hid Twinsen and Bruno, the camera's on the two of them; the user, 2026-12-11: "We also
-    // need to move the text away from the centre where the fight is happening i.e. "Ducked" so we can actually see Twinsen and Bruno")
-    const S32 step = 34, callY = 34 + step + 4, footY = (S32)ModeDesiredY - 64;   // (step: a HUD line's, RACE_LINE_STEP)
-    if (s_boxState == BOX_CALL) {
-        snprintf(line, sizeof(line), Tx("Round %d"), s_boxRound);
-        HudCentred(w, callY, line, 0);
-        if (s_boxRound == 1) HudCentred(w, footY, "Arrows: move -- A, D: punch -- W: uppercut -- S: duck", 1);
-    } else if (s_boxState == BOX_BREAK) {
-        snprintf(line, sizeof(line), Tx("End of round %d"), s_boxRound);
-        HudCentred(w, callY, line, 0);
-    } else if (s_boxState == BOX_DOWN) {
+    // (the calls -- the round, its end, the result, "Ducked!" -- in the round's own line at the top, between the names, in its place while
+    // they show; the count and "Bruno's down!" under the downed one's name at his edge of the screen; what to press at the screen's foot.
+    // Under the round's clock, where the 12-11 move put them, they were still over Twinsen and Bruno -- the camera frames them high, just
+    // under the HUD: the user, 2026-12-14, "We still have text on the middle of the screen during the boxing, it's distracting")
+    const S32 step = 34, topY = 34, footY = (S32)ModeDesiredY - 64;   // (step: a HUD line's, RACE_LINE_STEP)
+    const char *call = NULL;
+    if (s_boxState == BOX_CALL) { snprintf(line, sizeof(line), Tx("Round %d"), s_boxRound); call = line; }
+    else if (s_boxState == BOX_BREAK) { snprintf(line, sizeof(line), Tx("End of round %d"), s_boxRound); call = line; }
+    else if (s_boxState == BOX_RESULT)
+        call = s_boxWon ? (s_boxHow == 3 ? "You win on points!" : s_boxHow == 2 ? "Three knock-downs -- you win!" : "K.O.! You win!")
+                        : (s_boxHow == 3 ? "Bruno wins on points" : s_boxHow == 2 ? "Three knock-downs -- you lose" : "Knocked out!");
+    else if (s_boxState != BOX_DOWN && now < s_boxMsgUntil && s_boxMsg[0]) call = s_boxMsg;
+    if (call) HudCentred(w, topY, call, 0);
+    else {
+        snprintf(line, sizeof(line), Tx("Round %d/%d  %d:%02d"), s_boxRound < 1 ? 1 : s_boxRound, s_bout.Rounds, (int)(left / 60), (int)(left % 60));
+        HudCentred(w, topY, line, 0);
+    }
+    if (s_boxState == BOX_CALL && s_boxRound == 1) HudCentred(w, footY, "Arrows: move -- A, D: punch -- W: uppercut -- S: duck", 1);
+    if (s_boxState == BOX_DOWN) {
         const int count = 1 + (now - s_boxAt) / BOX_COUNT_MS;
-        snprintf(line, sizeof(line), "%d", count > BOX_COUNT_TO ? BOX_COUNT_TO : count);
-        HudCentred(w, callY, line, 0);
+        char n[8];
+        snprintf(n, sizeof(n), "%d", count > BOX_COUNT_TO ? BOX_COUNT_TO : count);
         if (s_boxDownWho == 1) {
+            HudLine(14, topY + step, n, -1);
             HudCentred(w, footY, "Mash SPACE to get up!", 1);
             const S32 pw = w / 3, px = (w - pw) / 2;
             BoxBar(px, footY + step + 4, px + pw, footY + step + 16, s_boxPresses * BOX_HP / (s_boxNeed > 0 ? s_boxNeed : 1), 0, s_boxCol[4], now + 250);
-        } else HudCentred(w, callY + step, "Bruno's down!", 0);
-    } else if (s_boxState == BOX_RESULT) {
-        const char *t = s_boxWon ? (s_boxHow == 3 ? "You win on points!" : s_boxHow == 2 ? "Three knock-downs -- you win!" : "K.O.! You win!")
-                                 : (s_boxHow == 3 ? "Bruno wins on points" : s_boxHow == 2 ? "Three knock-downs -- you lose" : "Knocked out!");
-        HudCentred(w, callY, t, 0);
-    } else if (now < s_boxMsgUntil && s_boxMsg[0]) HudCentred(w, callY, s_boxMsg, 0);
+        } else {
+            HudLine(w - 14, topY + step, "Bruno's down!", 1);
+            HudLine(w - 14, topY + 2 * step, n, 1);
+        }
+    }
     // (the crowd's shout, in quotes, at the screen's foot -- over what Twinsen's to press when he's down)
     if ((s_boxState == BOX_FIGHT || s_boxState == BOX_DOWN) && now < s_boxShoutUntil && s_boxShout >= 0) {
         snprintf(line, sizeof(line), "\"%s\"", Tx(s_boxShouts[s_boxShout]));
@@ -24438,8 +24728,16 @@ static void PokerFrame(S32 now) {
             s_pkDealer = (int)(PkRnd() % 4);
             s_pkActWas = 1; s_pkKeysWas = (int)(s_pkInput & (I_LEFT | I_RIGHT | I_UP | I_DOWN));
             s_pkTalk[0] = 0;
-            Log_Info("[racemod] poker: Twinsen sits at the table of %s, %s and %s -- a buy-in of %d (blinds %d/%d)", t->Name[0], t->Name[1], t->Name[2],
-                     (int)t->BuyIn, (int)t->Small, (int)t->Big);
+            Log_Info("[racemod] poker: Twinsen sits at the table of %s, %s and %s -- a buy-in of %d (blinds %d/%d)%s", t->Name[0], t->Name[1], t->Name[2],
+                     (int)t->BuyIn, (int)t->Small, (int)t->Big, t->Rig ? " -- rigged for him" : "");
+            s_pkBigCount = 0; s_pkAdviceAt = -1;
+            // (the first time he sits down in this run of the game: the game in three lines before the first hand, Action to deal -- PokerDraw)
+            if (!s_pkPrimerSeen) {
+                s_pkPrimerSeen = 1;
+                s_pkState = 4; s_pkAt = now; s_pkPick = 0; s_pkTurn = -1; s_pkPot = 0; s_pkNBoard = 0; s_pkResult[0] = 0;
+                for (int i = 0; i < 4; i++) { s_pkP[i].Folded = t->Heads && i != 0 && i != 2; s_pkShow[i] = 0; }
+                return;
+            }
             PkStartHand(now);
             return;
         }
@@ -24472,6 +24770,11 @@ static void PokerFrame(S32 now) {
     if (s_pkState == 0) {
         if (s_pkTurn < 0) { if (now - s_pkAt > RACE_PK_THINK_MS) PkNextStage(now); return; }
         if (s_pkTurn > 0) { if (now - s_pkAt > RACE_PK_THINK_MS) PkThink(now, s_pkTurn); return; }
+        // (the hint for his move: once a move)
+        if (s_pkAdviceAt != s_pkMove) {
+            s_pkAdviceAt = s_pkMove; s_pkAdvice = PkAdvise();
+            Log_Info("[racemod] poker: the hint -- %s; %s", PkHandName(PkBest(0)), s_pkAdviceText[s_pkAdvice]);
+        }
         // his turn: Left, Right -- fold, check or call, raise; Up, Down the raise; Action plays it
         const T_RACE_PK_PLAYER *q = &s_pkP[0];
         const S32 call = s_pkHigh - q->Bet, most = q->Bet + q->Chips;
@@ -24489,6 +24792,11 @@ static void PokerFrame(S32 now) {
             if (s_pkRaiseTo < least) s_pkRaiseTo = least;
         }
         if (pressed && now - s_pkAt > 300) { const int move = s_pkPick; const S32 to = s_pkRaiseTo; s_pkRaiseTo = 0; s_pkPick = 1; PkAct(now, 0, move, to); }
+        return;
+    }
+    // (the primer read: Action deals the first hand)
+    if (s_pkState == 4) {
+        if (pressed && now - s_pkAt > 600) PkStartHand(now);
         return;
     }
     // between hands: deal again or leave; out of chips, leave
@@ -24565,13 +24873,48 @@ static void PkChoices(S32 x, S32 y, const char *const *opt, int n, int pick) {
     }
 }
 static void PkCentred(S32 w, S32 y, const char *text, S32 colour) { HudSmallIn(w / 2 - PkWide(text) / 2, y, text, -1, colour); }
+// A line of text in the game's language at (x, y), broken where it is wider than `most` -- or than the small text can be at all: its
+// full-size patch on the screen, HudSmallIn -- into rows 24 apart, three at most: at the last space a row fits to, or after a "--", a
+// colon or a comma before it if the rest then fits or the row is half full; centred on `x` if `centre`. Drawn if `draw`; the rows.
+static int PkWrapped(S32 x, S32 y, S32 most, const char *english, S32 colour, int centre, int draw) {
+    char all[96], part[96];
+    snprintf(all, sizeof(all), "%s", RaceTxCp_Line(english));
+    const S32 fit = ((S32)ModeDesiredX - 4) * 3 / 4;
+    if (most > fit) most = fit;
+    const char *at = all;
+    int rows = 0;
+    while (*at && rows < 3) {
+        const int len = (int)strlen(at);
+        int cut = len;
+        if (rows < 2 && PkWide(at) > most) {
+            int last = -1, mark = -1;
+            for (int i = 1; i < len; i++) {
+                if (at[i] != ' ') continue;
+                snprintf(part, sizeof(part), "%.*s", i, at);
+                if (PkWide(part) > most) break;
+                last = i;
+                const char before = at[i - 1];
+                if (before == ':' || before == ',' || (before == '-' && i >= 2 && at[i - 2] == '-')) mark = i;
+            }
+            if (last > 0) cut = mark > 0 && (PkWide(at + mark + 1) <= most || mark * 2 >= last) ? mark : last;
+        }
+        snprintf(part, sizeof(part), "%.*s", cut, at);
+        if (draw) HudSmallIn(centre ? x - PkWide(part) / 2 : x, y + rows * 24, part, -1, colour);
+        rows++;
+        at += cut;
+        while (*at == ' ') at++;
+    }
+    return rows;
+}
 static void PokerDraw(void) {
     if (s_pk < 0 || (int)NumCube != s_blScene) return;
     const S32 w = (S32)ModeDesiredX, h = (S32)ModeDesiredY;
     const T_RACE_PK_TABLE *t = &s_pkTables[s_pk];
     char line[120];
-    // the felt in the screen's middle: the board, the pot
-    const S32 fx0 = w / 2 - 150, fx1 = w / 2 + 150, fy0 = h / 2 - 70, fy1 = h / 2 + 40;
+    const int primer = s_pkState == 4;
+    // the felt in the screen's middle: the board, the pot (since 2026-12-14 30 higher, and the west and east players with it: room for
+    // the hints' rows in Twinsen's panel)
+    const S32 fx0 = w / 2 - 150, fx1 = w / 2 + 150, fy0 = h / 2 - 100, fy1 = h / 2 + 10;
     Box(fx0 - 4, fy0 - 4, fx1 + 4, fy1 + 4, 1 * 16 + 3);
     Box(fx0, fy0, fx1, fy1, 8 * 16 + 3);
     for (int i = 0; i < 5; i++) {
@@ -24583,15 +24926,15 @@ static void PokerDraw(void) {
     BoxMovingAdd(fx0 - 4, fy0 - 4, fx1 + 4, fy1 + 4);
     // the three at the table: west at the left, north at the top, east at the right -- their name, cards, chips, bet, last move
     const S32 PW = 156, PH = 108;
-    const S32 px[4] = {0, 2, w / 2 - PW / 2, w - 2 - PW}, py[4] = {0, h / 2 - 70, 2, h / 2 - 70};
+    const S32 px[4] = {0, 2, w / 2 - PW / 2, w - 2 - PW}, py[4] = {0, h / 2 - 100, 2, h / 2 - 100};
     for (int i = 1; i < 4; i++) {
         const T_RACE_PK_PLAYER *q = &s_pkP[i];
         if (t->Heads && i != 2) continue;
         const S32 x0 = px[i], y0 = py[i];
         PkPanel(x0, y0, x0 + PW, y0 + PH, s_pkTurn == i && s_pkState == 0);
         HudSmallIn(x0 + 6, y0 - 2, t->Name[i - 1], -1, q->Folded ? 3 * 16 + 8 : LBAWHITE);
-        if (i == s_pkDealer) HudSmallIn(x0 + PW - 22, y0 + 24, "D", -1, 4 * 16 + 10);
-        if (!q->Folded || s_pkShow[i]) {
+        if (i == s_pkDealer && !primer) HudSmallIn(x0 + PW - 22, y0 + 24, "D", -1, 4 * 16 + 10);
+        if ((!q->Folded || s_pkShow[i]) && !primer) {
             PkCard(x0 + 6, y0 + 30, q->Card[0], s_pkShow[i], 0);
             PkCard(x0 + 26, y0 + 34, q->Card[1], s_pkShow[i], 0);
         }
@@ -24603,14 +24946,33 @@ static void PokerDraw(void) {
     // the hand's result and the table's talk, under the felt
     if (s_pkResult[0] && s_pkState != 0) PkCentred(w, fy1 + 4, s_pkResult, 6 * 16 + 13);
     if (s_pkTalk[0] && (S32)TimerRefHR < s_pkTalkUntil) PkCentred(w, fy1 + 28, s_pkTalk, LBAWHITE);
-    // his own: his cards face up, his chips and bet, a hint, his choices
+    // the primer, over the felt before the first hand of the session: the game in three lines (the user, 2026-12-14: hints "to help the
+    // player know what to do")
+    if (primer) {
+        static const char *const lines[3] = {"Two cards are yours, five are shared", "The best five of your seven cards wins",
+                                             "Fold to give up, call to match a bet, raise to bet more"};
+        const S32 bw = w - 16 < 620 ? w - 16 : 620, bx0 = w / 2 - bw / 2;
+        int rows = 0;
+        for (int k = 0; k < 3; k++) rows += PkWrapped(w / 2, 0, bw - 24, lines[k], LBAWHITE, 1, 0);
+        // (over the felt; a language whose lines take more rows, higher -- clear of his panel, over the north player's foot)
+        S32 by0 = fy0 - 4;
+        if (by0 > h - 172 - (40 + rows * 24)) by0 = h - 172 - (40 + rows * 24);
+        if (by0 < 2) by0 = 2;
+        PkPanel(bx0, by0, bx0 + bw, by0 + 40 + rows * 24, 1);
+        PkCentred(w, by0 + 2, "Texas hold'em", 6 * 16 + 13);
+        S32 y = by0 + 32;
+        for (int k = 0; k < 3; k++) y += 24 * PkWrapped(w / 2, y, bw - 24, lines[k], LBAWHITE, 1, 1);
+    }
+    // his own: his cards face up, his chips and bet, his hand as it stands, the keys or whose turn, a hint (a line or two), his choices --
+    // their row no lower than 42 over the screen's foot, the small text's patch (HudSmallIn), or it is drawn full size
     const T_RACE_PK_PLAYER *q = &s_pkP[0];
-    const S32 x0 = w / 2 - 230, x1 = w / 2 + 230, y0 = h - 110, y1 = h - 4, tx = x0 + 94;
+    const S32 x0 = w / 2 - 316 < 2 ? 2 : w / 2 - 316, x1 = w - x0, y0 = h - 166, y1 = h - 4, tx = x0 + 94, ax = x0 + 10, cy = y0 + 120;
     PkPanel(x0, y0, x1, y1, s_pkTurn == 0 && s_pkState == 0);
-    if (!q->Folded) { PkCard(x0 + 8, y0 + 12, q->Card[0], 1, 1); PkCard(x0 + 48, y0 + 12, q->Card[1], 1, 1); }
+    if (!q->Folded && !primer) { PkCard(x0 + 8, y0 + 12, q->Card[0], 1, 1); PkCard(x0 + 48, y0 + 12, q->Card[1], 1, 1); }
     if (q->Bet > 0 && s_pkState == 0) snprintf(line, sizeof(line), Tx("Chips %d   Bet %d%s"), (int)q->Chips, (int)q->Bet, s_pkDealer == 0 ? "   D" : "");
-    else snprintf(line, sizeof(line), Tx("Chips %d%s"), (int)q->Chips, s_pkDealer == 0 ? "   D" : "");
+    else snprintf(line, sizeof(line), Tx("Chips %d%s"), (int)q->Chips, s_pkDealer == 0 && !primer ? "   D" : "");
     HudSmallIn(tx, y0 - 2, line, -1, 6 * 16 + 13);
+    if (s_pkState == 0 && !q->Folded) HudSmallIn(tx, y0 + 22, PkHandName(PkBest(0)), -1, LBAWHITE);
     if (s_pkState == 0 && s_pkTurn == 0) {
         const S32 call = s_pkHigh - q->Bet, most = q->Bet + q->Chips;
         char c[48], r[48];
@@ -24623,21 +24985,107 @@ static void PokerDraw(void) {
             else snprintf(r, sizeof(r), Tx(s_pkHigh > 0 ? "Raise to %d" : "Bet %d"), (int)to);
         } else snprintf(r, sizeof(r), "-");
         const char *opt[3] = {call > 0 ? "Fold" : "-", c, r};
-        HudSmallIn(tx, y0 + 24, s_pkPick == 2 ? "Up, Down: how much" : "Left, Right -- Action", -1, 3 * 16 + 10);
-        PkChoices(tx, y0 + 56, opt, 3, s_pkPick);
+        HudSmallIn(tx, y0 + 46, s_pkPick == 2 ? "Up, Down: how much" : "Left, Right -- Action", -1, 3 * 16 + 10);
+        // (the hint: the tell red, the rest green)
+        if (s_pkAdviceAt == s_pkMove && s_pkAdvice > PKA_NONE && s_pkAdvice <= PKA_TELL_AGAIN)
+            PkWrapped(ax, y0 + 70, x1 - 10 - ax, s_pkAdviceText[s_pkAdvice], s_pkAdvice >= PKA_TELL ? 4 * 16 + 10 : 8 * 16 + 13, 0, 1);
+        PkChoices(tx, cy, opt, 3, s_pkPick);
+    } else if (primer) {
+        const char *opt[1] = {"Deal the cards"};
+        PkChoices(tx, cy, opt, 1, 0);
     } else if (s_pkState == 1) {
         const char *opt[2] = {"Deal again", "Leave the table"};
-        PkChoices(tx, y0 + 56, opt, 2, s_pkPick);
+        PkChoices(tx, cy, opt, 2, s_pkPick);
     } else if (s_pkState == 3) {
-        HudSmallIn(tx, y0 + 24, "You've won the match!", -1, 6 * 16 + 13);
+        HudSmallIn(tx, y0 + 46, "You've won the match!", -1, 6 * 16 + 13);
         const char *opt[1] = {"Leave the table"};
-        PkChoices(tx, y0 + 56, opt, 1, 0);
+        PkChoices(tx, cy, opt, 1, 0);
     } else if (s_pkState == 2) {
-        HudSmallIn(tx, y0 + 24, "Out of chips", -1, 4 * 16 + 10);
+        HudSmallIn(tx, y0 + 46, "Out of chips", -1, 4 * 16 + 10);
         const char *opt[1] = {"Leave the table"};
-        PkChoices(tx, y0 + 56, opt, 1, 0);
-    } else if (q->Folded) HudSmallIn(tx, y0 + 24, "You fold", -1, 3 * 16 + 9);
-    else if (s_pkTurn > 0) { snprintf(line, sizeof(line), Tx("%s to play..."), t->Name[s_pkTurn - 1]); HudSmallIn(tx, y0 + 24, line, -1, 3 * 16 + 10); }
+        PkChoices(tx, cy, opt, 1, 0);
+    } else if (q->Folded) HudSmallIn(tx, y0 + 46, "You fold", -1, 3 * 16 + 9);
+    else if (s_pkTurn > 0) { snprintf(line, sizeof(line), Tx("%s to play..."), t->Name[s_pkTurn - 1]); HudSmallIn(tx, y0 + 46, line, -1, 3 * 16 + 10); }
+}
+// pokersim (the console): heads-up matches against the rigged table's player played out at once with no screen, by the game's own deal
+// and moves -- Twinsen a plain player (policy 0: the hints followed, PkAdvise -- the tell called, a strong hand raised by the least, a
+// weak hand folded to a bet, the rest checked or called), folding everything (1), calling everything (2), or the hints followed but
+// the big bets folded to (3). Each match's hands counted,
+// won or lost: the user's "an average of 5 hands". The table the Fixer's (500 each, blinds 10/20, his style 4) rigged `rig` in a hundred;
+// tune[4], if given, his play's (s_pkFixBet, Size, Shove, Commit) for this run. Lines into `out`, each ended by a newline.
+void RaceMod_PokerSim(int matches, int policy, int rig, const double *tune, unsigned seed, char *out, int outSize) {
+    out[0] = 0;
+    if (s_pk >= 0) { snprintf(out, (size_t)outSize, "pokersim: Twinsen is at a table -- not now\n"); return; }
+    if (matches < 1) matches = 1;
+    if (matches > 100000) matches = 100000;
+    const T_RACE_PK_TABLE saved = s_pkTables[0];
+    const U32 savedSeed = s_pkSeed;
+    const double savedFix[4] = {s_pkFixBet, s_pkFixSize, s_pkFixShove, s_pkFixCommit};
+    if (tune) { s_pkFixBet = tune[0]; s_pkFixSize = tune[1]; s_pkFixShove = tune[2]; s_pkFixCommit = tune[3]; }
+    T_RACE_PK_TABLE *t = &s_pkTables[0];
+    memset(t, 0, sizeof(*t));
+    t->BuyIn = 500; t->Small = 10; t->Big = 20; t->Style[1] = 4; t->Heads = 1; t->Rig = rig; t->ResVar = -1; t->AskVar = -1; t->SitAnim = -1;
+    snprintf(t->Name[1], sizeof(t->Name[1]), "The Fixer");
+    s_pk = 0; s_pkQuiet = 1; s_pkSeed = seed ? seed : 20261214u;
+    s_pkRigDealt = s_pkRigAhead = s_pkRigTied = 0;
+    int *took = (int *)malloc(sizeof(int) * (size_t)matches);
+    int won = 0, lost = 0, open = 0, hist[17] = {0}, shown = 0, tells = 0;
+    long handsWon = 0, handsLost = 0;
+    S32 now = 0;
+    for (int m = 0; m < matches; m++) {
+        memset(s_pkP, 0, sizeof(s_pkP));
+        s_pkP[0].Chips = s_pkP[2].Chips = t->BuyIn;
+        s_pkDealer = (int)(PkRnd() % 4);
+        s_pkBigCount = 0; s_pkAdviceAt = -1;
+        int hands = 0, result = 0;
+        while (hands < 500 && !result) {
+            PkStartHand(now);
+            hands++;
+            for (int guard = 0; s_pkState == 0 && guard < 200; guard++) {
+                now += 2000;
+                if (s_pkTurn < 0) PkNextStage(now);
+                else if (s_pkTurn > 0) PkThink(now, s_pkTurn);
+                else {
+                    const T_RACE_PK_PLAYER *q = &s_pkP[0];
+                    const S32 most = q->Bet + q->Chips, least = s_pkHigh + s_pkMinRaise <= most ? s_pkHigh + s_pkMinRaise : most;
+                    int move = 1;
+                    if (policy == 1) move = 0;
+                    else if (policy == 0 || policy == 3) {
+                        const int a = PkAdvise();
+                        shown++;
+                        if (a >= PKA_TELL) tells++;
+                        move = a == PKA_STRONG ? 2 : a == PKA_WEAK_BET || (a >= PKA_TELL && policy == 3) ? 0 : 1;
+                    }
+                    PkAct(now, 0, move, least);
+                }
+            }
+            if (s_pkState == 3) result = 1;
+            else if (s_pkState == 2) result = -1;
+        }
+        if (result > 0) { took[won++] = hands; handsWon += hands; hist[hands < 16 ? hands : 16]++; }
+        else if (result < 0) { lost++; handsLost += hands; }
+        else open++;
+    }
+    // (the median: the hands of the matches won, sorted)
+    for (int i = 1; i < won; i++) { const int x = took[i]; int j = i - 1; while (j >= 0 && took[j] > x) { took[j + 1] = took[j]; j--; } took[j + 1] = x; }
+    static const char *const name[4] = {"plain (the hints followed)", "folding everything", "calling everything", "timid (the hints, but folding to the tell)"};
+    int at = snprintf(out, (size_t)outSize, "pokersim: %d matches, Twinsen %s, rig %d (bet %.2f size %.2f shove %.2f commit %.2f), seed %u\n", matches,
+                      name[policy < 0 || policy > 3 ? 0 : policy], rig, s_pkFixBet, s_pkFixSize, s_pkFixShove, s_pkFixCommit, seed);
+    at += snprintf(out + at, (size_t)(outSize - at), "  won %d (%.1f%%), lost %d, unfinished after 500 hands %d\n", won, 100.0 * won / matches, lost, open);
+    if (won)
+        at += snprintf(out + at, (size_t)(outSize - at), "  hands to win: mean %.2f, median %d, quartiles %d-%d, fewest %d, most %d\n", (double)handsWon / won,
+                       took[won / 2], took[won / 4], took[won * 3 / 4], took[0], took[won - 1]);
+    if (lost) at += snprintf(out + at, (size_t)(outSize - at), "  hands to lose: mean %.2f\n", (double)handsLost / lost);
+    at += snprintf(out + at, (size_t)(outSize - at), "  matches won in 1..15 hands, then 16 or more:");
+    for (int k = 1; k <= 16; k++) at += snprintf(out + at, (size_t)(outSize - at), " %d", hist[k]);
+    at += snprintf(out + at, (size_t)(outSize - at), "\n  Twinsen's seven best at the river in %.1f%% of %d hands (tied %.1f%%); the tell %d times of his %d moves\n",
+                   s_pkRigDealt ? 100.0 * s_pkRigAhead / s_pkRigDealt : 0.0, s_pkRigDealt, s_pkRigDealt ? 100.0 * s_pkRigTied / s_pkRigDealt : 0.0, tells, shown);
+    free(took);
+    Log_Info("[racemod] %s", out);
+    s_pkTables[0] = saved;
+    s_pkSeed = savedSeed;
+    s_pkFixBet = savedFix[0]; s_pkFixSize = savedFix[1]; s_pkFixShove = savedFix[2]; s_pkFixCommit = savedFix[3];
+    s_pk = -1; s_pkQuiet = 0; s_pkState = 0; s_pkTurn = -1; s_pkTalk[0] = 0;
 }
 static void BowlLoad(void) {
     if (s_bowlLoaded) return;
@@ -24675,10 +25123,12 @@ static void BowlLoad(void) {
         }
         else if (!strncmp(line, "poker ", 6)) PkParse(line + 6);
         else if (!strncmp(line, "pokerhead ", 10)) {
-            int k, var, won, lost;
-            if (sscanf(line + 10, "%d %d %d %d", &k, &var, &won, &lost) == 4 && k >= 0 && k < s_nbPk) {
+            int k, var, won, lost, rig = 0;
+            // (a fifth number since 2026-12-14: the table rigged for Twinsen, T_RACE_PK_TABLE's Rig; a line without it a fair table)
+            if (sscanf(line + 10, "%d %d %d %d %d", &k, &var, &won, &lost, &rig) >= 4 && k >= 0 && k < s_nbPk) {
                 T_RACE_PK_TABLE *h = &s_pkTables[k];
                 h->Heads = 1; h->ResVar = var; h->ResWon = won; h->ResLost = lost;
+                h->Rig = rig < 0 ? 0 : rig > 100 ? 100 : rig;
             }
         }
         else if (sscanf(line, "fruit %d %d", &a, &b) == 2 && s_fmN < FM_MAX) {
@@ -25104,40 +25554,104 @@ static double VeloDeck(double x, double z, double *d, int *onStraight, double *a
 // corner", "the bike seems to bounce up and down"). Kept inside the fence -- out only through a straight's gate, at its top edge, onto the
 // floor round the bowl; the infield and the floor round it the cells' own as before.
 static void VeloOut(float x, float z, float *ox, float *oz, float *d);
+// (The fence, for the bike: the user, 2026-12-14, "Twinsen is able to clip through the fence in the velodrome whilst on the bike". Out
+// through a gate and round on the walkway, he was "on the boards" again -- carried, the cells' collision off -- as soon as he came
+// within 400 of the fence's outer side, anywhere along it, and the fence's own rule (inside it, by the bike's reach) put him there: at
+// the fence from the walkway he was through it, on the banking, in one frame. And a gate was open to his middle across the whole gap in
+// the rail, so his bars went through its posts. Now the fence has two sides: on the boards he is kept inside it as before, however far
+// past it a frame's move takes him; on the walkway he is on the cells, as on foot, and kept off the fence by the bike's reach toward
+// it -- the tyre that points at the rail stops at it; and the only way from one side to the other is a gate, with the bike's width
+// inside its posts where it crosses the fence's line -- taken toward the gate's middle if he steers at a post half-way through.)
+static int s_bowlGate = 0;      // through a gate now: from the fence's reach on one side to its reach on the other
+static double s_bowlWalkD = -1; // on the walkway the frame before: how far from the spine (-1: not there)
+// a point of the oval `d` from its spine, where (x, z) is `dWas` from it: along the way out
+static void VeloToD(T_OBJET *h, double a, double dWas, double d) {
+    const double r2 = 0.70710678118654752, ax = h->Obj.X - s_bowl.Xc, az = h->Obj.Z - s_bowl.Zc;
+    double ea = fabs(a) - s_bowl.Lu, b = (ax + az) * r2, aa = a;
+    if (ea <= 0) b = b >= 0 ? d : -d;
+    else { const double k = dWas > 1 ? d / dWas : 1; ea *= k; b *= k; aa = (a >= 0 ? 1 : -1) * (s_bowl.Lu + ea); }
+    h->Obj.X = (S32)lround(s_bowl.Xc + (aa + b) * r2);
+    h->Obj.Z = (S32)lround(s_bowl.Zc + (b - aa) * r2);
+}
 static void VeloBike(void) {
     T_OBJET *h = &ListObjet[NUM_PERSO];
     const int ride = s_bowl.On && Comportement == C_VELO && (S32)NumCube == s_veloScene;
+    if (!ride) {
+        if (s_bowlRide) { h->Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; Log_Info("[racemod] velodrome: the bike off the boards, on the cells again"); }
+        s_bowlGate = 0; s_bowlWalkD = -1;
+        return;
+    }
     double d = 0, a = 0;
     int straight = 0;
-    const double y = ride ? VeloDeck(h->Obj.X, h->Obj.Z, &d, &straight, &a) : 0;
-    const int gate = straight && fabs(a) <= s_bowl.GateHalf;
-    const int onBoards = ride && d >= s_bowl.R0 && (d <= s_bowl.R3 || (!gate && d <= s_bowl.R3 + s_bowl.Ft + 400));
+    double y = VeloDeck(h->Obj.X, h->Obj.Z, &d, &straight, &a);
+    // the bike against the fence: how far it reaches from his middle toward the way out (its front tyre, or the back one, or a side, by
+    // how it points) and toward the way in; where its length crosses the fence's line, along the straight
+    float ox, oz, dOut;
+    VeloOut((float)h->Obj.X, (float)h->Obj.Z, &ox, &oz, &dOut);
+    const double r2 = 0.70710678118654752;
+    const double ang = (h->Obj.Beta & 4095) * 6.283185307179586 / 4096.0, hx = sin(ang), hz = cos(ang), along = hx * ox + hz * oz;
+    const double across = sqrt(fmax(0.0, 1 - along * along)) * s_bikeHalf;
+    const double reachOut = (along > 0 ? along * s_bikeFront : -along * s_bikeRear) + across;
+    const double reachIn = (along < 0 ? -along * s_bikeFront : along * s_bikeRear) + across;
+    const double inner = s_bowl.R3 - fmax(160.0, reachOut + 40), outer = s_bowl.R3 + s_bowl.Ft + fmax(160.0, reachIn + 40);
+    const double line = s_bowl.R3 + s_bowl.Ft / 2;
+    // (a gate: his middle in the gap, and the bike, where it crosses the fence's line, a half-width or more inside each post)
+    const double tang = (hx - hz) * r2;
+    double toLine = (line - d) / (fabs(along) > 1e-4 ? along : 1e-4);   // (lying along the fence: its end nearer the line)
+    if (toLine > s_bikeFront) toLine = s_bikeFront;
+    if (toLine < -s_bikeRear) toLine = -s_bikeRear;
+    const double cross = a + toLine * tang;
+    const double room = fmax(0.0, s_bowl.GateHalf - s_bikeHalf / fmax(0.4, fabs(along)));
+    const int gap = straight && fabs(a) <= s_bowl.GateHalf;
+    const int fits = gap && fabs(cross) <= room;
+    if (d <= inner || d >= outer) s_bowlGate = 0;
+    else if (fits) s_bowlGate = 1;
+    else if (!gap) s_bowlGate = 0;
+    if (s_bowlGate && !fits) {
+        // (half-way through and steered at a post: taken along the straight till the bike is inside the posts again)
+        const double want = cross > 0 ? room : -room, move = want - cross;
+        h->Obj.X = (S32)lround(h->Obj.X + move * r2);
+        h->Obj.Z = (S32)lround(h->Obj.Z - move * r2);
+        y = VeloDeck(h->Obj.X, h->Obj.Z, &d, &straight, &a);
+    }
+    // on the boards: inside the fence's line, or riding them the frame before and not through a gate (a frame's move past the fence is
+    // taken back by its rule below)
+    const int wasOn = s_bowlRide;
+    const int onBoards = d >= s_bowl.R0 && (d <= s_bowl.R3 || (wasOn && !s_bowlGate && d <= s_bowl.R3 + s_bowl.Ft + 800));
     if (!onBoards) {
         if (s_bowlRide) { h->Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; Log_Info("[racemod] velodrome: the bike off the boards, on the cells again"); }
+        // (on the walkway: off the fence by the bike's reach toward it, but through a gate. Beside a straight, where the walkway is
+        // wider than the bike is long, all the way -- turned on the spot to face the rail, he is moved back from it; round a bend, where
+        // the dome's wall is near and the walkway narrower than the bike is long, no further out than he was the frame before: no nearer the
+        // fence, and along it -- turned to face the rail there, his front tyre is over it: there is nowhere to move him back to)
+        const double walkWas = s_bowlWalkD;
+        s_bowlWalkD = d > s_bowl.R3 ? d : -1;
+        if (d > s_bowl.R3 && d < outer && !s_bowlGate) {
+            const double to = straight ? outer : walkWas > d && walkWas - d < 300 ? fmin(walkWas, outer) : d;   // (a frame's move, not a jump from elsewhere)
+            if (to > d) { VeloToD(h, a, d, to); s_bowlWalkD = to; }
+        }
         return;
     }
     if (!s_bowlRide) { s_bowlRide = 1; Log_Info("[racemod] velodrome: the bike on the boards -- carried on the banking"); }
+    s_bowlWalkD = -1;
     h->Flags &= ~(CHECK_BRICK_COL | OBJ_FALLABLE);
+    // (come onto the boards falling -- got on the bike in the air, or put down over them: with the cells' collision off there is no
+    // landing to end the fall, and he sat on the boards for good, the keys doing nothing: found by these tests, 2026-12-14)
+    if (h->WorkFlags & FALLING) {
+        h->WorkFlags &= ~FALLING;
+        StartYFalling = 0;
+        InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
+    }
     // (the fence: back inside it, along the way out from the spine -- the whole bike, not his middle only: its tyre ahead, or the one behind,
     // or its side, by how it points to the way out; ridden or backed at the fence, a wheel went through the rail -- the user, 2026-11-26,
     // "Twinsen shouldn't be passing through the track", the back wheel on the walkway's side of the red rail and its posts)
-    float ox, oz, dOut;
-    VeloOut((float)h->Obj.X, (float)h->Obj.Z, &ox, &oz, &dOut);
-    const double ang = (h->Obj.Beta & 4095) * 6.283185307179586 / 4096.0, along = sin(ang) * ox + cos(ang) * oz;
-    const double reach = (along > 0 ? along * s_bikeFront : -along * s_bikeRear) + sqrt(fmax(0.0, 1 - along * along)) * s_bikeHalf;
-    const double inner = s_bowl.R3 - fmax(160.0, reach + 40);
-    if (d > inner && !gate) {
-        const double r2 = 0.70710678118654752, ax = h->Obj.X - s_bowl.Xc, az = h->Obj.Z - s_bowl.Zc;
-        double ea = fabs(a) - s_bowl.Lu, b = (ax + az) * r2, aa = a;
-        if (ea <= 0) b = b >= 0 ? inner : -inner;
-        else { const double k = inner / d; ea *= k; b *= k; aa = (a >= 0 ? 1 : -1) * (s_bowl.Lu + ea); }
-        h->Obj.X = (S32)(s_bowl.Xc + (aa + b) * r2);
-        h->Obj.Z = (S32)(s_bowl.Zc + (b - aa) * r2);
+    if (d > inner && !s_bowlGate) {
+        VeloToD(h, a, d, inner);
         double dd; int st; double a2;
         h->Obj.Y = (S32)VeloDeck(h->Obj.X, h->Obj.Z, &dd, &st, &a2);
         return;
     }
-    h->Obj.Y = (S32)(gate && d > s_bowl.R3 ? s_bowl.FOut : y);
+    h->Obj.Y = (S32)(s_bowlGate && d > s_bowl.R3 ? s_bowl.FOut : y);
 }
 // a lane's place `s` along it (any distance, round and round): where, and how far over
 static void VeloAt(const T_VELO_LANE *l, float s, float *x, float *y, float *z, float *lean) {
@@ -25293,7 +25807,7 @@ static void VeloRaceDraw(void) {
 }
 static void VeloFrame(S32 now) {
     static S32 last = 0;
-    if (CubeMode != CUBE_INTERIEUR || NewCube != -1) { last = now; if (s_bowlRide) { ListObjet[NUM_PERSO].Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; } VeloRaceLeft(now); return; }
+    if (CubeMode != CUBE_INTERIEUR || NewCube != -1) { last = now; if (s_bowlRide) { ListObjet[NUM_PERSO].Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; } s_bowlGate = 0; s_bowlWalkD = -1; VeloRaceLeft(now); return; }
     VeloLoad();
     VeloBike();
     if ((S32)NumCube != s_veloScene || s_vrN < 1) { last = now; VeloRaceLeft(now); return; }
@@ -27136,6 +27650,39 @@ static void ActorsAt(void) {
 
 // Whether a door zone is one this weather's island file has lost (door_off=): GereZoneChangeCube (OBJECT.CPP) doesn't take Twinsen
 // through it, whatever switched it on (Twinsen's own script, standing on the lift's place: Citadel Island's by the storm track's start line)
+// The scene's zones a weather's island file has elsewhere (zone_dy=): as it loads -- OBJECT.CPP ChangeCube, once the island's file is
+// loaded and its race file read, before any script of the scene has run -- the zones lying within the line's box moved up its dy. The
+// game's sewer lift by the storm track's start line (scene 42), at the bottom of a pit in the town circuit's file (CITABAU.ILE) and raised
+// with the ground round it there (LBA Assembler's RaceTrackSewerLift; the user, 2026-12-14: "This sewer grate by the track on Citabau.ile
+// let's lift it up to the level of the nieghbouring ground"): the place Twinsen presses Action on its plate and the way down into the
+// sewers under it go up with it. And the points actor_at= puts elsewhere are put there now too, not only on the scene's first frame: the
+// scene's script stands Twinsen on the plate's point as it starts (pos_point, before ActorsAt has run)
+void RaceMod_SceneZones(void) {
+    // (and actor_at='s actors put in their places again on the frame after every load of a scene, the same scene loaded again too: it went
+    // by the scene's number alone, and a scene loaded again -- the town circuit's race mode starting, the lift's plate back under the
+    // ground, 2026-12-14; a game loaded where it was saved -- had its actors where its file has them)
+    s_actorsAtScene = -1;
+    if (!RaceMod_Active()) return;
+    for (int i = 0; i < s_nbZoneDy; i++) {
+        if (s_zoneDy[i].Scene != (S32)NumCube || strcasecmp(s_zoneDy[i].File, IslandName)) continue;
+        int moved = 0;
+        for (S32 n = 0; n < NbZones; n++) {
+            T_ZONE *zn = &ListZone[n];
+            if (zn->X0 < s_zoneDy[i].X0 || zn->X1 > s_zoneDy[i].X1 || zn->Z0 < s_zoneDy[i].Z0 || zn->Z1 > s_zoneDy[i].Z1) continue;
+            zn->Y0 += s_zoneDy[i].Dy; zn->Y1 += s_zoneDy[i].Dy;
+            Log_Info("[racemod] zone_dy: %s's scene %d, zone %d (type %d, %d) at y %d..%d", IslandName, (int)NumCube, (int)n, (int)zn->Type, (int)zn->Num, (int)zn->Y0, (int)zn->Y1);
+            moved++;
+        }
+        if (!moved) Log_Warn("[racemod] zone_dy: no zone of %s's scene %d within (%d,%d)-(%d,%d)", IslandName, (int)NumCube, s_zoneDy[i].X0, s_zoneDy[i].Z0, s_zoneDy[i].X1, s_zoneDy[i].Z1);
+    }
+    for (int i = 0; i < s_nbActorsAt; i++) {
+        if (s_actorsAt[i].Actor >= 0 || s_actorsAt[i].Scene != (S32)NumCube || strcasecmp(s_actorsAt[i].File, IslandName)) continue;
+        const int n = -1 - s_actorsAt[i].Actor;
+        if (n >= NbBrickTrack) continue;
+        ListBrickTrack[n].X = s_actorsAt[i].X; ListBrickTrack[n].Y = s_actorsAt[i].Y; ListBrickTrack[n].Z = s_actorsAt[i].Z;
+    }
+}
+
 // A door zone (door_to=) that brings Twinsen out elsewhere in this weather's island file: the arrival GereZoneChangeCube (OBJECT.CPP) set
 // from the zone's info moved by as much (his place in the zone kept)
 void RaceMod_DoorTo(const T_ZONE *zn) {
@@ -27855,6 +28402,99 @@ static void HovercraftFrame(void) {
         if (dx * dx + dz * dz < (double)s_hireReach * s_hireReach) HoverEnd("at the hire point");
     }
 }
+// The hire man's buoy course (hydro_trial=, hydro_gate=): the hovercraft's time trial. In it in the course's scene with the run asked for,
+// the variable 2 and the run on: the clock starts as he crosses the first gate its way (crossed again before the finish, over from the
+// start), each gate after it in turn, and the last -- the first's two buoys, back in the other way -- is the finish: his time against the
+// record (his own best, else the course's), the best kept if beaten, and the result put in the variable a moment after (RACE_HYDRO_SAY_MS,
+// on the screen meanwhile: HydroDraw) for the man to call from the beach -- his lines let through while Twinsen drives (RaceMod_Hush).
+// The finish crossed with gates still to go: a word, nothing else. Out of it, out of the scene or off the island: armed again (1), the clock
+// gone; the hire given back: over (0).
+#define RACE_HYDRO_SAY_MS 1200
+#define RACE_HYDRO_SHOW_MS 6000
+#define RACE_HYDRO_MISS_MS 2500
+#define RACE_HYDRO_SLACK 400.0   // (a gate counts out past each buoy by about a buoy's width)
+static int HydroCourseOn(void) {
+    return s_hydroVar >= 0 && s_hydroN >= 2 && s_hoverOn && Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR
+           && (S32)Island == s_hydroIsland && (S32)NumCube == s_hydroScene;
+}
+// Whether the move (x0,z0)->(x1,z1), world units, goes through gate k its way.
+static int HydroThrough(int k, double x0, double z0, double x1, double z1) {
+    const double *g = s_hydroGate[k];
+    const double lx = g[2] - g[0], lz = g[3] - g[1], len = sqrt(lx * lx + lz * lz);
+    if (len < 1) return 0;
+    const double ex = lx / len * RACE_HYDRO_SLACK, ez = lz / len * RACE_HYDRO_SLACK;
+    return Crosses(x0, z0, x1, z1, g[0] - ex, g[1] - ez, g[2] + ex, g[3] + ez) && (x1 - x0) * g[4] + (z1 - z0) * g[5] > 0;
+}
+static void HydroFrame(void) {
+    if (s_hydroVar < 0 || s_hydroN < 2) return;
+    // (a scene changing -- or a game loaded: the run, if any, from its start)
+    if (NewCube != -1) { s_hydroLive = 0; s_hydroHas = 0; return; }
+    S16 *v = &ListVarGame[s_hydroVar];
+    const S32 now = TimerRefHR;
+    // (a run's result due: put in for the man)
+    if (s_hydroResult && now - s_hydroDoneAt >= RACE_HYDRO_SAY_MS) {
+        *v = (S16)s_hydroResult;
+        Log_Info("[racemod] hydro_trial: the result %d in variable %d for the hire man", s_hydroResult, s_hydroVar);
+        s_hydroResult = 0;
+    }
+    if (*v != 1 && *v != 2) { s_hydroLive = 0; return; }
+    // (the hire given back, or never his: the run asked for is over)
+    if (s_hoverVar >= 0 && s_hoverVar < MAX_VARS_GAME && ListVarGame[s_hoverVar] == 0) {
+        Log_Info("[racemod] hydro_trial: the hovercraft given back -- the run off");
+        *v = 0; s_hydroLive = 0; s_hydroResult = 0;
+        return;
+    }
+    const int on = HydroCourseOn();
+    if (*v == 2 && !on) {
+        Log_Info("[racemod] hydro_trial: out of the hovercraft or off the course's scene -- the run armed again");
+        *v = 1; s_hydroLive = 0; s_hydroResult = 0;
+        return;
+    }
+    if (!on) return;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double x = hero->Obj.X + CurrentCubeX * 32768.0, z = hero->Obj.Z + CurrentCubeY * 32768.0;
+    if (*v == 1 || !s_hydroLive) {
+        *v = 2; s_hydroLive = 1; s_hydroNext = 0; s_hydroT0 = 0; s_hydroHas = 0;
+        Log_Info("[racemod] hydro_trial: on the course in scene %d -- %d gates, the record %d ms (his best %d)", (int)NumCube, s_hydroN, s_hydroRecord,
+                 (int)ListVarGame[s_hydroBest] * 10);
+    }
+    const double px = s_hydroPx, pz = s_hydroPz, mx = x - px, mz = z - pz;
+    const int had = s_hydroHas;
+    s_hydroPx = x; s_hydroPz = z; s_hydroHas = 1;
+    // (a jump -- put somewhere -- is no crossing; nor anything while a result waits)
+    if (!had || s_hydroResult || (mx == 0 && mz == 0) || mx * mx + mz * mz > 6000.0 * 6000.0) return;
+    const int last = s_hydroN - 1;
+    if (s_hydroNext < last && HydroThrough(0, px, pz, x, z)) {
+        Log_Info("[racemod] hydro_trial: %s at (%.0f,%.0f)", s_hydroNext ? "over the start line again -- the clock from the start" : "over the start line -- the clock started", x, z);
+        s_hydroT0 = now; s_hydroNext = 1;
+        return;
+    }
+    if (!s_hydroNext) return;
+    if (HydroThrough(s_hydroNext, px, pz, x, z)) {
+        if (s_hydroNext < last) {
+            Log_Info("[racemod] hydro_trial: gate %d of %d at %d ms", s_hydroNext, last - 1, (int)(now - s_hydroT0));
+            s_hydroNext++;
+            return;
+        }
+        const S32 t = now - s_hydroT0;
+        const int best = ListVarGame[s_hydroBest];
+        const S32 against = best > 0 ? best * 10 : s_hydroRecord;
+        s_hydroTime = t; s_hydroAgainst = against; s_hydroDoneAt = now; s_hydroNext = 0;
+        s_hydroNewBest = t < against;
+        if (s_hydroNewBest) {
+            const S32 cs = t / 10;   // (hundredths, as the clock shows them: Time)
+            ListVarGame[s_hydroBest] = (S16)(cs < 1 ? 1 : cs > 32767 ? 32767 : cs);
+        }
+        s_hydroResult = !s_hydroNewBest ? 3 : best > 0 ? 5 : 4;
+        Log_Info("[racemod] hydro_trial: finished in %d ms against %d ms (%s) -- %s", (int)t, (int)against, best > 0 ? "his own best" : "the record",
+                 s_hydroNewBest ? "beaten" : "not beaten");
+        return;
+    }
+    if (s_hydroNext < last && HydroThrough(last, px, pz, x, z)) {
+        s_hydroMissAt = now;
+        Log_Info("[racemod] hydro_trial: over the finish with gate %d of %d still to go", s_hydroNext, last - 1);
+    }
+}
 // Twinsen's car on the oil_patch= stretch: a skid, as on a slick (Slicks), whenever the last one is over and the car is still on it
 // (a skid on it, then RACE_OIL_GRACE_MS of grip to drive on before the next; and none for a car crawling, slower than RACE_OIL_SLOW: a car
 // stopped on the oil skidded again the moment a skid was over, from no speed, round and round where it was -- the user, 2026-11-18, "The oil
@@ -27993,14 +28633,16 @@ void RaceMod_Frame(void) {
 #endif
             NumObjDial = NUM_PERSO;
             Palette(PtrPal);
-            Log_Info("[racemod] car_dead: Twinsen says text %d", (int)s_deadTextId);
-            Dial(s_deadTextId, TRUE);
+            const S32 said = CarDeadTextId();
+            Log_Info("[racemod] car_dead: Twinsen says text %d", (int)said);
+            Dial(said, TRUE);
         }
     }
     ActorsAt();
     FerryFrame(TimerRefHR);
     CoverFrame(TimerRefHR);
     HovercraftFrame();
+    HydroFrame();
     HoverRaftFrame();
     Hover();
     // (Twinsen on foot in a room of foot_room=: its camera -- FootRoomCamera)
@@ -28579,11 +29221,19 @@ static int FerryCatch(void) {
     const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
     if (!FerryOnDeck(f, o->X, o->Z, o->Beta, Nxw, Nzw) && !FerryOnDeck(f, o->X, o->Z, o->Beta, hero->Obj.X, hero->Obj.Z)) return 0;
     const S32 deck = o->Y + f->DeckY;
+    // (its move past the deck's edge -- it was on the deck, it isn't now: put back where it was, stopped. Put back at the deck's height
+    // alone, where it was, it stood past the deck's end with no floor under it, dropped again the next frame and, no deck under it either
+    // time now, drowned: the user, 2026-12-14, Otringal's giant taxi -- "back on the deck at 1400" and his life -1 a frame after)
+    const int past = !FerryOnDeck(f, o->X, o->Z, o->Beta, Nxw, Nzw);
     static S32 told = 0;
     if (TimerRefHR - told > 2000 || TimerRefHR < told)
-        Log_Info("[racemod] car ferry (scene %d, actor %d): the car into the sea under its deck at (%d,%d,%d) -- back on the deck at %d", (int)NumCube, f->Ferry,
-                 (int)Nxw, (int)Nyw, (int)Nzw, (int)deck);
+        Log_Info("[racemod] car ferry (scene %d, actor %d): the car into the sea under its deck at (%d,%d,%d) -- back on the deck at %d%s", (int)NumCube, f->Ferry,
+                 (int)Nxw, (int)Nyw, (int)Nzw, (int)deck, past ? ", where it last was on it" : "");
     told = TimerRefHR;
+    if (past) {
+        Nxw = hero->Obj.X; Nzw = hero->Obj.Z;
+        ListBuggy[0].Speed = 0;
+    }
     Nyw = deck;
     hero->Obj.Y = deck;
     hero->WorkFlags &= ~FALLING;
@@ -28609,6 +29259,74 @@ S32 RaceMod_FerryFloor(S32 x, S32 z, S32 top, S32 *y) {
     *y = deck;
     return 1;
 }
+// The car on a car ferry's deck kept on it as it drives (BUGGY.CPP DoAnimBuggy: its move, before the floor under it is found). The deck's
+// box is a floor and no more: its ends -- the giant taxi's stern castle and prow, the ferry's stern and wheelhouse -- are drawn, but the car
+// drove through them, and past them the floor is the sea (the user, 2026-12-14: "Driving onto the big taxi on Otringal after the race caused
+// Twinsen to clip through and drown" -- his car driven along the taxi's deck at walking pace into its stern castle, 14 past the deck's north
+// end; and off a let-down ramp's end beside the quay, onto the stone at the sea's level). An edge of the deck's floor -- an end, a ramp's
+// outer end, a raised ramp's hinge (FerryOnDeck) -- past which the car's floor (floorAt: BUGGY.CPP HeroCarFloorY, the floor under the
+// point or a decor's top the car's box would still stand on) is more than RACE_FERRY_DROP under the deck is a wall: the car's middle
+// stops RACE_FERRY_END_IN short of an end, RACE_FERRY_WALL_IN short of a side, sliding along it, its speed halved each frame it is driven
+// into it. Over an edge onto ground at the deck's height or over it -- the quay, a road -- it drives off.
+#define RACE_FERRY_DROP 500
+#define RACE_FERRY_END_IN 400
+#define RACE_FERRY_EDGE_PROBE 64
+// (the car's floor just past an edge of the deck, a point of the ferry's own frame: more than RACE_FERRY_DROP under the deck)
+static int FerryDropPast(const T_OBJ_3D *o, double lx, double lz, S32 deck, S32 (*floorAt)(S32 x, S32 z)) {
+    const double a = o->Beta * 2 * 3.14159265358979 / 4096;
+    const S32 wx = (S32)lround(o->X + lx * cos(a) + lz * sin(a)), wz = (S32)lround(o->Z - lx * sin(a) + lz * cos(a));
+    return floorAt(wx, wz) < deck - RACE_FERRY_DROP;
+}
+void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
+    if (!RaceMod_Active() || Comportement != C_BUGGY) return;
+    const T_RACE_FERRY *f = FerryHere();
+    if (!f) return;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
+    const S32 deck = o->Y + f->DeckY;
+    if (abs(hero->Obj.Y - deck) > 300 || !FerryOnDeck(f, o->X, o->Z, o->Beta, hero->Obj.X, hero->Obj.Z)) return;
+    // (the deck's floor as FerryOnDeck has it: a raised ramp's side ends at the hull)
+    double x0 = f->Box[0], x1 = f->Box[2];
+    const double z0 = f->Box[1], z1 = f->Box[3];
+    if (f->RampSide && f->HullHalf > 0 && s_ferryFoldSet) {
+        if (s_ferryFold[0] > RACE_FERRY_RAMP_OPEN && x1 > f->HullHalf) x1 = f->HullHalf;
+        if (s_ferryFold[1] > RACE_FERRY_RAMP_OPEN && x0 < -f->HullHalf) x0 = -f->HullHalf;
+    }
+    double ox, oz, nx, nz;
+    FerryLocal(o->X, o->Z, o->Beta, hero->Obj.X, hero->Obj.Z, &ox, &oz);
+    FerryLocal(o->X, o->Z, o->Beta, *x, *z, &nx, &nz);
+    const double a = o->Beta * 2 * 3.14159265358979 / 4096;
+    const double cx = nx < x0 ? x0 : nx > x1 ? x1 : nx, cz = nz < z0 ? z0 : nz > z1 ? z1 : nz;
+    const char *edge = NULL;
+    double kx = nx, kz = nz;
+    if (kz < z0 + RACE_FERRY_END_IN && kz < oz && FerryDropPast(o, cx, z0 - RACE_FERRY_EDGE_PROBE, deck, floorAt)) {
+        const double lim = oz < z0 + RACE_FERRY_END_IN ? oz : z0 + RACE_FERRY_END_IN;
+        if (kz < lim) { kz = lim; edge = "-z end"; }
+    }
+    if (kz > z1 - RACE_FERRY_END_IN && kz > oz && FerryDropPast(o, cx, z1 + RACE_FERRY_EDGE_PROBE, deck, floorAt)) {
+        const double lim = oz > z1 - RACE_FERRY_END_IN ? oz : z1 - RACE_FERRY_END_IN;
+        if (kz > lim) { kz = lim; edge = "+z end"; }
+    }
+    if (kx < x0 + RACE_FERRY_WALL_IN && kx < ox && FerryDropPast(o, x0 - RACE_FERRY_EDGE_PROBE, cz, deck, floorAt)) {
+        const double lim = ox < x0 + RACE_FERRY_WALL_IN ? ox : x0 + RACE_FERRY_WALL_IN;
+        if (kx < lim) { kx = lim; edge = "-x side"; }
+    }
+    if (kx > x1 - RACE_FERRY_WALL_IN && kx > ox && FerryDropPast(o, x1 + RACE_FERRY_EDGE_PROBE, cz, deck, floorAt)) {
+        const double lim = ox > x1 - RACE_FERRY_WALL_IN ? ox : x1 - RACE_FERRY_WALL_IN;
+        if (kx > lim) { kx = lim; edge = "+x side"; }
+    }
+    if (!edge) return;
+    *x = (S32)lround(o->X + kx * cos(a) + kz * sin(a));
+    *z = (S32)lround(o->Z - kx * sin(a) + kz * cos(a));
+    // (driven into it more than along it: its speed taken down)
+    const double want = hypot(nx - ox, nz - oz), kept = hypot(kx - ox, kz - oz);
+    if (want > 1 && kept < want * 0.5) ListBuggy[0].Speed /= 2;
+    static S32 told = 0;
+    if (TimerRefHR - told > 2000 || TimerRefHR < told)
+        Log_Info("[racemod] car ferry (scene %d, actor %d): the car held at its deck's %s, the sea past it -- at (%.0f,%.0f) in the ferry's frame",
+                 (int)NumCube, f->Ferry, edge, kx, kz);
+    told = TimerRefHR;
+}
 static int FerryHolding(void) {
     // (the scene's ferry whatever the scene change under way: the change a crossing makes is let through by it)
     const T_RACE_FERRY *f = NULL;
@@ -28632,9 +29350,14 @@ S32 RaceMod_DrawnAfter(S32 a, S32 b) {
 // user, 2026-12-14: "the door frame appears to be drawing over the top of Twinsen and the duvet" -- seen once the duvet's head end,
 // turned up by his hands, and he sitting up behind it reached the jamb's place on the screen). SORT.CPP TreeInsert)
 S32 RaceMod_DrawnAfterSprite(S32 a, S32 sprite) {
-    if (a < 0 || s_bedActor <= 0 || s_foldScene != (S32)NumCube || sprite < 0 || sprite >= NbObjets || !RaceMod_Active()) return 0;
-    if (a != s_bedActor && !(a == NUM_PERSO && s_coverActor > 0)) return 0;
-    return ListObjet[sprite].Obj.X < s_bedWest || ListObjet[sprite].Obj.Z < s_bedNorth;
+    if (a < 0 || a >= NbObjets || s_bedActor <= 0 || s_foldScene != (S32)NumCube || sprite < 0 || sprite >= NbObjets || !RaceMod_Active()) return 0;
+    const T_OBJET *door = &ListObjet[sprite];
+    if (!(door->Obj.X < s_bedWest || door->Obj.Z < s_bedNorth)) return 0;
+    if (a == s_bedActor || (a == NUM_PERSO && s_coverActor > 0)) return 1;
+    // (and anyone out of bed in front of it -- nearer the camera, x + z -- the user, 2026-12-14: "Twinsen's feet still get hidden behind the
+    // door frame": standing by the bed, his feet under the jamb pasted back over what was drawn before the door)
+    const T_OBJET *o = &ListObjet[a];
+    return o->Obj.X + o->Obj.Z > door->Obj.X + door->Obj.Z;
 }
 
 // (Twinsen's groups drawn again after cover='s prop, just drawn: OBJECT.CPP AffOneObject. The prop's box on the screen takes his in)
@@ -28875,8 +29598,17 @@ static void FerryFrame(S32 now) {
         s_deckBelow[1] = on ? deckActor : -1;
         s_deckBelowScene = (S32)NumCube;
     }
-    // (the crossing's next scene: Twinsen in his car on the deck -- kept on its middle while the scene's car actor makes the car, then in it)
-    if (f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1) {
+    // (the crossing's next scene: Twinsen in his car on the deck -- kept on its middle while the scene's car actor makes the car, then in it.
+    // Its frames counted from the variable's being set 1 -- in the scene it is set in, the departure's, the door or change_cube to come, and on
+    // in the next, where after three he is in his car and the variable 2: never in the departure's scene, the arrival the next one's. Found
+    // 2026-12-14 on Celebration Island's leg on to the Francos: come in on its deck, never out of a car ferry's scene till the lift-off, the
+    // count was still 3 from the arrival -- the variable 2 at once, in scene 95, and in 257 the taxi's script, the variable not 1, never
+    // brought the taxi in nor let the car go: held there. The frames before the door counted still, as they were: come in through
+    // Celebration's door he is in his car from the next scene's first frame -- counted from 0 there, he was out of it for its first two,
+    // the taxi was taken to its way in's first point from under him and he was found in the sea, drowned)
+    const int inCarVarOk = f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME;
+    if (inCarVarOk && ListVarGame[f->InCarVar] != 1) { s_ferryInCarOff = (S32)NumCube; s_ferryArriveFrames = 0; }
+    if (inCarVarOk && ListVarGame[f->InCarVar] == 1) {
         // (on the deck's middle, across it, whether he came in on foot or in the car -- the car's own record with him)
         hero->Obj.X = ferry->Obj.X; hero->Obj.Z = ferry->Obj.Z; hero->Obj.Y = ferry->Obj.Y + f->DeckY;
         hero->Obj.Beta = (ferry->Obj.Beta + 1024) & 4095; ClearRealAngle(hero);
@@ -28885,7 +29617,7 @@ static void FerryFrame(S32 now) {
             S_BUGGY *ptb = &ListBuggy[0];
             ptb->Cube = NumCube; ptb->X = hero->Obj.X; ptb->Y = hero->Obj.Y; ptb->Z = hero->Obj.Z; ptb->Beta = hero->Obj.Beta; ptb->Speed = 0; ptb->SpeedInc = 0;
         }
-        if (++s_ferryArriveFrames >= 3 && (NumBuggy || Comportement == C_BUGGY)) {
+        if (++s_ferryArriveFrames >= 3 && s_ferryInCarOff != (S32)NumCube && (NumBuggy || Comportement == C_BUGGY)) {
             BackInCar();
             ListVarGame[f->InCarVar] = 2;
             s_ferryWasSet = 0;
@@ -29311,6 +30043,7 @@ static void HudCentred(S32 w, S32 y, const char *text, int up) {
     for (int k = 0; k < n; k++) HudLine(w / 2 - SizeFont(lines[k]) / 2, top + k * RACE_LINE_STEP, lines[k], -1);
 }
 
+
 // An achievement's toast (the user, 2026-11-12: "Let's have achievements pop up as a small toast in the bottom right corner. Let's add a
 // small image that represents the achievement along with brief text"): a dark box with a frame in the screen's bottom right corner, a little
 // picture of the achievement drawn in lines on its left -- a heart, a spyglass, a star, a bowling pin, a wing, a key, a stamped card -- and
@@ -29446,6 +30179,44 @@ static void HudSmallIn(S32 x, S32 y, const char *text, int align, S32 colour) {
     BoxMovingAdd(px0 - 4, py0 - 4, px0 + fw + 6, py0 + fh + 4);
 }
 static void HudSmall(S32 x, S32 y, const char *text, int align) { HudSmallIn(x, y, text, align, LBAWHITE); }
+
+// Mr. Paul's tips (drive_tips=, TipsState 2-4): the handbrake through a bend for a mini-turbo till one was had, and in the air -- or once
+// the mini-turbo was -- a jump's trick till one was done; the handbrake's keys as set (Options > Controls). Small, at the screen's foot --
+// the car is in the middle of it -- wrapped at its spaces, each line in the middle. Not on a race's grid nor in a race against others.
+extern void RaceGame_CarKeyName(char *out, size_t size, S32 slot);
+static void DriveTipsDraw(S32 width, S32 height) {
+    const int t = TipsState();
+    if (t < 2 || t >= 5 || Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR || s_ghostWatch || s_phase == PHASE_GRID || RaceOn()) return;
+    const int had = t - 2;
+    const char *fmt = !(had & 2) && (s_airWas || (had & 1)) ? "Tap the handbrake (%s) in the air for a trick, and a boost as you land"
+                                                            : "Hold the handbrake (%s) through a bend to slide, then let go for a mini-turbo";
+    char key[96], text[256], lines[3][96];
+    RaceGame_CarKeyName(key, sizeof(key), CAR_SLOT_HANDBRAKE);
+    snprintf(text, sizeof(text), RaceTxCp(fmt), key);
+    // (HudSmallIn draws a line at full size first, inside the screen, before it shrinks it: a line no wider than the screen at full size)
+    const S32 room = width - 16;
+    int n = 0;
+    const char *at = text;
+    while (*at && n < 3) {
+        while (*at == ' ') at++;
+        int cut = (int)strlen(at);
+        if (cut > 95) cut = 95;
+        snprintf(lines[n], sizeof(lines[n]), "%.*s", cut, at);
+        while (n < 2 && SizeFont(lines[n]) + 2 > room) {
+            int sp = cut - 1;
+            while (sp > 0 && at[sp] != ' ') sp--;
+            if (sp <= 0) break;
+            cut = sp;
+            snprintf(lines[n], sizeof(lines[n]), "%.*s", cut, at);
+        }
+        at += cut;
+        n++;
+    }
+    for (int k = 0; k < n; k++) {
+        const S32 sw = (SizeFont(lines[k]) + 2) * RACE_SMALL_NUM / RACE_SMALL_DEN;
+        HudSmall((width - sw) / 2, height - 44 - (n - 1 - k) * RACE_SMALL_STEP, lines[k], -1);
+    }
+}
 
 // The super jet-pack in the car's place (Twinsen's car hidden: PowerUps): the model at the car's size, lying flat and a little over the
 // road, drawn after the scene's objects as they are drawn -- tested against the depth of the ground and the decor, in the colours of
@@ -31152,6 +31923,107 @@ void RaceMod_MinimapHide(S32 hide) {
     s_mapHidden = hide != 0;
 }
 
+// The buoy course on the screen (hydro_trial=; HydroFrame): the next gate a gold line on the water between its buoys, a gold post up from
+// each buoy, and a gold arrow over the hovercraft pointing the way to it; bottom left the record to beat -- Kash's, or his own -- and
+// under it what the start wants, the gate he is at and the clock, or the finish; the run over, its result in the middle a few seconds and
+// his time. 1 when it has the corner (the race's own lines left out of it).
+static void HydroSeg(S32 x0, S32 y0, S32 x1, S32 y1, S32 thick, S32 colour) {
+    ScreenXMin = (x0 < x1 ? x0 : x1) - thick - 1; ScreenXMax = (x0 < x1 ? x1 : x0) + thick + 1;
+    ScreenYMin = (y0 < y1 ? y0 : y1) - thick - 1; ScreenYMax = (y0 < y1 ? y1 : y0) + thick + 1;
+    SetClip(ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax);
+    if (ClipXMin <= ClipXMax && ClipYMin <= ClipYMax) {
+        const int steep = abs(y1 - y0) > abs(x1 - x0);
+        for (S32 k = -(thick / 2); k < thick - thick / 2; k++)
+            if (steep) Line(x0 + k, y0, x1 + k, y1, colour); else Line(x0, y0 + k, x1, y1 + k, colour);
+        BoxMovingAdd(ClipXMin, ClipYMin, ClipXMax, ClipYMax);
+    }
+    UnsetClip();
+}
+static S32 HydroSea(S32 x, S32 z) {
+    const S32 ground = CalculAltitudeTerrain(x, z, 0);
+    return ground > s_hoverSeaY ? ground : s_hoverSeaY;
+}
+static int HydroDraw(S32 now, S32 width, S32 height) {
+    if (s_hydroVar < 0 || s_hydroN < 2) return 0;
+    const int on = ListVarGame[s_hydroVar] == 2 && HydroCourseOn();
+    const int over = s_hydroDoneAt && now - s_hydroDoneAt >= 0 && now - s_hydroDoneAt < RACE_HYDRO_SHOW_MS && (S32)NumCube == s_hydroScene
+                     && Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR;
+    if (!on && !over) return 0;
+    // (the man calling the result, and Twinsen's answer: nothing over his words -- the line's box at the screen's foot, drawn over
+    // the scene as it stands; the corner kept from the race's own lines all the same)
+    { const int v = ListVarGame[s_hydroVar]; if (v >= 3 && v <= 5) return 1; }
+    const S32 thick = height / 128 > 3 ? height / 128 : 3;
+    const int last = s_hydroN - 1;
+    // the next gate (the start before the clock), on the water
+    if (on && s_hydroNext >= 0 && s_hydroNext <= last) {
+        const double *g = s_hydroGate[s_hydroNext];
+        const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
+        const double ax = g[0] - cx, az = g[1] - cz, bx = g[2] - cx, bz = g[3] - cz;
+        const double len = sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+        const int steps = (int)(len / 256) + 1 > 64 ? 64 : (int)(len / 256) + 1;
+        S32 px = 0, py = 0;
+        int had = 0;
+        for (int i = 0; i <= steps; i++) {
+            const double t = (double)i / steps;
+            const S32 x = (S32)(ax + (bx - ax) * t), z = (S32)(az + (bz - az) * t), y = HydroSea(x, z);
+            const int seen = PtrProjectPoint(x, y + 30, z);
+            const S32 sx = Xp, sy = Yp;
+            if (seen && had) HydroSeg(px, py, sx, sy, thick, RACE_GOLD);
+            px = sx; py = sy; had = seen;
+        }
+        for (int e = 0; e < 2; e++) {
+            const S32 x = (S32)(e ? bx : ax), z = (S32)(e ? bz : az), y = HydroSea(x, z);
+            if (!PtrProjectPoint(x, y + 300, z)) continue;
+            const S32 sx = Xp, sy = Yp;
+            if (PtrProjectPoint(x, y + 1500, z)) HydroSeg(sx, sy, Xp, Yp, thick, RACE_GOLD);
+        }
+        // (the arrow over the hovercraft, the way to the gate's middle -- from afar)
+        const T_OBJET *hero = &ListObjet[NUM_PERSO];
+        const double mx = (ax + bx) / 2 - hero->Obj.X, mz = (az + bz) / 2 - hero->Obj.Z, d = sqrt(mx * mx + mz * mz);
+        if (d > 2500 && PtrProjectPoint(hero->Obj.X, hero->Obj.Y + 1100, hero->Obj.Z)) {
+            const S32 hx = Xp, hy = Yp;
+            if (PtrProjectPoint((S32)(hero->Obj.X + mx / d * 700), hero->Obj.Y + 1100, (S32)(hero->Obj.Z + mz / d * 700))) {
+                double dx = Xp - hx, dy = Yp - hy;
+                const double n = sqrt(dx * dx + dy * dy);
+                if (n > 0.5) {
+                    dx /= n; dy /= n;
+                    const S32 size = height / 14 > 24 ? height / 14 : 24;
+                    const double bob = 3.0 * sin(now / 160.0);
+                    const S32 tx = hx + (S32)(dx * (size + bob)), ty = hy - size + (S32)(dy * (size + bob));
+                    const S32 sx = hx - (S32)(dx * size / 3), sy = hy - size - (S32)(dy * size / 3);
+                    const double hl = size * 0.55, c = cos(2.5), s = sin(2.5);
+                    HydroSeg(sx, sy, tx, ty, thick, RACE_GOLD);
+                    HydroSeg(tx, ty, tx + (S32)((dx * c - dy * s) * hl), ty + (S32)((dx * s + dy * c) * hl), thick, RACE_GOLD);
+                    HydroSeg(tx, ty, tx + (S32)((dx * c + dy * s) * hl), ty + (S32)((-dx * s + dy * c) * hl), thick, RACE_GOLD);
+                }
+            }
+        }
+    }
+    // bottom left: the record, and the run
+    char text[96], a[24];
+    const S32 bottom = height - 16 - RACE_LINE_STEP;
+    const int best = ListVarGame[s_hydroBest];
+    Time(a, sizeof(a), best > 0 ? best * 10 : s_hydroRecord);
+    snprintf(text, sizeof(text), Tx(best > 0 ? "Your record  %s" : "Kash's record  %s"), a);
+    HudSmallIn(16, bottom - RACE_SMALL_STEP, text, -1, over && s_hydroNewBest ? RACE_GOLD : LBAWHITE);
+    if (over) {
+        Time(a, sizeof(a), s_hydroTime);
+        snprintf(text, sizeof(text), Tx("Finished in %s"), a);
+        HudSmallIn(16, bottom, text, -1, s_hydroNewBest ? RACE_GOLD : LBAWHITE);
+        const char *word = RaceTxCp_Line(s_hydroNewBest ? "New record!" : "The record stands");
+        HudLineIn((width - SizeFont((char *)word)) / 2, height / 4, word, -1, s_hydroNewBest ? RACE_GOLD : LBAWHITE);
+    } else if (!s_hydroNext) HudSmall(16, bottom, Tx("Cross the start line"), -1);
+    else {
+        Time(a, sizeof(a), now - s_hydroT0);
+        if (s_hydroNext < last) snprintf(text, sizeof(text), Tx("Gate %d/%d  %s"), s_hydroNext, last - 1, a);
+        else snprintf(text, sizeof(text), Tx("Finish  %s"), a);
+        HudSmall(16, bottom, text, -1);
+    }
+    if (on && s_hydroMissAt && now - s_hydroMissAt >= 0 && now - s_hydroMissAt < RACE_HYDRO_MISS_MS)
+        HudCentred(width, height / 5, Tx("Through every gate first!"), 0);
+    return 1;
+}
+
 void RaceMod_Draw(void) {
     s_mapAtX = -1;                          // (the mini-map not on this frame's picture until DrawMinimap puts it there)
     // (the whole screen to draw on: the scene's last drawn text -- a behaviour key's name, OBJECT.CPP INCRUST_SYS_TEXT -- leaves the clip
@@ -31222,6 +32094,8 @@ void RaceMod_Draw(void) {
     DrawGhost(now, width, height);
     DrawNetCars();
     DrawCheckpoints(height);
+    // (the hire man's buoy course: its gate, its clock -- the corner its while it shows)
+    const int hydro = HydroDraw(now, width, height);
     DrawBolts(now, height);
     // (Halloween's: the diving witch, the scares, the haunted cars' ghosts; another car's ghost over the screen, and a giant web's, under
     // the display)
@@ -31274,7 +32148,7 @@ void RaceMod_Draw(void) {
         // the lap and its time, bottom left -- before the start what the start line wants, after the race the place
         text[0] = 0;
         S32 colour = LBAWHITE;
-        if (s_car.HasLine) {
+        if (s_car.HasLine && !hydro) {
             if (s_ghostWatch && s_ghost.N) {
                 // (a ghost played back: its lap's clock, its time, and whose it is)
                 S32 t = s_ghostWatchT0 ? SimNow() - s_ghostWatchT0 : 0;
@@ -31301,7 +32175,9 @@ void RaceMod_Draw(void) {
                 }
             }
             else if (s_place) snprintf(text, sizeof(text), Tx("Finished %d%s of %d"), s_place, Ordinal(s_place), s_racers);
-            else if (s_phase == PHASE_WAIT) { if (!Inert()) snprintf(text, sizeof(text), "%s", Tx("Drive to the start line")); }
+            // (not while his car won't go -- car_dead=: the user, 2026-12-14, "the on-screen hint says "Drive to start line" even though his
+            // car doesn't work")
+            else if (s_phase == PHASE_WAIT) { if (!Inert() && !CarDeadHeld()) snprintf(text, sizeof(text), "%s", Tx("Drive to the start line")); }
             else if (s_phase == PHASE_GRID) text[0] = 0;
             else if (s_laps > 0 && (!s_victory || Held(now))) {
                 // (a lap just driven: its number and time held a moment, still, before the new lap's clock -- a time trial's new best
@@ -31348,7 +32224,7 @@ void RaceMod_Draw(void) {
         if (text[0]) HudSmallIn(16, bottom, text, -1, colour);
         // a time trial's best time over the lap, until it is over (then its best lap is there): the track's record or the trial's own
         // fastest lap, whichever is quicker -- in gold while a new one is held on the lap line
-        if (s_car.HasLine && s_trial && !s_place && s_phase != PHASE_QUALIFYING && !s_ghostWatch) {
+        if (s_car.HasLine && !hydro && s_trial && !s_place && s_phase != PHASE_QUALIFYING && !s_ghostWatch) {
             const S32 best = TrialBestTime();
             if (best > 0) Time(b, sizeof(b), best);
             else snprintf(b, sizeof(b), "--:--.--");
@@ -31375,7 +32251,7 @@ void RaceMod_Draw(void) {
         }
         // the place as the race stands, over the lap
         int racers = 0;
-        if (s_car.HasLine && !s_place) if (const int place = RacePlace(&racers)) {
+        if (s_car.HasLine && !hydro && !s_place) if (const int place = RacePlace(&racers)) {
             snprintf(text, sizeof(text), Tx("Position %d%s of %d"), place, Ordinal(place), racers);
             HudSmall(16, bottom - RACE_SMALL_STEP, text, -1);
         }
@@ -31405,6 +32281,8 @@ void RaceMod_Draw(void) {
     if (hud && now < s_messageUntil && s_message[0]) HudCentred(width, height / 5, s_message, 0);
     // (the race's fun: a word for what the player has just done, under where the messages go)
     if (hud && now < s_funWordUntil && s_funWord[0] && Comportement == C_BUGGY) HudCentred(width, height * 3 / 10, s_funWord, 0);
+    // (Mr. Paul's tips, drive_tips=: near the screen's foot while Twinsen drives about, till he has had each)
+    if (hud) DriveTipsDraw(width, height);
     // (not on the last pictures before the race game's menu comes up over the race, end_to_menu=: the menu keeps the scene as it stood
     // behind its pages, and the first car home had the other player's "lap 3" there for as long as the lobby was up -- the lobby lists
     // the times itself, as they come in: RACEGAME.CPP LobbyPage)
@@ -31494,7 +32372,7 @@ static void ResetTrack(void) {
     s_unlockWin[0] = s_unlockBeat[0] = 0;
     s_sprint = 0; s_hasFinish = 0; s_endAt = 0; s_endWon = 0; s_wakeScene = s_wakeText = s_wakeActor = s_introText = s_loseText = -1; s_introShown = 0; s_pendLose = -1;
     s_nbAfterGears = 0; s_wakeFlight = 0;
-    s_nbDoorsOff = 0; s_nbActorsAt = 0; s_actorsAtScene = -1; s_cubeShiftMarks = 0;
+    s_nbDoorsOff = 0; s_nbActorsAt = 0; s_actorsAtScene = -1; s_cubeShiftMarks = 0; s_nbZoneDy = 0;
     s_nbLifts = 0; s_lift = -1; s_liftDir = 0; s_liftScene = -1; s_liftOff = 0; s_nbDoorsTo = 0; s_footEdge = 0; s_nbFootGaps = 0; s_swimming = s_poolDive = 0;
     s_chaseEmpty = s_chaseEmptyAnim = s_chaseDriverEnt = s_chaseDriver = s_chaseCarActor = -1; s_chaseFlipped = 0; s_chaseCarBody = s_chaseCarAnim = -1;
     s_chaseOn = 0; s_chaseText[0] = s_chaseText[1] = s_chaseText[2] = -1; s_chaseHelper = s_chaseVar = -1; s_chaseStep = 0; s_trialHide[0] = s_trialHide[1] = -1; s_chaseAt = 0; s_chaseLead = 0; s_dreamAnyEnd = 0;
@@ -31525,7 +32403,7 @@ static void ResetTrack(void) {
     // (the suit's behaviours his again, and his outside body off him: his own)
     s_noSuit = 0;
     s_brkVar = -1; s_broken = 0;
-    s_heldVar = -1; s_heldCube = -1; s_deadVar = -1; s_deadTextId = -1; s_deadSay = 0;
+    s_heldVar = -1; s_heldCube = -1; s_deadVar = -1; s_deadTextId = -1; s_deadSay = 0; s_deadUntilVar = -1; s_deadUntilTextId = -1; s_tipsVar = -1; s_tipsHolding = 0;
     s_nbOpeners = 0; s_nbHellos = 0; s_nbOpenerQuiet = 0; s_nbPlain = 0; s_nbPlainGoal = 0; s_plainFrom = -1; s_nbAnswers = 0;
     // (s_nbHoverDoors, s_nbFarActors, s_nbQuiet: story.txt's, read once -- not the island's track file's, so not undone as it loads)
     s_victoryOn = 0;
@@ -31663,6 +32541,10 @@ S32 RaceMod_Hush(S32 num) {
     { extern S32 Dial_IsSayText(S32 text); if (Dial_IsSayText(num)) return 0; }
     // (the car held by a car ferry, car_ferry='s hold: its people's lines said -- the ticket shown at the gangway from the car)
     if (FerryHolding()) return 0;
+    // (the car stopped for Mr. Paul's lesson, drive_tips=: his lines said, and Twinsen's answer)
+    if (TipsState() == 1) return 0;
+    // (the buoy course's result, hydro_trial=: the hire man calls it from the beach, and Twinsen answers from the hovercraft)
+    if (s_hydroVar >= 0 && ListVarGame[s_hydroVar] >= 3 && ListVarGame[s_hydroVar] <= 5) return 0;
     static int saidScene = -1, saidActor = -1, saidText = -1;
     if (saidScene != NumCube || saidActor != NumObjDial || saidText != num) {
         saidScene = NumCube; saidActor = NumObjDial; saidText = num;

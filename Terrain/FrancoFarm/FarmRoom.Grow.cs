@@ -28,7 +28,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //     rubber mat, the seed cart, the potting bench, the nutrient totes, an ebb table, the harvest cart, the packing table, the tools'
 //     corner, the feed sacks and the wheelbarrow.
 // The walks: the door's aisle south from the door (x 22-27), the north aisle (z 12-13), the main aisle (z 20-22, the rack's posts at its
-// south edge in front of the beds), the beds' aisle (z 33-35), the stairs' aisle south from the stairs (x 43-46), the walks between the
+// south edge in front of the beds), the beds' aisle (z 33-35), the stairs' aisle (x 43-46: the stairwell down to the owls in it, x 43-44 z 12-14, the walk past it x 45-46), the walks between the
 // beds, the south rim (z 44-45).
 internal static partial class FarmRoom
 {

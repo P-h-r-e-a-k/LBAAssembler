@@ -560,6 +560,10 @@ internal static partial class RaceTrackStory
     // have to speak to Raph on the start line to trigger the lap timer, this is counter intuitive" -- the gloves alone open the line; kept
     // for the talks' answers (and old saves)
     internal const int TrialReady = 339;
+    // Mr. Paul's lesson on the storm track, chapter 1 (the user, 2026-12-14): 0 not yet, 1 Twinsen driven up to him -- the car stopped by the
+    // engine, then 2 -- his lesson, 3 the tips on the screen, + 1 a mini-turbo had, + 2 a trick: 6 all had (RACEMOD.CPP drive_tips=)
+    internal const int DriveTipsVar = 361, DriveTipsAsked = 1;
+    private const int DriveTipsLesson = DriveTipsAsked + 1, DriveTipsShown = DriveTipsAsked + 2, DriveTipsReach = 3000;
     private static readonly Dictionary<string, Dictionary<int, int>> voices = new(StringComparer.OrdinalIgnoreCase);
     internal static void GiveVoice(SceneActorModel actor, SceneStore? store = null)
     {
@@ -1032,6 +1036,9 @@ void comportement_1()
                     raph.X = raphPark[1]; raph.Y = raphPark[2]; raph.Z = raphPark[3]; raph.Beta = raphPark[4];
                 }
                 var shown = raphPark is null ? 0 : 1;
+                // (unseen, he is walked through: obj_col(0) whenever he is invisible -- his car, parked there, is solid of itself, and with
+                // it out lapping again his empty spot by the start line was an invisible wall: the user, 2026-12-14, "twinsen has something
+                // invisible in front of him", Twinsen's obj_col this actor)
                 // Raph laps the track in his car (the race-track mode's parade=, RaphHere 0), until Twinsen stands on the start line on foot
                 // (its zone; the user, 2026-10-27: "let's have him keep driving laps until Twinsen is standing on the start/finish line when he
                 // drives by, then have him pulling up next to Twinsen with a screech of the tyres and yelling at Twinsen to get off the track":
@@ -1068,16 +1075,19 @@ void comportement_1()
     if (0 == var_game({RaphHere}))
     {{
         invisible(1);
+        obj_col(0);
         if ({Driving} != comportement_hero() && {startZone} == zone_obj(0))
         {{
             set_var_game({RaphHere}, 1);
             invisible({shown});
+            obj_col({1 - shown});
             set_comportement(comportement_2);
         }}
     }}
     else
     {{
         invisible({shown});
+        obj_col({1 - shown});
         set_comportement(comportement_2);
     }}
 }}
@@ -1091,6 +1101,7 @@ void comportement_2()
     if (1 == var_game({BeatVar}))
     {{
         invisible(0);
+        obj_col(1);
         set_track(label_{RaphOutLabel});
         set_comportement(comportement_3);
     }}
@@ -1381,6 +1392,30 @@ void comportement_1()
     if ({Driving} == comportement_hero() && {startZone} == zone_obj(0) && 0 == var_game({GlovesSlot}) && {GlovesNeeded} > var_game({QGloves}) && 1 == var_game({RaphDealTold}))
     {{
         set_var_game({QGloves}, {GlovesNeeded});
+    }}
+    // (his lesson, the first time Twinsen drives up to him -- the user, 2026-12-14, ""When Twinsen is on Citadel 1 and is driving on the track
+    // for the first time, let's have Mr. Paul explain racing to him"": asked, the engine stops the car -- RACEMOD.CPP drive_tips= -- and
+    // says so; then the lesson, and the tips on the screen till Twinsen has had a mini-turbo and a trick. Out of the car before it had
+    // stopped: asked again the next time)
+    if (0 == var_game({DriveTipsVar}) && {Driving} == comportement_hero() && {DriveTipsReach} > distance(0))
+    {{
+        set_var_game({DriveTipsVar}, {DriveTipsAsked});
+    }}
+    else if ({DriveTipsAsked} == var_game({DriveTipsVar}) && {Driving} != comportement_hero())
+    {{
+        set_var_game({DriveTipsVar}, 0);
+    }}
+    if ({DriveTipsLesson} == var_game({DriveTipsVar}))
+    {{
+        cinema_mode(1);
+        message({CitadelLaterId(Say, CitadelLater.PaulLessonHello)});
+        message({CitadelLaterId(Say, CitadelLater.PaulLessonHandbrake)});
+        message({CitadelLaterId(Say, CitadelLater.PaulLessonTurbo)});
+        message({CitadelLaterId(Say, CitadelLater.PaulLessonTrick)});
+        message({CitadelLaterId(Say, CitadelLater.PaulLessonStart)});
+        message_obj(0, {CitadelLaterId(Say, CitadelLater.TwinsenLessonThanks)});
+        cinema_mode(0);
+        set_var_game({DriveTipsVar}, {DriveTipsShown});
     }}
     // (no call over to say he's ready any more, Line.PaulTellMeFirst: the gloves on, the line times his lap -- RaceCarEngineFile, 2026-12-07)
     swif (1 == action())

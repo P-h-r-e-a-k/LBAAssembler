@@ -207,7 +207,7 @@ internal static partial class RaceTrackStory
                     message({lava + (int)LavaLine.Stall});
                     if ({StallTold} > var_game({QStall}))
                     {{
-                        set_var_game({QStall}, {StallTold});{StatuettesCounted()}
+                        set_var_game({QStall}, {StallTold});{StatuettesCounted()}{StatuettesInSlot()}
                     }}
                 }}
                 else

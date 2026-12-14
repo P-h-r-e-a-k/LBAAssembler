@@ -1447,6 +1447,8 @@ void ChangeCube() {
     // load gri
 
     PtrInitGrille(NewCube); /*	HQR	*/
+    // (the scene's zones -- and points -- a weather's island file has elsewhere: RACEMOD.CPP zone_dy=, now its file and race file are read)
+    { extern void RaceMod_SceneZones(void); RaceMod_SceneZones(); }
 
     ManageSystem(); // for streaming
 

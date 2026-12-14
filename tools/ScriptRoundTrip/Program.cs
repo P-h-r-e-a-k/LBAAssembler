@@ -26,6 +26,26 @@ internal static class Program
         // (the ballroom's waltz with its room -- the crowd's murmur, the applause at its end -- and the room alone, as loud as it is under the waltz)
         Console.WriteLine($"{LBAAssembler.Terrain.Ballroom.BallroomMusic.MusicFile}: {LBAAssembler.Terrain.Ballroom.BallroomMusic.Install(args[1])}");
         Console.WriteLine($"ballroom_room_alone.wav: {LBAAssembler.Terrain.Ballroom.BallroomMusic.Write(Path.Combine(args[1], "ballroom_room_alone.wav"), LBAAssembler.Terrain.Ballroom.BallroomMusic.WithRoom(roomAlone: true))}");
+        // (and Stella Entities' lounge music)
+        Console.WriteLine($"{LBAAssembler.Terrain.StellaMusic.MusicFile}: {LBAAssembler.Terrain.StellaMusic.Install(args[1])}");
+        return 0;
+    }
+    // stellamusic <folder> [stems]: Stella Entities' music (Terrain/StellaMusic) written there as STELLA.WAV, to listen to and to measure --
+    // with "stems", each part alone beside it as well (stella_sax.wav ...: dry, as loud as it is in the mix)
+    static int StellaMusicTry(string[] args)
+    {
+        Directory.CreateDirectory(args[1]);
+        var stems = args.Length > 2 && args[2] == "stems" ? new List<(string Name, double[] Part)>() : null;
+        var music = LBAAssembler.Terrain.StellaMusic.Render(stems);
+        var path = Path.Combine(args[1], LBAAssembler.Terrain.StellaMusic.MusicFile);
+        if (!LBAAssembler.Terrain.Ballroom.BallroomMusic.Write(path, music)) return 1;
+        Console.WriteLine(path);
+        foreach (var (name, part) in stems ?? new())
+        {
+            var stem = Path.Combine(args[1], $"stella_{name}.wav");
+            if (!LBAAssembler.Terrain.Ballroom.BallroomMusic.Write(stem, part)) return 1;
+            Console.WriteLine(stem);
+        }
         return 0;
     }
     static int HouseRoomsTry(string[] args) { foreach (var l in LBAAssembler.Terrain.Citadel.CitadelHouseRooms.Install(args[1])) Console.WriteLine(l); return 0; }
@@ -199,6 +219,7 @@ internal static class Program
             "scripttext" => RaceTrackCommand.ScriptText(args),
             "scriptpatch" => RaceTrackCommand.ScriptPatch(args),
             "tunnelgrates" => RaceTrackCommand.TunnelGrates(args),
+            "sewerlift" => RaceTrackCommand.SewerLift(args),
             "speakercolours" => RaceTrackCommand.SpeakerColours(args),
             "colscan" => ColScanCommand.Run(args),
             "storytexts" => StoryTextsCommand.Run(args),
@@ -393,10 +414,12 @@ internal static class Program
             "spurgatepreview" => MiscPreview.SpurGate(args),
             // heavenmusic <folder>: the cloud's music (Terrain/Heaven/HeavenMusic) written there as HEAVEN.WAV, to listen to
             "heavenmusic" => LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1]) ? 0 : 1,
+            "stellamusic" => StellaMusicTry(args),
             "palswatch" => MiscPreview.Swatch(args),
             "bodyprims" => MiscPreview.Prims(args),
             "farmpreview" => FarmCommand.Preview(args),
             "duvetpreview" => DuvetPreview.Run(args),
+            "bikepreview" => BikePreview.Run(args),
             "farminstall" => FarmCommand.Install(args),
             // (hotspringinstall <built game folder>: Volcano Island's hot spring into it, HotSpring.HotSpringRoom -- its log on the console)
             "hotspringinstall" => Echo(string.Join("\n", LBAAssembler.Terrain.HotSpring.HotSpringRoom.Install(args[1]))),

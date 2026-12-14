@@ -2853,6 +2853,34 @@ static void cmd_autodrive(int argc, const char *argv[]) {
     Console_Print("autodrive: %s", atoi(argv[1]) ? "on" : "off");
 }
 
+/* pokersim <matches> [plain|fold|call|timid] [rig] [bet size shove commit] [seed]: heads-up poker matches against the grid's fixer played out at
+   once, no screen (RACEMOD.CPP RaceMod_PokerSim) -- Twinsen following the hints, folding everything, calling everything, or following
+   the hints but folding to the fixer's big bets; the table rigged `rig` in a hundred (default 60); the fixer's play tuned for the run.
+   Prints the matches won and the hands each took. */
+static void cmd_pokersim(int argc, const char *argv[]) {
+    extern void RaceMod_PokerSim(int matches, int policy, int rig, const double *tune, unsigned seed, char *out, int outSize);
+    if (argc < 2) {
+        Console_Print("Usage: pokersim <matches> [plain|fold|call|timid] [rig %%] [bet size shove commit] [seed]");
+        return;
+    }
+    int policy = 0;
+    if (argc >= 3) policy = !strcmp(argv[2], "fold") ? 1 : !strcmp(argv[2], "call") ? 2 : !strcmp(argv[2], "timid") ? 3 : 0;
+    const int rig = argc >= 4 ? atoi(argv[3]) : 60;
+    double tune[4];
+    const int tuned = argc >= 8;
+    if (tuned) for (int i = 0; i < 4; i++) tune[i] = atof(argv[4 + i]);
+    const unsigned seed = argc >= 9 ? (unsigned)strtoul(argv[8], NULL, 0) : 0;
+    char out[2048];
+    RaceMod_PokerSim(atoi(argv[1]), policy, rig, tuned ? tune : NULL, seed, out, (int)sizeof(out));
+    for (char *line = out; *line;) {
+        char *end = strchr(line, '\n');
+        if (end) *end = 0;
+        Console_Print("%s", line);
+        if (!end) break;
+        line = end + 1;
+    }
+}
+
 /* autoshort <0|1> [branches]: the test pilot (autodrive) drives a line with the track's shortcuts taken -- the raised road's branches
    shorter than the way round, the teleporters that come out further round the lap (RACEMOD.CPP BuildShortLine). For the game's Hard
    ghosts. `branches` (1 the first, comma-separated: "2", "1,2"): those branches and no others, over the line's start too -- to try one. */
@@ -3644,6 +3672,10 @@ void Console_RegisterAll(void) {
                               "autodrive <0|1> [look cells] [side cells] [pace %]",
                               "With a race-track mod running (LBA2_RACETRACK_FILE), steers and pedals the player's "
                               "car along the first opponent's line while he drives. For headless lap tests.");
+    Console_RegisterCommandEx("pokersim", cmd_pokersim, "Play heads-up poker matches against the grid's fixer at once, no screen",
+                              "pokersim <matches> [plain|fold|call|timid] [rig %] [bet size shove commit] [seed]",
+                              "Twinsen following the hints (plain), folding everything, calling everything or folding to big bets (timid), against the rigged "
+                              "table (RACEMOD.CPP RaceMod_PokerSim): the matches won and the hands each took.");
     Console_RegisterCommandEx("objtrace", cmd_objtrace, "Trace an object's position each frame",
                               "objtrace <objN> | objtrace off",
                               "Logs the object's X/Y/Z, animation and track offset every simulated "

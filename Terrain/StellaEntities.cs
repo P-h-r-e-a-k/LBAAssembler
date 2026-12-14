@@ -375,6 +375,12 @@ internal static class StellaEntities
         if (clubSlots > 0) { model.SecondMin = 3; model.SecondEcart = 6; }
         log.Add(clubSlots > 0 ? $"Stella Entities' ambience: the patrons' murmur (samples {clubSounds.MurmurA}, {clubSounds.MurmurB}), glasses at the bar ({clubSounds.Glasses}) and a few hands clapping ({clubSounds.Hands}) in {clubSlots} of the scene's ambient slots, one every {model.SecondMin} to {model.SecondMin + model.SecondEcart} seconds"
                               : "Stella Entities' ambience left as Rick's bar's, none: no SAMPLES.HQR, or no ambient slot free");
+        // (its music: Rick's bar's header's, the game's 23, and nothing was heard -- the user, 2026-12-14, "Need to add music to Stellla's
+        // there currently isn't any". A lounge groove of our own, StellaMusic, a file of the game folder's played by RACEMOD.CPP
+        // scene_music=, and the header's none, so the game's doesn't fight it; the patrons' murmur, the glasses and the hands above play
+        // over it, one now and then)
+        log.Add(StellaMusic.Install(gameDirectory) ? $"Stella Entities' music: {StellaMusic.MusicFile}" : $"Stella Entities' music left out: {StellaMusic.MusicFile} couldn't be written");
+        model.Music = -1;
         model.Actors.RemoveRange(2, model.Actors.Count - 2);
         model.Zones.Clear();
         model.TrackPoints.Clear();

@@ -151,6 +151,22 @@ internal static partial class RaceTrackStory
         new[] { "Deal me in", "Distribue-moi", "Teil mir aus", "Repárteme", "Dammi le carte", "Dá-me cartas" },
         new[] { "Not now", "Pas maintenant", "Jetzt nicht", "Ahora no", "Non ora", "Agora não" },
     };
+    // (the card counter at the bar's tip, once the Fixer has offered his match and till it's won: the user, 2026-12-14, "Let's also give
+    // hints for the poker to help the player know what to do" -- the Fixer's table is rigged for Twinsen, and he bets big on bad cards:
+    // RACEMOD.CPP PkThinkRigged; in the game the panel's tell says it too)
+    private const string BowlingTipWho = "BarGloom";
+    private static readonly string[][] BowlingTips =
+    {
+        new[]
+        {
+            "Sitting down with the Fixer? I've watched him all week. When he pushes a pile of chips in, he's holding rubbish. When he goes quiet, he's got something. Call his big bets, kid.",
+            "Tu vas jouer contre le Fixer ? Je l'observe depuis une semaine. Quand il pousse une pile de jetons, il a des cartes pourries. Quand il se tait, il a du jeu. Suis ses grosses mises, petit.",
+            "Du spielst gegen den Fixer? Ich beobachte ihn schon die ganze Woche. Wenn er einen Haufen Chips reinschiebt, hat er Mist auf der Hand. Wenn er still wird, hat er was. Geh bei seinen großen Einsätzen mit, Kleiner.",
+            "¿Vas a jugar contra el Fixer? Llevo toda la semana observándolo. Cuando empuja un montón de fichas, tiene basura en la mano. Cuando se queda callado, tiene algo. Iguala sus apuestas grandes, chico.",
+            "Giochi contro il Fixer? L'ho osservato tutta la settimana. Quando spinge dentro un mucchio di fiches, ha in mano spazzatura. Quando sta zitto, ha qualcosa. Vedi le sue puntate grosse, ragazzo.",
+            "Vais jogar contra o Fixer? Andei a observá-lo a semana toda. Quando empurra uma pilha de fichas, tem lixo na mão. Quando fica calado, tem alguma coisa. Paga as apostas grandes dele, miúdo.",
+        },
+    };
     // (where the change machine stands: against the north wall at the end of the machines' row by the lanes, its back on the wall, its front
     // south -- the user, 2026-11-16: "move the currency exchange machine to the far left next to the bowling alley and have them all pushed
     // back flush against the wall"; the machine 420 deep). Its front level with the fruit machines' fronts, not its back on the wall: they are
@@ -163,12 +179,12 @@ internal static partial class RaceTrackStory
     {
         if (!b.Store.SceneExists(BowlingAlley.Scene)) return;
         if (BowlingAlley.Talkers.Count == 0) { log.Add("the bowling alley's people: none listed (the alley built in another run) -- no lines"); return; }
-        var lines = BowlingSays.Select(s => s.Line).Concat(BowlingChange).Concat(BowlingPoker).ToArray();
+        var lines = BowlingSays.Select(s => s.Line).Concat(BowlingChange).Concat(BowlingPoker).Concat(BowlingTips).ToArray();
         var first = AddIslandTexts(gameDirectory, RaceTrackIsland.Otringal.IslandByte, lines, log, "the bowling alley");
         if (first < 0) return;
         var said = BowlingSays.Select((s, k) => (s.Who, Id: first + k)).ToDictionary(p => p.Who, p => p.Id);
         int ask = first + BowlingSays.Length, yes = ask + 1, no = ask + 2, done = ask + 3;
-        int lowAsk = done + 1, lowShort = done + 2, highAsk = done + 3, highShort = done + 4, dealIn = done + 5, notNow = done + 6;
+        int lowAsk = done + 1, lowShort = done + 2, highAsk = done + 3, highShort = done + 4, dealIn = done + 5, notNow = done + 6, fixerTip = notNow + 1;
         b.Edit(BowlingAlley.Scene, $"the bowling alley: a word from each of its people ({BowlingAlley.Talkers.Count}), and a change machine", model =>
         {
             var machine = Citadel.CitadelProps.Actor(Citadel.CitadelProps.ChangeMachine, BowlChangeX, BowlingAlley.FloorY, BowlChangeZ, 0);
@@ -199,6 +215,13 @@ internal static partial class RaceTrackStory
                     {
                         // (a poker player: his own line, then the table's ask -- his zlitos enough, the engine seats him)
                         var talk = $"            message({id});";
+                        // (the card counter: his tip on the Fixer while the match is on offer, being played or lost -- Q_GRID 8 to 10)
+                        if (who == BowlingTipWho)
+                            talk += $@"
+            if ({GridPokerOffered} <= var_game({QGrid}) && {GridPokerWon} > var_game({QGrid}))
+            {{
+                message({fixerTip});
+            }}";
                         if (BowlingAlley.PokerPlayers.TryGetValue(who, out var pk))
                         {
                             var high = pk.Table == BowlingAlley.HighTable;

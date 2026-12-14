@@ -21,7 +21,9 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //     (FarmRoom.Ants.cs);
 //   - the manure lift, a paternoster after the Wannies' mine's (scene 122), up through all three in the north-west corner (LiftArea:
 //     FarmRoom.Lift.cs): loaded at the ant floor, emptied at the grow floor;
-//   - the stairs, doorways in the north walls: the grow floor's down to the owls' (StairsACellX), the owls' down to the ants' (StairsBCellX);
+//   - the stairs: the way up a doorway in the north wall (the owls' up to the grow floor at StairsACellX, the ants' up to the owls' at
+//     StairsBCellX); the way down a stairwell in the floor before the north wall (Well: the grow floor's down to the owls', the owls'
+//     down to the ants'), its steps going down south, toward the camera, where they are seen;
 //   - the barley field (Level.Field, scene FieldScene), a fourth cavern beside the grow floor: through the gate at the east end of the
 //     grow floor's main aisle (a gap in its rim), in by a doorway in the field's west wall (FarmRoom.Field.cs) -- its rows of barley under
 //     the lamps, and the ten clockwork hens let loose in it (the user, 2026-12-14; the engine's RACEHENS.CPP runs the round).
@@ -32,7 +34,8 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //     lit by its floor's glows (pools of light under the lamps), darker along the back walls;
 //   - the back walls, north and west: the mine's rock wall, its columns copied cell by cell (as the tunnels' are);
 //   - the open sides, south and east (towards the camera): a low rim of rock-painted bricks, solid above it;
-//   - the openings: gaps of two cells in the north wall, a doorway in each (a prop), its zone to where it leads.
+//   - the openings: gaps of two cells in the north wall, a doorway in each (a prop), its zone to where it leads; a way down has no gap:
+//     its stairwell is a pit in the floor out from the wall, its zone on the pit's landing.
 internal static partial class FarmRoom
 {
     public enum Level { Grow, Owls, Ants, Field }
@@ -73,24 +76,51 @@ internal static partial class FarmRoom
     public static readonly (int X, int Y, int Z) DoorArrival = (DoorX - 512, FloorY, NorthFace + 300);
     // the stairs: A between the grow floor and the owls', B between the owls' and the ants'
     public const int StairsACellX = 44, StairsBCellX = 48;
+    // (the stairwells' west cells: the grow floor's between the racks and the tables, the owls' between the way up and the repair bench)
+    public const int WellACellX = 43, WellBCellX = 47;
     public static int MidOf(int cellX) => (cellX + 1) * 512;
-    // where Twinsen comes out of a stairway, a few steps in from its doorway facing south (the zone turns him about: he walked in north)
+    // where Twinsen comes out of a way up's doorway from the floor above, a few steps in from it facing south (as he went down the stairwell)
     public static (int X, int Z) StairsArrival(int cellX) => (MidOf(cellX), NorthFace + 800);
-    private const int StairsZoneDepth = 700;
+
+    // ---- a way down: a stairwell in the floor out from the north wall (the user, 2026-12-14: "stairs going downwards still aren't
+    // visible" -- they went down north into a doorway in the wall, and from this camera, high in the south-east, nothing under the floor
+    // behind the wall's face can be seen: the floor's edge is in front of it. And steps going down north or west in the room are seen
+    // edge on: a slope of one in two away from the camera, which looks down 0.8 for each unit it looks north and west, shows 3/8 of
+    // itself. Steps going down SOUTH (or east) lie open to it, their risers facing it.) So: a pit two cells across (WellAcross, x from its
+    // opening's CellX), its head two cells out from the wall (WellHeadZ: the floor between, where the doorway was, is the way to it);
+    // two cells of steps going down south a layer each (the grid's slope, one in two: WellFlights), then a landing a cell long two layers
+    // down (WellDepth); the zone to the floor below from the last of the steps on -- the floor's edges hide his legs there, and he is
+    // gone as he goes on down.
+    // A rail along its west, east and south sides; a board on the wall behind its head (FarmProps.Stairs.cs).
+    public const int WellAcross = 2, WellFlights = 2, WellCells = WellFlights + 1, WellDepth = WellFlights * 256, WellFloorY = FloorY - WellDepth;
+    public const int WellHeadCellZ = RoomZ0 + 2, WellHeadZ = WellHeadCellZ * 512;
+    public const int WellWidth = WellAcross * 512, WellStepsLength = WellFlights * 512, WellLength = WellCells * 512;
+    // (its zone: from the last step of the lower flight on, WellZoneBack before the landing -- he stops 250 short of the pit's end, the
+    // rail's box and his own, so the zone can't be the landing's far half; where he comes up into it from the floor below: on the lower
+    // flight WellArriveBack before the landing, facing north up the steps, at the slope's height there)
+    private const int WellZoneBack = 100, WellArriveBack = 330;
+    // which part of a way down's stairwell a cell is: -1 none, 0.. its flights from the top, WellFlights its landing
+    public static int WellPart(Level l, int x, int z)
+    {
+        if (z < WellHeadCellZ || z >= WellHeadCellZ + WellCells) return -1;
+        foreach (var o in OpeningsOf(l))
+            if (o.What == Opening.StairsDown && x >= o.CellX && x < o.CellX + WellAcross) return z - WellHeadCellZ;
+        return -1;
+    }
 
     public enum Opening { TunnelDoor, StairsUp, StairsDown }
-    // A floor's openings: which, its first cell, where it leads
+    // A floor's openings: which, its first cell (a way down: its stairwell's west cell), where it leads
     public static IEnumerable<(Opening What, int CellX, Level? To)> OpeningsOf(Level l)
     {
         switch (l)
         {
             case Level.Grow:
                 yield return (Opening.TunnelDoor, DoorCellX, null);
-                yield return (Opening.StairsDown, StairsACellX, Level.Owls);
+                yield return (Opening.StairsDown, WellACellX, Level.Owls);
                 break;
             case Level.Owls:
                 yield return (Opening.StairsUp, StairsACellX, Level.Grow);
-                yield return (Opening.StairsDown, StairsBCellX, Level.Ants);
+                yield return (Opening.StairsDown, WellBCellX, Level.Ants);
                 break;
             case Level.Ants:
                 yield return (Opening.StairsUp, StairsBCellX, Level.Owls);
@@ -98,8 +128,9 @@ internal static partial class FarmRoom
             // (the field: none in its north wall -- its doorway is in its west wall, FarmRoom.Field.cs)
         }
     }
-    // the cells in front of an opening (two deep), kept level and clear for walking in and out
-    public static bool BeforeAnOpening(Level l, int x, int z) => z <= RoomZ0 + 2 && OpeningsOf(l).Any(o => x >= o.CellX - 1 && x <= o.CellX + 2);
+    // the cells in front of an opening (two deep), kept level and clear for walking in and out; and those round a stairwell
+    public static bool BeforeAnOpening(Level l, int x, int z) => OpeningsOf(l).Any(o => x >= o.CellX - 1 && x <= o.CellX + 2 &&
+        z <= (o.What == Opening.StairsDown ? WellHeadCellZ + WellCells : RoomZ0 + 2));
 
     // ---- what the floors place
     public enum Kind
@@ -298,7 +329,7 @@ internal static partial class FarmRoom
         var tops = new int[Size, Size];
         for (var z = RoomZ0; z <= RoomZ1; z++)
             for (var x = RoomX0; x <= RoomX1; x++)
-                tops[x, z] = FloorLayer + CellOf(level, x, z).Rise;
+                tops[x, z] = FloorLayer + CellOf(level, x, z).Rise;   // (a stairwell's cells: the pit's floor, WellDepth down)
         var floorCells = 0;
         var light = LightMap(level);
         for (var z = RoomZ0; z <= RoomZ1; z++)
@@ -318,6 +349,15 @@ internal static partial class FarmRoom
                     Put(x, y, z, painted(key, paint), 0);
                 }
                 floorCells++;
+                // (a stairwell's flight: over the pit's floor the grid's slope, nothing drawn -- its steps are a body, FarmProps.Stairs.cs:
+                // shape 4 is high at its north edge and a layer lower at its south; solid under it)
+                var part = WellPart(level, x, z);
+                if (part >= 0 && part < WellFlights)
+                {
+                    var slope = FloorLayer - part;
+                    for (var y = top + 1; y < slope; y++) Solid(x, y, z);
+                    Put(x, slope, z, 0, 4);
+                }
             }
         // the back walls: the mine's rock wall, its columns copied -- the north wall a row of the east arm's north wall's columns, the west
         // wall a column of the north arm's west wall's, each shifted to the farm's floor; the openings' cells left open (their doorways props)
@@ -341,7 +381,7 @@ internal static partial class FarmRoom
             for (var y = FloorLayer + 1; y <= TopLayer; y++) if (room[At(x, y, z)] == 0 && room[At(x, y, z) + 1] == 0) Solid(x, y, z);
             walls++;
         }
-        var gaps = OpeningsOf(level).SelectMany(o => new[] { o.CellX, o.CellX + 1 }).ToHashSet();
+        var gaps = OpeningsOf(level).Where(o => o.What != Opening.StairsDown).SelectMany(o => new[] { o.CellX, o.CellX + 1 }).ToHashSet();
         for (var x = RoomX0 - 1; x <= RoomX1 + 1; x++)
         {
             if (gaps.Contains(x)) continue;
@@ -359,18 +399,18 @@ internal static partial class FarmRoom
             }
             Stack(RoomX0 - 1, z, Column(NsX, NsZ + Mod(z, NsRepeat), FloorLayer - NsFloor));
         }
-        // the openings' cells: their floor the concrete (none in a stairway down's: its steps go down into the dark there), their sides the
-        // rock; solid over their lintels
+        // the openings' cells: their floor the concrete, their sides the rock; solid over their lintels (a stairwell has none: the wall
+        // whole behind it)
         foreach (var (what, cellX, _) in OpeningsOf(level))
+        {
+            if (what == Opening.StairsDown) continue;
             for (var x = cellX; x <= cellX + 1; x++)
             {
-                if (what != Opening.StairsDown)
-                {
-                    var (key, paint) = Paint(new Cell(Ground.Concrete), x & 1, 1, 0, -1);
-                    Put(x, FloorLayer, RoomZ0 - 1, painted(key, paint), 0);
-                }
+                var (key, paint) = Paint(new Cell(Ground.Concrete), x & 1, 1, 0, -1);
+                Put(x, FloorLayer, RoomZ0 - 1, painted(key, paint), 0);
                 for (var y = FloorLayer + 9; y <= TopLayer; y++) Solid(x, y, RoomZ0 - 1);
             }
+        }
         // the rims, south and east: rock-painted bricks from under the floor to a layer over it, solid above them to the walls' top
         var rims = 0;
         void RimColumn(int x, int z, bool south, bool east)
@@ -459,8 +499,12 @@ internal static partial class FarmRoom
                 Info = new[] { EastEdge - 300 - 452, FloorY - 100, GateCellZ * 512, 0, 0, 0, 0, 1 },
             });
 
-        // the openings' zones: the tunnel door back into the tunnels; a stairway to the other floor's, Twinsen turned about (he walked in
-        // north, he comes out of the other floor's doorway walking south: his offset in the zone turned half round, Info3 2)
+        // the openings' zones: the tunnel door back into the tunnels; the stairs, no turn either way (his offset in the zone is added to
+        // the Info point):
+        //   - a way up, the doorway's gap in the north wall: he walks in north, and comes up onto the landing of the upper floor's
+        //     stairwell still facing north, up its steps -- as far across it as he was across the doorway;
+        //   - a way down, the stairwell's last step and its landing: he walks in south, and comes out of the lower floor's doorway walking
+        //     south, as far across it as he was across the steps.
         foreach (var (what, cellX, to) in OpeningsOf(level))
         {
             var mid = MidOf(cellX);
@@ -474,13 +518,26 @@ internal static partial class FarmRoom
                 });
                 continue;
             }
-            var (ax, az) = StairsArrival(cellX);
+            if (what == Opening.StairsUp)
+            {
+                // (he enters at the zone's south edge, his offset (dx, ~490): he comes up at (Info0 + dx, Info2 + ~490), a little over the
+                // slope there)
+                var well = OpeningsOf(to!.Value).First(o => o.What == Opening.StairsDown && o.To == level).CellX * 512;
+                model.Zones.Add(new SceneZoneModel
+                {
+                    Type = 0, Num = SceneOf(to.Value), X0 = mid - 512, X1 = mid + 511, Z0 = NorthFace - 512, Z1 = NorthFace - 1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+                    Info = new[] { well, WellFloorY + WellArriveBack / 2 + 20 - 100, WellHeadZ + WellStepsLength - WellArriveBack - 490, 0, 0, 0, 0, 1 },
+                });
+                continue;
+            }
+            // (he enters at the zone's north edge, his offset (dx, ~0): he comes out at (Info0 + dx, Info2 + ~0), as far over the floor as
+            // he was over the landing -- half the zone's way back; only from the pit: the zone's top is under the floor's level)
+            var (ax, az) = StairsArrival(OpeningsOf(to!.Value).First(o => o.What == Opening.StairsUp && o.To == level).CellX);
+            var landing = WellHeadZ + WellStepsLength;
             model.Zones.Add(new SceneZoneModel
             {
-                // (from well under the floor: a stairway down's gap has no floor, and he may have begun to drop into it)
-                Type = 0, Num = SceneOf(to!.Value), X0 = mid - 512, X1 = mid + 511, Z0 = NorthFace - 512, Z1 = NorthFace - 1, Y0 = FloorY - StairsZoneDepth, Y1 = FloorY + 1500,
-                // (he enters the zone at its south edge, his offset (dx, ~500): turned half round it comes out (-dx, -500))
-                Info = new[] { ax + 511, FloorY - StairsZoneDepth, az + 500, 2, 0, 0, 0, 1 },
+                Type = 0, Num = SceneOf(to.Value), X0 = cellX * 512, X1 = cellX * 512 + WellWidth - 1, Z0 = landing - WellZoneBack, Z1 = landing + 511, Y0 = WellFloorY - 100, Y1 = WellFloorY + 400,
+                Info = new[] { ax - WellWidth / 2, FloorY - 100, az, 0, 0, 0, 0, 1 },
             });
         }
 

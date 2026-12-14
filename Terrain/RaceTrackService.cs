@@ -347,6 +347,7 @@ internal static class RaceTrackService
         car.QuietKeys = RaceTrackStory.OpenerQuietKeys(gameDirectory);
         car.DuvetKeys = Citadel.HouseDuvet.Keys(gameDirectory);
         car.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(gameDirectory);
+        car.SewerLiftKeys = RaceTrackSewerLift.Keys(gameDirectory);
         if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, fine);
         return path => car.WriteEngineFile(path, track ?? ReadInfo(gameDirectory));
     }
@@ -962,6 +963,8 @@ internal static class RaceTrackService
             report.Notes.Add($"cells x {x0}-{x1}, z {z0}-{z1} walled for the cars only ({walled} cells)");
         }
         RaceTrackBuilder.LiftShafts(twin, twinOptions, report);
+        // (the game's sewer lift by the storm track's start line out of its pit, with the ground round it: RaceTrackSewerLift)
+        if (options.Island.TwinShaftRaised) RaceTrackSewerLift.Raise(twin, report);
         // (the twin's raised cliff edges too: RaceTrackCliffs -- the town circuit's)
         if (RaceTrackCliffs.Close(twin, IslandFile.Load(OriginalPath(gameDirectory, ile))) is { Length: > 0 } twinCliffs) main.Notes.Add($"{ile}: {twinCliffs}");
         if (options.Island.RockFaces && RaceTrackCliffs.Faces(twin, IslandFile.Load(OriginalPath(gameDirectory, ile))) is { Length: > 0 } twinFaces) main.Notes.Add($"{ile}: {twinFaces}");

@@ -345,6 +345,9 @@ internal static class RaceCarEngineFile
         // the story's gates and the town circuit's race: Mr. Paul lets no one race without racing gloves; the aliens' track is ready the day
         // after the storm, once Twinsen has slept; three laps, and a win is Mr. Paul's ferry ticket
         if (storm) text.Append($"gate={RaceTrackStory.GlovesSlot} 1 Mr. Paul: driving gloves first!\n");
+        // (Mr. Paul's lesson the first time Twinsen drives up to him: the car stopped for it, then the handbrake's tips on the screen --
+        // RACEMOD.CPP drive_tips=, RaceTrackStory.DriveTipsVar; the user, 2026-12-14)
+        if (storm) text.Append($"drive_tips={RaceTrackStory.DriveTipsVar} {RaceTrackStory.DriveTipsAsked}\n");
         // (no second gate for having told Mr. Paul or Raph he's ready, RaceTrackStory.TrialReady, since 2026-12-07 -- the user: "we also have
         // to speak to Raph on the start line to trigger the lap timer, this is counter intuitive", Flick at her plinth saying "Drive up to
         // the line whenever you're ready, and I'll drop the flag for you": the gloves on, the next crossing of the line times the lap)
@@ -378,11 +381,15 @@ internal static class RaceCarEngineFile
         if (town)
         {
             text.Append($"gate={RaceTrackStory.DayVar} {RaceTrackStory.Rested} The new track opens tomorrow\n");
+            // (and Twinsen in his racing outfit: the Cup's rules, Flick's and the herald's word -- the user, 2026-12-14, "Twinsen was supposed
+            // to require his racing outfit to take part in the Citadel 2 race, but this nolonger seems to be a requriement". The storm track's
+            // gate for it stays gone: its line ran off the screen there, and the user, 2026-11-14, "I'm not sure why we've added it")
+            text.Append($"gate={Citadel.CitadelOveralls.OverallsSlot} 1 The herald: your racing outfit first!\n");
             // (and the entry paid to Mr. Paul at the start line -- the user, 2026-11-16: "Let's force Twinsen to have to have paid Mr. Paul the
             // entry fee before he may enter the race")
-            text.Append($"gate={RaceTrackStory.EntryPaid} 1 Mr. Paul: {RaceTrackStory.EntryFee} kashes entry fee first!\n");
+            text.Append($"gate={RaceTrackStory.EntryPaid} 1 The herald: {RaceTrackStory.EntryFee} kashes entry fee first!\n");
             // (and six cars on the grid: Luc's barrel back on four wheels -- RaceTrackStory.Chapters.cs, Yard)
-            text.Append($"gate={RaceTrackStory.QLucCar} {RaceTrackStory.WheelFitted} Mr. Paul: six cars! Luc's a wheel short.\n");
+            text.Append($"gate={RaceTrackStory.QLucCar} {RaceTrackStory.WheelFitted} The herald: six cars! Luc's a wheel short.\n");
             text.Append($"race_laps={RaceTrackStory.RaceLaps}\nwin={RaceTrackStory.WonVar} 1\n");
         }
         // Celebration Island's lava lake: three laps against the souvenir seller; ahead of him he tells what he knows (RaceTrackStory)
@@ -442,6 +449,10 @@ internal static class RaceCarEngineFile
         string Who(string line) => string.Join(' ', line.Split(' ').Take(3));
         foreach (var a in (info?.ActorsAt ?? new()).Where(a => chosen.All(c => Who(c) != Who(a)))) text.Append($"actor_at={a}\n");
         foreach (var a in chosen) text.Append($"actor_at={a}\n");
+        // ... and the sewer lift by the storm track's start line, raised in the town circuit's file: its plate, its point and its zones as far
+        // up while that file is shown (RaceTrackSewerLift.Keys, RACEMOD.CPP actor_at=, zone_dy=) -- in the town circuit's own file, the story's
+        // too: the lines a story's file has for all its tracks are read once, and actor_at= and the like are cleared as a track's file is read
+        if (info is not null && RaceTrackIsland.ByName(info.Island).TwinShaftRaised && car.SewerLiftKeys is { Length: > 0 } sewerLift) text.Append(sewerLift);
         // ... and the ones whose doors the game needs, who walk on the road: not there while a car races (Result.ActorsInWay)
         foreach (var a in info?.ActorsInWay ?? new()) text.Append($"race_hide={a[0]} {a[1]}\n");
         if (info is not null) foreach (var (n, reach) in RaceTrackIsland.ByName(info.Island).CheckpointReach ?? Array.Empty<(int, int)>()) text.Append($"checkpoint_reach={n} {reach}\n");
@@ -784,6 +795,8 @@ internal static class RaceCarEngineFile
                 text.Append($"scene_music={Ballroom.BallroomRoom.Scene} {Ballroom.BallroomMusic.MusicFile}\n");
                 // (and the cloud over the Elevator Platform where God sits: its own music -- Heaven.HeavenMusic)
                 text.Append($"scene_music={Heaven.HeavenIsland.Scene} {Heaven.HeavenMusic.MusicFile}\n");
+                // (and Stella Entities, the club under the Emerald Moon's reactor: its lounge groove -- StellaMusic; the sixth of the engine's 8)
+                text.Append($"scene_music={StellaEntities.Scene} {StellaMusic.MusicFile}\n");
                 // (and its two rooms whose beds are the game's own bricks, solid to the canopy: Twinsen lying in one has no brick drawn over
                 // him -- RACEMOD.CPP bed_scene=, RaceTrackStory.OtringalNight's rooms)
                 text.Append($"bed_scene={OtringalHotel.Classic} {OtringalHotel.Junior}\n");
@@ -848,7 +861,7 @@ internal static class RaceCarEngineFile
                 foreach (var (x0, z0, x1, z1) in Citadel.CitadelProps.PoolBasin) text.Append($"pool={RaceTrackStory.HotelSceneNumber} {x0} {z0} {x1} {z1} {Citadel.CitadelProps.PoolFloor} {Citadel.CitadelProps.PoolSurface}\n");
                 text.Append($"pool_board={RaceTrackStory.HotelSceneNumber} {Citadel.CitadelProps.BoardX} {Citadel.CitadelProps.BoardZ} {Citadel.CitadelProps.BoardTipX} {Citadel.CitadelProps.BoardZ} {Citadel.CitadelProps.PoolDeck + Citadel.CitadelProps.BoardHigh + 60} {Citadel.CitadelProps.BoardLandX} {Citadel.CitadelProps.BoardZ}\n");
                 text.Append($"pool_ladder={RaceTrackStory.HotelSceneNumber} {Citadel.CitadelProps.LadderFootX} {Citadel.CitadelProps.LadderZ} {Citadel.CitadelProps.LadderFace}\n");
-                text.Append($"pool_splash={RaceTrackStory.PoolSplash}\npool_anims={PoolSwim.Swim} {PoolSwim.Tread} {PoolSwim.Dive} {PoolSwim.Flip}\n");
+                text.Append($"pool_anims={PoolSwim.Swim} {PoolSwim.Tread} {PoolSwim.Dive} {PoolSwim.Flip}\n");
                 // (the water for guests and day-pass holders: RaceTrackStory.OtringalNight's pass, the reception's)
                 var (ox, oy, oz, ob) = RaceTrackStory.PoolOutAt;
                 text.Append($"pool_pass={RaceTrackStory.PoolPass} 1 {ox} {oy} {oz} {ob} {RaceTrackStory.PoolPassText}\npool_refused={RaceTrackStory.PoolRefused}\n");

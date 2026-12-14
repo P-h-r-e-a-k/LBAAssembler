@@ -1054,6 +1054,7 @@ S32 TestSpk(S32 fd) {
 }
 /*-------------------------------------------------------------------------*/
 S32 TestSpeak() {
+    KeepMusicGoing(); // (every frame a dialogue waits: the game frame's music -- a looping track topped up, a scene's own started -- MUSIC.CPP)
     return (TestSpk(FdNar));
 }
 /*-------------------------------------------------------------------------*/

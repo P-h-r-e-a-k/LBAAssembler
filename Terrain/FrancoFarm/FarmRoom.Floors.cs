@@ -28,7 +28,7 @@ internal static partial class FarmRoom
         Brick,      // red brick courses (a raised bed's or a plinth's sides)
         Checker,    // steel checker plate
         Water,      // dark still water (a tank's, a channel's)
-        Hazard,     // yellow and black stripes: the floor's edge before a stairway down
+        Hazard,     // yellow and black stripes: the floor at the head of a stairwell's steps
     }
     // A cell of a floor: its ground on top, its rise in layers over (or under) the floor's main level, its sides' ground (null: its top's)
     public readonly record struct Cell(Ground Top, int Rise = 0, Ground? Side = null);
@@ -36,18 +36,23 @@ internal static partial class FarmRoom
     public readonly record struct Glow(int X, int Z, int Reach, float Steps = 2);
 
     // A floor's cell: the lift's (its corner's), else the floor's own, else washed concrete at the main level; never sunk at the room's
-    // edges (the walls and rims have nothing under the floor's level), never off the main level before an opening
+    // edges (the walls and rims have nothing under the floor's level), never off the main level before an opening; a stairwell's cells
+    // (FarmRoom.WellPart) the pit's floor
     public static Cell CellOf(Level level, int x, int z)
     {
+        if (WellPart(level, x, z) >= 0) return new Cell(Ground.Concrete, -WellFlights, Ground.Brick);
         var cell = (level == Level.Field ? null : LiftGround(level, x, z)) ??
                    (level switch { Level.Grow => GrowGround(x, z), Level.Owls => OwlGround(x, z), Level.Field => FieldGround(x, z), _ => AntGround(x, z) }) ?? new Cell(Ground.Concrete);
         var rise = Math.Clamp(cell.Rise, MinRise, MaxRise);
         if (rise < 0 && (x == RoomX0 || x == RoomX1 || z == RoomZ0 || z == RoomZ1)) rise = 0;
         if (BeforeAnOpening(level, x, z)) rise = 0;
-        // (the row in front of a stairway down's gap striped, its edge plain to see from across the room -- the user, 2026-12-11: "I found
-        // the stairway down from the first scene, it's just not very obvious, we need to improve it")
-        if (z == RoomZ0 && OpeningsOf(level).Any(o => o.What == Opening.StairsDown && x >= o.CellX && x <= o.CellX + 1))
+        // (the cells at the head of a stairwell's steps striped, plain to see from across the room -- the user, 2026-12-11: "I found the
+        // stairway down from the first scene, it's just not very obvious, we need to improve it")
+        if (z == WellHeadCellZ - 1 && OpeningsOf(level).Any(o => o.What == Opening.StairsDown && x >= o.CellX && x < o.CellX + WellAcross))
             return new Cell(Ground.Hazard, 0, cell.Side ?? Ground.Concrete);
+        // (the pit's west side, the one the camera sees: the floor's edge there on a retaining wall of brick)
+        if (rise == 0 && OpeningsOf(level).Any(o => o.What == Opening.StairsDown && x == o.CellX - 1) && WellPart(level, x + 1, z) >= 0)
+            return cell with { Rise = 0, Side = Ground.Brick };
         return cell with { Rise = rise };
     }
 
@@ -220,8 +225,8 @@ internal static partial class FarmRoom
             }
             case Ground.Hazard:
             {
-                // stripes 8 wide at 45 degrees, yellow and near black; a dark lip along the cell's north edge, where the steps drop away
-                if (v < 2.5f) return 3 * 16 + 1;
+                // stripes 8 wide at 45 degrees, yellow and near black; a steel lip along the cell's south edge, where the steps drop away
+                if (v > 45f) return 3 * 16 + 9;
                 return ((int)((tu + tv) / 8) & 1) == 0 ? (byte)(6 * 16 + 9) : (byte)(3 * 16 + 2);
             }
             case Ground.Checker:

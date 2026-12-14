@@ -13,7 +13,8 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //   - the litter (straw), x 15-42 z 13-41: in front of the plinth the feed hopper and its pan line (owls pecking), then the oil tank and
 //     its two drinker lines (owls sipping), the two A-frame perches (owls perched, one fluttering), the dust bath (x 27-31 z 31-34, a layer
 //     down: gravel; two owls bathing), the brooder of owlets under its heat lamp in the south (a hen owl by it); three owls walking;
-//   - the east, by the stairways (whose doorways and the ways from them into the room are kept clear: x 43-50 z 10-16): the repair bench
+//   - the east, by the stairs (the way up's doorway, x 44-45, and the stairwell down to the ants, x 47-48 z 12-14, and the ways to them
+//     kept clear: x 43-50 z 10-16; nothing tall south-east of the stairwell, between its steps and the camera): the repair bench
 //     on the north rock under its tool board (x 51-53; the opened owl on it, the owl mechanic before it on the rubber mat), the parts
 //     cabinet (x 41-42), the winding station on its dais (x 46-51 z 17-20, a layer up, checker plate; an owl being wound, two queueing),
 //     its lectern on the floor north of the dais, the tiered perch, the oil drums.
@@ -30,8 +31,9 @@ internal static partial class FarmRoom
     private const int HopperX = 8300, FeedZ = 7500, TankX = 11700, DrinkZ = 9300, PerchZ = 13300, PerchAX = 14000, PerchBX = 19000, TiersX = 24800, TiersZ = 19300;
     private const int DustKitX = 15100, DustKitZ = 15500, BroodX = 20000, BroodZ = 20000;
     private const int StationX = 25000, StationZ = 10100, BenchX = 26880, CabinetX = 21504, DrumsX = 25200, DrumsZ = 14600, Pallet2X = 5300, Pallet2Z = 16400;
-    // the winding station's lectern: on the floor north of the dais, south-west of the mechanic (its desk tilted towards him)
-    private const int ControlsX = 25800, ControlsZ = 8150;
+    // the winding station's lectern: on the floor north of the dais's east end, south of the mechanic (east of the stairwell's steps'
+    // line to the camera)
+    private const int ControlsX = 26500, ControlsZ = 8250;
     private static int FeedLineX(int k) => HopperX + FarmProps.FeedHopperReach + FarmProps.FeedLineLength / 2 + k * FarmProps.FeedLineLength;
     private static int DrinkLineX(int k) => TankX + 700 + FarmProps.DrinkerLength / 2 + k * (FarmProps.DrinkerLength + 200);
     // the gooseneck lamps' feet (their shades FarmProps.LampReach east of them)
@@ -39,8 +41,9 @@ internal static partial class FarmRoom
 
     // where the egg collector stands (FarmRoom.People): between the grader's lanes and the packing table, facing south over the table
     public static readonly (int X, int Z, int Beta) EggCollectorSpot = (PackingX, 11150, 0);
-    // where the owl mechanic stands: on the mat before the repair bench, facing the room (the winding station south-west of him)
-    public static readonly (int X, int Z, int Beta) MechanicSpot = (26300, 7400, 0);
+    // where the owl mechanic stands: on the mat close before the repair bench, facing the room (the winding station south-west of him; not
+    // between the stairwell's steps and the camera)
+    public static readonly (int X, int Z, int Beta) MechanicSpot = (26400, 6700, 0);
 
     // ---- the owl floor's ground (null: washed concrete at the main level) and its lamps' pools of light (FarmRoom.Floors.cs)
     private static Cell? OwlGround(int x, int z)

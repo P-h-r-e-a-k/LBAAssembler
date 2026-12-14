@@ -45,8 +45,8 @@ namespace LBAAssembler.Terrain;
 //     another way) and the ring shown to her doing nothing, her adviser (actor 5) gone.
 //   - The Fragments: the game's four (items 31-34) merge into one when the fourth is found (var 55 1, items 32-34 0). The story gives each
 //     as a race's prize, after-race; its palace gate (RaceTrackStory.Palace.cs) also takes the merged one now, but the game's own pickups --
-//     the chest in Otringal's scene 80, the Island of the Francos' dig (zone 1 of its village scenes, with the pick-ax: and the shop's
-//     pick-ax itself, scene 171), the Mosquibees' chest (scene 103), the Wannies' temple (scene 117) -- are shut in the story: a Fragment
+//     the chest in Otringal's scene 80, the Island of the Francos' dig (zone 1 of its village scenes, with the pick-ax; the shop's
+//     pick-ax itself, scene 171, was shut too till 2026-12-14), the Mosquibees' chest (scene 103), the Wannies' temple (scene 117) -- are shut in the story: a Fragment
 //     before its race, or the merge, isn't the story's.
 //   - The Island under Celebration (chapter 11): the game's ferryman at the lava's edge (scene 132's actor 2), who answers the Ferryman's
 //     Song with a ferry to the Mosquibees or the Wannies for four gems -- the story's ferryman (RaceTrackStory.Volcano.cs) is the one.
@@ -409,8 +409,9 @@ set_var_game({QThief}, {ThiefTold});
 
     private static (List<Retirement>, List<ClosedDoor>) FrancosRetired() => (new List<Retirement>
     {
-        new(171, 0, @"found_object\(36\)", "the shop sells no pick-ax (item 36: the game's dig for the Francos' Fragment) in the story",
-            Swap("else if (1200 > distance_message(3))", $"else if ({FrancosChapter} > chapter() && 1200 > distance_message(3))")),
+        // (the shop's pick-ax sold again since 2026-12-14 -- the user: "unable to buy the pickaxe on the island of the franco's and I'm not
+        // sure why" -- the dig it was shut for stays shut below, and the pick-ax mines the red crystal on Volcano Island for the laser
+        // pistol now: RaceTrackStory.Francos's BazaarPickaxe)
         new(-1, 0, @"0 == var_game\(31\) && 0 == var_game\(55\) && 1 == zone\(\) && 1 == use_inventory\(36\)", "the village's dig (the Francos' Fragment, item 31, and the four Fragments' merge) not in the story: it is the race's prize",
             Swap("1 == use_inventory(36)", $"{FrancosChapter} > chapter() && 1 == use_inventory(36)", all: true)),
     }, new List<ClosedDoor>());

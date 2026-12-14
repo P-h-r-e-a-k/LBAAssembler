@@ -46,6 +46,8 @@ internal static class BeachHire
             cube.Decors.Add(Boxed(towel, x, Ground(x, z), z, beta, along ? 660 : 340, along ? 340 : 660, 30));
         }
         report.Notes.Add($"the hovercraft hire's beach as LBA1's credits: {spec.Parasols.Length} parasols in blue and yellow, {spec.Chairs.Length} red deck chairs, {spec.Towels.Length} towel(s), in cube ({spec.CubeX},{spec.CubeZ})");
+        // (and the hire man's buoy course on the sea off it, the hydroglider's time trial: HydroCourse)
+        HydroCourse.PlaceBuoys(island, spec.CubeX, spec.CubeZ, o, report);
     }
 
     private static IslandDecor Boxed(int body, int x, int y, int z, int beta, int halfX, int halfZ, int height)

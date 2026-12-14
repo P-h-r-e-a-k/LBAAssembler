@@ -761,6 +761,27 @@ static S32 TiltFloorY(T_OBJET *ptrobj, S32 x, S32 z, S32 own, S32 most) {
     return y;
 }
 
+// (the floor for Twinsen's car at a point past a car ferry's deck edge, RACEMOD.CPP RaceMod_FerryKeep: the floor under the point, or a
+// decor's top within the car's half width of it, as BuggyFloorY's carry holds the car on a decor its box still touches -- Citadel's jetty,
+// whose east edge is a little short of the ferry's middle, the ramp's end beyond it)
+#define FERRY_EDGE_REACH 260
+static S32 HeroCarFloorY(S32 x, S32 z) {
+    T_OBJET *ptrobj = &ListObjet[NUM_PERSO];
+    S32 y = BuggyFloorY(ptrobj, x, z);
+    const S32 top = ptrobj->Obj.Y + DEMI_BRICK_Y;
+    T_DECORS *ptrd = ListDecors;
+    for (S32 i = 0; i < NbObjDecors; i++, ptrd++) {
+        if (ptrd->Body & DEC_INVISIBLE)
+            continue;
+        if (x + FERRY_EDGE_REACH < ptrd->XMin OR x - FERRY_EDGE_REACH > ptrd->XMax OR z + FERRY_EDGE_REACH < ptrd->ZMin OR z - FERRY_EDGE_REACH > ptrd->ZMax)
+            continue;
+        if (ptrd->YMax > top OR ptrd->YMax < y)
+            continue;
+        y = ptrd->YMax;
+    }
+    return y;
+}
+
 //■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 
 void DoAnimBuggy(T_OBJET *ptrobj) {
@@ -790,6 +811,8 @@ void DoAnimBuggy(T_OBJET *ptrobj) {
     Nxw = ptb3d->X + X0 / 1024;
     Nzw = ptb3d->Z + Z0 / 1024;
     if (RaceMod_Active()) RaceMod_CarPush(&Nxw, &Nzw);
+    // (on a car ferry's deck: its edges over the sea are walls -- RACEMOD.CPP RaceMod_FerryKeep)
+    if (RaceMod_Active()) RaceMod_FerryKeep(&Nxw, &Nzw, HeroCarFloorY);
 
     // altitude ideal
     //	ny = CalculAltitudeObjet( ptb3d->X, ptb3d->Z ) ;	// ground y pour xz

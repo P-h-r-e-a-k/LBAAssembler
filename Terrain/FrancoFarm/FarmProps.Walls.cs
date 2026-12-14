@@ -22,19 +22,25 @@ internal static partial class FarmProps
         (LampPost, "a lamp post of the farm's", BuildLampPost),
         (Signpost, "the farm's signpost", BuildSignpost),
         (DoorLeaves, "the farm's doorway's leaves", BuildDoorLeaves),
-        (StairsDownToOwls, "the farm's stairway down to the owls", h => BuildStairway(h, true, StairSign.Owl)),
-        (StairsUpToGrow, "the farm's stairway up to the grow floor", h => BuildStairway(h, false, StairSign.Leaf)),
-        (StairsDownToAnts, "the farm's stairway down to the ants", h => BuildStairway(h, true, StairSign.Ant)),
-        (StairsUpToOwls, "the farm's stairway up to the owls", h => BuildStairway(h, false, StairSign.Owl)),
-        (StairPassageDown, "the farm's stairway down's steps", h => BuildStairPassage(h, true)),
-        (StairPassageUp, "the farm's stairway up's steps", h => BuildStairPassage(h, false)),
+        (StairsDownToOwls, "the farm's stairwell's board, down to the owls", h => BuildWellBoard(h, StairSign.Owl)),
+        (StairsUpToGrow, "the farm's stairway up to the grow floor", h => BuildStairway(h, StairSign.Leaf)),
+        (StairsDownToAnts, "the farm's stairwell's board, down to the ants", h => BuildWellBoard(h, StairSign.Ant)),
+        (StairsUpToOwls, "the farm's stairway up to the owls", h => BuildStairway(h, StairSign.Owl)),
+        (WellSteps, "the farm's stairwell's steps", BuildWellSteps),
+        (StairPassageUp, "the farm's stairway up's steps", BuildStairPassage),
+        (WellRailSide, "the farm's stairwell's rail along a side", h => BuildWellRail(h, true)),
+        (WellRailEnd, "the farm's stairwell's rail across its end", h => BuildWellRail(h, false)),
     };
     private static short[]? WallBox(int generic) => generic switch
     {
         // (the doorways: a box nobody touches, on the floor behind the wall's face, past the doorway's zone -- so it sorts behind anyone in
         // the room: drawn into the background as these are, a box over the frame's top sorted them in front of Twinsen arriving at the
         // doorway, and the full redraw's copy of the backdrop into the background took his legs with it, left standing at the jamb)
-        FarmDoor or DoorLeaves or StairsDownToOwls or StairsUpToGrow or StairsDownToAnts or StairsUpToOwls or StairPassageDown or StairPassageUp => new short[] { -1, 0, -700, 1, 40, -600 },
+        FarmDoor or DoorLeaves or StairsDownToOwls or StairsUpToGrow or StairsDownToAnts or StairsUpToOwls or WellSteps or StairPassageUp => new short[] { -1, 0, -700, 1, 40, -600 },
+        // (a stairwell's rails: a thin box along the pit's edge, the rail's height -- it stops him at the edge, and sorts him behind it or
+        // in front)
+        WellRailSide => new short[] { -WellRailHalf, 0, 0, WellRailHalf, WellRailTop, FarmRoom.WellLength + WellRailHalf },
+        WellRailEnd => new short[] { 0, 0, -WellRailHalf, FarmRoom.WellWidth, WellRailTop, WellRailHalf },
         LampPost => new short[] { -90, 0, -90, 90, 2900, 90 },
         Signpost => new short[] { -90, 0, -90, 90, 2300, 90 },
         _ => null,

@@ -72,6 +72,15 @@ internal static partial class RaceTrackStory
                             add_var_game({QStall}, 1);
                         }}"));
 
+    // ... and the inventory's count of them (the exam pages' slot, PagesSlot) set to how many are found, not one added: a count the slot
+    // still held -- an exam page the Dean never took back -- was counted with them (the user's game, 2026-12-14: two found, the slot at 3)
+    internal static string StatuettesInSlot() => $@"
+        set_var_game({PagesSlot}, 0);" + string.Concat(Enumerable.Range(0, 4).Select(k => $@"
+        if (1 == var_game({StatuetteVars + k}))
+        {{
+            add_var_game({PagesSlot}, 1);
+        }}"));
+
     internal static void CelebrationStatuettes(string gameDirectory, SceneStore store, RaceTrackReport? report, int lava, string before, List<string> log)
     {
         int Say(LavaLine l) => lava + (int)l;
@@ -99,7 +108,7 @@ void comportement_1()
         set_var_game({StatuetteVars + k}, 1);
         // (into his inventory: the exam pages' slot, its count one more -- the found object shown on foot; in the car, taken as he
         // drives or flies by, nothing that would hold the game)
-        add_var_game({PagesSlot}, 1);{(driving ? "" : $@"
+{StatuettesInSlot()}{(driving ? "" : $@"
         found_object({PagesSlot});")}
         if ({StallTold} <= var_game({QStall}) && {AllFound} > var_game({QStall}))
         {{

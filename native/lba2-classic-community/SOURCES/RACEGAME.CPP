@@ -2376,6 +2376,13 @@ static void CarKeyName(char *out, size_t size, S32 slot, int pad) {
     else if (key == K_GRAY_DOWN) snprintf(out, size, T("Down arrow"));
     else snprintf(out, size, "%s", name);
 }
+// A car key's name for the race mode's tips (RACEMOD.CPP DriveTipsDraw, Mr. Paul's lesson): the keyboard's, and the pad's after it
+void RaceGame_CarKeyName(char *out, size_t size, S32 slot) {
+    char key[64], pad[64];
+    CarKeyName(key, sizeof(key), slot, 0);
+    CarKeyName(pad, sizeof(pad), slot, 1);
+    snprintf(out, size, "%s / %s", key, pad);
+}
 // A key of two players' at one keyboard (TwoKeys) as the pages say it
 static void TwoKeyName(char *out, size_t size, int row) {
     const U32 key = TwoKeys[row].Key1 ? TwoKeys[row].Key1 : TwoKeys[row].Key2;

@@ -456,12 +456,21 @@ internal static class RaceTrackCommand
         setup.QuietKeys = RaceTrackStory.OpenerQuietKeys(args[1]);
         setup.DuvetKeys = LBAAssembler.Terrain.Citadel.HouseDuvet.Keys(args[1]);
         setup.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(args[1]);
+        setup.SewerLiftKeys = RaceTrackSewerLift.Keys(args[1]);
         // (RT_RACE=<island file>: of a folder with several tracks, the one Play races with that island open in the editor, as RaceFor picks it)
         var track = Environment.GetEnvironmentVariable("RT_RACE") is { Length: > 0 } race ? RaceTrackService.RaceFor(args[1], race) : RaceTrackService.ReadInfo(args[1]);
         // (RT_STORY=1: the game played as a game -- every track in a set, raced where and when the game is, with the story's keys)
         if (Environment.GetEnvironmentVariable("RT_STORY") == "1") setup.WriteStorySet(Path.GetFullPath(args[2]), RaceTrackService.ReadInfo(args[1])!);
         else setup.WriteEngineFile(Path.GetFullPath(args[2]), track);
         Console.WriteLine($"{args[2]}: {File.ReadAllLines(args[2]).Length} lines");
+        return 0;
+    }
+
+    // sewerlift <game folder>: the race file's lines for the sewer lift by the storm track's start line, raised in the town circuit's file
+    // (RaceTrackSewerLift.Keys)
+    public static int SewerLift(string[] args)
+    {
+        Console.Write(RaceTrackSewerLift.Keys(args[1]) ?? "(none)\n");
         return 0;
     }
 

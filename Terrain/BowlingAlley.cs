@@ -619,7 +619,7 @@ void comportement_4()
             var line = map[heads];
             map.RemoveAt(heads);
             map.Add(line);
-            map.Add($"pokerhead 2 {RaceTrackStory.QGrid} {RaceTrackStory.GridPokerWon} {RaceTrackStory.GridPokerLost}");
+            map.Add($"pokerhead 2 {RaceTrackStory.QGrid} {RaceTrackStory.GridPokerWon} {RaceTrackStory.GridPokerLost} {RaceTrackStory.FixerRig}");
         }
         // the fruit machines (BowlingRoom.FruitMachines: CitadelProps.BowlSlot, its reels turned by the engine), for the engine: where
         // Twinsen stands to play each, and its actor

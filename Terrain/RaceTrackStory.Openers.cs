@@ -20,6 +20,8 @@ internal static partial class RaceTrackStory
     // has no way of knowing he needs"): RAPH_DEAL_TOLD 1 once Raph's deal -- beat his time on the storm track -- has been told him (Raph's
     // own word, Zoe's or Mr. Paul's); HELMET_TOLD 1 once Flick has said no helmet, no race
     public const int RaphDealTold = 330, HelmetTold = 331;
+    // OUTFIT_TOLD 1 once Flick or the Esmer herald has told him the Cup's rules: no racing outfit, no race (the town circuit, chapter 2)
+    public const int OutfitTold = 381;
 
     internal enum OpenerLine
     {
@@ -46,6 +48,12 @@ internal static partial class RaceTrackStory
         // (not Twinsen's: the town's answers to his question for the killer blue robot -- OpenerAnswers; 2026-12-11)
         AnswerRobotBack, AnswerRobotEmperor, AnswerRobotRound, AnswerRobotDistance, AnswerRobotNeverSleeps, AnswerRobotNobodyEscaped,
         AnswerRobotNoIdea, AnswerRobotNeverHeard,
+        // (not an opening line: Otringal's race day, his car won't go before he has been told why -- car_dead_until=; the user, 2026-12-14:
+        // "let's have twinsen voice a line "It's not working, I should speak to the race marshall"")
+        TwinsenCarSeeMarshal,
+        // (the town circuit, chapter 2: his racing overalls, in Miss Bloop's museum, once Flick or the herald has told him he needs them --
+        // the user, 2026-12-14: "Twinsen was supposed to require his racing outfit to take part in the Citadel 2 race")
+        TwinsenSeekOutfit,
     }
 
     // English, French, German, Spanish, Italian, Portuguese -- in OpenerLine's order; each goal a question to whoever he talks to, in the
@@ -145,6 +153,10 @@ internal static partial class RaceTrackStory
         new[] { "It guards the back of the prison. Nobody's escaped since they put it there.", "Il garde l'arrière de la prison. Personne ne s'est évadé depuis qu'on l'a mis là.", "Er bewacht die Rückseite des Gefängnisses. Seit er dort steht, ist keiner mehr ausgebrochen.", "Vigila la parte trasera de la prisión. Nadie se ha escapado desde que lo pusieron allí.", "Sorveglia il retro della prigione. Da quando l'hanno messo lì, nessuno è più evaso.", "Guarda as traseiras da prisão. Ninguém fugiu desde que o puseram lá." },
         new[] { "A killer robot? No idea, and I'd rather not find out.", "Un robot tueur ? Aucune idée, et je préfère ne pas le savoir.", "Ein Killerroboter? Keine Ahnung, und ich will's auch gar nicht wissen.", "¿Un robot asesino? Ni idea, y prefiero no saberlo.", "Un robot assassino? Non ne ho idea, e preferisco non saperlo.", "Um robô assassino? Não faço ideia, e prefiro não saber." },
         new[] { "Sorry, never heard of it. Ask someone who's been in trouble with the law.", "Désolé, jamais entendu parler. Demande à quelqu'un qui a eu des ennuis avec la justice.", "Tut mir leid, nie davon gehört. Frag jemanden, der schon mal Ärger mit dem Gesetz hatte.", "Lo siento, nunca he oído hablar de él. Pregunta a alguien que haya tenido problemas con la ley.", "Mi dispiace, mai sentito. Chiedi a qualcuno che ha avuto guai con la legge.", "Desculpa, nunca ouvi falar. Pergunta a alguém que já teve problemas com a lei." },
+        // (Otringal's race day: his car won't go, and he hasn't been told why yet -- the marshal at the start line tells him)
+        new[] { "It's not working. I should speak to the race marshal.", "Elle ne marche pas. Je devrais parler à la commissaire de course.", "Er läuft nicht. Ich sollte mit der Rennkommissarin sprechen.", "No funciona. Debería hablar con la comisaria de carrera.", "Non funziona. Dovrei parlare con la commissaria di gara.", "Não está funcionando. Devo falar com a comissária da corrida." },
+        // (the town circuit: his racing overalls, in the museum)
+        new[] { "Hello! Do you know if Miss Bloop's museum is open? I need my racing overalls back for the race.", "Bonjour ! Savez-vous si le musée de Mlle Bloop est ouvert ? Il me faut ma combinaison de course pour la course.", "Hallo! Wissen Sie, ob das Museum von Fräulein Bloop geöffnet hat? Ich brauche meinen Rennoverall für das Rennen.", "¡Hola! ¿Sabe si el museo de la señorita Bloop está abierto? Necesito mi mono de carreras para la carrera.", "Salve! Sa se il museo della signorina Bloop è aperto? Mi serve la mia tuta da corsa per la gara.", "Olá! Sabe se o museu da menina Bloop está aberto? Preciso do meu macacão de corrida para a corrida." },
     };
 
     // The town's answers to a goal's question (RACEMOD.CPP opener_answer=: the one asked answers first, the same answer each time from the
@@ -156,6 +168,15 @@ internal static partial class RaceTrackStory
     };
 
     private static readonly OpenerLine[] OpenerHellos = { OpenerLine.TwinsenHello, OpenerLine.TwinsenHowsItGoing, OpenerLine.TwinsenGoodDay };
+
+    // Twinsen's words at a fixed id that are no opening line, and the island whose bank has them: Otringal's race day, the car that won't
+    // go (car_dead=, car_dead_until=). (Till 2026-12-14 the coil's line was in no bank -- only goals and hellos were written -- and the
+    // engine's Dial of it said nothing.)
+    private static readonly (int Island, OpenerLine Line)[] OpenerSaid =
+    {
+        (RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenCoilMissing),
+        (RaceTrackIsland.Otringal.IslandByte, OpenerLine.TwinsenCarSeeMarshal),
+    };
 
     // A goal: the island's text bank (its island byte), Twinsen's line, and the game variables it wants, each within its bounds
     private readonly record struct OpenerGoal(int Island, OpenerLine Line, (int Var, int Lo, int Hi)[] When);
@@ -195,6 +216,8 @@ internal static partial class RaceTrackStory
         // (the entry not yet paid: a hello -- "I need twenty kashes for the race's entry fee" made no sense as an opening line, least of all
         // before Mr. Paul had told him the fee; the user, 2026-11-22, "Let's have him just say hello". TwinsenEntryFee's line kept in the
         // bank, unsaid, so the lines after it keep their ids; the race line only once the entry is paid)
+        // (his racing overalls, once he's been told he needs them: before the race's own line -- the user, 2026-12-14)
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekOutfit, new[] { Chapter(2), Is(Citadel.CitadelOveralls.OverallsSlot, 0), Is(OutfitTold, 1), Is(WonVar, 0) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenTownRace, new[] { Chapter(2), Is(EntryPaid, 1), Is(WonVar, 0) }),
         // (back on Citadel in the Desert's chapter, by the car ferry: the spanner's chain -- RaceTrackStory.SpannerChain)
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekSpanner, new[] { Chapter(3), Is(QSpanner, SpannerAsked) }),
@@ -356,7 +379,8 @@ internal static partial class RaceTrackStory
         var log = new List<string>();
         var textPath = Path.Combine(gameDirectory, "TEXT.HQR");
         if (!File.Exists(textPath)) return log;
-        var lines = OpenerHellos.Concat(OpenerGoals().Where(g => g.Island == island.IslandByte).Select(g => g.Line)).Distinct().OrderBy(l => (int)l).ToList();
+        var lines = OpenerHellos.Concat(OpenerGoals().Where(g => g.Island == island.IslandByte).Select(g => g.Line))
+            .Concat(OpenerSaid.Where(f => f.Island == island.IslandByte).Select(f => f.Line)).Distinct().OrderBy(l => (int)l).ToList();
         var text = HqrArchive.Open(textPath);
         var languages = Lba2TextBank.Languages(textPath);
         var file = island.IslandByte + 3;

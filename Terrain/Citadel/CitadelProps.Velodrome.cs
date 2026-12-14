@@ -24,7 +24,8 @@ internal static partial class CitadelProps
         InstallOwn(gameDirectory, "the velodrome's riders and the teams' tents", VelodromeBodies(gameDirectory).Select(b => (b.Item1, b.Item2, b.Item3, (short[]?)null)));
 
     // the two teams' colours (each a ramp's start: a lit body's polygons climb their ramp with the light), the riders' characters
-    private const int KitRed = 4 * 16, KitBlue = 12 * 16, KitYellow = 6 * 16, KitWhite = 3 * 16, KitBlack = 3 * 16;
+    internal const int KitRed = 4 * 16, KitWhite = 3 * 16;
+    private const int KitBlue = 12 * 16, KitYellow = 6 * 16, KitBlack = 3 * 16;
     // (the black's light: the greys' ramp from its dark end, kept to its first few shades)
     private const float KitBlackLight = 0.3f;
     // (the tents' roof panels: up their ramps -- the canvas near white, the team's colour bright; from a ramp's start the roof showed dark --
@@ -40,9 +41,10 @@ internal static partial class CitadelProps
     };
 
     // the track bike: its wheels, bottom bracket, cranks, saddle and drops (the hands' place)
-    private const float TrackWheel = 255, TrackBase = 490, CrankLength = 150, PedalOut = 95;
-    private static readonly Vector3 TrackBracket = new(0, 265, -40), TrackSaddle = new(0, 760, -230), TrackHip = new(0, 800, -215);
-    private static readonly Vector3 TrackDrop = new(185, 640, 505);
+    // (Twinsen's bike is this one, to his size: TwinsenBike)
+    internal const float TrackWheel = 255, TrackBase = 490, CrankLength = 150, PedalOut = 95, TrackTyre = 22;
+    internal static readonly Vector3 TrackBracket = new(0, 265, -40), TrackSaddle = new(0, 760, -230), TrackHip = new(0, 800, -215);
+    internal static readonly Vector3 TrackDrop = new(185, 640, 505);
     // the torso's lean forward from upright, the head's back up from it
     private const float RiderLean = 0.95f, HeadUp = 0.55f;
 
@@ -60,54 +62,86 @@ internal static partial class CitadelProps
 
     // the right pedal's angle (0 forward, a quarter up), the cranks turning forward over the top: each phase a part further round
     private static float CrankAngle(int phase) => MathF.PI / 2 - phase * MathF.Tau / RiderPhases;
-    private static Vector3 Pedal(int phase, float side)
-    {
-        var a = CrankAngle(phase) + (side > 0 ? 0 : MathF.PI);
-        return TrackBracket + new Vector3(side * PedalOut, CrankLength * MathF.Sin(a), CrankLength * MathF.Cos(a));
-    }
+    private static Vector3 Pedal(int phase, float side) => BikeMeasures.Track.Pedal(CrankAngle(phase), side);
 
     private static Body BuildRider(byte[] header, string gameDirectory, int rider, int phase)
     {
         var kit = RiderKits[rider];
         var character = Body.Read(HqrArchive.Open(Path.Combine(gameDirectory, "BODY.HQR")).Read(kit.Character), 2);
         var m = new CarMesh(kit.Name, new[] { -1 }) { Rounded = true, Limit = 1100 };
-        TrackBike(m, kit.Trim, kit.Jersey, phase);
+        TrackBike(m, kit.Trim, kit.Jersey, CrankAngle(phase));
         SeatRider(m, character, kit.Jersey, phase);
         return m.ToBody(header);
     }
 
-    // ---- the bike: a disc wheel behind, a deep rim and spokes in front, a fixed gear's chainring, drop bars, no brakes
-    private static void TrackBike(CarMesh m, int frame, int rim, int phase)
+    // The bike's measures: the wheels' radius and their hubs' places along it, the bottom bracket, the seat tube's top, the head tube's
+    // ends, the saddle, the drops (the hands' place, the right one's), the cranks' length and how far out the pedals are, and `T`: how
+    // thick its tubes and tyres are and how big its small parts, of the riders' own. The riders': Track. Twinsen's (TwinsenBike): the
+    // same bike made for his build -- his legs are short and he is broad
+    internal sealed record BikeMeasures(float Wheel, float Rear, float Front, Vector3 Bracket, Vector3 Seat, Vector3 Head, Vector3 HeadLow, Vector3 Saddle,
+                                        Vector3 Drop, float Crank, float PedalOut, float T)
     {
-        const float R = TrackWheel, Base = TrackBase;
-        void Bar(Vector3 a, Vector3 b, float t, int c) => m.Strut(0, a, b, t, c);
-        foreach (var hz in new[] { -Base, Base })
+        public static readonly BikeMeasures Track = new(TrackWheel, -TrackBase, TrackBase, TrackBracket, new(0, 690, -195), new(0, 700, 375), new(0, 590, 395), TrackSaddle,
+                                                        TrackDrop, CrankLength, CitadelProps.PedalOut, 1);
+        // a pedal's place: the right one's angle (0 forward, a quarter up), a side
+        public Vector3 Pedal(float angle, float side)
+        {
+            var a = angle + (side > 0 ? 0 : MathF.PI);
+            return Bracket + new Vector3(side * PedalOut, Crank * MathF.Sin(a), Crank * MathF.Cos(a));
+        }
+        // the stem's end, where the bars' tops cross
+        public Vector3 Stem => Head + new Vector3(0, 20, 90) * T;
+    }
+
+    // ---- the bike: a disc wheel behind, a deep rim and spokes in front, a fixed gear's chainring, drop bars, no brakes
+    // (`crank`: the right pedal's angle. `cranks`: the bone the chainring, the cranks and the pedals are on -- the riders' the bike's own,
+    // each of a rider's bodies a part of the turn further; Twinsen's a bone of their own, turning at the bracket: its pivot, the point
+    // given back)
+    internal static int TrackBike(CarMesh m, int frame, int rim, float crank, int cranks = 0, BikeMeasures? measures = null)
+    {
+        var g = measures ?? BikeMeasures.Track;
+        float R = g.Wheel, T = g.T;
+        void Bar(Vector3 a, Vector3 b, float t, int c) => m.Strut(0, a, b, t * T, c);
+        var pivot = m.P(0, g.Bracket);
+        // (the steel: from the middle of the greys' ramp, so with less of the light -- all of it took the steel's brightest past the
+        // ramp's end into the next one's colours)
+        const float SteelLight = 0.75f;
+        foreach (var hz in new[] { g.Rear, g.Front })
         {
             var hub = new Vector3(0, R, hz);
-            ShopTyre(m, hub, R, 22, 14);
+            ShopTyre(m, hub, R, TrackTyre * T, 14);
             m.Light = 1f;
-            if (hz < 0)
+            if (hz == g.Rear)
             {
                 // the disc: a plate each side from the hub to the rim
                 foreach (var side in new[] { -1f, 1f })
                 {
-                    var disc = m.Loop(0, hub + new Vector3(side * 14, 0, 0), new Vector3(0, R - 12, 0), new Vector3(0, 0, R - 12), 12);
-                    var centre = m.P(0, hub + new Vector3(side * 22, 0, 0));
-                    m.Cap(disc, centre, rim, hub - new Vector3(side * 40, 0, 0));
+                    var disc = m.Loop(0, hub + new Vector3(side * 14 * T, 0, 0), new Vector3(0, R - 12 * T, 0), new Vector3(0, 0, R - 12 * T), 12);
+                    var centre = m.P(0, hub + new Vector3(side * 22 * T, 0, 0));
+                    m.Cap(disc, centre, rim, hub - new Vector3(side * 40 * T, 0, 0));
                 }
             }
             else
             {
                 // the deep rim and its spokes
-                var outer = m.Loop(0, hub, new Vector3(0, R - 10, 0), new Vector3(0, 0, R - 10), 12);
-                var inner = m.Loop(0, hub, new Vector3(0, R - 70, 0), new Vector3(0, 0, R - 70), 12);
+                var outer = m.Loop(0, hub, new Vector3(0, R - 10 * T, 0), new Vector3(0, 0, R - 10 * T), 12);
+                var inner = m.Loop(0, hub, new Vector3(0, R - 70 * T, 0), new Vector3(0, 0, R - 70 * T), 12);
                 for (var k = 0; k < 12; k++) m.Both(new[] { outer[k], outer[(k + 1) % 12], inner[(k + 1) % 12], inner[k] }, rim);
-                var h = m.P(0, hub);
-                for (var k = 0; k < 12; k += 2) m.Line(h, inner[k], ShopSteel);
+                m.Light = SteelLight;
+                // (each spoke a thin blade from the hub out to the rim, not a line of the engine's: a line is a pixel wide at any size)
+                for (var k = 0; k < 12; k += 2)
+                {
+                    var a = k * MathF.Tau / 12;
+                    Vector3 along = new(0, MathF.Cos(a), MathF.Sin(a)), cross = new(0, -MathF.Sin(a), MathF.Cos(a));
+                    m.Both(new[] { m.P(0, hub - cross * 9 * T), m.P(0, hub + cross * 9 * T), m.P(0, hub + along * (R - 66 * T) + cross * 4 * T), m.P(0, hub + along * (R - 66 * T) - cross * 4 * T) }, ShopSteel);
+                }
+                var cap = m.Loop(0, hub, new Vector3(0, 22 * T, 0), new Vector3(0, 0, 22 * T), 6);
+                foreach (var side in new[] { -1f, 1f }) m.Cap(cap, m.P(0, hub + new Vector3(side * 16 * T, 0, 0)), ShopSteel, hub - new Vector3(side * 40 * T, 0, 0));
+                m.Light = 1f;
             }
         }
-        Vector3 bracket = TrackBracket, seat = new(0, 690, -195), head = new(0, 700, 375), headLow = new(0, 590, 395);
-        Vector3 rear = new(0, R, -Base), front = new(0, R, Base);
+        Vector3 bracket = g.Bracket, seat = g.Seat, head = g.Head, headLow = g.HeadLow;
+        Vector3 rear = new(0, R, g.Rear), front = new(0, R, g.Front);
         Bar(bracket, seat, 40, frame);
         Bar(seat, head, 36, frame);
         Bar(bracket, headLow, 42, frame);
@@ -116,30 +150,62 @@ internal static partial class CitadelProps
         Bar(headLow, front, 28, frame);
         Bar(head, headLow, 38, frame);
         // the saddle on its post; the stem; the drops, round from the tops down and back
-        Bar(seat, TrackSaddle - new Vector3(0, 20, -10), 22, ShopSteel);
-        m.Box(0, TrackSaddle, new Vector3(90, 30, 230), ShopDark);
-        var stem = head + new Vector3(0, 20, 90);
+        m.Light = SteelLight;
+        Bar(seat, g.Saddle - new Vector3(0, 20, -10) * T, 22, ShopSteel);
+        var stem = g.Stem;
         Bar(head, stem, 26, ShopSteel);
-        Bar(new Vector3(-TrackDrop.X, stem.Y, stem.Z), new Vector3(TrackDrop.X, stem.Y, stem.Z), 22, ShopDark);
+        m.Light = 1f;
+        m.Box(0, g.Saddle, new Vector3(90, 30, 230) * T, ShopDark);
+        Bar(new Vector3(-g.Drop.X, stem.Y, stem.Z), new Vector3(g.Drop.X, stem.Y, stem.Z), 22, ShopDark);
         foreach (var s in new[] { -1f, 1f })
         {
-            Vector3 top = new(s * TrackDrop.X, stem.Y, stem.Z), hook = new(s * TrackDrop.X, stem.Y - 40, TrackDrop.Z + 15),
-                    drop = new(s * TrackDrop.X, TrackDrop.Y, TrackDrop.Z), end = new(s * TrackDrop.X, TrackDrop.Y - 10, TrackDrop.Z - 90);
+            Vector3 top = new(s * g.Drop.X, stem.Y, stem.Z), hook = new(s * g.Drop.X, stem.Y - 40 * T, g.Drop.Z + 15 * T),
+                    drop = new(s * g.Drop.X, g.Drop.Y, g.Drop.Z), end = new(s * g.Drop.X, g.Drop.Y - 10 * T, g.Drop.Z - 90 * T);
             Bar(top, hook, 24, ShopDark);
             Bar(hook, drop, 24, ShopDark);
             Bar(drop, end, 24, ShopDark);
         }
         // the chainring on the right, the cranks and pedals turned to the phase
-        var ring = m.Loop(0, bracket + new Vector3(PedalOut - 30, 0, 0), new Vector3(0, 95, 0), new Vector3(0, 0, 95), 10);
-        var mid = m.P(0, bracket + new Vector3(PedalOut - 26, 0, 0));
-        m.Light = 0.8f;
+        if (cranks != 0) m.Pivot(cranks, pivot);
+        m.Light = SteelLight;
+        var ring = m.Loop(cranks, bracket + new Vector3(g.PedalOut - 30 * T, 0, 0), new Vector3(0, 95 * T, 0), new Vector3(0, 0, 95 * T), 10);
+        var mid = m.P(cranks, bracket + new Vector3(g.PedalOut - 26 * T, 0, 0));
         m.Cap(ring, mid, ShopSteel, bracket);
-        m.Light = 1f;
+        if (cranks != 0)
+        {
+            // (turning, its inner side shows too)
+            var back = m.P(cranks, bracket + new Vector3(g.PedalOut - 34 * T, 0, 0));
+            m.Cap(ring, back, ShopSteel, bracket + new Vector3(g.PedalOut, 0, 0));
+        }
         foreach (var s in new[] { 1f, -1f })
         {
-            var p = Pedal(phase, s);
-            Bar(bracket + new Vector3(s * (PedalOut - 20), 0, 0), p - new Vector3(s * 10, 0, 0), 20, ShopSteel);
-            m.Box(0, p + new Vector3(s * 25, 0, 0), new Vector3(60, 18, 80), ShopDark);
+            var p = g.Pedal(crank, s);
+            m.Light = SteelLight;
+            m.Strut(cranks, bracket + new Vector3(s * (g.PedalOut - 20 * T), 0, 0), p - new Vector3(s * 10 * T, 0, 0), 20 * T, ShopSteel);
+            m.Light = 1f;
+            if (cranks == 0) m.Box(0, p + new Vector3(s * 25 * T, 0, 0), new Vector3(60, 18, 80) * T, ShopDark);
+            else PedalBlock(m, cranks, p + new Vector3(s * 25 * T, 0, 0), new Vector3(60, 18, 80) * T, ShopDark);
+        }
+        return pivot;
+    }
+
+    // a pedal on a bone of its own (CarMesh.Box bevels the first bone's alone): a block with its long edges cut, each face its own
+    // corners -- lit as the plane it is, all round (it turns with the cranks, every side of it seen)
+    private static void PedalBlock(CarMesh m, int bone, Vector3 c, Vector3 size, int colour)
+    {
+        var h = size / 2;
+        var cut = h.Y * 0.55f;
+        // (its section across y and z: eight corners, the same at both ends)
+        var section = new (float Y, float Z)[] { (h.Y, h.Z - cut), (h.Y - cut, h.Z), (-h.Y + cut, h.Z), (-h.Y, h.Z - cut), (-h.Y, -h.Z + cut), (-h.Y + cut, -h.Z), (h.Y - cut, -h.Z), (h.Y, -h.Z + cut) };
+        for (var k = 0; k < section.Length; k++)
+        {
+            var (a, b) = (section[k], section[(k + 1) % section.Length]);
+            m.Out(new[] { m.P(bone, c + new Vector3(-h.X, a.Y, a.Z)), m.P(bone, c + new Vector3(h.X, a.Y, a.Z)), m.P(bone, c + new Vector3(h.X, b.Y, b.Z)), m.P(bone, c + new Vector3(-h.X, b.Y, b.Z)) }, colour, c);
+        }
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var end = section.Select(q => m.P(bone, c + new Vector3(side * h.X, q.Y, q.Z))).ToArray();
+            m.Cap(end, m.P(bone, c + new Vector3(side * (h.X + 2), 0, 0)), colour, c);
         }
     }
 
