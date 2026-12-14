@@ -512,6 +512,26 @@ internal static class RaceTrackCommand
         return 0;
     }
 
+    // scriptpatch <game folder> <scene> <actor> life|track <from> <to>: one piece of an actor's script replaced (\n in either a newline),
+    // compiled and saved -- for a test copy only, to reach a state the story makes hard to stand in (the yard's barrel, 2026-12-14: it
+    // leaves when Twinsen's car is home, and a test game's car always is)
+    public static int ScriptPatch(string[] args)
+    {
+        var store = new LBAAssembler.Scenes.SceneStore(LBAAssembler.Scenes.SceneGame.Lba2, args[1]);
+        int scene = int.Parse(args[2]), actor = int.Parse(args[3]);
+        var kind = args[4] == "life" ? LBAAssembler.LbaScript.ScriptKind.Life : LBAAssembler.LbaScript.ScriptKind.Track;
+        var scripts = LBAAssembler.LbaScript.SceneScripts.Load(store.LoadRecord(scene), scene);
+        var text = scripts.GetText(actor, kind);
+        string from = args[5].Replace("\\n", "\n"), to = args[6].Replace("\\n", "\n");
+        if (!text.Contains(from)) { Console.Error.WriteLine($"scene {scene} actor {actor}: \"{from}\" not in its {args[4]} script"); return 1; }
+        scripts.SetText(actor, kind, text.Replace(from, to));
+        var built = scripts.Build();
+        if (!built.Ok) { Console.Error.WriteLine(string.Join("; ", built.Errors)); return 1; }
+        store.SaveMany(new List<LBAAssembler.Scenes.SceneChange> { new(scene, LBAAssembler.Scenes.SceneSerializer.Parse(LBAAssembler.Scenes.SceneGame.Lba2, built.Record!), null) }, allowErrors: true);
+        Console.WriteLine($"scene {scene} actor {actor}: {args[4]} patched");
+        return 0;
+    }
+
     // speakercolours <game folder>: every actor who says a line (message( in its own life, or message_obj(n, ...) naming it) and its
     // dialogue colour (CoulObj), in every scene; the ones in row 0 or 15 -- the rows every palette fills with odd colours, which the
     // typewriter flashes through as a rainbow (MESSAGE.CPP TestCoulDial) -- listed one by one, the rest counted.

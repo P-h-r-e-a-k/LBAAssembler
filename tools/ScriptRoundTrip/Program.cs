@@ -197,6 +197,7 @@ internal static class Program
             "scripts" => RaceTrackCommand.Scripts(args),
             "initbuggy" => RaceTrackCommand.InitBuggy(args),
             "scripttext" => RaceTrackCommand.ScriptText(args),
+            "scriptpatch" => RaceTrackCommand.ScriptPatch(args),
             "speakercolours" => RaceTrackCommand.SpeakerColours(args),
             "colscan" => ColScanCommand.Run(args),
             "storytexts" => StoryTextsCommand.Run(args),
