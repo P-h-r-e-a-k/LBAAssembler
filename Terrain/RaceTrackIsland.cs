@@ -330,6 +330,10 @@ internal sealed record RaceTrackIsland(
     // Lifts down through the island's ground into a scene below (RaceTrackBuilder.LiftShafts): the plate's middle (island cells, a cell's
     // middle, as the game's own shaft's) and the ground's height round it; the game's shaft is copied there in both weathers' files
     public (double X, double Z, int Rim)[]? LiftShafts { get; init; }
+    // ... on an island whose own file has no game's shaft to copy: the island file it is copied from, its object file and its palette
+    // (RESS.HQR) -- its walls and grate copied into this island's object file as bodies of its own, textured from a page of this island's
+    // object textures that is the other's in this island's colours (RaceTrackBuilder.LiftShafts)
+    public (string Ile, string Obl, int Palette)? LiftShaftFrom { get; init; }
     // A building's front put back in the other weather's file (RaceTrackBuilder.PlaceTwinMuseum): the retail decor of Body nearest FromX, FromZ
     // moved to ToX, ToZ (island cells; its door zone and way out moved with it, RaceTrackScenes), and a lift on the road at LiftX, LiftZ
     // into the building as DeckLifts' first
@@ -690,6 +694,15 @@ internal sealed record RaceTrackIsland(
         // (the island's people and things away from the road stay, as Citadel Island's and the Desert's: the user, 2026-10-28, "Let's do
         // a full review of all islands checking for actors that have been removed that we can restore")
         KeepOffRoadActors = true,
+        // (the lifts down to the Francos' tunnels (FrancoTunnels, RaceTrackStory.FrancoTunnels.cs): each a shaft in the ground the game's
+        // own way, as the harbour quay's on Citadel Island -- the user, 2026-12-14, "I've noticed a few elevator platforms that are like the
+        // wrong ones we originally had modelled on Citadel Island by the quay, they need replacing with proper elevators built in the same
+        // way": till then a hatch's sprite on the ground. Where the hatches were, open ground five cells and more from the road, each moved
+        // to a cell's middle: the west hut's on the rock between the road and the crag in scene 109 (the ground 3,400-3,900 round it, levelled
+        // at 3,625), the north hut's in scene 261 and the refinery's two in scene 108 on flat ground. Their scenes, in the same order:
+        // RaceTrackStory.TunnelLifts.) This island's file has no such shaft: the fine-weather Citadel's is copied, LiftShaftFrom
+        LiftShafts = new[] { (601.5, 660.5, 3625), (626.5, 630.5, 3550), (648.5, 556.5, 3200), (647.5, 524.5, 3200) },
+        LiftShaftFrom = ("CITABAU.ILE", "CITABAU.OBL", 42),
     };
 
     // Otringal (OTRINGAL.ILE, the game's island 4, scenes 87-92), from the user's sketch (2026-10-08): one raised road round the island,

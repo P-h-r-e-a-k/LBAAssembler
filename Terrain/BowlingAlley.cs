@@ -39,10 +39,17 @@ internal static class BowlingAlley
     // (Action within PadReach of the square's middle: the square, the user, 2026-11-15: "needs to be this square, and only this square")
     internal const int PadReach = 500;
     private const int PadSettle = 20;
-    // (the lift's foot: its four plates in the room's south-east corner, BowlingRoom)
-    private const int FootX = 52, FootZ = 43;
+    // (the lift's foot: its plate's four cells in the room's south-east corner, BowlingRoom -- the floor's layer there the grid's invisible
+    // solid cells, the plate flush in it)
+    internal const int FootX = 52, FootZ = 43;
     private const int LiftZone = 70, ShaftZone = 77, ArrivalZone = 76, LiftSwitch = 7;
-    private const int LiftRide = 1, LiftDown = 2, LiftRise = 3, LiftRisen = 4, LiftSpeed = 600, LiftStart = 506, LiftStop = 510;
+    // (the game's lifts' speed -- every lift track in the game goes at speed(900); this one went at 600)
+    private const int LiftRide = 1, LiftDown = 2, LiftRise = 3, LiftRisen = 4, LiftSpeed = 900, LiftStart = 506, LiftStop = 510;
+    // the plate: the harbour quay's sewer lift's grating (CitadelProps.QuayLift), flush with the floor -- its top Proud over the floor's,
+    // so that it, not the invisible floor under it, is what Twinsen stands on and it carries him (the user, 2026-12-14, "I've noticed a
+    // few elevator platforms that are like the wrong ones we originally had modelled on Citadel Island by the quay, they need replacing
+    // with proper elevators built in the same way": till then the Emerald Moon's steel deck plate, its box standing on the floor)
+    private const int Proud = 4, PlateTop = FloorY + Proud, PlateY = PlateTop - CitadelProps.LiftTop;
     // (the pool balls: how fast a struck ball crosses the cloth, and how it settles after the contact. ClackSample is a STAND-IN -- the
     // museum's button, the one short sharp knock the build already uses (RaceTrackStory's MuseumButtonSample); the game has no ball-on-ball
     // sample of its own and one cannot be picked by eye. Worth the user's ear.)
@@ -141,13 +148,13 @@ internal static class BowlingAlley
         var texts = new Dictionary<int, (string Life, string Track)>();
         void Text(int actor, string life, string track) => texts[actor] = (life, track);
         var clubLift = ((FootX + 1) * 512, FloorY, (FootZ + 1) * 512);
-        var clubArrival = (X: clubLift.Item1, Y: FloorY + CitadelProps.LiftTop + ClubDown, Z: clubLift.Item3);
+        var clubArrival = (X: clubLift.Item1, Y: PlateTop + ClubDown, Z: clubLift.Item3);
         var hero = model.Hero;
         (hero.X, hero.Y, hero.Z) = clubArrival;
         hero.Life = new byte[] { 0 }; hero.Track = new byte[] { 0 };
         const int DontReadjust = 1;
         var padFoot = (X: PadX, Y: PadY - CitadelProps.LiftTop, Z: PadZ);
-        var clubTop = FloorY + ClubUp - 100;
+        var clubTop = PlateTop + ClubUp - 100;
         // (the platform: one plate, the size of the square outside -- four, two by two, were four times it, the user, 2026-11-15: "in the
         // bowling area the elevator seems to be 4 times the size it needs to be"; where Twinsen arrives on it is where he stood in the
         // pad's door, the same size)
@@ -159,7 +166,8 @@ internal static class BowlingAlley
         });
         model.Zones.Add(new SceneZoneModel { Type = 2, Num = LiftZone, X0 = clubLift.Item1 - Big, X1 = clubLift.Item1 + Big - 1, Z0 = clubLift.Item3 - Big, Z1 = clubLift.Item3 + Big - 1, Y0 = FloorY - 100, Y1 = FloorY + 800, Info = new int[8] });
         model.Zones.Add(new SceneZoneModel { Type = 2, Num = ArrivalZone, X0 = clubLift.Item1 - Big, X1 = clubLift.Item1 + Big - 1, Z0 = clubLift.Item3 - Big, Z1 = clubLift.Item3 + Big - 1, Y0 = FloorY + ClubDown - 300, Y1 = FloorY + ClubDown + 900, Info = new int[8] });
-        // the lift's parts (carriers, as Stella Entities'): the plate and its rails, on a track up into the dark
+        // the lift's plate (a carrier), on a track up into the dark: down onto the floor with Twinsen as he comes; up with him, and -- still
+        // here a second and a half at the top, he wasn't on it -- back down, his controls his again
         // (track point 0 and actor 1 go unused: a goto to point 0 never arrived, and the first plate, as actor 1, was taken for the game's buggy and
         // stayed up where it started, Twinsen waiting on it for ever)
         SceneOps.AddTrackPoint(model, new SceneTrackPoint(0, FloorY, 0));
@@ -167,14 +175,15 @@ internal static class BowlingAlley
         var parts = new List<int>();
         foreach (var (dx, dz) in new[] { (0, 0) })
         {
-            var low = SceneOps.AddTrackPoint(model, new SceneTrackPoint(clubLift.Item1 + dx, FloorY, clubLift.Item3 + dz));
-            var high = SceneOps.AddTrackPoint(model, new SceneTrackPoint(clubLift.Item1 + dx, FloorY + ClubUp, clubLift.Item3 + dz));
-            var a = CitadelProps.Actor(CitadelProps.MoonLiftPlatform, clubLift.Item1 + dx, FloorY + ClubDown, clubLift.Item3 + dz);
+            var low = SceneOps.AddTrackPoint(model, new SceneTrackPoint(clubLift.Item1 + dx, PlateY, clubLift.Item3 + dz));
+            var high = SceneOps.AddTrackPoint(model, new SceneTrackPoint(clubLift.Item1 + dx, PlateY + ClubUp, clubLift.Item3 + dz));
+            var a = CitadelProps.Actor(CitadelProps.QuayLift, clubLift.Item1 + dx, PlateY + ClubDown, clubLift.Item3 + dz);
             a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
             var plate = SceneOps.AddActor(model, a);
             parts.Add(plate);
             Text(plate, Still(), $"label(0);\nspeed({LiftSpeed});\ngoto_point_3d({low});\nsample({LiftStop});\n\nlabel({LiftDown});\nwait_nb_dizieme(50);\ngoto(label_{LiftDown});\n\n" +
-                                 $"label({LiftRide});\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({high});\nstop();\n");
+                                 $"label({LiftRide});\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({high});\nwait_nb_dizieme(15);\n\n" +
+                                 $"label({LiftRisen});\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({low});\nsample({LiftStop});\ngoto(label_{LiftDown});\n");
         }
         var ride = string.Concat(parts.Select(i => $"            set_track_obj({i}, label_{LiftRide});\n"));
         var heroLife = $@"void comportement_0()
@@ -213,6 +222,11 @@ void comportement_1()
 
 void comportement_3()
 {{
+    if ({LiftRisen} == l_track_obj({parts[0]}))
+    {{
+        set_dir(MOVE_MANUAL);
+        set_comportement(comportement_1);
+    }}
 }}
 ";
 
@@ -663,7 +677,7 @@ void comportement_4()
     {
         var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(PadX, PadY, PadZ));
         const int DontReadjust = 1, Big = 512, Tall = 700;   // (the ground slopes: tall zones; arriving he falls onto the plate from a little over it)
-        var clubArrival = (X: (FootX + 1) * 512, Y: FloorY + CitadelProps.LiftTop + ClubDown, Z: (FootZ + 1) * 512);
+        var clubArrival = (X: (FootX + 1) * 512, Y: PlateTop + ClubDown, Z: (FootZ + 1) * 512);
         model.Zones.Add(new SceneZoneModel
         {
             Type = 0, Num = Scene, X0 = PadX - Big, X1 = PadX + Big - 1, Z0 = PadZ - Big, Z1 = PadZ + Big - 1, Y0 = PadY - Tall, Y1 = PadY + Tall,

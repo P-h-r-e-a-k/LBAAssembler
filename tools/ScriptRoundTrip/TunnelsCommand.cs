@@ -6,7 +6,7 @@ namespace ScriptRoundTrip;
 
 // The Francos' tunnels (FrancoTunnels, scene 394), rebuilt on their own:
 //   tunnelsinstall <game folder> [--replace]              the tunnels' scene into a built game folder (a story build's: its island's
-//                                                         scenes already have the hatches and the buildings' ways out), with the hatches'
+//                                                         scenes already have the lifts and the buildings' ways out), with the lifts'
 //                                                         places the story's build gives (RaceTrackStory.FrancoTunnelPads) -- the outside
 //                                                         scenes aren't touched but for the buildings' ways out into the tunnels, set
 //                                                         to the tunnels' places for them. --replace: the scene's slot emptied first. Start from
@@ -24,7 +24,9 @@ internal static class TunnelsCommand
             var scenes = HqrFile.Parse(File.ReadAllBytes(path));
             if (FrancoTunnels.Scene + 1 < scenes.Count) { scenes.Clear(FrancoTunnels.Scene + 1); File.WriteAllBytes(path, scenes.ToBytes()); }
         }
-        foreach (var line in FrancoTunnels.Install(args[1], RaceTrackStory.FrancoTunnelPads())) Console.WriteLine(line);
+        var log = new List<string>();
+        if (RaceTrackStory.FrancoTunnelPads(new LBAAssembler.Scenes.SceneStore(LBAAssembler.Scenes.SceneGame.Lba2, args[1]), log) is { } pads) log.AddRange(FrancoTunnels.Install(args[1], pads));
+        foreach (var line in log) Console.WriteLine(line);
         foreach (var line in FrancoTunnels.SetExits(args[1])) Console.WriteLine(line);
         return 0;
     }

@@ -791,6 +791,9 @@ internal static class RaceCarEngineFile
                 text.Append($"twinsen_casual={Citadel.CitadelOveralls.CasualBuggy} {Citadel.CitadelOveralls.CasualBuggyFiring} {Citadel.CitadelOveralls.CasualBuggySmall}\n");
                 foreach (var (file, grate) in RaceTrackBuilder.GameShaftGrates)
                     text.Append($"follow_decor={RaceTrackStory.QuayLiftScene} {Citadel.CitadelProps.QuayLift} {grate} {Citadel.CitadelProps.LiftTop} {file}\n");
+                // (and the Island of the Francos' lifts down to their tunnels: the game's grate copied over each of their shafts too, its
+                // body the folder's build's -- RaceTrackStory.TunnelGrateKeys)
+                if (car.TunnelGrateKeys is { Length: > 0 } tunnelGrates) text.Append(tunnelGrates);
                 onceWritten = true;
             }
             // (the player 18 or more: Stella Entities' lift down open -- RACEMOD.CPP adult_var=)

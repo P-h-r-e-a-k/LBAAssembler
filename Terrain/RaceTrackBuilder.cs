@@ -3958,17 +3958,58 @@ internal static class RaceTrackBuilder
     public static readonly (double X, double Z, int Rim) GameShaft = (567.5, 589.5, 250);
     // (its grate's decor body in each weather's file -- CITADEL.OBL's 47, CITABAU.OBL's 64 -- for the engine's follow_decor=, by file name)
     public static readonly (string File, int Grate)[] GameShaftGrates = { ("citadel", 47), ("citabau", 64) };
+    // (an island whose own file has no game's shaft -- the Island of the Francos', RaceTrackIsland.LiftShaftFrom -- has the fine-weather
+    // Citadel's copied: its five decors' bodies on the end of this island's object file (RaceTrackReport.NewBodies, once for all its shafts)
+    // and their textures a page of this island's object textures (IslandFile.ObjectPages, the decors' body numbers' page: DecorPageShift) --
+    // the other island's object textures, each colour the nearest of this island's palette. The game's own bodies, the game's own pixels:
+    // nothing modelled)
     public static void LiftShafts(IslandFile island, RaceTrackOptions o, RaceTrackReport report)
     {
-        foreach (var (sx, sz, rim) in o.Island.LiftShafts ?? Array.Empty<(double, double, int)>())
+        if (o.Island.LiftShafts is not { Length: > 0 } shafts) return;
+        var source = island;
+        Dictionary<int, int>? bodies = null;
+        var gameDirectory = Path.GetDirectoryName(o.SceneryObl) ?? "";
+        if (o.Island.LiftShaftFrom is { } from)
         {
-            // (the game's shaft's decors: every one whose box lies within its 3 x 3 cells round its middle, at its ground)
-            var pieces = IslandOps.CubeCells(island).SelectMany(c => c.Cube.Decors.Select(d => (c.X, c.Z, D: d))).Where(t =>
+            var ile = RaceTrackService.OriginalPath(gameDirectory, from.Ile);
+            var obl = RaceTrackService.OriginalPath(gameDirectory, from.Obl);
+            if (!File.Exists(ile) || !File.Exists(obl)) { report.Notes.Add($"WARNING: no lift shafts: no {from.Ile} and {from.Obl} to copy the game's shaft from"); return; }
+            source = IslandFile.Load(ile);
+            bodies = new Dictionary<int, int>();
+        }
+        // (the game's shaft's decors: every one whose box lies within its 3 x 3 cells round its middle, at its ground)
+        var pieces = IslandOps.CubeCells(source).SelectMany(c => c.Cube.Decors.Select(d => (c.X, c.Z, D: d))).Where(t =>
+        {
+            double x0 = (t.X * 32768.0 + t.D.XMin) / 512, x1 = (t.X * 32768.0 + t.D.XMax) / 512, z0 = (t.Z * 32768.0 + t.D.ZMin) / 512, z1 = (t.Z * 32768.0 + t.D.ZMax) / 512;
+            return x0 >= GameShaft.X - 1.6 && x1 <= GameShaft.X + 1.6 && z0 >= GameShaft.Z - 1.6 && z1 <= GameShaft.Z + 1.6 && t.D.YMax <= GameShaft.Rim + 100 && t.D.YMin >= GameShaft.Rim - 700;
+        }).ToList();
+        if (pieces.Count < 5) { report.Notes.Add($"WARNING: no lift shafts: the game's shaft has {pieces.Count} decors, not its walls and grate"); return; }
+        if (o.Island.LiftShaftFrom is { } copyFrom && bodies is not null)
+        {
+            if (island.ObjectPages.Count >= IslandFile.MaxObjectPages - 1) { report.Notes.Add("WARNING: no lift shafts: the island's object pages are full"); return; }
+            // the other island's object textures in this island's colours (0 stays 0: the grate's bars' gaps, see-through)
+            var fromPalette = IslandMapRenderer.LoadPaletteEntry(gameDirectory, copyFrom.Palette);
+            var toPalette = IslandMapRenderer.LoadPaletteEntry(gameDirectory, o.Island.PaletteEntry);
+            var cache = new Dictionary<(float, float, float), int>();
+            var map = new byte[256];
+            for (var i = 1; i < 256; i++)
             {
-                double x0 = (t.X * 32768.0 + t.D.XMin) / 512, x1 = (t.X * 32768.0 + t.D.XMax) / 512, z0 = (t.Z * 32768.0 + t.D.ZMin) / 512, z1 = (t.Z * 32768.0 + t.D.ZMax) / 512;
-                return x0 >= GameShaft.X - 1.6 && x1 <= GameShaft.X + 1.6 && z0 >= GameShaft.Z - 1.6 && z1 <= GameShaft.Z + 1.6 && t.D.YMax <= GameShaft.Rim + 100 && t.D.YMin >= GameShaft.Rim - 700;
-            }).ToList();
-            if (pieces.Count < 5) { report.Notes.Add($"WARNING: no shaft for the lift at cell ({sx}, {sz}): the game's shaft has {pieces.Count} decors, not its walls and grate"); continue; }
+                var (r, g, b) = Palace.BrickBuilding.Colour(fromPalette, i);
+                map[i] = (byte)Palace.BrickBuilding.Nearest(toPalette, (r, g, b), cache);
+            }
+            island.ObjectPages.Add(source.ObjectTexture.Select(v => map[v]).ToArray());
+            var page = island.ObjectPages.Count;
+            var oblFile = HqrArchive.Open(RaceTrackService.OriginalPath(gameDirectory, copyFrom.Obl));
+            foreach (var body in pieces.Select(p => p.D.Body & 0xFFFF).Distinct())
+            {
+                bodies[body] = (o.NewBodyBase + report.NewBodies.Count) | page << IslandFile.DecorPageShift;
+                report.NewBodies.Add(oblFile.Read(body));
+            }
+            report.Notes.Add($"the lifts' shafts: {copyFrom.Ile}'s game shaft (bodies {string.Join(", ", bodies.Keys)} of {copyFrom.Obl}) copied into {o.Island.OblFile} as " +
+                             $"{string.Join(", ", bodies.Values.Select(b => b & 0xFFFF))}, its textures object page {page} (palette {copyFrom.Palette}'s colours as palette {o.Island.PaletteEntry}'s)");
+        }
+        foreach (var (sx, sz, rim) in shafts)
+        {
             var target = IslandDecors.Locate(island, sx * 512, sz * 512);
             if (target is null || target.Value.Cube.Decors.Count + pieces.Count > IslandDecors.MaxPerCubeRaceTrack) { report.Notes.Add($"WARNING: no shaft for the lift at cell ({sx}, {sz}): no room for its decors"); continue; }
             // the ground: its four points round the middle sunk, the twelve round them level with the rim
@@ -3986,6 +4027,7 @@ internal static class RaceTrackBuilder
                 if (IslandDecors.Locate(island, wx, wz) is not { } at) continue;
                 var copy = d.Clone();
                 copy.MoveTo(at.X, d.Y + dy, at.Z);
+                if (bodies is not null) copy.Body = bodies[d.Body & 0xFFFF];
                 // (the grate -- inside the walls, low: the plate's look, drawn only; the walls keep their boxes)
                 var x0 = (cx * 32768.0 + d.XMin) / 512; var x1 = (cx * 32768.0 + d.XMax) / 512;
                 // (and shown whatever the game's variables: the game's grate is hidden till its own var 165 is set -- its Beta's high half,
@@ -3994,7 +4036,7 @@ internal static class RaceTrackBuilder
                 if (x1 - x0 > 1.5 && d.YMax - d.YMin < 300) { copy.YMax = NoBoxTop; copy.Beta &= 0xFFFF; grates++; }
                 at.Cube.Decors.Add(copy);
             }
-            report.Notes.Add($"a lift's shaft at cell ({sx}, {sz}): the game's (at {GameShaft.X}, {GameShaft.Z}) copied -- its ground sunk to {floor} under the opening, level at {rim} round it, its {pieces.Count - grates} walls and {grates} grate");
+            report.Notes.Add($"a lift's shaft at cell ({sx}, {sz}): the game's (at {GameShaft.X}, {GameShaft.Z}{(bodies is null ? "" : $", {o.Island.LiftShaftFrom!.Value.Ile}'s")}) copied -- its ground sunk to {floor} under the opening, level at {rim} round it, its {pieces.Count - grates} walls and {grates} grate");
         }
     }
 

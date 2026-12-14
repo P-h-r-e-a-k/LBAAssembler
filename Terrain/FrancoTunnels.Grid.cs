@@ -16,7 +16,8 @@ namespace LBAAssembler.Terrain;
 //     dark rock, its blocks copied into a library of the tunnels' own), solid but unseen above it, so nobody climbs out;
 //   - the ends: a north or west end the far wall turned across, a south or east one the low ridge; the doors at the ends their own
 //     dressing (FrancoTunnels.Props);
-//   - where tunnels meet, floor.
+//   - where tunnels meet, floor;
+//   - under each lift's plate (FrancoTunnels), the floor's cells invisible and solid: the plate flush in the floor.
 internal static partial class FrancoTunnels
 {
     // the near side's ridge (the Mosquibees' library, 12: its rock drapes) -- along z (a north-south tunnel's east side) and along x
@@ -177,6 +178,19 @@ internal static partial class FrancoTunnels
             parts[key] = (Part.Wall, col);
             pillars++;
         }
+        // the lifts' plates' cells (the two by two round each one's middle, a cells' corner): the floor's layer an invisible solid cell, so
+        // the plate in it (FrancoTunnels: its top a hair over the floor's) is what is seen, flush with the floor, with nothing drawn over it
+        // and nothing to fall into when it is up
+        var liftCells = 0;
+        foreach (var (lx, lz) in Lifts)
+            for (var z = lz - 1; z <= lz; z++)
+                for (var x = lx - 1; x <= lx; x++)
+                    if (parts.TryGetValue((x, z), out var under) && under.Part == Part.Floor)
+                    {
+                        parts[(x, z)] = (Part.Floor, new List<(int, int, int)> { (FloorLayer, 0, 1) });
+                        liftCells++;
+                    }
+        if (liftCells != Lifts.Length * 4) log.Add($"WARNING: the Francos' tunnels: {Lifts.Length * 4 - liftCells} of the lifts' cells aren't the tunnels' floor");
         // the farm's gate: its two cells of the ledge floor, open to the wall's face (the gate in them, FarmGate)
         foreach (var z in new[] { FarmGateRow, FarmGateRow + 1 })
             parts[(FarmCross + 1, z)] = (Part.Floor, Tile(FarmCross + 1, z));

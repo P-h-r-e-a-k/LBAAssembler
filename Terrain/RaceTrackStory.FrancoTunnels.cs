@@ -1,3 +1,4 @@
+using System.IO;
 using LBAAssembler.LbaScript;
 using LBAAssembler.Scenes;
 
@@ -6,20 +7,21 @@ namespace LBAAssembler.Terrain;
 // The Francos' tunnels' edits of the island's scenes (the user, 2026-11-12: "Our race track on Franco's island cuts through some buildings so
 // they're not accessible, let's build some underground tunnels that join them up"; the scene itself, 394: FrancoTunnels): the road runs over
 // the refinery's two doors (scenes 140 and 143) and two village huts' (171 and 172), so their doors on the ground are taken out, each
-// building's way out is the tunnels' door at its end instead, and four hatches on the ground clear of the road (Action there: down)
-// take Twinsen to the tunnels' four elevators.
+// building's way out is the tunnels' door at its end instead, and four lifts on the ground clear of the road (Action there: down) take
+// Twinsen to the tunnels' four elevators -- each on a shaft the build cut in the ground the game's own way, as the harbour quay's lift on
+// Citadel Island (since 2026-12-14; before, a hatch's sprite on the ground and a door under it).
 internal static partial class RaceTrackStory
 {
     // the doors on the ground the road covers: the buildings' scenes, and the outside scenes' zones to them (the way out of each is a zone
     // into the island's scene of its door)
     private static readonly int[] TunnelBuildings = { 140, 143, 171, 172 };
-    // where each hatch goes, by the building it is the way to (the island's scene, the place in it, the ground's height there -- all tried with
-    // Twinsen dropped there: open ground at least five cells from the road, no rock or pipe or hut over it): the first two the huts', the last
-    // two the refinery's
-    private static readonly (int Scene, int X, int Y, int Z, string Near)[] TunnelHatches =
+    // each lift on the ground, by the building it is the way to: the island's scene it is in -- its place the island's shaft's
+    // (RaceTrackIsland.Knartas' LiftShafts, in this order: the hatches' places as they were, tried with Twinsen dropped there -- open ground
+    // at least five cells from the road, no rock or pipe or hut over it -- each moved to a cell's middle) -- the first two the huts', the
+    // last two the refinery's
+    internal static readonly (int Scene, string Near)[] TunnelLifts =
     {
-        (109, 12800, 3650, 10240, "the west hut (171)"), (261, 25600, 3550, 27648, "the north hut (172)"),
-        (108, 4096, 3200, 22528, "the refinery's upper door (143)"), (108, 3584, 3200, 6144, "the refinery's lower door (140)"),
+        (109, "the west hut (171)"), (261, "the north hut (172)"), (108, "the refinery's upper door (143)"), (108, "the refinery's lower door (140)"),
     };
 
     // ... the refinery's doors on the ground back (the user, 2026-11-30: "Island of the franco's. Accessible door openings that Twinsen can
@@ -50,21 +52,63 @@ internal static partial class RaceTrackStory
         _ => null,
     };
 
-    // The hatches' places as the story's build gives them to FrancoTunnels.Install (ScriptRoundTrip tunnelsinstall: the tunnels rebuilt
-    // alone into a built game folder, its island's scenes as they are)
-    internal static List<FrancoTunnels.Pad> FrancoTunnelPads() => TunnelHatches.Select(h => new FrancoTunnels.Pad(h.Scene, h.X, h.Y, h.Z)).ToList();
+    // The lifts' places on the ground (FrancoTunnels.Pad: the scene, its shaft's middle in it, its plate's top -- the grate's, the rim's
+    // RaceTrackBuilder.GrateTop over the shaft's rim), from the island's shafts and the scenes' cubes in `store`; null, said in `log`,
+    // when a scene or a shaft is missing. As the story's build gives them to FrancoTunnels.Install, and ScriptRoundTrip tunnelsinstall
+    // (the tunnels rebuilt alone into a built game folder, its island's scenes as they are)
+    internal static List<FrancoTunnels.Pad>? FrancoTunnelPads(SceneStore store, List<string> log)
+    {
+        if (RaceTrackIsland.Knartas.LiftShafts is not { } shafts || shafts.Length != TunnelLifts.Length) { log.Add("the Francos' tunnels left out: the island has no shafts for their lifts"); return null; }
+        var pads = new List<FrancoTunnels.Pad>();
+        for (var k = 0; k < TunnelLifts.Length; k++)
+        {
+            var (scene, near) = TunnelLifts[k];
+            var (sx, sz, rim) = shafts[k];
+            if (!store.SceneExists(scene)) { log.Add($"the Francos' tunnels left out: no scene {scene} for the lift by {near}"); return null; }
+            var model = store.Load(scene);
+            int x = RaceTrackScenes.CubeLocal(sx, model.CubeX), z = RaceTrackScenes.CubeLocal(sz, model.CubeY);
+            if (x < 1024 || x > 31744 || z < 1024 || z > 31744) { log.Add($"the Francos' tunnels left out: the lift by {near}'s shaft at cell ({sx}, {sz}) isn't in scene {scene}'s cube"); return null; }
+            pads.Add(new FrancoTunnels.Pad(scene, x, rim + RaceTrackBuilder.GrateTop, z));
+        }
+        return pads;
+    }
 
-    // Returns the hatches' places (for FrancoTunnels.Install, once the scenes are saved), or null when there's no room for them
+    // The race file's lines for the lifts' grates (RACEMOD.CPP follow_decor=, as the harbour quay's: the game's grate over each shaft
+    // going down and up with the scene's invisible plate under it): the grate's body in the built island's object file -- the copy of the
+    // fine-weather Citadel's the build put on its end (RaceTrackBuilder.LiftShafts), found by its bytes -- in each of the lifts' scenes.
+    // Null when the island isn't built with them.
+    internal static string? TunnelGrateKeys(string gameDirectory)
+    {
+        var island = RaceTrackIsland.Knartas;
+        if (island.LiftShaftFrom is not { } from) return null;
+        var stem = Path.GetFileNameWithoutExtension(from.Obl);
+        var grates = RaceTrackBuilder.GameShaftGrates.Where(g => string.Equals(g.File, stem, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (grates.Count == 0) return null;
+        var grate = grates[0];
+        var oblPath = Path.Combine(gameDirectory, island.OblFile);
+        if (!File.Exists(oblPath + RaceTrackService.BackupSuffix)) return null;
+        try
+        {
+            var game = HqrArchive.Open(RaceTrackService.OriginalPath(gameDirectory, from.Obl)).Read(grate.Grate);
+            var obl = HqrArchive.Open(oblPath);
+            for (var body = HqrArchive.CountEntries(oblPath) - 1; body > grate.Grate; body--)
+                if (obl.Read(body).AsSpan().SequenceEqual(game))
+                    return string.Concat(TunnelLifts.Select(l => l.Scene).Distinct().Select(scene =>
+                        $"follow_decor={scene} {Citadel.CitadelProps.QuayLift} {body} {Citadel.CitadelProps.LiftTop} {Path.GetFileNameWithoutExtension(island.IleFile).ToLowerInvariant()}\n"));
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException) { }
+        return null;
+    }
+
+    // Returns the lifts' places (for FrancoTunnels.Install, once the scenes are saved), or null when there's no room for them
     private static List<FrancoTunnels.Pad>? FrancoTunnelEdits(IslandBeatsA b, RaceTrackReport report)
     {
-        var pads = new List<FrancoTunnels.Pad>();
-        for (var k = 0; k < TunnelHatches.Length; k++)
+        if (FrancoTunnelPads(b.Store, b.Log) is not { } pads) return null;
+        for (var k = 0; k < pads.Count; k++)
         {
-            var (scene, lx, ly, lz, near) = TunnelHatches[k];
-            var kk = k;
-            if (!b.Store.SceneExists(scene)) { b.Log.Add($"the Francos' tunnels left out: no scene {scene} for a hatch by {near}"); return null; }
-            pads.Add(new FrancoTunnels.Pad(scene, lx, ly, lz));
-            b.Edit(scene, $"the hatch down to the tunnels' elevator {k + 1}, by {near}", model => FrancoTunnels.Hatch(model, kk, lx, ly, lz, Driving));
+            var (pad, kk) = (pads[k], k);
+            b.Edit(pad.Scene, $"the lift down to the tunnels' elevator {k + 1}, by {TunnelLifts[k].Near}: its plate on the island's shaft at ({pad.X}, {pad.Z}), its top {pad.Y}",
+                model => FrancoTunnels.SurfaceLift(model, kk, pad, Driving));
         }
         // the doors on the ground the road covers are taken out
         foreach (var scene in b.OutsideScenes.ToList())

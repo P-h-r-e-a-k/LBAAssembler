@@ -16,9 +16,12 @@ namespace LBAAssembler.Terrain;
 // a tunnel, in one scene (394) of the prison's dark stonework: a long tunnel along its middle, a door at each end (the refinery's two) and at
 // the north end of two branches (the huts), and four branches south each ending in an elevator up to a hatch on the island's ground,
 // clear of the road (RaceTrackStory.FrancoTunnels.cs picks the spots, and moves the buildings' own way out to come out here).
-//   - an elevator: the plate and its rails (as the bowling alley's) at the end of a branch; Action on it takes it up, and into the hatch's
-//     scene; the hatch (a sprite on the ground) is an Action pad: Action there switches on a door at its feet that takes Twinsen down,
-//     onto the plate, which brings him to the floor.
+//   - an elevator: a plate in the floor near the end of a branch; Action on it takes it up, and into the scene of its lift on the ground,
+//     onto that lift's plate; that one is on a shaft the build cut in the island's ground (RaceTrackIsland.Knartas' LiftShafts): Action
+//     on it takes it down the shaft, and into the tunnels, onto this plate. (Since 2026-12-14 both the harbour quay's lift's way -- the
+//     user: "I've noticed a few elevator platforms that are like the wrong ones we originally had modelled on Citadel Island by the
+//     quay, they need replacing with proper elevators built in the same way": till then four steel plates two by two on the tunnels'
+//     floor, gliding down from over it as Twinsen came, and on the ground a hatch's sprite with a door at its feet.)
 // (2026-11-16, redone -- the user: "We also need to do a total redesign of the tunnels on the island of the francos. The tunnels should match
 // the building locations for the franco village", and 'Let's use "118: Wannies Island, the city (room #69)" as our inspiration': the mine
 // under the Wannies' city, its rock arches, dirt floor, cliffs and fences.) The tunnels laid out as the village lies over them -- the built
@@ -36,8 +39,18 @@ internal static partial class FrancoTunnels
     public const int Scene = 394, Prison = 84, Mine = 118;
     private const int FloorLayer = 6, Size = 64, Height = 25;
     public const int FloorY = (FloorLayer + 1) * 256;
-    private const int LiftSpeed = 600, LiftStart = 506, LiftStop = 510, ClubDown = 1200, ClubUp = 1800;
-    private const int LiftRide = 1, LiftDown = 2, LiftPlace = 5;
+    // the lifts: in the tunnels a plate each, the quay's sewer lift's grating (CitadelProps.QuayLift, a cell's width each way), flush with
+    // the floor -- the floor under it the grid's invisible solid cells (FrancoTunnels.Grid: nothing drawn, nothing to fall through), its
+    // top Proud over the floor's so that it, not the floor, is what Twinsen stands on and it carries him up; on the ground the game's own
+    // shaft and grate (SurfaceLift). Both go LiftDip, the quay's, at the game's lifts' speed (every lift track in the game goes at
+    // speed(900): the user, 2026-11-16, "Can we make it the same speed as the retail elevators"), with the game's lift's sounds.
+    private const int LiftHalf = 512, LiftSpeed = 900, LiftDip = 1400, Proud = 4, LiftStart = 506, LiftStop = 510;
+    public const int PlateTop = FloorY + Proud;
+    private const int PlateY = PlateTop - CitadelProps.LiftTop;
+    // (the hero's track's labels putting him on a plate's middle as it starts, two to a lift -- in the tunnels and in the scenes of the
+    // lifts on the ground, whose own are under 10 -- and the switches of the doors at the plates' far ends, on as each gets there)
+    private const int LiftMiddle = 60, UpSwitch = 30, DownSwitch = 20;
+    private const int DontReadjust = 1;
 
     // the tunnels: along z (north-south) or x, the first cross cell (the wall's), the first and last cells along, a dead end's wall at either
     // end (the door there); NS seven cells across (floor the third to the sixth), EW five (floor the second to the fourth)
@@ -168,7 +181,7 @@ internal static partial class FrancoTunnels
         table[Scene * 2] = type; table[Scene * 2 + 1] = (byte)gridNumber;
         bkg.SetStored(header.Brk + header.MaxBrk, table);
 
-        // ---- the scene: the prison's header (its dim light, its music), Twinsen arriving on the first lift
+        // ---- the scene: the prison's header (its dim light, its music), Twinsen standing on the first lift
         var model = store.Load(Mine).Clone();
         model.Island = RaceTrackIsland.Knartas.IslandByte;
         model.Actors.RemoveRange(1, model.Actors.Count - 1);
@@ -177,51 +190,42 @@ internal static partial class FrancoTunnels
         var texts = new Dictionary<int, (string Life, string Track)>();
         void Text(int actor, string life, string track) => texts[actor] = (life, track);
         var hero = model.Hero;
-        (hero.X, hero.Y, hero.Z) = (Lifts[0].X * 512, FloorY + CitadelProps.LiftTop + ClubDown, Lifts[0].Z * 512);
+        (hero.X, hero.Y, hero.Z) = (Lifts[0].X * 512, PlateTop, Lifts[0].Z * 512);
         hero.Life = new byte[] { 0 }; hero.Track = new byte[] { 0 };
-        const int DontReadjust = 1;
-        var clubTop = FloorY + ClubUp - 100;
         // (track point 0 goes unused: a goto to point 0 never arrived, the first plate stuck up where it started)
         SceneOps.AddTrackPoint(model, new SceneTrackPoint(0, FloorY, 0));
         // (actor 1 is the game's buggy's: the first plate there was treated as the buggy, and never came down -- an unused helper takes the place)
         Text(SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(0, FloorY, 0)), Still(), Idle);
-        var arrivals = new List<string>();
-        var waits = new List<string>();
         var rides = new List<string>();
+        var tops = new List<string>();
+        var middles = new List<string>();
         for (var k = 0; k < LiftCount; k++)
         {
             var (cx, cz) = (Lifts[k].X * 512, Lifts[k].Z * 512);
-            int liftZone = 70 + 2 * k, arrivalZone = 71 + 2 * k;
+            var liftZone = 70 + 2 * k;
             var pad = pads[k];
-            const int Big = 1024;   // (the platform is four plates, two by two: where on it Twinsen arrives is where he stood in the hatch's door)
-            // the elevator's way up: a door over the platform's top, out at the hatch
+            // the elevator's way up: a door over its plate risen, on once it is there, out on the lift on the ground -- on its plate's top,
+            // where he stood on this one
             model.Zones.Add(new SceneZoneModel
             {
-                Type = 0, Num = pad.Scene, X0 = cx - Big, X1 = cx + Big - 1, Z0 = cz - Big, Z1 = cz + Big - 1, Y0 = clubTop, Y1 = clubTop + 3000,
-                Info = new[] { pad.X - Big, pad.Y + 30, pad.Z - Big, 0, 0, 0, 0, 1 },
+                Type = 0, Num = pad.Scene, X0 = cx - LiftHalf, X1 = cx + LiftHalf - 1, Z0 = cz - LiftHalf, Z1 = cz + LiftHalf - 1, Y0 = PlateTop + LiftDip - 300, Y1 = PlateTop + LiftDip + 1500,
+                Info = new[] { pad.X - LiftHalf, pad.Y - 300, pad.Z - LiftHalf, 0, UpSwitch + k, 0, DontReadjust, 0 },
             });
-            model.Zones.Add(new SceneZoneModel { Type = 2, Num = liftZone, X0 = cx - Big, X1 = cx + Big - 1, Z0 = cz - Big, Z1 = cz + Big - 1, Y0 = FloorY - 100, Y1 = FloorY + 800, Info = new int[8] });
-            model.Zones.Add(new SceneZoneModel { Type = 2, Num = arrivalZone, X0 = cx - Big, X1 = cx + Big - 1, Z0 = cz - Big, Z1 = cz + Big - 1, Y0 = FloorY + ClubDown - 300, Y1 = FloorY + ClubDown + 900, Info = new int[8] });
-            var parts = new List<int>();
-            var plateTracks = new List<(int Low, int High)>();
-            foreach (var (dx, dz) in new[] { (-512, -512), (512, -512), (-512, 512), (512, 512) })
-            {
-                var low = SceneOps.AddTrackPoint(model, new SceneTrackPoint(cx + dx, FloorY, cz + dz));
-                var high = SceneOps.AddTrackPoint(model, new SceneTrackPoint(cx + dx, FloorY + ClubUp, cz + dz));
-                var a = CitadelProps.Actor(CitadelProps.MoonLiftPlatform, cx + dx, FloorY + ClubDown, cz + dz);
-                a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
-                parts.Add(SceneOps.AddActor(model, a));
-                plateTracks.Add((low, high));
-            }
-            string TrackOf((int Low, int High) t) => $"label(0);\nspeed({LiftSpeed});\ngoto_point_3d({t.Low});\nsample({LiftStop});\n\nlabel({LiftDown});\nwait_nb_dizieme(50);\ngoto(label_{LiftDown});\n\n" +
-                        $"label({LiftRide});\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({t.High});\nstop();\n\n" +
-                        $"label({LiftPlace});\npos_point({t.Low});\ngoto(label_{LiftDown});\n";
-            // (every plate starts up and comes down at the scene's start: where Twinsen arrives on one it takes him to the floor)
-            var life = Still();
-            for (var q = 0; q < parts.Count; q++) Text(parts[q], life, TrackOf(plateTracks[q]));
-            arrivals.Add($"    {(k == 0 ? "if" : "else if")} ({arrivalZone} == zone())\n    {{\n        set_dir(NO_MOVE);\n        set_comportement(comportement_{4 + k});\n    }}\n");
-            waits.Add($"void comportement_{4 + k}()\n{{\n    if ({LiftDown} == l_track_obj({parts[0]}))\n    {{\n        set_dir(MOVE_MANUAL);\n        set_comportement(comportement_1);\n    }}\n}}\n");
-            rides.Add($"        if ({liftZone} == zone())\n        {{\n            set_dir(NO_MOVE);\n{string.Concat(parts.Select(i => $"            set_track_obj({i}, label_{LiftRide});\n"))}            set_comportement(comportement_3);\n        }}\n");
+            model.Zones.Add(new SceneZoneModel { Type = 2, Num = liftZone, X0 = cx - LiftHalf + 64, X1 = cx + LiftHalf - 65, Z0 = cz - LiftHalf + 64, Z1 = cz + LiftHalf - 65, Y0 = FloorY - 100, Y1 = FloorY + 800, Info = new int[8] });
+            var high = SceneOps.AddTrackPoint(model, new SceneTrackPoint(cx, PlateY + LiftDip, cz));
+            var low = SceneOps.AddTrackPoint(model, new SceneTrackPoint(cx, PlateY, cz));
+            var middle = SceneOps.AddTrackPoint(model, new SceneTrackPoint(cx, PlateTop, cz));
+            var a = CitadelProps.Actor(CitadelProps.QuayLift, cx, PlateY, cz);
+            a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
+            var plate = SceneOps.AddActor(model, a);
+            // (up, a second and a half at the top for the door to take him, then -- still here, he wasn't on it -- back down)
+            Text(plate, Still(), $"label(0);\nstop();\n\nlabel(1);\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({high});\nsample({LiftStop});\n\n" +
+                                 $"label(2);\nwait_nb_dizieme(15);\n\nlabel(3);\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({low});\nsample({LiftStop});\n\nlabel(4);\nstop();\n");
+            middles.Add($"label({LiftMiddle + 2 * k});\npos_point({middle});\n\nlabel({LiftMiddle + 2 * k + 1});\nstop();\n\n");
+            rides.Add($"        if ({liftZone} == zone())\n        {{\n            set_dir_obj(0, NO_MOVE);\n            anim_obj(0, 0);\n            set_track_obj(0, label_{LiftMiddle + 2 * k});\n" +
+                      $"            set_track_obj({plate}, label_1);\n            set_comportement(comportement_{4 + k});\n        }}\n");
+            tops.Add($"void comportement_{4 + k}()\n{{\n    if (2 == l_track_obj({plate}))\n    {{\n        set_change_cube({UpSwitch + k}, 1);\n    }}\n" +
+                     $"    else if (3 == l_track_obj({plate}))\n    {{\n        set_change_cube({UpSwitch + k}, 0);\n        set_dir_obj(0, MOVE_MANUAL);\n        set_comportement(comportement_1);\n    }}\n}}\n\n");
         }
         // the doors into the buildings
         foreach (var d in Doors)
@@ -241,13 +245,12 @@ internal static partial class FrancoTunnels
         // ---- the tunnels' timber, rails, lamps and dressing (FrancoTunnels.Props)
         var propsLog = PlaceProps(gameDirectory, model, texts);
         log.AddRange(propsLog);
+        // (Twinsen's: Action on a plate -- held, on its middle, it takes him up; at the top the door there switched on takes him out. A ride
+        // that left him behind -- the plate at its top and back down, with him still here -- gives him his controls back)
         var heroLife = $@"void comportement_0()
 {{
     set_var_game({CameUnder}, 1);
-{string.Concat(arrivals)}    else
-    {{
-        set_comportement(comportement_1);
-    }}
+    set_comportement(comportement_1);
 }}
 
 void comportement_1()
@@ -257,17 +260,15 @@ void comportement_1()
 {string.Concat(rides)}    }}
 }}
 
-void comportement_3()
-{{
-}}
-
-{string.Concat(waits)}";
+{string.Concat(tops)}";
+        var heroTrack = "label(0);\nstop();\n\n" + string.Concat(middles);
 
         // ---- the scripts
         if (model.Actors.Count > SceneValidator.MaxObjects) { log.Add($"The Francos' tunnels left out: {model.Actors.Count} actors, the engine's scene holds {SceneValidator.MaxObjects}"); return log; }
         {
             var built = SceneScripts.Load(SceneSerializer.Write(model), Scene);
             built.SetText(0, ScriptKind.Life, heroLife);
+            built.SetText(0, ScriptKind.Track, heroTrack);
             foreach (var (actor, (life, track)) in texts) { built.SetText(actor, ScriptKind.Life, life); built.SetText(actor, ScriptKind.Track, track); }
             var result = built.Build();
             if (!result.Ok) { log.AddRange(result.Errors.Select(e => $"The Francos' tunnels left out: {e}")); return log; }
@@ -282,23 +283,36 @@ void comportement_3()
         return log;
     }
 
-    // The hatch on the ground (scene edit): Action by it (in the zone round it) switches on a small door at the hatch's middle, which Twinsen walks
-    // into (a shut door keeps him to its edge) and which takes him down to the tunnel scene, onto lift `k`'s plate -- the door's size is small
-    // beside the plate's, so he arrives near its middle wherever he came from; the ground there slopes, so the zones
-    // are tall and he falls onto the plate from what height he arrives at
-    public static Action<SceneScripts> Hatch(SceneModel model, int k, int x, int y, int z, int driving)
+    // The lift on the ground (a scene edit of the island's: RaceTrackStory.FrancoTunnelEdits) -- the harbour quay's lift's way
+    // (RaceTrackStory.Chapters' Thief): on the shaft the build cut there (RaceTrackIsland.Knartas' LiftShafts, the game's own shaft and
+    // grate copied: RaceTrackBuilder.LiftShafts), an invisible carrier the size of the grate's opening (CitadelProps.QuayLift) at the grate's
+    // height, the grate going down and up with it (RACEMOD.CPP follow_decor=, RaceTrackStory.TunnelGrateKeys). Action on it, on foot:
+    // Twinsen held and put on its middle (his own track: on its edge his box reached over the shaft's walls, which held him up as the
+    // plate went down -- the quay's, 2026-11-16), and it goes down the shaft; at its foot the door under it (switched on then) takes him to
+    // the tunnels, onto lift `k`'s plate where he stood on this one. A ride without him -- still here once the plate has waited at the foot:
+    // he wasn't on it -- brings it back up and gives him his controls back.
+    public static Action<SceneScripts> SurfaceLift(SceneModel model, int k, Pad pad, int driving)
     {
-        int liftZone = 80 + k, doorSwitch = 20 + k;
-        var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(x, y, z));
-        var sprite = SceneOps.AddActor(model, RaceTrackScenes.SpriteProp(x, y, z, RaceTrackScenes.HatchSprite, 9));
-        const int Tall = 700, Half = 1000;
-        var top = FloorY + CitadelProps.LiftTop + ClubDown;
+        int liftZone = 80 + k, doorSwitch = DownSwitch + k, label = LiftMiddle + 2 * k;
+        var (hx, hy, hz) = (pad.X, pad.Y, pad.Z);
+        var (tx, tz) = (Lifts[k].X * 512, Lifts[k].Z * 512);
+        // (the door: from 300 under the plate's top at the shaft's foot -- his feet there 300 over the zone's foot, he comes out 300 over
+        // its corner's height: on the tunnels' plate's top)
+        var foot = hy - LiftDip;
         model.Zones.Add(new SceneZoneModel
         {
-            Type = 0, Num = Scene, X0 = x - Half, X1 = x + Half - 1, Z0 = z - Half, Z1 = z + Half - 1, Y0 = y - Tall, Y1 = y + Tall,
-            Info = new[] { Lifts[k].X * 512 - Half, top - Tall + 100, Lifts[k].Z * 512 - Half, 0, doorSwitch, 0, 1, 0 },
+            Type = 0, Num = Scene, X0 = hx - LiftHalf, X1 = hx + LiftHalf - 1, Z0 = hz - LiftHalf, Z1 = hz + LiftHalf - 1, Y0 = foot - 300, Y1 = hy + 1500,
+            Info = new[] { tx - LiftHalf, PlateTop - 300, tz - LiftHalf, 0, doorSwitch, 0, DontReadjust, 0 },
         });
-        model.Zones.Add(new SceneZoneModel { Type = 2, Num = liftZone, X0 = x - Half, X1 = x + Half - 1, Z0 = z - Half, Z1 = z + Half - 1, Y0 = y - Tall, Y1 = y + Tall, Info = new int[8] });
+        model.Zones.Add(new SceneZoneModel { Type = 2, Num = liftZone, X0 = hx - LiftHalf + 64, X1 = hx + LiftHalf - 65, Z0 = hz - LiftHalf + 64, Z1 = hz + LiftHalf - 65, Y0 = hy - 300, Y1 = hy + 900, Info = new int[8] });
+        var low = SceneOps.AddTrackPoint(model, new SceneTrackPoint(hx, foot - CitadelProps.LiftTop, hz));
+        var high = SceneOps.AddTrackPoint(model, new SceneTrackPoint(hx, hy - CitadelProps.LiftTop, hz));
+        var middle = SceneOps.AddTrackPoint(model, new SceneTrackPoint(hx, hy, hz));
+        var a = CitadelProps.Actor(CitadelProps.QuayLift, hx, hy - CitadelProps.LiftTop, hz);
+        a.Flags |= RaceTrackScenes.CarrierFlag | RaceTrackScenes.InvisibleFlag;
+        a.Move = 3; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
+        var plate = SceneOps.AddActor(model, a);
+        var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(hx, hy, hz));
         var life = $@"void comportement_0()
 {{
     set_change_cube({doorSwitch}, 0);
@@ -311,22 +325,53 @@ void comportement_1()
     {{
         if ({liftZone} == zone_obj(0) && {driving} != comportement_hero())
         {{
-            set_change_cube({doorSwitch}, 1);
-            set_comportement(comportement_2);
+            set_dir_obj(0, NO_MOVE);
+            anim_obj(0, 0);
+            set_track_obj(0, label_{label});
+            set_track_obj({plate}, label_1);
+            set_comportement(comportement_3);
         }}
     }}
 }}
 
-void comportement_2()
+void comportement_3()
 {{
+    if (2 == l_track_obj({plate}))
+    {{
+        set_change_cube({doorSwitch}, 1);
+        set_comportement(comportement_5);
+    }}
+}}
+
+void comportement_5()
+{{
+    if (3 == l_track_obj({plate}))
+    {{
+        set_change_cube({doorSwitch}, 0);
+        set_dir_obj(0, MOVE_MANUAL);
+        set_comportement(comportement_7);
+    }}
+}}
+
+void comportement_7()
+{{
+    if (4 == l_track_obj({plate}))
+    {{
+        set_comportement(comportement_1);
+    }}
 }}
 ";
+        var track = $"label(0);\nstop();\n\nlabel(1);\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({low});\nsample({LiftStop});\n\n" +
+                    $"label(2);\nwait_nb_dizieme(15);\n\nlabel(3);\nsample({LiftStart});\nspeed({LiftSpeed});\ngoto_point_3d({high});\nsample({LiftStop});\n\nlabel(4);\nstop();\n";
         return scripts =>
         {
             scripts.SetText(helper, ScriptKind.Life, life);
             scripts.SetText(helper, ScriptKind.Track, Idle);
-            scripts.SetText(sprite, ScriptKind.Life, Still());
-            scripts.SetText(sprite, ScriptKind.Track, Idle);
+            scripts.SetText(plate, ScriptKind.Life, Still());
+            scripts.SetText(plate, ScriptKind.Track, track);
+            // (his own track's end: its last label's run stopped, then ours)
+            var hero = scripts.GetText(0, ScriptKind.Track).TrimEnd();
+            scripts.SetText(0, ScriptKind.Track, (hero.Length == 0 ? "label(0);\nstop();" : hero + "\n\nstop();") + $"\n\nlabel({label});\npos_point({middle});\n\nlabel({label + 1});\nstop();\n");
         };
     }
 }

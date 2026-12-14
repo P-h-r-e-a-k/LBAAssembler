@@ -346,6 +346,7 @@ internal static class RaceTrackService
         car.PlainGreetingKeys = RaceTrackStory.OpenerPlainKeys(gameDirectory);
         car.QuietKeys = RaceTrackStory.OpenerQuietKeys(gameDirectory);
         car.DuvetKeys = Citadel.HouseDuvet.Keys(gameDirectory);
+        car.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(gameDirectory);
         if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, fine);
         return path => car.WriteEngineFile(path, track ?? ReadInfo(gameDirectory));
     }

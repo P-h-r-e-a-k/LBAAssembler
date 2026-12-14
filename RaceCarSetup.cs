@@ -98,6 +98,8 @@ public sealed partial class RaceCarSetup
     [System.Text.Json.Serialization.JsonIgnore] internal string? QuietKeys { get; set; }
     // (Twinsen's duvet's keys, the story's file: Citadel.HouseDuvet.Keys -- its entity the folder's build's)
     [System.Text.Json.Serialization.JsonIgnore] internal string? DuvetKeys { get; set; }
+    // (the Francos' lifts' grates, their body the folder's build's: RaceTrackStory.TunnelGrateKeys)
+    [System.Text.Json.Serialization.JsonIgnore] internal string? TunnelGrateKeys { get; set; }
     // Each track's best setup (TrackSetups) in place of the sliders' top speed, acceleration and steering on the track Play races; braking,
     // rolling, reverse and the gearbox stay this setup's own, and a track with no best setup drives as the sliders say. Off unless asked for
     // (2026-10-17, the user: "Yesterday we calculated the optimum car setup for each track, let's add this as an option to override the test

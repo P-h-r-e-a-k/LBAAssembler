@@ -99,6 +99,9 @@ internal static class BowlingRoom
         // ---- the floor, the walls and the rims
         for (var z = RoomZ0; z <= RoomZ1; z++)
             for (var x = RoomX0; x <= RoomX1; x++) Put(x, FloorLayer, z, Tile, Mod(x, 3) + 3 * Mod(z, 3));
+        // (the lift's plate's four cells: invisible solid cells, its plate in them flush with the floor -- BowlingAlley)
+        for (var z = BowlingAlley.FootZ; z <= BowlingAlley.FootZ + 1; z++)
+            for (var x = BowlingAlley.FootX; x <= BowlingAlley.FootX + 1; x++) Put(x, FloorLayer, z, 0, 1);
         for (var x = RoomX0 - 1; x <= RoomX1 + 1; x++) { Put(x, FloorLayer, RoomZ0 - 1, Tile, Mod(x, 3)); Column(x, RoomZ0 - 1, y => (North.X + Mod(x - North.X, 3), North.Z)); }
         for (var z = RoomZ0; z <= RoomZ1 + 1; z++) { Put(RoomX0 - 1, FloorLayer, z, Tile, 3 * Mod(z, 3)); Column(RoomX0 - 1, z, y => (West.X, West.Z + Mod(z - West.Z, y >= WestUpper ? 3 : 4))); }
         for (var x = RoomX0; x <= RoomX1 + 1; x++) { Put(x, FloorLayer, RoomZ1 + 1, Tile, Mod(x, 3)); Put(x, FloorLayer + 1, RoomZ1 + 1, LowWall, Mod(x, 2)); }
