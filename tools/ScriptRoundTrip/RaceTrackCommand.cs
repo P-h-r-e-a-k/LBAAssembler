@@ -465,6 +465,13 @@ internal static class RaceTrackCommand
         return 0;
     }
 
+    // tunnelgrates <game folder>: the race file's follow_decor= lines for the Francos' lifts' grates in that folder (RaceTrackStory.TunnelGrateKeys)
+    public static int TunnelGrates(string[] args)
+    {
+        Console.Write(RaceTrackStory.TunnelGrateKeys(args[1]) ?? "(none)\n");
+        return 0;
+    }
+
     public static int HeroStart(string[] args)
     {
         var game = args[1]; var cellX = double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture); var cellZ = double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture);

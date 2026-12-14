@@ -85,8 +85,11 @@ internal static partial class RaceTrackStory
         var grates = RaceTrackBuilder.GameShaftGrates.Where(g => string.Equals(g.File, stem, StringComparison.OrdinalIgnoreCase)).ToList();
         if (grates.Count == 0) return null;
         var grate = grates[0];
+        // (no backup asked for: an installed game keeps none -- LBRA's installer builds the island and leaves no .before-racetrack, so
+        // the lifts' grates stayed up there while their plates went down, 2026-12-14; an island built without the shafts has no copy
+        // of the game's grate past its own bodies, and that is null below)
         var oblPath = Path.Combine(gameDirectory, island.OblFile);
-        if (!File.Exists(oblPath + RaceTrackService.BackupSuffix)) return null;
+        if (!File.Exists(oblPath)) return null;
         try
         {
             var game = HqrArchive.Open(RaceTrackService.OriginalPath(gameDirectory, from.Obl)).Read(grate.Grate);
