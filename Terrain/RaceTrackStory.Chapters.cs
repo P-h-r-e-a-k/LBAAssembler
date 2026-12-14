@@ -4510,7 +4510,36 @@ stop();
                 return Point((int)Math.Round(x + dx / d * 500), (int)Math.Round(z + dz / d * 500));
             }
             var atWheel = Walk(carX + 310, carZ + 850, carX + ViaX, carZ + ViaZ);
-            var zoeHomePt = Walk(model.Actors[zoeIndex].X, model.Actors[zoeIndex].Z, carX + ViaX, carZ + ViaZ);
+            // (Zoe's way between her spot and `via` passes Luc where he stands, 538 off -- and walking off turned to Twinsen, who had
+            // talked to her from Luc's side, she came round in an arc into Luc's side and walked into it for ever: the user, 2026-12-13,
+            // "Zoe getting stuck walking into Luc when going to fix Luc's car", seen again in the engine with her there. Now every leg
+            // starts turned to where it goes (TurnTo), and the way bends round him at `round`: a point on the far side of the line from
+            // him, RoundClear off, each leg from it clear of him by more than that)
+            const int RoundClear = 900;
+            var (homeX, homeZ) = (model.Actors[zoeIndex].X, model.Actors[zoeIndex].Z);
+            var (lucX, lucZ) = (model.Actors[lucIndex].X, model.Actors[lucIndex].Z);
+            var (viaAtX, viaAtZ) = (carX + ViaX, carZ + ViaZ);
+            (int X, int Z)? round = null;
+            {
+                double sx = viaAtX - homeX, sz = viaAtZ - homeZ, len2 = Math.Max(1, sx * sx + sz * sz);
+                var t = Math.Clamp(((lucX - homeX) * sx + (lucZ - homeZ) * sz) / len2, 0, 1);
+                double cx = homeX + sx * t - lucX, cz = homeZ + sz * t - lucZ, off = Math.Sqrt(cx * cx + cz * cz);
+                if (off < RoundClear)
+                {
+                    // (away from him across the line; were he on it, to its right)
+                    if (off < 1) { cx = sz; cz = -sx; off = Math.Sqrt(cx * cx + cz * cz); }
+                    round = ((int)Math.Round(lucX + cx / off * RoundClear), (int)Math.Round(lucZ + cz / off * RoundClear));
+                }
+            }
+            string TurnTo(int fromX, int fromZ, int toX, int toZ) => $"anim(0);\nangle({RaceTrackMath.Turn(Math.Atan2(toX - fromX, toZ - fromZ))});\nanim(1);\n";
+            var zoeOut = round is { } r1
+                ? TurnTo(homeX, homeZ, r1.X, r1.Z) + $"goto_point({Walk(r1.X, r1.Z, homeX, homeZ)});\n" + TurnTo(r1.X, r1.Z, viaAtX, viaAtZ)
+                : TurnTo(homeX, homeZ, viaAtX, viaAtZ);
+            var zoeHomePt = round is { } r2 ? Walk(homeX, homeZ, r2.X, r2.Z) : Walk(homeX, homeZ, viaAtX, viaAtZ);
+            var zoeIn = round is { } r3
+                ? TurnTo(viaAtX, viaAtZ, r3.X, r3.Z) + $"goto_point({Walk(r3.X, r3.Z, viaAtX, viaAtZ)});\n" + TurnTo(r3.X, r3.Z, homeX, homeZ)
+                : TurnTo(viaAtX, viaAtZ, homeX, homeZ);
+            var toWheel = TurnTo(viaAtX, viaAtZ, carX + 310, carZ + 850);
             // (Luc in by the open side, where Zoe worked: a point past the barrel's back is inside its box, and he walked into it for ever)
             var lucCarPt = atWheel;
             var (viewX, viewZ) = (carX + 1550, carZ + 1050);
@@ -4600,8 +4629,8 @@ void comportement_5()
                 // (turned to the path north in steps a tenth of a second apart: the racer entity's own turning, angle(), took half a minute)
                 var turn = string.Concat(Enumerable.Range(1, 8).Select(k => $"beta({NoseIn - 128 * k});\nwait_nb_dizieme(1);\n"));
                 scripts.SetText(barrelIndex, ScriptKind.Track, $"label(0);\nstop();\n\nlabel({BarrelDrive});\nspeed(1400);\ngoto_point_3d({out1});\n{turn}speed(2600);\ngoto_point_3d({out2});\ngoto_point_3d({out3});\n\nlabel({BarrelGone});\nstop();\n");
-                scripts.SetText(zoeIndex, ScriptKind.Track, $"label(0);\nstop();\n\nlabel({ZoeFit});\nanim(1);\ngoto_point({via});\ngoto_point({atWheel});\nanim(0);\nangle(2048);\nanim(87);\nwait_nb_dizieme(6);\nsample({FitClank});\nwait_nb_dizieme(8);\nsample({FitClank});\nwait_nb_dizieme(8);\nsample({FitClank});\nwait_nb_dizieme(8);\nanim(0);\n\nlabel({ZoeFitted});\nstop();\n\nlabel({ZoeBack});\nanim(1);\ngoto_point({via});\ngoto_point({zoeHomePt});\nanim(0);\nangle({model.Actors[zoeIndex].Beta});\n\nlabel({ZoeHome});\nstop();\n");
-                scripts.SetText(lucIndex, ScriptKind.Track, $"label(0);\nstop();\n\nlabel({LucToCar});\nanim(1);\ngoto_point({via});\ngoto_point({lucCarPt});\nanim(0);\n\nlabel({LucAtCar});\nstop();\n");
+                scripts.SetText(zoeIndex, ScriptKind.Track, $"label(0);\nstop();\n\nlabel({ZoeFit});\n{zoeOut}goto_point({via});\n{toWheel}goto_point({atWheel});\nanim(0);\nangle(2048);\nanim(87);\nwait_nb_dizieme(6);\nsample({FitClank});\nwait_nb_dizieme(8);\nsample({FitClank});\nwait_nb_dizieme(8);\nsample({FitClank});\nwait_nb_dizieme(8);\nanim(0);\n\nlabel({ZoeFitted});\nstop();\n\nlabel({ZoeBack});\n{TurnTo(carX + 310, carZ + 850, viaAtX, viaAtZ)}goto_point({via});\n{zoeIn}goto_point({zoeHomePt});\nanim(0);\nangle({model.Actors[zoeIndex].Beta});\n\nlabel({ZoeHome});\nstop();\n");
+                scripts.SetText(lucIndex, ScriptKind.Track, $"label(0);\nstop();\n\nlabel({LucToCar});\n{TurnTo(lucX, lucZ, viaAtX, viaAtZ)}goto_point({via});\n{toWheel}goto_point({lucCarPt});\nanim(0);\n\nlabel({LucAtCar});\nstop();\n");
                 scripts.SetText(0, ScriptKind.Track, scripts.GetText(0, ScriptKind.Track).TrimEnd() + $"\n\nlabel({FitView});\npos_point({view});\nbeta({viewBeta});\nanim(0);\nstop();\n");
             };
         });
