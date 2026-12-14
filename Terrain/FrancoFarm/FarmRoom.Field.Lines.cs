@@ -20,12 +20,12 @@ internal static partial class FarmRoom
         // ManagerRemind: the manager, Q_HENS 1
         new[]
         {
-            "Ten hens, Twinsen, in the barley field. Take the middle aisle east to the gate at its end, and don't let them strip it bare.",
-            "Dix poules, Twinsen, dans le champ d'orge. Prends l'allée du milieu vers l'est jusqu'au portail tout au bout, et ne les laisse pas tout dévorer.",
-            "Zehn Hühner, Twinsen, im Gerstenfeld. Nimm den mittleren Gang nach Osten bis zum Gatter an seinem Ende, und lass sie das Feld nicht kahl fressen.",
-            "Diez gallinas, Twinsen, en el campo de cebada. Sigue el pasillo central hacia el este hasta la cancela del fondo, y no dejes que lo dejen pelado.",
-            "Dieci galline, Twinsen, nel campo d'orzo. Prendi la corsia centrale verso est fino al cancello in fondo, e non lasciare che lo spoglino.",
-            "Dez galinhas, Twinsen, no campo de cevada. Segue pelo corredor do meio para leste até à cancela ao fundo, e não as deixes comê-lo até ao chão.",
+            "Ten hens, Twinsen, in the barley field. Take the main aisle east to the gate at its end, and don't let them strip it bare.",
+            "Dix poules, Twinsen, dans le champ d'orge. Prends l'allée principale vers l'est jusqu'au portail tout au bout, et ne les laisse pas tout dévorer.",
+            "Zehn Hühner, Twinsen, im Gerstenfeld. Nimm den Hauptgang nach Osten bis zum Gatter an seinem Ende, und lass sie das Feld nicht kahl fressen.",
+            "Diez gallinas, Twinsen, en el campo de cebada. Sigue el pasillo principal hacia el este hasta la cancela del fondo, y no dejes que lo dejen pelado.",
+            "Dieci galline, Twinsen, nel campo d'orzo. Prendi la corsia principale verso est fino al cancello in fondo, e non lasciare che lo spoglino.",
+            "Dez galinhas, Twinsen, no campo de cevada. Segue pelo corredor principal para leste até à cancela ao fundo, e não as deixes comê-lo até ao chão.",
         },
         // ManagerThanks: the manager, Q_HENS 2 (then 3)
         new[]
