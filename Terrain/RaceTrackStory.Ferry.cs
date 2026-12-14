@@ -180,18 +180,12 @@ cam_follow(0);
         {
             var ferry = model.Actors.ElementAtOrDefault(CitadelFerry) ?? throw new NotTheGames($"no ferry (actor {CitadelFerry})");
             var deck = FerryActor(Citadel.CitadelProps.CarFerry, ferry.X, ferry.Y, ferry.Z, ferry.Beta);
-            var deckEdit = add(model, deck, $@"void comportement_0()
-{{
-    if ({open} || 7 == var_game(59))
-    {{
-        invisible(0);
-    }}
-    else
-    {{
-        invisible(1);
-    }}
-}}
-");
+            // (seen at its mooring always: the island's decor of the docked hovercraft -- CITADEL.OBL 56, CITABAU.OBL 86, the car ferry since
+            // FerryDecor -- draws it there from every other cube, and this deck was hidden in its own until the crossing opened, so it
+            // vanished as Twinsen came in; the user, 2026-12-14, in chapter 2 from the harbour: "The ferry is visible from neighbouring cubes
+            // in my current game, but vanishes when Twinsen enters the cube it's currently in. We should have it always visible at this
+            // point". Aboard early does nothing: the crossing wants the ticket shown to Mr. Paul, and that wants the crossing open)
+            var deckEdit = add(model, deck, "void comportement_0()\n{\n}\n");
             return scripts =>
             {
                 deckEdit(scripts);
