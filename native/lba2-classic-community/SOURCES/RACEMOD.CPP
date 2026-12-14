@@ -2325,6 +2325,11 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 // ramps are (FerryRamps), and where it would be as the scene opens: Twinsen's duvet, thrown back as he sits up, pulled up over him once he
 // lies down (the user, 2026-12-11: "let's do Twinsen in bed under the duvet, and Twinsen getting out of bed, and Twinsen getting into bed
 // under the duvet"). The prop: the actor of that entity and generic body in the scene (CoverFrame).
+// A ninth number, <thrown body> (2026-12-14): another generic body of the entity's, the prop's from half-way through the turn on -- bone
+// and hinge of its own, turned by the same angle -- so that what lies thrown back is modelled as it lies, not the first body's half
+// upside down (the user, 2026-12-14: "it's half hanging off the bed and doesn't look natural": the duvet's half, shaped over Twinsen,
+// was a thick slab on its back). Left out: the one body all the way, as before. With one, cover= draws the prop after Twinsen thrown
+// back too: it is folded down where he still sits, not thrown aside.
 // cover=<scene> <entity> <body> <x0> <z0> <x1> <z1> <anim> [<anim> ...]: that prop drawn after Twinsen while his place is inside the
 // rectangle (scene units) and his animation is one of those -- in bed under it, lying, sitting up, getting in or out: its box and his
 // can't tell the drawing which is in front (RaceMod_DrawnAfter). Not while a fold= of the same prop has it thrown all the way back: it lies
@@ -2334,7 +2339,7 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 #define RACE_MAX_COVER_ANIMS 8
 // (a fold's place taken at once, not eased, for so long after a scene opens: its scripts set the variable as it starts)
 #define RACE_FOLD_SNAP_MS 600
-typedef struct { int Scene, Entity, Body, Bone, Axis, Angle, Var, Ms, Set; double T; S32 At; } T_RACE_FOLD;
+typedef struct { int Scene, Entity, Body, Bone, Axis, Angle, Var, Ms, Body2, Set; double T; S32 At; } T_RACE_FOLD;
 typedef struct { int Scene, Entity, Body, X0, Z0, X1, Z1, NbAnims, Anims[RACE_MAX_COVER_ANIMS]; } T_RACE_COVER;
 static T_RACE_FOLD s_folds[RACE_MAX_FOLDS];
 static int s_nbFolds = 0;
@@ -6842,7 +6847,7 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "fold")) {
             T_RACE_FOLD f;
             memset(&f, 0, sizeof f);
-            if (!setRead && s_nbFolds < RACE_MAX_FOLDS && sscanf(v, "%d %d %d %d %d %d %d %d", &f.Scene, &f.Entity, &f.Body, &f.Bone, &f.Axis, &f.Angle, &f.Var, &f.Ms) == 8
+            if (!setRead && s_nbFolds < RACE_MAX_FOLDS && sscanf(v, "%d %d %d %d %d %d %d %d %d", &f.Scene, &f.Entity, &f.Body, &f.Bone, &f.Axis, &f.Angle, &f.Var, &f.Ms, &f.Body2) >= 8
                 && f.Bone >= 1 && f.Bone < 30 && f.Axis >= 0 && f.Axis <= 2)
                 s_folds[s_nbFolds++] = f;
         }
@@ -28561,10 +28566,13 @@ S32 RaceMod_DrawnAfter(S32 a, S32 b) {
     return a == NUM_PERSO && b > 0 && s_deckBelowScene == (S32)NumCube && RaceMod_Active() && (b == s_deckBelow[0] || b == s_deckBelow[1]);
 }
 
-// The scene's actor of that entity and generic body (fold=, cover=): -1 none
+// The scene's actor of that entity and generic body (fold=, cover=): -1 none. (Wearing a fold='s thrown body it is still that fold's prop)
 static S32 PropActorOf(int entity, int body) {
+    int thrown = 0;
+    for (int k = 0; k < s_nbFolds && !thrown; k++)
+        if (s_folds[k].Entity == entity && s_folds[k].Body == body) thrown = s_folds[k].Body2;
     for (S32 i = 1; i < NbObjets; i++)
-        if (ListObjet[i].IndexFile3D == entity && ListObjet[i].GenBody == body && !(ListObjet[i].WorkFlags & OBJ_DEAD)) return i;
+        if (ListObjet[i].IndexFile3D == entity && (ListObjet[i].GenBody == body || (thrown > 0 && ListObjet[i].GenBody == thrown)) && !(ListObjet[i].WorkFlags & OBJ_DEAD)) return i;
     return -1;
 }
 
@@ -28594,6 +28602,11 @@ static void CoverFrame(S32 now) {
         }
         const double e = f->T * f->T * (3 - 2 * f->T);
         const S16 turn = (S16)lround(f->Angle * e);
+        // (the thrown body from half-way: the turn's middle, where the bone stands on its edge)
+        if (f->Body2 > 0) {
+            const int wear = f->T >= 0.5 ? f->Body2 : f->Body;
+            if ((int)ListObjet[actor].GenBody != wear) InitBody((U8)wear, (U8)actor);
+        }
         T_GROUP_INFO *g = &ListObjet[actor].Obj.CurrentFrame[f->Bone - 1];
         g->Type = 0;
         g->Alpha = f->Axis == 0 ? turn : 0;
@@ -28607,11 +28620,12 @@ static void CoverFrame(S32 now) {
         int playing = 0;
         for (int i = 0; i < c->NbAnims; i++) playing |= hero->GenAnim == c->Anims[i];
         if (!playing) continue;
-        // (only while it covers him: thrown back by a fold= -- turned all the way -- it lies beside him, sorted as any prop)
+        // (only while it covers him: thrown back by a fold= -- turned all the way -- it lies beside him, sorted as any prop. A fold=
+        // with a thrown body lies where its line's rectangle is still, over his legs as he sits up: drawn after him thrown back too)
         const S32 actor = PropActorOf(c->Entity, c->Body);
         int back = 0;
         for (int k2 = 0; k2 < s_nbFolds; k2++)
-            back |= s_folds[k2].Scene == (S32)NumCube && s_folds[k2].Set && s_folds[k2].T >= 1.0 && PropActorOf(s_folds[k2].Entity, s_folds[k2].Body) == actor;
+            back |= s_folds[k2].Scene == (S32)NumCube && s_folds[k2].Set && s_folds[k2].T >= 1.0 && s_folds[k2].Body2 <= 0 && PropActorOf(s_folds[k2].Entity, s_folds[k2].Body) == actor;
         if (!back) s_coverActor = actor;
     }
 }

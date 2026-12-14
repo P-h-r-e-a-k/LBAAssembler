@@ -13,7 +13,7 @@ namespace ScriptRoundTrip;
 // `measure`: only the posed body's extent, each keyframe's, from his place; `install` <folder> install: HouseDuvet's install, its keys. The duvet trial, the user 2026-12-11: "let's do Twinsen in
 // bed under the duvet, and Twinsen getting out of bed, and Twinsen getting into bed under the duvet, we'll evaluate how it looks".
 // For the duvet's modelling (2026-12-12): `fit` prints HouseDuvet.Over laid over him anew; `check` the body's size, how far over him its
-// top lies and the polygons whose facing the engine would take wrongly; `hangs` what of his half, thrown back, shows past the west half.
+// top lies and the polygons whose facing the engine would take wrongly.
 // The pictures' options: fold=<0..1> the flap's turn whatever the keyframe, scale=<n>, beta=<turn> (another side), only=<anim>_<frame>
 // (several), tag=<added to the file's name>, alone (no Twinsen), after (the duvet over him wherever they meet, as the software
 // renderer draws it while it covers him).
@@ -29,6 +29,24 @@ internal static class DuvetPreview
             Console.Write(HouseDuvet.Keys(game));
             return 0;
         }
+        // (`reinstall <entity>`: the bodies built anew onto the entity a built folder's scenes already place -- a scratch copy, for
+        // looking at a change of the model in the game without building the folder again)
+        if (args.Length > 3 && args[2] == "reinstall")
+        {
+            var entity = int.Parse(args[3]);
+            string bodyPath = Path.Combine(game, "BODY.HQR"), ressPath = Path.Combine(game, "RESS.HQR");
+            var head = Body.Read(HqrArchive.Open(bodyPath).Read(30), 2, allowStatic: true).Header;
+            var table = HqrArchive.Open(ressPath).Read(44);
+            foreach (var (generic, name, build, box) in HouseDuvet.Own)
+            {
+                var at = HqrArchive.CountEntries(bodyPath);
+                File.WriteAllBytes(bodyPath, HqrWriter.AppendEntry(File.ReadAllBytes(bodyPath), HqrWriter.StoredEntry(build(head).Write())));
+                table = CitadelProps.WithBodyBox(table, entity, generic, at, box!);
+                Console.WriteLine($"{name}: BODY.HQR {at}, entity {entity}'s body {generic}");
+            }
+            HqrWriter.ReplaceInFile(ressPath, 44, table);
+            return 0;
+        }
         Directory.CreateDirectory(args[2]);
         var measure = args.Skip(3).Contains("measure") || args.Skip(3).Contains("profile");
         var bodies = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
@@ -36,7 +54,8 @@ internal static class DuvetPreview
         var him = bodies.Read(0);
         var palette = BallroomPeoplePreview.Palette(game);
         var header = Body.Read(bodies.Read(30), 2, allowStatic: true).Header;
-        var duvet = HouseDuvet.Build(header).Write();
+        // (the duvet's two bodies: over him, and from half-way through the turn the one modelled thrown back -- RACEMOD.CPP fold=)
+        byte[] duvet = HouseDuvet.Build(header).Write(), thrown = HouseDuvet.BuildThrown(header).Write();
         var sets = new List<(string Name, byte[] Anim)>
         {
             ("asleep", anims.Read(33)), ("situp", anims.Read(34)), ("getup", anims.Read(35)),
@@ -55,34 +74,17 @@ internal static class DuvetPreview
             return 0;
         }
         // (`fit`: his half's top's heights laid over him; `check`: how far over him the duvet's top lies)
-        if (args.Skip(3).Contains("fit") || args.Skip(3).Contains("check") || args.Skip(3).Contains("hangs"))
+        if (args.Skip(3).Contains("fit") || args.Skip(3).Contains("check"))
         {
             var lying = new List<Vector3>();
             foreach (var (name, anim, f) in new[] { ("asleep", sets[0].Anim, 0), ("asleep", sets[0].Anim, 1), ("asleep", sets[0].Anim, 2), ("asleep", sets[0].Anim, 3), ("asleep", sets[0].Anim, 4), ("situp", sets[1].Anim, 0), ("liedown", sets[4].Anim, HouseDuvet.SitUpKept - 1) })
                 lying.AddRange(Samples(Posed(him, anim, f, new Vector3(HouseDuvet.Bed.X - HouseDuvet.Place.X, HouseDuvet.Bed.Y - HouseDuvet.Place.Y, HouseDuvet.Bed.Z - HouseDuvet.Place.Z))));
-            // (`hangs`: thrown back, the polygons of his half turned to the camera that hang where the west half doesn't hide them)
-            if (args.Skip(3).Contains("hangs"))
-            {
-                var back = Posed(duvet, Fold((short)HouseDuvet.FoldAngle), 0, Vector3.Zero);
-                var cam = new Vector3(1, 0.8f, 1);
-                foreach (var f in back.Body.Faces)
-                {
-                    var p = f.Points.Select(k => back.World[k]).ToArray();
-                    if (Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), cam) * Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p), cam) <= 0) Console.WriteLine("   (a polygon whose first three points turn the other way: " + string.Join(" ", p.Select(v => $"({v.X:0},{v.Y:0},{v.Z:0})")) + ")");
-                    // (seen past the west half: looked at along the camera's line, a point of it shows under the foot's roll's lower
-                    // edge -- at z 520, ShortDrape under the mattress's top -- or under the fold's roll at the hinge's east)
-                    if (Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p), cam) <= 0 || f.Points.All(k => k < back.Body.Bones[1].Start)) continue;
-                    if (!p.Any(v => v.Y + 0.8f * (520 - v.Z) < -70 || v.Y + 0.8f * (165 - v.X) < 0)) continue;
-                    Console.WriteLine(string.Join(" ", p.Select(v => $"({v.X:0},{v.Y:0},{v.Z:0})")));
-                }
-                return 0;
-            }
             // (a polygon whose first three points face the camera when the whole of it doesn't, or the other way: the engine would draw
             // one it should leave, or leave a hole -- over him, at each quarter of the turn, thrown back)
             if (args.Skip(3).Contains("check"))
                 for (var q = 0; q <= 4; q++)
                 {
-                    var turned = Posed(duvet, Fold((short)(HouseDuvet.FoldAngle * q / 4)), 0, Vector3.Zero);
+                    var turned = Posed(q >= 2 ? thrown : duvet, Fold((short)(HouseDuvet.FoldAngle * q / 4)), 0, Vector3.Zero);
                     var cam = new Vector3(1, 0.8f, 1);
                     var wrong = turned.Body.Faces.Select(f => f.Points.Select(k => turned.World[k]).ToArray())
                         .Where(p => Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), cam) * Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p), cam) < 0).ToList();
@@ -132,7 +134,7 @@ internal static class DuvetPreview
                 if (only.Count > 0 && !only.Contains($"{name}_{f}")) continue;
                 // (the duvet over him as it would be at this keyframe: thrown back from the moment he sits up, laid over him once he lies)
                 var open = name switch { "asleep" => 0f, "situp" => f == 0 ? 0.5f : 1f, "liedown" => f == frames - 1 ? 0f : 1f, _ => 1f };
-                var laid = Posed(duvet, Fold((short)MathF.Round(HouseDuvet.FoldAngle * (foldArg ?? open))), 0, new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z));
+                var laid = Posed((foldArg ?? open) >= 0.5f ? thrown : duvet, Fold((short)MathF.Round(HouseDuvet.FoldAngle * (foldArg ?? open))), 0, new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z));
                 // (drawn about the duvet's place, so another beta turns the bed where it stands)
                 var about = new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z);
                 his = (his.Body, his.World.Select(v => v - about).ToArray());
@@ -220,7 +222,7 @@ internal static class DuvetPreview
     // times over: a soft shape over him, not his own. The hinge's line stays where the west half's top is. Printed as the table's rows.
     private static void Fit(List<Vector3> lying, byte[] header)
     {
-        float[] xs = HouseDuvet.HisX, zs = HouseDuvet.RowZ;
+        float[] xs = HouseDuvet.AcrossX, zs = HouseDuvet.RowZ;
         const float High = 400;
         float[][] Table(float v) => zs.Select(_ => xs.Select(_ => v).ToArray()).ToArray();
         (Body Body, Vector3[] World) Laid(float[][] t) => Posed(HouseDuvet.Build(header, t).Write(), Fold(0), 0, Vector3.Zero);
