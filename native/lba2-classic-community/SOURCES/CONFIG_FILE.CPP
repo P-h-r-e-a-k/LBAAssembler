@@ -59,6 +59,10 @@ static S32 EnvPresentFilter = -1;
 static S32 StoredFixedTimestep = 16;
 static S32 StoredLanguage = 0;
 static S32 StoredVSync = TRUE;
+/* FlagDisplayText as the player set it. Without speech the text is shown
+   whatever the setting says (InitLanguage) and the menu cannot turn it off, so
+   the live flag is then no choice of theirs. */
+static S32 StoredDisplayText = TRUE;
 
 /* Where the live value came from, for the four rows a per-run override can force.
    Only those need it: the rule a source decides is what a forced run leaves
@@ -102,6 +106,13 @@ static S32 ForcedTexFilter(void) {
 
 static S32 ForcedPresentFilter(void) {
     return EnvPresentFilter;
+}
+
+/* The game switches FollowCamera on and off for a while on its own (FOLLOWCAM.CPP
+   FollowCameraChoice), so the live value always counts as forced and the
+   player's choice, the stored column, is what is written. */
+static S32 LiveFollowCamera(void) {
+    return FollowCamera;
 }
 
 /* The setting keeps what was asked for, so a preference survives a build that
@@ -149,7 +160,8 @@ static const T_SETTING BootSettings[] = {
     {"AllCameras", NULL, NULL, &AllCameras, SETTING_RAW, TRUE, SETTING_MIN_NONE, SETTING_MAX_NONE, NULL, NULL, NULL},
     /* User-facing name: "Auto camera" (menu/docs); the legacy spelling is read
        so an existing cfg keeps working. The camera module owns its cvar. */
-    {"FollowCamera", "AutoCameraCenter", NULL, &FollowCamera, SETTING_OR_DEFAULT, FALSE, 0, 1, NULL, NULL, NULL},
+    {"FollowCamera", "AutoCameraCenter", NULL, &FollowCamera, SETTING_OR_DEFAULT, FALSE, 0, 1, &FollowCameraChoice,
+     LiveFollowCamera, NULL},
     /* (Auto in a car the default since 2026-10-27, the user: "Let's have the camera for Story mode, and in LBAAssembler to default to
        'Auto camera in a car'"; and once for a cfg written before -- ReadConfigFile) */
     {"AutoCameraInCar", NULL, NULL, &FollowCameraInCar, SETTING_OR_DEFAULT, TRUE, 0, 1, NULL, NULL, NULL},
@@ -313,6 +325,7 @@ void ReadConfigFile(void) {
         FlagDisplayText = 0;
     else
         FlagDisplayText = 1; // default
+    StoredDisplayText = FlagDisplayText;
 
     // version distributeur
     /* Read so that absent and an explicit 0 stay distinguishable. They mean the
@@ -444,8 +457,15 @@ static void RestackDataConfig(void) {
 /* The config read again from the config directory as it now is (a player
    switch: Directories_SwitchUserDir): a folder with no config of its own gets a
    copy of `seed`'s first, then the owned file is stacked over the game data's
-   and its settings applied, as at boot. */
-void ReloadConfigFile(const char *seed) {
+   and its settings applied, as at boot.
+
+   That includes what boot reads outside ReadConfigFile: the resolution, the
+   renderer and its quality (before the window exists), the language and the
+   voices (InitLanguage). Left as the previous folder had them, they are written
+   into this folder's config at the next write, over its own. */
+S32 ReloadConfigFile(const char *seed) {
+    S32 rebuilt;
+
     GetCfgPath(PathConfigFile, ADELINE_MAX_PATH, CFG_NAME);
     if (!ExistsFileOrDir(PathConfigFile) && seed != NULL && seed[0] != '\0') {
         char from[ADELINE_MAX_PATH];
@@ -460,10 +480,29 @@ void ReloadConfigFile(const char *seed) {
             fclose(in);
         }
     }
+    /* Both read the owned file on their own, and the resolution switch
+       rebuilds ScreenAux, so they go before the config is opened into it. */
+    rebuilt = Res_ReloadDimensions() ? TRUE : FALSE;
+    {
+        const GpuRendererBackendId want = Renderer_LoadBootChoice();
+        if (want != GpuRenderer_ActiveBackend()) {
+            Renderer_ApplyChoice(want);
+            rebuilt = TRUE;
+        }
+    }
     OpenOwnedConfig();
     RestackDataConfig();
     ReadConfigFile();
+    ApplyRenderQuality(RenderQuality);
+    InitLanguage();
+    ConfigFile_NoteBootLanguage(Language);
+    if (Control_HasLanguage())
+        Language = Control_GetLanguage();
+    /* The text bank loaded, and its voices, are in the languages it was loaded in. */
+    if (LastFileInit >= 0)
+        ReloadMultiTextFile(LastFileInit);
     Log_Info("[config] read again from %s", PathConfigFile);
+    return rebuilt;
 }
 
 S32 WriteConfigValue(const char *ident, S32 value) {
@@ -512,7 +551,9 @@ void WriteConfigFile(void) {
     /* the race game's window size, as the player left it (Res_RestoreWindowSize puts it back) */
     Res_WriteWindowSize();
 
-    if (FlagDisplayText)
+    if (FlagSpeak)
+        StoredDisplayText = FlagDisplayText;
+    if (StoredDisplayText)
         DefFileBufferWriteString("FlagDisplayText", "ON");
     else
         DefFileBufferWriteString("FlagDisplayText", "OFF");

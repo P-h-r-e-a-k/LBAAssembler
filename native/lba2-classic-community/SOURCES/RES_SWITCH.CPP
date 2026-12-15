@@ -487,6 +487,32 @@ void Res_LoadBootDimensions(U32 *outW, U32 *outH) {
     g_resShouldPersist = false;
 }
 
+bool Res_ReloadDimensions(void) {
+    U32 w = 0, h = 0, baseW = 0, baseH = 0;
+    bool rebuilt = false;
+
+    /* The run's own size stays, and so do the keys of the config now read. */
+    if (Control_HasResolution())
+        return false;
+
+    Res_LoadBootDimensions(&w, &h);
+    /* Whether the new size is a preference is the config's to say, as at boot;
+       Res_Switch would otherwise mark any size it lands on as chosen. */
+    bool persist = g_resShouldPersist;
+    Res_BaseDimensions(&baseW, &baseH);
+    if (w != baseW || h != baseH) {
+        /* (a failed switch rebuilds the buffers at the old size) */
+        rebuilt = true;
+        if (!Res_Switch(w, h)) {
+            /* Not at the config's size: writing the live one would replace it. */
+            persist = false;
+            LogPrintf("Res_ReloadDimensions: %ux%u could not be set, staying at %ux%u\n", w, h, baseW, baseH);
+        }
+    }
+    g_resShouldPersist = persist;
+    return rebuilt;
+}
+
 /*══════════════════════════════════════════════════════════════════════════*/
 bool Res_LoadBootFullscreen(void) {
     /* Same transient, heap-free cfg read as Res_LoadBootDimensions (see the

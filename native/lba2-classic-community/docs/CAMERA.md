@@ -142,7 +142,7 @@ A zone writes `BetaCam` directly, so it is one of the writers described above an
 
 ## Auto camera (`FollowCamera` — community addition, not in the original game)
 
-Config key `FollowCamera` (0 = classic, 1 = auto; default 0). Also reads legacy key `AutoCameraCenter` for backward compatibility. Toggled in Options → Advanced options ("Auto camera" / "Classic camera" — localized). Off by default so the original camera behavior is preserved.
+Config key `FollowCamera` (0 = classic, 1 = auto; default 0). Also reads legacy key `AutoCameraCenter` for backward compatibility. Toggled in Options → Advanced options ("Auto camera" / "Classic camera" — localized). Off by default so the original camera behavior is preserved. The game also turns `FollowCamera` on or off for a while by itself (a car on a raised road or a loop, a race's view, "Auto in a car" as Twinsen gets in or out); what `lba2.cfg` keeps is `FollowCameraChoice`, the value the player chose (the Camera page, `cam_follow`), so none of those is written as theirs.
 
 When enabled in exterior mode (and not in a camera zone or cinema), the implementation is a third-person follow with several coupled pieces (tuning in `FOLLOWCAM_CFG.H`, logic in [SOURCES/FOLLOWCAM.CPP](../SOURCES/FOLLOWCAM.CPP) / `EXTFUNC.CPP`):
 

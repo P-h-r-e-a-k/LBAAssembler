@@ -74,6 +74,7 @@ extern const char *GetLanguageName(S32 language);
 extern S32 GetVoiceLanguageCount(void);
 #endif
 extern void ReloadMultiTextFile(S32 file);
+extern S32 LastFileInit; /* the text bank InitDial loaded last, -1 none */
 extern S32 FindText(S32 text);
 extern void InitDial(S32 file);
 extern void ClearDial(void);

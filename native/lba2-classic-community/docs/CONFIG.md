@@ -19,9 +19,18 @@ lba2.cfg stores user preferences and last-save info. Read at startup, written at
 
 - **Read**: `ReadConfigFile()` in [SOURCES/CONFIG_FILE.CPP](../SOURCES/CONFIG_FILE.CPP), invoked from `InitProgram()`
 - **Write**: `WriteConfigFile()` in the same file, called from `TheEndInfo()`
-- **Read again**: `ReloadConfigFile()` in the same file, after the config directory has moved (`Directories_SwitchUserDir`: the race game's player switch). A folder without its own `lba2.cfg` gets a copy of the seed folder's first; the owned file is stacked over the game data's and applied as at boot.
+- **Read again**: `ReloadConfigFile()` in the same file, after the config directory has moved (`Directories_SwitchUserDir`: the race game's player switch). A folder without its own `lba2.cfg` gets a copy of the seed folder's first; the owned file is stacked over the game data's and applied as at boot. That includes what boot reads outside `ReadConfigFile`: the resolution (`Res_ReloadDimensions`), the renderer and its quality, and the language and voices (`InitLanguage`, the loaded text bank read again). Left as the previous folder had them, they would be written into the new folder's config at its next write, over its own.
 - Not to be confused with [SOURCES/CONFIG.CPP](../SOURCES/CONFIG.CPP), which is the in-game key-binding menu
-- Options menu changes globals only; config is written once at exit. No intermediate saves when changing options.
+- **Written as Options closes**: `OptionsMenu` (in the game or from the main menu) calls `WriteConfigFile()` as it closes, after
+  `RestoreScreen` (the config is opened into `ScreenAux`, the menu's screen backup). A game closed any other way than a clean
+  exit -- killed, crashed, the machine switched off -- keeps what was set. Some rows also write at once: the Display submenu's
+  resolution, renderer, Bilinear, Quality and Distance, F11 / Alt+Enter, the key and gamepad remap pages as they close, the race
+  game's own settings (`RACEGAME_SETTINGS.TXT`).
+- **What the game switches on its own is not the player's choice.** `FollowCamera` is turned on for a while by the game (a car
+  on a raised road or a loop, a race's view, "Auto in a car" as Twinsen gets in or out): the row keeps `FollowCameraChoice`
+  ([SOURCES/FOLLOWCAM.CPP](../SOURCES/FOLLOWCAM.CPP)), set by the Camera page and `cam_follow`, and writes that. `FlagDisplayText`
+  is forced on whenever there is no speech (`InitLanguage`: no voices, no sound device, `--no-audio`), when the menu cannot turn
+  it off; the value written is the one last set while there was speech, or the one read.
 - **A setting forced for one run is not written back.** The write serialises globals, so without this a
   flag whose own help says "this run only" would leave its value in the player's config for every later
   launch. `--fixed-timestep`, `--language`, `--vsync` and `LBA2_TEXFILTER` go through

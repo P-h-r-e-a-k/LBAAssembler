@@ -22,8 +22,10 @@ extern void ReadConfigFile(void);
  * override is currently forcing are written back at their stored preference. */
 extern void WriteConfigFile(void);
 /* The config read again after the config directory has moved (a player
-   switch); a folder without one gets a copy of `seed`'s lba2.cfg first. */
-extern void ReloadConfigFile(const char *seed);
+   switch); a folder without one gets a copy of `seed`'s lba2.cfg first. TRUE
+   when its resolution or renderer made the picture again: the caller repaints
+   what it shows. */
+extern S32 ReloadConfigFile(const char *seed);
 
 /* Full screen <-> a window: the setting (DisplayFullScreen) flipped, applied and saved -- F11 / Alt+Enter, and the race game's Options. */
 extern void ToggleDisplayFullscreen(void);

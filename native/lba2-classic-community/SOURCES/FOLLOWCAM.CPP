@@ -25,6 +25,10 @@ S32 FollowCamera = FALSE;
 /* The Options' third camera (2026-10-27, the user: "add an option for Auto when in a car, and classic when out"): FollowCamera set each
    frame by whether Twinsen drives (PERSO.CPP's main loop) */
 S32 FollowCameraInCar = FALSE;
+/* The outdoor camera as the player chose it (Options, cam_follow), which is what lba2.cfg keeps: FollowCamera itself is also switched
+   for a while by the game -- with the Auto camera in a car, on a raised road or a loop, by a race's own view -- and none of that is a
+   choice to keep. CONFIG_FILE.CPP's FollowCamera row reads it with FollowCamera and writes it in its place. */
+S32 FollowCameraChoice = FALSE;
 S32 FollowCamInterior = FOLLOW_CAM_INTERIOR_DEFAULT;
 S32 FollowCamReengageFrames = FOLLOW_CAM_REENGAGE_FRAMES_DEFAULT;
 S32 FollowCamDriftDivisor = FOLLOW_CAM_DRIFT_DIVISOR_DEFAULT;
@@ -2302,6 +2306,11 @@ void FollowCamNoteScene(S32 exterior) {
  *
  * cam_follow has no key here. FollowCamera is persisted by CONFIG_FILE.CPP at its
  * own position in the file, apart from this block. */
+/* cam_follow set from the console is the player's choice as much as the Options' row is. */
+static void NoteFollowCameraChoice(S32 on) {
+    FollowCameraChoice = on;
+}
+
 static const T_SETTING FollowCamSettings[] = {
     {"FollowCamReengageFrames", NULL, "cam_recenter_delay", &FollowCamReengageFrames, SETTING_CLAMP,
      FOLLOW_CAM_REENGAGE_FRAMES_DEFAULT, 0, 600, NULL, NULL, NULL, NULL,
@@ -2385,7 +2394,7 @@ static const T_SETTING FollowCamSettings[] = {
     {"FollowCameraInterior", NULL, "cam_interior", &FollowCamInterior, SETTING_TRUTHY,
      FOLLOW_CAM_INTERIOR_DEFAULT, 0, 1, NULL, NULL, NULL, NULL,
      "Interior camera follows the player (1) or stays classic (0)"},
-    {NULL, NULL, "cam_follow", &FollowCamera, SETTING_TRUTHY, FALSE, 0, 1, NULL, NULL, NULL, NULL,
+    {NULL, NULL, "cam_follow", &FollowCamera, SETTING_TRUTHY, FALSE, 0, 1, NULL, NULL, NoteFollowCameraChoice, NULL,
      "Auto camera (third-person follow) enable"},
 };
 #define FOLLOW_CAM_SETTING_COUNT ((S32)(sizeof(FollowCamSettings) / sizeof(FollowCamSettings[0])))

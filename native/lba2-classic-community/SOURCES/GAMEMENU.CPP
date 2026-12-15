@@ -3882,6 +3882,7 @@ S32 GereCameraMenu(void) {
             } else {
                 FollowCamera = TRUE;
             }
+            FollowCameraChoice = FollowCamera;
             break;
 
         case MENU_ID_CAMERA_INTERIOR:
@@ -4125,6 +4126,11 @@ S32 OptionsMenu(S32 flagflip) {
         RestoreClipWindow();
         RestoreScreen();
     }
+
+    /* What the pages changed is kept now, not only at a clean exit, which a
+       game closed any other way never reaches. Not before RestoreScreen:
+       the config is opened into ScreenAux, which holds the screen until then. */
+    WriteConfigFile();
 
     WaitNoInput();
 

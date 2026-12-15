@@ -88,6 +88,13 @@ bool Res_ValidateDimensions(U32 w, U32 h);
    the cfg held an invalid value so the player can spot a corrupted key. */
 void Res_LoadBootDimensions(U32 *outW, U32 *outH);
 
+/* The config read again from another folder (ReloadConfigFile): the resolution
+   resolved from it as Res_LoadBootDimensions does at boot, and switched to when
+   it differs from the live base. A --resolution run keeps its size. Rebuilds
+   the framebuffers, ScreenAux among them, so call it before the config is
+   opened into ScreenAux. True when it did: the caller repaints what it shows. */
+bool Res_ReloadDimensions(void);
+
 /* Auto-detect a widescreen boot resolution from the primary display: writes
    (snapped-width, 480) and returns true when the display is wider than 4:3.
    Returns false (outputs untouched) on a 4:3 display or a failed/headless

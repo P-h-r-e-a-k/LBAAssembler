@@ -559,9 +559,8 @@ static void Read(void) {
     CheckGhosts();
     ReportMark();
     UpdateAtStart();
-    // (the Auto camera on, whatever lba2.cfg says -- the user, 2026-10-22: "Let's force Auto camera on by default"; read after the config,
-    // and the game's Options can still turn it off for the run)
-    if (!FollowCamera) { FollowCamera = TRUE; Log_Info("[racegame] the Auto camera turned on (the race game's default)"); }
+    // (the Auto camera is the default through lba2.cfg -- Auto in a car, CONFIG_FILE.CPP ReadConfigFile's CameraDefaults -- and not
+    // turned on here: a camera chosen in the Options is the player's from one start to the next)
     if (s_nbSpecials > 0) s_lastSp = s_spIndex[0];
     int levelled = 0;
     for (int i = 0; i < s_nbSp; i++) levelled += s_sp[i].Levels;
@@ -3010,7 +3009,8 @@ static void SwitchTo(const char *dir) {
     WriteConfigFile();
     const char *to = dir ? dir : s_plShared;
     Directories_SwitchUserDir(to);
-    ReloadConfigFile(s_plShared);
+    // (their resolution or renderer made the picture again: the menu's backdrop with it, as after a fit to the window)
+    if (ReloadConfigFile(s_plShared)) Menu_RepaintAfterWindowFit();
     ForgetPlayer();
     if (s_plLog) { Log_DestroySink(s_plLog); s_plLog = NULL; }
     if (dir) {
