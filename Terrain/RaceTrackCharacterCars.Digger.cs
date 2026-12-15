@@ -116,13 +116,22 @@ internal static partial class RaceTrackCharacterCars
 
 internal static partial class RaceTrackCharacterCars
 {
+    // Why a car made from LBA1's bodies can't be made (null: it can): no LBA1 folder, or one without BODY.HQR or RESS.HQR -- as a player's
+    // (2026-12-15), an LBA1 folder of the five files the setup asks for and no more, so no digger: said apart, so a log tells which.
+    internal static string? Lba1Lacks(string? lba1Directory)
+    {
+        if (string.IsNullOrEmpty(lba1Directory) || !Directory.Exists(lba1Directory)) return "no LBA1 folder to take it from";
+        var lacks = new[] { "BODY.HQR", "RESS.HQR" }.Where(f => !File.Exists(Path.Combine(lba1Directory, f))).ToList();
+        return lacks.Count == 0 ? null : $"LBA1's folder ({lba1Directory}) has no {string.Join(" nor ", lacks)}";
+    }
+
     // Adds the digger to a game folder whose race tracks are built (at the end of the build, as the pumpkin F1: RaceTrackService.Build):
     // its body and its half-size copy at the end of BODY.HQR, the racer's entity's bodies DiggerGeneric and its half-size one, and its line
     // in RACECARS.JSON. `lba1Directory`: LBA1's game folder (its BODY.HQR and RESS.HQR); none there, no digger. Lines for the build's log.
     public static List<string> InstallDigger(string gameDirectory, string? lba1Directory)
     {
-        if (string.IsNullOrEmpty(lba1Directory) || !File.Exists(Path.Combine(lba1Directory, "BODY.HQR")) || !File.Exists(Path.Combine(lba1Directory, "RESS.HQR")))
-            return new() { $"{DiggerName}: not made -- no LBA1 folder to take it from" };
+        if (Lba1Lacks(lba1Directory) is { } lacks)
+            return new() { $"{DiggerName}: not made -- {lacks}" };
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var bodies = HqrArchive.Open(bodyPath);

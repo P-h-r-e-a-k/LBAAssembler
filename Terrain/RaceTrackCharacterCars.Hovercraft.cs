@@ -77,8 +77,8 @@ internal static partial class RaceTrackCharacterCars
     // BODY.HQR, the racer's entity's HovercraftDriveGeneric and HovercraftGeneric. Lines for the build's log.
     public static List<string> InstallHovercraft(string gameDirectory, string? lba1Directory)
     {
-        if (string.IsNullOrEmpty(lba1Directory) || !File.Exists(Path.Combine(lba1Directory, "BODY.HQR")) || !File.Exists(Path.Combine(lba1Directory, "RESS.HQR")))
-            return new() { $"{HovercraftName}: not made -- no LBA1 folder to take it from" };
+        if (Lba1Lacks(lba1Directory) is { } lacks)
+            return new() { $"{HovercraftName}: not made -- {lacks}" };
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var table = HqrArchive.Open(ressPath).Read(44);

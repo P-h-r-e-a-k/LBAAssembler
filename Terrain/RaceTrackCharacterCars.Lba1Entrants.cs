@@ -57,8 +57,8 @@ internal static partial class RaceTrackCharacterCars
     // `lba1Directory`: LBA1's game folder (its BODY.HQR and RESS.HQR); none there, none made. Lines for the build's log.
     public static List<string> InstallLba1Entrants(string gameDirectory, string? lba1Directory)
     {
-        if (string.IsNullOrEmpty(lba1Directory) || !File.Exists(Path.Combine(lba1Directory, "BODY.HQR")) || !File.Exists(Path.Combine(lba1Directory, "RESS.HQR")))
-            return new() { "the Desert race's entrants from LBA1's islands: not made -- no LBA1 folder to take them from" };
+        if (Lba1Lacks(lba1Directory) is { } lacks)
+            return new() { $"the Desert race's entrants from LBA1's islands: not made -- {lacks}" };
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var racer = Body.Read(HqrArchive.Open(bodyPath).Read(RaceTrackBaldinoCar.RacerBody), 2);

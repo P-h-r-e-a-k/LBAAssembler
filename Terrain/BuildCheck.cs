@@ -184,6 +184,7 @@ internal static class BuildCheck
         Entities(files, before, result);
         Scenes(gameDirectory, files, before, islands, story, result, mend);
         IslandCars(gameDirectory, files, islands, result, mend);
+        Lba1Parts(islands, story, result);
         result.Log.Insert(0, result.Problems.Count == 0
             ? $"the build's check: {files.EntityCount} entities, every actor of every scene and the islands' own cars -- nothing wrong"
             : $"the build's check: {result.Problems.Count} problems, {result.Problems.Count(p => p.Mended)} mended:");
@@ -354,6 +355,34 @@ internal static class BuildCheck
     // Whether an actor of scene `scene` is the salesman the story put there (his first door, his words' colour, on his track)
     private static bool SalesmanAt(int scene, SceneActorModel a) =>
         a.CoulObj == RaceTrackStory.SalesmanWordsColour && a.Move == 3 && RaceTrackStory.SalesmanActors().Any(p => p.Scene == scene && p.X == a.X && p.Y == a.Y && p.Z == a.Z);
+
+    // LBA1's folder in use (LBA1_DIR: the setup's copy, lba1\) with the five files Polar Island is built from -- an LBA1 folder by
+    // Lba1Game.IsInstalled -- but not those LBA1's people and the digger are made from: what the build left out for it, said, so the player
+    // is told (the user's friend's Steam LBA1, 2026-12-15, setup 2026.11.20: 5 files, no BODY.HQR -- "The digger: not made -- no LBA1 folder
+    // to take it from", Twinsen's own car on Polar Island, and nothing said). Not mended here: the setup looks for them where LBA1's
+    // releases keep them (GameInstall.Lba1Files)
+    internal static readonly string[] Lba1Made = { "BODY.HQR", "ANIM.HQR", "FILE3D.HQR" };
+    private static void Lba1Parts(IReadOnlyCollection<RaceTrackIsland> islands, IReadOnlyCollection<RaceTrackIsland> story, Result result)
+    {
+        var lba1 = RaceTrackService.Lba1Folder();
+        if (string.IsNullOrEmpty(lba1) || !LBAAssembler.Lba1.Lba1Game.IsInstalled(lba1)) return;
+        var missing = Lba1Made.Where(f => !File.Exists(Path.Combine(lba1, f))).ToList();
+        if (missing.Count == 0) return;
+        bool No(string file) => missing.Contains(file);
+        var left = new List<string>();
+        // (InstallDigger and InstallLba1Entrants: LBA1's BODY.HQR; the salesman, HairDryerSalesman: its BODY.HQR and ANIM.HQR; the Temple of
+        // Bú's creatures, LBA1's actors: FILE3D.HQR)
+        if (No("BODY.HQR") && islands.Any(i => i.Dream)) left.Add("Polar Island's digger (Twinsen drives his own car there)");
+        if (No("BODY.HQR")) left.Add("the Desert race's drivers from LBA1's islands");
+        if (No("BODY.HQR") && story.Count > 0) left.Add("the Desert beach's hovercraft for hire");
+        if ((No("BODY.HQR") || No("ANIM.HQR")) && story.Count > 0) left.Add("the hair dryer salesman (the cycle shop's owner sells the dryers)");
+        if (No("FILE3D.HQR") && islands.Any(i => i.IleFile.Equals(Temple.TempleIsland.IleFile, StringComparison.OrdinalIgnoreCase)))
+            left.Add("the Temple of Bú's creatures from LBA1");
+        if (left.Count == 0) return;
+        result.Add("LBA1's files", $"Little Big Adventure's folder ({lba1}) has the files Polar Island is made from, but not {string.Join(", ", missing)}",
+                   $"not mended: left out -- {string.Join("; ", left)}. Choose the LBA1 folder that has them: the setup also looks in its Common, " +
+                   "CommonClassic and Speedrun\\Windows folders, the folders under it and LBA1's CD image there", false);
+    }
 
     // ISLANDCARS.TXT: each island's own car; Polar Island's the digger the build made (RACECARS.JSON's), when LBA1 is there
     private static void IslandCars(string gameDirectory, Files files, IReadOnlyCollection<RaceTrackIsland> islands, Result result, bool mend)
