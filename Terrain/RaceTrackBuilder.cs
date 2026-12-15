@@ -6477,12 +6477,21 @@ internal static class RaceTrackBuilder
             return null;
         }
         var colours = new List<(double R, double G, double B)>();
-        if (o.Theme.Palette is { } palette)
-            foreach (var ((gx, gz), _) in own)
-                if (LandNear(gx, gz) is { } land && GroundColour(island, gx, gz, land.A, palette) is { } colour) colours.Add(colour);
+        // (and its footsteps: the land's it is coloured after, the commonest step of the land near the road -- not the flowers' rustle, nor
+        // silence. The flat colour's place in its bank was its step, and a palette's number is no sound: the user, 2026-12-15, flowers heard
+        // on Citadel Island's kerbs and verges -- GroundStepSounds)
+        var landSteps = new int[16];
+        foreach (var ((gx, gz), _) in own)
+            if (LandNear(gx, gz) is { } land)
+            {
+                if (o.Theme.Palette is { } palette && GroundColour(island, gx, gz, land.A, palette) is { } colour) colours.Add(colour);
+                foreach (var t in new[] { land.A, land.B })
+                    if (t.SampleStep is not (GroundStepSounds.Silent or GroundStepSounds.Flowers)) landSteps[t.SampleStep]++;
+            }
         if (o.Theme.Palette is { } pal && colours.Count > 0)
             o.Theme = o.Theme with { Sand = FlatNearest(pal, colours.Average(c => c.R), colours.Average(c => c.G), colours.Average(c => c.B)) };
-        var painter = new Painter(island, o.Theme) { KerbPage = kerbPage };
+        var vergeStep = landSteps.Max() > 0 ? Array.IndexOf(landSteps, landSteps.Max()) : (o.Island.SharedFrom ?? o.Island).IleFile == RaceTrackIsland.Desert.IleFile ? o.Theme.Sand.Pos : Painter.RoadStep;
+        var painter = new Painter(island, o.Theme) { KerbPage = kerbPage, VergeStep = vergeStep };
         var kept = 0;
         // (the flat colour showing past a kerb's stripe: each cell's land, read at a few points of its texture, came out gold now and then among the brown, in blocks along the kerb --
         // the user, 2026-11-01, Polar: "it's almost like we now have brown and yellow as well": the land along the kerb's, KerbColourReach cells either way)
@@ -6525,7 +6534,7 @@ internal static class RaceTrackBuilder
             report.Cells++;
             if (kind is Kind.Wall or Kind.Rock) report.BridgeCells++;
         }
-        report.Notes.Add($"the verges and banks: {kept} cells keep the island's own ground; flat colour for the rest bank {o.Theme.Sand.Bank}, {o.Theme.Sand.Pos}");
+        report.Notes.Add($"the verges and banks: {kept} cells keep the island's own ground; flat colour for the rest bank {o.Theme.Sand.Bank}, {o.Theme.Sand.Pos}, its footsteps {vergeStep}");
         return kinds.Keys.ToHashSet();
     }
 
@@ -7095,6 +7104,14 @@ internal static class RaceTrackBuilder
         private static IslandPolygon Flat(int bank, int step) => new IslandPolygon(0).With(bank: bank, texFlag: 0, polyFlag: 3, sampleStep: step, codeJeu: 0);
         private static IslandPolygon Textured(int step) => new IslandPolygon(0).With(bank: 2, texFlag: 1, polyFlag: 0, sampleStep: step, codeJeu: 0);
 
+        // The road's footsteps (the step: a triangle's SampleStep, the sound Twinsen's feet make on it -- GroundStepSounds), the retail Desert
+        // track's: its asphalt, its red curb, its arrows and its rock stone (5), its white curb 4, its hatching 1. A flat colour's place in its
+        // bank -- a theme's Pos -- is no step: the engine draws a flat triangle in its bank's colour 11 whatever its step, and the step was
+        // what Twinsen heard -- the kerbs of Citadel Island rustled like its flowers, splashed like its shallows or played steps no ground of
+        // the game has (the user, 2026-12-15). The verge's flat colour has the step of the land it is coloured after (VergeStep).
+        public const int RoadStep = 5, CurbStep = 4, HatchStep = 1;
+        public int VergeStep { get; init; } = RoadStep;
+
         // `arrow`: the cell carries part of an arrow -- its cut is set to the arrow's and its orange triangles painted as Kind.Arrow,
         // the others as `kind` (the asphalt tile's corners follow the new cut).
         public void Paint(int gx, int gz, Kind kind, ArrowCell? arrow = null)
@@ -7118,9 +7135,10 @@ internal static class RaceTrackBuilder
             var x = gx % IslandCube.Cells; var z = gz % IslandCube.Cells;
             for (var half = 0; half < 2; half++)
             {
+                // (the kerb's stripes a curb's, stone; its verge's side the verge's)
                 var p = kerb.Uvs[half] is { } uv
-                    ? Flat(kerb.Under.Bank, kerb.Under.Pos).With(texFlag: 1, textureIndex: IslandGround.TextureIndexFor(cube, uv), diagonal: kerb.Diagonal, col: false)
-                    : kerb.Kinds[half] == Kind.Sand ? Flat(kerb.Under.Bank, kerb.Under.Pos).With(diagonal: kerb.Diagonal, col: false)
+                    ? Flat(kerb.Under.Bank, RoadStep).With(texFlag: 1, textureIndex: IslandGround.TextureIndexFor(cube, uv), diagonal: kerb.Diagonal, col: false)
+                    : kerb.Kinds[half] == Kind.Sand ? Flat(kerb.Under.Bank, VergeStep).With(diagonal: kerb.Diagonal, col: false)
                     : Polygon(cube, kerb.Kinds[half], kerb.Diagonal, half);
                 // (the verge's side of a kerb cell the same ground as the verge beside it: a flat colour takes the cell's light up its ramp, yellow next to Polar's brown, the
                 // user, 2026-11-01: "it's almost like we now have brown and yellow as well")
@@ -7145,17 +7163,17 @@ internal static class RaceTrackBuilder
                 bool col = false;
                 switch (kind)
                 {
-                    case Kind.Asphalt: p = Textured(5).With(textureIndex: IslandGround.TextureIndexFor(cube, Tile(theme.Asphalt, diagonal, half))); break;
+                    case Kind.Asphalt: p = Textured(RoadStep).With(textureIndex: IslandGround.TextureIndexFor(cube, Tile(theme.Asphalt, diagonal, half))); break;
                     case Kind.Start:
-                    case Kind.WhiteCurb: p = Textured(4).With(textureIndex: IslandGround.TextureIndexFor(cube, IslandGround.TileDefinition(theme.WhiteCurb.X, theme.WhiteCurb.Y, 1, 1, diagonal, half))); break;
-                    case Kind.RedCurb: p = Flat(theme.RedCurb.Bank, theme.RedCurb.Pos); break;
-                    case Kind.Arrow: p = Flat(theme.Arrow.Bank, theme.Arrow.Pos); break;
+                    case Kind.WhiteCurb: p = Textured(CurbStep).With(textureIndex: IslandGround.TextureIndexFor(cube, IslandGround.TileDefinition(theme.WhiteCurb.X, theme.WhiteCurb.Y, 1, 1, diagonal, half))); break;
+                    case Kind.RedCurb: p = Flat(theme.RedCurb.Bank, RoadStep); break;
+                    case Kind.Arrow: p = Flat(theme.Arrow.Bank, RoadStep); break;
                     case Kind.Hatch:
-                        p = theme.FlatHatch is { } flat ? Flat(flat.Bank, flat.Pos) : Textured(1).With(textureIndex: IslandGround.TextureIndexFor(cube, Tile(theme.Hatch, diagonal, half)));
+                        p = theme.FlatHatch is { } flat ? Flat(flat.Bank, HatchStep) : Textured(HatchStep).With(textureIndex: IslandGround.TextureIndexFor(cube, Tile(theme.Hatch, diagonal, half)));
                         break;
                     case Kind.Wall:
-                    case Kind.Rock: p = Textured(5).With(texFlag: 3, textureIndex: IslandGround.TextureIndexFor(cube, Tile(theme.Rock, diagonal, half))); col = kind == Kind.Wall; break;
-                    default: p = Flat(theme.Sand.Bank, theme.Sand.Pos); break;
+                    case Kind.Rock: p = Textured(RoadStep).With(texFlag: 3, textureIndex: IslandGround.TextureIndexFor(cube, Tile(theme.Rock, diagonal, half))); col = kind == Kind.Wall; break;
+                    default: p = Flat(theme.Sand.Bank, VergeStep); break;
                 }
                 return p.With(diagonal: diagonal, col: col);
         }

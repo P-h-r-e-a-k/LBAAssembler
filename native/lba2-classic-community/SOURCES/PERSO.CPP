@@ -1904,10 +1904,12 @@ restartloop:
 
             // objtrace: where this object ended up after track, animation and life ran. The clock
             // leads, because a trace without one cannot be aligned against anything else and
-            // cannot show whether two entries are two passes over one tick or two ticks.
+            // cannot show whether two entries are two passes over one tick or two ticks. code= is
+            // the ground's byte under it (GereCodesJeu): the game code in the high nibble, and in
+            // the low one the footstep sample its walk's step frames play (FICHE.CPP F_LEFT_STEP).
             if (DbgObjTraceObj >= 0 && i == DbgObjTraceObj)
                 Log_Info("[obj] t=%u obj=%d pos=%d,%d,%d rot=%d,%d,%d step=%d,%d,%d "
-                         "anim=%d genanim=%d flaganim=%d frame=%d track=%d label=%d comport=%d move=%d flags=%u",
+                         "anim=%d genanim=%d flaganim=%d frame=%d track=%d label=%d comport=%d move=%d flags=%u code=0x%02x",
                          (unsigned)TimerRefHR,
                          (int)i, (int)ptrobj->Obj.X, (int)ptrobj->Obj.Y, (int)ptrobj->Obj.Z,
                          (int)ptrobj->Obj.Alpha, (int)ptrobj->Obj.Beta, (int)ptrobj->Obj.Gamma,
@@ -1916,7 +1918,7 @@ restartloop:
                          (int)ptrobj->Obj.Anim.Num, (int)ptrobj->GenAnim, (int)ptrobj->FlagAnim, (int)ptrobj->Obj.NextFrame,
                          (int)ptrobj->OffsetTrack, (int)ptrobj->LabelTrack,
                          (int)ptrobj->MemoComportement, (int)ptrobj->Move,
-                         (unsigned)ptrobj->WorkFlags);
+                         (unsigned)ptrobj->WorkFlags, (unsigned)ptrobj->CodeJeu);
 
             if (FlagTheEnd != -1)
                 return FlagTheEnd; // mmm violent

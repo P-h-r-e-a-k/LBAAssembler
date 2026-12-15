@@ -842,6 +842,8 @@ internal static class RaceTrackService
         }
         // (cubes of its ground the game has no scene for, that the lap drives over: a scene each -- Otringal's south-west islets)
         if (options.Island.NewCubes.Length > 0) scaled.AddRange(IslandScaler.AddCubeScenes(gameDirectory, options.Island, island));
+        // (the ground's footsteps as the island has them before the road: what it draws over given the step of what it draws -- GroundStepSounds)
+        var stepSounds = GroundStepSounds.Learn(island);
         var extra = Prepare(gameDirectory, options);
         extra.InsertRange(0, scaled);
         session.Step(0.05, "the road's textures");
@@ -875,6 +877,7 @@ internal static class RaceTrackService
         if (options.Island.RockFaces && RaceTrackCliffs.Faces(island, IslandFile.Load(islandSource)) is { Length: > 0 } faces) extra.Add(faces);
         // (the town's one-cell cliffs beside the raised road walled in the town's own brick: RaceTrackTownWalls)
         if (options.Island.TownWalls && RaceTrackTownWalls.Build(island, IslandFile.Load(islandSource), OriginalPath(gameDirectory, options.Island.OblFile), options, report) is { Length: > 0 } walls) extra.Add(walls);
+        if (stepSounds.Retune(island).Log(options.Island.IleFile) is { Length: > 0 } steps) extra.Add(steps);
         island.Save(Path.Combine(gameDirectory, options.Island.IleFile));
         AppendBodies(Path.Combine(gameDirectory, options.Island.OblFile), report, options);
         if (options.Island.TwinIleFile is not null) session.Step(0.67, $"{options.Island.TwinIleFile}, the island in the other weather");
@@ -929,6 +932,7 @@ internal static class RaceTrackService
     {
         if (options.Island.TwinIleFile is not { } ile || options.Island.TwinOblFile is not { } obl) return null;
         var twin = IslandFile.Load(OriginalPath(gameDirectory, ile));
+        var stepSounds = GroundStepSounds.Learn(twin);
         twinOptions = own ? twinOptions.Copy() : options.Copy();
         twinOptions.DoorBoxes = options.DoorBoxes;      // (the same scenes, the same doors)
         twinOptions.LiftFrame = options.LiftFrame;      // (and the same lifts: the storm file's frame)
@@ -978,6 +982,7 @@ internal static class RaceTrackService
         if (RaceTrackCliffs.Close(twin, IslandFile.Load(OriginalPath(gameDirectory, ile))) is { Length: > 0 } twinCliffs) main.Notes.Add($"{ile}: {twinCliffs}");
         if (options.Island.RockFaces && RaceTrackCliffs.Faces(twin, IslandFile.Load(OriginalPath(gameDirectory, ile))) is { Length: > 0 } twinFaces) main.Notes.Add($"{ile}: {twinFaces}");
         if (options.Island.TownWalls && RaceTrackTownWalls.Build(twin, IslandFile.Load(OriginalPath(gameDirectory, ile)), OriginalPath(gameDirectory, obl), twinOptions, report) is { Length: > 0 } twinWalls) main.Notes.Add($"{ile}: {twinWalls}");
+        if (stepSounds.Retune(twin).Log(ile) is { Length: > 0 } twinSteps) main.Notes.Add(twinSteps);
         twin.Save(Path.Combine(gameDirectory, ile));
         AppendBodies(Path.Combine(gameDirectory, obl), report, twinOptions);
         if (own)

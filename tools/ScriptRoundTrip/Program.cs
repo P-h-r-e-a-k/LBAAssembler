@@ -353,6 +353,7 @@ internal static class Program
             "decorsnear" => PolarStudy.DecorsNear(args),
             "lavamap" => LavaMap.Run(args),
             "holes" => IslandHoles.Run(args),
+            "groundsounds" => GroundSounds.Run(args),
             "groundaudit" => GroundAudit.Run(args),
             "steeplooks" => SteepLooks.Run(args),
             "heights" => HeightGrid.Run(args),
