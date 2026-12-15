@@ -479,7 +479,13 @@ internal static partial class LifeText
             var bodyStart = term.Offset + term.Length;
 
             var chain = code.GetRange(i, j - i + 1);
-            var expr = BuildExpr(chain, 0, falseOff, bodyStart);
+            Expr expr;
+            try { expr = BuildExpr(chain, 0, falseOff, bodyStart); }
+            catch (Unstructured)
+            {
+                expr = BuildAny(chain, 0, chain.Count, bodyStart, falseOff, new())
+                    ?? throw new Unstructured("condition chain no && / || expression makes");
+            }
 
             var thenEnd = fi;
             var elseEnd = -1;
@@ -620,6 +626,40 @@ internal static partial class LifeText
             Expr clause = lit;
             for (var k = n + 1; k <= m - 1; k++) clause = new OrExpr(clause, MakeLeaf(chain[k]));
             return new AndExpr(clause, BuildExpr(chain, m, falseOff, bodyStart));
+        }
+
+        // Any chain the compiler's && / || lowering makes (GenFalse / GenTrue),
+        // such as (a && b && c) || d, which BuildExpr's two shapes don't cover:
+        // the chain's part [A, B) is an expression whose true and false exits
+        // are T and F; it is split where its left part goes on to the right
+        // part when false and to T when true (an ||) or goes on to the right
+        // part when true and to F when false (an &&). A single condition
+        // jumps to one exit and falls through to the other. Every expression
+        // found this way compiles back to the same bytes.
+        private static Expr? BuildAny(List<Instr> chain, int a, int b, int t, int f, Dictionary<(int, int, int, int), Expr?> memo)
+        {
+            if (memo.TryGetValue((a, b, t, f), out var known)) return known;
+            Expr? result = null;
+            if (b - a == 1)
+            {
+                var c = chain[a];
+                var next = c.Offset + c.Length;
+                var (onTrue, onFalse) = c.Op == OpOrIf ? (c.Target, next) : (next, c.Target);
+                if (onTrue == t && onFalse == f) result = MakeLeaf(c);
+            }
+            else
+                for (var k = a + 1; k < b && result is null; k++)
+                {
+                    var right = BuildAny(chain, k, b, t, f, memo);
+                    if (right is null) continue;
+                    var mid = chain[k].Offset;
+                    var left = BuildAny(chain, a, k, t, mid, memo);
+                    if (left is not null) { result = new OrExpr(left, right); break; }
+                    left = BuildAny(chain, a, k, mid, f, memo);
+                    if (left is not null) result = new AndExpr(left, right);
+                }
+            memo[(a, b, t, f)] = result;
+            return result;
         }
 
         private int EmitSwitch(int i, int to)

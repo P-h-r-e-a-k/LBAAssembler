@@ -35,6 +35,11 @@ internal static class SelfTest
             "OR_IF ZONE == 1 -> 12", "AND_IF COL == 0 -> 19", "IF ACTION == 1 -> 19", "RETURN", "END_COMPORTEMENT", "END");
 
         // ! flips the comparison (De Morgan for groups)
+        Expect("dnf", "void f() { if ((ZONE() == 1 && COL() == 0 && ACTION() == 1) || CHAPTER() == 3) { RETURN(); } }",
+            "AND_IF ZONE == 1 -> 18", "AND_IF COL == 0 -> 18", "OR_IF ACTION == 1 -> 24", "IF CHAPTER == 3 -> 25", "RETURN", "END_COMPORTEMENT", "END");
+        RoundTrip("dnf-decompiled", "void f() { if ((ZONE() == 1 && COL() == 0 && ACTION() == 1) || CHAPTER() == 3) { RETURN(); } }", "if ((");
+        RoundTrip("mixed-decompiled", "void f() { if ((ZONE() == 1 || COL() == 0) && (ACTION() == 1 || CHAPTER() == 3) || (ZONE() == 2 && COL() == 1)) { RETURN(); } }", "if (");
+
         Expect("negate", "void f() { if (!(ZONE() == 1 && COL() < 3)) { RETURN(); } }",
             "OR_IF ZONE != 1 -> 12", "IF COL >= 3 -> 13", "RETURN", "END_COMPORTEMENT", "END");
 
@@ -93,6 +98,21 @@ internal static class SelfTest
                 c.ResolveExternals(_ => 0);
                 var listing = Bytecode.DecodeLife(c.Bytes).Select(Describe).ToArray();
                 Check(name, listing.SequenceEqual(expected), $"\n      expected: {string.Join(" | ", expected)}\n      actual:   {string.Join(" | ", listing)}");
+            }
+            catch (Exception e) { Check(name, false, $"threw {e.GetType().Name}: {e.Message}"); }
+        }
+
+        // compiled, decompiled to one structured if (no raw jumps), and compiled back to the same bytes
+        void RoundTrip(string name, string src, string shows)
+        {
+            try
+            {
+                var c = LifeText.Compile(src, 0, syms);
+                c.ResolveExternals(_ => 0);
+                var text = LifeText.Decompile(c.Bytes, 0, syms);
+                var back = LifeText.Compile(text, 0, syms);
+                back.ResolveExternals(_ => 0);
+                Check(name, text.Contains(shows) && !text.Contains("_IF(") && back.Bytes.SequenceEqual(c.Bytes), $"\n{text}");
             }
             catch (Exception e) { Check(name, false, $"threw {e.GetType().Name}: {e.Message}"); }
         }
