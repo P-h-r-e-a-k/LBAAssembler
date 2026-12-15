@@ -515,7 +515,7 @@ internal static class RaceTrackService
             {
                 made.AddRange(LBAAssembler.Demo96.Demo96Rooms.Install(gameDirectory, demo, LBAAssembler.Demo96.Demo96Rooms.School));
                 // (and Citadel Island's sewers, the painter at his signs: the story's thief runs down into them)
-                made.AddRange(LBAAssembler.Demo96.Demo96Rooms.Install(gameDirectory, demo, LBAAssembler.Demo96.Demo96Rooms.Sewers, LBAAssembler.Demo96.Demo96Rooms.SewerTexts));
+                made.AddRange(LBAAssembler.Demo96.Demo96Rooms.Install(gameDirectory, demo, LBAAssembler.Demo96.Demo96Rooms.Sewers, LBAAssembler.Demo96.Demo96Rooms.SewerTextsWithSigns(gameDirectory, made)));
                 // (and the Tralu's caves' third hall, on the back way into the regulars' secret bar)
                 if (LBAAssembler.Demo96.Demo96Rooms.Carries(demo, LBAAssembler.Demo96.Demo96Rooms.TraluCave))
                     made.AddRange(LBAAssembler.Demo96.Demo96Rooms.Install(gameDirectory, demo, LBAAssembler.Demo96.Demo96Rooms.TraluCave));

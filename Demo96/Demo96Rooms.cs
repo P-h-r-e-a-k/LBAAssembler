@@ -95,6 +95,37 @@ internal static class Demo96Rooms
     // game's under the same numbers) and the broken device by the gate (383: the game's 110, "It's locked.").
     public static readonly Dictionary<int, int> SewerTexts = new() { [6] = 100, [102] = 101, [105] = 520, [106] = 107, [383] = 110 };
 
+    // The sewers' signs the game's Citadel texts haven't: the demo's 234, 235 and 238 (its 240 and 241, "Protection street" and
+    // "Green-Corulle street", are the game's under the same numbers, "Safeguard Street" and "Green Corulla Street"), which the game took out
+    // with its sewers -- their zones (scene 17's two, 18's three) named texts that aren't there, and Action at them said nothing (the
+    // user, 2026-12-15, a picture of Twinsen at "Proko-Little street" by the barrels: "Apparently the zone to trigger Twinsen to read the
+    // sign doesn't work, this is in the sewers, I think near to where Twinsen finds the theif"). New texts at Citadel's file's end, in the
+    // six languages, quoted as the game's street signs are (SewerTextsWithSigns). (235 stands by the passage under the rock between the
+    // sewers' two halls -- scene 17's zones 0 and 1 -- as it did in the demo.)
+    public const int CitadelTextFile = 3;
+    public static readonly (int Demo, string[] Words)[] SewerSigns =
+    {
+        (234, new[] { "\"Proko-Little Street\"", "\"Rue Proko-Petit\"", "\"Proko-Klein-Straße\"", "\"Calle Proko-Pequeño\"", "\"Via Proko-Piccolo\"",
+                      "\"Rua Proko-Pequeno\"" }),
+        (235, new[] { "\"If you can read this, you're lost! Go and get some fresh air: there's a way out under the stalagmites.\"",
+                      "\"Si vous pouvez lire ceci, c'est que vous êtes perdu ! Allez prendre l'air : il y a une sortie sous les stalagmites.\"",
+                      "\"Wenn du das lesen kannst, hast du dich verlaufen! Geh frische Luft schnappen: Unter den Stalagmiten gibt es einen Ausgang.\"",
+                      "\"¡Si puedes leer esto, estás perdido! Sal a tomar el aire: hay una salida bajo las estalagmitas.\"",
+                      "\"Se riesci a leggere questo, ti sei perso! Va' a prendere una boccata d'aria: c'è un'uscita sotto le stalagmiti.\"",
+                      "\"Se consegues ler isto, estás perdido! Vai apanhar ar fresco: há uma saída por baixo das estalagmites.\"" }),
+        (238, new[] { "\"Main Collector Square\"", "\"Place du Grand Collecteur\"", "\"Hauptsammler-Platz\"", "\"Plaza del Colector Principal\"",
+                      "\"Piazza del Collettore Principale\"", "\"Praça do Coletor Principal\"" }),
+    };
+
+    // SewerTexts with the signs' new texts (added to the game folder's TEXT.HQR here: once a build, before the sewers are put in)
+    public static Dictionary<int, int> SewerTextsWithSigns(string gameDirectory, List<string> log)
+    {
+        var first = Terrain.RaceTrackStory.GroupB.AddLines(gameDirectory, CitadelTextFile, SewerSigns.Select(s => s.Words).ToArray(), log, "the sewers' signs (the 1996 demo's 234, 235, 238):");
+        var texts = new Dictionary<int, int>(SewerTexts);
+        for (var i = 0; i < SewerSigns.Length; i++) texts[SewerSigns[i].Demo] = first + i;
+        return texts;
+    }
+
     // The demo's samples the rooms play, as the game's: 35, 41 and 54 byte for byte retail 617, 501 and 126; 122, which the demo plays
     // at the hall's flow points, as retail's hall does there (441). (118, the painter's splash into the sewer's water, is the demo's own:
     // no script of the game's plays that number.)

@@ -20,7 +20,9 @@ internal static class Demo96RoomsCommand
     public static int Run(string[] args)
     {
         foreach (var line in Demo96Rooms.Install(args[1], args[2], Demo96Rooms.School)) Console.WriteLine(line);
-        foreach (var line in Demo96Rooms.Install(args[1], args[2], Demo96Rooms.Sewers, Demo96Rooms.SewerTexts)) Console.WriteLine(line);
+        var log = new List<string>();
+        var texts = Demo96Rooms.SewerTextsWithSigns(args[1], log);
+        foreach (var line in log.Concat(Demo96Rooms.Install(args[1], args[2], Demo96Rooms.Sewers, texts))) Console.WriteLine(line);
         foreach (var line in Demo96Rooms.Install(args[1], args[2], Demo96Rooms.TraluCave)) Console.WriteLine(line);
         return 0;
     }
