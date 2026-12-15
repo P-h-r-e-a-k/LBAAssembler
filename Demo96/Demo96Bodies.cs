@@ -124,6 +124,7 @@ internal static class Demo96Bodies
         }
         catch (InvalidDataException error) { note = $"polygons from {polygon} on left out ({error.Message})"; }
         body.Textures = textures.ToArray();
+        body.LightScale = InRamp(body);
         var over = body.Faces.Count + body.Lines.Count + body.Spheres.Count - body.Limit;
         if (over > 0)
         {
@@ -148,6 +149,27 @@ internal static class Demo96Bodies
     // the demo's textured types with a face normal: the flat ones (retail 9, 13, 17, 21)
     private static readonly HashSet<int> FlatTextured = new() { 12, 16, 20, 24 };
 
+    // How much of the light each point takes (Body.LightScale): what keeps its lit polygons in their colours' ramps, the most a point
+    // takes being the share 1 of a normal 10240 long (9.4 of the ramp's 16 steps: a share of 1.6, 16384 long, is the whole ramp, fifteen).
+    // The demo's bodies start some lit polygons high in their ramps -- the Citadel sewers' painter (the user, 2026-12-15: "The painter in
+    // the citadel sewers isn't rendering correctly, the colour of his clothes change as he moves"): his coat 59, the reds' 11th step, his
+    // trousers 24, the 8th -- and the demo kept their light down with its normals' ranges (LBA1's: the coat's 1024, a quarter of the
+    // trousers' 256), which the retail format hasn't; the normals made here from the geometry gave them the full share, and the light
+    // ran past the ramp's end into the next one's -- white patches that came and went as he turned. Null: every point 1 (none high).
+    private const float StepsAtShare1 = 15 / 1.6f;
+    private static float[]? InRamp(Body body)
+    {
+        var share = Enumerable.Repeat(1f, body.Vertices.Count).ToArray();
+        foreach (var f in body.Faces)
+        {
+            if (f.Texture is not null || f.Lba2Type is not (1 or 4 or 5)) continue;
+            var most = Math.Clamp((15 - (f.Colour & 15)) / StepsAtShare1, 0f, 1f);
+            foreach (var i in f.Lba2Type == 1 ? new[] { f.FaceNormal } : f.Points)
+                if (i >= 0 && i < share.Length) share[i] = Math.Min(share[i], most);
+        }
+        return share.Any(x => x < 1) ? share : null;
+    }
+
     // A polygon of up to 16 points as triangles and quads (LBA2 draws no others): a fan from its first point (the polygons are flat and
     // convex). `uv`: the texture handle, then the corners' coordinates (null: untextured).
     private static void AddFan(Body body, int[] ids, int[]? uv, int colour, int type)
@@ -155,7 +177,10 @@ internal static class Demo96Bodies
         void Add(int[] corners)
         {
             FaceTexture? texture = uv is null ? null : new FaceTexture(uv[0], corners.SelectMany(c => new[] { uv[1 + 2 * c], uv[2 + 2 * c] }).ToArray());
-            body.Faces.Add(new Face(corners.Select(c => ids[c]).ToArray(), colour, Material: type is 0 or 2 or 3 ? 0 : -1, Texture: texture, Lba2Type: type));
+            // (a flat lit polygon takes the light of the normal its FaceNormal names -- a point's, AFF_OBJ.CPP ListLights[poly->Normale]: its
+            // own first corner's, not the body's first point's)
+            body.Faces.Add(new Face(corners.Select(c => ids[c]).ToArray(), colour, Material: type is 0 or 2 or 3 ? 0 : -1, FaceNormal: type == 1 ? ids[corners[0]] : -1,
+                Texture: texture, Lba2Type: type));
         }
         var n = ids.Length;
         if (n <= 4) { Add(Enumerable.Range(0, n).ToArray()); return; }

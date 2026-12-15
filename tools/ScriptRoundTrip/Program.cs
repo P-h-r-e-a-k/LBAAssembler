@@ -464,6 +464,7 @@ internal static class Program
             "lba2sprite" => Lba2SpriteCommand.Run(args),
             "bodypolys" => BodyPolysCommand.Run(args),
             "roomcells" => RoomCellsCommand.Run(args),
+            "facetally" => FaceTallyCommand.Run(args),
             "bodynormals" => BodyNormalsCommand.Run(args),
             "stella" => StellaCommand.Run(args),
             "gridgirl" => GridGirlCommand.Run(args),

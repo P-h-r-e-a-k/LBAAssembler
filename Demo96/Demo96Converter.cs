@@ -28,8 +28,9 @@ internal static class Demo96Converter
     // The file a converted folder carries (MarkerFile): what it is, the converter's version and the demo folder it was made from, then each
     // demo scene's retail counterpart ("scene <demo> <retail>", -1 for none): the editor names the demo's scenes by them.
     public const string MarkerFile = "LBA2-1996-DEMO.TXT";
-    public const int Version = 5;   // (3: the scripts translated into the retail bytecode, Demo96Scripts; 4: the animations' times in ms;
-                                    // 5: the block libraries' floor codes in the retail order, BlockCode)
+    public const int Version = 6;   // (3: the scripts translated into the retail bytecode, Demo96Scripts; 4: the animations' times in ms;
+                                    // 5: the block libraries' floor codes in the retail order, BlockCode; 6: the bodies' lit polygons kept
+                                    // in their ramps, Demo96Bodies.InRamp)
 
     // Whether `dir` is a converted folder of this version made from `demoDir`.
     public static bool IsConverted(string dir, string demoDir)
