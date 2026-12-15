@@ -116,12 +116,19 @@ internal static partial class ArcadeRoom
     public static Person[] Cast =
     {
         new(ArcadeLine.Attendant, 53, 0, 9030, 15900, 1024),
-        new(ArcadeLine.PinballTeen, 127, 0, 10150, 10150, 3072),
+        // (at the south pinball, the Dark Monk's: at the north ones the island's north row stood between him and the camera, his head over
+        // its cabinets' backs -- the user, 2026-12-15: "We need to make sure that all NPCs in the arcade scene are visible and not hidden
+        // behind machines"). Standing in his still idle, GenAnim 358 (ANIM.HQR 928): his first, 0 (925), steps sideways 171 units a loop
+        // (frames 7-9, the loop back to 1), so he slid north along the pinballs, a step a second, till the north wall
+        new(ArcadeLine.PinballTeen, 127, 0, 10150, 12250, 3072, Anim: 358),
         new(ArcadeLine.CraneKid, 144, 0, 14800, 9500, 2048),
         new(ArcadeLine.HockeyGrobo, 182, 0, 10650, 15450, 1024),
         new(ArcadeLine.HockeyQuetch, 143, 0, 13450, 15450, 3072),
-        new(ArcadeLine.Dancer, 50, 48, 18600, 15850, 2048),
-        new(ArcadeLine.UprightQuetch, 181, 0, 14080, 13000, 2048),
+        // (at the dance pad's front, its east corner: west of it, before the pad's middle, the swat game's tower hid him whole)
+        new(ArcadeLine.Dancer, 50, 48, 19200, 15800, 2048),
+        // (watching the middle row from between the mine game and the saucer game, a step back from their fronts -- by Magic Ball, at its east
+        // end, the twin racer stood in front of him)
+        new(ArcadeLine.UprightQuetch, 181, 0, 11680, 13250, 2048),
         new(ArcadeLine.RacerSphero, 132, 0, 16900, 14400, 3072),
         new(ArcadeLine.WackWannie, 223, 0, 16850, 18150, 1024),
     };
