@@ -728,6 +728,8 @@ internal static class RaceCarEngineFile
                 (island.StoryHeadToHead ? car.HeadToHead(member) : island.StoryLeftOut is { } outs ? car.Without(outs) : car)
                     .WriteEngineFile(file, member, story: true, prefix: $"track{n}_");
                 if (extra?.Invoke(member.Island) is { } lines) File.AppendAllLines(file, lines);
+                // (the Francos' loop at the giant taxi's mooring: its rail opened onto the taxi's deck -- RaceTrackStory.GiantTaxi)
+                if (island == RaceTrackIsland.Knartas) File.AppendAllLines(file, RaceTrackStory.FrancosTaxiDriveLines());
                 // (the scenes it is raced in: an island's own outside scenes, or the copies a track of its own races in -- with the scenes
                 // made bigger adds, when they follow on: Island CX Mk2's copy, 340, and its other cubes', 341-343, where the set had 340 alone
                 // and the race, starting in 343, found no track there, 2026-10-29)

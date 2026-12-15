@@ -94,7 +94,9 @@ internal static partial class RaceTrackStory
     //     Mosquibees' Queen asks for in chapter 10 -- he isn't there before chapter 10 (and Twinsen's arrival in the room, which waits on
     //     him, doesn't play).
     //   - The Francos' taxis (scene 109): 5 zlitos to Otringal or Celebration Island -- islands of chapters 5 and 6, from chapter 7's.
-    //     Gone in the story: the Francos are left by the Elevator Platform's way, the race's.
+    //     With Celebration Island in the story, to Celebration Island only, on foot, 5 zlitos with either driver (the game's first took
+    //     none), till the statue rises, and back from its dock (LavaLake's TaxiStand); his car waits on the Francos (CarWaitsFrancos), and
+    //     nobody in the village is talked to from the car. Without it, gone: the Francos are left by the Elevator Platform's way, the race's.
     //   - The Desert's ferry office (scene 40) and the harbour (scene 65): a ticket back to Citadel Island whenever Twinsen has none, as
     //     the town circuit's office sells one to the Desert from its win on (the user, 2026-11-17: "We need to allow Twinsen to buy ferry
     //     tickets both to and from Citadel Island after he's won the Citadel 2 race") -- the clerk there in every chapter (the game's
@@ -273,11 +275,82 @@ internal static partial class RaceTrackStory
         if ((story.Contains(RaceTrackIsland.Otringal) || story.Contains(RaceTrackIsland.CelebrationLava)) && store.SceneExists(CelebrationTaxiScene))
         {
             var lift = CelebrationLiftLine(gameDirectory, store);
+            // (from chapter 7, both ways with the car, the fare asked -- but the first crossing to the Francos, Lyra's)
+            var celebrationFare = lift >= 0 ? CelebrationTaxiLinesAt(gameDirectory, log) : -1;
+            var francosFare = lift >= 0 && store.SceneExists(FrancosStart) ? FrancosTaxiLinesAt(gameDirectory, log) : -1;
             Edit(CelebrationTaxiScene, "the giant taxi off Celebration Island's north shore, from chapter 6: coming in with the car on its deck, down onto its mooring, the car let go" +
-                (lift >= 0 ? $"; in chapter 7 the lava lake's winner's car driven aboard, the lift-off and the door into scene {FrancosStart} (switch {ShipSwitch})" : " (no lift-off on to the Francos: none in the folder)"), CelebrationGiantTaxi(lift));
+                (lift >= 0 ? $"; from chapter 7 the car driven aboard, the fare ({TaxiFare} zlitos; Lyra's the first time, variable {TaxiLyraPaid}), the lift-off and the door into scene {FrancosStart} (switch {ShipSwitch})" : " (no lift-off on to the Francos: none in the folder)"),
+                CelebrationGiantTaxi(lift, celebrationFare));
             if (lift >= 0 && store.SceneExists(FrancosStart))
-                Edit(FrancosStart, "the giant taxi beside the loop's bend south of the refinery, from chapter 7: coming in from Celebration Island with the car on its deck, down onto its mooring, the car let go", FrancosGiantTaxi());
+                Edit(FrancosStart, "the giant taxi beside the loop's bend south of the refinery, from chapter 7: coming in from Celebration Island with the car on its deck, down onto its mooring, the car let go" +
+                    (francosFare >= 0 ? $"; the car driven aboard, the fare ({TaxiFare} zlitos), the lift-off and on to Celebration Island (scene {CelebrationTaxiScene}) in the car" : ""), FrancosGiantTaxi(francosFare));
         }
+        // (the game's little cab between the Francos' village and Celebration Island's dock, on foot, 5 zlitos -- RaceTrackStory.GiantTaxi's
+        // header: Celebration Island's cab flown in as the game flies it, Twinsen out of it, and his car waiting on the Francos)
+        if (story.Contains(RaceTrackIsland.Knartas) && story.Contains(RaceTrackIsland.CelebrationLava) && store.SceneExists(CelebrationTaxiScene))
+            Edit(CelebrationTaxiScene, $"the game's little cab from the Francos flown in to the dock (variable 124 isn't needed for it), Twinsen let go at its end; and his car not made again at the start line while it waits on the Francos (variable {CarWaitsFrancos})", _ => scripts =>
+            {
+                var cab = ActorWith(scripts, "change_cube(109)");
+                // (the game's own arrival, its two drivers' cab bodies, flown or skipped with Esc (variable 249) -- before its test of
+                // variable 124, the game's cab service at Celebration Island begun, which the story never sets: the cab waited for it, and
+                // Twinsen, hidden for the flight, with it)
+                var life = AtStart(scripts.GetText(cab, ScriptKind.Life), "comportement_0", @"    if (0 == var_game(79) && 0 == var_game(122) && 0 == var_game(124))
+    {
+        if (1 == var_game(125) || 1 == var_game(126))
+        {
+            set_camera(133, 1);
+            beta(3072);
+            if (0 == var_game(249))
+            {
+                if (1 == var_game(125))
+                {
+                    body(140);
+                }
+                else
+                {
+                    body(145);
+                }
+                set_track(label_10);
+            }
+            else
+            {
+                pos_point(6);
+                set_camera(50, 0);
+                restore_hero();
+                cam_follow(0);
+                camera_center(0);
+                if (1 == var_game(125))
+                {
+                    body(143);
+                }
+                else
+                {
+                    body(144);
+                }
+                set_track(label_11);
+            }
+            set_comportement(comportement_4);
+            return;
+        }
+    }
+");
+                // (at its flight's end the game set its driver going, whose first move gave Twinsen back his controls -- the drivers are
+                // gone, their actors' numbers another's: Twinsen given them back here)
+                var landed = Regex.Match(life, @"void comportement_4\(\)[\s\S]*?(?=void comportement_5\(\))");
+                if (!landed.Success) throw new NotTheGames("no landing in the cab's script");
+                var given = Regex.Replace(landed.Value, @"set_comportement_obj\(\d+, comportement_0\);", "set_dir_obj(0, MOVE_MANUAL);\ncinema_mode(0);\nset_camera(133, 0);");
+                if (given == landed.Value) throw new NotTheGames("no driver set going at the cab's landing");
+                // (and the view put back behind him as he is given back: the game's dock shot, camera zone 133, that took over from the
+                // flight's low one over the sea (zone 50) as the camera came back to him, reaches the statue track's road and is gone --
+                // the flight's stayed, far out over the water, till he walked off its edge)
+                var behind = Regex.Replace(given, @"cam_follow\(0\);", "cam_follow(0);\ncamera_center(0);");
+                if (behind == given) throw new NotTheGames("no camera given back at the cab's landing");
+                given = behind;
+                scripts.SetText(cab, ScriptKind.Life, life[..landed.Index] + given + life[(landed.Index + landed.Length)..]);
+                var car = ActorWith(scripts, "init_buggy(1)");
+                scripts.SetText(car, ScriptKind.Life, Loose(scripts.GetText(car, ScriptKind.Life), $"else if (0 == var_game({RaceTrackScenes.GridCarVar}))\n{{\ninit_buggy(1);",
+                    $"else if (0 == var_game({RaceTrackScenes.GridCarVar}))\n{{\nif (1 == var_game({CarWaitsFrancos}) && {FinalChapter} > chapter())\n{{\ninit_buggy(0);\n}}\nelse\n{{\ninit_buggy(1);\n}}"));
+            });
         if (story.Contains(RaceTrackIsland.CxTowerMk2))
             foreach (var scene in RaceTrackIsland.CxTowerMk2.MoreScenes.Prepend(RaceTrackIsland.CxTowerMk2.FirstScene))
                 Edit(scene, $"Island CX Mk2: no door into scene {CxRetailWay} (on to the game's Island CX, scene 110), and the Action spot's ride to scene {CxRetailRide} (the Mosquibees' throne room and scene 110) shut", model =>
@@ -293,11 +366,39 @@ internal static partial class RaceTrackStory
                         scripts.SetText(0, ScriptKind.Life, ride.Replace(hero, $"if (1 == zone() && {CxChapter} > chapter())$1"));
                     };
                 });
+        // (the Francos' cab drivers: to Celebration Island only, on foot, 5 zlitos -- the user, 2026-12-14, "The small yellow taxi already
+        // spawns at the island of the franco's at its original location, this should be okay to ferry twinsen around"; Otringal, chapter
+        // 5's, isn't offered: the Francos are left by the Elevator Platform's way. None once the statue has risen (variable 79): the
+        // game's cab at Celebration Island's dock is gone then, and the final has its own way there)
         if (story.Contains(RaceTrackIsland.Knartas))
-            Edit(FrancosVillage, "the Francos' two taxis (to Otringal and Celebration Island) gone: the Francos are left by the Elevator Platform's way", _ => scripts =>
+            Edit(FrancosVillage, story.Contains(RaceTrackIsland.CelebrationLava)
+                ? $"the Francos' two cab drivers fly Twinsen to Celebration Island only (not Otringal), 5 zlitos each (the game's first took none), till the statue rises; his car waits on the Francos (variable {CarWaitsFrancos})"
+                : "the Francos' two taxis (to Otringal and Celebration Island) gone: the Francos are left by the Elevator Platform's way", _ => scripts =>
             {
                 foreach (var taxi in ActorsWith(scripts, "set_var_cube(2, 87)", 2))
-                    scripts.SetText(taxi, ScriptKind.Life, AtStart(scripts.GetText(taxi, ScriptKind.Life), "comportement_0", "    suicide();\n"));
+                {
+                    var life = scripts.GetText(taxi, ScriptKind.Life);
+                    if (!story.Contains(RaceTrackIsland.CelebrationLava))
+                    {
+                        scripts.SetText(taxi, ScriptKind.Life, AtStart(life, "comportement_0", "    suicide();\n"));
+                        continue;
+                    }
+                    life = AtStart(life, "comportement_0", $"    if (0 < var_game({StatueRisenVar}))\n    {{\n        suicide();\n    }}\n");
+                    life = Loose(life, "add_choice(1);", "");
+                    if (!life.Contains("give_gold_pieces(5);", StringComparison.Ordinal)) life = Loose(life, "if (1 == choice())", "give_gold_pieces(5);\nif (1 == choice())");
+                    life = Regex.Replace(life, @"set_var_game\((125|126), 1\);", $"set_var_game($1, 1);\nset_var_game({CarWaitsFrancos}, 1);");
+                    if (!life.Contains($"set_var_game({CarWaitsFrancos}, 1);", StringComparison.Ordinal)) throw new NotTheGames("no boarding in the cab driver's script");
+                    scripts.SetText(taxi, ScriptKind.Life, life);
+                }
+                // (back in the village, the car is on this island again for Celebration Island's sake; and nobody's talked to from the car:
+                // the drivers' question was asked and left out, Twinsen driving, and the answer the game went on with was the last one
+                // chosen -- once, a flight paid for)
+                if (story.Contains(RaceTrackIsland.CelebrationLava))
+                {
+                    var hero = AtStart(scripts.GetText(0, ScriptKind.Life), "comportement_0", $"    set_var_game({CarWaitsFrancos}, 0);\n");
+                    hero = Loose(hero, "swif (1 == action())\n{\nif (0 == var_cube(0))", $"swif (1 == action())\n{{\nif (0 == var_cube(0) && {Driving} != comportement_hero())");
+                    scripts.SetText(0, ScriptKind.Life, hero);
+                }
             });
         if (story.Contains(RaceTrackIsland.Desert))
         {
