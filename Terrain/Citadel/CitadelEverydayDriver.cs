@@ -144,6 +144,16 @@ internal static class CitadelEverydayDriver
             int? colour = f.Colour switch { Shirt => Shirt, Jeans => Jeans, Seam => Seam, Belt => Belt, Shoes => Shoes, _ => null };
             if (colour is { } c) faces.Add((f.Points, c));
         }
+        // (what of him is under the bonnet left out: the engine draws a body's polygons by their farthest point, the farthest first, and
+        // the bonnet's polygons reach back to the dash -- seen from in front they go down before any of his that lies all past it, out
+        // along the inside of the nose: his shoes, the jeans' hems, the shins' ends, drawn over the bonnet in their turn (the user,
+        // 2026-12-15: "Twinsen's feet are bleeding through the front of the car"). Inside the car's shell they are never to be seen;
+        // the shins' polygons that reach back past the dash to his knees are drawn before the bonnet, and it covers them. The dash: the
+        // car's points as high as his hands on the wheel or higher, the farthest forward of them)
+        var handY = hands.Average(h => h.Y);
+        var carBone = car.Bones[CarBone];
+        var dash = Enumerable.Range(carBone.Start, carBone.Count).Where(p => cw[p].Y >= handY).Select(p => cw[p].Z).DefaultIfEmpty(float.MaxValue).Max();
+        var underBonnet = faces.RemoveAll(f => f.Points.All(p => place[p].At.Z > dash));
         var used = faces.SelectMany(f => f.Points).ToHashSet();
 
         // ---- in: the points each on its bone (after the bone's own), the polygons on them
@@ -183,7 +193,8 @@ internal static class CitadelEverydayDriver
         car.Lit = true;
         // (more than the classic engine's 550 for the firing body: a body only this engine draws)
         if (car.Vertices.Count > 550 || car.Faces.Count + car.Lines.Count + car.Spheres.Count > 550) car.LimitOverride = Body.RacingLimit;
-        LastLog = $"{removed} of the tunic's and the medallion's polygons out, {faces.Count} of the everyday body's in ({used.Count} points)";
+        LastLog = $"{removed} of the tunic's and the medallion's polygons out, {faces.Count} of the everyday body's in ({used.Count} points), " +
+                  $"{underBonnet} under the bonnet left out (all past the dash, z {dash:0})";
         return car.Write();
     }
 
