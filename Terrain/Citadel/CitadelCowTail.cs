@@ -16,7 +16,8 @@ namespace LBAAssembler.Terrain.Citadel;
 internal static class CitadelCowTail
 {
     public const int CowBody = 177;
-    private const int TailFirst = 22, TailLast = 26, Sides = 7;
+    internal const int TailFirst = 22, TailLast = 26;
+    private const int Sides = 7;
     // (the tube's radius at the rump and at the tuft; the tuft's length and its widest)
     private const float RumpRadius = 24, TipRadius = 11, TuftLength = 110, TuftWidest = 30;
 

@@ -3745,6 +3745,26 @@ stop();
                 therePoint = model.TrackPoints.Count;
                 model.TrackPoints.Add(new SceneTrackPoint(t.X, t.Y, t.Z));
             }
+            // (Twinsen, unseen, a step behind the Wizard while the shot is on: the engine throws a living actor's bonus towards Twinsen
+            // (EXTRA.CPP GiveExtraBonus, GetAngle2D to NUM_PERSO), and he was wherever he came into the pasture -- Rosa's clover flew off
+            // away from the Wizard who had earned it. The user, 2026-12-15: "when the clover pops out, it should go towards the wizard, it
+            // currently goes away from him")
+            var heroBehind = model.TrackPoints.Count;
+            model.TrackPoints.Add(new SceneTrackPoint(here.X + behind.X, here.Y, here.Z + behind.Z));
+            var heroBehindThere = -1;
+            if (there is { } t2)
+            {
+                heroBehindThere = model.TrackPoints.Count;
+                model.TrackPoints.Add(new SceneTrackPoint(t2.X + behind.X, t2.Y, t2.Z + behind.Z));
+            }
+            var heroTo = heroBehindThere < 0 ? $"pos_point({heroBehind});" : $@"if ({asideWeather} == var_game({WeatherVar}))
+        {{
+            pos_point({heroBehindThere});
+        }}
+        else
+        {{
+            pos_point({heroBehind});
+        }}";
             wizard.X = here.X; wizard.Y = here.Y; wizard.Z = here.Z; wizard.Beta = rosa.Beta;
             wizard.Body = Citadel.CitadelLighthouse.CowPair;
             wizard.Anim = Citadel.CitadelLighthouse.PairStand;
@@ -3861,6 +3881,7 @@ stop();
     {{
         invisible(1);
         set_dir(NO_MOVE);
+        {heroTo}
         cinema_mode(1);
         {cameraOn}
         cam_follow({w});

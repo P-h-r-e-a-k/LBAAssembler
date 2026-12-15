@@ -126,6 +126,22 @@ internal static class CitadelLighthouse
         if (w.Points.Count != w.Normals.Count || r.Points.Count != r.Normals.Count) throw new InvalidDataException("a normal a point, in both bodies");
         static int U(byte[] b, int at) => BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(at));
         static void W(byte[] b, int at, int v) => BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(at), checked((ushort)v));
+        // (her tail left out: held still on her bone with the rest of her, it stood straight out behind her and through him -- the user,
+        // 2026-12-15, "During the wizard/cow scene the cows tail appears to go straight through the wizard, let's just remove the cows tail
+        // from the model". Its polygons -- the tube and tuft CitadelCowTail makes, on her tail's bones -- and any lines or spheres there.
+        // Her points stay, unused, so the rest keep their numbers. Rosa in her pasture keeps hers.)
+        var tailOf = r.Bones.Count > CitadelCowTail.TailLast;
+        bool Tail(int point) => tailOf && point < r.Points.Count && r.Points[point].Bone is >= CitadelCowTail.TailFirst and <= CitadelCowTail.TailLast;
+        r.Blocks = r.Blocks.Select(k => (k.Type, k.Records.Where(rec => !Enumerable.Range(0, (k.Type & 0x8000) != 0 ? 4 : 3).Any(c => Tail(U(rec, c * 2)))).ToList()))
+            .Where(k => k.Item2.Count > 0).ToList();
+        byte[] Keep(byte[] list, int count, out int kept, params int[] fields)
+        {
+            var rows = Enumerable.Range(0, count).Where(i => !fields.Any(f => Tail(U(list, i * 8 + f)))).ToList();
+            kept = rows.Count;
+            return rows.SelectMany(i => list.Skip(i * 8).Take(8)).ToArray();
+        }
+        r.Lines = Keep(r.Lines, r.LineCount, out r.LineCount, 4, 6);
+        r.Spheres = Keep(r.Spheres, r.SphereCount, out r.SphereCount, 4);
         int nW = w.Points.Count, fW = w.FaceNormalCount, nR = r.Points.Count, bone = w.Bones.Count;
         var origin = w.World()[0];
         var her = r.World();
