@@ -18341,7 +18341,10 @@ S32 RaceMod_MoveBeta(S32 beta) {
 // RaceTrackStory). 0 with no track, or none shut.
 #define RACE_GATE_VAR 209
 // Game variable RACE_ON_VAR: 1 from a qualifying lap's first crossing of the line, or the grid's forming, to the finish, else 0 -- the story's walkers (LBA1's hair
-// dryer salesman, RaceTrackStory.HairDryer) out of sight and walked through meanwhile, as race_hide= does the game's own
+// dryer salesman, RaceTrackStory.HairDryer) out of sight and walked through meanwhile, as race_hide= does the game's own. A qualifying lap only
+// while Twinsen is at the wheel, as race_hide='s CarRacing: one begun and left -- out of the car, on foot into the village -- kept the
+// salesman out of sight there, though he still talked (the user, 2026-12-15, "a report of the hairdryer salesman being invisible, but still
+// responding if Twinsen talks to him")
 #define RACE_ON_VAR 303
 // Twinsen in the air -- falling, or in a jump -- for the story's scripts (a found object or a line held till he's landed: the game holds
 // him where he is while it's shown, and a statuette taken in a jump over Celebration Island's lava dropped him into it, 2026-12-01)
@@ -28696,7 +28699,7 @@ void RaceMod_Frame(void) {
     NoteScene();
     ListVarGame[RACE_GATE_VAR] = (S16)(ClosedGate() ? 1 : 0);
     // (the qualifying lap once its line is crossed -- a track waits in its qualifying phase all the while it isn't raced, Twinsen on foot)
-    ListVarGame[RACE_ON_VAR] = (S16)((Qualifying() && s_laps >= 1) || MushroomsOut() ? 1 : 0);
+    ListVarGame[RACE_ON_VAR] = (S16)((Qualifying() && s_laps >= 1 && Comportement == C_BUGGY) || MushroomsOut() ? 1 : 0);
     for (int i = 0; i < s_nbHeld; i++)
         if (ListVarGame[s_held[i][0]] != s_held[i][1]) {
             ListVarGame[s_held[i][0]] = (S16)s_held[i][1];

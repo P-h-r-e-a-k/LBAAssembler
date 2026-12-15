@@ -82,7 +82,8 @@ internal static class RaceTrackService
     public static string[] AllFiles => Files.Concat(ExtraFiles).Concat(RaceTrackIsland.All.SelectMany(i => i.KeptFiles)).Distinct().ToArray();
     public const string InfoFile = "RACETRACK.JSON";
 
-    public sealed record BuildResult(bool Ok, string Summary, List<string> Log, RaceTrackReport? Report);
+    // (Check: the build's check of what it made, BuildCheck -- its problems, mended or not; null where the build stopped)
+    public sealed record BuildResult(bool Ok, string Summary, List<string> Log, RaceTrackReport? Report, BuildCheck.Result? Check = null);
     // Where a build has got to (Build's `progress`, for RaceTrackWindow's bar): the part of the whole build done (0..1) and what it is doing.
     public readonly record struct BuildProgress(double Done, string Doing);
 
@@ -741,10 +742,23 @@ internal static class RaceTrackService
             // (the race items' sounds, every track's: RACESOUNDS\, which the engine plays as an item comes into the item box and as one is
             // used -- RaceSounds)
             log.AddRange(RaceSounds.Install(gameDirectory));
+            // (and the build's check, after everything is made: what the build made from the player's own files looked over as the engine
+            // will use it, and mended where that is safe -- BuildCheck. It never stops the build: a check that can't finish says so)
+            BuildCheck.Result check;
+            // (LBA_BUILDCHECK_MEND=0: said only, nothing mended -- for a look at what a build made as it made it)
+            try { check = BuildCheck.Run(gameDirectory, islands, session.StoryIslands, Environment.GetEnvironmentVariable("LBA_BUILDCHECK_MEND") != "0"); }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                check = new BuildCheck.Result();
+                check.Log.Add($"the build's check: stopped ({error.GetType().Name}: {error.Message})");
+                DebugLog.Log($"BuildCheck.Run: {error}");
+            }
+            if (tracks.Count > 1) log.Add("==== The build's check ====");
+            log.AddRange(check.Log);
             progress?.Report(new(1, "Done"));
             var count = tracks.Sum(t => t.Options.Island.Tracks);
             var built1 = count == 1 ? "The race track is built." : $"{count} race tracks are built ({string.Join(", ", tracks.Select(t => t.Options.Island.Built))}); Play races the one of the island the editor has open.";
-            return new(true, $"{built1} {string.Join(" ", starts)}".Trim(), log, first);
+            return new(true, $"{built1} {string.Join(" ", starts)}".Trim(), log, first, check);
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or LBAAssembler.LbaScript.ScriptCompileException)
         {

@@ -2574,6 +2574,19 @@ U8 ChoiceHeroBody(U8 genbody) {
 }
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+// An actor whose entity has neither the body asked for nor a normal one (0) is drawn as nothing while its scripts run on: said in the
+// log, once a scene for each actor and body -- the user, 2026-12-15, "a report of the hairdryer salesman being invisible, but still
+// responding if Twinsen talks to him ... unfortunately I don't have log files"
+static void NoBodySaid(U8 numobj, U8 gen) {
+    static S32 saidCube[MAX_OBJETS];        // the scene it was said in, + 1
+    static U8 saidGen[MAX_OBJETS];
+    if (numobj >= MAX_OBJETS || (saidCube[numobj] == NumCube + 1 && saidGen[numobj] == gen)) return;
+    saidCube[numobj] = NumCube + 1;
+    saidGen[numobj] = gen;
+    Log_Warn("[body] scene %d, actor %d (entity %d): its entity has no body %d, nor a normal body (0) -- drawn as nothing, its scripts "
+             "running on (the game's files: install it again)", (int)NumCube, (int)numobj, (int)ListObjet[numobj].IndexFile3D, (int)gen);
+}
+
 void InitBody(U8 gennewbody,
               U8 numobj) {
     S32 newbody;
@@ -2593,6 +2606,7 @@ void InitBody(U8 gennewbody,
         if (newbody == -1) {
             // protect au cas où ...
             newbody = SearchBody(GEN_BODY_NORMAL, numobj);
+            if (newbody == -1) NoBodySaid(numobj, gennewbody);
         }
     } else {
         newbody = -1;

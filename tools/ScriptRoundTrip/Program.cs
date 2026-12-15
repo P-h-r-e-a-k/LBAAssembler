@@ -466,6 +466,7 @@ internal static class Program
             "bodypolys" => BodyPolysCommand.Run(args),
             "roomcells" => RoomCellsCommand.Run(args),
             "facetally" => FaceTallyCommand.Run(args),
+            "buildcheck" => BuildCheckCommand.Run(args),
             "bodynormals" => BodyNormalsCommand.Run(args),
             "stella" => StellaCommand.Run(args),
             "gridgirl" => GridGirlCommand.Run(args),

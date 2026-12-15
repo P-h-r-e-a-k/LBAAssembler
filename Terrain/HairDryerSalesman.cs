@@ -86,25 +86,50 @@ internal static partial class HairDryerSalesman
         return Anims.Select(a => (a.Generic, ToLba2Anim(archive.Read(a.Lba1Anim)))).ToList();
     }
 
-    // Into the game folder: his body, his animations and his entity -- its number (-1: no LBA1 here) and a line for the build's log
-    public static (int Entity, string Log) Install(string gameDirectory)
+    // Whether LBA1's files he is made from are at hand (RaceTrackService.Lba1Folder)
+    public static bool Lba1Here()
     {
         var lba1 = RaceTrackService.Lba1Folder();
-        if (string.IsNullOrEmpty(lba1) || !File.Exists(Path.Combine(lba1, "BODY.HQR")) || !File.Exists(Path.Combine(lba1, "ANIM.HQR")))
+        return !string.IsNullOrEmpty(lba1) && File.Exists(Path.Combine(lba1, "BODY.HQR")) && File.Exists(Path.Combine(lba1, "ANIM.HQR"));
+    }
+
+    // His entity in the game folder, as a build makes it (the one whose normal body is his body's bytes), or -1: none, or no LBA1 here
+    public static int Existing(string gameDirectory)
+    {
+        if (!Lba1Here()) return -1;
+        return Find(gameDirectory, Body(RaceTrackService.Lba1Folder(), gameDirectory).Write())?.Entity ?? -1;
+    }
+
+    private static (int Entity, int Body)? Find(string gameDirectory, byte[] bodyBytes)
+    {
+        var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+        var bodies = HqrArchive.Open(bodyPath);
+        var bodyCount = HqrArchive.CountEntries(bodyPath);
+        foreach (var e in Lba2EntityTable.Parse(HqrArchive.Open(Path.Combine(gameDirectory, "RESS.HQR")).Read(44)).Entities)
+            if (e.Bodies.FirstOrDefault(b => b.Generic == 0) is { } first && first.Body < bodyCount && bodies.IsValid(first.Body) && bodies.Read(first.Body).AsSpan().SequenceEqual(bodyBytes)
+                && Anims.All(a => e.Anims.Any(x => x.Generic == a.Generic)))
+                return (e.Id, first.Body);
+        return null;
+    }
+
+    // Into the game folder: his body, his animations and his entity -- its number (-1: no LBA1 here) and a line for the build's log. Once a
+    // folder: one made already (his body's bytes, his animations) is his.
+    public static (int Entity, string Log) Install(string gameDirectory)
+    {
+        if (!Lba1Here())
             return (-1, "the hair dryer salesman: no LBA1 folder (LBA1_DIR, or the editor's) -- the cycle shop's owner sells the dryers instead");
+        var lba1 = RaceTrackService.Lba1Folder();
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var animPath = Path.Combine(gameDirectory, "ANIM.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var bodyBytes = Body(lba1, gameDirectory).Write();
+        if (Find(gameDirectory, bodyBytes) is { } made)
+        {
+            NameBody(gameDirectory, made.Body);
+            return (made.Entity, $"the hair dryer salesman: entity {made.Entity} (this build's already)");
+        }
         var table = HqrArchive.Open(ressPath).Read(44);
-        var bodies = HqrArchive.Open(bodyPath);
         var bodyCount = HqrArchive.CountEntries(bodyPath);
-        foreach (var e in Lba2EntityTable.Parse(table).Entities)
-            if (e.Bodies.FirstOrDefault(b => b.Generic == 0) is { } first && first.Body < bodyCount && bodies.Read(first.Body).AsSpan().SequenceEqual(bodyBytes))
-            {
-                NameBody(gameDirectory, first.Body);
-                return (e.Id, $"the hair dryer salesman: entity {e.Id} (this build's already)");
-            }
         (table, var entity) = WithEntityEmpty(table);
         File.WriteAllBytes(bodyPath, HqrWriter.AppendEntry(File.ReadAllBytes(bodyPath), HqrWriter.StoredEntry(bodyBytes)));
         table = RaceTrackBaldinoCar.WithBody(table, entity, 0, bodyCount);

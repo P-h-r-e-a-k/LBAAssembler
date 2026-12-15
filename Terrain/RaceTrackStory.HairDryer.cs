@@ -187,15 +187,36 @@ internal static partial class RaceTrackStory
     // The race file's line for the board's slot (story builds: RaceCarEngineFile)
     internal static string DryerSlotLine() => $"inv_kinds={BoardSlot} {BoardSlot} {DryerModel}\n";
 
-    // (the entity a build gave the salesman, -1 with no LBA1 -- then the cycle shop's owner sells the dryers, his body)
-    private static int salesmanEntity = -2;
+    // (the entity the build gives the salesman, -1 with no LBA1 -- then the cycle shop's owner sells the dryers, his body. Asked of the folder
+    // each time: Install finds the one made already. A number kept from an earlier build in the same run -- the setup window's Install
+    // pressed again after a failed install, or after a failed update -- named an entity this build never made: the salesman stood in the
+    // villages as whatever the build put there instead, or as nothing, and still talked -- the user, 2026-12-15, "a report of the hairdryer
+    // salesman being invisible, but still responding if Twinsen talks to him")
+    // (LBA1's files that don't make him -- his body or his animations unreadable: the cycle shop's owner sells the dryers, as without LBA1,
+    // rather than the whole build stopping; the build's check says so, BuildCheck)
     private static int SalesmanEntity(string gameDirectory, List<string> log)
     {
-        if (salesmanEntity != -2) return salesmanEntity;
-        var (entity, line) = HairDryerSalesman.Install(gameDirectory);
-        log.Add(line);
-        return salesmanEntity = entity;
+        try
+        {
+            var (entity, line) = HairDryerSalesman.Install(gameDirectory);
+            log.Add(line);
+            return entity;
+        }
+        catch (Exception e) when (e is System.IO.InvalidDataException or ArgumentException or InvalidOperationException or IndexOutOfRangeException)
+        {
+            log.Add($"the hair dryer salesman: not made from LBA1's files ({e.Message}) -- the cycle shop's owner sells the dryers instead");
+            return -1;
+        }
     }
+
+    // Where a build with the story of `Island` puts the salesman's actor in each village -- at his first door -- and his words' colour: the
+    // build's check knows him by them (BuildCheck)
+    internal static IEnumerable<(int Scene, RaceTrackIsland Island, int X, int Y, int Z)> SalesmanActors() => new[]
+    {
+        (CitadelVillage, RaceTrackIsland.Citadel, CitadelDoors[0].X, CitadelDoors[0].Y, CitadelDoors[0].Z),
+        (DesertVillage, RaceTrackIsland.Desert, DesertDoors[0].X, DesertDoors[0].Y, DesertDoors[0].Z),
+    };
+    internal const int SalesmanWordsColour = SalesmanColour;
 
     // Baldino's words for the rheostat: (`handover`) the dryer brought, the board given; (`ask`) his request; (`remind`) asked already --
     // the Kashes lent if Twinsen hasn't 30, once
@@ -249,7 +270,8 @@ stop();
     }
 
     // His life: there while `when` holds as the scene starts; out of sight and walked through during a race, back on his round after;
-    // Action by him, `talk`
+    // Action by him, `talk` -- only while he is to be seen (out of sight, he talked: the user, 2026-12-15, "a report of the hairdryer
+    // salesman being invisible, but still responding if Twinsen talks to him")
     private static string SalesmanLife(string when, string talk) => $@"void comportement_0()
 {{
     if ({when})
@@ -281,7 +303,7 @@ void comportement_1()
     }}
     swif (1 == action())
     {{
-        if ({SalesmanReach} > distance(0) && {Driving} != comportement_hero())
+        if ({SalesmanReach} > distance(0) && {Driving} != comportement_hero() && 0 == var_game({RaceOnVar}))
         {{
 {talk}
         }}

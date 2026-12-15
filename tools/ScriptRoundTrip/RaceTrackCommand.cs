@@ -167,6 +167,15 @@ internal static class RaceTrackCommand
         var watch = System.Diagnostics.Stopwatch.StartNew();
         // (RT_PROGRESS=1: the build's steps as the race track window's bar hears them, each with the time it was reached)
         var result = RaceTrackService.Build(game, tracks, Environment.GetEnvironmentVariable("RT_PROGRESS") == "1" ? new ConsoleProgress(watch) : null);
+        // (RT_TIMES=<n>: the build again, n times in all, in this one run, as the setup does when its Install is pressed again after a failed
+        // install or update: each from the folder's originals, with options made afresh -- what a build kept from the one before shows)
+        if (int.TryParse(Environment.GetEnvironmentVariable("RT_TIMES"), out var times))
+            for (var again = 1; again < times && result.Ok; again++)
+            {
+                Console.WriteLine($"build {again}: {result.Summary} ({watch.Elapsed.TotalSeconds:0.0} s) -- and again");
+                if (Environment.GetEnvironmentVariable("RT_LOG") == "1") foreach (var l in result.Log.Where(l => l.Contains("hair dryer salesman") || l.StartsWith(BuildCheck.Tag) || l.StartsWith("the build's check"))) Console.WriteLine("  (build " + again + ") " + l);
+                result = RaceTrackService.Build(game, tracks.Select(t => new RaceTrackService.TrackBuild(t.Plan, RaceTrackOptions.For(t.Options.Island))).ToList());
+            }
         Console.WriteLine($"{result.Summary} ({watch.Elapsed.TotalSeconds:0.0} s)");
         if (Environment.GetEnvironmentVariable("RT_LOG") == "1") foreach (var l in result.Log) Console.WriteLine("  " + l);
         foreach (var t in RaceTrackService.Tracks(RaceTrackService.ReadInfo(game)))
