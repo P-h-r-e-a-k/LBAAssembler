@@ -107,9 +107,11 @@
  *                                to him, pulls up beside him with a screech of its tyres, its driver says <text>, and it stays there, the
  *                                scene's actor of <entity> -- the one who talks for it -- with it; once Twinsen drives with game variable
  *                                <var> set (his driving gloves) it rolls on to its park (ParadeStep's s_pull: Raph and Twinsen on the
- *                                storm track's start line). (2026-11-05) Without <var> set it waits a moment after its line, to be talked
- *                                to, and drives on lapping (the variable put back below the value); and lapping when Twinsen drives with
- *                                <var> set, it laps on to its park and stands there
+ *                                storm track's start line). (2026-11-05) Without <var> set it waits after its line, to be talked to,
+ *                                till he walks off (2026-12-15: RACE_NEAR_GONE), and drives on lapping (the variable put back below the
+ *                                value); and lapping when Twinsen drives with <var> set, it laps on to its park and stands there.
+ *                                (2026-12-15) And lapping, with Twinsen on foot near it or on the road ahead, it stops for him quietly,
+ *                                the variable set -- its driver to be talked to -- till he walks off or drives (ParadeStep's s_pullNear)
  *     parade_walker=<text> <entity>...
  *                                (2026-11-06) lapping, the car pulls up for one of those entities walking on the road ahead of it (the
  *                                lanes= room, else near its line), tyres screeching, its driver yells <text> at him -- a text box for
@@ -836,8 +838,15 @@ static S32 s_pullAt = 0, s_pullX = 0, s_pullY = 0, s_pullZ = 0, s_pullBeta = 0;
 #define RACE_PULL_TALK (7.5 * 512.0)       // its driver speaks to him stopped this near him
 #define RACE_PULL_WAIT_MS 700              // after its driver's line, this long before it rolls on
 #define RACE_PULL_ROLL_MS 2600             // the roll to its park
-#define RACE_PULL_RESUME_MS 3500           // after its driver's line, this long stopped (to be talked to) before it drives on lapping
-#define RACE_PULL_AWAY (5 * 512.0)         // ... back onto its own line over this much of it
+#define RACE_PULL_AWAY (5 * 512.0)         // pulling away after a stop: back onto its own line over this much of it
+// (lapping, Twinsen on foot near the car -- beside it, behind it, on the road ahead -- it stops for him, quietly, its driver there to be
+// talked to, and stays stopped till he walks off or drives: s_pullNear, step 3's. The user, 2026-12-15: "We need to make it easier for
+// Twinsen to speak to Raph when he's driving, if Twinsen gets close to Raph on foot let's have Raph stop until Twinsen walks away")
+static int s_pullNear = 0;
+#define RACE_NEAR_STOP (4 * 512.0)         // Twinsen on foot this near the lapping car, at its height: it stops
+#define RACE_NEAR_GONE (7.5 * 512.0)       // stopped for him (or after its line, without his gloves), it drives on once he is this far off
+#define RACE_NEAR_DECEL 9000.0             // its braking to stop for him beside it, units a second each second
+#define RACE_NEAR_SKID 1500.0              // braking from faster than this, its tyres squeal
 #define RACE_PULL_SKID_USER 0xFD           // the squeal's PlaySample user handle: RACE_SOUND_USER + this
 // parade_walker=<text> <entity>... (2026-11-06): lapping, the car pulls up for one of those walking across its line ahead of it -- the
 // townsman who crosses Citadel's storm track by its start line -- tyres screeching, its driver yells <text> at him and it drives on (the
@@ -9937,6 +9946,41 @@ static void ParadeScreech(void);
 // Every frame (parade=): the driver lapping on his own -- along his line at his skill, from a standstill as the opponents pull away -- in
 // this scene's copy of his car while the variable is below the value, then parked (parade_park=) or out of sight.
 static double Pull(double speed);
+// Twinsen along the parade car's line: the nearest of its points to him, how far along the line that is ahead of the car, and how far
+// he is to the right of the line's way there; and whether he is on the road -- by lanes= where there are lanes, else this near its line
+// across -- at its height (not under a raised road, nor the car over him in a jump)
+static void HeroAlongLine(const T_RACE_OPPONENT *o, int *best, double *ahead, double *across, int *onRoad) {
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double hx = hero->Obj.X + CurrentCubeX * 32768.0, hz = hero->Obj.Z + CurrentCubeY * 32768.0;
+    double bd = 1e30;
+    *best = 0;
+    for (int i = 0; i < o->Count; i++) {
+        const double d = (o->X[i] - hx) * (o->X[i] - hx) + (o->Z[i] - hz) * (o->Z[i] - hz);
+        if (d < bd) { bd = d; *best = i; }
+    }
+    *ahead = o->Cum[*best] - s_paradeS;
+    if (*ahead < 0) *ahead += o->Length;
+    double px, pz, py, pv, fx, fz;
+    PathAt(o, o->Cum[*best], &px, &pz, &py, &pv, &fx, &fz);
+    const double fl = sqrt(fx * fx + fz * fz) > 0 ? sqrt(fx * fx + fz * fz) : 1;
+    *across = ((hx - px) * fz - (hz - pz) * fx) / fl;
+    const int road = LanesOnRoad(hx, hz);
+    *onRoad = (road < 0 ? bd < RACE_PULL_NEAR * RACE_PULL_NEAR : road) && fabs(py - hero->Obj.Y) < RACE_PULL_LEVEL;
+}
+
+// The car stopped for Twinsen drives on, lapping: back onto its line, its variable below its value again, and the one who talks for it
+// back where it parks (an actor unseen in it, but in Twinsen's way on the road once the car has gone)
+static void ParadeDriveOn(S32 car, const char *why) {
+    ListVarGame[s_paradeVar] = (S16)(s_paradeValue - 1);
+    s_pull = 6;
+    s_pullAway = s_paradeS;
+    s_pullNear = 0;
+    if (s_paradeTalker >= 0 && s_paradeParkScene == (S32)NumCube)
+        for (int i = 1; i < NbObjets; i++)
+            if (ListObjet[i].IndexFile3D == s_paradeTalker && i != car) { ListObjet[i].Obj.X = s_paradeParkX; ListObjet[i].Obj.Y = s_paradeParkY; ListObjet[i].Obj.Z = s_paradeParkZ; }
+    Log_Info("[racemod] parade: %s -- the car drives on, lapping", why);
+}
+
 static void ParadeStep(S32 now, S32 dt) {
     if (s_paradeYelling) return;
     s_paradeActorNow = -1;
@@ -9956,6 +10000,11 @@ static void ParadeStep(S32 now, S32 dt) {
     for (int i = 0; i < s_nbParade; i++) if (s_paradeScene[i] == (S32)NumCube && s_paradeActor[i] > 0 && s_paradeActor[i] < NbObjets) here = 1;
     here = here && s_paradeParkScene == (S32)NumCube && CubeMode == CUBE_EXTERIEUR && NewCube == -1;
     const int gloves = s_paradeGoVar >= 0 && s_paradeGoVar < MAX_VARS_GAME && ListVarGame[s_paradeGoVar] > 0;
+    // (stopped for Twinsen near it, and he gone from its scene: lapping again, nobody there to wait for)
+    if (s_pullNear && !here) {
+        if (s_pull == 2 || s_pull == 3) { ListVarGame[s_paradeVar] = (S16)(s_paradeValue - 1); s_pull = 0; wanted = 1; }
+        s_pullNear = 0;
+    }
     // (parade_stop=, lapping -- or on to Twinsen, or pulling away from him -- and Twinsen drives with its variable set, his driving gloves:
     // the track is his to beat its driver's time on, and it laps on to its park and stands there, the variable set as if he had come to
     // talk -- his script, waiting for the time beaten, is at that step (RaceTrackStory, Raph's comportement_2). Lapping on through his
@@ -9978,12 +10027,12 @@ static void ParadeStep(S32 now, S32 dt) {
     int beaten = s_nbBeatSet > 0;
     for (int i = 0; i + 1 < s_nbBeatSet; i += 2)
         if (s_beatSet[i] >= 0 && s_beatSet[i] < MAX_VARS_GAME && ListVarGame[s_beatSet[i]] < s_beatSet[i + 1]) beaten = 0;
-    if (again && s_walker < 0 && s_pull != 0) { s_pull = 0; s_pullSay = 0; Log_Info("[racemod] parade: lapping again (parade_again=)"); }
+    if (again && s_walker < 0 && s_pull != 0) { s_pull = 0; s_pullSay = 0; s_pullNear = 0; Log_Info("[racemod] parade: lapping again (parade_again=)"); }
     if (beaten && !wanted && s_pull != 5) {
         if (s_pull != 0) Log_Info("[racemod] parade: its driver's time beaten -- the car is parked");
-        s_pull = 5; s_pullSay = 0; s_walker = -1;
+        s_pull = 5; s_pullSay = 0; s_walker = -1; s_pullNear = 0;
     }
-    if (wanted) { if (s_pull != 6 && s_walker < 0) s_pull = 0; }
+    if (wanted) { if (s_pull != 6 && s_walker < 0) { s_pull = 0; s_pullNear = 0; } }
     else if (s_paradeStopText >= 0 && s_pull == 0) {
         s_pull = here && Comportement != C_BUGGY ? 1 : 5;
         s_pullQuiet = 0;
@@ -10053,6 +10102,43 @@ static void ParadeStep(S32 now, S32 dt) {
                 Log_Info("[racemod] parade: the car brakes %.1f cells before Twinsen, at %.0f units a second", ahead / 512, s_paradeSpeed);
             }
         }
+        // (lapping, Twinsen on foot near the car: on the road ahead within its braking it stops beside him, as at his start line; anywhere
+        // else near it, as soon as it can -- at once with him by its nose. Quietly, no line said; and its variable set as when he comes to
+        // the start line, so that its driver is there to be talked to: Raph's comportement_2, he at the car while it stands, step 3)
+        const T_OBJET *heroNear = &ListObjet[NUM_PERSO];
+        if (s_pull == 0 && wanted && !again && here && s_paradeStopText >= 0 && s_paradeTalker >= 0 && Comportement != C_BUGGY
+            && !(heroNear->Flags & INVISIBLE) && heroNear->LifePoint > 0) {
+            int best;
+            double ahead, across;
+            int onRoad;
+            HeroAlongLine(o, &best, &ahead, &across, &onRoad);
+            const double hx = heroNear->Obj.X + CurrentCubeX * 32768.0, hz = heroNear->Obj.Z + CurrentCubeY * 32768.0;
+            const int close = (hx - x) * (hx - x) + (hz - z) * (hz - z) < RACE_NEAR_STOP * RACE_NEAR_STOP && fabs(y - heroNear->Obj.Y) < RACE_PULL_LEVEL;
+            const int inWay = onRoad && ahead > 256 && ahead < RACE_PULL_BRAKE;
+            if (inWay || close) {
+                double stop;
+                if (inWay) {
+                    stop = ahead;
+                    s_pullS = o->Cum[best];
+                    s_pullLat = fabs(across) >= RACE_PULL_SIDE ? 0 : across + (across >= 0 ? -RACE_PULL_SIDE : RACE_PULL_SIDE);
+                } else {
+                    stop = onRoad && ahead <= 256 ? 16 : s_paradeSpeed * s_paradeSpeed / (2 * RACE_NEAR_DECEL);
+                    if (stop < 16) stop = 16;
+                    s_pullS = s_paradeS + stop;
+                    while (s_pullS >= o->Length) s_pullS -= o->Length;
+                    s_pullLat = 0;
+                }
+                s_pullFrom = stop;
+                s_pullAcc = s_paradeSpeed * s_paradeSpeed / (2 * stop);
+                ListVarGame[s_paradeVar] = (S16)s_paradeValue;
+                s_pull = 2;
+                s_pullQuiet = 0;
+                s_pullNear = 1;
+                if (s_paradeSpeed > RACE_NEAR_SKID) ParadeScreech();
+                Log_Info("[racemod] parade: Twinsen on foot %s -- the car stops for him in %.1f cells, from %.0f units a second",
+                         inWay ? "on the road ahead" : "near it", stop / 512, s_paradeSpeed);
+            }
+        }
         // (parade_walker=: lapping in a scene with a copy of the car, one of those walking across its line ahead -- on it, at its height,
         // within its braking -- and it brakes to stop beside him, as for Twinsen, to yell at him)
         if (s_pull == 0 && wanted && s_walkerText >= 0 && now >= s_walkerRest && s_paradeSpeed > 0 && CubeMode == CUBE_EXTERIEUR && NewCube == -1) {
@@ -10106,8 +10192,8 @@ static void ParadeStep(S32 now, S32 dt) {
             if (ahead > o->Length / 2) ahead = 0;
             s_paradeSpeed -= s_pullAcc * dt / 1000.0;
             if (ahead <= 16 || s_paradeSpeed <= 0) {
-                s_paradeSpeed = 0; s_paradeS = s_pullS; s_pull = 3; s_pullSay = !s_pullQuiet; s_pullAt = now;
-                Log_Info("[racemod] parade: the car pulls up %s", s_pullQuiet ? "by its park" : s_walker >= 0 ? "beside the walker" : "beside Twinsen");
+                s_paradeSpeed = 0; s_paradeS = s_pullS; s_pull = 3; s_pullSay = !s_pullQuiet && !s_pullNear; s_pullAt = now;
+                Log_Info("[racemod] parade: the car pulls up %s", s_pullQuiet ? "by its park" : s_walker >= 0 ? "beside the walker" : s_pullNear ? "for Twinsen, quietly" : "beside Twinsen");
             }
             target = s_paradeSpeed;
         }
@@ -10158,7 +10244,15 @@ static void ParadeStep(S32 now, S32 dt) {
             // variable given, a moment after its driver's line; stopped quietly by its park, on into it at once)
             const int goVar = s_paradeGoVar >= 0 && s_paradeGoVar < MAX_VARS_GAME;
             const int go = goVar ? Comportement == C_BUGGY && gloves : now - s_pullAt >= RACE_PULL_WAIT_MS;
-            if (s_walker >= 0) {
+            // (Twinsen walked off from it, or driving: what a stop for him waits for)
+            const T_OBJET *heroBy = &ListObjet[NUM_PERSO];
+            const double byX = (double)heroBy->Obj.X - cx, byZ = (double)heroBy->Obj.Z - cz;
+            const int left = Comportement == C_BUGGY || byX * byX + byZ * byZ > RACE_NEAR_GONE * RACE_NEAR_GONE;
+            if (s_pullNear) {
+                // (stopped for him near it: till he walks off or drives -- with his gloves on, driving, it laps on to its park from its
+                // line, the start line's way: ParadeStep's top. Not rolled there straight from wherever it stopped)
+                if (left) ParadeDriveOn(index, Comportement == C_BUGGY ? "Twinsen drives" : "Twinsen walked off");
+            } else if (s_walker >= 0) {
                 // (stopped for a walker: a moment after the yell it drives on, back onto its line, lapping -- the variable left as it is --
                 // and the one who talks for it back where it parks, as when it drives on from Twinsen)
                 if (!s_pullSay && now - s_pullAt >= RACE_WALKER_WAIT_MS) {
@@ -10173,20 +10267,14 @@ static void ParadeStep(S32 now, S32 dt) {
                 }
             }
             else if (!s_pullSay && (go || s_pullQuiet)) { s_pull = 4; s_pullAt = now; Log_Info("[racemod] parade: the car rolls on to its park"); }
-            else if (!s_pullSay && goVar && !gloves && now - s_pullAt >= RACE_PULL_RESUME_MS) {
-                // (and without his gloves -- nothing to race it for yet -- it drives on after a moment, lapping again: the user, 2026-11-04,
-                // "Raph sometimes stops at random to yell at Twinsen to get off the track; afterwards he should, in most instances, resume
-                // driving -- now he stays stopped". Standing on the line still, Twinsen is yelled at again a lap on: the variable below the
-                // value is lapping, and his script sets it again with Twinsen in the start line's zone. With his gloves, he waits there,
-                // his time to tell, until Twinsen drives)
-                ListVarGame[s_paradeVar] = (S16)(s_paradeValue - 1);
-                s_pull = 6;
-                s_pullAway = s_paradeS;
-                // (the one who talks for it back where it parks: an actor unseen in it, but in Twinsen's way on the road once it has gone)
-                if (s_paradeTalker >= 0 && s_paradeParkScene == (S32)NumCube)
-                    for (int i = 1; i < NbObjets; i++)
-                        if (ListObjet[i].IndexFile3D == s_paradeTalker && i != index) { ListObjet[i].Obj.X = s_paradeParkX; ListObjet[i].Obj.Y = s_paradeParkY; ListObjet[i].Obj.Z = s_paradeParkZ; }
-                Log_Info("[racemod] parade: the car drives on, lapping");
+            else if (!s_pullSay && goVar && !gloves && left) {
+                // (and without his gloves -- nothing to race it for yet -- it drives on once he walks off, lapping again: the user,
+                // 2026-11-04, "Raph sometimes stops at random to yell at Twinsen to get off the track; afterwards he should, in most
+                // instances, resume driving -- now he stays stopped"; and 2026-12-15, "let's have Raph stop until Twinsen walks away" --
+                // a few seconds after the line it drove off from him as he stood there to talk. Back on the start line, Twinsen is yelled
+                // at again a lap on: the variable below the value is lapping, and his script sets it again with Twinsen in the start line's
+                // zone. With his gloves, he waits there, his time to tell, until Twinsen drives)
+                ParadeDriveOn(index, "Twinsen walked off after its driver's line");
             }
         } else if (s_pull == 4) {
             // (rolled on to its park: driven there, facing the way it goes, and turned to stand as it parks over the last of the way)
@@ -32365,7 +32453,7 @@ static void ResetTrack(void) {
     memset(&s_ride, 0, sizeof(s_ride)); s_loopBeta = s_loopTime = 0;
     s_nbGates = 0; s_qStopVar = -1; s_noQualVar = -1; s_nbHeld = 0; s_beatOpp = -1; s_nbBeatSet = 0; s_raceLaps = 0; s_trialRuns = 1; s_runs = 0; s_runsBest = 0; s_runAgainAt = 0; s_nbWinSet = 0; s_nbWonSet = 0; s_cloversFill = -1; s_keyVar = -1; s_place = s_racers = 0;
     ListVarGame[209] = 0;
-    s_paradeStopText = s_paradeTalker = s_paradeGoVar = -1; s_pull = 0; s_pullSay = 0; s_pullQuiet = 0; s_pullAway = 0;
+    s_paradeStopText = s_paradeTalker = s_paradeGoVar = -1; s_pull = 0; s_pullSay = 0; s_pullQuiet = 0; s_pullAway = 0; s_pullNear = 0;
     s_nbWalkers = 0; s_walkerText = s_walker = -1; s_walkerRest = 0;
     s_paradeAgainVar = -1; s_sessionVar = -1; s_sessionDriven = 0; s_sessionWas = 0; s_sessionOffSince = 0;
     s_beatText = -1; s_paradeOpp = -1; s_paradeVar = -1; s_nbParade = 0; s_paradeParkScene = -1; s_paradeEmpty = -1; s_paradeFullGen = -1; s_paradeEmptyOn = 0; s_paradeS = s_paradeSpeed = 0; s_paradeActorNow = -1;
