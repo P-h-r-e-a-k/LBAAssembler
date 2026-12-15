@@ -50,12 +50,12 @@ internal static partial class FarmRoom
         // FieldGist: the field's gardener as Twinsen comes in, Q_HENS 0 (then 1)
         new[]
         {
-            "Twinsen! Somebody wound up all ten of the old clockwork hens and let them out, and they're eating the barley down to the soil. Stop them before the field is bare! Anything that hits one will do: they're only clockwork.",
-            "Twinsen ! Quelqu'un a remonté les dix vieilles poules mécaniques et les a lâchées, et elles dévorent l'orge jusqu'à la terre. Arrête-les avant que le champ soit nu ! Tout ce qui les touche fera l'affaire : ce ne sont que des mécaniques.",
-            "Twinsen! Jemand hat alle zehn alten Uhrwerkhühner aufgezogen und freigelassen, und sie fressen die Gerste bis auf die Erde ab. Halte sie auf, bevor das Feld kahl ist! Alles, was sie trifft, genügt: Es sind nur Uhrwerke.",
-            "¡Twinsen! Alguien ha dado cuerda a las diez viejas gallinas mecánicas y las ha soltado, y se están comiendo la cebada hasta la tierra. ¡Detenlas antes de que el campo quede pelado! Cualquier cosa que las golpee servirá: solo son de cuerda.",
-            "Twinsen! Qualcuno ha caricato tutte e dieci le vecchie galline a molla e le ha liberate, e stanno mangiando l'orzo fino alla terra. Fermale prima che il campo sia spoglio! Qualunque cosa le colpisca va bene: sono soltanto meccanismi.",
-            "Twinsen! Alguém deu corda às dez velhas galinhas mecânicas e soltou-as, e estão a comer a cevada até à terra. Trava-as antes que o campo fique rapado! Qualquer coisa que lhes acerte serve: são só de corda.",
+            "Twinsen! Somebody wound up all ten of the old clockwork hens and let them out, and they're eating the barley down to the soil. Stop them before the field is bare! A laser bolt stops one dead: they're only clockwork.",
+            "Twinsen ! Quelqu'un a remonté les dix vieilles poules mécaniques et les a lâchées, et elles dévorent l'orge jusqu'à la terre. Arrête-les avant que le champ soit nu ! Un tir de laser les arrête net : ce ne sont que des mécaniques.",
+            "Twinsen! Jemand hat alle zehn alten Uhrwerkhühner aufgezogen und freigelassen, und sie fressen die Gerste bis auf die Erde ab. Halte sie auf, bevor das Feld kahl ist! Ein Laserschuss hält sie sofort auf: Es sind nur Uhrwerke.",
+            "¡Twinsen! Alguien ha dado cuerda a las diez viejas gallinas mecánicas y las ha soltado, y se están comiendo la cebada hasta la tierra. ¡Detenlas antes de que el campo quede pelado! Un disparo de láser las para en seco: solo son de cuerda.",
+            "Twinsen! Qualcuno ha caricato tutte e dieci le vecchie galline a molla e le ha liberate, e stanno mangiando l'orzo fino alla terra. Fermale prima che il campo sia spoglio! Un colpo di laser le ferma di botto: sono soltanto meccanismi.",
+            "Twinsen! Alguém deu corda às dez velhas galinhas mecânicas e soltou-as, e estão a comer a cevada até à terra. Trava-as antes que o campo fique rapado! Um tiro de laser trava-as logo: são só de corda.",
         },
         // FieldGo: the field's gardener as Twinsen comes in, Q_HENS 1
         new[]

@@ -156,6 +156,8 @@ internal static partial class FarmRoom
         public required int OwlEntity { get; init; }
         public int HenEntity { get; init; } = -1;
         public required Func<int, int, int, int> Point { get; init; }
+        // (a line's text: the scene's own -- the field's gate's stop says Twinsen's)
+        public Func<FarmLine, int>? Say { get; init; }
         public int Floor => FloorY;
         // the top of a cell's ground (its rise counted)
         public int TopAt(int cellX, int cellZ) => FloorY + CellOf(Level, cellX, cellZ).Rise * 256;
@@ -260,7 +262,7 @@ internal static partial class FarmRoom
         }
 
         // ---- the scenes: the mine's header (its light, its music) each; the people's lines into the Francos' text file once
-        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines.Concat(HenLines).ToArray(), log, "The farm's people's");
+        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines.Concat(HenLines).Concat(PistolLines).ToArray(), log, "The farm's people's");
         var records = new Dictionary<Level, byte[]>();
         foreach (var l in Levels)
         {
@@ -546,6 +548,7 @@ internal static partial class FarmRoom
         {
             Level = level, PropEntity = template.PropEntity, AntEntity = template.AntEntity, OwlEntity = template.OwlEntity, HenEntity = template.HenEntity,
             Point = (x, y, z) => SceneOps.AddTrackPoint(model, new SceneTrackPoint(x, y, z)),
+            Say = l => lineOf((int)l),
         };
         var placed = new List<(int Actor, Placement P)>();
         var skipped = new List<string>();

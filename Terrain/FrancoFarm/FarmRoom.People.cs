@@ -16,6 +16,8 @@ internal static partial class FarmRoom
     {
         Manager, Milker, Gardener, EggCollector, Fertiliser, Mechanic, Mucker,
         ManagerAsk, ManagerRemind, ManagerThanks, ManagerAfter, FieldGist, FieldGo, FieldLend, FieldSown, FieldAllTen, FieldTalkRound, FieldTalkAfter, GardenerHens,
+        // (the laser pistol's: PistolLines, FarmRoom.Pistol.cs)
+        ManagerPistol, ManagerCrystal, ManagerPistolFits, ManagerNoCrystal, GateNoPistol, GateNoCrystal,
     }
 
     // English, French, German, Spanish, Italian, Portuguese
@@ -110,7 +112,10 @@ internal static partial class FarmRoom
     // What one says on Action. The manager carries the clockwork hens' quest (the story's Q_HENS, game variable HensVar -- the user,
     // 2026-12-14: "We should always create story line around the farm area"): nobody has asked (0), his welcome and then the hens,
     // and it is 1; asked (1), where the field is; all ten down (2, the engine's: RACEHENS.CPP), his thanks and the Sup coin, and it is
-    // 3; after (3), a word on it. He asks whenever it is 0, the story on or not. The gardener has heard, while it is 1.
+    // 3; after (3), a word on it. He asks whenever it is 0, the story on or not. The gardener has heard, while it is 1. With the ask -- or,
+    // asked already by De La Fontaine or the field's gardener, in his reminder's place -- he gives Twinsen the farm's laser pistol, dead
+    // without its red crystal, and says where red crystal is (PistolGiven, FarmRoom.Pistol.cs); till it works his reminder is the crystal's.
+    // A pistol Twinsen has already (game variable PistolVar 2 or 3) is never given again: given anew it would lose its crystal.
     private static string WordsOf(FarmLine who, Func<FarmLine, int> say) => who switch
     {
         FarmLine.Manager => $@"            if (0 == var_game({HensVar}))
@@ -118,12 +123,35 @@ internal static partial class FarmRoom
                 message({say(FarmLine.Manager)});
                 message({say(FarmLine.ManagerAsk)});
                 set_var_game({HensVar}, 1);
+                if (2 > var_game({PistolVar}))
+                {{
+{PistolGiven(say)}                }}
+                else
+                {{
+                    if (2 == var_game({PistolVar}))
+                    {{
+                        message({say(FarmLine.ManagerNoCrystal)});
+                    }}
+                }}
             }}
             else
             {{
                 if (1 == var_game({HensVar}))
                 {{
-                    message({say(FarmLine.ManagerRemind)});
+                    if (2 > var_game({PistolVar}))
+                    {{
+{PistolGiven(say)}                    }}
+                    else
+                    {{
+                        if (2 == var_game({PistolVar}))
+                        {{
+                            message({say(FarmLine.ManagerNoCrystal)});
+                        }}
+                        else
+                        {{
+                            message({say(FarmLine.ManagerRemind)});
+                        }}
+                    }}
                 }}
                 else
                 {{

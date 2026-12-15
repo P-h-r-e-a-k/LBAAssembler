@@ -377,6 +377,18 @@ set_var_game({QThief}, {ThiefTold});
         new(95, 0, @"1 == var_game\(79\)\)\s*\{\s*save_hero\(\);\s*set_dir\(NO_MOVE\);\s*pos_point\(10\)", "Twinsen not held on the rocks at the statue's foot for the game's statue cutscene (var 79 1): in the story he lands free, by his car",
             All(Swap("if (1 == var_game(79))", "if (13 > chapter() && 1 == var_game(79))"),
                 Swap("if (1 < var_game(79))", "if (0 < var_game(79))"))),
+        // (the game's own red crystal, by the lava on this island: the story's is under it, down the temple's lift -- CrystalLift -- and
+        // the pick-ax here would hand the same splinter over without the ride. Its word on Action there goes with it -- "Oof!! This crystal
+        // is way too heavy. I need some kind of tool to break off a piece." would send him for a pick-ax that does nothing at it -- and
+        // both in the lava lake's copy of the scene too (223, the island the story has in chapters 6-13), made before these are applied)
+        new(95, 0, @"3 == zone\(\) && 1 != var_game\(130\) && 3 != var_game\(130\) && 1 == use_inventory\(36\)", "the island's own red crystal not mined with the pick-ax in the story: its crystal is down the temple's lift, on Volcano Island",
+            Swap("if (3 == zone() && 1 != var_game(130)", "if (99 < chapter() && 3 == zone() && 1 != var_game(130)")),
+        new(95, 0, @"1 != var_game\(130\) && 3 != var_game\(130\) && 3 == zone\(\)\)\s*\{\s*message\(20\)", "Twinsen's word at the island's own red crystal (\"I need some kind of tool\") not said in the story",
+            Swap("if (1 != var_game(130) && 3 != var_game(130) && 3 == zone())", "if (99 < chapter() && 1 != var_game(130) && 3 != var_game(130) && 3 == zone())")),
+        new(223, 0, @"3 == zone\(\) && 1 != var_game\(130\) && 3 != var_game\(130\) && 1 == use_inventory\(36\)", "the lava lake's copy: the island's own red crystal not mined with the pick-ax in the story: its crystal is down the temple's lift, on Volcano Island",
+            Swap("if (3 == zone() && 1 != var_game(130)", "if (99 < chapter() && 3 == zone() && 1 != var_game(130)")),
+        new(223, 0, @"1 != var_game\(130\) && 3 != var_game\(130\) && 3 == zone\(\)\)\s*\{\s*message\(20\)", "the lava lake's copy: Twinsen's word at the island's own red crystal (\"I need some kind of tool\") not said in the story",
+            Swap("if (1 != var_game(130) && 3 != var_game(130) && 3 == zone())", "if (99 < chapter() && 1 != var_game(130) && 3 != var_game(130) && 3 == zone())")),
         new(95, 8, @"set_var_game\(112, 1\)", "the dock's armed guard (\"After him!!\") gone from the lava lake's chapter", Gone($"{LavaChapter - 1} < chapter()")),
         new(95, 9, @"1 == var_cube\(1\) \|\| 2000 > cone_view\(0\)", "the dock's second armed guard (\"Halt!!\") gone from the lava lake's chapter", Gone($"{LavaChapter - 1} < chapter()")),
     }, new List<ClosedDoor>

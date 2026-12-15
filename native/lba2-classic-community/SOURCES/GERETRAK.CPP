@@ -436,6 +436,10 @@ void DoTrack(U8 numobj) {
             // elevator back up again it's not smooth")
             if (!(ptrobj->Flags & SPRITE_3D) && (ptrobj->Flags & OBJ_CARRIER)) {
                 static S32 liftLast[MAX_OBJETS];
+                // (what a frame's step leaves over once it is cut to whole units, carried into the next: without it a slow lift -- under
+                // a unit a frame: 50 a second at 60 frames, anything gentle at 144 -- never moved at all, and every lift ran a little
+                // under its speed. The crystal lift's plate sinking into the temple's floor, 2026-12-15)
+                static double liftCarry[MAX_OBJETS];
                 Value = *ptrtrack;
                 X0 = ListBrickTrack[Value].X;
                 Y0 = ListBrickTrack[Value].Y;
@@ -446,13 +450,17 @@ void DoTrack(U8 numobj) {
                 const double ddx = X0 - ptrobj->Obj.X, ddy = Y0 - ptrobj->Obj.Y, ddz = Z0 - ptrobj->Obj.Z;
                 const double far = sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
                 // (speed()'s value, which TM_SPEED keeps for a body as 51200 over it)
-                const double step = (ptrobj->SRot > 0 ? 51200.0 / ptrobj->SRot : 500) * dt / 1000.0;
+                if (!dt) liftCarry[numobj] = 0;
+                const double step = (ptrobj->SRot > 0 ? 51200.0 / ptrobj->SRot : 500) * dt / 1000.0 + liftCarry[numobj];
                 S32 mx, my, mz;
                 if (far <= step || far < 1) {
                     mx = X0 - ptrobj->Obj.X; my = Y0 - ptrobj->Obj.Y; mz = Z0 - ptrobj->Obj.Z;
                     liftLast[numobj] = 0;
+                    liftCarry[numobj] = 0;
                 } else {
                     mx = (S32)(ddx * step / far); my = (S32)(ddy * step / far); mz = (S32)(ddz * step / far);
+                    liftCarry[numobj] = step - sqrt((double)mx * mx + (double)my * my + (double)mz * mz);
+                    if (liftCarry[numobj] < 0) liftCarry[numobj] = 0;
                     ptrobj->OffsetTrack -= 2;
                     flag = FALSE;
                 }

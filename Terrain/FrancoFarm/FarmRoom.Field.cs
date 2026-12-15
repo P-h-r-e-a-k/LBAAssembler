@@ -91,6 +91,8 @@ internal static partial class FarmRoom
     {
         yield return new Placement(Kind.Prop, FarmProps.FieldGateNorth, EastEdge, c.Floor, GateZ);
         yield return new Placement(Kind.Prop, FarmProps.FieldGateSouth, EastEdge, c.Floor, GateZ);
+        // (and the way between them shut to him till his laser pistol works: FarmRoom.Pistol.cs)
+        if (c.Say is { } say) yield return new Placement(Kind.Stop, FarmProps.StopFieldGate, EastEdge, c.Floor, GateZ, Life: GateStopLife(say, c.Point(EastEdge - 2048, c.Floor - 3000, GateZ)));
     }
 
     // a patch's middle (units)

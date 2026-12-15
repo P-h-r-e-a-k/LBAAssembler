@@ -25,7 +25,9 @@ internal static class HalHints
         ($"{Stem(RaceTrackIsland.Polar)}", "dinofly", "HAL here. An old friend of yours is out there in the snow. He'd like a word. HAL!!"),
         ($"{Stem(RaceTrackIsland.Palace)}", "dungeon", "HAL here. The palace goes deeper than the Emperor lets on. Find a way down under its rooms to the dungeon. HAL!!"),
         ($"{Stem(RaceTrackIsland.Elevator)}", "heaven", "HAL here. Everybody rides that lift down to the undergas. Nobody ever asks where its other button goes. HAL!!"),
-        ($"{Stem(RaceTrackIsland.Celebration)}", "ballroom", "HAL here. The plaque in the Dark Monk's temple told the races to fraternize. Somebody took it to heart: put your ear to the stones in there and you'll hear a waltz. HAL!!"),
+        ($"{Stem(RaceTrackIsland.Celebration)}", "ballroom", "HAL here. The Dark Monk's statue is up: go back into his temple. Its plaque told the races to fraternize, and somebody took it to heart. Put your ear to the stones and you'll hear a waltz. HAL!!"),
+        // (the lava lake's Celebration, before the statue: the temple's lift down to the volcano's red crystal -- CrystalLift; no achievement)
+        ($"{Stem(RaceTrackIsland.CelebrationLava)}", "-", "HAL here. A round plate in the floor of the Dark Monk's temple on Celebration is a lift. Stand on it and press Action: it goes down to the red crystal under the volcano. Take a pick-axe. HAL!!"),
         ("*", "postcards", "HAL here. There's a postcard hidden on every island the Cup visits. Find them all and someone will be very grateful. HAL!!"),
     }.DistinctBy(h => (h.Item1, h.Item2)).Select(h => $"hal {h.Item1} {h.Item2} {h.Item3}");   // (the storm's Citadel is Citadel's file)
 

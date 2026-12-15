@@ -508,6 +508,7 @@ internal static class RaceTrackService
             // (an island the build makes -- Sendell's Well, the Emperor's palace -- is made afresh, its files and its scenes, from those
             // originals; Sendell's Well goes when this build leaves it out -- the Palace island stays, an island of its own too: Tools)
             var made = new List<string>();
+            var crystalCore = false;
             // (the School of Magic and Citadel Island's sewers are the 1996 demo's, where the demo is at hand: Demo96Rooms -- before the story,
             // which talks there)
             if (LBAAssembler.Demo96.Demo96Rooms.Source(gameDirectory) is { } demo)
@@ -584,6 +585,11 @@ internal static class RaceTrackService
             // (Celebration Island's secret ballroom under the Dark Monk's temple, its sinking stone, its orchestra and its dancing couples of
             // both planets: Ballroom.BallroomRoom)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Celebration.IleFile)) made.AddRange(LBAAssembler.Terrain.Ballroom.BallroomRoom.Install(gameDirectory));
+            // (the round lift in the temple's floor, down to Volcano Island's red crystal while the lava lake's island is outside: CrystalLift --
+            // after the ballroom's way in, which cuts the same grid; its core on Volcano Island after the tracks, below)
+            crystalCore = tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Volcano.IleFile)
+                && tracks.Any(t => t.Options.Story && (t.Options.Island.IleFile == RaceTrackIsland.Celebration.IleFile || t.Options.Island.IleFile == RaceTrackIsland.CelebrationLava.IleFile));
+            if (crystalCore) made.AddRange(LBAAssembler.Terrain.CrystalLift.CrystalLift.InstallTemple(gameDirectory));
             // (the cloud over the Elevator Platform where God sits, up its lift: Heaven.HeavenIsland -- the lift's panel, RaceTrackStory.Heaven)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Elevator.IleFile)) made.AddRange(LBAAssembler.Terrain.Heaven.HeavenIsland.Install(gameDirectory));
             // (Volcano Island's hot spring and its fire spirit, where the dissidents' hide-out was: HotSpring.HotSpringRoom -- after the story,
@@ -672,6 +678,9 @@ internal static class RaceTrackService
                     where = $"{options.Island.Name}'s track in the storm ({options.Island.IleFile}) starts in scene {scenes.StartScene}, its track once the storm is over ({options.Island.TwinIleFile}) in scene {fine.StartScene}.";
                 if (where.Length > 0) starts.Add(where);
             }
+            // (the crystal lift's core: Volcano Island's decor and the scene the temple's plate goes down to, once that island's track
+            // has made its file -- CrystalLift.InstallCore)
+            if (crystalCore) { if (tracks.Count > 1) log.Add("==== The crystal lift ===="); log.AddRange(LBAAssembler.Terrain.CrystalLift.CrystalLift.InstallCore(gameDirectory)); }
             // (the story's doors past scene 255, once every scene they go into is built, and the look over its travels: RaceTrackStory.Travels)
             var travels = RaceTrackStory.Travels(gameDirectory, session.Travels, session.StoryIslands);
             if (travels.Count > 0 && tracks.Count > 1) log.Add("==== The story's travels ====");

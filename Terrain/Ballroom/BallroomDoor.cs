@@ -20,6 +20,13 @@ internal static class BallroomDoor
     public const int Temple = BallroomRoom.Source;
     // (the game variable: 1 once the stone has sunk -- reference_game_variables_wide: 343 SkateGoal, 344 ArcadeGame, 345 this)
     public const int OpenVar = 345;
+    // The way down is Celebration Island's with the statue (the user, 2026-12-14: "The dance area we currently have for Celebration 1,
+    // let's move that to Celebration 2" and "The inside scene for celebration island is the same for celebrat and celebra2 - when entering
+    // from celebrat let's not have the door active"): the temple's inside is one scene for both islands, and which is outside is the
+    // game's variable 79 -- 0 the lava lake's island (CELEBRAT), set once the statue has risen (CELEBRA2). While it is 0 the stone is
+    // a wall's stone: Action does nothing at it, and it stands shut whatever OpenVar says (a game saved with it sunk before this). The
+    // lava lake's island's temple has the lift down to the volcano's red crystal instead (CrystalLift), which lies still once 79 is set.
+    public const int StatueVar = 79;
     // the passage's cells: x StoneCellX and the next, the wall's row z WallCellZ, the bench's rows before it (z WallCellZ + 1, + 2)
     public const int StoneCellX = 15, WallCellZ = 3;
     public const int MidX = (StoneCellX + 1) * 512;
@@ -114,7 +121,7 @@ internal static class BallroomDoor
                 scripts.SetText(passageIndex, ScriptKind.Track, BallroomRoom.Stop);
                 scripts.SetText(stoneIndex, ScriptKind.Life, $@"void comportement_0()
 {{
-    if (1 == var_game({OpenVar}))
+    if (1 == var_game({OpenVar}) && 0 != var_game({StatueVar}))
     {{
         pos_point({down});
         set_comportement(comportement_2);
@@ -129,7 +136,7 @@ void comportement_1()
 {{
     swif (1 == action())
     {{
-        if ({Reach} > distance(0))
+        if ({Reach} > distance(0) && 0 != var_game({StatueVar}))
         {{
             message_obj(0, {firstLine + (int)BallroomRoom.BallLine.Carving});
             set_var_game({OpenVar}, 1);

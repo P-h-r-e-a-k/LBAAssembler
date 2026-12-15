@@ -15,7 +15,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 internal static partial class FarmProps
 {
     public const int StopStairJambWest = 11, StopStairJambEast = 12, StopStairRail = 13, StopDoorWest = 14, StopDoorEast = 15, StopMainPost = 16,
-        StopMainDrop = 17, StopCabinetDoor = 18, StopDairyEnd = 19, StopMuckTools = 20, StopPitRail = 21, StopLineNorth = 22;
+        StopMainDrop = 17, StopCabinetDoor = 18, StopDairyEnd = 19, StopMuckTools = 20, StopPitRail = 21, StopLineNorth = 22, StopFieldGate = 23;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> StopBodies => new (int, string, Func<byte[], Body>)[]
     {
@@ -31,6 +31,7 @@ internal static partial class FarmProps
         (StopMuckTools, "a stop at the muck yard's hose reel", BuildStop),
         (StopPitRail, "a stop at the milking pit's handrail by its steps", BuildStop),
         (StopLineNorth, "a stop at the west milk line's north end over the pit's steps", BuildStop),
+        (StopFieldGate, "a stop across the barley field's gate", BuildStop),
     };
 
     private static short[]? StopBox(int generic) => generic switch
@@ -56,6 +57,8 @@ internal static partial class FarmProps
         // line's own box (ParlourModels.Box) left off so the steps stay open under it)
         StopPitRail => new short[] { -82, 0, -3386, 17, 1240, -2468 },
         StopLineNorth => new short[] { -848, 0, -3584, -768, 2400, -2640 },
+        // (the barley field's gate: across the way between its two open halves, just inside the rim -- FarmRoom.Pistol.cs)
+        StopFieldGate => new short[] { -110, 0, -545, -40, 1600, 545 },
         _ => null,
     };
 

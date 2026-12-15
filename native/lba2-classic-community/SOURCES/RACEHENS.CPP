@@ -18,9 +18,10 @@
 //   hen_patch=<actor> <x0> <z0> <x1> <z1> <full> <pecked> <bare>
 //       a patch of barley: its actor, its ground, and its three bodies (its entity's generics) -- standing, pecked over, bare
 // The hens never go for Twinsen (the user: "This isn't a world where people hate Twinsen"): each walks the aisles between the rows to a
-// patch that still has barley, pecks at it, and the patch is a stage barer; then on to another. Anything of Twinsen's that hits a hen
-// bursts it: the hen gone in a flash and a bang, its clockwork's sound, and a shower of its parts thrown up in arcs -- cogs, springs,
-// plates, its key, rivets -- that tumble, bounce on the floor, lie a moment, blink and go. All ten down: the quest's variable 2. The
+// patch that still has barley, pecks at it, and the patch is a stage barer; then on to another. His laser pistol's bolt that hits a hen
+// (since 2026-12-14 the hunt is the pistol's: RaceHens_Struck) bursts it: the hen gone in a flash and a bang, its clockwork's sound,
+// and a shower of its parts thrown up in arcs -- cogs, springs, plates, its key, rivets -- that tumble, bounce on the floor, lie a
+// moment, blink and go. All ten down: the quest's variable 2. The
 // field bare first: the round again. The round is the visit's: he leaves, or loads a game, and it begins again when he is back.
 #include <math.h>
 #include <stdio.h>
@@ -357,7 +358,7 @@ static void Parts(float dt, S32 now) {
 static void HenFrame(T_HEN *h, int self, float dt, S32 now) {
     if (h->Mode == HEN_GONE || !ActorOk(h->Actor)) return;
     T_OBJET *o = &ListObjet[h->Actor];
-    // hit by anything (Twinsen's ball, his pistol's bolt, a blow -- HitObj says so: RaceHens_Struck): it bursts
+    // hit (his laser pistol's bolt -- or, with no pistol that fires, anything of his: HitObj says so, RaceHens_Struck): it bursts
     if (h->Struck || o->LifePoint <= 0) { Burst(h, self); return; }
     switch (h->Mode) {
     case HEN_CHOOSE:
@@ -400,6 +401,7 @@ static void HenFrame(T_HEN *h, int self, float dt, S32 now) {
     o->Obj.Beta = (S32)h->Beta & 4095;
 }
 
+static int s_pistolOut = 0;   // (the pistol put in his hand this visit)
 void RaceHens_Loaded(void) { s_inScene = -1; }
 
 void RaceHens_Frame(void) {
@@ -428,9 +430,17 @@ void RaceHens_Frame(void) {
         s_seed ^= (U32)now * 2654435761u;
         ListVarCube[s_field.FailCube] = 0; ListVarCube[s_field.WonCube] = 0;
         RoundStart(*quest < 2);
+        s_pistolOut = 0;
     }
     // (no ball of his own: the farm's, for the field -- the gardener's script says so, by the lent ball's variable)
-    if (s_roundOn && ListVarGame[FLAG_BALLE_MAGIQUE] == 0 && *lent == 0) {
+    // (since 2026-12-14 the hunt is the laser pistol's -- the field's gate is shut to him till it fires, FarmRoom.Pistol.cs: with a pistol
+    // that fires nothing is lent, and it is in his hand as the round starts)
+    const int pistol = ListVarGame[FLAG_PISTOLASER] && TabInv[FLAG_PISTOLASER].IdObj3D == 2;
+    if (s_roundOn && pistol && !s_pistolOut) {
+        s_pistolOut = 1; Weapon = FLAG_PISTOLASER;
+        Log_Info("[hens] the laser pistol in Twinsen's hand for the round");
+    }
+    if (s_roundOn && !pistol && ListVarGame[FLAG_BALLE_MAGIQUE] == 0 && *lent == 0) {
         ListVarGame[FLAG_BALLE_MAGIQUE] = 1; *lent = 1; Weapon = FLAG_BALLE_MAGIQUE;
         Log_Info("[hens] Twinsen has no magic ball: the farm's lent for the field");
     }
@@ -465,10 +475,20 @@ void RaceHens_Frame(void) {
 
 // HitObj's: `numobj` hit -- a hen of the round's, loose: it bursts on the round's next frame, and the hit is done with (TRUE). The
 // actor's own HitBy is no use to the round: the engine clears it after the actor's script, every frame.
+// The hunt is the laser pistol's once it fires (the user, 2026-12-14: "Let's require the laser pistol for the chicken hunt"; the farm's
+// manager, giving it: "A ball only bounces off their brass: it takes a laser bolt to stop a clockwork hen"): with the pistol whole only
+// a thrown thing's hit (EXTRA.CPP, RaceMod_ExtraHit) with the pistol in his hand -- its bolt -- bursts a hen; his magic ball bounces off
+// it, a kick does nothing, and the hit is done with all the same. Without a pistol that fires (a round he came into some other way)
+// anything of his still does, as before.
 S32 RaceHens_Struck(S32 numobj) {
     if (s_field.Scene < 0 || (S32)NumCube != s_field.Scene || s_inScene != (S32)NumCube) return FALSE;
+    const int pistol = ListVarGame[FLAG_PISTOLASER] && TabInv[FLAG_PISTOLASER].IdObj3D == 2;
     for (int i = 0; i < s_nbHens; i++)
         if (s_hen[i].Actor == numobj) {
+            if (pistol && !(RaceMod_ExtraHit && Weapon == FLAG_PISTOLASER)) {
+                Log_Info("[hens] hen %d hit by something not the laser pistol's bolt: it shrugs it off", i);
+                return TRUE;
+            }
             if (s_hen[i].Mode != HEN_GONE && s_roundOn && !s_failed) s_hen[i].Struck = 1;
             return TRUE;
         }
