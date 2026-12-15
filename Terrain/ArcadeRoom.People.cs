@@ -3,7 +3,11 @@ using LBAAssembler.Scenes;
 namespace LBAAssembler.Terrain;
 
 // The arcade's people (2026-12-04, the rebuild: an arcade has people in it -- feedback_model_new_spaces_not_reskins): an attendant at the
-// prize counter, players at the machines and a few watching, each one of the game's own Twinsun folk, each with a word for Twinsen
+// prize counter, players at the machines and a few watching, each one of the game's own Zeelich folk -- Island CX is Zeelich's, and its
+// money zlitos (the user, 2026-12-15: "We need to change some of the wording and possibly the actors in the arcade scene, one of the NPCs
+// references kashes, but this area is to be on Zeelich which uses zilitos": Twinsun's quetches, rabbibunny, grobo and sphero were
+// Island CX's Franco, Francos, a wannie child, Zeelich's ant and giraffe, a sup and a mosquibee; their lines' kashes zlitos, Bu's monks
+// the Emperor's guards, the sphero's feet the mosquibee's wings) -- each with a word for Twinsen
 // whatever the story's state (feedback_characters_always_talk). Their lines are Island CX's (its text file, 3 + 9: the arcade's scene is
 // island 9's), added by the room's install; the hint at Encounter's cabinet is a breadcrumb, never its place.
 internal static partial class ArcadeRoom
@@ -29,12 +33,12 @@ internal static partial class ArcadeRoom
         },
         new[]
         {
-            "I've lost forty kashes to this table and I'd happily lose forty more. If you see my little brother, you never saw me down here.",
-            "J'ai perdu quarante kashes sur ce flipper et j'en perdrais bien quarante de plus. Si tu vois mon petit frère, tu ne m'as jamais vu ici.",
-            "Ich habe an diesem Flipper vierzig Kashes verloren und würde gern noch vierzig verlieren. Wenn du meinen kleinen Bruder siehst: Du hast mich hier unten nie gesehen.",
-            "He perdido cuarenta kashes en esta máquina y perdería otros cuarenta con gusto. Si ves a mi hermano pequeño, tú nunca me has visto aquí abajo.",
-            "Ho perso quaranta kash su questo flipper e ne perderei volentieri altri quaranta. Se vedi il mio fratellino, tu quaggiù non mi hai mai visto.",
-            "Já perdi quarenta kashes nesta máquina e perdia mais quarenta com gosto. Se vires o meu irmão mais novo, nunca me viste cá em baixo.",
+            "I've lost forty zlitos to this table and I'd happily lose forty more. If you see my little brother, you never saw me down here.",
+            "J'ai perdu quarante zlitos sur ce flipper et j'en perdrais bien quarante de plus. Si tu vois mon petit frère, tu ne m'as jamais vu ici.",
+            "Ich habe an diesem Flipper vierzig Zlitos verloren und würde gern noch vierzig verlieren. Wenn du meinen kleinen Bruder siehst: Du hast mich hier unten nie gesehen.",
+            "He perdido cuarenta zlitos en esta máquina y perdería otros cuarenta con gusto. Si ves a mi hermano pequeño, tú nunca me has visto aquí abajo.",
+            "Ho perso quaranta zlitos su questo flipper e ne perderei volentieri altri quaranta. Se vedi il mio fratellino, tu quaggiù non mi hai mai visto.",
+            "Já perdi quarenta zlitos nesta máquina e perdia mais quarenta com gosto. Se vires o meu irmão mais novo, nunca me viste cá em baixo.",
         },
         new[]
         {
@@ -65,12 +69,12 @@ internal static partial class ArcadeRoom
         },
         new[]
         {
-            "Arrow up, step up. Arrow down, step down. The monks of Bu never danced like this, I promise you.",
-            "Flèche en haut, pas en haut. Flèche en bas, pas en bas. Les moines de Bu n'ont jamais dansé comme ça, je te le promets.",
-            "Pfeil nach oben, Schritt nach oben. Pfeil nach unten, Schritt nach unten. So haben die Mönche von Bu nie getanzt, versprochen.",
-            "Flecha arriba, paso arriba. Flecha abajo, paso abajo. Los monjes de Bu nunca bailaron así, te lo prometo.",
-            "Freccia su, passo su. Freccia giù, passo giù. I monaci di Bu non hanno mai ballato così, te lo giuro.",
-            "Seta para cima, passo para cima. Seta para baixo, passo para baixo. Os monges de Bu nunca dançaram assim, prometo-te.",
+            "Arrow up, step up. Arrow down, step down. The Emperor's guards never marched like this, I promise you.",
+            "Flèche en haut, pas en haut. Flèche en bas, pas en bas. Les gardes de l'Empereur n'ont jamais défilé comme ça, je te le promets.",
+            "Pfeil nach oben, Schritt nach oben. Pfeil nach unten, Schritt nach unten. So sind die Wachen des Kaisers nie marschiert, versprochen.",
+            "Flecha arriba, paso arriba. Flecha abajo, paso abajo. Los guardias del Emperador nunca desfilaron así, te lo prometo.",
+            "Freccia su, passo su. Freccia giù, passo giù. Le guardie dell'Imperatore non hanno mai marciato così, te lo giuro.",
+            "Seta para cima, passo para cima. Seta para baixo, passo para baixo. Os guardas do Imperador nunca marcharam assim, prometo-te.",
         },
         new[]
         {
@@ -83,12 +87,12 @@ internal static partial class ArcadeRoom
         },
         new[]
         {
-            "Two seats, a wheel each, and the loser buys the drinks. I'd race you, but I can't reach the pedals. Or have feet.",
-            "Deux sièges, un volant chacun, et le perdant paie à boire. Je ferais bien la course, mais je n'atteins pas les pédales. Ni n'ai de pieds.",
-            "Zwei Sitze, für jeden ein Lenkrad, und der Verlierer zahlt die Getränke. Ich würde gegen dich fahren, aber ich komme nicht an die Pedale. Und Füße habe ich auch keine.",
-            "Dos asientos, un volante cada uno, y el que pierde paga las bebidas. Te echaría una carrera, pero no llego a los pedales. Ni tengo pies.",
-            "Due sedili, un volante a testa, e chi perde paga da bere. Ti sfiderei, ma non arrivo ai pedali. E non ho nemmeno i piedi.",
-            "Dois lugares, um volante cada, e quem perde paga as bebidas. Corria contra ti, mas não chego aos pedais. Nem tenho pés.",
+            "Two seats, a wheel each, and the loser buys the nectar. I'd race you, but my wings get stuck in the seat.",
+            "Deux sièges, un volant chacun, et le perdant paie le nectar. Je ferais bien la course, mais mes ailes se coincent dans le siège.",
+            "Zwei Sitze, für jeden ein Lenkrad, und der Verlierer zahlt den Nektar. Ich würde gegen dich fahren, aber meine Flügel bleiben im Sitz stecken.",
+            "Dos asientos, un volante cada uno, y el que pierde paga el néctar. Te echaría una carrera, pero se me atascan las alas en el asiento.",
+            "Due sedili, un volante a testa, e chi perde paga il nettare. Ti sfiderei, ma le ali mi si incastrano nel sedile.",
+            "Dois lugares, um volante cada, e quem perde paga o néctar. Corria contra ti, mas as asas ficam presas no assento.",
         },
         new[]
         {
@@ -105,19 +109,20 @@ internal static partial class ArcadeRoom
     // and the animation (0 standing)
     public sealed record Person(ArcadeLine Who, int Entity, int Body, int X, int Z, int Beta, int Anim = 0, int Y = FloorY);
 
-    // (the game's: the museum's clerk; the quetch in black, the quetch child's big brother; the rabbibunny child; the grobo child; quetch
-    // child #1; Raph's quetch friend; the quetch in love with the pharmacist (not 73, "a quetch": its rest pose sits in a chair); Raph's sphero friend;
-    // Wannie guy #1 by WACK-A-WANNIE, west of its front, watching the player -- ScriptRoundTrip entityof)
+    // (the game's, all Zeelich's -- ScriptRoundTrip entityof, by the body list's names: the Franco survivor from Island CX (BODY.HQR 90);
+    // the Franco with the glass, the little Franco's big brother (187); the wannie child (207); the ant with the backpack (257); Franco child
+    // #2, the pinball player's little brother (206); the sup in red (its body 48, BODY.HQR 85); the giraffe with the camera (256); mosquibee
+    // #1 (192); Wannie guy #1 by WACK-A-WANNIE, west of its front, watching the player. The line names are the first cast's.)
     public static Person[] Cast =
     {
-        new(ArcadeLine.Attendant, 60, 0, 9030, 15900, 1024),
-        new(ArcadeLine.PinballTeen, 121, 0, 10150, 10150, 3072),
-        new(ArcadeLine.CraneKid, 88, 0, 14800, 9500, 2048),
-        new(ArcadeLine.HockeyGrobo, 90, 0, 10650, 15450, 1024),
-        new(ArcadeLine.HockeyQuetch, 91, 0, 13450, 15450, 3072),
-        new(ArcadeLine.Dancer, 29, 0, 18600, 15850, 2048),
-        new(ArcadeLine.UprightQuetch, 111, 0, 14080, 13000, 2048),
-        new(ArcadeLine.RacerSphero, 28, 0, 16900, 14400, 3072),
+        new(ArcadeLine.Attendant, 53, 0, 9030, 15900, 1024),
+        new(ArcadeLine.PinballTeen, 127, 0, 10150, 10150, 3072),
+        new(ArcadeLine.CraneKid, 144, 0, 14800, 9500, 2048),
+        new(ArcadeLine.HockeyGrobo, 182, 0, 10650, 15450, 1024),
+        new(ArcadeLine.HockeyQuetch, 143, 0, 13450, 15450, 3072),
+        new(ArcadeLine.Dancer, 50, 48, 18600, 15850, 2048),
+        new(ArcadeLine.UprightQuetch, 181, 0, 14080, 13000, 2048),
+        new(ArcadeLine.RacerSphero, 132, 0, 16900, 14400, 3072),
         new(ArcadeLine.WackWannie, 223, 0, 16850, 18150, 1024),
     };
 
