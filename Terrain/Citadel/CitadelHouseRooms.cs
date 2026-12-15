@@ -53,6 +53,8 @@ internal static class CitadelHouseRooms
 {
     public const int House = 0, Bathroom = 396, Kitchen = 397;
     private const int FloorLayer = 7, Size = 64, Height = 25;
+    // how high the rooms' walls stop Twinsen, out of sight (Room): the house's own low walls' caps' top
+    private const int CapTop = 19;
     public const int FloorY = (FloorLayer + 1) * 256;
     // a room's floor: x RoomX0-RoomX1, z RoomZ0-RoomZ1 (cells) -- the house's own corner, walls at column 4 and row 0
     private const int RoomX0 = 5, RoomX1 = 14, RoomZ0 = 1, RoomZ1 = 8;
@@ -335,6 +337,23 @@ stop();
             for (var x = 4; x <= RoomX1 + 2; x++) columns[(x, RoomZ1 + 2)] = unseen;
             for (var z = 0; z <= RoomZ1 + 1; z++) columns[(RoomX1 + 2, z)] = unseen;
             foreach (var (c, col) in furniture) columns[c] = col;
+            // (the walls capped out of sight to CapTop: the house's own low walls have its outermost rock over them up to layer 19 -- block
+            // 173, which Column leaves out -- so Twinsen can't jump up onto them or over them; here invisible solid cells do it, over every
+            // wall cell (the doorway's two left open), and the ring round the room's outside -- the column west of the west wall, the row
+            // past the front, the column past the east edge -- is solid as high, so no top of a wall leads out over the room's edge. The
+            // user, 2026-12-15: "The corner of Twinsen's bathroom doesn't prevent Twinsen from jumping over it and dying": a running jump
+            // put him on the low front wall, and along it past the corner's low post there was nothing west of the west wall)
+            void Cap(int x, int z)
+            {
+                var col = columns.TryGetValue((x, z), out var have) ? have : new();
+                var top = col.Count == 0 ? FloorLayer - 1 : col.Max(k => k.Y);
+                columns[(x, z)] = col.Concat(Enumerable.Range(top + 1, Math.Max(0, CapTop - top)).Select(y => (y, 0, 1))).ToList();
+            }
+            for (var z = 0; z <= front; z++) { Cap(4, z); Cap(RoomX1 + 1, z); }
+            for (var x = RoomX0; x <= RoomX1; x++) { Cap(x, 0); if (x != gap && x != gap + 1) Cap(x, front); }
+            var ring = Enumerable.Range(FloorLayer, CapTop - FloorLayer + 1).Select(y => (y, 0, 1)).ToList();
+            for (var z = 0; z <= RoomZ1 + 2; z++) { columns[(3, z)] = ring; columns[(RoomX1 + 2, z)] = ring; }
+            for (var x = 3; x <= RoomX1 + 2; x++) columns[(x, RoomZ1 + 2)] = ring;
             var edits = new List<Lba1GridCell>();
             for (var z = 0; z < Size; z++)
                 for (var x = 0; x < Size; x++)
