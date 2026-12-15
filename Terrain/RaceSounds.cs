@@ -313,8 +313,10 @@ internal static class RaceSounds
     // null where the program doesn't carry it. Not the race's: Carried passes over that folder, so it isn't written into RACESOUNDS\.
     // (2026-11-23, the user: "E:\dump\LBAAssembler\sounds\toiletFlush2.wav can we use this sound for the toilet flush sound in Twinsen's
     // house" -- CitadelBathSounds)
+    // (`limit` false: a short sharp sound -- Zoe's slaps, CitadelSpanking -- brought up as loud as it goes with its peak under Peak, as the
+    // race's own sounds are, rather than to HouseLoud with a limiter holding its peaks: the limiter would flatten the crack of a slap)
     public const double HouseLoud = 0.25;
-    public static byte[]? HouseSound(string name)
+    public static byte[]? HouseSound(string name, bool limit = true)
     {
         var res = typeof(RaceSounds).Assembly.GetManifestResourceNames().FirstOrDefault(r =>
             r.Replace('\\', '/') is var p && p.StartsWith(ResourcePrefix + "House/", StringComparison.OrdinalIgnoreCase)
@@ -323,7 +325,7 @@ internal static class RaceSounds
         // (to the middle of the game's own samples' loudness -- their loudest tenth of a second -12 dB at the median, 590 of them measured
         // -- its peaks held by the limiter: kept whole under Peak as the race's sounds are, the flush's first splash held the rest of it
         // down at -15.6 dB, among the game's quieter third. 2026-12-13)
-        var (mono, _) = Prepare(pcm, limit: true, loud: HouseLoud);
+        var (mono, _) = limit ? Prepare(pcm, limit: true, loud: HouseLoud) : Prepare(pcm);
         return mono.Length == 0 ? null : Wav(mono);
     }
 }

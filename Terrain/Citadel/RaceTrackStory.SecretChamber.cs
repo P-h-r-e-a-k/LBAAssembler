@@ -158,7 +158,7 @@ void comportement_1()
         if (dayShaft) p.Edit(OpeningScene, "the house's lift over its shaft (the night's house on the day's grid)", model => AddLift(p, model).Scripts);
         // (the Tralu's bar in the evening: the drink Luc brings Twinsen at the regulars' celebration sets Drunk -- RaceTrackStory.TraluTavern)
         // the spanking's animations, bodies and slap (Citadel/CitadelSpanking)
-        var (spankLog, slap) = Citadel.CitadelSpanking.Install(p.Store.Directory);
+        var (spankLog, slaps) = Citadel.CitadelSpanking.Install(p.Store.Directory);
         p.Log.AddRange(spankLog);
         // the chamber: its two ways up, Zoe, the scolding
         p.Edit(Chamber, "the secret chamber: up to the house by day or at night; home from the bar, Zoe's scolding and the spanking", model =>
@@ -293,7 +293,31 @@ void comportement_1()
             // spanked the air once more on the chair while Twinsen rode up alone: the user, 2026-11-17, "she keeps her spanking animation
             // for a couple of seconds after Twinsen has moved")
             const int Slaps1 = 10, Slapped1 = 11, Slaps2 = 20, Slapped2 = 21, Slaps3 = 32, Slapped3 = 33, ZoeToLift = 34, ZoeAtLift = 35;
-            string Slaps(int n) => slap < 0 ? "wait_nb_second(1);\n" : string.Concat(Enumerable.Repeat($"sample({slap});\nwait_nb_dizieme(3);\n", n));
+            // (each set's slaps a random run of the four recorded slaps -- the user, 2026-12-15, "a random combination of these 4 sounds":
+            // CitadelSpanking.Slaps -- none twice running. A track script can't pick at random, so each set is there SlapTakes times over, a
+            // run of its own each, the first at the set's label and the rest at labels of their own going on to the set's end label; Twinsen's
+            // life picks one with rnd as it sets Zoe's track (SetSlaps). The runs are drawn here, with a seed: the same in every build.)
+            const int SlapTakes = 8;
+            var draw = new Random(1215);
+            string Run(int n)
+            {
+                if (slaps.Length == 0) return "wait_nb_second(1);\n";
+                var run = "";
+                for (int i = 0, last = -1; i < n; i++)
+                {
+                    var k = slaps.Length == 1 ? 0 : draw.Next(slaps.Length - (last < 0 ? 0 : 1));
+                    if (last >= 0 && k >= last) k++;
+                    run += $"sample({slaps[k]});\nwait_nb_dizieme(3);\n";
+                    last = k;
+                }
+                return run;
+            }
+            // (the other takes' labels: 41-47, 51-57, 61-67 -- the first of each set is the set's own label, falling through to its end)
+            int Take(int set, int take) => take == 0 ? set switch { 1 => Slaps1, 2 => Slaps2, _ => Slaps3 } : 30 + 10 * set + take;
+            string Others(int set, int n, int end) => string.Concat(Enumerable.Range(1, SlapTakes - 1).Select(t =>
+                $"\nlabel({Take(set, t)});\nanim({Citadel.CitadelSpanking.ZoeSpank});\nwait_nb_dizieme(2);\n{Run(n)}goto(label_{end});\n"));
+            string SetSlaps(int zoe, int set) => $"switch (rnd({SlapTakes}))\n        {{\n" + string.Concat(Enumerable.Range(0, SlapTakes).Select(t =>
+                $"            case {t}:\n                set_track_obj({zoe}, label_{Take(set, t)});\n                break;\n")) + "        }";
             zoe.Flags &= ~3u;   // (and no brick collision: her hips back over the chair)
             zoe.Flags |= RaceTrackScenes.CarrierFlag;   // (a carrier: goto_point_3d glides her up the lift beside Twinsen)
             var zoeIndex = model.Actors.Count;
@@ -316,6 +340,9 @@ void comportement_1()
 {{
 }}
 ");
+            // (the runs drawn once, in the track's order: take 0 of each set, then the rest)
+            var (take1, take2, take3) = (Run(3), Run(4), Run(5));
+            var (others1, others2, others3) = (Others(1, 3, Slapped1), Others(2, 4, Slapped2), Others(3, 5, Slapped3));
             return scripts =>
             {
                 zoeLife(scripts);
@@ -327,27 +354,27 @@ stop();
 label({Slaps1});
 anim({Citadel.CitadelSpanking.ZoeSpank});
 wait_nb_dizieme(2);
-{Slaps(3)}
+{take1}
 label({Slapped1});
 anim({Citadel.CitadelSpanking.ZoeSit});
 stop();
-
+{others1}
 label({Slaps2});
 anim({Citadel.CitadelSpanking.ZoeSpank});
 wait_nb_dizieme(2);
-{Slaps(4)}
+{take2}
 label({Slapped2});
 anim({Citadel.CitadelSpanking.ZoeSit});
 stop();
-
+{others2}
 label({Slaps3});
 anim({Citadel.CitadelSpanking.ZoeSpank});
 wait_nb_dizieme(2);
-{Slaps(5)}
+{take3}
 label({Slapped3});
 anim({Citadel.CitadelSpanking.ZoeSit});
 stop();
-
+{others3}
 label({ZoeRide});
 anim(0);
 pos_point({zoeOn});
@@ -416,7 +443,7 @@ void comportement_5()
         beta({across});
         body({Citadel.CitadelSpanking.TwinsenBare});
         anim({Citadel.CitadelSpanking.TwinsenKick});
-        set_track_obj({zoeIndex}, label_{Slaps1});
+        {SetSlaps(zoeIndex, 1)}
         set_comportement(comportement_2);
     }}
 }}
@@ -458,7 +485,7 @@ void comportement_2()
         message_obj({zoeIndex}, {EveningId(p.Say, EveningLine.ZoeNotInCharge)});
         message({EveningId(p.Say, EveningLine.TwinsenYesMaam)});
         anim({Citadel.CitadelSpanking.TwinsenKick});
-        set_track_obj({zoeIndex}, label_{Slaps2});
+        {SetSlaps(zoeIndex, 2)}
         set_comportement(comportement_3);
     }}
 }}
@@ -475,7 +502,7 @@ void comportement_3()
         message({EveningId(p.Say, EveningLine.TwinsenPromise)});
         message_obj({zoeIndex}, {EveningId(p.Say, EveningLine.ZoeGloves)});
         anim({Citadel.CitadelSpanking.TwinsenKick});
-        set_track_obj({zoeIndex}, label_{Slaps3});
+        {SetSlaps(zoeIndex, 3)}
         set_comportement(comportement_6);
     }}
 }}

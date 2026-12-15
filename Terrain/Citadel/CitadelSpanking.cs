@@ -39,8 +39,8 @@ internal static class CitadelSpanking
     // the heads' bones (the back is aimed at its head)
     private const int ZoeHead = 12, TwinsenHead = 14;
 
-    // Into the game folder: the bodies, the animations, the entities' tables, the slap. Returns the slap's SAMPLES.HQR number (-1 none).
-    public static (List<string> Log, int Slap) Install(string gameDirectory)
+    // Into the game folder: the bodies, the animations, the entities' tables, the slaps. Returns the slaps' SAMPLES.HQR numbers (none: empty).
+    public static (List<string> Log, int[] Slaps) Install(string gameDirectory)
     {
         var log = new List<string>();
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
@@ -50,9 +50,9 @@ internal static class CitadelSpanking
         var entities = Lba2EntityTable.Parse(table).Entities;
         var zoe = entities.FirstOrDefault(e => e.Id == ZoeEntity);
         var hero = entities.FirstOrDefault(e => e.Id == HeroEntity);
-        if (zoe is null || hero is null) return (new() { "WARNING: the spanking: no Zoe or no Twinsen in the entity table -- none made" }, -1);
-        var slap = Slap(gameDirectory);
-        if (zoe.Anims.Any(a => a.Generic == ZoeSit)) return (new() { $"the spanking: made already (Zoe's animation {ZoeSit}); the slap SAMPLES.HQR {slap}" }, slap);
+        if (zoe is null || hero is null) return (new() { "WARNING: the spanking: no Zoe or no Twinsen in the entity table -- none made" }, Array.Empty<int>());
+        var slaps = Slaps(gameDirectory);
+        if (zoe.Anims.Any(a => a.Generic == ZoeSit)) return (new() { $"the spanking: made already (Zoe's animation {ZoeSit}); the slaps SAMPLES.HQR {string.Join(", ", slaps)}" }, slaps);
 
         var bodies = HqrArchive.Open(bodyPath);
         var anims = HqrArchive.Open(animPath);
@@ -172,8 +172,8 @@ internal static class CitadelSpanking
         File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
         log.Add($"the spanking: Zoe sitting and spanking (entity {ZoeEntity}'s animations {ZoeSit}, {ZoeSpank}: ANIM.HQR {animIndex}, {animIndex + 1}), " +
                 $"Twinsen across her lap and kicking ({TwinsenLap}, {TwinsenKick}: {animIndex + 2}, {animIndex + 3}), his seat bare and red (bodies {TwinsenBare}, " +
-                $"{TwinsenRed}: BODY.HQR {bodyIndex}, {bodyIndex + 1}); the slap SAMPLES.HQR {slap}");
-        return (log, slap);
+                $"{TwinsenRed}: BODY.HQR {bodyIndex}, {bodyIndex + 1}); the slaps SAMPLES.HQR {string.Join(", ", slaps)}");
+        return (log, slaps);
     }
 
     // (the poses made by the last Install, for looking at outside the game: the tool's spankposes)
@@ -202,9 +202,32 @@ internal static class CitadelSpanking
             : new AnimBone(0, (float)(b.A / (2 * Math.PI)), (float)(b.B / (2 * Math.PI)), (float)(b.C / (2 * Math.PI)))).ToArray());
     }
 
-    // The slap: a crack of noise falling away in a few hundredths of a second over a low thump -- 8-bit mono WAV at 22,050 Hz, put at
-    // SAMPLES.HQR's end (where it is already, there)
-    private static int Slap(string gameDirectory)
+    // The slaps: the user's four recordings (2026-12-15: "This file is a wav file with 4 different spank sounds E:\dump\4spanks.wav we
+    // should use a random combination of these 4 sounds to replace the spank sound that Zoe currently uses when she spanks Twinsen" -- cut
+    // apart at the silences between them, the repo's sounds\House\spank1-4.wav), each put at SAMPLES.HQR's end (where it is already,
+    // there). The chamber's script picks among them (RaceTrackStory.SecretChamber). Where the program doesn't carry them, the one made here
+    // before them (Made).
+    public static readonly string[] SlapRecordings = { "spank1", "spank2", "spank3", "spank4" };
+
+    private static int[] Slaps(string gameDirectory)
+    {
+        var recorded = SlapRecordings.Select(n => RaceSounds.HouseSound(n, limit: false)).ToList();
+        return recorded.All(r => r is not null) ? recorded.Select(r => Put(gameDirectory, r!)).ToArray() : new[] { Put(gameDirectory, Made()) };
+    }
+
+    private static int Put(string gameDirectory, byte[] bytes)
+    {
+        var path = Path.Combine(gameDirectory, "SAMPLES.HQR");
+        var count = HqrArchive.CountEntries(path);
+        var samples = HqrArchive.Open(path);
+        for (var k = Math.Max(0, count - 128); k < count; k++)
+            if (samples.IsValid(k) && samples.Read(k).AsSpan().SequenceEqual(bytes)) return k;
+        HqrWriter.AppendToFile(path, bytes);
+        return count;
+    }
+
+    // The slap made here: a crack of noise falling away in a few hundredths of a second over a low thump -- 8-bit mono WAV at 22,050 Hz
+    private static byte[] Made()
     {
         const int Rate = 22050;
         var n = Rate * 18 / 100;
@@ -223,13 +246,6 @@ internal static class CitadelSpanking
         w.Write("RIFF"u8); w.Write(36 + n); w.Write("WAVE"u8);
         w.Write("fmt "u8); w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(Rate); w.Write(Rate); w.Write((short)1); w.Write((short)8);
         w.Write("data"u8); w.Write(n); w.Write(pcm);
-        var bytes = wav.ToArray();
-        var path = Path.Combine(gameDirectory, "SAMPLES.HQR");
-        var count = HqrArchive.CountEntries(path);
-        var samples = HqrArchive.Open(path);
-        for (var k = Math.Max(0, count - 128); k < count; k++)
-            if (samples.IsValid(k) && samples.Read(k).AsSpan().SequenceEqual(bytes)) return k;
-        HqrWriter.AppendToFile(path, bytes);
-        return count;
+        return wav.ToArray();
     }
 }
