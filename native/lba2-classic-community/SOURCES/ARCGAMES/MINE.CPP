@@ -369,6 +369,7 @@ class Mine : public Game {
         bool under = false, glove = false, ball = false;
         int best = 0, lamp = 0, spawnT = 0;
         int death = D_SQUASH;
+        bool stale = false; // (a direction held as he came out: no hop on it until it's let go -- StepHero)
     } hero;
     struct Runaway {
         bool on = false;
@@ -750,6 +751,7 @@ void Mine::ResetHero() {
     hero.dir = UP;
     hero.lamp = rules.lamp;
     hero.spawnT = 24;
+    hero.stale = true;
     if (hurry && musicOn) StartMusic(false);
 }
 
@@ -1064,12 +1066,17 @@ void Mine::StepHero() {
     else {
         for (int k = 0; k < 4; k++)
             if (Pressed(BITS[k])) want = k;
+        // (a direction still held from the last miner -- his hop up into his burrow -- moved the new one the moment he came out: up onto
+        // the rails while he was still blinking in, under the wagons -- the user, 2026-12-15: "after Twinsen successfully gets to the
+        // other side the next wannie (frog) that spawns does so directly on the track instead of the safety of the side which can cause
+        // it to instantly get squashed". Now a held direction moves him only once every direction has been let go; a fresh press at once)
+        if (h.stale && !Held(ARC_BTN_UP | ARC_BTN_DOWN | ARC_BTN_LEFT | ARC_BTN_RIGHT)) h.stale = false;
         if (h.hopping) {
             if (want >= 0 && h.hopT >= HOP - 4) h.queued = want;
             want = -1;
         } else {
             if (want < 0 && h.queued >= 0) want = h.queued;
-            if (want < 0 && h.repeat == 0)
+            if (want < 0 && h.repeat == 0 && !h.stale)
                 for (int k = 3; k >= 0; k--)
                     if (Held(BITS[k])) want = k;
             h.queued = -1;
