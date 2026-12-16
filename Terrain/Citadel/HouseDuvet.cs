@@ -58,13 +58,16 @@ internal static partial class HouseDuvet
     // south (measured on the screen, 2026-12-14: the drawn mattress from x 4,900 to 6,100 or so, its foot at z 2,455 inside the
     // footboard)
     private const float Lift = 300, Aside = Lift * 1.25f;
-    private const float WestEdge = 4900 + Aside - (BedX0 + BedX1 + 1) / 2, EastEdge = 6100 + Aside - (BedX0 + BedX1 + 1) / 2, FootEnd = 2455 + Aside - (Chin + Foot) / 2;
+    // (its east side, toward the camera, out past the drawn mattress's by EastOver: over the top of the frame's side rail, hanging down
+    // outside it -- the user, 2026-12-15: "It also needs to overhang the right side of the bed fractionally")
+    private const float EastOver = 90;
+    private const float WestEdge = 4900 + Aside - (BedX0 + BedX1 + 1) / 2, EastEdge = 6100 + EastOver + Aside - (BedX0 + BedX1 + 1) / 2, FootEnd = 2455 + Aside - (Chin + Foot) / 2;
     // its head edge: this far short of his chin -- over his collar, his chin and all of his face clear of the hem from the camera's
     // side; the sheet's hem turned over that edge, this far along
     private const float HalfLong = (Foot - Chin) / 2f, HeadEdge = -HalfLong + 32, Hem = 58;
     // how far it hangs down beside the mattress: its west side and its foot, tucked down inside the frame (ShortDrape); its east
-    // side, over the mattress's side toward the camera (EastDrape)
-    private const float ShortDrape = 70, EastDrape = 120;
+    // side, over the mattress's side toward the camera and down over the frame's side rail (EastDrape)
+    private const float ShortDrape = 70, EastDrape = 190;
     // The hinge: across the bed at HingeZ -- over the top of his thighs: what is north of it, the head end, is drawn back over
     // what is south of it, the foot end, as far as his hands reach from where he sits -- its edge half-way down his shins
     private const float HingeZ = -50;
@@ -112,6 +115,17 @@ internal static partial class HouseDuvet
         new float[] { Base, 63, 70, Base, 81, 91, Base, 113, 139, Base, 170, 185, Base, 196, 197, Base, 194, 187, Base, 171, 154, Base, 128, 110, Base, 89, 83, Base },
         new float[] { Base, Base, Base, 74, Base, Base, 97, Base, Base, 150, Base, Base, 185, Base, Base, 191, Base, Base, 174, Base, Base, 138, Base, Base, 99, Base, Base, 64 },
     };
+    // The bed made, nobody in it (the user, 2026-12-15: "it still looks like it has a body under it instead of laying flat"): the top's
+    // heights as Over's, the quilt lying flat on the mattress -- a little fuller along the bed's middle than at its sides (MadeCrown at
+    // the middle, nothing at the sides), as a quilt lies of itself. Its body is Made, the prop's while it lies all the way over the bed
+    // and Twinsen is not lying in it (RACEMOD.CPP pull='s seventh number)
+    private const float MadeCrown = 10;
+    internal static readonly float[][] Flat = Over.Select(row => row.Select((_, i) =>
+    {
+        var t = (AcrossX[i] - (WestEdge + EastEdge) / 2) / ((EastEdge - WestEdge) / 2);
+        return Base + MadeCrown * MathF.Max(0, 1 - t * t);
+    }).ToArray()).ToArray();
+    public const int Made = Generic + Stages;
     public const int FoldAxis = 0;
     // the colours: the bed's dark teal cover, its underside a shade lighter, a cream sheet's turned-down hem along the top edge
     private static readonly Finish Cover = new(10 * 16 + 3, 0.9f), Under = new(10 * 16 + 4, 0.9f), Sheet = new(3 * 16 + 4, 0.9f);
@@ -180,7 +194,8 @@ internal static partial class HouseDuvet
     }).ToArray();
 
     public static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own =>
-        StageList.Select(st => (st.Generic, st.Generic == Generic ? What : $"{What}, drawn back {st.Generic - Generic} of {Stages}", (Func<byte[], Body>)(h => Build(h, Over, st)), (short[]?)Box));
+        StageList.Select(st => (st.Generic, st.Generic == Generic ? What : $"{What}, drawn back {st.Generic - Generic} of {Stages}", (Func<byte[], Body>)(h => Build(h, Over, st)), (short[]?)Box))
+            .Append((Made, $"{What}, the bed made", h => Build(h, Flat, StageList[0] with { Generic = Made }), Box));
     // (its box: flat. Twinsen walks through it (WalkOverArmour), and a walked-over prop with a flat box is drawn before every other
     // actor (SORT.CPP SortFloorFirst) -- but for who stands behind the bed, and Twinsen in it: RACEMOD.CPP cover=)
     private static readonly short[] Box = { (short)WestEdge, 0, (short)HeadEdge, (short)EastEdge, 40, (short)FootEnd };
@@ -204,7 +219,7 @@ internal static partial class HouseDuvet
 
     // The race file's lines (RACEMOD.CPP pull=, pull_stage=, pull_anim=, cover=): the duvet in each scene with the bed -- its
     // variable, how long it takes when no animation of his moves it, the turns' axis, his arms' bones (drawn again over it while
-    // he reaches over it) -- its stages (each its body, whether his arms are over it, the three strips' turns from the strip before
+    // he reaches over it), the bed made's body -- its stages (each its body, whether his arms are over it, the three strips' turns from the strip before
     // as it starts and as it ends, 4,096 a turn), his two animations that move it (each keyframe's phase, in hundredths), and the
     // duvet drawn after him in bed. None for a folder whose build has no duvet (looked for, not made)
     public static string Keys(string gameDirectory)
@@ -219,7 +234,7 @@ internal static partial class HouseDuvet
         text.Append($"pull_anim={entity} {BedLieDown} {string.Join(" ", LieDownPhases.Select(p => (int)MathF.Round(p * 100)))}\n");
         foreach (var scene in Scenes)
         {
-            text.Append($"pull={scene} {entity} {DuvetVar} {FoldMs} {FoldAxis} {ArmBones}\n");
+            text.Append($"pull={scene} {entity} {DuvetVar} {FoldMs} {FoldAxis} {ArmBones} {Made}\n");
             text.Append($"cover={scene} {entity} {Generic} {BedX0} {BedZ0} {BedX1} {BedZ1} {Asleep} {SitUp} {GetUp} {BedSitDown} {BedLieDown} {BedSitUp}\n");
         }
         return text.ToString();
@@ -258,7 +273,7 @@ internal static partial class HouseDuvet
     internal static Body Build(byte[] header, float[][] over, Stage? stage = null)
     {
         var st = stage ?? StageList[0];
-        var m = new CarMesh(st.Generic == Generic ? What : $"{What}, drawn back {st.Generic - Generic}", new[] { -1, 0, 1, 2 }) { Limit = Body.RacingLimit };
+        var m = new CarMesh(st.Generic == Generic ? What : st.Generic == Made ? $"{What}, the bed made" : $"{What}, drawn back {st.Generic - Generic}", new[] { -1, 0, 1, 2 }) { Limit = Body.RacingLimit };
         var faces = new List<(int Bone, int[] Hs, int Colour)>();
         int Pt(int bone, Finish f, float x, float y, float z) { m.Light = f.Light; return m.P(bone, new Vector3(x, y, z)); }
         var quiltZ = QuiltZ;

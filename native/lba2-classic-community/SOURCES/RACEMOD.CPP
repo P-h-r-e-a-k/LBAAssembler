@@ -2429,12 +2429,16 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 //   <arms over> and <groups>: in a stage with it, while his animation moves the prop and cover= draws it after him, the groups of
 // his body in the mask <groups> -- his arms -- are drawn again after the prop (RaceMod_DrawOver): he reaches over it, his legs
 // under it.
+//   A seventh number on pull=, <made body> (2026-12-16): the generic body the prop wears lying all the way over the bed (phase 0, his
+// animations not moving it) while Twinsen is not lying in it -- not in cover='s rectangle playing one of cover='s animations: the bed
+// made, flat, where the stages' first body is shaped over him (the user, 2026-12-15: "it still looks like it has a body under it
+// instead of laying flat"). Left out: the first stage's body, as before.
 #define RACE_MAX_PULLS 4
 #define RACE_MAX_PULL_STAGES 32
 #define RACE_PULL_BONES 3
 #define RACE_MAX_PULL_ANIMS 4
 #define RACE_MAX_PULL_KEYS 48
-typedef struct { int Scene, Entity, Var, Ms, Axis, Groups, Set; double P; S32 At; } T_RACE_PULL;
+typedef struct { int Scene, Entity, Var, Ms, Axis, Groups, Made, Set; double P; S32 At; } T_RACE_PULL;
 typedef struct { int Entity, Body, Over; S16 From[RACE_PULL_BONES], To[RACE_PULL_BONES]; } T_RACE_PULL_STAGE;
 typedef struct { int Entity, Anim, Nb; S16 Phase[RACE_MAX_PULL_KEYS]; } T_RACE_PULL_ANIM;
 static T_RACE_PULL s_pulls[RACE_MAX_PULLS];
@@ -7007,9 +7011,11 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "pull")) {
             T_RACE_PULL p;
             memset(&p, 0, sizeof p);
-            if (!setRead && s_nbPulls < RACE_MAX_PULLS && sscanf(v, "%d %d %d %d %d %d", &p.Scene, &p.Entity, &p.Var, &p.Ms, &p.Axis, &p.Groups) == 6
-                && p.Axis >= 0 && p.Axis <= 2)
+            if (!setRead && s_nbPulls < RACE_MAX_PULLS && sscanf(v, "%d %d %d %d %d %d %d", &p.Scene, &p.Entity, &p.Var, &p.Ms, &p.Axis, &p.Groups, &p.Made) >= 6
+                && p.Axis >= 0 && p.Axis <= 2) {
+                if (p.Made < 0 || p.Made >= 255) p.Made = 0;
                 s_pulls[s_nbPulls++] = p;
+            }
         }
         else if (!strcmp(key, "pull_stage")) {
             int entity, body, over, a[2 * RACE_PULL_BONES];
@@ -29576,7 +29582,19 @@ static void CoverFrame(S32 now) {
         if (part < 0) part = 0;
         if (part > 1) part = 1;
         const T_RACE_PULL_STAGE *st = stages[stage];
-        if ((int)ListObjet[actor].GenBody != st->Body) InitBody((U8)st->Body, (U8)actor);
+        // (the bed made: all the way over it, his hands not on it, and nobody lying in it)
+        int wear = st->Body;
+        if (p->Made > 0 && phase < 0 && p->P <= 0) {
+            int inBed = 0;
+            for (int c = 0; c < s_nbCovers && !inBed; c++) {
+                const T_RACE_COVER *cv = &s_covers[c];
+                if (cv->Scene != (S32)NumCube || cv->Entity != p->Entity || hero->Obj.X < cv->X0 || hero->Obj.X > cv->X1 || hero->Obj.Z < cv->Z0 || hero->Obj.Z > cv->Z1)
+                    continue;
+                for (int i = 0; i < cv->NbAnims; i++) inBed |= hero->GenAnim == cv->Anims[i];
+            }
+            if (!inBed) wear = p->Made;
+        }
+        if ((int)ListObjet[actor].GenBody != wear) InitBody((U8)wear, (U8)actor);
         for (int b = 0; b < RACE_PULL_BONES; b++) {
             const S16 turn = (S16)lround(st->From[b] + (st->To[b] - st->From[b]) * part);
             T_GROUP_INFO *g = &ListObjet[actor].Obj.CurrentFrame[b];
