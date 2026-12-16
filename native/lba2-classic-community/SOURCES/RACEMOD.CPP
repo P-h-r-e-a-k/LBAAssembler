@@ -13650,7 +13650,9 @@ static void FallenBelow(S32 now) {
     }
     // (driven free off a race too -- roam_free=, the story's island after its race or before it: a car fallen off a raised road to the
     // ground far under it has no way back up. Only this: a car off the road on the ground stays where he drove it. The user, 2026-11-21,
-    // the Moon after its race was won: "Twinsen's car has just slipped off the track and is now unrecoverable")
+    // the Moon after its race was won: "Twinsen's car has just slipped off the track and is now unrecoverable". A car that fell is one
+    // whose last place on the road, s_safeY, is that far over it: driven off a road on the ground and parked where the lap passes high
+    // overhead -- Citadel's town, the storm track's raised stretch beside it -- it is where he left it, not fallen)
     if (!s_nbRaised || !(RescueOn() || (s_rescueOn && s_roamFree)) || !o || Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR || s_flying >= 0 || s_arcOn >= 0 || s_loopOn >= 0
             || now < s_jetUntil || s_rescue || s_rescueArrive >= 0 || (hero->WorkFlags & FALLING) || s_safeIndex < 0
             || s_wheel.DropOn || OnWheel(hero->Obj.X + CurrentCubeX * 32768.0, hero->Obj.Y, hero->Obj.Z + CurrentCubeY * 32768.0)) { s_belowSince = 0; return; }
@@ -13675,7 +13677,10 @@ static void FallenBelow(S32 now) {
     if (near2 > RACE_BELOW_REACH * RACE_BELOW_REACH || nearY < hero->Obj.Y + RACE_BELOW_DROP) { s_belowSince = 0; return; }
     // (driven free: only a car well under the road and stopped there -- one driven on the ground under a raised stretch goes where he likes)
     const int free = !RescueOn();
-    if (free && (nearY < hero->Obj.Y + RACE_BELOW_DROP_FREE || abs(ListBuggy[0].Speed) >= RACE_BELOW_STILL_FREE)) { s_belowSince = 0; return; }
+    if (free && (nearY < hero->Obj.Y + RACE_BELOW_DROP_FREE || s_safeY < hero->Obj.Y + RACE_BELOW_DROP_FREE || abs(ListBuggy[0].Speed) >= RACE_BELOW_STILL_FREE)) {
+        s_belowSince = 0;
+        return;
+    }
     if (!s_belowSince) { s_belowSince = now; return; }
     if (now - s_belowSince < (free ? RACE_BELOW_MS_FREE : RACE_BELOW_MS)) return;
     s_belowSince = 0;
