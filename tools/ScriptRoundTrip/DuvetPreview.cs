@@ -69,12 +69,14 @@ internal static class DuvetPreview
         var header = Body.Read(bodies.Read(30), 2, allowStatic: true).Header;
         // (the duvet's bodies, a stage each, and the duvet at a phase: its stage's body, its strips turned -- RACEMOD.CPP pull=)
         var stages = new byte[HouseDuvet.Stages][];
+        // (bed=hotel|suite: the Imperial Hotel's duvets, HouseDuvet.Hotel.cs -- fitted, checked and drawn as the house's)
+        HouseDuvet.Shape? bedShape = args.Skip(3).Where(a => a.StartsWith("bed=")).Select(a => a[4..]).FirstOrDefault() switch { "hotel" => HouseDuvet.HotelShape, "suite" => HouseDuvet.SuiteShape, _ => null };
         (Body Body, Vector3[] World) DuvetAt(float phase, Vector3 at)
         {
             var k = Math.Clamp((int)MathF.Floor(phase), 0, HouseDuvet.Stages - 1);
             var st = HouseDuvet.StageList[k];
             var part = Math.Clamp(phase - k, 0, 1);
-            return Posed(stages[k] ??= HouseDuvet.Build(header, HouseDuvet.Over, st).Write(), Turn(Enumerable.Range(0, 3).Select(b => st.From[b] + (st.To[b] - st.From[b]) * part).ToArray()), 0, at);
+            return Posed(stages[k] ??= (bedShape is null ? HouseDuvet.Build(header, HouseDuvet.Over, st) : HouseDuvet.Build(header, bedShape, st)).Write(), Turn(Enumerable.Range(0, 3).Select(b => st.From[b] + (st.To[b] - st.From[b]) * part).ToArray()), 0, at);
         }
         var report = new List<string>();
         var fitting = args.Skip(3).Contains("fit");
@@ -125,12 +127,12 @@ internal static class DuvetPreview
                 for (var q = 0; q <= 4; q++)
                 {
                     var turned = DuvetAt(HouseDuvet.Stages * q / 4f, Vector3.Zero);
-                    var cam = new Vector3(1, 0.8f, 1);
+                    var cam = bedShape?.Bed.Camera ?? new Vector3(1, 0.8f, 1);
                     var wrong = turned.Body.Faces.Select(f => f.Points.Select(k => turned.World[k]).ToArray())
                         .Where(p => Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), cam) * Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(p), cam) < 0).ToList();
                     Console.WriteLine($"drawn back {q}/4: {wrong.Count} polygons whose first three points face the other way than the whole" + string.Concat(wrong.Take(4).Select(p => "\n   " + string.Join(" ", p.Select(v => $"({v.X:0},{v.Y:0},{v.Z:0})")))));
                 }
-            if (args.Skip(3).Contains("fit")) Fit(lying, header);
+            if (args.Skip(3).Contains("fit")) Fit(lying, header, bedShape);
             else
             {
                 Check(lying, DuvetAt(0, Vector3.Zero));
@@ -219,6 +221,14 @@ internal static class DuvetPreview
             Console.WriteLine($"the whole duvet (entity {entity}): {(differ.Count == 0 ? "every body as the folder's" : "bodies not the folder's: " + string.Join(", ", differ))}");
         }
         else Console.WriteLine("the whole duvet: not in this folder as built now");
+        // (and the couple's halves, each its entity's bodies as the folder has them)
+        foreach (var (name, shape, of) in new[] { ("his half", HouseDuvet.HisSide, HouseDuvet.HisEntity(game, true)), ("her half", HouseDuvet.HerSide, HouseDuvet.HerEntity(game, true)) })
+        {
+            if (of < 0) { Console.WriteLine($"{name}: not in this folder"); continue; }
+            var have = Lba2EntityTable.Parse(table).Entities.First(e => e.Id == of).Bodies.ToDictionary(b => b.Generic, b => b.Body);
+            var differ = HouseDuvet.OwnOf(shape).Where(o => !have.TryGetValue(o.Item1, out var at) || !bodies.Read(at).AsSpan().SequenceEqual(o.Item3(header).Write())).Select(o => o.Item1).ToList();
+            Console.WriteLine($"{name} (entity {of}): {(differ.Count == 0 ? "every body as the folder's" : "bodies not the folder's: " + string.Join(", ", differ))}");
+        }
         var him = bodies.Read(0);
         var (asleep, sitUp, her) = HouseDuvet.ZoeSources(game);
         var place = new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z);
@@ -392,7 +402,7 @@ internal static class DuvetPreview
     // (`couple`: so many lines from the west fitted -- the west edge's too -- the rest as Over has them; printed as those lines' rows)
     private static void Fit(List<Vector3> lying, byte[] header, HouseDuvet.Shape? shape = null, int couple = 0)
     {
-        float[] xs = HouseDuvet.AcrossX, zs = HouseDuvet.RowZ;
+        float[] xs = shape?.Bed.AcrossX ?? HouseDuvet.AcrossX, zs = shape?.Bed.RowZ ?? HouseDuvet.RowZ;
         const float High = 400;
         float[][] Table(float v) => zs.Select(_ => xs.Select(_ => v).ToArray()).ToArray();
         (Body Body, Vector3[] World) Laid(float[][] t) => Posed((shape is null ? HouseDuvet.Build(header, t) : HouseDuvet.Build(header, shape with { Over = t })).Write(), Turn(new float[3]), 0, Vector3.Zero);

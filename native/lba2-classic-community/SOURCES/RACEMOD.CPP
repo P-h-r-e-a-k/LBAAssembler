@@ -2439,10 +2439,10 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 // instead of laying flat"). Left out: the first stage's body, as before.
 //   Another in the bed (cover_by=, 2026-12-16): a prop whose cover= line is a cover_by= one is moved by that sleeper's animations, not
 // Twinsen's -- pull_anim= keyframes of theirs, <groups> their arms -- and wears its made body while they are not lying in it.
-#define RACE_MAX_PULLS 8
-#define RACE_MAX_PULL_STAGES 64
+#define RACE_MAX_PULLS 16
+#define RACE_MAX_PULL_STAGES 128
 #define RACE_PULL_BONES 3
-#define RACE_MAX_PULL_ANIMS 8
+#define RACE_MAX_PULL_ANIMS 16
 #define RACE_MAX_PULL_KEYS 48
 typedef struct { int Scene, Entity, Var, Ms, Axis, Groups, Made, Set; double P; S32 At; } T_RACE_PULL;
 typedef struct { int Entity, Body, Over; S16 From[RACE_PULL_BONES], To[RACE_PULL_BONES]; } T_RACE_PULL_STAGE;
@@ -2454,7 +2454,7 @@ static int s_nbPulls = 0, s_nbPullStages = 0, s_nbPullAnims = 0;
 // (this frame: the bed's west and north sides -- who stands past them is behind its covers, RaceMod_DrawnAfter)
 static S32 s_bedWest = 0, s_bedNorth = 0;
 #define RACE_MAX_FOLDS 4
-#define RACE_MAX_COVERS 8
+#define RACE_MAX_COVERS 16
 #define RACE_MAX_COVER_ANIMS 8
 // (a fold's place taken at once, not eased, for so long after a scene opens: its scripts set the variable as it starts)
 #define RACE_FOLD_SNAP_MS 600
@@ -2581,6 +2581,7 @@ static int s_nbNoRecoverScenes = 0;
 // bed_scene=<scene> ... (RaceMod_NoRecover): in those inside scenes Twinsen lying in bed -- asleep, sitting up, getting up -- has no brick
 // redrawn over him: the bed is the room's own bricks, solid to its canopy, and he lies within them (the Imperial Hotel's Classic Room and
 // Junior Suite: laid on the mattress he was drawn nowhere, every brick of the bed in front of him -- 2026-11-26)
+// -- and his animations in a cover='s bed there (getting in and out under its duvet), and the cover's own prop, the duvet lying with him
 #define RACE_MAX_BED_SCENES 8
 static int s_bedScene[RACE_MAX_BED_SCENES], s_nbBedScenes = 0;
 #define RACE_GEN_ASLEEP 56
@@ -16794,15 +16795,27 @@ static S32 s_noRecBox[RACE_MAX_NO_RECOVER_ENT][5];
 static int s_noRecHasBox[RACE_MAX_NO_RECOVER_ENT];
 static void BoxLoad(void);
 S32 RaceMod_NoRecover(S32 numobj) {
+    // (a bed of bricks: bed_scene=)
+    int bedScene = 0;
+    for (int k = 0; k < s_nbBedScenes && CubeMode == CUBE_INTERIEUR; k++)
+        if (s_bedScene[k] == (int)NumCube) bedScene = 1;
     if (numobj == NUM_PERSO) {
-        // (Twinsen in a bed of bricks: bed_scene=)
-        if (CubeMode != CUBE_INTERIEUR) return 0;
+        // (Twinsen lying in it -- asleep, sitting up, getting up; and his animations in a cover='s bed there, getting in and out under
+        // its duvet)
+        if (!bedScene) return 0;
         const T_OBJET *h = &ListObjet[NUM_PERSO];
-        if (h->GenAnim < RACE_GEN_ASLEEP || h->GenAnim > RACE_GEN_GET_UP) return 0;
-        for (int k = 0; k < s_nbBedScenes; k++)
-            if (s_bedScene[k] == (int)NumCube) return 1;
+        if (h->GenAnim >= RACE_GEN_ASLEEP && h->GenAnim <= RACE_GEN_GET_UP) return 1;
+        for (int k = 0; k < s_nbCovers; k++)
+            if (s_covers[k].Scene == (int)NumCube && s_covers[k].Sleeper < 0)
+                for (int i = 0; i < s_covers[k].NbAnims; i++)
+                    if ((int)h->GenAnim == s_covers[k].Anims[i]) return 1;
         return 0;
     }
+    // (a cover='s duvet on a bed of bricks: lying within them as he does, every brick of the bed in front of it -- and pasted over it, over
+    // him under it too)
+    if (bedScene && numobj > 0 && numobj < (S32)NbObjets)
+        for (int k = 0; k < s_nbCovers; k++)
+            if (s_covers[k].Scene == (int)NumCube && s_covers[k].Entity == (int)ListObjet[numobj].IndexFile3D) return 1;
     BoxLoad();
     if ((s_nbNoRecoverScenes <= 0 && s_nbNoRecEnt <= 0) || CubeMode != CUBE_INTERIEUR || numobj <= 0 || numobj >= (S32)NbObjets) return 0;
     const T_OBJET *o = &ListObjet[numobj];

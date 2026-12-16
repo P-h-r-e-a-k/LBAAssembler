@@ -73,7 +73,7 @@ internal static partial class RaceTrackStory
     private const int HotelDoorman = 8, HotelGuardFar = 11, HotelOldWoman = 4;
     // the hero's labels: to the lift's doors and into them; out of them on arriving; in bed, the night, up again; the lift car's walk out
     private const int ToLift = 220, AtLift = 222, FromLift = 224, OutOfLift = 225, Sleeping = 230, NightOver = 231, GettingUp = 232, RoomUp = 233,
-        NightFall = 234, CarWalk = 240, CarWalked = 241;
+        NightFall = 234, SittingUpInBed = 235, SatUpInBed = 236, LyingDownInBed = 237, CarWalk = 240, CarWalked = 241;
     private const int Asleep_ = 56, GetUp_ = 58;
 
     // Twinsen's question about a coil and the answer, before a talker's own lines on race day while the coil's still to be got
@@ -463,6 +463,10 @@ void comportement_5()
         // stuck there, the same day; now off the bed's foot, in the open.)
         // (the Junior Suite's zone round its whole bed, wider than the Classic's: by its long side Twinsen stood outside it -- the user,
         // 2026-12-01, "bed trigger zone too small, only works from the end and not the side")
+        // (and a duvet on each bed -- Citadel/HouseDuvet.Hotel.cs, the user, 2026-12-16: "now we have the duvet looking good for Twinsen we
+        // shoudl do the other variants". Made as the room opens (its variable 0); Action by the bed: a moment's dark and he is sitting up in
+        // it, the duvet thrown back, and lies down drawing it up over himself; in the morning he throws it back, sits up and gets out --
+        // RACEMOD.CPP pull= moves it with his hands, as at home. A build without it: laid in the bed asleep, as before)
         foreach (var (scene, night, bed, side, zone, wake) in new[]
                  {
                      (OtringalHotel.Classic, NightClassic, (X: 1280, Y: 256 + 450, Z: 3328, Beta: 1024), (X: 2900, Z: 3328), (X0: 512, X1: 3000, Z0: 2300, Z1: 4300), OtringalLine.WakeClassic),
@@ -472,12 +476,17 @@ void comportement_5()
             b.Edit(scene, "a room upstairs at the hotel: Action by its bed on his night there -- asleep, the morning, his word on the bed", model =>
             {
                 var bedPoint = SceneOps.AddTrackPoint(model, new SceneTrackPoint(bed.X, bed.Y, bed.Z));
+                var duvetEntity = Citadel.HouseDuvet.HotelEntity(b.Store.Directory, scene == OtringalHotel.Suite);
+                var duvet = duvetEntity >= 0;
+                var duvetLife = duvet ? IslandBeatsA.Add(model, Citadel.HouseDuvet.HotelActor(duvetEntity, bed), "void comportement_0()\n{\n}\n") : null;
                 var sidePoint = SceneOps.AddTrackPoint(model, new SceneTrackPoint(side.X, OtringalHotel.FloorY, side.Z));
                 model.Zones.Add(new SceneZoneModel { Type = 2, Num = 1, X0 = zone.X0, X1 = zone.X1, Y0 = 0, Y1 = 2500, Z0 = zone.Z0, Z1 = zone.Z1, Info = new int[8] });
                 return scripts =>
                 {
+                    duvetLife?.Invoke(scripts);
                     scripts.SetText(0, ScriptKind.Life, $@"void comportement_0()
-{{
+{{{(duvet ? $@"
+    set_var_game({Citadel.HouseDuvet.HotelDuvetVar}, 0);" : "")}
     set_comportement(comportement_1);
 }}
 
@@ -491,13 +500,31 @@ void comportement_1()
             cinema_mode(1);
             message_obj(0, {say(OtringalLine.TwinsenSleep)});
             brick_col(0);
-            fallable(0);
+            fallable(0);{(duvet ? $@"
+            fade_to_pal(3);
+            set_var_game({Citadel.HouseDuvet.HotelDuvetVar}, 1);
+            pos_point({bedPoint});
+            beta({bed.Beta});
+            anim(0);
+            set_track(label_{SittingUpInBed});
+            set_comportement(comportement_5);" : $@"
             pos_point({bedPoint});
             beta({bed.Beta});
             anim({Asleep_});
             set_track(label_{Sleeping});
-            set_comportement(comportement_2);
+            set_comportement(comportement_2);")}
         }}
+    }}
+}}
+
+// (sat up in the bed in the dark, the duvet thrown back: the room again, and he lies down drawing it up over himself)
+void comportement_5()
+{{
+    if ({SatUpInBed} == l_track())
+    {{
+        fade_to_pal(0);
+        set_track(label_{LyingDownInBed});
+        set_comportement(comportement_2);
     }}
 }}
 
@@ -535,7 +562,12 @@ void comportement_3()
     }}
 }}
 ");
-                    scripts.SetText(0, ScriptKind.Track, $"label(0);\nstop();\n\nlabel({Sleeping});\nwait_nb_dizieme(20);\n\nlabel({NightFall});\nwait_nb_dizieme(35);\n\nlabel({NightOver});\nstop();\n\nlabel({GettingUp});\nanim({GetUp_});\nwait_anim();\n\nlabel({RoomUp});\npos_point({sidePoint});\nanim(0);\nstop();\n");
+                    // (with the duvet: sitting up in the bed (in the dark), lying down drawing it up, then asleep; in the morning throwing it back
+                    // as he sits up, then out of bed)
+                    var intoBed = duvet ? $"label({SittingUpInBed});\nanim({Citadel.HouseDuvet.BedSitUp});\nwait_anim();\n\nlabel({SatUpInBed});\nstop();\n\n" +
+                        $"label({LyingDownInBed});\nanim({Citadel.HouseDuvet.BedLieDown});\nwait_anim();\npos_point({bedPoint});\nanim({Asleep_});\n\n" : "";
+                    var sitUp = duvet ? $"anim({Citadel.HouseDuvet.BedSitUp});\nwait_anim();\n" : "";
+                    scripts.SetText(0, ScriptKind.Track, $"label(0);\nstop();\n\n{intoBed}label({Sleeping});\nwait_nb_dizieme(20);\n\nlabel({NightFall});\nwait_nb_dizieme(35);\n\nlabel({NightOver});\nstop();\n\nlabel({GettingUp});\n{sitUp}anim({GetUp_});\nwait_anim();\n\nlabel({RoomUp});\npos_point({sidePoint});\nanim(0);\nstop();\n");
                 };
             });
 

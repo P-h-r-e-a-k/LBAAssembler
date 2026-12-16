@@ -35,11 +35,12 @@ internal static partial class HouseDuvet
     // her body's bones drawn again over her half while her hands hold it (RACEMOD.CPP pull='s groups): her arms and her hands
     public const int ZoeArmBones = 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7 | 1 << 21 | 1 << 22;
 
-    // A duvet's shape: its lines across from From to To (AcrossX's), the top's heights over the sleeper (Over) and with the bed made
-    // (Flat), and which of its sides is a seam with the other half
-    internal sealed record Shape(string What, int From, int To, float[][] Over, float[][] Flat, bool SeamWest, bool SeamEast)
+    // A duvet's shape: its lines across from From to To (its bed's), the top's heights over the sleeper (Over) and with the bed made
+    // (Flat), which of its sides is a seam with the other half, and its bed (On: none, the house's -- Home)
+    internal sealed record Shape(string What, int From, int To, float[][] Over, float[][] Flat, bool SeamWest, bool SeamEast, DuvetBed? On = null)
     {
-        public short[] Box => new[] { (short)AcrossX[From], (short)0, (short)HeadEdge, (short)AcrossX[To], (short)40, (short)FootEnd };
+        public DuvetBed Bed => On ?? Home;
+        public short[] Box => Bed.BoxOf(From, To);
     }
     internal static Shape Whole => new(What, 0, AcrossX.Length - 1, Over, Flat, false, false);
     internal static Shape HisSide => new(HisWhat, SeamLine, AcrossX.Length - 1, Couple, Flat, true, false);

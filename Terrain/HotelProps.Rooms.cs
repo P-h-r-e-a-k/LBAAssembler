@@ -100,7 +100,8 @@ internal static partial class HotelProps
         return m.ToBody(header);
     }
 
-    // ---- the four-poster, its head at -z: a base of the dark marble, the mattress, the teal spread turned down at its head, two pillows;
+    // ---- the four-poster, its head at -z: a base of the dark marble, the mattress, a white sheet turned down at its head (the teal duvet
+    // over it is a prop of its own: Citadel/HouseDuvet.Hotel.cs), two pillows;
     // a marble headboard upholstered in teal, a footboard; four gunmetal posts turned as the game's own beds' are, gunmetal rails between
     // their heads, a pleated, scalloped teal pelmet round them -- the canopy open above, so the bed shows from the camera -- and a deep teal
     // curtain at each post, tied back
@@ -110,7 +111,7 @@ internal static partial class HotelProps
         const float W = 900, L = 1050, Post = 2300;
         HotelKit.HardBox(m, new(0, 240, 0), new(2 * W - 140, 300, 2 * L - 140), DarkStone, StoneTop);
         HotelKit.Cushion(m, new(0, 500, 0), new(W - 90, 115, L - 90), 7, WhiteLinen, 10, 4);
-        HotelKit.Cushion(m, new(0, 515, 210), new(W - 70, 115, L - 270), 8, TealCloth, 12, 5);
+        HotelKit.Cushion(m, new(0, 515, 210), new(W - 70, 115, L - 270), 8, WhiteLinen, 12, 5);
         HotelKit.Cushion(m, new(0, 630, -L + 490), new(W - 75, 14, 70), 4, WhiteLinen, 8, 3);
         foreach (var s in new[] { -1f, 1f }) HotelKit.Cushion(m, new(s * (W / 2 - 50), 690, -L + 260), new(W / 2 - 110, 75, 170), 3, WhiteLinen, 12, 4);
         HotelKit.BevelBox(m, new(0, 1080, -L + 10), new(2 * W - 200, 1000, 70), 25, DarkStone);
