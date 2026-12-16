@@ -2646,7 +2646,8 @@ message_obj(0, 303);";
     // finds as it always did.
     // (the night's opening black till its scripts have laid Twinsen in his bed: he showed standing at the scene's start a moment first --
     // the user, 2026-11-14; RACEMOD.CPP late_fade=)
-    internal static string LateFadeLines => $"late_fade={OpeningScene} {DayVar} {Night}\n";
+    // (and the night's house, Zoe put in bed as it opens: RaceTrackStory.Evening's ZoeLying)
+    internal static string LateFadeLines => $"late_fade={OpeningScene} {DayVar} {Night}\nlate_fade={NightHouse} {DayVar} {Tired}\n";
     // (how near Zoe Twinsen talks to her in the bedroom that morning)
     private const int MorningTalkReach = 1500;
     private static void Morning(StoryParts p) => p.Edit(OpeningScene, "the night: Twinsen asleep in his bed, Zoe wakes him to the morning the aliens land (chapter 2); later Zoe's word at the door", model =>
@@ -2656,17 +2657,23 @@ message_obj(0, 303);";
         model.TrackPoints.Add(new SceneTrackPoint(OutOfBed.X, OutOfBed.Y, OutOfBed.Z));
         model.TrackPoints.Add(new SceneTrackPoint(ZoeAside.X, ZoeAside.Y, ZoeAside.Z));
         int bed = first, up = first + 1, aside = first + 2;
-        // (the duvet over him on the bed -- thrown back as he sits up: Citadel/HouseDuvet, RACEMOD.CPP fold= and cover=)
+        // (the duvet over him on the bed -- thrown back as he sits up: Citadel/HouseDuvet, RACEMOD.CPP pull= and cover=. The morning after
+        // the night with Zoe, the couple's, her half thrown back -- she is up: Citadel/HouseDuvet.Couple.cs, RaceTrackStory.Evening)
         var duvetEntity = Citadel.HouseDuvet.Entity(p.Store.Directory);
-        var duvetLife = duvetEntity < 0 ? null : p.Add(model, Citadel.HouseDuvet.Actor(duvetEntity), "void comportement_0()\n{\n}\n");
+        var couple = duvetEntity >= 0 && Citadel.HouseDuvet.CoupleReady(p.Store.Directory);
+        var duvetLife = duvetEntity < 0 ? null : p.Add(model, Citadel.HouseDuvet.Actor(duvetEntity), couple ? CoupleGone(false, Night) : "void comportement_0()\n{\n}\n");
+        var halvesLife = !couple ? new List<Action<SceneScripts>>() : new[] { Citadel.HouseDuvet.HerEntity(p.Store.Directory), Citadel.HouseDuvet.HisEntity(p.Store.Directory) }
+            .Select(entity => p.Add(model, Citadel.HouseDuvet.Actor(entity), CoupleGone(true, Night))).ToList();
         return scripts =>
         {
             duvetLife?.Invoke(scripts);
+            halvesLife.ForEach(life => life(scripts));
             var hero = scripts.GetText(0, ScriptKind.Life);
             hero = Loose(hero, "void comportement_0()\n{", $@"void comportement_0()
 {{
     if ({Night} == var_game({DayVar}))
-    {{
+    {{{(couple ? $@"
+        set_var_game({Citadel.HouseDuvet.ZoeDuvetVar}, 1);" : "")}
         cinema_mode(1);
         comportement_hero(0);
         pos_point({bed});

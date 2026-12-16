@@ -858,6 +858,16 @@ stop();
     private const int IntoBed = 200, InBed = 201, Goodnight = 202, CandleOut = 203;
     // (getting into bed, seen -- the duvet trial, Citadel/HouseDuvet: on the bed's edge, sitting down, lying down; then the duvet over him)
     private const int GettingIn = 204, LainDown = 205;
+    // Zoe in the bed with him (the user, 2026-12-16: "now we have the duvet looking good for Twinsen we shoudl do the other variants" --
+    // those of 2026-12-11: home on his own and sober, Zoe is in bed already and he gets in beside her; home with her, or sent to bed
+    // after the spanking, he gets in and she comes to bed after him). The bed's duvet is the couple's then, a half each
+    // (Citadel/HouseDuvet.Couple.cs): hers over her as she lies, his turned down; or both turned down till each lies down and draws
+    // their own up. The scene's variable ZoeInBedCube: 1 she is in bed as he comes home, 2 she has come to bed after him, 0 not yet.
+    private const int ZoeInBedCube = 52;
+    // (his, Zoe in bed already: on his side of the bed in the dark, sitting up -- then seen lying down, drawing his half up)
+    private const int IntoBedBeside = 206, InBedBeside = 207, LyingDown = 208;
+    // (hers: asleep in bed as he comes in; and coming to bed after him -- on her side in the dark, then seen lying down, drawing hers up)
+    private const int ZoeLying = 41, ZoeJoins = 42, ZoeInBedNow = 43, ZoeJoined = 44;
     // (his goodnight said lying down: his talking animation the sleeping one for it -- the game's own, 28, back after; a hero who talks
     // plays it, and he stood up out of bed to answer Zoe's "Don't forget the candle": the user, 2026-11-13)
     private const int TalkAnim = 28;
@@ -873,6 +883,22 @@ stop();
     // reaching to the wick; the bedside candle the same bricks at cell 12, layers 11-12, z 1
     private const int BackRoom = 1, BackRoomCandle = 6;
     private static readonly (int X, int Y, int Z) BackFlameAt = (12 * 512 + 16, 12 * 256 + 144, 1 * 512 - 16);
+    // (a duvet's life in the bed's scenes: the whole one gone while Zoe is home for the night -- the chapter before the landing, the
+    // day Tired in the night's house, Night in the day's: the night with her and its morning -- the couple's halves while she isn't.
+    // Looked at as the scene starts, once: the morning's end is the landing's chapter, the bed as it was)
+    internal static string CoupleGone(bool halves, int day) => $@"void comportement_0()
+{{
+    if ({(halves ? $"1 < chapter() || {day} != var_game({DayVar})" : $"2 > chapter() && {day} == var_game({DayVar})")})
+    {{
+        suicide();
+    }}
+    set_comportement(comportement_1);
+}}
+
+void comportement_1()
+{{
+}}
+";
     private static void NightHouseStory(StoryParts p)
     {
         if (!p.Store.SceneExists(NightHouse)) { p.Log.Add($"home at night left out: no scene {NightHouse} (Citadel/CitadelNightHouse)"); return; }
@@ -938,9 +964,16 @@ void comportement_1()
             // (where getting into bed starts: where getting out of it ends -- on the bed's west edge, HouseDuvet.BedEdge)
             var edge = model.TrackPoints.Count;
             model.TrackPoints.Add(new SceneTrackPoint(Citadel.HouseDuvet.BedEdge.X, Citadel.HouseDuvet.BedEdge.Y, Citadel.HouseDuvet.BedEdge.Z));
-            // (the duvet on the bed: turned down -- thrown back since the morning -- till he has lain down)
+            // (Zoe's side of the bed: where she lies)
+            var zoeBed = model.TrackPoints.Count;
+            model.TrackPoints.Add(new SceneTrackPoint(Citadel.HouseDuvet.ZoeBed.X, Citadel.HouseDuvet.ZoeBed.Y, Citadel.HouseDuvet.ZoeBed.Z));
+            // (the duvet on the bed: turned down -- thrown back since the morning -- till he has lain down. With Zoe home -- the chapter
+            // before the landing -- the couple's, a half each: Citadel/HouseDuvet.Couple.cs)
             var duvetEntity = Citadel.HouseDuvet.Entity(p.Store.Directory);
-            var duvetLife = duvetEntity < 0 ? null : p.Add(model, Citadel.HouseDuvet.Actor(duvetEntity), "void comportement_0()\n{\n}\n");
+            var couple = duvetEntity >= 0 && Citadel.HouseDuvet.CoupleReady(p.Store.Directory);
+            var duvetLife = duvetEntity < 0 ? null : p.Add(model, Citadel.HouseDuvet.Actor(duvetEntity), couple ? CoupleGone(false, Tired) : "void comportement_0()\n{\n}\n");
+            var halvesLife = !couple ? new List<Action<SceneScripts>>() : new[] { Citadel.HouseDuvet.HerEntity(p.Store.Directory), Citadel.HouseDuvet.HisEntity(p.Store.Directory) }
+                .Select(entity => p.Add(model, Citadel.HouseDuvet.Actor(entity), CoupleGone(true, Tired))).ToList();
             // (up from the chamber, sent to wash: his way from the lift in the storeroom down its two steps, across the bedroom and in at the
             // bathroom's door -- RaceTrackStory.Pyjamas)
             var toBath = model.TrackPoints.Count;
@@ -984,7 +1017,22 @@ void comportement_1()
         {{
             pos_point({byDoor});
             beta(3072);
+        }}{(couple ? $@"
+        else
+        {{
+            if ({DrankTonight} != var_game({Drunk}) && {Scolded} != var_game({Drunk}))
+            {{
+                set_var_cube({ZoeInBedCube}, 1);
+                set_var_game({Citadel.HouseDuvet.ZoeDuvetVar}, 0);
+                body({Citadel.HouseDuvet.ZoeBedBody});
+                shadow_obj({zoeIndex}, 0);
+                set_track(label_{ZoeLying});
+            }}
         }}
+        if (1 != var_cube({ZoeInBedCube}))
+        {{
+            set_var_game({Citadel.HouseDuvet.ZoeDuvetVar}, 1);
+        }}" : "")}
         if ({Scolded} == var_game({Drunk}) && {LiftShaftZone} == zone_obj(0))
         {{
             set_track(label_{ZoeLiftRise});
@@ -1001,10 +1049,17 @@ void comportement_1()
 {{
     swif (1 == action())
     {{
-        if (1200 > distance(0) && {Driving} != comportement_hero() && {Tired} == var_game({DayVar}))
+        if (1200 > distance(0) && {Driving} != comportement_hero() && {Tired} == var_game({DayVar}) && {BedZone} != zone_obj(0))
         {{
             {Aside($"message({EveningId(p.Say, EveningLine.ZoeAtHome)});")}
-        }}
+        }}{(couple ? $@"
+        else
+        {{
+            if (1 == var_cube({ZoeInBedCube}) && 2400 > distance(0) && {Driving} != comportement_hero() && {BedZone} != zone_obj(0))
+            {{
+                {Aside($"message({EveningId(p.Say, EveningLine.ZoeAtHome)});")}
+            }}
+        }}" : "")}
     }}
 }}
 ");
@@ -1012,6 +1067,7 @@ void comportement_1()
             {
                 flameLife(scripts);
                 duvetLife?.Invoke(scripts);
+                halvesLife.ForEach(life => life(scripts));
                 if (backCandle is null) scripts.SetText(flameIndex, ScriptKind.Track, $@"label(0);
 body({Citadel.CitadelProps.Flame});
 wait_nb_dizieme(1);
@@ -1175,13 +1231,40 @@ void comportement_1()
             fade_to_pal(3);
             shadow_obj(0, 0);
             comportement_hero(0);
-            set_var_game({Citadel.HouseDuvet.DuvetVar}, 1);
+            set_var_game({Citadel.HouseDuvet.DuvetVar}, 1);{(couple ? $@"
+            if (1 == var_cube({ZoeInBedCube}))
+            {{
+                pos_point({bed});
+                beta(0);
+                anim(0);
+                set_track(label_{IntoBedBeside});
+                set_comportement(comportement_5);
+            }}
+            else
+            {{
+                pos_point({edge});
+                beta(0);
+                anim(0);
+                set_track(label_{IntoBed});
+                set_comportement(comportement_2);
+            }}" : $@"
             pos_point({edge});
             beta(0);
             anim(0);
             set_track(label_{IntoBed});
-            set_comportement(comportement_2);
+            set_comportement(comportement_2);")}
         }}
+    }}
+}}
+
+// (Zoe in bed already: sat up on his side in the dark -- then lying down, drawing his half up)
+void comportement_5()
+{{
+    if ({InBedBeside} == l_track())
+    {{
+        fade_to_pal(1);
+        set_track(label_{LyingDown});
+        set_comportement(comportement_4);
     }}
 }}
 
@@ -1195,12 +1278,46 @@ void comportement_2()
     }}
 }}
 
-// (lain down: the duvet pulled up over him -- RACEMOD.CPP fold= -- and the goodnights)
+// (lain down: the duvet pulled up over him -- RACEMOD.CPP pull= -- and the goodnights; Zoe not in bed yet, a moment's dark and she is,
+// lying down on her side and drawing her half up, first)
 void comportement_4()
 {{
     if ({LainDown} == l_track())
     {{
-        set_var_game({Citadel.HouseDuvet.DuvetVar}, 0);
+        set_var_game({Citadel.HouseDuvet.DuvetVar}, 0);{(couple ? $@"
+        if (0 == var_cube({ZoeInBedCube}))
+        {{
+            fade_to_pal(3);
+            set_var_cube({ZoeInBedCube}, 2);
+            set_var_game({Citadel.HouseDuvet.ZoeDuvetVar}, 1);
+            body_obj({zoeIndex}, {Citadel.HouseDuvet.ZoeBedBody});
+            shadow_obj({zoeIndex}, 0);
+            set_track_obj({zoeIndex}, label_{ZoeJoins});
+            set_comportement(comportement_6);
+        }}
+        else
+        {{
+            set_track(label_{Goodnight});
+            set_comportement(comportement_3);
+        }}" : $@"
+        set_track(label_{Goodnight});
+        set_comportement(comportement_3);")}
+    }}
+}}
+
+void comportement_6()
+{{
+    if ({ZoeInBedNow} == l_track_obj({zoeIndex}))
+    {{
+        fade_to_pal(1);
+        set_comportement(comportement_7);
+    }}
+}}
+
+void comportement_7()
+{{
+    if ({ZoeJoined} == l_track_obj({zoeIndex}))
+    {{
         set_track(label_{Goodnight});
         set_comportement(comportement_3);
     }}
@@ -1242,6 +1359,20 @@ anim({Asleep});
 label({LainDown});
 stop();
 
+label({IntoBedBeside});
+anim({Citadel.HouseDuvet.BedSitUp});
+wait_anim();
+
+label({InBedBeside});
+stop();
+
+label({LyingDown});
+anim({Citadel.HouseDuvet.BedLieDown});
+wait_anim();
+pos_point({bed});
+anim({Asleep});
+goto(label_{LainDown});
+
 label({Goodnight});
 anim({Asleep});
 wait_nb_dizieme(15);
@@ -1261,7 +1392,27 @@ beta(0);
 label({ToBath + 2});
 stop();
 ");
-                scripts.SetText(zoeIndex, ScriptKind.Track, $"label(0);\nanim(0);\nstop();\n\nlabel({ZoeLiftRise});\nanim(0);\npos_point({zoeUnder});\nbeta(512);\nspeed({LiftSpeed});\ngoto_point_3d({zoeUp});\nstop();\n");
+                scripts.SetText(zoeIndex, ScriptKind.Track, $"label(0);\nanim(0);\nstop();\n\nlabel({ZoeLiftRise});\nanim(0);\npos_point({zoeUnder});\nbeta(512);\nspeed({LiftSpeed});\ngoto_point_3d({zoeUp});\nstop();\n"
+                    + (couple ? $@"
+label({ZoeLying});
+pos_point({zoeBed});
+beta(0);
+anim({Citadel.HouseDuvet.ZoeAsleep});
+stop();
+
+label({ZoeJoins});
+pos_point({zoeBed});
+beta(0);
+anim({Citadel.HouseDuvet.ZoeLieDown});
+wait_nb_dizieme(2);
+
+label({ZoeInBedNow});
+wait_anim();
+anim({Citadel.HouseDuvet.ZoeAsleep});
+
+label({ZoeJoined});
+stop();
+" : ""));
             };
         });
     }

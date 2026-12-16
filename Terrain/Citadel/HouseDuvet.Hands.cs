@@ -83,13 +83,13 @@ internal static partial class HouseDuvet
 
     // The duvet's edge at a phase where a hand holds it: `x` across (from the duvet's place), the stage's body as its strips are
     // turned -- at a stage's end and the next one's start the two bodies' edges, between them
-    internal static Vector3 EdgeAt(byte[] header, float phase, float x, Dictionary<int, (PalaceParts Parts, Vector3[] Still)>? cache = null)
+    internal static Vector3 EdgeAt(byte[] header, float phase, float x, Dictionary<int, (PalaceParts Parts, Vector3[] Still)>? cache = null, Shape? shape = null)
     {
         cache ??= new();
         Vector3 Of(int stage, float part)
         {
             var st = StageList[stage];
-            if (!cache.TryGetValue(stage, out var b)) { var p = PalaceParts.Read(Build(header, Over, st).Write()); cache[stage] = b = (p, p.World()); }
+            if (!cache.TryGetValue(stage, out var b)) { var p = PalaceParts.Read(Build(header, shape ?? Whole, st).Write()); cache[stage] = b = (p, p.World()); }
             var turn = Enumerable.Range(0, 3).Select(k => st.From[k] + (st.To[k] - st.From[k]) * part).ToArray();
             // (the head edge's points: the last strip's, on the edge's line; the two nearest across, the higher of each pair)
             var start = b.Parts.Bones.Take(HeadTufts).Sum(q => q.Count);
@@ -107,25 +107,33 @@ internal static partial class HouseDuvet
         return (Of(k - 1, 1) + Of(k, 0)) / 2;
     }
 
+    // Who lies in a bed, for the hands' animations: their arms' bones (upper arm, forearm: two of them), the bone each hand is a part
+    // of, the chest's and the head's bones, where they lie (a bed spot), and the duvet over them
+    internal sealed record Sleeper(int[][] Arms, int[] Hands, int Chest, int Head, Vector3 Bed, Shape Duvet);
+    internal static Sleeper Him => new(Arms, new[] { Arms[0][1], Arms[1][1] }, Chest, Head, new Vector3(Bed.X, Bed.Y, Bed.Z), Whole);
+
     // BedSitUp: `situp` ANIM.HQR 34, `hero` his body (BODY.HQR 0), `header` a prop's body's head (the duvet's bodies are built for
     // the edge's places). `report`: each keyframe's hands' reach, for duvetpreview
     // `thrown`: the waking one, the edge let go at ThrowAt; not: held all the way (the night's, played backwards)
-    internal static byte[] SitUpAnim(byte[] situp, byte[] hero, byte[] header, List<string>? report = null, bool thrown = true)
+    // `who`: him, or another sleeper (Zoe -- `situp` and `hero` hers: HouseDuvet.Couple.cs)
+    internal static byte[] SitUpAnim(byte[] situp, byte[] hero, byte[] header, List<string>? report = null, bool thrown = true, Sleeper? who = null)
     {
+        who ??= Him;
+        var (arms2, hands, chest, head) = (who.Arms, who.Hands, who.Chest, who.Head);
         int bones = BinaryPrimitives.ReadUInt16LittleEndian(situp.AsSpan(2)), size = 8 + bones * 8;
         short[] lying = Record(situp, Lying), sitting = Record(situp, Sitting);
         var parts = PalaceParts.Read(hero);
         var rest = parts.World();
-        // (his place from the duvet's)
-        var bed = new Vector3(Bed.X - Place.X, Bed.Y - Place.Y, Bed.Z - Place.Z);
+        // (the sleeper's place from the duvet's)
+        var bed = who.Bed - new Vector3(Place.X, Place.Y, Place.Z);
         var starts = new int[parts.Bones.Count];
         for (var b = 1; b < starts.Length; b++) starts[b] = starts[b - 1] + parts.Bones[b - 1].Count;
         Vector3[] Posed(short[] r) => CitadelHoverboard.Pose(parts, rest, OneFrame(r), 0);
-        Vector3 HandOf(Vector3[] posed, int[] arm) => Enumerable.Range(starts[arm[1]], parts.Bones[arm[1]].Count).Aggregate(Vector3.Zero, (s, i) => s + posed[i]) / parts.Bones[arm[1]].Count + bed;
+        Vector3 HandOf(Vector3[] posed, int side) => Enumerable.Range(starts[hands[side]], parts.Bones[hands[side]].Count).Aggregate(Vector3.Zero, (s, i) => s + posed[i]) / parts.Bones[hands[side]].Count + bed;
         var cache = new Dictionary<int, (PalaceParts, Vector3[])>();
         var frames = new List<(int Ms, short[] Record)> { (BinaryPrimitives.ReadUInt16LittleEndian(situp.AsSpan(8)), lying) };
         var arms = (short[])lying.Clone();
-        var armLong = Vector3.Distance(rest[parts.Bones[Arms[0][0]].Pivot], rest[parts.Bones[Arms[0][1]].Pivot]) + Vector3.Distance(rest[parts.Bones[Arms[0][1]].Pivot], HandOf(rest, Arms[0]) - bed);
+        var armLong = Vector3.Distance(rest[parts.Bones[arms2[0][0]].Pivot], rest[parts.Bones[arms2[0][1]].Pivot]) + Vector3.Distance(rest[parts.Bones[arms2[0][1]].Pivot], HandOf(rest, 0) - bed);
         var lean = 0f;
         for (var k = 0; k <= Stages; k++)
         {
@@ -137,32 +145,32 @@ internal static partial class HouseDuvet
                 frames.Add((StageMs(k - 1), free));
                 continue;
             }
-            var targets = new[] { EdgeAt(header, k, bed.X + HandsApart, cache), EdgeAt(header, k, bed.X - HandsApart, cache) };
+            var targets = new[] { EdgeAt(header, k, bed.X + HandsApart, cache, who.Duvet), EdgeAt(header, k, bed.X - HandsApart, cache, who.Duvet) };
             short[] Leant(float by)
             {
                 var q = Between(lying, sitting, SatUp(u));
-                q[Chest * 4 + 1] = (short)((q[Chest * 4 + 1] + (int)MathF.Round(by)) & 0xFFF);
+                q[chest * 4 + 1] = (short)((q[chest * 4 + 1] + (int)MathF.Round(by)) & 0xFFF);
                 // (his head kept up as he leans: half the lean taken back)
-                q[Head * 4 + 1] = (short)((q[Head * 4 + 1] - (int)MathF.Round(by * 0.5f)) & 0xFFF);
+                q[head * 4 + 1] = (short)((q[head * 4 + 1] - (int)MathF.Round(by * 0.5f)) & 0xFFF);
                 return q;
             }
             bool Reached(float by)
             {
                 var posed = Posed(Leant(by));
-                return Enumerable.Range(0, 2).All(side => Vector3.Distance(posed[parts.Bones[Arms[side][0]].Pivot] + bed, targets[side]) <= Reach * armLong);
+                return Enumerable.Range(0, 2).All(side => Vector3.Distance(posed[parts.Bones[arms2[side][0]].Pivot] + bed, targets[side]) <= Reach * armLong);
             }
             while (lean < LeanMost && !Reached(lean)) lean += LeanStep;
             var r = Leant(lean);
             // (his arms: from where the keyframe before left them, each hand brought to the edge)
-            foreach (var arm in Arms) foreach (var b in arm) Array.Copy(arms, b * 4, r, b * 4, 4);
+            foreach (var arm in arms2) foreach (var b in arm) Array.Copy(arms, b * 4, r, b * 4, 4);
             for (var side = 0; side < 2; side++)
             {
-                var arm = Arms[side];
+                var arm = arms2[side];
                 var target = targets[side];
                 var was = (short[])r.Clone();
                 float Cost(short[] q)
                 {
-                    var d = Vector3.DistanceSquared(HandOf(Posed(q), arm), target);
+                    var d = Vector3.DistanceSquared(HandOf(Posed(q), side), target);
                     foreach (var b in arm) for (var c = 1; c < 4; c++) { var turn = Wrapped(q[b * 4 + c] - was[b * 4 + c]); d += 0.0015f * turn * turn; }
                     return d;
                 }
@@ -182,7 +190,7 @@ internal static partial class HouseDuvet
                                 }
                         if (!moved) break;
                     }
-                report?.Add($"phase {k}: hand {side} to ({target.X:0},{target.Y:0},{target.Z:0}), off by {Vector3.Distance(HandOf(Posed(r), arm), target):0.0}; shoulder ({(Posed(r)[parts.Bones[arm[0]].Pivot] + bed).Y:0},{(Posed(r)[parts.Bones[arm[0]].Pivot] + bed).Z:0}), {Vector3.Distance(Posed(r)[parts.Bones[arm[0]].Pivot] + bed, target):0} from it; leaning {lean:0}");
+                report?.Add($"phase {k}: hand {side} to ({target.X:0},{target.Y:0},{target.Z:0}), off by {Vector3.Distance(HandOf(Posed(r), side), target):0.0}; shoulder ({(Posed(r)[parts.Bones[arm[0]].Pivot] + bed).Y:0},{(Posed(r)[parts.Bones[arm[0]].Pivot] + bed).Z:0}), {Vector3.Distance(Posed(r)[parts.Bones[arm[0]].Pivot] + bed, target):0} from it; leaning {lean:0}");
             }
             arms = (short[])r.Clone();
             frames.Add((k == 0 ? GripMs : StageMs(k - 1), r));
