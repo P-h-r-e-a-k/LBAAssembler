@@ -30,6 +30,33 @@ internal static class Program
         Console.WriteLine($"{LBAAssembler.Terrain.StellaMusic.MusicFile}: {LBAAssembler.Terrain.StellaMusic.Install(args[1])}");
         return 0;
     }
+    // ballroomwaltz <recording.mp3> <folder> [ffmpeg.exe]: the ballroom's music made from the recording (BallroomMusic.RecordingWav: the
+    // room's murmur under it) as BALLROOM_MADE.WAV in the folder, then Ogg Vorbis by ffmpeg (LBA2_FFMPEG, or the one given) as BALLROOM.OGG
+    // -- copy that into music\ for the program to carry
+    static int BallroomWaltz(string[] args)
+    {
+        Directory.CreateDirectory(args[2]);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var wav = LBAAssembler.Terrain.Ballroom.BallroomMusic.RecordingWav(args[1], out var note);
+        Console.WriteLine(note);
+        if (wav is null) return 1;
+        var made = Path.Combine(args[2], "BALLROOM_MADE.WAV");
+        File.WriteAllBytes(made, wav);
+        Console.WriteLine($"{made}: {wav.Length:N0} bytes in {clock.Elapsed.TotalSeconds:0.0} s");
+        var ffmpeg = args.Length > 3 ? args[3] : Environment.GetEnvironmentVariable("LBA2_FFMPEG");
+        if (string.IsNullOrEmpty(ffmpeg) || !File.Exists(ffmpeg)) { Console.WriteLine("no ffmpeg (LBA2_FFMPEG): the OGG not made"); return 1; }
+        var ogg = Path.Combine(args[2], LBAAssembler.Terrain.Ballroom.BallroomMusic.RecordingFile);
+        var run = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ffmpeg)
+        {
+            ArgumentList = { "-y", "-hide_banner", "-loglevel", "error", "-i", made, "-c:a", "libvorbis", "-q:a", "6", "-map_metadata", "-1", ogg },
+            UseShellExecute = false,
+        })!;
+        run.WaitForExit();
+        if (run.ExitCode != 0 || !File.Exists(ogg)) { Console.WriteLine($"ffmpeg failed ({run.ExitCode})"); return 1; }
+        Console.WriteLine($"{ogg}: {new FileInfo(ogg).Length:N0} bytes, {clock.Elapsed.TotalSeconds:0.0} s in all");
+        return 0;
+    }
+
     // stellamusic <folder> [stems]: Stella Entities' music (Terrain/StellaMusic) written there as STELLA.WAV, to listen to and to measure --
     // with "stems", each part alone beside it as well (stella_sax.wav ...: dry, as loud as it is in the mix)
     static int StellaMusicTry(string[] args)
@@ -416,6 +443,8 @@ internal static class Program
             // heavenmusic <folder>: the cloud's music (Terrain/Heaven/HeavenMusic) written there as HEAVEN.WAV, to listen to
             "heavenmusic" => LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1]) ? 0 : 1,
             "stellamusic" => StellaMusicTry(args),
+            // ballroomwaltz <recording.mp3> <folder> [ffmpeg.exe]: the ballroom's music made from the recording, WAV and OGG (BallroomWaltz)
+            "ballroomwaltz" => BallroomWaltz(args),
             "palswatch" => MiscPreview.Swatch(args),
             "bodyprims" => MiscPreview.Prims(args),
             "farmpreview" => FarmCommand.Preview(args),

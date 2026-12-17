@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 
 namespace LBAAssembler.Terrain.Ballroom;
 
@@ -18,7 +19,9 @@ namespace LBAAssembler.Terrain.Ballroom;
 // Written as a WAV of the game folder's (mono, 22,050 a second), the ballroom's music (RACEMOD.CPP scene_music=).
 internal static class BallroomMusic
 {
-    public const string MusicFile = "BALLROOM.WAV";
+    // (the file the game plays: the recording's, made beforehand -- or our own waltz's, made by the build, when the program carries none)
+    public static string MusicFile => HasRecording ? RecordingFile : OwnFile;
+    public const string OwnFile = "BALLROOM.WAV", RecordingFile = "BALLROOM.OGG";
     private const int Rate = 22050;
     private const double Beat = BallroomRoom.BeatMs / 1000.0, Bar = 3 * Beat;
     private const int Bars = 32, Rounds = 2;
@@ -46,22 +49,8 @@ internal static class BallroomMusic
         var waltz = CrowdSounds.Rms(music);
         var murmur = CrowdSounds.Murmur(n / (double)Rate, MurmurVoices, 405, 3.0, MurmurDarkHz, loop: true);
         var length = (int)(ApplauseBars * Bar * Rate);
-        var hands = CrowdSounds.Applause(ApplauseBars * Bar, 44, 4051, 450, 1500, 0.5, 0.45);
-        // (no one clap over the rest: each one's spike held down against its body)
-        var top = hands.Max(Math.Abs);
-        if (top > 1e-12) for (var i = 0; i < length; i++) hands[i] = Math.Tanh(3 * hands[i] / top);
-        // (the hall round the hands: their top off, a few echoes)
-        var a = 1 - Math.Exp(-2 * Math.PI * 2400.0 / Rate);
-        var lp = 0.0;
-        for (var i = 0; i < length; i++) { lp += a * (hands[i] - lp); hands[i] = lp; }
-        var hall = (double[])hands.Clone();
-        foreach (var (ms, level) in new[] { (29.0, 0.32), (47.0, 0.26), (71.0, 0.2), (113.0, 0.14), (157.0, 0.09) })
-        {
-            var d = (int)(ms / 1000 * Rate);
-            for (var i = d; i < length; i++) hall[i] += level * hands[i - d];
-        }
-        var loudest = CrowdSounds.Loudest(hall);
-        double murmurLevel = waltz * Math.Pow(10, -MurmurUnder / 20), handsLevel = loudest > 1e-12 ? waltz * Math.Pow(10, -ApplauseUnder / 20) / loudest : 0;
+        var hall = HallHands(ApplauseBars * Bar, 4051);
+        double murmurLevel = waltz * Math.Pow(10, -MurmurUnder / 20), handsLevel = waltz * Math.Pow(10, -ApplauseUnder / 20);
         var room = new double[n];
         var from = n - length;
         for (var i = 0; i < n; i++)
@@ -73,6 +62,161 @@ internal static class BallroomMusic
             if (k >= 0) room[i] += handsLevel * hall[k] * Math.Min(1, (length - k) / (0.05 * Rate));
         }
         return room;
+    }
+
+    // The room's applause, `seconds` of it at 22,050 a second (CrowdSounds.Applause: gloved and polite, low, soft-edged): no one clap
+    // over the rest -- each one's spike held down against its body -- its top off and a few echoes of the hall; its loudest tenth of a
+    // second's RMS 1
+    private static double[] HallHands(double seconds, int seed)
+    {
+        var hands = CrowdSounds.Applause(seconds, 44, seed, 450, 1500, 0.5, 0.45);
+        var length = hands.Length;
+        var top = hands.Max(Math.Abs);
+        if (top > 1e-12) for (var i = 0; i < length; i++) hands[i] = Math.Tanh(3 * hands[i] / top);
+        var a = 1 - Math.Exp(-2 * Math.PI * 2400.0 / Rate);
+        var lp = 0.0;
+        for (var i = 0; i < length; i++) { lp += a * (hands[i] - lp); hands[i] = lp; }
+        var hall = (double[])hands.Clone();
+        foreach (var (ms, level) in new[] { (29.0, 0.32), (47.0, 0.26), (71.0, 0.2), (113.0, 0.14), (157.0, 0.09) })
+        {
+            var d = (int)(ms / 1000 * Rate);
+            for (var i = d; i < length; i++) hall[i] += level * hands[i - d];
+        }
+        var loudest = CrowdSounds.Loudest(hall);
+        if (loudest > 1e-12) for (var i = 0; i < length; i++) hall[i] /= loudest;
+        return hall;
+    }
+
+    // ---- the recording (the user, 2026-12-17: "This zip contains an mp3 file we should use this for the waltz music in our ballroom. We
+    // should also in the game credits when we get there add a credit as per the txt file, and include the licensing txt file in our
+    // distribution"): Johann Strauss II's An der schoenen blauen Donau (The Blue Danube), Op. 314, played by Das Orchester Tsumugi under
+    // Takashi Inoue, from Classicals.de -- Creative Commons Attribution 4.0. Kept as it came in music\ (the MP3 and its licence), and
+    // made from it once (ScriptRoundTrip ballroomwaltz: RecordingWav, then ffmpeg to Ogg Vorbis) into music\BALLROOM.OGG, which the
+    // program carries (the resource Music/BALLROOM.OGG) and the build puts into the game folder as it is: the engine streams WAV and OGG,
+    // not MP3, and the WAV of ten and a half minutes would be 113 MB in every game folder, read whole as the ballroom loads, where the OGG
+    // is 12 MB, decoded as it plays (STREAM.CPP PlayOggFile). Made: decoded to the CD's samples (44.1 kHz, two channels:
+    // TempleMusic.DecodeMp3, NLayer), from just before its first note to its end -- a concert's: its audience's own applause after the last chord, some eight
+    // seconds of it dying away, so none of ours -- and lays the room's murmur under it, as under our own waltz. But a recording has its
+    // quiet passages (the opening's tremolo, the waltzes' introductions), so the talk follows the music: MurmurUnderRecording dB under
+    // its RMS where it plays at its RMS, down to MurmurQuietest of that where it is quiet, as a room talks under loud music and hushes
+    // under soft (eased over a second or two either way); two talks, one more to each side; its loop as long as the file divided evenly,
+    // so nothing jumps where the file goes round. The whole brought down only as far as keeps it from clipping.
+    // Its licence goes into the game folder beside it as it came, with a note of the credit and of what was changed (CreditFile), as the
+    // licence asks.
+    public const string Recording = "Classicals.de - Strauss II - An der schoenen blauen Donau.mp3";
+    public const string Licence = "Music/Classicals.de - Licensing Information - CC BY 4.0 - TO - 2025.txt";
+    private const string RecordingResource = "Music/" + RecordingFile;
+    public static bool HasRecording => typeof(BallroomMusic).Assembly.GetManifestResourceInfo(RecordingResource) is not null;
+    public const string CreditFile = "BALLROOM MUSIC - CREDIT.TXT";
+    private const int CdRate = 44100;
+    private const double MurmurUnderRecording = 24, MurmurQuietest = 0.3;
+
+    public const string CreditText =
+        "The ballroom's waltz\n" +
+        "\n" +
+        "Johann Strauss II: An der schoenen blauen Donau (The Blue Danube), Op. 314\n" +
+        "Performed by: Das Orchester Tsumugi / Takashi Inoue\n" +
+        "Source: https://imslp.org/wiki/Category:Das_Orchester_Tsumugi\n" +
+        "Recording: Classicals.de -- www.classicals.de\n" +
+        "Licence: Creative Commons Attribution 4.0 International (CC BY 4.0) -- https://creativecommons.org/licenses/by/4.0/\n" +
+        "         Classicals.de's own licensing information is beside this file:\n" +
+        "         \"Classicals.de - Licensing Information - CC BY 4.0 - TO - 2025.txt\"\n" +
+        "\n" +
+        "Changes made: decoded from the MP3; the silence before its first note left out; the quiet murmur of a ballroom's crowd (made\n" +
+        "by the game's build, nobody's recording) laid under it; encoded again as Ogg Vorbis (BALLROOM.OGG) for the game's engine. It\n" +
+        "plays round and round in the ballroom.\n" +
+        "\n" +
+        "Neither Classicals.de nor the performers endorse this game.\n";
+
+    // The recording (the MP3 at `mp3Path`) with its room, as a WAV -- null when it couldn't be read; `note` says what was made, or why not
+    public static byte[]? RecordingWav(string mp3Path, out string note)
+    {
+        byte[] cd;
+        try { using var mp3 = File.OpenRead(mp3Path); cd = Temple.TempleMusic.DecodeMp3(mp3, Path.GetFileName(mp3Path)); }
+        catch (Exception e) when (e is InvalidDataException or IOException or ArgumentException or IndexOutOfRangeException or NotSupportedException)
+        { note = $"the recording couldn't be decoded: {e.Message}"; return null; }
+        // (its k-th sample, the two channels' interleaved: little-endian 16-bit)
+        short S(int k) => (short)(cd[2 * k] | (cd[2 * k + 1] << 8));
+        var frames = cd.Length / 4;
+        // (its loudness, every 50 ms: the two channels' mean)
+        const int Win = CdRate / 20;
+        var windows = frames / Win;
+        if (windows < 40) { note = "the recording is too short"; return null; }
+        var env = new double[windows];
+        double total = 0;
+        for (var w = 0; w < windows; w++)
+        {
+            double sum = 0;
+            for (var i = w * Win; i < (w + 1) * Win; i++) { var m = (S(2 * i) + S(2 * i + 1)) / 65536.0; sum += m * m; }
+            env[w] = Math.Sqrt(sum / Win);
+            total += sum;
+        }
+        var whole = Math.Sqrt(total / ((double)windows * Win));
+        // its first note: the first 50 ms over 40 dB under the whole's RMS; its last sound (the applause's): the last over 30 dB under it
+        var first = Math.Max(0, Array.FindIndex(env, e => e > whole * 0.01));
+        var last = Math.Max(first, Array.FindLastIndex(env, e => e > whole * Math.Pow(10, -30 / 20.0)));
+        double musicSum = 0;
+        for (var w = first; w <= last; w++) musicSum += env[w] * env[w];
+        var rms = Math.Sqrt(musicSum / (last - first + 1));
+        // (the talk's follow: the music's loudness eased over two seconds either way, against its RMS)
+        var follow = new double[windows];
+        for (var w = 0; w < windows; w++)
+        {
+            double sum = 0; var count = 0;
+            for (var k = Math.Max(0, w - 40); k <= Math.Min(windows - 1, w + 40); k++) { sum += env[k] * env[k]; count++; }
+            follow[w] = Math.Clamp(Math.Sqrt(sum / count) / rms, MurmurQuietest, 1);
+        }
+        // the file: from 50 ms before the first note to the recording's end
+        var from = Math.Max(0, (first - 1) * Win);
+        var length = frames - from;
+        // the talk: two of it, its loop as long as the file divided evenly (at 22,050 a second, read here at twice that)
+        var loops = Math.Max(1, (int)Math.Round(length / (double)CdRate / (Bar * Bars * Rounds)));
+        var loopSeconds = length / (double)CdRate / loops;
+        var talkA = CrowdSounds.Murmur(loopSeconds, MurmurVoices, 405, 3.0, MurmurDarkHz, loop: true);
+        var talkB = CrowdSounds.Murmur(loopSeconds, MurmurVoices, 406, 3.0, MurmurDarkHz, loop: true);
+        // (a sound at 22,050 a second read at the CD's frame j: between its two samples, round its end)
+        static double At(double[] x, long j)
+        {
+            var p = j / 2.0;
+            var i = (long)p;
+            var f = p - i;
+            return x[i % x.Length] * (1 - f) + x[(i + 1) % x.Length] * f;
+        }
+        var murmurLevel = rms * Math.Pow(10, -MurmurUnderRecording / 20);
+        (double L, double R) Mix(int j)
+        {
+            var i = from + j;
+            double l = S(2 * i) / 32768.0, r = S(2 * i + 1) / 32768.0;
+            // (the talk's follow, between the two windows' middles)
+            var wp = Math.Clamp(i / (double)Win - 0.5, 0, windows - 1);
+            var w0 = (int)wp;
+            var fw = wp - w0;
+            var loud = follow[w0] * (1 - fw) + follow[Math.Min(windows - 1, w0 + 1)] * fw;
+            double a = At(talkA, j), b = At(talkB, j);
+            var talk = murmurLevel * loud;
+            l += talk * (0.7 * a + 0.3 * b);
+            r += talk * (0.3 * a + 0.7 * b);
+            return (l, r);
+        }
+        var peak = 0.0;
+        for (var j = 0; j < length; j++) { var (l, r) = Mix(j); peak = Math.Max(peak, Math.Max(Math.Abs(l), Math.Abs(r))); }
+        var gain = peak > 0.99 ? 0.99 / peak : 1;
+        var wav = new byte[44 + length * 4];
+        var head = new BinaryWriter(new MemoryStream(wav));
+        head.Write("RIFF"u8); head.Write(36 + length * 4); head.Write("WAVE"u8);
+        head.Write("fmt "u8); head.Write(16); head.Write((short)1); head.Write((short)2); head.Write(CdRate); head.Write(CdRate * 4); head.Write((short)4); head.Write((short)16);
+        head.Write("data"u8); head.Write(length * 4);
+        var data = MemoryMarshal.Cast<byte, short>(wav.AsSpan(44));
+        for (var j = 0; j < length; j++)
+        {
+            var (l, r) = Mix(j);
+            data[2 * j] = (short)Math.Clamp(Math.Round(l * gain * 32767), -32768, 32767);
+            data[2 * j + 1] = (short)Math.Clamp(Math.Round(r * gain * 32767), -32768, 32767);
+        }
+        note = $"{Path.GetFileName(mp3Path)}, {frames / (double)CdRate:0.0} s decoded: its first note at {first * 0.05:0.00} s, its last sound at " +
+            $"{last * 0.05:0.00} s, RMS {20 * Math.Log10(rms):0.0} dBFS; the file {length / (double)CdRate:0.0} s from {from / (double)CdRate:0.00} s, " +
+            $"the talk's loop {loopSeconds:0.0} s ({loops} round), gain {20 * Math.Log10(gain):0.00} dB";
+        return wav;
     }
 
     // The waltz with its room, as the file has it; `roomAlone`: the room without the waltz, at the level it has under it (to listen to)
@@ -89,7 +233,36 @@ internal static class BallroomMusic
         return mixed;
     }
 
-    public static bool Install(string gameDirectory) => Write(Path.Combine(gameDirectory, MusicFile), WithRoom());
+    // The ballroom's music into the game folder: the recording, its licence as it came and its credit beside it (our own waltz's file,
+    // from a build before it, taken away) -- or, the program carrying no recording, our own waltz as before
+    public static bool Install(string gameDirectory) => Install(gameDirectory, null);
+    public static bool Install(string gameDirectory, List<string>? log)
+    {
+        var asm = typeof(BallroomMusic).Assembly;
+        try
+        {
+            using var ogg = asm.GetManifestResourceStream(RecordingResource);
+            if (ogg is null)
+            {
+                log?.Add($"The ballroom's waltz: our own -- the program carries no recording ({RecordingResource})");
+                return Write(Path.Combine(gameDirectory, OwnFile), WithRoom());
+            }
+            using (var f = File.Create(Path.Combine(gameDirectory, RecordingFile))) ogg.CopyTo(f);
+            using (var licence = asm.GetManifestResourceStream(Licence))
+                if (licence is not null)
+                {
+                    using var f = File.Create(Path.Combine(gameDirectory, Path.GetFileName(Licence)));
+                    licence.CopyTo(f);
+                }
+            File.WriteAllText(Path.Combine(gameDirectory, CreditFile), CreditText.Replace("\n", "\r\n"));
+            var own = Path.Combine(gameDirectory, OwnFile);
+            if (File.Exists(own)) File.Delete(own);
+            log?.Add($"The ballroom's waltz: {RecordingFile}, Strauss II's Blue Danube (Classicals.de, CC BY 4.0) -- its licence and {CreditFile} beside it");
+            return true;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
     public static bool Write(string path, double[] music)
     {
         try

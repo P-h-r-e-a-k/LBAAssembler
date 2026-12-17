@@ -121,7 +121,7 @@ internal static partial class BallroomRoom
         var scenes = HqrFile.Parse(File.ReadAllBytes(scenePath));
         if (Scene + 1 < scenes.Count && !scenes.IsEmpty(Scene + 1)) { log.Add($"The ballroom left out: scene {Scene} is already another part of the build's"); return log; }
         log.AddRange(BallroomProps.Install(gameDirectory));
-        log.Add(BallroomMusic.Install(gameDirectory) ? $"The ballroom's waltz: {BallroomMusic.MusicFile}" : $"The ballroom's waltz left out: {BallroomMusic.MusicFile} couldn't be written");
+        log.Add(BallroomMusic.Install(gameDirectory, log) ? $"The ballroom's waltz: {BallroomMusic.MusicFile}" : $"The ballroom's waltz left out: {BallroomMusic.MusicFile} couldn't be written");
         var propEntity = BallroomProps.Entity(gameDirectory);
         var cast = BallroomDancers.Install(gameDirectory);
         log.AddRange(cast.Log);

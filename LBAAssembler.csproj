@@ -124,6 +124,16 @@
   </ItemGroup>
 
   <!--
+    The ballroom's waltz (the user, 2026-12-17): Strauss II's An der schoenen blauen Donau as Classicals.de recorded it (Das Orchester
+    Tsumugi / Takashi Inoue), CC BY 4.0 -- music\ holds the recording and its licence as they came, and BALLROOM.OGG made from it
+    (ScriptRoundTrip ballroomwaltz). The program carries the OGG and the licence (not the MP3); the story build puts them into the game
+    folder with a note of the credit (Terrain/Ballroom/BallroomMusic.cs). LBRA's installer carries them the same.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="music\*.ogg;music\*.txt" LogicalName="Music/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!--
     The 1996 demo's School of Magic, which every race track build puts into the game (Demo96/Demo96Rooms.cs): Demo96\rooms.zip, made by
     `ScriptRoundTrip demo96pack <converted demo> Demo96\rooms.zip`. LBRA's installer carries it the same.
   -->
