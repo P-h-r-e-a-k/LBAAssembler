@@ -31,11 +31,11 @@ internal static class BeaconScene
     private const int Driving = 12;
     private const int TalkReach = 1500;
     // the game's Mosquibees: the flier (the throne room's, scene 104's actor 19: its flying animation), the throne room's guard (104's
-    // actor 3), the throne room's attendant (104's actor 6), the honey-pot Mosquibee (103's actor 6)
-    // (the resting cadet: the arrival's own flier, standing by the landing -- the throne room's one would fly off in its idle animation)
+    // actor 3), the throne room's attendant (104's actor 6), and the arrival's flier standing by the landing (105's actor 8) for the
+    // resting cadet and the starter -- the throne room's flier would fly off in its idle animation, and the honey-pot Mosquibee (103's
+    // actor 6, the bearded one) is Old Tock's look
     private const int RestingScene = 105, RestingActor = 8;
     private const int FlierScene = 104, FlierActor = 19, FlyAnim = 289, GuardScene = 104, GuardActor = 3, AttendantScene = 104, AttendantActor = 6;
-    private const int HoneyScene = 103, HoneyActor = 6;
 
     // places (cells of the cube, x east, z south) and facings
     private static readonly (float X, float Z, int Beta) Instructor = (31f, 37.2f, 3072), Resting = (31.6f, 39.4f, 2700), Starter = (55.2f, 12.7f, 3072),
@@ -239,8 +239,7 @@ internal static class BeaconScene
         var attendant = Copy(AttendantScene, AttendantActor);
         var flier = Copy(FlierScene, FlierActor);
         var resting = Copy(RestingScene, RestingActor);
-        var honey = Copy(HoneyScene, HoneyActor);
-        if (guard is null || attendant is null || flier is null || honey is null || resting is null) { log.Add("Beacon Head's people left out: the game's Mosquibees aren't in its scenes"); return log; }
+        if (guard is null || attendant is null || flier is null || resting is null) { log.Add("Beacon Head's people left out: the game's Mosquibees aren't in its scenes"); return log; }
         // (the throne room's flier has no body until its track's body(0): a track only starts in DoDir, which skips an actor with none -- there its life starts it)
         flier.Body = 0;
         var first = RaceTrackStory.GroupB.AddLines(gameDirectory, BeaconDesign.Texts, Lines, log, "Beacon Head's people's");
@@ -257,7 +256,7 @@ internal static class BeaconScene
             }
             adds.Add(RaceTrackStory.GroupB.Add(model, Stood(guard, Instructor), InstructorLife(Say)));
             adds.Add(RaceTrackStory.GroupB.Add(model, Stood(resting, Resting), Talker(Alternate(2, Say(Line.CadetHoop), Say(Line.CadetBreakfast)))));
-            adds.Add(RaceTrackStory.GroupB.Add(model, Stood(honey, Starter), Talker($@"            if ({BeaconDesign.WingsMade} <= var_game({BeaconDesign.QuestVar}))
+            adds.Add(RaceTrackStory.GroupB.Add(model, Stood(resting, Starter), Talker($@"            if ({BeaconDesign.WingsMade} <= var_game({BeaconDesign.QuestVar}))
             {{
                 message({Say(Line.StarterGo)});
             }}

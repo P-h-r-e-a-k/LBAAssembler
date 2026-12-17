@@ -1462,8 +1462,8 @@ This is the island's new area (the user, 2026-12-17). The walkthrough has the li
 | Who | Made from | Where |
 |---|---|---|
 | The flight instructor | the throne room's guard (entity 135) | by the landing deck |
-| A resting cadet | the plateau's standing flier (entity 132) | beside him |
-| The starter | the honey-pot Mosquibee (entity 219) | at the launch deck on the east crag |
+| A resting cadet | the arrival's standing flier (scene 105's, entity 132) | beside him |
+| The starter | the same | at the launch deck on the east crag |
 | Two cadets | the throne room's flier (entity 132) | flying their own loops round the hoops, at two heights |
 | Old Tock | the bearded Mosquibee (BODY 318) | at his bench in the clock tower |
 | The keeper | the throne room's attendant (entity 247) | at the Glow-worm Light's door |
