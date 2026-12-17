@@ -435,6 +435,8 @@ internal static class Program
             "riderpose" => RiderPose.Run(args),
             "rickpreview" => RickPreview.Run(args),
             "lokopreview" => LokoPreview.Run(args),
+            // towerpreview <game folder> <out folder> <scale> [name[:betas]]...: Old Tock's clock tower's bodies (TowerPreview)
+            "towerpreview" => TowerPreview.Run(args),
             "bodyshot" => BodyShot.Run(args),
             "hallpreview" => HallPreview.Run(args),
             "casualdriver" => CasualDriverCommand.Run(args),
