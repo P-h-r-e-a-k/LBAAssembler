@@ -135,15 +135,15 @@ internal static partial class HallOfQueens
         if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
 
         // ---- the lines (the whispers and the eldest's word after the shriek said over the speaker's head), the sounds
-        var first = RaceTrackStory.GroupB.AddLines(gameDirectory, BeaconDesign.Texts, Lines, log, "The Hall of Queens'");
+        var first = RaceTrackStory.GroupB.AddLines(gameDirectory, BeaconDesign.Texts, QueenLines, log, "The Hall of Queens'");
         foreach (var line in Said) RaceTrackStory.GroupB.MarkSay(gameDirectory, BeaconDesign.Texts, first + (int)line, log, $"the Hall of Queens' {line}");
-        int Say(Line l) => first + (int)l;
+        int Say(QueenLine l) => first + (int)l;
         var draught = HallSounds.InstallDraught(gameDirectory);
         var shriek = HallSounds.InstallShriek(gameDirectory);
 
         var record = BuildHall(store, propEntity, Say, draught, shriek, log);
         if (record is null) return log;
-        var plateau = BuildPlateau(store, propEntity, Say(Line.Sign), log);
+        var plateau = BuildPlateau(store, propEntity, Say(QueenLine.Sign), log);
         if (plateau is null) return log;
         var beacon = BuildBeacon(store, log);
         if (beacon is null) return log;
@@ -173,7 +173,7 @@ internal static partial class HallOfQueens
         }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
         log.Add($"The Hall of Queens: scene {Scene} (grid {gridNumber}, library {firstLibrary}, {painted.Count} bricks painted), props entity {propEntity}, " +
-                $"lines {first}-{first + Lines.Length - 1} of text file {BeaconDesign.Texts}, sounds {draught} (the draught) and {shriek} (the shriek), game variable {ShriekVar} (the shriek heard)");
+                $"lines {first}-{first + QueenLines.Length - 1} of text file {BeaconDesign.Texts}, sounds {draught} (the draught) and {shriek} (the shriek), game variable {ShriekVar} (the shriek heard)");
         return log;
     }
 

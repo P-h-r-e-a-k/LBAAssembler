@@ -6,7 +6,7 @@ namespace LBAAssembler.Terrain.Beacon;
 // names as the rest of Beacon Head's text has them. English, French, German, Spanish, Italian, Portuguese.
 internal static partial class HallOfQueens
 {
-    public enum Line
+    public enum QueenLine
     {
         Whisper0, Whisper1, Whisper2, Whisper3, Whisper4, Whisper5, Whisper6,
         Shriek, Again,
@@ -14,9 +14,9 @@ internal static partial class HallOfQueens
         Sign,
     }
     // (the lines said over the speaker's head: the whispers and the eldest's word after her shriek)
-    public static IEnumerable<Line> Said => Enumerable.Range((int)Line.Whisper0, 7).Select(i => (Line)i).Append(Line.Again);
+    public static IEnumerable<QueenLine> Said => Enumerable.Range((int)QueenLine.Whisper0, 7).Select(i => (QueenLine)i).Append(QueenLine.Again);
 
-    internal static readonly string[][] Lines =
+    internal static readonly string[][] QueenLines =
     {
         new[]   // Whisper0: the Dowager of the Lantern
         {

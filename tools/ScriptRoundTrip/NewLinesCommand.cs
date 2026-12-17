@@ -176,6 +176,16 @@ internal static class NewLinesCommand
         ["CLine.Arrive"] = "Lyra", ["CLine.Won"] = "Lyra", ["CLine.Palace"] = "Lyra", ["PLine.Arrive"] = "Lyra", ["PLine.Fragments"] = "Lyra",
         ["PLine.NoFragments"] = "Lyra", ["VLine.Arrive"] = "Lyra", ["VLine.Won"] = "Lyra", ["FLine.Won"] = "Lyra",
         ["MoonLine.HangarGo"] = "Lyra",
+        // (the Hall of Queens, scene 409 (Terrain/Beacon/HallOfQueens): the heads in their cases are new bodies with no name -- each queen her
+        // whisper, her answer; the Eldest her shriek and her word after it)
+        ["QueenLine.Whisper0"] = "The Hall of Queens: the Dowager", ["QueenLine.Talk0"] = "The Hall of Queens: the Dowager",
+        ["QueenLine.Whisper1"] = "The Hall of Queens: the Proud Queen", ["QueenLine.Talk1"] = "The Hall of Queens: the Proud Queen",
+        ["QueenLine.Whisper2"] = "The Hall of Queens: the Rose Queen", ["QueenLine.Talk2"] = "The Hall of Queens: the Rose Queen",
+        ["QueenLine.Whisper3"] = "The Hall of Queens: the Iron Queen", ["QueenLine.Talk3"] = "The Hall of Queens: the Iron Queen",
+        ["QueenLine.Whisper4"] = "The Hall of Queens: the Sky Queen", ["QueenLine.Talk4"] = "The Hall of Queens: the Sky Queen",
+        ["QueenLine.Whisper5"] = "The Hall of Queens: the Queen Mother", ["QueenLine.Talk5"] = "The Hall of Queens: the Queen Mother",
+        ["QueenLine.Whisper6"] = "The Hall of Queens: the Garden Queen", ["QueenLine.Talk6"] = "The Hall of Queens: the Garden Queen",
+        ["QueenLine.Shriek"] = "The Hall of Queens: the Eldest", ["QueenLine.Again"] = "The Hall of Queens: the Eldest", ["QueenLine.Talk7"] = "The Hall of Queens: the Eldest",
         // (the Esmers' ten zlitos, told by Otringal's race marshal straight after "the race is full" -- its name's "Esmer" gave it an Esmer's
         // voice, from no one to be seen: the user, 2026-12-11, "we hear a different voice with no visible NPC telling him that the Esmers left
         // "a little money" for him")
@@ -198,6 +208,15 @@ internal static class NewLinesCommand
         // (the cloud over the Elevator Platform, scene 406: a stand-in until the user names a voice)
         ["God"] = "The Emperor",
         ["The fire spirit"] = "The Weather Wizard",
+        // (the Hall of Queens, scene 409: the Mosquibee queens of old, each her own retail woman's voice, the Eldest the Queen's)
+        ["The Hall of Queens: the Dowager"] = "Old sup lady in Imperial Hotel",
+        ["The Hall of Queens: the Proud Queen"] = "The Empress",
+        ["The Hall of Queens: the Rose Queen"] = "Mrs Brune",
+        ["The Hall of Queens: the Iron Queen"] = "Mrs Bloop",
+        ["The Hall of Queens: the Sky Queen"] = "Female quetch wizard",
+        ["The Hall of Queens: the Queen Mother"] = "Wannie grandma with plate with piece of tart",
+        ["The Hall of Queens: the Garden Queen"] = "Female franco",
+        ["The Hall of Queens: the Eldest"] = "The Mosquibee Queen",
         // (Celebration's secret ballroom, scene 405: its people wear new bodies, so each takes a retail voice of their own race)
         ["The ballroom: a Franco in tails and top hat"] = "The old franco", ["The ballroom: a Grobo in tails"] = "Grobo in the hotel on Desert Island",
         ["The ballroom: a Mosquibee in tails"] = "Mosquibee guy with beard", ["The ballroom: a Quetch in tails"] = "A quetch",
@@ -217,6 +236,14 @@ internal static class NewLinesCommand
         ["Mechanic"] = "the retail game's only mechanic line; a short one",
         ["God"] = "an old, unhurried man's voice with authority: the Emperor's (a stand-in, 2026-12-12; the user may name another)",
         ["The fire spirit"] = "an old, gruff, short-tempered voice, never unkind: the Weather Wizard's (a stand-in, 2026-12-13; the user may name another)",
+        ["The Hall of Queens: the Dowager"] = "an old lady, faded and gentle: the Imperial Hotel's old Sup lady (a stand-in, 2026-12-17; the user may name another)",
+        ["The Hall of Queens: the Proud Queen"] = "a haughty royal: the Empress (a stand-in, 2026-12-17; the user may name another)",
+        ["The Hall of Queens: the Rose Queen"] = "a fussy, delicate lady: Mrs. Brune of the Citadel ferry (a stand-in, 2026-12-17; the user may name another)",
+        ["The Hall of Queens: the Iron Queen"] = "a stern, old-fashioned matron: Mrs. Bloop of the museum (a stand-in, 2026-12-17; the user may name another)",
+        ["The Hall of Queens: the Sky Queen"] = "a bright, boastful flier: the Quetch woman wizard (a stand-in, 2026-12-17; the user may name another)",
+        ["The Hall of Queens: the Queen Mother"] = "a grumbling grandmother: the Wannie grandma with the tart (a stand-in, 2026-12-17; the user may name another)",
+        ["The Hall of Queens: the Garden Queen"] = "a warm, wistful voice: the Francos' woman (a stand-in, 2026-12-17; the user may name another)",
+        ["The Hall of Queens: the Eldest"] = "the eldest of the queens, the shriek: the Mosquibee Queen's own voice, her line's (a stand-in, 2026-12-17; the user may name another)",
         ["Rabbibunny skeleton"] = "the Temple of Bú's skeletons (the remodel, 2026-11-28) are rabbibunnies' bones, on the Desert: the Desert shop's rabbibunny",
         ["The ballroom: a Franco in tails and top hat"] = "a Franco gentleman: the retail game's old Franco",
         ["The ballroom: a Grobo in tails"] = "a Grobo guest: the Desert hotel's Grobo",
@@ -236,6 +263,7 @@ internal static class NewLinesCommand
     private static readonly (Regex English, string? Character, string? Why)[] TextRules =
     {
         // things described, signs, postcards, labels: no one's voice
+        (new(@"^The Hall of Queens\. Through to Beacon Head"), null, "a sign (the Hall of Queens' shrine on the plateau)"),
         (new(@"^(A|An|Another|The last) (postcard|narrow door|old sign|sign|poster|dusty bottle|page|portrait|file of blueprints|little statue of the Dark Monk\.|change machine)"), null, "a thing described"),
         (new(@"^(A fifth Dark Monk|Twinsen picked|Twinsen can't read|Here raced the chariot|\.\.\.except Twinsen\.|The machine rattles|WANTED\. )"), null, "a thing described"),
         (new("^\"[^\"]*\"$"), null, "a sign or a notice"),

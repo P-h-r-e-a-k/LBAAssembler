@@ -84,7 +84,7 @@ internal static partial class HallOfQueens
     }
 
     // ---- the hall
-    private static byte[]? BuildHall(SceneStore store, int propEntity, Func<Line, int> say, int draught, int shriek, List<string> log)
+    private static byte[]? BuildHall(SceneStore store, int propEntity, Func<QueenLine, int> say, int draught, int shriek, List<string> log)
     {
         var model = store.Load(Source).Clone();
         model.Island = Island;
@@ -181,24 +181,24 @@ internal static partial class HallOfQueens
         set_track(label_2);
     }}
 ";
-    private static string Answer(Queen q, Func<Line, int> say) => $@"    swif (1 == action())
+    private static string Answer(Queen q, Func<QueenLine, int> say) => $@"    swif (1 == action())
     {{
         if ({q.K + 1} == zone_obj(0))
         {{
             if ({TalkReach} > distance(0))
             {{
-                message({say(Line.Talk0 + q.K)});
+                message({say(QueenLine.Talk0 + q.K)});
             }}
         }}
     }}
 ";
     // a queen along the corridor: her whisper as he comes into her stretch (once a visit: the script's first behaviour only), her line
     // when spoken to
-    private static string QueenLife(Queen q, Func<Line, int> say) => $@"void comportement_0()
+    private static string QueenLife(Queen q, Func<QueenLine, int> say) => $@"void comportement_0()
 {{
 {Watch}    if ({q.K + 1} == zone_obj(0))
     {{
-        message({say(Line.Whisper0 + q.K)});
+        message({say(QueenLine.Whisper0 + q.K)});
         set_comportement(comportement_1);
     }}
 {Answer(q, say)}}}
@@ -209,7 +209,7 @@ void comportement_1()
     // the eldest: asleep in her case till he comes into her stretch; the first time ever (ShriekVar, set once her line is said) her eyes
     // snap open and she shrieks -- the bars, him held where he stands, her shriek's sound, her head snapped round to him, then her line;
     // every time after, her eyes open and her word (once a visit); her eyes shut again as he goes
-    private static string EldestLife(Queen q, Func<Line, int> say, int shriek) => $@"void comportement_0()
+    private static string EldestLife(Queen q, Func<QueenLine, int> say, int shriek) => $@"void comportement_0()
 {{
 {Watch}    if ({q.K + 1} == zone_obj(0))
     {{
@@ -227,7 +227,7 @@ void comportement_1()
             if (0 == var_cube({AgainSaid}))
             {{
                 set_var_cube({AgainSaid}, 1);
-                message({say(Line.Again)});
+                message({say(QueenLine.Again)});
             }}
             set_comportement(comportement_1);
         }}
@@ -245,7 +245,7 @@ void comportement_2()
 {{
     if (4 == l_track())
     {{
-        message({say(Line.Shriek)});
+        message({say(QueenLine.Shriek)});
         set_var_game({ShriekVar}, 1);
         set_dir_obj(0, MOVE_MANUAL);
         cinema_mode(0);
