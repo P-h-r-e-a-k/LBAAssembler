@@ -1256,6 +1256,15 @@ there is through the Hall of Queens, from the little shrine on the plateau. If y
     - "Do come back. We so rarely get to watch anyone."
   - At the far end, the first time, the last head's eyes snap open: "WHO WALKS IN THE HALL OF QUEENS?!" After that: "Oh. It's you
     again. Carry on."
+  - Press Action by a case and its queen answers:
+    - "Forgive me if I stare. There is so little else to do down here."
+    - "Move along, wingless thing. You're blocking my light."
+    - "Not so close! You'll fog up the glass."
+    - "A bow, a curtsey, anything at all... No? Young people."
+    - "I once flew the whole island in a day. The whole island! It was smaller then, mind you."
+    - "My daughter sits on the throne now. She never listens to me. You tell her."
+    - "Is it still daytime up there? We lose all track of time down here."
+    - The eldest: "Yes, yes, I shrieked. One must keep up appearances. Beacon Head is through the door beside me."
 - **Beacon Head.** The hall comes out on the headland in the island's empty corner. There is the flight school: a plank launch deck out
   from the east crag's top with a windsock, five hoops on poles over the cove, a six-sided landing deck by the beach and cadets buzzing
   round the hoops. There is the clock tower on the rise to the west, and the Glow-worm Light on the west arm's point.
@@ -1267,8 +1276,14 @@ there is through the Hall of Queens, from the little shrine on the plateau. If y
   - "The captain makes us fly the course a hundred times before breakfast."
 - **The starter cadet,** at the launch deck: "No wings, no flying. Captain's orders!" With the wings: "Wound up? Action on the deck and
   off you go. Flap with Action, but mind the spring!"
-- **Old Tock,** in the clock tower: "Wings for a wingless one? I've a pair right here. All but the mainspring." Then: "The keeper of
-  the Glow-worm Light borrowed my best spring to turn his lamp. Never brought it back."
+- **The clock tower.** Its door is on the north face, under the clock. Inside is Old Tock's workshop, under the clock's works: the
+  wheels turn, the pendulum swings, the clock's face is a round window over the door. There are shelves of clocks and cuckoo clocks, a
+  longcase clock, and a pair of clockwork wings on a tailor's dummy by his bench.
+- **Old Tock,** at his bench. As Twinsen comes in: "Come in, come in. Mind the pendulum." Press Action by him: "Wings for a wingless
+  one? I've a pair right here. All but the mainspring." Then: "The keeper of the Glow-worm Light borrowed my best spring to turn his
+  lamp. Never brought it back."
+  - Asked again before Twinsen has the spring, in turn: "The Glow-worm Light, out on the point. The keeper has my spring." and
+    "'Only for a week,' he said. That was eleven winters ago. A clockmaker counts, you know."
 - **The keeper,** at the Glow-worm Light: "Tock's spring? I haven't needed it since the glow-worms moved in. They shine on their own:
   no turning, no winding. Take it, with my thanks."
   - Before Tock has asked for it, the keeper only says: "The glow-worms keep the light for me now. Lovely and green, and they never need
@@ -1276,8 +1291,13 @@ there is through the Hall of Queens, from the little shrine on the plateau. If y
   - The clue, after: "Strange thing, a few nights back: a black car, no lights, rolled onto a barge in the cove and slipped off towards
     Celebration."
   - Then, in turn with the clue: "Mind you don't fly into my light. The glow-worms hate a fuss."
-- **Old Tock again:** "My spring! There. Wind them at the tower, jump, and flap with Action. Each flap unwinds them a little, so
-  don't waste them." After that, every time: "Tick, tock. They'll hold, they'll hold."
+- **Old Tock again,** with the spring: "My spring! There." In a short watched scene he fits it, winds the key, and the wings spring off
+  the dummy and fly round under the works, then hover over his bench: "Wind them up at the launch deck, run off the end, and flap with
+  Action. Each flap unwinds them a little, so don't waste them." The wings are Twinsen's now, folded on his back as he walks.
+  - After that, in turn: "Tick, tock. They'll hold, they'll hold." and "Oil the hinges if they squeak. And if they don't squeak, oil
+    them anyway."
+  - Once he has passed the flight school, in turn with the tick-tock: "Passed the course, did you? I heard the whistle from up here.
+    Bring them back if a rib bends."
 - **The instructor again:** "Those are Tock's! Up to the launch on the crag, then. Action on the deck sets you off, Action flaps, the
   arrows steer. Every hoop in order, then land on this deck."
 - **The flight.** Walk up onto the launch deck from the crag. Action (the Action key, not the behaviour's) launches Twinsen off its end

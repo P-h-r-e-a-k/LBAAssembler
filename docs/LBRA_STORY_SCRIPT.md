@@ -1465,9 +1465,9 @@ This is the island's new area (the user, 2026-12-17). The walkthrough has the li
 | A resting cadet | the arrival's standing flier (scene 105's, entity 132) | beside him |
 | The starter | the same | at the launch deck on the east crag |
 | Two cadets | the throne room's flier (entity 132) | flying their own loops round the hoops, at two heights |
-| Old Tock | the bearded Mosquibee (BODY 318) | at his bench in the clock tower |
+| Old Tock | the bearded Mosquibee (entity 219, BODY 318), the honey-pot Mosquibee's look and voice | at his bench's east end in the clock tower |
 | The keeper | the throne room's attendant (entity 247) | at the Glow-worm Light's door |
-| The queens' heads | new bodies | in the hall's glass cases |
+| The queens' heads | new bodies | in the hall's glass cases; voiced by stand-ins (below) |
 
 **Flags:**
 - `BeaconQuest` (game var 368):
@@ -1489,9 +1489,37 @@ This is the island's new area (the user, 2026-12-17). The walkthrough has the li
 - It works only in Beacon Head's scene with `BeaconQuest` >= 4. Action (the Action key, not the behaviour's) on the launch deck starts
   the flight.
 - It moves Twinsen itself, as the skate park's board does.
-- The wings are a prop on his back.
+- The wings on his back are an actor of scene 408 with an entity of three bodies (Terrain/Beacon/BackWings.cs): folded while he walks,
+  spread in flight, the down-beat for a moment after a flap. The race file's `glide_wings=<actor> <folded> <open> <flap>` names them.
+  - The engine puts them on his back every frame, turned with him by the renderer's own matrix, so they stay on his back however he
+    leans and banks. They are his from `BeaconQuest` 4; before that they wait out of sight under the ground.
+  - In the sort they are drawn after him while the camera sees his back, before him while it sees his front
+    (RaceGlide_DrawnAfter, through RACEMOD.CPP RaceMod_DrawnAfter).
 - The sounds are our own, added to SAMPLES.HQR (Terrain/Beacon/BeaconSounds.cs): a clockwork flap, a hoop's bell, a splash, the landing
   on the deck's planks, and the wind while he flies.
+
+**The Hall of Queens** (Terrain/Beacon/HallOfQueens*.cs): the shrine on the plateau's sand (scene 102) leads down into the hall; its
+far door comes out on Beacon Head.
+- Seven heads in glass cases along the corridor and the eldest at its end. Each head turns to watch Twinsen within reach.
+- Each whispers once as he passes, over her own head. Action in her stretch of the corridor gets her answer.
+- The eldest sleeps until he comes near. The first time ever she shrieks (a game var set once); every time after: "Oh. It's you again.
+  Carry on."
+- The shrine's sign is a thing, not voiced.
+- The voices are stand-ins, each a retail woman's voice: the Dowager the Imperial Hotel's old lady, the Proud Queen the Empress, the
+  Rose Queen Mrs. Brune, the Iron Queen Mrs. Bloop, the Sky Queen the Quetch woman wizard, the Queen Mother the Wannie grandma, the
+  Garden Queen the Francos' woman; the Eldest the Mosquibee Queen's own.
+
+**The clock tower** (Terrain/Beacon/ClockTowerRoom*.cs, scene 410): Old Tock's workshop under the clock's works.
+- In from Beacon Head through the tower's north door, walking south; out walking north.
+- The works (TowerWorks) are animated: the movement's wheels turn, its escape wheel steps each tick, the pendulum swings; the great flat
+  wheels turn over the gallery. No music: the clock's tick, and now and then a cuckoo (TowerSounds).
+- Old Tock's answers by `BeaconQuest`:
+  - 0, 1: the wings need their mainspring; the keeper borrowed it. Sets 2.
+  - 2: where the spring is, or his grumble about the keeper, in turn.
+  - 3: "My spring! There." A watched scene (cinema bars): he fits the spring and winds the key; the wings fly off the dummy, round under
+    the works, and hover over his bench while he gives the instructions. Sets 4.
+  - 4: "Tick, tock." or the word on oiling, in turn. 5: "Tick, tock." or the word on his passing.
+- Tock cannot walk (entity 219 has no walk animation): he turns to Twinsen to talk and back to his bench after.
 
 **Achievement:** `beacon` (Mosquibees, "Flight school graduate"), at `BeaconQuest` 5. Its replay puts Twinsen on the launch deck in
 chapter 10 with the wings his (`BeaconQuest` 4).
