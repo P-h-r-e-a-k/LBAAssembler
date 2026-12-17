@@ -1238,6 +1238,56 @@ let you through. And after the race, come and find me. We've got a message for y
 
 **The ventilation guy:** "Ah. That ring. Off you go, then. I never saw it."
 
+**Optional, before the race: Beacon Head and the clockwork wings.**
+
+The honey-pot Mosquibee has a second word: "The young ones learn to fly on Beacon Head. Through the Hall of Queens, if you dare."
+HAL drops a hint on the radio too.
+
+- **The Hall of Queens.** On the plateau's sand, between the roads, stands a little wax-and-wicker shrine. Its sign reads: "The Hall of
+  Queens. Through to Beacon Head. Hush, and do not tap the glass." Inside, a long dim corridor runs under the sea. Glass cases line both
+  walls, each holding the head of a queen of old, and the heads turn to watch Twinsen go by.
+  - Each whispers as he passes:
+    - "A visitor... How long has it been?"
+    - "Not a queen. Not even a drone. How disappointing."
+    - "Mind the glass, young man. I bruise."
+    - "In my day, visitors bowed."
+    - "Two legs and no wings. Is that the fashion now?"
+    - "Psst. Tell my daughter her crown is crooked."
+    - "Do come back. We so rarely get to watch anyone."
+  - At the far end, the first time, the last head's eyes snap open: "WHO WALKS IN THE HALL OF QUEENS?!" After that: "Oh. It's you
+    again. Carry on."
+- **Beacon Head.** The hall comes out on the headland in the island's empty corner. There is the flight school: a woven launch tower on
+  the crag, hoops over the cove, a landing deck on the beach and cadets buzzing round the hoops. There is the clock tower on the rise, and
+  the Glow-worm Light at the tip.
+- **The flight instructor,** at the tower's foot: "Wings, or no lessons! And no motors in my sky: that board of yours stays on the
+  ground." Then: "Wingless? Try Old Tock in the clock tower. He's forever building wings for folk born without."
+- **The cadets:**
+  - "Bzz! Watch the third hoop, it's further than it looks!"
+  - "The captain makes us fly the course a hundred times before breakfast."
+- **Old Tock,** in the clock tower: "Wings for a wingless one? I've a pair right here. All but the mainspring." Then: "The keeper of
+  the Glow-worm Light borrowed my best spring to turn his lamp. Never brought it back."
+- **The keeper,** at the Glow-worm Light: "Tock's spring? I haven't needed it since the glow-worms moved in. They shine on their own:
+  no turning, no winding. Take it, with my thanks."
+  - Before Tock has asked for it, the keeper only says: "The glow-worms keep the light for me now. Lovely and green, and they never need
+    oiling."
+  - The clue, after: "Strange thing, a few nights back: a black car, no lights, rolled onto a barge in the cove and slipped off towards
+    Celebration."
+- **Old Tock again:** "My spring! There. Wind them at the tower, jump, and flap with Action. Each flap unwinds them a little, so
+  don't waste them." After that, every time: "Tick, tock. They'll hold, they'll hold."
+- **The instructor again:** "Those are Tock's! Up to the tower top, then. Jump off, flap with Action, steer with the arrows. Every
+  hoop in order, then land on the deck."
+- **The flight.** From the tower top, Action launches Twinsen with the wings on his back.
+  - He glides down over the cove. Left and Right steer him, and Up dives for speed. Down holds him up but slows him down.
+  - Action flaps for height. Every flap unwinds the spring a little, and with no spring left he can only glide.
+  - The hoops count in order. The time and the hoops count on screen.
+  - Down on the landing deck with every hoop: passed. The first pass earns the badge and a clover box.
+- **The instructor, after a flight:**
+  - Passed: "All the hoops and on the deck! Here's your badge, cadet. Well flown."
+  - Passed under 40 seconds: "Under forty seconds?! You fly like the Queen's own guard."
+  - A hoop missed: "You missed a hoop. The course is every hoop, in order. Again!"
+  - Into the sea: "Wet wings! Dry off and climb back up."
+  - Later: "Fly it again whenever you like. Beat your best!"
+
 **7. The race.** The Queen (the one to beat) and the monkey monster in his war cart.
 
 *Tip:* the Queen is fastest uphill. Get ahead of her on the bridge, before the climbs start.

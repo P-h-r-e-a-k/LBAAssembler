@@ -1232,6 +1232,8 @@ internal static class RaceTrackBuilder
         // (a building of the island's made over: Otringal's Imperial Hotel -- HotelFacade)
         if (options.Island.HotelFacade is { } facade) HotelFacade.Apply(island, facade, options, report);
         if (options.Island.HireBeach is { } beach) BeachHire.Apply(island, beach, options, report);
+        // (the island's own new things: Beacon Head's -- RaceTrackIsland.MoreDecors)
+        options.Island.MoreDecors?.Invoke(island, options, report);
         var natural = new Field(island);
         // (and the ground in front of the island's doors, DoorGroundReach round each: the road's bank stops there in a step, room to walk
         // up to the door -- Citadel Island's pharmacy, the town circuit's bank climbing from its doorstep, the user, 2026-10-27: "if we need

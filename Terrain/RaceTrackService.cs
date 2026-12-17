@@ -827,6 +827,9 @@ internal static class RaceTrackService
         // (an island made bigger for its track -- the Island of the Francos twice its size: IslandScaler -- its ground, its objects' bodies
         // and its scenes, from the originals, before the build adds its own)
         var island = IslandFile.Load(islandSource);
+        // (ground the game hasn't got, first of all: RaceTrackIsland.MoreGround -- the Mosquibees' Beacon Head)
+        var grown = new List<string>();
+        if (options.Island.MoreGround is { } grow) island = grow(island, grown);
         // (decors moved first: RaceTrackIsland.DecorShifts -- Celebration Island's temple, back from the road)
         if (options.Island.DecorShifts is { } shifts)
             foreach (var (cx, cz, sx, sz, dx, dz) in shifts)
@@ -840,7 +843,7 @@ internal static class RaceTrackService
             var hqr = HqrArchive.Open(OriginalPath(gameDirectory, options.Island.OblFile));
             options.LiftFrame = new List<(IslandDecor, int, int, int, byte[])> { (floor.Decor, 0, 0, 0, hqr.Read(look.FrameBody)) };
         }
-        var scaled = new List<string>();
+        var scaled = new List<string>(grown);
         // (an island the build makes that races in copies of the game's scenes -- Island CX Mk2, CXTOWERMK2 -- has them copied before they
         // are made bigger with it; its objects, Island CX's some 240, as many a cube as this editor's engine draws, a box reaching over a
         // cube's edge in each cube it reaches; its sea where Island CX's is, for the road's way in under it; no holomap picture of its own)

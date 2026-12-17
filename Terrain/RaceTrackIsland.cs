@@ -192,6 +192,9 @@ internal sealed record RaceTrackIsland(
         "RaceTrackPlan.Mosquibe.json", null)
     {
         Roster = RaceDriver.Mosquibe,
+        // (Beacon Head, a headland in the island's empty corner, cube (7, 7): the Glow-worm Light, the flight school and the clock tower --
+        // the user, 2026-12-17: "Let's implement number 8" -- its scene 408 a copy of the plateau's, Beacon.BeaconTerrain)
+        MoreGround = Beacon.BeaconTerrain.Grow, MoreDecors = Beacon.BeaconProps.Place, NewCubes = new[] { (Beacon.BeaconDesign.CubeX, Beacon.BeaconDesign.CubeZ, Beacon.BeaconDesign.Scene, 102) },
         // (its checkpoint 6 catches a car cutting the corner up the mountainside: the user, 2026-11-01, "I keep missing checkpoint 6 ... let's extend it so it's not missable")
         CheckpointReach = new[] { (6, 4500) },
         // (the island's people and things away from the road stay, as Citadel Island's and the Desert's: the user, 2026-10-28, "Let's do
@@ -603,6 +606,12 @@ internal sealed record RaceTrackIsland(
     // .AddCubeScenes), numbered Scene, from a copy of Template (its actors inert stand-ins, cube changes to and from its neighbours) --
     // Otringal's south-west islets, cube (6,9) (2026-10-08).
     public (int CubeX, int CubeZ, int Scene, int Template)[] NewCubes { get; init; } = Array.Empty<(int, int, int, int)>();
+    // Ground the game hasn't got, added to the island as the build reads it, before anything of its own: the island and the log's lines --
+    // the Mosquibees' Beacon Head, a cube in their island's empty corner (Beacon.BeaconTerrain; its scene one of NewCubes).
+    public Func<IslandFile, List<string>, IslandFile>? MoreGround { get; init; }
+    // ... and its things, as the island's own (decors, their bodies the build's own: options.NewBodyBase on), placed after the road has
+    // cleared its way -- Beacon Head's lighthouse, towers, deck and hoops (Beacon.BeaconProps)
+    public Action<IslandFile, RaceTrackOptions, RaceTrackReport>? MoreDecors { get; init; }
     // The island's outside scenes: FirstScene..LastScene, MoreScenes when it is made bigger, and its new cubes'.
     public IEnumerable<int> Scenes => Enumerable.Range(FirstScene, LastScene - FirstScene + 1).Concat(MoreScenes).Concat(NewCubes.Select(c => c.Scene));
     public bool HasScene(int scene) => scene >= FirstScene && scene <= LastScene || MoreScenes.Contains(scene) || NewCubes.Any(c => c.Scene == scene);

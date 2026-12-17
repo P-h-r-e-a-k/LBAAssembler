@@ -629,6 +629,8 @@ internal static class Program
             "edges" => EdgeStudy.Run(args),
             "arearender" => AreaRender.Run(args),
             "islandarea" => IslandAreaCommand.Run(args),
+            // beacon tiles|... : Beacon Head on the island of the Mosquibees (BeaconCommand)
+            "beacon" => BeaconCommand.Run(args),
             "doorapron" => DoorApron.Run(args),
             "gameflags" => GameFlagMining.Run(args),
             "pickupflags" => PickupFlagScan.Run(args),

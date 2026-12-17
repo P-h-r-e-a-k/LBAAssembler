@@ -1445,6 +1445,47 @@ RaceTrackIsland.Wannies Ladders) goes up from that deck to the road, where his c
 
 **Flags:** Q_PASS (221), items 16 and 33.
 
+### Beacon Head and the clockwork wings (optional, before the race)
+
+This is the island's new area (the user, 2026-12-17). The walkthrough has the lines.
+
+**Places:**
+
+| Scene | What | Where |
+|---|---|---|
+| 408 | Beacon Head, outside | a new cube of MOSQUIBE.ILE at (7, 7), the island's empty corner, west of the plateau (102) and north of the mountain (103) |
+| 409 | The Hall of Queens, inside | from the shrine on the plateau's sand (102) to the hall's door on Beacon Head |
+| 410 | The clock tower, inside | from its door on Beacon Head |
+
+**Cast:**
+
+| Who | Made from | Where |
+|---|---|---|
+| The flight instructor | a Mosquibee | at the launch tower's foot |
+| Two cadets | Mosquibees | flying round the hoops |
+| Old Tock | the bearded Mosquibee (BODY 318) | at his bench in the clock tower |
+| The keeper | a Mosquibee | at the Glow-worm Light |
+| The queens' heads | new bodies | in the hall's glass cases |
+
+**Flags:**
+- `BeaconQuest` (game var 368):
+  - 0 nothing yet;
+  - 1 the instructor sent him to Tock;
+  - 2 Tock wants his spring;
+  - 3 the keeper gave it;
+  - 4 the wings are his;
+  - 5 graduated (passed once).
+- `GlideBest` (369): the best time in hundredths of a second (the engine's).
+- `GlideResult` (372): the last flight, set by the engine.
+  - 0 none, 1 flying, 2 passed, 3 a hoop missed, 4 into the sea, 5 landed off the deck.
+  - The instructor's script reads it and puts it back to 0.
+- `GlideGold` (373): 1 once under 40 s.
+
+**The engine:** RACEGLIDE.CPP, the clockwork wings (`glide_*` keys in the story's race file).
+- It works only in Beacon Head's scene with `BeaconQuest` >= 4. Action at the launch tower's top starts the flight.
+- It moves Twinsen itself, as the skate park's board does.
+- The wings are a prop on his back.
+
 ---
 
 ## Chapter 11 — The Island under Celebration

@@ -255,6 +255,41 @@ internal sealed class IslandFile
         return file;
     }
 
+    // The island with one more cube at (cubeX, cubeZ) of its map, numbered after its last: cube `like`'s settings (its INF -- light, fog --
+    // with no decors), ground cells and texture definitions, its heights 0 and `like`'s light, for the caller to shape. More texture pages
+    // move on past it. (Beacon Head, in the Mosquibees' island's empty corner: the user, 2026-12-17.)
+    public static IslandFile WithNewCube(IslandFile island, int cubeX, int cubeZ, int like)
+    {
+        if (island.CubeIdAt(cubeX, cubeZ) != 0) throw new InvalidOperationException($"{island.Path}: ({cubeX}, {cubeZ}) has cube {island.CubeIdAt(cubeX, cubeZ)} already.");
+        if (!island.Cubes.ContainsKey(like)) throw new InvalidOperationException($"{island.Path}: no cube {like} to copy.");
+        var hqr = HqrFile.Parse(island.ToBytes());
+        var last = island.Map.Max(b => b & 0x7F);
+        var id = last + 1;
+        if (id > 127) throw new InvalidOperationException($"{island.Path}: no room for another cube.");
+        var from = FirstCubeRecord + RecordsPerCube * (like - 1);
+        var info = hqr.Read(from + RecInfo).ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(info.AsSpan(IslandCube.InfoNbDecors * 4), 0);
+        var records = new[]
+        {
+            info, Array.Empty<byte>(), hqr.Read(from + RecPolygons), hqr.Read(from + RecTextures),
+            new byte[IslandCube.Vertices * IslandCube.Vertices * 2], hqr.Read(from + RecIntensity),
+        };
+        var start = FirstCubeRecord + RecordsPerCube * (id - 1);
+        // (the more texture pages sit right after the last cube's records: the new cube's go in before them)
+        var paged = island.parsedPages && start < hqr.Count;
+        for (var k = 0; k < RecordsPerCube; k++)
+        {
+            var slot = start + k;
+            if (paged) { hqr.InsertAt(slot, records[k]); if (records[k].Length == 0) hqr.Clear(slot); continue; }
+            while (hqr.Count <= slot) hqr.Slots.Add(new HqrFile.Slot());
+            if (records[k].Length == 0) hqr.Clear(slot); else hqr.SetStored(slot, records[k]);
+        }
+        var map = hqr.Read(0).ToArray();
+        map[cubeZ * MapSize + cubeX] = (byte)(id | (map[(island.CellsOf(like).FirstOrDefault().Z) * MapSize + island.CellsOf(like).FirstOrDefault().X] & 0x80));
+        hqr.SetStored(0, map);
+        return Parse(hqr.ToBytes(), island.Path);
+    }
+
     public int CubeIdAt(int cubeX, int cubeZ) => Map[cubeZ * MapSize + cubeX] & 0x7F;
     public IslandCube? CubeAt(int cubeX, int cubeZ)
     {
