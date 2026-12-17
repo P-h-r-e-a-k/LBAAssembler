@@ -172,12 +172,14 @@ internal static class BeaconDesign
     // The ways in and out (scene, cube-local x, y, z, the way he faces -- beta 0 +z, 1024 +x, 2048 -z, 3072 -x):
     //   - out of the Hall of Queens onto Beacon Head: before its door on the beach, walking west;
     //   - out of the clock tower: before its door, walking north, down towards the cove;
-    //   - out of the Hall of Queens onto the plateau: before the shrine's door on the sand between the roads (scene 102), walking north.
+    //   - out of the Hall of Queens onto the plateau: before the shrine's door on the sand between the roads (scene 102), walking east --
+    //     the shrine at the sand's north end, its door facing east (HallOfQueens: the exterior's camera looks north, and the sand south of
+    //     z 31.7 is the track's minefield, its six land mines going off within 900 of him).
     // Each interior's door zone sends him to these; the outside's door zones send him to the interiors' own arrival points.
     public const int ShrineScene = 102;
     public static readonly (int X, int Y, int Z, int Beta) HallDoorFront = (35 * Cell + 256, 300, 28 * Cell + 256, 3072);
     public static readonly (int X, int Y, int Z, int Beta) ClockTowerFront = (11 * Cell + 256, 3100, 38 * Cell + 256, 2048);
-    public static readonly (int X, int Y, int Z, int Beta) ShrineFront = (27 * Cell + 256, 12850, 35 * Cell + 256, 2048);
+    public static readonly (int X, int Y, int Z, int Beta) ShrineFront = (29 * Cell, 12750, 28 * Cell + 256, 1024);
     // the interiors' scenes
     public const int HallScene = 409, TowerScene = 410;
     // the island's text bank (3 + its island byte, 7: the Mosquibees' lines, RaceTrackStory.Mosquibees)

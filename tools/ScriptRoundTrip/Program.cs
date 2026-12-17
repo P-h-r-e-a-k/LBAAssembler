@@ -436,6 +436,7 @@ internal static class Program
             "rickpreview" => RickPreview.Run(args),
             "lokopreview" => LokoPreview.Run(args),
             "bodyshot" => BodyShot.Run(args),
+            "hallpreview" => HallPreview.Run(args),
             "casualdriver" => CasualDriverCommand.Run(args),
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
