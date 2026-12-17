@@ -32,8 +32,8 @@ internal static class BeaconScene
     private const int TalkReach = 1500;
     // the game's Mosquibees: the flier (the throne room's, scene 104's actor 19: its flying animation), the throne room's guard (104's
     // actor 3), the throne room's attendant (104's actor 6), the honey-pot Mosquibee (103's actor 6)
-    // (the resting cadet: the plateau's own flier, standing -- the throne room's one would fly off in its idle animation)
-    private const int RestingScene = 102, RestingActor = 29;
+    // (the resting cadet: the arrival's own flier, standing by the landing -- the throne room's one would fly off in its idle animation)
+    private const int RestingScene = 105, RestingActor = 8;
     private const int FlierScene = 104, FlierActor = 19, FlyAnim = 289, GuardScene = 104, GuardActor = 3, AttendantScene = 104, AttendantActor = 6;
     private const int HoneyScene = 103, HoneyActor = 6;
 
