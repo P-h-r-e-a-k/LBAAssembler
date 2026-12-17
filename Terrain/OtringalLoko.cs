@@ -609,6 +609,12 @@ internal static partial class OtringalLoko
         // as his fringe, down over his ears and down the back of his head, each swaying side to side row by row as a curl does and
         // swelling and narrowing; at the foot each ridge hangs on past the hollows either side as a lock's end and turns out, so the hem
         // is a row of points, not a line.
+        // And spiky (2026-12-17, the user: "Loko has requested that his hair be spikier"): a lattice of the locks' ridge points -- every
+        // other row from over his nape to his crown, every fourth column, the rows between them staggered by two -- each drawn out to a
+        // spike's tip, the four cells round it cut into eight triangles meeting there. Still one skin, nothing lying on anything, and no
+        // point more: four polygons a spike. Each points the way the hair grows from there -- up and out from his crown, out over his
+        // temples, out and down over his ears and nape, forward over his brow as his fringe -- some longer than others, a little to one
+        // side or the other; its tip takes the light and its foot keeps the lock's, so each spike shines along its back to its point.
         public void HeadAndHair()
         {
             int nc = HeadCols.Length, nr = HeadRows.Length;
@@ -631,6 +637,15 @@ internal static partial class OtringalLoko
                 if ((r == 2 && a < 29) || (r == 3 && a < 29) || (r == 1 && a < 29)) return Stubble;
                 return Skin;
             }
+            // (the spikes' points: none where a cell round it isn't hair -- his face, his ears' edge)
+            bool HairCell(int r, int c) => r >= 0 && r + 1 < nr && Colour(r, (c + nc) % nc) == Hair;
+            var spike = new bool[nr, nc];
+            for (var r = 3; r <= nr - 2; r += 2)
+                for (var c = 0; c < nc; c += 2)
+                    spike[r, c] = (r >= 11 || (c / 2 + r / 2) % 2 == 0) && (r < RowHairline || MathF.Abs(HeadCols[c]) > 46)
+                        && HairCell(r - 1, c - 1) && HairCell(r - 1, c) && HairCell(r, c - 1) && HairCell(r, c);
+            var basePos = new Vector3[nr, nc];
+            var pos = new Vector3[nr, nc];
             // (a point of his skin that a cell of hair has a corner on: dark, or the hair's edge would be lit up to grey by it)
             bool EdgeOfHair(int r, int c)
             {
@@ -677,8 +692,9 @@ internal static partial class OtringalLoko
                         // (the fringe: from low over his right brow, sweeping up across his forehead to his left temple)
                         if (r == RowHairline && a <= 46)
                         {
-                            p.Y += (deg < 0 ? -12 - a * 0.5f : deg == 0 ? -11 : 0) + (ridge ? -11 : 5);
-                            off -= 1;
+                            // (its locks' ends points over his brow, the hollows between them up: spiky)
+                            p.Y += (deg < 0 ? -12 - a * 0.5f : deg == 0 ? -11 : 0) + (ridge ? -22 : 7);
+                            off += ridge ? 4 : -1;
                         }
                         if (r == RowHairline + 1 && deg is >= 14 and <= 29) { p.Y -= 16; off -= 4; }
                         // (beside his face close to his cheek, its end turned out at his jaw)
@@ -695,7 +711,19 @@ internal static partial class OtringalLoko
                         }
                         p += outward * off + around * (sway * (r >= 13 ? 4 : 11 + 3 * Noise(strand * 3 + r)) * (a > 68 && r <= 1 ? 0.3f : 1));
                         m.Light = a > 68 && r == 0 ? 0.08f : r >= 13 ? (ridge ? 0.6f : 0.26f) : ridge ? ((r + strand) % 2 == 0 ? 0.85f : 0.5f) : 0.26f;
+                        basePos[r, c] = p;
+                        if (spike[r, c])
+                        {
+                            // (the way it points: up by so much for every one out, by its row, and swept back a little)
+                            var lift = r >= 13 ? 1.4f : r switch { 11 => 0.7f, 9 => 0.05f, 7 => -0.45f, 5 => -0.75f, _ => -1f };
+                            var dir = Vector3.Normalize(outward + Vector3.UnitY * lift - Vector3.UnitZ * 0.3f + around * (0.3f * Noise(r * 13 + c * 7)));
+                            var length = (r >= 13 ? 52 : r >= 11 ? 46 : r <= 3 ? 30 : 38) + 12 * Noise(r * 19 + c * 3);
+                            p += dir * length;
+                            m.Light = 0.95f;
+                        }
                     }
+                    else basePos[r, c] = p;
+                    pos[r, c] = p;
                     grid[r, c] = m.P(Head, p);
                 }
             m.Light = 0.4f;
@@ -708,7 +736,23 @@ internal static partial class OtringalLoko
                 for (var c = 0; c < nc; c++)
                 {
                     var c1 = (c + 1) % nc;
-                    Out(new[] { grid[r, c], grid[r, c1], grid[r + 1, c1], grid[r + 1, c] }, Colour(r, c), middle);
+                    var q = new[] { (r, c), (r, c1), (r + 1, c1), (r + 1, c) };
+                    if (!q.Any(x => spike[x.Item1, x.Item2]))
+                    {
+                        Out(new[] { grid[r, c], grid[r, c1], grid[r + 1, c1], grid[r + 1, c] }, Colour(r, c), middle);
+                        continue;
+                    }
+                    // (a cell with a spike's tip on a corner: two triangles from the tip, turned as the cell was before it was drawn out --
+                    // outward from his head's middle)
+                    var before = q.Select(x => basePos[x.Item1, x.Item2]).ToArray();
+                    if (Vector3.Dot(Palace.PalaceTorturers.Newell(before), before.Aggregate(Vector3.Zero, (s, v) => s + v) / 4 - middle) < 0) q = q.Reverse().ToArray();
+                    var k = Array.FindIndex(q, x => spike[x.Item1, x.Item2]);
+                    foreach (var tri in new[] { new[] { q[k], q[(k + 1) % 4], q[(k + 2) % 4] }, new[] { q[k], q[(k + 2) % 4], q[(k + 3) % 4] } })
+                    {
+                        var at = tri.Select(x => pos[x.Item1, x.Item2]).ToArray();
+                        var n = Vector3.Cross(at[1] - at[0], at[2] - at[0]);
+                        Out(tri.Select(x => grid[x.Item1, x.Item2]).ToArray(), Colour(r, c), (at[0] + at[1] + at[2]) / 3 - n);
+                    }
                 }
             for (var c = 0; c < nc; c++)
             {
