@@ -7,14 +7,14 @@ namespace LBAAssembler.Terrain.Beacon;
 // The workshop's scene: Twinsen in at the door, the door's zone back out to Beacon Head, the room's things, the clock's works, Old Tock and
 // his wings.
 //   - Old Tock (the game's bearded Mosquibee: entity TockEntity, his body BODY.HQR 318, his animations the game's -- 0 standing, 28 his
-//     hands busy) at his bench, facing the room over it; between talks he potters, now idle, now at work with his hands. As Twinsen comes
+//     hands busy) at his bench's east end, facing along it; between talks he potters, now idle, now at work with his hands. As Twinsen comes
 //     in he says over his head "Come in, come in. Mind the pendulum." (once a visit). Action near him: he turns to Twinsen and answers by
 //     the quest's state (BeaconDesign.QuestVar), every state an answer, a second line in turn with the first where there is one:
 //       0, 1  the wings on the stand are his, but for their mainspring -- the Glow-worm Light's keeper borrowed it; the quest set to 2;
 //       2     where the spring is (or his grumble about the keeper);
 //       3     "My spring! There." -- the watched scene (cinema bars, Twinsen held still): Tock turns to the stand and fits it, his hands at
 //             work, the key's ratchet winding; the wings spring open off their stand and fly, flapping, up round the works and down
-//             before his bench; he turns back and tells Twinsen how to fly them; they are Twinsen's (gone from the room), the quest set to
+//             to hover over his bench; he turns back and tells Twinsen how to fly them; they are Twinsen's (gone from the room), the quest set to
 //             4 (WingsMade);
 //       4, 5  "Tick, tock. They'll hold, they'll hold." (or a word on oiling them; at 5, after the flight school, a word on his passing).
 //     He turns back to his bench when the talk is over.
