@@ -245,6 +245,8 @@ internal static class BeaconScene
         var first = RaceTrackStory.GroupB.AddLines(gameDirectory, BeaconDesign.Texts, Lines, log, "Beacon Head's people's");
         int Say(Line l) => first + (int)l;
         var wingsActor = -1;
+        // (Old Tock's wings on Twinsen's back, once they are his: BackWings)
+        var wingsEntity = BackWings.Install(gameDirectory, log);
         RaceTrackStory.GroupB.EditScene(store, BeaconDesign.Scene, log, "Beacon Head's people: the flight instructor, the cadets, the keeper of the Glow-worm Light", model =>
         {
             var adds = new List<Action<SceneScripts>>();
@@ -280,6 +282,13 @@ internal static class BeaconScene
                 var track = $"label(0);\nbody(0);\nanim({FlyAnim});\n" + string.Concat(order.Select(p => $"goto_point({p});\n")) + "goto(label_0);\n";
                 adds.Add(scripts => { scripts.SetText(index, ScriptKind.Life, "void comportement_0()\n{\n}\n"); scripts.SetText(index, ScriptKind.Track, track); });
             }
+            if (wingsEntity >= 0)
+            {
+                // (out of sight until the engine puts it on his back)
+                var w = Citadel.CitadelProps.Actor(BackWings.Folded, (int)(Reset.X * 512), -20000, (int)(Reset.Z * 512));
+                w.Entity = wingsEntity; w.Armor = BackWings.WalkOver; w.Life = new byte[] { 0 }; w.Track = new byte[] { 0 };
+                wingsActor = SceneOps.AddActor(model, w);
+            }
             return scripts => { foreach (var a in adds) a(scripts); };
         });
         var sounds = BeaconSounds.Install(gameDirectory);
@@ -305,7 +314,7 @@ internal static class BeaconScene
         yield return $"glide_reset={rx} {(int)Math.Round(BeaconDesign.GroundAt(rx, rz)) + 20} {rz} {Reset.Beta}";
         yield return $"glide_vars={BeaconDesign.ResultVar} {BeaconDesign.BestVar} {BeaconDesign.GoldVar} {GoldCs}";
         yield return "glide_flaps=12";
-        if (wingsActor > 0) yield return $"glide_wings={wingsActor} 0 1 2";
+        if (wingsActor > 0) yield return $"glide_wings={wingsActor} {BackWings.Folded} {BackWings.Open} {BackWings.Flap}";
         if (sounds.Flap >= 0) yield return $"glide_sounds={sounds.Flap} {sounds.Hoop} {sounds.Splash} {sounds.Land} {sounds.Wind}";
     }
 

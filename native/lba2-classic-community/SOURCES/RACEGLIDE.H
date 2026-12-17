@@ -16,6 +16,8 @@ S32 RaceGlide_Dir(void);
 S32 RaceGlide_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
 // The wings on his back, a frame (RACEMOD.CPP's frame: folded while he walks, spread in flight)
 void RaceGlide_People(void);
+// The sort (RACEMOD.CPP RaceMod_DrawnAfter): TRUE when actor a is drawn after actor b -- the wings over his back while it faces the camera
+S32 RaceGlide_DrawnAfter(S32 a, S32 b);
 // The flight's hoops, clock and spring over the scene; the result after (RACEMOD.CPP RaceMod_Draw)
 void RaceGlide_Draw(void);
 // In flight now (the console's `when glide`)

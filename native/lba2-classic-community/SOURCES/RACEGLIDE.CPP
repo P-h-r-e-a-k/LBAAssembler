@@ -81,7 +81,7 @@
 #define GLIDE_SHOW_MS 4500        // the result on the screen this long
 #define GLIDE_HELP_MS 4000        // the keys on the screen as he sets off
 #define GLIDE_WING_UP 830         // the wings' drum this high up his back (standing), and this far behind his middle
-#define GLIDE_WING_BACK 150
+#define GLIDE_WING_BACK 80
 #define GLIDE_MAX_HOOPS 16
 #define GLIDE_GOLD (6 * 16 + 13)  // the display's colours (the race HUD's: RACEMOD.CPP)
 #define GLIDE_RED (4 * 16 + 10)
@@ -100,6 +100,8 @@ static double s_dx, s_dz, s_dR, s_dTop;
 static S32 s_rx, s_ry, s_rz, s_rBeta;
 static int s_resultVar = -1, s_bestVar = -1, s_goldVar = -1, s_goldCs = 0;
 static int s_wingActor = -1, s_wingBody[3] = {-1, -1, -1};
+static int s_wingOn;             // the pair on his back this frame, its back (the way out of his back, a unit vector) below
+static double s_wingBack[3];
 static int s_flaps = 12;
 static int s_sFlap = -1, s_sHoop = -1, s_sSplash = -1, s_sLand = -1, s_sWind = -1;
 static T_GL_HOOP s_hoop[GLIDE_MAX_HOOPS];
@@ -437,6 +439,7 @@ void RaceGlide_People(void) {
     T_OBJET *w = &ListObjet[s_wingActor];
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     const int his = s_needVar < 0 || ListVarGame[s_needVar] >= s_needStep;
+    s_wingOn = 0;
     if (!his || Comportement == C_BUGGY || hero->LifePoint <= 0) {
         w->Obj.X = hero->Obj.X; w->Obj.Z = hero->Obj.Z; w->Obj.Y = -20000;
         return;
@@ -444,17 +447,36 @@ void RaceGlide_People(void) {
     const int flying = s.Mode == GL_FLY;
     const int body = !flying ? s_wingBody[0] : TimerRefHR - s.FlapAt < GLIDE_FLAP_MS / 2 ? s_wingBody[2] : s_wingBody[1];
     if (body >= 0 && w->GenBody != body) InitBody((U8)body, (U8)s_wingActor);
-    // (his back's place, turned as he is: up his spine by GLIDE_WING_UP, back by GLIDE_WING_BACK -- in flight lying forward by s.Lean)
-    const double lean = flying ? s.Lean : 0, up = GLIDE_WING_UP, back = GLIDE_WING_BACK;
-    const double ly = up * cos(lean) + back * sin(lean), lz = up * sin(lean) - back * cos(lean);
-    double fx, fz;
-    Forward(YawOfBeta(hero->Obj.Beta), &fx, &fz);
-    w->Obj.X = hero->Obj.X + (S32)(fx * lz);
-    w->Obj.Z = hero->Obj.Z + (S32)(fz * lz);
-    w->Obj.Y = hero->Obj.Y + (S32)ly;
-    w->Obj.Beta = hero->Obj.Beta;
-    w->Obj.Alpha = flying ? hero->Obj.Alpha : 0;
-    w->Obj.Gamma = flying ? hero->Obj.Gamma : 0;
+    // (his back's place in his body -- up his spine by GLIDE_WING_UP, back by GLIDE_WING_BACK: (0, up, -back), a body facing +z -- turned
+    // as the renderer turns his body, by its own matrix (LIB386 InitMatrixStdF: alpha, beta, gamma, a body's points multiplied by its rows),
+    // so the pair stays on his back however he leans and banks; and the pair turned the same)
+    const S32 al = hero->Obj.Alpha, be = hero->Obj.Beta, ga = hero->Obj.Gamma;
+    const double k = 2 * M_PI / 4096;
+    const double sa = sin(al * k), ca = cos(al * k), sb = sin(be * k), cb = cos(be * k), sg = sin(ga * k), cg = cos(ga * k);
+    const double vy = GLIDE_WING_UP, vz = -GLIDE_WING_BACK;
+    const double ox = -sg * vy + cg * sb * vz;
+    const double oy = ca * cg * vy + (sb * sg * ca - cb * sa) * vz;
+    const double oz = sa * cg * vy + (sa * sg * sb + ca * cb) * vz;
+    w->Obj.X = hero->Obj.X + (S32)lround(ox);
+    w->Obj.Y = hero->Obj.Y + (S32)lround(oy);
+    w->Obj.Z = hero->Obj.Z + (S32)lround(oz);
+    w->Obj.Beta = be;
+    w->Obj.Alpha = al;
+    w->Obj.Gamma = ga;
+    s_wingBack[0] = -cg * sb; s_wingBack[1] = -(sb * sg * ca - cb * sa); s_wingBack[2] = -(sa * sg * sb + ca * cb);
+    s_wingOn = 1;
+}
+
+// (the pair and Twinsen in the sort: the pair after him while the camera sees his back, before him while it sees his front. By their boxes
+// alone the sort drew the pair first from behind -- its boxes overlap his -- and only the ribs past his shoulders showed. The camera's
+// axis as SORT.CPP takes it: further along it, nearer the camera)
+S32 RaceGlide_DrawnAfter(S32 a, S32 b) {
+    if (!s_wingOn || s_wingActor <= 0 || (S32)NumCube != s_scene) return 0;
+    if (!((a == s_wingActor && b == NUM_PERSO) || (a == NUM_PERSO && b == s_wingActor))) return 0;
+    const double k = 2 * M_PI / 4096;
+    const double cb = CameraBeta * k, ca = CameraAlpha * k;
+    const double toward = -s_wingBack[0] * sin(cb) * cos(ca) + s_wingBack[2] * cos(cb) * cos(ca) + s_wingBack[1] * sin(ca);
+    return a == s_wingActor ? toward > 0 : toward <= 0;
 }
 
 // ---- the display ----

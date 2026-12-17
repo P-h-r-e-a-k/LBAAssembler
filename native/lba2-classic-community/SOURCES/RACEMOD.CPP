@@ -29484,6 +29484,7 @@ static int BedNowOf(S32 actor, int sleeping) {
     return -1;
 }
 S32 RaceMod_DrawnAfter(S32 a, S32 b) {
+    if (RaceGlide_DrawnAfter(a, b)) return 1;
     if (s_nbBedNow > 0 && s_foldScene == (S32)NumCube && RaceMod_Active()) {
         // (a cover's prop over its sleeper in bed: CoverFrame)
         const int ca = BedNowOf(a, 0), cb = BedNowOf(b, 0), sa = BedNowOf(a, 1), sb = BedNowOf(b, 1);
