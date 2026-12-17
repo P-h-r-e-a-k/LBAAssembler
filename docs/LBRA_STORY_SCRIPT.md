@@ -1461,10 +1461,12 @@ This is the island's new area (the user, 2026-12-17). The walkthrough has the li
 
 | Who | Made from | Where |
 |---|---|---|
-| The flight instructor | a Mosquibee | at the launch tower's foot |
-| Two cadets | Mosquibees | flying round the hoops |
+| The flight instructor | the throne room's guard (entity 135) | by the landing deck |
+| A resting cadet | the plateau's standing flier (entity 132) | beside him |
+| The starter | the honey-pot Mosquibee (entity 219) | at the launch deck on the east crag |
+| Two cadets | the throne room's flier (entity 132) | flying their own loops round the hoops, at two heights |
 | Old Tock | the bearded Mosquibee (BODY 318) | at his bench in the clock tower |
-| The keeper | a Mosquibee | at the Glow-worm Light |
+| The keeper | the throne room's attendant (entity 247) | at the Glow-worm Light's door |
 | The queens' heads | new bodies | in the hall's glass cases |
 
 **Flags:**
@@ -1477,14 +1479,25 @@ This is the island's new area (the user, 2026-12-17). The walkthrough has the li
   - 5 graduated (passed once).
 - `GlideBest` (369): the best time in hundredths of a second (the engine's).
 - `GlideResult` (372): the last flight, set by the engine.
-  - 0 none, 1 flying, 2 passed, 3 a hoop missed, 4 into the sea, 5 landed off the deck.
+  - 0 none, 1 flying, 2 passed, 3 a hoop missed, 4 into the sea, 5 landed off the deck, 6 passed under the gold time.
   - The instructor's script reads it and puts it back to 0.
-- `GlideGold` (373): 1 once under 40 s.
+- `GlideGold` (373): 1 once passed under 30 s.
 
-**The engine:** RACEGLIDE.CPP, the clockwork wings (`glide_*` keys in the story's race file).
-- It works only in Beacon Head's scene with `BeaconQuest` >= 4. Action at the launch tower's top starts the flight.
+**The engine:** RACEGLIDE.CPP, the clockwork wings.
+- The course is the game folder's BEACON.TXT (`glide_*` keys), written by the install (Terrain/Beacon/BeaconScene.cs): the launch deck,
+  the five hoops, the landing deck, where a splash puts him back, the variables, the gold time, 12 flaps in the spring and the sounds.
+- It works only in Beacon Head's scene with `BeaconQuest` >= 4. Action (the Action key, not the behaviour's) on the launch deck starts
+  the flight.
 - It moves Twinsen itself, as the skate park's board does.
 - The wings are a prop on his back.
+- The sounds are our own, added to SAMPLES.HQR (Terrain/Beacon/BeaconSounds.cs): a clockwork flap, a hoop's bell, a splash, the landing
+  on the deck's planks, and the wind while he flies.
+
+**Achievement:** `beacon` (Mosquibees, "Flight school graduate"), at `BeaconQuest` 5. Its replay puts Twinsen on the launch deck in
+chapter 10 with the wings his (`BeaconQuest` 4).
+
+**HAL's hint** (Mosquibees): "The Mosquibees' young ones learn to fly on Beacon Head. Get there through the Hall of Queens, from the little
+shrine on the plateau, and ask the old clockmaker about wings."
 
 ---
 

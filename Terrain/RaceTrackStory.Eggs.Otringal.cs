@@ -105,6 +105,8 @@ internal static partial class RaceTrackStory
         $"achieve=ballroom scene {Ballroom.BallroomRoom.Scene}",
         // (the cloud over the Elevator Platform where God sits, up its lift -- replayed from the Achievements page at the lift: Heaven.HeavenIsland)
         $"achieve=heaven scene {Heaven.HeavenIsland.Scene}",
+        // (the Mosquibees' flight school on Beacon Head, passed -- replayed from the Achievements page on the launch deck: Beacon.BeaconScene)
+        $"achieve=beacon var {Beacon.BeaconDesign.QuestVar} {Beacon.BeaconDesign.Graduated}",
     };
     // (the Hoverboard's slot: RaceTrackStory.CycleShop's HoverboardItem)
     private const int SkateParkBoardVar = 12;

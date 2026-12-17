@@ -26,6 +26,8 @@ internal static class HalHints
         ($"{Stem(RaceTrackIsland.Palace)}", "dungeon", "HAL here. The palace goes deeper than the Emperor lets on. Find a way down under its rooms to the dungeon. HAL!!"),
         ($"{Stem(RaceTrackIsland.Elevator)}", "heaven", "HAL here. Everybody rides that lift down to the undergas. Nobody ever asks where its other button goes. HAL!!"),
         ($"{Stem(RaceTrackIsland.Celebration)}", "ballroom", "HAL here. The Dark Monk's statue is up: go back into his temple. Its plaque told the races to fraternize, and somebody took it to heart. Put your ear to the stones and you'll hear a waltz. HAL!!"),
+        // (Beacon Head's flight school, past the Hall of Queens: Terrain/Beacon)
+        ($"{Stem(RaceTrackIsland.Mosquibe)}", "beacon", "HAL here. The Mosquibees' young ones learn to fly on Beacon Head. Get there through the Hall of Queens, from the little shrine on the plateau, and ask the old clockmaker about wings. HAL!!"),
         // (the lava lake's Celebration, before the statue: the temple's lift down to the volcano's red crystal -- CrystalLift; no achievement)
         ($"{Stem(RaceTrackIsland.CelebrationLava)}", "-", "HAL here. A round plate in the floor of the Dark Monk's temple on Celebration is a lift. Stand on it and press Action: it goes down to the red crystal under the volcano. Take a pick-axe. HAL!!"),
         ("*", "postcards", "HAL here. There's a postcard hidden on every island the Cup visits. Find them all and someone will be very grateful. HAL!!"),

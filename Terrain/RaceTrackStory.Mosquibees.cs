@@ -25,6 +25,8 @@ internal static partial class RaceTrackStory
         LyraArrival, Ring, Baldino, VentNo, VentQuiet, HoneyPot, HideRing, VentRing, QueenHmph, LyraFragment, HideMessage,
         // (the easter eggs': RaceTrackStory.Eggs.Mosquibees.cs)
         QueenManners, QueenJelly, HoneyWaggle, ZoeShortCut,
+        // (her third word: the way to Beacon Head's flight school -- Terrain/Beacon)
+        HoneyBeacon,
     }
     internal static readonly string[][] MosquibeesLines =
     {
@@ -154,6 +156,15 @@ internal static partial class RaceTrackStory
             "Twinsen, nos está enseñando un atajo.",
             "Twinsen, ci sta mostrando una scorciatoia.",
             "Twinsen, ela está a mostrar-nos um atalho.",
+        },
+        new[]
+        {
+            "The young ones learn to fly on Beacon Head. The way there is through the Hall of Queens, from the little shrine on the plateau. If you dare.",
+            "Les jeunes apprennent à voler au cap du Fanal. On y va par la Salle des Reines, depuis le petit sanctuaire du plateau. Si tu l'oses.",
+            "Die Jungen lernen auf dem Kap Leuchtfeuer fliegen. Der Weg dorthin führt durch die Halle der Königinnen, vom kleinen Schrein auf der Hochebene aus. Wenn du dich traust.",
+            "Los jóvenes aprenden a volar en el Cabo del Faro. Se llega por la Sala de las Reinas, desde el pequeño santuario de la meseta. Si te atreves.",
+            "I giovani imparano a volare a Capo del Faro. Ci si arriva dalla Sala delle Regine, dal piccolo santuario sull'altopiano. Se hai il coraggio.",
+            "Os jovens aprendem a voar no Cabo do Farol. Chega-se lá pelo Salão das Rainhas, a partir do pequeno santuário do planalto. Se te atreveres.",
         },
     };
 

@@ -17,7 +17,8 @@ namespace LBAAssembler.Terrain;
 //     waggle dance tells the hive the way to the flowers. Her track loops a dance on the spot: a turn round one way, a waggle, a turn
 //     round the other way, a waggle -- her entity (219) has no walk to go round a real figure of eight with, only her hover (0), so the
 //     eight is in her turning. Her first word is her own (HoneyPot); asked again in the visit (var_cube EggVisit), the hint and Zoe's
-//     line. The hint only: no new road branch.
+//     line. The hint only: no new road branch. Asked once more, the way to Beacon Head's flight school (Terrain/Beacon; the user,
+//     2026-12-17), then the dance's hint and that in turn.
 internal static partial class RaceTrackStory
 {
     // the game's Queen (scene 104's entity), how near Twinsen bows to her, the discreet behaviour; a per-visit flag of the eggs' own
@@ -36,8 +37,17 @@ internal static partial class RaceTrackStory
             }}
             else
             {{
-                message({say(MosquibeesLine.HoneyWaggle)});
-                message_zoe({say(MosquibeesLine.ZoeShortCut)});
+                if (1 == var_cube({EggVisit}))
+                {{
+                    message({say(MosquibeesLine.HoneyWaggle)});
+                    message_zoe({say(MosquibeesLine.ZoeShortCut)});
+                    set_var_cube({EggVisit}, 2);
+                }}
+                else
+                {{
+                    message({say(MosquibeesLine.HoneyBeacon)});
+                    set_var_cube({EggVisit}, 1);
+                }}
             }}");
         // (an actor's track runs only once its life has set it going)
         var add = GroupB.Add(model, honey, Loose(talk, "set_comportement(comportement_1);", "set_track(label_0);\n        set_comportement(comportement_1);"));

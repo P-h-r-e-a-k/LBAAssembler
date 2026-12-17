@@ -376,6 +376,7 @@
 #include "INPUT_BINDINGS.H"
 #include "RACEMOD.H"
 #include "RACESKATE.H"
+#include "RACEGLIDE.H"
 #include "RACEDANCE.H"
 #include "RACEHENS.H"
 #include "RACEGAME.H"
@@ -5752,6 +5753,8 @@ static void Load(const char *path, int carOnly = 0) {
         if (carOnly && !CarKey(key)) continue;
         // (the skate park's lines: RACESKATE.CPP -- the story file's, read once as the set's own keys are)
         if (!strncmp(key, "skate_", 6)) { if (!setRead) RaceSkate_Key(key, v); continue; }
+        // (Beacon Head's flight school: RACEGLIDE.CPP -- the story file's, the same)
+        if (!strncmp(key, "glide_", 6)) { if (!setRead) RaceGlide_Key(key, v); continue; }
         if (!strcmp(key, "gears")) s_car.Gears = atoi(v);
         else if (!strncmp(key, "gear", 4) && key[4] >= '1' && key[4] <= '0' + RACE_MAX_GEARS && !key[5]) s_car.GearTop[key[4] - '1'] = atoi(v);
         else if (!strcmp(key, "accel")) s_car.Accel = Milli(v);
@@ -18371,6 +18374,7 @@ void RaceMod_LoadFile(const char *path) {
     s_compEntity = -1; s_compCube = -2;   // (companion=: the story file's too)
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
     RaceSkate_Reset();   // (skate_park= and its shapes: the story file's too)
+    RaceGlide_Reset();   // (glide_scene= and its course: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
     s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_boxHeld = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolPassScene = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)
@@ -28817,6 +28821,7 @@ void RaceMod_Frame(void) {
     BowlLanesFrame(TimerRefHR);
     VeloFrame(TimerRefHR);
     RaceSkate_People();   // (the skate park's Wannie skaters: RACESKATE.CPP)
+    RaceGlide_People();   // (the clockwork wings on Twinsen's back on Beacon Head: RACEGLIDE.CPP)
     RaceDance_Frame();    // (the secret ballroom's dancing couples: RACEDANCE.CPP)
     RaceHens_Frame();     // (the Francos' farm's barley field and its clockwork hens: RACEHENS.CPP)
     FruitFrame(TimerRefHR);
@@ -32247,6 +32252,7 @@ void RaceMod_Draw(void) {
     // (an achievement's toast, on foot or in the car, out of doors or in: the screen's bottom right corner)
     AchToast(TimerRefHR);
     RaceSkate_Draw();   // (the skate park's score and tricks: RACESKATE.CPP)
+    RaceGlide_Draw();   // (the flight school's hoops, clock and spring: RACEGLIDE.CPP)
     RaceHens_Draw();    // (the barley field's count of hens and its barley left: RACEHENS.CPP)
     BowlDraw();
     DartDraw();

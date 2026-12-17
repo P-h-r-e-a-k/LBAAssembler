@@ -13,7 +13,7 @@ namespace LBAAssembler.Terrain.SkatePark;
 // The mine's own drips and rumbles stay its ambience (ParkIsland: the second room's sounds).
 internal static class ParkSounds
 {
-    private const int Rate = 22050;
+    internal const int Rate = 22050;
     private const double Beat = 60.0 / 150, Bar = Beat * 4;
     private const int Bars = 16, Rounds = 3;
     public const string MusicFile = "SKATEPARK.WAV";
@@ -193,7 +193,8 @@ internal static class ParkSounds
     }
     // The park's samples by name, for listening to them outside the game (ScriptRoundTrip placesounds <folder>)
     public static IEnumerable<(string Name, byte[] Wav)> Samples() => new[] { ("skatepark_crowd_cheer", Cheer()), ("skatepark_board_landing", Land()), ("skatepark_board_grind_loop", Grind()) };
-    private static int Append(string path, byte[] bytes)
+    // (a sample into SAMPLES.HQR: its number -- the same bytes already among its last 128 entries: that one's, nothing added)
+    internal static int Append(string path, byte[] bytes)
     {
         var count = HqrArchive.CountEntries(path);
         var samples = HqrArchive.Open(path);
@@ -203,7 +204,7 @@ internal static class ParkSounds
         return count;
     }
     // (a two-pole resonator's run over a signal: a ringing band round hz)
-    private static double[] Ring(double[] x, double hz, double q)
+    internal static double[] Ring(double[] x, double hz, double q)
     {
         var w = 2 * Math.PI * hz / Rate;
         var r = Math.Exp(-w / (2 * q));
@@ -255,7 +256,7 @@ internal static class ParkSounds
         for (var i = 0; i < fade; i++) { var f = i / (double)fade; s[i] = full[i] * f + full[n + i] * (1 - f); }
         return Wav8(s, 0.75);
     }
-    private static byte[] Wav8(double[] s, double loud = 0.9)
+    internal static byte[] Wav8(double[] s, double loud = 0.9)
     {
         var peak = s.Max(Math.Abs);
         var pcm = s.Select(v => (byte)Math.Round(128 + Math.Clamp(v / peak * loud, -1, 1) * 127)).ToArray();

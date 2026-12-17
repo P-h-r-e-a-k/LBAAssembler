@@ -19,6 +19,7 @@
 
 #include "INPUT.H"
 #include "RACESKATE.H" /* RaceSkate_Dir: the skate park's board turns him itself */
+#include "RACEGLIDE.H" /* RaceGlide_Dir: Beacon Head's clockwork wings turn him in flight */
 #ifdef ENABLE_POLY_RECORDING
 #include <SNAPSHOT/POLY_RECORDING.H>
 #endif
@@ -4394,6 +4395,14 @@ void DoDir(U8 numobj) {
         // in the Wannies' skate park the Hoverboard's own frame turns and moves him (RACESKATE.CPP): none of the behaviour's walking
         if (numobj == NUM_PERSO AND RaceSkate_Dir()) {
             if (!RaceSkate_MayAct()) ActionNormal = FALSE;   // (Action in the air and at the coping: the board's grabs and stalls)
+            LastInput = Input;
+            LastMyJoy = (Input & I_JOY);
+            LastMyFire = (Input & I_FIRE);
+            break;
+        }
+        // on Beacon Head's launch deck and in flight the clockwork wings have him (RACEGLIDE.CPP): Action flaps, no talking or searching
+        if (numobj == NUM_PERSO AND RaceGlide_Dir()) {
+            ActionNormal = FALSE;
             LastInput = Input;
             LastMyJoy = (Input & I_JOY);
             LastMyFire = (Input & I_FIRE);

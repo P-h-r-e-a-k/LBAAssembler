@@ -12,6 +12,7 @@
 #include "MAPPACK.H"
 #include "INPUT.H"
 #include "RACESKATE.H"
+#include "RACEGLIDE.H"
 
 #include <POLYGON/POLY_JMP.H>
 
@@ -2337,6 +2338,12 @@ static void DoAnimExtGround(U8 numobj) {
     // ... and in the Wannies' skate park the Hoverboard rides itself (RACESKATE.CPP): the ground and the park's ramps under it, its airs
     // and its quarter-pipes' vert -- none of the game's ground, gravity or collisions; the cube's edges still the game's
     if (numobj == NUM_PERSO AND RaceSkate_Frame(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw)) {
+        APtObj->WorkFlags &= ~(FALLING | SKATING);
+        validepos = FALSE;
+        goto racedropext;
+    }
+    // ... and on Beacon Head Old Tock's clockwork wings carry him (RACEGLIDE.CPP): none of the game's ground, gravity or collisions in flight
+    if (numobj == NUM_PERSO AND RaceGlide_Frame(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw)) {
         APtObj->WorkFlags &= ~(FALLING | SKATING);
         validepos = FALSE;
         goto racedropext;

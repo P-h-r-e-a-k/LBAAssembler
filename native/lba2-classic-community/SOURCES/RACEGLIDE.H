@@ -1,0 +1,24 @@
+// RACEGLIDE.H -- Beacon Head's flight school on the island of the Mosquibees: Old Tock's clockwork wings (RACEGLIDE.CPP).
+#ifndef RACEGLIDE_H
+#define RACEGLIDE_H
+
+#include <SYSTEM/ADELINE_TYPES.H>
+
+// The race file's glide_* lines (RACEMOD.CPP hands each one over): TRUE when the key was one of them.
+S32 RaceGlide_Key(const char *key, const char *value);
+// A new race file: no course.
+void RaceGlide_Reset(void);
+// The hero's direction step (OBJECT.CPP DoDir): TRUE while he flies (or as Action on the launch deck sends him off), when the wings turn
+// him and the behaviour's walking and Action are left out.
+S32 RaceGlide_Dir(void);
+// The hero's move outside (EXTFUNC.CPP DoAnimExt): in flight the wings move him and set the new position; TRUE then, and the caller skips
+// the game's ground, gravity and collisions.
+S32 RaceGlide_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
+// The wings on his back, a frame (RACEMOD.CPP's frame: folded while he walks, spread in flight)
+void RaceGlide_People(void);
+// The flight's hoops, clock and spring over the scene; the result after (RACEMOD.CPP RaceMod_Draw)
+void RaceGlide_Draw(void);
+// In flight now (the console's `when glide`)
+S32 RaceGlide_Flying(void);
+
+#endif

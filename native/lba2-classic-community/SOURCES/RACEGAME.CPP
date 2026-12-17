@@ -3330,6 +3330,9 @@ static const T_RG_ACH s_ach[] = {
     // (Celebration Island's secret ballroom under the Dark Monk's temple, its hall entered -- LBA Assembler Ballroom.BallroomRoom,
     // RaceTrackStory achieve=ballroom)
     {"ballroom", "Celebration", "Secret ballroom"},
+    // (the Mosquibees' flight school on Beacon Head, passed -- LBA Assembler Terrain/Beacon, RACEGLIDE.CPP; RaceTrackStory achieve=beacon:
+    // its quest's variable at Graduated)
+    {"beacon", "Mosquibees", "Flight school graduate"},
     {"postcards", "Anywhere", "Found every postcard"},
 };
 #define RG_ACH_N ((int)(sizeof(s_ach) / sizeof(s_ach[0])))
@@ -3443,6 +3446,9 @@ static const T_RG_REPLAY s_replays[] = {
     // (the cloud: the scene's own start, Twinsen out of the lift at the golden path's foot, God on his throne at its head -- in the
     // chapter he can first reach it in, the Wannies' (super up from the lift's foot there, after the Elevator Platform's race))
     {"heaven", 406, 0, 1, {{253, 9}}},
+    // (Beacon Head's flight school: Twinsen on the launch deck's root facing out along it, the clockwork wings his (the quest at WingsMade,
+    // 4) -- Action at its end and off he goes, as often as the player likes; chapter 10, the Mosquibees')
+    {"beacon", 408, 0, 2, {{253, 10}, {368, 4}}, 0, {0, 0, 0}, {27200, 4330, 5632, 3072}},
 };
 static const T_RG_REPLAY *ReplayOf(int k) {
     for (size_t i = 0; i < sizeof(s_replays) / sizeof(s_replays[0]); i++) if (!strcmp(s_replays[i].Id, s_ach[k].Id)) return &s_replays[i];
