@@ -1493,6 +1493,8 @@ This is the island's new area (the user, 2026-12-17). The walkthrough has the li
   spread in flight, the down-beat for a moment after a flap. The race file's `glide_wings=<actor> <folded> <open> <flap>` names them.
   - The engine puts them on his back every frame, turned with him by the renderer's own matrix, so they stay on his back however he
     leans and banks. They are his from `BeaconQuest` 4; before that they wait out of sight under the ground.
+  - Old Tock's tower has its own actor for them (`glide_wear=410 <actor>`), folded on his back there: they leave Tock's bench for
+    Twinsen's back as the spring's scene ends.
   - In the sort they are drawn after him while the camera sees his back, before him while it sees his front
     (RaceGlide_DrawnAfter, through RACEMOD.CPP RaceMod_DrawnAfter).
 - The sounds are our own, added to SAMPLES.HQR (Terrain/Beacon/BeaconSounds.cs): a clockwork flap, a hoop's bell, a splash, the landing

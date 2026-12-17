@@ -15,8 +15,8 @@ namespace LBAAssembler.Terrain.Beacon;
 //     their own heights, as the throne room's own flier goes);
 //   - the keeper of the Glow-worm Light by its door: before Tock wants his spring, the glow-worms; then the spring (SpringGot) and a clue
 //     -- the black car in the cove one night;
-//   - the clockwork wings on Twinsen's back (an actor the engine puts there: RACEGLIDE.CPP glide_wings=) -- once they are made (TODO: their
-//     bodies, from ClockworkWings, with the clock tower);
+//   - the clockwork wings on Twinsen's back (BackWings: an actor the engine puts there, RACEGLIDE.CPP glide_wings=) once they are his --
+//     here, and folded in Old Tock's tower (glide_wear=), where Tock gives them;
 //   - the course, for the engine: the game folder's BEACON.TXT (RACEGLIDE.CPP reads it as the skate park's SKATEPARK.TXT is read): the
 //     launch's top, the hoops, the landing deck, where a splash puts him, the variables and the gold time.
 internal static class BeaconScene
@@ -291,14 +291,25 @@ internal static class BeaconScene
             }
             return scripts => { foreach (var a in adds) a(scripts); };
         });
+        // (and in Old Tock's tower: they leave his bench for Twinsen's back as the quest reaches WingsMade)
+        var towerWingsActor = -1;
+        if (wingsEntity >= 0 && store.SceneExists(BeaconDesign.TowerScene))
+            RaceTrackStory.GroupB.EditScene(store, BeaconDesign.TowerScene, log, "the clockwork wings on Twinsen's back in Old Tock's tower", model =>
+            {
+                var (dx, _, dz) = ClockTowerRoom.DoorArrival;
+                var w = Citadel.CitadelProps.Actor(BackWings.Folded, dx, -20000, dz);
+                w.Entity = wingsEntity; w.Armor = BackWings.WalkOver; w.Life = new byte[] { 0 }; w.Track = new byte[] { 0 };
+                towerWingsActor = SceneOps.AddActor(model, w);
+                return _ => { };
+            });
         var sounds = BeaconSounds.Install(gameDirectory);
-        File.WriteAllLines(Path.Combine(gameDirectory, CourseFile), CourseLines(wingsActor, sounds));
+        File.WriteAllLines(Path.Combine(gameDirectory, CourseFile), CourseLines(wingsActor, towerWingsActor, sounds));
         log.Add($"Beacon Head's flight school: {CourseFile} -- the launch's top {BeaconDesign.LaunchTop}, {BeaconDesign.Hoops.Length} hoops, the landing deck's top {BeaconDesign.DeckTop}, gold under {GoldCs / 100.0:0.00} s; its sounds {(sounds.Flap >= 0 ? $"SAMPLES.HQR {sounds.Flap}-{sounds.Wind}" : "none (no SAMPLES.HQR)")}");
         return log;
     }
 
     // The engine's course (RACEGLIDE.CPP): BEACON.TXT
-    public static IEnumerable<string> CourseLines(int wingsActor, (int Flap, int Hoop, int Splash, int Land, int Wind) sounds)
+    public static IEnumerable<string> CourseLines(int wingsActor, int towerWingsActor, (int Flap, int Hoop, int Splash, int Land, int Wind) sounds)
     {
         int C(float cells) => (int)Math.Round(cells * 512);
         yield return $"glide_scene={BeaconDesign.Scene}";
@@ -315,6 +326,7 @@ internal static class BeaconScene
         yield return $"glide_vars={BeaconDesign.ResultVar} {BeaconDesign.BestVar} {BeaconDesign.GoldVar} {GoldCs}";
         yield return "glide_flaps=12";
         if (wingsActor > 0) yield return $"glide_wings={wingsActor} {BackWings.Folded} {BackWings.Open} {BackWings.Flap}";
+        if (wingsActor > 0 && towerWingsActor > 0) yield return $"glide_wear={BeaconDesign.TowerScene} {towerWingsActor}";
         if (sounds.Flap >= 0) yield return $"glide_sounds={sounds.Flap} {sounds.Hoop} {sounds.Splash} {sounds.Land} {sounds.Wind}";
     }
 

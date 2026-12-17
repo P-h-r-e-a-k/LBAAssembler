@@ -29,6 +29,8 @@
 //                                                           his best time (hundredths), 1 once under the gold time
 //   glide_wings=<actor> <folded> <open> <flap>              the scene's actor drawn as the wings on his back, and its entity's bodies
 //                                                           (generics): folded while he walks, spread in flight, the down-beat
+//   glide_wear=<scene> <actor>                              another scene's actor drawn as the same wings, folded on his back there
+//                                                           (Old Tock's tower, where they become his); up to 4
 //   glide_flaps=<n>                                         the spring's flaps (12)
 //   glide_sounds=<flap> <hoop> <splash> <land> <wind>       SAMPLES.HQR's (-1 none); wind looped in flight
 //   glide_trace=1                                           a line in the log every half second in flight (the harness's checks)
@@ -100,6 +102,9 @@ static double s_dx, s_dz, s_dR, s_dTop;
 static S32 s_rx, s_ry, s_rz, s_rBeta;
 static int s_resultVar = -1, s_bestVar = -1, s_goldVar = -1, s_goldCs = 0;
 static int s_wingActor = -1, s_wingBody[3] = {-1, -1, -1};
+#define GLIDE_MAX_WEAR 4
+static int s_nbWear, s_wearScene[GLIDE_MAX_WEAR], s_wearActor[GLIDE_MAX_WEAR];
+static int s_wingNow = -1;       // the actor on his back this frame (s_wingActor, or a glide_wear scene's)
 static int s_wingOn;             // the pair on his back this frame, its back (the way out of his back, a unit vector) below
 static double s_wingBack[3];
 static int s_flaps = 12;
@@ -131,6 +136,7 @@ void RaceGlide_Reset(void) {
     s_hasLaunch = s_hasDeck = s_hasReset = 0;
     s_resultVar = s_bestVar = s_goldVar = -1; s_goldCs = 0;
     s_wingActor = -1; s_wingBody[0] = s_wingBody[1] = s_wingBody[2] = -1;
+    s_nbWear = 0; s_wingNow = -1; s_wingOn = 0;
     s_flaps = 12;
     s_sFlap = s_sHoop = s_sSplash = s_sLand = s_sWind = -1;
     s_fileTried = 0;
@@ -162,6 +168,8 @@ S32 RaceGlide_Key(const char *key, const char *v) {
         if (s_goldVar >= MAX_VARS_GAME) s_goldVar = -1;
     } else if (!strcmp(key, "glide_wings")) {
         if (sscanf(v, "%d %d %d %d", &s_wingActor, &s_wingBody[0], &s_wingBody[1], &s_wingBody[2]) != 4) s_wingActor = -1;
+    } else if (!strcmp(key, "glide_wear")) {
+        if (s_nbWear < GLIDE_MAX_WEAR && sscanf(v, "%d %d", &s_wearScene[s_nbWear], &s_wearActor[s_nbWear]) == 2) s_nbWear++;
     } else if (!strcmp(key, "glide_flaps")) s_flaps = atoi(v) > 0 ? atoi(v) : 12;
     else if (!strcmp(key, "glide_sounds")) sscanf(v, "%d %d %d %d %d", &s_sFlap, &s_sHoop, &s_sSplash, &s_sLand, &s_sWind);
     else if (!strcmp(key, "glide_trace")) s_trace = atoi(v);
@@ -186,8 +194,8 @@ static void CourseFile(void) {
         RaceGlide_Key(line, v);
     }
     fclose(f);
-    Log_Info("[glide] BEACON.TXT: scene %d, %d hoops, launch %s, deck %s, wings actor %d", s_scene, s_nbHoop, s_hasLaunch ? "yes" : "no",
-             s_hasDeck ? "yes" : "no", s_wingActor);
+    Log_Info("[glide] BEACON.TXT: scene %d, %d hoops, launch %s, deck %s, wings actor %d (and %d other scenes)", s_scene, s_nbHoop,
+             s_hasLaunch ? "yes" : "no", s_hasDeck ? "yes" : "no", s_wingActor, s_nbWear);
 }
 
 // The course's scene, outside, the wings his, Twinsen himself (on foot, alive, his own to move)
@@ -432,11 +440,17 @@ S32 RaceGlide_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
 
 // ---- the wings on his back ----
 // The scene's wings actor put on Twinsen every frame: folded while he walks, spread in flight, the down-beat for a moment after each flap;
-// tipped with him. Not his yet (or another scene): out of sight under the ground.
+// tipped with him. Not his yet: out of sight under the ground. In a glide_wear scene (Old Tock's tower) that scene's actor, folded.
 void RaceGlide_People(void) {
     CourseFile();
-    if (s_wingActor <= 0 || s_scene < 0 || (S32)NumCube != s_scene || CubeMode != CUBE_EXTERIEUR || NewCube != -1 || s_wingActor >= NbObjets) return;
-    T_OBJET *w = &ListObjet[s_wingActor];
+    s_wingOn = 0; s_wingNow = -1;
+    if (s_scene < 0 || NewCube != -1) return;
+    if ((S32)NumCube == s_scene && CubeMode == CUBE_EXTERIEUR) s_wingNow = s_wingActor;
+    else
+        for (int k = 0; k < s_nbWear; k++)
+            if (s_wearScene[k] == (S32)NumCube) s_wingNow = s_wearActor[k];
+    if (s_wingNow <= 0 || s_wingNow >= NbObjets) { s_wingNow = -1; return; }
+    T_OBJET *w = &ListObjet[s_wingNow];
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     const int his = s_needVar < 0 || ListVarGame[s_needVar] >= s_needStep;
     s_wingOn = 0;
@@ -444,9 +458,9 @@ void RaceGlide_People(void) {
         w->Obj.X = hero->Obj.X; w->Obj.Z = hero->Obj.Z; w->Obj.Y = -20000;
         return;
     }
-    const int flying = s.Mode == GL_FLY;
+    const int flying = s.Mode == GL_FLY && s_wingNow == s_wingActor;
     const int body = !flying ? s_wingBody[0] : TimerRefHR - s.FlapAt < GLIDE_FLAP_MS / 2 ? s_wingBody[2] : s_wingBody[1];
-    if (body >= 0 && w->GenBody != body) InitBody((U8)body, (U8)s_wingActor);
+    if (body >= 0 && w->GenBody != body) InitBody((U8)body, (U8)s_wingNow);
     // (his back's place in his body -- up his spine by GLIDE_WING_UP, back by GLIDE_WING_BACK: (0, up, -back), a body facing +z -- turned
     // as the renderer turns his body, by its own matrix (LIB386 InitMatrixStdF: alpha, beta, gamma, a body's points multiplied by its rows),
     // so the pair stays on his back however he leans and banks; and the pair turned the same)
@@ -471,12 +485,12 @@ void RaceGlide_People(void) {
 // alone the sort drew the pair first from behind -- its boxes overlap his -- and only the ribs past his shoulders showed. The camera's
 // axis as SORT.CPP takes it: further along it, nearer the camera)
 S32 RaceGlide_DrawnAfter(S32 a, S32 b) {
-    if (!s_wingOn || s_wingActor <= 0 || (S32)NumCube != s_scene) return 0;
-    if (!((a == s_wingActor && b == NUM_PERSO) || (a == NUM_PERSO && b == s_wingActor))) return 0;
+    if (!s_wingOn || s_wingNow <= 0) return 0;
+    if (!((a == s_wingNow && b == NUM_PERSO) || (a == NUM_PERSO && b == s_wingNow))) return 0;
     const double k = 2 * M_PI / 4096;
     const double cb = CameraBeta * k, ca = CameraAlpha * k;
     const double toward = -s_wingBack[0] * sin(cb) * cos(ca) + s_wingBack[2] * cos(cb) * cos(ca) + s_wingBack[1] * sin(ca);
-    return a == s_wingActor ? toward > 0 : toward <= 0;
+    return a == s_wingNow ? toward > 0 : toward <= 0;
 }
 
 // ---- the display ----
