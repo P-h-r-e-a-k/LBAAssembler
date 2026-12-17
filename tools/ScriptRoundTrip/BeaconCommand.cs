@@ -13,8 +13,13 @@ internal static partial class BeaconCommand
         {
             case "tiles": return Tiles(args[2]);
             case "heights": return HeightsAround(args.Length > 3 ? int.Parse(args[2]) : -1, args.Length > 3 ? int.Parse(args[3]) : -1);
+            // beacon install <game folder>: Beacon Head's scenes into a story build whose Mosquibees' track is made (BeaconInstall: the
+            // Hall of Queens, the clock tower, Beacon Head's people) -- on a fresh copy of the build's files each time
+            case "install":
+                foreach (var line in LBAAssembler.Terrain.Beacon.BeaconInstall.Install(args[2])) Console.WriteLine(line);
+                return 0;
             default:
-                Console.Error.WriteLine("beacon tiles <ILE> | beacon heights [cellX cellZ]");
+                Console.Error.WriteLine("beacon tiles <ILE> | beacon heights [cellX cellZ] | beacon install <game folder>");
                 return 1;
         }
     }

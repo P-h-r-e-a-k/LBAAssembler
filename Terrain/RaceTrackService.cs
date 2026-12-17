@@ -682,6 +682,10 @@ internal static class RaceTrackService
             // (the crystal lift's core: Volcano Island's decor and the scene the temple's plate goes down to, once that island's track
             // has made its file -- CrystalLift.InstallCore)
             if (crystalCore) { if (tracks.Count > 1) log.Add("==== The crystal lift ===="); log.AddRange(LBAAssembler.Terrain.CrystalLift.CrystalLift.InstallCore(gameDirectory)); }
+            // (Beacon Head on the island of the Mosquibees, once its track has made the new cube's scene: the Hall of Queens, Old Tock's clock
+            // tower, Beacon Head's people and doors -- Beacon.BeaconInstall)
+            if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Mosquibe.IleFile))
+            { if (tracks.Count > 1) log.Add("==== Beacon Head ===="); log.AddRange(LBAAssembler.Terrain.Beacon.BeaconInstall.Install(gameDirectory)); }
             // (the story's doors past scene 255, once every scene they go into is built, and the look over its travels: RaceTrackStory.Travels)
             var travels = RaceTrackStory.Travels(gameDirectory, session.Travels, session.StoryIslands);
             if (travels.Count > 0 && tracks.Count > 1) log.Add("==== The story's travels ====");
