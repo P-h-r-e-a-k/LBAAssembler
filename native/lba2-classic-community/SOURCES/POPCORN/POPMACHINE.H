@@ -152,12 +152,21 @@ class Machine : public Cpu {
 
 }
 
+// A call that comes back with the stack above where it was: the routine called popped its return address (0x08A7,
+// 0x4544: "pop ax" and on), so its RET went to its caller's caller, and the caller here was left. It returns too,
+// at once, and its own caller checks the same way: as many levels as the words popped. (The program has no RET n.)
+// Below where it was: words left on the stack, which the original never does (StackSlip, for the trace).
+#define POP_AFTER_CALL(at)                                                                                             \
+    if (sp != sp_) {                                                                                                   \
+        if ((uint16_t)(sp - sp_) < 0x8000) return;                                                                     \
+        StackSlip(at);                                                                                                 \
+    }
 #define CALL(fn, ret, at)                                                                                              \
     do {                                                                                                               \
         const uint16_t sp_ = sp;                                                                                       \
         push16(ret);                                                                                                   \
         fn();                                                                                                          \
-        if (sp != sp_) StackSlip(at);                                                                                  \
+        POP_AFTER_CALL(at)                                                                                             \
     } while (0)
 #define CALLI(target, ret, at)                                                                                         \
     do {                                                                                                               \
@@ -165,7 +174,7 @@ class Machine : public Cpu {
         const uint16_t sp_ = sp;                                                                                       \
         push16(ret);                                                                                                   \
         Dispatch(t_, at);                                                                                              \
-        if (sp != sp_) StackSlip(at);                                                                                  \
+        POP_AFTER_CALL(at)                                                                                             \
     } while (0)
 
 #endif

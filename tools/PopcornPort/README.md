@@ -40,4 +40,4 @@ The engine's tests use the same scripts: `LBRA_POPCORN_INPUT=<script>`, `LBRA_PO
 
 ## Checked
 
-Port and reference agree line for line, memory included, over the demo, the keyboard game (152 s), every menu key (114 s) and a 10-minute game. Together these cover 67% of the code's bytes. The parts never reached (some bricks' and objects' handlers, the music player) use only instruction forms checked elsewhere.
+Port and reference agree line for line, memory included, over 40 minutes of the demo, the keyboard game (152 s), every menu key (114 s) and a 10-minute game. The demo is the long test that counts: some routines (0x4544, 0x08A7) pop their own return address, so their RET returns to the caller's caller, and the demo first takes such a path 826 s in. The CALL macros in `POPMACHINE.H` return from the caller when a call comes back with the stack higher. Together these cover 67% of the code's bytes. The parts never reached (some bricks' and objects' handlers, the music player) use only instruction forms checked elsewhere.
