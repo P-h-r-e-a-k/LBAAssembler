@@ -37,7 +37,21 @@ internal static partial class RaceTrackStory
     private const int PyjamaWait = 46, ToBath = 160, BathDoorSeconds = 3;
     // (the night house's scene variables counting the walk's time, for a walk that never gets there: free there -- 44-46 and 48 are taken)
     private const int BathWatch = 49, BathWatchMore = 50;
-    private static readonly (int X, int Z)[] BathWay = { (5632, 7400), (5632, 6000), (5632, 4500), (3584, 1800), (3584, 700) };
+    // (its first point on the storeroom's raised floor before its steps, and he faces it before his first step, BathStartBeta: he walks
+    // along goto_point's heading as he turns to it, and he comes up the lift facing however he walked onto it down in the chamber --
+    // facing south-west he swung west and north round the lift, into the storeroom's corner west of the steps, and walked on the spot
+    // there till the walk's half minute was up -- the user, 2026-12-18: "Twinsen's scripting just got stuck in-game after the spanking
+    // scene and coming back up the elevator")
+    private static readonly (int X, int Z)[] BathWay = { (5500, 8200), (5632, 7400), (5632, 6000), (5632, 4500), (3584, 1800), (3584, 700) };
+    private static int BathStartBeta
+    {
+        get
+        {
+            var from = Citadel.CitadelHouseLift.Middle;
+            var a = Math.Atan2(BathWay[0].X - from.X, BathWay[0].Z - from.Z) * 4096 / (2 * Math.PI);
+            return ((int)Math.Round(a) % 4096 + 4096) % 4096;
+        }
+    }
     // the house by day: the chair's seat, the zones round the chair and before the front door, the front door's switch, a cell variable (his
     // word at the door said once a visit)
     private const int ChairSeatX = 5 * 512 + 290, ChairSeatY = 2048 + 450, ChairSeatZ = 3 * 512 + 256;

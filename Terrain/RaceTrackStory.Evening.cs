@@ -1381,6 +1381,7 @@ label({CandleOut});
 stop();
 
 label({ToBath});
+beta({BathStartBeta});
 anim(1);
 {string.Concat(Enumerable.Range(0, BathWay.Length).Select(k => $"goto_point({toBath + k});\n"))}anim(0);
 beta(2048);

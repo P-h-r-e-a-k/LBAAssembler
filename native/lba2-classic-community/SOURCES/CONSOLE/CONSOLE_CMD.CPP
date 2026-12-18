@@ -984,6 +984,19 @@ static void cmd_arcade(int argc, const char *argv[]) {
     else Console_Print("arcade %s: the game's files are missing (%s in the game's data)", argv[1], game == 1 ? "ENCOUNTER" : "ARCADE");
 }
 
+/* popcorn [ms] [shot.png] -- Popcorn on the tower's terminal (POPTERM.CPP), as Twinsen's Action at it starts it. With ms: a
+   test, it leaves by itself once that much of its time has passed, run in fixed steps, the last picture written to shot. */
+static void cmd_popcorn(int argc, const char *argv[]) {
+    extern S32 PopTerm_Play(S32 ms, const char *shot);
+    const S32 ms = argc >= 2 ? (S32)atoi(argv[1]) : 0;
+    const char *shot = argc >= 3 ? argv[2] : NULL;
+    const S32 ok = PopTerm_Play(ms, shot);
+    FadeToBlack(PtrPalNormal);
+    FlagFade = TRUE;
+    if (ok) Console_Print("popcorn: left");
+    else Console_Print("popcorn: its program is missing (POPCORN\\POPCORN.EXE in the game's data)");
+}
+
 static void cmd_give(int argc, const char *argv[]) {
     if (argc < 2) {
         Console_Print("Usage: give <item> [count]");
@@ -2016,8 +2029,10 @@ static void cmd_teleport(int argc, const char *argv[]) {
         hero->Obj.X = atoi(argv[1]);
         hero->Obj.Y = atoi(argv[2]);
         hero->Obj.Z = atoi(argv[3]);
-        if (argc >= 5)
+        if (argc >= 5) {
             hero->Obj.Beta = (S16)atoi(argv[4]);
+            ClearRealAngle(hero); // (or a turn he was in the middle of turns him straight back)
+        }
         // (and his pitch and roll: how the engine turns a body by its three angles can be looked at)
         if (argc >= 6)
             hero->Obj.Alpha = atoi(argv[5]) & 4095;
@@ -3498,6 +3513,12 @@ void Console_RegisterAll(void) {
                               "Encounter HD (Mickael \"Dbug\" Pointier's Oric game, ported natively) or one of the arcade's own "
                               "games, as its cabinet opens it; F10 steps away. With frames it leaves by itself after that many of its frames, the last written "
                               "to shot.png.");
+    Console_RegisterCommandEx("popcorn", cmd_popcorn, "Play Popcorn on the tower's terminal full screen",
+                              "popcorn [ms] [shot.png]",
+                              "Popcorn (Lacaze & Raynal, 1988/1997), LBA2's hidden game, natively, as Twinsen's Action at the terminal in "
+                              "Otringal's control tower starts it; Esc at its menu leaves. With ms it leaves by itself once that much of its "
+                              "time has passed (fixed steps; LBRA_POPCORN_INPUT a script of keys, LBRA_POPCORN_SHOTS times for pictures), "
+                              "the last picture written to shot.png.");
     Console_RegisterCommandEx("ui", cmd_ui, "Open a UI modal and capture a screenshot",
                               "ui {inventory|holomap|menu-options|menu-camera|menu-main|config|slideshow} <path> | ui holoplan <island> <path> | ui video <name> <path> | ui {dialog|found-object} <id> <path> | ui pcx-message <pcx-idx> <text-id> [<path>] [big|full|normal] | ui askchoice [--press <key>] <question-id> <choice-id>...",
                               "Composite verb for UI regression fixtures: opens a UI modal "
