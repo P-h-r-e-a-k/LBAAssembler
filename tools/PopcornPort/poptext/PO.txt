@@ -1,0 +1,67 @@
+# Popcorn em português do Brasil (poptext.py): the keys as EN.txt explains them
+menu1 = Jogar
+menu2 = Demo.
+menu3 = Mouse
+menu4 = Teclado
+menu5 = Definir Teclas
+menu6 = Tabela de Recordes
+menu6.space = 7
+menu7 = Som (sim/não)
+credits1 = Programação
+credits2 = Gráficos
+pause1 = ESC:JOGAR
+pause2 = A:ABANDONAR
+pauseword = PAUSE
+player = JOGADOR
+computer = COMPUTADOR
+level = "  FASE   "
+keys.title = " Definição das Teclas"
+keys.prompt = " Aperte a tecla correspondente"
+keys.left = Direção Esquerda
+keys.right = Direção Direita
+keys.action = Tecla de Ação
+error1 = ****** Arquivo de fases não encontrado ******
+error2 = ****** Este arquivo não é um arquivo de fases ******
+boss = Janvier -> Janeiro
+boss = Février -> Fevereiro
+boss = Mars -> Março
+boss = Avril -> Abril
+boss = Mai -> Maio
+boss = Prix Prod1 -> Preço Prod1
+boss = Prix Prod2 -> Preço Prod2
+boss = Prix Prod3 -> Preço Prod3
+boss = Prix Prod4 -> Preço Prod4
+boss = Prix Prod5 -> Preço Prod5
+boss = Prix Prod6 -> Preço Prod6
+boss = Qt Prod1 -> Qtd Prod1
+boss = Qt Prod2 -> Qtd Prod2
+boss = Qt Prod3 -> Qtd Prod3
+boss = Qt Prod4 -> Qtd Prod4
+boss = Qt Prod5 -> Qtd Prod5
+boss = Qt Prod6 -> Qtd Prod6
+boss = Totaux -> Totais
+boss = "COMMANDE: Alpha Blanc Calcul Détruit Edite Format Guide Insère Lit_Ecrit Mouv." -> "COMANDO: Alfa Branco *Copiar* Deletar Editar Formatar Gravar Hora Inserir Ler"
+boss = "Nom Options Protège Quitte Recopie Sortie Tri Vers Xterne ZoneFenêtre" -> "Mover Nome Opções Proteger Quit Sair Transferir Valor Xterno Zona"
+boss = "Choisissez une option ou frappez le caractère de commande" -> "Escolha uma opção ou digite a letra do comando"
+boss = L11C3 -> L11C3
+boss = "74% Libre" -> "74% Livre"
+scroll:
+{POPCORN} {POPCORN} {POPCORN} {POPCORN} {POPCORN} é um FREEWARE oferecido gentilmente a vocês pela LACRAL software. Este
+programa foi escrito inteiramente em ASSEMBLY por LACAZE Christophe. Os gráficos e a animação foram feitos por RAYNAL
+Frédérick com o programa NEO no Atari ST. Venham nos deixar um recado no servidor POP no 55.74.42.71, repito, peguem
+uma caneta, no 55.74.42.71, nas caixas postais de CAZOU para o Christophe e de SHIFT para o Frédérick. Ai! na cabeça
+não!!! ... Tá bom, eu conto: o servidor POP foi escrito pelo SHIFT em HEXATEL (seu próprio Sistema e Linguagem, 100%
+ASSEMBLY.). Agora que ele virou as costas, finalmente posso falar do meu jogo e de mim. POPCORN levou 4 meses de
+Trabalho, com noites mais longas que os dias. (Noites de Trabalho, claro, não de sono.) Ah, ele ...           Aliás,
+dediquemos um pensamento comovido à falecida Cafeteira, que pifou antes de nós. A nova acaba de assumir no doce ritmo
+de 20 horas por dia: desejemos a ela uma longa vida fazendo um bom Café anti-Bugs. As proezas técnicas que vocês
+puderam ver (O quê? ainda não?) são culpa do SHIFT, que sempre tem ideias "maravilhosas", sim, maravilhosamente chatas
+de programar (Pois é! CHATAS, não tem outra palavra). Ai! NA CABEÇA não!!!!         Ufa, escapei por pouco... Como
+vocês não sentem o clima que reina enquanto escrevemos esta mensagem: uma frase dita pelo CAZOU começará com >C: e
+com >s: as do SHIFT.   >s: E um S maiúsculo para mim, se não se importa!!!  >C: Ok, então:  >S: Ah, assim está
+melhor...  >S: Ei, acorda, é a sua vez  >C: Pfffff, agora só ele fala...  >S: Para começar, o jogo dele foi copiado de
+um livro, nem tem mérito...  >C: Ah, claro, e o livro foi você que escreveu, né...  Não liguem para ele, ele levou gás
+na guerra. Toma!!!!  >S: Bom, ou você se acalma ou eu te ponho de volta na jaula...  >C: Se vocês ainda estão aqui, são
+muito corajosos ou tão doentes quanto nós.  >S: É melhor a gente se apressar, logo vai amanhecer...  >C: Enfim. Se
+vocês chegaram até aqui, talvez cheguem ao fim das 50 fases...   E para dar a vocês um gostinho, aqui está uma pequena
+demo (não programada), até logo, deixamos vocês descobrirem os segredos de {POPCORN}...      {POPCORN}

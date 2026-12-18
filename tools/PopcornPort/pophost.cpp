@@ -1,6 +1,8 @@
 // Popcorn port test: runs the translated program under a reference-runner script and writes the same trace.txt
-//   pophost <POPCORN.EXE> <out_dir> [--script file] [--ms N] [--nomouse] [--every N]
+//   pophost <POPCORN.EXE> <out_dir> [--script file] [--ms N] [--nomouse] [--every N] [--lang N] [--font file]
+//   --lang: the engine's language (POPTEXT.H; 1, French, the original); --font: 256 x 8 bytes for the text screens' frames
 #include "POPCODE.H"
+#include "POPTEXT.H"
 
 #include <cmath>
 #include <cstdio>
@@ -15,10 +17,12 @@ using namespace Popcorn;
 
 static std::string g_frames;
 static int g_every = 0;
+static uint8_t g_font[256 * 8];
+static bool g_haveFont = false;
 
 static void SavePpm(Machine &m, const std::string &path) {
     static uint8_t px[640 * 200];
-    const int w = m.Screen(px, nullptr);
+    const int w = m.Screen(px, g_haveFont ? g_font : nullptr);
     FILE *f = fopen(path.c_str(), "wb");
     if (!f) return;
     fprintf(f, "P6 %d 200 255\n", w);
@@ -47,14 +51,26 @@ int main(int argc, char **argv) {
     std::string scriptPath;
     double ms = 5000;
     bool mouse = true;
+    int lang = 1;
     for (int i = 3; i < argc; i++) {
         if (!strcmp(argv[i], "--script") && i + 1 < argc) scriptPath = argv[++i];
         else if (!strcmp(argv[i], "--ms") && i + 1 < argc) ms = atof(argv[++i]);
         else if (!strcmp(argv[i], "--nomouse")) mouse = false;
         else if (!strcmp(argv[i], "--every") && i + 1 < argc) g_every = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--lang") && i + 1 < argc) lang = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--font") && i + 1 < argc) {
+            FILE *ff = fopen(argv[++i], "rb");
+            g_haveFont = ff && fread(g_font, 1, sizeof g_font, ff) == sizeof g_font;
+            if (ff) fclose(ff);
+        }
     }
     std::ifstream in(exePath, std::ios::binary);
     std::vector<uint8_t> exe((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (lang != 1 && !Translate(exe, lang)) fprintf(stderr, "no language %d: French\n", lang);
+    if (g_haveFont) {
+        static uint8_t f[256 * 8];
+        if (TranslateFont(g_font, f, lang)) memcpy(g_font, f, sizeof f);
+    }
     static Program p;
     if (!p.Load(exe)) {
         fprintf(stderr, "not the 1997 POPCORN.EXE\n");

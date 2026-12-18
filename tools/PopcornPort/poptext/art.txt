@@ -1,0 +1,383 @@
+# The letters Popcorn's art lacks, drawn in its own styles (poptext.py). Each: '== <font> <letter> [options]', then its rows,
+# each between '|'s, then a blank line.
+#   menu: the menu's big letters, rows 0-20 of an entry (the x-height rows 5-14, capitals and ascenders from 2, descenders
+#         to 16): ' ' black, '+' red, '#' white (the light from the top left); 8 wide on the 9-pixel grid (dx=-1: a pixel
+#         left of its cell, for 9 wide)
+#   capsule: the pause capsule's 5 x 5 capitals, 'X' black
+#   credits: the credits' small letters, the accent row then 6 rows (ascender, 4, descender), 'X' cyan
+#   scroll: the robot's sign's 6 x 6 letters (5 x 5 and a column clear), 'X' black
+
+== menu P
+|
+|
+|######
+|#++++++
+|#+++++++
+|#+++#+++
+|#+++#+++
+|#+++++++
+|#++++++
+|#+++
+|#+++
+|#+++
+|#+++
+|#+++
+| +++
+
+== menu d
+|
+|
+|    ###
+|    #+++
+|    #+++
+| ####+++
+|##++++++
+|#+++++++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+| +++++++
+|  ++++++
+
+== menu y
+|
+|
+|
+|
+|
+|### ###
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+| +++++++
+|  ++++++
+|#####+++
+|#+++++++
+| ++++++
+
+== menu K
+|
+|
+|###  ###
+|#+++ #++
+|#+++#++
+|#+++#++
+|#++++++
+|#+++++
+|#++++++
+|#+++#++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+| +++ +++
+
+== menu M
+|
+|
+|##    ##
+|#++  #++
+|#+++#+++
+|#+++++++
+|#+++++++
+|#++#+#++
+|#++ + ++
+|#++  #++
+|#++  #++
+|#++  #++
+|#++  #++
+|#++  #++
+| ++   ++
+
+== capsule P
+|XXXXX
+|XX..X
+|XXXXX
+|XX...
+|XX...
+
+== capsule L
+|XX...
+|XX...
+|XX...
+|XX...
+|XXXXX
+
+== capsule Y
+|XX..X
+|XX..X
+|.XXX.
+|..XX.
+|..XX.
+
+== scroll á
+|...X..
+|..X...
+|.XXX..
+|....X.
+|XXXXX.
+|.XXXX.
+
+== scroll í
+|...X..
+|..X...
+|.XX...
+|..X...
+|..X...
+|.XXX..
+
+== scroll ó
+|...X..
+|..X...
+|.XXX..
+|X...X.
+|X...X.
+|.XXX..
+
+== scroll ú
+|...X..
+|..X...
+|X...X.
+|X...X.
+|X...X.
+|.XXXX.
+
+== scroll ñ
+|.XX.X.
+|X..X..
+|XXXX..
+|X...X.
+|X...X.
+|X...X.
+
+== scroll ã
+|.XX.X.
+|X..X..
+|.XXX..
+|....X.
+|XXXXX.
+|.XXXX.
+
+== scroll õ
+|.XX.X.
+|X..X..
+|.XXX..
+|X...X.
+|X...X.
+|.XXX..
+
+== scroll ¡
+|..XX..
+|......
+|..XX..
+|..XX..
+|..XX..
+|..XX..
+
+== scroll ¿
+|..XX..
+|......
+|..XX..
+|..XX..
+|XX..X.
+|.XXX..
+
+== scroll ß
+|.XXX..
+|X...X.
+|X.XX..
+|X...X.
+|X.XX..
+|X.....
+
+== scroll Ö
+|.X.X..
+|......
+|.XXX..
+|X...X.
+|X...X.
+|.XXX..
+
+== scroll Ü
+|.X.X..
+|......
+|X...X.
+|X...X.
+|X...X.
+|.XXX..
+
+== scroll È
+|.X....
+|XXXXX.
+|X.....
+|XXXX..
+|X.....
+|XXXXX.
+
+== menu p
+|
+|
+|
+|
+|
+|######
+|#++++++
+|#+++++++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++++++
+|#++++++
+|#+++
+|#+++
+| +++
+
+== menu B
+|
+|
+|######
+|#++++++
+|#+++#+++
+|#+++#+++
+|#+++#++
+|#++++++
+|#+++++++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++++++
+|#++++++
+| +++++
+
+== menu R
+|
+|
+|######
+|#++++++
+|#+++++++
+|#+++#+++
+|#+++#+++
+|#+++++++
+|#++++++
+|#+++#++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+| +++ +++
+
+== menu G
+|
+|
+| #####
+|##+++++
+|#+++++++
+|#+++#+++
+|#+++ +++
+|#+++
+|#+++####
+|#+++#+++
+|#+++#+++
+|#+++#+++
+|#+++#+++
+| +++++++
+|  +++++
+
+== menu ó base=o
+|
+|     ###
+|    ##++
+|   ##++
+|   +++
+
+== menu í base=i
+|
+|      ##
+|~~~~##+~
+|~~~##+~~
+|~~~++~~
+
+== menu ì base=i
+|
+| ##
+|~#++~~~~
+|~~#++~~~
+|~~~++~~~
+
+== menu ã base=a
+|
+|
+| ###  ##
+|#+++##++
+|+   +++
+
+== capsule W
+|XX..X
+|XX..X
+|XX.XX
+|XXXXX
+|XX..X
+
+== capsule I
+|XX
+|XX
+|XX
+|XX
+|XX
+
+== capsule T
+|XXXXX
+|.XX..
+|.XX..
+|.XX..
+|.XX..
+
+== capsule H
+|XX..X
+|XX..X
+|XXXXX
+|XX..X
+|XX..X
+
+== capsule G
+|XXXXX
+|XX...
+|XX.XX
+|XX..X
+|XXXXX
+
+== credits f
+|......
+|..XX..
+|.X....
+|XXX...
+|.X....
+|.X....
+|......
+
+== credits ó base=o
+|....X.
+|...X..
+
+== credits á base=a
+|....X.
+|...X..
+
+== credits ç base=c
+|......
+|......
+|......
+|......
+|......
+|......
+|..X...
+
+== credits ã base=a
+|.XX.X.
+|X..X..

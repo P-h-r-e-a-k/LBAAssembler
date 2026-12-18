@@ -3,6 +3,8 @@
  * The port as the engine sees it: a plain C interface, so the engine (C++98) drives the port (C++17, its own library)
  * without seeing its insides. One game at a time: the control tower's terminal's on Otringal, where LBA2's script still
  * calls it (LM_POPCORN).
+ *   PopApi_Language  the language the next PopApi_Open's program speaks (the engine's: 0 English, 1 French -- the
+ *                  original --, 2 German, 3 Spanish, 4 Italian, 5 Portuguese); see POPTEXT.H
  *   PopApi_Open    POPCORN.EXE's bytes loaded (the 1997 version, 145,606 bytes, no other), its thread started at its entry,
  *                  as DOS starts it; the high-score file kept at scoreKeep, first copied from scoreOriginal
  *   PopApi_Key     a key of the PC's keyboard going down or up: its XT scancode (set 1) and the ASCII its BIOS would give
@@ -24,6 +26,7 @@ extern "C" {
 #define POP_MAX_W 640
 #define POP_H 200
 
+void PopApi_Language(int lang);
 int PopApi_Open(const char *exePath, const char *scoreKeep, const char *scoreOriginal); /* 1 started; 0 no file, or another */
 int PopApi_IsOpen(void);
 void PopApi_Key(int scan, int ascii, int down);

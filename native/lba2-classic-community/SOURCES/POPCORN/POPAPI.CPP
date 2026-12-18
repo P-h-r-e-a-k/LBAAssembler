@@ -2,6 +2,7 @@
  * The engine's interface to the port: see POPAPI.H. */
 #include "POPAPI.H"
 #include "POPCODE.H"
+#include "POPTEXT.H"
 
 #include <algorithm>
 #include <atomic>
@@ -25,6 +26,7 @@ std::mutex g_progLock;               // (the audio thread's reads of g_prog agai
 int64_t g_limit = 0;                 // the program's time it has been run to, ns
 std::atomic<int64_t> g_now{0};       // its time where it stopped, for the audio thread
 int g_mouseButtons = 0;
+int g_language = 1;                  // the program's own, French
 
 // ---- the PC speaker -------------------------------------------------------------------------------------------------
 // The program sounds its notes on the PIT's channel 2 in its square-wave mode (43h = B6h, the count to 42h low byte then
@@ -73,6 +75,8 @@ const int64_t SOUND_FAR = 250000000;         // ns behind at which it catches up
 
 extern "C" {
 
+void PopApi_Language(int lang) { g_language = lang; }
+
 int PopApi_Open(const char *exePath, const char *scoreKeep, const char *scoreOriginal) {
     PopApi_Close();
     FILE *f = exePath ? fopen(exePath, "rb") : nullptr;
@@ -82,6 +86,7 @@ int PopApi_Open(const char *exePath, const char *scoreKeep, const char *scoreOri
     size_t n;
     while ((n = fread(buf, 1, sizeof buf, f)) > 0) exe.insert(exe.end(), buf, buf + n);
     fclose(f);
+    Translate(exe, g_language);
     std::unique_ptr<Program> p(new Program());
     if (!p->Load(exe)) return 0;
     p->SetScoreFiles(scoreKeep ? scoreKeep : "", scoreOriginal ? scoreOriginal : "");
@@ -167,7 +172,19 @@ int PopApi_Script(const char *path) {
     return (int)events.size();
 }
 
-int PopApi_Screen(unsigned char *out, const unsigned char *font) { return g_prog ? g_prog->Screen(out, font) : 0; }
+int PopApi_Screen(unsigned char *out, const unsigned char *font) {
+    if (!g_prog) return 0;
+    // (the text screens' characters as the language needs them)
+    static uint8_t langFont[256 * 8];
+    static const unsigned char *madeFrom = nullptr;
+    static int madeFor = -1;
+    if (font && (madeFrom != font || madeFor != g_language)) {
+        madeFrom = font;
+        madeFor = g_language;
+        if (!TranslateFont(font, langFont, g_language)) memcpy(langFont, font, sizeof langFont);
+    }
+    return g_prog->Screen(out, font ? langFont : nullptr);
+}
 
 unsigned int PopApi_Colour(int index) { return Machine::Colour(index); }
 

@@ -1,0 +1,68 @@
+# Popcorn auf Deutsch (poptext.py): the keys as EN.txt explains them
+menu1 = Spielen
+menu2 = Demo.
+menu3 = Maus
+menu4 = Tastatur
+menu5 = Tastenbelegung
+menu6 = Bestenliste
+menu7 = Ton (an/aus)
+credits1 = Programmierer
+credits2 = Grafiker
+pause1 = ESC:WEITER
+pause2 = A:ABBRUCH
+pauseword = PAUSE
+player = SPIELER
+computer = COMPUTER
+level = "  LEVEL  "
+keys.title = "    Tastenbelegung"
+keys.prompt = "Drücken Sie die passende Taste"
+keys.left = Richtung Links
+keys.right = Richtung Rechts
+keys.action = Aktionstaste
+error1 = ****** Level-Datei nicht gefunden ******
+error2 = ****** Diese Datei ist keine Level-Datei ******
+boss = Janvier -> Januar
+boss = Février -> Februar
+boss = Mars -> März
+boss = Avril -> April
+boss = Mai -> Mai
+boss = Prix Prod1 -> Preis Prod1
+boss = Prix Prod2 -> Preis Prod2
+boss = Prix Prod3 -> Preis Prod3
+boss = Prix Prod4 -> Preis Prod4
+boss = Prix Prod5 -> Preis Prod5
+boss = Prix Prod6 -> Preis Prod6
+boss = Qt Prod1 -> Anz Prod1
+boss = Qt Prod2 -> Anz Prod2
+boss = Qt Prod3 -> Anz Prod3
+boss = Qt Prod4 -> Anz Prod4
+boss = Qt Prod5 -> Anz Prod5
+boss = Qt Prod6 -> Anz Prod6
+boss = Totaux -> Summen
+boss = "COMMANDE: Alpha Blanc Calcul Détruit Edite Format Guide Insère Lit_Ecrit Mouv." -> "BEFEHL: Alpha Bewegen *Drucken* Einfügen Format Gehe Hilfe Kopieren Löschen"
+boss = "Nom Options Protège Quitte Recopie Sortie Tri Vers Xterne ZoneFenêtre" -> "Name Optionen Quit Rechnen Schutz Sortieren Transfer Wert Xtern Zone"
+boss = "Choisissez une option ou frappez le caractère de commande" -> "Option wählen oder Befehlsbuchstaben eingeben"
+boss = L11C3 -> Z11S3
+boss = "74% Libre" -> "74% Frei"
+scroll:
+{POPCORN} {POPCORN} {POPCORN} {POPCORN} {POPCORN} ist FREEWARE, die Ihnen LACRAL software großzügig schenkt. Dieses
+Programm wurde komplett in ASSEMBLER von LACAZE Christophe geschrieben. Grafik und Animation machte RAYNAL Frédérick mit
+dem Programm NEO auf dem Atari ST. Schreiben Sie uns ein paar Zeilen auf dem POP-Server unter 55.74.42.71, ich
+wiederhole, nehmen Sie einen Stift, unter 55.74.42.71, in die Briefkästen von CAZOU für Christophe und SHIFT für
+Frédérick. Aua! nicht auf den Kopf!!! ... Na gut, ich sag's ja: den POP-Server hat SHIFT in HEXATEL geschrieben (sein
+System und seine Sprache, 100% ASSEMBLER.). Jetzt, wo er mir den Rücken zudreht, kann ich endlich über mein Spiel und
+über mich reden. POPCORN hat 4 Monate Arbeit gekostet, in denen die Nächte länger waren als die Tage. (Nächte voller
+Arbeit natürlich, nicht voller Schlaf.) Ach, der ...           Nebenbei, gedenken wir gerührt der seligen
+Kaffeemaschine, die vor uns schlappgemacht hat. Die neue hat gerade übernommen, im gemütlichen Takt von 20 Stunden am
+Tag: Wünschen wir ihr ein langes Leben voller guter Anti-Bug-Kaffees. Die technischen Kunststücke, die Sie sehen konnten
+(Was? noch nicht?), sind SHIFTs Schuld, der immer "wunderbare" Ideen hat, ja, wunderbar nervig zu programmieren (Oh ja!
+NERVIG, ein anderes Wort gibt es nicht). Aua! NICHT auf den Kopf!!!!         Puh, das war knapp... Da Sie die Stimmung
+beim Schreiben dieser Nachricht nicht so mitbekommen: Ein Satz von CAZOU beginnt mit >C: und mit >s: einer von SHIFT.
+  >s: Und ein großes S für mich, wenn's recht ist!!!  >C: Ok, also:  >S: Ah, schon besser...  >S: He, wach auf, du bist
+dran  >C: Pfffff, jetzt redet nur noch er...  >S: Erstens hat er sein Spiel aus einem Buch abgekupfert, nicht mal sein
+Verdienst...  >C: Jaja, und das Buch hast wohl du geschrieben...  Achten Sie nicht auf ihn, er hat im Krieg Gas
+abgekriegt. Ätsch!!!!  >S: So, beruhig dich, oder ich sperr dich wieder in deinen Käfig...  >C: Wenn Sie immer noch da
+sind, sind Sie sehr mutig oder genauso krank wie wir.  >S: Wir sollten uns beeilen, bald wird es hell...  >C: Kurz und
+gut. Wenn Sie bis hierher gekommen sind, schaffen Sie vielleicht auch alle 50 Level...   Und als kleinen Vorgeschmack
+gibt es jetzt eine kleine Demo (ungeskriptet), bis bald, wir lassen Sie die Geheimnisse von {POPCORN} entdecken...
+     {POPCORN}

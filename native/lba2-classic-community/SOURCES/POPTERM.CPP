@@ -136,6 +136,7 @@ S32 PopTerm_Play(S32 ms, const char *shot) {
     snprintf(exe, sizeof exe, "%s/POPCORN.EXE", root);
     snprintf(original, sizeof original, "%s/POPCORN.HSC", root);
     GetCfgPath(scores, ADELINE_MAX_PATH, "POPCORN.HSC");
+    PopApi_Language((int)Language);
     if (!PopApi_Open(exe, scores, original)) {
         Log_Warn("[popcorn] its program is not in %s (POPCORN.EXE, the 1997 version)", root);
         return 0;

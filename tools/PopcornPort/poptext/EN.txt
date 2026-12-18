@@ -1,0 +1,76 @@
+# Popcorn in English (poptext.py). French is the original; each line here replaces its French.
+# The menu (its own big letters; F3's and F4's words 8 letters at most, the arrow is after them)
+menu1 = Play
+menu2 = Demo.
+menu3 = Mouse
+menu4 = Keyboard
+menu5 = Define Keys
+menu6 = High-Score Table
+menu7 = Sound (on/off)
+# The credits' two labels (13 letters at most; the colon and the names stay)
+credits1 = Programming
+credits2 = Graphics
+# The pause prompt (the key is A in every language: the program's)
+pause1 = ESC:PLAY
+pause2 = A:ABANDON
+pauseword = PAUSE
+# The capitals' headers: the player (7 letters at most), the demo's player, the level (9 characters, its digits follow)
+player = PLAYER
+computer = COMPUTER
+level = "  LEVEL  "
+# The keys' definition (40 columns: title 22 at most from column 9, prompt 30 from column 5; leading spaces centre them;
+# the three names 45 letters together)
+keys.title = "   Define the Keys"
+keys.prompt = "  Press the corresponding key"
+keys.left = Move Left
+keys.right = Move Right
+keys.action = Action Key
+# The two error messages the levels inside the program never let it show (45 and 57 characters at most)
+error1 = ****** Level file not found ******
+error2 = ****** This file is not a level file ******
+# The boss screen (F10, a Multiplan sheet): each French piece -> its translation in the same place ('*' marks inverse)
+boss = Janvier -> January
+boss = Février -> February
+boss = Mars -> March
+boss = Avril -> April
+boss = Mai -> May
+boss = Prix Prod1 -> Price Prod1
+boss = Prix Prod2 -> Price Prod2
+boss = Prix Prod3 -> Price Prod3
+boss = Prix Prod4 -> Price Prod4
+boss = Prix Prod5 -> Price Prod5
+boss = Prix Prod6 -> Price Prod6
+boss = Qt Prod1 -> Qty Prod1
+boss = Qt Prod2 -> Qty Prod2
+boss = Qt Prod3 -> Qty Prod3
+boss = Qt Prod4 -> Qty Prod4
+boss = Qt Prod5 -> Qty Prod5
+boss = Qt Prod6 -> Qty Prod6
+boss = Totaux -> Totals
+boss = "COMMANDE: Alpha Blanc Calcul Détruit Edite Format Guide Insère Lit_Ecrit Mouv." -> "COMMAND: Alpha Blank *Copy* Delete Edit Format Goto Help Insert Lock Move"
+boss = "Nom Options Protège Quitte Recopie Sortie Tri Vers Xterne ZoneFenêtre" -> "Name Options Print Quit Sort Transfer Value Window Xternal"
+boss = "Choisissez une option ou frappez le caractère de commande" -> "Select option or type command letter"
+boss = L11C3 -> R11C3
+boss = "74% Libre" -> "74% Free"
+# The robot's sign: its lines joined by a space; {POPCORN} is the program's name in its logo letters. At most 2,416
+# characters (the logo 9); shorter starts the demo sooner (6 frames of 70 Hz a character)
+scroll:
+{POPCORN} {POPCORN} {POPCORN} {POPCORN} {POPCORN} is FREEWARE, graciously offered to you by LACRAL software.
+This program was written entirely in ASSEMBLER by LACAZE Christophe. The graphics and animation were made by RAYNAL
+Frédérick with the NEO program on the Atari ST. Come and drop us a line on the POP server at 55.74.42.71, I repeat, grab a
+pen, at 55.74.42.71, in the mailboxes of CAZOU for Christophe and SHIFT for Frédérick. Ouch! not on the head!!! ... All
+right, I'll say it: the POP server was written by SHIFT in HEXATEL (his own System and Language, 100% ASSEMBLER.). Now that
+his back is turned, I can finally talk about my game and about me. POPCORN took 4 months of Work, with nights longer than
+the days. (Nights of Work, of course, not of sleep.) Oh, him ...           By the way, let us spare a fond thought for the
+late Coffee Machine, which cracked up before we did. The new one has just taken over at the gentle pace of 20 hours out of
+24: let us wish it a long life making us good anti-Bug Coffee. The technical feats you have been able to see (What? not
+yet?) are the fault of SHIFT, who always has "wonderful" ideas, yes, wonderfully painful to program (Oh yes! PAINFUL,
+there's no other word for it). Ouch! NOT on the head!!!!         Phew, that was a close one... Since you can't really feel
+the atmosphere in here while this message is being written: a line spoken by CAZOU will start with >C: and >s: for SHIFT.
+  >s: And a capital S for me, if you don't mind!!!  >C: Ok then:  >S: Ah, that's better...  >S: Hey, wake up, it's your
+turn  >C: Pfffff, now he's the only one talking...  >S: First of all, his game was lifted from a book, no merit at
+all...  >C: Yeah right, and I suppose you're the one who wrote the book...  Don't mind him, he was gassed in the war. So
+there!!!!  >S: Now, calm down or I'll put you back in your cage...  >C: If you're still here, you're either very brave
+or as sick as we are.  >S: We'd better hurry, it'll be daylight soon...  >C: Anyway. If you've come this far, maybe you'll
+make it to the end of the 50 levels...   And to give you a little taste, here is a little demo (unscripted), see you soon,
+we'll leave you to discover the secrets of {POPCORN}...      {POPCORN}

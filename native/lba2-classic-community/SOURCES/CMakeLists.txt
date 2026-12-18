@@ -49,7 +49,8 @@ target_link_libraries(encounter PUBLIC Threads::Threads)
 # Popcorn (Christophe Lacaze & Frederick Raynal, LACRAL software, 1988/1997), LBA2's hidden game on Otringal's tower terminal:
 # its program translated routine by routine into C++ (POPCORN/POPCODE.CPP, generated) on a PC of its own (POPMACHINE), C++17
 # for its thread; the engine talks to it through POPCORN/POPAPI.H alone. Never part of any upstream contribution.
-add_library(popcorn STATIC POPCORN/POPAPI.CPP POPCORN/POPMACHINE.CPP POPCORN/POPCODE.CPP)
+add_library(popcorn STATIC POPCORN/POPAPI.CPP POPCORN/POPMACHINE.CPP POPCORN/POPCODE.CPP POPCORN/POPTEXT.CPP
+    POPCORN/POPTEXTDATA.CPP)
 set_target_properties(popcorn PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_include_directories(popcorn PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/POPCORN)
 target_link_libraries(popcorn PUBLIC Threads::Threads)
