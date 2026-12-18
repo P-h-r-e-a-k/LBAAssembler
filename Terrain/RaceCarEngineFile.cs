@@ -809,6 +809,8 @@ internal static class RaceCarEngineFile
                 // (and the Island of the Francos' lifts down to their tunnels: the game's grate copied over each of their shafts too, its
                 // body the folder's build's -- RaceTrackStory.TunnelGrateKeys)
                 if (car.TunnelGrateKeys is { Length: > 0 } tunnelGrates) text.Append(tunnelGrates);
+                // (and the Emerald Moon's petanque player, seen from the cubes round his own: RaceTrackStory.MoonBowlerKeys)
+                if (car.FarActorKeys is { Length: > 0 } farActors) text.Append(farActors);
                 onceWritten = true;
             }
             // (the player 18 or more: Stella Entities' lift down open -- RACEMOD.CPP adult_var=)

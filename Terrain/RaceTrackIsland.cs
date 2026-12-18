@@ -442,6 +442,9 @@ internal sealed record RaceTrackIsland(
         // the start/finish line where our race marshall can stand out of the way")
         MarshalPad = (448 + 55.25, 448 + 63.5, 5000, 1024),
         CopiesScenes = (74, 4), NoHolomap = true, Roster = RaceDriver.Emerald,
+        // (its four cubes one moon's ground: walked from one to the next anywhere, not only where the road crosses -- the user, 2026-12-18,
+        // "There appears to be invisible blocks in front of Twinsen ... they prevent access to our petanque easter egg NPC")
+        OpenGroundEdges = true,
         // (no support before the triangle door into the airlock, scene 230's door zone to 167 at cells (507-510, 535-536): its pier stood at
         // (509.2, 536.8), just past the doors' margin -- the user, 2026-11-21, "This race track strut by the triangle door on the emerald
         // moon are we able to just remove it please")
@@ -507,6 +510,8 @@ internal sealed record RaceTrackIsland(
     // Crossings of a cube's edge the island's scenes have no zone for where the ground now lets him over: each the scene, the scene it
     // leads into, the edge it is on ('E' or 'W'), its stretch along the edge (cube units) and its heights (RaceTrackScenes.AddEdgeWays)
     public (int Scene, int Into, char Side, int From, int To, int Y0, int Y1)[]? EdgeWays { get; init; }
+    // The ground walked over every edge between two of the island's outside scenes, not only where the road crosses (RaceTrackScenes.OpenGroundEdges)
+    public bool OpenGroundEdges { get; init; }
     // ... and decors of its own moved, each the cube, its pieces' origin and the new origin (cube units; the height as it was), and copied
     // beside themselves, each the cube, the origin and the copy's shift (RaceTrackBuilder.DropDecors)
     public (int CubeX, int CubeZ, int X, int Z, int ToX, int ToZ)[]? MoveDecors { get; init; }

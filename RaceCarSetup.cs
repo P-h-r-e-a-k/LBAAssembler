@@ -102,6 +102,8 @@ public sealed partial class RaceCarSetup
     [System.Text.Json.Serialization.JsonIgnore] internal string? TunnelGrateKeys { get; set; }
     // (the sewer lift by the storm track's start line, raised in the town circuit's file: RaceTrackSewerLift.Keys)
     [System.Text.Json.Serialization.JsonIgnore] internal string? SewerLiftKeys { get; set; }
+    // (people seen from the cubes round their own, placed by the folder's build -- the Emerald Moon's petanque player: RaceTrackStory.MoonBowlerKeys)
+    [System.Text.Json.Serialization.JsonIgnore] internal string? FarActorKeys { get; set; }
     // Each track's best setup (TrackSetups) in place of the sliders' top speed, acceleration and steering on the track Play races; braking,
     // rolling, reverse and the gearbox stay this setup's own, and a track with no best setup drives as the sliders say. Off unless asked for
     // (2026-10-17, the user: "Yesterday we calculated the optimum car setup for each track, let's add this as an option to override the test

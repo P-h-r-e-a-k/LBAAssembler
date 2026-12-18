@@ -322,6 +322,71 @@ internal static class RaceTrackScenes
         return added;
     }
 
+    // The island's ground walked over every edge between two of its outside scenes (RaceTrackIsland.OpenGroundEdges -- the Emerald Moon's):
+    // the race's crossing zones cover only the road's 16 cells where it crosses an edge, at the road's height, and between them the ground
+    // stopped at the cube's edge, an invisible wall (EXTFUNC.CPP holds him half a cell inside a cube where no zone leads on -- the user,
+    // 2026-12-18: "There appears to be invisible blocks in front of Twinsen in my open game, can you take a look please, these need removing
+    // as they prevent access to our petanque easter egg NPC"). Each stretch of an edge no zone into the neighbour covers gets one, the whole
+    // height, and over a road's stretch the heights under and over its zone; arriving as CoverEdges' do -- half a cell into the neighbour,
+    // where he left along the edge, at the height he left (the cubes' ground is one). The corners' cells are left alone: a zone there
+    // would lead into two scenes at once (the corner trap).
+    private static int OpenGroundEdges(SceneModel model, int scene, Dictionary<(int, int), int> sceneOf, List<string> log)
+    {
+        const int Cube = IslandFile.CubeSize, Cell = 512, Near = 512, Far = Cube - 1024, Low = 0, High = 15000;
+        var added = 0;
+        foreach (var side in "NSEW")
+        {
+            var (nx, nz) = side switch { 'N' => (model.CubeX, model.CubeY - 1), 'S' => (model.CubeX, model.CubeY + 1), 'E' => (model.CubeX + 1, model.CubeY), _ => (model.CubeX - 1, model.CubeY) };
+            if (!sceneOf.TryGetValue((nx, nz), out var into) || into == scene) continue;
+            bool alongX = side is 'N' or 'S';
+            // (the zones into it on this edge: their stretches along it, their heights)
+            var have = model.Zones.Where(z => z.Type == 0 && z.Num == into && side switch
+                {
+                    'N' => Math.Min(z.Z0, z.Z1) <= Cell, 'S' => Math.Max(z.Z0, z.Z1) >= Cube - Cell,
+                    'E' => Math.Max(z.X0, z.X1) >= Cube - Cell, _ => Math.Min(z.X0, z.X1) <= Cell,
+                })
+                .Select(z => alongX ? (A0: Math.Min(z.X0, z.X1), A1: Math.Max(z.X0, z.X1), Y0: Math.Min(z.Y0, z.Y1), Y1: Math.Max(z.Y0, z.Y1))
+                                    : (A0: Math.Min(z.Z0, z.Z1), A1: Math.Max(z.Z0, z.Z1), Y0: Math.Min(z.Y0, z.Y1), Y1: Math.Max(z.Y0, z.Y1)))
+                .ToList();
+            // (the edge cut at every zone's ends, the corners' cells off; each piece's heights no zone over it covers)
+            const int First = Cell + 1, Last = Cube - Cell - 1;
+            var cuts = new SortedSet<int> { First, Last };
+            foreach (var h in have) { if (h.A0 > First && h.A0 < Last) cuts.Add(h.A0); if (h.A1 > First && h.A1 < Last) cuts.Add(h.A1); }
+            var at = cuts.ToList();
+            var opened = 0;
+            for (var i = 0; i + 1 < at.Count; i++)
+            {
+                int a0 = at[i], a1 = at[i + 1], mid = (a0 + a1) / 2, y = Low;
+                // (a zone's start along the edge is its arrival's other coordinate, and 512 and 31,744 there are the other edges' marks: CoverEdges)
+                if (a0 == Near || a0 == Far) a0--;
+                var heights = new List<(int Y0, int Y1)>();
+                foreach (var (y0, y1) in have.Where(h => h.A0 <= mid && h.A1 >= mid).Select(h => (h.Y0, h.Y1)).OrderBy(h => h.Item1))
+                {
+                    if (y0 - 1 > y) heights.Add((y, y0 - 1));
+                    y = Math.Max(y, y1 + 1);
+                }
+                if (y < High) heights.Add((y, High));
+                foreach (var (y0, y1) in heights)
+                {
+                    if (model.Zones.Count >= SceneValidator.MaxZones) { log.Add($"scene {scene}: WARNING: no room for the {side} edge's ground crossing into scene {into} (the engine's {SceneValidator.MaxZones} zones)"); return added; }
+                    var zone = new SceneZoneModel { Type = 0, Num = into, Info = new int[8], Y0 = y0, Y1 = y1 };
+                    zone.Info[1] = y0; zone.Info[7] = 1;
+                    switch (side)
+                    {
+                        case 'S': zone.X0 = a0; zone.X1 = a1; zone.Z0 = Cube - Cell; zone.Z1 = Cube; zone.Info[0] = a0; zone.Info[2] = Near; break;
+                        case 'N': zone.X0 = a0; zone.X1 = a1; zone.Z0 = 0; zone.Z1 = Cell; zone.Info[0] = a0; zone.Info[2] = Far; break;
+                        case 'E': zone.Z0 = a0; zone.Z1 = a1; zone.X0 = Cube - Cell; zone.X1 = Cube; zone.Info[2] = a0; zone.Info[0] = Near; break;
+                        default: zone.Z0 = a0; zone.Z1 = a1; zone.X0 = 0; zone.X1 = Cell; zone.Info[2] = a0; zone.Info[0] = Far; break;
+                    }
+                    model.Zones.Add(zone);
+                    added++; opened++;
+                }
+            }
+            if (opened > 0) log.Add($"scene {scene}: its {side} edge's ground walked over into scene {into} -- {opened} zones where only the road's crossings were");
+        }
+        return added;
+    }
+
     // The motorbike Rabbibunny to copy: the first of Citadel Island's outside scenes that has him (SCENE.HQR holds every island's scenes, so
     // the Desert island's track gets him too). Null when none can be read.
     private static SceneActorModel? BikerTemplate(SceneStore store, List<string> log)
@@ -1426,6 +1491,7 @@ internal static class RaceTrackScenes
                     if (InCube(model, mine.X, mine.Z) && AddMine(model, scene, mine, t.Report, originals, log) is { } mined) model = mined;
             foreach (var t in tracks) edgeZonesAdded += CoverEdges(model, scene, t.Edges, log);
             edgeZonesAdded += AddEdgeWays(model, scene, options.Island.EdgeWays, log);
+            if (options.Island.OpenGroundEdges) edgeZonesAdded += OpenGroundEdges(model, scene, sceneOf, log);
             changes.Add(new SceneChange(scene, model, null));
         }
         // (a track raced in a copy of the island's scene -- the lava lake's 223, of Celebration Island's 95 before the statue rises -- driven

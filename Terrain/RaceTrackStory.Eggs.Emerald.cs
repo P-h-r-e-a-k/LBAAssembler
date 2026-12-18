@@ -38,6 +38,27 @@ internal static partial class RaceTrackStory
     // (how far beyond the moon base from the start line he stands, and how clear of the roads, in cells)
     private const double BowlerBeyond = 9, BowlerClear = 2.5;
 
+    // The bowler seen from the cubes round his own (the user, 2026-12-18: "our petanque easter egg NPC, which we also need to make sure is
+    // drawn from all neighbouring cubes"): the story file's far_actor= line (RACEMOD.CPP DrawFarActors) for the space-suited figure in the
+    // moon's outside scenes, where the folder's build put him (MoonPetanque's place depends on the track); null with none
+    internal static string? MoonBowlerKeys(string gameDirectory)
+    {
+        var island = RaceTrackIsland.Emerald;
+        try
+        {
+            var store = new SceneStore(SceneGame.Lba2, gameDirectory);
+            for (var s = island.FirstScene; s <= island.LastScene; s++)
+            {
+                if (!store.SceneExists(s)) continue;
+                var m = store.Load(s);
+                if (m.Actors.Skip(1).FirstOrDefault(a => a.Entity == SpaceSuit && a.Body == SpaceSuitBody) is { } bowler)
+                    return $"far_actor={island.IslandByte} {s} {SpaceSuit} {SpaceSuitBody} 0 {m.CubeX * IslandFile.CubeSize + bowler.X} {bowler.Y} {m.CubeY * IslandFile.CubeSize + bowler.Z} {bowler.Beta}\n";
+            }
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException) { }
+        return null;
+    }
+
     private static void MoonPetanque(IslandBeatsA b, RaceTrackReport report, int upLine, int tuesdayLine)
     {
         // the moon base: the middle of the doors into it from the moon's outside scenes (each a door to a hall with a door to scene 23)
