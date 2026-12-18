@@ -202,6 +202,53 @@ static void LoadVarsWide(S16 *vars) {
     PtrSave += 6 + n * sizeof(S16) + 4;
 }
 
+// The race mod's own block (RACEMOD.CPP RaceMod_SaveBlock -- what a save keeps of it beyond the game's: the poker table he sits at), right
+// after the wide variables: a tag, its length, its bytes, a check. A save made before has none there (the hero's behaviour comes next, never
+// the tag): RaceMod_LoadBlock is told of none. A block whose check fails is stepped over and told of as none.
+#define SAVE_RMOD_TAG 0x444F4D52u /* "RMOD" */
+#define SAVE_RMOD_MAX 512
+extern int RaceMod_SaveBlock(U8 *out, int max);
+extern void RaceMod_LoadBlock(const U8 *in, int n);
+static U32 SaveRmodSum(const U8 *b, U32 n) {
+    U32 sum = SAVE_RMOD_TAG;
+    for (U32 i = 0; i < n; i++)
+        sum = sum * 31u + b[i];
+    return sum;
+}
+static void SaveModBlock(void) {
+    static U8 buf[SAVE_RMOD_MAX];
+    int got = RaceMod_SaveBlock(buf, SAVE_RMOD_MAX);
+    if (got < 0 || got > SAVE_RMOD_MAX)
+        got = 0;
+    const U32 tag = SAVE_RMOD_TAG, sum = SaveRmodSum(buf, (U32)got);
+    const U16 n = (U16)got;
+    memcpy(PtrSave, &tag, 4);
+    memcpy(PtrSave + 4, &n, 2);
+    memcpy(PtrSave + 6, buf, n);
+    memcpy(PtrSave + 6 + n, &sum, 4);
+    PtrSave += 6 + n + 4;
+}
+static void LoadModBlock(void) {
+    U32 tag, stored;
+    U16 n;
+    if (!SaveLoadRoom(6)) {
+        RaceMod_LoadBlock(NULL, 0);
+        return;
+    }
+    memcpy(&tag, PtrSave, 4);
+    memcpy(&n, PtrSave + 4, 2);
+    if (tag != SAVE_RMOD_TAG || n > SAVE_RMOD_MAX || !SaveLoadRoom(6 + (size_t)n + 4)) {
+        RaceMod_LoadBlock(NULL, 0);
+        return;
+    }
+    memcpy(&stored, PtrSave + 6 + n, 4);
+    if (stored == SaveRmodSum(PtrSave + 6, n))
+        RaceMod_LoadBlock(PtrSave + 6, n);
+    else
+        RaceMod_LoadBlock(NULL, 0);
+    PtrSave += 6 + n + 4;
+}
+
 static S32 SaveLoadReadPlayerName(void) {
     S32 i;
     for (i = 0; i <= MAX_SIZE_PLAYER_NAME; i++) {
@@ -1149,6 +1196,7 @@ void SaveContexte(S32 savetimerrefhr) {
     for (n = MAX_ARDOISE_SAVED; n < MAX_ARDOISE; n++)
         ListVarGame[ARDOISE_MORE_VAR + n - MAX_ARDOISE_SAVED] = (S16)(n < NbArdoise ? ListArdoise[n] + 1 : 0);
     SaveVarsWide(ListVarGame);
+    SaveModBlock();
 #endif
 
     // Globales
@@ -1679,6 +1727,7 @@ S32 LoadContexte(S32 *savetimerrefhr) {
     LbaRead(ListVarGame, RETAIL_VARS_GAME * sizeof(ListVarGame[0]));
     LbaRead(ListVarCube, MAX_VARS_CUBE * sizeof(ListVarCube[0]));
     LoadVarsWide(ListVarGame);
+    LoadModBlock();
 #endif
 
     // Globales

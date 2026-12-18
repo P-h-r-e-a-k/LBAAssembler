@@ -595,6 +595,7 @@ Up, Down: how much | Haut, bas : combien | Auf, ab: wie viel | Arriba, abajo: cu
 Left, Right -- Action | Gauche, droite -- Action | Links, rechts -- Aktion | Izquierda, derecha -- Acción | Sinistra, destra -- Azione | Esquerda, direita -- Ação
 Deal again | Redistribuer | Neu geben | Repartir otra vez | Dai di nuovo le carte | Dar as cartas de novo
 Leave the table | Quitter la table | Tisch verlassen | Dejar la mesa | Lascia il tavolo | Sair da mesa
+Back at the table | De retour à la table | Zurück am Tisch | De vuelta en la mesa | Di nuovo al tavolo | De volta à mesa
 You've won the match! | Tu as gagné le match ! | Du hast das Match gewonnen! | ¡Has ganado la partida! | Hai vinto la partita! | Você venceu a partida!
 Out of chips | Plus de jetons | Keine Chips mehr | Sin fichas | Fiches finite | Sem fichas
 You fold | Tu te couches | Du passt | Te retiras | Passi | Você desiste
@@ -646,6 +647,9 @@ Spare! | Spare ! | Spare! | ¡Semipleno! | Spare! | Spare!
 Game over: %d (best %d) | Partie terminée : %d (record %d) | Spiel vorbei: %d (Bestwert %d) | Fin de la partida: %d (récord %d) | Partita finita: %d (record %d) | Fim de jogo: %d (recorde %d)
 Frame %d of 10   Ball %d | Carreau %d sur 10   Boule %d | Frame %d von 10   Kugel %d | Turno %d de 10   Bola %d | Frame %d di 10   Palla %d | Frame %d de 10   Bola %d
 Score %d   Best %d | Score %d   Record %d | Punkte %d   Bestwert %d | Puntos %d   Récord %d | Punti %d   Record %d | Pontos %d   Recorde %d
+# Beacon Head's flight school (RACEGLIDE.CPP): the hoops flown through of the course's
+Hoops %d/%d | Anneaux %d/%d | Ringe %d/%d | Aros %d/%d | Anelli %d/%d | Aros %d/%d
+
 # darts
 Action: play darts | Action : jouer aux fléchettes | Aktion: Darts spielen | Acción: jugar a los dardos | Azione: gioca a freccette | Ação: jogar dardos
 Missed the board | Hors de la cible | Am Board vorbei | Fuera de la diana | Fuori dal bersaglio | Fora do alvo

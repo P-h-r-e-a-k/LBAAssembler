@@ -18187,6 +18187,7 @@ typedef struct {
     int Rig;
 } T_RACE_PK_TABLE;
 typedef struct { S32 Chips, Bet, Put, Won; int Card[2], Folded, AllIn, Acted; char Last[40]; } T_RACE_PK_PLAYER;
+static int s_pkNoCards = 0;   // (back at the table from a save: no hand dealt since, no cards to show till the next -- PkSeatLoaded)
 static T_RACE_PK_TABLE s_pkTables[RACE_PK_TABLES];
 static int s_nbPk = 0;
 static int s_pk = -1;                       // the table Twinsen sits at (-1: none)
@@ -23711,7 +23712,7 @@ static void PkStartHand(S32 now) {
     PkRigDeal(t);
     s_pkDeckAt = 0;
     s_pkBig = -1; s_pkMove++;
-    s_pkPot = 0; s_pkNBoard = 0; s_pkStage = 0; s_pkState = 0; s_pkResult[0] = 0;
+    s_pkPot = 0; s_pkNBoard = 0; s_pkStage = 0; s_pkState = 0; s_pkResult[0] = 0; s_pkNoCards = 0;
     for (int i = 0; i < 4; i++) {
         T_RACE_PK_PLAYER *q = &s_pkP[i];
         q->Bet = q->Put = q->Won = 0; q->Folded = 0; q->AllIn = 0; q->Acted = 0; q->Last[0] = 0;
@@ -24838,13 +24839,129 @@ static void PkLeave(const char *why) {
     Log_Info("[racemod] poker: Twinsen leaves the table (%s) -- %d chips back, %d in his purse", why, (int)s_pkP[0].Chips, (int)*purse);
     s_pkP[0].Chips = 0;
     s_pk = -1;
+    s_pkNoCards = 0;
+}
+// ---- Poker in a save (SAVEGAME.CPP's race mod block -- the user, 2026-12-18: "Saving during a game of poker and attempting to re-load
+// doesn't load cleanly. It only reloads correctly if a different save is loaded first, and then poker progress doesn't load back in
+// correctly. Perhaps we should look at a second save file besides the original for additional data we need to save, or expand the save
+// file format for new data"). A game saved at a table keeps the table, everyone's chips -- a hand in play called off, each one's bets in
+// it back to him -- the dealer, where Twinsen stood when he sat down and whether he could fall. Loaded, he is seated at it again between
+// hands, to deal again or leave, once the room is up (the buy-in was taken before the save: the chips are his stake). A game saved at a
+// table before saves kept it has none, and left him held in the chair with no game to get up from: loaded, he is stood up behind it.
+#define RACE_SAVE_POKER 1
+#define RACE_PK_SAVED_WORDS 12   // (the table, the state, the dealer, four stacks, where he stood and his falls: RaceMod_SaveBlock's v[])
+#define RACE_PK_STAND_BACK 600
+typedef struct { int On, Table, State, Dealer; S32 Chips[4], FromX, FromY, FromZ, FromBeta; U32 Fallable; } T_RACE_PK_SAVED;
+static T_RACE_PK_SAVED s_pkLoaded;
+static int s_pkLoadCheck = 0;   // (a game just loaded with no seat in it: PkUnstick once its room is up)
+// The race mod's records for the save (SAVEGAME.CPP SaveModBlock): each a kind, its length, its bytes. The bytes written, 0 for none.
+int RaceMod_SaveBlock(U8 *out, int max) {
+    int at = 0;
+    if (s_pk >= 0 && at + 2 + RACE_PK_SAVED_WORDS * 4 <= max) {
+        // (a hand's betting -- or the primer before the first -- called off: each one's chips as the hand began; a hand over, as they are)
+        const int live = s_pkState == 0 || s_pkState == 4;
+        S32 v[RACE_PK_SAVED_WORDS];
+        int n = 0;
+        v[n++] = s_pk;
+        v[n++] = live ? 1 : s_pkState;
+        v[n++] = s_pkDealer;
+        for (int i = 0; i < 4; i++) v[n++] = s_pkP[i].Chips + (live ? s_pkP[i].Put : 0);
+        v[n++] = s_pkFromX; v[n++] = s_pkFromY; v[n++] = s_pkFromZ; v[n++] = s_pkFromBeta;
+        v[n++] = (S32)s_pkFallable;
+        out[at++] = RACE_SAVE_POKER;
+        out[at++] = (U8)(n * 4);
+        memcpy(out + at, v, (size_t)n * 4);
+        at += n * 4;
+        Log_Info("[racemod] poker: saved at the table of %s, %s and %s -- Twinsen's chips %d%s", s_pkTables[s_pk].Name[0], s_pkTables[s_pk].Name[1],
+                 s_pkTables[s_pk].Name[2], (int)v[3], live ? " (the hand in play called off)" : "");
+    }
+    return at;
+}
+// ... and read back (SAVEGAME.CPP LoadModBlock; n 0: none in the save). Whatever table he sat at before the load is not the loaded game's:
+// left at once, nothing paid and no match given up -- the loaded game's purse and variables are the save's.
+void RaceMod_LoadBlock(const U8 *in, int n) {
+    s_pk = -1; s_pkState = 0; s_pkTurn = -1; s_pkTalk[0] = 0;
+    s_pkLoaded.On = 0;
+    s_pkLoadCheck = 1;
+    for (int at = 0; in && at + 2 <= n;) {
+        const int kind = in[at], len = in[at + 1];
+        if (at + 2 + len > n) break;
+        if (kind == RACE_SAVE_POKER && len >= RACE_PK_SAVED_WORDS * 4) {
+            S32 v[RACE_PK_SAVED_WORDS];
+            memcpy(v, in + at + 2, sizeof(v));
+            int k = 0;
+            s_pkLoaded.Table = v[k++]; s_pkLoaded.State = v[k++]; s_pkLoaded.Dealer = v[k++];
+            for (int i = 0; i < 4; i++) s_pkLoaded.Chips[i] = v[k++];
+            s_pkLoaded.FromX = v[k++]; s_pkLoaded.FromY = v[k++]; s_pkLoaded.FromZ = v[k++]; s_pkLoaded.FromBeta = v[k++];
+            s_pkLoaded.Fallable = (U32)v[k++];
+            s_pkLoaded.On = 1;
+        }
+        at += 2 + len;
+    }
+}
+// The loaded seat taken, the room up: as PokerFrame seats him, the chips the save's, the hand over -- deal again or leave
+static void PkSeatLoaded(S32 now) {
+    const T_RACE_PK_SAVED sv = s_pkLoaded;
+    s_pkLoaded.On = 0; s_pkLoadCheck = 0;
+    if (sv.Table < 0 || sv.Table >= s_nbPk || sv.Table >= RACE_PK_TABLES) return;
+    const T_RACE_PK_TABLE *t = &s_pkTables[sv.Table];
+    s_pk = sv.Table;
+    memset(s_pkP, 0, sizeof(s_pkP));
+    for (int i = 0; i < 4; i++) {
+        s_pkP[i].Chips = sv.Chips[i] < 0 ? 0 : sv.Chips[i];
+        s_pkP[i].Folded = t->Heads && i != 0 && i != 2;
+        s_pkShow[i] = 0;
+    }
+    s_pkDealer = sv.Dealer & 3;
+    s_pkFromX = sv.FromX; s_pkFromY = sv.FromY; s_pkFromZ = sv.FromZ; s_pkFromBeta = sv.FromBeta;
+    s_pkFallable = sv.Fallable & OBJ_FALLABLE;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    hero->Flags &= ~OBJ_FALLABLE;
+    hero->Obj.X = t->SeatX; hero->Obj.Y = t->SeatY; hero->Obj.Z = t->SeatZ; hero->Obj.Beta = t->SeatBeta & 4095;
+    ClearRealAngle(hero);
+    hero->Move = NO_MOVE;
+    if (t->SitAnim >= 0) { RaceMod_ScriptAnim(1); InitAnim((U16)t->SitAnim, ANIM_REPEAT, NUM_PERSO); RaceMod_ScriptAnim(0); }
+    s_pkState = sv.State == 2 || sv.State == 3 ? sv.State : 1;
+    s_pkPick = 0; s_pkTurn = -1; s_pkPot = 0; s_pkHigh = 0; s_pkNBoard = 0; s_pkStage = 0; s_pkRaiseTo = 0; s_pkAt = now;
+    s_pkBig = -1; s_pkAdviceAt = -1; s_pkPrimerSeen = 1;
+    s_pkActWas = 1; s_pkKeysWas = (int)(s_pkInput & (I_LEFT | I_RIGHT | I_UP | I_DOWN));
+    s_pkTalk[0] = 0;
+    s_pkNoCards = 1;
+    snprintf(s_pkResult, sizeof(s_pkResult), "%s", Tx("Back at the table"));
+    Log_Info("[racemod] poker: a game saved at the table loaded -- Twinsen back at the table of %s, %s and %s (Twinsen %d, %d, %d, %d)", t->Name[0],
+             t->Name[1], t->Name[2], (int)s_pkP[0].Chips, (int)s_pkP[1].Chips, (int)s_pkP[2].Chips, (int)s_pkP[3].Chips);
+}
+// A game loaded with no seat in it, the room up: held in a poker chair as a save from before left him (NO_MOVE, his falls off, the
+// sitting animation) -- stood up behind the chair, his own again
+static void PkUnstick(void) {
+    s_pkLoadCheck = 0;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    if (hero->Move != NO_MOVE) return;
+    for (int k = 0; k < s_nbPk; k++) {
+        const T_RACE_PK_TABLE *t = &s_pkTables[k];
+        if (abs(hero->Obj.X - t->SeatX) > 64 || abs(hero->Obj.Z - t->SeatZ) > 64) continue;
+        // (the chair faces the table: behind it, back the way it faces)
+        const double a = (t->SeatBeta & 4095) * 2 * RACE_PI / 4096;
+        hero->Obj.X = t->SeatX - (S32)lround(sin(a) * RACE_PK_STAND_BACK);
+        hero->Obj.Z = t->SeatZ - (S32)lround(cos(a) * RACE_PK_STAND_BACK);
+        hero->Flags |= OBJ_FALLABLE;
+        hero->Move = MOVE_MANUAL;
+        InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
+        Log_Info("[racemod] poker: a game saved at the table of %s, %s and %s, loaded with no game in it -- Twinsen stood up behind his chair at "
+                 "(%d,%d,%d)", t->Name[0], t->Name[1], t->Name[2], (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z);
+        return;
+    }
 }
 static void PokerFrame(S32 now) {
     if (CubeMode == CUBE_INTERIEUR && NewCube == -1) BowlLoad();
     if (!s_nbPk || s_blScene < 0) return;
+    // (a loaded game's seat, or its check, for the bowling alley's room only: a game loaded anywhere else has none to take)
+    if ((s_pkLoaded.On || s_pkLoadCheck) && NewCube == -1 && (int)NumCube != s_blScene) { s_pkLoaded.On = 0; s_pkLoadCheck = 0; }
     if (s_pk < 0) {
         // sat down: his word with a player set the table's variable -- the buy-in taken, his seat
         if (CubeMode != CUBE_INTERIEUR || NewCube != -1 || (int)NumCube != s_blScene) return;
+        if (s_pkLoaded.On) { PkSeatLoaded(now); return; }
+        if (s_pkLoadCheck) PkUnstick();
         for (int k = 0; k < s_nbPk; k++) {
             const T_RACE_PK_TABLE *t = &s_pkTables[k];
             if (t->AskVar < 0 || t->AskVar >= MAX_VARS_GAME || ListVarGame[t->AskVar] != t->AskValue) continue;
@@ -25075,7 +25192,7 @@ static void PokerDraw(void) {
         PkPanel(x0, y0, x0 + PW, y0 + PH, s_pkTurn == i && s_pkState == 0);
         HudSmallIn(x0 + 6, y0 - 2, t->Name[i - 1], -1, q->Folded ? 3 * 16 + 8 : LBAWHITE);
         if (i == s_pkDealer && !primer) HudSmallIn(x0 + PW - 22, y0 + 24, "D", -1, 4 * 16 + 10);
-        if ((!q->Folded || s_pkShow[i]) && !primer) {
+        if ((!q->Folded || s_pkShow[i]) && !primer && !s_pkNoCards) {
             PkCard(x0 + 6, y0 + 30, q->Card[0], s_pkShow[i], 0);
             PkCard(x0 + 26, y0 + 34, q->Card[1], s_pkShow[i], 0);
         }
@@ -25109,7 +25226,7 @@ static void PokerDraw(void) {
     const T_RACE_PK_PLAYER *q = &s_pkP[0];
     const S32 x0 = w / 2 - 316 < 2 ? 2 : w / 2 - 316, x1 = w - x0, y0 = h - 166, y1 = h - 4, tx = x0 + 94, ax = x0 + 10, cy = y0 + 120;
     PkPanel(x0, y0, x1, y1, s_pkTurn == 0 && s_pkState == 0);
-    if (!q->Folded && !primer) { PkCard(x0 + 8, y0 + 12, q->Card[0], 1, 1); PkCard(x0 + 48, y0 + 12, q->Card[1], 1, 1); }
+    if (!q->Folded && !primer && !s_pkNoCards) { PkCard(x0 + 8, y0 + 12, q->Card[0], 1, 1); PkCard(x0 + 48, y0 + 12, q->Card[1], 1, 1); }
     if (q->Bet > 0 && s_pkState == 0) snprintf(line, sizeof(line), Tx("Chips %d   Bet %d%s"), (int)q->Chips, (int)q->Bet, s_pkDealer == 0 ? "   D" : "");
     else snprintf(line, sizeof(line), Tx("Chips %d%s"), (int)q->Chips, s_pkDealer == 0 && !primer ? "   D" : "");
     HudSmallIn(tx, y0 - 2, line, -1, 6 * 16 + 13);
