@@ -1139,6 +1139,14 @@ void comportement_1()
             scripts.SetText(GazogemSeller, ScriptKind.Life, Loose(scripts.GetText(GazogemSeller, ScriptKind.Life),
                 "message(245);\nset_holo_pos(140);\nset_var_cube(0, 0);\nset_var_game(123, 1);", "message(245);\nset_var_cube(0, 0);")));
 
+        // ... and Twinsen kept in his car there: the game stops him on foot in the Lower City's zone 7 (a step into it and he plays his
+        // animation 33, held, then his own again) by "his animation 1 in zone 7" -- and in the car his animation 1 is the car's, so the car
+        // parked in it, or driven into it, put him out of it at once, every time he got back in (the user, 2026-12-18: "Twinsen got
+        // removed from his car and every time I try to get back in he's getting removed again and I don't know why"). On foot only.
+        b.Edit(LowerCity, "the Lower City's zone 7: Twinsen stopped in it on foot only, not put out of the car", _ => scripts =>
+            scripts.SetText(0, ScriptKind.Life, Loose(scripts.GetText(0, ScriptKind.Life),
+                "swif (1 == anim() && 7 == zone())", "swif (1 == anim() && 7 == zone() && 12 != comportement_hero())")));
+
         // Baldino stays on Twinsun (the user, 2026-11-19: "we're leaving Baldino behind on Twinsun"): not the game's Baldino by his crashed
         // lander (scene 138's actor 2, from chapter 6: the gazogem errand, the protopack made the jet-pack), nor Twinsen's walk to him as he
         // lands (its hero, from chapter 4: a cut-scene that would wait on him for ever), nor his radio calls at the harbour that he has tuned
