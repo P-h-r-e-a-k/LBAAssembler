@@ -894,7 +894,10 @@ internal static class DomeVelodrome
         // WorldColBrickFull takes any brick within his height for a wall over his head)
         var groundCells = new HashSet<int>();
         // (and the cells with anything else in them -- a rail, a post, a wall, a seat, the rim's face: the rest are floor and boards facing up
-        // only, never in front of anyone on them -- VELOMAP.TXT "under", RACEMOD.CPP RaceMod_BrickUnder)
+        // only, never in front of anyone on them -- VELOMAP.TXT "under", RACEMOD.CPP RaceMod_BrickUnder. The podium's tops are with the
+        // rest: two layers over the floor, the top step is in front of anyone standing on the floor behind it, and as an "under" brick it was
+        // never drawn over him -- his feet on its top, as if he stood in it: the user, 2026-12-18, "This plinth in the velodrome needs
+        // looking at, it's painting over Twinsen causing it to look like he's standing in it instead of behind it")
         var standing = new HashSet<int>();
         var cols = Collision();
         const int W = Picture.W, H = Picture.H;
@@ -925,7 +928,7 @@ internal static class DomeVelodrome
                     if (!images.TryGetValue(key, out var image)) images[key] = image = new GphImage(48, 38);
                     image.Set(i, j, pic.Index[row * W + col]);
                     if ((pic.Mat[row * W + col] & GroundPixel) != 0) groundCells.Add(key);
-                    else standing.Add(key);
+                    if ((pic.Mat[row * W + col] & GroundPixel) == 0 || (M)(pic.Mat[row * W + col] & ~GroundPixel) == M.Podium) standing.Add(key);
                     break;
                 }
             }
