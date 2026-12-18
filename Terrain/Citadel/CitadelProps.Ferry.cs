@@ -17,6 +17,17 @@ internal static partial class CitadelProps
     public const int FerryDeckTall = 1360;
     // (... and docked a wider gap from its quay: the ramp on its quay's side, +x, that much longer -- the car fell in at the 700 one's end)
     public const int FerryRampTall = 2100;
+    // (... and its ramps lying on top of the quay: the quay is ground, at the deck's height, and the ramps' tops 5 under it -- as Citadel's
+    // lie under its pier's planks -- had more than half the let-down one, the part over the quay, hidden under the ground by the depth
+    // test, its yellow lip all that showed (the user, 2026-12-18: "The ferry off ramp doesn't fully display correctly on desert island,
+    // this could be a drawing issue, or it could be too low in the ground"). Their tops 16 over the deck: the car's floor there is the
+    // deck's box, the deck's height, whatever the plate's)
+    private const int FerryRampLiftTall = 21;
+    // (the quay's side's two halves -- the ramp that lies on the quay -- each in pieces along the ramp: the engine's depth runs straight
+    // across a polygon on the screen, and on a plate 2,600 long in one piece that put its middle a hundred or more behind where it was --
+    // under the quay's ground, its ends all that showed, even lifted over it. The outer half, on the quay, in 8; the inner, over the gap
+    // to the quay but for its end, in 3. No more: the body holds 1,100 points, and has 1,051 without them -- every half in 13 had 1,231)
+    private const int FerryRampPiecesOuter = 8, FerryRampPiecesInner = 3;
     // (a little bigger since 2026-11-21 -- 1,300 and 2,400 across and along before, the wheelhouse from 1,300 -- and its ramps longer, 2,600
     // along it from 1,800, the quay's gangway laid twice as wide: the user, 2026-11-20, "perhaps making the boat a little bigger also")
     public const int FerryDeck = 746, FerryHalfWide = 1450, FerryHalfLong = 2700, FerryHouseFrom = 1450, FerryRamp = 700;
@@ -41,8 +52,8 @@ internal static partial class CitadelProps
     public static short[]? FerryBox(int generic) => generic is CarFerry or CarFerryTall ? new short[] { -1, 0, -1, 1, 1, 1 } : null;
 
     public static Body BuildCarFerry(byte[] header) => FerryBody(header, "the car ferry", FerryDeck, CitadelRampReach, CitadelRampAt, CitadelRampLong);
-    public static Body BuildCarFerryTall(byte[] header) => FerryBody(header, "the car ferry, at the Desert's quay", FerryDeckTall, FerryRampTall);
-    private static Body FerryBody(byte[] header, string name, int FerryDeck, int rampPlus, int rampAt = FerryRampAt, int rampLong = FerryRampLong)
+    public static Body BuildCarFerryTall(byte[] header) => FerryBody(header, "the car ferry, at the Desert's quay", FerryDeckTall, FerryRampTall, rampLift: FerryRampLiftTall);
+    private static Body FerryBody(byte[] header, string name, int FerryDeck, int rampPlus, int rampAt = FerryRampAt, int rampLong = FerryRampLong, int rampLift = 0)
     {
         // (its bones: the hull, and each long side's ramp in two halves hinged along the side -- the inner half from the deck's edge, the outer
         // from the inner's end: FerryRampBones)
@@ -112,11 +123,11 @@ internal static partial class CitadelProps
         // the side near the dock at each quay"): the engine turns them (RACEMOD.CPP car_ferry='s ramp side), the inner half up on the deck's
         // edge, the outer folded back down outside it -- a bulwark half the ramp's reach high. As built, both lie flat. Each half a plate
         // of its own faces, its top in treads -- strips of two greys -- the outer half's last strip the yellow of a ramp's lip
-        void RampHalf(int bone, float xa, float xb, float y, bool lip)
+        void RampHalf(int bone, float xa, float xb, float y, bool lip, int pieces)
         {
             float z0 = rampAt - rampLong / 2f, z1 = rampAt + rampLong / 2f, top = y + 15, low = y - 15, s = MathF.Sign(xb - xa);
             const int Strips = 4;
-            FerryGrid(m, bone, 0.8f, up, Strips, 1, (i, j) => new Vector3(xa + (xb - xa) * i / Strips, top, j == 0 ? z0 : z1),
+            FerryGrid(m, bone, 0.8f, up, Strips, pieces, (i, j) => new Vector3(xa + (xb - xa) * i / Strips, top, z0 + (z1 - z0) * j / pieces),
                 (i, _) => lip && i == Strips - 1 ? FerryYellow : i % 2 == 0 ? FerryRampColour : FerryRampColour - 1);
             void Side(Vector3 normal, params Vector3[] corners)
             {
@@ -134,11 +145,12 @@ internal static partial class CitadelProps
         {
             var ramp = side > 0 ? rampPlus : FerryRamp;
             int inner = side > 0 ? 1 : 3, outer = inner + 1;
-            float y = FerryDeck - 20, half = ramp / 2f;
+            float y = FerryDeck - 20 + rampLift, half = ramp / 2f;
             m.Pivot(inner, m.P(0, new Vector3(side * FerryHalfWide, y, rampAt)));
-            RampHalf(inner, side * W, side * (W + half), y, false);
+            var quay = side > 0 && rampLift > 0;
+            RampHalf(inner, side * W, side * (W + half), y, false, quay ? FerryRampPiecesInner : 1);
             m.Pivot(outer, m.P(inner, new Vector3(side * (FerryHalfWide + half), y, rampAt)));
-            RampHalf(outer, side * (W + half), side * (W + 2 * half), y, true);
+            RampHalf(outer, side * (W + half), side * (W + 2 * half), y, true, quay ? FerryRampPiecesOuter : 1);
         }
 
         // The rails: stanchions with a top rail and a rail half way up between them -- each run between two stanchions its own, short --
