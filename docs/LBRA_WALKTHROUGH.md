@@ -1244,8 +1244,8 @@ Ask the honey-pot Mosquibee by the start line a third time, after her waggle dan
 there is through the Hall of Queens, from the little shrine on the plateau. If you dare." HAL drops a hint on the radio too.
 
 - **The Hall of Queens.** On the plateau's sand, between the roads, stands a little wax-and-wicker shrine. Its sign reads: "The Hall of
-  Queens. Through to Beacon Head. Hush, and do not tap the glass." Inside, a long dim corridor runs under the sea. Glass cases line both
-  walls, each holding the head of a queen of old, and the heads turn to watch Twinsen go by.
+  Queens. Through to Beacon Head. Hush, and do not tap the glass." Inside, a long dim corridor runs under the sea. Glass cases line its
+  north wall, each holding the head of a queen of old, and the heads turn to watch Twinsen go by.
   - Each whispers as he passes:
     - "A visitor... How long has it been?"
     - "Not a queen. Not even a drone. How disappointing."

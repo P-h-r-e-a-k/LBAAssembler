@@ -1502,7 +1502,13 @@ This is the island's new area (the user, 2026-12-17). The walkthrough has the li
 
 **The Hall of Queens** (Terrain/Beacon/HallOfQueens*.cs): the shrine on the plateau's sand (scene 102) leads down into the hall; its
 far door comes out on Beacon Head.
-- Seven heads in glass cases along the corridor and the eldest at its end. Each head turns to watch Twinsen within reach.
+- The shrine's door faces south-east, towards the exterior camera (the sand south of it is the track's minefield); its sign stands on
+  its east side. Beacon Head's doorway faces south-west, out of the corner of the cliff and the slope.
+- The four doors put Twinsen exactly where he should be, facing out of the door he came through: BEACON.TXT's `glide_door` lines
+  (RACEGLIDE.CPP; a zone's own turn is only a quarter turn). Into the hall at the top of the stairs walking south, or by the west door
+  walking east; out on the plateau before the shrine walking east, or on Beacon Head before the doorway walking south-west.
+- Seven heads in glass cases along the corridor's north wall, tall and low in turn, and the eldest at its end; the south side open, so
+  nothing hides him. Each head turns to watch Twinsen within reach.
 - Each whispers once as he passes, over her own head. Action in her stretch of the corridor gets her answer.
 - The eldest sleeps until he comes near. The first time ever she shrieks (a game var set once); every time after: "Oh. It's you again.
   Carry on."
@@ -1521,7 +1527,9 @@ far door comes out on Beacon Head.
   - 3: "My spring! There." A watched scene (cinema bars): he fits the spring and winds the key; the wings fly off the dummy, round under
     the works, and hover over his bench while he gives the instructions. Sets 4.
   - 4: "Tick, tock." or the word on oiling, in turn. 5: "Tick, tock." or the word on his passing.
-- Tock cannot walk (entity 219 has no walk animation): he turns to Twinsen to talk and back to his bench after.
+- Old Tock walks: a walk of his own built from the hive keeper's (entity 247's), his beard and ear-trumpet held as he stands
+  (ANIM.HQR, entity 219's generic 1). He potters between his bench and the shelf of clocks, turns to Twinsen to talk, and in the
+  spring's scene walks to the wings' stand to fit it, and home after.
 
 **Achievement:** `beacon` (Mosquibees, "Flight school graduate"), at `BeaconQuest` 5. Its replay puts Twinsen on the launch deck in
 chapter 10 with the wings his (`BeaconQuest` 4).

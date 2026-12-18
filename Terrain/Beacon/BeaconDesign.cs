@@ -162,24 +162,36 @@ internal static class BeaconDesign
 
     // Where things stand (cube-local units; their ground found from HeightAt when built):
     //   the Glow-worm Light on the west arm's point; the clock tower on the hill south-west of the cove; the launch tower at the east arm's
-    //   tip; the landing deck on the cove's beach; the Hall of Queens' door in the east arm's face at the beach's east end, looking west.
+    //   tip; the landing deck on the cove's beach; the Hall of Queens' door in the corner of the east arm's cliff and the slope at the
+    //   beach's east end, looking south-west (HallDoorWay).
     public static readonly Vector2 Lighthouse = new(14f * Cell, 8.5f * Cell);
     public static readonly Vector2 ClockTower = new(11.5f * Cell, 41.5f * Cell);
     public static readonly Vector2 LaunchTower = new(54.5f * Cell, 11f * Cell);
     public static readonly Vector2 Deck = new(27f * Cell, 37f * Cell);
     public static readonly Vector2 HallDoor = new(37.6f * Cell, 28.5f * Cell);
+    // The doorway's way out, south-west: out of the cliff over the beach, and turned half towards the camera, which looks north -- looking
+    // west, the camera saw only its side, a dark slab (the user, 2026-12-18: "Fix the rough edges"). A point `outward` before its
+    // threshold's middle along it:
+    public static readonly Vector2 HallDoorWay = new(-0.70710678f, 0.70710678f);
+    public static Vector2 HallDoorAt(float outward) => HallDoor + outward * HallDoorWay;
+    public const int HallDoorBeta = 3584;
 
     // The ways in and out (scene, cube-local x, y, z, the way he faces -- beta 0 +z, 1024 +x, 2048 -z, 3072 -x):
-    //   - out of the Hall of Queens onto Beacon Head: before its door on the beach, walking west;
+    //   - out of the Hall of Queens onto Beacon Head: before its door on the beach, walking south-west, out of it;
     //   - out of the clock tower: before its door, walking north, down towards the cove;
-    //   - out of the Hall of Queens onto the plateau: before the shrine's door on the sand between the roads (scene 102), walking east --
-    //     the shrine at the sand's north end, its door facing east (HallOfQueens: the exterior's camera looks north, and the sand south of
-    //     z 31.7 is the track's minefield, its six land mines going off within 900 of him).
-    // Each interior's door zone sends him to these; the outside's door zones send him to the interiors' own arrival points.
+    //   - out of the Hall of Queens onto the plateau: before the shrine on the sand between the roads (scene 102), walking east -- the
+    //     shrine at the sand's north end, its door facing south-east (HallOfQueens: the exterior's camera looks north, and the sand south
+    //     of z 31.7 is the track's minefield, its six land mines going off within 900 of him: walking east he keeps clear of them).
+    // Each interior's door zone sends him to these, and the outside's door zones to the interiors' own arrival points: exactly, facing
+    // so, by BEACON.TXT's glide_door lines (HallOfQueens.DoorLines -- a zone's own turn is a quarter turn, and these doors look half way).
     public const int ShrineScene = 102;
-    public static readonly (int X, int Y, int Z, int Beta) HallDoorFront = (35 * Cell + 256, 300, 28 * Cell + 256, 3072);
+    public static (int X, int Y, int Z, int Beta) HallDoorFront
+    {
+        get { var at = HallDoorAt(640); return ((int)Math.Round(at.X), (int)Math.Round(GroundAt(at.X, at.Y)) + 20, (int)Math.Round(at.Y), HallDoorBeta); }
+    }
     public static readonly (int X, int Y, int Z, int Beta) ClockTowerFront = (11 * Cell + 256, 3100, 38 * Cell + 256, 2048);
-    public static readonly (int X, int Y, int Z, int Beta) ShrineFront = (29 * Cell, 12750, 28 * Cell + 256, 1024);
+    // (1,750 out of the shrine's middle, along its way out: HallOfQueens.ShrineAt(0, 1750) -- beyond the shrine's door zone)
+    public static readonly (int X, int Y, int Z, int Beta) ShrineFront = (14549, 12750, 15829, 1024);
     // the interiors' scenes
     public const int HallScene = 409, TowerScene = 410;
     // the island's text bank (3 + its island byte, 7: the Mosquibees' lines, RaceTrackStory.Mosquibees)

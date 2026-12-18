@@ -8,29 +8,31 @@ namespace LBAAssembler.Terrain.Beacon;
 internal static partial class HallOfQueens
 {
     // A queen: her case (its middle, its beta), her head on its cushion (a little nearer the camera than the case's middle, drawn after
-    // it), the head's body and the way it rests; North a tall case on the north wall, else a low one on the south side; Grand the eldest's
-    public sealed record Queen(int K, bool North, bool Grand, int CaseX, int CaseZ, int CaseBeta, int HeadX, int HeadY, int HeadZ, int HeadBeta)
+    // it), the head's body and the way it rests; Tall a tall case, else a low one (both on the north wall); Grand the eldest's
+    public sealed record Queen(int K, bool Tall, bool Grand, int CaseX, int CaseZ, int CaseBeta, int HeadX, int HeadY, int HeadZ, int HeadBeta)
     {
         public int Generic => HallProps.QueenFirst + K;
-        public int CaseGeneric => Grand ? HallProps.CaseGrand : North ? HallProps.CaseTall : HallProps.CaseLow;
+        public int CaseGeneric => Grand ? HallProps.CaseGrand : Tall ? HallProps.CaseTall : HallProps.CaseLow;
     }
     // (the head nearer the camera than its case's middle by this much: the case's back and cushion drawn before it)
     private const int HeadFore = 40;
-    // where they stand, from the shrine's end: the seven along the corridor, north and south by turns, five cells apart; the eldest at the
-    // west end on the north wall, beside the doorway out to Beacon Head
-    private static readonly (bool North, int Cell)[] Along = { (true, 44), (false, 39), (true, 34), (false, 29), (true, 24), (false, 19), (true, 14) };
+    // where they stand, from the shrine's end: the seven along the north wall, five cells apart, tall cases and low ones by turns; the eldest
+    // at the west end, beside the doorway out to Beacon Head. (None on the south side: there, between him and the camera, a low case hid
+    // his legs as he passed behind it -- the user, 2026-12-18: "Fix the rough edges")
+    private static readonly (bool Tall, int Cell)[] Along = { (true, 44), (false, 39), (true, 34), (false, 29), (true, 24), (false, 19), (true, 14) };
     public const int GrandX = 4200, GrandZ = NorthFace + 690;
     public static IReadOnlyList<Queen> Queens { get; } = Along.Select((a, k) =>
     {
         var x = a.Cell * 512 + 256;
-        return a.North
+        return a.Tall
             ? new Queen(k, true, false, x, NorthFace + 350, 0, x, FloorY + HallProps.CushionTop, NorthFace + 350 + 20 + HeadFore, 0)
-            : new Queen(k, false, false, x, SouthEdge - 350, 2048, x, FloorY + HallProps.LowCushionTop, SouthEdge - 350 + HeadFore, 2048);
+            : new Queen(k, false, false, x, NorthFace + 340, 0, x, FloorY + HallProps.LowCushionTop, NorthFace + 340 + HeadFore, 0);
     }).Append(new Queen(7, true, true, GrandX, GrandZ, 0, GrandX, FloorY + HallProps.GrandCushionTop, GrandZ + 20 + HeadFore, 0)).ToList();
 
     // the lanterns (on the north wall between the cases, one on the passage's west wall over the stairs), the candelabra (by the stairs'
     // foot, either side of the eldest's case, on the landing)
-    public static readonly (int X, int Y, int Z)[] Lanterns = { (39 * 512 + 256, FloorY, NorthFace), (29 * 512 + 256, FloorY, NorthFace), (19 * 512 + 256, FloorY, NorthFace) };
+    // (the lanterns in the gaps between the cases: after 39 and 34, 29 and 24, 19 and 14)
+    public static readonly (int X, int Y, int Z)[] Lanterns = { (37 * 512, FloorY, NorthFace), (27 * 512, FloorY, NorthFace), (17 * 512, FloorY, NorthFace) };
     private static readonly (int X, int Y, int Z) PassageLantern = (PX0 * 512, (LandingLayer - 2) * 256 + 256, 23 * 512 + 256);
     public static readonly (int X, int Y, int Z)[] Candelabra = { (23400, FloorY, NorthFace + 260), (2850, FloorY, NorthFace + 260), (5500, FloorY, NorthFace + 260), (PX0 * 512 + 160, LandingY, 21 * 512 + 150) };
 
@@ -65,9 +67,9 @@ internal static partial class HallOfQueens
         yield return new Thing(Kind.Backdrop, HallProps.Web, WestFace, FloorY + 3300, NorthFace);
         yield return new Thing(Kind.Backdrop, HallProps.WebWide, 30 * 512 + 300, FloorY + 3500, NorthFace);
         yield return new Thing(Kind.Backdrop, HallProps.Web, 42 * 512 + 200, FloorY + 2900, NorthFace);
-        yield return new Thing(Kind.Backdrop, HallProps.WebWide, 17 * 512 + 100, FloorY + 3300, NorthFace);
+        yield return new Thing(Kind.Backdrop, HallProps.WebWide, 22 * 512, FloorY + 3300, NorthFace);
         yield return new Thing(Kind.Backdrop, HallProps.Web, PX0 * 512, LandingY + 3000, PZ0 * 512);
-        // honey urns on the south side between the low cases, one tipped over
+        // honey urns along the south side, two tipped over
         yield return new Thing(Kind.Prop, HallProps.Urn, 34 * 512 + 256, FloorY, SouthEdge - 360);
         yield return new Thing(Kind.Prop, HallProps.UrnTipped, 44 * 512 + 100, FloorY, SouthEdge - 420, 700);
         yield return new Thing(Kind.Prop, HallProps.Urn, 24 * 512 + 300, FloorY, SouthEdge - 330);
@@ -107,17 +109,21 @@ internal static partial class HallOfQueens
         // as far along it as he was along this one); the shrine's doorway up to the plateau (he walks north into it and comes out before
         // the shrine's door walking east: a quarter turn to the right -- his place across this door his place along that one, the engine
         // turning his offset in the zone with him, OBJECT.CPP)
+        // (where he comes out, and facing which way: BEACON.TXT's glide_door lines -- DoorLines; the zones' own info only where those
+        // aren't read: before the doors, his place across them kept)
         var (bx, by, bz, _) = BeaconDesign.HallDoorFront;
+        var west = HallWestZone;
         model.Zones.Add(new SceneZoneModel
         {
-            Type = 0, Num = BeaconScene, X0 = WestWallX * 512, X1 = WestWallX * 512 + 511, Z0 = WestDoorZ0 * 512, Z1 = WestDoorZ0 * 512 + 1023, Y0 = FloorY - 100, Y1 = FloorY + 1500,
+            Type = 0, Num = BeaconScene, X0 = west.X0, X1 = west.X1, Z0 = west.Z0, Z1 = west.Z1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
             Info = new[] { bx - 511, by - 100, bz - 512, 0, 0, 0, 0, 1 },
         });
         var (sx, sy, sz, _) = BeaconDesign.ShrineFront;
+        var north = HallNorthZone;
         model.Zones.Add(new SceneZoneModel
         {
-            Type = 0, Num = BeaconDesign.ShrineScene, X0 = NorthDoorX0 * 512, X1 = NorthDoorX0 * 512 + 1023, Z0 = PassNorthZ * 512, Z1 = PassNorthZ * 512 + 511, Y0 = LandingY - 100, Y1 = LandingY + 1500,
-            Info = new[] { sx + 511, sy - 100, sz - 512, 1, 0, 0, 0, 1 },
+            Type = 0, Num = BeaconDesign.ShrineScene, X0 = north.X0, X1 = north.X1, Z0 = north.Z0, Z1 = north.Z1, Y0 = LandingY - 100, Y1 = LandingY + 1500,
+            Info = new[] { sx - 511, sy - 100, sz, 1, 0, 0, 0, 1 },
         });
         // each queen's stretch of the corridor (scenario zones: one at a time, none overlapping)
         foreach (var q in Queens)
@@ -256,36 +262,70 @@ void comportement_2()
 }}
 ";
 
-    // ---- the plateau (scene 102): the shrine at the north end of the sand between the roads, its door facing east (ShrineFront before
-    // it): the exterior's camera looks north, so a door facing north would be hidden behind the shrine and him with it, and the sand south
-    // of it is the track's minefield (six land mines, RaceTrackScenes.AddMine, each going off within 900 of him) -- a door facing south
-    // would have him walk out into it. Its sign beside the door; the door zone before the doorway, into the hall at the top of the stairs
-    // (he walks west into it and comes in walking south down them: a quarter turn to the left, his place across the door kept); shut
-    // while he drives.
+    // ---- the plateau (scene 102): the shrine at the north end of the sand between the roads, its door facing south-east (ShrineBeta): the
+    // exterior's camera looks north, so a door facing north would be hidden behind the shrine and him with it; facing east, it showed the
+    // camera only its side (the user, 2026-12-18: "Fix the rough edges"); and the sand south of it is the track's minefield (six land
+    // mines, RaceTrackScenes.AddMine, each going off within 900 of him) -- out of the door he walks east (ShrineFront), clear of it. Its
+    // sign beside the door, on its east side; the door zone before the doorway, into the hall at the top of the stairs (in walking south
+    // down them, and out walking east: glide_door); shut while he drives.
     // (the ground there 12,750 to 12,830, found in the engine: the shrine stands on it -- not dropped onto it, which had the engine shove
     // it 1,276 away at the scene's start; the door zone's foot under it)
     public const int ShrineGround = 12750;
     // (in through either door a little over the floor: he drops onto it, never put under its top)
     private const int Above = 64;
     public static int ShrineX => 26 * 512;
-    public static int ShrineZ => BeaconDesign.ShrineFront.Z;
-    // (the shrine's box along x, placed facing east: HallProps.Box)
-    private const int ShrineDeep = 820;
+    public static int ShrineZ => 28 * 512 + 256;
+    public const int ShrineBeta = 512;
+    // a point of the shrine's own (x across its front, z out of it), where the turned shrine has it
+    public static (int X, int Z) ShrineAt(double mx, double mz)
+    {
+        const double r = 0.70710678;   // (ShrineBeta's cosine and sine)
+        return ((int)Math.Round(ShrineX + r * (mx + mz)), (int)Math.Round(ShrineZ + r * (mz - mx)));
+    }
+
+    // The door zones (x0, z0, x1, z1): Beacon Head's before the hall's doorway, the plateau's before the shrine's, the hall's own two
+    // (its west doorway's, out to Beacon Head; its north one's at the top of the stairs, out to the plateau); and DoorLines, BEACON.TXT's
+    // glide_door lines for them -- out of each exactly where he should be, facing out of the door he came through (RACEGLIDE.CPP: a
+    // zone's own turn is a quarter turn, and the doors outside look half way). The outside doors' zones where he stops against them: a
+    // box is never turned, and his own is some 250 each way -- the doorway's pillars funnel him to its threshold's middle, 70 or so out
+    // of its line; the shrine's square box (720 each way) stops him at its corner, 1,370 out of its middle along the way out, and walking
+    // in a little to one side of it, along its faces (found in the engine: zones a little short of those had him never reach them)
+    private const int BeaconZoneHalf = 180, ShrineZoneHalf = 320;
+    public static (int X0, int Z0, int X1, int Z1) BeaconZone
+    {
+        get { var c = BeaconDesign.HallDoorAt(200); return ((int)c.X - BeaconZoneHalf, (int)c.Y - BeaconZoneHalf, (int)c.X + BeaconZoneHalf, (int)c.Y + BeaconZoneHalf); }
+    }
+    public static (int X0, int Z0, int X1, int Z1) ShrineZone
+    {
+        get { var c = ShrineAt(0, 1100); return (c.X - ShrineZoneHalf, c.Z - ShrineZoneHalf, c.X + ShrineZoneHalf, c.Z + ShrineZoneHalf); }
+    }
+    public static (int X0, int Z0, int X1, int Z1) HallWestZone => (WestWallX * 512, WestDoorZ0 * 512, WestWallX * 512 + 511, WestDoorZ0 * 512 + 1023);
+    public static (int X0, int Z0, int X1, int Z1) HallNorthZone => (NorthDoorX0 * 512, PassNorthZ * 512, NorthDoorX0 * 512 + 1023, PassNorthZ * 512 + 511);
+    public static IEnumerable<string> DoorLines()
+    {
+        string Line(int scene, (int X0, int Z0, int X1, int Z1) z, (int X, int Y, int Z, int Beta) to) =>
+            $"glide_door={scene} {z.X0} {z.Z0} {z.X1} {z.Z1} {to.X} {to.Y} {to.Z} {to.Beta}";
+        yield return Line(BeaconScene, BeaconZone, (FromBeacon.X, FromBeacon.Y + Above, FromBeacon.Z, FromBeacon.Beta));
+        yield return Line(Scene, HallWestZone, BeaconDesign.HallDoorFront);
+        yield return Line(BeaconDesign.ShrineScene, ShrineZone, (FromShrine.X, FromShrine.Y + Above, FromShrine.Z, FromShrine.Beta));
+        var s = BeaconDesign.ShrineFront;
+        yield return Line(Scene, HallNorthZone, (s.X, s.Y + 20, s.Z, s.Beta));
+    }
     private static byte[]? BuildPlateau(SceneStore store, int propEntity, int signLine, List<string> log)
     {
         var model = store.Load(BeaconDesign.ShrineScene);
         if (model.Zones.Any(z => z.Type == 0 && z.Num == Scene)) { log.Add($"The Hall of Queens left out: scene {BeaconDesign.ShrineScene} has a door into {Scene} already"); return null; }
-        var (fx, fy, fz, _) = BeaconDesign.ShrineFront;
-        int x0 = ShrineX + ShrineDeep + 1, x1 = fx - 250;
+        var zone = ShrineZone;
         model.Zones.Add(new SceneZoneModel
         {
-            Type = 0, Num = Scene, X0 = x0, X1 = x1, Z0 = fz - 400, Z1 = fz + 399, Y0 = ShrineGround - 300, Y1 = ShrineGround + 2500,
-            Info = new[] { FromShrine.X - 400, FromShrine.Y - 300 + Above, FromShrine.Z + (x1 - x0), 3, ShrineDoorId, 0, 0, 1 },
+            Type = 0, Num = Scene, X0 = zone.X0, X1 = zone.X1, Z0 = zone.Z0, Z1 = zone.Z1, Y0 = ShrineGround - 300, Y1 = ShrineGround + 2500,
+            Info = new[] { FromShrine.X - 180, FromShrine.Y - 300 + Above, FromShrine.Z - 180, 0, ShrineDoorId, 0, 0, 1 },
         });
-        var s = Citadel.CitadelProps.Actor(HallProps.Shrine, ShrineX, ShrineGround, ShrineZ, 1024);
+        var s = Citadel.CitadelProps.Actor(HallProps.Shrine, ShrineX, ShrineGround, ShrineZ, ShrineBeta);
         s.Entity = propEntity; s.Life = new byte[] { 0 }; s.Track = new byte[] { 0 };
         var shrine = SceneOps.AddActor(model, s);
-        var g = Citadel.CitadelProps.Actor(HallProps.Sign, ShrineX + HallProps.ShrineDoorZ + 160, ShrineGround + 300, ShrineZ + 1200, 1024);
+        var signAt = ShrineAt(1200, HallProps.ShrineDoorZ + 160);
+        var g = Citadel.CitadelProps.Actor(HallProps.Sign, signAt.X, ShrineGround + 300, signAt.Z, ShrineBeta);
         g.Entity = propEntity; g.Life = new byte[] { 0 }; g.Track = new byte[] { 0 }; g.Flags |= FallsToGround;
         var sign = SceneOps.AddActor(model, g);
         if (model.Actors.Count > SceneValidator.MaxObjects) { log.Add($"The Hall of Queens left out: scene {BeaconDesign.ShrineScene} has no room for its shrine"); return null; }
@@ -306,7 +346,7 @@ void comportement_2()
         built.SetText(sign, ScriptKind.Track, Stop);
         var result = built.Build();
         if (!result.Ok) { log.AddRange(result.Errors.Select(e => $"The Hall of Queens left out: scene {BeaconDesign.ShrineScene}: {e}")); return null; }
-        log.Add($"The Hall of Queens' shrine: scene {BeaconDesign.ShrineScene}'s actors {shrine} (the shrine, at ({ShrineX}, {ShrineZ}), its door facing east) and {sign} (its sign); its door zone into scene {Scene}");
+        log.Add($"The Hall of Queens' shrine: scene {BeaconDesign.ShrineScene}'s actors {shrine} (the shrine, at ({ShrineX}, {ShrineZ}), its door facing south-east) and {sign} (its sign); its door zone into scene {Scene} (x {zone.X0}-{zone.X1}, z {zone.Z0}-{zone.Z1})");
         return result.Record!;
     }
     // (a door shut while he drives, open on foot)
@@ -320,29 +360,31 @@ void comportement_2()
     }}
 ";
 
-    // ---- Beacon Head (scene 408): the door zone in the hall's doorway's recess (he walks east into it, and comes in through the west
-    // doorway walking east, his place across the door kept); a helper of its own shutting it while he drives
+    // ---- Beacon Head (scene 408): the door zone on the hall's doorway's threshold (he walks north-east into it, and comes in through the
+    // west doorway walking east: glide_door); a helper of its own shutting it while he drives
     private static byte[]? BuildBeacon(SceneStore store, List<string> log)
     {
         var model = store.Load(BeaconScene);
         if (model.Zones.Any(z => z.Type == 0 && z.Num == Scene)) { log.Add($"The Hall of Queens left out: scene {BeaconScene} has a door into {Scene} already"); return null; }
-        var door = BeaconDesign.HallDoor;
-        var x1 = (int)door.X - 261;                      // (the doorway's own box from its X - 260: he stops at it)
-        var x0 = BeaconDesign.HallDoorFront.X + 324;
-        var ground = (int)BeaconDesign.GroundAt(x1 - 150, door.Y);
+        var (x0, z0, x1, z1) = BeaconZone;
+        var middle = BeaconDesign.HallDoorAt(200);
+        var ground = (int)BeaconDesign.GroundAt(middle.X, middle.Y);
+        // (its foot well under the ground: in the corner of the beach and the slope the engine has him lower than the heights say, by
+        // as much as 320 -- found in the engine)
         model.Zones.Add(new SceneZoneModel
         {
-            Type = 0, Num = Scene, X0 = x0, X1 = x1, Z0 = (int)door.Y - 300, Z1 = (int)door.Y + 299, Y0 = ground - 300, Y1 = ground + 2500,
-            Info = new[] { FromBeacon.X, FromBeacon.Y - 300 + Above, FromBeacon.Z - 300, 0, BeaconDoorId, 0, 0, 1 },
+            Type = 0, Num = Scene, X0 = x0, X1 = x1, Z0 = z0, Z1 = z1, Y0 = ground - 800, Y1 = ground + 2500,
+            Info = new[] { FromBeacon.X, FromBeacon.Y - 300 + Above, FromBeacon.Z - 180, 0, BeaconDoorId, 0, 0, 1 },
         });
-        var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(x0 - 300, ground, (int)door.Y));
+        var helperAt = BeaconDesign.HallDoorAt(1100);
+        var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper((int)helperAt.X, (int)BeaconDesign.GroundAt(helperAt.X, helperAt.Y), (int)helperAt.Y));
         if (model.Actors.Count > SceneValidator.MaxObjects) { log.Add($"The Hall of Queens left out: scene {BeaconScene} has no room for its door's helper"); return null; }
         var built = SceneScripts.Load(SceneSerializer.Write(model), BeaconScene);
         built.SetText(helper, ScriptKind.Life, $"void comportement_0()\n{{\n{CarGuard(BeaconDoorId)}}}\n");
         built.SetText(helper, ScriptKind.Track, Stop);
         var result = built.Build();
         if (!result.Ok) { log.AddRange(result.Errors.Select(e => $"The Hall of Queens left out: scene {BeaconScene}: {e}")); return null; }
-        log.Add($"The Hall of Queens' door on Beacon Head: scene {BeaconScene}'s zone x {x0}-{x1}, z {(int)door.Y - 300}-{(int)door.Y + 299} (the ground {ground}) into scene {Scene}; its helper actor {helper}");
+        log.Add($"The Hall of Queens' door on Beacon Head: scene {BeaconScene}'s zone x {x0}-{x1}, z {z0}-{z1} (the ground {ground}) into scene {Scene}; its helper actor {helper}");
         return result.Record!;
     }
 }

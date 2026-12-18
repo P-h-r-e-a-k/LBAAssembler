@@ -11,8 +11,7 @@ namespace LBAAssembler.Terrain.Beacon;
 // blue-greys (glass), 12 the blues, 13 the plum-lavender greys (the hall's stone), 14 the warm greys.
 //   - the cases (HallProps.cs): CaseTall on the north wall -- a plinth of old wood with a honeycomb of wax on its front and a brass
 //     plate, a case of glass in a brass frame on it, a velvet cushion in it, the back of it lit a ghostly green from a cluster of glow-worms
-//     under its top, a cornice and a wax crest; CaseLow along the south side, low and glass all round (seen from behind: nothing stands
-//     between the camera and him), its floor glowing; CaseGrand the eldest queen's, on a dais against the north wall at the west end, velvet drapes either
+//     under its top, a cornice and a wax crest; CaseLow between them on the north wall, low and glass all round, its floor glowing; CaseGrand the eldest queen's, on a dais against the north wall at the west end, velvet drapes either
 //     side of it, a brass crown on its crest;
 //   - the doorways' frames inside (BeaconArch: the hall's purple stone's hexagonal pillars and lintel, as Beacon Head's doorway outside;
 //     ShrineArch: wax and wicker, as the shrine on the plateau), candelabra (three bodies, their flames' flicker), glow-worm lanterns on
@@ -47,7 +46,7 @@ internal static partial class HallProps
         new (int, string, Func<byte[], Body>)[]
         {
             (CaseTall, "the Hall of Queens' case on the north wall", h => BuildCase(h, false)),
-            (CaseLow, "the Hall of Queens' low case on the south side", BuildLowCase),
+            (CaseLow, "the Hall of Queens' low case", BuildLowCase),
             (CaseGrand, "the eldest queen's case on its dais", h => BuildCase(h, true)),
             (BeaconArch, "the Hall of Queens' doorway to Beacon Head, inside", BuildBeaconArch),
             (ShrineArch, "the Hall of Queens' doorway up to the shrine, inside", BuildShrineArch),
@@ -79,7 +78,7 @@ internal static partial class HallProps
         CaseTall => new short[] { -480, 0, -340, 480, 1800, 340 },
         CaseLow => new short[] { -470, 0, -330, 470, 760, 330 },
         CaseGrand => new short[] { -960, 0, -690, 960, 2300, 750 },
-        Shrine => new short[] { -820, 0, -950, 820, 2700, 950 },   // (placed facing east: its depth along x)
+        Shrine => new short[] { -720, 0, -720, 720, 2700, 720 },   // (placed facing south-east: the engine doesn't turn a box -- square)
         Sign => new short[] { -110, 0, -110, 110, 1500, 110 },
         Urn => new short[] { -170, 0, -170, 170, 420, 170 },
         UrnTipped => new short[] { -260, 0, -260, 260, 260, 260 },
@@ -299,7 +298,7 @@ internal static partial class HallProps
         }
     }
 
-    // A low case for the south side: glass all round on a low plinth (seen from behind and above: its back as finished as its front), the
+    // A low case for the north wall, between the tall ones: glass all round on a low plinth (its back as finished as its front), the
     // cushion low, the case's floor glowing green under it
     private static Body BuildLowCase(byte[] header)
     {

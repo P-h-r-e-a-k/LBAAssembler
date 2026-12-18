@@ -94,12 +94,23 @@ internal static class BeaconProps
         var ctY = BeaconDesign.HighestIn(ct.X - 1100, ct.Y - 1100, ct.X + 1100, ct.Y + 1100) - 60;
         Put(Add("the clock tower", ClockTower((float)(Lowest(ct, 1100) - ctY - 120))), ct.X, ctY, ct.Y, 1100, 1100, ctY - 400, ctY + 7300);
 
-        // the Hall of Queens' doorway: its threshold on the beach before the cliff
+        // the Hall of Queens' doorway: its threshold on the beach, in the corner of the cliff and the slope, looking south-west; its box
+        // behind the recess, its corner 300 back from the opening's line (a box is never turned: one with its corner at the opening had
+        // him stop 560 out of the door, short of its zone -- found in the engine), and a speck in each pillar for its own box, the two
+        // between them funnelling him to the middle of the threshold, the door's zone there (HallOfQueens.BeaconZone)
         var hd = BeaconDesign.HallDoor;
-        var hdY = G(hd.X - 300, hd.Y);
+        var threshold = BeaconDesign.HallDoorAt(300);
+        var hdY = G(threshold.X, threshold.Y);
         Put(Add("the Hall of Queens' doorway", HallDoorway()), hd.X, hdY, hd.Y, 0, 0, 0, 0);
-        cube.Decors[^1].XMin = (int)(hd.X - 260); cube.Decors[^1].XMax = (int)(hd.X + 900); cube.Decors[^1].ZMin = (int)(hd.Y - 960);
-        cube.Decors[^1].ZMax = (int)(hd.Y + 960); cube.Decors[^1].YMin = (int)hdY - 200; cube.Decors[^1].YMax = (int)hdY + 3050;
+        cube.Decors[^1].XMin = (int)(hd.X + 212); cube.Decors[^1].XMax = (int)(hd.X + 900); cube.Decors[^1].ZMin = (int)(hd.Y - 900);
+        cube.Decors[^1].ZMax = (int)(hd.Y - 212); cube.Decors[^1].YMin = (int)hdY - 200; cube.Decors[^1].YMax = (int)hdY + 3300;
+        var speck = Add("the Hall of Queens' doorway's pillar stop", Speck());
+        foreach (var side in new[] { -1f, 1f })
+        {
+            // (a pillar at the doorway's own z = +-640: turned, south-east and north-west of its middle)
+            var p = hd + side * 640 * new Vector2(0.70710678f, 0.70710678f);
+            Put(speck, p.X, hdY + 1200, p.Y, 250, 250, hdY - 200, hdY + 2700);
+        }
 
         report.Notes.Add($"Beacon Head (cube ({BeaconDesign.CubeX}, {BeaconDesign.CubeZ}) of MOSQUIBE.ILE): {string.Join(", ", made)}; the launch's top {top}, the landing deck's {deckTop}");
     }
@@ -402,7 +413,16 @@ internal static class BeaconProps
         HotelKit.Orb(m, centre + X * 80, r * 0.22f, Iron, 8, 3, 0.6f);
     }
 
-    // ---- the Hall of Queens' doorway: its threshold's middle at the origin, looking west (-x) out of the cliff
+    // A speck of a body, drawn nowhere it is seen (in a pillar's middle): a box of its own for the engine
+    private static CarMesh Speck()
+    {
+        var m = Mesh("a pillar's stop");
+        HotelKit.BevelBox(m, new Vector3(0, 0, 0), new Vector3(40, 40, 40), 4, PurpleDark);
+        return m;
+    }
+
+    // ---- the Hall of Queens' doorway: its threshold's middle at the origin, made looking west (-x) out of the cliff, then turned to look
+    // south-west (BeaconDesign.HallDoorWay): -x to (-1, 1)/sqrt 2, +x into the cliff north-east, its pillars south-east and north-west
     private static CarMesh HallDoorway()
     {
         var m = Mesh("the Hall of Queens' doorway");
@@ -453,6 +473,8 @@ internal static class BeaconProps
                 for (var k = 0; k + 1 < pts.Length; k++) m.Line(pts[k], pts[k + 1], 2 * 16 + 12);
             }
         }
+        const float r = 0.70710678f;
+        m.MoveFrom(0, v => new Vector3(r * (v.X + v.Z), v.Y, r * (v.Z - v.X)));
         return m;
     }
 }

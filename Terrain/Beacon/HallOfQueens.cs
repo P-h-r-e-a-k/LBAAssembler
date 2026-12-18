@@ -15,7 +15,7 @@ namespace LBAAssembler.Terrain.Beacon;
 //   - the way down from the shrine: its doorway at the top of a stair in the north-east (the shrine's wax and wicker round it, HallProps
 //     ShrineArch), a landing, four steps down south to the corridor's east end -- the runner down them;
 //   - the corridor, east to west: 46 cells by 7, the stone walls north and west (the camera's back), a low rim south and east; the queens'
-//     cases along it, tall ones on the north wall, low ones on the south side (glass all round: seen from behind, they hide nobody), each
+//     cases along the north wall, tall ones and low ones by turns (none on the south side, the camera's: one there hid his legs), each
 //     head turning to watch him while he is near and whispering as he passes (once a visit, over her head: the game goes on); the eldest's
 //     grand case at the west end, by the doorway out to Beacon Head (BeaconArch) -- the first time he comes by her, her eyes snap open and
 //     she shrieks (a cut-scene: the bars, him held, her shriek's sound; game variable ShriekVar), after that a word (HallOfQueens.Scene.cs);
@@ -202,8 +202,7 @@ internal static partial class HallOfQueens
         foreach (var q in Queens)
         {
             if (q.Grand) yield return new Glow(q.CaseX, q.CaseZ + 900, 2000, Tint.Ghost);
-            else if (q.North) yield return new Glow(q.CaseX, NorthFace + 900, 1500, Tint.Ghost);
-            else yield return new Glow(q.CaseX, SouthEdge - 900, 1400, Tint.Ghost);
+            else yield return new Glow(q.CaseX, NorthFace + 900, q.Tall ? 1500 : 1400, Tint.Ghost);
         }
         foreach (var (x, _, z) in Lanterns) yield return new Glow(x, z + 700, 1300, Tint.Worm);
         foreach (var (x, _, z) in Candelabra) yield return new Glow(x, z, 1300, Tint.Amber);
@@ -271,7 +270,7 @@ internal static partial class HallOfQueens
         // (behind each case on the north wall its teal)
         (Tint, int) Behind(int x)
         {
-            foreach (var q in Queens.Where(q => q.North))
+            foreach (var q in Queens)
             {
                 var d = Math.Abs(x * 512 + 256 - q.CaseX);
                 if (d < (q.Grand ? 600 : 400)) return (Tint.Ghost, 2);

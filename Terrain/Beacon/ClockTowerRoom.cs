@@ -91,7 +91,7 @@ internal static partial class ClockTowerRoom
         var works = TowerWorks.Install(gameDirectory);
         log.AddRange(works.Log);
         if (propEntity < 0 || works.Entity < 0) { log.Add("Old Tock's clock tower left out: its bodies could not be made"); return log; }
-        var tock = TockActor(gameDirectory, store, log);
+        var tock = TockActor(gameDirectory, store, log, out var walks);
         if (tock is null) return log;
         var sounds = TowerSounds.Install(gameDirectory);
         log.Add($"Old Tock's clock tower's sounds: the works' tick and tock {sounds.Tick}, a cuckoo {sounds.Cuckoo}, a key winding {sounds.Winding}");
@@ -146,7 +146,7 @@ internal static partial class ClockTowerRoom
         // ---- the scene: Tock's lines into the Mosquibees' text file
         var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, BeaconDesign.Texts, Lines, log, "Old Tock's");
         RaceTrackStory.GroupB.MarkSay(gameDirectory, BeaconDesign.Texts, firstLine + (int)Line.ComeIn, log, "Old Tock's welcome");
-        var record = BuildScene(store, propEntity, works.Entity, tock, sounds, l => firstLine + (int)l, log);
+        var record = BuildScene(store, propEntity, works.Entity, tock, walks, sounds, l => firstLine + (int)l, log);
         if (record is null) return log;
 
         // ---- saved: the grid after the others, the scene in its slot

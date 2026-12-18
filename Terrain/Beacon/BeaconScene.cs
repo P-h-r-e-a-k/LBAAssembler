@@ -327,6 +327,8 @@ internal static class BeaconScene
         yield return "glide_flaps=12";
         if (wingsActor > 0) yield return $"glide_wings={wingsActor} {BackWings.Folded} {BackWings.Open} {BackWings.Flap}";
         if (wingsActor > 0 && towerWingsActor > 0) yield return $"glide_wear={BeaconDesign.TowerScene} {towerWingsActor}";
+        // (the hall's doors: out of each exactly, facing out of the door -- HallOfQueens.DoorLines)
+        foreach (var door in HallOfQueens.DoorLines()) yield return door;
         if (sounds.Flap >= 0) yield return $"glide_sounds={sounds.Flap} {sounds.Hoop} {sounds.Splash} {sounds.Land} {sounds.Wind}";
     }
 

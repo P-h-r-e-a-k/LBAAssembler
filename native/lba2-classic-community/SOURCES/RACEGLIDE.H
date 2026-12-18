@@ -20,6 +20,8 @@ void RaceGlide_People(void);
 S32 RaceGlide_DrawnAfter(S32 a, S32 b);
 // The flight's hoops, clock and spring over the scene; the result after (RACEMOD.CPP RaceMod_Draw)
 void RaceGlide_Draw(void);
+// (and RaceGlide_DoorTo(T_OBJET *, const T_ZONE *), declared where it is called -- OBJECT.CPP -- as the game's types are: a door zone taken,
+// a glide_door's own place and facing for Twinsen)
 // In flight now (the console's `when glide`)
 S32 RaceGlide_Flying(void);
 

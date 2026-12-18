@@ -1,4 +1,5 @@
 using System.IO;
+using LBAAssembler.Characters;
 using LBAAssembler.LbaScript;
 using LBAAssembler.Scenes;
 
@@ -125,6 +126,13 @@ internal static partial class ClockTowerRoom
     // 2026-12-17); how near Twinsen must be to talk, and to hear the welcome
     public const int TockEntity = 219, TockBody = 318, TockIdle = 0, TockBusy = 28, TockRest = 3072;
     public static (int X, int Z) TockAt => (Bench.X + 1050, Bench.Z);
+    // his walk (AddTockWalk: the game gives him none): its generic number; whose walk it is made from -- the keeper's, the throne room's
+    // attendant's entity (its body BODY.HQR 359, a Mosquibee's bones as his for the first 19: legs, body, wings, eyes; past them his beard,
+    // its antennae); where he potters to between talks -- before the clock shelves on the north wall, looking at them -- and where he stands
+    // to fit the spring, behind the wings on the dummy's back, looking north at them
+    public const int TockWalk = 1, KeeperEntity = 247, SharedBones = 19;
+    public static (int X, int Z) ShelfSpot => (11000, 6150);
+    public static (int X, int Z) FitSpot => (Stand.X, Stand.Z + 560);
     public const int TalkReach = 1500, WelcomeReach = 2600;
     // the wings on the dummy's back (TowerWorks.WingsAt over this point: their drum against the dummy's back)
     public static (int X, int Z) WingsOnStand => (Stand.X, Stand.Z + 230);
@@ -155,9 +163,11 @@ internal static partial class ClockTowerRoom
         yield return new Placement(Kind.Prop, TowerProps.Crates, 12400, FloorY, 11300);
     }
 
-    // Old Tock: the game's bearded Mosquibee (entity TockEntity, its body BODY.HQR TockBody) -- else whichever entity has that body
-    private static SceneActorModel? TockActor(string gameDirectory, SceneStore store, List<string> log)
+    // Old Tock: the game's bearded Mosquibee (entity TockEntity, its body BODY.HQR TockBody) -- else whichever entity has that body; his
+    // walk given to it (`walks`: he has one)
+    private static SceneActorModel? TockActor(string gameDirectory, SceneStore store, List<string> log, out bool walks)
     {
+        walks = false;
         var entities = Lba2EntityTable.Parse(HqrArchive.Open(Path.Combine(gameDirectory, "RESS.HQR")).Read(44)).Entities;
         bool Bearded(Lba2EntityTable.Entity e) => e.Bodies.FirstOrDefault(b => b.Generic == 0) is { } b && b.Body == TockBody;
         var entity = entities.FirstOrDefault(e => e.Id == TockEntity && Bearded(e)) ?? entities.FirstOrDefault(Bearded);
@@ -167,11 +177,43 @@ internal static partial class ClockTowerRoom
         a.CoulObj = RaceTrackStory.DefaultVoice;
         a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
         log.Add($"Old Tock: entity {entity.Id} (body BODY.HQR {TockBody}), at ({TockAt.X}, {TockAt.Z}) at his bench's end");
+        walks = AddTockWalk(gameDirectory, entity.Id, log);
         return a;
     }
 
+    // Old Tock's walk (the user, 2026-12-18, "Fix the rough edges": he only turned where he stood -- his entity has a standing, his busy
+    // hands and one more, no walk): the keeper's walk (KeeperEntity's generic 1) for the bones the two Mosquibees share, his own standing
+    // for his beard's (the keeper's antennae there), at ANIM.HQR's end as his entity's generic TockWalk. True when he has one (already, a
+    // build run twice over the same files, or now).
+    private static bool AddTockWalk(string gameDirectory, int tockEntity, List<string> log)
+    {
+        string ressPath = Path.Combine(gameDirectory, "RESS.HQR"), animPath = Path.Combine(gameDirectory, "ANIM.HQR"), bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+        var table = HqrArchive.Open(ressPath).Read(44);
+        var entities = Lba2EntityTable.Parse(table).Entities;
+        var tock = entities.FirstOrDefault(e => e.Id == tockEntity);
+        if (tock is null) return false;
+        if (tock.Anims.Any(a => a.Generic == TockWalk)) return true;
+        var keeper = entities.FirstOrDefault(e => e.Id == KeeperEntity);
+        if (keeper is null || !keeper.Anims.Any(a => a.Generic == 1) || !tock.Anims.Any(a => a.Generic == TockIdle))
+        {
+            log.Add($"Old Tock walks nowhere: no walk of the keeper's (entity {KeeperEntity}) to make his from");
+            return false;
+        }
+        var bones = Palace.PalaceTorturers.Parts.Read(HqrArchive.Open(bodyPath).Read(TockBody)).Bones.Count;
+        var anims = HqrArchive.Open(animPath);
+        var walk = CharacterAnim.Read(anims.Read(keeper.Anims.First(a => a.Generic == 1).Anim), bones, TockWalk, "Old Tock's walk");
+        var stand = CharacterAnim.Read(anims.Read(tock.Anims.First(a => a.Generic == TockIdle).Anim), bones, TockIdle, "Old Tock standing");
+        foreach (var key in walk.Keys)
+            for (var b = SharedBones; b < bones; b++) key.Bones[b] = stand.Keys[0].Bones[b];
+        var index = HqrArchive.CountEntries(animPath);
+        File.WriteAllBytes(animPath, HqrWriter.AppendEntry(File.ReadAllBytes(animPath), HqrWriter.StoredEntry(walk.Write(bones))));
+        HqrWriter.ReplaceInFile(ressPath, 44, RaceTrackJumpAnim.WithAnim(table, tockEntity, TockWalk, index));
+        log.Add($"Old Tock's walk: ANIM.HQR {index} ({walk.Keys.Count} keys, the keeper's for bones 0-{SharedBones - 1}, his standing beard), his entity {tockEntity}'s generic {TockWalk}");
+        return true;
+    }
+
     // ---- the scene
-    private static byte[]? BuildScene(SceneStore store, int propEntity, int worksEntity, SceneActorModel tock, TowerSounds.Made sounds, Func<Line, int> say, List<string> log)
+    private static byte[]? BuildScene(SceneStore store, int propEntity, int worksEntity, SceneActorModel tock, bool walks, TowerSounds.Made sounds, Func<Line, int> say, List<string> log)
     {
         var model = store.Load(Source).Clone();
         model.Island = MosquibeeIsland;
@@ -248,6 +290,10 @@ internal static partial class ClockTowerRoom
             Point(Bench.X, y0 + 1250, Bench.Z),
         };
         var standBeta = BeaconDesign.BetaOf(new System.Numerics.Vector2(Stand.X - TockAt.X, Stand.Z - TockAt.Z));
+        // (his walk's points: home at his bench's end, before the clock shelves, behind the wings on the dummy)
+        var homePoint = Point(TockAt.X, y0, TockAt.Z);
+        var shelfPoint = Point(ShelfSpot.X, y0, ShelfSpot.Z);
+        var fitPoint = Point(FitSpot.X, y0, FitSpot.Z);
 
         string Two(string indent, Line first, Line second) =>
             $"{indent}if (0 == var_cube({Turn}))\n{indent}{{\n{indent}    set_var_cube({Turn}, 1);\n{indent}    message_obj({tockActor}, {say(first)});\n{indent}}}\n" +
@@ -345,10 +391,20 @@ void comportement_5()
 }}
 ";
         var winding = sounds.Winding >= 0 ? $"sample({sounds.Winding});\n" : "";
-        var tockTrack = $"label(0);\nanim({TockIdle});\nwait_nb_dizieme(70);\nanim({TockBusy});\nwait_nb_dizieme(30);\ngoto(label_0);\n" +
-            $"label(1);\nanim({TockIdle});\nface_twinsen(-1);\nlabel(2);\nstop();\n" +
-            $"label(3);\nanim({TockIdle});\nangle({standBeta});\nanim({TockBusy});\n{winding}wait_nb_dizieme(16);\n{winding}wait_nb_dizieme(16);\nanim({TockIdle});\nlabel(4);\nstop();\n" +
-            $"label(5);\nanim({TockIdle});\nangle({TockRest});\ngoto(label_0);\n";
+        // (his track: 0 pottering -- at his bench, then, walking, over to the clock shelves to tinker and back; 1 turned to Twinsen for a
+        // talk, 2 when he is; 3 the spring fitted -- walked round behind the wings on the dummy, his hands at work, the key's ratchet -- 4 when
+        // it is; 5 home to his bench after a talk, and pottering again. Without a walk he turns where he stands)
+        var tockTrack = walks
+            ? $"label(0);\nanim({TockIdle});\nangle({TockRest});\nwait_nb_dizieme(60);\nanim({TockBusy});\nwait_nb_dizieme(30);\nanim({TockIdle});\nwait_nb_dizieme(15);\n" +
+              $"anim({TockWalk});\ngoto_point({shelfPoint});\nanim({TockIdle});\nangle(2048);\nwait_nb_dizieme(15);\nanim({TockBusy});\nwait_nb_dizieme(30);\nanim({TockIdle});\nwait_nb_dizieme(10);\n" +
+              $"anim({TockWalk});\ngoto_point({homePoint});\ngoto(label_0);\n" +
+              $"label(1);\nanim({TockIdle});\nface_twinsen(-1);\nlabel(2);\nstop();\n" +
+              $"label(3);\nanim({TockWalk});\ngoto_point({fitPoint});\nanim({TockIdle});\nangle(2048);\nanim({TockBusy});\n{winding}wait_nb_dizieme(16);\n{winding}wait_nb_dizieme(16);\nanim({TockIdle});\nlabel(4);\nstop();\n" +
+              $"label(5);\nanim({TockWalk});\ngoto_point({homePoint});\ngoto(label_0);\n"
+            : $"label(0);\nanim({TockIdle});\nwait_nb_dizieme(70);\nanim({TockBusy});\nwait_nb_dizieme(30);\ngoto(label_0);\n" +
+              $"label(1);\nanim({TockIdle});\nface_twinsen(-1);\nlabel(2);\nstop();\n" +
+              $"label(3);\nanim({TockIdle});\nangle({standBeta});\nanim({TockBusy});\n{winding}wait_nb_dizieme(16);\n{winding}wait_nb_dizieme(16);\nanim({TockIdle});\nlabel(4);\nstop();\n" +
+              $"label(5);\nanim({TockIdle});\nangle({TockRest});\ngoto(label_0);\n";
         texts[tockActor] = (tockLife, tockTrack);
 
         var wingsLife = $@"void comportement_0()

@@ -31,6 +31,10 @@
 //                                                           (generics): folded while he walks, spread in flight, the down-beat
 //   glide_wear=<scene> <actor>                              another scene's actor drawn as the same wings, folded on his back there
 //                                                           (Old Tock's tower, where they become his); up to 4
+//   glide_door=<scene> <x0> <z0> <x1> <z1> <x> <y> <z> <beta>
+//                                                           a door zone of <scene> (its box) that brings Twinsen out exactly at
+//                                                           (x, y, z), facing beta -- a door at an angle, which a zone's own quarter
+//                                                           turns can't face him out of (the Hall of Queens' doors); up to 8
 //   glide_flaps=<n>                                         the spring's flaps (12)
 //   glide_sounds=<flap> <hoop> <splash> <land> <wind>       SAMPLES.HQR's (-1 none); wind looped in flight
 //   glide_trace=1                                           a line in the log every half second in flight (the harness's checks)
@@ -102,6 +106,9 @@ static double s_dx, s_dz, s_dR, s_dTop;
 static S32 s_rx, s_ry, s_rz, s_rBeta;
 static int s_resultVar = -1, s_bestVar = -1, s_goldVar = -1, s_goldCs = 0;
 static int s_wingActor = -1, s_wingBody[3] = {-1, -1, -1};
+#define GLIDE_MAX_DOORS 8
+static struct { S32 Scene, X0, Z0, X1, Z1, X, Y, Z, Beta; } s_door[GLIDE_MAX_DOORS];
+static int s_nbDoor;
 #define GLIDE_MAX_WEAR 4
 static int s_nbWear, s_wearScene[GLIDE_MAX_WEAR], s_wearActor[GLIDE_MAX_WEAR];
 static int s_wingNow = -1;       // the actor on his back this frame (s_wingActor, or a glide_wear scene's)
@@ -137,6 +144,7 @@ void RaceGlide_Reset(void) {
     s_resultVar = s_bestVar = s_goldVar = -1; s_goldCs = 0;
     s_wingActor = -1; s_wingBody[0] = s_wingBody[1] = s_wingBody[2] = -1;
     s_nbWear = 0; s_wingNow = -1; s_wingOn = 0;
+    s_nbDoor = 0;
     s_flaps = 12;
     s_sFlap = s_sHoop = s_sSplash = s_sLand = s_sWind = -1;
     s_fileTried = 0;
@@ -168,6 +176,16 @@ S32 RaceGlide_Key(const char *key, const char *v) {
         if (s_goldVar >= MAX_VARS_GAME) s_goldVar = -1;
     } else if (!strcmp(key, "glide_wings")) {
         if (sscanf(v, "%d %d %d %d", &s_wingActor, &s_wingBody[0], &s_wingBody[1], &s_wingBody[2]) != 4) s_wingActor = -1;
+    } else if (!strcmp(key, "glide_door")) {
+        if (s_nbDoor < GLIDE_MAX_DOORS) {
+            int n[9];
+            if (sscanf(v, "%d %d %d %d %d %d %d %d %d", &n[0], &n[1], &n[2], &n[3], &n[4], &n[5], &n[6], &n[7], &n[8]) == 9) {
+                s_door[s_nbDoor].Scene = n[0]; s_door[s_nbDoor].X0 = n[1]; s_door[s_nbDoor].Z0 = n[2]; s_door[s_nbDoor].X1 = n[3];
+                s_door[s_nbDoor].Z1 = n[4]; s_door[s_nbDoor].X = n[5]; s_door[s_nbDoor].Y = n[6]; s_door[s_nbDoor].Z = n[7];
+                s_door[s_nbDoor].Beta = n[8] & 4095;
+                s_nbDoor++;
+            }
+        }
     } else if (!strcmp(key, "glide_wear")) {
         if (s_nbWear < GLIDE_MAX_WEAR && sscanf(v, "%d %d", &s_wearScene[s_nbWear], &s_wearActor[s_nbWear]) == 2) s_nbWear++;
     } else if (!strcmp(key, "glide_flaps")) s_flaps = atoi(v) > 0 ? atoi(v) : 12;
@@ -194,8 +212,8 @@ static void CourseFile(void) {
         RaceGlide_Key(line, v);
     }
     fclose(f);
-    Log_Info("[glide] BEACON.TXT: scene %d, %d hoops, launch %s, deck %s, wings actor %d (and %d other scenes)", s_scene, s_nbHoop,
-             s_hasLaunch ? "yes" : "no", s_hasDeck ? "yes" : "no", s_wingActor, s_nbWear);
+    Log_Info("[glide] BEACON.TXT: scene %d, %d hoops, launch %s, deck %s, wings actor %d (and %d other scenes), %d doors", s_scene, s_nbHoop,
+             s_hasLaunch ? "yes" : "no", s_hasDeck ? "yes" : "no", s_wingActor, s_nbWear, s_nbDoor);
 }
 
 // The course's scene, outside, the wings his, Twinsen himself (on foot, alive, his own to move)
@@ -491,6 +509,23 @@ S32 RaceGlide_DrawnAfter(S32 a, S32 b) {
     const double cb = CameraBeta * k, ca = CameraAlpha * k;
     const double toward = -s_wingBack[0] * sin(cb) * cos(ca) + s_wingBack[2] * cos(cb) * cos(ca) + s_wingBack[1] * sin(ca);
     return a == s_wingNow ? toward > 0 : toward <= 0;
+}
+
+// ---- the doors ----
+// Twinsen through a door zone (OBJECT.CPP's change of scene, its new place and his turn set from the zone): a glide_door's zone puts him
+// at its own place, facing its own way
+void RaceGlide_DoorTo(T_OBJET *obj, const T_ZONE *zn) {
+    CourseFile();
+    if (obj != &ListObjet[NUM_PERSO]) return;
+    for (int i = 0; i < s_nbDoor; i++)
+        if (s_door[i].Scene == (S32)NumCube && zn->X0 == s_door[i].X0 && zn->Z0 == s_door[i].Z0 && zn->X1 == s_door[i].X1 && zn->Z1 == s_door[i].Z1) {
+            NewPosX = s_door[i].X; NewPosY = s_door[i].Y; NewPosZ = s_door[i].Z;
+            obj->Obj.Beta = s_door[i].Beta;
+            ClearRealAngle(obj);   // (a turn he was in the middle of goes no further: it had him come in facing elsewhere)
+            Log_Info("[glide] door: out of scene %d into %d at (%d,%d,%d) facing %d", (int)NumCube, (int)NewCube, (int)NewPosX, (int)NewPosY,
+                     (int)NewPosZ, (int)s_door[i].Beta);
+            return;
+        }
 }
 
 // ---- the display ----

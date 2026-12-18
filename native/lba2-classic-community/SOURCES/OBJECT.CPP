@@ -7270,6 +7270,8 @@ S32 GereZoneChangeCube(T_OBJET *ptrobj, T_ZONE *ptrz) {
 
             // (out elsewhere in this weather's island file -- RACEMOD.CPP RaceMod_DoorTo)
             { extern void RaceMod_DoorTo(const T_ZONE *zn); RaceMod_DoorTo(ptrz); }
+            // (a door at an angle: exactly out, facing out of it -- RACEGLIDE.CPP glide_door)
+            { extern void RaceGlide_DoorTo(T_OBJET *obj, const T_ZONE *zn); RaceGlide_DoorTo(ptrobj, ptrz); }
             FlagChgCube = 1;
             return TRUE;
         }
