@@ -179,6 +179,11 @@ void comportement_2()
             // (drawn by each pixel's depth, OBJ_ZBUFFER: its grab rails reach back over the book's edge, and in the software's way -- the
             // ground pasted back over an actor by the actor's one depth -- the book would cover them)
             ladder.Flags |= 1u << 20;
+            // (drawn wherever its place is, NO_PRE_CLIP, the game's own flag for big objects: the engine leaves out an actor whose box is
+            // off the screen (SORT.CPP), and the ladder's box is the small one at its foot -- from the book, its foot far down off the
+            // screen, only its top's own prop was seen: the user, 2026-12-18, "On Celebration island when Twinsen is standing on the book
+            // he can't see the full ladder, only the top is shown")
+            ladder.Flags |= 1u << 19;
             // (walked past, not into: its box at its foot by the wall turned Twinsen aside along it as he walked up to climb, out of the zone)
             ladder.Armor = WalkOverArmour;
             // (its zone switched off with it once the statue has risen -- the lava lake's island gone: echelle)

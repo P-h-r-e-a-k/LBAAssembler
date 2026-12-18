@@ -33,7 +33,10 @@ internal static partial class RaceTrackStory
     internal enum LavaLine { LyraArrival, Ring, Baldino, Stall, Statuette, ZoeFour, AllFour, ZoeGlasses, TwinsenDream, LyraShip, Kangaroo, LavaNever, Statuette5, SellerFive, ZoeLooking,
         // (the harbour taxi's driver at the dock, chapters 6 and 7 -- 2026-11-19; in chapter 7 he sends Twinsen to the giant taxi, whose
         // lift-off is told -- 2026-12-03, RaceTrackStory.GiantTaxi)
-        TaxiWaits, TaxiFrancos, GiantTaxiLift }
+        TaxiWaits, TaxiFrancos, GiantTaxiLift,
+        // (the seller, with all four statuettes and at every challenge after: on to the start line by car, Twinsen's own drive there --
+        // 2026-12-18, LavaLineDoor; and Twinsen's answers to his "another go?" after a race lost: ApplyCelebration's after-race controller)
+        ToTheLine, RaceNow, RaceLater }
     internal static readonly string[][] LavaLines =
     {
         new[]
@@ -195,13 +198,44 @@ internal static partial class RaceTrackStory
             "Le rampe si ripiegano, il pallone si gonfia, e il taxi gigante solleva te e la tua macchina dall'isola della Celebrazione, diretto dai Knartas.",
             "As rampas recolhem-se, o balão enche-se, e o táxi gigante leva-te a ti e ao teu carro da Ilha da Celebração, rumo aos knartas.",
         },
+        new[]
+        {
+            "Drive up to the start line when you're ready, mister, and we're off!",
+            "Venez en voiture jusqu'à la ligne de départ quand vous êtes prêt, monsieur, et c'est parti !",
+            "Fahr zur Startlinie, wenn du bereit bist, mein Freund, und los geht's!",
+            "Conduce hasta la línea de salida cuando estés listo, amigo, ¡y empezamos!",
+            "Vai in macchina alla linea di partenza quando sei pronto, amico, e si parte!",
+            "Vai de carro até à linha de partida quando estiveres pronto, amigo, e partimos!",
+        },
+        new[]
+        {
+            "Again -- right now!",
+            "Encore -- tout de suite !",
+            "Noch mal -- sofort!",
+            "¡Otra vez, ahora mismo!",
+            "Ancora, subito!",
+            "Outra vez -- já!",
+        },
+        new[]
+        {
+            "Not just yet.",
+            "Pas tout de suite.",
+            "Noch nicht.",
+            "Todavía no.",
+            "Non ancora.",
+            "Ainda não.",
+        },
     };
     // the tourist kangaroo of scene 95 (BODY.HQR 308: entity 214), whose own line (185, retold by IslandRetell) waits for after the race
     private const int KangarooEntity = 214, KangarooText = 185;
 
-    // The seller's answer before he is beaten (ApplyCelebration, scene 95): the stall, then with all four statuettes the race. `lava`: the
-    // first of LavaLines' ids, `challenge` his own challenge (a rematch), `raceScene` the lava lake's.
-    internal static string LavaSeller(int lava, int challenge, int raceScene) => $@"if ({AllFound} > var_game({QStall}))
+    // The seller's answer before he is beaten (ApplyCelebration, scene 95): the stall, then with all four statuettes the race -- Twinsen
+    // sent on to the start line, to drive up to it himself (LavaLineDoor). `lava`: the first of LavaLines' ids, `challenge` his own
+    // challenge (a rematch).
+    // (Till 2026-12-18 he took Twinsen there: change_cube into the race's scene, Twinsen at its start beside his car on pole -- the user,
+    // "When Twinsen hands over the 4 statues on celebration island he gets teleported to the start line, we should stop this". The talk's
+    // end, the seller's own script after this, sets var_cube(0) back and walks him back to his stall.)
+    internal static string LavaSeller(int lava, int challenge) => $@"if ({AllFound} > var_game({QStall}))
                 {{
                     message(170);
                     message({lava + (int)LavaLine.Stall});
@@ -222,9 +256,77 @@ internal static partial class RaceTrackStory
                     {{
                         message({challenge});
                     }}
-                    set_var_cube(0, 0);
-                    change_cube({raceScene});
+                    message({lava + (int)LavaLine.ToTheLine});
                 }}";
+
+    // The lava lake's start line, the way into the race (ApplyCelebration): a door over the grid in scene 95 -- from just ahead of the front
+    // place back past the last car's -- into the race's scene (223, the same cube), at the same place, which the race's car takes with him
+    // (OBJECT.CPP: a cube zone keeps the place within it; BuggyLeavingScene) -- the grid formed round him there (RACEMOD.CPP FormGrid). It
+    // is shut but while he drives in from outside the start's ground, once the seller has had his four statuettes and until he is beaten.
+    // (driven in from outside it: scene 95's own start is on the grid, the car put there as the scene starts on foot -- open while he was
+    // in it, getting into his car there took him into the race. A helper over the grid's middle keeps whether he has driven out past
+    // `away` of it since he last got in: var_cube LineDoorOut)
+    // (the user, 2026-12-18: "If Twinsen loses the race on celebration island he seems unable to be able to restart it, and the race
+    // marshall has vanished" -- the rematch sent him back to scene 95's start, which has no race, no marshal, and only the seller's talk
+    // took him back. Now the line does, and a race lost asks first whether he wants it again at once: ApplyCelebration)
+    internal const int LavaLineSwitch = 61;
+    // (the cube variable: driven out of the start's ground since in the car -- free in scene 95)
+    internal const int LineDoorOut = 60;
+    // (from this far ahead of the front place -- the car braked past the line after a race isn't in it -- to this far past the last place,
+    // this far either side of the places, from under the road to well over it; outside it by this much past its corners)
+    private const int LineDoorIn = 300, LineDoorBack = 1500, LineDoorSide = 1700, LineDoorUnder = 600, LineDoorOver = 2500, LineDoorClear = 200;
+    // the door and its helper (returned, with how far out of the start's ground is out of it: its life is LavaLineDoorLife's)
+    internal static (int Helper, int Away) LavaLineDoor(SceneModel model, int raceScene, List<int[]> grid)
+    {
+        if (grid.Count == 0) throw new NotTheGames("the lava lake's grid has no places");
+        if (model.Zones.Any(z => z.Type == 0 && z.Info.Length > 4 && z.Info[4] == LavaLineSwitch)) throw new NotTheGames($"switch {LavaLineSwitch} is another door's");
+        // (grid: "<cube x> <cube z> <x> <y> <z> <beta>", the places in the start scene's cube; the cars face up the road from the line)
+        int x0 = grid.Min(g => g[2]) - LineDoorSide, x1 = grid.Max(g => g[2]) + LineDoorSide;
+        int y0 = grid.Min(g => g[3]) - LineDoorUnder, y1 = grid.Max(g => g[3]) + LineDoorOver;
+        int zFront = grid.Min(g => g[4]), zBack = grid.Max(g => g[4]);
+        // (the line ahead of the front place, by the way the cars face: -z for the lava lake's, beta 2005)
+        var ahead = Math.Cos(grid[0][5] * Math.PI / 2048) < 0 ? -1 : 1;
+        var (z0, z1) = ahead < 0 ? (zFront - LineDoorIn, zBack + LineDoorBack) : (zFront - LineDoorBack, zBack + LineDoorIn);
+        model.Zones.Add(new SceneZoneModel
+        {
+            Type = 0, Num = raceScene, X0 = x0, X1 = x1, Y0 = y0, Y1 = y1, Z0 = z0, Z1 = z1,
+            Info = new[] { x0, y0, z0, 0, LavaLineSwitch, 0, 0, 0 },
+        });
+        var away = (int)Math.Ceiling(Math.Sqrt((double)(x1 - x0) * (x1 - x0) + (double)(z1 - z0) * (z1 - z0)) / 2) + LineDoorClear;
+        return (SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper((x0 + x1) / 2, grid.Min(g => g[3]), (z0 + z1) / 2, 9)), away);
+    }
+    // the door's helper, each frame: whether he has driven out of the start's ground, and the door open once he has, while he drives and
+    // `when` holds (null: always). `away`: LavaLineDoor's
+    internal static string LavaLineDoorLife(int away, string? when) => $@"void comportement_0()
+{{
+    set_change_cube({LavaLineSwitch}, 0);
+    set_var_cube({LineDoorOut}, 0);
+    set_comportement(comportement_1);
+}}
+
+void comportement_1()
+{{
+    if ({Driving} == comportement_hero())
+    {{
+        if ({away} < distance(0))
+        {{
+            set_var_cube({LineDoorOut}, 1);
+        }}
+    }}
+    else
+    {{
+        set_var_cube({LineDoorOut}, 0);
+    }}
+    if (1 == var_cube({LineDoorOut}){(when is null ? "" : " && " + when)})
+    {{
+        set_change_cube({LavaLineSwitch}, 1);
+    }}
+    else
+    {{
+        set_change_cube({LavaLineSwitch}, 0);
+    }}
+}}
+";
 
     // ... and after the race won, once the seller has told (ApplyCelebration's after-race controller): Zoe, Twinsen, Lyra, the next chapter
     // -- back to scene 95's start, the taxi waiting at the dock (LavaLakeBeats: its driver sends Twinsen to the giant taxi, whose lift-off

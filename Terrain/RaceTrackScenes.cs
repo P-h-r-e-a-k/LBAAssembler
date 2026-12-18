@@ -1178,6 +1178,10 @@ internal static class RaceTrackScenes
                     {
                         var wall = zone.Info.Length > 5 && (zone.Info[5] & 1) != 0;
                         if (wall || !Paved(zone, model.CubeX, model.CubeY)) { doorsKept++; continue; }
+                        // (a door into this cube's other outside scene -- a race's own copy of it, the car taken through at the same place:
+                        // the lava lake's start line, RaceTrackStory.LavaLineDoor -- is the road's own way into the race: it stays. Removed,
+                        // the story's switch for it opened nothing, 2026-12-18)
+                        if (CubeTwin(store, model, zone.Num)) { doorsKept++; continue; }
                         // (paved in one weather's file only: shut there, and its way back out there too, kept in the other -- the spider
                         // cave's lower mouth in scene 47, the town circuit's road cut through the cliff there, the storm's cliff and mouth as
                         // the game has them: removed, Twinsen couldn't walk in in the storm -- the user, 2026-11-06: "It's the cave that has
@@ -2201,6 +2205,17 @@ void comportement_1()
     }
 
     // Whether an actor's life script switches the scene's doors on or off (SET_CHANGE_CUBE)
+    // whether `scene` is another outside scene of `model`'s island on its cube (a race's copy of it, or the scene a race's copy is of)
+    private static bool CubeTwin(SceneStore store, SceneModel model, int scene)
+    {
+        if (model.CubeMode != 1 || !store.SceneExists(scene)) return false;
+        try
+        {
+            var other = store.Load(scene);
+            return other.CubeMode == 1 && other.Island == model.Island && other.CubeX == model.CubeX && other.CubeY == model.CubeY;
+        }
+        catch (Exception e) when (e is InvalidDataException or ArgumentException or IOException) { return false; }
+    }
     private static bool SwitchesDoors(SceneActorModel actor, int index) => LifeTextOf(actor, index).Contains("set_change_cube(", StringComparison.OrdinalIgnoreCase);
 
     // The actors an actor's life script refers to by number -- what it asks of them or does with them (l_track_obj(6), set_dir_obj(3, ...)) --

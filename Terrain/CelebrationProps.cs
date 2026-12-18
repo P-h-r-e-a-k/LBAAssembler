@@ -56,7 +56,8 @@ internal static class CelebrationProps
     // carried on GrabUp and bent back over the edge, down to just over the roof -- a roof ladder's grab rails -- and a bar across them up
     // there. On the ladder itself, whose origin is its foot, they were never drawn from the temple's book: the actor's place far down off
     // the screen, the whole ladder was left out -- the user, 2026-11-28 and 2026-12-01, "isn't visible from the top of the book for Twinsen
-    // to use it to climb back down again", "non visible from on the book".
+    // to use it to climb back down again", "non visible from on the book". (Since 2026-12-18 the ladder is drawn from up there too: its
+    // actor's NO_PRE_CLIP, RaceTrackStory.CelebrationStatuettes.)
     // Modelled 2026-12-09 (the quality sweep: square bars with the engine's spheres at their corners): the rails under the edge the
     // ladder's own (the same eight sides in the same two reds: they lie over the ladder's), a turned collar where each becomes the
     // thinner grab rail, the grab rails round tubes bent over in two curves, a foot plate where each comes down on the roof, the two

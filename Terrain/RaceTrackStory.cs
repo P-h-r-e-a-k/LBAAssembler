@@ -480,12 +480,13 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Ha! Not fast enough, mister. Come and find me at my stall when you want a rematch.",
-            "Ha ! Pas assez rapide, monsieur. Revenez me voir à mon étal si vous voulez une revanche.",
-            "Ha! Nicht schnell genug, mein Freund. Komm zu meinem Stand, wenn du eine Revanche willst.",
-            "¡Ja! No eres lo bastante rápido, amigo. Ven a buscarme a mi puesto si quieres la revancha.",
-            "Ah! Non abbastanza veloce, amico. Vieni a trovarmi alla mia bancarella se vuoi la rivincita.",
-            "Ah! Não foste rápido que chegue, amigo. Vem ter comigo à minha banca se quiseres a desforra.",
+            // (asked, 2026-12-18: Twinsen's answers LavaLine.RaceNow and RaceLater -- the after-race controller)
+            "Ha! Not fast enough, mister. Fancy another go?",
+            "Ha ! Pas assez rapide, monsieur. On remet ça ?",
+            "Ha! Nicht schnell genug, mein Freund. Noch eine Runde?",
+            "¡Ja! No eres lo bastante rápido, amigo. ¿Otra carrera?",
+            "Ah! Non abbastanza veloce, amico. Un'altra corsa?",
+            "Ah! Não foste rápido que chegue, amigo. Mais uma corrida?",
         },
         new[]
         {
@@ -637,7 +638,12 @@ internal static partial class RaceTrackStory
             var model = store.Load(CelebrationScene);
             var sellerActor = model.Actors.FindIndex(a => a.Entity == SellerEntity);
             if (sellerActor < 1) throw new NotTheGames($"no souvenir seller (entity {SellerEntity})");
+            // (the start line's door into the race, open while he drives with the seller's four statuettes had and the seller not yet
+            // beaten: RaceTrackStory.LavaLake.cs)
+            var (lineSwitch, lineAway) = LavaLineDoor(model, scenes.StartScene, scenes.Grid);
             var scripts = SceneScripts.Load(SceneSerializer.Write(model), CelebrationScene);
+            scripts.SetText(lineSwitch, ScriptKind.Life, LavaLineDoorLife(lineAway, $"{StallDone} == var_game({QStall}) && 0 == var_game({SellerBeaten})"));
+            scripts.SetText(lineSwitch, ScriptKind.Track, "label(0);\nstop();\n");
             var seller = scripts.GetText(sellerActor, ScriptKind.Life);
             int from = seller.IndexOf($"set_var_game({Told}, 1);", StringComparison.Ordinal), to = seller.IndexOf($"set_holo_pos({RickArrow});", StringComparison.Ordinal);
             if (from < 0 || to < from) throw new NotTheGames("the seller's lines");
@@ -645,7 +651,7 @@ internal static partial class RaceTrackStory
             // (chapter 6: his stall and the four statuettes first -- RaceTrackStory.LavaLake.cs)
             seller = seller[..from] + $@"if (0 == var_game({SellerBeaten}))
             {{
-                {LavaSeller(lava, Id(Seller.Challenge), scenes.StartScene)}
+                {LavaSeller(lava, Id(Seller.Challenge))}
             }}
             else
             {{
@@ -666,7 +672,7 @@ internal static partial class RaceTrackStory
             var built = scripts.Build();
             if (!built.Ok) throw new NotTheGames(string.Join("; ", built.Errors));
             changes.Add(new(CelebrationScene, SceneSerializer.Parse(SceneGame.Lba2, built.Record!), null));
-            log.Add($"scene {CelebrationScene}: the souvenir seller challenges Twinsen to the lava lake's race (scene {scenes.StartScene}) until he is beaten (variable {SellerBeaten})");
+            log.Add($"scene {CelebrationScene}: the souvenir seller challenges Twinsen to the lava lake's race (scene {scenes.StartScene}) until he is beaten (variable {SellerBeaten}); Twinsen drives onto the start line's grid for it (switch {LavaLineSwitch}, actor {lineSwitch})");
         }
         catch (Exception e) when (e is NotTheGames or ScriptCompileException or InvalidDataException or ArgumentException)
         {
@@ -702,8 +708,18 @@ void comportement_1()
         }}
         else
         {{
-            message({Id(Seller.Rematch)});
-            change_cube({CelebrationScene});
+            add_choice({lava + (int)LavaLine.RaceNow});
+            add_choice({lava + (int)LavaLine.RaceLater});
+            ask_choice({Id(Seller.Rematch)});
+            if ({lava + (int)LavaLine.RaceNow} == choice())
+            {{
+                change_cube({scenes.StartScene});
+            }}
+            else
+            {{
+                message({lava + (int)LavaLine.ToTheLine});
+                change_cube({CelebrationScene});
+            }}
         }}
     }}
 }}
@@ -712,7 +728,7 @@ void comportement_1()
             var built = scripts.Build();
             if (!built.Ok) throw new NotTheGames(string.Join("; ", built.Errors));
             changes.Add(new(scenes.StartScene, SceneSerializer.Parse(SceneGame.Lba2, built.Record!), null));
-            log.Add($"scene {scenes.StartScene}: after the race the seller tells Twinsen what he saw if he won (variable {SellerBeaten}), or offers a rematch, and Twinsen is back at scene {CelebrationScene}");
+            log.Add($"scene {scenes.StartScene}: after the race the seller tells Twinsen what he saw if he won (variable {SellerBeaten}), or asks whether Twinsen wants another go: the race again at once (scene {scenes.StartScene} afresh), or back to scene {CelebrationScene}, where the start line's door takes him in");
         }
         catch (Exception e) when (e is NotTheGames or ScriptCompileException or InvalidDataException or ArgumentException)
         {
