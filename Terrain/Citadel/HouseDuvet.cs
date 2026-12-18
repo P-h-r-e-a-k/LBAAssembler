@@ -56,12 +56,15 @@ internal static partial class HouseDuvet
     // footboard, though his numbers have him at the cells' east side, his toes past their end. The duvet lies with him, at y 3,072,
     // where it is seen on the mattress -- the mattress's sides and foot, as the duvet has them, the drawn ones moved Aside east and
     // south (measured on the screen, 2026-12-14: the drawn mattress from x 4,900 to 6,100 or so, its foot at z 2,455 inside the
-    // footboard)
+    // footboard). Its sides moved east, 5,050 to 6,160 (the user, 2026-12-18, the duvet folded back: "the bottom left corner is
+    // obscuring the bed post, and it seems to be too far over to the left, so it's hanging off the left side of the bed and not fully
+    // covering the right") -- the wall side's inside the frame's rail, clear of its foot post, the near side over its rail by EastOver.
+    // Zoe's half, the seam's west, moves and narrows with it (HouseDuvet.Couple's ZoeBed)
     private const float Lift = 300, Aside = Lift * 1.25f;
     // (its east side, toward the camera, out past the drawn mattress's by EastOver: over the top of the frame's side rail, hanging down
     // outside it -- the user, 2026-12-15: "It also needs to overhang the right side of the bed fractionally")
     private const float EastOver = 90;
-    private const float WestEdge = 4900 + Aside - (BedX0 + BedX1 + 1) / 2, EastEdge = 6100 + EastOver + Aside - (BedX0 + BedX1 + 1) / 2, FootEnd = 2455 + Aside - (Chin + Foot) / 2;
+    private const float WestEdge = 5050 + Aside - (BedX0 + BedX1 + 1) / 2, EastEdge = 6160 + EastOver + Aside - (BedX0 + BedX1 + 1) / 2, FootEnd = 2455 + Aside - (Chin + Foot) / 2;
     // its head edge: this far short of his chin -- over his collar, his chin and all of his face clear of the hem from the camera's
     // side; the sheet's hem turned over that edge, this far along
     private const float HalfLong = (Foot - Chin) / 2f, HeadEdge = -HalfLong + 32, Hem = 58;
