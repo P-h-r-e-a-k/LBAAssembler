@@ -26820,6 +26820,17 @@ static void DartAchieve(S32 now, const char *id) {
     s_achUntil = now + 6000;
 }
 
+// An achievement earned by the engine's own code rather than by a race file's achieve= line (POPTERM.CPP: Popcorn played at
+// the tower's terminal): kept for the player, and its toast shown from now
+void RaceMod_Achieve(const char *id) {
+    char title[96];
+    if (!RaceGame_Achieve(id, title, sizeof(title))) return;
+    snprintf(s_achText, sizeof(s_achText), "%s", title);
+    snprintf(s_achId, sizeof(s_achId), "%s", id);
+    snprintf(s_achHead, sizeof(s_achHead), "Achievement unlocked");
+    s_achUntil = (S32)TimerRefHR + 6000;
+}
+
 // A dart thrown by the one whose turn it is at (x, y): the score taken, the turn ended or the match won
 static void DartLand(S32 now, double x, double y) {
     char words[48], said[64];
@@ -30406,6 +30417,11 @@ static void AchIcon(S32 cx, S32 cy, const char *id) {
             Line(cx - 10 + (S32)(7 * cos(a)), cy + (S32)(7 * sin(a)), cx - 10 + (S32)(7 * cos(a2)), cy + (S32)(7 * sin(a2)), gold);
         }
         Line(cx - 3, cy, cx + 18, cy, gold); Line(cx + 12, cy, cx + 12, cy + 6, gold); Line(cx + 17, cy, cx + 17, cy + 5, gold);
+    } else if (!strcmp(id, "popcorn")) {                 // Popcorn's bricks, its ball and its bat
+        Box(cx - 18, cy - 15, cx - 8, cy - 10, red); Box(cx - 5, cy - 15, cx + 5, cy - 10, blue); Box(cx + 8, cy - 15, cx + 18, cy - 10, red);
+        Box(cx - 18, cy - 8, cx - 8, cy - 3, blue); Box(cx + 8, cy - 8, cx + 18, cy - 3, blue);
+        Box(cx + 1, cy + 2, cx + 4, cy + 5, white);
+        Box(cx - 10, cy + 12, cx + 10, cy + 14, white);
     } else {                                             // a postcard, its stamp and its lines
         Line(cx - 18, cy - 12, cx + 18, cy - 12, white); Line(cx + 18, cy - 12, cx + 18, cy + 12, white);
         Line(cx + 18, cy + 12, cx - 18, cy + 12, white); Line(cx - 18, cy + 12, cx - 18, cy - 12, white);

@@ -3317,6 +3317,9 @@ static const T_RG_ACH s_ach[] = {
     {"strike", "Desert", "Strike!"},        // (the Temple of Bú's ten skeleton skittles down at once: LBA Assembler RaceTrackStory.TempleRemodel)
     {"stella", "Moon", "Stella EnTitties"},
     {"bowling", "Otringal", "Bowling Baby!"},   // (the hidden bowling alley found: a title the page has room for)
+    // (Popcorn, the game LBA2 hid on the terminal in Otringal's control tower, played there: POPTERM.CPP calls RaceMod_Achieve; the
+    // user, 2026-12-18, 'Let's add an achievement "Found the original Popcorn"')
+    {"popcorn", "Otringal", "Found the original Popcorn"},
     {"dungeon", "Palace", "Found the palace dungeon"},
     // (the Wannies' mine skate park, open to ride once Twinsen owns the Hoverboard -- LBA Assembler RaceTrackStory achieve=skatepark; the user,
     // 2026-11-30, "Add it to the achievements menu")

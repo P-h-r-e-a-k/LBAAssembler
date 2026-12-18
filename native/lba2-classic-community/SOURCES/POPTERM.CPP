@@ -21,6 +21,7 @@
 #include "MUSIC.H"
 #include "POPCORN/POPAPI.H"
 #include "POPTERM.H"
+#include "RACEMOD.H" // RaceMod_Achieve: the achievement for finding it
 
 #include <AIL/PCM_PULL.H>
 #include <AIL/SAMPLE.H>
@@ -310,4 +311,6 @@ void PopTerm_Frame(void) {
     RestoreTimer();
     FadeToBlack(PtrPalNormal);
     FlagFade = TRUE;
+    // ("Found the original Popcorn": its toast as the scene comes back, kept for the player from the first time)
+    RaceMod_Achieve("popcorn");
 }
