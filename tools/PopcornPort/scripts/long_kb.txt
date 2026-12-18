@@ -1,0 +1,3685 @@
+20000 key 3E down 00
+20060 key 3E up
+22000 key 3B down 00
+22060 key 3B up
+25000 key 1C down 0D
+25060 key 1C up
+25500 key 1C down 0D
+25560 key 1C up
+27500 key 39 down 20
+27627 key 39 up
+27802 key 24 down 6A
+27889 key 24 up
+28176 key 24 down 6A
+28413 key 24 up
+28574 key 24 down 6A
+28883 key 24 up
+28783 key 24 down 6A
+28877 key 24 up
+29105 key 24 down 6A
+29190 key 24 up
+29328 key 24 down 6A
+29660 key 24 up
+29645 key 24 down 6A
+29984 key 24 up
+29808 key 25 down 6B
+30180 key 25 up
+30229 key 25 down 6B
+30310 key 25 up
+30624 key 25 down 6B
+30877 key 25 up
+30749 key 25 down 6B
+30822 key 25 up
+31134 key 25 down 6B
+31332 key 25 up
+31448 key 25 down 6B
+31774 key 25 up
+31608 key 25 down 6B
+31815 key 25 up
+31994 key 25 down 6B
+32096 key 25 up
+32391 key 25 down 6B
+32768 key 25 up
+32587 key 39 down 20
+32686 key 39 up
+32967 key 24 down 6A
+33305 key 24 up
+33097 key 25 down 6B
+33252 key 25 up
+33451 key 25 down 6B
+33719 key 25 up
+33948 key 39 down 20
+34236 key 39 up
+34347 key 24 down 6A
+34582 key 24 up
+34600 key 25 down 6B
+34742 key 25 up
+35057 key 25 down 6B
+35148 key 25 up
+35451 key 39 down 20
+35769 key 39 up
+35804 key 39 down 20
+36083 key 39 up
+36051 key 25 down 6B
+36138 key 25 up
+36211 key 25 down 6B
+36475 key 25 up
+36395 key 39 down 20
+36522 key 39 up
+36745 key 24 down 6A
+36815 key 24 up
+37187 key 24 down 6A
+37522 key 24 up
+37580 key 39 down 20
+37804 key 39 up
+38035 key 39 down 20
+38389 key 39 up
+38389 key 25 down 6B
+38672 key 25 up
+38524 key 24 down 6A
+38712 key 24 up
+38866 key 24 down 6A
+38947 key 24 up
+39340 key 39 down 20
+39721 key 39 up
+39735 key 24 down 6A
+39930 key 24 up
+40201 key 24 down 6A
+40593 key 24 up
+40478 key 24 down 6A
+40764 key 24 up
+40759 key 25 down 6B
+41121 key 25 up
+40918 key 24 down 6A
+40998 key 24 up
+41129 key 39 down 20
+41245 key 39 up
+41607 key 25 down 6B
+41860 key 25 up
+41907 key 24 down 6A
+41998 key 24 up
+42092 key 24 down 6A
+42347 key 24 up
+42473 key 39 down 20
+42593 key 39 up
+42793 key 25 down 6B
+42985 key 25 up
+43254 key 24 down 6A
+43487 key 24 up
+43703 key 24 down 6A
+43871 key 24 up
+43880 key 24 down 6A
+44020 key 24 up
+44057 key 25 down 6B
+44444 key 25 up
+44276 key 24 down 6A
+44574 key 24 up
+44677 key 25 down 6B
+44861 key 25 up
+44921 key 24 down 6A
+45045 key 24 up
+45235 key 25 down 6B
+45474 key 25 up
+45647 key 25 down 6B
+45860 key 25 up
+45811 key 25 down 6B
+46177 key 25 up
+46246 key 24 down 6A
+46529 key 24 up
+46745 key 25 down 6B
+46995 key 25 up
+47048 key 24 down 6A
+47299 key 24 up
+47201 key 24 down 6A
+47575 key 24 up
+47506 key 24 down 6A
+47653 key 24 up
+47640 key 25 down 6B
+47915 key 25 up
+47823 key 24 down 6A
+48047 key 24 up
+48230 key 24 down 6A
+48332 key 24 up
+48330 key 25 down 6B
+48457 key 25 up
+48704 key 24 down 6A
+48940 key 24 up
+49118 key 24 down 6A
+49204 key 24 up
+49324 key 25 down 6B
+49566 key 25 up
+49500 key 39 down 20
+49727 key 39 up
+49908 key 39 down 20
+50200 key 39 up
+50070 key 24 down 6A
+50369 key 24 up
+50408 key 24 down 6A
+50705 key 24 up
+50667 key 24 down 6A
+50790 key 24 up
+50819 key 39 down 20
+51004 key 39 up
+51164 key 25 down 6B
+51478 key 25 up
+51275 key 25 down 6B
+51595 key 25 up
+51560 key 25 down 6B
+51888 key 25 up
+51673 key 25 down 6B
+51875 key 25 up
+52102 key 24 down 6A
+52285 key 24 up
+52467 key 39 down 20
+52602 key 39 up
+52749 key 25 down 6B
+53071 key 25 up
+53126 key 25 down 6B
+53344 key 25 up
+53551 key 25 down 6B
+53914 key 25 up
+54039 key 25 down 6B
+54211 key 25 up
+54344 key 25 down 6B
+54496 key 25 up
+54709 key 24 down 6A
+54941 key 24 up
+55183 key 24 down 6A
+55247 key 24 up
+55426 key 24 down 6A
+55608 key 24 up
+55625 key 25 down 6B
+55851 key 25 up
+55953 key 39 down 20
+56189 key 39 up
+56094 key 25 down 6B
+56196 key 25 up
+56310 key 24 down 6A
+56460 key 24 up
+56582 key 25 down 6B
+56879 key 25 up
+57001 key 25 down 6B
+57051 key 25 up
+57346 key 39 down 20
+57725 key 39 up
+57489 key 24 down 6A
+57737 key 24 up
+57989 key 25 down 6B
+58283 key 25 up
+58180 key 24 down 6A
+58555 key 24 up
+58450 key 24 down 6A
+58702 key 24 up
+58787 key 24 down 6A
+58880 key 24 up
+59258 key 25 down 6B
+59395 key 25 up
+59423 key 24 down 6A
+59550 key 24 up
+59825 key 24 down 6A
+60210 key 24 up
+59999 key 25 down 6B
+60354 key 25 up
+60341 key 39 down 20
+60470 key 39 up
+60721 key 25 down 6B
+60838 key 25 up
+60831 key 24 down 6A
+61213 key 24 up
+60983 key 25 down 6B
+61104 key 25 up
+61305 key 25 down 6B
+61463 key 25 up
+61419 key 39 down 20
+61577 key 39 up
+61668 key 25 down 6B
+61841 key 25 up
+62159 key 25 down 6B
+62375 key 25 up
+62391 key 25 down 6B
+62655 key 25 up
+62558 key 24 down 6A
+62789 key 24 up
+62892 key 25 down 6B
+63206 key 25 up
+63207 key 25 down 6B
+63323 key 25 up
+63579 key 25 down 6B
+63897 key 25 up
+63940 key 24 down 6A
+64215 key 24 up
+64437 key 25 down 6B
+64798 key 25 up
+64539 key 25 down 6B
+64677 key 25 up
+64711 key 24 down 6A
+65077 key 24 up
+65182 key 24 down 6A
+65516 key 24 up
+65313 key 39 down 20
+65712 key 39 up
+65678 key 25 down 6B
+66012 key 25 up
+66025 key 24 down 6A
+66361 key 24 up
+66154 key 25 down 6B
+66301 key 25 up
+66395 key 24 down 6A
+66495 key 24 up
+66754 key 24 down 6A
+67091 key 24 up
+66868 key 24 down 6A
+67144 key 24 up
+67134 key 25 down 6B
+67442 key 25 up
+67544 key 25 down 6B
+67696 key 25 up
+67998 key 39 down 20
+68279 key 39 up
+68358 key 25 down 6B
+68652 key 25 up
+68717 key 25 down 6B
+69034 key 25 up
+68949 key 25 down 6B
+69102 key 25 up
+69278 key 25 down 6B
+69541 key 25 up
+69440 key 24 down 6A
+69716 key 24 up
+69701 key 24 down 6A
+70094 key 24 up
+69924 key 24 down 6A
+70011 key 24 up
+70132 key 39 down 20
+70244 key 39 up
+70629 key 25 down 6B
+71008 key 25 up
+71067 key 39 down 20
+71190 key 39 up
+71296 key 25 down 6B
+71585 key 25 up
+71508 key 24 down 6A
+71761 key 24 up
+71857 key 25 down 6B
+72248 key 25 up
+72071 key 25 down 6B
+72341 key 25 up
+72434 key 24 down 6A
+72657 key 24 up
+72749 key 25 down 6B
+72981 key 25 up
+73012 key 24 down 6A
+73249 key 24 up
+73121 key 39 down 20
+73454 key 39 up
+73455 key 24 down 6A
+73514 key 24 up
+73751 key 39 down 20
+74065 key 39 up
+74170 key 39 down 20
+74482 key 39 up
+74302 key 24 down 6A
+74469 key 24 up
+74455 key 24 down 6A
+74640 key 24 up
+74694 key 24 down 6A
+74836 key 24 up
+74932 key 25 down 6B
+75198 key 25 up
+75378 key 39 down 20
+75635 key 39 up
+75554 key 25 down 6B
+75867 key 25 up
+75946 key 24 down 6A
+76163 key 24 up
+76091 key 39 down 20
+76170 key 39 up
+76543 key 25 down 6B
+76810 key 25 up
+76680 key 39 down 20
+76738 key 39 up
+77104 key 24 down 6A
+77287 key 24 up
+77246 key 25 down 6B
+77409 key 25 up
+77380 key 39 down 20
+77492 key 39 up
+77712 key 24 down 6A
+77935 key 24 up
+78095 key 24 down 6A
+78282 key 24 up
+78513 key 25 down 6B
+78585 key 25 up
+78882 key 25 down 6B
+78988 key 25 up
+79064 key 39 down 20
+79139 key 39 up
+79256 key 25 down 6B
+79465 key 25 up
+79677 key 39 down 20
+79998 key 39 up
+80165 key 25 down 6B
+80363 key 25 up
+80493 key 25 down 6B
+80887 key 25 up
+80684 key 39 down 20
+80911 key 39 up
+80793 key 39 down 20
+80861 key 39 up
+80900 key 24 down 6A
+81208 key 24 up
+81282 key 25 down 6B
+81595 key 25 up
+81625 key 25 down 6B
+81903 key 25 up
+81779 key 24 down 6A
+82165 key 24 up
+82132 key 25 down 6B
+82383 key 25 up
+82491 key 39 down 20
+82651 key 39 up
+82708 key 39 down 20
+82859 key 39 up
+83169 key 25 down 6B
+83426 key 25 up
+83446 key 24 down 6A
+83562 key 24 up
+83553 key 24 down 6A
+83923 key 24 up
+84032 key 39 down 20
+84302 key 39 up
+84215 key 24 down 6A
+84308 key 24 up
+84655 key 24 down 6A
+84964 key 24 up
+85098 key 39 down 20
+85454 key 39 up
+85322 key 39 down 20
+85395 key 39 up
+85657 key 25 down 6B
+85787 key 25 up
+85894 key 24 down 6A
+85945 key 24 up
+86128 key 39 down 20
+86346 key 39 up
+86508 key 39 down 20
+86683 key 39 up
+86625 key 39 down 20
+86786 key 39 up
+86907 key 25 down 6B
+86957 key 25 up
+87178 key 24 down 6A
+87270 key 24 up
+87521 key 39 down 20
+87828 key 39 up
+87956 key 25 down 6B
+88133 key 25 up
+88314 key 24 down 6A
+88410 key 24 up
+88549 key 24 down 6A
+88672 key 24 up
+88853 key 25 down 6B
+88924 key 25 up
+89154 key 24 down 6A
+89357 key 24 up
+89409 key 25 down 6B
+89502 key 25 up
+89808 key 25 down 6B
+89937 key 25 up
+90244 key 25 down 6B
+90493 key 25 up
+90735 key 39 down 20
+91038 key 39 up
+90911 key 39 down 20
+91277 key 39 up
+91340 key 25 down 6B
+91412 key 25 up
+91806 key 25 down 6B
+92177 key 25 up
+92125 key 25 down 6B
+92246 key 25 up
+92493 key 25 down 6B
+92834 key 25 up
+92601 key 25 down 6B
+93000 key 25 up
+93055 key 25 down 6B
+93148 key 25 up
+93170 key 24 down 6A
+93288 key 24 up
+93596 key 39 down 20
+93699 key 39 up
+93888 key 24 down 6A
+94223 key 24 up
+94013 key 24 down 6A
+94383 key 24 up
+94385 key 25 down 6B
+94685 key 25 up
+94620 key 24 down 6A
+94903 key 24 up
+94755 key 25 down 6B
+95079 key 25 up
+94902 key 25 down 6B
+94985 key 25 up
+95383 key 24 down 6A
+95562 key 24 up
+95521 key 39 down 20
+95691 key 39 up
+95994 key 25 down 6B
+96162 key 25 up
+96472 key 24 down 6A
+96774 key 24 up
+96767 key 24 down 6A
+97062 key 24 up
+97217 key 39 down 20
+97290 key 39 up
+97632 key 25 down 6B
+97721 key 25 up
+98039 key 25 down 6B
+98258 key 25 up
+98269 key 39 down 20
+98637 key 39 up
+98659 key 25 down 6B
+98715 key 25 up
+99005 key 24 down 6A
+99303 key 24 up
+99242 key 24 down 6A
+99403 key 24 up
+99687 key 24 down 6A
+99885 key 24 up
+100149 key 25 down 6B
+100345 key 25 up
+100486 key 24 down 6A
+100774 key 24 up
+100978 key 24 down 6A
+101309 key 24 up
+101180 key 39 down 20
+101273 key 39 up
+101522 key 24 down 6A
+101720 key 24 up
+101856 key 24 down 6A
+102165 key 24 up
+102186 key 39 down 20
+102434 key 39 up
+102393 key 25 down 6B
+102481 key 25 up
+102790 key 24 down 6A
+102912 key 24 up
+103272 key 25 down 6B
+103456 key 25 up
+103556 key 25 down 6B
+103914 key 25 up
+103979 key 25 down 6B
+104172 key 25 up
+104136 key 39 down 20
+104304 key 39 up
+104490 key 24 down 6A
+104741 key 24 up
+104602 key 25 down 6B
+104653 key 25 up
+104953 key 24 down 6A
+105210 key 24 up
+105207 key 25 down 6B
+105470 key 25 up
+105483 key 24 down 6A
+105694 key 24 up
+105644 key 39 down 20
+105694 key 39 up
+105910 key 39 down 20
+106163 key 39 up
+106071 key 25 down 6B
+106127 key 25 up
+106549 key 39 down 20
+106728 key 39 up
+106839 key 24 down 6A
+107090 key 24 up
+107138 key 25 down 6B
+107227 key 25 up
+107422 key 24 down 6A
+107612 key 24 up
+107546 key 39 down 20
+107648 key 39 up
+107672 key 39 down 20
+108047 key 39 up
+107848 key 25 down 6B
+108034 key 25 up
+108171 key 25 down 6B
+108382 key 25 up
+108368 key 39 down 20
+108637 key 39 up
+108482 key 24 down 6A
+108815 key 24 up
+108863 key 25 down 6B
+108954 key 25 up
+108988 key 24 down 6A
+109268 key 24 up
+109402 key 25 down 6B
+109781 key 25 up
+109648 key 24 down 6A
+109723 key 24 up
+110029 key 25 down 6B
+110166 key 25 up
+110370 key 24 down 6A
+110595 key 24 up
+110614 key 39 down 20
+110794 key 39 up
+111092 key 39 down 20
+111349 key 39 up
+111527 key 25 down 6B
+111731 key 25 up
+111874 key 25 down 6B
+112266 key 25 up
+112175 key 24 down 6A
+112310 key 24 up
+112604 key 25 down 6B
+112692 key 25 up
+112810 key 25 down 6B
+113114 key 25 up
+113191 key 25 down 6B
+113472 key 25 up
+113461 key 24 down 6A
+113729 key 24 up
+113632 key 25 down 6B
+113780 key 25 up
+113856 key 24 down 6A
+113995 key 24 up
+114131 key 25 down 6B
+114227 key 25 up
+114394 key 25 down 6B
+114632 key 25 up
+114626 key 25 down 6B
+114779 key 25 up
+114736 key 24 down 6A
+114982 key 24 up
+115047 key 25 down 6B
+115204 key 25 up
+115339 key 39 down 20
+115562 key 39 up
+115824 key 24 down 6A
+116129 key 24 up
+116066 key 25 down 6B
+116300 key 25 up
+116230 key 25 down 6B
+116550 key 25 up
+116652 key 25 down 6B
+116749 key 25 up
+116890 key 25 down 6B
+117136 key 25 up
+117194 key 24 down 6A
+117465 key 24 up
+117453 key 24 down 6A
+117568 key 24 up
+117569 key 1E down 61
+117629 key 1E up
+119069 key 1C down 0D
+119129 key 1C up
+120569 key 1C down 0D
+120629 key 1C up
+122069 key 39 down 20
+122129 key 39 up
+123569 key 3B down 00
+123629 key 3B up
+126569 key 1C down 0D
+126629 key 1C up
+127069 key 1C down 0D
+127129 key 1C up
+129069 key 24 down 6A
+129361 key 24 up
+129469 key 24 down 6A
+129519 key 24 up
+129606 key 24 down 6A
+129926 key 24 up
+129945 key 24 down 6A
+130122 key 24 up
+130445 key 24 down 6A
+130609 key 24 up
+130624 key 25 down 6B
+130941 key 25 up
+131073 key 24 down 6A
+131454 key 24 up
+131564 key 24 down 6A
+131657 key 24 up
+131946 key 24 down 6A
+131996 key 24 up
+132446 key 25 down 6B
+132615 key 25 up
+132837 key 24 down 6A
+133217 key 24 up
+133303 key 39 down 20
+133418 key 39 up
+133723 key 39 down 20
+134043 key 39 up
+134148 key 24 down 6A
+134255 key 24 up
+134298 key 24 down 6A
+134501 key 24 up
+134666 key 25 down 6B
+134814 key 25 up
+134964 key 39 down 20
+135128 key 39 up
+135371 key 24 down 6A
+135426 key 24 up
+135746 key 39 down 20
+136031 key 39 up
+135988 key 39 down 20
+136368 key 39 up
+136212 key 24 down 6A
+136531 key 24 up
+136432 key 25 down 6B
+136608 key 25 up
+136546 key 24 down 6A
+136928 key 24 up
+136803 key 24 down 6A
+136864 key 24 up
+137002 key 24 down 6A
+137397 key 24 up
+137433 key 24 down 6A
+137524 key 24 up
+137664 key 25 down 6B
+138055 key 25 up
+137981 key 39 down 20
+138147 key 39 up
+138333 key 24 down 6A
+138556 key 24 up
+138800 key 24 down 6A
+139035 key 24 up
+139249 key 24 down 6A
+139400 key 24 up
+139352 key 39 down 20
+139660 key 39 up
+139486 key 25 down 6B
+139789 key 25 up
+139688 key 39 down 20
+139837 key 39 up
+139906 key 24 down 6A
+140069 key 24 up
+140141 key 39 down 20
+140246 key 39 up
+140560 key 24 down 6A
+140922 key 24 up
+140755 key 25 down 6B
+141053 key 25 up
+141068 key 24 down 6A
+141422 key 24 up
+141242 key 24 down 6A
+141319 key 24 up
+141451 key 24 down 6A
+141806 key 24 up
+141623 key 24 down 6A
+141699 key 24 up
+142086 key 24 down 6A
+142230 key 24 up
+142387 key 24 down 6A
+142597 key 24 up
+142862 key 24 down 6A
+142952 key 24 up
+143046 key 39 down 20
+143193 key 39 up
+143240 key 25 down 6B
+143529 key 25 up
+143356 key 39 down 20
+143746 key 39 up
+143827 key 24 down 6A
+144068 key 24 up
+144096 key 24 down 6A
+144232 key 24 up
+144251 key 24 down 6A
+144341 key 24 up
+144494 key 24 down 6A
+144723 key 24 up
+144809 key 24 down 6A
+145146 key 24 up
+145297 key 25 down 6B
+145541 key 25 up
+145579 key 39 down 20
+145850 key 39 up
+145723 key 24 down 6A
+146015 key 24 up
+145923 key 39 down 20
+146250 key 39 up
+146251 key 25 down 6B
+146466 key 25 up
+146537 key 24 down 6A
+146602 key 24 up
+146960 key 24 down 6A
+147136 key 24 up
+147380 key 24 down 6A
+147450 key 24 up
+147672 key 24 down 6A
+147959 key 24 up
+147804 key 24 down 6A
+147985 key 24 up
+148003 key 24 down 6A
+148363 key 24 up
+148276 key 39 down 20
+148465 key 39 up
+148547 key 25 down 6B
+148619 key 25 up
+148781 key 39 down 20
+148972 key 39 up
+149033 key 24 down 6A
+149387 key 24 up
+149457 key 24 down 6A
+149519 key 24 up
+149676 key 24 down 6A
+149969 key 24 up
+150142 key 24 down 6A
+150389 key 24 up
+150370 key 24 down 6A
+150672 key 24 up
+150537 key 24 down 6A
+150680 key 24 up
+150641 key 39 down 20
+150768 key 39 up
+151051 key 25 down 6B
+151268 key 25 up
+151314 key 24 down 6A
+151549 key 24 up
+151814 key 25 down 6B
+151904 key 25 up
+152176 key 25 down 6B
+152426 key 25 up
+152661 key 25 down 6B
+152837 key 25 up
+152969 key 24 down 6A
+153351 key 24 up
+153086 key 24 down 6A
+153418 key 24 up
+153464 key 39 down 20
+153596 key 39 up
+153782 key 24 down 6A
+153868 key 24 up
+154017 key 25 down 6B
+154110 key 25 up
+154223 key 24 down 6A
+154488 key 24 up
+154578 key 24 down 6A
+154716 key 24 up
+154797 key 25 down 6B
+155060 key 25 up
+155132 key 25 down 6B
+155527 key 25 up
+155352 key 25 down 6B
+155742 key 25 up
+155840 key 24 down 6A
+156040 key 24 up
+156090 key 39 down 20
+156430 key 39 up
+156327 key 39 down 20
+156507 key 39 up
+156804 key 39 down 20
+156955 key 39 up
+157128 key 25 down 6B
+157273 key 25 up
+157353 key 25 down 6B
+157481 key 25 up
+157597 key 25 down 6B
+157743 key 25 up
+157864 key 24 down 6A
+158116 key 24 up
+158092 key 25 down 6B
+158401 key 25 up
+158461 key 25 down 6B
+158843 key 25 up
+158612 key 24 down 6A
+158680 key 24 up
+158764 key 24 down 6A
+159057 key 24 up
+158982 key 24 down 6A
+159223 key 24 up
+159102 key 39 down 20
+159271 key 39 up
+159263 key 24 down 6A
+159410 key 24 up
+159670 key 25 down 6B
+159819 key 25 up
+159808 key 39 down 20
+160120 key 39 up
+159999 key 24 down 6A
+160357 key 24 up
+160232 key 24 down 6A
+160336 key 24 up
+160658 key 25 down 6B
+161025 key 25 up
+160937 key 25 down 6B
+161006 key 25 up
+161225 key 39 down 20
+161347 key 39 up
+161347 key 25 down 6B
+161527 key 25 up
+161466 key 25 down 6B
+161849 key 25 up
+161670 key 24 down 6A
+161887 key 24 up
+161979 key 39 down 20
+162123 key 39 up
+162396 key 39 down 20
+162485 key 39 up
+162600 key 24 down 6A
+162903 key 24 up
+162980 key 24 down 6A
+163062 key 24 up
+163288 key 24 down 6A
+163540 key 24 up
+163727 key 25 down 6B
+163856 key 25 up
+164154 key 25 down 6B
+164250 key 25 up
+164588 key 25 down 6B
+164841 key 25 up
+165044 key 39 down 20
+165303 key 39 up
+165289 key 39 down 20
+165552 key 39 up
+165415 key 39 down 20
+165755 key 39 up
+165697 key 24 down 6A
+165960 key 24 up
+165806 key 39 down 20
+166185 key 39 up
+166006 key 24 down 6A
+166263 key 24 up
+166210 key 24 down 6A
+166482 key 24 up
+166390 key 24 down 6A
+166498 key 24 up
+166536 key 24 down 6A
+166881 key 24 up
+166822 key 24 down 6A
+166955 key 24 up
+166988 key 24 down 6A
+167064 key 24 up
+167370 key 25 down 6B
+167748 key 25 up
+167673 key 24 down 6A
+168016 key 24 up
+168091 key 39 down 20
+168399 key 39 up
+168278 key 25 down 6B
+168506 key 25 up
+168523 key 25 down 6B
+168839 key 25 up
+168710 key 24 down 6A
+168815 key 24 up
+169006 key 24 down 6A
+169157 key 24 up
+169260 key 25 down 6B
+169332 key 25 up
+169607 key 39 down 20
+169684 key 39 up
+170018 key 24 down 6A
+170112 key 24 up
+170482 key 25 down 6B
+170614 key 25 up
+170909 key 25 down 6B
+171276 key 25 up
+171216 key 25 down 6B
+171366 key 25 up
+171558 key 25 down 6B
+171897 key 25 up
+171769 key 24 down 6A
+172023 key 24 up
+172134 key 25 down 6B
+172380 key 25 up
+172417 key 24 down 6A
+172543 key 24 up
+172643 key 25 down 6B
+172714 key 25 up
+173030 key 24 down 6A
+173421 key 24 up
+173295 key 24 down 6A
+173544 key 24 up
+173701 key 24 down 6A
+174032 key 24 up
+174122 key 39 down 20
+174504 key 39 up
+174437 key 39 down 20
+174785 key 39 up
+174664 key 24 down 6A
+174913 key 24 up
+175101 key 39 down 20
+175379 key 39 up
+175458 key 24 down 6A
+175599 key 24 up
+175569 key 24 down 6A
+175935 key 24 up
+175919 key 24 down 6A
+176089 key 24 up
+176247 key 25 down 6B
+176531 key 25 up
+176438 key 24 down 6A
+176692 key 24 up
+176592 key 24 down 6A
+176707 key 24 up
+176875 key 24 down 6A
+177112 key 24 up
+177021 key 24 down 6A
+177329 key 24 up
+177382 key 24 down 6A
+177452 key 24 up
+177807 key 25 down 6B
+177899 key 25 up
+178282 key 39 down 20
+178593 key 39 up
+178422 key 24 down 6A
+178730 key 24 up
+178715 key 25 down 6B
+178778 key 25 up
+178848 key 25 down 6B
+178954 key 25 up
+179047 key 25 down 6B
+179348 key 25 up
+179294 key 25 down 6B
+179457 key 25 up
+179427 key 39 down 20
+179789 key 39 up
+179914 key 39 down 20
+180045 key 39 up
+180179 key 25 down 6B
+180369 key 25 up
+180512 key 25 down 6B
+180692 key 25 up
+180869 key 24 down 6A
+181025 key 24 up
+181272 key 39 down 20
+181637 key 39 up
+181631 key 25 down 6B
+181844 key 25 up
+181921 key 24 down 6A
+182072 key 24 up
+182114 key 24 down 6A
+182246 key 24 up
+182539 key 39 down 20
+182936 key 39 up
+182806 key 24 down 6A
+182942 key 24 up
+183041 key 24 down 6A
+183362 key 24 up
+183165 key 39 down 20
+183446 key 39 up
+183549 key 25 down 6B
+183895 key 25 up
+184001 key 24 down 6A
+184180 key 24 up
+184375 key 24 down 6A
+184615 key 24 up
+184610 key 24 down 6A
+184848 key 24 up
+185005 key 25 down 6B
+185239 key 25 up
+185274 key 24 down 6A
+185550 key 24 up
+185491 key 25 down 6B
+185856 key 25 up
+185971 key 24 down 6A
+186172 key 24 up
+186335 key 39 down 20
+186543 key 39 up
+186762 key 25 down 6B
+187151 key 25 up
+187022 key 24 down 6A
+187089 key 24 up
+187235 key 25 down 6B
+187433 key 25 up
+187650 key 24 down 6A
+187913 key 24 up
+188012 key 39 down 20
+188086 key 39 up
+188179 key 24 down 6A
+188345 key 24 up
+188592 key 24 down 6A
+188653 key 24 up
+188719 key 24 down 6A
+189059 key 24 up
+189000 key 39 down 20
+189104 key 39 up
+189367 key 39 down 20
+189690 key 39 up
+189581 key 24 down 6A
+189929 key 24 up
+189835 key 25 down 6B
+189953 key 25 up
+190039 key 39 down 20
+190408 key 39 up
+190382 key 25 down 6B
+190500 key 25 up
+190489 key 25 down 6B
+190615 key 25 up
+190819 key 24 down 6A
+190901 key 24 up
+191245 key 25 down 6B
+191635 key 25 up
+191745 key 39 down 20
+192000 key 39 up
+191980 key 24 down 6A
+192058 key 24 up
+192410 key 25 down 6B
+192639 key 25 up
+192814 key 25 down 6B
+193091 key 25 up
+193222 key 25 down 6B
+193524 key 25 up
+193449 key 25 down 6B
+193499 key 25 up
+193571 key 24 down 6A
+193893 key 24 up
+193683 key 24 down 6A
+193828 key 24 up
+193904 key 25 down 6B
+193983 key 25 up
+194402 key 24 down 6A
+194458 key 24 up
+194815 key 25 down 6B
+195201 key 25 up
+195015 key 25 down 6B
+195276 key 25 up
+195217 key 25 down 6B
+195578 key 25 up
+195646 key 25 down 6B
+196027 key 25 up
+196074 key 24 down 6A
+196437 key 24 up
+196263 key 25 down 6B
+196471 key 25 up
+196395 key 39 down 20
+196765 key 39 up
+196519 key 24 down 6A
+196844 key 24 up
+196622 key 24 down 6A
+196895 key 24 up
+197103 key 24 down 6A
+197194 key 24 up
+197582 key 24 down 6A
+197721 key 24 up
+197797 key 24 down 6A
+197980 key 24 up
+198015 key 24 down 6A
+198128 key 24 up
+198286 key 39 down 20
+198362 key 39 up
+198522 key 25 down 6B
+198919 key 25 up
+198845 key 25 down 6B
+199030 key 25 up
+199096 key 25 down 6B
+199189 key 25 up
+199455 key 24 down 6A
+199591 key 24 up
+199688 key 25 down 6B
+199841 key 25 up
+199869 key 39 down 20
+200017 key 39 up
+200168 key 39 down 20
+200525 key 39 up
+200390 key 24 down 6A
+200762 key 24 up
+200844 key 25 down 6B
+201134 key 25 up
+201185 key 25 down 6B
+201238 key 25 up
+201298 key 24 down 6A
+201467 key 24 up
+201690 key 39 down 20
+201848 key 39 up
+201990 key 25 down 6B
+202339 key 25 up
+202129 key 25 down 6B
+202266 key 25 up
+202303 key 24 down 6A
+202366 key 24 up
+202460 key 24 down 6A
+202828 key 24 up
+202642 key 39 down 20
+202764 key 39 up
+203100 key 24 down 6A
+203165 key 24 up
+203221 key 25 down 6B
+203600 key 25 up
+203645 key 24 down 6A
+203729 key 24 up
+204122 key 24 down 6A
+204205 key 24 up
+204524 key 39 down 20
+204676 key 39 up
+204897 key 24 down 6A
+205143 key 24 up
+205051 key 25 down 6B
+205206 key 25 up
+205255 key 24 down 6A
+205322 key 24 up
+205372 key 24 down 6A
+205745 key 24 up
+205795 key 39 down 20
+206089 key 39 up
+205946 key 25 down 6B
+206046 key 25 up
+206433 key 25 down 6B
+206633 key 25 up
+206696 key 39 down 20
+206962 key 39 up
+206929 key 24 down 6A
+207158 key 24 up
+207160 key 39 down 20
+207234 key 39 up
+207626 key 39 down 20
+207840 key 39 up
+208119 key 25 down 6B
+208426 key 25 up
+208462 key 39 down 20
+208828 key 39 up
+208943 key 24 down 6A
+209204 key 24 up
+209058 key 24 down 6A
+209373 key 24 up
+209553 key 24 down 6A
+209780 key 24 up
+209893 key 24 down 6A
+210218 key 24 up
+210282 key 25 down 6B
+210378 key 25 up
+210676 key 39 down 20
+210813 key 39 up
+210999 key 24 down 6A
+211317 key 24 up
+211202 key 39 down 20
+211279 key 39 up
+211304 key 39 down 20
+211605 key 39 up
+211452 key 24 down 6A
+211596 key 24 up
+211805 key 25 down 6B
+212032 key 25 up
+212168 key 39 down 20
+212513 key 39 up
+212349 key 39 down 20
+212508 key 39 up
+212807 key 25 down 6B
+213112 key 25 up
+212991 key 24 down 6A
+213366 key 24 up
+213483 key 24 down 6A
+213784 key 24 up
+213939 key 25 down 6B
+214042 key 25 up
+214360 key 39 down 20
+214592 key 39 up
+214508 key 24 down 6A
+214760 key 24 up
+214989 key 24 down 6A
+215255 key 24 up
+215419 key 24 down 6A
+215659 key 24 up
+215624 key 39 down 20
+215808 key 39 up
+215943 key 25 down 6B
+216249 key 25 up
+216130 key 24 down 6A
+216502 key 24 up
+216349 key 24 down 6A
+216463 key 24 up
+216721 key 25 down 6B
+217080 key 25 up
+217151 key 24 down 6A
+217379 key 24 up
+217548 key 39 down 20
+217865 key 39 up
+217727 key 24 down 6A
+218115 key 24 up
+218110 key 39 down 20
+218246 key 39 up
+218447 key 24 down 6A
+218628 key 24 up
+218843 key 25 down 6B
+218957 key 25 up
+219114 key 1E down 61
+219174 key 1E up
+220614 key 1C down 0D
+220674 key 1C up
+222114 key 1C down 0D
+222174 key 1C up
+223614 key 39 down 20
+223674 key 39 up
+225114 key 3B down 00
+225174 key 3B up
+228114 key 1C down 0D
+228174 key 1C up
+228614 key 1C down 0D
+228674 key 1C up
+230614 key 24 down 6A
+230993 key 24 up
+231070 key 25 down 6B
+231379 key 25 up
+231268 key 39 down 20
+231472 key 39 up
+231754 key 25 down 6B
+231883 key 25 up
+232224 key 25 down 6B
+232400 key 25 up
+232694 key 39 down 20
+233052 key 39 up
+233061 key 39 down 20
+233193 key 39 up
+233281 key 39 down 20
+233427 key 39 up
+233513 key 24 down 6A
+233647 key 24 up
+233949 key 24 down 6A
+234099 key 24 up
+234245 key 25 down 6B
+234370 key 25 up
+234499 key 39 down 20
+234771 key 39 up
+234739 key 25 down 6B
+234844 key 25 up
+235165 key 24 down 6A
+235358 key 24 up
+235370 key 24 down 6A
+235657 key 24 up
+235487 key 24 down 6A
+235741 key 24 up
+235810 key 25 down 6B
+236116 key 25 up
+236233 key 39 down 20
+236520 key 39 up
+236344 key 25 down 6B
+236525 key 25 up
+236753 key 24 down 6A
+236805 key 24 up
+237232 key 25 down 6B
+237502 key 25 up
+237690 key 25 down 6B
+238040 key 25 up
+238173 key 24 down 6A
+238340 key 24 up
+238614 key 25 down 6B
+238781 key 25 up
+239061 key 25 down 6B
+239439 key 25 up
+239224 key 24 down 6A
+239495 key 24 up
+239484 key 39 down 20
+239855 key 39 up
+239942 key 24 down 6A
+240206 key 24 up
+240166 key 24 down 6A
+240538 key 24 up
+240346 key 39 down 20
+240612 key 39 up
+240693 key 24 down 6A
+240753 key 24 up
+241111 key 24 down 6A
+241426 key 24 up
+241556 key 25 down 6B
+241941 key 25 up
+241823 key 24 down 6A
+242072 key 24 up
+242173 key 24 down 6A
+242242 key 24 up
+242401 key 25 down 6B
+242562 key 25 up
+242583 key 25 down 6B
+242898 key 25 up
+242861 key 24 down 6A
+243205 key 24 up
+243194 key 25 down 6B
+243348 key 25 up
+243661 key 24 down 6A
+243973 key 24 up
+243769 key 39 down 20
+244086 key 39 up
+244044 key 24 down 6A
+244327 key 24 up
+244251 key 25 down 6B
+244501 key 25 up
+244614 key 24 down 6A
+244978 key 24 up
+244896 key 24 down 6A
+245075 key 24 up
+245136 key 24 down 6A
+245390 key 24 up
+245267 key 24 down 6A
+245355 key 24 up
+245581 key 24 down 6A
+245952 key 24 up
+246038 key 39 down 20
+246385 key 39 up
+246273 key 24 down 6A
+246437 key 24 up
+246528 key 24 down 6A
+246847 key 24 up
+246740 key 24 down 6A
+247026 key 24 up
+246948 key 25 down 6B
+247064 key 25 up
+247445 key 24 down 6A
+247819 key 24 up
+247643 key 24 down 6A
+248021 key 24 up
+248030 key 25 down 6B
+248154 key 25 up
+248310 key 24 down 6A
+248599 key 24 up
+248560 key 25 down 6B
+248942 key 25 up
+248724 key 24 down 6A
+248955 key 24 up
+248941 key 39 down 20
+249183 key 39 up
+249392 key 39 down 20
+249660 key 39 up
+249839 key 25 down 6B
+250135 key 25 up
+249940 key 39 down 20
+250173 key 39 up
+250165 key 39 down 20
+250379 key 39 up
+250510 key 24 down 6A
+250779 key 24 up
+250929 key 24 down 6A
+251316 key 24 up
+251214 key 25 down 6B
+251419 key 25 up
+251511 key 24 down 6A
+251604 key 24 up
+251900 key 39 down 20
+252021 key 39 up
+252271 key 39 down 20
+252645 key 39 up
+252669 key 24 down 6A
+253055 key 24 up
+252774 key 25 down 6B
+252860 key 25 up
+253209 key 39 down 20
+253387 key 39 up
+253620 key 24 down 6A
+253966 key 24 up
+253793 key 25 down 6B
+253938 key 25 up
+254290 key 24 down 6A
+254517 key 24 up
+254468 key 25 down 6B
+254724 key 25 up
+254841 key 25 down 6B
+255203 key 25 up
+255293 key 25 down 6B
+255389 key 25 up
+255735 key 25 down 6B
+256110 key 25 up
+255987 key 25 down 6B
+256290 key 25 up
+256441 key 25 down 6B
+256762 key 25 up
+256581 key 24 down 6A
+256974 key 24 up
+256740 key 25 down 6B
+256850 key 25 up
+256975 key 24 down 6A
+257144 key 24 up
+257146 key 24 down 6A
+257448 key 24 up
+257531 key 24 down 6A
+257828 key 24 up
+257870 key 25 down 6B
+258171 key 25 up
+258096 key 24 down 6A
+258230 key 24 up
+258472 key 25 down 6B
+258525 key 25 up
+258654 key 39 down 20
+258943 key 39 up
+259110 key 25 down 6B
+259414 key 25 up
+259550 key 39 down 20
+259838 key 39 up
+259841 key 24 down 6A
+260105 key 24 up
+260287 key 24 down 6A
+260429 key 24 up
+260713 key 39 down 20
+261088 key 39 up
+261144 key 24 down 6A
+261204 key 24 up
+261556 key 24 down 6A
+261955 key 24 up
+262033 key 39 down 20
+262131 key 39 up
+262394 key 24 down 6A
+262692 key 24 up
+262881 key 25 down 6B
+262948 key 25 up
+263090 key 24 down 6A
+263460 key 24 up
+263254 key 39 down 20
+263352 key 39 up
+263691 key 39 down 20
+263915 key 39 up
+264033 key 25 down 6B
+264366 key 25 up
+264527 key 25 down 6B
+264722 key 25 up
+264849 key 39 down 20
+265115 key 39 up
+265077 key 25 down 6B
+265153 key 25 up
+265325 key 39 down 20
+265556 key 39 up
+265677 key 24 down 6A
+265897 key 24 up
+266034 key 39 down 20
+266343 key 39 up
+266310 key 25 down 6B
+266695 key 25 up
+266662 key 24 down 6A
+266881 key 24 up
+266860 key 39 down 20
+267063 key 39 up
+267025 key 25 down 6B
+267400 key 25 up
+267169 key 24 down 6A
+267423 key 24 up
+267639 key 25 down 6B
+267896 key 25 up
+268018 key 25 down 6B
+268093 key 25 up
+268322 key 39 down 20
+268427 key 39 up
+268425 key 24 down 6A
+268572 key 24 up
+268768 key 25 down 6B
+269154 key 25 up
+268898 key 25 down 6B
+269226 key 25 up
+269311 key 24 down 6A
+269676 key 24 up
+269486 key 25 down 6B
+269884 key 25 up
+269628 key 25 down 6B
+269698 key 25 up
+270069 key 24 down 6A
+270439 key 24 up
+270559 key 25 down 6B
+270660 key 25 up
+270998 key 25 down 6B
+271066 key 25 up
+271313 key 24 down 6A
+271698 key 24 up
+271419 key 39 down 20
+271540 key 39 up
+271677 key 25 down 6B
+271859 key 25 up
+271931 key 25 down 6B
+272196 key 25 up
+272048 key 39 down 20
+272108 key 39 up
+272368 key 25 down 6B
+272746 key 25 up
+272764 key 24 down 6A
+273068 key 24 up
+273154 key 25 down 6B
+273224 key 25 up
+273314 key 24 down 6A
+273658 key 24 up
+273770 key 24 down 6A
+274048 key 24 up
+273904 key 24 down 6A
+274302 key 24 up
+274202 key 25 down 6B
+274555 key 25 up
+274639 key 25 down 6B
+274932 key 25 up
+275133 key 24 down 6A
+275463 key 24 up
+275285 key 24 down 6A
+275664 key 24 up
+275626 key 25 down 6B
+275753 key 25 up
+276046 key 24 down 6A
+276314 key 24 up
+276148 key 24 down 6A
+276548 key 24 up
+276590 key 24 down 6A
+276685 key 24 up
+276801 key 24 down 6A
+276917 key 24 up
+277142 key 24 down 6A
+277333 key 24 up
+277610 key 25 down 6B
+277784 key 25 up
+277940 key 25 down 6B
+278015 key 25 up
+278227 key 25 down 6B
+278320 key 25 up
+278477 key 25 down 6B
+278782 key 25 up
+278812 key 39 down 20
+278888 key 39 up
+279279 key 24 down 6A
+279334 key 24 up
+279410 key 24 down 6A
+279793 key 24 up
+279861 key 25 down 6B
+279951 key 25 up
+280160 key 39 down 20
+280369 key 39 up
+280633 key 25 down 6B
+280767 key 25 up
+280982 key 25 down 6B
+281062 key 25 up
+281243 key 39 down 20
+281587 key 39 up
+281715 key 24 down 6A
+282005 key 24 up
+282161 key 25 down 6B
+282285 key 25 up
+282320 key 39 down 20
+282700 key 39 up
+282503 key 24 down 6A
+282797 key 24 up
+282800 key 24 down 6A
+282989 key 24 up
+283286 key 25 down 6B
+283506 key 25 up
+283535 key 39 down 20
+283616 key 39 up
+283953 key 25 down 6B
+284173 key 25 up
+284363 key 24 down 6A
+284490 key 24 up
+284770 key 39 down 20
+285119 key 39 up
+285089 key 25 down 6B
+285331 key 25 up
+285387 key 24 down 6A
+285745 key 24 up
+285881 key 25 down 6B
+286162 key 25 up
+286126 key 24 down 6A
+286340 key 24 up
+286360 key 39 down 20
+286626 key 39 up
+286540 key 25 down 6B
+286611 key 25 up
+286787 key 25 down 6B
+287129 key 25 up
+286962 key 39 down 20
+287292 key 39 up
+287412 key 24 down 6A
+287639 key 24 up
+287785 key 24 down 6A
+288111 key 24 up
+288168 key 24 down 6A
+288413 key 24 up
+288370 key 25 down 6B
+288578 key 25 up
+288780 key 24 down 6A
+289176 key 24 up
+289082 key 24 down 6A
+289237 key 24 up
+289312 key 25 down 6B
+289366 key 25 up
+289609 key 24 down 6A
+289935 key 24 up
+289753 key 25 down 6B
+289984 key 25 up
+290248 key 24 down 6A
+290417 key 24 up
+290551 key 25 down 6B
+290867 key 25 up
+290783 key 25 down 6B
+290997 key 25 up
+291127 key 25 down 6B
+291478 key 25 up
+291330 key 25 down 6B
+291488 key 25 up
+291528 key 24 down 6A
+291670 key 24 up
+291986 key 39 down 20
+292221 key 39 up
+292381 key 25 down 6B
+292614 key 25 up
+292687 key 25 down 6B
+292813 key 25 up
+292913 key 24 down 6A
+293215 key 24 up
+293204 key 24 down 6A
+293444 key 24 up
+293627 key 24 down 6A
+293718 key 24 up
+293806 key 39 down 20
+294161 key 39 up
+293921 key 39 down 20
+294114 key 39 up
+294286 key 25 down 6B
+294346 key 25 up
+294434 key 24 down 6A
+294588 key 24 up
+294823 key 24 down 6A
+295173 key 24 up
+295213 key 25 down 6B
+295396 key 25 up
+295711 key 39 down 20
+295979 key 39 up
+295860 key 24 down 6A
+296213 key 24 up
+296271 key 25 down 6B
+296451 key 25 up
+296390 key 39 down 20
+296542 key 39 up
+296582 key 24 down 6A
+296674 key 24 up
+296696 key 24 down 6A
+296763 key 24 up
+297081 key 39 down 20
+297365 key 39 up
+297430 key 24 down 6A
+297786 key 24 up
+297857 key 24 down 6A
+297968 key 24 up
+298318 key 24 down 6A
+298499 key 24 up
+298581 key 25 down 6B
+298750 key 25 up
+299009 key 24 down 6A
+299401 key 24 up
+299368 key 24 down 6A
+299511 key 24 up
+299697 key 25 down 6B
+299936 key 25 up
+299917 key 25 down 6B
+300055 key 25 up
+300036 key 39 down 20
+300266 key 39 up
+300166 key 25 down 6B
+300230 key 25 up
+300290 key 39 down 20
+300602 key 39 up
+300753 key 24 down 6A
+300831 key 24 up
+300904 key 25 down 6B
+301116 key 25 up
+301390 key 24 down 6A
+301541 key 24 up
+301836 key 39 down 20
+302187 key 39 up
+302238 key 24 down 6A
+302622 key 24 up
+302391 key 24 down 6A
+302606 key 24 up
+302681 key 39 down 20
+302930 key 39 up
+302844 key 39 down 20
+303140 key 39 up
+303138 key 25 down 6B
+303413 key 25 up
+303360 key 25 down 6B
+303756 key 25 up
+303466 key 24 down 6A
+303615 key 24 up
+303584 key 25 down 6B
+303746 key 25 up
+303723 key 25 down 6B
+303964 key 25 up
+304206 key 25 down 6B
+304484 key 25 up
+304355 key 24 down 6A
+304416 key 24 up
+304776 key 24 down 6A
+305057 key 24 up
+305049 key 39 down 20
+305218 key 39 up
+305393 key 24 down 6A
+305764 key 24 up
+305680 key 25 down 6B
+305899 key 25 up
+305893 key 24 down 6A
+306035 key 24 up
+306358 key 24 down 6A
+306691 key 24 up
+306532 key 24 down 6A
+306658 key 24 up
+306768 key 24 down 6A
+307028 key 24 up
+306994 key 25 down 6B
+307057 key 25 up
+307232 key 25 down 6B
+307433 key 25 up
+307503 key 25 down 6B
+307686 key 25 up
+307854 key 24 down 6A
+308066 key 24 up
+308187 key 24 down 6A
+308295 key 24 up
+308365 key 25 down 6B
+308444 key 25 up
+308788 key 25 down 6B
+309124 key 25 up
+309132 key 39 down 20
+309243 key 39 up
+309363 key 25 down 6B
+309599 key 25 up
+309684 key 39 down 20
+309856 key 39 up
+309905 key 24 down 6A
+310154 key 24 up
+310153 key 24 down 6A
+310286 key 24 up
+310282 key 39 down 20
+310405 key 39 up
+310709 key 24 down 6A
+310985 key 24 up
+311068 key 39 down 20
+311379 key 39 up
+311239 key 24 down 6A
+311289 key 24 up
+311608 key 39 down 20
+311753 key 39 up
+311892 key 24 down 6A
+311962 key 24 up
+312201 key 25 down 6B
+312392 key 25 up
+312593 key 25 down 6B
+312713 key 25 up
+312785 key 25 down 6B
+312952 key 25 up
+313249 key 25 down 6B
+313399 key 25 up
+313656 key 24 down 6A
+313750 key 24 up
+314067 key 24 down 6A
+314257 key 24 up
+314256 key 25 down 6B
+314376 key 25 up
+314669 key 25 down 6B
+315017 key 25 up
+314926 key 25 down 6B
+314981 key 25 up
+315059 key 25 down 6B
+315317 key 25 up
+315528 key 24 down 6A
+315843 key 24 up
+315805 key 39 down 20
+315999 key 39 up
+316232 key 24 down 6A
+316328 key 24 up
+316339 key 24 down 6A
+316633 key 24 up
+316507 key 39 down 20
+316684 key 39 up
+316702 key 25 down 6B
+316939 key 25 up
+316820 key 25 down 6B
+317060 key 25 up
+317214 key 25 down 6B
+317266 key 25 up
+317496 key 25 down 6B
+317774 key 25 up
+317860 key 24 down 6A
+317971 key 24 up
+318142 key 25 down 6B
+318356 key 25 up
+318640 key 24 down 6A
+318985 key 24 up
+319124 key 24 down 6A
+319323 key 24 up
+319279 key 24 down 6A
+319557 key 24 up
+319641 key 24 down 6A
+319962 key 24 up
+320016 key 25 down 6B
+320076 key 25 up
+320240 key 24 down 6A
+320404 key 24 up
+320656 key 1E down 61
+320716 key 1E up
+322156 key 1C down 0D
+322216 key 1C up
+323656 key 1C down 0D
+323716 key 1C up
+325156 key 39 down 20
+325216 key 39 up
+326656 key 3B down 00
+326716 key 3B up
+329656 key 1C down 0D
+329716 key 1C up
+330156 key 1C down 0D
+330216 key 1C up
+332156 key 25 down 6B
+332291 key 25 up
+332308 key 39 down 20
+332486 key 39 up
+332692 key 24 down 6A
+332751 key 24 up
+332841 key 25 down 6B
+333024 key 25 up
+332950 key 25 down 6B
+333326 key 25 up
+333345 key 24 down 6A
+333662 key 24 up
+333567 key 24 down 6A
+333669 key 24 up
+333846 key 24 down 6A
+333987 key 24 up
+333969 key 39 down 20
+334082 key 39 up
+334307 key 24 down 6A
+334656 key 24 up
+334663 key 39 down 20
+334769 key 39 up
+334825 key 24 down 6A
+335082 key 24 up
+334995 key 25 down 6B
+335348 key 25 up
+335211 key 25 down 6B
+335336 key 25 up
+335653 key 25 down 6B
+335939 key 25 up
+336135 key 24 down 6A
+336269 key 24 up
+336244 key 24 down 6A
+336509 key 24 up
+336649 key 25 down 6B
+336968 key 25 up
+336767 key 24 down 6A
+336843 key 24 up
+337264 key 39 down 20
+337487 key 39 up
+337569 key 25 down 6B
+337790 key 25 up
+338035 key 24 down 6A
+338373 key 24 up
+338299 key 24 down 6A
+338636 key 24 up
+338426 key 39 down 20
+338740 key 39 up
+338601 key 39 down 20
+338778 key 39 up
+338917 key 24 down 6A
+339153 key 24 up
+339072 key 25 down 6B
+339217 key 25 up
+339207 key 39 down 20
+339478 key 39 up
+339409 key 25 down 6B
+339801 key 25 up
+339519 key 25 down 6B
+339640 key 25 up
+339834 key 24 down 6A
+340116 key 24 up
+340258 key 24 down 6A
+340328 key 24 up
+340375 key 25 down 6B
+340561 key 25 up
+340822 key 25 down 6B
+341011 key 25 up
+341243 key 25 down 6B
+341311 key 25 up
+341661 key 24 down 6A
+341839 key 24 up
+341823 key 25 down 6B
+341879 key 25 up
+342145 key 25 down 6B
+342215 key 25 up
+342392 key 24 down 6A
+342598 key 24 up
+342669 key 25 down 6B
+342780 key 25 up
+342799 key 25 down 6B
+343112 key 25 up
+343036 key 24 down 6A
+343324 key 24 up
+343438 key 25 down 6B
+343563 key 25 up
+343763 key 24 down 6A
+344074 key 24 up
+343930 key 39 down 20
+344188 key 39 up
+344325 key 39 down 20
+344515 key 39 up
+344549 key 24 down 6A
+344878 key 24 up
+344796 key 24 down 6A
+345158 key 24 up
+345251 key 25 down 6B
+345414 key 25 up
+345683 key 24 down 6A
+345836 key 24 up
+346063 key 39 down 20
+346348 key 39 up
+346443 key 39 down 20
+346806 key 39 up
+346787 key 24 down 6A
+346995 key 24 up
+346902 key 25 down 6B
+347122 key 25 up
+347115 key 25 down 6B
+347427 key 25 up
+347494 key 24 down 6A
+347843 key 24 up
+347796 key 24 down 6A
+348026 key 24 up
+347979 key 25 down 6B
+348194 key 25 up
+348364 key 39 down 20
+348665 key 39 up
+348602 key 39 down 20
+348762 key 39 up
+348853 key 24 down 6A
+348914 key 24 up
+349034 key 25 down 6B
+349118 key 25 up
+349444 key 39 down 20
+349719 key 39 up
+349880 key 24 down 6A
+350194 key 24 up
+350178 key 24 down 6A
+350409 key 24 up
+350654 key 24 down 6A
+350970 key 24 up
+350869 key 25 down 6B
+351132 key 25 up
+351141 key 39 down 20
+351262 key 39 up
+351586 key 25 down 6B
+351951 key 25 up
+351998 key 39 down 20
+352313 key 39 up
+352146 key 24 down 6A
+352333 key 24 up
+352568 key 25 down 6B
+352829 key 25 up
+352720 key 24 down 6A
+352980 key 24 up
+353212 key 25 down 6B
+353561 key 25 up
+353372 key 24 down 6A
+353625 key 24 up
+353764 key 25 down 6B
+354027 key 25 up
+354007 key 25 down 6B
+354367 key 25 up
+354163 key 24 down 6A
+354444 key 24 up
+354617 key 24 down 6A
+354814 key 24 up
+355087 key 39 down 20
+355286 key 39 up
+355367 key 24 down 6A
+355686 key 24 up
+355751 key 25 down 6B
+355997 key 25 up
+356182 key 39 down 20
+356235 key 39 up
+356663 key 24 down 6A
+356907 key 24 up
+356990 key 39 down 20
+357134 key 39 up
+357364 key 39 down 20
+357488 key 39 up
+357687 key 25 down 6B
+357930 key 25 up
+358084 key 25 down 6B
+358179 key 25 up
+358353 key 39 down 20
+358714 key 39 up
+358577 key 39 down 20
+358731 key 39 up
+358895 key 24 down 6A
+358958 key 24 up
+359019 key 39 down 20
+359358 key 39 up
+359373 key 39 down 20
+359697 key 39 up
+359869 key 39 down 20
+360194 key 39 up
+360286 key 24 down 6A
+360600 key 24 up
+360650 key 24 down 6A
+360899 key 24 up
+360987 key 39 down 20
+361057 key 39 up
+361391 key 39 down 20
+361672 key 39 up
+361496 key 24 down 6A
+361814 key 24 up
+361713 key 24 down 6A
+361972 key 24 up
+362004 key 25 down 6B
+362259 key 25 up
+362436 key 25 down 6B
+362779 key 25 up
+362614 key 25 down 6B
+362879 key 25 up
+362963 key 24 down 6A
+363238 key 24 up
+363455 key 25 down 6B
+363805 key 25 up
+363730 key 25 down 6B
+363827 key 25 up
+363917 key 39 down 20
+364129 key 39 up
+364204 key 24 down 6A
+364413 key 24 up
+364566 key 25 down 6B
+364672 key 25 up
+365001 key 39 down 20
+365226 key 39 up
+365361 key 24 down 6A
+365734 key 24 up
+365541 key 25 down 6B
+365739 key 25 up
+365902 key 25 down 6B
+366210 key 25 up
+366098 key 24 down 6A
+366241 key 24 up
+366228 key 25 down 6B
+366586 key 25 up
+366382 key 39 down 20
+366723 key 39 up
+366805 key 24 down 6A
+367065 key 24 up
+366910 key 24 down 6A
+367117 key 24 up
+367373 key 25 down 6B
+367425 key 25 up
+367628 key 24 down 6A
+367728 key 24 up
+368028 key 24 down 6A
+368420 key 24 up
+368143 key 25 down 6B
+368282 key 25 up
+368497 key 25 down 6B
+368837 key 25 up
+368733 key 25 down 6B
+369046 key 25 up
+368906 key 25 down 6B
+369057 key 25 up
+369216 key 25 down 6B
+369328 key 25 up
+369390 key 25 down 6B
+369705 key 25 up
+369878 key 25 down 6B
+369982 key 25 up
+369992 key 24 down 6A
+370080 key 24 up
+370179 key 25 down 6B
+370480 key 25 up
+370518 key 25 down 6B
+370788 key 25 up
+370649 key 24 down 6A
+371049 key 24 up
+371143 key 25 down 6B
+371358 key 25 up
+371316 key 25 down 6B
+371547 key 25 up
+371557 key 25 down 6B
+371623 key 25 up
+371793 key 24 down 6A
+372141 key 24 up
+371925 key 39 down 20
+372073 key 39 up
+372255 key 25 down 6B
+372502 key 25 up
+372365 key 24 down 6A
+372527 key 24 up
+372667 key 25 down 6B
+372739 key 25 up
+372992 key 24 down 6A
+373359 key 24 up
+373214 key 25 down 6B
+373378 key 25 up
+373336 key 25 down 6B
+373686 key 25 up
+373524 key 39 down 20
+373577 key 39 up
+373857 key 39 down 20
+374121 key 39 up
+374265 key 39 down 20
+374568 key 39 up
+374399 key 25 down 6B
+374795 key 25 up
+374698 key 25 down 6B
+374861 key 25 up
+375009 key 39 down 20
+375263 key 39 up
+375473 key 24 down 6A
+375534 key 24 up
+375697 key 24 down 6A
+375835 key 24 up
+375884 key 39 down 20
+376128 key 39 up
+376079 key 24 down 6A
+376277 key 24 up
+376381 key 25 down 6B
+376616 key 25 up
+376539 key 39 down 20
+376862 key 39 up
+376836 key 39 down 20
+377092 key 39 up
+377269 key 24 down 6A
+377382 key 24 up
+377585 key 39 down 20
+377918 key 39 up
+377810 key 24 down 6A
+377957 key 24 up
+378149 key 39 down 20
+378375 key 39 up
+378370 key 24 down 6A
+378437 key 24 up
+378612 key 24 down 6A
+378836 key 24 up
+378791 key 25 down 6B
+378907 key 25 up
+378938 key 25 down 6B
+379126 key 25 up
+379316 key 25 down 6B
+379650 key 25 up
+379642 key 24 down 6A
+379814 key 24 up
+379823 key 39 down 20
+380053 key 39 up
+380033 key 24 down 6A
+380275 key 24 up
+380455 key 25 down 6B
+380611 key 25 up
+380707 key 24 down 6A
+381015 key 24 up
+380911 key 25 down 6B
+381192 key 25 up
+381356 key 25 down 6B
+381539 key 25 up
+381761 key 24 down 6A
+382111 key 24 up
+382049 key 25 down 6B
+382225 key 25 up
+382355 key 25 down 6B
+382666 key 25 up
+382563 key 25 down 6B
+382675 key 25 up
+383010 key 25 down 6B
+383106 key 25 up
+383387 key 39 down 20
+383634 key 39 up
+383501 key 25 down 6B
+383625 key 25 up
+383760 key 24 down 6A
+384009 key 24 up
+384223 key 24 down 6A
+384363 key 24 up
+384720 key 25 down 6B
+384934 key 25 up
+384916 key 24 down 6A
+385000 key 24 up
+385303 key 39 down 20
+385609 key 39 up
+385791 key 39 down 20
+385939 key 39 up
+385924 key 39 down 20
+386019 key 39 up
+386139 key 39 down 20
+386253 key 39 up
+386605 key 24 down 6A
+386799 key 24 up
+386887 key 24 down 6A
+387174 key 24 up
+387383 key 25 down 6B
+387574 key 25 up
+387573 key 24 down 6A
+387810 key 24 up
+388020 key 39 down 20
+388281 key 39 up
+388132 key 24 down 6A
+388309 key 24 up
+388437 key 39 down 20
+388808 key 39 up
+388587 key 25 down 6B
+388786 key 25 up
+388745 key 39 down 20
+389106 key 39 up
+389220 key 25 down 6B
+389616 key 25 up
+389340 key 24 down 6A
+389410 key 24 up
+389751 key 25 down 6B
+390021 key 25 up
+389952 key 39 down 20
+390081 key 39 up
+390246 key 24 down 6A
+390578 key 24 up
+390505 key 25 down 6B
+390844 key 25 up
+390721 key 25 down 6B
+391025 key 25 up
+391187 key 25 down 6B
+391367 key 25 up
+391509 key 25 down 6B
+391737 key 25 up
+391609 key 24 down 6A
+391994 key 24 up
+391855 key 24 down 6A
+392204 key 24 up
+392265 key 24 down 6A
+392440 key 24 up
+392713 key 24 down 6A
+392782 key 24 up
+392976 key 25 down 6B
+393202 key 25 up
+393459 key 24 down 6A
+393722 key 24 up
+393914 key 24 down 6A
+394279 key 24 up
+394127 key 39 down 20
+394446 key 39 up
+394273 key 39 down 20
+394540 key 39 up
+394599 key 39 down 20
+394906 key 39 up
+395077 key 24 down 6A
+395387 key 24 up
+395204 key 25 down 6B
+395473 key 25 up
+395648 key 25 down 6B
+395763 key 25 up
+395998 key 25 down 6B
+396070 key 25 up
+396457 key 25 down 6B
+396640 key 25 up
+396646 key 25 down 6B
+396779 key 25 up
+397145 key 25 down 6B
+397473 key 25 up
+397378 key 25 down 6B
+397458 key 25 up
+397564 key 39 down 20
+397791 key 39 up
+397874 key 24 down 6A
+398027 key 24 up
+398299 key 39 down 20
+398419 key 39 up
+398468 key 24 down 6A
+398861 key 24 up
+398815 key 25 down 6B
+398988 key 25 up
+398918 key 25 down 6B
+399195 key 25 up
+399086 key 39 down 20
+399289 key 39 up
+399254 key 25 down 6B
+399604 key 25 up
+399642 key 25 down 6B
+399862 key 25 up
+400064 key 24 down 6A
+400394 key 24 up
+400381 key 25 down 6B
+400777 key 25 up
+400822 key 25 down 6B
+401178 key 25 up
+401158 key 24 down 6A
+401313 key 24 up
+401316 key 39 down 20
+401372 key 39 up
+401600 key 24 down 6A
+401755 key 24 up
+401722 key 24 down 6A
+401915 key 24 up
+401977 key 25 down 6B
+402083 key 25 up
+402436 key 39 down 20
+402715 key 39 up
+402593 key 25 down 6B
+402809 key 25 up
+402920 key 24 down 6A
+403261 key 24 up
+403205 key 39 down 20
+403341 key 39 up
+403590 key 24 down 6A
+403663 key 24 up
+403695 key 24 down 6A
+403993 key 24 up
+403837 key 39 down 20
+404175 key 39 up
+404072 key 24 down 6A
+404452 key 24 up
+404422 key 24 down 6A
+404722 key 24 up
+404619 key 25 down 6B
+404833 key 25 up
+404723 key 39 down 20
+404819 key 39 up
+405152 key 39 down 20
+405523 key 39 up
+405566 key 39 down 20
+405950 key 39 up
+405791 key 24 down 6A
+405911 key 24 up
+406273 key 24 down 6A
+406335 key 24 up
+406769 key 24 down 6A
+406893 key 24 up
+407020 key 39 down 20
+407165 key 39 up
+407446 key 25 down 6B
+407845 key 25 up
+407632 key 24 down 6A
+407840 key 24 up
+408112 key 25 down 6B
+408329 key 25 up
+408406 key 25 down 6B
+408787 key 25 up
+408688 key 39 down 20
+408855 key 39 up
+408976 key 25 down 6B
+409308 key 25 up
+409265 key 39 down 20
+409437 key 39 up
+409394 key 24 down 6A
+409498 key 24 up
+409784 key 24 down 6A
+409859 key 24 up
+409994 key 24 down 6A
+410260 key 24 up
+410349 key 25 down 6B
+410552 key 25 up
+410757 key 25 down 6B
+411127 key 25 up
+410898 key 25 down 6B
+411064 key 25 up
+411081 key 25 down 6B
+411357 key 25 up
+411507 key 24 down 6A
+411602 key 24 up
+411627 key 24 down 6A
+411922 key 24 up
+411824 key 25 down 6B
+412064 key 25 up
+411925 key 24 down 6A
+412287 key 24 up
+412286 key 24 down 6A
+412409 key 24 up
+412531 key 24 down 6A
+412919 key 24 up
+412659 key 25 down 6B
+412924 key 25 up
+412932 key 24 down 6A
+413206 key 24 up
+413036 key 25 down 6B
+413170 key 25 up
+413329 key 39 down 20
+413381 key 39 up
+413655 key 25 down 6B
+414050 key 25 up
+413933 key 25 down 6B
+414083 key 25 up
+414273 key 24 down 6A
+414600 key 24 up
+414538 key 25 down 6B
+414823 key 25 up
+414857 key 25 down 6B
+415227 key 25 up
+415036 key 24 down 6A
+415397 key 24 up
+415453 key 24 down 6A
+415533 key 24 up
+415923 key 39 down 20
+416284 key 39 up
+416360 key 39 down 20
+416699 key 39 up
+416752 key 24 down 6A
+416990 key 24 up
+417098 key 25 down 6B
+417301 key 25 up
+417373 key 25 down 6B
+417747 key 25 up
+417487 key 25 down 6B
+417650 key 25 up
+417934 key 24 down 6A
+418027 key 24 up
+418109 key 25 down 6B
+418349 key 25 up
+418493 key 25 down 6B
+418756 key 25 up
+418777 key 25 down 6B
+418950 key 25 up
+419166 key 24 down 6A
+419418 key 24 up
+419399 key 24 down 6A
+419565 key 24 up
+419591 key 25 down 6B
+419921 key 25 up
+420074 key 24 down 6A
+420237 key 24 up
+420303 key 24 down 6A
+420449 key 24 up
+420674 key 39 down 20
+420974 key 39 up
+420890 key 25 down 6B
+421174 key 25 up
+421105 key 25 down 6B
+421448 key 25 up
+421561 key 24 down 6A
+421873 key 24 up
+421962 key 25 down 6B
+422053 key 25 up
+422270 key 1E down 61
+422330 key 1E up
+423770 key 1C down 0D
+423830 key 1C up
+425270 key 1C down 0D
+425330 key 1C up
+426770 key 39 down 20
+426830 key 39 up
+428270 key 3B down 00
+428330 key 3B up
+431270 key 1C down 0D
+431330 key 1C up
+431770 key 1C down 0D
+431830 key 1C up
+433770 key 24 down 6A
+434045 key 24 up
+433938 key 25 down 6B
+434269 key 25 up
+434297 key 24 down 6A
+434667 key 24 up
+434766 key 25 down 6B
+434868 key 25 up
+435101 key 24 down 6A
+435429 key 24 up
+435288 key 25 down 6B
+435626 key 25 up
+435631 key 24 down 6A
+435751 key 24 up
+435922 key 25 down 6B
+436001 key 25 up
+436229 key 25 down 6B
+436303 key 25 up
+436519 key 24 down 6A
+436576 key 24 up
+436978 key 25 down 6B
+437137 key 25 up
+437313 key 39 down 20
+437424 key 39 up
+437775 key 25 down 6B
+438043 key 25 up
+437919 key 25 down 6B
+438072 key 25 up
+438307 key 24 down 6A
+438538 key 24 up
+438493 key 39 down 20
+438717 key 39 up
+438983 key 24 down 6A
+439163 key 24 up
+439145 key 25 down 6B
+439385 key 25 up
+439507 key 25 down 6B
+439739 key 25 up
+439976 key 24 down 6A
+440048 key 24 up
+440385 key 39 down 20
+440486 key 39 up
+440667 key 25 down 6B
+440884 key 25 up
+441075 key 24 down 6A
+441142 key 24 up
+441520 key 25 down 6B
+441700 key 25 up
+441801 key 25 down 6B
+442079 key 25 up
+441911 key 25 down 6B
+442186 key 25 up
+442069 key 24 down 6A
+442368 key 24 up
+442225 key 24 down 6A
+442407 key 24 up
+442419 key 25 down 6B
+442752 key 25 up
+442667 key 24 down 6A
+442790 key 24 up
+443068 key 39 down 20
+443393 key 39 up
+443521 key 39 down 20
+443798 key 39 up
+443628 key 24 down 6A
+443853 key 24 up
+443805 key 24 down 6A
+444111 key 24 up
+444152 key 24 down 6A
+444220 key 24 up
+444290 key 25 down 6B
+444657 key 25 up
+444720 key 25 down 6B
+444970 key 25 up
+445063 key 25 down 6B
+445342 key 25 up
+445364 key 25 down 6B
+445726 key 25 up
+445728 key 24 down 6A
+445962 key 24 up
+445996 key 25 down 6B
+446156 key 25 up
+446255 key 25 down 6B
+446606 key 25 up
+446674 key 24 down 6A
+446832 key 24 up
+446860 key 39 down 20
+447149 key 39 up
+447129 key 25 down 6B
+447418 key 25 up
+447427 key 39 down 20
+447637 key 39 up
+447530 key 39 down 20
+447876 key 39 up
+447877 key 39 down 20
+448043 key 39 up
+447987 key 25 down 6B
+448272 key 25 up
+448398 key 24 down 6A
+448771 key 24 up
+448572 key 25 down 6B
+448761 key 25 up
+448868 key 39 down 20
+448950 key 39 up
+449224 key 39 down 20
+449456 key 39 up
+449615 key 25 down 6B
+449935 key 25 up
+450014 key 25 down 6B
+450081 key 25 up
+450401 key 24 down 6A
+450553 key 24 up
+450897 key 24 down 6A
+451271 key 24 up
+451289 key 24 down 6A
+451524 key 24 up
+451533 key 25 down 6B
+451655 key 25 up
+451981 key 24 down 6A
+452186 key 24 up
+452471 key 39 down 20
+452706 key 39 up
+452831 key 25 down 6B
+453060 key 25 up
+453212 key 24 down 6A
+453433 key 24 up
+453342 key 39 down 20
+453735 key 39 up
+453607 key 24 down 6A
+453914 key 24 up
+453895 key 25 down 6B
+454065 key 25 up
+454173 key 25 down 6B
+454292 key 25 up
+454378 key 24 down 6A
+454771 key 24 up
+454710 key 24 down 6A
+454988 key 24 up
+455012 key 25 down 6B
+455216 key 25 up
+455198 key 25 down 6B
+455281 key 25 up
+455371 key 39 down 20
+455578 key 39 up
+455600 key 25 down 6B
+455932 key 25 up
+456037 key 39 down 20
+456124 key 39 up
+456234 key 25 down 6B
+456324 key 25 up
+456633 key 25 down 6B
+456838 key 25 up
+457030 key 39 down 20
+457319 key 39 up
+457312 key 24 down 6A
+457396 key 24 up
+457660 key 39 down 20
+457799 key 39 up
+457901 key 39 down 20
+458230 key 39 up
+458012 key 25 down 6B
+458382 key 25 up
+458249 key 25 down 6B
+458309 key 25 up
+458460 key 24 down 6A
+458714 key 24 up
+458789 key 25 down 6B
+459147 key 25 up
+459033 key 25 down 6B
+459414 key 25 up
+459183 key 25 down 6B
+459356 key 25 up
+459658 key 24 down 6A
+459774 key 24 up
+460065 key 24 down 6A
+460155 key 24 up
+460202 key 25 down 6B
+460426 key 25 up
+460670 key 25 down 6B
+460722 key 25 up
+460866 key 39 down 20
+461190 key 39 up
+461294 key 24 down 6A
+461671 key 24 up
+461559 key 24 down 6A
+461717 key 24 up
+461823 key 39 down 20
+461886 key 39 up
+462255 key 24 down 6A
+462512 key 24 up
+462667 key 39 down 20
+462806 key 39 up
+462796 key 24 down 6A
+462869 key 24 up
+462940 key 25 down 6B
+463161 key 25 up
+463437 key 24 down 6A
+463793 key 24 up
+463741 key 39 down 20
+464028 key 39 up
+463847 key 24 down 6A
+464059 key 24 up
+464235 key 39 down 20
+464313 key 39 up
+464547 key 25 down 6B
+464765 key 25 up
+464727 key 24 down 6A
+464786 key 24 up
+464906 key 25 down 6B
+465029 key 25 up
+465277 key 24 down 6A
+465510 key 24 up
+465562 key 24 down 6A
+465788 key 24 up
+465937 key 25 down 6B
+466271 key 25 up
+466115 key 25 down 6B
+466459 key 25 up
+466384 key 25 down 6B
+466750 key 25 up
+466616 key 24 down 6A
+466682 key 24 up
+467113 key 39 down 20
+467496 key 39 up
+467608 key 25 down 6B
+467890 key 25 up
+467994 key 39 down 20
+468229 key 39 up
+468361 key 25 down 6B
+468551 key 25 up
+468528 key 39 down 20
+468582 key 39 up
+468913 key 24 down 6A
+469014 key 24 up
+469348 key 39 down 20
+469475 key 39 up
+469769 key 25 down 6B
+470024 key 25 up
+470256 key 24 down 6A
+470320 key 24 up
+470675 key 25 down 6B
+470787 key 25 up
+470805 key 25 down 6B
+471111 key 25 up
+471009 key 25 down 6B
+471152 key 25 up
+471241 key 25 down 6B
+471478 key 25 up
+471718 key 25 down 6B
+471858 key 25 up
+472195 key 25 down 6B
+472515 key 25 up
+472309 key 39 down 20
+472483 key 39 up
+472635 key 24 down 6A
+472794 key 24 up
+473060 key 39 down 20
+473309 key 39 up
+473395 key 25 down 6B
+473610 key 25 up
+473508 key 24 down 6A
+473895 key 24 up
+473983 key 24 down 6A
+474066 key 24 up
+474413 key 24 down 6A
+474808 key 24 up
+474692 key 24 down 6A
+474858 key 24 up
+475080 key 24 down 6A
+475339 key 24 up
+475372 key 25 down 6B
+475437 key 25 up
+475600 key 24 down 6A
+475784 key 24 up
+476063 key 24 down 6A
+476236 key 24 up
+476281 key 39 down 20
+476435 key 39 up
+476547 key 24 down 6A
+476926 key 24 up
+476789 key 39 down 20
+477094 key 39 up
+476999 key 25 down 6B
+477129 key 25 up
+477343 key 39 down 20
+477462 key 39 up
+477596 key 39 down 20
+477691 key 39 up
+477865 key 24 down 6A
+478163 key 24 up
+478092 key 25 down 6B
+478305 key 25 up
+478541 key 25 down 6B
+478896 key 25 up
+478872 key 25 down 6B
+479218 key 25 up
+478998 key 25 down 6B
+479232 key 25 up
+479121 key 24 down 6A
+479264 key 24 up
+479443 key 25 down 6B
+479645 key 25 up
+479893 key 24 down 6A
+480000 key 24 up
+480070 key 24 down 6A
+480188 key 24 up
+480324 key 25 down 6B
+480631 key 25 up
+480800 key 39 down 20
+480899 key 39 up
+481284 key 25 down 6B
+481571 key 25 up
+481733 key 24 down 6A
+481829 key 24 up
+482045 key 39 down 20
+482423 key 39 up
+482485 key 24 down 6A
+482706 key 24 up
+482601 key 25 down 6B
+482771 key 25 up
+482804 key 24 down 6A
+482873 key 24 up
+482973 key 25 down 6B
+483327 key 25 up
+483191 key 25 down 6B
+483461 key 25 up
+483648 key 24 down 6A
+483708 key 24 up
+483772 key 39 down 20
+483855 key 39 up
+483928 key 24 down 6A
+484227 key 24 up
+484097 key 25 down 6B
+484366 key 25 up
+484198 key 25 down 6B
+484362 key 25 up
+484648 key 25 down 6B
+484773 key 25 up
+485072 key 25 down 6B
+485378 key 25 up
+485229 key 25 down 6B
+485460 key 25 up
+485583 key 24 down 6A
+485811 key 24 up
+485793 key 25 down 6B
+485880 key 25 up
+486032 key 25 down 6B
+486089 key 25 up
+486267 key 39 down 20
+486352 key 39 up
+486389 key 25 down 6B
+486699 key 25 up
+486513 key 24 down 6A
+486847 key 24 up
+486798 key 39 down 20
+486853 key 39 up
+487064 key 24 down 6A
+487448 key 24 up
+487396 key 25 down 6B
+487590 key 25 up
+487776 key 39 down 20
+488036 key 39 up
+488257 key 39 down 20
+488511 key 39 up
+488573 key 39 down 20
+488899 key 39 up
+488887 key 24 down 6A
+489014 key 24 up
+489185 key 24 down 6A
+489444 key 24 up
+489358 key 24 down 6A
+489530 key 24 up
+489769 key 25 down 6B
+489949 key 25 up
+490224 key 25 down 6B
+490467 key 25 up
+490447 key 25 down 6B
+490836 key 25 up
+490606 key 24 down 6A
+490973 key 24 up
+490723 key 24 down 6A
+490980 key 24 up
+491178 key 25 down 6B
+491394 key 25 up
+491628 key 24 down 6A
+491959 key 24 up
+492070 key 39 down 20
+492353 key 39 up
+492465 key 24 down 6A
+492757 key 24 up
+492947 key 24 down 6A
+493258 key 24 up
+493222 key 25 down 6B
+493551 key 25 up
+493516 key 25 down 6B
+493888 key 25 up
+493996 key 24 down 6A
+494227 key 24 up
+494460 key 24 down 6A
+494711 key 24 up
+494829 key 39 down 20
+495192 key 39 up
+495266 key 39 down 20
+495352 key 39 up
+495687 key 25 down 6B
+496077 key 25 up
+495901 key 25 down 6B
+496086 key 25 up
+496135 key 24 down 6A
+496363 key 24 up
+496502 key 25 down 6B
+496796 key 25 up
+496894 key 25 down 6B
+497016 key 25 up
+497027 key 25 down 6B
+497263 key 25 up
+497395 key 25 down 6B
+497715 key 25 up
+497581 key 39 down 20
+497753 key 39 up
+498025 key 25 down 6B
+498153 key 25 up
+498463 key 24 down 6A
+498603 key 24 up
+498890 key 24 down 6A
+499104 key 24 up
+499185 key 39 down 20
+499454 key 39 up
+499347 key 24 down 6A
+499475 key 24 up
+499806 key 39 down 20
+500048 key 39 up
+499958 key 39 down 20
+500190 key 39 up
+500397 key 25 down 6B
+500713 key 25 up
+500651 key 24 down 6A
+501040 key 24 up
+500796 key 39 down 20
+501048 key 39 up
+501044 key 24 down 6A
+501151 key 24 up
+501374 key 24 down 6A
+501513 key 24 up
+501862 key 25 down 6B
+501988 key 25 up
+501965 key 25 down 6B
+502202 key 25 up
+502315 key 25 down 6B
+502703 key 25 up
+502536 key 25 down 6B
+502775 key 25 up
+502903 key 39 down 20
+503148 key 39 up
+503132 key 24 down 6A
+503466 key 24 up
+503334 key 24 down 6A
+503676 key 24 up
+503566 key 24 down 6A
+503918 key 24 up
+503757 key 39 down 20
+504085 key 39 up
+503997 key 39 down 20
+504177 key 39 up
+504220 key 39 down 20
+504494 key 39 up
+504366 key 25 down 6B
+504741 key 25 up
+504718 key 24 down 6A
+504871 key 24 up
+504883 key 24 down 6A
+505081 key 24 up
+505299 key 39 down 20
+505371 key 39 up
+505766 key 24 down 6A
+506008 key 24 up
+506053 key 24 down 6A
+506254 key 24 up
+506361 key 24 down 6A
+506742 key 24 up
+506772 key 39 down 20
+507002 key 39 up
+506994 key 24 down 6A
+507340 key 24 up
+507160 key 25 down 6B
+507308 key 25 up
+507624 key 25 down 6B
+507864 key 25 up
+507756 key 25 down 6B
+507974 key 25 up
+507892 key 24 down 6A
+508170 key 24 up
+508186 key 24 down 6A
+508505 key 24 up
+508498 key 24 down 6A
+508877 key 24 up
+508985 key 24 down 6A
+509090 key 24 up
+509388 key 25 down 6B
+509674 key 25 up
+509724 key 24 down 6A
+509986 key 24 up
+510066 key 25 down 6B
+510149 key 25 up
+510391 key 24 down 6A
+510692 key 24 up
+510560 key 25 down 6B
+510614 key 25 up
+511003 key 25 down 6B
+511155 key 25 up
+511308 key 25 down 6B
+511378 key 25 up
+511756 key 39 down 20
+512089 key 39 up
+512025 key 24 down 6A
+512310 key 24 up
+512185 key 24 down 6A
+512348 key 24 up
+512324 key 25 down 6B
+512381 key 25 up
+512476 key 24 down 6A
+512571 key 24 up
+512961 key 25 down 6B
+513299 key 25 up
+513293 key 24 down 6A
+513691 key 24 up
+513495 key 39 down 20
+513792 key 39 up
+513623 key 25 down 6B
+513886 key 25 up
+514021 key 25 down 6B
+514279 key 25 up
+514146 key 25 down 6B
+514360 key 25 up
+514417 key 25 down 6B
+514732 key 25 up
+514520 key 25 down 6B
+514845 key 25 up
+514760 key 25 down 6B
+514944 key 25 up
+514904 key 39 down 20
+515150 key 39 up
+515134 key 39 down 20
+515468 key 39 up
+515436 key 25 down 6B
+515701 key 25 up
+515884 key 24 down 6A
+516091 key 24 up
+516139 key 25 down 6B
+516383 key 25 up
+516462 key 25 down 6B
+516643 key 25 up
+516718 key 25 down 6B
+516835 key 25 up
+516844 key 25 down 6B
+517168 key 25 up
+517277 key 39 down 20
+517564 key 39 up
+517713 key 24 down 6A
+518061 key 24 up
+517885 key 39 down 20
+518109 key 39 up
+518087 key 24 down 6A
+518421 key 24 up
+518526 key 24 down 6A
+518736 key 24 up
+518630 key 25 down 6B
+518714 key 25 up
+518939 key 25 down 6B
+519154 key 25 up
+519057 key 39 down 20
+519219 key 39 up
+519381 key 39 down 20
+519533 key 39 up
+519844 key 25 down 6B
+520197 key 25 up
+520256 key 24 down 6A
+520513 key 24 up
+520728 key 24 down 6A
+520882 key 24 up
+520932 key 24 down 6A
+521074 key 24 up
+521254 key 24 down 6A
+521329 key 24 up
+521424 key 24 down 6A
+521779 key 24 up
+521778 key 25 down 6B
+521835 key 25 up
+522247 key 25 down 6B
+522381 key 25 up
+522602 key 25 down 6B
+522997 key 25 up
+523070 key 39 down 20
+523228 key 39 up
+523443 key 25 down 6B
+523567 key 25 up
+523941 key 1E down 61
+524001 key 1E up
+525441 key 1C down 0D
+525501 key 1C up
+526941 key 1C down 0D
+527001 key 1C up
+528441 key 39 down 20
+528501 key 39 up
+529941 key 3B down 00
+530001 key 3B up
+532941 key 1C down 0D
+533001 key 1C up
+533441 key 1C down 0D
+533501 key 1C up
+535441 key 25 down 6B
+535755 key 25 up
+535592 key 24 down 6A
+535690 key 24 up
+535795 key 24 down 6A
+535870 key 24 up
+536107 key 25 down 6B
+536494 key 25 up
+536338 key 24 down 6A
+536605 key 24 up
+536517 key 24 down 6A
+536635 key 24 up
+536638 key 25 down 6B
+536916 key 25 up
+536888 key 25 down 6B
+537236 key 25 up
+537151 key 25 down 6B
+537279 key 25 up
+537409 key 39 down 20
+537625 key 39 up
+537789 key 25 down 6B
+537916 key 25 up
+538229 key 25 down 6B
+538479 key 25 up
+538345 key 39 down 20
+538589 key 39 up
+538524 key 39 down 20
+538688 key 39 up
+538959 key 25 down 6B
+539056 key 25 up
+539160 key 24 down 6A
+539286 key 24 up
+539632 key 25 down 6B
+539902 key 25 up
+539902 key 24 down 6A
+540010 key 24 up
+540021 key 39 down 20
+540133 key 39 up
+540457 key 25 down 6B
+540842 key 25 up
+540825 key 25 down 6B
+540912 key 25 up
+541073 key 24 down 6A
+541301 key 24 up
+541182 key 24 down 6A
+541279 key 24 up
+541384 key 24 down 6A
+541577 key 24 up
+541639 key 25 down 6B
+541987 key 25 up
+542015 key 24 down 6A
+542168 key 24 up
+542186 key 24 down 6A
+542374 key 24 up
+542679 key 25 down 6B
+543025 key 25 up
+542932 key 24 down 6A
+543279 key 24 up
+543338 key 24 down 6A
+543388 key 24 up
+543614 key 25 down 6B
+543741 key 25 up
+544050 key 39 down 20
+544125 key 39 up
+544238 key 39 down 20
+544467 key 39 up
+544568 key 24 down 6A
+544744 key 24 up
+544836 key 39 down 20
+544977 key 39 up
+544992 key 39 down 20
+545077 key 39 up
+545462 key 25 down 6B
+545744 key 25 up
+545610 key 25 down 6B
+545717 key 25 up
+545792 key 25 down 6B
+546043 key 25 up
+546128 key 24 down 6A
+546195 key 24 up
+546248 key 25 down 6B
+546594 key 25 up
+546397 key 24 down 6A
+546778 key 24 up
+546853 key 25 down 6B
+547115 key 25 up
+547248 key 39 down 20
+547337 key 39 up
+547539 key 25 down 6B
+547773 key 25 up
+547725 key 24 down 6A
+547944 key 24 up
+547827 key 24 down 6A
+548032 key 24 up
+548003 key 39 down 20
+548101 key 39 up
+548157 key 25 down 6B
+548266 key 25 up
+548335 key 24 down 6A
+548523 key 24 up
+548709 key 25 down 6B
+548819 key 25 up
+548975 key 24 down 6A
+549150 key 24 up
+549158 key 25 down 6B
+549482 key 25 up
+549279 key 25 down 6B
+549460 key 25 up
+549566 key 25 down 6B
+549761 key 25 up
+549872 key 25 down 6B
+550026 key 25 up
+550037 key 25 down 6B
+550360 key 25 up
+550393 key 25 down 6B
+550491 key 25 up
+550500 key 24 down 6A
+550577 key 24 up
+550850 key 25 down 6B
+551007 key 25 up
+551302 key 25 down 6B
+551396 key 25 up
+551786 key 25 down 6B
+551914 key 25 up
+552021 key 24 down 6A
+552288 key 24 up
+552322 key 25 down 6B
+552637 key 25 up
+552478 key 39 down 20
+552819 key 39 up
+552639 key 24 down 6A
+553028 key 24 up
+553035 key 25 down 6B
+553204 key 25 up
+553259 key 25 down 6B
+553571 key 25 up
+553722 key 24 down 6A
+553897 key 24 up
+553859 key 25 down 6B
+554081 key 25 up
+554009 key 24 down 6A
+554169 key 24 up
+554425 key 25 down 6B
+554630 key 25 up
+554700 key 24 down 6A
+554986 key 24 up
+555103 key 25 down 6B
+555158 key 25 up
+555365 key 24 down 6A
+555623 key 24 up
+555481 key 24 down 6A
+555656 key 24 up
+555656 key 25 down 6B
+556053 key 25 up
+555841 key 25 down 6B
+556067 key 25 up
+556335 key 25 down 6B
+556489 key 25 up
+556536 key 25 down 6B
+556755 key 25 up
+556998 key 24 down 6A
+557049 key 24 up
+557343 key 24 down 6A
+557647 key 24 up
+557712 key 39 down 20
+557797 key 39 up
+558196 key 25 down 6B
+558571 key 25 up
+558328 key 25 down 6B
+558698 key 25 up
+558453 key 39 down 20
+558713 key 39 up
+558600 key 39 down 20
+558948 key 39 up
+558783 key 24 down 6A
+559177 key 24 up
+559278 key 24 down 6A
+559397 key 24 up
+559510 key 39 down 20
+559587 key 39 up
+559991 key 24 down 6A
+560389 key 24 up
+560393 key 25 down 6B
+560665 key 25 up
+560690 key 25 down 6B
+560893 key 25 up
+561172 key 25 down 6B
+561494 key 25 up
+561607 key 24 down 6A
+561691 key 24 up
+562107 key 39 down 20
+562275 key 39 up
+562329 key 25 down 6B
+562679 key 25 up
+562663 key 25 down 6B
+562834 key 25 up
+563015 key 25 down 6B
+563415 key 25 up
+563478 key 24 down 6A
+563728 key 24 up
+563917 key 24 down 6A
+564287 key 24 up
+564366 key 39 down 20
+564610 key 39 up
+564673 key 24 down 6A
+564839 key 24 up
+565107 key 39 down 20
+565496 key 39 up
+565511 key 24 down 6A
+565717 key 24 up
+565613 key 39 down 20
+565913 key 39 up
+566022 key 24 down 6A
+566128 key 24 up
+566365 key 24 down 6A
+566625 key 24 up
+566774 key 39 down 20
+567058 key 39 up
+566948 key 39 down 20
+567277 key 39 up
+567157 key 24 down 6A
+567388 key 24 up
+567458 key 24 down 6A
+567825 key 24 up
+567574 key 39 down 20
+567795 key 39 up
+567719 key 39 down 20
+567864 key 39 up
+568178 key 24 down 6A
+568436 key 24 up
+568616 key 25 down 6B
+568789 key 25 up
+568777 key 25 down 6B
+569176 key 25 up
+569198 key 24 down 6A
+569440 key 24 up
+569392 key 24 down 6A
+569580 key 24 up
+569662 key 25 down 6B
+569897 key 25 up
+569847 key 25 down 6B
+570076 key 25 up
+570259 key 24 down 6A
+570466 key 24 up
+570614 key 39 down 20
+570923 key 39 up
+571024 key 25 down 6B
+571157 key 25 up
+571324 key 25 down 6B
+571378 key 25 up
+571424 key 25 down 6B
+571527 key 25 up
+571649 key 24 down 6A
+571988 key 24 up
+572085 key 39 down 20
+572315 key 39 up
+572531 key 24 down 6A
+572863 key 24 up
+573007 key 25 down 6B
+573398 key 25 up
+573299 key 25 down 6B
+573478 key 25 up
+573740 key 24 down 6A
+573828 key 24 up
+574103 key 25 down 6B
+574322 key 25 up
+574430 key 39 down 20
+574631 key 39 up
+574715 key 39 down 20
+575103 key 39 up
+575178 key 24 down 6A
+575495 key 24 up
+575624 key 24 down 6A
+576009 key 24 up
+575979 key 24 down 6A
+576215 key 24 up
+576433 key 24 down 6A
+576512 key 24 up
+576882 key 24 down 6A
+577217 key 24 up
+577175 key 24 down 6A
+577384 key 24 up
+577659 key 25 down 6B
+577786 key 25 up
+578132 key 25 down 6B
+578416 key 25 up
+578249 key 39 down 20
+578546 key 39 up
+578419 key 24 down 6A
+578607 key 24 up
+578592 key 25 down 6B
+578942 key 25 up
+578987 key 25 down 6B
+579060 key 25 up
+579287 key 25 down 6B
+579638 key 25 up
+579715 key 39 down 20
+580086 key 39 up
+580205 key 25 down 6B
+580404 key 25 up
+580700 key 25 down 6B
+580763 key 25 up
+581015 key 25 down 6B
+581273 key 25 up
+581447 key 24 down 6A
+581843 key 24 up
+581874 key 24 down 6A
+582176 key 24 up
+582337 key 39 down 20
+582529 key 39 up
+582602 key 25 down 6B
+582946 key 25 up
+582955 key 24 down 6A
+583277 key 24 up
+583232 key 25 down 6B
+583384 key 25 up
+583596 key 24 down 6A
+583729 key 24 up
+583853 key 25 down 6B
+583990 key 25 up
+584301 key 39 down 20
+584378 key 39 up
+584701 key 39 down 20
+584947 key 39 up
+585198 key 39 down 20
+585343 key 39 up
+585437 key 39 down 20
+585730 key 39 up
+585638 key 25 down 6B
+585852 key 25 up
+585962 key 24 down 6A
+586067 key 24 up
+586410 key 39 down 20
+586645 key 39 up
+586711 key 39 down 20
+586958 key 39 up
+587052 key 39 down 20
+587159 key 39 up
+587256 key 25 down 6B
+587536 key 25 up
+587612 key 24 down 6A
+587988 key 24 up
+587793 key 39 down 20
+587865 key 39 up
+587970 key 39 down 20
+588294 key 39 up
+588310 key 25 down 6B
+588703 key 25 up
+588620 key 24 down 6A
+588810 key 24 up
+588920 key 39 down 20
+589172 key 39 up
+589291 key 39 down 20
+589663 key 39 up
+589453 key 39 down 20
+589733 key 39 up
+589947 key 24 down 6A
+590018 key 24 up
+590319 key 25 down 6B
+590525 key 25 up
+590600 key 25 down 6B
+590834 key 25 up
+590835 key 25 down 6B
+590920 key 25 up
+591215 key 24 down 6A
+591573 key 24 up
+591662 key 24 down 6A
+591768 key 24 up
+591919 key 25 down 6B
+592299 key 25 up
+592109 key 24 down 6A
+592365 key 24 up
+592410 key 39 down 20
+592664 key 39 up
+592710 key 24 down 6A
+592932 key 24 up
+592989 key 25 down 6B
+593112 key 25 up
+593361 key 25 down 6B
+593622 key 25 up
+593803 key 39 down 20
+593921 key 39 up
+594012 key 39 down 20
+594411 key 39 up
+594145 key 24 down 6A
+594229 key 24 up
+594502 key 24 down 6A
+594845 key 24 up
+594943 key 25 down 6B
+595288 key 25 up
+595264 key 24 down 6A
+595423 key 24 up
+595657 key 39 down 20
+596054 key 39 up
+595824 key 25 down 6B
+595987 key 25 up
+596267 key 25 down 6B
+596573 key 25 up
+596430 key 39 down 20
+596497 key 39 up
+596910 key 24 down 6A
+597107 key 24 up
+597077 key 24 down 6A
+597440 key 24 up
+597317 key 24 down 6A
+597675 key 24 up
+597726 key 25 down 6B
+597915 key 25 up
+598137 key 25 down 6B
+598301 key 25 up
+598395 key 24 down 6A
+598629 key 24 up
+598841 key 25 down 6B
+598931 key 25 up
+599125 key 24 down 6A
+599439 key 24 up
+599261 key 24 down 6A
+599477 key 24 up
+599472 key 24 down 6A
+599756 key 24 up
+599894 key 25 down 6B
+600172 key 25 up
+600134 key 25 down 6B
+600214 key 25 up
+600462 key 25 down 6B
+600796 key 25 up
+600866 key 24 down 6A
+600936 key 24 up
+601241 key 24 down 6A
+601347 key 24 up
+601588 key 25 down 6B
+601788 key 25 up
+602010 key 39 down 20
+602229 key 39 up
+602381 key 25 down 6B
+602548 key 25 up
+602592 key 25 down 6B
+602748 key 25 up
+602836 key 25 down 6B
+603160 key 25 up
+603301 key 24 down 6A
+603465 key 24 up
+603799 key 25 down 6B
+603863 key 25 up
+604157 key 39 down 20
+604424 key 39 up
+604448 key 24 down 6A
+604820 key 24 up
+604688 key 24 down 6A
+605037 key 24 up
+604845 key 24 down 6A
+605094 key 24 up
+605207 key 25 down 6B
+605466 key 25 up
+605422 key 24 down 6A
+605662 key 24 up
+605794 key 39 down 20
+606180 key 39 up
+606022 key 24 down 6A
+606400 key 24 up
+606366 key 25 down 6B
+606484 key 25 up
+606686 key 24 down 6A
+607085 key 24 up
+607148 key 25 down 6B
+607430 key 25 up
+607345 key 39 down 20
+607710 key 39 up
+607542 key 24 down 6A
+607798 key 24 up
+607726 key 39 down 20
+607875 key 39 up
+607865 key 25 down 6B
+607923 key 25 up
+608189 key 25 down 6B
+608339 key 25 up
+608684 key 39 down 20
+608837 key 39 up
+609070 key 39 down 20
+609131 key 39 up
+609548 key 25 down 6B
+609606 key 25 up
+609680 key 39 down 20
+609835 key 39 up
+609993 key 24 down 6A
+610371 key 24 up
+610462 key 25 down 6B
+610647 key 25 up
+610847 key 39 down 20
+611218 key 39 up
+611030 key 25 down 6B
+611403 key 25 up
+611291 key 39 down 20
+611497 key 39 up
+611444 key 24 down 6A
+611583 key 24 up
+611897 key 39 down 20
+612162 key 39 up
+612012 key 24 down 6A
+612114 key 24 up
+612287 key 24 down 6A
+612415 key 24 up
+612573 key 24 down 6A
+612871 key 24 up
+612715 key 39 down 20
+612928 key 39 up
+613058 key 25 down 6B
+613163 key 25 up
+613428 key 25 down 6B
+613606 key 25 up
+613788 key 24 down 6A
+613945 key 24 up
+614069 key 39 down 20
+614455 key 39 up
+614179 key 25 down 6B
+614371 key 25 up
+614544 key 24 down 6A
+614790 key 24 up
+614726 key 24 down 6A
+614844 key 24 up
+614896 key 24 down 6A
+615002 key 24 up
+615105 key 25 down 6B
+615427 key 25 up
+615399 key 24 down 6A
+615453 key 24 up
+615543 key 24 down 6A
+615615 key 24 up
+615747 key 25 down 6B
+616070 key 25 up
+615883 key 39 down 20
+616106 key 39 up
+616302 key 25 down 6B
+616588 key 25 up
+616650 key 25 down 6B
+616703 key 25 up
+616874 key 25 down 6B
+617105 key 25 up
+617169 key 24 down 6A
+617269 key 24 up
+617571 key 25 down 6B
+617723 key 25 up
+617896 key 24 down 6A
+618238 key 24 up
+618295 key 24 down 6A
+618379 key 24 up
+618686 key 24 down 6A
+618976 key 24 up
+618872 key 24 down 6A
+619255 key 24 up
+619316 key 25 down 6B
+619698 key 25 up
+619656 key 24 down 6A
+620016 key 24 up
+619828 key 24 down 6A
+620132 key 24 up
+620234 key 24 down 6A
+620316 key 24 up
+620692 key 25 down 6B
+620859 key 25 up
+620794 key 24 down 6A
+621133 key 24 up
+621275 key 25 down 6B
+621649 key 25 up
+621753 key 24 down 6A
+621927 key 24 up
+621901 key 25 down 6B
+621951 key 25 up
+622020 key 24 down 6A
+622094 key 24 up
+622325 key 25 down 6B
+622487 key 25 up
+622821 key 24 down 6A
+623155 key 24 up
+623247 key 25 down 6B
+623508 key 25 up
+623481 key 24 down 6A
+623609 key 24 up
+623820 key 24 down 6A
+624115 key 24 up
+624307 key 24 down 6A
+624406 key 24 up
+624502 key 25 down 6B
+624822 key 25 up
+624685 key 25 down 6B
+624997 key 25 up
+624950 key 24 down 6A
+625261 key 24 up
+625245 key 24 down 6A
+625331 key 24 up
+625360 key 25 down 6B
+625741 key 25 up
+625503 key 1E down 61
+625563 key 1E up
+627003 key 1C down 0D
+627063 key 1C up
+628503 key 1C down 0D
+628563 key 1C up
+630003 key 39 down 20
+630063 key 39 up
+631503 stop

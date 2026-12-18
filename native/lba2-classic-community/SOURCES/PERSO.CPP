@@ -2157,6 +2157,7 @@ restartloop:
     skip_simulation:
         { extern void RaceMod_Story(void); RaceMod_Story(); }        /* a race-track mod's sprint: its intro, its end, the dream's waking up (RACEMOD.CPP) */
         { extern void Arcade_Frame(void); Arcade_Frame(); }          /* an arcade cabinet's game asked for by its script (ARCADE.CPP) */
+        { extern void PopTerm_Frame(void); PopTerm_Frame(); }        /* Popcorn, LM_POPCORN's, on the tower's terminal (POPTERM.CPP) */
         /* THE EYE HALF OF THE INTERIOR FOLLOW (FOLLOWCAM.H), and the last thing before the frame is
            drawn: it puts the eye on the hero, who the tick above has just moved, so the picture moves
            by his own step every frame instead of waiting for him to reach a tile and then catching up

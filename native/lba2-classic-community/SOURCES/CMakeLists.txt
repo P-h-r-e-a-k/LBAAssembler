@@ -20,7 +20,7 @@ add_custom_command(
 set(SOURCES_FILES AMBIANCE.CPP BOOT_EXIT.CPP DISTRIB.CPP AUDIO_BALANCE.CPP AUDIO_CONSOLE.CPP ANIMTEX.CPP BEZIER.CPP BUILD_INFO.CPP BUGGY.CPP CHEATCOD.CPP CLI_ARGS.CPP COMPORTE.CPP CONFIG.CPP CONTROL.CPP CONTROL_PROTO.CPP CONTROL_SERVER.CPP CREDITS.CPP CREDITS_PARSE.CPP
         CONFIG_FILE.CPP DART.CPP DEMO_SEED.CPP DIRECTORIES.CPP DISKFUNC.CPP EMBEDDED_CFG_WRITE.CPP EXIT_SCREEN.CPP EXTFUNC.CPP EXTRA.CPP FICHE.CPP FLOW.CPP FOLLOWCAM.CPP GAMEMENU.CPP GAMEMENU_MOUSE.CPP MOUSE_CAPTURE.CPP MENU_INPUT.CPP MENU_KEYNAV.CPP MENU_LABELS.CPP GERELIFE.CPP
         GERETRAK.CPP GLOBAL.CPP GRILLE.CPP HOLOBODY.CPP HOLOGLOB.CPP HOLOPLAN.CPP IMPACT.CPP INCRUST.CPP INITADEL.C
-        INPUT.CPP INPUT_BINDINGS.CPP INTEXT.CPP INVENT.CPP JOYSTICK.CPP LZSS.CPP MEM.CPP MESSAGE.CPP MUSIC.CPP OBJECT.CPP EDITOR_OVERLAY.CPP ARCADE.CPP RACEMOD.CPP RACESKATE.CPP RACEGLIDE.CPP RACEDANCE.CPP RACEHENS.CPP RACEGAME.CPP RACEUPDATE.CPP RACETX.CPP NETRACE.CPP NETUPNP.CPP FRAMEDUMP.CPP MAPPACK.CPP PATCH.CPP IMAGE_LOAD.CPP PERFTRACE.CPP PERSO.CPP
+        INPUT.CPP INPUT_BINDINGS.CPP INTEXT.CPP INVENT.CPP JOYSTICK.CPP LZSS.CPP MEM.CPP MESSAGE.CPP MUSIC.CPP OBJECT.CPP EDITOR_OVERLAY.CPP ARCADE.CPP POPTERM.CPP RACEMOD.CPP RACESKATE.CPP RACEGLIDE.CPP RACEDANCE.CPP RACEHENS.CPP RACEGAME.CPP RACEUPDATE.CPP RACETX.CPP NETRACE.CPP NETUPNP.CPP FRAMEDUMP.CPP MAPPACK.CPP PATCH.CPP IMAGE_LOAD.CPP PERFTRACE.CPP PERSO.CPP
         RES_CATALOG.CPP RES_DISCOVERY.CPP RES_MENU.CPP RES_PICKER.CPP RES_SWITCH.CPP RENDER_SWITCH.CPP
         PLAYACF.CPP POF.CPP RAIN.CPP SNOW.CPP RECORD.CPP RECORD_FORMAT.CPP SCRIPT_BREAKPOINT.CPP SETTINGS.CPP SAVEGAME.CPP SAVEGAME_WIRE.CPP SAVEGAME_LOAD_BOUNDS.CPP SAVENAME_VALIDATION.CPP SCAN.CPP SORT.CPP TOUCH_INPUT.CPP VALIDPOS.CPP VERSION.CPP WAGON.CPP ZV.CPP)
 # set(SOURCES_FILES_ASM COMPRESS.ASM FIRE.ASM FLOW_A.ASM FUNC.ASM GRILLE_A.ASM PLASMA.ASM)
@@ -45,6 +45,14 @@ set_target_properties(encounter PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED
 target_include_directories(encounter PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/ENCOUNTER)
 find_package(Threads REQUIRED)
 target_link_libraries(encounter PUBLIC Threads::Threads)
+
+# Popcorn (Christophe Lacaze & Frederick Raynal, LACRAL software, 1988/1997), LBA2's hidden game on Otringal's tower terminal:
+# its program translated routine by routine into C++ (POPCORN/POPCODE.CPP, generated) on a PC of its own (POPMACHINE), C++17
+# for its thread; the engine talks to it through POPCORN/POPAPI.H alone. Never part of any upstream contribution.
+add_library(popcorn STATIC POPCORN/POPAPI.CPP POPCORN/POPMACHINE.CPP POPCORN/POPCODE.CPP)
+set_target_properties(popcorn PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+target_include_directories(popcorn PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/POPCORN)
+target_link_libraries(popcorn PUBLIC Threads::Threads)
 
 # The arcade's own games (the maze, the shooter, the mine game, the whack game): C++17, the engine talks to them through ARCGAMES/ARCGAME.H alone
 # (ARCGAMES/HOST is their test program, built on its own). Never part of any upstream contribution.
@@ -84,7 +92,7 @@ list(REMOVE_ITEM RENDERER_ENGINE_SOURCES PERSO.CPP)
 add_library(lba2_renderer_engine STATIC ${RENDERER_ENGINE_SOURCES} ${SOURCES_FILES_ASM} ${EMBEDDED_LBA2_CFG_CPP})
 target_include_directories(lba2_renderer_engine PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/CONSOLE ../LIB386/H)
 target_compile_definitions(lba2_renderer_engine PRIVATE ONE_GAME_DIRECTORY LBA_GAME CDROM USE_MVIDEO_NULL USE_SOUND_NULL LBA2_RENDERER_HOST)
-target_link_libraries(lba2_renderer_engine PUBLIC 3dext console 3D ail ani fio obj poly svg sys gpur gly gs3 netkit encounter arcgames)
+target_link_libraries(lba2_renderer_engine PUBLIC 3dext console 3D ail ani fio obj poly svg sys gpur gly gs3 netkit encounter arcgames popcorn)
 if(TARGET lba2_renderer)
     target_link_libraries(lba2_renderer PUBLIC lba2_renderer_engine)
     add_dependencies(lba2_renderer lba2_renderer_engine)
@@ -170,7 +178,7 @@ target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE console)
 target_include_directories(${LBA2_EXECUTABLE_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/CONSOLE)
 # Explicit order matters for GNU static linking: poly references RoundType/ROUND in libsys (UTILS.CPP);
 # sys must follow poly. (Transitive deps from 3dext alone order sys before poly and break -m32 links.)
-target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE 3dext 3D ail ani fio obj poly svg sys gpur gly gs3 lba2_platform netkit encounter arcgames)
+target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE 3dext 3D ail ani fio obj poly svg sys gpur gly gs3 lba2_platform netkit encounter arcgames popcorn)
 # The GL renderer core is always built (DEFINES/OFF picks stubs in
 # LIB386/GL/RENDER_GL.CPP), so the engine always links it. USE_GPURENDERER
 # selects the parts of SOURCES that are GPU-specific (boot path, menu rows,

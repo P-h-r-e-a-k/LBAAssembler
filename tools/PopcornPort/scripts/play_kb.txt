@@ -1,0 +1,701 @@
+27000 key 1C down 0D
+27060 key 1C up
+20000 key 3E down 00
+20080 key 3E up
+21000 key 3B down 00
+21080 key 3B up
+24600 key 14 down 54
+24660 key 14 up
+24850 key 11 down 57
+24910 key 11 up
+25100 key 17 down 49
+25160 key 17 up
+25350 key 31 down 4E
+25410 key 31 up
+25600 key 1F down 53
+25660 key 1F up
+25850 key 12 down 45
+25910 key 12 up
+26100 key 31 down 4E
+26160 key 31 up
+26350 key 1C down 0D
+26410 key 1C up
+30600 key 39 down 20
+30700 key 39 up
+30800 key 24 down
+31532 key 24 up
+31646 key 39 down 20
+31746 key 39 up
+31846 key 25 down
+32116 key 25 up
+32673 key 39 down 20
+32773 key 39 up
+32873 key 25 down
+33506 key 25 up
+33944 key 39 down 20
+34044 key 39 up
+34144 key 24 down
+34390 key 24 up
+34939 key 39 down 20
+35039 key 39 up
+35139 key 24 down
+35688 key 24 up
+36181 key 39 down 20
+36281 key 39 up
+36381 key 24 down
+37243 key 24 up
+37749 key 39 down 20
+37849 key 39 up
+37949 key 25 down
+38837 key 25 up
+39121 key 39 down 20
+39221 key 39 up
+39321 key 24 down
+39796 key 24 up
+39877 key 39 down 20
+39977 key 39 up
+40077 key 24 down
+40253 key 24 up
+40312 key 39 down 20
+40412 key 39 up
+40512 key 25 down
+41364 key 25 up
+41635 key 39 down 20
+41735 key 39 up
+41835 key 25 down
+42728 key 25 up
+42807 key 39 down 20
+42907 key 39 up
+43007 key 24 down
+43605 key 24 up
+44162 key 39 down 20
+44262 key 39 up
+44362 key 24 down
+44865 key 24 up
+45151 key 39 down 20
+45251 key 39 up
+45351 key 24 down
+45971 key 24 up
+46317 key 39 down 20
+46417 key 39 up
+46517 key 24 down
+47093 key 24 up
+47245 key 39 down 20
+47345 key 39 up
+47445 key 24 down
+48239 key 24 up
+48592 key 39 down 20
+48692 key 39 up
+48792 key 24 down
+49282 key 24 up
+49844 key 39 down 20
+49944 key 39 up
+50044 key 25 down
+50713 key 25 up
+50957 key 39 down 20
+51057 key 39 up
+51157 key 25 down
+51597 key 25 up
+52158 key 39 down 20
+52258 key 39 up
+52358 key 25 down
+53111 key 25 up
+53196 key 39 down 20
+53296 key 39 up
+53396 key 25 down
+53794 key 25 up
+54257 key 39 down 20
+54357 key 39 up
+54457 key 25 down
+55287 key 25 up
+55514 key 39 down 20
+55614 key 39 up
+55714 key 25 down
+56425 key 25 up
+56858 key 39 down 20
+56958 key 39 up
+57058 key 24 down
+57657 key 24 up
+58227 key 39 down 20
+58327 key 39 up
+58427 key 24 down
+58744 key 24 up
+59327 key 39 down 20
+59427 key 39 up
+59527 key 25 down
+60056 key 25 up
+60607 key 39 down 20
+60707 key 39 up
+60807 key 24 down
+61437 key 24 up
+61531 key 39 down 20
+61631 key 39 up
+61731 key 25 down
+62601 key 25 up
+63054 key 39 down 20
+63154 key 39 up
+63254 key 24 down
+63576 key 24 up
+64140 key 39 down 20
+64240 key 39 up
+64340 key 24 down
+64502 key 24 up
+64756 key 39 down 20
+64856 key 39 up
+64956 key 24 down
+65520 key 24 up
+66096 key 39 down 20
+66196 key 39 up
+66296 key 25 down
+67037 key 25 up
+67448 key 39 down 20
+67548 key 39 up
+67648 key 25 down
+68073 key 25 up
+68128 key 39 down 20
+68228 key 39 up
+68328 key 25 down
+69002 key 25 up
+69184 key 39 down 20
+69284 key 39 up
+69384 key 24 down
+69970 key 24 up
+70077 key 39 down 20
+70177 key 39 up
+70277 key 25 down
+70800 key 25 up
+71054 key 39 down 20
+71154 key 39 up
+71254 key 25 down
+71900 key 25 up
+72315 key 39 down 20
+72415 key 39 up
+72515 key 25 down
+73019 key 25 up
+73070 key 39 down 20
+73170 key 39 up
+73270 key 25 down
+73889 key 25 up
+73967 key 39 down 20
+74067 key 39 up
+74167 key 24 down
+74967 key 24 up
+75198 key 39 down 20
+75298 key 39 up
+75398 key 24 down
+75641 key 24 up
+75952 key 39 down 20
+76052 key 39 up
+76152 key 24 down
+76991 key 24 up
+77113 key 39 down 20
+77213 key 39 up
+77313 key 24 down
+77480 key 24 up
+77993 key 39 down 20
+78093 key 39 up
+78193 key 24 down
+78630 key 24 up
+78935 key 39 down 20
+79035 key 39 up
+79135 key 25 down
+79397 key 25 up
+79636 key 39 down 20
+79736 key 39 up
+79836 key 25 down
+80283 key 25 up
+80404 key 39 down 20
+80504 key 39 up
+80604 key 24 down
+80917 key 24 up
+81228 key 39 down 20
+81328 key 39 up
+81428 key 24 down
+82250 key 24 up
+82579 key 39 down 20
+82679 key 39 up
+82779 key 25 down
+83394 key 25 up
+83773 key 39 down 20
+83873 key 39 up
+83973 key 25 down
+84608 key 25 up
+84774 key 39 down 20
+84874 key 39 up
+84974 key 24 down
+85443 key 24 up
+85888 key 39 down 20
+85988 key 39 up
+86088 key 25 down
+86669 key 25 up
+86911 key 39 down 20
+87011 key 39 up
+87111 key 25 down
+87372 key 25 up
+87681 key 39 down 20
+87781 key 39 up
+87881 key 24 down
+88651 key 24 up
+89143 key 39 down 20
+89243 key 39 up
+89343 key 24 down
+89723 key 24 up
+89791 key 39 down 20
+89891 key 39 up
+89991 key 25 down
+90290 key 25 up
+90376 key 39 down 20
+90476 key 39 up
+90576 key 24 down
+91182 key 24 up
+91750 key 39 down 20
+91850 key 39 up
+91950 key 25 down
+92657 key 25 up
+92932 key 39 down 20
+93032 key 39 up
+93132 key 25 down
+93510 key 25 up
+94096 key 39 down 20
+94196 key 39 up
+94296 key 24 down
+94850 key 24 up
+95228 key 39 down 20
+95328 key 39 up
+95428 key 25 down
+95638 key 25 up
+95993 key 39 down 20
+96093 key 39 up
+96193 key 24 down
+96560 key 24 up
+96658 key 39 down 20
+96758 key 39 up
+96858 key 25 down
+97080 key 25 up
+97208 key 39 down 20
+97308 key 39 up
+97408 key 25 down
+97863 key 25 up
+98075 key 39 down 20
+98175 key 39 up
+98275 key 25 down
+99003 key 25 up
+99311 key 39 down 20
+99411 key 39 up
+99511 key 24 down
+99669 key 24 up
+99757 key 39 down 20
+99857 key 39 up
+99957 key 24 down
+100690 key 24 up
+101211 key 39 down 20
+101311 key 39 up
+101411 key 24 down
+102281 key 24 up
+102852 key 39 down 20
+102952 key 39 up
+103052 key 24 down
+103589 key 24 up
+103844 key 39 down 20
+103944 key 39 up
+104044 key 25 down
+104295 key 25 up
+104555 key 39 down 20
+104655 key 39 up
+104755 key 25 down
+105510 key 25 up
+105758 key 39 down 20
+105858 key 39 up
+105958 key 25 down
+106214 key 25 up
+106663 key 39 down 20
+106763 key 39 up
+106863 key 25 down
+107529 key 25 up
+108090 key 39 down 20
+108190 key 39 up
+108290 key 24 down
+108773 key 24 up
+109234 key 39 down 20
+109334 key 39 up
+109434 key 25 down
+109602 key 25 up
+109812 key 39 down 20
+109912 key 39 up
+110012 key 24 down
+110497 key 24 up
+110685 key 39 down 20
+110785 key 39 up
+110885 key 25 down
+111474 key 25 up
+111742 key 39 down 20
+111842 key 39 up
+111942 key 25 down
+112782 key 25 up
+112930 key 39 down 20
+113030 key 39 up
+113130 key 25 down
+113840 key 25 up
+114242 key 39 down 20
+114342 key 39 up
+114442 key 25 down
+115137 key 25 up
+115427 key 39 down 20
+115527 key 39 up
+115627 key 24 down
+116519 key 24 up
+116610 key 39 down 20
+116710 key 39 up
+116810 key 24 down
+117096 key 24 up
+117319 key 39 down 20
+117419 key 39 up
+117519 key 24 down
+118220 key 24 up
+118488 key 39 down 20
+118588 key 39 up
+118688 key 25 down
+119178 key 25 up
+119746 key 39 down 20
+119846 key 39 up
+119946 key 25 down
+120472 key 25 up
+120868 key 39 down 20
+120968 key 39 up
+121068 key 25 down
+121334 key 25 up
+121682 key 39 down 20
+121782 key 39 up
+121882 key 24 down
+122650 key 24 up
+123200 key 39 down 20
+123300 key 39 up
+123400 key 24 down
+124143 key 24 up
+124299 key 39 down 20
+124399 key 39 up
+124499 key 25 down
+124689 key 25 up
+125155 key 39 down 20
+125255 key 39 up
+125355 key 24 down
+125894 key 24 up
+126094 key 39 down 20
+126194 key 39 up
+126294 key 24 down
+126793 key 24 up
+126960 key 39 down 20
+127060 key 39 up
+127160 key 25 down
+127388 key 25 up
+127667 key 39 down 20
+127767 key 39 up
+127867 key 24 down
+128290 key 24 up
+128713 key 39 down 20
+128813 key 39 up
+128913 key 25 down
+129640 key 25 up
+130237 key 39 down 20
+130337 key 39 up
+130437 key 24 down
+131055 key 24 up
+131388 key 39 down 20
+131488 key 39 up
+131588 key 24 down
+131784 key 24 up
+132136 key 39 down 20
+132236 key 39 up
+132336 key 24 down
+133114 key 24 up
+133178 key 39 down 20
+133278 key 39 up
+133378 key 24 down
+133951 key 24 up
+134118 key 39 down 20
+134218 key 39 up
+134318 key 24 down
+134660 key 24 up
+134955 key 39 down 20
+135055 key 39 up
+135155 key 25 down
+135470 key 25 up
+135638 key 39 down 20
+135738 key 39 up
+135838 key 25 down
+136159 key 25 up
+136456 key 39 down 20
+136556 key 39 up
+136656 key 24 down
+136911 key 24 up
+137406 key 39 down 20
+137506 key 39 up
+137606 key 25 down
+138311 key 25 up
+138662 key 39 down 20
+138762 key 39 up
+138862 key 25 down
+139740 key 25 up
+140278 key 39 down 20
+140378 key 39 up
+140478 key 25 down
+140730 key 25 up
+140992 key 39 down 20
+141092 key 39 up
+141192 key 25 down
+141382 key 25 up
+141459 key 39 down 20
+141559 key 39 up
+141659 key 24 down
+142111 key 24 up
+142488 key 39 down 20
+142588 key 39 up
+142688 key 25 down
+143238 key 25 up
+143608 key 39 down 20
+143708 key 39 up
+143808 key 25 down
+144022 key 25 up
+144137 key 39 down 20
+144237 key 39 up
+144337 key 25 down
+145102 key 25 up
+145618 key 39 down 20
+145718 key 39 up
+145818 key 24 down
+146224 key 24 up
+146494 key 39 down 20
+146594 key 39 up
+146694 key 25 down
+147521 key 25 up
+147935 key 39 down 20
+148035 key 39 up
+148135 key 25 down
+148472 key 25 up
+148734 key 39 down 20
+148834 key 39 up
+148934 key 25 down
+149287 key 25 up
+149589 key 39 down 20
+149689 key 39 up
+149789 key 25 down
+150022 key 25 up
+150359 key 39 down 20
+150459 key 39 up
+150559 key 24 down
+151167 key 24 up
+151309 key 39 down 20
+151409 key 39 up
+151509 key 25 down
+151891 key 25 up
+152340 key 39 down 20
+152440 key 39 up
+152540 key 25 down
+152732 key 25 up
+153117 key 39 down 20
+153217 key 39 up
+153317 key 24 down
+153791 key 24 up
+154151 key 39 down 20
+154251 key 39 up
+154351 key 24 down
+154843 key 24 up
+154996 key 39 down 20
+155096 key 39 up
+155196 key 24 down
+155596 key 24 up
+155871 key 39 down 20
+155971 key 39 up
+156071 key 24 down
+156470 key 24 up
+156931 key 39 down 20
+157031 key 39 up
+157131 key 24 down
+157555 key 24 up
+157677 key 39 down 20
+157777 key 39 up
+157877 key 24 down
+158049 key 24 up
+158109 key 39 down 20
+158209 key 39 up
+158309 key 25 down
+158826 key 25 up
+159381 key 39 down 20
+159481 key 39 up
+159581 key 25 down
+159888 key 25 up
+160041 key 39 down 20
+160141 key 39 up
+160241 key 25 down
+160469 key 25 up
+161040 key 39 down 20
+161140 key 39 up
+161240 key 24 down
+161573 key 24 up
+161776 key 39 down 20
+161876 key 39 up
+161976 key 24 down
+162453 key 24 up
+162815 key 39 down 20
+162915 key 39 up
+163015 key 24 down
+163891 key 24 up
+164467 key 39 down 20
+164567 key 39 up
+164667 key 25 down
+164946 key 25 up
+165207 key 39 down 20
+165307 key 39 up
+165407 key 24 down
+166115 key 24 up
+166197 key 39 down 20
+166297 key 39 up
+166397 key 25 down
+167185 key 25 up
+167445 key 39 down 20
+167545 key 39 up
+167645 key 24 down
+168101 key 24 up
+168594 key 39 down 20
+168694 key 39 up
+168794 key 24 down
+168993 key 24 up
+169296 key 39 down 20
+169396 key 39 up
+169496 key 25 down
+169711 key 25 up
+170218 key 39 down 20
+170318 key 39 up
+170418 key 25 down
+171130 key 25 up
+171436 key 39 down 20
+171536 key 39 up
+171636 key 25 down
+172336 key 25 up
+172850 key 39 down 20
+172950 key 39 up
+173050 key 24 down
+173605 key 24 up
+174001 key 39 down 20
+174101 key 39 up
+174201 key 24 down
+174615 key 24 up
+175162 key 39 down 20
+175262 key 39 up
+175362 key 24 down
+176173 key 24 up
+176649 key 39 down 20
+176749 key 39 up
+176849 key 24 down
+177062 key 24 up
+177475 key 39 down 20
+177575 key 39 up
+177675 key 24 down
+178432 key 24 up
+178610 key 39 down 20
+178710 key 39 up
+178810 key 24 down
+179225 key 24 up
+179558 key 39 down 20
+179658 key 39 up
+179758 key 25 down
+180485 key 25 up
+180945 key 39 down 20
+181045 key 39 up
+181145 key 24 down
+181922 key 24 up
+182063 key 39 down 20
+182163 key 39 up
+182263 key 24 down
+182910 key 24 up
+182967 key 39 down 20
+183067 key 39 up
+183167 key 24 down
+183858 key 24 up
+184232 key 39 down 20
+184332 key 39 up
+184432 key 25 down
+185284 key 25 up
+185565 key 39 down 20
+185665 key 39 up
+185765 key 24 down
+186235 key 24 up
+186791 key 39 down 20
+186891 key 39 up
+186991 key 25 down
+187371 key 25 up
+187843 key 39 down 20
+187943 key 39 up
+188043 key 25 down
+188766 key 25 up
+189097 key 39 down 20
+189197 key 39 up
+189297 key 24 down
+189496 key 24 up
+189619 key 39 down 20
+189719 key 39 up
+189819 key 25 down
+190132 key 25 up
+190705 key 39 down 20
+190805 key 39 up
+190905 key 24 down
+191374 key 24 up
+191729 key 39 down 20
+191829 key 39 up
+191929 key 25 down
+192644 key 25 up
+193074 key 39 down 20
+193174 key 39 up
+193274 key 24 down
+194142 key 24 up
+194667 key 39 down 20
+194767 key 39 up
+194867 key 24 down
+195143 key 24 up
+195719 key 39 down 20
+195819 key 39 up
+195919 key 25 down
+196249 key 25 up
+196458 key 39 down 20
+196558 key 39 up
+196658 key 25 down
+197244 key 25 up
+197516 key 39 down 20
+197616 key 39 up
+197716 key 24 down
+198372 key 24 up
+198825 key 39 down 20
+198925 key 39 up
+199025 key 25 down
+199568 key 25 up
+200145 key 14 down 54
+200205 key 14 up
+200445 key 12 down 45
+200505 key 12 up
+200745 key 1F down 53
+200805 key 1F up
+201045 key 14 down 54
+201105 key 14 up
+201345 key 1C down 0D
+201405 key 1C up
+201645 key 14 down 54
+201705 key 14 up
+201945 key 12 down 45
+202005 key 12 up
+202245 key 1F down 53
+202305 key 1F up
+202545 key 14 down 54
+202605 key 14 up
+202845 key 1C down 0D
+202905 key 1C up
+203145 key 14 down 54
+203205 key 14 up
+203445 key 12 down 45
+203505 key 12 up
+203745 key 1F down 53
+203805 key 1F up
+204045 key 14 down 54
+204105 key 14 up
+204345 key 1C down 0D
+204405 key 1C up
+224645 stop

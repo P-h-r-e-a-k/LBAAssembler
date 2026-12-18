@@ -2321,6 +2321,12 @@ void DoLife(U8 numobj) {
 
             //---------------------------------------------------------------------------
         case LM_POPCORN:
+            /* (LBA Assembler's own) Popcorn, natively (POPTERM.CPP): played at the end of this frame, the game time standing
+               still while it is, as the call below would have had it */
+            {
+                extern void PopTerm_Request(void);
+                PopTerm_Request();
+            }
             /*				SaveTimer( ) ;
 
 				if( AdelineSystem( "pop\\popcorn.exe" )==-1 )
