@@ -25854,6 +25854,24 @@ static void VeloRaceEnd(S32 now, int won, const char *why) {
         for (int i = 0; i < q->NOut; i++)
             if (s_vr[k].Actor == q->OutActor[i] && s_vr[k].Actor > 0 && s_vr[k].Actor < NbObjets) ListObjet[s_vr[k].Actor].Flags &= ~INVISIBLE;
     Log_Info("[racemod] velodrome race: %s -- place %d of %d, game variable %d at %d", why, q->Place, q->N + 1, q->Var, (int)ListVarGame[q->Var]);
+    // (and Twinsen off the bike, given back -- the user, 2026-12-18: "After Twinsen takes part in the race in the velodrome let's
+    // automatically have him off the bike after the race": down off the boards, in along the way to the spine onto the flat band inside
+    // them, its cell's middle short of the turns' cells -- those are solid over the boards, walls to anyone on foot -- then on foot)
+    if (Comportement == C_VELO && s_bikeVar >= 0 && (S32)NumCube == s_veloScene) {
+        T_OBJET *h = &ListObjet[NUM_PERSO];
+        double d, a; int st;
+        VeloDeck(h->Obj.X, h->Obj.Z, &d, &st, &a);
+        const double to = s_bowl.R2 - 600;
+        if (s_bowl.On && d > to) {
+            VeloToD(h, a, d, to);
+            h->Obj.Y = (S32)VeloDeck(h->Obj.X, h->Obj.Z, &d, &st, &a);
+        }
+        ListVarGame[s_bikeVar] = 0;
+        SetComportement(C_NORMAL);
+        if (s_bowlRide) { h->Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; }
+        s_bowlGate = 0; s_bowlWalkD = -1; s_bikeWas = 0;
+        Log_Info("[racemod] velodrome race: Twinsen off the bike at (%d,%d,%d), %.0f from the spine", (int)h->Obj.X, (int)h->Obj.Y, (int)h->Obj.Z, d);
+    }
 }
 // out of the room or off the bike mid-race: lost
 static void VeloRaceLeft(S32 now) {
