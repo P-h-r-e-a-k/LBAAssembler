@@ -25,26 +25,35 @@ internal static class HydroCourse
     // hydroglider or leaves the hire's scene mid-run (the clock gone), and 1 or 2 to 0 when the hydroglider is given back. BestVar: Twinsen's
     // best time in hundredths of a second (0: none, Kash's record still stands) -- the engine's.
     public const int TrialVar = 362, BestVar = 363;
+    // (1 once the man has asked Twinsen to test the course -- the first time he's spoken to; after it, a word and straight out again)
+    public const int TestAskedVar = 375;
     public const int Asked = 1, On = 2, Slow = 3, KashBeaten = 4, OwnBeaten = 5, Told = 6;
-    // Kash's record round the course, in milliseconds. Measured 2026-12-14 with a steering test pilot in the hydroglider (the car's handling
-    // on the Desert): 16.5 s on the tightest line, 17.9 s steering late and loose; one that misses a gate, comes round for it again and
-    // weaves took over two minutes. A clean run beats it with a little to spare; a run with a gate missed or a wide loop does not.
-    public const int KashRecordMs = 20000;
+    // Kash's record round the course, in milliseconds. Measured 2026-12-18 on the big course with a steering test pilot in the hydroglider
+    // (the car's handling on the Desert), flat out all the way round: 15.9 s on the tightest line, 16.2 s steering late and loose, 16.0 s
+    // off the throttle a little. A clean run beats it with three seconds or so to spare, as on the small course (16.5 s to its 20); a gate
+    // missed and come round for again does not.
+    public const int KashRecordMs = 19500;
     // The gates in the cube's own units: each its two buoys and the way it is crossed. The first is the start line, crossed out to sea; the
-    // last the same two buoys crossed back in, the finish. Kept 1,500 or more off the shore and 2,500 inside the island's east edge (the
-    // sea beyond is no cube's: the hydroglider is held there).
+    // last the same two buoys crossed back in, the finish. One big loop round the bay (2026-12-18, the user: "We need to change the
+    // hydroglider course, it's too small meaning the user has to drive slowly to make the tight corners"): east along the beach, a wide
+    // sweep south into the sea off the island's east side, down its west half, round the bottom -- the whole width of the water, 9,600 --
+    // up its east half, a wide sweep west along the north of the bay and back in. Its turns 7,000 round, or more, where the old course's
+    // were 2,000 to 3,000; each gate 3,200 to 3,400 between its buoys (2,200 to 2,400 before). Kept 1,500 or more off the shore -- the
+    // sweep south rounds the land's corner at (19,968, 12,288) about 2,900 clear on its line -- and 2,500 inside the island's east edge
+    // (the sea beyond is no cube's: the hydroglider is held there), 2,000 inside the cube's north edge and 2,500 inside its south one (the
+    // run is the hire scene's: out of it, the clock is gone).
     public static readonly (int X0, int Z0, int X1, int Z1, int Dx, int Dz)[] Gates =
     {
-        (10200, 6200, 10200, 8400, 1, 0),      // the start, off the beach north-east of the hire point
-        (17000, 3200, 17000, 5600, 1, 0),
-        (24000, 1400, 24000, 3800, 1, 0),
-        (27800, 8000, 30200, 8000, 0, 1),      // round to the south along the island's east side
-        (25600, 15500, 28000, 15500, 0, 1),
-        (26400, 23500, 28800, 23500, 0, 1),
-        (22500, 26300, 22500, 28700, -1, 0),   // west, then back north
-        (22500, 19500, 24900, 19500, 0, -1),
-        (20500, 8800, 20500, 11200, -1, 0),
-        (10200, 6200, 10200, 8400, -1, 0),     // the finish: the start's two buoys, crossed back in
+        (10200, 6000, 10200, 8600, 1, 0),      // the start, off the beach north-east of the hire point
+        (15000, 6600, 15000, 9800, 1, 0),      // east along the beach
+        (21800, 14500, 25200, 14500, 0, 1),    // swept round to the south, off the island's east side
+        (20600, 22000, 23800, 22000, 0, 1),
+        (25400, 26800, 25400, 30200, 1, 0),    // round the bottom
+        (27000, 21000, 30200, 21000, 0, -1),   // back north up the east half
+        (27000, 11000, 30200, 11000, 0, -1),
+        (22000, 2000, 22000, 5400, -1, 0),     // swept round to the west along the north of the bay
+        (17000, 2000, 17000, 5400, -1, 0),
+        (10200, 6000, 10200, 8600, -1, 0),     // the finish: the start's two buoys, crossed back in
     };
     // (the buoy a little bigger than the regatta's, to be seen across the bay: 830 across, its top 610 over the water)
     private const float BuoyScale = 1.6f;

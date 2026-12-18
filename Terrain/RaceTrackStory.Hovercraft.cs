@@ -23,6 +23,12 @@ namespace LBAAssembler.Terrain;
 //     (HireKash -- no longer told at once to a helmet seeker, only his hint that the record is the way to it) and where the tomb is; his
 //     own record beaten, his praise; not beaten, his encouragement, and the run armed again at once. Asked later, the record beaten and the
 //     helmet still on the tomb, he says where the tomb is first.
+//   - (2026-12-18, the user: "instead of allowing Twinsen to hire a hydroglider, let's first force Twinsen to drive the course. Let's have
+//     the attendant ask him to test the course for him and to beat a time originally set by kash - similar to the current line, then as
+//     now after Twinsen beats the time tell Twinsen about the cave. If Twinsen subsequently needs a hydroglider he may hire one, but only
+//     after he's beaten the course") the course first: Kash's record standing, Action by him asks Twinsen to test it -- no choice, no hire
+//     -- the rules and whose record it is the first time (HydroCourse.TestAskedVar), a word after, and Twinsen put in a hydroglider for
+//     the run each time. The record beaten, his three choices as before: the course, a hire, no.
 internal static partial class RaceTrackStory
 {
     public const int HireVar = 275;
@@ -170,15 +176,32 @@ void comportement_1()
             {{
                 message({say(DesertLine.HireOut)});
             }}
-            else
+            else if (0 == var_game({Best}))
             {{
-                if ({gear} && 0 < var_game({Best}))
-                {{
-                    message({Hydro(HydroLine.TrialCave)});
-                }}
-                else if ({HelmetTrail})
+                if ({HelmetTrail})
                 {{
                     message({Hydro(HydroLine.TrialHint)});
+                }}
+                if (0 == var_game({HydroCourse.TestAskedVar}))
+                {{
+                    message({Hydro(HydroLine.TrialTest)});
+                    message({Hydro(HydroLine.TrialRules)});
+                    message({Hydro(HydroLine.TrialKash)});
+                    message_obj(0, {Hydro(HydroLine.TwinsenReady)});
+                    set_var_game({HydroCourse.TestAskedVar}, 1);
+                }}
+                else
+                {{
+                    message({Hydro(HydroLine.TrialAgain)});
+                }}
+                set_var_game({HireVar}, 1);
+                set_var_game({T}, {HydroCourse.Asked});
+            }}
+            else
+            {{
+                if ({gear})
+                {{
+                    message({Hydro(HydroLine.TrialCave)});
                 }}
                 message({say(DesertLine.HireAsk)});
                 add_choice({Hydro(HydroLine.ChoiceTrial)});
@@ -188,15 +211,7 @@ void comportement_1()
                 if ({Hydro(HydroLine.ChoiceTrial)} == choice())
                 {{
                     message({Hydro(HydroLine.TrialRules)});
-                    if (0 == var_game({Best}))
-                    {{
-                        message({Hydro(HydroLine.TrialKash)});
-                        message_obj(0, {Hydro(HydroLine.TwinsenReady)});
-                    }}
-                    else
-                    {{
-                        message({Hydro(HydroLine.TrialOwnRecord)});
-                    }}
+                    message({Hydro(HydroLine.TrialOwnRecord)});
                     set_var_game({HireVar}, 1);
                     set_var_game({T}, {HydroCourse.Asked});
                 }}
@@ -268,7 +283,7 @@ void comportement_1()
     private enum HydroLine
     {
         TrialHint, TrialChoose, ChoiceTrial, TrialRules, TrialKash, TwinsenReady, TrialOwnRecord, TrialSlow, TwinsenAgain, TrialBeaten, TrialCave,
-        TwinsenThanks, TrialWorthy, TrialOwnBest,
+        TwinsenThanks, TrialWorthy, TrialOwnBest, TrialTest, TrialAgain,
     }
     private static readonly string[][] HydroLines =
     {
@@ -407,6 +422,27 @@ void comportement_1()
             "¡Más rápido todavía! Has batido tu propio récord: Kash estaría orgulloso de ti.",
             "Ancora più veloce! Hai battuto il tuo stesso record: Kash sarebbe fiero di te.",
             "Ainda mais rápido! Bateste o teu próprio recorde -- o Kash teria orgulho em ti.",
+        },
+        // (Kash's record standing, the first time he's spoken to: the course to test -- no hire till it's beaten; then the rules, whose
+        // record it is and Twinsen's answer)
+        new[]
+        {
+            "Tell you what, young man: I need a pilot to test my buoy course for me, and you look just the type. Take a hydroglider -- it's on me.",
+            "Tu sais quoi, jeune homme ? J'ai besoin d'un pilote pour tester mon parcours de bouées, et tu m'as l'air d'être celui qu'il me faut. Prends un hovercraft -- c'est pour moi.",
+            "Weißt du was, junger Mann? Ich brauche einen Fahrer, der meinen Bojenkurs für mich testet, und du siehst ganz danach aus. Nimm ein Hovercraft -- das geht auf mich.",
+            "¿Sabes qué, muchacho? Necesito un piloto que me pruebe el circuito de boyas, y tienes toda la pinta. Llévate un aerodeslizador -- invito yo.",
+            "Sai cosa, giovanotto? Mi serve un pilota che collaudi il mio percorso di boe, e tu mi sembri proprio il tipo giusto. Prendi un hovercraft -- offro io.",
+            "Sabes que mais, rapaz? Preciso de um piloto que me teste o percurso de boias, e tu tens mesmo ar disso. Leva um hovercraft -- é por minha conta.",
+        },
+        // (... and after, the record still standing: a word, and out again)
+        new[]
+        {
+            "Back for another go at Kash's record? In you get -- out through the two buoys off the beach, and the clock starts as you cross the line.",
+            "Tu reviens tenter le record de Kash ? Monte -- tu sors entre les deux bouées devant la plage, et le chrono part quand tu franchis la ligne.",
+            "Wieder da für einen neuen Versuch an Kashs Rekord? Rein mit dir -- raus zwischen den zwei Bojen vor dem Strand, und die Uhr läuft, sobald du die Linie überquerst.",
+            "¿Vuelves a por el récord de Kash? Sube -- sal entre las dos boyas frente a la playa, y el cronómetro arranca al cruzar la línea.",
+            "Di nuovo qui per il record di Kash? Sali -- esci tra le due boe davanti alla spiaggia, e il cronometro parte quando superi la linea.",
+            "Voltaste para mais uma tentativa ao recorde do Kash? Sobe -- sai entre as duas boias em frente à praia, e o cronómetro começa quando cruzares a linha.",
         },
     };
 }
