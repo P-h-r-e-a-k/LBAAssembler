@@ -59,7 +59,7 @@ internal static partial class HouseDuvet
     // footboard). Its sides moved east, 5,050 to 6,160 (the user, 2026-12-18, the duvet folded back: "the bottom left corner is
     // obscuring the bed post, and it seems to be too far over to the left, so it's hanging off the left side of the bed and not fully
     // covering the right") -- the wall side's inside the frame's rail, clear of its foot post, the near side over its rail by EastOver.
-    // Zoe's half, the seam's west, moves and narrows with it (HouseDuvet.Couple's ZoeBed)
+    // Zoe's half, the seam's east, and where she lies move with it (HouseDuvet.Couple's ZoeBed)
     private const float Lift = 300, Aside = Lift * 1.25f;
     // (its east side, toward the camera, out past the drawn mattress's by EastOver: over the top of the frame's side rail, hanging down
     // outside it -- the user, 2026-12-15: "It also needs to overhang the right side of the bed fractionally")

@@ -354,11 +354,11 @@ Upstairs, Twinsen goes to his bed (from either side, or its foot).
 
 He gets into bed.
 
-**Zoe:** "Goodnight, Twinsen. Don't forget the candle."
+**Zoe** (in bed on her side, the bedside table's, since 2026-12-19): "Goodnight, Twinsen. I'll put the candle out."
 
 **Twinsen:** "Goodnight, Zoe."
 
-He blows out the candle. Darkness.
+She sits up, puts the candle out and lies back down. Darkness.
 
 ---
 

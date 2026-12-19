@@ -9,29 +9,37 @@ namespace LBAAssembler.Terrain.Citadel;
 // Twinsen and Zoe in the bed together (the user, 2026-12-16: "We previously discussed other duvet variations, now we have the duvet
 // looking good for Twinsen we shoudl do the other variants" -- those of 2026-12-11: the night in the night house three ways -- Zoe in
 // bed already when he comes home on his own and sober, and he joins her; home together, he goes to bed and she joins him; and so after
-// she has spanked him and sent him to bed). The bed is a double one: he lies on its east half, by the bedside table (Bed), the west
-// half's pillow free -- hers (ZoeBed).
-//   - The duvet over the two of them: one quilt in two halves, his and hers, meeting along one of its seams (SeamLine, the fourth of
+// she has spanked him and sent him to bed). The bed is a double one: he lies where he always does (Bed), and she on its side by the
+// bedside table and its candle, east of him (ZoeBed) -- the user, 2026-12-19: "When Twinsne comes home and Zoe is supposed to be
+// already in bed, she's very close to the left side of the bed which is normally where Twinsen sleeps, she also stood up to talk to
+// him, let's have Zoe sleep on the side of the bed with the candle and extinguish it herself". (Until then she lay in a strip west of
+// him, a third narrower than she is, half off the duvet; east of him the mattress has room for her.)
+//   - The duvet over the two of them: one quilt in two halves, his and hers, meeting along one of its seams (SeamLine, the eighth of
 //     its ten lines across) -- each turned back and drawn up by its own sleeper, each a prop of its own (HisSide, HerSide). His half is
-//     the duvet's east part as it is, shaped over him as before (his hands' animations the same); hers is shaped over her (CoupleOver).
+//     the duvet's west part as it is, shaped over him as before (his hands' animations the same); hers is shaped over her (CoupleOver).
 //     Along the seam the two halves roll under a hand's breadth (SeamOut) and are as high as the bed made has them there: lying over
 //     the two of them they meet as two tufts do, and with one of them turned back the other's edge is round.
-//   - Zoe in the bed: lying asleep (ZoeAsleep) and lying down from sitting, drawing her half up by hand (ZoeLieDown) -- his own (ANIM.HQR
-//     33, and sitting up, 34, as his hands' are made: HouseDuvet.Hands.cs) on her bones (ForZoe), her hands folded on her middle as she
-//     lies (her half is narrower than the whole: lying with her arms at her sides, as he does, her hands would come out of it).
-// The engine draws the bed's sleepers and covers from the far side to the near (RACEMOD.CPP cover_by=): Zoe, her half, Twinsen, his half.
+//   - Zoe in the bed: lying asleep (ZoeAsleep), lying down from sitting, drawing her half up by hand (ZoeLieDown), and sitting up,
+//     throwing it back (ZoeSitUp: to put the candle out) -- his own (ANIM.HQR 33, and sitting up, 34, as his hands' are made:
+//     HouseDuvet.Hands.cs) on her bones (ForZoe), her hands folded on her middle as she lies (her half is narrower than the whole: lying
+//     with her arms at her sides, as he does, her hands would come out of it).
+// The engine draws the bed's sleepers and covers from the far side to the near (RACEMOD.CPP cover_by=): Twinsen, his half, Zoe, her half
+// -- the camera looks from the east.
 internal static partial class HouseDuvet
 {
     private const string HisWhat = "Twinsen's side of the couple's duvet", HerWhat = "Zoe's side of the couple's duvet";
-    // the line across the seam is on (AcrossX's: the fourth seam, x 5,637 -- his left arm lies east of it, from x 5,690)
-    internal const int SeamLine = 9;
+    // the line across the seam is on (AcrossX's: the eighth seam, x 6,197 -- his body lies west of it, to x 6,145)
+    internal const int SeamLine = 21;
     // how far out a seam side rolls, of a side's roll's
     private const float SeamOut = 0.15f;
     // the game variable of her half: 0 over her (or the bed made), 1 turned back (his is DuvetVar)
     public const int ZoeDuvetVar = 366;
-    // her entity, her bed animations (her entity's generic numbers) and where she lies: the middle of her half, his height and his z
-    public const int ZoeEntity = CitadelSpanking.ZoeEntity, ZoeAsleep = 102, ZoeLieDown = 103;
-    public static (int X, int Y, int Z) ZoeBed => ((int)MathF.Round(Place.X + (AcrossX[0] + AcrossX[SeamLine]) / 2), Bed.Y, Bed.Z);
+    // her entity, her bed animations (her entity's generic numbers) and where she lies: half-way between his east side (HisEastSide: his
+    // arm, lying) and the mattress's (as the duvet has it, under its overhang), his height and his z -- lying, she is 340 across, her
+    // place in the middle of it
+    public const int ZoeEntity = CitadelSpanking.ZoeEntity, ZoeAsleep = 102, ZoeLieDown = 103, ZoeSitUp = 104;
+    private const float HisEastSide = 6145;
+    public static (int X, int Y, int Z) ZoeBed => ((int)MathF.Round((HisEastSide + Place.X + EastEdge - EastOver) / 2), Bed.Y, Bed.Z);
     // her body's bones drawn again over her half while her hands hold it (RACEMOD.CPP pull='s groups): her arms and her hands
     public const int ZoeArmBones = 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7 | 1 << 21 | 1 << 22;
 
@@ -43,10 +51,10 @@ internal static partial class HouseDuvet
         public short[] Box => Bed.BoxOf(From, To);
     }
     internal static Shape Whole => new(What, 0, AcrossX.Length - 1, Over, Flat, false, false);
-    internal static Shape HisSide => new(HisWhat, SeamLine, AcrossX.Length - 1, Couple, Flat, true, false);
-    internal static Shape HerSide => new(HerWhat, 0, SeamLine, Couple, Flat, false, true);
-    // (the top over the two of them: CoupleOver's lines west of his left hand, Over's from there -- where his hands take the edge)
-    private static float[][] Couple => Over.Select((row, j) => row.Select((v, i) => i < CoupleCols ? i <= SeamLine && j < HemCap.Length ? MathF.Min(CoupleOver[j][i], HemCap[j]) : CoupleOver[j][i] : v).ToArray()).ToArray();
+    internal static Shape HisSide => new(HisWhat, 0, SeamLine, Couple, Flat, false, true);
+    internal static Shape HerSide => new(HerWhat, SeamLine, AcrossX.Length - 1, Couple, Flat, true, false);
+    // (the top over the two of them: Over's lines to his east hand -- where his hands take the edge -- CoupleOver's from there)
+    private static float[][] Couple => Over.Select((row, j) => row.Select((v, i) => i >= CoupleFrom ? i >= SeamLine && j < HemCap.Length ? MathF.Min(CoupleOver[j][i - CoupleFrom], HemCap[j]) : CoupleOver[j][i - CoupleFrom] : v).ToArray()).ToArray();
     // (over her chest, by its head edge, no higher than this -- the hem, its fold's row, the first tufts' -- her folded hands under it
     // drawn under it as all of her is (RACEMOD.CPP cover_by=): her face over it from the room's camera, not behind it)
     private static readonly float[] HemCap = { 205, 225, 245, 245 };
@@ -56,40 +64,40 @@ internal static partial class HouseDuvet
         StageList.Select(st => (st.Generic, st.Generic == Generic ? shape.What : $"{shape.What}, drawn back {st.Generic - Generic} of {Stages}", (Func<byte[], Body>)(h => Build(h, shape, st)), (short[]?)shape.Box))
             .Append((Made, $"{shape.What}, the bed made", h => Build(h, shape with { Over = shape.Flat }, StageList[0] with { Generic = Made }), shape.Box));
 
-    // The top over the two of them, its lines 0 to CoupleCols - 1 (see Over): laid over the two of them asleep, lain down, by
-    // duvetpreview's `couple fit` -- the lines from his left hand east kept as Over has them (his hands take the edge there: his
-    // animations, made for the whole duvet, take his half's), the west edge free to rise over her side (her dress is as wide as her
-    // half, as high at its sides as in its middle). Her half is lines 0 to SeamLine of it, his from SeamLine: where the halves meet,
-    // both as high
-    internal const int CoupleCols = 12;
+    // The top over the two of them, its lines CoupleFrom to the east edge (see Over): laid over the two of them asleep, lain down, by
+    // duvetpreview's `couple fit` -- the lines to his east hand kept as Over has them (his hands take the edge at x 642 of the duvet's:
+    // his animations, made for the whole duvet, take his half's), the east edge free to rise over her side (her dress is as wide as
+    // her half, as high at its sides as in its middle). His half is lines 0 to SeamLine of it, hers from SeamLine: where the halves
+    // meet, both as high
+    internal const int CoupleFrom = 18;
     internal static readonly float[][] CoupleOver =
     {
-        new float[] { 138, 231, 252, 267, 272, 279, 281, 278, 272, 261, 246, 237 },
-        new float[] { 149, Base, Base, 278, Base, Base, 303, Base, Base, 264, Base, Base },
-        new float[] { Base, 241, 250, Base, 282, 290, Base, 290, 276, Base, 257, 238 },
-        new float[] { Base, 252, 262, Base, 292, 310, Base, 312, 285, Base, 264, 248 },
-        new float[] { 146, Base, Base, 313, Base, Base, 333, Base, Base, 278, Base, Base },
-        new float[] { Base, 266, 275, Base, 306, 324, Base, 305, 291, Base, 271, 262 },
-        new float[] { Base, 270, 288, Base, 335, 324, Base, 310, 292, Base, 281, 277 },
-        new float[] { 161, Base, Base, 326, Base, Base, 322, Base, Base, 287, Base, Base },
-        new float[] { Base, 276, 285, Base, 316, 317, Base, 305, 294, Base, 285, 288 },
-        new float[] { Base, 277, 312, Base, 305, 308, Base, 301, 290, Base, 283, 288 },
-        new float[] { 190, Base, Base, 321, Base, Base, 303, Base, Base, 286, Base, Base },
-        new float[] { Base, 270, 285, Base, 296, 296, Base, 291, 285, Base, 276, 275 },
-        new float[] { Base, 281, 279, Base, 290, 289, Base, 282, 275, Base, 266, 259 },
-        new float[] { 191, Base, Base, 304, Base, Base, 284, Base, Base, 267, Base, Base },
-        new float[] { Base, 261, 284, Base, 283, 283, Base, 276, 269, Base, 259, 251 },
-        new float[] { Base, 278, 271, Base, 281, 277, Base, 270, 263, Base, 253, 247 },
-        new float[] { 178, Base, Base, 303, Base, Base, 273, Base, Base, 256, Base, Base },
-        new float[] { Base, 251, 282, Base, 272, 269, Base, 263, 257, Base, 247, 241 },
-        new float[] { Base, 233, 275, Base, 255, 255, Base, 254, 250, Base, 236, 232 },
-        new float[] { 165, Base, Base, 276, Base, Base, 248, Base, Base, 235, Base, Base },
-        new float[] { Base, 202, 210, Base, 221, 223, Base, 227, 230, Base, 229, 227 },
-        new float[] { Base, 160, 174, Base, 184, 188, Base, 196, 206, Base, 222, 245 },
-        new float[] { 98, Base, Base, 156, Base, Base, 174, Base, Base, 226, Base, Base },
-        new float[] { Base, 129, 134, Base, 145, 150, Base, 170, 185, Base, 205, 214 },
-        new float[] { Base, 107, 118, Base, 123, 130, Base, 136, 150, Base, 175, 184 },
-        new float[] { 76, Base, Base, 79, Base, Base, 86, Base, Base, 102, Base, Base },
+        new float[] { 229, 237, 248, 261, 268, 285, 284, 257, 151, 90 },
+        new float[] { 231, Base, Base, 266, Base, Base, 304, Base, Base, 92 },
+        new float[] { Base, 236, 262, Base, 286, 315, Base, 262, 166, Base },
+        new float[] { Base, 242, 269, Base, 295, 325, Base, 253, 189, Base },
+        new float[] { 234, Base, Base, 301, Base, Base, 331, Base, Base, 100 },
+        new float[] { Base, 247, 278, Base, 305, 325, Base, 257, 190, Base },
+        new float[] { Base, 253, 284, Base, 319, 332, Base, 258, 193, Base },
+        new float[] { 246, Base, Base, 320, Base, Base, 321, Base, Base, 104 },
+        new float[] { Base, 258, 286, Base, 327, 310, Base, 253, 194, Base },
+        new float[] { Base, 258, 284, Base, 305, 304, Base, 253, 195, Base },
+        new float[] { 252, Base, Base, 302, Base, Base, 298, Base, Base, 110 },
+        new float[] { Base, 257, 273, Base, 303, 291, Base, 244, 210, Base },
+        new float[] { Base, 251, 266, Base, 282, 287, Base, 252, 209, Base },
+        new float[] { 247, Base, Base, 277, Base, Base, 285, Base, Base, 132 },
+        new float[] { Base, 247, 259, Base, 280, 275, Base, 246, 208, Base },
+        new float[] { Base, 240, 253, Base, 268, 283, Base, 249, 206, Base },
+        new float[] { 236, Base, Base, 263, Base, Base, 305, Base, Base, 124 },
+        new float[] { Base, 237, 248, Base, 265, 279, Base, 246, 203, Base },
+        new float[] { Base, 234, 246, Base, 262, 264, Base, 247, 192, Base },
+        new float[] { 254, Base, Base, 246, Base, Base, 260, Base, Base, 109 },
+        new float[] { Base, 232, 233, Base, 223, 221, Base, 195, 157, Base },
+        new float[] { Base, 241, 218, Base, 205, 182, Base, 156, 138, Base },
+        new float[] { 238, Base, Base, 203, Base, Base, 151, Base, Base, 83 },
+        new float[] { Base, 201, 191, Base, 166, 147, Base, 126, 109, Base },
+        new float[] { Base, 163, 153, Base, 146, 127, Base, 106, 101, Base },
+        new float[] { 109, Base, Base, 99, Base, Base, 79, Base, Base, 71 },
     };
 
     // ---- Zoe's bones from his. Her body (BODY.HQR 26) has 23 bones to his 19: her feet and her hands bones of their own (his are his
@@ -246,6 +254,7 @@ internal static partial class HouseDuvet
                  {
                      (ZoeAsleep, "asleep", () => asleep),
                      (ZoeLieDown, "lying down, her half drawn up by hand", () => LieDownAnim(SitUpAnim(sitUp, body, header, null, false, Her))),
+                     (ZoeSitUp, "sitting up, her half thrown back by hand", () => SitUpAnim(sitUp, body, header, null, true, Her)),
                  })
         {
             // (again on a second pass: made the same way from the game's own)
@@ -270,8 +279,10 @@ internal static partial class HouseDuvet
     }
 
     // The race file's lines for the couple's duvet (RACEMOD.CPP pull=, pull_stage=, pull_anim=, cover=, cover_by=): each half's stages
-    // as the whole duvet's, its own variable and its sleeper's animations -- his hands' two, hers lying down -- and in each scene with
-    // the bed Zoe's half first, then his: the bed's far side before its near, as the engine draws them. None for a build without them
+    // as the whole duvet's, its own variable and its sleeper's animations -- his hands' two, hers lying down and sitting up -- and in
+    // each scene with the bed his half first, then Zoe's: the bed's far side before its near, as the engine draws them. Hers drawn over
+    // her while she lies east of the bed's cells too (the mattress is drawn further east than its cells: HouseDuvet's Aside) -- to the
+    // duvet's own east edge. None for a build without them
     private static string CoupleKeys(string gameDirectory)
     {
         int his = HisEntity(gameDirectory, true), her = HerEntity(gameDirectory, true);
@@ -285,12 +296,14 @@ internal static partial class HouseDuvet
         text.Append($"pull_anim={his} {BedSitUp} {Phases(SitUpPhases)}\n");
         text.Append($"pull_anim={his} {BedLieDown} {Phases(LieDownPhases)}\n");
         text.Append($"pull_anim={her} {ZoeLieDown} {Phases(LieDownPhases)}\n");
+        text.Append($"pull_anim={her} {ZoeSitUp} {Phases(SitUpPhases)}\n");
+        var herEast = (int)MathF.Ceiling(Place.X + EastEdge);
         foreach (var scene in Scenes)
         {
-            text.Append($"pull={scene} {her} {ZoeDuvetVar} {FoldMs} {FoldAxis} {ZoeArmBones} {Made}\n");
             text.Append($"pull={scene} {his} {DuvetVar} {FoldMs} {FoldAxis} {ArmBones} {Made}\n");
-            text.Append($"cover_by={scene} {her} {Generic} {ZoeEntity} {BedX0} {BedZ0} {BedX1} {BedZ1} {ZoeAsleep} {ZoeLieDown}\n");
+            text.Append($"pull={scene} {her} {ZoeDuvetVar} {FoldMs} {FoldAxis} {ZoeArmBones} {Made}\n");
             text.Append($"cover={scene} {his} {Generic} {BedX0} {BedZ0} {BedX1} {BedZ1} {HisBedAnims}\n");
+            text.Append($"cover_by={scene} {her} {Generic} {ZoeEntity} {BedX0} {BedZ0} {herEast} {BedZ1} {ZoeAsleep} {ZoeLieDown} {ZoeSitUp}\n");
         }
         return text.ToString();
     }
@@ -302,7 +315,7 @@ internal static partial class HouseDuvet
         var ress = Path.Combine(gameDirectory, "RESS.HQR");
         if (!File.Exists(ress)) return false;
         var zoe = Lba2EntityTable.Parse(HqrArchive.Open(ress).Read(44)).Entities.FirstOrDefault(e => e.Id == ZoeEntity);
-        return zoe is not null && zoe.Anims.Any(a => a.Generic == ZoeAsleep) && zoe.Anims.Any(a => a.Generic == ZoeLieDown);
+        return zoe is not null && zoe.Anims.Any(a => a.Generic == ZoeAsleep) && zoe.Anims.Any(a => a.Generic == ZoeLieDown) && zoe.Anims.Any(a => a.Generic == ZoeSitUp);
     }
 
     // The couple's halves: their entities (-1: not in this build -- `lookOnly`, nothing made)

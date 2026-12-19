@@ -890,6 +890,12 @@ stop();
     private const int IntoBedBeside = 206, InBedBeside = 207, LyingDown = 208;
     // (hers: asleep in bed as he comes in; and coming to bed after him -- on her side in the dark, then seen lying down, drawing hers up)
     private const int ZoeLying = 41, ZoeJoins = 42, ZoeInBedNow = 43, ZoeJoined = 44;
+    // (hers at the goodnights: she puts the candle out -- sitting up, her half thrown back, the flame out as she sits, lying down again
+    // drawing it up -- the user, 2026-12-19: "let's have Zoe sleep on the side of the bed with the candle and extinguish it herself".
+    // Lying, the bedside table is at her side now: Citadel/HouseDuvet.Couple.cs ZoeBed)
+    private const int ZoeCandle = 45, ZoeCandleOut = 46, ZoeCandleDone = 47;
+    // (how long she sits up, the flame out, before she lies down again: tenths of a second)
+    private const int ZoeCandleSit = 8;
     // (his goodnight said lying down: his talking animation the sleeping one for it -- the game's own, 28, back after; a hero who talks
     // plays it, and he stood up out of bed to answer Zoe's "Don't forget the candle": the user, 2026-11-13)
     private const int TalkAnim = 28;
@@ -1034,7 +1040,10 @@ void comportement_1()
 {{
     if (2 > chapter() && {Tired} == var_game({DayVar}))
     {{
-        body(0);
+        body(0);{(couple ? @"
+        // (she never walks here -- by the door, up the lift's shaft, in bed -- and in bed, on its side by the bedside table, she lies past
+        // the bed's cells, over the floor: she would fall to it)
+        fallable(0);" : "")}
         if (1 == var_cube({Once5}) || {TwinsenAndZoe} == comportement_hero())
         {{
             pos_point({byDoor});
@@ -1046,6 +1055,7 @@ void comportement_1()
             {{
                 set_var_cube({ZoeInBedCube}, 1);
                 set_var_game({Citadel.HouseDuvet.ZoeDuvetVar}, 0);
+                set_anim_dial({Citadel.HouseDuvet.ZoeAsleep});
                 body({Citadel.HouseDuvet.ZoeBedBody});
                 shadow_obj({zoeIndex}, 0);
                 set_track(label_{ZoeLying});
@@ -1068,7 +1078,13 @@ void comportement_1()
 }}
 
 void comportement_1()
-{{
+{{{(couple ? $@"
+    // (in bed, she talks lying there: a speaker plays their talking animation -- the game's own, standing -- and she stood up in the
+    // bed to say goodnight, the user, 2026-12-19: ""she also stood up to talk to him"")
+    if (0 != var_cube({ZoeInBedCube}))
+    {{
+        set_anim_dial({Citadel.HouseDuvet.ZoeAsleep});
+    }}" : "")}
     swif (1 == action())
     {{
         if (1200 > distance(0) && {Driving} != comportement_hero() && {Tired} == var_game({DayVar}) && {BedZone} != zone_obj(0))
@@ -1348,7 +1364,13 @@ void comportement_7()
 void comportement_3()
 {{
     if ({CandleOut} == l_track())
-    {{
+    {{{(couple ? $@"
+        {Aside($"message_obj({zoeIndex}, {CitadelLaterId(p.Say, CitadelLater.ZoeCandleMine)});")}
+        set_anim_dial({Asleep});
+        message({EveningId(p.Say, EveningLine.TwinsenGoodnight)});
+        set_anim_dial({TalkAnim});
+        set_track_obj({zoeIndex}, label_{ZoeCandle});
+        set_comportement(comportement_8);" : $@"
         {Aside($"message_obj({zoeIndex}, {EveningId(p.Say, EveningLine.ZoeGoodnight)});")}
         set_anim_dial({Asleep});
         message({EveningId(p.Say, EveningLine.TwinsenGoodnight)});
@@ -1356,9 +1378,29 @@ void comportement_3()
         kill_obj({flameIndex});
         fade_to_pal(3);
         set_var_game({DayVar}, {Night});
-        change_cube({OpeningScene});
+        change_cube({OpeningScene});")}
+    }}
+}}{(couple ? $@"
+
+// (Zoe sat up by the bedside table: the flame out -- then, lain down again, the night)
+void comportement_8()
+{{
+    if ({ZoeCandleOut} == l_track_obj({zoeIndex}))
+    {{
+        kill_obj({flameIndex});
+        set_comportement(comportement_9);
     }}
 }}
+
+void comportement_9()
+{{
+    if ({ZoeCandleDone} == l_track_obj({zoeIndex}))
+    {{
+        fade_to_pal(3);
+        set_var_game({DayVar}, {Night});
+        change_cube({OpeningScene});
+    }}
+}}" : "")}
 ");
                 scripts.SetText(0, ScriptKind.Track, $@"label(0);
 stop();
@@ -1434,6 +1476,19 @@ wait_anim();
 anim({Citadel.HouseDuvet.ZoeAsleep});
 
 label({ZoeJoined});
+stop();
+
+label({ZoeCandle});
+anim({Citadel.HouseDuvet.ZoeSitUp});
+wait_anim();
+
+label({ZoeCandleOut});
+wait_nb_dizieme({ZoeCandleSit});
+anim({Citadel.HouseDuvet.ZoeLieDown});
+wait_anim();
+anim({Citadel.HouseDuvet.ZoeAsleep});
+
+label({ZoeCandleDone});
 stop();
 " : ""));
             };

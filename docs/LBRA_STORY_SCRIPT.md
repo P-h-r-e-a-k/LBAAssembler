@@ -517,8 +517,10 @@ the road as Twinsen takes the wheel); FunFrock's and Sendell's fading lines over
     > **Twinsen:** "What a day! A good night's sleep..."
 
     Into bed (the screen dark a moment), then:
-    > **Zoe:** "Goodnight, Twinsen. Don't forget the candle." **Twinsen:** "Goodnight, Zoe."
+    > **Zoe:** "Goodnight, Twinsen. I'll put the candle out." **Twinsen:** "Goodnight, Zoe."
 
+    (2026-12-19: Zoe sleeps on the bedside table's side -- the east, HouseDuvet.Couple's ZoeBed -- lies there as she talks, and sits up
+    to put the candle out herself: Evening.cs ZoeCandle. Before, she lay close to his side, stood up in bed to talk, and he put it out.)
     The candle out (the screen goes black): the night, and the morning in the day's house (chapter 2, step 1). The alien with his two
     dogs by the Tavern is there from chapter 2, not from the spell (scene 42's actors of entities 30 and 32).
 

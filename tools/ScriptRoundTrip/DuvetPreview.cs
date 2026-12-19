@@ -259,7 +259,7 @@ internal static class DuvetPreview
                 Console.WriteLine($"  her bone {b}: pivot ({pv.X:0},{pv.Y:0},{pv.Z:0}) middle ({c.X:0},{c.Y:0},{c.Z:0})");
             }
         }
-        Console.WriteLine($"her half: x {HouseDuvet.AcrossX[0] + place.X:0}..{HouseDuvet.AcrossX[HouseDuvet.SeamLine] + place.X:0}; his: ..{HouseDuvet.AcrossX[^1] + place.X:0}");
+        Console.WriteLine($"his half: x {HouseDuvet.AcrossX[0] + place.X:0}..{HouseDuvet.AcrossX[HouseDuvet.SeamLine] + place.X:0}; hers: ..{HouseDuvet.AcrossX[^1] + place.X:0}");
         var header2 = header;
         var stages = new Dictionary<(string, int), byte[]>();
         (Body Body, Vector3[] World) DuvetAt(HouseDuvet.Shape shape, float phase, Vector3 at)
@@ -281,7 +281,7 @@ internal static class DuvetPreview
             if (args.Skip(3).Contains("sat"))
                 lying = Samples(whose ? Posed(him, sitAnim, BinaryPrimitives.ReadUInt16LittleEndian(sitAnim) - 1, hisBed - place) : Posed(her, sitUp, BinaryPrimitives.ReadUInt16LittleEndian(sitUp) - 1, herBed - place)).ToList();
             else if (whose) lying = Samples(Posed(him, hisAsleep, 0, hisBed - place)).ToList();
-            var x00 = whose ? HouseDuvet.AcrossX[HouseDuvet.SeamLine + 1] : HouseDuvet.AcrossX[0];
+            var x00 = whose ? HouseDuvet.AcrossX[9] : HouseDuvet.AcrossX[HouseDuvet.SeamLine - 1];
             for (var z0 = -800; z0 < 700; z0 += 100)
             {
                 var sl = lying.Where(v => v.Z >= z0 && v.Z < z0 + 100).ToList();
@@ -291,13 +291,13 @@ internal static class DuvetPreview
             }
             return 0;
         }
-        // (`fit`: the whole duvet's top laid over the two of them -- its lines west of his left hand only (HouseDuvet.CoupleCols), the
-        // rest as Over has them, its west edge free to rise over her side: printed as CoupleOver's rows)
+        // (`fit`: the whole duvet's top laid over the two of them -- its lines east of his east hand only (HouseDuvet.CoupleFrom on), the
+        // rest as Over has them, its east edge free to rise over her side: printed as CoupleOver's rows)
         if (args.Skip(3).Contains("fit"))
         {
             for (var f = 0; f < BinaryPrimitives.ReadUInt16LittleEndian(hisAsleep); f++) lying.AddRange(Samples(Posed(him, hisAsleep, f, hisBed - place)));
             lying.AddRange(Samples(Posed(him, anims.Read(HouseDuvet.SitUpAnimEntry), 0, hisBed - place)));
-            Fit(lying, header, null, HouseDuvet.CoupleCols);
+            Fit(lying, header, null, HouseDuvet.CoupleFrom);
             return 0;
         }
         if (args.Skip(3).Contains("check")) { Check(lying, DuvetAt(HouseDuvet.HerSide, 0, Vector3.Zero)); return 0; }
@@ -313,10 +313,10 @@ internal static class DuvetPreview
                 for (var f = 0; f < (lie is null ? 1 : BinaryPrimitives.ReadUInt16LittleEndian(lie)); f++)
                 {
                     var herPhase = lie is null ? zp : HouseDuvet.LieDownPhases[f];
-                    var parts = new List<(Body Body, Vector3[] World)> { lie is null ? Posed(her, asleep, 0, herBed - place) : Posed(her, lie, f, herBed - place) };
-                    if (!bare) parts.Add(DuvetAt(HouseDuvet.HerSide, herPhase * 1f, Vector3.Zero));
-                    parts.Add(Posed(him, hisAsleep, 0, hisBed - place));
+                    var parts = new List<(Body Body, Vector3[] World)> { Posed(him, hisAsleep, 0, hisBed - place) };
                     if (!bare) parts.Add(DuvetAt(HouseDuvet.HisSide, hp, Vector3.Zero));
+                    parts.Add(lie is null ? Posed(her, asleep, 0, herBed - place) : Posed(her, lie, f, herBed - place));
+                    if (!bare) parts.Add(DuvetAt(HouseDuvet.HerSide, herPhase * 1f, Vector3.Zero));
                     // (as the engine draws them: each sleeper behind its cover, from the far side to the near -- moved away along the
                     // camera's line behind what comes after it)
                     var cam = new Vector3(1, 0.8f, 1);
@@ -399,7 +399,8 @@ internal static class DuvetPreview
     // numbers are let down a little at a time, as far as what they hold up lets them, none more than a slope's worth under the ones
     // beside it; then smoothed -- each drawn toward those beside it -- and raised again wherever that let the top down onto him, a few
     // times over: a soft shape over him, not his own. The hinge's line stays where the west half's top is. Printed as the table's rows.
-    // (`couple`: so many lines from the west fitted -- the west edge's too -- the rest as Over has them; printed as those lines' rows)
+    // (`couple`: the lines from that one to the east edge fitted -- the east edge's too -- the rest as Over has them; printed as those
+    // lines' rows)
     private static void Fit(List<Vector3> lying, byte[] header, HouseDuvet.Shape? shape = null, int couple = 0)
     {
         float[] xs = shape?.Bed.AcrossX ?? HouseDuvet.AcrossX, zs = shape?.Bed.RowZ ?? HouseDuvet.RowZ;
@@ -420,7 +421,7 @@ internal static class DuvetPreview
             }
         var used = takes.SelectMany(t => t.Select(q => q.Node)).ToHashSet();
         var seam = shape is null ? -1 : shape.SeamEast ? shape.To : shape.SeamWest ? shape.From : -1;
-        bool Free(int node) => couple > 0 ? used.Contains(node) && node % xs.Length < couple : used.Contains(node) && node % xs.Length != (shape?.From ?? 0) && node % xs.Length != seam;
+        bool Free(int node) => couple > 0 ? used.Contains(node) && node % xs.Length >= couple : used.Contains(node) && node % xs.Length != (shape?.From ?? 0) && node % xs.Length != seam;
         var h = Enumerable.Range(0, xs.Length * zs.Length).Select(n => Free(n) ? High : couple > 0 ? HouseDuvet.Over[n / xs.Length][n % xs.Length] : n % xs.Length == seam ? HouseDuvet.Flat[0][seam] : HouseDuvet.Base).ToArray();
         // (what holds the top up: a point of him under a triangle of it -- the numbers' shares of the top's height there, the rest of it)
         var holds = new List<((int Node, float Share)[] Of, float Else, float Need)>();
@@ -496,15 +497,15 @@ internal static class DuvetPreview
                 if (Free(n) && beside.TryGetValue(n, out var near))
                 {
                     // (the east edge's drawn down toward the quilt's own thickness too: a shoulder falling to the bed's edge, not a wall)
-                    // (and, fitting the couple's, the west edge and the foot: a top rounding off over her side and past her feet)
-                    var edge = n % xs.Length == (shape?.To ?? xs.Length - 1) && shape?.SeamEast != true || couple > 0 && (n % xs.Length == 0 || n / xs.Length == zs.Length - 1);
+                    // (and, fitting the couple's, the foot: a top rounding off past her feet)
+                    var edge = n % xs.Length == (shape?.To ?? xs.Length - 1) && shape?.SeamEast != true || couple > 0 && n / xs.Length == zs.Length - 1;
                     var toward = edge ? 0.5f * near.Average(o => was[o]) + 0.5f * HouseDuvet.Base : near.Average(o => was[o]);
                     h[n] = MathF.Max(HouseDuvet.Base, 0.5f * was[n] + 0.5f * toward);
                 }
             Raise();
         }
         Console.WriteLine($"// the least over him {holds.Min(hold => Top(hold) - hold.Need) + HouseDuvet.OverMargin:0.0}");
-        int colFrom = shape?.From ?? 0, colTo = couple > 0 ? couple - 1 : shape?.To ?? xs.Length - 1;
+        int colFrom = couple > 0 ? couple : shape?.From ?? 0, colTo = shape?.To ?? xs.Length - 1;
         string Num(float v) => MathF.Abs(v - HouseDuvet.Base) < 0.01f ? "Base" : MathF.Ceiling(v).ToString("0");
         for (var j = 0; j < zs.Length; j++) Console.WriteLine("        new float[] { " + string.Join(", ", Enumerable.Range(colFrom, colTo - colFrom + 1).Select(i => shape is null && couple == 0 ? MathF.Ceiling(h[j * xs.Length + i]).ToString("0") : Num(h[j * xs.Length + i]))) + " },");
     }

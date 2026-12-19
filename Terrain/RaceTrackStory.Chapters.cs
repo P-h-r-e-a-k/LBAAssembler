@@ -1270,6 +1270,10 @@ internal static partial class RaceTrackStory
         // the first time, let's have Mr. Paul explain racing to him, tell him about hand braking for faster cornering and mini-turbos, about
         // tricks, how to perform them etc." -- the car stopped for it, then the tips on the screen: RACEMOD.CPP drive_tips=)
         PaulLessonHello, PaulLessonHandbrake, PaulLessonTurbo, PaulLessonTrick, PaulLessonStart, TwinsenLessonThanks,
+        // (Zoe in bed on the candle's side, her goodnight: she puts it out herself -- the user, 2026-12-19, "let's have Zoe sleep on the
+        // side of the bed with the candle and extinguish it herself"; RaceTrackStory.Evening's night house. In bed with her the evening's
+        // own "Don't forget the candle" is no longer said)
+        ZoeCandleMine,
     }
     private static int CitadelLaterId(Func<ChapterLine, int> say, CitadelLater line) => DartsTalkId(say, 0) + DartsTalkLines.Length + (int)line;
     internal static readonly string[][] CitadelLaterLines =
@@ -1949,6 +1953,15 @@ internal static partial class RaceTrackStory
             "¡Gracias, señor Paul! Derrapar, chispas, soltar... y un toque en el aire. Voy a probarlo.",
             "Grazie, signor Paul! Derapare, scintille, lasciare -- e un colpetto in aria. Ci provo.",
             "Obrigado, Sr. Paul! Derrapar, faíscas, largar -- e um toque no ar. Vou experimentar.",
+        },
+        new[]
+        {
+            "Goodnight, Twinsen. I'll put the candle out.",
+            "Bonne nuit, Twinsen. J'éteins la bougie.",
+            "Gute Nacht, Twinsen. Ich mache die Kerze aus.",
+            "Buenas noches, Twinsen. Ya apago yo la vela.",
+            "Buonanotte, Twinsen. Spengo io la candela.",
+            "Boa noite, Twinsen. Eu apago a vela.",
         },
     };
 
