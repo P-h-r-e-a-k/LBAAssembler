@@ -14,17 +14,24 @@ namespace LBAAssembler.Terrain;
 //     her clover box (inc_clover_box).
 //   - Bù's lap record (the proposal: "a rune tablet by the Temple bend. Before the race: 'Twinsen can't read the runes. If only he still had
 //     the Book of Bù.' After winning: the runes are clear to him: 'Here raced the chariot of Bù. Lap record: 1 minute 2 seconds. Nobody will
-//     ever beat it.' Beat that time in a Desert race and the tablet gains a line: '...except Twinsen.' 50 kashes from the Dean."): a standing
-//     stone (the game's, the lava's: entity 218, BODY 316) off the road where it passes the Temple of Bù's door, read with Action; the lap
+//     ever beat it.' Beat that time in a Desert race and the tablet gains a line: '...except Twinsen.' 50 kashes from the Dean."): a rune
+//     tablet of its own (BuRuneTablet -- till 2026-12-19 the lava's floating block, entity 218's BODY 316, by the Temple of Bù's door: a
+//     dark box the user took for an old marshal's plinth) beside Flick's plinth by the start line, read with Action; the lap
 //     beaten is EggBu 1 (the race-track mode's lap_record=, set by the engine), and the Dean pays once (EggBu 2): after the race won, among
 //     the lines out of the car, or in the School if the race was lost. The runes are clear to him from the Wizard's Diploma on (Q_PAGES 6),
 //     not from the win: the win takes him off to the moon there and then, so they were never read (the sweep of 2026-11-05). And the
 //     fourth page is the Dean's only once he has asked for his three (Q_PAGES 2): met first with it, his first words were the egg's.
 internal static partial class RaceTrackStory
 {
-    // the Temple of Bù's first scene (its door is a cube-change zone of the Desert's outside scene there, 67), the standing stone (entity,
-    // body), the Dean's reward, and the clover box's sounds (the game's own clover box, scene 100's)
-    private const int TempleOfBu = 10, TabletEntity = 218, StoneBody = 0, BuReward = 50, CloverBoxSample1 = 662, CloverBoxSample2 = 663;
+    // the Temple of Bù's first scene (its door is a cube-change zone of the Desert's outside scene there, 67), the Dean's reward, and the
+    // clover box's sounds (the game's own clover box, scene 100's)
+    private const int TempleOfBu = 10, BuReward = 50, CloverBoxSample1 = 662, CloverBoxSample2 = 663;
+    // Bù's tablet beside the flag marshal: how far along the road from her place (cells, either way, the nearer first), how far its middle
+    // keeps from her place and from the way between it and her place on the road at the start (her plinth, and her walk -- and Twinsen's to
+    // her -- clear), how far off the road's verge, and how high it stands (BuRuneTablet's box: nothing built may stand in that)
+    private static readonly double[] TabletAlong = { 1.8, 2.2, 2.6 };
+    private const double TabletFromHer = 1.4, TabletFromWalk = 1.1, TabletClear = 0.8;
+    private const int TabletTall = 680;
     // The fourth page over the jump: how far along the flight (its start to its landing), how far to the side of its line (cells), how high
     // over the take-off (units: a car flies 2,400 high at the flight's middle, the take-off 830, the crossing road under it 300 --
     // distance() counts only within 1,500 up or down, so the cars on that road never come near it), and how near the car flies to take it
@@ -93,26 +100,45 @@ internal static partial class RaceTrackStory
                     Pickup($"{desert} && 0 == var_game({EggPage})", PageReach, true, $"        set_var_game({EggPage}, {PageFound});\n", BonusSample, say(DesertLine.PageEgg))));
         }
 
-        // Bù's stone: off the road where the lap passes nearest the Temple of Bù's door, facing the road
-        (double X, double Z)? door = null;
-        foreach (var s in b.OutsideScenes)
-        {
-            var m = b.Store.Load(s);
-            if (m.Zones.FirstOrDefault(zn => zn.Type == 0 && zn.Num == TempleOfBu) is { } zone)
-            { door = (m.CubeX * 64 + (zone.X0 + zone.X1) / 1024.0, m.CubeY * 64 + (zone.Z0 + zone.Z1) / 1024.0); break; }
-        }
-        if (door is not { } d || report.LapX.Length == 0) { b.Log.Add($"Bù's stone left out: no door into the Temple of Bù (scene {TempleOfBu})"); return; }
-        var near = Enumerable.Range(0, report.LapX.Length).MinBy(i => Math.Pow(report.LapX[i] - d.X, 2) + Math.Pow(report.LapZ[i] - d.Z, 2));
+        // Bù's tablet: beside the flag marshal's plinth by the start line, along the road from her, facing it (the user, 2026-12-19, the
+        // tablet modelled: "let's reposition it next to the race marshall by the start line")
+        if (GroupB.MarshalAt(report) is not { } her) { b.Log.Add("Bù's tablet left out: no flag marshal by the start line"); return; }
+        if (report.LapX.Length < 3) { b.Log.Add("Bù's tablet left out: no lap"); return; }
+        var entity = BuRuneTablet.Install(b.GameDirectory);
+        if (entity.Entity < 0) { b.Log.Add($"Bù's tablet left out: {entity.Log}"); return; }
+        b.Log.Add(entity.Log);
+        int n = report.LapX.Length, near = Enumerable.Range(0, n).MinBy(i => Math.Pow(report.LapX[i] - her.X, 2) + Math.Pow(report.LapZ[i] - her.Z, 2));
         double lx = report.LapX[near], lz = report.LapZ[near];
-        // (a third of the way from the road to the door, on the temple's side: three cells clear of the road, out of a car's way)
-        if (GroupB.OffRoadNear(report, lx + (d.X - lx) / 3, lz + (d.Z - lz) / 3, 3, 8) is not { } o) { b.Log.Add("Bù's stone left out: no ground off the road by the Temple of Bù"); return; }
-        var at = Facing(o, lx, lz);
-        var stoneScene = b.SceneAt(at.X, at.Z);
-        if (stoneScene < 0) { b.Log.Add($"Bù's stone left out: no scene at cell ({at.X:0.#}, {at.Z:0.#})"); return; }
-        b.Edit(stoneScene, $"Bù's lap record: a standing stone with runes by the Temple bend at cell ({at.X:0.#}, {at.Z:0.#}) (the race won: Q_PAGES {PagesWon}; beaten: variable {EggBu} {BuBeaten})", model =>
+        double ux = report.LapX[(near + 1) % n] - report.LapX[(near + n - 1) % n], uz = report.LapZ[(near + 1) % n] - report.LapZ[(near + n - 1) % n], ul = Math.Sqrt(ux * ux + uz * uz);
+        if (ul < 1e-6) { b.Log.Add("Bù's tablet left out: the lap has no way at the marshal"); return; }
+        ux /= ul; uz /= ul;
+        // (her place on the road at the start: marshal_start=, the race file's numbers 11 and 12)
+        var (wx, wz) = report.Marshal is { Length: >= 15 } mm ? (mm[11] / 512.0, mm[12] / 512.0) : (her.X, her.Z);
+        bool Clear(double px, double pz)
         {
-            var stone = SceneOps.BlankActor(SceneGame.Lba2, RaceTrackScenes.CubeLocal(at.X, model.CubeX), (int)Math.Round(at.Y), RaceTrackScenes.CubeLocal(at.Z, model.CubeY), TabletEntity);
-            stone.Body = StoneBody; stone.Beta = at.Beta; stone.CoulObj = 9;
+            if (Math.Sqrt((px - her.X) * (px - her.X) + (pz - her.Z) * (pz - her.Z)) < TabletFromHer) return false;
+            double sx = wx - her.X, sz = wz - her.Z, sl = sx * sx + sz * sz;
+            var t = sl < 1e-9 ? 0 : Math.Clamp(((px - her.X) * sx + (pz - her.Z) * sz) / sl, 0, 1);
+            if (Math.Sqrt(Math.Pow(px - her.X - t * sx, 2) + Math.Pow(pz - her.Z - t * sz, 2)) < TabletFromWalk) return false;
+            var g = report.GroundAfter?.Invoke(px, pz) ?? her.Y;
+            return !report.InTheWay(px, pz, g, g + TabletTall);
+        }
+        (int Scene, (double X, double Z, double Y, int Beta) At)? spot = null;
+        foreach (var along in TabletAlong)
+        {
+            foreach (var side in new[] { 1.0, -1.0 })
+            {
+                spot = GroupB.SpotAt(b.Store, b.Island, report, her.X + ux * along * side, her.Z + uz * along * side, her.Y, lx, lz, TabletClear, 0.5, Clear);
+                if (spot is not null) break;
+            }
+            if (spot is not null) break;
+        }
+        if (spot is not { } found) { b.Log.Add($"Bù's tablet left out: no ground clear beside the flag marshal at cell ({her.X:0.#}, {her.Z:0.#})"); return; }
+        var (stoneScene, at) = found;
+        b.Edit(stoneScene, $"Bù's lap record: a rune tablet beside the flag marshal at cell ({at.X:0.#}, {at.Z:0.#}), {Math.Sqrt((at.X - her.X) * (at.X - her.X) + (at.Z - her.Z) * (at.Z - her.Z)):0.#} cells from her place (the race won: Q_PAGES {PagesWon}; beaten: variable {EggBu} {BuBeaten})", model =>
+        {
+            var stone = SceneOps.BlankActor(SceneGame.Lba2, RaceTrackScenes.CubeLocal(at.X, model.CubeX), (int)Math.Round(at.Y), RaceTrackScenes.CubeLocal(at.Z, model.CubeY), entity.Entity);
+            stone.Body = BuRuneTablet.Generic; stone.Beta = at.Beta; stone.CoulObj = 9;
             return IslandBeatsA.Add(model, stone, Talker("0 <= chapter()", $@"            if ({PagesDiploma} > var_game({QPages}))
             {{
                 message({say(DesertLine.RunesUnread)});

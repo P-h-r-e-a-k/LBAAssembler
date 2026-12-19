@@ -4,8 +4,8 @@ using LbaBodyStudio;
 
 namespace ScriptRoundTrip;
 
-// bodyshot <game folder> <out folder> <BODY.HQR entry>... [scale=<s>]: each body from four sides as the game's iso camera sees it, lit the
-// engine's way, in the interior palette (RESS.HQR 42) -- <out>/body_<n>.png; its size, points, bones and polygons on the console.
+// bodyshot <game folder> <out folder> <BODY.HQR entry>... [scale=<s>] [pal=<n>]: each body from four sides as the game's iso camera sees
+// it, lit the engine's way, in the interior palette (RESS.HQR 42, or entry <n>) -- <out>/body_<n>.png; its size, points, bones and polygons on the console.
 internal static class BodyShot
 {
     public static int Run(string[] args)
@@ -13,7 +13,11 @@ internal static class BodyShot
         var game = args[1]; var outDir = args[2];
         Directory.CreateDirectory(outDir);
         var scale = args.Where(a => a.StartsWith("scale=")).Select(a => float.Parse(a[6..])).DefaultIfEmpty(4 * 24f / 512).First();
-        var raw = IslandMapRenderer.LoadPaletteEntry(game, 42);
+        // (pal=<RESS.HQR entry>: another palette -- 0, the game's own, that the islands' outside scenes draw bodies in)
+        var pal = args.Where(a => a.StartsWith("pal=")).Select(a => int.Parse(a[4..])).DefaultIfEmpty(42).First();
+        // (an XPL entry -- 42's -- or a bare palette's 768 bytes -- 0's)
+        var entry = HqrArchive.Open(Path.Combine(game, "RESS.HQR")).Read(pal);
+        var raw = entry.Length == 768 ? entry : IslandMapRenderer.LoadPaletteEntry(game, pal);
         var six = raw.Take(768).Max() <= 63;
         var palette = Enumerable.Range(0, 256).Select(i => ((byte)(raw[i * 3] * (six ? 4 : 1)), (byte)(raw[i * 3 + 1] * (six ? 4 : 1)), (byte)(raw[i * 3 + 2] * (six ? 4 : 1)))).ToArray();
         var hqr = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
