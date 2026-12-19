@@ -321,7 +321,10 @@
  *     foot_body=<generic>        (2026-11-08) on foot outside, Twinsen's body that one in place of his tunic's or his everyday clothes'
  *                                (the Emerald Moon's racing overalls with his racing helmet on); back in his own indoors (HeroLook)
  *     pyjamas=<var> <value> <body> (2026-11-17) while game variable <var> is <value>, on foot, Twinsen's body <body> (his pyjamas) in
- *                                place of his tunic's or his everyday clothes'; the variable moved on, his own again (HeroLook)
+ *                                place of his tunic's or his everyday clothes'; the variable moved on, his own again (HeroLook). One line
+ *                                a pair (up to RACE_MAX_PYJAMAS; 2026-12-19: his own at home, the Imperial Hotel's white ones)
+ *     pyjamas=<var> <value> <body> <cube>... (2026-12-19) the same, kept only in those cubes (up to RACE_PYJ_CUBES): in any other the
+ *                                variable back to 0 and his own clothes again (the Otringal bar's nurse's uniform -- off when he leaves)
  *   Halloween (2026-10-17, the Temple of Bú's; the builder writes these for it alone):
  *     dive=<body> <x> <z> <y>    a place over the lap's road (island units, the road's height there) that a witch (<body>, the spooks') dives
  *                                at Twinsen's car from, now and then, as it comes up to it -- pulling up to pass just over it (Dives)
@@ -2251,7 +2254,14 @@ static int s_nbFarActors = 0;
 static int s_hoverGoScene = -1; static S32 s_hoverGoX = 0, s_hoverGoY = 0, s_hoverGoZ = 0;
 // no_suit= and foot_body= (2026-11-08, the Emerald Moon): the suit's behaviours never his, and his body outside on foot (-1 none)
 static int s_noSuit = 0, s_footBody = -1, s_footChecked = 0;
-static int s_pyjVar = -1, s_pyjValue = 0, s_pyjBody = -1, s_pyjSaid = 0;
+// (pyjamas=: each pair's variable, its value and the body -- his own at home, the hotel's -- the user, 2026-12-19: "add into all the bedrooms
+// some complimentary pyjamas also that Twinsen has to put on before getting into bed")
+#define RACE_MAX_PYJAMAS 4
+static int s_nbPyj = 0, s_pyjVar[RACE_MAX_PYJAMAS], s_pyjValue[RACE_MAX_PYJAMAS], s_pyjBody[RACE_MAX_PYJAMAS], s_pyjSaid = 0;
+// (and a pair's cubes, if it has them: the look kept only there -- in any other its variable back to 0. The user, 2026-12-19, of the
+// Otringal bar's dressing screen and the nurse's uniform behind it: "we should change his body back when he leaves the bar though")
+#define RACE_PYJ_CUBES 4
+static int s_pyjNbCubes[RACE_MAX_PYJAMAS], s_pyjCubes[RACE_MAX_PYJAMAS][RACE_PYJ_CUBES];
 // hover_helmet=: the helmet's variable and the helmeted rider's body (-1 none)
 static int s_hoverHelmetVar = -1, s_hoverHelmetBody = -1;
 // (set while the helmet on him is the one hover_helmet= put on for the board: it takes off only that one -- never helmet_hook='s or
@@ -6807,7 +6817,14 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "hover_helmet")) { if (sscanf(v, "%d %d", &s_hoverHelmetVar, &s_hoverHelmetBody) != 2) s_hoverHelmetVar = s_hoverHelmetBody = -1; }
         else if (!strcmp(key, "pyjamas")) {
             int var = -1, value = 0, body = -1;
-            if (sscanf(v, "%d %d %d", &var, &value, &body) == 3 && var >= 0 && var < MAX_VARS_GAME && body > 0 && body < 255) { s_pyjVar = var; s_pyjValue = value; s_pyjBody = body; s_pyjSaid = 0; }
+            int c[RACE_PYJ_CUBES] = { -1, -1, -1, -1 };
+            const int got = s_nbPyj < RACE_MAX_PYJAMAS ? sscanf(v, "%d %d %d %d %d %d %d", &var, &value, &body, &c[0], &c[1], &c[2], &c[3]) : 0;
+            if (got >= 3 && var >= 0 && var < MAX_VARS_GAME && body > 0 && body < 255) {
+                s_pyjVar[s_nbPyj] = var; s_pyjValue[s_nbPyj] = value; s_pyjBody[s_nbPyj] = body;
+                s_pyjNbCubes[s_nbPyj] = got - 3;
+                for (int k = 0; k < got - 3; k++) s_pyjCubes[s_nbPyj][k] = c[k];
+                s_nbPyj++; s_pyjSaid = 0;
+            }
         }
         else if (!strcmp(key, "figure")) ParseFigure(v);
         else if (!strcmp(key, "figure_cubes")) ParseFigureCubes(v);
@@ -16102,19 +16119,35 @@ static void HeroLook(S32 now, int driving) {
     // clothes' -- every frame, as the game puts its own back (a cut-scene's body(1), a behaviour changed: ChoiceHeroBody); the variable moved
     // on, his own again. Not a body of a script's own (the spanking's, a seat's): only the game's own bodies, as foot_body= (the user,
     // 2026-11-17: sent to bed in his pyjamas after the spanking, up in them the next morning, dressed again from the chair by the bed)
-    if (s_pyjVar >= 0 && !driving && NewCube == -1 && Comportement != C_BUGGY) {
-        const S32 g = hero->GenBody;
-        const int on = ListVarGame[s_pyjVar] == s_pyjValue;
-        if (on && g != s_pyjBody && (g <= GEN_BODY_PISTOLASER || g == GEN_BODY_TUNIQUE_TIR)) {
-            if (SearchBody((U8)s_pyjBody, NUM_PERSO) >= 0) {
-                InitBody((U8)s_pyjBody, NUM_PERSO);
-                if (!(s_pyjSaid & 1)) { Log_Info("[racemod] pyjamas: variable %d at %d -- Twinsen in his body %d (was %d)", s_pyjVar, s_pyjValue, s_pyjBody, (int)g); s_pyjSaid |= 1; }
-            }
-            else if (!(s_pyjSaid & 2)) { Log_Warn("[racemod] pyjamas: Twinsen has no body %d in behaviour %d", s_pyjBody, (int)Comportement); s_pyjSaid |= 2; }
+    // (several pairs, pyjamas= once each: the first whose variable is at its value wins; in another pair's body with none on, dressed again)
+    // (a pair kept to its cubes, on in another -- driving too: its variable back to 0, he has left the place it belongs to)
+    for (int k = 0; k < s_nbPyj && NewCube == -1; k++) {
+        if (s_pyjNbCubes[k] == 0 || ListVarGame[s_pyjVar[k]] != s_pyjValue[k]) continue;
+        int here = 0;
+        for (int c = 0; c < s_pyjNbCubes[k]; c++) if (s_pyjCubes[k][c] == NumCube) here = 1;
+        if (!here) {
+            ListVarGame[s_pyjVar[k]] = 0;
+            Log_Info("[racemod] pyjamas: variable %d back to 0 -- body %d is kept to its cubes, Twinsen in cube %d", s_pyjVar[k], s_pyjBody[k], (int)NumCube);
         }
-        else if (!on && g == s_pyjBody) {
+    }
+    if (s_nbPyj > 0 && !driving && NewCube == -1 && Comportement != C_BUGGY) {
+        const S32 g = hero->GenBody;
+        int on = -1, wearing = -1;
+        for (int k = 0; k < s_nbPyj; k++) {
+            if (on < 0 && ListVarGame[s_pyjVar[k]] == s_pyjValue[k]) on = k;
+            if (g == s_pyjBody[k]) wearing = k;
+        }
+        if (on >= 0 && g != s_pyjBody[on] && (g <= GEN_BODY_PISTOLASER || g == GEN_BODY_TUNIQUE_TIR || wearing >= 0)) {
+            if (SearchBody((U8)s_pyjBody[on], NUM_PERSO) >= 0) {
+                InitBody((U8)s_pyjBody[on], NUM_PERSO);
+                if (!(s_pyjSaid & 1)) { Log_Info("[racemod] pyjamas: variable %d at %d -- Twinsen in his body %d (was %d)", s_pyjVar[on], s_pyjValue[on], s_pyjBody[on], (int)g); s_pyjSaid |= 1; }
+            }
+            else if (!(s_pyjSaid & 2)) { Log_Warn("[racemod] pyjamas: Twinsen has no body %d in behaviour %d", s_pyjBody[on], (int)Comportement); s_pyjSaid |= 2; }
+        }
+        else if (on < 0 && wearing >= 0) {
             InitBody(GEN_BODY_TUNIQUE, NUM_PERSO);
-            Log_Info("[racemod] pyjamas: variable %d at %d -- Twinsen dressed again", s_pyjVar, (int)ListVarGame[s_pyjVar]);
+            s_pyjSaid &= ~1;
+            Log_Info("[racemod] pyjamas: variable %d at %d -- Twinsen dressed again", s_pyjVar[wearing], (int)ListVarGame[s_pyjVar[wearing]]);
         }
     }
     // on the hoverboard (hover_helmet=): the racing helmet on him while he has it -- the user, 2026-11-20, "We need to be selective with when
@@ -18500,7 +18533,7 @@ S32 RaceMod_WantsMenu(void) {
 void RaceMod_LoadFile(const char *path) {
     RaceMod_Active();
     ResetTrack();
-    s_nbTracks = 0; s_tiredVar = -1; s_nbTiredKeep = 0; s_nbTiredSkip = 0; s_nbZlitoScenes = 0; s_exchangeVar = -1; s_nbEscLast = 0; s_lensVar = -1; s_lensCubeScene = -1; s_povScene = -1; s_ledScene = -1; s_nbDriveIn = 0; s_driveInAll = 0; s_nbLateFade = 0; s_lateFadeScene = -1; s_frogVar = -1; s_halMendVar = -1; s_seatVar = -1; s_seatCube = -1; s_pyjVar = -1; s_hoverHelmetVar = s_hoverHelmetBody = -1; s_markVar = -1; s_markCount = 0; s_markBrake = 0; s_carryScene = -1; s_carryVar = -1; s_nbInCar = 0; s_ballScene = -1; s_occScene = -1; s_adultVar = -1; s_darkScene = -1; s_dreamScene = -1; s_setFine = 0;
+    s_nbTracks = 0; s_tiredVar = -1; s_nbTiredKeep = 0; s_nbTiredSkip = 0; s_nbZlitoScenes = 0; s_exchangeVar = -1; s_nbEscLast = 0; s_lensVar = -1; s_lensCubeScene = -1; s_povScene = -1; s_ledScene = -1; s_nbDriveIn = 0; s_driveInAll = 0; s_nbLateFade = 0; s_lateFadeScene = -1; s_frogVar = -1; s_halMendVar = -1; s_seatVar = -1; s_seatCube = -1; s_nbPyj = 0; s_hoverHelmetVar = s_hoverHelmetBody = -1; s_markVar = -1; s_markCount = 0; s_markBrake = 0; s_carryScene = -1; s_carryVar = -1; s_nbInCar = 0; s_ballScene = -1; s_occScene = -1; s_adultVar = -1; s_darkScene = -1; s_dreamScene = -1; s_setFine = 0;
     s_carHome = -1; s_carSeenAt = -2;   // (car_home=: the story file's, as tired= is -- not a track file's)
     s_compEntity = -1; s_compCube = -2;   // (companion=: the story file's too)
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)

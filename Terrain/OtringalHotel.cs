@@ -67,6 +67,13 @@ internal static class OtringalHotel
     // the cube-change switches (zone info 4, set_change_cube): the corridor's doors into the three rooms (off till booked), the lifts' (off
     // till the ride's end)
     public const int ClassicSwitch = 1, JuniorSwitch = 2, SuiteSwitch = 3, LiftSwitch = 4;
+    // (and each room's way back out to the corridor: shut while Twinsen wears the hotel's pyjamas -- RaceTrackStory.OtringalNight, 2026-12-19)
+    public const int RoomOutSwitch = 5;
+    // the chair in each room that the hotel's pyjamas are laid out on (the user, 2026-12-19: "add into all the bedrooms some complimentary
+    // pyjamas also that Twinsen has to put on before getting into bed, and take them off before leaving"): the Classic Room's at its bed's
+    // foot, clear of the posts (x 2,299) and on the rug's corner; the Junior Suite's its lounge chair (there is no room at its bed's foot:
+    // the sofa); the Imperial Suite's by the four-poster's west side, toward its foot
+    public static readonly (int X, int Z) ClassicChair = (2780, 3248), SuiteChair = (7050, 4150);
     // the lobby's sofa: grid block 84, cells x 27-28, z 5-8, layers 12-13
     private const int SofaBlock = 84;
     // the rooms' carpet (the hotel's brick library's block 25)
@@ -135,6 +142,11 @@ internal static class OtringalHotel
         {
             foreach (var x in new[] { x0, x0 + 3 }) Column(cells, x, frontZ, (byte[])cells.Clone(), plainX, frontZ);
             for (var x = x0 + 1; x <= x0 + 2; x++) Column(cells, x, frontZ, (byte[])cells.Clone(), x, frontZ, 0, 0);
+            // (and an invisible wall just outside the opening, his height up from the floor: the way out is its zone in the doorway, and with
+            // that switched off -- in the hotel's pyjamas -- he walked on out of the room off the grid's floor and dropped to the void's floor,
+            // stuck there; found testing the pyjamas, 2026-12-19. Lba1GridEdit: an empty cell's second byte 1 = solid)
+            for (var x = x0 + 1; x <= x0 + 2; x++)
+                for (var y = 1; y <= 6; y++) { cells[At(x, y, frontZ + 1)] = 0; cells[At(x, y, frontZ + 1) + 1] = 1; }
         }
         // (room 169's east wall, at x, without its window: the window (z 2-3) and the pillar after it (z 4) made the low cut wall's own, as
         // the game's other rooms' east walls are -- their pillar by the back wall, then the cut wall's pattern -- 2026-11-23, the user:
@@ -422,7 +434,7 @@ internal static class OtringalHotel
         c.Zones.Add(Door(LiftCar, CorridorLift.X, CorridorLift.X + 900, CorridorLift.Z - 500, CorridorLift.Z + 500, FloorY, (CarStand.X, FloorY, CarStand.Z), LiftSwitch, false));
         if (!Save(Corridor, c, "the corridor")) return log;
         // (back out to the corridor from a room, before its door there)
-        SceneZoneModel Out(int doorX, int doorCell) => Door(Corridor, doorCell * 512, (doorCell + 2) * 512, 6144, 6656, FloorY, (doorX, FloorY, BackWallFace + 900), 0, true);
+        SceneZoneModel Out(int doorX, int doorCell) => Door(Corridor, doorCell * 512, (doorCell + 2) * 512, 6144, 6656, FloorY, (doorX, FloorY, BackWallFace + 900), RoomOutSwitch, true);
         // The rooms' furniture, all in the game's own hotel style (HotelProps.Rooms.cs, 2026-11-23: "They need to look sleek, uniform,
         // upmarket, and modelled to a high degree. Anything in the room needs to be visible and clear what it is"): each piece where it
         // stands clear of the others and of the game's own furniture, facing the camera where it has a face; the chandeliers gone from the
@@ -437,6 +449,7 @@ internal static class OtringalHotel
         Put(r1, HotelProps.Painting, 2600, FloorY + 600, 1034, 0);
         // (the rug -- 2400 x 1700 -- on the open floor between the bed, the wardrobe and the bathroom)
         Put(r1, HotelProps.HotelRug, 3840, FloorY, 2300, 0, walkOver: true);
+        Put(r1, HotelProps.SideChair, ClassicChair.X, FloorY, ClassicChair.Z, 0);
         r1.Zones.Add(Out(DoorX(ClassicDoor), DoorA));
         if (!Save(Classic, r1, "the Classic Room")) return log;
         // the Junior Suite: its lounge -- the sofa against the back wall, the coffee table before it on the rug, a chair across the table
@@ -469,6 +482,7 @@ internal static class OtringalHotel
         // (the four-poster carries Twinsen laid on it for the night: RaceTrackStory.OtringalNight)
         r3.Actors[Put(r3, HotelProps.FourPoster, SuiteBed.X, FloorY, SuiteBed.Z, 0)].Flags |= RaceTrackScenes.CarrierFlag;
         Put(r3, HotelProps.HotelRug, 8448, FloorY, 4900, 0, walkOver: true);
+        Put(r3, HotelProps.SideChair, SuiteChair.X, FloorY, SuiteChair.Z, 0);
         Put(r3, HotelProps.GiltToilet, 24 * 512 + BathToilet.X, FloorY, BathToilet.Z, 0);
         r3.Zones.Add(Out(SuiteDoorX, DoorA));
         if (!Save(Suite, r3, "the Imperial Suite")) return log;

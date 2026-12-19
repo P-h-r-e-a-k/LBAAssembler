@@ -75,6 +75,8 @@ internal static partial class RaceTrackStory
         // -- the user, 2026-12-11: "his voice and line still seem to be the original ... we should change the voice line and revoice with
         // Loko's voice from the video": RaceTrackStory.OtringalNight)
         LokoYoureOn, LokoBackRoom,
+        // (the hotel's complimentary pyjamas: on before bed, off before going out -- RaceTrackStory.OtringalNight, 2026-12-19)
+        PyjamasFirst, PyjamasOffFirst,
     }
     private static readonly string[][] OtringalLines =
     {
@@ -932,6 +934,24 @@ internal static partial class RaceTrackStory
             "Público tranquilo esta noche: media isla está fuera viendo la carrera. No importa. Toco cada canción como si la sala estuviera llena.",
             "Pubblico tranquillo stasera: mezza isola è fuori a guardare la corsa. Non importa. Suono ogni pezzo come se la sala fosse piena.",
             "Público calmo esta noite -- meia ilha está lá fora a ver a corrida. Não faz mal. Toco cada música como se a sala estivesse cheia.",
+        },
+        new[]
+        {
+            "The hotel's left a pair of pyjamas out for me. I'd better put them on first.",
+            "L'hôtel m'a laissé un pyjama. Je ferais mieux de le mettre d'abord.",
+            "Das Hotel hat mir einen Schlafanzug hingelegt. Den ziehe ich besser zuerst an.",
+            "El hotel me ha dejado un pijama. Mejor me lo pongo primero.",
+            "L'albergo mi ha lasciato un pigiama. Meglio che lo metta prima.",
+            "O hotel deixou-me um pijama. É melhor vesti-lo primeiro.",
+        },
+        new[]
+        {
+            "I can't go out in the hotel's pyjamas. I'll change back first.",
+            "Je ne peux pas sortir avec le pyjama de l'hôtel. Je vais d'abord me changer.",
+            "Im Schlafanzug des Hotels kann ich nicht raus. Ich ziehe mich erst um.",
+            "No puedo salir con el pijama del hotel. Primero me cambio.",
+            "Non posso uscire con il pigiama dell'albergo. Prima mi cambio.",
+            "Não posso sair com o pijama do hotel. Primeiro vou trocar de roupa.",
         },
     };
 

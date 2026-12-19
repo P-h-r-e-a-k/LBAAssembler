@@ -70,6 +70,27 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
+    // FoldedHotelPyjamas: the Imperial Hotel's complimentary pair (CitadelPyjamas.Hotel -- the user, 2026-12-19, "complimentary pyjamas ...
+    // similar to Twinsen's blue ones, but perhaps in white and more traditional"), laid out on a chair in each room: the white nightgown
+    // folded, the navy band along each fold's front, the white nightcap on top with its navy brim and a gilt tassel. On the hotel's own
+    // entity (HotelProps), as the folded racing suit that takes its place while he wears it
+    public static Body BuildFoldedHotelPyjamas(byte[] header)
+    {
+        var m = new CarMesh("the hotel's pyjamas, folded", new[] { -1 });
+        // (the gilt low in the golds' ramp, for the light: HotelProps' brass)
+        Finish gown = new(CitadelPyjamas.HotelWhite, 0.85f), band = new(CitadelPyjamas.HotelNavy, 0.85f), gilt = new(6 * 16 + 4, 0.85f);
+        FoldedStack(m, _ => gown, _ => band);
+        float top = 3 * FoldH;
+        var cap = new[] { new Vector3(-118, top + 44, -8), new Vector3(-40, top + 37, 0), new Vector3(58, top + 25, 14), new Vector3(140, top + 13, 30) };
+        Tube(m, cap.Select(v => Shift + v).ToArray(), 44, gown, 7, radius: i => new[] { 44f, 36f, 22f, 9f }[i]);
+        Tube(m, new[] { Shift + new Vector3(-134, top + 46, -10), Shift + new Vector3(-108, top + 44, -7) }, 49, band, 7);
+        HotelKit.Orb(m, Shift + new Vector3(170, top + 26, 35), 26, gilt, 6, 4);
+        // (three gilt buttons down the top fold's front)
+        foreach (var x in new[] { -60f, 0f, 60f }) HotelKit.Orb(m, Shift + new Vector3(x, top + 2, FoldD - 40), 9, gilt, 5, 2, 0.6f);
+        FitInto(m, x: (-190, 190), z: (-150, 155));
+        return m.ToBody(header);
+    }
+
     // FoldedCasual: his everyday clothes for the game's first morning (the user, 2026-11-18, "his casual clothes on the chair for him to
     // change into"): the jeans folded twice, the shirt over them, the belt rolled on top -- the everyday body's own colours (BODY.HQR 0:
     // CitadelPyjamas' Shirt 224, Jeans 194, Belt 97)
