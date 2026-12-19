@@ -2349,8 +2349,13 @@ void comportement_1()
         }
         var index = SceneOps.AddActor(model, InvisibleHelper((int)((jump.StartX - ox) * 512), y, (int)((jump.StartZ - oz) * 512)));
 
-        // the turn window: 640 units (56 degrees) either side of the road's heading
-        var lo = ((jump.Beta - 640) % 4096 + 4096) % 4096; var hi = (jump.Beta + 640) % 4096;
+        // the turn window: 1024 units (90 degrees) either side of the road's heading -- the car's nose, which in a handbrake slide is up to
+        // 56 degrees off the way it goes (RACEMOD.CPP's slip); the flight turns it onto the jump's heading (the track's beta) as it starts.
+        // (640 till 2026-12-19: on Celebration Island, free of a race, Twinsen drifted up the lava lake's ramp on a super turbo at 125 km/h,
+        // his nose 69 degrees off the jump's way, his going 21 -- no flight, and past the lip, where the rail lets go for the flight, he
+        // dropped into the lava and lost a life. The user: "Twinsen just lost a life whilst driving, and I'm not sure what happened")
+        const int turnWindow = 1024;
+        var lo = ((jump.Beta - turnWindow) % 4096 + 4096) % 4096; var hi = (jump.Beta + turnWindow) % 4096;
         var window = lo < hi ? $"{lo} < beta_obj(0) && {hi} > beta_obj(0)" : $"{lo} < beta_obj(0) || {hi} > beta_obj(0)";
         int startLabel = 90 + 2 * jump.Index, endLabel = startLabel + 1;
         var life = $@"void comportement_0()
