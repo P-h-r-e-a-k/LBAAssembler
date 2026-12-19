@@ -213,6 +213,7 @@ internal static class Program
             // parkgraffiti <palette: 768 bytes> <folder> [zoom]: the skate park's graffiti as PPM pictures
             "parkgraffiti" => Echo(string.Join("\n", LBAAssembler.Terrain.SkatePark.ParkModels.GraffitiPreview(args[2], File.ReadAllBytes(args[1]), args.Length > 3 ? int.Parse(args[3]) : 4))),
             "hqrentry" => RaceTrackCommand.HqrEntry(args),
+            "gridmap" => GridMapCommand.Run(args),
             "frogbody" => RaceTrackCommand.FrogBody(args),
             "buildtwice" => RaceTrackCommand.BuildTwice(args),
             "buildtogether" => RaceTrackCommand.BuildTogether(args),

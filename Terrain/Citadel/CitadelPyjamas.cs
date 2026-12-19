@@ -20,9 +20,13 @@ namespace LBAAssembler.Terrain.Citadel;
 // Twinsen has to put on before getting into bed, and take them off before leaving", "similar to Twinsen's blue ones, but perhaps in white
 // and more traditional"): HotelPyjamaBody, the same nightgown and nightcap in plain white -- no stripes -- a navy band at the hem and round
 // the cap's brim, gilt buttons and a gilt tassel for the hotel (Style).
+// And the Otringal bar's easter egg (the user, 2026-12-19: "The dressing screen in the backroom of the otringal bar ... if Twinsen goes behind
+// this dressing screen, when he emerges he's dressed as a nurse from the first game, we should change his body back when he leaves the bar
+// though"): NurseBody, the first game's nurse's uniform (LBA1's BODY.HQR 2, "Twinsen: Nurse uniform") on his body -- as the first game has
+// it, white from his neck to his shoes, short sleeves (his forearms bare), the V at the neck, his own hair, no cap (BuildNurse).
 internal static class CitadelPyjamas
 {
-    public const int PyjamaBody = 33, HotelPyjamaBody = 34;
+    public const int PyjamaBody = 33, HotelPyjamaBody = 34, NurseBody = 35;
     private const int HeroEntity = 0;
     private static readonly int[] BehaviourEntities = { 1, 2, 3 };
     private const int Shirt = 224, Jeans = 194, Jeans2 = 176, Belt = 97, Shoes = 80, Skin = 32;
@@ -47,6 +51,27 @@ internal static class CitadelPyjamas
     private static readonly int[] Shins = { 9, 12 }, Feet = { 10, 13 };
 
     internal static Body Build(Body body) => Build(body, Home);
+
+    // (the nurse's white: the hotel pyjamas', the greys' ramp low, lit up to white; his sleeves end at the elbow -- the arm's own polygons
+    // below it bare, those joining it to his chest (the armpit) the uniform's)
+    internal const int NurseWhite = HotelWhite;
+    private const float ElbowY = 800;
+    private static readonly int[] ArmBones = { 4, 5, 6, 7 };
+
+    internal static Body BuildNurse(Body body)
+    {
+        var world = body.World().ToList();
+        int BoneOf(int p) => body.Bones.FindIndex(b => p >= b.Start && p < b.Start + b.Count);
+        var skinMaterial = body.Faces.FirstOrDefault(f => f.Colour == Skin && BoneOf(f.Points[0]) == Head)?.Material ?? -1;
+        for (var i = 0; i < body.Faces.Count; i++)
+        {
+            var f = body.Faces[i];
+            if (f.Colour is not (Shirt or Jeans or Jeans2 or Belt or Shoes)) continue;
+            var bare = f.Colour == Shirt && f.Points.All(p => ArmBones.Contains(BoneOf(p))) && f.Points.Average(p => world[p].Y) < ElbowY;
+            body.Faces[i] = bare ? f with { Colour = Skin, Material = skinMaterial, Texture = null } : f with { Colour = NurseWhite, Material = -1, Texture = null };
+        }
+        return body;
+    }
 
     internal static Body Build(Body body, Style style)
     {
@@ -210,15 +235,17 @@ internal static class CitadelPyjamas
     // entities -- each behaviour's, and the arm-in-arm one's (the pair's body under every number his own can be at) -- told of it
     public static List<string> Install(string gameDirectory) => new()
     {
-        Install(gameDirectory, PyjamaBody, Home, "a striped light-blue nightgown and nightcap, barefoot"),
-        Install(gameDirectory, HotelPyjamaBody, Hotel, "the Imperial Hotel's: a plain white nightgown and nightcap, a navy band at the hem and the brim, gilt buttons and tassel"),
+        Install(gameDirectory, PyjamaBody, b => Build(b, Home), new[] { Home.Gown, Home.Stripe ?? -1 }, "a striped light-blue nightgown and nightcap, barefoot"),
+        Install(gameDirectory, HotelPyjamaBody, b => Build(b, Hotel), new[] { Hotel.Gown, Hotel.Band ?? -1 }, "the Imperial Hotel's: a plain white nightgown and nightcap, a navy band at the hem and the brim, gilt buttons and tassel"),
+        Install(gameDirectory, NurseBody, BuildNurse, new[] { NurseWhite }, "the first game's nurse's uniform: white, short sleeves"),
     };
 
-    private static string Install(string gameDirectory, int number, Style style, string what)
+    // (`lit`: the colours whose points take no more than MaxGownLight -- the cloth's)
+    private static string Install(string gameDirectory, int number, Func<Body, Body> build, int[] lit, string what)
     {
         var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
         var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
-        var body = Build(Body.Read(HqrArchive.Open(bodyPath).Read(0), 2), style);
+        var body = build(Body.Read(HqrArchive.Open(bodyPath).Read(0), 2));
         // (written lit, as the overalls are: with the points' normals and Gouraud polygons -- read, a body isn't, and written so it had no
         // normals at all, every polygon flat in its one colour; the user, 2026-11-22: "Twinsen's pyjama model looks a bit flat, apparently it
         // needs more normals")
@@ -231,7 +258,7 @@ internal static class CitadelPyjamas
         // than 1: the gown 5-14, the stripes 2-11, in the ramp)
         if (body.LightScale is { } scales)
         {
-            var gown = body.Faces.Where(f => f.Colour == style.Gown || f.Colour == style.Stripe || f.Colour == style.Band).SelectMany(f => f.Points).ToHashSet();
+            var gown = body.Faces.Where(f => lit.Contains(f.Colour)).SelectMany(f => f.Points).ToHashSet();
             for (var p = 0; p < scales.Length; p++)
                 if (gown.Contains(p) && scales[p] > MaxGownLight) scales[p] = MaxGownLight;
         }

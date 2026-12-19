@@ -921,6 +921,13 @@ seller there sells pictures of every car he's seen. Ask him."
 
 Johnny Rocket flies them to Celebration Island.
 
+*Extras.* A room for the night at the Imperial Hotel comes with complimentary pyjamas, white with a navy hem, folded on the room's chair:
+the bed waits for them ("The hotel's left a pair of pyjamas out for me. I'd better put them on first."), Action at the chair puts them
+on, and in the morning takes them off again -- the door stays shut till then ("I can't go out in the hotel's pyjamas. I'll change back
+first."). And in the singer's room behind Rick's stage, Twinsen can step behind the dressing screen: a moment there and he comes out in
+the first game's nurse's uniform (**Twinsen:** "Good day, fellow nurse! ...This uniform brings back memories."). Behind it again, he's
+himself ("Back in my own clothes. Nobody saw a thing."); and out of the bar he's in his own clothes anyway.
+
 ---
 
 ## Chapter 6: The lava lake (Celebration 1)

@@ -77,6 +77,9 @@ internal static partial class RaceTrackStory
         LokoYoureOn, LokoBackRoom,
         // (the hotel's complimentary pyjamas: on before bed, off before going out -- RaceTrackStory.OtringalNight, 2026-12-19)
         PyjamasFirst, PyjamasOffFirst,
+        // (the first game's nurse's uniform behind the dressing screen in the room behind Rick's stage, and back out of it -- the user,
+        // 2026-12-19; RaceTrackStory.OtringalNight. "Good day, fellow nurse" is what the first game's people say to him in it)
+        NurseOn, NurseOff,
     }
     private static readonly string[][] OtringalLines =
     {
@@ -952,6 +955,24 @@ internal static partial class RaceTrackStory
             "No puedo salir con el pijama del hotel. Primero me cambio.",
             "Non posso uscire con il pigiama dell'albergo. Prima mi cambio.",
             "Não posso sair com o pijama do hotel. Primeiro vou trocar de roupa.",
+        },
+        new[]
+        {
+            "Good day, fellow nurse! ...This uniform brings back memories.",
+            "Bonjour, collègue infirmier ! ...Cet uniforme me rappelle des souvenirs.",
+            "Guten Tag, Herr Kollege Krankenpfleger! ...Diese Uniform weckt Erinnerungen.",
+            "¡Buenos días, colega enfermero! ...Este uniforme me trae recuerdos.",
+            "Buongiorno, collega infermiere! ...Questa divisa mi riporta indietro nel tempo.",
+            "Bom dia, colega enfermeiro! ...Este uniforme traz-me recordações.",
+        },
+        new[]
+        {
+            "Back in my own clothes. Nobody saw a thing.",
+            "Me revoilà dans mes vêtements. Personne n'a rien vu.",
+            "Wieder in meinen eigenen Sachen. Niemand hat etwas gesehen.",
+            "Otra vez con mi ropa. Nadie ha visto nada.",
+            "Di nuovo nei miei vestiti. Nessuno ha visto niente.",
+            "De volta à minha roupa. Ninguém viu nada.",
         },
     };
 

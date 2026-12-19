@@ -46,6 +46,19 @@ internal static partial class RaceTrackStory
     private const int SingerRoom = 134, SingerSeated = 8;
     // ... and the guitarist there, the game's (his body Loko's since 2026-12-06: OtringalLoko)
     private const int RoomGuitarist = 10;
+    // and the dressing screen in her room (the user, 2026-12-19: "The dressing screen in the backroom of the otringal bar ... let's add a
+    // small easter egg, if Twinsen goes behind this dressing screen, when he emerges he's dressed as a nurse from the first game, we should
+    // change his body back when he leaves the bar though"): game variable NurseVar 1 while he wears the first game's nurse's uniform
+    // (Citadel/CitadelPyjamas.NurseBody; RACEMOD.CPP pyjamas= kept to the bar's scenes, NurseCubes: out of them it is 0 again and he is in
+    // his own clothes). The screen is the grid's, bricks at x 4, z 13-16 (ScriptRoundTrip gridmap), the room's west wall at x 0, the basin
+    // and the towel rail between: the way behind it is x 3 (and x 1-2 at z 13), in from z 17 -- zone NurseZone. A moment there
+    // (NurseChangeFrames, counted in var_cube NurseBehindCube) and he comes out changed -- into it, or back into his own clothes -- his word
+    // a frame later (NurseSayCube), once the engine has him in it
+    public const int NurseVar = 377;
+    internal static readonly int[] NurseCubes = { SingerRoom, BowlingRoom.RickBar, 137 };
+    private const int NurseZone = 4, NurseBehindCube = 20, NurseSayCube = 21, NurseChangeFrames = 25;
+    private static readonly (int X0, int X1, int Z0, int Z1) BehindScreen = (512, 2047, 6656, 8447);
+    private const int NurseHelperX = 1792, NurseHelperZ = 9000;
     // the lobby: the clerk (the doorman's uniform: scene 81's actor 8) by the lift, beside its doors, facing the room -- the reception desk
     // that stood facing the street's door is gone, and the sofa at the alcove's edge (the user, 2026-11-23: the desk "is ugly and seems to
     // have no point. It also stops Twinsen getting inside to speak to the race marshall"; the sofa "near the pool needs removing")
@@ -706,6 +719,55 @@ void comportement_3()
                         .Replace("message(336);", $"message({say(OtringalLine.LokoYoureOn)});", StringComparison.Ordinal)
                         .Replace("message(337);", $"message({say(OtringalLine.LokoBackRoom)});", StringComparison.Ordinal));
                 };
+            });
+
+        // the dressing screen behind the stage: behind it a moment, and out of it in the first game's nurse's uniform (NurseVar) -- or, in it,
+        // back in his own clothes. A helper of no body's (an invisible voice by the dressing tables) watches the zone behind it
+        if (b.Store.SceneExists(SingerRoom))
+            b.Edit(SingerRoom, "the dressing screen behind Rick's stage: behind it, and out in the first game's nurse's uniform (and back)", model =>
+            {
+                if (model.Zones.Any(z => z.Type == 2 && z.Num == NurseZone))
+                    throw new NotTheGames($"the room behind the stage's zone {NurseZone} (taken)");
+                model.Zones.Add(new SceneZoneModel { Type = 2, Num = NurseZone, X0 = BehindScreen.X0, X1 = BehindScreen.X1, Y0 = 1024, Y1 = 2800, Z0 = BehindScreen.Z0, Z1 = BehindScreen.Z1, Info = new int[8] });
+                return IslandBeatsA.Add(model, RaceTrackScenes.InvisibleHelper(NurseHelperX, 1280, NurseHelperZ), $@"void comportement_0()
+{{
+    if (0 != var_cube({NurseSayCube}))
+    {{
+        if (1 == var_game({NurseVar}))
+        {{
+            message_obj(0, {say(OtringalLine.NurseOn)});
+        }}
+        else
+        {{
+            message_obj(0, {say(OtringalLine.NurseOff)});
+        }}
+        set_var_cube({NurseSayCube}, 0);
+    }}
+    if ({NurseZone} == zone_obj(0))
+    {{
+        if ({NurseChangeFrames} > var_cube({NurseBehindCube}))
+        {{
+            add_var_cube({NurseBehindCube}, 1);
+        }}
+    }}
+    else
+    {{
+        if ({NurseChangeFrames} <= var_cube({NurseBehindCube}))
+        {{
+            if (1 == var_game({NurseVar}))
+            {{
+                set_var_game({NurseVar}, 0);
+            }}
+            else
+            {{
+                set_var_game({NurseVar}, 1);
+            }}
+            set_var_cube({NurseSayCube}, 1);
+        }}
+        set_var_cube({NurseBehindCube}, 0);
+    }}
+}}
+");
             });
     }
 

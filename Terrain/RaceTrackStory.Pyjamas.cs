@@ -30,7 +30,9 @@ internal static partial class RaceTrackStory
     public const int PyjamaVar = 265, PyjamasWash = 1, PyjamasOn = 2, PyjamasOff = 3;
     // (and the Imperial Hotel's white pair while HotelPyjamaVar is 1: RaceTrackStory.OtringalNight, 2026-12-19)
     internal static string PyjamaLine => $"pyjamas={PyjamaVar} {PyjamasOn} {Citadel.CitadelPyjamas.PyjamaBody}\n" +
-                                         $"pyjamas={HotelPyjamaVar} 1 {Citadel.CitadelPyjamas.HotelPyjamaBody}\n";
+                                         $"pyjamas={HotelPyjamaVar} 1 {Citadel.CitadelPyjamas.HotelPyjamaBody}\n" +
+                                         // (the first game's nurse's uniform behind the bar's dressing screen: kept to the bar's scenes)
+                                         $"pyjamas={NurseVar} 1 {Citadel.CitadelPyjamas.NurseBody} {string.Join(" ", NurseCubes)}\n";
     // the night house: a cell variable counting the moment after the lift is up; the hero's track's way to the bathroom (label ToBath, then
     // ToBath + 1 in its doorway, ToBath + 2 back out of it in his pyjamas); its points, from the lift in the storeroom (raised two layers)
     // down its two steps (x 10-11, z 12-13), across the bedroom to the bathroom's doorway (its opening x 6-7 in the north wall) -- found
