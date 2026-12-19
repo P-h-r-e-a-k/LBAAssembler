@@ -176,8 +176,21 @@ static S32 SortActor(S16 numtype) {
     return (numtype & ~(SORT_NO_PRECLIP | 1023)) == TYPE_OBJ_3D ? (numtype & 1023) : -1;
 }
 
+// A walked-over actor that stands up, outside -- drawn by each pixel's depth (OBJ_ZBUFFER): Celebration Island's temple ladder and its
+// top. Drawn before every other actor as a floor prop is, the lava's block and slabs were drawn over it wherever they stood behind it
+// (the user, 2026-12-19: "from this angle the pillars are drawing over the top of the ladder instead of behind it"). Sorted by its box
+// as anything else is -- its own box, the ladder's whole height: walked over, it stops no one -- but still before Twinsen and his car,
+// who are only ever in front of it, against its wall: by their boxes alone, the ladder's middle 2,000 over Twinsen at its foot came
+// after him.
+static S32 SortStanding(S16 numtype) {
+    if ((numtype & ~(SORT_NO_PRECLIP | 1023)) != TYPE_OBJ_3D || CubeMode != CUBE_EXTERIEUR)
+        return FALSE;
+    const S32 n = numtype & 1023;
+    return RaceMod_WalkOver(n) && (ListObjet[n].Flags & OBJ_ZBUFFER);
+}
+
 static S32 SortFloorFirst(S16 numtype, S32 ymin, S32 ymax) {
-    if ((numtype & ~(SORT_NO_PRECLIP | 1023)) != TYPE_OBJ_3D || !RaceMod_WalkOver(numtype & 1023))
+    if ((numtype & ~(SORT_NO_PRECLIP | 1023)) != TYPE_OBJ_3D || !RaceMod_WalkOver(numtype & 1023) || SortStanding(numtype))
         return FALSE;
     return CubeMode == CUBE_EXTERIEUR || (CubeMode == CUBE_INTERIEUR && ymax - ymin <= 64);
 }
@@ -271,6 +284,7 @@ S32 TreeInsert(S16 numtype, S32 posx, S32 posy, S32 posz,
 
     const S32 floorNew = SortFloorFirst(numtype, tymin, tymax);
     const S32 actorNew = SortActor(numtype);
+    const S32 standNew = SortStanding(numtype);
     for (i = 0; i < Base.cElem; i++, pt++, elem++) {
         // (a pair ordered by the race-track mod -- RaceMod_DrawnAfter)
         if (actorNew >= 0) {
@@ -290,6 +304,15 @@ S32 TreeInsert(S16 numtype, S32 posx, S32 posy, S32 posz,
         }
         if (SortSprite(numtype) >= 0 && SortActor(pt->NumObj) >= 0 && RaceMod_DrawnAfterSprite(SortActor(pt->NumObj), SortSprite(numtype))) {
             BaseAddRelation(i, Base.cElem);
+            continue;
+        }
+        // (a standing walked-over prop before Twinsen and his car -- SortStanding)
+        if (standNew && (SortActor(pt->NumObj) == NUM_PERSO || SortActor(pt->NumObj) == NUM_BUGGY)) {
+            BaseAddRelation(i, Base.cElem);
+            continue;
+        }
+        if ((actorNew == NUM_PERSO || actorNew == NUM_BUGGY) && SortStanding(pt->NumObj)) {
+            BaseAddRelation(Base.cElem, i);
             continue;
         }
         // (a floor prop before every other thing, whatever their boxes say -- SortFloorFirst)

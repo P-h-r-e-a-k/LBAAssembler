@@ -30,8 +30,10 @@ internal static class CelebrationProps
     private const string What = "Celebration Island's ways to the statuettes";
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => new (int, string, Func<byte[], Body>, short[]?)[]
     {
-        // (the ladder no box: climbed by its zone, walked past at its foot)
-        (Ladder, "the temple's ladder", BuildLadder, new short[] { -1, 0, -1, 1, 1, 1 }),
+        // (the ladder's box its own, in the room's axes as the top's is -- out from the wall the room's x, across it its z -- its whole height:
+        // walked over (RaceTrackStory.WalkOverArmour), it stops no one, climbed by its zone; the drawing's sort goes by it (SORT.CPP
+        // SortStanding). A speck at its foot till 2026-12-19, when the lava's block, sorted against that, was drawn over it.)
+        (Ladder, "the temple's ladder", BuildLadder, new short[] { -20, 0, -LadderHalf - 50, 150, LadderHigh, LadderHalf + 50 }),
         (Step, "a stepping slab in the lava", BuildStep, new short[] { -StepHalf, -StepDeep, -StepHalf, StepHalf, 0, StepHalf }),
         (Pillar, "the block in the lava's middle", BuildPillar, new short[] { -PillarHalf, -PillarDeep, -PillarHalf, PillarHalf, 0, PillarHalf }),
         (Lift, "the lift slab in the lava", BuildLift, new short[] { -LiftHalf, -StepDeep, -LiftHalf, LiftHalf, 0, LiftHalf }),
