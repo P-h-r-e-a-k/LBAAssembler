@@ -21,6 +21,8 @@ internal static class RaceCarEngineFile
 
     // The others' skills, against the car setup's (the one to beat's): drawn at random between these, each race.
     public const int RandomBelow = 14, RandomAbove = 12;
+    // (the game's inventory slots: the Burgomaster's key, and two items the story never gives whose boxes are taken for its own -- inv_box=)
+    private const int BurgomasterKeySlot = 37, SendellBallSlot = 3, GardenBalsamSlot = 27;
 
     // The engine's car setup file (RACEMOD.CPP's format), with the start line, the checkpoints and the opponents from the game folder's
     // RACETRACK.JSON when it has one (each opponent's line in the file named in `pathFiles`, in the order of Opponents). Of an island with
@@ -902,6 +904,13 @@ internal static class RaceCarEngineFile
             if (t.Story is { TiredText: >= 0 }) text.Append($"inv_kinds={Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.HelmetSlot}\n");
             // (the Hoverboard's slot: the board, or the hair dryer Baldino wants the rheostat of -- RaceTrackStory.HairDryer)
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.DryerSlotLine()).Append(RaceTrackStory.CaseFileLine());
+            // (the racing licence in the Burgomaster's notes' slot, whose box the Burgomaster's key shares: the key shown in a free box while
+            // both are held -- RACEMOD.CPP inv_own=; the user, 2026-12-19, "The burgermasters key ... doesn't make it into Twinsen's inventory")
+            if (t.Story is { TiredText: >= 0 }) text.Append($"inv_own={RaceTrackStory.LicenceSlot}\n");
+            // (and each in a box of its own, a game item's the story never gives -- RACEMOD.CPP inv_box=; the user, 2026-12-19: "Free inventory
+            // squares ... sendell's ball", "We also don't use the Garden Balsam": the Burgomaster's key in Sendell's ball's box, the licence in
+            // the Garden Balsam's -- box 29 the exam pages' and the statuettes' alone)
+            if (t.Story is { TiredText: >= 0 }) text.Append($"inv_box={BurgomasterKeySlot} {SendellBallSlot}\ninv_box={RaceTrackStory.LicenceSlot} {GardenBalsamSlot}\n");
             // (the sand filters' slot, carried back to Citadel in chapter 3: the bike parts' box, the special spanner -- RaceTrackStory.SpannerChain)
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.FiltersKindsLine());
             // (a dreamt sprint: a new game starts in it, where its race starts -- Polar Island's dock -- and wakes up at home once it is won)

@@ -64,6 +64,10 @@
  *     qualifying_seed=<n>        the opponents' qualifying times' randomness (default: the clock)
  *     inv_count=<slot>           (2026-11-07) that inventory slot's box shows its count (the game variable of the slot), as the darts'
  *                                does: a story's counted item in a slot the game counts nothing in (the Dean's exam pages)
+ *     inv_own=<slot>             (2026-12-19) a game slot the story uses for its own thing (the racing licence, 38): a game item held
+ *                                in a box that slot shows is shown in a free box instead (RaceMod_InvIndir)
+ *     inv_box=<slot> <other>     (2026-12-19) that slot shown in the box of <other>, a game item the story never gives (the Burgomaster's
+ *                                key in Sendell's ball's box, the racing licence in the Garden Balsam's)
  *     hide_actor=<scene> <actor> a car in a scene that isn't racing (an opponent the player left out): kept out of sight
  *     race_hide=<scene> <actor>  an actor the game needs, whose scripts switch doors, and who walks on the road: not drawn and no obstacle while
  *                                a car races, its scripts going on (hide_actor= moves it, and an actor that moves is back on the ground after them)
@@ -1377,6 +1381,18 @@ static int s_detourTurn = 0, s_detourN = 0;
 // story's own counted items in slots the game shows no count for (the Dean's exam pages on the White Leaf Desert). Kept once read: a
 // slot the story counts in is counted whatever track is loaded.
 static unsigned long long s_invCount = 0;
+// inv_own=<slot> (2026-12-19): a game slot the story uses for a thing of its own -- the racing licence in the Burgomaster's notes' slot,
+// 38. Its box shared with game items (the Burgomaster's key, 37, and the pyramid key, 6, all three box 29: the game never held two of
+// them at once), a game item held there is shown in a box nobody's in (RaceMod_InvIndir). The user, 2026-12-19: "The burgermasters key
+// which is part of our Franco story line doesn't make it into Twinsen's inventory, is it sharing a square with another item we've
+// added?" -- it was: the licence, 38, the higher slot, took box 29. Kept once read, as inv_count=.
+static unsigned long long s_invOwn = 0;
+// inv_box=<slot> <other> (2026-12-19): the slot's thing shown in the box of <other>, a game item the story never gives -- the user, "Free
+// inventory squares (items our game doesn't use, that we can reuse) are Car Part, Dissidents' Ring, Protection Spell, Pearl of
+// Incandescence/Lightning spell, Horn of the blue triton ... The Pyramid key, sendell's ball", "We also don't use the Garden Balsam, or
+// Travel Token" (the car part's, the pearl's, the lightning's, the protection's and the pyramid key's are the story's own things already:
+// the gloves, the helmet, the errands, the filters, the pages). +1: the other slot; 0 its own box. Kept once read, as inv_count=.
+static S8 s_invBoxAs[64];
 S32 RaceMod_InvCount(S32 slot) { return slot >= 0 && slot < 64 && ((s_invCount >> slot) & 1) ? 1 : 0; }
 // inv_kinds=<slot> <model>... (2026-11-08): an inventory slot that holds one of a few things in turn, by its game variable -- 1 the first
 // model's (OBJFIX.HQR entry, its found message, name and description the texts of that number, +100, +200), 2 the second's, up to
@@ -1409,6 +1425,14 @@ S32 RaceMod_InvKindHas(S32 slot) {
         }
     return 0;
 }
+// (one of the story's own slots: counted, holding things of its own, the case file's, or inv_own=)
+static int InvOurs(int slot) {
+    if (slot < 0 || slot >= MAX_INVENTORY || slot >= 64) return 0;
+    if (((s_invCount | s_invOwn) >> slot) & 1) return 1;
+    if (slot == s_caseSlot) return 1;
+    for (int i = 0; i < s_nbInvKinds; i++) if (s_invKindSlot[i] == slot) return 1;
+    return 0;
+}
 void RaceMod_InvIndir(U8 *indir) {
     if (!RaceMod_Active()) return;
     for (int slot = 0; slot < MAX_INVENTORY && slot < 64; slot++) {
@@ -1418,8 +1442,33 @@ void RaceMod_InvIndir(U8 *indir) {
         const S32 box = TabInv[slot].Box;
         if (box >= 0 && box < MAX_BOX_INVENTORY) indir[box] = (U8)slot;
     }
+    // (a slot held, its box showing one of the story's own slots instead: shown in the first box nobody's in -- inv_own=. The game's own
+    // items that share a box -- the flower and the queen's key, the wheel and the translator -- stay as the game has them)
+    for (int slot = 0; slot < MAX_INVENTORY; slot++) {
+        if (!ListVarGame[slot]) continue;
+        const S32 box = TabInv[slot].Box;
+        if (box < 0 || box >= MAX_BOX_INVENTORY || indir[box] == (U8)slot || indir[box] == FLAG_DONT_USE || !InvOurs(indir[box])) continue;
+        static S8 said[64];   // (the box each was last said moved to, +1: said once a move)
+        for (int b = 0; b < MAX_BOX_INVENTORY; b++)
+            if (indir[b] == FLAG_DONT_USE) {
+                if (slot < 64 && said[slot] != b + 1) {
+                    Log_Info("[racemod] inventory: item %d shown in the free box %d -- its own box %d shows the story's item %d", slot, b, (int)box, (int)indir[box]);
+                    said[slot] = (S8)(b + 1);
+                }
+                indir[b] = (U8)slot;
+                break;
+            }
+    }
 }
 void RaceMod_InvKinds(void) {
+    // (inv_box=: each moved slot in its other box -- here, as the boxes are worked out each time the inventory is: InitTabIndir)
+    static int said = 0;
+    int saying = 0;
+    for (int slot = 0; slot < 64 && slot < MAX_INVENTORY; slot++) {
+        TabInv[slot].Box = s_invBoxAs[slot] ? InitTabInv[s_invBoxAs[slot] - 1].Box : InitTabInv[slot].Box;
+        if (s_invBoxAs[slot] && !said) { Log_Info("[racemod] inventory: item %d shown in item %d's box (%d)", slot, s_invBoxAs[slot] - 1, (int)TabInv[slot].Box); saying = 1; }
+    }
+    if (saying) said = 1;
     for (int i = 0; i < s_nbInvKinds; i++) {
         T_INV_OBJ *inv = &TabInv[s_invKindSlot[i]];
         int which = ListVarGame[s_invKindSlot[i]] - 1;
@@ -6570,6 +6619,15 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "inv_count")) {
             const int slot = atoi(v);
             if (slot >= 0 && slot < 64) s_invCount |= 1ull << slot;
+        }
+        else if (!strcmp(key, "inv_box")) {
+            int slot = -1, other = -1;
+            if (sscanf(v, "%d %d", &slot, &other) == 2 && slot >= 0 && slot < 64 && slot < MAX_INVENTORY && other >= 0 && other < MAX_INVENTORY && other < 127)
+                s_invBoxAs[slot] = (S8)(other + 1);
+        }
+        else if (!strcmp(key, "inv_own")) {
+            const int slot = atoi(v);
+            if (slot >= 0 && slot < 64) s_invOwn |= 1ull << slot;
         }
         else if (!strcmp(key, "case_file")) { s_caseSlot = atoi(v); if (s_caseSlot < 0 || s_caseSlot >= MAX_INVENTORY) s_caseSlot = -1; }
         else if (!strcmp(key, "inv_kinds")) {
