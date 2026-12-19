@@ -13473,7 +13473,10 @@ static int RescueOn(void) {
 }
 
 static int FerryCatch(void);
+static int FerryKeep(void);
 S32 RaceMod_Rescue(void) {
+    // (a car ferry's arrival or crossing: Twinsen on its deck, never into the sea under it -- FerryKeep)
+    if (FerryKeep()) return 1;
     if (FootRescue("into the sea or the lava")) return 1;
     // (the car into the sea under a car ferry's deck: back on the deck -- FerryCatch)
     if (FerryCatch()) return 1;
@@ -29599,6 +29602,42 @@ static int FerryCatch(void) {
     hero->Obj.Y = deck;
     hero->WorkFlags &= ~FALLING;
     hero->CodeJeu = 0;
+    return 1;
+}
+// The arrival on a car ferry's deck (its in-car variable 1: put on the deck's middle each frame till he is in his car) and its crossing (the
+// car locked to the deck): whatever the ground under the deck says -- the sea -- he is on the deck, put back on it, not drowned. Neither
+// on foot nor in the car is he carried by the ferry then (CarryBy -1: the deck is the race mode's floor, not the game's), so the game took
+// the sea's code under him (INTEXT.CPP PtrWorldCodeBrick) and drowned him: on foot in the arrival's first frames -- FerryCatch is the
+// car's -- or in the car, the crossing locked, with no catch either. Found by the frame's length: at 30 frames a second the Francos'
+// arrival drowned him every time, at 50 or 60 never; the user, 2026-12-19, at 59 with the scene's load slow (the game's clock back 1.5 s):
+// "Taking the taxi to the island of the Franco's caused a game over before I re-gained control", and "I loaded a save and the cut scene
+// completed successfully, but we need to see if we can find and fix the underlying cause".
+static int FerryKeep(void) {
+    if (!RaceMod_Active() || CubeMode != CUBE_EXTERIEUR) return 0;
+    const int locked = s_ferryLock && s_ferryLockScene == (S32)NumCube;
+    const T_RACE_FERRY *f = FerryHere();
+    if (!f) return locked;   // (locked, the ferry not found this frame -- a scene change asked for: left where it is, not drowned)
+    const int arriving = f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1;
+    if (!arriving && !locked) return 0;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
+    const S32 deck = o->Y + f->DeckY;
+    // (off the deck: back where he was if that was on it, else its middle)
+    if (!FerryOnDeck(f, o->X, o->Z, o->Beta, Nxw, Nzw)) {
+        if (FerryOnDeck(f, o->X, o->Z, o->Beta, hero->Obj.X, hero->Obj.Z)) { Nxw = hero->Obj.X; Nzw = hero->Obj.Z; }
+        else { Nxw = o->X; Nzw = o->Z; }
+    }
+    // (said as it starts, and again after two seconds without -- the game's clock can be under two seconds at a scene's first frames)
+    static S32 told = -1;
+    if (told < 0 || TimerRefHR - told > 2000 || TimerRefHR < told)
+        Log_Info("[racemod] car ferry (scene %d, actor %d): %s, the sea under the deck -- kept on the deck at (%d,%d,%d)", (int)NumCube, f->Ferry,
+                 arriving ? "arriving" : "the crossing locked", (int)Nxw, (int)deck, (int)Nzw);
+    told = TimerRefHR;
+    Nyw = deck;
+    hero->Obj.X = Nxw; hero->Obj.Y = deck; hero->Obj.Z = Nzw;
+    hero->WorkFlags &= ~FALLING;
+    hero->CodeJeu = 0;
+    if (Comportement == C_BUGGY) ListBuggy[0].Speed = 0;
     return 1;
 }
 // The sea's surface the floor under a hired hovercraft (BUGGY.CPP BuggyFloorY), wherever the ground is under it -- so it rides on it as it
