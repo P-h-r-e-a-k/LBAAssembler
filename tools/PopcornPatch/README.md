@@ -58,3 +58,20 @@ CGA game with PC-speaker sound.
   the original bytes the patcher checks at each place, and the patched file's SHA-1).
 - `build.sh` / `build.bat`: regenerate and compile. The patcher is one C file with no dependencies:
   `gcc -static -Os -o popcornpatch.exe popcornpatch.c` (Windows), `cc -Os -o popcornpatch popcornpatch.c` (Linux, macOS).
+
+## Checked
+
+In GOG's DOSBox 0.74-2, on a copy of the game made from the CD image, with the patched `LBA2.DOS` (SHA-1
+`f1194b551e21c02cd154bd1008ccd6a8e903c458`):
+
+- Twinsen at the terminal in Otringal's control tower, Action: after the guards' lines, the scene's own script starts
+  Popcorn. The unpatched game does the same up to there, then nothing.
+- In Popcorn: its keys, key definition, two rounds in keyboard mode, pause and abandon; Esc at its menu returns to the
+  tower in the game's screen mode and palette, Twinsen walks and turns, and a game saved afterwards loads.
+- Run twice in a row; and with no `POPCORN` folder, nothing happens and the game carries on.
+- Sound, from DOSBox's own recording: none of the game's sound during Popcorn, Popcorn's PC-speaker sound, then the game's
+  ambient sounds, samples and music back at their volume after it.
+- The game clock: it stands still across Popcorn (back to its value from before) and runs at the same rate after.
+- The mouse: the game never installs a mouse handler, so Popcorn resetting the driver changes nothing for it.
+
+Not checked: Steam's `LBA2.DOS`, a real GOG install rather than a copy, and playing Popcorn with a real mouse.
