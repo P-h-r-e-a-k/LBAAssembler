@@ -52,7 +52,7 @@ internal static partial class RaceTrackStory
         var board = screen.Read(SlateBoard);
         if (board.Length < 640 * 480) { log.Add("the slate's track page left out: the slate's picture isn't 640 x 480"); return log; }
         var palette = screen.Read(SlatePalette);
-        var picture = Draw(board, lap, report);
+        var picture = Draw(board, lap, report, SlateTurned(island));
         var bytes = File.ReadAllBytes(path);
         var page = SlateFirstPage + index;
         while (HqrArchive.CountEntries(path) < 2 * page + 2)
@@ -67,8 +67,15 @@ internal static partial class RaceTrackStory
         return log;
     }
 
-    // The page's picture: colour 0 (see-through) but the plan box, where the slate's board is copied and the map drawn on it
-    private static byte[] Draw(byte[] board, TrackRoad lap, RaceTrackReport report)
+    // Whether an island's page is drawn turned half round (the user, 2026-12-19: "The image of the desert island race track when showed on
+    // the magic slate needs rotating 180 degrees"). A page is drawn east to the right and south down, as the holomap shows an island whose
+    // picture's camera looks from beta 0 (Otringal's, beta 63, and its page face the same way). Desert island's holomap picture is taken
+    // from the other side (HOLOMAP.HQR entry 23: beta 2052), so its page is turned to match it.
+    private static bool SlateTurned(RaceTrackIsland island) => island == RaceTrackIsland.Desert;
+
+    // The page's picture: colour 0 (see-through) but the plan box, where the slate's board is copied and the map drawn on it; `turned`, the
+    // map turned half round in the box (the board under it as it is)
+    private static byte[] Draw(byte[] board, TrackRoad lap, RaceTrackReport report, bool turned = false)
     {
         var pic = new byte[640 * 480];
         for (var y = BoxY; y < BoxY + BoxH; y++) Array.Copy(board, y * 640 + BoxX, pic, y * 640 + BoxX, BoxW);
@@ -79,8 +86,12 @@ internal static partial class RaceTrackStory
         const int Inner = 24;
         double scale = Math.Min((BoxW - 2 * Inner) / (x1 - x0), (BoxH - 2 * Inner) / (z1 - z0));
         double ox = BoxX + BoxW / 2.0 - (x0 + x1) / 2 * scale, oy = BoxY + BoxH / 2.0 - (z0 + z1) / 2 * scale;
-        (double X, double Y) At(double x, double z) => (ox + x * scale, oy + z * scale);
-        (double X, double Z) Cell(int px, int py) => ((px - ox) / scale, (py - oy) / scale);
+        // (turned: each pixel swapped for the one opposite it through the box's middle -- the land, the road and the line alike)
+        const int MirrorX = 2 * BoxX + BoxW - 1, MirrorY = 2 * BoxY + BoxH - 1;
+        (double X, double Y) At(double x, double z) =>
+            turned ? (MirrorX - (ox + x * scale), MirrorY - (oy + z * scale)) : (ox + x * scale, oy + z * scale);
+        (double X, double Z) Cell(int px, int py) =>
+            turned ? ((MirrorX - px - ox) / scale, (MirrorY - py - oy) / scale) : ((px - ox) / scale, (py - oy) / scale);
         bool Inside(int x, int y) => x >= BoxX + 2 && x < BoxX + BoxW - 2 && y >= BoxY + 2 && y < BoxY + BoxH - 2;
         var rnd = new Random(lap.X.Length * 7919 + (int)(x0 * 31));
         void Dot(int x, int y, byte c) { if (Inside(x, y)) pic[y * 640 + x] = c; }
@@ -149,7 +160,9 @@ internal static partial class RaceTrackStory
             double dl = Math.Sqrt(s.DirX * s.DirX + s.DirZ * s.DirZ);
             if (dl > 1e-6)
             {
-                double ux = s.DirX / dl, uy = s.DirZ / dl, vx = -uy, vy = ux;
+                double ux = s.DirX / dl, uy = s.DirZ / dl;
+                if (turned) { ux = -ux; uy = -uy; }
+                double vx = -uy, vy = ux;
                 var w = half + 2;
                 for (var a = -w; a <= w; a += 1)
                     for (var b = -3.0; b <= 3.0; b += 1)
