@@ -717,6 +717,8 @@ internal static class RaceCarEngineFile
         text.Append($"demo_var={RaceTrackStory.DemoVar}\n");
         var n = 0;
         var onceWritten = false; // (the file's lines for every track -- seat_cube=, follow_decor= -- written once, not once per track)
+        var trackFiles = new List<string>();
+        var drives = new List<(string Path, int Scene)>();
         foreach (var t in RaceTrackService.Tracks(info))
         {
             var island = RaceTrackIsland.ByName(t.Island);
@@ -732,6 +734,7 @@ internal static class RaceCarEngineFile
                 (island.StoryHeadToHead ? car.HeadToHead(member) : island.StoryLeftOut is { } outs ? car.Without(outs) : car)
                     .WriteEngineFile(file, member, story: true, prefix: $"track{n}_");
                 if (extra?.Invoke(member.Island) is { } lines) File.AppendAllLines(file, lines);
+                trackFiles.Add(file);
                 // (the Francos' loop at the giant taxi's mooring: its rail opened onto the taxi's deck -- RaceTrackStory.GiantTaxi)
                 if (island == RaceTrackIsland.Knartas) File.AppendAllLines(file, RaceTrackStory.FrancosTaxiDriveLines());
                 // (the scenes it is raced in: an island's own outside scenes, or the copies a track of its own races in -- with the scenes
@@ -754,6 +757,7 @@ internal static class RaceCarEngineFile
                     // (the lava lake's road at Celebration Island's north shore: its rail opened onto the giant taxi's deck -- RaceTrackStory.GiantTaxi)
                     if (island == RaceTrackIsland.CelebrationLava) File.AppendAllLines(drive, RaceTrackStory.GiantTaxiDriveLines());
                     text.Append($"track={island.IslandByte} {when} {copied} {copied} {drive}\n");
+                    drives.Add((drive, copied));
                 }
             }
             if (t.Story is { TiredText: >= 0 } s) text.Append($"tired={RaceTrackStory.DayVar} {RaceTrackStory.Tired} {s.TiredText}{string.Concat((s.TiredKeep ?? Array.Empty<int>()).Select(k => $" {k}"))}\n");
@@ -902,6 +906,18 @@ internal static class RaceCarEngineFile
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.FiltersKindsLine());
             // (a dreamt sprint: a new game starts in it, where its race starts -- Polar Island's dock -- and wakes up at home once it is won)
             if (t.Dream is not null && island.Dream && t.StartScene >= 0) text.Append($"dream={t.StartScene}\n");
+        }
+        // (another track's cars in a drive file's scene: out of sight there, RACEMOD.CPP hide_actor= -- the final's three on Celebration
+        // Island's grid in 95, its own scene, which reads the lava lake's drive file till the statue rises: parked there in plain sight from
+        // chapter 6 on, the lava lake's race raced in 223 by others. The user, 2026-12-19: "We seem to have updated the racers for the
+        // celebration island race, but still have the original ones sat by the start line, we should fix this")
+        foreach (var (drive, scene) in drives)
+        {
+            var hide = trackFiles.SelectMany(File.ReadLines)
+                .Select(l => System.Text.RegularExpressions.Regex.Match(l, @"^opponent\d*_actor=(\d+) (\d+)\s*$"))
+                .Where(m => m.Success && int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) == scene)
+                .Select(m => $"hide_actor={scene} {m.Groups[2].Value}").Distinct().ToList();
+            if (hide.Count > 0) File.AppendAllLines(drive, hide);
         }
         File.WriteAllText(path, text.ToString());
     }
