@@ -89,6 +89,9 @@ void GameMenuLayout(const U16 *ptrmenu, S32 *ytop, S32 *first, S32 *vis) {
     S32 fit = (screenH - GM_MENU_ROOM_TOP - GM_MENU_ROOM_BOTTOM + GM_MENU_SPACE) / step;
     if (fit < 1) fit = 1;
     S32 y = ycenter == 0 ? GM_HAUTEUR_STANDARD / 2 + 10 + UI_VCENTER_OFS : 0;
+    // The top-anchored list starts below the cut-scene bars when they are up (FixeCinemaMode: 40 rows at the framebuffer's top) -- the
+    // user, 2026-12-19: "he gets asked a question, but the top answer to the question is cut off by the cutsceen bars".
+    if (ycenter == 0 && CinemaMode && y < GM_HAUTEUR_STANDARD / 2 + 40 + 6) y = GM_HAUTEUR_STANDARD / 2 + 40 + 6;
     if (ycenter == 0) {
         const S32 below = (screenH - GM_MENU_ROOM_BOTTOM - (y - GM_HAUTEUR_STANDARD / 2) + GM_MENU_SPACE) / step;
         if (below < fit) fit = below < 1 ? 1 : below;
