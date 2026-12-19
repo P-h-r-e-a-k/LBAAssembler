@@ -9,8 +9,8 @@ namespace LBAAssembler.Terrain;
 //   - arrival: Lyra's word on the seller (Q_STALL 1), then Baldino's radio (the shared ring and answer, GroupB.Arrival);
 //   - the seller (ApplyCelebration's script): his stall wrecked by the kangaroo, four statuettes to find (Q_STALL 2); with all four (6) his
 //     challenge, "all four!" (7), and the lava lake's race;
-//   - the four Dark Monk statuettes beside the lap, found in turn (Q_STALL 3-6), Zoe's word at the fourth;
-//   - won (ApplyCelebration's after-race controller): what he saw on Island CX (the game's 171/172, retold: IslandRetell), Zoe, Twinsen,
+//   - the four Dark Monk statuettes beside the lap, found in turn (Q_STALL 3-6), Twinsen's word at the fourth;
+//   - won (ApplyCelebration's after-race controller): what he saw on Island CX (the game's 171/172, retold: IslandRetell), Twinsen,
 //     Lyra, inc_chapter (7) and the ship to the Francos (scene 257).
 // Group B's islands (chapters 6, 8, 9, 10) share: var 243, the chapter whose radio call has been answered; var 246, a group B race just
 // finished (finish=, RaceCarEngineFile); a race won moves the chapter on (win=253, the next chapter).
@@ -30,7 +30,7 @@ internal static partial class RaceTrackStory
     private const int StatuetteTake = 1600;
 
     // The lava lake's new lines, after the seller's own (SellerLines) at the end of Celebration Island's texts (file 8)
-    internal enum LavaLine { LyraArrival, Ring, Baldino, Stall, Statuette, ZoeFour, AllFour, ZoeGlasses, TwinsenDream, LyraShip, Kangaroo, LavaNever, Statuette5, SellerFive, ZoeLooking,
+    internal enum LavaLine { LyraArrival, Ring, Baldino, Stall, Statuette, FourAlike, AllFour, Glasses, TwinsenDream, LyraShip, Kangaroo, LavaNever, Statuette5, SellerFive, SellerLooking,
         // (the harbour taxi's driver at the dock, chapters 6 and 7 -- 2026-11-19; in chapter 7 he sends Twinsen to the giant taxi, whose
         // lift-off is told -- 2026-12-03, RaceTrackStory.GiantTaxi)
         TaxiWaits, TaxiFrancos, GiantTaxiLift,
@@ -76,6 +76,8 @@ internal static partial class RaceTrackStory
             "Una piccola statua di Dark Monk. Brutta, ma qualcuno la comprerà.",
             "Uma pequena estátua de Dark Monk. Feia, mas alguém a vai comprar.",
         },
+        // (FourAlike, Glasses, TwinsenDream and LavaNever: Twinsen's own -- Zoe's till 2026-12-19, said with no Zoe on the island; the user, of
+        // the seller's line, "there's a voice that sounds like Zoe ... but Zoe is no longer on celebration island")
         new[]
         {
             "Every one of these has the statue's face. Who'd want four?",
@@ -96,21 +98,21 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Glasses... Twinsen, the dream. You told me about the dream.",
-            "Des lunettes... Twinsen, le rêve. Tu m'as raconté ton rêve.",
-            "Eine Brille... Twinsen, der Traum. Du hast mir von dem Traum erzählt.",
-            "Gafas... Twinsen, el sueño. Me hablaste del sueño.",
-            "Occhiali... Twinsen, il sogno. Mi hai raccontato del sogno.",
-            "Óculos... Twinsen, o sonho. Contaste-me o sonho.",
+            "Glasses... Just like in my dream.",
+            "Des lunettes... Comme dans mon rêve.",
+            "Eine Brille... Genau wie in meinem Traum.",
+            "Gafas... Igual que en mi sueño.",
+            "Occhiali... Proprio come nel mio sogno.",
+            "Óculos... Tal como no meu sonho.",
         },
         new[]
         {
-            "It was a dream.",
-            "C'était un rêve.",
-            "Es war ein Traum.",
-            "Fue un sueño.",
-            "Era un sogno.",
-            "Foi um sonho.",
+            "But that was only a dream... wasn't it?",
+            "Mais ce n'était qu'un rêve... non ?",
+            "Aber das war doch nur ein Traum... oder?",
+            "Pero solo fue un sueño... ¿verdad?",
+            "Ma era solo un sogno... o no?",
+            "Mas foi só um sonho... não foi?",
         },
         new[]
         {
@@ -130,17 +132,19 @@ internal static partial class RaceTrackStory
             "Boing! Scusa per la bancarella. Boing!",
             "Boing! Desculpa lá a banca. Boing!",
         },
-        // (LavaNever: Zoe, after the dive into the lava -- the Imperial Hotel's dive, LavaDive)
+        // (LavaNever: Twinsen, after the dive into the lava -- the Imperial Hotel's dive, LavaDive)
         new[]
         {
-            "Lava is never the answer, Twinsen.",
-            "La lave n'est jamais la solution, Twinsen.",
-            "Lava ist nie die Lösung, Twinsen.",
-            "La lava nunca es la respuesta, Twinsen.",
-            "La lava non è mai la risposta, Twinsen.",
-            "A lava nunca é a resposta, Twinsen.",
+            "Note to self: lava is never the answer.",
+            "Note pour moi-même : la lave n'est jamais la solution.",
+            "Merk dir: Lava ist nie die Lösung.",
+            "Nota mental: la lava nunca es la respuesta.",
+            "Nota per me: la lava non è mai la risposta.",
+            "Nota para mim: a lava nunca é a resposta.",
         },
-        // (Statuette5, SellerFive, ZoeLooking: the fifth statuette, an easter egg -- RaceTrackStory.Eggs.Celebration.cs)
+        // (Statuette5, SellerFive, SellerLooking: the fifth statuette, an easter egg -- RaceTrackStory.Eggs.Celebration.cs. The seller's both:
+        // the second was Zoe's till 2026-12-19, said with no Zoe on the island -- the user, "there's a voice that sounds like Zoe which says
+        // 'Put it down twinsen it's looking at me' but Zoe is no longer on celebration island")
         new[]
         {
             "A fifth Dark Monk statuette, right on the lip of the jump. The seller only lost four...",
@@ -161,12 +165,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Twinsen, put it down. It's looking at me.",
-            "Twinsen, pose ça. Elle me regarde.",
-            "Twinsen, leg das weg. Sie sieht mich an.",
-            "Twinsen, suéltala. Me está mirando.",
-            "Twinsen, mettila giù. Mi sta guardando.",
-            "Twinsen, pousa isso. Está a olhar para mim.",
+            "Put it down, friend. Put it down. It's looking at me.",
+            "Pose-la, l'ami. Pose-la. Elle me regarde.",
+            "Leg sie weg, Freund. Leg sie weg. Sie sieht mich an.",
+            "Déjala, amigo. Déjala. Me está mirando.",
+            "Mettila giù, amico. Mettila giù. Mi sta guardando.",
+            "Pousa-a, amigo. Pousa-a. Está a olhar para mim.",
         },
         // (the harbour taxi's driver, who flew Twinsen in from Otringal, at the dock: Lyra's booked him for the Francos -- the user,
         // 2026-11-19, "we'll redesign one of the Taxi's that already take Twinsen from Otringal to Celebration Island and then on to the
@@ -328,14 +332,14 @@ void comportement_1()
 }}
 ";
 
-    // ... and after the race won, once the seller has told (ApplyCelebration's after-race controller): Zoe, Twinsen, Lyra, the next chapter
+    // ... and after the race won, once the seller has told (ApplyCelebration's after-race controller): Twinsen, Lyra, the next chapter
     // -- back to scene 95's start, the taxi waiting at the dock (LavaLakeBeats: its driver sends Twinsen to the giant taxi, whose lift-off
     // opens a door into the Francos' start, scene 257, past what a change_cube can name); or, with the Francos neither in the folder nor to
     // come in this build (`francos`: ApplyCelebration), to the Francos' dock where the game's own taxi from Celebration lands (scene 109).
     // (Till 2026-12-11 the folder alone decided, and a whole build makes the lava lake before the Francos: every release sent the winner
     // straight to scene 109 -- the user, "We need to have the same Taxi that takes Twinsen from Otringal to Celebration island take him
     // from Celebration island to the island of the franco's after the race")
-    internal static string LavaWon(int lava, bool francos) => $@"message_zoe({lava + (int)LavaLine.ZoeGlasses});
+    internal static string LavaWon(int lava, bool francos) => $@"message_obj(0, {lava + (int)LavaLine.Glasses});
             message_obj(0, {lava + (int)LavaLine.TwinsenDream});
             message({lava + (int)LavaLine.LyraShip});
             if ({LavaChapter} == chapter())
@@ -642,7 +646,7 @@ void comportement_3()
     // scolding him saying "Lava is never the answer""): a zone over the lava just past the lap's first carried jump's lip -- Twinsen on
     // foot, jumping off the lip, comes down into it -- where the hotel's dive (the hero's animation 76) takes him and the lava has him
     // (his life points 0 as the dive ends: the game takes a clover and he goes on where he is -- KILL_OBJ marks him dead, which the
-    // game's own death skips); back on his feet, after the life it cost: Zoe's word (LavaNever), and his clovers filled to his boxes (the
+    // game's own death skips); back on his feet, after the life it cost: his own word (LavaNever; Zoe's till 2026-12-19), and his clovers filled to his boxes (the
     // race-track mode's clovers_fill=, variable LavaDived at 2: a script can't read how many boxes he has). (The scene started again with
     // the variable at 1 -- his last clover gone, a game reloaded -- has her word then.)
     public const int LavaDived = 228;
@@ -676,7 +680,7 @@ void comportement_3()
         var half = Math.Max(1.5, lip[3] / 512.0);
         var scene = GroupB.OutsideScene(store, RaceTrackIsland.CelebrationLava, cx, cz);
         if (scene < 0) { log.Add($"the dive into the lava left out: no scene at cell ({cx:0.#}, {cz:0.#})"); return log; }
-        GroupB.EditScene(store, scene, log, $"the dive into the lava past the jump's lip, at cell ({cx:0.#}, {cz:0.#}): Zoe's word and the clovers filled after it", model =>
+        GroupB.EditScene(store, scene, log, $"the dive into the lava past the jump's lip, at cell ({cx:0.#}, {cz:0.#}): his word and the clovers filled after it", model =>
         {
             int x = RaceTrackScenes.CubeLocal(cx, model.CubeX), z = RaceTrackScenes.CubeLocal(cz, model.CubeY), r = (int)Math.Round(half * 512);
             // (the channel's lava a hand under the deck -- 1606 at the lava lake's first jump, its lip's deck 1700 -- which the island's
@@ -687,7 +691,7 @@ void comportement_3()
     if (1 == var_game({LavaDived}))
     {{
         set_var_game({LavaDived}, 2);
-        message_zoe({lava + (int)LavaLine.LavaNever});
+        message_obj(0, {lava + (int)LavaLine.LavaNever});
     }}
     set_comportement(comportement_1);
 }}
@@ -720,7 +724,7 @@ void comportement_4()
         cinema_mode(0);
         set_dir_obj(0, MOVE_MANUAL);
         set_var_game({LavaDived}, 2);
-        message_zoe({lava + (int)LavaLine.LavaNever});
+        message_obj(0, {lava + (int)LavaLine.LavaNever});
         set_comportement(comportement_5);
     }}
 }}

@@ -951,7 +951,7 @@ I'll race you. Maybe."
 
 **Found** (four times): "A little statue of the Dark Monk. Ugly, but someone will buy it."
 
-At the fourth: **Zoe:** "Every one of these has the statue's face. Who'd want four?"
+At the fourth: **Twinsen:** "Every one of these has the statue's face. Who'd want four?"
 
 **6. The seller.**
 
@@ -966,9 +966,9 @@ At the fourth: **Zoe:** "Every one of these has the statue's face. Who'd want fo
 **The seller:** "I said I'd tell you. On Island CX I saw Franco engineers building a car. Black, no number. The driver wore a mask, but I
 know a pair of glasses when I see one. And it ran on gazogem, the kind from the Francos' refinery."
 
-**Zoe:** "Glasses... Twinsen, the dream. You told me about the dream."
+**Twinsen:** "Glasses... Just like in my dream."
 
-**Twinsen:** "It was a dream."
+**Twinsen:** "But that was only a dream... wasn't it?"
 
 **Lyra:** "The Francos' refinery? That's our next stop anyway. The ship leaves now."
 

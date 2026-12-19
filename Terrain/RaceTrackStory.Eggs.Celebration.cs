@@ -6,7 +6,8 @@ namespace LBAAssembler.Terrain;
 // Celebration Island's easter eggs (the user, 2026-11-04, of the proposal's picks: "Let's make all those changes"; the variables:
 // RaceTrackStory.Eggs.cs).
 //   - The fifth statuette (the proposal: "the seller wanted four Dark Monk statuettes. A fifth sits where nobody would drop one: on the lava
-//     lake's jump, at the lip. Brought to the seller: 'Five? I only ever made four.' Zoe: 'Twinsen, put it down. It's looking at me.' In the
+//     lake's jump, at the lip. Brought to the seller: 'Five? I only ever made four.' Zoe: 'Twinsen, put it down. It's looking at me.' (the seller's own words
+//     since 2026-12-19: Zoe isn't on the island) In the
 //     final (chapter 14), on the statue's ring round its head, the same statuette sits facing the road."): in the lava lake's race (scene
 //     223), the Dark Monk's statuette (sprite 250) at the edge of the lap's first jump's lip, away from the racing line -- a car taking off
 //     along that edge, or Twinsen on foot beside it, picks it up (EggStatuette 1; a sound then, its line once out of the car). Seen only on
@@ -81,7 +82,7 @@ void comportement_2()
 }}
 ";
 
-    // `lava`: the first of LavaLines' ids (the lines LavaLine.Statuette5, SellerFive, ZoeLooking). Called by ApplyCelebration last.
+    // `lava`: the first of LavaLines' ids (the lines LavaLine.Statuette5, SellerFive, SellerLooking). Called by ApplyCelebration last.
     internal static List<string> FifthStatuette(string gameDirectory, RaceTrackReport? report, int lava)
     {
         var log = new List<string>();
@@ -98,7 +99,7 @@ void comportement_2()
     if (11 == l_track() && {StatuetteFound} == var_game({EggStatuette}))
     {{
         message({Say(LavaLine.SellerFive)});
-        message_zoe({Say(LavaLine.ZoeLooking)});
+        message({Say(LavaLine.SellerLooking)});
         set_var_game({EggStatuette}, {StatuetteShown});
         set_var_cube(0, 0);
         set_track(label_20);

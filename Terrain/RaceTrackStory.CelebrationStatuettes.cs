@@ -88,7 +88,7 @@ internal static partial class RaceTrackStory
         try { ile = IslandFile.Load(Path.Combine(gameDirectory, RaceTrackIsland.CelebrationLava.IleFile)); }
         catch (Exception e) when (e is IOException or InvalidDataException) { log.Add($"the statuettes left out: {e.Message}"); return; }
         // a statuette's script: there while the seller isn't beaten and it isn't found; taken within `take` (driving only, for the jumps'),
-        // its sound; its line once Twinsen is out of the car, and Zoe's word at the fourth
+        // its sound; its line once Twinsen is out of the car, and Twinsen's word at the fourth (Zoe's till 2026-12-19: she isn't on the island)
         string Life(int k, string near, bool driving) => $@"void comportement_0()
 {{
     if ({before} && 0 == var_game({StatuetteVars + k}))
@@ -127,7 +127,7 @@ void comportement_2()
         message({Say(LavaLine.Statuette)});
         if ({AllFound} == var_game({QStall}))
         {{
-            message_zoe({Say(LavaLine.ZoeFour)});
+            message_obj(0, {Say(LavaLine.FourAlike)});
         }}
         suicide();
     }}

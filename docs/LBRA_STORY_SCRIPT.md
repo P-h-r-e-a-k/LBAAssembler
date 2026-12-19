@@ -1123,7 +1123,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
 5. **The souvenirs,** four times:
    > *"A little statue of the Dark Monk. Ugly, but someone will buy it."*
    >
-   > **Zoe** (at the fourth): "Every one of these has the statue's face. Who'd want four?"
+   > **Twinsen** (at the fourth): "Every one of these has the statue's face. Who'd want four?" (Zoe's till 2026-12-19: she isn't on the island)
 6. **The seller.**
    > **The seller:** "All four! Now, about that race: beat me, and I'll tell you what I saw on Island CX."
 
@@ -1134,9 +1134,9 @@ added to Mr. Paul's prize, and the two pages' pictures.
    > mask, but I know a pair of glasses when I see one. And it ran on gazogem, the kind from the Francos' refinery."
 
    The seller's told-flag is set (var 124 = 1, the game's own).
-   > **Zoe:** "Glasses... Twinsen, the dream. You told me about the dream."
+   > **Twinsen:** "Glasses... Just like in my dream."
    >
-   > **Twinsen:** "It was a dream."
+   > **Twinsen:** "But that was only a dream... wasn't it?"
    >
    > **Lyra:** "The Francos' refinery? That's our next stop anyway. The ship leaves now."
 
