@@ -123,6 +123,10 @@
  *                                Citadel Island's storm track, until Twinsen comes to talk to him
  *     parade_again=<var> <value> (2026-11-20) and once game variable <var> is at least <value>, laps again for good -- no stop for
  *                                Twinsen, no yell, no park: Raph back at the storm track for a few more laps after the lighthouse
+ *     parade_rest=<var> <from> <to> (2026-12-19) while game variable <var> is from <from> up to below <to>, its driver is on a break: the
+ *                                car stands parked (parade_park=), no laps, no pull-up or yell for Twinsen, and the variable of parade=
+ *                                at its value; its driver stands beside it, the story's (Raph after the Weather Wizard has sent Twinsen
+ *                                to him, till his time is beaten)
  *     lap_session=<var>          (2026-11-20) a race won already (once_won=, its start line inert) times laps again while game variable
  *                                <var> is 1 -- the session its flag marshal starts and stops when talked to -- and ends it (0) when
  *                                Twinsen, having driven in it, is out of his car or off the track (LapSessionFrame)
@@ -808,6 +812,8 @@ static int s_beatText = -1;
 static int s_paradeOpp = -1, s_paradeVar = -1, s_paradeValue = 0;
 // parade_again=: the variable at least the value -- lapping again for good, nothing to stop for (ParadeStep)
 static int s_paradeAgainVar = -1, s_paradeAgainValue = 0;
+// parade_rest=: the variable from the first value up to below the second -- the car parked, its driver on a break beside it (ParadeStep)
+static int s_paradeRestVar = -1, s_paradeRestFrom = 0, s_paradeRestTo = 0;
 // lap_session=: the variable a won race's lap session is on at (1), -1 none; and whether Twinsen has driven in it, when it was last off the
 // track, what it was last frame (LapSessionFrame)
 static int s_sessionVar = -1, s_sessionDriven = 0, s_sessionWas = 0;
@@ -1447,6 +1453,9 @@ static double s_victoryLineX = 0, s_victoryLineZ = 0;
 // place ended only this near it, then the brake from the drive's slow last stretch -- RACE_DRIVE_SLOW_KMH: the user, 2026-12-01, "it must
 // stop EXACTLY by them" -- before, 1,100 short of Raph's car and the drive over 900 off it, the car stood up to 2,000 from it)
 #define RACE_VICTORY_GAP 450.0
+// (the car's nose this far short of the place, room for Twinsen to stand there, and the brake's run past the drive's end: VictoryNear)
+#define RACE_VICTORY_ROOM 350.0
+#define RACE_VICTORY_OVERRUN 250.0
 static S32 s_victoryNearAt = 0;            // (when the pull-up's drive to its place began: VictoryNear)
 static int s_victoryFresh = 0;              // (the lap of honour's halfway mark seen cleared since the time was beaten)
 #define RACE_VICTORY_SHARE 0.6
@@ -7097,6 +7106,7 @@ static void Load(const char *path, int carOnly = 0) {
             if (sscanf(v, "%d %d %d", &n, &var, &value) == 3 && n >= 1 && n <= RACE_MAX_OPPONENTS) { s_paradeOpp = n - 1; s_paradeVar = var; s_paradeValue = value; }
         }
         else if (!strcmp(key, "parade_again")) { if (sscanf(v, "%d %d", &s_paradeAgainVar, &s_paradeAgainValue) != 2) s_paradeAgainVar = -1; }
+        else if (!strcmp(key, "parade_rest")) { if (sscanf(v, "%d %d %d", &s_paradeRestVar, &s_paradeRestFrom, &s_paradeRestTo) != 3) s_paradeRestVar = -1; }
         else if (!strcmp(key, "lap_session")) s_sessionVar = atoi(v);
         else if (!strcmp(key, "box")) {
             T_RACE_BOUT *x = &s_bout;
@@ -9744,12 +9754,47 @@ static void VictoryNear(void) {
     double dx = s_victoryLineX - s_victoryX, dz = s_victoryLineZ - s_victoryZ;
     const double d = sqrt(dx * dx + dz * dz);
     if (d > 1) { dx /= d; dz /= d; }
-    const double to[2] = { s_victoryX + dx * RACE_VICTORY_GAP, s_victoryZ + dz * RACE_VICTORY_GAP };
+    // (the place is where Twinsen stands to talk to them, so the car stops with its nose short of it: the gap is its half-length, room
+    // for him, and the brake's run past the drive's end. RACE_VICTORY_GAP from its middle parked the car on the place, and the walk
+    // there ran him into his own car until the cut-scene's timeout put him there)
+    S32 half = ade_max(-h->XMin, h->XMax);
+    half = ade_max(half, ade_max(-h->ZMin, h->ZMax));
+    const double gap = ade_max((double)RACE_VICTORY_GAP, half + RACE_VICTORY_ROOM + RACE_VICTORY_OVERRUN);
+    const double to[2] = { s_victoryX + dx * gap, s_victoryZ + dz * gap };
     s_victory = 3; s_auto = 0; s_victoryNearAt = TimerRefHR;
     RaceMod_Walk(1, to, 0, 0);
     s_driveReach = RACE_VICTORY_DRIVE_END;
     s_stopX = to[0]; s_stopZ = to[1]; s_stopReach = RACE_VICTORY_REACH; s_stopping = 0; s_stopByVictory = 1;
-    Log_Info("[racemod] victory_lap: off the line to (%.0f, %.0f), %.0f short of the place by them, and pulled up", to[0], to[1], RACE_VICTORY_GAP);
+    Log_Info("[racemod] victory_lap: off the line to (%.0f, %.0f), %.0f short of the place by them (the car's half-length %d), and pulled up", to[0], to[1], gap, (int)half);
+}
+// (out of the car after the lap of honour: on the side of the car nearest the place by them, facing it -- PosObjetAroundAnother's first
+// free place round the car was its right side whichever way they stood, and from there the walk went round or into the car. The same
+// distance out as there; not straight ahead or behind, where no one gets out of a car)
+static void VictoryOutTowardsThem(void) {
+    T_OBJET *car = &ListObjet[NUM_BUGGY], *hero = &ListObjet[NUM_PERSO];
+    if (NUM_BUGGY <= 0 || NUM_BUGGY >= NbObjets) return;
+    S32 dist = ade_max(ade_max(car->XMin, car->XMax), ade_max(car->ZMin, car->ZMax));
+    S32 dist2 = ade_max(ade_max(hero->XMin, hero->XMax), ade_max(hero->ZMin, hero->ZMax));
+    dist += dist / 2 + dist2 + dist2 / 2;
+    const double tx = s_victoryX - CurrentCubeX * 32768.0, tz = s_victoryZ - CurrentCubeY * 32768.0;
+    const S32 x0 = hero->Obj.X, z0 = hero->Obj.Z;
+    S32 bx = x0, bz = z0;
+    double best = 1e30;
+    for (S32 rel = 384; rel < 4096; rel += 128) {
+        if (rel > 1664 && rel < 2432) continue;   // (behind the car)
+        if (rel > 3712) break;                     // (ahead of it)
+        const double a = ((car->Obj.Beta + rel) & 4095) * (2 * RACE_PI / 4096);
+        hero->Obj.X = car->Obj.X + (S32)lround(sin(a) * dist);
+        hero->Obj.Z = car->Obj.Z + (S32)lround(cos(a) * dist);
+        if (!CheckValidObjPos(NUM_PERSO, NUM_BUGGY)) continue;
+        const double d = (hero->Obj.X - tx) * (hero->Obj.X - tx) + (hero->Obj.Z - tz) * (hero->Obj.Z - tz);
+        if (d < best) { best = d; bx = hero->Obj.X; bz = hero->Obj.Z; }
+    }
+    hero->Obj.X = bx; hero->Obj.Z = bz;
+    hero->Obj.Beta = GetAngle2D(bx, bz, (S32)tx, (S32)tz) & 4095;
+    ClearRealAngle(hero);
+    if (best < 1e30) Log_Info("[racemod] victory_lap: out of the car at (%d,%d), %.0f from the place by them", (int)bx, (int)bz, sqrt(best));
+    else Log_Info("[racemod] victory_lap: no free place by the car's sides -- out where the game put him, (%d,%d)", (int)bx, (int)bz);
 }
 
 U32 RaceMod_AutoInput(void) {
@@ -9803,6 +9848,7 @@ U32 RaceMod_AutoInput(void) {
                 Log_Info("[racemod] victory_lap: pulled up at (%.0f,%d,%.0f) -- Twinsen out of the car", h->Obj.X + CurrentCubeX * 32768.0, (int)h->Obj.Y, h->Obj.Z + CurrentCubeY * 32768.0);
                 ListObjet[NUM_PERSO].Move = MOVE_MANUAL;
                 LeaveBuggy(C_NORMAL);
+                VictoryOutTowardsThem();
                 s_stopping = 2;
                 return 0;
             }
@@ -10025,6 +10071,23 @@ static void ParadeStep(S32 now, S32 dt) {
     // parks the car or pulls it up to yell; it still stops for a walker on the road ahead)
     const int again = s_paradeAgainVar >= 0 && s_paradeAgainVar < MAX_VARS_GAME && ListVarGame[s_paradeAgainVar] >= s_paradeAgainValue;
     if (again) wanted = 1;
+    // (parade_rest=: its driver on a break, the car parked by the start line and he beside it -- the user, 2026-12-19, "After Twinsen has
+    // spoken to the weather wizard let's have Raph taking a break from driving at the side of the track to make it easier for Twinsen to
+    // talk to him". The break begins where the Wizard is, in his tent, so the car is parked at once; stopped for Twinsen, it rolls there.
+    // The variable at its value, as if Twinsen had come to talk: nothing below sets it lapping again)
+    const int resting = !again && s_paradeRestVar >= 0 && s_paradeRestVar < MAX_VARS_GAME
+                        && ListVarGame[s_paradeRestVar] >= s_paradeRestFrom && ListVarGame[s_paradeRestVar] < s_paradeRestTo;
+    if (resting) {
+        wanted = 0;
+        ListVarGame[s_paradeVar] = (S16)s_paradeValue;
+        if (s_pull == 0 || s_pull == 1 || s_pull == 6 || s_pull == 7) {
+            s_pull = 5; s_pullSay = 0; s_walker = -1; s_pullNear = 0;
+            Log_Info("[racemod] parade: its driver on a break (parade_rest=) -- the car is parked");
+        } else if (s_pull == 3 && !s_pullSay) {
+            s_pull = 4; s_pullAt = now; s_pullNear = 0; s_walker = -1;
+            Log_Info("[racemod] parade: its driver on a break (parade_rest=) -- the car rolls on to its park");
+        }
+    }
     // (stopping for a walker when the scene changed -- Twinsen gone, the walker with it: on, lapping)
     if (s_walker >= 0 && s_walkerScene != (int)NumCube) { s_walker = -1; s_pull = 0; s_pullSay = 0; s_walkerRest = now + RACE_WALKER_REST_MS; }
     double x, z, y, v, dx, dz;
@@ -10033,7 +10096,7 @@ static void ParadeStep(S32 now, S32 dt) {
     here = here && s_paradeParkScene == (S32)NumCube && CubeMode == CUBE_EXTERIEUR && NewCube == -1;
     const int gloves = s_paradeGoVar >= 0 && s_paradeGoVar < MAX_VARS_GAME && ListVarGame[s_paradeGoVar] > 0;
     // (stopped for Twinsen near it, and he gone from its scene: lapping again, nobody there to wait for)
-    if (s_pullNear && !here) {
+    if (s_pullNear && !here && !resting) {
         if (s_pull == 2 || s_pull == 3) { ListVarGame[s_paradeVar] = (S16)(s_paradeValue - 1); s_pull = 0; wanted = 1; }
         s_pullNear = 0;
     }
@@ -32702,7 +32765,7 @@ static void ResetTrack(void) {
     ListVarGame[209] = 0;
     s_paradeStopText = s_paradeTalker = s_paradeGoVar = -1; s_pull = 0; s_pullSay = 0; s_pullQuiet = 0; s_pullAway = 0; s_pullNear = 0;
     s_nbWalkers = 0; s_walkerText = s_walker = -1; s_walkerRest = 0;
-    s_paradeAgainVar = -1; s_sessionVar = -1; s_sessionDriven = 0; s_sessionWas = 0; s_sessionOffSince = 0;
+    s_paradeAgainVar = -1; s_paradeRestVar = -1; s_sessionVar = -1; s_sessionDriven = 0; s_sessionWas = 0; s_sessionOffSince = 0;
     s_beatText = -1; s_paradeOpp = -1; s_paradeVar = -1; s_nbParade = 0; s_paradeParkScene = -1; s_paradeEmpty = -1; s_paradeFullGen = -1; s_paradeEmptyOn = 0; s_paradeS = s_paradeSpeed = 0; s_paradeActorNow = -1;
     s_main = -1; s_beatMain = 0; s_nbFinishSet = 0;
     s_rerunVar = s_rerunBy = s_rerunText = s_rerunWinText = -1; s_rerunStep = 0; s_rerunDq = -1; s_rerunDefault = 0; s_rerunActor = -1; s_firstHome = -1; s_sayMarshal = 0;

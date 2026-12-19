@@ -201,7 +201,9 @@ internal static partial class RaceTrackStory
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekThief, new[] { Chapter(1), Is(StormStep, StepGloves), Is(GlovesSlot, 0), Is(QGloves, GlovesGone) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekGloves, new[] { Chapter(1), Is(StormStep, StepGloves), Is(GlovesSlot, 0) }),
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekWizard, new[] { Chapter(1), Is(StormStep, StepWizard) }),
-        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekRaph, new[] { Chapter(1), Is(StormStep, StepRaph), Is(RaphHere, 0) }),
+        // (Raph till he has been talked to: STORM_STEP moves on to the gloves then. Not "till he stops for him" -- RaphHere -- since he's
+        // on a break by the start line from the Wizard's word, the race-track mode's parade_rest=, his variable set all along)
+        new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenSeekRaph, new[] { Chapter(1), Is(StormStep, StepRaph) }),
         // (each goal said only once he's been told of it -- the user, 2026-11-30, the sweep after "Twinsen wakes up in the imperial hotel and
         // is instantly asking people about an ignition coil even before he knows he needs one"; before it, a hello)
         new(RaceTrackIsland.Citadel.IslandByte, OpenerLine.TwinsenBeatRaph, new[] { Chapter(1), Is(StormStep, StepBeat), Is(BeatVar, 0) }),

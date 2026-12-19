@@ -68,9 +68,10 @@ internal static partial class RaceTrackStory
     public const int DayVar = 200, Tired = 1, Rested = 2, WonVar = 201, BeatVar = 202;
     private const int ZoeKissAnim = 84;   // (Zoe's kiss, the game's own: Polar/PolarDream.cs ZoeKiss)
     // (the cut scene after the lap of honour: Twinsen's walk up to Zoe and Raph -- his track's labels in the start line's scene, past the
-    // game's 0-14 and 90-91 there -- and how far before the two of them he stops, cells)
+    // game's 0-14 and 90-91 there -- and how far before the two of them he stops, cells: the car now stops with its nose short of that
+    // place (RACEMOD.CPP VictoryNear), so a little nearer them than before, the car near them as it was)
     private const int VictoryWalk = 240;
-    private const double TalkBack = 1.6;
+    private const double TalkBack = 1.3;
     // the after-Raph cut scene's camera zone (scene 42's type-1 zone number, unused there) and its shot: pitch, distance
     private const int VictoryCamera = 72;
     // ... and the walk up to them: its frame counter, tens of frames waited (scene 42's cube variables, unused there), how many before he's put there
@@ -930,6 +931,8 @@ void comportement_1()
         var paul = originals.Load(PaulHouse).Actors.ElementAtOrDefault(PaulActor)?.Clone();
         var start = storm.StartLine[0];
         int[]? raphPark = null;
+        // (where Raph stands on his break beside his parked car -- a track point of the start line's scene -- and which way he faces)
+        var restSpot = -1; var restBeta = 0;
         // (where the lap of honour pulls up once Raph's time is beaten -- the race file's victory_lap=: Raph's place beside Zoe, world units)
         int[]? victoryStop = null;
         if (scenes.StartScene >= 0 && raph is not null && paul is not null)
@@ -1036,8 +1039,17 @@ void comportement_1()
                     // (with no place before them, Raph's car, parked by them on the road: the lap of honour pulls up just short of it)
                     victoryStop ??= new[] { (int)Math.Round(pr.X * 512), (int)Math.Round(pr.Z * 512) };
                     model.TrackPoints.Add(new SceneTrackPoint(RaceTrackScenes.CubeLocal(bx, model.CubeX), (int)Math.Round(storm.GroundAfter?.Invoke(bx, bz) ?? zw.Y), RaceTrackScenes.CubeLocal(bz, model.CubeY)));
-                    // (and the way he runs off to the lighthouse: down the road, the way that goes towards it, out of sight)
-                    raphRun = AlongRoad(storm, model, pr.X, pr.Z, LighthouseCells.X, LighthouseCells.Z, 4, 6);
+                    // (and the way he runs off to the lighthouse: first round behind Zoe, on her side away from the road, and on past her --
+                    // Twinsen's car pulls up between the two of them and the road, and running straight for the road he ran into it and pushed
+                    // it down the road ahead of him (the user, 2026-12-19: "he runs into the car and pushes it") -- then down the road from
+                    // there, the way that goes towards the lighthouse, out of sight)
+                    var (awayX, awayZ) = AwayFromRoad(storm, zw.X, zw.Z);
+                    double ux = (zw.X - bx) / Math.Max(1e-6, Apart(zw.X, zw.Z, bx, bz)), uz = (zw.Z - bz) / Math.Max(1e-6, Apart(zw.X, zw.Z, bx, bz));
+                    double behindX = zw.X + awayX * RaphRoundZoe, behindZ = zw.Z + awayZ * RaphRoundZoe;
+                    double pastX = behindX + ux * RaphPastZoe, pastZ = behindZ + uz * RaphPastZoe;
+                    raphRun = new[] { (behindX, behindZ), (pastX, pastZ) }
+                        .Select(q => new SceneTrackPoint(RaceTrackScenes.CubeLocal(q.Item1, model.CubeX), (int)Math.Round(storm.GroundAfter?.Invoke(q.Item1, q.Item2) ?? zw.Y), RaceTrackScenes.CubeLocal(q.Item2, model.CubeY)))
+                        .Concat(AlongRoad(storm, model, pastX, pastZ, LighthouseCells.X, LighthouseCells.Z, 4, 6)).ToList();
                     runFirst = model.TrackPoints.Count;
                     model.TrackPoints.AddRange(raphRun);
                     log.Add($"scene {scenes.StartScene}: Zoe watches the practice at cell ({zw.X:0.0}, {zw.Z:0.0}); Raph out of his car beside her, then off down the road ({raphRun.Count} points)");
@@ -1050,6 +1062,20 @@ void comportement_1()
                                        RaceTrackMath.Turn(Math.Atan2(start.DirX, start.DirZ)) };
                     // (his car has him at its wheel: he talks from it -- the game's own Raph, out of sight, where it parks)
                     raph.X = raphPark[1]; raph.Y = raphPark[2]; raph.Z = raphPark[3]; raph.Beta = raphPark[4];
+                    // (on a break, the race-track mode's parade_rest= -- from the Wizard's word that he needs Raph till Raph is off to the
+                    // lighthouse: his car parked and he out of it, standing beside it on its side away from the road, facing the track --
+                    // the user, 2026-12-19, "After Twinsen has spoken to the weather wizard let's have Raph taking a break from driving at
+                    // the side of the track to make it easier for Twinsen to talk to him")
+                    var (rax, raz) = AwayFromRoad(storm, c.X, c.Z);
+                    double rx = c.X + rax * RaphRestOut, rz = c.Z + raz * RaphRestOut;
+                    if (InScene((rx, rz, c.Y, 0)))
+                    {
+                        restSpot = model.TrackPoints.Count;
+                        model.TrackPoints.Add(new SceneTrackPoint(RaceTrackScenes.CubeLocal(rx, model.CubeX), (int)Math.Round(storm.GroundAfter?.Invoke(rx, rz) ?? c.Y), RaceTrackScenes.CubeLocal(rz, model.CubeY)));
+                        restBeta = RaceTrackMath.Turn(Math.Atan2(c.X - rx, c.Z - rz));
+                        log.Add($"scene {scenes.StartScene}: Raph on a break beside his parked car at cell ({rx:0.0}, {rz:0.0}), from the Wizard's word till he's off to the lighthouse");
+                    }
+                    else log.Add($"scene {scenes.StartScene}: Raph's break beside his car left out: no room off the road's side of it -- he talks from his parked car");
                 }
                 var shown = raphPark is null ? 0 : 1;
                 // (unseen, he is walked through: obj_col(0) whenever he is invisible -- his car, parked there, is solid of itself, and with
@@ -1088,7 +1114,15 @@ void comportement_1()
 
 void comportement_1()
 {{
-    if (0 == var_game({RaphHere}))
+    {(restSpot >= 0 ? $@"if ({StepRaph} <= var_game({StormStep}) && {StepLighthouse} > var_game({StormStep}) && 0 == var_game({BeatVar}))
+    {{
+        set_var_game({RaphHere}, 1);
+        invisible(0);
+        obj_col(1);
+        set_track(label_{RaphRestLabel});
+        set_comportement(comportement_2);
+    }}
+    else " : "")}if (0 == var_game({RaphHere}))
     {{
         invisible(1);
         obj_col(0);
@@ -1212,7 +1246,7 @@ face_twinsen(-1);
 
 label({RaphOutLabel + 1});
 stop();
-
+{(restSpot >= 0 ? $"\nlabel({RaphRestLabel});\npos_point({restSpot});\nbeta({restBeta});\nanim(0);\nstop();\n" : "")}
 label({RaphRunsLabel});
 anim(129);
 {(raphRun.Count > 0 ? string.Join("\n", Enumerable.Range(runFirst, raphRun.Count).Select(k => $"goto_point({k});")) : "wait_nb_second(3);")}

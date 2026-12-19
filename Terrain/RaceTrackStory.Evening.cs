@@ -513,9 +513,31 @@ internal static partial class RaceTrackStory
         return way.Select(p => new SceneTrackPoint(RaceTrackScenes.CubeLocal(p.X, model.CubeX), (int)Math.Round(p.Y), RaceTrackScenes.CubeLocal(p.Z, model.CubeY))).ToList();
     }
 
+    // The way off the road at (x, z) -- island cells: a unit step from the road's point nearest it towards it ((1, 0) with no road)
+    private static (double X, double Z) AwayFromRoad(RaceTrackReport report, double x, double z)
+    {
+        (double X, double Z, double D) best = (x, z, double.MaxValue);
+        foreach (var road in report.Roads)
+            for (var k = 0; k < road.X.Length; k++)
+            {
+                var d = (road.X[k] - x) * (road.X[k] - x) + (road.Z[k] - z) * (road.Z[k] - z);
+                if (d < best.D) best = (road.X[k], road.Z[k], d);
+            }
+        var len = Math.Sqrt(best.D);
+        return best.D == double.MaxValue || len < 1e-6 ? (1, 0) : ((x - best.X) / len, (z - best.Z) / len);
+    }
+
+    // (Raph's run off to the lighthouse begins round behind Zoe: this many cells out past her, away from the road, then this many on past
+    // her along the two of them -- clear of her, and of Twinsen and his car on the road's side of them)
+    private const double RaphRoundZoe = 1.2, RaphPastZoe = 2.5;
+
     // Raph's labels by the storm track's start line (his track there is the story's own): out of his car and over to Zoe, off to the
     // lighthouse, gone
     private const int RaphOutLabel = 10, RaphRunsLabel = 20, RaphGoneLabel = 21;
+    // (... and on his break beside his parked car: his label, and how far he stands from the car's middle, cells -- clear of it, and his
+    // walk from there over to Zoe once his time is beaten clear of its front)
+    private const int RaphRestLabel = 12;
+    private const double RaphRestOut = 2.0;
     // the lighthouse's door, in island cells (scene 46's cube: 7, 10) -- where Raph runs off to, and Tim doesn't
     private static readonly (double X, double Z) LighthouseCells = (7 * 64 + 16600 / 512.0, 10 * 64 + 11150 / 512.0);
 
