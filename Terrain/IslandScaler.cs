@@ -522,6 +522,9 @@ internal static class IslandScaler
             model.CubeX = cx; model.CubeY = cz;
             var (sx, sy, sz) = StandingPlace(island, (cx, cz));
             model.Hero.X = sx; model.Hero.Y = sy; model.Hero.Z = sz;
+            // (a cube of open sea -- the Desert's east of the hovercraft hire, HydroCourse.SeaCubes: Twinsen's own script there is none -- the
+            // template's is its own ground's, its people's and its doors', none of them here)
+            if (island.CubeAt(cx, cz) is { } ground && ground.Heights.All(h => h == 0)) model.Hero.Life = new byte[] { 0 };
             for (var a = 1; a < model.Actors.Count; a++)
             {
                 var actor = model.Actors[a];

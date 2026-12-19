@@ -268,7 +268,8 @@
  *                                (asked) puts Twinsen in his car at x z in that scene, the car drawn as the body and held on the sea at sea y,
  *                                2 while it's his; on foot within reach of the hire point, or off the island, his own car back, 0 (HovercraftFrame)
  *     hydro_trial=<var> <best var> <record ms> <island> <scene>   (2026-12-14) the hire man's buoy course, a time trial in the hovercraft:
- *                                the variable 1 asked for, 2 in it in that scene (the clock from the first gate), 3 the record not beaten,
+ *                                the variable 1 asked for, 2 in it, the run started in that scene (the clock from the first gate) and on
+ *                                over the island's outside scenes (2026-12-19: the course out on the open sea's cubes), 3 the record not beaten,
  *                                4 the record (<record ms>) beaten, 5 his own best (<best var>, hundredths of a second) beaten (HydroFrame)
  *     hydro_gate=<x0> <z0> <x1> <z1> <dir x> <dir z>   (2026-12-14) the course's gates in order, after hydro_trial=: between two buoys
  *                                (world units), crossed its way -- the first the start, the last the finish
@@ -2164,7 +2165,10 @@ static int s_hoverDoor[RACE_MAX_HOVER_DOORS][6], s_nbHoverDoors = 0, s_hoverRoom
 // then each gate in turn, the last (the first's buoys, the other way) the finish -- and then the result, for the man to call from the
 // beach: 3 the record not beaten, 4 the record (<record ms>, Kash's) beaten, 5 his own best beaten. <best var>: his best, in hundredths
 // of a second (0 none: the record the one to beat). The gates: (x0 z0)-(x1 z1) between their two buoys, world units, crossed toward
-// (dir x, dir z) (HydroFrame, HydroDraw).
+// (dir x, dir z) (HydroFrame, HydroDraw). The run starts in <scene>, the start line's, and goes on from cube to cube over the island's
+// outside scenes (2026-12-19, the course made bigger again, out over three new cubes of open sea -- the user: "The hydroglider course
+// still feels too cramped, are we able to make it bigger, even if we need to add in an extra cube to the map and edit the engine to allow
+// this"; HydroCourse.SeaCubes): before, it ended at the scene's edge.
 #define RACE_HYDRO_GATES 16
 static int s_hydroVar = -1, s_hydroBest = -1, s_hydroRecord = 0, s_hydroIsland = -1, s_hydroScene = -1, s_hydroN = 0;
 static double s_hydroGate[RACE_HYDRO_GATES][6];
@@ -14496,6 +14500,8 @@ void RaceMod_GameLoaded(void) {
     }
     s_towDrawn = 0; s_towParkAt = 0;
     s_winStop = 0; s_justWon = 0;
+    // (the hydroglider's buoy course: a run on as the game was saved starts over -- from the start line, its clock gone: HydroFrame)
+    s_hydroLive = 0; s_hydroHas = 0; s_hydroNext = 0;
     // (a game saved as a crossing's next scene began, its in-car variable 1: that scene's arrival, whatever scene was seen before -- FerryFrame)
     s_ferryInCarOff = -1;
     // (a game saved past a won race whose win_pull= cue was never given: given now. Here, not as the island loads -- the save's wide game
@@ -28757,15 +28763,16 @@ static void HovercraftFrame(void) {
 // start), each gate after it in turn, and the last -- the first's two buoys, back in the other way -- is the finish: his time against the
 // record (his own best, else the course's), the best kept if beaten, and the result put in the variable a moment after (RACE_HYDRO_SAY_MS,
 // on the screen meanwhile: HydroDraw) for the man to call from the beach -- his lines let through while Twinsen drives (RaceMod_Hush).
-// The finish crossed with gates still to go: a word, nothing else. Out of it, out of the scene or off the island: armed again (1), the clock
-// gone; the hire given back: over (0).
+// The finish crossed with gates still to go: a word, nothing else. Out of it, inside (a door, the sea cave) or off the island: armed again
+// (1), the clock gone; the hire given back: over (0). Over an outside scene's edge into the next, the run goes on (only that move counts for
+// no crossing); a game loaded starts it over (RaceMod_GameLoaded), and it starts only in the start line's scene.
 #define RACE_HYDRO_SAY_MS 1200
 #define RACE_HYDRO_SHOW_MS 6000
 #define RACE_HYDRO_MISS_MS 2500
 #define RACE_HYDRO_SLACK 400.0   // (a gate counts out past each buoy by about a buoy's width)
 static int HydroCourseOn(void) {
     return s_hydroVar >= 0 && s_hydroN >= 2 && s_hoverOn && Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR
-           && (S32)Island == s_hydroIsland && (S32)NumCube == s_hydroScene;
+           && (S32)Island == s_hydroIsland;
 }
 // Whether the move (x0,z0)->(x1,z1), world units, goes through gate k its way.
 static int HydroThrough(int k, double x0, double z0, double x1, double z1) {
@@ -28777,8 +28784,9 @@ static int HydroThrough(int k, double x0, double z0, double x1, double z1) {
 }
 static void HydroFrame(void) {
     if (s_hydroVar < 0 || s_hydroN < 2) return;
-    // (a scene changing -- or a game loaded: the run, if any, from its start)
-    if (NewCube != -1) { s_hydroLive = 0; s_hydroHas = 0; return; }
+    // (a scene changing: the move over its edge no crossing -- the run goes on into the next cube's scene, and ends if that one is inside
+    // (HydroCourseOn); a game loaded starts it over: RaceMod_GameLoaded)
+    if (NewCube != -1) { s_hydroHas = 0; return; }
     S16 *v = &ListVarGame[s_hydroVar];
     const S32 now = TimerRefHR;
     // (a run's result due: put in for the man)
@@ -28803,6 +28811,8 @@ static void HydroFrame(void) {
     if (!on) return;
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     const double x = hero->Obj.X + CurrentCubeX * 32768.0, z = hero->Obj.Z + CurrentCubeY * 32768.0;
+    // (the run started only in the start line's scene: in another -- a game loaded out on the course -- the way back to it first)
+    if ((*v == 1 || !s_hydroLive) && (S32)NumCube != s_hydroScene) return;
     if (*v == 1 || !s_hydroLive) {
         *v = 2; s_hydroLive = 1; s_hydroNext = 0; s_hydroT0 = 0; s_hydroHas = 0;
         Log_Info("[racemod] hydro_trial: on the course in scene %d -- %d gates, the record %d ms (his best %d)", (int)NumCube, s_hydroN, s_hydroRecord,
@@ -32346,7 +32356,7 @@ static S32 HydroSea(S32 x, S32 z) {
 static int HydroDraw(S32 now, S32 width, S32 height) {
     if (s_hydroVar < 0 || s_hydroN < 2) return 0;
     const int on = ListVarGame[s_hydroVar] == 2 && HydroCourseOn();
-    const int over = s_hydroDoneAt && now - s_hydroDoneAt >= 0 && now - s_hydroDoneAt < RACE_HYDRO_SHOW_MS && (S32)NumCube == s_hydroScene
+    const int over = s_hydroDoneAt && now - s_hydroDoneAt >= 0 && now - s_hydroDoneAt < RACE_HYDRO_SHOW_MS && (S32)Island == s_hydroIsland
                      && Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR;
     if (!on && !over) return 0;
     // (the man calling the result, and Twinsen's answer: nothing over his words -- the line's box at the screen's foot, drawn over

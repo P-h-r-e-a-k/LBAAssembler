@@ -77,6 +77,10 @@ internal sealed record RaceTrackIsland(
         GateSill = (542, 610, 615, 546, 539),
         // (its water crossing a deck over the water, the ferry's channel open under it: RaceTrackBuilder.WaterDeck)
         WaterDeck = true,
+        // (three cubes of open sea east of the hovercraft hire's, (11, 7) to (11, 9), each its own scene, for the hire man's buoy course out
+        // on the water: HydroCourse.Grow -- the user, 2026-12-19, "The hydroglider course still feels too cramped, are we able to make it
+        // bigger, even if we need to add in an extra cube to the map")
+        MoreGround = HydroCourse.Grow, NewCubes = HydroCourse.SeaCubes,
     };
 
     // Citadel Island: two tracks, one for each of its files, no retail track to clear, and no buggy in its scenes (the build puts one at each
