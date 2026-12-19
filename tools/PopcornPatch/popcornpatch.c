@@ -193,7 +193,21 @@ static int copy_popcorn(const char *self, const char *game) {
     return missing ? 1 : 0;
 }
 
-int main(int argc, char **argv) {
+/* Run by a double-click on Windows, the console is this program's own and closes with it: wait for Enter, so the player
+   can read what it did. Run from a command prompt, it doesn't wait. */
+static void wait_if_own_console(void) {
+#ifdef _WIN32
+    DWORD ids[2];
+    if (GetConsoleProcessList(ids, 2) == 1) {
+        int c;
+        printf("\nPress Enter to close.\n");
+        fflush(stdout);
+        while ((c = getchar()) != '\n' && c != EOF) {}
+    }
+#endif
+}
+
+static int run(int argc, char **argv) {
     char self[1024], game[1024], dos[1024], bak[1024], h[41]; long len; unsigned char *b; size_t i;
     int restore_mode = 0, a = 1;
     if (a < argc && !strcmp(argv[a], "--restore")) { restore_mode = 1; a++; }
@@ -204,7 +218,10 @@ int main(int argc, char **argv) {
     snprintf(game, sizeof game, "%s", a < argc ? argv[a] : self);
     if (restore_mode) return restore(game);
 
-    if (!find_ci(game, "LBA2.DOS", dos, sizeof dos)) { printf("No LBA2.DOS in %s: give the game's folder.\n", game); return 1; }
+    if (!find_ci(game, "LBA2.DOS", dos, sizeof dos)) {
+        printf("No LBA2.DOS in %s.\nDrag the game's folder onto popcornpatch, or run: popcornpatch \"<game folder>\"\n", game);
+        return 1;
+    }
     if (!(b = read_file(dos, &len))) { printf("Can't read %s: %s\n", dos, strerror(errno)); return 1; }
     sha1_hex(b, (size_t)len, h);
     if (!strcmp(h, PATCHED_SHA1)) { printf("%s is already patched.\n", dos); free(b); return copy_popcorn(self, game); }
@@ -231,4 +248,10 @@ int main(int argc, char **argv) {
     if (strcmp(h, PATCHED_SHA1)) { printf("%s reads back wrong (SHA-1 %s): run --restore.\n", dos, h); return 1; }
     printf("Patched %s (SHA-1 %s).\n", dos, h);
     return copy_popcorn(self, game);
+}
+
+int main(int argc, char **argv) {
+    const int rc = run(argc, argv);
+    wait_if_own_console();
+    return rc;
 }

@@ -11,10 +11,14 @@ clock stopped while you played.
 
 ## Installing
 
-1. Put this folder (the program `popcornpatch` and the `POPCORN` folder beside it) anywhere.
-2. Run it with the game's folder, for example
-   `popcornpatch "C:\GOG Games\Little Big Adventure 2"`
-   or copy both into the game's folder and run `popcornpatch` there without arguments.
+1. Unzip the download anywhere. Keep `popcornpatch` and the `POPCORN` folder together.
+2. Windows: drag the game's folder (the one with `LBA2.EXE` and `LBA2.DOS` in it) onto `popcornpatch.exe`. The window
+   says what it did; press Enter to close it.
+   Or from a command prompt: `popcornpatch "C:\GOG Games\Little Big Adventure 2"`. Or copy `popcornpatch.exe` and the
+   `POPCORN` folder into the game's folder and double-click `popcornpatch.exe` there.
+3. Linux and macOS (the game in DOSBox, or the GOG release under Wine): build the patcher from `source/`
+   (`cc -Os -o popcornpatch popcornpatch.c`), put it beside the `POPCORN` folder, and run
+   `./popcornpatch "/path/to/the/game"`.
 
 It:
 
@@ -29,9 +33,9 @@ Nothing needs unpacking from the CD: Popcorn comes with the patch.
 
 ## Undoing it
 
-`popcornpatch --restore "<game folder>"` puts `LBA2.DOS.ORIGINAL` back as `LBA2.DOS`. You can delete the `POPCORN`
-folder afterwards. If the `POPCORN` folder is missing, the patched game simply does nothing at the terminal, as the
-original did.
+Windows: drag the game's folder onto `Restore original LBA2.bat`. Or run `popcornpatch --restore "<game folder>"`.
+Either puts `LBA2.DOS.ORIGINAL` back as `LBA2.DOS`; you can delete the `POPCORN` folder afterwards. If the `POPCORN`
+folder is missing, the patched game simply does nothing at the terminal, as the original did.
 
 ## GOG and Steam
 
