@@ -3,6 +3,7 @@ using System.IO;
 using System.Numerics;
 using LBAAssembler.Terrain.Palace;
 using LbaBodyStudio;
+using PalaceParts = LBAAssembler.Terrain.Palace.PalaceTorturers.Parts;
 
 namespace LBAAssembler.Terrain.Citadel;
 
@@ -208,6 +209,8 @@ internal static partial class HouseDuvet
     public const int ZoeBedBody = 9;
     private const float SkirtAxis = -17, SkirtHips = 0.6f, SkirtHem = 0.55f, WaistY = 766, HipsWideY = 500;
     private static readonly int[] HipsBones = { 2 }, HemBones = { 8, 10 };
+    // (her everyday colours, BODY.HQR 26: her dress, her shoes, her skin -- Citadel/BathroomPeek's)
+    private const int DayDress = 64, DayShoes = 128, BareSkin = 32;
     internal static byte[] ZoeInBed(byte[] herBody)
     {
         var body = Body.Read(herBody, 2);
@@ -227,12 +230,87 @@ internal static partial class HouseDuvet
             }
         }
         body.SetWorld(world);
+        // (her dress a plain white nightie, her shoes off -- the user, 2026-12-20: "let's also model a version of Zoe in pyjamas, let's have
+        // her in a plain white nightie": the hotel pyjamas' white, the greys' ramp low that the light takes up to white; her feet her skin.
+        // Its bits on her head -- her hair's band -- as they are)
+        var boneOf = new int[world.Length];
+        for (var b = 0; b < body.Bones.Count; b++)
+            for (var i = body.Bones[b].Start; i < body.Bones[b].Start + body.Bones[b].Count; i++) boneOf[i] = b;
+        for (var i = 0; i < body.Faces.Count; i++)
+        {
+            var f = body.Faces[i];
+            if (f.Colour == DayDress && boneOf[f.Points[0]] != ZoeHead) body.Faces[i] = f with { Colour = CitadelPyjamas.HotelWhite, Texture = null };
+            else if (f.Colour == DayShoes) body.Faces[i] = f with { Colour = BareSkin, Texture = null };
+        }
         // her polygons keep their own types -- flat lit (1) as hers are, lit by their first point's normal (AFF_OBJ.CPP
         // ListLights[poly->Normale]) -- not all made smooth (4) by the body being lit
         body.Faces = body.Faces.Select(f => f with { Lba2Type = f.Material, FaceNormal = f.Material == 1 ? f.Points[0] : f.FaceNormal }).ToList();
         return body.Write();
     }
     internal const int AsleepAnimEntry = 33;
+
+    // ---- Zoe leaning over to the candle (the user, 2026-12-20: "She also shouldn't lift the duvet back to blow out the candle, instead
+    // let's give her an animation where she leans over to blow it out"): from lying, her hands folded, up LeanUp of the way to sitting,
+    // and bent over toward the bedside table at her side -- the bed's east, her body's +x: of her chest's two turns that aren't the
+    // sitting up's, either way, the one that brings her head furthest that way, LeanBend of it, her head LeanHead more. Her arms folded
+    // as they lie; her half of the duvet where it lies (no pull_anim= of theirs: it never moves). ZoeLeanOver ends leant over and holds
+    // it, ZoeLeanBack is the way back down
+    public const int ZoeLeanOver = 105, ZoeLeanBack = 106;
+    // (0.4 of the way up and 420 over, 2026-12-20's first: her head only dipped toward the candle, under her half's hem from the room's
+    // camera; 0.65 and 340, the second: her head 134 up and 173 over, still behind the mound of her half; all the way up, the third:
+    // 186 up, 152 over -- sat up, her half's mound before her still hides her from the room's camera. So over to the side: her head out
+    // toward the table, 133 up and 247 over)
+    private const float LeanUp = 1f;
+    private const int LeanBend = 150, LeanHead = 260;
+    // (the last lean made: how far her head came up and toward the candle, for the build's log)
+    internal static string LeanReport = "";
+    private static readonly int[] LeanOverMs = { 300, 450, 450, 900 }, LeanBackMs = { 300, 450, 450, 600 };
+    internal static (byte[] Over, byte[] Back) LeanAnims(byte[] asleep, byte[] sitUp, byte[] herBody)
+    {
+        short[] lying = Record(asleep, 0), sitting = Record(sitUp, Sitting);
+        var parts = PalaceParts.Read(herBody);
+        var rest = parts.World();
+        var starts = new int[parts.Bones.Count];
+        for (var k = 1; k < starts.Length; k++) starts[k] = starts[k - 1] + parts.Bones[k - 1].Count;
+        float HeadEast(short[] r)
+        {
+            var posed = CitadelHoverboard.Pose(parts, rest, OneFrame(r), 0);
+            return Enumerable.Range(starts[ZoeHead], parts.Bones[ZoeHead].Count).Average(i => posed[i].X);
+        }
+        short[] Leaning(int turn, int sign)
+        {
+            var q = Between(lying, sitting, LeanUp);
+            foreach (var arm in ZoeArms) foreach (var bone in arm) Array.Copy(lying, bone * 4, q, bone * 4, 4);
+            foreach (var bone in ZoeHands) Array.Copy(lying, bone * 4, q, bone * 4, 4);
+            q[Chest * 4 + turn] = (short)((q[Chest * 4 + turn] + sign * LeanBend) & 0xFFF);
+            q[ZoeHead * 4 + turn] = (short)((q[ZoeHead * 4 + turn] + sign * LeanHead) & 0xFFF);
+            return q;
+        }
+        var lean = new[] { (2, 1), (2, -1), (3, 1), (3, -1) }.Select(t => Leaning(t.Item1, t.Item2)).OrderByDescending(HeadEast).First();
+        float HeadUp(short[] r)
+        {
+            var posed = CitadelHoverboard.Pose(parts, rest, OneFrame(r), 0);
+            return Enumerable.Range(starts[ZoeHead], parts.Bones[ZoeHead].Count).Average(i => posed[i].Y);
+        }
+        LeanReport = $"her head {HeadUp(lean) - HeadUp(lying):0} up and {HeadEast(lean) - HeadEast(lying):0} toward the candle";
+        var half = Between(lying, lean, 0.5f);
+        return (Keyed(new[] { lying, half, lean, lean }, LeanOverMs), Keyed(new[] { lean, half, lying, lying }, LeanBackMs));
+    }
+    // keyframes' records into an animation: each its time, held at its last
+    private static byte[] Keyed(short[][] records, int[] ms)
+    {
+        int bones = records[0].Length / 4, size = 8 + bones * 8;
+        var o = new byte[8 + records.Length * size];
+        BinaryPrimitives.WriteUInt16LittleEndian(o, (ushort)records.Length);
+        BinaryPrimitives.WriteUInt16LittleEndian(o.AsSpan(2), (ushort)bones);
+        BinaryPrimitives.WriteUInt16LittleEndian(o.AsSpan(4), (ushort)(records.Length - 1));
+        for (var f = 0; f < records.Length; f++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(o.AsSpan(8 + f * size), (ushort)ms[f]);
+            for (var k = 0; k < records[f].Length; k++) BinaryPrimitives.WriteInt16LittleEndian(o.AsSpan(8 + f * size + 8 + k * 2), records[f][k]);
+        }
+        return o;
+    }
 
     // Zoe in the bed: her sleeper's rig for her hands' animation (HouseDuvet.Hands.cs SitUpAnim)
     internal static Sleeper Her => new(ZoeArms, ZoeHands, Chest, ZoeHead, new Vector3(ZoeBed.X, ZoeBed.Y, ZoeBed.Z), HerSide);
@@ -255,6 +333,8 @@ internal static partial class HouseDuvet
                      (ZoeAsleep, "asleep", () => asleep),
                      (ZoeLieDown, "lying down, her half drawn up by hand", () => LieDownAnim(SitUpAnim(sitUp, body, header, null, false, Her))),
                      (ZoeSitUp, "sitting up, her half thrown back by hand", () => SitUpAnim(sitUp, body, header, null, true, Her)),
+                     (ZoeLeanOver, "leaning over to the candle", () => { var over = LeanAnims(asleep, sitUp, body).Over; made.Add(LeanReport); return over; }),
+                     (ZoeLeanBack, "lying back from the candle", () => LeanAnims(asleep, sitUp, body).Back),
                  })
         {
             // (again on a second pass: made the same way from the game's own)
@@ -303,7 +383,7 @@ internal static partial class HouseDuvet
             text.Append($"pull={scene} {his} {DuvetVar} {FoldMs} {FoldAxis} {ArmBones} {Made}\n");
             text.Append($"pull={scene} {her} {ZoeDuvetVar} {FoldMs} {FoldAxis} {ZoeArmBones} {Made}\n");
             text.Append($"cover={scene} {his} {Generic} {BedX0} {BedZ0} {BedX1} {BedZ1} {HisBedAnims}\n");
-            text.Append($"cover_by={scene} {her} {Generic} {ZoeEntity} {BedX0} {BedZ0} {herEast} {BedZ1} {ZoeAsleep} {ZoeLieDown} {ZoeSitUp}\n");
+            text.Append($"cover_by={scene} {her} {Generic} {ZoeEntity} {BedX0} {BedZ0} {herEast} {BedZ1} {ZoeAsleep} {ZoeLieDown} {ZoeSitUp} {ZoeLeanOver} {ZoeLeanBack}\n");
         }
         return text.ToString();
     }
@@ -315,7 +395,8 @@ internal static partial class HouseDuvet
         var ress = Path.Combine(gameDirectory, "RESS.HQR");
         if (!File.Exists(ress)) return false;
         var zoe = Lba2EntityTable.Parse(HqrArchive.Open(ress).Read(44)).Entities.FirstOrDefault(e => e.Id == ZoeEntity);
-        return zoe is not null && zoe.Anims.Any(a => a.Generic == ZoeAsleep) && zoe.Anims.Any(a => a.Generic == ZoeLieDown) && zoe.Anims.Any(a => a.Generic == ZoeSitUp);
+        return zoe is not null && zoe.Anims.Any(a => a.Generic == ZoeAsleep) && zoe.Anims.Any(a => a.Generic == ZoeLieDown) && zoe.Anims.Any(a => a.Generic == ZoeSitUp)
+            && zoe.Anims.Any(a => a.Generic == ZoeLeanOver) && zoe.Anims.Any(a => a.Generic == ZoeLeanBack);
     }
 
     // The couple's halves: their entities (-1: not in this build -- `lookOnly`, nothing made)

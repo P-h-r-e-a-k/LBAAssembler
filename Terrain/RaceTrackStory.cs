@@ -885,14 +885,24 @@ void comportement_1()
                 }}
                 message({Id(Line.Zoe)});"));
             var hero = scripts.GetText(0, ScriptKind.Life);
+            // (to bed in his pyjamas only: dressed -- they're on the chair by the bed then, RaceTrackStory.Pyjamas -- his word instead; the
+            // user, 2026-12-20: "We should force Twinsen to always change into pyjamas before he gets into bed". Kept to a house with the
+            // chair, the bathroom's)
+            var pyjamasChair = store.SceneExists(Citadel.CitadelHouseRooms.Bathroom);
+            var undressed = pyjamasChair ? $" && {PyjamasOff} != var_game({PyjamaVar})" : "";
+            var dressed = pyjamasChair ? $@"
+                    else if ({Tired} == var_game({DayVar}))
+                    {{
+                        message_obj(0, {EveningId(Say, EveningLine.TwinsenPyjamasFirst)});
+                    }}" : "";
             hero = Once(hero, "case 4:", $@"case {BedZone}:
-                    if ({Tired} == var_game({DayVar}))
+                    if ({Tired} == var_game({DayVar}){undressed})
                     {{
                         message({Id(Line.Sleep)});
                         set_var_game({DayVar}, {Night});
                         fade_to_pal(3);
                         change_cube({OpeningScene});
-                    }}
+                    }}{dressed}
                     break;
                 case 4:");
             scripts.SetText(0, ScriptKind.Life, hero);

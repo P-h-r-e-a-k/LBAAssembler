@@ -71,6 +71,9 @@ internal static partial class RaceTrackStory
         // (Flick at the storm track's start line after the lighthouse: a lap session started and stopped -- RaceTrackStory.Chapters' storm
         // marshal, RACEMOD.CPP lap_session=, 2026-11-20)
         FlickSessionOn, FlickSessionOff,
+        // (Action at a bed of his house while dressed: pyjamas first -- RaceTrackStory.Pyjamas, the user, 2026-12-20: "We should force
+        // Twinsen to always change into pyjamas before he gets into bed")
+        TwinsenPyjamasFirst,
     }
     private static readonly string[][] EveningLines =
     {
@@ -462,6 +465,15 @@ internal static partial class RaceTrackStory
             "Se acabó la sesión. Vuelve cuando quieras que te cronometre unas cuantas vueltas más.",
             "La sessione è finita. Torna quando vuoi per farti cronometrare qualche altro giro.",
             "A sessão terminou. Volta quando quiseres que te cronometre mais umas voltas.",
+        },
+        new[]
+        {
+            "Not in my clothes. My pyjamas are on the chair by the bed, I'll change first.",
+            "Pas tout habillé. Mon pyjama est sur la chaise près du lit, je vais d'abord me changer.",
+            "Nicht in meinen Sachen. Mein Schlafanzug liegt auf dem Stuhl neben dem Bett, ich ziehe mich erst um.",
+            "Vestido no. Mi pijama está en la silla junto a la cama, primero me cambio.",
+            "Non vestito così. Il mio pigiama è sulla sedia accanto al letto, prima mi cambio.",
+            "Assim vestido, não. O meu pijama está na cadeira ao lado da cama, vou mudar de roupa primeiro.",
         },
     };
     // (after the chapters' lines in Citadel Island's texts)
@@ -890,8 +902,10 @@ stop();
     private const int IntoBedBeside = 206, InBedBeside = 207, LyingDown = 208;
     // (hers: asleep in bed as he comes in; and coming to bed after him -- on her side in the dark, then seen lying down, drawing hers up)
     private const int ZoeLying = 41, ZoeJoins = 42, ZoeInBedNow = 43, ZoeJoined = 44;
-    // (hers at the goodnights: she puts the candle out -- sitting up, her half thrown back, the flame out as she sits, lying down again
-    // drawing it up -- the user, 2026-12-19: "let's have Zoe sleep on the side of the bed with the candle and extinguish it herself".
+    // (hers at the goodnights: she puts the candle out -- leaning over to it, her half of the duvet left where it lies, the flame out as
+    // she leans, lying back down -- the user, 2026-12-19: "let's have Zoe sleep on the side of the bed with the candle and extinguish it
+    // herself"; 2026-12-20: "She also shouldn't lift the duvet back to blow out the candle, instead let's give her an animation where she
+    // leans over to blow it out".
     // Lying, the bedside table is at her side now: Citadel/HouseDuvet.Couple.cs ZoeBed)
     private const int ZoeCandle = 45, ZoeCandleOut = 46, ZoeCandleDone = 47;
     // (how long she sits up, the flame out, before she lies down again: tenths of a second)
@@ -1003,6 +1017,15 @@ void comportement_1()
             // before the landing -- the couple's, a half each: Citadel/HouseDuvet.Couple.cs)
             var duvetEntity = Citadel.HouseDuvet.Entity(p.Store.Directory);
             var couple = duvetEntity >= 0 && Citadel.HouseDuvet.CoupleReady(p.Store.Directory);
+            // (to bed in his pyjamas only -- dressed, Action at the bed is his word that they're on the chair, where Action puts them on:
+            // RaceTrackStory.Pyjamas; kept to a house whose chair is there, the bathroom's -- the user, 2026-12-20)
+            var pyjamasChair = p.Store.SceneExists(Citadel.CitadelHouseRooms.Bathroom);
+            var wearing = pyjamasChair ? $" && {PyjamasOn} == var_game({PyjamaVar})" : "";
+            var notYet = pyjamasChair ? $@"
+        else if ({BedZone} == zone() && {Driving} != comportement_hero() && {Tired} == var_game({DayVar}))
+        {{
+            message_obj(0, {EveningId(p.Say, EveningLine.TwinsenPyjamasFirst)});
+        }}" : "";
             var duvetLife = duvetEntity < 0 ? null : p.Add(model, Citadel.HouseDuvet.Actor(duvetEntity), couple ? CoupleGone(false, Tired) : "void comportement_0()\n{\n}\n");
             var halvesLife = !couple ? new List<Action<SceneScripts>>() : new[] { Citadel.HouseDuvet.HerEntity(p.Store.Directory), Citadel.HouseDuvet.HisEntity(p.Store.Directory) }
                 .Select(entity => p.Add(model, Citadel.HouseDuvet.Actor(entity), CoupleGone(true, Tired))).ToList();
@@ -1265,7 +1288,9 @@ void comportement_1()
     }}
     swif (1 == action())
     {{
-        if ({BedZone} == zone() && {Driving} != comportement_hero() && {Tired} == var_game({DayVar}))
+        // (in his pyjamas only: dressed, his word -- the pyjamas on the chair by the bed, RaceTrackStory.Pyjamas; the user, 2026-12-20: ""We
+        // should force Twinsen to always change into pyjamas before he gets into bed"")
+        if ({BedZone} == zone() && {Driving} != comportement_hero() && {Tired} == var_game({DayVar}){wearing})
         {{
             set_dir(NO_MOVE);
             cinema_mode(1);
@@ -1295,7 +1320,7 @@ void comportement_1()
             anim(0);
             set_track(label_{IntoBed});
             set_comportement(comportement_2);")}
-        }}
+        }}{notYet}
     }}
 }}
 
@@ -1386,7 +1411,7 @@ void comportement_3()
     }}
 }}{(couple ? $@"
 
-// (Zoe sat up by the bedside table: the flame out -- then, lain down again, the night)
+// (Zoe leant over to the bedside table: the flame out -- then, lain back down, the night)
 void comportement_8()
 {{
     if ({ZoeCandleOut} == l_track_obj({zoeIndex}))
@@ -1483,12 +1508,12 @@ label({ZoeJoined});
 stop();
 
 label({ZoeCandle});
-anim({Citadel.HouseDuvet.ZoeSitUp});
+anim({Citadel.HouseDuvet.ZoeLeanOver});
 wait_anim();
 
 label({ZoeCandleOut});
 wait_nb_dizieme({ZoeCandleSit});
-anim({Citadel.HouseDuvet.ZoeLieDown});
+anim({Citadel.HouseDuvet.ZoeLeanBack});
 wait_anim();
 anim({Citadel.HouseDuvet.ZoeAsleep});
 

@@ -23,7 +23,7 @@ namespace LBAAssembler.Terrain;
 //     them again (his clothes folded there instead, the front door shut till he dresses, as in the mornings);
 //   - and the game's first morning too, after the dream (the user, 2026-11-18: "When Twinsen wakes up initially let's have him wake up in
 //     his pyjamas, with his casual clothes on the chair for him to change into"): PolarDream's wake sets PyjamaVar to PyjamasOn, and in
-//     chapter 1 the chair holds his everyday clothes (FoldedCasual) -- dressed, he is in them (the engine's GEN_BODY_TUNIQUE: his everyday
+//     the chair holds his everyday clothes (FoldedCasual) till he owns the racing suit (item 4, 2026-12-20) -- dressed, he is in them (the engine's GEN_BODY_TUNIQUE: his everyday
 //     body till he has his tunic, ChoiceHeroBody).
 internal static partial class RaceTrackStory
 {
@@ -89,8 +89,10 @@ internal static partial class RaceTrackStory
 {{
     if ({PyjamasOn} == var_game({PyjamaVar}))
     {{
-        // (the game's first morning, chapter 1: his everyday clothes on the chair; after the spanking, his racing suit)
-        if (1 >= chapter())
+        // (his everyday clothes on the chair till he owns his racing suit, the suit after -- item 4, the overalls in the tunic's place: the
+        // user, 2026-12-20: ""We need to make sure that Twinsen's correct clothes display on the chair when he's wearing his pyjamas, i.e. if
+        // he already owns the racing outfit then that, else his casual clothes"")
+        if (0 == var_game({Citadel.CitadelOveralls.OverallsSlot}))
         {{
             body({Citadel.CitadelProps.FoldedCasual});
         }}
@@ -139,8 +141,8 @@ void comportement_1()
     }}
 }}
 
-// (dressed, his pyjamas on the chair: Action there and he is in them again, his clothes on the chair -- his everyday ones in chapter 1,
-// his racing suit after -- and the front door shut till he dresses)
+// (dressed, his pyjamas on the chair: Action there and he is in them again, his clothes on the chair -- his everyday ones till he owns
+// his racing suit, the suit after -- and the front door shut till he dresses)
 void comportement_2()
 {{
     if (0 == action())
@@ -152,7 +154,7 @@ void comportement_2()
         if ({DressZone} == zone_obj(0) && {Driving} != comportement_hero() && 0 == var_cube({ChairHeld}))
         {{
             set_var_game({PyjamaVar}, {PyjamasOn});
-            if (1 >= chapter())
+            if (0 == var_game({Citadel.CitadelOveralls.OverallsSlot}))
             {{
                 body({Citadel.CitadelProps.FoldedCasual});
             }}
@@ -185,7 +187,7 @@ void comportement_2()
             model.Zones.Add(dress);
             var clothes = Citadel.CitadelProps.Actor(Citadel.CitadelProps.FoldedPyjamas, ChairSeatX + Citadel.CitadelProps.FoldedShiftX, ChairSeatY, ChairSeatZ + Citadel.CitadelProps.FoldedShiftZ, 0);
             clothes.Armor = WalkOverArmour;
-            var hisClothes = $@"if (1 >= chapter())
+            var hisClothes = $@"if (0 == var_game({Citadel.CitadelOveralls.OverallsSlot}))
         {{
             body({Citadel.CitadelProps.FoldedCasual});
         }}
