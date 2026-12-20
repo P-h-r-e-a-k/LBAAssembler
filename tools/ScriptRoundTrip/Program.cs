@@ -422,6 +422,7 @@ internal static class Program
             "museumblock" => MuseumStudy.Block(args),
             "hotelpreview" => HotelPreview.Run(args),
             "kitchenpreview" => HotelPreview.RunKitchen(args),
+            "showerpreview" => HotelPreview.RunShower(args),
             "arcadepreview" => ArcadePreview(args),
             "clubpreview" => ClubPreview.Run(args),
             "housepreview" => HousePreview.Run(args),

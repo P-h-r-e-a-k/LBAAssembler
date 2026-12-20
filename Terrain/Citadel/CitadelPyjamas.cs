@@ -191,7 +191,7 @@ internal static class CitadelPyjamas
     }
 
     // a polygon's points turned to face away from `inside`
-    private static int[] Outward(List<Vector3> points, int[] q, Vector3 inside)
+    internal static int[] Outward(List<Vector3> points, int[] q, Vector3 inside)
     {
         var at = q.Select(p => points[p]).ToArray();
         var n = LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(at);
@@ -201,7 +201,7 @@ internal static class CitadelPyjamas
 
     // `points` (world) into bone `bone` after its own, every later index moved along by as many, and `faces` on them (their indexes
     // `points`'), lit -- as the overalls' helmet is put on (CitadelOveralls.AddToBone)
-    private static Body AddToBone(Body body, List<Vector3> world, int bone, List<Vector3> points, List<(int[] Points, int Colour)> faces)
+    internal static Body AddToBone(Body body, List<Vector3> world, int bone, List<Vector3> points, List<(int[] Points, int Colour)> faces)
     {
         var owner = body.Bones[bone];
         var at = owner.Start + owner.Count;

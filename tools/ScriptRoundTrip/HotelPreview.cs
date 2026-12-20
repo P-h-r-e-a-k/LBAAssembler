@@ -50,6 +50,31 @@ internal static class HotelPreview
         return 0;
     }
 
+    // showerpreview <game folder> <palette.bin> <out folder>: the bathroom peek's bodies -- Zoe's own (BODY.HQR 26) and Zoe in the shower
+    // (BathroomPeek.ZoeInShower), the bathroom's window (CitadelProps.BuildBathWindow) -- and Zoe's colours by bone
+    public static int RunShower(string[] args)
+    {
+        var bodies = HqrArchive.Open(Path.Combine(args[1], "BODY.HQR"));
+        var header = Body.Read(bodies.Read(30), 2, allowStatic: true).Header;
+        var raw = File.ReadAllBytes(args[2]);
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[3]);
+        var herBytes = bodies.Read(LBAAssembler.Terrain.Citadel.BathroomPeek.ZoeSourceBody);
+        var zoe = Body.Read(herBytes, 2);
+        int BoneOf(Body b, int p) => b.Bones.FindIndex(x => p >= x.Start && p < x.Start + x.Count);
+        foreach (var g in zoe.Faces.GroupBy(f => BoneOf(zoe, f.Points[0])).OrderBy(g => g.Key))
+            Console.WriteLine($"bone {g.Key}: " + string.Join(" ", g.GroupBy(f => (f.Colour, f.Material)).OrderBy(c => c.Key.Colour).Select(c => $"{c.Key.Colour}/{c.Key.Material}x{c.Count()}")));
+        Console.WriteLine($"spheres: {string.Join(" ", zoe.Spheres.Select(s => $"{s.Point}(bone {BoneOf(zoe, s.Point)}) r{s.Radius} c{s.Colour}"))}");
+        Draw(zoe, palette, Path.Combine(args[3], "zoe.png"), scale: 0.3f);
+        var shower = Body.Read(LBAAssembler.Terrain.Citadel.BathroomPeek.ZoeInShower(herBytes), 2);
+        Draw(shower, palette, Path.Combine(args[3], "zoe_shower.png"), scale: 0.3f);
+        Console.WriteLine($"Zoe in the shower: {shower.Vertices.Count} points, {shower.Faces.Count} polygons");
+        var window = LBAAssembler.Terrain.Citadel.CitadelProps.BuildBathWindow(header);
+        Draw(window, palette, Path.Combine(args[3], "window.png"), betas: new[] { 0, 512 });
+        Console.WriteLine($"the window: {window.Vertices.Count} points, {window.Faces.Count} polygons of {window.Limit}");
+        return 0;
+    }
+
     // (scale: pixels a unit; betas: the turns drawn side by side; keep: only the polygons whose middle it keeps -- a close look at a part)
     internal static void Draw(Body body, (byte R, byte G, byte B)[] palette, string path, float scale = 4 * 24f / 512, int[]? betas = null, Func<Vector3, bool>? keep = null)
     {

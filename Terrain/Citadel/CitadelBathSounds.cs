@@ -94,6 +94,10 @@ internal static class CitadelBathSounds
         return wav.ToArray();
     }
 
+    // a recording of sounds\House (RaceSounds.HouseSound) put in SAMPLES.HQR as the flush is: its number, -1 when the program doesn't carry it
+    // (Zoe's singing in the shower: BathroomPeek)
+    public static int PutRecording(string gameDirectory, string name) => RaceSounds.HouseSound(name) is { } bytes ? Put(gameDirectory, bytes) : -1;
+
     // SAMPLES.HQR's number for `bytes`: one of its last entries already it, else appended
     private static int Put(string gameDirectory, byte[] bytes)
     {

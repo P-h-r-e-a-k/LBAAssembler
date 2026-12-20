@@ -46,6 +46,8 @@ internal static partial class CitadelProps
     // (the kitchen's chairs: one body, two numbers -- the engine never turns a box with its actor, so the chair facing east (KitchenChair)
     // and the one facing west (KitchenChairWest) each have their own box, the seat's, BathMatBox)
     public const int KitchenChairWest = 146;
+    // (the bathroom's window, the one the house shows outside -- BuildBathWindow; 149 free since the old plate shelf)
+    public const int BathWindow = 149;
     public const int KitchenChair = 151, BathWaterLow = 152, BathWaterMid = 153, BathWaterFull = 154, ShowerDoor = 155;
     // (the fittings at work -- the user, 2026-11-20, "make all the bathroom assets work": the toilet flushing, the sink's tap and the shower
     // running -- swapped in by the room's scripts, CitadelHouseRooms)
@@ -85,6 +87,8 @@ internal static partial class CitadelProps
         (TowelRail, 9 * 512 + 256 + 800, HrNorthFace + 30, 0),
         (ToiletRoll, 9 * 512 + 256 - 520, HrNorthFace + 12, 0),
         (BathMat, 5120, 2800, 0),                             // most of the floor's middle
+        // (the window: on the north wall between the shower and the toilet, as the house has it outside -- the user, 2026-12-20; BuildBathWindow)
+        (BathWindow, BathWindowX, HrNorthFace + 2, 0),
     };
     // the kitchen's chairs either side of its table (its middle 5,888 / 3,072 -- HouseKitchen's), facing it: each one's place behind its seat (ChairAhead)
     public static readonly (int Generic, int X, int Z, int Beta, int SeatX)[] KitchenChairs =
@@ -117,6 +121,8 @@ internal static partial class CitadelProps
         TowelRail => new short[] { -400, -16, -40, 400, 0, 140 },
         ToiletRoll => new short[] { -90, -16, -20, 90, 0, 170 },
         KitchenRange => new short[] { -480, 0, -320, 480, 1100, 330 },
+        // (the window high on the wall: walked by under it, its box under the floor as the towel rail's)
+        BathWindow => new short[] { -440, -16, 0, 440, 0, 220 },
         Dresser => new short[] { -500, 0, -230, 500, 2200, 240 },
         // (the kitchen's chairs: the seat, its top the seat's -- Twinsen is put on it and the chair carries him (CitadelHouseRooms: OBJ_CARRIER;
         // on any other actor's top he's pushed off, onto the floor); the back's posts and boards stand over its back edge, so walking into
@@ -768,6 +774,83 @@ internal static partial class CitadelProps
                                   new Vector3(boardWide / 2 - 40, gy + 3 + BoardHigh * slope, gz), new Vector3(-boardWide / 2 + 30, gy + 3, gz));
                 }
         }
+        return m.ToBody(header);
+    }
+
+    // The bathroom's window (the user, 2026-12-20: "When we added in the bathroom we removed a window that still exists on the outside of the
+    // house, let's add the window into the bathroom, I think it'll sit between the shower and the toilet. Let's have the window slightly
+    // ajar"): the house's own from outside -- a teal frame, four panes a side -- on the north wall between the shower (to x 3,520) and the
+    // toilet (from 4,614). Its left casement shut; its right one swung BathWindowAjar into the room on its hinge at the frame's right, the
+    // day outside in the gap (the sky, the hedge's top); a white sill under it, a rubber duck on the sill. All of it in front of the wall's
+    // face, none in the wall (the room's bricks would be drawn over it). Its place the wall's face; the room +z.
+    public const int BathWindowX = 3990;
+    private const float BwWide = 640, BwHigh = 820, BwSill = 1000, BwCasing = 70, BwSash = 44, BwBar = 18, BwAjar = 30;
+    private static readonly Finish BwFrame = new(10 * 16 + 4, 0.5f), BwFrameDark = new(10 * 16 + 2, 0.45f), BwGlass = new(11 * 16 + 9, 0.3f),
+        BwSillF = new(3 * 16 + 7, 0.6f), BwBrass = new(6 * 16 + 8, 0.7f), BwDuck = new(6 * 16 + 9, 0.6f), BwBeak = new(5 * 16 + 9, 0.6f);
+    private const int BwSky = 12 * 16 + 12, BwHedge = 7 * 16 + 5, BwShade = 10 * 16 + 1;
+    public static Body BuildBathWindow(byte[] header)
+    {
+        var m = new CarMesh("the bathroom's window", new[] { -1 }) { Limit = Body.RacingLimit };
+        const float W = BwWide, H = BwHigh, Y0 = BwSill, C = BwCasing;
+        float x0 = -W / 2, x1 = W / 2, y1 = Y0 + H;
+        // a box along u (half hu), v (hv), n (hn) round c -- its six sides each a hard face (the open casement's, turned)
+        void Slab(Vector3 c, Vector3 u, Vector3 v, Vector3 n, float hu, float hv, float hn, Finish f)
+        {
+            Vector3 P(float a, float b, float d) => c + u * (a * hu) + v * (b * hv) + n * (d * hn);
+            HotelKit.Face(m, f, n, P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1));
+            HotelKit.Face(m, f, -n, P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1));
+            HotelKit.Face(m, f, u, P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1));
+            HotelKit.Face(m, f, -u, P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1));
+            HotelKit.Face(m, f, v, P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1));
+            HotelKit.Face(m, f, -v, P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1));
+        }
+        // (the gap behind the frame: the day -- the sky, and the hedge's top along its foot -- drawn as it is, unlit; the shut half's glass
+        // over it)
+        HotelKit.Unlit(m, BwSky, Vector3.UnitZ, new Vector3(x0, Y0 + 150, 2), new Vector3(x1, Y0 + 150, 2), new Vector3(x1, y1, 2), new Vector3(x0, y1, 2));
+        HotelKit.Unlit(m, BwHedge, Vector3.UnitZ, new Vector3(x0, Y0, 2), new Vector3(x1, Y0, 2), new Vector3(x1, Y0 + 150, 2), new Vector3(x0, Y0 + 150, 2));
+        // (the reveal's shadow along the gap's top and left, where the frame stands off the wall)
+        HotelKit.Unlit(m, BwShade, Vector3.UnitZ, new Vector3(x0, y1 - 26, 3), new Vector3(x1, y1 - 26, 3), new Vector3(x1, y1, 3), new Vector3(x0, y1, 3));
+        // the casing round it, mitred square: the stiles to the head's top, the head across
+        HotelKit.BevelBox(m, new Vector3(x0 - C / 2, (Y0 + y1 + C) / 2, 25), new Vector3(C, H + C, 50), 9, BwFrame);
+        HotelKit.BevelBox(m, new Vector3(x1 + C / 2, (Y0 + y1 + C) / 2, 25), new Vector3(C, H + C, 50), 9, BwFrame);
+        HotelKit.BevelBox(m, new Vector3(0, y1 + C / 2, 25), new Vector3(W, C, 50), 9, BwFrame);
+        // the sill, white, deeper and wider than the casing, a moulded lip under it
+        HotelKit.BevelBox(m, new Vector3(0, Y0 - 24, 62), new Vector3(W + 2 * C + 80, 48, 124), 10, BwSillF);
+        HotelKit.BevelBox(m, new Vector3(0, Y0 - 66, 30), new Vector3(W + 2 * C + 20, 36, 60), 8, BwSillF);
+        // a casement: its frame's four rails, the glazing bars' cross, four panes -- along u from its hinge side (u0) to its meeting side,
+        // up v, out n; the panes set back in its frame
+        void Casement(Vector3 hinge, Vector3 along, float wide)
+        {
+            var up = Vector3.UnitY;
+            var n = Vector3.Normalize(Vector3.Cross(along, up));
+            if (n.Z < 0) n = -n;
+            Vector3 At(float s, float y, float d) => hinge + along * s + up * (y - Y0) + n * d;
+            const float S = BwSash, B = BwBar, D = 34;
+            // (the rails: hinge stile, meeting stile, bottom and top rails)
+            Slab(At(S / 2, Y0 + H / 2, D / 2), along, up, n, S / 2, H / 2, D / 2, BwFrame);
+            Slab(At(wide - S / 2, Y0 + H / 2, D / 2), along, up, n, S / 2, H / 2, D / 2, BwFrame);
+            Slab(At(wide / 2, Y0 + S / 2 + 6, D / 2), along, up, n, wide / 2 - S, S / 2 + 6, D / 2, BwFrame);
+            Slab(At(wide / 2, y1 - S / 2, D / 2), along, up, n, wide / 2 - S, S / 2, D / 2, BwFrame);
+            // (the glazing bars, thinner, the cross through the panes' middle)
+            Slab(At(wide / 2, Y0 + H / 2, D / 2 - 4), along, up, n, B / 2, H / 2 - S, D / 2 - 6, BwFrameDark);
+            Slab(At(wide / 2, Y0 + H / 2, D / 2 - 4), along, up, n, wide / 2 - S, B / 2, D / 2 - 6, BwFrameDark);
+            // (the panes, a hair inside the frame's middle, both faces: the open one is seen from its back)
+            float a0 = S, a1 = wide - S, b0 = Y0 + S + 12, b1 = y1 - S;
+            foreach (var face in new[] { 1f, -1f })
+                HotelKit.Face(m, BwGlass, n * face, At(a0, b0, D / 2 + face), At(a1, b0, D / 2 + face), At(a1, b1, D / 2 + face), At(a0, b1, D / 2 + face));
+            // (its handle on the meeting stile, brass)
+            Slab(At(wide - S / 2, Y0 + H / 2 - 40, D + 14), along, up, n, 8, 34, 14, BwBrass);
+        }
+        // (the left one shut: hinged at the frame's left, along +x; the right one hinged at the frame's right, swung BwAjar degrees in)
+        Casement(new Vector3(x0, Y0, 6), Vector3.UnitX, W / 2);
+        var ajar = BwAjar * MathF.PI / 180;
+        Casement(new Vector3(x1, Y0, 6), new Vector3(-MathF.Cos(ajar), 0, MathF.Sin(ajar)), W / 2);
+        // a rubber duck on the sill, left of the middle, looking into the room
+        var duck = new Vector3(-170, Y0 + 2, 70);
+        HotelKit.Orb(m, duck + new Vector3(0, 48, 0), 52, BwDuck, 8, 4, 0.8f);
+        HotelKit.Orb(m, duck + new Vector3(-30, 52, 26), 30, BwDuck, 6, 3, 0.7f);
+        HotelKit.Orb(m, duck + new Vector3(28, 112, 14), 32, BwDuck, 8, 4);
+        HotelKit.BevelBox(m, duck + new Vector3(28, 108, 50), new Vector3(30, 12, 26), 4, BwBeak);
         return m.ToBody(header);
     }
 }

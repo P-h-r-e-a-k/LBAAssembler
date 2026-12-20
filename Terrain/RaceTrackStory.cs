@@ -1750,6 +1750,8 @@ void comportement_1()
         Chapters(parts);
         // 9. the island's easter eggs (RaceTrackStory.Eggs.Citadel.cs)
         CitadelEggs(parts, gameDirectory);
+        // (and the bathroom window's: Zoe singing in the shower -- RaceTrackStory.Eggs.Bathroom.cs)
+        BathroomPeekEgg(parts, gameDirectory);
 
         store.SaveMany(models.Select(m => new SceneChange(m.Key, m.Value, null)).ToList(), allowErrors: true);
         log.Add($"the race-track mode: Mr. Paul's gloves gate the storm track (variable {GlovesSlot}), Raph's time beaten sets {BeatVar}; the town circuit opens once {DayVar} is {Rested}, " +
