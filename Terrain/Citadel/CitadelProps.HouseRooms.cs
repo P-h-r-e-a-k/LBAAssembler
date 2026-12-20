@@ -600,13 +600,45 @@ internal static partial class CitadelProps
         HotelKit.Rod(m, kettle + new Vector3(-200, 170, 0), kettle + new Vector3(-226, 196, 0), 11, RgChrome, 6);
         var arc = Enumerable.Range(0, 5).Select(k => kettle + new Vector3(0, 190 + 120 * MathF.Sin(MathF.PI * k / 4), -95 * MathF.Cos(MathF.PI * k / 4))).ToArray();
         for (var k = 0; k < 4; k++) HotelKit.Rod(m, arc[k], arc[k + 1], 9, RgIronDark, 5);
-        // (the flue: a round enamelled pipe up the wall from the hob's back, a collar where it leaves the range, a band halfway, its damper)
+        // (the flue: a round enamelled pipe up from the hob's back, a collar where it leaves the range, a brass band, its damper; at FlueTop
+        // it bends back through a quarter round into the wall behind the range (its face RangeWall from the range's place: HrNorthFace),
+        // a collar round it on the wall -- it went straight up past the room's ceiling (the user, 2026-12-20: "The flu from the cooker looks
+        // like it should vent thorugh the wall, instead it just goes up past the ceiling"))
         // (its foot clear of the back rings and the kettle: 251 from each ring's middle)
-        HotelKit.Lathe(m, new Vector3(0, High, -D + 100), Y, X, Z, new[] { (0f, 0f), (110f, 0f), (110f, 36f), (98f, 56f), (88f, 66f), (88f, 760f), (100f, 768f), (100f, 800f),
-            (88f, 808f), (88f, 1500f), (0f, 1500f) }, 12, k => k is 6 or 7 ? RgBrass : RgIron);
-        HotelKit.Rod(m, new Vector3(0, High + 380, -D + 180), new Vector3(0, High + 380, -D + 260), 10, RgBrass, 4);
-        HotelKit.Orb(m, new Vector3(0, High + 380, -D + 266), 18, RgBrass, 6, 3);
+        const float FlueZ = -D + 100, FlueR = 88, FlueTop = 1680, RangeWall = -330, Bend = FlueZ - RangeWall - 10;
+        HotelKit.Lathe(m, new Vector3(0, High, FlueZ), Y, X, Z, new[] { (0f, 0f), (110f, 0f), (110f, 36f), (98f, 56f), (FlueR, 66f), (FlueR, 420f), (100f, 428f), (100f, 460f),
+            (FlueR, 468f), (FlueR, FlueTop - High), (0f, FlueTop - High) }, 12, k => k is 6 or 7 ? RgBrass : RgIron);
+        FlueElbow(m, new Vector3(0, FlueTop, FlueZ - Bend), Bend, FlueR, RgIron);
+        HotelKit.Lathe(m, new Vector3(0, FlueTop + Bend, RangeWall + 2), Z, X, Y, new[] { (0f, 0f), (150f, 0f), (150f, 10f), (FlueR + 16, 24f), (0f, 24f) }, 12, _ => RgIron);
+        HotelKit.Rod(m, new Vector3(0, High + 300, FlueZ + 80), new Vector3(0, High + 300, FlueZ + 160), 10, RgBrass, 4);
+        HotelKit.Orb(m, new Vector3(0, High + 300, FlueZ + 166), 18, RgBrass, 6, 3);
         return m.ToBody(header);
+    }
+
+    // A pipe's quarter round from going up (+y) to going back (-z): its bend's middle `c` (the pipe's centre line `bend` from it, starting at
+    // c + (0, 0, bend) and ending at c + (0, bend, 0)), the pipe `radius` round; rings of 12 points, each facing out from the centre line
+    private static void FlueElbow(CarMesh m, Vector3 c, float bend, float radius, Finish f)
+    {
+        const int Steps = 5, Round = 12;
+        Vector3 Line(int i) { var t = MathF.PI / 2 * i / Steps; return c + new Vector3(0, bend * MathF.Sin(t), bend * MathF.Cos(t)); }
+        var rings = new int[Steps + 1][];
+        m.Light = f.Light;
+        for (var i = 0; i <= Steps; i++)
+        {
+            var t = MathF.PI / 2 * i / Steps;
+            var outward = new Vector3(0, MathF.Sin(t), MathF.Cos(t));
+            rings[i] = Enumerable.Range(0, Round).Select(k =>
+            {
+                var a = k * MathF.Tau / Round;
+                return m.P(0, Line(i) + radius * (MathF.Cos(a) * Vector3.UnitX + MathF.Sin(a) * outward));
+            }).ToArray();
+        }
+        for (var i = 0; i < Steps; i++)
+        {
+            var mid = (Line(i) + Line(i + 1)) / 2;
+            for (var k = 0; k < Round; k++)
+                m.Out(new[] { rings[i][k], rings[i][(k + 1) % Round], rings[i + 1][(k + 1) % Round], rings[i + 1][k] }, f.Colour, mid);
+        }
     }
 
     // The dresser: the house's wood, on a plinth -- below, a bevelled cupboard of two raised-panel doors with brass knobs under an overhanging
@@ -639,27 +671,42 @@ internal static partial class CitadelProps
             HotelKit.BevelBox(m, new Vector3(side * (W - 22), (Top + Crown) / 2, Back + 120), new Vector3(44, Crown - Top, 240), 8, DrWood);
         HotelKit.BevelBox(m, new Vector3(0, Crown, Back + 130), new Vector3(2 * W, 70, 270), 14, DrWood);
         HotelKit.BevelBox(m, new Vector3(0, Crown + 55, Back + 140), new Vector3(2 * W + 50, 40, 300), 10, DrWoodLight);
-        // (the shelves, a rail over each to lean the plates on)
+        // (the shelves, a rail over each to lean the plates on -- each shelf and each rail in pieces a plate or so long: a body's polygons are
+        // drawn by their middles, and one long bar's middle sorted behind the plates nearer the camera than it, so it showed at its left end
+        // and then stopped (the user, 2026-12-20: "it looks like there's a wooden bar that's supposed to go across the front, it starts and
+        // just randomly ends"))
+        // (a shelf's piece bevelled, a rail's a plain rod: the dresser's points are near the most a body may have)
+        const int ShelfPieces = 3, RailPieces = 4;
         foreach (var y in new[] { 1200f, 1520f, 1840f })
         {
-            HotelKit.BevelBox(m, new Vector3(0, y, Back + 115), new Vector3(2 * W - 80, 30, 220), 6, DrWoodLight);
-            HotelKit.Rod(m, new Vector3(-W + 44, y + 80, Back + 200), new Vector3(W - 44, y + 80, Back + 200), 8, DrWood, 4);
+            for (var k = 0; k < ShelfPieces; k++)
+            {
+                float x0 = -W + 40 + (2 * W - 80) * k / ShelfPieces, x1 = -W + 40 + (2 * W - 80) * (k + 1) / ShelfPieces;
+                HotelKit.BevelBox(m, new Vector3((x0 + x1) / 2, y, Back + 115), new Vector3(x1 - x0, 30, 220), 6, DrWoodLight);
+            }
+            for (var k = 0; k < RailPieces; k++)
+            {
+                float x0 = -W + 44 + (2 * W - 88) * k / RailPieces, x1 = -W + 44 + (2 * W - 88) * (k + 1) / RailPieces;
+                HotelKit.Rod(m, new Vector3(x0, y + 80, Back + 200), new Vector3(x1, y + 80, Back + 200), 8, DrWood, 4);
+            }
         }
-        // (the plates: leant back against the back, on the two upper shelves; the jugs and bowls on the lowest)
+        // (the plates: leant back against the back, three on each of the two upper shelves, clear of the sides -- four came through the right
+        // one, their rims drawn on it; the jugs and bowls on the lowest)
         var lean = Vector3.Normalize(new Vector3(0, 0.35f, 1));
         var up = Vector3.Normalize(Vector3.Cross(lean, X));
         foreach (var y in new[] { 1520f, 1840f })
-            for (var k = 0; k < 4; k++)
+            for (var k = 0; k < 3; k++)
             {
-                var centre = new Vector3(-330 + 220 * k, y + 15 + 118, Back + 60);
-                HotelKit.Lathe(m, centre, lean, X, up, new[] { (0f, 0f), (70f, 2f), (100f, 12f), (116f, 20f), (112f, 24f), (96f, 18f), (0f, 10f) }, 12, b => b is 2 or 3 ? DrRim : DrPlate);
+                var centre = new Vector3(-270 + 270 * k, y + 15 + 104, Back + 60);
+                HotelKit.Lathe(m, centre, lean, X, up, new[] { (0f, 0f), (62f, 2f), (88f, 11f), (102f, 18f), (98f, 22f), (84f, 16f), (0f, 9f) }, 10, b => b is 2 or 3 ? DrRim : DrPlate);
             }
+        // (a stack of two bowls, the jugs and bowls round in 8: the pieces of the shelves and rails took the points a third bowl had)
         foreach (var (x, kind) in new[] { (-320f, 0), (-120f, 1), (110f, 0), (320f, 1) })
             if (kind == 0)
-                HotelKit.Turned(m, new Vector3(x, 1215, Back + 110), new[] { (0f, 0f), (60f, 0f), (72f, 30f), (70f, 120f), (56f, 180f), (60f, 200f), (66f, 212f), (0f, 204f) }, 10, DrJug);
+                HotelKit.Turned(m, new Vector3(x, 1215, Back + 110), new[] { (0f, 0f), (60f, 0f), (72f, 30f), (70f, 120f), (56f, 180f), (60f, 200f), (66f, 212f), (0f, 204f) }, 8, DrJug);
             else
-                foreach (var h in new[] { 0f, 40f, 80f })
-                    HotelKit.Turned(m, new Vector3(x, 1215 + h, Back + 110), new[] { (0f, 0f), (50f, 0f), (96f, 30f), (110f, 40f), (100f, 40f), (0f, 12f) }, 10, DrBowl);
+                foreach (var h in new[] { 0f, 40f })
+                    HotelKit.Turned(m, new Vector3(x, 1215 + h, Back + 110), new[] { (0f, 0f), (50f, 0f), (96f, 30f), (110f, 40f), (100f, 40f), (0f, 12f) }, 8, DrBowl);
         return m.ToBody(header);
     }
 
