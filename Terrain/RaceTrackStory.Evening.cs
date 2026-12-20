@@ -959,12 +959,16 @@ void comportement_1()
                 night.Info[4] = RoomOutNight;
                 night.Info[7] = 0;
                 model.Zones.Add(night);
+                // (and the kitchen's window dark: the night through it, not the opening film's sun -- HouseKitchen.WindowRunNight)
+                var window = room == Citadel.CitadelHouseRooms.Kitchen
+                    ? model.Actors.FindIndex(a => a.Body == Citadel.HouseKitchen.WindowRun && a.X == Citadel.HouseKitchen.WindowX && a.Z == Citadel.HouseKitchen.WindowZ) : -1;
+                var dark = window >= 0 ? $"\n        body_obj({window}, {Citadel.HouseKitchen.WindowRunNight});" : "";
                 return p.Add(model, RaceTrackScenes.InvisibleHelper(0, Citadel.CitadelHouseRooms.FloorY, 0), $@"void comportement_0()
 {{
     if ({Tired} == var_game({DayVar}))
     {{
         set_change_cube({RoomOutDay}, 0);
-        set_change_cube({RoomOutNight}, 1);
+        set_change_cube({RoomOutNight}, 1);{dark}
     }}
     set_comportement(comportement_1);
 }}

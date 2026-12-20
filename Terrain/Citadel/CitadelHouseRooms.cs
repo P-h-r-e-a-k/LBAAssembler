@@ -186,6 +186,10 @@ stop();
         var scenes = HqrFile.Parse(File.ReadAllBytes(scenePath));
         foreach (var s in new[] { Bathroom, Kitchen })
             if (s + 1 < scenes.Count && !scenes.IsEmpty(s + 1)) { log.Add($"The house's bathroom and kitchen left out: scene {s} is already another part of the build's"); return log; }
+        // (the kitchen's counters and table as the game's opening film shows them, on an entity of their own -- HouseKitchen: made before
+        // RESS.HQR is read below, which this writes back whole)
+        var kitchenEntity = HouseKitchen.Entity(gameDirectory);
+        if (kitchenEntity < 0) log.Add("WARNING: the kitchen's counters and table left out: no entity for them (HouseKitchen)");
         var bkg = HqrFile.Parse(File.ReadAllBytes(bkgPath));
         var header = new MapBricks.BkgHeader(bkg.Read(0));
         var table = bkg.Read(header.Brk + header.MaxBrk);
@@ -227,6 +231,13 @@ stop();
         // front row: DoorwayFloorBlock)
         var doorwayFloor = new int[3];
         for (var p = 0; p < 3; p++) doorwayFloor[p] = DoorwayFloorBlock(bkg, header, ref library, Brick, p);
+        // (the kitchen's walls in the opening film's sunny plaster -- HouseKitchen: each block of the walls it is built of that has the
+        // house's wallpaper in it, a copy in plaster's colours; the bathroom keeps the wallpaper)
+        var plaster = new Dictionary<int, int>();
+        foreach (var (x, z) in WallColumns)
+            foreach (var c in Column(x, z))
+                if (!plaster.ContainsKey(c.Block) && GridPaint.Info(library, c.Block) is not null)
+                    plaster[c.Block] = PlasterBlock(bkg, header, ref library, c.Block, Brick);
         bkg.SetStored(libraryEntry, library);
         int MirrorPos(int block, int pos)
         {
@@ -296,7 +307,7 @@ stop();
         if (header.MaxGri < (uint)houseGrid.Length) header.MaxGri = (uint)houseGrid.Length;
 
         // ---- a room: the house's corner, walls (the west one with the house's doorway and its passage), floor, edges; its furniture's columns
-        byte[] Room(Dictionary<(int X, int Z), List<(int Y, int Block, int Pos)>> furniture, int gap)
+        byte[] Room(Dictionary<(int X, int Z), List<(int Y, int Block, int Pos)>> furniture, int gap, Dictionary<int, int>? walls = null)
         {
             var columns = new Dictionary<(int X, int Z), List<(int Y, int Block, int Pos)>>();
             columns[(4, 0)] = Column(4, 0);
@@ -336,6 +347,10 @@ stop();
             columns[(RoomX1 + 1, front)] = Shifted(28, 20, 3);
             for (var x = 4; x <= RoomX1 + 2; x++) columns[(x, RoomZ1 + 2)] = unseen;
             for (var z = 0; z <= RoomZ1 + 1; z++) columns[(RoomX1 + 2, z)] = unseen;
+            // (the north and west walls' blocks as `walls` has them: the kitchen's plaster)
+            if (walls is not null)
+                foreach (var key in columns.Keys.Where(k => k.Z == 0 || k.X == 4).ToList())
+                    columns[key] = columns[key].Select(c => (c.Y, walls.TryGetValue(c.Block, out var to) ? to : c.Block, c.Pos)).ToList();
             foreach (var (c, col) in furniture) columns[c] = col;
             // (the walls capped out of sight to CapTop: the house's own low walls have its outermost rock over them up to layer 19 -- block
             // 173, which Column leaves out -- so Twinsen can't jump up onto them or over them; here invisible solid cells do it, over every
@@ -380,7 +395,7 @@ stop();
             // from walking, let's just remove it": its cell plain floor)
             [(5, 8)] = Piece(5, 5, 5, 8),     // the floor lamp in the front's west corner (the doorway in the east one)
         };
-        var grids = new[] { (Bathroom, Room(bathFurniture, BathGapX)), (Kitchen, Room(kitchenFurniture, KitchenGapX)) };
+        var grids = new[] { (Bathroom, Room(bathFurniture, BathGapX)), (Kitchen, Room(kitchenFurniture, KitchenGapX, plaster)) };
         foreach (var (scene, grid) in grids)
         {
             var gridNumber = header.Grm - header.Gri;
@@ -466,6 +481,15 @@ void comportement_2()
 ", $"label(0);\nangle({CitadelProps.ShowerDoorAjar});\nstop();\n\nlabel(1);\nangle({CitadelProps.ShowerDoorOpen});\nstop();\n")
                     : ("void comportement_0()\n{\n}\n", "label(0);\nstop();\n");
             }
+            // (the kitchen's counters and table, the opening film's: HouseKitchen, on its own entity)
+            if (scene == Kitchen && kitchenEntity >= 0)
+                foreach (var (generic, x, z) in HouseKitchen.Fittings)
+                {
+                    var a = CitadelProps.Actor(generic, x, FloorY, z);
+                    a.Entity = kitchenEntity;
+                    a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
+                    texts[SceneOps.AddActor(model, a)] = ("void comportement_0()\n{\n}\n", "label(0);\nstop();\n");
+                }
             var heroTrack = "label(0);\nstop();\n";
             if (scene == Bathroom && bath >= 0)
             {
@@ -647,7 +671,7 @@ void comportement_2()
         if (houseRecord.Length > BinaryPrimitives.ReadInt32LittleEndian(scenes.Read(0)))
         { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, houseRecord.Length); scenes.SetStored(0, size); }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Write(spritesPath, sprites.ToBytes()).Write(ressPath, ress.ToBytes()).Commit();
-        log.Add($"Twinsen's house: the bedroom's window left of the bed a doorway into the bathroom (scene {Bathroom}, its cells x {BathDoorX0}-{BathDoorX0 + 3}), the dining room's right-hand armchair gone for a doorway into the kitchen (scene {Kitchen}, x {KitchenDoorX0}-{KitchenDoorX0 + 3}): the house's own doorway and door (sprite {DoorSprite}) mirrored -- blocks {string.Join(", ", mirrored.Select(m => $"{m.Key} as {m.Value}"))}, sprite {mirrorSprite}; each room in the house's own bricks, its doorway in its front wall (x {BathGapX}-{BathGapX + 1}, {KitchenGapX}-{KitchenGapX + 1}), furnished ({CitadelProps.BathroomFittings.Length} and {CitadelProps.KitchenFittings.Length} fittings: the bath filled at its taps, the kitchen's chairs sat on)");
+        log.Add($"Twinsen's house: the bedroom's window left of the bed a doorway into the bathroom (scene {Bathroom}, its cells x {BathDoorX0}-{BathDoorX0 + 3}), the dining room's right-hand armchair gone for a doorway into the kitchen (scene {Kitchen}, x {KitchenDoorX0}-{KitchenDoorX0 + 3}): the house's own doorway and door (sprite {DoorSprite}) mirrored -- blocks {string.Join(", ", mirrored.Select(m => $"{m.Key} as {m.Value}"))}, sprite {mirrorSprite}; each room in the house's own bricks, its doorway in its front wall (x {BathGapX}-{BathGapX + 1}, {KitchenGapX}-{KitchenGapX + 1}), furnished ({CitadelProps.BathroomFittings.Length} and {CitadelProps.KitchenFittings.Length + HouseKitchen.Fittings.Length} fittings: the bath filled at its taps, the kitchen's chairs sat on), the kitchen as the opening film's ({plaster.Count(p => p.Key != p.Value)} wall blocks in plaster)");
         return log;
     }
 
@@ -789,7 +813,74 @@ void comportement_2()
                     for (var p = 0; p < im.Pixels.Length; p++) if (im.Opaque[p]) count[im.Pixels[p]]++;
             report.Add($"block {block}: " + string.Join(" ", Enumerable.Range(0, 256).Where(c => count[c] > 0).Select(c => $"{c}:{count[c]}")));
         }
+        // (and the kitchen's plastered walls' bricks -- WallColumns -- each with its colours, counted, for PlasterMap)
+        var house = Lba1GridCodec.Decode(Lba2GridBackend.ToLba1Shape(raw));
+        var seen = new HashSet<int>();
+        foreach (var (x, z) in WallColumns)
+            for (var y = 0; y < Height; y++)
+                if (house[((z * Size + x) * Height + y) * 2] is var block and not 0 and not 173 && seen.Add(block) && GridPaint.Info(library, block) is not null)
+                    foreach (var e in GridPaint.Entries(library, block))
+                        if (Brick(e.Brick) is { Length: >= 4 } d && GphImage.Decode(d) is var im)
+                        {
+                            var count = new int[256];
+                            for (var p = 0; p < im.Pixels.Length; p++) if (im.Opaque[p]) count[im.Pixels[p]]++;
+                            report.Add($"column ({x},{z}) layer {y} block {block} pos {e.Pos} brick {e.Brick}: " + string.Join(" ", Enumerable.Range(0, 256).Where(c => count[c] > 0).Select(c => $"{c}:{count[c]}")));
+                        }
         return report;
+    }
+
+    // The house's columns the rooms' north and west walls are made of (Room): the north wall's corner, ends and panels, the west wall's
+    // top, its panels, its curve down to the front and the front's corner post
+    private static readonly (int X, int Z)[] WallColumns =
+        { (4, 0), (5, 0), (10, 0), (11, 0), (12, 0), (13, 0), (28, 0), (4, 1), (4, 2), (4, 3), (4, 4), (15, 2), (15, 3), (15, 4), (15, 5) };
+
+    // The opening film's kitchen wall (HouseKitchen): the house's wallpaper -- its teal (176-191), its pattern's blue (192-207) and its
+    // leaves' dark mauve (208-223) -- as a warm plaster's creams, the palette's 36 up to 43, half as far apart as the wallpaper's shades
+    // were, so its leaves are only the plaster's mottle; the rails' browns (16-31, 224-239) and anything else as they are. A brick that is
+    // nearly all wallpaper (a panel's) has its few greys (48-59, the pattern's specks) in plaster too: PanelMap
+    private static readonly byte[] PlasterMap = MakePlasterMap(false), PanelMap = MakePlasterMap(true);
+    private static byte[] MakePlasterMap(bool panel)
+    {
+        var map = new byte[256];
+        for (var c = 0; c < 256; c++) map[c] = (byte)c;
+        for (var c = 0; c < 16; c++) { map[176 + c] = (byte)(36 + c / 2); map[192 + c] = (byte)(36 + c / 2); map[208 + c] = (byte)(36 + c / 2); }
+        if (panel) for (var c = 0; c < 12; c++) map[48 + c] = (byte)(36 + c / 3);
+        return map;
+    }
+
+    // A block in plaster (PlasterMap): each of its bricks with the wallpaper in it drawn so -- a new brick, or the file's own the same --
+    // its shapes and sounds as they are; the block itself when none of its bricks has the wallpaper, the library's own block like the copy if
+    // a build made it before, else a new one after its last
+    private static int PlasterBlock(HqrFile bkg, MapBricks.BkgHeader header, ref byte[] library, int block, Func<int, byte[]?> brick)
+    {
+        var info = GridPaint.Info(library, block)!.Value;
+        int n = info.Dx * info.Dy * info.Dz;
+        var bricks = new int[n]; var shapes = new int[n]; var sounds = new int[n];
+        var changed = false;
+        foreach (var e in GridPaint.Entries(library, block))
+        {
+            shapes[e.Pos] = e.Shape; sounds[e.Pos] = e.Sound; bricks[e.Pos] = e.Brick;
+            if (e.Brick < 0 || brick(e.Brick) is not { Length: >= 4 } data) continue;
+            var image = GphImage.Decode(data);
+            int teal = 0, paper = 0, opaque = 0;
+            for (var p = 0; p < image.Pixels.Length; p++)
+                if (image.Opaque[p]) { opaque++; if (image.Pixels[p] >= 176 && image.Pixels[p] <= 223) { paper++; if (image.Pixels[p] <= 207) teal++; } }
+            if (teal == 0) continue;
+            bricks[e.Pos] = CitadelMuseum.AddBrickPublic(bkg, header, CitadelMuseum.EncodeBrick(Recolour(image, paper * 10 >= opaque * 9 ? PanelMap : PlasterMap)));
+            changed = true;
+        }
+        if (!changed) return block;
+        var count = GridPaint.BlockCount(library);
+        for (var b = 1; b <= count; b++)
+        {
+            if (b == block || GridPaint.Info(library, b) is not { } other || (other.Dx, other.Dy, other.Dz) != (info.Dx, info.Dy, info.Dz)) continue;
+            var theirs = GridPaint.Entries(library, b).ToList();
+            if (theirs.Count == n && theirs.All(t => t.Shape == shapes[t.Pos] && t.Sound == sounds[t.Pos] && t.Brick == bricks[t.Pos])) return b;
+        }
+        if (count >= 255) throw new InvalidDataException("The house's block library has 255 blocks already: a grid can't name another.");
+        library = GridPaint.AppendBlock(library, info.Dx, info.Dy, info.Dz, 0);
+        for (var p = 0; p < n; p++) library = GridPaint.SetEntry(library, count + 1, p, bricks[p], shapes[p], sounds[p]);
+        return count + 1;
     }
 
     // A block as it is but with no shape at any position: drawn, never in anyone's way (the library's own like it if a build made it before)

@@ -1,0 +1,550 @@
+using System.Numerics;
+using LbaBodyStudio;
+
+namespace LBAAssembler.Terrain.Citadel;
+
+// Twinsen's kitchen as the game's own opening film shows it (the user, 2026-12-20: "The intro movie to the retail game features the houses
+// kitchen, let's see if we can mirror the details of the kitchen in the video in our new kitchen"). INTRO.SMK (VIDEO.HQR 16), frames
+// 1,440-1,730: the camera drifts past the coffee pot on the table, along a counter into a corner -- the sink on the left-hand wall, a
+// shuttered window on the right-hand one -- in a low golden sun. Its things, here:
+//   - the counter tiled in a mosaic of many colours (teal, blue, mauve, ochre, terracotta, olive, cream) over its top, along its front's edge
+//     and two rows up the wall; under it wooden cupboard doors of upright boards, a round wooden knob on each;
+//   - the sink, white and square, set in the tiles, a swan-neck tap of dark bronze; a towel rail along the counter's front under it, a
+//     striped tea towel over it; a copper bowl, a blue sponge, a bottle, two pepper mills, a jar;
+//   - over it on the wall a rail of ladles and spoons, a round-topped cupboard of two glass doors in a grey-teal frame, a frying pan on a hook;
+//   - in the corner two shelves of tins and jars and a bundle in a cloth, a stone bowl of oranges on a tiled step, a wooden crock;
+//   - the window: two louvred white shutters opened back, the sun through it, on its tiled sill tomatoes in a row, a cactus in a pot and a
+//     leafy plant; on the counter under it a chopping board of tomatoes, a terracotta pot with a red lid, a glass jar, pears;
+//   - the round table: the white enamel coffee pot with its blue bands and its painted farm, a basket of bread in a cloth, a cup; over it a
+//     teal enamel lamp on its cord.
+// The film's wall is a sunny plaster: the room's wallpaper bricks recoloured (CitadelHouseRooms.PlasterBlock).
+// The film's corner is the room's north-west, as the game's camera looks into it: its left-hand wall the room's west wall (SinkRun), its
+// right-hand one the north wall (WindowRun). The house's range and dresser stay at the north wall's east end, the chairs at the table
+// (CitadelProps.KitchenFittings). At night (the evening's Tired) the window shows the dark (WindowRunNight: RaceTrackStory.Evening).
+// Each body is made already turned as it stands (placed facing 0): the engine never turns an actor's box with it.
+internal static class HouseKitchen
+{
+    private const string What = "Twinsen's kitchen, after the opening film";
+    public const int SinkRun = 1, WindowRun = 2, Table = 3, WindowRunNight = 4, SinkWall = 5;
+
+    // where each stands in the room (the walls' faces: the west at x 2,560, the north at z 512): the sink's run along the west wall from the
+    // north wall 2,048 south, 630 deep (its top's front edge); the window's run along the north wall from there to the range (x 5,632); the
+    // table where the house's own stood, the chairs either side of it (CitadelProps.KitchenChairs)
+    private const int WestFace = 2560, NorthFace = 512, RunBack = 310, RunFront = 320;
+    public const int SinkX = WestFace + RunBack, SinkZ = NorthFace + 1024;
+    public const int WindowX = (WestFace + RunBack + RunFront + 5632) / 2, WindowZ = NorthFace + RunBack;
+    private const int WindowHalf = (5632 - (WestFace + RunBack + RunFront)) / 2;
+    // (the sink's wall -- its cupboard, its rail, its pan, the corner's shelves -- a body of its own where the counter stands: the two were
+    // more points than a body may have. Its box a sliver just over the counter's, so the engine always draws it after the counter, over
+    // what stands on it: SORT.CPP TreeInsert, boxes apart in y)
+    public static readonly (int Generic, int X, int Z)[] Fittings = { (SinkRun, SinkX, SinkZ), (SinkWall, SinkX, SinkZ), (WindowRun, WindowX, WindowZ), (Table, 5888, 3072) };
+
+    private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => new (int, string, Func<byte[], Body>, short[]?)[]
+    {
+        (SinkRun, "the kitchen's sink counter", BuildSinkRun, new short[] { -RunBack, 0, -1024, RunFront, 1000, 1024 }),
+        (SinkWall, "the kitchen's sink wall: its cupboard, rail, pan and shelves", BuildSinkWall, new short[] { -RunBack, 1001, -1024, -60, 1002, 1024 }),
+        (WindowRun, "the kitchen's window counter", h => BuildWindowRun(h, false), new short[] { -WindowHalf, 0, -RunBack, WindowHalf, 1000, RunFront }),
+        (Table, "the kitchen's table and its lamp", BuildTable, new short[] { -470, 0, -470, 470, 720, 470 }),
+        (WindowRunNight, "the kitchen's window counter, at night", h => BuildWindowRun(h, true), new short[] { -WindowHalf, 0, -RunBack, WindowHalf, 1000, RunFront }),
+    };
+    public static int Entity(string gameDirectory) => CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
+    public static string Install(string gameDirectory) => CitadelProps.InstallOwn(gameDirectory, What, Own).Log;
+
+    // ---- the finishes (a colour near its ramp's start, the light running it up light x 9 steps or so: kept inside its ramp of 16)
+    private static readonly Finish Wood = new(1 * 16 + 6, 0.9f), WoodDark = new(1 * 16 + 2, 0.6f), WoodLight = new(1 * 16 + 9, 0.7f),
+        Plinth = new(1 * 16 + 0, 0.4f), Porcelain = new(3 * 16 + 8, 0.6f), PorcelainShade = new(3 * 16 + 5, 0.6f), Drain = new(3 * 16 + 1, 0.4f),
+        Bronze = new(6 * 16 + 3, 0.7f), Brass = new(6 * 16 + 5, 0.8f), Copper = new(5 * 16 + 4, 0.8f), Steel = new(3 * 16 + 5, 0.8f),
+        Iron = new(3 * 16 + 1, 0.7f), Tin = new(3 * 16 + 6, 0.8f), Glass = new(3 * 16 + 9, 0.5f), BottleGlass = new(9 * 16 + 4, 0.7f),
+        Cork = new(1 * 16 + 8, 0.7f), Sponge = new(12 * 16 + 6, 0.6f), Towel = new(3 * 16 + 9, 0.6f), TowelStripe = new(12 * 16 + 5, 0.6f),
+        Stone = new(3 * 16 + 7, 0.6f), Orange = new(5 * 16 + 7, 0.6f), Tomato = new(4 * 16 + 9, 0.6f), Leaf = new(8 * 16 + 4, 0.8f),
+        Cactus = new(8 * 16 + 3, 0.8f), Terracotta = new(5 * 16 + 3, 0.8f), RedLid = new(4 * 16 + 6, 0.8f), Pear = new(6 * 16 + 5, 0.8f),
+        Earthenware = new(14 * 16 + 5, 0.8f), Cloth = new(3 * 16 + 9, 0.5f), Bread = new(6 * 16 + 5, 0.8f), Wicker = new(6 * 16 + 3, 0.8f),
+        Frame = new(11 * 16 + 8, 0.6f), Shutter = new(3 * 16 + 11, 0.4f), Enamel = new(3 * 16 + 8, 0.6f), EnamelBlue = new(12 * 16 + 5, 0.6f),
+        LampTeal = new(10 * 16 + 5, 0.9f), Cord = new(3 * 16 + 0, 0.3f), Field = new(8 * 16 + 4, 0.6f), Roof = new(4 * 16 + 6, 0.6f),
+        Cup = new(10 * 16 + 5, 0.8f);
+    // (the cupboard's glass and its things behind it; the window's light by day, its dark by night, a star)
+    private const int CupboardGlass = 11 * 16 + 10, Sunlight = 2 * 16 + 15, NightSky = 12 * 16 + 1, Star = 2 * 16 + 14;
+
+    // the mosaic's colours, the film's own dusty ones (with the tiles' light, 0.4: three or so steps up from each, the counter lit as the film's sunny morning): dark teal, teal-grey,
+    // mauve-grey, brown-mauve, ochre, terracotta, olive, cream
+    private static readonly int[] Tones = { 10 * 16 + 4, 11 * 16 + 5, 11 * 16 + 6, 13 * 16 + 5, 14 * 16 + 5, 6 * 16 + 4, 6 * 16 + 5, 5 * 16 + 4, 7 * 16 + 4, 2 * 16 + 4, 2 * 16 + 5 };
+    private const float TileLight = 0.4f;
+    private static int Tile(int i, int j, int seed)
+    {
+        var h = (uint)(i * 73856093) ^ (uint)(j * 19349663) ^ (uint)(seed * 83492791);
+        h = (h ^ (h >> 13)) * 1274126177u;
+        h ^= h >> 16;
+        return Tones[h % (uint)Tones.Length];
+    }
+
+    // a run's own axes: `a` along its wall, `y` up, `o` out from the wall into the room -- the west wall's along z facing +x, the north
+    // wall's along x facing +z
+    private readonly record struct Run(bool AlongZ)
+    {
+        public Vector3 V(float a, float y, float o) => AlongZ ? new(o, y, a) : new(a, y, o);
+    }
+    private static readonly Vector3 Up = Vector3.UnitY;
+
+    // A flat field of tiles from corner `a`, nu of them along a -> b, nv along a -> d, their points shared (one plane, one light); each in
+    // colour(i, j), or none there (a hole: the sink set in)
+    private static void TileField(CarMesh m, float light, Vector3 normal, Vector3 a, Vector3 b, Vector3 d, int nu, int nv, Func<int, int, int?> colour)
+    {
+        m.Light = light;
+        var g = new int[nu + 1, nv + 1];
+        for (var i = 0; i <= nu; i++) for (var j = 0; j <= nv; j++) g[i, j] = -1;
+        int P(int i, int j)
+        {
+            if (g[i, j] < 0) g[i, j] = m.P(0, a + (b - a) * ((float)i / nu) + (d - a) * ((float)j / nv));
+            return g[i, j];
+        }
+        for (var i = 0; i < nu; i++)
+            for (var j = 0; j < nv; j++)
+            {
+                if (colour(i, j) is not { } c) continue;
+                var hs = new[] { P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1) };
+                var mid = hs.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / 4;
+                m.In(hs, c, mid + normal * 1000);
+            }
+    }
+
+    // ---- the counter: its top's tiles at TopY over its slab, the slab's front edge tiled (two rows), two rows up the wall to SplashY;
+    // under it the carcass and its doors from the floor's plinth up to the slab
+    private const float TopY = 880, SlabY = 760, SplashY = 1000, Carcass = 290, DoorFoot = 80;
+
+    // A run of counter: `a0`-`a1` along its wall, its back on the wall (o = -RunBack), its top's front edge at o = RunFront; its front --
+    // the tiled edge, the doors -- along `d0`-`d1` (where another run meets it, none); `hole`: the top's tiles left out there; `splash0`:
+    // tiles up the wall at its a0 end too (the corner's other wall); `end1`: its a1 end seen
+    private static void Counter(CarMesh m, Run r, float a0, float a1, float d0, float d1, Func<float, float, bool>? hole, bool splash0, bool end1, int seed)
+    {
+        int nu = Math.Max(1, (int)MathF.Round((a1 - a0) / 100)), nv = 6;
+        var outward = r.V(0, 0, 1);
+        TileField(m, TileLight, Up, r.V(a0, TopY, -RunBack), r.V(a1, TopY, -RunBack), r.V(a0, TopY, RunFront), nu, nv, (i, j) =>
+        {
+            float ca = a0 + (a1 - a0) * (i + 0.5f) / nu, co = -RunBack + (RunFront + RunBack) * (j + 0.5f) / nv;
+            return hole is not null && hole(ca, co) ? null : Tile(i, j, seed);
+        });
+        var nd = Math.Max(1, (int)MathF.Round((d1 - d0) / 100));
+        TileField(m, TileLight, outward, r.V(d0, SlabY, RunFront), r.V(d1, SlabY, RunFront), r.V(d0, TopY, RunFront), nd, 2, (i, j) => Tile(i, j + 40, seed));
+        TileField(m, TileLight, outward, r.V(a0, TopY, -RunBack + 4), r.V(a1, TopY, -RunBack + 4), r.V(a0, SplashY, -RunBack + 4), nu, 2, (i, j) => Tile(i, j + 80, seed));
+        if (splash0)
+            TileField(m, TileLight, r.V(1, 0, 0), r.V(a0 + 4, TopY, -RunBack), r.V(a0 + 4, TopY, RunFront), r.V(a0 + 4, SplashY, -RunBack), 6, 2, (i, j) => Tile(i + 60, j + 80, seed));
+        if (end1)
+        {
+            TileField(m, TileLight, r.V(1, 0, 0), r.V(a1, SlabY, -RunBack), r.V(a1, SlabY, RunFront), r.V(a1, TopY, -RunBack), 6, 2, (i, j) => Tile(i + 90, j, seed));
+            HotelKit.Face(m, Wood, r.V(1, 0, 0), r.V(a1, 0, -RunBack), r.V(a1, 0, Carcass), r.V(a1, SlabY, Carcass), r.V(a1, SlabY, -RunBack));
+        }
+        // the doors: so many about 480 wide along the front, each over a piece of the carcass between them (a piece each: one long face
+        // behind them all was sorted by its middle and drawn over the doors at its ends)
+        var doors = Math.Max(1, (int)MathF.Round((d1 - d0) / 480));
+        var w = (d1 - d0) / doors;
+        for (var k = 0; k < doors; k++)
+        {
+            float da0 = d0 + k * w, da1 = da0 + w, mid = (da0 + da1) / 2;
+            HotelKit.Face(m, WoodDark, outward, r.V(da0, DoorFoot, Carcass), r.V(da1, DoorFoot, Carcass), r.V(da1, SlabY, Carcass), r.V(da0, SlabY, Carcass));
+            HotelKit.Face(m, Plinth, outward, r.V(da0, 0, Carcass - 40), r.V(da1, 0, Carcass - 40), r.V(da1, DoorFoot, Carcass - 40), r.V(da0, DoorFoot, Carcass - 40));
+            HotelKit.HardBox(m, r.V(mid, (DoorFoot + 10 + SlabY - 16) / 2, Carcass + 8), Abs(r.V(w - 22, SlabY - 16 - DoorFoot - 10, 16)), Wood);
+            // (its boards: two grooves down it)
+            foreach (var t in new[] { 1 / 3f, 2 / 3f })
+            {
+                var ga = da0 + 11 + (w - 22) * t;
+                HotelKit.Face(m, WoodDark, outward, r.V(ga - 5, DoorFoot + 30, Carcass + 17), r.V(ga + 5, DoorFoot + 30, Carcass + 17), r.V(ga + 5, SlabY - 40, Carcass + 17), r.V(ga - 5, SlabY - 40, Carcass + 17));
+            }
+            var knobA = k % 2 == 0 ? da1 - 60 : da0 + 60;
+            HotelKit.Orb(m, r.V(knobA, SlabY - 120, Carcass + 36), 22, WoodDark, 6, 3);
+        }
+    }
+    private static Vector3 Abs(Vector3 v) => new(MathF.Abs(v.X), MathF.Abs(v.Y), MathF.Abs(v.Z));
+
+    // A turned thing standing at `foot` (profile: radius, height), n sides, each band in finish(k)
+    private static void Turn(CarMesh m, Vector3 foot, (float R, float Y)[] profile, int n, Func<int, Finish> finish) =>
+        HotelKit.Lathe(m, foot, Up, Vector3.UnitX, Vector3.UnitZ, profile, n, finish);
+    private static void Turn(CarMesh m, Vector3 foot, (float R, float Y)[] profile, int n, Finish finish) => Turn(m, foot, profile, n, _ => finish);
+
+    // ---- the sink's run (the west wall): the sink set in its top at a SinkA0-SinkA1, o SinkO0-SinkO1 (on the tiles' lines: 102.4 along,
+    // 105 across)
+    private const float SinkA0 = 0, SinkA1 = 512, SinkO0 = -205, SinkO1 = 215;
+    public static Body BuildSinkRun(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's sink counter", new[] { -1 }) { Limit = Body.RacingLimit };
+        var r = new Run(true);
+        // (the front from where the window's run's front meets it: the corner's front is that run's end)
+        Counter(m, r, -1024, 1024, -1024 + RunBack + RunFront, 1024, (a, o) => a > SinkA0 && a < SinkA1 && o > SinkO0 && o < SinkO1, splash0: true, end1: true, seed: 1);
+        Sink(m, r);
+        Tap(m, r, (SinkA0 + SinkA1) / 2, -258);
+        TowelRail(m, r, SinkA0 + 40, SinkA1 - 40);
+        // (on the counter, south of the sink: the copper bowl and a wooden spoon in it, the sponge by the sink)
+        var bowl = r.V(780, TopY, -60);
+        Turn(m, bowl, new[] { (0f, 0f), (70f, 0f), (120f, 30f), (160f, 90f), (166f, 112f), (150f, 108f), (100f, 62f), (0f, 50f) }, 10, Copper);
+        HotelKit.Rod(m, bowl + r.V(-40, 70, 20), bowl + r.V(60, 330, -60), 11, WoodLight, 5);
+        HotelKit.HardBox(m, r.V(SinkA1 + 60, TopY + 20, 120), Abs(r.V(70, 40, 110)), Sponge);
+        // (north of it: a bottle, two pepper mills, a jar)
+        Turn(m, r.V(-130, TopY, -200), new[] { (0f, 0f), (48f, 0f), (52f, 10f), (52f, 170f), (40f, 200f), (20f, 230f), (18f, 290f), (22f, 300f), (0f, 305f) }, 8, k => k >= 6 ? Cork : BottleGlass);
+        foreach (var (a, o) in new[] { (-270f, -230f), (-350f, -150f) })
+            Turn(m, r.V(a, TopY, o), new[] { (0f, 0f), (38f, 0f), (40f, 10f), (30f, 40f), (26f, 90f), (34f, 120f), (30f, 150f), (18f, 170f), (10f, 185f), (0f, 190f) }, 6, k => k >= 6 ? WoodDark : Wood);
+        Jar(m, r.V(-480, TopY, -230));
+        // ---- the corner: a tiled step and the stone bowl of oranges on it, the wooden crock, an apple
+        const float StepA0 = -880, StepA1 = -640, StepO0 = -300, StepO1 = -60, StepY = TopY + 80;
+        TileField(m, TileLight, Up, r.V(StepA0, StepY, StepO0), r.V(StepA1, StepY, StepO0), r.V(StepA0, StepY, StepO1), 2, 2, (i, j) => Tile(i + 120, j, 1));
+        TileField(m, TileLight, r.V(0, 0, 1), r.V(StepA0, TopY, StepO1), r.V(StepA1, TopY, StepO1), r.V(StepA0, StepY, StepO1), 2, 1, (i, j) => Tile(i + 130, j, 1));
+        TileField(m, TileLight, r.V(1, 0, 0), r.V(StepA1, TopY, StepO0), r.V(StepA1, TopY, StepO1), r.V(StepA1, StepY, StepO0), 2, 1, (i, j) => Tile(i + 140, j, 1));
+        var fruit = r.V((StepA0 + StepA1) / 2, StepY, (StepO0 + StepO1) / 2);
+        Turn(m, fruit, new[] { (0f, 0f), (60f, 0f), (128f, 40f), (150f, 92f), (140f, 94f), (110f, 62f), (0f, 52f) }, 10, Stone);
+        HotelKit.Orb(m, fruit + new Vector3(0, 115, 0), 48, Orange, 6, 3);
+        for (var k = 0; k < 4; k++)
+        {
+            var t = k * MathF.Tau / 4 + 0.4f;
+            HotelKit.Orb(m, fruit + new Vector3(70 * MathF.Cos(t), 92, 70 * MathF.Sin(t)), 46, Orange, 6, 3);
+        }
+        Turn(m, r.V(-500, TopY, -200), new[] { (0f, 0f), (80f, 0f), (92f, 30f), (95f, 180f), (86f, 200f), (90f, 210f), (70f, 226f), (22f, 236f), (20f, 256f), (0f, 262f) }, 8, k => k >= 5 ? WoodDark : Wood);
+        HotelKit.Orb(m, r.V(-600, TopY + 50, 120), 50, Tomato, 6, 3);
+        return m.ToBody(header);
+    }
+
+    // The sink's wall: the rail of ladles and spoons, the round glass cupboard over the sink, the frying pan, the corner's shelves
+    public static Body BuildSinkWall(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's sink wall", new[] { -1 }) { Limit = Body.RacingLimit };
+        var r = new Run(true);
+        UtensilRail(m, r, 640, 1000);
+        RoundCupboard(m, r, (SinkA0 + SinkA1) / 2);
+        FryingPan(m, r, -230);
+        CornerShelves(m, r);
+        return m.ToBody(header);
+    }
+
+    // The sink: a white square basin set in the tiles, its rim a little over them, its walls down to a floor with the drain
+    private static void Sink(CarMesh m, Run r)
+    {
+        const float Rim = 45, Y = TopY + 12, Floor = 700, Inset = 25;
+        float a0 = SinkA0, a1 = SinkA1, o0 = SinkO0, o1 = SinkO1;
+        float ia0 = a0 + Rim, ia1 = a1 - Rim, io0 = o0 + Rim, io1 = o1 - Rim;
+        // (the rim's four sides, flat on the top; its outer edge down to the tiles)
+        HotelKit.Face(m, Porcelain, Up, r.V(a0, Y, o0), r.V(a1, Y, o0), r.V(a1, Y, io0), r.V(a0, Y, io0));
+        HotelKit.Face(m, Porcelain, Up, r.V(a0, Y, io1), r.V(a1, Y, io1), r.V(a1, Y, o1), r.V(a0, Y, o1));
+        HotelKit.Face(m, Porcelain, Up, r.V(a0, Y, io0), r.V(ia0, Y, io0), r.V(ia0, Y, io1), r.V(a0, Y, io1));
+        HotelKit.Face(m, Porcelain, Up, r.V(ia1, Y, io0), r.V(a1, Y, io0), r.V(a1, Y, io1), r.V(ia1, Y, io1));
+        HotelKit.Face(m, Porcelain, r.V(0, 0, 1), r.V(a0, TopY, o1), r.V(a1, TopY, o1), r.V(a1, Y, o1), r.V(a0, Y, o1));
+        HotelKit.Face(m, Porcelain, r.V(1, 0, 0), r.V(a1, TopY, o0), r.V(a1, TopY, o1), r.V(a1, Y, o1), r.V(a1, Y, o0));
+        // (the basin's walls, each facing into it, and its floor)
+        Vector3 In(float a, float o) => r.V(a, Y, o);
+        Vector3 Low(float a, float o) => r.V(a + (a < (a0 + a1) / 2 ? Inset : -Inset), Floor, o + (o < (o0 + o1) / 2 ? Inset : -Inset));
+        var centre = r.V((a0 + a1) / 2, (Y + Floor) / 2, (o0 + o1) / 2);
+        void Wall(Vector3 p, Vector3 q, Vector3 pl, Vector3 ql)
+        {
+            m.Light = PorcelainShade.Light;
+            m.In(new[] { m.P(0, p), m.P(0, q), m.P(0, ql), m.P(0, pl) }, PorcelainShade.Colour, centre);
+        }
+        Wall(In(ia0, io0), In(ia1, io0), Low(ia0, io0), Low(ia1, io0));
+        Wall(In(ia1, io0), In(ia1, io1), Low(ia1, io0), Low(ia1, io1));
+        Wall(In(ia1, io1), In(ia0, io1), Low(ia1, io1), Low(ia0, io1));
+        Wall(In(ia0, io1), In(ia0, io0), Low(ia0, io1), Low(ia0, io0));
+        HotelKit.Face(m, PorcelainShade, Up, Low(ia0, io0), Low(ia1, io0), Low(ia1, io1), Low(ia0, io1));
+        Turn(m, r.V((a0 + a1) / 2, Floor, (o0 + o1) / 2), new[] { (0f, 0f), (30f, 0f), (30f, 2f), (0f, 3f) }, 8, Drain);
+    }
+
+    // The tap: a swan neck of dark bronze from the counter's back over the sink, its two cross handles either side
+    private static void Tap(CarMesh m, Run r, float a, float o)
+    {
+        Turn(m, r.V(a, TopY, o), new[] { (0f, 0f), (36f, 0f), (36f, 16f), (22f, 28f), (17f, 40f), (0f, 40f) }, 8, Bronze);
+        const float Top = 1150, Arc = 80;
+        HotelKit.Rod(m, r.V(a, TopY + 30, o), r.V(a, Top, o), 15, Bronze, 6);
+        // (the neck: over a half round to the front, then the spout down)
+        var prev = r.V(a, Top, o);
+        for (var k = 1; k <= 3; k++)
+        {
+            var t = MathF.PI * k / 3;
+            var next = r.V(a, Top + Arc * MathF.Sin(t), o + Arc - Arc * MathF.Cos(t));
+            HotelKit.Rod(m, prev, next, 13, Bronze, 5);
+            prev = next;
+        }
+        HotelKit.Rod(m, prev, prev - new Vector3(0, 60, 0), 13, Bronze, 5);
+        foreach (var side in new[] { -95f, 95f })
+        {
+            HotelKit.Orb(m, r.V(a + side, TopY + 40, o), 20, Bronze, 6, 3, 1.2f);
+            HotelKit.Rod(m, r.V(a + side - 30, TopY + 62, o), r.V(a + side + 30, TopY + 62, o), 7, Bronze, 4);
+        }
+    }
+
+    // The towel rail along the counter's front under the sink, two brackets back to the doors, a striped tea towel over it
+    private static void TowelRail(CarMesh m, Run r, float a0, float a1)
+    {
+        const float Y = 690, O = 352;
+        HotelKit.Rod(m, r.V(a0, Y, O), r.V(a1, Y, O), 10, Bronze, 6);
+        foreach (var a in new[] { a0 + 12, a1 - 12 }) HotelKit.Rod(m, r.V(a, Y, Carcass + 16), r.V(a, Y, O), 8, Bronze, 4);
+        // (the towel: over the rail's top and down its front, a band of blue every third row)
+        float t0 = (a0 + a1) / 2 - 140, t1 = (a0 + a1) / 2 + 140;
+        HotelKit.Face(m, Towel, Up, r.V(t0, Y + 12, O - 14), r.V(t1, Y + 12, O - 14), r.V(t1, Y + 12, O + 14), r.V(t0, Y + 12, O + 14));
+        TileField(m, Towel.Light, r.V(0, 0, 1), r.V(t0, 420, O + 15), r.V(t1, 420, O + 15), r.V(t0, Y + 12, O + 15), 1, 9, (_, j) => j % 3 == 1 ? TowelStripe.Colour : Towel.Colour);
+    }
+
+    // A jar of glass with a wooden lid
+    private static void Jar(CarMesh m, Vector3 foot) =>
+        Turn(m, foot, new[] { (0f, 0f), (60f, 0f), (64f, 10f), (64f, 160f), (56f, 175f), (56f, 185f), (62f, 190f), (62f, 206f), (0f, 212f) }, 8, k => k >= 5 ? Wood : Glass);
+
+    // The corner's two shelves: quarter rounds out from the corner (a -1024, o -RunBack), tins on the lower, a bundle in a cloth and two
+    // jars on the upper
+    private static void CornerShelves(CarMesh m, Run r)
+    {
+        const float R = 470, Thick = 36;
+        const int N = 8;
+        Vector3 At(float radius, float y, float t) => r.V(-1024 + radius * MathF.Cos(t), y, -RunBack + radius * MathF.Sin(t));
+        foreach (var y in new[] { 1420f, 1760f })
+        {
+            m.Light = Wood.Light;
+            var hub = m.P(0, At(0, y, 0));
+            var top = Enumerable.Range(0, N + 1).Select(k => m.P(0, At(R, y, MathF.PI / 2 * k / N))).ToArray();
+            for (var k = 0; k < N; k++) m.Up(new[] { hub, top[k], top[k + 1] }, Wood.Colour);
+            for (var k = 0; k < N; k++)
+            {
+                float t0 = MathF.PI / 2 * k / N, t1 = MathF.PI / 2 * (k + 1) / N;
+                HotelKit.Face(m, WoodDark, At(1, 0, (t0 + t1) / 2) - At(0, 0, (t0 + t1) / 2), At(R, y - Thick, t0), At(R, y - Thick, t1), At(R, y, t1), At(R, y, t0));
+            }
+        }
+        foreach (var t in new[] { 0.25f, 0.62f, 0.98f, 1.34f })
+            Turn(m, At(330, 1420, t), new[] { (0f, 0f), (52f, 0f), (52f, 150f), (54f, 156f), (54f, 172f), (0f, 175f) }, 8, k => k >= 2 ? Steel : Tin);
+        HotelKit.Cushion(m, At(260, 1760 + 60, 0.45f), new Vector3(110, 60, 110), 3, Cloth, 10, 4);
+        Turn(m, At(300, 1760, 1.05f), new[] { (0f, 0f), (55f, 0f), (70f, 60f), (66f, 130f), (40f, 160f), (44f, 176f), (0f, 180f) }, 8, Earthenware);
+        Jar(m, At(200, 1760, 1.42f));
+    }
+
+    // The rail of utensils on the wall: an iron rod off two brackets, a ladle, a slotted spoon, a spoon and a whisk hung from it
+    private static void UtensilRail(CarMesh m, Run r, float a0, float a1)
+    {
+        const float Y = 1700, O = -RunBack + 28;
+        HotelKit.Rod(m, r.V(a0, Y, O), r.V(a1, Y, O), 9, Iron, 5);
+        foreach (var a in new[] { a0 + 10, a1 - 10 }) HotelKit.Rod(m, r.V(a, Y, -RunBack), r.V(a, Y, O), 7, Iron, 4);
+        var step = (a1 - a0) / 5;
+        for (var k = 0; k < 4; k++)
+        {
+            var a = a0 + step * (k + 1);
+            const float Low = 1460;
+            HotelKit.Rod(m, r.V(a, Y + 10, O), r.V(a, Low, O + 8), 8, Steel, 4);
+            switch (k)
+            {
+                case 0:   // the ladle: a deep bowl
+                    Turn(m, r.V(a, Low - 70, O + 40), new[] { (0f, 0f), (42f, 6f), (62f, 30f), (66f, 62f), (58f, 64f), (0f, 44f) }, 8, Steel);
+                    break;
+                case 1:   // the slotted spoon: a flat oval, three slots
+                case 2:   // the spoon
+                {
+                    float w = k == 1 ? 55 : 40, h = k == 1 ? 120 : 90;
+                    var c = r.V(a, Low - h / 2, O + 12);
+                    var ring = Enumerable.Range(0, 8).Select(j => c + r.V(w * MathF.Cos(j * MathF.Tau / 8), h / 2 * MathF.Sin(j * MathF.Tau / 8), 0)).ToArray();
+                    m.Light = Steel.Light;
+                    var hub = m.P(0, c);
+                    var hs = ring.Select(p => m.P(0, p)).ToArray();
+                    for (var j = 0; j < 8; j++) m.In(new[] { hub, hs[j], hs[(j + 1) % 8] }, Steel.Colour, c + r.V(0, 0, 1000));
+                    if (k == 1)
+                        foreach (var s in new[] { -20f, 0f, 20f })
+                            HotelKit.Face(m, Iron, r.V(0, 0, 1), c + r.V(s - 4, -35, 2), c + r.V(s + 4, -35, 2), c + r.V(s + 4, 35, 2), c + r.V(s - 4, 35, 2));
+                    break;
+                }
+                default:  // the whisk
+                    Turn(m, r.V(a, Low - 150, O + 20), new[] { (0f, 0f), (28f, 12f), (44f, 60f), (36f, 110f), (12f, 140f), (0f, 150f) }, 8, Steel);
+                    break;
+            }
+        }
+    }
+
+    // The round-topped cupboard over the sink: its front a half oval (its flat foot at Foot, Wide across, High to its crown), Deep off the
+    // wall, in the film's grey-teal; two glass doors either side of a middle stile, brass handles at their feet; a shelf of jars behind
+    private static void RoundCupboard(CarMesh m, Run r, float a)
+    {
+        const float Foot = 1260, Wide = 420, High = 520, Front = -RunBack + 240, Border = 55;
+        const int N = 12;
+        Vector3 Arc(float radius, float height, float o, int k) { var t = MathF.PI * k / N; return r.V(a + radius * MathF.Cos(t), Foot + height * MathF.Sin(t), o); }
+        var centre = r.V(a, Foot, (Front - RunBack) / 2);
+        // (its round: the shell from the wall to its front, facing out)
+        for (var k = 0; k < N; k++)
+        {
+            m.Light = Frame.Light;
+            var hs = new[] { m.P(0, Arc(Wide, High, -RunBack, k)), m.P(0, Arc(Wide, High, -RunBack, k + 1)), m.P(0, Arc(Wide, High, Front, k + 1)), m.P(0, Arc(Wide, High, Front, k)) };
+            m.Out(hs, Frame.Colour, centre);
+        }
+        // (inside, behind the glass: the back, a shelf, three jars)
+        HotelKit.Face(m, new Finish(11 * 16 + 2, 0.5f), r.V(0, 0, 1), r.V(a - Wide + 30, Foot, -RunBack + 6), r.V(a + Wide - 30, Foot, -RunBack + 6), r.V(a + Wide - 60, Foot + High - 80, -RunBack + 6), r.V(a - Wide + 60, Foot + High - 80, -RunBack + 6));
+        HotelKit.Face(m, Wood, Up, r.V(a - Wide + 40, Foot + 200, -RunBack), r.V(a + Wide - 40, Foot + 200, -RunBack), r.V(a + Wide - 40, Foot + 200, Front - 40), r.V(a - Wide + 40, Foot + 200, Front - 40));
+        HotelKit.Face(m, Wood, Up, r.V(a - Wide + 10, Foot + 4, -RunBack), r.V(a + Wide - 10, Foot + 4, -RunBack), r.V(a + Wide - 10, Foot + 4, Front - 10), r.V(a - Wide + 10, Foot + 4, Front - 10));
+        foreach (var (da, y, f) in new[] { (-200f, Foot + 4, Earthenware), (10f, Foot + 4, Copper), (190f, Foot + 4, Earthenware), (-110f, Foot + 200, Porcelain), (120f, Foot + 200, Porcelain) })
+            Turn(m, r.V(a + da, y, -RunBack + 110), new[] { (0f, 0f), (48f, 0f), (52f, 90f), (36f, 120f), (0f, 124f) }, 6, f);
+        // (the front: the frame round the half oval and along its foot, the middle stile, the glass either side, the handles)
+        for (var k = 0; k < N; k++)
+            HotelKit.Face(m, Frame, r.V(0, 0, 1), Arc(Wide, High, Front, k), Arc(Wide, High, Front, k + 1), Arc(Wide - Border, High - Border, Front, k + 1), Arc(Wide - Border, High - Border, Front, k));
+        HotelKit.Face(m, Frame, r.V(0, 0, 1), r.V(a - Wide, Foot, Front), r.V(a + Wide, Foot, Front), r.V(a + Wide - Border, Foot + Border, Front), r.V(a - Wide + Border, Foot + Border, Front));
+        HotelKit.Face(m, Frame, r.V(0, 0, 1), r.V(a - 22, Foot + Border, Front + 2), r.V(a + 22, Foot + Border, Front + 2), r.V(a + 22, Foot + High - Border, Front + 2), r.V(a - 22, Foot + High - Border, Front + 2));
+        var g = r.V(a, Foot + Border, Front - 4);
+        for (var k = 0; k < N; k++)
+        {
+            // (the glass: a fan from the foot's middle out to the frame's inner round, each half its own door)
+            var p = Arc(Wide - Border, High - Border, Front - 4, k);
+            var q = Arc(Wide - Border, High - Border, Front - 4, k + 1);
+            if (MathF.Abs(k + 0.5f - N / 2f) < 0.6f) continue;
+            m.Pane(0, CupboardGlass, g, p, q);
+        }
+        foreach (var side in new[] { -1f, 1f })
+            HotelKit.Rod(m, r.V(a + side * 50, Foot + Border + 40, Front + 22), r.V(a + side * 130, Foot + Border + 40, Front + 22), 8, Brass, 4);
+    }
+
+    // The frying pan hung flat on the wall by its handle from a hook: the pan's bottom against the wall, its inside facing the room
+    private static void FryingPan(CarMesh m, Run r, float a)
+    {
+        const float Y = 1470, R = 200;
+        var axis = r.V(0, 0, 1);
+        HotelKit.Lathe(m, r.V(a, Y, -RunBack + 4), axis, r.V(1, 0, 0), Up, new[] { (0f, 0f), (R - 10, 0f), (R + 22, 48f), (R + 12, 52f), (R - 20, 14f), (0f, 14f) }, 12, _ => Iron);
+        HotelKit.Rod(m, r.V(a, Y + R + 10, -RunBack + 30), r.V(a, Y + R + 330, -RunBack + 30), 14, Iron, 5);
+        HotelKit.Rod(m, r.V(a, Y + R + 320, -RunBack), r.V(a, Y + R + 320, -RunBack + 40), 6, Brass, 4);
+    }
+
+    // ---- the window's run (the north wall): the counter, the window over it, the things on it
+    // (the window's opening along the run, its sill, its head; the shutters' width and how far they stand off the wall)
+    private const float WinA0 = -600, WinA1 = 400, SillY = 1010, HeadY = 1860, Reveal = 140, ShutterWide = 500, ShutterOpen = 0.35f;
+    public static Body BuildWindowRun(byte[] header, bool night)
+    {
+        var m = new CarMesh(night ? "the kitchen's window counter, at night" : "the kitchen's window counter", new[] { -1 }) { Limit = Body.RacingLimit };
+        var r = new Run(false);
+        Counter(m, r, -WindowHalf, WindowHalf, -WindowHalf, WindowHalf, null, splash0: false, end1: true, seed: 2);
+        Window(m, r, night);
+        // (on the counter: the chopping board of tomatoes and its knife, the pears, the terracotta pot with its red lid, a jar)
+        var board = r.V(-860, TopY + 12, 10);
+        HotelKit.HardBox(m, board, Abs(r.V(400, 24, 260)), WoodLight);
+        foreach (var (a, o) in new[] { (-90f, -40f), (10f, 50f), (100f, -30f) }) HotelKit.Orb(m, board + r.V(a, 12 + 42, o), 42, Tomato, 6, 3);
+        HotelKit.Face(m, Steel, Up, board + r.V(-170, 14, 80), board + r.V(-20, 14, 95), board + r.V(-20, 14, 112), board + r.V(-170, 14, 104));
+        HotelKit.HardBox(m, board + r.V(-235, 26, 98), Abs(r.V(120, 28, 30)), WoodDark);
+        foreach (var (a, o) in new[] { (300f, 90f), (390f, 40f) })
+        {
+            Turn(m, r.V(a, TopY, o), new[] { (0f, 0f), (32f, 4f), (50f, 26f), (52f, 52f), (40f, 78f), (26f, 102f), (19f, 126f), (9f, 140f), (0f, 145f) }, 8, Pear);
+            HotelKit.Rod(m, r.V(a, TopY + 140, o), r.V(a + 10, TopY + 185, o), 5, WoodDark, 4);
+        }
+        var pot = r.V(660, TopY, -40);
+        Turn(m, pot, new[] { (0f, 0f), (110f, 0f), (150f, 30f), (172f, 92f), (178f, 112f), (170f, 118f), (142f, 168f), (84f, 204f), (30f, 214f), (26f, 232f), (32f, 246f), (0f, 252f) }, 12, k => k < 4 ? Terracotta : RedLid);
+        Jar(m, r.V(930, TopY, -220));
+        return m.ToBody(header);
+    }
+
+    // The window: an opening let into the wall (its reveal Reveal deep, the light -- or the night -- in it, a cross of glazing bars), a
+    // white frame round it on the wall; two louvred shutters opened back either side; its tiled sill, and on it a row of tomatoes, a cactus
+    // and a leafy plant in their pots
+    private static void Window(CarMesh m, Run r, bool night)
+    {
+        const float O = -RunBack, Bar = 26, Casing = 60;
+        float a0 = WinA0, a1 = WinA1, mid = (a0 + a1) / 2, ymid = (SillY + HeadY) / 2 + 60;
+        var outward = r.V(0, 0, 1);
+        // (the light: its four panes in the back of the reveal, unlit -- the sun's glare by day, the dark by night with a star or two)
+        var back = O - Reveal;
+        foreach (var (pa0, pa1) in new[] { (a0, mid - Bar), (mid + Bar, a1) })
+            foreach (var (py0, py1) in new[] { (SillY, ymid - Bar), (ymid + Bar, HeadY) })
+                HotelKit.Unlit(m, night ? NightSky : Sunlight, outward, r.V(pa0, py0, back), r.V(pa1, py0, back), r.V(pa1, py1, back), r.V(pa0, py1, back));
+        if (night)
+            foreach (var (sa, sy) in new[] { (a0 + 130, HeadY - 160), (mid + 190, HeadY - 90), (a1 - 110, ymid + 150), (a0 + 260, ymid + 60) })
+                HotelKit.Unlit(m, Star, outward, r.V(sa - 9, sy, back + 2), r.V(sa, sy - 9, back + 2), r.V(sa + 9, sy, back + 2), r.V(sa, sy + 9, back + 2));
+        HotelKit.Face(m, Shutter, outward, r.V(mid - Bar, SillY, back + 4), r.V(mid + Bar, SillY, back + 4), r.V(mid + Bar, HeadY, back + 4), r.V(mid - Bar, HeadY, back + 4));
+        HotelKit.Face(m, Shutter, outward, r.V(a0, ymid - Bar, back + 6), r.V(a1, ymid - Bar, back + 6), r.V(a1, ymid + Bar, back + 6), r.V(a0, ymid + Bar, back + 6));
+        // (the reveal: its head, its two sides, into the wall)
+        HotelKit.Face(m, Shutter, -Up, r.V(a0, HeadY, back), r.V(a1, HeadY, back), r.V(a1, HeadY, O), r.V(a0, HeadY, O));
+        HotelKit.Face(m, Shutter, r.V(1, 0, 0), r.V(a0, SillY, back), r.V(a0, HeadY, back), r.V(a0, HeadY, O), r.V(a0, SillY, O));
+        HotelKit.Face(m, Shutter, r.V(-1, 0, 0), r.V(a1, SillY, back), r.V(a1, HeadY, back), r.V(a1, HeadY, O), r.V(a1, SillY, O));
+        // (the casing round it on the wall)
+        HotelKit.Face(m, Shutter, outward, r.V(a0 - Casing, HeadY, O + 6), r.V(a1 + Casing, HeadY, O + 6), r.V(a1 + Casing, HeadY + Casing, O + 6), r.V(a0 - Casing, HeadY + Casing, O + 6));
+        HotelKit.Face(m, Shutter, outward, r.V(a0 - Casing, SillY, O + 6), r.V(a0, SillY, O + 6), r.V(a0, HeadY, O + 6), r.V(a0 - Casing, HeadY, O + 6));
+        HotelKit.Face(m, Shutter, outward, r.V(a1, SillY, O + 6), r.V(a1 + Casing, SillY, O + 6), r.V(a1 + Casing, HeadY, O + 6), r.V(a1, HeadY, O + 6));
+        // (the sill: tiled, its top through the reveal and out over the splashback, its front edge)
+        const float SillO = O + 150;
+        TileField(m, TileLight, Up, r.V(a0 - Casing, SillY, back), r.V(a1 + Casing, SillY, back), r.V(a0 - Casing, SillY, SillO), 11, 3, (i, j) => Tile(i, j + 200, 2));
+        TileField(m, TileLight, outward, r.V(a0 - Casing, SillY - 40, SillO), r.V(a1 + Casing, SillY - 40, SillO), r.V(a0 - Casing, SillY, SillO), 11, 1, (i, j) => Tile(i, j + 210, 2));
+        // (the shutters, opened back toward the wall either side, each on its hinge at the opening's side)
+        Louvred(m, r, a0, -1, O);
+        Louvred(m, r, a1, 1, O);
+        // (on the sill: the tomatoes in a row, the cactus, the plant)
+        foreach (var a in new[] { -280f, -185f, -90f, 5f }) HotelKit.Orb(m, r.V(a, SillY + 46, O + 70), 46, Tomato, 6, 3);
+        Turn(m, r.V(300, SillY, O + 60), new[] { (0f, 0f), (48f, 0f), (60f, 80f), (66f, 90f), (60f, 94f), (0f, 88f) }, 8, Terracotta);
+        Turn(m, r.V(300, SillY + 88, O + 60), new[] { (0f, 0f), (40f, 4f), (46f, 60f), (40f, 110f), (24f, 136f), (0f, 142f) }, 8, Cactus);
+        Turn(m, r.V(-500, SillY, O + 60), new[] { (0f, 0f), (52f, 0f), (64f, 90f), (70f, 100f), (62f, 104f), (0f, 96f) }, 8, Terracotta);
+        var stem = r.V(-500, SillY + 96, O + 60);
+        for (var k = 0; k < 7; k++)
+        {
+            // (its leaves: each a pointed blade up and out from the stem, round it)
+            var t = k * MathF.Tau / 7 + 0.3f;
+            var outv = r.V(MathF.Cos(t), 0, MathF.Sin(t) * 0.6f);
+            var tip = stem + outv * (150 + 30 * (k % 3)) + new Vector3(0, 160 + 50 * (k % 2), 0);
+            var side = Vector3.Normalize(Vector3.Cross(tip - stem, Up)) * 34;
+            m.Light = Leaf.Light;
+            m.Both(new[] { m.P(0, stem + Up * 20), m.P(0, (stem + tip) / 2 + side), m.P(0, tip), m.P(0, (stem + tip) / 2 - side) }, Leaf.Colour);
+        }
+    }
+
+    // A louvred shutter: its frame and slats, ShutterWide across and the opening's height, hinged at `hinge` along the run, opened back
+    // toward the wall on the side `side` (-1 toward a0, 1 toward a1) -- it stands ShutterOpen (radians) off the wall
+    private static void Louvred(CarMesh m, Run r, float hinge, int side, float o)
+    {
+        const int Slats = 16;
+        const float Stile = 48;
+        var dir = new Vector2(side * MathF.Cos(ShutterOpen), MathF.Sin(ShutterOpen));
+        Vector3 At(float along, float y, float off = 0) => r.V(hinge + dir.X * along + off * -dir.Y * side, y, o + 4 + dir.Y * along + off * dir.X * side);
+        m.Light = Shutter.Light;
+        void Panel(float u0, float u1, float y0, float y1) =>
+            m.Both(new[] { m.P(0, At(u0, y0)), m.P(0, At(u1, y0)), m.P(0, At(u1, y1)), m.P(0, At(u0, y1)) }, Shutter.Colour);
+        Panel(0, Stile, SillY + 10, HeadY - 10);
+        Panel(ShutterWide - Stile, ShutterWide, SillY + 10, HeadY - 10);
+        Panel(Stile, ShutterWide - Stile, HeadY - 10 - Stile, HeadY - 10);
+        Panel(Stile, ShutterWide - Stile, SillY + 10, SillY + 10 + Stile);
+        var span = (HeadY - SillY - 20 - 2 * Stile) / Slats;
+        for (var k = 0; k < Slats; k++)
+        {
+            // (each slat tilted, its upper edge toward the room)
+            var y = SillY + 10 + Stile + span * k;
+            m.Both(new[] { m.P(0, At(Stile, y + 4, -14)), m.P(0, At(ShutterWide - Stile, y + 4, -14)), m.P(0, At(ShutterWide - Stile, y + span - 4, 14)), m.P(0, At(Stile, y + span - 4, 14)) },
+                   k % 2 == 0 ? Shutter.Colour : Shutter.Colour - 1);
+        }
+    }
+
+    // ---- the table: round, the house's dark wood on a turned pedestal and four feet; on it the enamel coffee pot, the bread in its basket,
+    // a cup; over it the teal enamel lamp on its cord
+    public static Body BuildTable(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's table and its lamp", new[] { -1 }) { Limit = Body.RacingLimit };
+        const float Top = 705;
+        Turn(m, Vector3.Zero + new Vector3(0, 640, 0), new[] { (0f, 0f), (480f, 0f), (515f, 18f), (522f, 40f), (512f, 60f), (488f, 65f), (0f, 65f) }, 20, k => k == 5 ? Wood : WoodDark);
+        Turn(m, new Vector3(0, 60, 0), new[] { (0f, 0f), (95f, 0f), (90f, 40f), (60f, 90f), (58f, 300f), (78f, 360f), (62f, 420f), (64f, 540f), (90f, 580f), (0f, 580f) }, 8, Wood);
+        foreach (var k in Enumerable.Range(0, 4))
+        {
+            var t = k * MathF.Tau / 4 + MathF.PI / 4;
+            HotelKit.Rod(m, new Vector3(0, 90, 0), new Vector3(380 * MathF.Cos(t), 18, 380 * MathF.Sin(t)), 30, WoodDark, 5);
+        }
+        CoffeePot(m, new Vector3(-170, Top, 70));
+        // (the bread: a wicker basket, a cloth over its edge, two loaves)
+        var basket = new Vector3(210, Top, -110);
+        Turn(m, basket, new[] { (0f, 0f), (120f, 0f), (150f, 30f), (170f, 90f), (176f, 104f), (160f, 104f), (0f, 90f) }, 10, Wicker);
+        HotelKit.Cushion(m, basket + new Vector3(10, 100, 0), new Vector3(170, 18, 150), 4, Cloth, 10, 4);
+        HotelKit.Cushion(m, basket + new Vector3(-40, 150, -30), new Vector3(110, 50, 55), 2.4f, Bread, 10, 4);
+        HotelKit.Cushion(m, basket + new Vector3(50, 140, 60), new Vector3(95, 42, 50), 2.4f, Bread, 10, 4);
+        // (a cup on its saucer)
+        var cup = new Vector3(110, Top, 250);
+        Turn(m, cup, new[] { (0f, 0f), (80f, 0f), (86f, 10f), (70f, 14f), (0f, 12f) }, 10, Enamel);
+        Turn(m, cup + new Vector3(0, 12, 0), new[] { (0f, 0f), (38f, 0f), (52f, 40f), (56f, 82f), (48f, 82f), (0f, 70f) }, 10, Cup);
+        HotelKit.Rod(m, cup + new Vector3(52, 70, 0), cup + new Vector3(78, 40, 0), 7, Cup, 4);
+        // (the lamp: its cord up into the dark, a brass cap and neck, the teal enamel shade, its rolled brass rim)
+        const float Shade = 1150;
+        HotelKit.Rod(m, new Vector3(0, Shade + 250, 0), new Vector3(0, 2950, 0), 8, Cord, 4);
+        Turn(m, new Vector3(0, Shade, 0), new[] { (236f, 0f), (250f, 10f), (250f, 24f), (236f, 32f), (110f, 168f), (80f, 188f), (56f, 196f), (56f, 232f), (40f, 244f), (14f, 252f), (0f, 262f) }, 14,
+             k => k is < 3 or > 5 ? Brass : LampTeal);
+        return m.ToBody(header);
+    }
+
+    // The coffee pot of the film's first shot: white enamel, dark blue bands at its foot, its shoulder and its lid, its spout up from its
+    // belly, its handle, a little farm painted on its front (a green field, a house with a red roof)
+    private static void CoffeePot(CarMesh m, Vector3 foot)
+    {
+        Turn(m, foot, new[] { (0f, 0f), (104f, 0f), (112f, 12f), (115f, 40f), (115f, 70f), (110f, 150f), (98f, 214f), (92f, 230f), (98f, 240f), (90f, 250f), (64f, 280f), (70f, 292f), (60f, 300f), (40f, 318f), (16f, 326f), (18f, 342f), (0f, 352f) }, 12,
+             k => k is 2 or 7 or 10 or 11 ? EnamelBlue : Enamel);
+        HotelKit.Rod(m, foot + new Vector3(100, 90, 0), foot + new Vector3(170, 190, 0), 22, Enamel, 6);
+        HotelKit.Rod(m, foot + new Vector3(170, 190, 0), foot + new Vector3(215, 240, 0), 14, Enamel, 6);
+        HotelKit.Rod(m, foot + new Vector3(-100, 225, 0), foot + new Vector3(-175, 215, 0), 13, Enamel, 5);
+        HotelKit.Rod(m, foot + new Vector3(-175, 215, 0), foot + new Vector3(-180, 110, 0), 13, Enamel, 5);
+        HotelKit.Rod(m, foot + new Vector3(-180, 110, 0), foot + new Vector3(-110, 60, 0), 13, Enamel, 5);
+        var front = Vector3.UnitZ;
+        Vector3 P(float x, float y) => foot + new Vector3(x, y, MathF.Sqrt(MathF.Max(0, 118 * 118 - x * x)));
+        HotelKit.Face(m, Field, front, P(-60, 70), P(60, 70), P(60, 100), P(-60, 92));
+        HotelKit.Face(m, Wood, front, P(-10, 95), P(30, 98), P(30, 130), P(-10, 130));
+        HotelKit.Face(m, Roof, front, P(-18, 128), P(38, 128), P(10, 150));
+    }
+}

@@ -40,7 +40,8 @@ namespace LBAAssembler.Terrain.Citadel;
 internal static partial class CitadelProps
 {
     public const int Shower = 140, BathSink = 141, Toilet = 142, CornerBath = 143, TowelRail = 144, BathMat = 145, ToiletRoll = 206;
-    public const int KitchenCounter = 146, KitchenRange = 147, Dresser = 148, KitchenTable = 149, PlateShelf = 150;
+    // (146, 149 and 150 were the kitchen's counter, table and plate shelf: the kitchen's own now, after the game's opening film -- HouseKitchen)
+    public const int KitchenRange = 147, Dresser = 148;
     public const int KitchenChair = 151, BathWaterLow = 152, BathWaterMid = 153, BathWaterFull = 154, ShowerDoor = 155;
     // (the fittings at work -- the user, 2026-11-20, "make all the bathroom assets work": the toilet flushing, the sink's tap and the shower
     // running -- swapped in by the room's scripts, CitadelHouseRooms)
@@ -81,7 +82,7 @@ internal static partial class CitadelProps
         (ToiletRoll, 9 * 512 + 256 - 520, HrNorthFace + 12, 0),
         (BathMat, 5120, 2800, 0),                             // most of the floor's middle
     };
-    // the kitchen's chairs either side of its table (its middle 5,888 / 3,072), facing it: each one's place behind its seat (ChairAhead)
+    // the kitchen's chairs either side of its table (its middle 5,888 / 3,072 -- HouseKitchen's), facing it: each one's place behind its seat (ChairAhead)
     public static readonly (int X, int Z, int Beta, int SeatX)[] KitchenChairs =
     {
         (5888 - 800 - ChairAhead, 3072, 1024, 5888 - 800),
@@ -89,11 +90,9 @@ internal static partial class CitadelProps
     };
     public static readonly (int Generic, int X, int Z, int Beta)[] KitchenFittings =
     {
-        (KitchenCounter, 5 * 512 + 1536, HrNorthFace + 300, 0), // cells 5-10 along the north wall: cupboards, the worktop, the sink
+        // (the counters along the west and north walls -- cells 5-10 -- and the table: HouseKitchen)
         (KitchenRange, 11 * 512 + 512, HrNorthFace + 330, 0),          // cells 11-12: the range, its hob, a kettle and a pan
         (Dresser, 14 * 512, HrNorthFace + 260, 0),              // cells 13-14: the tall glass-fronted dresser
-        (KitchenTable, 11 * 512 + 256, 5 * 512 + 512, 0),     // the round table
-        (PlateShelf, HrWestFace + 40, 3 * 512, 1024),           // on the west wall: a shelf of plates
         (KitchenChair, KitchenChairs[0].X, KitchenChairs[0].Z, KitchenChairs[0].Beta),
         (KitchenChair, KitchenChairs[1].X, KitchenChairs[1].Z, KitchenChairs[1].Beta),
     };
@@ -113,11 +112,8 @@ internal static partial class CitadelProps
         CornerBath or BathWaterLow or BathWaterMid or BathWaterFull => new short[] { (short)(BathCorner.X - 1090), 0, (short)BathCorner.Z, (short)BathCorner.X, 620, (short)(BathCorner.Z + 1090) },
         TowelRail => new short[] { -400, -16, -40, 400, 0, 140 },
         ToiletRoll => new short[] { -90, -16, -20, 90, 0, 170 },
-        PlateShelf => new short[] { -520, -16, -20, 520, 0, 200 },
-        KitchenCounter => new short[] { -1556, 0, -300, 1556, 1200, 360 },
         KitchenRange => new short[] { -480, 0, -320, 480, 1100, 330 },
         Dresser => new short[] { -500, 0, -230, 500, 2200, 240 },
-        KitchenTable => new short[] { -470, 0, -470, 470, 720, 470 },
         _ => null,
     };
 
@@ -547,36 +543,6 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The kitchen's counter: six cells of cupboards in the house's wood, a light stone worktop over them, a white sink with its drainer and
-    // a chrome tap near its west end, a row of tiles up the wall behind
-    public static Body BuildKitchenCounter(byte[] header)
-    {
-        var m = new CarMesh("the kitchen's counter", new[] { -1 });
-        m.Light = 0.8f;
-        const float L = 1536, D = 300, High = 820;
-        m.Box(0, new Vector3(0, High / 2, 0), new Vector3(2 * L, High, 2 * D), HrWoodDark);
-        for (var k = 0; k < 6; k++)
-        {
-            var x = -L + 256 + k * 512;
-            m.Box(0, new Vector3(x, 400, D + 6), new Vector3(440, 600, 12), HrWood);
-            m.Box(0, new Vector3(x + 150, 600, D + 14), new Vector3(30, 60, 10), HrBrass);
-        }
-        m.Box(0, new Vector3(0, High + 25, 10), new Vector3(2 * L + 40, 50, 2 * D + 40), HrTile, top: HrTile + 1);
-        // (the sink, the drainer's ribs, the tap)
-        m.Box(0, new Vector3(-L + 700, High + 52, 0), new Vector3(520, 8, 380), HrPorcelain, top: HrPorcelainShade);
-        m.Box(0, new Vector3(-L + 700, High + 54, 0), new Vector3(420, 4, 280), HrTeal + 4, top: HrTeal + 4);
-        for (var k = 0; k < 6; k++) m.Box(0, new Vector3(-L + 1050 + k * 50, High + 54, 0), new Vector3(20, 6, 340), HrChrome);
-        m.Strut(0, new Vector3(-L + 700, High + 50, -230), new Vector3(-L + 700, High + 280, -230), 22, HrChrome);
-        m.Strut(0, new Vector3(-L + 700, High + 280, -230), new Vector3(-L + 700, High + 240, -100), 18, HrChrome);
-        // (things on it: a bread board and loaf, two jars)
-        m.Box(0, new Vector3(L - 500, High + 60, 0), new Vector3(360, 20, 240), HrWoodLight);
-        m.Box(0, new Vector3(L - 500, High + 120, 0), new Vector3(240, 110, 140), 6 * 16 + 6, top: 6 * 16 + 7);
-        foreach (var x in new[] { L - 180, L - 90 }) Cylinder(m, new Vector3(x, 0, -150), 45, High + 50, High + 220, 6, 3 * 16 + 7, 4 * 16 + 6);
-        // (tiles up the wall, the house's teal -- 3 * 16 + 13 came out dark red in Citadel's palette: the story build's picture, 2026-11-16)
-        m.Box(0, new Vector3(0, High + 330, -D + 8), new Vector3(2 * L, 560, 16), HrTeal - 1);
-        return m.ToBody(header);
-    }
-
     // The range: a black iron cooker, its oven door and brass rail, the hob's rings, a copper pan and a chrome kettle on them, its flue up the wall
     public static Body BuildKitchenRange(byte[] header)
     {
@@ -613,36 +579,6 @@ internal static partial class CitadelProps
         // (its crown all wood, no brass on its top: the user, 2026-11-19, "The gold on the top of the large cupboard in Twinsen's kitchen
         // let's get rid of it please")
         m.Box(0, new Vector3(0, 2190, 0), new Vector3(2 * W + 40, 100, 2 * D), HrWood, top: HrWoodDark);
-        return m.ToBody(header);
-    }
-
-    // The kitchen's table: round, the house's wood, a white cloth runner, two plates and a jug
-    public static Body BuildKitchenTable(byte[] header)
-    {
-        var m = new CarMesh("the kitchen's table", new[] { -1 });
-        m.Light = 0.8f;
-        Cylinder(m, Vector3.Zero, 520, 640, 700, 16, HrWoodDark, HrWood);
-        Cylinder(m, Vector3.Zero, 70, 0, 640, 8, HrWoodDark);
-        m.Box(0, new Vector3(0, 30, 0), new Vector3(560, 60, 120), HrWoodDark);
-        m.Box(0, new Vector3(0, 30, 0), new Vector3(120, 60, 560), HrWoodDark);
-        m.Box(0, new Vector3(0, 703, 0), new Vector3(900, 4, 260), HrPorcelain, top: HrPorcelain);
-        foreach (var x in new[] { -280f, 280f }) Cylinder(m, new Vector3(x, 0, 0), 110, 705, 720, 10, HrPorcelain, HrPorcelainShade);
-        Cylinder(m, new Vector3(0, 0, 0), 70, 705, 900, 8, HrTeal, HrTealDark);
-        return m.ToBody(header);
-    }
-
-    // The plate shelf on the west wall (facing +z of its own: turned to face the room): two shelves, plates stood up along them
-    public static Body BuildPlateShelf(byte[] header)
-    {
-        var m = new CarMesh("the plate shelf", new[] { -1 });
-        m.Light = 0.8f;
-        foreach (var y in new[] { 1200f, 1550f })
-        {
-            m.Box(0, new Vector3(0, y, 90), new Vector3(1000, 30, 180), HrWood);
-            for (var k = -2; k <= 2; k++) Cylinder(m, new Vector3(k * 180, 0, 60), 85, y + 15, y + 30, 8, k % 2 == 0 ? HrPorcelain : HrTeal, k % 2 == 0 ? HrPorcelainShade : HrTealDark);
-            for (var k = -2; k <= 2; k++) m.Box(0, new Vector3(k * 180, y + 110, 40), new Vector3(170, 170, 12), k % 2 == 0 ? 12 * 16 + 7 : HrPorcelain);
-        }
-        foreach (var x in new[] { -480f, 480f }) m.Box(0, new Vector3(x, 1380, 90), new Vector3(30, 420, 180), HrWoodDark);
         return m.ToBody(header);
     }
 
