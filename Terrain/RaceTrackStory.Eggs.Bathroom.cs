@@ -11,8 +11,8 @@ namespace LBAAssembler.Terrain;
 //     bedroom's old window, the bathroom's now (Citadel/CitadelProps.BathWindow inside). Action there facing it (the zone before it,
 //     facing +x) while Zoe is at home: the bathroom (scene 396), PeekVar 1. While she's home, now and then a puff of steam drifts out of
 //     the window's top -- the hint. With her out, "Nobody in the bathroom..." and nothing more;
-//   - the bathroom while PeekVar is 1: Twinsen unseen and held, the cut-scene bars, the camera on Zoe in the shower (her body in a towel
-//     and a shower cap, Citadel/BathroomPeek), the shower running and its water's sound, steam rising over it and drifting to the open
+//   - the bathroom while PeekVar is 1: Twinsen unseen and held, the cut-scene bars, the camera on Zoe in the shower (her body with her
+//     bump, soap suds and a shower cap, Citadel/BathroomPeek), the shower running and its water's sound, steam rising over it and drifting to the open
 //     window, and her singing (sounds\House\zoeSinging.wav) -- washing her hair, waving an arm to the tune -- for the song's length;
 //     then back out to the yard, PeekVar 2: Twinsen where he stood, facing the window, and his line. (Both ways by change-cube zones
 //     switched on by the scripts, as a door takes him: change_cube()'s cube is a byte, and a script's change_cube puts him at the yard's

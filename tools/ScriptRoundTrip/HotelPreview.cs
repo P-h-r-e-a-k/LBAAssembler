@@ -65,6 +65,14 @@ internal static class HotelPreview
         foreach (var g in zoe.Faces.GroupBy(f => BoneOf(zoe, f.Points[0])).OrderBy(g => g.Key))
             Console.WriteLine($"bone {g.Key}: " + string.Join(" ", g.GroupBy(f => (f.Colour, f.Material)).OrderBy(c => c.Key.Colour).Select(c => $"{c.Key.Colour}/{c.Key.Material}x{c.Count()}")));
         Console.WriteLine($"spheres: {string.Join(" ", zoe.Spheres.Select(s => $"{s.Point}(bone {BoneOf(zoe, s.Point)}) r{s.Radius} c{s.Colour}"))}");
+        // (her torso and legs in slices up her: each slice's points' x and z spans -- where the bump and the suds go)
+        var at = zoe.World();
+        for (var y = 0; y < 1100; y += 50)
+        {
+            var slice = Enumerable.Range(0, at.Length).Where(p => at[p].Y >= y && at[p].Y < y + 50 && BoneOf(zoe, p) is not (4 or 5 or 6 or 7 or 21 or 22)).ToArray();
+            if (slice.Length == 0) continue;
+            Console.WriteLine($"y {y}-{y + 49}: x {slice.Min(p => at[p].X):0}..{slice.Max(p => at[p].X):0} z {slice.Min(p => at[p].Z):0}..{slice.Max(p => at[p].Z):0}  front (|x|<60) z {slice.Where(p => MathF.Abs(at[p].X) < 60).Select(p => at[p].Z).DefaultIfEmpty(float.NaN).Max():0}  bones {string.Join(",", slice.Select(p => BoneOf(zoe, p)).Distinct())}");
+        }
         Draw(zoe, palette, Path.Combine(args[3], "zoe.png"), scale: 0.3f);
         var shower = Body.Read(LBAAssembler.Terrain.Citadel.BathroomPeek.ZoeInShower(herBytes), 2);
         Draw(shower, palette, Path.Combine(args[3], "zoe_shower.png"), scale: 0.3f);
