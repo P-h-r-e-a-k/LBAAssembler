@@ -306,6 +306,8 @@ internal static class DuvetPreview
         float[] Phases(string key) => args.Skip(3).Where(a => a.StartsWith(key + "=")).SelectMany(a => a[(key.Length + 1)..].Split(',')).Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).ToArray();
         var bare = args.Skip(3).Contains("bare");
         var reach = new List<string>();
+        // (`lean`: her leant over to the candle, as ZoeLeanOver holds her)
+        var leant = args.Skip(3).Contains("lean") ? HouseDuvet.LeanAnims(asleep, sitUp, her).Over : null;
         var lie = args.Skip(3).Contains("lie") ? HouseDuvet.LieDownAnim(HouseDuvet.SitUpAnim(sitUp, her, header, reach, false, HouseDuvet.Her)) : null;
         reach.ForEach(Console.WriteLine);
         foreach (var hp in Phases("his"))
@@ -315,13 +317,13 @@ internal static class DuvetPreview
                     var herPhase = lie is null ? zp : HouseDuvet.LieDownPhases[f];
                     var parts = new List<(Body Body, Vector3[] World)> { Posed(him, hisAsleep, 0, hisBed - place) };
                     if (!bare) parts.Add(DuvetAt(HouseDuvet.HisSide, hp, Vector3.Zero));
-                    parts.Add(lie is null ? Posed(her, asleep, 0, herBed - place) : Posed(her, lie, f, herBed - place));
+                    parts.Add(lie is null ? leant is null ? Posed(her, asleep, 0, herBed - place) : Posed(her, leant, BinaryPrimitives.ReadUInt16LittleEndian(leant) - 1, herBed - place) : Posed(her, lie, f, herBed - place));
                     if (!bare) parts.Add(DuvetAt(HouseDuvet.HerSide, herPhase * 1f, Vector3.Zero));
                     // (as the engine draws them: each sleeper behind its cover, from the far side to the near -- moved away along the
                     // camera's line behind what comes after it)
                     var cam = new Vector3(1, 0.8f, 1);
                     if (!args.Skip(3).Contains("round")) for (var k = 0; k < parts.Count; k++) parts[k] = (parts[k].Body, parts[k].World.Select(v => v + cam * (k - parts.Count) * 3000).ToArray());
-                    HotelPreview.Draw(Merge(parts.ToArray()), palette, Path.Combine(args[2], $"couple_{hp:0}_{(lie is null ? $"{zp:0}" : $"lie{f}")}{(bare ? "_bare" : "")}.png"), zoom * 24f / 512, args.Skip(3).Contains("round") ? new[] { 0, 1024, 2048, 3072 } : new[] { 0 });
+                    HotelPreview.Draw(Merge(parts.ToArray()), palette, Path.Combine(args[2], $"couple_{hp:0}_{(lie is null ? $"{zp:0}" : $"lie{f}")}{(bare ? "_bare" : "")}{(leant is null ? "" : "_lean")}.png"), zoom * 24f / 512, args.Skip(3).Contains("round") ? new[] { 0, 1024, 2048, 3072 } : new[] { 0 });
                 }
         return 0;
     }

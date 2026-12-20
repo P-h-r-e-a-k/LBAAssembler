@@ -55,7 +55,13 @@ internal static partial class HouseDuvet
     internal static Shape HisSide => new(HisWhat, 0, SeamLine, Couple, Flat, false, true);
     internal static Shape HerSide => new(HerWhat, SeamLine, AcrossX.Length - 1, Couple, Flat, true, false);
     // (the top over the two of them: Over's lines to his east hand -- where his hands take the edge -- CoupleOver's from there)
-    private static float[][] Couple => Over.Select((row, j) => row.Select((v, i) => i >= CoupleFrom ? i >= SeamLine && j < HemCap.Length ? MathF.Min(CoupleOver[j][i - CoupleFrom], HemCap[j]) : CoupleOver[j][i - CoupleFrom] : v).ToArray()).ToArray();
+    private static float[][] Couple => Over.Select((row, j) => row.Select((v, i) => i >= CoupleFrom ? Lowered(i, i >= SeamLine && j < HemCap.Length ? MathF.Min(CoupleOver[j][i - CoupleFrom], HemCap[j]) : CoupleOver[j][i - CoupleFrom]) : v).ToArray()).ToArray();
+    // (her half lower than laid over her: of each height over the quilt's own thickness, this much kept -- the user, 2026-12-20: "lower
+    // her half of the duvet slightly so it falls off her shoulders as she stretches for the candle". Lines SeamLine + 1 on, the seam's
+    // own as high as his half has it there and the east edge's as it hangs over the rail; laid over her dress's skirt, her half was a
+    // mound that hid her leaning over from the room's camera. What of her is over it now is drawn under it: RACEMOD.CPP cover_by=)
+    private static readonly float[] HerKept = { 0.88f, 0.8f, 0.8f, 0.8f, 0.8f };
+    private static float Lowered(int i, float v) => i > SeamLine && i - SeamLine - 1 < HerKept.Length ? Base + HerKept[i - SeamLine - 1] * (v - Base) : v;
     // (over her chest, by its head edge, no higher than this -- the hem, its fold's row, the first tufts' -- her folded hands under it
     // drawn under it as all of her is (RACEMOD.CPP cover_by=): her face over it from the room's camera, not behind it)
     private static readonly float[] HemCap = { 205, 225, 245, 245 };
@@ -253,9 +259,13 @@ internal static partial class HouseDuvet
     // let's give her an animation where she leans over to blow it out"): from lying, her hands folded, up LeanUp of the way to sitting,
     // and bent over toward the bedside table at her side -- the bed's east, her body's +x: of her chest's two turns that aren't the
     // sitting up's, either way, the one that brings her head furthest that way, LeanBend of it, her head LeanHead more. Her arms folded
-    // as they lie; her half of the duvet where it lies (no pull_anim= of theirs: it never moves). ZoeLeanOver ends leant over and holds
-    // it, ZoeLeanBack is the way back down
+    // as they lie. ZoeLeanOver ends leant over and holds it, ZoeLeanBack is the way back down. Her half slips off her shoulders as she
+    // comes up (the user, 2026-12-20: "so it falls off her shoulders as she stretches for the candle"): its head edge turned back
+    // LeanSlip stages of the way it is thrown back (pull_anim=: a phase a keyframe), and up over them again as she lies back
     public const int ZoeLeanOver = 105, ZoeLeanBack = 106;
+    private const float LeanSlip = 2;
+    internal static float[] LeanOverPhases => new[] { 0, LeanSlip / 2, LeanSlip, LeanSlip };
+    internal static float[] LeanBackPhases => new[] { LeanSlip, LeanSlip / 2, 0, 0 };
     // (0.4 of the way up and 420 over, 2026-12-20's first: her head only dipped toward the candle, under her half's hem from the room's
     // camera; 0.65 and 340, the second: her head 134 up and 173 over, still behind the mound of her half; all the way up, the third:
     // 186 up, 152 over -- sat up, her half's mound before her still hides her from the room's camera. So over to the side: her head out
@@ -377,6 +387,8 @@ internal static partial class HouseDuvet
         text.Append($"pull_anim={his} {BedLieDown} {Phases(LieDownPhases)}\n");
         text.Append($"pull_anim={her} {ZoeLieDown} {Phases(LieDownPhases)}\n");
         text.Append($"pull_anim={her} {ZoeSitUp} {Phases(SitUpPhases)}\n");
+        text.Append($"pull_anim={her} {ZoeLeanOver} {Phases(LeanOverPhases)}\n");
+        text.Append($"pull_anim={her} {ZoeLeanBack} {Phases(LeanBackPhases)}\n");
         var herEast = (int)MathF.Ceiling(Place.X + EastEdge);
         foreach (var scene in Scenes)
         {
