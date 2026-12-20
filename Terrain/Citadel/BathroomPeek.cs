@@ -9,10 +9,10 @@ namespace LBAAssembler.Terrain.Citadel;
 // shower and the toilet. Let's have the window slightly ajar and add an Easter egg to allow Twinsen to peak in from outside, if he does so
 // he'll see Zoe in the shower singing and steam coming up. We should add a sound effect of Zoe singing also"). Her body in the shower
 // (ZoeShowerBody, her entity's) is her own everyday one undressed -- her outfit and her shoes her skin, plain as a mannequin's -- with her
-// pregnancy bump and her hair tucked into a frilled shower cap (the user, 2026-12-20, of the first one, in a towel: "The modelling work looks
-// very flat. Zoe's body looks grey. We need to make sure we model in her pregnancy bumb. Let's add some soap bubbles for her modesty, or
-// potentially have the middle section of the shower opaque so we can see her legs, shoulders and head"; of the soap suds that followed: "The
-// soap suds look ridiculous they're not natural at all, let's have her totally [nude] instead").
+// pregnancy bump, her hair in its own bun (the user, 2026-12-20, of the first one, in a towel: "The modelling work looks very flat. Zoe's
+// body looks grey. We need to make sure we model in her pregnancy bumb. Let's add some soap bubbles for her modesty, or potentially have the
+// middle section of the shower opaque so we can see her legs, shoulders and head"; of the soap suds that followed: "The soap suds look
+// ridiculous they're not natural at all, let's have her totally [nude] instead"; and of the shower cap: "Let's remove her shower cap").
 // Written lit -- each point's normal, Gouraud polygons: read and written as it was, a body has none and every polygon is drawn flat in its
 // one colour (the towel's flat grey). The story's peek (RaceTrackStory.Eggs.Bathroom) shows her in it, behind the shower's glass.
 internal static class BathroomPeek
@@ -39,22 +39,17 @@ internal static class BathroomPeek
         if (RaceTrackGuards.BodyOf(table, ZoeEntity, ZoeShowerBody) is { } had)
         {
             HqrWriter.ReplaceInFile(bodyPath, had, bytes);
-            return $"Zoe in the shower: her body {ZoeShowerBody} (her bump, a shower cap) as BODY.HQR {had} again";
+            return $"Zoe in the shower: her body {ZoeShowerBody} (her bump) as BODY.HQR {had} again";
         }
         var entry = HqrArchive.CountEntries(bodyPath);
         HqrWriter.AppendToFile(bodyPath, bytes);
         table = RaceTrackBaldinoCar.WithBodyLike(table, ZoeEntity, ZoeShowerBody, entry, 0);
         HqrWriter.ReplaceInFile(ressPath, 44, table);
-        return $"Zoe in the shower: her body {ZoeShowerBody} (her bump, a shower cap) as BODY.HQR {entry}, entity {ZoeEntity}";
+        return $"Zoe in the shower: her body {ZoeShowerBody} (her bump) as BODY.HQR {entry}, entity {ZoeEntity}";
     }
     // her colours (BODY.HQR 26): the dress, her skin, her shoes; her bones: hips, chest, head; her bun's three spheres hang off the head
     private const int Dress = 64, Skin = 32, Shoes = 128;
     private const int Hips = 2, Chest = 3, Head = 12, Shins0 = 9, Shins1 = 11, Foot0 = 19, Foot1 = 20;
-    // lit, a polygon's colour climbs as many steps of its ramp as its points' light (up to 9 at a light scale of 1, 15 at 1.6): her own
-    // colours at their ramps' feet take the whole of it; the cap the reds' ramp from a dark red up into its pinks, its frill a step lighter,
-    // held inside its ramp to a light scale of 1
-    private const int Cap = 4 * 16 + 4, CapFrill = 4 * 16 + 5;
-    private const float MaxAddedLight = 1f;
     // her knees (her outfit's: bones 8 and 10, 132 across and 200 deep -- its hem's width) drawn in to a leg's, round each one's middle
     private const int Thigh0 = 8, Thigh1 = 10;
     private const float KneeWide = 0.72f, KneeDeep = 0.6f;
@@ -84,64 +79,6 @@ internal static class BathroomPeek
             foreach (var p in knee) world[p] = new Vector3(mx + (world[p].X - mx) * KneeWide, world[p].Y, mz + (world[p].Z - mz) * KneeDeep);
         }
         body.SetWorld(world.ToArray());
-        // her bun tucked into the cap: its spheres gone (a sphere is drawn flat in its colour, no light: beside the lit cap it was a red blot)
-        var head = body.Bones[Head];
-        bool UnderHead(int b) { while (b > Head) b = body.Bones[b].Parent; return b == Head; }
-        body.Spheres.RemoveAll(sp => BoneOf(sp.Point) is var bp && bp > Head && UnderHead(bp));
-        // the cap: a dome over her head's top from her brow, rings of points round it, puffed; a frill round its edge, scalloped
-        var own = world.Skip(head.Start).Take(head.Count).ToArray();
-        var lo = new Vector3(own.Min(p => p.X), own.Min(p => p.Y), own.Min(p => p.Z));
-        var hi = new Vector3(own.Max(p => p.X), own.Max(p => p.Y), own.Max(p => p.Z));
-        float cx = (lo.X + hi.X) / 2, cz = (lo.Z + hi.Z) / 2 - 24, rx = (hi.X - lo.X) / 2 + 26, rz = (hi.Z - lo.Z) / 2 + 30;
-        float brow = hi.Y - 22, top = hi.Y + 70;
-        var cap = new List<Vector3>();
-        var capFaces = new List<(int[] Points, int Colour)>();
-        const int Round = 12, Rings = 4;
-        var rings = new int[Rings + 1][];
-        for (var r = 0; r <= Rings; r++)
-        {
-            // (from the brow (r 0) up over the crown: the dome's angle from its rim)
-            var a = r / (float)(Rings + 1) * MathF.PI / 2;
-            float spread = MathF.Cos(a), rise = MathF.Sin(a);
-            rings[r] = new int[Round];
-            for (var k = 0; k < Round; k++)
-            {
-                var t = k * MathF.Tau / Round;
-                // (the back of the cap lower than its front, over the bun; puffed out a little between the gathers)
-                var back = MathF.Max(0, -MathF.Cos(t));
-                var puff = 1 + 0.06f * MathF.Cos(3 * t) * spread;
-                cap.Add(new Vector3(cx + rx * puff * spread * MathF.Sin(t), brow - 160 * back * (1 - rise) + (top - brow) * rise, cz + rz * puff * spread * MathF.Cos(t)));
-                rings[r][k] = cap.Count - 1;
-            }
-        }
-        var crown = cap.Count; cap.Add(new Vector3(cx, top + 18, cz));
-        var inside = new Vector3(cx, (brow + top) / 2, cz);
-        for (var r = 0; r < Rings; r++)
-            for (var k = 0; k < Round; k++)
-                capFaces.Add((CitadelPyjamas.Outward(cap, new[] { rings[r][k], rings[r][(k + 1) % Round], rings[r + 1][(k + 1) % Round], rings[r + 1][k] }, inside), Cap));
-        for (var k = 0; k < Round; k++)
-            capFaces.Add((CitadelPyjamas.Outward(cap, new[] { rings[Rings][k], rings[Rings][(k + 1) % Round], crown }, inside), Cap));
-        // (the frill: a band out and down from the rim, its lower edge scalloped -- every other point further out and lower)
-        var frill = new int[Round * 2];
-        for (var k = 0; k < Round * 2; k++)
-        {
-            var t = k * MathF.Tau / (Round * 2);
-            var back = MathF.Max(0, -MathF.Cos(t));
-            var out1 = k % 2 == 0 ? 30f : 16f;
-            cap.Add(new Vector3(cx + (rx + out1) * MathF.Sin(t), brow - 160 * back - (k % 2 == 0 ? 20 : 10), cz + (rz + out1) * MathF.Cos(t)));
-            frill[k] = cap.Count - 1;
-        }
-        for (var k = 0; k < Round; k++)
-        {
-            int a = rings[0][k], b = rings[0][(k + 1) % Round];
-            int f0 = frill[2 * k], f1 = frill[2 * k + 1], f2 = frill[(2 * k + 2) % (Round * 2)];
-            var mid = (cap[a] + cap[b]) / 2 + new Vector3(0, 40, 0);
-            var shift = new Vector3(cx, brow + 40, cz);
-            capFaces.Add((CitadelPyjamas.Outward(cap, new[] { a, f1, f0 }, shift), CapFrill));
-            capFaces.Add((CitadelPyjamas.Outward(cap, new[] { a, b, f2, f1 }, shift), CapFrill));
-        }
-        body = CitadelPyjamas.AddToBone(body, world, Head, cap, capFaces);
-
         // her bump: rings of an ellipsoid's front half from its rim (inside her) to its front
         var bump = new List<Vector3>();
         var bumpFaces = new List<(int[] Points, int Colour)>();
@@ -167,13 +104,6 @@ internal static class BathroomPeek
             bumpFaces.Add((CitadelPyjamas.Outward(bump, new[] { bumpRings[BumpRings - 1][k], bumpRings[BumpRings - 1][(k + 1) % BumpRound], bumpTip }, bumpInside), Skin));
         body = CitadelPyjamas.AddToBone(body, world, Hips, bump, bumpFaces);
 
-        // (the cap held to a light scale of 1, in its ramp; the rest -- her skin, her bump -- as her own)
-        if (body.LightScale is { } scales)
-        {
-            var held = body.Faces.Where(f => f.Colour is Cap or CapFrill).SelectMany(f => f.Points).ToHashSet();
-            for (var p = 0; p < scales.Length; p++)
-                if (held.Contains(p) && scales[p] > MaxAddedLight) scales[p] = MaxAddedLight;
-        }
         body.Lit = true;
         body.LimitOverride = Body.RacingLimit;
         return body.Write();
