@@ -65,16 +65,70 @@ internal static class HouseKitchen
     // (the cupboard's glass and its things behind it; the window's light by day, its dark by night, a star)
     private const int CupboardGlass = 11 * 16 + 10, Sunlight = 2 * 16 + 15, NightSky = 12 * 16 + 1, Star = 2 * 16 + 14;
 
-    // the mosaic's colours, the film's own dusty ones (with the tiles' light, 0.4: three or so steps up from each, the counter lit as the film's sunny morning): dark teal, teal-grey,
-    // mauve-grey, brown-mauve, ochre, terracotta, olive, cream
-    private static readonly int[] Tones = { 10 * 16 + 4, 11 * 16 + 5, 11 * 16 + 6, 13 * 16 + 5, 14 * 16 + 5, 6 * 16 + 4, 6 * 16 + 5, 5 * 16 + 4, 7 * 16 + 4, 2 * 16 + 4, 2 * 16 + 5 };
+    // the mosaic's colours, the film's own dusty ones (with the tiles' light, 0.4: three or so steps up from each, the counter lit as the
+    // film's sunny morning), each a colour of its own so no two tiles side by side look alike: dark teal, teal-grey, mauve-grey,
+    // brown-mauve, ochre, terracotta, olive, cream; the grout between them the plaster's cream
+    private static readonly int[] Tones = { 10 * 16 + 4, 11 * 16 + 5, 13 * 16 + 5, 14 * 16 + 5, 6 * 16 + 5, 5 * 16 + 4, 7 * 16 + 4, 2 * 16 + 5 };
+    private const int GroutColour = 2 * 16 + 9;
     private const float TileLight = 0.4f;
-    private static int Tile(int i, int j, int seed)
+    private static int Hash(int i, int j, int seed)
     {
         var h = (uint)(i * 73856093) ^ (uint)(j * 19349663) ^ (uint)(seed * 83492791);
         h = (h ^ (h >> 13)) * 1274126177u;
         h ^= h >> 16;
-        return Tones[h % (uint)Tones.Length];
+        return (int)(h % (uint)Tones.Length);
+    }
+
+    // The mosaic's tiles about TileSize square with GroutWide of grout between them (the user, 2026-12-20: "clean squares instead of
+    // blotches" -- 100-unit tiles touching each other, a few pixels each, ran together)
+    private const float TileSize = 128, GroutWide = 20;
+
+    // A field of the mosaic from corner `a`, along a -> b and a -> d: its joints every pitchU along (the first phaseU in -- a field lined up
+    // with another's joints) and every pitchV up, each joint a line of grout, a tile in each square between, no tile the colour of the one
+    // before it or the one below it; the squares and grout `hole` (along, up from `a`) names left out (the sink). Its points shared (one
+    // plane, one light).
+    private static void Mosaic(CarMesh m, Vector3 normal, Vector3 a, Vector3 b, Vector3 d, int seed, float pitchU, float pitchV,
+                               float phaseU = 0, Func<float, float, bool>? hole = null)
+    {
+        float lu = (b - a).Length(), lv = (d - a).Length();
+        // (each joint's two edges, the ends; none a third of a tile from an end -- no sliver)
+        static float[] Lines(float len, float pitch, float phase)
+        {
+            var lines = new List<float> { 0 };
+            var first = phase - MathF.Floor(phase / pitch) * pitch;
+            for (var at = first; at < len; at += pitch)
+                if (at > pitch / 3 && at < len - pitch / 3) { lines.Add(at - GroutWide / 2); lines.Add(at + GroutWide / 2); }
+            lines.Add(len);
+            return lines.ToArray();
+        }
+        var us = Lines(lu, pitchU, phaseU);
+        var vs = Lines(lv, pitchV, 0);
+        int nu = us.Length / 2, nv = vs.Length / 2;
+        var tone = new int[nu, nv];
+        for (var i = 0; i < nu; i++)
+            for (var j = 0; j < nv; j++)
+            {
+                var t = Hash(i, j, seed);
+                while ((i > 0 && tone[i - 1, j] == t) || (j > 0 && tone[i, j - 1] == t)) t = (t + 1) % Tones.Length;
+                tone[i, j] = t;
+            }
+        m.Light = TileLight;
+        var g = new int[us.Length, vs.Length];
+        for (var i = 0; i < us.Length; i++) for (var j = 0; j < vs.Length; j++) g[i, j] = -1;
+        int P(int i, int j)
+        {
+            if (g[i, j] < 0) g[i, j] = m.P(0, a + (b - a) * (us[i] / lu) + (d - a) * (vs[j] / lv));
+            return g[i, j];
+        }
+        for (var ci = 0; ci + 1 < us.Length; ci++)
+            for (var cj = 0; cj + 1 < vs.Length; cj++)
+            {
+                if (hole is not null && hole((us[ci] + us[ci + 1]) / 2, (vs[cj] + vs[cj + 1]) / 2)) continue;
+                var colour = ci % 2 == 0 && cj % 2 == 0 ? Tones[tone[ci / 2, cj / 2]] : GroutColour;
+                var hs = new[] { P(ci, cj), P(ci + 1, cj), P(ci + 1, cj + 1), P(ci, cj + 1) };
+                var mid = hs.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / 4;
+                m.In(hs, colour, mid + normal * 1000);
+            }
     }
 
     // a run's own axes: `a` along its wall, `y` up, `o` out from the wall into the room -- the west wall's along z facing +x, the north
@@ -110,27 +164,27 @@ internal static class HouseKitchen
     // ---- the counter: its top's tiles at TopY over its slab, the slab's front edge tiled (two rows), two rows up the wall to SplashY;
     // under it the carcass and its doors from the floor's plinth up to the slab
     private const float TopY = 880, SlabY = 760, SplashY = 1000, Carcass = 290, DoorFoot = 80;
+    // (the top's tiles across its depth: five of 126)
+    private const int Deep = 5;
 
     // A run of counter: `a0`-`a1` along its wall, its back on the wall (o = -RunBack), its top's front edge at o = RunFront; its front --
     // the tiled edge, the doors -- along `d0`-`d1` (where another run meets it, none); `hole`: the top's tiles left out there; `splash0`:
     // tiles up the wall at its a0 end too (the corner's other wall); `end1`: its a1 end seen
     private static void Counter(CarMesh m, Run r, float a0, float a1, float d0, float d1, Func<float, float, bool>? hole, bool splash0, bool end1, int seed)
     {
-        int nu = Math.Max(1, (int)MathF.Round((a1 - a0) / 100)), nv = 6;
+        // (the top's joints: so many tiles along as fit about TileSize, Deep across; the front edge's and the splashback's in line with
+        // them, each a row of its own, as high as the edge is)
+        float pitch = (a1 - a0) / Math.Max(1, (int)MathF.Round((a1 - a0) / TileSize)), across = (RunFront + RunBack) / Deep;
         var outward = r.V(0, 0, 1);
-        TileField(m, TileLight, Up, r.V(a0, TopY, -RunBack), r.V(a1, TopY, -RunBack), r.V(a0, TopY, RunFront), nu, nv, (i, j) =>
-        {
-            float ca = a0 + (a1 - a0) * (i + 0.5f) / nu, co = -RunBack + (RunFront + RunBack) * (j + 0.5f) / nv;
-            return hole is not null && hole(ca, co) ? null : Tile(i, j, seed);
-        });
-        var nd = Math.Max(1, (int)MathF.Round((d1 - d0) / 100));
-        TileField(m, TileLight, outward, r.V(d0, SlabY, RunFront), r.V(d1, SlabY, RunFront), r.V(d0, TopY, RunFront), nd, 2, (i, j) => Tile(i, j + 40, seed));
-        TileField(m, TileLight, outward, r.V(a0, TopY, -RunBack + 4), r.V(a1, TopY, -RunBack + 4), r.V(a0, SplashY, -RunBack + 4), nu, 2, (i, j) => Tile(i, j + 80, seed));
+        Mosaic(m, Up, r.V(a0, TopY, -RunBack), r.V(a1, TopY, -RunBack), r.V(a0, TopY, RunFront), seed, pitch, across,
+               hole: hole is null ? null : new Func<float, float, bool>((u, v) => hole(a0 + u, -RunBack + v)));
+        Mosaic(m, outward, r.V(d0, SlabY, RunFront), r.V(d1, SlabY, RunFront), r.V(d0, TopY, RunFront), seed + 40, pitch, TopY - SlabY, phaseU: a0 - d0);
+        Mosaic(m, outward, r.V(a0, TopY, -RunBack + 4), r.V(a1, TopY, -RunBack + 4), r.V(a0, SplashY, -RunBack + 4), seed + 80, pitch, SplashY - TopY);
         if (splash0)
-            TileField(m, TileLight, r.V(1, 0, 0), r.V(a0 + 4, TopY, -RunBack), r.V(a0 + 4, TopY, RunFront), r.V(a0 + 4, SplashY, -RunBack), 6, 2, (i, j) => Tile(i + 60, j + 80, seed));
+            Mosaic(m, r.V(1, 0, 0), r.V(a0 + 4, TopY, -RunBack), r.V(a0 + 4, TopY, RunFront), r.V(a0 + 4, SplashY, -RunBack), seed + 60, across, SplashY - TopY);
         if (end1)
         {
-            TileField(m, TileLight, r.V(1, 0, 0), r.V(a1, SlabY, -RunBack), r.V(a1, SlabY, RunFront), r.V(a1, TopY, -RunBack), 6, 2, (i, j) => Tile(i + 90, j, seed));
+            Mosaic(m, r.V(1, 0, 0), r.V(a1, SlabY, -RunBack), r.V(a1, SlabY, RunFront), r.V(a1, TopY, -RunBack), seed + 90, across, TopY - SlabY);
             HotelKit.Face(m, Wood, r.V(1, 0, 0), r.V(a1, 0, -RunBack), r.V(a1, 0, Carcass), r.V(a1, SlabY, Carcass), r.V(a1, SlabY, -RunBack));
         }
         // the doors: so many about 480 wide along the front, each over a piece of the carcass between them (a piece each: one long face
@@ -160,9 +214,9 @@ internal static class HouseKitchen
         HotelKit.Lathe(m, foot, Up, Vector3.UnitX, Vector3.UnitZ, profile, n, finish);
     private static void Turn(CarMesh m, Vector3 foot, (float R, float Y)[] profile, int n, Finish finish) => Turn(m, foot, profile, n, _ => finish);
 
-    // ---- the sink's run (the west wall): the sink set in its top at a SinkA0-SinkA1, o SinkO0-SinkO1 (on the tiles' lines: 102.4 along,
-    // 105 across)
-    private const float SinkA0 = 0, SinkA1 = 512, SinkO0 = -205, SinkO1 = 215;
+    // ---- the sink's run (the west wall): the sink set in its top at a SinkA0-SinkA1, o SinkO0-SinkO1 (on the tiles' joints: 128 along,
+    // 126 across -- the first row behind it, the last in front)
+    private const float SinkA0 = 0, SinkA1 = 512, SinkO0 = -RunBack + 126, SinkO1 = -RunBack + 4 * 126;
     public static Body BuildSinkRun(byte[] header)
     {
         var m = new CarMesh("the kitchen's sink counter", new[] { -1 }) { Limit = Body.RacingLimit };
@@ -184,9 +238,9 @@ internal static class HouseKitchen
         Jar(m, r.V(-480, TopY, -230));
         // ---- the corner: a tiled step and the stone bowl of oranges on it, the wooden crock, an apple
         const float StepA0 = -880, StepA1 = -640, StepO0 = -300, StepO1 = -60, StepY = TopY + 80;
-        TileField(m, TileLight, Up, r.V(StepA0, StepY, StepO0), r.V(StepA1, StepY, StepO0), r.V(StepA0, StepY, StepO1), 2, 2, (i, j) => Tile(i + 120, j, 1));
-        TileField(m, TileLight, r.V(0, 0, 1), r.V(StepA0, TopY, StepO1), r.V(StepA1, TopY, StepO1), r.V(StepA0, StepY, StepO1), 2, 1, (i, j) => Tile(i + 130, j, 1));
-        TileField(m, TileLight, r.V(1, 0, 0), r.V(StepA1, TopY, StepO0), r.V(StepA1, TopY, StepO1), r.V(StepA1, StepY, StepO0), 2, 1, (i, j) => Tile(i + 140, j, 1));
+        Mosaic(m, Up, r.V(StepA0, StepY, StepO0), r.V(StepA1, StepY, StepO0), r.V(StepA0, StepY, StepO1), 120, 120, 120);
+        Mosaic(m, r.V(0, 0, 1), r.V(StepA0, TopY, StepO1), r.V(StepA1, TopY, StepO1), r.V(StepA0, StepY, StepO1), 130, 120, StepY - TopY);
+        Mosaic(m, r.V(1, 0, 0), r.V(StepA1, TopY, StepO0), r.V(StepA1, TopY, StepO1), r.V(StepA1, StepY, StepO0), 140, 120, StepY - TopY);
         var fruit = r.V((StepA0 + StepA1) / 2, StepY, (StepO0 + StepO1) / 2);
         Turn(m, fruit, new[] { (0f, 0f), (60f, 0f), (128f, 40f), (150f, 92f), (140f, 94f), (110f, 62f), (0f, 52f) }, 10, Stone);
         HotelKit.Orb(m, fruit + new Vector3(0, 115, 0), 48, Orange, 6, 3);
@@ -449,8 +503,9 @@ internal static class HouseKitchen
         HotelKit.Face(m, Shutter, outward, r.V(a1, SillY, O + 6), r.V(a1 + Casing, SillY, O + 6), r.V(a1 + Casing, HeadY, O + 6), r.V(a1, HeadY, O + 6));
         // (the sill: tiled, its top through the reveal and out over the splashback, its front edge)
         const float SillO = O + 150;
-        TileField(m, TileLight, Up, r.V(a0 - Casing, SillY, back), r.V(a1 + Casing, SillY, back), r.V(a0 - Casing, SillY, SillO), 11, 3, (i, j) => Tile(i, j + 200, 2));
-        TileField(m, TileLight, outward, r.V(a0 - Casing, SillY - 40, SillO), r.V(a1 + Casing, SillY - 40, SillO), r.V(a0 - Casing, SillY, SillO), 11, 1, (i, j) => Tile(i, j + 210, 2));
+        var sillPitch = (a1 - a0 + 2 * Casing) / MathF.Round((a1 - a0 + 2 * Casing) / TileSize);
+        Mosaic(m, Up, r.V(a0 - Casing, SillY, back), r.V(a1 + Casing, SillY, back), r.V(a0 - Casing, SillY, SillO), 200, sillPitch, (SillO - back) / 2);
+        Mosaic(m, outward, r.V(a0 - Casing, SillY - 40, SillO), r.V(a1 + Casing, SillY - 40, SillO), r.V(a0 - Casing, SillY, SillO), 210, sillPitch, 40);
         // (the shutters, opened back toward the wall either side, each on its hinge at the opening's side)
         Louvred(m, r, a0, -1, O);
         Louvred(m, r, a1, 1, O);
