@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using LBAAssembler.LbaScript;
 using LBAAssembler.Scenes;
 
@@ -45,6 +46,29 @@ internal static partial class RaceTrackStory
     private const int GazoGemCan = 15, FragmentFrancos = 31, ElevatorScene = 120, FontaineScene = 175, FontaineActor = 2, VillageScene = 109;
     // (the bazaar: its shelf's pick-ax, the game's item 36)
     private const int BazaarScene = 171, BazaarPickaxe = 3, PickaxeItem = 36;
+    // the burgermaster's key (item 37) and the game's variable for his closet opened with it (scene 175)
+    private const int BurgermasterKey = 37, BurgermasterCloset = 147;
+
+    // The key's description (file 2's 237, the inventory's): the game's "the key that the burgermaster lost before he was eaten by a monster
+    // from the gas" -- the story's burgermaster, Roger de la Fontaine, is alive and racing, and his brother lost it (IslandRetell.Francos'
+    // 261). The game's moved aside (Retired), as the licence's are. English, French, German, Spanish, Italian, Portuguese.
+    private static readonly string[] BurgermasterKeyWords =
+    {
+        "The key to the burgermaster's closet, where Roger de la Fontaine keeps his order book. His brother lost it.",
+        "La clé de l'armoire du bourgmestre, où Roger de la Fontaine range son carnet de commandes. Son frère l'avait perdue.",
+        "Der Schlüssel zum Schrank des Bürgermeisters, in dem Holger Brunnenschein sein Auftragsbuch aufbewahrt. Sein Bruder hatte ihn verloren.",
+        "La llave del armario del burgomaestre, donde Roger de la Fontaine guarda su libro de pedidos. Su hermano la había perdido.",
+        "La chiave dell'armadio del borgomastro, dove Roger de la Fontaine tiene il suo libro degli ordini. Suo fratello l'aveva persa.",
+        "A chave do armário do prefeito, onde Roger de la Fontaine guarda o livro de encomendas. O irmão dele tinha-a perdido.",
+    };
+    private static void BurgermasterKeyTexts(Lba2TextBank bank, int words)
+    {
+        var id = 200 + BurgermasterKey;
+        var own = bank.Find(id);
+        var attribute = own?.Attribute ?? Lba2TextBank.NormalAttribute;
+        if (own is not null) own.Id = Retired + id;
+        bank.Texts.Add(new Lba2TextBank.Text { Id = id, Attribute = attribute, Bytes = Dos.GetBytes(BurgermasterKeyWords[words < BurgermasterKeyWords.Length ? words : 0]) });
+    }
     // (a villager of the village's, scene 109's actor 8 -- the night watchman's template: his entity, body and animation his own)
     private const int VillagerTemplate = 8;
     // Mr. Kurtz's laboratory (the game's scene 173, its door by his sign in the village) and Mr. Kurtz there, the game's (entity 323); the
@@ -84,6 +108,8 @@ internal static partial class RaceTrackStory
         // (2026-12-14, the walkthrough's chapter 7 built: De La Fontaine's hens and crew; the breadcrumbs to Mr. Kurtz, to the nurse and to the
         // farm; the nurse's own words on her round, following, and in the laboratory)
         FontaineHens, FontaineCrewBack, LyraKurtz, LyraNurse, LyraFarm, KurtzFarm, NurseRound, NurseFollow, NurseShows, NurseFarm,
+        // (2026-12-20: the burgermaster's closet in scene 175 opened with his key -- his order book, Twinsen reading it)
+        OrderBook,
     }
     private static readonly string[][] FrancosLines =
     {
@@ -375,6 +401,15 @@ internal static partial class RaceTrackStory
             "La fattoria? Metà della squadra sono papà, e tutti i loro bambini oggi sono con me. Si scende vicino alle capanne, tesoro: dalle botole nel terreno.",
             "A quinta? Metade da equipa são pais, e todos os bebés deles estão hoje comigo. Desce-se ao pé das cabanas, querido: pelos alçapões no chão.",
         },
+        new[]
+        {
+            "Roger's order book. Every tanker he's sold since the Cup came, and who to... except one. The page for the night the tanker went has been torn out.",
+            "Le carnet de commandes de Roger. Chaque citerne vendue depuis l'arrivée de la Coupe, et à qui... sauf une. La page de la nuit où la citerne est partie a été arrachée.",
+            "Holgers Auftragsbuch. Jeder Tankwagen, den er seit dem Pokal verkauft hat, und an wen... bis auf einen. Die Seite von der Nacht, in der der Tankwagen verschwand, ist herausgerissen.",
+            "El libro de pedidos de Roger. Cada cisterna que ha vendido desde que llegó la Copa, y a quién... menos una. La página de la noche en que se fue la cisterna está arrancada.",
+            "Il libro degli ordini di Roger. Ogni cisterna che ha venduto da quando è arrivata la Coppa, e a chi... tranne una. La pagina della notte in cui è sparita la cisterna è stata strappata.",
+            "O livro de encomendas do Roger. Cada cisterna que vendeu desde que a Taça chegou, e a quem... menos uma. A página da noite em que a cisterna desapareceu foi arrancada.",
+        },
     };
 
     private static List<string> ApplyFrancos(string gameDirectory, RaceTrackReport report, RaceTrackScenes.Result scenes)
@@ -578,6 +613,28 @@ void comportement_1()
         b.Edit(FontaineScene, "De La Fontaine's brother's line: \"But I beat him\" only once the race is won", _ => scripts =>
             scripts.SetText(FontaineActor, ScriptKind.Life, Loose(scripts.GetText(FontaineActor, ScriptKind.Life),
                 "if (0 == var_game(55) && 0 == var_game(31))", $"if ({FuelWon} > var_game({QFuel}) || (0 == var_game(55) && 0 == var_game({FragmentFrancos})))")));
+
+        // The burgermaster's closet in the same room (Twinsen's own script, actor 0: his key, item 37, used facing it). The game's hands over
+        // the burgermaster's notes there (item 38, the found box), but slot 38 is the Cup's racing licence now (RaceTrackStory.Licence.cs):
+        // the closet said "You've got the Cup's racing licence!" a second time, long after Flick gave it (the user, 2026-12-20: "Opening the
+        // burgermaster's cupboard with the key on the island of the franco's Twice played the line "You've got the racing licence" which 1)
+        // shouldn't play twice, and 2) makes no storyline sense"). What is in it is what his brother says: Roger's order book -- read, its
+        // page for the tanker's night torn out (the race is still the way to the buyer). The key is used up and the closet stays open (147)
+        // as in the game. And the brother, once it's open, no longer asks after the book and the lost key (Twinsen's "didn't he write it
+        // down somewhere?", his "the closet... is locked... I lost the key"): his "somebody really ought to beat him on his own track" alone.
+        b.Edit(FontaineScene, $"the burgermaster's closet: his order book read (text {Say(FrancosLine.OrderBook)}), not the game's notes (item {LicenceSlot}, the racing licence's slot); his brother's word on the book and key only while it's shut", _ => scripts =>
+        {
+            scripts.SetText(0, ScriptKind.Life, Loose(scripts.GetText(0, ScriptKind.Life),
+                $"set_var_game({LicenceSlot}, 1);\nfound_object({LicenceSlot});", $"message({Say(FrancosLine.OrderBook)});"));
+            // (his exchange while the race isn't won: Twinsen's line and his, the first pair after the test the edit above made -- their ids
+            // are the game's here, renumbered later)
+            var brother = scripts.GetText(FontaineActor, ScriptKind.Life);
+            var notWon = brother.IndexOf($"if ({FuelWon} > var_game({QFuel})", StringComparison.Ordinal);
+            if (notWon < 0) throw new NotTheGames("no race-won test in the brother's script");
+            var pair = new Regex(@"message_obj\(0, \d+\);\s*message\(\d+\);").Match(brother, notWon);
+            if (!pair.Success) throw new NotTheGames("no exchange after the brother's race-won test");
+            scripts.SetText(FontaineActor, ScriptKind.Life, brother[..pair.Index] + $"if (0 == var_game({BurgermasterCloset}))\n{{\n{pair.Value}\n}}" + brother[(pair.Index + pair.Length)..]);
+        });
 
         // The bazaar's pick-ax (scene 171: the game's shop, "A pick-ax costs 20 Zlitos." -- Twinsen's own script sells it at the shelf's, actor
         // 3): sold in the story again (the user, 2026-12-14: "unable to buy the pickaxe on the island of the franco's and I'm not sure why" --

@@ -771,6 +771,8 @@ void comportement_1()
             AddTexts(labels, labelFirst, LabelAttribute, Labels, words);
             // (and the racing licence's, item 38 -- RaceTrackStory.Licence.cs)
             LicenceTexts(labels, words);
+            // (and the burgermaster's key's description, item 37 -- RaceTrackStory.Francos.cs)
+            BurgermasterKeyTexts(labels, words);
             // (file 2 is also the inventory's: the gloves' found message, name and description, each moved out of its voiced place)
             var item = new[] { GlovesSlot, 100 + GlovesSlot, 200 + GlovesSlot };
             for (var k = 0; k < item.Length; k++)
