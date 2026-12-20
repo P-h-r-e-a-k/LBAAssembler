@@ -159,8 +159,10 @@ internal static partial class RaceTrackStory
                                                    YardSpot = (547.5, 652.5);
     // the umbrella's hook in the Tavern (scene 3): on the left side of the front door's arch (the door's zone x 6656-7680 through the wall
     // at z 15360-15872), the side the camera sees, at a hand's height; the tin of bait on Mr. Bazoo's counter (scene 14: its front, the
-    // grid's cell (6, 8), its top 1792, as the holomap for sale's on its end, actor 8 at (4352, 1792, 3664); dropped onto it)
-    private static readonly (int X, int Y, int Z) UmbrellaHook = (6656, 1950, 15616), BaitTin = (3328, 1950, 4352);
+    // grid's cell (6, 8), its top 1792, as the holomap for sale's on its end, actor 8 at (4352, 1792, 3664); stood on it -- dropped onto it
+    // from 1950, it fell there a few frames into the scene (the user, 2026-12-20: "The tin of bait in the citadel shop moves when Twinsen
+    // enters the shop, it starts in one position and a few frames later it jumps"))
+    private static readonly (int X, int Y, int Z) UmbrellaHook = (6656, 1950, 15616), BaitTin = (3328, 1792, 4352);
     private const int Shop = 14, Bazoo = 2, BaitPrice = 2, QuayPaving = 1074;
     // the game's own: Mr. Bazoo scared off by a meca-penguin set loose in his shop (his comportement_5 sets it 1 as he flees, and is gone
     // from then on) -- then the shop's things are free, the game's (its life_point_obj / var_game(45) tests), and the story's bait too (the
