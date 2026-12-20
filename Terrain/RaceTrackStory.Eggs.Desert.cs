@@ -28,10 +28,17 @@ internal static partial class RaceTrackStory
     private const int TempleOfBu = 10, BuReward = 50, CloverBoxSample1 = 662, CloverBoxSample2 = 663;
     // Bù's tablet beside the flag marshal: how far along the road from her place (cells, either way, the nearer first), how far its middle
     // keeps from her place and from the way between it and her place on the road at the start (her plinth, and her walk -- and Twinsen's to
-    // her -- clear), how far off the road's verge, and how high it stands (BuRuneTablet's box: nothing built may stand in that)
-    private static readonly double[] TabletAlong = { 1.8, 2.2, 2.6 };
-    private const double TabletFromHer = 1.4, TabletFromWalk = 1.1, TabletClear = 0.8;
-    private const int TabletTall = 680;
+    // her -- clear), how far off the road's verge, and how high it stands (BuRuneTablet's box: nothing built may stand in that); and the
+    // reach to read it, from its ends too. As big as LBA1's Fortress Island stone since 2026-12-20, about five cells along the road and
+    // two and a half deep: it stands further along from her plinth and further off the road than the small one did, and its ends and
+    // sides need clear, level ground as its middle does (how far the ground may be under its foot's bottom, or over it: the foot course
+    // is 265 high).
+    private static readonly double[] TabletAlong = { 4.5, 5.5, 6.5 };
+    private const double TabletFromHer = 3.6, TabletFromWalk = 3.0, TabletClear = 1.6;
+    private const int TabletTall = (int)BuRuneTablet.High, TabletReach = 2000, TabletSag = 200, TabletSunk = 500;
+    // (how far round each place along the road a spot is looked for, cells: off the road by its clearance, which her plinth's line isn't
+    // -- the start line's roads all round her: within 2.5 cells every spot was too near one, or by the cube's edge she stands near)
+    private const double TabletSearch = 5.0;
     // The fourth page over the jump: how far along the flight (its start to its landing), how far to the side of its line (cells), how high
     // over the take-off (units: a car flies 2,400 high at the flight's middle, the take-off 830, the crossing road under it 300 --
     // distance() counts only within 1,500 up or down, so the cars on that road never come near it), and how near the car flies to take it
@@ -114,26 +121,72 @@ internal static partial class RaceTrackStory
         ux /= ul; uz /= ul;
         // (her place on the road at the start: marshal_start=, the race file's numbers 11 and 12)
         var (wx, wz) = report.Marshal is { Length: >= 15 } mm ? (mm[11] / 512.0, mm[12] / 512.0) : (her.X, her.Z);
+        // (why spots were turned down, for the log if none is found)
+        var refused = new Dictionary<string, int>();
+        bool No(string why) { refused[why] = refused.GetValueOrDefault(why) + 1; return false; }
         bool Clear(double px, double pz)
         {
-            if (Math.Sqrt((px - her.X) * (px - her.X) + (pz - her.Z) * (pz - her.Z)) < TabletFromHer) return false;
+            if (Math.Sqrt((px - her.X) * (px - her.X) + (pz - her.Z) * (pz - her.Z)) < TabletFromHer) return No("too near her plinth");
             double sx = wx - her.X, sz = wz - her.Z, sl = sx * sx + sz * sz;
             var t = sl < 1e-9 ? 0 : Math.Clamp(((px - her.X) * sx + (pz - her.Z) * sz) / sl, 0, 1);
-            if (Math.Sqrt(Math.Pow(px - her.X - t * sx, 2) + Math.Pow(pz - her.Z - t * sz, 2)) < TabletFromWalk) return false;
+            if (Math.Sqrt(Math.Pow(px - her.X - t * sx, 2) + Math.Pow(pz - her.Z - t * sz, 2)) < TabletFromWalk) return No("on her walk");
             var g = report.GroundAfter?.Invoke(px, pz) ?? her.Y;
-            return !report.InTheWay(px, pz, g, g + TabletTall);
+            if (report.InTheWay(px, pz, g, g + TabletTall)) return No("a road over it");
+            // (its ends along the road and its sides: nothing overhead there, and the ground about as high as under its middle)
+            double across = BuRuneTablet.HalfAcross / 512.0, deep = BuRuneTablet.HalfDeep / 512.0;
+            foreach (var (ex, ez) in new[] { (ux * across, uz * across), (-ux * across, -uz * across), (-uz * deep, ux * deep), (uz * deep, -ux * deep) })
+            {
+                var ge = report.GroundAfter?.Invoke(px + ex, pz + ez) ?? g;
+                if (ge < g - TabletSag) return No("the ground falls away under an end or side");
+                if (ge > g + TabletSunk) return No("the ground rises over an end or side");
+                if (report.InTheWay(px + ex, pz + ez, ge, ge + TabletTall)) return No("a road over an end or side");
+            }
+            return true;
+        }
+        // (round a place along the road, the nearest first: off the road by TabletClear, the whole tablet inside its cube -- its half
+        // breadth and depth along the cube's axes, and half a cell more: GroupB.SpotAt's 5 cells left none by her, 5.4 from her cube's
+        // edge and the lap 6.4 the other way -- on ground about her height, and Clear; GroupB.SpotAt's way, each refusal counted)
+        double edgeX = Math.Abs(ux) * BuRuneTablet.HalfAcross / 512.0 + Math.Abs(uz) * BuRuneTablet.HalfDeep / 512.0 + 0.5,
+               edgeZ = Math.Abs(uz) * BuRuneTablet.HalfAcross / 512.0 + Math.Abs(ux) * BuRuneTablet.HalfDeep / 512.0 + 0.5;
+        (int Scene, (double X, double Z, double Y, int Beta) At)? TabletSpot(double x, double z, double faceX, double faceZ)
+        {
+            if (report.GroundAfter is not { } ground) { No("no ground to stand on"); return null; }
+            for (var r = 0.0; r <= TabletSearch; r += 0.5)
+            {
+                var steps = r == 0 ? 1 : (int)Math.Ceiling(2 * Math.PI * r / 0.5);
+                for (var k = 0; k < steps; k++)
+                {
+                    double a = 2 * Math.PI * k / steps, px = x + r * Math.Sin(a), pz = z + r * Math.Cos(a);
+                    if (OffRoads(report, px, pz) < TabletClear) { No("too near the road"); continue; }
+                    double cx = px - Math.Floor(px / 64) * 64, cz = pz - Math.Floor(pz / 64) * 64;
+                    if (cx < edgeX || cx > 64 - edgeX || cz < edgeZ || cz > 64 - edgeZ) { No("by a cube's edge"); continue; }
+                    var g = ground(px, pz);
+                    if (g < 200 || Math.Abs(g - her.Y) > 700) { No("not on ground at her height"); continue; }
+                    if (!Clear(px, pz)) continue;
+                    var scene = GroupB.OutsideScene(b.Store, b.Island, px, pz);
+                    if (scene >= 0) return (scene, Facing((px, pz, g), faceX, faceZ));
+                    No("in no outside scene");
+                }
+            }
+            return null;
         }
         (int Scene, (double X, double Z, double Y, int Beta) At)? spot = null;
         foreach (var along in TabletAlong)
         {
             foreach (var side in new[] { 1.0, -1.0 })
             {
-                spot = GroupB.SpotAt(b.Store, b.Island, report, her.X + ux * along * side, her.Z + uz * along * side, her.Y, lx, lz, TabletClear, 0.5, Clear);
+                // (facing the road across from it, square: its breadth along the road)
+                spot = TabletSpot(her.X + ux * along * side, her.Z + uz * along * side, lx + ux * along * side, lz + uz * along * side);
                 if (spot is not null) break;
             }
             if (spot is not null) break;
         }
-        if (spot is not { } found) { b.Log.Add($"Bù's tablet left out: no ground clear beside the flag marshal at cell ({her.X:0.#}, {her.Z:0.#})"); return; }
+        if (spot is not { } found)
+        {
+            b.Log.Add($"Bù's tablet left out: no ground clear beside the flag marshal at cell ({her.X:0.#}, {her.Z:0.#}) -- " +
+                      (refused.Count == 0 ? "no spot off the road and on level ground to try" : string.Join(", ", refused.Select(r => $"{r.Value} {r.Key}"))));
+            return;
+        }
         var (stoneScene, at) = found;
         b.Edit(stoneScene, $"Bù's lap record: a rune tablet beside the flag marshal at cell ({at.X:0.#}, {at.Z:0.#}), {Math.Sqrt((at.X - her.X) * (at.X - her.X) + (at.Z - her.Z) * (at.Z - her.Z)):0.#} cells from her place (the race won: Q_PAGES {PagesWon}; beaten: variable {EggBu} {BuBeaten})", model =>
         {
@@ -150,7 +203,7 @@ internal static partial class RaceTrackStory
                 {{
                     message({say(DesertLine.RunesExcept)});
                 }}
-            }}"));
+            }}", TabletReach));
         });
     }
 }

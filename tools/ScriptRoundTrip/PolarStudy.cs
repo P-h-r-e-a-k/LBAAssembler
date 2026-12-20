@@ -767,6 +767,7 @@ internal static class PolarStudy
         var picture = LBAAssembler.Terrain.Polar.PolarProps.Draw(game, game.ReadBlocks(scene), block);
         const int S = LBAAssembler.Terrain.Polar.PolarTerrain.Scale;
         var cells = points.Select(v => (X: v.X / (512.0 * S), Y: v.Y / (256.0 * S), Z: v.Z / (512.0 * S))).ToArray();
+        Console.WriteLine($"block {block} of scene {scene}: the body x {points.Min(v => v.X):0}..{points.Max(v => v.X):0}, y {points.Min(v => v.Y):0}..{points.Max(v => v.Y):0}, z {points.Min(v => v.Z):0}..{points.Max(v => v.Z):0} (game units)");
         var (dx, dy, dz) = LBAAssembler.Terrain.Polar.PolarProps.Size(game.ReadBlocks(scene), block);
         var reach = 34 * zoom * (Math.Max(dx, dz) * 0.9 + dy * 0.4 + 0.5);
         int cw = (int)(reach * 2), ch = (int)(reach * 2);

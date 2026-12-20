@@ -5,7 +5,7 @@ namespace LBAAssembler.Terrain;
 
 // Bù's rune tablet, modelled (the user, 2026-12-19, of the White Leaf Desert's easter egg -- RaceTrackStory.Eggs.Desert.cs -- whose stone
 // was the lava's floating block, BODY 316, a dark box: "The black plinth I asked you to remove ... Twinsen is currently standing next to
-// it", then, asked: "Model a real rune tablet"). A stele of ochre sandstone on a grey-brown foot course, about Twinsen's shoulder high: its
+// it", then, asked: "Model a real rune tablet"). A stele of ochre sandstone on a grey-brown foot course, as tall as LBA1's runic stone on Fortress Island: its
 // head arched, every edge bevelled, its face (toward +z, the way an actor at beta 0 looks) framed round a sunk panel of four rows of runes
 // cut darker into it, and in the arch a roundel with the chariot of Bù's wheel in relief -- rim, six spokes, hub. Each face has corners of
 // its own (HotelKit.Face): lit as the plane it is, its edges catch their own shade. Colours from the game's palette (RESS.HQR 0, which the
@@ -29,10 +29,18 @@ internal static class BuRuneTablet
     private const float RoundelY = 545, DiscR = 78, RimIn = 52, RimOut = 64, HubR = 14, SpokeHalf = 5, Proud = 6;
     // the runes: a row's glyphs, the rows' tops, a glyph's size, a stroke's half width, how proud of the panel it stands (darker: cut)
     private const float GlyphW = 34, GlyphH = 52, GlyphPitch = 47, RowPitch = 70, StrokeHalf = 4.5f, StrokeProud = 1.5f;
+    // The whole of it as big as LBA1's runic stone on Fortress Island, as our Polar Island has it (PolarProps: block 115 of LBA1's scene
+    // 93, 3,174 high, about 2,600 across at its foot -- polarpreview): modelled to the measures above, the arch's top at ShaftTop + HalfX,
+    // and scaled up to that height (the user, 2026-12-20: "The new runic stone we've added is far too small, let's make it the same size
+    // as the one we ported from LBA1 for Fortress Island, that in our mod connects to Polar Island")
+    private const float FortressStoneHigh = 3174;
+    public const float Scale = FortressStoneHigh / (ShaftTop + HalfX);
+    // (its reach, scaled: half across the foot course, half deep, how high -- RaceTrackStory.Eggs.Desert places it by these)
+    public const float HalfAcross = FootHalfX * Scale, HalfDeep = FootHalfZ * Scale, High = FortressStoneHigh;
 
     // The body, and its box (the foot course's and the stele's reach: a walker stops at it)
     public static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build, short[]? Box)> Own =>
-        new[] { (Generic, What, (Func<byte[], Body>)Build, (short[]?)new short[] { (short)-FootHalfX, 0, (short)-FootHalfZ, (short)FootHalfX, (short)(ShaftTop + HalfX), (short)FootHalfZ }) };
+        new[] { (Generic, What, (Func<byte[], Body>)Build, (short[]?)new short[] { (short)-HalfAcross, 0, (short)-HalfDeep, (short)HalfAcross, (short)High, (short)HalfDeep }) };
 
     public static (int Entity, string Log) Install(string gameDirectory, bool lookOnly = false) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own, lookOnly);
 
@@ -41,6 +49,7 @@ internal static class BuRuneTablet
         var m = new CarMesh(What, new[] { -1 }) { Limit = Body.RacingLimit };
         FootCourse(m);
         Stele(m);
+        m.ScaleAll(Scale);
         return m.ToBody(header);
     }
 
