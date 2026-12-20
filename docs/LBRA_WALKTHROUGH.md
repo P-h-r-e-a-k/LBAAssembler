@@ -881,6 +881,22 @@ his own again. Lost: "Not bad! Come back and try again sometime -- Bruno could a
 hidden elevator, guarded by a killer blue robot. Find the robot, and you've found the elevator." (200 zlitos.) Talked to after: find
 the robot, and the black car's driver who emptied one of his machines.
 
+**The rematch** (optional, while Golum is upstairs: chapter 5). The first time Twinsen talks to him after the win, Golum offers a deal:
+"Bruno's still sore, rabbit, and my guests want to see him win. So: a rematch, and a little deal between us. Lie down for Bruno, and I'll
+pay you 50 zlitos. Beat him again, and you pay me 100. You leave the 100 with me before you climb in." -- "A rematch with Bruno? 100
+zlitos left with me." -- "I'll fight him again!" / "Not today." With 100 zlitos: "Your 100 stays with me till it's over. Bruno's in the
+ring downstairs -- and they're taking bets on the floor, if you're the betting sort."; without: "No 100 zlitos, no rematch. I need to
+know you can pay up if you win." The same bout in the same ring. Lost: "Ha! Bruno's back on top, and my guests are happy. Your 100
+back, and the 50 I promised. A pleasure doing business, rabbit." (150 zlitos.) Won: "Again?! You'll ruin me, rabbit. A deal's a deal:
+the 100 is mine. Come back whenever you want another go." Asked again on every visit; the crowd: "Bruno's back on top! So the rabbit's
+first win was just luck." or "The rabbit's done it again! Golum's face -- I'd pay to see it."
+
+The bookmaker tells the odds of each rematch before Twinsen picks a side and a stake. They follow his form: after the first win, "A
+rematch! You're the favourite now: one to two on you, two to one on Bruno."; each rematch lost moves them a step Bruno's way (evens,
+then two to one on Twinsen, three, four), each one won a step Twinsen's (one to three on him, then one to four). While a rematch can be
+had and none is paid for: "Fancy another go at Bruno? The boss upstairs is after a rematch. If you take it, come and see me before you
+climb in -- I'll give you the odds."
+
 Twinsen asks around: "Hi, do you know where I can find the killer blue robot?" Each person answers first, the same answer each time:
 most that it's kept behind the prison so nobody escapes ("Behind the prison, last I heard. The Emperor's idea: anyone who escapes runs
 straight into it."), a few that they've no idea.

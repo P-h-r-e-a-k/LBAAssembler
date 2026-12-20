@@ -19,6 +19,13 @@ namespace LBAAssembler.Terrain;
 //     hold'em, winner takes all, head to head, buy in is 1000, if that's too much try one of the other tables and come back to me" (8; the
 //     match 9, RACEMOD.CPP's heads-up table); lost (10), again; won (11): "your name's on the grid, good luck in the race, black car bribed
 //     me in old Sup coins, I should have known better" -- Q_FEE 2, on the list: qualifying as before (12).
+//   - the rematch (the user, 2026-12-20: "After Twinsen wins the boxing match, let's have the casino owner offer him the chance to fight
+//     again, and tell Twinsen he'll pay him 50 zilitos if he loses the fight, but if he wins Twinsen has to pay him 100 zilitos. This gives
+//     Twinsen another option to bet on the fight"): Bruno won, Golum offers it on Twinsen's next word with him (Q_REMATCH 2) -- Twinsen
+//     leaves 100 with him (3), the same bout in the same ring (4; the engine's, on Q_REMATCH: BOXRING.TXT's rematch line); lost (5): his 100
+//     back and Golum's 50; won (6): Golum keeps the 100. Again as often as he likes (2). Q_GRID, the story's, never goes back. Twinsen's
+//     form (Q_REMATCH_FORM: 2 after the first win, one up for a rematch lost, one down for one won) sets the bookie's odds
+//     (RaceTrackStory.Bookie).
 internal static partial class RaceTrackStory
 {
     public const int QGrid = 336, GridRickTold = 1, GridBoxOffered = 2, GridBoxPaid = 3, GridBoxOn = 4, GridBoxLost = 5, GridBoxWon = 6, GridLiftTold = 7,
@@ -32,6 +39,10 @@ internal static partial class RaceTrackStory
     // Twinsen's at the river, this many in a hundred dealt the other way round -- Twinsen's best in about four hands of five, the Fixer
     // betting big on his bad cards; the console's pokersim measures it
     public const int FixerRig = 60;
+    // the rematch: its variable (the bout's values on it: GridBoxOffered to GridBoxWon; 0 not offered yet) and Twinsen's form for the
+    // bookie's odds (0 his best, RematchFormMost his worst); what Twinsen leaves with Golum (kept if he wins), and Golum's pay if he loses
+    public const int QRematch = 385, QRematchForm = 386;
+    public const int RematchHeld = 100, RematchPay = 50, RematchFormStart = 2, RematchFormMost = 6;
 
     internal enum GridLine
     {
@@ -43,6 +54,9 @@ internal static partial class RaceTrackStory
         GolumWaiting, BrunoAgain, BrunoDown,
         CrowdBruno, CrowdTenOnBruno, CrowdOnRabbit, CrowdGolumWins, CrowdCoronation, CrowdShoulders, CrowdTable, CrowdMisses, CrowdNose, CrowdGuard,
         CrowdLost, CrowdWon,
+        // (the rematch, 2026-12-20: Golum's offer and deal, his word after it; the crowd's)
+        GolumRematchOffer, GolumRematchAsk, TwinsenFightAgain, GolumRematchOn, GolumRematchShort, GolumRematchLost, GolumRematchWon,
+        CrowdRematchLost, CrowdRematchWon,
     }
     internal static readonly string[][] GridLines =
     {
@@ -252,6 +266,55 @@ internal static partial class RaceTrackStory
         new[] { "Don't punch into his guard, rabbit -- he'll hit back before you know it!", "Ne frappe pas dans sa garde, lapin -- il te rendra le coup avant que tu comprennes !", "Schlag nicht in seine Deckung, Hase -- er schlägt zurück, ehe du dich versiehst!", "No golpees su guardia, conejo... ¡te devolverá el golpe antes de que te des cuenta!", "Non colpire la sua guardia, coniglio: ti restituirà il colpo prima che tu te ne accorga!", "Não batas na guarda dele, coelho -- ele devolve-te o golpe antes que dês por isso!" },
         new[] { "Ha! Nobody beats Bruno. Better luck next time, rabbit.", "Ha ! Personne ne bat Bruno. Plus de chance la prochaine fois, lapin.", "Ha! Niemand schlägt Bruno. Mehr Glück beim nächsten Mal, Hase.", "¡Ja! Nadie vence a Bruno. Más suerte la próxima vez, conejo.", "Ah! Nessuno batte Bruno. Più fortuna la prossima volta, coniglio.", "Ah! Ninguém vence o Bruno. Mais sorte para a próxima, coelho." },
         new[] { "You beat Bruno! Nobody beats Bruno! Wait till Golum hears about this...", "Tu as battu Bruno ! Personne ne bat Bruno ! Attends que Golum l'apprenne...", "Du hast Bruno geschlagen! Niemand schlägt Bruno! Warte, bis Golum davon hört ...", "¡Has vencido a Bruno! ¡Nadie vence a Bruno! Espera a que Golum se entere...", "Hai battuto Bruno! Nessuno batte Bruno! Aspetta che lo sappia Golum...", "Venceste o Bruno! Ninguém vence o Bruno! Espera até o Golum saber disto..." },
+        new[]
+        {
+            "Bruno's still sore, rabbit, and my guests want to see him win. So: a rematch, and a little deal between us. Lie down for Bruno, and I'll pay you 50 zlitos. Beat him again, and you pay me 100. You leave the 100 with me before you climb in.",
+            "Bruno a encore mal partout, lapin, et mes clients veulent le voir gagner. Alors : une revanche, et un petit arrangement entre nous. Tu te couches devant Bruno, et je te paie 50 zlitos. Tu le bats encore, et c'est toi qui me paies 100. Tu me laisses les 100 avant de monter sur le ring.",
+            "Bruno tut noch alles weh, Hase, und meine Gäste wollen ihn gewinnen sehen. Also: eine Revanche, und ein kleiner Handel unter uns. Geh für Bruno zu Boden, und ich zahle dir 50 Zlitos. Schlägst du ihn wieder, zahlst du mir 100. Die 100 lässt du bei mir, bevor du in den Ring steigst.",
+            "Bruno todavía está dolorido, conejo, y mis invitados quieren verlo ganar. Así que: una revancha, y un pequeño trato entre nosotros. Déjate ganar por Bruno y te pago 50 zlitos. Vuelve a ganarle y me pagas tú 100. Me dejas los 100 antes de subir al ring.",
+            "Bruno è ancora tutto dolorante, coniglio, e i miei ospiti vogliono vederlo vincere. Quindi: una rivincita, e un piccolo accordo tra noi. Fatti battere da Bruno e ti pago 50 zlitos. Battilo di nuovo e sarai tu a pagarmi 100. I 100 li lasci a me prima di salire sul ring.",
+            "O Bruno ainda está todo dorido, coelho, e os meus convidados querem vê-lo ganhar. Por isso: uma desforra, e um pequeno acordo entre nós. Deixa-te perder com o Bruno e pago-te 50 zlitos. Volta a vencê-lo e és tu que me pagas 100. Deixas-me os 100 antes de subires ao ringue.",
+        },
+        new[] { "A rematch with Bruno? 100 zlitos left with me.", "Une revanche contre Bruno ? 100 zlitos laissés chez moi.", "Eine Revanche gegen Bruno? 100 Zlitos bleiben bei mir.", "¿Una revancha con Bruno? Me dejas 100 zlitos.", "Una rivincita con Bruno? Mi lasci 100 zlitos.", "Uma desforra com o Bruno? Deixas-me 100 zlitos." },
+        new[] { "I'll fight him again!", "Je l'affronte encore !", "Ich kämpfe noch mal gegen ihn!", "¡Pelearé otra vez con él!", "Lo affronto di nuovo!", "Volto a lutar com ele!" },
+        new[]
+        {
+            "Your 100 stays with me till it's over. Bruno's in the ring downstairs -- and they're taking bets on the floor, if you're the betting sort.",
+            "Tes 100 restent chez moi jusqu'à la fin. Bruno t'attend sur le ring en bas -- et on prend les paris dans la salle, si ça te tente.",
+            "Deine 100 bleiben bei mir, bis es vorbei ist. Bruno wartet unten im Ring -- und im Saal werden Wetten angenommen, falls du gern wettest.",
+            "Tus 100 se quedan conmigo hasta que acabe. Bruno está en el ring de abajo... y en la sala se aceptan apuestas, si eres de apostar.",
+            "I tuoi 100 restano a me finché non è finita. Bruno è sul ring di sotto... e in sala si accettano scommesse, se ti piace scommettere.",
+            "Os teus 100 ficam comigo até acabar. O Bruno está no ringue lá em baixo -- e na sala aceitam-se apostas, se fores de apostar.",
+        },
+        new[]
+        {
+            "No 100 zlitos, no rematch. I need to know you can pay up if you win.",
+            "Pas de 100 zlitos, pas de revanche. Je dois être sûr que tu pourras payer si tu gagnes.",
+            "Keine 100 Zlitos, keine Revanche. Ich muss wissen, dass du zahlen kannst, wenn du gewinnst.",
+            "Sin 100 zlitos no hay revancha. Tengo que saber que podrás pagar si ganas.",
+            "Niente 100 zlitos, niente rivincita. Devo sapere che puoi pagare se vinci.",
+            "Sem 100 zlitos, não há desforra. Preciso de saber que podes pagar se ganhares.",
+        },
+        new[]
+        {
+            "Ha! Bruno's back on top, and my guests are happy. Your 100 back, and the 50 I promised. A pleasure doing business, rabbit.",
+            "Ha ! Bruno est de nouveau au sommet, et mes clients sont contents. Tes 100 te reviennent, plus les 50 promis. Un plaisir de faire affaire avec toi, lapin.",
+            "Ha! Bruno ist wieder obenauf, und meine Gäste sind zufrieden. Deine 100 zurück, und die versprochenen 50. Ein Vergnügen, mit dir Geschäfte zu machen, Hase.",
+            "¡Ja! Bruno vuelve a estar en lo más alto y mis invitados están contentos. Te devuelvo tus 100, más los 50 prometidos. Un placer hacer negocios contigo, conejo.",
+            "Ah! Bruno è di nuovo in cima e i miei ospiti sono contenti. Ecco i tuoi 100, più i 50 promessi. Un piacere fare affari con te, coniglio.",
+            "Ah! O Bruno está outra vez por cima, e os meus convidados estão contentes. Os teus 100 de volta, mais os 50 prometidos. Um prazer fazer negócio contigo, coelho.",
+        },
+        new[]
+        {
+            "Again?! You'll ruin me, rabbit. A deal's a deal: the 100 is mine. Come back whenever you want another go.",
+            "Encore ?! Tu vas me ruiner, lapin. Marché conclu : les 100 sont à moi. Reviens quand tu veux remettre ça.",
+            "Schon wieder?! Du ruinierst mich noch, Hase. Abgemacht ist abgemacht: Die 100 gehören mir. Komm wieder, wann immer du noch eine Runde willst.",
+            "¡¿Otra vez?! Me vas a arruinar, conejo. Lo prometido es deuda: los 100 son míos. Vuelve cuando quieras otro combate.",
+            "Di nuovo?! Mi rovinerai, coniglio. I patti sono patti: i 100 sono miei. Torna quando vuoi un'altra sfida.",
+            "Outra vez?! Vais arruinar-me, coelho. O prometido é devido: os 100 são meus. Volta quando quiseres outra luta.",
+        },
+        new[] { "Bruno's back on top! So the rabbit's first win was just luck.", "Bruno est de retour ! Alors la première victoire du lapin, c'était de la chance.", "Bruno ist zurück! Der erste Sieg des Hasen war also nur Glück.", "¡Bruno ha vuelto! Así que la primera victoria del conejo fue pura suerte.", "Bruno è tornato! Allora la prima vittoria del coniglio è stata solo fortuna.", "O Bruno está de volta! Então a primeira vitória do coelho foi só sorte." },
+        new[] { "The rabbit's done it again! Golum's face -- I'd pay to see it.", "Le lapin a encore gagné ! La tête de Golum -- je paierais pour la voir.", "Der Hase hat's schon wieder geschafft! Golums Gesicht -- das würde ich zu gern sehen.", "¡El conejo lo ha vuelto a hacer! Pagaría por ver la cara de Golum.", "Il coniglio ce l'ha fatta di nuovo! Pagherei per vedere la faccia di Golum.", "O coelho voltou a conseguir! Pagava para ver a cara do Golum." },
     };
 
     // the grid's lines' first text id on Otringal's bank (ApplyOtringal installs them before the people are given their scripts)
@@ -312,19 +375,54 @@ internal static partial class RaceTrackStory
             {{
                 message({GridSay(GridLine.GolumWaiting)});
             }}
+            else if ({GridLiftTold} <= var_game({QGrid}) && {GridBoxPaid} == var_game({QRematch}))
+            {{
+                message({GridSay(GridLine.GolumWaiting)});
+            }}
             else if ({GridLiftTold} <= var_game({QGrid}))
             {{
-                message({GridSay(GridLine.GolumAfter)});
-                message({GridSay(GridLine.GolumBlackCar)});
-                {Clue(ClueCasino)}
+                if (0 == var_game({QRematch}))
+                {{
+                    message({GridSay(GridLine.GolumAfter)});
+                    message({GridSay(GridLine.GolumBlackCar)});
+                    {Clue(ClueCasino)}
+                    message({GridSay(GridLine.GolumRematchOffer)});
+                    set_var_game({QRematch}, {GridBoxOffered});
+                    set_var_game({QRematchForm}, {RematchFormStart});
+                }}
+                else if ({GridOnList} > var_game({QGrid}))
+                {{
+                    message({GridSay(GridLine.GolumAfter)});
+                }}
+                add_choice({GridSay(GridLine.TwinsenFightAgain)});
+                add_choice({GridSay(GridLine.TwinsenNoFight)});
+                ask_choice({GridSay(GridLine.GolumRematchAsk)});
+                if ({GridSay(GridLine.TwinsenFightAgain)} == choice())
+                {{
+                    if ({RematchHeld} > nb_gold_pieces())
+                    {{
+                        message({GridSay(GridLine.GolumRematchShort)});
+                    }}
+                    else
+                    {{
+                        give_gold_pieces({RematchHeld});
+                        message({GridSay(GridLine.GolumRematchOn)});
+                        set_var_game({QRematch}, {GridBoxPaid});
+                    }}
+                }}
+                else
+                {{
+                    message({GridSay(GridLine.GolumSuitYourself)});
+                }}
             }}
             else if ({GridBoxOn} != var_game({QGrid}))
             {{
                 message({GridSay(GridLine.GolumHello)});
             }}";
     // (his watch's word due: the bout over, won or lost -- RaceTrackStory.Golum walks Twinsen in to him first)
-    private static string GolumWatchDue() => $"{GridBoxWon} == var_game({QGrid}) || {GridBoxLost} == var_game({QGrid})";
-    // (every frame of his life, not on Action: the bout's end -- a lost one counted, once, for the bookie's odds: RaceTrackStory.Bookie QBoutsLost)
+    private static string GolumWatchDue() => $"{GridBoxWon} == var_game({QGrid}) || {GridBoxLost} == var_game({QGrid}) || {GridBoxWon} == var_game({QRematch}) || {GridBoxLost} == var_game({QRematch})";
+    // (every frame of his life, not on Action: the bout's end -- a lost one counted, once, for the bookie's odds: RaceTrackStory.Bookie QBoutsLost;
+    // and a rematch's: his 100 back and Golum's 50, or the 100 kept -- Twinsen's form one worse or one better, for the bookie)
     private static string GolumWatch() => $@"    if ({GridBoxLost} == var_game({QGrid}))
     {{
         message({GridSay(GridLine.GolumLost)});
@@ -336,6 +434,25 @@ internal static partial class RaceTrackStory
         message({GridSay(GridLine.GolumWon)});
         add_gold_pieces({2 * BoutStake});
         set_var_game({QGrid}, {GridLiftTold});
+    }}
+    if ({GridBoxLost} == var_game({QRematch}))
+    {{
+        message({GridSay(GridLine.GolumRematchLost)});
+        add_gold_pieces({RematchHeld + RematchPay});
+        if ({RematchFormMost} > var_game({QRematchForm}))
+        {{
+            add_var_game({QRematchForm}, 1);
+        }}
+        set_var_game({QRematch}, {GridBoxOffered});
+    }}
+    if ({GridBoxWon} == var_game({QRematch}))
+    {{
+        message({GridSay(GridLine.GolumRematchWon)});
+        if (0 < var_game({QRematchForm}))
+        {{
+            sub_var_game({QRematchForm}, 1);
+        }}
+        set_var_game({QRematch}, {GridBoxOffered});
     }}
 ";
 

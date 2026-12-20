@@ -21,6 +21,11 @@ namespace LBAAssembler.Terrain;
 //   - otherwise: no bout on (his word on the boss upstairs's kangaroo), or the bout won (nobody bets against the rabbit now).
 // Both ways pay: on himself, once (the bout won, the story goes on) and more the more he's lost first; against himself -- the bout thrown,
 // Golum's stake paid again for the next -- as often as he likes, less each time.
+// And the rematches after the bout is won (RaceTrackStory.OtringalGrid's QRematch -- the user, 2026-12-20: "The person taking the bets should
+// advise Twinsen of the current odds before Twinsen decides who he's betting on and how much to bet"): a rematch paid for, his offer at
+// the odds of Twinsen's form (QRematchForm: one to four on him at his best, four to one at his worst, Bruno the other way round), said
+// before the side and the stake are asked; the bet recorded and paid as the bout's. While one can be had (chapter 5, Golum upstairs), his
+// word sends Twinsen to Golum for it.
 internal static partial class RaceTrackStory
 {
     // the bet: none; down on Twinsen or on Bruno; won on Twinsen or on Bruno, not yet paid; lost, not yet told -- and its stake in zlitos
@@ -31,9 +36,13 @@ internal static partial class RaceTrackStory
     // the stakes on offer; the odds by bouts lost (the last step for that many and more), "A to B": a won bet pays back the stake and
     // A/B of it again (in whole zlitos, rounded down)
     private static readonly int[] BookieStakes = { 50, 100, 250, 500, 1000 };
-    private static readonly (int A, int B)[] OddsTwinsen = { (3, 1), (4, 1), (5, 1), (7, 1), (10, 1) },
-                                             OddsBruno = { (1, 1), (1, 2), (1, 3), (1, 4), (1, 5) };
+    // (then the rematches' by Twinsen's form, 0 to RematchFormMost: their steps from RematchOdds on)
+    private static readonly (int A, int B)[] OddsTwinsen = { (3, 1), (4, 1), (5, 1), (7, 1), (10, 1), (1, 4), (1, 3), (1, 2), (1, 1), (2, 1), (3, 1), (4, 1) },
+                                             OddsBruno = { (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (4, 1), (3, 1), (2, 1), (1, 1), (1, 2), (1, 3), (1, 4) };
     private static readonly BookieLine[] OfferAtOdds = { BookieLine.Offer, BookieLine.Offer1, BookieLine.Offer2, BookieLine.Offer3, BookieLine.Offer4 };
+    private const int RematchOdds = 5;
+    private static readonly BookieLine[] RematchAtOdds = { BookieLine.RematchOffer0, BookieLine.RematchOffer1, BookieLine.RematchOffer2, BookieLine.RematchOffer3,
+                                                           BookieLine.RematchOffer4, BookieLine.RematchOffer5, BookieLine.RematchOffer6 };
     // where he stands (the Casino's floor south of its middle table: clear of the ring's steps' reach and of the crowd's -- RaceTrackStory.
     // CasinoRing -- and of the ball game's south betting zone), facing north to the table; how near Twinsen talks to him
     private const int BookieX = 12032, BookieZ = 13568, BookieBeta = 2048, BookieReach = 1000;
@@ -44,6 +53,8 @@ internal static partial class RaceTrackStory
         Stake50, Stake100, Stake250, Stake500, Stake1000, TwinsenNeverMind,
         Short, TakenTwinsen, TakenBruno, NoBet, BetDown, PaidOut, LostBet, After,
         Offer1, Offer2, Offer3, Offer4,
+        // (the rematches, 2026-12-20: his offer by Twinsen's form, and his word sending him up to Golum for one)
+        RematchOffer0, RematchOffer1, RematchOffer2, RematchOffer3, RematchOffer4, RematchOffer5, RematchOffer6, RematchHint,
     }
     internal static readonly string[][] BookieLines =
     {
@@ -185,6 +196,78 @@ internal static partial class RaceTrackStory
             "Nessuno punta più su di te, coniglio. Dieci a uno su di te. Bruno? Uno a cinque... quasi non ne vale la pena.",
             "Já ninguém aposta em ti, coelho. Dez para um em ti. O Bruno? Um para cinco -- quase não vale a pena.",
         },
+        new[]
+        {
+            "Another rematch? Nobody bets against you any more, rabbit. You're one to four. Bruno? Four to one.",
+            "Encore une revanche ? Plus personne ne parie contre toi, lapin. Tu es à un contre quatre. Bruno ? Quatre contre un.",
+            "Noch eine Revanche? Keiner wettet mehr gegen dich, Hase. Du stehst eins zu vier. Bruno? Vier zu eins.",
+            "¿Otra revancha? Ya nadie apuesta contra ti, conejo. Tú estás a uno a cuatro. ¿Bruno? Cuatro a uno.",
+            "Un'altra rivincita? Nessuno scommette più contro di te, coniglio. Tu sei a uno a quattro. Bruno? Quattro a uno.",
+            "Outra desforra? Já ninguém aposta contra ti, coelho. Estás a um para quatro. O Bruno? Quatro para um.",
+        },
+        new[]
+        {
+            "A rematch? You've got Bruno's measure, rabbit. You're one to three, Bruno three to one.",
+            "Une revanche ? Tu as trouvé la faille de Bruno, lapin. Tu es à un contre trois, Bruno à trois contre un.",
+            "Eine Revanche? Du hast Bruno durchschaut, Hase. Du stehst eins zu drei, Bruno drei zu eins.",
+            "¿Una revancha? Le tienes tomada la medida a Bruno, conejo. Tú estás a uno a tres, Bruno a tres a uno.",
+            "Una rivincita? Hai preso le misure a Bruno, coniglio. Tu sei a uno a tre, Bruno a tre a uno.",
+            "Uma desforra? Já tens o Bruno estudado, coelho. Estás a um para três, o Bruno a três para um.",
+        },
+        new[]
+        {
+            "A rematch! You're the favourite now: one to two on you, two to one on Bruno.",
+            "Une revanche ! C'est toi le favori maintenant : un contre deux sur toi, deux contre un sur Bruno.",
+            "Eine Revanche! Jetzt bist du der Favorit: eins zu zwei auf dich, zwei zu eins auf Bruno.",
+            "¡Una revancha! Ahora el favorito eres tú: uno a dos por ti, dos a uno por Bruno.",
+            "Una rivincita! Ora il favorito sei tu: uno a due su di te, due a uno su Bruno.",
+            "Uma desforra! Agora o favorito és tu: um para dois em ti, dois para um no Bruno.",
+        },
+        new[]
+        {
+            "A rematch, and nothing in it: evens on you, evens on Bruno.",
+            "Une revanche, et rien ne vous sépare : à égalité sur toi, à égalité sur Bruno.",
+            "Eine Revanche, und völlig offen: eins zu eins auf dich, eins zu eins auf Bruno.",
+            "Una revancha, y muy igualada: a la par por ti, a la par por Bruno.",
+            "Una rivincita, e tutto aperto: alla pari su di te, alla pari su Bruno.",
+            "Uma desforra, e tudo em aberto: um para um em ti, um para um no Bruno.",
+        },
+        new[]
+        {
+            "Bruno's got his pride back, so he's the favourite again: one to two on Bruno, two to one on you.",
+            "Bruno a retrouvé sa fierté, alors il redevient le favori : un contre deux sur Bruno, deux contre un sur toi.",
+            "Bruno hat seinen Stolz zurück, also ist er wieder Favorit: eins zu zwei auf Bruno, zwei zu eins auf dich.",
+            "Bruno ha recuperado el orgullo, así que vuelve a ser el favorito: uno a dos por Bruno, dos a uno por ti.",
+            "Bruno ha ritrovato l'orgoglio, quindi è di nuovo il favorito: uno a due su Bruno, due a uno su di te.",
+            "O Bruno recuperou o orgulho, por isso volta a ser o favorito: um para dois no Bruno, dois para um em ti.",
+        },
+        new[]
+        {
+            "Bruno's on form, rabbit. He's one to three. I'll give you three to one.",
+            "Bruno est en forme, lapin. Il est à un contre trois. Toi, je te donne à trois contre un.",
+            "Bruno ist in Form, Hase. Er steht eins zu drei. Dir gebe ich drei zu eins.",
+            "Bruno está en forma, conejo. Él está a uno a tres. A ti te doy tres a uno.",
+            "Bruno è in forma, coniglio. Lui è a uno a tre. A te do tre a uno.",
+            "O Bruno está em forma, coelho. Ele está a um para três. A ti dou-te três para um.",
+        },
+        new[]
+        {
+            "Bruno's flattened you time and again. He's one to four now. Four to one on you -- if you've still got it in you.",
+            "Bruno t'a mis au tapis encore et encore. Il est à un contre quatre maintenant. Quatre contre un sur toi -- si tu en as encore dans le ventre.",
+            "Bruno hat dich immer wieder auf die Bretter geschickt. Er steht jetzt eins zu vier. Vier zu eins auf dich -- falls du es noch draufhast.",
+            "Bruno te ha tumbado una y otra vez. Ahora está a uno a cuatro. Cuatro a uno por ti... si todavía te quedan fuerzas.",
+            "Bruno ti ha mandato al tappeto più e più volte. Ora è a uno a quattro. Quattro a uno su di te... se hai ancora la forza.",
+            "O Bruno já te deitou ao tapete vezes sem conta. Agora está a um para quatro. Quatro para um em ti -- se ainda tiveres força.",
+        },
+        new[]
+        {
+            "Fancy another go at Bruno? The boss upstairs is after a rematch. If you take it, come and see me before you climb in -- I'll give you the odds.",
+            "Envie de retenter ta chance contre Bruno ? Le patron, là-haut, cherche une revanche. Si tu acceptes, passe me voir avant de monter sur le ring -- je te donnerai la cote.",
+            "Lust auf noch eine Runde gegen Bruno? Der Boss oben will eine Revanche. Wenn du annimmst, komm zu mir, bevor du in den Ring steigst -- ich sag dir die Quoten.",
+            "¿Te apetece otro combate con Bruno? El jefe de arriba busca una revancha. Si aceptas, ven a verme antes de subir al ring: te diré cómo están las apuestas.",
+            "Ti va un'altra sfida con Bruno? Il capo di sopra cerca una rivincita. Se accetti, passa da me prima di salire sul ring: ti dirò le quote.",
+            "Apetece-te outra luta com o Bruno? O patrão lá de cima quer uma desforra. Se aceitares, vem ter comigo antes de subires ao ringue -- digo-te como estão as apostas.",
+        },
     };
 
     // the bookie's lines' first text id on Otringal's bank (installed with the grid's, before the people are given their scripts)
@@ -214,7 +297,7 @@ internal static partial class RaceTrackStory
         });
     }
 
-    // (every frame: the bout's result turns a bet down into a won or a lost one)
+    // (every frame: the bout's result -- or a rematch's -- turns a bet down into a won or a lost one)
     private static string BookieRecord() => $@"    if ({GridBoxWon} == var_game({QGrid}))
     {{
         if ({BetOnTwinsen} == var_game({QBet}))
@@ -227,6 +310,28 @@ internal static partial class RaceTrackStory
         }}
     }}
     if ({GridBoxLost} == var_game({QGrid}))
+    {{
+        if ({BetOnBruno} == var_game({QBet}))
+        {{
+            set_var_game({QBet}, {BetWonBruno});
+        }}
+        else if ({BetOnTwinsen} == var_game({QBet}))
+        {{
+            set_var_game({QBet}, {BetLost});
+        }}
+    }}
+    if ({GridBoxWon} == var_game({QRematch}))
+    {{
+        if ({BetOnTwinsen} == var_game({QBet}))
+        {{
+            set_var_game({QBet}, {BetWonTwinsen});
+        }}
+        else if ({BetOnBruno} == var_game({QBet}))
+        {{
+            set_var_game({QBet}, {BetLost});
+        }}
+    }}
+    if ({GridBoxLost} == var_game({QRematch}))
     {{
         if ({BetOnBruno} == var_game({QBet}))
         {{
@@ -256,9 +361,15 @@ internal static partial class RaceTrackStory
             {{
                 message({BookieSay(BookieLine.BetDown)});
             }}
-            else if ({GridBoxPaid} == var_game({QGrid}))
+            else if ({GridBoxPaid} == var_game({QGrid}) || {GridBoxPaid} == var_game({QRematch}))
             {{
-{BookieOffer()}                add_choice({BookieSay(BookieLine.TwinsenOnMe)});
+                if ({GridBoxPaid} == var_game({QGrid}))
+                {{
+{BookieOffer(QBoutsLost, OfferAtOdds, 0)}                }}
+                else
+                {{
+{BookieOffer(QRematchForm, RematchAtOdds, RematchOdds)}                }}
+                add_choice({BookieSay(BookieLine.TwinsenOnMe)});
                 add_choice({BookieSay(BookieLine.TwinsenOnBruno)});
                 add_choice({BookieSay(BookieLine.TwinsenNoBet)});
                 ask_choice({BookieSay(BookieLine.Ask)});
@@ -273,6 +384,10 @@ internal static partial class RaceTrackStory
                     message({BookieSay(BookieLine.NoBet)});
                 }}
             }}
+            else if ({GridLiftTold} <= var_game({QGrid}) && {OtringalChapter} == chapter())
+            {{
+                message({BookieSay(BookieLine.RematchHint)});
+            }}
             else if ({GridBoxWon} <= var_game({QGrid}))
             {{
                 message({BookieSay(BookieLine.After)});
@@ -282,16 +397,16 @@ internal static partial class RaceTrackStory
                 message({BookieSay(BookieLine.Idle)});
             }}";
 
-    // (his offer by the bouts lost -- its line, and the odds' step it's taken at)
-    private static string BookieOffer()
+    // (his offer by the bouts lost -- or, a rematch's, by Twinsen's form: its line, and the odds' step it's taken at, from `first` on)
+    private static string BookieOffer(int by, BookieLine[] lines, int first)
     {
-        const string In = "                ";
+        const string In = "                    ";
         var s = new System.Text.StringBuilder();
-        for (var t = 0; t < OfferAtOdds.Length; t++)
+        for (var t = 0; t < lines.Length; t++)
         {
-            var last = t == OfferAtOdds.Length - 1;
-            s.Append(t == 0 ? $"{In}if ({t} == var_game({QBoutsLost}))\n" : last ? $"{In}else\n" : $"{In}else if ({t} == var_game({QBoutsLost}))\n");
-            s.Append($"{In}{{\n{In}    message({BookieSay(OfferAtOdds[t])});\n{In}    set_var_game({QBetOdds}, {t});\n{In}}}\n");
+            var last = t == lines.Length - 1;
+            s.Append(t == 0 ? $"{In}if ({t} == var_game({by}))\n" : last ? $"{In}else\n" : $"{In}else if ({t} == var_game({by}))\n");
+            s.Append($"{In}{{\n{In}    message({BookieSay(lines[t])});\n{In}    set_var_game({QBetOdds}, {first + t});\n{In}}}\n");
         }
         return s.ToString();
     }

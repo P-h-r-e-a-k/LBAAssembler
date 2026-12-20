@@ -2319,8 +2319,20 @@ typedef struct {
     // (its rounds line: how many, each one's length, the break's between them)
     int Rounds;
     S32 RoundMs, BreakMs;
+    // (BOXRING.TXT's rematch line, 2026-12-20: a second game variable the same bout is fought on, with the same values -- Twinsen's
+    // rematches with Bruno after the bout is won, on a variable of their own, so that the story's (Q_GRID: the prison's lift, the
+    // poker, the race's list) never goes back; -1 none)
+    int Var2;
 } T_RACE_BOUT;
 static T_RACE_BOUT s_bout;
+// (the variable the bout under way is fought on: box='s, or the rematch line's)
+static int s_boutVar = -1;
+static int BoutVarAt(int value) {
+    if (ListVarGame[s_bout.Var] == value) return s_bout.Var;
+    if (s_bout.Var2 >= 0 && s_bout.Var2 < MAX_VARS_GAME && ListVarGame[s_bout.Var2] == value) return s_bout.Var2;
+    return -1;
+}
+static int BoutVarNow(void) { return s_boutVar >= 0 ? s_boutVar : s_bout.Var; }
 static int s_boxState = 0;          // BOX_WAITING ... BOX_CLIMB_OUT: BoxFrame
 static int s_boxHeld = 0;
 static U32 s_boxInput = 0, s_boxSeed = 20261201u;
@@ -24449,7 +24461,7 @@ static void BoxPathOut(void) {
 }
 // how it ended: 1 knocked out, 2 the third knock-down, 3 on points
 static void BoxEnd(S32 now, int won, int how, const char *why) {
-    ListVarGame[s_bout.Var] = (S16)(won ? s_bout.VWon : s_bout.VLost);
+    ListVarGame[BoutVarNow()] = (S16)(won ? s_bout.VWon : s_bout.VLost);
     s_boxState = BOX_RESULT; s_boxAt = now; s_boxWon = won; s_boxHow = how;
     s_boxTHitAt = s_boxBHitAt = 0;
     BoxBell();
@@ -24457,7 +24469,7 @@ static void BoxEnd(S32 now, int won, int how, const char *why) {
     s_boxShoutUntil = 0;
     s_boxBell2At = now + 350;
     Log_Info("[racemod] boxing: %s -- round %d, Twinsen %d health and down %d time(s), Bruno %d and down %d; game variable %d at %d", why, s_boxRound,
-             s_boxHpT, s_boxDownsT, s_boxHpB, s_boxDownsB, s_bout.Var, (int)ListVarGame[s_bout.Var]);
+             s_boxHpT, s_boxDownsT, s_boxHpB, s_boxDownsB, BoutVarNow(), (int)ListVarGame[BoutVarNow()]);
 }
 // Twinsen his own again: his moves, his falls, the keys
 static void BoxGiveBack(void) {
@@ -24479,7 +24491,7 @@ static void BoxLoad(void) {
     s_nbNoRecEnt = 0;
     T_RACE_BOUT *x = &s_bout;
     const int fromKey = x->On;
-    x->HasRing = 0; x->BrunoLine = -1;
+    x->HasRing = 0; x->BrunoLine = -1; x->Var2 = -1;
     x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
     x->BMove = GEN_ANIM_MARCHE;
     x->Rounds = 10; x->RoundMs = 30000; x->BreakMs = 6000;
@@ -24510,6 +24522,14 @@ static void BoxLoad(void) {
             if (sscanf(line + 6, "%d %d %d %d %d %d %d %d %d %d %d %d", &x->WindL, &x->PunchL, &x->Upper, &x->Duck, &x->BDown, &x->BUp, &x->TGuard, &x->TUpper, &x->TDuck,
                        &x->TDown, &x->TUp, &x->BMove) < 11)
                 x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
+            continue;
+        }
+        if (!strncmp(line, "rematch ", 8)) {
+            int v2;
+            if (sscanf(line + 8, "%d", &v2) == 1 && v2 >= 0 && v2 < MAX_VARS_GAME) {
+                x->Var2 = v2;
+                Log_Info("[racemod] BOXRING.TXT: rematches on game variable %d", v2);
+            }
             continue;
         }
         if (!strncmp(line, "rounds ", 7)) {
@@ -24691,8 +24711,8 @@ static void BoxFrame(S32 now) {
     if (s_boxState != BOX_WAITING && ((S32)NumCube != s_bout.Scene || NewCube != -1 || CubeMode != CUBE_INTERIEUR)) {
         // (out of the room: mid-bout, lost)
         if (s_boxState != BOX_RESULT && s_boxState != BOX_CLIMB_OUT) {
-            ListVarGame[s_bout.Var] = (S16)s_bout.VLost;
-            Log_Info("[racemod] boxing: Twinsen left the room mid-bout -- lost");
+            ListVarGame[BoutVarNow()] = (S16)s_bout.VLost;
+            Log_Info("[racemod] boxing: Twinsen left the room mid-bout -- lost (game variable %d)", BoutVarNow());
         }
         BoxGiveBack();
         s_boxState = BOX_WAITING;
@@ -24703,12 +24723,14 @@ static void BoxFrame(S32 now) {
     if (s_boxBell2At && now >= s_boxBell2At) { s_boxBell2At = 0; BoxBell(); }
     if (s_boxState == BOX_WAITING) {
         if (Comportement == C_BUGGY) return;
-        if (ListVarGame[s_bout.Var] == s_bout.VOn) { BoxBegin(now); return; }
+        int v = BoutVarAt(s_bout.VOn);
+        if (v >= 0) { s_boutVar = v; BoxBegin(now); return; }
         // (walking up the steps, the bout paid for: Bruno's line, and in)
-        if (s_bout.HasRing && ListVarGame[s_bout.Var] == s_bout.Paid && (s_boxInput & I_UP) && h->Move == MOVE_MANUAL && fabs((double)h->Obj.X - s_bout.StepsX) < 420
+        if (s_bout.HasRing && (v = BoutVarAt(s_bout.Paid)) >= 0 && (s_boxInput & I_UP) && h->Move == MOVE_MANUAL && fabs((double)h->Obj.X - s_bout.StepsX) < 420
             && h->Obj.Z > s_bout.FaceZ && h->Obj.Z < s_bout.FaceZ + s_bout.StepsOut + 300 && BoxAngleOff(h->Obj.Beta & 4095, 2048) < 700) {
-            ListVarGame[s_bout.Var] = (S16)s_bout.VOn;
-            Log_Info("[racemod] boxing: Twinsen walks up the ring's steps, the bout paid for -- Bruno's line %d, and in", s_bout.BrunoLine);
+            s_boutVar = v;
+            ListVarGame[v] = (S16)s_bout.VOn;
+            Log_Info("[racemod] boxing: Twinsen walks up the ring's steps, the bout paid for (game variable %d) -- Bruno's line %d, and in", v, s_bout.BrunoLine);
             BoxBegin(now);
             BoxPlace();
             if (s_bout.BrunoLine >= 0) {

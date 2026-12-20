@@ -108,7 +108,7 @@ internal static partial class RaceTrackStory
             adds.Add(IslandBeatsA.Add(model, bruno, Still));
             tracks[brunoIndex] = $"label(0);\nanim({BoxingAnims.Guard});\nstop();\n";
 
-            // the steps: Action at them, Bruno's word -- and, the bout paid for, the bout
+            // the steps: Action at them, Bruno's word -- and, the bout paid for, the bout (or a rematch: Q_REMATCH, RaceTrackStory.OtringalGrid)
             var steps = Prop(RingProps.Steps, Mx, Floor, faceSouth);
             adds.Add(IslandBeatsA.Add(model, steps, $@"void comportement_0()
 {{
@@ -126,6 +126,19 @@ internal static partial class RaceTrackStory
                 message_obj({brunoIndex}, {GridSay(GridLine.BrunoAgain)});
             }}
             else if ({GridBoxWon} == var_game({QGrid}))
+            {{
+                message_obj({brunoIndex}, {GridSay(GridLine.BrunoDown)});
+            }}
+            else if ({GridBoxPaid} == var_game({QRematch}))
+            {{
+                message_obj({brunoIndex}, {GridSay(GridLine.BrunoLine)});
+                set_var_game({QRematch}, {GridBoxOn});
+            }}
+            else if ({GridBoxLost} == var_game({QRematch}))
+            {{
+                message_obj({brunoIndex}, {GridSay(GridLine.BrunoAgain)});
+            }}
+            else if ({GridBoxWon} == var_game({QRematch}))
             {{
                 message_obj({brunoIndex}, {GridSay(GridLine.BrunoDown)});
             }}
@@ -147,6 +160,14 @@ internal static partial class RaceTrackStory
             else if ({GridBoxWon} == var_game({QGrid}))
             {{
                 message({GridSay(GridLine.CrowdWon)});
+            }}
+            else if ({GridBoxLost} == var_game({QRematch}))
+            {{
+                message({GridSay(GridLine.CrowdRematchLost)});
+            }}
+            else if ({GridBoxWon} == var_game({QRematch}))
+            {{
+                message({GridSay(GridLine.CrowdRematchWon)});
             }}
             else
             {{
@@ -190,6 +211,8 @@ internal static partial class RaceTrackStory
             $"moves {BoxingAnims.WindLeft} {BoxingAnims.PunchLeft} {BoxingAnims.Uppercut} {BoxingAnims.Duck} {BoxingAnims.Down} {BoxingAnims.Up} " +
             $"{BoxingAnims.TGuard} {BoxingAnims.TUppercut} {BoxingAnims.TDuck} {BoxingAnims.TDown} {BoxingAnims.TUp} {BoxingAnims.Hop}\n" +
             $"rounds {BoxRounds} {BoxRoundSeconds} {BoxBreakSeconds}\n" +
+            // (the rematch, fought on a variable of its own with the bout's values -- RaceTrackStory.OtringalGrid QRematch; RACEMOD.CPP BoutVarAt)
+            $"rematch {QRematch}\n" +
             // (the ring's props drawn whole, no brick of the table redrawn over them: brown triangles of the table's bricks cut across the
             // canvas and the ropes by the north side's spectators -- the user, 2026-12-01; RACEMOD.CPP RaceMod_NoRecover, by the props' entity.
             // And the table under them -- its cells' x0 z0 x1 z1 and its top: the canvas drawn again over whoever stands behind it, where the
@@ -237,7 +260,7 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-    if ({GridBoxPaid} <= var_game({QGrid}) && {GridBoxOn} >= var_game({QGrid}))
+    if (({GridBoxPaid} <= var_game({QGrid}) && {GridBoxOn} >= var_game({QGrid})) || ({GridBoxPaid} <= var_game({QRematch}) && {GridBoxOn} >= var_game({QRematch})))
     {{
         set_change_cube({CasinoDoorSwitch}, 0);
         set_change_cube({RingDoorSwitch}, 1);
