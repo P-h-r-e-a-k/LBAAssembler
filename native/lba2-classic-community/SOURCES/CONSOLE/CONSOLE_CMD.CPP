@@ -1998,6 +1998,12 @@ static void cmd_colat(int argc, const char *argv[]) {
     Console_Print("%s", line);
 }
 
+// sortlog [frames]: the next frames' draw order in the log (SORT.CPP: each thing drawn and its box, each loop the sort breaks)
+static void cmd_sortlog(int argc, const char *argv[]) {
+    SortLogFrames = argc >= 2 ? atoi(argv[1]) : 1;
+    Console_Print("sortlog: the next %d frame(s)", (int)SortLogFrames);
+}
+
 // herobody <generic>: the hero's body, as a script's body_obj(0, n) -- GEN_BODY_TUNIQUE (1) his tunic's (the race story's overalls) once
 // he has item 4, else his everyday clothes (ChoiceHeroBody)
 static void cmd_herobody(int argc, const char *argv[]) {
@@ -3554,6 +3560,7 @@ void Console_RegisterAll(void) {
                               "'actor <n>' jumps onto actor n. Within-cube only.");
     Console_RegisterCommandEx("actorpos", cmd_actorpos, "Put an actor at a place in the scene", "actorpos <n> <x> <y> <z> [beta]",
                               "Sets actor n's coords (and beta) directly; its scripts go on.");
+    Console_RegisterCommandEx("sortlog", cmd_sortlog, "Log the draw order", "sortlog [frames]", "SORT.CPP: each thing drawn, its box, and each loop the sort breaks, for the next frames.");
     Console_RegisterCommandEx("colat", cmd_colat, "The collision at a place", "colat <x> <y> <z>", "WorldColBrick, WorldColBrickFull and the grid buffer's bytes there.");
     Console_RegisterCommandEx("herobody", cmd_herobody, "Read/set the hero's body", "herobody [generic]",
                               "InitBody(generic, NUM_PERSO), as body_obj(0, n): 1 is his tunic's once he has item 4.");

@@ -1,8 +1,12 @@
 #include "C_EXTERN.H"
 
 #include <SVGA/SCREEN.H>
+#include <SYSTEM/LOG.H> // sortlog
 
 S32 NbTriObj = 0;
+// (the console's sortlog: the next frames' draw order logged -- each thing drawn, its box, and each loop the sort breaks; 2026-12-20, the
+// Imperial Suite's four-poster drawn over Twinsen and his duvet)
+S32 SortLogFrames = 0;
 
 /*══════════════════════════════════════════════════════════════════════════*
 
@@ -89,6 +93,9 @@ restart:
 
     if (Checked[index] & bit) // check Loop
     {
+        if (SortLogFrames > 0)
+            Log_Info("[sort] a loop broken: %d (obj %d) no longer drawn after %d (obj %d)", (int)bafter, (int)(ListTri[bafter].NumObj & 1023), (int)bi,
+                     (int)(ListTri[bi].NumObj & 1023));
         Base.aElem[bi].after[IndexAfter(bafter)] &= ~BitAfter(bafter);
         after = bi;
         goto restartall;
@@ -130,6 +137,12 @@ static inline S32 BaseDisplayFirst(void) {
 
     memset(&(Base.aElem[i]), 0, sizeof(Elem));
 
+    if (SortLogFrames > 0) {
+        const T_SORT *t = &ListTri[i];
+        Log_Info("[sort] draw %d: type 0x%X obj %d box x %d..%d y %d..%d z %d..%d", (int)i, (unsigned)(t->NumObj & ~1023), (int)(t->NumObj & 1023),
+                 (int)t->XMin, (int)t->XMax, (int)t->YMin, (int)t->YMax, (int)t->ZMin, (int)t->ZMax);
+    }
+
     return (AffOneObject(&ListTri[i]));
 }
 
@@ -137,10 +150,15 @@ static inline S32 BaseDisplayFirst(void) {
 S32 BaseSort(void) {
     S32 i;
 
+    if (SortLogFrames > 0)
+        Log_Info("[sort] a frame: %d things", (int)Base.cElem);
     for (i = 0; i < Base.cElem; i++) {
-        if (BaseDisplayFirst())
+        if (BaseDisplayFirst()) {
+            if (SortLogFrames > 0) SortLogFrames--;
             return TRUE;
+        }
     }
+    if (SortLogFrames > 0) SortLogFrames--;
 
     return FALSE;
 }
@@ -169,6 +187,8 @@ extern S32 RaceMod_WalkOver(S32 numobj);
 extern S32 RaceMod_DrawnAfter(S32 a, S32 b);
 // (and an actor after a sprite actor: RaceMod_DrawnAfterSprite -- a bed's cover and the door in the wall behind the bed)
 extern S32 RaceMod_DrawnAfterSprite(S32 a, S32 sprite);
+// (but not a cover's prop on a bed that is an actor: RaceMod_CoverOnBed)
+extern S32 RaceMod_CoverOnBed(S32 numobj);
 static S32 SortSprite(S16 numtype) {
     return (numtype & ~(SORT_NO_PRECLIP | 1023)) == TYPE_OBJ_SPRITE ? (numtype & 1023) : -1;
 }
@@ -190,7 +210,7 @@ static S32 SortStanding(S16 numtype) {
 }
 
 static S32 SortFloorFirst(S16 numtype, S32 ymin, S32 ymax) {
-    if ((numtype & ~(SORT_NO_PRECLIP | 1023)) != TYPE_OBJ_3D || !RaceMod_WalkOver(numtype & 1023) || SortStanding(numtype))
+    if ((numtype & ~(SORT_NO_PRECLIP | 1023)) != TYPE_OBJ_3D || !RaceMod_WalkOver(numtype & 1023) || SortStanding(numtype) || RaceMod_CoverOnBed(numtype & 1023))
         return FALSE;
     return CubeMode == CUBE_EXTERIEUR || (CubeMode == CUBE_INTERIEUR && ymax - ymin <= 64);
 }

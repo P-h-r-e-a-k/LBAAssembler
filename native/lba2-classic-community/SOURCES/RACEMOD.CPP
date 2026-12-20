@@ -2541,7 +2541,9 @@ static int s_nbCovers = 0;
 // of cover_by='s entity; -1 none), whether its sleeper lies under it -- in the rectangle playing one of its animations, the prop drawn
 // after them -- and the sleeper's groups drawn again after the prop, 0 none (RaceMod_DrawnAfter, RaceMod_DrawOver); the scene the folds
 // were last set in, and when it opened)
-typedef struct { S32 Prop, Sleeper, Under; U32 Arms; } T_RACE_BED_NOW;
+// (and OnBed: its bed an actor -- a carrier standing in the cover's rectangle, its box's top under the prop: the Imperial Suite's
+// four-poster -- not bricks, RaceMod_CoverOnBed)
+typedef struct { S32 Prop, Sleeper, Under, OnBed; U32 Arms; } T_RACE_BED_NOW;
 static T_RACE_BED_NOW s_bedNow[RACE_MAX_COVERS];
 static int s_nbBedNow = 0;
 static S32 s_foldScene = -1, s_foldSceneAt = 0;
@@ -29882,6 +29884,17 @@ static int BedNowOf(S32 actor, int sleeping) {
         if (sleeping ? s_bedNow[k].Under && s_bedNow[k].Sleeper == actor : s_bedNow[k].Prop == actor) return k;
     return -1;
 }
+// A cover's prop over a bed that is an actor (T_RACE_BED_NOW OnBed) is sorted by its box, not first as a flat walked-over prop is (SORT.CPP
+// SortFloorFirst): drawn before every actor, it came before the Imperial Suite's four-poster, Twinsen in bed after the four-poster by their
+// boxes and the duvet after him -- a loop the sort broke by drawing the four-poster over the two, its white sheet all that showed of the bed
+// and the duvet's west side hanging past it (the user, 2026-12-20: "the duvet doesn't correctly cover the bed, there's a line of the blue
+// duvet visible down the left side of the bed", "Twinsen also looked like he slept on the floor"). A bed of bricks isn't in the sort.
+S32 RaceMod_CoverOnBed(S32 numobj) {
+    if (numobj <= 0 || s_nbBedNow <= 0 || s_foldScene != (S32)NumCube || !RaceMod_Active()) return 0;
+    for (int k = 0; k < s_nbBedNow; k++)
+        if (s_bedNow[k].Prop == numobj) return s_bedNow[k].OnBed;
+    return 0;
+}
 S32 RaceMod_DrawnAfter(S32 a, S32 b) {
     if (RaceGlide_DrawnAfter(a, b)) return 1;
     if (s_nbBedNow > 0 && s_foldScene == (S32)NumCube && RaceMod_Active()) {
@@ -30021,6 +30034,12 @@ static void CoverFrame(S32 now) {
         for (int k2 = 0; k2 < s_nbFolds; k2++)
             back |= s_folds[k2].Scene == (S32)NumCube && s_folds[k2].Set && s_folds[k2].T >= 1.0 && s_folds[k2].Body2 <= 0 && PropActorOf(s_folds[k2].Entity, s_folds[k2].Body) == b->Prop;
         b->Under = !back && InCoverBed(c, b->Sleeper);
+        b->OnBed = 0;
+        for (S32 i = 1; i < NbObjets && !b->OnBed; i++) {
+            const T_OBJET *o = &ListObjet[i];
+            b->OnBed = i != b->Prop && (o->Flags & OBJ_CARRIER) && !(o->WorkFlags & OBJ_DEAD) && o->Obj.X >= c->X0 && o->Obj.X <= c->X1
+                       && o->Obj.Z >= c->Z0 && o->Obj.Z <= c->Z1 && o->Obj.Y + o->YMax <= ListObjet[b->Prop].Obj.Y + 64;
+        }
         s_nbBedNow++;
     }
     // pull=: the prop's phase -- its sleeper's animation's (cover=: Twinsen; cover_by=: theirs), or the variable's -- its stage's body

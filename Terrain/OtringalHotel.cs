@@ -72,8 +72,15 @@ internal static class OtringalHotel
     // the chair in each room that the hotel's pyjamas are laid out on (the user, 2026-12-19: "add into all the bedrooms some complimentary
     // pyjamas also that Twinsen has to put on before getting into bed, and take them off before leaving"): the Classic Room's at its bed's
     // foot, clear of the posts (x 2,299) and on the rug's corner; the Junior Suite's its lounge chair (there is no room at its bed's foot:
-    // the sofa); the Imperial Suite's by the four-poster's west side, toward its foot
-    public static readonly (int X, int Z) ClassicChair = (2780, 3248), SuiteChair = (7050, 4150);
+    // the sofa); the Imperial Suite's off the four-poster's south-east corner, turned toward its foot, between the rug and the bathroom's
+    // doorway. (It stood by the bed's west side, toward its foot: the way round the bed was shut there, and its box -- west of the bed's
+    // and south of it at once -- left the drawing's sort a loop, Twinsen after the bed, the bed after the chair, the chair after him,
+    // which the sort broke by drawing the bed over Twinsen and his duvet, only the duvet's west side showing past the mattress: the user,
+    // 2026-12-20, "Twinsen can't get around the bed because you've put a chair in the way. Also the duvet doesn't correctly cover the bed,
+    // there's a line of the blue duvet visible down the left side of the bed", "Twinsen also looked like he slept on the floor". Now east
+    // of the bed's box and south of it, in front of it both ways)
+    public static readonly (int X, int Z) ClassicChair = (2780, 3248), SuiteChair = (9900, 5400);
+    public const int SuiteChairBeta = 2560;
     // the lobby's sofa: grid block 84, cells x 27-28, z 5-8, layers 12-13
     private const int SofaBlock = 84;
     // the rooms' carpet (the hotel's brick library's block 25)
@@ -482,7 +489,7 @@ internal static class OtringalHotel
         // (the four-poster carries Twinsen laid on it for the night: RaceTrackStory.OtringalNight)
         r3.Actors[Put(r3, HotelProps.FourPoster, SuiteBed.X, FloorY, SuiteBed.Z, 0)].Flags |= RaceTrackScenes.CarrierFlag;
         Put(r3, HotelProps.HotelRug, 8448, FloorY, 4900, 0, walkOver: true);
-        Put(r3, HotelProps.SideChair, SuiteChair.X, FloorY, SuiteChair.Z, 0);
+        Put(r3, HotelProps.SideChair, SuiteChair.X, FloorY, SuiteChair.Z, SuiteChairBeta);
         Put(r3, HotelProps.GiltToilet, 24 * 512 + BathToilet.X, FloorY, BathToilet.Z, 0);
         r3.Zones.Add(Out(SuiteDoorX, DoorA));
         if (!Save(Suite, r3, "the Imperial Suite")) return log;
