@@ -146,20 +146,57 @@ set_var_game({DesertFerryAway}, 1);
         }
     }
 
+    // The hovercraft's decor at Citadel's mooring shown by the story's own variable, not the game's 166 (the user, 2026-12-20: "Can we make
+    // sure that the ferry is visible from all neighbouring cubes on Citadel island, for both citadel islands not just the rain scene"): the
+    // game's scenes 42, 43, 46 and 197 put 166 on in its chapter 2 alone, the ferry's own way across, so from every other cube the ferry
+    // was drawn in chapter 2 and in no other -- though the story has the ferry at its quay in every chapter (FerryEveryChapter, the deck in
+    // the quay's scene always: CarFerryCitadel). Hidden while CitadelFerryAway is on: on in the quay's two scenes (43, 197: the deck actor
+    // is there) and while a crossing is under way, as each of the island's outside scenes opens (CitadelFerryAwayScenes) -- the Desert's
+    // way (DesertFerryAway). In cube (7,9) of both of the island's files, CITADEL.ILE (the storm) and CITABAU.ILE (the fine weather)
+    internal const int CitadelFerryAway = 379;
+    private const int GameFerryShown = 166, CitadelFerryCubeX = 7, CitadelFerryCubeZ = 9;
     internal static List<string> FerryDecor(string gameDirectory)
     {
         var log = new List<string>();
         var bodies = Path.Combine(gameDirectory, "BODY.HQR");
         if (!File.Exists(bodies)) return log;
         var header = LbaBodyStudio.Body.Read(HqrArchive.Open(bodies).Read(30), 2, allowStatic: true).Header;
-        foreach (var (file, entry) in new[] { ("CITADEL.OBL", 56), ("CITABAU.OBL", 86) })
+        foreach (var (file, entry, ileFile) in new[] { ("CITADEL.OBL", 56, "CITADEL.ILE"), ("CITABAU.OBL", 86, "CITABAU.ILE") })
         {
             var path = Path.Combine(gameDirectory, file);
             if (!File.Exists(path) || HqrArchive.CountEntries(path) <= entry) { log.Add($"the car ferry at Citadel's mooring left out of {file}: no body {entry}"); continue; }
             HqrWriter.ReplaceInFile(path, entry, Citadel.CitadelProps.BuildCarFerry(header).Write());
             log.Add($"the car ferry at Citadel's mooring: {file} body {entry} (the hovercraft's decor) the car ferry");
+            // (its decor's variable: once -- the story put on a folder again finds it the story's already)
+            var ile = Path.Combine(gameDirectory, ileFile);
+            if (!File.Exists(ile)) { log.Add($"WARNING: the car ferry at Citadel's mooring: no {ileFile} -- seen from the other cubes in the game's chapter 2 only"); continue; }
+            var island = IslandFile.Load(ile);
+            var decor = island.CubeAt(CitadelFerryCubeX, CitadelFerryCubeZ)?.Decors.FirstOrDefault(d => (d.Body & 0xFFFF) == entry && (short)(d.Beta >> 16) is -GameFerryShown or CitadelFerryAway);
+            if (decor is null) { log.Add($"WARNING: the car ferry at Citadel's mooring: no decor of body {entry} shown by game variable {GameFerryShown} in {ileFile}'s cube ({CitadelFerryCubeX},{CitadelFerryCubeZ}) -- left as it is"); continue; }
+            if ((short)(decor.Beta >> 16) != CitadelFerryAway)
+            {
+                decor.Beta = (decor.Beta & 0xFFFF) | CitadelFerryAway << 16;
+                island.Save();
+            }
+            log.Add($"the car ferry at Citadel's mooring: {ileFile}'s decor of it seen from every cube but the quay's, hidden while game variable {CitadelFerryAway} is on (was: shown while {GameFerryShown} is, the game's chapter 2)");
         }
         return log;
+    }
+
+    // ... and its variable kept, as each of Citadel's outside scenes opens (the game's 42-50, 195-197, either weather): on in the quay's,
+    // else on while a crossing is under way (the Desert's rule, DesertFerryAwayRule, with its variable)
+    private static readonly int[] CitadelOutside = { 42, 43, 44, 45, 46, 47, 48, 49, 50, 195, 196, 197 };
+    private static void CitadelFerryAwayScenes(Action<int, string, Func<SceneModel, Action<SceneScripts>>> edit, SceneStore store)
+    {
+        var rule = DesertFerryAwayRule.Replace($"({DesertFerryAway},", $"({CitadelFerryAway},");
+        foreach (var scene in CitadelOutside)
+        {
+            if (!store.SceneExists(scene) || store.Load(scene).CubeMode != 1) continue;
+            var quay = scene is FerryScene or AltQuay;
+            edit(scene, quay ? $"Citadel's quay: the island's ferry at its berth hidden here (game variable {CitadelFerryAway} on), the scene's own deck in its place"
+                             : $"Citadel's outside: the island's ferry at its berth seen from here in every chapter, hidden while a crossing is under way (game variable {CitadelFerryAway})", _ => scripts =>
+                scripts.SetText(0, ScriptKind.Life, AtStart(scripts.GetText(0, ScriptKind.Life), "comportement_0", quay ? $"set_var_game({CitadelFerryAway}, 1);\n" : rule)));
+        }
     }
 
     // A quay's ticket check and departure in the car, at the start of the hero's comportement_1: the ticket asked over the gangway (held

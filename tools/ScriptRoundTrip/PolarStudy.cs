@@ -1150,7 +1150,7 @@ internal static class PolarStudy
                 var d = cube.Decors[i];
                 double x = (cx * 32768.0 + (d.XMin + d.XMax) / 2.0) / 512, z = (cz * 32768.0 + (d.ZMin + d.ZMax) / 2.0) / 512;
                 if (x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3])
-                    Console.WriteLine($"cube ({cx},{cz}) decor {i} body {d.Body & 0xFFFF} cell ({x:F1},{z:F1}) at ({d.X},{d.Y},{d.Z}) box x {d.XMin}..{d.XMax} y {d.YMin}..{d.YMax} z {d.ZMin}..{d.ZMax}");
+                    Console.WriteLine($"cube ({cx},{cz}) decor {i} body {d.Body & 0xFFFF} cell ({x:F1},{z:F1}) at ({d.X},{d.Y},{d.Z}) box x {d.XMin}..{d.XMax} y {d.YMin}..{d.YMax} z {d.ZMin}..{d.ZMax} beta {d.Beta & 0xFFFF} var {(short)(d.Beta >> 16)}");
             }
         return 0;
     }

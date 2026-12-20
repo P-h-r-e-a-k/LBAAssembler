@@ -1751,6 +1751,7 @@ void comportement_1()
         FerryEveryChapter(Edit, FerryScene, AltQuay);
         // (and the hovercraft the island draws at the mooring, seen from every cube about: the car ferry)
         log.AddRange(FerryDecor(gameDirectory));
+        CitadelFerryAwayScenes(Edit, store);
 
         // (Twinsen's duvet on his bed, and his getting into bed: the trial of 2026-12-12 -- Citadel/HouseDuvet.cs)
         log.AddRange(Citadel.HouseDuvet.Install(gameDirectory));
