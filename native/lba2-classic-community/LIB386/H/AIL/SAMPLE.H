@@ -205,6 +205,17 @@ S32 GetSamplesPausedCount(void);
 U32 SampleMixedFrames(void);
 
 //--------------------------------------------------------------------------
+//	SampleActiveVoices :	the voices the mixer is playing now (tests, logs)
+//
+//			  handles :	filled with up to max of their handles
+//			  repeats :	and their repeat counts (0 = a loop), or NULL
+//			  volumes :	and their volumes (0-127), or NULL
+//
+//	Returns	:			how many voices are playing
+//--------------------------------------------------------------------------
+S32 SampleActiveVoices(U32 *handles, S32 *repeats, S32 *volumes, S32 max);
+
+//--------------------------------------------------------------------------
 #ifdef __cplusplus
 }
 #endif

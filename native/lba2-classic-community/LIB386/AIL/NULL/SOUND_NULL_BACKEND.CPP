@@ -56,6 +56,7 @@ S32 Sample_DriverPlaysSound(void) { return FALSE; }
 void SfxLogEnable(int enable) { (void)enable; }
 int SfxLogIsEnabled(void) { return 0; }
 S32 GetSamplesPausedCount(void) { return 0; }
+S32 SampleActiveVoices(U32 *handles, S32 *repeats, S32 *volumes, S32 max) { return 0; }
 
 // === STREAM ==================================================================
 S32 streamVolume = 0;

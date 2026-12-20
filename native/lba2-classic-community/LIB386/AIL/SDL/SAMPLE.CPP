@@ -839,6 +839,27 @@ U32 SampleMixedFrames(void) {
     return mixedFrames;
 }
 
+/* The voices playing now, for a test to ask whose each one is (RACEMOD.CPP RaceMod_TestEngine). */
+S32 SampleActiveVoices(U32 *handles, S32 *repeats, S32 *volumes, S32 max) {
+    LockVoices();
+    S32 n = 0;
+    for (int i = 0; i < NUM_VOICES; i++) {
+        if (!voices[i].active)
+            continue;
+        if (n < max) {
+            if (handles)
+                handles[n] = voices[i].handle;
+            if (repeats)
+                repeats[n] = voices[i].repeat;
+            if (volumes)
+                volumes[n] = voices[i].baseVolume;
+        }
+        n++;
+    }
+    UnlockVoices();
+    return n;
+}
+
 U32 IsSamplePlaying(U32 sample) {
     LockVoices();
     U32 result = (U32)FALSE;

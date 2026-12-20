@@ -570,10 +570,21 @@ void InitObject(U8 numobj) {
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 /*──────────────────────────────────────────────────────────────────────────*/
 
+// An actor's loop (its SampleAlways: a car's engine in its animation, a machine's hum) stopped by its own voice, and let go. Not by the
+// sample's number: that stops the first voice of it the mixer finds -- Twinsen's car's engine, or another car's -- and leaves this one
+// playing. A handle with no voice behind it (HQ_3D_MixSample's sample << 8, the loop too far off to be heard) stops nothing.
+void StopObjectLoop(U8 numobj) {
+    T_OBJET *ptrobj = &ListObjet[numobj];
+    if ((ptrobj->SampleAlways & 0xFF000000) AND ptrobj->SampleAlways != 0xFFFFFFFF)
+        HQ_StopOneSample(ptrobj->SampleAlways);
+    ptrobj->SampleAlways = 0;
+}
+
 void StartInitObj(U8 numobj) {
     T_OBJET *ptrobj;
 
     ptrobj = &ListObjet[numobj];
+    const U32 loopBefore = ptrobj->SampleAlways;
 
     if (ptrobj->Flags & SPRITE_3D) {
         if (ptrobj->HitForce != 0)
@@ -644,7 +655,12 @@ void StartInitObj(U8 numobj) {
     ptrobj->OffsetLife = 0;
 
     ptrobj->AnimDial = GEN_ANIM_PARLE;
-    ptrobj->SampleAlways = 0;
+    // (a loop its first animation's first frame has just started, above -- a car's engine, FICHE.CPP F_SAMPLE_REPEAT -- kept: its own,
+    // panned with it and stopped with it. Cleared, as the game did, it played on held by no one, as loud as it began, for good: under
+    // Twinsen's car's engine as he drove, and alone once he got out -- the user, 2026-12-20, "Twinsen's car engine sound doesn't always
+    // stop playing when he gets out of the car". What it held before is cleared still: a saved game's handle, or another scene's.)
+    if (ptrobj->SampleAlways == loopBefore)
+        ptrobj->SampleAlways = 0;
 }
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
@@ -1406,6 +1422,11 @@ void ChangeCube() {
     //	HQ_StopSample() ;
 
     //	FreeGrille() ;
+    // (but the scene's actors' loops, each by its own voice: the next scene's actors are read over these (LoadScene, InitObject) with no
+    // word to the mixer, and a car's engine went on where it stood, held by no one, for good -- heard as Twinsen's car's engine once he
+    // got out, the user, 2026-12-20. His own goes on into the next scene with him.)
+    for (S32 n = 1; n < NbObjets; n++)
+        StopObjectLoop((U8)n);
     ClearScene();
 
     // perso reinit

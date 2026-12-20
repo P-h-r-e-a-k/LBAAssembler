@@ -14,6 +14,8 @@ extern void InitObject(U8 numobj);
 /*--------------------------------------------------------------------------*/
 extern void StartInitObj(U8 numobj);
 /*--------------------------------------------------------------------------*/
+extern void StopObjectLoop(U8 numobj);
+/*--------------------------------------------------------------------------*/
 extern void StartInitAllObjs(void);
 /*--------------------------------------------------------------------------*/
 extern void RestartMecaPingouin(void);

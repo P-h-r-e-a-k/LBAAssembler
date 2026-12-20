@@ -21483,10 +21483,25 @@ S32 RaceMod_EngineInside(S32 num) {
     return 1;
 }
 
-// Console (tests): whether Twinsen's car's engine loop is playing, in the log (raceengine).
+// Console (tests): whether Twinsen's car's engine loop is playing, in the log (raceengine) -- and every loop the mixer has going, whose
+// it is: Twinsen's, an actor's (its SampleAlways), an opponent's heard from his car (EnginesHeard), or no one's: a loop nothing will
+// stop (the user, 2026-12-20: "Twinsen's car engine sound doesn't always stop playing when he gets out of the car")
 void RaceMod_TestEngine(void) {
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     Log_Info("[racemod] raceengine: %s, the car's engine loop %s (sample %u)", s_viewName[s_camView], IsSamplePlaying(hero->SampleAlways) ? "playing" : "NOT playing", (unsigned)hero->SampleAlways);
+    U32 handle[16];
+    S32 repeat[16], volume[16];
+    const S32 voices = SampleActiveVoices(handle, repeat, volume, 16);
+    for (S32 v = 0; v < voices && v < 16; v++) {
+        if (repeat[v] != 0) continue;
+        char whose[64];
+        snprintf(whose, sizeof(whose), "no one's");
+        for (S32 a = 0; a < NbObjets; a++)
+            if (ListObjet[a].SampleAlways == handle[v]) { snprintf(whose, sizeof(whose), a == NUM_PERSO ? "Twinsen's" : "actor %d's", (int)a); break; }
+        for (int n = 0; n < RACE_MAX_OPPONENTS; n++)
+            if (s_engine[n].Voice == handle[v]) { snprintf(whose, sizeof(whose), "%s's, heard from his car", s_opp[n].Name); break; }
+        Log_Info("[racemod] raceengine: a loop playing, 0x%08X (sample %u, volume %d) -- %s", (unsigned)handle[v], (unsigned)((handle[v] >> 8) & 0xFFFF), (int)volume[v], whose);
+    }
 }
 
 // FICHE.CPP: an opponent's car's driving animation sounding its engine (F_SAMPLE_REPEAT) at that pitch -- started by EnginesHeard
@@ -29274,8 +29289,9 @@ void RaceMod_Frame(void) {
             T_OBJET *hidden = &ListObjet[s_hideActor[i]];
             hidden->Obj.Y = -20000;
             if (hidden->SampleAlways) {
-                HQ_StopOneSample(hidden->SampleAlways);
-                hidden->SampleAlways = 0;
+                // (by its own voice: by its sample's number, which is all a loop too far off to hear holds, the mixer stopped the first
+                // engine it found -- Twinsen's own as often as any, every time the hidden car's animation came round, 2026-12-20)
+                StopObjectLoop((U8)s_hideActor[i]);
                 if (++silenced <= 3 || silenced % 500 == 0) Log_Info("[racemod] a hidden car's engine sound stopped (actor %d; %d so far)", s_hideActor[i], silenced);
             }
         }
@@ -29361,7 +29377,7 @@ void RaceMod_Frame(void) {
             if (away >= 0) {
                 T_OBJET *car = &ListObjet[away];
                 car->Obj.Y = -20000;
-                if (car->SampleAlways) { HQ_StopOneSample(car->SampleAlways); car->SampleAlways = 0; }
+                if (car->SampleAlways) StopObjectLoop((U8)away);     // (by its own voice, as a hidden car's is, above)
             }
             continue;
         }

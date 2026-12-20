@@ -883,6 +883,7 @@ U32 IsSamplePlaying(U32 sample) {
 S32 Sample_DriverPlaysSound(void) { return Sample_Driver_Enabled; }
 
 U32 SampleMixedFrames(void) { return 0; }
+S32 SampleActiveVoices(U32 *handles, S32 *repeats, S32 *volumes, S32 max) { return 0; }
 
 // ████████████████████████████████████████████████████████████████████████████
 
