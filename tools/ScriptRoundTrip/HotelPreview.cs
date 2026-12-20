@@ -38,7 +38,7 @@ internal static class HotelPreview
         Directory.CreateDirectory(args[3]);
         var only = args.Skip(4).Select(int.Parse).ToHashSet();
         var bodies = LBAAssembler.Terrain.Citadel.HouseKitchen.Bodies
-            .Concat(new (int, string, Func<byte[], Body>)[] { (147, "the house's range", LBAAssembler.Terrain.Citadel.CitadelProps.BuildKitchenRange), (148, "the house's dresser", LBAAssembler.Terrain.Citadel.CitadelProps.BuildDresser) });
+            .Concat(new (int, string, Func<byte[], Body>)[] { (147, "the house's range", LBAAssembler.Terrain.Citadel.CitadelProps.BuildKitchenRange), (148, "the house's dresser", LBAAssembler.Terrain.Citadel.CitadelProps.BuildDresser), (151, "the kitchen's chair", LBAAssembler.Terrain.Citadel.CitadelProps.BuildKitchenChair) });
         foreach (var (generic, name, build) in bodies)
         {
             if (only.Count > 0 && !only.Contains(generic)) continue;

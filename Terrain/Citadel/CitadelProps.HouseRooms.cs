@@ -40,8 +40,12 @@ namespace LBAAssembler.Terrain.Citadel;
 internal static partial class CitadelProps
 {
     public const int Shower = 140, BathSink = 141, Toilet = 142, CornerBath = 143, TowelRail = 144, BathMat = 145, ToiletRoll = 206;
-    // (146, 149 and 150 were the kitchen's counter, table and plate shelf: the kitchen's own now, after the game's opening film -- HouseKitchen)
+    // (146, 149 and 150 were the kitchen's counter, table and plate shelf: the kitchen's own now, after the game's opening film -- HouseKitchen;
+    // 146 the kitchen's east chair since, KitchenChairWest)
     public const int KitchenRange = 147, Dresser = 148;
+    // (the kitchen's chairs: one body, two numbers -- the engine never turns a box with its actor, so the chair facing east (KitchenChair)
+    // and the one facing west (KitchenChairWest) each have their own box, the seat's, BathMatBox)
+    public const int KitchenChairWest = 146;
     public const int KitchenChair = 151, BathWaterLow = 152, BathWaterMid = 153, BathWaterFull = 154, ShowerDoor = 155;
     // (the fittings at work -- the user, 2026-11-20, "make all the bathroom assets work": the toilet flushing, the sink's tap and the shower
     // running -- swapped in by the room's scripts, CitadelHouseRooms)
@@ -83,18 +87,18 @@ internal static partial class CitadelProps
         (BathMat, 5120, 2800, 0),                             // most of the floor's middle
     };
     // the kitchen's chairs either side of its table (its middle 5,888 / 3,072 -- HouseKitchen's), facing it: each one's place behind its seat (ChairAhead)
-    public static readonly (int X, int Z, int Beta, int SeatX)[] KitchenChairs =
+    public static readonly (int Generic, int X, int Z, int Beta, int SeatX)[] KitchenChairs =
     {
-        (5888 - 800 - ChairAhead, 3072, 1024, 5888 - 800),
-        (5888 + 800 + ChairAhead, 3072, 3072, 5888 + 800),
+        (KitchenChair, 5888 - 800 - ChairAhead, 3072, 1024, 5888 - 800),
+        (KitchenChairWest, 5888 + 800 + ChairAhead, 3072, 3072, 5888 + 800),
     };
     public static readonly (int Generic, int X, int Z, int Beta)[] KitchenFittings =
     {
         // (the counters along the west and north walls -- cells 5-10 -- and the table: HouseKitchen)
         (KitchenRange, 11 * 512 + 512, HrNorthFace + 330, 0),          // cells 11-12: the range, its hob, a kettle and a pan
         (Dresser, 14 * 512, HrNorthFace + 260, 0),              // cells 13-14: the tall glass-fronted dresser
-        (KitchenChair, KitchenChairs[0].X, KitchenChairs[0].Z, KitchenChairs[0].Beta),
-        (KitchenChair, KitchenChairs[1].X, KitchenChairs[1].Z, KitchenChairs[1].Beta),
+        (KitchenChairs[0].Generic, KitchenChairs[0].X, KitchenChairs[0].Z, KitchenChairs[0].Beta),
+        (KitchenChairs[1].Generic, KitchenChairs[1].X, KitchenChairs[1].Z, KitchenChairs[1].Beta),
     };
     // the bath mat's size; each fitting's box (x0, y0, z0, x1, y1, z1 from its place): its own footprint, as high as it stands -- the mats,
     // the wall's shelf and towel rail and the shower's door under the floor (walked over, walked by, swung through)
@@ -114,6 +118,11 @@ internal static partial class CitadelProps
         ToiletRoll => new short[] { -90, -16, -20, 90, 0, 170 },
         KitchenRange => new short[] { -480, 0, -320, 480, 1100, 330 },
         Dresser => new short[] { -500, 0, -230, 500, 2200, 240 },
+        // (the kitchen's chairs: the seat, its top the seat's -- Twinsen is put on it and the chair carries him (CitadelHouseRooms: OBJ_CARRIER;
+        // on any other actor's top he's pushed off, onto the floor); the back's posts and boards stand over its back edge, so walking into
+        // them he meets the seat's box first. Its middle ChairAhead in front of the chair's place: +x facing east, -x facing west)
+        KitchenChair => new short[] { (short)(ChairAhead - 204), 0, -204, (short)(ChairAhead + 204), (short)KitchenSeatTop, 204 },
+        KitchenChairWest => new short[] { (short)(-ChairAhead - 204), 0, -204, (short)(-ChairAhead + 204), (short)KitchenSeatTop, 204 },
         _ => null,
     };
 
@@ -691,6 +700,74 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The kitchen's chair: the bedroom's (BuildChair), its seat KitchenSeatTop over the floor -- Twinsen sits on it
-    public static Body BuildKitchenChair(byte[] header) => ChairBody(header, "the kitchen's chair", KitchenSeatTop);
+    // The kitchen's chair, the opening film's (the user, 2026-12-20: "The brief was to remodel the kitchen to match the video so if the chairs
+    // are different then yes remodel them too" -- it was the bedroom's teal-cushioned ladder-back, BuildChair): a chunky country chair in a
+    // dark red-brown wood, square legs, a seat of three boards, two square posts up from its back corners with flat bevelled tops and two
+    // broad boards across between them, the grain streaked down each; its seat's top KitchenSeatTop over the floor (Twinsen sits on it),
+    // its seat's middle ChairAhead in front of its place, as the bedroom's. Its seat built as that one's -- in pieces, its legs a hair proud
+    // of its corners -- so no leg shows through it (ChairBody). Its wood the film's, (85, 32, 12) in its light and (69, 24, 12) in its shade:
+    // the red-orange ramp's third and fourth shades, lit
+    private static readonly Finish KcWood = new(5 * 16 + 2, 0.45f), KcTop = new(5 * 16 + 3, 0.42f), KcDark = new(5 * 16 + 1, 0.3f), KcGrain = new(5 * 16 + 1, 0.22f);
+    public static Body BuildKitchenChair(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's chair", new[] { -1 }) { Limit = Body.RacingLimit };
+        const float Half = 200, Seat = 56, Apron = 70, Leg = 52, Post = 60, Proud = 3, Z = ChairAhead;
+        float Top = KitchenSeatTop, SeatUnder = Top - Seat, FrameLow = SeatUnder - Apron;
+        // (the seat: its top in pieces, three boards across, each a shade; round its edge the seat's thickness over the apron's)
+        const int Across = 6, Deep = 4;
+        var levels = new[] { FrameLow, SeatUnder, Top };
+        var nodes = new Dictionary<(int, int, int), int>();
+        int G(int i, int j, int level)
+        {
+            if (!nodes.TryGetValue((i, j, level), out var h))
+            {
+                m.Light = level == 0 ? KcDark.Light : KcWood.Light;
+                nodes[(i, j, level)] = h = m.P(0, new Vector3(-Half + 2 * Half * i / Across, levels[level], Z - Half + 2 * Half * j / Deep));
+            }
+            return h;
+        }
+        var middle = new Vector3(0, (FrameLow + Top) / 2, Z);
+        for (var i = 0; i < Across; i++)
+            for (var j = 0; j < Deep; j++)
+                m.Up(new[] { G(i, j, 2), G(i + 1, j, 2), G(i + 1, j + 1, 2), G(i, j + 1, 2) }, KcTop.Colour + (i / 2 == 1 ? 1 : 0));
+        var edge = new List<(int, int)>();
+        for (var k = 0; k < Across; k++) edge.Add((k, 0));
+        for (var k = 0; k < Deep; k++) edge.Add((Across, k));
+        for (var k = Across; k > 0; k--) edge.Add((k, Deep));
+        for (var k = Deep; k > 0; k--) edge.Add((0, k));
+        for (var k = 0; k < edge.Count; k++)
+        {
+            var (ai, aj) = edge[k];
+            var (bi, bj) = edge[(k + 1) % edge.Count];
+            m.Out(new[] { G(ai, aj, 0), G(bi, bj, 0), G(bi, bj, 1), G(ai, aj, 1) }, KcDark.Colour, middle);
+            m.Out(new[] { G(ai, aj, 1), G(bi, bj, 1), G(bi, bj, 2), G(ai, aj, 2) }, KcWood.Colour, middle);
+        }
+        // (the legs, bevelled, from the floor up under the seat; the stretchers low between them)
+        float LegX = Half - Leg / 2 + Proud, LegZ = Half - Leg / 2 + Proud;
+        foreach (var sx in new[] { -1, 1 })
+            foreach (var sz in new[] { -1, 1 })
+                HotelKit.BevelBox(m, new Vector3(sx * LegX, FrameLow / 2, Z + sz * LegZ), new Vector3(Leg, FrameLow, Leg), 7, KcWood);
+        foreach (var s in new[] { -1, 1 })
+            HotelKit.BevelBox(m, new Vector3(s * (Half - Leg / 2), 110, Z), new Vector3(26, 30, 2 * Half - Leg), 5, KcDark);
+        HotelKit.BevelBox(m, new Vector3(0, 130, Z + Half - Leg / 2), new Vector3(2 * Half - Leg, 30, 26), 5, KcDark);
+        // (the back: its two posts, upright, flat-topped; the two broad boards between them, a streak or two of grain down each face)
+        const float PostHigh = 640;
+        var zb = Z - Half + Post / 2;
+        foreach (var s in new[] { -1, 1 })
+            HotelKit.BevelBox(m, new Vector3(s * (Half - Post / 2), Top + PostHigh / 2, zb), new Vector3(Post, PostHigh, Post), 9, KcWood);
+        const float BoardHigh = 160, BoardThick = 28;
+        var boardWide = 2 * Half - 2 * Post + 10;
+        foreach (var (y, k) in new[] { (Top + 250f, 0), (Top + 490f, 1) })
+        {
+            HotelKit.BevelBox(m, new Vector3(0, y, zb), new Vector3(boardWide, BoardHigh, BoardThick), 7, KcWood);
+            foreach (var face in new[] { -1f, 1f })
+                foreach (var (t, slope) in new[] { (0.28f + 0.1f * k, 0.12f), (0.62f - 0.08f * k, -0.1f) })
+                {
+                    float gy = y - BoardHigh / 2 + BoardHigh * t, gz = zb + face * (BoardThick / 2 + 1);
+                    HotelKit.Face(m, KcGrain, new Vector3(0, 0, face), new Vector3(-boardWide / 2 + 30, gy - 3, gz), new Vector3(boardWide / 2 - 40, gy - 3 + BoardHigh * slope, gz),
+                                  new Vector3(boardWide / 2 - 40, gy + 3 + BoardHigh * slope, gz), new Vector3(-boardWide / 2 + 30, gy + 3, gz));
+                }
+        }
+        return m.ToBody(header);
+    }
 }

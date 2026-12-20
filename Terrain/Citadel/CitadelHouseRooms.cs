@@ -448,6 +448,8 @@ stop();
                 // (the shower's door turns on its hinge: its track's angle(), at its turning speed -- the engine turns any actor not the
                 // player's to its track's angle, OBJECT.CPP DoDir)
                 if (generic == CitadelProps.ShowerDoor) { a.Move = 3; a.SRot = CitadelProps.ShowerDoorTurn; }
+                // (the kitchen's chairs carry Twinsen sat on them: without OBJ_CARRIER the engine pushes him off an actor's top, onto the floor)
+                if (generic is CitadelProps.KitchenChair or CitadelProps.KitchenChairWest) a.Flags |= RaceTrackScenes.CarrierFlag;
                 var index = SceneOps.AddActor(model, a);
                 if (generic == CitadelProps.CornerBath) bath = index;
                 if (generic == CitadelProps.Toilet) toilet = index;

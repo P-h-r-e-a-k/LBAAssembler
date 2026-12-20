@@ -206,7 +206,8 @@ internal static partial class CitadelProps
     // back behind it, so its box -- the engine's sort -- keeps it behind Zoe, who sits on it
     public const int ChairAhead = 500;
     public static Body BuildChair(byte[] header) => ChairBody(header, "the bedroom's chair", CitadelSpanking.StoolTop);
-    // (its seat's top `Top` over the floor: the kitchen's chairs a seat taller, CitadelProps.HouseRooms KitchenChair)
+    // (its seat's top `Top` over the floor -- the kitchen's chairs were this one a seat taller till 2026-12-20, the opening film's now:
+    // CitadelProps.HouseRooms BuildKitchenChair)
     private static Body ChairBody(byte[] header, string name, float Top)
     {
         var m = new CarMesh(name, new[] { -1 });
