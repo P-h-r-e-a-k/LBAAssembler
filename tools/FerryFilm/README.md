@@ -46,8 +46,8 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
   the background of the first and last shots -- each turned to show the side it is known by (`ISLANDS`: Citadel's lighthouse,
   dome and town are seen from the north; from the south it is a bare cliff).
 - `render/models.py` -- the models: the car ferry (after the mod's own, `Terrain/Citadel/CitadelProps.Ferry.cs`), Twinsen
-  (after the game's own films: the egg of a head, the big eyes and their lids, the pony tail in its ring, the medallion on its
-  cord, hands with fingers), his car on the deck (the game's buggy, its driver taken out), his rod and float, the fin on its
+  (his head after the game's own films: the egg of a head, the big eyes and their lids, the pony tail swept back out of its
+  ring, hands with fingers; dressed as the mod dresses him, in the green racing overalls, no medallion), his car on the deck (the game's buggy, its driver taken out), his rod and float, the fin on its
   post and wheels.
 - `render/scenelib.py`, `render/render.c` -- the scene file and the ray tracer that draws it: rounded solids blended into
   one skin, triangle files, the sea (waves, reflections, what stands under it, foam), sky, soft shadows.

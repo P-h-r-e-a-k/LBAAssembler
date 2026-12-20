@@ -56,6 +56,8 @@ def place_island(s, which, eye, target, off_deg, dist, drift_z=0.0):
     s.mesh(os.path.join(ASSETS, f), T(cx, -0.03, cz - drift_z) @ Ry(turn) @ Sc(0.001) @ T(-mx * 1000, 0, -mz * 1000), flags=PRELIT, gain=1.15)
 
 
+CAR_AT = (0.24, 0.32)      # the car's middle on the deck (the bay: x within 0.95 of the middle, z -2.37 .. 1.13)
+
 # Twinsen's hands. His rod lies from his lap up and astern; his hands' places are in his seat's frame (he faces +z).
 ROD_BUTT = vec(0.09, 0.14, 0.15)
 ROD_DIR = unit(vec(-0.12, 0.50, 1.0))
@@ -130,7 +132,8 @@ def blink(t, at, dur=0.22):
     return math.sin(math.pi * x) ** 0.6 if 0 < x < 1 else 0.0
 
 
-def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None):
+def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None, probe=False):
+    """A frame's scene (probe: only Twinsen's pose in it)."""
     name, k, n = shot_of(i)
     t = i / FPS               # the film's time
     u = k / FPS               # the shot's time
@@ -168,7 +171,7 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None):
         pose.update(lids=0.15 + 0.85 * blink(u, 1.9), head_yaw=keys(u, [(0.0, 38.0), (1.4, 38.0), (2.2, 0.0)]),
                     head_pitch=keys(u, [(1.4, -4.0), (2.4, 8.0)]))
     elif name == 'fishing':
-        s.look((0.95 - 0.10 * u, 1.46, -4.55), (0.08, 1.20, -2.5), 30)
+        s.look((0.95 - 0.10 * u, 1.06, -4.5), (0.08, 1.27, -2.5), 30)      # (from low: his head against the sky, not the car)
         # bored: his cheek on his fist, his lids low, his legs swinging; a great yawn and a stretch; back to his fist with a sigh
         yawn = keys(u, [(1.1, 0.0), (1.7, 1.0), (2.6, 1.0), (3.1, 0.0)])
         sigh = keys(u, [(3.1, 0.0), (3.4, 1.0), (3.9, 0.0)])
@@ -195,7 +198,7 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None):
     elif name == 'fright':
         f = keys(u, [(0.0, 0.0), (0.25, 1.0)])
         shake = math.sin(u * 46) * keys(u, [(0.2, 0.0), (0.5, 1.0), (2.0, 0.6)])
-        s.look((0.34, 1.44, -4.06 + 0.10 * f), (0.07, 1.51 + 0.01 * shake, -2.52), 31)
+        s.look((0.34, 1.12, -4.02 + 0.10 * f), (0.07, 1.47 + 0.01 * shake, -2.52), 31)
         # a shark! He starts back, his eyes wide, his pony tail on end, a hand thrown up; then his knuckles at his teeth
         gulp = keys(u, [(1.25, 0.0), (1.6, 1.0)])
         pose.update(lids=0.14 * (1 - f), eye_big=1.0 + 0.2 * f, pupil=1.0 - 0.5 * f, lid_tilt=14 * f,
@@ -215,7 +218,7 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None):
         tgt = vec(fin['x'], 0.34 - 0.75 * up, fin['z'] + 0.05)
         s.look(eye, tgt, 30 + 6 * up)
     elif name == 'deadpan':
-        s.look((0.36, 1.42, -4.02), (0.1, 1.34, -2.52), 30)
+        s.look((0.36, 1.12, -3.98), (0.1, 1.36, -2.52), 30)
         # he peers at it -- a post? -- and sinks: lids half down, a flat mouth; a look at us, and an open hand: "really?"
         peer = keys(u, [(0.0, 1.0), (0.55, 1.0), (0.9, 0.0)])
         look_us = keys(u, [(1.0, 0.0), (1.3, 1.0)])
@@ -244,13 +247,25 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None):
     set_hand(pose, 'hand_l', free)
     rd = unit(rod_dir + vec(rod_shake, rod_shake * 0.5, 0))
     set_hand(pose, 'hand_r', grip(1, 0.11, rd))
+    if probe:
+        return pose
+    # his pony tail follows his head a little late: it swings and tips against the way his head has just moved
+    if k >= 2:
+        was = frame(i - 2, to, size, ss, probe=True)
+
+        def moved(key):
+            return pose.get(key, 0.0) - was.get(key, 0.0)
+        soft = 1 - pose.get('tail_lift', 0.0)
+        pose['tail_sway'] = pose.get('tail_sway', 0.0) + soft * max(-22.0, min(22.0, -1.6 * moved('head_roll') + 0.5 * moved('head_yaw')))
+        pose['tail_nod'] = soft * (max(-22.0, min(22.0, -1.5 * (moved('head_pitch') + moved('lean')))) + 2.5 * math.sin(t * 2.6))
     if i < 5:
         s.fade = min(s.fade, (i + 1) / 6.0)
 
     with s.push(F):
         M.ferry(s)
-        # his car, as he drove it aboard: in the bay's middle, across the deck (RACEMOD.CPP's car_ferry)
-        s.mesh(car_tri, s.M @ T(0, M.DECK, -0.62) @ Ry(90) @ Sc(0.001), smooth_deg=30, spec=0.35, shin=40)
+        # his car, as he drove it aboard: in its bay, across the deck (RACEMOD.CPP's car_ferry) -- forward in the bay and
+        # to starboard of its middle, clear of his head in the shots of his face
+        s.mesh(car_tri, s.M @ T(CAR_AT[0], M.DECK, CAR_AT[1]) @ Ry(90) @ Sc(0.001), smooth_deg=30, spec=0.35, shin=40)
         with s.push(seat):
             M.twinsen(s, pose)
             # the float's place seen from his seat

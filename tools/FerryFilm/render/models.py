@@ -1,6 +1,6 @@
 """The ferry film's models, built from rounded solids (scenelib): the car ferry (after the mod's own, Terrain/Citadel/
 CitadelProps.Ferry.cs: the same hull, deck, ramps, wheelhouse and colours, at film detail), Twinsen (after the game's films:
-the tall egg of a head, the big eyes, the pony tail in its red ring, the pale blue tunic, the medallion on its red cord), his
+the tall egg of a head, the big eyes, the pony tail in its red ring -- in the mod's green racing overalls), his
 car parked on the deck (the game's own buggy, as triangles), his rod and float, and the shark's fin on
 its wooden post and wheels (LBA1's "shark": a navy fin on a tall post, a cross-bar half-way down, four chunky wheels on a
 cross-shaped base).
@@ -53,8 +53,12 @@ def materials(s):
     m('lip', srgb(96, 36, 30), 0.2, 20)
     m('mouth', srgb(70, 16, 18), 0.1, 10)
     m('tongue', srgb(210, 90, 90), 0.3, 30)
-    m('hair', srgb(112, 58, 28), 0.45, 30)
+    m('hair', srgb(116, 58, 26), 0.95, 46)
     m('band', srgb(214, 34, 30), 0.5, 50)
+    m('suit', srgb(17, 70, 40), 0.22, 20)
+    m('suit_dark', srgb(9, 36, 22), 0.15, 14)
+    m('suit_white', srgb(234, 236, 228), 0.2, 18)
+    m('shoe', srgb(74, 24, 22), 0.35, 30)
     m('tunic', srgb(140, 180, 236), 0.12, 14)
     m('tunic_in', srgb(86, 120, 184), 0.05, 8)
     m('tunic_trim', srgb(108, 150, 214), 0.12, 14)
@@ -277,7 +281,8 @@ DEFAULT_POSE = dict(
     lid_tilt=0.0,                                       # the lids' slant, degrees: + worried (outer ends down), - cross
     pupil=1.0, eye_big=1.0,                             # the pupils' size, the eyes' (wide with fright)
     mouth_open=0.0, mouth_wide=1.0, smile=0.3,          # the mouth: smile -1 (corners down) .. 1 (up)
-    tail_lift=0.0, tail_sway=0.0,                       # the pony tail: 1 standing on end; swung to his side (degrees)
+    tail_lift=0.0, tail_sway=0.0, tail_nod=0.0,         # the pony tail: 1 standing on end; swung to his side, tipped forward (degrees)
+    tail_turn=-48.0,                                    # the side it sweeps back to (degrees round its ring: 0 straight back)
     lean=0.0, twist=0.0, hunch=0.0,                     # the body: leant forward (degrees), turned, shoulders up
     leg_l=0.0, leg_r=0.0,                               # the shins' swing (degrees forward of hanging)
     # the hands (l: the one at -x, r: at +x): the palm's place in his seat's frame (None: on his knee), the way its
@@ -331,11 +336,23 @@ def body_matrix(pose):
     return T(0, 0.06, 0) @ Rx(pose.get('lean', 0.0)) @ Ry(pose.get('twist', 0.0))
 
 
+def _stripe(s, group, a, b, r, out):
+    """The suit's white stripe down the outside (out) of a limb from a to b, r thick: painted on the group's skin."""
+    a = np.asarray(a, float); b = np.asarray(b, float)
+    y = unit(b - a)
+    z = np.asarray(out, float) - y * np.dot(out, y)
+    z = unit(z) if np.linalg.norm(z) > 0.2 else unit(np.cross(y, (0, 0, 1)))
+    rot = np.eye(4); rot[:3, 0] = np.cross(y, z); rot[:3, 1] = y; rot[:3, 2] = z; rot[:3, 3] = (a + b) / 2 + z * r
+    s.box(group, 'suit_white', (0, 0, 0), (r * 0.42, np.linalg.norm(b - a) / 2 + r * 0.3, r * 0.75), rot=rot, rnd=0.004, op=PAINT, k=0.003)
+
+
 def twinsen(s, pose=None, sitting=True):
-    """Twinsen in the current frame, as the game's films draw him: a tall egg of a head, bare but for the pony tail in its
+    """Twinsen in the current frame, his head as the game's films draw it: a tall egg, bare but for the pony tail in its
     red ring on his crown; big white eyes close together, their lids heavy, and no brows -- the lids do the brows' work; a
-    ball of a nose, a small mouth; a thin neck; the pale blue tunic with its wide sleeves, the medallion on a thick red
-    cord; hands with fingers. Sitting, his seat at the origin, facing +z, his legs hanging over the edge in front of him.
+    ball of a nose, a small mouth; a thin neck; hands with fingers. He wears what he wears in the mod, not the films' tunic
+    and medallion: his racing overalls (Terrain/Citadel/CitadelOveralls.cs, BODY.HQR 1) -- one piece, British racing green,
+    snug sleeves and long legs, a white stripe down the outside of each arm and leg, a white belt in a shallow V, a small
+    white LBRA patch on his shoulder blade, dark red-brown shoes. Sitting, his seat at the origin, facing +z, his legs hanging over the edge in front of him.
     Returns the places of his head and hands (world)."""
     p = dict(DEFAULT_POSE)
     if pose:
@@ -345,49 +362,40 @@ def twinsen(s, pose=None, sitting=True):
     # the legs: thighs along the seat, shins hanging
     lg = 'tw_legs'
     for side, sw in ((-1, p['leg_l']), (1, p['leg_r'])):
-        hip = vec(side * 0.075, 0.075, 0.0)
-        knee = vec(side * 0.085, 0.07, 0.27)
+        hip = vec(side * 0.078, 0.075, 0.0)
+        knee = vec(side * 0.094, 0.07, 0.27)
         a = math.radians(sw)
         ankle = knee + vec(0, -0.27 * math.cos(a), 0.27 * math.sin(a))
         toe = ankle + vec(side * 0.012, -0.045 * math.cos(a) + 0.11 * math.sin(a) * 0.3, 0.11 * math.cos(a) * 0.9 + 0.045 * math.sin(a))
-        s.rcone(lg, 'trousers', hip, knee, 0.078, 0.062, k=0.03)
-        s.rcone(lg, 'trousers', knee, ankle + (knee - ankle) * 0.25, 0.058, 0.05, k=0.03)
-        b = 'tw_boot_l' if side < 0 else 'tw_boot_r'
-        s.rcone(b, 'boot', ankle + (knee - ankle) * 0.32, ankle, 0.058, 0.052, k=0.02)
-        s.rcone(b, 'boot', ankle, toe, 0.054, 0.05, k=0.025)
-        s.torus(b, 'boot', ankle + (knee - ankle) * 0.34, 0.056, 0.014, rot=align_y((0, 0, 0), knee - ankle), k=0.01)
+        cuff = ankle + (knee - ankle) * 0.1
+        s.rcone(lg, 'suit', hip, knee, 0.074, 0.06, k=0.03)
+        s.rcone(lg, 'suit', knee, cuff, 0.057, 0.047, k=0.03)
+        _stripe(s, lg, hip + (knee - hip) * 0.25, knee, 0.066, (side, 0, 0))
+        _stripe(s, lg, knee, cuff, 0.052, (side, 0, 0))
+        b = 'tw_shoe_l' if side < 0 else 'tw_shoe_r'
+        s.rcone(b, 'shoe', cuff, ankle, 0.04, 0.046, k=0.02)
+        s.rcone(b, 'shoe', ankle, toe, 0.05, 0.047, k=0.025)
         sole_dir = unit(toe - ankle)
         down = unit(np.cross(np.cross(sole_dir, knee - ankle), sole_dir)) * -1
-        s.rcone(b, 'sole', ankle + down * 0.05 - sole_dir * 0.02, toe + down * 0.045, 0.02, 0.02, k=0.006)
+        s.rcone(b, 'sole', ankle + down * 0.046 - sole_dir * 0.02, toe + down * 0.042, 0.02, 0.02, k=0.006)
     body = T(0, 0.06, 0) @ body_m
     with s.push(body):
         bd = 'tw_body'
         hu = p['hunch']
         sy = 0.305 + hu * 0.03                       # the shoulders' height
-        s.rcone(bd, 'tunic', (0, 0.0, 0.0), (0, 0.25, 0.0), 0.138, 0.112, k=0.04)
-        s.ellipsoid(bd, 'tunic', (0, -0.01, 0.06), (0.168, 0.085, 0.18), k=0.05)            # the tunic's skirt over his lap
-        s.capsule(bd, 'tunic', (-0.115, sy, 0), (0.115, sy, 0), 0.068, k=0.06)
-        s.torus(bd, 'tunic_trim', (0, sy + 0.052, 0.0), 0.05, 0.012, k=0.012)                # the neck's hem
-        s.torus('tw_belt', 'belt', (0, 0.07, 0.0), 0.131, 0.014)
-        # the medallion on its cord: thick and red, round the neck and down the chest
-        nk = 'tw_necklace'
-        front, back = vec(0, sy - 0.088, 0.121), vec(0, sy + 0.035, -0.076)
-        cord = []
-        for i in range(73):       # a loop from the medallion, over the shoulders, behind the neck
-            a = 2 * math.pi * i / 72
-            q = (front + back) / 2 + (front - back) / 2 * math.cos(a)
-            sn = math.sin(a)
-            cord.append((0.1 * math.copysign(abs(sn) ** 0.7, sn), q[1] + 0.083 * sn * sn, q[2] + 0.008 * max(0.0, math.cos(a))))
-        for a, b in zip(cord, cord[1:]):
-            s.capsule(nk, 'cord', a, b, 0.0135)
-        md = 'tw_medal'
-        with s.push(T(0, sy - 0.137, 0.128) @ Rx(-8)):
-            s.capsule(md, 'gold', (0, 0.03, -0.004), (0, 0.055, -0.006), 0.012)                 # its loop on the cord
-            s.cyl(md, 'gold', (0, 0, -0.008), (0, 0, 0.008), 0.047, rnd=0.007)
-            s.torus(md, 'gold', (0, 0, 0.008), 0.039, 0.007, rot=Rx(90))                         # its rim
-            s.torus(md, 'gold_dark', (0, 0.011, 0.012), 0.013, 0.005, rot=Rx(90), op=PAINT, k=0.002)   # the sign on it: an S
-            s.torus(md, 'gold_dark', (0, -0.012, 0.012), 0.013, 0.005, rot=Rx(90), op=PAINT, k=0.002)
-        # the arms: sleeves widening to the cuff, the hands
+        s.rcone(bd, 'suit', (0, 0.0, 0.0), (0, 0.25, 0.0), 0.132, 0.112, k=0.04)
+        s.ellipsoid(bd, 'suit', (0, 0.0, 0.03), (0.158, 0.088, 0.13), k=0.05)                # his hips, on the seat
+        s.capsule(bd, 'suit', (-0.115, sy, 0), (0.115, sy, 0), 0.066, k=0.06)
+        s.torus(bd, 'suit_dark', (0, sy + 0.05, 0.0), 0.05, 0.012, k=0.012)                  # the collar
+        # the white belt: a shallow V, front and back
+        for sgn in (-1, 1):
+            s.box(bd, 'suit_white', (sgn * 0.1, 0.092, 0), (0.105, 0.0125, 0.3), rot=Rz(sgn * 11), rnd=0.004, op=PAINT, k=0.003)
+        # the patch on his back, on the shoulder blade: white, "LBRA" in dark letters (four marks, at this size)
+        with s.push(T(-0.062, sy - 0.055, -0.1) @ Rz(-8)):
+            s.box(bd, 'suit_white', (0, 0, 0), (0.046, 0.019, 0.08), rnd=0.004, op=PAINT, k=0.002)
+            for j in range(4):
+                s.box(bd, 'suit_dark', (-0.03 + j * 0.02, 0, 0), (0.0055, 0.011, 0.08), rnd=0.002, op=PAINT, k=0.0015)
+        # the arms: the suit's sleeves snug to the wrists, a white stripe down the outside of each; bare hands
         arm = 'tw_arms'
         inv_body = np.linalg.inv(body)
 
@@ -406,12 +414,13 @@ def twinsen(s, pose=None, sitting=True):
             pn = vec(0, -1, 0.2) if pn is None else to_body(pn, 0.0)
             elbow, wrist = ik(sh, tgt - fw * 0.06, 0.18, 0.18, (side * 0.9, -0.8, -0.35))
             palm = wrist + fw * 0.06
-            s.rcone(arm, 'tunic', sh, elbow, 0.064, 0.054, k=0.035)
-            cuff = wrist - (wrist - elbow) * 0.1
-            s.rcone(arm, 'tunic', elbow, cuff, 0.052, 0.076, k=0.03)
-            s.sphere(arm, 'tunic_in', cuff + unit(wrist - elbow) * 0.068, 0.068, op=SUB, k=0.006)          # the sleeve's open end
+            cuff = wrist - (wrist - elbow) * 0.06
+            s.rcone(arm, 'suit', sh, elbow, 0.058, 0.047, k=0.035)
+            s.rcone(arm, 'suit', elbow, cuff, 0.046, 0.036, k=0.03)
+            _stripe(s, arm, sh + (elbow - sh) * 0.12, elbow, 0.052, (side, 0.2, 0.6))
+            _stripe(s, arm, elbow, cuff, 0.041, (side, 0.2, 0.6))
             hname = 'tw_hand_l' if side < 0 else 'tw_hand_r'
-            s.capsule(hname, 'skin', cuff - unit(wrist - elbow) * 0.03, palm - fw * 0.02, 0.023, k=0.012)   # the wrist
+            s.capsule(hname, 'skin', cuff - unit(wrist - elbow) * 0.02, palm - fw * 0.02, 0.024, k=0.012)   # the wrist
             hand(s, hname, side, palm, fw, pn, p[key + '_curl'], p[key + '_spread'])
             out[key] = s.world(palm)
         # the head
@@ -444,21 +453,34 @@ def twinsen(s, pose=None, sitting=True):
                     L = math.hypot(x1 - x0, y1 - y0) / 2
                     s.box(hd, 'lip', ((x0 + x1) / 2, (y0 + y1) / 2, 0.1), (L + 0.003, 0.0042, 0.05),
                           rot=Rz(math.degrees(math.atan2(y1 - y0, x1 - x0))), rnd=0.004, op=PAINT, k=0.0025)
-            # the pony tail up through its red ring on his crown
+            # the pony tail: a thick tuft up through the red ring on his crown, swept back and over like a comma, its
+            # round tip drooping behind his head; about his head's own height. With a fright the same tuft stands
+            # stiff. (y up the ring's axis, z, radius; three strands side by side give the tuft its lobes.)
             lift, sway = p['tail_lift'], p['tail_sway']
-            with s.push(T(0, 0.158, -0.022) @ Rz(sway) @ Rx(-20 * (1 - lift))):
+            with s.push(T(0, 0.158, -0.022) @ Rz(sway) @ Ry(p['tail_turn'] * (1 - lift)) @ Rx(-16 * (1 - lift) + p['tail_nod'])):
                 s.torus('tw_band', 'band', (0, 0.0, 0), 0.05, 0.0175)
                 hr = 'tw_hair'
-                rest = [(-0.03, 0.0, 0.04), (0.045, -0.004, 0.058), (0.1, -0.028, 0.064), (0.14, -0.072, 0.055), (0.156, -0.125, 0.041),
-                        (0.142, -0.172, 0.026), (0.108, -0.204, 0.011)]
-                up = [(-0.03, 0.0, 0.04), (0.05, 0.0, 0.054), (0.115, 0.0, 0.056), (0.18, 0.004, 0.049), (0.24, 0.0, 0.038),
-                      (0.295, -0.004, 0.024), (0.34, 0.0, 0.009)]
-                prev = None
-                for (y0, z0, r0), (y1, z1, r1) in zip(rest, up):
-                    q = (0.0, lerp(y0, y1, lift), lerp(z0, z1, lift), lerp(r0, r1, lift))
-                    if prev:
-                        s.rcone(hr, 'hair', prev[:3], q[:3], prev[3], q[3], k=0.03)
-                    prev = q
+                rest = [(-0.03, 0.0, 0.042), (0.05, -0.002, 0.06), (0.118, -0.026, 0.07), (0.172, -0.078, 0.07), (0.196, -0.145, 0.064),
+                        (0.18, -0.212, 0.054), (0.132, -0.258, 0.04)]
+                up = [(-0.03, 0.0, 0.042), (0.045, 0.0, 0.058), (0.105, 0.0, 0.066), (0.165, 0.004, 0.067), (0.22, 0.0, 0.061),
+                      (0.265, -0.008, 0.05), (0.296, -0.018, 0.036)]
+                ctl = [np.array([lerp(a, b, lift) for a, b in zip(q0, q1)]) for q0, q1 in zip(rest, up)]
+                ctl = [ctl[0]] + ctl + [ctl[-1]]
+                path = []
+                for j in range(len(ctl) - 3):          # a smooth curve through them
+                    for st in range(3):
+                        w = st / 3.0
+                        a, b, c, d = ctl[j:j + 4]
+                        path.append(0.5 * ((2 * b) + (-a + c) * w + (2 * a - 5 * b + 4 * c - d) * w * w + (-a + 3 * b - 3 * c + d) * w ** 3))
+                path.append(ctl[-1])
+                for sx, rr in ((0.0, 1.0), (-1.0, 0.8), (1.0, 0.8)):
+                    prev = None
+                    for n, (y, z, r) in enumerate(path):
+                        out = math.sin(math.pi * n / (len(path) - 1)) ** 0.6      # (the strands part in its middle only)
+                        q = (sx * r * 0.3 * out, y - abs(sx) * 0.006, z + abs(sx) * r * 0.1 * out, r * (rr + (1 - rr) * (1 - out)))
+                        if prev:
+                            s.rcone(hr, 'hair', prev[:3], q[:3], prev[3], q[3], k=0.012)
+                        prev = q
             # the eyes: big, white, close together, standing out of his face; the iris and pupil painted on; the lids
             # caps of skin over them, slanted for a worried or a cross look
             big = p['eye_big']
