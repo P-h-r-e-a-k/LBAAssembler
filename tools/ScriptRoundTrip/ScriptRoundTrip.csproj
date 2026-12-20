@@ -86,6 +86,8 @@
     <EmbeddedResource Include="..\..\sounds\**\*.mp3;..\..\sounds\**\*.wav" LogicalName="RaceSounds/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- the ballroom's waltz (made from a recording: music\BALLROOM.OGG) and its licence, as the app carries them (Terrain/Ballroom/BallroomMusic.cs) -->
     <EmbeddedResource Include="..\..\music\*.ogg;..\..\music\*.txt" LogicalName="Music/%(Filename)%(Extension)" />
+    <!-- the ferry's own films, as the app carries them (Terrain/FerryFilms.cs) -->
+    <EmbeddedResource Include="..\..\films\*.SMK" LogicalName="Films/%(Filename)%(Extension)" />
     <!-- the bodies' and scenes' names, as the app carries them (HqdDescriptions: a machine without LBAPackageManager's FileDesc) -->
     <EmbeddedResource Include="..\..\Assets\FileDesc\*.HQD" LogicalName="FileDesc.%(Filename)%(Extension)" />
     <Compile Include="..\..\LiveDataRoot.cs" Link="LiveDataRoot.cs" />

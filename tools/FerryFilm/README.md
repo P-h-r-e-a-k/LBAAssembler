@@ -58,3 +58,11 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
 - `smk/smkenc.py` -- the Smacker encoder; `smk/selftest.py` checks it against the engine's decoder (`smk/smkdump.c`);
   `smk/sheet.py` makes a contact sheet of any dumped film.
 - `make_film.py` -- frames to palettes to the `.SMK`, the contact sheet and the `.mp4`.
+
+## Shipping a cut
+
+The game gets the films the repository's `films\` holds: the editor, `ScriptRoundTrip` and LBRA's installer carry them (the
+resources `Films/...`), and a story build writes them into the game folder's `VIDEO\` (`Terrain/FerryFilms.cs`). For a new
+cut, make it on the branch `ferry-film-1` (its work tree `E:/dump/TEMP/wt/ferryfilm`), then copy `out/FERRY<n>D.SMK` and
+`out/FERRY<n>C.SMK` into `films\` on main. In the play harness, `ui video FERRY1D <file.png>` writes a frame of one and
+`playvideo BOAT1` goes through `RaceMod_FerryFilm` as a crossing does.

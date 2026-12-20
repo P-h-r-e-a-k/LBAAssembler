@@ -575,6 +575,8 @@ internal static class RaceTrackService
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Emerald.IleFile)) { made.AddRange(StellaEntities.Install(gameDirectory)); made.AddRange(StellaRooms.Install(gameDirectory)); }
             // (HAL on the radio: his hints to the islands' hidden places -- HalHints, RACEMOD.CPP HalCall)
             if (tracks.Any(t => t.Options.Story)) made.Add(HalHints.Install(gameDirectory));
+            // (the ferry's own films, played in a crossing film's place: FerryFilms, RACEMOD.CPP RaceMod_FerryFilm)
+            if (tracks.Any(t => t.Options.Story)) made.Add(FerryFilms.Install(gameDirectory));
             // (the hidden bowling alley under Otringal's prison exit: BowlingAlley)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Otringal.IleFile)) { made.AddRange(BowlingAnims.Install(gameDirectory)); made.AddRange(BowlingAlley.Install(gameDirectory)); }
             // (Island CX's secret arcade, its lift and Encounter HD's cabinet: ArcadeRoom -- in every story build, its way in the user's to

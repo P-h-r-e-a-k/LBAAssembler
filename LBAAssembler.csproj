@@ -132,6 +132,12 @@
   <ItemGroup>
     <EmbeddedResource Include="music\*.ogg;music\*.txt" LogicalName="Music/%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- the ferry's own films (tools/FerryFilm, made on the branch ferry-film-1): films\FERRY<n>D.SMK toward the Desert, FERRY<n>C.SMK toward
+       Citadel. The program carries them; the story build puts them into the game folder's VIDEO\ (Terrain/FerryFilms.cs), where the engine
+       plays one in a crossing film's place (RACEMOD.CPP RaceMod_FerryFilm). LBRA's installer carries them the same. -->
+  <ItemGroup>
+    <EmbeddedResource Include="films\*.SMK" LogicalName="Films/%(Filename)%(Extension)" />
+  </ItemGroup>
 
   <!--
     The 1996 demo's School of Magic, which every race track build puts into the game (Demo96/Demo96Rooms.cs): Demo96\rooms.zip, made by
