@@ -28,6 +28,28 @@ internal static class HotelPreview
         return 0;
     }
 
+    // kitchenpreview <game folder> <palette.bin> <out folder> [generic...]: the same for Twinsen's kitchen (HouseKitchen.Bodies, its own
+    // entity's generics) and the house's range and dresser (CitadelProps 147, 148) -- the points and polygons of each, against the limit
+    public static int RunKitchen(string[] args)
+    {
+        var header = Body.Read(HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(30), 2, allowStatic: true).Header;
+        var raw = File.ReadAllBytes(args[2]);
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[3]);
+        var only = args.Skip(4).Select(int.Parse).ToHashSet();
+        var bodies = LBAAssembler.Terrain.Citadel.HouseKitchen.Bodies
+            .Concat(new (int, string, Func<byte[], Body>)[] { (147, "the house's range", LBAAssembler.Terrain.Citadel.CitadelProps.BuildKitchenRange), (148, "the house's dresser", LBAAssembler.Terrain.Citadel.CitadelProps.BuildDresser) });
+        foreach (var (generic, name, build) in bodies)
+        {
+            if (only.Count > 0 && !only.Contains(generic)) continue;
+            var body = build(header);
+            var path = Path.Combine(args[3], $"{generic}.png");
+            Draw(body, palette, path, betas: new[] { 0, 2048 });
+            Console.WriteLine($"{generic} {name}: {body.Vertices.Count} points, {body.Faces.Count} polygons of {body.Limit} -> {path}");
+        }
+        return 0;
+    }
+
     // (scale: pixels a unit; betas: the turns drawn side by side; keep: only the polygons whose middle it keeps -- a close look at a part)
     internal static void Draw(Body body, (byte R, byte G, byte B)[] palette, string path, float scale = 4 * 24f / 512, int[]? betas = null, Func<Vector3, bool>? keep = null)
     {

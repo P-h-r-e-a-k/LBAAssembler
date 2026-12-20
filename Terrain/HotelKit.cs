@@ -122,6 +122,34 @@ internal static class HotelKit
         }
     }
 
+    // A raised panel, a cupboard door's or a cabinet side's (the user, 2026-12-20, of the kitchen: "very flat texturing ... isn't adding more
+    // normals normally the fix"): a frame `border` wide round it, the panel's four slopes `slope` wide rising `raise` from the frame's inner
+    // edge to its flat field -- each slope its own light, so the panel stands out as the game's own carved doors do. Its middle at `c` in the
+    // plane of `u` (along, unit) and `v` (up, unit), facing `n`, halfU x halfV; `thick` > 0 its edges back from that plane too.
+    public static void RaisedPanel(CarMesh m, Vector3 c, Vector3 u, Vector3 v, Vector3 n, float halfU, float halfV, float border, float slope, float raise,
+                                   Finish frame, Finish? panel = null, float thick = 0)
+    {
+        Vector3 P(float su, float sv, float off = 0) => c + u * su + v * sv + n * off;
+        float iu = halfU - border, iv = halfV - border, fu = iu - slope, fv = iv - slope;
+        // (the frame: its four rails, mitred at the corners)
+        Face(m, frame, n, P(-halfU, -halfV), P(halfU, -halfV), P(iu, -iv), P(-iu, -iv));
+        Face(m, frame, n, P(halfU, -halfV), P(halfU, halfV), P(iu, iv), P(iu, -iv));
+        Face(m, frame, n, P(halfU, halfV), P(-halfU, halfV), P(-iu, iv), P(iu, iv));
+        Face(m, frame, n, P(-halfU, halfV), P(-halfU, -halfV), P(-iu, -iv), P(-iu, iv));
+        // (the panel's slopes up from the frame, and its field)
+        var p = panel ?? frame;
+        Face(m, p, n * slope - v * raise, P(-iu, -iv), P(iu, -iv), P(fu, -fv, raise), P(-fu, -fv, raise));
+        Face(m, p, n * slope + u * raise, P(iu, -iv), P(iu, iv), P(fu, fv, raise), P(fu, -fv, raise));
+        Face(m, p, n * slope + v * raise, P(iu, iv), P(-iu, iv), P(-fu, fv, raise), P(fu, fv, raise));
+        Face(m, p, n * slope - u * raise, P(-iu, iv), P(-iu, -iv), P(-fu, -fv, raise), P(-fu, fv, raise));
+        Face(m, p, n, P(-fu, -fv, raise), P(fu, -fv, raise), P(fu, fv, raise), P(-fu, fv, raise));
+        if (thick <= 0) return;
+        Face(m, frame, v, P(-halfU, halfV), P(halfU, halfV), P(halfU, halfV, -thick), P(-halfU, halfV, -thick));
+        Face(m, frame, -v, P(-halfU, -halfV), P(halfU, -halfV), P(halfU, -halfV, -thick), P(-halfU, -halfV, -thick));
+        Face(m, frame, u, P(halfU, -halfV), P(halfU, halfV), P(halfU, halfV, -thick), P(halfU, -halfV, -thick));
+        Face(m, frame, -u, P(-halfU, -halfV), P(-halfU, halfV), P(-halfU, halfV, -thick), P(-halfU, -halfV, -thick));
+    }
+
     // A turned shape: `profile` (radius, height along `axis`) from one end to the other along its outside, round `axis` through
     // `origin` (`u` and `v` the radius' directions, as long as each other for a round thing, not for an oval), `n` sides. Neighbouring
     // rings share their points, so it is lit smoothly round and along; an entry given twice makes a sharp step; a radius of 0 a point (a

@@ -25,7 +25,10 @@ namespace LBAAssembler.Terrain.Citadel;
 internal static class HouseKitchen
 {
     private const string What = "Twinsen's kitchen, after the opening film";
-    public const int SinkRun = 1, WindowRun = 2, Table = 3, WindowRunNight = 4, SinkWall = 5;
+    // (each counter in three bodies, drawn one after another: its cupboards (and the sink's basin, under the top), its tiles, the things on
+    // it -- the tap, the sink's rim, the bowls, the window over the north one. One body each was near the most points a body may have, and
+    // the tiles' bevels and the doors' boards are more)
+    public const int SinkRun = 1, WindowRun = 2, Table = 3, WindowRunNight = 4, SinkWall = 5, SinkTiles = 6, SinkTop = 7, WindowCounter = 8, WindowTiles = 9;
 
     // where each stands in the room (the walls' faces: the west at x 2,560, the north at z 512): the sink's run along the west wall from the
     // north wall 2,048 south, 630 deep (its top's front edge); the window's run along the north wall from there to the range (x 5,632); the
@@ -35,19 +38,31 @@ internal static class HouseKitchen
     public const int WindowX = (WestFace + RunBack + RunFront + 5632) / 2, WindowZ = NorthFace + RunBack;
     private const int WindowHalf = (5632 - (WestFace + RunBack + RunFront)) / 2;
     // (the sink's wall -- its cupboard, its rail, its pan, the corner's shelves -- a body of its own where the counter stands: the two were
-    // more points than a body may have. Its box a sliver just over the counter's, so the engine always draws it after the counter, over
-    // what stands on it: SORT.CPP TreeInsert, boxes apart in y)
-    public static readonly (int Generic, int X, int Z)[] Fittings = { (SinkRun, SinkX, SinkZ), (SinkWall, SinkX, SinkZ), (WindowRun, WindowX, WindowZ), (Table, 5888, 3072) };
+    // more points than a body may have. Each of a run's bodies after the first has a box a sliver over the one before it, so the engine
+    // draws them in that order -- cupboards, tiles, the things on them, the wall over them: SORT.CPP TreeInsert, boxes apart in y)
+    public static readonly (int Generic, int X, int Z)[] Fittings =
+    {
+        (SinkRun, SinkX, SinkZ), (SinkTiles, SinkX, SinkZ), (SinkTop, SinkX, SinkZ), (SinkWall, SinkX, SinkZ),
+        (WindowCounter, WindowX, WindowZ), (WindowTiles, WindowX, WindowZ), (WindowRun, WindowX, WindowZ), (Table, 5888, 3072),
+    };
+    private static short[] SinkBox(int layer) => layer == 0 ? new short[] { -RunBack, 0, -1024, RunFront, 1000, 1024 } : new short[] { -RunBack, (short)(999 + 2 * layer), -1024, RunFront, (short)(1000 + 2 * layer), 1024 };
+    private static short[] NorthBox(int layer) => layer == 0 ? new short[] { -WindowHalf, 0, -RunBack, WindowHalf, 1000, RunFront } : new short[] { -WindowHalf, (short)(999 + 2 * layer), -RunBack, WindowHalf, (short)(1000 + 2 * layer), RunFront };
 
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => new (int, string, Func<byte[], Body>, short[]?)[]
     {
-        (SinkRun, "the kitchen's sink counter", BuildSinkRun, new short[] { -RunBack, 0, -1024, RunFront, 1000, 1024 }),
-        (SinkWall, "the kitchen's sink wall: its cupboard, rail, pan and shelves", BuildSinkWall, new short[] { -RunBack, 1001, -1024, -60, 1002, 1024 }),
-        (WindowRun, "the kitchen's window counter", h => BuildWindowRun(h, false), new short[] { -WindowHalf, 0, -RunBack, WindowHalf, 1000, RunFront }),
+        (SinkRun, "the kitchen's sink counter: its cupboards", BuildSinkRun, SinkBox(0)),
+        (SinkTiles, "the kitchen's sink counter: its tiles", BuildSinkTiles, SinkBox(1)),
+        (SinkTop, "the kitchen's sink counter: the sink, the tap and the things on it", BuildSinkTop, SinkBox(2)),
+        (SinkWall, "the kitchen's sink wall: its cupboard, rail, pan and shelves", BuildSinkWall, SinkBox(3)),
+        (WindowCounter, "the kitchen's window counter: its cupboards", BuildWindowCounter, NorthBox(0)),
+        (WindowTiles, "the kitchen's window counter: its tiles", BuildWindowTiles, NorthBox(1)),
+        (WindowRun, "the kitchen's window and the things on its counter", h => BuildWindowRun(h, false), NorthBox(2)),
         (Table, "the kitchen's table and its lamp", BuildTable, new short[] { -470, 0, -470, 470, 720, 470 }),
-        (WindowRunNight, "the kitchen's window counter, at night", h => BuildWindowRun(h, true), new short[] { -WindowHalf, 0, -RunBack, WindowHalf, 1000, RunFront }),
+        (WindowRunNight, "the kitchen's window and the things on its counter, at night", h => BuildWindowRun(h, true), NorthBox(2)),
     };
     public static int Entity(string gameDirectory) => CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
+    // (each body, to look at before a build: ScriptRoundTrip kitchenpreview)
+    public static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> Bodies => Own.Select(o => (o.Item1, o.Item2, o.Item3));
     public static string Install(string gameDirectory) => CitadelProps.InstallOwn(gameDirectory, What, Own).Log;
 
     // ---- the finishes (a colour near its ramp's start, the light running it up light x 9 steps or so: kept inside its ramp of 16)
@@ -59,7 +74,7 @@ internal static class HouseKitchen
         Stone = new(3 * 16 + 7, 0.6f), Orange = new(5 * 16 + 7, 0.6f), Tomato = new(4 * 16 + 9, 0.6f), Leaf = new(8 * 16 + 4, 0.8f),
         Cactus = new(8 * 16 + 3, 0.8f), Terracotta = new(5 * 16 + 3, 0.8f), RedLid = new(4 * 16 + 6, 0.8f), Pear = new(6 * 16 + 5, 0.8f),
         Earthenware = new(14 * 16 + 5, 0.8f), Cloth = new(3 * 16 + 9, 0.5f), Bread = new(6 * 16 + 5, 0.8f), Wicker = new(6 * 16 + 3, 0.8f),
-        Frame = new(11 * 16 + 8, 0.6f), Shutter = new(3 * 16 + 11, 0.4f), Enamel = new(3 * 16 + 8, 0.6f), EnamelBlue = new(12 * 16 + 5, 0.6f),
+        Frame = new(11 * 16 + 8, 0.6f), FrameShade = new(11 * 16 + 5, 0.6f), Shutter = new(3 * 16 + 11, 0.4f), Enamel = new(3 * 16 + 8, 0.6f), EnamelBlue = new(12 * 16 + 5, 0.6f),
         LampTeal = new(10 * 16 + 5, 0.9f), Cord = new(3 * 16 + 0, 0.3f), Field = new(8 * 16 + 4, 0.6f), Roof = new(4 * 16 + 6, 0.6f),
         Cup = new(10 * 16 + 5, 0.8f);
     // (the cupboard's glass and its things behind it; the window's light by day, its dark by night, a star)
@@ -120,16 +135,34 @@ internal static class HouseKitchen
             if (g[i, j] < 0) g[i, j] = m.P(0, a + (b - a) * (us[i] / lu) + (d - a) * (vs[j] / lv));
             return g[i, j];
         }
+        Vector3 ud = (b - a) / lu, vd = (d - a) / lv;
+        Vector3 W(float u, float v) => a + ud * u + vd * v;
+        void Quad(int[] hs, int colour) => m.In(hs, colour, hs.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / 4 + normal * 1000);
         for (var ci = 0; ci + 1 < us.Length; ci++)
             for (var cj = 0; cj + 1 < vs.Length; cj++)
             {
                 if (hole is not null && hole((us[ci] + us[ci + 1]) / 2, (vs[cj] + vs[cj + 1]) / 2)) continue;
-                var colour = ci % 2 == 0 && cj % 2 == 0 ? Tones[tone[ci / 2, cj / 2]] : GroutColour;
-                var hs = new[] { P(ci, cj), P(ci + 1, cj), P(ci + 1, cj + 1), P(ci, cj + 1) };
-                var mid = hs.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / 4;
-                m.In(hs, colour, mid + normal * 1000);
+                var outer = new[] { P(ci, cj), P(ci + 1, cj), P(ci + 1, cj + 1), P(ci, cj + 1) };
+                if (ci % 2 != 0 || cj % 2 != 0) { Quad(outer, GroutColour); continue; }
+                // (a tile: its field, and round it its bevel -- lighter on the edges toward the light, darker on those away)
+                var t = Tones[tone[ci / 2, cj / 2]];
+                float u0 = us[ci], u1 = us[ci + 1], v0 = vs[cj], v1 = vs[cj + 1];
+                var bev = MathF.Min(Bevel, MathF.Min(u1 - u0, v1 - v0) / 4);
+                var inner = new[] { m.P(0, W(u0 + bev, v0 + bev)), m.P(0, W(u1 - bev, v0 + bev)), m.P(0, W(u1 - bev, v1 - bev)), m.P(0, W(u0 + bev, v1 - bev)) };
+                Quad(inner, t);
+                var edges = new[] { -vd, ud, vd, -ud };
+                for (var e = 0; e < 4; e++)
+                {
+                    var lit = Vector3.Dot(edges[e], TileSun);
+                    Quad(new[] { outer[e], outer[(e + 1) % 4], inner[(e + 1) % 4], inner[e] }, lit > 0.1f ? t + 2 : lit < -0.1f ? t - 2 : t);
+                }
             }
     }
+
+    // (the tiles' bevel: Bevel wide round each; the light it shows -- as the game's own bricks are lit, from up and to the left as the
+    // camera looks, -x)
+    private const float Bevel = 16;
+    private static readonly Vector3 TileSun = Vector3.Normalize(new Vector3(-1, 1.5f, 0));
 
     // a run's own axes: `a` along its wall, `y` up, `o` out from the wall into the room -- the west wall's along z facing +x, the north
     // wall's along x facing +z
@@ -169,8 +202,8 @@ internal static class HouseKitchen
 
     // A run of counter: `a0`-`a1` along its wall, its back on the wall (o = -RunBack), its top's front edge at o = RunFront; its front --
     // the tiled edge, the doors -- along `d0`-`d1` (where another run meets it, none); `hole`: the top's tiles left out there; `splash0`:
-    // tiles up the wall at its a0 end too (the corner's other wall); `end1`: its a1 end seen
-    private static void Counter(CarMesh m, Run r, float a0, float a1, float d0, float d1, Func<float, float, bool>? hole, bool splash0, bool end1, int seed)
+    // tiles up the wall at its a0 end too (the corner's other wall); `end1`: its a1 end seen. Its tiles (CounterTiles) a body of their own.
+    private static void CounterTiles(CarMesh m, Run r, float a0, float a1, float d0, float d1, Func<float, float, bool>? hole, bool splash0, bool end1, int seed)
     {
         // (the top's joints: so many tiles along as fit about TileSize, Deep across; the front edge's and the splashback's in line with
         // them, each a row of its own, as high as the edge is)
@@ -183,28 +216,63 @@ internal static class HouseKitchen
         if (splash0)
             Mosaic(m, r.V(1, 0, 0), r.V(a0 + 4, TopY, -RunBack), r.V(a0 + 4, TopY, RunFront), r.V(a0 + 4, SplashY, -RunBack), seed + 60, across, SplashY - TopY);
         if (end1)
-        {
             Mosaic(m, r.V(1, 0, 0), r.V(a1, SlabY, -RunBack), r.V(a1, SlabY, RunFront), r.V(a1, TopY, -RunBack), seed + 90, across, TopY - SlabY);
-            HotelKit.Face(m, Wood, r.V(1, 0, 0), r.V(a1, 0, -RunBack), r.V(a1, 0, Carcass), r.V(a1, SlabY, Carcass), r.V(a1, SlabY, -RunBack));
+    }
+
+    // The counter's cupboards under its tiles: a door of boards each about 480 along the front, each over its own piece of the carcass (a
+    // piece each: one long face behind them all was sorted by its middle and drawn over the doors at its ends), the plinth under them; its
+    // a1 end (`end1`) a panelled side
+    private static void CounterCarcass(CarMesh m, Run r, float a0, float a1, float d0, float d1, bool end1)
+    {
+        var outward = r.V(0, 0, 1);
+        if (end1)
+        {
+            // (the end: a frame and a raised panel, its front edge's stile round the corner)
+            var side = r.V(1, 0, 0);
+            HotelKit.RaisedPanel(m, r.V(a1, (DoorFoot + SlabY) / 2, (Carcass - RunBack) / 2), Vector3.Normalize(r.V(0, 0, 1)), Up, side,
+                                 (Carcass + RunBack) / 2, (SlabY - DoorFoot) / 2, 60, 26, 10, WoodDark, Wood);
+            HotelKit.Face(m, Plinth, side, r.V(a1 - 30, 0, -RunBack), r.V(a1 - 30, 0, Carcass - 40), r.V(a1 - 30, DoorFoot, Carcass - 40), r.V(a1 - 30, DoorFoot, -RunBack));
         }
-        // the doors: so many about 480 wide along the front, each over a piece of the carcass between them (a piece each: one long face
-        // behind them all was sorted by its middle and drawn over the doors at its ends)
         var doors = Math.Max(1, (int)MathF.Round((d1 - d0) / 480));
         var w = (d1 - d0) / doors;
         for (var k = 0; k < doors; k++)
         {
-            float da0 = d0 + k * w, da1 = da0 + w, mid = (da0 + da1) / 2;
+            float da0 = d0 + k * w, da1 = da0 + w;
             HotelKit.Face(m, WoodDark, outward, r.V(da0, DoorFoot, Carcass), r.V(da1, DoorFoot, Carcass), r.V(da1, SlabY, Carcass), r.V(da0, SlabY, Carcass));
             HotelKit.Face(m, Plinth, outward, r.V(da0, 0, Carcass - 40), r.V(da1, 0, Carcass - 40), r.V(da1, DoorFoot, Carcass - 40), r.V(da0, DoorFoot, Carcass - 40));
-            HotelKit.HardBox(m, r.V(mid, (DoorFoot + 10 + SlabY - 16) / 2, Carcass + 8), Abs(r.V(w - 22, SlabY - 16 - DoorFoot - 10, 16)), Wood);
-            // (its boards: two grooves down it)
-            foreach (var t in new[] { 1 / 3f, 2 / 3f })
-            {
-                var ga = da0 + 11 + (w - 22) * t;
-                HotelKit.Face(m, WoodDark, outward, r.V(ga - 5, DoorFoot + 30, Carcass + 17), r.V(ga + 5, DoorFoot + 30, Carcass + 17), r.V(ga + 5, SlabY - 40, Carcass + 17), r.V(ga - 5, SlabY - 40, Carcass + 17));
-            }
+            PlankDoor(m, r, da0 + 11, da1 - 11, Carcass + 18, k);
             var knobA = k % 2 == 0 ? da1 - 60 : da0 + 60;
-            HotelKit.Orb(m, r.V(knobA, SlabY - 120, Carcass + 36), 22, WoodDark, 6, 3);
+            HotelKit.Orb(m, r.V(knobA, SlabY - 120, Carcass + 40), 22, WoodDark, 6, 3);
+        }
+    }
+
+    // A cupboard door of upright boards (the film's): Boards of them across da0-da1, from DoorFoot up to under the slab, their faces at o =
+    // `face`; each board's long edges chamfered -- a slope each side, each its own light -- and each board a shade of its own, the grain's
+    // two darker streaks down it
+    private static readonly Finish[] BoardShades = { new(1 * 16 + 5, 0.9f), new(1 * 16 + 6, 0.85f), new(1 * 16 + 4, 0.9f) };
+    private static void PlankDoor(CarMesh m, Run r, float da0, float da1, float face, int seed)
+    {
+        const int Boards = 3;
+        const float Ch = 14, Thick = 18;
+        float y0 = DoorFoot + 10, y1 = SlabY - 16;
+        var w = (da1 - da0) / Boards;
+        var outward = r.V(0, 0, 1);
+        for (var k = 0; k < Boards; k++)
+        {
+            float b0 = da0 + k * w, b1 = b0 + w;
+            var f = BoardShades[(k + seed) % BoardShades.Length];
+            HotelKit.Face(m, f, outward, r.V(b0 + Ch, y0, face), r.V(b1 - Ch, y0, face), r.V(b1 - Ch, y1, face), r.V(b0 + Ch, y1, face));
+            HotelKit.Face(m, f, r.V(-1, 0, 1), r.V(b0, y0, face - Ch), r.V(b0 + Ch, y0, face), r.V(b0 + Ch, y1, face), r.V(b0, y1, face - Ch));
+            HotelKit.Face(m, f, r.V(1, 0, 1), r.V(b1 - Ch, y0, face), r.V(b1, y0, face - Ch), r.V(b1, y1, face - Ch), r.V(b1 - Ch, y1, face));
+            HotelKit.Face(m, f, Up, r.V(b0, y1, face - Thick), r.V(b1, y1, face - Thick), r.V(b1 - Ch, y1, face), r.V(b0 + Ch, y1, face));
+            // (the grain: two streaks a shade darker, a little apart, down most of the board)
+            var grain = new Finish(f.Colour - 2, f.Light);
+            foreach (var (t, low, high) in new[] { (0.32f + 0.08f * ((k + seed) % 2), 0.08f, 0.83f), (0.66f - 0.06f * ((k + seed) % 3), 0.2f, 0.95f) })
+            {
+                var ga = b0 + w * t;
+                HotelKit.Face(m, grain, outward, r.V(ga - 3, y0 + (y1 - y0) * low, face + 1), r.V(ga + 3, y0 + (y1 - y0) * low, face + 1),
+                              r.V(ga + 4, y0 + (y1 - y0) * high, face + 1), r.V(ga - 2, y0 + (y1 - y0) * high, face + 1));
+            }
         }
     }
     private static Vector3 Abs(Vector3 v) => new(MathF.Abs(v.X), MathF.Abs(v.Y), MathF.Abs(v.Z));
@@ -217,13 +285,27 @@ internal static class HouseKitchen
     // ---- the sink's run (the west wall): the sink set in its top at a SinkA0-SinkA1, o SinkO0-SinkO1 (on the tiles' joints: 128 along,
     // 126 across -- the first row behind it, the last in front)
     private const float SinkA0 = 0, SinkA1 = 512, SinkO0 = -RunBack + 126, SinkO1 = -RunBack + 4 * 126;
+    // (the front from where the window's run's front meets it: the corner's front is that run's end)
+    private const float SinkD0 = -1024 + RunBack + RunFront;
     public static Body BuildSinkRun(byte[] header)
     {
-        var m = new CarMesh("the kitchen's sink counter", new[] { -1 }) { Limit = Body.RacingLimit };
+        var m = new CarMesh("the kitchen's sink counter: its cupboards", new[] { -1 }) { Limit = Body.RacingLimit };
         var r = new Run(true);
-        // (the front from where the window's run's front meets it: the corner's front is that run's end)
-        Counter(m, r, -1024, 1024, -1024 + RunBack + RunFront, 1024, (a, o) => a > SinkA0 && a < SinkA1 && o > SinkO0 && o < SinkO1, splash0: true, end1: true, seed: 1);
-        Sink(m, r);
+        CounterCarcass(m, r, -1024, 1024, SinkD0, 1024, end1: true);
+        SinkBasin(m, r);
+        return m.ToBody(header);
+    }
+    public static Body BuildSinkTiles(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's sink counter: its tiles", new[] { -1 }) { Limit = Body.RacingLimit };
+        CounterTiles(m, new Run(true), -1024, 1024, SinkD0, 1024, (a, o) => a > SinkA0 && a < SinkA1 && o > SinkO0 && o < SinkO1, splash0: true, end1: true, seed: 1);
+        return m.ToBody(header);
+    }
+    public static Body BuildSinkTop(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's sink counter: the sink, the tap and the things on it", new[] { -1 }) { Limit = Body.RacingLimit };
+        var r = new Run(true);
+        SinkRim(m, r);
         Tap(m, r, (SinkA0 + SinkA1) / 2, -258);
         TowelRail(m, r, SinkA0 + 40, SinkA1 - 40);
         // (on the counter, south of the sink: the copper bowl and a wooden spoon in it, the sponge by the sink)
@@ -266,19 +348,38 @@ internal static class HouseKitchen
         return m.ToBody(header);
     }
 
-    // The sink: a white square basin set in the tiles, its rim a little over them, its walls down to a floor with the drain
-    private static void Sink(CarMesh m, Run r)
+    // The sink: a white square basin set in the tiles, its walls down to a floor with the drain (SinkBasin, under the tiles), its rim a
+    // little over them, rounded over at its inner and outer edges (SinkRim, over them)
+    private const float SinkRimWide = 45, SinkRimY = TopY + 12;
+    private static void SinkRim(CarMesh m, Run r)
     {
-        const float Rim = 45, Y = TopY + 12, Floor = 700, Inset = 25;
+        const float Rim = SinkRimWide, Y = SinkRimY, R = 10;
         float a0 = SinkA0, a1 = SinkA1, o0 = SinkO0, o1 = SinkO1;
         float ia0 = a0 + Rim, ia1 = a1 - Rim, io0 = o0 + Rim, io1 = o1 - Rim;
-        // (the rim's four sides, flat on the top; its outer edge down to the tiles)
-        HotelKit.Face(m, Porcelain, Up, r.V(a0, Y, o0), r.V(a1, Y, o0), r.V(a1, Y, io0), r.V(a0, Y, io0));
-        HotelKit.Face(m, Porcelain, Up, r.V(a0, Y, io1), r.V(a1, Y, io1), r.V(a1, Y, o1), r.V(a0, Y, o1));
-        HotelKit.Face(m, Porcelain, Up, r.V(a0, Y, io0), r.V(ia0, Y, io0), r.V(ia0, Y, io1), r.V(a0, Y, io1));
-        HotelKit.Face(m, Porcelain, Up, r.V(ia1, Y, io0), r.V(a1, Y, io0), r.V(a1, Y, io1), r.V(ia1, Y, io1));
-        HotelKit.Face(m, Porcelain, r.V(0, 0, 1), r.V(a0, TopY, o1), r.V(a1, TopY, o1), r.V(a1, Y, o1), r.V(a0, Y, o1));
-        HotelKit.Face(m, Porcelain, r.V(1, 0, 0), r.V(a1, TopY, o0), r.V(a1, TopY, o1), r.V(a1, Y, o1), r.V(a1, Y, o0));
+        // (the rim's flat top, mitred at its corners: from its rounded outer edge, R in, to its rounded inner lip, R back from the basin)
+        float ta0 = a0 + R, ta1 = a1 - R, to0 = o0 + R, to1 = o1 - R, ti0 = ia0 - R, ti1 = ia1 + R, tj0 = io0 - R, tj1 = io1 + R;
+        HotelKit.Face(m, Porcelain, Up, r.V(ta0, Y, to0), r.V(ta1, Y, to0), r.V(ti1, Y, tj0), r.V(ti0, Y, tj0));
+        HotelKit.Face(m, Porcelain, Up, r.V(ti0, Y, tj1), r.V(ti1, Y, tj1), r.V(ta1, Y, to1), r.V(ta0, Y, to1));
+        HotelKit.Face(m, Porcelain, Up, r.V(ta0, Y, to0), r.V(ti0, Y, tj0), r.V(ti0, Y, tj1), r.V(ta0, Y, to1));
+        HotelKit.Face(m, Porcelain, Up, r.V(ti1, Y, tj0), r.V(ta1, Y, to0), r.V(ta1, Y, to1), r.V(ti1, Y, tj1));
+        // (the outer edge: a slope round from the top on each side, then down to the tiles on the two the camera sees)
+        HotelKit.Face(m, Porcelain, r.V(0, 1, 1), r.V(ta0, Y, to1), r.V(ta1, Y, to1), r.V(a1, Y - R, o1), r.V(a0, Y - R, o1));
+        HotelKit.Face(m, Porcelain, r.V(1, 1, 0), r.V(ta1, Y, to0), r.V(ta1, Y, to1), r.V(a1, Y - R, o1), r.V(a1, Y - R, o0));
+        HotelKit.Face(m, Porcelain, r.V(0, 1, -1), r.V(ta0, Y, to0), r.V(ta1, Y, to0), r.V(a1, Y - R, o0), r.V(a0, Y - R, o0));
+        HotelKit.Face(m, Porcelain, r.V(-1, 1, 0), r.V(ta0, Y, to0), r.V(ta0, Y, to1), r.V(a0, Y - R, o1), r.V(a0, Y - R, o0));
+        HotelKit.Face(m, PorcelainShade, r.V(0, 0, 1), r.V(a0, TopY, o1), r.V(a1, TopY, o1), r.V(a1, Y - R, o1), r.V(a0, Y - R, o1));
+        HotelKit.Face(m, PorcelainShade, r.V(1, 0, 0), r.V(a1, TopY, o0), r.V(a1, TopY, o1), r.V(a1, Y - R, o1), r.V(a1, Y - R, o0));
+        // (the inner lip: a slope down into the basin on each side, to the basin's walls' top)
+        HotelKit.Face(m, Porcelain, r.V(0, 1, 1), r.V(ti0, Y, tj0), r.V(ti1, Y, tj0), r.V(ia1, Y - R, io0), r.V(ia0, Y - R, io0));
+        HotelKit.Face(m, PorcelainShade, r.V(0, 1, -1), r.V(ti0, Y, tj1), r.V(ti1, Y, tj1), r.V(ia1, Y - R, io1), r.V(ia0, Y - R, io1));
+        HotelKit.Face(m, Porcelain, r.V(1, 1, 0), r.V(ti0, Y, tj0), r.V(ti0, Y, tj1), r.V(ia0, Y - R, io1), r.V(ia0, Y - R, io0));
+        HotelKit.Face(m, PorcelainShade, r.V(-1, 1, 0), r.V(ti1, Y, tj0), r.V(ti1, Y, tj1), r.V(ia1, Y - R, io1), r.V(ia1, Y - R, io0));
+    }
+    private static void SinkBasin(CarMesh m, Run r)
+    {
+        const float Rim = SinkRimWide, Y = SinkRimY - 10, Floor = 700, Inset = 25;
+        float a0 = SinkA0, a1 = SinkA1, o0 = SinkO0, o1 = SinkO1;
+        float ia0 = a0 + Rim, ia1 = a1 - Rim, io0 = o0 + Rim, io1 = o1 - Rim;
         // (the basin's walls, each facing into it, and its floor)
         Vector3 In(float a, float o) => r.V(a, Y, o);
         Vector3 Low(float a, float o) => r.V(a + (a < (a0 + a1) / 2 ? Inset : -Inset), Floor, o + (o < (o0 + o1) / 2 ? Inset : -Inset));
@@ -342,16 +443,34 @@ internal static class HouseKitchen
         const float R = 470, Thick = 36;
         const int N = 8;
         Vector3 At(float radius, float y, float t) => r.V(-1024 + radius * MathF.Cos(t), y, -RunBack + radius * MathF.Sin(t));
+        const float Round = 12;
         foreach (var y in new[] { 1420f, 1760f })
         {
+            // (its top, its front edge rounded over -- a slope, then the edge down, each facet its own light -- and a shaped corbel under it
+            // out of the corner)
             m.Light = Wood.Light;
             var hub = m.P(0, At(0, y, 0));
-            var top = Enumerable.Range(0, N + 1).Select(k => m.P(0, At(R, y, MathF.PI / 2 * k / N))).ToArray();
+            var top = Enumerable.Range(0, N + 1).Select(k => m.P(0, At(R - Round, y, MathF.PI / 2 * k / N))).ToArray();
             for (var k = 0; k < N; k++) m.Up(new[] { hub, top[k], top[k + 1] }, Wood.Colour);
             for (var k = 0; k < N; k++)
             {
                 float t0 = MathF.PI / 2 * k / N, t1 = MathF.PI / 2 * (k + 1) / N;
-                HotelKit.Face(m, WoodDark, At(1, 0, (t0 + t1) / 2) - At(0, 0, (t0 + t1) / 2), At(R, y - Thick, t0), At(R, y - Thick, t1), At(R, y, t1), At(R, y, t0));
+                var outv = At(1, 0, (t0 + t1) / 2) - At(0, 0, (t0 + t1) / 2);
+                HotelKit.Face(m, Wood, outv + Up, At(R - Round, y, t0), At(R - Round, y, t1), At(R, y - Round, t1), At(R, y - Round, t0));
+                HotelKit.Face(m, WoodDark, outv, At(R, y - Thick, t0), At(R, y - Thick, t1), At(R, y - Round, t1), At(R, y - Round, t0));
+            }
+            foreach (var t in new[] { MathF.PI / 4 })
+            {
+                var side = Vector3.Normalize(At(1, 0, t + MathF.PI / 2) - At(0, 0, t + MathF.PI / 2));
+                Vector3 B(float radius, float drop, float off) => At(radius, y - Thick - drop, t) + side * off;
+                foreach (var off in new[] { -14f, 14f })
+                {
+                    HotelKit.Face(m, WoodDark, side * MathF.Sign(off), B(0, 0, off), B(260, 0, off), B(200, 60, off), B(80, 150, off));
+                    HotelKit.Face(m, WoodDark, side * MathF.Sign(off), B(0, 0, off), B(80, 150, off), B(0, 200, off));
+                }
+                HotelKit.Face(m, Wood, Vector3.Normalize(At(1, 0, t) - At(0, 0, t)) - Up, B(260, 0, -14), B(260, 0, 14), B(200, 60, 14), B(200, 60, -14));
+                HotelKit.Face(m, Wood, Vector3.Normalize(At(1, 0, t) - At(0, 0, t)) - Up * 0.6f, B(200, 60, -14), B(200, 60, 14), B(80, 150, 14), B(80, 150, -14));
+                HotelKit.Face(m, WoodDark, Vector3.Normalize(At(1, 0, t) - At(0, 0, t)) - Up * 0.3f, B(80, 150, -14), B(80, 150, 14), B(0, 200, 14), B(0, 200, -14));
             }
         }
         foreach (var t in new[] { 0.25f, 0.62f, 0.98f, 1.34f })
@@ -421,11 +540,21 @@ internal static class HouseKitchen
         HotelKit.Face(m, Wood, Up, r.V(a - Wide + 10, Foot + 4, -RunBack), r.V(a + Wide - 10, Foot + 4, -RunBack), r.V(a + Wide - 10, Foot + 4, Front - 10), r.V(a - Wide + 10, Foot + 4, Front - 10));
         foreach (var (da, y, f) in new[] { (-200f, Foot + 4, Earthenware), (10f, Foot + 4, Copper), (190f, Foot + 4, Earthenware), (-110f, Foot + 200, Porcelain), (120f, Foot + 200, Porcelain) })
             Turn(m, r.V(a + da, y, -RunBack + 110), new[] { (0f, 0f), (48f, 0f), (52f, 90f), (36f, 120f), (0f, 124f) }, 6, f);
-        // (the front: the frame round the half oval and along its foot, the middle stile, the glass either side, the handles)
+        // (the front: the frame round the half oval and along its foot -- a moulding: its outer edge rounded over from the shell, its flat
+        // face, its inner edge sloping in to the glass, each band its own light -- the middle stile, the glass either side, the handles)
+        const float Mould = 14;
         for (var k = 0; k < N; k++)
-            HotelKit.Face(m, Frame, r.V(0, 0, 1), Arc(Wide, High, Front, k), Arc(Wide, High, Front, k + 1), Arc(Wide - Border, High - Border, Front, k + 1), Arc(Wide - Border, High - Border, Front, k));
-        HotelKit.Face(m, Frame, r.V(0, 0, 1), r.V(a - Wide, Foot, Front), r.V(a + Wide, Foot, Front), r.V(a + Wide - Border, Foot + Border, Front), r.V(a - Wide + Border, Foot + Border, Front));
-        HotelKit.Face(m, Frame, r.V(0, 0, 1), r.V(a - 22, Foot + Border, Front + 2), r.V(a + 22, Foot + Border, Front + 2), r.V(a + 22, Foot + High - Border, Front + 2), r.V(a - 22, Foot + High - Border, Front + 2));
+        {
+            var outv = Arc(1, 1, 0, k) - Arc(0, 0, 0, k) + Arc(1, 1, 0, k + 1) - Arc(0, 0, 0, k + 1);
+            outv = Vector3.Normalize(new Vector3(outv.X, outv.Y, outv.Z) - r.V(0, 0, 0));
+            HotelKit.Face(m, Frame, outv + r.V(0, 0, 1), Arc(Wide, High, Front - Mould, k), Arc(Wide, High, Front - Mould, k + 1), Arc(Wide - Mould, High - Mould, Front, k + 1), Arc(Wide - Mould, High - Mould, Front, k));
+            HotelKit.Face(m, Frame, r.V(0, 0, 1), Arc(Wide - Mould, High - Mould, Front, k), Arc(Wide - Mould, High - Mould, Front, k + 1), Arc(Wide - Border + Mould, High - Border + Mould, Front, k + 1), Arc(Wide - Border + Mould, High - Border + Mould, Front, k));
+            HotelKit.Face(m, FrameShade, r.V(0, 0, 1) - outv, Arc(Wide - Border + Mould, High - Border + Mould, Front, k), Arc(Wide - Border + Mould, High - Border + Mould, Front, k + 1), Arc(Wide - Border, High - Border, Front - Mould, k + 1), Arc(Wide - Border, High - Border, Front - Mould, k));
+        }
+        HotelKit.Face(m, Frame, r.V(0, 0, 1), r.V(a - Wide + Mould, Foot, Front), r.V(a + Wide - Mould, Foot, Front), r.V(a + Wide - Border, Foot + Border - Mould, Front), r.V(a - Wide + Border, Foot + Border - Mould, Front));
+        HotelKit.Face(m, Frame, r.V(0, 1, 1), r.V(a - Wide + Border, Foot + Border - Mould, Front), r.V(a + Wide - Border, Foot + Border - Mould, Front), r.V(a + Wide - Border, Foot + Border, Front - Mould), r.V(a - Wide + Border, Foot + Border, Front - Mould));
+        HotelKit.Face(m, Frame, r.V(0, -1, 1), r.V(a - Wide, Foot - 12, Front - Mould), r.V(a + Wide, Foot - 12, Front - Mould), r.V(a + Wide - Mould, Foot, Front), r.V(a - Wide + Mould, Foot, Front));
+        HotelKit.BevelBox(m, r.V(a, Foot + High / 2, Front - 8), Abs(r.V(44, High - 2 * Border + 30, 24)), 8, Frame);
         var g = r.V(a, Foot + Border, Front - 4);
         for (var k = 0; k < N; k++)
         {
@@ -452,11 +581,22 @@ internal static class HouseKitchen
     // ---- the window's run (the north wall): the counter, the window over it, the things on it
     // (the window's opening along the run, its sill, its head; the shutters' width and how far they stand off the wall)
     private const float WinA0 = -600, WinA1 = 400, SillY = 1010, HeadY = 1860, Reveal = 140, ShutterWide = 500, ShutterOpen = 0.35f;
+    public static Body BuildWindowCounter(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's window counter: its cupboards", new[] { -1 }) { Limit = Body.RacingLimit };
+        CounterCarcass(m, new Run(false), -WindowHalf, WindowHalf, -WindowHalf, WindowHalf, end1: true);
+        return m.ToBody(header);
+    }
+    public static Body BuildWindowTiles(byte[] header)
+    {
+        var m = new CarMesh("the kitchen's window counter: its tiles", new[] { -1 }) { Limit = Body.RacingLimit };
+        CounterTiles(m, new Run(false), -WindowHalf, WindowHalf, -WindowHalf, WindowHalf, null, splash0: false, end1: true, seed: 2);
+        return m.ToBody(header);
+    }
     public static Body BuildWindowRun(byte[] header, bool night)
     {
-        var m = new CarMesh(night ? "the kitchen's window counter, at night" : "the kitchen's window counter", new[] { -1 }) { Limit = Body.RacingLimit };
+        var m = new CarMesh(night ? "the kitchen's window and the things on its counter, at night" : "the kitchen's window and the things on its counter", new[] { -1 }) { Limit = Body.RacingLimit };
         var r = new Run(false);
-        Counter(m, r, -WindowHalf, WindowHalf, -WindowHalf, WindowHalf, null, splash0: false, end1: true, seed: 2);
         Window(m, r, night);
         // (on the counter: the chopping board of tomatoes and its knife, the pears, the terracotta pot with its red lid, a jar)
         var board = r.V(-860, TopY + 12, 10);
@@ -497,10 +637,12 @@ internal static class HouseKitchen
         HotelKit.Face(m, Shutter, -Up, r.V(a0, HeadY, back), r.V(a1, HeadY, back), r.V(a1, HeadY, O), r.V(a0, HeadY, O));
         HotelKit.Face(m, Shutter, r.V(1, 0, 0), r.V(a0, SillY, back), r.V(a0, HeadY, back), r.V(a0, HeadY, O), r.V(a0, SillY, O));
         HotelKit.Face(m, Shutter, r.V(-1, 0, 0), r.V(a1, SillY, back), r.V(a1, HeadY, back), r.V(a1, HeadY, O), r.V(a1, SillY, O));
-        // (the casing round it on the wall)
-        HotelKit.Face(m, Shutter, outward, r.V(a0 - Casing, HeadY, O + 6), r.V(a1 + Casing, HeadY, O + 6), r.V(a1 + Casing, HeadY + Casing, O + 6), r.V(a0 - Casing, HeadY + Casing, O + 6));
-        HotelKit.Face(m, Shutter, outward, r.V(a0 - Casing, SillY, O + 6), r.V(a0, SillY, O + 6), r.V(a0, HeadY, O + 6), r.V(a0 - Casing, HeadY, O + 6));
-        HotelKit.Face(m, Shutter, outward, r.V(a1, SillY, O + 6), r.V(a1 + Casing, SillY, O + 6), r.V(a1 + Casing, HeadY, O + 6), r.V(a1, HeadY, O + 6));
+        // (the casing round it on the wall: its head and its two sides, each a moulding bevelled along its edges -- the head a little
+        // deeper, a cap over it)
+        HotelKit.BevelBox(m, r.V(mid, HeadY + Casing / 2, O + 14), new Vector3(a1 - a0 + 2 * Casing, Casing, 28), 10, Shutter);
+        HotelKit.BevelBox(m, r.V(mid, HeadY + Casing + 14, O + 22), new Vector3(a1 - a0 + 2 * Casing + 40, 28, 44), 10, Shutter);
+        HotelKit.BevelBox(m, r.V(a0 - Casing / 2, (SillY + HeadY) / 2, O + 12), new Vector3(Casing, HeadY - SillY, 24), 9, Shutter);
+        HotelKit.BevelBox(m, r.V(a1 + Casing / 2, (SillY + HeadY) / 2, O + 12), new Vector3(Casing, HeadY - SillY, 24), 9, Shutter);
         // (the sill: tiled, its top through the reveal and out over the splashback, its front edge)
         const float SillO = O + 150;
         var sillPitch = (a1 - a0 + 2 * Casing) / MathF.Round((a1 - a0 + 2 * Casing) / TileSize);

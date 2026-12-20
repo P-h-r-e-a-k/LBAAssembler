@@ -543,42 +543,108 @@ internal static partial class CitadelProps
         return m.ToBody(header);
     }
 
-    // The range: a black iron cooker, its oven door and brass rail, the hob's rings, a copper pan and a chrome kettle on them, its flue up the wall
+    // The range: a black iron cooker on its plinth, bevelled all round, under a hob plate a little proud of it; its oven door and its
+    // firebox door raised panels with brass handles, the firebox's vents, an ash drawer, a gauge on the oven; the brass rail along its
+    // front; the hob's rings turned; a copper pan with its lid and a chrome kettle on them; its round flue up the wall (the user, 2026-12-20:
+    // "very flat texturing, we need to make sure things are to a good standard the same as the retail game" -- it was plain boxes)
+    private static readonly Finish RgIron = new(3 * 16 + 1, 0.8f), RgIronDark = new(3 * 16 + 0, 0.5f), RgIronLight = new(3 * 16 + 3, 0.8f),
+        RgRing = new(3 * 16 + 2, 0.9f), RgBrass = new(6 * 16 + 4, 0.9f), RgCopper = new(5 * 16 + 4, 0.9f), RgChrome = new(3 * 16 + 5, 0.9f),
+        RgPorcelain = new(3 * 16 + 8, 0.6f), RgWood = new(1 * 16 + 3, 0.8f);
     public static Body BuildKitchenRange(byte[] header)
     {
-        var m = new CarMesh("the range", new[] { -1 });
-        m.Light = 0.8f;
-        const float W = 480, D = 320, High = 860;
-        m.Box(0, new Vector3(0, High / 2, 0), new Vector3(2 * W, High, 2 * D), HrIron, top: HrIron + 1);
-        m.Box(0, new Vector3(-180, 420, D + 8), new Vector3(400, 380, 16), HrIron + 2);
-        m.Strut(0, new Vector3(-W + 40, 680, D + 50), new Vector3(W - 40, 680, D + 50), 22, HrBrass);
-        foreach (var (x, z) in new[] { (-230f, -120f), (230f, -120f), (-230f, 150f), (230f, 150f) }) Cylinder(m, new Vector3(x, 0, z), 110, High, High + 12, 8, HrIron + 4);
-        Cylinder(m, new Vector3(-230, 0, 150), 140, High + 12, High + 150, 10, HrCopper, HrCopper - 2);
-        m.Strut(0, new Vector3(-370, High + 140, 150), new Vector3(-620, High + 150, 150), 30, HrWoodDark);
-        Cylinder(m, new Vector3(230, 0, -120), 120, High + 12, High + 230, 10, HrChrome, HrChrome);
-        m.Strut(0, new Vector3(350, High + 160, -120), new Vector3(450, High + 260, -120), 24, HrChrome);
-        m.Box(0, new Vector3(0, 1600, -D + 120), new Vector3(240, 1500, 240), HrIron);
+        var m = new CarMesh("the range", new[] { -1 }) { Limit = Body.RacingLimit };
+        const float W = 480, D = 320, High = 860, Front = D - 10;
+        Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
+        HotelKit.HardBox(m, new Vector3(0, 40, 0), new Vector3(2 * W - 60, 80, 2 * D - 60), RgIronDark);
+        HotelKit.BevelBox(m, new Vector3(0, 440, 0), new Vector3(2 * W, 720, 2 * D - 20), 18, RgIron);
+        HotelKit.BevelBox(m, new Vector3(0, High - 30, 0), new Vector3(2 * W + 40, 60, 2 * D + 20), 14, RgIron, RgIronDark);
+        // (the oven door, its handle on two posts, its gauge; the firebox door, its vents and its knob; the ash drawer under it)
+        HotelKit.RaisedPanel(m, new Vector3(-200, 430, Front + 1), X, Y, Z, 210, 230, 40, 24, 12, RgIron, RgIronLight);
+        HotelKit.Rod(m, new Vector3(-330, 610, Front + 50), new Vector3(-70, 610, Front + 50), 11, RgBrass, 6);
+        foreach (var x in new[] { -320f, -80f }) HotelKit.Rod(m, new Vector3(x, 610, Front + 2), new Vector3(x, 610, Front + 50), 7, RgBrass, 4);
+        HotelKit.Lathe(m, new Vector3(-200, 520, Front + 13), Z, X, Y, new[] { (0f, 0f), (40f, 0f), (40f, 10f), (32f, 12f), (0f, 12f) }, 10, k => k < 3 ? RgBrass : RgPorcelain);
+        HotelKit.RaisedPanel(m, new Vector3(230, 500, Front + 1), X, Y, Z, 160, 160, 34, 18, 10, RgIron, RgIronLight);
+        foreach (var k in Enumerable.Range(0, 4))
+            HotelKit.Face(m, RgIronDark, Z, new Vector3(150, 440 + k * 36, Front + 12), new Vector3(310, 440 + k * 36, Front + 12), new Vector3(310, 452 + k * 36, Front + 12), new Vector3(150, 452 + k * 36, Front + 12));
+        HotelKit.Orb(m, new Vector3(230, 610, Front + 30), 22, RgBrass, 6, 3);
+        HotelKit.BevelBox(m, new Vector3(230, 220, Front + 8), new Vector3(320, 130, 24), 6, RgIron, RgIronLight);
+        HotelKit.Rod(m, new Vector3(190, 220, Front + 30), new Vector3(270, 220, Front + 30), 9, RgBrass, 4);
+        // (the brass rail along the front, on a bracket at each end)
+        HotelKit.Rod(m, new Vector3(-W + 20, 770, Front + 70), new Vector3(W - 20, 770, Front + 70), 12, RgBrass, 6);
+        foreach (var x in new[] { -W + 40, W - 40 }) HotelKit.Rod(m, new Vector3(x, 770, Front + 4), new Vector3(x, 770, Front + 70), 8, RgBrass, 4);
+        // (the hob's four rings)
+        foreach (var (x, z, r) in new[] { (-230f, -120f, 120f), (230f, -120f, 120f), (-230f, 150f, 140f), (230f, 150f, 110f) })
+            HotelKit.Turned(m, new Vector3(x, High, z), new[] { (0f, 0f), (r, 0f), (r, 10f), (r - 14, 18f), (r * 0.45f, 18f), (r * 0.4f, 12f), (0f, 12f) }, 12, RgRing);
+        // (the copper pan, its lid and its long handle; the chrome kettle, its spout, its handle over its top)
+        var pan = new Vector3(-230, High + 18, 150);
+        HotelKit.Turned(m, pan, new[] { (0f, 0f), (118f, 0f), (130f, 12f), (134f, 120f), (144f, 128f), (138f, 136f), (126f, 136f), (112f, 150f), (50f, 168f), (24f, 172f), (26f, 192f), (0f, 196f) }, 12, RgCopper);
+        HotelKit.Rod(m, pan + new Vector3(-130, 100, 0), pan + new Vector3(-390, 120, 0), 16, RgWood, 6);
+        var kettle = new Vector3(230, High + 18, -120);
+        HotelKit.Turned(m, kettle, new[] { (0f, 0f), (108f, 0f), (122f, 20f), (126f, 80f), (116f, 150f), (82f, 196f), (44f, 210f), (32f, 222f), (36f, 232f), (0f, 238f) }, 12, RgChrome);
+        HotelKit.Rod(m, kettle + new Vector3(-100, 60, 0), kettle + new Vector3(-200, 170, 0), 18, RgChrome, 6);
+        HotelKit.Rod(m, kettle + new Vector3(-200, 170, 0), kettle + new Vector3(-226, 196, 0), 11, RgChrome, 6);
+        var arc = Enumerable.Range(0, 5).Select(k => kettle + new Vector3(0, 190 + 120 * MathF.Sin(MathF.PI * k / 4), -95 * MathF.Cos(MathF.PI * k / 4))).ToArray();
+        for (var k = 0; k < 4; k++) HotelKit.Rod(m, arc[k], arc[k + 1], 9, RgIronDark, 5);
+        // (the flue: a round enamelled pipe up the wall from the hob's back, a collar where it leaves the range, a band halfway, its damper)
+        // (its foot clear of the back rings and the kettle: 251 from each ring's middle)
+        HotelKit.Lathe(m, new Vector3(0, High, -D + 100), Y, X, Z, new[] { (0f, 0f), (110f, 0f), (110f, 36f), (98f, 56f), (88f, 66f), (88f, 760f), (100f, 768f), (100f, 800f),
+            (88f, 808f), (88f, 1500f), (0f, 1500f) }, 12, k => k is 6 or 7 ? RgBrass : RgIron);
+        HotelKit.Rod(m, new Vector3(0, High + 380, -D + 180), new Vector3(0, High + 380, -D + 260), 10, RgBrass, 4);
+        HotelKit.Orb(m, new Vector3(0, High + 380, -D + 266), 18, RgBrass, 6, 3);
         return m.ToBody(header);
     }
 
-    // The dresser: tall, in the house's wood, its top half glass-fronted with plates and cups behind, its bottom cupboards, an arch over it
+    // The dresser: the house's wood, on a plinth -- below, a bevelled cupboard of two raised-panel doors with brass knobs under an overhanging
+    // top; above, open shelves between two bevelled sides against a back of boards, a cornice over them, and on the shelves the house's plates
+    // leant against a rail, blue-rimmed, a row of jugs and bowls on the lowest (it was plain boxes behind a pane of glass)
+    private static readonly Finish DrWood = new(1 * 16 + 4, 0.85f), DrWoodDark = new(1 * 16 + 2, 0.8f), DrWoodLight = new(1 * 16 + 5, 0.85f),
+        DrPlate = new(3 * 16 + 8, 0.6f), DrRim = new(12 * 16 + 4, 0.7f), DrJug = new(12 * 16 + 3, 0.8f), DrBowl = new(5 * 16 + 4, 0.8f);
     public static Body BuildDresser(byte[] header)
     {
-        var m = new CarMesh("the dresser", new[] { -1 });
-        m.Light = 0.8f;
-        const float W = 480, D = 230;
-        m.Box(0, new Vector3(0, 420, 0), new Vector3(2 * W, 840, 2 * D), HrWoodDark, top: HrWood);
-        foreach (var x in new[] { -240f, 240f }) m.Box(0, new Vector3(x, 420, D + 6), new Vector3(420, 700, 12), HrWood);
-        m.Box(0, new Vector3(0, 1500, -60), new Vector3(2 * W - 60, 1280, 2 * D - 120), HrWoodDark, top: HrWood);
-        foreach (var y in new[] { 1180f, 1500f, 1820f })
+        var m = new CarMesh("the dresser", new[] { -1 }) { Limit = Body.RacingLimit };
+        const float W = 480, D = 230, Top = 870, Crown = 2160, Back = -D + 15;
+        Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
+        HotelKit.HardBox(m, new Vector3(0, 40, 0), new Vector3(2 * W - 40, 80, 2 * D - 30), DrWoodDark);
+        HotelKit.BevelBox(m, new Vector3(0, 80 + (Top - 110) / 2, -5), new Vector3(2 * W, Top - 110, 2 * D - 10), 14, DrWood);
+        foreach (var side in new[] { -1f, 1f })
         {
-            m.Box(0, new Vector3(0, y, 20), new Vector3(2 * W - 120, 20, 200), HrWoodLight);
-            for (var k = -3; k <= 3; k += 2) m.Box(0, new Vector3(k * 110, y + 110, 10), new Vector3(180, 200, 16), y < 1400 ? 12 * 16 + 7 : HrPorcelain);
+            HotelKit.RaisedPanel(m, new Vector3(side * 236, 80 + (Top - 110) / 2, D - 9), X, Y, Z, 216, 330, 50, 28, 12, DrWoodDark, DrWood);
+            HotelKit.Orb(m, new Vector3(side * 60, 560, D + 18), 20, RgBrass, 6, 3);
         }
-        m.Pane(0, HrTeal + 8, new Vector3(-W + 40, 900, D - 60), new Vector3(W - 40, 900, D - 60), new Vector3(W - 40, 2100, D - 60), new Vector3(-W + 40, 2100, D - 60));
-        // (its crown all wood, no brass on its top: the user, 2026-11-19, "The gold on the top of the large cupboard in Twinsen's kitchen
-        // let's get rid of it please")
-        m.Box(0, new Vector3(0, 2190, 0), new Vector3(2 * W + 40, 100, 2 * D), HrWood, top: HrWoodDark);
+        HotelKit.BevelBox(m, new Vector3(0, Top - 15, 10), new Vector3(2 * W + 40, 50, 2 * D + 30), 12, DrWoodLight);
+        // (the shelves' back: upright boards, each a shade of its own)
+        const int Boards = 8;
+        for (var k = 0; k < Boards; k++)
+        {
+            float x0 = -W + 40 + (2 * W - 80) * k / Boards, x1 = -W + 40 + (2 * W - 80) * (k + 1) / Boards;
+            var f = new Finish(1 * 16 + 2 + k % 2, 0.6f);
+            HotelKit.Face(m, f, Z, new Vector3(x0 + 3, Top + 10, Back), new Vector3(x1 - 3, Top + 10, Back), new Vector3(x1 - 3, Crown - 40, Back), new Vector3(x0 + 3, Crown - 40, Back));
+        }
+        foreach (var side in new[] { -1f, 1f })
+            HotelKit.BevelBox(m, new Vector3(side * (W - 22), (Top + Crown) / 2, Back + 120), new Vector3(44, Crown - Top, 240), 8, DrWood);
+        HotelKit.BevelBox(m, new Vector3(0, Crown, Back + 130), new Vector3(2 * W, 70, 270), 14, DrWood);
+        HotelKit.BevelBox(m, new Vector3(0, Crown + 55, Back + 140), new Vector3(2 * W + 50, 40, 300), 10, DrWoodLight);
+        // (the shelves, a rail over each to lean the plates on)
+        foreach (var y in new[] { 1200f, 1520f, 1840f })
+        {
+            HotelKit.BevelBox(m, new Vector3(0, y, Back + 115), new Vector3(2 * W - 80, 30, 220), 6, DrWoodLight);
+            HotelKit.Rod(m, new Vector3(-W + 44, y + 80, Back + 200), new Vector3(W - 44, y + 80, Back + 200), 8, DrWood, 4);
+        }
+        // (the plates: leant back against the back, on the two upper shelves; the jugs and bowls on the lowest)
+        var lean = Vector3.Normalize(new Vector3(0, 0.35f, 1));
+        var up = Vector3.Normalize(Vector3.Cross(lean, X));
+        foreach (var y in new[] { 1520f, 1840f })
+            for (var k = 0; k < 4; k++)
+            {
+                var centre = new Vector3(-330 + 220 * k, y + 15 + 118, Back + 60);
+                HotelKit.Lathe(m, centre, lean, X, up, new[] { (0f, 0f), (70f, 2f), (100f, 12f), (116f, 20f), (112f, 24f), (96f, 18f), (0f, 10f) }, 12, b => b is 2 or 3 ? DrRim : DrPlate);
+            }
+        foreach (var (x, kind) in new[] { (-320f, 0), (-120f, 1), (110f, 0), (320f, 1) })
+            if (kind == 0)
+                HotelKit.Turned(m, new Vector3(x, 1215, Back + 110), new[] { (0f, 0f), (60f, 0f), (72f, 30f), (70f, 120f), (56f, 180f), (60f, 200f), (66f, 212f), (0f, 204f) }, 10, DrJug);
+            else
+                foreach (var h in new[] { 0f, 40f, 80f })
+                    HotelKit.Turned(m, new Vector3(x, 1215 + h, Back + 110), new[] { (0f, 0f), (50f, 0f), (96f, 30f), (110f, 40f), (100f, 40f), (0f, 12f) }, 10, DrBowl);
         return m.ToBody(header);
     }
 
