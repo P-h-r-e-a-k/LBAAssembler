@@ -1,0 +1,740 @@
+/* The ferry film's renderer: a small ray tracer for one frame.
+ *
+ *   render <frame.scn> <out.ppm>
+ *
+ * A frame's scene (written by scene.py, see its write_scene) holds: the camera, the sun and sky, the sea (its time, its foam
+ * sources), a table of materials, a list of rounded solids -- signed distance fields, blended smoothly within a group, so a
+ * character is one soft skin and not a set of boxes -- and triangle files (.tri: the game's islands, written by Export/, and
+ * the hard-edged models the scene builds).
+ *
+ * What it draws: the solids by sphere tracing, the triangles through a bounding volume hierarchy, a sea of moving waves with
+ * the sky and the models mirrored in it, what is under its surface seen dimly through it, foam where the scene says (wakes,
+ * a post standing in the water), a sky with a sun and clouds, the sun's soft shadows, the sky's light with ambient occlusion,
+ * haze with distance. Linear light, a filmic curve, sRGB out; ss x ss samples a pixel.
+ *
+ * Built with: gcc -O3 -march=native -ffast-math -fopenmp render.c -o render.exe -lm
+ */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+typedef struct { float x, y, z; } V;
+static inline V v3(float x, float y, float z) { V r = {x, y, z}; return r; }
+static inline V add(V a, V b) { return v3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline V sub(V a, V b) { return v3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline V mul(V a, float s) { return v3(a.x * s, a.y * s, a.z * s); }
+static inline V mulv(V a, V b) { return v3(a.x * b.x, a.y * b.y, a.z * b.z); }
+static inline float dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline V cross(V a, V b) { return v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+static inline float len(V a) { return sqrtf(dot(a, a)); }
+static inline V norm(V a) { float l = len(a); return l > 1e-20f ? mul(a, 1.0f / l) : v3(0, 1, 0); }
+static inline V mix3(V a, V b, float t) { return add(mul(a, 1 - t), mul(b, t)); }
+static inline float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
+static inline float mixf(float a, float b, float t) { return a + (b - a) * t; }
+static inline float smooth(float a, float b, float x) { float t = clampf((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+static inline V reflectv(V d, V n) { return sub(d, mul(n, 2 * dot(d, n))); }
+
+/* ---- the scene ---- */
+#define MAT_SKIN 1     /* soft, wrapped light and a warm rim */
+#define MAT_PRELIT 2   /* the colour already carries its light (the islands' baked ground) */
+#define MAT_GLOW 4     /* lit by nothing: its colour as it is */
+typedef struct { float r, g, b, spec, shin, flags, refl, pad; } Mat;
+typedef struct { int type, group, mat, op; float k, scale; float p[8]; float inv[12]; float fwd[12]; } Prim;
+typedef struct { V lo, hi; int first, count; } Group;
+typedef struct { float ax, az, bx, bz, r0, r1, strength, freq; } Foam;
+typedef struct {
+    int w, h, ss;
+    V eye, target, up; float fov;
+    float time;
+    V sunDir, sunCol, zenith, horizon, fogCol; float fogDensity, cloudCover, cloudSpeed;
+    int sea; float waveAmp, waveScale, seaDrift[2];
+    V seaDeep, seaScatter;
+    float exposure, fade;
+} Head;
+static Head S;
+static Mat *mats; static int nMats;
+static Prim *prims; static int nPrims;
+static Group *groups; static int nGroups;
+static Foam *foams; static int nFoams;
+
+/* ---- triangles ---- */
+typedef struct { V a, e1, e2; V na, nb, nc; float ua, va, ub, vb, uc, vc; V ca, cb, cc; int tex; int flags; float spec, shin; } Tri;
+typedef struct { int w, h; unsigned char *rgba; unsigned char r, g, b; } Tex;
+typedef struct { V lo, hi; int left, right, first, count; } Node;
+static Tri *tris; static int nTris, capTris;
+static Tex *texs; static int nTexs;
+static Node *nodes; static int nNodes;
+static int *triIdx;
+
+static inline V xf(const float *m, V p) {
+    return v3(m[0] * p.x + m[1] * p.y + m[2] * p.z + m[3], m[4] * p.x + m[5] * p.y + m[6] * p.z + m[7], m[8] * p.x + m[9] * p.y + m[10] * p.z + m[11]);
+}
+static inline V xfd(const float *m, V p) {
+    return v3(m[0] * p.x + m[1] * p.y + m[2] * p.z, m[4] * p.x + m[5] * p.y + m[6] * p.z, m[8] * p.x + m[9] * p.y + m[10] * p.z);
+}
+
+static void loadTri(const char *path, const float *m, float smoothCos, int flags, float spec, float shin, float gain) {
+    FILE *f = fopen(path, "rb");
+    if (!f) { fprintf(stderr, "no %s\n", path); exit(1); }
+    char magic[4]; int nm; fread(magic, 1, 4, f); fread(&nm, 4, 1, f);
+    int texBase = nTexs;
+    texs = realloc(texs, sizeof(Tex) * (nTexs + nm));
+    for (int i = 0; i < nm; i++) {
+        Tex *t = &texs[nTexs++];
+        fread(&t->r, 1, 1, f); fread(&t->g, 1, 1, f); fread(&t->b, 1, 1, f); fread(&t->w, 4, 1, f); fread(&t->h, 4, 1, f);
+        t->rgba = NULL;
+        if (t->w > 0 && t->h > 0) { t->rgba = malloc((size_t)t->w * t->h * 4); fread(t->rgba, 4, (size_t)t->w * t->h, f); }
+    }
+    int n; fread(&n, 4, 1, f);
+    if (nTris + n > capTris) { capTris = (nTris + n) * 2; tris = realloc(tris, sizeof(Tri) * capTris); }
+    int first = nTris;
+    V *pos = malloc(sizeof(V) * 3 * n);
+    for (int i = 0; i < n; i++) {
+        int mat; float c[3][8];
+        fread(&mat, 4, 1, f); fread(c, 4, 24, f);
+        Tri *t = &tris[nTris];
+        V p[3];
+        for (int k = 0; k < 3; k++) p[k] = xf(m, v3(c[k][0], c[k][1], c[k][2]));
+        V fn = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+        if (dot(fn, fn) < 1e-24f) continue;
+        t->a = p[0]; t->e1 = sub(p[1], p[0]); t->e2 = sub(p[2], p[0]);
+        fn = norm(fn); t->na = t->nb = t->nc = fn;
+        t->ua = c[0][3]; t->va = c[0][4]; t->ub = c[1][3]; t->vb = c[1][4]; t->uc = c[2][3]; t->vc = c[2][4];
+        t->ca = mul(v3(c[0][5], c[0][6], c[0][7]), gain); t->cb = mul(v3(c[1][5], c[1][6], c[1][7]), gain); t->cc = mul(v3(c[2][5], c[2][6], c[2][7]), gain);
+        t->tex = texBase + mat; t->flags = flags; t->spec = spec; t->shin = shin;
+        pos[(nTris - first) * 3] = p[0]; pos[(nTris - first) * 3 + 1] = p[1]; pos[(nTris - first) * 3 + 2] = p[2];
+        nTris++;
+    }
+    fclose(f);
+    /* smooth normals: corners at one place whose faces lie within the angle share a normal (a hash of the places) */
+    int nc = (nTris - first) * 3;
+    if (smoothCos < 0.9999f && nc > 0) {
+        int hs = 1; while (hs < nc * 2) hs <<= 1;
+        int *head = malloc(sizeof(int) * hs), *next = malloc(sizeof(int) * nc);
+        for (int i = 0; i < hs; i++) head[i] = -1;
+        float q = 1e-3f * fmaxf(1e-6f, len(sub(pos[0], pos[nc - 1])) > 0 ? 1.0f : 1.0f);
+        #define HASHP(p) ((unsigned)((int)floorf((p).x / q + 0.5f) * 73856093 ^ (int)floorf((p).y / q + 0.5f) * 19349663 ^ (int)floorf((p).z / q + 0.5f) * 83492791) & (hs - 1))
+        for (int i = 0; i < nc; i++) { unsigned h = HASHP(pos[i]); next[i] = head[h]; head[h] = i; }
+        V *out = malloc(sizeof(V) * nc);
+        for (int i = 0; i < nc; i++) {
+            Tri *t = &tris[first + i / 3];
+            V fn = norm(cross(t->e1, t->e2)), sum = v3(0, 0, 0);
+            for (int j = head[HASHP(pos[i])]; j >= 0; j = next[j]) {
+                if (len(sub(pos[j], pos[i])) > q) continue;
+                Tri *u = &tris[first + j / 3];
+                V c = cross(u->e1, u->e2); V un = norm(c);
+                if (dot(un, fn) >= smoothCos) sum = add(sum, c);   /* weighted by area */
+            }
+            out[i] = norm(sum);
+        }
+        for (int i = 0; i < nc; i += 3) { Tri *t = &tris[first + i / 3]; t->na = out[i]; t->nb = out[i + 1]; t->nc = out[i + 2]; }
+        free(out); free(head); free(next);
+    }
+    free(pos);
+}
+
+static inline void triBox(const Tri *t, V *lo, V *hi) {
+    V b = add(t->a, t->e1), c = add(t->a, t->e2);
+    *lo = v3(fminf(t->a.x, fminf(b.x, c.x)), fminf(t->a.y, fminf(b.y, c.y)), fminf(t->a.z, fminf(b.z, c.z)));
+    *hi = v3(fmaxf(t->a.x, fmaxf(b.x, c.x)), fmaxf(t->a.y, fmaxf(b.y, c.y)), fmaxf(t->a.z, fmaxf(b.z, c.z)));
+}
+static V *centroids;
+static int buildNode(int first, int count) {
+    int id = nNodes++;
+    Node *n = &nodes[id];
+    V lo = v3(1e30f, 1e30f, 1e30f), hi = v3(-1e30f, -1e30f, -1e30f), clo = lo, chi = hi;
+    for (int i = first; i < first + count; i++) {
+        V a, b; triBox(&tris[triIdx[i]], &a, &b);
+        lo = v3(fminf(lo.x, a.x), fminf(lo.y, a.y), fminf(lo.z, a.z)); hi = v3(fmaxf(hi.x, b.x), fmaxf(hi.y, b.y), fmaxf(hi.z, b.z));
+        V c = centroids[triIdx[i]];
+        clo = v3(fminf(clo.x, c.x), fminf(clo.y, c.y), fminf(clo.z, c.z)); chi = v3(fmaxf(chi.x, c.x), fmaxf(chi.y, c.y), fmaxf(chi.z, c.z));
+    }
+    n->lo = lo; n->hi = hi; n->first = first; n->count = count; n->left = n->right = -1;
+    if (count <= 4) return id;
+    V e = sub(chi, clo);
+    int axis = e.x > e.y ? (e.x > e.z ? 0 : 2) : (e.y > e.z ? 1 : 2);
+    float mid = axis == 0 ? (clo.x + chi.x) / 2 : axis == 1 ? (clo.y + chi.y) / 2 : (clo.z + chi.z) / 2;
+    int i = first, j = first + count - 1;
+    while (i <= j) {
+        V c = centroids[triIdx[i]];
+        float v = axis == 0 ? c.x : axis == 1 ? c.y : c.z;
+        if (v < mid) i++; else { int t = triIdx[i]; triIdx[i] = triIdx[j]; triIdx[j] = t; j--; }
+    }
+    int nl = i - first;
+    if (nl == 0 || nl == count) nl = count / 2;
+    int l = buildNode(first, nl), r = buildNode(first + nl, count - nl);
+    nodes[id].left = l; nodes[id].right = r; nodes[id].count = 0;
+    return id;
+}
+static void buildBvh(void) {
+    if (!nTris) return;
+    nodes = malloc(sizeof(Node) * nTris * 2); triIdx = malloc(sizeof(int) * nTris); centroids = malloc(sizeof(V) * nTris);
+    for (int i = 0; i < nTris; i++) { triIdx[i] = i; centroids[i] = add(tris[i].a, mul(add(tris[i].e1, tris[i].e2), 1.0f / 3)); }
+    buildNode(0, nTris);
+}
+static inline int boxHit(V lo, V hi, V ro, V inv, float tmax, float *tn) {
+    float t0 = (lo.x - ro.x) * inv.x, t1 = (hi.x - ro.x) * inv.x; if (t0 > t1) { float t = t0; t0 = t1; t1 = t; }
+    float a0 = (lo.y - ro.y) * inv.y, a1 = (hi.y - ro.y) * inv.y; if (a0 > a1) { float t = a0; a0 = a1; a1 = t; }
+    float b0 = (lo.z - ro.z) * inv.z, b1 = (hi.z - ro.z) * inv.z; if (b0 > b1) { float t = b0; b0 = b1; b1 = t; }
+    float tmin = fmaxf(fmaxf(t0, a0), fmaxf(b0, 0)), tx = fminf(fminf(t1, a1), fminf(b1, tmax));
+    if (tn) *tn = tmin;
+    return tmin <= tx;
+}
+static inline float boxExit(V lo, V hi, V ro, V inv) {
+    float t0 = (lo.x - ro.x) * inv.x, t1 = (hi.x - ro.x) * inv.x; if (t0 > t1) t1 = t0;
+    float a0 = (lo.y - ro.y) * inv.y, a1 = (hi.y - ro.y) * inv.y; if (a0 > a1) a1 = a0;
+    float b0 = (lo.z - ro.z) * inv.z, b1 = (hi.z - ro.z) * inv.z; if (b0 > b1) b1 = b0;
+    return fminf(t1, fminf(a1, b1));
+}
+/* the nearest triangle along a ray (anyHit: whether there is one at all); u, v its barycentrics */
+static int meshHit(V ro, V rd, float tmax, float *tOut, float *uOut, float *vOut, int anyHit) {
+    if (!nTris) return -1;
+    V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
+    int stack[64], sp = 0, best = -1;
+    stack[sp++] = 0;
+    while (sp) {
+        const Node *n = &nodes[stack[--sp]];
+        if (!boxHit(n->lo, n->hi, ro, inv, tmax, NULL)) continue;
+        if (n->left < 0) {
+            for (int i = n->first; i < n->first + n->count; i++) {
+                const Tri *t = &tris[triIdx[i]];
+                V p = cross(rd, t->e2); float det = dot(t->e1, p);
+                if (fabsf(det) < 1e-12f) continue;
+                float id = 1.0f / det; V s = sub(ro, t->a);
+                float u = dot(s, p) * id; if (u < 0 || u > 1) continue;
+                V q = cross(s, t->e1); float v = dot(rd, q) * id; if (v < 0 || u + v > 1) continue;
+                float tt = dot(t->e2, q) * id;
+                if (tt > 1e-4f && tt < tmax) { tmax = tt; best = triIdx[i]; *uOut = u; *vOut = v; if (anyHit) { *tOut = tt; return best; } }
+            }
+        } else { stack[sp++] = n->left; stack[sp++] = n->right; }
+    }
+    *tOut = tmax;
+    return best;
+}
+
+/* ---- noise ---- */
+static inline float hash2(int x, int y) {
+    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+    return (h & 0xFFFFFF) / 16777215.0f;
+}
+static inline float hash3(int x, int y, int z) {
+    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + (uint32_t)z * 2147483647u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+    return (h & 0xFFFFFF) / 16777215.0f;
+}
+static float noise2(float x, float y) {
+    float fx = floorf(x), fy = floorf(y); int ix = (int)fx, iy = (int)fy; x -= fx; y -= fy;
+    float u = x * x * (3 - 2 * x), v = y * y * (3 - 2 * y);
+    return mixf(mixf(hash2(ix, iy), hash2(ix + 1, iy), u), mixf(hash2(ix, iy + 1), hash2(ix + 1, iy + 1), u), v);
+}
+static float noise3(float x, float y, float z) {
+    float fx = floorf(x), fy = floorf(y), fz = floorf(z); int ix = (int)fx, iy = (int)fy, iz = (int)fz; x -= fx; y -= fy; z -= fz;
+    float u = x * x * (3 - 2 * x), v = y * y * (3 - 2 * y), w = z * z * (3 - 2 * z);
+    float a = mixf(mixf(hash3(ix, iy, iz), hash3(ix + 1, iy, iz), u), mixf(hash3(ix, iy + 1, iz), hash3(ix + 1, iy + 1, iz), u), v);
+    float b = mixf(mixf(hash3(ix, iy, iz + 1), hash3(ix + 1, iy, iz + 1), u), mixf(hash3(ix, iy + 1, iz + 1), hash3(ix + 1, iy + 1, iz + 1), u), v);
+    return mixf(a, b, w);
+}
+static float fbm2(float x, float y, int oct) {
+    float s = 0, a = 0.5f;
+    for (int i = 0; i < oct; i++) { s += a * noise2(x, y); float nx = 1.6f * x + 1.2f * y, ny = -1.2f * x + 1.6f * y; x = nx + 3.1f; y = ny + 1.7f; a *= 0.5f; }
+    return s;
+}
+static float fbm3(float x, float y, float z, int oct) {
+    float s = 0, a = 0.5f;
+    for (int i = 0; i < oct; i++) { s += a * noise3(x, y, z); float nx = 1.6f * x + 1.2f * y, ny = -1.2f * x + 1.6f * y; x = nx + 3.1f; y = ny + 1.7f; z = z * 1.9f + 5.3f; a *= 0.5f; }
+    return s;
+}
+
+/* ---- the solids ---- */
+enum { P_SPHERE, P_RCONE, P_BOX, P_TORUS, P_CYL, P_ELLIPSOID, P_CCONE, P_RBOX };
+enum { OP_UNION, OP_SUB, OP_PAINT };
+static inline float primDist(const Prim *pr, V pw) {
+    V p = xf(pr->inv, pw);
+    const float *P = pr->p;
+    float d;
+    switch (pr->type) {
+    case P_SPHERE: d = len(p) - P[0]; break;
+    case P_RCONE: {   /* from the origin (radius P0) up y to P2 (radius P1) */
+        float qx = sqrtf(p.x * p.x + p.z * p.z), h = P[2], b = (P[0] - P[1]) / h, a = sqrtf(fmaxf(0, 1 - b * b)), k = qx * -b + p.y * a;
+        if (k < 0) d = sqrtf(qx * qx + p.y * p.y) - P[0];
+        else if (k > a * h) d = sqrtf(qx * qx + (p.y - h) * (p.y - h)) - P[1];
+        else d = qx * a + p.y * b - P[0];
+    } break;
+    case P_BOX: {
+        float r = P[3], qx = fabsf(p.x) - P[0] + r, qy = fabsf(p.y) - P[1] + r, qz = fabsf(p.z) - P[2] + r;
+        float ox = fmaxf(qx, 0), oy = fmaxf(qy, 0), oz = fmaxf(qz, 0);
+        d = sqrtf(ox * ox + oy * oy + oz * oz) + fminf(fmaxf(qx, fmaxf(qy, qz)), 0) - r;
+    } break;
+    case P_TORUS: { float q = sqrtf(p.x * p.x + p.z * p.z) - P[0]; d = sqrtf(q * q + p.y * p.y) - P[1]; } break;
+    case P_CYL: {
+        float r = P[2], dx = sqrtf(p.x * p.x + p.z * p.z) - P[0] + r, dy = fabsf(p.y) - P[1] + r;
+        float ox = fmaxf(dx, 0), oy = fmaxf(dy, 0);
+        d = fminf(fmaxf(dx, dy), 0) + sqrtf(ox * ox + oy * oy) - r;
+    } break;
+    case P_ELLIPSOID: {
+        float k0 = sqrtf(p.x * p.x / (P[0] * P[0]) + p.y * p.y / (P[1] * P[1]) + p.z * p.z / (P[2] * P[2]));
+        float k1 = sqrtf(p.x * p.x / (P[0] * P[0] * P[0] * P[0]) + p.y * p.y / (P[1] * P[1] * P[1] * P[1]) + p.z * p.z / (P[2] * P[2] * P[2] * P[2]));
+        d = k1 > 1e-9f ? k0 * (k0 - 1) / k1 : -fminf(P[0], fminf(P[1], P[2]));
+    } break;
+    case P_RBOX: {   /* a box whose plan (x, z) has corners rounded by P3, its edges by P4 */
+        float R = P[3], r = P[4];
+        float qx = fabsf(p.x) - P[0] + R, qz = fabsf(p.z) - P[2] + R;
+        float ox = fmaxf(qx, 0), oz = fmaxf(qz, 0);
+        float d2 = sqrtf(ox * ox + oz * oz) + fminf(fmaxf(qx, qz), 0) - R + r, dy = fabsf(p.y) - P[1] + r;
+        float a = fmaxf(d2, 0), b = fmaxf(dy, 0);
+        d = fminf(fmaxf(d2, dy), 0) + sqrtf(a * a + b * b) - r;
+    } break;
+    default: {   /* P_CCONE: y from -h to h, radius P0 at the bottom, P1 at the top, rounded by P3 */
+        float h = P[2], r1 = P[0], r2 = P[1], rr = P[3];
+        float qx = sqrtf(p.x * p.x + p.z * p.z), qy = p.y;
+        float k1x = r2, k1y = h, k2x = r2 - r1, k2y = 2 * h;
+        float cax = qx - fminf(qx, qy < 0 ? r1 : r2), cay = fabsf(qy) - h;
+        float tt = clampf(((k1x - qx) * k2x + (k1y - qy) * k2y) / (k2x * k2x + k2y * k2y), 0, 1);
+        float cbx = qx - k1x + k2x * tt, cby = qy - k1y + k2y * tt;
+        float s = (cbx < 0 && cay < 0) ? -1 : 1;
+        d = s * sqrtf(fminf(cax * cax + cay * cay, cbx * cbx + cby * cby)) - rr;
+    } break;
+    }
+    return d * pr->scale;
+}
+typedef struct { float r, g, b, spec, shin, skin, refl, glow; } Surf;
+static inline void surfOf(int mat, Surf *s) {
+    const Mat *m = &mats[mat];
+    int fl = (int)m->flags;
+    s->r = m->r; s->g = m->g; s->b = m->b; s->spec = m->spec; s->shin = m->shin; s->skin = (fl & MAT_SKIN) ? 1 : 0; s->refl = m->refl; s->glow = (fl & MAT_GLOW) ? 1 : 0;
+}
+static inline void surfMix(Surf *a, const Surf *b, float t) {
+    a->r = mixf(a->r, b->r, t); a->g = mixf(a->g, b->g, t); a->b = mixf(a->b, b->b, t); a->spec = mixf(a->spec, b->spec, t);
+    a->shin = mixf(a->shin, b->shin, t); a->skin = mixf(a->skin, b->skin, t); a->refl = mixf(a->refl, b->refl, t); a->glow = mixf(a->glow, b->glow, t);
+}
+static inline float boxDist(V lo, V hi, V p) {
+    float dx = fmaxf(fmaxf(lo.x - p.x, p.x - hi.x), 0), dy = fmaxf(fmaxf(lo.y - p.y, p.y - hi.y), 0), dz = fmaxf(fmaxf(lo.z - p.z, p.z - hi.z), 0);
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+static float groupDist(const Group *g, V p, Surf *surf) {
+    float d = 1e9f;
+    Surf s; memset(&s, 0, sizeof s);
+    for (int i = g->first; i < g->first + g->count; i++) {
+        const Prim *pr = &prims[i];
+        if (pr->op == OP_PAINT) {
+            if (!surf) continue;
+            float di = primDist(pr, p), k = fmaxf(pr->k, 1e-5f);
+            float t = 1 - smooth(-k, k, di);
+            if (t > 0) { Surf o; surfOf(pr->mat, &o); surfMix(&s, &o, t); }
+            continue;
+        }
+        float di = primDist(pr, p);
+        if (pr->op == OP_SUB) {
+            float k = pr->k;
+            if (k > 1e-6f) {
+                float h = clampf(0.5f - 0.5f * (d + di) / k, 0, 1);
+                d = mixf(d, -di, h) + k * h * (1 - h);
+                if (surf && h > 0) { Surf o; surfOf(pr->mat, &o); surfMix(&s, &o, h); }
+            } else if (-di > d) { d = -di; if (surf) surfOf(pr->mat, &s); }
+            continue;
+        }
+        float k = pr->k;
+        if (d > 1e8f) { d = di; if (surf) surfOf(pr->mat, &s); }
+        else if (k > 1e-6f) {
+            float h = clampf(0.5f + 0.5f * (d - di) / k, 0, 1);
+            d = mixf(d, di, h) - k * h * (1 - h);
+            if (surf && h > 0) { Surf o; surfOf(pr->mat, &o); surfMix(&s, &o, h); }
+        } else if (di < d) { d = di; if (surf) surfOf(pr->mat, &s); }
+    }
+    if (surf) *surf = s;
+    return d;
+}
+static float map(V p, Surf *surf) {
+    float best = 1e9f; int bg = -1;
+    for (int g = 0; g < nGroups; g++) {
+        float bd = boxDist(groups[g].lo, groups[g].hi, p);
+        if (bd > best) continue;
+        float d = groupDist(&groups[g], p, NULL);
+        /* (outside a group's box its distance is at least the box's: a blend's bulge never reaches past it) */
+        if (bd > 0.05f && d < bd) d = bd;
+        if (d < best) { best = d; bg = g; }
+    }
+    if (surf && bg >= 0) groupDist(&groups[bg], p, surf);
+    return best;
+}
+static V mapNormal(V p, float e) {
+    float a = map(v3(p.x + e, p.y - e, p.z - e), NULL), b = map(v3(p.x - e, p.y - e, p.z + e), NULL);
+    float c = map(v3(p.x - e, p.y + e, p.z - e), NULL), d = map(v3(p.x + e, p.y + e, p.z + e), NULL);
+    return norm(v3(a - b - c + d, -a - b + c + d, -a + b - c + d));
+}
+/* the solids along a ray: the distance to the first, or -1 */
+static float sdfHit(V ro, V rd, float tmax) {
+    if (!nGroups) return -1;
+    V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
+    float t0 = 1e30f, t1 = -1;
+    for (int g = 0; g < nGroups; g++) {
+        float tn;
+        if (boxHit(groups[g].lo, groups[g].hi, ro, inv, tmax, &tn)) {
+            if (tn < t0) t0 = tn;
+            float tx = boxExit(groups[g].lo, groups[g].hi, ro, inv); if (tx > t1) t1 = tx;
+        }
+    }
+    if (t1 < 0) return -1;
+    if (t1 > tmax) t1 = tmax;
+    float t = t0 > 1e-3f ? t0 : 1e-3f;
+    for (int i = 0; i < 220 && t < t1; i++) {
+        float d = map(add(ro, mul(rd, t)), NULL);
+        if (d < 0.00035f * t + 0.00008f) return t;
+        t += d * 0.92f;
+    }
+    return -1;
+}
+static float sdfShadow(V ro, V rd, float k) {
+    if (!nGroups) return 1;
+    V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
+    float t1 = -1;
+    for (int g = 0; g < nGroups; g++)
+        if (boxHit(groups[g].lo, groups[g].hi, ro, inv, 1e30f, NULL)) { float tx = boxExit(groups[g].lo, groups[g].hi, ro, inv); if (tx > t1) t1 = tx; }
+    if (t1 < 0) return 1;
+    float res = 1, t = 0.012f;
+    for (int i = 0; i < 90 && t < t1; i++) {
+        float h = map(add(ro, mul(rd, t)), NULL);
+        if (h < 0.0004f) return 0;
+        res = fminf(res, k * h / t);
+        t += clampf(h, 0.006f, 0.6f);
+    }
+    return clampf(res, 0, 1);
+}
+
+/* ---- sky ---- */
+static V skyCol(V rd, int clouds) {
+    float y = fmaxf(rd.y, 0);
+    V c = mix3(S.horizon, S.zenith, powf(y, 0.45f));
+    float sd = fmaxf(dot(rd, S.sunDir), 0);
+    c = add(c, mul(S.sunCol, 0.25f * powf(sd, 8) + 0.6f * powf(sd, 64) + 12.0f * powf(sd, 1800)));
+    if (clouds && rd.y > 0.012f && S.cloudCover > 0) {
+        float s = 1.0f / (rd.y + 0.06f);
+        float u = rd.x * s * 0.55f + S.time * S.cloudSpeed, v = rd.z * s * 0.55f + S.time * S.cloudSpeed * 0.4f;
+        float d = fbm2(u, v, 5), lo = 1 - S.cloudCover;
+        float a = smooth(lo, lo + 0.22f, d);
+        if (a > 0) {
+            /* lit from the sun's side: the density a step toward it tells the cloud's thick from its edge */
+            float d2 = fbm2(u + S.sunDir.x * 0.25f, v + S.sunDir.z * 0.25f, 4);
+            float lit = clampf(0.62f + (d - d2) * 3.2f, 0.25f, 1.0f);
+            V cc = mix3(mul(add(S.zenith, S.horizon), 0.42f), add(mul(S.sunCol, 0.55f), mul(S.horizon, 0.55f)), lit);
+            a *= smooth(0.012f, 0.14f, rd.y) * 0.92f;
+            c = mix3(c, cc, a);
+        }
+    }
+    return c;
+}
+
+/* ---- the sea ---- */
+#define NWAVES 7
+static const float waveDir[NWAVES] = {0.35f, -0.55f, 1.25f, -1.6f, 0.9f, 2.4f, -0.2f};
+static const float waveLen[NWAVES] = {7.5f, 4.6f, 2.9f, 1.9f, 1.25f, 0.8f, 11.0f};
+static const float waveAmp[NWAVES] = {0.070f, 0.050f, 0.032f, 0.020f, 0.013f, 0.008f, 0.060f};
+/* the water's height at a place, and (out) its slope; `detail` 0..1 fades the small waves with distance */
+static float seaH(float x, float z, float detail, float *dx, float *dz) {
+    float h = 0, gx = 0, gz = 0;
+    float sc = S.waveScale;
+    x += S.seaDrift[0]; z += S.seaDrift[1];
+    for (int i = 0; i < NWAVES; i++) {
+        float fade = i < 2 || i == 6 ? 1 : detail;
+        if (fade <= 0) continue;
+        float L = waveLen[i] * sc, k = 6.2831853f / L, c = sqrtf(9.81f * 0.35f / k);
+        float cx = cosf(waveDir[i]), cz = sinf(waveDir[i]);
+        float ph = k * (x * cx + z * cz) - k * c * S.time + i * 1.7f;
+        float a = waveAmp[i] * sc * S.waveAmp * fade;
+        /* a sharpened crest: sin mixed with its square */
+        float s = sinf(ph), co = cosf(ph);
+        float w = 0.5f + 0.5f * s;
+        h += a * (2 * w * w - 0.5f);
+        float dw = a * 2 * w * co * k;
+        gx += dw * cx; gz += dw * cz;
+    }
+    if (dx) { *dx = gx; *dz = gz; }
+    return h;
+}
+static float foamAt(float x, float z, float *shadowless) {
+    float f = 0;
+    for (int i = 0; i < nFoams; i++) {
+        const Foam *fo = &foams[i];
+        float ex = fo->bx - fo->ax, ez = fo->bz - fo->az, l2 = ex * ex + ez * ez;
+        float t = l2 > 1e-9f ? clampf(((x - fo->ax) * ex + (z - fo->az) * ez) / l2, 0, 1) : 0;
+        float px = x - (fo->ax + ex * t), pz = z - (fo->az + ez * t), d = sqrtf(px * px + pz * pz);
+        float r = mixf(fo->r0, fo->r1, t);
+        if (d > r) continue;
+        float edge = 1 - d / r;
+        /* broken water: patches of a moving noise, thick along the middle, thinning to streaks at the edge and with age */
+        float n = fbm3((x + S.seaDrift[0]) * fo->freq, (z + S.seaDrift[1]) * fo->freq, S.time * 0.9f + i * 3.3f, 4) / 0.94f;
+        float n2 = fbm3((x + S.seaDrift[0]) * fo->freq * 3.7f + 9.1f, (z + S.seaDrift[1]) * fo->freq * 3.7f, S.time * 1.6f, 3) / 0.875f;
+        float s = fo->strength * (1 - 0.6f * t);
+        float th = 0.80f - 0.50f * sqrtf(edge) * fminf(s, 1.2f);
+        float v = smooth(th, th + 0.10f, n * 0.5f + n2 * 0.5f);
+        f = fmaxf(f, v * (0.55f + 0.45f * edge) * fminf(1, s * 1.2f) * smooth(0, 0.2f, edge));
+    }
+    (void)shadowless;
+    return f;
+}
+
+typedef struct { float t; V p, n; Surf s; int prelit; } Hit;
+static void triSurf(int ti, float u, float v, Hit *h) {
+    const Tri *t = &tris[ti];
+    float w = 1 - u - v;
+    h->n = norm(add(add(mul(t->na, w), mul(t->nb, u)), mul(t->nc, v)));
+    V c = add(add(mul(t->ca, w), mul(t->cb, u)), mul(t->cc, v));
+    const Tex *tx = &texs[t->tex];
+    V a = v3(tx->r / 255.0f, tx->g / 255.0f, tx->b / 255.0f);
+    if (tx->rgba) {
+        float uu = t->ua * w + t->ub * u + t->uc * v, vv = t->va * w + t->vb * u + t->vc * v;
+        uu -= floorf(uu); vv -= floorf(vv);
+        float fx = uu * tx->w - 0.5f, fy = vv * tx->h - 0.5f;
+        int x0 = (int)floorf(fx), y0 = (int)floorf(fy); float ax = fx - x0, ay = fy - y0;
+        V acc = v3(0, 0, 0);
+        for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+            int xx = ((x0 + i) % tx->w + tx->w) % tx->w, yy = ((y0 + j) % tx->h + tx->h) % tx->h;
+            const unsigned char *px = &tx->rgba[((size_t)yy * tx->w + xx) * 4];
+            float wgt = (i ? ax : 1 - ax) * (j ? ay : 1 - ay);
+            acc = add(acc, mul(v3(px[0] / 255.0f, px[1] / 255.0f, px[2] / 255.0f), wgt));
+        }
+        a = acc;
+    }
+    /* sRGB to linear, near enough */
+    a = v3(powf(a.x, 2.2f), powf(a.y, 2.2f), powf(a.z, 2.2f));
+    a = mulv(a, c);
+    memset(&h->s, 0, sizeof h->s);
+    h->s.r = a.x; h->s.g = a.y; h->s.b = a.z; h->s.spec = t->spec; h->s.shin = t->shin;
+    h->prelit = (t->flags & MAT_PRELIT) != 0;
+}
+/* the nearest model along a ray (not the sea) */
+static int traceObjects(V ro, V rd, float tmax, Hit *h) {
+    float ts = sdfHit(ro, rd, tmax);
+    if (ts > 0 && ts < tmax) tmax = ts;
+    float tm, u, v; int ti = meshHit(ro, rd, tmax, &tm, &u, &v, 0);
+    if (ti >= 0) {
+        h->t = tm; h->p = add(ro, mul(rd, tm)); triSurf(ti, u, v, h);
+        if (dot(h->n, rd) > 0) h->n = mul(h->n, -1);
+        return 1;
+    }
+    if (ts > 0) {
+        h->t = ts; h->p = add(ro, mul(rd, ts)); h->n = mapNormal(h->p, 0.0006f + 0.0004f * ts); map(h->p, &h->s); h->prelit = 0;
+        return 1;
+    }
+    return 0;
+}
+static float shadowAt(V p, V n) {
+    V ro = add(p, mul(n, 0.004f));
+    float tm, u, v;
+    if (meshHit(ro, S.sunDir, 1e30f, &tm, &u, &v, 1) >= 0) return 0;
+    return sdfShadow(ro, S.sunDir, 14);
+}
+static float aoAt(V p, V n) {
+    if (!nGroups) return 1;
+    float occ = 0, w = 1;
+    for (int i = 1; i <= 5; i++) {
+        float hh = 0.018f * i * i * 0.6f + 0.01f;
+        float d = map(add(p, mul(n, hh)), NULL);
+        occ += (hh - d) * w; w *= 0.62f;
+    }
+    return clampf(1 - 2.2f * occ, 0.15f, 1);
+}
+static V fog(V col, float t, V rd) {
+    float f = 1 - expf(-t * S.fogDensity);
+    V fc = mix3(S.fogCol, skyCol(v3(rd.x, 0.02f, rd.z), 0), 0.5f);
+    return mix3(col, fc, f);
+}
+static V shadeHit(const Hit *h, V rd, int full) {
+    V alb = v3(h->s.r, h->s.g, h->s.b);
+    if (h->s.glow > 0.5f) return alb;
+    V n = h->n;
+    float ndl = dot(n, S.sunDir);
+    float sh = ndl > -0.3f ? shadowAt(h->p, n) : 0;
+    float ao = full ? aoAt(h->p, n) : 1;
+    V skyUp = mul(add(S.zenith, S.horizon), 0.5f), ground = mulv(v3(0.10f, 0.16f, 0.17f), S.sunCol);
+    V amb = mix3(ground, skyUp, 0.5f + 0.5f * n.y);
+    V col;
+    if (h->prelit) {
+        col = mulv(alb, add(mul(S.sunCol, 0.55f * (0.35f + 0.65f * fmaxf(ndl, 0) * sh)), mul(amb, 0.9f)));
+    } else {
+        float wrap = h->s.skin * 0.35f;
+        float diff = clampf((ndl + wrap) / (1 + wrap), 0, 1);
+        V sunL = mul(S.sunCol, diff * sh);
+        /* skin lets a little red through where the light turns away */
+        if (h->s.skin > 0) sunL = add(sunL, mul(v3(0.25f, 0.06f, 0.03f), h->s.skin * sh * smooth(-0.35f, 0.15f, ndl) * (1 - smooth(0.0f, 0.5f, ndl))));
+        col = mulv(alb, add(sunL, mul(amb, 0.75f * ao)));
+        /* the sun's light back off the deck and the sea, from below */
+        col = add(col, mulv(alb, mul(S.sunCol, 0.10f * ao * clampf(-n.y * 0.5f + 0.5f, 0, 1))));
+        V hv = norm(sub(S.sunDir, rd));
+        float sp = powf(fmaxf(dot(n, hv), 0), fmaxf(h->s.shin, 1)) * h->s.spec * sh * (ndl > 0);
+        col = add(col, mul(S.sunCol, sp));
+        float fr = powf(1 - fmaxf(dot(n, mul(rd, -1)), 0), 3.0f);
+        col = add(col, mul(skyUp, fr * (0.10f + 0.5f * h->s.spec) * ao * (0.4f + 0.6f * clampf(n.y + 0.6f, 0, 1))));
+        if (h->s.refl > 0.01f && full) {
+            V rr = reflectv(rd, n);
+            col = mix3(col, skyCol(rr, 1), h->s.refl * (0.25f + 0.75f * fr));
+        }
+    }
+    return col;
+}
+static V seaShade(V ro, V rd, float t, float detail) {
+    V p = add(ro, mul(rd, t));
+    float gx, gz;
+    seaH(p.x, p.z, detail, &gx, &gz);
+    /* ripples: a little noise in the slope, lost with distance */
+    float rip = detail * 0.10f * S.waveAmp;
+    float e = 0.07f;
+    float px = p.x + S.seaDrift[0], pz = p.z + S.seaDrift[1];
+    float n0 = fbm3(px * 3.1f, pz * 3.1f, S.time * 1.3f, 3);
+    gx += (fbm3((px + e) * 3.1f, pz * 3.1f, S.time * 1.3f, 3) - n0) / e * rip;
+    gz += (fbm3(px * 3.1f, (pz + e) * 3.1f, S.time * 1.3f, 3) - n0) / e * rip;
+    V n = norm(v3(-gx, 1, -gz));
+    float cosi = fmaxf(dot(n, mul(rd, -1)), 0.0f);
+    float F = 0.02f + 0.98f * powf(1 - cosi, 5);
+    /* far off, the waves' slopes average out: a rougher, duller mirror */
+    F = mixf(F, fminf(F, 0.55f), 1 - detail);
+    V rr = reflectv(rd, n); if (rr.y < 0.02f) { rr.y = 0.02f + (0.02f - rr.y) * 0.3f; rr = norm(rr); }
+    V refl = skyCol(rr, 1);
+    Hit rh;
+    if (traceObjects(add(p, mul(n, 0.01f)), rr, 400, &rh)) refl = mix3(refl, fog(shadeHit(&rh, rr, 0), rh.t, rr), 0.55f * expf(-rh.t * 0.12f));
+    float sh = shadowAt(p, v3(0, 1, 0));
+    float crest = clampf(seaH(p.x, p.z, detail, NULL, NULL) / (0.12f * S.waveScale * S.waveAmp + 1e-6f) * 0.5f + 0.5f, 0, 1);
+    V body = add(mul(S.seaDeep, 0.55f + 0.45f * sh), mul(S.seaScatter, (0.25f + 0.75f * crest * crest) * (0.35f + 0.65f * sh)));
+    body = mulv(body, add(mul(S.sunCol, 0.8f), mul(S.zenith, 0.5f)));
+    /* what stands under the surface, seen through it: dimmer and greener the deeper it lies */
+    V rf = norm(add(mul(rd, 0.75f), mul(n, -0.25f * (1 + cosi))));
+    Hit uh;
+    if (traceObjects(add(p, mul(rf, 0.005f)), rf, 3.0f, &uh)) {
+        V uc = shadeHit(&uh, rf, 0);
+        float depth = uh.t;
+        V att = v3(expf(-depth * 1.9f), expf(-depth * 0.75f), expf(-depth * 0.85f));
+        body = add(mulv(uc, mul(att, 0.8f)), mulv(body, v3(1 - att.x, 1 - att.y, 1 - att.z)));
+    }
+    V col = mix3(body, refl, F);
+    float sd = fmaxf(dot(rr, S.sunDir), 0);
+    col = add(col, mul(S.sunCol, sh * (2.5f * powf(sd, 220) + 0.25f * powf(sd, 24))));
+    /* white horses on the steepest crests, and the scene's foam */
+    float foam = foamAt(p.x, p.z, NULL);
+    float steep = sqrtf(gx * gx + gz * gz);
+    float wc = smooth(0.55f, 0.95f, crest) * smooth(0.16f, 0.34f, steep) * smooth(0.45f, 0.7f, fbm3(px * 1.7f, pz * 1.7f, S.time * 0.6f, 3)) * detail;
+    foam = fmaxf(foam, wc * 0.8f);
+    if (foam > 0) {
+        V fc = mulv(v3(0.93f, 0.96f, 0.97f), add(mul(S.sunCol, 0.75f * (0.3f + 0.7f * sh)), mul(S.zenith, 0.45f)));
+        col = mix3(col, fc, clampf(foam, 0, 1));
+    }
+    return col;
+}
+static V radiance(V ro, V rd) {
+    Hit h; int hit = traceObjects(ro, rd, 1e30f, &h);
+    float tobj = hit ? h.t : 1e30f;
+    /* the sea: its waves marched near the eye, a plane with their slopes beyond */
+    if (S.sea && rd.y < -1e-5f) {
+        float A = 0.26f * S.waveScale * S.waveAmp + 0.01f;
+        float t0 = (ro.y - A) / -rd.y, t1 = (ro.y + A) / -rd.y, tp = ro.y / -rd.y;
+        if (t0 < 0) t0 = 0;
+        if (t0 < tobj) {
+            float ts = -1;
+            float near = 70.0f * S.waveScale;
+            if (t0 < near) {
+                int steps = 56; float dt = (t1 - t0) / steps, tprev = t0;
+                float hp = ro.y + rd.y * t0 - seaH(ro.x + rd.x * t0, ro.z + rd.z * t0, 1, NULL, NULL);
+                for (int i = 1; i <= steps; i++) {
+                    float t = t0 + dt * i;
+                    float hh = ro.y + rd.y * t - seaH(ro.x + rd.x * t, ro.z + rd.z * t, 1, NULL, NULL);
+                    if (hh < 0) {
+                        float a = tprev, b = t;
+                        for (int k = 0; k < 7; k++) { float m = 0.5f * (a + b); float hm = ro.y + rd.y * m - seaH(ro.x + rd.x * m, ro.z + rd.z * m, 1, NULL, NULL); if (hm < 0) b = m; else a = m; }
+                        ts = 0.5f * (a + b); break;
+                    }
+                    tprev = t; hp = hh;
+                }
+                (void)hp;
+                if (ts < 0) ts = t1;
+            } else ts = tp;
+            if (ts < tobj) {
+                float detail = 1 - smooth(18.0f * S.waveScale, 140.0f * S.waveScale, ts);
+                return fog(seaShade(ro, rd, ts, detail), ts, rd);
+            }
+        }
+    }
+    if (hit) return fog(shadeHit(&h, rd, 1), h.t, rd);
+    return skyCol(rd, 1);
+}
+
+static V tonemap(V c) {
+    c = mul(c, S.exposure);
+    /* a filmic curve (Hejl's), which carries the sRGB step with it */
+    float o[3] = {c.x, c.y, c.z};
+    for (int i = 0; i < 3; i++) { float x = fmaxf(0, o[i] - 0.004f); o[i] = (x * (6.2f * x + 0.5f)) / (x * (6.2f * x + 1.7f) + 0.06f); }
+    return mul(v3(o[0], o[1], o[2]), S.fade);
+}
+
+static void primBounds(const Prim *pr, V *lo, V *hi) {
+    float ex, ey, ez, cy = 0;
+    const float *P = pr->p;
+    switch (pr->type) {
+    case P_SPHERE: ex = ey = ez = P[0]; break;
+    case P_RCONE: { float r = fmaxf(P[0], P[1]); ex = ez = r; ey = P[2] / 2 + r; cy = P[2] / 2; } break;
+    case P_BOX: case P_RBOX: ex = P[0]; ey = P[1]; ez = P[2]; break;
+    case P_TORUS: ex = ez = P[0] + P[1]; ey = P[1]; break;
+    case P_CYL: ex = ez = P[0]; ey = P[1]; break;
+    case P_ELLIPSOID: ex = P[0]; ey = P[1]; ez = P[2]; break;
+    default: ex = ez = fmaxf(P[0], P[1]) + P[3]; ey = P[2] + P[3]; break;
+    }
+    const float *m = pr->fwd;
+    V c = xf(m, v3(0, cy, 0));
+    float wx = fabsf(m[0]) * ex + fabsf(m[1]) * ey + fabsf(m[2]) * ez, wy = fabsf(m[4]) * ex + fabsf(m[5]) * ey + fabsf(m[6]) * ez, wz = fabsf(m[8]) * ex + fabsf(m[9]) * ey + fabsf(m[10]) * ez;
+    float pad = pr->k * 0.5f + 0.002f;
+    *lo = v3(c.x - wx - pad, c.y - wy - pad, c.z - wz - pad); *hi = v3(c.x + wx + pad, c.y + wy + pad, c.z + wz + pad);
+}
+
+int main(int argc, char **argv) {
+    if (argc < 3) { fprintf(stderr, "render <frame.scn> <out.ppm>\n"); return 2; }
+    FILE *f = fopen(argv[1], "rb");
+    if (!f) { perror(argv[1]); return 1; }
+    char magic[4]; fread(magic, 1, 4, f);
+    if (memcmp(magic, "SCN1", 4)) { fprintf(stderr, "not a scene\n"); return 1; }
+    fread(&S, sizeof S, 1, f);
+    fread(&nMats, 4, 1, f); mats = malloc(sizeof(Mat) * (nMats + 1)); fread(mats, sizeof(Mat), nMats, f);
+    fread(&nPrims, 4, 1, f); prims = malloc(sizeof(Prim) * (nPrims + 1)); fread(prims, sizeof(Prim), nPrims, f);
+    fread(&nFoams, 4, 1, f); foams = malloc(sizeof(Foam) * (nFoams + 1)); fread(foams, sizeof(Foam), nFoams, f);
+    int nMeshes; fread(&nMeshes, 4, 1, f);
+    for (int i = 0; i < nMeshes; i++) {
+        int pl; char path[1024]; float m[12], smoothCos, spec, shin, gain; int flags;
+        fread(&pl, 4, 1, f); fread(path, 1, pl, f); path[pl] = 0;
+        fread(m, 4, 12, f); fread(&smoothCos, 4, 1, f); fread(&flags, 4, 1, f); fread(&spec, 4, 1, f); fread(&shin, 4, 1, f); fread(&gain, 4, 1, f);
+        loadTri(path, m, smoothCos, flags, spec, shin, gain);
+    }
+    fclose(f);
+    buildBvh();
+    /* the groups: runs of solids with one group number, in the file's order */
+    groups = malloc(sizeof(Group) * (nPrims + 1));
+    for (int i = 0; i < nPrims; i++) {
+        V lo, hi; primBounds(&prims[i], &lo, &hi);
+        if (prims[i].op != OP_UNION) { /* a cut or a coat of paint adds no bulk */ lo = v3(1e30f, 1e30f, 1e30f); hi = v3(-1e30f, -1e30f, -1e30f); }
+        if (nGroups && prims[i].group == prims[groups[nGroups - 1].first].group) {
+            Group *g = &groups[nGroups - 1]; g->count++;
+            g->lo = v3(fminf(g->lo.x, lo.x), fminf(g->lo.y, lo.y), fminf(g->lo.z, lo.z)); g->hi = v3(fmaxf(g->hi.x, hi.x), fmaxf(g->hi.y, hi.y), fmaxf(g->hi.z, hi.z));
+        } else { Group *g = &groups[nGroups++]; g->first = i; g->count = 1; g->lo = lo; g->hi = hi; }
+    }
+    S.sunDir = norm(S.sunDir);
+    int W = S.w, H = S.h, ss = S.ss;
+    V fw = norm(sub(S.target, S.eye)), rt = norm(cross(fw, S.up)), up = cross(rt, fw);
+    float th = tanf(S.fov * 0.5f * 3.14159265f / 180), aspect = (float)W / H * (S.w * 5 == S.h * 8 ? 1.0f : 1.0f);
+    unsigned char *img = malloc((size_t)W * H * 3);
+    #pragma omp parallel for schedule(dynamic, 2)
+    for (int y = 0; y < H; y++) {
+        for (int x = 0; x < W; x++) {
+            V acc = v3(0, 0, 0);
+            for (int sy = 0; sy < ss; sy++) for (int sx = 0; sx < ss; sx++) {
+                float jx = (sx + 0.5f + (hash3(x, y, sx + sy * 7) - 0.5f) * 0.6f) / ss, jy = (sy + 0.5f + (hash3(y, x, 31 + sx + sy * 7) - 0.5f) * 0.6f) / ss;
+                float u = ((x + jx) / W * 2 - 1) * th * aspect, v = (1 - (y + jy) / H * 2) * th;
+                V rd = norm(add(fw, add(mul(rt, u), mul(up, v))));
+                V c = tonemap(radiance(S.eye, rd));
+                acc = add(acc, v3(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1)));
+            }
+            acc = mul(acc, 1.0f / (ss * ss));
+            unsigned char *o = &img[((size_t)y * W + x) * 3];
+            o[0] = (unsigned char)(acc.x * 255 + 0.5f); o[1] = (unsigned char)(acc.y * 255 + 0.5f); o[2] = (unsigned char)(acc.z * 255 + 0.5f);
+        }
+    }
+    FILE *o = fopen(argv[2], "wb");
+    fprintf(o, "P6\n%d %d\n255\n", W, H); fwrite(img, 3, (size_t)W * H, o); fclose(o);
+    return 0;
+}

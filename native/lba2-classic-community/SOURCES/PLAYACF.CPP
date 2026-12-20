@@ -67,6 +67,9 @@ char PathAcf[ADELINE_MAX_PATH];
 char *ListAcf;
 char *EndListAcf;
 
+/* PlayAcf plays the film named and no other (PlayAllAcf's replay of the films seen). */
+static S32 AcfExactName = FALSE;
+
 /* Harness one-shot screenshot — see Video_RequestCapture() in PLAYACF.H.
    When the path is non-empty, PlayAcf's playback loop fires SavePNG on the
    first composited frame and exits cleanly via the fin_play label. Stored
@@ -240,6 +243,29 @@ S32 GetNumAcf(const char *name) {
 }
 
 //---------------------------------------------------------------------------
+/* Films outside the movie bank: <name>.smk in the bank's folder (a name with or without its extension). The bank's list
+   (RESS_ACFLIST) and its FLAG_ACF bits know nothing of them: they are played when asked for by name and not replayed by
+   PlayAllAcf. */
+S32 Acf_LooseFilm(const char *name, char *out, U32 size) {
+    if (!name || !name[0] || !out || size < 16)
+        return FALSE;
+    char file[32];
+    const char *dot = strchr(name, '.');
+    const size_t len = dot ? (size_t)(dot - name) : strlen(name);
+    if (len == 0 || len > 12)
+        return FALSE;
+    for (size_t i = 0; i < len; i++) {
+        const char c = name[i];
+        if (c == '/' || c == '\\' || c == ':')
+            return FALSE;
+        file[i] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+    }
+    memcpy(file + len, ".SMK", 5);
+    GetMoviePath(out, (U16)size, file);
+    return ExistsFileOrDir(out) ? TRUE : FALSE;
+}
+
+//---------------------------------------------------------------------------
 
 void PlayAllAcf(void) {
     S32 firsttime = TRUE;
@@ -274,7 +300,10 @@ void PlayAllAcf(void) {
 
             FlagFade = TRUE;
 
+            /* (the films seen, by their own names: no other film in a crossing's place -- PlayAcf) */
+            AcfExactName = TRUE;
             PlayAcf(getname);
+            AcfExactName = FALSE;
             //			if( PlayAcf( getname ) == K_ESC )	break ;
         }
 
@@ -436,20 +465,38 @@ S32 PlayAcf(const char *name) {
         }
         s_playacf_playing = 1;
 
+        /* (a ferry crossing's film: one of the ferry's own in its place, some crossings -- RACEMOD.CPP RaceMod_FerryFilm) */
+        if (!AcfExactName) {
+            extern const char *RaceMod_FerryFilm(const char *name);
+            const char *own = RaceMod_FerryFilm(name);
+            if (own != name) {
+                /* (the game's film counts as seen, as its scripts and the films' replay expect) */
+                const S32 asked = GetNumAcf(name);
+                if (asked >= 0)
+                    ListVarGame[FLAG_ACF + (asked / 16)] |= (S16)(1 << (asked & 15));
+                name = own;
+            }
+        }
+
         S32 n = GetNumAcf(name);
-        if (n == -1) {
+        /* (a name the bank's list doesn't have: a film in a file of its own, Acf_LooseFilm) */
+        char loosePath[ADELINE_MAX_PATH];
+        loosePath[0] = '\0';
+        if (n == -1 AND !Acf_LooseFilm(name, loosePath, ADELINE_MAX_PATH)) {
+            loosePath[0] = '\0';
             if (VideoLogIsEnabled())
                 Log_Info("[VIDEO] PlayAcf: video name '%s' not found in ACF list", name);
             s_playacf_playing = 0;
             return 0;
         }
 
-        ListVarGame[FLAG_ACF + (n / 16)] |= (S16)(1 << (n & 15));
+        if (n >= 0)
+            ListVarGame[FLAG_ACF + (n / 16)] |= (S16)(1 << (n & 15));
 
         /* (the movie bank on the LBA2 CD: put in since the game started, perhaps) */
-        if (!PathAcf[0] AND AcfOnDisc AND Acf_FindOnDisc(PathAcf, ADELINE_MAX_PATH))
+        if (!loosePath[0] AND !PathAcf[0] AND AcfOnDisc AND Acf_FindOnDisc(PathAcf, ADELINE_MAX_PATH))
             Log_Info("[VIDEO] the cinematics read from the LBA2 CD, %s", PathAcf);
-        if (!PathAcf[0]) {
+        if (!loosePath[0] AND !PathAcf[0]) {
             /* No movie bank installed (InitAcf() leaves the path empty when
                there is no video/). The flag above is already set, so scripts
                see the cutscene the way they would one the player skipped. */
@@ -462,7 +509,14 @@ S32 PlayAcf(const char *name) {
         StopMusic();
         HQ_PauseSamples();
 
-        smk smkObject = Video_OpenSource(PathAcf, n);
+        smk smkObject = loosePath[0] ? Video_OpenFile(loosePath) : Video_OpenSource(PathAcf, n);
+        if (!smkObject AND loosePath[0]) {
+            /* (a film file that can't be read: skipped, the game goes on) */
+            Log_Warn("[VIDEO] PlayAcf: '%s' can't be read from %s: skipped", name, loosePath);
+            HQ_ResumeSamples();
+            s_playacf_playing = 0;
+            return 0;
+        }
         if (!smkObject AND AcfOnDisc) {
             /* (the CD taken out, or another in the drive: skipped, as with no movie bank, and looked for again next time) */
             Log_Warn("[VIDEO] PlayAcf: '%s' can't be read from %s (the LBA2 CD taken out?): skipped", name, PathAcf);
@@ -553,7 +607,7 @@ S32 PlayAcf(const char *name) {
                              name, (int)n, PathAcf, LanguageCD);
                 }
             } else {
-                Log_Info("[VIDEO] PlayAcf: playing '%s' index %d from %s", name, (int)n, PathAcf);
+                Log_Info("[VIDEO] PlayAcf: playing '%s' index %d from %s", name, (int)n, loosePath[0] ? loosePath : PathAcf);
             }
         }
 

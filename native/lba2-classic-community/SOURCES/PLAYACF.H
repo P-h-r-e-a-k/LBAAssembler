@@ -50,6 +50,9 @@ extern void PlayAllAcf(void);
    FadeToPal (menu win-screen, console preview). A caller that neither fades in nor
    restores will sit on black. */
 extern S32 PlayAcf(const char *name);
+/* A film in a file of its own beside the movie bank, <name>.smk: its path into `out` and TRUE if it is there. PlayAcf plays one
+   for a name the bank's list doesn't have. */
+extern S32 Acf_LooseFilm(const char *name, char *out, U32 size);
 /* Harness hook: arm a one-shot screenshot inside the next PlayAcf call.
    PlayAcf saves the Log buffer to <path> on the first composited cinema
    frame and exits cleanly via its fin_play label (the normal restore of

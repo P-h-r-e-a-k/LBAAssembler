@@ -247,3 +247,34 @@ smk Video_OpenSource(const char *archive, S32 index) {
         Log_Error("Unable to open video from %s entry %d", archive, (int)index);
     return result;
 }
+
+smk Video_OpenFile(const char *path) {
+    if (!path || !path[0]) {
+        Log_Error("Invalid video file");
+        return NULL;
+    }
+    Source *source = (Source *)calloc(1, sizeof(*source));
+    if (!source) {
+        Log_Error("Unable to allocate video input buffer");
+        return NULL;
+    }
+    snprintf(source->path, sizeof(source->path), "%s", path);
+    source->index = -1;
+    source->file = OpenRead(path);
+    S32 fileSize = source->file ? Seek(source->file, 0, SEEK_FROM_END) : -1;
+    if (fileSize <= 0) {
+        Fail(source, "missing or empty movie file");
+        CloseSource(source);
+        return NULL;
+    }
+    /* The whole file is the stored movie: the bank's reader with no entry header before it. */
+    source->base = 0;
+    source->size = (U32)fileSize;
+    source->packedSize = source->size;
+    source->method = 0;
+    const smk_io io = {source, ReadSource, SeekSource, TellSource, CloseSource};
+    smk result = smk_open_stream(&io);
+    if (!result)
+        Log_Error("Unable to open video from %s", path);
+    return result;
+}
