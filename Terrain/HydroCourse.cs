@@ -89,6 +89,10 @@ internal static class HydroCourse
             island = IslandFile.WithNewCube(island, cx, cz, like);
             var cube = island.CubeAt(cx, cz)!;
             for (var i = 0; i < cube.Polygons.Length; i += 2) { cube.Polygons[i] = seaA; cube.Polygons[i + 1] = seaB; }
+            // (the sea plane drawn in all of its 4 x 4 squares: the hire cube's info, copied, has none in its beach's four, and through those
+            // the sky's colour showed, flat light blue -- the user, 2026-12-20: "The new cube we've added in desert island appears to have
+            // weird blue sections that don't match the rest of the sea")
+            cube.BitField = 0xFFFF;
             Array.Fill(cube.Heights, (short)0);
             Array.Fill(cube.Intensity, light);
             // (its west edge as the island's cube west of it has its east one: their vertices are the same ones)
