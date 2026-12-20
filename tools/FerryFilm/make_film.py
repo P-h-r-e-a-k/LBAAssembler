@@ -9,7 +9,8 @@
                                       imageio-ffmpeg package's ffmpeg)
 
 Each shot gets its own 255 colours (index 0 stays black: the engine paints the bands round a film with it), at the levels a
-Smacker palette can hold; the frames are fitted to them with a light fixed dither, so nothing crawls between frames.
+Smacker palette can hold; the frames are fitted to them with a light fixed dither, so nothing crawls between frames, and a
+pixel that has hardly moved keeps the colour it had.
 """
 import os
 import subprocess
@@ -25,6 +26,7 @@ import smkenc      # noqa: E402
 import film1       # noqa: E402
 import sound1      # noqa: E402
 
+HOLD = int(os.environ.get('FERRYFILM_HOLD', '9'))      # (the sum of the three channels' moves, of 255 each)
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], float) / 16 - 0.47
 
 
@@ -76,8 +78,20 @@ def main(argv):
     for shot, n in film1.SHOTS:
         pal = shot_palette(frames[at:at + n])
         lut = lut_for(pal)
+        held = shown = None
         for i in range(at, at + n):
-            pix.append(fit(frames[i], lut)); pals.append(pal)
+            rgb = frames[i].astype(np.int16)
+            idx = fit(frames[i], lut)
+            if held is not None:
+                # a pixel keeps the colour it was given until what it shows has moved by more than HOLD: less for the
+                # film to carry (a block that has not changed costs next to nothing), and still water does not shimmer
+                keep = np.abs(rgb - held).sum(2) <= HOLD
+                idx[keep] = shown[keep]
+                held = np.where(keep[:, :, None], held, rgb)
+            else:
+                held = rgb
+            shown = idx
+            pix.append(idx); pals.append(pal)
         at += n
         print('shot', shot, n, 'frames: palette fitted')
     pcm = sound1.soundtrack()

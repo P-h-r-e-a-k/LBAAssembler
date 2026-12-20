@@ -1,6 +1,7 @@
 """The ferry film's models, built from rounded solids (scenelib): the car ferry (after the mod's own, Terrain/Citadel/
 CitadelProps.Ferry.cs: the same hull, deck, ramps, wheelhouse and colours, at film detail), Twinsen (after the game's films:
-the big head and eyes, the pony tail in its red ring, the blue tunic, the medallion), his rod and float, and the shark's fin on
+the tall egg of a head, the big eyes, the pony tail in its red ring, the pale blue tunic, the medallion on its red cord), his
+car parked on the deck (the game's own buggy, as triangles), his rod and float, and the shark's fin on
 its wooden post and wheels (LBA1's "shark": a navy fin on a tall post, a cross-bar half-way down, four chunky wheels on a
 cross-shaped base).
 
@@ -44,16 +45,19 @@ def materials(s):
     m('iron', srgb(60, 62, 66), 0.5, 40)
     m('bucket', srgb(120, 140, 160), 0.7, 60, refl=0.15)
     # Twinsen
-    m('skin', srgb(228, 164, 120), 0.18, 22, flags=SKIN)
-    m('nose', srgb(222, 150, 112), 0.25, 26, flags=SKIN)
-    m('skin_dark', srgb(196, 128, 92), 0.15, 20, flags=SKIN)
-    m('lip', srgb(120, 40, 36), 0.2, 20)
+    m('skin', srgb(208, 142, 96), 0.22, 26, flags=SKIN)
+    m('nose', srgb(206, 136, 92), 0.3, 30, flags=SKIN)
+    m('skin_dark', srgb(150, 92, 62), 0.15, 20, flags=SKIN)
+    m('lid', srgb(198, 132, 90), 0.22, 26, flags=SKIN)
+    m('lid_edge', srgb(120, 70, 48), 0.1, 10)
+    m('lip', srgb(96, 36, 30), 0.2, 20)
     m('mouth', srgb(70, 16, 18), 0.1, 10)
     m('tongue', srgb(210, 90, 90), 0.3, 30)
-    m('hair', srgb(104, 56, 28), 0.35, 26)
+    m('hair', srgb(112, 58, 28), 0.45, 30)
     m('band', srgb(214, 34, 30), 0.5, 50)
-    m('tunic', srgb(118, 168, 232), 0.12, 14)
-    m('tunic_trim', srgb(70, 112, 190), 0.12, 14)
+    m('tunic', srgb(140, 180, 236), 0.12, 14)
+    m('tunic_in', srgb(86, 120, 184), 0.05, 8)
+    m('tunic_trim', srgb(108, 150, 214), 0.12, 14)
     m('belt', srgb(110, 70, 38), 0.3, 30)
     m('trousers', srgb(92, 100, 132), 0.1, 12)
     m('boot', srgb(112, 66, 36), 0.3, 28)
@@ -65,6 +69,7 @@ def materials(s):
     m('brow', srgb(84, 44, 22), 0.2, 20)
     m('cord', srgb(206, 34, 30), 0.4, 40)
     m('gold', srgb(232, 180, 52), 1.0, 90, refl=0.3)
+    m('gold_dark', srgb(150, 100, 24), 0.6, 60)
     # the rod
     m('cane', srgb(186, 140, 66), 0.4, 40)
     m('cane_ring', srgb(96, 60, 30), 0.4, 40)
@@ -179,27 +184,58 @@ def ferry(s, clutter=True, gate_open=True):
     s.sphere(m, 'lamp_red', (0.34, yt + 0.62, 2.36), 0.035)
     s.sphere(m, 'lamp_green', (-0.34, yt + 0.62, 2.36), 0.035)
     if clutter:
+        # (the bay between the yellow lines is the car's: what else is aboard stands outside them, by the wheelhouse)
         c = 'crates'
-        s.box(c, 'wood', (0.72, DECK + 0.17, 0.75), (0.17, 0.17, 0.17), rot=Ry(12), rnd=0.012)
-        s.box(c, 'wood', (0.98, DECK + 0.14, 0.42), (0.14, 0.14, 0.14), rot=Ry(-20), rnd=0.012)
-        s.box(c, 'wood_light', (0.76, DECK + 0.45, 0.74), (0.12, 0.11, 0.12), rot=Ry(35), rnd=0.012)
-        for dx, dz, ry, hh in ((0.72, 0.75, 12, 0.17), (0.98, 0.42, -20, 0.14)):
-            with s.push(T(dx, DECK + hh, dz) @ Ry(ry)):
-                for a in (-1, 1):
-                    s.box(c, 'wood_dark', (a * hh * 0.72, 0, 0), (0.022, hh + 0.012, hh + 0.012), rnd=0.004)
+        s.box(c, 'wood', (1.13, DECK + 0.13, 1.24), (0.13, 0.13, 0.13), rot=Ry(6), rnd=0.012)
+        s.box(c, 'wood_light', (1.14, DECK + 0.35, 1.25), (0.09, 0.09, 0.09), rot=Ry(30), rnd=0.012)
+        with s.push(T(1.13, DECK + 0.13, 1.24) @ Ry(6)):
+            for a in (-1, 1):
+                s.box(c, 'wood_dark', (a * 0.094, 0, 0), (0.02, 0.142, 0.142), rnd=0.004)
         b = 'barrel'
-        bx, bz = -0.86, 0.86
-        s.ellipsoid(b, 'wood', (bx, DECK + 0.21, bz), (0.17, 0.26, 0.17))
+        bx, bz = -1.13, 1.22
+        s.ellipsoid(b, 'wood', (bx, DECK + 0.21, bz), (0.15, 0.26, 0.15))
         s.box(b, 'wood', (bx, DECK + 0.47, bz), (0.3, 0.06, 0.3), op=SUB)
         s.box(b, 'wood', (bx, DECK - 0.05, bz), (0.3, 0.06, 0.3), op=SUB)
         for y in (0.08, 0.21, 0.34):
-            s.torus(b, 'iron', (bx, DECK + y, bz), 0.16 + (0.012 if y == 0.21 else 0), 0.012)
+            s.torus(b, 'iron', (bx, DECK + y, bz), 0.14 + (0.012 if y == 0.21 else 0), 0.012)
         rp = 'rope'
         for i in range(4):
-            s.torus(rp, 'rope', (-0.95, DECK + 0.025 + i * 0.04, -1.9), 0.15 - i * 0.012, 0.024)
+            s.torus(rp, 'rope', (-1.17, DECK + 0.025 + i * 0.04, -2.05), 0.13 - i * 0.012, 0.022)
         for x in (-0.44, 0.44):                    # bollards by the stern's gate
             s.cyl('bollard', 'iron', (x * 1.25, DECK, -2.36), (x * 1.25, DECK + 0.14, -2.36), 0.035, rnd=0.01)
             s.cyl('bollard', 'iron', (x * 1.25, DECK + 0.13, -2.36), (x * 1.25, DECK + 0.16, -2.36), 0.05, rnd=0.012)
+
+
+# ---------------------------------------------------------------- his car
+def car_mesh(src, out):
+    """Twinsen's car, empty: the game's buggy (entity 12's body while he drives, BODY.HQR 14, written by Export's `body`) with
+    its driver taken out -- there is no body of the car alone, and he is at the stern with his rod. The driver is told from
+    the car by his colours and his place: his skin, his hair, his eyes, the cord and the medallion, and the faces of his
+    tunic and legs, which share the seat's green but stand over its middle. Game units; the car's nose at +z."""
+    mats, tris = read_tri(src)
+    skin, hair, cord, gold, seat = (204, 188, 164), (96, 68, 48), (192, 164, 104), (180, 156, 96), (76, 112, 88)
+    keep = []
+    for t in tris:
+        col = mats[t['m']][:3]
+        v = t['v'][:, :3]
+        ax, y0, y1 = np.abs(v[:, 0]).max(), v[:, 1].min(), v[:, 1].max()
+        mid = ax <= 150
+        driver = (col == skin
+                  or (col == hair and y0 > 700)
+                  or col == cord
+                  or (col == gold and mid and y0 > 420 and y1 < 540 and np.abs(v[:, 2]).max() < 30)      # the medallion
+                  or (mid and y0 > 780)                                                                   # his eyes
+                  or (col == seat and mid and y1 > 420))                                                  # his tunic, his legs
+        if not driver:
+            keep.append(t)
+    # its colours as the game shows them in the sun: the paint a little richer than the palette's middle step, the tyres dark
+    def paint(m):
+        r, g, b = m[:3]
+        if (r, g, b) == (136, 136, 120):
+            return (62, 62, 58) + tuple(m[3:])
+        mean = (r + g + b) / 3
+        return tuple(int(max(0, min(255, mean + (c - mean) * 1.45))) for c in (r, g, b)) + tuple(m[3:])
+    write_tri_raw(out, [paint(m) for m in mats], np.array(keep, dtype=tris.dtype))
 
 
 def ferry_foam(s, x, z, heading_deg, speed=1.0):
@@ -235,23 +271,72 @@ def ik(shoulder, target, l1, l2, pole):
 
 
 DEFAULT_POSE = dict(
-    head_yaw=0.0, head_pitch=0.0, head_roll=0.0,       # degrees: + yaw to his left, + pitch down
-    gaze=(0.0, 0.0),                                    # where the irises sit: x to his left, y up (-1..1)
-    lids=0.12, lids_low=0.0,                            # the upper lids' fall (0 open, 1 shut), the lower lids' rise
+    head_yaw=0.0, head_pitch=0.0, head_roll=0.0,       # degrees: + yaw toward +x, + pitch down
+    gaze=(0.0, 0.0),                                    # where the irises sit: x toward -x of his own frame, y up (-1..1)
+    lids=0.14, lids_low=0.0,                            # the upper lids' fall (0 open, 1 shut), the lower lids' rise
+    lid_tilt=0.0,                                       # the lids' slant, degrees: + worried (outer ends down), - cross
     pupil=1.0, eye_big=1.0,                             # the pupils' size, the eyes' (wide with fright)
-    brow_raise=0.0, brow_tilt=0.0,                      # brows up (+) or down, tilted (+: worried, inner ends up; -: cross)
-    mouth_open=0.0, mouth_wide=1.0, smile=0.3,          # the mouth
+    mouth_open=0.0, mouth_wide=1.0, smile=0.3,          # the mouth: smile -1 (corners down) .. 1 (up)
     tail_lift=0.0, tail_sway=0.0,                       # the pony tail: 1 standing on end; swung to his side (degrees)
     lean=0.0, twist=0.0, hunch=0.0,                     # the body: leant forward (degrees), turned, shoulders up
     leg_l=0.0, leg_r=0.0,                               # the shins' swing (degrees forward of hanging)
-    hand_r=None, hand_l=None,                           # the hands' places in his own frame (None: on his knees)
-    hands_fist=1.0,
+    # the hands (l: the one at -x, r: at +x): the palm's place in his seat's frame (None: on his knee), the way its
+    # fingers point and the way its palm faces (None: along the forearm, palm down), how far the fingers are curled
+    # (0 flat .. 1 a fist) and spread
+    hand_l=None, hand_l_fw=None, hand_l_palm=None, hand_l_curl=0.35, hand_l_spread=0.3,
+    hand_r=None, hand_r_fw=None, hand_r_palm=None, hand_r_curl=0.35, hand_r_spread=0.3,
 )
 
 
+HAND = 1.25      # his hands' size: big, as the films'
+
+
+def _rot_toward(a, b, deg):
+    """Unit vector a turned by deg toward unit vector b (b square to a)."""
+    r = math.radians(deg)
+    return a * math.cos(r) + b * math.sin(r)
+
+
+def hand(s, name, side, palm, fw, pn, curl=0.3, spread=0.3):
+    """A hand: a palm, four fingers of two joints and a thumb. palm its middle, fw the way the fingers point, pn the way
+    the palm faces (the fingers curl that way); side -1 / 1 which hand (the thumb's side)."""
+    palm = np.asarray(palm, float)
+    fw = unit(fw)
+    pn = unit(np.asarray(pn, float) - fw * np.dot(pn, fw))
+    th = unit(np.cross(fw, pn)) * -side          # toward the thumb
+    rot = np.eye(4); rot[:3, 0] = th; rot[:3, 1] = pn; rot[:3, 2] = fw
+    H = HAND
+    s.ellipsoid(name, 'skin', palm, (0.040 * H, 0.019 * H, 0.044 * H), rot=rot, k=0.01)
+    lens = (0.047 * H, 0.055 * H, 0.052 * H, 0.042 * H)
+    for i in range(4):
+        off = 1.5 - i                              # the index finger nearest the thumb
+        base = palm + (fw * 0.034 + th * off * 0.0195 - fw * abs(off) * 0.004) * H
+        d0 = unit(fw + th * off * 0.16 * spread * (1 - 0.8 * curl))
+        d1 = _rot_toward(d0, pn, 78 * curl)
+        d2 = _rot_toward(d0, pn, 78 * curl + 95 * curl + 6)
+        mid = base + d1 * lens[i] * 0.55
+        tip = mid + d2 * lens[i] * 0.5
+        s.rcone(name, 'skin', base, mid, 0.0118 * H, 0.0108 * H, k=0.008)
+        s.rcone(name, 'skin', mid, tip, 0.0108 * H, 0.0096 * H, k=0.004)
+    tb = palm + (th * 0.03 - fw * 0.012 + pn * 0.004) * H
+    td = unit(th * (0.95 - 0.5 * curl) + fw * (0.55 - 0.15 * curl) + pn * (0.15 + 0.85 * curl))
+    tm = tb + td * 0.03 * H
+    tt = tm + unit(td + fw * 0.3 * (1 - curl) + pn * 0.6 * curl - th * 0.5 * curl) * 0.026 * H
+    s.rcone(name, 'skin', tb, tm, 0.0135 * H, 0.012 * H, k=0.01)
+    s.rcone(name, 'skin', tm, tt, 0.012 * H, 0.0105 * H, k=0.004)
+
+
+def body_matrix(pose):
+    """His body's frame in his seat's (the hands' places are given in the seat's: this takes a place by his face there)."""
+    return T(0, 0.06, 0) @ Rx(pose.get('lean', 0.0)) @ Ry(pose.get('twist', 0.0))
+
+
 def twinsen(s, pose=None, sitting=True):
-    """Twinsen in the current frame: sitting, his seat at the origin, facing +z, his legs hanging over the edge in front
-    of him. Returns the places of his hands (world)."""
+    """Twinsen in the current frame, as the game's films draw him: a tall egg of a head, bare but for the pony tail in its
+    red ring on his crown; big white eyes close together, their lids heavy, and no brows -- the lids do the brows' work; a
+    ball of a nose, a small mouth; a thin neck; the pale blue tunic with its wide sleeves, the medallion on a thick red
+    cord; hands with fingers. Sitting, his seat at the origin, facing +z, his legs hanging over the edge in front of him.
+    Returns the places of his head and hands (world)."""
     p = dict(DEFAULT_POSE)
     if pose:
         p.update(pose)
@@ -274,119 +359,133 @@ def twinsen(s, pose=None, sitting=True):
         sole_dir = unit(toe - ankle)
         down = unit(np.cross(np.cross(sole_dir, knee - ankle), sole_dir)) * -1
         s.rcone(b, 'sole', ankle + down * 0.05 - sole_dir * 0.02, toe + down * 0.045, 0.02, 0.02, k=0.006)
-    with s.push(T(0, 0.06, 0) @ body_m):
+    body = T(0, 0.06, 0) @ body_m
+    with s.push(body):
         bd = 'tw_body'
         hu = p['hunch']
-        s.rcone(bd, 'tunic', (0, 0.0, 0.0), (0, 0.27, 0.0), 0.135, 0.105, k=0.04)
-        s.ellipsoid(bd, 'tunic', (0, -0.01, 0.06), (0.165, 0.085, 0.18), k=0.05)           # the tunic's skirt over his lap
-        s.capsule(bd, 'tunic', (-0.105, 0.30 + hu * 0.03, 0), (0.105, 0.30 + hu * 0.03, 0), 0.062, k=0.05)
-        s.torus(bd, 'tunic_trim', (0, 0.345, 0.0), 0.07, 0.018, k=0.012)                     # the collar
-        s.torus('tw_belt', 'belt', (0, 0.075, 0.0), 0.128, 0.017, rot=np.diag([1, 1, 1.0, 1]))
-        s.box('tw_belt', 'gold', (0, 0.075, 0.13), (0.022, 0.022, 0.008), rnd=0.006)
-        # the necklace: a red cord, the medallion on his chest
+        sy = 0.305 + hu * 0.03                       # the shoulders' height
+        s.rcone(bd, 'tunic', (0, 0.0, 0.0), (0, 0.25, 0.0), 0.138, 0.112, k=0.04)
+        s.ellipsoid(bd, 'tunic', (0, -0.01, 0.06), (0.168, 0.085, 0.18), k=0.05)            # the tunic's skirt over his lap
+        s.capsule(bd, 'tunic', (-0.115, sy, 0), (0.115, sy, 0), 0.068, k=0.06)
+        s.torus(bd, 'tunic_trim', (0, sy + 0.052, 0.0), 0.05, 0.012, k=0.012)                # the neck's hem
+        s.torus('tw_belt', 'belt', (0, 0.07, 0.0), 0.131, 0.014)
+        # the medallion on its cord: thick and red, round the neck and down the chest
         nk = 'tw_necklace'
-        s.torus(nk, 'cord', (0, 0.31, 0.055), 0.085, 0.009, rot=Rx(62))
-        s.cyl(nk, 'gold', (0, 0.235, 0.118), (0, 0.24, 0.136), 0.034, rnd=0.006)
-        s.torus(nk, 'gold', (0, 0.2375, 0.137), 0.022, 0.004, rot=Rx(80))
+        front, back = vec(0, sy - 0.088, 0.121), vec(0, sy + 0.035, -0.076)
+        cord = []
+        for i in range(73):       # a loop from the medallion, over the shoulders, behind the neck
+            a = 2 * math.pi * i / 72
+            q = (front + back) / 2 + (front - back) / 2 * math.cos(a)
+            sn = math.sin(a)
+            cord.append((0.1 * math.copysign(abs(sn) ** 0.7, sn), q[1] + 0.083 * sn * sn, q[2] + 0.008 * max(0.0, math.cos(a))))
+        for a, b in zip(cord, cord[1:]):
+            s.capsule(nk, 'cord', a, b, 0.0135)
+        md = 'tw_medal'
+        with s.push(T(0, sy - 0.137, 0.128) @ Rx(-8)):
+            s.capsule(md, 'gold', (0, 0.03, -0.004), (0, 0.055, -0.006), 0.012)                 # its loop on the cord
+            s.cyl(md, 'gold', (0, 0, -0.008), (0, 0, 0.008), 0.047, rnd=0.007)
+            s.torus(md, 'gold', (0, 0, 0.008), 0.039, 0.007, rot=Rx(90))                         # its rim
+            s.torus(md, 'gold_dark', (0, 0.011, 0.012), 0.013, 0.005, rot=Rx(90), op=PAINT, k=0.002)   # the sign on it: an S
+            s.torus(md, 'gold_dark', (0, -0.012, 0.012), 0.013, 0.005, rot=Rx(90), op=PAINT, k=0.002)
         # the arms: sleeves widening to the cuff, the hands
         arm = 'tw_arms'
-        hands = {}
+        inv_body = np.linalg.inv(body)
+
+        def to_body(v, w=1.0):
+            return (inv_body @ np.array([v[0], v[1], v[2], w]))[:3]
         for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
-            sh = vec(side * 0.15, 0.295 + hu * 0.04, 0.0)
-            tgt = p[key]
+            sh = vec(side * 0.172, sy - 0.005, 0.0)
+            tgt, fw, pn = p[key], p[key + '_fw'], p[key + '_palm']
             if tgt is None:
-                tgt = vec(side * 0.1, 0.06, 0.24)
-            else:      # given in his seat's frame: into the body's
-                tgt = (np.linalg.inv(T(0, 0.06, 0) @ body_m) @ np.array([tgt[0], tgt[1], tgt[2], 1.0]))[:3]
-            elbow, wrist = ik(sh, tgt, 0.17, 0.17, (side * 0.9, -0.8, -0.35))
-            s.rcone(arm, 'tunic', sh, elbow, 0.058, 0.05, k=0.03)
-            s.rcone(arm, 'tunic', elbow, wrist - (wrist - elbow) * 0.12, 0.05, 0.062, k=0.03)
-            fw = unit(wrist - elbow)
+                tgt = vec(side * 0.1, 0.085, 0.25); fw = vec(0, -0.15, 1) if fw is None else fw; pn = vec(0, -1, 0) if pn is None else pn
+            tgt = to_body(tgt)
+            if fw is None:
+                fw = unit(tgt - sh)
+            else:
+                fw = unit(to_body(fw, 0.0))
+            pn = vec(0, -1, 0.2) if pn is None else to_body(pn, 0.0)
+            elbow, wrist = ik(sh, tgt - fw * 0.06, 0.18, 0.18, (side * 0.9, -0.8, -0.35))
+            palm = wrist + fw * 0.06
+            s.rcone(arm, 'tunic', sh, elbow, 0.064, 0.054, k=0.035)
+            cuff = wrist - (wrist - elbow) * 0.1
+            s.rcone(arm, 'tunic', elbow, cuff, 0.052, 0.076, k=0.03)
+            s.sphere(arm, 'tunic_in', cuff + unit(wrist - elbow) * 0.068, 0.068, op=SUB, k=0.006)          # the sleeve's open end
             hname = 'tw_hand_l' if side < 0 else 'tw_hand_r'
-            palm = wrist + fw * 0.03
-            s.ellipsoid(hname, 'skin', palm, (0.042, 0.05, 0.042), k=0.012)
-            # fingers curled round what he holds: four knuckles and a thumb
-            up = unit(np.cross(fw, (side, 0, 0)))
-            sd = unit(np.cross(up, fw))
-            for i in range(4):
-                base = palm + fw * 0.03 + sd * (i - 1.5) * 0.02 * 1.0
-                tip = base + fw * 0.012 - up * 0.04 * p['hands_fist'] + fw * 0.03 * (1 - p['hands_fist'])
-                s.capsule(hname, 'skin', base, tip, 0.0125, k=0.008)
-            s.capsule(hname, 'skin', palm - sd * side * 0.0 + up * 0.02 + sd * (-side) * 0.035, palm + fw * 0.035 + up * 0.035 + sd * (-side) * 0.02, 0.014, k=0.01)
-            hands[key] = s.world(palm)
-        out.update(hands)
+            s.capsule(hname, 'skin', cuff - unit(wrist - elbow) * 0.03, palm - fw * 0.02, 0.023, k=0.012)   # the wrist
+            hand(s, hname, side, palm, fw, pn, p[key + '_curl'], p[key + '_spread'])
+            out[key] = s.world(palm)
         # the head
-        with s.push(T(0, 0.345, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.215, 0.015)):
+        with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.205, 0.012)):
             out['head'] = s.world((0, 0, 0))
             hd = 'tw_head'
-            s.capsule(hd, 'skin', (0, -0.225, -0.02), (0, -0.12, -0.01), 0.05, k=0.02)        # the neck
-            s.ellipsoid(hd, 'skin', (0, 0.0, 0.0), (0.172, 0.176, 0.172), k=0.03)
-            s.ellipsoid(hd, 'skin', (0, -0.062, 0.022), (0.142, 0.112, 0.138), k=0.06)          # cheeks and chin
-            s.sphere(hd, 'nose', (0, -0.040, 0.172), 0.025, k=0.024)                         # the nose
-            for side in (-1, 1):
-                s.ellipsoid(hd, 'skin', (side * 0.168, -0.02, -0.012), (0.022, 0.046, 0.036), k=0.012)
-                s.ellipsoid(hd, 'skin_dark', (side * 0.184, -0.02, -0.006), (0.012, 0.026, 0.02), op=SUB, k=0.008)
-            # the mouth: a cut, wider with a smile, taller open
-            mo, mw = p['mouth_open'], p['mouth_wide']
-            my = -0.105
-            s.ellipsoid(hd, 'mouth', (0, my - mo * 0.02, 0.135), (0.05 * mw, 0.006 + mo * 0.045, 0.06), op=SUB, k=0.006)
-            if mo > 0.3:
-                s.ellipsoid(hd, 'tongue', (0, my - mo * 0.05, 0.085), (0.032 * mw, 0.014, 0.04), k=0.0)
-            if p['smile'] > 0.01 and mo < 0.5:      # the corners turned up
-                for side in (-1, 1):
-                    s.sphere(hd, 'mouth', (side * 0.05 * mw, my + 0.008 * p['smile'], 0.128), 0.01 + 0.006 * p['smile'], op=SUB, k=0.008)
-            # the brows
-            def on_brow(x, y):      # a place on his forehead's skin
-                return vec(x, y, 0.172 * math.sqrt(max(0.05, 1 - (x / 0.172) ** 2 - (y / 0.176) ** 2)) + 0.003)
-            for side in (-1, 1):
-                by = 0.100 + min(1.0, p['brow_raise']) * 0.024
-                inner = on_brow(side * 0.026, by + p['brow_tilt'] * 0.016)
-                outer = on_brow(side * 0.108, by - p['brow_tilt'] * 0.014 - 0.006)
-                mid = on_brow(side * 0.07, (inner[1] + outer[1]) / 2 + 0.012)
-                s.capsule(hd, 'brow', inner, mid, 0.011, k=0.004)
-                s.capsule(hd, 'brow', mid, outer, 0.010, k=0.004)
-            # the hair: a cap over the top and back of his head, the pony tail up through its red ring
-            hr = 'tw_hair'
-            s.ellipsoid(hr, 'hair', (0, 0.03, -0.035), (0.176, 0.168, 0.17))
-            s.ellipsoid(hr, 'hair', (0, 0.035, 0.3), (0.3, 0.125, 0.3), op=SUB, k=0.02)           # the hairline over his brow
-            for side in (-1, 1):                                                                  # sideburns
-                s.ellipsoid(hr, 'hair', (side * 0.158, 0.02, 0.03), (0.02, 0.06, 0.035), k=0.02)
+            s.capsule(hd, 'skin', (0, -0.235, -0.022), (0, -0.13, -0.012), 0.037, k=0.02)           # the neck
+            s.ellipsoid(hd, 'skin', (0, 0.012, 0.0), (0.111, 0.158, 0.121), k=0.03)                 # the egg
+            s.ellipsoid(hd, 'skin', (0, -0.05, 0.008), (0.117, 0.108, 0.117), k=0.05)               # cheeks and chin
+            s.sphere(hd, 'nose', (0, -0.034, 0.126), 0.0265, k=0.012)                               # the nose: a ball
+            mo, mw, sm = p['mouth_open'], p['mouth_wide'], p['smile']
+            my = -0.098
+            s.ellipsoid(hd, 'skin', (0, my - 0.02 - mo * 0.03, 0.103), (0.03, 0.011, 0.014), k=0.014)   # the lower lip
+            for side in (-1, 1):                                                                    # the ears
+                s.ellipsoid(hd, 'skin', (side * 0.116, -0.022, -0.012), (0.02, 0.04, 0.03), k=0.008)
+                s.ellipsoid(hd, 'skin_dark', (side * 0.134, -0.02, -0.006), (0.012, 0.024, 0.017), op=SUB, k=0.008)
+            # the mouth: a dark line, its corners up or down; open, a hole with his tongue in it
+            if mo > 0.04:
+                s.ellipsoid(hd, 'mouth', (0, my - mo * 0.022, 0.118), (0.034 * mw + 0.008 * mo, 0.004 + mo * 0.04, 0.05), op=SUB, k=0.005)
+                if mo > 0.3:
+                    s.ellipsoid(hd, 'tongue', (0, my - mo * 0.05, 0.078), (0.024 * mw, 0.012, 0.034))
+            w = 0.036 * mw * (1.0 if mo <= 0.04 else max(0.0, 1 - mo * 4))
+            if w > 0.004:
+                n = 6
+                pts = []
+                for i in range(n + 1):
+                    x = -w + 2 * w * i / n
+                    pts.append((x, my + sm * 0.016 * ((x / w) ** 2 - 0.4)))
+                for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                    L = math.hypot(x1 - x0, y1 - y0) / 2
+                    s.box(hd, 'lip', ((x0 + x1) / 2, (y0 + y1) / 2, 0.1), (L + 0.003, 0.0042, 0.05),
+                          rot=Rz(math.degrees(math.atan2(y1 - y0, x1 - x0))), rnd=0.004, op=PAINT, k=0.0025)
+            # the pony tail up through its red ring on his crown
             lift, sway = p['tail_lift'], p['tail_sway']
-            with s.push(T(0, 0.165, -0.055) @ Rz(sway) @ Rx(-18 * (1 - lift))):
-                s.rcone(hr, 'hair', (0, -0.02, 0), (0, 0.075, 0), 0.05, 0.042, k=0.02)
-                s.torus('tw_band', 'band', (0, 0.05, 0), 0.046, 0.019)
-                # the tail: a fat curl falling back, or -- frightened -- standing straight up
-                pts = [(0.075, 0.0, 0.046), (0.17, -0.03, 0.074), (0.25, -0.12, 0.08), (0.24, -0.23, 0.064), (0.16, -0.31, 0.04), (0.07, -0.34, 0.012)]
-                up_pts = [(0.075, 0.0, 0.046), (0.18, 0.0, 0.07), (0.30, -0.005, 0.066), (0.41, 0.005, 0.05), (0.50, 0.0, 0.03), (0.57, 0.0, 0.01)]
+            with s.push(T(0, 0.158, -0.022) @ Rz(sway) @ Rx(-20 * (1 - lift))):
+                s.torus('tw_band', 'band', (0, 0.0, 0), 0.05, 0.0175)
+                hr = 'tw_hair'
+                rest = [(-0.03, 0.0, 0.04), (0.045, -0.004, 0.058), (0.1, -0.028, 0.064), (0.14, -0.072, 0.055), (0.156, -0.125, 0.041),
+                        (0.142, -0.172, 0.026), (0.108, -0.204, 0.011)]
+                up = [(-0.03, 0.0, 0.04), (0.05, 0.0, 0.054), (0.115, 0.0, 0.056), (0.18, 0.004, 0.049), (0.24, 0.0, 0.038),
+                      (0.295, -0.004, 0.024), (0.34, 0.0, 0.009)]
                 prev = None
-                for (y0, z0, r0), (y1, z1, r1) in zip(pts, up_pts):
+                for (y0, z0, r0), (y1, z1, r1) in zip(rest, up):
                     q = (0.0, lerp(y0, y1, lift), lerp(z0, z1, lift), lerp(r0, r1, lift))
                     if prev:
                         s.rcone(hr, 'hair', prev[:3], q[:3], prev[3], q[3], k=0.03)
                     prev = q
-            # the eyes: big, close together; the iris and pupil painted on, the lids skin over the top
+            # the eyes: big, white, close together, standing out of his face; the iris and pupil painted on; the lids
+            # caps of skin over them, slanted for a worried or a cross look
             big = p['eye_big']
+            gx, gy = p['gaze']
             for side in (-1, 1):
                 e = 'tw_eye_l' if side < 0 else 'tw_eye_r'
-                c = vec(side * 0.064, 0.028, 0.118)
-                rad = vec(0.056 * (0.92 + 0.08 * big), 0.068 * big, 0.05)
+                c = vec(side * 0.0495, 0.046, 0.083)
+                rad = vec(0.0455 * (0.94 + 0.06 * big), 0.06 * big, 0.045)
                 s.ellipsoid(e, 'eye', c, rad)
-                gx, gy = p['gaze']
-                gdir = unit(vec(-gx * 0.75 + side * 0.03, gy * 0.6, 1.0))
-                ic = c + gdir * rad * 1.0
-                s.sphere(e, 'iris', ic, 0.03, op=PAINT, k=0.002)
-                s.sphere(e, 'pupil', ic + gdir * 0.004, 0.015 * p['pupil'], op=PAINT, k=0.002)
-                s.sphere(e, 'glint', ic + vec(0.011, 0.014, 0.006), 0.0065, op=PAINT, k=0.001)
-                # lids: a dark edge, skin above it
-                lid = p['lids']
-                ly = c[1] + rad[1] * (1 - 2 * lid)
-                if lid > 0.02:
-                    s.box(e, 'brow', (c[0], ly + 0.25, c[2]), (0.2, 0.25, 0.2), rnd=0, op=PAINT, k=0.003)
-                    s.box(e, 'skin_dark', (c[0], ly + 0.25 + 0.007, c[2]), (0.2, 0.25, 0.2), rnd=0, op=PAINT, k=0.002)
-                low = p['lids_low']
-                if low > 0.02:
-                    lly = c[1] - rad[1] * (1 - 2 * low * 0.5)
-                    s.box(e, 'skin_dark', (c[0], lly - 0.25, c[2]), (0.2, 0.25, 0.2), rnd=0, op=PAINT, k=0.003)
+                gdir = unit(vec(-gx * 0.7 - side * 0.05, gy * 0.55 - 0.05, 1.0))
+                ic = c + gdir * rad
+                s.sphere(e, 'iris', ic, 0.021, op=PAINT, k=0.002)
+                s.sphere(e, 'pupil', ic + gdir * 0.003, 0.0105 * p['pupil'], op=PAINT, k=0.002)
+                s.sphere(e, 'glint', ic + vec(0.008, 0.011, 0.004), 0.005, op=PAINT, k=0.001)
+                lid, low = p['lids'], p['lids_low']
+                slant = Rz(-side * p['lid_tilt'])
+                lr = rad * 1.07 + 0.0035
+                if lid > 0.01:
+                    ly = rad[1] * (1 - 2 * lid)
+                    g = e + '_lid'
+                    s.ellipsoid(g, 'lid', c, lr)
+                    s.box(g, 'lid_edge', (0, 0, 0), (0.3, 0.3, 0.3), rot=T(*c) @ slant @ T(0, ly - 0.3, 0), rnd=0, op=SUB)
+                if low > 0.01:
+                    ly = -rad[1] * (1 - 2 * low * 0.5)
+                    g = e + '_lid2'
+                    s.ellipsoid(g, 'lid', c, lr)
+                    s.box(g, 'lid_edge', (0, 0, 0), (0.3, 0.3, 0.3), rot=T(*c) @ Rz(side * p['lid_tilt'] * 0.4) @ T(0, ly + 0.3, 0), rnd=0, op=SUB)
     return out
 
 

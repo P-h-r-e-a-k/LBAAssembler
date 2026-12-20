@@ -226,6 +226,29 @@ def write_tri(path, materials, triangles):
                 f.write(struct.pack('<8f', p[0], p[1], p[2], 0, 0, 1, 1, 1))
 
 
+def read_tri(path):
+    """A .tri file's materials [(r, g, b, w, h, rgba bytes)] and triangles (a numpy record array: 'm' the material, 'v' its three
+    corners, each x y z u v r g b)."""
+    d = open(path, 'rb').read()
+    pos = 4
+    nm = struct.unpack_from('<i', d, pos)[0]; pos += 4
+    mats = []
+    for _ in range(nm):
+        r, g, b, w, h = struct.unpack_from('<3B2i', d, pos); pos += 11
+        mats.append((r, g, b, w, h, d[pos:pos + w * h * 4])); pos += w * h * 4
+    n = struct.unpack_from('<i', d, pos)[0]; pos += 4
+    return mats, np.frombuffer(d, np.dtype([('m', '<i4'), ('v', '<f4', (3, 8))]), n, pos)
+
+
+def write_tri_raw(path, mats, tris):
+    """read_tri's two back to a file."""
+    with open(path, 'wb') as f:
+        f.write(b'TRI1'); f.write(struct.pack('<i', len(mats)))
+        for r, g, b, w, h, rgba in mats:
+            f.write(struct.pack('<3B2i', r, g, b, w, h)); f.write(rgba)
+        f.write(struct.pack('<i', len(tris))); f.write(np.ascontiguousarray(tris).tobytes())
+
+
 def render(scene, scn_path, ppm_path, exe):
     scene.write(scn_path)
     subprocess.run([exe, scn_path, ppm_path], check=True)

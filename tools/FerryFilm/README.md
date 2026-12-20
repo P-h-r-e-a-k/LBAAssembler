@@ -27,6 +27,7 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
     dotnet build Export -c Release
     FerryFilmExport island <game folder> CITADEL.ILE W/assets/citadel.tri
     FerryFilmExport island <game folder> DESERT.ILE  W/assets/desert.tri
+    FerryFilmExport body <game folder> BODY.HQR 14 CITADEL W/assets/buggy.tri       (Twinsen's car: `bodies <game folder> 12` lists them)
 
     # the frames (640x400, 3x3 samples a pixel), each way across; only the first and last shots differ
     python film1.py frames W/frames_d --to desert
@@ -41,12 +42,18 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
 
 ## The parts
 
-- `film1.py` -- the storyboard (`SHOTS`) and every frame's scene: cameras, Twinsen's acting, the fin's path.
-- `render/models.py` -- the models: the car ferry (after the mod's own, `Terrain/Citadel/CitadelProps.Ferry.cs`), Twinsen,
-  his rod and float, the fin on its post and wheels.
+- `film1.py` -- the storyboard (`SHOTS`) and every frame's scene: cameras, Twinsen's acting, the fin's path, and the island in
+  the background of the first and last shots -- each turned to show the side it is known by (`ISLANDS`: Citadel's lighthouse,
+  dome and town are seen from the north; from the south it is a bare cliff).
+- `render/models.py` -- the models: the car ferry (after the mod's own, `Terrain/Citadel/CitadelProps.Ferry.cs`), Twinsen
+  (after the game's own films: the egg of a head, the big eyes and their lids, the pony tail in its ring, the medallion on its
+  cord, hands with fingers), his car on the deck (the game's buggy, its driver taken out), his rod and float, the fin on its
+  post and wheels.
 - `render/scenelib.py`, `render/render.c` -- the scene file and the ray tracer that draws it: rounded solids blended into
   one skin, triangle files, the sea (waves, reflections, what stands under it, foam), sky, soft shadows.
-- `Export/` -- writes the game's islands (and the mod's ferry, a body) as triangle files, with the editor's own readers.
+- `Export/` -- writes the game's islands (and the mod's ferry, a body) as triangle files, with the editor's own readers. A
+  body's face names the dark end of its colour's ramp (the engine adds the light): the files are written at a lit step of
+  it, or an island's trees and houses come out near black.
 - `sound1.py` -- the film's sound, synthesized: no recordings, none of the game's samples.
 - `smk/smkenc.py` -- the Smacker encoder; `smk/selftest.py` checks it against the engine's decoder (`smk/smkdump.c`);
   `smk/sheet.py` makes a contact sheet of any dumped film.
