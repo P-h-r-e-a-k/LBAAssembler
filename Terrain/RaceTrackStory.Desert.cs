@@ -15,7 +15,8 @@ namespace LBAAssembler.Terrain;
 //     (Q_PAGES 2), Zoe's word on where they blew; the three pages lie on the road at 30, 55 and 80 % of the lap -- driven over or walked
 //     to, in lap order (Q_PAGES 3, 4, 5); back to him: the Wizard's Diploma (item 30, Q_PAGES 6), which opens the track (the race file's
 //     gate=215 6).
-//   - Baldino at his house (scene 38: the game's own out of sight, a copy talks): the sand filters and his tip, and he races too.
+//   - Baldino at the racers' garage by the start line (RaceTrackStory.Garage.cs): the sand filters and his tip, and he races too -- his
+//     house (scene 38) empty, the game's own Baldino out of sight there (2026-12-20).
 //   - Won (the race file's win=215 7): out of the car (by the start line, each speaker's own voice; in another outside scene, the radio's
 //     controller says the same lines) -- Flick, the racer, Moya's clue of the oil on the last bend and
 //     the black car, Zoe, and Baldino taking him to the Esmers' hangar (inc_chapter: 4; change_cube(12)) -- the freighter to the moon there
@@ -226,8 +227,9 @@ internal static partial class RaceTrackStory
 
         public IEnumerable<int> OutsideScenes => Island.Scenes.Where(s => Store.SceneExists(s) && Store.Load(s).CubeMode == 1);
 
-        // A game person's script out of sight while `when` holds when the scene starts (a copy of them talks in the story)
-        public void Hide(int scene, int actor, string when, string who) => Edit(scene, $"the game's {who} out of sight while {when} (a copy talks for the story)", _ => scripts =>
+        // A game person's script out of sight while `when` holds when the scene starts (a copy of them talks in the story; `elsewhere`: they
+        // are in another scene, and no copy here)
+        public void Hide(int scene, int actor, string when, string who, string? elsewhere = null) => Edit(scene, $"the game's {who} out of sight while {when} ({elsewhere ?? "a copy talks for the story"})", _ => scripts =>
         {
             var life = scripts.GetText(actor, ScriptKind.Life);
             scripts.SetText(actor, ScriptKind.Life, Loose(life, "void comportement_0()\n{", $@"void comportement_0()
@@ -1860,41 +1862,12 @@ void comportement_1()
             hero = Loose(hero, "set_comportement(comportement_1);", "kill_obj(4);\nset_comportement(comportement_1);");
             scripts.SetText(0, ScriptKind.Life, hero);
         });
-        if (Copy(b.Originals, BaldinoHouse, BaldinoActor) is { } baldino)
-        {
-            b.Hide(BaldinoHouse, BaldinoActor, desert, "Baldino");
-            // (and the Hoverboard's rheostat, should the race be won before it: the dryer brought, the board; asked, his reminder)
-            b.Edit(BaldinoHouse, "Baldino at his workbench, once he's not at the racers' garage: his tip, and he races too; the Hoverboard's rheostat if it's still to do", model => IslandBeatsA.Add(model, baldino, Talker($"{desert} && {PagesWon} <= var_game({QPages})", $@"            if ({DryerBought} == var_game({QDryer}))
-            {{
-{dryer.Handover}
-            }}
-            else if ({DryerAsked} == var_game({QDryer}))
-            {{
-{dryer.Remind}
-            }}
-            else if (0 == var_game({QDryer}))
-            {{
-{dryer.Ask}
-            }}
-            else if ({HelmetTrail})
-            {{
-                message({Say(DesertLine.BaldinoHelmet)});
-            }}
-            else
-            {{
-                if (3 == var_game({RadioAnsweredA}))
-                {{
-                    message({Say(DesertLine.BaldinoRadioWorks)});
-                }}
-                else
-                {{
-                    message({Say(DesertLine.BaldinoNoCall)});
-                }}
-                message({Say(DesertLine.BaldinoTuned)});
-                message({Say(DesertLine.BaldinoRacing)});
-            }}")));
-        }
-        else log.Add($"Baldino left out: no actor {BaldinoActor} in scene {BaldinoHouse}");
+        // (the game's own Baldino out of sight in his house, and no copy of him there: he is at the racers' garage by the start line, his
+        // sand filters and his tip from him there -- the user, 2026-12-20: "We should prevent Baldino still being in scene 38, as he's by
+        // the start line of the race track anyway, so it makes no sense for him to be in two places"; in the story he races for Proxima
+        // Island, the first game's, and doesn't live on the Desert)
+        if (Copy(b.Originals, BaldinoHouse, BaldinoActor) is not null) b.Hide(BaldinoHouse, BaldinoActor, desert, "Baldino", "he is at the racers' garage by the start line, no copy here");
+        else log.Add($"Baldino's house left as it is: no actor {BaldinoActor} in scene {BaldinoHouse}");
 
         // won: out of the car by the start line -- Flick, the racer, Moya's clue, Zoe, and Baldino's rocket to the moon
         var racerColour = Copy(b.Originals, RaceTrackScenes.RacerScene, 4)?.CoulObj ?? 2;
