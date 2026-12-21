@@ -19190,6 +19190,11 @@ static void BoostPanels(S32 now, int driving) {
 // throw left out -- the race-track mode flies its own, onto its targets (Gunners). Non-zero: leave this throw out.
 S32 RaceMod_SilentThrow(S32 numobj) {
     if (!RaceMod_Active()) return 0;
+    // (Twinsen at a darts board, his own darts kept aside -- a match or the nine-darter: his throw's animation (GEN_ANIM_DART) throws
+    // the game's dart too, F_THROW_DART, which would fall on the floor beside the one the match flies to the board -- the user, 2026-12-21,
+    // from a friend's play: "a dart throws into the board then immediately afterwards another dart throws and lands on the floor instead,
+    // this is only when Twinsen throws")
+    if (numobj == NUM_PERSO && s_dtMemoOn) return 1;
     for (int i = 0; i < s_nbGunners; i++)
         if (s_gunners[i].Scene == (S32)NumCube && s_gunners[i].Gun == numobj) return 1;
     for (int i = 0; i < s_nbFlyers; i++)

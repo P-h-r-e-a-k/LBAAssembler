@@ -800,6 +800,10 @@ void GereAnimAction(T_OBJET *ptrobj, U8 numobj) {
                 vitesse = GET_S16;
                 poids = GET_S8;
 
+                // (Twinsen's throw at a darts match's board: the match flies its own dart to the board -- RACEMOD.CPP)
+                extern S32 RaceMod_SilentThrow(S32 numobj);
+                if (RaceMod_SilentThrow(numobj)) break;
+
                 last_extra = ThrowDart(ptrobj->Obj.X,
                                        ptrobj->Obj.Y + point,
                                        ptrobj->Obj.Z,
