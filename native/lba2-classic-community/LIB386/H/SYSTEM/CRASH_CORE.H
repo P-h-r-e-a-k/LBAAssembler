@@ -87,6 +87,8 @@ void CrashCore_SetBuild(const char *version, const char *commit);
 /* The block, in the order it is written. The backend writes the signal and
    register lines itself between Begin and Build, and the chain line before End. */
 void CrashBlock_Begin(void);
+/* The same with another first line: "==== hang ====" for the hang watch (CRASH_WIN.CPP). */
+void CrashBlock_BeginTitled(const char *title);
 void CrashBlock_Build(void);
 void CrashBlock_State(void);
 /* Each registered trail's texts, oldest first (Crash_AddTrail), after the state. */
@@ -96,6 +98,8 @@ void CrashBlock_EngineModule(void);
 /* Frame 0 is the faulting pc, the rest return addresses, innermost first. */
 void CrashBlock_Frame(uintptr_t address);
 void CrashBlock_EndFrames(void);
+/* Ends one thread's frames and numbers the next thread's from 0 again (the hang watch writes every thread's). */
+void CrashBlock_NextThread(void);
 /* Every module a frame fell in, except the engine's, already written. */
 void CrashBlock_Modules(void);
 void CrashBlock_End(void);

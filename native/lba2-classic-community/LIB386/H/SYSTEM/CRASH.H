@@ -31,6 +31,16 @@ void Crash_Install(const char *logPath, const char *version, const char *commit)
  * one, from a sanitizer or the C library, keeps it. */
 void Crash_PrepareThread(void);
 
+/* The hang watch (Windows; elsewhere this does nothing). The event pump calls this each time round on the main thread
+ * (SYSTEM/EVENTS.CPP ManageEvents). When it has not come for 8 seconds -- Windows calls the window "not responding" after 5 --
+ * a block of "CRASH" lines titled "==== hang ====" is appended to the log: the main thread's frames, then every other
+ * thread's, each taken with that thread stopped for a moment. Windows' own report of a hung program names none of it.
+ * Once more at 30 seconds, the main thread alone (a wait stays put, a loop moves), and "CRASH answered again after" when
+ * the pump comes round again. Off with LBA2_HANG_WATCH=0, and while a debugger is attached. (The user's game froze under
+ * the parade driver's line, LBRA #36, 2026-12-15: Windows logged "stopped interacting with Windows and was closed", the
+ * game's log nothing.) */
+void Crash_Heartbeat(void);
+
 /* Adds one field to the block's state lines: size bytes (1, 2, 4 or 8) read at
  * address when the block is written, printed as name=value. Fields added one after
  * another under the same name print as one, name=a,b,c. The handler reads the

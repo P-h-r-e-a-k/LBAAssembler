@@ -1,4 +1,5 @@
 #include <SYSTEM/EVENTS.H>
+#include <SYSTEM/CRASH.H>
 
 #include <SVGA/VIDEO.H>
 #include <SYSTEM/KEYBOARD.H>
@@ -65,6 +66,7 @@ void SetEventFilter(EventFilterFn fn) {
 void ManageEvents() {
     assert(eventSystemInitialized == true);
 
+    Crash_Heartbeat(); /* (the hang watch: the main thread came round -- SYSTEM/CRASH.H) */
     g_platform.events.pump();
     {
         PlatformEvent event;

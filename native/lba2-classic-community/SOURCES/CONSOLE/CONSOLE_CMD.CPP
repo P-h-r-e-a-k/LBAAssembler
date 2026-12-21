@@ -1,4 +1,5 @@
 #include <limits.h>
+#include <SDL3/SDL_timer.h>
 #include "../AUDIO_CONSOLE.H"
 #include <SYSTEM/INPUT_FLOW.H>
 #include "CONSOLE.H"
@@ -1512,6 +1513,18 @@ static void cmd_video(int argc, const char *argv[]) {
     Console_Print("Unknown video subcommand. Use: video help");
 }
 #endif
+
+/* (the hang watch's test: the main thread held for n seconds without the event pump -- SYSTEM/CRASH.H Crash_Heartbeat; LBRA #36) */
+static void cmd_freeze(int argc, const char *argv[]) {
+    int seconds = argc >= 2 ? atoi(argv[1]) : 10;
+    if (seconds < 1 || seconds > 120) {
+        Console_Print("freeze <seconds>: 1 to 120");
+        return;
+    }
+    Log_Info("[console] freeze: the main thread held for %d s", seconds);
+    SDL_Delay((Uint32)seconds * 1000);
+    Log_Info("[console] freeze: over");
+}
 
 static void cmd_exit(int argc, const char *argv[]) {
     (void)argc;
@@ -3484,6 +3497,8 @@ void Console_RegisterAll(void) {
     Console_RegisterCommandEx("buildinfo", cmd_buildinfo, "Engine version, build timestamp, and CMake flags", "(no args)",
                               "Same string as logged at startup.");
     Console_RegisterCommandEx("exit", cmd_exit, "Exit the game immediately", "(no args)", "Clean shutdown.");
+    Console_RegisterCommandEx("freeze", cmd_freeze, "Hold the game still for n seconds (the hang watch's test)", "freeze <seconds>",
+                              "The main thread sleeps without the event pump: past 8 s the log gets a CRASH hang block.");
     Console_RegisterCommandEx("loglevel", cmd_loglevel,
                               "Show or set the log level", "loglevel [debug|info|warn|error]",
                               "Master level for all sinks (this console, adeline.log, and the "

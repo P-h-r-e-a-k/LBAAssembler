@@ -38,6 +38,12 @@ void Crash_PrepareThread(void) {
 }
 #endif
 
+#if !defined(CRASH_BACKEND_WINDOWS)
+/* (the hang watch is Windows' alone: CRASH_WIN.CPP) */
+void Crash_Heartbeat(void) {
+}
+#endif
+
 //----------------------------------------------------------------------------
 // Lines.
 
@@ -273,12 +279,16 @@ static void line_frame(CrashLine *line, U32 index, uintptr_t address) {
     }
 }
 
-void CrashBlock_Begin(void) {
+void CrashBlock_BeginTitled(const char *title) {
     CrashLine line;
     memset(s_moduleUsed, 0, sizeof(s_moduleUsed));
     s_frameCount = 0;
-    CrashLine_Begin(&line, "==== fatal signal ====");
+    CrashLine_Begin(&line, title);
     CrashLine_Write(&line);
+}
+
+void CrashBlock_Begin(void) {
+    CrashBlock_BeginTitled("==== fatal signal ====");
 }
 
 void CrashBlock_Build(void) {
@@ -413,6 +423,11 @@ void CrashBlock_EndFrames(void) {
         line_frame(&line, index, s_frameTail[(index - CRASH_FRAMES_HEAD) % CRASH_FRAMES_TAIL]);
         CrashLine_Write(&line);
     }
+}
+
+void CrashBlock_NextThread(void) {
+    CrashBlock_EndFrames();
+    s_frameCount = 0;
 }
 
 void CrashBlock_Modules(void) {

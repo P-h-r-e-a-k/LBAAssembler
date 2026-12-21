@@ -8,6 +8,7 @@
 #include <tlhelp32.h>
 
 #include <signal.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* An unhandled exception reaches the filter set with SetUnhandledExceptionFilter,
@@ -436,6 +437,261 @@ static void on_abort_signal(int sig) {
 }
 
 //----------------------------------------------------------------------------
+// The hang watch (SYSTEM/CRASH.H Crash_Heartbeat).
+//
+// A thread of its own looks once a second at when the main thread last came round the event pump. Past HANG_FIRST_MS it
+// writes a block of every thread's frames. Each thread is stopped only while its registers and its stack, from the stack
+// pointer up, are copied: that takes no lock and allocates nothing, so a thread stopped holding a lock (the heap's, the
+// loader's) cannot hold the watch up with itself stopped. The frames are then walked on the copy, the thread running again;
+// a register the walk restores that points into the thread's own stack is moved onto the copy as it goes.
+//
+// Times are QueryUnbiasedInterruptTime's, which leave out the PC's sleep: a game left running over a sleep is no hang.
+
+enum {
+    HANG_FIRST_MS = 8000,
+    HANG_AGAIN_MS = 30000,
+    HANG_STACK_COPY = 256 * 1024,
+    HANG_MAIN_FRAMES = 48,
+    HANG_OTHER_FRAMES = 16
+};
+
+static volatile LONG64 s_beat = 0; /* the main thread's last time round the pump, in ms; 0 before the first */
+static HANDLE s_mainHandle = NULL;
+static DWORD s_watchThread = 0;
+static U8 s_hangStack[HANG_STACK_COPY];
+static DWORD64 s_hangLow, s_hangHigh, s_hangDelta; /* the copy holds [low, high) of the thread's stack; copy = stack + delta */
+static uintptr_t s_hangPcs[HANG_MAIN_FRAMES];
+static int s_hangPcCount = 0;
+static int s_hangPcMax = HANG_MAIN_FRAMES;
+static __attribute__((aligned(16))) CONTEXT s_hangContext;
+
+static LONG64 hang_now_ms(void) {
+    ULONGLONG t = 0;
+    QueryUnbiasedInterruptTime(&t);
+    return (LONG64)(t / 10000);
+}
+
+void Crash_Heartbeat(void) {
+    InterlockedExchange64(&s_beat, hang_now_ms());
+}
+
+/* Stops the thread a moment: its registers, and its stack from the stack pointer up (HANG_STACK_COPY at most). */
+static int hang_take(HANDLE thread) {
+    int ok;
+    if (SuspendThread(thread) == (DWORD)-1)
+        return 0;
+    s_hangContext.ContextFlags = CONTEXT_FULL;
+    ok = GetThreadContext(thread, &s_hangContext) ? 1 : 0;
+    if (ok) {
+        MEMORY_BASIC_INFORMATION info;
+        if (VirtualQuery((LPCVOID)(uintptr_t)s_hangContext.Rsp, &info, sizeof info) && info.State == MEM_COMMIT) {
+            DWORD64 top = (DWORD64)(uintptr_t)info.BaseAddress + info.RegionSize;
+            DWORD64 size = top > s_hangContext.Rsp ? top - s_hangContext.Rsp : 0;
+            if (size > HANG_STACK_COPY)
+                size = HANG_STACK_COPY;
+            memcpy(s_hangStack, (const void *)(uintptr_t)s_hangContext.Rsp, (size_t)size);
+            s_hangLow = s_hangContext.Rsp;
+            s_hangHigh = s_hangContext.Rsp + size;
+            s_hangDelta = (DWORD64)(uintptr_t)s_hangStack - s_hangContext.Rsp;
+        } else
+            ok = 0;
+    }
+    ResumeThread(thread);
+    return ok;
+}
+
+static void hang_rebase(CONTEXT *c) {
+    DWORD64 *regs[] = {&c->Rsp, &c->Rbp, &c->Rbx, &c->Rsi, &c->Rdi, &c->R12, &c->R13, &c->R14, &c->R15};
+    for (unsigned i = 0; i < sizeof regs / sizeof regs[0]; i++)
+        if (*regs[i] >= s_hangLow && *regs[i] < s_hangHigh)
+            *regs[i] += s_hangDelta;
+}
+
+/* walk_unwind's walk, on the copy (run_guarded: a fault in it is recovered). */
+__attribute__((noinline)) static void walk_copy(void) {
+    DWORD64 low = (DWORD64)(uintptr_t)s_hangStack;
+    DWORD64 high = low + (s_hangHigh - s_hangLow);
+    int frames;
+
+    s_hangPcCount = 0;
+    hang_rebase(&s_walkContext);
+    for (frames = 0; frames < s_hangPcMax; frames++) {
+        DWORD64 pc = s_walkContext.Rip;
+        DWORD64 imageBase = 0;
+        DWORD64 previousSp = s_walkContext.Rsp;
+        PRUNTIME_FUNCTION function;
+        PVOID handlerData;
+        DWORD64 establisherFrame;
+
+        if (pc == 0 && frames > 0)
+            return;
+        s_hangPcs[s_hangPcCount++] = (uintptr_t)pc;
+        function = RtlLookupFunctionEntry(frames == 0 ? pc : pc - 1, &imageBase, NULL);
+        if (imageBase && CrashModule_Find((uintptr_t)pc) < 0)
+            add_image((uintptr_t)imageBase, NULL);
+        if (function) {
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, pc, function, &s_walkContext, &handlerData,
+                             &establisherFrame, NULL);
+        } else {
+            if (s_walkContext.Rsp < low || s_walkContext.Rsp + 8 > high)
+                return;
+            s_walkContext.Rip = *(const DWORD64 *)(uintptr_t)s_walkContext.Rsp;
+            s_walkContext.Rsp += 8;
+        }
+        hang_rebase(&s_walkContext);
+        if (s_walkContext.Rsp <= previousSp || s_walkContext.Rsp < low || s_walkContext.Rsp > high)
+            return;
+    }
+}
+
+static void hang_thread_frames(HANDLE thread, int maxFrames, int registers) {
+    CrashLine line;
+    int result;
+    if (!hang_take(thread)) {
+        CrashLine_Begin(&line, "frames not taken");
+        CrashLine_Write(&line);
+        return;
+    }
+    if (registers)
+        write_registers(&s_hangContext);
+    s_hangPcMax = maxFrames < HANG_MAIN_FRAMES ? maxFrames : HANG_MAIN_FRAMES;
+    s_hangPcCount = 0;
+    result = run_guarded(&s_hangContext, walk_copy, 1);
+    for (int i = 0; i < s_hangPcCount; i++)
+        CrashBlock_Frame(s_hangPcs[i]);
+    if (result & WALK_BUSY) {
+        CrashLine_Begin(&line, "unwind not run, another thread held it");
+        CrashLine_Write(&line);
+    } else if (result & WALK_FAULTED) {
+        CrashLine_Begin(&line, "nested EXCEPTION_ACCESS_VIOLATION recovered in unwind");
+        CrashLine_Write(&line);
+    }
+}
+
+/* " name=<the thread's description>", when it has one (SDL names its threads). */
+typedef HRESULT(WINAPI *GetThreadDescriptionFn)(HANDLE, PWSTR *);
+static void line_thread_name(CrashLine *line, HANDLE thread) {
+    static GetThreadDescriptionFn get = NULL;
+    static int looked = 0;
+    PWSTR name = NULL;
+    if (!looked) {
+        looked = 1;
+        get = (GetThreadDescriptionFn)(void (*)(void))GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetThreadDescription");
+    }
+    if (get && SUCCEEDED(get(thread, &name)) && name) {
+        if (name[0]) {
+            char narrow[64];
+            int i;
+            for (i = 0; i < 63 && name[i]; i++)
+                narrow[i] = name[i] >= 32 && name[i] < 127 ? (char)name[i] : '?';
+            narrow[i] = 0;
+            CrashLine_Str(line, " name=");
+            CrashLine_Str(line, narrow);
+        }
+        LocalFree(name);
+    }
+}
+
+static void line_seconds(CrashLine *line, LONG64 ms) {
+    CrashLine_Dec(line, ms / 1000);
+    CrashLine_Str(line, ".");
+    CrashLine_Dec(line, (ms % 1000) / 100);
+    CrashLine_Str(line, " s");
+}
+
+static void write_hang_block(LONG64 ms, int everyThread) {
+    CrashLine line;
+    CrashBlock_BeginTitled("==== hang ====");
+    CrashLine_Begin(&line, "hang ");
+    line_seconds(&line, ms);
+    CrashLine_Str(&line, everyThread ? " without the main thread coming round the event pump" : " and still not round: the main thread again");
+    CrashLine_Str(&line, " thread=main tid=");
+    CrashLine_Dec(&line, s_mainThread);
+    CrashLine_Write(&line);
+    CrashBlock_Build();
+    CrashBlock_State();
+    CrashBlock_Trails();
+    CrashBlock_EngineModule();
+    hang_thread_frames(s_mainHandle, HANG_MAIN_FRAMES, 1);
+    if (everyThread) {
+        HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+        if (snapshot != INVALID_HANDLE_VALUE) {
+            THREADENTRY32 entry;
+            DWORD self = GetCurrentProcessId();
+            entry.dwSize = sizeof(entry);
+            if (Thread32First(snapshot, &entry)) {
+                do {
+                    if (entry.th32OwnerProcessID != self || entry.th32ThreadID == s_mainThread || entry.th32ThreadID == s_watchThread)
+                        continue;
+                    HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION, FALSE,
+                                               entry.th32ThreadID);
+                    if (!thread)
+                        continue;
+                    CrashBlock_NextThread();
+                    CrashLine_Begin(&line, "thread tid=");
+                    CrashLine_Dec(&line, entry.th32ThreadID);
+                    line_thread_name(&line, thread);
+                    CrashLine_Write(&line);
+                    hang_thread_frames(thread, HANG_OTHER_FRAMES, 0);
+                    CloseHandle(thread);
+                } while (Thread32Next(snapshot, &entry));
+            }
+            CloseHandle(snapshot);
+        }
+    }
+    CrashBlock_EndFrames();
+    CrashBlock_Modules();
+    CrashLine_Begin(&line, "chain hang");
+    CrashLine_Write(&line);
+    CrashBlock_End();
+}
+
+static DWORD WINAPI hang_watch(LPVOID unused) {
+    LONG64 reported = 0; /* the beat a block was written for, while the main thread has not come round since */
+    int again = 0;
+    (void)unused;
+    for (;;) {
+        Sleep(1000);
+        LONG64 beat = InterlockedCompareExchange64(&s_beat, 0, 0);
+        LONG64 now = hang_now_ms();
+        if (!beat)
+            continue;
+        if (reported && beat != reported) {
+            CrashLine line;
+            CrashLine_Begin(&line, "answered again after ");
+            line_seconds(&line, beat - reported);
+            CrashLine_Write(&line);
+            reported = 0;
+            again = 0;
+            continue;
+        }
+        if (IsDebuggerPresent())
+            continue;
+        if (!reported && now - beat >= HANG_FIRST_MS) {
+            write_hang_block(now - beat, 1);
+            reported = beat;
+        } else if (reported && !again && now - beat >= HANG_AGAIN_MS) {
+            write_hang_block(now - beat, 0);
+            again = 1;
+        }
+    }
+    return 0;
+}
+
+static void start_hang_watch(void) {
+    const char *off = getenv("LBA2_HANG_WATCH");
+    HANDLE watch;
+    if (off && off[0] == '0')
+        return;
+    if (!DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &s_mainHandle,
+                         THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION, FALSE, 0))
+        return;
+    watch = CreateThread(NULL, 64 * 1024, hang_watch, NULL, 0, &s_watchThread);
+    if (watch)
+        CloseHandle(watch);
+}
+
+//----------------------------------------------------------------------------
 void Crash_PrepareThread(void) {
     ULONG guarantee = STACK_GUARANTEE;
     if (s_prepareSlot == TLS_OUT_OF_INDEXES || TlsGetValue(s_prepareSlot))
@@ -463,6 +719,7 @@ void Crash_Install(const char *logPath, const char *version, const char *commit)
     AddVectoredExceptionHandler(1, on_vectored_exception);
     s_previousFilter = SetUnhandledExceptionFilter(on_unhandled_exception);
     signal(SIGABRT, on_abort_signal);
+    start_hang_watch();
 }
 
 #endif
