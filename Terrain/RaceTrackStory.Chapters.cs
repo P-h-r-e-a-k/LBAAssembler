@@ -34,7 +34,7 @@ namespace LBAAssembler.Terrain;
 //   Chapter 2, the town circuit (CITABAU.ILE: chapter() 2 from the morning on):
 //     - the morning: Twinsen asleep in his bed, Zoe wakes him, the aliens have landed; inc_chapter, var 70 (the landing done: the game's
 //       landing cutscene never runs), DayVar Rested. Out of the door is the fine weather's island.
-//     - the Esmers' landing speech (RaceTrackStory.Apply step 5), three islanders round them, Raph outside the Tavern, Tim in it (the
+//     - the Esmers' landing speech (RaceTrackStory.Apply step 5), three islanders round them, Tim in the Tavern (the
 //       umbrella on its hook, or not). If Twinsen goes home first, Zoe's word at the door (Q_LUCCAR 1).
 //     - Luc in the yard by the carport, his barrel car's back wheel lost (Q_LUCCAR 2); Bob at the harbour scrap, the wheel in it (3); Zoe
 //       fits it and gives the portable radio (item 26; Q_LUCCAR 4, which the town circuit's gate waits for: gate=214 4, RaceCarEngineFile).
@@ -4211,7 +4211,7 @@ void comportement_1()
     private static void TownPeople(StoryParts p)
     {
         // round the Esmer of the landing: a quetch, a grobo and a rabbibunny of the game's (the landing crowd's, the Tavern's), each with
-        // a word on the night's work; and Raph outside the Tavern, staring at it
+        // a word on the night's work
         var crowd = new (SceneActorModel? Who, ChapterLine Line, double Side)[]
         {
             (CopyOf(p.Originals, AliensScene, CrowdQuetch), ChapterLine.Quetch, 2.5),
@@ -4232,15 +4232,11 @@ void comportement_1()
             if (edits.Count == 0) throw new NotTheGames("no room round the landing");
             return scripts => { foreach (var e in edits) e(scripts); };
         });
-        var raph = Copy(p.Originals, TraluCave, CaveRaph);
-        // (between the Tavern's front and the circuit's kerb, two cells and a half: on the ground just off the verge)
-        if (raph is not null && OffRoad(p.Town, TavernDoor.X - 4.5, TavernDoor.Z - 0.6, 0.3) is { } spot && OutsideScene(p.Store, spot.X, spot.Z) is var raphScene and >= 0)
-            p.Edit(raphScene, $"Raph outside the Tavern at cell ({spot.X:0.#}, {spot.Z:0.#}), staring at it", model =>
-            {
-                Place(raph, model, Facing(spot, TavernDoor.X, TavernDoor.Z - 2));
-                return p.Add(model, raph, Talker("2 == chapter()", $"            message({p.Say(ChapterLine.RaphParked)});\n            message({p.Say(ChapterLine.RaphPolish)});"));
-            });
-        else p.Log.Add("Raph outside the Tavern left out: no room off the town circuit there");
+        // (no Raph outside the Tavern: his car -- he in it -- waits in the town circuit's pit lane the whole of chapter 2 (PitTalk), and the
+        // two of him were seen at once -- the user, 2026-12-21, from a friend's play: "Raph appears to be both by the tavern and in his car in
+        // the pitlane of the race track with the other racers causing him to be in two places at the same time, we should fix this, probably
+        // by dropping him from outside the tavern unless he's needed there". He wasn't: his two lines there, RaphParked and RaphPolish, only
+        // wondered where his car had gone.)
 
         // in the Tavern (scene 3), Tim (actor 6) the first time he's talked to in a visit: the Tavern exactly as it was, and the umbrella
         // on its hook by the door (Q_THIEF 6: take it if you like) or the hook waiting for it, and where Luc is while his barrel car is a

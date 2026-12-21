@@ -283,10 +283,10 @@ internal static partial class RaceTrackStory
         // healing wizard's helper (951, var 62 and the holomap's arrow) -- the scripted playthrough of 2026-11-05)
         new(49, 4, @"0 < var_game\(42\) \|\| 3 == var_game\(74\)", "the game's Zoe in the yard gone from chapter 2 (the story's Zoe is there; the game's told of Ker'aooc's helper, var 62)", Gone("1 < chapter()")),
         // (the game's Raph on the lighthouse's top (entity 19, the story's Raph's body), where its chapter 2 starts him after the spell --
-        // the story's Raph is outside the Tavern from chapter 2, and the top is the very place the lighthouse's door puts Twinsen up
+        // the story's Raph is in his car in the town circuit's pit lane from chapter 2, and the top is the very place the lighthouse's door puts Twinsen up
         // (track point 5): Raph stood in it and pushed him out of the top's zone, where neither the telescope nor the way down answered
         // his Action -- the check of 2026-11-06)
-        new(46, 5, @"2 < chapter\(\) \|\| 4 == var_game\(56\)", "the game's Raph on the lighthouse's top gone from chapter 2 (the story's Raph is at the Tavern; he stood where the climb puts Twinsen)", Gone("1 < chapter()")),
+        new(46, 5, @"2 < chapter\(\) \|\| 4 == var_game\(56\)", "the game's Raph on the lighthouse's top gone from chapter 2 (the story's Raph is in the pit lane; he stood where the climb puts Twinsen)", Gone("1 < chapter()")),
         // (Twinsen at the carport: his "where are my driving gloves?" (retail 32, retold) while he hasn't the gloves (item 7), not while
         // the game's var 74 is under 2 -- the story never sets it, so he asked for the gloves he was wearing. And only once he's been told
         // he needs them to drive a lap, Q_GLOVES 1 -- the user, 2026-11-30: "nor should Twinsen comment when he gets in his car unless he's
