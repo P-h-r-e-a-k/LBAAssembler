@@ -260,9 +260,12 @@ U32 HQ_3D_MixSample(S32 numsample, S32 frequence, S32 decalage,
         }
     }
 
-    if (!retvalue AND !repeat) // sample Always
-    {
-        retvalue = numsample << 8;
+    // sample Always: one not started now -- too far off to hear, or the mixer would not take it (every voice louder: SAMPLE.CPP's
+    // DROP, HQ_MixSample's 0xFFFFFFFF) -- keeps its number, and the main loop tries it again (PERSO.CPP, "Samples Always").
+    // (Before, a loop the mixer dropped kept 0xFFFFFFFF, which that restart read as sample 65535: "Can't play sample 65535: not
+    // enough memory" now and then, and the loop never came back -- seen under Raph's parade in scene 42, 2026-12-21)
+    if (!repeat AND (!retvalue OR (U32)retvalue == 0xFFFFFFFF)) {
+        retvalue = numsample >= 0 ? numsample << 8 : 0;
     }
 
     InitParmSample();
