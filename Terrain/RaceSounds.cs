@@ -11,6 +11,9 @@ namespace LBAAssembler.Terrain;
 // into the game folder as the engine plays it: RACESOUNDS\PICKUP_<NAME>.WAV and RACESOUNDS\USE_<NAME>.WAV (the name upper-cased), a 16-bit
 // mono 44.1 kHz WAV (the engine's mixer runs at 44.1 kHz and plays a stereo sample's left channel only: LIB386/AIL/SDL/SAMPLE.CPP), its
 // silence at either end trimmed and its level brought to the game's own sound effects' (Loud, Peak).
+// A spoken one in another language is the same name with the language's code -- sounds\PickUp\gazogem_FR.mp3, _DE, _SP, _IT, _PO --
+// written RACESOUNDS\PICKUP_GAZOGEM_FR.WAV: the engine plays it where the voices are in that language, else the plain one (RACEMOD.CPP
+// RaceSoundsRead; the user, 2026-12-21: "The audio played when items are picked up is currently only in English").
 //
 // Which item plays which file is the engine's table (RACEMOD.CPP s_puSoundName), by those names: a file named there that isn't in the
 // folder is silence, so a sound for an item that has none yet is a file of its name dropped into sounds\OnUse (gazogem, goldgazogem,

@@ -5757,18 +5757,35 @@ static void RaceSoundsFree(void) {
 static void RaceSoundsRead(void) {
     if (s_puSoundsRead) return;
     s_puSoundsRead = 1;
-    int found[2] = {0, 0};
+    int found[2] = {0, 0}, spoken = 0;
+    // (each in the voices' language where it has one, <kind>_<name>_<FR|DE|SP|IT|PO>.WAV, as the count-down's words are; else the
+    // English one -- the user, 2026-12-21, from a friend's play: "The audio played when items are picked up is currently only in English,
+    // we should have these translated")
+    extern S32 Language, LanguageCD;
+    extern S32 GetVoiceLanguageCount(void);
+    extern const char *ListLanguage[];
+    const S32 lang = Language >= GetVoiceLanguageCount() ? Language : LanguageCD;
     for (int k = 0; k < 2; k++)
         for (int i = 0; i < PU_COUNT; i++) {
             if (!s_puSoundName[k][i]) continue;
             char name[64], full[ADELINE_MAX_PATH];
-            snprintf(name, sizeof(name), "RACESOUNDS/%s_%s.WAV", s_puSoundKind[k], s_puSoundName[k][i]);
-            GetResPath(full, ADELINE_MAX_PATH, name);
-            const int read = ReadWav(full, &s_puSound[k][i]);
+            int read = -1;
+            if (lang > 0 && lang < 6) {
+                snprintf(name, sizeof(name), "RACESOUNDS/%s_%s_%.2s.WAV", s_puSoundKind[k], s_puSoundName[k][i], ListLanguage[lang]);
+                GetResPath(full, ADELINE_MAX_PATH, name);
+                read = ReadWav(full, &s_puSound[k][i]);
+                if (read > 0) spoken++;
+                else if (!read) Log_Warn("[racemod] item sound %s: not a WAV the game reads -- the English one", full);
+            }
+            if (read <= 0) {
+                snprintf(name, sizeof(name), "RACESOUNDS/%s_%s.WAV", s_puSoundKind[k], s_puSoundName[k][i]);
+                GetResPath(full, ADELINE_MAX_PATH, name);
+                read = ReadWav(full, &s_puSound[k][i]);
+                if (!read) Log_Warn("[racemod] item sound %s: not a WAV the game reads -- silent", full);
+            }
             if (read > 0) found[k]++;
-            else if (!read) Log_Warn("[racemod] item sound %s: not a WAV the game reads -- silent", full);
         }
-    if (found[0] || found[1]) Log_Info("[racemod] item sounds: %d for picking items up, %d for using them (RACESOUNDS)", found[0], found[1]);
+    if (found[0] || found[1]) Log_Info("[racemod] item sounds: %d for picking items up, %d for using them, %d of them in %.2s (RACESOUNDS)", found[0], found[1], spoken, lang >= 0 && lang < 6 ? ListLanguage[lang] : "EN");
 }
 
 // Item `pu`'s sound of `kind` (0 the pick-up, 1 the use): its own, or the one it takes (s_puSoundAlt); NULL none
