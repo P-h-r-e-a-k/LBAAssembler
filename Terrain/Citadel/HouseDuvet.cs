@@ -353,8 +353,10 @@ internal static partial class HouseDuvet
         // (an edge rolled over: from a point of the top's edge at `h`, out and down -- a third of the way, most of the way, then in under
         // it, to `low`)
         (float Out, float Y)[] Roll(float h, float low, float last = 11, float scale = 1) => new[] { (22f * scale, h - 0.3f * (h - low)), (30f * scale, h - 0.72f * (h - low)), (last * scale, low) };
-        void RollOver(int bone, Finish f, int[] edge, Vector3 away, float low, float last = 11, float scale = 1)
+        // (its rows come back: the edge, then the roll's three)
+        int[][] RollOver(int bone, Finish f, int[] edge, Vector3 away, float low, float last = 11, float scale = 1)
         {
+            var rows = new List<int[]> { edge };
             var row = edge;
             for (var r = 0; r < 3; r++)
             {
@@ -366,7 +368,9 @@ internal static partial class HouseDuvet
                 }).ToArray();
                 Strip(bone, f, row, next);
                 row = next;
+                rows.Add(next);
             }
+            return rows.ToArray();
         }
         // (a side: rolled down beside the mattress to `low` -- or, the shape's seam with the other half: over a sleeper, rolled down
         // onto the mattress as a side is (the other half over the other sleeper hides it: their tops meet over the seam; turned back,
@@ -374,11 +378,13 @@ internal static partial class HouseDuvet
         // halves flat and meeting along it as two tufts do)
         bool tight = st.Generic == Made;
         bool IsSeam(bool east) => east ? shape.SeamEast : shape.SeamWest;
-        void Side(int bone, Finish f, int[] edge, bool east, float low, float last = 11)
-        {
-            if (IsSeam(east) && tight) RollOver(bone, f, edge, east ? Vector3.UnitX : -Vector3.UnitX, UnderY, 11, SeamOut);
-            else RollOver(bone, f, edge, east ? Vector3.UnitX : -Vector3.UnitX, low, last);
-        }
+        int[][] Side(int bone, Finish f, int[] edge, bool east, float low, float last = 11) => IsSeam(east) && tight
+            ? RollOver(bone, f, edge, east ? Vector3.UnitX : -Vector3.UnitX, UnderY, 11, SeamOut)
+            : RollOver(bone, f, edge, east ? Vector3.UnitX : -Vector3.UnitX, low, last);
+        // (the sides' ends where two parts meet -- a strip and the one before it, the first strip and the foot end: each part's side
+        // roll's end there, from the top's edge down [part, east side, its south end]. See the webs, below)
+        var ends = new Dictionary<(int Bone, bool East, bool South), int[]>();
+        void End(int bone, bool east, bool south, int[][] rows) => ends[(bone, east, south)] = rows.Select(r => r[south ? 1 : 0]).ToArray();
         // (a corner where two rolled edges meet, the two rolls joined round it: the top's corner at (x, h, z), the edges' rolls out
         // along x and along z, each to its own `low`)
         void Corner(int bone, Finish f, float x, float h, float z, float outX, float outZ, float lowX, float lowZ)
@@ -439,8 +445,9 @@ internal static partial class HouseDuvet
         for (var a = 0; a < across; a++) RollOver(0, cover, new[] { foot[a, footTufts - 1, 0, 1], foot[a, footTufts - 1, 1, 1] }, Vector3.UnitZ, -bed.FootDrape);
         for (var b = 0; b < footTufts; b++)
         {
-            Side(0, cover, new[] { foot[0, b, 0, 0], foot[0, b, 0, 1] }, false, IsSeam(false) ? 0 : -bed.WestDrape);
-            Side(0, cover, new[] { foot[across - 1, b, 1, 0], foot[across - 1, b, 1, 1] }, true, IsSeam(true) ? 0 : -bed.EastDrape);
+            var west = Side(0, cover, new[] { foot[0, b, 0, 0], foot[0, b, 0, 1] }, false, IsSeam(false) ? 0 : -bed.WestDrape);
+            var east = Side(0, cover, new[] { foot[across - 1, b, 1, 0], foot[across - 1, b, 1, 1] }, true, IsSeam(true) ? 0 : -bed.EastDrape);
+            if (b == 0) { End(0, false, false, west); End(0, true, false, east); }
         }
         // (the foot's corners: rolled round where two sides fall; at a seam, the foot's roll closed off along the seam's line, from the
         // top's corner round to the seam's roll's foot)
@@ -467,8 +474,9 @@ internal static partial class HouseDuvet
         {
             var line = 3 * (HeadTufts - bone);
             var top = Quilt(bone, cover, 1, (i, j) => new Vector3(X(i), High(i, line + j), quiltZ[line + j]), Puff);
-            Side(bone, cover, new[] { top[0, 0, 0, 0], top[0, 0, 0, 1] }, false, lowWest, lastOut);
-            Side(bone, cover, new[] { top[across - 1, 0, 1, 0], top[across - 1, 0, 1, 1] }, true, lowEast, lastOut);
+            var west = Side(bone, cover, new[] { top[0, 0, 0, 0], top[0, 0, 0, 1] }, false, lowWest, lastOut);
+            var east = Side(bone, cover, new[] { top[across - 1, 0, 1, 0], top[across - 1, 0, 1, 1] }, true, lowEast, lastOut);
+            foreach (var south in new[] { false, true }) { End(bone, false, south, west); End(bone, true, south, east); }
             // (its underside: tufted too, its tufts out downward -- up, once it lies on its back)
             if (st.Underside[bone - 1]) Quilt(bone, under, 1, (i, j) => new Vector3(X(i), UnderY, quiltZ[line + j]), -Puff);
             // (its heel: a quarter round about its seam with the part before it, from straight under the seam to the top's height
@@ -524,12 +532,45 @@ internal static partial class HouseDuvet
             }
         }
 
-        // The polygons in the order they are drawn
+        // The webs (the user, 2026-12-21, of Zoe getting in beside him: "it looked like different parts of the duvet weren't attached to
+        // each other"). A side hangs down beside the mattress from each part, and the parts turn on their seams at the quilt's top: as
+        // the head end is drawn back or up, each strip's side swings away from the next one's under their seam -- slits between them
+        // all down the side toward the camera, the mattress and the sleeper seen through, and a step at the hinge where the strips'
+        // sides are taken up and the foot end's is not. A web joins each pair of sides there, end to end down their rolls: polygons
+        // of the two parts' points, nothing where the parts lie straight, the slit's cloth as they turn. Each faces out from the bed
+        // as the stage's middle has it (as its end has it, should the middle leave it no size), on the sides the room's camera sees
         var mid = Enumerable.Range(0, 3).Select(b => (st.From[b] + st.To[b]) / 2).ToArray();
         var camera = bed.Camera;
+        var webs = new List<(int North, int[] Hs)>();
+        if (!tight)
+            foreach (var east in new[] { false, true })
+            {
+                var away = east ? Vector3.UnitX : -Vector3.UnitX;
+                if (Vector3.Dot(away, camera) <= 0) continue;
+                for (var bone = 1; bone <= HeadTufts; bone++)
+                {
+                    int[] north = ends[(bone, east, true)], south = ends[(bone - 1, east, false)];
+                    for (var r = 0; r + 1 < north.Length; r++)
+                        foreach (var (hs, of) in new[] { (new[] { north[r], north[r + 1], south[r + 1] }, new[] { bone, bone, bone - 1 }), (new[] { north[r], south[r + 1], south[r] }, new[] { bone, bone - 1, bone - 1 }) })
+                            foreach (var turn in new[] { mid, st.To })
+                            {
+                                var at = hs.Select((h, k) => Turned(of[k], m.At(h), turn)).ToArray();
+                                var n = Vector3.Cross(at[1] - at[0], at[2] - at[0]);
+                                if (n.Length() < 2) continue;
+                                webs.Add((bone, Vector3.Dot(n, away) < 0 ? hs.Reverse().ToArray() : hs));
+                                break;
+                            }
+                }
+            }
+
+        // The polygons in the order they are drawn (a web between its two parts)
         foreach (var bone in st.Layered ? new[] { 0, 1, 2, 3 } : new[] { 3, 2, 1, 0 })
+        {
+            if (st.Layered) foreach (var (_, hs) in webs.Where(w => w.North == bone)) m.Raw(hs, cover.Colour, false);
             foreach (var (_, hs, colour) in faces.Where(f => f.Bone == bone).OrderBy(f => f.Hs.Sum(h => Vector3.Dot(Turned(bone, m.At(h), mid), camera))))
                 m.Raw(hs, colour, false);
+            if (!st.Layered) foreach (var (_, hs) in webs.Where(w => w.North == bone)) m.Raw(hs, cover.Colour, false);
+        }
         var body = m.ToBody(header);
         body.NoSort = true;
         return body;
