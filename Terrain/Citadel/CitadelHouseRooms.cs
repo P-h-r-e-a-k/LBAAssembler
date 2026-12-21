@@ -97,7 +97,7 @@ internal static class CitadelHouseRooms
     // The zones (none overlapping another: an actor in two type-2 zones is in the later one only), the scene's variable counting the
     // flush, the hero's track labels for the toilet's seat; the seat's height (Twinsen's sitting made for a 500 seat: a little over the
     // toilet's 420 ring, his feet on the floor), how long the bowl churns (frames)
-    private const int ToiletZone = 83, SinkZone = 84, ShowerZone = 85, Flushed = 76, ToiletSitLabel = 140, ToiletStandLabel = 141;
+    private const int ToiletZone = 83, SinkZone = 84, ShowerZone = 85, KitchenSinkZone = 86, OvenZone = 87, Flushed = 76, ToiletSitLabel = 140, ToiletStandLabel = 141;
     private const int ToiletSeatTop = 470, ToiletFacing = 768, FlushFrames = 110;
     // (the bath's taps' zone to this z: before the bath's south end at the east wall, 1,970, and a step out)
     private const int BathZoneZ1 = 2500;
@@ -440,7 +440,7 @@ stop();
                 Type = 0, Num = House, X0 = gapX, X1 = gapX + 1023, Z0 = (RoomZ1 + 1) * 512 + 64, Z1 = (RoomZ1 + 2) * 512 - 1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
                 Info = new[] { intoHouse[scene], FloorY, IntoHouseZ, 0, 0, 0, 0, 1 },
             });
-            int bath = -1, toilet = -1, sink = -1, shower = -1;
+            int bath = -1, toilet = -1, sink = -1, shower = -1, range = -1;
             foreach (var (generic, x, z, beta) in scene == Bathroom ? CitadelProps.BathroomFittings : CitadelProps.KitchenFittings)
             {
                 var a = CitadelProps.Actor(generic > 127 ? (sbyte)generic : generic, x, FloorY, z, beta);
@@ -450,11 +450,14 @@ stop();
                 if (generic == CitadelProps.ShowerDoor) { a.Move = 3; a.SRot = CitadelProps.ShowerDoorTurn; }
                 // (the kitchen's chairs carry Twinsen sat on them: without OBJ_CARRIER the engine pushes him off an actor's top, onto the floor)
                 if (generic is CitadelProps.KitchenChair or CitadelProps.KitchenChairWest) a.Flags |= RaceTrackScenes.CarrierFlag;
+                // (and the shower's tray and the bath's bottom carry him stood in them)
+                if (generic is CitadelProps.Shower or CitadelProps.CornerBath) a.Flags |= RaceTrackScenes.CarrierFlag;
                 var index = SceneOps.AddActor(model, a);
                 if (generic == CitadelProps.CornerBath) bath = index;
                 if (generic == CitadelProps.Toilet) toilet = index;
                 if (generic == CitadelProps.BathSink) sink = index;
                 if (generic == CitadelProps.Shower) shower = index;
+                if (generic == CitadelProps.KitchenRange) range = index;
                 texts[index] = generic == CitadelProps.ShowerDoor
                     // (Twinsen comes up to it: it swings open; he goes: back to ajar -- the user, 2026-11-16, "a hinged door to the shower
                     // that's slightly ajar ... a door that swings when Twinsen connects to it")
@@ -485,13 +488,30 @@ void comportement_2()
             }
             // (the kitchen's counters and table, the opening film's: HouseKitchen, on its own entity)
             if (scene == Kitchen && kitchenEntity >= 0)
+            {
+                var sinkTop = -1;
                 foreach (var (generic, x, z) in HouseKitchen.Fittings)
                 {
                     var a = CitadelProps.Actor(generic, x, FloorY, z);
                     a.Entity = kitchenEntity;
                     a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
-                    texts[SceneOps.AddActor(model, a)] = ("void comportement_0()\n{\n}\n", "label(0);\nstop();\n");
+                    var index = SceneOps.AddActor(model, a);
+                    texts[index] = ("void comportement_0()\n{\n}\n", "label(0);\nstop();\n");
+                    if (generic == HouseKitchen.SinkTop) sinkTop = index;
                 }
+                // the sink's tap: Action before the sink turns it on (its top's body with the water running, the tap's sound looped) and off,
+                // as the bathroom's sink (the user, 2026-12-21, from a friend's play: "In the kitchen the sink doesn't work")
+                model.Zones.Add(new SceneZoneModel { Type = 2, Num = KitchenSinkZone, X0 = HouseKitchen.SinkFrontX - 110, X1 = HouseKitchen.SinkFrontX + 640, Z0 = HouseKitchen.SinkMidZ - 424, Z1 = HouseKitchen.SinkMidZ + 426, Y0 = FloorY - 100, Y1 = FloorY + 1200, Info = new int[8] });
+                texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(HouseKitchen.SinkX, FloorY + 800, HouseKitchen.SinkMidZ))] = (Toggle(KitchenSinkZone, sinkTop, HouseKitchen.SinkTop, HouseKitchen.SinkTopRunning, sounds.Tap), "label(0);\nstop();\n");
+            }
+            // the range's oven: Action before the range lights it (its body with the oven door's window glowing) and puts it out (the user,
+            // 2026-12-21, from a friend's play: "We should perhaps have the oven work too, just an orange glow inside if Twinsen turns it on")
+            if (scene == Kitchen && range >= 0)
+            {
+                var at = CitadelProps.KitchenFittings.First(f => f.Generic == CitadelProps.KitchenRange);
+                model.Zones.Add(new SceneZoneModel { Type = 2, Num = OvenZone, X0 = at.X - 480, X1 = at.X + 480, Z0 = at.Z + 230, Z1 = at.Z + 980, Y0 = FloorY - 100, Y1 = FloorY + 1200, Info = new int[8] });
+                texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(at.X, FloorY + 800, at.Z))] = (Toggle(OvenZone, range, CitadelProps.KitchenRange, CitadelProps.KitchenRangeLit, -1), "label(0);\nstop();\n");
+            }
             var heroTrack = "label(0);\nstop();\n";
             if (scene == Bathroom && bath >= 0)
             {
@@ -1007,11 +1027,25 @@ void comportement_3()
         // ---- the sink (facing the room off the west wall, +x: its zone before it) and the shower (its zone before its front, between it
         // and the sink's) -- on and off
         model.Zones.Add(new SceneZoneModel { Type = 2, Num = SinkZone, X0 = sinkAt.X + 210, X1 = sinkAt.X + 960, Z0 = sinkAt.Z - 424, Z1 = sinkAt.Z + 426, Y0 = FloorY - 100, Y1 = FloorY + 1200, Info = new int[8] });
-        model.Zones.Add(new SceneZoneModel { Type = 2, Num = ShowerZone, X0 = HouseWestFace, X1 = showerAt.X + 520, Z0 = showerAt.Z + 488, Z1 = sinkAt.Z - 425, Y0 = FloorY - 100, Y1 = FloorY + 1200, Info = new int[8] });
+        // (the shower's zone in it too, from the north wall: he goes in and turns it on)
+        model.Zones.Add(new SceneZoneModel { Type = 2, Num = ShowerZone, X0 = HouseWestFace, X1 = showerAt.X + 520, Z0 = showerAt.Z - 480, Z1 = sinkAt.Z - 425, Y0 = FloorY - 100, Y1 = FloorY + 1200, Info = new int[8] });
         texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(sinkAt.X, FloorY + 800, sinkAt.Z))] = (Toggle(SinkZone, sink, CitadelProps.BathSink, CitadelProps.BathSinkRunning, sounds.Tap), "label(0);\nstop();\n");
         texts[SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(showerAt.X - 160, FloorY + 1500, showerAt.Z - 160))] = (Toggle(ShowerZone, shower, CitadelProps.Shower, CitadelProps.ShowerRunning, sounds.Shower), "label(0);\nstop();\n");
+        // ---- the stops: the shower's glass (its tray stepped onto through the door's gap) and the bath's rim (jumped over, into it)
+        var stops = new List<(int Generic, int X, int Z)> { (CitadelProps.StopShowerEast, showerAt.X, showerAt.Z), (CitadelProps.StopShowerFront, showerAt.X, showerAt.Z) };
+        stops.AddRange(CitadelProps.BathRimStops().Select(s => (CitadelProps.StopBathRim, s.X, s.Z)));
+        foreach (var (generic, x, z) in stops)
+        {
+            var stop = CitadelProps.Actor(generic, x, FloorY, z);
+            stop.Flags |= RaceTrackScenes.InvisibleFlag; stop.Life = new byte[] { 0 }; stop.Track = new byte[] { 0 };
+            texts[SceneOps.AddActor(model, stop)] = ("void comportement_0()\n{\n}\n", "label(0);\nstop();\n");
+        }
     }
     private const int HouseWestFace = 2560;
+
+    // (a fitting's sound while on -- none for the oven, `sample` -1)
+    private static string SampleOn(int sample) => sample >= 0 ? $"sample_always({sample});" : "";
+    private static string SampleOff(int sample) => sample >= 0 ? $"sample_stop({sample});" : "";
 
     // A fitting turned on and off by Action in its zone: its running body and its water's sound looped while on. (Turned, it waits for the
     // key to be let go before it listens again: the same press read twice would turn it straight back.)
@@ -1027,7 +1061,7 @@ void comportement_1()
         if ({zone} == zone_obj(0) && 12 != comportement_hero())
         {{
             body_obj({actor}, {onBody});
-            sample_always({sample});
+            {SampleOn(sample)}
             set_comportement(comportement_2);
         }}
     }}
@@ -1048,7 +1082,7 @@ void comportement_3()
         if ({zone} == zone_obj(0) && 12 != comportement_hero())
         {{
             body_obj({actor}, {offBody});
-            sample_stop({sample});
+            {SampleOff(sample)}
             set_comportement(comportement_4);
         }}
     }}

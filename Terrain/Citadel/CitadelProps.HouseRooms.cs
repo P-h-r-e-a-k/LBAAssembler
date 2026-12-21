@@ -43,6 +43,9 @@ internal static partial class CitadelProps
     // (146, 149 and 150 were the kitchen's counter, table and plate shelf: the kitchen's own now, after the game's opening film -- HouseKitchen;
     // 146 the kitchen's east chair since, KitchenChairWest)
     public const int KitchenRange = 147, Dresser = 148;
+    // (the range with its oven lit: Action before it turns it on and off -- CitadelHouseRooms; the user, 2026-12-21, from a friend's play:
+    // "We should perhaps have the oven work too, just an orange glow inside if Twinsen turns it on")
+    public const int KitchenRangeLit = 231;
     // (the kitchen's chairs: one body, two numbers -- the engine never turns a box with its actor, so the chair facing east (KitchenChair)
     // and the one facing west (KitchenChairWest) each have their own box, the seat's, BathMatBox)
     public const int KitchenChairWest = 146;
@@ -64,6 +67,20 @@ internal static partial class CitadelProps
     // the bath's corner (its place's offset: the room's north-east corner), its sizes, its taps (from its place)
     public static readonly Vector3 BathCorner = new(760, 0, -760);
     private const float BathOuter = 1450, BathInner = 1250, BathStrip = 200, BathRim = 520, BathBottom = 140;
+    private const int BathFloorHalf = 1000;
+    // (the rim's stops: on the rim's middle round the curve, from where the room's solid cells at the bath's ends stop -- 25 to 65 degrees
+    // from the west wall's line -- each RimStopHalf round, the next 10 degrees on; their tops low enough to be jumped over, high enough not
+    // to be stepped onto from the floor (the engine steps a walker onto a top less than a brick, 256, over his feet: OBJECT.CPP CheckObjCol)
+    public const int RimStopHalf = 160, RimStopTop = 270;
+    public static IEnumerable<(int X, int Z)> BathRimStops()
+    {
+        var at = BathroomFittings.First(f => f.Generic == CornerBath);
+        for (var deg = 25; deg <= 65; deg += 10)
+        {
+            var t = deg * MathF.PI / 180;
+            yield return (at.X + (int)(BathCorner.X - (BathInner + BathOuter) / 2 * MathF.Cos(t)), at.Z + (int)(BathCorner.Z + (BathInner + BathOuter) / 2 * MathF.Sin(t)));
+        }
+    }
     public static readonly Vector3 BathTaps = new(-340, 520, -660);
     // the shower's half width (its tray from its place), its door's width, its glass's height; the door's hinge (at the west wall, the
     // front's glass line) and its turns: the closed door's facing, ajar (a little open) and swung open (ShowerSwing more), its turning speed
@@ -110,17 +127,22 @@ internal static partial class CitadelProps
     private static short[]? BathMatBox(int generic) => generic switch
     {
         BathMat => new short[] { -MatHalfX, -16, -MatHalfZ, MatHalfX, 0, MatHalfZ },
-        Shower or ShowerRunning => new short[] { -(short)ShowerHalf, 0, -(short)ShowerHalf, (short)ShowerHalf, 2000, (short)ShowerHalf },
+        // (the shower: its tray, stepped onto -- the actor a carrier, CitadelHouseRooms -- its glass stops beside it, StopBox; the whole
+        // cubicle was its box, so he couldn't go in: the user, 2026-12-21, from a friend's play: "he can't enter the shower")
+        Shower or ShowerRunning => new short[] { -(short)ShowerHalf, 0, -(short)ShowerHalf, (short)ShowerHalf, (short)ShowerTray, (short)ShowerHalf },
         ShowerDoor => new short[] { 0, -16, -40, (short)ShowerDoorWide, 0, 40 },
         // (the sink faces +x off the west wall: the engine doesn't turn a box with its actor, so its depth is along x, its width along z)
         BathSink or BathSinkRunning => new short[] { -230, 0, -310, 250, 1000, 310 },
         Toilet or ToiletFlushing => new short[] { -250, 0, -320, 250, 950, 340 },
         // (the corner bath: a box square to the walls short of its curve -- 45 degrees round it the curve is 1,025 from the corner, the box's
         // corner 1,090; its two ends along the walls past the box are solid cells of the room's grid, CitadelHouseRooms)
-        CornerBath or BathWaterLow or BathWaterMid or BathWaterFull => new short[] { (short)(BathCorner.X - 1090), 0, (short)BathCorner.Z, (short)BathCorner.X, 620, (short)(BathCorner.Z + 1090) },
+        // Its box is the bath's bottom -- the actor a carrier, so he stands in it, CitadelHouseRooms -- inside its rim's stops (StopBathRim,
+        // jumped over); it was the whole bath, rim high, so he couldn't get in (the user, 2026-12-21, from a friend's play: "he can't jump
+        // into the bath"). 1,000 square from the corner: its far corner under the rim's stops, so it isn't stepped onto from outside.)
+        CornerBath or BathWaterLow or BathWaterMid or BathWaterFull => new short[] { (short)(BathCorner.X - BathFloorHalf), 0, (short)BathCorner.Z, (short)BathCorner.X, (short)BathBottom, (short)(BathCorner.Z + BathFloorHalf) },
         TowelRail => new short[] { -400, -16, -40, 400, 0, 140 },
         ToiletRoll => new short[] { -90, -16, -20, 90, 0, 170 },
-        KitchenRange => new short[] { -480, 0, -320, 480, 1100, 330 },
+        KitchenRange or KitchenRangeLit => new short[] { -480, 0, -320, 480, 1100, 330 },
         // (the window high on the wall: walked by under it, its box under the floor as the towel rail's)
         BathWindow => new short[] { -440, -16, 0, 440, 0, 220 },
         Dresser => new short[] { -500, 0, -230, 500, 2200, 240 },
@@ -564,10 +586,12 @@ internal static partial class CitadelProps
     // "very flat texturing, we need to make sure things are to a good standard the same as the retail game" -- it was plain boxes)
     private static readonly Finish RgIron = new(3 * 16 + 1, 0.8f), RgIronDark = new(3 * 16 + 0, 0.5f), RgIronLight = new(3 * 16 + 3, 0.8f),
         RgRing = new(3 * 16 + 2, 0.9f), RgBrass = new(6 * 16 + 4, 0.9f), RgCopper = new(5 * 16 + 4, 0.9f), RgChrome = new(3 * 16 + 5, 0.9f),
-        RgPorcelain = new(3 * 16 + 8, 0.6f), RgWood = new(1 * 16 + 3, 0.8f);
-    public static Body BuildKitchenRange(byte[] header)
+        RgPorcelain = new(3 * 16 + 8, 0.6f), RgWood = new(1 * 16 + 3, 0.8f), RgGlass = new(3 * 16 + 0, 0.3f);
+    public static Body BuildKitchenRange(byte[] header) => BuildKitchenRange(header, false);
+    public static Body BuildKitchenRangeLit(byte[] header) => BuildKitchenRange(header, true);
+    private static Body BuildKitchenRange(byte[] header, bool lit)
     {
-        var m = new CarMesh("the range", new[] { -1 }) { Limit = Body.RacingLimit };
+        var m = new CarMesh(lit ? "the range, its oven lit" : "the range", new[] { -1 }) { Limit = Body.RacingLimit };
         const float W = 480, D = 320, High = 860, Front = D - 10;
         Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
         HotelKit.HardBox(m, new Vector3(0, 40, 0), new Vector3(2 * W - 60, 80, 2 * D - 60), RgIronDark);
@@ -578,6 +602,16 @@ internal static partial class CitadelProps
         HotelKit.Rod(m, new Vector3(-330, 610, Front + 50), new Vector3(-70, 610, Front + 50), 11, RgBrass, 6);
         foreach (var x in new[] { -320f, -80f }) HotelKit.Rod(m, new Vector3(x, 610, Front + 2), new Vector3(x, 610, Front + 50), 7, RgBrass, 4);
         HotelKit.Lathe(m, new Vector3(-200, 520, Front + 13), Z, X, Y, new[] { (0f, 0f), (40f, 0f), (40f, 10f), (32f, 12f), (0f, 12f) }, 10, k => k < 3 ? RgBrass : RgPorcelain);
+        // (the oven door's window, on its panel's field under the gauge: dark glass, or lit -- the fire's orange, its middle yellow, drawn
+        // as they are, unlit)
+        Vector3 Pane(float x, float y, float z) => new(x, y, Front + z);
+        if (lit)
+        {
+            HotelKit.Unlit(m, 15 * 16 + 2, Z, Pane(-320, 300, 15), Pane(-80, 300, 15), Pane(-80, 470, 15), Pane(-320, 470, 15));
+            HotelKit.Unlit(m, 15 * 16 + 5, Z, Pane(-270, 330, 16), Pane(-130, 330, 16), Pane(-130, 420, 16), Pane(-270, 420, 16));
+        }
+        else
+            HotelKit.Face(m, RgGlass, Z, Pane(-320, 300, 15), Pane(-80, 300, 15), Pane(-80, 470, 15), Pane(-320, 470, 15));
         HotelKit.RaisedPanel(m, new Vector3(230, 500, Front + 1), X, Y, Z, 160, 160, 34, 18, 10, RgIron, RgIronLight);
         foreach (var k in Enumerable.Range(0, 4))
             HotelKit.Face(m, RgIronDark, Z, new Vector3(150, 440 + k * 36, Front + 12), new Vector3(310, 440 + k * 36, Front + 12), new Vector3(310, 452 + k * 36, Front + 12), new Vector3(150, 452 + k * 36, Front + 12));

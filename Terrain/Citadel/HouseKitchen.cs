@@ -30,6 +30,11 @@ internal static class HouseKitchen
     // it -- the tap, the sink's rim, the bowls, the window over the north one. One body each was near the most points a body may have, and
     // the tiles' bevels and the doors' boards are more)
     public const int SinkRun = 1, WindowRun = 2, Table = 3, WindowRunNight = 4, SinkWall = 5, SinkTiles = 6, SinkTop = 7, WindowCounter = 8, WindowTiles = 9;
+    // (the sink's top with its tap running: Action at the sink turns it on and off -- CitadelHouseRooms, the bathroom's Toggle; the user,
+    // 2026-12-21, from a friend's play: "In the kitchen the sink doesn't work")
+    public const int SinkTopRunning = 10;
+    // (where Action turns the tap: the counter's front before the sink, the room's x and z)
+    public const int SinkFrontX = SinkX + RunFront, SinkMidZ = SinkZ + (int)((SinkA0 + SinkA1) / 2);
 
     // where each stands in the room (the walls' faces: the west at x 2,560, the north at z 512): the sink's run along the west wall from the
     // north wall 2,048 south, 630 deep (its top's front edge); the window's run along the north wall from there to the range (x 5,632); the
@@ -60,6 +65,7 @@ internal static class HouseKitchen
         (WindowRun, "the kitchen's window and the things on its counter", h => BuildWindowRun(h, false), NorthBox(2)),
         (Table, "the kitchen's table and its lamp", BuildTable, new short[] { -470, 0, -470, 470, 720, 470 }),
         (WindowRunNight, "the kitchen's window and the things on its counter, at night", h => BuildWindowRun(h, true), NorthBox(2)),
+        (SinkTopRunning, "the kitchen's sink counter: the sink, the tap running and the things on it", h => BuildSinkTop(h, true), SinkBox(2)),
     };
     public static int Entity(string gameDirectory) => CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
     // (each body, to look at before a build: ScriptRoundTrip kitchenpreview)
@@ -67,6 +73,7 @@ internal static class HouseKitchen
     public static string Install(string gameDirectory) => CitadelProps.InstallOwn(gameDirectory, What, Own).Log;
 
     // ---- the finishes (a colour near its ramp's start, the light running it up light x 9 steps or so: kept inside its ramp of 16)
+    private const int WaterColour = 10 * 16 + 12;    // (the running water: a pale blue, drawn as it is)
     private static readonly Finish Wood = new(1 * 16 + 6, 0.9f), WoodDark = new(1 * 16 + 2, 0.6f), WoodLight = new(1 * 16 + 9, 0.7f),
         Plinth = new(1 * 16 + 0, 0.4f), Porcelain = new(3 * 16 + 8, 0.6f), PorcelainShade = new(3 * 16 + 5, 0.6f), Drain = new(3 * 16 + 1, 0.4f),
         Bronze = new(6 * 16 + 3, 0.7f), Brass = new(6 * 16 + 5, 0.8f), Copper = new(5 * 16 + 4, 0.8f), Steel = new(3 * 16 + 5, 0.8f),
@@ -304,12 +311,23 @@ internal static class HouseKitchen
         CounterTiles(m, new Run(true), -1024, 1024, SinkD0, 1024, (a, o) => a > SinkA0 && a < SinkA1 && o > SinkO0 && o < SinkO1, splash0: true, end1: true, seed: 1);
         return m.ToBody(header);
     }
-    public static Body BuildSinkTop(byte[] header)
+    public static Body BuildSinkTop(byte[] header) => BuildSinkTop(header, false);
+    public static Body BuildSinkTop(byte[] header, bool running)
     {
-        var m = new CarMesh("the kitchen's sink counter: the sink, the tap and the things on it", new[] { -1 }) { Limit = Body.RacingLimit };
+        var m = new CarMesh(running ? "the kitchen's sink counter: the sink, the tap running and the things on it" : "the kitchen's sink counter: the sink, the tap and the things on it", new[] { -1 }) { Limit = Body.RacingLimit };
         var r = new Run(true);
         SinkRim(m, r);
         Tap(m, r, (SinkA0 + SinkA1) / 2, -258);
+        if (running)
+        {
+            // (the stream: from the spout's mouth -- the neck's half round 160 out from its foot, 60 down -- straight down into the basin, two
+            // crossed planes, each side drawn, in the water's pale blue as it is (unlit): see-through panes, as the bathroom's sink has, were
+            // too thin to see in the game's picture)
+            var spout = r.V((SinkA0 + SinkA1) / 2, 1086, -258 + 160);
+            var bottom = r.V((SinkA0 + SinkA1) / 2, 704, -258 + 160);
+            foreach (var side in new[] { new Vector3(16, 0, 0), new Vector3(0, 0, 16) })
+                m.Flat(0, WaterColour, spout - side, spout + side, bottom + side, bottom - side);
+        }
         TowelRail(m, r, SinkA0 + 40, SinkA1 - 40);
         // (on the counter, south of the sink: the copper bowl and a wooden spoon in it, the sponge by the sink)
         var bowl = r.V(780, TopY, -60);
