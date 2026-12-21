@@ -568,6 +568,9 @@ internal static class RaceTrackService
                 made.AddRange(TempleOfBuDrive.Install(gameDirectory));
                 // (and Kash's sea cave's ramp out of its water, the hovercraft driven in: SeaCaveRamp)
                 made.AddRange(SeaCaveRamp.Install(gameDirectory));
+                // (and the School of Magic's training room made Dottie's Reading Room, the coffee flask hunt's stop 10: Library/DottieLibrary --
+                // after the demo's School, whose hall has its door)
+                made.AddRange(Library.DottieLibrary.Install(gameDirectory));
             }
             // (and Kash's tomb's cave without its two stone divers, the candles by the tomb in sight: KashTombCave)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Desert.IleFile)) made.AddRange(KashTombCave.RemoveStatues(gameDirectory));

@@ -440,6 +440,8 @@ internal static class Program
             "lokopreview" => LokoPreview.Run(args),
             // towerpreview <game folder> <out folder> <scale> [name[:betas]]...: Old Tock's clock tower's bodies (TowerPreview)
             "towerpreview" => TowerPreview.Run(args),
+            // librarypreview <game folder> <out folder> <scale> [generic[:betas]]...: Dottie's Reading Room's bodies (LibraryPreview)
+            "librarypreview" => LibraryPreview.Run(args),
             "bodyshot" => BodyShot.Run(args),
             "hallpreview" => HallPreview.Run(args),
             "casualdriver" => CasualDriverCommand.Run(args),
