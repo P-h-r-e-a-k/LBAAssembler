@@ -444,6 +444,7 @@ internal static class Program
             "librarypreview" => LibraryPreview.Run(args),
             "bodyshot" => BodyShot.Run(args),
             "hallpreview" => HallPreview.Run(args),
+            "dottiepreview" => DottiePreview.Run(args),
             "casualdriver" => CasualDriverCommand.Run(args),
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),

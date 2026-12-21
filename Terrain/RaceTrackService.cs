@@ -574,6 +574,9 @@ internal static class RaceTrackService
             }
             // (and Kash's tomb's cave without its two stone divers, the candles by the tomb in sight: KashTombCave)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Desert.IleFile)) made.AddRange(KashTombCave.RemoveStatues(gameDirectory));
+            // (and the caves behind the islet across from the Hacienda, the coffee flask hunt's last stops: Dottie's valve grotto and her old
+            // camp -- DottieCave.DottieCaves; the islet's rock fall and wedge are the story's, RaceTrackStory.DottieIslet)
+            if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Desert.IleFile)) made.AddRange(LBAAssembler.Terrain.DottieCave.DottieCaves.Install(gameDirectory));
             // (and Stella Entities, the club under the Emerald Moon's reactor, its hidden lift in Baldino's old cell: StellaEntities)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Emerald.IleFile)) { made.AddRange(StellaEntities.Install(gameDirectory)); made.AddRange(StellaRooms.Install(gameDirectory)); }
             // (HAL on the radio: his hints to the islands' hidden places -- HalHints, RACEMOD.CPP HalCall)

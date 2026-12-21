@@ -62,7 +62,7 @@ internal static partial class RaceTrackStory
     private static int HD(HuntD l) => huntDesert + (int)l;
 
     // A note given: the stop's last words
-    private static string NoteGiven(int note) => $"set_var_game({HuntNotes}, {note});\n            set_var_game({PaceNoteShow}, 1);";
+    internal static string NoteGiven(int note) => $"set_var_game({HuntNotes}, {note});\n            set_var_game({PaceNoteShow}, 1);";
 
     // The race file's lines (RACEMOD.CPP): the book, its waits, the flask, the stacking cups, the slots the story's own
     internal static string CoffeeHuntLines() =>

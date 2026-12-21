@@ -80,7 +80,8 @@ internal sealed record RaceTrackIsland(
         // (three cubes of open sea east of the hovercraft hire's, (11, 7) to (11, 9), each its own scene, for the hire man's buoy course out
         // on the water: HydroCourse.Grow -- the user, 2026-12-19, "The hydroglider course still feels too cramped, are we able to make it
         // bigger, even if we need to add in an extra cube to the map")
-        MoreGround = HydroCourse.Grow, NewCubes = HydroCourse.SeaCubes,
+        // (the hydroglider course's open sea; the shallows before the islet's cave mouth, the coffee flask hunt's way into Dottie's caves)
+        MoreGround = (island, log) => RaceTrackStory.IsletShallows(HydroCourse.Grow(island, log), log), NewCubes = HydroCourse.SeaCubes,
     };
 
     // Citadel Island: two tracks, one for each of its files, no retail track to clear, and no buggy in its scenes (the build puts one at each
