@@ -148,6 +148,10 @@ void HandleEventsWindow(const PlatformEvent *event);
 typedef void (*AppFocusAudioFn)(void);
 void SetAppFocusAudioHooks(AppFocusAudioFn onFocusLost, AppFocusAudioFn onFocusGained);
 void AppFocusAudio_OnChange(bool gainedFocus);
+// The player's choice to keep the game running in the background (false) turns
+// the pause on focus loss off. A pause already taken is still resumed when the
+// focus returns, so changing the choice meanwhile never leaves the audio paused.
+void AppFocusAudio_SetPauseOnFocusLoss(bool pause);
 
 // =============================================================================
 #ifdef __cplusplus

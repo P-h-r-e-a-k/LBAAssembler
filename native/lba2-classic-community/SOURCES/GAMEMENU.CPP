@@ -4,6 +4,7 @@
 #include "DIRECTORIES.H"
 #include "DISTRIB.H"
 #include "FOLLOWCAM.H" /* FollowCamera, FollowCamInterior (Camera page) */
+#include "FOCUS_PAUSE.H" /* PauseOnFocusLoss, FocusPause_Toggle (Display page) */
 #include "INPUT.H"
 #include "JOYSTICK.H"
 #include "PERSO.H" /* WriteConfigFile (persist on resolution change) */
@@ -104,6 +105,7 @@ S32 FlagShowEndDemo = FALSE;
 #define MENU_ID_CAMERA 2120
 #define MENU_ID_CAMERA_INTERIOR 2121
 #define MENU_ID_DISPLAY_DISTANCE 2122 /* (OpenGL: the far ground as the software draws it, or level of detail -- TerrainLodFar) */
+#define MENU_ID_DISPLAY_FOCUS_PAUSE 2123 /* (the game in the background: paused or kept playing -- FOCUS_PAUSE.CPP) */
 
 // Resolution sub-page rows occupy a reserved id range: row i carries id
 // MENU_ID_RESOLUTION_BASE + i, which BuildCustomMenuText and GereResolutionMenu
@@ -162,8 +164,9 @@ U16 GameOptionMenu[] = {
 // conditional on runtime state: the Quality tier only exists while a GPU
 // backend is live (software has nothing to scale) and Fullscreen only where
 // windowed mode exists. Max rows: Back + Resolution + Renderer + Bilinear +
-// Quality + Vsync + Fullscreen. See GereDisplayMenu + BuildDisplayMenu.
-#define DISPLAY_MENU_MAX_ROWS 8
+// Quality + Distance + Vsync + Fullscreen + In the background. See
+// GereDisplayMenu + BuildDisplayMenu.
+#define DISPLAY_MENU_MAX_ROWS 9
 U16 DisplayMenu[4 + DISPLAY_MENU_MAX_ROWS * 2];
 
 // Resolution sub-page, opened from the Display submenu's Resolution row.
@@ -557,6 +560,11 @@ static void BuildCustomMenuText(S32 num, char *string) {
 
     case MENU_ID_DISPLAY_VSYNC:
         CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(DisplayVSync ? MENU_LABEL_VSYNC_ON : MENU_LABEL_VSYNC_OFF));
+        break;
+
+    case MENU_ID_DISPLAY_FOCUS_PAUSE:
+        CopyUtf8ToCp850(string, 256,
+                        GetLocalizedMenuLabel(PauseOnFocusLoss ? MENU_LABEL_FOCUS_PAUSE : MENU_LABEL_FOCUS_KEEP_PLAYING));
         break;
 
     case MENU_ID_DISPLAY_BILINEAR: {
@@ -3745,6 +3753,9 @@ static void BuildDisplayMenu(void) {
     MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_VSYNC);
     if (Window_SupportsWindowedMode())
         MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_FULLSCREEN);
+    // (the race game has the row on its own "Window and updates" page: RACEGAME.CPP DisplayPage)
+    if (!RaceGame_On())
+        MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_FOCUS_PAUSE);
     DisplayMenu[1] = (U16)row;
     /* Keep the cursor where the player left it, clamped when a conditional row
        disappeared (the backend fell back to software mid-session). */
@@ -3831,6 +3842,10 @@ S32 GereDisplayMenu(void) {
             DisplayVSync ^= 1;
             ConfigFile_MarkVSyncSetThisRun();
             Window_SetVSync(DisplayVSync);
+            break;
+
+        case MENU_ID_DISPLAY_FOCUS_PAUSE:
+            FocusPause_Toggle();
             break;
         }
     }

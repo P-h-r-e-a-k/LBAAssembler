@@ -60,6 +60,7 @@ int VideoLogIsEnabled(void) {
 #include <stdio.h>
 #include <string.h>
 #include "CONSOLE/CONSOLE.H"
+#include "FOCUS_PAUSE.H" // FocusPause_Stopped: the player's choice for the background
 #endif
 
 char PathAcf[ADELINE_MAX_PATH];
@@ -731,13 +732,14 @@ S32 PlayAcf(const char *name) {
                 if (AppActive)
                     everFocused = 1;
                 /* Freeze the cinematic while the console is open or the window has
-                   lost focus (only once it was focused: a never-focused window such
-                   as a headless capture keeps playing rather than freezing at frame
-                   0). Hold the current frame and pause its audio. The frame schedule
+                   lost focus and the player has the game pause there (only once it was
+                   focused: a never-focused window such as a headless capture keeps
+                   playing rather than freezing at frame 0). Hold the current frame and
+                   pause its audio. The frame schedule
                    is a deadline on a clock that keeps running while the frame is
                    held, so re-base it on resume, otherwise playback fast-forwards to
                    catch up and the (paused, then resumed) audio lags the video. */
-                if (Console_IsOpen() || (everFocused && !AppActive)) {
+                if (Console_IsOpen() || (everFocused && FocusPause_Stopped())) {
                     if (!videoFrozen) {
                         if (numTracks > 0)
                             PauseVideoAudio();

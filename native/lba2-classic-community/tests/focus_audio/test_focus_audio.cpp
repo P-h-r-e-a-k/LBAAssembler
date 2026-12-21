@@ -52,6 +52,21 @@ int main() {
     AppFocusAudio_OnChange(true);
     assert(pauses == 2 && resumes == 2);
 
+    // The player keeps the game playing in the background: no pause, no resume.
+    SetAppFocusAudioHooks(onPause, onResume);
+    AppFocusAudio_SetPauseOnFocusLoss(false);
+    AppFocusAudio_OnChange(false);
+    AppFocusAudio_OnChange(true);
+    assert(pauses == 2 && resumes == 2);
+
+    // A pause taken before the choice changed is still resumed.
+    AppFocusAudio_SetPauseOnFocusLoss(true);
+    AppFocusAudio_OnChange(false);
+    assert(pauses == 3 && resumes == 2);
+    AppFocusAudio_SetPauseOnFocusLoss(false);
+    AppFocusAudio_OnChange(true);
+    assert(pauses == 3 && resumes == 3);
+
     std::printf("test_focus_audio: ok\n");
     return 0;
 }

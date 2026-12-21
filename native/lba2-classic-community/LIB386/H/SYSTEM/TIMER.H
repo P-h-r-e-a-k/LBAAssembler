@@ -170,6 +170,13 @@ void HandleEventsTimer(const PlatformEvent *event);
 /* Keep the clock running when the window loses focus. Set by the control harness for a
    batch run; leave off for a player, who expects the game to pause when tabbed away. */
 void Timer_SetIgnoreFocus(S32 ignore);
+S32 Timer_IgnoresFocus(void);
+
+/* The player's choice: stop the game clock while the window is in the background (1, the
+   default) or keep it running (0). The pause drops the time spent away; a change while the
+   window is away takes effect from the next focus loss. */
+void Timer_SetPauseOnFocusLoss(S32 pause);
+S32 Timer_PausesOnFocusLoss(void);
 
 // -----------------------------------------------------------------------------
 #define ManageSystem()  \

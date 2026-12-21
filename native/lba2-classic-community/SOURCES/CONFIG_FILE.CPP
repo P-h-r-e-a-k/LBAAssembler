@@ -8,6 +8,7 @@
 #include "DISTRIB.H"         /* Distrib_* : the release the data says it is */
 #include "FOLLOWCAM.H"       /* the Auto camera's settings */
 #include "FOLLOWCAM_CFG.H"   /* and their defaults */
+#include "FOCUS_PAUSE.H"      /* PauseOnFocusLoss: the game in the background */
 #include "INPUT.H"           /* Read/WriteInputConfig, Read/WriteGamepadConfig */
 #include "RACEGAME.H"        /* RaceGame_On: F11 / Alt+Enter in the race game only */
 #include "JOYSTICK.H"        /* JoystickDeadzone */
@@ -210,6 +211,10 @@ static const T_SETTING BootSettings[] = {
      &SourcePresentFilter, "Filter stretching the frame to the window: 0 nearest, 1 linear, 2 pixelart"},
     {"FixedTimestep", NULL, NULL, &FixedTimestep, SETTING_OR_DEFAULT, 16, 0, 100,
      &StoredFixedTimestep, ForcedFixedTimestep, NULL, &SourceFixedTimestep},
+    /* The game in the background: paused, as the original was, or kept playing (Options; FOCUS_PAUSE.CPP) */
+    {"PauseOnFocusLoss", NULL, "pause_on_focus_loss", &PauseOnFocusLoss, SETTING_OR_DEFAULT, TRUE, 0, 1,
+     NULL, NULL, FocusPause_Apply, NULL,
+     "While the window is in the background: 1 the game pauses, 0 it keeps playing"},
 };
 #define BOOT_SETTING_COUNT ((S32)(sizeof(BootSettings) / sizeof(BootSettings[0])))
 
@@ -273,6 +278,7 @@ void ReadConfigFile(void) {
 
     /* The settings above are values; these are the side effects taking them. */
     SetWindowFullscreen(DisplayFullScreen != FALSE);
+    FocusPause_Apply(PauseOnFocusLoss);
     /* F11 / Alt+Enter switch between full screen and a window from anywhere, kept as the Display menu's toggle keeps it */
     if (Window_SupportsWindowedMode()) Keyboard_ToggleFullscreen = HotkeyFullscreen;
     /* The race game's window back at the size the player left it (its picture fitted to it: RES_SWITCH.CPP Res_ApplyWindowFit) */

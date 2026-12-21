@@ -19,6 +19,7 @@
 #include "CONTROL.H"
 #include "DIRECTORIES.H"
 #include "ENCOUNTER/ENCAPI.H"
+#include "FOCUS_PAUSE.H" // FocusPause_Stopped: the window in the background
 #include "INPUT.H"
 #include "MUSIC.H"
 
@@ -242,9 +243,10 @@ S32 Arcade_PlayEncounter(S32 frames, const char *shot) {
     for (;;) {
         ManageTime();
         MyGetInput();
-        // (the window out of focus: the engine's own sound pauses, and the game's clock stands still, where the chip would hold
-        // its last note; a test keeping the sound -- LBRA_ARCADE_PCM, its window never focused -- hears it all)
-        const S32 soundWanted = (AppActive || s_audioTee) ? 1 : 0;
+        // (the window out of focus, the game set to pause there: the engine's own sound pauses, and the game's clock stands
+        // still, where the chip would hold its last note; a test keeping the sound -- LBRA_ARCADE_PCM, its window never
+        // focused -- hears it all)
+        const S32 soundWanted = (!FocusPause_Stopped() || s_audioTee) ? 1 : 0;
         if (sound && soundOn != soundWanted) {
             soundOn = soundWanted;
             if (soundOn) PcmPullResume(sound);
@@ -452,7 +454,7 @@ S32 Arcade_PlayGame(S32 game, S32 frames, const char *shot) {
     for (;;) {
         ManageTime();
         MyGetInput();
-        const S32 soundWanted = (AppActive || s_audioTee) ? 1 : 0;
+        const S32 soundWanted = (!FocusPause_Stopped() || s_audioTee) ? 1 : 0;
         if (sound && soundOn != soundWanted) {
             soundOn = soundWanted;
             if (soundOn) PcmPullResume(sound);

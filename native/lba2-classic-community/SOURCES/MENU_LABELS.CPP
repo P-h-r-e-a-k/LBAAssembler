@@ -308,4 +308,21 @@ const struct MenuLabelRow LocalizedMenuLabels[MENU_LABEL_COUNT] = {
       "Distancia: nivel de detalle",
       "Distanza: livello di dettaglio",
       "Distância: nível de detalhe"}},
+    /* The Display submenu's row for the game while its window is in the background: paused, as the original was, or kept
+       playing (FOCUS_PAUSE.CPP) -- the user, 2026-12-21: "a setting so the user can choose if the game pauses when the screen
+       loses focus or not". */
+    {MENU_LABEL_FOCUS_PAUSE,
+     {"In the background: pause",
+      "En arrière-plan : pause",
+      "Im Hintergrund: Pause",
+      "En segundo plano: pausa",
+      "In secondo piano: pausa",
+      "Em segundo plano: pausa"}},
+    {MENU_LABEL_FOCUS_KEEP_PLAYING,
+     {"In the background: keep playing",
+      "En arrière-plan : continuer",
+      "Im Hintergrund: weiterspielen",
+      "En segundo plano: continuar",
+      "In secondo piano: continuare",
+      "Em segundo plano: continuar"}},
 };

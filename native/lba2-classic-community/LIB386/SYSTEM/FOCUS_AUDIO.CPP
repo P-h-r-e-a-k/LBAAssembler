@@ -17,10 +17,15 @@ extern "C" {
 static AppFocusAudioFn s_onFocusLost = NULL;
 static AppFocusAudioFn s_onFocusGained = NULL;
 static bool s_audioPausedByFocusLoss = false;
+static bool s_pauseOnFocusLoss = true;
 
 void SetAppFocusAudioHooks(AppFocusAudioFn onFocusLost, AppFocusAudioFn onFocusGained) {
     s_onFocusLost = onFocusLost;
     s_onFocusGained = onFocusGained;
+}
+
+void AppFocusAudio_SetPauseOnFocusLoss(bool pause) {
+    s_pauseOnFocusLoss = pause;
 }
 
 void AppFocusAudio_OnChange(bool gainedFocus) {
@@ -31,7 +36,7 @@ void AppFocusAudio_OnChange(bool gainedFocus) {
                 s_onFocusGained();
         }
     } else {
-        if (!s_audioPausedByFocusLoss) {
+        if (!s_audioPausedByFocusLoss && s_pauseOnFocusLoss) {
             s_audioPausedByFocusLoss = true;
             if (s_onFocusLost)
                 s_onFocusLost();

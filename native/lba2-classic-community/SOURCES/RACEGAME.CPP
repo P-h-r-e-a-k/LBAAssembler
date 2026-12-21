@@ -107,6 +107,7 @@
 #include "CONSOLE/CONSOLE.H"
 #include "CONTROL.H"
 #include "DIRECTORIES.H"
+#include "FOCUS_PAUSE.H"
 #include "IMAGE_LOAD.H"
 #include "INPUT.H"
 #include "JOYSTICK.H"
@@ -203,6 +204,7 @@ extern S32 FollowCamera;                                                        
 #define RG_ID_LOCAL_STACK 2397
 #define RG_ID_LOCAL_SCREENS 2398
 #define RG_ID_RACE_SKY 2399                 // the Display page's sky in races row
+#define RG_ID_FOCUS_PAUSE 2450              // ... and its row for the game in the background: paused or kept playing (FOCUS_PAUSE.CPP)
 #define RG_ID_REPORTS 2460                  // ... and its row to the bug reports' page (ReportsPage)
 #define RG_ID_REPORT_MODE 2461
 #define RG_ID_REPORT_NOW 2462
@@ -1384,7 +1386,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     if (s_on && num == RG_ID_QUIT) { Label(string, "Quit to the player menu"); return 1; }
     if (s_on && num == RG_ID_REPLAY_END) { Label(string, "End the replay"); return 1; }
     // (the bug reports' rows and the pause menu's are past the screens': a row out of this range has no words, and they stood blank)
-    if (!s_on || num < RG_ID_STORY || (num >= RG_ID_SCREEN + RG_SCREENS && (num < RG_ID_REPORTS || num > RG_ID_PLAYER_LAST) && num != RG_ID_RENDERER && num != RG_ID_STORY_DEMO && num != RG_ID_STORY_LOAD && num != RG_ID_SCRAPBOOK && (num < RG_ID_KEYS_FOOT || num > RG_ID_KEYS_TWO))) return 0;
+    if (!s_on || num < RG_ID_STORY || (num >= RG_ID_SCREEN + RG_SCREENS && (num < RG_ID_REPORTS || num > RG_ID_PLAYER_LAST) && num != RG_ID_RENDERER && num != RG_ID_FOCUS_PAUSE && num != RG_ID_STORY_DEMO && num != RG_ID_STORY_LOAD && num != RG_ID_SCRAPBOOK && (num < RG_ID_KEYS_FOOT || num > RG_ID_KEYS_TWO))) return 0;
     // (a player's row: its name, marked when it is this game's)
     // (an achievement's row, a bowler's, the walk round the alley)
     if (num >= RG_ID_ACH_FIRST && num < RG_ID_ACH_FIRST + 7) { char row[160]; AchRowLabel(num - RG_ID_ACH_FIRST, row, sizeof(row)); Label(string, row); return 1; }
@@ -1451,6 +1453,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_CAMERA: Label(string, s_cameraLabel[s_camera >= 0 && s_camera <= 2 ? s_camera : 2]); return 1;
     case RG_ID_MINIMAP: Label(string, s_minimap ? "Mini-map: On" : "Mini-map: Off"); return 1;
     case RG_ID_RACE_SKY: Label(string, s_raceSky ? "Sky in races: On" : "Sky in races: Off"); return 1;
+    case RG_ID_FOCUS_PAUSE: Label(string, PauseOnFocusLoss ? "In the background: pause" : "In the background: keep playing"); return 1;
     case RG_ID_RENDERER: Label(string, GpuRenderer_ActiveBackend() == GPU_RENDERER_BACKEND_OPENGL ? "Renderer: OpenGL" : "Renderer: Software"); return 1;
     case RG_ID_REPORTS: Label(string, "Bug reports"); return 1;
     case RG_ID_REPORT_MODE: Label(string, s_reportLabel[s_reports]); return 1;
@@ -2709,8 +2712,8 @@ void RaceGame_Qualified(S32 lap) {
 // (2026-10-21: and first the camera's view -- inside the car, just behind it, further back: Enter goes round them -- the page "Camera,
 // window, updates", its six rows a little higher)
 #define RG_UPD_ROWS 4                       // (the updates' own page since the sky's row, 2026-10-31: the page before had six rows, and no room for a seventh)
-#define RG_DISPLAY_ROWS 6
-#define RG_DISPLAY_Y 278                    // (its rows lower than the updates page's: six under a header at 8 had the header cut off by the window, the user, 2026-11-01)
+#define RG_DISPLAY_ROWS 7
+#define RG_DISPLAY_Y 284                    // (its rows lower than the updates page's: six under a header at 8 had the header cut off by the window, the user, 2026-11-01)
 static U16 s_updMenu[4 + 2 * RG_UPD_ROWS];
 static U16 s_displayMenu[4 + 2 * RG_DISPLAY_ROWS];
 // (two lines each at most, and the updater's word two more: the page's text below the rows fits the 480-tall canvas)
@@ -4107,9 +4110,10 @@ static void ReportsPage(void) {
     }
 }
 
-// Options, "Window and updates": the window, the mini-map, the sky in races, the updates' page and the bug reports' (the race's view is on
-// the Camera page with the game's own cameras -- RaceGame_CameraMenu: the user, 2026-11-25, "we should have one single menu for all camera
-// items")
+// Options, "Window and updates": the window, the game in the background (paused or kept playing -- the user, 2026-12-21: "a setting so the
+// user can choose if the game pauses when the screen loses focus or not"), the mini-map, the sky in races, the updates' page and the bug
+// reports' (the race's view is on the Camera page with the game's own cameras -- RaceGame_CameraMenu: the user, 2026-11-25, "we should have
+// one single menu for all camera items")
 static void DisplayPage(void) {
     ReadSettings();
     if (!s_displayMenu[1]) s_displayMenu[0] = 1;    // (the row left last: it opens there again)
@@ -4118,18 +4122,20 @@ static void DisplayPage(void) {
     s_displayMenu[3] = 0;
     SetRow(s_displayMenu, 0, RG_ID_BACK);
     SetRow(s_displayMenu, 1, RG_ID_WINDOW);
-    SetRow(s_displayMenu, 2, RG_ID_MINIMAP);
-    SetRow(s_displayMenu, 3, RG_ID_RACE_SKY);
+    SetRow(s_displayMenu, 2, RG_ID_FOCUS_PAUSE);
+    SetRow(s_displayMenu, 3, RG_ID_MINIMAP);
+    SetRow(s_displayMenu, 4, RG_ID_RACE_SKY);
     // (the renderer's row under the game's Advanced options -- RaceGame_AdvancedMenu: the user, 2026-11-19, "Can we move the rendering
     // option to under Advanced options please")
-    SetRow(s_displayMenu, 4, RG_ID_UPDATES_PAGE);
-    SetRow(s_displayMenu, 5, RG_ID_REPORTS);
+    SetRow(s_displayMenu, 5, RG_ID_UPDATES_PAGE);
+    SetRow(s_displayMenu, 6, RG_ID_REPORTS);
     for (;;) {
         Page("Window and updates", RG_DISPLAY_Y - (56 * RG_DISPLAY_ROWS) / 2 - 46);
         const S32 select = Menu(s_displayMenu);
         if (select == RG_ID_BACK || select == 1000) { Page(NULL, 0); return; }
         for (S32 i = 0; i < RG_DISPLAY_ROWS; i++) if (s_displayMenu[4 + 2 * i + 1] == (U16)select) s_displayMenu[0] = (U16)i;
         if (select == RG_ID_WINDOW) ToggleDisplayFullscreen();
+        else if (select == RG_ID_FOCUS_PAUSE) FocusPause_Toggle();
         else if (select == RG_ID_MINIMAP) {
             s_minimap = !s_minimap;
             WriteSettings();
@@ -5978,6 +5984,7 @@ static SDL_Window *s_localWindow = NULL;    // the first game's window, moved: w
 static SDL_Rect s_localWas;
 static int s_localWasFull = 0;
 static U32 s_localResW = 0, s_localResH = 0;
+static S32 s_localIgnoredFocus = 0;         // the focus rule before the two games: given back with the window
 
 // The picture's size for a window of w x h: its shape, within the limits
 static void LocalPicture(int w, int h, int *rw, int *rh) {
@@ -6000,6 +6007,9 @@ static void LocalEnd(void) {
     SDL_SetWindowPosition(s_localWindow, s_localWas.x, s_localWas.y);
     if (s_localWasFull) SDL_SetWindowFullscreen(s_localWindow, true);
     Joystick_UsePad(0);
+    // (alone again, the window in the background does as the player chose: PauseOnFocusLoss)
+    FocusPause_PadsInBackground(FOCUS_PADS_TWO_PLAYERS, 0);
+    Timer_SetIgnoreFocus(s_localIgnoredFocus);
     s_localWindow = NULL;
     Log_Info("[racegame] two players: this window put back");
 }
@@ -6074,9 +6084,10 @@ static int LocalStart(const SDL_Rect *oneWhole, const SDL_Rect *twoWhole) {
     // this game: its place, its picture, and going on while the other window is the one clicked in
     SDL_GetWindowPosition(window, &s_localWas.x, &s_localWas.y);
     SDL_GetWindowSize(window, &s_localWas.w, &s_localWas.h);
+    if (!s_localWindow) s_localIgnoredFocus = Timer_IgnoresFocus();
     s_localWindow = window;
     s_localResW = ModeDesiredX; s_localResH = ModeDesiredY;
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    FocusPause_PadsInBackground(FOCUS_PADS_TWO_PLAYERS, 1);
     Timer_SetIgnoreFocus(1);
     s_localWasFull = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
     if (s_localWasFull) SDL_SetWindowFullscreen(window, false);

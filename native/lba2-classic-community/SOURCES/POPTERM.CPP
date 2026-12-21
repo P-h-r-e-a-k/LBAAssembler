@@ -16,6 +16,7 @@
 #include "AMBIANCE.H" // FadeToBlack: the scene faded back in after the terminal
 #include "CONTROL.H"
 #include "DIRECTORIES.H"
+#include "FOCUS_PAUSE.H" // FocusPause_Stopped: the window in the background
 #include "INPUT.H"
 #include "MOUSE_CAPTURE.H"
 #include "MUSIC.H"
@@ -198,7 +199,7 @@ S32 PopTerm_Play(S32 ms, const char *shot) {
         ManageTime();
         MyGetInput();
         MouseCapture_RequestOrbit(); // (the mouse's motion alone, as the DOS driver had it, the cursor hidden)
-        const S32 soundWanted = (AppActive || s_audioTee) ? 1 : 0;
+        const S32 soundWanted = (!FocusPause_Stopped() || s_audioTee) ? 1 : 0;
         if (sound && soundOn != soundWanted) {
             soundOn = soundWanted;
             if (soundOn) PcmPullResume(sound);
@@ -229,10 +230,11 @@ S32 PopTerm_Play(S32 ms, const char *shot) {
         mouseAccY -= mdy * ph;
         PopApi_Mouse((int)mdx, (int)mdy, (int)(((Click & 1) ? 1 : 0) | ((Click & 2) ? 2 : 0)));
 
-        // Its time: the real time that passed, nothing while the window is away (a tenth of a second at most at once, after a
-        // stall); a test's (a time to leave at, or a script of keys) in fixed steps of a 70 Hz screen's frame
+        // Its time: the real time that passed, nothing while the window is away and the game pauses there (a tenth of a second
+        // at most at once, after a stall); a test's (a time to leave at, or a script of keys) in fixed steps of a 70 Hz
+        // screen's frame
         const U32 now = TimerRefHR;
-        S32 us = (ms > 0 || scripted) ? 14268 : (AppActive ? (S32)(now - last) * 1000 : 0);
+        S32 us = (ms > 0 || scripted) ? 14268 : (!FocusPause_Stopped() ? (S32)(now - last) * 1000 : 0);
         last = now;
         if (us > 100000) us = 100000;
         const long long before = PopApi_Time();

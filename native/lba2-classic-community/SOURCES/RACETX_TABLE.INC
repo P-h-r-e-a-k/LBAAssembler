@@ -134,6 +134,8 @@
 {"Mini-map: Off", "Mini-carte : non", "Minikarte: Aus", "Minimapa: No", "Minimappa: No", "Minimapa: Não"},
 {"Sky in races: On", "Ciel en course : oui", "Himmel im Rennen: An", "Cielo en carrera: Sí", "Cielo in gara: Sì", "Céu nas corridas: Sim"},
 {"Sky in races: Off", "Ciel en course : non", "Himmel im Rennen: Aus", "Cielo en carrera: No", "Cielo in gara: No", "Céu nas corridas: Não"},
+{"In the background: pause", "En arrière-plan : pause", "Im Hintergrund: Pause", "En segundo plano: pausa", "In secondo piano: pausa", "Em segundo plano: pausa"},
+{"In the background: keep playing", "En arrière-plan : continuer", "Im Hintergrund: weiterspielen", "En segundo plano: continuar", "In secondo piano: continuare", "Em segundo plano: continuar"},
 {"Renderer: OpenGL", "Rendu : OpenGL", "Renderer: OpenGL", "Renderizado: OpenGL", "Rendering: OpenGL", "Renderização: OpenGL"},
 {"Renderer: Software", "Rendu : logiciel", "Renderer: Software", "Renderizado: software", "Rendering: software", "Renderização: software"},
 {"Bug reports", "Rapports de bug", "Fehlerberichte", "Informes de errores", "Segnalazioni di bug", "Relatórios de bugs"},

@@ -56,6 +56,15 @@ Choose by intent:
 `SaveTimer/RestoreTimer` discarding time is intentional, not a bug. `LockTimer/UnlockTimer`
 *used* to discard time too — see the history section below.
 
+The pause while the window is in the background is a lock that drops its interval.
+`HandleEventsTimer` ([LIB386/SYSTEM/TIMER.CPP](../LIB386/SYSTEM/TIMER.CPP)) takes a lock on focus
+loss, when the player has the game pause there (`Timer_SetPauseOnFocusLoss`, cfg `PauseOnFocusLoss`),
+and on focus gain moves `LastTime` to now before releasing it, so the time away never reaches
+`TimerRefHR`: the original's pause, where every lock dropped its interval. A plain lock there would
+credit the whole absence on the next `ManageTime`, and every deadline on the game clock (a script's
+wait, a door, a lap time) would end the moment the player came back. It releases only the lock it
+took, whatever the choice is by then (`tests/timer/test_focus_pause.cpp`).
+
 ## `ManageTime` and the call-site population
 
 `ManageTime()` is the only function that *accumulates* into `TimerRefHR`. It is not the only
