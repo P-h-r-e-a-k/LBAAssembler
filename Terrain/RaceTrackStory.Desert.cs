@@ -1377,6 +1377,8 @@ void comportement_1()
         if (first < 0) return log;
         int Say(DesertLine line) => first + (int)line;
         var b = new IslandBeatsA(gameDirectory, RaceTrackIsland.Desert, log);
+        // (Dottie's coffee flask hunt's Desert lines, before the scenes whose people say them -- RaceTrackStory.CoffeeHunt.cs)
+        CoffeeHuntDesertLines(b);
         // (the School of Magic's hearts gone -- the game's: taken only while Twinsen is hurt, so at full health they stood there like scenery,
         // the user, 2026-12-01: "they appear to just be scenery objects and uncollectable. Let's just remove them" -- whichever school the
         // build has, the 1996 demo's or the game's: every actor of its two rooms whose touch heals him)
@@ -1948,6 +1950,8 @@ void comportement_1()
         // (the easter eggs: the fourth page, Bù's stone -- RaceTrackStory.Eggs.Desert.cs)
         DesertEggs(b, report, Say, desert);
         DesertTow(b, report, towFirst);
+        // (Dottie's coffee flask hunt's Desert stops in the game's people's scripts: the bar's cook, the Hacienda's owner, the bath's lockers)
+        CoffeeHuntDesert(b);
         b.Save();
         log.Add($"the Desert's race file: gate={QPages} 6 (the diploma), win={QPages} {PagesWon}");
         return log;

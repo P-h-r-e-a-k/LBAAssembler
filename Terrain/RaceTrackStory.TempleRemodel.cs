@@ -496,7 +496,7 @@ stop();
                 adds.Add(s => s.SetText(MineCart, ScriptKind.Life, Still));
                 var miner = Skeleton(TempleRemodelProps.Miner, cart.X / 512.0, cart.Z / 512.0, cart.Y + CartDeck, cart.Beta);
                 miner.Flags = 0;      // (still where he sits: the cart's box round him, nothing to push him out of it)
-                Add(miner, TempleTalker($"            message({Say(TempleLine.MinerTalk)});"), $"label(0);\nanim({TempleRemodelProps.AnimSit});\nstop();\n");
+                Add(miner, TempleTalker(HuntMiner($"            message({Say(TempleLine.MinerTalk)});")), $"label(0);\nanim({TempleRemodelProps.AnimSit});\nstop();\n");
             }
             else b.Log.Add($"the Temple of Bú's miner left out: actor {MineCart} of scene {RemodelScene} isn't the game's minecart");
 
@@ -542,7 +542,7 @@ stop();
 
             // 8. the souvenir stall and its stallholder
             Add(Prop(TempleRemodelProps.Stall, StallAt.X, StallAt.Z, TempleHallY, 0, false), Still);
-            Add(Skeleton(TempleRemodelProps.Vendor, VendorAt.X, VendorAt.Z, TempleHallY, VendorAt.Beta), TempleTalker($"            message({Say(TempleLine.VendorTalk)});\n            message({Say(TempleLine.VendorMore)});"),
+            Add(Skeleton(TempleRemodelProps.Vendor, VendorAt.X, VendorAt.Z, TempleHallY, VendorAt.Beta), TempleTalker(HuntVendor($"            message({Say(TempleLine.VendorTalk)});\n            message({Say(TempleLine.VendorMore)});")),
                 $"label(0);\nanim({TempleRemodelProps.AnimStand});\nstop();\n");
 
             // 9. fire bowls flickering (by the car's way, walked through; by Bú, solid), cobwebs, the flying rats' rounds

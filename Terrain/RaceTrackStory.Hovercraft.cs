@@ -172,7 +172,7 @@ void comportement_1()
     {{
         if (1500 > distance(0) && {Driving} != comportement_hero())
         {{
-            if (2 == var_game({HireVar}))
+            {HuntHydro()}if (2 == var_game({HireVar}))
             {{
                 message({say(DesertLine.HireOut)});
             }}

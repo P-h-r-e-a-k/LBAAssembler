@@ -91,34 +91,8 @@ internal static partial class RaceTrackStory
             {{
                 {t.Says}
             }}"));
-        p.Edit(CycleShopRoom.Scene, "Citadel Cycles: Action before a bike, its price tag or its plaque; before the coffee bar, a coffee; before the owner, his welcome", model =>
-        {
-        // (the stool at the bar's end, his seat on its cushion; beside it, where he stands up to)
-        var stool = CycleShopRoom.StoolsAt[0];
-        var seat = model.TrackPoints.Count;
-        model.TrackPoints.Add(new SceneTrackPoint(stool.X, CycleShopRoom.FloorY + CycleShopRoom.SeatTop, stool.Z));
-        model.TrackPoints.Add(new SceneTrackPoint(stool.X + 450, CycleShopRoom.FloorY, stool.Z));
-        var stand = seat + 1;
-        return scripts =>
-        {
-            scripts.SetText(0, ScriptKind.Life, $@"void comportement_0()
-{{
-    if (0 == var_cube({RichLooked}))
-    {{
-        set_var_cube({RichLooked}, 1);
-        if ({RichFrom} <= nb_gold_pieces())
-        {{
-            set_var_cube({RichPrices}, 1);
-        }}
-    }}
-    swif (1 == action())
-    {{
-        if ({Driving} != comportement_hero())
-        {{
-            {told.TrimStart()["else ".Length..]}{ShopSpannerTalk(p)}
-            else if ({NearCafe} > distance_message({CycleShopRoom.CafeBarActor}))
-            {{
-                if (0 < var_cube({CoffeeHad}))
+        // (a coffee at the bar: three kashes, sat on the stool -- or, with Dottie's flask, filled instead: RaceTrackStory.CoffeeHunt)
+        var coffee = $@"if (0 < var_cube({CoffeeHad}))
                 {{
                     message_obj({ShopOwner}, {Later(CitadelLater.CoffeeHadOne)});
                 }}
@@ -140,11 +114,43 @@ internal static partial class RaceTrackStory
                             message_obj({ShopOwner}, {Later(CitadelLater.CoffeeShort)});
                         }}
                     }}
-                }}
+                }}";
+        p.Edit(CycleShopRoom.Scene, "Citadel Cycles: Action before a bike, its price tag or its plaque; before the coffee bar, a coffee; before the owner, his welcome", model =>
+        {
+        // (Dottie's photo on the bar: the coffee flask hunt's start -- RaceTrackStory.CoffeeHunt)
+        var huntEdits = new List<Action<SceneScripts>>();
+        var photo = HuntShopPhoto(p, model, huntEdits);
+        // (the stool at the bar's end, his seat on its cushion; beside it, where he stands up to)
+        var stool = CycleShopRoom.StoolsAt[0];
+        var seat = model.TrackPoints.Count;
+        model.TrackPoints.Add(new SceneTrackPoint(stool.X, CycleShopRoom.FloorY + CycleShopRoom.SeatTop, stool.Z));
+        model.TrackPoints.Add(new SceneTrackPoint(stool.X + 450, CycleShopRoom.FloorY, stool.Z));
+        var stand = seat + 1;
+        return scripts =>
+        {
+            foreach (var edit in huntEdits) edit(scripts);
+            scripts.SetText(0, ScriptKind.Life, $@"void comportement_0()
+{{
+    if (0 == var_cube({RichLooked}))
+    {{
+        set_var_cube({RichLooked}, 1);
+        if ({RichFrom} <= nb_gold_pieces())
+        {{
+            set_var_cube({RichPrices}, 1);
+        }}
+    }}
+    swif (1 == action())
+    {{
+        if ({Driving} != comportement_hero())
+        {{
+            {told.TrimStart()["else ".Length..]}{ShopSpannerTalk(p)}{HuntShopTalk(photo)}
+            else if ({NearCafe} > distance_message({CycleShopRoom.CafeBarActor}))
+            {{
+                {HuntShopCafe(p, coffee)}
             }}
             else if ({NearOwner} > distance_message({ShopOwner}))
             {{
-                message_obj({ShopOwner}, {p.Say(ChapterLine.ShopWelcome)});
+                message_obj({ShopOwner}, {p.Say(ChapterLine.ShopWelcome)});{HuntShopOwner()}
             }}
         }}
     }}

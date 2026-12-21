@@ -45,10 +45,11 @@ internal static partial class GameFlagMining
             var ids = text.Read(order);
             var data = text.Read(order + 1);
             var count = ids.Length / 2;
+            var offsets = LBAAssembler.Lba2TextBank.Offsets(data, count);
             for (var i = 0; i < count; i++)
             {
-                int off0 = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(i * 2));
-                int off1 = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(i * 2 + 2));
+                int off0 = offsets[i];
+                int off1 = offsets[i + 1];
                 if (off1 <= off0 || off1 > data.Length) continue;
                 var sb = new StringBuilder();
                 for (var p = off0 + 1; p < off1 - 1; p++)

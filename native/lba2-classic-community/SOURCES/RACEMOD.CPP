@@ -84,6 +84,12 @@
  *     coffee=<var> <seconds> <percent>   a script sets game variable <var> to 1 (a coffee drunk): for <seconds> of the game's clock Twinsen
  *                                walks and runs <percent> as fast on foot (his walk's clock, RaceMod_JumpClock) -- the variable 2 while it
  *                                lasts, 0 after; never in the car, on the bike or any other ride
+ *     coffee_levels=<percent>... cups that stack: one drunk while the last still works is the next level's speed, the time started again
+ *     pace_notes=<slot> <notes var> <show var> <first text>   the pace-note book in inventory slot <slot>: used, it says file 2's text
+ *                                <first text> + the notes variable; a script that sets <show var> to 1 has that note said (RaceMod_NoteDue)
+ *     pace_note_wait=<note> <var> <least> <text>   with that note the last, and game variable <var> under <least>, the book adds <text>
+ *     flask=<slot> <drinks var> <first text>   a flask in slot <slot>: used with a cup in it, one drunk -- coffee='s variable set -- and file
+ *                                2's <first text> + the cups left said; empty, <first text> + 4 (RaceMod_InvSay)
  *     jumpcam=<anim> <cube x> <cube z> <x> <y> <z>   while the hero flies the jump whose flight is generic animation <anim>, and a moment
  *                                after it lands, the camera that follows the car stands there (cube-local) and looks at the car (JumpCamera)
  *     arcjump=<foot> <lip> <land> <land foot> [side]   a jump the car is carried over (RaceArc): places in the raised road's file, its
@@ -994,7 +1000,7 @@ static char s_unlockWin[24] = "", s_unlockBeat[24] = "";
 static char s_sayNext[64] = "";
 // achieve=<id> var <game variable> <value>, achieve=<id> scene <scene>: an achievement earned when the variable reaches the value or the scene is
 // entered (RaceGame_Achieve keeps it for the player; the banner says so) -- the story file's, 2026-11-12
-#define RACE_MAX_ACH 16
+#define RACE_MAX_ACH 24
 typedef struct { char Id[24]; int Kind, A, B; } T_RACE_ACH;
 static T_RACE_ACH s_achs[RACE_MAX_ACH];
 static int s_nbAchs = 0;
@@ -1418,7 +1424,60 @@ extern T_INV_OBJ InitTabInv[MAX_INVENTORY];
 // (RACEGAME.CPP RaceGame_CaseFile, PERSO.CPP), in the car too
 static int s_caseSlot = -1;
 S32 RaceMod_CaseFileSlot(void) { return RaceMod_Active() ? s_caseSlot : -1; }
+// Dottie's coffee flask hunt (the user, 2026-12-20: Dottie, the Citadel Cycles owner's great-aunt, a rally co-driver, hid her pit-stop flask
+// behind a trail of pace notes -- LBA Assembler RaceTrackStory.CoffeeHunt):
+// pace_notes=<slot> <notes var> <show var> <first text>: the pace-note book. The notes are file 2's texts <first text> + n, n the note; the
+// book used from the inventory says the last one Twinsen has (the notes variable's), and a script that gives one sets the notes variable
+// and then the show variable to 1: it is said then (RaceMod_NoteDue), the book's picture over him, as one read from the book.
+// pace_note_wait=<note> <var> <least> <text>: with that note the last he has and the game variable below <least> -- the next place shut to
+// him yet, the lighthouse before the storm's spell, the Desert before its ferry -- the book adds file 2's <text> after it.
+// flask=<slot> <drinks var> <first text>: her flask. Used, with a cup in it, one drunk -- the coffee's quicker feet (coffee=, as a coffee
+// bought), and file 2's <first text> + the cups left said (0-3); empty, <first text> + 4.
+#define RACE_MAX_NOTE_WAITS 6
+static int s_noteSlot = -1, s_noteVar = -1, s_noteShowVar = -1, s_noteText = -1;
+static int s_noteWait[RACE_MAX_NOTE_WAITS][4], s_nbNoteWaits = 0;
+static int s_flaskSlot = -1, s_flaskVar = -1, s_flaskText = -1;
+static int s_coffeeVar = -1;
+static int VarOk(int var) { return var >= 0 && var < MAX_VARS_GAME; }
+// The texts of file 2 an inventory thing's use says (PERSO.CPP: after the inventory, in the car too), up to `most`; 0 for any other thing
+S32 RaceMod_InvSay(S32 item, S32 *texts, S32 most) {
+    if (!RaceMod_Active() || item < 0 || most < 2) return 0;
+    if (item == s_noteSlot && VarOk(s_noteVar) && s_noteText >= 0) {
+        const int note = ListVarGame[s_noteVar];
+        S32 n = 0;
+        texts[n++] = s_noteText + note;
+        for (int i = 0; i < s_nbNoteWaits && n < most; i++)
+            if (s_noteWait[i][0] == note && VarOk(s_noteWait[i][1]) && ListVarGame[s_noteWait[i][1]] < s_noteWait[i][2]) texts[n++] = s_noteWait[i][3];
+        Log_Info("[racemod] the pace-note book read: note %d (text %d)%s", note, (int)texts[0], n > 1 ? ", the next place shut yet" : "");
+        return n;
+    }
+    if (item == s_flaskSlot && VarOk(s_flaskVar) && s_flaskText >= 0) {
+        S16 *cups = &ListVarGame[s_flaskVar];
+        if (*cups <= 0) {
+            Log_Info("[racemod] the flask: empty");
+            texts[0] = s_flaskText + 4;
+            return 1;
+        }
+        (*cups)--;
+        if (VarOk(s_coffeeVar)) ListVarGame[s_coffeeVar] = 1;
+        Log_Info("[racemod] the flask: a cup drunk, %d left", (int)*cups);
+        texts[0] = s_flaskText + (*cups > 3 ? 3 : *cups);
+        return 1;
+    }
+    return 0;
+}
+// A note a script has just given (pace_notes='s show variable at 1): its text of file 2, the variable back to 0; -1 if none. The book's slot
+// in *slot, for its picture.
+S32 RaceMod_NoteDue(S32 *slot) {
+    if (!RaceMod_Active() || !VarOk(s_noteShowVar) || !VarOk(s_noteVar) || s_noteText < 0 || !ListVarGame[s_noteShowVar]) return -1;
+    ListVarGame[s_noteShowVar] = 0;
+    *slot = s_noteSlot;
+    Log_Info("[racemod] pace note %d given: said from the book (text %d)", (int)ListVarGame[s_noteVar], s_noteText + ListVarGame[s_noteVar]);
+    return s_noteText + ListVarGame[s_noteVar];
+}
 S32 RaceMod_InvKindHas(S32 slot) {
+    // (the pace-note book's and the flask's slots, the conch's and the half-medallion's, always hold the story's thing)
+    if (RaceMod_Active() && slot >= 0 && (slot == s_noteSlot || slot == s_flaskSlot)) return 1;
     for (int i = 0; i < s_nbInvKinds; i++)
         if (s_invKindSlot[i] == slot) {
             int which = ListVarGame[slot] - 1;
@@ -1472,6 +1531,15 @@ void RaceMod_InvKinds(void) {
         if (s_invBoxAs[slot] && !said) { Log_Info("[racemod] inventory: item %d shown in item %d's box (%d)", slot, s_invBoxAs[slot] - 1, (int)TabInv[slot].Box); saying = 1; }
     }
     if (saying) said = 1;
+    // (the pace-note book shows no conch's charge; the flask, how full it is -- FLAG_INV_VALUE's bar, INV_MAX_VALUE full)
+    if (s_noteSlot >= 0 && s_noteSlot < MAX_INVENTORY) TabInv[s_noteSlot].FlagInv &= ~FLAG_INV_VALUE;
+    if (s_flaskSlot >= 0 && s_flaskSlot < MAX_INVENTORY && VarOk(s_flaskVar)) {
+        S32 drinks = ListVarGame[s_flaskVar];
+        if (drinks < 0) drinks = 0;
+        if (drinks > 4) drinks = 4;
+        TabInv[s_flaskSlot].FlagInv |= FLAG_INV_VALUE;
+        TabInv[s_flaskSlot].PtMagie = drinks * INV_MAX_VALUE / 4;
+    }
     for (int i = 0; i < s_nbInvKinds; i++) {
         T_INV_OBJ *inv = &TabInv[s_invKindSlot[i]];
         int which = ListVarGame[s_invKindSlot[i]] - 1;
@@ -5121,10 +5189,15 @@ static double s_jumpLo = 0.6, s_jumpHi = 4.0; // jump_speed=<lo> <hi>: the bound
 static double s_jumpRate = 0;              // the flight's clock rate (0: not flying)
 // coffee=<var> <seconds> <percent>: a coffee's quicker feet -- the game variable a script sets to 1, how long, how much quicker; while it
 // lasts, the game's clock it ends at (the user, 2026-12-11, Citadel Cycles' coffee bar: "perhaps make Twinsen walk/run faster for 5
-// minutes. This shouldn't affect the racing though"). Not cleared with the race's state: it lasts from scene to scene.
-static int s_coffeeVar = -1;
+// minutes. This shouldn't affect the racing though"). Not cleared with the race's state: it lasts from scene to scene. (s_coffeeVar: with
+// the flask's, which sets it)
+// coffee_levels=<percent>...: cups that stack -- one drunk while the last still works takes him a level quicker, up to the last level; each
+// starts the time again (Dottie's flask, the user's plan of 2026-12-20: x1.35, about 1.53, 1.63, x1.70). Without it every cup is coffee='s.
+#define RACE_MAX_COFFEE_LEVELS 8
 static U32 s_coffeeMs = 0, s_coffeeUntil = 0;
 static double s_coffeeRate = 1, s_footRate = 0;
+static double s_coffeeLevels[RACE_MAX_COFFEE_LEVELS], s_coffeeNow = 1;
+static int s_nbCoffeeLevels = 0, s_coffeeLevel = 0;
 static double s_jumpFrac = 0;              // the part of a millisecond of the flight's clock carried to the next frame
 static U32 s_jumpOver = 0;                 // how far the flight's clock ran past a keyframe's end this frame
 
@@ -5162,19 +5235,25 @@ static double CoffeeRate(S32 genAnim, S32 move) {
     if (s_coffeeVar < 0 || s_coffeeVar >= MAX_VARS_GAME) return 0;
     S16 *v = &ListVarGame[s_coffeeVar];
     if (*v == 1) {
+        // (a cup on top of one still working: a level up, coffee_levels=)
+        const int working = s_coffeeLevel > 0 && s_coffeeUntil && (S32)(TimerRefHR - s_coffeeUntil) < 0;
+        s_coffeeLevel = !working ? 1 : s_coffeeLevel < s_nbCoffeeLevels ? s_coffeeLevel + 1 : s_coffeeLevel;
+        s_coffeeNow = s_nbCoffeeLevels > 0 ? s_coffeeLevels[s_coffeeLevel - 1] : s_coffeeRate;
         s_coffeeUntil = TimerRefHR + s_coffeeMs; if (!s_coffeeUntil) s_coffeeUntil = 1;
         *v = 2;
-        Log_Info("[racemod] coffee: Twinsen quicker on foot (x%.2f) for %u s", s_coffeeRate, (unsigned)(s_coffeeMs / 1000));
+        Log_Info("[racemod] coffee: Twinsen quicker on foot (x%.2f, cup level %d) for %u s", s_coffeeNow, s_coffeeLevel, (unsigned)(s_coffeeMs / 1000));
     }
     if (*v != 2) return 0;
     if (!s_coffeeUntil || (S32)(TimerRefHR - s_coffeeUntil) >= 0) {
-        *v = 0; s_coffeeUntil = 0;
+        *v = 0; s_coffeeUntil = 0; s_coffeeLevel = 0;
         Log_Info("[racemod] coffee: worn off");
         return 0;
     }
+    // (a game loaded while a cup worked: its level unknown, the first's)
+    if (s_coffeeLevel <= 0) { s_coffeeLevel = 1; s_coffeeNow = s_nbCoffeeLevels > 0 ? s_coffeeLevels[0] : s_coffeeRate; }
     if (Comportement != C_NORMAL && Comportement != C_SPORTIF && Comportement != C_AGRESSIF && Comportement != C_DISCRET) return 0;
     if (move != MOVE_MANUAL || (genAnim != GEN_ANIM_MARCHE && genAnim != GEN_ANIM_RECULE)) return 0;
-    return s_coffeeRate;
+    return s_coffeeNow;
 }
 
 // (a clock run `rate` times as fast this frame: the keyframe's start and end brought nearer by the extra time, so ObjectSetInterDep finds
@@ -7053,6 +7132,24 @@ static void Load(const char *path, int carOnly = 0) {
             int var = -1, seconds = 0, percent = 100;
             if (!setRead && sscanf(v, "%d %d %d", &var, &seconds, &percent) == 3 && var >= 0 && var < MAX_VARS_GAME && seconds > 0 && percent > 100)
             { s_coffeeVar = var; s_coffeeMs = (U32)seconds * 1000; s_coffeeRate = percent / 100.0; }
+        }
+        else if (!strcmp(key, "coffee_levels")) {
+            int percent, used = 0;
+            if (!setRead) {
+                s_nbCoffeeLevels = 0;
+                for (const char *q = v; s_nbCoffeeLevels < RACE_MAX_COFFEE_LEVELS && sscanf(q, "%d%n", &percent, &used) == 1; q += used)
+                    if (percent > 100) s_coffeeLevels[s_nbCoffeeLevels++] = percent / 100.0;
+            }
+        }
+        else if (!strcmp(key, "pace_notes")) {
+            if (!setRead && sscanf(v, "%d %d %d %d", &s_noteSlot, &s_noteVar, &s_noteShowVar, &s_noteText) != 4) s_noteSlot = s_noteVar = s_noteShowVar = s_noteText = -1;
+        }
+        else if (!strcmp(key, "pace_note_wait")) {
+            int *w = s_noteWait[s_nbNoteWaits < RACE_MAX_NOTE_WAITS ? s_nbNoteWaits : 0];
+            if (!setRead && s_nbNoteWaits < RACE_MAX_NOTE_WAITS && sscanf(v, "%d %d %d %d", &w[0], &w[1], &w[2], &w[3]) == 4) s_nbNoteWaits++;
+        }
+        else if (!strcmp(key, "flask")) {
+            if (!setRead && sscanf(v, "%d %d %d", &s_flaskSlot, &s_flaskVar, &s_flaskText) != 3) s_flaskSlot = s_flaskVar = s_flaskText = -1;
         }
         else if (!strcmp(key, "adult_var")) { if (!setRead) s_adultVar = atoi(v); }
         else if (!strcmp(key, "bed_scene")) {

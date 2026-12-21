@@ -474,6 +474,23 @@ S32 FindText(S32 text) {
     }
     return (-1);
 }
+
+/*-------------------------------------------------------------------------*/
+/* Where text number num starts in BufText. The offsets are U16, so a text
+   file past 64 KB (a mod's) stores them modulo 0x10000: they only ever grow,
+   so each one smaller than the one before it has passed another 64 KB. */
+
+static S32 TextOffset(S32 num) {
+    S32 wraps = 0;
+    U16 last = 0;
+    for (S32 i = 0; i <= num; i++) {
+        const U16 offset = *(U16 *)(BufText + i * 2L);
+        if (offset < last)
+            wraps++;
+        last = offset;
+    }
+    return wraps * 0x10000L + last;
+}
 #ifdef TITRE
 /*-------------------------------------------------------------------------*/
 CDROM PART
@@ -1735,13 +1752,12 @@ S32 Dial_IsSayText(S32 text) {
     const S32 num = FindText(text);
     if (num == -1)
         return FALSE;
-    const U16 offset0 = *(U16 *)(BufText + ((num + 0) * 2L));
-    return (BufText[offset0] & DIAL_SAY) != 0;
+    return (BufText[TextOffset(num)] & DIAL_SAY) != 0;
 }
 
 S32 GetText(S32 text) {
-    U16 offset0;
-    U16 offset1;
+    S32 offset0;
+    S32 offset1;
     S32 num;
 
     // (a map's own line, in its scenes: MAPPACK.CPP MapPack_Text)
@@ -1761,8 +1777,8 @@ S32 GetText(S32 text) {
     if (num == -1)
         return (0L); //   RETURN
 
-    offset0 = *(U16 *)(BufText + ((num + 0) * 2L));
-    offset1 = *(U16 *)(BufText + ((num + 1) * 2L));
+    offset0 = TextOffset(num);
+    offset1 = TextOffset(num + 1);
 
     PtText = BufText + offset0;
 

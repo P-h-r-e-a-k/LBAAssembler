@@ -1160,10 +1160,11 @@ internal static class NewLinesCommand
         if (!text.IsValid(order) || !text.IsValid(order + 1)) return bank;
         var ids = text.Read(order);
         var data = text.Read(order + 1);
+        var offsets = LBAAssembler.Lba2TextBank.Offsets(data, ids.Length / 2);
         for (var i = 0; i < ids.Length / 2; i++)
         {
-            int off0 = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(i * 2));
-            int off1 = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(i * 2 + 2));
+            int off0 = offsets[i];
+            int off1 = offsets[i + 1];
             var bytes = Array.Empty<byte>();
             if (off1 > off0 && off1 <= data.Length)
             {

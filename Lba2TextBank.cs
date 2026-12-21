@@ -37,10 +37,11 @@ internal sealed class Lba2TextBank
         var ids = text.Read(order);
         var data = text.Read(order + 1);
         var count = ids.Length / 2;
+        var offsets = Offsets(data, count);
         for (var i = 0; i < count; i++)
         {
-            int off0 = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(i * 2));
-            int off1 = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(i * 2 + 2));
+            int off0 = offsets[i];
+            int off1 = offsets[i + 1];
             var t = new Text { Id = BinaryPrimitives.ReadUInt16LittleEndian(ids.AsSpan(i * 2)) };
             if (off1 > off0 && off1 <= data.Length)
             {
@@ -55,6 +56,23 @@ internal sealed class Lba2TextBank
     }
 
     public Text? Find(int id) => Texts.FirstOrDefault(t => t.Id == id);
+
+    // Where each of a file's count texts starts in its data entry, and where the last ends (count + 1 of them). The offsets are U16:
+    // in a file past 64 KB (a mod's; no retail file is) they are written modulo 0x10000, and since they only ever grow, each one
+    // smaller than the one before it has passed another 64 KB. The engine reads them the same way (MESSAGE.CPP TextOffset).
+    public static int[] Offsets(byte[] data, int count)
+    {
+        var offsets = new int[count + 1];
+        var wraps = 0; var last = 0;
+        for (var i = 0; i <= count && i * 2 + 2 <= data.Length; i++)
+        {
+            int offset = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(i * 2));
+            if (offset < last) wraps++;
+            last = offset;
+            offsets[i] = wraps * 0x10000 + offset;
+        }
+        return offsets;
+    }
 
     // The two entries, as the engine reads them.
     public (byte[] Ids, byte[] Data) Encode()
@@ -72,9 +90,12 @@ internal sealed class Lba2TextBank
             body.WriteByte(0);
         }
         offsets.Add(table + (int)body.Length);
-        if (offsets[^1] > ushort.MaxValue) throw new InvalidDataException($"Text file {File} would be {offsets[^1]} bytes, past what a U16 offset reaches.");
+        // (past 64 KB the offsets go modulo 0x10000: Offsets above. A wrap is told by an offset smaller than the one before it, so no
+        // one text may be 64 KB or more long)
+        for (var i = 1; i < offsets.Count; i++)
+            if (offsets[i] - offsets[i - 1] >= 0x10000) throw new InvalidDataException($"Text {Texts[i - 1].Id} of file {File} would be {offsets[i] - offsets[i - 1]} bytes, more than a U16 offset can step over.");
         var data = new byte[offsets[^1]];
-        for (var i = 0; i < offsets.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(i * 2), (ushort)offsets[i]);
+        for (var i = 0; i < offsets.Count; i++) BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(i * 2), (ushort)(offsets[i] & 0xFFFF));
         body.ToArray().CopyTo(data, table);
         return (ids, data);
     }

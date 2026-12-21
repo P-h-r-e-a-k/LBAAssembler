@@ -3315,6 +3315,9 @@ static const T_RG_ACH s_ach[] = {
     {"telescope", "Citadel", "Wizard cow love okay"},
     {"spanked", "Citadel", "Got spanked by Zoe"},
     {"strike", "Desert", "Strike!"},        // (the Temple of Bú's ten skeleton skittles down at once: LBA Assembler RaceTrackStory.TempleRemodel)
+    // (Dottie's pit-stop flask found at the end of her pace notes, in her old camp under the islet across from the Hacienda -- LBA Assembler
+    // RaceTrackStory.CoffeeHunt, achieve=beans; the user's plan of 2026-12-20, "Full of Beans")
+    {"beans", "Desert", "Full of Beans"},
     {"stella", "Moon", "Stella EnTitties"},
     {"bowling", "Otringal", "Bowling Baby!"},   // (the hidden bowling alley found: a title the page has room for)
     // (Popcorn, the game LBA2 hid on the terminal in Otringal's control tower, played there: POPTERM.CPP calls RaceMod_Achieve; the

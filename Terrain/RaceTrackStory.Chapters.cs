@@ -2301,6 +2301,8 @@ void comportement_1()
         p.Log.AddRange(SpannerInstall(p.Store.Directory));
         // (the black car's case file: its model, texts and pages -- RaceTrackStory.CaseFile.cs)
         p.Log.AddRange(CaseFileInstall(p.Store.Directory));
+        // (Dottie's coffee flask hunt: its props, the book's and the flask's models and texts, its Citadel lines -- RaceTrackStory.CoffeeHunt.cs)
+        CoffeeHuntCitadelLines(p);
         WizardNoRing(p);
         StormPeople(p);
         // (the Tralu's cave as the regulars' secret tavern in the storm -- Citadel/RaceTrackStory.TraluTavern.cs)
@@ -2336,6 +2338,8 @@ void comportement_1()
         TraluEtching(p);
         // (chapter 1's evening, the race won to bed: RaceTrackStory.Evening.cs)
         Evening(p);
+        // (Dottie's coffee flask hunt's Citadel stops in the game's people's scripts as the story has them now -- RaceTrackStory.CoffeeHunt.cs)
+        CoffeeHuntCitadel(p);
     }
 
     // ---- the game's own lines put right for the story's days (the sweep of 2026-11-05) -------------------------------------------------
@@ -3607,7 +3611,7 @@ void comportement_1()
                 set_track_obj(0, label_{Up});
                 set_comportement(comportement_2);
             }}
-            else if ({DoorFront} == zone_obj(0))
+            {HuntScope(DoorFront, ScopeSide, LighthouseTop)}else if ({DoorFront} == zone_obj(0))
             {{
                 add_choice({ScopeNo});
                 add_choice({ScopeYes});

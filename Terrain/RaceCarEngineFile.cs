@@ -789,6 +789,9 @@ internal static class RaceCarEngineFile
                 text.Append($"seat_cube={RaceTrackStory.SeatCube}\n");
                 // (a coffee at Citadel Cycles: quicker on foot for a while, never in the car -- RACEMOD.CPP coffee=, RaceTrackStory.CycleShop)
                 text.Append($"coffee={RaceTrackStory.CoffeeVar} {RaceTrackStory.CoffeeSeconds} {RaceTrackStory.CoffeePercent}\n");
+                // (Dottie's coffee flask hunt: her pace-note book, the flask, the cups that stack -- RACEMOD.CPP pace_notes=, flask=,
+                // coffee_levels=; RaceTrackStory.CoffeeHunt)
+                text.Append(RaceTrackStory.CoffeeHuntLines());
                 // (the hoverboard's rider in his racing helmet once he has it -- the helmet's slot, the helmeted rider's body: RACEMOD.CPP
                 // hover_helmet=, Citadel/CitadelHoverboard)
                 text.Append($"hover_helmet={Citadel.CitadelOveralls.HelmetSlot} {Citadel.CitadelOveralls.HelmetBody}\n");

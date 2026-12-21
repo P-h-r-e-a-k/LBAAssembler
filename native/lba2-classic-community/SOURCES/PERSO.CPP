@@ -453,6 +453,27 @@ U8 WaitNoKey35 = FALSE;
 // sources are polled directly here. Reading GamepadKeys too is what lets the
 // pad's D-pad bindings actually cast, now that the D-pad is its own input
 // source rather than an alias of the left stick (issue #360).
+// (the race mod's pace-note book and flask: their use says texts of file 2 -- RACEMOD.CPP RaceMod_InvSay; TRUE if `item` was one)
+static S32 RaceModInvSay(S32 item) {
+    extern S32 RaceMod_InvSay(S32 item, S32 *texts, S32 most);
+    S32 says[4];
+    const S32 n = item >= 0 ? RaceMod_InvSay(item, says, 4) : 0;
+    if (n <= 0)
+        return FALSE;
+    if (FirstTime != AFF_ALL_FLIP)
+        RestoreScreen();
+    InitIncrustDisp(INCRUST_INVENTORY | INCRUST_YCLIP, (S16)item, 0, 0, 0, 0, 3);
+    InitDial(2);
+#ifdef CDROM
+    NumObjSpeak = NUM_PERSO;
+#endif
+    NumObjDial = NUM_PERSO;
+    for (S32 k = 0; k < n; k++)
+        Dial(says[k], TRUE);
+    InitDial(START_FILE_ISLAND + Island);
+    return TRUE;
+}
+
 static S32 SpellKeyDown(S32 n) {
     return CheckKey(DefKeys[n].Key1) OR CheckKey(DefKeys[n].Key2)
         OR CheckKey(GamepadKeys[n].Key1) OR CheckKey(GamepadKeys[n].Key2);
@@ -1174,6 +1195,24 @@ restartloop:
                 RestoreTimer();
             }
 
+            // (the race mod's pace notes: a note a script has just given said, as one read from the book -- RACEMOD.CPP RaceMod_NoteDue)
+            {
+                extern S32 RaceMod_NoteDue(S32 *slot);
+                S32 bookSlot = -1;
+                // (not before the scene is drawn: a full redraw still due waits a frame)
+                const S32 note = FirstTime != AFF_ALL_FLIP ? RaceMod_NoteDue(&bookSlot) : -1;
+                if (note >= 0) {
+                    if (bookSlot >= 0) InitIncrustDisp(INCRUST_INVENTORY | INCRUST_YCLIP, (S16)bookSlot, 0, 0, 0, 0, 3);
+                    InitDial(2);
+#ifdef CDROM
+                    NumObjSpeak = NUM_PERSO;
+#endif
+                    NumObjDial = NUM_PERSO;
+                    Dial(note, TRUE);
+                    InitDial(START_FILE_ISLAND + Island);
+                }
+            }
+
             InventoryAction = -1;
 
             // Console `useitem`: inject a one-frame inventory item-use (as MenuInventory would),
@@ -1186,6 +1225,9 @@ restartloop:
                     InventoryAction = DbgUseItemInject;
                     if (--DbgUseItemInjectN <= 0)
                         DbgUseItemInject = -1;
+                    // (the race mod's book and flask, used as from the inventory)
+                    if (RaceModInvSay(InventoryAction))
+                        InventoryAction = -1;
                 }
             }
 
@@ -1217,6 +1259,10 @@ restartloop:
                         invAct = -1;
                     }
                 }
+                // (the race mod's pace-note book and flask: their use says texts of file 2 -- RaceModInvSay; in the car too. Their slots'
+                // own uses, the conch's, are not made: RaceMod_InvKindHas)
+                if (RaceModInvSay(InventoryAction))
+                    invAct = -1;
                 if (carInv && invAct != FLAG_HOLOMAP && invAct != FLAG_ARDOISE && invAct != FLAG_VISIONNEUSE && invAct != FLAG_NOTE_BOURGMESTRE) invAct = -1;
                 switch (invAct) {
                 case FLAG_HOLOMAP: // holomap
