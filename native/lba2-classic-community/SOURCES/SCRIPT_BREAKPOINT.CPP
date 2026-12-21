@@ -3,6 +3,7 @@
 #include "SCRIPT_BREAKPOINT.H"
 
 #include <SYSTEM/LOG.H>
+#include <SYSTEM/TIMER.H> /* LockTimer, UnlockTimerDropping */
 
 #define MAX_BREAKPOINTS 64
 
@@ -62,7 +63,25 @@ S32 ScriptBreakpoint_PausedActor(void) { return s_paused ? s_pausedActor : -1; }
 S32 ScriptBreakpoint_PausedKind(void) { return s_pausedKind; }
 S32 ScriptBreakpoint_PausedOffset(void) { return s_pausedOffset; }
 
+/* The game clock stands still while a script is paused, and the paused time is dropped when it
+   runs on. The per-frame loop stops calling DoTrack/DoLife but still moves every object, so with
+   the clock running anything paced by it would go on with no script to stop it: a lift mid-ride
+   (MOVE.CPP GetDeltaMove) would fly past its stop for as long as the pause lasts. Held from the
+   first pause to the run that clears it; a step's re-pause keeps it held. */
+static S32 s_clockHeld = 0;
+
+static void HoldClock(S32 hold) {
+    if (hold && !s_clockHeld) {
+        LockTimer();
+        s_clockHeld = 1;
+    } else if (!hold && s_clockHeld) {
+        s_clockHeld = 0;
+        UnlockTimerDropping();
+    }
+}
+
 static S32 DoPause(S32 actor, S32 kind, S32 offset) {
+    HoldClock(1);
     s_paused = 1;
     s_pausedActor = actor;
     s_pausedKind = kind;
@@ -99,6 +118,7 @@ S32 ScriptBreakpoint_Hit(S32 actor, S32 kind, S32 offset) {
         s_skipArmed = 0;
         if (!s_forcePauseNext) {
             s_paused = 0;
+            HoldClock(0);
             return 0;
         }
         return 0; /* Step: let this one instruction run; the *next* Hit() call re-pauses below. */

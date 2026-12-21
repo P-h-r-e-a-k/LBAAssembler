@@ -73,6 +73,16 @@ void UnlockTimer() {
     }
 }
 
+void UnlockTimerDropping(void) {
+    if (TimerLock > 0) {
+        /* ManageTime under the lock samples the wall clock without crediting it; moving
+           LastTime there leaves the next unlocked ManageTime nothing of the pause to bank. */
+        ManageTime();
+        LastTime = TimerSystemHR;
+        UnlockTimer();
+    }
+}
+
 void SaveTimer() {
     if (!CmptMemoTimerRef++) {
         ManageTime();
@@ -451,12 +461,11 @@ void HandleEventsTimer(const PlatformEvent *event) {
             TimerFocusLocked = 0;
             /* A pause, as the original's was: the time spent away is dropped. A lock alone
                is transparent (docs/TIMING.md "Lock vs Save"), and would credit the whole
-               absence to the game clock on the next ManageTime, so every deadline running
-               on TimerRefHR (a script's wait, a door, a lap) would end the moment the
-               player came back. */
-            ManageTime();
-            LastTime = TimerSystemHR;
-            UnlockTimer();
+               absence to the game clock on the next ManageTime: every deadline running on
+               TimerRefHR (a script's wait, a door, a lap) would end the moment the player
+               came back, and whatever moves at a speed would cover the whole absence in one
+               frame -- a lift mid-ride (MOVE.CPP GetDeltaMove) thrown that far past its stop. */
+            UnlockTimerDropping();
         }
         break;
     case PLATFORM_EVENT_WINDOW_FOCUS_LOST:

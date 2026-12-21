@@ -44,3 +44,26 @@ set_target_properties(test_focus_pause PROPERTIES CXX_STANDARD 11)
 add_test(NAME test_focus_pause COMMAND test_focus_pause)
 
 register_host_test(test_focus_pause)
+
+# The game clock while a script is paused at a breakpoint: held still, the paused time dropped on the run.
+add_executable(test_breakpoint_clock test_breakpoint_clock.cpp
+    ${CMAKE_SOURCE_DIR}/SOURCES/SCRIPT_BREAKPOINT.CPP
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/TIMER.CPP
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOG.CPP
+    ${CMAKE_SOURCE_DIR}/LIB386/PLATFORM/PLATFORM.CPP)
+
+target_include_directories(test_breakpoint_clock PRIVATE
+    ${CMAKE_SOURCE_DIR}/LIB386/H
+    ${CMAKE_SOURCE_DIR}/SOURCES
+)
+
+# The breakpoint's log lines go through the structured log core (LOG.CPP), without the SDL_Log spine.
+target_compile_definitions(test_breakpoint_clock PRIVATE LBA_LOG_NO_SDL)
+
+target_link_libraries(test_breakpoint_clock PRIVATE SDL3::SDL3)
+
+set_target_properties(test_breakpoint_clock PROPERTIES CXX_STANDARD 11)
+
+add_test(NAME test_breakpoint_clock COMMAND test_breakpoint_clock)
+
+register_host_test(test_breakpoint_clock)

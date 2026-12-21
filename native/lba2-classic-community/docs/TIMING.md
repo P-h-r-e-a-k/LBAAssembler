@@ -56,14 +56,21 @@ Choose by intent:
 `SaveTimer/RestoreTimer` discarding time is intentional, not a bug. `LockTimer/UnlockTimer`
 *used* to discard time too — see the history section below.
 
-The pause while the window is in the background is a lock that drops its interval.
-`HandleEventsTimer` ([LIB386/SYSTEM/TIMER.CPP](../LIB386/SYSTEM/TIMER.CPP)) takes a lock on focus
-loss, when the player has the game pause there (`Timer_SetPauseOnFocusLoss`, cfg `PauseOnFocusLoss`),
-and on focus gain moves `LastTime` to now before releasing it, so the time away never reaches
-`TimerRefHR`: the original's pause, where every lock dropped its interval. A plain lock there would
-credit the whole absence on the next `ManageTime`, and every deadline on the game clock (a script's
-wait, a door, a lap time) would end the moment the player came back. It releases only the lock it
-took, whatever the choice is by then (`tests/timer/test_focus_pause.cpp`).
+The pauses a player sees are locks that drop their interval: `UnlockTimerDropping`
+([LIB386/SYSTEM/TIMER.CPP](../LIB386/SYSTEM/TIMER.CPP)) moves `LastTime` to now before releasing the
+lock, so the paused time never reaches `TimerRefHR`, as with the original's pause, where every lock
+dropped its interval. A plain lock there would credit the whole pause on the next `ManageTime`: every
+deadline on the game clock (a script's wait, a door, a lap time) would end at once, and whatever moves
+at a speed would cover the whole pause in one frame, a lift mid-ride (`GetDeltaMove`,
+[LIB386/3D/MOVE.CPP](../LIB386/3D/MOVE.CPP)) thrown that far past its stop. Two pauses take one:
+
+- **The window in the background:** `HandleEventsTimer` locks on focus loss, when the player has the
+  game pause there (`Timer_SetPauseOnFocusLoss`, cfg `PauseOnFocusLoss`), and drops on focus gain. It
+  releases only the lock it took, whatever the choice is by then (`tests/timer/test_focus_pause.cpp`).
+- **A script paused at a breakpoint:** [SOURCES/SCRIPT_BREAKPOINT.CPP](../SOURCES/SCRIPT_BREAKPOINT.CPP)
+  holds the clock from the pause to the `continue` that clears it, a `step` keeping the one hold. The
+  per-frame loop stops running scripts there but still moves every object, so with the clock running a
+  lift would go on past its stop for as long as the pause lasts (`tests/timer/test_breakpoint_clock.cpp`).
 
 ## `ManageTime` and the call-site population
 
