@@ -4043,10 +4043,13 @@ void comportement_{HeroWatching}()
         p.Edit(Museum, "the security room: a mop and bucket before the desk, hit through the door's broken panes it falls on the red button and the door opens", model =>
         {
             if (Citadel.CitadelMuseumDoor.GapSprite >= 0 && model.Actors.Count > MuseumDoor) model.Actors[MuseumDoor].Sprite = Citadel.CitadelMuseumDoor.GapSprite;
-            var mop = Citadel.CitadelProps.Actor(Citadel.CitadelProps.MopUp, MopFoot.X, MopFoot.Y, MopFoot.Z);
+            // (its fall's bodies its own entity's, generics 1 to MopFallFrames: CitadelProps.MopEntity; the props' five without it)
+            var mopEntity = Citadel.CitadelProps.MopEntity(p.Store.Directory);
+            var mop = Citadel.CitadelProps.Actor(mopEntity >= 0 ? 1 : Citadel.CitadelProps.MopUp, MopFoot.X, MopFoot.Y, MopFoot.Z);
+            if (mopEntity >= 0) mop.Entity = mopEntity;
             mop.Flags |= 1u;               // (CHECK_OBJ_COL: in the way, and hit by a ball -- hit_by() tells)
             mop.Armor = 51; mop.LifePoints = 50;
-            var frames = Citadel.CitadelProps.MopFrames;
+            var frames = mopEntity >= 0 ? Enumerable.Range(1, Citadel.CitadelProps.MopFallFrames).ToArray() : Citadel.CitadelProps.MopFrames;
             var steps = string.Concat(Enumerable.Range(1, frames.Length - 1).Select(k => $"    if ({MopLabel + k} == l_track())\n    {{\n        body({frames[k]});\n    }}\n"));
             var mopIndex = model.Actors.Count;
             var addMop = p.Add(model, mop, $@"void comportement_0()
@@ -4086,8 +4089,10 @@ void comportement_3()
 {{
 }}
 ");
-            var track = $"label(0);\nstop();\n\nlabel({MopLabel});\nwait_nb_dizieme(3);\nlabel({MopLabel + 1});\nwait_nb_dizieme(2);\nlabel({MopLabel + 2});\nwait_nb_dizieme(1);\n" +
-                        $"label({MopLabel + 3});\nwait_nb_dizieme(1);\nlabel({MopLabel + 4});\nwait_nb_dizieme(5);\nlabel({MopLabel + 5});\nstop();\n";
+            // (hit: standing a moment; each body of the fall a tenth of a second; on the button half a second, then it clicks)
+            var track = $"label(0);\nstop();\n\nlabel({MopLabel});\nwait_nb_dizieme(2);\n" +
+                        string.Concat(Enumerable.Range(1, frames.Length - 2).Select(k => $"label({MopLabel + k});\nwait_nb_dizieme(1);\n")) +
+                        $"label({MopLabel + frames.Length - 1});\nwait_nb_dizieme(5);\nlabel({MopLabel + frames.Length});\nstop();\n";
             // (Miss Bloop, talked to while the door is shut -- the button's state, var_cube(2), 0 -- ends on the hint: whatever she has said
             // before it, in every branch of her talk, the blueprints' too (HiddenPages' edit before this one))
             var stuck = p.Say(ChapterLine.BloopStuckDoor);

@@ -29,7 +29,20 @@ internal static partial class CitadelProps
     // button (see BuildMop)
     private static short[]? MopBox(int generic) => generic == MopUp ? new short[] { -450, 0, -450, 1300, 1600, 750 } : null;
 
-    public static Body BuildMop(byte[] header, int frame)
+    // The fall's frames on an entity of their own (the props' generics are all but used up): MopFallFrames bodies, standing to on the
+    // button, a tenth of a second each, tipping as a stick falls -- slow off the upright, quicker and quicker onto the button (the user,
+    // 2026-12-21, from a friend's play: "The small cut scene of the mop falling to activate the button in the museum isn't very smooth, we
+    // should add in more frames to improve this"; it was MopFrames, five). The standing one's box MopUp's.
+    public const int MopFallFrames = 10;
+    private const string MopWhat = "the museum's mop falling";
+    private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> MopOwn => Enumerable.Range(0, MopFallFrames).Select(k =>
+        (k + 1, $"the museum's mop and bucket, its fall {k} of {MopFallFrames - 1}", (Func<byte[], Body>)(h => BuildMopAt(h, MopFallTilt(k), k == 0 ? 0 : -1)), k == 0 ? MopBox(MopUp) : null));
+    public static int MopEntity(string gameDirectory) => InstallOwn(gameDirectory, MopWhat, MopOwn).Entity;
+    private static float MopFallTilt(int k) => (float)(k * k) / ((MopFallFrames - 1) * (MopFallFrames - 1));
+
+    public static Body BuildMop(byte[] header, int frame) => BuildMopAt(header, MopTilt[frame], frame);
+    // (`frame`: the props' five's, kept in their old extents; -1 the fall's own entity's, in their own)
+    private static Body BuildMopAt(byte[] header, float tilt, int frame)
     {
         var m = new CarMesh("a mop in a bucket", new[] { -1 });
         // the plane of the fall: `u` along the floor towards the button, the tip about the bucket's foot on that side (`edge`)
@@ -46,7 +59,7 @@ internal static partial class CitadelProps
         var top0 = foot0 + d0 * length;
         float Angle(Vector3 v) => MathF.Atan2(v.Y, Vector3.Dot(v, u));
         var fall = Angle(top0 - edge) - Angle(MopButton - edge);
-        var turn = Quaternion.CreateFromAxisAngle(axis, fall * MopTilt[frame]);
+        var turn = Quaternion.CreateFromAxisAngle(axis, fall * tilt);
         Vector3 At(Vector3 v) => edge + Vector3.Transform(v - edge, turn);
         // (the pair is built standing -- the quality sweep, 2026-12-09: turned and lit round, where it was two rings of ten and a cone --
         // and then tipped as far as this body's part of the fall, all of it at once)
