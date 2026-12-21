@@ -32588,10 +32588,19 @@ static void MapDot(S32 x0, S32 y0, double wx, double wz, S32 r, U8 colour) {
     }
 }
 
+// Whether the map belongs on the screen: a qualifying lap or a race under way -- the grid's count-down, or a lap begun over the start
+// line -- never while the car is only driven about, nor on a won track's laps for their own sake (lap_session=: Inert). The user,
+// 2026-12-21, from a friend's play: "Race track mini-map should only display during qualifying or a race, and not on during normal game
+// play".
+static int MapRacing(void) {
+    if (s_phase == PHASE_GRID) return 1;
+    return s_laps > 0 && !Inert();
+}
+
 // The map drawn, bottom right; its top (the display's gear and speed go over it), or the screen's height when it isn't drawn.
 static S32 DrawMinimap(S32 width, S32 height) {
     s_mapAtX = -1;
-    const U32 sig = s_mapHidden || s_place || !s_car.Hud || !MapOn() ? 0 : MapSignature();
+    const U32 sig = s_mapHidden || s_place || !s_car.Hud || !MapOn() || !MapRacing() ? 0 : MapSignature();
     if (!sig) return height;
     if (sig != s_mapSig) { s_mapSig = sig; MapLayout(); }
     if (!MapMask(width, height, sig)) return height;
