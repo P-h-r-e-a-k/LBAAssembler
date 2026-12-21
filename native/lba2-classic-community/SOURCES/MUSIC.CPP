@@ -264,6 +264,12 @@ static S32 MusicLoopWanted = FALSE;
 static S32 MusicForced = FALSE;
 static S32 PausedForced = FALSE; // (the music PauseMusic parked: whether it was forced -- a menu's theme may play in between)
 
+/* The island the music playing was started on (-1: none yet). A scene's music waits for the track playing to end (#406, CheckNextMusic)
+   while it is the same island's: a walk from scene to scene. Another island's scene starts its own at once -- the island's theme playing
+   out first would hold Polar Island's on over Citadel Island for minutes (the user, 2026-12-21, from a friend's play: "Polar Island music
+   not switching cleanly to the Citadel music when Citadel loaded, Citadel music only started when the [Polar] music had finished"). */
+static S32 MusicIsland = -1;
+
 static void ApplyMusicLoop(void) {
     SetStreamLoop(MusicLoopWanted AND !MusicForced);
 }
@@ -339,12 +345,21 @@ void PlayMusic(S32 num, S32 playit) {
 
         if (playit OR StopLastMusic)
             cur = 0;
-        else
+        else {
             cur = GetMusic();
+            /* (another island's music playing: this island's at once, the same track kept going) */
+            if (cur != 0 AND Island != MusicIsland) {
+                if (cur != (PtrTrackCD[num] & MUSIC))
+                    cur = 0;
+                else
+                    MusicIsland = Island;
+            }
+        }
 
         StopLastMusic = playit;
 
         if (cur == 0) {
+            MusicIsland = Island;
             if (!playit
                     OR GetMusic() != (PtrTrackCD[num] & MUSIC)) {
                 StopMusic();
