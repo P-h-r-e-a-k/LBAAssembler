@@ -150,6 +150,9 @@ static void FollowCamSwing(const double *from, const double *to, const double *f
  * raised road coming steeply down: RACEMOD.CPP): given the chosen length, the length to
  * use now. NULL: the chosen one. */
 S32 (*FollowCamArmHook)(S32 base) = NULL;
+/* The most the yaw's ease turns the view in a second, 4096ths of a turn, where something asks for
+ * a cap (a race-track mod's car driven outside a race: RACEMOD.CPP). NULL, or 0 from it: none. */
+S32 (*FollowCamYawRateHook)(void) = NULL;
 static S32 FollowCamGroundSettling = 0; /* ground clearance: lift still easing (keeps the dirty check live while the hero stands still) */
 static S32 FollowCamObstructExtra = 0;  /* obstruction clearance: eased pitch added for the render */
 static S32 FollowCamObstructTarget = 0; /* obstruction clearance: what the last probe asked for */
@@ -1133,7 +1136,18 @@ void UpdateFollowCameraExt(void) {
 
                 if (tau < FollowCamEaseMs / 3)
                     tau = FollowCamEaseMs / 3;
-                BetaCam = (BetaCam + FollowCamEaseStepMs(diff, dtMs, tau, FOLLOW_CAM_ROT_MIN_RATE, &FollowCamYawCarry)) & 4095;
+                S32 step = FollowCamEaseStepMs(diff, dtMs, tau, FOLLOW_CAM_ROT_MIN_RATE, &FollowCamYawCarry);
+                S32 most = FollowCamYawRateHook ? FollowCamYawRateHook() : 0;
+                if (most > 0) {
+                    most = (S32)((S64)most * dtMs / 1000);
+                    if (most < 1)
+                        most = 1;
+                    if (step > most OR step < -most) {
+                        step = step > 0 ? most : -most;
+                        FollowCamYawCarry = 0;
+                    }
+                }
+                BetaCam = (BetaCam + step) & 4095;
             } else if (diff > FOLLOW_CAM_ROT_THRESHOLD OR diff < -FOLLOW_CAM_ROT_THRESHOLD) {
                 /* Manual orbit (mouse/stick): tight lerp for responsive feel.
                                  * Auto-follow: distance-scaled inertia for cinematic drift. */

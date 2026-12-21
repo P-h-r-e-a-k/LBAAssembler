@@ -4190,6 +4190,14 @@ extern S32 (*SightFloorHook)(S32 x, S32 z, S32 y);
 extern S32 (*TerrainUnderHook)(S32 x, S32 y, S32 z);
 extern S32 FollowCamera;                                 // FOLLOWCAM.CPP
 extern S32 (*FollowCamArmHook)(S32 base);
+extern S32 (*FollowCamYawRateHook)(void);                // ... a cap on how fast the view comes round behind the hero
+// (the car driven outside a race: the view comes round behind it no quicker than this, 4096ths of a turn a second -- 60 degrees. On the
+// Citadel quay's turn onto the ferry the car turns on the spot at 75 degrees a second, and without the cap the view, far out behind it,
+// swings round with it at up to 88: the user, 2026-12-21, from a friend's play: "When Twinsen takes the 90 degree turn in the citadel quay to get onto the
+// ferry in the car it causes the camera to swing around very fast")
+#define RACE_CAR_VIEW_TURN 683
+static int MapRacing(void);
+static S32 CarViewTurn(void) { return Comportement == C_BUGGY && !MapRacing() ? RACE_CAR_VIEW_TURN : 0; }
 extern S32 (*FollowCamEyeHook)(S32 *eye, S32 *target);
 extern const char *FollowCamEyeWho;                      // FOLLOWCAM.CPP: which camera of the hook placed the eye (camtrace)
 extern S32 FollowCamArmPercent;                          // ... the arm's length for a view further back (camera=)
@@ -7396,6 +7404,7 @@ static void Load(const char *path, int carOnly = 0) {
     if (s_nbArcs) Log_Info("[racemod] %d carried jump(s), %d cube scenes", s_nbArcs, s_nbCubeScenes);
     // (every track's: the views -- camera= -- are its, whatever cameras of its own the track has; without any it gives the arm's eye)
     FollowCamEyeHook = RaceCameraEye;
+    FollowCamYawRateHook = CarViewTurn;
     // (a roulette wheel: its head and its ball posed as their cube's decors are drawn)
     // (follow_decor= too: the quay lift's grate went down with its plate only while the island's file had a deck lift as well -- the
     // museum's, gone since 2026-11-20 -- and stayed at the top after, Twinsen sinking through it: the user, 2026-11-20, "it's reverted to
