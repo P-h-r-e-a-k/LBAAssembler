@@ -466,10 +466,18 @@ S32 PlayAcf(const char *name) {
         }
         s_playacf_playing = 1;
 
-        /* (a ferry crossing's film: one of the ferry's own in its place, some crossings -- RACEMOD.CPP RaceMod_FerryFilm) */
+        /* (a ferry crossing's film: one of the ferry's own in its place, its departure film left out -- RACEMOD.CPP RaceMod_FerryFilm) */
         if (!AcfExactName) {
             extern const char *RaceMod_FerryFilm(const char *name);
             const char *own = RaceMod_FerryFilm(name);
+            /* (none: the game's film left out, counted as seen all the same) */
+            if (own == NULL) {
+                const S32 asked = GetNumAcf(name);
+                if (asked >= 0)
+                    ListVarGame[FLAG_ACF + (asked / 16)] |= (S16)(1 << (asked & 15));
+                s_playacf_playing = 0;
+                return 0;
+            }
             if (own != name) {
                 /* (the game's film counts as seen, as its scripts and the films' replay expect) */
                 const S32 asked = GetNumAcf(name);

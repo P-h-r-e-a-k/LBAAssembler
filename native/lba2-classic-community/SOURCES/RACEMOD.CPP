@@ -29964,16 +29964,18 @@ void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
 // we'll probably end up modelling 3 different ferry videos"): files beside the movie bank, FERRY1.SMK to FERRY9.SMK (PLAYACF.CPP
 // Acf_LooseFilm; made by tools/FerryFilm), played in the place of the game's own crossing films. The game's scripts (the quays' and the
 // sea's scenes: 43, 197 out to the Desert; 60, 200 back to Citadel) play BOAT2 -- the departure -- and then one of BOAT1, BOAT3 and BOAT4,
-// never the one before (game variable 108). Asked for one of those three, this gives one of the ferry's own instead: the first crossing
-// since the game was started always (a new film is seen at once), and after that as often as its share of all the crossing films -- with
-// three of each, one crossing in two -- and never the same one twice running while there is another. A film can come in two cuts, one
+// never the one before (game variable 108). Asked for one of those three, this gives one of the ferry's own instead, every crossing, never
+// the same one twice running while there is another; and BOAT2, the game's departure before it, is left out (NULL: PLAYACF.CPP plays
+// nothing) -- the ferry's own film is the whole crossing, and the game's departure ahead of it showed the hovercraft pulling out before
+// the new ferry did (the user, 2026-12-21, from a friend's play: "During the ferry crossing, it looked like two movies played, the original
+// movie of the ferry pulling out of port, followed by our new one, we should make sure only our movies are playing"). A film can come in two cuts, one
 // for each way across, the islands in it the right way round: FERRY<n>D.SMK toward the Desert, FERRY<n>C.SMK toward Citadel; either
 // missing, FERRY<n>.SMK is played both ways. The game's own bookkeeping (108, FLAG_ACF) goes on as if its film had played.
 #define RACE_FERRY_FILMS 9
 const char *RaceMod_FerryFilm(const char *name) {
     static char s_film[16];
-    static int s_last = -1, s_shown = 0;
-    if (!name || strncasecmp(name, "BOAT", 4) || (name[4] != '1' && name[4] != '3' && name[4] != '4') || (name[5] && name[5] != '.')) return name;
+    static int s_last = -1;
+    if (!name || strncasecmp(name, "BOAT", 4) || (name[4] != '1' && name[4] != '2' && name[4] != '3' && name[4] != '4') || (name[5] && name[5] != '.')) return name;
     const char way = (NumCube == 60 || NumCube == 200) ? 'C' : 'D';
     char path[ADELINE_MAX_PATH], films[RACE_FERRY_FILMS][16];
     int have[RACE_FERRY_FILMS], n = 0;
@@ -29986,10 +29988,10 @@ const char *RaceMod_FerryFilm(const char *name) {
         have[n++] = i;
     }
     if (n == 0) return name;
-    if (s_shown && rand() % (n + 3) >= n) { Log_Info("[racemod] ferry film: the game's own %s this crossing (%d of the ferry's own beside the game's 3)", name, n); return name; }
+    if (name[4] == '2') { Log_Info("[racemod] ferry film: the game's departure, %s, left out -- the ferry's own film is the crossing (scene %d)", name, (int)NumCube); return NULL; }
     int pick = rand() % n;
     if (n > 1 && have[pick] == s_last) pick = (pick + 1 + rand() % (n - 1)) % n;
-    s_last = have[pick]; s_shown = 1;
+    s_last = have[pick];
     snprintf(s_film, sizeof(s_film), "%s", films[pick]);
     Log_Info("[racemod] ferry film: %s in the place of %s (scene %d, toward %s; %d of the ferry's own)", s_film, name, (int)NumCube, way == 'C' ? "Citadel" : "the Desert", n);
     return s_film;
