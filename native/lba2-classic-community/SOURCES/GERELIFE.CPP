@@ -1030,6 +1030,19 @@ void DoLife(U8 numobj) {
                 break;
             }
 
+            // (not out of the car while a car ferry holds it for its crossing -- RACEMOD.CPP RaceMod_CarLocked: the car's script lets him out
+            // by set_dir_obj(0, MOVE_MANUAL) on the action key, and the crossing begun in the same frame would sail with him stood on the
+            // quay; the user, 2026-12-21, from a friend's play: "Somehow the user managed to get out of the car and trigger the ferry scene
+            // at the same time whilst they weren't on the ferry")
+            if (obj == NUM_PERSO AND Comportement == C_BUGGY AND (*PtrPrg == MOVE_MANUAL OR *PtrPrg == NO_MOVE)) {
+                extern S32 RaceMod_CarLocked(void);
+                if (RaceMod_CarLocked()) {
+                    PtrPrg++;
+                    Log_Info("[life] not out of the car while the ferry holds it");
+                    break;
+                }
+            }
+
             if (ptrobjt->LifePoint > 0) {
                 oldmove = ptrobjt->Move;
 

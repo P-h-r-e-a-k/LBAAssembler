@@ -30577,6 +30577,9 @@ S32 RaceMod_HoverBackHeld(const T_OBJET *o) {
     return s_hoverBack && Comportement == C_JETPACK && o->GenAnim == GEN_ANIM_RECULE && !(o->WorkFlags & FALLING);
 }
 
+// Twinsen kept in his car (GERELIFE.CPP set_dir_obj): a car ferry holds it for its crossing, car_ferry='s hold.
+S32 RaceMod_CarLocked(void) { return RaceMod_Active() && FerryHolding(); }
+
 // The player's car stands on the grid until the count-down's GO (BUGGY.CPP RaceSpeed).
 S32 RaceMod_Held(void) {
     // (not a won dream's car over its jump: wake_flight=; a car ferry's crossing: car_ferry='s hold)
