@@ -353,8 +353,8 @@ internal static partial class HouseDuvet
         // (an edge rolled over: from a point of the top's edge at `h`, out and down -- a third of the way, most of the way, then in under
         // it, to `low`)
         (float Out, float Y)[] Roll(float h, float low, float last = 11, float scale = 1) => new[] { (22f * scale, h - 0.3f * (h - low)), (30f * scale, h - 0.72f * (h - low)), (last * scale, low) };
-        // (its rows come back: the edge, then the roll's three)
-        int[][] RollOver(int bone, Finish f, int[] edge, Vector3 away, float low, float last = 11, float scale = 1)
+        // (its rows come back: the edge, then the roll's three. `deep`: no further down from each point of the edge than this)
+        int[][] RollOver(int bone, Finish f, int[] edge, Vector3 away, float low, float last = 11, float scale = 1, float? deep = null)
         {
             var rows = new List<int[]> { edge };
             var row = edge;
@@ -363,7 +363,7 @@ internal static partial class HouseDuvet
                 var next = edge.Select(h =>
                 {
                     var at = m.At(h);
-                    var q = Roll(at.Y, low, last, scale)[r];
+                    var q = Roll(at.Y, deep is { } d ? MathF.Max(low, at.Y - d) : low, last, scale)[r];
                     return Pt(bone, f, at.X + away.X * q.Out, q.Y, at.Z + away.Z * q.Out);
                 }).ToArray();
                 Strip(bone, f, row, next);
@@ -378,9 +378,14 @@ internal static partial class HouseDuvet
         // halves flat and meeting along it as two tufts do)
         bool tight = st.Generic == Made;
         bool IsSeam(bool east) => east ? shape.SeamEast : shape.SeamWest;
-        int[][] Side(int bone, Finish f, int[] edge, bool east, float low, float last = 11) => IsSeam(east) && tight
+        // (`strip`: a strip's side, or the hem's. At a seam that faces away from the room's camera -- Zoe's half's, the bed's far side
+        // of it -- it is rolled under a quilt's thickness and no more: down to the mattress, a strip turned up on its way held that
+        // side out flat behind it, and the hem's, the sheet's cream, was a pale flag along the seam over the other half -- loose in
+        // the middle of the duvet once the strips before it hid where it joined, 2026-12-21)
+        int[][] Side(int bone, Finish f, int[] edge, bool east, float low, float last = 11, bool strip = false) => IsSeam(east) && tight
             ? RollOver(bone, f, edge, east ? Vector3.UnitX : -Vector3.UnitX, UnderY, 11, SeamOut)
-            : RollOver(bone, f, edge, east ? Vector3.UnitX : -Vector3.UnitX, low, last);
+            : RollOver(bone, f, edge, east ? Vector3.UnitX : -Vector3.UnitX, low, last, 1,
+                strip && IsSeam(east) && Vector3.Dot(east ? Vector3.UnitX : -Vector3.UnitX, bed.Camera) < 0 ? Base - UnderY : null);
         // (the sides' ends where two parts meet -- a strip and the one before it, the first strip and the foot end: each part's side
         // roll's end there, from the top's edge down [part, east side, its south end]. See the webs, below)
         var ends = new Dictionary<(int Bone, bool East, bool South), int[]>();
@@ -432,8 +437,16 @@ internal static partial class HouseDuvet
         }
         // (how much of the shape over him a line along the bed keeps: the head end's, the foot end's, from one to the other across
         // the strip by the hinge and the foot end's first tuft)
+        // (a shape whose foot end stays over its sleeper's legs, HouseDuvet.Couple.cs LegsUnder: the strips and the hinge's line the
+        // head end's -- flat once they are drawn back, the hinge's seam closed as they turn on it -- and the foot end all of its
+        // shape from a tuft past the hinge on)
         float Kept(int j)
         {
+            if (shape.LegsUnder)
+            {
+                var s = Math.Clamp((j - hingeLine) / 3f, 0, 1);
+                return st.Head + (1 - st.Head) * s * s * (3 - 2 * s);
+            }
             var t = Math.Clamp((j - (hingeLine - 3)) / 6f, 0, 1);
             return st.Head + (st.Foot - st.Head) * t * t * (3 - 2 * t);
         }
@@ -474,8 +487,8 @@ internal static partial class HouseDuvet
         {
             var line = 3 * (HeadTufts - bone);
             var top = Quilt(bone, cover, 1, (i, j) => new Vector3(X(i), High(i, line + j), quiltZ[line + j]), Puff);
-            var west = Side(bone, cover, new[] { top[0, 0, 0, 0], top[0, 0, 0, 1] }, false, lowWest, lastOut);
-            var east = Side(bone, cover, new[] { top[across - 1, 0, 1, 0], top[across - 1, 0, 1, 1] }, true, lowEast, lastOut);
+            var west = Side(bone, cover, new[] { top[0, 0, 0, 0], top[0, 0, 0, 1] }, false, lowWest, lastOut, true);
+            var east = Side(bone, cover, new[] { top[across - 1, 0, 1, 0], top[across - 1, 0, 1, 1] }, true, lowEast, lastOut, true);
             foreach (var south in new[] { false, true }) { End(bone, false, south, west); End(bone, true, south, east); }
             // (its underside: tufted too, its tufts out downward -- up, once it lies on its back)
             if (st.Underside[bone - 1]) Quilt(bone, under, 1, (i, j) => new Vector3(X(i), UnderY, quiltZ[line + j]), -Puff);
@@ -510,8 +523,8 @@ internal static partial class HouseDuvet
             };
             Strip(HeadTufts, sheet, rows[0], rows[1]);
             Strip(HeadTufts, sheet, rows[1], rows[2]);
-            Side(HeadTufts, sheet, rows.Select(r => r[0]).ToArray(), false, lowWest, lastOut);
-            Side(HeadTufts, sheet, rows.Select(r => r[^1]).ToArray(), true, lowEast, lastOut);
+            Side(HeadTufts, sheet, rows.Select(r => r[0]).ToArray(), false, lowWest, lastOut, true);
+            Side(HeadTufts, sheet, rows.Select(r => r[^1]).ToArray(), true, lowEast, lastOut, true);
             var lip = new[] { (Out: 9f, Part: 0.3f), (Out: 12f, Part: 0.72f), (Out: 2f, Part: 1f) };
             var row = rows[0];
             foreach (var (o, part) in lip)
