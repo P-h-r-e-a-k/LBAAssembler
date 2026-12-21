@@ -661,7 +661,10 @@ internal static partial class RaceTrackStory
             int ask = EveningId(p.Say, EveningLine.ZoeComingHome), yes = EveningId(p.Say, EveningLine.YesHome), soon = EveningId(p.Say, EveningLine.HomeSoon),
                 ahead = EveningId(p.Say, EveningLine.ZoeAhead);
             // (her question: from her own script when Twinsen talks to her, from the climb's helper when he goes to go down -- "Yes" and they
-            // are arm in arm, her own body gone into theirs, and down; "soon" and she goes down ahead of him)
+            // are arm in arm, her own body gone into theirs, and home at once: the night's house (NightHouseStory: in by its front door, each
+            // their own again, she beside him) -- the walk home arm in arm went at her pace, the user, 2026-12-21, from a friend's play: "If
+            // Twinsen chooses "Let's go home" when Zoe asks him at the top of the lighthouse let's teleport them both back to inside the night
+            // house instead of forcing them to walk as Twinsen with Zoe walks slowly"; "soon" and she goes down ahead of him)
             string Question(bool self, string down) => $@"set_var_game({DayVar}, {TiredAside});
             add_choice({yes});
             add_choice({soon});
@@ -671,7 +674,7 @@ internal static partial class RaceTrackStory
             {{
                 set_var_game({DayVar}, {Tired});
                 comportement_hero({TwinsenAndZoe});
-                {down}
+                change_cube({NightHouse});
                 {(self ? "invisible(1);\n                suicide();" : $"set_comportement_obj({zoeIndex}, comportement_4);")}
             }}
             else
