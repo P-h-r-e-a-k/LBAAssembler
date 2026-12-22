@@ -268,6 +268,12 @@ T_FILEONHD TabFileOnHD[MAX_FILE_VOICE];
 
 U32 TotalSizeFileHD = 0;
 S32 LanguageCD = 0; // English, i.e. TabLanguage[0]
+/* The language the voices speak in, any of the six, whatever the text's (Language). LBA2 was voiced in the first three; in the
+   others the race mod's own clips speak (VOICES\, LoadClip), and a line with none is said by LanguageCD's recording. LanguageCD
+   stays one of the three, the one whose VOX banks and film tracks play: VoiceLanguage itself where it is one, else French, the
+   nearest to Spanish, Italian and Portuguese (SetVoiceLanguage). */
+S32 VoiceLanguage = 0;
+static S32 VoiceLanguageNamed = FALSE; // the cfg's VoiceLanguage key names one
 S32 NbFileOnHD = 0; // No File for the moment
 S32 MaxVoice = 0;
 
@@ -413,6 +419,21 @@ void InitLanguage() {
         Log_Warn("LanguageCD '%s' not recognised, no speech", string);
     }
 
+    /* VoiceLanguage (the Options' Voice language). A cfg without the key speaks as before it: in the text's language where LBA2
+       has no voices in it (its clips), else in LanguageCD's (VoiceLanguageDefault). */
+    strcpy(string, DefFileBufferReadStringDefault("VoiceLanguage", ""));
+    n = FindLanguage(string);
+    VoiceLanguageNamed = (n >= 0);
+    if (n >= 0) {
+        SetVoiceLanguage(n);
+        FlagSpeak = TRUE;
+    } else {
+        if (string[0] != '\0') {
+            Log_Warn("VoiceLanguage '%s' not recognised, the voices follow LanguageCD", string);
+        }
+        VoiceLanguageDefault();
+    }
+
     if (!SamplesEnable)
         FlagSpeak = FALSE; // No Sound PC
 
@@ -448,6 +469,29 @@ const char *GetLanguageName(S32 language) {
 /*-------------------------------------------------------------------------*/
 S32 GetVoiceLanguageCount(void) {
     return 3;
+}
+
+/*-------------------------------------------------------------------------*/
+void SetVoiceLanguage(S32 language) {
+    if (language < 0 OR language >= NB_LANGUAGES) {
+        language = 0; // English
+    }
+    VoiceLanguage = language;
+    LanguageCD = (language < GetVoiceLanguageCount()) ? language : 1; // Français
+}
+
+/*-------------------------------------------------------------------------*/
+/* The voices of a cfg that doesn't name them (VoiceLanguage): the text's language where LBA2 has no voices in it, else
+   LanguageCD's; LanguageCD itself one of the three. Called again after a --language override. */
+void VoiceLanguageDefault(void) {
+    if (VoiceLanguageNamed) {
+        return;
+    }
+    if (LanguageCD < 0 OR LanguageCD >= GetVoiceLanguageCount()) {
+        SetVoiceLanguage(LanguageCD);
+        return;
+    }
+    VoiceLanguage = (Language >= GetVoiceLanguageCount() AND Language < NB_LANGUAGES) ? Language : LanguageCD;
 }
 #endif
 
@@ -1171,11 +1215,41 @@ S32     IsVoiceFileOnHD( S32 island )
    last one, MaxVoice), so each is a clip of its own, made with Chatterbox from the character's retail voice:
        VOICES/<EN|FR|DE|SP|IT|PO>_<nnn|GAM>_<text id>.ogg      e.g. VOICES/EN_000_1076.ogg (Citadel's text 1076, English)
    (the VOX file's name, ListLanguage + ListFileText, and the text's id -- its id, not its place). A clip is played before the VOX
-   entry, so one also speaks a retail text the mod changed (the old recording said the old words). Its language: the voice language
-   (LanguageCD, one of the three LBA2 was voiced in), or the text language when that is one the game never had voices in (Spanish,
-   Italian, Portuguese: their clips were made too); the voice language's clip when the text language's is missing. */
+   entry, so one also speaks a retail text the mod changed (the old recording said the old words). Its language: the voices'
+   (VoiceLanguage, any of the six, whatever the text's); LanguageCD's, the recorded language behind it, when that one's is missing. */
 static U8 *BufClip = NULL;
 static S32 BufClipSize = 0;
+
+/* Whether the game has clips of its own in `language` (VOICES\<EN|FR|DE|SP|IT|PO>_*.ogg); the Options offer a language LBA2
+   was not voiced in only then. Looked for once a language. */
+S32 HasVoiceClips(S32 language) {
+    static S32 known[NB_LANGUAGES];
+    static S32 looked[NB_LANGUAGES];
+    char dir[ADELINE_MAX_PATH];
+    DIR *d;
+    struct dirent *e;
+    size_t len;
+
+    if (language < 0 OR language >= NB_LANGUAGES)
+        return (FALSE);
+    if (looked[language])
+        return (known[language]);
+    looked[language] = TRUE;
+    known[language] = FALSE;
+    GetResPath(dir, ADELINE_MAX_PATH, "VOICES");
+    d = opendir(dir);
+    if (!d)
+        return (FALSE);
+    len = strlen(ListLanguage[language]);
+    while ((e = readdir(d)) != NULL) {
+        if (!strncasecmp(e->d_name, ListLanguage[language], len)) {
+            known[language] = TRUE;
+            break;
+        }
+    }
+    closedir(d);
+    return (known[language]);
+}
 
 static S32 LoadClip(S32 lang, S32 file, S32 text) {
     char name[64];
@@ -1227,7 +1301,7 @@ static S32 SpeakClip(S32 text) {
     if (LastFileInit < START_FILE_ISLAND - 1) // SYS CRE not spoken
         return (0);
 
-    lang = (Language >= GetVoiceLanguageCount()) ? Language : LanguageCD;
+    lang = VoiceLanguage;
     size = LoadClip(lang, LastFileInit, text);
     if (!size AND lang != LanguageCD) {
         lang = LanguageCD;

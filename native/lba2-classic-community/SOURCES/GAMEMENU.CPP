@@ -534,7 +534,7 @@ static void BuildCustomMenuText(S32 num, char *string) {
 
     case MENU_ID_VOICE_LANGUAGE:
 #ifdef CDROM
-        FormatUtf8ToCp850(string, 256, GetLocalizedMenuLabel(MENU_LABEL_VOICE_LANGUAGE), GetLanguageName(LanguageCD));
+        FormatUtf8ToCp850(string, 256, GetLocalizedMenuLabel(MENU_LABEL_VOICE_LANGUAGE), GetLanguageName(VoiceLanguage));
 #else
         string[0] = 0;
 #endif
@@ -799,28 +799,31 @@ static void CycleRendererChoice(S32 step) {
 }
 
 #ifdef CDROM
-static void ClampVoiceLanguage(void) {
-    const S32 count = GetVoiceLanguageCount();
-
-    if (LanguageCD < 0 OR LanguageCD >= count) {
-        LanguageCD = 0; // English, i.e. TabLanguage[0]
-    }
+/* The voices, whatever the text's language: the three LBA2 was voiced in, and any other the game has clips of its own in
+   (HasVoiceClips). */
+static S32 VoiceLanguageOffered(S32 language) {
+    return (language < GetVoiceLanguageCount() OR language == VoiceLanguage OR HasVoiceClips(language));
 }
 
 static void CycleVoiceLanguage(S32 step) {
-    const S32 count = GetVoiceLanguageCount();
+    const S32 count = GetLanguageCount();
+    S32 n = VoiceLanguage;
+    S32 tries;
 
     if (count <= 0) {
         return;
     }
 
-    ClampVoiceLanguage();
-
-    LanguageCD += step;
-    if (LanguageCD < 0)
-        LanguageCD = count - 1;
-    if (LanguageCD >= count)
-        LanguageCD = 0;
+    for (tries = 0; tries < count; tries++) {
+        n += step;
+        if (n < 0)
+            n = count - 1;
+        if (n >= count)
+            n = 0;
+        if (VoiceLanguageOffered(n))
+            break;
+    }
+    SetVoiceLanguage(n);
 
     FlagSpeak = SamplesEnable;
 }
@@ -3510,10 +3513,6 @@ S32 GereVolumeMenu(void) {
 S32 GereLanguageMenu(void) {
     S32 select;
     S32 flag = 0;
-
-#ifdef CDROM
-    ClampVoiceLanguage();
-#endif
 
     CopyScreen(Screen, Log);
     BoxStaticAdd(0, 0, ModeDesiredX - 1, ModeDesiredY - 1);

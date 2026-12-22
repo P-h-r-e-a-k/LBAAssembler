@@ -81,7 +81,8 @@ lba2.cfg stores user preferences and last-save info. Read at startup, written at
 | Version_US | int | any | -1 when absent | Read into `Version_US` and never used anywhere. Unrelated to `Version`. See [VERSIONS.md](VERSIONS.md#version_us) |
 | ShowDistribLogo | int | 0, 1 | 1 when `Version` is declared, 0 when it is not | Whether the publisher splash is drawn. Set via the `distrib logo` console command. The default is derived rather than stored, because a release that declares nothing ships no publisher branding either and a value read off the data is not grounds for showing one. Read only, never written back. See [VERSIONS.md](VERSIONS.md) |
 | Language | string | English, Français, Deutsch, Español, Italiano, Portugues | English | Must match `TabLanguage[]` exactly (case-insensitive) |
-| LanguageCD | string | Same as Language | English | Voice CD language; only used with CDROM build |
+| LanguageCD | string | Same as Language | English | Voice CD language (English, Français or Deutsch: the VOX banks and film tracks); only used with CDROM build |
+| VoiceLanguage | string | Same as Language | (none) | The voices' language, any of the six, whatever `Language`: the race mod's own clips (`VOICES\`), then LanguageCD's recording; Spanish, Italian and Portuguese set LanguageCD to Français. Absent: the voices follow `Language` where LBA2 has no voices in it, else LanguageCD |
 | FlagKeepVoice | string | ON, OFF | ON | Keep voice files on HD |
 | MenuMouse | int | 0, 1 | 1 | 1 = menu cursor, hover/left-click confirm, wheel for sliders and save list; 0 = keyboard/joystick only (classic) |
 | TextureFilter | int | 0–2 | 0 | Filtered texture sampling in the software fillers. 0=off (unchanged output), 1=horizontal 2-tap, 2=bilinear 4-tap. `LBA2_TEXFILTER` overrides for one run without persisting. See [GFX_OPTIONS.md](GFX_OPTIONS.md) |
@@ -110,9 +111,9 @@ lba2.cfg stores user preferences and last-save info. Read at startup, written at
 | Version_US | None; read but never used | ReadConfigFile | (never written) |
 | ShowDistribLogo | Publisher splash on or off | ReadConfigFile / `distrib logo` console | (`distrib logo` console) |
 | LanguageInstall, Demo, PathInstall | None; installer bookkeeping, never read | (installer only) | (installer) |
-| Language, LanguageCD, FlagKeepVoice | Language / voice CD | MESSAGE.CPP, ReadConfigFile / WriteConfigFile | Options → Choose language |
+| Language, LanguageCD, VoiceLanguage, FlagKeepVoice | Language / voice CD | MESSAGE.CPP, ReadConfigFile / WriteConfigFile | Options → Choose language |
 
-**Note:** `FlagKeepVoice` remains installer / CONFIG-tool managed. `Language` and `LanguageCD` are now also written by the in-game Options menu.
+**Note:** `FlagKeepVoice` remains installer / CONFIG-tool managed. `Language`, `LanguageCD` and `VoiceLanguage` are now also written by the in-game Options menu.
 
 ### Community / modernized additions
 

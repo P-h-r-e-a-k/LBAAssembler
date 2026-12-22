@@ -39,6 +39,7 @@ extern S32 Language; // English
 
 #ifdef CDROM
 extern S32 LanguageCD; // Français, a changer of course!
+extern S32 VoiceLanguage; // the voices': any of the six (LanguageCD the recorded one behind it)
 #endif
 
 extern S32 FlagRestoreCD;
@@ -72,6 +73,9 @@ extern S32 GetLanguageCount(void);
 extern const char *GetLanguageName(S32 language);
 #ifdef CDROM
 extern S32 GetVoiceLanguageCount(void);
+extern void SetVoiceLanguage(S32 language);
+extern void VoiceLanguageDefault(void);
+extern S32 HasVoiceClips(S32 language);
 #endif
 extern void ReloadMultiTextFile(S32 file);
 extern S32 LastFileInit; /* the text bank InitDial loaded last, -1 none */

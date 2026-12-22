@@ -5761,10 +5761,9 @@ static void RaceSoundsRead(void) {
     // (each in the voices' language where it has one, <kind>_<name>_<FR|DE|SP|IT|PO>.WAV, as the count-down's words are; else the
     // English one -- the user, 2026-12-21, from a friend's play: "The audio played when items are picked up is currently only in English,
     // we should have these translated")
-    extern S32 Language, LanguageCD;
-    extern S32 GetVoiceLanguageCount(void);
+    extern S32 VoiceLanguage;
     extern const char *ListLanguage[];
-    const S32 lang = Language >= GetVoiceLanguageCount() ? Language : LanguageCD;
+    const S32 lang = VoiceLanguage;
     for (int k = 0; k < 2; k++)
         for (int i = 0; i < PU_COUNT; i++) {
             if (!s_puSoundName[k][i]) continue;
@@ -5828,10 +5827,9 @@ static void CountVoiceFrame(S32 now) {
     else if (s_nbSpots && s_phase == PHASE_RACE && s_goAt && now >= s_goAt && now < s_goAt + 1000) step = 0;
     if (step < 0 || step == s_countSaid) return;
     s_countSaid = step;
-    extern S32 Language, LanguageCD;
-    extern S32 GetVoiceLanguageCount(void);
+    extern S32 VoiceLanguage;
     extern const char *ListLanguage[];
-    const S32 lang = Language >= GetVoiceLanguageCount() ? Language : LanguageCD;
+    const S32 lang = VoiceLanguage;
     const char *word = step == 3 ? "3" : step == 2 ? "2" : step == 1 ? "1" : "GO";
     char name[48];
     snprintf(name, sizeof(name), "COUNT_%s_%.2s_%s.WAV", s_countVoice, lang >= 0 && lang < 6 ? ListLanguage[lang] : "EN", word);
@@ -24472,10 +24470,9 @@ static void BoxShout(S32 now, int first, int count) {
     s_boxShout = s_boxShoutLast = k;
     s_boxShoutUntil = now + BOX_SHOUT_MS;
     s_boxShoutNext = now + BoxRnd(4500, 8000);
-    extern S32 Language, LanguageCD;
-    extern S32 GetVoiceLanguageCount(void);
+    extern S32 VoiceLanguage;
     extern const char *ListLanguage[];
-    const S32 lang = Language >= GetVoiceLanguageCount() ? Language : LanguageCD;
+    const S32 lang = VoiceLanguage;
     char name[48];
     snprintf(name, sizeof(name), "CROWD_%.2s_%02d.WAV", lang >= 0 && lang < 6 ? ListLanguage[lang] : "EN", k + 1);
     if (RaceMod_PlaySound(name, NULL) == 0xFFFFFFFF && lang != 0) {

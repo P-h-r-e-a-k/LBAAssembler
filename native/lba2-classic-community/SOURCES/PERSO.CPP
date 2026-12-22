@@ -2909,6 +2909,9 @@ int Lba2Main(int argc, char *argv[]) {
        check a language without editing their cfg. */
     if (Control_HasLanguage()) {
         Language = Control_GetLanguage();
+#ifdef CDROM
+        VoiceLanguageDefault(); // a cfg that doesn't name the voices: the text's language's, as with the cfg's own
+#endif
         if (Control_IsVerbose())
             fprintf(stderr, "[control] --language: %s (index %d)\n",
                     GetLanguageName(Language), (int)Language);
