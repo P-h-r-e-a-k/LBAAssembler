@@ -372,9 +372,11 @@ static const char *s_clutVertSrc =
     "varying float vSlot;\n"
     "varying vec4 vUVBox;\n"
     "varying float vClutRow;\n"
+    "varying vec2 vEng;\n" /* (the engine pixel: the cut-away's circle) */
     "void main() {\n"
     "    vTexOffset = aTexOffset;\n"
     "    vClutRow = aClutRow;\n"
+    "    vEng = aPos + uPixOffset;\n"
     "    vMode = aMode;\n"
     "    vFlat = aFlat;\n"
     "    vFlags = aFlags;\n"
@@ -435,6 +437,12 @@ static const char *s_clutFragSrc =
     "varying float vSlot;\n"
     "varying vec4 vUVBox;\n"
     "varying float vClutRow;\n"
+    "varying vec2 vEng;\n"
+    /* The cut-away round the hero (GpuDrawParams.cut): a polygon marked cuttable (GpuVertex.Slot bit 7) leaves out its fragments
+       inside the circle -- middle xy, radius z, engine pixels -- nearer than its depth w; from uCutInner out only every other one, as
+       the software's POLY.CPP Fill_CutFill puts back */
+    "uniform vec4 uCut;\n"
+    "uniform float uCutInner;\n"
     "uniform float uAtlasSlots;\n"    /* the atlas texture's page slots, stacked: 256 x 256*uAtlasSlots */
     "uniform int uPerVertex;\n"        /* 1 = GPU_POLYMODE_PER_VERTEX: mode, colour, flags and texture window from the vertex */
     /* The texel of a wrapped window position p in the atlas page: the
@@ -550,6 +558,14 @@ static const char *s_clutFragSrc =
     "        float to = floor(vTexOffset + 0.5);\n"
     "        texOff = vec2(mod(to, 256.0), floor(to / 256.0));\n"
     "        slot = floor(vSlot + 0.5);\n"
+    "        if (slot > 127.5) {\n"
+    "            slot -= 128.0;\n"
+    "            vec2 px = floor(vEng);\n"
+    "            vec2 d = px - uCut.xy;\n"
+    "            float dd = dot(d, d);\n"
+    "            if (uCut.z > 0.0 && dd <= uCut.z * uCut.z && vZ < uCut.w &&\n"
+    "                (dd <= uCutInner * uCutInner || mod(px.x + px.y, 2.0) < 0.5)) discard;\n"
+    "        }\n"
     /* bit 5: a Gouraud or texel-is-index polygon of the fog fillers -- each pixel's palette index through the current CLUT row, which
        a Gouraud one carries in its texture window, a texel-is-index one (types 8/12, no light of their own) in its light
        (GpuRenderer_RenderTriangleList); bit 6: a dithered Gouraud type (Common_PolyState) */
@@ -801,6 +817,8 @@ static GLint s_clut_uPolyMode = -1;
 static GLint s_clut_uFlatColor = -1;
 static GLint s_clut_uCLUTBaseRow = -1;
 static GLint s_clut_uFlatRow = -1;
+static GLint s_clut_uCut = -1;      /* (the cut-away's circle: GpuDrawParams.cut) */
+static GLint s_clut_uCutInner = -1;
 static GLint s_clut_uScaledFogNear = -1;
 static GLint s_clut_uFogRowScale = -1;
 static GLint s_clut_uAlphaMode = -1;
@@ -1179,6 +1197,8 @@ static S32 GL_CreateContext(U32 resX, U32 resY) {
     s_clut_uFlatColor = glGetUniformLocation(s_clutProgram, "uFlatColor");
     s_clut_uCLUTBaseRow = glGetUniformLocation(s_clutProgram, "uCLUTBaseRow");
     s_clut_uFlatRow = glGetUniformLocation(s_clutProgram, "uFlatRow");
+    s_clut_uCut = glGetUniformLocation(s_clutProgram, "uCut");
+    s_clut_uCutInner = glGetUniformLocation(s_clutProgram, "uCutInner");
     s_clut_uScaledFogNear = glGetUniformLocation(s_clutProgram, "uScaledFogNear");
     s_clut_uFogRowScale = glGetUniformLocation(s_clutProgram, "uFogRowScale");
     s_clut_uAlphaMode = glGetUniformLocation(s_clutProgram, "uAlphaMode");
@@ -2366,6 +2386,8 @@ static void GL_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     glUniform1i(s_clut_uChromaKey, params->chromaKey);
     glUniform1f(s_clut_uCLUTBaseRow, params->clutBaseRow);
     glUniform1f(s_clut_uFlatRow, params->flatRow);
+    if (s_clut_uCut >= 0) glUniform4f(s_clut_uCut, params->cut[0], params->cut[1], params->cut[2], params->cut[3]);
+    if (s_clut_uCutInner >= 0) glUniform1f(s_clut_uCutInner, params->cutInner);
     glUniform1f(s_clut_uScaledFogNear, params->scaledFogNear);
     glUniform1f(s_clut_uFogRowScale, params->fogRowScale);
     if (params->polyMode == 7) {

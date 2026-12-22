@@ -725,6 +725,14 @@ static void Common_PunchSpriteLog(const GpuBrickRect *rect, S32 x0, S32 y0,
 static void Common_BuildDrawParams(GpuDrawParams *out) {
     memset(out, 0, sizeof *out);
     out->flatRow = -1.0f;
+    /* (the cut-away round the hero: the circle its marked polygons leave out -- POLY.H Fill_Cut; GpuVertex.Slot bit 7) */
+    if (Fill_Cut.R > 0) {
+        out->cut[0] = (float)Fill_Cut.X;
+        out->cut[1] = (float)Fill_Cut.Y;
+        out->cut[2] = (float)Fill_Cut.R;
+        out->cut[3] = (float)Fill_Cut.Z;
+        out->cutInner = (float)Fill_Cut.Inner;
+    }
     out->clipX0 = s_batchClipX0;
     out->clipY0 = s_batchClipY0;
     out->clipX1 = s_batchClipX1;
@@ -2500,7 +2508,7 @@ S32 GpuRenderer_RenderTriangleList(S32 typePoly, S32 colorPoly,
             dst[k].Mode = polyMode;
             dst[k].Flat = polyFlat;
             dst[k].Flags = polyFlags;
-            dst[k].Slot = atlasSlot;
+            dst[k].Slot = (U8)(atlasSlot | (Fill_CutHere ? 0x80 : 0)); // (bit 7: the cut-away's -- POLY.H Fill_CutHere)
             dst[k].UMin = uMin; dst[k].VMin = vMin; dst[k].UMax = uMax; dst[k].VMax = vMax;
             dst[k].ClutRow = polyClutRow;
         }

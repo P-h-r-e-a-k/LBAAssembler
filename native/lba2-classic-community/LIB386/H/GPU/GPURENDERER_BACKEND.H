@@ -77,6 +77,11 @@ typedef struct GpuDrawParams {
     // (the SW flat-textured fillers never look at Pt_Light); -1 keeps the
     // light-derived row. Appended last so the std140 block matches.
     float flatRow;
+    // The cut-away round the hero (POLY.H Fill_Cut): the circle's middle and radius in engine pixels and its depth (ZO units) -- a
+    // fragment of a polygon marked cuttable (GpuVertex.Slot bit 7) inside it and nearer is left out; cutInner, out from where only
+    // every other pixel is. cut[2] 0: none. Appended last (the SDL3 backend copies the fields it knows, by name).
+    float cut[4];
+    float cutInner;
 } GpuDrawParams;
 
 //──────────────────────────────────────────────────────────────────────────
@@ -101,7 +106,8 @@ typedef struct GpuVertex {
     U8 Flags;      ///< bit 0 chroma key; bits 1-2 the CLUT row: 0 from the light, 1 the batch's base row, 2 base + Flat; bits 3-4 alphaMode;
                    ///< bit 5 a fog filler's Gouraud or texel-is-index: each pixel's index through the current CLUT row (Gouraud: in
                    ///< TexOffset; types 8/12: in Light); bit 6 a dithered Gouraud type; bit 7 the ground's (smoothing within 16-texel tiles)
-    U8 Slot;       ///< the atlas slot holding the polygon's page (a backend with AtlasSlots; 0 otherwise)
+    U8 Slot;       ///< the atlas slot holding the polygon's page (a backend with AtlasSlots; 0 otherwise); bit 7: scenery the cut-away
+                   ///< round the hero cuts (POLY.H Fill_CutHere; GpuDrawParams.cut)
     // The polygon's texture coordinates' box, MapU/MapV's units (GPU_POLYMODE_PER_VERTEX batches): the bilinear filter's second texel kept
     // within it -- two halves of a panel mapped to different parts of a texture smoothed in each other's neighbours, a seam down the middle
     // (2026-11-28). UMax < UMin: none. Appended last: the SDL3 backend reads the fields it knows, by name.

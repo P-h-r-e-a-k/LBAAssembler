@@ -150,6 +150,14 @@ extern S32 ObjFogByDepth;
 /// the duvet he reaches over, his legs under it (RACEMOD.CPP pull=).
 extern U32 ObjOnlyGroups;
 
+/// The cut-away round the hero (POLY.H Fill_Cut; SOURCES/CUTAWAY.CPP -- LBA Assembler, 2026-12-22): while this is set, each polygon of
+/// the bodies drawn is marked cuttable (Fill_CutPoly) when it rises more than ObjCutOver over the hero's feet -- ObjCutHeroX/Y/Z, from
+/// the camera, along the world's axes -- and isn't ground he is on: a polygon facing up (a road, a floor, a ramp) only where its plane
+/// passes over him by as much. DECORS.CPP sets it for the scenery.
+extern S32 ObjCutaway;
+extern float ObjCutHeroX, ObjCutHeroY, ObjCutHeroZ;
+extern float ObjCutOver;
+
 extern S32 ObjectDisplay(T_OBJ_3D *obj);
 extern S32 BodyDisplay(S32 x, S32 y, S32 z, S32 alpha, S32 beta, S32 gamma,
                        void *obj);

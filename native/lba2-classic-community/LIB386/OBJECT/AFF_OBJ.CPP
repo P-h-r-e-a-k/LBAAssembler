@@ -1645,6 +1645,57 @@ static S32 ClipFill(S32 type, S32 colour, S32 n, Struc_Point *points) {
     return RealFillPoly(type, colour, m, cut);
 }
 
+// ---- the cut-away round the hero (AFF_OBJ.H ObjCutaway) ----
+S32 ObjCutaway = 0;
+float ObjCutHeroX = 0, ObjCutHeroY = 0, ObjCutHeroZ = 0;
+float ObjCutOver = 0;
+
+// Whether a polygon of the body (its corners' point numbers) is scenery the cut-away may cut: its corners from the camera along the
+// world's axes (the rotated points and the body's place are in the camera's: MatriceWorld turned back), one more than ObjCutOver over
+// the hero's feet; and facing up -- a road, a floor, a ramp -- its plane over his place by as much: the road under him, the one he is
+// coming to and the slope he is on are never cut, a deck over his head is.
+static U8 ObjCutPolygon(const U16 *idx, S32 n, bool projected) {
+    if (TypeProj != TYPE_3D || n < 3) return 0;
+    // (one whose corners are on the screen -- not cut at the near plane -- wholly off the hero's box and the circle's: nothing to see or
+    // cut, left as it is)
+    if (projected) {
+        S32 x0 = 0x7FFF, y0 = 0x7FFF, x1 = -0x8000, y1 = -0x8000;
+        for (S32 i = 0; i < n; i++) {
+            const TYPE_PT *p = &Obj_ListProjectedPoints[idx[i]];
+            if (p->X < x0) x0 = p->X;
+            if (p->X > x1) x1 = p->X;
+            if (p->Y < y0) y0 = p->Y;
+            if (p->Y > y1) y1 = p->Y;
+        }
+        const bool box = x1 >= Fill_Cut.BoxX0 && x0 <= Fill_Cut.BoxX1 && y1 >= Fill_Cut.BoxY0 && y0 <= Fill_Cut.BoxY1;
+        const bool circle = Fill_Cut.R > 0 && x1 >= Fill_Cut.X - Fill_Cut.R && x0 <= Fill_Cut.X + Fill_Cut.R &&
+                            y1 >= Fill_Cut.Y - Fill_Cut.R && y0 <= Fill_Cut.Y + Fill_Cut.R;
+        if (!box && !circle) return 0;
+    }
+    const TYPE_MAT *m = &MatriceWorld;
+    double w[4][3];
+    double top = -1e30;
+    for (S32 i = 0; i < n; i++) {
+        const T_OBJ_POINT *p = &Obj_ListRotatedPoints[idx[i]];
+        const double cx = (double)p->X + PosXWr, cy = (double)p->Y + PosYWr, cz = (double)p->Z + PosZWr;
+        w[i][0] = m->F.M11 * cx + m->F.M21 * cy + m->F.M31 * cz;
+        w[i][1] = m->F.M12 * cx + m->F.M22 * cy + m->F.M32 * cz;
+        w[i][2] = m->F.M13 * cx + m->F.M23 * cy + m->F.M33 * cz;
+        if (w[i][1] > top) top = w[i][1];
+    }
+    const double over = ObjCutHeroY + ObjCutOver;
+    if (top <= over) return 0;
+    const double ux = w[1][0] - w[0][0], uy = w[1][1] - w[0][1], uz = w[1][2] - w[0][2];
+    const double vx = w[2][0] - w[0][0], vy = w[2][1] - w[0][1], vz = w[2][2] - w[0][2];
+    const double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const double len2 = nx * nx + ny * ny + nz * nz;
+    if (ny * ny >= 0.25 * len2 && ny != 0) { // (facing up or down within 60 degrees of straight)
+        const double at = w[0][1] - (nx * (ObjCutHeroX - w[0][0]) + nz * (ObjCutHeroZ - w[0][2])) / ny;
+        return at > over;
+    }
+    return 1;
+}
+
 // A cut polygon drawn: its handler (Poly_Jump) with its fill going to ClipFill. (A corner behind the camera means nothing to the handler,
 // but one right on the camera's plane would have it divide by 0 for the perspective's W: moved off it while the handler runs -- ClipFill
 // takes the corners' places from ClipPos.)
@@ -1942,13 +1993,20 @@ S32 EntityCreation(T_BODY_HEADER *body) {
         S32 offset = info & 0xFFFFFF;
 
         if (type == CLIP_MARK) {
+            if (ObjCutaway) {
+                const U32 cut = ClippedInfo[offset];
+                Fill_CutPoly = ObjCutPolygon((const U16 *)((U8 *)lBody + (cut & 0xFFFFFF)), ((cut >> 24) & 1) ? 4 : 3, false);
+            }
             DrawClipped(offset);
             continue;
         }
         void *poly = (void *)((U8 *)lBody + offset);
+        // (a polygon, not a line or a sphere: the cut-away's)
+        if (ObjCutaway) Fill_CutPoly = type < MAX_POLYS_TYPE * 4 ? ObjCutPolygon((const U16 *)poly, (type & 1) ? 4 : 3, true) : 0;
         Poly_Jump[type](type, poly);
         // @@Return_Display:
     }
+    Fill_CutPoly = 0;
 
     return 1;
 }

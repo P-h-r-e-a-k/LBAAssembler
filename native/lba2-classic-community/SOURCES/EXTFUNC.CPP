@@ -13,6 +13,7 @@
 #include "INPUT.H"
 #include "RACESKATE.H"
 #include "RACEGLIDE.H"
+#include "CUTAWAY.H"
 
 #include <POLYGON/POLY_JMP.H>
 
@@ -1346,6 +1347,9 @@ void AffGrilleExt() {
 
     ManageSystem(); // for streaming
 
+    // (the circle round Twinsen when the scenery hides him: the scenery drawn from here to the actors may be cut -- CUTAWAY.H)
+    Cutaway_FrameBegin();
+
 #ifdef LBA_EDITOR
     if ((FlagInfos & INFO_HORIZON) && RendererDrawSky)
 #else
@@ -1358,6 +1362,8 @@ void AffGrilleExt() {
     ManageSystem(); // for streaming
 
     AffichageTerrainZBuf();
+
+    Cutaway_FrameEnd();
 
     ManageSystem(); // for streaming
 

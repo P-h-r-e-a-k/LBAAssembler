@@ -15,6 +15,7 @@
 
 #include <limits.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <fenv.h>
@@ -170,12 +171,181 @@ S32 Fill_Poly_GpuOnly(S32 Type_Poly, S32 Color_Poly, S32 Nb_Points,
            s_fillPolyHook(Type_Poly, Color_Poly, Nb_Points, Ptr_Points) != 0;
 }
 
+// ---- the cut-away round the hero (POLY.H Fill_Cut) ----
+T_FILL_CUT Fill_Cut = {0, 0, 0, 0, 0, 0, 0, -1, -1};
+U8 Fill_CutPoly = 0;
+U8 Fill_CutHere = 0;
+U8 Fill_CutSeen[FILL_CUT_GRID_Y][FILL_CUT_GRID_X];
+
+// The points of the grid over the hero's box that a cuttable polygon covers nearer than him: each triangle of its fan, each point
+// inside it, its depth as the fillers have it there (the corners' depths across the screen).
+static void Fill_CutSee(S32 n, const Struc_Point *pts) {
+    const S32 bx0 = Fill_Cut.BoxX0, by0 = Fill_Cut.BoxY0, bx1 = Fill_Cut.BoxX1, by1 = Fill_Cut.BoxY1;
+    if (bx1 < bx0 || by1 < by0 || n < 3) return;
+    S32 x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN, z0 = 0xFFFF;
+    for (S32 i = 0; i < n; i++) {
+        if (pts[i].Pt_XE < x0) x0 = pts[i].Pt_XE;
+        if (pts[i].Pt_XE > x1) x1 = pts[i].Pt_XE;
+        if (pts[i].Pt_YE < y0) y0 = pts[i].Pt_YE;
+        if (pts[i].Pt_YE > y1) y1 = pts[i].Pt_YE;
+        if (pts[i].Pt_ZO < z0) z0 = pts[i].Pt_ZO;
+    }
+    if (x1 < bx0 || x0 > bx1 || y1 < by0 || y0 > by1 || z0 >= Fill_Cut.Z) return;
+    const double sx = (double)(bx1 - bx0 + 1) / FILL_CUT_GRID_X, sy = (double)(by1 - by0 + 1) / FILL_CUT_GRID_Y;
+    for (S32 t = 1; t + 1 < n; t++) {
+        const double ax = pts[0].Pt_XE, ay = pts[0].Pt_YE, az = pts[0].Pt_ZO;
+        const double ux = pts[t].Pt_XE - ax, uy = pts[t].Pt_YE - ay, uz = pts[t].Pt_ZO - az;
+        const double vx = pts[t + 1].Pt_XE - ax, vy = pts[t + 1].Pt_YE - ay, vz = pts[t + 1].Pt_ZO - az;
+        const double det = ux * vy - uy * vx;
+        if (det > -0.5 && det < 0.5) continue;
+        for (S32 gy = 0; gy < FILL_CUT_GRID_Y; gy++) {
+            const double py = by0 + (gy + 0.5) * sy - ay;
+            for (S32 gx = 0; gx < FILL_CUT_GRID_X; gx++) {
+                if (Fill_CutSeen[gy][gx]) continue;
+                const double px = bx0 + (gx + 0.5) * sx - ax;
+                const double a = (px * vy - py * vx) / det, b = (ux * py - uy * px) / det;
+                if (a < 0 || b < 0 || a + b > 1) continue;
+                if (az + a * uz + b * vz < Fill_Cut.Z) Fill_CutSeen[gy][gx] = 1;
+            }
+        }
+    }
+}
+
+// Whether a cuttable polygon reaches into the circle nearer than its depth: its box over the circle's, a corner nearer.
+static S32 Fill_CutReaches(S32 n, const Struc_Point *pts) {
+    if (Fill_Cut.R <= 0) return 0;
+    S32 x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN, z0 = 0xFFFF;
+    for (S32 i = 0; i < n; i++) {
+        if (pts[i].Pt_XE < x0) x0 = pts[i].Pt_XE;
+        if (pts[i].Pt_XE > x1) x1 = pts[i].Pt_XE;
+        if (pts[i].Pt_YE < y0) y0 = pts[i].Pt_YE;
+        if (pts[i].Pt_YE > y1) y1 = pts[i].Pt_YE;
+        if (pts[i].Pt_ZO < z0) z0 = pts[i].Pt_ZO;
+    }
+    return x1 >= Fill_Cut.X - Fill_Cut.R && x0 <= Fill_Cut.X + Fill_Cut.R && y1 >= Fill_Cut.Y - Fill_Cut.R &&
+           y0 <= Fill_Cut.Y + Fill_Cut.R && z0 < Fill_Cut.Z;
+}
+
+// A cuttable polygon filled in software: what is under the circle within its box kept -- each row's span, its colours and depths --
+// the polygon filled, and each pixel of the spans it drew nearer than Fill_Cut.Z put back (a depth it left alone, the NZW and
+// transparent fillers': the polygon's farthest corner's). Between Inner and R only every other pixel is put back.
+static U8 *s_cutLog = NULL;
+static U16 *s_cutZ = NULL;
+static size_t s_cutCap = 0;
+static S32 s_cutSpan[ADELINE_MAX_Y_RES][2];
+
+static S32 Fill_CutFill(Fill_Jump_Fn filler, S32 n, Struc_Point *pts, S32 colour) {
+    S32 x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN, zFar = 0;
+    for (S32 i = 0; i < n; i++) {
+        if (pts[i].Pt_XE < x0) x0 = pts[i].Pt_XE;
+        if (pts[i].Pt_XE > x1) x1 = pts[i].Pt_XE;
+        if (pts[i].Pt_YE < y0) y0 = pts[i].Pt_YE;
+        if (pts[i].Pt_YE > y1) y1 = pts[i].Pt_YE;
+        if (pts[i].Pt_ZO > zFar) zFar = pts[i].Pt_ZO;
+    }
+    const S32 cx = Fill_Cut.X, cy = Fill_Cut.Y, r = Fill_Cut.R;
+    if (x0 < cx - r) x0 = cx - r;
+    if (x1 > cx + r) x1 = cx + r;
+    if (y0 < cy - r) y0 = cy - r;
+    if (y1 > cy + r) y1 = cy + r;
+    if (x0 < ClipXMin) x0 = ClipXMin;
+    if (x1 > ClipXMax) x1 = ClipXMax;
+    if (y0 < ClipYMin) y0 = ClipYMin;
+    if (y1 > ClipYMax) y1 = ClipYMax;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > (S32)ModeDesiredX - 1) x1 = (S32)ModeDesiredX - 1;
+    if (y1 > (S32)ModeDesiredY - 1) y1 = (S32)ModeDesiredY - 1;
+    if (y1 >= ADELINE_MAX_Y_RES) y1 = ADELINE_MAX_Y_RES - 1;
+    if (x0 > x1 || y0 > y1 || Log == NULL || PtrZBuffer == NULL) return filler(n, pts, (U16)colour);
+
+    const size_t need = (size_t)(x1 - x0 + 1) * (size_t)(y1 - y0 + 1);
+    if (need > s_cutCap) {
+        U8 *log = (U8 *)realloc(s_cutLog, need);
+        U16 *z = (U16 *)realloc(s_cutZ, need * sizeof(U16));
+        if (log) s_cutLog = log;
+        if (z) s_cutZ = z;
+        if (!log || !z) return filler(n, pts, (U16)colour);
+        s_cutCap = need;
+    }
+    const S32 w = x1 - x0 + 1;
+    U8 *const screen = (U8 *)Log;
+    for (S32 y = y0; y <= y1; y++) {
+        const S32 dy = y - cy;
+        const S32 rr = r * r - dy * dy;
+        S32 *span = s_cutSpan[y];
+        span[0] = 1;
+        span[1] = 0;
+        if (rr < 0) continue;
+        const S32 half = (S32)sqrt((double)rr);
+        span[0] = cx - half > x0 ? cx - half : x0;
+        span[1] = cx + half < x1 ? cx + half : x1;
+        if (span[0] > span[1]) continue;
+        const size_t at = (size_t)(y - y0) * w + (span[0] - x0);
+        const U32 off = TabOffLine[y] + span[0];
+        memcpy(s_cutLog + at, screen + off, span[1] - span[0] + 1);
+        memcpy(s_cutZ + at, PtrZBuffer + off, (span[1] - span[0] + 1) * sizeof(U16));
+    }
+
+    const S32 res = filler(n, pts, (U16)colour);
+
+    const S32 inner2 = Fill_Cut.Inner * Fill_Cut.Inner;
+    const U16 cutZ = Fill_Cut.Z;
+    for (S32 y = y0; y <= y1; y++) {
+        const S32 *span = s_cutSpan[y];
+        if (span[0] > span[1]) continue;
+        const S32 dy = y - cy;
+        const U8 *keptLog = s_cutLog + (size_t)(y - y0) * w - x0;
+        const U16 *keptZ = s_cutZ + (size_t)(y - y0) * w - x0;
+        U8 *line = screen + TabOffLine[y];
+        U16 *lineZ = PtrZBuffer + TabOffLine[y];
+        for (S32 x = span[0]; x <= span[1]; x++) {
+            const U16 z = lineZ[x];
+            if (z == keptZ[x] && line[x] == keptLog[x]) continue;
+            if ((z != keptZ[x] ? z : zFar) >= cutZ) continue;
+            const S32 dx = x - cx;
+            if (dx * dx + dy * dy > inner2 && ((x + y) & 1)) continue;
+            line[x] = keptLog[x];
+            lineZ[x] = keptZ[x];
+        }
+    }
+    return res;
+}
+
+// Fill_Poly for a cuttable polygon (Fill_CutPoly): what it covers of the hero's box seen, then drawn -- by the hook, Fill_CutHere telling
+// it whether to cut, or in software, cut by Fill_CutFill. Apart from Fill_Poly so that its own path stays as it was.
+#if defined(__GNUC__)
+__attribute__((noinline))
+#elif defined(_MSC_VER)
+__declspec(noinline)
+#endif
+static S32 Fill_PolyCut(S32 Type_Poly, S32 Color_Poly, S32 Nb_Points, Struc_Point *Ptr_Points) {
+    Fill_CutSee(Nb_Points, Ptr_Points);
+    Fill_CutHere = (U8)Fill_CutReaches(Nb_Points, Ptr_Points);
+    S32 res;
+    if (s_fillPolyHook != NULL && s_fillPolyHook(Type_Poly, Color_Poly, Nb_Points, Ptr_Points) != 0) {
+        res = 1;
+    } else {
+        Fill_LeftSlope = 0;
+        SetScreenPitch(TabOffLine);
+        Fill_Type = Type_Poly;
+        Color_Poly = Color_Poly & 0xFF;
+        Fill_Jump_Fn filler = Fill_Saut_Normal[Type_Poly];
+        res = Fill_CutHere && Fill_Flag_ZBuffer ? Fill_CutFill(filler, Nb_Points, Ptr_Points, Color_Poly)
+                                                : filler(Nb_Points, Ptr_Points, (U16)Color_Poly);
+    }
+    Fill_CutHere = 0;
+    return res;
+}
+
 S32 Fill_Poly(S32 Type_Poly, S32 Color_Poly, S32 Nb_Points,
               Struc_Point *Ptr_Points) {
 #ifdef ENABLE_POLY_RECORDING
     if (g_polyrec_recording)
         polyrec_record_fill_poly(Type_Poly, Color_Poly, Nb_Points, Ptr_Points);
 #endif
+    if (Fill_CutPoly)
+        return Fill_PolyCut(Type_Poly, Color_Poly, Nb_Points, Ptr_Points);
     if (s_fillPolyHook != NULL &&
         s_fillPolyHook(Type_Poly, Color_Poly, Nb_Points, Ptr_Points) != 0)
         return 1;

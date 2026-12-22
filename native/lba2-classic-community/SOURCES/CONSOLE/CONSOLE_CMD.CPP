@@ -3843,6 +3843,14 @@ void Console_RegisterAll(void) {
         Console_RegisterCvar("terrain_lod", &TerrainLodPixels, CONSOLE_CVAR_INT,
                              "Far ground in blocks no wider than this many pixels (0: every cell, as the game was)");
     }
+    {
+        extern S32 CutawaySize; // CUTAWAY.CPP
+        Console_RegisterCvar("cutaway_size", &CutawaySize, CONSOLE_CVAR_INT,
+                             "The circle round Twinsen when the scenery hides him: its size, percent (cutaway: on or off)");
+        extern S32 CutawayTest; // CUTAWAY.CPP
+        Console_RegisterCvar("cutaway_test", &CutawayTest, CONSOLE_CVAR_BOOL,
+                             "Test: the circle round Twinsen open whether the scenery hides him or not (with cutaway on)");
+    }
     Console_RegisterCvar("zv", &DrawZVObjets, CONSOLE_CVAR_BOOL, "Draw ZV boxes");
 
     /* The cheat code's toggle, reachable without typing the cheat. A fixture that

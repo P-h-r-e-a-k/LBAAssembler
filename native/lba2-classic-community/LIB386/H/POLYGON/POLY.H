@@ -222,6 +222,28 @@ S32 Fill_Poly_GpuOnly(S32 Type_Poly, S32 Color_Poly, S32 Nb_Points,
    software's fillers never smooth and never read it. */
 extern U8 Fill_GroundTiles;
 
+/* The cut-away round the hero (LBA Assembler, 2026-12-22; SOURCES/CUTAWAY.CPP): a circle on the screen round Twinsen in which a
+   polygon marked cuttable leaves out what of it is nearer the camera than he is -- the scenery between the camera and him, the race
+   track's raised road and gantries over him. Fill_CutPoly marks the polygon Fill_Poly is given (AFF_OBJ.CPP: a decor's that rises
+   over his waist and isn't the ground he is on); Fill_Cut is the circle, its radius 0 while there is none. The software draws such a
+   polygon and puts back, within the circle, the pixels it drew nearer than Fill_Cut.Z (between Inner and R only every other one: a
+   dithered edge); the GPU renderer's shader leaves them out (GpuVertex.Slot bit 7). Whatever the circle, such a polygon marks the
+   points of a grid over the hero's box on the screen that it covers nearer than he is (Fill_CutSeen): how much of him the scenery
+   hides, which the next frame's circle opens or closes on. Fill_CutPoly 0, the default, leaves Fill_Poly as it was. */
+typedef struct {
+    S32 X, Y;                       ///< the circle's middle, screen pixels
+    S32 R;                          ///< its radius, pixels: 0 no cut
+    S32 Inner;                      ///< within it every pixel is cut; from it out to R every other one
+    U16 Z;                          ///< a cuttable polygon's pixel nearer than this (a smaller Z-buffer value) is cut
+    S32 BoxX0, BoxY0, BoxX1, BoxY1; ///< the hero's box on the screen (BoxX1 < BoxX0: none)
+} T_FILL_CUT;
+extern T_FILL_CUT Fill_Cut;
+extern U8 Fill_CutPoly; ///< the polygon given to Fill_Poly is cuttable scenery
+extern U8 Fill_CutHere; ///< (set by Fill_Poly for its hook, while it hands it a cuttable polygon reaching into the circle nearer than Fill_Cut.Z; 0 otherwise)
+#define FILL_CUT_GRID_X 8
+#define FILL_CUT_GRID_Y 12
+extern U8 Fill_CutSeen[FILL_CUT_GRID_Y][FILL_CUT_GRID_X]; ///< the hero's box's grid points covered by cuttable scenery in front
+
 extern void Fill_Sphere(S32 Type_Sphere, S32 Color_Sphere, S32 Centre_X,
                         S32 Centre_Y, S32 Rayon, S32 zBufferValue); ///< Do Not call from C
 

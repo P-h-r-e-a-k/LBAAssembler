@@ -9,6 +9,7 @@
 #include "FOLLOWCAM.H"       /* the Auto camera's settings */
 #include "FOLLOWCAM_CFG.H"   /* and their defaults */
 #include "FOCUS_PAUSE.H"      /* PauseOnFocusLoss: the game in the background */
+#include "CUTAWAY.H"          /* CutawayOn: the circle round Twinsen */
 #include "INPUT.H"           /* Read/WriteInputConfig, Read/WriteGamepadConfig */
 #include "RACEGAME.H"        /* RaceGame_On: F11 / Alt+Enter in the race game only */
 #include "JOYSTICK.H"        /* JoystickDeadzone */
@@ -215,6 +216,10 @@ static const T_SETTING BootSettings[] = {
     {"PauseOnFocusLoss", NULL, "pause_on_focus_loss", &PauseOnFocusLoss, SETTING_OR_DEFAULT, TRUE, 0, 1,
      NULL, NULL, FocusPause_Apply, NULL,
      "While the window is in the background: 1 the game pauses, 0 it keeps playing"},
+    /* Outside, a circle round Twinsen cuts away the scenery that hides him -- the race track over him (CUTAWAY.CPP) */
+    {"Cutaway", NULL, "cutaway", &CutawayOn, SETTING_OR_DEFAULT, TRUE, 0, 1,
+     NULL, NULL, Cutaway_Apply, NULL,
+     "Outside, the scenery hiding Twinsen cut away round him: 1 on, 0 off"},
 };
 #define BOOT_SETTING_COUNT ((S32)(sizeof(BootSettings) / sizeof(BootSettings[0])))
 
