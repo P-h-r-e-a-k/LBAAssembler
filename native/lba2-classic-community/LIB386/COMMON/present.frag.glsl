@@ -9,6 +9,9 @@ precision mediump float;
 #version 450
 layout(set = 2, binding = 0) uniform sampler2D uTex;
 layout(set = 2, binding = 1) uniform sampler2D uPalette;
+/* (the palette the target's picture was drawn with, while this frame's differs -- a fade over a frame nobody draws again: each
+   pixel moved by its index's change between the two, the index from the target's alpha; GpuRendererBackend.SetSceneDrawnPalette) */
+layout(set = 2, binding = 2) uniform sampler2D uDrawnPal;
 layout(std140, set = 3, binding = 0) uniform PresentParams {
     int   uIndexed;   /* 0 = ARGB staging, 1 = R8 palette indices */
     int   uLinear;    /* 0 = nearest, 1 = bilinear (R8: 4 taps + LUT) */
@@ -18,6 +21,10 @@ layout(std140, set = 3, binding = 0) uniform PresentParams {
     float uOpaqueY1;
     float uSizeX;     /* present texture size in engine pixels */
     float uSizeY;
+    int   uSceneFix;  /* 1: the target recoloured through uDrawnPal -> uPalette */
+    int   uSceneBox;  /* 1: the target larger than the window's pixels (render quality 2 or 4): each the mean of those under it */
+    float uSceneSizeX; /* the target's size in its own pixels */
+    float uSceneSizeY;
 };
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 FragColor;
@@ -44,6 +51,30 @@ void main() {
     vec4 color;
     if (uIndexed == 0) {
         color = texture(uTex, vTexCoord);
+        vec2 sceneSize = vec2(uSceneSizeX, uSceneSizeY);
+        if (uSceneBox != 0) {
+            vec2 fp = abs(vec2(dFdx(vTexCoord.x), dFdy(vTexCoord.y))) * sceneSize;
+            if (fp.x > 1.5 || fp.y > 1.5) {
+                vec2 n = clamp(floor(fp + 0.5), 1.0, 4.0);
+                vec2 origin = vTexCoord * sceneSize - fp * 0.5;
+                vec3 sum = vec3(0.0);
+                float cnt = 0.0;
+                for (int j = 0; j < 4; j++) {
+                    for (int i = 0; i < 4; i++) {
+                        if (float(i) < n.x && float(j) < n.y) {
+                            sum += texture(uTex, (origin + (vec2(float(i), float(j)) + 0.5) * fp / n) / sceneSize).rgb;
+                            cnt += 1.0;
+                        }
+                    }
+                }
+                color.rgb = sum / cnt;
+            }
+        }
+        if (uSceneFix != 0) {
+            float idx = floor(texture(uTex, (floor(vTexCoord * sceneSize) + 0.5) / sceneSize).a * 255.0 + 0.5);
+            vec2 pu = vec2((idx + 0.5) / 256.0, 0.5);
+            color.rgb = clamp(color.rgb + texture(uPalette, pu).rgb - texture(uDrawnPal, pu).rgb, 0.0, 1.0);
+        }
         /* ARGB path: CPU no longer patches staging; apply the modal rect
            here so the console/touch frame still gets opaque-black-on-alpha-0
            before the blend (nearest path; bilinear ARGB still filters first —

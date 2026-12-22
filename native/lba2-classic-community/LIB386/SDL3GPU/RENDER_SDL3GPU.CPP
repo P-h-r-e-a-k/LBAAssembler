@@ -139,6 +139,10 @@ typedef struct S3PresentParams {
     float opaqueY1;
     float sizeX; /* present texture size in engine pixels */
     float sizeY;
+    S32 sceneFix;      /* 1: the target recoloured through s_drawnPalTex -> s_paletteTex (S3_SetSceneDrawnPalette) */
+    S32 sceneBox;      /* 1: the target larger than the engine's picture (render quality 2 or 4): each window pixel the mean under it */
+    float sceneSizeX;  /* the target's size in its own pixels */
+    float sceneSizeY;
 } S3PresentParams;
 
 //──────────────────────────────────────────────────────────────────────────
@@ -193,6 +197,11 @@ static U32 s_blendDstH = 0;
 static SDL_GPUTexture *s_transDstTex = NULL;
 static U32 s_transDstW = 0;
 static U32 s_transDstH = 0;
+/* The palette the target's picture was drawn with, while this frame's differs (S3_SetSceneDrawnPalette), s_sceneFix while it does;
+   and the one the stored terrain was drawn with (S3_TargetRestoreTerrainFrom). 256x1 BGRA each. */
+static SDL_GPUTexture *s_drawnPalTex = NULL;
+static S32 s_sceneFix = 0;
+static SDL_GPUTexture *s_terrainPalTex = NULL;
 static SDL_GPUTexture *s_brickTex = NULL; /* RG8 brick atlas (GpuScene) */
 static U32 s_brickTexW = 0;
 static U32 s_brickTexH = 0;
@@ -228,6 +237,9 @@ static U32 s_readbackDepthTbBytes = 0;
 static SDL_GPUGraphicsPipeline *s_clutPipelines[S3_CLUT_PIPELINE_COUNT];
 static SDL_GPUGraphicsPipeline *s_presentOpaque = NULL;
 static SDL_GPUGraphicsPipeline *s_presentBlend = NULL;
+/* The present program drawing into the offscreen target (its colour and depth formats, depth untouched): the stored terrain
+   recoloured (S3_TargetRestoreTerrainFrom). */
+static SDL_GPUGraphicsPipeline *s_presentToTarget = NULL;
 
 /* Last content uploaded to each fixed texture, to skip redundant uploads.
    The common layer offers the atlas/CLUT/palette on every polygon; the GL
@@ -490,9 +502,11 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
     return pipe;
 }
 
+/* blend 0/1 into the swapchain; toTarget: into the offscreen target, blending off and its depth neither tested nor written. */
 static SDL_GPUGraphicsPipeline *S3_CreatePresentPipeline(SDL_GPUShader *vs,
                                                          SDL_GPUShader *fs,
-                                                         S32 blend) {
+                                                         S32 blend,
+                                                         S32 toTarget) {
     SDL_GPUVertexBufferDescription vbd;
     SDL_GPUVertexAttribute attrs[2];
     SDL_GPUVertexInputState vin;
@@ -529,10 +543,10 @@ static SDL_GPUGraphicsPipeline *S3_CreatePresentPipeline(SDL_GPUShader *vs,
     S3_FillBlendState(&blendState, blend);
 
     SDL_zero(ctd);
-    ctd.format = s_swapchainFormat;
+    ctd.format = toTarget ? SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM : s_swapchainFormat;
     ctd.blend_state = blendState;
 
-    SDL_zero(ds); /* no depth target */
+    SDL_zero(ds); /* no depth test or write (the swapchain has no depth target) */
 
     SDL_zero(rs);
     rs.fill_mode = SDL_GPU_FILLMODE_FILL;
@@ -546,7 +560,10 @@ static SDL_GPUGraphicsPipeline *S3_CreatePresentPipeline(SDL_GPUShader *vs,
     SDL_zero(ti);
     ti.color_target_descriptions = &ctd;
     ti.num_color_targets = 1;
-    ti.has_depth_stencil_target = false;
+    ti.has_depth_stencil_target = toTarget ? true : false;
+    if (toTarget) {
+        ti.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+    }
 
     SDL_zero(ci);
     ci.vertex_shader = vs;
@@ -564,8 +581,8 @@ static SDL_GPUGraphicsPipeline *S3_CreatePresentPipeline(SDL_GPUShader *vs,
 
     pipe = SDL_CreateGPUGraphicsPipeline(s_device, &ci);
     if (pipe == NULL) {
-        Log_Warn("[SDL3GPU] present pipeline (blend=%d) failed: %s",
-                 (int)blend, SDL_GetError());
+        Log_Warn("[SDL3GPU] present pipeline (blend=%d, to target=%d) failed: %s",
+                 (int)blend, (int)toTarget, SDL_GetError());
     }
     return pipe;
 }
@@ -580,9 +597,9 @@ static S32 S3_CreatePipelines(void) {
        dst rect and blend table pages, and TRANS's copy of the target. */
     clutFS = S3_CreateShader("clut.frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 7, 1);
     presVS = S3_CreateShader("present.vert", SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
-    /* Two samplers (uTex + uPalette) and one uniform buffer (PresentParams),
+    /* Three samplers (uTex, uPalette, uDrawnPal) and one uniform buffer (PresentParams),
        matching the set/set decorations in present.frag.glsl. */
-    presFS = S3_CreateShader("present.frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
+    presFS = S3_CreateShader("present.frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 1);
     if (clutVS == NULL || clutFS == NULL || presVS == NULL || presFS == NULL) {
         ok = FALSE;
     }
@@ -601,11 +618,13 @@ static S32 S3_CreatePipelines(void) {
     }
 
     if (ok) {
-        s_presentOpaque = S3_CreatePresentPipeline(presVS, presFS, 0);
-        s_presentBlend = S3_CreatePresentPipeline(presVS, presFS, 1);
+        s_presentOpaque = S3_CreatePresentPipeline(presVS, presFS, 0, 0);
+        s_presentBlend = S3_CreatePresentPipeline(presVS, presFS, 1, 0);
         if (s_presentOpaque == NULL || s_presentBlend == NULL) {
             ok = FALSE;
         }
+        /* (without it the terrain is restored as stored: S3_TargetRestoreTerrainFrom) */
+        s_presentToTarget = S3_CreatePresentPipeline(presVS, presFS, 0, 1);
     }
 
     if (clutVS != NULL)
@@ -1309,6 +1328,15 @@ static void S3_DestroyContext(void) {
         s_blendDstW = 0;
         s_blendDstH = 0;
     }
+    if (s_drawnPalTex != NULL) {
+        SDL_ReleaseGPUTexture(s_device, s_drawnPalTex);
+        s_drawnPalTex = NULL;
+    }
+    s_sceneFix = 0;
+    if (s_terrainPalTex != NULL) {
+        SDL_ReleaseGPUTexture(s_device, s_terrainPalTex);
+        s_terrainPalTex = NULL;
+    }
     if (s_transDstTex != NULL) {
         SDL_ReleaseGPUTexture(s_device, s_transDstTex);
         s_transDstTex = NULL;
@@ -1353,6 +1381,10 @@ static void S3_DestroyContext(void) {
     if (s_presentBlend != NULL) {
         SDL_ReleaseGPUGraphicsPipeline(s_device, s_presentBlend);
         s_presentBlend = NULL;
+    }
+    if (s_presentToTarget != NULL) {
+        SDL_ReleaseGPUGraphicsPipeline(s_device, s_presentToTarget);
+        s_presentToTarget = NULL;
     }
 
     if (s_batchVbo != NULL) {
@@ -2455,9 +2487,10 @@ static void S3_DrawPresentQuad(S32 which, S32 linear, S32 opaqueX0,
     SDL_GPUViewport vp;
     SDL_Rect scissor;
     SDL_GPUBufferBinding vb;
-    SDL_GPUTextureSamplerBinding binds[2];
+    SDL_GPUTextureSamplerBinding binds[3];
     S3PresentParams pp;
     S32 indexed = 0;
+    S32 sceneFix = 0;
     S32 sizeX = (S32)s_presentW;
     S32 sizeY = (S32)s_presentH;
 
@@ -2474,6 +2507,7 @@ static void S3_DrawPresentQuad(S32 which, S32 linear, S32 opaqueX0,
         sampler = s_samplerLinear; /* FBO source is always linear */
         sizeX = (S32)s_targetW;
         sizeY = (S32)s_targetH;
+        sceneFix = (s_sceneFix && s_drawnPalTex != NULL) ? 1 : 0;
     } else {
         if (s_overlayTex == NULL) {
             S3_SubmitFrame();
@@ -2523,7 +2557,9 @@ static void S3_DrawPresentQuad(S32 which, S32 linear, S32 opaqueX0,
     binds[0].sampler = sampler;
     binds[1].texture = s_paletteTex;
     binds[1].sampler = s_samplerNearest;
-    SDL_BindGPUFragmentSamplers(s_swapchainPass, 0, binds, 2);
+    binds[2].texture = sceneFix ? s_drawnPalTex : s_paletteTex;
+    binds[2].sampler = s_samplerNearest;
+    SDL_BindGPUFragmentSamplers(s_swapchainPass, 0, binds, 3);
 
     SDL_zero(pp);
     pp.indexed = indexed;
@@ -2534,6 +2570,10 @@ static void S3_DrawPresentQuad(S32 which, S32 linear, S32 opaqueX0,
     pp.opaqueY1 = (float)opaqueY1;
     pp.sizeX = (float)sizeX;
     pp.sizeY = (float)sizeY;
+    pp.sceneFix = sceneFix;
+    pp.sceneBox = (which == 0 && s_presentW != 0 && s_targetW > s_presentW) ? 1 : 0;
+    pp.sceneSizeX = (float)s_targetW;
+    pp.sceneSizeY = (float)s_targetH;
     SDL_PushGPUFragmentUniformData(s_frameCmd, 0, &pp, sizeof(pp));
 
     SDL_DrawGPUPrimitives(s_swapchainPass, 4, 1, 0, 0);
@@ -2541,6 +2581,104 @@ static void S3_DrawPresentQuad(S32 which, S32 linear, S32 opaqueX0,
     if (which != 0) {
         S3_SubmitFrame();
     }
+}
+
+/* A 256x1 BGRA palette texture, made the first time, `argb` uploaded into it. */
+static S32 S3_UploadPaletteTex(SDL_GPUTexture **tex, const void *argb) {
+    if (*tex == NULL) {
+        *tex = S3_CreateTexture(SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 256, 1);
+        if (*tex == NULL) {
+            return FALSE;
+        }
+    }
+    return S3_UploadTextureData(*tex, argb, 256, 1, 4, 0) ? TRUE : FALSE;
+}
+
+/* The palette the target's picture was drawn with, while this frame's differs (GpuRendererBackend.SetSceneDrawnPalette): the
+   present's scene quad moves each pixel by its index's change between the two, as the software fades its picture by fading the
+   palette -- over a frame nobody draws again, a fade to black leaving an outdoor scene or the fade in of the next one drawn while
+   the palette was black. NULL: the target as drawn. */
+static void S3_SetSceneDrawnPalette(const void *argb) {
+    if (argb == NULL || s_device == NULL) {
+        s_sceneFix = 0;
+        return;
+    }
+    s_sceneFix = S3_UploadPaletteTex(&s_drawnPalTex, argb);
+}
+
+/* S3_TargetRestoreTerrain, the stored terrain recoloured from `drawnArgb`, the palette it was drawn with, to this frame's
+   (GpuRendererBackend.TargetRestoreTerrainFrom): outdoors with the classic still camera the terrain is drawn once, as the scene
+   starts and its palette is black, and every later frame repaints that copy. Drawn by the present program over the whole target,
+   its alpha (the palette index) kept and its depth untouched, before the frame's queued draws as the copy is. NULL, or no
+   pipeline for it: as stored. */
+static void S3_TargetRestoreTerrainFrom(const void *drawnArgb) {
+    SDL_GPUColorTargetInfo cti;
+    SDL_GPUDepthStencilTargetInfo dti;
+    SDL_GPURenderPass *pass;
+    SDL_GPUViewport vp;
+    SDL_GPUBufferBinding vb;
+    SDL_GPUTextureSamplerBinding binds[3];
+    S3PresentParams pp;
+
+    if (drawnArgb == NULL || s_presentToTarget == NULL || s_device == NULL || s_targetColor == NULL ||
+        s_targetDepth == NULL || s_terrainColor == NULL || s_quadVbo == NULL ||
+        !S3_UploadPaletteTex(&s_terrainPalTex, drawnArgb)) {
+        S3_TargetRestoreTerrain();
+        return;
+    }
+    if (s_frameCmd == NULL) {
+        s_frameCmd = SDL_AcquireGPUCommandBuffer(s_device);
+        if (s_frameCmd == NULL) {
+            Log_Warn("[SDL3GPU] command buffer acquire failed (terrain restore): %s", SDL_GetError());
+            return;
+        }
+    }
+    if (s_targetPass != NULL) {
+        SDL_EndGPURenderPass(s_targetPass);
+        s_targetPass = NULL;
+    }
+
+    SDL_zero(cti);
+    cti.texture = s_targetColor;
+    cti.load_op = SDL_GPU_LOADOP_LOAD;
+    cti.store_op = SDL_GPU_STOREOP_STORE;
+    SDL_zero(dti);
+    dti.texture = s_targetDepth;
+    dti.load_op = SDL_GPU_LOADOP_LOAD;
+    dti.store_op = SDL_GPU_STOREOP_STORE;
+    dti.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
+    dti.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
+    pass = SDL_BeginGPURenderPass(s_frameCmd, &cti, 1, &dti);
+    if (pass == NULL) {
+        Log_Warn("[SDL3GPU] terrain restore pass failed: %s", SDL_GetError());
+        S3_TargetRestoreTerrain();
+        return;
+    }
+    SDL_BindGPUGraphicsPipeline(pass, s_presentToTarget);
+    SDL_zero(vp);
+    vp.w = (float)s_targetW;
+    vp.h = (float)s_targetH;
+    vp.max_depth = 1.0f;
+    SDL_SetGPUViewport(pass, &vp);
+    SDL_zero(vb);
+    vb.buffer = s_quadVbo;
+    SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
+    binds[0].texture = s_terrainColor;
+    binds[0].sampler = s_samplerNearest;
+    binds[1].texture = s_paletteTex;
+    binds[1].sampler = s_samplerNearest;
+    binds[2].texture = s_terrainPalTex;
+    binds[2].sampler = s_samplerNearest;
+    SDL_BindGPUFragmentSamplers(pass, 0, binds, 3);
+    SDL_zero(pp);
+    pp.sizeX = (float)s_targetW; /* (the opaque rect off: x1 <= x0) */
+    pp.sizeY = (float)s_targetH;
+    pp.sceneFix = 1;
+    pp.sceneSizeX = (float)s_targetW;
+    pp.sceneSizeY = (float)s_targetH;
+    SDL_PushGPUFragmentUniformData(s_frameCmd, 0, &pp, sizeof(pp));
+    SDL_DrawGPUPrimitives(pass, 4, 1, 0, 0);
+    SDL_EndGPURenderPass(pass);
 }
 
 //──────────────────────────────────────────────────────────────────────────
@@ -2571,4 +2709,10 @@ const GpuRendererBackend GpuRendererBackendSDL3GPU = {
     S3_DrawTriangles,
     S3_ClearBackbuffer,
     S3_DrawPresentQuad,
+    NULL, /* AtlasSlots */
+    NULL, /* TexUpdateAtlasSlot */
+    S3_SetSceneDrawnPalette,
+    NULL, /* TargetReadDepthDown */
+    NULL, /* PerVertexClutRow */
+    S3_TargetRestoreTerrainFrom,
 };
