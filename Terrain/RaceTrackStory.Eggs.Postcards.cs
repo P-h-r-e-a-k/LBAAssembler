@@ -214,6 +214,27 @@ internal static partial class RaceTrackStory
             lines.Add($"card {n} {picture} {string.Join(' ', sky)} {string.Join(' ', far)} {string.Join(' ', ground)}|{place}|{where}|{words}");
         }
         File.WriteAllLines(Path.Combine(gameDirectory, ScrapbookFile), lines);
+        WriteCardPictures(gameDirectory);
+    }
+
+    // The cards' own pictures (the user, 2026-12-21, from a friend's play: "The postcards, let's have a pre-generated image for all of them
+    // that's meaningful, I believe they're currently just in-game screenshots for when Twinsen finds them"; 2026-12-22: "let's make them
+    // interesting pictures, they don't have to be in-game views, just in-game relevant"): the repo's Assets\Postcards\CARD<n>.BMP, 160x100
+    // 24-bit, into the game folder's POSTCARDS\ -- the Scrapbook shows one over the frame taken as the card was found, and takes none for it
+    // (RACEGAME.CPP CardPicture, RaceGame_PostcardPicture)
+    public const string CardPicturesFolder = "POSTCARDS";
+    private const string CardPicturePrefix = "Postcards/";
+    private static void WriteCardPictures(string gameDirectory)
+    {
+        var assembly = typeof(RaceTrackStory).Assembly;
+        foreach (var res in assembly.GetManifestResourceNames().Where(r => r.StartsWith(CardPicturePrefix, StringComparison.Ordinal)))
+        {
+            var folder = Path.Combine(gameDirectory, CardPicturesFolder);
+            Directory.CreateDirectory(folder);
+            using var from = assembly.GetManifestResourceStream(res)!;
+            using var to = File.Create(Path.Combine(folder, res[CardPicturePrefix.Length..].ToUpperInvariant()));
+            from.CopyTo(to);
+        }
     }
 
     // The chapter each island's card is found in (its story's chapter), or -1

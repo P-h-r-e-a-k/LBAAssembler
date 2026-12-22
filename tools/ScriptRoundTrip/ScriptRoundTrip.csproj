@@ -90,6 +90,7 @@
     <EmbeddedResource Include="..\..\films\*.SMK" LogicalName="Films/%(Filename)%(Extension)" />
     <!-- the bodies' and scenes' names, as the app carries them (HqdDescriptions: a machine without LBAPackageManager's FileDesc) -->
     <EmbeddedResource Include="..\..\Assets\FileDesc\*.HQD" LogicalName="FileDesc.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\Assets\Postcards\*.BMP" LogicalName="Postcards/%(Filename)%(Extension)" />
     <Compile Include="..\..\LiveDataRoot.cs" Link="LiveDataRoot.cs" />
     <Compile Include="..\..\AudioLevels.cs" Link="AudioLevels.cs" />
     <Compile Include="..\..\RaceCarSetup.cs" Link="RaceCarSetup.cs" />

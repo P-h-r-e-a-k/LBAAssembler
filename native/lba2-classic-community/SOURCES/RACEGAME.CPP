@@ -3688,7 +3688,8 @@ S32 RaceGame_Postcard(S32 card) {
 // The postcards' pictures (the user, 2026-11-26: "Generate applicable pictures for the scrapbook postcards"): the frame the player saw as they
 // found the card -- the place it is from, as their own game showed it -- taken a few frames on by RACEMOD.CPP PostcardsFrame, cropped to
 // the card's shape and kept beside SCRAPBOOK.TXT as CARD<n>.BMP (24-bit, RG_PIC_W x RG_PIC_H). A card found before there were pictures
-// keeps the drawn one: its sky, hills and ground.
+// keeps the drawn one: its sky, hills and ground. A picture the game ships for the card -- POSTCARDS/CARD<n>.BMP in the game's folder, the
+// same shape -- is shown over both, and no frame is taken for it.
 #define RG_PIC_W 160
 #define RG_PIC_H 100
 #define RG_BIG_W 128                        // (the chosen card's picture under the cards, beside its words)
@@ -3700,10 +3701,24 @@ static void CardPicPath(char *out, int card) {
     snprintf(name, sizeof(name), "CARD%02d.BMP", card);
     GetCfgPath(out, ADELINE_MAX_PATH, name);
 }
+static void CardShippedPath(char *out, int card) {
+    char name[40];
+    snprintf(name, sizeof(name), "POSTCARDS/CARD%02d.BMP", card);
+    GetResPath(out, ADELINE_MAX_PATH, name);
+}
+static int CardShipped(int card) {
+    char path[ADELINE_MAX_PATH];
+    CardShippedPath(path, card);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    fclose(f);
+    return 1;
+}
 static void PutLE(U8 *p, U32 v, int n) { for (int i = 0; i < n; i++) p[i] = (U8)(v >> (8 * i)); }
 static int s_picRead[RG_CARDS_MAX];         // (0 not looked for yet, 1 none, 2 read)
 void RaceGame_PostcardPicture(S32 card, const U32 *rgb, S32 w, S32 h) {
     if (card < 1 || card > RG_CARDS_MAX || !rgb || w < RG_PIC_W || h < RG_PIC_H) return;
+    if (CardShipped((int)card)) { Log_Info("[racegame] scrapbook: postcard %d has the game's own picture, no frame taken", (int)card); return; }
     // (the middle of the frame in the card's shape, each pixel of the picture the average of the frame's under it)
     S32 cw = w, ch = h;
     if (cw * RG_PIC_H > ch * RG_PIC_W) cw = ch * RG_PIC_W / RG_PIC_H; else ch = cw * RG_PIC_H / RG_PIC_W;
@@ -3752,8 +3767,12 @@ static int CardPicture(int card) {
     if (state) return state == 2;
     state = 1;
     char path[ADELINE_MAX_PATH];
-    CardPicPath(path, card);
+    CardShippedPath(path, card);
     FILE *f = fopen(path, "rb");
+    if (!f) {
+        CardPicPath(path, card);
+        f = fopen(path, "rb");
+    }
     if (!f) return 0;
     static U8 pix[RG_PIC_W * RG_PIC_H * 3];
     U8 head[54];

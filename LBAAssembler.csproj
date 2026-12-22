@@ -112,6 +112,7 @@
   -->
   <ItemGroup>
     <EmbeddedResource Include="Assets\FileDesc\*.HQD" LogicalName="FileDesc.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Postcards\*.BMP" LogicalName="Postcards/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!--
