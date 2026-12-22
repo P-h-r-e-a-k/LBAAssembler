@@ -247,6 +247,12 @@ static SDL_GPUGraphicsPipeline *s_presentToTarget = NULL;
    pass forces the target pass closed. Compare instead. */
 static U8 s_atlasCache[256 * 256];
 static U8 s_clutCache[256 * 256];
+/* The atlas texture's page slots, stacked: 256 x 256*s_atlasSlots (GpuRendererBackend.AtlasSlots; the common layer puts each page
+   in one and names it in GpuVertex.Slot, so a batch needn't end where the page changes). s_atlasCache is slot 0's. */
+#define S3_ATLAS_SLOTS 16
+static U32 s_atlasSlots = 1;
+static U8 s_atlasStage[256 * 256];
+extern "C" U8 *ObjPtrMap; /* LIB386/OBJECT/AFF_OBJ.CPP: the current object's texture page */
 static U32 s_paletteCache[256];
 static S32 s_atlasCacheValid = FALSE;
 static S32 s_clutCacheValid = FALSE;
@@ -687,7 +693,12 @@ static SDL_GPUTexture *S3_CreateTexture(SDL_GPUTextureFormat format, U32 w,
 static S32 S3_CreateTextures(void) {
     /* Atlas and CLUT are 8-bit index/light maps sampled as .r; the palette is
        the ARGB colours they resolve to. */
-    s_atlasTex = S3_CreateTexture(SDL_GPU_TEXTUREFORMAT_R8_UNORM, 256, 256);
+    s_atlasTex = S3_CreateTexture(SDL_GPU_TEXTUREFORMAT_R8_UNORM, 256, 256 * S3_ATLAS_SLOTS);
+    s_atlasSlots = S3_ATLAS_SLOTS;
+    if (s_atlasTex == NULL) {
+        s_atlasTex = S3_CreateTexture(SDL_GPU_TEXTUREFORMAT_R8_UNORM, 256, 256);
+        s_atlasSlots = 1;
+    }
     s_clutTex = S3_CreateTexture(SDL_GPU_TEXTUREFORMAT_R8_UNORM, 256, 256);
     s_paletteTex =
         S3_CreateTexture(SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 256, 1);
@@ -739,9 +750,10 @@ static void S3_UnmapStaging(void) {
    have a render pass open; the helper closes it defensively. */
 /* Upload the (x, y, w, h) rect of `data` (rows pitch bytes apart, bpp bytes
    per pixel) into `tex`. A zero pitch means tightly packed rows. */
-static S32 S3_UploadTextureRegion(SDL_GPUTexture *tex, const void *data,
-                                  U32 pitch, U32 bpp, U32 x, U32 y, U32 w,
-                                  U32 h) {
+/* w x h texels from (x, y) of `data` (rows `pitch` bytes apart) to (dstX, dstY) of `tex`. */
+static S32 S3_UploadTexturePlaced(SDL_GPUTexture *tex, const void *data,
+                                  U32 pitch, U32 bpp, U32 x, U32 y, U32 dstX,
+                                  U32 dstY, U32 w, U32 h) {
     U32 rowBytes = w * bpp;
     U32 size = rowBytes * h;
     U8 *mapped;
@@ -801,14 +813,21 @@ static S32 S3_UploadTextureRegion(SDL_GPUTexture *tex, const void *data,
     src.rows_per_layer = h;
     SDL_zero(dst);
     dst.texture = tex;
-    dst.x = x;
-    dst.y = y;
+    dst.x = dstX;
+    dst.y = dstY;
     dst.w = w;
     dst.h = h;
     dst.d = 1;
     SDL_UploadToGPUTexture(cp, &src, &dst, false);
     SDL_EndGPUCopyPass(cp);
     return TRUE;
+}
+
+/* The w x h rect at (x, y) of a whole texture's image `data` to the same place in `tex`. */
+static S32 S3_UploadTextureRegion(SDL_GPUTexture *tex, const void *data,
+                                  U32 pitch, U32 bpp, U32 x, U32 y, U32 w,
+                                  U32 h) {
+    return S3_UploadTexturePlaced(tex, data, pitch, bpp, x, y, x, y, w, h);
 }
 
 static S32 S3_UploadTextureData(SDL_GPUTexture *tex, const void *data, U32 width,
@@ -1551,6 +1570,35 @@ static U32 S3_TargetHeight(void) {
 //──────────────────────────────────────────────────────────────────────────
 // Fixed-role textures
 //──────────────────────────────────────────────────────────────────────────
+/* One page into slot `slot` of the atlas (GpuRendererBackend.TexUpdateAtlasSlot). A pointer inside the current object's page
+   (its page plus a polygon's texture offset) takes what is left of the page, the rest zeroed: 256x256 from there runs past it. */
+static void S3_TexUpdateAtlasSlot(const void *lum, U32 slot) {
+    const U8 *src = (const U8 *)lum;
+    const U8 *base = ObjPtrMap;
+    if (lum == NULL || s_atlasTex == NULL || slot >= s_atlasSlots) {
+        return;
+    }
+    if (base != NULL && src > base && src < base + sizeof(s_atlasStage)) {
+        const size_t have = (size_t)(base + sizeof(s_atlasStage) - src);
+        memcpy(s_atlasStage, src, have);
+        memset(s_atlasStage + have, 0, sizeof(s_atlasStage) - have);
+        src = s_atlasStage;
+    }
+    if (slot == 0) {
+        s_atlasCacheValid = FALSE; /* (slot 0 is S3_TexUpdateAtlas's page) */
+    }
+    S3_UploadTexturePlaced(s_atlasTex, src, 256, 1, 0, 0, 0, slot * 256, 256, 256);
+}
+
+static U32 S3_AtlasSlots(void) {
+    return s_atlasSlots;
+}
+
+/* The polygon's CLUT row is read from its vertices in GPU_POLYMODE_PER_VERTEX batches (clut.frag.glsl, vClutRow). */
+static S32 S3_PerVertexClutRow(void) {
+    return TRUE;
+}
+
 static void S3_TexUpdateAtlas(const void *lum) {
     if (lum == NULL) {
         return;
@@ -2316,7 +2364,7 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     cmd->params.blendDstH = params->blendDstH;
     cmd->params.flatRow = params->flatRow;
     cmd->params.perVertex = (params->polyMode == GPU_POLYMODE_PER_VERTEX) ? 1 : 0;
-    cmd->params.atlasSlots = 1.0f;
+    cmd->params.atlasSlots = (float)s_atlasSlots;
     cmd->params.cutInner = params->cutInner;
     cmd->params.cut[0] = params->cut[0];
     cmd->params.cut[1] = params->cut[1];
@@ -2701,10 +2749,10 @@ const GpuRendererBackend GpuRendererBackendSDL3GPU = {
     S3_DrawTriangles,
     S3_ClearBackbuffer,
     S3_DrawPresentQuad,
-    NULL, /* AtlasSlots */
-    NULL, /* TexUpdateAtlasSlot */
+    S3_AtlasSlots,
+    S3_TexUpdateAtlasSlot,
     S3_SetSceneDrawnPalette,
     NULL, /* TargetReadDepthDown */
-    NULL, /* PerVertexClutRow */
+    S3_PerVertexClutRow,
     S3_TargetRestoreTerrainFrom,
 };
