@@ -59,6 +59,40 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
   `smk/sheet.py` makes a contact sheet of any dumped film.
 - `make_film.py` -- frames to palettes to the `.SMK`, the contact sheet and the `.mp4`.
 
+## Film 2, "The Spell" (SPELL1)
+
+A film for the lighthouse in chapter 1, in the place of the game's own `SORT` (its spell ends in a sunrise and the Esmers
+landing in town, which the mod's story has no room for). Night, wind and rain on the top of Citadel's lighthouse (the mod's
+own: the balcony, the lamp room's door, the lantern by it, the telescope on the parapet; the town's lights below). The
+Weather Wizard shows off his storm-in-a-pot, draws the cork -- pop -- and pours the little storm back up into the sky; it
+reaches the clouds, lightning cracks over the town, and they all jump (Raph's ears, Twinsen's pony tail, Zoe grabbing his
+arm). The rain eases, the clouds churn and thin, and over a gap in them three lights glide by: Zoe sees them, points, tugs
+Twinsen's arm; by the time he looks they are gone. He shrugs, she frowns, the Wizard pats his empty pot, Raph shakes the rain
+out of his ears. No words: the game's own lines follow it (the Wizard's "By morning you'll see the sun", Raph off to the
+track, Zoe asking about the lights).
+
+    python film2.py frames W/frames --size 640x400 --ss 2 --jobs 2
+    python make_film.py W/frames W/out SPELL1 --film film2 --pack-sound --block-hold 22 --sheet --mp4
+    python film2.py still <frame> <out.png>          (one frame, to look at)
+
+`film2.py` -- the storyboard (`SHOTS`: ten shots, 519 frames, 34.6 s) and the marks the acting and the sound are timed to
+(`POP`, `BOLT`, `JOLT`, `LIGHTS` ...), each character's pose as a function of the film's time, the cameras; over the rendered
+picture (render.c writes the depth beside it) it draws the storm's smoke (soft puffs, hidden behind what stands nearer), the
+lamps' glow and the rain. `render/models2.py` -- the Wizard (entity 67: sky-blue robe and pointed hat, gold bands, blond
+beard), Raph (entity 19), Zoe (BODY.HQR 175: the red dress, blonde hair, blue earrings), Twinsen standing (models.py's, in
+his green overalls), the umbrella, the pot, the storm lanterns. `render/lighthouse.py` -- the lighthouse's top, measured from
+the island's own faces and given textures of its own (the island's are too coarse this close). `sound2.py` -- the sound,
+synthesized as film 1's. `SPELLFILM_ASSETS` / `SPELLFILM_RENDER` / `SPELLFILM_WORK` name the folders if they are elsewhere
+(the island and bodies are exported as for film 1: `citadel.tri`, and `body 111 32 26 175 1`). The renderer reads film 2's
+night (a storm's cloud deck with a gap that can open, stars, lights in the sky, lightning bolts and flashes, lamps with
+shadows) from `SCN2` scenes; film 1's `SCN1` scenes render as they did.
+
+`--pack-sound` packs the sound as the game's own films have it (Smacker's DPCM, a Huffman tree a byte a channel each frame:
+`smkenc.pack_sound`, checked against the engine's decoder by `smk/selftest.py ... --packed`). `--block-hold n` keeps a 4x4
+block's colours from the frame before where it changed by n or less on average (and no pixel by more than 3n,
+`FERRYFILM_BLOCK_PEAK`): the rain and the dither's flicker cost the most bytes; 22 makes SPELL1 14.5 MB (8 made it 21.4)
+with a little speckle in the rain. `FFMPEG` names an ffmpeg for `--mp4` where imageio-ffmpeg is not installed.
+
 ## Shipping a cut
 
 The game gets the films the repository's `films\` holds: the editor, `ScriptRoundTrip` and LBRA's installer carry them (the

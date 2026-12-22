@@ -1,7 +1,7 @@
 """The encoder's check: a film dumped by smkdump is encoded again, read back by smkdump (the engine's own libsmacker), and
-must come out the same -- pictures (through their palettes) and sound.
+must come out the same -- pictures (through their palettes) and sound (written as it is, and packed: --packed).
 
-    selftest.py <dump.raw> <dump.pcm> <smkdump.exe> <work folder>
+    selftest.py <dump.raw> <dump.pcm> <smkdump.exe> <work folder> [--packed]
 """
 import os
 import struct
@@ -27,7 +27,7 @@ if __name__ == '__main__':
     pix, pal = load(raw)
     pcm = np.frombuffer(open(pcm_path, 'rb').read(), '<i2')
     out = os.path.join(work, 'selftest.smk')
-    size = smkenc.encode(out, pix, pal, pcm)
+    size = smkenc.encode(out, pix, pal, pcm, packed_sound='--packed' in sys.argv)
     subprocess.run([exe, out, '-1', os.path.join(work, 'selftest.raw'), os.path.join(work, 'selftest.pcm')], check=True)
     pix2, pal2 = load(os.path.join(work, 'selftest.raw'))
     bad = sum(1 for a, pa, b, pb in zip(pix, pal, pix2, pal2) if not np.array_equal(pa[a], pb[b]))

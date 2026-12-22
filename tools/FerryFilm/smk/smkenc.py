@@ -6,8 +6,11 @@ The format, as the engine's libsmacker reads it (native/lba2-classic-community/L
   one kind: mono (two colours and a 16-bit map), full (16 pixels as eight 16-bit pairs), void (as the frame before) or solid.
   Every code is a 16-bit value looked up in a big tree: a Huffman tree whose leaves are spelt with two small byte trees.
 
-This encoder uses no "last values" escapes (the big trees' three cache slots are given values no leaf has), and writes the
-sound uncompressed. Films it writes are read back by smkdump (the engine's own decoder) in selftest().
+This encoder uses no "last values" escapes (the big trees' three cache slots are given values no leaf has). The sound is
+written as it is, or (packed_sound) packed as Smacker packs it, as the game's own films have it: each frame's samples as their
+steps from the one before (the first as it is), each step's two bytes spelt with a small Huffman tree of their own for each
+channel and byte, the four trees at the front of the frame's sound. Films it writes are read back by smkdump (the engine's own
+decoder) in selftest().
 """
 import heapq
 import struct
@@ -163,9 +166,39 @@ def _frame_symbols(pix, prev):
     return syms
 
 
-def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, progress=None):
+def pack_sound(a, channels=2):
+    """A frame's 16-bit samples (interleaved) packed as Smacker's DPCM: the unpacked size, then the bits (libsmacker's
+    smk_render_audio reads them)."""
+    a = np.asarray(a, np.int16).reshape(-1, channels).astype(np.int32)
+    d = (np.diff(a, axis=0) & 0xFFFF)
+    lo, hi = d & 255, d >> 8
+    streams = []
+    for c in range(channels):
+        streams += [lo[:, c], hi[:, c]]
+    bw = BitWriter()
+    bw.put(1, 1); bw.put(1 if channels == 2 else 0, 1); bw.put(1, 1)
+    tabs = []
+    for st in streams:
+        u, cnt = np.unique(st, return_counts=True)
+        tree = huffman({int(k): int(v) for k, v in zip(u, cnt)}) if len(u) else 0
+        write_small_tree(bw, tree)
+        tabs.append(codes(tree) if isinstance(tree, tuple) else {tree: (0, 0)})
+    first = a[0] & 0xFFFF
+    for c in reversed(range(channels)):              # (the right channel's first, then the left's: each high byte first)
+        bw.put(int(first[c]) >> 8, 8); bw.put(int(first[c]) & 255, 8)
+    order = [(c * 2 + k) for c in range(channels) for k in range(2)]
+    for i in range(len(d)):
+        for j in order:
+            c, b = tabs[j][int(streams[j][i])]
+            if b:
+                bw.put(c, b)
+    return struct.pack('<I', a.size * 2) + bw.bytes()
+
+
+def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, progress=None, packed_sound=False):
     """frames: 8-bit pictures (h x w arrays, sides multiples of 4). palettes: one 256 x 3 palette (0..255) per frame (the
-    same object again where it doesn't change). pcm: int16 samples, interleaved, for the whole film, or None."""
+    same object again where it doesn't change). pcm: int16 samples, interleaved, for the whole film, or None. packed_sound:
+    the sound packed (as the game's films have theirs) rather than as it is."""
     n = len(frames)
     h, w = frames[0].shape
     all_syms = []
@@ -200,7 +233,7 @@ def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, 
             a = pcm[i * spf * channels:(i + 1) * spf * channels]
             if len(a) < spf * channels:
                 a = np.concatenate([a, np.zeros(spf * channels - len(a), np.int16)])
-            raw = a.astype('<i2').tobytes()
+            raw = pack_sound(a, channels) if packed_sound else a.astype('<i2').tobytes()
             out += struct.pack('<I', len(raw) + 4) + raw
         bw = BitWriter()
         for t, v in all_syms[i]:
@@ -219,7 +252,7 @@ def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, 
         f.write(struct.pack('<7I', spf * channels * 2 if pcm is not None else 0, 0, 0, 0, 0, 0, 0))
         f.write(struct.pack('<I', len(trees)))
         f.write(struct.pack('<4I', *[(2 * leaves[t] + 8) * 4 for t in range(4)]))
-        flags = (0x40000000 | 0x20000000 | (0x10000000 if channels == 2 else 0) | rate) if pcm is not None else 0
+        flags = ((0x80000000 if packed_sound else 0) | 0x40000000 | 0x20000000 | (0x10000000 if channels == 2 else 0) | rate) if pcm is not None else 0
         f.write(struct.pack('<7I', flags, 0, 0, 0, 0, 0, 0))
         f.write(struct.pack('<I', 0))
         for i, c in enumerate(chunks):

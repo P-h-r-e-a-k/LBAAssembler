@@ -93,6 +93,38 @@ class Scene:
         self.groups = {}       # name -> list of prim tuples, kept in the order first named
         self.foams = []; self.meshes = []
         self.stack = [np.eye(4)]
+        # a night's (film 2): the storm's sky, lamps, the lights over the clouds, a bolt -- written as an SCN2 file when `night` is set
+        self.night = None
+        self.lamps = []; self.sky_lights = []; self.bolt = []
+
+    NIGHT = dict(cover=0.75, churn=0.0, scale=0.9, speed=0.02, cloud_dark=(0.004, 0.005, 0.009), cloud_lit=(0.03, 0.034, 0.05),
+                 town_glow=(0.03, 0.016, 0.006), flash_dir=(0, 1, 0), flash_col=(0, 0, 0), flash_spread=0.5,
+                 gap_dir=(0, 1, 0), gap_size=0.3, gap_open=0.0, stars=0.0, amb_add=(0, 0, 0))
+
+    def set_night(self, **kw):
+        """The storm's sky (render.c Night): any of NIGHT's keys."""
+        self.night = dict(self.NIGHT)
+        for k, v in kw.items():
+            if k not in self.NIGHT:
+                raise KeyError(k)
+            self.night[k] = v
+
+    def lamp(self, pos, col, radius=0.05, rng=1.0, shadow=True):
+        """A point light: its place, colour (linear, any brightness), size (its shadows' softness), range (where its light is down
+        to half), whether it casts shadows."""
+        self.lamps.append((tuple(pos), tuple(col), radius, rng, 1 if shadow else 0))
+
+    def sky_light(self, direction, col, size=0.01, halo=3.0):
+        """A light in the sky (behind the clouds): its direction, colour, angular radius, its halo's spread (in sizes)."""
+        self.sky_lights.append((tuple(unit(direction)), tuple(col), size, halo))
+
+    def bolt_path(self, dirs, col, width=0.002):
+        """A bolt of lightning in the sky: a run of directions (a branch is another call)."""
+        if self.bolt:
+            self.bolt.append(((0, 1, 0), -1.0, (0, 0, 0)))
+        for i, d in enumerate(dirs):
+            w = width * (1 - 0.6 * i / max(1, len(dirs) - 1)) if not np.isscalar(width) else width * (1 - 0.6 * i / max(1, len(dirs) - 1))
+            self.bolt.append((tuple(unit(d)), w, tuple(col)))
 
     # -- materials
     def mat(self, name, rgb=None, spec=0.15, shin=24.0, flags=0, refl=0.0):
@@ -181,7 +213,7 @@ class Scene:
 
     def write(self, path):
         with open(path, 'wb') as f:
-            f.write(b'SCN1')
+            f.write(b'SCN2' if self.night is not None else b'SCN1')
             f.write(struct.pack('<3i', self.w, self.h, self.ss))
             f.write(struct.pack('<10f', *self.eye, *self.target, *self.up, self.fov))
             f.write(struct.pack('<f', self.time))
@@ -190,6 +222,14 @@ class Scene:
             f.write(struct.pack('<i4f', self.sea, self.wave_amp, self.wave_scale, *self.sea_drift))
             f.write(struct.pack('<6f', *self.sea_deep, *self.sea_scatter))
             f.write(struct.pack('<2f', self.exposure, self.fade))
+            if self.night is not None:
+                n = self.night
+                f.write(struct.pack('<i4f', 1, n['cover'], n['churn'], n['scale'], n['speed']))
+                f.write(struct.pack('<9f', *n['cloud_dark'], *n['cloud_lit'], *n['town_glow']))
+                f.write(struct.pack('<7f', *n['flash_dir'], *n['flash_col'], n['flash_spread']))
+                f.write(struct.pack('<5f', *n['gap_dir'], n['gap_size'], n['gap_open']))
+                f.write(struct.pack('<4f', n['stars'], *n['amb_add']))
+                f.write(struct.pack('<4f', 0, 0, 0, 0))
             f.write(struct.pack('<i', len(self.mats)))
             for m in self.mats:
                 f.write(struct.pack('<8f', *m))
@@ -211,6 +251,16 @@ class Scene:
                 f.write(struct.pack('<i', len(b))); f.write(b)
                 f.write(struct.pack('<12f', *m[:3].reshape(-1)))
                 f.write(struct.pack('<fifff', sc, flags, spec, shin, gain))
+            if self.night is not None:
+                f.write(struct.pack('<i', len(self.lamps)))
+                for pos, col, radius, rng, sh in self.lamps:
+                    f.write(struct.pack('<8f', *pos, *col, radius, rng)); f.write(struct.pack('<if', sh, 0.0))
+                f.write(struct.pack('<i', len(self.sky_lights)))
+                for d, col, size, halo in self.sky_lights:
+                    f.write(struct.pack('<8f', *d, *col, size, halo))
+                f.write(struct.pack('<i', len(self.bolt)))
+                for d, w, col in self.bolt:
+                    f.write(struct.pack('<8f', *d, w, *col, 0.0))
 
 
 def write_tri(path, materials, triangles):

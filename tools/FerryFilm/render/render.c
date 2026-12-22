@@ -54,6 +54,25 @@ typedef struct {
     float exposure, fade;
 } Head;
 static Head S;
+/* A night's additions (an SCN2 file; an SCN1 file has none of them): the storm's sky -- its cloud deck lit from below by a town and
+ * from within by lightning, a gap that opens in it, the stars and the lights seen through the gap, bolts of lightning -- lamps
+ * (point lights, their soft shadows), and light added to the ambient (a flash). */
+typedef struct {
+    int night;
+    float cover, churn, scale, speed;          /* the deck: how much of the sky it covers, how much it swirls, its size, its drift */
+    V cloudDark, cloudLit, townGlow;           /* its unlit colour, lit by the sky above (its tops), the town's glow under it */
+    V flashDir, flashCol; float flashSpread;   /* the light inside the clouds: where, its colour (0: none), its spread (radians) */
+    V gapDir; float gapSize, gapOpen;          /* the gap: its middle, its angular radius, how open (0..1) */
+    float stars; V ambAdd;                     /* the stars' brightness through it; light added to every surface's ambient */
+    float pad[4];
+} Night;
+static Night N;
+typedef struct { V pos, col; float radius, range; int shadow; float pad; } Lamp;
+typedef struct { V dir, col; float size, halo; } SkyLight;
+typedef struct { V dir; float width; V col; float pad; } BoltPt;   /* a bolt: a run of points; width < 0 ends it */
+static Lamp *lamps; static int nLamps;
+static SkyLight *skyLights; static int nSkyLights;
+static BoltPt *bolt; static int nBolt;
 static Mat *mats; static int nMats;
 static Prim *prims; static int nPrims;
 static Group *groups; static int nGroups;
@@ -385,6 +404,23 @@ static float sdfHit(V ro, V rd, float tmax) {
     }
     return -1;
 }
+static float sdfShadowTo(V ro, V rd, float k, float tmax) {
+    if (!nGroups) return 1;
+    V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
+    float t1 = -1;
+    for (int g = 0; g < nGroups; g++)
+        if (boxHit(groups[g].lo, groups[g].hi, ro, inv, tmax, NULL)) { float tx = boxExit(groups[g].lo, groups[g].hi, ro, inv); if (tx > t1) t1 = tx; }
+    if (t1 < 0) return 1;
+    if (t1 > tmax) t1 = tmax;
+    float res = 1, t = 0.012f;
+    for (int i = 0; i < 90 && t < t1; i++) {
+        float h = map(add(ro, mul(rd, t)), NULL);
+        if (h < 0.0004f) return 0;
+        res = fminf(res, k * h / t);
+        t += clampf(h, 0.006f, 0.6f);
+    }
+    return clampf(res, 0, 1);
+}
 static float sdfShadow(V ro, V rd, float k) {
     if (!nGroups) return 1;
     V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
@@ -402,8 +438,92 @@ static float sdfShadow(V ro, V rd, float k) {
     return clampf(res, 0, 1);
 }
 
+/* ---- the night's sky (SCN2) ---- */
+/* The storm's deck: its density at a direction (a plane over the eye, swirled round the gap's middle as it churns, its edges
+ * warped as it drifts), and how much of the sky it hides there (out: its relief, 0 its shadowed side .. 1 its lit). */
+static float deckAt(V rd, float *alpha, float *relief) {
+    float y = fmaxf(rd.y, 0);
+    float s = 1.0f / (y + 0.10f);
+    float u = rd.x * s * N.scale, v = rd.z * s * N.scale;
+    float gs = 1.0f / (fmaxf(N.gapDir.y, 0) + 0.10f);
+    float gu = N.gapDir.x * gs * N.scale, gv = N.gapDir.z * gs * N.scale;
+    float du = u - gu, dv = v - gv, r = sqrtf(du * du + dv * dv);
+    float an = N.churn * expf(-r * 0.45f), ca = cosf(an), sa = sinf(an);
+    u = gu + du * ca - dv * sa; v = gv + du * sa + dv * ca;
+    float t = S.time * N.speed;
+    float w1 = fbm2(u * 0.6f + t, v * 0.6f, 3), w2 = fbm2(u * 0.6f + 5.2f, v * 0.6f - t, 3);
+    float uu = u + 1.6f * w1 + t * 1.3f, vv = v + 1.6f * w2;
+    float d = fbm2(uu, vv, 5);
+    float d2 = fbm2(uu + 0.09f, vv - 0.12f, 4);
+    float gd = len(sub(rd, N.gapDir));
+    float gap = N.gapOpen * expf(-(gd * gd) / (N.gapSize * N.gapSize + 1e-6f));
+    float cover = N.cover - gap * 0.95f;
+    float lo = 1 - cover;
+    float a = smooth(lo - 0.06f, lo + 0.22f, d);
+    a *= smooth(-0.03f, 0.08f, rd.y);
+    if (alpha) *alpha = a;
+    if (relief) *relief = clampf(0.5f + (d - d2) * 4.5f, 0, 1);
+    return d;
+}
+static V nightSky(V rd, int clouds) {
+    float y = rd.y;
+    V c = mix3(S.horizon, S.zenith, powf(fmaxf(y, 0), 0.5f));
+    float fl = N.flashCol.x + N.flashCol.y + N.flashCol.z;
+    float fd = fl > 0 ? len(sub(rd, N.flashDir)) : 9;
+    float fgl = fl > 0 ? expf(-fd * fd / (N.flashSpread * N.flashSpread + 1e-6f)) : 0;
+    /* above the deck: stars, and the lights gliding there */
+    if (N.stars > 0 && y > 0.04f) {
+        float az = atan2f(rd.x, rd.z), el = asinf(clampf(y, -1, 1));
+        float cs = 0.011f;
+        int ix = (int)floorf(az / cs), iy = (int)floorf(el / cs);
+        float h = hash2(ix + 7919, iy + 104729);
+        if (h > 0.93f) {
+            float jx = (ix + 0.2f + 0.6f * hash2(ix, iy)) * cs, jy = (iy + 0.2f + 0.6f * hash2(iy, ix + 3)) * cs;
+            float dx = (az - jx) * cosf(el), dy = el - jy, d = sqrtf(dx * dx + dy * dy);
+            float b = (h - 0.93f) / 0.07f;
+            c = add(c, mul(v3(0.85f, 0.9f, 1.0f), N.stars * b * b * expf(-d * d / (0.0016f * 0.0016f))));
+        }
+    }
+    for (int i = 0; i < nSkyLights; i++) {
+        const SkyLight *L = &skyLights[i];
+        float d = len(sub(rd, L->dir));
+        float core = 1 - smooth(L->size * 0.55f, L->size, d);
+        float halo = expf(-d / (L->size * L->halo + 1e-6f));
+        c = add(c, mul(L->col, core * 2.2f + halo * 0.45f + 0.25f * expf(-d * d / (L->size * L->size * 30))));
+    }
+    if (clouds && y > -0.03f) {
+        float a, relief;
+        deckAt(rd, &a, &relief);
+        if (a > 0) {
+            V cc = mix3(N.cloudDark, N.cloudLit, relief);
+            float low = 1 - clampf(y * 2.2f, 0, 1);
+            cc = add(cc, mul(N.townGlow, low * low * (0.45f + 0.55f * (1 - relief))));
+            if (fgl > 0) cc = add(cc, mul(N.flashCol, fgl * (0.25f + 0.75f * relief)));
+            c = mix3(c, cc, a);
+        }
+    }
+    if (fgl > 0) c = add(c, mul(N.flashCol, 0.12f * fgl));
+    /* rain's haze toward the horizon (and below it, what the sea reflects of it) */
+    float hz = 1 - smooth(0.0f, 0.22f, fmaxf(y, 0));
+    c = mix3(c, add(S.fogCol, mul(N.flashCol, 0.08f)), hz * 0.85f);
+    /* the bolts, in front of all of it */
+    for (int i = 0; i + 1 < nBolt; i++) {
+        const BoltPt *a = &bolt[i], *b = &bolt[i + 1];
+        if (a->width < 0 || b->width < 0) continue;
+        V ab = sub(b->dir, a->dir); float l2 = dot(ab, ab);
+        float t = l2 > 1e-12f ? clampf(dot(sub(rd, a->dir), ab) / l2, 0, 1) : 0;
+        float d = len(sub(rd, add(a->dir, mul(ab, t))));
+        float w = mixf(a->width, b->width, t);
+        if (d > w * 40) continue;
+        float core = 1 - smooth(w * 0.35f, w, d);
+        c = add(c, mul(a->col, core * 3.0f + 0.5f * expf(-d / (w * 5)) + 0.12f * expf(-d / (w * 22))));
+    }
+    return c;
+}
+
 /* ---- sky ---- */
 static V skyCol(V rd, int clouds) {
+    if (N.night) return nightSky(rd, clouds);
     float y = fmaxf(rd.y, 0);
     V c = mix3(S.horizon, S.zenith, powf(y, 0.45f));
     float sd = fmaxf(dot(rd, S.sunDir), 0);
@@ -502,6 +622,7 @@ static void triSurf(int ti, float u, float v, Hit *h) {
     memset(&h->s, 0, sizeof h->s);
     h->s.r = a.x; h->s.g = a.y; h->s.b = a.z; h->s.spec = t->spec; h->s.shin = t->shin;
     h->prelit = (t->flags & MAT_PRELIT) != 0;
+    h->s.glow = (t->flags & MAT_GLOW) ? 1 : 0;   /* (a mesh that gives light: its colour as it is) */
 }
 /* the nearest model along a ray (not the sea) */
 static int traceObjects(V ro, V rd, float tmax, Hit *h) {
@@ -540,15 +661,39 @@ static V fog(V col, float t, V rd) {
     V fc = mix3(S.fogCol, skyCol(v3(rd.x, 0.02f, rd.z), 0), 0.5f);
     return mix3(col, fc, f);
 }
-static V shadeHit(const Hit *h, V rd, int full) {
-    V alb = v3(h->s.r, h->s.g, h->s.b);
-    if (h->s.glow > 0.5f) return alb;
+/* the lamps' light at a surface: each its own falloff (range: where it is down to half), its soft shadow (full shading only) */
+static V lampsAt(const Hit *h, V rd, V alb, int full) {
+    V acc = v3(0, 0, 0);
     V n = h->n;
-    float ndl = dot(n, S.sunDir);
-    float sh = ndl > -0.3f ? shadowAt(h->p, n) : 0;
-    float ao = full ? aoAt(h->p, n) : 1;
-    V skyUp = mul(add(S.zenith, S.horizon), 0.5f), ground = mulv(v3(0.10f, 0.16f, 0.17f), S.sunCol);
-    V amb = mix3(ground, skyUp, 0.5f + 0.5f * n.y);
+    for (int i = 0; i < nLamps; i++) {
+        const Lamp *L = &lamps[i];
+        V Ld = sub(L->pos, h->p); float d2 = dot(Ld, Ld), d = sqrtf(d2);
+        if (d > L->range * 12) continue;
+        V l = mul(Ld, 1.0f / fmaxf(d, 1e-5f));
+        float ndl = dot(n, l);
+        float wrap = h->prelit ? 0 : h->s.skin * 0.35f;
+        float diff = clampf((ndl + wrap) / (1 + wrap), 0, 1);
+        if (diff <= 0) continue;
+        float att = 1.0f / (1 + d2 / (L->range * L->range));
+        float sh = 1;
+        if (L->shadow && full) {
+            V ro = add(h->p, mul(n, 0.004f));
+            float tm, u, v, reach = fmaxf(0.0f, d - L->radius);
+            if (meshHit(ro, l, reach, &tm, &u, &v, 1) >= 0) sh = 0;
+            else sh = sdfShadowTo(ro, l, 10, reach);
+        }
+        if (sh <= 0) continue;
+        V c = mul(mulv(alb, L->col), diff * att * sh * (h->prelit ? 0.8f : 1.0f));
+        if (!h->prelit) {
+            V hv = norm(sub(l, rd));
+            float sp = powf(fmaxf(dot(n, hv), 0), fmaxf(h->s.shin, 1)) * h->s.spec * (ndl > 0);
+            c = add(c, mul(L->col, sp * att * sh));
+        }
+        acc = add(acc, c);
+    }
+    return acc;
+}
+static V shadeHitBase(const Hit *h, V rd, int full, V alb, V n, float ndl, float sh, float ao, V skyUp, V amb) {
     V col;
     if (h->prelit) {
         col = mulv(alb, add(mul(S.sunCol, 0.55f * (0.35f + 0.65f * fmaxf(ndl, 0) * sh)), mul(amb, 0.9f)));
@@ -572,6 +717,22 @@ static V shadeHit(const Hit *h, V rd, int full) {
         }
     }
     return col;
+}
+static V shadeHit(const Hit *h, V rd, int full) {
+    V alb = v3(h->s.r, h->s.g, h->s.b);
+    if (h->s.glow > 0.5f) return alb;
+    V n = h->n;
+    float ndl = dot(n, S.sunDir);
+    float sh = ndl > -0.3f ? shadowAt(h->p, n) : 0;
+    float ao = full ? aoAt(h->p, n) : 1;
+    V skyUp = mul(add(S.zenith, S.horizon), 0.5f), ground = mulv(v3(0.10f, 0.16f, 0.17f), S.sunCol);
+    V amb = add(mix3(ground, skyUp, 0.5f + 0.5f * n.y), N.ambAdd);
+    if (nLamps) {
+        V lc = lampsAt(h, rd, alb, full);
+        V base = shadeHitBase(h, rd, full, alb, n, ndl, sh, ao, skyUp, amb);
+        return add(base, lc);
+    }
+    return shadeHitBase(h, rd, full, alb, n, ndl, sh, ao, skyUp, amb);
 }
 static V seaShade(V ro, V rd, float t, float detail) {
     V p = add(ro, mul(rd, t));
@@ -620,9 +781,10 @@ static V seaShade(V ro, V rd, float t, float detail) {
     }
     return col;
 }
-static V radiance(V ro, V rd) {
+static V radiance(V ro, V rd, float *depth) {
     Hit h; int hit = traceObjects(ro, rd, 1e30f, &h);
     float tobj = hit ? h.t : 1e30f;
+    if (depth) *depth = hit ? h.t : 1e9f;
     /* the sea: its waves marched near the eye, a plane with their slopes beyond */
     if (S.sea && rd.y < -1e-5f) {
         float A = 0.26f * S.waveScale * S.waveAmp + 0.01f;
@@ -648,6 +810,7 @@ static V radiance(V ro, V rd) {
                 if (ts < 0) ts = t1;
             } else ts = tp;
             if (ts < tobj) {
+                if (depth) *depth = ts;
                 float detail = 1 - smooth(18.0f * S.waveScale, 140.0f * S.waveScale, ts);
                 return fog(seaShade(ro, rd, ts, detail), ts, rd);
             }
@@ -685,12 +848,14 @@ static void primBounds(const Prim *pr, V *lo, V *hi) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "render <frame.scn> <out.ppm>\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "render <frame.scn> <out.ppm> [out.depth]\n"); return 2; }
     FILE *f = fopen(argv[1], "rb");
     if (!f) { perror(argv[1]); return 1; }
     char magic[4]; fread(magic, 1, 4, f);
-    if (memcmp(magic, "SCN1", 4)) { fprintf(stderr, "not a scene\n"); return 1; }
+    int v2 = !memcmp(magic, "SCN2", 4);
+    if (memcmp(magic, "SCN1", 4) && !v2) { fprintf(stderr, "not a scene\n"); return 1; }
     fread(&S, sizeof S, 1, f);
+    if (v2) fread(&N, sizeof N, 1, f);
     fread(&nMats, 4, 1, f); mats = malloc(sizeof(Mat) * (nMats + 1)); fread(mats, sizeof(Mat), nMats, f);
     fread(&nPrims, 4, 1, f); prims = malloc(sizeof(Prim) * (nPrims + 1)); fread(prims, sizeof(Prim), nPrims, f);
     fread(&nFoams, 4, 1, f); foams = malloc(sizeof(Foam) * (nFoams + 1)); fread(foams, sizeof(Foam), nFoams, f);
@@ -700,6 +865,14 @@ int main(int argc, char **argv) {
         fread(&pl, 4, 1, f); fread(path, 1, pl, f); path[pl] = 0;
         fread(m, 4, 12, f); fread(&smoothCos, 4, 1, f); fread(&flags, 4, 1, f); fread(&spec, 4, 1, f); fread(&shin, 4, 1, f); fread(&gain, 4, 1, f);
         loadTri(path, m, smoothCos, flags, spec, shin, gain);
+    }
+    if (v2) {
+        fread(&nLamps, 4, 1, f); lamps = malloc(sizeof(Lamp) * (nLamps + 1)); fread(lamps, sizeof(Lamp), nLamps, f);
+        fread(&nSkyLights, 4, 1, f); skyLights = malloc(sizeof(SkyLight) * (nSkyLights + 1)); fread(skyLights, sizeof(SkyLight), nSkyLights, f);
+        fread(&nBolt, 4, 1, f); bolt = malloc(sizeof(BoltPt) * (nBolt + 1)); fread(bolt, sizeof(BoltPt), nBolt, f);
+        N.flashDir = norm(N.flashDir); N.gapDir = norm(N.gapDir);
+        for (int i = 0; i < nSkyLights; i++) skyLights[i].dir = norm(skyLights[i].dir);
+        for (int i = 0; i < nBolt; i++) bolt[i].dir = norm(bolt[i].dir);
     }
     fclose(f);
     buildBvh();
@@ -718,6 +891,7 @@ int main(int argc, char **argv) {
     V fw = norm(sub(S.target, S.eye)), rt = norm(cross(fw, S.up)), up = cross(rt, fw);
     float th = tanf(S.fov * 0.5f * 3.14159265f / 180), aspect = (float)W / H * (S.w * 5 == S.h * 8 ? 1.0f : 1.0f);
     unsigned char *img = malloc((size_t)W * H * 3);
+    float *dep = argc > 3 ? malloc(sizeof(float) * (size_t)W * H) : NULL;
     #pragma omp parallel for schedule(dynamic, 2)
     for (int y = 0; y < H; y++) {
         for (int x = 0; x < W; x++) {
@@ -726,7 +900,9 @@ int main(int argc, char **argv) {
                 float jx = (sx + 0.5f + (hash3(x, y, sx + sy * 7) - 0.5f) * 0.6f) / ss, jy = (sy + 0.5f + (hash3(y, x, 31 + sx + sy * 7) - 0.5f) * 0.6f) / ss;
                 float u = ((x + jx) / W * 2 - 1) * th * aspect, v = (1 - (y + jy) / H * 2) * th;
                 V rd = norm(add(fw, add(mul(rt, u), mul(up, v))));
-                V c = tonemap(radiance(S.eye, rd));
+                float dd;
+                V c = tonemap(radiance(S.eye, rd, &dd));
+                if (dep && sx == ss / 2 && sy == ss / 2) dep[(size_t)y * W + x] = dd;
                 acc = add(acc, v3(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1)));
             }
             acc = mul(acc, 1.0f / (ss * ss));
@@ -736,5 +912,7 @@ int main(int argc, char **argv) {
     }
     FILE *o = fopen(argv[2], "wb");
     fprintf(o, "P6\n%d %d\n255\n", W, H); fwrite(img, 3, (size_t)W * H, o); fclose(o);
+    /* the depth: how far each pixel's middle ray went (1e9: the sky), float32 rows */
+    if (dep) { FILE *d = fopen(argv[3], "wb"); fwrite(dep, sizeof(float), (size_t)W * H, d); fclose(d); }
     return 0;
 }

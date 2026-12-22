@@ -1,12 +1,16 @@
-"""Ferry film 1, from rendered frames to the game's film file and the previews.
+"""A film (the ferry's, film1; the lighthouse spell's, film2), from rendered frames to the game's film file and the previews.
 
-    make_film.py <frames folder> <out folder> <name> [--sheet] [--mp4] [--shots film1]
+    make_film.py <frames folder> <out folder> <name> [--film film1|film2] [--pack-sound] [--sheet] [--mp4]
 
-    <frames folder>   f0000.png ... (film1.py frames), 640x400
+    <frames folder>   f0000.png ... (the film's frames: film1.py's or film2.py's), 640x400
+    --film            whose storyboard and sound (film1: the ferry, sound1.py; film2: the spell, sound2.py); film1 if not given
+    --pack-sound      the sound packed as the game's own films have it (Smacker's DPCM) rather than as it is
+    --block-hold n    a 4x4 block keeps its colours while its pixels have moved by less than n on the whole (the sum of the
+                      three channels, of 255 each: a pixel's own hold is HOLD, 9); 0 (as film 1 is made) if not given
     <out folder>\\<name>.SMK          the film as the engine plays it: 320x200, 256 colours, 15 frames a second, 22,050 Hz sound
     <out folder>\\<name>_sheet.png    a contact sheet (--sheet)
     <out folder>\\<name>.mp4          the rendered frames with the sound, to look at outside the game (--mp4: needs the
-                                      imageio-ffmpeg package's ffmpeg)
+                                      imageio-ffmpeg package's ffmpeg, or the one FFMPEG names)
 
 Each shot gets its own 255 colours (index 0 stays black: the engine paints the bands round a film with it), at the levels a
 Smacker palette can hold; the frames are fitted to them with a light fixed dither, so nothing crawls between frames, and a
@@ -23,10 +27,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'smk'))
 sys.path.insert(0, HERE)
 import smkenc      # noqa: E402
-import film1       # noqa: E402
-import sound1      # noqa: E402
+import importlib   # noqa: E402
 
 HOLD = int(os.environ.get('FERRYFILM_HOLD', '9'))      # (the sum of the three channels' moves, of 255 each)
+BLOCK_PEAK = float(os.environ.get('FERRYFILM_BLOCK_PEAK', '3'))   # (... and none of its pixels by more than this times it)
+DITHER = float(os.environ.get('FERRYFILM_DITHER', '5'))         # (the fixed dither's strength, of 255)
+BLOCK_HOLD = float(os.environ.get('FERRYFILM_BLOCK_HOLD', '0'))   # (--block-hold: the same for a 4x4 block, its pixels' mean)
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], float) / 16 - 0.47
 
 
@@ -60,7 +66,7 @@ def lut_for(pal):
 
 def fit(rgb, lut):
     h, w, _ = rgb.shape
-    d = np.tile(BAYER, (h // 4, w // 4))[:, :, None] * 5.0
+    d = np.tile(BAYER, (h // 4, w // 4))[:, :, None] * DITHER
     v = np.clip(rgb.astype(float) + d, 0, 255).astype(np.uint8) >> 2
     idx = lut[v[:, :, 0], v[:, :, 1], v[:, :, 2]]
     idx[(rgb.max(2) < 3)] = 0
@@ -69,13 +75,17 @@ def fit(rgb, lut):
 
 def main(argv):
     src, out, name = argv[0], argv[1], argv[2]
+    which = argv[argv.index('--film') + 1] if '--film' in argv else 'film1'
+    film = importlib.import_module(which)
+    sound = importlib.import_module('sound' + which[len('film'):])
     os.makedirs(out, exist_ok=True)
-    total = film1.TOTAL
+    total = film.TOTAL
     big = [Image.open(os.path.join(src, 'f%04d.png' % i)) for i in range(total)]
     frames = [small(im) for im in big]
     pix, pals = [], []
     at = 0
-    for shot, n in film1.SHOTS:
+    block_hold = float(argv[argv.index('--block-hold') + 1]) if '--block-hold' in argv else BLOCK_HOLD
+    for shot, n in film.SHOTS:
         pal = shot_palette(frames[at:at + n])
         lut = lut_for(pal)
         held = shown = None
@@ -85,7 +95,14 @@ def main(argv):
             if held is not None:
                 # a pixel keeps the colour it was given until what it shows has moved by more than HOLD: less for the
                 # film to carry (a block that has not changed costs next to nothing), and still water does not shimmer
-                keep = np.abs(rgb - held).sum(2) <= HOLD
+                diff = np.abs(rgb - held).sum(2)
+                keep = diff <= HOLD
+                if block_hold > 0:
+                    # (and a whole 4x4 block keeps what it showed while its pixels have moved by less than block_hold on
+                    # the whole: a fleck of faint rain, a cloud's slow drift, cost a block each, a frame each)
+                    bd = diff.reshape(50, 4, 80, 4)
+                    bm = (bd.mean((1, 3)) <= block_hold) & (bd.max((1, 3)) <= block_hold * BLOCK_PEAK)
+                    keep |= np.repeat(np.repeat(bm, 4, 0), 4, 1)
                 idx[keep] = shown[keep]
                 held = np.where(keep[:, :, None], held, rgb)
             else:
@@ -94,9 +111,9 @@ def main(argv):
             pix.append(idx); pals.append(pal)
         at += n
         print('shot', shot, n, 'frames: palette fitted')
-    pcm = sound1.soundtrack()
+    pcm = sound.soundtrack()
     smk = os.path.join(out, name + '.SMK')
-    size = smkenc.encode(smk, pix, pals, pcm)
+    size = smkenc.encode(smk, pix, pals, pcm, packed_sound='--pack-sound' in argv)
     print('wrote', smk, os.path.getsize(smk), 'bytes')
     if '--sheet' in argv:
         cols, rows = 5, 5
@@ -107,12 +124,15 @@ def main(argv):
         sheet.save(os.path.join(out, name + '_sheet.png'))
         print('wrote', os.path.join(out, name + '_sheet.png'), '(the film\'s own 320x200, 256-colour frames)')
     if '--mp4' in argv:
-        import imageio_ffmpeg
+        ffmpeg = os.environ.get('FFMPEG')
+        if not ffmpeg:
+            import imageio_ffmpeg
+            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
         wav = os.path.join(out, name + '.wav')
         with wave.open(wav, 'wb') as w:
-            w.setnchannels(2); w.setsampwidth(2); w.setframerate(sound1.RATE); w.writeframes(pcm.tobytes())
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(sound.RATE); w.writeframes(pcm.tobytes())
         mp4 = os.path.join(out, name + '.mp4')
-        cmd = [imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-framerate', str(film1.FPS), '-i', os.path.join(src, 'f%04d.png'),
+        cmd = [ffmpeg, '-y', '-loglevel', 'error', '-framerate', str(film.FPS), '-i', os.path.join(src, 'f%04d.png'),
                '-i', wav, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-vf', 'scale=1280:800:flags=lanczos', '-c:a', 'aac', '-b:a', '160k', '-shortest', mp4]
         subprocess.run(cmd, check=True)
         print('wrote', mp4)

@@ -302,33 +302,81 @@ def _rot_toward(a, b, deg):
     return a * math.cos(r) + b * math.sin(r)
 
 
-def hand(s, name, side, palm, fw, pn, curl=0.3, spread=0.3):
+def hand(s, name, side, palm, fw, pn, curl=0.3, spread=0.3, mat='skin', size=1.0, fingers=4, point=0.0):
     """A hand: a palm, four fingers of two joints and a thumb. palm its middle, fw the way the fingers point, pn the way
-    the palm faces (the fingers curl that way); side -1 / 1 which hand (the thumb's side)."""
+    the palm faces (the fingers curl that way); side -1 / 1 which hand (the thumb's side). (mat, size, fingers: another
+    character's -- film 2's rabbibunnies have fur and three fingers. point: 1 the index finger out straight, the others and
+    the thumb curled in.)"""
     palm = np.asarray(palm, float)
     fw = unit(fw)
     pn = unit(np.asarray(pn, float) - fw * np.dot(pn, fw))
     th = unit(np.cross(fw, pn)) * -side          # toward the thumb
     rot = np.eye(4); rot[:3, 0] = th; rot[:3, 1] = pn; rot[:3, 2] = fw
-    H = HAND
-    s.ellipsoid(name, 'skin', palm, (0.040 * H, 0.019 * H, 0.044 * H), rot=rot, k=0.01)
+    H = HAND * size
+    s.ellipsoid(name, mat, palm, (0.040 * H, 0.019 * H, 0.044 * H), rot=rot, k=0.01)
     lens = (0.047 * H, 0.055 * H, 0.052 * H, 0.042 * H)
-    for i in range(4):
-        off = 1.5 - i                              # the index finger nearest the thumb
+    curl_all = curl
+    for i in range(fingers):
+        curl = curl_all * (1 - point) if i == 0 else curl_all + (0.95 - curl_all) * point
+        off = 1.5 - i if fingers == 4 else (1.0 - i) * 1.4     # the index finger nearest the thumb
         base = palm + (fw * 0.034 + th * off * 0.0195 - fw * abs(off) * 0.004) * H
         d0 = unit(fw + th * off * 0.16 * spread * (1 - 0.8 * curl))
         d1 = _rot_toward(d0, pn, 78 * curl)
         d2 = _rot_toward(d0, pn, 78 * curl + 95 * curl + 6)
         mid = base + d1 * lens[i] * 0.55
         tip = mid + d2 * lens[i] * 0.5
-        s.rcone(name, 'skin', base, mid, 0.0118 * H, 0.0108 * H, k=0.008)
-        s.rcone(name, 'skin', mid, tip, 0.0108 * H, 0.0096 * H, k=0.004)
+        s.rcone(name, mat, base, mid, 0.0118 * H, 0.0108 * H, k=0.008)
+        s.rcone(name, mat, mid, tip, 0.0108 * H, 0.0096 * H, k=0.004)
+    curl = curl_all + (0.9 - curl_all) * point
     tb = palm + (th * 0.03 - fw * 0.012 + pn * 0.004) * H
     td = unit(th * (0.95 - 0.5 * curl) + fw * (0.55 - 0.15 * curl) + pn * (0.15 + 0.85 * curl))
     tm = tb + td * 0.03 * H
     tt = tm + unit(td + fw * 0.3 * (1 - curl) + pn * 0.6 * curl - th * 0.5 * curl) * 0.026 * H
-    s.rcone(name, 'skin', tb, tm, 0.0135 * H, 0.012 * H, k=0.01)
-    s.rcone(name, 'skin', tm, tt, 0.012 * H, 0.0105 * H, k=0.004)
+    s.rcone(name, mat, tb, tm, 0.0135 * H, 0.012 * H, k=0.01)
+    s.rcone(name, mat, tm, tt, 0.012 * H, 0.0105 * H, k=0.004)
+
+
+# standing (film 2): his hips HIP_H over the ground, the seat's frame there; each foot where the pose puts it (on the ground, in the
+# hips' frame: x across, z forward), the knees bent toward his front by IK
+HIP_H = 0.53
+STAND_POSE = dict(foot_l=(-0.1, 0.0), foot_r=(0.1, 0.0), foot_l_lift=0.0, foot_r_lift=0.0, foot_l_turn=-8.0, foot_r_turn=8.0, knees=0.0)
+
+
+def standing_legs(s, p, lg, shoe_l, shoe_r, cloth, shoe, sole, stripe=False, thigh=0.074, shin=0.057, hip_w=0.078, l1=0.25, l2=0.245,
+                  foot_len=0.13, show_thigh=True, show_shin=True):
+    """Two legs standing: from the hips (the current frame's origin is the hips' middle) down to feet on the ground at
+    y = -HIP_H (lifted by foot_*_lift), knees bent forward. Returns the ankles' places (world)."""
+    q = dict(STAND_POSE); q.update({k: v for k, v in p.items() if k in STAND_POSE})
+    out = []
+    for side, key in ((-1, 'foot_l'), (1, 'foot_r')):
+        fx, fz = q[key]
+        lift = q[key + '_lift']
+        hip = vec(side * hip_w, 0.0, 0.0)
+        ankle = vec(fx, -HIP_H + 0.075 + lift, fz)
+        # (a little forward bend always, more with `knees`: the knee goes forward of the line hip-ankle)
+        d = np.linalg.norm(ankle - hip)
+        reach = (l1 + l2) * (0.985 - 0.06 * q['knees'])
+        if d > reach:
+            ankle = hip + (ankle - hip) / d * reach
+        knee, ankle = ik(hip, ankle, l1, l2, (side * 0.15, 0.0, 1.0))
+        t = math.radians(q[key + '_turn'])
+        fwd = vec(math.sin(t), 0, math.cos(t))
+        toe = ankle + fwd * foot_len + vec(0, -0.035, 0)
+        heel = ankle - fwd * 0.03 + vec(0, -0.045, 0)
+        cuff = ankle + (knee - ankle) * 0.12
+        if show_thigh:
+            s.rcone(lg, cloth, hip, knee, thigh, thigh * 0.81, k=0.03)
+        if show_shin:
+            s.rcone(lg, cloth, knee, cuff, shin, shin * 0.83, k=0.03)
+        if stripe:
+            _stripe(s, lg, hip + (knee - hip) * 0.2, knee, thigh * 0.9, (side, 0, 0))
+            _stripe(s, lg, knee, cuff, shin * 0.92, (side, 0, 0))
+        b = shoe_l if side < 0 else shoe_r
+        s.rcone(b, shoe, cuff, ankle, shin * 0.72, shin * 0.82, k=0.02)
+        s.rcone(b, shoe, ankle + vec(0, -0.012, 0) - fwd * 0.02, toe, 0.05, 0.045, k=0.025)
+        s.rcone(b, sole, heel + fwd * 0.01 + vec(0, -0.002, 0), toe + vec(0, -0.028, 0), 0.02, 0.02, k=0.006)
+        out.append(s.world(ankle))
+    return out
 
 
 def body_matrix(pose):
@@ -359,9 +407,11 @@ def twinsen(s, pose=None, sitting=True):
         p.update(pose)
     out = {}
     body_m = Rx(p['lean']) @ Ry(p['twist'])
+    if not sitting:
+        standing_legs(s, p, 'tw_legs', 'tw_shoe_l', 'tw_shoe_r', 'suit', 'shoe', 'sole', stripe=True)
     # the legs: thighs along the seat, shins hanging
     lg = 'tw_legs'
-    for side, sw in ((-1, p['leg_l']), (1, p['leg_r'])):
+    for side, sw in (((-1, p['leg_l']), (1, p['leg_r'])) if sitting else ()):
         hip = vec(side * 0.078, 0.075, 0.0)
         knee = vec(side * 0.094, 0.07, 0.27)
         a = math.radians(sw)
@@ -404,6 +454,8 @@ def twinsen(s, pose=None, sitting=True):
         for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
             sh = vec(side * 0.172, sy - 0.005, 0.0)
             tgt, fw, pn = p[key], p[key + '_fw'], p[key + '_palm']
+            if tgt is None and not sitting:     # (standing: hanging at his side)
+                tgt = vec(side * 0.215, 0.0, 0.03); fw = vec(side * 0.15, -1, 0.1) if fw is None else fw; pn = vec(-side, 0, 0.1) if pn is None else pn
             if tgt is None:
                 tgt = vec(side * 0.1, 0.085, 0.25); fw = vec(0, -0.15, 1) if fw is None else fw; pn = vec(0, -1, 0) if pn is None else pn
             tgt = to_body(tgt)
