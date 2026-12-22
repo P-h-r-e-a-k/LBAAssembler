@@ -48,7 +48,8 @@ layout(std140, set = 3, binding = 0) uniform GpuParams {
     float uCutInner;      /* the cut-away: every pixel cut within this, every other one out to uCut.z */
     vec4  uCut;           /* the cut-away round the hero: middle xy, radius z (engine pixels), depth w */
     vec2  uTransDstSize;  /* TRANS: uTransDst's size in target pixels; 0: no copy */
-    vec2  uTransPad;
+    float uTargetH;   /* the target's height: the dither's and TRAME's rows counted from its foot, as GL's window counts them */
+    float uTransPad;
 };
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in vec2 vTexCoordOverW;
@@ -187,7 +188,7 @@ void main() {
             float zq = floor(vZ / 64.0) * 64.0 + 32.0;
             fogRow = mod(fogRow, 16.0) + 16.0 * clamp(floor(15.0 * (zq - uScaledFogNear) / max(65536.0 - uScaledFogNear, 1.0)), 0.0, 15.0);
         }
-        if (mod(floor(fl / 64.0), 2.0) > 0.5) lightAdd = ditherAt(gl_FragCoord.xy);
+        if (mod(floor(fl / 64.0), 2.0) > 0.5) lightAdd = ditherAt(vec2(gl_FragCoord.x, uTargetH - gl_FragCoord.y));
         if (fl > 127.5) groundTile = 16.0; /* (bit 7: the ground's, its atlas in tiles of 16 texels -- bilinearCLUT) */
     }
     float lightRow = floor((vLight + 128.0) / 256.0 + lightAdd);
@@ -311,7 +312,7 @@ void main() {
     }
     /* TRAME stipple: discard every other fragment (50% coverage), the kept ones opaque as the software's are */
     if (alphaMode == 2) {
-        if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0)
+        if (mod(floor(gl_FragCoord.x) + floor(uTargetH - gl_FragCoord.y), 2.0) < 1.0)
             discard;
         color.a = 1.0;
     }

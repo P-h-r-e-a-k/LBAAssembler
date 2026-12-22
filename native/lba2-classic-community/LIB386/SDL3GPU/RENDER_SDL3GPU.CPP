@@ -132,7 +132,8 @@ typedef struct S3GpuParams {
     float cutInner;    /* the cut-away round the hero (GpuDrawParams.cut): every pixel cut within this, every other one out to cut[2] */
     float cut[4];      /* its middle xy and radius, engine pixels, and its depth; std140: a vec4 at offset 80 */
     float transDstSize[2]; /* TRANS: the size of s_transDstTex in target pixels; 0: no copy, half over what is under it */
-    float padTrans[2];     /* (the block 112 bytes) */
+    float targetH;         /* the target's height: the dither's and TRAME's rows counted from its foot, as GL's window counts them */
+    float padTrans;        /* (the block 112 bytes) */
 } S3GpuParams;
 
 /* Present params. Must match the std140 PresentParams block in
@@ -2545,8 +2546,8 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     cmd->params.cut[3] = params->cut[3];
     cmd->params.transDstSize[0] = transCopied ? (float)s_transDstW : 0.0f;
     cmd->params.transDstSize[1] = transCopied ? (float)s_transDstH : 0.0f;
-    cmd->params.padTrans[0] = 0.0f;
-    cmd->params.padTrans[1] = 0.0f;
+    cmd->params.targetH = (float)s_targetH;
+    cmd->params.padTrans = 0.0f;
     if (transCopied) {
         S3_FlushDraws();
     }
