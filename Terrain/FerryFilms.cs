@@ -8,6 +8,8 @@ namespace LBAAssembler.Terrain;
 // E:/dump/TEMP/wt/ferryfilm) and copied into films\ by hand for each new cut. The program carries them (the resources Films/...) and the
 // story's build writes them into the game folder's VIDEO\, where the engine finds a film in a file of its own (PLAYACF.CPP Acf_LooseFilm):
 // RACEMOD.CPP RaceMod_FerryFilm plays one in a crossing film's place (BOAT1/3/4) -- always on a session's first crossing, then now and then.
+// The story's other films of its own ride along the same way: films\SPELL1.SMK, the lighthouse's spell (made by tools/FerryFilm film2.py;
+// the script plays it by name, play_acf("SPELL1") -- RaceTrackStory.Chapters.cs, Lighthouse).
 // A game with no movie bank (VIDEO.HQR) and no LBA2 CD still plays them: only the bank's own films need either.
 internal static class FerryFilms
 {
@@ -20,7 +22,7 @@ internal static class FerryFilms
         var films = assembly.GetManifestResourceNames()
             .Where(n => n.StartsWith(Prefix, StringComparison.Ordinal) && n.EndsWith(".SMK", StringComparison.OrdinalIgnoreCase))
             .OrderBy(n => n, StringComparer.Ordinal).ToList();
-        if (films.Count == 0) return "The ferry's films: none carried -- the crossings show the game's own";
+        if (films.Count == 0) return "The story's films: none carried -- the crossings and the lighthouse's spell show the game's own";
         // (the game's VIDEO folder as it is spelt there, if it has one -- the movie bank's, beside them)
         var folder = Directory.EnumerateDirectories(gameDirectory)
             .FirstOrDefault(d => string.Equals(Path.GetFileName(d), Folder, StringComparison.OrdinalIgnoreCase)) ?? Path.Combine(gameDirectory, Folder);
@@ -34,6 +36,6 @@ internal static class FerryFilms
             from.CopyTo(to);
             written.Add($"{file} ({to.Length / (1024.0 * 1024):0.0} MB)");
         }
-        return $"The ferry's films: {string.Join(", ", written)} into {Path.GetFileName(folder)}\\ (RACEMOD.CPP RaceMod_FerryFilm)";
+        return $"The story's films: {string.Join(", ", written)} into {Path.GetFileName(folder)}\\ (the ferry's: RACEMOD.CPP RaceMod_FerryFilm)";
     }
 }

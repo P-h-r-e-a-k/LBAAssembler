@@ -3460,6 +3460,12 @@ void comportement_1()
                         message({lampLit.Groups[2].Value});
                     }}" + fiancee[(lampLit.Index + lampLit.Length)..]);
         var hero = scripts.GetText(0, ScriptKind.Life);
+        // (the spell's film the story's own, SPELL1 -- night on the lighthouse's top, the storm poured back up out of its pot, the thunder,
+        // the rain easing and three lights glimpsed over a gap in the clouds, Zoe pointing: the lines after it say the rest. The game's SORT
+        // cleared the sky by day and landed the Esmers in town, Twinsen in his tunic, which the story hasn't come to: the user, 2026-12-21,
+        // from a friend's play, "We need a new film for the lighthouse cut scene". films\SPELL1.SMK, made with tools/FerryFilm film2.py; the
+        // build writes it into VIDEO\, FerryFilms.)
+        hero = Loose(hero, "play_acf(\"SORT\");", "play_acf(\"SPELL1\");");
         hero = Loose(hero, "set_var_game(253, 2);", "");
         hero = Loose(hero, $"set_var_game({KeeperPlot}, 5);", $@"set_var_game({KeeperPlot}, 5);
         message_obj({LighthouseWizard}, {p.Say(ChapterLine.WizardSpell)});
