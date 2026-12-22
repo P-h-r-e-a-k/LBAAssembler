@@ -2370,11 +2370,17 @@ static void GL_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
        GL samples a pixel at its centre -- every sloped edge and texture
        came out half a row off the software's (scene sweep, 51 pictures:
        85.8% of pixels within 8 of the software's -> 92.4%). Sprites,
-       bricks, spans and blend quads are on the pixel grid already. */
+       bricks, spans and blend quads are on the pixel grid already. A 256th
+       of a row less: a polygon's level edge then lies through pixel
+       centres, and GL gives a centre on an edge to the polygon below it (the
+       window's rows run up) where the software's fillers, which start each
+       polygon at its top row, give it to the one above -- the row under a
+       level edge was the next polygon's (scenes 42, 46 and 48: 75.5, 52.6
+       and 50.9% of pixels as the software's -> 76.8, 53.1 and 51.3%). */
     {
         const int poly = params->polyMode <= 5 ||
                          params->polyMode == GPU_POLYMODE_PER_VERTEX;
-        glUniform2f(s_clut_uPixOffset, 0.0f, poly ? 0.5f : 0.0f);
+        glUniform2f(s_clut_uPixOffset, 0.0f, poly ? 0.5f - 1.0f / 256.0f : 0.0f);
     }
     glUniform1i(s_clut_uPolyMode, params->polyMode);
     glUniform1i(s_clut_uPerVertex, params->polyMode == GPU_POLYMODE_PER_VERTEX ? 1 : 0);
