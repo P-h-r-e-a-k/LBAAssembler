@@ -34,11 +34,11 @@ FLOOR = LH.FLOOR
 SHOTS = [
     ('storm', 57),      # night, wind and rain: the lighthouse's top from the sea, four figures on its balcony, the town's lights beyond
     ('pot', 74),        # on the balcony: the Wizard holds up his storm-in-a-pot; the others lean in; he heaves at the cork -- pop
-    ('close', 36),      # the pot, close: a little thundercloud bubbling and sparking in it, heaving out of its mouth
-    ('pour', 60),       # from below: he raises it high and pours it -- up: the storm streams out of it into the sky
+    ('close', 36),      # the pot, close: a little thundercloud bubbling and sparking in it; Twinsen and Zoe peering in; his look at us
+    ('pour', 60),       # his face: he swings it out at arm's length and tips it over -- and the storm pours up out of it, into the sky
     ('bolt', 26),       # behind him, the sky over the town: it reaches the clouds -- a great crack of lightning
     ('jump', 39),       # the four in its light: they cringe -- the crack -- Raph's ears shoot up, Twinsen's pony tail stands on end
-    ('sky', 40),        # the sky over the town: the clouds churn and thin, the rain eases; a gap -- three craft glide over it
+    ('sky', 40),        # the gap in the clouds, close (a long lens): the rain eases; three dark craft glide over it, lights round their rims
     ('zoe', 54),        # Zoe sees them, points, tugs Twinsen's arm; he's watching the Wizard; he turns to look up
     ('gone', 24),       # the gap: closing. No lights
     ('end', 75),        # Twinsen blinks, shrugs; Zoe frowns at the sky; the Wizard dusts off his hands, Raph shakes his ears; out
@@ -247,11 +247,11 @@ def crafts(t):
         return []
     def at(x, j, daz, del_):
         f = (x - a) / (b - a)
-        az = -24 + 26 * f + daz + 0.4 * math.sin(x * 1.6 + j)
+        az = -16 + 26 * f + daz + 0.4 * math.sin(x * 1.6 + j)
         el = 38.5 + del_ + 0.6 * math.sin(f * 3.0 + j) - 3 * f
         return sky_dir(az, el)
     out = []
-    for j, (daz, del_, size) in enumerate(((0.0, 0.0, 1.0), (-4.6, 1.7, 0.86), (-8.8, -0.9, 0.76))):
+    for j, (daz, del_, size) in enumerate(((0.0, 0.0, 1.0), (-7.5, 2.2, 0.86), (-14.0, -1.2, 0.76))):
         out.append(dict(d=at(t, j, daz, del_), was=at(t - 0.1, j, daz, del_), size=size, fade=lights_fade(t), phase=1.3 * j, t=t))
     return out
 
@@ -545,6 +545,10 @@ def wizard_pose(t):
     show = keys(t, [(SHOW[0], 0.0), (SHOW[1], 1.0), (mark('pot', 1.9), 1.0), (mark('pot', 2.4), 0.0)])
     look_pot = keys(t, [(mark('pot', 1.6), 0.0), (mark('pot', 2.0), 1.0), (RAISE[0], 1.0), (RAISE[1], 0.0)])
     look_up = keys(t, [(RAISE[0] + 0.3, 0.0), (TIP[1], 1.0), (mark('sky', 1.5), 1.0), (mark('sky', 2.6), 0.3)])
+    # the pour: the pot swung out at arm's length to the west and a little before him, tipped over -- and the storm goes up; his
+    # head and body turn a little to it, his head only a little back (his eyes do the looking up), so that to us, in front of
+    # him at his face's height, his eyes and grin show
+    pour = keys(t, [(RAISE[0] + 0.2, 0.0), (RAISE[1], 1.0), (BOLT + 0.1, 1.0), (BOLT + 0.8, 0.0)])
     turn = keys(t, [(mark('end', 0.6), 0.0), (mark('end', 1.4), 1.0)])
     grin = keys(t, [(mark('storm', 0.0), 0.6), (STRAIN[0], 0.5), (POP + 0.25, 1.0), (POP + 1.5, 0.8)])
     shout = keys(t, [(TIP[0], 0.0), (TIP[1], 1.0), (STREAM[1] - 0.6, 1.0), (STREAM[1], 0.0)])
@@ -560,13 +564,14 @@ def wizard_pose(t):
     jolt = keys(t, [(JOLT, 0.0), (JOLT + 0.1, 1.0), (JOLT + 0.9, 1.0), (JOLT + 1.6, 0.0)])
     smug = max(side, keys(t, [(mark('close', 0.0), 0.0), (mark('close', 0.4), 1.0), (RAISE[0], 1.0), (RAISE[0] + 0.3, 0.0)]),
                keys(t, [(mark('end', 1.2), 0.0), (mark('end', 1.8), 0.8)]))
-    # (in the close shot: a sideways look at us over the pot, one brow up -- he knows something we don't)
+    # (in the close shot: a sideways look at us over the pot -- his head a little away, his eyes sliding round to us -- one brow
+    # up: he knows something we don't)
     glance = keys(t, [(mark('close', 0.8), 0.0), (mark('close', 1.2), 1.0), (RAISE[0] - 0.1, 1.0), (RAISE[0] + 0.3, 0.0)])
-    p.update(twist=-14 * show - 10 * turn + 4 * tremble * 0.3, lean=-7 * look_up + 4 * look_pot - 6 * strain - 9 * recoil - 4 * cringe + 3 * jolt,
+    p.update(twist=-14 * show - 10 * turn + 4 * tremble * 0.3 + 4 * pour, lean=-5 * look_up + 4 * look_pot - 6 * strain - 9 * recoil - 4 * cringe + 3 * jolt,
              hunch=0.6 * strain + 0.8 * cringe - 0.3 * jolt,
-             head_pitch=9 * look_pot * (1 - 0.6 * glance) - 24 * look_up + 3 * math.sin(t * 0.9) + 4 * show + 6 * side - 6 * strain + 1.5 * tremble - 8 * recoil + 8 * cringe - 6 * jolt,
-             head_yaw=-26 * show - 36 * turn + 3 * math.sin(t * 0.7) + 18 * side + 14 * glance, head_roll=6 * show - 8 * side + 5 * strain - 5 * glance,
-             gaze=(0.5 * show + 0.45 * turn - 0.45 * side - 0.5 * glance, -0.5 * look_pot * (1 - side) * (1 - glance) + 0.55 * look_up + 0.05 * glance),
+             head_pitch=9 * look_pot * (1 - 0.6 * glance) - 9 * look_up + 3 * math.sin(t * 0.9) + 4 * show + 6 * side - 6 * strain + 1.5 * tremble - 8 * recoil + 8 * cringe - 6 * jolt,
+             head_yaw=-26 * show - 36 * turn + 3 * math.sin(t * 0.7) + 18 * side + 6 * glance + 6 * pour, head_roll=6 * show - 8 * side + 5 * strain - 5 * glance,
+             gaze=(0.5 * show + 0.45 * turn - 0.45 * side + 0.3 * glance - 0.35 * pour, -0.5 * look_pot * (1 - side) * (1 - glance) + 0.8 * look_up + 0.05 * glance),
              lid_tilt=5 * look_pot - 6 * smug,
              eye_big=1.0 + 0.12 * look_pot + 0.15 * popped + 0.18 * jolt + 0.08 * shout,
              lids=min(1.0, 0.08 + 0.12 * smug + 0.1 * glance - 0.06 * popped - 0.06 * jolt + 0.55 * strain + 0.6 * cringe
@@ -577,25 +582,28 @@ def wizard_pose(t):
              mouth_open=0.85 * shout + 0.15 * math.sin(t * 9) * shout + 0.45 * popped + 0.6 * jolt,
              smile=0.3 + 0.6 * grin + 0.3 * turn + 0.2 * smug - 0.9 * strain - 0.6 * cringe - 0.5 * jolt, smirk=0.35 * smug,
              jaw=0.1 * grin, beard_lift=0.4 * look_up + 0.25 * jolt)
-    # the pot (its foot, in his hips' frame): at his chest; held up toward the others; up by his face for the close look; raised
-    # high and tipped; brought down to his chest once it's gone (and hugged there through the thunder); at his side at the end
+    # the pot (its foot, in his hips' frame): at his chest; held up toward the others; up by his face for the close look; brought
+    # to his chest and swung out at arm's length to the west, tipped over outward (its mouth out and down); brought back to his
+    # chest once it's gone (and hugged there through the thunder); at his side at the end
     low = vec(0.0, 0.2, 0.27)
     shown = vec(-0.07, 0.3, 0.29)
     looked = vec(0.0, 0.27, 0.28)
     heave = vec(0.0, 0.225, 0.27)
     face = vec(-0.1, 0.17, 0.34)
-    high = vec(0.0, 0.74, 0.13)
+    mid = vec(0.05, 0.28, 0.3)
+    out_ = vec(0.2, 0.5, 0.26)
     chest = vec(0.0, 0.22, 0.29)
     hug = vec(0.0, 0.24, 0.26)
     at_side = vec(-0.2, 0.03, 0.14)
     pos = keys(t, [(SHOW[0], low), (SHOW[1], shown), (mark('pot', 1.9), shown), (mark('pot', 2.3), looked), (STRAIN[0] + 0.1, looked),
                    (POP - 0.05, heave), (POP + 0.12, looked + vec(0, 0.035, 0.01)), (POP + 0.5, looked), (POP + 1.0, looked),
-                   (POP + 1.8, face), (RAISE[0], face), (RAISE[1], high), (BOLT + 0.15, high), (BOLT + 0.95, chest), (CRINGE, chest),
+                   (POP + 1.8, face), (RAISE[0], face), (RAISE[0] + 0.35, mid), (RAISE[1], out_), (TIP[1], out_ + vec(0.02, 0.03, 0.0)),
+                   (BOLT + 0.15, out_ + vec(0.02, 0.03, 0.0)), (BOLT + 0.95, chest), (CRINGE, chest),
                    (CRINGE + 0.12, hug), (JOLT + 0.1, hug + vec(0, 0.05, 0.0)), (JOLT + 0.8, chest),
                    (mark('sky', 1.2), looked), (mark('end', 0.4), looked), (mark('end', 1.2), at_side)])
-    tilt = keys(t, [(TIP[0], 0.0), (TIP[1], 105.0), (BOLT + 0.15, 105.0), (BOLT + 0.9, 0.0)])
+    tilt = keys(t, [(TIP[0], 0.0), (TIP[1], 112.0), (BOLT + 0.15, 112.0), (BOLT + 0.9, 0.0)])
     pos = pos + vec(0.003 * tremble, 0.01 * math.sin(t * 2.3) + 0.003 * tremble, 0)
-    pm = T(*pos) @ Rx(tilt)
+    pm = T(*pos) @ Rz(-tilt) @ Ry(-20 * min(1.0, tilt / 60.0))    # (tipped over outward; its string toward us)
     def on_pot(sgn, y=0.055):
         c = (pm @ np.array([sgn * 0.075, y, 0.0, 1.0]))[:3]
         n_in = (pm @ np.array([-sgn, 0.0, 0.0, 0.0]))[:3]
@@ -610,9 +618,16 @@ def wizard_pose(t):
     under = hs((pm @ np.array([0.0, -0.012, 0.0, 1.0]))[:3], vec(0.1, 0.1, 1), vec(0, 1, 0), 0.4, 0.3)
     under_r = hs((pm @ np.array([0.0, -0.012, 0.0, 1.0]))[:3], vec(-0.2, 0.1, 1), vec(0, 1, 0), 0.4, 0.3)
     belly_r = hs(vec(0.07, 0.12, 0.21), vec(-0.8, -0.2, 0.3), vec(0, 0, -1), 0.35, 0.2)
+    # (the pour: the west hand under its foot, the fingers round it, as it swings out and tips; the other out to the east side,
+    # open -- behold)
+    base_r = hs((pm @ np.array([0.0, -0.004, 0.0, 1.0]))[:3], (pm @ np.array([-0.25, 0.35, 1.0, 0.0]))[:3],
+                (pm @ np.array([0.0, 1.0, 0.0, 0.0]))[:3], 0.55, 0.25)
+    behold = hs(vec(-0.33, 0.26 + 0.01 * math.sin(t * 2.0), 0.2), vec(-0.7, 0.25, 0.6), vec(0.1, 0.75, 0.4), 0.15, 0.85)
     right = keys(t, [(GRAB - 0.2, right), (GRAB + 0.2, pull), (STRAIN[0], pull), (POP - 0.12, tug), (POP, tug),
-                     (POP + 0.15, flung), (POP + 0.9, flung), (POP + 1.6, belly_r), (RAISE[0], belly_r), (RAISE[0] + 0.4, right)])
-    left = keys(t, [(mark('pot', 1.6), left), (mark('pot', 2.0), under), (RAISE[0], under), (RAISE[0] + 0.4, left)])
+                     (POP + 0.15, flung), (POP + 0.9, flung), (POP + 1.6, belly_r), (RAISE[0], belly_r), (RAISE[0] + 0.35, base_r),
+                     (BOLT + 0.15, base_r), (BOLT + 0.8, right)])
+    left = keys(t, [(mark('pot', 1.6), left), (mark('pot', 2.0), under), (RAISE[0] + 0.3, under), (RAISE[1] + 0.15, behold),
+                    (BOLT + 0.2, behold), (BOLT + 0.85, left)])
     # the end: the empty pot in his left hand at his side; the right pats it, then waves the matter away
     pat_y = 0.13 + 0.035 * max(0.0, math.sin((t - mark('end', 1.4)) * 11))
     pat = hs((pm @ np.array([0.0, pat_y, 0.02, 1.0]))[:3], vec(-0.7, -0.2, 0.6), vec(0, -1, 0), 0.25, 0.4)
@@ -797,7 +812,9 @@ def raph_pose(t):
              gaze=(-0.3 + 0.2 * zlook, -0.1 + 0.3 * jolt + 0.4 * look_up + 0.4 * zlook), foot_l=(-0.08, 0.0), foot_r=(0.08, 0.02), foot_l_lift=hop, foot_r_lift=hop,
              lean=4 - 8 * jolt - 10 * back + 5 * lean + 5 * cringe)
     # the lantern in his right hand, held out toward the others; the left hugging himself against the cold
-    lan = hs(vec(0.2 + 0.01 * g, 0.14 + 0.08 * jolt - 0.03 * cringe, 0.17), vec(0.1, 0.2, 1), vec(-0.6, 0.6, 0), 0.92, 0.0)
+    # (lifted a little as he looks up where Zoe points)
+    lan = hs(vec(0.2 + 0.01 * g + 0.03 * zlook, 0.14 + 0.08 * jolt - 0.03 * cringe + 0.12 * zlook, 0.17 + 0.03 * zlook), vec(0.1, 0.2, 1),
+             vec(-0.6, 0.6, 0), 0.92, 0.0)
     hug = hs(vec(0.05, 0.27, 0.14), vec(1, 0.1, 0.1), vec(0, 0, -1), 0.5, 0.2)
     flail = hs(vec(-0.28, 0.5, 0.12), vec(-0.3, 1, 0), vec(0, 0, 1), 0.0, 1.0)
     left = keys(t, [(JOLT, hug), (JOLT + 0.12, flail), (JOLT + 0.9, flail), (JOLT + 1.6, hug)])
@@ -833,9 +850,9 @@ def frame(i, size=(640, 400), ss=3):
     tilt = brolly_motion(t)
     back = tp.pop('_brolly_back', 0.0)
     side_tip = 0.0
-    if name == 'pour':                  # (he lifts it back and aside, toward Zoe, to see the storm go up)
-        side_tip = 26.0 + 2.0 * math.sin(u * 2.0)
-        back += 52.0
+    if name == 'pour':                  # (he tips it aside over Zoe, to see the storm go up: off behind the others, not the Wizard)
+        side_tip = 55.0 + 2.0 * math.sin(u * 2.0)
+        back += 12.0
     brolly = os.path.join(ASSETS, 'brolly.tri')
     if not os.path.exists(brolly):
         M2.umbrella_mesh(brolly, R=0.52, H=0.26)
@@ -849,7 +866,13 @@ def frame(i, size=(640, 400), ss=3):
     swing = 10 * math.sin(t * 2.2) * rg + 6 * math.sin(t * 5.3)
     flame = M2.lantern(s, T(*out['hand_r']) @ Ry(RAPH_YAW) @ Rz(swing) @ T(0, -0.01, 0), name='raph_lantern')
     flick = 1.0 + 0.07 * math.sin(t * 19.0) + 0.05 * math.sin(t * 31.0 + 2.0)
-    s.lamp(flame, vec(2.6, 1.7, 0.8) * flick, radius=0.04, rng=0.8)
+    if name == 'zoe':
+        # (their faces close, under the umbrella: the lantern's light warmer-white and reaching further, and a soft cool fill
+        # from in front and above -- the light of the gap in the clouds over the sea -- that the umbrella doesn't shade)
+        s.lamp(flame, vec(2.7, 2.1, 1.3) * flick, radius=0.04, rng=1.05)
+        s.lamp(vec(0.16, FLOOR + 1.75, -1.25), vec(0.5, 0.6, 0.9) * 0.95, radius=0.3, rng=1.4, shadow=False)
+    else:
+        s.lamp(flame, vec(2.6, 1.7, 0.8) * flick, radius=0.04, rng=0.8)
     lamps = [(flame, 1.0), (WALL_LAMP, 1.0)]
 
     # the cameras
@@ -862,10 +885,12 @@ def frame(i, size=(640, 400), ss=3):
         s.look(e, vec(-0.17, F + 0.88, -0.1), 44)
     elif name == 'close':
         Wf = wiz_frame()
-        e = (Wf @ np.append(keys(u, [(0.0, vec(0.17, 0.3, 1.0)), (L, vec(0.15, 0.3, 0.9))]), 1.0))[:3]
-        s.look(e, (Wf @ np.array([0.05, 0.42, 0.2, 1.0]))[:3], 38)
+        # (a little east of him: Twinsen and Zoe peering in at the pot clear of his head)
+        e = (Wf @ np.append(keys(u, [(0.0, vec(-0.1, 0.33, 1.0)), (L, vec(-0.1, 0.33, 0.93))]), 1.0))[:3]
+        s.look(e, (Wf @ np.array([-0.05, 0.42, 0.2, 1.0]))[:3], 42)
     elif name == 'pour':
-        # (low, west of him, so he and the storm rising from his pot fill it; Twinsen's umbrella off to the side)
+        # (in front of him, at his face's height: his face as he watches it go up, the storm rising from the pot beside him into
+        # the sky over the sea; Twinsen's umbrella tipped off over Zoe)
         e = keys(u, [(0.0, POUR_EYE[0]), (1.4, POUR_EYE[1]), (L, POUR_EYE[2])])
         tg = keys(u, [(0.0, POUR_AT[0]), (1.4, POUR_AT[1]), (L, POUR_AT[2])])
         s.look(e, tg, POUR_FOV)
@@ -873,8 +898,12 @@ def frame(i, size=(640, 400), ss=3):
         e = vec(-1.15, F + 1.1, 0.55)
         if name == 'bolt':
             s.look(e, e + sky_dir(12, 22) * 3, 58)
+        elif name == 'sky':
+            # (a long lens on the gap, panning after the craft as they glide over it: they cross the frame, small and dark
+            # but big enough to see what they are)
+            s.look(e, e + sky_dir(keys(u, [(0.0, -21.0), (L, -14.0)]), keys(u, [(0.0, 36.5), (L, 35.5)])) * 3, SKY_FOV)
         else:
-            s.look(e, e + sky_dir(-4, keys(u, [(0.0, 28.0), (L, 31.0)]) if name == 'sky' else 31.0) * 3, 56)
+            s.look(e, e + sky_dir(-14.0, 35.5) * 3, SKY_FOV)
     elif name == 'jump':
         e = keys(u, [(0.0, vec(0.1, F + 0.98, -1.55)), (L, vec(0.08, F + 0.97, -1.47))])
         shake = vec(0.012, 0.012, 0) * math.sin(t * 50) * max(0.0, 1 - max(0.0, t - JOLT) / 0.6) * (t >= JOLT)
@@ -894,12 +923,13 @@ def frame(i, size=(640, 400), ss=3):
     return s
 
 
-POUR_EYE = (vec(-0.85, FLOOR + 0.5, -1.35), vec(-0.9, FLOOR + 0.75, -1.3), vec(-0.95, FLOOR + 0.9, -1.25))
-POUR_AT = (vec(-0.38, FLOOR + 1.2, -0.3), vec(-0.38, FLOOR + 1.35, -0.32), vec(-0.37, FLOOR + 1.62, -0.38))
+POUR_EYE = (vec(-0.52, FLOOR + 1.08, -1.3), vec(-0.53, FLOOR + 1.09, -1.27), vec(-0.54, FLOOR + 1.1, -1.23))
+POUR_AT = (vec(-0.58, FLOOR + 1.22, -0.35), vec(-0.58, FLOOR + 1.27, -0.36), vec(-0.58, FLOOR + 1.3, -0.37))
 POUR_FOV = 50
 ZOE_EYE = (vec(0.21, FLOOR + 0.96, -1.1), vec(0.2, FLOOR + 0.97, -1.02))
 ZOE_LOOK = vec(0.12, FLOOR + 1.08, 0.1)
 ZOE_FOV = 40
+SKY_FOV = 30
 
 
 # ---------------------------------------------------------------- over the picture: the rain, the glow
@@ -915,6 +945,9 @@ def project(s, pts):
 
 
 RAIN_V = vec(1.6, -7.5, 0.8)     # the rain's fall (units a second): driven by the wind from the west-north-west
+RAIN_COUNT = 5200                # drops in the view's volume, in a downpour
+RAIN_FAINTEST = 0.30             # (a drop fainter than this, far off, is left out: at the film's size it is a fleck that costs a block)
+RAIN_TRAIL = 0.55                # a streak's length: the drop's fall over this much of a frame
 
 
 def rain_layer(s, depth, t, amount, seed=7, lamps=()):
@@ -931,7 +964,7 @@ def rain_layer(s, depth, t, amount, seed=7, lamps=()):
     centre = s.eye + fw * D * 0.5
     box = vec(D * 1.25, D * 1.4, D * 1.25)
     r = np.random.default_rng(seed)
-    n = int(5200 * amount)
+    n = int(RAIN_COUNT * amount)
     base = r.random((n, 3)) * box
     speed = 0.85 + 0.3 * r.random(n)
     pos = base + np.outer(speed * t, RAIN_V)
@@ -940,7 +973,7 @@ def rain_layer(s, depth, t, amount, seed=7, lamps=()):
     gx0, gx1, gz0, gz1, gy0, _ = LH.GALLERY
     keep = ~((pos[:, 0] > gx0 + 0.05) & (pos[:, 0] < gx1) & (pos[:, 2] > gz0) & (pos[:, 2] < gz1) & (pos[:, 1] < gy0) & (pos[:, 1] > FLOOR - 0.2))
     pos = pos[keep]; speed = speed[keep]
-    tail = pos - np.outer(speed, RAIN_V) * (0.55 / FPS)
+    tail = pos - np.outer(speed, RAIN_V) * (RAIN_TRAIL / FPS)
     a2, za = project(s, pos); b2, zb = project(s, tail)
     img = Image.new('F', (W, H), 0.0)
     warm = Image.new('F', (W, H), 0.0)
@@ -956,6 +989,8 @@ def rain_layer(s, depth, t, amount, seed=7, lamps=()):
             continue
         near = 1.0 / (1 + (za[k] / 3.5) ** 2)
         a = 0.10 + 0.45 * near
+        if a < RAIN_FAINTEST:
+            continue
         wid = max(1, int(round(sc * (1.0 + 1.2 * near))))
         da.line([(x0, y0), (x1, y1)], fill=float(a), width=wid)
         lw = 0.0

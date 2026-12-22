@@ -67,13 +67,14 @@ own: the balcony, the lamp room's door, the lantern by it, the telescope on the 
 Weather Wizard shows off his storm-in-a-pot, heaves at the cork -- pop -- and pours the little storm back up into the sky; it
 reaches the clouds, lightning cracks over the town, they cringe, and at the thunder they all jump (Raph's ears, Twinsen's pony
 tail, Zoe grabbing his arm, the Wizard hugging his pot). The rain eases, the clouds churn and thin, and over a gap in them three
-small craft glide by, far off, rims of tiny lights chasing round them: Zoe sees them, points up at them, tugs Twinsen's arm; by
+small dark craft glide by, high and far off, rims of tiny lights chasing round them (a long lens on the gap, panning after
+them): Zoe sees them, points up at them, tugs Twinsen's arm; by
 the time he looks they are gone. He shrugs, she frowns, the Wizard pats his empty pot, Raph shakes the rain
 out of his ears. No words: the game's own lines follow it (the Wizard's "By morning you'll see the sun", Raph off to the
 track, Zoe asking about the lights).
 
     python film2.py frames W/frames --size 640x400 --ss 2 --jobs 2
-    python make_film.py W/frames W/out SPELL1 --film film2 --pack-sound --block-hold 22 --sheet --mp4
+    python make_film.py W/frames W/out SPELL1 --film film2 --pack-sound --block-hold 16 --sheet --mp4
     python film2.py still <frame> <out.png>          (one frame, to look at)
 
 `film2.py` -- the storyboard (`SHOTS`: ten shots, 485 frames, 32.3 s) and the marks the acting and the sound are timed to
@@ -82,8 +83,10 @@ What moves of itself is added to each pose (`alive`): a breath, a little sway, a
 eased and settling, the body turning after the head; and what hangs on follows through, through springs over the pose's
 last second and a half (`Hist`, `spring_w`): Raph's ears, Zoe's hair, Twinsen's pony tail, the Wizard's hat and beard, the
 umbrella rocking in the gusts. Over the rendered picture (render.c writes the depth beside it) it draws the storm's smoke (soft
-puffs, hidden behind what stands nearer), the craft (only on the sky), the lamps' glow and the rain. `render/models2.py` -- the Wizard (entity 67: sky-blue robe and pointed hat, gold bands, a full blond
-beard, bushy brows), Raph (entity 19), Zoe (BODY.HQR 175: the red dress, blonde hair in a knot, blue earrings), Twinsen standing
+puffs, hidden behind what stands nearer), the craft (only on the sky), the lamps' glow and the rain (`RAIN_COUNT`,
+`RAIN_TRAIL`; the drops fainter than `RAIN_FAINTEST`, far off, left out: at 320x200 they are flecks that cost a block each and
+only speckle). `render/models2.py` -- the Wizard (entity 67: sky-blue robe and pointed hat, gold bands, a full blond
+beard, grey brows that follow the eyes' curve and stay under his hat's line), Raph (entity 19), Zoe (BODY.HQR 175: the red dress, blonde hair in a knot, blue earrings), Twinsen standing
 (models.py's, in his green overalls, with film 2's rounder head: `twinsen_head`), brows for every face, the umbrella, the pot,
 the storm lanterns. `render/lighthouse.py` -- the lighthouse's top, measured from
 the island's own faces and given textures of its own (the island's are too coarse this close). `sound2.py` -- the sound,
@@ -94,9 +97,11 @@ shadows) from `SCN2` scenes; film 1's `SCN1` scenes render as they did.
 
 `--pack-sound` packs the sound as the game's own films have it (Smacker's DPCM, a Huffman tree a byte a channel each frame:
 `smkenc.pack_sound`, checked against the engine's decoder by `smk/selftest.py ... --packed`). `--block-hold n` keeps a 4x4
-block's colours from the frame before where it changed by n or less on average (and no pixel by more than 3n,
-`FERRYFILM_BLOCK_PEAK`): the rain and the dither's flicker cost the most bytes; 22 makes SPELL1 14.4 MB (8 made the first cut 21.4)
-with a little speckle in the rain. `FFMPEG` names an ffmpeg for `--mp4` where imageio-ffmpeg is not installed.
+block's colours from the frame before where it changed by n or less on average (and no pixel by more than 2n,
+`FERRYFILM_BLOCK_PEAK`, so a raindrop's streak always gets through and only the dither's and the clouds' flicker is held): the
+rain and the dither's flicker cost the most bytes. 16 makes SPELL1 14.4 MB (0 makes it 20.6); where the film's rendered
+frames changed, it leaves 1.4% as they were (0.8% with no hold), where 22 with a peak of 3n, as the second cut was made, left
+21% (the rain stuck or missing in flecks of 4x4). `FFMPEG` names an ffmpeg for `--mp4` where imageio-ffmpeg is not installed.
 
 ## Shipping a cut
 

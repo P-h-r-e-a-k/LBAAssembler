@@ -30,7 +30,8 @@ import smkenc      # noqa: E402
 import importlib   # noqa: E402
 
 HOLD = int(os.environ.get('FERRYFILM_HOLD', '9'))      # (the sum of the three channels' moves, of 255 each)
-BLOCK_PEAK = float(os.environ.get('FERRYFILM_BLOCK_PEAK', '3'))   # (... and none of its pixels by more than this times it)
+BLOCK_PEAK = float(os.environ.get('FERRYFILM_BLOCK_PEAK', '2'))   # (... and none of its pixels by more than this times it: a
+                                                                  # raindrop's streak changes a few by more, and gets through)
 DITHER = float(os.environ.get('FERRYFILM_DITHER', '5'))         # (the fixed dither's strength, of 255)
 BLOCK_HOLD = float(os.environ.get('FERRYFILM_BLOCK_HOLD', '0'))   # (--block-hold: the same for a 4x4 block, its pixels' mean)
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], float) / 16 - 0.47

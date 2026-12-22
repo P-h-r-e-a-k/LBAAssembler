@@ -40,6 +40,7 @@ def materials(s):
     m('hat', srgb(110, 176, 222), 0.3, 24)
     m('beard', srgb(242, 218, 150), 0.35, 20)
     m('beard_dark', srgb(190, 150, 70), 0.3, 16)
+    m('wiz_brow', srgb(172, 166, 150), 0.12, 10)           # (his brows: grey-white, matt, so they don't shine like the beard)
     m('band_gold', srgb(226, 176, 60), 1.0, 90, refl=0.25)
     m('star_gold', srgb(250, 210, 90), 1.0, 90, refl=0.2)
     m('wiz_shoe', srgb(70, 110, 160), 0.3, 30)
@@ -84,15 +85,21 @@ def _frame(fw, up):
     return m
 
 
-def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, gap=0.012, dz=0.0, bushy=0.0, flick=0.0):
+def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, gap=0.012, dz=0.0, bushy=0.0, flick=0.0, amp=1.0,
+          top=None, amp_down=None):
     """Brows over a pair of eyes (centres, radii rad): arcs of hair just above them, on the face. up: raised (+) or lowered
     (-), about -1..1; inner: their inner ends up (+, worried or surprised) or down (-, cross or determined); asym: the left one
-    (-x) up and the right down (a knowing look); bushy: tufts along them (the Wizard's); flick: their outer ends swept up."""
+    (-x) up and the right down (a knowing look); bushy: tufts along them (the Wizard's); flick: their outer ends swept up (+)
+    or down round the eye (-); amp: how far up they move (amp_down: down; amp if None); top: the highest their middle may go
+    (the head's line)."""
     rad = np.asarray(rad, float)
     for side, c in zip((-1, 1), centres):
         c = np.asarray(c, float)
         u = up + (asym if side < 0 else -asym)
+        u *= amp if (u > 0 or amp_down is None) else amp_down
         lift = c[1] + rad[1] + gap + u * 0.016
+        if top is not None and lift > top:          # (a soft ceiling: raised, they flatten against the head, not over it)
+            lift = top + (lift - top) * 0.25
         ctl = [vec(c[0] - side * 0.62 * rad[0], lift - 0.004 + inner * 0.013 + 0.004 * u, c[2] + rad[2] * 0.62 + dz),
                vec(c[0] - side * 0.1 * rad[0], lift + 0.009 + 0.003 * u, c[2] + rad[2] * 0.5 + dz),
                vec(c[0] + side * 0.55 * rad[0], lift + 0.006 - inner * 0.004 + flick * 0.008, c[2] + rad[2] * 0.22 + dz),
@@ -108,7 +115,7 @@ def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, ga
         for j in range(int(6 * bushy)):             # (soft lumps along it, the outer ones swept up and out)
             f = (j + 0.5) / (6 * bushy)
             a = pts[int(f * (n - 1))]
-            tip = a + vec(side * (0.003 + 0.007 * f), 0.002 + 0.0025 * math.sin(j * 2.1) + 0.006 * f * flick, 0.003)
+            tip = a + vec(side * (0.003 + 0.004 * f), 0.0015 * math.sin(j * 2.1) + 0.006 * f * flick - 0.002 * f, 0.003)
             s.capsule(g, mat, a, tip, r * (1.05 - 0.35 * f), k=0.008)
 
 
@@ -468,7 +475,8 @@ def bunny_head(s, prefix, p, fur='fur', fur_light='fur_light', hat=False):
     er = vec(0.041 * (0.94 + 0.06 * big), 0.05 * big, 0.036)
     eyes(s, prefix, ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], p['pupil'], 'bun_iris', fur, iris_r=0.0225, look_out=0.07)
     brows(s, prefix, ec, er, p.get('brow_mat', 'fur_dark'), p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0),
-          r=p.get('brow_r', 0.0065), gap=0.008, dz=-0.004, bushy=p.get('brow_bushy', 0.0), flick=p.get('brow_flick', 0.0))
+          r=p.get('brow_r', 0.0065), gap=p.get('brow_gap', 0.008), dz=-0.004, bushy=p.get('brow_bushy', 0.0), flick=p.get('brow_flick', 0.0),
+          amp=p.get('brow_amp', 1.0), top=p.get('brow_top'), amp_down=p.get('brow_amp_down'))
     # the ears
     for side, key in ((-1, 'l'), (1, 'r')):
         splay, droop = p['ear_splay_' + key], p['ear_droop_' + key]
@@ -486,8 +494,9 @@ def wizard(s, pose=None, pot=None):
     waist, a tall pointed hat with a gold star (his ears out sideways under it), a long blond beard -- as the game's films have
     him. pot: a function(s) drawing what he holds, called in his right hand's frame. Returns his head's and hands' places."""
     p = dict(BUN_POSE)
-    p.update(dict(ear_splay_l=72.0, ear_splay_r=72.0, ear_back=8.0, lids=0.06, smile=0.5, brow_mat='beard', brow_bushy=1.0,
-                  brow_flick=1.0, brow_r=0.0085))
+    p.update(dict(ear_splay_l=72.0, ear_splay_r=72.0, ear_back=8.0, lids=0.06, smile=0.5, brow_mat='wiz_brow', brow_bushy=0.0,
+                  brow_flick=-0.7, brow_r=0.0072, brow_gap=-0.002, brow_amp=0.6, brow_top=0.104,
+                  brow_amp_down=0.2))
     if pose:
         p.update(pose)
     out = {}
