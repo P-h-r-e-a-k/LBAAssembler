@@ -916,8 +916,6 @@ static S32 S3_TargetReadDepth(void *depthDst, U32 width, U32 height) {
     SDL_GPUFence *fence;
     const void *mapped;
     U16 *samples;
-    U32 count;
-    U32 i;
 
     if (s_device == NULL || s_targetDepth == NULL || depthDst == NULL ||
         width == 0 || height == 0) {
@@ -985,15 +983,9 @@ static S32 S3_TargetReadDepth(void *depthDst, U32 width, U32 height) {
     S3_CopyReadbackPlane(samples, mapped, width, height, 2);
     SDL_UnmapGPUTransferBuffer(s_device, s_readbackDepthTb);
 
-    /* Raw D16 is the clip-space depth the shader wrote, 1 - aZ/65535, so
-       sample = 65535 - aZ. The common layer applies the GL aZ inverse
-       (aZ = 131070 - 2*glDepth) to whatever this returns; convert to that
-       GL window-depth convention here (glDepth = 65535 - aZ/2) so one inverse
-       serves both backends. */
-    count = width * height;
-    for (i = 0; i < count; i++) {
-        samples[i] = (U16)((samples[i] + 65535u) >> 1);
-    }
+    /* Raw D16 is the depth the shader wrote, 1 - aZ/65535 over the whole
+       range, so sample = 65535 - aZ: the GL backend's window depth, which the
+       common layer inverts (aZ = 65535 - depth) for both. */
     return TRUE;
 }
 
