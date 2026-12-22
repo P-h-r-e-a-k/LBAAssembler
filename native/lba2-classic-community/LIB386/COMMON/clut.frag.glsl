@@ -22,6 +22,7 @@ layout(set = 2, binding = 2) uniform sampler2D uPalette; /* 256×1 ARGB (palette
 layout(set = 2, binding = 3) uniform sampler2D uBlendSrcLog; /* full-screen RG8: R = walked source index, G = Log index */
 layout(set = 2, binding = 4) uniform sampler2D uBlendDst;    /* per-sprite FBO rect copy, A = destination index */
 layout(set = 2, binding = 5) uniform sampler2D uTransPal;    /* 256×256 R8 blend table: row = source, column = destination */
+layout(set = 2, binding = 6) uniform sampler2D uTransDst;    /* the target before a TRANS batch, A = the index under each pixel */
 layout(std140, set = 3, binding = 0) uniform GpuParams {
     int   uPolyMode;      /* 0=texture 1=flat 2=gouraud 3=gouraudTable
                              4=textureNoCLUT 5=fogSmooth 6=sceneShadow
@@ -46,6 +47,8 @@ layout(std140, set = 3, binding = 0) uniform GpuParams {
     float uAtlasSlots;    /* the atlas texture's page slots, stacked: 256 x 256*uAtlasSlots */
     float uCutInner;      /* the cut-away: every pixel cut within this, every other one out to uCut.z */
     vec4  uCut;           /* the cut-away round the hero: middle xy, radius z (engine pixels), depth w */
+    vec2  uTransDstSize;  /* TRANS: uTransDst's size in target pixels; 0: no copy */
+    vec2  uTransPad;
 };
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 1) in vec2 vTexCoordOverW;
@@ -312,9 +315,16 @@ void main() {
             discard;
         color.a = 1.0;
     }
-    /* TRANS: half over what is under it (the GL backend reads the target's index instead, as the software's Filler_Transparent) */
+    /* TRANS: the index under the pixel -- the target's alpha, from the copy the backend made -- its low nibble in the polygon's colour
+       band, as the software's Filler_Transparent, written whole; without the copy, half over what is under it */
     if (alphaMode == 1) {
-        color.a = 0.5;
+        if (uTransDstSize.x > 0.0) {
+            float under = floor(texture(uTransDst, gl_FragCoord.xy / uTransDstSize).a * 255.0 + 0.5);
+            float res = mod(under, 16.0) + floor(flatColor / 16.0) * 16.0;
+            color = texture(uPalette, vec2((res + 0.5) / 256.0, 0.5));
+        } else {
+            color.a = 0.5;
+        }
     }
     FragColor = color;
 }

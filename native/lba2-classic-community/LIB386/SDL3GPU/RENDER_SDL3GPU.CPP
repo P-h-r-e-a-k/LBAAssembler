@@ -123,7 +123,9 @@ typedef struct S3GpuParams {
     S32 perVertex;     /* 1 = GPU_POLYMODE_PER_VERTEX: mode, colour, flags and texture window from the vertex */
     float atlasSlots;  /* the atlas texture's page slots, stacked (1: the one page) */
     float cutInner;    /* the cut-away round the hero (GpuDrawParams.cut): every pixel cut within this, every other one out to cut[2] */
-    float cut[4];      /* its middle xy and radius, engine pixels, and its depth; std140: a vec4 at offset 80, the block 96 bytes */
+    float cut[4];      /* its middle xy and radius, engine pixels, and its depth; std140: a vec4 at offset 80 */
+    float transDstSize[2]; /* TRANS: the size of s_transDstTex in target pixels; 0: no copy, half over what is under it */
+    float padTrans[2];     /* (the block 112 bytes) */
 } S3GpuParams;
 
 /* Present params. Must match the std140 PresentParams block in
@@ -186,6 +188,11 @@ static U32 s_blendLogH = 0;
 static SDL_GPUTexture *s_blendDstTex = NULL; /* rect BGRA dst copy (SSAA×) */
 static U32 s_blendDstW = 0;
 static U32 s_blendDstH = 0;
+/* The target before a TRANS batch, its box copied to the same place (target pixels): the shader reads the palette index under each
+   pixel from its alpha, as the software's Filler_Transparent (S3_CopyTransDst; the GL backend's s_transDstTex) */
+static SDL_GPUTexture *s_transDstTex = NULL;
+static U32 s_transDstW = 0;
+static U32 s_transDstH = 0;
 static SDL_GPUTexture *s_brickTex = NULL; /* RG8 brick atlas (GpuScene) */
 static U32 s_brickTexW = 0;
 static U32 s_brickTexH = 0;
@@ -569,9 +576,9 @@ static S32 S3_CreatePipelines(void) {
     S32 ok = TRUE;
 
     clutVS = S3_CreateShader("clut.vert", SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
-    /* Six samplers: atlas, CLUT, scene palette, and mode 8's blend src/Log,
-       dst rect and blend table pages. */
-    clutFS = S3_CreateShader("clut.frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 6, 1);
+    /* Seven samplers: atlas, CLUT, scene palette, mode 8's blend src/Log,
+       dst rect and blend table pages, and TRANS's copy of the target. */
+    clutFS = S3_CreateShader("clut.frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 7, 1);
     presVS = S3_CreateShader("present.vert", SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
     /* Two samplers (uTex + uPalette) and one uniform buffer (PresentParams),
        matching the set/set decorations in present.frag.glsl. */
@@ -1302,6 +1309,12 @@ static void S3_DestroyContext(void) {
         s_blendDstW = 0;
         s_blendDstH = 0;
     }
+    if (s_transDstTex != NULL) {
+        SDL_ReleaseGPUTexture(s_device, s_transDstTex);
+        s_transDstTex = NULL;
+        s_transDstW = 0;
+        s_transDstH = 0;
+    }
     if (s_brickTex != NULL) {
         SDL_ReleaseGPUTexture(s_device, s_brickTex);
         s_brickTex = NULL;
@@ -1814,7 +1827,7 @@ static void S3_TexUpdatePresent(const void *pixels, U32 pitch, U32 width,
 //──────────────────────────────────────────────────────────────────────────
 // 3D batch
 //──────────────────────────────────────────────────────────────────────────
-static U32 S3_ClutPipelineIndex(const GpuDrawParams *p) {
+static U32 S3_ClutPipelineIndex(const GpuDrawParams *p, S32 transCopied) {
     S32 dt = p->depthTest;
     S32 dw;
     S32 bl;
@@ -1824,7 +1837,8 @@ static U32 S3_ClutPipelineIndex(const GpuDrawParams *p) {
         dt = 2;
     }
     dw = (dt != 0 && p->depthWrite) ? 1 : 0;
-    bl = p->blend ? 1 : 0;
+    /* (TRANS, blend 2, with the target copied: the shader works out the pixel whole, as the GL backend's glDisable(GL_BLEND)) */
+    bl = (p->blend != 0 && !(p->blend == 2 && transCopied)) ? 1 : 0;
     return (U32)(dt * 4 + dw * 2 + bl);
 }
 
@@ -1938,7 +1952,7 @@ static void S3_FlushDraws(void) {
     SDL_GPUViewport vp;
     SDL_Rect scissor;
     SDL_GPUBufferBinding vb;
-    SDL_GPUTextureSamplerBinding samplers[6];
+    SDL_GPUTextureSamplerBinding samplers[7];
 
     if (s_drawCount == 0) {
         return;
@@ -2028,7 +2042,9 @@ static void S3_FlushDraws(void) {
     samplers[4].sampler = s_samplerNearest;
     samplers[5].texture = s_transPalTex != NULL ? s_transPalTex : s_clutTex;
     samplers[5].sampler = s_samplerNearest;
-    SDL_BindGPUFragmentSamplers(s_targetPass, 0, samplers, 6);
+    samplers[6].texture = s_transDstTex != NULL ? s_transDstTex : s_atlasTex;
+    samplers[6].sampler = s_samplerNearest;
+    SDL_BindGPUFragmentSamplers(s_targetPass, 0, samplers, 7);
 
     {
         /* Mode 7 samples the brick or sprite page through uAtlas; the bind
@@ -2054,7 +2070,7 @@ static void S3_FlushDraws(void) {
                     samplers[0].texture = s_atlasTex;
                 }
                 samplers[0].sampler = s_samplerNearest;
-                SDL_BindGPUFragmentSamplers(s_targetPass, 0, samplers, 6);
+                SDL_BindGPUFragmentSamplers(s_targetPass, 0, samplers, 7);
                 boundPage = wantPage;
             }
             /* Scissor to the software Fill_Poly clip window (engine pixels
@@ -2096,12 +2112,95 @@ static void S3_FlushDraws(void) {
     s_frameVertCount = 0;
 }
 
+/* A TRANS batch's box of the target (its corners' engine pixels, a pixel round, times the render scale) copied to the same place in
+   s_transDstTex, the draws so far drawn first: the shader reads the palette index under each of its pixels there (the GL backend's
+   glCopyTexSubImage2D before a TRANS batch). FALSE: no copy, the batch halved over what is under it. */
+static S32 S3_CopyTransDst(const GpuVertex *verts, U32 vertexCount) {
+    SDL_GPUCopyPass *cp;
+    SDL_GPUTextureLocation src;
+    SDL_GPUTextureLocation dst;
+    S32 x0 = 0x7FFFFFFF, y0 = 0x7FFFFFFF, x1 = -0x7FFFFFFF, y1 = -0x7FFFFFFF;
+    S32 scale;
+    U32 v;
+
+    if (s_device == NULL || s_targetColor == NULL || s_targetW == 0 || s_targetH == 0) {
+        return FALSE;
+    }
+    for (v = 0; v < vertexCount; v++) {
+        if (verts[v].XE < x0) x0 = verts[v].XE;
+        if (verts[v].XE > x1) x1 = verts[v].XE;
+        if (verts[v].YE < y0) y0 = verts[v].YE;
+        if (verts[v].YE > y1) y1 = verts[v].YE;
+    }
+    scale = (s_resX != 0 && s_targetW / s_resX > 0) ? (S32)(s_targetW / s_resX) : 1;
+    x0 = (x0 - 1) * scale;
+    y0 = (y0 - 1) * scale;
+    x1 = (x1 + 2) * scale;
+    y1 = (y1 + 2) * scale;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > (S32)s_targetW) x1 = (S32)s_targetW;
+    if (y1 > (S32)s_targetH) y1 = (S32)s_targetH;
+    if (x1 <= x0 || y1 <= y0) {
+        return FALSE;
+    }
+
+    if (s_transDstTex != NULL && (s_transDstW != s_targetW || s_transDstH != s_targetH)) {
+        SDL_ReleaseGPUTexture(s_device, s_transDstTex);
+        s_transDstTex = NULL;
+    }
+    if (s_transDstTex == NULL) {
+        s_transDstTex = S3_CreateTexture(SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, s_targetW, s_targetH);
+        if (s_transDstTex == NULL) {
+            Log_Warn("[SDL3GPU] TRANS copy texture create failed: %s", SDL_GetError());
+            s_transDstW = 0;
+            s_transDstH = 0;
+            return FALSE;
+        }
+        s_transDstW = s_targetW;
+        s_transDstH = s_targetH;
+    }
+
+    /* (as S3_TargetCopyColorRect: what is drawn so far, the pass closed, its deferred clear landed) */
+    S3_FlushDraws();
+    if (s_targetPass != NULL) {
+        SDL_EndGPURenderPass(s_targetPass);
+        s_targetPass = NULL;
+    }
+    if (s_targetNeedsClear) {
+        S3_BeginTargetPass();
+        if (s_targetPass != NULL) {
+            SDL_EndGPURenderPass(s_targetPass);
+            s_targetPass = NULL;
+        }
+    }
+    if (s_frameCmd == NULL) {
+        s_frameCmd = SDL_AcquireGPUCommandBuffer(s_device);
+        if (s_frameCmd == NULL) {
+            return FALSE;
+        }
+    }
+    cp = SDL_BeginGPUCopyPass(s_frameCmd);
+    SDL_zero(src);
+    src.texture = s_targetColor;
+    src.x = (Uint32)x0;
+    src.y = (Uint32)y0;
+    SDL_zero(dst);
+    dst.texture = s_transDstTex;
+    dst.x = (Uint32)x0;
+    dst.y = (Uint32)y0;
+    SDL_CopyGPUTextureToTexture(cp, &src, &dst, (Uint32)(x1 - x0), (Uint32)(y1 - y0), 1, false);
+    SDL_EndGPUCopyPass(cp);
+    return TRUE;
+}
+
 static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
                              const GpuDrawParams *params) {
     U32 i;
     U32 first;
     U32 pipelineIndex;
     S3DrawCmd *cmd;
+    S32 transCopied = FALSE;
 
     if (s_device == NULL || verts == NULL || params == NULL ||
         vertexCount == 0) {
@@ -2111,7 +2210,11 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
         vertexCount = S3_BATCH_MAX_VERTS;
     }
 
-    pipelineIndex = S3_ClutPipelineIndex(params);
+    /* TRANS: the target under the batch copied first, and the batch drawn at once after (S3_FlushDraws below), before another copy */
+    if (params->blend == 2) {
+        transCopied = S3_CopyTransDst(verts, vertexCount);
+    }
+    pipelineIndex = S3_ClutPipelineIndex(params, transCopied);
     if (s_clutPipelines[pipelineIndex] == NULL) {
         return;
     }
@@ -2195,6 +2298,13 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     cmd->params.cut[1] = params->cut[1];
     cmd->params.cut[2] = params->cut[2];
     cmd->params.cut[3] = params->cut[3];
+    cmd->params.transDstSize[0] = transCopied ? (float)s_transDstW : 0.0f;
+    cmd->params.transDstSize[1] = transCopied ? (float)s_transDstH : 0.0f;
+    cmd->params.padTrans[0] = 0.0f;
+    cmd->params.padTrans[1] = 0.0f;
+    if (transCopied) {
+        S3_FlushDraws();
+    }
 }
 
 //──────────────────────────────────────────────────────────────────────────
