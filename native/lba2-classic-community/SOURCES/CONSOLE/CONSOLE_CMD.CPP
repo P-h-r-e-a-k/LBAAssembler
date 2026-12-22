@@ -11,6 +11,7 @@
 #include "../CHEATCOD.H"  // TryExecuteCheatByName, the one verb claim the console offers
 #include "../ZONE_GEOM.H" // ZonePointInBox (zonelist shares the engine's zone box test)
 #include "../DIRECTORIES.H"
+#include "../HQR_NAMES.H" // cube: SCENE_HQR_NAME, the archive whose entry count bounds the jump
 #include "../CONFIG_FILE.H"
 #include "../DISTRIB.H"
 #include "../FOLLOWCAM.H" // cam_* cvars and the camtrace toggle
@@ -153,6 +154,22 @@ static void cmd_cube(int argc, const char *argv[]) {
         return;
     }
     S32 target = (S32)strtol(argv[1], NULL, 0);
+    /* SCENE.HQR keeps cube N at entry N + 1, and its first offset is the entry table's size (entries + 1 words). A cube past the
+       last entry ends the game ("Not Enough Memory" from the loader): the retail archive's scenes stop at 221, a mod's go further. */
+    {
+        char scenePath[ADELINE_MAX_PATH];
+        GetResPath(scenePath, ADELINE_MAX_PATH, SCENE_HQR_NAME);
+        if (FILE *f = fopen(scenePath, "rb")) {
+            U32 tableBytes = 0;
+            const S32 ok = fread(&tableBytes, 4, 1, f) == 1 && tableBytes >= 12;
+            fclose(f);
+            const S32 lastCube = ok ? (S32)(tableBytes / 4) - 3 : -1;
+            if (ok && (target < 0 || target > lastCube)) {
+                Console_Print("Cube %d is not in %s (its cubes are 0-%d)", target, SCENE_HQR_NAME, lastCube);
+                return;
+            }
+        }
+    }
     /* NUM_CUBE_PHANTOM (94) is a reserved sentinel, not a real destination -- InitGrilleExt() special-cases
        NumCube == NUM_CUBE_PHANTOM to skip loading any island (the buggy/vehicle off-the-map-edge case), which
        leaves every per-island HQR header and the terrain buffers it feeds (ground mesh, height map, shadow
