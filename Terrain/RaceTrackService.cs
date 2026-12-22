@@ -479,6 +479,9 @@ internal static class RaceTrackService
         {
             return new(false, $"Nothing was changed: a linked file couldn't be made a file of its own ({error.Message}).", new(), null);
         }
+        // (no stand-ins asked for yet, and the list of a build before gone: its actors' numbers are not this build's -- RaceTrackStory.Neighbours)
+        try { RaceTrackStory.ClearStandIns(gameDirectory); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return new(false, $"Nothing was changed: {RaceTrackStory.NeighboursFile} couldn't be removed ({error.Message}).", new(), null); }
         // (the bar's shares, by how long each part takes: the originals, Polar Island added when the folder hasn't got it, Sendell's Well
         // made, then each track its own -- BuildSeconds)
         // (the islands made for the build: those of its tracks, and those a shared track is a copy of -- RaceTrackShare)
@@ -755,6 +758,9 @@ internal static class RaceTrackService
             // (the race items' sounds, every track's: RACESOUNDS\, which the engine plays as an item comes into the item box and as one is
             // used -- RaceSounds)
             log.AddRange(RaceSounds.Install(gameDirectory));
+            // (and what stands by a cube's edge seen from the cube beside it -- stand-ins, NEIGHBOURS.TXT: RaceTrackStory.Neighbours -- once
+            // every scene is made)
+            if (session.StoryIslands.Count > 0) log.AddRange(RaceTrackStory.NeighbourStandIns(gameDirectory));
             // (and the build's check, after everything is made: what the build made from the player's own files looked over as the engine
             // will use it, and mended where that is safe -- BuildCheck. It never stops the build: a check that can't finish says so)
             BuildCheck.Result check;
@@ -828,7 +834,11 @@ internal static class RaceTrackService
     // both: `plan` in its own file, with no opponents, and the other in the twin, which carries the race -- the opponents and the story.
     public static Built BuildFiles(string gameDirectory, string islandSource, RaceTrackPlan plan, RaceTrackOptions options, RaceTrackPlan? twinPlan = null, BuildSession? session = null)
     {
-        session ??= new BuildSession();
+        if (session is null)
+        {
+            session = new BuildSession();
+            RaceTrackStory.ClearStandIns(gameDirectory);
+        }
         session.Step(0, "reading the island");
         twinPlan ??= RaceTrackPlan.BuiltTwin(options.Island);
         // (the twin's options as they were chosen, before this file's plan settles its crossing style and bodies)
@@ -928,6 +938,7 @@ internal static class RaceTrackService
         if (!session.Together) extra.AddRange(RaceTrackStory.Travels(gameDirectory, session.Travels, session.StoryIslands));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.EscChoices(gameDirectory));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.StoryOnlyObjects(gameDirectory));
+        if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.NeighbourStandIns(gameDirectory));
         // (a dreamt sprint's texts, and where it ends; or the Emperor's palace's, its end the Dark Monk's teleporter to Celebration Island)
         DreamInfo? dream = null;
         if (options.Island.Sprint && report.FinishLine is { } end)

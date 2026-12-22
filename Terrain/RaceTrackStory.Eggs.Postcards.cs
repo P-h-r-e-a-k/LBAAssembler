@@ -336,6 +336,8 @@ internal static partial class RaceTrackStory
         GroupB.EditScene(store, a.Scene, log, $"chapter {chapter}'s postcard (EggCards, EggLastCard) at ({a.X}, {a.Y}, {a.Z}) facing {a.Beta}{how}", model =>
         {
             var card = PostcardProp.Actor(gameDirectory, Math.Clamp(a.X, 0, IslandFile.CubeSize - 1), a.Y, Math.Clamp(a.Z, 0, IslandFile.CubeSize - 1), a.Beta);
+            // (seen from the cubes beside its own too: RaceTrackStory.Neighbours)
+            WantStandIn(a.Scene, card, $"{chapter} == chapter() && {chapter} > var_game({EggLastCard})", $"chapter {chapter}'s postcard");
             return GroupB.Add(model, card, $@"void comportement_0()
 {{
     if ({chapter} == chapter() && {chapter} > var_game({EggLastCard}))

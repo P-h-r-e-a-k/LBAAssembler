@@ -28221,10 +28221,55 @@ void RaceMod_ScenePastEdge(void) {
                 Log_Info("[racemod] hovercraft: scene %d loading -- game variable %d set to %d again (hover_door_var)", s_hoverRoom, s_hoverDoor[k][1], s_hoverDoor[k][2]);
             }
 }
+// What stands in the next cube, seen from this one (the user, 2026-12-21, from a friend's play: "Items not visible from neighbouring
+// cubes, this is relevant to postcards, as well as Zoe and Luc when they're outside the house"): a scene's actors are its own, so one
+// near its cube's edge is not drawn from the cube beside it. The game folder's NEIGHBOURS.TXT, written by LBA Assembler's story build
+// once every scene is made (Terrain/RaceTrackStory.Neighbours.cs), lists stand-ins it copied into the scenes beside one -- "<scene>
+// <actor> <cubes x> <cubes z>" a line, the stand-in's place in its scene's file the one it copies, in its own cube. As the scene's first
+// frame comes the stand-in is put that many cubes over, where the one it copies stands, and left there as cube_shift_marks' are: no
+// falling, no bricks tested, not kept inside the cube (RaceMod_PastEdge). Any height, and the cubes on the diagonals too.
+#define RACE_MAX_NEIGHBOURS 600
+static int s_neighbours[RACE_MAX_NEIGHBOURS][4], s_nbNeighbours = -1;
+static int Neighbours(void) {
+    if (s_nbNeighbours < 0) {
+        s_nbNeighbours = 0;
+        char path[ADELINE_MAX_PATH], line[200];
+        GetResPath(path, ADELINE_MAX_PATH, "NEIGHBOURS.TXT");
+        if (FILE *f = fopen(path, "r")) {
+            int scene, actor, dx, dz;
+            while (fgets(line, sizeof(line), f))
+                if (line[0] != '#' && s_nbNeighbours < RACE_MAX_NEIGHBOURS && sscanf(line, "%d %d %d %d", &scene, &actor, &dx, &dz) == 4 && actor > 0
+                        && dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1) {
+                    int *n = s_neighbours[s_nbNeighbours++];
+                    n[0] = scene; n[1] = actor; n[2] = dx; n[3] = dz;
+                }
+            fclose(f);
+            Log_Info("[racemod] NEIGHBOURS.TXT: %d stand-ins for what stands in the next cube", s_nbNeighbours);
+        }
+    }
+    int moved = 0;
+    for (int k = 0; k < s_nbNeighbours; k++) {
+        const int *n = s_neighbours[k];
+        if (n[0] != (int)NumCube || n[1] >= NbObjets || n[1] >= MAX_OBJETS) continue;
+        T_OBJET *a = &ListObjet[n[1]];
+        if (a->WorkFlags & OBJ_DEAD) continue;
+        a->Obj.X += n[2] * 32768;
+        a->Obj.Z += n[3] * 32768;
+        a->Flags &= ~(U32)(OBJ_FALLABLE | CHECK_BRICK_COL | CHECK_OBJ_COL);
+        s_pastEdge[n[1]] = 1;
+        moved++;
+    }
+    return moved;
+}
 static void PastEdgeMarks(void) {
     if (!s_pastEdgeDue || NewCube != -1) return;
     s_pastEdgeDue = 0;
-    if (!s_cubeShiftMarks || CubeMode != CUBE_EXTERIEUR) return;
+    if (CubeMode != CUBE_EXTERIEUR) return;
+    if (RaceMod_Active()) {
+        const int stood = Neighbours();
+        if (stood) Log_Info("[racemod] scene %d: %d stand-in(s) of what stands in the next cubes (NEIGHBOURS.TXT)", (int)NumCube, stood);
+    }
+    if (!s_cubeShiftMarks) return;
     int moved = 0;
     for (int i = 1; i < NbObjets && i < MAX_OBJETS; i++) {
         T_OBJET *a = &ListObjet[i];

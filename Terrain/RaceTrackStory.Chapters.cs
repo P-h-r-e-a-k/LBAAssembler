@@ -4677,6 +4677,11 @@ stop();
             var out1 = Point(carX + 3050, carZ);
             var out2 = Point(carX + 3450, carZ - 4230);
             var out3 = Point(carX + 3450, 300);
+            // (all three seen from the cubes beside the yard's too -- from the path below it, Zoe and Luc weren't there till he crossed:
+            // RaceTrackStory.Neighbours)
+            WantStandIn(scene, luc, $"2 == chapter() && {WheelFitted} > var_game({QLucCar})", "Luc in the yard");
+            WantStandIn(scene, zoe, "2 == chapter()", "Zoe in the yard");
+            WantStandIn(scene, barrel, $"2 == chapter() && {WheelFitted} > var_game({QLucCar})", "Luc's barrel car in the yard");
             var barrelIndex = model.Actors.Count;
             var barrelLife = p.Add(model, barrel, $@"void comportement_0()
 {{
