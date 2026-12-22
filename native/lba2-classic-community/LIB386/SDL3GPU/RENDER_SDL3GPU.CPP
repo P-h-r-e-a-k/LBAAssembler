@@ -44,17 +44,20 @@ typedef struct S3ShaderBlob {
     const char *data;
     Uint32 size;
 } S3ShaderBlob;
+#define S3_SHADER_COUNT 5 /* each format's table: present.vert/.frag, clut.vert/.frag, depthdown.frag */
 
 #if SDL3GPU_SHADERFORMAT_SPIRV_AVAILABLE
 #include "present.vert.spv.h"
 #include "present.frag.spv.h"
 #include "clut.vert.spv.h"
 #include "clut.frag.spv.h"
-static const S3ShaderBlob s3Spv[] = {
+#include "depthdown.frag.spv.h"
+static const S3ShaderBlob s3Spv[S3_SHADER_COUNT] = {
     {"present.vert", PRESENT_VERT_SPV, sizeof(PRESENT_VERT_SPV) - 1},
     {"present.frag", PRESENT_FRAG_SPV, sizeof(PRESENT_FRAG_SPV) - 1},
     {"clut.vert", CLUT_VERT_SPV, sizeof(CLUT_VERT_SPV) - 1},
     {"clut.frag", CLUT_FRAG_SPV, sizeof(CLUT_FRAG_SPV) - 1},
+    {"depthdown.frag", DEPTHDOWN_FRAG_SPV, sizeof(DEPTHDOWN_FRAG_SPV) - 1},
 };
 #endif
 
@@ -63,11 +66,13 @@ static const S3ShaderBlob s3Spv[] = {
 #include "present.frag.metal.h"
 #include "clut.vert.metal.h"
 #include "clut.frag.metal.h"
-static const S3ShaderBlob s3Msl[] = {
+#include "depthdown.frag.metal.h"
+static const S3ShaderBlob s3Msl[S3_SHADER_COUNT] = {
     {"present.vert", PRESENT_VERT_METAL, sizeof(PRESENT_VERT_METAL) - 1},
     {"present.frag", PRESENT_FRAG_METAL, sizeof(PRESENT_FRAG_METAL) - 1},
     {"clut.vert", CLUT_VERT_METAL, sizeof(CLUT_VERT_METAL) - 1},
     {"clut.frag", CLUT_FRAG_METAL, sizeof(CLUT_FRAG_METAL) - 1},
+    {"depthdown.frag", DEPTHDOWN_FRAG_METAL, sizeof(DEPTHDOWN_FRAG_METAL) - 1},
 };
 #endif
 
@@ -76,11 +81,13 @@ static const S3ShaderBlob s3Msl[] = {
 #include "present.frag.dxil.h"
 #include "clut.vert.dxil.h"
 #include "clut.frag.dxil.h"
-static const S3ShaderBlob s3Dxil[] = {
+#include "depthdown.frag.dxil.h"
+static const S3ShaderBlob s3Dxil[S3_SHADER_COUNT] = {
     {"present.vert", PRESENT_VERT_DXIL, sizeof(PRESENT_VERT_DXIL) - 1},
     {"present.frag", PRESENT_FRAG_DXIL, sizeof(PRESENT_FRAG_DXIL) - 1},
     {"clut.vert", CLUT_VERT_DXIL, sizeof(CLUT_VERT_DXIL) - 1},
     {"clut.frag", CLUT_FRAG_DXIL, sizeof(CLUT_FRAG_DXIL) - 1},
+    {"depthdown.frag", DEPTHDOWN_FRAG_DXIL, sizeof(DEPTHDOWN_FRAG_DXIL) - 1},
 };
 #endif
 
@@ -240,6 +247,13 @@ static SDL_GPUGraphicsPipeline *s_presentBlend = NULL;
 /* The present program drawing into the offscreen target (its colour and depth formats, depth untouched): the stored terrain
    recoloured (S3_TargetRestoreTerrainFrom). */
 static SDL_GPUGraphicsPipeline *s_presentToTarget = NULL;
+/* The depth read back at the engine's size (S3_TargetReadDepthDown): its pipeline (present.vert + depthdown.frag), its 16-bit
+   target, and whether the depth target can be sampled at all (else the whole target is read back). */
+static SDL_GPUGraphicsPipeline *s_depthDownPipe = NULL;
+static SDL_GPUTexture *s_depthDownTex = NULL;
+static U32 s_depthDownW = 0;
+static U32 s_depthDownH = 0;
+static S32 s_depthSampled = FALSE;
 
 /* Last content uploaded to each fixed texture, to skip redundant uploads.
    The common layer offers the atlas/CLUT/palette on every polygon; the GL
@@ -352,7 +366,7 @@ static const S3ShaderBlob *S3_FindBlob(const char *name) {
     if (s_shaderBlobs == NULL) {
         return NULL;
     }
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < S3_SHADER_COUNT; i++) {
         if (strcmp(s_shaderBlobs[i].name, name) == 0) {
             return &s_shaderBlobs[i];
         }
@@ -508,7 +522,8 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
     return pipe;
 }
 
-/* blend 0/1 into the swapchain; toTarget: into the offscreen target, blending off and its depth neither tested nor written. */
+/* blend 0/1 into the swapchain; toTarget 1: into the offscreen target, blending off and its depth neither tested nor written;
+   2: into a 16-bit one-channel colour target with no depth (the depth read back at the engine's size, S3_TargetReadDepthDown). */
 static SDL_GPUGraphicsPipeline *S3_CreatePresentPipeline(SDL_GPUShader *vs,
                                                          SDL_GPUShader *fs,
                                                          S32 blend,
@@ -549,7 +564,8 @@ static SDL_GPUGraphicsPipeline *S3_CreatePresentPipeline(SDL_GPUShader *vs,
     S3_FillBlendState(&blendState, blend);
 
     SDL_zero(ctd);
-    ctd.format = toTarget ? SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM : s_swapchainFormat;
+    ctd.format = toTarget == 1 ? SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM
+                 : toTarget == 2 ? SDL_GPU_TEXTUREFORMAT_R16_UNORM : s_swapchainFormat;
     ctd.blend_state = blendState;
 
     SDL_zero(ds); /* no depth test or write (the swapchain has no depth target) */
@@ -566,8 +582,8 @@ static SDL_GPUGraphicsPipeline *S3_CreatePresentPipeline(SDL_GPUShader *vs,
     SDL_zero(ti);
     ti.color_target_descriptions = &ctd;
     ti.num_color_targets = 1;
-    ti.has_depth_stencil_target = toTarget ? true : false;
-    if (toTarget) {
+    ti.has_depth_stencil_target = toTarget == 1 ? true : false;
+    if (toTarget == 1) {
         ti.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
     }
 
@@ -631,6 +647,15 @@ static S32 S3_CreatePipelines(void) {
         }
         /* (without it the terrain is restored as stored: S3_TargetRestoreTerrainFrom) */
         s_presentToTarget = S3_CreatePresentPipeline(presVS, presFS, 0, 1);
+        /* (without it the whole target's depth is read back: S3_TargetReadDepthDown) */
+        if (SDL_GPUTextureSupportsFormat(s_device, SDL_GPU_TEXTUREFORMAT_R16_UNORM, SDL_GPU_TEXTURETYPE_2D,
+                                         SDL_GPU_TEXTUREUSAGE_COLOR_TARGET)) {
+            SDL_GPUShader *ddFS = S3_CreateShader("depthdown.frag", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+            if (ddFS != NULL) {
+                s_depthDownPipe = S3_CreatePresentPipeline(presVS, ddFS, 0, 2);
+                SDL_ReleaseGPUShader(s_device, ddFS);
+            }
+        }
     }
 
     if (clutVS != NULL)
@@ -1008,6 +1033,141 @@ static S32 S3_TargetReadDepth(void *depthDst, U32 width, U32 height) {
     return TRUE;
 }
 
+/* The depth read back at the engine's size, width x height, from a target 2 to 4 times larger (render quality 2 or 4): each pixel
+   the nearest of the block under it, drawn on the GPU by depthdown.frag into a 16-bit target and only that read back, rows bottom-up
+   and in S3_TargetReadDepth's convention (GpuRendererBackend.TargetReadDepthDown; RENDER_GL.CPP GL_TargetReadDepthDown). FALSE: the
+   whole target to be read instead. */
+static S32 S3_TargetReadDepthDown(void *depthDst, U32 width, U32 height) {
+    U32 scale;
+    SDL_GPUColorTargetInfo cti;
+    SDL_GPURenderPass *pass;
+    SDL_GPUViewport vp;
+    SDL_GPUBufferBinding vb;
+    SDL_GPUTextureSamplerBinding bind;
+    SDL_GPUCopyPass *cp;
+    SDL_GPUTextureRegion src;
+    SDL_GPUTextureTransferInfo dstInfo;
+    SDL_GPUFence *fence;
+    const void *mapped;
+    float pp[4];
+
+    if (s_device == NULL || s_depthDownPipe == NULL || !s_depthSampled || s_targetDepth == NULL || s_quadVbo == NULL ||
+        depthDst == NULL || width == 0 || height == 0) {
+        return FALSE;
+    }
+    scale = s_targetW / width;
+    if (scale < 2 || scale > 4 || s_targetW != width * scale || s_targetH != height * scale) {
+        return FALSE;
+    }
+    if (s_depthDownTex != NULL && (s_depthDownW != width || s_depthDownH != height)) {
+        SDL_ReleaseGPUTexture(s_device, s_depthDownTex);
+        s_depthDownTex = NULL;
+    }
+    if (s_depthDownTex == NULL) {
+        SDL_GPUTextureCreateInfo ci;
+        SDL_zero(ci);
+        ci.type = SDL_GPU_TEXTURETYPE_2D;
+        ci.format = SDL_GPU_TEXTUREFORMAT_R16_UNORM;
+        ci.width = width;
+        ci.height = height;
+        ci.layer_count_or_depth = 1;
+        ci.num_levels = 1;
+        ci.sample_count = SDL_GPU_SAMPLECOUNT_1;
+        ci.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+        s_depthDownTex = SDL_CreateGPUTexture(s_device, &ci);
+        if (s_depthDownTex == NULL) {
+            Log_Warn("[SDL3GPU] the depth read back at the engine's size: no %ux%u target (%s) -- the whole target is read instead",
+                     (unsigned)width, (unsigned)height, SDL_GetError());
+            SDL_ReleaseGPUGraphicsPipeline(s_device, s_depthDownPipe);
+            s_depthDownPipe = NULL;
+            return FALSE;
+        }
+        s_depthDownW = width;
+        s_depthDownH = height;
+    }
+
+    /* (as S3_TargetReadDepth: what is queued drawn, the target pass closed) */
+    S3_FlushDraws();
+    if (s_frameCmd == NULL) {
+        s_frameCmd = SDL_AcquireGPUCommandBuffer(s_device);
+        if (s_frameCmd == NULL) {
+            Log_Warn("[SDL3GPU] command buffer acquire failed: %s", SDL_GetError());
+            return FALSE;
+        }
+    }
+    if (s_targetPass != NULL) {
+        SDL_EndGPURenderPass(s_targetPass);
+        s_targetPass = NULL;
+    }
+    if (!S3_EnsureReadbackTb(&s_readbackDepthTb, &s_readbackDepthTbBytes, width * height * 2)) {
+        return FALSE;
+    }
+
+    SDL_zero(cti);
+    cti.texture = s_depthDownTex;
+    cti.load_op = SDL_GPU_LOADOP_DONT_CARE;
+    cti.store_op = SDL_GPU_STOREOP_STORE;
+    pass = SDL_BeginGPURenderPass(s_frameCmd, &cti, 1, NULL);
+    if (pass == NULL) {
+        Log_Warn("[SDL3GPU] depth read back pass failed: %s", SDL_GetError());
+        return FALSE;
+    }
+    SDL_BindGPUGraphicsPipeline(pass, s_depthDownPipe);
+    SDL_zero(vp);
+    vp.w = (float)width;
+    vp.h = (float)height;
+    vp.max_depth = 1.0f;
+    SDL_SetGPUViewport(pass, &vp);
+    SDL_zero(vb);
+    vb.buffer = s_quadVbo;
+    SDL_BindGPUVertexBuffers(pass, 0, &vb, 1);
+    bind.texture = s_targetDepth;
+    bind.sampler = s_samplerNearest;
+    SDL_BindGPUFragmentSamplers(pass, 0, &bind, 1);
+    pp[0] = (float)s_targetW;
+    pp[1] = (float)s_targetH;
+    pp[2] = (float)scale;
+    pp[3] = 0.0f;
+    SDL_PushGPUFragmentUniformData(s_frameCmd, 0, pp, sizeof(pp));
+    SDL_DrawGPUPrimitives(pass, 4, 1, 0, 0);
+    SDL_EndGPURenderPass(pass);
+
+    cp = SDL_BeginGPUCopyPass(s_frameCmd);
+    SDL_zero(src);
+    src.texture = s_depthDownTex;
+    src.w = width;
+    src.h = height;
+    src.d = 1;
+    SDL_zero(dstInfo);
+    dstInfo.transfer_buffer = s_readbackDepthTb;
+    dstInfo.pixels_per_row = width;
+    dstInfo.rows_per_layer = height;
+    SDL_DownloadFromGPUTexture(cp, &src, &dstInfo);
+    SDL_EndGPUCopyPass(cp);
+
+    fence = SDL_SubmitGPUCommandBufferAndAcquireFence(s_frameCmd);
+    s_frameCmd = NULL;
+    s_targetPass = NULL;
+    if (fence == NULL) {
+        Log_Warn("[SDL3GPU] readback submit failed: %s", SDL_GetError());
+        return FALSE;
+    }
+    if (!SDL_WaitForGPUFences(s_device, true, &fence, 1)) {
+        Log_Warn("[SDL3GPU] readback wait failed: %s", SDL_GetError());
+        SDL_ReleaseGPUFence(s_device, fence);
+        return FALSE;
+    }
+    SDL_ReleaseGPUFence(s_device, fence);
+    mapped = SDL_MapGPUTransferBuffer(s_device, s_readbackDepthTb, false);
+    if (mapped == NULL) {
+        Log_Warn("[SDL3GPU] depth readback map failed: %s", SDL_GetError());
+        return FALSE;
+    }
+    S3_CopyReadbackPlane(depthDst, mapped, width, height, 2);
+    SDL_UnmapGPUTransferBuffer(s_device, s_readbackDepthTb);
+    return TRUE;
+}
+
 /* Colour readback: U32 0x00RRGGBB, bottom-up (flip SDL's top-down download
    with the same helper as depth). The colour target is B8G8R8A8; on LE that
    is already [B,G,R,A] in memory, mask to 0x00RRGGBB after the flip. */
@@ -1339,6 +1499,11 @@ static void S3_DestroyContext(void) {
         s_blendDstW = 0;
         s_blendDstH = 0;
     }
+    if (s_depthDownTex != NULL) {
+        SDL_ReleaseGPUTexture(s_device, s_depthDownTex);
+        s_depthDownTex = NULL;
+    }
+    s_depthDownW = s_depthDownH = 0;
     if (s_drawnPalTex != NULL) {
         SDL_ReleaseGPUTexture(s_device, s_drawnPalTex);
         s_drawnPalTex = NULL;
@@ -1396,6 +1561,10 @@ static void S3_DestroyContext(void) {
     if (s_presentToTarget != NULL) {
         SDL_ReleaseGPUGraphicsPipeline(s_device, s_presentToTarget);
         s_presentToTarget = NULL;
+    }
+    if (s_depthDownPipe != NULL) {
+        SDL_ReleaseGPUGraphicsPipeline(s_device, s_depthDownPipe);
+        s_depthDownPipe = NULL;
     }
 
     if (s_batchVbo != NULL) {
@@ -1470,7 +1639,11 @@ static S32 S3_TargetCreate(U32 width, U32 height) {
     }
 
     ci.format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
-    ci.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+    /* (sampled too where it can be: the depth read back at the engine's size, S3_TargetReadDepthDown) */
+    s_depthSampled = SDL_GPUTextureSupportsFormat(s_device, SDL_GPU_TEXTUREFORMAT_D16_UNORM, SDL_GPU_TEXTURETYPE_2D,
+                                                  SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER)
+                         ? TRUE : FALSE;
+    ci.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | (s_depthSampled ? SDL_GPU_TEXTUREUSAGE_SAMPLER : 0);
     s_targetDepth = SDL_CreateGPUTexture(s_device, &ci);
     if (s_targetDepth == NULL) {
         Log_Warn("[SDL3GPU] depth target create failed: %s", SDL_GetError());
@@ -2752,7 +2925,7 @@ const GpuRendererBackend GpuRendererBackendSDL3GPU = {
     S3_AtlasSlots,
     S3_TexUpdateAtlasSlot,
     S3_SetSceneDrawnPalette,
-    NULL, /* TargetReadDepthDown */
+    S3_TargetReadDepthDown,
     S3_PerVertexClutRow,
     S3_TargetRestoreTerrainFrom,
 };

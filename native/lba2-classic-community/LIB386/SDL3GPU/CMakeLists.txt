@@ -115,6 +115,7 @@ foreach(spv_file
     present.frag.spv
     clut.vert.spv
     clut.frag.spv
+    depthdown.frag.spv
 )
     get_filename_component(spv_base ${spv_file} NAME)
     string(REPLACE ".spv" "" spv_base ${spv_base})
