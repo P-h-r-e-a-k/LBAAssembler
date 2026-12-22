@@ -52,7 +52,7 @@ extern S32 GfxDitherShading;
 #include <GPU/GPURENDERER.H>    // renderer: GpuRenderer_ActiveBackend
 
 static int s_rendererPending = -1;   // (cmd_renderer's switch, made before the next frame: Console_ApplyPendingResSwitch; -1 none)
-/* renderer [software|opengl]: the renderer from the next frame (the race game's Display page's Renderer row does the same), kept in
+/* renderer [software|opengl|sdl3gpu]: the renderer from the next frame (the race game's Display page's Renderer row does the same), kept in
    lba2.cfg's Renderer; with no argument, the one in use */
 static void cmd_renderer(int argc, const char *argv[]) {
     if (argc < 2) {
@@ -64,8 +64,10 @@ static void cmd_renderer(int argc, const char *argv[]) {
         want = GPU_RENDERER_BACKEND_NONE;
     else if (!strcmp(argv[1], "opengl") || !strcmp(argv[1], "gl"))
         want = GPU_RENDERER_BACKEND_OPENGL;
+    else if (!strcmp(argv[1], "sdl3gpu") || !strcmp(argv[1], "sdl3"))
+        want = GPU_RENDERER_BACKEND_SDL3GPU;
     else {
-        Console_Print("Usage: renderer [software|opengl]");
+        Console_Print("Usage: renderer [software|opengl|sdl3gpu]");
         return;
     }
     // (not now: the next frame, before it is presented -- Console_ApplyPendingResSwitch. A command off the control socket runs inside
@@ -3825,7 +3827,7 @@ void Console_RegisterAll(void) {
                               "Num and Info fields, marking the one the hero is in. The pickup/trigger "
                               "boxes a walkthrough needs; invisible to --dump-state. Optional type filter.");
 
-    Console_RegisterCommandEx("renderer", cmd_renderer, "The renderer: software or OpenGL", "renderer [software|opengl]",
+    Console_RegisterCommandEx("renderer", cmd_renderer, "The renderer: software, OpenGL or SDL3 GPU", "renderer [software|opengl|sdl3gpu]",
                               "RENDER_SWITCH.CPP.");
     Console_RegisterCommandEx("perftrace", cmd_perftrace,
                               "Per-frame timing capture (ring buffer, no log spam)",

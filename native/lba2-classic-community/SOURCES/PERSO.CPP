@@ -24,6 +24,7 @@ extern S32 GfxDitherShading;
 #include "SCRIPT_BREAKPOINT.H"
 #include "CONSOLE/CONSOLE.H"
 #include "CONSOLE/CONSOLE_CMD.H" // Console_ApplyPendingResSwitch: registered as the pre-frame callback below
+#include "RENDER_SWITCH.H"  // RendererSwitchCount: the whole scene drawn again after a renderer switch
 #include "EXIT_SCREEN.H"
 #include "PERFTRACE.H"
 #include "TOUCH_INPUT.H"
@@ -2213,6 +2214,17 @@ restartloop:
            draws nothing. */
         if (FollowCamIsoGlide())
             FirstTime = AFF_ALL_FLIP;
+        /* A renderer switched since the last frame (the console's `renderer`, the Display page's Renderer row) has drawn
+           nothing yet: the whole scene drawn again, and with it the terrain the still camera's frames restore. The switch
+           runs in the present, after this loop's AffScene, so a FirstTime set there is undone by the AFF_OBJETS_FLIP below,
+           and under a still camera the new renderer would show the actors alone over black. */
+        {
+            static S32 rendererSwitchSeen = 0;
+            if (rendererSwitchSeen != RendererSwitchCount) {
+                rendererSwitchSeen = RendererSwitchCount;
+                FirstTime = AFF_ALL_FLIP;
+            }
+        }
 
         Perftrace_PhaseBegin(PERFTRACE_PHASE_SCENE);
         AffScene(FirstTime);
