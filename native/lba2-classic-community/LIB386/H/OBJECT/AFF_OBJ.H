@@ -153,7 +153,7 @@ extern U32 ObjOnlyGroups;
 /// The cut-away round the hero (POLY.H Fill_Cut; SOURCES/CUTAWAY.CPP -- LBA Assembler, 2026-12-22): while this is set, each polygon of
 /// the bodies drawn is marked cuttable (Fill_CutPoly) when it rises more than ObjCutOver over the hero's feet -- ObjCutHeroX/Y/Z, from
 /// the camera, along the world's axes -- and isn't ground he is on: a polygon facing up (a road, a floor, a ramp) only where its plane
-/// passes over him by as much. DECORS.CPP sets it for the scenery.
+/// passes over him by as much. SOURCES/CUTAWAY.CPP sets it from the scenery to the actors (AffGrilleExt).
 extern S32 ObjCutaway;
 extern float ObjCutHeroX, ObjCutHeroY, ObjCutHeroZ;
 extern float ObjCutOver;

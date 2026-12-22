@@ -83,7 +83,7 @@ These mirror the classic key-sequence cheats; you can type their name directly a
 | **stick** &lt;x&gt; &lt;y&gt; [polls] \| **stick off** | Hold the gamepad right stick at (`x`, `y`) in SDL axis units (-32767..32767, dead zone in `JoystickDeadzone`), reporting a pad present for as long as it runs, which is what the analog camera checks before it reads the axes. Metered in **input polls**. Right stick only: the left one reaches the game as scancodes, so `key` covers it. |
 | **inputflow** [reset] | The input signal counted on both sides of every layer it crosses, and the gap between them. `b1` is SDL key events against rising edges in the polled `TabKeys` state: a press and release that both land between two polls never reach the level sample, and the gap is how many did that. `b2` is `TabKeys` rises against `Input` rises, so a key no binding names shows as a gap, with what `NoRepeatInput` deliberately withheld reported apart. `b3` is rendered frames carrying an `Input` edge against the ones the fixed-timestep throttle actually stepped, split so a skipped movement edge (which the throttle is designed to skip) is not confused with a skipped action edge (which is #407's class, and should stay at zero). `reset` zeroes them, which is what makes one `--listen` session measure many scenarios instead of paying a boot each. Also in `--dump-state` as `input_flow`. |
 | **skipmodals** &lt;0\|1&gt; | Abort dialogue modals immediately (as if pressing Esc) so a headless run does not hang on a give/talk dialog: the dialogue box spins waiting for a keypress while the main tick loop is stalled. The script continues past the dialog with no quest-state change, so a give still registers. |
-| **playvideo** &lt;name&gt; | Play ACF video by name. |
+| **playvideo** &lt;name&gt; | Play ACF video by name, or a film in a file of its own, `VIDEO\<NAME>.SMK`. |
 | **listvideos** | List available ACF video names. |
 | **playjingle** &lt;1-26&gt; | Play jingle by number. |
 | **playmusic** &lt;num&gt; [loop 0\|1] | Play music track by number (optional loop flag, default 1). |
@@ -106,6 +106,9 @@ Get/set with `varname` (print value) or `varname value` (set).
 | **fps** | bool | Frame rate display. |
 | **horizon** | bool | Draw horizon / cubes around. |
 | **zv** | bool | Draw ZV boxes. |
+| **cutaway** | int | Outside, the circle round Twinsen that cuts away the scenery hiding him: 1 on, 0 off (`lba2.cfg` `Cutaway`, [CONFIG.md](CONFIG.md)). The log says when it opens (how much of him was hidden, where) and closes. |
+| **cutaway_size** | int | Its radius, percent of 1.3 times his height (100). |
+| **cutaway_test** | bool | Holds the circle open whether he is hidden or not, to check what it cuts and what it leaves. |
 
 ## Layout
 
