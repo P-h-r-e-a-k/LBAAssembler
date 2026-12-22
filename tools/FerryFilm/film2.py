@@ -1,14 +1,15 @@
 """Film 2, "The Spell" (SPELL1): the Weather Wizard pours his storm-in-a-pot back into the sky from the top of Citadel's
 lighthouse, on the stormy night of chapter 1 -- Raph, Zoe and Twinsen with him. The rain eases, the clouds churn and thin a
-little, and for a moment strange lights glide over a gap in them: Zoe sees them; by the time Twinsen looks, they're gone. In the
-place of the game's own film SORT (the spell: its sunrise, and the Esmers landing in town), which the mod's story has no room for:
-after it the Wizard says the storm will clear by morning, Raph goes back to the track, and Zoe asks Twinsen about the lights.
+little, and for a moment three far-off craft glide over a gap in them: Zoe sees them; by the time Twinsen looks, they're
+gone. In the place of the game's own film SORT (the spell: its sunrise, and the Esmers landing in town), which the mod's story
+has no room for: after it the Wizard says the storm will clear by morning, Raph goes back to the track, and Zoe asks Twinsen
+about the lights.
 
     film2.py frames <out folder> [--only a-b] [--size WxH] [--ss n] [--jobs n] [--work folder]
     film2.py still <frame> <out.png> [--size WxH] [--ss n]
 
 15 frames a second, as the game's own films. The storyboard is SHOTS below; frame(i) builds a frame's scene, post() adds what
-is drawn over the rendered picture (the rain, the lamps' glow).
+is drawn over the rendered picture (the storm's smoke, the craft, the lamps' glow, the rain).
 """
 import math
 import os
@@ -31,13 +32,13 @@ FLOOR = LH.FLOOR
 
 # the storyboard: (name, frames)
 SHOTS = [
-    ('storm', 66),      # night, wind and rain: the lighthouse's top from the sea, four figures on its balcony, the town's lights beyond
-    ('pot', 72),        # on the balcony: the Wizard holds up his storm-in-a-pot; the others huddle; he draws the cork -- pop
+    ('storm', 57),      # night, wind and rain: the lighthouse's top from the sea, four figures on its balcony, the town's lights beyond
+    ('pot', 74),        # on the balcony: the Wizard holds up his storm-in-a-pot; the others lean in; he heaves at the cork -- pop
     ('close', 36),      # the pot, close: a little thundercloud bubbling and sparking in it, heaving out of its mouth
     ('pour', 60),       # from below: he raises it high and pours it -- up: the storm streams out of it into the sky
-    ('bolt', 30),       # behind him, the sky over the town: it reaches the clouds -- a great crack of lightning
-    ('jump', 36),       # the four in its light: Raph's ears shoot up, Twinsen's pony tail stands on end, Zoe grabs his arm
-    ('sky', 66),        # the sky over the town: the clouds churn and thin, the rain eases; a gap -- lights glide over it
+    ('bolt', 26),       # behind him, the sky over the town: it reaches the clouds -- a great crack of lightning
+    ('jump', 39),       # the four in its light: they cringe -- the crack -- Raph's ears shoot up, Twinsen's pony tail stands on end
+    ('sky', 40),        # the sky over the town: the clouds churn and thin, the rain eases; a gap -- three craft glide over it
     ('zoe', 54),        # Zoe sees them, points, tugs Twinsen's arm; he's watching the Wizard; he turns to look up
     ('gone', 24),       # the gap: closing. No lights
     ('end', 75),        # Twinsen blinks, shrugs; Zoe frowns at the sky; the Wizard dusts off his hands, Raph shakes his ears; out
@@ -67,7 +68,7 @@ def shot_start(name):
 WIZ_AT, WIZ_YAW = vec(-0.40, FLOOR, -0.26), 182.0
 TW_AT, TW_YAW = vec(-0.05, FLOOR, 0.06), 186.0
 ZOE_AT, ZOE_YAW = vec(0.23, FLOOR, 0.13), 182.0
-RAPH_AT, RAPH_YAW = vec(0.57, FLOOR, 0.16), 212.0
+RAPH_AT, RAPH_YAW = vec(0.61, FLOOR, 0.17), 212.0
 WALL_LAMP = vec(LH.LAMP[0] - 0.13, FLOOR + 1.28, 0.66)      # on the lamp room's wall, south of its door
 TOWN_LIGHTS = None
 
@@ -202,16 +203,19 @@ def blinks(t, *ats):
 
 # the film's marks (seconds)
 SHOW = (mark('pot', 0.4), mark('pot', 1.3))      # he holds it up to show them
-POP = mark('pot', 2.75)
+GRAB = mark('pot', 2.0)                          # his hand to the cork
+POP = mark('pot', 44 / FPS)                      # (on a frame: 2.93 s in)
+STRAIN = (mark('pot', 2.3), POP)                 # he heaves at it: leaning back, squeezing his eyes, trembling
 RAISE = (mark('pour', 0.1), mark('pour', 1.0))
 TIP = (mark('pour', 1.0), mark('pour', 1.6))
 STREAM = (mark('pour', 1.3), mark('pour', 3.6))
 LIFT_OFF = (mark('bolt', 0.0), mark('bolt', 0.6))
 BOLT = mark('bolt', 0.6)
-JOLT = mark('jump', 0.0)                         # the thunder's crack, on the cut to them: they jump
-LIGHTS = (mark('sky', 2.2), mark('zoe', 1.2))
-FLASHES = [(1.3, 0.22), (1.45, 0.12), (3.4, 0.14), (BOLT - 0.42, 0.12), (BOLT - 0.25, 0.22), (BOLT - 0.12, 0.18), (BOLT, 1.1), (BOLT + 2 / FPS, 1.3), (BOLT + 4 / FPS, 0.5), (BOLT + 7 / FPS, 0.25), (JOLT, 0.8), (JOLT + 2 / FPS, 0.45),
-           (mark('sky', 0.9), 0.12), (mark('end', 2.6), 0.1)]
+CRINGE = mark('jump', 0.0)                       # the cut to them, in the bolt's light: they cringe, waiting for it
+JOLT = mark('jump', 0.2)                         # the thunder's crack: they jump
+LIGHTS = (mark('sky', 0.45), mark('zoe', 1.2))
+FLASHES = [(1.3, 0.22), (1.45, 0.12), (3.4, 0.14), (BOLT - 0.42, 0.12), (BOLT - 0.25, 0.22), (BOLT - 0.12, 0.18), (BOLT, 1.1), (BOLT + 2 / FPS, 1.3), (BOLT + 4 / FPS, 0.5), (BOLT + 7 / FPS, 0.25), (CRINGE, 0.6), (JOLT, 0.55), (JOLT + 2 / FPS, 0.3),
+           (mark('sky', 1.6), 0.12), (mark('end', 2.6), 0.1)]
 
 
 def flash_at(t):
@@ -219,34 +223,108 @@ def flash_at(t):
 
 
 def rain_at(t):
-    return keys(t, [(mark('sky', 0.4), 1.0), (mark('sky', 3.6), 0.38), (mark('end', 2.0), 0.3)])
+    return keys(t, [(mark('sky', 0.1), 1.0), (mark('sky', 2.4), 0.38), (mark('end', 2.0), 0.3)])
 
 
 def sky_state(t):
     """The deck: (cover, churn, gap_open)."""
-    churn = keys(t, [(BOLT, 0.0), (mark('sky', 4.0), 1.1), (mark('end', 5.0), 1.5)])
-    gap = keys(t, [(mark('sky', 0.2), 0.0), (mark('sky', 2.0), 0.9), (mark('zoe', 1.8), 0.9), (mark('gone', 1.4), 0.4), (mark('end', 3.0), 0.3)])
-    cover = keys(t, [(BOLT, 0.86), (mark('sky', 2.0), 0.8)])
+    churn = keys(t, [(BOLT, 0.0), (mark('sky', 2.2), 1.1), (mark('end', 5.0), 1.5)])
+    gap = keys(t, [(BOLT + 0.8, 0.0), (mark('sky', 0.5), 0.9), (mark('zoe', 1.8), 0.9), (mark('gone', 1.4), 0.4), (mark('end', 3.0), 0.3)])
+    cover = keys(t, [(BOLT, 0.86), (mark('sky', 0.6), 0.8)])
     return cover, churn, gap
-
-
-def strange_lights(t):
-    """The lights over the gap: three in a loose line gliding east across it, there and gone."""
-    a, b = LIGHTS
-    if t < a or t > b:
-        return []
-    f = (t - a) / (b - a)
-    out = []
-    for j, (daz, del_) in enumerate(((0.0, 0.0), (-5.0, 1.8), (-9.5, -0.8))):
-        az = -24 + 26 * f + daz + 0.5 * math.sin(t * 2.0 + j)
-        el = 38.5 + del_ + 0.8 * math.sin(f * 3.0 + j) - 3 * f
-        out.append(sky_dir(az, el))
-    return out
 
 
 def lights_fade(t):
     a, b = LIGHTS
     return min(1.0, max(0.0, (t - a) / 0.35)) * min(1.0, max(0.0, (b - t) / 0.35))
+
+
+def crafts(t):
+    """The three craft over the gap: small and far off, in a loose line, gliding east across it, there and gone. Each: its
+    direction now and a moment ago (its heading), its size, how much of it shows."""
+    a, b = LIGHTS
+    if t < a or t > b:
+        return []
+    def at(x, j, daz, del_):
+        f = (x - a) / (b - a)
+        az = -24 + 26 * f + daz + 0.4 * math.sin(x * 1.6 + j)
+        el = 38.5 + del_ + 0.6 * math.sin(f * 3.0 + j) - 3 * f
+        return sky_dir(az, el)
+    out = []
+    for j, (daz, del_, size) in enumerate(((0.0, 0.0, 1.0), (-4.6, 1.7, 0.86), (-8.8, -0.9, 0.76))):
+        out.append(dict(d=at(t, j, daz, del_), was=at(t - 0.1, j, daz, del_), size=size, fade=lights_fade(t), phase=1.3 * j, t=t))
+    return out
+
+
+CRAFT_R = 0.05       # the nearest one's half-width, radians
+
+
+def craft_layer(s, img, depth, crafts, flash=0.0):
+    """The craft drawn over the sky (only where the picture is sky): each a dark saucer -- a lens with a little dome -- the
+    moon's light on its top, a rim of tiny lights chasing round its edge, a soft glow under it and a beacon pulsing beneath."""
+    if not crafts:
+        return img
+    H, W = img.shape[:2]
+    fw = unit(s.target - s.eye); rt = unit(np.cross(fw, s.up)); up = np.cross(rt, fw)
+    th = math.tan(math.radians(s.fov) / 2)
+    foc = (H / 2) / th
+    def to_px(d):
+        z = float(d @ fw)
+        return (float(d @ rt) / z / (th * W / H) + 1) * 0.5 * W, (1 - float(d @ up) / z / th) * 0.5 * H, z
+    sky = depth > 1e8
+    for c in crafts:
+        px, py, z = to_px(c['d'])
+        if z < 0.2:
+            continue
+        qx, qy, _ = to_px(c['was'])
+        R = CRAFT_R * c['size'] * foc / z
+        hx, hy = px - qx, py - qy
+        bank = -math.degrees(math.atan2(-hy, max(1e-3, abs(hx)))) * 0.6 + 5 * math.sin(c['t'] * 1.9 + c['phase'])
+        ca, sa = math.cos(math.radians(bank)), math.sin(math.radians(bank))
+        box = int(R * 2.2) + 3
+        x0, x1 = int(max(0, px - box)), int(min(W, px + box)); y0, y1 = int(max(0, py - box)), int(min(H, py + box))
+        if x0 >= x1 or y0 >= y1:
+            continue
+        S = 4                                          # (4 x 4 samples a pixel)
+        yy, xx = np.mgrid[y0:y1:1.0 / S, x0:x1:1.0 / S]
+        dx, dy = (xx + 0.5 / S - px) / R, -(yy + 0.5 / S - py) / R
+        lx, ly = dx * ca + dy * sa, -dx * sa + dy * ca          # the craft's own: x along it, y up
+        def cover(m):
+            return m.reshape(y1 - y0, S, x1 - x0, S).mean(axis=(1, 3))
+        lens = np.where(ly >= 0, (lx ** 2 + (ly / 0.27) ** 2) <= 1, (lx ** 2 + (ly / 0.17) ** 2) <= 1)
+        dome = ((lx / 0.37) ** 2 + ((ly - 0.16) / 0.3) ** 2 <= 1) & (ly > 0.1)
+        body = cover((lens | dome).astype(float))
+        top = cover(np.clip(ly / 0.42, 0, 1) * (lens | dome) * (0.55 + 0.45 * np.clip(-lx, 0, 1)))
+        rim = cover(((np.abs(ly) < 0.05) & lens).astype(float))
+        fade = c['fade']
+        m = sky[y0:y1, x0:x1] * fade
+        a = body * m * 0.9
+        reg = img[y0:y1, x0:x1]
+        dark = np.array([0.035, 0.04, 0.055])
+        moon = np.array([0.30, 0.34, 0.44]) + np.array([0.5, 0.55, 0.65]) * min(1.0, flash)
+        col = dark[None, None, :] + moon[None, None, :] * top[:, :, None] * 0.9 + np.array([0.08, 0.09, 0.12])[None, None, :] * rim[:, :, None]
+        reg[:] = reg * (1 - a[:, :, None]) + col * a[:, :, None]
+        yy1, xx1 = np.mgrid[y0:y1, x0:x1]
+        def gauss(cx, cy, rx, ry):
+            gx, gy = cx * ca - cy * sa, cx * sa + cy * ca
+            ex, ey = px + gx * R, py - gy * R
+            return np.exp(-(((xx1 + 0.5 - ex) / max(0.6, rx * R)) ** 2 + ((yy1 + 0.5 - ey) / max(0.6, ry * R)) ** 2))
+        # the glow under it, and a faint haze round it (so it shows against the dark)
+        reg += (gauss(0, -0.32, 0.95, 0.42) * 0.22)[:, :, None] * np.array([0.35, 0.55, 0.95]) * m[:, :, None]
+        reg += (gauss(0, 0.0, 1.7, 0.9) * 0.07)[:, :, None] * np.array([0.5, 0.6, 0.8]) * m[:, :, None]
+        # the rim lights: seven along its front edge, chasing round
+        cols = (np.array([1.0, 0.93, 0.75]), np.array([0.55, 0.9, 1.0]), np.array([1.0, 0.72, 0.35]))
+        for k in range(7):
+            ang = math.pi + 0.35 + (math.pi - 0.7) * k / 6.0
+            cx, cy = math.cos(ang) * 0.93, -0.02 + 0.09 * math.sin(ang)
+            b = 0.3 + 0.7 * (0.5 + 0.5 * math.cos(2 * math.pi * (c['t'] * 1.7 - k / 7.0) + c['phase'])) ** 3
+            rr = max(0.75, 0.075 * R) / R
+            reg += (gauss(cx, cy, rr, rr) * 1.6 * b)[:, :, None] * cols[k % 3] * m[:, :, None]
+        # the beacon beneath: slow, pale
+        bb = 0.4 + 0.6 * max(0.0, math.sin(c['t'] * 3.1 + c['phase'])) ** 4
+        rb = max(0.8, 0.09 * R) / R
+        reg += (gauss(0, -0.2, rb, rb) * 1.3 * bb)[:, :, None] * np.array([0.8, 0.95, 1.0]) * m[:, :, None]
+    return img
 
 
 def bolt_dirs(seed=3):
@@ -345,38 +423,178 @@ def stream_smoke(t, a, m, b, amount, start, width=0.045):
     return out
 
 
+# ---------------------------------------------------------------- life: what moves of itself (breath, sway, blinks) and what
+# follows through (heads settling after a turn, the body turning after the head, ears, hair, pony tail, hat, beard swinging on)
+_SPRING = {}
+
+
+def spring_w(taus, f, zeta):
+    """A spring's weights over the past (taus seconds ago): a value seen through it lags, overshoots and settles (f its
+    frequency, zeta its damping, under 1 it swings)."""
+    key = (len(taus), float(taus[-1]), f, zeta)
+    if key not in _SPRING:
+        wn = 2 * math.pi * f
+        wd = wn * math.sqrt(max(1e-4, 1 - zeta * zeta))
+        h = np.exp(-zeta * wn * taus) * np.sin(wd * taus)
+        _SPRING[key] = h / h.sum()
+    return _SPRING[key]
+
+
+class Hist:
+    """A pose's recent past (its function sampled back over `window` seconds), to filter its values through springs."""
+    def __init__(self, fn, t, window=1.6, n=48):
+        self.taus = (np.arange(n) + 0.5) * (window / n)
+        self.now = fn(t)
+        self.ps = [fn(t - x) for x in self.taus]
+
+    def f(self, key, f, zeta):
+        return float(np.dot(spring_w(self.taus, f, zeta), [q[key] for q in self.ps]))
+
+    def lag(self, key, f, zeta):
+        """How far behind its value now the spring trails (what hangs from it swings the other way)."""
+        return self.f(key, f, zeta) - self.now[key]
+
+
+def auto_blink(t, seed):
+    """Blinks every 2.3 to 4.6 seconds, as one does (each character its own seed)."""
+    r = np.random.default_rng(seed)
+    at = np.cumsum(r.uniform(2.3, 4.6, 16)) - r.uniform(0.5, 2.5)
+    return max(M2.blink(t, a, 0.2) for a in at)
+
+
+def alive(H, t, phase, lead=0.35, breath=0.1):
+    """The pose now, alive: the head's turns eased and settling (a hair over, back), the body turning after the head, a breath,
+    a little sway, a blink now and then."""
+    p = dict(H.now)
+    for k, f in (('head_yaw', 2.8), ('head_pitch', 3.2), ('head_roll', 2.8)):
+        p[k] = H.f(k, f, 0.55)
+    body = lead * H.f('head_yaw', 1.1, 0.8)
+    p['twist'] = p.get('twist', 0.0) + body + 1.6 * math.sin(t * 0.61 + phase * 3)
+    p['head_yaw'] -= body
+    br = math.sin(2 * math.pi * t / 3.4 + phase)
+    p['hunch'] = p.get('hunch', 0.0) + breath * br
+    p['head_pitch'] += 1.2 * br
+    p['lean'] = p.get('lean', 0.0) + 1.0 * math.sin(t * 0.83 + phase * 2)
+    p['lids'] = min(1.0, p['lids'] + (1 - p['lids']) * auto_blink(t, int(phase * 100)) * (1 - p.pop('_noblink', 0.0)))
+    return p
+
+
+def wizard_alive(t):
+    H = Hist(lambda x: wizard_pose(x)[0], t)
+    p = alive(H, t, 0.3)
+    p['hat_bend'] = H.f('hat_bend', 1.2, 0.3)
+    p['hat_swing'] = -1.3 * H.lag('head_roll', 1.3, 0.25) + 0.9 * H.lag('head_yaw', 1.3, 0.25)
+    p['beard_swing'] = 0.05 * H.lag('head_yaw', 1.6, 0.3) - 0.03 * H.lag('head_roll', 1.6, 0.3)
+    p['beard_lift'] = H.f('beard_lift', 1.8, 0.35) + 0.02 * H.lag('head_pitch', 1.8, 0.3)
+    return p
+
+
+def twinsen_alive(t):
+    H = Hist(lambda x: twinsen_pose(x)[0], t)
+    p = alive(H, t, 1.7)
+    p['tail_lift'] = min(1.15, H.f('tail_lift', 2.4, 0.3))
+    soft = 1 - min(1.0, max(0.0, p['tail_lift']))
+    p['tail_sway'] = H.f('tail_sway', 1.6, 0.3) + soft * max(-24.0, min(24.0, 1.5 * H.lag('head_roll', 1.6, 0.3)))
+    p['tail_turn'] = -48.0 + soft * max(-24.0, min(24.0, 0.9 * H.lag('head_yaw', 1.6, 0.3)))
+    p['tail_nod'] = soft * (max(-22.0, min(22.0, 1.4 * H.lag('head_pitch', 1.8, 0.3))) + 2.5 * math.sin(t * 2.6))
+    return p
+
+
+def zoe_alive(t):
+    H = Hist(zoe_pose, t)
+    p = alive(H, t, 2.9)
+    p['hair_sway'] = H.f('hair_sway', 1.5, 0.3) + max(-20.0, min(20.0, 1.3 * H.lag('head_roll', 1.5, 0.3) - 0.6 * H.lag('head_yaw', 1.5, 0.3)))
+    p['hair_nod'] = max(-18.0, min(18.0, 1.2 * H.lag('head_pitch', 1.6, 0.3)))
+    p['skirt_sway'] = H.f('skirt_sway', 1.4, 0.4)
+    return p
+
+
+def raph_alive(t):
+    H = Hist(lambda x: raph_pose(x)[0], t)
+    p = alive(H, t, 4.1, lead=0.25)
+    for k in ('l', 'r'):
+        sgn = -1 if k == 'l' else 1
+        p['ear_droop_' + k] = H.f('ear_droop_' + k, 2.0, 0.22) + 1.6 * H.lag('head_pitch', 2.0, 0.22)
+        p['ear_splay_' + k] = H.f('ear_splay_' + k, 2.0, 0.25) + sgn * 1.1 * H.lag('head_roll', 2.0, 0.25)
+    p['ear_back'] = H.f('ear_back', 1.8, 0.3)
+    return p
+
+
+def brolly_tilt(t, g, jolt):
+    return -(10 + 6 * g) - 22 * jolt * math.sin((t - JOLT) * 14) * (t < JOLT + 0.8) \
+        + 6 * keys(t, [(mark('zoe', 1.3), 0.0), (mark('zoe', 1.5), 1.0), (mark('zoe', 2.3), 1.0), (mark('zoe', 2.6), 0.0)]) * math.sin((t - mark('zoe', 1.4)) * 9)
+
+
+def brolly_motion(t):
+    """The umbrella's lean (degrees): into the wind, jerked as he jumps, tugged with his arm -- through a spring (it swings on),
+    and rocking in the gusts."""
+    taus = (np.arange(40) + 0.5) * 0.04
+    vals = []
+    for x in taus:
+        tt = t - x
+        vals.append(brolly_tilt(tt, gust(tt, 1.0), twinsen_pose(tt)[3]))
+    w = spring_w(taus, 1.4, 0.3)
+    g = gust(t, 1.0)
+    return float(np.dot(w, vals)) + (3.0 * math.sin(t * 3.7) + 2.0 * math.sin(t * 6.1 + 1.0)) * g
+
+
 # ---------------------------------------------------------------- the Wizard (he faces north: his -x is east, where the others are)
 def wizard_pose(t):
     g = gust(t)
     p = dict(beard_sway=-0.5 - 0.5 * g, hat_bend=-8 - 14 * g, robe_sway=-0.4 - 0.5 * g, foot_l=(-0.09, 0.0), foot_r=(0.09, 0.02))
     show = keys(t, [(SHOW[0], 0.0), (SHOW[1], 1.0), (mark('pot', 1.9), 1.0), (mark('pot', 2.4), 0.0)])
     look_pot = keys(t, [(mark('pot', 1.6), 0.0), (mark('pot', 2.0), 1.0), (RAISE[0], 1.0), (RAISE[1], 0.0)])
-    look_up = keys(t, [(RAISE[0] + 0.3, 0.0), (TIP[1], 1.0), (mark('sky', 1.5), 1.0), (mark('sky', 3.0), 0.3)])
+    look_up = keys(t, [(RAISE[0] + 0.3, 0.0), (TIP[1], 1.0), (mark('sky', 1.5), 1.0), (mark('sky', 2.6), 0.3)])
     turn = keys(t, [(mark('end', 0.6), 0.0), (mark('end', 1.4), 1.0)])
-    grin = keys(t, [(mark('storm', 0.0), 0.6), (POP - 0.3, 0.4), (POP + 0.1, 1.0), (POP + 1.5, 0.75)])
+    grin = keys(t, [(mark('storm', 0.0), 0.6), (STRAIN[0], 0.5), (POP + 0.25, 1.0), (POP + 1.5, 0.8)])
     shout = keys(t, [(TIP[0], 0.0), (TIP[1], 1.0), (STREAM[1] - 0.6, 1.0), (STREAM[1], 0.0)])
-    side = keys(t, [(POP + 1.1, 0.0), (POP + 1.8, 1.0), (RAISE[0], 1.0), (RAISE[0] + 0.5, 0.0)])
-    p.update(twist=-14 * show - 10 * turn, lean=-7 * look_up + 4 * look_pot,
-             head_pitch=9 * look_pot - 32 * look_up + 3 * math.sin(t * 0.9) + 4 * show + 6 * side, head_yaw=-26 * show - 36 * turn + 3 * math.sin(t * 0.7) + 18 * side,
-             head_roll=6 * show - 8 * side,
-             gaze=(0.5 * show + 0.45 * turn - 0.45 * side, -0.5 * look_pot * (1 - side) + 0.55 * look_up), lid_tilt=5 * look_pot,
-             eye_big=1.0 + 0.12 * look_pot,
-             lids=min(1.0, 0.3 - 0.15 * look_pot - 0.18 * look_up + blinks(t, 2.2, mark('pot', 3.9), mark('close', 1.4), mark('end', 2.2))),
-             mouth_open=0.85 * shout + 0.15 * math.sin(t * 9) * shout + 0.25 * keys(t, [(POP, 0.0), (POP + 0.15, 1.0), (POP + 0.8, 0.0)]),
-             smile=0.3 + 0.6 * grin + 0.3 * turn, jaw=0.1 * grin, beard_lift=0.4 * look_up)
+    side = keys(t, [(POP + 1.1, 0.0), (POP + 1.8, 1.0), (mark('close', 0.0), 1.0), (mark('close', 0.4), 0.0)])
+    # the cork: he heaves at it (leaning back, his shoulders up, eyes squeezed shut, trembling) -- pop -- it flies; he rocks back
+    # with it, eyes wide, then grins
+    strain = keys(t, [(STRAIN[0], 0.0), (POP - 0.12, 1.0), (POP, 1.0), (POP + 0.06, 0.0)])
+    tremble = strain * math.sin(t * 47.0)
+    popped = keys(t, [(POP, 0.0), (POP + 0.08, 1.0), (POP + 0.35, 1.0), (POP + 0.9, 0.0)])
+    recoil = keys(t, [(POP, 0.0), (POP + 0.1, 1.0), (POP + 0.3, -0.25), (POP + 0.6, 0.0)])
+    # the thunder: he cringes at the flash, jumps at the crack, hugging his pot
+    cringe = keys(t, [(CRINGE - 0.01, 0.0), (CRINGE + 0.1, 1.0), (JOLT, 1.0), (JOLT + 0.08, 0.0)])
+    jolt = keys(t, [(JOLT, 0.0), (JOLT + 0.1, 1.0), (JOLT + 0.9, 1.0), (JOLT + 1.6, 0.0)])
+    smug = max(side, keys(t, [(mark('close', 0.0), 0.0), (mark('close', 0.4), 1.0), (RAISE[0], 1.0), (RAISE[0] + 0.3, 0.0)]),
+               keys(t, [(mark('end', 1.2), 0.0), (mark('end', 1.8), 0.8)]))
+    # (in the close shot: a sideways look at us over the pot, one brow up -- he knows something we don't)
+    glance = keys(t, [(mark('close', 0.8), 0.0), (mark('close', 1.2), 1.0), (RAISE[0] - 0.1, 1.0), (RAISE[0] + 0.3, 0.0)])
+    p.update(twist=-14 * show - 10 * turn + 4 * tremble * 0.3, lean=-7 * look_up + 4 * look_pot - 6 * strain - 9 * recoil - 4 * cringe + 3 * jolt,
+             hunch=0.6 * strain + 0.8 * cringe - 0.3 * jolt,
+             head_pitch=9 * look_pot * (1 - 0.6 * glance) - 24 * look_up + 3 * math.sin(t * 0.9) + 4 * show + 6 * side - 6 * strain + 1.5 * tremble - 8 * recoil + 8 * cringe - 6 * jolt,
+             head_yaw=-26 * show - 36 * turn + 3 * math.sin(t * 0.7) + 18 * side + 14 * glance, head_roll=6 * show - 8 * side + 5 * strain - 5 * glance,
+             gaze=(0.5 * show + 0.45 * turn - 0.45 * side - 0.5 * glance, -0.5 * look_pot * (1 - side) * (1 - glance) + 0.55 * look_up + 0.05 * glance),
+             lid_tilt=5 * look_pot - 6 * smug,
+             eye_big=1.0 + 0.12 * look_pot + 0.15 * popped + 0.18 * jolt + 0.08 * shout,
+             lids=min(1.0, 0.08 + 0.12 * smug + 0.1 * glance - 0.06 * popped - 0.06 * jolt + 0.55 * strain + 0.6 * cringe
+                      + blinks(t, 2.2, mark('pot', 3.9), mark('end', 2.2))),
+             lids_low=0.1 + 0.2 * smug + 0.4 * strain + 0.45 * cringe + 0.15 * grin * (1 - popped - jolt),
+             brow_up=0.5 * show + 1.0 * popped + 0.9 * shout + 1.0 * jolt - 0.8 * strain - 0.6 * cringe + 0.3 * look_up,
+             brow_in=-1.0 * strain - 0.5 * cringe + 0.4 * jolt, brow_asym=0.5 * smug + 0.3 * glance,
+             mouth_open=0.85 * shout + 0.15 * math.sin(t * 9) * shout + 0.45 * popped + 0.6 * jolt,
+             smile=0.3 + 0.6 * grin + 0.3 * turn + 0.2 * smug - 0.9 * strain - 0.6 * cringe - 0.5 * jolt, smirk=0.35 * smug,
+             jaw=0.1 * grin, beard_lift=0.4 * look_up + 0.25 * jolt)
     # the pot (its foot, in his hips' frame): at his chest; held up toward the others; up by his face for the close look; raised
-    # high and tipped; down at his side, empty, at the end
-    low = vec(0.0, 0.2, 0.23)
-    shown = vec(-0.07, 0.3, 0.27)
-    looked = vec(0.0, 0.27, 0.26)
-    face = vec(0.1, 0.2, 0.3)
-    high = vec(0.0, 0.55, 0.19)
-    at_side = vec(-0.2, 0.03, 0.12)
-    pos = keys(t, [(SHOW[0], low), (SHOW[1], shown), (mark('pot', 1.9), shown), (mark('pot', 2.3), looked), (POP + 1.0, looked),
-                   (POP + 1.8, face), (RAISE[0], face), (RAISE[1], high), (mark('jump', 1.6), high),
+    # high and tipped; brought down to his chest once it's gone (and hugged there through the thunder); at his side at the end
+    low = vec(0.0, 0.2, 0.27)
+    shown = vec(-0.07, 0.3, 0.29)
+    looked = vec(0.0, 0.27, 0.28)
+    heave = vec(0.0, 0.225, 0.27)
+    face = vec(-0.1, 0.17, 0.34)
+    high = vec(0.0, 0.74, 0.13)
+    chest = vec(0.0, 0.22, 0.29)
+    hug = vec(0.0, 0.24, 0.26)
+    at_side = vec(-0.2, 0.03, 0.14)
+    pos = keys(t, [(SHOW[0], low), (SHOW[1], shown), (mark('pot', 1.9), shown), (mark('pot', 2.3), looked), (STRAIN[0] + 0.1, looked),
+                   (POP - 0.05, heave), (POP + 0.12, looked + vec(0, 0.035, 0.01)), (POP + 0.5, looked), (POP + 1.0, looked),
+                   (POP + 1.8, face), (RAISE[0], face), (RAISE[1], high), (BOLT + 0.15, high), (BOLT + 0.95, chest), (CRINGE, chest),
+                   (CRINGE + 0.12, hug), (JOLT + 0.1, hug + vec(0, 0.05, 0.0)), (JOLT + 0.8, chest),
                    (mark('sky', 1.2), looked), (mark('end', 0.4), looked), (mark('end', 1.2), at_side)])
-    tilt = keys(t, [(TIP[0], 0.0), (TIP[1], 105.0), (mark('jump', 1.0), 105.0), (mark('sky', 1.2), 0.0)])
-    pos = pos + vec(0, 0.01 * math.sin(t * 2.3), 0)
+    tilt = keys(t, [(TIP[0], 0.0), (TIP[1], 105.0), (BOLT + 0.15, 105.0), (BOLT + 0.9, 0.0)])
+    pos = pos + vec(0.003 * tremble, 0.01 * math.sin(t * 2.3) + 0.003 * tremble, 0)
     pm = T(*pos) @ Rx(tilt)
     def on_pot(sgn, y=0.055):
         c = (pm @ np.array([sgn * 0.075, y, 0.0, 1.0]))[:3]
@@ -387,23 +605,23 @@ def wizard_pose(t):
     right = on_pot(1)
     cork_at = (pm @ np.array([0.0, 0.15, 0.0, 1.0]))[:3]
     pull = hs(cork_at + vec(0.03, 0.01, 0.0), vec(-0.4, 0.2, 1), vec(-1, 0, 0), 0.8, 0.0)
-    tug = pull + np.concatenate([vec(0.005, 0.02, 0), np.zeros(8)])
-    flung = hs(cork_at + vec(0.15, 0.1, 0.03), vec(0.3, 0.9, 0.4), vec(0, 0.2, 1), 0.1, 0.9)
+    tug = pull + np.concatenate([vec(0.006, 0.012 + 0.004 * tremble, 0), np.zeros(8)])
+    flung = hs(cork_at + vec(0.15, 0.12, 0.03), vec(0.3, 0.9, 0.4), vec(0, 0.2, 1), 0.1, 0.9)
     under = hs((pm @ np.array([0.0, -0.012, 0.0, 1.0]))[:3], vec(0.1, 0.1, 1), vec(0, 1, 0), 0.4, 0.3)
     under_r = hs((pm @ np.array([0.0, -0.012, 0.0, 1.0]))[:3], vec(-0.2, 0.1, 1), vec(0, 1, 0), 0.4, 0.3)
-    belly = hs(vec(-0.06, 0.12, 0.18), vec(0.8, -0.2, 0.3), vec(0, 0, -1), 0.35, 0.2)
-    right = keys(t, [(mark('pot', 1.8), right), (mark('pot', 2.2), pull), (POP - 0.3, pull), (POP - 0.05, tug),
-                     (POP + 0.2, flung), (POP + 0.9, flung), (POP + 1.6, under_r), (RAISE[0], under_r), (RAISE[0] + 0.4, right)])
-    left = keys(t, [(mark('pot', 1.6), left), (mark('pot', 2.0), under), (POP + 1.0, under), (POP + 1.7, belly), (RAISE[0], belly),
-                    (RAISE[0] + 0.4, left)])
+    belly_r = hs(vec(0.07, 0.12, 0.21), vec(-0.8, -0.2, 0.3), vec(0, 0, -1), 0.35, 0.2)
+    right = keys(t, [(GRAB - 0.2, right), (GRAB + 0.2, pull), (STRAIN[0], pull), (POP - 0.12, tug), (POP, tug),
+                     (POP + 0.15, flung), (POP + 0.9, flung), (POP + 1.6, belly_r), (RAISE[0], belly_r), (RAISE[0] + 0.4, right)])
+    left = keys(t, [(mark('pot', 1.6), left), (mark('pot', 2.0), under), (RAISE[0], under), (RAISE[0] + 0.4, left)])
     # the end: the empty pot in his left hand at his side; the right pats it, then waves the matter away
     pat_y = 0.13 + 0.035 * max(0.0, math.sin((t - mark('end', 1.4)) * 11))
     pat = hs((pm @ np.array([0.0, pat_y, 0.02, 1.0]))[:3], vec(-0.7, -0.2, 0.6), vec(0, -1, 0), 0.25, 0.4)
     hang = hs((pm @ np.array([-0.06, 0.06, 0.0, 1.0]))[:3], vec(0.3, -0.2, 1), vec(1, 0, 0), 0.6, 0.15)
     left = keys(t, [(mark('end', 0.4), left), (mark('end', 1.2), hang)])
     right = keys(t, [(mark('end', 0.9), right), (mark('end', 1.4), pat), (mark('end', 2.8), pat),
-                     (mark('end', 3.4), hs(vec(0.12, 0.28, 0.25), vec(0.3, 0.6, 1), vec(0.2, 0.2, 1), 0.15, 0.8))])
+                     (mark('end', 3.4), hs(vec(0.12, 0.28, 0.27), vec(0.3, 0.6, 1), vec(0.2, 0.2, 1), 0.15, 0.8))])
     set_hand(p, 'hand_l', left); set_hand(p, 'hand_r', right)
+    p['_noblink'] = glance
     return p, pm, tilt, cork_at
 
 
@@ -412,7 +630,8 @@ def wiz_frame():
 
 
 def draw_wizard(s, t):
-    p, pm, tilt, cork_at = wizard_pose(t)
+    _, pm, tilt, cork_at = wizard_pose(t)
+    p = wizard_alive(t)
     W = wiz_frame()
     with s.push(place(WIZ_AT, WIZ_YAW)):
         out = M2.wizard(s, p)
@@ -444,34 +663,52 @@ def draw_wizard(s, t):
 
 
 # ---------------------------------------------------------------- Twinsen and Zoe under the umbrella (both face north: +x west)
+def lean_in(t):
+    """The others leaning in to see the pot as he shows it, and wincing as he heaves at the cork (0..1 each)."""
+    lean = keys(t, [(SHOW[0] + 0.3, 0.0), (SHOW[1] + 0.3, 1.0), (POP, 1.0), (POP + 0.1, 0.0)])
+    wince = keys(t, [(STRAIN[0] + 0.15, 0.0), (POP - 0.1, 1.0), (POP, 1.0), (POP + 0.12, 0.0)])
+    return lean, wince
+
+
 def twinsen_pose(t):
     g = gust(t, 1.0)
-    p = dict(smile=0.45, lids=0.18, foot_l=(-0.1, 0.0), foot_r=(0.1, 0.03), tail_sway=8 + 6 * g)
-    jolt = keys(t, [(JOLT - 0.05, 0.0), (JOLT + 0.12, 1.0), (JOLT + 1.4, 1.0), (JOLT + 2.0, 0.0)])
+    p = dict(smile=0.5, lids=0.06, foot_l=(-0.1, 0.0), foot_r=(0.1, 0.03), tail_sway=8 + 6 * g)
+    cringe = keys(t, [(CRINGE - 0.01, 0.0), (CRINGE + 0.1, 1.0), (JOLT, 1.0), (JOLT + 0.08, 0.0)])
+    jolt = keys(t, [(JOLT, 0.0), (JOLT + 0.1, 1.0), (JOLT + 1.4, 1.0), (JOLT + 2.0, 0.0)])
     flinch = keys(t, [(POP - 0.05, 0.0), (POP + 0.08, 1.0), (POP + 0.6, 0.0)])
+    lean, wince = lean_in(t)
     look_up = keys(t, [(TIP[1], 0.0), (STREAM[1] - 0.5, 1.0), (mark('jump', 1.8), 1.0), (mark('jump', 2.3), 0.4), (mark('sky', 1.2), 0.0)])
     at_wiz = 1.0 - look_up
     to_zoe = keys(t, [(mark('zoe', 1.9), 0.0), (mark('zoe', 2.25), 1.0), (mark('zoe', 2.6), 1.0), (mark('zoe', 2.9), 0.0)])
     up_late = keys(t, [(mark('zoe', 2.6), 0.0), (mark('zoe', 3.1), 1.0), (mark('end', 1.0), 1.0), (mark('end', 1.6), 0.3)])
     at_wiz *= (1 - to_zoe) * (1 - up_late)
-    p.update(head_yaw=30 * at_wiz - 42 * to_zoe - 8 * up_late + 4 * math.sin(t * 0.6), head_pitch=5 * at_wiz - 24 * look_up - 32 * up_late + 3 * to_zoe,
-             head_roll=-5 * to_zoe + 3 * at_wiz, gaze=(-0.35 * at_wiz + 0.45 * to_zoe, -0.1 + 0.5 * look_up + 0.55 * up_late))
-    p.update(eye_big=1.0 + 0.22 * jolt + 0.1 * flinch, pupil=1.0 - 0.45 * jolt, lid_tilt=12 * jolt, tail_lift=jolt, mouth_open=0.8 * jolt,
-             lids=0.18 * (1 - jolt) + 0.5 * flinch + blinks(t, 3.0, mark('pot', 3.6), mark('zoe', 2.2), mark('end', 0.5), mark('end', 0.75)),
-             hunch=0.6 * jolt + 0.4 * flinch)
+    p.update(head_yaw=30 * at_wiz - 42 * to_zoe - 8 * up_late + 4 * math.sin(t * 0.6), head_pitch=5 * at_wiz - 24 * look_up - 32 * up_late + 3 * to_zoe
+             + 6 * lean - 6 * wince + 8 * cringe,
+             head_roll=-5 * to_zoe + 3 * at_wiz, gaze=(-0.35 * at_wiz + 0.45 * to_zoe, -0.1 + 0.5 * look_up + 0.55 * up_late),
+             lean=5 * lean - 3 * wince + 4 * cringe)
+    p.update(eye_big=1.0 + 0.22 * jolt + 0.1 * flinch + 0.08 * lean, pupil=1.0 - 0.45 * jolt, lid_tilt=12 * jolt, tail_lift=jolt, mouth_open=0.8 * jolt,
+             lids=0.06 * (1 - jolt) + 0.5 * flinch + 0.45 * wince + 0.65 * cringe
+             + blinks(t, 3.0, mark('pot', 3.6), mark('end', 0.5), mark('end', 0.75)),
+             lids_low=0.35 * wince + 0.5 * cringe, hunch=0.6 * jolt + 0.4 * flinch + 0.5 * wince + 0.8 * cringe,
+             brow_up=0.5 * lean + 1.0 * jolt + 0.5 * look_up + 0.6 * to_zoe + 0.7 * up_late - 0.4 * wince - 0.5 * cringe,
+             brow_in=0.5 * wince + 0.4 * cringe + 0.3 * to_zoe)
     # the end: he blinks at the empty sky and shrugs, a hand up, palm up: "what lights?"
     shrug = keys(t, [(mark('end', 1.0), 0.0), (mark('end', 1.5), 1.0), (mark('end', 3.0), 1.0), (mark('end', 3.5), 0.0)])
-    p.update(hunch=p['hunch'] + 0.8 * shrug, head_roll=p['head_roll'] - 9 * shrug, smile=0.45 - 0.35 * shrug, lid_tilt=p['lid_tilt'] + 8 * shrug,
-             mouth_wide=1.0 - 0.3 * shrug)
-    # his hands: the umbrella in the left (by Zoe); the right at his side, up as the bolt cracks, a shrug at the end
+    p.update(hunch=p['hunch'] + 0.8 * shrug, head_roll=p['head_roll'] - 9 * shrug, smile=0.5 - 0.45 * shrug - 0.4 * wince - 0.4 * cringe,
+             lid_tilt=p['lid_tilt'] + 8 * shrug, mouth_wide=1.0 - 0.3 * shrug, brow_in=p['brow_in'] + 0.9 * shrug,
+             brow_asym=0.35 * shrug, brow_up=p['brow_up'] + 0.3 * shrug, smirk=-0.4 * shrug)
+    # his hands: the umbrella in the left (by Zoe), bobbing in the wind; the right at his side, up as the thunder cracks, a shrug
+    # at the end
     yank = 0.03 * max(0.0, math.sin((t - mark('zoe', 1.4)) * 9)) * keys(t, [(mark('zoe', 1.3), 0.0), (mark('zoe', 1.5), 1.0), (mark('zoe', 2.3), 1.0), (mark('zoe', 2.6), 0.0)])
     shake = 0.01 * math.sin(t * 6.1) * g + 0.03 * jolt * math.sin(t * 40) * (t < JOLT + 0.8)
-    grip = hs(vec(-0.12 + shake, 0.31 + 0.4 * shake - yank, 0.1), vec(0.15, 0.1, 1), vec(1, 0.05, 0), 0.92, 0.0)
+    bob = 0.012 * math.sin(t * 2.7 + 0.5) * (0.5 + 0.5 * g) + 0.006 * math.sin(t * 4.9)
+    grip = hs(vec(-0.12 + shake, 0.31 + 0.4 * shake + bob - yank - 0.03 * cringe, 0.1), vec(0.15, 0.1, 1), vec(1, 0.05, 0), 0.92, 0.0)
     rest = hs(vec(0.215, 0.0, 0.04), vec(0.15, -1, 0.1), vec(-1, 0, 0.1), 0.35, 0.3)
+    fist = hs(vec(0.17, 0.12, 0.12), vec(0.0, 0.3, 1), vec(-1, 0, 0), 0.85, 0.1)
     up = hs(vec(0.3, 0.5, 0.18), vec(0.3, 1, 0.1), vec(0, 0, 1), 0.0, 1.0)
     palm_up = hs(vec(0.25, 0.2, 0.24), vec(0.5, 0.1, 1), vec(0, 1, 0.1), 0.15, 0.7)
-    right = keys(t, [(JOLT - 0.05, rest), (JOLT + 0.15, up), (JOLT + 1.4, up), (JOLT + 2.0, rest), (mark('end', 1.0), rest), (mark('end', 1.5), palm_up),
-                     (mark('end', 3.0), palm_up), (mark('end', 3.6), rest)])
+    right = keys(t, [(CRINGE, rest), (CRINGE + 0.12, fist), (JOLT, fist), (JOLT + 0.12, up), (JOLT + 1.4, up), (JOLT + 2.0, rest),
+                     (mark('end', 1.0), rest), (mark('end', 1.5), palm_up), (mark('end', 3.0), palm_up), (mark('end', 3.6), rest)])
     set_hand(p, 'hand_l', grip); set_hand(p, 'hand_r', right)
     p['_brolly_back'] = 30 * look_up + 18 * up_late
     return p, grip, g, jolt
@@ -479,70 +716,91 @@ def twinsen_pose(t):
 
 def zoe_pose(t):
     g = gust(t, 2.0)
-    p = dict(smile=0.4, lids=0.16, foot_l=(-0.08, 0.0), foot_r=(0.08, 0.04), hair_sway=6 + 5 * g, skirt_sway=-0.6 - 0.4 * g)
-    jolt = keys(t, [(JOLT - 0.05, 0.0), (JOLT + 0.12, 1.0), (JOLT + 1.2, 1.0), (JOLT + 2.2, 0.0)])
+    p = dict(smile=0.45, lids=0.06, foot_l=(-0.08, 0.0), foot_r=(0.08, 0.04), hair_sway=6 + 5 * g, skirt_sway=-0.6 - 0.4 * g)
+    cringe = keys(t, [(CRINGE - 0.01, 0.0), (CRINGE + 0.1, 1.0), (JOLT, 1.0), (JOLT + 0.08, 0.0)])
+    jolt = keys(t, [(JOLT, 0.0), (JOLT + 0.1, 1.0), (JOLT + 1.2, 1.0), (JOLT + 2.2, 0.0)])
     flinch = keys(t, [(POP - 0.05, 0.0), (POP + 0.08, 1.0), (POP + 0.7, 0.0)])
+    lean, wince = lean_in(t)
     look_up = keys(t, [(TIP[1], 0.0), (STREAM[1] - 0.3, 1.0), (mark('jump', 2.0), 1.0), (mark('sky', 0.6), 0.5)])
     sees = keys(t, [(LIGHTS[0] + 0.2, 0.0), (LIGHTS[0] + 0.5, 1.0), (mark('zoe', 3.2), 1.0), (mark('zoe', 3.5), 0.6)])
     to_tw = keys(t, [(mark('zoe', 1.0), 0.0), (mark('zoe', 1.3), 1.0), (mark('zoe', 2.0), 1.0), (mark('zoe', 2.3), 0.0),
                      (mark('end', 2.2), 0.0), (mark('end', 2.6), 1.0)])
     puzzled = keys(t, [(mark('end', 0.2), 0.0), (mark('end', 0.8), 1.0)])
+    pointing = keys(t, [(mark('zoe', 0.2), 0.0), (mark('zoe', 0.6), 1.0), (mark('zoe', 3.2), 1.0), (mark('zoe', 3.6), 0.0)])
     up = max(look_up, sees) * (1 - to_tw)
     at_wiz = (1 - up) * (1 - to_tw) * (1 - puzzled)
-    p.update(head_pitch=3 * at_wiz - 28 * up - 4 * to_tw - 12 * puzzled * (1 - to_tw), head_yaw=22 * at_wiz + 44 * to_tw + 4 * math.sin(t * 0.8),
+    p.update(head_pitch=3 * at_wiz - 28 * up - 4 * to_tw - 12 * puzzled * (1 - to_tw) + 6 * lean - 5 * wince + 8 * cringe,
+             head_yaw=22 * at_wiz + 44 * to_tw + 4 * math.sin(t * 0.8),
              gaze=(-0.3 * at_wiz - 0.5 * to_tw, -0.05 + 0.6 * up + 0.3 * puzzled * (1 - to_tw)),
-             eye_big=1.0 + 0.22 * sees * (1 - puzzled) + 0.2 * jolt + 0.1 * flinch, pupil=1.0 - 0.3 * jolt,
+             eye_big=1.0 + 0.22 * sees * (1 - puzzled) + 0.2 * jolt + 0.1 * flinch + 0.06 * lean, pupil=1.0 - 0.3 * jolt,
              mouth_open=0.55 * sees * (1 - puzzled) * (1 - 0.7 * to_tw) + 0.5 * jolt + 0.35 * to_tw * (1 - puzzled),
-             mouth_wide=0.8, smile=0.4 - 0.8 * puzzled + 0.15 * flinch, lid_tilt=10 * puzzled - 6 * sees,
-             lids=0.16 * (1 - sees) + 0.5 * flinch + blinks(t, 2.6, mark('pot', 3.3), mark('end', 1.6)),
-             head_roll=-8 * puzzled + 6 * to_tw, hunch=0.5 * jolt + 0.3 * flinch)
+             mouth_wide=0.8, smile=0.45 - 0.8 * puzzled + 0.15 * flinch - 0.4 * wince - 0.4 * cringe + 0.2 * sees * (1 - puzzled),
+             lid_tilt=10 * puzzled - 6 * sees,
+             lids=0.06 * (1 - sees) + 0.5 * flinch + 0.45 * wince + 0.65 * cringe + blinks(t, 2.6, mark('pot', 3.3), mark('end', 1.6)),
+             lids_low=0.3 * wince + 0.5 * cringe + 0.15 * puzzled,
+             brow_up=1.0 * sees * (1 - puzzled) + 0.9 * jolt + 0.4 * lean + 0.5 * to_tw - 0.4 * wince - 0.5 * cringe,
+             brow_in=0.7 * to_tw * (1 - puzzled) + 0.4 * wince + 0.4 * cringe - 0.4 * puzzled, brow_asym=-0.7 * puzzled,
+             head_roll=-8 * puzzled + 6 * to_tw, hunch=0.5 * jolt + 0.3 * flinch + 0.4 * wince + 0.8 * cringe - 0.3 * pointing,
+             lean=4 * lean - 2 * wince + 4 * cringe - 5 * pointing)
     rest_l = hs(vec(-0.06, 0.07, 0.17), vec(0.6, -0.3, 0.4), vec(0.2, 0, -1), 0.3, 0.3)
     rest_r = hs(vec(0.07, 0.1, 0.16), vec(-0.6, -0.2, 0.4), vec(-0.2, 0, -1), 0.3, 0.3)
     hip_l = hs(vec(-0.17, 0.04, 0.02), vec(0.2, -0.5, 0.6), vec(1, 0, 0), 0.5, 0.2)
     hip_r = hs(vec(0.17, 0.04, 0.02), vec(-0.2, -0.5, 0.6), vec(-1, 0, 0), 0.5, 0.2)
+    clasp_l = hs(vec(-0.03, 0.3, 0.2), vec(0.5, 0.8, 0.3), vec(0.3, 0, -1), 0.75, 0.2)
+    clasp_r = hs(vec(0.03, 0.3, 0.2), vec(-0.5, 0.8, 0.3), vec(-0.3, 0, -1), 0.75, 0.2)
     # (his arm, the one with the umbrella: in her hips' frame)
     Zm = np.linalg.inv(place(ZOE_AT, ZOE_YAW) @ T(0, M2.ZOE_HIP, 0))
     tw = (Zm @ np.append(TW_AT + (Ry(TW_YAW) @ np.array([-0.2, M.HIP_H + 0.2, 0.06, 0.0]))[:3], 1.0))[:3]
     clutch = hs(tw + vec(-0.02, -0.02, 0.03), vec(0.9, 0.0, 0.3), vec(0.2, 0, -1), 0.85, 0.1)
     yank = 0.03 * max(0.0, math.sin((t - mark('zoe', 1.4)) * 9))
     tugging = hs(tw + vec(-0.02, -0.02 - yank, 0.03), vec(0.9, -0.1, 0.3), vec(0.2, 0, -1), 0.85, 0.1)
-    point = hs(vec(-0.1, 0.64, 0.16), vec(-0.15, 1, 0.3), vec(0, -0.2, 1), 0.1, 0.1)
-    left = keys(t, [(JOLT - 0.05, rest_l), (JOLT + 0.2, hs(vec(-0.03, 0.33, 0.2), vec(0.3, 1, 0.3), vec(0.3, 0, -1), 0.7, 0.2)),
+    # the point: her arm right up and out toward the lights (north, over the sea), her hand well over her head
+    point = hs(vec(-0.13, 0.75, 0.15), vec(-0.05, 0.9, 0.45), vec(0.2, -0.3, 0.9), 0.1, 0.1)
+    out_l = hs(vec(-0.32, 0.4, 0.12), vec(-0.5, 0.5, 0.3), vec(0.3, -0.3, 0.9), 0.3, 0.3)     # (on the way down: out to her side)
+    left = keys(t, [(CRINGE, rest_l), (CRINGE + 0.12, clasp_l), (JOLT, clasp_l), (JOLT + 0.2, hs(vec(-0.03, 0.33, 0.2), vec(0.3, 1, 0.3), vec(0.3, 0, -1), 0.7, 0.2)),
                     (JOLT + 1.2, hs(vec(-0.03, 0.33, 0.2), vec(0.3, 1, 0.3), vec(0.3, 0, -1), 0.7, 0.2)), (JOLT + 2.0, rest_l),
-                    (mark('zoe', 0.2), rest_l), (mark('zoe', 0.6), point), (mark('zoe', 3.2), point), (mark('zoe', 3.6), rest_l),
+                    (mark('zoe', 0.2), rest_l), (mark('zoe', 0.6), point), (mark('zoe', 3.2), point), (mark('zoe', 3.45), out_l),
+                    (mark('zoe', 3.8), rest_l),
                     (mark('end', 0.3), rest_l), (mark('end', 0.9), hip_l)])
-    right = keys(t, [(JOLT - 0.05, rest_r), (JOLT + 0.15, clutch), (JOLT + 1.8, clutch), (JOLT + 2.4, rest_r),
+    right = keys(t, [(CRINGE, rest_r), (CRINGE + 0.12, clasp_r), (JOLT, clasp_r), (JOLT + 0.15, clutch), (JOLT + 1.8, clutch), (JOLT + 2.4, rest_r),
                      (mark('zoe', 0.9), rest_r), (mark('zoe', 1.2), tugging), (mark('zoe', 2.4), tugging), (mark('zoe', 2.8), rest_r),
                      (mark('end', 0.3), rest_r), (mark('end', 0.9), hip_r)])
     set_hand(p, 'hand_l', left); set_hand(p, 'hand_r', right)
     p['hand_l_point'] = keys(t, [(mark('zoe', 0.4), 0.0), (mark('zoe', 0.7), 1.0), (mark('zoe', 3.2), 1.0), (mark('zoe', 3.5), 0.0)])
-    p['twist'] = 8 * up
+    p['hand_l_shrug'] = 0.035 * pointing
+    p['twist'] = 8 * up - 6 * pointing
     return p
 
 
 # ---------------------------------------------------------------- Raph and his lantern (he faces north-north-west)
 def raph_pose(t):
     g = gust(t, 3.0)
-    jolt = keys(t, [(JOLT - 0.05, 0.0), (JOLT + 0.1, 1.0), (JOLT + 1.0, 1.0), (mark('sky', 1.0), 0.0)])
+    cringe = keys(t, [(CRINGE - 0.01, 0.0), (CRINGE + 0.1, 1.0), (JOLT, 1.0), (JOLT + 0.08, 0.0)])
+    jolt = keys(t, [(JOLT, 0.0), (JOLT + 0.1, 1.0), (JOLT + 1.0, 1.0), (mark('sky', 1.0), 0.0)])
     hop = max(0.0, math.sin(min(1.0, max(0.0, (t - JOLT) / 0.45)) * math.pi)) * 0.07
     shake = keys(t, [(mark('end', 1.6), 0.0), (mark('end', 1.9), 1.0), (mark('end', 3.0), 1.0), (mark('end', 3.3), 0.0)])
     sh = math.sin((t - mark('end', 1.6)) * 26) * shake
     back = keys(t, [(POP - 0.1, 0.0), (POP + 0.1, 1.0), (POP + 0.9, 1.0), (POP + 1.5, 0.0)])
+    lean, wince = lean_in(t)
     look_up = keys(t, [(TIP[1], 0.0), (STREAM[1], 1.0), (mark('jump', 2.0), 1.0), (mark('sky', 1.0), 0.0)])
+    zlook = keys(t, [(mark('zoe', 0.2), 0.0), (mark('zoe', 0.65), 1.0), (mark('zoe', 3.3), 1.0), (mark('zoe', 3.8), 0.0)])
     droop = 55 + 12 * g
-    p = dict(ear_droop_l=droop * (1 - jolt) - 15 * jolt + 30 * sh, ear_droop_r=(droop + 10) * (1 - jolt) - 12 * jolt - 30 * sh,
-             ear_splay_l=10 + 25 * abs(sh), ear_splay_r=10 + 25 * abs(sh), ear_back=14 - 10 * jolt + 10 * back,
-             smile=0.1 - 0.5 * jolt + 0.4 * shake - 0.3 * back,
-             lids=0.35 * (1 - jolt) + min(1.0, blinks(t, 1.8, mark('pot', 3.0), mark('zoe', 0.8)) + 0.6 * shake),
-             eye_big=1.0 + 0.25 * jolt + 0.15 * back, pupil=1.0 - 0.4 * jolt, mouth_open=0.7 * jolt, hunch=0.6 - 0.6 * jolt,
-             head_roll=18 * sh, head_pitch=6 - 10 * jolt - 22 * look_up * (1 - jolt) + 8 * back, head_yaw=14 + 8 * math.sin(t * 0.5) - 14 * look_up,
-             gaze=(-0.3, -0.1 + 0.3 * jolt + 0.4 * look_up), foot_l=(-0.08, 0.0), foot_r=(0.08, 0.02), foot_l_lift=hop, foot_r_lift=hop,
-             lean=4 - 8 * jolt - 10 * back)
+    p = dict(ear_droop_l=droop * (1 - jolt) - 15 * jolt + 30 * sh + 15 * cringe, ear_droop_r=(droop + 10) * (1 - jolt) - 12 * jolt - 30 * sh + 15 * cringe,
+             ear_splay_l=10 + 25 * abs(sh) + 20 * cringe, ear_splay_r=10 + 25 * abs(sh) + 20 * cringe, ear_back=14 - 10 * jolt + 10 * back + 25 * cringe + 10 * wince,
+             smile=0.15 - 0.5 * jolt + 0.4 * shake - 0.3 * back - 0.4 * cringe - 0.3 * wince + 0.2 * lean,
+             lids=0.1 * (1 - jolt) + 0.6 * cringe + 0.4 * wince + min(1.0, blinks(t, 1.8, mark('pot', 3.0), mark('zoe', 0.8)) + 0.6 * shake),
+             lids_low=0.45 * cringe + 0.3 * wince,
+             eye_big=1.0 + 0.25 * jolt + 0.15 * back, pupil=1.0 - 0.4 * jolt, mouth_open=0.7 * jolt, hunch=0.6 - 0.6 * jolt + 0.5 * cringe,
+             brow_up=1.0 * jolt + 0.6 * back + 0.4 * lean + 0.3 * look_up + 0.5 * zlook - 0.6 * cringe - 0.4 * wince, brow_in=0.5 * cringe + 0.4 * wince + 0.3 * (1 - jolt),
+             head_roll=18 * sh, head_pitch=6 - 10 * jolt - 22 * look_up * (1 - jolt) + 8 * back + 6 * lean + 10 * cringe - 16 * zlook,
+             head_yaw=14 + 8 * math.sin(t * 0.5) - 14 * look_up - 22 * zlook,
+             gaze=(-0.3 + 0.2 * zlook, -0.1 + 0.3 * jolt + 0.4 * look_up + 0.4 * zlook), foot_l=(-0.08, 0.0), foot_r=(0.08, 0.02), foot_l_lift=hop, foot_r_lift=hop,
+             lean=4 - 8 * jolt - 10 * back + 5 * lean + 5 * cringe)
     # the lantern in his right hand, held out toward the others; the left hugging himself against the cold
-    lan = hs(vec(0.2 + 0.01 * g, 0.14 + 0.08 * jolt, 0.17), vec(0.1, 0.2, 1), vec(-0.6, 0.6, 0), 0.92, 0.0)
+    lan = hs(vec(0.2 + 0.01 * g, 0.14 + 0.08 * jolt - 0.03 * cringe, 0.17), vec(0.1, 0.2, 1), vec(-0.6, 0.6, 0), 0.92, 0.0)
     hug = hs(vec(0.05, 0.27, 0.14), vec(1, 0.1, 0.1), vec(0, 0, -1), 0.5, 0.2)
     flail = hs(vec(-0.28, 0.5, 0.12), vec(-0.3, 1, 0), vec(0, 0, 1), 0.0, 1.0)
-    left = keys(t, [(JOLT - 0.05, hug), (JOLT + 0.12, flail), (JOLT + 0.9, flail), (JOLT + 1.6, hug)])
+    left = keys(t, [(JOLT, hug), (JOLT + 0.12, flail), (JOLT + 0.9, flail), (JOLT + 1.6, hug)])
     set_hand(p, 'hand_l', left); set_hand(p, 'hand_r', lan)
     return p, g
 
@@ -558,10 +816,7 @@ def frame(i, size=(640, 400), ss=3):
     s.time = t
     fl = flash_at(t)
     cover, churn, gap = sky_state(t)
-    lf = lights_fade(t)
     set_dressing(s, t, None, flash=fl, rain=rain_at(t), gap_open=gap, churn=churn, cover=cover, lights=[])
-    for d in strange_lights(t):
-        s.sky_light(d, vec(1.1, 1.3, 1.7) * lf, size=0.0045, halo=1.6)
     if BOLT <= t < BOLT + 0.75:
         f = t - BOLT
         on = 1.0 if (f < 0.07 or 0.13 < f < 0.3) else (0.35 if f < 0.13 else max(0.0, 1 - (f - 0.3) / 0.4))
@@ -569,26 +824,26 @@ def frame(i, size=(640, 400), ss=3):
             s.bolt_path(path, vec(2.2, 2.4, 3.0) * on, width=w)
     # the four of them
     _, mouth, pm, puffs = draw_wizard(s, t)
-    tp, grip, g, jolt = twinsen_pose(t)
-    was, _, _, _ = twinsen_pose(t - 2.0 / FPS)
-    was.pop('_brolly_back', None)       # (his pony tail swings a little behind his head's turns)
-    soft = 1 - tp.get('tail_lift', 0.0)
-    tp['tail_sway'] = tp['tail_sway'] + soft * max(-22.0, min(22.0, -1.6 * (tp['head_roll'] - was['head_roll']) + 0.5 * (tp['head_yaw'] - was['head_yaw'])))
-    tp['tail_nod'] = soft * (max(-22.0, min(22.0, -1.5 * (tp['head_pitch'] - was['head_pitch']))) + 2.5 * math.sin(t * 2.6))
+    tp = twinsen_alive(t)
+    _, grip, g, jolt = twinsen_pose(t)
     with s.push(place(TW_AT, TW_YAW)):
         M2.twinsen(s, tp)
     TWm = place(TW_AT, TW_YAW) @ T(0, M.HIP_H, 0)
     grip_w = (TWm @ np.append(grip[0:3] + grip[6:9] * 0.03, 1.0))[:3]
-    yank = keys(t, [(mark('zoe', 1.3), 0.0), (mark('zoe', 1.5), 1.0), (mark('zoe', 2.3), 1.0), (mark('zoe', 2.6), 0.0)])
-    tilt = -(10 + 6 * g) - 22 * jolt * math.sin((t - JOLT) * 14) * (t < JOLT + 0.8) + 6 * yank * math.sin((t - mark('zoe', 1.4)) * 9)
+    tilt = brolly_motion(t)
+    back = tp.pop('_brolly_back', 0.0)
+    side_tip = 0.0
+    if name == 'pour':                  # (he lifts it back and aside, toward Zoe, to see the storm go up)
+        side_tip = 26.0 + 2.0 * math.sin(u * 2.0)
+        back += 52.0
     brolly = os.path.join(ASSETS, 'brolly.tri')
     if not os.path.exists(brolly):
         M2.umbrella_mesh(brolly, R=0.52, H=0.26)
-    back = tp.pop('_brolly_back', 0.0)
-    M2.umbrella(s, brolly, T(*grip_w) @ Ry(TW_YAW) @ Rz(tilt) @ Rx(-8 - back) @ T(0, -0.07, 0), R=0.52, H=0.26)
+    M2.umbrella(s, brolly, T(*grip_w) @ Ry(TW_YAW) @ Rz(tilt + side_tip) @ Rx(-8 - back) @ T(0, -0.07, 0), R=0.52, H=0.26)
     with s.push(place(ZOE_AT, ZOE_YAW)):
-        M2.zoe(s, zoe_pose(t))
-    rp, rg = raph_pose(t)
+        M2.zoe(s, zoe_alive(t))
+    rp = raph_alive(t)
+    rg = gust(t, 3.0)
     with s.push(place(RAPH_AT, RAPH_YAW)):
         out = M2.raph(s, rp)
     swing = 10 * math.sin(t * 2.2) * rg + 6 * math.sin(t * 5.3)
@@ -603,29 +858,30 @@ def frame(i, size=(640, 400), ss=3):
         e = keys(u, [(0.0, vec(-7.6, 6.4, 5.2)), (L, vec(-4.6, 7.8, 3.0))])
         s.look(e, vec(-0.1, 8.3, -0.1) + vec(0, 0.02 * math.sin(t), 0), 34)
     elif name == 'pot':
-        e = keys(u, [(0.0, vec(0.05, F + 1.12, -1.62)), (L, vec(0.0, F + 1.1, -1.5))])
-        s.look(e, vec(-0.22, F + 0.88, -0.1), 42)
+        e = keys(u, [(0.0, vec(0.1, F + 1.12, -1.64)), (L, vec(0.05, F + 1.1, -1.52))])
+        s.look(e, vec(-0.17, F + 0.88, -0.1), 44)
     elif name == 'close':
         Wf = wiz_frame()
         e = (Wf @ np.append(keys(u, [(0.0, vec(0.17, 0.3, 1.0)), (L, vec(0.15, 0.3, 0.9))]), 1.0))[:3]
         s.look(e, (Wf @ np.array([0.05, 0.42, 0.2, 1.0]))[:3], 38)
     elif name == 'pour':
-        e = keys(u, [(0.0, vec(0.05, F + 0.5, -1.7)), (L, vec(0.0, F + 0.5, -1.62))])
-        tg = keys(u, [(0.0, vec(-0.28, F + 1.0, -0.25)), (1.4, vec(-0.3, F + 1.2, -0.3)), (L, vec(-0.32, F + 1.55, -0.4))])
-        s.look(e, tg, 50)
+        # (low, west of him, so he and the storm rising from his pot fill it; Twinsen's umbrella off to the side)
+        e = keys(u, [(0.0, POUR_EYE[0]), (1.4, POUR_EYE[1]), (L, POUR_EYE[2])])
+        tg = keys(u, [(0.0, POUR_AT[0]), (1.4, POUR_AT[1]), (L, POUR_AT[2])])
+        s.look(e, tg, POUR_FOV)
     elif name in ('bolt', 'sky', 'gone'):
         e = vec(-1.15, F + 1.1, 0.55)
         if name == 'bolt':
             s.look(e, e + sky_dir(12, 22) * 3, 58)
         else:
-            s.look(e, e + sky_dir(-4, keys(u, [(0.0, 27.0), (L, 31.0)]) if name == 'sky' else 31.0) * 3, 56)
+            s.look(e, e + sky_dir(-4, keys(u, [(0.0, 28.0), (L, 31.0)]) if name == 'sky' else 31.0) * 3, 56)
     elif name == 'jump':
         e = keys(u, [(0.0, vec(0.1, F + 0.98, -1.55)), (L, vec(0.08, F + 0.97, -1.47))])
-        shake = vec(0.012, 0.012, 0) * math.sin(t * 50) * max(0.0, 1 - u / 0.6)
+        shake = vec(0.012, 0.012, 0) * math.sin(t * 50) * max(0.0, 1 - max(0.0, t - JOLT) / 0.6) * (t >= JOLT)
         s.look(e + shake, vec(0.05, F + 0.76, 0.0), 46)
     elif name == 'zoe':
-        e = keys(u, [(0.0, vec(0.1, F + 1.08, -1.08)), (L, vec(0.1, F + 1.08, -1.0))])
-        s.look(e, vec(0.1, F + 0.99, 0.1), 38)
+        e = keys(u, [(0.0, ZOE_EYE[0]), (L, ZOE_EYE[1])])
+        s.look(e, ZOE_LOOK, ZOE_FOV)
     elif name == 'end':
         e = keys(u, [(0.0, vec(0.08, F + 1.0, -1.62)), (2.2, vec(0.06, F + 1.05, -1.78)), (L, vec(-0.6, F + 3.4, -8.4))])
         tg = keys(u, [(0.0, vec(0.05, F + 0.76, 0.0)), (2.2, vec(0.05, F + 0.78, 0.0)), (L, vec(0.4, F + 1.1, 0.4))])
@@ -633,8 +889,17 @@ def frame(i, size=(640, 400), ss=3):
         s.fade = keys(u, [(L - 14 / FPS, 1.0), (L - 1 / FPS, 0.0)])
     if i < 6:
         s.fade = min(s.fade, (i + 1) / 7.0)
-    s.post_info = dict(rain=rain_at(t), lamps=lamps, seed=7 + 13 * [nm for nm, _ in SHOTS].index(name), flash=fl, puffs=puffs)
+    s.post_info = dict(rain=rain_at(t), lamps=lamps, seed=7 + 13 * [nm for nm, _ in SHOTS].index(name), flash=fl, puffs=puffs,
+                       crafts=crafts(t))
     return s
+
+
+POUR_EYE = (vec(-0.85, FLOOR + 0.5, -1.35), vec(-0.9, FLOOR + 0.75, -1.3), vec(-0.95, FLOOR + 0.9, -1.25))
+POUR_AT = (vec(-0.38, FLOOR + 1.2, -0.3), vec(-0.38, FLOOR + 1.35, -0.32), vec(-0.37, FLOOR + 1.62, -0.38))
+POUR_FOV = 50
+ZOE_EYE = (vec(0.21, FLOOR + 0.96, -1.1), vec(0.2, FLOOR + 0.97, -1.02))
+ZOE_LOOK = vec(0.12, FLOOR + 1.08, 0.1)
+ZOE_FOV = 40
 
 
 # ---------------------------------------------------------------- over the picture: the rain, the glow
@@ -788,9 +1053,10 @@ def smoke(s, img, depth, puffs, flash=0.0):
     return img
 
 
-def post(s, rgb, depth, t, rain=1.0, lamps=(), seed=7, flash=0.0, puffs=()):
-    """The rendered picture (0..1 floats) and its depth, finished: the storm's smoke, glow, then rain."""
+def post(s, rgb, depth, t, rain=1.0, lamps=(), seed=7, flash=0.0, puffs=(), crafts=()):
+    """The rendered picture (0..1 floats) and its depth, finished: the storm's smoke, the craft, glow, then rain."""
     img = smoke(s, rgb.copy(), depth, puffs, min(1.0, flash))
+    img = craft_layer(s, img, depth, crafts, flash)
     img = glow(img)
     col, al = rain_layer(s, depth, t, rain, seed, lamps)
     lift = 1.0 + 0.8 * min(flash, 1.2)

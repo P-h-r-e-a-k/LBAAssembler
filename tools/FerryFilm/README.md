@@ -64,10 +64,11 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
 A film for the lighthouse in chapter 1, in the place of the game's own `SORT` (its spell ends in a sunrise and the Esmers
 landing in town, which the mod's story has no room for). Night, wind and rain on the top of Citadel's lighthouse (the mod's
 own: the balcony, the lamp room's door, the lantern by it, the telescope on the parapet; the town's lights below). The
-Weather Wizard shows off his storm-in-a-pot, draws the cork -- pop -- and pours the little storm back up into the sky; it
-reaches the clouds, lightning cracks over the town, and they all jump (Raph's ears, Twinsen's pony tail, Zoe grabbing his
-arm). The rain eases, the clouds churn and thin, and over a gap in them three lights glide by: Zoe sees them, points, tugs
-Twinsen's arm; by the time he looks they are gone. He shrugs, she frowns, the Wizard pats his empty pot, Raph shakes the rain
+Weather Wizard shows off his storm-in-a-pot, heaves at the cork -- pop -- and pours the little storm back up into the sky; it
+reaches the clouds, lightning cracks over the town, they cringe, and at the thunder they all jump (Raph's ears, Twinsen's pony
+tail, Zoe grabbing his arm, the Wizard hugging his pot). The rain eases, the clouds churn and thin, and over a gap in them three
+small craft glide by, far off, rims of tiny lights chasing round them: Zoe sees them, points up at them, tugs Twinsen's arm; by
+the time he looks they are gone. He shrugs, she frowns, the Wizard pats his empty pot, Raph shakes the rain
 out of his ears. No words: the game's own lines follow it (the Wizard's "By morning you'll see the sun", Raph off to the
 track, Zoe asking about the lights).
 
@@ -75,12 +76,16 @@ track, Zoe asking about the lights).
     python make_film.py W/frames W/out SPELL1 --film film2 --pack-sound --block-hold 22 --sheet --mp4
     python film2.py still <frame> <out.png>          (one frame, to look at)
 
-`film2.py` -- the storyboard (`SHOTS`: ten shots, 519 frames, 34.6 s) and the marks the acting and the sound are timed to
-(`POP`, `BOLT`, `JOLT`, `LIGHTS` ...), each character's pose as a function of the film's time, the cameras; over the rendered
-picture (render.c writes the depth beside it) it draws the storm's smoke (soft puffs, hidden behind what stands nearer), the
-lamps' glow and the rain. `render/models2.py` -- the Wizard (entity 67: sky-blue robe and pointed hat, gold bands, blond
-beard), Raph (entity 19), Zoe (BODY.HQR 175: the red dress, blonde hair, blue earrings), Twinsen standing (models.py's, in
-his green overalls), the umbrella, the pot, the storm lanterns. `render/lighthouse.py` -- the lighthouse's top, measured from
+`film2.py` -- the storyboard (`SHOTS`: ten shots, 485 frames, 32.3 s) and the marks the acting and the sound are timed to
+(`POP`, `STRAIN`, `BOLT`, `CRINGE`, `JOLT`, `LIGHTS` ...), each character's pose as a function of the film's time, the cameras.
+What moves of itself is added to each pose (`alive`): a breath, a little sway, a blink every few seconds, the head's turns
+eased and settling, the body turning after the head; and what hangs on follows through, through springs over the pose's
+last second and a half (`Hist`, `spring_w`): Raph's ears, Zoe's hair, Twinsen's pony tail, the Wizard's hat and beard, the
+umbrella rocking in the gusts. Over the rendered picture (render.c writes the depth beside it) it draws the storm's smoke (soft
+puffs, hidden behind what stands nearer), the craft (only on the sky), the lamps' glow and the rain. `render/models2.py` -- the Wizard (entity 67: sky-blue robe and pointed hat, gold bands, a full blond
+beard, bushy brows), Raph (entity 19), Zoe (BODY.HQR 175: the red dress, blonde hair in a knot, blue earrings), Twinsen standing
+(models.py's, in his green overalls, with film 2's rounder head: `twinsen_head`), brows for every face, the umbrella, the pot,
+the storm lanterns. `render/lighthouse.py` -- the lighthouse's top, measured from
 the island's own faces and given textures of its own (the island's are too coarse this close). `sound2.py` -- the sound,
 synthesized as film 1's. `SPELLFILM_ASSETS` / `SPELLFILM_RENDER` / `SPELLFILM_WORK` name the folders if they are elsewhere
 (the island and bodies are exported as for film 1: `citadel.tri`, and `body 111 32 26 175 1`). The renderer reads film 2's
@@ -90,7 +95,7 @@ shadows) from `SCN2` scenes; film 1's `SCN1` scenes render as they did.
 `--pack-sound` packs the sound as the game's own films have it (Smacker's DPCM, a Huffman tree a byte a channel each frame:
 `smkenc.pack_sound`, checked against the engine's decoder by `smk/selftest.py ... --packed`). `--block-hold n` keeps a 4x4
 block's colours from the frame before where it changed by n or less on average (and no pixel by more than 3n,
-`FERRYFILM_BLOCK_PEAK`): the rain and the dither's flicker cost the most bytes; 22 makes SPELL1 14.5 MB (8 made it 21.4)
+`FERRYFILM_BLOCK_PEAK`): the rain and the dither's flicker cost the most bytes; 22 makes SPELL1 14.4 MB (8 made the first cut 21.4)
 with a little speckle in the rain. `FFMPEG` names an ffmpeg for `--mp4` where imageio-ffmpeg is not installed.
 
 ## Shipping a cut

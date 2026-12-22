@@ -394,7 +394,7 @@ def _stripe(s, group, a, b, r, out):
     s.box(group, 'suit_white', (0, 0, 0), (r * 0.42, np.linalg.norm(b - a) / 2 + r * 0.3, r * 0.75), rot=rot, rnd=0.004, op=PAINT, k=0.003)
 
 
-def twinsen(s, pose=None, sitting=True):
+def twinsen(s, pose=None, sitting=True, head=None):
     """Twinsen in the current frame, his head as the game's films draw it: a tall egg, bare but for the pony tail in its
     red ring on his crown; big white eyes close together, their lids heavy, and no brows -- the lids do the brows' work; a
     ball of a nose, a small mouth; a thin neck; hands with fingers. He wears what he wears in the mod, not the films' tunic
@@ -478,6 +478,9 @@ def twinsen(s, pose=None, sitting=True):
         # the head
         with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.205, 0.012)):
             out['head'] = s.world((0, 0, 0))
+            if head is not None:            # (another head: film 2's, models2.twinsen_head)
+                head(s, p)
+                return out
             hd = 'tw_head'
             s.capsule(hd, 'skin', (0, -0.235, -0.022), (0, -0.13, -0.012), 0.037, k=0.02)           # the neck
             s.ellipsoid(hd, 'skin', (0, 0.012, 0.0), (0.111, 0.158, 0.121), k=0.03)                 # the egg

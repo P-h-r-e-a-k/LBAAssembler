@@ -38,7 +38,7 @@ def materials(s):
     m('robe_dark', srgb(48, 96, 150), 0.2, 16)
     m('robe_in', srgb(40, 70, 112), 0.1, 10)
     m('hat', srgb(110, 176, 222), 0.3, 24)
-    m('beard', srgb(236, 204, 120), 0.35, 20)
+    m('beard', srgb(242, 218, 150), 0.35, 20)
     m('beard_dark', srgb(190, 150, 70), 0.3, 16)
     m('band_gold', srgb(226, 176, 60), 1.0, 90, refl=0.25)
     m('star_gold', srgb(250, 210, 90), 1.0, 90, refl=0.2)
@@ -84,6 +84,34 @@ def _frame(fw, up):
     return m
 
 
+def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, gap=0.012, dz=0.0, bushy=0.0, flick=0.0):
+    """Brows over a pair of eyes (centres, radii rad): arcs of hair just above them, on the face. up: raised (+) or lowered
+    (-), about -1..1; inner: their inner ends up (+, worried or surprised) or down (-, cross or determined); asym: the left one
+    (-x) up and the right down (a knowing look); bushy: tufts along them (the Wizard's); flick: their outer ends swept up."""
+    rad = np.asarray(rad, float)
+    for side, c in zip((-1, 1), centres):
+        c = np.asarray(c, float)
+        u = up + (asym if side < 0 else -asym)
+        lift = c[1] + rad[1] + gap + u * 0.016
+        ctl = [vec(c[0] - side * 0.62 * rad[0], lift - 0.004 + inner * 0.013 + 0.004 * u, c[2] + rad[2] * 0.62 + dz),
+               vec(c[0] - side * 0.1 * rad[0], lift + 0.009 + 0.003 * u, c[2] + rad[2] * 0.5 + dz),
+               vec(c[0] + side * 0.55 * rad[0], lift + 0.006 - inner * 0.004 + flick * 0.008, c[2] + rad[2] * 0.22 + dz),
+               vec(c[0] + side * 0.95 * rad[0], lift - 0.006 - inner * 0.01 + flick * 0.026, c[2] - rad[2] * 0.18 + dz)]
+        pts = curve(ctl, 3)
+        g = '%s_brow_%s' % (prefix, 'l' if side < 0 else 'r')
+        n = len(pts)
+        for j, (a, b) in enumerate(zip(pts, pts[1:])):
+            f0, f1 = j / (n - 1), (j + 1) / (n - 1)
+            w0 = r * (0.75 + 0.5 * math.sin(math.pi * min(1.0, f0 * 1.3)) ** 0.7) * (1 - 0.45 * f0)
+            w1 = r * (0.75 + 0.5 * math.sin(math.pi * min(1.0, f1 * 1.3)) ** 0.7) * (1 - 0.45 * f1)
+            s.rcone(g, mat, a, b, w0, w1, k=0.004)
+        for j in range(int(6 * bushy)):             # (soft lumps along it, the outer ones swept up and out)
+            f = (j + 0.5) / (6 * bushy)
+            a = pts[int(f * (n - 1))]
+            tip = a + vec(side * (0.003 + 0.007 * f), 0.002 + 0.0025 * math.sin(j * 2.1) + 0.006 * f * flick, 0.003)
+            s.capsule(g, mat, a, tip, r * (1.05 - 0.35 * f), k=0.008)
+
+
 def eyes(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, pupil, iris_mat, lid_mat, iris_r=0.021, look_out=0.05,
          lashes=0, glint=True):
     """Big cartoon eyes (models.py's, for any face): white balls, the iris and pupil painted where the gaze points, lids as caps of
@@ -118,15 +146,78 @@ def eyes(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, pupil, iris_ma
             ang = math.asin(max(-0.95, min(0.95, ly / (rad[1] * 1.07))))
             a = side * (0.55 + 0.75 * f)
             base = c + slant[:3, :3] @ vec(math.sin(a) * rad[0] * 1.07 * math.cos(ang), ly, math.cos(a) * rad[2] * 1.07 * math.cos(ang))
-            tip = base + unit(vec(side * (0.5 + 0.6 * f), 0.75 - 0.2 * f, 0.25)) * (0.011 + 0.004 * f)
-            s.capsule(e + '_lash', 'lash', base, tip, 0.0021)
+            tip = base + unit(vec(side * (0.7 + 0.6 * f), 0.6 - 0.2 * f, 0.2)) * (0.012 + 0.004 * f)
+            s.rcone(e + '_lash', 'lash', base, tip, 0.0032, 0.0014)
 
 
 # ---------------------------------------------------------------- Twinsen, standing
 def twinsen(s, pose):
-    """Twinsen standing (models.py's, his legs by IK, his hips models.HIP_H up): the current frame's origin his feet."""
+    """Twinsen standing (models.py's, his legs by IK, his hips models.HIP_H up; his head twinsen_head's): the current frame's
+    origin his feet."""
     with s.push(T(0, M.HIP_H, 0)):
-        return M.twinsen(s, pose, sitting=False)
+        return M.twinsen(s, pose, sitting=False, head=twinsen_head)
+
+
+def twinsen_head(s, p):
+    """Twinsen's head for film 2 (models.twinsen's frame for it): the game's big round head -- rounder than film 1's egg, full
+    cheeks that round up as he smiles, the big eyes, brows to talk with, a ball of a nose, a mouth that curls; the pony tail in
+    its red ring on his crown."""
+    hd = 'tw_head'
+    sm, mo, mw = p['smile'], p['mouth_open'], p['mouth_wide']
+    s.capsule(hd, 'skin', (0, -0.235, -0.022), (0, -0.13, -0.012), 0.037, k=0.02)           # the neck
+    s.ellipsoid(hd, 'skin', (0, 0.014, 0.0), (0.124, 0.15, 0.128), k=0.03)                 # the head: big, round
+    s.ellipsoid(hd, 'skin', (0, -0.052, 0.01), (0.126, 0.108, 0.124), k=0.05)             # cheeks and chin
+    for side in (-1, 1):                                                                     # the cheeks, rounding up with a smile
+        s.sphere(hd, 'skin', (side * 0.064, -0.058 + 0.012 * max(0.0, sm), 0.084), 0.03 + 0.008 * max(0.0, sm), k=0.035)
+    s.sphere(hd, 'nose', (0, -0.028, 0.136), 0.027, k=0.012)                                 # the nose: a ball
+    for side in (-1, 1):                                                                     # the ears
+        s.ellipsoid(hd, 'skin', (side * 0.127, -0.022, -0.012), (0.02, 0.04, 0.03), k=0.008)
+        s.ellipsoid(hd, 'skin_dark', (side * 0.145, -0.02, -0.006), (0.012, 0.024, 0.017), op=SUB, k=0.008)
+    # the mouth: a curling line, its corners up (or down); open, a hole with his tongue and a hint of teeth
+    my = -0.098
+    s.ellipsoid(hd, 'skin', (0, my - 0.02 - mo * 0.034, 0.108), (0.032, 0.011, 0.014), k=0.014)   # the lower lip
+    if mo > 0.04:
+        s.ellipsoid(hd, 'mouth', (0, my - mo * 0.024 + 0.004 * sm, 0.122), (0.036 * mw + 0.008 * mo, 0.004 + mo * 0.042, 0.05),
+                    op=SUB, k=0.005)
+        s.box(hd, 'tooth', (0, my + 0.004 - mo * 0.004, 0.11), (0.022 * mw, 0.004, 0.05), rnd=0.002, op=PAINT, k=0.002)
+        if mo > 0.3:
+            s.ellipsoid(hd, 'tongue', (0, my - mo * 0.052, 0.082), (0.024 * mw, 0.012, 0.034))
+    w = 0.04 * mw * (1.0 if mo <= 0.04 else max(0.0, 1 - mo * 4))
+    if w > 0.004:
+        n = 8
+        pts = []
+        for i in range(n + 1):
+            x = -w + 2 * w * i / n
+            pts.append((x, my + sm * 0.022 * ((x / w) ** 2 - 0.35) + p.get('smirk', 0.0) * 0.008 * (x / w)))
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            L = math.hypot(x1 - x0, y1 - y0) / 2
+            s.box(hd, 'lip', ((x0 + x1) / 2, (y0 + y1) / 2, 0.1), (L + 0.003, 0.0045, 0.05),
+                  rot=Rz(math.degrees(math.atan2(y1 - y0, x1 - x0))), rnd=0.004, op=PAINT, k=0.0025)
+    # the eyes, and brows over them
+    big = p['eye_big']
+    ec = [vec(-0.051, 0.05, 0.09), vec(0.051, 0.05, 0.09)]
+    er = vec(0.047 * (0.94 + 0.06 * big), 0.062 * big, 0.046)
+    eyes(s, 'tw', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], p['pupil'], 'iris', 'lid', iris_r=0.022, look_out=0.05)
+    brows(s, 'tw', ec, er, 'brow', p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0), r=0.0068, gap=0.012, dz=-0.012)
+    # the pony tail (models.twinsen's): a thick tuft up through the red ring on his crown, swept back and over like a comma;
+    # stiff on end with a fright
+    lift, sway = p['tail_lift'], p['tail_sway']
+    with s.push(T(0, 0.152, -0.024) @ Rz(sway) @ Ry(p['tail_turn'] * (1 - lift)) @ Rx(-16 * (1 - lift) + p['tail_nod'])):
+        s.torus('tw_band', 'band', (0, 0.0, 0), 0.05, 0.0175)
+        rest = [(-0.03, 0.0, 0.042), (0.05, -0.002, 0.06), (0.118, -0.026, 0.07), (0.172, -0.078, 0.07), (0.196, -0.145, 0.064),
+                (0.18, -0.212, 0.054), (0.132, -0.258, 0.04)]
+        up = [(-0.03, 0.0, 0.042), (0.045, 0.0, 0.058), (0.105, 0.0, 0.066), (0.165, 0.004, 0.067), (0.22, 0.0, 0.061),
+              (0.265, -0.008, 0.05), (0.296, -0.018, 0.036)]
+        ctl = [tuple(lerp(np.asarray(q0), np.asarray(q1), lift)) for q0, q1 in zip(rest, up)]
+        path = curve(ctl, 3)
+        for sx, rr in ((0.0, 1.0), (-1.0, 0.8), (1.0, 0.8)):
+            prev = None
+            for n, (y, z, r) in enumerate(path):
+                o = math.sin(math.pi * n / (len(path) - 1)) ** 0.6
+                q = (sx * r * 0.3 * o, y - abs(sx) * 0.006, z + abs(sx) * r * 0.1 * o, r * (rr + (1 - rr) * (1 - o)))
+                if prev:
+                    s.rcone('tw_hair', 'hair', prev[:3], q[:3], prev[3], q[3], k=0.012)
+                prev = q
 
 
 def test_twinsen(s):
@@ -248,11 +339,11 @@ def zoe(s, pose=None):
             # her arms: bare
             ar = 'zo_arms'
             for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
-                sh = vec(side * 0.15, sy - 0.005, 0.0)
+                sh = vec(side * 0.15, sy - 0.005 + p.get(key + '_shrug', 0.0), 0.0)
                 tgt, fw, pn = _hand_args(p, key, side)
                 Mb = T(0, 0.02, 0) @ body_m
                 tgt = _to_local(s, Mb, tgt); fw = _to_local(s, Mb, fw, 0.0); pn = _to_local(s, Mb, pn, 0.0)
-                palm, el, wr = arm(s, ar, 'zo_hand_l' if side < 0 else 'zo_hand_r', side, sh, tgt, fw, pn, 0.17, 0.17, 0.042, 0.034, 0.028,
+                palm, el, wr = arm(s, ar, 'zo_hand_l' if side < 0 else 'zo_hand_r', side, sh, tgt, fw, pn, 0.195, 0.19, 0.042, 0.034, 0.028,
                                    'zoe_skin', 'zoe_skin', p[key + '_curl'], p[key + '_spread'], hand_size=0.88, point=p.get(key + '_point', 0.0))
                 out[key] = palm
             # her head
@@ -283,32 +374,37 @@ def _zoe_head(s, p):
     s.ellipsoid(hd, 'zoe_lip', (0, my + 0.006, 0.1), (w, 0.009, 0.016), k=0.006)
     s.ellipsoid(hd, 'zoe_lip', (0, my - 0.009 - mo * 0.03, 0.098), (w * 0.85, 0.011, 0.016), k=0.006)
     for side in (-1, 1):
-        s.sphere(hd, 'zoe_lip', (side * w * 0.95, my + sm * 0.009 - mo * 0.01, 0.092), 0.006, k=0.006)
+        s.sphere(hd, 'zoe_lip', (side * w * 0.95, my + sm * 0.012 - mo * 0.01, 0.092), 0.006, k=0.006)
+        s.sphere(hd, 'zoe_skin', (side * 0.058, -0.06 + 0.01 * max(0.0, sm), 0.072), 0.026 + 0.006 * max(0.0, sm), k=0.03)   # cheeks
     if mo > 0.04:
         s.ellipsoid(hd, 'mouth', (0, my - 0.002 - mo * 0.015, 0.11), (w * 0.8, 0.003 + mo * 0.026, 0.04), op=SUB, k=0.004)
     else:
         s.box(hd, 'mouth', (0, my - 0.0015, 0.1), (w * 0.9, 0.0015, 0.05), rnd=0.001, op=PAINT, k=0.0015)
-    # the eyes: as Twinsen's, a little smaller, blue, with lashes
+    # the eyes: as Twinsen's, a little smaller, blue, two lashes at each outer corner; brows, thin and arched
     big = p['eye_big']
-    eyes(s, 'zo', [vec(-0.047, 0.042, 0.078), vec(0.047, 0.042, 0.078)], vec(0.042 * (0.94 + 0.06 * big), 0.054 * big, 0.042),
-         p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], p['pupil'], 'zoe_iris', 'zoe_lid', iris_r=0.02, lashes=3)
-    # her hair: a knot on her crown in a dark band, its tail swept up and back and curled over -- the films' "Q"
-    with s.push(T(0, 0.142, -0.03) @ Rz(p['hair_sway']) @ Rx(-10 + p['hair_nod'])):
-        s.torus('zo_band', 'blonde_dark', (0, 0.0, 0), 0.042, 0.014)
+    ec = [vec(-0.047, 0.042, 0.078), vec(0.047, 0.042, 0.078)]
+    er = vec(0.042 * (0.94 + 0.06 * big), 0.054 * big, 0.042)
+    eyes(s, 'zo', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], p['pupil'], 'zoe_iris', 'zoe_lid', iris_r=0.021, lashes=2)
+    brows(s, 'zo', ec, er, 'blonde_dark', p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0), r=0.0045, gap=0.012,
+          dz=-0.01, flick=0.4)
+    # her hair: a round knot on her crown in a dark band, its tail looping up and back and curling under -- the films' "Q"
+    # (it swings after her head's turns: hair_sway, hair_nod)
+    with s.push(T(0, 0.135, -0.035) @ Rz(p['hair_sway']) @ Rx(-22 + p['hair_nod'])):
+        s.torus('zo_band', 'blonde_dark', (0, 0.0, 0), 0.044, 0.014)
         hr = 'zo_hair'
-        s.sphere(hr, 'blonde', (0, 0.04, -0.005), 0.05, k=0.02)                 # the knot
-        ctl = [(0, 0.05, 0.0, 0.046), (0, 0.11, 0.03, 0.05), (0, 0.16, -0.02, 0.048), (0, 0.15, -0.1, 0.044), (0, 0.09, -0.15, 0.038),
-               (0, 0.03, -0.13, 0.03), (0, 0.02, -0.08, 0.022)]
+        s.ellipsoid(hr, 'blonde', (0, 0.035, -0.012), (0.068, 0.047, 0.06), k=0.02)       # the knot
+        ctl = [(0, 0.045, 0.0, 0.046), (0, 0.09, 0.012, 0.05), (0, 0.12, -0.04, 0.05), (0, 0.1, -0.11, 0.046), (0, 0.04, -0.14, 0.04),
+               (0, -0.01, -0.11, 0.032), (0, 0.0, -0.065, 0.024)]
         pts = curve(ctl, 3)
-        for sx, rr in ((0.0, 1.0), (-1.0, 0.78), (1.0, 0.78)):
+        for sx, rr in ((0.0, 1.0), (-1.0, 0.8), (1.0, 0.8)):
             q = []
             for n, (x, y, z, r) in enumerate(pts):
                 o = math.sin(math.pi * n / (len(pts) - 1)) ** 0.6
-                q.append((sx * r * 0.32 * o, y - abs(sx) * 0.006, z, r * (rr + (1 - rr) * (1 - o))))
+                q.append((sx * r * 0.62 * o, y - abs(sx) * 0.01, z, r * (rr + (1 - rr) * (1 - o))))
             tube(s, hr, 'blonde', q, k=0.012)
         for j in range(5):                                                       # a few strands' grooves
             a = j * 0.6 - 1.2
-            s.box(hr, 'blonde_dark', (0.012 * a, 0.12, -0.05), (0.0025, 0.2, 0.2), rot=Rz(a * 6), rnd=0, op=PAINT, k=0.002)
+            s.box(hr, 'blonde_dark', (0.014 * a, 0.08, -0.06), (0.0025, 0.2, 0.2), rot=Rz(a * 6), rnd=0, op=PAINT, k=0.002)
 
 
 def test_zoe(s):
@@ -331,31 +427,48 @@ def bunny_head(s, prefix, p, fur='fur', fur_light='fur_light', hat=False):
     from upright toward the side), laid back, their tips drooping."""
     hd = prefix + '_head'
     s.ellipsoid(hd, fur, (0, 0.02, -0.01), (0.092, 0.098, 0.1), k=0.03)                       # the skull
-    s.rcone(hd, fur, (0, -0.01, 0.03), (0, -0.026, 0.19), 0.074, 0.044, k=0.05)               # the snout
-    s.ellipsoid(hd, fur, (0, -0.035, 0.215), (0.044, 0.04, 0.036), k=0.02)                     # its end
+    s.ellipsoid(hd, fur, (0, 0.05, 0.045), (0.07, 0.05, 0.05), k=0.03)                         # the brow, over the eyes
+    s.rcone(hd, fur, (0, -0.012, 0.03), (0, -0.022, 0.185), 0.066, 0.037, k=0.05)             # the snout: long, tapering
+    s.ellipsoid(hd, fur, (0, -0.028, 0.208), (0.037, 0.034, 0.032), k=0.02)                    # its end
+    sm = p['smile']
     jaw = p['jaw'] + p['mouth_open'] * 0.8
     with s.push(T(0, -0.05, 0.05) @ Rx(jaw * 14) @ T(0, 0.05, -0.05)):
-        s.ellipsoid(hd, fur_light, (0, -0.066, 0.12), (0.05, 0.03, 0.095), k=0.03)            # the lower jaw, paler
-        s.box(prefix + '_teeth', 'tooth', (0, -0.058, 0.19), (0.004, 0.006, 0.002), rnd=0.002)
-    s.ellipsoid(hd, fur_light, (0, -0.06, 0.13), (0.055, 0.03, 0.1), op=PAINT, k=0.02)        # paler under the snout
-    s.ellipsoid(hd, 'bun_nose', (0, -0.012, 0.243), (0.026, 0.019, 0.016), k=0.006)           # the nose
-    # the mouth: a dark line along the snout's sides, up at its corners with a smile; open, a hole
-    sm = p['smile']
+        s.ellipsoid(hd, fur_light, (0, -0.058, 0.12), (0.042, 0.026, 0.085), k=0.03)          # the lower jaw, paler
+        s.box(prefix + '_teeth', 'tooth', (0, -0.05, 0.178), (0.004, 0.006, 0.002), rnd=0.002)
+    s.ellipsoid(hd, fur_light, (0, -0.052, 0.13), (0.048, 0.026, 0.09), op=PAINT, k=0.02)     # paler under the snout
+    # the muzzle: two round pads either side of the nose, pale, lifting and puffing out with a smile
     for side in (-1, 1):
-        for i in range(4):
-            z0, z1 = 0.205 - i * 0.03, 0.205 - (i + 1) * 0.03
-            y0 = -0.052 + sm * 0.01 * (i / 4.0) ** 2; y1 = -0.052 + sm * 0.01 * ((i + 1) / 4.0) ** 2
-            x0, x1 = side * (0.03 + i * 0.006), side * (0.03 + (i + 1) * 0.006)
-            s.capsule(hd, 'mouth', (x0, y0, z0), (x1, y1, z1), 0.003, op=PAINT, k=0.002)
+        s.sphere(hd, fur_light, (side * 0.021, -0.036 + 0.005 * sm, 0.21 - 0.004 * sm), 0.021 + 0.003 * max(0.0, sm), k=0.012)
+    s.ellipsoid(hd, 'bun_nose', (0, -0.006, 0.236), (0.019, 0.013, 0.012), k=0.006)            # the nose: small, rounded
+    # the mouth: a dark line from under the pads back along the snout's sides, its corners up with a smile (a little curl and a
+    # dimple at the corner), down without one; open, a hole
+    for side in (-1, 1):
+        sd = sm + side * p.get('smirk', 0.0)
+        pts = []
+        for i in range(6):
+            f = i / 5.0
+            z = 0.2 - f * 0.11
+            y = -0.047 - 0.004 * math.sin(math.pi * f) + sd * 0.018 * f ** 2.2
+            x = side * (0.03 + f * 0.024)
+            pts.append((x, y, z))
+        for a, b in zip(pts, pts[1:]):
+            s.capsule(hd, 'mouth', a, b, 0.0028, op=PAINT, k=0.002)
+        if sd > 0.15:
+            cx, cy, cz = pts[-1]
+            s.sphere(hd, fur, (cx * 0.98, cy + 0.004, cz + 0.002), 0.008 + 0.006 * sd, k=0.02)      # the cheek bunching
+            s.capsule(hd, 'mouth', (cx, cy, cz), (cx + side * 0.003, cy + 0.007 * sd, cz - 0.007), 0.0026, op=PAINT, k=0.002)
     if jaw > 0.05:
-        s.ellipsoid(hd, 'mouth', (0, -0.058, 0.16), (0.03, 0.006 + jaw * 0.018, 0.05), op=SUB, k=0.004)
-    # buck teeth
+        s.ellipsoid(hd, 'mouth', (0, -0.05, 0.155), (0.026, 0.006 + jaw * 0.018, 0.05), op=SUB, k=0.004)
+    # buck teeth, under the pads
     for side in (-1, 1):
-        s.box(prefix + '_teeth', 'tooth', (side * 0.0085, -0.062, 0.222), (0.0075, 0.012, 0.004), rot=Rx(-8), rnd=0.002)
-    # the eyes
+        s.box(prefix + '_teeth', 'tooth', (side * 0.0075, -0.056, 0.212), (0.0068, 0.011, 0.004), rot=Rx(-8), rnd=0.002)
+    # the eyes: big, set to the front where the snout meets the skull; brows over them
     big = p['eye_big']
-    eyes(s, prefix, [vec(-0.05, 0.045, 0.072), vec(0.05, 0.045, 0.072)], vec(0.038 * (0.94 + 0.06 * big), 0.046 * big, 0.034),
-         p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], p['pupil'], 'bun_iris', fur, iris_r=0.018, look_out=0.12)
+    ec = [vec(-0.044, 0.048, 0.08), vec(0.044, 0.048, 0.08)]
+    er = vec(0.041 * (0.94 + 0.06 * big), 0.05 * big, 0.036)
+    eyes(s, prefix, ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], p['pupil'], 'bun_iris', fur, iris_r=0.0225, look_out=0.07)
+    brows(s, prefix, ec, er, p.get('brow_mat', 'fur_dark'), p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0),
+          r=p.get('brow_r', 0.0065), gap=0.008, dz=-0.004, bushy=p.get('brow_bushy', 0.0), flick=p.get('brow_flick', 0.0))
     # the ears
     for side, key in ((-1, 'l'), (1, 'r')):
         splay, droop = p['ear_splay_' + key], p['ear_droop_' + key]
@@ -373,7 +486,8 @@ def wizard(s, pose=None, pot=None):
     waist, a tall pointed hat with a gold star (his ears out sideways under it), a long blond beard -- as the game's films have
     him. pot: a function(s) drawing what he holds, called in his right hand's frame. Returns his head's and hands' places."""
     p = dict(BUN_POSE)
-    p.update(dict(ear_splay_l=72.0, ear_splay_r=72.0, ear_back=8.0))
+    p.update(dict(ear_splay_l=72.0, ear_splay_r=72.0, ear_back=8.0, lids=0.06, smile=0.5, brow_mat='beard', brow_bushy=1.0,
+                  brow_flick=1.0, brow_r=0.0085))
     if pose:
         p.update(pose)
     out = {}
@@ -424,33 +538,43 @@ def wizard(s, pose=None, pot=None):
             with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.16, 0.02)):
                 out['head'] = s.world((0, 0, 0))
                 bunny_head(s, 'wz', p, fur='fur', fur_light='fur_light')
-                # his hat: tall, pointed, its tip bent by the wind; a gold star on its front
+                # his hat: tall, pointed, sitting on his crown above his brows, its tip bent (and swinging) in the wind; a gold star
                 ht = 'wz_hat'
                 hb = p['hat_bend']
-                base = vec(0, 0.075, -0.02)
-                mid = vec(0, 0.25, -0.045)
-                tip = mid + vec(math.sin(math.radians(hb)) * 0.17, math.cos(math.radians(hb)) * 0.17, -0.03)
-                s.ccone(ht, 'hat', base, mid, 0.092, 0.042, rnd=0.008, k=0.01)
-                s.rcone(ht, 'hat', mid, tip, 0.043, 0.006, k=0.02)
-                s.torus(ht, 'band_gold', base + vec(0, 0.012, 0), 0.088, 0.011, k=0.004)
-                with s.push(T(0, 0.15, 0.052) @ Rx(-9)):
-                    for k5 in range(5):
-                        a = math.radians(90 + 72 * k5)
-                        s.rcone('wz_star', 'star_gold', (0, 0, 0), (math.cos(a) * 0.03, math.sin(a) * 0.03, 0), 0.011, 0.003, k=0.004)
-                # his beard: long and blond from under his snout, blown by the wind
+                hs_ = p.get('hat_swing', 0.0)
+                base = vec(0, 0.112, -0.022)
+                mid = vec(0.01 * hs_, 0.28, -0.05)
+                tip = mid + vec(math.sin(math.radians(hb + hs_)) * 0.17, math.cos(math.radians(hb + hs_)) * 0.17, -0.03)
+                with s.push(T(*base) @ Rx(-15) @ T(*(-base))):           # (pushed back off his brow)
+                    s.ccone(ht, 'hat', base, mid, 0.096, 0.043, rnd=0.008, k=0.01)
+                    s.rcone(ht, 'hat', mid, tip, 0.044, 0.006, k=0.02)
+                    s.torus(ht, 'band_gold', base + vec(0, 0.012, 0), 0.092, 0.011, k=0.004)
+                    with s.push(T(0, 0.19, 0.05) @ Rx(-10)):
+                        for k5 in range(5):
+                            a = math.radians(90 + 72 * k5)
+                            s.rcone('wz_star', 'star_gold', (0, 0, 0), (math.cos(a) * 0.03, math.sin(a) * 0.03, 0), 0.011, 0.003, k=0.004)
+                # his beard: full and blond, from cheek to cheek under his snout, down to a point on his chest, in locks, blown by
+                # the wind (its point swinging after his head's turns)
                 bs, bl = p['beard_sway'], p['beard_lift']
-                ctl = [(0, -0.07, 0.1, 0.05), (0.01 * bs, -0.13, 0.11 + 0.03 * bl, 0.05), (0.03 * bs, -0.22, 0.10 + 0.07 * bl, 0.042),
-                       (0.06 * bs, -0.31, 0.085 + 0.11 * bl, 0.03), (0.1 * bs, -0.38, 0.07 + 0.15 * bl, 0.016), (0.14 * bs, -0.42, 0.06 + 0.18 * bl, 0.006)]
-                pts = curve(ctl, 3)
-                for sx, rr in ((0.0, 1.0), (-1.0, 0.75), (1.0, 0.75)):
-                    qq = []
-                    for n, (x, y, z, r) in enumerate(pts):
-                        o = math.sin(math.pi * n / (len(pts) - 1)) ** 0.5
-                        qq.append((x + sx * r * 0.45 * o, y, z - abs(sx) * 0.01, r * (rr + (1 - rr) * (1 - o))))
-                    tube(s, 'wz_beard', 'beard', qq, k=0.015)
-                s.ellipsoid('wz_beard', 'beard', (0, -0.055, 0.13), (0.06, 0.03, 0.06), k=0.02)
-                for j in range(5):
-                    s.box('wz_beard', 'beard_dark', (0.012 * (j - 2), -0.25, 0.1), (0.002, 0.25, 0.2), rot=Rz((j - 2) * 4), rnd=0, op=PAINT, k=0.002)
+                bw = p.get('beard_swing', 0.0)
+                bd_ = 'wz_beard'
+                def lock(x0, z0, r0, length, curl, k_=0.014):
+                    ctl = []
+                    for j in range(6):
+                        f = j / 5.0
+                        x = x0 * (1 - 0.8 * f) + (0.02 * bs + 0.05 * bw) * f ** 1.5 + curl * 0.012 * math.sin(f * 5)
+                        y = -0.06 - length * f
+                        z = z0 + (0.02 + 0.14 * bl) * f ** 1.3 - 0.02 * f
+                        r = r0 * (1 - 0.82 * f ** 1.4)
+                        ctl.append((x, y, z, r))
+                    tube(s, bd_, 'beard', [tuple(q) for q in curve(ctl, 3)], k=k_)
+                lock(0.0, 0.12, 0.043, 0.38, 0.0)
+                for side in (-1, 1):
+                    lock(side * 0.042, 0.09, 0.032, 0.27, side * 0.6)
+                    lock(side * 0.064, 0.05, 0.024, 0.16, side * 0.8)
+                s.ellipsoid(bd_, 'beard', (0, -0.06, 0.1), (0.066, 0.028, 0.068), k=0.025)        # under the jaw, cheek to cheek
+                for j in range(7):                                                                  # the locks' partings
+                    s.box(bd_, 'beard_dark', (0.016 * (j - 3), -0.24, 0.1), (0.0022, 0.2, 0.2), rot=Rz((j - 3) * 5), rnd=0, op=PAINT, k=0.002)
     return out
 
 
@@ -458,7 +582,7 @@ def raph(s, pose=None):
     """Raph the lighthouse keeper (entity 19): a rabbibunny in a cream T-shirt and sea-green shorts, his ears up (or drooping,
     wet). Returns his head's and hands' places."""
     p = dict(BUN_POSE)
-    p.update(dict(ear_splay_l=10.0, ear_splay_r=10.0, ear_back=14.0))
+    p.update(dict(ear_splay_l=10.0, ear_splay_r=10.0, ear_back=14.0, lids=0.1))
     if pose:
         p.update(pose)
     out = {}

@@ -250,12 +250,13 @@ def soundtrack():
     # thunder far off as it opens, and later once more, quieter
     mix.add(1.3 + 1.6, thunder_crack(far=1.0), 0.28, -0.4)
     mix.add(3.4 + 1.4, thunder_crack(far=0.9), 0.20, 0.5)
-    mix.add(m('sky', 0.9) + 1.2, thunder_crack(far=1.0), 0.14, 0.3)
+    mix.add(m('sky', 1.6) + 1.2, thunder_crack(far=1.0), 0.14, 0.3)
     mix.add(m('end', 2.6) + 1.5, thunder_crack(far=1.0), 0.10, -0.5)
 
     # the pot: his tune as he shows it off, the cork worked and popped, the storm fizzing in it
     sneak(mix, m('pot', 0.25), 10, 0.8)
-    mix.add(m('pot', 2.15), cork_squeak(4), 0.16, 0.2)
+    mix.add(F.POP - 0.56, cork_squeak(4), 0.16, 0.2)                      # (as he heaves at it)
+    mix.add(F.STRAIN[0], pad([note_freq('A3'), note_freq('A3') * 1.006], F.POP - F.STRAIN[0], attack=0.4, release=0.02, cutoff=1800), 0.07, 0.0)
     mix.add(F.POP, pop(), 0.28, 0.2)
     flourish(mix, F.POP + 0.03, ['D5', 'F5', 'A5', 'D6', 'F6', 'A6'], 0.05, 0.13)
     live = follow(lambda x: 1.0 if F.POP <= x < F.STREAM[1] else 0.0, n)
@@ -321,8 +322,9 @@ def soundtrack():
     st = np.stack([mix.l[:out_n], mix.r[:out_n]], 1)
     fi = int(0.4 * RATE); fo = int(0.9 * RATE)
     st[:fi] *= np.linspace(0, 1, fi)[:, None]; st[-fo:] *= np.linspace(1, 0, fo)[:, None]
-    st = np.tanh(st * 1.15) / 1.02
-    return (st * 30000).astype(np.int16).reshape(-1)
+    st = np.tanh(st * 1.15) * 0.86                    # (about as loud as the game's own SORT: -20 LUFS)
+    st *= 0.85 / max(0.85, np.abs(st).max())         # (its peaks under -1 dBFS: -1.4 at most)
+    return np.round(st * 32767).astype(np.int16).reshape(-1)
 
 
 if __name__ == '__main__':
