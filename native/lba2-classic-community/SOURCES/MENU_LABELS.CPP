@@ -325,4 +325,11 @@ const struct MenuLabelRow LocalizedMenuLabels[MENU_LABEL_COUNT] = {
       "En segundo plano: continuar",
       "In secondo piano: continuare",
       "Em segundo plano: continuar"}},
+    {MENU_LABEL_VOICE_LANGUAGE_DOWNLOAD,
+     {"Voices: %s (download required)",
+      "Voix : %s (téléchargement requis)",
+      "Stimmen: %s (Download nötig)",
+      "Voces: %s (descarga necesaria)",
+      "Voci: %s (download necessario)",
+      "Voz: %s (download necessário)"}},
 };

@@ -1221,7 +1221,7 @@ static U8 *BufClip = NULL;
 static S32 BufClipSize = 0;
 
 /* Whether the game has clips of its own in `language` (VOICES\<EN|FR|DE|SP|IT|PO>_*.ogg); the Options offer a language LBA2
-   was not voiced in only then. Looked for once a language. */
+   was not voiced in as ready only then (VoiceLanguageNeedsDownload). Looked for once a language. */
 S32 HasVoiceClips(S32 language) {
     static S32 known[NB_LANGUAGES];
     static S32 looked[NB_LANGUAGES];
@@ -1249,6 +1249,22 @@ S32 HasVoiceClips(S32 language) {
     }
     closedir(d);
     return (known[language]);
+}
+
+/* Whether `language`'s voices are still to get (the setup downloads them, one pack a language): no clips in it, and it is one LBA2
+   was not voiced in or the game has clips in another (a game with no clips at all speaks LBA2's own three as they are). */
+S32 VoiceLanguageNeedsDownload(S32 language) {
+    S32 n;
+
+    if (HasVoiceClips(language))
+        return (FALSE);
+    if (language >= GetVoiceLanguageCount())
+        return (TRUE);
+    for (n = 0; n < NB_LANGUAGES; n++) {
+        if (HasVoiceClips(n))
+            return (TRUE);
+    }
+    return (FALSE);
 }
 
 static S32 LoadClip(S32 lang, S32 file, S32 text) {

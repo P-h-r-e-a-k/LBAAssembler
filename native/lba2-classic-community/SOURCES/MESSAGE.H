@@ -76,6 +76,7 @@ extern S32 GetVoiceLanguageCount(void);
 extern void SetVoiceLanguage(S32 language);
 extern void VoiceLanguageDefault(void);
 extern S32 HasVoiceClips(S32 language);
+extern S32 VoiceLanguageNeedsDownload(S32 language);
 #endif
 extern void ReloadMultiTextFile(S32 file);
 extern S32 LastFileInit; /* the text bank InitDial loaded last, -1 none */
