@@ -421,6 +421,29 @@ invisible(1);
         if (model.Actors.ElementAtOrDefault(QuayFerryman) is { } paul) paul.Z += BerthShift;
     }
 
+    // (Action at the spaceship's hatch by the quay -- zone 4, facing it -- takes Twinsen into the game's own scene inside it, 114: its
+    // films, on to the moon. Not in this story: the branch goes, Action there is any other Action -- the user, 2026-12-21, from a friend's
+    // play: "The spaceship on Desert Island by the ferry has the retail cut scene if Twinsen tries to peak inside, let's either create a new
+    // more relevant cut scene or just stop this cut scene playing"; the hangar's saucer keeps scene 114, RaceTrackStory.Hangar).
+    // `comportement`: the one the branch starts, 65's 4, 199's 5
+    private static string NoShipPeek(string hero, int comportement) => Loose(hero, @"else if (4 == zone())
+{
+if (1600 < beta() && 2400 > beta())
+{
+if (0 == var_game(158))
+{
+cinema_mode(1);
+set_var_game(158, 1);
+set_dir(NO_MOVE);
+save_hero();
+comportement_hero(3);
+set_comportement(comportement_" + comportement + @");
+set_track(label_3);
+return;
+}
+}
+}", "");
+
     // The Desert's quay (65), from the Desert's story (its lines are the Desert's): the car ferry's deck (a deeper hull: the quay stands
     // higher), the ticket shown to Mr. Paul from the car and the crossing back to Citadel; and arriving from Citadel in the car, held till
     // docked, then driven off
@@ -428,10 +451,10 @@ invisible(1);
         Func<DesertLine, int> say)
     {
         // (the game's other scene of the same cube: its ferry at the same berth)
-        edit(AltDesertQuay, "the Desert's quay (the game's other scene of it): the ferry's berth opposite the slope", model =>
+        edit(AltDesertQuay, "the Desert's quay (the game's other scene of it): the ferry's berth opposite the slope; no peek into the spaceship", model =>
         {
             ShiftBerth(model);
-            return _ => { };
+            return scripts => scripts.SetText(0, ScriptKind.Life, NoShipPeek(scripts.GetText(0, ScriptKind.Life), 5));
         });
         edit(DesertQuay, "the car ferry at the Desert's quay: its deck in the hovercraft's place, the ticket shown to Mr. Paul from the car, driven aboard -- held, the bars, the crossing; from Citadel in the car, held till docked, then driven off", model =>
         {
@@ -441,7 +464,7 @@ invisible(1);
             return scripts =>
             {
                 deckEdit(scripts);
-                var hero = scripts.GetText(0, ScriptKind.Life);
+                var hero = NoShipPeek(scripts.GetText(0, ScriptKind.Life), 4);
                 // (on foot only, the game's way aboard)
                 hero = Loose(hero, "if (14 != anim() && 8 != anim() && 0 == zone())", $"if (14 != anim() && 8 != anim() && 0 == zone() && {Driving} != comportement_hero())");
                 hero = AtStart(hero, "comportement_1", FerryBoarding(DesertGangway, DesertFerry, $"{say(DesertLine.FerryTicketOk)}", $"{say(DesertLine.FerryNoTicket)}", "0 <= chapter()", $@"        kill_obj(14);
