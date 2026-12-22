@@ -88,7 +88,10 @@ static const S3ShaderBlob s3Dxil[] = {
 // Layout constants
 //──────────────────────────────────────────────────────────────────────────
 #define S3_BATCH_MAX_VERTS 4096
-#define S3_VERTEX_STRIDE 28 /* 7 floats: pos.xy, uv, light, z, repmask */
+/* 17 floats: pos.xy, uv, light, z, repmask; then the polygon's own state for GPU_POLYMODE_PER_VERTEX batches, as GpuVertex has it:
+   its texture window, mode, colour, flags, atlas slot, texture coordinates' box (4) and CLUT row (clut.vert.glsl) */
+#define S3_VERTEX_FLOATS 17
+#define S3_VERTEX_STRIDE (S3_VERTEX_FLOATS * 4)
 
 #define S3_CLUT_PIPELINE_COUNT 12 /* 3 depth-test modes x 2 writes x 2 blends */
 
@@ -117,7 +120,10 @@ typedef struct S3GpuParams {
     float blendDstW;
     float blendDstH;
     float flatRow;   /* mode 0: >= 0 pins the CLUT row, -1 = light-derived */
-    float padEnd[3]; /* struct size stays a 16-byte multiple for SDL */
+    S32 perVertex;     /* 1 = GPU_POLYMODE_PER_VERTEX: mode, colour, flags and texture window from the vertex */
+    float atlasSlots;  /* the atlas texture's page slots, stacked (1: the one page) */
+    float cutInner;    /* the cut-away round the hero (GpuDrawParams.cut): every pixel cut within this, every other one out to cut[2] */
+    float cut[4];      /* its middle xy and radius, engine pixels, and its depth; std140: a vec4 at offset 80, the block 96 bytes */
 } S3GpuParams;
 
 /* Present params. Must match the std140 PresentParams block in
@@ -373,7 +379,7 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
                                                       S32 depthTest,
                                                       S32 depthWrite, S32 blend) {
     SDL_GPUVertexBufferDescription vbd;
-    SDL_GPUVertexAttribute attrs[5];
+    SDL_GPUVertexAttribute attrs[12];
     SDL_GPUVertexInputState vin;
     SDL_GPUColorTargetBlendState blendState;
     SDL_GPUColorTargetDescription ctd;
@@ -383,6 +389,7 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
     SDL_GPUGraphicsPipelineTargetInfo ti;
     SDL_GPUGraphicsPipelineCreateInfo ci;
     SDL_GPUGraphicsPipeline *pipe;
+    S32 a;
 
     SDL_zero(vbd);
     vbd.slot = 0;
@@ -410,12 +417,19 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
     attrs[4].buffer_slot = 0;
     attrs[4].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT; /* RepMask */
     attrs[4].offset = 24;
+    /* The polygon's own state (GPU_POLYMODE_PER_VERTEX): TexOffset, Mode, Flat, Flags, Slot one float each, the box four, ClutRow */
+    for (a = 5; a < 12; a++) {
+        attrs[a].location = (Uint32)a;
+        attrs[a].buffer_slot = 0;
+        attrs[a].format = (a == 10) ? SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4 : SDL_GPU_VERTEXELEMENTFORMAT_FLOAT;
+        attrs[a].offset = (Uint32)(a <= 10 ? 28 + (a - 5) * 4 : 64);
+    }
 
     SDL_zero(vin);
     vin.vertex_buffer_descriptions = &vbd;
     vin.num_vertex_buffers = 1;
     vin.vertex_attributes = attrs;
-    vin.num_vertex_attributes = 5;
+    vin.num_vertex_attributes = 12;
 
     S3_FillBlendState(&blendState, blend);
     /* The color target's alpha carries the destination palette index (the
@@ -1827,7 +1841,7 @@ static S32 S3_EnsureFrameVerts(U32 extra) {
     while (cap < need) {
         cap *= 2;
     }
-    grown = (float *)realloc(s_frameVerts, (size_t)cap * 7 * sizeof(float));
+    grown = (float *)realloc(s_frameVerts, (size_t)cap * S3_VERTEX_FLOATS * sizeof(float));
     if (grown == NULL) {
         return FALSE;
     }
@@ -2111,19 +2125,36 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
         return;
     }
 
-    /* Repack the 14-byte packed vertex into the float layout the shaders
-       consume (SDL3 GPU has no 16-bit integer vertex formats). */
-    first = s_frameVertCount;
-    for (i = 0; i < vertexCount; i++) {
-        const GpuVertex *v = &verts[i];
-        float *o = &s_frameVerts[(first + i) * 7];
-        o[0] = (float)v->XE;
-        o[1] = (float)v->YE;
-        o[2] = (float)v->MapU;
-        o[3] = (float)v->MapV;
-        o[4] = (float)v->Light;
-        o[5] = (float)v->ZO;
-        o[6] = (float)v->RepMask;
+    /* Repack the packed vertex into the float layout the shaders consume
+       (SDL3 GPU has no single 16-bit or 8-bit vertex formats). A polygon
+       half a pixel down, as the GL backend's uPixOffset: the software
+       fillers take each row's edges, texture and depth at the row's top,
+       where the GPU samples a pixel at its centre. Sprites, bricks, spans
+       and blend quads are on the pixel grid already. */
+    {
+        const float pixY = (params->polyMode <= 5 || params->polyMode == GPU_POLYMODE_PER_VERTEX) ? 0.5f : 0.0f;
+        first = s_frameVertCount;
+        for (i = 0; i < vertexCount; i++) {
+            const GpuVertex *v = &verts[i];
+            float *o = &s_frameVerts[(first + i) * S3_VERTEX_FLOATS];
+            o[0] = (float)v->XE;
+            o[1] = (float)v->YE + pixY;
+            o[2] = (float)v->MapU;
+            o[3] = (float)v->MapV;
+            o[4] = (float)v->Light;
+            o[5] = (float)v->ZO;
+            o[6] = (float)v->RepMask;
+            o[7] = (float)v->TexOffset;
+            o[8] = (float)v->Mode;
+            o[9] = (float)v->Flat;
+            o[10] = (float)v->Flags;
+            o[11] = (float)v->Slot;
+            o[12] = (float)v->UMin;
+            o[13] = (float)v->VMin;
+            o[14] = (float)v->UMax;
+            o[15] = (float)v->VMax;
+            o[16] = (float)v->ClutRow;
+        }
     }
     s_frameVertCount += vertexCount;
 
@@ -2157,9 +2188,13 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     cmd->params.blendDstW = params->blendDstW;
     cmd->params.blendDstH = params->blendDstH;
     cmd->params.flatRow = params->flatRow;
-    cmd->params.padEnd[0] = 0.0f;
-    cmd->params.padEnd[1] = 0.0f;
-    cmd->params.padEnd[2] = 0.0f;
+    cmd->params.perVertex = (params->polyMode == GPU_POLYMODE_PER_VERTEX) ? 1 : 0;
+    cmd->params.atlasSlots = 1.0f;
+    cmd->params.cutInner = params->cutInner;
+    cmd->params.cut[0] = params->cut[0];
+    cmd->params.cut[1] = params->cut[1];
+    cmd->params.cut[2] = params->cut[2];
+    cmd->params.cut[3] = params->cut[3];
 }
 
 //──────────────────────────────────────────────────────────────────────────
