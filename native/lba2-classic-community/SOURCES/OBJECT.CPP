@@ -5324,6 +5324,28 @@ void AfficheShadow(T_SORT *pt, S32 beta) {
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 /*──────────────────────────────────────────────────────────────────────────*/
+/* A room's sprite (a door, a goodie) at the interior view's scale (ISOVIEW.H).
+   PtrAffGraph at ISO_SCALE_ONE; it is not scaled itself because the HUD, the
+   inventory and the menus draw through it too. */
+static void AffSpriteIso(S32 xp, S32 yp, S32 sprite) {
+    if (IsoScale == ISO_SCALE_ONE) {
+        PtrAffGraph(xp, yp, sprite);
+    } else if (sprite >= 100) {
+        AffGraphIso(0, xp, yp, HQR_Get(HQRPtrSprite, sprite));
+    } else {
+        S32 f = ISO_PX(ScaleFactorSprite);
+        ScaleSprite(0, xp, yp, f, f, HQR_Get(HQRPtrSpriteRaw, sprite));
+    }
+}
+
+/* The window a SPRITE_CLIP object is drawn in (a door's opening), in 1997 pixels
+   from the room's origin, at the interior view's scale. The max edges are
+   inclusive: the last screen pixel of that 1997 one. */
+static void SetSpriteClip(const T_OBJET *ptrobj) {
+    SetClip(ISO_PX(ptrobj->Info) + XpOrgw, ISO_PX(ptrobj->Info1) + YpOrgw,
+            ISO_PX(ptrobj->Info2 + 1) - 1 + XpOrgw, ISO_PX(ptrobj->Info3 + 1) - 1 + YpOrgw);
+}
+
 S32 AffOneObject(T_SORT *pt) {
     T_OBJET *ptrobj;
     T_EXTRA *ptrextra;
@@ -5582,8 +5604,7 @@ S32 AffOneObject(T_SORT *pt) {
                          ptrobj->Obj.Z, num);
 
         if (ptrobj->Flags & SPRITE_CLIP) {
-            SetClip(ptrobj->Info + XpOrgw, ptrobj->Info1 + YpOrgw,
-                    ptrobj->Info2 + XpOrgw, ptrobj->Info3 + YpOrgw);
+            SetSpriteClip(ptrobj);
 
             // A remplacer par une fonction de preClipping des
             // sprites
@@ -5591,7 +5612,7 @@ S32 AffOneObject(T_SORT *pt) {
                                 AND ClipYMin <= ClipYMax) {
                 if (!TryGpuWorldSprite(SpriteX, SpriteY, num, ptrobj->Obj.X,
                                        ptrobj->Obj.Y, ptrobj->Obj.Z)) {
-                    PtrAffGraph(SpriteX, SpriteY, num);
+                    AffSpriteIso(SpriteX, SpriteY, num);
                 }
                 UnsetClip();
                 SetClip(ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax);
@@ -5599,7 +5620,7 @@ S32 AffOneObject(T_SORT *pt) {
         } else {
             if (!TryGpuWorldSprite(SpriteX, SpriteY, num, ptrobj->Obj.X,
                                    ptrobj->Obj.Y, ptrobj->Obj.Z)) {
-                PtrAffGraph(SpriteX, SpriteY, num);
+                AffSpriteIso(SpriteX, SpriteY, num);
             }
             SetClip(ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax);
         }
@@ -5681,12 +5702,11 @@ S32 AffOneObject(T_SORT *pt) {
 
         ScaleFactorSprite = DEF_SCALE_FACTOR;
 
-        SpriteX = Xp + PtrZvAnim3DS[num * 8 + 0];
-        SpriteY = Yp + PtrZvAnim3DS[num * 8 + 1];
+        SpriteX = Xp + ISO_PX(PtrZvAnim3DS[num * 8 + 0]); /* at the interior view's scale */
+        SpriteY = Yp + ISO_PX(PtrZvAnim3DS[num * 8 + 1]);
 
         if (ptrobj->Flags & SPRITE_CLIP) {
-            SetClip(ptrobj->Info + XpOrgw, ptrobj->Info1 + YpOrgw,
-                    ptrobj->Info2 + XpOrgw, ptrobj->Info3 + YpOrgw);
+            SetSpriteClip(ptrobj);
 
             // A remplacer par une fonction de preClipping des
             // sprites
@@ -5694,13 +5714,13 @@ S32 AffOneObject(T_SORT *pt) {
                                 AND ClipYMin <= ClipYMax) {
                 if (!TryGpuAnim3DSprite(SpriteX, SpriteY, num, ptrobj->Obj.X,
                                         ptrobj->Obj.Y, ptrobj->Obj.Z)) {
-                    AffGraph(0, SpriteX, SpriteY, GetPtrAnim3DS(num));
+                    AffGraphIso(0, SpriteX, SpriteY, GetPtrAnim3DS(num));
                 }
             }
         } else {
             if (!TryGpuAnim3DSprite(SpriteX, SpriteY, num, ptrobj->Obj.X,
                                     ptrobj->Obj.Y, ptrobj->Obj.Z)) {
-                AffGraph(0, SpriteX, SpriteY, GetPtrAnim3DS(num));
+                AffGraphIso(0, SpriteX, SpriteY, GetPtrAnim3DS(num));
             }
             SetClip(ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax);
         }

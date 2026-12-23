@@ -38,8 +38,9 @@ S32 RaceMod_StoryAccel(void);
 S32 RaceMod_DrivenBody(S32 *anim);   // with no race on: the share (%) of the buggy's acceleration an island's own car has (ISLANDCARS.TXT)
 const T_RACE_CAR *RaceMod_Car(void);
 
-// TRUE while the picture is the race's own and keeps the view it is composed for, whatever gfx_fov says (EXTFOV.H): Twinsen in the car,
-// and, after a race, till its end's own scene is over and the controls are the player's again.
+// TRUE while the picture is the race's own and keeps the view it is composed for, whatever gfx_fov and gfx_iso_view say (EXTFOV.H,
+// ISOVIEW.H): Twinsen in the car or about to be put in it as the scene opens, and, after a race, till its end's own scene is over and the
+// controls are the player's again.
 S32 RaceMod_KeepsView(void);
 
 // The current gear (1..Gears), and gear changes: X up, Z down (edges of the keys), or by themselves.

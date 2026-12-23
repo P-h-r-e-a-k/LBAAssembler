@@ -13,6 +13,7 @@ The dithered-shading and interior-scaling options are off by default, so a stock
 | Picture size | `gfx_picture_size` | `PictureSize` | (none) | 0 original size, 1 fit to screen | Advanced options |
 | Interior render scaling | (none) | (none) | `LBA2_ISO_DIV` | 1 off, 2 to 4 | (none) |
 | Exterior view | `gfx_fov` | `ExteriorFov` | (none) | 0 the fixed focal, 1 the 1997 vertical view | (none) |
+| Interior view | `gfx_iso_view` | `InteriorView` | (none) | 0 the 1997 pixel scale, 1 the 1997 height of room, 2 the same in whole steps | (none) |
 | GPU bilinear sampling | `gpu_texfilter` | `GpuTexFilter` | (none) | 0 nearest, 1 bilinear | Bilinear (GPU renderer) |
 | GPU render quality | `quality` | `RenderQuality` | (none) | 1 native, 2 2×, 4 4× | Quality (GPU renderer) |
 
@@ -36,6 +37,16 @@ A change from the console sets the projection again on the next frame of an exte
 
 ```
 gfx_fov 1
+```
+
+**Interior view** does for a room what the exterior view does outdoors. An interior is drawn at one pixel scale at every resolution (a brick is 48 pixels wide at 480 lines and at 1080), so a taller frame shows more of the room and more black around it. With the setting at 1 the iso view is scaled by `h / 480` (`IsoView_Scale` in [SOURCES/ISOVIEW.H](../SOURCES/ISOVIEW.H), set by `Init3DView` in [SOURCES/GAMEMENU.CPP](../SOURCES/GAMEMENU.CPP)), so the frame shows the 1997 height of room, 2.25 times larger at 1080 lines, and only the width of the view grows with the aspect ratio. 3D models are projected at that size and gain the detail; bricks, doors and the room's sprites are the 1997 pixel art enlarged, each screen pixel taking the one 1997 pixel it falls on, so a brick's pixels are two and three screen pixels wide in turn at 1080 lines. At 2 the scale is a whole number, 2 at 1080 lines, so they are all the same size and the frame shows an eighth more room than the original's. At 480 lines and below both are the original.
+
+The scale is one global (`IsoScale`, [LIB386/H/3D/CAMERA.H](../LIB386/H/3D/CAMERA.H)) multiplied into the two iso projectors, the sphere radius and the brick lattice (`Map2Screen`); at 1.0 each is the original arithmetic. The pieces a room's frame is drawn from each take it at their own call site: bricks and the wall pasted back over an actor ([SOURCES/GRILLE.CPP](../SOURCES/GRILLE.CPP)), doors and goodies, animated sprites, extras, particle dots, the interior follow's pan, the classic camera's off-screen margins, and the distance a sound is heard across the room at. The behaviour menu's pictures keep the 1997 scale. The constants are listed in [ISO_SPACE_AUDIT.md](ISO_SPACE_AUDIT.md).
+
+It is the software room, which is also what the GPU renderers show while `GpuScene` is off, the default. Under `GpuScene` the GPU draws the room and the view stays at the 1997 scale; so it does in the race-track mode's car driven indoors. As outdoors, what is on screen decides some game state, so a recording's header names the setting.
+
+```
+gfx_iso_view 1
 ```
 
 ## Ideas not yet wired up

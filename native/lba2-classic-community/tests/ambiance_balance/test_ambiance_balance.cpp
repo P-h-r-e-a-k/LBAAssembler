@@ -31,13 +31,14 @@ extern S32 GiveBalance(S32 xp, S32 yp, S32 distance, U32 *pan, S32 *vol);
 U32 ModeDesiredX = 640;
 U32 ModeDesiredY = 480;
 S32 CubeMode = 0; /* 0 == CUBE_INTERIEUR per COMMON.H */
+S32 IsoScale = 256; /* the interior view's scale, 256 == 1.0 (3D/CAMERA.H) */
 
 /* AUDIO_BALANCE.CPP also pulls in C_EXTERN.H which forward-declares a
    handful of globals.  ListMem-allocated bits (BufSpeak, Screen, etc.)
    never get referenced by GiveBalance so we don't need to define them —
    but the linker insists on a definition for any *referenced* extern.
-   GiveBalance's references are ModeDesiredX/Y + CubeMode only; the rest
-   stay undefined and unreferenced. */
+   GiveBalance's references are ModeDesiredX/Y, CubeMode and IsoScale only;
+   the rest stay undefined and unreferenced. */
 
 /* ------------------------------------------------------------------ */
 
@@ -241,6 +242,19 @@ static void test_vol_interior_halfway(void) {
     CHECK_VOL(350, 0 /* CUBE_INTERIEUR */, 64, "interior: distance=350 -> vol=64");
 }
 
+static void test_vol_interior_scaled_view(void) {
+    /* gfx_iso_view at 1080 lines: a room drawn 2.25 times larger (576 / 256), its
+       distances in pixels too, sounds as at 480 lines. The exterior's are the
+       world's and do not change. */
+    ModeDesiredX = 1920;
+    ModeDesiredY = 1080;
+    IsoScale = 576;
+    CHECK_VOL(787, 0 /* CUBE_INTERIEUR */, 64, "interior at 2.25: distance=787 -> vol=64");
+    CHECK_VOL(1578, 0 /* CUBE_INTERIEUR */, 0, "interior at 2.25: distance=1578 -> vol=0");
+    CHECK_VOL(5000, 1 /* CUBE_EXTERIEUR */, 127, "exterior at 2.25: distance=5000 -> vol=127");
+    IsoScale = 256;
+}
+
 /* ------------------------------------------------------------------ */
 
 int main(void) {
@@ -266,9 +280,10 @@ int main(void) {
     test_vol_interior_at_listener();
     test_vol_interior_past_max();
     test_vol_interior_halfway();
+    test_vol_interior_scaled_view();
 
     if (g_failures == 0) {
-        printf("PASS: test_ambiance_balance — all 18 cases\n");
+        printf("PASS: test_ambiance_balance — all 19 cases\n");
         return 0;
     }
     fprintf(stderr, "FAIL: test_ambiance_balance — %d failure(s)\n",

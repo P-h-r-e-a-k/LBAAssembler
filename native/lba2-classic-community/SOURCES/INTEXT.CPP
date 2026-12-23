@@ -266,9 +266,9 @@ S32 PtrGetScreenBrick(S32 xp, S32 yp) {
 
 // A distance of the scene's picture given in 1997 pixels (a sprite's hot spot, a
 // margin at the screen's edge), in this view's pixels: the exterior's when its focal
-// follows the frame's height (EXTFOV.H), px as it is otherwise
+// follows the frame's height (EXTFOV.H), the interior's at its scale (ISOVIEW.H)
 S32 PtrViewPixels(S32 px) {
-    return CubeMode == CUBE_EXTERIEUR ? ExtFov_PixelsNow(px) : px;
+    return CubeMode == CUBE_EXTERIEUR ? ExtFov_PixelsNow(px) : ISO_PX(px);
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/

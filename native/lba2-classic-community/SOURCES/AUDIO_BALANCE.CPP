@@ -8,6 +8,7 @@
 #include "C_EXTERN.H"
 #include "AMBIANCE.H"
 
+#include <3D/CAMERA.H> /* IsoScale */
 #include <3D/REGLE3.H>
 #include <SVGA/SCREEN.H>
 
@@ -50,6 +51,12 @@ S32 GiveBalance(S32 xp, S32 yp, S32 distance, U32 *pan, S32 *vol) {
         *pan = RegleTrois(96, 127, outerSteps, xp - panRightStart);
     else
         *pan = RegleTrois(32, 96, innerSteps, xp - panLeftEnd);
+
+    /* An interior's distance is pixels of the room from the middle of the screen
+       (Distance2D): taken back to 1997 ones when the interior view is drawn at a
+       scale (ISOVIEW.H), so a sound carries as far across the room at any size. */
+    if (CubeMode == CUBE_INTERIEUR)
+        distance = (S32)((S64)distance * ISO_SCALE_ONE / IsoScale);
 
     if (CubeMode == CUBE_INTERIEUR)
         if (distance > DISTANCE_SAMPLE_MAX)

@@ -15,6 +15,7 @@
 #include "CUTAWAY.H"          /* CutawayOn: the circle round Twinsen */
 #include "SCENEKEEP.H"        /* SceneKeep: scenes kept as they were left */
 #include "IMAGE_LOAD.H"      /* PictureSize, the dialogue pictures' row */
+#include "ISOVIEW.H"         /* InteriorView, the interior view's row */
 #include "INPUT.H"           /* Read/WriteInputConfig, Read/WriteGamepadConfig */
 #include "RACEGAME.H"        /* RaceGame_On: F11 / Alt+Enter in the race game only */
 #include "JOYSTICK.H"        /* JoystickDeadzone */
@@ -252,6 +253,9 @@ static const T_SETTING BootSettings[] = {
     /* The exterior view's height of world: the frame's lines, or the 1997 game's 480 at any size (EXTFOV.H) */
     {"ExteriorFov", NULL, "gfx_fov", &ExteriorFov, SETTING_TRUTHY, 0, 0, 1, NULL, NULL, NULL, NULL,
      "Exterior view: 1 the original's height of world at any resolution, 0 taller frames see more"},
+    /* The interior view's scale: the 1997 pixels, or the 1997 height of room at any size (ISOVIEW.H) */
+    {"InteriorView", NULL, "gfx_iso_view", &InteriorView, SETTING_OR_DEFAULT, 0, 0, 2, NULL, NULL, NULL, NULL,
+     "Interior view: 1 the original's height of room at any resolution, 2 the same in whole steps, 0 taller frames see more"},
 };
 #define BOOT_SETTING_COUNT ((S32)(sizeof(BootSettings) / sizeof(BootSettings[0])))
 

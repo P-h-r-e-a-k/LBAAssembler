@@ -146,6 +146,7 @@ Get/set with `varname` (print value) or `varname value` (set).
 | **scene_keep** | int | Outdoor scenes kept as they were left, resumed on the way back in across an outdoor scene's edge (#538): 0 off, every scene starts afresh (the original, the default); 1 the scene just left; up to 4. One whose scripts read a game variable that changed while it was away starts afresh. `cubetrace 1` logs each resume and why a scene didn't. `SceneKeep` in `lba2.cfg`. |
 | **scene_keep_indoors** | bool | With `scene_keep` on, scenes left or entered through a door are kept and resumed too (#538); off (the default), a door starts the scene afresh as in the original. `SceneKeepIndoors` in `lba2.cfg`. |
 | **gfx_fov** | bool | Exterior view: 0 the fixed focal (a taller frame shows more world), 1 the 1997 vertical view at any height (`lba2.cfg` `ExteriorFov`). Sets the projection again on the next frame of an exterior. See [GFX_OPTIONS.md](GFX_OPTIONS.md). |
+| **gfx_iso_view** | int | Interior view: 0 the 1997 pixel scale (a taller frame shows more room), 1 the 1997 height of room at any height, 2 the same in whole steps (`lba2.cfg` `InteriorView`). Draws the room again on the next frame of an interior. See [GFX_OPTIONS.md](GFX_OPTIONS.md). |
 
 ## Layout
 

@@ -7555,9 +7555,6 @@ S32 RaceMod_Active(void) {
     return s_active;
 }
 
-// (s_active, not RaceMod_Active(): asked as the view is first set, before the car setup is read)
-S32 RaceMod_KeepsView(void) { return s_active && (Comportement == C_BUGGY || s_winStop || s_pullCam); }
-
 // weather=fine: Citadel Island as it is once the storm is over (the chapter-2 weather: no rain or thunder, the CITABAU island file with
 // its own light and palette, the clear sky). Asked by COMMON.H's storm macros whenever the island loads -- which can be before anything
 // else has asked for the race file, so this reads it too.
@@ -10940,6 +10937,10 @@ static void FaceTheCar(void) {
     ClearRealAngle(hero);
     Log_Info("[racemod] Twinsen turned to face his car (turn %d)", (int)hero->Obj.Beta);
 }
+
+// (s_active, not RaceMod_Active(): asked as the view is first set, before the car setup is read. A start in the car is the car's from the
+// scene's first frame, before FaceTheCar puts him in it: the camera's swing onto the track starts from where the eye was then)
+S32 RaceMod_KeepsView(void) { return s_active && (Comportement == C_BUGGY || s_winStop || s_pullCam || (s_startInCar && !s_faced)); }
 
 // ---- back on the road -------------------------------------------------------------------------------------------------------------
 // A car that goes into the lava or the sea (the ground's deadly codes) would burn or drown Twinsen, and the game would start again from
