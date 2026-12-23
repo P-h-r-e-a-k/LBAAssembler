@@ -40,7 +40,8 @@ def materials(s):
     m('black_car', srgb(7, 7, 9), 1.0, 110, refl=0.1)
     m('black_matt', srgb(10, 10, 11), 0.2, 14)
     m('black_glove', srgb(13, 12, 13), 0.75, 50)
-    m('coat', srgb(44, 40, 54), 0.04, 8)        # (his robe: plain, grey-mauve)
+    m('coat', srgb(44, 40, 54), 0.04, 8)
+    m('sleeve_in', srgb(6, 5, 8), 0.0, 4)        # (his robe: plain, grey-mauve)
     m('sheet', srgb(96, 92, 84), 0.05, 8)
     m('lens_glass', srgb(10, 14, 18), 1.0, 160, refl=0.2)
     m('glint6', (7.0, 7.4, 8.0), 0, 1, flags=GLOW)
@@ -307,15 +308,19 @@ def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_fro
     s.capsule(name, 'black_glove', wrist, palm - fw * 0.03, 0.036, k=0.02)
     s.rcone(name + '_cuff', 'black_glove', wrist + fw * 0.01, wrist - fw * 0.07, 0.04, 0.052, k=0.01)
     if sleeve_from is not None:
-        if elbow is None:
-            s.rcone(name + '_sleeve', 'coat', wrist - fw * 0.04, np.asarray(sleeve_from, float), 0.062, 0.11, k=0.02)
-        else:                   # a forearm and an upper arm, a fold of cloth at the elbow, two buttons on the cuff
-            elbow = np.asarray(elbow, float); sh = np.asarray(sleeve_from, float)
-            a = unit(elbow - wrist)
-            s.rcone(name + '_sleeve', 'coat', wrist + a * 0.05, elbow, 0.105, 0.10, k=0.05)        # a wide sleeve, open at the wrist
-            s.rcone(name + '_sleeve', 'coat', elbow, sh, 0.105, 0.14, k=0.05)
-            s.ellipsoid(name + '_sleeve', 'coat', wrist + a * 0.06 - pn * 0.06, (0.1, 0.07, 0.1), k=0.05)   # its hang under the wrist
-            s.rcone(name + '_sleeve', 'black_matt', wrist + a * 0.03, wrist + a * 0.12, 0.085, 0.07, op=SUB, k=0.01)
+        # his robe's sleeve: wide and straight, open at its end, the glove coming out of the dark inside it; three folds
+        sh = np.asarray(sleeve_from, float)
+        a = unit(sh - wrist); end = wrist + a * 0.035; L = float(np.linalg.norm(sh - end))
+        g = name + '_sleeve'
+        r0, r1 = 0.112, 0.16
+        s.ccone(g, 'coat', end, sh, r0, r1, rnd=0.02, k=0.03)
+        rot = _axis_rot(a)
+        s.torus(g, 'coat', end + a * 0.012, r0 - 0.004, 0.013, rot=rot, k=0.02)                 # the hem
+        for u, fat, lean in ((0.2, 0.010, 11), (0.5, 0.013, -8)):
+            c = end + a * (u * L)
+            s.torus(g, 'coat', c, r0 + (r1 - r0) * u - 0.006, fat, rot=rot @ Rx(lean), k=0.12)
+        s.ccone(g, 'sleeve_in', end - a * 0.03, end + a * 0.2, 0.098, 0.085, op=SUB, k=0.004)
+        s.capsule(name, 'black_glove', wrist, wrist + a * 0.2, 0.04, k=0.02)                   # his wrist, into the sleeve
 
 
 def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.118, dark=False, refl=None, refl_gain=1.0):

@@ -411,7 +411,20 @@ def carport(s, assets, lit_window=1.0, car=True, props=True, gloves=True, bucket
                 M6.spanner(s, 'spanner%d' % i, ln, tilt=(-2, 1.5, -1, 2, -1.5)[i])
         with s.push(T(bx + 0.07, 1.56, 0.062)):          # (the hook of the one she has with her)
             s.capsule('hooks', 'steel_dark', (0, 0, -0.02), (0, 0.004, 0.012), 0.005)
-        M6.cup(s, (bx + 0.52, BENCH_H, 0.30), turn=-30)
+        # between the bench and the car, what she had by her: an upturned crate with her cup on it, a spare tyre against the
+        # wall, the jack
+        cx, cz = 5.82, 0.82
+        s.box('crate', 'bench_top', (cx, 0.17, cz), (0.21, 0.17, 0.17), rot=Ry(14), rnd=0.012)
+        for dy in (0.07, 0.17, 0.27):
+            s.box('crate', 'bench_leg', (cx, dy, cz), (0.216, 0.008, 0.176), rot=Ry(14), rnd=0.002)
+        M6.cup(s, (cx - 0.03, 0.34, cz + 0.02), turn=-40)
+        s.torus('spare_tyre', 'tyre', (5.72, 0.3, 0.2), 0.2, 0.095, rot=Rx(72) @ Rz(6))
+        with s.push(T(6.0, 0, 1.42) @ Ry(-25)):
+            s.box('jack', 'oilcan', (0, 0.03, 0), (0.16, 0.03, 0.07), rnd=0.01)
+            s.capsule('jack', 'steel_dark', (-0.12, 0.06, 0), (0.06, 0.17, 0), 0.016)
+            s.capsule('jack', 'steel_dark', (0.12, 0.06, 0), (-0.06, 0.17, 0), 0.016)
+            s.cyl('jack', 'steel_dark', (0, 0.17, 0), (0, 0.2, 0), 0.05, rnd=0.006)
+            s.capsule('jack', 'steel_dark', (0.14, 0.05, 0), (0.42, 0.2, 0.05), 0.011)
         M6.oil_can(s, (bx - 0.55, BENCH_H, 0.22), turn=200)
         s.ellipsoid('bench_rag', 'rag', (bx + 0.12, BENCH_H + 0.012, 0.33), (0.11, 0.014, 0.075), rot=Ry(20))
         s.ellipsoid('bench_rag', 'rag', (bx + 0.19, BENCH_H + 0.02, 0.29), (0.05, 0.02, 0.06), rot=Ry(-30), k=0.02)
@@ -550,3 +563,24 @@ def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher', re
         f = unit(face)
         M6.glasses(s, vec(0, 0.02, 0) + f * 0.132, f, glint=glint, r=0.03, gap=0.078, dark=True, refl=refl, refl_gain=refl_gain, name=name + '_gl')
     return vec(x, h - 0.10, z + 0.02)
+
+
+# ---------------------------------------------------------------- 3. the Tavern, as the game has it
+TAVERN_BOX = (275.2, 282.2, 297.6, 302.9)          # its place on the 1997 island (film units): x0, x1, z0, z1
+TAVERN_GROUND = 0.25
+
+
+def tavern_mesh(retail_tri, out_tri):
+    """The Tavern's own triangles (walls, roof, awnings, door, the pots by it) out of the 1997 island's mesh, which has it where
+    the mod's track now runs: everything inside its footprint that stands above the ground. Written about the footprint's
+    middle, the ground at 0 (game units: place it with Sc(0.001)). The game's data stays where it is: this is a film asset."""
+    if os.path.exists(out_tri):
+        return
+    mats, tris = read_tri(retail_tri)
+    v = tris['v'][:, :, :3] / 1000.0
+    x0, x1, z0, z1 = TAVERN_BOX
+    inside = ((v[:, :, 0] > x0) & (v[:, :, 0] < x1) & (v[:, :, 2] > z0) & (v[:, :, 2] < z1)).all(1)
+    above = v[:, :, 1].max(1) > TAVERN_GROUND + 0.06
+    sel = np.array(tris[inside & above])
+    sel['v'][:, :, 0] -= (x0 + x1) / 2 * 1000; sel['v'][:, :, 2] -= (z0 + z1) / 2 * 1000; sel['v'][:, :, 1] -= TAVERN_GROUND * 1000
+    write_tri_raw(out_tri, mats, sel)

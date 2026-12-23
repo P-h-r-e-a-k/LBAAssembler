@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 from scenelib import *     # noqa: E402
 import models as M         # noqa: E402
 import models2 as M2       # noqa: E402
+import models3 as M3       # noqa: E402  (the new heads: the faces lane, dream-films-1)
 import models6 as M6       # noqa: E402
 import sets6 as S6         # noqa: E402
 import post6 as P6         # noqa: E402
@@ -95,7 +96,8 @@ def spline(u, pts):
 
 def dark_scene(size, ss):
     s = Scene(size[0], size[1], ss)
-    M.materials(s); M2.materials(s); M6.materials(s); S6.set_materials(s)
+    M.materials(s); M2.materials(s); M3.materials(s); M6.materials(s); S6.set_materials(s)
+    recolour(s, 'skin', srgb(214, 138, 82))      # (his hands the colour of his new head: models3's tw3_skin)
     s.sea = 0
     s.set_night(cover=0.0)
     s.zenith = vec(0.0015, 0.002, 0.004); s.horizon = vec(0.003, 0.004, 0.006); s.fog_col = vec(0, 0, 0); s.fog_density = 0.0
@@ -207,7 +209,7 @@ def hand_frame(s, u, L):
     palm = wing + vec(0, 0.045 + 0.26 * (1 - down), 0) + side * 0.10 * (1 - down) - fwd * 0.06 * (1 - down)
     pn = unit(vec(0, -1, 0) + side * 0.25 * (1 - down))
     M6.gloved_hand(s, palm, unit(fwd - side * 0.35 + vec(0, -0.12 - 0.1 * settle + 0.3 * (1 - down), 0)), pn, curl=0.5 - 0.3 * settle + 0.22 * tap, spread=0.25 + 0.3 * settle,
-                   elbow=palm + side * 0.40 - fwd * 0.16 + vec(0, 0.13, 0), sleeve_from=palm + side * 0.72 - fwd * 0.1 + vec(0, 0.75, 0), point=0.0, tap=tap)
+                   sleeve_from=palm + side * 0.62 - fwd * 0.38 + vec(0, 0.52, 0), point=0.0, tap=tap)
     e = spline(u, [(0.0, wing + vec(-0.25, 0.42, 1.0)), (L, wing + vec(-0.2, 0.36, 0.88))])
     s.look(e, wing + vec(0.02, 0.06, 0.0), 40)
     s.post = dict(glow=0.6, t=t)
@@ -235,7 +237,7 @@ def glasses_frame(s, u, L):
 # ---------------------------------------------------------------- the people (stand-ins until the new heads are in)
 def tw_head(s, p):
     """Twinsen's head. The new one (FACES: models3.py) goes in here, by this one line."""
-    return M2.twinsen_head(s, p)
+    return M3.twinsen_head(s, p)
 
 
 def recolour(s, name, rgb, spec=None):
@@ -274,7 +276,7 @@ def rough_materials(s):
 
 
 # ---------------------------------------------------------------- 3. the town at dusk
-TAVERN_SITE = vec(277.3, 0.25, 293.5)        # where it stood (the bare earth west of the start line), Tim's doorstep
+TAVERN_SITE = vec(277.0, 0.25, 302.7)        # Tim's doorstep, before where its door was: all that is left of it (the gantry's post behind him)
 
 
 def town(s, warm=1.0):
@@ -330,31 +332,47 @@ def doorstep(s):
         s.box('footing', 'r_stone_dark', (x + dx, y + 0.03, z + dz), (0.22, 0.05, 0.14), rot=Ry(i * 31), rnd=0.03)
 
 
-def tim(s, pose=None, tray=1.0, glass_tilt=0.0):
-    """Tim the waiter, on his doorstep with his tray. A stand-in: the ferry films' rabbibunny in a white shirt and black
-    shorts, an apron; his own model comes with the town's people."""
-    recolour(s, 'tshirt', srgb(240, 238, 230)); recolour(s, 'shorts', srgb(30, 30, 36)); recolour(s, 'tshirt_dark', srgb(30, 30, 36))
-    p = dict(hand_r=vec(0.2, 0.3, 0.2), hand_r_fw=vec(0, 0.1, 1), hand_r_palm=vec(0, 1, 0), hand_r_curl=0.1, hand_r_spread=0.6)
-    if pose:
-        p.update(pose)
-    out = M2.raph(s, p)
-    h = out['hand_r']
-    s.cyl('tray', 'r_steel', h + vec(0, 0.03, 0), h + vec(0, 0.045, 0), 0.19, rnd=0.006)
-    with s.push(T(h[0] + 0.03, h[1] + 0.045, h[2] - 0.02) @ Rz(glass_tilt)):
-        s.ccone('tray_glass', 'r_glass', (0, 0, 0), (0, 0.12, 0), 0.03, 0.042, rnd=0.004)
-    return out
+def tim(s, pose=None):
+    """Tim the waiter on his doorstep, his tray up on his left hand (models3.tim_body: the game's waiter)."""
+    return M3.tim_body(s, pose)
+
+
+TAVERN_HOME = vec(278.7, 0.25, 300.25)         # the middle of its footprint on the 1997 island
+
+
+def tavern_rolling(s, dx, roll=0.0, bob=0.0):
+    """The Tavern itself (the game's own building, out of the 1997 island: sets6.tavern_mesh), jacked up on a low flat cart
+    and rolled away, dx from where it stood."""
+    tri = os.path.join(ASSETS, 'tavern.tri')
+    S6.tavern_mesh(os.path.join(ASSETS, 'citadel_retail.tri'), tri)
+    W, D = 7.3, 5.6
+    with s.push(T(TAVERN_HOME[0] + dx, TAVERN_HOME[1], TAVERN_HOME[2])):
+        for i in range(4):
+            x = -W / 2 + 0.8 + i * (W - 1.6) / 3
+            for sz in (-1, 1):
+                with s.push(T(x, 0.3, sz * (D / 2 + 0.05)) @ Rz(-math.degrees(roll))):
+                    s.cyl('cart_wheels', 'r_wood_dark', (0, 0, -0.09), (0, 0, 0.09), 0.3, rnd=0.02)
+                    s.cyl('cart_wheels', 'r_steel', (0, 0, -0.11), (0, 0, 0.11), 0.07, rnd=0.01)
+                    for a in (0, 60, 120):
+                        s.box('cart_spokes', 'r_wood', (0, 0, 0.1), (0.25, 0.025, 0.012), rot=Rz(a))
+            s.capsule('cart_axles', 'r_steel', (x, 0.3, -D / 2), (x, 0.3, D / 2), 0.04)
+        s.box('cart', 'r_wood', (0, 0.5, 0), (W / 2, 0.07, D / 2 - 0.1), rnd=0.02)
+        for z in (-D / 2 + 0.3, 0.0, D / 2 - 0.3):
+            s.box('cart', 'r_wood_dark', (0, 0.41, z), (W / 2 + 0.1, 0.06, 0.09), rnd=0.02)
+        for sz in (-1, 1):                                        # the ropes it is hauled by, off to the west
+            s.capsule('cart_rope', 'r_rope', (-W / 2, 0.5, sz * 1.2), (-W / 2 - 6.0, 0.9 + 0.05 * math.sin(roll * 3 + sz), sz * 0.5), 0.03)
+        s.mesh(tri, s.M @ T(0, 0.57 + bob, 0) @ Rz(0.5 * math.sin(roll * 0.8)) @ Sc(0.001), flags=PRELIT)
 
 
 def tavern_frame(s, u, L):
     town(s)
     doorstep(s)
-    go = keys(u, [(0.0, 0.0), (L, 1.0)]) ** 1.0
-    x = TAVERN_SITE[0] - 2.2 - 5.5 * go
-    tavern_on_cart(s, (x, 0.25, TAVERN_SITE[2] - 2.6), roll=5.5 * go / 0.42, bob=0.03 * abs(math.sin(u * 5.3)))
-    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0) @ Ry(20)):
-        tim(s, dict(head_yaw=-75 + 6 * math.sin(u * 1.1), head_pitch=-4, ear_droop_l=0.25, ear_droop_r=0.25))
-    e = spline(u, [(0.0, vec(285.8, 3.0, 305.5)), (L, vec(284.8, 2.7, 304.0))])
-    s.look(e, TAVERN_SITE + vec(-2.0, 1.5, -1.5), 34)
+    dx = -5.4 - 4.6 * (u / L)
+    tavern_rolling(s, dx, roll=(dx + 5.4) / -0.3, bob=0.02 * abs(math.sin(u * 5.3)))
+    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0)):
+        tim(s, dict(head_yaw=-70 + 5 * math.sin(u * 1.1), head_pitch=-3, ear_droop_l=0.25, ear_droop_r=0.25, smile=-0.3, twist=-20))
+    e = spline(u, [(0.0, vec(287.5, 3.6, 311.0)), (L, vec(286.0, 3.2, 309.3))])
+    s.look(e, TAVERN_HOME + vec(-5.5, 1.7, -0.3), 36)
     s.post = dict(glow=0.3, t=s.time, grade=s.grade)
 
 
@@ -362,34 +380,40 @@ def tim_frame(s, u, L):
     town(s)
     doorstep(s)
     sigh = keys(u, [(2.6, 0.0), (3.3, 1.0), (4.4, 0.0)])
-    turn = keys(u, [(0.0, -80.0), (1.4, -80.0), (2.2, 0.0), (L, 4.0)])
-    tavern_on_cart(s, (TAVERN_SITE[0] - 9.5 - 1.2 * u, 0.25, TAVERN_SITE[2] - 2.6), roll=u * 2.6)
-    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0) @ Ry(20)):
-        tim(s, dict(head_yaw=turn, head_pitch=6 * sigh + 2, hunch=-sigh * 1.2, lids=0.25 + 0.45 * sigh, smile=-0.5, lid_tilt=10,
-                    ear_droop_l=0.3 + 0.5 * sigh, ear_droop_r=0.3 + 0.5 * sigh, lean=3 * sigh), glass_tilt=4 * math.sin(u * 2.0))
+    turn = keys(u, [(0.0, -78.0), (1.4, -78.0), (2.2, 0.0), (L, 4.0)])
+    tavern_rolling(s, -11.5 - 0.6 * u, roll=u * 2.0)
+    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0)):
+        tim(s, dict(head_yaw=turn, head_pitch=6 * sigh + 2, hunch=-sigh * 1.2, lids=0.2 + 0.5 * sigh, smile=-0.5, lid_tilt=10, brow_in=0.5,
+                    ear_droop_l=0.3 + 0.5 * sigh, ear_droop_r=0.3 + 0.5 * sigh, lean=3 * sigh, tray_tip=3 * math.sin(u * 2.0), twist=-12 * (1 - keys(u, [(1.4, 0.0), (2.2, 1.0)]))))
     c = TAVERN_SITE + vec(0, 0.95, 0)
-    e = spline(u, [(0.0, c + vec(1.5, 0.15, 3.3)), (L, c + vec(1.25, 0.1, 2.7))])
-    s.look(e, c + vec(-0.25, 0.0, 0), 38)
+    e = spline(u, [(0.0, c + vec(-1.5, 0.15, 3.2)), (L, c + vec(-1.2, 0.1, 2.6))])
+    s.look(e, c + vec(0.2, 0.0, 0), 38)
     s.post = dict(glow=0.3, t=s.time, grade=s.grade)
 
 
 RAPH_PASSES = (1.25, 4.15)        # when his car is abreast of the doorstep
+RAPH_TURN = -90.0                 # the body's nose is along its own x: turned to drive toward +z
+RAPH_LANE = 279.5                 # he cuts the kerb by the doorstep (x)
 
 
 def raph_frame(s, u, L):
+    """Raph by, close: the wind of it lays Tim's ears over and rattles the glasses on his tray; and round again."""
     town(s)
     doorstep(s)
-    gust = max([keys(u - tp, [(-0.1, 0.0), (0.12, 1.0), (1.3, 0.0)]) for tp in RAPH_PASSES])
+    gust = max([keys(u - tp, [(-0.12, 0.0), (0.1, 1.0), (1.3, 0.0)]) for tp in RAPH_PASSES])
+    since = min([u - tp for tp in RAPH_PASSES if u >= tp - 0.12] or [9.0])
     for tp in RAPH_PASSES:
-        z = TAVERN_SITE[2] + (u - tp) * 21.0
-        if -22 < z - TAVERN_SITE[2] < 16:
-            s.mesh(os.path.join(ASSETS, 'body1073.tri'), T(281.6 + 0.25 * math.sin(z * 0.3), 0.27, z) @ Sc(0.001), smooth_deg=30, spec=0.3, shin=30)
-    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0) @ Ry(20)):
-        tim(s, dict(head_yaw=keys(u, [(0.0, 60.0), (RAPH_PASSES[0] - 0.4, 50.0), (RAPH_PASSES[0] + 0.25, -60.0), (RAPH_PASSES[1] - 0.5, 55.0), (RAPH_PASSES[1] + 0.25, -60.0)]),
-                    ear_droop_l=0.2, ear_droop_r=0.2, ear_back=12 + 55 * gust, lean=-7 * gust, lids=0.15, smile=-0.4,
-                    hand_r=vec(0.2 - 0.1 * gust, 0.3 + 0.06 * gust, 0.2)), glass_tilt=-55 * gust)
-    c = TAVERN_SITE + vec(0, 0.8, 0)
-    s.look(c + vec(-2.7, 0.05, 1.5), c + vec(2.0, 0.4, -0.2), 46)
+        z = TAVERN_SITE[2] + (u - tp) * 19.0
+        if -24 < z - TAVERN_SITE[2] < 14:
+            s.mesh(os.path.join(ASSETS, 'body1073.tri'), T(RAPH_LANE + 0.2 * math.sin(z * 0.3), 0.27, z) @ Ry(RAPH_TURN) @ Sc(0.001), smooth_deg=30, spec=0.3, shin=30)
+    flinch = keys(since, [(-0.1, 0.0), (0.15, 1.0), (0.9, 0.3), (1.5, 0.0)]) if since < 2 else 0.0
+    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0)):
+        tim(s, dict(head_yaw=keys(u, [(0.0, 55.0), (RAPH_PASSES[0] - 0.35, 50.0), (RAPH_PASSES[0] + 0.3, -55.0), (RAPH_PASSES[1] - 0.6, 55.0), (RAPH_PASSES[1] + 0.3, -55.0)]),
+                    ear_droop_l=0.2, ear_droop_r=0.2, wind=gust, ear_flap=22 * gust * math.sin(u * 41.0), lean=-8 * flinch, tip=-5 * flinch, twist=-10 * flinch,
+                    lids=0.1 + 0.8 * keys(since, [(0.0, 0.0), (0.1, 1.0), (0.45, 0.0)]), eye_big=1.0 + 0.15 * flinch, smile=-0.5, brow_up=0.6 * flinch,
+                    tray_tip=13 * gust * math.sin(u * 33.0)))
+    c = TAVERN_SITE + vec(0, 0.85, 0)
+    s.look(c + vec(-1.5, -0.15, 1.9) + vec(0.02, 0.012, 0) * gust * math.sin(u * 60.0), c + vec(1.4, 0.1, -0.7), 38)
     s.post = dict(glow=0.3, t=s.time, grade=s.grade)
 
 
@@ -454,11 +478,7 @@ def couple(s, tw=None, zo=None, oil=1.0):
     s.mat('r_green', srgb(40, 120, 70), 0.3, 20)
     with s.push(hm):
         s.torus('zo_band', 'r_green', (0, 0.135, -0.02), 0.05, 0.02, k=0.0)
-    if oil > 0:
-        # oil on her: a smear on her cheek and her brow; a spanner on the coping by her
-        with s.push(hm):
-            s.ellipsoid('zo_head', 'r_oil', (0.085, -0.015, 0.07), (0.03, 0.016, 0.06), rot=Rz(35), op=PAINT, k=0.004)
-            s.ellipsoid('zo_head', 'r_oil', (-0.045, 0.08, 0.09), (0.045, 0.014, 0.06), rot=Rz(-12), op=PAINT, k=0.004)
+    if oil > 0:           # (her oil waits for her new head; her spanner lies on the coping by her)
         with s.push(T(ZO_SEAT + 0.42, WALL_TOP + 0.012, 0.05) @ Ry(25) @ Rx(90)):
             M6.spanner(s, 'spanner_wall', 0.26)
     return a, b
@@ -632,21 +652,30 @@ LYING = np.array([[0.0, -1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [-1.0, 0.0, 0.0, 
 
 
 def bed_frame(s, u, L):
+    """Dark: the house's light is out. Only the moon through the window, its panes' shape laid over the bed and his hands."""
     t = s.time
     s.sea = 0
     s.set_night(cover=0.0)
-    s.zenith = vec(0.004, 0.006, 0.012); s.horizon = vec(0.004, 0.006, 0.012); s.fog_density = 0.0
-    s.sun_dir = unit(vec(0.35, 0.62, 0.7)); s.sun_col = vec(0.2, 0.28, 0.5)
-    s.night['amb_add'] = (0.006, 0.009, 0.018)
+    s.zenith = vec(0.002, 0.003, 0.006); s.horizon = vec(0.002, 0.003, 0.006); s.fog_density = 0.0
+    s.sun_dir = unit(vec(0.3, 0.42, 0.86)); s.sun_col = vec(0.55, 0.72, 1.15)
+    s.night['amb_add'] = (0.0016, 0.0024, 0.005)
     s.exposure = 1.0
     bedroom(s)
-    pyjamas(s)
+    # the window wall, behind the camera: the moon comes in by its opening only
+    wx, wy, wz, ww, wh = 1.05, 2.1, 3.3, 0.62, 0.7
+    s.box('win_wall', 'r_paper', (wx - ww - 3.0, 2.0, wz), (3.0, 3.0, 0.08), rnd=0.0)
+    s.box('win_wall', 'r_paper', (wx + ww + 3.0, 2.0, wz), (3.0, 3.0, 0.08), rnd=0.0)
+    s.box('win_wall', 'r_paper', (wx, wy + wh + 2.0, wz), (ww, 2.0, 0.08), rnd=0.0)
+    s.box('win_wall', 'r_paper', (wx, wy - wh - 2.0, wz), (ww, 2.0, 0.08), rnd=0.0)
+    s.box('win_bars', 'r_wood_dark', (wx, wy, wz), (0.03, wh, 0.03), rnd=0.0)
+    s.box('win_bars', 'r_wood_dark', (wx, wy, wz), (ww, 0.03, 0.03), rnd=0.0)
+    s.box('room_roof', 'r_paper', (0, 3.05, 1.5), (4, 0.05, 3), rnd=0.0)
     steer = keys(u, [(STEER - 0.5, 0.0), (STEER + 0.4, 1.0)])
     hard = keys(u, [(GROWL - 0.15, 0.0), (GROWL + 0.1, 1.0)])
     turn = math.radians(steer * (26 * math.sin((u - STEER) * 3.1) + 18 * hard * math.sin((u - STEER) * 9.0)))
     twitch = keys(u, [(1.6, 0.0), (1.8, 1.0), (2.2, 0.0)])                 # (a finger, before)
     breath = math.sin(u * 1.6)
-    pose = dict(lids=1.0, smile=0.1 + 0.4 * steer, head_yaw=6 * steer * math.sin((u - STEER) * 3.1), head_pitch=0.0, tail_lift=0.0, hunch=0.15 * breath,
+    pose = dict(lids=1.0, smile=0.1 + 0.4 * steer, head_yaw=6 * steer * math.sin((u - STEER) * 3.1), head_pitch=0.0, hunch=0.15 * breath, cap=True,
                 foot_l=(-0.09, 0.0), foot_r=(0.09, 0.0), foot_r_lift=0.03 * hard)
     wc = vec(0, 0.24 + 0.05 * steer, 0.2 + 0.16 * steer)
     for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
@@ -657,12 +686,7 @@ def bed_frame(s, u, L):
         pose[key + '_palm'] = unit(vec(0, 0.2 * steer, -1 + 0.6 * steer) + vec(-side * 0.5 * steer, 0, 0))
         pose[key + '_curl'] = 0.3 + 0.5 * steer + (0.25 * twitch if side > 0 else 0)
     with s.push(T(0.13, 0.60, 0.02) @ LYING @ T(0, -M.HIP_H, 0)):
-        out = _twinsen_standing(s, pose)
-    h = out['head']
-    # the nightcap: blue, its tail flopped over the pillow, a bobble
-    s.ellipsoid('cap', 'r_cap', h + vec(-0.075, 0.0, 0), (0.11, 0.137, 0.142), k=0.02)
-    s.rcone('cap', 'r_cap', h + vec(-0.14, 0.03, 0), h + vec(-0.26, -0.02, 0.2), 0.09, 0.03, k=0.04)
-    s.sphere('cap_bobble', 'r_white', h + vec(-0.27, -0.03, 0.24), 0.04)
+        _twinsen_standing(s, pose)
     # the duvet: over him to his chest, rising and falling; his arms on it
     s.box('duvet', 'r_teal', (0.38, 0.585 + 0.004 * breath, 0.0), (0.72, 0.085, 0.5), rnd=0.07)
     s.ellipsoid('duvet', 'r_teal', (0.42, 0.66 + 0.006 * breath, 0.02), (0.62, 0.17, 0.27), k=0.08)
