@@ -316,9 +316,11 @@ def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_fro
         s.ccone(g, 'coat', end, sh, r0, r1, rnd=0.02, k=0.03)
         rot = _axis_rot(a)
         s.torus(g, 'coat', end + a * 0.012, r0 - 0.004, 0.013, rot=rot, k=0.02)                 # the hem
-        for u, fat, lean in ((0.2, 0.010, 11), (0.5, 0.013, -8)):
-            c = end + a * (u * L)
-            s.torus(g, 'coat', c, r0 + (r1 - r0) * u - 0.006, fat, rot=rot @ Rx(lean), k=0.12)
+        # three folds down its length, as cloth hanging from an arm has them: shallow ridges, no rings round it
+        px, pz = rot[:3, 0], rot[:3, 2]
+        for an, fat in ((35, 0.016), (150, 0.02), (265, 0.014)):
+            d = px * math.cos(math.radians(an)) + pz * math.sin(math.radians(an))
+            s.rcone(g, 'coat', end + a * (0.06 * L) + d * (r0 - 0.008), end + a * (0.97 * L) + d * (r1 - 0.006), fat * 0.7, fat * 1.5, k=0.05)
         s.ccone(g, 'sleeve_in', end - a * 0.03, end + a * 0.2, 0.098, 0.085, op=SUB, k=0.004)
         s.capsule(name, 'black_glove', wrist, wrist + a * 0.2, 0.04, k=0.02)                   # his wrist, into the sleeve
 
