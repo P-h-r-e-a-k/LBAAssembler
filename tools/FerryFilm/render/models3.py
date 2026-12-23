@@ -59,9 +59,12 @@ def materials(s):
     # mouths
     m('m_in', srgb(40, 8, 12), 0, 1, flags=GLOW)             # (the mouth's inside: dark whatever the light)
     m('m_tooth', srgb(248, 244, 228), 0.5, 60)
-    m('m_tongue', srgb(206, 84, 84), 0.3, 30)
+    m('m_tongue', srgb(176, 62, 66), 0, 1, flags=GLOW)       # (and the tongue: deep in its shadow it would go grey)
     # Twinsen, close
-    m('tw3_lip', srgb(190, 112, 80), 0.3, 30, flags=SKIN)
+    m('tw3_skin', srgb(214, 138, 82), 0.3, 34, flags=SKIN)       # (the films' tan, warmer than models.py's)
+    m('tw3_lid', srgb(202, 126, 74), 0.3, 34, flags=SKIN)
+    m('tw3_ear', srgb(150, 86, 52), 0.15, 20, flags=SKIN)
+    m('tw3_lip', srgb(196, 108, 70), 0.3, 30, flags=SKIN)
     m('tw3_iris', srgb(28, 40, 150), 0.9, 140)
     m('tw3_lidline', srgb(110, 62, 42), 0.1, 10)
     m('jumper', srgb(40, 42, 52), 0.08, 10)
@@ -95,7 +98,7 @@ def mouth_curve(my, w, smile, open_, up=0.35, skew=0.0, n=14, flat=0.55):
         u = -1 + 2.0 * i / n
         g = max(0.0, 1 - u * u) ** flat
         ymid = my + smile * 0.034 * (u * u - 0.3) * (w / 0.08) + skew * 0.012 * u
-        out.append((u * w, ymid + open_ * up * g + 0.0022, ymid - open_ * (1 - up) * g - 0.0022, g))
+        out.append((u * w, ymid + open_ * up * g + 0.0012, ymid - open_ * (1 - up) * g - 0.0012, g))
     return out
 
 
@@ -120,7 +123,7 @@ def mouth(s, grp, fz, curve_pts, lip_mat, lip_r=0.007, lip_k=0.014, tooth=0.02, 
     fine.append(pts[-1][:3])
     step = abs(pts[1][0] - pts[0][0])
     for x, t, b in fine:
-        s.ellipsoid(grp, 'm_in', (x, (t + b) / 2, fz(x, (t + b) / 2)), (step * 0.9, max((t - b) / 2, 0.002), depth), op=SUB, k=0.004)
+        s.ellipsoid(grp, 'm_in', (x, (t + b) / 2, fz(x, (t + b) / 2)), (step * 0.9, max((t - b) / 2, 0.0012), depth if t - b > 0.004 else 0.012), op=SUB, k=0.003)
     # the teeth: one to a step of the curve, a hair's gap between them, set back behind the lips
     w = abs(pts[-1][0])
     for (x0, t0, b0, g0), (x1, t1, b1, g1) in zip(pts, pts[1:]):
@@ -128,19 +131,18 @@ def mouth(s, grp, fz, curve_pts, lip_mat, lip_r=0.007, lip_k=0.014, tooth=0.02, 
         if abs(xm) > w * 0.9 * tooth_w:
             continue
         gap = tm - bm
-        z = fz(xm, (tm + bm) / 2) - inset
         hw = (x1 - x0) / 2 - 0.0007
         th = tooth * (0.7 + 0.3 * g)
         if gap < 0.007:             # (lips together: no teeth to see)
             continue
         if teeth[0]:
-            s.box(grp + '_teeth', 'm_tooth', (xm, tm + 0.006 - th / 2, z), (hw, th / 2 + 0.003, 0.005), rnd=0.0028)
+            s.box(grp + '_teeth', 'm_tooth', (xm, tm + 0.006 - th / 2, fz(xm, tm) - inset), (hw, th / 2 + 0.003, 0.005), rnd=0.0028)
         tl = min(tooth * 0.6, gap - th + 0.004)
         if teeth[1] and tl > 0.004:
-            s.box(grp + '_teeth', 'm_tooth', (xm, bm - 0.007 + tl / 2, z - 0.005), (hw, tl / 2 + 0.003, 0.005), rnd=0.0028)
+            s.box(grp + '_teeth', 'm_tooth', (xm, bm - 0.007 + tl / 2, fz(xm, bm) - inset - 0.005), (hw, tl / 2 + 0.003, 0.005), rnd=0.0028)
     mid = pts[len(pts) // 2]
-    if tongue and mid[1] - mid[2] > 0.035:
-        s.ellipsoid(grp + '_tongue', 'm_tongue', (0, mid[2] + 0.004, fz(0, mid[2]) - 0.05), (w * 0.62, 0.014, 0.04))
+    if tongue and mid[1] - mid[2] > 0.055:
+        s.ellipsoid(grp + '_tongue', 'm_tongue', (0, mid[2] + 0.006, fz(0, mid[2]) - 0.045), (w * 0.6, 0.016, 0.034))
 
 
 def eyes3(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, iris_mat, lid_mat, iris_r=0.022, pupil=0.5, look_out=0.03,
@@ -171,9 +173,9 @@ def eyes3(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, iris_mat, lid
             s.ellipsoid(g, lid_mat, c, lr, rot=rot)
             if shut_line:           # the lashes: a line low across the shut lid, curving down at its middle
                 R = rad[0] * 1.25
-                cc = c + vec(0, R - rad[1] * 0.55, 0)
+                cc = c + vec(0, R - rad[1] * 0.7, 0)
                 s.sphere(g, shut_line, cc, R, op=PAINT, k=0.0012)
-                s.sphere(g, lid_mat, cc, R - 0.0055, op=PAINT, k=0.0012)
+                s.sphere(g, lid_mat, cc, R - 0.004, op=PAINT, k=0.0012)
             continue
         if lid > 0.01:
             ly = rad[1] * (1 - 2 * lid)
@@ -225,7 +227,7 @@ def funfrock_head(s, p=None):
     s.ellipsoid(hd, 'ff_skin', jw[0], jw[1], k=0.03)
     s.ellipsoid(hd, 'ff_skin', (0, -0.16 - jd, 0.085), (0.06, 0.03, 0.05), k=0.04)             # the chin's knob
     for side in (-1, 1):
-        s.sphere(hd, 'ff_skin', (side * 0.1, -0.1 - jd * 0.5, 0.01), 0.055, k=0.05)            # the jaw's corners
+        s.sphere(hd, 'ff_skin', (side * 0.1, -0.1 - jd * 0.3, 0.01), 0.055, k=0.06)            # the jaw's corners
         # the cheeks: pink, pushed up under the eyes by a grin
         s.sphere(hd, 'ff_cheek', (side * (0.078 + 0.008 * ch), -0.022 + 0.02 * ch, 0.082 + 0.006 * ch), 0.036 + 0.01 * ch, k=0.045)
         s.ellipsoid(hd, 'ff_skin', (side * 0.118, 0.02, -0.01), (0.016, 0.036, 0.026), k=0.008)   # the ears
@@ -252,10 +254,10 @@ def funfrock_head(s, p=None):
     my = -0.092 - jd * 0.35
     w = 0.078 * mw
     pts = mouth_curve(my, w, sm, mo, up=0.22, skew=p['sneer'], n=14, flat=0.5)
-    mouth(s, hd, fz, pts, 'ff_lip', lip_r=0.0085, lip_k=0.016, tooth=0.024, lower_lip=1.15, upper_lip=0.8)
+    mouth(s, hd, fz, pts, 'ff_lip', lip_r=0.0085, lip_k=0.016, tooth=0.024, lower_lip=1.15, upper_lip=0.8, teeth=(True, jaw < 0.6))
     for side in (-1, 1):            # the creases at its corners, deeper as it grins
         cx, cy = side * (w + 0.006), pts[0][1] + 0.002
-        s.sphere(hd, 'ff_skin_dark', (cx, cy, fz(cx, cy) + 0.006), 0.005 + 0.003 * max(sm, 0), op=SUB, k=0.014)
+        s.sphere(hd, 'ff_skin_dark', (cx, cy, fz(cx, cy) + 0.006), (0.005 + 0.003 * max(sm, 0)) * max(0.0, 1 - jaw * 1.5), op=SUB, k=0.014)
     # the eyes: small for the films, deep under the ridge
     big = p['eye_big']
     ec = [vec(-0.05, 0.04, 0.09), vec(0.05, 0.04, 0.09)]
@@ -329,19 +331,19 @@ def twinsen_head(s, p=None):
     hd = 'tw_head'
     sm, mo, mw, ch = p['smile'], p['mouth_open'], p['mouth_wide'], p.get('cheeks', 0.0)
     jd = mo * 0.03
-    s.capsule(hd, 'skin', (0, -0.235, -0.022), (0, -0.13, -0.012), 0.037, k=0.02)               # the neck
-    top = (vec(0, 0.03, 0.0), vec(0.118, 0.132, 0.122))
-    low = (vec(0, -0.062 - jd * 0.5, 0.014), vec(0.106, 0.088 + jd * 0.5, 0.108))
-    s.ellipsoid(hd, 'skin', top[0], top[1], k=0.03)                                           # the egg
-    s.ellipsoid(hd, 'skin', low[0], low[1], k=0.06)                                           # the long jaw and chin
-    s.sphere(hd, 'skin', (0, -0.126 - jd, 0.066), 0.034, k=0.05)                              # the chin
+    s.capsule(hd, 'tw3_skin', (0, -0.235, -0.022), (0, -0.13, -0.012), 0.037, k=0.02)               # the neck
+    top = (vec(0, 0.03, 0.0), vec(0.128, 0.13, 0.125))
+    low = (vec(0, -0.06 - jd * 0.5, 0.014), vec(0.116, 0.09 + jd * 0.5, 0.113))
+    s.ellipsoid(hd, 'tw3_skin', top[0], top[1], k=0.03)                                           # the egg
+    s.ellipsoid(hd, 'tw3_skin', low[0], low[1], k=0.06)                                           # the long jaw and chin
+    s.sphere(hd, 'tw3_skin', (0, -0.126 - jd, 0.066), 0.034, k=0.05)                              # the chin
     for side in (-1, 1):
-        s.sphere(hd, 'skin', (side * (0.06 + 0.006 * ch), -0.052 + 0.016 * ch, 0.086), 0.03 + 0.009 * ch, k=0.04)   # the cheeks
-        s.ellipsoid(hd, 'skin', (side * 0.119, -0.02, -0.014), (0.02, 0.04, 0.03), k=0.008)                           # the ears
-        s.ellipsoid(hd, 'skin_dark', (side * 0.137, -0.018, -0.008), (0.012, 0.024, 0.017), op=SUB, k=0.008)
+        s.sphere(hd, 'tw3_skin', (side * (0.06 + 0.006 * ch), -0.052 + 0.016 * ch, 0.086), 0.03 + 0.009 * ch, k=0.04)   # the cheeks
+        s.ellipsoid(hd, 'tw3_skin', (side * 0.129, -0.02, -0.014), (0.02, 0.04, 0.03), k=0.008)                           # the ears
+        s.ellipsoid(hd, 'tw3_ear', (side * 0.147, -0.018, -0.008), (0.012, 0.024, 0.017), op=SUB, k=0.008)
     # the nose: a ball on a short bridge
-    s.rcone(hd, 'skin', (0, 0.012, 0.106), (0, -0.024, 0.138), 0.018, 0.026, k=0.02)
-    s.sphere(hd, 'nose', (0, -0.028, 0.142), 0.0285, k=0.012)
+    s.rcone(hd, 'tw3_skin', (0, 0.012, 0.106), (0, -0.024, 0.138), 0.018, 0.026, k=0.02)
+    s.sphere(hd, 'tw3_skin', (0, -0.028, 0.146), 0.032, k=0.012)
     # the mouth
     fz = lambda x, y: front_z((top, low), x, y)
     my = -0.097 - jd * 0.3
@@ -351,9 +353,9 @@ def twinsen_head(s, p=None):
           tooth_w=0.85, inset=0.011)
     # the eyes: wide apart, standing half out of the head, turned a little out; thick lids
     big = p['eye_big']
-    ec = [vec(-0.066, 0.056, 0.082), vec(0.066, 0.056, 0.082)]
-    er = vec(0.049 * (0.94 + 0.06 * big), 0.062 * big, 0.046)
-    eyes3(s, 'tw', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], 'tw3_iris', 'lid', iris_r=0.021, pupil=0.0 if p['pupil'] <= 0 else 0.42 * p['pupil'],
+    ec = [vec(-0.07, 0.056, 0.084), vec(0.07, 0.056, 0.084)]
+    er = vec(0.053 * (0.94 + 0.06 * big), 0.066 * big, 0.048)
+    eyes3(s, 'tw', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], 'tw3_iris', 'tw3_lid', iris_r=0.021, pupil=0.0 if p['pupil'] <= 0 else 0.42 * p['pupil'],
           look_out=0.04, thick=0.0055, shut_line='tw3_lidline', turn=12.0)
     if p.get('cap'):
         nightcap(s, p)
@@ -429,8 +431,8 @@ def twinsen_bust(s, pose=None, dress='jumper', arms=None):
         s.rcone('tw_arms', cloth, sh, elbow, 0.058, 0.047, k=0.035)
         s.rcone('tw_arms', cloth, elbow, cuff, 0.046, 0.038, k=0.03)
         hn = 'tw_hand_' + key
-        s.capsule(hn, 'skin', cuff - unit(wrist - elbow) * 0.02, palm - fw * 0.02, 0.024, k=0.012)
-        M.hand(s, hn, side, palm, fw, pn, curl, spread)
+        s.capsule(hn, 'tw3_skin', cuff - unit(wrist - elbow) * 0.02, palm - fw * 0.02, 0.024, k=0.012)
+        M.hand(s, hn, side, palm, fw, pn, curl, spread, mat='tw3_skin')
     with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.205, 0.012)):
         twinsen_head(s, p)
         return s.world((0, 0, 0))

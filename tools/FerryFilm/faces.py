@@ -90,7 +90,7 @@ def tw_asleep(size, ss, t=0.0):
     with s.push(T(0, 0.085, 0.02) @ Rx(-90) @ Rx(12)):
         head = M3.twinsen_bust(s, pose, dress='pyjamas')
     # from over his chest, a little to the candle's side, his head upright in the picture and leant over on the pillow
-    s.look(head + vec(0.3, 0.62, 0.34), head + vec(0.02, 0.0, 0.03), 34)
+    s.look(head + vec(0.28, 0.56, 0.3), head + vec(0.05, 0.0, 0.0), 35)
     s.up = unit(vec(0.32, 0.2, -1))
     return s
 
@@ -98,35 +98,35 @@ def tw_asleep(size, ss, t=0.0):
 def tw_falling(size, ss, t=0.0):
     """Falling into white, frightened: seen from above, his hands thrown up toward us, his pony tail streaming up."""
     s = base(size, ss)
-    s.zenith = vec(1.0, 1.0, 1.0); s.horizon = vec(0.86, 0.9, 0.96); s.cloud_cover = 0.0
-    s.sun_dir = unit(vec(-0.3, 0.85, 0.42)); s.sun_col = vec(2.3, 2.25, 2.2)
-    s.exposure = 0.56
+    s.zenith = vec(3.2, 3.2, 3.2); s.horizon = vec(2.6, 2.75, 3.0); s.cloud_cover = 0.0
+    s.sun_dir = unit(vec(-0.5, 0.75, 0.42)); s.sun_col = vec(2.0, 1.9, 1.75)
+    s.exposure = 0.4
     pose = dict(lids=0.0, eye_big=1.22, pupil=0.75, mouth_open=1.0, mouth_wide=0.82, smile=-0.5, lid_tilt=14, gaze=(0.0, 0.25),
                 head_pitch=-34, head_roll=7, head_yaw=-5, tail_lift=0.85, tail_sway=-10, tail_nod=-30)
     arms = dict(l=(vec(-0.26, 0.3, 0.3), vec(-0.3, 0.8, 0.6), vec(0.1, -0.3, 1), 0.1, 1.0),
-                r=(vec(0.24, 0.12, 0.36), vec(0.35, 0.5, 0.9), vec(-0.1, -0.4, 1), 0.25, 1.0))
+                r=(vec(0.22, 0.2, 0.36), vec(0.3, 0.7, 0.7), vec(-0.1, -0.4, 1), 0.25, 1.0))
     with s.push(Rz(-12) @ Rx(24)):
         M3.twinsen_bust(s, pose, dress='jumper', arms=arms)
-    s.look(vec(0.08, 0.74, 0.86), vec(-0.03, 0.2, 0.1), 40)
+    s.look(vec(0.05, 0.62, 0.68), vec(-0.04, 0.25, 0.1), 38)
     return s
 
 
 def tw_reach(size, ss, t=0.0):
     """Reaching out to the crystal as it opens: its green-white light on his face from in front and below, dusk behind him."""
     s = base(size, ss)
-    s.set_night(cover=1.0, cloud_dark=(0.05, 0.09, 0.14), cloud_lit=(0.06, 0.1, 0.16), town_glow=(0.0, 0.05, 0.03), amb_add=(0.05, 0.08, 0.1))
+    s.set_night(cover=1.0, cloud_dark=(0.02, 0.03, 0.06), cloud_lit=(0.03, 0.05, 0.08), town_glow=(0.0, 0.03, 0.02), amb_add=(0.03, 0.045, 0.06))
     s.sun_dir = unit(vec(-0.5, 0.6, -0.5)); s.sun_col = vec(0.35, 0.4, 0.6)
     s.zenith = vec(0.04, 0.07, 0.12); s.horizon = vec(0.05, 0.1, 0.12)
     s.exposure = 0.8
-    light = vec(0.42, 0.18, 0.75)
-    s.lamp(light, (1.7, 3.3, 1.9), radius=0.06, rng=0.5)
-    s.lamp(vec(-0.6, 0.5, 0.5), (0.2, 0.34, 0.3), radius=0.1, rng=0.7, shadow=False)
-    pose = dict(lids=0.03, eye_big=1.1, pupil=0.9, mouth_open=0.3, smile=0.7, cheeks=0.5, lid_tilt=8, gaze=(-0.45, -0.1),
-                head_yaw=16, head_pitch=-4, head_roll=-5, tail_sway=6, tail_turn=40)
-    arms = dict(r=(vec(0.2, 0.12, 0.42), vec(0.45, 0.3, 1.0), vec(0.1, -1, 0.25), 0.1, 0.85))
-    with s.push(Ry(-8) @ Rx(-6)):
+    light = vec(-0.42, 0.24, 0.6)
+    s.lamp(light, (3.4, 6.2, 4.3), radius=0.06, rng=0.45)
+    s.lamp(vec(0.5, 0.5, -0.3), (0.6, 0.36, 0.66), radius=0.1, rng=0.6, shadow=False)          # (a rim from behind: the dusk)
+    pose = dict(lids=0.03, eye_big=1.1, pupil=0.9, mouth_open=0.3, smile=0.7, cheeks=0.5, lid_tilt=8, gaze=(0.35, -0.3),
+                head_yaw=-12, head_pitch=4, head_roll=5, tail_sway=-6, tail_turn=-40)
+    arms = dict(l=(vec(-0.25, 0.07, 0.4), vec(-0.4, -0.05, 1.0), vec(0.0, -1, 0.5), 0.08, 0.9))
+    with s.push(Ry(6) @ Rx(-6)):
         M3.twinsen_bust(s, pose, dress='jumper', arms=arms)
-    s.look(vec(-0.2, 0.26, 0.92), vec(0.06, 0.21, 0.05), 36)
+    s.look(vec(0.1, 0.2, 0.8), vec(-0.07, 0.2, 0.05), 36)
     return s
 
 
@@ -172,7 +172,7 @@ def ff_target(t):
     fade = _k(t, [(SEES + 0.22, 0.0), (SEES + 0.7, 0.55), (SEES + 1.15, 1.0)])                            # the mouth's fall, last of all
     p = dict(M3.FF_POSE)
     # the head: looking down at the little car, a dip for breath, thrown back, down again, then drawn back and turned away
-    p['head_pitch'] = _k(t, [(0.0, 10), (BREATH - 0.12, 11), (BREATH + 0.18, 16), (LAUGH + 0.26, -26), (LAUGH_END - 0.1, -22),
+    p['head_pitch'] = _k(t, [(0.0, 10), (BREATH - 0.12, 11), (BREATH + 0.18, 16), (LAUGH + 0.26, -18), (LAUGH_END - 0.1, -15),
                              (LAUGH_END + 0.36, 5), (SEES + 0.5, 3), (SEES + 1.0, -5)]) - 3.0 * h
     p['head_yaw'] = _k(t, [(0.0, -8), (BREATH, -6), (LAUGH + 0.4, 6), (LAUGH_END, 3), (SEES + 0.3, -3), (SEES + 0.95, -14)])
     p['head_roll'] = _k(t, [(0.0, 5), (LAUGH + 0.1, 3), (LAUGH + 0.5, -4), (LAUGH_END + 0.2, -1), (SEES + 0.8, -6)]) + 2.0 * math.sin(t * 9.0) * lg
@@ -200,7 +200,7 @@ def ff_target(t):
     p['brow_asym'] = _k(t, [(0.0, 0.35), (LAUGH, 0.3), (LAUGH + 0.3, 0.0), (SEES + 0.1, 0.0), (SEES + 0.4, 0.4), (SEES + 1.0, 0.1)])
     # the mouth: the grin; wide open and bouncing; shut to the grin again -- which goes last, corners first
     grin_open = 0.03
-    p['mouth_open'] = lerp(lerp(grin_open, 0.062 + 0.026 * h, lg), 0.05, fade) if fade < 0.999 else 0.05
+    p['mouth_open'] = lerp(lerp(grin_open, 0.088 + 0.04 * h, lg), 0.05, fade) if fade < 0.999 else 0.05
     p['mouth_open'] = lerp(p['mouth_open'], 0.022, math.sin(math.pi * min(1.0, fade * 1.6)) * 0.6 if fade < 0.625 else 0.0)
     p['jaw'] = lerp(lg * (0.72 + 0.28 * h), 0.45, fade)
     p['smile'] = lerp(lerp(1.0, 0.75, lg), -0.75, fade)
