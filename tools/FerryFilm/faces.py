@@ -405,13 +405,13 @@ def ff2_giant(size, ss, t=0.0):
     s = base(size, ss)
     s.set_night(cover=0.9, cloud_dark=(0.02, 0.022, 0.04), cloud_lit=(0.1, 0.07, 0.09), town_glow=(0, 0, 0), amb_add=(0.02, 0.025, 0.04))
     s.sun_dir = unit(vec(0.4, 0.25, -0.8)); s.sun_col = vec(0.5, 0.35, 0.4)
-    s.zenith = vec(0.02, 0.03, 0.07); s.horizon = vec(0.16, 0.09, 0.1); s.exposure = 0.9
-    s.lamp(vec(-1.3, 0.2, 1.3), (2.2, 4.2, 3.0), radius=0.03, rng=2.2)
-    s.lamp(vec(1.6, 2.2, -1.2), (2.4, 1.6, 1.5), radius=0.06, rng=2.0)
+    s.zenith = vec(0.02, 0.03, 0.07); s.horizon = vec(0.16, 0.09, 0.1); s.exposure = 0.75
+    s.lamp(vec(-2.3, 0.1, 0.5), (1.5, 3.2, 2.2), radius=0.03, rng=2.6)
+    s.lamp(vec(1.4, 2.4, -1.4), (1.6, 1.0, 1.0), radius=0.06, rng=2.0)
     p = dict(FF2['contempt'], head_yaw=-14, head_pitch=14, gaze=(-0.1, -0.9), glare=0, lean=8,
              hand_r=vec(0.3, -0.25, 0.3), hand_r_fw=vec(-0.4, -0.3, 0.8), hand_r_palm=vec(-0.2, -0.9, 0.2), hand_r_curls=0.4)
     M3.funfrock_body(s, p)
-    s.look(vec(-0.55, 0.12, 2.3), vec(0.0, 1.05, 0.0), 44)
+    s.look(vec(-0.3, 0.2, 1.7), vec(0.0, 1.12, 0.0), 46)
     return s
 
 

@@ -61,7 +61,7 @@ def materials(s):
     m('ff_iris2', srgb(92, 104, 100), 0.6, 80)
     m('ff_white', srgb(190, 186, 176), 0.4, 50)
     m('ff_in', srgb(16, 7, 7), 0, 1, flags=GLOW)
-    m('ff_tooth', srgb(196, 186, 160), 0.2, 20)
+    m('ff_tooth', srgb(150, 142, 120), 0.1, 12)
     m('ff_glare', (0.5, 0.72, 0.8), 0, 1, flags=GLOW)
     m('ff_brow', srgb(52, 30, 18), 0.15, 14)
     m('ff_hair', srgb(110, 62, 30), 0.8, 40)
@@ -374,7 +374,7 @@ def funfrock_head(s, p=None, variant=None):
     hd = 'ff_head'
     ang = L['angular']
     sm = max(-1.0, min(1.0, p['smile']))
-    mo = min(p['mouth_open'], 0.12) * 0.42                           # (his mouth opens less than half of what is asked)
+    mo = min(p['mouth_open'], 0.12) * 0.3                            # (his mouth opens a third of what is asked)
     jaw = min(1.0, p['jaw'])
     jd = jaw * 0.014 + mo * 0.35
     ch = p['cheeks']
@@ -436,8 +436,8 @@ def funfrock_head(s, p=None, variant=None):
     # the mouth: long, thin, straight, turned down; no lips to speak of
     my = -0.1 - jd * 0.4
     w = 0.066 * p['mouth_wide']
-    pts = mouth_curve(my, w, -0.34 + 0.42 * sm, max(mo, 0.0035), up=0.3, skew=p['sneer'] * 0.9, n=12, flat=0.5)
-    mouth(s, hd, fz, pts, dk, lip_r=0.0038, lip_k=0.01, tooth=0.011, teeth=(True, mo >= 0.012), tongue=False, upper_lip=0.5, lower_lip=1.0,
+    pts = mouth_curve(my, w, -0.34 + 0.42 * sm, max(mo, 0.0035), up=0.3, skew=p['sneer'] * 1.7, n=12, flat=0.5)
+    mouth(s, hd, fz, pts, dk, lip_r=0.0038, lip_k=0.01, tooth=0.0055, teeth=(True, False), tongue=False, upper_lip=0.5, lower_lip=1.0,
           tooth_mat='ff_tooth', inset=0.009, in_mat='ff_in')
     s.ellipsoid(hd, sk, (0, my - 0.02, fz(0, my - 0.02) - 0.004), (0.04, 0.01, 0.014), k=0.012)                           # under the lower lip
     for side in (-1, 1):
@@ -707,10 +707,10 @@ FF_EXPR = dict(
     stare=dict(),
     satisfied=dict(sneer=0.55, smile=0.2, lids=0.4),                                             # cold satisfaction: one corner of the mouth up
     contempt=dict(head_pitch=-9, gaze=(0.0, -0.75), lids=0.5, lids_low=0.2, smile=-0.25, sneer=-0.3, brow_asym=0.25),   # down his nose at something small
-    low_laugh=dict(smile=0.3, sneer=0.35, mouth_open=0.035, jaw=0.5, cheeks=1.0, lids=0.42, shoulders=0.35, head_pitch=-4),
-    anger=dict(brow_in=-1.0, brow_up=-0.6, lids=0.3, lids_low=0.45, mouth_open=0.03, mouth_wide=1.06, smile=-0.5, jaw=0.2, head_pitch=5),
+    low_laugh=dict(smile=0.3, sneer=0.35, mouth_open=0.03, jaw=0.5, cheeks=1.0, lids=0.42, shoulders=0.35, head_pitch=-4),
+    anger=dict(brow_in=-1.0, brow_up=-0.8, lids=0.34, lids_low=0.5, mouth_open=0.024, mouth_wide=1.06, smile=-0.5, jaw=0.2, head_pitch=5),
     dread=dict(brow_in=1.0, brow_up=1.0, lids=0.05, lids_low=0.05, eye_big=1.3, pupil=0.3, mouth_open=0.06, jaw=0.8, smile=-0.3, mouth_wide=0.9,
-               sweat=0.5, tuft_droop=0.5),
+               tuft_droop=0.5),
     flick_ready=dict(hand_r_curls=(0.9, 0.12, 0.06, 0.02), hand_r_thumb=1.0),      # (the right hand: the index finger held back by the thumb)
     flick_done=dict(hand_r_curls=(0.0, 0.12, 0.06, 0.02), hand_r_thumb=0.25),
     grip=dict(hand_l_curls=0.8, hand_l_thumb=0.7, hand_r_curls=0.8, hand_r_thumb=0.7),
