@@ -17,6 +17,13 @@ twice running while there is another. No list to edit: a second and a third film
 
 In the console, `playvideo BOAT1` goes the same way; `ui video FERRY1D <file.png>` writes a frame of one by name.
 
+Two more places take a film by its file's name, and play as before without the file:
+
+- `DREAMT.SMK` and `DREAMF.SMK`: the end of Polar Island's dream (`RACEMOD.CPP DreamFilm`), between the white the race fades to and
+  Zoe waking him: Twinsen on the peak first, or FunFrock. The scene after it fades in from black, as after every film.
+- `INTROLB.SMK`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`). Its
+  name begins as the game's does, so its voice tracks are chosen as `INTRO`'s are.
+
 ## Making film 1
 
 Nothing here is kept in git but the sources; frames and films go to a work folder (below, `W`).

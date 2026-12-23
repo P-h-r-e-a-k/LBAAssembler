@@ -8598,6 +8598,21 @@ static int PovShowing(void) {
 static int s_povWas = 0;
 S32 RaceMod_DriveIn(S32 scene);
 
+// The dream's ending (dream_any_end=, wake=): a film of its own between the white the race fades to and the scene he wakes up in, by who got
+// to the peak first -- DREAMT Twinsen, DREAMF FunFrock -- where the game folder has it (VIDEO\DREAMT.SMK, DREAMF.SMK: Acf_LooseFilm). The
+// film ends in black as every film does (PlayAcf), so the waking scene fades in from black and not from white. FALSE: no such film.
+static int DreamFilm(int won) {
+    const char *name = won ? "DREAMT" : "DREAMF";
+    char path[ADELINE_MAX_PATH];
+    if (RaceGame_Replaying() || !Acf_LooseFilm(name, path, ADELINE_MAX_PATH)) return 0;
+    Log_Info("[racemod] the dream's ending: %s", name);
+    SaveTimer();
+    HQ_StopSample();                        // (the race's engines: PlayAcf only holds the samples and lets them go on after it)
+    PlayAcf(name);
+    RestoreTimer();
+    return 1;
+}
+
 void RaceMod_Story(void) {
     RerunFrame(TimerRefHR);
     // (Twinsen's own view just ended: the whole picture drawn again -- with only what moved drawn over the picture kept, the room came back
@@ -8770,6 +8785,7 @@ void RaceMod_Story(void) {
             FadePalToPal(PtrPal, white);
             s_fadeFromWhite = 1;
         }
+        if (DreamFilm(s_endWon)) s_fadeFromWhite = 0;
         if (Comportement == C_BUGGY) LeaveBuggy(C_NORMAL);
         // (and on foot: LeaveBuggy leaves his move the car's, and a change of scene puts a hero whose move is the car's back in it --
         // OBJECT.CPP ChangeCube, MemoMove -- where he drove off his bed at the race's speed)
