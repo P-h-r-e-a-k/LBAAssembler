@@ -404,7 +404,8 @@ static float sdfHit(V ro, V rd, float tmax) {
     }
     return -1;
 }
-static float sdfShadowTo(V ro, V rd, float k, float tmax) {
+static int smoothLampShadow = 0;      /* FERRYFILM_SMOOTH_SHADOW=1: see sdfShadowTo. Off, every film is as it was */
+static float sdfShadowTo(V ro, V rd, float k, float tmax, float lampDist, float lampSize) {
     if (!nGroups) return 1;
     V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
     float t1 = -1;
@@ -413,6 +414,23 @@ static float sdfShadowTo(V ro, V rd, float k, float tmax) {
     if (t1 < 0) return 1;
     if (t1 > tmax) t1 = tmax;
     float res = 1, t = 0.012f;
+    if (smoothLampShadow && lampSize > 0) {
+        /* (FERRYFILM_SMOOTH_SHADOW=1) the penumbra a lamp of its own size casts: what stands h clear of the ray, t from the
+           surface and lampDist - t from the lamp, hides h * lampDist / (lampSize * t) of it. The plain estimate takes
+           no account of the lamp's nearness: a shade round a lamp dims everything it lights, and by the distance at the
+           ray's last sample, whose place changes from pixel to pixel -- rings of shadow over the whole pool of light */
+        /* (the steps' places are shifted by a number of the ray's own, so that what is left of the rings is grain, which
+           the samples of a pixel average, and not contour lines) */
+        float jit = 0.75f + 0.5f * hash3((int)(ro.x * 8192.0f), (int)(ro.y * 8192.0f) + 17, (int)(ro.z * 8192.0f) + 59);
+        t *= jit;
+        for (int i = 0; i < 400 && t < t1; i++) {       /* (in finer steps: the penumbra is narrow) */
+            float h = map(add(ro, mul(rd, t)), NULL);
+            if (h < 0.0004f) return 0;
+            res = fminf(res, h * lampDist / (lampSize * t));
+            t += clampf(h * 0.25f * jit, 0.003f, 0.3f);
+        }
+        return clampf(res, 0, 1);
+    }
     for (int i = 0; i < 90 && t < t1; i++) {
         float h = map(add(ro, mul(rd, t)), NULL);
         if (h < 0.0004f) return 0;
@@ -680,7 +698,7 @@ static V lampsAt(const Hit *h, V rd, V alb, int full) {
             V ro = add(h->p, mul(n, 0.004f));
             float tm, u, v, reach = fmaxf(0.0f, d - L->radius);
             if (meshHit(ro, l, reach, &tm, &u, &v, 1) >= 0) sh = 0;
-            else sh = sdfShadowTo(ro, l, 10, reach);
+            else sh = sdfShadowTo(ro, l, 10, reach, d, L->radius);
         }
         if (sh <= 0) continue;
         V c = mul(mulv(alb, L->col), diff * att * sh * (h->prelit ? 0.8f : 1.0f));
@@ -849,6 +867,7 @@ static void primBounds(const Prim *pr, V *lo, V *hi) {
 
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "render <frame.scn> <out.ppm> [out.depth]\n"); return 2; }
+    { const char *e = getenv("FERRYFILM_SMOOTH_SHADOW"); smoothLampShadow = e && e[0] == '1'; }
     FILE *f = fopen(argv[1], "rb");
     if (!f) { perror(argv[1]); return 1; }
     char magic[4]; fread(magic, 1, 4, f);
