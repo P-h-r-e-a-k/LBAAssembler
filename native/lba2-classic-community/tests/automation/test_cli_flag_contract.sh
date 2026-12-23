@@ -28,6 +28,9 @@ precheck
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
+printf 'vsync off\n' > "$tmp/contract.cfg" # --exec-file's script
+printf '1 vsync off\n' > "$tmp/contract_at.txt" # --exec-at-file's
+
 SAVE="$REPO/tests/savegame/corpus/saves/steam_classic_2023/Anon1.LBA"
 [ -f "$SAVE" ] || skip "fixture save missing: $SAVE"
 
@@ -48,6 +51,8 @@ MODES="
 --user-dir|
 --headless|--headless
 --no-autosave|--no-autosave
+--no-autoexec|--no-autoexec
+--boot|--boot title
 --tick|--tick 3
 --exit|--exit
 --fixed-dt|--fixed-dt 16
@@ -82,6 +87,8 @@ WRITERS="
 --load|--load \"$SAVE\"
 --exec|--exec \"vsync off\"
 --exec-at|--exec-at 1 \"vsync off\"
+--exec-at-file|--exec-at-file \"$tmp/contract_at.txt\"
+--exec-file|--exec-file \"$tmp/contract.cfg\"
 "
 # --listen declares that it writes because it carries console commands, exactly as
 # --exec does. Proving it needs a client on the socket sending one, which is the

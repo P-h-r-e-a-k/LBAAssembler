@@ -2923,6 +2923,64 @@ S32 Menu_MainOptionsCapture(const char *path) {
     return s_menu_capture_matches_presented;
 }
 
+/* The menu that has the frame, for a script's `waitfor` (GameMenu_ScriptState).
+   DoGameMenu publishes its menu and its cursor for as long as it runs, and a menu it
+   opens (Options from the title) publishes its own until it returns. */
+struct T_GAMEMENU_SHOWN {
+    U16 *menu;
+    const S16 *selected;
+    S32 ready; /* past the menu's first input poll */
+    T_GAMEMENU_SHOWN *under;
+};
+static T_GAMEMENU_SHOWN *s_menuShown = NULL;
+
+struct GameMenuShownScope {
+    T_GAMEMENU_SHOWN shown;
+    GameMenuShownScope(U16 *menu, const S16 *selected) {
+        shown.menu = menu;
+        shown.selected = selected;
+        shown.ready = FALSE;
+        shown.under = s_menuShown;
+        s_menuShown = &shown;
+    }
+    ~GameMenuShownScope() { s_menuShown = shown.under; }
+};
+
+static const char *GameMenu_PageWord(const U16 *menu) {
+    if (menu == GameMainMenu) return "title";
+    if (menu == GameOptionMenu) return "options";
+    if (menu == DisplayMenu) return "display";
+    if (menu == ResolutionMenu) return "resolution";
+    if (menu == VolumeMenu) return "volume";
+    if (menu == LanguageMenu) return "language";
+    if (menu == AdvancedOptionMenu) return "advanced";
+    if (menu == CameraMenu) return "camera";
+    if (menu == ControllerMenu) return "controller";
+    if (menu == SavedConfirmMenu) return "confirm";
+    if (menu == GameChoiceMenu) return "choice";
+    return "race";
+}
+
+S32 GameMenu_ScriptState(S32 *isMain, const char **page, char *choice, U32 cap) {
+    /* The title's attract reel runs inside the title menu's loop, but the menu is not
+       on screen while it plays. */
+    if (s_menuShown == NULL || !s_menuShown->ready || DemoSlide)
+        return 0;
+    if (isMain)
+        *isMain = s_menuShown->menu == GameMainMenu;
+    if (page)
+        *page = GameMenu_PageWord(s_menuShown->menu);
+    if (choice && cap) {
+        char text[256];
+        const S16 sel = *s_menuShown->selected;
+        text[0] = 0;
+        if (sel >= 0 && sel < (S16)s_menuShown->menu[1])
+            BuildCustomMenuText(s_menuShown->menu[4 + 1 + sel * 2], text);
+        snprintf(choice, cap, "%s", text);
+    }
+    return 1;
+}
+
 S32 DoGameMenu(U16 *ptrmenu) {
     S32 flag = 1;
     U32 chrono;
@@ -2938,6 +2996,8 @@ S32 DoGameMenu(U16 *ptrmenu) {
     InitWaitNoKey();
     InitWaitNoInput(I_JOY | I_FIRE | I_MENUS | I_ACTION);
     MenuInput_Suppress(MENU_INPUT_ALL);
+    /* Shown to a script only once the latches above have passed (see `ready`). */
+    GameMenuShownScope shownScope(ptrmenu, &selected);
     // (the wheel's notches a page before didn't read are not this one's: they moved a volume slider here, or the camera's zoom after)
     ConsumeMouseWheelY();
 
@@ -2953,6 +3013,10 @@ S32 DoGameMenu(U16 *ptrmenu) {
     while (TRUE) {
         ManageTime();
         MyGetInput();
+        /* The suppress above lifts a direction only on a poll where it is not held, so a
+           press that lands on this first poll is ignored until released. From here a
+           press counts, which is what `waitfor title` promises a script. */
+        shownScope.shown.ready = TRUE;
 
         // (the race game's window resized: its picture fitted to the window, RES_SWITCH.CPP -- the backdrop made again at the new size,
         // and the rows drawn again on it; a race game's page draws itself again first: MENU_RELAYOUT)

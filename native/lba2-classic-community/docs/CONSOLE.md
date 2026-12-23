@@ -38,6 +38,33 @@ The console is supported with the SDL backend (default in this project).
 
 Unknown commands print a hint to use **cmdlist**. Commands that need an in-game scene (**give**, **savebug**) print a short reason if used while a video is playing, before a scene exists, or in the phantom-cube state.
 
+## Scripts
+
+A script is a file of console commands: one per line or separated by `;`, with `//` starting a comment that runs to the end of the line, at the start of a command or after a blank.
+
+- **exec** &lt;file&gt; runs a file from the user folder (the one with `lba2.cfg`); `.cfg` is added when the name has no extension, and a name may hold a space. Not a full path and not `..`: a file anywhere else goes through `--exec-file`. Inside a script, the file's commands run before the rest of it.
+- **wait** [n] [ticks|polls] pauses the script for n game ticks, 1 without a number. Only inside a script. Ticks stand still while a menu or a dialogue is open, so a script waiting for ticks waits through it. `wait 6 polls` counts keyboard polls instead, which a menu keeps taking. A `wait` it refuses (a bad number or unit) stops the script, as the rest would otherwise run early.
+- **waitfor** &lt;condition&gt; pauses the script until the condition holds, and goes on at once if it already does. Only inside a script. The conditions: `menu` (any menu is open; `gamemenu` is the same), `menu <page>` (that one: `title`, `options`, `display`, `resolution`, `volume`, `language`, `advanced`, `camera`, `controller`, `confirm`, `choice` for a dialogue's question, `race` for the race game's pages), `cursor <row>` (the cursor on that row, as the game's language shows it, in any case; a row that shows a value is found by what stands before its colon too: `cursor Renderer`), `title` (the title menu, which is also the one Esc opens in play), `play` (the game is running). `onscreen` prints what is on screen in these words. Every condition but `play` holds only once the keys a script pressed are up again, counting a `key` asked for now that has not gone down yet (one armed for a later poll counts once it is down), and a menu condition only once the menu takes keys, so the next `key` always counts. A `waitfor` not met in 30 seconds of real time stops the script (time the attract demo holds it does not count), and so does a condition the build does not know; a script from the command line then fails the run, saying what was on screen. The screens that keep a loop of their own are not menus to `waitfor`: the save list, the keys page, the holomap, the inventory, and the race game's car and times pages.
+- **While a menu or a dialogue has the frame**, a script that a poll wait or a `waitfor` lets go runs right there, inside it, so its next `key` reaches that menu. In play it runs at the next tick, where `--exec-at` runs. So a script can walk a menu one key at a time:
+
+  ```
+  key 61 3                        // Options, from play
+  waitfor menu options
+  key down 2
+  waitfor cursor Display
+  key enter 2
+  waitfor menu display
+  ```
+
+  A script that has waited presses a key that is still held one poll after it lifts, so its two `key down 2` in a row are two presses; keys laid out by polls beforehand (`key enter 2 30`) stay where they were put. A `ui` capture holds the script that typed it until its menu closes; a walk through that menu goes in a second script (`--exec` beside `--exec-file`).
+- **autoexec.cfg** in the user folder runs once, at startup: once the game is up, before the logos and the title menu, as Quake runs its own. With no such file nothing happens and nothing is said. No game tick passes there, so a tick `wait` holds the rest of the file until a game is under way; the title screen's attract demo does not count. A `waitfor title` or a poll wait does not hold it. The command line's `--exec-file` and `--exec` run at the first game tick, after autoexec, and win over everything before its first `wait`; what it holds past that tick runs after them. `--no-autoexec` skips it, and so does a replay: the recording carries the commands that ran during it.
+- **autoexec.cfg's settings last for the run.** A setting it changes applies, and `lba2.cfg` keeps what it held, so deleting `autoexec.cfg` undoes it. Each one says so as it is set (`autoexec.cfg: VSync 0 is for this run only; lba2.cfg keeps 1`; a `runonly` says `runonly:`), `renderer` and `resolution` too, which are made a frame later. Changing the setting during the run, in the menu or at the prompt, saves it as usual. Setting it back to exactly autoexec's value cannot be told from never touching it, and keeps the old one. **runonly** &lt;command&gt; runs one command the same way.
+- The command line runs scripts too: `--exec`, `--exec-at` and the commands of `when` and `until` take `wait` and `waitfor`, and `--exec-file <file>` runs a file from anywhere ([CONTROL.md](CONTROL.md)). `--boot title` starts a run at the title menu instead of in a game, with `--exec-file` and `--exec` already running. In a command line's text, `//` is a comment only where a command starts, so an argument may begin with it.
+
+The limits, each refused with a line that names it: a script holds at most 16383 bytes unread, an `exec` nests at most 8 deep, one script runs at most 65536 commands, a command is under 256 characters (under 248 in autoexec.cfg and `runonly`, which a recording stores behind `runonly `; one on the command line itself is cut there and run), 8 scripts run at once, a wait is at most 1000000 ticks or polls, and a `waitfor` gives up after 30 seconds.
+
+A session recording holds the commands a script ran, where they ran, and never `exec`, `wait` or `waitfor` themselves, so a replay needs neither the file nor its timing. A command autoexec.cfg runs during the recording is held as `runonly <command>`, so a replay keeps its settings out of `lba2.cfg` too; what it set before the recording began is not in the recording, and a replay runs at its own folder's settings.
+
 ## Cheats (by name)
 
 These mirror the classic key-sequence cheats; you can type their name directly at the prompt and press Enter:

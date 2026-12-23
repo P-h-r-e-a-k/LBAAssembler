@@ -57,6 +57,10 @@ extern void DrawOneChoice(S32 x, S32 y, S32 type, S32 num, S32 select);
 extern void DrawGameMenu(U16 *ptrmenu, S32 justone);
 /*--------------------------------------------------------------------------*/
 extern S32 DoGameMenu(U16 *ptrmenu);
+/* For a script's `waitfor`: non-zero while a menu (DoGameMenu) has the frame, with *isMain set for the title menu, the page's word in
+   *page and the cursor row's text in the game's own encoding (each may be NULL). The words: title, options, display, resolution,
+   volume, language, advanced, camera, controller, confirm, choice (a dialogue's), and race for the race game's pages. */
+extern S32 GameMenu_ScriptState(S32 *isMain, const char **page, char *choice, U32 cap);
 /* The race game's window resized and its picture fitted to it while a menu is up (RES_SWITCH.CPP Res_ApplyWindowFit): DoGameMenu
    makes the backdrop again at the new size and draws its rows; with MenuRelayoutReturns set (the race game's pages, which draw a header
    and text of their own over the backdrop) it returns MENU_RELAYOUT instead, for the page to draw itself again and call it again. */

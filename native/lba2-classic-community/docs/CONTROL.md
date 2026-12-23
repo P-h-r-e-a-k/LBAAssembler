@@ -63,6 +63,23 @@ lba2cc --help                 print the player-facing flag list and exit (an unk
                               --exec "cube 154; teleport actor 3" teleports in the OLD
                               cube and the pending change then resets the hero. Instead:
                               --exec "cube 154" --exec-at 10 "teleport actor 3"
+                              Both run as console scripts, so `wait <ticks>` works
+                              inside them: --exec "cube 154; wait 10; teleport actor 3"
+                              and so do `wait <n> polls` and `waitfor`, for menus.
+                              `//` is a comment only where a command starts. A script
+                              still waiting at the end, or refused, fails the run.
+       --exec-file <file>     run a file of console commands on the first tick, before
+                              --exec: one per line or ';'-separated, `//` comments,
+                              `wait <ticks>` and `exec <name>` between them. Up to 16383
+                              bytes; a missing or longer file refuses the run (exit 2).
+                              See CONSOLE.md, Scripts
+       --no-autoexec          don't run autoexec.cfg from the user folder
+       --boot <title|logos>   start as a player does instead of straight into a game: at
+                              the title menu, or the logos first. --exec-file and --exec
+                              start before it, right after autoexec.cfg; --exec-at, --tick
+                              and the budget count from the first tick of the game the
+                              title starts (the attract demo's ticks do not count). No
+                              --load, --replay or --demo. See "Driving a menu from a script"
        --tick <N>             advance N simulation ticks
        --fixed-dt <ms>        advance the clock by a constant <ms> per tick (deterministic,
                               but only in a --headless run)
@@ -108,8 +125,11 @@ distributor/Adeline logos. Flags that only describe the environment (`--headless
 `--no-autosave`, `--resolution`, `--language`, `--no-audio`, `--vsync`) do not, so
 `lba2cc --headless` on its own is still just the game, with no window.
 
-Order of operations: `--load` (or a fresh start) → first tick runs `--exec` →
-advance to N ticks → `--dump-state` + `--screenshot` → `--exit`.
+Order of operations: `autoexec.cfg` at startup → `--load` (or a fresh start) → first tick
+runs `--exec-file`, then `--exec` → advance to N ticks → `--dump-state` + `--screenshot` →
+`--exit`. A script still waiting when the run ends fails it, as an `--exec-at` the run
+never reached does. Under `--boot`, `--exec-file` and `--exec` run at startup instead, and
+the title menu starts the game.
 
 ### Examples
 
@@ -612,6 +632,65 @@ This verb needs a voice line to be playing, so it is the one place that cannot u
 `--headless` helpers, which imply `--no-audio`. `IsSamplePlaying` is then always false and
 every wait-for-the-line loop falls straight through. `ctl_voice` in `tests/automation/lib.sh`
 is the windowless-but-audible pairing; see `test_askchoice_menus_consume.sh`.
+
+### Driving a menu from a script
+
+Ticks stand still while a menu has the frame, so an `--exec-at` cannot reach inside one, and a
+pre-armed `key ... <delay>` has to guess how many polls each step takes. A script can step
+through instead, one key at a time, waiting for the menu to get where the key leads:
+
+```bash
+cat >walk.cfg <<'EOF'
+wait 60
+key 61 3                              // Options, from play
+waitfor menu options
+key down 2
+waitfor cursor Display
+key enter 2
+waitfor menu display
+key esc 2
+waitfor menu options
+key esc 2
+waitfor play
+EOF
+lba2cc --headless --load mysave --fixed-dt 16 --exec-file walk.cfg --tick 200 --exit
+```
+
+`waitfor` and `wait <n> polls` are checked at every keyboard poll. While a menu or a dialogue
+polls (no tick between two polls), a script they let go runs at that poll, inside the menu; in
+play it runs at the next tick, where `--exec-at` does. The conditions are in
+[CONSOLE.md](CONSOLE.md#scripts); `onscreen` prints what is on screen in their words. Three
+rules keep a walk honest:
+
+- **A menu condition means the menu takes the next key.** It holds only once every key the
+  harness holds is up, and every key asked for now has gone down and up (one armed for a later
+  poll counts once it is down; `play` ignores keys), so an Enter after `waitfor cursor` is never
+  swallowed by the Down still held; and a menu counts as up only after its first poll, past the
+  latch that drops a key pressed as it opens.
+- **Two presses of one key stay two.** From a script that has waited, a `key` for a key still
+  held or armed starts one poll after that hold lifts. Keys laid out by polls beforehand, as the
+  scripts without a wait do, stay at the polls they name.
+- **A `waitfor` that never holds fails the run**, after 30 seconds of real time, naming the
+  condition and what was on screen. Real time because the limit only decides when to give up:
+  the logos poll thousands of times a second, and a run that gets there behaves the same.
+
+`--boot title` starts the run at the title menu rather than in a game: autoexec.cfg, then
+`--exec-file` and `--exec`, then the title. It needs a user folder with a save in it, as a
+returning player has; a first launch goes straight into the intro, as the game does. The
+title's rows are Resume Game, New Game, Load Game, Options Menu and Quit:
+
+```bash
+printf 'waitfor title\nkey down 2\nwaitfor cursor New Game\nkey enter 2\nwaitfor play\n' >new.cfg
+lba2cc --headless --boot title --user-dir returning --fixed-dt 16 --exec-file new.cfg \
+    --tick 20 --dump-state new.json --exit
+```
+
+`--tick` counts from the first tick of the game the title started. `--boot logos` shows the
+distributor and Adeline logos first. Left at the title, the attract demo starts after a minute
+of game time, which `--fixed-dt` without pacing reaches in a few seconds; `title` does not hold
+while it plays. A run with `--exit` whose scripts end at a menu, keys up, with no game started
+and no `exit`, fails after two seconds there and says so, as no tick budget can end it. See
+`test_boot_title.sh`.
 
 ### Test fixtures and goldens
 

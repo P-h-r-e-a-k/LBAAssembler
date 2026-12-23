@@ -1,8 +1,10 @@
 #include "C_EXTERN.H"
 
 #include "CONFIG_FILE.H"
+#include "CONFIG_OVERLAY.H" /* autoexec.cfg's settings stay out of lba2.cfg */
 #include "SETTINGS.H"
 #include "CONSOLE/CONSOLE.H" /* Console_SetToggleScancode */
+#include "CONSOLE/CONSOLE_SCRIPT.H" /* the hook around a run-only script's commands */
 #include "CONTROL.H"         /* Control_Has* / Control_Get*: the per-run overrides */
 #include "DIRECTORIES.H"     /* the cfg's path */
 #include "DISTRIB.H"         /* Distrib_* : the release the data says it is */
@@ -479,8 +481,16 @@ void ReadConfigFile(void) {
    WriteConfigValue below; reaching for DefFileBufferWrite* directly gets a
    refusal, and callers that do not check for one report success while storing
    nothing. */
+
+/* Room for the owned file. ScreenAux is at least this big at every resolution. */
+#define OWNED_CONFIG_SIZE (640 * 480 + RECOVER_AREA)
+
+/* Where the owned file is read to when not ScreenAux: CaptureConfig's own buffer,
+   for its one call. */
+static void *OwnedConfigBuffer = NULL;
+
 static void OpenOwnedConfig(void) {
-    DefFileBufferInit(PathConfigFile, ScreenAux, (640 * 480 + RECOVER_AREA));
+    DefFileBufferInit(PathConfigFile, OwnedConfigBuffer ? OwnedConfigBuffer : (void *)ScreenAux, OWNED_CONFIG_SIZE);
 }
 
 static void RestackDataConfig(void) {
@@ -536,6 +546,12 @@ S32 ReloadConfigFile(const char *seed) {
     /* The text bank loaded, and its voices, are in the languages it was loaded in. */
     if (LastFileInit >= 0)
         ReloadMultiTextFile(LastFileInit);
+    /* The console's scripts come from the folder of the player who is playing. */
+    {
+        char scripts[ADELINE_MAX_PATH];
+        GetCfgPath(scripts, ADELINE_MAX_PATH, "");
+        Console_ScriptSetDirectory(scripts);
+    }
     Log_Info("[config] read again from %s", PathConfigFile);
     return rebuilt;
 }
@@ -547,15 +563,17 @@ S32 WriteConfigValue(const char *ident, S32 value) {
     return ok;
 }
 
-/*──────────────────────────────────────────────────────────────────────────*/
-void WriteConfigFile(void) {
+/* The owned file alone, left open on its own: the first two of the three
+   steps. `batch` 0 is for a capture (CONFIG_OVERLAY.H), whose writes the filter
+   drops, so there is nothing to commit and no temp file to make. */
+static void WriteOwnedConfigBody(S32 batch) {
     OpenOwnedConfig();
 
     // Batch the whole save into one fsync + atomic rename. Without this, each of
     // the ~30 writes below would fsync + rename on its own, which is noticeably
     // slow on a settings change. If a batch can't start, the writes fall back to
     // the per-call atomic path and still persist correctly.
-    S32 batched = DefFileBufferBeginBatch();
+    S32 batched = batch ? DefFileBufferBeginBatch() : FALSE;
 
     WriteInputConfig();    // Sauve Config Clavier dans LBA2.CFG
     Settings_WriteConfig(GamepadSettings, GAMEPAD_SETTING_COUNT);
@@ -603,7 +621,111 @@ void WriteConfigFile(void) {
     if (batched) {
         DefFileBufferEndBatch();
     }
+}
 
+/* What a full write would put in the file, recorded and not written. In a buffer of
+   its own and with the reader's state put back: ScreenAux may hold the scene's
+   background, and this runs around every command of autoexec.cfg. Returns FALSE
+   when there was no memory for it. */
+static S32 CaptureConfig(S32 which) {
+    void *buffer = malloc(OWNED_CONFIG_SIZE);
+    T_DEFFILE_STATE saved;
+
+    if (!buffer)
+        return FALSE;
+    DefFileBufferSaveState(&saved);
+    OwnedConfigBuffer = buffer;
+    ConfigOverlay_CaptureBegin(which);
+    WriteOwnedConfigBody(FALSE);
+    ConfigOverlay_CaptureEnd();
+    OwnedConfigBuffer = NULL;
+    DefFileBufferRestoreState(&saved);
+    free(buffer);
+    return TRUE;
+}
+
+/* The run whose command is being folded, for the messages: autoexec.cfg, or a
+   `runonly` typed. */
+static char OverlayLabel[64] = "autoexec.cfg";
+
+static void ReportOverlay(const char *key, const char *kept, const char *now) {
+    if (now == NULL)
+        Console_Print("%s: %s does not fit among the %d settings held back; lba2.cfg will save it", OverlayLabel,
+                      key, CONFIG_OVERLAY_MAX_KEYS);
+    else if (kept == NULL)
+        Console_Print("%s: %s %s is for this run only; not saved to lba2.cfg", OverlayLabel, key, now);
+    else
+        Console_Print("%s: %s %s is for this run only; lba2.cfg keeps %s", OverlayLabel, key, now, kept);
+}
+
+/* Set between the two halves of a command from a run-only script: its writes are
+   being dropped and its changes are not folded yet. */
+static S32 OverlayLineOpen = FALSE;
+static S32 OverlayLineCaptured = FALSE;
+/* What overflows once (a key or value past the limits) overflows on every line
+   after it, so it is said once a run. */
+static S32 OverlayOverflowSaid = FALSE;
+
+static void OverlayLineBegin(void) {
+    OverlayLineCaptured = CaptureConfig(0);
+    ConfigOverlay_Suppress(1);
+    OverlayLineOpen = TRUE;
+}
+
+static void OverlayLineEnd(void) {
+    ConfigOverlay_Suppress(0);
+    OverlayLineOpen = FALSE;
+    if (!OverlayLineCaptured || !CaptureConfig(1)) {
+        Console_Print("%s: no memory to hold its settings back; lba2.cfg may save them", OverlayLabel);
+        return;
+    }
+    ConfigOverlay_Fold(ReportOverlay);
+    if (ConfigOverlay_CaptureOverflowed() && !OverlayOverflowSaid) {
+        OverlayOverflowSaid = TRUE;
+        Console_Print("%s: lba2.cfg holds more than %d keys or one too long; a setting past them may be saved",
+                      OverlayLabel, CONFIG_OVERLAY_MAX_CAPTURE);
+    }
+}
+
+void ConfigFile_RunOnlyBegin(const char *label) {
+    snprintf(OverlayLabel, sizeof OverlayLabel, "%s", label ? label : "runonly");
+    OverlayLineBegin();
+}
+
+void ConfigFile_RunOnlyEnd(void) {
+    if (OverlayLineOpen)
+        OverlayLineEnd();
+}
+
+static void ScriptLineHook(int flags, int phase, const char *label) {
+    if (!(flags & CONSOLE_SCRIPT_OVERLAY))
+        return;
+    if (phase == 0)
+        ConfigFile_RunOnlyBegin(label);
+    else
+        ConfigFile_RunOnlyEnd();
+}
+
+void ConfigFile_InstallScriptOverlay(void) {
+    DefFileBufferSetWriteFilter(ConfigOverlay_Filter);
+    Console_ScriptSetLineHook(ScriptLineHook);
+}
+
+/* A full write in the middle of such a command (`exit` ends the game from inside
+   it; a menu it opened saves) would otherwise be dropped whole. Fold what the
+   command changed so far, write with that held back, and open the command again. */
+static void WriteOwnedConfigFolded(void) {
+    const S32 open = OverlayLineOpen;
+    if (open)
+        OverlayLineEnd();
+    WriteOwnedConfigBody(TRUE);
+    if (open)
+        OverlayLineBegin();
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+void WriteConfigFile(void) {
+    WriteOwnedConfigFolded();
     /* Reads after this point see what the boot assembled, which matters because
        this is also called mid-run: the options menu and a resolution switch. */
     RestackDataConfig();

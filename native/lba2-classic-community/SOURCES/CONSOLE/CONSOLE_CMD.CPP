@@ -5,6 +5,7 @@
 #include "CONSOLE.H"
 #include "CONSOLE_STATE.H"
 #include "CONSOLE_GIVE.H"
+#include "CONSOLE_SCRIPT.H" // exec, wait
 #include "../C_EXTERN.H"
 #include <SVGA/CLIP.H>     /* SetClipWindow: the cube jump clears a cutscene letterbox */
 #include "../COMMON.H"
@@ -52,6 +53,14 @@ extern S32 GfxDitherShading;
 #include "../CONFIG_FILE.H"     // renderer: WriteConfigFile
 #include <GPU/GPURENDERER.H>    // renderer: GpuRenderer_ActiveBackend
 
+/* TRUE for a command of a run whose settings last for this run only (autoexec.cfg, `runonly`): what it puts off to a later frame is
+   kept out of lba2.cfg there as well (ConfigFile_RunOnlyBegin) */
+static bool RunOnlyExecuting() {
+    int flags = 0;
+    return Console_ScriptExecuting(&flags) && (flags & CONSOLE_SCRIPT_OVERLAY);
+}
+
+static bool s_rendererRunOnly = false;   // (asked for by such a run)
 static int s_rendererPending = -1;   // (cmd_renderer's switch, made before the next frame: Console_ApplyPendingResSwitch; -1 none)
 /* renderer [software|opengl|sdl3gpu]: the renderer from the next frame (the race game's Display page's Renderer row does the same), kept in
    lba2.cfg's Renderer; with no argument, the one in use */
@@ -76,14 +85,18 @@ static void cmd_renderer(int argc, const char *argv[]) {
     // the present went on into its hook, now nothing -- the user's LBRA, 2026-11-20, `renderer software` sent while a line was on
     // screen: Dial > SpeakAnimation > BoxBlit > a call to address 0)
     s_rendererPending = (int)want;
+    s_rendererRunOnly = RunOnlyExecuting();
     Console_Print("renderer: %s from the next frame", GpuRenderer_BackendName(want));
 }
 static void ApplyPendingRenderer(void) {
     if (s_rendererPending < 0) return;
     const GpuRendererBackendId want = (GpuRendererBackendId)s_rendererPending;
     s_rendererPending = -1;
+    const bool runOnly = s_rendererRunOnly;
+    if (runOnly) ConfigFile_RunOnlyBegin("runonly renderer");
     if (Renderer_ApplyChoice(want))
         WriteConfigFile();
+    if (runOnly) ConfigFile_RunOnlyEnd();
     /* the whole picture drawn again on the new window: the scene's partial redraws (the boxes round what moves) would go on over a
        picture the new renderer never drew, black boxes round the actors until the next whole redraw */
     FirstTime = AFF_ALL_FLIP;
@@ -1721,6 +1734,7 @@ static U32 s_resSwitchPendingW = 0, s_resSwitchPendingH = 0;
 static bool s_resNoRevert = false, s_resSwitchPendingNoRevert = false;
 /* (in Console_ApplyPendingResSwitch's own call: no present is under way) */
 static bool s_resBetweenFrames = false;
+static bool s_resSwitchPendingRunOnly = false;   // (a deferred switch asked for by autoexec.cfg or `runonly`)
 
 /* Shared "fire the orchestrator, then arm the keep/revert dialog" path. Pulls
    the safety gate, captures the previous (W, H), closes the console so the
@@ -1772,6 +1786,7 @@ static void res_do_switch(U32 newW, U32 newH) {
         s_resSwitchPendingW = newW;
         s_resSwitchPendingH = newH;
         s_resSwitchPendingNoRevert = s_resNoRevert;
+        s_resSwitchPendingRunOnly = RunOnlyExecuting();
         Console_Print("Resolution: %ux%u", newW, newH);
         if (newW < UI_CANVAS_W || newH < UI_CANVAS_H)
             Console_Print("  note: below %ux%u the UI is clipped; world render is unaffected.",
@@ -1810,9 +1825,12 @@ void Console_ApplyPendingResSwitch(void) {
         return;
     s_resSwitchPending = false;
     s_resNoRevert = s_resSwitchPendingNoRevert;
+    const bool runOnly = s_resSwitchPendingRunOnly;
+    if (runOnly) ConfigFile_RunOnlyBegin("runonly resolution");
     s_resBetweenFrames = true;
     res_do_switch(s_resSwitchPendingW, s_resSwitchPendingH);
     s_resBetweenFrames = false;
+    if (runOnly) ConfigFile_RunOnlyEnd();
     s_resNoRevert = false;
 }
 
@@ -3500,6 +3518,15 @@ void Console_RegisterAll(void) {
        It offers each typed verb here first and dispatches its own table only if
        nothing claims it. */
     Console_SetVerbClaim(TryExecuteCheatByName);
+
+    /* `exec <name>` reads from the user folder, where autoexec.cfg lives. */
+    {
+        char userDir[ADELINE_MAX_PATH];
+        GetDefaultUserDir(userDir);
+        Console_ScriptSetDirectory(userDir);
+    }
+    Console_ScriptRegister();
+    ConfigFile_InstallScriptOverlay();
 
     Console_RegisterCommandEx("cube", cmd_cube, "Go to cube N (e.g. cube 5)", "cube <number>",
                               "Any state; closes console. Cube change applies next frame.");

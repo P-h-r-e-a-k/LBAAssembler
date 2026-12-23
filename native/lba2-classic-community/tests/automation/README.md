@@ -30,6 +30,7 @@ suite still passes, since CI cannot say so.
 | [test_autocam_orbit_snap.sh](test_autocam_orbit_snap.sh) | Auto camera: touching the stick must not snap the view through rotation the hero accumulated while turning in place (#450). | - |
 | [test_behaviour_cancels_jump.sh](test_behaviour_cancels_jump.sh) | A behaviour press cancels the animation in progress, on the frame it arrives. | - |
 | [test_blowgun_release_throttle.sh](test_blowgun_release_throttle.sh) | #407 regression: the fixed-timestep throttle must not drop a hero input EDGE. | - |
+| [test_boot_title.sh](test_boot_title.sh) | --boot: a harness run that starts as a player does, at the title menu, driven by a script. | save fixture |
 | [test_camera_axes.sh](test_camera_axes.sh) | Elevation and zoom: the two Auto-camera axes that are not orbit. | - |
 | [test_camera_interior.sh](test_camera_interior.sh) | The Auto camera must stay out of interiors, whatever the player has it set to. | - |
 | [test_camzone_hold.sh](test_camzone_hold.sh) | A camera zone's authored angle must survive the Auto camera being switched on. | - |
@@ -49,6 +50,7 @@ suite still passes, since CI cannot say so.
 | [test_dodge_direction.sh](test_dodge_direction.sh) | The dodge is a modifier: it changes what a direction means rather than doing anything itself. | - |
 | [test_dump.sh](test_dump.sh) | --dump-state: the hand-written JSON is well-formed and has the expected shape. | save fixture |
 | [test_exec.sh](test_exec.sh) | --exec: console commands mutate observable state. | save fixture |
+| [test_exec_script.sh](test_exec_script.sh) | Console scripts in the engine: autoexec.cfg, --exec-file, exec and wait. | save fixture |
 | [test_followcam_hold.sh](test_followcam_hold.sh) | Hold-angle is the free-camera contract: once the player has set an angle, the camera keeps it while the hero turns underneath, and gives it up only on a scene change or Center camera. | - |
 | [test_followcam_interrupt.sh](test_followcam_interrupt.sh) | An orbit interrupted by something else taking the camera must not resume afterwards, and must not leave the next orbit thinking it is already under way. | - |
 | [test_followcam_recenter.sh](test_followcam_recenter.sh) | The classic camera (cam_hold_angle 0) drifts back behind the hero after a manual pan, but only once he is walking and only after a grace window. | - |
@@ -81,6 +83,7 @@ suite still passes, since CI cannot say so.
 | [test_res_switch_console.sh](test_res_switch_console.sh) | Console verb `resolution`: drive Res_Switch through the user-facing path. | save fixture |
 | [test_res_switch_dialog.sh](test_res_switch_dialog.sh) | Revert dialog: the keep/revert modal that appears after every successful `resolution` console verb (per docs/RUNTIME_RESOLUTION.md). | save fixture |
 | [test_screenshot.sh](test_screenshot.sh) | --screenshot: writes a real PNG of the rendered frame. | save fixture |
+| [test_script_waitfor.sh](test_script_waitfor.sh) | A script steps through a menu with waitfor and `wait <n> polls`, from inside it. | save fixture |
 | [test_skip_modals.sh](test_skip_modals.sh) | `skipmodals` console command: a headless run gets past a give/talk dialog instead of hanging. | - |
 | [test_spell_keys_bypass.sh](test_spell_keys_bypass.sh) | The spell keys reach the game without reaching Input, and this is what that costs. | - |
 | [test_tick.sh](test_tick.sh) | --tick: the keystone differential test. | save fixture |

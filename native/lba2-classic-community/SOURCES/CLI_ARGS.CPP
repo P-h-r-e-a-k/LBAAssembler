@@ -101,11 +101,20 @@ static const T_CLI_FLAG CliFlags[] = {
     {"--load", 1, 0, 0, 1, NULL, "<slot>", "restore a save before the run starts"},
     /* The console is the engine's imperative channel: `vsync off` and `fixedtimestep 40`
        are the player choosing, and they persist whether typed in-game or sent from here.
-       That is the whole distinction this column draws, so these two are the flags that
-       carry commands rather than name a mode. */
+       That is the whole distinction this column draws: the --exec flags carry commands
+       rather than name a mode. */
     {"--exec", 1, 0, 0, 1, NULL, "<cmds>", "run ';'-separated console commands on the first tick.\n"
                                            "Not repeatable, unlike --exec-at: chain commands\n"
                                            "with ';' in one --exec."},
+    {"--exec-file", 1, 0, 0, 1, NULL, "<file>", "run a file of console commands on the first tick,\n"
+                                                "before --exec: one per line, `wait <ticks>`\n"
+                                                "between them. For a script too long for --exec"},
+    /* Describes the run: it only leaves the player's autoexec.cfg unread. */
+    {"--no-autoexec", 0, 0, 0, 0, NULL, "", "don't run autoexec.cfg from the user folder"},
+    {"--boot", 1, 0, 0, 0, NULL, "<title|logos>", "start as a player does instead of straight into\n"
+                                                  "a game: at the title menu, or the logos first.\n"
+                                                  "--exec and --exec-file start before it; drive\n"
+                                                  "it with waitfor and wait <n> polls"},
     {"--exec-at", 2, 0, 0, 1, NULL, "<tick> <cmds>", "run console commands at tick <tick>; repeatable.\n"
                                                      "Use this when a command depends on a scene change\n"
                                                      "having settled, which --exec cannot wait for."},

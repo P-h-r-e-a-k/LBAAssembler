@@ -36,6 +36,16 @@ extern S32 StoredDisplayText;
 /* Persist one key without rewriting the rest. */
 extern S32 WriteConfigValue(const char *ident, S32 value);
 
+/* autoexec.cfg's settings, and those of `runonly` lines, last for the run only
+ * (CONFIG_OVERLAY.H). Installs the DefFile write filter and the hook around the
+ * commands those scripts run; once at start, from Console_RegisterAll. */
+extern void ConfigFile_InstallScriptOverlay(void);
+
+/* The same around work such a command put off to a later frame (`renderer`,
+ * `resolution`), so its writes are held back too. Begin and End in pairs. */
+extern void ConfigFile_RunOnlyBegin(const char *label);
+extern void ConfigFile_RunOnlyEnd(void);
+
 /* The language the cfg resolved to, recorded by boot after InitLanguage and
  * before --language may replace it for this run. WriteConfigFile needs it to put
  * the player's own language back rather than persisting the override. */
