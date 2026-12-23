@@ -1,6 +1,7 @@
 """The opening film's frames as the game's film file, whole or a shot at a time (what each shot costs):
 
     smk6.py cost <frames folder> [--shots title,glide,...] [--block-hold n]    each shot packed alone, its size (no sound)
+    smk6.py look <frames folder> <out.png> --frames a,b,c [--cols n]            frames as the film shows them: 320x200, 256 colours
     smk6.py film <frames folder> <out.SMK> [--sound mix.wav] [--block-hold n] [--only a-b]
 
 The packing is the ferry films' (FerryFilm/make_film.py: a palette of 255 colours and black for each shot, a light fixed
@@ -81,6 +82,27 @@ def main(argv):
             total += size; frames += n
         print('%-8s %4d frames  %8d bytes  %6.1f KB a second; at that rate the whole film\'s pictures (%d frames): %.1f MB'
               % ('all', frames, total, total / 1024 / (frames / film6.FPS), film6.TOTAL, total / frames * film6.TOTAL / 1e6))
+    elif argv[0] == 'look':
+        # the frames as the film will show them: each fitted with its whole shot (its palette, what its pixels held), twice the size
+        want = [int(v) for v in opt('--frames', '').split(',')]
+        cols = int(opt('--cols', '3'))
+        packed = {}
+        ims = []
+        for i in want:
+            name, f0, f1 = shots_in(i, i)[0][0], *[(r[1], r[2]) for r in film6.table() if r[1] <= i <= r[2]][0]
+            if name not in packed:
+                packed[name] = pack(folder, f0, f1, block_hold)
+            pix, pals = packed[name]
+            ims.append((i, name, Image.fromarray(pals[i - f0][pix[i - f0]].astype(np.uint8))))
+        from PIL import ImageDraw
+        S = Image.new('RGB', (cols * 640, ((len(ims) + cols - 1) // cols) * 400))
+        d = ImageDraw.Draw(S)
+        for k, (i, name, im) in enumerate(ims):
+            x, y = (k % cols) * 640, (k // cols) * 400
+            S.paste(im.resize((640, 400), Image.NEAREST), (x, y))
+            d.text((x + 5, y + 4), '%s  frame %d  (320x200, 256 colours, x2)' % (name, i), fill=(255, 255, 0))
+        S.save(argv[2])
+        print('wrote', argv[2])
     elif argv[0] == 'film':
         a, b = (int(v) for v in opt('--only', '0-%d' % (film6.TOTAL - 1)).split('-'))
         pix, pals = pack(folder, a, b, block_hold)

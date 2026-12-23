@@ -222,15 +222,17 @@ def glasses_frame(s, u, L):
     shop_dark(s)
     G = GLASSES_GLINT
     g = keys(u, [(G - 0.07, 0.0), (G, 1.0), (G + 0.13, 0.75), (G + 0.4, 0.0)])
-    rise = keys(u, [(0.0, -0.045), (G, 0.0)])
+    rise = keys(u, [(0.0, -0.03), (G, 0.0)])
     turn = keys(u, [(0.0, -16.0), (G - 0.1, -3.0), (G + 0.5, 0.0), (L, 5.0)])
-    S6.workshop(s, t, figure=dict(glint=g, rise=rise, turn=turn, refl=(-0.12, 0.5),
+    nod = keys(u, [(0.0, 13.0), (G - 0.15, 2.0), (G + 0.4, 0.0), (L, -1.5)])
+    S6.workshop(s, t, figure=dict(glint=g, rise=rise, turn=turn, nod=nod, refl=(-0.12, 0.5),
                                   refl_gain=keys(u, [(G - 0.5, 0.0), (G - 0.1, 0.7), (G, 1.0), (G + 0.5, 0.45), (L, 0.2)])))
-    head = vec(S6.SHOP_FIGURE[0], 1.86 + rise - 0.10, S6.SHOP_FIGURE[2] + 0.02)
-    e = spline(u, [(0.0, head + vec(-0.4, -0.42, 1.45)), (L, head + vec(-0.28, -0.34, 1.08))])
-    s.look(e, head + vec(-0.04, -0.10, 0.0), 34)
+    head = s.watcher_head
+    e = spline(u, [(0.0, head + vec(-0.5, -0.5, 1.9)), (L, head + vec(-0.36, -0.42, 1.5))])
+    s.look(e, head + vec(-0.04, -0.04, 0.0), 34)
     a = math.radians(turn)
-    pr = [P6.project(s, head + vec(0, 0.02, 0) + vec(math.sin(a), 0, math.cos(a)) * 0.12 + vec(math.cos(a), 0, -math.sin(a)) * sx * 0.041) for sx in (-1, 1)]
+    k = S6.WATCHER_SIZE * M3.FF_SCALE
+    pr = [P6.project(s, head + vec(0, 0.016 * k, 0) + vec(math.sin(a), 0, math.cos(a)) * 0.13 * k + vec(math.cos(a), 0, -math.sin(a)) * sx * 0.037 * k) for sx in (-1, 1)]
     s.post = dict(glow=0.7, t=t, sparkles=[(p[0], p[1], 15.0 * s.w / 640, 0.75 * max(0.0, g - 0.55) / 0.45) for p in pr if p is not None])
 
 
@@ -393,7 +395,16 @@ def tim_frame(s, u, L):
 
 RAPH_PASSES = (1.25, 4.15)        # when his car is abreast of the doorstep
 RAPH_TURN = -90.0                 # the body's nose is along its own x: turned to drive toward +z
-RAPH_LANE = 279.5                 # he cuts the kerb by the doorstep (x)
+RAPH_LANE = 279.0                 # he cuts the kerb by the doorstep (x)
+
+
+def raph_car(s, x, z, u):
+    """Raph in his car (the game's, BODY.HQR 1131: the car without its driver), his new head and his ears in the wind of it
+    (models3.raph_bust in the game's driver's place), heading +z."""
+    m = T(x, 0.27, z) @ Ry(RAPH_TURN)
+    s.mesh(os.path.join(ASSETS, 'body1131.tri'), m @ Sc(0.001), smooth_deg=30, spec=0.3, shin=30)
+    with s.push(m @ T(0.0, 0.72, 0.06) @ Ry(90) @ Sc(0.72)):
+        M3.raph_bust(s, dict(wind=1.0, ear_flap=14 * math.sin(u * 37.0), smile=0.8, mouth_open=0.3, lids=0.3, head_pitch=4))
 
 
 def raph_frame(s, u, L):
@@ -405,7 +416,7 @@ def raph_frame(s, u, L):
     for tp in RAPH_PASSES:
         z = TAVERN_SITE[2] + (u - tp) * 19.0
         if -24 < z - TAVERN_SITE[2] < 14:
-            s.mesh(os.path.join(ASSETS, 'body1073.tri'), T(RAPH_LANE + 0.2 * math.sin(z * 0.3), 0.27, z) @ Ry(RAPH_TURN) @ Sc(0.001), smooth_deg=30, spec=0.3, shin=30)
+            raph_car(s, RAPH_LANE + 0.2 * math.sin(z * 0.3), z, u)
     flinch = keys(since, [(-0.1, 0.0), (0.15, 1.0), (0.9, 0.3), (1.5, 0.0)]) if since < 2 else 0.0
     with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0)):
         tim(s, dict(head_yaw=keys(u, [(0.0, 55.0), (RAPH_PASSES[0] - 0.35, 50.0), (RAPH_PASSES[0] + 0.3, -55.0), (RAPH_PASSES[1] - 0.6, 55.0), (RAPH_PASSES[1] + 0.3, -55.0)]),
@@ -413,7 +424,7 @@ def raph_frame(s, u, L):
                     lids=0.1 + 0.8 * keys(since, [(0.0, 0.0), (0.1, 1.0), (0.45, 0.0)]), eye_big=1.0 + 0.15 * flinch, smile=-0.5, brow_up=0.6 * flinch,
                     tray_tip=13 * gust * math.sin(u * 33.0)))
     c = TAVERN_SITE + vec(0, 0.85, 0)
-    s.look(c + vec(-1.5, -0.15, 1.9) + vec(0.02, 0.012, 0) * gust * math.sin(u * 60.0), c + vec(1.4, 0.1, -0.7), 38)
+    s.look(c + vec(-1.15, -0.15, 1.45) + vec(0.02, 0.012, 0) * gust * math.sin(u * 60.0), c + vec(1.4, 0.05, -0.7), 38)
     s.post = dict(glow=0.3, t=s.time, grade=s.grade)
 
 
@@ -464,21 +475,59 @@ def harbour_wall(s, wet=0.0):
     s.torus('ring', 'r_steel', (-2.2, WALL_TOP - 0.3, 0.33), 0.09, 0.014, rot=Rx(90))
 
 
-def couple(s, tw=None, zo=None, oil=1.0):
+def zoe_face(*parts):
+    """Zoe's face between her expressions (models3.ZOE_EXPR): (name or dict, weight) pairs, each setting taken from her
+    resting face by that weight, so that a blink goes into crossed eyes into a laugh without a jump."""
+    out = dict(M3.ZOE_POSE)
+    for e, w in parts:
+        e = M3.ZOE_EXPR[e] if isinstance(e, str) else e
+        for k, v in e.items():
+            base = M3.ZOE_POSE.get(k, 0.0)
+            if isinstance(v, (tuple, list)):
+                out[k] = tuple(o + (x - b0) * w for o, x, b0 in zip(out.get(k, base), v, base))
+            else:
+                out[k] = out.get(k, base) + (v - base) * w
+    return out
+
+
+def zoe_sitting(s, pose=None, arms=None, swing=(0.0, 0.0)):
+    """Zoe (FACES: models3's head and bust, the red one-piece suit of the game's opening film) sitting on a wall's edge: the
+    origin her seat's place on its top, facing +z, her legs over the edge (swing: each shin's, degrees). arms: zoe_bust's;
+    one left out rests its hand on the wall beside her. Returns her head's, her nose's tip's and her hands' places (world)."""
+    p = dict(M3.ZOE_POSE)
+    if pose:
+        p.update(pose)
+    for side, key, sw in ((-1, 'l', swing[0]), (1, 'r', swing[1])):
+        hipp = vec(side * 0.07, 0.075, 0.0); knee = vec(side * 0.085, 0.06, 0.3)
+        a = math.radians(sw)
+        ank = knee + vec(0, -0.34 * math.cos(a), 0.34 * math.sin(a) + 0.01)
+        lg = 'zo_leg_' + key
+        s.rcone(lg, 'zo_suit', hipp, knee, 0.07, 0.056, k=0.03)
+        s.rcone(lg, 'zo_suit', knee, ank, 0.056, 0.044, k=0.03)
+        s.rcone('zo_boot_' + key, 'zo_boot', ank + vec(0, -0.03, -0.01), ank + vec(0, -0.045, 0.1), 0.043, 0.04, k=0.02)
+    s.ellipsoid('zo_seat', 'zo_suit', (0, 0.085, -0.01), (0.13, 0.09, 0.112))
+    sy = 0.40
+    rest = {}
+    for side, key in ((-1, 'l'), (1, 'r')):
+        rest[key] = (vec(side * 0.21, -sy + 0.03, 0.05), vec(side * 0.25, -0.1, 1.0), vec(0, -1, 0), 0.25, 0.4, 0.3)
+    rest.update(arms or {})
+    out = {}
+    with s.push(T(0, sy, 0) @ T(0, -0.3, 0) @ Rx(p['lean']) @ Rz(p['tip']) @ T(0, 0.3, 0)):
+        out['head'] = M3.zoe_bust(s, p, arms=rest)
+        with s.push(T(0, 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.19, 0.012)):
+            out['nose'] = s.world(M3.ZOE_NOSE)
+            out['up'] = s.world((0, 1, 0)) - s.world((0, 0, 0))
+    return out
+
+
+def couple(s, tw=None, zo=None, oil=1.0, zo_arms=None, zo_swing=(0.0, 0.0)):
     """The two of them sitting on the coping, their legs over the sea (toward -z). Returns their heads' and hands' places."""
     everyday(s)
     with s.push(T(TW_SEAT, WALL_TOP, -0.08) @ Ry(180)):
         a = twinsen_sitting(s, tw)
-    with s.push(T(ZO_SEAT, WALL_TOP - M2.ZOE_HIP + 0.03, -0.02) @ Ry(180)):
-        b = M2.zoe(s, zo)
-    zo = zo or {}
-    hm = T(*b['head']) @ Ry(180 + zo.get('head_yaw', 0.0)) @ Rx(zo.get('head_pitch', 0.0))
-    # (her new look, until her new head is in: the red one-piece of the game's opening film -- the stand-in's red dress, the wall
-    # hiding its skirt -- and a green band under the yellow ball of her hair)
-    s.mat('r_green', srgb(40, 120, 70), 0.3, 20)
-    with s.push(hm):
-        s.torus('zo_band', 'r_green', (0, 0.135, -0.02), 0.05, 0.02, k=0.0)
-    if oil > 0:           # (her oil waits for her new head; her spanner lies on the coping by her)
+    with s.push(T(ZO_SEAT, WALL_TOP + 0.005, -0.1) @ Ry(180)):
+        b = zoe_sitting(s, zo, zo_arms, zo_swing)
+    if oil > 0:           # (nobody has oil as a black spot: her spanner lies on the coping by her)
         with s.push(T(ZO_SEAT + 0.42, WALL_TOP + 0.012, 0.05) @ Ry(25) @ Rx(90)):
             M6.spanner(s, 'spanner_wall', 0.26)
     return a, b
@@ -501,12 +550,13 @@ def wall_frame(s, u, L):
     zy = keys(u, [(0.0, 0.0), (zt[0] - 0.5, 0.0), (zt[0] + 0.2, -42.0), (zt[1], -38.0), (zt[1] + 1.0, -6.0), (tt[0] + 0.5, -30.0), (L, -34.0)])
     ty = keys(u, [(0.0, 0.0), (zt[0], 4.0), (zt[0] + 0.8, 34.0), (zt[1] + 0.6, 30.0), (zt[1] + 1.5, 4.0), (tt[0] - 0.3, 6.0), (tt[0] + 0.3, 40.0), (L, 36.0)])
     point = keys(u, [(zt[0] + 0.6, 0.0), (zt[0] + 1.1, 1.0), (zt[1] - 0.4, 1.0), (zt[1] + 0.3, 0.0)])
-    zo = dict(head_yaw=-zy, head_pitch=talk_nod(u, *zt), lean=-2.0)
-    if point > 0:
-        zo.update(hand_l=vec(-0.26, 0.22 + 0.18 * point, 0.2 + 0.25 * point), hand_l_fw=vec(-0.2, 0.3, 1), hand_l_curl=0.6, hand_l_spread=0.1)        # (her outer hand: out to sea)
+    zo = dict(head_yaw=-zy, head_pitch=talk_nod(u, *zt), lean=-2.0, hair_sway=2.5 * math.sin(u * 1.1))
+    arms = None
+    if point > 0:         # (her outer hand: out to sea)
+        arms = dict(l=(lerp(vec(-0.21, -0.37, 0.05), vec(-0.27, -0.02, 0.36), point), vec(-0.2, 0.25, 1), vec(0, -1, 0), (0.0, 0.85, 0.9, 0.9), 0.1, 0.8))
     tw = dict(head_yaw=-ty, head_pitch=talk_nod(u, *tt) + 2, leg_l=14 * math.sin(u * 1.9), leg_r=14 * math.sin(u * 1.9 + 2.2), lean=-3.0,
               tail_sway=3 * math.sin(u * 1.3))
-    couple(s, tw, zo)
+    couple(s, tw, zo, zo_arms=arms, zo_swing=(10 * math.sin(u * 1.5 + 1.0), 10 * math.sin(u * 1.5 + 3.4)))
     e = spline(u, [(0.0, vec(0.5, WALL_TOP + 1.15, 4.6)), (L, vec(0.25, WALL_TOP + 0.85, 3.1))])
     s.look(e, vec(0.0, WALL_TOP + 0.42, 0.0), 36)
     s.post = dict(glow=0.45, t=t)
@@ -520,12 +570,12 @@ def zoe_frame(s, u, L):
     zt = (50.2 - 48.0, 52.6 - 48.0)
     look_up = keys(u, [(5.2, 0.0), (6.2, 1.0)])
     zo = dict(head_yaw=keys(u, [(0.0, 62.0), (zt[1] + 0.4, 64.0), (zt[1] + 1.4, 8.0)]), head_pitch=talk_nod(u, *zt) - 10 * look_up, lean=-2.0)
-    tw = dict(head_yaw=keys(u, [(0.0, -38.0), (zt[1] + 0.6, -38.0), (zt[1] + 1.6, -6.0)]), head_pitch=2 - 9 * look_up, smile=keys(u, [(0.0, 0.5), (zt[1], 0.6), (zt[1] + 1.2, 0.1)]),
+    tw = dict(head_yaw=keys(u, [(0.0, -62.0), (zt[1] + 0.6, -62.0), (zt[1] + 1.6, -6.0)]), head_pitch=2 - 9 * look_up, smile=keys(u, [(0.0, 0.5), (zt[1], 0.6), (zt[1] + 1.2, 0.1)]),
               lids=0.12 + 0.88 * M2.blink(u, 1.6) + 0.88 * M2.blink(u, 4.3), leg_l=12 * math.sin(u * 1.9), leg_r=12 * math.sin(u * 1.9 + 2.2), lean=-3.0)
     couple(s, tw, zo)
     # over her shoulder onto him: she talks, he listens; her mouth is never seen
-    e = spline(u, [(0.0, vec(ZO_SEAT + 0.78, WALL_TOP + 0.62, -0.3)), (L, vec(ZO_SEAT + 0.68, WALL_TOP + 0.6, -0.4))])
-    s.look(e, vec(-0.1, WALL_TOP + 0.5, -0.1), 40)
+    e = spline(u, [(0.0, vec(ZO_SEAT + 0.76, WALL_TOP + 0.68, 0.34)), (L, vec(ZO_SEAT + 0.7, WALL_TOP + 0.66, 0.26))])
+    s.look(e, vec(-0.12, WALL_TOP + 0.5, -0.1), 40)
     s.post = dict(glow=0.45, t=t)
 
 
@@ -533,28 +583,33 @@ DROP_LANDS = 55.18 - shot_start('drop') / FPS
 
 
 def drop_frame(s, u, L):
+    """She looks up; the first drop lands on her nose; a slow blink; she looks at it, cross-eyed; a small laugh. He turns to
+    her and grins. Anticipation (the look up), the action (the drop), the reaction held longest."""
     t = s.time
     sunset(s, 0.85)
     harbour_wall(s)
-    hit = keys(u, [(DROP_LANDS, 0.0), (DROP_LANDS + 0.07, 1.0), (DROP_LANDS + 0.5, 0.0)])
-    after = keys(u, [(DROP_LANDS + 0.3, 0.0), (DROP_LANDS + 1.1, 1.0)])
-    zo = dict(head_yaw=-3.0, head_pitch=-8 + 7 * hit - 14 * after, lids=0.1 + 0.9 * hit, eye_big=1.0 + 0.12 * after, gaze=(0.0, 0.5 * after), smile=0.25 - 0.3 * after,
-              lean=-2.0)
-    tw = dict(head_yaw=6.0, head_pitch=-8.0 - 10 * after, lean=-3.0, gaze=(0.0, 0.4 * after))
+    D = DROP_LANDS
+    sky = keys(u, [(0.0, 0.75), (0.3, 1.0), (D + 0.05, 1.0), (D + 0.2, 0.0)])
+    blink = keys(u, [(D, 0.0), (D + 0.07, 1.0), (D + 0.42, 1.0), (D + 0.68, 0.0)])            # shut at once, open slowly
+    cross = keys(u, [(D + 0.48, 0.0), (D + 0.75, 1.0), (D + 1.2, 1.0), (D + 1.5, 0.0)])
+    laugh = keys(u, [(D + 1.2, 0.0), (D + 1.55, 1.0), (L, 0.9)])
+    zo = zoe_face(('sky', sky), ('drop_blink', blink), ('cross_eyed', cross), ('laugh', laugh))
+    zo['drop'] = keys(u, [(D, 0.0), (D + 0.05, 1.0), (D + 1.3, 1.0), (D + 1.9, 0.75)])
+    zo['splash'] = keys(u, [(D, 0.0), (D + 0.3, 1.0)]) if D <= u < D + 0.3 else 0.0
+    flinch = keys(u, [(D, 0.0), (D + 0.07, 1.0), (D + 0.4, 0.0)])
+    shake = laugh * 2.5 * math.sin((u - D - 1.3) * 21.0)                                        # the laugh in her shoulders
+    zo.update(head_yaw=-16.0 + 5 * laugh, head_pitch=zo['head_pitch'] + 6 * flinch + shake, lean=-2.0 + 0.4 * shake,
+              hair_sway=3 * laugh * math.sin(u * 9.0), hair_nod=4 * flinch)
+    turn = keys(u, [(D + 0.3, 0.0), (D + 1.0, 1.0)])
+    tw = dict(head_yaw=6.0 - 44 * turn, head_pitch=-12.0 + 12 * turn, lean=-3.0, gaze=(0.0, 0.4 * (1 - turn)), smile=0.15 + 0.75 * keys(u, [(D + 0.9, 0.0), (D + 1.5, 1.0)]),
+              lids=0.12 + 0.88 * M2.blink(u, D + 0.75))
     a, b = couple(s, tw, zo)
-    nose = b['head'] + vec(0.0, -0.035 + 0.02, -0.135)
-    if u < DROP_LANDS:
-        y = nose[1] + (DROP_LANDS - u) * 4.2
-        s.ellipsoid('drop', 'r_drop', (nose[0], y, nose[2]), (0.007, 0.02, 0.007))
-    else:
-        d = u - DROP_LANDS
-        if d < 0.4:
-            for k in range(7):
-                a_ = k * 0.9
-                s.sphere('splash', 'r_drop', nose + vec(math.cos(a_) * d * 0.28, d * 0.5 - d * d * 1.7 + 0.01, -0.01 + abs(math.sin(a_)) * d * -0.15), 0.006 * (1 - d / 0.4) + 0.001)
-    e = spline(u, [(0.0, b['head'] + vec(0.22, -0.02, -1.05)), (L, b['head'] + vec(0.18, 0.0, -0.9))])
-    s.look(e, b['head'] + vec(-0.03, -0.02, 0), 36)
-    s.post = dict(glow=0.4, t=t, rain=keys(u, [(DROP_LANDS + 0.6, 0.0), (L, 0.35)]))
+    if u < D:             # the drop coming down: long, as a film's rain
+        y = (D - u) * 4.2
+        s.ellipsoid('drop', 'r_drop', b['nose'] + vec(0, y + 0.012, 0), (0.005, 0.016, 0.005))
+    e = spline(u, [(0.0, b['head'] + vec(0.40, -0.03, -1.0)), (L, b['head'] + vec(0.34, -0.01, -0.9))])
+    s.look(e, b['head'] + vec(-0.2, -0.02, 0), 38)
+    s.post = dict(glow=0.4, t=t, rain=keys(u, [(D + 0.9, 0.0), (L, 0.35)]))
 
 
 # ---------------------------------------------------------------- 7. days of rain

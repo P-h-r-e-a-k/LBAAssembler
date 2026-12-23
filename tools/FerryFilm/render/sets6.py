@@ -535,34 +535,33 @@ def workshop(s, t, lamp=1.0, sheet=True, figure=None, car=True):
                     an = math.radians(-100 + a * 25)
                     s.ellipsoid(g, 'sheet', (0.74 * math.sin(an), 0.03, -1.1 - 0.62 * math.cos(an) * 0.6 - 0.2), (0.14, 0.05, 0.1), rot=Ry(a * 40), k=0.09)
     if figure is not None:
-        watcher(s, SHOP_FIGURE, **figure)
+        s.watcher_head = watcher(s, SHOP_FIGURE, **figure)
 
 
-def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher', refl=None, refl_gain=1.0, turn=0.0):
-    """Somebody tall in a long coat, seen as a black shape and no more: no light falls on him (his colour is black, lit by
-    nothing); his round glasses are all that shows -- their rims, and the lamp small in each lens. turn: his head's, degrees."""
+def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher', refl=None, refl_gain=1.0, turn=0.0, nod=0.0):
+    """FunFrock as a black shape and no more: his own figure (models3.funfrock_body: the tuft, the brow's edge, the jutting
+    jaw, the robe's wide sleeves), every part of it painted with a colour that no light falls on, so that it is an outline
+    against the dark wall; his round glasses are all that shows -- their pale rims, and the lamp small in each lens.
+    turn, nod: his head's (degrees; nod + is down, at the car). rise: he straightens (film units). Returns his head's place."""
+    import models3 as M3
     import models6 as M6
-    s.mat('void', (0.0, 0.0, 0.0), 0, 1, flags=GLOW)
+    void = s.mat('void', (0.0, 0.0, 0.0), 0, 1, flags=GLOW)
     x, y, z = at
-    g = name
-    h = 1.86 + rise
-    # FunFrock as the first game has him, as a shape: a barrel of a body in a robe with wide sleeves, round shoulders and no
-    # neck, a bald head broadest at its jowls, the lower jaw jutting, small ears, a small tuft of hair tied on his crown
-    s.rcone(g, 'void', (x, 0.0, z), (x, h - 0.70, z), 0.42, 0.38, k=0.05)
-    s.ellipsoid(g, 'void', (x, h - 0.60, z), (0.49, 0.33, 0.32), k=0.08)
-    for sx in (-1, 1):
-        s.rcone(g, 'void', (x + 0.45 * sx, h - 0.50, z), (x + 0.53 * sx, h - 1.05, z + 0.02), 0.12, 0.15, k=0.06)   # the arms at his sides, the sleeves wide
-    with s.push(T(x, h - 0.14, z + 0.02) @ Ry(turn)):
-        s.ellipsoid(g + '_head', 'void', (0, 0.03, 0), (0.112, 0.12, 0.122), k=0.03)           # the crown: bald
-        s.ellipsoid(g + '_head', 'void', (0, -0.075, 0.02), (0.14, 0.09, 0.115), k=0.05)       # the jowls: broader than the crown
-        s.ellipsoid(g + '_head', 'void', (0, -0.115, 0.075), (0.105, 0.045, 0.085), k=0.03)    # the lower jaw, jutting
-        for sx in (-1, 1):
-            s.ellipsoid(g + '_head', 'void', (0.118 * sx, 0.03, -0.015), (0.019, 0.034, 0.026), k=0.01)   # his ears
-        s.rcone(g + '_tuft', 'void', (0, 0.135, -0.02), (0.035, 0.30, -0.07), 0.009, 0.03, k=0.0)   # the tuft, tied at its foot: a brush
-        s.rcone(g + '_tuft', 'void', (0.035, 0.30, -0.07), (0.05, 0.345, -0.085), 0.03, 0.004, k=0.0)
-        f = unit(face)
-        M6.glasses(s, vec(0, 0.02, 0) + f * 0.132, f, glint=glint, r=0.03, gap=0.078, dark=True, refl=refl, refl_gain=refl_gain, name=name + '_gl')
-    return vec(x, h - 0.10, z + 0.02)
+    before = {g: len(v) for g, v in s.groups.items()}
+    pose = dict(glasses=False, head_yaw=turn, head_pitch=nod, lean=4.0 + nod * 0.3, lids=1.0)
+    with s.push(T(x, y + rise, z) @ Sc(WATCHER_SIZE)):
+        head = M3.funfrock_body(s, pose)
+        with s.push(T(0, M3.FF_CHEST - 0.36, 0) @ Rx(pose['lean']) @ T(0, 0.36, 0) @ T(*M3.FF_HEAD) @ Sc(M3.FF_SCALE) @ T(0, -0.12, 0) @ Ry(turn) @ Rx(nod) @ T(0, 0.12, 0)):
+            M6.glasses(s, vec(0, 0.016, 0.127), (0, 0, 1), glint=glint, r=0.0215, gap=0.074, dark=True, refl=refl, refl_gain=refl_gain, name=name + '_gl', thin=0.45)
+    for g, v in s.groups.items():
+        if g.startswith(name + '_gl'):
+            continue
+        for i in range(before.get(g, 0), len(v)):
+            q = list(v[i]); q[1] = void; v[i] = tuple(q)
+    return head
+
+
+WATCHER_SIZE = 1.18          # (he is 1.52 to his tuft's tip in the game; beside the low car a little more of him)
 
 
 # ---------------------------------------------------------------- 3. the Tavern, as the game has it

@@ -323,7 +323,7 @@ def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_fro
         s.capsule(name, 'black_glove', wrist, wrist + a * 0.2, 0.04, k=0.02)                   # his wrist, into the sleeve
 
 
-def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.118, dark=False, refl=None, refl_gain=1.0):
+def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.118, dark=False, refl=None, refl_gain=1.0, thin=1.0):
     """Round glasses at `at` (their bridge), looking along fw: two dark lenses in thin frames; glint 0..1 the light they catch.
     dark: on somebody no light falls on -- the frames a faint ring, the lenses a shade off black, and in each (refl: where in
     the lens, -1 .. 1 across and up) a thin streak of the lamp they reflect, near the rim; glint then floods the lens for a moment."""
@@ -337,7 +337,7 @@ def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.11
     for sx in (-1, 1):
         c = at + rt * gap * 0.5 * sx
         with s.push(T(*c) @ rot):
-            s.torus(name, rim, (0, 0, 0), r, 0.0035 if dark else 0.005)
+            s.torus(name, rim, (0, 0, 0), r, (0.0035 if dark else 0.005) * thin)
             if glint > 0.02:
                 # (the lens alight: its own material, its brightness this frame's)
                 mid = s.mat('glint_%s_%d' % (name, int(glint * 1000)), tuple(vec(3.0, 3.4, 4.0) * glint * glint + vec(0.004, 0.005, 0.007)), 0, 1, flags=GLOW)
@@ -353,6 +353,6 @@ def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.11
                 d = math.hypot(rx, ry)
                 if d < 0.82:
                     s.ellipsoid(name + '_r%d' % sx, lm, (rx * r, 0.004, ry * r), (r * 0.42, 0.002, r * 0.075))
-    s.capsule(name, rim, at - rt * (gap * 0.5 - r), at + rt * (gap * 0.5 - r), 0.003 if dark else 0.004)
+    s.capsule(name, rim, at - rt * (gap * 0.5 - r), at + rt * (gap * 0.5 - r), (0.003 if dark else 0.004) * thin)
     for sx in (-1, 1):
         s.capsule(name, rim, at + rt * (gap * 0.5 + r) * sx, at + rt * (gap * 0.5 + r + 0.01) * sx - fw * 0.12, 0.003 if dark else 0.004)
