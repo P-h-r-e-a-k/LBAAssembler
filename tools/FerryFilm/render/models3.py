@@ -740,7 +740,7 @@ ZOE_POSE.update(dict(
     hand_r=None, hand_r_fw=None, hand_r_palm=None, hand_r_curls=0.3, hand_r_thumb=0.2, hand_r_spread=0.3))
 ZOE_HIP = M2.ZOE_HIP
 ZOE_HEAD = (0.0, 0.23, 0.012)       # her head's middle over the bust's origin (her shoulders' line)
-ZOE_NOSE = (0.0, -0.037, 0.134)      # the tip of her nose in the head's frame (where a raindrop lands)
+ZOE_NOSE = (0.0, -0.031, 0.135)      # the tip of her nose in the head's frame (where a raindrop lands)
 
 
 def zoe_materials(s):
@@ -748,8 +748,9 @@ def zoe_materials(s):
     m('zo_hair', srgb(250, 206, 56), 0.5, 40)           # (the retail intro's: bright yellow)
     m('zo_hair_dark', srgb(206, 150, 30), 0.3, 30)
     m('zo_green', srgb(60, 130, 84), 0.5, 50)           # (the band round her hair's ball, her necklace)
-    m('zo_lidpink', srgb(214, 84, 128), 0.25, 30)       # (her painted lids)
-    m('zo_lash', srgb(120, 40, 60), 0.1, 10)
+    m('zo_lidpink', srgb(212, 96, 132), 0.02, 6)         # (her painted lids)
+    m('zo_lash', srgb(58, 20, 30), 0.02, 6)
+    m('zo_tooth', srgb(236, 232, 222), 0.2, 20)
     m('zo_lip', srgb(150, 28, 44), 0.4, 40)
     m('zo_suit', srgb(226, 30, 34), 0.3, 30)            # (the red one-piece suit)
     m('zo_suit_dark', srgb(150, 16, 24), 0.2, 20)
@@ -774,21 +775,21 @@ def zoe_head(s, p=None):
     sm, mo, mw, ch = p['smile'], p['mouth_open'], p['mouth_wide'], p['cheeks']
     jd = mo * 0.02
     s.capsule(hd, 'zoe_skin', (0, -0.225, -0.02), (0, -0.12, -0.01), 0.028, k=0.02)               # the neck: slim
-    top = (vec(0, 0.02, 0.0), vec(0.098, 0.126, 0.108))
-    low = (vec(0, -0.046 - jd * 0.5, 0.01), vec(0.092, 0.092 + jd * 0.5, 0.1))
+    top = (vec(0, 0.022, 0.0), vec(0.1, 0.122, 0.108))
+    low = (vec(0, -0.036 - jd * 0.5, 0.012), vec(0.095, 0.074 + jd * 0.5, 0.1))            # (a SHORT face, as the intro's)
     s.ellipsoid(hd, 'zoe_skin', top[0], top[1], k=0.03)                                           # the egg
     s.ellipsoid(hd, 'zoe_skin', low[0], low[1], k=0.05)                                           # cheeks and jaw
-    s.sphere(hd, 'zoe_skin', (0, -0.126 - jd, 0.045), 0.024, k=0.05)                              # a soft chin
+    s.sphere(hd, 'zoe_skin', (0, -0.094 - jd, 0.05), 0.027, k=0.05)                              # a soft chin
     for side in (-1, 1):
-        s.sphere(hd, 'zoe_skin', (side * (0.05 + 0.005 * ch), -0.056 + 0.012 * ch, 0.068), 0.024 + 0.007 * ch, k=0.035)   # the cheeks
+        s.sphere(hd, 'zoe_skin', (side * (0.052 + 0.005 * ch), -0.05 + 0.012 * ch, 0.068), 0.024 + 0.007 * ch, k=0.035)   # the cheeks
         s.ellipsoid(hd, 'zoe_skin', (side * 0.094, -0.015, -0.012), (0.015, 0.032, 0.024), k=0.008)                         # her ears
     if p['oil'] > 0:                                                                              # a smudge on her cheek: soft-edged
-        s.sphere(hd, 'oil_soft', (0.058, -0.05, 0.072), 0.02 * p['oil'], k=0.03)
-        s.sphere(hd, 'oil_soft', (0.072, -0.03, 0.058), 0.012 * p['oil'], k=0.025)
-    s.ellipsoid(hd, 'zoe_skin', (0, -0.028, 0.108), (0.015, 0.018, 0.024), rot=Rx(-25), k=0.012)  # the nose: small and pointed
-    s.sphere(hd, 'zoe_skin', (0, -0.037, 0.124), 0.0105, k=0.01)
+        s.sphere(hd, 'oil_soft', (-0.062, -0.046, 0.066), 0.017 * p['oil'], k=0.035)              # (one, on the cheek the light is on)
+    s.ellipsoid(hd, 'zoe_skin', (0, -0.024, 0.108), (0.013, 0.015, 0.024), rot=Rx(-25), k=0.012)  # the nose: small and pointed
+    s.sphere(hd, 'zoe_skin', (0, -0.031, 0.127), 0.0085, k=0.01)
     # her hair on her head: smooth, a clean hairline
-    s.ellipsoid(hd, 'zo_hair', (0, 0.09, -0.05), (0.11, 0.09, 0.12), op=PAINT, k=0.004)
+    s.ellipsoid(hd, 'zo_hair', (0, 0.125, -0.02), (0.118, 0.07, 0.14), op=PAINT, k=0.004)       # (down to just over her eyes)
+    s.ellipsoid(hd, 'zo_hair', (0, 0.03, -0.09), (0.115, 0.125, 0.08), op=PAINT, k=0.004)       # (and down the back of her head)
     for side in (-1, 1):
         s.ellipsoid(hd, 'skin_dark', (side * 0.108, -0.013, -0.006), (0.008, 0.018, 0.012), op=SUB, k=0.008)
         er_ = 'zo_earring_' + ('l' if side < 0 else 'r')
@@ -796,18 +797,21 @@ def zoe_head(s, p=None):
         s.ellipsoid(er_, 'earring', (side * 0.1, -0.073, -0.006), (0.008, 0.012, 0.0055))
     # the mouth: small, dark red, thin lips
     fz = lambda x, y: front_z((top, low), x, y)
-    my = -0.09 - jd * 0.3
+    my = -0.064 - jd * 0.3
     w = 0.027 * mw
     pts = mouth_curve(my, w, sm, mo * 0.05, up=0.3, n=8, flat=0.5 if mo > 0.4 else 0.7)
-    mouth(s, hd, fz, pts, 'zo_lip', lip_r=0.0056 + 0.001 * mo, lip_k=0.006, tooth=0.009, teeth=(True, False), lower_lip=1.1, upper_lip=0.9,
+    mouth(s, hd, fz, pts, 'zo_lip', lip_r=0.0056 + 0.001 * mo, lip_k=0.006, tooth=0.009, teeth=(False, False), lower_lip=1.1, upper_lip=0.9,
           tooth_w=0.8, inset=0.01)
+    mid = pts[len(pts) // 2]
+    if mid[1] - mid[2] > 0.007:          # her teeth: one plain white band under the upper lip
+        s.ellipsoid('zo_teeth', 'zo_tooth', (0, mid[1] - 0.002, fz(0, mid[1]) - 0.012), (w * 0.72, 0.0055, 0.006))
     # the eyes: a normal size, close together, blue, under painted pink lids
     big = p['eye_big']
-    ec = [vec(-0.034, 0.034, 0.078), vec(0.034, 0.034, 0.078)]
-    er = vec(0.03 * (0.94 + 0.06 * big), 0.036 * big, 0.03)
-    eyes3(s, 'zo', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], 'zoe_iris', 'zo_lidpink', iris_r=0.0155,
+    ec = [vec(-0.041, 0.03, 0.074), vec(0.041, 0.03, 0.074)]                  # (big for her face, all but touching)
+    er = vec(0.04 * (0.94 + 0.06 * big), 0.046 * big, 0.036)
+    eyes3(s, 'zo', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], 'zoe_iris', 'zo_lidpink', iris_r=0.02,
           pupil=0.0 if p['pupil'] <= 0 else 0.45 * p['pupil'], look_out=0.02 + 0.5 * p['cross'], thick=0.0036, shut_line='zo_lash', turn=4.0,
-          sink=0.5, shut_curve=p['shut_curve'], line_w=0.004)
+          sink=0.25, shut_curve=p['shut_curve'], line_w=0.0065)
     # the raindrop on her nose, and its splash
     nose = vec(*ZOE_NOSE)
     if p['drop'] > 0:
@@ -820,13 +824,13 @@ def zoe_head(s, p=None):
             d = unit(vec(math.cos(a) * 0.9, 0.55 + 0.35 * math.sin(j * 2.1), 0.5 + 0.4 * math.sin(a)))
             s.sphere('zo_drop', 'sweat', nose + d * (0.015 + 0.06 * sp) - vec(0, 0.04 * sp * sp, 0), 0.004 * (1 - sp) + 0.001)
     # her hair: a ball on her crown in a green band, a short pony tail falling from it down behind to her neck
-    with s.push(T(0, 0.13, -0.03) @ Rz(p['hair_sway'] * 0.4) @ Rx(-14)):
+    with s.push(T(0, 0.118, -0.062) @ Rz(p['hair_sway'] * 0.4) @ Rx(-34)):
         s.torus('zo_band', 'zo_green', (0, 0.004, 0), 0.04, 0.013)
         hr = 'zo_hair'
         s.sphere(hr, 'zo_hair', (0, 0.05, -0.004), 0.058, k=0.01)
         with s.push(T(0, 0.05, -0.04) @ Rz(p['hair_sway']) @ Rx(-p['hair_nod'])):
-            ctl = [(0, 0.0, 0.0, 0.034), (0, 0.012, -0.05, 0.04), (0, -0.03, -0.095, 0.04), (0, -0.095, -0.11, 0.034), (0, -0.16, -0.1, 0.024),
-                   (0, -0.205, -0.085, 0.01)]
+            ctl = [(0, 0.0, 0.0, 0.034), (-0.045, 0.03, -0.01, 0.04), (-0.105, 0.012, 0.0, 0.042), (-0.142, -0.05, 0.02, 0.036),      # (out to one side and down:
+                   (-0.152, -0.125, 0.04, 0.026), (-0.146, -0.185, 0.05, 0.01)]                                                        #  seen from the front)
             M2.tube(s, hr, 'zo_hair', M2.curve(ctl, 3), k=0.012)
         for j in range(5):
             a = j * 0.6 - 1.2
@@ -867,7 +871,8 @@ def _zoe_arms(s, p, dress, sy, arms):
         if arms is not None:
             if key not in arms:
                 s.rcone('zo_arm_' + key, 'zoe_skin', sh, sh + vec(side * 0.03, -0.2, 0.02), 0.036, 0.03, k=0.03)
-                s.rcone('zo_arm_' + key, 'zo_suit', sh, sh + vec(side * 0.015, -0.09, 0.008), 0.044, 0.04, k=0.03)
+                s.sphere('zo_arm_' + key + '_sl', 'zo_suit', sh, 0.046, k=0.03)                    # (the sleeve: a group of its own, or it blends to orange)
+                s.rcone('zo_arm_' + key + '_sl', 'zo_suit', sh, sh + vec(side * 0.015, -0.09, 0.008), 0.045, 0.041, k=0.03)
                 continue
             a = arms[key]
             tgt, fw, pn, curls, spread = a[:5]; thumb = a[5] if len(a) > 5 else 0.2
