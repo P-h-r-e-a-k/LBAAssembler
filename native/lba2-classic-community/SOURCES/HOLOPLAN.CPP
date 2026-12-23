@@ -7,6 +7,7 @@
 
 #include <FILEIO/SAVEPNG.H>
 #include <SVGA/SCREEN.H>
+#include <SVGA/VIDEO.H> /* CopyShownFrame: the globe behind the zoom */
 #include <SYSTEM/KEYBOARD_KEYS.H>
 #include <SYSTEM/LZ.H>
 #include <string.h>
@@ -1001,6 +1002,7 @@ void HoloPlan(S32 numplan) {
 
         if (FlagMap) {
             CopyScreen(Log, BufSpeak);
+            CopyShownFrame(Log); // the globe, which the island grows over
             UnsetClip();
             MemoTimerRot = TimerRefHR;
 

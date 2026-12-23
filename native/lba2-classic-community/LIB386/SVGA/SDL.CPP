@@ -230,6 +230,15 @@ void CopyVideoArea(void *dst, const void *src, const U32 tabOffDst[], const T_BO
     }
 }
 
+static S32 s_keepShown = FALSE; // each present leaves its picture in Phys (KeepShownFrame)
+
+void KeepShownFrame(S32 on) { s_keepShown = on; }
+
+void CopyShownFrame(void *dst) {
+    if (s_keepShown)
+        memcpy(dst, Phys, (size_t)ModeResX * (size_t)ModeResY);
+}
+
 void SetPrePresentCallback(PrePresentFn fn) { s_prePresent = fn; }
 void SetOverlayPrePresentCallback(PrePresentFn fn) { s_overlayPrePresent = fn; }
 void SetPrePresentNeedsArgb(PrePresentNeedsArgbFn fn) { s_prePresentNeedsArgb = fn; }
@@ -285,6 +294,8 @@ static void PresentFrame() {
        table must still describe the pixels already converted for this frame. */
     static U8 framePalette[PAL_MAX_COLORS * 3];
     memcpy(framePalette, paletteRgb, sizeof(framePalette));
+    if (s_keepShown)
+        memcpy(Phys, Log, (size_t)ModeResX * (size_t)ModeResY);
     if (s_gpuPresent != NULL && s_gpuIsActive != NULL && s_gpuIsActive()) {
         PresentFrameGpu(framePalette);
         return;

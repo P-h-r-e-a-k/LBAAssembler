@@ -12,6 +12,7 @@
 
 #include <FILEIO/SAVEPNG.H>
 #include <SVGA/SCREEN.H>
+#include <SVGA/VIDEO.H> /* KeepShownFrame */
 #include <SYSTEM/KEYBOARD_KEYS.H>
 #include <string.h>
 #include "AMBIANCE.H"
@@ -1291,6 +1292,7 @@ void HoloMap() {
                      //-----
 
     BoxReset();
+    KeepShownFrame(TRUE); // the island's zoom grows over the globe last shown (HoloPlan)
 
     SizeRet = 128; // Replace by Regle 3 Timer
     MemoTimerRet = TimerRefHR;
@@ -1302,6 +1304,7 @@ void HoloMap() {
         while (!FlagHoloEnd)
             HoloGlobe(Planet);
     }
+    KeepShownFrame(FALSE);
 
     //	Free( BufAnimTempo )	;
     //	Free( BufBodyTempo )	;

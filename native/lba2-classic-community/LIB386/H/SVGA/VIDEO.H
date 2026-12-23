@@ -43,6 +43,14 @@ void SetVideoPaletteSync(const U8 src[]);
 void CopyVideoArea(void *dst, const void *src, const U32 tabOffDst[],
                    const T_BOX *area);
 
+/** The present shows the whole of Log, so a destination prepared in Log ahead
+ *  of a zoom shows round the zoom's rectangle. Between KeepShownFrame(TRUE) and
+ *  (FALSE) each present leaves its picture in Phys, and CopyShownFrame puts the
+ *  one last shown back in `dst` (a screen of ModeDesiredX * ModeDesiredY) for
+ *  the rectangle to grow over. The holomap's island zoom uses them. */
+void KeepShownFrame(S32 on);
+void CopyShownFrame(void *dst);
+
 void HandleEventsVideo(const PlatformEvent *event);
 
 /** Optional overlay: called after Log→ARGB conversion, before present. pitch = row stride in bytes; palette_rgb = 256*3 bytes (R,G,B per entry). */
