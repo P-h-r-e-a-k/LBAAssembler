@@ -204,11 +204,10 @@ def draw_ship(img, depth, eye, fw, rt, up, th, asp, ship, t):
     ux, uy = dx * ca + dy * sa, -dx * sa + dy * ca
     e = (ux / pr) ** 2 + (uy / (pr * sq)) ** 2
     hull = np.clip((1.0 - e) * pr * 0.5, 0, 1) * vis
-    dome = np.clip((1.0 - ((ux / (pr * 0.42)) ** 2 + ((uy + pr * sq * 0.55) / (pr * 0.36)) ** 2)) * pr * 0.4, 0, 1) * vis
-    hull = np.maximum(hull, dome)
-    img = img * (1 - hull[:, :, None] * 0.93) + hull[:, :, None] * np.array([0.012, 0.016, 0.028])[None, None, :]
+    hull = hull * vis        # (lights in the dark more than a shape: what it is stays unsaid)
+    img = img * (1 - hull[:, :, None] * 0.8) + hull[:, :, None] * np.array([0.012, 0.016, 0.028])[None, None, :]
     # a faint moonlit edge along its top
-    rim = np.clip(1 - np.abs(e - 0.82) * 5, 0, 1) * (uy < 0) * vis * 0.10
+    rim = np.clip(1 - np.abs(e - 0.82) * 5, 0, 1) * (uy < 0) * vis * vis * 0.05
     img = img + rim[:, :, None] * np.array([0.5, 0.6, 0.8])[None, None, :]
     add = np.zeros((H, W))
     warm = np.zeros((H, W))

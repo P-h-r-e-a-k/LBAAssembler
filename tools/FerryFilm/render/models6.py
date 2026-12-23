@@ -40,7 +40,7 @@ def materials(s):
     m('black_car', srgb(7, 7, 9), 1.0, 110, refl=0.1)
     m('black_matt', srgb(10, 10, 11), 0.2, 14)
     m('black_glove', srgb(13, 12, 13), 0.75, 50)
-    m('coat', srgb(16, 22, 16), 0.12, 10)
+    m('coat', srgb(11, 12, 16), 0.2, 14)
     m('sheet', srgb(96, 92, 84), 0.05, 8)
     m('lens_glass', srgb(10, 14, 18), 1.0, 160, refl=0.2)
     m('glint6', (7.0, 7.4, 8.0), 0, 1, flags=GLOW)
@@ -292,7 +292,14 @@ def black_car(s, name='bcar', sheet=0.0):
         s.capsule(g + '_grille', 'chrome', (-0.10, y, 1.385 + 0.012 * (2 - abs(i - 2))), (0.10, y, 1.385 + 0.012 * (2 - abs(i - 2))), 0.006)
 
 
-def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_from=None, point=0.0, tap=0.0):
+def _axis_rot(d):
+    """A rotation that takes y to d."""
+    d = unit(d); a = unit(np.cross(d, (1.0, 0.0, 0.0) if abs(d[0]) < 0.9 else (0.0, 0.0, 1.0))); b = np.cross(a, d)
+    m = np.eye(4); m[:3, 0] = a; m[:3, 1] = d; m[:3, 2] = b
+    return m
+
+
+def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_from=None, point=0.0, tap=0.0, elbow=None):
     """A black leather glove on a big hand, a coat's cuff behind it."""
     palm = np.asarray(palm, float); fw = unit(fw); pn = unit(pn)
     M.hand(s, name, 1, palm, fw, pn, curl=curl, spread=spread, mat='black_glove', size=1.5)
@@ -300,7 +307,16 @@ def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_fro
     s.capsule(name, 'black_glove', wrist, palm - fw * 0.03, 0.036, k=0.02)
     s.rcone(name + '_cuff', 'black_glove', wrist + fw * 0.01, wrist - fw * 0.07, 0.04, 0.052, k=0.01)
     if sleeve_from is not None:
-        s.rcone(name + '_sleeve', 'coat', wrist - fw * 0.04, np.asarray(sleeve_from, float), 0.06, 0.085, k=0.02)
+        if elbow is None:
+            s.rcone(name + '_sleeve', 'coat', wrist - fw * 0.04, np.asarray(sleeve_from, float), 0.062, 0.11, k=0.02)
+        else:                   # a forearm and an upper arm, a fold of cloth at the elbow, two buttons on the cuff
+            elbow = np.asarray(elbow, float); sh = np.asarray(sleeve_from, float)
+            s.rcone(name + '_sleeve', 'coat', wrist - fw * 0.04, elbow, 0.06, 0.092, k=0.05)
+            s.rcone(name + '_sleeve', 'coat', elbow, sh, 0.098, 0.13, k=0.05)
+            s.torus(name + '_sleeve', 'coat', wrist - fw * 0.06, 0.058, 0.014, rot=_axis_rot(fw), k=0.02)
+            a = unit(elbow - wrist)
+            for j in (0, 1):
+                s.sphere(name + '_btn', 'chrome', wrist + a * (0.07 + 0.045 * j) + unit(np.cross(a, pn)) * 0.0 - pn * 0.068, 0.011)
 
 
 def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.118):

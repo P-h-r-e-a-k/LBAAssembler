@@ -184,10 +184,10 @@ def shop_frame(s, u, L):
     # his shadow comes over the floor and the car's flank before he does: a tall shape between the lamp and the car... he
     # stands off to the right, out of the picture; what crosses the lamp's light is his arm
     S6.workshop(s, t)
-    e = spline(u, [(0.0, vec(2.3, 0.62, 4.5)), (L, vec(1.95, 0.7, 3.9))])
-    s.look(e, spline(u, [(0.0, vec(0.1, 0.92, 0.1)), (L, vec(0.15, 0.88, 0.15))]), 40)
+    e = spline(u, [(0.0, vec(4.7, 0.75, 1.5)), (L, vec(4.2, 0.85, 1.0))])
+    s.look(e, spline(u, [(0.0, vec(0.0, 0.8, 0.0)), (L, vec(0.0, 0.72, 0.0))]), 40)
     bulb, _ = S6.shop_lamp_at(t)
-    s.post = dict(glow=0.6, t=t, beams=[(bulb, vec(0, -1, 0), 0.55, vec(1.0, 0.85, 0.55) * 1.3)], beam_density=0.035)
+    s.post = dict(glow=0.6, t=t, beams=[(bulb, vec(0, -1, 0), 0.55, vec(1.0, 0.85, 0.55) * 1.3)], beam_density=0.05)
     s.fade = keys(u, [(0.0, 0.0), (0.5, 1.0)])
 
 
@@ -205,7 +205,7 @@ def hand_frame(s, u, L):
     palm = wing + vec(0, 0.045 + 0.26 * (1 - down), 0) + side * 0.10 * (1 - down) - fwd * 0.06 * (1 - down)
     pn = unit(vec(0, -1, 0) + side * 0.25 * (1 - down))
     M6.gloved_hand(s, palm, unit(fwd - side * 0.35 + vec(0, -0.12 - 0.1 * settle + 0.3 * (1 - down), 0)), pn, curl=0.5 - 0.3 * settle, spread=0.25 + 0.3 * settle,
-                   sleeve_from=palm + side * 0.62 - fwd * 0.5 + vec(0, 0.5, 0), point=0.0, tap=tap)
+                   elbow=palm + side * 0.40 - fwd * 0.16 + vec(0, 0.13, 0), sleeve_from=palm + side * 0.72 - fwd * 0.1 + vec(0, 0.75, 0), point=0.0, tap=tap)
     e = spline(u, [(0.0, wing + vec(-0.25, 0.42, 1.0)), (L, wing + vec(-0.2, 0.36, 0.88))])
     s.look(e, wing + vec(0.02, 0.06, 0.0), 40)
     s.post = dict(glow=0.6, t=t)
@@ -214,7 +214,7 @@ def hand_frame(s, u, L):
 def glasses_frame(s, u, L):
     t = s.time
     shop_dark(s)
-    g = keys(u, [(GLASSES_GLINT - 0.2, 0.0), (GLASSES_GLINT, 1.0), (GLASSES_GLINT + 0.35, 0.55), (GLASSES_GLINT + 1.3, 0.0)])
+    g = keys(u, [(GLASSES_GLINT - 0.2, 0.0), (GLASSES_GLINT, 1.0), (GLASSES_GLINT + 0.2, 0.3), (GLASSES_GLINT + 0.8, 0.12), (L, 0.1)])
     rise = keys(u, [(0.0, -0.05), (GLASSES_GLINT, 0.0)])
     S6.workshop(s, t, figure=(0.03 + g, rise))
     head = vec(S6.SHOP_FIGURE[0], 1.86 + rise - 0.10, S6.SHOP_FIGURE[2] + 0.02)
@@ -222,7 +222,447 @@ def glasses_frame(s, u, L):
     s.look(e, head + vec(-0.06, -0.14, 0.0), 34)
     pr = [(P6.project(s, head + vec(sx * 0.044, 0, 0.12)), g) for sx in (-1, 1)]
     s.post = dict(glow=0.7, t=t, sparkles=[(p[0], p[1], 15.0 * s.w / 640, 0.7 * max(0.0, gg - 0.6) / 0.4) for p, gg in pr if p is not None])
-    s.fade = keys(u, [(L - 0.2, 1.0), (L, 0.25)])
+
+
+# ---------------------------------------------------------------- the people (stand-ins until the new heads are in)
+def tw_head(s, p):
+    """Twinsen's head. The new one (FACES: models3.py) goes in here, by this one line."""
+    return M2.twinsen_head(s, p)
+
+
+def recolour(s, name, rgb, spec=None):
+    """Give a material that the shared models made another colour, in this scene only."""
+    k = s.mat_ids[name]; m = list(s.mats[k]); m[0:3] = rgb
+    if spec is not None:
+        m[3] = spec
+    s.mats[k] = tuple(m)
+
+
+def everyday(s):
+    """What Twinsen wears before he has his racing overalls (the story fetches them in chapter 1): the game's grey-blue
+    tunic over brown trousers. A stand-in: the overalls' shape in those colours."""
+    recolour(s, 'suit', srgb(118, 132, 158)); recolour(s, 'suit_white', srgb(118, 132, 158)); recolour(s, 'suit_dark', srgb(70, 80, 100))
+
+
+def pyjamas(s):
+    recolour(s, 'suit', srgb(120, 170, 225)); recolour(s, 'suit_white', srgb(170, 205, 240)); recolour(s, 'suit_dark', srgb(80, 120, 180))
+
+
+def twinsen_sitting(s, pose=None):
+    return M.twinsen(s, pose, sitting=True, head=tw_head)
+
+
+def rough_materials(s):
+    for name, rgb, spec in (('r_cream', srgb(226, 210, 172), 0.05), ('r_roof', srgb(170, 70, 48), 0.05), ('r_wood', srgb(120, 78, 44), 0.08),
+                            ('r_wood_dark', srgb(70, 44, 26), 0.08), ('r_stone', srgb(150, 146, 136), 0.05), ('r_stone_dark', srgb(104, 100, 96), 0.05),
+                            ('r_white', srgb(238, 236, 228), 0.1), ('r_black', srgb(26, 26, 30), 0.2), ('r_steel', srgb(170, 176, 186), 0.6),
+                            ('r_glass', srgb(190, 215, 225), 0.8), ('r_oil', srgb(22, 18, 16), 0.5), ('r_teal', srgb(40, 150, 150), 0.05),
+                            ('r_pillow', srgb(238, 228, 200), 0.03), ('r_paper', srgb(96, 138, 190), 0.02), ('r_tile', srgb(176, 96, 62), 0.1),
+                            ('r_cap', srgb(70, 120, 215), 0.04), ('r_wax', srgb(236, 226, 196), 0.2), ('r_brass', srgb(200, 160, 60), 0.6),
+                            ('r_rope', srgb(190, 160, 110), 0.02), ('r_sign', srgb(60, 110, 70), 0.1)):
+        s.mat(name, rgb, spec, 20)
+    s.mat('r_drop', (1.6, 1.9, 2.3), 0, 1, flags=GLOW)
+    s.mat('r_pane', (2.2, 1.5, 0.6), 0, 1, flags=GLOW)
+
+
+# ---------------------------------------------------------------- 3. the town at dusk
+TAVERN_SITE = vec(277.3, 0.25, 293.5)        # where it stood (the bare earth west of the start line), Tim's doorstep
+
+
+def town(s, warm=1.0):
+    dusk(s)
+    s.sun_dir = unit(vec(-0.75, 0.16, 0.45))
+    s.mesh(os.path.join(ASSETS, 'citadel.tri'), Sc(0.001), flags=PRELIT)
+    rough_materials(s)
+    s.grade = lambda img: np.clip(img * np.array([1.0, 0.9, 0.8]) * 0.95 + np.array([0.03, 0.01, 0.0]), 0, 1)
+
+
+def tavern_on_cart(s, at, turn=0.0, roll=0.0, bob=0.0):
+    """The Tavern, whole, on a flat cart: cream walls in dark timber, a red roof, its door and its sign; the doorstep stays."""
+    W, D, H = 3.6, 3.0, 2.3
+    with s.push(T(at[0], at[1], at[2]) @ Ry(turn)):
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                with s.push(T(sx * (W * 0.5 - 0.4), 0.42, sz * (D * 0.5 + 0.14)) @ Rz(-math.degrees(roll))):
+                    s.cyl('cart_wheels', 'r_wood_dark', (0, 0, -0.08), (0, 0, 0.08), 0.42, rnd=0.02)
+                    s.cyl('cart_wheels', 'r_steel', (0, 0, -0.1), (0, 0, 0.1), 0.09, rnd=0.01)
+                    for a in (0, 60, 120):
+                        s.box('cart_spokes', 'r_wood', (0, 0, 0.09), (0.36, 0.03, 0.012), rot=Rz(a))
+        s.box('cart', 'r_wood', (0, 0.72, 0), (W / 2 + 0.25, 0.09, D / 2 + 0.1), rnd=0.02)
+        s.capsule('cart', 'r_wood', (-W / 2 - 0.25, 0.7, 0), (-W / 2 - 1.9, 0.55, 0), 0.05)
+        with s.push(T(0, 0.81 + bob, 0) @ Rz(1.2 * math.sin(roll * 0.6))):
+            s.box('tav', 'r_cream', (0, H / 2, 0), (W / 2, H / 2, D / 2), rnd=0.02)
+            for x in (-W / 2, -W / 6, W / 6, W / 2):
+                s.box('tav_t', 'r_wood_dark', (x, H / 2, D / 2), (0.07, H / 2, 0.04), rnd=0.01)
+                s.box('tav_t', 'r_wood_dark', (x, H / 2, -D / 2), (0.07, H / 2, 0.04), rnd=0.01)
+            for y in (0.04, H * 0.55, H):
+                s.box('tav_t', 'r_wood_dark', (0, y, D / 2), (W / 2, 0.06, 0.04), rnd=0.01)
+            for sz in (-1, 1):
+                s.box('tav_roof', 'r_roof', (0, H + 0.62, sz * D * 0.27), (W / 2 + 0.25, 0.07, D * 0.36), rot=Rx(sz * 38), rnd=0.03)
+            s.box('tav_gable', 'r_cream', (0, H + 0.4, 0), (W / 2 - 0.02, 0.42, D * 0.25), rnd=0.02)
+            s.box('tav_chim', 'r_stone', (W * 0.28, H + 1.25, -0.2), (0.2, 0.45, 0.2), rnd=0.02)
+            s.box('tav_door', 'r_wood', (-0.2, 0.62, D / 2 + 0.02), (0.38, 0.62, 0.04), rnd=0.03)       # (a hole where it was: dark)
+            s.box('tav_door', 'r_black', (-0.2, 0.6, D / 2 + 0.03), (0.3, 0.56, 0.035), rnd=0.02)
+            for x in (-1.25, 0.95):
+                s.box('tav_win', 'r_pane', (x, 1.3, D / 2 + 0.02), (0.3, 0.32, 0.03), rnd=0.01)
+                s.box('tav_winf', 'r_wood_dark', (x, 1.3, D / 2 + 0.03), (0.02, 0.32, 0.035))
+            s.capsule('tav_sign', 'r_steel', (W / 2, 1.9, D / 2 - 0.2), (W / 2 + 0.7, 1.9, D / 2 - 0.2), 0.025)
+            sw = 14 * math.sin(roll * 1.7)
+            with s.push(T(W / 2 + 0.42, 1.88, D / 2 - 0.2) @ Rx(sw)):
+                s.box('tav_sign', 'r_sign', (0, -0.3, 0), (0.26, 0.2, 0.025), rnd=0.02)
+                s.ellipsoid('tav_sign', 'r_brass', (0, -0.3, 0.02), (0.1, 0.12, 0.02))
+
+
+def doorstep(s):
+    x, y, z = TAVERN_SITE
+    s.box('doorstep', 'r_stone', (x, y + 0.06, z), (0.55, 0.06, 0.3), rnd=0.02)
+    s.box('doorstep', 'r_stone_dark', (x, y + 0.02, z + 0.3), (0.65, 0.03, 0.22), rnd=0.02)
+    # where the walls stood: a paler rectangle of earth, a few stones of the footing
+    for i, (dx, dz) in enumerate(((-1.6, -0.35), (1.7, -0.4), (-1.75, -2.6), (1.8, -2.9), (0.9, -0.3), (-0.9, -0.33))):
+        s.box('footing', 'r_stone_dark', (x + dx, y + 0.03, z + dz), (0.22, 0.05, 0.14), rot=Ry(i * 31), rnd=0.03)
+
+
+def tim(s, pose=None, tray=1.0, glass_tilt=0.0):
+    """Tim the waiter, on his doorstep with his tray. A stand-in: the ferry films' rabbibunny in a white shirt and black
+    shorts, an apron; his own model comes with the town's people."""
+    recolour(s, 'tshirt', srgb(240, 238, 230)); recolour(s, 'shorts', srgb(30, 30, 36)); recolour(s, 'tshirt_dark', srgb(30, 30, 36))
+    p = dict(hand_r=vec(0.2, 0.3, 0.2), hand_r_fw=vec(0, 0.1, 1), hand_r_palm=vec(0, 1, 0), hand_r_curl=0.1, hand_r_spread=0.6)
+    if pose:
+        p.update(pose)
+    out = M2.raph(s, p)
+    h = out['hand_r']
+    s.cyl('tray', 'r_steel', h + vec(0, 0.03, 0), h + vec(0, 0.045, 0), 0.19, rnd=0.006)
+    with s.push(T(h[0] + 0.03, h[1] + 0.045, h[2] - 0.02) @ Rz(glass_tilt)):
+        s.ccone('tray_glass', 'r_glass', (0, 0, 0), (0, 0.12, 0), 0.03, 0.042, rnd=0.004)
+    return out
+
+
+def tavern_frame(s, u, L):
+    town(s)
+    doorstep(s)
+    go = keys(u, [(0.0, 0.0), (L, 1.0)]) ** 1.0
+    x = TAVERN_SITE[0] - 2.2 - 5.5 * go
+    tavern_on_cart(s, (x, 0.25, TAVERN_SITE[2] - 2.6), roll=5.5 * go / 0.42, bob=0.03 * abs(math.sin(u * 5.3)))
+    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0) @ Ry(20)):
+        tim(s, dict(head_yaw=-75 + 6 * math.sin(u * 1.1), head_pitch=-4, ear_droop_l=0.25, ear_droop_r=0.25))
+    e = spline(u, [(0.0, vec(285.8, 3.0, 305.5)), (L, vec(284.8, 2.7, 304.0))])
+    s.look(e, TAVERN_SITE + vec(-2.0, 1.5, -1.5), 34)
+    s.post = dict(glow=0.3, t=s.time, grade=s.grade)
+
+
+def tim_frame(s, u, L):
+    town(s)
+    doorstep(s)
+    sigh = keys(u, [(2.6, 0.0), (3.3, 1.0), (4.4, 0.0)])
+    turn = keys(u, [(0.0, -80.0), (1.4, -80.0), (2.2, 0.0), (L, 4.0)])
+    tavern_on_cart(s, (TAVERN_SITE[0] - 9.5 - 1.2 * u, 0.25, TAVERN_SITE[2] - 2.6), roll=u * 2.6)
+    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0) @ Ry(20)):
+        tim(s, dict(head_yaw=turn, head_pitch=6 * sigh + 2, hunch=-sigh * 1.2, lids=0.25 + 0.45 * sigh, smile=-0.5, lid_tilt=10,
+                    ear_droop_l=0.3 + 0.5 * sigh, ear_droop_r=0.3 + 0.5 * sigh, lean=3 * sigh), glass_tilt=4 * math.sin(u * 2.0))
+    c = TAVERN_SITE + vec(0, 0.95, 0)
+    e = spline(u, [(0.0, c + vec(1.5, 0.15, 3.3)), (L, c + vec(1.25, 0.1, 2.7))])
+    s.look(e, c + vec(-0.25, 0.0, 0), 38)
+    s.post = dict(glow=0.3, t=s.time, grade=s.grade)
+
+
+RAPH_PASSES = (1.25, 4.15)        # when his car is abreast of the doorstep
+
+
+def raph_frame(s, u, L):
+    town(s)
+    doorstep(s)
+    gust = max([keys(u - tp, [(-0.1, 0.0), (0.12, 1.0), (1.3, 0.0)]) for tp in RAPH_PASSES])
+    for tp in RAPH_PASSES:
+        z = TAVERN_SITE[2] + (u - tp) * 21.0
+        if -22 < z - TAVERN_SITE[2] < 16:
+            s.mesh(os.path.join(ASSETS, 'body1073.tri'), T(281.6 + 0.25 * math.sin(z * 0.3), 0.27, z) @ Sc(0.001), smooth_deg=30, spec=0.3, shin=30)
+    with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0) @ Ry(20)):
+        tim(s, dict(head_yaw=keys(u, [(0.0, 60.0), (RAPH_PASSES[0] - 0.4, 50.0), (RAPH_PASSES[0] + 0.25, -60.0), (RAPH_PASSES[1] - 0.5, 55.0), (RAPH_PASSES[1] + 0.25, -60.0)]),
+                    ear_droop_l=0.2, ear_droop_r=0.2, ear_back=12 + 55 * gust, lean=-7 * gust, lids=0.15, smile=-0.4,
+                    hand_r=vec(0.2 - 0.1 * gust, 0.3 + 0.06 * gust, 0.2)), glass_tilt=-55 * gust)
+    c = TAVERN_SITE + vec(0, 0.8, 0)
+    s.look(c + vec(-2.7, 0.05, 1.5), c + vec(2.0, 0.4, -0.2), 46)
+    s.post = dict(glow=0.3, t=s.time, grade=s.grade)
+
+
+# ---------------------------------------------------------------- 4. the harbour wall
+WALL_TOP = 1.75
+TW_SEAT, ZO_SEAT = -0.27, 0.27
+
+
+def sunset(s, late=0.0, rain=0.0):
+    """The sun going down over the sea ahead (-z); late: the storm's cloud coming over (0 .. 1); rain: the grey days."""
+    s.sea = 1
+    cover = 0.35 + 0.55 * late
+    s.set_night(cover=cover, scale=0.7, speed=0.02, cloud_dark=tuple(mix(vec(*srgb(120, 80, 110)), vec(*srgb(40, 44, 58)), late)),
+                cloud_lit=tuple(mix(vec(*srgb(255, 170, 110)), vec(*srgb(110, 100, 110)), late)), town_glow=srgb(255, 130, 60), stars=0.0)
+    s.zenith = mix(vec(*srgb(52, 84, 150)), vec(*srgb(30, 36, 52)), late); s.horizon = mix(vec(*srgb(252, 160, 92)), vec(*srgb(120, 96, 96)), late)
+    s.fog_col = mix(vec(*srgb(236, 160, 110)), vec(*srgb(90, 90, 100)), late); s.fog_density = 0.004 + 0.01 * late
+    s.sun_dir = unit(vec(-0.22, 0.10 - 0.05 * late, -1.0)); s.sun_col = vec(3.1, 1.75, 0.8) * (1 - 0.8 * late)
+    s.sea_deep = vec(*srgb(20, 40, 80)); s.sea_scatter = vec(*srgb(90, 80, 90)); s.wave_amp = 0.8 + 0.6 * late
+    s.exposure = 0.8
+    if rain > 0:
+        s.set_night(cover=1.0, scale=0.8, speed=0.03, cloud_dark=srgb(60, 66, 76), cloud_lit=srgb(130, 136, 146), town_glow=srgb(120, 126, 136), stars=0.0)
+        s.zenith = vec(*srgb(86, 94, 106)); s.horizon = vec(*srgb(128, 134, 142)); s.fog_col = vec(*srgb(120, 126, 134)); s.fog_density = 0.03
+        s.sun_dir = unit(vec(-0.2, 0.9, -0.3)); s.sun_col = vec(0.75, 0.8, 0.9)
+        s.sea_deep = vec(*srgb(40, 52, 62)); s.sea_scatter = vec(*srgb(70, 82, 90)); s.wave_amp = 1.5
+    rough_materials(s)
+
+
+def mix(a, b, f):
+    return np.asarray(a, float) * (1 - f) + np.asarray(b, float) * f
+
+
+def harbour_wall(s, wet=0.0):
+    """The quay's wall over the sea: its coping to sit on, cobbles behind, a mooring ring, a bollard, a lamp post."""
+    wall = os.path.join(ASSETS, 'quay_wall.tri')
+    if not os.path.exists(wall):
+        S6.stone_wall(wall, -9.0, 9.0, 0.5, step=0.02)
+    s.mesh(wall, T(0, WALL_TOP - 0.5, 0.3), smooth_deg=60, spec=0.06 + 0.3 * wet, shin=12)
+    s.box('quay', 'r_stone_dark', (0, WALL_TOP - 3.0, -0.02), (9.0, 2.75, 0.3), rnd=0.02)             # the wall down to the water
+    for i in range(12):
+        s.box('coping', 'r_stone', (-8.25 + i * 1.5, WALL_TOP - 0.05, 0.0), (0.735, 0.06, 0.37), rnd=0.035)
+    s.box('quay_floor', 'r_stone_dark', (0, WALL_TOP - 0.55, 5.3), (9.0, 0.05, 5.0), rnd=0.01)
+    for i in range(-3, 4):
+        for j in range(4):
+            s.box('quay_flags', 'r_stone', (i * 1.21 + 0.6 * (j % 2), WALL_TOP - 0.5, 0.9 + j * 0.62), (0.57, 0.012, 0.28), rnd=0.02)
+    with s.push(T(2.6, WALL_TOP - 0.5, 1.0)):
+        s.rcone('bollard', 'r_black', (0, 0, 0), (0, 0.42, 0), 0.13, 0.1, k=0.02)
+        s.ellipsoid('bollard', 'r_black', (0, 0.46, 0), (0.17, 0.07, 0.17), k=0.02)
+    s.torus('ring', 'r_steel', (-2.2, WALL_TOP - 0.3, 0.33), 0.09, 0.014, rot=Rx(90))
+
+
+def couple(s, tw=None, zo=None, oil=1.0):
+    """The two of them sitting on the coping, their legs over the sea (toward -z). Returns their heads' and hands' places."""
+    everyday(s)
+    with s.push(T(TW_SEAT, WALL_TOP, -0.08) @ Ry(180)):
+        a = twinsen_sitting(s, tw)
+    with s.push(T(ZO_SEAT, WALL_TOP - M2.ZOE_HIP + 0.03, -0.02) @ Ry(180)):
+        b = M2.zoe(s, zo)
+    zo = zo or {}
+    if oil > 0:
+        # oil on her: a smear on her cheek and her brow, her forearm; a spanner on the coping by her
+        hm = T(*b['head']) @ Ry(180 + zo.get('head_yaw', 0.0)) @ Rx(zo.get('head_pitch', 0.0))
+        with s.push(hm):
+            s.ellipsoid('zo_head', 'r_oil', (0.085, -0.015, 0.07), (0.03, 0.016, 0.06), rot=Rz(35), op=PAINT, k=0.004)
+            s.ellipsoid('zo_head', 'r_oil', (-0.045, 0.08, 0.09), (0.045, 0.014, 0.06), rot=Rz(-12), op=PAINT, k=0.004)
+        with s.push(T(ZO_SEAT + 0.42, WALL_TOP + 0.012, 0.05) @ Ry(25) @ Rx(90)):
+            M6.spanner(s, 'spanner_wall', 0.26)
+    return a, b
+
+
+def talk_nod(u, a, b):
+    """A head's small movement while its owner speaks (a .. b seconds): seen from behind, it is all that shows."""
+    if a - 0.1 < u < b + 0.2:
+        w = keys(u, [(a - 0.1, 0.0), (a + 0.25, 1.0), (b - 0.1, 1.0), (b + 0.2, 0.0)])
+        return w * (2.6 * math.sin((u - a) * 7.3) + 1.6 * math.sin((u - a) * 11.9 + 1.0))
+    return 0.0
+
+
+def wall_frame(s, u, L):
+    t = s.time
+    late = keys(t, [(38.64, 0.0), (48.0, 0.12), (54.7, 0.8)])
+    sunset(s, late)
+    harbour_wall(s)
+    zt, tt = (40.6 - 38.64, 43.3 - 38.64), (45.4 - 38.64, 47.6 - 38.64)
+    zy = keys(u, [(0.0, 0.0), (zt[0] - 0.5, 0.0), (zt[0] + 0.2, -42.0), (zt[1], -38.0), (zt[1] + 1.0, -6.0), (tt[0] + 0.5, -30.0), (L, -34.0)])
+    ty = keys(u, [(0.0, 0.0), (zt[0], 4.0), (zt[0] + 0.8, 34.0), (zt[1] + 0.6, 30.0), (zt[1] + 1.5, 4.0), (tt[0] - 0.3, 6.0), (tt[0] + 0.3, 40.0), (L, 36.0)])
+    point = keys(u, [(zt[0] + 0.6, 0.0), (zt[0] + 1.1, 1.0), (zt[1] - 0.4, 1.0), (zt[1] + 0.3, 0.0)])
+    zo = dict(head_yaw=-zy, head_pitch=talk_nod(u, *zt), lean=-2.0)
+    if point > 0:
+        zo.update(hand_l=vec(-0.26, 0.22 + 0.18 * point, 0.2 + 0.25 * point), hand_l_fw=vec(-0.2, 0.3, 1), hand_l_curl=0.6, hand_l_spread=0.1)        # (her outer hand: out to sea)
+    tw = dict(head_yaw=-ty, head_pitch=talk_nod(u, *tt) + 2, leg_l=14 * math.sin(u * 1.9), leg_r=14 * math.sin(u * 1.9 + 2.2), lean=-3.0,
+              tail_sway=3 * math.sin(u * 1.3))
+    couple(s, tw, zo)
+    e = spline(u, [(0.0, vec(0.5, WALL_TOP + 1.15, 4.6)), (L, vec(0.25, WALL_TOP + 0.85, 3.1))])
+    s.look(e, vec(0.0, WALL_TOP + 0.42, 0.0), 36)
+    s.post = dict(glow=0.45, t=t)
+
+
+def zoe_frame(s, u, L):
+    t = s.time
+    late = keys(t, [(38.64, 0.0), (48.0, 0.12), (54.7, 0.8)])
+    sunset(s, late)
+    harbour_wall(s)
+    zt = (50.2 - 48.0, 52.6 - 48.0)
+    look_up = keys(u, [(5.2, 0.0), (6.2, 1.0)])
+    zo = dict(head_yaw=keys(u, [(0.0, 62.0), (zt[1] + 0.4, 64.0), (zt[1] + 1.4, 8.0)]), head_pitch=talk_nod(u, *zt) - 10 * look_up, lean=-2.0)
+    tw = dict(head_yaw=keys(u, [(0.0, -38.0), (zt[1] + 0.6, -38.0), (zt[1] + 1.6, -6.0)]), head_pitch=2 - 9 * look_up, smile=keys(u, [(0.0, 0.5), (zt[1], 0.6), (zt[1] + 1.2, 0.1)]),
+              lids=0.12 + 0.88 * M2.blink(u, 1.6) + 0.88 * M2.blink(u, 4.3), leg_l=12 * math.sin(u * 1.9), leg_r=12 * math.sin(u * 1.9 + 2.2), lean=-3.0)
+    couple(s, tw, zo)
+    # over her shoulder onto him: she talks, he listens; her mouth is never seen
+    e = spline(u, [(0.0, vec(ZO_SEAT + 0.78, WALL_TOP + 0.62, -0.3)), (L, vec(ZO_SEAT + 0.68, WALL_TOP + 0.6, -0.4))])
+    s.look(e, vec(-0.1, WALL_TOP + 0.5, -0.1), 40)
+    s.post = dict(glow=0.45, t=t)
+
+
+DROP_LANDS = 55.18 - shot_start('drop') / FPS
+
+
+def drop_frame(s, u, L):
+    t = s.time
+    sunset(s, 0.85)
+    harbour_wall(s)
+    hit = keys(u, [(DROP_LANDS, 0.0), (DROP_LANDS + 0.07, 1.0), (DROP_LANDS + 0.5, 0.0)])
+    after = keys(u, [(DROP_LANDS + 0.3, 0.0), (DROP_LANDS + 1.1, 1.0)])
+    zo = dict(head_yaw=-3.0, head_pitch=-8 + 7 * hit - 14 * after, lids=0.1 + 0.9 * hit, eye_big=1.0 + 0.12 * after, gaze=(0.0, 0.5 * after), smile=0.25 - 0.3 * after,
+              lean=-2.0)
+    tw = dict(head_yaw=6.0, head_pitch=-8.0 - 10 * after, lean=-3.0, gaze=(0.0, 0.4 * after))
+    a, b = couple(s, tw, zo)
+    nose = b['head'] + vec(0.0, -0.035 + 0.02, -0.135)
+    if u < DROP_LANDS:
+        y = nose[1] + (DROP_LANDS - u) * 4.2
+        s.ellipsoid('drop', 'r_drop', (nose[0], y, nose[2]), (0.007, 0.02, 0.007))
+    else:
+        d = u - DROP_LANDS
+        if d < 0.4:
+            for k in range(7):
+                a_ = k * 0.9
+                s.sphere('splash', 'r_drop', nose + vec(math.cos(a_) * d * 0.28, d * 0.5 - d * d * 1.7 + 0.01, -0.01 + abs(math.sin(a_)) * d * -0.15), 0.006 * (1 - d / 0.4) + 0.001)
+    e = spline(u, [(0.0, b['head'] + vec(0.22, -0.02, -1.05)), (L, b['head'] + vec(0.18, 0.0, -0.9))])
+    s.look(e, b['head'] + vec(-0.03, -0.02, 0), 36)
+    s.post = dict(glow=0.4, t=t, rain=keys(u, [(DROP_LANDS + 0.6, 0.0), (L, 0.35)]))
+
+
+# ---------------------------------------------------------------- 7. days of rain
+def rain_frame(s, u, L):
+    sunset(s, 1.0, rain=1.0)
+    harbour_wall(s, wet=1.0)
+    with s.push(T(ZO_SEAT + 0.42, WALL_TOP + 0.012, 0.05) @ Ry(25) @ Rx(90)):       # her spanner, left behind
+        M6.spanner(s, 'spanner_wall', 0.26)
+    e = spline(u, [(0.0, vec(0.25, WALL_TOP + 0.85, 3.1)), (L, vec(0.35, WALL_TOP + 0.95, 3.5))])
+    s.look(e, vec(0.0, WALL_TOP + 0.42, 0.0), 36)
+    s.post = dict(glow=0.2, t=s.time, rain=1.0)
+
+
+def grey_day(s, night=0.0):
+    s.sea = 0
+    s.set_night(cover=1.0, scale=0.8, speed=0.03, cloud_dark=tuple(vec(*srgb(60, 66, 76)) * (1 - 0.9 * night)), cloud_lit=tuple(vec(*srgb(130, 136, 146)) * (1 - 0.9 * night)),
+                town_glow=srgb(20, 22, 26), stars=0.0)
+    k = 1 - 0.93 * night
+    s.zenith = vec(*srgb(86, 94, 106)) * k; s.horizon = vec(*srgb(128, 134, 142)) * k; s.fog_col = vec(*srgb(120, 126, 134)) * k; s.fog_density = 0.03
+    s.sun_dir = unit(vec(0.2, 0.9, 0.5)); s.sun_col = vec(0.75, 0.8, 0.9) * k
+    s.exposure = 0.9
+    rough_materials(s)
+
+
+DRIP_EVERY = 0.41          # the harp's notes
+BUCKETS = ((4.1, 1.5), (4.75, 2.25), (5.15, 1.2))
+
+
+def buckets_frame(s, u, L):
+    t = s.time
+    grey_day(s, 0.35)
+    bk = []
+    drops = []
+    for k, (x, z) in enumerate(BUCKETS):
+        ph = ((t - 73.98) / DRIP_EVERY - k / 3.0) / 1.0          # each bucket takes every third note
+        f = (ph / 3.0) % 1.0 * 3.0 * DRIP_EVERY                    # seconds since its last note
+        fill = 0.45 + 0.12 * k + 0.02 * u
+        bk.append((x, z, fill, min(1.0, f / 0.5) if f < 0.5 else 0.0))
+        fall = 3.0 * DRIP_EVERY - f                                 # seconds until the next lands
+        if fall < 0.5:
+            drops.append((x, 0.03 + 0.21 * fill + 0.5 * 9.0 * fall * fall * 0.35 + fall * 1.2, z))
+    S6.carport(s, ASSETS, lit_window=0.0, gloves=False, buckets=bk, t=t)
+    for d in drops:
+        s.ellipsoid('drips', 'r_drop', d, (0.008, 0.022, 0.008))
+    e = spline(u, [(0.0, vec(3.6, 0.5, 3.3)), (L, vec(3.9, 0.55, 3.0))])
+    s.look(e, vec(4.75, 0.32, 1.55), 42)
+    s.post = dict(glow=0.3, t=t, rain=0.9)
+
+
+LIGHT_OUT = 84.02 - shot_start('home') / FPS
+
+
+def home_frame(s, u, L):
+    t = s.time
+    grey_day(s, 1.0)
+    lit = 1.0 if u < LIGHT_OUT else 0.0
+    S6.carport(s, ASSETS, lit_window=lit, gloves=False, t=t)
+    e = spline(u, [(0.0, vec(-3.4, 1.7, 6.2)), (L, vec(-3.0, 1.6, 5.6))])
+    s.look(e, vec(-0.4, 1.35, 0.0), 40)
+    s.post = dict(glow=0.6 if lit else 0.3, t=t, rain=1.0)
+
+
+# ---------------------------------------------------------------- 7. the bed
+STEER = 88.3 - shot_start('bed') / FPS            # his hands start to steer
+GROWL = 90.42 - shot_start('bed') / FPS           # the engine
+
+
+def bedroom(s):
+    """His bedroom as the game has it (scene 0 after the dream): blue leaf wallpaper over wood, terracotta tiles, the bed with
+    its teal duvet and two cream pillows, a candle on the bedside table. By night: the moon through the window."""
+    rough_materials(s)
+    s.box('room_floor', 'r_tile', (0, -0.05, 1.5), (4, 0.05, 3))
+    s.box('room_wall', 'r_paper', (0, 1.5, -0.75), (4, 1.5, 0.05))
+    s.box('room_wall', 'r_paper', (-2.1, 1.5, 1.5), (0.05, 1.5, 3))
+    s.box('room_trim', 'r_wood', (0, 0.12, -0.69), (4, 0.12, 0.02), rnd=0.01)
+    s.box('room_trim', 'r_wood', (0, 0.95, -0.69), (4, 0.04, 0.02), rnd=0.01)
+    for i in range(14):                                           # the paper's leaves
+        for j in range(4):
+            s.ellipsoid('room_leaves', 'r_cap', (-2.0 + i * 0.3 + 0.15 * (j % 2), 1.15 + j * 0.3, -0.7), (0.05, 0.085, 0.01), rot=Rz(25 if (i + j) % 2 else -25))
+    # the bed: along x, its head at -x
+    s.box('bed', 'r_wood_dark', (0, 0.2, 0), (1.12, 0.2, 0.52), rnd=0.03)
+    s.box('bed', 'r_wood', (-1.14, 0.42, 0), (0.05, 0.42, 0.56), rnd=0.03)
+    s.box('bed', 'r_wood', (1.14, 0.3, 0), (0.05, 0.3, 0.56), rnd=0.03)
+    s.box('mattress', 'r_white', (0, 0.44, 0), (1.07, 0.07, 0.48), rnd=0.05)
+    for z in (-0.2, 0.22):
+        s.ellipsoid('pillow', 'r_pillow', (-0.78, 0.56, z), (0.24, 0.075, 0.21), k=0.03)
+    # the bedside table, the candle (out), the wall's window light on the floor comes from the moon
+    s.box('table', 'r_wood', (-1.62, 0.3, 0.1), (0.25, 0.3, 0.25), rnd=0.02)
+    s.cyl('candle', 'r_brass', (-1.62, 0.6, 0.1), (-1.62, 0.615, 0.1), 0.07, rnd=0.004)
+    s.cyl('candle', 'r_wax', (-1.62, 0.61, 0.1), (-1.62, 0.74, 0.1), 0.022, rnd=0.004)
+    s.capsule('candle', 'r_black', (-1.62, 0.74, 0.1), (-1.62, 0.76, 0.1), 0.003)
+
+
+LYING = np.array([[0.0, -1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [-1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]])     # his head toward -x, his face up
+
+
+def bed_frame(s, u, L):
+    t = s.time
+    s.sea = 0
+    s.set_night(cover=0.0)
+    s.zenith = vec(0.004, 0.006, 0.012); s.horizon = vec(0.004, 0.006, 0.012); s.fog_density = 0.0
+    s.sun_dir = unit(vec(0.35, 0.62, 0.7)); s.sun_col = vec(0.2, 0.28, 0.5)
+    s.night['amb_add'] = (0.006, 0.009, 0.018)
+    s.exposure = 1.0
+    bedroom(s)
+    pyjamas(s)
+    steer = keys(u, [(STEER - 0.5, 0.0), (STEER + 0.4, 1.0)])
+    hard = keys(u, [(GROWL - 0.15, 0.0), (GROWL + 0.1, 1.0)])
+    turn = math.radians(steer * (26 * math.sin((u - STEER) * 3.1) + 18 * hard * math.sin((u - STEER) * 9.0)))
+    twitch = keys(u, [(1.6, 0.0), (1.8, 1.0), (2.2, 0.0)])                 # (a finger, before)
+    breath = math.sin(u * 1.6)
+    pose = dict(lids=1.0, smile=0.1 + 0.4 * steer, head_yaw=6 * steer * math.sin((u - STEER) * 3.1), head_pitch=0.0, tail_lift=0.0, hunch=0.15 * breath,
+                foot_l=(-0.09, 0.0), foot_r=(0.09, 0.0), foot_r_lift=0.03 * hard)
+    wc = vec(0, 0.24 + 0.05 * steer, 0.2 + 0.16 * steer)
+    for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
+        rest = vec(side * 0.13, 0.1, 0.19 + 0.008 * breath)
+        grip = wc + vec(side * 0.15 * math.cos(turn), side * 0.15 * math.sin(turn), 0.0)
+        pose[key] = rest + (grip - rest) * steer
+        pose[key + '_fw'] = unit(vec(-side * 0.3, 0.9 - 0.6 * steer, 0.3 + 0.7 * steer))
+        pose[key + '_palm'] = unit(vec(0, 0.2 * steer, -1 + 0.6 * steer) + vec(-side * 0.5 * steer, 0, 0))
+        pose[key + '_curl'] = 0.3 + 0.5 * steer + (0.25 * twitch if side > 0 else 0)
+    with s.push(T(0.13, 0.60, 0.02) @ LYING @ T(0, -M.HIP_H, 0)):
+        out = _twinsen_standing(s, pose)
+    h = out['head']
+    # the nightcap: blue, its tail flopped over the pillow, a bobble
+    s.ellipsoid('cap', 'r_cap', h + vec(-0.075, 0.0, 0), (0.11, 0.137, 0.142), k=0.02)
+    s.rcone('cap', 'r_cap', h + vec(-0.14, 0.03, 0), h + vec(-0.26, -0.02, 0.2), 0.09, 0.03, k=0.04)
+    s.sphere('cap_bobble', 'r_white', h + vec(-0.27, -0.03, 0.24), 0.04)
+    # the duvet: over him to his chest, rising and falling; his arms on it
+    s.box('duvet', 'r_teal', (0.38, 0.585 + 0.004 * breath, 0.0), (0.72, 0.085, 0.5), rnd=0.07)
+    s.ellipsoid('duvet', 'r_teal', (0.42, 0.66 + 0.006 * breath, 0.02), (0.62, 0.17, 0.27), k=0.08)
+    s.ellipsoid('duvet', 'r_teal', (0.92, 0.7, 0.02), (0.13, 0.17, 0.2), k=0.08)                         # his feet
+    e = spline(u, [(0.0, vec(0.9, 1.75, 2.5)), (STEER, vec(0.55, 1.45, 1.95)), (L, vec(0.35, 1.3, 1.6))])
+    s.look(e, spline(u, [(0.0, vec(-0.1, 0.62, 0.0)), (L, vec(-0.12, 0.68, 0.0))]), 38)
+    s.post = dict(glow=0.3, t=t)
+
+
+def _twinsen_standing(s, pose):
+    with s.push(T(0, M.HIP_H, 0)):
+        return M.twinsen(s, pose, sitting=False, head=tw_head)
+
 
 
 # ---------------------------------------------------------------- the frames
@@ -236,7 +676,8 @@ def frame(i, size=(640, 400), ss=2):
     return s
 
 
-BUILD = dict(title=title_frame, glide=glide_frame, shop=shop_frame, hand=hand_frame, glasses=glasses_frame)
+BUILD = dict(title=title_frame, glide=glide_frame, tavern=tavern_frame, tim=tim_frame, raph=raph_frame, wall=wall_frame, zoe=zoe_frame, drop=drop_frame,
+             shop=shop_frame, hand=hand_frame, glasses=glasses_frame, rain=rain_frame, buckets=buckets_frame, home=home_frame, bed=bed_frame)
 
 
 def render_frame(i, out_png, size=(640, 400), ss=2, work=WORK, threads=None):
@@ -264,7 +705,14 @@ def render_frame(i, out_png, size=(640, 400), ss=2, work=WORK, threads=None):
     print('frame %d (%s): %.1f s' % (i, name, time.time() - t0), flush=True)
 
 
-DRAWN = {}
+def _clouds(name):
+    def draw(u, L, size, ss):
+        import clouds6
+        return clouds6.shot(name, u, size)
+    return draw
+
+
+DRAWN = {n: _clouds(n) for n in ('above', 'try', 'back')}
 
 
 def table():
