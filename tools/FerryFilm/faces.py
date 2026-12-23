@@ -303,6 +303,68 @@ ZOE_STILLS = dict(
 )
 
 
+# ---------------------------------------------------------------- Raph and Tim, for the opening film's town
+BN = M3.BUN_EXPR
+
+
+def town_light(s):
+    s.zenith = vec(*srgb(64, 92, 150)); s.horizon = vec(*srgb(214, 190, 170)); s.cloud_cover = 0.6
+    s.sun_dir = unit(vec(-0.55, 0.36, 0.6)); s.sun_col = vec(3.0, 2.3, 1.6); s.exposure = 0.46
+
+
+def raph_drive(size, ss, t=0.0, steer=10.0):
+    """Raph at the wheel, driving past: a medium shot from ahead and to the side. The car is a stand-in (the OPENING lane's)."""
+    s = base(size, ss)
+    town_light(s)
+    s.mat('road', srgb(120, 112, 104), 0.08, 10); s.mat('standin', srgb(206, 172, 60), 0.5, 50); s.mat('seat', srgb(96, 52, 40), 0.2, 20); s.mat('tyre', srgb(30, 30, 32), 0.2, 20)
+    s.box('road', 'road', (0, -0.72, 0), (6, 0.1, 6), rnd=0)
+    s.rbox('car', 'standin', (0, -0.36, 0.25), (0.3, 0.2, 0.75), R=0.16, rnd=0.06)
+    s.box('car', 'seat', (0, -0.08, 0.0), (0.2, 0.3, 0.42), rnd=0.05, op=SUB)                 # (the cockpit)
+    s.rbox('carseat', 'seat', (0, -0.1, -0.2), (0.17, 0.22, 0.05), R=0.08, rnd=0.03)
+    for sx in (-1, 1):
+        for z in (-0.3, 0.75):
+            s.cyl('tyre', 'tyre', (sx * 0.3, -0.45, z), (sx * 0.42, -0.45, z), 0.17, rnd=0.04)
+    flap = 16 * math.sin(t * 31.0)
+    pose = dict(BN['driving'], ear_flap=flap, head_yaw=-8 + steer * 0.4, head_roll=-steer * 0.3, head_pitch=-10, gaze=(0.2, 0.0))
+    arms = wheel_hands(steer)
+    C = vec(0, -0.17, 0.3)
+    with s.push(Rx(pose.get('lean', 0) * 0.5)):
+        with s.push(T(*C) @ Rx(-62) @ Rz(steer)):
+            s.torus('wheel', 'tyre', (0, 0, 0), 0.125, 0.014, rot=Rx(90))
+            for a in (0, 120, 240):
+                s.capsule('wheel', 'rail', (0, 0, 0), (0.12 * math.cos(math.radians(a)), 0.12 * math.sin(math.radians(a)), 0), 0.008)
+        M3.raph_bust(s, pose, arms)
+    s.look(vec(0.72, 0.06, 1.5), vec(0.0, 0.1, 0.1), 30)
+    return s
+
+
+def tim_doorstep(pose, size, ss, close=False):
+    """Tim on the Tavern's doorstep with his tray (the wall and the door are stand-ins)."""
+    s = base(size, ss)
+    town_light(s)
+    s.mat('wall', srgb(178, 166, 150), 0.08, 10); s.mat('tavdoor', srgb(96, 60, 36), 0.2, 20); s.mat('step', srgb(140, 132, 124), 0.08, 10)
+    s.box('wall', 'wall', (0, 1.0, -0.6), (3, 2, 0.2), rnd=0)
+    s.rbox('tavdoor', 'tavdoor', (0.1, 0.8, -0.42), (0.42, 0.8, 0.04), R=0.3, rnd=0.02)
+    s.box('step', 'step', (0.1, -0.06, -0.1), (0.5, 0.06, 0.35), rnd=0.02)
+    s.box('ground', 'step', (0, -0.2, 0), (4, 0.1, 4), rnd=0)
+    out = M3.tim_body(s, pose)
+    if close:
+        s.look(out['head'] + vec(0.3, 0.02, 1.0), out['head'] + vec(-0.08, -0.08, 0), 32)
+    else:
+        s.look(vec(0.8, 0.8, 3.3), vec(-0.05, 0.84, 0), 34)
+    return s
+
+
+TIM_PUZZLED = dict(BN['puzzled'], head_yaw=24, gaze=(-0.5, 0.1), twist=10, tray_tip=-7,
+                   hand_r=vec(0.12, 0.34, 0.1), hand_r_fw=vec(-0.4, 1, 0), hand_r_palm=vec(-0.8, 0, -0.5), hand_r_curls=(0.2, 0.7, 0.8, 0.8))
+BUN_STILLS = dict(
+    raph_drive=raph_drive,
+    tim_doorstep=lambda size, ss: tim_doorstep(TIM_PUZZLED, size, ss),
+    tim_puzzled=lambda size, ss: tim_doorstep(TIM_PUZZLED, size, ss, close=True),
+    tim_blink=lambda size, ss: tim_doorstep(dict(TIM_PUZZLED, lids=1.0), size, ss, close=True),
+)
+
+
 STILLS = dict(
     ff_flick0=ff_flickshot(0.0), ff_flick1=ff_flickshot(0.55), ff_flick2=ff_flickshot(1.0),
     ff_grin=lambda size, ss: ff_scene(FF['grin'], size, ss),
@@ -314,6 +376,7 @@ STILLS = dict(
     tw_asleep=tw_asleep, tw_falling=tw_falling, tw_reach=tw_reach, tw_steer=tw_steer,
 )
 STILLS.update(ZOE_STILLS)
+STILLS.update(BUN_STILLS)
 
 
 # ---------------------------------------------------------------- the clip: FunFrock's grin -> laugh -> the grin fading

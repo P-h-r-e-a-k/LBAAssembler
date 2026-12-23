@@ -90,6 +90,7 @@ def materials(s):
     m('candle', srgb(240, 232, 200), 0.2, 20)
     m('flame', (9.0, 5.5, 1.8), 0, 1, flags=GLOW)
     zoe_materials(s)
+    bunny_materials(s)
 
 
 def front_z(ells, x, y):
@@ -949,4 +950,237 @@ ZOE_EXPR = dict(
     fond_tired=dict(lids=0.46, lids_low=0.22, lid_tilt=9, smile=0.6, cheeks=0.45, head_roll=9, head_pitch=6, brow_in=0.35, brow_up=-0.1),
     worried=dict(lid_tilt=12, brow_in=1.0, brow_up=0.5, smile=-0.55, mouth_open=0.12, lids=0.06, eye_big=1.08, mouth_wide=0.85, pupil=0.8),
     on_shoulder=dict(hand_r_curls=(0.2, 0.24, 0.28, 0.32), hand_r_spread=0.4, hand_r_thumb=0.1),      # (her hand resting on a shoulder)
+)
+
+
+# ---------------------------------------------------------------- the rabbibunnies: Raph and Tim
+BUN_POSE = dict(M2.BUN_POSE)
+BUN_POSE.update(dict(
+    lids=0.12, smile=0.3, cheeks=0.0, brow_up=0.0, brow_in=0.0, brow_asym=0.0, shut_curve=-0.5,
+    wind=0.0,                       # the ears streaming back in the wind of a drive (0..1); ear_flap: their flutter (degrees)
+    ear_flap=0.0, tip=0.0,
+    tray=True, tray_tip=0.0,        # Tim's tray on his left hand; tipped (degrees: the glasses slide at about 15)
+    hand_l=None, hand_l_fw=None, hand_l_palm=None, hand_l_curls=0.3, hand_l_thumb=0.2, hand_l_spread=0.3,
+    hand_r=None, hand_r_fw=None, hand_r_palm=None, hand_r_curls=0.3, hand_r_thumb=0.2, hand_r_spread=0.3))
+RAPH_FUR = dict(fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris')
+TIM_FUR = dict(fur='tim_fur', light='tim_fur_light', dark='tim_fur_dark', iris='bun_iris')
+BUN_HEAD = (0.0, 0.2, 0.02)         # a rabbibunny's head over his bust's origin (the shoulders' line)
+
+
+def bunny_materials(s):
+    m = s.mat
+    m('tim_fur', srgb(190, 120, 66), 0.18, 14, flags=SKIN)          # (Tim: a lighter, redder brown than Raph)
+    m('tim_fur_light', srgb(228, 176, 124), 0.18, 14, flags=SKIN)
+    m('tim_fur_dark', srgb(120, 68, 34), 0.15, 12, flags=SKIN)
+    m('tim_vest', srgb(150, 176, 168), 0.15, 14)                    # (the game's waiter: a pale grey-green waistcoat and breeches)
+    m('tim_vest_dark', srgb(70, 96, 92), 0.12, 12)
+    m('tim_shirt', srgb(236, 232, 214), 0.15, 14)
+    m('tim_red', srgb(190, 52, 60), 0.3, 30)
+    m('tray', srgb(214, 186, 110), 0.9, 70, refl=0.2)
+    m('tim_glass', srgb(52, 168, 128), 0.9, 90, refl=0.15)
+    m('whisker', srgb(236, 226, 206), 0.1, 10)
+
+
+def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris'):
+    """A rabbibunny's head for a medium shot or closer (models2.bunny_head's shape and frame: the skull's middle at the origin,
+    facing +z): a round skull, tufts of fur at the cheeks, the long snout with its dark nose, pale pads and whiskers, buck
+    teeth, a mouth that opens on a dark inside and a tongue, big eyes with thick furry lids that shut whole, brows, long ears
+    (ear_splay_l/r, ear_back, ear_droop_l/r; wind lays them back and streams them, ear_flap flutters them)."""
+    hd = prefix + '_head'
+    sm, ch = p['smile'], p.get('cheeks', 0.0)
+    jaw = p['jaw'] + p['mouth_open'] * 0.8
+    s.ellipsoid(hd, fur, (0, 0.02, -0.01), (0.092, 0.098, 0.1), k=0.03)                       # the skull
+    s.ellipsoid(hd, fur, (0, 0.05, 0.045), (0.07, 0.05, 0.05), k=0.03)                         # the brow, over the eyes
+    s.rcone(hd, fur, (0, -0.012, 0.03), (0, -0.022, 0.185), 0.066, 0.037, k=0.05)             # the snout
+    s.ellipsoid(hd, fur, (0, -0.028, 0.208), (0.037, 0.034, 0.032), k=0.02)
+    for side in (-1, 1):                                                                        # the cheeks: round, and tufts of fur off them
+        s.sphere(hd, fur, (side * 0.07, -0.03 + 0.01 * ch, 0.03), 0.04 + 0.006 * ch, k=0.04)
+        for j, (dy, ln) in enumerate(((0.0, 0.05), (-0.022, 0.058), (-0.044, 0.045))):
+            a = vec(side * 0.085, -0.025 + dy, 0.0)
+            s.rcone(hd, fur, a, a + unit(vec(side * 1.0, -0.35 - 0.25 * j, -0.5)) * ln, 0.02, 0.004, k=0.012)
+    with s.push(T(0, -0.05, 0.05) @ Rx(jaw * 16) @ T(0, 0.05, -0.05)):
+        s.ellipsoid(hd, light, (0, -0.058, 0.12), (0.042, 0.026, 0.085), k=0.03)              # the lower jaw, paler
+        if jaw > 0.12:
+            s.ellipsoid(prefix + '_tongue', 'm_tongue', (0, -0.044, 0.135), (0.022, 0.008, 0.045))
+    s.ellipsoid(hd, light, (0, -0.052, 0.13), (0.048, 0.026, 0.09), op=PAINT, k=0.02)
+    for side in (-1, 1):                                                                        # the pads either side of the nose
+        s.sphere(hd, light, (side * 0.021, -0.036 + 0.005 * sm, 0.21 - 0.004 * sm), 0.022 + 0.003 * max(0.0, sm), k=0.012)
+        for j in range(3):                                                                      # whiskers
+            a = vec(side * 0.034, -0.034 - 0.006 * j, 0.205)
+            s.rcone(prefix + '_whisk', 'whisker', a, a + unit(vec(side, 0.22 - 0.22 * j, -0.25)) * 0.085, 0.0022, 0.0008)
+    s.ellipsoid(hd, 'bun_nose', (0, -0.006, 0.236), (0.021, 0.014, 0.013), k=0.006)
+    s.sphere(hd, 'glint', (0.006, 0.003, 0.247), 0.004, op=PAINT, k=0.001)
+    for side in (-1, 1):                                                                        # the mouth's line back along the snout
+        sd = sm + side * p.get('smirk', 0.0)
+        pts = []
+        for i in range(6):
+            f = i / 5.0
+            pts.append((side * (0.03 + f * 0.024), -0.047 - 0.004 * math.sin(math.pi * f) + sd * 0.02 * f ** 2.2, 0.2 - f * 0.11))
+        for a, b in zip(pts, pts[1:]):
+            s.capsule(hd, 'mouth', a, b, 0.0032, op=PAINT, k=0.002)
+        if sd > 0.15:
+            cx, cy, cz = pts[-1]
+            s.sphere(hd, fur, (cx * 0.98, cy + 0.004, cz + 0.002), 0.009 + 0.007 * sd, k=0.02)
+    if jaw > 0.05:
+        s.ellipsoid(hd, 'm_in', (0, -0.052, 0.15), (0.03, 0.006 + jaw * 0.02, 0.058), op=SUB, k=0.004)
+    for side in (-1, 1):                                                                        # buck teeth
+        s.box(prefix + '_teeth', 'm_tooth', (side * 0.0085, -0.058, 0.213), (0.0078, 0.013, 0.004), rot=Rx(-8), rnd=0.0025)
+    big = p['eye_big']
+    ec = [vec(-0.044, 0.048, 0.08), vec(0.044, 0.048, 0.08)]
+    er = vec(0.041 * (0.94 + 0.06 * big), 0.05 * big, 0.036)
+    eyes3(s, prefix, ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], iris, fur, iris_r=0.0225, pupil=0.0 if p['pupil'] <= 0 else 0.5 * p['pupil'],
+          look_out=0.07, thick=0.005, shut_line=dark, sink=0.6, shut_curve=p.get('shut_curve', -0.5), line_w=0.005)
+    M2.brows(s, prefix, ec, er, dark, p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0), r=0.0068, gap=0.008, dz=-0.004)
+    wind, flap = p.get('wind', 0.0), p.get('ear_flap', 0.0)
+    for side, key in ((-1, 'l'), (1, 'r')):
+        splay, droop = p['ear_splay_' + key] * (1 - 0.5 * wind), p['ear_droop_' + key] + 30 * wind + flap * side
+        e = prefix + '_ear_' + key
+        with s.push(T(side * 0.045, 0.085, -0.035) @ Rz(-side * splay) @ Rx(-p['ear_back'] - 58 * wind - flap * 0.5)):
+            s.ellipsoid(e, fur, (0, 0.085, 0), (0.036, 0.095, 0.014), k=0.012)
+            s.ellipsoid(e, 'ear_in', (0, 0.085, 0.009), (0.024, 0.08, 0.008), op=PAINT, k=0.004)
+            with s.push(T(0, 0.15, 0) @ Rx(droop * (-1 if wind > 0 else 1)) @ Rz(-side * droop * 0.25)):
+                s.ellipsoid(e, fur, (0, 0.06, 0), (0.033, 0.085, 0.012), k=0.02)
+                s.ellipsoid(e, 'ear_in', (0, 0.05, 0.008), (0.021, 0.065, 0.007), op=PAINT, k=0.004)
+
+
+def raph_head(s, p=None):
+    """Raph's head (the frame models2.raph gives it). p: BUN_POSE."""
+    q = dict(BUN_POSE); q.update(p or {})
+    bunny3_head(s, 'rp', q, **RAPH_FUR)
+
+
+def tim_head(s, p=None):
+    """Tim the waiter's head: a rabbibunny of a lighter, redder brown. p: BUN_POSE."""
+    q = dict(BUN_POSE); q.update(p or {})
+    bunny3_head(s, 'tm', q, **TIM_FUR)
+
+
+def _bunny_arms(s, prefix, p, sy, arms, furs, sleeve, sh_x=0.155):
+    out = {}
+    for side, key in ((-1, 'l'), (1, 'r')):
+        sh = vec(side * sh_x, sy - 0.01, 0.0)
+        hk = 'hand_' + key
+        if arms is not None and key in arms:
+            a = arms[key]
+            tgt, fw, pn, curls, spread = a[:5]; thumb = a[5] if len(a) > 5 else 0.2
+        else:
+            tgt, fw, pn = p[hk], p[hk + '_fw'], p[hk + '_palm']
+            curls, spread, thumb = p[hk + '_curls'], p[hk + '_spread'], p[hk + '_thumb']
+            if tgt is None:
+                tgt = vec(side * 0.2, -0.37, 0.04); fw = vec(side * 0.1, -1, 0.1) if fw is None else fw; pn = vec(-side, 0, 0.2) if pn is None else pn
+            tgt = np.asarray(tgt, float) + vec(0, sy, 0)
+            fw = unit(tgt - sh) if fw is None else fw
+            pn = vec(0, -1, 0.2) if pn is None else pn
+        palm = arm3(s, prefix + '_arm_' + key, prefix + '_hand_' + key, side, sh, tgt, fw, pn, 0.2, 0.2, (0.032, 0.027, 0.023), furs['fur'], furs['dark'],
+                    curls=curls, spread=spread, thumb=thumb, hand_size=0.9, cuff='none', sleeve=sleeve, pole=(side * 0.5, -0.5, -0.8))
+        out[hk] = s.world(palm)
+        out[hk + '_frame'] = s.M @ T(*palm)
+    return out
+
+
+def raph_bust(s, pose=None, arms=None):
+    """Raph from the waist up (the origin his shoulders' line's middle, facing +z), as the game's body 32 and models2.raph: a
+    cream T-shirt, thin furry arms. arms: as twinsen_bust's ({'l': (hand place, fingers' way, palm's way, curls, spread[,
+    thumb]), 'r': ...}), or the pose's hand_l / hand_r; at the wheel, give both. Returns {'head', 'hand_l', 'hand_r'} (world)."""
+    p = dict(BUN_POSE)
+    p.update(dict(ear_splay_l=10.0, ear_splay_r=10.0, ear_back=14.0))
+    if pose:
+        p.update(pose)
+    bd = 'rp_body'
+    s.rcone(bd, 'tshirt', (0, -0.26, 0), (0, -0.02, 0), 0.108, 0.12, k=0.05)
+    s.capsule(bd, 'tshirt', (-0.1, -0.01, 0), (0.1, -0.01, 0), 0.058, k=0.06)
+    s.torus('rp_neckband', 'tshirt_dark', (0, 0.038, 0.0), 0.046, 0.012, rot=Rx(8))
+    s.capsule('rp_neck', 'fur', (0, 0.0, 0.0), (0, 0.12, 0.012), 0.036)
+    s.rcone('rp_shorts', 'shorts', (0, -0.34, 0), (0, -0.24, 0), 0.115, 0.112, k=0.03)
+    out = _bunny_arms(s, 'rp', p, 0.0, arms, RAPH_FUR, ('tshirt', 0.5))
+    with s.push(T(0, 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.16, 0.02)):
+        out['head'] = s.world((0, 0, 0))
+        bunny3_head(s, 'rp', p, **RAPH_FUR)
+    return out
+
+
+def _tim_top(s, p, sy):
+    bd = 'tm_body'
+    s.rcone(bd, 'tim_vest', (0, sy - 0.3, 0), (0, sy - 0.02, 0), 0.112, 0.112, k=0.05)
+    s.capsule(bd, 'tim_vest', (-0.085, sy - 0.01, 0), (0.085, sy - 0.01, 0), 0.056, k=0.06)
+    s.ellipsoid(bd, 'tim_vest', (0, sy - 0.2, 0.03), (0.11, 0.1, 0.1), k=0.06)                               # a little belly under the waistcoat
+    s.box(bd, 'tim_vest_dark', (0, sy - 0.2, -0.3), (0.3, 0.3, 0.3), rnd=0, op=PAINT, k=0.004)                # its back: dark
+    s.box(bd, 'tim_shirt', (0, sy - 0.1, 0.2), (0.034, 0.13, 0.2), rnd=0, op=PAINT, k=0.003)                  # the shirt's front
+    s.box(bd, 'tim_red', (0, sy - 0.25, 0.2), (0.05, 0.02, 0.2), rnd=0, op=PAINT, k=0.003)                    # the red band at his waist
+    for j in range(3):                                                                                        # red buttons either side
+        for sgn in (-1, 1):
+            s.sphere(bd, 'tim_red', (sgn * 0.052, sy - 0.07 - j * 0.05, 0.1), 0.009, op=PAINT, k=0.001)
+    s.capsule('tm_neck', 'tim_fur', (0, sy, 0.0), (0, sy + 0.12, 0.012), 0.034)
+    s.torus('tm_collar', 'tim_shirt', (0, sy + 0.04, 0.0), 0.04, 0.013, rot=Rx(8))
+    for sgn in (-1, 1):                                                                                       # the bow tie
+        s.rcone('tm_bow', 'tim_red', (0, sy + 0.035, 0.05), (sgn * 0.045, sy + 0.035, 0.052), 0.008, 0.022)
+    s.sphere('tm_bow', 'tim_red', (0, sy + 0.035, 0.053), 0.011)
+
+
+def _tim_tray(s, p, frame):
+    """The tray flat on his left palm, three green glasses on it."""
+    slide = max(0.0, abs(p['tray_tip']) - 12) * 0.004 * (-1 if p['tray_tip'] > 0 else 1)
+    with s.push(np.linalg.inv(s.M) @ frame @ Rz(p['tray_tip']) @ Rx(p['tray_tip'] * 0.4)):
+        s.cyl('tm_tray', 'tray', (0.0, 0.03, 0.02), (0.0, 0.04, 0.02), 0.125, rnd=0.004)
+        for j, (x, z) in enumerate(((-0.045, 0.0), (0.04, -0.025), (0.02, 0.06))):
+            s.cyl('tm_glass%d' % j, 'tim_glass', (x + slide, 0.042, z + 0.02), (x + slide, 0.105, z + 0.02), 0.021, rnd=0.004)
+
+
+def tim_bust(s, pose=None, arms=None):
+    """Tim from the waist up (the origin his shoulders' line's middle, facing +z): the game's waiter (BODY.HQR 40) -- a pale
+    grey-green waistcoat, its back dark, a white shirt front between red buttons, a red bow tie and a red band at the waist,
+    bare furry arms, the tray with its green glasses up on his left hand (tray, tray_tip; hand_l moves it). Returns {'head',
+    'hand_l', 'hand_r'} (world)."""
+    p = dict(BUN_POSE)
+    if pose:
+        p.update(pose)
+    return _tim(s, p, 0.0, arms)
+
+
+def _tim(s, p, sy, arms):
+    _tim_top(s, p, sy)
+    if p['tray'] and p['hand_l'] is None and not (arms and 'l' in arms):
+        p = dict(p, hand_l=vec(-0.27, -0.1, 0.16), hand_l_fw=vec(-0.2, 0.0, 1.0), hand_l_palm=vec(0, 1, 0), hand_l_curls=0.12, hand_l_spread=0.9,
+                 hand_l_thumb=0.0)
+    out = _bunny_arms(s, 'tm', p, sy, arms, TIM_FUR, None, sh_x=0.14)
+    if p['tray']:
+        _tim_tray(s, p, out['hand_l_frame'])
+    with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.16, 0.02)):
+        out['head'] = s.world((0, 0, 0))
+        bunny3_head(s, 'tm', p, **TIM_FUR)
+    return out
+
+
+TIM_HIP = 0.62
+
+
+def tim_body(s, pose=None):
+    """Tim whole, the origin the ground between his feet, facing +z: breeches to the knee, thin furry shins, long bare feet."""
+    p = dict(BUN_POSE)
+    if pose:
+        p.update(pose)
+    q = dict(M.STAND_POSE); q.update({k: v for k, v in p.items() if k in M.STAND_POSE})
+    with s.push(T(0, TIM_HIP, 0)):
+        s.ellipsoid('tm_seat', 'tim_vest', (0, 0.0, 0), (0.115, 0.08, 0.105))
+        for side, key in ((-1, 'foot_l'), (1, 'foot_r')):
+            fx, fz_ = q[key]
+            t = math.radians(q[key + '_turn'] * 2)
+            fwd = vec(math.sin(t), 0, math.cos(t))
+            ank = vec(fx * 0.8, -TIM_HIP + 0.05 + q[key + '_lift'], fz_ - 0.02)
+            hipp = vec(side * 0.06, 0.0, 0.0)
+            knee = (hipp + ank) / 2 + vec(0, 0.02, 0.025)
+            lg = 'tm_leg_' + key[-1]
+            s.rcone(lg, 'tim_vest', hipp, knee, 0.062, 0.05, k=0.03)
+            s.rcone(lg, 'tim_fur', knee + vec(0, 0.01, 0), ank, 0.03, 0.022, k=0.01)
+            s.rcone(lg, 'tim_fur', ank + vec(0, -0.025, -0.02), ank + fwd * 0.17 + vec(0, -0.035, 0), 0.026, 0.02, k=0.02)   # the long foot
+        with s.push(T(0, 0.02, 0) @ Ry(p['twist']) @ Rx(p['lean']) @ Rz(p['tip'])):
+            return _tim(s, p, 0.3 + p['hunch'] * 0.025, None)
+
+
+BUN_EXPR = dict(
+    calm=dict(),
+    driving=dict(wind=1.0, smile=1.0, cheeks=0.8, mouth_open=0.6, jaw=0.8, lids=0.26, lids_low=0.3, brow_in=-0.25, brow_up=0.3, lean=14),      # Raph flat out: a grin into the wind
+    puzzled=dict(head_roll=10, brow_asym=0.8, brow_up=0.4, lids=(0.3, 0.05), smile=-0.3, mouth_open=0.12, ear_droop_l=55, ear_splay_l=30,
+                 ear_splay_r=6),
+    blink=dict(lids=1.0),
 )
