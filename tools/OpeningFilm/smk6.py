@@ -35,6 +35,9 @@ def shots_in(a, b):
     return out
 
 
+PIXEL_HOLD_ONLY = ('shop',)        # a dark picture under a slow camera: blocks that keep their colour show as steps in its dark
+
+
 def pack(folder, a, b, block_hold):
     """Frames a .. b fitted to their shots' palettes: the pictures (palette indices) and a palette for each."""
     pix, pals = [], []
@@ -49,7 +52,7 @@ def pack(folder, a, b, block_hold):
             if held is not None:
                 diff = np.abs(rgb - held).sum(2)
                 keep = diff <= MF.HOLD
-                if block_hold > 0:
+                if block_hold > 0 and name not in PIXEL_HOLD_ONLY:
                     bd = diff.reshape(50, 4, 80, 4)
                     bm = (bd.mean((1, 3)) <= block_hold) & (bd.max((1, 3)) <= block_hold * MF.BLOCK_PEAK)
                     keep |= np.repeat(np.repeat(bm, 4, 0), 4, 1)
