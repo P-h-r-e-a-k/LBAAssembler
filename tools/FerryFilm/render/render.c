@@ -419,11 +419,15 @@ static float sdfShadowTo(V ro, V rd, float k, float tmax, float lampDist, float 
            surface and lampDist - t from the lamp, hides h * lampDist / (lampSize * t) of it. The plain estimate takes
            no account of the lamp's nearness: a shade round a lamp dims everything it lights, and by the distance at the
            ray's last sample, whose place changes from pixel to pixel -- rings of shadow over the whole pool of light */
-        for (int i = 0; i < 240 && t < t1; i++) {       /* (in finer steps: the penumbra is narrow) */
+        /* (the steps' places are shifted by a number of the ray's own, so that what is left of the rings is grain, which
+           the samples of a pixel average, and not contour lines) */
+        float jit = 0.75f + 0.5f * hash3((int)(ro.x * 8192.0f), (int)(ro.y * 8192.0f) + 17, (int)(ro.z * 8192.0f) + 59);
+        t *= jit;
+        for (int i = 0; i < 400 && t < t1; i++) {       /* (in finer steps: the penumbra is narrow) */
             float h = map(add(ro, mul(rd, t)), NULL);
             if (h < 0.0004f) return 0;
             res = fminf(res, h * lampDist / (lampSize * t));
-            t += clampf(h * 0.4f, 0.004f, 0.3f);
+            t += clampf(h * 0.25f * jit, 0.003f, 0.3f);
         }
         return clampf(res, 0, 1);
     }
