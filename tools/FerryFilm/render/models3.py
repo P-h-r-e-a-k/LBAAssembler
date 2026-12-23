@@ -31,6 +31,8 @@ models.materials(s) and models2.materials(s).
                           belly, skirt, foot_l / foot_r, and the hands (hand_l / hand_r: a place in his chest's frame or None,
                           hand_*_fw, hand_*_palm, hand_*_curls -- one number or four, index first --, hand_*_thumb, hand_*_spread;
                           the bust takes them too), tuft_droop, sweat.
+  flick(f, t)             his right hand's flick by one number (0 the index held back by the thumb, 1 flicked): hand settings.
+  funfrock_hand(s, f, t)  his hand and sleeve alone, for a close shot of the flick.
   hand3, arm3             a hand whose fingers curl one by one, an arm with a shoulder, an elbow and a cuff (any character).
   FF_EXPR, TW_EXPR        ready faces by name (FunFrock: calm, grin, laugh, uneasy, worried, alarm, and the hands' flick_ready, flick_done, grip; Twinsen: calm, asleep_smiling,
                           falling, wonder), to pass as they are or to blend with `blend(a, b, t)`.
@@ -168,10 +170,10 @@ def eyes3(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, iris_mat, lid
     for k, (side, c) in enumerate(zip((-1, 1), centres)):
         lid, low, tilt = lids[k], lids_low[k], lid_tilt[k]
         sk = sink * min(1.0, max(0.0, (lid - 0.8) / 0.17))
-        c = np.asarray(c, float) - vec(0, 0, sk * rad[2] * 0.62)
+        c = np.asarray(c, float) - vec(0, 0, sk * rad[2] * 0.6) - vec(side * sk * rad[0] * 0.1, 0, 0)
         e = '%s_eye_%s' % (prefix, 'l' if side < 0 else 'r')
         rot = Ry(side * turn)
-        lr = (rad * 1.08 + thick) * vec(1 - 0.06 * sk, 1 - 0.14 * sk, 1 - 0.1 * sk)
+        lr = (rad * 1.08 + thick) * vec(1 - 0.08 * sk, 1 - 0.14 * sk, 1 - 0.14 * sk)
         if lid >= 0.97:
             g = e + '_lid'
             s.ellipsoid(g, lid_mat, c, lr, rot=rot)
@@ -437,6 +439,36 @@ def funfrock(s, pose=None):
     with s.push(T(*FF_HEAD) @ Sc(FF_SCALE) @ T(0, -0.12, 0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.12, 0)):
         funfrock_head(s, p)
         return s.world((0, 0, 0))
+
+
+def flick(f, t=0.0):
+    """FunFrock's right hand flicking, by one number: f 0 the index finger held back by the thumb (trembling with the strain: t,
+    seconds), 1 flicked -- the finger out straight, the thumb thrown clear, the other fingers flung wide; in between, the snap
+    (it wants only a frame or two). Settings for funfrock / funfrock_body / funfrock_hand (hand_r_curls, hand_r_thumb,
+    hand_r_spread); the hand's own follow-through (the wrist's kick forward and up) is `kick`, 0..1, for whoever places the hand."""
+    f = min(1.0, max(0.0, f))
+    held = 1 - f
+    shake = 0.035 * held * math.sin(t * 46.0) * (0.6 + 0.4 * math.sin(t * 13.0))
+    snap = f * f * (3 - 2 * f)
+    return dict(hand_r_curls=(lerp(0.95, -0.12, snap) + shake, lerp(0.2, 0.02, snap), lerp(0.12, -0.02, snap), lerp(0.06, -0.04, snap)),
+                hand_r_thumb=lerp(1.0, 0.1, snap) + shake * 0.5, hand_r_spread=lerp(0.6, 1.0, snap), kick=snap)
+
+
+def funfrock_hand(s, f=0.0, t=0.0, side=1, size=None, sleeve=0.3):
+    """FunFrock's hand alone, for a shot of the flick: the palm at the current frame's origin, its fingers along +z, the palm
+    facing -y (down), the wrist and the robe's sleeve running back along -z (sleeve: how much of it). f, t: flick()'s; a hand
+    of side -1 is its mirror."""
+    q = flick(f, t)
+    size = FF_HAND if size is None else size
+    hn = 'ff_hand_x'
+    s.capsule(hn, 'ff_skin', (0, 0.004, -0.07 * size), (0, 0, -0.03 * size), 0.028 * size, k=0.012)
+    hand3(s, hn, side, (0, 0, 0), (0, 0, 1), (0, -1, 0), q['hand_r_curls'], q['hand_r_spread'], q['hand_r_thumb'], 'ff_skin', size)
+    if sleeve > 0:
+        g = 'ff_sleeve_x'
+        a, b = vec(0, 0.012, -0.075 * size), vec(0, 0.05, -0.075 * size - sleeve)
+        s.rcone(g, 'ff_robe', b, a, 0.12 * size / FF_HAND, 0.115 * size / FF_HAND, k=0.02)
+        s.rcone(g, 'ff_robe_dark', b, a + vec(0, 0, 0.03), 0.095 * size / FF_HAND, 0.1 * size / FF_HAND, op=SUB, k=0.01)
+    return q
 
 
 def funfrock_body(s, pose=None, chest=None):

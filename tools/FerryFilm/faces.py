@@ -133,6 +133,9 @@ def tw_bed(size, ss, pose, arms=None, cam='face', t=0.0, push=0.0):
     if cam == 'face':     # from over his chest, a little to the candle's side, his head upright in the picture, leant over on the pillow
         s.look(head + vec(0.28, 0.56, 0.3) * (1 - 0.12 * push), head + vec(0.05, 0.0, 0.0), 35)
         s.up = unit(vec(0.32, 0.2, -1))
+    elif cam == 'front':  # tw_steer's angle, closer: both eyes, the whole smile
+        s.look(head + vec(0.2, 0.74, 0.36) * (1 - 0.1 * push), head + vec(0.03, 0.02, 0.02), 34)
+        s.up = unit(vec(0.2, 0.6, -1))
     else:                 # from over his knees: his face and his hands on the wheel that isn't there
         s.look(head + vec(0.42, 0.78, 0.86) * (1 - 0.08 * push), head + vec(0.02, 0.06, 0.22), 36)
         s.up = unit(vec(0.2, 0.6, -1))
@@ -144,7 +147,7 @@ ASLEEP = dict(lids=1.0, smile=0.95, cheeks=0.9, head_yaw=14, head_roll=-5, head_
 
 def tw_asleep(size, ss, t=0.0):
     """Asleep on his pillow, smiling."""
-    return tw_bed(size, ss, ASLEEP)
+    return tw_bed(size, ss, dict(ASLEEP, head_yaw=10), cam='front')
 
 
 def wheel_hands(angle, gear=0.0, grip=0.75):
@@ -195,8 +198,9 @@ def tw_reach(size, ss, t=0.0):
     s.zenith = vec(0.04, 0.07, 0.12); s.horizon = vec(0.05, 0.1, 0.12)
     s.exposure = 0.8
     light = vec(-0.42, 0.24, 0.6)
-    s.lamp(light, (2.3, 6.0, 3.8), radius=0.06, rng=0.45)                                       # (green-white on his tan: little red in it)
+    s.lamp(light, (2.5, 4.3, 3.2), radius=0.06, rng=0.45)                                       # (green-white on his tan: little red in it)
     s.lamp(vec(0.5, 0.5, -0.3), (0.6, 0.36, 0.66), radius=0.1, rng=0.6, shadow=False)          # (a rim from behind: the dusk)
+    s.lamp(vec(0.7, 0.35, 0.7), (1.5, 0.95, 0.6), radius=0.1, rng=0.6, shadow=False)           # (the day's last warmth on his other cheek: skin stays skin)
     pose = dict(lids=0.03, eye_big=1.1, pupil=0.9, mouth_open=0.3, smile=0.7, cheeks=0.5, lid_tilt=8, gaze=(0.35, -0.3),
                 head_yaw=-12, head_pitch=4, head_roll=5, tail_sway=-6, tail_turn=-40)
     arms = dict(l=(vec(-0.25, 0.07, 0.4), vec(-0.4, -0.05, 1.0), vec(0.0, -1, 0.5), 0.08, 0.9))
@@ -206,7 +210,34 @@ def tw_reach(size, ss, t=0.0):
     return s
 
 
+def ff_flickshot(f, t=0.0):
+    """The flick as a shot of its own: his hand over the peak's edge, the tiny car in front of the finger (a stand-in: the car is
+    the DREAM SET lane's)."""
+    def make(size, ss):
+        s = base(size, ss)
+        s.zenith = vec(*srgb(58, 110, 206)); s.horizon = vec(*srgb(176, 206, 236)); s.cloud_cover = 0.45
+        s.sun_dir = unit(vec(-0.5, 0.6, 0.55)); s.sun_col = vec(2.7, 2.45, 2.05); s.exposure = 0.42
+        s.mat('rock', srgb(120, 84, 56), 0.08, 10); s.mat('toycar', srgb(200, 36, 30), 0.6, 60); s.mat('toywheel', srgb(30, 30, 32), 0.2, 20)
+        s.rbox('rock', 'rock', (0.1, -0.27, 0.3), (0.9, 0.2, 0.42), R=0.2, rnd=0.05)
+        q = M3.flick(f, t)
+        k = q['kick']
+        cx = 0.31 + 0.3 * k         # the car: flicked away along the edge, off the ground
+        with s.push(T(cx, -0.03 + 0.17 * k, 0.32 + 0.04 * k) @ Rz(-150 * k) @ Ry(90)):
+            s.rbox('toycar', 'toycar', (0, 0.0, 0), (0.035, 0.016, 0.065), R=0.02, rnd=0.012)
+            s.ellipsoid('toycar', 'toycar', (0, 0.022, -0.008), (0.026, 0.02, 0.03), k=0.01)
+            for wx in (-1, 1):
+                for wz in (-1, 1):
+                    s.sphere('toywheel', 'toywheel', (wx * 0.036, -0.018, wz * 0.04), 0.017)
+        # the hand: its fingers toward the car (+x), the palm down, the wrist kicking forward and up with the flick
+        with s.push(T(0.1 + 0.06 * k, 0.1 + 0.05 * k, 0.33) @ Ry(90) @ Rx(-12 - 16 * k)):
+            M3.funfrock_hand(s, f, t)
+        s.look(vec(0.5, 0.1, 0.95), vec(0.36, 0.08, 0.3), 34)
+        return s
+    return make
+
+
 STILLS = dict(
+    ff_flick0=ff_flickshot(0.0), ff_flick1=ff_flickshot(0.55), ff_flick2=ff_flickshot(1.0),
     ff_grin=lambda size, ss: ff_scene(FF['grin'], size, ss),
     ff_laugh=lambda size, ss: ff_scene(FF['laugh'], size, ss),
     ff_fade1=lambda size, ss: ff_scene(FF['fade1'], size, ss),
