@@ -10,6 +10,7 @@
 #include "FOLLOWCAM_CFG.H"   /* and their defaults */
 #include "FOCUS_PAUSE.H"      /* PauseOnFocusLoss: the game in the background */
 #include "CUTAWAY.H"          /* CutawayOn: the circle round Twinsen */
+#include "IMAGE_LOAD.H"      /* PictureSize, the dialogue pictures' row */
 #include "INPUT.H"           /* Read/WriteInputConfig, Read/WriteGamepadConfig */
 #include "RACEGAME.H"        /* RaceGame_On: F11 / Alt+Enter in the race game only */
 #include "JOYSTICK.H"        /* JoystickDeadzone */
@@ -169,6 +170,10 @@ static const T_SETTING BootSettings[] = {
     {"AutoCameraInCar", NULL, NULL, &FollowCameraInCar, SETTING_OR_DEFAULT, TRUE, 0, 1, NULL, NULL, NULL},
     {"DetailLevel", NULL, NULL, &DetailLevel, SETTING_CLAMP, MAX_DETAIL_LEVEL, 0, MAX_DETAIL_LEVEL, NULL, NULL, NULL},
     {"FullScreen", NULL, NULL, &VideoFullScreen, SETTING_OR_DEFAULT, TRUE, 0, 1, NULL, NULL, NULL},
+    /* The pictures shown with dialogue (IMAGE_LOAD.H, #429), apart from the movies'
+       FullScreen above, which is the 1997 game's. */
+    {"PictureSize", NULL, "gfx_picture_size", &PictureSize, SETTING_OR_DEFAULT, 1, 0, 1, NULL, NULL, NULL, NULL,
+     "Size of the pictures shown with dialogue: 0 original size (640x480, centred), 1 fit to screen"},
     {"DisplayFullScreen", NULL, NULL, &DisplayFullScreen, SETTING_OR_DEFAULT, TRUE, 0, 1, NULL, NULL, NULL},
     /* The renderer's backend, a GpuRendererBackendId value (0 = software). Boot
        reads it before InitGraphics via Renderer_LoadBootChoice; the runtime

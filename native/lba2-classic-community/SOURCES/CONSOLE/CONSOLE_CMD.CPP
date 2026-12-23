@@ -762,6 +762,17 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
         Console_Print("ui display -> %s", argv[2]);
         return;
     }
+    if (argc >= 3 && !strcmp(argv[1], "menu-advanced")) {
+        /* The Advanced options page, opened from Options. Same black-bg
+           convention as `display`. */
+        if (Console_GetCaptureBlackBg()) {
+            memset(Log, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
+            memset(Screen, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
+        }
+        Advanced_MainCapture(argv[2]);
+        Console_Print("ui menu-advanced -> %s", argv[2]);
+        return;
+    }
     if (argc >= 3 && !strcmp(argv[1], "menu-camera")) {
         /* The Camera page, opened from Advanced options. Same black-bg
            convention as `display`. */
@@ -820,7 +831,7 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
     }
     if (argc >= 4 && !strcmp(argv[1], "pcx-message")) {
         /* EffectPcxMess(pcx, screen, PCX_FADE, mess) — load a screen.hqr PCX
-           centred via Image_LoadCentered, then overlay the given dialog text-id
+           where Image_LoadFitted puts it, then overlay the given dialog text-id
            from the currently-loaded dialog bank. Same Dial_Letterbox path as
            SlideShow / scripted LM_PCX_MESS_OBJ scenes; usable on standard
            retail data (screen.hqr is present everywhere).
@@ -3563,7 +3574,7 @@ void Console_RegisterAll(void) {
                               "time has passed (fixed steps; LBRA_POPCORN_INPUT a script of keys, LBRA_POPCORN_SHOTS times for pictures), "
                               "the last picture written to shot.png.");
     Console_RegisterCommandEx("ui", cmd_ui, "Open a UI modal and capture a screenshot",
-                              "ui {inventory|holomap|menu-options|menu-camera|menu-main|config|slideshow} <path> | ui holoplan <island> <path> | ui video <name> <path> | ui {dialog|found-object} <id> <path> | ui pcx-message <pcx-idx> <text-id> [<path>] [big|full|normal] | ui askchoice [--press <key>] <question-id> <choice-id>...",
+                              "ui {inventory|holomap|menu-options|menu-advanced|menu-camera|menu-main|config|slideshow} <path> | ui holoplan <island> <path> | ui video <name> <path> | ui {dialog|found-object} <id> <path> | ui pcx-message <pcx-idx> <text-id> [<path>] [big|full|normal] | ui askchoice [--press <key>] <question-id> <choice-id>...",
                               "Composite verb for UI regression fixtures: opens a UI modal "
                               "with a deterministic auto-exit, writes the settled frame to <path> "
                               "via Control_ScreenshotTo (Log; under a GPU backend, Log composed "

@@ -4,12 +4,13 @@ Variables and locations that can be changed or exposed as options to improve gra
 
 ## Shipped options
 
-The dithered-shading and interior-scaling options are off by default, so a stock run renders exactly as before. The two GPU entries below match their original defaults (GPU bilinear is on; quality is native 1×, which is the no-op tier) and expose what the stock GL backend already does. The software filter options get their menu entry from the Display submenu's Bilinear row, which drives whichever renderer is live; GPU-only options are the GPU rows of the same submenu.
+The dithered-shading and interior-scaling options are off by default, so a stock run renders exactly as before; the picture size is on, and `gfx_picture_size 0` gives the earlier picture. The two GPU entries below match their original defaults (GPU bilinear is on; quality is native 1×, which is the no-op tier) and expose what the stock GL backend already does. The software filter options get their menu entry from the Display submenu's Bilinear row, which drives whichever renderer is live; GPU-only options are the GPU rows of the same submenu.
 
 | Option | Console | lba2.cfg | Environment | Values | Menu |
 |--------|---------|----------|-------------|--------|------|
 | Texture filtering | `gfx_texfilter` | `TextureFilter` | `LBA2_TEXFILTER` | 0 off, 1 horizontal 2-tap, 2 bilinear 4-tap | Bilinear (software renderer) |
 | Dithered shading | `gfx_dither` | `DitherShading` | (none) | 0 off, 1 on | (none) |
+| Picture size | `gfx_picture_size` | `PictureSize` | (none) | 0 original size, 1 fit to screen | Advanced options |
 | Interior render scaling | (none) | (none) | `LBA2_ISO_DIV` | 1 off, 2 to 4 | (none) |
 | GPU bilinear sampling | `gpu_texfilter` | `GpuTexFilter` | (none) | 0 nearest, 1 bilinear | Bilinear (GPU renderer) |
 | GPU render quality | `quality` | `RenderQuality` | (none) | 1 native, 2 2×, 4 4× | Quality (GPU renderer) |
@@ -17,6 +18,8 @@ The dithered-shading and interior-scaling options are off by default, so a stock
 **Texture filtering** smooths magnified texels on terrain, sea, and sky. The rasterizer works in palette indices, where averaging two entries is meaningless, so the blend is a precomputed table of the nearest palette index to each 25/50/75% RGB mix. Costs roughly 7% of frame time on terrain and 4% on a sea-heavy view at 1728x1080 with the 4-tap setting.
 
 **Dithered shading** applies an ordered dither to Gouraud shade rows, which softens the 16-step banding of the original palette ramps.
+
+**Picture size** scales the 640x480 pictures shown with dialogue (the museum's cross-section of Twinsun, for one) and the slideshow's to the largest size that fits the frame, without distortion or cropping. At original size they stay a centred 640x480 box. It is apart from Movie size, which is the 1997 game's own setting and only covers movies.
 
 **Interior render scaling** renders isometric interiors at 1/N of the chosen resolution and lets the present stretch them back, so the room is drawn larger. Nothing in an interior scales with the framebuffer (bricks are pre-rendered sprites and the iso projectors take no focal argument), so a bigger framebuffer otherwise just reveals more empty space around the room: it covers 29% of the frame at 1728x1080 against 82% at 640x480. Exteriors, whose projection does carry a focal, always render at full resolution.
 

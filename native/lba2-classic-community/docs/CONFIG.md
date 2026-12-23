@@ -62,7 +62,8 @@ lba2.cfg stores user preferences and last-save info. Read at startup, written at
 | FollowCamera | int | 0, 1 | 0 | Auto camera (user-facing name; Enhanced Edition–style third-person follow in exterior). Config key stays `FollowCamera` for stability. 0=classic (default), 1=auto. Also reads legacy key `AutoCameraCenter` |
 | ReverseStereo | int | 0, 1 | 0 | 0=OFF, 1=ON |
 | DetailLevel | int | 0–3 | 3 | 0=min (no rain, no sea, no horizon), 1=486, 2=base Pentium, 3=max. Drives Shadow, RainEnable, MaxPolySea, FlagDrawHorizon |
-| FullScreen | int | 0, 1 | 1 | 0=small videos, 1=fullscreen videos. Invalid values → 1 |
+| FullScreen | int | 0, 1 | 1 | Movie size: 0=original size (videos 2x, centred), 1=fit to screen. Invalid values → 1. The pictures shown with dialogue have their own, `PictureSize` |
+| PictureSize | int | 0, 1 | 1 | Size of the pictures shown with dialogue: 0=original size (640x480, centred), 1=fit to screen. Invalid values → 1 |
 | DisplayFullScreen | int | 0, 1 | 1 | 0=windowed display, 1=fullscreen display. Invalid values → 0 |
 | Renderer | int | 0–2 | 0 | Render backend: 0=software, 1=OpenGL/ES, 2=SDL3 GPU. Invalid values → 0. Set by the Display submenu's Renderer entry and honoured at boot (the window is created to match the choice); `LBA2_GPU_RENDERER=opengl\|sdl3gpu` overrides for one run without persisting. A runtime switch that cannot start falls back to software, the same as a boot-time failure. See [RENDERER.md](RENDERER.md) |
 | GpuTexFilter | int | 0, 1 | 1 | Bilinear CLUT/overlay sampling on the GPU renderers: 0=nearest, 1=bilinear. Set by the Display submenu's Bilinear entry; the software rasterizer's smoothing is the separate `TextureFilter` key below (the Bilinear entry drives whichever renderer is live) |
@@ -102,6 +103,7 @@ lba2.cfg stores user preferences and last-save info. Read at startup, written at
 | ReverseStereo | Stereo invert | ReadVolumeSettings / WriteVolumeSettings | Options, cvar `snd_reverse_stereo` |
 | DetailLevel | Graphics detail (0–3) | ReadConfigFile / WriteConfigFile | Options |
 | FullScreen | Video playback size | ReadConfigFile / WriteConfigFile | Options → Advanced options |
+| PictureSize | Size of the pictures shown with dialogue and the slideshow's (#429): 0 original size, 640x480 and centred; 1 (default) fit to screen, scaled as large as fits without distortion. The text keeps inside the picture. The same at 640x480. Console cvar `gfx_picture_size`. See [GFX_OPTIONS.md](GFX_OPTIONS.md) | ReadConfigFile / WriteConfigFile | Options → Advanced options |
 | DisplayFullScreen | Window/display fullscreen toggle | ReadConfigFile / WriteConfigFile | Options → Advanced options |
 | FlagDisplayText | Show subtitles during voice | ReadConfigFile / WriteConfigFile | Options → Advanced options |
 | WaveVolume, VoiceVolume, MusicVolume, MasterVolume | Volume sliders | ReadVolumeSettings / WriteVolumeSettings | Options → Sound volume, cvars `snd_wave` `snd_voice` `snd_music` `snd_master` |
