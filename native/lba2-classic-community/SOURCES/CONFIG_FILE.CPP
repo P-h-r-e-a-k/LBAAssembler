@@ -229,8 +229,59 @@ static const T_SETTING BootSettings[] = {
 };
 #define BOOT_SETTING_COUNT ((S32)(sizeof(BootSettings) / sizeof(BootSettings[0])))
 
+/* The mouse's camera preferences. Read by the manual camera path in EXTFUNC.CPP,
+ * which has no module of its own to own them yet.
+ *
+ * The console clamps to the same ranges the cfg does. Two of them are
+ * load-bearing: cam_mouse_div divides the pointer's motion, and at 100 or
+ * above cam_glide's tail never decays. */
+static const T_SETTING MouseSettings[] = {
+    {"MouseCamera", NULL, "cam_mouse", &FlagMouseCamera, SETTING_TRUTHY, TRUE, 0, 1, NULL, NULL, NULL, NULL,
+     "Mouse camera enable"},
+    {"MouseCameraDrag", NULL, "cam_mouse_drag", &FlagMouseCameraDrag, SETTING_TRUTHY, TRUE, 0, 1,
+     NULL, NULL, NULL, NULL, "Mouse camera: 1=right-drag, 0=free orbit"},
+    {"MouseSensitivityX", NULL, "cam_mouse_x", &MouseCameraSensX, SETTING_CLAMP, MOUSE_CAM_SENS_DEFAULT, 1, 10,
+     NULL, NULL, NULL, NULL, "Mouse orbit sensitivity (1-10)"},
+    {"MouseSensitivityY", NULL, "cam_mouse_y", &MouseCameraSensY, SETTING_CLAMP, MOUSE_CAM_SENS_DEFAULT, 1, 10,
+     NULL, NULL, NULL, NULL, "Mouse elevation sensitivity (1-10)"},
+    {"MouseInvertY", NULL, "cam_mouse_invert", &MouseCameraInvertY, SETTING_TRUTHY, FALSE, 0, 1,
+     NULL, NULL, NULL, NULL, "Invert mouse elevation"},
+    {"MouseCameraDivisor", NULL, "cam_mouse_div", &MouseCameraDivisor, SETTING_CLAMP, MOUSE_CAM_DIVISOR_DEFAULT, 1, 16,
+     NULL, NULL, NULL, NULL, "Mouse pixel-to-angle divisor (1-16, lower = faster)"},
+    {"ManualCameraSmoothing", NULL, "cam_smooth", &ManualCameraSmoothing, SETTING_CLAMP, MOUSE_CAM_SMOOTHING_DEFAULT,
+     1, 16, NULL, NULL, NULL, NULL, "Manual orbit lerp divisor (1 = snap, higher = laggier)"},
+    {"FollowCamOrbitGlide", NULL, "cam_glide", &FollowCamOrbitGlide, SETTING_CLAMP, FOLLOW_CAM_ORBIT_GLIDE_DEFAULT, 0,
+     FOLLOW_CAM_ORBIT_GLIDE_MAX, NULL, NULL, NULL, NULL,
+     "Orbit follow-through: % of orbit speed kept per frame after release (0 = stop dead)"},
+};
+#define MOUSE_SETTING_COUNT ((S32)(sizeof(MouseSettings) / sizeof(MouseSettings[0])))
+
+/* The right stick's camera preferences and the stick deadzone. The pad's
+ * bindings stay with INPUT.CPP, which reads and writes them straight after
+ * these. The deadzone's ceiling is load-bearing too: JOYSTICK.CPP narrows it to
+ * S16. */
+static const T_SETTING GamepadSettings[] = {
+    {"GamepadDeadzone", NULL, "pad_deadzone", &JoystickDeadzone, SETTING_CLAMP, 8000, 0, 32767,
+     NULL, NULL, NULL, NULL, "Gamepad stick deadzone (SDL units 0-32767)"},
+    {"GamepadCameraAnalog", NULL, "cam_stick_analog", &GamepadCameraAnalog, SETTING_TRUTHY, TRUE, 0, 1,
+     NULL, NULL, NULL, NULL, "Analog right-stick camera in Auto cam"},
+    {"GamepadCameraSensX", NULL, "cam_stick_x", &GamepadCameraSensX, SETTING_CLAMP, GAMEPAD_CAM_SENS_DEFAULT, 1, 10,
+     NULL, NULL, NULL, NULL, "Right-stick orbit sensitivity (1-10)"},
+    {"GamepadCameraSensY", NULL, "cam_stick_y", &GamepadCameraSensY, SETTING_CLAMP, GAMEPAD_CAM_SENS_DEFAULT, 1, 10,
+     NULL, NULL, NULL, NULL, "Right-stick elevation sensitivity (1-10)"},
+    {"GamepadCameraInvertY", NULL, "cam_stick_invert", &GamepadCameraInvertY, SETTING_TRUTHY, FALSE, 0, 1,
+     NULL, NULL, NULL, NULL, "Invert right-stick elevation"},
+    {"GamepadCamMaxBeta", NULL, "cam_stick_max_x", &GamepadCamMaxBeta, SETTING_CLAMP, GAMEPAD_CAM_BETA_MAX_DEFAULT,
+     1, 200, NULL, NULL, NULL, NULL, "Right-stick orbit speed ceiling (units/frame at sens 10)"},
+    {"GamepadCamMaxAlpha", NULL, "cam_stick_max_y", &GamepadCamMaxAlpha, SETTING_CLAMP, GAMEPAD_CAM_ALPHA_MAX_DEFAULT,
+     1, 100, NULL, NULL, NULL, NULL, "Right-stick elevation speed ceiling (units/frame at sens 10)"},
+};
+#define GAMEPAD_SETTING_COUNT ((S32)(sizeof(GamepadSettings) / sizeof(GamepadSettings[0])))
+
 void ConfigFile_RegisterCvars(void) {
     Settings_RegisterCvars(BootSettings, BOOT_SETTING_COUNT);
+    Settings_RegisterCvars(MouseSettings, MOUSE_SETTING_COUNT);
+    Settings_RegisterCvars(GamepadSettings, GAMEPAD_SETTING_COUNT);
 }
 
 const T_SETTING *ConfigFile_Setting(const char *key) {
@@ -269,6 +320,7 @@ void ReadConfigFile(void) {
     const char *ptr;
 
     ReadInputConfig();    // Lit Config Clavier dans LBA2.CFG
+    Settings_ReadConfig(GamepadSettings, GAMEPAD_SETTING_COUNT);
     ReadGamepadConfig();  // Lit Config Gamepad dans LBA2.CFG
     ReadVolumeSettings(); // Lit Volumes dans LBA2.CFG
 
@@ -389,53 +441,7 @@ void ReadConfigFile(void) {
     MouseConfine = DefFileBufferReadValueDefault("MouseConfine", MOUSE_CONFINE_DEFAULT);
     if (MouseConfine < MOUSE_CONFINE_NEVER || MouseConfine > MOUSE_CONFINE_ALWAYS)
         MouseConfine = MOUSE_CONFINE_DEFAULT;
-    FlagMouseCamera = DefFileBufferReadValueDefault("MouseCamera", TRUE);
-    if (FlagMouseCamera != 0)
-        FlagMouseCamera = TRUE;
-    else
-        FlagMouseCamera = FALSE;
-
-    FlagMouseCameraDrag = DefFileBufferReadValueDefault("MouseCameraDrag", TRUE);
-    if (FlagMouseCameraDrag != 0)
-        FlagMouseCameraDrag = TRUE;
-    else
-        FlagMouseCameraDrag = FALSE;
-
-    MouseCameraSensX = DefFileBufferReadValueDefault("MouseSensitivityX", MOUSE_CAM_SENS_DEFAULT);
-    if (MouseCameraSensX < 1)
-        MouseCameraSensX = 1;
-    if (MouseCameraSensX > 10)
-        MouseCameraSensX = 10;
-
-    MouseCameraSensY = DefFileBufferReadValueDefault("MouseSensitivityY", MOUSE_CAM_SENS_DEFAULT);
-    if (MouseCameraSensY < 1)
-        MouseCameraSensY = 1;
-    if (MouseCameraSensY > 10)
-        MouseCameraSensY = 10;
-
-    MouseCameraInvertY = DefFileBufferReadValueDefault("MouseInvertY", FALSE);
-    if (MouseCameraInvertY != 0)
-        MouseCameraInvertY = TRUE;
-    else
-        MouseCameraInvertY = FALSE;
-
-    MouseCameraDivisor = DefFileBufferReadValueDefault("MouseCameraDivisor", MOUSE_CAM_DIVISOR_DEFAULT);
-    if (MouseCameraDivisor < 1)
-        MouseCameraDivisor = 1;
-    if (MouseCameraDivisor > 16)
-        MouseCameraDivisor = 16;
-
-    FollowCamOrbitGlide = DefFileBufferReadValueDefault("FollowCamOrbitGlide", FOLLOW_CAM_ORBIT_GLIDE_DEFAULT);
-    if (FollowCamOrbitGlide < 0)
-        FollowCamOrbitGlide = 0;
-    if (FollowCamOrbitGlide > FOLLOW_CAM_ORBIT_GLIDE_MAX)
-        FollowCamOrbitGlide = FOLLOW_CAM_ORBIT_GLIDE_MAX;
-
-    ManualCameraSmoothing = DefFileBufferReadValueDefault("ManualCameraSmoothing", MOUSE_CAM_SMOOTHING_DEFAULT);
-    if (ManualCameraSmoothing < 1)
-        ManualCameraSmoothing = 1;
-    if (ManualCameraSmoothing > 16)
-        ManualCameraSmoothing = 16;
+    Settings_ReadConfig(MouseSettings, MOUSE_SETTING_COUNT);
 
     FollowCam_ReadConfig();
 
@@ -540,6 +546,7 @@ void WriteConfigFile(void) {
     S32 batched = DefFileBufferBeginBatch();
 
     WriteInputConfig();    // Sauve Config Clavier dans LBA2.CFG
+    Settings_WriteConfig(GamepadSettings, GAMEPAD_SETTING_COUNT);
     WriteGamepadConfig();  // Sauve Config Gamepad dans LBA2.CFG
     WriteVolumeSettings(); // Sauve volumes dans LBA2.CFG
 
@@ -578,14 +585,7 @@ void WriteConfigFile(void) {
 
     DefFileBufferWriteValue("MenuMouse", FlagMenuMouse);
     DefFileBufferWriteValue("MouseConfine", MouseConfine);
-    DefFileBufferWriteValue("MouseCamera", FlagMouseCamera);
-    DefFileBufferWriteValue("MouseCameraDrag", FlagMouseCameraDrag);
-    DefFileBufferWriteValue("MouseSensitivityX", MouseCameraSensX);
-    DefFileBufferWriteValue("MouseSensitivityY", MouseCameraSensY);
-    DefFileBufferWriteValue("MouseInvertY", MouseCameraInvertY);
-    DefFileBufferWriteValue("MouseCameraDivisor", MouseCameraDivisor);
-    DefFileBufferWriteValue("ManualCameraSmoothing", ManualCameraSmoothing);
-    DefFileBufferWriteValue("FollowCamOrbitGlide", FollowCamOrbitGlide);
+    Settings_WriteConfig(MouseSettings, MOUSE_SETTING_COUNT);
     FollowCam_WriteConfig();
 
     if (batched) {
