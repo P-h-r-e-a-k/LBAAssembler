@@ -470,6 +470,11 @@ read (`Renderer_LoadBootQuality`, `../SOURCES/RENDER_SWITCH.CPP`) folds a
 stored 3 into 4, as `GpuRenderer_SetRenderQuality` does on every other path, and a runtime backend switch replays the stored quality,
 because `GpuRenderer_Init` starts a fresh backend at native scale.
 
+A setting that empties the target or changes what is drawn into it (`quality`,
+`gpuscene`, `gpu_texfilter`, `terrain_far`) has the next frame drawn whole
+(`Renderer_Redraw`): under a still camera only the actors are drawn anew, over
+the terrain drawn before.
+
 The frame boundary is owned by the renderer: `GpuRenderer_BeginFrame` runs at
 the top of `AffScene` (`../SOURCES/OBJECT.CPP`) and `GpuRenderer_ClearFBO` at
 the top of `RefreshGrille` (`../SOURCES/INTEXT.CPP`). A frame that redraws

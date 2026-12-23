@@ -3797,6 +3797,7 @@ S32 GereDisplayMenu(void) {
             // through the gfx_texfilter console verb) otherwise.
             if (GpuRenderer_ActiveBackend() != GPU_RENDERER_BACKEND_NONE) {
                 DisplayTexFilter ^= 1;
+                Renderer_Redraw();
             } else {
                 PolyTexFilter = (PolyTexFilter == POLY_TEX_FILTER_OFF)
                                     ? POLY_TEX_FILTER_BILINEAR
@@ -3808,12 +3809,14 @@ S32 GereDisplayMenu(void) {
         case MENU_ID_DISPLAY_QUALITY:
             RenderQuality = NextRenderQuality(RenderQuality);
             GpuRenderer_SetRenderQuality((U32)RenderQuality);
+            Renderer_Redraw();
             WriteConfigFile();
             break;
 
         case MENU_ID_DISPLAY_DISTANCE: {
             extern S32 TerrainLodFar; // 3DEXT/TERRAIN.CPP
             TerrainLodFar ^= 1;
+            Renderer_Redraw();
             WriteConfigFile();
             Log_Info("[display] distance: %s", TerrainLodFar ? "level of detail" : "same as software");
             break;

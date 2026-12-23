@@ -104,6 +104,11 @@ static bool Renderer_WindowFor(GpuRendererBackendId id, U32 resX, U32 resY,
     }
 }
 
+void Renderer_Redraw(void) {
+    if (GpuRenderer_IsActive())
+        RendererSwitchCount++;
+}
+
 S32 Renderer_ApplyChoice(GpuRendererBackendId id) {
     if (id < 0 || id >= GPU_RENDERER_BACKEND_COUNT) {
         return FALSE;

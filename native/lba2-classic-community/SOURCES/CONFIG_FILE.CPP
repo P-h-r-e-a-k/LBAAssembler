@@ -154,6 +154,17 @@ static void ApplyRenderQuality(S32 quality) {
     if (quality == 3)
         RenderQuality = quality = 4;
     GpuRenderer_SetRenderQuality((U32)quality);
+    /* (the new target holds no scene: under a still camera outdoors the actors
+       alone, over black, until it moved) */
+    Renderer_Redraw();
+}
+
+/* A setting that changes how the GPU renderer draws the scene (its sampling,
+   which layers it draws, the far ground's detail): outdoors a still camera's
+   frames repaint the terrain already drawn, so the next one is drawn whole. */
+static void ApplyGpuPicture(S32 value) {
+    (void)value;
+    Renderer_Redraw();
 }
 
 /* The boot and display settings, declared once. Row order is the cfg's key
@@ -190,7 +201,7 @@ static const T_SETTING BootSettings[] = {
        Boot keeps the GL renderer's original default (bilinear on); the software
        rasterizer reads the separate TextureFilter key. */
     {"GpuTexFilter", NULL, "gpu_texfilter", &DisplayTexFilter, SETTING_OR_DEFAULT, TRUE, 0, 1,
-     NULL, NULL, NULL, NULL,
+     NULL, NULL, ApplyGpuPicture, NULL,
      "Bilinear CLUT sampling on the GPU renderers (0 nearest, 1 bilinear)"},
     /* GPU render scale, the Display submenu's Quality tier. Read before
        InitGraphics by Renderer_LoadBootQuality; the settings pass below reads
@@ -199,7 +210,7 @@ static const T_SETTING BootSettings[] = {
     /* The far ground on OpenGL (Options > Display's Distance row): 0 as the software draws it, 1 level of detail -- far blocks of mixed
        ground joined where a few pixels wide (3DEXT/TERRAIN.CPP TerrainLodFar) */
     {"GpuFarDetail", NULL, "terrain_far", &TerrainLodFar, SETTING_OR_DEFAULT, FALSE, 0, 1,
-     NULL, NULL, NULL, NULL,
+     NULL, NULL, ApplyGpuPicture, NULL,
      "OpenGL's distant ground (0 = the same as software, 1 = level of detail)"},
     {"RenderQuality", NULL, "quality", &RenderQuality, SETTING_OR_DEFAULT, 1, 1, 4,
      NULL, NULL, ApplyRenderQuality, NULL,
@@ -209,7 +220,7 @@ static const T_SETTING BootSettings[] = {
        through the software path and composite as the Log overlay. The cvar is
        the runtime surface until the phases read it. */
     {"GpuScene", NULL, "gpuscene", &GpuScene, SETTING_OR_DEFAULT, FALSE, 0, 1,
-     NULL, NULL, NULL, NULL,
+     NULL, NULL, ApplyGpuPicture, NULL,
      "Move scene layers to the GPU renderers (0 = software Log path, 1 = GPU)"},
     {"VSync", NULL, NULL, &DisplayVSync, SETTING_OR_DEFAULT, TRUE, 0, 1, &StoredVSync, ForcedVSync, NULL, &SourceVSync},
     {"DitherShading", NULL, "gfx_dither", &GfxDitherShading, SETTING_OR_DEFAULT, FALSE, 0, 1, NULL, NULL, NULL, NULL,

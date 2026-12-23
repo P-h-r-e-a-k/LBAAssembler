@@ -2214,8 +2214,8 @@ restartloop:
            draws nothing. */
         if (FollowCamIsoGlide())
             FirstTime = AFF_ALL_FLIP;
-        /* A renderer switched since the last frame (the console's `renderer`, the Display page's Renderer row) has drawn
-           nothing yet: the whole scene drawn again, and with it the terrain the still camera's frames restore. The switch
+        /* A renderer switched since the last frame (the console's `renderer`, the Display page's Renderer row), or a setting that
+           empties its target or changes what it draws (Renderer_Redraw: `quality`, ...), has drawn nothing yet: the whole scene drawn again, and with it the terrain the still camera's frames restore. The switch
            runs in the present, after this loop's AffScene, so a FirstTime set there is undone by the AFF_OBJETS_FLIP below,
            and under a still camera the new renderer would show the actors alone over black. */
         {

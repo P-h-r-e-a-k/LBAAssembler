@@ -12,9 +12,14 @@
    Owned by this module, written on a successful Renderer_ApplyChoice and at boot
    by ReadConfigFile; the cfg "Renderer" key binds to it. */
 extern S32 DisplayRenderer;
-/* Bumped by every runtime switch of the present path (Renderer_ApplyChoice, success or fallback): what keeps a picture the old
-   renderer drew -- a dialogue's frozen background -- draws it again (MESSAGE.CPP SpeakAnimation). */
+/* Bumped by every runtime switch of the present path (Renderer_ApplyChoice, success or fallback) and every setting that changes what
+   the GPU renderer's target holds (Renderer_Redraw): what keeps a picture the old renderer drew -- a dialogue's frozen background, the
+   terrain a still camera's frames restore -- draws it again (MESSAGE.CPP SpeakAnimation, PERSO.CPP MainLoop). */
 extern S32 RendererSwitchCount;
+
+/* The next frame drawn whole on a GPU renderer, as after a switch: for a setting that rebuilt its target or changes how the scene is
+   drawn into it (`quality`, `gpuscene`, `gpu_texfilter`, `terrain_far`). Nothing on software. */
+void Renderer_Redraw(void);
 
 /* The renderer to boot with: the LBA2_GPU_RENDERER env override when present,
    else the cfg "Renderer" value read with the same transient, heap-free
