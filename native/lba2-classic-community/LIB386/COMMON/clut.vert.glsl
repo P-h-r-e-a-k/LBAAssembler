@@ -6,21 +6,16 @@
 ##endif
 ##ifdef SDL3GPU
 #version 450
-layout(location = 0) in vec2 aPos;
-layout(location = 1) in vec2 aTexCoord;
-layout(location = 2) in float aLight;
-layout(location = 3) in float aZ;
-layout(location = 4) in float aRepMask;
-/* GPU_POLYMODE_PER_VERTEX: the polygon's texture window, mode, colour, flags, atlas slot, texture coordinates' box and CLUT row
-   (GpuVertex; RENDER_SDL3GPU.CPP S3_VERTEX_FLOATS) */
-layout(location = 5) in float aTexOffset;
-layout(location = 6) in float aMode;
-layout(location = 7) in float aFlat;
-layout(location = 8) in float aFlags;
-layout(location = 9) in float aSlot;
-layout(location = 10) in vec4 aUVBox;
-layout(location = 11) in float aClutRow;
-layout(std140, set = 1, binding = 0) uniform ScreenParams { vec2 uScreenScale; };
+/* GpuVertex as it is (RENDER_SDL3GPU.CPP S3_CreateClutPipeline): its fields in pairs and fours, whole numbers */
+layout(location = 0) in ivec2 aPosXY;
+layout(location = 1) in uvec2 aTexUV;
+layout(location = 2) in uvec2 aLightZ;     /* Light, ZO */
+layout(location = 3) in uvec2 aRepTex;     /* RepMask, TexOffset */
+layout(location = 4) in uvec4 aModeFlat;   /* Mode, Flat, Flags, Slot */
+layout(location = 5) in uvec4 aBox;        /* the texture coordinates' box */
+layout(location = 6) in uvec2 aRowPad;     /* ClutRow, nothing */
+/* uRowShift: how far down a polygon goes, but one with GPU_MODE_ON_PIXELS (Mode's bit 7) */
+layout(std140, set = 1, binding = 0) uniform ScreenParams { vec2 uScreenScale; float uRowShift; float uPadScreen; };
 layout(location = 0) out vec2 vTexCoord;
 layout(location = 1) out vec2 vTexCoordOverW;
 layout(location = 2) out float vInvW;
@@ -37,6 +32,9 @@ layout(location = 12) flat out vec4 vUVBox;
 layout(location = 13) flat out float vClutRow;
 layout(location = 14) out vec2 vEng; /* the engine pixel: the cut-away's circle */
 void main() {
+    vec2 aPos = vec2(aPosXY) + vec2(0.0, aModeFlat.x >= 128u ? 0.0 : uRowShift);
+    vec2 aTexCoord = vec2(aTexUV);
+    float aZ = float(aLightZ.y);
     float cx = aPos.x * uScreenScale.x - 1.0;
     float cy = 1.0 - aPos.y * uScreenScale.y;
     gl_Position = vec4(cx, cy, 1.0 - aZ / 65535.0, 1.0);
@@ -44,17 +42,17 @@ void main() {
     vTexCoord = aTexCoord;
     vTexCoordOverW = aTexCoord * invW;
     vInvW = invW;
-    vLight = aLight;
-    vRepMask = aRepMask;
+    vLight = float(aLightZ.x);
+    vRepMask = float(aRepTex.x);
     vZ = aZ;
     vZOverW = aZ * invW;
-    vTexOffset = aTexOffset;
-    vMode = aMode;
-    vFlat = aFlat;
-    vFlags = aFlags;
-    vSlot = aSlot;
-    vUVBox = aUVBox / 256.0;
-    vClutRow = aClutRow;
+    vTexOffset = float(aRepTex.y);
+    vMode = float(aModeFlat.x & 127u);
+    vFlat = float(aModeFlat.y);
+    vFlags = float(aModeFlat.z);
+    vSlot = float(aModeFlat.w);
+    vUVBox = vec4(aBox) / 256.0;
+    vClutRow = float(aRowPad.x);
     vEng = aPos;
 }
 ##else

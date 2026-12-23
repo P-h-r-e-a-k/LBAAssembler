@@ -98,10 +98,11 @@ static const S3ShaderBlob s3Dxil[S3_SHADER_COUNT] = {
 // Layout constants
 //──────────────────────────────────────────────────────────────────────────
 #define S3_BATCH_MAX_VERTS 4096
-/* 17 floats: pos.xy, uv, light, z, repmask; then the polygon's own state for GPU_POLYMODE_PER_VERTEX batches, as GpuVertex has it:
-   its texture window, mode, colour, flags, atlas slot, texture coordinates' box (4) and CLUT row (clut.vert.glsl) */
-#define S3_VERTEX_FLOATS 17
-#define S3_VERTEX_STRIDE (S3_VERTEX_FLOATS * 4)
+/* GpuVertex as it is: whole numbers in pairs and fours, the floats made of them in clut.vert.glsl */
+#define S3_VERTEX_STRIDE ((U32)sizeof(GpuVertex))
+typedef char S3VertexIs32Bytes[(sizeof(GpuVertex) == 32) ? 1 : -1]; /* (S3_CreateClutPipeline's offsets) */
+/* The vertex buffers' size, 2 MB. A frame with more hands what it has to the graphics card each time one is full (S3_NextChunk). */
+#define S3_CHUNK_VERTS 65536
 
 #define S3_CLUT_PIPELINE_COUNT 12 /* 3 depth-test modes x 2 writes x 2 blends */
 
@@ -109,7 +110,8 @@ static const S3ShaderBlob s3Dxil[S3_SHADER_COUNT] = {
 // scalars, all naturally 4-byte aligned, block sizes padded to 16.
 typedef struct S3ScreenParams {
     float screenScale[2];
-    float pad[2];
+    float rowShift; /* a polygon's half row down (S3_FlushDraws) */
+    float pad;
 } S3ScreenParams;
 
 typedef struct S3GpuParams {
@@ -229,9 +231,12 @@ static S32 s_overlayFullUpload = 0; /* fresh texture: contents undefined */
 static SDL_GPUSampler *s_samplerNearest = NULL;
 static SDL_GPUSampler *s_samplerLinear = NULL;
 
-/* Vertex buffers: the frame's repacked stream and the composite quad. */
+/* Vertex buffers: the draws' (S3_CHUNK_VERTS of them) and the composite quad.
+   The draws' vertices are written into s_vertTb, the same size, mapped while
+   draws are queued. */
 static SDL_GPUBuffer *s_batchVbo = NULL;
-static U32 s_batchVboBytes = 0;
+static SDL_GPUTransferBuffer *s_vertTb = NULL;
+static GpuVertex *s_vertMapped = NULL;
 static SDL_GPUBuffer *s_quadVbo = NULL;
 
 /* One staging transfer buffer shared by every upload. SDL cycles it per map so
@@ -298,14 +303,12 @@ static S32 s_vpY = 0;
 static U32 s_vpW = 0;
 static U32 s_vpH = 0;
 
-/* Repacked batch vertices (7 floats per vertex). The whole frame's draws are
-   appended to the CPU arena below and uploaded in one copy pass when a texture
-   upload closes the target pass (rare, the uploads are deduped) or at present.
-   Uploading per batch instead recycles the vertex buffer on every copy pass,
-   which makes SDL allocate a fresh GPU buffer hundreds of times a frame. */
-static float *s_frameVerts = NULL;
-static U32 s_frameVertCap = 0; /* capacity in vertices */
-static U32 s_frameVertCount = 0;
+/* The draws' vertices go one after another into s_vertTb and, a flush at a time (S3_FlushDraws: a texture upload closes the target
+   pass, or the frame is presented), to the same place in s_batchVbo: s_vertsUsed written, of them s_vertsSent already on their way
+   to the graphics card. Both buffers are taken anew -- SDL cycles them -- only when full (S3_NextChunk) and each frame, not each
+   flush, which would have SDL allocate a fresh pair dozens of times a frame. */
+static U32 s_vertsUsed = 0;
+static U32 s_vertsSent = 0;
 
 typedef struct S3DrawCmd {
     U32 pipelineIndex;
@@ -340,6 +343,8 @@ static void S3_TargetDestroy(void);
 static void S3_DestroyContext(void);
 static void S3_FlushDraws(void);
 static void S3_FlushTarget(void);
+static void S3_UnmapVerts(void);
+static void S3_DropDraws(void);
 static void S3_ApplyPresentMode(void);
 
 //──────────────────────────────────────────────────────────────────────────
@@ -425,7 +430,7 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
                                                       S32 depthTest,
                                                       S32 depthWrite, S32 blend) {
     SDL_GPUVertexBufferDescription vbd;
-    SDL_GPUVertexAttribute attrs[12];
+    SDL_GPUVertexAttribute attrs[7];
     SDL_GPUVertexInputState vin;
     SDL_GPUColorTargetBlendState blendState;
     SDL_GPUColorTargetDescription ctd;
@@ -442,40 +447,34 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
     vbd.pitch = S3_VERTEX_STRIDE;
     vbd.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
 
-    SDL_zero(attrs);
-    attrs[0].location = 0;
-    attrs[0].buffer_slot = 0;
-    attrs[0].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2; /* XE, YE  */
-    attrs[0].offset = 0;
-    attrs[1].location = 1;
-    attrs[1].buffer_slot = 0;
-    attrs[1].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2; /* MapU, V */
-    attrs[1].offset = 8;
-    attrs[2].location = 2;
-    attrs[2].buffer_slot = 0;
-    attrs[2].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT; /* Light   */
-    attrs[2].offset = 16;
-    attrs[3].location = 3;
-    attrs[3].buffer_slot = 0;
-    attrs[3].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT; /* ZO      */
-    attrs[3].offset = 20;
-    attrs[4].location = 4;
-    attrs[4].buffer_slot = 0;
-    attrs[4].format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT; /* RepMask */
-    attrs[4].offset = 24;
-    /* The polygon's own state (GPU_POLYMODE_PER_VERTEX): TexOffset, Mode, Flat, Flags, Slot one float each, the box four, ClutRow */
-    for (a = 5; a < 12; a++) {
-        attrs[a].location = (Uint32)a;
-        attrs[a].buffer_slot = 0;
-        attrs[a].format = (a == 10) ? SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4 : SDL_GPU_VERTEXELEMENTFORMAT_FLOAT;
-        attrs[a].offset = (Uint32)(a <= 10 ? 28 + (a - 5) * 4 : 64);
+    /* GpuVertex, field by field: clut.vert.glsl's inputs */
+    {
+        static const struct {
+            SDL_GPUVertexElementFormat format;
+            Uint32 offset;
+        } fields[7] = {
+            {SDL_GPU_VERTEXELEMENTFORMAT_SHORT2, 0},   /* XE, YE */
+            {SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 4},  /* MapU, MapV */
+            {SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 8},  /* Light, ZO */
+            {SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 12}, /* RepMask, TexOffset */
+            {SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4, 16},  /* Mode, Flat, Flags, Slot */
+            {SDL_GPU_VERTEXELEMENTFORMAT_USHORT4, 20}, /* UMin, VMin, UMax, VMax */
+            {SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 28}, /* ClutRow, Pad */
+        };
+        SDL_zero(attrs);
+        for (a = 0; a < 7; a++) {
+            attrs[a].location = (Uint32)a;
+            attrs[a].buffer_slot = 0;
+            attrs[a].format = fields[a].format;
+            attrs[a].offset = fields[a].offset;
+        }
     }
 
     SDL_zero(vin);
     vin.vertex_buffer_descriptions = &vbd;
     vin.num_vertex_buffers = 1;
     vin.vertex_attributes = attrs;
-    vin.num_vertex_attributes = 12;
+    vin.num_vertex_attributes = 7;
 
     S3_FillBlendState(&blendState, blend);
     /* The color target's alpha carries the destination palette index (the
@@ -1335,16 +1334,24 @@ static void S3_TargetRestoreTerrain(void) {
 
 static S32 S3_CreateBuffers(void) {
     SDL_GPUBufferCreateInfo ci;
+    SDL_GPUTransferBufferCreateInfo tci;
 
     SDL_zero(ci);
     ci.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-    ci.size = (U32)(S3_BATCH_MAX_VERTS * S3_VERTEX_STRIDE);
+    ci.size = S3_CHUNK_VERTS * S3_VERTEX_STRIDE;
     s_batchVbo = SDL_CreateGPUBuffer(s_device, &ci);
     if (s_batchVbo == NULL) {
         Log_Warn("[SDL3GPU] batch vertex buffer failed: %s", SDL_GetError());
         return FALSE;
     }
-    s_batchVboBytes = ci.size;
+    SDL_zero(tci);
+    tci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+    tci.size = ci.size;
+    s_vertTb = SDL_CreateGPUTransferBuffer(s_device, &tci);
+    if (s_vertTb == NULL) {
+        Log_Warn("[SDL3GPU] vertex transfer buffer failed: %s", SDL_GetError());
+        return FALSE;
+    }
 
     ci.size = (U32)sizeof(s_quadVerts);
     s_quadVbo = SDL_CreateGPUBuffer(s_device, &ci);
@@ -1605,7 +1612,11 @@ static void S3_DestroyContext(void) {
         SDL_ReleaseGPUBuffer(s_device, s_batchVbo);
         s_batchVbo = NULL;
     }
-    s_batchVboBytes = 0;
+    if (s_vertTb != NULL) {
+        S3_UnmapVerts();
+        SDL_ReleaseGPUTransferBuffer(s_device, s_vertTb);
+        s_vertTb = NULL;
+    }
     if (s_quadVbo != NULL) {
         SDL_ReleaseGPUBuffer(s_device, s_quadVbo);
         s_quadVbo = NULL;
@@ -1620,12 +1631,9 @@ static void S3_DestroyContext(void) {
         s_readbackDepthTb = NULL;
     }
     s_readbackDepthTbBytes = 0;
-    if (s_frameVerts != NULL) {
-        free(s_frameVerts);
-        s_frameVerts = NULL;
-    }
-    s_frameVertCap = 0;
-    s_frameVertCount = 0;
+    s_vertMapped = NULL;
+    s_vertsUsed = 0;
+    s_vertsSent = 0;
     s_drawCount = 0;
 
     s_atlasCacheValid = FALSE;
@@ -1729,8 +1737,7 @@ static void S3_TargetDestroy(void) {
     }
     /* Batches queued against this target have nowhere to land now; the next
        frame rebuilds them. */
-    s_drawCount = 0;
-    s_frameVertCount = 0;
+    S3_DropDraws();
     if (s_targetPass != NULL) {
         SDL_EndGPURenderPass(s_targetPass);
         s_targetPass = NULL;
@@ -1766,8 +1773,7 @@ static void S3_TargetBindClear(U32 rgb) {
        what GL drew before it (a camera-cut restart re-enters mid-frame). */
     s_targetClearRgb = rgb;
     s_targetNeedsClear = TRUE;
-    s_drawCount = 0;
-    s_frameVertCount = 0;
+    S3_DropDraws();
 }
 
 static U32 S3_TargetWidth(void) {
@@ -2116,59 +2122,40 @@ static U32 S3_ClutPipelineIndex(const GpuDrawParams *p, S32 transCopied) {
     return (U32)(dt * 4 + dw * 2 + bl);
 }
 
-/* Grows the CPU vertex arena so `extra` more vertices fit. */
-static S32 S3_EnsureFrameVerts(U32 extra) {
-    U32 need = s_frameVertCount + extra;
-    U32 cap;
-    float *grown;
-
-    if (need <= s_frameVertCap) {
-        return TRUE;
+/* s_vertTb unmapped, for a copy pass to read it. */
+static void S3_UnmapVerts(void) {
+    if (s_vertMapped != NULL) {
+        SDL_UnmapGPUTransferBuffer(s_device, s_vertTb);
+        s_vertMapped = NULL;
     }
-    cap = (s_frameVertCap == 0) ? S3_BATCH_MAX_VERTS : s_frameVertCap;
-    while (cap < need) {
-        cap *= 2;
-    }
-    grown = (float *)realloc(s_frameVerts, (size_t)cap * S3_VERTEX_FLOATS * sizeof(float));
-    if (grown == NULL) {
-        return FALSE;
-    }
-    s_frameVerts = grown;
-    s_frameVertCap = cap;
-    return TRUE;
 }
 
-/* Grows the batch vertex buffer when a frame holds more than it can. The old
-   buffer stays valid for the passes already recorded against it; SDL defers
-   its release until the GPU is done. */
-static S32 S3_EnsureBatchBuffer(U32 bytes) {
-    SDL_GPUBufferCreateInfo ci;
-    U32 newSize;
-    SDL_GPUBuffer *grown;
+/* The queued draws dropped, and their vertices, which no flush has sent. */
+static void S3_DropDraws(void) {
+    s_drawCount = 0;
+    s_vertsUsed = s_vertsSent;
+}
 
-    if (bytes <= s_batchVboBytes) {
-        return TRUE;
+/* The frame's vertices all sent, or dropped: the next go to the start of buffers of their own. */
+static void S3_RestartVerts(void) {
+    S3_UnmapVerts();
+    s_drawCount = 0;
+    s_vertsUsed = 0;
+    s_vertsSent = 0;
+}
+
+/* The vertex buffers full: what is queued is recorded and handed to the graphics card at once, so it draws while the rest of the
+   frame is worked out -- the ground's depth is read back later in the frame, and the wait for that is only for what is left -- and the
+   vertices go on in a fresh pair. */
+static void S3_NextChunk(void) {
+    S3_FlushDraws();
+    if (s_frameCmd != NULL && s_targetPass == NULL && s_swapchainPass == NULL) {
+        if (!SDL_SubmitGPUCommandBuffer(s_frameCmd)) {
+            Log_Warn("[SDL3GPU] submit of a full vertex buffer failed: %s", SDL_GetError());
+        }
+        s_frameCmd = NULL;
     }
-    newSize = (s_batchVboBytes == 0)
-                  ? (U32)(S3_BATCH_MAX_VERTS * S3_VERTEX_STRIDE)
-                  : s_batchVboBytes;
-    while (newSize < bytes) {
-        newSize *= 2;
-    }
-    SDL_zero(ci);
-    ci.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
-    ci.size = newSize;
-    grown = SDL_CreateGPUBuffer(s_device, &ci);
-    if (grown == NULL) {
-        Log_Warn("[SDL3GPU] batch buffer grow failed: %s", SDL_GetError());
-        return FALSE;
-    }
-    if (s_batchVbo != NULL) {
-        SDL_ReleaseGPUBuffer(s_device, s_batchVbo);
-    }
-    s_batchVbo = grown;
-    s_batchVboBytes = newSize;
-    return TRUE;
+    S3_RestartVerts();
 }
 
 static void S3_BeginTargetPass(void) {
@@ -2229,13 +2216,12 @@ static void S3_FlushTarget(void) {
     }
 }
 
-/* Uploads the frame's accumulated vertices and replays its draw list in one
-   copy pass and one render pass. Runs when a texture upload forces the target
-   pass closed (rare; the uploads are deduped) and once more at present. */
+/* Sends the vertices queued since the last flush and replays the draw list in
+   one copy pass and one render pass. Runs when a texture upload forces the
+   target pass closed (rare; the uploads are deduped), when the vertex buffer is
+   full, and once more at present. */
 static void S3_FlushDraws(void) {
-    U32 bytes;
     U32 i;
-    U8 *mapped;
     SDL_GPUCopyPass *cp;
     SDL_GPUTransferBufferLocation src;
     SDL_GPUBufferRegion dst;
@@ -2248,51 +2234,33 @@ static void S3_FlushDraws(void) {
         return;
     }
     if (s_device == NULL) {
-        s_drawCount = 0;
-        s_frameVertCount = 0;
+        S3_DropDraws();
         return;
     }
     if (s_frameCmd == NULL) {
         s_frameCmd = SDL_AcquireGPUCommandBuffer(s_device);
         if (s_frameCmd == NULL) {
-            s_drawCount = 0;
-            s_frameVertCount = 0;
+            S3_DropDraws();
             return;
         }
     }
 
-    bytes = s_frameVertCount * S3_VERTEX_STRIDE;
-    if (!S3_EnsureBatchBuffer(bytes)) {
-        s_drawCount = 0;
-        s_frameVertCount = 0;
-        return;
-    }
-
-    mapped = S3_MapStaging(bytes);
-    if (mapped == NULL) {
-        Log_Warn("[SDL3GPU] batch staging failed: %s", SDL_GetError());
-        s_drawCount = 0;
-        s_frameVertCount = 0;
-        return;
-    }
-    memcpy(mapped, s_frameVerts, bytes);
-    S3_UnmapStaging();
-
+    S3_UnmapVerts();
     cp = SDL_BeginGPUCopyPass(s_frameCmd);
     SDL_zero(src);
-    src.transfer_buffer = s_staging;
-    src.offset = 0;
+    src.transfer_buffer = s_vertTb;
+    src.offset = s_vertsSent * S3_VERTEX_STRIDE;
     SDL_zero(dst);
     dst.buffer = s_batchVbo;
-    dst.offset = 0;
-    dst.size = bytes;
-    SDL_UploadToGPUBuffer(cp, &src, &dst, true);
+    dst.offset = src.offset;
+    dst.size = (s_vertsUsed - s_vertsSent) * S3_VERTEX_STRIDE;
+    SDL_UploadToGPUBuffer(cp, &src, &dst, s_vertsSent == 0);
     SDL_EndGPUCopyPass(cp);
+    s_vertsSent = s_vertsUsed;
 
     S3_BeginTargetPass();
     if (s_targetPass == NULL) {
-        s_drawCount = 0;
-        s_frameVertCount = 0;
+        S3_DropDraws();
         return;
     }
 
@@ -2391,8 +2359,13 @@ static void S3_FlushDraws(void) {
             }
             sp.screenScale[0] = cmd->screenScale[0];
             sp.screenScale[1] = cmd->screenScale[1];
-            sp.pad[0] = 0.0f;
-            sp.pad[1] = 0.0f;
+            /* A polygon half a row down, as the GL backend's uRowShift: the
+               software fillers take each row's edges, texture and depth at
+               the row's top, where the GPU samples a pixel at its centre.
+               Sprites, bricks, spans and blend quads are on the pixel grid
+               already, and so are a body's lines (GPU_MODE_ON_PIXELS). */
+            sp.rowShift = (cmd->params.polyMode <= 5 || cmd->params.polyMode == GPU_POLYMODE_PER_VERTEX) ? 0.5f : 0.0f;
+            sp.pad = 0.0f;
             SDL_BindGPUGraphicsPipeline(s_targetPass,
                                         s_clutPipelines[cmd->pipelineIndex]);
             SDL_PushGPUVertexUniformData(s_frameCmd, 0, &sp, sizeof(sp));
@@ -2407,7 +2380,6 @@ static void S3_FlushDraws(void) {
     s_targetPass = NULL;
 
     s_drawCount = 0;
-    s_frameVertCount = 0;
 }
 
 /* A TRANS batch's box of the target (its corners' engine pixels, a pixel round, times the render scale) copied to the same place in
@@ -2487,7 +2459,6 @@ static S32 S3_CopyTransDst(const GpuVertex *verts, U32 vertexCount) {
 
 static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
                              const GpuDrawParams *params) {
-    U32 i;
     U32 first;
     U32 pipelineIndex;
     S3DrawCmd *cmd;
@@ -2515,43 +2486,19 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     if (s_drawCount >= S3_DRAW_CMD_MAX) {
         S3_FlushDraws();
     }
-    if (!S3_EnsureFrameVerts(vertexCount)) {
-        return;
+    if (s_vertsUsed + vertexCount > S3_CHUNK_VERTS) {
+        S3_NextChunk();
     }
-
-    /* Repack the packed vertex into the float layout the shaders consume
-       (SDL3 GPU has no single 16-bit or 8-bit vertex formats). A polygon
-       half a row down, as the GL backend's uRowShift: the software
-       fillers take each row's edges, texture and depth at the row's top,
-       where the GPU samples a pixel at its centre. Sprites, bricks, spans
-       and blend quads are on the pixel grid already, and so are a body's
-       lines (GPU_MODE_ON_PIXELS). */
-    {
-        const float rowShift = (params->polyMode <= 5 || params->polyMode == GPU_POLYMODE_PER_VERTEX) ? 0.5f : 0.0f;
-        first = s_frameVertCount;
-        for (i = 0; i < vertexCount; i++) {
-            const GpuVertex *v = &verts[i];
-            float *o = &s_frameVerts[(first + i) * S3_VERTEX_FLOATS];
-            o[0] = (float)v->XE;
-            o[1] = (float)v->YE + ((v->Mode & GPU_MODE_ON_PIXELS) ? 0.0f : rowShift);
-            o[2] = (float)v->MapU;
-            o[3] = (float)v->MapV;
-            o[4] = (float)v->Light;
-            o[5] = (float)v->ZO;
-            o[6] = (float)v->RepMask;
-            o[7] = (float)v->TexOffset;
-            o[8] = (float)(v->Mode & ~GPU_MODE_ON_PIXELS);
-            o[9] = (float)v->Flat;
-            o[10] = (float)v->Flags;
-            o[11] = (float)v->Slot;
-            o[12] = (float)v->UMin;
-            o[13] = (float)v->VMin;
-            o[14] = (float)v->UMax;
-            o[15] = (float)v->VMax;
-            o[16] = (float)v->ClutRow;
+    if (s_vertMapped == NULL) {
+        s_vertMapped = (GpuVertex *)SDL_MapGPUTransferBuffer(s_device, s_vertTb, s_vertsUsed == 0);
+        if (s_vertMapped == NULL) {
+            Log_Warn("[SDL3GPU] vertex transfer buffer map failed: %s", SDL_GetError());
+            return;
         }
     }
-    s_frameVertCount += vertexCount;
+    first = s_vertsUsed;
+    memcpy(s_vertMapped + first, verts, vertexCount * sizeof(GpuVertex));
+    s_vertsUsed += vertexCount;
 
     cmd = &s_draws[s_drawCount++];
     cmd->pipelineIndex = pipelineIndex;
@@ -2629,8 +2576,7 @@ static void S3_SubmitFrame(void) {
     s_swapchainW = 0;
     s_swapchainH = 0;
     s_targetPass = NULL;
-    s_drawCount = 0;
-    s_frameVertCount = 0;
+    S3_RestartVerts();
 }
 
 /* No window image this frame: the window is minimised, or the acquire failed.
@@ -2657,8 +2603,7 @@ static void S3_SubmitUnpresented(void) {
     s_swapchainW = 0;
     s_swapchainH = 0;
     s_targetPass = NULL;
-    s_drawCount = 0;
-    s_frameVertCount = 0;
+    S3_RestartVerts();
 }
 
 static void S3_ClearBackbuffer(void) {

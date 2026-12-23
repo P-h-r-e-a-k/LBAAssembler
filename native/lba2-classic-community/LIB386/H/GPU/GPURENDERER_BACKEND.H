@@ -116,6 +116,7 @@ typedef struct GpuVertex {
     // in GPU_POLYMODE_PER_VERTEX batches by a backend with PerVertexClutRow: a tile's new fog row then needn't end the batch -- at 1280x800
     // the distant terrain across fog bands ended 500-800 batches a frame (2026-11-28). Appended last.
     U16 ClutRow;
+    U16 Pad; ///< the vertex 32 bytes: the SDL3 backend hands it to the graphics card as it is, whose attributes and stride go by fours
 } GpuVertex;
 
 /* GpuDrawParams.polyMode of a batch whose polygons carry their mode, colour, flags and texture window in their vertices. */
