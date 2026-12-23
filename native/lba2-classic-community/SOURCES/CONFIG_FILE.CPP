@@ -482,15 +482,18 @@ void ReadConfigFile(void) {
    refusal, and callers that do not check for one report success while storing
    nothing. */
 
-/* Room for the owned file. ScreenAux is at least this big at every resolution. */
 #define OWNED_CONFIG_SIZE (640 * 480 + RECOVER_AREA)
 
-/* Where the owned file is read to when not ScreenAux: CaptureConfig's own buffer,
-   for its one call. */
+/* Where the owned file is read to. The 1997 game used ScreenAux, which holds the
+   picture a menu opened in play puts back (BackupScreen, RestoreScreen): a page's row
+   that saved its setting left the config's text along the top of it. */
+static U8 OwnedConfigFile[OWNED_CONFIG_SIZE];
+
+/* CaptureConfig's own buffer, for its one call; NULL otherwise. */
 static void *OwnedConfigBuffer = NULL;
 
 static void OpenOwnedConfig(void) {
-    DefFileBufferInit(PathConfigFile, OwnedConfigBuffer ? OwnedConfigBuffer : (void *)ScreenAux, OWNED_CONFIG_SIZE);
+    DefFileBufferInit(PathConfigFile, OwnedConfigBuffer ? OwnedConfigBuffer : (void *)OwnedConfigFile, OWNED_CONFIG_SIZE);
 }
 
 static void RestackDataConfig(void) {
@@ -525,8 +528,7 @@ S32 ReloadConfigFile(const char *seed) {
             fclose(in);
         }
     }
-    /* Both read the owned file on their own, and the resolution switch
-       rebuilds ScreenAux, so they go before the config is opened into it. */
+    /* Both read the owned file on their own, so they go before the config is opened. */
     rebuilt = Res_ReloadDimensions() ? TRUE : FALSE;
     {
         const GpuRendererBackendId want = Renderer_LoadBootChoice();
@@ -624,8 +626,8 @@ static void WriteOwnedConfigBody(S32 batch) {
 }
 
 /* What a full write would put in the file, recorded and not written. In a buffer of
-   its own and with the reader's state put back: ScreenAux may hold the scene's
-   background, and this runs around every command of autoexec.cfg. Returns FALSE
+   its own and with the reader's state put back, as this runs around every command of
+   autoexec.cfg, with the config the boot assembled still open. Returns FALSE
    when there was no memory for it. */
 static S32 CaptureConfig(S32 which) {
     void *buffer = malloc(OWNED_CONFIG_SIZE);

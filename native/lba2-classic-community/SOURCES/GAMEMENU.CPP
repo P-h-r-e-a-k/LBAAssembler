@@ -669,6 +669,9 @@ static void RepaintMenuBackdrop(void) {
     BoxStaticAdd(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1);
     if (FlagShadeMenu) {
         AffScene(AFF_ALL_FLIP);
+        // (with the cinema bars up, AffScene leaves the clip window between them, and the page's rows were cut there; the menu's
+        // opener took it off, and has the bars' own put by for its end)
+        UnsetClipWindow();
     } else {
         char tmpFilePathScreen[ADELINE_MAX_PATH];
         GetResPath(tmpFilePathScreen, ADELINE_MAX_PATH, SCREEN_HQR_NAME);
@@ -751,6 +754,7 @@ void Menu_RepaintAfterResolutionSwitch(void) {
         BoxStaticAdd(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1);
         if (FlagShadeMenu) {
             AffScene(AFF_ALL_FLIP);
+            UnsetClipWindow(); // (as RepaintMenuBackdrop's)
         } else {
             char tmpFilePathScreen[ADELINE_MAX_PATH];
             GetResPath(tmpFilePathScreen, ADELINE_MAX_PATH, SCREEN_HQR_NAME);
@@ -4186,6 +4190,13 @@ S32 OptionsMenu(S32 flagflip) {
             RaceGame_OptionsRow(select);
             break;
         }
+
+        // A page leaves the backdrop as Screen has it, undimmed: the options' own dimmed again under them.
+        if (!flag AND FlagShadeMenu) {
+            CopyScreen(Screen, Log);
+            ShadeBoxBlk(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1, SCREEN_SHADE_LVL);
+            BoxStaticAdd(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1);
+        }
     }
 
     HQ_StopSample();
@@ -4204,8 +4215,7 @@ S32 OptionsMenu(S32 flagflip) {
     }
 
     /* What the pages changed is kept now, not only at a clean exit, which a
-       game closed any other way never reaches. Not before RestoreScreen:
-       the config is opened into ScreenAux, which holds the screen until then. */
+       game closed any other way never reaches. */
     WriteConfigFile();
 
     WaitNoInput();

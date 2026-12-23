@@ -16,6 +16,7 @@ SDL_Texture *s_texture = NULL;
 uint32_t s_width = 0;
 uint32_t s_height = 0;
 bool s_fullscreen = false;
+bool s_vsync = true; // the choice (SDL3_SetVSync), kept for a renderer made again
 SDL_ScaleMode s_scaleMode = SDL_SCALEMODE_NEAREST;
 /* (LBA Assembler's own) a frame being presented -- the texture locked, its overlays running (SDL3_IsPresenting); the window's size
    changed and not yet taken (SDL3_TakeSettledResize), and when it last did */
@@ -257,7 +258,7 @@ bool SDL3_CreateWindow(uint32_t width, uint32_t height, bool fullscreen) {
         s_window = NULL;
         return false;
     }
-    SDL_SetRenderVSync(s_renderer, 1);
+    SDL_SetRenderVSync(s_renderer, s_vsync ? 1 : 0);
     s_texture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_ARGB8888,
                                   SDL_TEXTUREACCESS_STREAMING, width, height);
     if (s_texture == NULL) {
@@ -436,6 +437,7 @@ bool SDL3_IsFullscreen(void) {
 }
 
 void SDL3_SetVSync(bool enabled) {
+    s_vsync = enabled;
     /* (the GL context and the SDL renderer are presenters apart: the swap interval is the context's) */
     if (s_glContext != NULL) {
         SDL_GL_SetSwapInterval(enabled ? 1 : 0);
@@ -739,7 +741,7 @@ bool SDL3_RecreateWindow(uint32_t width, uint32_t height, bool fullscreen, int s
             Platform_Log(PLATFORM_LOG_ERROR, "Unable to make the SDL renderer again.\n\tSDL message: %s", SDL_GetError());
             return false;
         }
-        SDL_SetRenderVSync(s_renderer, 1);
+        SDL_SetRenderVSync(s_renderer, s_vsync ? 1 : 0);
         s_texture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, (int)width, (int)height);
         if (s_texture == NULL) {
             Platform_Log(PLATFORM_LOG_ERROR, "Unable to make the streaming texture again.\n\tSDL message: %s", SDL_GetError());
