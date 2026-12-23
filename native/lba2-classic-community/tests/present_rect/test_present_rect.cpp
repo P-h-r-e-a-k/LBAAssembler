@@ -16,6 +16,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <PLATFORM/LETTERBOX.H>
+
 #include <cstdio>
 
 static int failures = 0;
@@ -85,6 +87,17 @@ static void checkPoint(const char *name, int winW, int winH, int surfW, int surf
     SDL_DestroySurface(surf);
 }
 
+/* The GPU renderers' own rectangle (Platform_Letterbox), which the mouse is
+ * mapped back through: centred, its free side of the window's parity, so the
+ * two bars are always the same. */
+static void checkBox(const char *name, int winW, int winH, int surfW, int surfH, int ex, int ey, int ew, int eh) {
+    const PlatformRect r = Platform_Letterbox(winW, winH, surfW, surfH);
+    if (r.x != ex || r.y != ey || r.w != ew || r.h != eh) {
+        std::printf("FAIL %s: box {%d,%d,%d,%d}, want {%d,%d,%d,%d}\n", name, r.x, r.y, r.w, r.h, ex, ey, ew, eh);
+        failures++;
+    }
+}
+
 int main() {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -98,6 +111,12 @@ int main() {
     checkRect("letterbox 16:9-in-4:3", 1024, 768, 1280, 720, 0, 96, 1024, 576);
     checkRect("integer 2x", 640, 480, 320, 240, 0, 0, 640, 480);
     checkRect("odd panel 1366x768", 1366, 768, 640, 480, 171, 0, 1024, 768);
+    checkBox("box 1:1", 640, 480, 640, 480, 0, 0, 640, 480);
+    checkBox("box pillarbox", 1280, 720, 640, 480, 160, 0, 960, 720);
+    checkBox("box letterbox", 1000, 1000, 640, 480, 0, 125, 1000, 750);
+    checkBox("box odd width", 1365, 768, 640, 480, 170, 0, 1025, 768);
+    checkBox("box odd height", 1280, 1001, 640, 480, 0, 20, 1280, 961);
+    checkBox("box odd, filled", 1023, 579, 848, 480, 0, 0, 1023, 579);
 
     /* --- coordinate mapping: interior is exact -------------------------- */
     checkPoint("1:1 centre", 640, 480, 640, 480, 320, 240, 320, 240);

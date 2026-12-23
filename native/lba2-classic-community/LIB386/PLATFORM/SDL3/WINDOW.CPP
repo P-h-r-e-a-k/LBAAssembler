@@ -315,6 +315,12 @@ bool SDL3_WindowSize(int32_t *width, int32_t *height) {
     return SDL_GetWindowSize(s_window, width, height);
 }
 
+bool SDL3_WindowPixelSize(int32_t *width, int32_t *height) {
+    if (s_window == NULL || width == NULL || height == NULL)
+        return false;
+    return SDL_GetWindowSizeInPixels(s_window, width, height);
+}
+
 bool SDL3_ResizeWindow(uint32_t width, uint32_t height, bool keepWindowSize) {
     if (s_window != NULL && s_renderer == NULL) {
         /* (a GPU renderer's window, no streaming texture: the renderer makes its own target at the new size) */

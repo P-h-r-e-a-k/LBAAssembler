@@ -16,6 +16,7 @@
 #include <SYSTEM/WINDOW.H>
 #include <SYSTEM/CRASH.H>
 #include <GPU/GPURENDERER_BACKEND.H>
+#include <PLATFORM/LETTERBOX.H>
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -2663,47 +2664,24 @@ static void GL_ClearBackbuffer(void) {
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_SCISSOR_TEST);
 
-    /* Compute letterbox viewport to maintain the game's aspect ratio,
-       matching the SW renderer's SDL_LOGICAL_PRESENTATION_LETTERBOX. */
+    /* The frame keeps its aspect in the window, centred with black bars, in the
+       rectangle the mouse is mapped back through (LIB386/SYSTEM/WINDOW.CPP
+       WindowToSurfaceCoords). In pixels, which a high-density display makes
+       more than the window's points. */
     SDL_Window *win = Window_GetSDLWindow();
-    int winW = (int)s_texWidth, winH = (int)s_texHeight;
-    if (win) {
-        SDL_GetWindowSize(win, &winW, &winH);
+    int winW = 0, winH = 0;
+    if (!win || !SDL_GetWindowSizeInPixels(win, &winW, &winH) || winW <= 0 || winH <= 0) {
+        winW = (int)s_texWidth;
+        winH = (int)s_texHeight;
     }
-    const U32 width = s_texWidth;
-    const U32 height = s_texHeight;
+    const PlatformRect box = Platform_Letterbox((U32)winW, (U32)winH, s_texWidth, s_texHeight);
 
     /* Clear the default framebuffer to black (for letterbox bars). */
     glViewport(0, 0, winW, winH);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    /* Compute the largest centred rectangle that preserves aspect ratio. */
-    int vpX, vpY, vpW, vpH;
-    {
-        double windowAspect = (double)winW / (double)winH;
-        double contentAspect = (double)width / (double)height;
-        if (windowAspect > contentAspect) {
-            /* Window wider than content → pillarbox */
-            vpH = winH;
-            vpW = (int)((double)winH * contentAspect + 0.5);
-            vpW = (vpW + 1) & ~1;
-            if (vpW > winW)
-                vpW = winW;
-            vpX = (winW - vpW) / 2;
-            vpY = 0;
-        } else {
-            /* Window taller than content → letterbox */
-            vpW = winW;
-            vpH = (int)((double)winW / contentAspect + 0.5);
-            vpH = (vpH + 1) & ~1;
-            if (vpH > winH)
-                vpH = winH;
-            vpX = 0;
-            vpY = (winH - vpH) / 2;
-        }
-    }
-    glViewport(vpX, vpY, vpW, vpH);
+    glViewport(box.x, box.y, box.w, box.h);
 }
 
 static void GL_DrawPresentQuad(S32 which, S32 linear, S32 opaqueX0,

@@ -1,6 +1,7 @@
 #include <SYSTEM/WINDOW.H>
 
 #include <PLATFORM/PLATFORM.H>
+#include <PLATFORM/LETTERBOX.H>
 #include <SVGA/SCREEN.H> /* ModeDesiredX/Y for the GPU letterbox remap */
 #include <SVGA/SDL.H>    /* GpuPresentIsActive: which presenter owns the window */
 #include <assert.h>
@@ -28,6 +29,7 @@ void SDL3_DestroyGLContext(void);
 bool SDL3_RecreateWindow(U32 width, U32 height, bool fullscreen, int shape);
 void SDL3_SetGpuSurfaceSize(U32 width, U32 height, bool resizeWindow);
 bool SDL3_WindowSize(S32 *width, S32 *height);
+bool SDL3_WindowPixelSize(S32 *width, S32 *height);
 
 SDL_Window *Window_GetSDLWindow(void) { return SDL3_GetSDLWindow(); }
 S32 Window_CreateGLContext(void) { return SDL3_CreateGLContext() ? TRUE : FALSE; }
@@ -59,24 +61,15 @@ void WindowToSurfaceCoords(S32 x, S32 y, S32 *sx, S32 *sy) {
        the mouse is mapped through the same centred rectangle */
     S32 winW = 0, winH = 0;
     if (GpuPresentIsActive() && ModeDesiredX > 0 && ModeDesiredY > 0 && SDL3_WindowSize(&winW, &winH) && winW > 0 && winH > 0) {
-        const double windowAspect = (double)winW / (double)winH;
-        const double contentAspect = (double)ModeDesiredX / (double)ModeDesiredY;
-        S32 vpX = 0, vpY = 0, vpW = winW, vpH = winH;
-        if (windowAspect > contentAspect) {
-            vpW = (S32)((double)winH * contentAspect + 0.5);
-            vpW = (vpW + 1) & ~1;
-            if (vpW > winW)
-                vpW = winW;
-            vpX = (winW - vpW) / 2;
-        } else {
-            vpH = (S32)((double)winW / contentAspect + 0.5);
-            vpH = (vpH + 1) & ~1;
-            if (vpH > winH)
-                vpH = winH;
-            vpY = (winH - vpH) / 2;
+        /* (in the drawable's pixels, as the renderers draw it: the mouse is in the window's points, fewer on a high-density display) */
+        S32 pixW = winW, pixH = winH;
+        if (!SDL3_WindowPixelSize(&pixW, &pixH) || pixW <= 0 || pixH <= 0) {
+            pixW = winW;
+            pixH = winH;
         }
-        S32 px = (S32)((double)(x - vpX) * (double)ModeDesiredX / (double)vpW);
-        S32 py = (S32)((double)(y - vpY) * (double)ModeDesiredY / (double)vpH);
+        const PlatformRect box = Platform_Letterbox((U32)pixW, (U32)pixH, (U32)ModeDesiredX, (U32)ModeDesiredY);
+        S32 px = (S32)(((double)x * pixW / winW - box.x) * (double)ModeDesiredX / (double)box.w);
+        S32 py = (S32)(((double)y * pixH / winH - box.y) * (double)ModeDesiredY / (double)box.h);
         *sx = px < 0 ? 0 : (px >= (S32)ModeDesiredX ? (S32)ModeDesiredX - 1 : px);
         *sy = py < 0 ? 0 : (py >= (S32)ModeDesiredY ? (S32)ModeDesiredY - 1 : py);
         return;
