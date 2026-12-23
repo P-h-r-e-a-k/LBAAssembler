@@ -63,6 +63,14 @@ extern void SaveContexte(S32 savetimerrefhr);
 /*--------------------------------------------------------------------------*/
 extern S32 LoadContexte(S32 *savetimerrefhr);
 /*--------------------------------------------------------------------------*/
+/* The scene's part of the two above, on its own: ChangeCube keeps a scene that
+   was left with them (SCENEKEEP.H). LoadContexteScene returns 0 or
+   SAVELOAD_CTX_ERR; SaveContexteSceneRoom the most bytes SaveContexteScene can
+   write for the scene as it is now, whatever its number of objects. */
+extern void SaveContexteScene(void);
+extern S32 SaveContexteSceneRoom(void);
+extern S32 LoadContexteScene(void);
+/*--------------------------------------------------------------------------*/
 
 #ifndef EDITLBA2
 /* Issue #62 host harness: --save-load-test <path> on lba2 sets these so

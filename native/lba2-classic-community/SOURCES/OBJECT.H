@@ -19,6 +19,7 @@ extern void StopObjectLoop(U8 numobj);
 extern void StartInitAllObjs(void);
 /*--------------------------------------------------------------------------*/
 extern void RestartMecaPingouin(void);
+extern void ForgetMecaPingouinCounter(void);
 /*--------------------------------------------------------------------------*/
 extern void LoadFicPerso(void);
 /*--------------------------------------------------------------------------*/
@@ -37,6 +38,7 @@ extern void ClearFoudre(void);
 extern void ClearScene(void);
 /*--------------------------------------------------------------------------*/
 extern void InitLoadedGame(void);
+extern void InitLoadedObjs(void);
 /*--------------------------------------------------------------------------*/
 extern void LoadFile3dObjects(void);
 /*--------------------------------------------------------------------------*/
