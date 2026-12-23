@@ -311,11 +311,12 @@ void InitGrille(U32 numcube) {
         //----------------------------------------------	NEW
         if (!LoadUsedBrick())
             return;
-        /* BufferBrick was rewritten for this cube: hand the bank to the GPU
-           brick path (no-op until GpuScene is on). */
-        GpuRenderer_SetBrickBank(BufferBrick);
         //----------------------------------------------
     }
+
+    /* BufferBrick was rewritten for this cube, a map's of LBA Assembler too:
+       hand the bank to the GPU brick path (no-op until GpuScene is on). */
+    GpuRenderer_SetBrickBank(BufferBrick);
 
     ManageSystem(); // for streaming
 

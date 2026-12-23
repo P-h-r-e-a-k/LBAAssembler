@@ -221,6 +221,7 @@ static U32 s_brickCount = 0;
 static U8 *s_brickAtlasData = NULL; /* RG8, GPU_BRICK_ATLAS_W*H*2      */
 static GpuBrickRect *s_brickRects = NULL;
 static S32 s_brickPackValid = 0; /* atlas+rects match s_brickBank     */
+static S32 s_brickPackFailed = 0; /* this bank doesn't fit the page (or there was no memory): not tried again */
 static const void *s_uploadedBrickAtlas = NULL;
 
 /* ── Opaque world-sprite atlas (GpuScene phase 3) ───────────────────────── */
@@ -1131,12 +1132,12 @@ void GpuRenderer_ShadowEnd(void) {
 // Interior brick grid (see GpuRenderer_SetBrickBank / DrawBrick).
 //──────────────────────────────────────────────────────────────────────────
 void GpuRenderer_SetBrickBank(const void *bank) {
-    if (s_brickBank == bank) {
-        return;
-    }
+    /* Packed again for the same pointer too: InitGrille loads each cube's
+       bricks into the same buffer. */
     s_brickBank = bank;
     s_brickCount = 0;
     s_brickPackValid = 0;
+    s_brickPackFailed = 0;
     s_uploadedBrickAtlas = NULL;
 }
 
@@ -1159,7 +1160,10 @@ static S32 Common_SubmitBrickQuad(S32 brickIdx, S32 x, S32 y, U16 zo) {
         return 0;
     }
     if (!s_brickPackValid) {
-        if (!Common_PackBrickBank()) {
+        /* A bank that doesn't fit isn't tried again at every brick: software
+           draws the room until the next bank. */
+        if (s_brickPackFailed || !Common_PackBrickBank()) {
+            s_brickPackFailed = 1;
             return 0;
         }
     }
@@ -2555,8 +2559,10 @@ void GpuRenderer_SetSceneInterior(S32 interior) {
 S32 GpuRenderer_IsSceneInterior(void) {
     /* GpuScene is sticky in SetSceneInterior even with the flag off, so the
        query has to re-check it: the Screen-plate / clear-not-restore rule is
-       only true when the room is actually batched into the FBO. */
-    return (s_active && GpuScene && s_sceneInterior) ? TRUE : FALSE;
+       only true when the room is actually batched into the FBO. A bank that
+       doesn't fit the brick page has the room drawn into the Log, which that
+       rule's clears would wipe. */
+    return (s_active && GpuScene && s_sceneInterior && !s_brickPackFailed) ? TRUE : FALSE;
 }
 
 void GpuRenderer_SetSoftwarePolys(S32 enabled) {
