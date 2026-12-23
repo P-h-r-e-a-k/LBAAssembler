@@ -23164,7 +23164,7 @@ static void StoryTwo(void) {
     // ---- player 2's game: what player 1's sends -- a save to load (the scene Twinsen entered), the variables
     else {
         // (player 1's game gone: Zoe's goes too -- it keeps nothing of the story)
-        if (RaceNet_Error()[0] || !RaceNet_On()) { Log_Info("[racemod] two players: player 1's game has gone -- Zoe's goes too (%s)", RaceNet_Error()); exit(0); }
+        if (RaceNet_Error()[0] || !RaceNet_On()) { Log_Info("[racemod] two players: player 1's game has gone -- Zoe's goes too (%s)", RaceNet_Error()); GpuRenderer_Shutdown(); exit(0); }
         char load[RACENET_STORY_PATH];
         int cube = -1;
         if (RaceNet_TakeStoryLoad(load, sizeof(load), &cube)) {

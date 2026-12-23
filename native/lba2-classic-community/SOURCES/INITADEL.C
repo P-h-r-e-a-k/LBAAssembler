@@ -439,6 +439,7 @@ void InitAdeline(S32 argc, char *argv[]) {
                flag from InitGraphics. */
             if (Renderer_InitBootBackend(bootBackend, reqResX, reqResY,
                                          reqFullscreen)) {
+                /* (for the exits that don't stop it themselves: TheEnd, BOOT_EXIT.CPP) */
                 atexit(GpuRenderer_Shutdown);
                 /* The stored render scale applies to whichever backend came up;
                    a software fallback has no GPU target and ignores it. */

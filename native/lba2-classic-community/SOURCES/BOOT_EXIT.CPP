@@ -27,6 +27,7 @@
 #include <SYSTEM/LOGPRINT.H>
 
 #include <PLATFORM/PLATFORM.H>
+#include <GPU/GPURENDERER.H> /* GpuRenderer_Shutdown, before exit() */
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -83,6 +84,7 @@ LBA_NORETURN void TheEndCheckFile(const char *filename) {
 
     /* Always an error path -> non-zero so launchers/scripts/Steam can tell.
        (The visible message for GUI launches is shown by TheEndInfo.) */
+    GpuRenderer_Shutdown(); /* before exit(): see TheEnd */
     exit(EXIT_FAILURE);
 }
 
@@ -96,6 +98,17 @@ void InitTheEnd(S32 num, char *error) {
 void TheEnd(S32 num, const char *error) {
     End_Num = num;
     End_Error = error;
+
+    /* The GPU renderer stops before exit(), on every way out that can run while
+       it is up (here, TheEndCheckFile, the window closed, a --replay's end, the
+       second player's game ending with the first's). Its atexit handler
+       (INITADEL.C) is only for the rest: exit() also runs the driver libraries'
+       own destructors, some registered after that handler (a shader compiler
+       loaded at the first shader) and so run before it, and on Mesa's lavapipe
+       the handler then waited for a device that never went idle. Nor is it
+       registered when the game starts on software and a renderer is chosen
+       later. Nothing happens when none runs. */
+    GpuRenderer_Shutdown();
 
     /* Clean exit only for PROGRAM_OK; every other End_Num is a failure. */
     exit(num == PROGRAM_OK ? 0 : EXIT_FAILURE);
