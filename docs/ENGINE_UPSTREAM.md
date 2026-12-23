@@ -231,6 +231,32 @@ At the user's request ("Apparently upstream has added a new camera mode can we l
 - The race camera: the Long Table raced by the autodrive for 40 s with camtrace, this morning's engine against this one (camstats.py): eye from the car mean 8,084 / 8,193, min 3,013 / 4,035, 99% step 398 / 328, every frame the race's own rail camera. Run-to-run differences only.
 - The real menu in the sandbox: Options, Advanced options, Camera; both rows toggle. The choice is written with the other camera settings when the game quits.
 
+## Ninth round (2026-12-23): every fix still missing
+
+At the user's request ("Tomorrow let's make all those changes, any fix upstream has, and every other fix you mentioned"). Upstream main was at `9248e817` (2026-12-22). Ported by hand, one commit a fix, each naming its upstream hash; the commit says what was checked.
+
+**The game:**
+- **Films:** 85c29850, a film plays at the effects volume scaled by the master volume (it was always at full).
+- **Lightning:** 89338ac0 and 6b4dc316, the flash flickers at most once per step of the simulation (it ran at the frame rate).
+- **Script slips:** f816dcb0, 14816c61 and 94092f9c, the Meca-Penguins of scenes 10, 134 and 181 add up, and two clover boxes keep flags of their own. Fixed in SCENE.HQR by the mod's build (Lba2ScriptFixes), not in the engine.
+- **Pictures behind a dialogue:** e35310ed, 74b56991, 8473c5da and 466eb948, scaled to fit the screen. Advanced options has a row for the original size.
+- **Interior follow camera:** 03c72158, a room entered through a door opens settled.
+- **Voices:** 7ca5cbef, "None" as a voice language, merged into our six. Ours besides: the player's own dialogue-text setting comes back with the voice.
+- **Holomap:** 1cdbe361, the zoom onto an island grows over the globe. Done another way: the holomap alone keeps what it shows (KeepShownFrame), as our HUD and bars draw into Log.
+- **Smaller:** 441de707, 4712b06c, f00a446e, a1939120, 86684e8b, d39930a0, 78fd0578 (in part, the rest was ours already), 3fb9eceb.
+
+**The GPU renderers:**
+- **SDL3 GPU:** 158bf014, 9e750cc0, aa0f9d1d (by reading only), bdd01862, c9045eef.
+- **Both:** 9a745600 with e98e8eb9's function, 7f1fa013, dce23f02 and 89c65b85, e16eb20d, 0e9fd06d and ef66fa23, bd7827fb with 7a37cd1d and 2225bbd9, db8de84a and part of 3e6037f2.
+- **Half a row down:** of 2be3446d, only the lines, which no longer move with a body's polygons. Our shifts stay (0.5 - 1/256 on OpenGL, 0.5 on SDL3 GPU: 82.88% of the pixels as software's over 14 scenes, 82.47% with upstream's 0.5 + 1/256), and spheres go on moving (52% of the changed pixels as software's, 45% left alone).
+- **Ours, met on the way:** the clear's palette index on SDL3 GPU (the sky of retail scenes 55, 97 and 206), and the dithered types' light, saturated as the software saturates it (near-white dots on dark faces).
+
+**Offered back:** PR #955 (the dithered rows, mirrored on SDL3 GPU) and PR #956 (half a row down); #926 brought up to date.
+
+**Not taken:** the Vita, Switch, Android, Xbox and macOS ports, big-endian support, the session recorder, the WAV music producer (it plays past our loop points), CD and OGG music streamed (our own cache loops them), and the new menu system. Direct3D 12 for SDL3 GPU (c001bc93) isn't ported yet: it needs two shader tools to build.
+
+**Checked after the renderers' merge:** scenes 0, 1, 5, 42, 46, 48 and 65, the engine with the game's fixes alone against the one with both. Software is the same to the pixel in all seven. OpenGL and SDL3 GPU are the same in 0, 1 and 5, and in the other four 0.1 to 2.3% of the pixels differ, each scene nearer to software's than before.
+
 ## Left for later
 
 - **Not taken:**
