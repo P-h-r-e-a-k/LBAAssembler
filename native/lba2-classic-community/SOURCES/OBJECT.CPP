@@ -1718,7 +1718,9 @@ void ChangeCube() {
         CinemaSkipCube = -1;
     }
 
+#ifndef LBA2_RENDERER_HOST // (the editor's renderer has no game loop to freeze: PERSO.CPP is not in it)
     SceneFreeze_NewScene();
+#endif
 }
 
 /*══════════════════════════════════════════════════════════════════════════*
@@ -5786,7 +5788,18 @@ S32 AffOneObject(T_SORT *pt) {
             SpriteY = Yp + PtrViewPixels(PtrZvExtraRaw[num * 8 + 1]);
 
             // Toujours des sprites Raw
-            CalculeScaleFactorSprite(ptrextra->PosX, ptrextra->PosY, ptrextra->PosZ, ptrextra->Scale & ~EXTRA_SCALE_TURNED);
+            // (the flag is taken off a scale of its own only: -1, the sprite's own size, has every bit set, and without that one it was no
+            // longer -1 -- indoors the magic ball and what is dropped were drawn at 0.84 of their size)
+            CalculeScaleFactorSprite(ptrextra->PosX, ptrextra->PosY, ptrextra->PosZ,
+                                     ptrextra->Scale > 0 ? (ptrextra->Scale & ~EXTRA_SCALE_TURNED) : ptrextra->Scale);
+
+            /* An interior's fixed-size extras (Scale -1: the magic ball, items
+               dropped) get the 1997 size from CalculeScaleFactorSprite: grow them
+               with the interior view (ISOVIEW.H). The others are sized by
+               projecting two points, through the scaled projector, so they have
+               grown already. */
+            if (CubeMode == CUBE_INTERIEUR AND ptrextra->Scale == -1)
+                ScaleFactorSprite = ISO_PX(ScaleFactorSprite);
 
             void *bank = HQR_Get(HQRPtrSpriteRaw, num);
             if (ptrextra->Flags & EXTRA_MIRROR) {
