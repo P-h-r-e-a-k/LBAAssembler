@@ -151,11 +151,16 @@ Talking to Tim again while the thief is still about (and once the umbrella is ba
 **Tim:** "And don't ask me for a drink, Twinsen: the mayor's banned the stuff while there's a race track on the island. No drinking
 and driving, he says. Funny, though... nobody's seen Luc all day. Nor the Tavern's bottles. Not my business. I'm only the waiter."
 
-**5. The harbour.** The thief is lurking behind the warehouse. As Twinsen comes close:
+(The same arrow comes on when Zoe says the gloves are stolen, when Twinsen finds his car empty, and when Flick tells of the fellow with a
+pair in his pocket: whoever he hears it from first.)
+
+**5. The harbour.** The thief stands at the end of the pier, by the lift down to the sewers. As Twinsen walks out of the harbour's square
+towards the pier, the view cuts to him: he turns round and calls.
 
 **The thief:** "Can't catch me!"
 
-He dodges round the warehouse and drops down the sewer hatch on the quay. The hatch is left open, and Twinsen climbs down after him.
+He waits there until Twinsen is nearly upon him, then runs to the lift and rides it down. It comes back up, and Action on it takes Twinsen
+down after him.
 
 **6. The sewers.** Down the ladder it's dark and dripping. Barrels line the walkways, the canals run green, and gargoyle pillars
 guard the far tunnel. The thief is gone, but there are splashes somewhere ahead. A painter is at work on one of the signs.

@@ -139,6 +139,12 @@ internal static partial class RaceTrackStory
     private const int OnLiftMiddle = 40;
     // (QuayLiftSpeed: the game's own lifts' -- every lift track in the game goes at speed(900), Citadel's scenes 12 and 15 too; ours went
     // at 300 -- the user, 2026-11-16, "The elevator speed also seems a little slow. Can we make it the same speed as the retail elevators")
+    // the thief seen from afar, once a visit: this near on foot, the camera cuts to him from its zone (ThiefCamera: alpha, beta, distance --
+    // from Twinsen's side, the lift behind him) and he turns and calls (the user, 2026-12-21: "improve the thief on Citadel island to make
+    // him easier to find" -- small and still at the pier's end, a friend walked about the harbour without seeing him)
+    // -- then waits for him to come near (ThiefBolts), and is gone for good past ThiefLost, his run to the lift within it
+    private const int ThiefSeen = 10000, ThiefCamera = 73, ThiefBolts = 2560, ThiefLost = 8000;
+    private static readonly int[] ThiefShot = { 250, 3300, 4200 };
     // the thief's run aimed this far past the plate's middle, on along his way: a track's goto_point ends within 500 of its point -- he
     // stops on the plate, not at its edge or short of it
     private const int ThiefOvershoot = 350;
@@ -2389,6 +2395,7 @@ if (0 == var_game({QThief}))
 {{
 set_var_game({QThief}, {ThiefTold});
 }}
+set_holo_pos({HarbourPos});
 }}
 else if ({GlovesGone} == var_game({QGloves}))
 {{
@@ -2837,7 +2844,7 @@ stop();
         var liftTop = demoSewers ? DemoSewerArrival : SewerLiftTop;
         var deadEnd = demoSewers ? DemoDeadEnd : DeadEnd;
         // the harbour: the game's umbrella thief on the quay below the warehouses (with the umbrella: his body 100, as scene 48 shows him before he
-        // gives it back), from Zoe's word on, until he is down the hatch; within three cells of Twinsen on foot he says so, and runs to the
+        // gives it back), from Zoe's word on, until he is down the hatch; he calls to Twinsen on foot from afar, and within five cells of him runs to the
         // hatch on the quay and down it. The hatch is a door of its own into the sewers (scene 17) at the lift from the storm track's start
         // line -- as if from that lift -- switched on in the storm once he is down (HatchSwitch); the far room's ladder comes out beside it.
         var thief = Copy(p.Originals, UmbrellaScene, UmbrellaThief);
@@ -2863,6 +2870,11 @@ stop();
             if (model.CubeX != (int)Math.Floor(b.X / 64) || model.CubeY != (int)Math.Floor(b.Z / 64) || model.CubeX != (int)Math.Floor(ht.X / 64) || model.CubeY != (int)Math.Floor(ht.Z / 64))
                 throw new NotTheGames("the thief's place and the hatch aren't in the harbour's cube");
             Place(thief, model, Facing(b, ht.X, ht.Z));
+            model.Zones.Add(new SceneZoneModel
+            {
+                Type = 1, Num = ThiefCamera, X0 = thief.X - 600, X1 = thief.X + 600, Y0 = thief.Y - 600, Y1 = thief.Y + 1500, Z0 = thief.Z - 600, Z1 = thief.Z + 600,
+                Info = new[] { thief.X / 512, (thief.Y + 700) / 256, thief.Z / 512, ThiefShot[0], ThiefShot[1], 0, ThiefShot[2], 8 },
+            });
             int hx = RaceTrackScenes.CubeLocal(ht.X, model.CubeX), hz = RaceTrackScenes.CubeLocal(ht.Z, model.CubeY), hy = (int)Math.Round(ht.Y);
             // (his run's end: past the plate's middle on his way from his place -- he stops within 500 of it, on the plate)
             double fromX = RaceTrackScenes.CubeLocal(b.X, model.CubeX) - hx, fromZ = RaceTrackScenes.CubeLocal(b.Z, model.CubeY) - hz, along = Math.Max(1, Math.Sqrt(fromX * fromX + fromZ * fromZ));
@@ -2959,6 +2971,8 @@ void comportement_7()
             // (there once Twinsen has been told he needs his gloves, by anyone -- not only once Zoe or Tim had told him they're gone: the user,
             // 2026-12-11, "the thief doesn't spawn currently unless Twinsen has spoken to Zoe about his gloves, but he could have spoken to
             // somebody else and had a hint about his gloves")
+            // (seen first from ThiefSeen away: Twinsen held, the camera on him as he turns and calls; then he waits, and runs at five cells)
+            var thiefIndex = model.Actors.Count;
             var life = p.Add(model, thief, $@"void comportement_0()
 {{
     if (2 > chapter() && {StepGloves} == var_game({StormStep}) && {ThiefDown} > var_game({QThief}))
@@ -2975,9 +2989,35 @@ void comportement_7()
 
 void comportement_1()
 {{
-    if (1536 > distance(0) && {Driving} != comportement_hero())
+    if ({ThiefSeen} > distance(0) && {Driving} != comportement_hero())
+    {{
+        set_dir_obj(0, NO_MOVE);
+        anim_obj(0, 0);
+        cinema_mode(1);
+        cam_follow({thiefIndex});
+        set_camera({ThiefCamera}, 1);
+        set_track(label_12);
+        set_comportement(comportement_5);
+    }}
+}}
+
+void comportement_5()
+{{
+    if (13 == l_track())
     {{
         message({p.Say(ChapterLine.ThiefRuns)});
+        set_camera({ThiefCamera}, 0);
+        cam_follow(0);
+        cinema_mode(0);
+        set_dir_obj(0, MOVE_MANUAL);
+        set_comportement(comportement_6);
+    }}
+}}
+
+void comportement_6()
+{{
+    if ({ThiefBolts} > distance(0) && {Driving} != comportement_hero())
+    {{
         set_var_game({QThief}, {ThiefDown});
         set_track(label_10);
         set_comportement(comportement_2);
@@ -2995,7 +3035,7 @@ void comportement_2()
         set_track_obj({plateIndex}, label_1);
         set_comportement(comportement_3);
     }}
-    else if (6000 < distance(0))
+    else if ({ThiefLost} < distance(0))
     {{
         invisible(1);
         suicide();
@@ -3064,12 +3104,22 @@ stop();
 anim(0);
 stop();
 
+// (round to the lift on the spot first: he faces Twinsen, and run from there he swung wide, off the quay's edge)
 label(10);
+angle({thief.Beta});
 anim({ThiefRun});
 goto_point({run});
 anim(0);
 
 label(11);
+stop();
+
+label(12);
+wait_nb_second(1);
+face_twinsen(-1);
+wait_nb_second(1);
+
+label(13);
 stop();
 ");
             };
@@ -3343,7 +3393,8 @@ void comportement_2()
                 };
             });
         else p.Log.Add("Tim on the Tavern's doorstep left out: no room off the storm track there, or no Tim in scene 3");
-        // (before Raph's deal -- STORM_STEP under 2 -- no word of gloves nor of a fellow with a pair: the user, 2026-12-11)
+        // (before Raph's deal -- STORM_STEP under 2 -- no word of gloves nor of a fellow with a pair: the user, 2026-12-11. Her fellow with
+        // the pair puts the harbour's arrow on, as Zoe's word, the empty car and Tim's do: not only Tim's -- the user, 2026-12-21)
         Marshal(p, p.Storm, "2 > chapter()", $@"            if ({StepGloves} > var_game({StormStep}))
             {{
                 message({CitadelLaterId(p.Say, CitadelLater.FlickEarly)});
@@ -3355,6 +3406,7 @@ void comportement_2()
                 {{
                     set_var_game({QGloves}, {GlovesNeeded});
                 }}
+                set_holo_pos({HarbourPos});
             }}
             else if (0 == var_game({BeatVar}))
             {{

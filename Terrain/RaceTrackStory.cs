@@ -1326,6 +1326,7 @@ void comportement_1()
                 {{
                     set_var_game({QThief}, {ThiefTold});
                 }}
+                set_holo_pos({HarbourPos});
             }}
             else if (0 == var_game({GlovesSlot}) && {GlovesGone} == var_game({QGloves}))
             {{

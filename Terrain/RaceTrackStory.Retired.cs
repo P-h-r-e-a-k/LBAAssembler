@@ -303,6 +303,7 @@ if (0 == var_game({QThief}))
 {{
 set_var_game({QThief}, {ThiefTold});
 }}
+set_holo_pos({HarbourPos});
 }}")),
     }, new List<ClosedDoor>());
 
