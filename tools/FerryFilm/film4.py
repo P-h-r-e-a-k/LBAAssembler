@@ -106,10 +106,11 @@ def spring_w(taus, f, zeta, delay=0.0):
 
 class Hist:
     """A pose's recent past (its function sampled back over `window` seconds), to see its values through springs."""
-    def __init__(self, fn, t, window=1.4, n=42):
+    def __init__(self, fn, t, window=1.4, n=42, since=None):
         self.taus = (np.arange(n) + 0.5) * (window / n)
         self.now = fn(t)
-        self.ps = [fn(t - x) for x in self.taus]
+        # (since: the pose has no past before then -- he was put somewhere else at a cut -- so it stands as it was at `since`)
+        self.ps = [fn(t - x if since is None else max(t - x, min(t, since))) for x in self.taus]
 
     def f(self, key, f, zeta, delay=0.0):
         v = np.array([np.asarray(q[key], float) for q in self.ps])
@@ -204,6 +205,17 @@ def look_to(p, world, eye_h=None):
     return math.degrees(math.atan2(v[0], v[2])), math.degrees(math.atan2(v[1], math.hypot(v[0], v[2])))
 
 
+def look_track(t, looks):
+    """Where he looks at t from [(when, (degrees to his +x, up))]: at each `when` the look jumps there (in a tenth of a
+    second: the eyes dart; the springs bring the head after them)."""
+    v = looks[0][1]
+    for (_, v0), (a, v1) in zip(looks, looks[1:]):
+        if t >= a:
+            w = ease(min(1.0, (t - a) / 0.1))
+            v = (lerp(v0[0], v1[0], w), lerp(v0[1], v1[1], w))
+    return v
+
+
 def hold_state(sw, side):
     """A hand's state holding the sandwich at `sw` (place and turns, his body's frame) by its side."""
     R = Ry(sw[4]) @ Rx(sw[3]) @ Rz(sw[5])
@@ -219,12 +231,12 @@ def sw_matrix(sw):
     return T(sw[0], sw[1], sw[2]) @ Ry(sw[4]) @ Rx(sw[3]) @ Rz(sw[5]) @ Ry(90)
 
 
-def tw_alive(raw, t, phase=1.7, breath=0.1):
+def tw_alive(raw, t, phase=1.7, breath=0.1, since=None):
     """The pose now, alive. The look leads with the eyes: the head follows through a spring and settles a hair over, the body
     after it, and the eyes take up what is left; a blink on a big turn and now and then; a breath, a little sway; the
     hands, the lean and the shoulders through springs (they arrive, overshoot, settle); the pony tail swinging on after
     every move of the head and the seat."""
-    H = Hist(raw, t)
+    H = Hist(raw, t, since=since)
     p = dict(H.now)
     hy = H.f('hy', 2.3, 0.55, 0.06)
     by = H.f('by', 1.2, 0.75, 0.12)
@@ -239,6 +251,7 @@ def tw_alive(raw, t, phase=1.7, breath=0.1):
     p['gaze'] = (max(-1.15, min(1.15, gx)), max(-1.0, min(1.0, gy)))
     p['lean'] = H.f('lean', 2.2, 0.55) + 0.8 * math.sin(t * 0.83 + phase * 2)
     p['tilt'] = H.f('tilt', 2.0, 0.5)
+    p['hip'] = H.f('hip', 3.0, 0.5)
     br = math.sin(2 * math.pi * t / 3.4 + phase)
     p['hunch'] = H.f('hunch', 3.0, 0.5) + breath * br
     p['head_pitch'] += 1.0 * br
@@ -281,7 +294,7 @@ def draw_twinsen(s, p):
 
 def project(s, pts):
     """World places to the picture's pixels: (x, y, depth along the view)."""
-    f = unit(s.target - s.eye); r = unit(np.cross(s.up, f)); u = np.cross(f, r)
+    f = unit(s.target - s.eye); r = unit(np.cross(f, s.up)); u = np.cross(r, f)
     th = math.tan(math.radians(s.fov) / 2)
     out = []
     for q in pts:
@@ -606,11 +619,7 @@ def tw_raw(t):
              (FROZEN + 0.82, (44.0, 30.0)), (LEAN_IN, (44.0, 30.0)), (LEAN_IN + 0.3, (-20.0, 20.0)), (HUG, (-20.0, 20.0)), (HUG + 0.3, (30.0, 24.0)),
              (NOSE, (30.0, 24.0)), (NOSE + 0.1, to_gull)]
     # (the look jumps: the eyes dart, the springs bring the head after them)
-    ly, lp = looks[0][1]
-    for (a, v0), (b, v1) in zip(looks, looks[1:]):
-        if t >= a:
-            w = min(1.0, max(0.0, (t - a) / max(1e-3, min(b - a, 0.12))))
-            ly, lp = lerp(v0[0], v1[0], ease(w)), lerp(v0[1], v1[1], ease(w))
+    ly, lp = look_track(t, looks)
     p['look'] = (ly, lp)
     at_gull = 1.0 if abs(ly - to_gull[0]) < 1.0 else 0.0
     p['head_share'] = 0.7 - 0.25 * at_gull - 0.6 * side * (1 - 0.4 * at_gull) - 0.3 * sly - 0.55 * sideeye2 - 0.5 * frozen * (1 - nose) - 0.3 * one_eye + 0.1 * gasp

@@ -45,7 +45,14 @@ def materials(s):
 # ---------------------------------------------------------------- Twinsen
 def head(s, p):
     """Twinsen's head (models.twinsen's frame for it). The one place to change when the FACES lane's is there."""
+    wink = p.get('wink', 0.0) > 0.5      # one eye open (his -x one), the other shut
+    if wink:
+        p = dict(p, lids=min(p['lids'], 0.12), lids_low=0.0)
     M2.twinsen_head(s, p)
+    if wink:
+        big = p['eye_big']
+        s.ellipsoid('tw_wink', 'lid', (0.051, 0.05, 0.09), vec(0.047 * (0.94 + 0.06 * big), 0.062 * big, 0.046) * 1.07 + 0.0035)
+        s.box('tw_wink', 'lid_edge', (0.051, 0.044, 0.14), (0.05, 0.003, 0.02), rnd=0.002, op=PAINT, k=0.002)
     puff = p.get('puff', 0.0)        # a mouthful: his cheeks out (-1 the one at his -x, 1 the other, 0 none; `chew` both)
     chew = p.get('chew', 0.0)
     for side in (-1, 1):
