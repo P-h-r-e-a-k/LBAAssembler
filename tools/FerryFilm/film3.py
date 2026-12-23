@@ -30,6 +30,7 @@ the white, the crystal's glow and rays, dust, the fall's streaks). The set is re
 (models3.py): `tw_face` and `ff_face` give a face's settings at the film's time, `twinsen_head` / `funfrock_head` are the one
 place each head is chosen.
 """
+import contextlib
 import importlib
 import math
 import os
@@ -107,7 +108,8 @@ LIGHT_UP = 6 / FPS                       # crystal: it lights
 OPEN = (10 / FPS, 22 / FPS)              # crystal (T): it opens
 GROW = (0.0, 22 / FPS)                   # giant: he grows, slowly
 TURN = 20 / FPS                          # giant: his head comes down toward the peak, to the shot's end (a deep rumble)
-FACE_DOWN = (0 / FPS, 22 / FPS)          # look: his face comes down, slowly, and stops
+FACE_DOWN = (3 / FPS, 15 / FPS)          # look: his face comes down, slowly (his eyes first), and stops; the corner of his
+                                         # mouth lifts, and it is held to the shot's end
 COCK, FLICK = 9 / FPS, 15 / FPS          # flick: the finger cocked, let go
 TOUCH = 18 / FPS                         # hand: the giant hand lands on his shoulder; the bed from the frame after
 SHAKES = (23 / FPS, 29 / FPS, 35 / FPS)  # hand: Zoe shakes him
@@ -158,26 +160,37 @@ def _mix(a, b, t):
     return out if out is not None else dict(a if t < 0.5 else b)
 
 
-_FF_BASE = dict(smile=0.0, mouth_open=0.0, mouth_wide=1.0, cheeks=0.0, lids=0.2, lids_low=0.0, brow_in=-1.0, brow_up=0.0, brow_asym=0.0,
-                lid_tilt=-14.0, eye_big=1.0, pupil=0.5, sneer=0.0, jaw=0.0, shoulders=0.0, sweat=0.0, tuft_droop=0.0)
-# his faces (the user turned the grinning, laughing FunFrock down: he is a villain who means it): cold, the pleasure only at one
-# corner of his mouth; cold fury; and the moment he understands
-FF_COLD = dict(_FF_BASE, smile=0.1, sneer=0.3, lids=0.34, lids_low=0.2, brow_up=-0.3)
-FF_PLEASED = dict(_FF_BASE, smile=0.3, sneer=0.45, cheeks=0.25, lids=0.4, lids_low=0.3, brow_up=-0.3, brow_asym=0.3)
-FF_FURY = dict(_FF_BASE, smile=-0.55, mouth_wide=0.85, sneer=0.15, lids=0.22, lids_low=0.3, brow_up=-0.6, lid_tilt=-18.0)
-FF_KNOWS = dict(_FF_BASE, smile=-0.3, mouth_open=0.03, mouth_wide=0.8, lids=0.0, brow_in=0.15, brow_up=0.7, eye_big=1.22, pupil=0.36, lid_tilt=0.0)
+_FACE_KEYS = ('smile', 'mouth_open', 'mouth_wide', 'cheeks', 'lids', 'lids_low', 'brow_in', 'brow_up', 'brow_asym', 'lid_tilt', 'eye_big', 'pupil',
+              'sneer', 'jaw', 'shoulders', 'teeth', 'tuft_droop', 'gaze')
+
+
+def ffx(name):
+    """One of FACES' faces for FunFrock (FF_EXPR: stare, satisfied, contempt, anger, dread), every setting of the face named so
+    that two of them mix without a jump; the head's own turns are the shot's."""
+    f3 = faces()
+    if not f3:
+        return {}
+    d = {k: f3.FF_POSE[k] for k in _FACE_KEYS if k in f3.FF_POSE}
+    d.update({k: v for k, v in f3.FF_EXPR[name].items() if k in d})
+    return d
 
 
 def ff_face(film, t):
-    """FunFrock's face at the film's time: FACES' settings (FF_POSE's names)."""
+    """FunFrock's face at the film's time: FACES' settings (FF_POSE's names). He is played straight: the stare he has, cold
+    satisfaction at one corner of his mouth, contempt down his nose; in DREAMT anger, and dread when he understands."""
     if film == 'F':
-        if t < mark('F', 'look'):
-            return dict(FF_COLD)
-        return _mix(FF_COLD, FF_PLEASED, (t - mark('F', 'look') - 0.9) / 0.7)      # over the digger: one corner of his mouth
+        c0 = mark('F', 'crystal', LIGHT_UP + 0.3)
+        if t < mark('F', 'giant'):
+            return _mix(ffx('stare'), ffx('satisfied'), (t - c0) / 0.4)
+        lk = mark('F', 'look', FACE_DOWN[1] + 0.1)
+        if t < lk:
+            return _mix(ffx('satisfied'), ffx('contempt'), (t - mark('F', 'giant')) / 0.6)
+        return _mix(ffx('contempt'), ffx('satisfied'), (t - lk) / 0.35)                 # over the digger: one corner of his mouth
     u = t - mark('T', 'edge')
-    if u < SLIPS[0] + 0.25:
-        return dict(FF_FURY)
-    return _mix(FF_FURY, FF_KNOWS, (u - SLIPS[0] - 0.25) / 0.35)                   # the bumper has bent: he understands
+    if u < 0:
+        return ffx('stare')
+    fury = dict(ffx('anger'), lids=0.72, lids_low=0.66, brow_up=-1.0, eye_big=0.9, pupil=0.55)
+    return _mix(fury, ffx('dread'), (u - SLIPS[0] - 0.3) / 0.3)                # the bumper has bent: he understands
 
 
 def tw_face(film, t):
@@ -229,9 +242,12 @@ def car_m(pos, yaw=180.0, pitch=0.0, roll=0.0):
     return T(*pos) @ Ry(yaw) @ T(0, 0.45, 0) @ Rx(-pitch) @ Rz(roll) @ T(0, -0.45, 0)
 
 
-def base_scene(size, ss, t, lamps=True):
+def base_scene(size, ss, t, lamps=True, dark=False):
     s = P.DayScene(size[0], size[1], ss) if lamps else Scene(size[0], size[1], ss)
     P.dream_materials(s)
+    if dark:        # (his robe darker under the dark sky, named before FACES' materials: faces.py's ff2_giant)
+        s.mat('ff_robe', srgb(108, 100, 122), 0.1, 10); s.mat('ff_robe_dark', srgb(52, 46, 62), 0.1, 10)
+    s.mat('ff_steel', srgb(46, 50, 58), 0.5, 50, refl=0.1)
     M.materials(s); M2.materials(s)
     f3 = faces()
     if f3:
@@ -242,6 +258,60 @@ def base_scene(size, ss, t, lamps=True):
     s.fog_density = 0.0006; s.wave_scale = 3.0; s.cloud_cover = 0.5
     s.post = dict(white=0.0, glows=[], rays=None, puffs=[], streaks=0.0, bloom=0.35, tint=None)
     return s
+
+
+SUN_BEHIND = unit(vec(0.82, 0.42, -0.4))    # the giant's light: low, from behind him and to one side
+
+
+def gloom(s, g):
+    """The day dies as he grows (g 0..1): the sky dark and violet-grey, the sun a dim low light from behind him, the sea black
+    -- the crystal's green the only colour left, his face lit by its own lamp (face_light)."""
+    g = min(1.0, max(0.0, g))
+    if g <= 0:
+        return
+    s.zenith = lerp(s.zenith, vec(0.014, 0.016, 0.042), g); s.horizon = lerp(s.horizon, vec(0.07, 0.05, 0.085), g)
+    s.fog_col = lerp(s.fog_col, vec(0.035, 0.026, 0.045), g)
+    s.sun_col = lerp(s.sun_col, vec(0.42, 0.3, 0.36), g)
+    s.sun_dir = unit(lerp(SUN, SUN_BEHIND, g))
+    s.sea_deep = lerp(s.sea_deep, s.sea_deep * 0.1, g); s.sea_scatter = lerp(s.sea_scatter, s.sea_scatter * 0.1, g)
+
+
+def face_light(s, head, sc, tilt, k=1.0, yaw=0.0, side=-1, aside=0.5):
+    """His face's own light in the gloom (faces.py's ff2_giant, at his size): one soft lamp above, in front and to one side of
+    the head, a dim warm one behind for the edge of him. head: its middle; sc: his scale; tilt: how far the face is tipped
+    down (degrees); yaw: the way he faces (0: +z); aside: how far to his side the lamp is (more: the other side of his face,
+    the jaw and the crease from his nose, in shadow)."""
+    if k <= 0.01:
+        return
+    a = math.radians(tilt)
+    R = Ry(yaw)[:3, :3]
+    fw = R @ vec(0, -math.sin(a), math.cos(a)); up = R @ vec(0, math.cos(a), math.sin(a)); rt = R @ vec(1, 0, 0)
+    s.lamp(head + (fw * (0.75 - 0.35 * (aside - 0.5)) + up * 0.45 + rt * side * aside) * sc, (8.2 * k, 7.8 * k, 7.3 * k), radius=0.15 * sc, rng=0.5 * sc)
+    s.lamp(head + (-rt * side * 1.4 + up * 1.1 - fw * 1.4) * sc, (1.5 * k, 1.05 * k, 1.05 * k), radius=0.06 * sc, rng=2.0 * sc)
+
+
+@contextlib.contextmanager
+def sized(s, m, size):
+    """A figure drawn at another size: the frame m scaled by size, and the solids' blend radii with it (scenelib writes them
+    as they are given: without this a giant is made of separate balls, and a small man is a blob)."""
+    old = s.kmul
+    s.kmul = old * size
+    with s.push(m @ Sc(size)):
+        yield
+    s.kmul = old
+
+
+def car(s, which, m, round_wheels=False):
+    """A car (polar.car); the red one with FunFrock in it is the empty body and FACES' FunFrock at its wheel, so that he is the
+    same man far off as close."""
+    f3 = faces()
+    if which != 'ff' or not f3:
+        return P.car(s, which, m, round_wheels)
+    P.car(s, 'ff_empty', m, round_wheels)
+    p = ffx('stare')
+    ff_hands(p, ((-0.17, -0.22, 0.4), (0.2, 0.4, 1), (1, 0, 0), 0.8, 0.7, 0.2), ((0.17, -0.22, 0.4), (-0.2, 0.4, 1), (-1, 0, 0), 0.8, 0.7, 0.2))
+    with sized(s, m @ T(0, 0.74, -0.14), 0.6):
+        f3.funfrock(s, p)
 
 
 def set_peak(s, glow=0.0, open_=0.0, far=True, pillars=True, flicker=0.0):
@@ -327,8 +397,8 @@ def shot_leap(s, film, u, k, n):
     if p2 < 0:
         q2 = q2 + vec(0, 0, 1) * (-p2) * 20 + vec(0, -1, 0) * (-p2) * 8
     s.post['white'] = 1 - ease(k / 7.0)
-    P.car(s, first, car_m(q1, 180, pt1 * 0.6, 4 * math.sin(u * 5)))
-    P.car(s, second, car_m(q2 + vec(0.9 if film == 'F' else -0.9, 0, 0), 180 + (6 if film == 'T' else -4), pt2 * 0.6 - (10 * ease((u - 0.9) / 0.6) if film == 'T' else 0), 5 * math.sin(u * 4 + 1)))
+    car(s, first, car_m(q1, 180, pt1 * 0.6, 4 * math.sin(u * 5)))
+    car(s, second, car_m(q2 + vec(0.9 if film == 'F' else -0.9, 0, 0), 180 + (6 if film == 'T' else -4), pt2 * 0.6 - (10 * ease((u - 0.9) / 0.6) if film == 'T' else 0), 5 * math.sin(u * 4 + 1)))
     set_peak(s)
     look = q1 * 0.55 + q2 * 0.45
     s.look((-12.0 + 0.4 * u, 23.2 + 0.3 * u, 13.5 - 0.5 * u), look + vec(0.5, 0.3, -1.2), 36)
@@ -355,7 +425,7 @@ def land_path(u, t0, a, b, slide):
 def shot_land(s, film, u, k, n, t):
     first, second = ('ff', 'digger') if film == 'F' else ('digger', 'ff')
     q, yaw, pt, rl, air = land_path(u, TOUCH1, ARC_B, STOP, 26.0)
-    P.car(s, first, car_m(q, yaw, pt, rl), round_wheels=True)
+    car(s, first, car_m(q, yaw, pt, rl), round_wheels=True)
     t0 = t - u
     dust(s, ARC_B, t0 + TOUCH1, t, 6, 0.55, 1)
     dust(s, ARC_B + (STOP - ARC_B) * 0.5, t0 + TOUCH1 + 0.36, t, 6, 0.6, 2)
@@ -369,10 +439,14 @@ def shot_land(s, film, u, k, n, t):
         # FunFrock, thrown out over its nose, hanging from the bumper by both hands
         w = u - TOUCH2
         lip = LIP
-        if w <= 0:
-            q2, pt2 = arc(1 + w * 0.42)
-            q2 = q2 + vec(LIP[0] - RUN_X, -0.5 * (1 + w * 0.42) ** 6, EDGE_Z - ARC_B[2] + 0.8)
-            P.car(s, second, car_m(q2, 180, pt2 * 0.6))
+        if -0.1 < w < 0.34:      # (the crash's burst of dust over the car's nose: he goes from his seat to the bumper inside it)
+            for j, d in enumerate((vec(0, 0.1, 0.5), vec(0.35, 0.35, 0.7), vec(-0.3, -0.25, 0.75), vec(0.1, -0.5, 0.9), vec(-0.1, 0.5, 0.3))):
+                a_ = max(0.0, w)
+                s.post['puffs'].append((lip + d * (1 + 1.6 * a_), 0.75 + 1.6 * a_ + 0.1 * j, (0.62, 0.8, 0.74), 0.97 * min(1.0, (w + 0.1) / 0.09) * (1 - a_ / 0.34) ** 0.7))
+        if w <= 1.5 / FPS:
+            q2, pt2 = arc(1 + min(0.0, w) * 0.42)
+            q2 = q2 + vec(LIP[0] - RUN_X, -0.5 * (1 + min(0.0, w) * 0.42) ** 6, EDGE_Z - ARC_B[2] + 0.8)
+            car(s, second, car_m(q2, 180, pt2 * 0.6 + 60 * max(0.0, w)))
         else:
             q2, pt2 = arc(1.0)
             q2 = q2 + vec(LIP[0] - RUN_X + 0.25 * w, -0.5 - 1.5 * w - 12.0 * w * w, EDGE_Z - ARC_B[2] + 0.8 + 2.4 * w)
@@ -406,80 +480,72 @@ def hanging(s, bar, swing, face, u, tilt=0.0, bend=0.0, torn=False, pose=None, p
     f3 = faces()
     bar = np.asarray(bar, float)
     tl = math.tan(math.radians(tilt))
-    s.capsule('ffbump', 'chrome', bar + vec(-0.42, -0.42 * tl, 0), bar + vec(0.42, 0.42 * tl, 0), 0.03)
+    s.capsule('ffbump', 'ff_steel', bar + vec(-0.42, -0.42 * tl, 0), bar + vec(0.42, 0.42 * tl, 0), 0.021)
     for sx in (-0.3, 0.3):
         a = vec(LIP[0] + sx, LOW + 0.035, EDGE_Z - 0.24); b = vec(LIP[0] + sx, LOW + 0.04 - 0.03 * bend, EDGE_Z + 0.04)
         e = bar + vec(sx, sx * tl, 0)
-        s.capsule('ffstay', 'chrome', a, b, 0.02, k=0.02)
+        s.capsule('ffstay', 'ff_steel', a, b, 0.013, k=0.01)
         if torn:        # (a stub left on the lip, bent down; the other half gone with the bar)
-            s.capsule('ffstay', 'chrome', b, b + vec(0.02 * sx, -0.16, 0.1), 0.02, k=0.02)
-            s.capsule('ffstay', 'chrome', e, e + vec(0, 0.14, -0.12), 0.02, k=0.02)
+            s.capsule('ffstay', 'ff_steel', b, b + vec(0.02 * sx, -0.16, 0.1), 0.013, k=0.01)
+            s.capsule('ffstay', 'ff_steel', e, e + vec(0, 0.14, -0.12), 0.013, k=0.01)
         else:
-            s.capsule('ffstay', 'chrome', b, e, 0.02, k=0.02)
+            s.capsule('ffstay', 'ff_steel', b, e, 0.013, k=0.01)
     if not f3 or not hasattr(f3, 'funfrock_body'):
         return bar - vec(0, 0.45, -0.24)
     p = dict(face)
     p.update(shoulders=1.0, tip=4 * math.sin(u * 2.1), lean=-4, skirt=(0.1 * math.sin(u * 3.1), -0.12 + 0.05 * math.sin(u * 4.3)),
              foot_l=(0.0, 0.03 * math.sin(u * 2.3), 0.04), foot_r=(0.04, -0.03 * math.sin(u * 2.3), 0.02))
-    hy = 0.72 - pull        # (hauling himself up: his chest nearer the bar, his elbows out)
-    ff_hands(p, ((-0.24, hy, 0.16), (0.05, 1, 0.1), (0, -0.2, 1), 0.8, 0.7, 0.3), ((0.24, hy, 0.16), (-0.05, 1, 0.1), (0, -0.2, 1), 0.8, 0.7, 0.3))
+    # (the bar is before his chest, a little over his shoulders: his arms out to it, his hands over it from above -- so that
+    # from over the lip his whole face is clear of it; hauling himself up brings his chest to the bar)
+    hy, hz = 0.5 - 0.5 * pull, 0.42 - 0.5 * pull
+    ff_hands(p, ((-0.24, hy + 0.03, hz), (0.03, 0.1, 1), (0, -1, 0.15), 0.8, 0.7, 0.3), ((0.24, hy + 0.03, hz), (-0.03, 0.1, 1), (0, -1, 0.15), 0.8, 0.7, 0.3))
     if pose:
         p.update(pose)
-    with s.push(T(*bar) @ Ry(180) @ Rz(tilt * 0.6) @ Rx(swing) @ T(0, -(f3.FF_CHEST + 0.84 - pull), -0.24)):
+    with s.push(T(*bar) @ Ry(180) @ Rz(tilt * 0.6) @ Rx(swing) @ T(0, -(f3.FF_CHEST + hy), -hz)):
         return np.asarray(f3.funfrock_body(s, p), float)
 
 
 def shot_crystal_f(s, u, k, n, t):
+    # from three quarters behind him: his profile, the jaw, and his raised hand against the crystal's light; as he begins to
+    # grow the day dies
     g = keys(u, [(LIGHT_UP - 0.1, 0.0), (LIGHT_UP + 0.25, 1.25), (LIGHT_UP + 0.5, 0.95), (1.4, 1.1)])
     fl = 0.08 * math.sin(u * 31) * (g > 0.1)
     grow = keys(u, [(14 / FPS, 1.0), (n / FPS, 2.4)])
-    up = ease((u - 0.05) / 0.5)           # (he stands still before it; one hand comes up, slowly, open: and it lights)
-    pose = dict(lean=-3 * up, head_pitch=-16 * up)
-    ff_hands(pose, r=(lerp(vec(0.43, -0.42, 0.05), vec(0.36, 0.2, 0.36), up), lerp(vec(0.1, -1, 0.1), vec(0.1, 0.55, 1), up), lerp(vec(-1, 0, 0.2), vec(0, -0.7, 0.6), up), 0.15, 0.2, 0.6))
-    with s.push(T(*FF_STAND) @ Ry(90) @ Sc(grow)):
-        ff_whole(s, pose, ff_face('F', t))
+    dark = ease((k - 12) / 8.0)
+    up = ease((u - 0.02) / 0.42)          # (he stands still before it; one hand comes up, slowly, open: and it lights)
+    pose = dict(lean=-3 * up, head_pitch=-12 * up, head_yaw=-8)
+    ff_hands(pose, l=(lerp(vec(-0.43, -0.42, 0.05), vec(-0.3, 0.3, 0.42), up), lerp(vec(-0.1, -1, 0.1), vec(0, 0.55, 1), up), lerp(vec(1, 0, 0.2), vec(0, -0.7, 0.6), up), 0.12, 0.2, 0.7))
+    with sized(s, T(*FF_STAND) @ Ry(90), grow):
+        head = ff_whole(s, pose, ff_face('F', t))
     P.car(s, 'ff_empty', car_m(STOP, 206), round_wheels=True)
     P.car(s, 'digger', car_m(STOP2, 152))
     set_peak(s, g, 0.0, flicker=fl)
     if g > 0.05:
         s.post['rays'] = (vec(P.CRYSTAL_AT[0], HIGH + 2.6, P.CRYSTAL_AT[2]), 0.5 * min(1.0, g), u * 0.7, (0.7, 1.0, 0.8))
-    s.look((-5.6, LOW + 0.45, 2.7), (-0.6, LOW + 2.6 + 1.0 * (grow - 1), 1.4), 50)
-
-
-def giant_pose(u_turn):
-    """The giant: still, his hands hanging in their sleeves; then his head comes down toward the peak, slowly."""
-    on = ease(u_turn / 0.8)
-    return dict(lean=5 * on, head_pitch=24 * on, head_yaw=-4 * on)
-
-
-SUN_BEHIND = unit(vec(0.82, 0.42, -0.4))    # the giant's light: low, from behind him and to one side -- his face half in shadow
-
-
-def glint(s, head, size, fw_deg, strength):
-    """The light sliding over his glasses: a flare on each lens (head: its middle; size: his scale; fw_deg: how far the face
-    is tipped down)."""
-    if strength <= 0.01:
-        return
-    a = math.radians(fw_deg)
-    fw = vec(0, -math.sin(a), math.cos(a)); up = vec(0, math.cos(a), math.sin(a))
-    for sx in (-1, 1):
-        q = head + (fw * 0.128 + up * 0.034 + vec(sx * 0.051, 0, 0)) * 1.35 * size
-        s.post['glows'].append((q, 0.012, (1.0, 0.95, 0.8), strength * (1.0 if sx > 0 else 0.6)))
+    gloom(s, dark)
+    face_light(s, head, grow, 10, k=0.35 * dark, yaw=90, side=1)
+    cam = [float(v) for v in os.environ.get('DREAM_FCRY', '-2.9 0.3 4.3 -0.8 2.3 1.4 56').split()]
+    s.look((cam[0] - 0.25 * (grow - 1), LOW + cam[1], cam[2] + 0.9 * (grow - 1)), (cam[3], LOW + cam[4] + 1.15 * (grow - 1), cam[5]), cam[6])
 
 
 def shot_giant(s, u, k, n, t):
-    g = ease((u - GROW[0]) / (GROW[1] - GROW[0]))
-    sc = 2.4 * (GIANT / 2.4) ** g
-    at = lerp(FF_STAND + vec(0, 0, 0), GIANT_AT, ease(g * 1.15))
-    with s.push(T(*at) @ Sc(sc)):
-        head = ff_whole(s, giant_pose(u - TURN), ff_face('F', t))
+    # from low and near: he rises against the dark sky, the island at his chest; still; then his head comes down toward the
+    # peak, slowly, and for a moment the light is on one lens of his glasses
+    g = lerp(0.42, 1.0, ease((u - GROW[0]) / (GROW[1] - GROW[0])))     # (the shot opens with him already over the peak's top)
+    sc = 2.4 * (GIANT / 2.4) ** (g ** 0.55)        # (fast at first: he is over the peak's top within half a second)
+    at = lerp(FF_STAND + vec(0, 0, 0), GIANT_AT, ease(g * 1.6))
+    on = ease((u - TURN) / 0.8)
+    pose = dict(lean=6 * on, head_pitch=6 + 20 * on, head_yaw=-4 * on, glare=1 if 0.3 < u - TURN < 0.5 else 0)
+    with sized(s, T(*at) @ Ry(90 * (1 - ease(g * 2.5))), sc):
+        head = ff_whole(s, pose, ff_face('F', t))
     P.car(s, 'ff_empty', car_m(STOP, 206)); P.car(s, 'digger', car_m(STOP2, 152))
     set_peak(s, 1.0, 0.0, flicker=0.1 * math.sin(u * 29))
-    s.sun_dir = unit(lerp(SUN, SUN_BEHIND, ease(g * 1.3)))          # (the light goes round behind him as he rises)
-    w = u - TURN - 0.35                                             # as his head comes down the light crosses his glasses
-    glint(s, head, sc, 5 + 24 * ease((u - TURN) / 0.8), 1.3 * math.exp(-(w / 0.16) ** 2) if u > TURN else 0.0)
-    top = at[1] + sc * 1.45
-    s.look((-58.0 - 4 * u, 9.0, 92.0 + 4 * u), (-2.0, max(20.0, top * 0.62), 0.0), 44)
+    gloom(s, 1.0)
+    face_light(s, head, sc, 10 + 20 * on, yaw=90 * (1 - ease(g * 2.5)))
+    cr = vec(P.CRYSTAL_AT[0], HIGH + 3.0, P.CRYSTAL_AT[2])          # (the crystal's green on the side of his face that is to it)
+    s.lamp(head + unit(cr - head) * 0.9 * sc + vec(0.5, 0, 0) * sc, (0.9, 3.4, 2.0), radius=0.1 * sc, rng=0.55 * sc)
+    cam = [float(v) for v in os.environ.get('DREAM_GIANT', '-40 14 64 -1.5 34 -8 50').split()]
+    s.look((cam[0] - 2 * u, cam[1], cam[2] + 2 * u), (cam[3], lerp(24.0, cam[4], g), cam[5]), cam[6])
 
 
 LOOK_EYE = vec(-3.3, LOW + 0.35, 7.7)      # the look's camera: low on the plateau behind the digger
@@ -492,29 +558,32 @@ def look_dir(bearing, elev):
 
 
 def shot_look(s, u, k, n, t):
-    # his face comes down out of the sky and stops over the digger: the whole face in the sky left of the crystal, both
-    # eyes and his mouth, the digger small under his chin
+    # the film's moment: his eyes go down to the digger, then his face comes down out of the dark sky, slowly, and stops over
+    # it -- the whole face in the upper half of the picture, the digger small under it; the light crosses one lens; one
+    # corner of his mouth lifts, and it is held
     d = ease((u - FACE_DOWN[0]) / (FACE_DOWN[1] - FACE_DOWN[0]))
     lk = [float(v) for v in os.environ.get('DREAM_LOOK', '5 33 40 56 -24 -5 17').split()]
-    hold = max(0.0, u - FACE_DOWN[1])
-    pose = dict(lean=lerp(5, lk[3], d), head_pitch=lerp(24, lk[4], d), head_yaw=lerp(-4, 8, d), head_roll=lerp(0, -8, d), gaze=(0.2, -0.5 * d))
+    eyes = ease(u / 0.3)
+    w = u - FACE_DOWN[1]
+    pose = dict(lean=lerp(6, lk[3], d), head_pitch=lerp(26, lk[4], d), head_yaw=lerp(-4, 8, d), head_roll=lerp(0, -8, d),
+                gaze=(0.12 * d, -0.85 * eyes + 0.4 * d), glare=1 if -0.02 < w < 0.2 else 0)
     face = ff_face('F', t)
     # (where the head is to be: found by drawing him once aside, then moving his feet)
     tmp = base_scene((8, 8), 1, t)
-    with tmp.push(Sc(GIANT)):
+    with sized(tmp, np.eye(4), GIANT):
         h0 = ff_whole(tmp, pose, face)
     up = GIANT_AT + vec(0, 1.27 * GIANT, 2.0)
     head = lerp(up, LOOK_EYE + look_dir(lk[0], lk[1]) * lk[2], d)
-    with s.push(T(*(head - h0)) @ Sc(GIANT)):
+    with sized(s, T(*(head - h0)), GIANT):
         ff_whole(s, pose, face)
     digger_with_twinsen(s, car_m(STOP2, 152), 'F', t, up=1.0, shake=d)
     P.car(s, 'ff_empty', car_m(STOP, 206))
-    set_peak(s, 1.0, 0.0)
-    s.sun_dir = SUN_BEHIND
-    w = u - FACE_DOWN[1] - 0.1                                      # he stops: the light slides over his glasses
-    glint(s, head, GIANT, 30, 1.2 * math.exp(-(w / 0.14) ** 2))
+    set_peak(s, 1.0, 0.0, pillars=False)       # (no pillars here: two of them stood across his chin)
+    gloom(s, 1.0)
+    face_light(s, head, GIANT, lerp(30, 34, d), aside=1.15)
+    s.lamp(STOP2 + vec(1.2, 2.4, 2.6), (3.2, 3.0, 2.8), radius=0.3, rng=3.0)          # (the digger and Twinsen, to be seen)
     eye = LOOK_EYE
-    s.look(eye, lerp(eye + unit(head - eye) * 8.0, eye + look_dir(lk[5], lk[6]) * 8.0, ease(d * 1.2)), 62)
+    s.look(eye, lerp(eye + unit(head + vec(0, 0.1 * GIANT, 0) - eye) * 8.0, eye + look_dir(lk[5], lk[6]) * 8.0, d ** 3), 62)
 
 
 def digger_with_twinsen(s, m, film, t, up=0.0, shake=0.0):
@@ -524,7 +593,7 @@ def digger_with_twinsen(s, m, film, t, up=0.0, shake=0.0):
     f3 = faces()
     face = tw_face(film, t)
     face.update(head_pitch=-38 * up, head_yaw=30, head_roll=6 * math.sin(t * 23) * shake * 0.3)
-    with s.push(m @ T(-0.5, 0.78, 0.0) @ Ry(-70) @ Rz(14) @ Sc(0.8)):
+    with sized(s, m @ T(-0.5, 0.78, 0.0) @ Ry(-70) @ Rz(14), 0.8):
         if f3:
             f3.twinsen_bust(s, face, 'jumper')
         else:
@@ -570,7 +639,7 @@ def shot_flick(s, u, k, n, t):
         palm = base + vec(0, 4 * (1 - arrive), -6 * (1 - arrive)) + vec(0, tremble, -0.3 * cock + 0.5 * done)
         idx = lerp(lerp(0.9, 1.0, cock), 0.0, done)
         curls = (idx, 0.72, 0.78, 0.84)          # (the others shut: a fist with one finger to let fly)
-        with s.push(T(*palm) @ Sc(FLICK_HAND)):
+        with sized(s, T(*palm), FLICK_HAND):
             f3.arm3(s, 'gi_arm', 'gi_hand', 1, vec(-1.5, 6.5, -7.5) / FLICK_HAND * 1.05, vec(0, 0, 0), vec(fp[3], fp[4], fp[5]), vec(1, 0.1, 0), 0.27, 0.27,
                     (0.125, 0.105, 0.075), 'ff_robe', 'ff_skin', curls=curls, spread=1.0, thumb=lerp(1.0, 0.25, done), hand_size=f3.FF_HAND,
                     cuff='bell', cuff_mat='ff_robe_dark', pole=(0.3, 1.0, -0.3))
@@ -586,7 +655,10 @@ def shot_flick(s, u, k, n, t):
     else:
         digger_with_twinsen(s, m, 'F', t, up=1.0, shake=cock)
     P.car(s, 'ff_empty', car_m(STOP, 206))
-    set_peak(s, 0.4, 0.0)          # (the crystal's lamp low: the hand is beside it, and would be green)
+    set_peak(s, 0.7, 0.0)
+    gloom(s, 1.0)
+    s.lamp(STOP2 + vec(4.5, 5.0, 0.5), (9.0, 8.6, 8.0), radius=0.6, rng=6.0)          # (the hand's own light, from our side)
+    s.lamp(STOP2 + vec(1.6, 2.4, 1.6), (2.6, 2.5, 2.3), radius=0.3, rng=3.0)          # (and the digger's)
     sh = 0.08 * math.exp(-max(0.0, u - FLICK) * 6) * math.sin(u * 50) * (u > FLICK)
     s.look((0.9, HIGH + 0.75 + sh, 5.3), (-4.4, LOW + 1.25, 4.0), 52)
 
@@ -611,6 +683,8 @@ def shot_fall(s, u, k, n, t):
     dq = c + vec(1.5 + 0.5 * u, -1.9 - 1.6 * u, 0.5)
     P.car(s, 'digger_empty', T(*dq) @ Ry(300 * u) @ Rx(240 * u + 40) @ T(0, -0.6, 0))
     set_peak(s, 1.0, 0.0, pillars=False)
+    gloom(s, 1.0)
+    s.lamp(c + vec(0.9, 2.3, 1.3), (5.0, 4.8, 4.5), radius=0.2, rng=2.6)              # (he falls through the dark in a light of his own)
     w = ease((u - 0.45) / 0.8)
     s.post['white'] = w
     s.post['streaks'] = 0.5 + 0.5 * w
@@ -675,7 +749,9 @@ def shot_hand(s, u, k, n, t, size, ss):
         m0 = Rx(-80 + 5 * math.sin(u * 6)) @ Rz(5 * math.sin(u * 5)) @ Sc(small) @ T(0, -0.75, 0)
         sh = (m0 @ np.array([0.2, 0.92, 0.1, 1.0]))[:3]
         c = palm1 - vec(0, 0.022, 0) - sh + vec(0.01 * math.sin(u * 7), -0.07 * (1 - down), 0.0)
+        s.kmul = small
         twinsen_standing(s, T(*c) @ m0, flail(u + 2.0), 'F', t)
+        s.kmul = 1.0
         s.post['white'] = max(0.0, 1 - u / 0.2) * 0.9 + (0.75 if k == round(TOUCH * FPS) else 0.0)
         s.post['bloom'] = 0.2
         mid = c + vec(0, 0, 0.02)
@@ -743,10 +819,10 @@ def shot_wonder(s, u, k, n, t):
                 M.twinsen(s, pose, sitting=True, head=twinsen_head); P.dress_dream(s)
     fl = 1 + 0.07 * math.sin(u * 31)
     lit = 0.55 + 0.45 * ease(u / 0.5)
-    s.lamp((m @ np.array([-0.36, 0.34, 0.62, 1.0]))[:3], (2.0 * fl * lit, 5.2 * fl * lit, 3.3 * fl * lit), radius=0.06, rng=0.45)
+    s.lamp((m @ np.array([-0.36, 0.34, 0.62, 1.0]))[:3], (3.3 * fl * lit, 4.4 * fl * lit, 3.5 * fl * lit), radius=0.06, rng=0.45)
     s.exposure = getattr(s, 'exposure', 1.0) * 0.8
-    eye = (m @ np.array([0.1 - 0.02 * u, 0.2, 0.8 - 0.06 * u, 1.0]))[:3]
-    s.look(eye, (m @ np.array([-0.07, 0.225, 0.05, 1.0]))[:3], 36)
+    eye = (m @ np.array([0.12 - 0.02 * u, 0.24, 1.0 - 0.06 * u, 1.0]))[:3]
+    s.look(eye, (m @ np.array([-0.06, 0.29, 0.05, 1.0]))[:3], 36)
     s.post['bloom'] = 0.25
 
 
@@ -763,7 +839,7 @@ def shot_edge(s, u, k, n, t):
     pull = 0.2 * ease((u - PULLS[0]) / (PULLS[1] - PULLS[0])) * (1 - 0.7 * bend)
     # his eyes: on us; to the bent stay as it goes (his right); back on us as he understands
     side = ease((u - b1 - 0.05) / 0.12) * (1 - ease((u - b1 - 0.45) / 0.15))
-    pose = dict(head_pitch=-50 + 6 * side + 3 * jolt, head_yaw=14 * side, head_roll=2 * jolt, gaze=(0.7 * side, 0.6 - 0.3 * side), tuft_sway=8 * jolt)
+    pose = dict(head_pitch=-50 + 6 * side + 3 * jolt, head_yaw=14 * side, head_roll=2 * jolt, gaze=(0.7 * side, lerp(0.3, 0.6, ease((u - b1 - 0.3) / 0.3)) - 0.2 * side), tuft_sway=8 * jolt)
     if gone:            # (his hands still on the bar, the robe flying up past him)
         pose.update(skirt=(0.0, -0.3))
     hanging(s, bar, 2 * math.sin(u * 1.6) + 6 * jolt + 22 * min(1.0, w * 3), ff_face('T', t), u, tilt=8 * bend + 3 * jolt, bend=bend, torn=gone, pose=pose, pull=pull)
@@ -773,7 +849,7 @@ def shot_edge(s, u, k, n, t):
         dust(s, LIP + vec(0, 0.02, -0.1), t - u + a, t, 4, 0.1, int(a * 100))
     push = ease(u / 2.4)
     sh = 0.02 * jolt + 0.03 * math.exp(-w * 7) * math.sin(w * 50) * gone
-    cam = [float(v) for v in os.environ.get('DREAM_EDGE', '0.1 1.08 0.04 0.0 -0.5 0.68 42').split()]
+    cam = [float(v) for v in os.environ.get('DREAM_EDGE', '0.1 1.12 0.1 0.0 -0.38 0.98 46').split()]
     s.look((LIP[0] + cam[0], LOW + cam[1] - 0.1 * push + sh, EDGE_Z + cam[2] + 0.05 * push), (LIP[0] + cam[3], LOW + cam[4] - 0.14 * bend * 0.5 - min(0.35, 0.8 * w), EDGE_Z + cam[5]), cam[6])
 
 
@@ -830,7 +906,7 @@ def frame(film, i, size=(640, 400), ss=2):
     t = i / FPS
     u = k / FPS
     bed = name == 'bed' or (name == 'hand' and u >= TOUCH + 0.5 / FPS)
-    s = base_scene(size, ss, t, lamps=not bed)
+    s = base_scene(size, ss, t, lamps=not bed, dark=film == 'F' and name in ('crystal', 'giant', 'look', 'flick'))
     if bed:
         s.night = None
     if name == 'leap':
