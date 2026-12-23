@@ -9,7 +9,8 @@ namespace LBAAssembler.Terrain;
 // story's build writes them into the game folder's VIDEO\, where the engine finds a film in a file of its own (PLAYACF.CPP Acf_LooseFilm):
 // RACEMOD.CPP RaceMod_FerryFilm plays one in a crossing film's place (BOAT1/3/4) -- always on a session's first crossing, then now and then.
 // The story's other films of its own ride along the same way: films\SPELL1.SMK, the lighthouse's spell (made by tools/FerryFilm film2.py;
-// the script plays it by name, play_acf("SPELL1") -- RaceTrackStory.Chapters.cs, Lighthouse).
+// the script plays it by name, play_acf("SPELL1") -- RaceTrackStory.Chapters.cs, Lighthouse), and
+// films\DREAMT.SMK / DREAMF.SMK, the two ends of Polar Island's dream (film3.py; the engine plays them by name, RACEMOD.CPP DreamFilm).
 // A game with no movie bank (VIDEO.HQR) and no LBA2 CD still plays them: only the bank's own films need either.
 internal static class FerryFilms
 {

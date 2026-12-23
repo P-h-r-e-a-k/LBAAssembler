@@ -136,7 +136,7 @@
   <!-- the ferry's own films (tools/FerryFilm, made on the branch ferry-film-1): films\FERRY<n>D.SMK toward the Desert, FERRY<n>C.SMK toward
        Citadel. The program carries them; the story build puts them into the game folder's VIDEO\ (Terrain/FerryFilms.cs), where the engine
        plays one in a crossing film's place (RACEMOD.CPP RaceMod_FerryFilm); films\SPELL1.SMK the lighthouse's spell, by name from its
-       script (RaceTrackStory.Chapters.cs). LBRA's installer carries them the same. -->
+       script (RaceTrackStory.Chapters.cs); films\DREAMT.SMK and DREAMF.SMK the ends of Polar Island's dream (RACEMOD.CPP DreamFilm). LBRA's installer carries them the same. -->
   <ItemGroup>
     <EmbeddedResource Include="films\*.SMK" LogicalName="Films/%(Filename)%(Extension)" />
   </ItemGroup>

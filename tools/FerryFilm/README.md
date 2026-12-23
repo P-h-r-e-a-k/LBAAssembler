@@ -110,6 +110,26 @@ rain and the dither's flicker cost the most bytes. 16 makes SPELL1 14.4 MB (0 ma
 frames changed, it leaves 1.4% as they were (0.8% with no hold), where 22 with a peak of 3n, as the second cut was made, left
 21% (the rain stuck or missing in flecks of 4x4). `FFMPEG` names an ffmpeg for `--mp4` where imageio-ffmpeg is not installed.
 
+## Films 3 to 5: the dream's endings and two more crossings
+
+- `film3.py` -- the end of Polar Island's dream, two films on one set: `DREAMF` (FunFrock on the peak first: 225 frames, 15.0 s) and
+  `DREAMT` (Twinsen: 216 frames, 14.4 s), each from the ramp's lip to Zoe's hand in the bedroom. `film3f.py` / `film3t.py` and
+  `sound3f.py` / `sound3t.py` are the two for `make_film.py`; `render/polar.py` the island (its crystal peak, the ramp, the terraces).
+- `film4.py` -- `FERRY2D`, "The Sandwich", toward the Desert (25.4 s): Twinsen, his lunch and the gulls.
+- `film5.py` -- `FERRY3C`, "The Car Alarm", toward Citadel (26.0 s).
+- `render/models3.py` -- the heads and hands films 3 to 6 share (FunFrock after LBA1's body 116 and LBA2's 313, Zoe after the game's
+  own INTRO, Raph, Tim, Twinsen); `faces.py` draws their sheets. `render/models4.py` -- what the two crossings add.
+- `sound3.py`, `sound4.py`, `sound5.py` -- the sound: synthesized, but for the car engines (racing-car-engine-sound-loops, domasx2)
+  and the gulls (solo-seagull-sound-effects, Rango Mango), both CC0 1.0 from opengameart.org.
+
+      python film3.py frames T W/fin_T --size 640x400 --ss 3 --jobs 2      (F: the other ending; --only a-b: a few frames)
+      python make_film.py W/fin_T W/out DREAMT --film film3t --pack-sound --block-hold 16 --sheet --mp4
+      python film4.py frames W/frames_FERRY2D --jobs 1
+      python make_film.py W/frames_FERRY2D W/out FERRY2D --film film4 --pack-sound --block-hold 16 --sheet --mp4
+
+`DREAMFILM_ASSETS` / `_RENDER` / `_WORK` / `_SOUND_SOURCE` and `FERRYFILM_ASSETS` / `_RENDER` / `_WORK` / `FERRYFILM_SOUNDS` name the
+folders. The opening film (`tools/OpeningFilm`, `film6.py`) uses the same renderer and heads; it isn't finished, so no `INTROLB` ships.
+
 ## Shipping a cut
 
 The game gets the films the repository's `films\` holds: the editor, `ScriptRoundTrip` and LBRA's installer carry them (the
