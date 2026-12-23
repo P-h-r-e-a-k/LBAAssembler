@@ -16,6 +16,13 @@ function(register_host_test test_name)
     set_tests_properties(${test_name} PROPERTIES LABELS host_quick)
 endfunction()
 
+# The platform layer finds SDL3 in a scope of its own (LIB386/PLATFORM), static or shared as
+# the engine is linked; the tests' SDL3::SDL3 is the one it chose.
+if(NOT TARGET SDL3::SDL3)
+    add_library(SDL3::SDL3 INTERFACE IMPORTED)
+    target_link_libraries(SDL3::SDL3 INTERFACE ${LBA2_SDL3_TARGET})
+endif()
+
 add_subdirectory(discovery)
 add_subdirectory(picker)
 add_subdirectory(console)

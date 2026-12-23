@@ -3,6 +3,7 @@ add_executable(test_deffile_latin1 test_deffile_latin1.cpp
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/FILES.CPP
     # FILES.CPP falls back to the disc-image source; pull in its (unexercised
     # here) implementation and the ISO9660 reader it needs so the link resolves.
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ZIPREAD.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/DISCIMG.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ISO9660.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOADSAVE.CPP
@@ -27,6 +28,7 @@ register_host_test(test_deffile_latin1)
 add_executable(test_deffile_batch test_deffile_batch.cpp
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/DEFFILE.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/FILES.CPP
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ZIPREAD.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/DISCIMG.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ISO9660.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOADSAVE.CPP
@@ -49,6 +51,7 @@ register_host_test(test_deffile_batch)
 add_executable(test_deffile_layers test_deffile_layers.cpp
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/DEFFILE.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/FILES.CPP
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ZIPREAD.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/DISCIMG.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ISO9660.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOADSAVE.CPP
