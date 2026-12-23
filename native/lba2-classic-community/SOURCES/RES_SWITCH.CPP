@@ -443,7 +443,11 @@ void Res_LoadBootDimensions(U32 *outW, U32 *outH) {
         T_DEFFILE_STATE savedDef;
         DefFileBufferSaveState(&savedDef);
         if (DefFileBufferInit(PathConfigFile, tmpCfgBuf, (S32)sizeof tmpCfgBuf)) {
-            const long w = DefFileBufferReadValueDefault("ResolutionX", 0);
+            /* A width between two the engine draws takes the one under it, as
+               the catalog's panels do: a cfg that says 1366x768 starts at
+               1360x768. */
+            const long cfgW = DefFileBufferReadValueDefault("ResolutionX", 0);
+            const long w = cfgW > 0 ? (cfgW & ~7L) : cfgW;
             const long h = DefFileBufferReadValueDefault("ResolutionY", 0);
             if (w == 0 && h == 0) {
                 /* Neither key present — first launch / new cfg. Silent. */
@@ -459,7 +463,7 @@ void Res_LoadBootDimensions(U32 *outW, U32 *outH) {
                     "Res_LoadBootDimensions: ignoring invalid cfg "
                     "ResolutionX=%ld ResolutionY=%ld (need W%%8==0, "
                     "range %dx%d - %dx%d); falling back to %dx%d.\n",
-                    w, h, RES_MIN_W, RES_MIN_H,
+                    cfgW, h, RES_MIN_W, RES_MIN_H,
                     RES_MAX_W, RES_MAX_H,
                     RESOLUTION_X, RESOLUTION_Y);
             }
