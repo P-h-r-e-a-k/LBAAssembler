@@ -84,7 +84,7 @@ void ResampleAndAddToMix(unsigned long srcRate, unsigned long targetRate,
 unsigned long GetEffectiveTrackRate(int t, const unsigned long *a_r,
                                     const U8 *a_c, unsigned long targetRate) {
     unsigned long r = a_r[t];
-    if (t >= 1 && t <= 3 && r == 22050 && (a_c[t] == 1) && targetRate == 22050)
+    if (t >= 1 && t <= 6 && r == 22050 && (a_c[t] == 1) && targetRate == 22050)
         return 11025u;
     return r;
 }

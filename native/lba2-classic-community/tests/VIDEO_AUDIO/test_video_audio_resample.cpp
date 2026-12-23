@@ -94,6 +94,14 @@ static void test_effective_rate_track4_unchanged(void) {
     ASSERT_EQ_INT(11025, (int)r);
 }
 
+/* Tracks 4 to 6, a film of our own's voices: as 1 to 3. */
+static void test_effective_rate_track6_mono_22050(void) {
+    unsigned long a_r[7] = {22050, 22050, 22050, 22050, 22050, 22050, 22050};
+    U8 a_c[7] = {2, 1, 1, 1, 1, 1, 1};
+    unsigned long r = GetEffectiveTrackRate(6, a_r, a_c, 22050);
+    ASSERT_EQ_INT(11025, (int)r);
+}
+
 int main(void) {
     RUN_TEST(test_resample_same_rate_16bit_add);
     RUN_TEST(test_resample_same_rate_16bit_clip);
@@ -106,6 +114,7 @@ int main(void) {
     RUN_TEST(test_effective_rate_track0_unchanged);
     RUN_TEST(test_effective_rate_stereo_unchanged);
     RUN_TEST(test_effective_rate_track4_unchanged);
+    RUN_TEST(test_effective_rate_track6_mono_22050);
     TEST_SUMMARY();
     return test_failures != 0;
 }

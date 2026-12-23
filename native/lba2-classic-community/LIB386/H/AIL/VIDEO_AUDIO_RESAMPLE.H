@@ -13,8 +13,8 @@ void ResampleAndAddToMix(unsigned long srcRate, unsigned long targetRate,
                          const void *srcPtr, unsigned long srcBytes,
                          void *mixPtr, unsigned long mixSamples, int is16);
 
-/* LBA2 intro: voice tracks 1/2/3 often have header rate=22050 but are actually 11025 Hz.
- * Return effective rate for resampling. */
+/* The voice tracks (1 to 6) are mono at 22050 Hz and the mix is the music's, stereo at 22050 Hz: a chunk of theirs holds half as many
+ * samples as the mix takes in the same time, as one at 11025 Hz would. Return that rate for resampling. */
 unsigned long GetEffectiveTrackRate(int t, const unsigned long *a_r,
                                     const U8 *a_c, unsigned long targetRate);
 

@@ -1,6 +1,6 @@
-/* Dumps a Smacker film's frames (8-bit picture + palette each) and its first audio track, with the engine's own libsmacker.
+/* Dumps a Smacker film's frames (8-bit picture + palette each) and its audio tracks, with the engine's own libsmacker.
    smkdump <film.smk | archive.hqr> <hqr index or -1> <out.raw> [out.pcm] [step]
-   out.raw: header "SMKD" w h frames usf(double) then per kept frame: 768 palette bytes, w*h pixels. */
+   out.raw: header "SMKD" w h frames usf(double) then per kept frame: 768 palette bytes, w*h pixels. out.pcm: track 0; the other tracks go beside it, out.pcm.1 to out.pcm.6. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,16 +27,21 @@ int main(int argc, char **argv) {
     printf("%lux%lu %lu frames usf %.1f audio mask %d ch %d depth %d rate %lu\n", w, h, frames, usf, at, ac[0], ad[0], ar[0]);
     smk_enable_all(s, SMK_VIDEO_TRACK | at);
     int step = argc > 5 ? atoi(argv[5]) : 1;
-    FILE *o = fopen(argv[3], "wb"), *p = argc > 4 && argv[4][0] != '-' ? fopen(argv[4], "wb") : NULL;
+    FILE *o = fopen(argv[3], "wb"), *p[7] = {0};
+    for (int t = 0; t < 7 && argc > 4 && argv[4][0] != '-'; t++) {
+        char name[1024];
+        snprintf(name, sizeof name, t ? "%s.%d" : "%s", argv[4], t);
+        if (!t || (at & (1 << t))) p[t] = fopen(name, "wb");
+    }
     int iw = w, ih = h, kept = (frames + step - 1) / step;
     fwrite("SMKD", 1, 4, o); fwrite(&iw, 4, 1, o); fwrite(&ih, 4, 1, o); fwrite(&kept, 4, 1, o); fwrite(&usf, 8, 1, o);
     if (smk_first(s) == SMK_ERROR) { fprintf(stderr, "first failed\n"); return 1; }
     for (unsigned long c = 0; c < frames; c++) {
         if (c % step == 0) { fwrite(smk_get_palette(s), 1, 768, o); fwrite(smk_get_video(s), 1, w * h, o); }
-        if (p && (at & 1)) fwrite(smk_get_audio(s, 0), 1, smk_get_audio_size(s, 0), p);
+        for (int t = 0; t < 7; t++) if (p[t] && (at & (1 << t))) fwrite(smk_get_audio(s, t), 1, smk_get_audio_size(s, t), p[t]);
         if (c + 1 < frames && smk_next(s) == SMK_ERROR) { fprintf(stderr, "frame %lu failed\n", c + 1); return 1; }
     }
-    fclose(o); if (p) fclose(p);
+    fclose(o); for (int t = 0; t < 7; t++) if (p[t]) fclose(p[t]);
     smk_close(s);
     return 0;
 }

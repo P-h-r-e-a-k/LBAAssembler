@@ -580,24 +580,17 @@ S32 PlayAcf(const char *name) {
         smk_info_audio(smkObject, &a_t, a_c, a_d, a_r);
 
         S32 smackflags = SMK_AUDIO_TRACK_0;
+        /* .smk uses track 0 = music, tracks 1/2/3 = FR/DE/EN voice; we mix all requested tracks into one stream so intro has both music and voice.
+           Tracks 4/5/6 = SP/IT/PO, the languages LBA2 was not voiced in: a film of our own has them, and one without the voices' own
+           track (retail's INTRO) speaks LanguageCD's, the recorded language behind it. */
+        static const S32 voiceTrack[NB_LANGUAGES] = {3, 1, 2, 4, 5, 6}; // in TabLanguage's order
+        S32 voice = VoiceLanguage;
         if (!strncasecmp(name, "INTRO", 5) && FlagSpeak) {
-            switch (LanguageCD) {
-            case 0:
-                smackflags |= SMK_AUDIO_TRACK_3;
-                break;
-            case 1:
-                smackflags |= SMK_AUDIO_TRACK_1;
-                break;
-            case 2:
-                smackflags |= SMK_AUDIO_TRACK_2;
-                break;
-            default:
-                smackflags |= SMK_AUDIO_TRACK_3;
-                break;
-            }
+            if (voice < 0 || voice >= NB_LANGUAGES || !(a_t & (1 << voiceTrack[voice])))
+                voice = (LanguageCD >= 0 && LanguageCD < NB_LANGUAGES) ? LanguageCD : 0;
+            smackflags |= 1 << voiceTrack[voice];
         }
 
-        /* .smk uses track 0 = music, tracks 1/2/3 = FR/DE/EN voice; we mix all requested tracks into one stream so intro has both music and voice. */
         int tracksToPlay[7];
         int numTracks = 0;
         for (int i = 0; i < 7; i++) {
@@ -618,11 +611,9 @@ S32 PlayAcf(const char *name) {
 
         if (VideoLogIsEnabled()) {
             if (!strncasecmp(name, "INTRO", 5) && numTracks > 0) {
-                static const char *voiceLang[] = {"FR", "DE", "EN"};
-                const char *lang = (LanguageCD >= 0 && LanguageCD <= 2) ? voiceLang[LanguageCD] : "FR";
                 if (numTracks > 1) {
                     Log_Info("[VIDEO] PlayAcf: playing '%s' index %d from %s (LanguageCD=%d, voice=%s track %d)",
-                             name, (int)n, PathAcf, LanguageCD, lang, tracksToPlay[1]);
+                             name, (int)n, PathAcf, LanguageCD, GetLanguageName(voice), tracksToPlay[1]);
                 } else {
                     Log_Info("[VIDEO] PlayAcf: playing '%s' index %d from %s (LanguageCD=%d, voice=off)",
                              name, (int)n, PathAcf, LanguageCD);

@@ -195,10 +195,24 @@ def pack_sound(a, channels=2):
     return struct.pack('<I', a.size * 2) + bw.bytes()
 
 
-def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, progress=None, packed_sound=False):
+def _frame_sound(pcm, i, spf, channels, packed):
+    """One track's record in frame i: its size, then its samples (silence past the end of them)."""
+    a = pcm[i * spf * channels:(i + 1) * spf * channels]
+    if len(a) < spf * channels:
+        a = np.concatenate([a, np.zeros(spf * channels - len(a), np.int16)])
+    raw = pack_sound(a, channels) if packed else a.astype('<i2').tobytes()
+    return struct.pack('<I', len(raw) + 4) + raw
+
+
+def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, progress=None, packed_sound=False, voices=()):
     """frames: 8-bit pictures (h x w arrays, sides multiples of 4). palettes: one 256 x 3 palette (0..255) per frame (the
     same object again where it doesn't change). pcm: int16 samples, interleaved, for the whole film, or None. packed_sound:
-    the sound packed (as the game's films have theirs) rather than as it is."""
+    the sound packed (as the game's films have theirs) rather than as it is. voices: up to six more tracks, 1 to 6 (int16,
+    mono, or None for a track the film hasn't): an INTRO film's voices, in the engine's order -- French, German, English,
+    Spanish, Italian, Portuguese (PLAYACF.CPP). Each is in every frame, silent ones too: the engine halves the music only
+    while a voice's track is there, and it would swell in the pauses."""
+    tracks = [(pcm, channels)] + [(v, 1) for v in voices]           # (samples, channels) of each track, or None
+    assert len(tracks) <= 7
     n = len(frames)
     h, w = frames[0].shape
     all_syms = []
@@ -222,19 +236,16 @@ def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, 
         c, nl = write_big_tree(tb, freqs[t]); tables.append(c); leaves.append(nl)
     trees = tb.bytes()
     trees += b'\0' * (-len(trees) % 4)
-    spf = int(round(rate * usf / 1e6)) if pcm is not None else 0     # samples a frame
+    spf = int(round(rate * usf / 1e6))              # samples a frame
     chunks = []
     for i in range(n):
         out = bytearray()
         if pal_recs[i] is not None:
             rec = bytes([193]) + pal_recs[i].tobytes()
             out += rec + b'\0' * (193 * 4 - len(rec))
-        if pcm is not None:
-            a = pcm[i * spf * channels:(i + 1) * spf * channels]
-            if len(a) < spf * channels:
-                a = np.concatenate([a, np.zeros(spf * channels - len(a), np.int16)])
-            raw = pack_sound(a, channels) if packed_sound else a.astype('<i2').tobytes()
-            out += struct.pack('<I', len(raw) + 4) + raw
+        for a, ch in tracks:
+            if a is not None:
+                out += _frame_sound(a, i, spf, ch, packed_sound)
         bw = BitWriter()
         for t, v in all_syms[i]:
             c, b = tables[t][v]
@@ -249,16 +260,17 @@ def encode(path, frames, palettes, pcm=None, rate=22050, channels=2, usf=66660, 
     with open(path, 'wb') as f:
         f.write(b'SMK2')
         f.write(struct.pack('<IIIiI', w, h, n, -(usf // 10), 0))
-        f.write(struct.pack('<7I', spf * channels * 2 if pcm is not None else 0, 0, 0, 0, 0, 0, 0))
+        seven = tracks + [(None, 1)] * (7 - len(tracks))
+        f.write(struct.pack('<7I', *[spf * ch * 2 if a is not None else 0 for a, ch in seven]))
         f.write(struct.pack('<I', len(trees)))
         f.write(struct.pack('<4I', *[(2 * leaves[t] + 8) * 4 for t in range(4)]))
-        flags = ((0x80000000 if packed_sound else 0) | 0x40000000 | 0x20000000 | (0x10000000 if channels == 2 else 0) | rate) if pcm is not None else 0
-        f.write(struct.pack('<7I', flags, 0, 0, 0, 0, 0, 0))
+        f.write(struct.pack('<7I', *[((0x80000000 if packed_sound else 0) | 0x40000000 | 0x20000000 | (0x10000000 if ch == 2 else 0) | rate)
+                                     if a is not None else 0 for a, ch in seven]))
         f.write(struct.pack('<I', 0))
         for i, c in enumerate(chunks):
             f.write(struct.pack('<I', len(c) | (1 if pal_recs[i] is not None else 0)))
         for i in range(n):
-            f.write(bytes([(1 if pal_recs[i] is not None else 0) | (2 if pcm is not None else 0)]))
+            f.write(bytes([(1 if pal_recs[i] is not None else 0) | sum(2 << t for t, (a, ch) in enumerate(tracks) if a is not None)]))
         f.write(trees)
         for c in chunks:
             f.write(c)

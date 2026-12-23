@@ -55,4 +55,6 @@ same text under another file name gives another one.
 
 `talkmix.py` puts the music 5 dB down all through and 11 more under a voice, and no voice less than 5 dB over the music. In the film
 the two go on tracks of their own: the engine (`PLAYACF.CPP`) plays an `INTRO` film's track 0, the music, with the language's voice
-track (1 French, 2 German, 3 English).
+track (1 French, 2 German, 3 English, 4 Spanish, 5 Italian, 6 Portuguese; a film without the language's own track speaks the recorded
+one behind it). Where both tracks have sound the engine plays their average, half of each: make the two tracks 6 dB louder than they are
+in the mix, or as near to it as they go without clipping.

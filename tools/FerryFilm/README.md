@@ -55,7 +55,7 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
   body's face names the dark end of its colour's ramp (the engine adds the light): the files are written at a lit step of
   it, or an island's trees and houses come out near black.
 - `sound1.py` -- the film's sound, synthesized: no recordings, none of the game's samples.
-- `smk/smkenc.py` -- the Smacker encoder; `smk/selftest.py` checks it against the engine's decoder (`smk/smkdump.c`);
+- `smk/smkenc.py` -- the Smacker encoder (`voices=`: up to six voice tracks beside the music, for an `INTRO` film); `smk/selftest.py` checks it against the engine's decoder (`smk/smkdump.c`);
   `smk/sheet.py` makes a contact sheet of any dumped film.
 - `make_film.py` -- frames to palettes to the `.SMK`, the contact sheet and the `.mp4`.
 
