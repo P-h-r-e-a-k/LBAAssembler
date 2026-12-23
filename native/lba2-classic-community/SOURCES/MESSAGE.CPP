@@ -2539,6 +2539,35 @@ static int s_dial_capture_now = 0;  /* 1: this step's SpeakAnimation takes the p
 static S32 s_dialScene = 0;
 static S32 s_dialSwitchSeen = 0;
 
+/* The dialogue that has the frame, for Dial_ScriptState. Dial and MyDial count
+   themselves open for as long as they run, and say when a page waits for a key. */
+static S32 s_dial_open = 0;
+static S32 s_dial_waiting = 0;
+
+struct DialOpenScope {
+    S32 waiting;
+    DialOpenScope() : waiting(s_dial_waiting) {
+        s_dial_open++;
+        s_dial_waiting = FALSE;
+    }
+    ~DialOpenScope() {
+        s_dial_open--;
+        s_dial_waiting = waiting;
+    }
+};
+
+/* Around a wait for the player's key, once the keys that were down are up. */
+struct DialWaitScope {
+    DialWaitScope() { s_dial_waiting = TRUE; }
+    ~DialWaitScope() { s_dial_waiting = FALSE; }
+};
+
+S32 Dial_ScriptState(void) {
+    if (!s_dial_open || DemoSlide)
+        return 0;
+    return s_dial_waiting ? 2 : 1;
+}
+
 /* The renderer switched while a dialogue was up (the console's `renderer`): the scene drawn again, whole, and the pictures the
    dialogue keeps of it made again -- Screen (what its speaking steps clean the speakers' boxes from), ScreenAux (what it puts back
    as it ends) -- its window's rows kept as they are (the text so far in Log, the empty window in Screen for the next page). Without
@@ -2692,6 +2721,7 @@ void Dial_RequestCaptureNext(const char *path, S32 steps) {
 void Dial(S32 text, S32 drawscene) {
     S32 ret = 0;
     S32 flagabort = 0;
+    DialOpenScope openScope;
 
 #ifndef COMPILATOR
     if (Control_IsVerbose())
@@ -2866,11 +2896,13 @@ void Dial(S32 text, S32 drawscene) {
                                         AND !MyKey AND !Input) {
                     SpeakAnimation();
                 }
-            } else
+            } else {
+                DialWaitScope waitScope;
                 while (!MyKey AND !Input) {
                     TestSpeak(); // Tu appuies ?
                     SpeakAnimation();
                 }
+            }
 
             DialNbLine = 0;
         }
@@ -2916,10 +2948,12 @@ void Dial(S32 text, S32 drawscene) {
                                         AND !MyKey AND !Input) {
                     SpeakAnimation();
                 }
-            } else
+            } else {
+                DialWaitScope waitScope;
                 while (!MyKey AND !Input) {
                     SpeakAnimation();
                 }
+            }
         }
     }
 
@@ -2956,6 +2990,7 @@ S32 MyDial(S32 nummess) // attends une touche si autre page sinon continue
     //      S32     memoflagdisplaytext ;
     S32 dialstat = 1;
     S32 esc = FALSE;
+    DialOpenScope openScope;
 
 #ifndef LBA_EDITOR
     ClearIncrusts(INCRUST_SYS_TEXT);
@@ -3036,6 +3071,7 @@ S32 MyDial(S32 nummess) // attends une touche si autre page sinon continue
                     MyGetInput();
                 }
 
+                DialWaitScope waitScope;
                 while (!MyKey AND !Input) {
                     TestSpeak();
                     MyGetInput();

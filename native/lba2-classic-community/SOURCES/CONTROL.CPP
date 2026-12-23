@@ -1180,7 +1180,10 @@ static int control_cond_row(const char *row, const char *arg) {
 static void control_cond_describe(char *why, size_t cap) {
     char cursor[256];
     const char *page = "";
-    if (GameMenu_ScriptState(NULL, &page, cursor, sizeof cursor))
+    const S32 dial = Dial_ScriptState();
+    if (dial)
+        snprintf(why, cap, "%s", dial == 2 ? "dialog" : "dialog, still writing");
+    else if (GameMenu_ScriptState(NULL, &page, cursor, sizeof cursor))
         snprintf(why, cap, "menu %s, cursor %s", page, cursor);
     else if (control_in_play())
         snprintf(why, cap, "play");
@@ -1193,9 +1196,11 @@ static int control_script_condition_1(const char *cond, char *why, size_t cap) {
     char cursor[256];
     const char *arg, *page = "";
     S32 isMain = 0;
+    /* A dialogue opened over a menu has the frame and takes the keys. */
+    const int dialog = Dial_ScriptState() != 0;
 
     if (control_cond_word(cond, "menu", &arg)) {
-        if (!GameMenu_ScriptState(NULL, &page, NULL, 0))
+        if (dialog || !GameMenu_ScriptState(NULL, &page, NULL, 0))
             return 0;
         return !arg[0] || control_cond_equal(page, arg);
     }
@@ -1204,17 +1209,20 @@ static int control_script_condition_1(const char *cond, char *why, size_t cap) {
             snprintf(why, cap, "name the row: waitfor cursor <row>");
             return -1;
         }
-        if (GameMenu_ScriptState(NULL, NULL, cursor, sizeof cursor))
+        if (!dialog && GameMenu_ScriptState(NULL, NULL, cursor, sizeof cursor))
             return control_cond_row(cursor, arg);
         return 0;
     }
     if (control_cond_word(cond, "title", &arg) && !arg[0])
-        return GameMenu_ScriptState(&isMain, NULL, NULL, 0) && isMain;
+        return !dialog && GameMenu_ScriptState(&isMain, NULL, NULL, 0) && isMain;
     if (control_cond_word(cond, "gamemenu", &arg) && !arg[0])
-        return GameMenu_ScriptState(NULL, NULL, NULL, 0);
+        return !dialog && GameMenu_ScriptState(NULL, NULL, NULL, 0);
     if (control_cond_word(cond, "play", &arg) && !arg[0])
         return control_in_play();
-    snprintf(why, cap, "conditions are menu [page], cursor <row>, title, gamemenu, play");
+    /* A dialogue box with its page written, waiting for a key; the next one turns it. */
+    if (control_cond_word(cond, "dialog", &arg) && !arg[0])
+        return Dial_ScriptState() == 2;
+    snprintf(why, cap, "conditions are menu [page], cursor <row>, title, gamemenu, play, dialog");
     return -1;
 }
 

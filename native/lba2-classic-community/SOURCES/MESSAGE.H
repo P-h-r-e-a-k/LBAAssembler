@@ -129,6 +129,10 @@ extern void Dial_RequestCapture(const char *path);
 /* The same for the next dialogue a script opens, after `steps` steps and with its own speaker (console "dialshot <path> [steps]"). */
 extern void Dial_RequestCaptureNext(const char *path, S32 steps);
 extern S32 MyDial(S32 nummess);
+/* For a script's `waitfor dialog`: 0 no dialogue, 1 a dialogue is open and still
+   writing or speaking, 2 a page is written and the box waits for a key. The attract
+   reel's dialogues, which turn their own pages, count as none. */
+extern S32 Dial_ScriptState(void);
 /*	GetMultiText() copies up to 255 bytes of the entry and always terminates at
     dst[255] when the entry is that long, so a destination is 256 bytes or it
     gets written past. The entry lengths are whatever TEXT.HQR holds for the
