@@ -366,25 +366,21 @@ BUN_STILLS = dict(
 
 
 # ---------------------------------------------------------------- FunFrock, the second design: a serious man in low light
-def ff_dark(pose, size, ss, variant=None, light='blue', cam=None, t=0.0):
-    """His head and shoulders in the dark: one hard light from his right and above (cold blue, or the crystal's green), half
-    the face going to black, a thin rim on the other side."""
+def ff_dark(pose, size, ss, variant=None, light='soft', cam=None, t=0.0, body=False):
+    """His head and shoulders in the dark, as the first game's film lights him: one large soft lamp from above, in front and to
+    one side, black all round, the form in gradients; the far side dark, both eyes to be read."""
     s = base(size, ss)
     s.time = t
-    s.set_night(cover=1.0, cloud_dark=(0.004, 0.005, 0.008), cloud_lit=(0.004, 0.005, 0.008), town_glow=(0, 0, 0), amb_add=(0.012, 0.014, 0.02))
+    s.set_night(cover=1.0, cloud_dark=(0.004, 0.005, 0.008), cloud_lit=(0.004, 0.005, 0.008), town_glow=(0, 0, 0), amb_add=(0.03, 0.03, 0.036))
     s.sun_dir = unit(vec(0.3, 0.8, 0.5)); s.sun_col = vec(0.02, 0.025, 0.04)
     s.zenith = vec(0.004, 0.005, 0.008); s.horizon = vec(0.004, 0.005, 0.008); s.exposure = 0.9
     hy = M3.FF_HEAD[1]
-    key = (2.6, 3.4, 4.6) if light == 'blue' else (2.4, 4.4, 3.2)
-    s.lamp(vec(-1.05, hy + 0.5, 0.72), key, radius=0.02, rng=1.2)
+    s.lamp(vec(-1.5, hy + 1.1, 0.45), (4.6, 4.4, 4.2), radius=0.3, rng=1.9)
+    s.lamp(vec(0.9, hy + 0.1, 0.9), (0.22, 0.25, 0.32), radius=0.3, rng=1.2, shadow=False)
     s.mat('void', (0.002, 0.002, 0.003), 0, 1)
     s.box('void', 'void', (0, 0, -1.6), (6, 6, 0.1), rnd=0); s.box('void', 'void', (0, -1.2, 0), (6, 0.1, 6), rnd=0)
-    s.lamp(vec(0.85, hy + 0.2, -0.85), (2.2, 1.7, 1.2), radius=0.04, rng=1.2)
-    p = dict(pose)
-    if variant:
-        p['variant'] = variant
-    M3.funfrock(s, p)
-    eye, at, fov = cam or (vec(0.1, hy - 0.08, 1.25), vec(0.0, hy - 0.02, 0.05), 30)
+    M3.funfrock(s, dict(pose))
+    eye, at, fov = cam or (vec(0.1, hy - 0.06, 1.42), vec(0.0, hy + 0.012, 0.05), 30)
     s.look(eye, at, fov)
     return s
 
@@ -392,23 +388,23 @@ def ff_dark(pose, size, ss, variant=None, light='blue', cam=None, t=0.0):
 FF2 = M3.FF_EXPR
 FF_VIEW = dict(head_yaw=-30, head_pitch=3, gaze=(-0.45, 0.0))
 FF2_STILLS = dict(
-    ffA=lambda size, ss: ff_dark(dict(FF_VIEW), size, ss, 'A'),
-    ffB=lambda size, ss: ff_dark(dict(FF_VIEW, glare=-1), size, ss, 'B'),
-    ffC=lambda size, ss: ff_dark(dict(FF_VIEW, glare=-1), size, ss, 'C'),
+    ff_34=lambda size, ss: ff_dark(dict(FF_VIEW), size, ss),
+    ff_side=lambda size, ss: ff_dark(dict(head_yaw=-88, gaze=(0.0, 0.0)), size, ss),
+    ff_front=lambda size, ss: ff_dark(dict(head_yaw=-4, gaze=(0.0, 0.0)), size, ss),
 )
 for _n in ('stare', 'satisfied', 'contempt', 'low_laugh', 'anger', 'dread'):
-    FF2_STILLS['ff2_' + _n] = (lambda n: lambda size, ss: ff_dark(dict(FF_VIEW, glare=-1 if n not in ('dread', 'contempt') else 0, **FF2[n]), size, ss))(_n)
+    FF2_STILLS['ff2_' + _n] = (lambda n: lambda size, ss: ff_dark(dict(FF_VIEW, **FF2[n]), size, ss))(_n)
 
 
 def ff2_giant(size, ss, t=0.0):
-    """The giant over the island, from a low camera: dusk behind him, the crystal's green from below on one side."""
+    """The giant over the island, from a low camera, in his robe: a dark sky behind him, his face the lightest thing."""
     s = base(size, ss)
     s.set_night(cover=0.9, cloud_dark=(0.02, 0.022, 0.04), cloud_lit=(0.1, 0.07, 0.09), town_glow=(0, 0, 0), amb_add=(0.02, 0.025, 0.04))
     s.sun_dir = unit(vec(0.4, 0.25, -0.8)); s.sun_col = vec(0.5, 0.35, 0.4)
-    s.zenith = vec(0.02, 0.03, 0.07); s.horizon = vec(0.16, 0.09, 0.1); s.exposure = 0.75
-    s.lamp(vec(-2.3, 0.1, 0.5), (1.5, 3.2, 2.2), radius=0.03, rng=2.6)
-    s.lamp(vec(1.4, 2.4, -1.4), (1.6, 1.0, 1.0), radius=0.06, rng=2.0)
-    p = dict(FF2['contempt'], head_yaw=-14, head_pitch=14, gaze=(-0.1, -0.9), glare=0, lean=8,
+    s.zenith = vec(0.012, 0.016, 0.04); s.horizon = vec(0.07, 0.04, 0.05); s.exposure = 0.8
+    s.lamp(vec(-0.9, 1.9, 1.1), (9.5, 9.0, 8.5), radius=0.2, rng=0.75)
+    s.lamp(vec(1.4, 2.4, -1.4), (1.0, 0.7, 0.7), radius=0.06, rng=2.0)
+    p = dict(FF2['contempt'], head_yaw=-14, head_pitch=16, gaze=(-0.1, -0.9), glare=0, lean=8, lids=0.6, lids_low=0.3,
              hand_r=vec(0.3, -0.25, 0.3), hand_r_fw=vec(-0.4, -0.3, 0.8), hand_r_palm=vec(-0.2, -0.9, 0.2), hand_r_curls=0.4)
     M3.funfrock_body(s, p)
     s.look(vec(-0.3, 0.2, 1.7), vec(0.0, 1.12, 0.0), 46)
@@ -625,7 +621,23 @@ def steer_scene(i, size, ss):
     return tw_bed(size, ss, p, arms=arms, cam='steer', t=t, push=ease(t / STEER_SECONDS))
 
 
-CLIPS = dict(funfrock=(CLIP_FRAMES, clip_scene), fall=(int(round(FALL_SECONDS * FPS)), fall_scene), steer=(int(round(STEER_SECONDS * FPS)), steer_scene))
+STARE_SECONDS = 5.0
+
+
+def stare_scene(i, size, ss):
+    """He stares; his eyes go down to something small, the head follows slowly; one corner of his mouth lifts; a hold."""
+    t = i / FPS
+    gx = _k(t, [(1.3, -0.45), (1.6, -0.12)]); gy = _k(t, [(1.3, 0.0), (1.62, -0.85)])          # the eyes first
+    hd = ease(min(1.0, max(0.0, (t - 1.65) / 1.5)))                                               # the head after them, with weight
+    gy = gy + 0.35 * hd                                                                           # (the eyes ease back as the head arrives)
+    blink = _k(t, [(0.5, 0.0), (0.68, 1.0), (0.8, 1.0), (1.02, 0.0)])                            # one slow blink in the stare
+    sat = ease(min(1.0, max(0.0, (t - 3.35) / 0.7)))
+    p = dict(head_yaw=lerp(-30, -15, hd), head_pitch=lerp(3, 15, hd), head_roll=lerp(0, -3, hd), gaze=(gx, gy),
+             lids=lerp(lerp(0.3, 0.44, hd), 1.0, blink), sneer=sat, smile=0.15 * sat, shoulders=0.03 * math.sin(t * 1.9))
+    return ff_dark(p, size, ss, t=t)
+
+
+CLIPS = dict(stare=(int(round(STARE_SECONDS * FPS)), stare_scene), funfrock=(CLIP_FRAMES, clip_scene), fall=(int(round(FALL_SECONDS * FPS)), fall_scene), steer=(int(round(STEER_SECONDS * FPS)), steer_scene))
 
 
 # ---------------------------------------------------------------- rendering
