@@ -365,6 +365,59 @@ BUN_STILLS = dict(
 )
 
 
+# ---------------------------------------------------------------- FunFrock, the second design: a serious man in low light
+def ff_dark(pose, size, ss, variant=None, light='blue', cam=None, t=0.0):
+    """His head and shoulders in the dark: one hard light from his right and above (cold blue, or the crystal's green), half
+    the face going to black, a thin rim on the other side."""
+    s = base(size, ss)
+    s.time = t
+    s.set_night(cover=1.0, cloud_dark=(0.004, 0.005, 0.008), cloud_lit=(0.004, 0.005, 0.008), town_glow=(0, 0, 0), amb_add=(0.012, 0.014, 0.02))
+    s.sun_dir = unit(vec(0.3, 0.8, 0.5)); s.sun_col = vec(0.02, 0.025, 0.04)
+    s.zenith = vec(0.004, 0.005, 0.008); s.horizon = vec(0.004, 0.005, 0.008); s.exposure = 0.9
+    hy = M3.FF_HEAD[1]
+    key = (2.6, 3.4, 4.6) if light == 'blue' else (2.4, 4.4, 3.2)
+    s.lamp(vec(-1.05, hy + 0.5, 0.72), key, radius=0.02, rng=1.2)
+    s.mat('void', (0.002, 0.002, 0.003), 0, 1)
+    s.box('void', 'void', (0, 0, -1.6), (6, 6, 0.1), rnd=0); s.box('void', 'void', (0, -1.2, 0), (6, 0.1, 6), rnd=0)
+    s.lamp(vec(0.85, hy + 0.2, -0.85), (2.2, 1.7, 1.2), radius=0.04, rng=1.2)
+    p = dict(pose)
+    if variant:
+        p['variant'] = variant
+    M3.funfrock(s, p)
+    eye, at, fov = cam or (vec(0.1, hy - 0.08, 1.25), vec(0.0, hy - 0.02, 0.05), 30)
+    s.look(eye, at, fov)
+    return s
+
+
+FF2 = M3.FF_EXPR
+FF_VIEW = dict(head_yaw=-30, head_pitch=3, gaze=(-0.45, 0.0))
+FF2_STILLS = dict(
+    ffA=lambda size, ss: ff_dark(dict(FF_VIEW), size, ss, 'A'),
+    ffB=lambda size, ss: ff_dark(dict(FF_VIEW, glare=-1), size, ss, 'B'),
+    ffC=lambda size, ss: ff_dark(dict(FF_VIEW, glare=-1), size, ss, 'C'),
+)
+for _n in ('stare', 'satisfied', 'contempt', 'low_laugh', 'anger', 'dread'):
+    FF2_STILLS['ff2_' + _n] = (lambda n: lambda size, ss: ff_dark(dict(FF_VIEW, glare=-1 if n not in ('dread', 'contempt') else 0, **FF2[n]), size, ss))(_n)
+
+
+def ff2_giant(size, ss, t=0.0):
+    """The giant over the island, from a low camera: dusk behind him, the crystal's green from below on one side."""
+    s = base(size, ss)
+    s.set_night(cover=0.9, cloud_dark=(0.02, 0.022, 0.04), cloud_lit=(0.1, 0.07, 0.09), town_glow=(0, 0, 0), amb_add=(0.02, 0.025, 0.04))
+    s.sun_dir = unit(vec(0.4, 0.25, -0.8)); s.sun_col = vec(0.5, 0.35, 0.4)
+    s.zenith = vec(0.02, 0.03, 0.07); s.horizon = vec(0.16, 0.09, 0.1); s.exposure = 0.9
+    s.lamp(vec(-1.3, 0.2, 1.3), (2.2, 4.2, 3.0), radius=0.03, rng=2.2)
+    s.lamp(vec(1.6, 2.2, -1.2), (2.4, 1.6, 1.5), radius=0.06, rng=2.0)
+    p = dict(FF2['contempt'], head_yaw=-14, head_pitch=14, gaze=(-0.1, -0.9), glare=0, lean=8,
+             hand_r=vec(0.3, -0.25, 0.3), hand_r_fw=vec(-0.4, -0.3, 0.8), hand_r_palm=vec(-0.2, -0.9, 0.2), hand_r_curls=0.4)
+    M3.funfrock_body(s, p)
+    s.look(vec(-0.55, 0.12, 2.3), vec(0.0, 1.05, 0.0), 44)
+    return s
+
+
+FF2_STILLS['ff2_giant'] = ff2_giant
+
+
 STILLS = dict(
     ff_flick0=ff_flickshot(0.0), ff_flick1=ff_flickshot(0.55), ff_flick2=ff_flickshot(1.0),
     ff_grin=lambda size, ss: ff_scene(FF['grin'], size, ss),
@@ -377,6 +430,7 @@ STILLS = dict(
 )
 STILLS.update(ZOE_STILLS)
 STILLS.update(BUN_STILLS)
+STILLS.update(FF2_STILLS)
 
 
 # ---------------------------------------------------------------- the clip: FunFrock's grin -> laugh -> the grin fading
