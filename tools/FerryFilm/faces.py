@@ -31,8 +31,10 @@ WORK = os.environ.get('DREAMFILM_WORK', 'E:/dump/TEMP/dreamfilm/work/tmp')
 THREADS = os.environ.get('DREAMFILM_THREADS', os.environ.get('OMP_NUM_THREADS', '3'))
 
 
-def base(size, ss):
+def base(size, ss, pre=None):
     s = Scene(size[0], size[1], ss)
+    if pre:                 # (materials named before the models' own win)
+        pre(s)
     M.materials(s); M2.materials(s); M3.materials(s)
     s.sea = 0; s.fog_density = 0.0
     return s
@@ -396,13 +398,13 @@ for _n in ('stare', 'satisfied', 'contempt', 'low_laugh', 'anger', 'dread'):
 
 def ff2_giant(size, ss, t=0.0):
     """The giant over the island, from a low camera, in his robe: a dark sky behind him, his face the lightest thing."""
-    s = base(size, ss)
+    s = base(size, ss, lambda s: (s.mat('ff_robe', srgb(108, 100, 122), 0.1, 10), s.mat('ff_robe_dark', srgb(52, 46, 62), 0.1, 10)))
     s.set_night(cover=0.9, cloud_dark=(0.02, 0.022, 0.04), cloud_lit=(0.1, 0.07, 0.09), town_glow=(0, 0, 0), amb_add=(0.02, 0.025, 0.04))
     s.sun_dir = unit(vec(0.4, 0.25, -0.8)); s.sun_col = vec(0.5, 0.35, 0.4)
-    s.zenith = vec(0.012, 0.016, 0.04); s.horizon = vec(0.07, 0.04, 0.05); s.exposure = 0.8
-    s.lamp(vec(-0.9, 1.9, 1.1), (9.5, 9.0, 8.5), radius=0.2, rng=0.75)
+    s.zenith = vec(0.012, 0.016, 0.04); s.horizon = vec(0.03, 0.02, 0.03); s.fog_col = vec(0.02, 0.016, 0.026); s.exposure = 0.8
+    s.lamp(vec(-0.5, 1.75, 0.8), (5.5, 5.2, 4.9), radius=0.15, rng=0.5)
     s.lamp(vec(1.4, 2.4, -1.4), (1.0, 0.7, 0.7), radius=0.06, rng=2.0)
-    p = dict(FF2['contempt'], head_yaw=-14, head_pitch=16, gaze=(-0.1, -0.9), glare=0, lean=8, lids=0.6, lids_low=0.3,
+    p = dict(FF2['contempt'], head_yaw=-14, head_pitch=16, gaze=(-0.1, -0.9), glare=0, lean=8, lids=0.8, lids_low=0.45,
              hand_r=vec(0.3, -0.25, 0.3), hand_r_fw=vec(-0.4, -0.3, 0.8), hand_r_palm=vec(-0.2, -0.9, 0.2), hand_r_curls=0.4)
     M3.funfrock_body(s, p)
     s.look(vec(-0.3, 0.2, 1.7), vec(0.0, 1.12, 0.0), 46)

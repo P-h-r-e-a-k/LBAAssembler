@@ -61,7 +61,10 @@ def materials(s):
     m('ff_tooth', srgb(150, 142, 120), 0.1, 12)
     m('ff_glare', (0.5, 0.72, 0.8), 0, 1, flags=GLOW)
     m('ff_brow', srgb(52, 30, 18), 0.15, 14)
-    m('ff_hair', srgb(56, 34, 20), 0.03, 6)
+    m('ff_hair', srgb(24, 15, 9), 0.03, 6)
+    m('ff_hair_dark', srgb(8, 5, 3), 0.02, 6)
+    m('ff_tongue', srgb(56, 24, 22), 0, 1, flags=GLOW)
+    m('ff_shade', srgb(112, 78, 52), 0.03, 6)          # (the skin's darker tone in the sockets)
     m('ff_band', srgb(70, 50, 38), 0.3, 30)
     m('ff_iris', srgb(70, 96, 60), 0.9, 140)
     m('ff_robe', srgb(142, 132, 158), 0.1, 10)          # (the second game's robe: grey-mauve)
@@ -336,19 +339,17 @@ FF_SCALE = 1.35                    # the head's size: bigger on his shoulders th
 
 
 def _ff_tuft(s, p):
-    """The topknot: a narrow tuft standing on his crown a little to the back, tied at its base, flaring upward -- flat, sharp
-    strands of dark hair."""
+    """The topknot, as both games' bodies have it: one cone of hair, narrow at its tie, widening upward, cut off at a slant,
+    leaning back; nearly black-brown; a few grooves, one loose strand."""
     dr = p['tuft_droop']
-    with s.push(T(0, 0.166, -0.04) @ Rz(p['tuft_sway'] * 0.5) @ Rx(-24 - p['tuft_nod'] * 0.5) @ Sc(1.15)):
-        s.cyl('ff_band', 'ff_band', (0, -0.004, 0), (0, 0.02, 0), 0.017, rnd=0.004)
-        n = 11
-        for j in range(n):
-            a = (j - (n - 1) / 2.0) / ((n - 1) / 2.0)                 # -1..1 across the fan
-            b = math.sin(j * 2.4) * 0.6
-            ln = 0.07 - 0.012 * abs(a) + 0.008 * math.sin(j * 1.7)
-            with s.push(T(a * 0.006, 0.014, b * 0.004) @ Rz(-a * (26 + 30 * dr)) @ Rx(b * 26 - 40 * dr)):
-                s.box('ff_hair', 'ff_hair', (0, ln * 0.5, 0), (0.007, ln * 0.5, 0.01), rnd=0.002, k=0.002)
-                s.rcone('ff_hair', 'ff_hair', (0, ln * 0.9, 0), (0, ln + 0.024, 0), 0.007, 0.0006, k=0.002)   # a sharp end
+    with s.push(T(0, 0.17, -0.042) @ Rz(p['tuft_sway'] * 0.5) @ Rx(-26 - p['tuft_nod'] * 0.5 - 30 * dr)):
+        s.cyl('ff_band', 'ff_band', (0, -0.006, 0), (0, 0.014, 0), 0.016, rnd=0.004)
+        g = 'ff_hair'
+        s.rcone(g, 'ff_hair', (0, 0.01, 0), (0, 0.1, 0), 0.011, 0.046, k=0.004)
+        s.box(g, 'ff_hair', (0, 0.13, 0), (0.08, 0.034, 0.08), rot=Rx(-34), rnd=0, op=SUB)             # (the slanting cut)
+        for a in (-0.5, 0.15, 0.7):
+            s.box(g, 'ff_hair_dark', (0, 0.06, 0.03), (0.0016, 0.08, 0.03), rot=Ry(a * 60) @ Rz(a * 10), rnd=0, op=PAINT, k=0.001)
+        s.capsule('ff_strand', 'ff_hair', (0.012, 0.02, 0.008), (0.05, 0.062, 0.02), 0.0016)
 
 
 def funfrock_head(s, p=None, variant=None):
@@ -373,36 +374,40 @@ def funfrock_head(s, p=None, variant=None):
     ch = p['cheeks']
     # the skull: an egg, small on top; the face under it wider; the jowls wider still and sagging onto the collar
     s.ellipsoid(hd, sk, (0, 0.074, -0.012), (0.089, 0.104, 0.098), k=0.05)
+    s.ellipsoid(hd, sk, (0, 0.105, 0.02), (0.083, 0.072, 0.088), k=0.06)                                                   # (one convex curve from the crown to the brow)
     s.ellipsoid(hd, sk, (0, 0.062, 0.054), (0.088, 0.052, 0.072), k=0.05)                                                     # the forehead, forward over the eyes
     mid = (vec(0, -0.005, 0.02), vec(0.104, 0.085, 0.1))
     low = (vec(0, -0.092, 0.036), vec(0.125, 0.075, 0.1))
-    jb = (vec(0, -0.126 - jd, 0.1), vec(0.104, 0.046, 0.096))                                                           # the lower jaw: a broad block, forward
+    jb = (vec(0, -0.137 - jd, 0.086), vec(0.106, 0.052, 0.098))                                                           # the lower jaw: a broad block, forward
     s.ellipsoid(hd, sk, mid[0], mid[1], k=0.05)
     s.ellipsoid(hd, sk, low[0], low[1], k=0.05)
     for side in (-1, 1):
         s.ellipsoid(hd, sk, (side * 0.086, -0.1 - jd * 0.3 + 0.004 * ch, 0.02), (0.07, 0.075, 0.085), k=0.06)            # the jowls
         s.ellipsoid(hd, dk, (side * 0.092, -0.17 - jd * 0.3, 0.0), (0.06, 0.04, 0.075), k=0.07)                           # their sag, in shade
         s.sphere(hd, sk, (side * 0.07, -0.03 + 0.004 * ch, 0.074), 0.04, k=0.06)                                           # the cheeks: heavy
-        with s.push(T(side * 0.108, 0.022, -0.012) @ Ry(side * 28)):                                                       # the ears: small, round, standing out
-            s.ellipsoid(hd, sk, (0, 0, 0), (0.014, 0.027, 0.024), k=0.006)
-            s.ellipsoid(hd, dk, (side * 0.011, 0.0, 0.004), (0.005, 0.015, 0.012), op=SUB, k=0.008)
+        with s.push(T(side * 0.11, 0.022, -0.012) @ Ry(side * 42)):                                                        # the ears: round, standing out, at the eyes' height
+            s.ellipsoid(hd, sk, (0, 0, 0), (0.017, 0.036, 0.032), k=0.006)
+            s.ellipsoid(hd, dk, (side * 0.014, 0.0, 0.005), (0.006, 0.02, 0.016), op=SUB, k=0.008)
     s.ellipsoid(hd, dk, (0, -0.18 - jd, 0.03), (0.11, 0.035, 0.09), k=0.06)                                                # the fold under the chin
     s.ellipsoid(hd, sk, jb[0], jb[1], k=0.022)
+    s.box(hd, sk, (0, -0.142 - jd, 0.108), (0.066, 0.04, 0.062), rnd=0.03, k=0.03)                                         # (its front face: deep and flat)
+    s.ellipsoid(hd, sk, (0, -0.168 - jd, 0.055), (0.112, 0.045, 0.108), k=0.05)                                               # (the block runs back into the jowls: no notch under it)
     # the sockets: one dark band under the forehead's edge
     bu, bi, ba = p['brow_up'], max(-1.0, min(1.0, p['brow_in'])), p['brow_asym']
     # the edge the forehead ends in: straight, overhanging, a shallow V over the nose (brow_in: -1 lower, +1 lifted off the eyes)
     for side in (-1, 1):
         u = bu + (ba if side < 0 else -ba)
-        lift = 0.006 * u + (0.012 * bi if bi > 0 else 0.005 * bi)
-        yin, yout = 0.026 + lift + 0.004 * min(bi, 0.0), 0.047 + lift
+        lift = 0.006 * u + (0.013 * bi if bi > 0 else 0.005 * bi)
+        yin, yout = 0.026 + lift + 0.004 * min(bi, 0.0) + 0.018 * max(bi, 0.0), 0.047 + lift
         ang_ = math.degrees(math.atan2(yout - yin, 0.1))
-        with s.push(T(side * 0.046, (yin + yout) / 2 - 0.016, 0.124) @ Ry(side * 22) @ Rz(side * ang_)):      # (cut from under it: its top is the edge)
-            s.box(hd, dk, (0, 0, 0), (0.05, 0.016, 0.028), rnd=0.002, op=SUB, k=0.003)
-        s.ellipsoid(hd, dk, (side * 0.042, 0.022 + lift, 0.11), (0.05, 0.017, 0.03), op=PAINT, k=0.004)                    # dark under it
-    # the bags under the eyes
-    for side in (-1, 1):
-        s.rcone(hd, sk, (side * 0.014, 0.0, 0.106), (side * 0.08, 0.008, 0.078), 0.013, 0.012, k=0.02)
-        s.capsule(hd, dk, (side * 0.018, -0.013, 0.114), (side * 0.066, -0.009, 0.096), 0.0028, op=SUB, k=0.007)
+        ym = (yin + yout) / 2
+        wide = max(0.0, bi)
+        # a socket, not a slot: a soft hollow whose lower side has no edge (the cheek rolls up into it), and over it the
+        # brow's ridge, hard on its underside, thinning away at the temple
+        s.ellipsoid(hd, 'ff_shade', (side * 0.04, ym - 0.02, 0.123), (0.038, 0.022, 0.031), op=SUB, k=0.014)
+        with s.push(T(side * 0.012, yin + 0.004, 0.118) @ Ry(side * 24) @ Rz(side * ang_)):
+            s.box(hd, sk, (side * 0.036, 0.0045, -0.006), (0.04, 0.009, 0.014), rnd=0.002, k=0.007)                      # (it grows out of the forehead: only its underside is an edge)
+            s.rcone(hd, sk, (side * 0.06, 0.003, -0.006), (side * 0.092, 0.0, -0.024), 0.007, 0.002, k=0.012)                  # (thinning away at the temple)
     # the nose: big, blunt, hanging low
     s.rcone(hd, sk, (0, 0.026, 0.11), (0, -0.032, 0.15), 0.015, 0.024, k=0.02)
     s.ellipsoid(hd, sk, (0, -0.044, 0.154), (0.029, 0.025, 0.027), k=0.014)
@@ -421,29 +426,35 @@ def funfrock_head(s, p=None, variant=None):
         u = -1 + 2.0 * i / n
         x = u * w
         cu = u * u
-        y = my + (-0.006 + 0.008 * sm) * cu + p['sneer'] * 0.013 * max(0.0, u) ** 1.5 * (1 if p['sneer'] > 0 else 0) \
-            + p['sneer'] * 0.013 * max(0.0, -u) ** 1.5 * (1 if p['sneer'] < 0 else 0) * -1
+        y = my + (-0.006 + 0.008 * sm) * cu + abs(p['sneer']) * 0.026 * max(0.0, u if p['sneer'] > 0 else -u) ** 1.5
         g = max(0.0, 1 - cu) ** 0.6
-        hh = 0.0021 + gap * 0.5 * g
-        s.ellipsoid(hd, 'ff_line' if hh < 0.004 else 'ff_in', (x, y - gap * 0.3 * g, fz(x, y)), (w / n * 2.2, hh, 0.011 + 0.02 * min(1.0, gap * 40)), op=SUB, k=0.002)
+        hh = 0.0025 + gap * 0.5 * g
+        s.ellipsoid(hd, 'ff_line' if hh < 0.004 else 'ff_in', (x, y - gap * 0.3 * g, fz(x, y)), (w / n * 2.2, hh, 0.02 + 0.012 * min(1.0, gap * 40)), op=SUB, k=0.002)
         if p['teeth'] > 0 and gap * g > 0.004 and abs(u) < 0.8 and i % 3 == 0:
             s.box('ff_teeth', 'ff_tooth', (x, y - gap * 0.1 * g - 0.001, fz(x, y) - 0.008), (w / n * 2.6, 0.0032 * p['teeth'], 0.003), rnd=0.001)
+    if gap > 0.006:                 # open: the lower lip's edge, and the tongue far back, so that it isn't a flat black slot
+        s.ellipsoid(hd, sk, (0, my - gap * 0.8 - 0.006, fz(0, my - gap) - 0.002), (w * 0.62, 0.0055, 0.008), k=0.006)
+        s.ellipsoid('ff_tongue', 'ff_tongue', (0, my - gap * 0.62, fz(0, my) - 0.022), (w * 0.4, gap * 0.22, 0.012))
+    if abs(p['sneer']) > 0.05:      # the cheek over the lifted corner pushes up
+        sd = 1 if p['sneer'] > 0 else -1
+        s.sphere(hd, sk, (sd * 0.074, -0.05 + 0.01 * abs(p['sneer']), 0.078), 0.026 + 0.008 * abs(p['sneer']), k=0.035)
     # the eyes: small, close to the nose, brown, the white greyish, one small glint; their upper half behind the edge
     big = min(p['eye_big'], 1.35)
+    wide = max(0.0, bi)
     ec = [vec(-0.037, 0.021, 0.094), vec(0.037, 0.021, 0.094)]
-    er = vec(0.0165, 0.0135 * big, 0.016)
-    eyes3(s, 'ff', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'] * 0.4, 'ff_iris2', ld, iris_r=0.0085, pupil=min(p['pupil'], 0.5),
+    er = vec(0.0165, lerp(0.0135 * big, 0.0175, wide), 0.016)               # (in dread: round, the white all round a small iris)
+    eyes3(s, 'ff', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'] * 0.4, 'ff_iris2', ld, iris_r=0.0085 - 0.0025 * wide, pupil=min(p['pupil'], 0.5),
           look_out=0.015, thick=0.0028, shut_line=dk, shut_curve=-0.3, sink=0.3, eye_mat='ff_white')
     # the glasses: the first game's -- two small round lenses in thin pale rims on his nose, no arms
     if p['glasses']:
         g = 'ff_glasses'
         for side in (-1, 1):
             c = vec(side * 0.037, 0.016, 0.123)
-            s.torus(g, 'ff_rim', c, 0.0215, 0.0015, rot=Ry(side * 6) @ Rx(90))
+            s.torus(g, 'ff_rim', c, 0.0215, 0.0009, rot=Ry(side * 6) @ Rx(90))
             if p['glare'] == side:
                 with s.push(T(*c) @ Ry(side * 6)):
                     s.cyl('ff_lens', 'ff_glare', (0, 0, -0.001), (0, 0, 0.001), 0.0205, rnd=0.0008)
-        s.capsule(g, 'ff_rim', (-0.0155, 0.018, 0.1255), (0.0155, 0.018, 0.1255), 0.0015)
+        s.capsule(g, 'ff_rim', (-0.0155, 0.018, 0.1255), (0.0155, 0.018, 0.1255), 0.0009)
     if p['sweat'] > 0:
         sw = min(1.0, p['sweat'])
         s.sphere('ff_sweat', 'sweat', vec(0.088 + 0.008 * sw, 0.09 - 0.07 * sw, 0.055 + 0.012 * sw), 0.006)
@@ -677,9 +688,9 @@ def twinsen(s, pose=None):
 FF_EXPR = dict(
     # all small: the stare is the face he has; the others leave it by a little
     stare=dict(),
-    satisfied=dict(sneer=1.0, smile=0.15, lids=0.42),                                            # cold satisfaction: one corner of the mouth up
+    satisfied=dict(sneer=1.0, smile=0.15, lids=0.42, cheeks=0.5),                                            # cold satisfaction: one corner of the mouth up
     contempt=dict(head_pitch=-9, gaze=(0.0, -0.75), lids=0.5, lids_low=0.2, smile=-0.4, sneer=-0.4, brow_asym=0.3),    # down his nose at something small
-    low_laugh=dict(smile=0.3, sneer=0.7, mouth_open=0.022, jaw=0.5, cheeks=1.0, lids=0.44, shoulders=0.35, head_pitch=-4),
+    low_laugh=dict(smile=0.3, sneer=0.5, mouth_open=0.03, jaw=0.5, cheeks=1.0, lids=0.44, shoulders=0.35, head_pitch=-4),
     anger=dict(brow_in=-1.0, brow_up=-0.8, lids=0.3, lids_low=0.5, mouth_open=0.03, teeth=1.0, mouth_wide=1.04, smile=-0.6, jaw=0.3, head_pitch=5),
     dread=dict(brow_in=1.0, brow_up=1.0, lids=0.0, lids_low=0.0, eye_big=1.35, pupil=0.3, mouth_open=0.06, jaw=0.8, smile=-0.3, mouth_wide=0.9,
                tuft_droop=0.4),
