@@ -40,7 +40,7 @@ def materials(s):
     m('black_car', srgb(7, 7, 9), 1.0, 110, refl=0.1)
     m('black_matt', srgb(10, 10, 11), 0.2, 14)
     m('black_glove', srgb(13, 12, 13), 0.75, 50)
-    m('coat', srgb(11, 12, 16), 0.2, 14)
+    m('coat', srgb(44, 40, 54), 0.04, 8)        # (his robe: plain, grey-mauve)
     m('sheet', srgb(96, 92, 84), 0.05, 8)
     m('lens_glass', srgb(10, 14, 18), 1.0, 160, refl=0.2)
     m('glint6', (7.0, 7.4, 8.0), 0, 1, flags=GLOW)
@@ -311,12 +311,11 @@ def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_fro
             s.rcone(name + '_sleeve', 'coat', wrist - fw * 0.04, np.asarray(sleeve_from, float), 0.062, 0.11, k=0.02)
         else:                   # a forearm and an upper arm, a fold of cloth at the elbow, two buttons on the cuff
             elbow = np.asarray(elbow, float); sh = np.asarray(sleeve_from, float)
-            s.rcone(name + '_sleeve', 'coat', wrist - fw * 0.04, elbow, 0.06, 0.092, k=0.05)
-            s.rcone(name + '_sleeve', 'coat', elbow, sh, 0.098, 0.13, k=0.05)
-            s.torus(name + '_sleeve', 'coat', wrist - fw * 0.06, 0.058, 0.014, rot=_axis_rot(fw), k=0.02)
             a = unit(elbow - wrist)
-            for j in (0, 1):
-                s.sphere(name + '_btn', 'chrome', wrist + a * (0.07 + 0.045 * j) + unit(np.cross(a, pn)) * 0.0 - pn * 0.068, 0.011)
+            s.rcone(name + '_sleeve', 'coat', wrist + a * 0.05, elbow, 0.105, 0.10, k=0.05)        # a wide sleeve, open at the wrist
+            s.rcone(name + '_sleeve', 'coat', elbow, sh, 0.105, 0.14, k=0.05)
+            s.ellipsoid(name + '_sleeve', 'coat', wrist + a * 0.06 - pn * 0.06, (0.1, 0.07, 0.1), k=0.05)   # its hang under the wrist
+            s.rcone(name + '_sleeve', 'black_matt', wrist + a * 0.03, wrist + a * 0.12, 0.085, 0.07, op=SUB, k=0.01)
 
 
 def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.118, dark=False, refl=None, refl_gain=1.0):
@@ -328,7 +327,7 @@ def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.11
     rot = np.eye(4); rot[:3, 0] = rt; rot[:3, 1] = fw; rot[:3, 2] = upv      # the lens's axis (y of its frame) along fw
     rim = 'chrome'
     if dark:
-        rim = s.mat('rim_' + name, (0.035, 0.04, 0.055), 0, 1, flags=GLOW)
+        rim = s.mat('rim_' + name, (0.075, 0.08, 0.09), 0, 1, flags=GLOW)       # (pale, silvery: what little of them shows)
         s.mat('lens_' + name, (0.004, 0.006, 0.011), 0, 1, flags=GLOW)
     for sx in (-1, 1):
         c = at + rt * gap * 0.5 * sx

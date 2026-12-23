@@ -527,17 +527,20 @@ def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher', re
     x, y, z = at
     g = name
     h = 1.86 + rise
-    # heavy: a barrel of a body, round shoulders with no neck to speak of, a bald head broadest at its jowls, small ears set high
-    s.rcone(g, 'void', (x, 0.0, z), (x, h - 0.70, z), 0.40, 0.36, k=0.05)
-    s.ellipsoid(g, 'void', (x, h - 0.62, z), (0.47, 0.30, 0.30), k=0.08)
+    # FunFrock as the first game has him, as a shape: a barrel of a body in a robe with wide sleeves, round shoulders and no
+    # neck, a bald head broadest at its jowls, the lower jaw jutting, small ears, a small tuft of hair tied on his crown
+    s.rcone(g, 'void', (x, 0.0, z), (x, h - 0.70, z), 0.42, 0.38, k=0.05)
+    s.ellipsoid(g, 'void', (x, h - 0.60, z), (0.49, 0.33, 0.32), k=0.08)
     for sx in (-1, 1):
-        s.rcone(g, 'void', (x + 0.43 * sx, h - 0.50, z), (x + 0.50 * sx, h - 1.08, z + 0.02), 0.115, 0.09, k=0.06)   # the arms, at his sides
-    s.ccone(g, 'void', (x, h - 0.40, z), (x, h - 0.27, z), 0.125, 0.115, rnd=0.012, k=0.03)    # a collar, close under his chin
-    with s.push(T(x, h - 0.12, z + 0.02) @ Ry(turn)):
-        s.ellipsoid(g + '_head', 'void', (0, 0.03, 0), (0.112, 0.125, 0.122), k=0.03)          # the crown: bald, round
-        s.ellipsoid(g + '_head', 'void', (0, -0.075, 0.02), (0.136, 0.088, 0.115), k=0.05)     # the jowls: broader than the crown
+        s.rcone(g, 'void', (x + 0.45 * sx, h - 0.50, z), (x + 0.53 * sx, h - 1.05, z + 0.02), 0.12, 0.15, k=0.06)   # the arms at his sides, the sleeves wide
+    with s.push(T(x, h - 0.14, z + 0.02) @ Ry(turn)):
+        s.ellipsoid(g + '_head', 'void', (0, 0.03, 0), (0.112, 0.12, 0.122), k=0.03)           # the crown: bald
+        s.ellipsoid(g + '_head', 'void', (0, -0.075, 0.02), (0.14, 0.09, 0.115), k=0.05)       # the jowls: broader than the crown
+        s.ellipsoid(g + '_head', 'void', (0, -0.115, 0.075), (0.105, 0.045, 0.085), k=0.03)    # the lower jaw, jutting
         for sx in (-1, 1):
             s.ellipsoid(g + '_head', 'void', (0.118 * sx, 0.03, -0.015), (0.019, 0.034, 0.026), k=0.01)   # his ears
+        s.rcone(g + '_tuft', 'void', (0, 0.135, -0.02), (0.035, 0.30, -0.07), 0.009, 0.03, k=0.0)   # the tuft, tied at its foot: a brush
+        s.rcone(g + '_tuft', 'void', (0.035, 0.30, -0.07), (0.05, 0.345, -0.085), 0.03, 0.004, k=0.0)
         f = unit(face)
-        M6.glasses(s, vec(0, 0.02, 0) + f * 0.118, f, glint=glint, r=0.033, gap=0.082, dark=True, refl=refl, refl_gain=refl_gain, name=name + '_gl')
+        M6.glasses(s, vec(0, 0.02, 0) + f * 0.132, f, glint=glint, r=0.03, gap=0.078, dark=True, refl=refl, refl_gain=refl_gain, name=name + '_gl')
     return vec(x, h - 0.10, z + 0.02)
