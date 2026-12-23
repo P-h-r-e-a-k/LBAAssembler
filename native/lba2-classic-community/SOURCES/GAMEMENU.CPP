@@ -18,6 +18,7 @@
 #include "MESSAGE.H"
 #include "IMAGE_LOAD.H"
 #include "MENU_LABELS.H"
+#include "SCENEKEEP.H" /* SceneKeep (Advanced options) */
 #include "RACEGAME.H" /* the race game's menu (RACEGAME.CPP) */
 
 #include <FILEIO/SAVEPNG.H>
@@ -108,6 +109,7 @@ S32 FlagShowEndDemo = FALSE;
 #define MENU_ID_DISPLAY_DISTANCE 2122 /* (OpenGL: the far ground as the software draws it, or level of detail -- TerrainLodFar) */
 #define MENU_ID_DISPLAY_FOCUS_PAUSE 2123 /* (the game in the background: paused or kept playing -- FOCUS_PAUSE.CPP) */
 #define MENU_ID_PICTURE_SIZE 2124        /* (the pictures shown with dialogue: their own size or fitted -- PictureSize) */
+#define MENU_ID_SCENE_KEEP 2125          /* (a scene walked back into: afresh or as it was left -- SCENEKEEP.CPP) */
 
 // Resolution sub-page rows occupy a reserved id range: row i carries id
 // MENU_ID_RESOLUTION_BASE + i, which BuildCustomMenuText and GereResolutionMenu
@@ -288,7 +290,7 @@ U16 LanguageMenu[] = {
 
 U16 AdvancedOptionMenu[] = {
     0,   // selected
-    8,   // nb entries
+    9,   // nb entries
     260, // y center
     0,   // .dia num
 
@@ -308,6 +310,8 @@ U16 AdvancedOptionMenu[] = {
     MENU_ID_PICTURE_SIZE,
     0,
     MENU_ID_DISPLAY_TEXT,
+    0,
+    MENU_ID_SCENE_KEEP,
 };
 
 // Camera submenu: the outdoor camera (Auto or Classic) and the indoor one
@@ -563,6 +567,11 @@ static void BuildCustomMenuText(S32 num, char *string) {
     case MENU_ID_PICTURE_SIZE:
         CopyUtf8ToCp850(string, 256,
                         GetLocalizedMenuLabel(PictureSize ? MENU_LABEL_PICTURES_FIT : MENU_LABEL_PICTURES_ORIGINAL));
+        break;
+
+    case MENU_ID_SCENE_KEEP:
+        CopyUtf8ToCp850(string, 256,
+                        GetLocalizedMenuLabel(SceneKeep ? MENU_LABEL_SCENES_KEPT : MENU_LABEL_SCENES_AFRESH));
         break;
 
     case MENU_ID_DISPLAY_FULLSCREEN:
@@ -4028,6 +4037,11 @@ S32 GereAdvancedOptionsMenu(void) {
             } else {
                 FlagDisplayText = TRUE;
             }
+            break;
+
+        case MENU_ID_SCENE_KEEP:
+            /* (all it can keep, or none; a number between is lba2.cfg's or the console's to give) */
+            SceneKeep = SceneKeep ? 0 : SCENE_KEEP_MAX;
             break;
         }
     }

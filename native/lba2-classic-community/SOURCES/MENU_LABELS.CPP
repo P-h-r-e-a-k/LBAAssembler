@@ -353,4 +353,20 @@ const struct MenuLabelRow LocalizedMenuLabels[MENU_LABEL_COUNT] = {
       "Ninguna",
       "Nessuna",
       "Nenhuma"}},
+    /* Advanced options' row for a scene walked back into: started afresh, as the original does, or as it was left
+       (SCENEKEEP.CPP, #538). */
+    {MENU_LABEL_SCENES_AFRESH,
+     {"Scenes start afresh",
+      "Scènes reprises au début",
+      "Szenen beginnen von vorn",
+      "Escenas desde el principio",
+      "Scene dall'inizio",
+      "Cenas do início"}},
+    {MENU_LABEL_SCENES_KEPT,
+     {"Scenes stay as you left them",
+      "Scènes comme vous les laissez",
+      "Szenen bleiben wie verlassen",
+      "Escenas como las dejaste",
+      "Scene come le hai lasciate",
+      "Cenas como você as deixou"}},
 };

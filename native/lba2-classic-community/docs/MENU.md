@@ -35,7 +35,8 @@ Main Menu
 │   │   ├── Auto camera / Classic camera [custom localized label, community addition]
 │   │   ├── Small videos / Full screen videos (27/28)
 │   │   ├── Fullscreen display OFF/ON     [custom localized label]
-│   │   └── Don't display text / Display text (16/17)
+│   │   ├── Don't display text / Display text (16/17)
+│   │   └── Scenes start afresh / Scenes stay as you left them [custom localized label, community addition]
 │   ├── Keyboard Config (14)
 └── Quit (75)
 ```
@@ -74,7 +75,7 @@ Flow: `RealGameMainMenu` (template) → `BuildGameMainMenu(firstloop)` → `Game
 - **Options** (`OptionsMenu`): top-level submenu for Sound volume, Choose language, Advanced options, and Keyboard Config. Reuses original `TEXT.HQR` labels where they already exist and keeps custom localized labels only for the new submenu concepts. Calls `GereVolumeMenu()`, `GereLanguageMenu()`, `GereAdvancedOptionsMenu()`, and `MenuConfig()`. Calls `SetDetailLevel()` on exit.
 - **Volume** (`GereVolumeMenu`): `VolumeMenuVoice` / `VolumeMenuNoVoice` depending on `FlagSpeak`. Sliders for Sample, Voice, Music, and General volume. Persisted via [CONFIG.md](CONFIG.md).
 - **Language** (`GereLanguageMenu`): cycles text language and voice language independently. Text changes reload `TEXT.HQR` immediately; voice changes set `VoiceLanguage` (any of the six, then None, which turns the dialogue text on; one the game has no `VOICES\` clips in says "(download required)": `VoiceLanguageNeedsDownload`) and the `LanguageCD` behind it.
-- **Advanced options** (`GereAdvancedOptionsMenu`): toggles stereo handling, movie cameras, follow camera, video playback size, the size of the pictures shown with dialogue, window fullscreen mode, and subtitle display; includes the existing Detail Level slider.
+- **Advanced options** (`GereAdvancedOptionsMenu`): toggles stereo handling, movie cameras, follow camera, video playback size, the size of the pictures shown with dialogue, window fullscreen mode, subtitle display, and whether a scene walked back into starts afresh or as it was left (`SceneKeep`); includes the existing Detail Level slider.
 - **Save/Load** (`SavedGameManagement`, `ChoosePlayerName`): Player name selection, save slots, `GameChoiceMenu[]`, `SavedConfirmMenu[]` for delete
 - **Keyboard config** (`MenuConfig`): standalone config tool in [SOURCES/CONFIG/](../SOURCES/CONFIG/) or in-game `ReadInputConfig`/`WriteInputConfig`
 
