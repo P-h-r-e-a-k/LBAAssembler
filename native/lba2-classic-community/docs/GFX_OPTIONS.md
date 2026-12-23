@@ -12,6 +12,7 @@ The dithered-shading and interior-scaling options are off by default, so a stock
 | Dithered shading | `gfx_dither` | `DitherShading` | (none) | 0 off, 1 on | (none) |
 | Picture size | `gfx_picture_size` | `PictureSize` | (none) | 0 original size, 1 fit to screen | Advanced options |
 | Interior render scaling | (none) | (none) | `LBA2_ISO_DIV` | 1 off, 2 to 4 | (none) |
+| Exterior view | `gfx_fov` | `ExteriorFov` | (none) | 0 the fixed focal, 1 the 1997 vertical view | (none) |
 | GPU bilinear sampling | `gpu_texfilter` | `GpuTexFilter` | (none) | 0 nearest, 1 bilinear | Bilinear (GPU renderer) |
 | GPU render quality | `quality` | `RenderQuality` | (none) | 1 native, 2 2×, 4 4× | Quality (GPU renderer) |
 
@@ -27,6 +28,14 @@ The dithered-shading and interior-scaling options are off by default, so a stock
 
 ```
 LBA2_ISO_DIV=2 ./lba2cc
+```
+
+**Exterior view** keeps the original's vertical field of view at any resolution. The exterior projection has one focal, `ChampX` / `ChampZ` = 600 ([SOURCES/3DEXT/VAR_EXT.CPP](../SOURCES/3DEXT/VAR_EXT.CPP)), so a pixel covers the same piece of the world at 1080 lines as at 480 and a taller frame shows more world rather than more detail: at 1920x1080 the view is about 116 by 84 degrees against the original's 56 by 44, with the extra height spent on sky and distant cube edges, and the hero a smaller part of the frame. With the setting on, the focal follows the height, `600 x h / 480` (`ExtFov_Focal` in [SOURCES/EXTFOV.H](../SOURCES/EXTFOV.H), set by `Init3DExtView`): the frame shows the 1997 height of world, only the width grows with the aspect ratio (about 71 degrees at 16:9), and detail grows with the resolution, 2.25 times at 1080 lines. At 480 lines it changes nothing. The near clip, the Auto camera's recompose for tall frames and the classic camera's margins, which make up for the taller view, stand down or follow with it, and sprites follow the focal like the geometry around them; particle dots, rain, snow, text and the HUD are drawn in pixels and stay as they are.
+
+A change from the console sets the projection again on the next frame of an exterior and draws the whole scene. In the race-track mode the view goes back to the fixed focal while Twinsen is in the car, whose cameras are composed for it, until he is out of it and the race's end is over (`RaceMod_KeepsView`). The original reads what is on screen (the lightning spell strikes the enemies drawn, a life script can test a drawn actor, the classic camera snaps on the hero's projected position), so at any height but 480 the view decides game state, with the setting as without it.
+
+```
+gfx_fov 1
 ```
 
 ## Ideas not yet wired up

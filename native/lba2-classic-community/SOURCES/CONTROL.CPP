@@ -13,6 +13,7 @@
 #include "PATCH.H"    /* NbPatches */
 #include "DIRECTORIES.H"
 #include "DISTRIB.H"     /* Distrib_Name, for the state description */
+#include "EXTFOV.H"      /* ExteriorFov, for the state description */
 #include "FOLLOWCAM.H"   /* Auto-camera state in the --dump-state report */
 #include "RES_CATALOG.H" /* RES_MIN_W / RES_MAX_W / RES_MIN_H / RES_MAX_H bounds */
 #include "RES_SWITCH.H"  /* Res_Switch for --res-switch-test */
@@ -3296,6 +3297,7 @@ S32 Control_DescribeState(char *out, size_t n) {
                          "settings.FollowCamHDPitchGain=%d\n"
                          "settings.FollowCamHDDistGain=%d\n"
                          "settings.FollowCamHDLeanGain=%d\n"
+                         "settings.ExteriorFov=%d\n"
                          "settings.FollowCamOrbitGlide=%d\n"
                          "settings.MouseCamera=%d\n"
                          "settings.MouseCameraDrag=%d\n"
@@ -3327,6 +3329,7 @@ S32 Control_DescribeState(char *out, size_t n) {
                          (int)FollowCamHDPitchGain,
                          (int)FollowCamHDDistGain,
                          (int)FollowCamHDLeanGain,
+                         (int)ExteriorFov, /* what is on screen is read by the game: EXTFOV.H */
                          (int)FollowCamOrbitGlide,
                          (int)FlagMouseCamera,
                          (int)FlagMouseCameraDrag,

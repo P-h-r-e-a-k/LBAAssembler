@@ -14,6 +14,7 @@
 #include "RACESKATE.H"
 #include "RACEGLIDE.H"
 #include "CUTAWAY.H"
+#include "EXTFOV.H"
 
 #include <POLYGON/POLY_JMP.H>
 
@@ -329,22 +330,30 @@ void Init3DExtView(void) {
     // At the default 640x480 this is the original (320, 240) — the hardcoded
     // literal Phase 0 of the widescreen plan flagged; see docs/WIDESCREEN.md
     // and docs/WIDESCREEN_PROJECTION_AUDIT.md.
-    // Near clip scales down as the framebuffer grows taller. The focal is fixed
-    // (ChampX/ChampZ), so a taller frame reveals more vertical FOV, which pulls
-    // the bottom of the frustum's ground intersection closer to the camera. The
-    // terrain trivial-rejects whole cells whose depth is within the near plane
-    // (zr <= NearClip in TERRAIN.CPP MaskVisible), so a fixed plane drops near
-    // terrain/buildings that are plainly in view at HD ("clipped on the right").
-    // Scale it with height to keep the near plane at the original screen-space
-    // position. Exact CLIP_NEAR at the original 480, so 480 is unchanged.
-    S32 nearClip = CLIP_NEAR;
-    if (ModeDesiredY > 480)
-        nearClip = CLIP_NEAR * 480 / (S32)ModeDesiredY;
+    // The focal is ChampX/ChampZ at every height, or follows it under the view
+    // lock (EXTFOV.H, gfx_fov). Without the lock a taller frame reveals more
+    // vertical FOV, which pulls the bottom of the frustum's ground intersection
+    // closer to the camera. The terrain trivial-rejects whole cells whose depth is
+    // within the near plane (zr <= NearClip in TERRAIN.CPP MaskVisible), so a fixed
+    // plane drops near terrain/buildings that are plainly in view at HD ("clipped on
+    // the right"): the near clip scales down with the height to stay at the original
+    // screen-space position. Exact CLIP_NEAR at the original 480, and under the lock.
+    // (the focal first: it settles which of the two views this is)
+    S32 focalX = ExtFov_FocalNow(ChampX), focalZ = ExtFov_FocalNow(ChampZ);
     SetProjection((S32)(ModeDesiredX / 2), (S32)(ModeDesiredY / 2),
-                  nearClip, ChampX, ChampZ);
+                  ExtFov_NearClipNow(CLIP_NEAR), focalX, focalZ);
     FollowCamApplyShownView();
 
     SetLightVector(AlphaLight, BetaLight, 0);
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+// The view set again when it is no longer the one wanted (EXTFOV.H)
+void ExtFov_ApplyPending(void) {
+    if (CubeMode != CUBE_EXTERIEUR OR !ExtFov_Stale())
+        return;
+    PtrInit3DView();
+    FirstTime = AFF_ALL_FLIP;
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/

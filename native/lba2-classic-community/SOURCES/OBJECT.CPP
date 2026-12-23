@@ -5762,8 +5762,8 @@ S32 AffOneObject(T_SORT *pt) {
             // bit set, and every sprite thrown at it -- Twinsen's magic ball among them -- was drawn laid on its side, 2026-10-07..08)
         } else // sprite
         {
-            SpriteX = Xp + PtrZvExtraRaw[num * 8 + 0]; // Add Hot Spot
-            SpriteY = Yp + PtrZvExtraRaw[num * 8 + 1];
+            SpriteX = Xp + PtrViewPixels(PtrZvExtraRaw[num * 8 + 0]); // Add Hot Spot
+            SpriteY = Yp + PtrViewPixels(PtrZvExtraRaw[num * 8 + 1]);
 
             // Toujours des sprites Raw
             CalculeScaleFactorSprite(ptrextra->PosX, ptrextra->PosY, ptrextra->PosZ, ptrextra->Scale & ~EXTRA_SCALE_TURNED);
@@ -5775,7 +5775,7 @@ S32 AffOneObject(T_SORT *pt) {
                 if (mirrored) {
                     const U8 *head = (const U8 *)bank + *(const U32 *)bank;
                     const S32 w = head[0], hot = (S8)head[2];
-                    SpriteX = Xp - PtrZvExtraRaw[num * 8 + 0] - (S32)(((S64)(2 * hot + w) * ScaleFactorSprite) >> 16);
+                    SpriteX = Xp - PtrViewPixels(PtrZvExtraRaw[num * 8 + 0]) - (S32)(((S64)(2 * hot + w) * ScaleFactorSprite) >> 16);
                     bank = mirrored;
                 }
             }

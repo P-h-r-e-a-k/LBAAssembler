@@ -65,7 +65,7 @@ The rule and its inverse live in [FOLLOWCAM_MATH.H](../SOURCES/FOLLOWCAM_MATH.H)
 
 ### Off-screen recenter (original behavior)
 
-When the hero projects outside the screen clip bounds (`MainLoop` in [PERSO.CPP](../SOURCES/PERSO.CPP)):
+When the hero projects outside the screen clip bounds (`MainLoop` in [PERSO.CPP](../SOURCES/PERSO.CPP)), less a margin of 80, 100, 80 and 50 pixels of the 1997 picture on the left, right, top and bottom (`PtrViewPixels`: at the scale of the view, so the snap fires at the original distance from the edge when a view setting enlarges it):
 
 - **Exterior:** `StartXCube`/`StartZCube` snap to the hero's rotated position (no interpolation). Then `CameraCenter(0)` applies the new position without reorienting `BetaCam`.
 - **Interior:** uses half-step interpolation (see above).
@@ -186,6 +186,8 @@ The follow-through is tuned for the stick, which springs back to centre so "no i
 **Zoom is per-session.** `FollowCamBaseDist` is neither persisted to `lba2.cfg` nor exposed as a console cvar. Only two things write the resting value: the first-frame init, and Center camera (Enter / gamepad B), which snaps it back to `FOLLOW_CAM_INITIAL_DIST`, the midpoint of the two `DefVueDistance` presets. Walking between scenes does not reset it. Changing the resting zoom therefore means editing `FOLLOW_CAM_INITIAL_DIST` in `FOLLOWCAM_CFG.H`; at tall render heights the HD recompose below also pulls the boom in, and that gain *is* live and persisted (`cam_hd_dist`).
 
 ### HD recompose (tall render heights)
+
+Only on the fixed focal, the default. Under the exterior view lock (`ExteriorFov` / `gfx_fov`, [EXTFOV.H](../SOURCES/EXTFOV.H)) the focal follows the height, the view is 480 lines of world tall at any resolution, and the recompose stands down (`ExtFov_ViewHeightNow`).
 
 The exterior projection has a fixed focal (`ChampX`/`ChampZ` = 600); a taller framebuffer therefore reveals more vertical field of view rather than zooming, so the frame fills with sky and the hero shrinks (see [WIDESCREEN.md](WIDESCREEN.md) "Vertical framing at HD"). At 1080p the vertical FOV roughly doubles, so the follow camera measurably mis-frames the subject: far away, with the upper third lost to sky.
 

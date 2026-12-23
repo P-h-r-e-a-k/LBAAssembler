@@ -8,6 +8,7 @@
 #include "CONTROL.H"         /* Control_Has* / Control_Get*: the per-run overrides */
 #include "DIRECTORIES.H"     /* the cfg's path */
 #include "DISTRIB.H"         /* Distrib_* : the release the data says it is */
+#include "EXTFOV.H"          /* ExteriorFov, the exterior view's row */
 #include "FOLLOWCAM.H"       /* the Auto camera's settings */
 #include "FOLLOWCAM_CFG.H"   /* and their defaults */
 #include "FOCUS_PAUSE.H"      /* PauseOnFocusLoss: the game in the background */
@@ -248,6 +249,9 @@ static const T_SETTING BootSettings[] = {
     {"SceneKeepIndoors", NULL, "scene_keep_indoors", &SceneKeepIndoors, SETTING_TRUTHY, 0, 0, 1,
      NULL, NULL, NULL, NULL,
      "With scene_keep on, scenes left or entered through a door are kept too: rooms, and the street outside"},
+    /* The exterior view's height of world: the frame's lines, or the 1997 game's 480 at any size (EXTFOV.H) */
+    {"ExteriorFov", NULL, "gfx_fov", &ExteriorFov, SETTING_TRUTHY, 0, 0, 1, NULL, NULL, NULL, NULL,
+     "Exterior view: 1 the original's height of world at any resolution, 0 taller frames see more"},
 };
 #define BOOT_SETTING_COUNT ((S32)(sizeof(BootSettings) / sizeof(BootSettings[0])))
 

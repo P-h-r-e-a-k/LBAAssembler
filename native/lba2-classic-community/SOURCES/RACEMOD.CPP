@@ -389,6 +389,7 @@
 #include "COMMON.H"
 #include "AMBIANCE.H"
 #include "DIRECTORIES.H"
+#include "EXTFOV.H"
 #include "HQR_NAMES.H"
 #include "INPUT.H"
 #include "INPUT_BINDINGS.H"
@@ -7554,6 +7555,9 @@ S32 RaceMod_Active(void) {
     return s_active;
 }
 
+// (s_active, not RaceMod_Active(): asked as the view is first set, before the car setup is read)
+S32 RaceMod_KeepsView(void) { return s_active && (Comportement == C_BUGGY || s_winStop || s_pullCam); }
+
 // weather=fine: Citadel Island as it is once the storm is over (the chapter-2 weather: no rain or thunder, the CITABAU island file with
 // its own light and palette, the clear sky). Asked by COMMON.H's storm macros whenever the island loads -- which can be before anything
 // else has asked for the race file, so this reads it too.
@@ -13349,7 +13353,7 @@ static void InsideNear(int on) {
         s_insideNear = 1;
     } else if (s_insideNear) {
         // (the exterior's own, as EXTFUNC.CPP Init3DExtView sets it)
-        NearClip = ModeDesiredY > 480 ? CLIP_NEAR * 480 / (S32)ModeDesiredY : CLIP_NEAR;
+        NearClip = ExtFov_NearClipNow(CLIP_NEAR);
         s_insideNear = 0;
     }
 }

@@ -270,6 +270,16 @@ seam (original, currently hidden by 4:3 framing).
 4. **Constrain offered resolutions.** Derive height from width at a fixed aspect so
    HD means "wider, not taller." Sidesteps the issue with almost no rendering work,
    but isn't true native tall-HD.
+5. **Scale the focal with the height.** `ChampX`/`ChampZ` become `600 × h / 480`,
+   so the vertical FOV is the original's at any height and only the horizontal grows
+   with the aspect; detail grows with the resolution instead of the view. **Shipped
+   as an opt-in**, `ExteriorFov` / `gfx_fov` ([GFX_OPTIONS.md](GFX_OPTIONS.md),
+   `SOURCES/EXTFOV.H`). With it on, the near clip returns to its original value, the
+   Auto camera's HD recompose (option 2's shipped half) stands down, and the classic
+   camera's off-screen margins and the sprites' hot spots follow the focal. It never
+   reveals the sky edge, and it keeps the full frame for 3D, at the cost of the extra
+   vertical world a taller frame could show. Not in the race-track mode's car, whose
+   cameras are composed for the fixed focal.
 
 **Leaning:** recompose rather than crop or reveal — keep the widescreen horizontal
 FOV, and treat the extra vertical with a modest aspect-proportional `VueDistance`

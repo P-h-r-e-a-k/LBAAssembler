@@ -26,6 +26,7 @@ extern S32 GfxDitherShading;
 #include "CONSOLE/CONSOLE_CMD.H" // Console_ApplyPendingResSwitch: registered as the pre-frame callback below
 #include "RENDER_SWITCH.H"  // RendererSwitchCount: the whole scene drawn again after a renderer switch
 #include "EXIT_SCREEN.H"
+#include "EXTFOV.H"         /* ExtFov_ApplyPending */
 #include "PERFTRACE.H"
 #include "TOUCH_INPUT.H"
 #include <SYSTEM/CUE.H>
@@ -2169,7 +2170,8 @@ restartloop:
                     isoFollow = (xm != StartXCube OR zm != StartZCube) ? 1 : 0;
                 }
 
-                if ((isoFollow OR(Xp<(ClipWindowXMin + 80) OR Xp>(ClipWindowXMax - 100) OR Yp<(80 + ClipWindowYMin) OR Yp>(ClipWindowYMax - 50)))
+                /* The margins, 1997 pixels, at the scale of the view (PtrViewPixels). */
+                if ((isoFollow OR(Xp<(ClipWindowXMin + PtrViewPixels(80)) OR Xp>(ClipWindowXMax - PtrViewPixels(100)) OR Yp<(PtrViewPixels(80) + ClipWindowYMin) OR Yp>(ClipWindowYMax - PtrViewPixels(50))))
                         AND !(FollowCamera AND CubeMode == CUBE_EXTERIEUR)) {
                     SaveTimer();
 
@@ -2243,6 +2245,9 @@ restartloop:
         { extern void RaceMod_Story(void); RaceMod_Story(); }        /* a race-track mod's sprint: its intro, its end, the dream's waking up (RACEMOD.CPP) */
         { extern void Arcade_Frame(void); Arcade_Frame(); }          /* an arcade cabinet's game asked for by its script (ARCADE.CPP) */
         { extern void PopTerm_Frame(void); PopTerm_Frame(); }        /* Popcorn, LM_POPCORN's, on the tower's terminal (POPTERM.CPP) */
+        /* The view set again after a change of the setting, or as Twinsen gets into the race game's car or out of it
+           (EXTFOV.H): here, outside any modal that owns the projection, and before the frame is drawn. */
+        ExtFov_ApplyPending();
         /* THE EYE HALF OF THE INTERIOR FOLLOW (FOLLOWCAM.H), and the last thing before the frame is
            drawn: it puts the eye on the hero, who the tick above has just moved, so the picture moves
            by his own step every frame instead of waiting for him to reach a tile and then catching up

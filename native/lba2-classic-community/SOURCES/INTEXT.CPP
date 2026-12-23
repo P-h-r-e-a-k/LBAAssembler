@@ -18,6 +18,7 @@
 
 #include <GPU/GPURENDERER.H> // ClearFBO + scene interior mark: terrain-pass frame boundary
 #include "INTEXT.H"
+#include "EXTFOV.H" /* ExtFov_PixelsNow: the exterior view's pixels */
 
 extern T_OBJET *APtObj; // dans OBJECT.CPP
 
@@ -263,6 +264,14 @@ S32 PtrGetScreenBrick(S32 xp, S32 yp) {
 			 ▀▀▀▀▀ ▀▀  ▀ ▀▀  ▀ ▀▀    ▀▀  ▀
  *══════════════════════════════════════════════════════════════════════════*/
 
+// A distance of the scene's picture given in 1997 pixels (a sprite's hot spot, a
+// margin at the screen's edge), in this view's pixels: the exterior's when its focal
+// follows the frame's height (EXTFOV.H), px as it is otherwise
+S32 PtrViewPixels(S32 px) {
+    return CubeMode == CUBE_EXTERIEUR ? ExtFov_PixelsNow(px) : px;
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
 // Calcule les coordonnees du sprite (SCENARIQUE) suivant le mode
 void PtrProjectSprite(S32 xw, S32 yw, S32 zw, S32 sprite) {
     S32 mindx, mindy;
@@ -278,8 +287,8 @@ void PtrProjectSprite(S32 xw, S32 yw, S32 zw, S32 sprite) {
         zvptr = PtrZvExtraRaw;
     }
 
-    mindx = zvptr[sprite * 8 + 0];
-    mindy = zvptr[sprite * 8 + 1];
+    mindx = PtrViewPixels(zvptr[sprite * 8 + 0]);
+    mindy = PtrViewPixels(zvptr[sprite * 8 + 1]);
 
     SpriteX = Xp + mindx;
     SpriteY = Yp + mindy;

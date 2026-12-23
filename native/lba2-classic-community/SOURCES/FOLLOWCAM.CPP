@@ -1,6 +1,7 @@
 #include "C_EXTERN.H"
 
 #include "CONSOLE/CONSOLE.H" /* Console_RegisterCvar, for this module's own cvars */
+#include "EXTFOV.H" /* ExtFov_ViewHeightNow: the height of world the recompose composes for */
 #include "FOLLOWCAM.H"
 #include "FOLLOWCAM_CFG.H"
 #include "FOLLOWCAM_MATH.H"
@@ -285,7 +286,7 @@ static S32 FollowCamWorldReturnCarry = 0; /* thousandths of a unit the return ha
  * host test covers). Callers pass 0 instead inside a camera zone, so an authored
  * shot is never recomposed. Tuning in FOLLOWCAM_CFG.H. */
 static S32 FollowCamHDExcess(void) {
-    return FollowCamHDExcessFor(FollowCamHDRecompose, (S32)ModeDesiredY, FollowCamHDExcessCap);
+    return FollowCamHDExcessFor(FollowCamHDRecompose, ExtFov_ViewHeightNow(), FollowCamHDExcessCap);
 }
 
 /* cam_shot_blend_ms. Whether a blend may be shown at all: the Auto camera has
