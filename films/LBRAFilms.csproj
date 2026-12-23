@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The story's own films (films\*.SMK), a library of their own, which Terrain/FerryFilms.cs reads them from: LBA Assembler, tools/ScriptRoundTrip
+    and LBRA's installer (LittleBigRacingAdventure/Installer/LBRAInstaller.csproj) refer to it. A single-file program keeps each of its files
+    compressed only if that saves a quarter of it. Films hardly compress, and with 68 MB of them inside the program's own DLL the whole DLL
+    was kept as it is: the setup and the editor were 29 MB larger for it (2026-12-23).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>LBRAFilms</RootNamespace>
+    <AssemblyName>LBRAFilms</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="*.SMK" LogicalName="Films/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -87,7 +87,7 @@
     <!-- the ballroom's waltz (made from a recording: music\BALLROOM.OGG) and its licence, as the app carries them (Terrain/Ballroom/BallroomMusic.cs) -->
     <EmbeddedResource Include="..\..\music\*.ogg;..\..\music\*.txt" LogicalName="Music/%(Filename)%(Extension)" />
     <!-- the ferry's own films, as the app carries them (Terrain/FerryFilms.cs) -->
-    <EmbeddedResource Include="..\..\films\*.SMK" LogicalName="Films/%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\films\LBRAFilms.csproj" />
     <!-- the bodies' and scenes' names, as the app carries them (HqdDescriptions: a machine without LBAPackageManager's FileDesc) -->
     <EmbeddedResource Include="..\..\Assets\FileDesc\*.HQD" LogicalName="FileDesc.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\Assets\Postcards\*.BMP" LogicalName="Postcards/%(Filename)%(Extension)" />
