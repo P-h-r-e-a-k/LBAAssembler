@@ -745,15 +745,15 @@ ZOE_NOSE = (0.0, -0.031, 0.135)      # the tip of her nose in the head's frame (
 
 def zoe_materials(s):
     m = s.mat
-    m('zo_hair', srgb(250, 206, 56), 0.5, 40)           # (the retail intro's: bright yellow)
-    m('zo_hair_dark', srgb(206, 150, 30), 0.3, 30)
+    m('zo_hair', srgb(232, 164, 36), 0.25, 24)          # (the retail intro's: golden, darker in the shade)
+    m('zo_hair_dark', srgb(160, 98, 20), 0.15, 20)
     m('zo_green', srgb(60, 130, 84), 0.5, 50)           # (the band round her hair's ball, her necklace)
     m('zo_lidpink', srgb(212, 96, 132), 0.02, 6)         # (her painted lids)
     m('zo_lash', srgb(58, 20, 30), 0.02, 6)
     m('zo_tooth', srgb(236, 232, 222), 0.2, 20)
     m('zo_lip', srgb(150, 28, 44), 0.4, 40)
-    m('zo_suit', srgb(226, 30, 34), 0.3, 30)            # (the red one-piece suit)
-    m('zo_suit_dark', srgb(150, 16, 24), 0.2, 20)
+    m('zo_suit', srgb(226, 30, 34), 0.03, 6)            # (the red one-piece suit)
+    m('zo_suit_dark', srgb(150, 16, 24), 0.03, 6)
     m('oil', srgb(46, 38, 38), 0.5, 40)
     m('oil_soft', srgb(128, 104, 88), 0.1, 12, flags=SKIN)   # (a smudge: grey-brown, blending into her skin)
     m('zo_boot', srgb(150, 92, 48), 0.4, 36)            # (her brown shoes)
@@ -821,17 +821,19 @@ def zoe_head(s, p=None):
     if 0 < sp < 1:
         for j in range(7):
             a = j * 0.9 + 0.3
-            d = unit(vec(math.cos(a) * 0.9, 0.55 + 0.35 * math.sin(j * 2.1), 0.5 + 0.4 * math.sin(a)))
-            s.sphere('zo_drop', 'sweat', nose + d * (0.015 + 0.06 * sp) - vec(0, 0.04 * sp * sp, 0), 0.004 * (1 - sp) + 0.001)
+            d = unit(vec(math.cos(a) * 0.5 + 0.9, 0.6 + 0.3 * math.sin(j * 2.1), 1.1 + 0.4 * math.sin(a)))      # (up, forward and to one side: their shadows miss her cheek)
+            s.sphere('zo_drop', 'sweat', nose + d * (0.03 + 0.06 * sp) - vec(0, 0.04 * sp * sp, 0), 0.002 * (1 - sp) + 0.0006)       # (small: they cast no shadow to speak of on her cheek)
     # her hair: a ball on her crown in a green band, a short pony tail falling from it down behind to her neck
     with s.push(T(0, 0.118, -0.062) @ Rz(p['hair_sway'] * 0.4) @ Rx(-34)):
         s.torus('zo_band', 'zo_green', (0, 0.004, 0), 0.04, 0.013)
         hr = 'zo_hair'
         s.sphere(hr, 'zo_hair', (0, 0.05, -0.004), 0.058, k=0.01)
         with s.push(T(0, 0.05, -0.04) @ Rz(p['hair_sway']) @ Rx(-p['hair_nod'])):
-            ctl = [(0, 0.0, 0.0, 0.034), (-0.045, 0.03, -0.01, 0.04), (-0.105, 0.012, 0.0, 0.042), (-0.142, -0.05, 0.02, 0.036),      # (out to one side and down:
-                   (-0.152, -0.125, 0.04, 0.026), (-0.146, -0.185, 0.05, 0.01)]                                                        #  seen from the front)
+            ctl = [(0, 0.0, 0.0, 0.016), (-0.04, 0.026, -0.008, 0.021), (-0.09, 0.016, 0.0, 0.029), (-0.122, -0.026, 0.014, 0.029),   # (out to one side and down, seen
+                   (-0.132, -0.075, 0.026, 0.02), (-0.128, -0.118, 0.034, 0.005)]                                                      #  from the front; narrow, full, a point)
             M2.tube(s, hr, 'zo_hair', M2.curve(ctl, 3), k=0.012)
+            for dy, dz in ((0.0, 0.92), (0.55, 0.6), (-0.55, 0.6)):                 # its grooves
+                M2.tube(s, 'zo_tail_grooves', 'zo_hair_dark', M2.curve([(x, y + dy * r, z + dz * r, 0.0035) for x, y, z, r in ctl[1:5]], 3), k=0.002)
         for j in range(5):
             a = j * 0.6 - 1.2
             s.box(hr, 'zo_hair_dark', (0.016 * a, 0.0, -0.07), (0.002, 0.3, 0.12), rot=Rz(a * 5), rnd=0, op=PAINT, k=0.002)
@@ -871,7 +873,7 @@ def _zoe_arms(s, p, dress, sy, arms):
         if arms is not None:
             if key not in arms:
                 s.rcone('zo_arm_' + key, 'zoe_skin', sh, sh + vec(side * 0.03, -0.2, 0.02), 0.036, 0.03, k=0.03)
-                s.sphere('zo_arm_' + key + '_sl', 'zo_suit', sh, 0.046, k=0.03)                    # (the sleeve: a group of its own, or it blends to orange)
+                s.ellipsoid('zo_arm_' + key + '_sl', 'zo_suit', sh, (0.045, 0.04, 0.045), k=0.03)                   # (the sleeve: a group of its own, or it blends to orange)
                 s.rcone('zo_arm_' + key + '_sl', 'zo_suit', sh, sh + vec(side * 0.015, -0.09, 0.008), 0.045, 0.041, k=0.03)
                 continue
             a = arms[key]
