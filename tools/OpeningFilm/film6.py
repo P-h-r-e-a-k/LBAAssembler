@@ -388,8 +388,8 @@ def tim_frame(s, u, L):
         tim(s, dict(head_yaw=turn, head_pitch=6 * sigh + 2, hunch=-sigh * 1.2, lids=0.2 + 0.5 * sigh, smile=-0.5, lid_tilt=10, brow_in=0.5,
                     ear_droop_l=0.3 + 0.5 * sigh, ear_droop_r=0.3 + 0.5 * sigh, lean=3 * sigh, tray_tip=3 * math.sin(u * 2.0), twist=-12 * (1 - keys(u, [(1.4, 0.0), (2.2, 1.0)]))))
     c = TAVERN_SITE + vec(0, 0.95, 0)
-    e = spline(u, [(0.0, c + vec(-1.5, 0.15, 3.2)), (L, c + vec(-1.2, 0.1, 2.6))])
-    s.look(e, c + vec(0.2, 0.0, 0), 38)
+    e = spline(u, [(0.0, c + vec(0.25, 0.15, 3.4)), (L, c + vec(0.05, 0.1, 2.8))])
+    s.look(e, c + vec(-0.45, 0.0, 0), 38)
     s.post = dict(glow=0.3, t=s.time, grade=s.grade)
 
 
