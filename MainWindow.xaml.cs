@@ -1746,14 +1746,15 @@ public partial class MainWindow : Window
         }
         if (scriptSession.EditedScenes.Any(s => Lba2ScriptFixes.TargetScenes.Contains(s)))
         {
-            MessageBox.Show(this, "Scenes 36, 100 or 180 have unsaved script edits. Save or discard them first.", Lba2ScriptFixes.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "Scenes 10, 36, 100, 134, 180 or 181 have unsaved script edits. Save or discard them first.", Lba2ScriptFixes.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var confirm = MessageBox.Show(this,
-            "Fix three known retail script bugs?\n\n" +
+            "Fix four known retail script bugs?\n\n" +
             "- White Leaf Desert Bazaar (scene 36): buying the holomap never actually unlocks it.\n" +
             "- Wannies Island mine (scene 100): the Dino-Fly clover box can be farmed repeatedly.\n" +
-            "- Island CX (scene 180): its clover box shares a flag with scene 129's, so collecting one breaks the other.\n\n" +
+            "- Island CX (scene 180): its clover box shares a flag with scene 129's, so collecting one breaks the other.\n" +
+            "- Temple of Bu, Otringal's bar and the Emperor's room (scenes 10, 134, 181): picking up the Meca-Penguin there leaves Twinsen with one, however many he had.\n\n" +
             $"Folder: {gameRoot}\n\nThe original SCENE.HQR is kept as a .bak copy.",
             Lba2ScriptFixes.Title, MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.OK) return;

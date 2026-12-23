@@ -5,13 +5,18 @@ A full scan of every retail life script (222 scenes, `E:\GOG Games\LBA2 - Death 
 scanner (`tools/ScriptRoundTrip/PickupFlagScan.cs`, command `pickupflags`). These are data bugs baked
 into the shipped `SCENE.HQR`, not engine bugs - fixing them means patching the actor life scripts.
 
-The three confirmed bugs (#1-#3) can now be patched from the app itself: **Tools > "LBA2: Fix scripting
+The four confirmed bugs (#1-#3 and #5) can now be patched from the app itself: **Tools > "LBA2: Fix scripting
 errors…"** (`Lba2ScriptFixes.cs`). It edits each actor's life-script C text through the same
 `ScriptSession`/`SceneScripts` compiler the script editor window uses, only if the actor's script still
 has the exact known-buggy text (idempotent - a second run, or running it on an already-fixed SCENE.HQR,
 reports "nothing to change" instead of touching anything), and saves through `SceneStore` like any other
-scene edit (one `.bak` backup, one Edit > Undo step covering all three scenes). The minor #4 finding is
+scene edit (one `.bak` backup, one Edit > Undo step covering all the scenes). The minor #4 finding is
 left alone (no real gameplay impact, and there's nothing to unambiguously "fix" - see below).
+
+The race mod's build applies the same fixes to the SCENE.HQR it makes (`Lba2ScriptFixes.ApplyToBuild`, the
+last step of `RaceTrackService.Build` before its check), each one skipped quietly where a scene of ours no
+longer has the slip. LBRA's story uses game variables 242, 244 and 247 itself, so with the story in the
+build the two clover boxes get variables of their own: 390 (scene 100) and 391 (scene 180).
 
 Regenerate the supporting data with:
 ```
@@ -116,6 +121,17 @@ dotnet run -c Release -- pickupflags "E:\GOG Games\LBA2 - Death rooms"          
   the cutscene and call `inc_clover_box()` again - an infinite, repeatable max-life farm at this one spot.
 - **Likely fix:** add `set_var_game(242, 1);` alongside `inc_clover_box();` in `comportement_3`, matching
   the pattern used by every other clover box.
+
+### 5. Picking up a Meca-Penguin leaves Twinsen with one, however many he had
+
+- **Where:** scene 10 (Temple of Bu, actor 43), scene 134 (Otringal, backstage at the bar, actor 12) and
+  scene 181 (Island CX, the Emperor's room, actor 21) - the Meca-Penguins lying in the scene.
+- **What the code does:** `found_object(14); set_var_game(14, 1); suicide();`
+- **Why it's a bug:** `var_game(14)` is a count (the shop at the bazaar adds to it, throwing one takes one
+  off), and each of these actors is there while Twinsen has up to 5 (scene 134: 9), so the scripts expect him
+  to have some already. With 3 in his pocket the pickup leaves him with 1.
+- **Fix:** `add_var_game(14, 1);`. Found by the engine's own project upstream (its `RETAILSCRIPT` table,
+  which mends the same bytes as the scene loads).
 
 ## Minor / low-confidence finding
 

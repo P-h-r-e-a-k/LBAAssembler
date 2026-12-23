@@ -48,7 +48,7 @@ void comportement_1()
     // The user, 2026-11-04: "Let's make all those changes" -- the proposal's: "in the halls, a narrow door: 'STAFF ONLY. TO THE
     // EMPEROR'S PALACE.' Through it (on foot, after the race), a short passage that comes out of the palace dungeon's fireplace, where
     // the race's secret warp already goes" -- LBA2's scene 180, Island CX's secret passage (it runs under a room of the Emperor's): a
-    // corridor of cages, a lift at each end, its kashes and its clover box (var 244) as the game has them. Built:
+    // corridor of cages, a lift at each end, its kashes and its clover box (its flag Lba2ScriptFixes.StoryCxBoxVar) as the game has them. Built:
     //   - the door: in the halls, by the road's inner curb on the long straight past the gas monsters, against the control room's south
     //     wall (Island CX Mk2's scene of the cube that holds StaffDoor -- the start scene), one of Island CX's sliding door panels
     //     (SPRITES.HQR 159, the game's scene 181's) standing there, its sign read with Action: before FunFrock's note is read "STAFF
@@ -153,7 +153,7 @@ void comportement_1()
             var door = RaceTrackScenes.SpriteProp(x, floorTop, back - 100, PassageSprite, 9);
             return s.Add(model, door, Talker("0 <= chapter()", $"            message({sign});", 1500));
         });
-        s.Log.Add($"the staff passage: the door in scene {doorScene}, scene {StaffPassage} (var 244 its clover box, as the game's), out in the palace's dungeon in scene {palaceScene}; " +
+        s.Log.Add($"the staff passage: the door in scene {doorScene}, scene {StaffPassage} (its clover box as the game's), out in the palace's dungeon in scene {palaceScene}; " +
                   $"open once Q_CXKEY ({QCxKey}) is {KeyNote} or more (the note read, chapter 13); the way back from the dungeon's south wall");
     }
 
