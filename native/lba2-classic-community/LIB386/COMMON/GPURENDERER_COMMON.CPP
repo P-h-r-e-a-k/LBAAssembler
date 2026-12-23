@@ -2505,7 +2505,7 @@ S32 GpuRenderer_RenderTriangleList(S32 typePoly, S32 colorPoly,
             if (polyLightRow >= 0) {
                 dst[k].Light = (U16)polyLightRow;
             }
-            dst[k].Mode = polyMode;
+            dst[k].Mode = (U8)(polyMode | (Fill_Flag_OnPixels ? GPU_MODE_ON_PIXELS : 0));
             dst[k].Flat = polyFlat;
             dst[k].Flags = polyFlags;
             dst[k].Slot = (U8)(atlasSlot | (Fill_CutHere ? 0x80 : 0)); // (bit 7: the cut-away's -- POLY.H Fill_CutHere)

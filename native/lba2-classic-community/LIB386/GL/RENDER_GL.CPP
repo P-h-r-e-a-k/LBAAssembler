@@ -350,7 +350,7 @@ static const char *s_clutVertSrc =
     "attribute vec4 aUVBox;\n"
     "attribute float aClutRow;\n"   /* GPU_POLYMODE_PER_VERTEX: the polygon's CLUT base row (GpuVertex.ClutRow) */
     "uniform vec2 uScreenScale;\n" /* 2.0/resX, 2.0/resY */
-    "uniform vec2 uPixOffset;\n" /* engine pixels added to a polygon's corners: GL_DrawTriangles */
+    "uniform float uRowShift;\n" /* engine rows a polygon is drawn further down: GL_DrawTriangles */
     /* Perspective-correct interpolation: the SW rasterizer
        (POLYTZF/POLYTEXZ, Z-textured types 16-24) interpolates
        MapU/MapV/ZBuf over W = 1/Z.  w=1.0 in clip space makes varyings
@@ -377,14 +377,15 @@ static const char *s_clutVertSrc =
     "void main() {\n"
     "    vTexOffset = aTexOffset;\n"
     "    vClutRow = aClutRow;\n"
-    "    vEng = aPos + uPixOffset;\n"
-    "    vMode = aMode;\n"
+    "    float onPixels = step(127.5, aMode);\n" /* GPU_MODE_ON_PIXELS */
+    "    vEng = vec2(aPos.x, aPos.y + uRowShift * (1.0 - onPixels));\n"
+    "    vMode = aMode - 128.0 * onPixels;\n"
     "    vFlat = aFlat;\n"
     "    vFlags = aFlags;\n"
     "    vSlot = aSlot;\n"
     "    vUVBox = aUVBox / 256.0;\n"
-    "    float cx = (aPos.x + uPixOffset.x) * uScreenScale.x - 1.0;\n"
-    "    float cy = 1.0 - (aPos.y + uPixOffset.y) * uScreenScale.y;\n"
+    "    float cx = vEng.x * uScreenScale.x - 1.0;\n"
+    "    float cy = 1.0 - vEng.y * uScreenScale.y;\n"
     /* Window depth = 1 - aZ/65535: the whole range, one 16-bit step per Z unit, as the software Z-buffer compares them (the
        upper half alone put two Z units in each step). */
     "    gl_Position = vec4(cx, cy, 1.0 - 2.0 * aZ / 65535.0, 1.0);\n"
@@ -812,7 +813,7 @@ static GLint s_clut_uAtlas = -1;
 static GLint s_clut_uCLUT = -1;
 static GLint s_clut_uPalette = -1;
 static GLint s_clut_uScreenScale = -1;
-static GLint s_clut_uPixOffset = -1;
+static GLint s_clut_uRowShift = -1;
 static GLint s_clut_uPolyMode = -1;
 static GLint s_clut_uFlatColor = -1;
 static GLint s_clut_uCLUTBaseRow = -1;
@@ -1192,7 +1193,7 @@ static S32 GL_CreateContext(U32 resX, U32 resY) {
     s_clut_uCLUT = glGetUniformLocation(s_clutProgram, "uCLUT");
     s_clut_uPalette = glGetUniformLocation(s_clutProgram, "uPalette");
     s_clut_uScreenScale = glGetUniformLocation(s_clutProgram, "uScreenScale");
-    s_clut_uPixOffset = glGetUniformLocation(s_clutProgram, "uPixOffset");
+    s_clut_uRowShift = glGetUniformLocation(s_clutProgram, "uRowShift");
     s_clut_uPolyMode = glGetUniformLocation(s_clutProgram, "uPolyMode");
     s_clut_uFlatColor = glGetUniformLocation(s_clutProgram, "uFlatColor");
     s_clut_uCLUTBaseRow = glGetUniformLocation(s_clutProgram, "uCLUTBaseRow");
@@ -2364,23 +2365,24 @@ static void GL_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     /* Map GpuDrawParams onto the CLUT shader uniforms. */
     glUniform2f(s_clut_uScreenScale, params->screenScale[0],
                 params->screenScale[1]);
-    /* A polygon half a pixel down: the software fillers take each row's
+    /* A polygon half a row down: the software fillers take each row's
        edges, texture and depth at the row's top (Fill_CurXMin and the rest
        stepped once a row from the top corner, 0.5 added only across), where
        GL samples a pixel at its centre -- every sloped edge and texture
        came out half a row off the software's (scene sweep, 51 pictures:
        85.8% of pixels within 8 of the software's -> 92.4%). Sprites,
-       bricks, spans and blend quads are on the pixel grid already. A 256th
-       of a row less: a polygon's level edge then lies through pixel
-       centres, and GL gives a centre on an edge to the polygon below it (the
-       window's rows run up) where the software's fillers, which start each
-       polygon at its top row, give it to the one above; without it the row
-       under a level edge is the next polygon's (scenes 42, 46 and 48: 75.5,
-       52.6 and 50.9% of pixels as the software's -> 76.8, 53.1 and 51.3%). */
+       bricks, spans and blend quads are on the pixel grid already, and so
+       are a body's lines, which the vertex shader leaves where they are
+       (GPU_MODE_ON_PIXELS). A 256th of a row less: half a row puts
+       a level edge exactly through pixel centres, and GL gives a centre on
+       an edge to the polygon above it (the window's rows run up), where the
+       software's picture mostly has the one below, whose top row it is, as
+       SDL3 GPU's has (scenes 42, 46 and 48: 75.5, 52.6 and 50.9% of pixels
+       as the software's -> 76.8, 53.1 and 51.3%). */
     {
         const int poly = params->polyMode <= 5 ||
                          params->polyMode == GPU_POLYMODE_PER_VERTEX;
-        glUniform2f(s_clut_uPixOffset, 0.0f, poly ? 0.5f - 1.0f / 256.0f : 0.0f);
+        glUniform1f(s_clut_uRowShift, poly ? 0.5f - 1.0f / 256.0f : 0.0f);
     }
     glUniform1i(s_clut_uPolyMode, params->polyMode);
     glUniform1i(s_clut_uPerVertex, params->polyMode == GPU_POLYMODE_PER_VERTEX ? 1 : 0);

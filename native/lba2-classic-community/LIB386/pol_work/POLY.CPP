@@ -114,6 +114,7 @@ U8 Fill_Flag_Fog = FALSE;     // True if FOG active
 U8 Fill_Flag_ZBuffer = FALSE; // True if ZBUFFER is active
 U8 Fill_Flag_NZW = FALSE;     // True if NZW active
 U8 Fill_Flag_3DPass = FALSE;  // True while the engine's 3D pass is open
+U8 Fill_Flag_OnPixels = FALSE; // True while a body's line goes to the hook
 
 S32 Fill_Trame_Parity = 0; ///< Parity for trame polygons
 

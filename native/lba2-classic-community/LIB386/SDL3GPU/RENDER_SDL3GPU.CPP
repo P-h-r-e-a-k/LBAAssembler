@@ -2501,25 +2501,26 @@ static void S3_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
 
     /* Repack the packed vertex into the float layout the shaders consume
        (SDL3 GPU has no single 16-bit or 8-bit vertex formats). A polygon
-       half a pixel down, as the GL backend's uPixOffset: the software
+       half a row down, as the GL backend's uRowShift: the software
        fillers take each row's edges, texture and depth at the row's top,
        where the GPU samples a pixel at its centre. Sprites, bricks, spans
-       and blend quads are on the pixel grid already. */
+       and blend quads are on the pixel grid already, and so are a body's
+       lines (GPU_MODE_ON_PIXELS). */
     {
-        const float pixY = (params->polyMode <= 5 || params->polyMode == GPU_POLYMODE_PER_VERTEX) ? 0.5f : 0.0f;
+        const float rowShift = (params->polyMode <= 5 || params->polyMode == GPU_POLYMODE_PER_VERTEX) ? 0.5f : 0.0f;
         first = s_frameVertCount;
         for (i = 0; i < vertexCount; i++) {
             const GpuVertex *v = &verts[i];
             float *o = &s_frameVerts[(first + i) * S3_VERTEX_FLOATS];
             o[0] = (float)v->XE;
-            o[1] = (float)v->YE + pixY;
+            o[1] = (float)v->YE + ((v->Mode & GPU_MODE_ON_PIXELS) ? 0.0f : rowShift);
             o[2] = (float)v->MapU;
             o[3] = (float)v->MapV;
             o[4] = (float)v->Light;
             o[5] = (float)v->ZO;
             o[6] = (float)v->RepMask;
             o[7] = (float)v->TexOffset;
-            o[8] = (float)v->Mode;
+            o[8] = (float)(v->Mode & ~GPU_MODE_ON_PIXELS);
             o[9] = (float)v->Flat;
             o[10] = (float)v->Flags;
             o[11] = (float)v->Slot;

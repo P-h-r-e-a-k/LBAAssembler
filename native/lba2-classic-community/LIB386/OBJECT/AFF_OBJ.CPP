@@ -1173,7 +1173,12 @@ static S32 LineOnGpu(S32 x0, S32 y0, S32 x1, S32 y1, S32 colour, U16 z0, U16 z1)
     pts[1].Pt_XE = (S16)x1;             pts[1].Pt_YE = (S16)y1;             pts[1].Pt_ZO = z1;
     pts[2].Pt_XE = (S16)(x1 + acrossX); pts[2].Pt_YE = (S16)(y1 + acrossY); pts[2].Pt_ZO = z1;
     pts[3].Pt_XE = (S16)(x0 + acrossX); pts[3].Pt_YE = (S16)(y0 + acrossY); pts[3].Pt_ZO = z0;
-    return Fill_Poly_GpuOnly(1, colour, 4, pts);
+    // (the quad is laid round the line's own pixels: it isn't drawn half a row down as a polygon is, and as a sphere is, whose middle
+    // row is its centre's)
+    Fill_Flag_OnPixels = TRUE;
+    const S32 drawn = Fill_Poly_GpuOnly(1, colour, 4, pts);
+    Fill_Flag_OnPixels = FALSE;
+    return drawn;
 }
 
 // ************

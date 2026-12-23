@@ -101,7 +101,7 @@ typedef struct GpuVertex {
     // The polygon's own draw state, read by the shader in GPU_POLYMODE_PER_VERTEX batches (GpuRenderer_RenderTriangleList), so
     // polygons of different types, colours and texture windows share one draw. Other batches leave these as they are.
     U16 TexOffset; ///< texture window within the atlas page: (row << 8) + column, added after the repeat mask (ObjPtrMap + offset)
-    U8 Mode;       ///< the poly mode (GpuDrawParams.polyMode 0-5)
+    U8 Mode;       ///< the poly mode (GpuDrawParams.polyMode 0-5); bit 7 (GPU_MODE_ON_PIXELS): drawn where its corners are
     U8 Flat;       ///< the colour byte (flatColor)
     U8 Flags;      ///< bit 0 chroma key; bits 1-2 the CLUT row: 0 from the light, 1 the batch's base row, 2 base + Flat; bits 3-4 alphaMode;
                    ///< bit 5 a fog filler's Gouraud or texel-is-index: each pixel's index through the current CLUT row (Gouraud: in
@@ -120,6 +120,10 @@ typedef struct GpuVertex {
 
 /* GpuDrawParams.polyMode of a batch whose polygons carry their mode, colour, flags and texture window in their vertices. */
 #define GPU_POLYMODE_PER_VERTEX 9
+
+/* GpuVertex.Mode of a polygon laid round the pixels it covers: a body's line (POLY.H Fill_Flag_OnPixels). The backends draw the
+   others half a row down, on the rows the software's fillers take their edges at, and this where it is. */
+#define GPU_MODE_ON_PIXELS 0x80
 #pragma pack(pop)
 
 //──────────────────────────────────────────────────────────────────────────

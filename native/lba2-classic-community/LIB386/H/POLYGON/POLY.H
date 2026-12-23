@@ -166,6 +166,7 @@ extern U8 Fill_Flag_Fog;     ///< True if FOG is active
 extern U8 Fill_Flag_ZBuffer; ///< True if ZBUFFER is active
 extern U8 Fill_Flag_NZW;     ///< True if NZW is active
 extern U8 Fill_Flag_3DPass;  ///< True while the engine's 3D pass is open
+extern U8 Fill_Flag_OnPixels; ///< True while a body's line goes to the hook: a quad laid round the pixels it covers (AFF_OBJ.CPP LineOnGpu)
 
 extern S32 Fill_Trame_Parity; ///< Parity for trame polygons
 
