@@ -236,6 +236,73 @@ def ff_flickshot(f, t=0.0):
     return make
 
 
+
+# ---------------------------------------------------------------- Zoe
+ZO = M3.ZOE_EXPR
+
+
+def zoe_scene(pose, dress, size, ss, arms=None, light='harbour', cam=None, t=0.0, extra=None):
+    """Zoe from the waist up. light: 'harbour' (the opening film's harbour wall: a heavy sky, the last low sun warm from her
+    side) or 'bedside' (the candle's, the night's blue behind her: the dream's last shot)."""
+    s = base(size, ss)
+    s.time = t
+    if light == 'harbour':
+        s.zenith = vec(*srgb(70, 92, 140)); s.horizon = vec(*srgb(196, 190, 190)); s.cloud_cover = 0.85
+        s.sun_dir = unit(vec(-0.6, 0.38, 0.6)); s.sun_col = vec(2.9, 2.3, 1.7); s.exposure = 0.46
+    else:
+        s.set_night(cover=1.0, cloud_dark=(0.012, 0.016, 0.03), cloud_lit=(0.012, 0.016, 0.03), town_glow=(0, 0, 0), amb_add=(0.035, 0.05, 0.09))
+        s.sun_dir = unit(vec(0.3, 0.8, 0.5)); s.sun_col = vec(0.1, 0.13, 0.22)
+        s.zenith = vec(0.02, 0.03, 0.06); s.horizon = vec(0.02, 0.03, 0.06); s.exposure = 0.95
+        s.lamp(vec(-0.45, 0.2, 0.5), (4.2, 2.5, 1.05), radius=0.03, rng=0.5)
+        s.lamp(vec(0.6, 0.4, 0.5), (0.3, 0.4, 0.7), radius=0.1, rng=0.6, shadow=False)
+        s.box('wall', 'bedwood', (0, 0.2, -0.9), (3, 3, 0.05), rnd=0)
+    head = M3.zoe_bust(s, pose, dress, arms)
+    if extra:
+        extra(s, head)
+    eye, at, fov = cam or (vec(0.16, 0.06, 0.98), vec(0.0, 0.035, 0.05), 30)
+    s.look(head + eye, head + at, fov)
+    return s
+
+
+def zoe_whole(pose, dress, size, ss):
+    s = base(size, ss)
+    s.zenith = vec(*srgb(70, 92, 140)); s.horizon = vec(*srgb(196, 190, 190)); s.cloud_cover = 0.85
+    s.sun_dir = unit(vec(-0.6, 0.38, 0.6)); s.sun_col = vec(2.9, 2.3, 1.7); s.exposure = 0.46
+    s.mat('quay', srgb(150, 140, 128), 0.08, 10)
+    s.box('quay', 'quay', (0, -0.1, 0), (3, 0.1, 3), rnd=0)
+    M3.zoe_body(s, pose, dress)
+    s.look(vec(0.55, 0.75, 2.35), vec(0, 0.6, 0), 33)
+    return s
+
+
+def zoe_shoulder(size, ss, t=0.0):
+    """The dream's last shot: her hand on his shoulder, he waking."""
+    s = tw_bed(size, ss, dict(lids=0.62, lids_low=0.15, smile=0.35, cheeks=0.2, head_yaw=-16, head_roll=4, gaze=(0.6, 0.2), lid_tilt=5), cam='front')
+    top = (BED @ np.array([-0.172, 0.0, 0.0, 1.0]))[:3] + vec(-0.01, 0.07, 0.0)
+    M3.zoe_arm(s, 1, top + vec(-0.25, 0.25, 0.14), top, vec(0.8, -0.45, -0.25), vec(0.25, -1, 0.05), **{k[7:]: v for k, v in ZO['on_shoulder'].items()},
+               pole=(-0.3, 0.9, 0.5))
+    head = (BED @ np.array([0, 0.245, 0.012, 1.0]))[:3]
+    s.look(head + vec(0.0, 0.94, 0.5), head + vec(-0.07, 0.0, 0.09), 40)
+    return s
+
+
+ZOE_OIL = dict(oil=1.0)
+ZOE_STILLS = dict(
+    zoe_shoulder=zoe_shoulder,
+    zoe_smile=lambda size, ss: zoe_scene(dict(ZO['smiling'], head_yaw=-16, head_roll=4, gaze=(0.45, 0.1), **ZOE_OIL), 'work', size, ss),
+    zoe_sky=lambda size, ss: zoe_scene(dict(ZO['sky'], head_yaw=8, **ZOE_OIL), 'work', size, ss),
+    zoe_drop1=lambda size, ss: zoe_scene(dict(ZO['drop_blink'], splash=0.35, **ZOE_OIL), 'work', size, ss),
+    zoe_drop2=lambda size, ss: zoe_scene(dict(ZO['cross_eyed'], **ZOE_OIL), 'work', size, ss),
+    zoe_laugh=lambda size, ss: zoe_scene(dict(ZO['laugh'], **ZOE_OIL), 'work', size, ss),
+    zoe_fond=lambda size, ss: zoe_scene(dict(ZO['fond_tired'], head_yaw=-14, gaze=(0.35, -0.3)), 'red', size, ss, light='bedside'),
+    zoe_worried=lambda size, ss: zoe_scene(dict(ZO['worried'], head_yaw=-12, head_pitch=8, gaze=(0.3, -0.4)), 'red', size, ss, light='bedside'),
+    zoe_red=lambda size, ss: zoe_whole(dict(ZO['smiling'], head_yaw=14, gaze=(-0.3, 0.0), hand_r=vec(0.1, -0.27, 0.16), hand_r_fw=vec(-0.8, -0.2, 0.3),
+                                            hand_r_palm=vec(0, 0, -1), hand_r_curls=0.2), 'red', size, ss),
+    zoe_work=lambda size, ss: zoe_whole(dict(ZO['smiling'], head_yaw=14, gaze=(-0.3, 0.0), oil=1.0, hand_l=vec(-0.19, -0.26, 0.06), hand_l_fw=vec(0.5, -0.6, 0.3),
+                                             hand_l_palm=vec(0.8, 0, -0.5), hand_l_curls=0.75, hand_l_thumb=0.6), 'work', size, ss),
+)
+
+
 STILLS = dict(
     ff_flick0=ff_flickshot(0.0), ff_flick1=ff_flickshot(0.55), ff_flick2=ff_flickshot(1.0),
     ff_grin=lambda size, ss: ff_scene(FF['grin'], size, ss),
@@ -246,6 +313,7 @@ STILLS = dict(
     ff_stand=ff_stand, ff_flick=ff_flick, ff_hang=ff_hang,
     tw_asleep=tw_asleep, tw_falling=tw_falling, tw_reach=tw_reach, tw_steer=tw_steer,
 )
+STILLS.update(ZOE_STILLS)
 
 
 # ---------------------------------------------------------------- the clip: FunFrock's grin -> laugh -> the grin fading
