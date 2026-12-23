@@ -761,8 +761,8 @@ def zoe_head(s, p=None):
     sm, mo, mw, ch = p['smile'], p['mouth_open'], p['mouth_wide'], p['cheeks']
     jd = mo * 0.02
     s.capsule(hd, 'zoe_skin', (0, -0.225, -0.02), (0, -0.12, -0.01), 0.028, k=0.02)               # the neck: slim
-    top = (vec(0, 0.012, 0.0), vec(0.093, 0.146, 0.106))
-    low = (vec(0, -0.05 - jd * 0.5, 0.01), vec(0.09, 0.096 + jd * 0.5, 0.1))
+    top = (vec(0, 0.02, 0.0), vec(0.098, 0.126, 0.108))
+    low = (vec(0, -0.046 - jd * 0.5, 0.01), vec(0.092, 0.092 + jd * 0.5, 0.1))
     s.ellipsoid(hd, 'zoe_skin', top[0], top[1], k=0.03)                                           # the egg
     s.ellipsoid(hd, 'zoe_skin', low[0], low[1], k=0.05)                                           # cheeks and jaw
     s.sphere(hd, 'zoe_skin', (0, -0.126 - jd, 0.045), 0.024, k=0.05)                              # a soft chin
@@ -775,7 +775,7 @@ def zoe_head(s, p=None):
     s.ellipsoid(hd, 'zoe_skin', (0, -0.028, 0.108), (0.015, 0.018, 0.024), rot=Rx(-25), k=0.012)  # the nose: small and pointed
     s.sphere(hd, 'zoe_skin', (0, -0.037, 0.124), 0.0105, k=0.01)
     # her hair on her head: smooth, a clean hairline
-    s.ellipsoid(hd, 'zo_hair', (0, 0.086, -0.05), (0.106, 0.1, 0.118), op=PAINT, k=0.004)
+    s.ellipsoid(hd, 'zo_hair', (0, 0.09, -0.05), (0.11, 0.09, 0.12), op=PAINT, k=0.004)
     for side in (-1, 1):
         s.ellipsoid(hd, 'skin_dark', (side * 0.108, -0.013, -0.006), (0.008, 0.018, 0.012), op=SUB, k=0.008)
         er_ = 'zo_earring_' + ('l' if side < 0 else 'r')
@@ -807,7 +807,7 @@ def zoe_head(s, p=None):
             d = unit(vec(math.cos(a) * 0.9, 0.55 + 0.35 * math.sin(j * 2.1), 0.5 + 0.4 * math.sin(a)))
             s.sphere('zo_drop', 'sweat', nose + d * (0.015 + 0.06 * sp) - vec(0, 0.04 * sp * sp, 0), 0.004 * (1 - sp) + 0.001)
     # her hair: a ball on her crown in a green band, a short pony tail falling from it down behind to her neck
-    with s.push(T(0, 0.142, -0.03) @ Rz(p['hair_sway'] * 0.4) @ Rx(-14)):
+    with s.push(T(0, 0.13, -0.03) @ Rz(p['hair_sway'] * 0.4) @ Rx(-14)):
         s.torus('zo_band', 'zo_green', (0, 0.004, 0), 0.04, 0.013)
         hr = 'zo_hair'
         s.sphere(hr, 'zo_hair', (0, 0.05, -0.004), 0.058, k=0.01)

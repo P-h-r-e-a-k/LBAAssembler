@@ -298,8 +298,6 @@ ZOE_STILLS = dict(
     zoe_worried=lambda size, ss: zoe_scene(dict(ZO['worried'], head_yaw=-12, head_pitch=8, gaze=(0.3, -0.4)), 'red', size, ss, light='bedside'),
     zoe_red=lambda size, ss: zoe_whole(dict(ZO['smiling'], head_yaw=14, gaze=(-0.3, 0.0), hand_r=vec(0.1, -0.27, 0.16), hand_r_fw=vec(-0.8, -0.2, 0.3),
                                             hand_r_palm=vec(0, 0, -1), hand_r_curls=0.2), 'red', size, ss),
-    zoe_work=lambda size, ss: zoe_whole(dict(ZO['smiling'], head_yaw=14, gaze=(-0.3, 0.0), oil=1.0, hand_l=vec(-0.19, -0.26, 0.06), hand_l_fw=vec(0.5, -0.6, 0.3),
-                                             hand_l_palm=vec(0.8, 0, -0.5), hand_l_curls=0.75, hand_l_thumb=0.6), 'work', size, ss),
 )
 
 
