@@ -258,11 +258,19 @@ At the user's request ("Tomorrow let's make all those changes, any fix upstream 
 - **Mouse wheel and lightning:** ccca237f with 06203d22, and b2e49999.
 - **Not taken:** a2e6d3e6, which only serves the new menu.
 
+**Scenes that stay as you left them** (#538, our own PR #927 there): c4c88a97 with 42304816, then 07de6df3, 6aa0f39f, f92dbd64, dd17a71c and 9937a134. `SceneKeep` (0 to 4 scenes) and `SceneKeepIndoors`, both off by default, and a row in Advanced options. Different here:
+- All 1024 game variables are watched as the scripts run, object by object, the wide ones too.
+- A variable a scene sets as it starts is put back as the scene is resumed (42's 165, the sewer plate).
+- The Desert's travelling merchant alone starts afresh: with him, his scenes never resumed.
+- Nothing is kept or resumed in a race, a chase, a ghost's race, with two players, in a car on an island with a track, on a lift, in tow, or in a cut-scene, nor in the scenes whose people the engine runs (ferries, velodrome, bowling, darts, ring, ballroom, barley, skatepark, beacon).
+
+**Direct3D 12 for SDL3 GPU:** c001bc93 and cc4caf7f. Windows builds embed DXIL and SPIR-V, ask for Direct3D 12 first and fall back to Vulkan. The build needs `spirv-cross` and `dxc` (ours are in E:/dump/tools; docs/TOOLING.md in the engine says how the configure is told). Ours besides: the fallback also when the device can't have the window, and `SDL_GPU_DRIVER` obeyed.
+
 **Ours, met while a script went through the menus:** the coloured dots along the top after F4 on a page that saves its rows, VSync off lost when going back to software, pages cut at the cinema bars after a change of renderer or resolution, and the options' backdrop undimmed after one of their pages.
 
 **Offered back:** PR #955 (the dithered rows, mirrored on SDL3 GPU), PR #956 (half a row down) and PR #957 (the dithered types' light); #926 brought up to date. #955 and #957 change neighbouring lines of docs/RENDERER.md: main goes into whichever lands second.
 
-**Not taken:** the Vita, Switch, Android, Xbox and macOS ports, big-endian support, the session recorder, the WAV music producer (it plays past our loop points), CD and OGG music streamed (our own cache loops them), and the new menu system. Direct3D 12 for SDL3 GPU (c001bc93) isn't ported yet: it needs two shader tools to build.
+**Not taken:** the Vita, Switch, Android, Xbox and macOS ports, big-endian support, the session recorder, the WAV music producer (it plays past our loop points), CD and OGG music streamed (our own cache loops them), and the new menu system.
 
 **Checked after the renderers' merge:** scenes 0, 1, 5, 42, 46, 48 and 65, the engine with the game's fixes alone against the one with both. Software is the same to the pixel in all seven. OpenGL and SDL3 GPU are the same in 0, 1 and 5, and in the other four 0.1 to 2.3% of the pixels differ, each scene nearer to software's than before.
 
