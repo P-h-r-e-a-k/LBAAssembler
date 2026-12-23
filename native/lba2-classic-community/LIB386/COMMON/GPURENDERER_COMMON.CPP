@@ -2483,6 +2483,10 @@ S32 GpuRenderer_RenderTriangleList(S32 typePoly, S32 colorPoly,
     if (Fill_GroundTiles && typePoly >= POLY_TEXTURE && typePoly <= POLY_TEXTURE_Z_FOG) {
         polyFlags |= 0x80;
     }
+    /* The dithered types' corners have their light kept from row 1 to just under 14, as the software's fillers keep it
+       (Calc_DitherXSlopeFPU, Calc_TextureDitherXSlopeFPU, in every filler bank). From a corner at 0 the dither drew the row under the
+       ramp's darkest too: a face of colour 0x2F, its ramp from 0x30, came out dotted with 0x2F, the ramp before's brightest. */
+    const S32 saturateLight = typePoly == 5 || typePoly == 7 || typePoly == POLY_TEXTURE_DITHER || typePoly == POLY_TEXTURE_INCRUST_DITHER;
     // (the polygon's texture coordinates' box: the bilinear filter keeps to it -- GpuVertex.UMin)
     U16 uMin = 0xFFFF, vMin = 0xFFFF, uMax = 0, vMax = 0;
     for (S32 i = 0; i < nbPoints; i++) {
@@ -2504,6 +2508,8 @@ S32 GpuRenderer_RenderTriangleList(S32 typePoly, S32 colorPoly,
             dst[k].TexOffset = polyTexOffset;
             if (polyLightRow >= 0) {
                 dst[k].Light = (U16)polyLightRow;
+            } else if (saturateLight) {
+                dst[k].Light = dst[k].Light < 256 ? 256 : dst[k].Light >= 14 * 256 ? 14 * 256 - 1 : dst[k].Light;
             }
             dst[k].Mode = (U8)(polyMode | (Fill_Flag_OnPixels ? GPU_MODE_ON_PIXELS : 0));
             dst[k].Flat = polyFlat;
