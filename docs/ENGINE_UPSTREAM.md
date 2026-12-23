@@ -264,9 +264,18 @@ At the user's request ("Tomorrow let's make all those changes, any fix upstream 
 - The Desert's travelling merchant alone starts afresh: with him, his scenes never resumed.
 - Nothing is kept or resumed in a race, a chase, a ghost's race, with two players, in a car on an island with a track, on a lift, in tow, or in a cut-scene, nor in the scenes whose people the engine runs (ferries, velodrome, bowling, darts, ring, ballroom, barley, skatepark, beacon).
 
+**The view of the 1997 game at any resolution:** 5f3f939e with b5ff7c4e and c4d84aee outdoors, c4bfe35f with 67cec171 and 3cb7f93e indoors, and of 02a42fdc only the setting. `ExteriorFov` and `InteriorView` in lba2.cfg, `gfx_fov` and `gfx_iso_view` in the console, and one row for both on the Camera page. Different here:
+- Both are off by default; upstream turns them on (02a42fdc, b6a473ec).
+- `cam_hd` stays, so b5ff7c4e's warning about the setting it retires isn't there.
+- Never in the race-track mod's car, indoors or out: the race keeps its own camera.
+- Upstream's flags for a change still to be made are a check before each frame here.
+- The rows of its recorder and of its new menu are not taken.
+
 **Direct3D 12 for SDL3 GPU:** c001bc93 and cc4caf7f. Windows builds embed DXIL and SPIR-V, ask for Direct3D 12 first and fall back to Vulkan. The build needs `spirv-cross` and `dxc` (ours are in E:/dump/tools; docs/TOOLING.md in the engine says how the configure is told). Ours besides: the fallback also when the device can't have the window, and `SDL_GPU_DRIVER` obeyed.
 
 **Ours, met while a script went through the menus:** the coloured dots along the top after F4 on a page that saves its rows, VSync off lost when going back to software, pages cut at the cinema bars after a change of renderer or resolution, and the options' backdrop undimmed after one of their pages.
+
+**Ours, met by the view's port:** the editor's `lba2_renderer` didn't link since the console's port (`SceneFreeze_NewScene`), and indoors the magic ball and what is dropped were drawn at 0.84 of their size since October (the turned extras' flag taken off a scale of -1).
 
 **Offered back:** PR #955 (the dithered rows, mirrored on SDL3 GPU), PR #956 (half a row down) and PR #957 (the dithered types' light); #926 brought up to date. #955 and #957 change neighbouring lines of docs/RENDERER.md: main goes into whichever lands second.
 
