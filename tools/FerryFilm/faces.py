@@ -4,7 +4,9 @@ be, and a short clip of FunFrock acting (a grin, a laugh, the grin fading), to j
     python faces.py still <name> <out.png> [--size 640x400] [--ss 2]     one still (names: `python faces.py list`)
     python faces.py stills <out folder>                                  all of them, and each as the game will show it
                                                                           (<name>_game.png: 320x200, 256 colours, twice the size)
-    python faces.py clip <frames folder> [--only a-b]                    the clip's frames (CLIP_FRAMES of them, 15 a second)
+    python faces.py clip <funfrock|fall|steer> <frames folder> [--only a-b]   a clip's frames (15 a second): FunFrock's grin, laugh
+                                                                          and the grin fading; Twinsen falling into white and
+                                                                          asleep on his pillow; his sleeping hands steering
     python faces.py mp4 <frames folder> <out.mp4> [--game]               the clip as a video (--game: as the game shows it)
 
 DREAMFILM_RENDER / DREAMFILM_WORK name the renderer and a folder for its scene files; DREAMFILM_THREADS how many threads a
@@ -40,14 +42,14 @@ def base(size, ss):
 FF = dict(
     grin=dict(smile=1.0, mouth_open=0.03, cheeks=1.0, lids=0.34, lids_low=0.42, brow_in=-1.0, brow_asym=0.35, head_pitch=10, head_yaw=-8,
               head_roll=5, gaze=(0.15, -0.5), sneer=0.25),
-    laugh=dict(smile=0.75, mouth_open=0.12, jaw=1.0, cheeks=1.0, lids=0.97, lids_low=0.0, brow_in=-0.2, brow_up=0.7, head_pitch=-20,
+    laugh=dict(smile=0.75, mouth_open=0.12, jaw=1.0, cheeks=1.0, lids=0.97, lids_low=0.0, brow_in=-0.2, brow_up=0.7, head_pitch=-12,
                head_yaw=6, head_roll=-4, shoulders=1.0, tuft_nod=14, mouth_wide=0.95),
     fade1=dict(smile=0.55, mouth_open=0.026, cheeks=0.5, lids=0.12, lids_low=0.15, brow_in=-0.45, brow_up=0.2, head_pitch=4, head_yaw=-4,
                gaze=(-0.55, -0.35), lid_tilt=-6),
     fade2=dict(smile=0.05, mouth_open=0.022, cheeks=0.1, lids=0.04, brow_in=0.35, brow_up=0.6, head_pitch=0, head_yaw=-10, head_roll=-3,
                gaze=(-0.75, -0.5), eye_big=1.14, pupil=0.4, lid_tilt=4, mouth_wide=0.9),
     fade3=dict(smile=-0.75, mouth_open=0.05, jaw=0.45, cheeks=0.0, lids=0.0, brow_in=1.0, brow_up=1.0, head_pitch=-5, head_yaw=-14,
-               head_roll=-6, gaze=(-0.8, -0.65), eye_big=1.3, pupil=0.3, lid_tilt=12, mouth_wide=0.72, shoulders=0.8),
+               head_roll=-6, gaze=(-0.8, -0.65), eye_big=1.3, pupil=0.3, lid_tilt=12, mouth_wide=0.72, shoulders=0.8, sweat=0.6, tuft_droop=0.8),
 )
 
 
@@ -64,62 +66,136 @@ def ff_scene(pose, size, ss, t=0.0):
     return s
 
 
-# ---------------------------------------------------------------- Twinsen
-def tw_asleep(size, ss, t=0.0):
-    """Asleep on his pillow, smiling: the bedside candle's light on one side, the night's blue on the other."""
+def ff_whole(pose, size, ss, eye, at, fov=34, chest=None, bar=None):
     s = base(size, ss)
+    s.zenith = vec(*srgb(58, 110, 206)); s.horizon = vec(*srgb(176, 206, 236))
+    s.cloud_cover = 0.5
+    s.sun_dir = unit(vec(-0.55, 0.5, 0.62)); s.sun_col = vec(2.7, 2.45, 2.05)
+    s.exposure = 0.42
+    M3.funfrock_body(s, pose, chest)
+    if bar is not None:             # (his car's bumper, to hang from)
+        s.capsule('bumper', 'rail', bar + vec(-0.7, 0, 0), bar + vec(0.7, 0, 0), 0.035)
+    s.look(eye, at, fov)
+    return s
+
+
+def ff_stand(size, ss):
+    p = dict(FF['grin'], head_pitch=4, head_yaw=-12, hand_r=vec(0.3, -0.22, 0.32), hand_r_fw=vec(-0.5, 0.2, 0.8), hand_r_palm=vec(-0.3, 0.9, 0.2),
+             hand_r_curls=0.25, hand_r_spread=0.8, twist=-12)
+    return ff_whole(p, size, ss, vec(0.9, 0.55, 2.9), vec(0, 0.8, 0), 34)
+
+
+def ff_flick(size, ss):
+    """Leaning down over the little car, the finger held back by the thumb."""
+    p = dict(FF['grin'], lean=34, twist=-6, head_pitch=-14, head_yaw=-4, gaze=(0.25, -0.8), shoulders=0.5,
+             hand_r=vec(0.22, -0.2, 0.5), hand_r_fw=vec(-0.1, 0.25, 0.95), hand_r_palm=vec(-1, -0.35, 0.0), hand_r_spread=1.0, **M3.FF_EXPR['flick_ready'])
+    return ff_whole(p, size, ss, vec(-0.75, 0.2, 1.45), vec(0.08, 0.74, 0.46), 46)
+
+
+def ff_hang(size, ss):
+    """Hanging from his bumper by both hands, his legs kicking, the grin gone."""
+    p = dict(FF['fade3'], head_pitch=14, head_yaw=10, head_roll=5, gaze=(0.2, -0.9), shoulders=1.0, tip=5, lean=-4,
+             hand_l=vec(-0.24, 0.72, 0.16), hand_l_fw=vec(0.05, 1, 0.1), hand_l_palm=vec(0, -0.2, 1),
+             hand_r=vec(0.24, 0.72, 0.16), hand_r_fw=vec(-0.05, 1, 0.1), hand_r_palm=vec(0, -0.2, 1),
+             skirt=(0.1, -0.12), foot_l=(0.0, 0.12, 0.14), foot_r=(0.04, -0.1, 0.02), **M3.FF_EXPR['grip'])
+    return ff_whole(p, size, ss, vec(0.75, 1.5, 2.7), vec(0, 0.95, 0.05), 36, bar=vec(0, M3.FF_CHEST + 0.84, 0.24))
+
+
+# ---------------------------------------------------------------- Twinsen
+BED = T(0, 0.085, 0.02) @ Rx(-90) @ Rx(12)        # him on his back, his head on the pillow
+
+
+def tw_bed(size, ss, pose, arms=None, cam='face', t=0.0, push=0.0):
+    """His bed by the candle's light, the night's blue on the other side (scene 0: teal duvet, cream pillows, the candle on the
+    bedside table); he in his blue pyjamas and night cap. cam: 'face' (close on his face) or 'steer' (his hands too)."""
+    s = base(size, ss)
+    s.time = t
     s.set_night(cover=1.0, cloud_dark=(0.012, 0.016, 0.03), cloud_lit=(0.012, 0.016, 0.03), town_glow=(0, 0, 0), amb_add=(0.035, 0.05, 0.09))
     s.sun_dir = unit(vec(0.3, 0.8, 0.5)); s.sun_col = vec(0.1, 0.13, 0.22)
     s.zenith = vec(0.02, 0.03, 0.06); s.horizon = vec(0.02, 0.03, 0.06)
     s.exposure = 0.95
-    # the bed: he lies on his back along +z (his head toward -z), the pillow under his head, the duvet to his chest
     s.rbox('pillow', 'pillow', (0, -0.035, -0.34), (0.36, 0.07, 0.22), R=0.12, rnd=0.06)
     s.ellipsoid('pillow', 'pillow', (0, 0.0, -0.36), (0.3, 0.07, 0.17), k=0.08)
     s.sphere('pillow', 'pillow', (0, 0.36, -0.3), 0.36, op=SUB, k=0.1)                    # (the dent his head makes)
     s.box('bed', 'duvet', (0, -0.12, 0.6), (0.6, 0.1, 0.9), rnd=0.05)
-    s.ellipsoid('duvet', 'duvet', (0, 0.045, 0.42), (0.36, 0.1, 0.4), k=0.05)
-    s.ellipsoid('duvet', 'duvet', (-0.2, 0.05, 0.3), (0.2, 0.07, 0.2), k=0.12)
+    dz = 0.16 if arms else 0.0                                                             # (his arms out over it)
+    s.ellipsoid('duvet', 'duvet', (0, 0.045, 0.42 + dz), (0.36, 0.1, 0.4), k=0.05)
+    s.ellipsoid('duvet', 'duvet', (-0.2, 0.05, 0.3 + dz), (0.2, 0.07, 0.2), k=0.12)
     s.box('headboard', 'bedwood', (0, 0.1, -0.66), (0.62, 0.34, 0.04), rnd=0.02)
     s.box('bed2', 'pillow', (0, -0.14, -0.2), (0.6, 0.06, 0.5), rnd=0.03)
-    # the candle on the bedside table, at his left
     cz = vec(0.5, 0.36, -0.42)
     s.cyl('candle', 'candle', cz - vec(0, 0.2, 0), cz - vec(0, 0.04, 0), 0.022)
-    s.ellipsoid('flame', 'flame', cz, (0.011, 0.028, 0.011))
-    s.lamp(cz + vec(-0.03, 0.03, 0.02), (4.2, 2.5, 1.05), radius=0.03, rng=0.42)
-    pose = dict(lids=1.0, smile=0.95, cheeks=0.9, head_yaw=14, head_roll=-5, head_pitch=4, mouth_wide=1.1)
-    with s.push(T(0, 0.085, 0.02) @ Rx(-90) @ Rx(12)):
-        head = M3.twinsen_bust(s, pose, dress='pyjamas')
-    # from over his chest, a little to the candle's side, his head upright in the picture and leant over on the pillow
-    s.look(head + vec(0.28, 0.56, 0.3), head + vec(0.05, 0.0, 0.0), 35)
-    s.up = unit(vec(0.32, 0.2, -1))
+    fl = 1 + 0.06 * math.sin(t * 13.0) + 0.04 * math.sin(t * 7.3 + 1)                    # the flame's flicker
+    s.ellipsoid('flame', 'flame', cz, (0.011, 0.028 * fl, 0.011))
+    s.lamp(cz + vec(-0.03, 0.03, 0.02), (4.2 * fl, 2.5 * fl, 1.05 * fl), radius=0.03, rng=0.42)
+    with s.push(BED):
+        head = M3.twinsen_bust(s, pose, dress='pyjamas', arms=arms)
+    if cam == 'face':     # from over his chest, a little to the candle's side, his head upright in the picture, leant over on the pillow
+        s.look(head + vec(0.28, 0.56, 0.3) * (1 - 0.12 * push), head + vec(0.05, 0.0, 0.0), 35)
+        s.up = unit(vec(0.32, 0.2, -1))
+    else:                 # from over his knees: his face and his hands on the wheel that isn't there
+        s.look(head + vec(0.42, 0.78, 0.86) * (1 - 0.08 * push), head + vec(0.02, 0.06, 0.22), 36)
+        s.up = unit(vec(0.2, 0.6, -1))
     return s
 
 
-def tw_falling(size, ss, t=0.0):
-    """Falling into white, frightened: seen from above, his hands thrown up toward us, his pony tail streaming up."""
+ASLEEP = dict(lids=1.0, smile=0.95, cheeks=0.9, head_yaw=14, head_roll=-5, head_pitch=4, mouth_wide=1.1)
+
+
+def tw_asleep(size, ss, t=0.0):
+    """Asleep on his pillow, smiling."""
+    return tw_bed(size, ss, ASLEEP)
+
+
+def wheel_hands(angle, gear=0.0, grip=0.75):
+    """His hands on the wheel he dreams of (the bust's frame, lying or not): turned by angle (degrees); gear 0..1: the right hand
+    off it and down to the gear stick."""
+    C = vec(0, -0.17, 0.3); R = 0.125
+    a = math.radians(angle)
+    d = vec(math.cos(a), math.sin(a), 0)
+    right = lerp(C + d * R, vec(0.25, -0.3, 0.2), gear)
+    return dict(l=(C - d * R, vec(0.45, 0.35, 0.8), vec(1, 0, -0.25), grip, 0.2, 0.6),
+                r=(right, lerp(vec(-0.45, 0.35, 0.8), vec(0, 0.3, 0.9), gear), vec(-1, 0, -0.25), grip + 0.1 * gear, 0.2, 0.6))
+
+
+def tw_steer(size, ss, t=0.0):
+    """Steering in his sleep."""
+    return tw_bed(size, ss, dict(ASLEEP, head_roll=-9), arms=wheel_hands(16), cam='steer')
+
+
+FALL = dict(lids=0.0, eye_big=1.22, pupil=0.75, mouth_open=1.0, mouth_wide=0.82, smile=-0.5, lid_tilt=14, gaze=(0.0, 0.25),
+            head_pitch=-34, head_roll=7, head_yaw=-5, tail_lift=0.85, tail_sway=-10, tail_nod=-30)
+FALL_ARMS = dict(l=(vec(-0.26, 0.3, 0.3), vec(-0.3, 0.8, 0.6), vec(0.1, -0.3, 1), 0.1, 1.0),
+                 r=(vec(0.22, 0.2, 0.36), vec(0.3, 0.7, 0.7), vec(-0.1, -0.4, 1), 0.25, 1.0))
+
+
+def tw_fall(size, ss, pose, arms, away=0.0, spin=0.0):
+    """Falling into white, frightened: seen from above, his hands thrown up toward us, his pony tail streaming up. away: how far
+    he has fallen from us (0 close .. 1); spin: his body's turn as he falls (degrees)."""
     s = base(size, ss)
     s.zenith = vec(3.2, 3.2, 3.2); s.horizon = vec(2.6, 2.75, 3.0); s.cloud_cover = 0.0
     s.sun_dir = unit(vec(-0.5, 0.75, 0.42)); s.sun_col = vec(2.0, 1.9, 1.75)
     s.exposure = 0.4
-    pose = dict(lids=0.0, eye_big=1.22, pupil=0.75, mouth_open=1.0, mouth_wide=0.82, smile=-0.5, lid_tilt=14, gaze=(0.0, 0.25),
-                head_pitch=-34, head_roll=7, head_yaw=-5, tail_lift=0.85, tail_sway=-10, tail_nod=-30)
-    arms = dict(l=(vec(-0.26, 0.3, 0.3), vec(-0.3, 0.8, 0.6), vec(0.1, -0.3, 1), 0.1, 1.0),
-                r=(vec(0.22, 0.2, 0.36), vec(0.3, 0.7, 0.7), vec(-0.1, -0.4, 1), 0.25, 1.0))
-    with s.push(Rz(-12) @ Rx(24)):
+    with s.push(Rz(-12 + spin) @ Rx(24)):
         M3.twinsen_bust(s, pose, dress='jumper', arms=arms)
-    s.look(vec(0.05, 0.62, 0.68), vec(-0.04, 0.25, 0.1), 38)
+    eye = vec(0.05, 0.62, 0.68); at = vec(-0.04, 0.25, 0.1)
+    s.look(at + (eye - at) * (1 + 1.3 * away), at, 38)
     return s
 
 
+def tw_falling(size, ss, t=0.0):
+    return tw_fall(size, ss, FALL, FALL_ARMS)
+
+
 def tw_reach(size, ss, t=0.0):
-    """Reaching out to the crystal as it opens: its green-white light on his face from in front and below, dusk behind him."""
+    """Reaching out to the crystal as it opens: its green-white light on his face from in front, the dusk's rim behind him."""
     s = base(size, ss)
     s.set_night(cover=1.0, cloud_dark=(0.02, 0.03, 0.06), cloud_lit=(0.03, 0.05, 0.08), town_glow=(0.0, 0.03, 0.02), amb_add=(0.03, 0.045, 0.06))
     s.sun_dir = unit(vec(-0.5, 0.6, -0.5)); s.sun_col = vec(0.35, 0.4, 0.6)
     s.zenith = vec(0.04, 0.07, 0.12); s.horizon = vec(0.05, 0.1, 0.12)
     s.exposure = 0.8
     light = vec(-0.42, 0.24, 0.6)
-    s.lamp(light, (3.4, 6.2, 4.3), radius=0.06, rng=0.45)
+    s.lamp(light, (2.3, 6.0, 3.8), radius=0.06, rng=0.45)                                       # (green-white on his tan: little red in it)
     s.lamp(vec(0.5, 0.5, -0.3), (0.6, 0.36, 0.66), radius=0.1, rng=0.6, shadow=False)          # (a rim from behind: the dusk)
     pose = dict(lids=0.03, eye_big=1.1, pupil=0.9, mouth_open=0.3, smile=0.7, cheeks=0.5, lid_tilt=8, gaze=(0.35, -0.3),
                 head_yaw=-12, head_pitch=4, head_roll=5, tail_sway=-6, tail_turn=-40)
@@ -136,7 +212,8 @@ STILLS = dict(
     ff_fade1=lambda size, ss: ff_scene(FF['fade1'], size, ss),
     ff_fade2=lambda size, ss: ff_scene(FF['fade2'], size, ss),
     ff_fade3=lambda size, ss: ff_scene(FF['fade3'], size, ss),
-    tw_asleep=tw_asleep, tw_falling=tw_falling, tw_reach=tw_reach,
+    ff_stand=ff_stand, ff_flick=ff_flick, ff_hang=ff_hang,
+    tw_asleep=tw_asleep, tw_falling=tw_falling, tw_reach=tw_reach, tw_steer=tw_steer,
 )
 
 
@@ -172,12 +249,15 @@ def ff_target(t):
     fade = _k(t, [(SEES + 0.22, 0.0), (SEES + 0.7, 0.55), (SEES + 1.15, 1.0)])                            # the mouth's fall, last of all
     p = dict(M3.FF_POSE)
     # the head: looking down at the little car, a dip for breath, thrown back, down again, then drawn back and turned away
-    p['head_pitch'] = _k(t, [(0.0, 10), (BREATH - 0.12, 11), (BREATH + 0.18, 16), (LAUGH + 0.26, -18), (LAUGH_END - 0.1, -15),
+    p['head_pitch'] = _k(t, [(0.0, 10), (BREATH - 0.12, 11), (BREATH + 0.18, 16), (LAUGH + 0.26, -13), (LAUGH_END - 0.1, -10),
                              (LAUGH_END + 0.36, 5), (SEES + 0.5, 3), (SEES + 1.0, -5)]) - 3.0 * h
     p['head_yaw'] = _k(t, [(0.0, -8), (BREATH, -6), (LAUGH + 0.4, 6), (LAUGH_END, 3), (SEES + 0.3, -3), (SEES + 0.95, -14)])
     p['head_roll'] = _k(t, [(0.0, 5), (LAUGH + 0.1, 3), (LAUGH + 0.5, -4), (LAUGH_END + 0.2, -1), (SEES + 0.8, -6)]) + 2.0 * math.sin(t * 9.0) * lg
     p['shoulders'] = _k(t, [(BREATH - 0.05, 0.0), (BREATH + 0.22, 0.7), (LAUGH + 0.15, 0.35), (LAUGH_END, 0.3), (LAUGH_END + 0.4, 0.0),
-                            (SEES + 0.6, 0.0), (SEES + 1.05, 0.8)]) + 0.65 * h * lg
+                            (SEES + 0.6, 0.0), (SEES + 1.05, 0.8)]) + 1.0 * h * lg
+    p['belly'] = h * lg
+    p['sweat'] = _k(t, [(SEES + 0.45, 0.0), (SEES + 0.5, 0.15), (CLIP_SECONDS, 0.75)])
+    p['tuft_droop'] = _k(t, [(SEES + 0.35, 0.0), (SEES + 1.0, 0.85)])
     # the eyes: on the car; shut by the laugh (a beat after the mouth); open, then at once away to what he sees
     p['gaze'] = (_k(t, [(0.0, 0.15), (0.28, 0.15), (0.38, -0.1), (LAUGH_END + 0.1, 0.0), (SEES, 0.0), (SEES + 0.09, -0.6), (SEES + 0.9, -0.8)]),
                  _k(t, [(0.0, -0.5), (LAUGH_END + 0.1, -0.3), (SEES, -0.25), (SEES + 0.09, -0.4), (SEES + 0.9, -0.65)]))
@@ -200,9 +280,9 @@ def ff_target(t):
     p['brow_asym'] = _k(t, [(0.0, 0.35), (LAUGH, 0.3), (LAUGH + 0.3, 0.0), (SEES + 0.1, 0.0), (SEES + 0.4, 0.4), (SEES + 1.0, 0.1)])
     # the mouth: the grin; wide open and bouncing; shut to the grin again -- which goes last, corners first
     grin_open = 0.03
-    p['mouth_open'] = lerp(lerp(grin_open, 0.088 + 0.04 * h, lg), 0.05, fade) if fade < 0.999 else 0.05
+    p['mouth_open'] = lerp(lerp(grin_open, 0.075 + 0.06 * h, lg), 0.05, fade) if fade < 0.999 else 0.05
     p['mouth_open'] = lerp(p['mouth_open'], 0.022, math.sin(math.pi * min(1.0, fade * 1.6)) * 0.6 if fade < 0.625 else 0.0)
-    p['jaw'] = lerp(lg * (0.72 + 0.28 * h), 0.45, fade)
+    p['jaw'] = lerp(lg * (0.62 + 0.38 * h), 0.45, fade)
     p['smile'] = lerp(lerp(1.0, 0.75, lg), -0.75, fade)
     p['mouth_wide'] = lerp(lerp(1.0, 0.95, lg), 0.72, fade)
     p['sneer'] = lerp(0.25, 0.0, max(lg, fade))
@@ -251,8 +331,85 @@ def clip_scene(i, size, ss):
     # the camera: a slow push in, a little up with the laugh
     hy = M3.FF_HEAD[1]
     u = ease(t / CLIP_SECONDS)
-    s.look(vec(0.16 - 0.03 * u, hy - 0.42 + 0.02 * u, 1.24 - 0.1 * u), vec(0.0, hy - 0.035 + 0.02 * _k(t, [(LAUGH, 0.0), (LAUGH + 0.4, 1.0), (LAUGH_END + 0.3, 0.2)]), 0.03), 31)
+    s.look(vec(0.2 - 0.03 * u, hy - 0.28 + 0.02 * u, 1.24 - 0.1 * u), vec(0.0, hy - 0.03 + 0.02 * _k(t, [(LAUGH, 0.0), (LAUGH + 0.4, 1.0), (LAUGH_END + 0.3, 0.2)]), 0.04), 31)
     return s
+
+
+# ---------------------------------------------------------------- clip 2: falling into white -> a blink -> asleep on his pillow
+FALL_SECONDS = 3.8
+SHUT = 1.62         # his eyes squeeze shut on the fall
+WHITE = (1.7, 2.05) # the picture goes to white ...
+BEDCUT = 2.05       # ... and comes back on his pillow, his eyes still shut
+CALM = 2.5          # the fright goes out of his face: the brow first, the mouth after
+
+
+def fall_scene(i, size, ss):
+    t = i / FPS
+    if t < BEDCUT:
+        f = 2.3                      # his arms' flail, beats a second: each arm on its own, never together
+        la = vec(0.06 * math.sin(2 * math.pi * f * t), 0.09 * math.sin(2 * math.pi * f * t + 1.1), 0.07 * math.cos(2 * math.pi * f * t))
+        ra = vec(0.07 * math.sin(2 * math.pi * f * 0.87 * t + 2.3), 0.1 * math.sin(2 * math.pi * f * 0.87 * t + 0.4), 0.06 * math.cos(2 * math.pi * f * 0.87 * t + 2.0))
+        arms = dict(l=(FALL_ARMS['l'][0] + la, FALL_ARMS['l'][1] + la * 3, FALL_ARMS['l'][2], 0.1 + 0.15 * math.sin(7 * t) ** 2, 1.0),
+                    r=(FALL_ARMS['r'][0] + ra, FALL_ARMS['r'][1] + ra * 3, FALL_ARMS['r'][2], 0.2 + 0.15 * math.cos(6 * t) ** 2, 1.0))
+        shut = _k(t, [(SHUT - 0.12, 0.0), (SHUT + 0.1, 1.0)])
+        p = dict(FALL)
+        # the pony tail whips in the wind of the fall (faster than the arms, and not in step with them)
+        p['tail_sway'] = -10 + 24 * math.sin(2 * math.pi * 3.7 * t) + 8 * math.sin(2 * math.pi * 6.1 * t + 1)
+        p['tail_nod'] = -30 + 14 * math.sin(2 * math.pi * 3.1 * t + 0.7)
+        p['head_roll'] = 7 + 5 * math.sin(2 * math.pi * 1.3 * t)
+        p['head_yaw'] = -5 + 6 * math.sin(2 * math.pi * 0.9 * t + 1)
+        p['head_pitch'] = _k(t, [(0.0, -34), (SHUT - 0.1, -30), (SHUT + 0.25, -14)])           # his head ducks as the eyes shut
+        p['gaze'] = (0.2 * math.sin(5 * t), 0.25)
+        p['lids'] = max(shut, min(1.0, M2.blink(t, 0.55, 0.16) * 1.05))
+        p['eye_big'] = lerp(1.22, 1.0, shut)
+        p['mouth_open'] = lerp(1.0, 0.25, _k(t, [(SHUT + 0.05, 0.0), (SHUT + 0.3, 1.0)]))    # (the mouth after the eyes)
+        p['smile'] = lerp(-0.5, -0.9, shut)
+        s = tw_fall(size, ss, p, arms, away=ease(t / BEDCUT) * 0.4, spin=14 * math.sin(2 * math.pi * 0.45 * t))
+        s.white = _k(t, [(WHITE[0], 0.0), (WHITE[1], 1.0)])
+        return s
+    u = t - BEDCUT
+    calm_b = _k(t, [(CALM - 0.25, 0.0), (CALM + 0.35, 1.0)])                                   # the lids' slant, the head
+    calm_m = _k(t, [(CALM + 0.1, 0.0), (CALM + 0.85, 1.0)])                                    # the mouth
+    calm_c = _k(t, [(CALM + 0.35, 0.0), (CALM + 1.1, 1.0)])                                    # the cheeks, last
+    p = dict(ASLEEP)
+    p['smile'] = lerp(-0.55, 0.95, calm_m)
+    p['mouth_open'] = lerp(0.12, 0.0, _k(t, [(BEDCUT + 0.1, 0.0), (CALM + 0.2, 1.0)]))
+    p['cheeks'] = 0.9 * calm_c
+    p['shut_curve'] = lerp(-0.25, -0.6, calm_b)
+    # he comes down on the pillow: the head bounces once and rolls over to the candle's side, then a long breath out
+    p['head_pitch'] = 4 + 9 * math.exp(-u * 4.5) * math.cos(u * 11) + 1.2 * math.sin(2 * math.pi * (t - CALM) / 3.2) * calm_b
+    p['head_yaw'] = lerp(2, 14, _k(t, [(BEDCUT + 0.15, 0.0), (CALM + 0.6, 1.0)]))
+    p['head_roll'] = lerp(4, -5, _k(t, [(BEDCUT + 0.3, 0.0), (CALM + 0.9, 1.0)]))
+    s = tw_bed(size, ss, p, t=t, push=ease(u / (FALL_SECONDS - BEDCUT)))
+    s.white = _k(t, [(BEDCUT, 1.0), (BEDCUT + 0.5, 0.0)])
+    return s
+
+
+# ---------------------------------------------------------------- clip 3: steering in his sleep
+STEER_SECONDS = 2.8
+GEAR = (1.2, 1.45, 1.75, 2.0)     # the right hand leaves the wheel, is on the stick, pulls it, is back
+
+
+def steer_scene(i, size, ss):
+    t = i / FPS
+    ang = _k(t, [(0.0, 4), (0.45, 24), (1.0, -18), (1.5, -12), (2.1, 10), (2.8, 5)])
+    gear = _k(t, [(GEAR[0], 0.0), (GEAR[1], 1.0), (GEAR[2], 1.0), (GEAR[3], 0.0)])
+    arms = wheel_hands(ang, gear)
+    pull = _k(t, [(GEAR[1], 0.0), (GEAR[1] + 0.12, 1.0), (GEAR[2], 1.0)]) * gear                # the stick pulled back toward him
+    r = arms['r']
+    arms['r'] = (r[0] + vec(0, 0.07 * pull, 0), r[1], r[2], r[3], r[4], r[5])
+    p = dict(ASLEEP)
+    # his head leans into each bend a little after the wheel; the smile widens once the gear is in
+    lagged = _k(t - 0.18, [(0.0, 4), (0.45, 24), (1.0, -18), (1.5, -12), (2.1, 10), (2.8, 5)])
+    p['head_roll'] = -5 - 0.3 * lagged
+    p['head_yaw'] = 12 + 0.12 * lagged
+    grow = _k(t, [(GEAR[2] + 0.05, 0.0), (GEAR[3] + 0.35, 1.0)])
+    p['smile'] = lerp(0.6, 1.0, grow); p['cheeks'] = lerp(0.5, 1.0, _k(t, [(GEAR[2] + 0.2, 0.0), (GEAR[3] + 0.5, 1.0)]))
+    p['mouth_open'] = 0.1 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.3) / 0.5)))              # (a mumble at the first bend)
+    return tw_bed(size, ss, p, arms=arms, cam='steer', t=t, push=ease(t / STEER_SECONDS))
+
+
+CLIPS = dict(funfrock=(CLIP_FRAMES, clip_scene), fall=(int(round(FALL_SECONDS * FPS)), fall_scene), steer=(int(round(STEER_SECONDS * FPS)), steer_scene))
 
 
 # ---------------------------------------------------------------- rendering
@@ -264,7 +421,11 @@ def render(s, out_png, tag='f'):
     env = dict(os.environ, OMP_NUM_THREADS=THREADS)
     flags = 0x00004000 if os.name == 'nt' else 0      # (below normal priority: the PC is in use)
     subprocess.run([RENDER, scn, ppm], check=True, env=env, creationflags=flags)
-    Image.open(ppm).convert('RGB').save(out_png)
+    im = Image.open(ppm).convert('RGB')
+    w = getattr(s, 'white', 0.0)
+    if w > 0:                # (a scene dissolving to or from white)
+        im = Image.blend(im, Image.new('RGB', im.size, (255, 255, 255)), min(1.0, w))
+    im.save(out_png)
     os.remove(scn); os.remove(ppm)
 
 
@@ -301,11 +462,12 @@ def main(argv):
             game_look([out], [out[:-4] + '_game.png'])
             print('%s: %.1f s' % (name, time.time() - t0), flush=True)
     elif argv[0] == 'clip':
-        os.makedirs(argv[1], exist_ok=True)
-        a, b = (int(v) for v in opt('--only', '0-%d' % (CLIP_FRAMES - 1)).split('-'))
-        for i in range(a, b + 1):
+        n, fn = CLIPS[argv[1]]
+        os.makedirs(argv[2], exist_ok=True)
+        a, b = (int(v) for v in opt('--only', '0-%d' % (n - 1)).split('-'))
+        for i in range(a, min(b, n - 1) + 1):
             t0 = time.time()
-            render(clip_scene(i, size, ss), os.path.join(argv[1], 'f%04d.png' % i), 'c%d' % i)
+            render(fn(i, size, ss), os.path.join(argv[2], 'f%04d.png' % i), '%s%d' % (argv[1], i))
             print('frame %d: %.1f s' % (i, time.time() - t0), flush=True)
     elif argv[0] == 'mp4':
         from PIL import Image

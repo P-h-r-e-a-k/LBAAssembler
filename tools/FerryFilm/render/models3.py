@@ -27,7 +27,12 @@ models.materials(s) and models2.materials(s).
                           brow_up -1..1, brow_in (-1 his scowl .. +1 alarm), brow_asym, smile -1..1, mouth_open (the gap, 0 .. 0.12),
                           mouth_wide, sneer, jaw 0..1, cheeks 0..1, tuft_sway, tuft_nod, shoulders 0..1, glasses.
   twinsen_bust(s, pose, dress, arms)   Twinsen from the chest up for a close-up (dress: 'jumper' the dream's, 'pyjamas', 'suit').
-  FF_EXPR, TW_EXPR        ready faces by name (FunFrock: calm, grin, laugh, uneasy, worried, alarm; Twinsen: calm, asleep_smiling,
+  funfrock_body(s, pose, chest)   FunFrock whole (the origin the ground between his feet): the same pose, with lean, twist, tip,
+                          belly, skirt, foot_l / foot_r, and the hands (hand_l / hand_r: a place in his chest's frame or None,
+                          hand_*_fw, hand_*_palm, hand_*_curls -- one number or four, index first --, hand_*_thumb, hand_*_spread;
+                          the bust takes them too), tuft_droop, sweat.
+  hand3, arm3             a hand whose fingers curl one by one, an arm with a shoulder, an elbow and a cuff (any character).
+  FF_EXPR, TW_EXPR        ready faces by name (FunFrock: calm, grin, laugh, uneasy, worried, alarm, and the hands' flick_ready, flick_done, grip; Twinsen: calm, asleep_smiling,
                           falling, wonder), to pass as they are or to blend with `blend(a, b, t)`.
 
 Both mouths are one piece of work (`mouth`): a slot cut along a curve (its corners up or down, its middle opened), lips along
@@ -56,6 +61,9 @@ def materials(s):
     m('ff_collar', srgb(40, 46, 66), 0.12, 12)
     m('ff_sash', srgb(140, 86, 50), 0.2, 18)
     m('ff_gold', srgb(238, 186, 60), 1.0, 90, refl=0.3)
+    m('ff_shoe', srgb(58, 44, 40), 0.3, 30)
+    m('sweat', srgb(190, 226, 250), 1.0, 120, refl=0.5)
+    m('jumper_rib', srgb(86, 90, 104), 0.08, 10)
     # mouths
     m('m_in', srgb(40, 8, 12), 0, 1, flags=GLOW)             # (the mouth's inside: dark whatever the light)
     m('m_tooth', srgb(248, 244, 228), 0.5, 60)
@@ -69,8 +77,9 @@ def materials(s):
     m('tw3_lidline', srgb(110, 62, 42), 0.1, 10)
     m('jumper', srgb(40, 42, 52), 0.08, 10)
     m('jumper_fleck', srgb(190, 190, 200), 0.08, 10)
-    m('pj', srgb(150, 190, 232), 0.1, 12)
-    m('pj_stripe', srgb(60, 96, 170), 0.1, 12)
+    m('pj', srgb(88, 150, 214), 0.1, 12)                    # (the game's pyjamas: a clear mid blue, thin darker stripes)
+    m('pj_stripe', srgb(40, 86, 164), 0.1, 12)
+    m('pj_band', srgb(66, 122, 196), 0.1, 12)
     m('pj_white', srgb(244, 244, 240), 0.15, 14)
     # the bed
     m('pillow', srgb(238, 232, 214), 0.08, 10)
@@ -146,18 +155,38 @@ def mouth(s, grp, fz, curve_pts, lip_mat, lip_r=0.007, lip_k=0.014, tooth=0.02, 
 
 
 def eyes3(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, iris_mat, lid_mat, iris_r=0.022, pupil=0.5, look_out=0.03,
-          thick=0.005, shut_line=None, turn=0.0, glint=True):
+          thick=0.005, shut_line=None, turn=0.0, glint=True, sink=0.0, shut_curve=-0.6, fold=None):
     """Eyes that stand out of a face: white balls, the iris and pupil painted where the gaze points, thick lids -- caps of skin
-    cut by a slanted plane (lids, lids_low: one number or one for each eye; lid_tilt + worried, - cross); shut (lids >= 0.97)
-    the cap is whole, with the lashes' line across it (shut_line: its material). turn: the eyes turned out, degrees."""
+    cut by a slanted plane (lids, lids_low: one number or one for each eye; lid_tilt + worried, - cross). Shut (lids >= 0.97)
+    the cap is whole, with the lashes' line across it (shut_line: its material; shut_curve: -1 hanging like a sleeper's, +1
+    arched like a laugher's), a fold over it (fold: its material), and as the lids come down past 0.8 the eye sinks back into
+    the face and the lid flattens over it (sink 0..1), so shut eyes are soft mounds and not balls. turn: the eyes turned out."""
     gx, gy = gaze
     two = lambda v: v if isinstance(v, (tuple, list)) else (v, v)
     lids, lids_low, lid_tilt = two(lids), two(lids_low), two(lid_tilt)
     rad = np.asarray(rad, float)
     for k, (side, c) in enumerate(zip((-1, 1), centres)):
-        c = np.asarray(c, float)
+        lid, low, tilt = lids[k], lids_low[k], lid_tilt[k]
+        sk = sink * min(1.0, max(0.0, (lid - 0.8) / 0.17))
+        c = np.asarray(c, float) - vec(0, 0, sk * rad[2] * 0.62)
         e = '%s_eye_%s' % (prefix, 'l' if side < 0 else 'r')
         rot = Ry(side * turn)
+        lr = (rad * 1.08 + thick) * vec(1 - 0.06 * sk, 1 - 0.14 * sk, 1 - 0.1 * sk)
+        if lid >= 0.97:
+            g = e + '_lid'
+            s.ellipsoid(g, lid_mat, c, lr, rot=rot)
+            if shut_line:
+                R = rad[0] * (1.15 + 1.6 * (1 - abs(shut_curve)))
+                up = -1.0 if shut_curve >= 0 else 1.0          # (the circle's middle below the line for an arch, above it for a hang)
+                cc = c + vec(0, up * (R - rad[1] * (0.42 if up > 0 else -0.05)), 0)
+                if fold:
+                    s.sphere(g, fold, cc + vec(0, rad[1] * 0.5, 0), R + 0.001, op=PAINT, k=0.004)
+                    s.sphere(g, lid_mat, cc + vec(0, rad[1] * 0.5, 0), R - 0.003, op=PAINT, k=0.004)
+                    if up < 0:
+                        s.sphere(g, lid_mat, cc + vec(0, rad[1] * 0.5, 0), R - 0.003, op=PAINT, k=0.004)
+                s.sphere(g, shut_line, cc, R, op=PAINT, k=0.0012)
+                s.sphere(g, lid_mat, cc, R - 0.0036, op=PAINT, k=0.0012)
+            continue
         s.ellipsoid(e, 'eye', c, rad, rot=rot)
         gdir = unit(vec(-gx * 0.7 - side * look_out + side * math.sin(math.radians(turn)) * 0.6, gy * 0.55 - 0.03, 1.0))
         ic = c + gdir * rad
@@ -166,17 +195,6 @@ def eyes3(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, iris_mat, lid
             s.sphere(e, 'pupil', ic + gdir * 0.003, iris_r * pupil, op=PAINT, k=0.002)
         if glint:
             s.sphere(e, 'glint', ic + vec(0.008, 0.011, 0.004) * (iris_r / 0.021), 0.0052 * (iris_r / 0.021), op=PAINT, k=0.001)
-        lr = rad * 1.08 + thick
-        lid, low, tilt = lids[k], lids_low[k], lid_tilt[k]
-        if lid >= 0.97:
-            g = e + '_lid'
-            s.ellipsoid(g, lid_mat, c, lr, rot=rot)
-            if shut_line:           # the lashes: a line low across the shut lid, curving down at its middle
-                R = rad[0] * 1.25
-                cc = c + vec(0, R - rad[1] * 0.7, 0)
-                s.sphere(g, shut_line, cc, R, op=PAINT, k=0.0012)
-                s.sphere(g, lid_mat, cc, R - 0.004, op=PAINT, k=0.0012)
-            continue
         if lid > 0.01:
             ly = rad[1] * (1 - 2 * lid)
             g = e + '_lid'
@@ -189,6 +207,82 @@ def eyes3(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, iris_mat, lid
             s.box(g, 'lid_edge', (0, 0, 0), (0.3, 0.3, 0.3), rot=T(*c) @ Rz(side * tilt * 0.4) @ T(0, ly + 0.3, 0), rnd=0, op=SUB)
 
 
+# ---------------------------------------------------------------- hands and arms that act
+def hand3(s, name, side, palm, fw, pn, curls=0.3, spread=0.3, thumb=0.0, mat='skin', size=1.0):
+    """A hand (models.hand's build) whose fingers each curl on their own: curls one number or four (index first, 0 flat .. 1 a
+    fist); thumb 0 out to the side .. 1 across the palm, its tip to the index finger's (a flick held back, a grip)."""
+    palm = np.asarray(palm, float)
+    fw = unit(fw)
+    pn = unit(np.asarray(pn, float) - fw * np.dot(pn, fw))
+    th = unit(np.cross(fw, pn)) * -side
+    rot = np.eye(4); rot[:3, 0] = th; rot[:3, 1] = pn; rot[:3, 2] = fw
+    H = M.HAND * size
+    if not isinstance(curls, (tuple, list)):
+        curls = (curls,) * 4
+    s.ellipsoid(name, mat, palm, (0.040 * H, 0.019 * H, 0.044 * H), rot=rot, k=0.01)
+    lens = (0.047 * H, 0.055 * H, 0.052 * H, 0.042 * H)
+    for i in range(4):
+        curl = curls[i]
+        off = 1.5 - i
+        base = palm + (fw * 0.034 + th * off * 0.0195 - fw * abs(off) * 0.004) * H
+        d0 = unit(fw + th * off * 0.16 * spread * (1 - 0.8 * curl))
+        d1 = M._rot_toward(d0, pn, 78 * curl)
+        d2 = M._rot_toward(d0, pn, 78 * curl + 95 * curl + 6)
+        mid = base + d1 * lens[i] * 0.55
+        tip = mid + d2 * lens[i] * 0.5
+        s.rcone(name, mat, base, mid, 0.0118 * H, 0.0108 * H, k=0.008)
+        s.rcone(name, mat, mid, tip, 0.0108 * H, 0.0096 * H, k=0.004)
+    tb = palm + (th * 0.03 - fw * 0.012 + pn * 0.004) * H
+    td = unit(th * (0.95 - 0.75 * thumb) + fw * (0.55 + 0.2 * thumb) + pn * (0.15 + 1.0 * thumb))
+    tm = tb + td * 0.03 * H
+    tt = tm + unit(td + fw * 0.3 * (1 - thumb) + pn * 0.5 * thumb - th * 0.7 * thumb) * 0.028 * H
+    s.rcone(name, mat, tb, tm, 0.0135 * H, 0.012 * H, k=0.01)
+    s.rcone(name, mat, tm, tt, 0.012 * H, 0.0105 * H, k=0.004)
+
+
+def arm3(s, grp, hname, side, sh, tgt, fw, pn, l1, l2, radii, cloth, skin, curls=0.3, spread=0.3, thumb=0.0, hand_size=1.0,
+         cuff='snug', cuff_mat=None, pole=None, flecks=None, seed=0):
+    """An arm with a shape to it: a round shoulder, the upper arm tapering to the elbow, folds of cloth in the elbow's crook
+    and a point of it behind, the forearm, a cuff ('snug': a ribbed band at the wrist; 'bell': a robe's wide sleeve, the wrist
+    bare inside it) and the hand (hand3). Places in the current frame; the hand reaches tgt, its fingers along fw, its palm
+    facing pn. flecks: a material for a knit's flecks. Returns the palm's place."""
+    sh = np.asarray(sh, float); fw = unit(fw)
+    r_sh, r_el, r_wr = radii
+    pole = (side * 0.9, -0.8, -0.35) if pole is None else pole
+    elbow, wrist = M.ik(sh, np.asarray(tgt, float) - fw * 0.06 * hand_size, l1, l2, pole)
+    palm = wrist + fw * 0.06 * hand_size
+    ua, fa = unit(elbow - sh), unit(wrist - elbow)
+    bend = math.acos(max(-1.0, min(1.0, float(np.dot(ua, fa)))))             # 0 straight
+    inner = unit(fa - ua) if bend > 0.05 else unit(np.cross(ua, (0.3, 0.2, 0.9)))
+    s.sphere(grp, cloth, sh, r_sh * 1.08, k=0.05)
+    s.rcone(grp, cloth, sh, elbow, r_sh, r_el * 1.04, k=0.04)
+    s.sphere(grp, cloth, elbow - inner * r_el * 0.35, r_el * 1.02, k=0.02)                                 # the elbow's point
+    end = wrist - fa * (0.02 if cuff == 'snug' else 0.0)
+    s.rcone(grp, cloth, elbow, end, r_el, r_wr if cuff == 'snug' else r_wr * 1.5, k=0.03)
+    for j, f in enumerate((0.16, 0.3)):                                                                    # folds in the crook
+        q = elbow + fa * l2 * f * 0.6 + inner * r_el * 0.55
+        q2 = elbow - ua * l1 * f * 0.6 + inner * r_el * 0.55
+        rr = r_el * (0.5 + 0.25 * min(1.0, bend))
+        s.sphere(grp, cloth, q, rr, k=0.015); s.sphere(grp, cloth, q2, rr, k=0.015)
+    if cuff == 'snug':
+        s.rcone(grp, cuff_mat or cloth, end - fa * 0.028, end, r_wr * 1.12, r_wr * 1.12, k=0.004)
+    else:       # the sleeve's mouth: wide, hollow, the cloth's edge darker inside
+        s.rcone(grp, cuff_mat or cloth, end - fa * 0.03, end + fa * 0.012, r_wr * 1.5, r_wr * 1.62, k=0.02)
+        s.rcone(grp, cuff_mat or cloth, end - fa * 0.06, end + fa * 0.05, r_wr * 1.12, r_wr * 1.3, op=SUB, k=0.01)
+    if flecks:
+        rng = np.random.RandomState(40 + seed)
+        for a, b, ra, rb in ((sh, elbow, r_sh, r_el), (elbow, end, r_el, r_wr)):
+            ax = unit(b - a); u = unit(np.cross(ax, (0.31, 0.2, 0.93))); v = np.cross(ax, u)
+            for j in range(26):
+                f, an = rng.uniform(0.05, 0.95), rng.uniform(0, 2 * math.pi)
+                r = lerp(ra, rb, f) * 1.0
+                s.sphere(grp, flecks, a + (b - a) * f + (u * math.cos(an) + v * math.sin(an)) * r, 0.0075, op=PAINT, k=0.002)
+    s.capsule(hname, skin, end - fa * 0.02, palm - fw * 0.02 * hand_size, 0.024 * hand_size * (1.0 if cuff == 'snug' else 1.15), k=0.012)
+    hand3(s, hname, side, palm, fw, pn, curls, spread, thumb, skin, hand_size)
+    return palm
+
+
+# ---------------------------------------------------------------- FunFrock
 # ---------------------------------------------------------------- FunFrock
 FF_POSE = dict(
     head_yaw=0.0, head_pitch=0.0, head_roll=0.0,     # degrees: + yaw toward +x, + pitch down
@@ -202,7 +296,19 @@ FF_POSE = dict(
     tuft_sway=0.0, tuft_nod=0.0,   # the tuft: swung to his side, tipped back (degrees)
     shoulders=0.0,        # the shoulders up (a laugh's heave), 0..1
     glasses=True,
+    tuft_droop=0.0,       # the tuft wilting (alarm), 0..1
+    sweat=0.0,            # a bead of sweat on his temple: 0 none, 0..1 how far down it has run
+    # the body (funfrock_body; the hands for the bust too): leant forward (degrees), turned, tipped to his side; the belly's
+    # bounce (0..1); each hand None (hanging in its sleeve) or its place in the chest's frame, with the way its fingers
+    # point, the way its palm faces, its fingers' curls (one number or four, index first), its thumb (0 out .. 1 to the index)
+    lean=0.0, twist=0.0, tip=0.0, belly=0.0,
+    hand_l=None, hand_l_fw=None, hand_l_palm=None, hand_l_curls=0.35, hand_l_thumb=0.0, hand_l_spread=0.3,
+    hand_r=None, hand_r_fw=None, hand_r_palm=None, hand_r_curls=0.35, hand_r_thumb=0.0, hand_r_spread=0.3,
+    skirt=(0.0, 0.0),     # the robe's hem swung aside (x, z), hanging or striding
+    foot_l=(0.0, 0.0, 0.0), foot_r=(0.0, 0.0, 0.0),   # each shoe from its place under the hem: x, z, lifted
 )
+FF_CHEST = 0.88                    # his chest's middle over the ground, standing (the game's body is 1.52 to the tuft's tip)
+FF_HAND = 1.7                      # his hands' size beside Twinsen's
 FF_HEAD = (0.0, 0.39, 0.05)        # the head's middle over the bust's origin (his chest)
 FF_SCALE = 1.35                    # the head's size: bigger on his shoulders than the game's, as the films draw heads
 
@@ -228,6 +334,8 @@ def funfrock_head(s, p=None):
     s.ellipsoid(hd, 'ff_skin', (0, -0.16 - jd, 0.085), (0.06, 0.03, 0.05), k=0.04)             # the chin's knob
     for side in (-1, 1):
         s.sphere(hd, 'ff_skin', (side * 0.1, -0.1 - jd * 0.3, 0.01), 0.055, k=0.06)            # the jaw's corners
+        # (and the cheek's wall from the muzzle down to the jaw, so a dropped jaw leaves no dent between them)
+        s.rcone(hd, 'ff_skin', (side * 0.074, -0.05, 0.05), (side * 0.08, -0.115 - jd, 0.05), 0.04, 0.036, k=0.06)
         # the cheeks: pink, pushed up under the eyes by a grin
         s.sphere(hd, 'ff_cheek', (side * (0.078 + 0.008 * ch), -0.022 + 0.02 * ch, 0.082 + 0.006 * ch), 0.036 + 0.01 * ch, k=0.045)
         s.ellipsoid(hd, 'ff_skin', (side * 0.118, 0.02, -0.01), (0.016, 0.036, 0.026), k=0.008)   # the ears
@@ -237,8 +345,8 @@ def funfrock_head(s, p=None):
     brow = []
     for side in (-1, 1):
         u = bu + (ba if side < 0 else -ba)
-        yin = 0.066 + 0.014 * u + 0.016 * bi
-        yout = 0.084 + 0.012 * u - 0.012 * bi
+        yin = 0.066 + 0.014 * u + (0.016 if bi < 0 else 0.034) * bi          # (alarm: the inner ends climb high, to read from below)
+        yout = 0.084 + 0.012 * u - (0.012 if bi < 0 else 0.02) * bi
         a, b_, c_ = vec(side * 0.012, yin, 0.108), vec(side * 0.058, (yin + yout) / 2 + 0.006, 0.1), vec(side * 0.102, yout - 0.004, 0.066)
         s.rcone(hd, 'ff_skin', a - vec(0, 0.004, 0.012), b_ - vec(0, 0.004, 0.012), 0.024, 0.024, k=0.03)
         s.rcone(hd, 'ff_skin', b_ - vec(0, 0.004, 0.012), c_ - vec(0, 0.004, 0.012), 0.024, 0.02, k=0.03)
@@ -263,42 +371,51 @@ def funfrock_head(s, p=None):
     ec = [vec(-0.05, 0.04, 0.09), vec(0.05, 0.04, 0.09)]
     er = vec(0.033, 0.034 * big, 0.031)
     eyes3(s, 'ff', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], 'ff_iris', 'ff_lid', iris_r=0.0155, pupil=p['pupil'],
-          look_out=0.02, thick=0.004)
+          look_out=0.02, thick=0.004, shut_line='ff_brow', shut_curve=0.75, sink=0.5)
     # the brows: dark, thick, on the ridge
     for side, (a, b_, c_) in zip((-1, 1), brow):
         g = 'ff_brow_%s' % ('l' if side < 0 else 'r')
-        f = vec(0, 0.004, 0.0135)
+        f = vec(0, 0.004 + 0.004 * max(bi, 0), 0.0135 + 0.005 * max(bi, 0))
         s.rcone(g, 'ff_brow', a + f, b_ + f + vec(0, 0, 0.002), 0.0105, 0.0115, k=0.004)
         s.rcone(g, 'ff_brow', b_ + f + vec(0, 0, 0.002), c_ + f + vec(side * 0.004, 0, 0.004), 0.0115, 0.006, k=0.004)
     # the glasses: round gold rims, a bridge on the nose, arms back to the ears
     if p['glasses']:
         g = 'ff_glasses'
         for side in (-1, 1):
-            c = vec(side * 0.051, 0.034, 0.128)
+            c = vec(side * 0.051, 0.034 + 0.011 * ch * min(1.0, jaw * 1.3), 0.128)       # (a laugh's cheeks push them up)
             s.torus(g, 'ff_gold', c, 0.039, 0.0036, rot=Ry(side * 8) @ Rx(90))
             s.capsule(g, 'ff_gold', c + vec(side * 0.039, 0.004, -0.004), (side * 0.122, 0.03, 0.0), 0.003)
-        s.capsule(g, 'ff_gold', (-0.013, 0.04, 0.132), (0.013, 0.04, 0.132), 0.0034)
+        gy = 0.04 + 0.011 * ch * min(1.0, jaw * 1.3)
+        s.capsule(g, 'ff_gold', (-0.013, gy, 0.132), (0.013, gy, 0.132), 0.0034)
+    if p['sweat'] > 0:              # a bead of sweat running down his temple
+        sw = min(1.0, p['sweat'])
+        q = vec(0.098 + 0.012 * sw, 0.085 - 0.1 * sw, 0.062 + 0.012 * sw)
+        s.sphere('ff_sweat', 'sweat', q, 0.0105)
+        s.rcone('ff_sweat', 'sweat', q, q + vec(-0.003, 0.02, -0.002), 0.009, 0.002, k=0.004)
     # the tuft: tied up on his crown, a fan of stiff hair
+    dr = p['tuft_droop']
     with s.push(T(0, 0.152, -0.02) @ Rz(p['tuft_sway']) @ Rx(-p['tuft_nod'])):
         s.torus('ff_band', 'ff_band', (0, 0.006, 0), 0.02, 0.01)
         for j, (dx, dz, ln, r) in enumerate(((0, 0, 0.12, 0.022), (-0.022, 0.006, 0.1, 0.016), (0.022, -0.004, 0.104, 0.016), (0.008, -0.022, 0.095, 0.015),
                                              (-0.01, 0.02, 0.09, 0.014))):
             tip = vec(dx * 2.6, ln, dz * 2.6 - 0.02)
+            tip = lerp(tip, vec(dx * 5.0 + 0.012, ln * 0.3, dz * 4.0 - 0.075), dr)            # (wilted: over backwards and out)
             s.rcone('ff_hair', 'ff_hair', (dx * 0.3, 0.0, dz * 0.3), tip * 0.55, 0.014, r, k=0.01)
             s.rcone('ff_hair', 'ff_hair', tip * 0.55, tip, r, 0.006, k=0.01)
 
 
 def funfrock(s, pose=None):
-    """FunFrock from the chest up, the current frame's origin his chest's middle, facing +z. Returns the head's place (world)."""
+    """FunFrock from the chest up, the current frame's origin his chest's middle, facing +z. Returns the head's place (world).
+    With hand_l / hand_r set his arms reach there (the chest's frame); left None they hang in their sleeves."""
     p = dict(FF_POSE)
     if pose:
         p.update(pose)
     bd = 'ff_body'
-    sh = p['shoulders'] * 0.035
-    s.ellipsoid(bd, 'ff_robe', (0, -0.1, 0.0), (0.3, 0.3, 0.22), k=0.05)
+    sh = p['shoulders'] * 0.06
+    by = p['belly'] * 0.02
+    s.ellipsoid(bd, 'ff_robe', (0, -0.1 - by, 0.0), (0.3, 0.3, 0.22 + by * 1.2), k=0.05)
     for side in (-1, 1):
         s.ellipsoid(bd, 'ff_robe', (side * 0.25, 0.06 + sh, -0.01), (0.17, 0.13, 0.17), k=0.09)
-        s.rcone(bd, 'ff_robe', (side * 0.33, 0.02 + sh, 0.0), (side * 0.4, -0.3, 0.03), 0.13, 0.11, k=0.08)
     s.rcone('ff_neck', 'ff_skin', (0, 0.13, 0.0), (0, 0.26, 0.03), 0.11, 0.1)
     # the collar: dark, ragged -- a yoke over his shoulders, its points down his chest and back (painted on the robe)
     s.ellipsoid(bd, 'ff_collar', (0, 0.2 + sh, 0.0), (0.27, 0.2, 0.3), op=PAINT, k=0.004)
@@ -306,14 +423,54 @@ def funfrock(s, pose=None):
         s.ellipsoid(bd, 'ff_collar', (x, 0.03 + sh - ln / 2, 0.2 - 1.2 * x * x), (wd, 0.04 + ln / 2, 0.05), op=PAINT, k=0.003)
     for sgn in (-1, 1):             # the sash: a shallow V
         s.box(bd, 'ff_sash', (sgn * 0.15, -0.2, 0), (0.16, 0.018, 0.4), rot=Rz(sgn * 14), rnd=0.004, op=PAINT, k=0.003)
+    # the arms: the robe's wide sleeves, his big pale hands out of them
+    for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
+        shp = vec(side * 0.34, 0.03 + sh, 0.0)
+        tgt, fw, pn = p[key], p[key + '_fw'], p[key + '_palm']
+        if tgt is None:             # hanging at his side, the fingers just out of the sleeve
+            tgt = vec(side * 0.43, -0.42, 0.05); fw = vec(side * 0.12, -1, 0.12) if fw is None else fw; pn = vec(-side, 0, 0.2) if pn is None else pn
+        fw = unit(np.asarray(tgt, float) - shp) if fw is None else fw
+        pn = vec(0, -1, 0.2) if pn is None else pn
+        arm3(s, 'ff_arm_' + key[-1], 'ff_hand_' + key[-1], side, shp, tgt, fw, pn, 0.27, 0.27, (0.125, 0.105, 0.075), 'ff_robe', 'ff_skin',
+             curls=p[key + '_curls'], spread=p[key + '_spread'], thumb=p[key + '_thumb'], hand_size=FF_HAND, cuff='bell', cuff_mat='ff_robe_dark',
+             pole=(side * 0.9, -0.5, -0.5))
     with s.push(T(*FF_HEAD) @ Sc(FF_SCALE) @ T(0, -0.12, 0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.12, 0)):
         funfrock_head(s, p)
         return s.world((0, 0, 0))
 
 
+def funfrock_body(s, pose=None, chest=None):
+    """FunFrock whole, after the game's body 313: the robe down to the ground, the sash round his middle, his shoes' toes under
+    the hem. The current frame's origin the ground between his feet, facing +z (chest: his chest's height if not FF_CHEST --
+    crouching, or hanging with the ground far below). He bends at the hips (lean, twist, tip); the skirt hangs from them
+    (skirt: its hem swung aside) and the shoes kick (foot_l, foot_r). Returns the head's place (world)."""
+    p = dict(FF_POSE)
+    if pose:
+        p.update(pose)
+    cy = FF_CHEST if chest is None else chest
+    hip = vec(0, cy - 0.36, 0.0)
+    sx, sz = p['skirt']
+    hem = vec(sx, cy - FF_CHEST + 0.05, sz)
+    g = 'ff_skirt'
+    s.rcone(g, 'ff_robe', hip + vec(0, 0.04, 0), lerp(hip, hem, 0.55) + vec(0, 0, 0.01), 0.27, 0.28, k=0.05)
+    s.rcone(g, 'ff_robe', lerp(hip, hem, 0.55) + vec(0, 0, 0.01), hem + vec(0, 0.2, 0), 0.28, 0.3, k=0.05)
+    s.ellipsoid(g, 'ff_robe', hem + vec(0, 0.13, 0), (0.33, 0.14, 0.3), k=0.08)
+    s.box(g, 'ff_robe_dark', hem + vec(0, -0.3, 0), (0.6, 0.3, 0.6), rnd=0, op=SUB)                 # (the hem: cut level)
+    for j in range(7):              # the skirt's folds: long ridges down it
+        a = (j - 3) * 0.42
+        top = hip + vec(math.sin(a) * 0.24, -0.02, math.cos(a) * 0.2); bot = hem + vec(math.sin(a) * 0.3, 0.02, math.cos(a) * 0.27)
+        s.rcone(g, 'ff_robe', top, bot, 0.03, 0.05, k=0.03)
+    for side, key in ((-1, 'foot_l'), (1, 'foot_r')):
+        fx, fz, lift = p[key]
+        a = hem + vec(side * 0.13 + fx, 0.03 + lift, 0.12 + fz)
+        s.rcone('ff_shoe_' + key[-1], 'ff_shoe', a - vec(0, -0.02 - lift * 0.3, 0.14), a + vec(side * 0.02, 0, 0.14), 0.06, 0.055, k=0.02)
+    with s.push(T(*hip) @ Ry(p['twist']) @ Rx(p['lean']) @ Rz(p['tip']) @ T(0, 0.36, 0)):
+        return funfrock(s, p)
+
+
 # ---------------------------------------------------------------- Twinsen, close
 TW_POSE = dict(M.DEFAULT_POSE)
-TW_POSE.update(cheeks=0.0, fear=0.0, lids=0.16, lid_tilt=6.0, cap=False)
+TW_POSE.update(cheeks=0.0, fear=0.0, lids=0.16, lid_tilt=6.0, cap=False, shut_curve=-0.6)
 
 
 def twinsen_head(s, p=None):
@@ -356,7 +513,7 @@ def twinsen_head(s, p=None):
     ec = [vec(-0.07, 0.056, 0.084), vec(0.07, 0.056, 0.084)]
     er = vec(0.053 * (0.94 + 0.06 * big), 0.066 * big, 0.048)
     eyes3(s, 'tw', ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], 'tw3_iris', 'tw3_lid', iris_r=0.021, pupil=0.0 if p['pupil'] <= 0 else 0.42 * p['pupil'],
-          look_out=0.04, thick=0.0055, shut_line='tw3_lidline', turn=12.0)
+          look_out=0.04, thick=0.0055, shut_line='tw3_lidline', turn=12.0, sink=1.0, shut_curve=p['shut_curve'], fold='tw3_ear')
     if p.get('cap'):
         nightcap(s, p)
         return
@@ -381,8 +538,9 @@ def twinsen_head(s, p=None):
 
 
 def nightcap(s, p):
-    """His pyjamas' cap (Citadel/CitadelPyjamas.cs): light blue with dark stripes, a white band round his brow, its point
-    drooping to one side, a white pompom on its end."""
+    """His pyjamas' cap, as the game's body has it (Citadel/CitadelPyjamas.cs; scene 0 after the dream): blue with darker stripes, a
+    band round his brow, its point drooping over to one side and down behind his ear, a white pompom on its end; his pony tail
+    is tucked inside it (none shows). The head's `cap` setting puts it on in place of the pony tail."""
     g = 'tw_cap'
     s.ellipsoid(g, 'pj', (0, 0.075, -0.012), (0.124, 0.105, 0.128), k=0.02)
     s.box(g, 'pj', (0, -0.22, 0), (0.3, 0.3, 0.3), rot=T(0, 0.0, 0) @ Rx(-12), rnd=0, op=SUB)          # (cut level above his eyes)
@@ -393,46 +551,46 @@ def nightcap(s, p):
     for j in range(7):                                                                                 # the stripes: rings up the cap
         y = 0.105 + j * 0.03
         s.box(g, 'pj_stripe', (0, y, 0), (0.3, 0.0045, 0.3), rot=Rz(-j * 7.0), rnd=0, op=PAINT, k=0.002)
-    s.torus('tw_capband', 'pj_white', (0, 0.082, -0.012), 0.119, 0.017, rot=Rx(-12))
+    s.torus('tw_capband', 'pj_band', (0, 0.082, -0.012), 0.119, 0.017, rot=Rx(-12))
     s.sphere('tw_pompom', 'pj_white', pts[-1] + vec(0.004, -0.03, 0.0), 0.034)
 
 
 def twinsen_bust(s, pose=None, dress='jumper', arms=None):
     """Twinsen from the chest up for a close-up, the origin his chest's middle, facing +z. dress: 'jumper' (his everyday clothes,
-    what he wears in the dream: a dark flecked jumper), 'pyjamas' (the striped gown and the cap), 'suit' (the racing overalls).
-    arms: None, or {'l': (hand place, fingers' way, palm's way, curl, spread), 'r': ...} in this frame. Returns the head's place."""
+    what he wears in the dream: a dark flecked jumper), 'pyjamas' (the blue gown and the cap), 'suit' (the racing overalls).
+    arms: None, or {'l': (hand place, fingers' way, palm's way, curls, spread[, thumb]), 'r': ...} in this frame (curls: one
+    number or four, index first). Returns the head's place."""
     p = dict(TW_POSE)
     if pose:
         p.update(pose)
     cloth = dict(jumper='jumper', pyjamas='pj', suit='suit')[dress]
+    rib = dict(jumper='jumper_rib', pyjamas='pj_band', suit='suit_dark')[dress]
     bd = 'tw_body'
     sy = 0.0
     s.rcone(bd, cloth, (0, -0.3, 0.0), (0, -0.05, 0.0), 0.132, 0.112, k=0.04)
     s.capsule(bd, cloth, (-0.115, sy, 0), (0.115, sy, 0), 0.066, k=0.06)
-    s.torus(bd, cloth if dress != 'suit' else 'suit_dark', (0, sy + 0.052, 0.0), 0.05, 0.016, k=0.012)
-    if dress == 'jumper':           # the knit's pale band at its neck
-        s.torus(bd, 'jumper_fleck', (0, sy + 0.052, 0.0), 0.05, 0.017, k=0.0, op=PAINT)
+    s.torus('tw_neckline', rib, (0, sy + 0.05, 0.0), 0.047, 0.019, rot=Rx(8))                      # the neckline: a ribbed band, lower in front
+    if dress == 'jumper':           # the knit's flecks
+        rng = np.random.RandomState(4)
+        for j in range(170):
+            a, y = rng.uniform(0, 2 * math.pi), rng.uniform(-0.3, 0.06)
+            r = 0.132 - 0.02 * (y + 0.3) / 0.25 if y < -0.05 else 0.115
+            wx = 1.0 if y < -0.06 else 1.6
+            s.sphere(bd, 'jumper_fleck', (math.sin(a) * r * wx, y, math.cos(a) * r * (1.0 if y < -0.06 else 0.62)), 0.0075, op=PAINT, k=0.002)
     if dress == 'pyjamas':
         p['cap'] = True
         for j in range(-4, 5):
-            s.box(bd, 'pj_stripe', (j * 0.038, 0, 0), (0.0045, 0.5, 0.3), rnd=0, op=PAINT, k=0.002)
+            s.box(bd, 'pj_stripe', (j * 0.038, 0, 0), (0.0035, 0.5, 0.3), rnd=0, op=PAINT, k=0.002)
         for j in range(2):
             s.sphere(bd, 'pj_white', (0, -0.03 - j * 0.07, 0.12 + j * 0.006), 0.012, k=0.002)
     for side, key in ((-1, 'l'), (1, 'r')):
         sh = vec(side * 0.172, sy - 0.005, 0.0)
         if not arms or key not in arms:
-            s.rcone('tw_arms', cloth, sh, sh + vec(side * 0.03, -0.2, 0.02), 0.058, 0.05, k=0.035)
+            s.rcone('tw_arm_' + key, cloth, sh, sh + vec(side * 0.03, -0.2, 0.02), 0.058, 0.05, k=0.035)
             continue
-        tgt, fw, pn, curl, spread = arms[key]
-        fw = unit(fw)
-        elbow, wrist = M.ik(sh, np.asarray(tgt, float) - fw * 0.06, 0.18, 0.18, (side * 0.9, -0.8, -0.35))
-        palm = wrist + fw * 0.06
-        cuff = wrist - (wrist - elbow) * 0.08
-        s.rcone('tw_arms', cloth, sh, elbow, 0.058, 0.047, k=0.035)
-        s.rcone('tw_arms', cloth, elbow, cuff, 0.046, 0.038, k=0.03)
-        hn = 'tw_hand_' + key
-        s.capsule(hn, 'tw3_skin', cuff - unit(wrist - elbow) * 0.02, palm - fw * 0.02, 0.024, k=0.012)
-        M.hand(s, hn, side, palm, fw, pn, curl, spread, mat='tw3_skin')
+        a = arms[key]
+        arm3(s, 'tw_arm_' + key, 'tw_hand_' + key, side, sh, a[0], a[1], a[2], 0.18, 0.18, (0.06, 0.05, 0.037), cloth, 'tw3_skin', curls=a[3], spread=a[4],
+             thumb=a[5] if len(a) > 5 else 0.0, cuff='snug', cuff_mat=rib, flecks='jumper_fleck' if dress == 'jumper' else None, seed=side)
     with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.205, 0.012)):
         twinsen_head(s, p)
         return s.world((0, 0, 0))
@@ -452,7 +610,10 @@ FF_EXPR = dict(
     uneasy=dict(smile=0.55, mouth_open=0.026, cheeks=0.5, lids=0.12, lids_low=0.15, brow_in=-0.45, brow_up=0.2, lid_tilt=-6),
     worried=dict(smile=0.05, mouth_open=0.022, cheeks=0.1, lids=0.04, brow_in=0.35, brow_up=0.6, eye_big=1.14, pupil=0.4, lid_tilt=4, mouth_wide=0.9),
     alarm=dict(smile=-0.75, mouth_open=0.05, jaw=0.45, cheeks=0.0, lids=0.0, brow_in=1.0, brow_up=1.0, eye_big=1.3, pupil=0.3, lid_tilt=12,
-               mouth_wide=0.72, shoulders=0.8),
+               mouth_wide=0.72, shoulders=0.8, sweat=0.6, tuft_droop=0.8),
+    flick_ready=dict(hand_r_curls=(0.9, 0.12, 0.06, 0.02), hand_r_thumb=1.0),      # (the right hand: the index finger held back by the thumb)
+    flick_done=dict(hand_r_curls=(0.0, 0.12, 0.06, 0.02), hand_r_thumb=0.25),
+    grip=dict(hand_l_curls=0.8, hand_l_thumb=0.7, hand_r_curls=0.8, hand_r_thumb=0.7),
 )
 TW_EXPR = dict(
     calm=dict(),
