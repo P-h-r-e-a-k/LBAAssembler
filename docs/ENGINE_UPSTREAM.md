@@ -251,7 +251,16 @@ At the user's request ("Tomorrow let's make all those changes, any fix upstream 
 - **Half a row down:** of 2be3446d, only the lines, which no longer move with a body's polygons. Our shifts stay (0.5 - 1/256 on OpenGL, 0.5 on SDL3 GPU: 82.88% of the pixels as software's over 14 scenes, 82.47% with upstream's 0.5 + 1/256), and spheres go on moving (52% of the changed pixels as software's, 45% left alone).
 - **Ours, met on the way:** the clear's palette index on SDL3 GPU (the sky of retail scenes 55, 97 and 206), and the dithered types' light, saturated as the software saturates it (near-white dots on dark faces).
 
-**Offered back:** PR #955 (the dithered rows, mirrored on SDL3 GPU) and PR #956 (half a row down); #926 brought up to date.
+**The console** (docs/CONSOLE.md and docs/CONTROL.md in the engine):
+- **Scripts:** 2f3e4b1e, 287a1be2, 2825485a, 877926de, c6c21b63, 63f06765, 19cfb5ae, b42b8e5e and c6bc95ef: `exec <file>`, `wait`, `waitfor` (a menu page, the row under the cursor, a dialogue) and keys, so a script goes through the menus and the talk as a player does.
+- **Reading a setting:** cb6cca21 and 1b0d00f6, `get <cvar>` changes nothing.
+- **Pictures of a stopped scene:** 5bc70bbe, c735350d and 428a2855 with 0e63d558. `freeze` takes `on` and `off` here: `freeze <seconds>` was already our hang watch's test.
+- **Mouse wheel and lightning:** ccca237f with 06203d22, and b2e49999.
+- **Not taken:** a2e6d3e6, which only serves the new menu.
+
+**Ours, met while a script went through the menus:** the coloured dots along the top after F4 on a page that saves its rows, VSync off lost when going back to software, pages cut at the cinema bars after a change of renderer or resolution, and the options' backdrop undimmed after one of their pages.
+
+**Offered back:** PR #955 (the dithered rows, mirrored on SDL3 GPU), PR #956 (half a row down) and PR #957 (the dithered types' light); #926 brought up to date. #955 and #957 change neighbouring lines of docs/RENDERER.md: main goes into whichever lands second.
 
 **Not taken:** the Vita, Switch, Android, Xbox and macOS ports, big-endian support, the session recorder, the WAV music producer (it plays past our loop points), CD and OGG music streamed (our own cache loops them), and the new menu system. Direct3D 12 for SDL3 GPU (c001bc93) isn't ported yet: it needs two shader tools to build.
 
