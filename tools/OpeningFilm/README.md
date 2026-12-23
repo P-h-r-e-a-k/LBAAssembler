@@ -1,6 +1,7 @@
 # The opening film
 
-The mod's own opening film, to play in the place of the game's `INTRO` when a new story starts. So far: its music.
+The mod's own opening film, to play in the place of the game's `INTRO` when a new story starts. So far: its music, and Twinsen and Zoe
+talking over it.
 
 ## The theme
 
@@ -37,3 +38,21 @@ free to use, no credit needed. They aren't kept in git (234 files, 365 MB). In a
 - `tuning.json`: `[instrument, file, sounding MIDI note, cents off]` for each. The files' own names run an octave low (all but the
   harp's), so the note is taken from here, never from the name.
 - `sampler.py`: the .wav reader, note names, and the pitch measure `tuning.json` was made with.
+
+## The talk
+
+Twinsen and Zoe are heard over the pictures, never seen speaking. `lines.py` has the fourteen lines, when each starts, and their words
+in the six languages (the same names and turns of phrase as the story's own texts). Nobody speaks over the title, above the clouds or
+in the workshop.
+
+    python <here>/lines.py <the story's NewLines folder>     talk/<Language>/<who>/<n>_<n>.txt, with each voice's sample
+    batch_lines.py --root <work folder>/talk                 the voices (Chatterbox, as the story's own lines are made)
+    python <here>/readback.py French German                  each clip read back by Whisper beside its words, and the room it has
+    python <here>/talkmix.py French opening_theme.wav opening_talk_French.wav
+
+The clips are not in git. Whisper trips over the names (Zoe, Twinsen, Raph, Tim); any other word it misses is worth another take: the
+same text under another file name gives another one.
+
+`talkmix.py` puts the music 5 dB down all through and 11 more under a voice, and no voice less than 5 dB over the music. In the film
+the two go on tracks of their own: the engine (`PLAYACF.CPP`) plays an `INTRO` film's track 0, the music, with the language's voice
+track (1 French, 2 German, 3 English).
