@@ -12,8 +12,8 @@ The dithered-shading and interior-scaling options are off by default, so a stock
 | Dithered shading | `gfx_dither` | `DitherShading` | (none) | 0 off, 1 on | (none) |
 | Picture size | `gfx_picture_size` | `PictureSize` | (none) | 0 original size, 1 fit to screen | Advanced options |
 | Interior render scaling | (none) | (none) | `LBA2_ISO_DIV` | 1 off, 2 to 4 | (none) |
-| Exterior view | `gfx_fov` | `ExteriorFov` | (none) | 0 the fixed focal, 1 the 1997 vertical view | (none) |
-| Interior view | `gfx_iso_view` | `InteriorView` | (none) | 0 the 1997 pixel scale, 1 the 1997 height of room, 2 the same in whole steps | (none) |
+| Exterior view | `gfx_fov` | `ExteriorFov` | (none) | 0 the fixed focal, 1 the 1997 vertical view | Camera page, View |
+| Interior view | `gfx_iso_view` | `InteriorView` | (none) | 0 the 1997 pixel scale, 1 the 1997 height of room, 2 the same in whole steps | Camera page, View (0 or 1) |
 | GPU bilinear sampling | `gpu_texfilter` | `GpuTexFilter` | (none) | 0 nearest, 1 bilinear | Bilinear (GPU renderer) |
 | GPU render quality | `quality` | `RenderQuality` | (none) | 1 native, 2 2×, 4 4× | Quality (GPU renderer) |
 

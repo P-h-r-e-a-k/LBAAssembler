@@ -32,7 +32,11 @@ Main Menu
 │   │   ├── Reverse stereo channels OFF/ON (12/13)
 │   │   ├── Detail Level (45)             [slider 0–3]
 │   │   ├── Movie camera OFF/ON (46/47)
-│   │   ├── Auto camera / Classic camera [custom localized label, community addition]
+│   │   ├── Camera                        [custom localized label, community addition]
+│   │   │   ├── Back (26)
+│   │   │   ├── Outdoors: Auto / Auto in a car / Classic [custom localized label]
+│   │   │   ├── Indoors: Follow / Classic [custom localized label]
+│   │   │   └── View: as wide as the picture / as the 1997 game [custom localized label]
 │   │   ├── Small videos / Full screen videos (27/28)
 │   │   ├── Fullscreen display OFF/ON     [custom localized label]
 │   │   ├── Don't display text / Display text (16/17)
@@ -75,7 +79,8 @@ Flow: `RealGameMainMenu` (template) → `BuildGameMainMenu(firstloop)` → `Game
 - **Options** (`OptionsMenu`): top-level submenu for Sound volume, Choose language, Advanced options, and Keyboard Config. Reuses original `TEXT.HQR` labels where they already exist and keeps custom localized labels only for the new submenu concepts. Calls `GereVolumeMenu()`, `GereLanguageMenu()`, `GereAdvancedOptionsMenu()`, and `MenuConfig()`. Calls `SetDetailLevel()` on exit.
 - **Volume** (`GereVolumeMenu`): `VolumeMenuVoice` / `VolumeMenuNoVoice` depending on `FlagSpeak`. Sliders for Sample, Voice, Music, and General volume. Persisted via [CONFIG.md](CONFIG.md).
 - **Language** (`GereLanguageMenu`): cycles text language and voice language independently. Text changes reload `TEXT.HQR` immediately; voice changes set `VoiceLanguage` (any of the six, then None, which turns the dialogue text on; one the game has no `VOICES\` clips in says "(download required)": `VoiceLanguageNeedsDownload`) and the `LanguageCD` behind it.
-- **Advanced options** (`GereAdvancedOptionsMenu`): toggles stereo handling, movie cameras, follow camera, video playback size, the size of the pictures shown with dialogue, window fullscreen mode, subtitle display, and whether a scene walked back into starts afresh or as it was left (`SceneKeep`); includes the existing Detail Level slider.
+- **Camera** (`GereCameraMenu`), from Advanced options: the outdoor camera, the indoor one, and the view, one row for the exterior and the interior setting together (`ExteriorFov` and `InteriorView`, [GFX_OPTIONS.md](GFX_OPTIONS.md)). It turns both on, or both off once both are on, and the scene takes it on the first frame after the menu. The race game's page has its movie camera and race view rows after them (`RaceGame_CameraMenu`).
+- **Advanced options** (`GereAdvancedOptionsMenu`): toggles stereo handling, movie cameras, video playback size, the size of the pictures shown with dialogue, window fullscreen mode, subtitle display, and whether a scene walked back into starts afresh or as it was left (`SceneKeep`); includes the existing Detail Level slider.
 - **Save/Load** (`SavedGameManagement`, `ChoosePlayerName`): Player name selection, save slots, `GameChoiceMenu[]`, `SavedConfirmMenu[]` for delete
 - **Keyboard config** (`MenuConfig`): standalone config tool in [SOURCES/CONFIG/](../SOURCES/CONFIG/) or in-game `ReadInputConfig`/`WriteInputConfig`
 

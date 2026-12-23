@@ -6,7 +6,8 @@
 #include "FOLLOWCAM.H" /* FollowCamera, FollowCamInterior (Camera page) */
 #include "FOCUS_PAUSE.H" /* PauseOnFocusLoss, FocusPause_Toggle (Display page) */
 #include "INPUT.H"
-#include "ISOVIEW.H"   /* the interior view's scale, set by Init3DView */
+#include "EXTFOV.H"    /* ExteriorFov (Camera page) */
+#include "ISOVIEW.H"   /* InteriorView (Camera page), and its scale, set by Init3DView */
 #include <3D/CAMERA.H> /* SetIsoScale, ISO_PX */
 #include "JOYSTICK.H"
 #include "PERSO.H" /* WriteConfigFile (persist on resolution change) */
@@ -112,6 +113,7 @@ S32 FlagShowEndDemo = FALSE;
 #define MENU_ID_DISPLAY_FOCUS_PAUSE 2123 /* (the game in the background: paused or kept playing -- FOCUS_PAUSE.CPP) */
 #define MENU_ID_PICTURE_SIZE 2124        /* (the pictures shown with dialogue: their own size or fitted -- PictureSize) */
 #define MENU_ID_SCENE_KEEP 2125          /* (a scene walked back into: afresh or as it was left -- SCENEKEEP.CPP) */
+#define MENU_ID_CAMERA_VIEW 2126         /* (how much of the world is shown: more in a larger picture, or as in 1997 -- EXTFOV.H, ISOVIEW.H) */
 
 // Resolution sub-page rows occupy a reserved id range: row i carries id
 // MENU_ID_RESOLUTION_BASE + i, which BuildCustomMenuText and GereResolutionMenu
@@ -317,10 +319,11 @@ U16 AdvancedOptionMenu[] = {
 };
 
 // Camera submenu: the outdoor camera (Auto or Classic) and the indoor one
-// (Follow or Classic). Two separate switches, one page. See GereCameraMenu.
+// (Follow or Classic), two separate switches, and how much of the world both
+// show, one switch. See GereCameraMenu.
 U16 CameraMenu[] = {
     0,   // selected
-    3,   // nb entries
+    4,   // nb entries
     260, // y center
     0,   // .dia num
 
@@ -330,6 +333,8 @@ U16 CameraMenu[] = {
     MENU_ID_FOLLOW_CAMERA,
     0,
     MENU_ID_CAMERA_INTERIOR,
+    0,
+    MENU_ID_CAMERA_VIEW,
 };
 
 U16 SavedConfirmMenu[] = {
@@ -620,6 +625,11 @@ static void BuildCustomMenuText(S32 num, char *string) {
 
     case MENU_ID_CAMERA_INTERIOR:
         CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(FollowCamInterior ? MENU_LABEL_INDOORS_FOLLOW : MENU_LABEL_INDOORS_CLASSIC));
+        break;
+
+    case MENU_ID_CAMERA_VIEW:
+        CopyUtf8ToCp850(string, 256,
+                        GetLocalizedMenuLabel(ExteriorFov && InteriorView ? MENU_LABEL_VIEW_1997 : MENU_LABEL_VIEW_PICTURE));
         break;
 
     case MENU_ID_CAMERA:
@@ -3699,7 +3709,7 @@ void Camera_MainCapture(const char *path) {
     InitDial(0);
 
     Menu_RequestCapture(path);
-    DoGameMenu(CameraMenu);
+    DoGameMenu(RaceGame_CameraMenu(CameraMenu)); // (with the race game's rows, as GereCameraMenu opens it)
     Menu_RequestCapture(NULL);
 }
 
@@ -3997,6 +4007,19 @@ S32 GereCameraMenu(void) {
 
         case MENU_ID_CAMERA_INTERIOR:
             FollowCamInterior ^= 1;
+            break;
+
+        case MENU_ID_CAMERA_VIEW:
+            /* The outdoor view and the indoor one together: both on, or both off once both are on. MainLoop sets the
+               scene's view again on its next frame (ExtFov_ApplyPending, IsoView_ApplyPending). */
+            if (ExteriorFov && InteriorView) {
+                ExteriorFov = 0;
+                InteriorView = 0;
+            } else {
+                ExteriorFov = 1;
+                if (!InteriorView)
+                    InteriorView = 1;
+            }
             break;
         }
     }
