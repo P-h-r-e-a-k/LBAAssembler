@@ -287,7 +287,8 @@ static U32 s_swapchainH = 0;
    overlap a render pass) and whether it still needs its first clear. */
 static SDL_GPURenderPass *s_targetPass = NULL;
 static S32 s_targetNeedsClear = TRUE;
-/* 0xRRGGBB for the next deferred target clear (scene FogCoul). */
+/* For the next deferred target clear: 0xRRGGBB (scene FogCoul), its palette
+   index in the top byte. */
 static U32 s_targetClearRgb = 0;
 
 /* Letterbox rect computed by ClearBackbuffer for both composite quads. */
@@ -1173,9 +1174,10 @@ static S32 S3_TargetReadDepthDown(void *depthDst, U32 width, U32 height) {
     return TRUE;
 }
 
-/* Colour readback: U32 0x00RRGGBB, bottom-up (flip SDL's top-down download
-   with the same helper as depth). The colour target is B8G8R8A8; on LE that
-   is already [B,G,R,A] in memory, mask to 0x00RRGGBB after the flip. */
+/* Colour readback: U32 0xAARRGGBB, bottom-up (flip SDL's top-down download
+   with the same helper as depth), the alpha the pixel's palette index as the GL
+   backend's is. The colour target is B8G8R8A8; on LE that is [B,G,R,A] in
+   memory already. */
 static S32 S3_TargetReadColor(void *colorDst, U32 width, U32 height) {
     U32 colorBytes;
     SDL_GPUCopyPass *cp;
@@ -1183,9 +1185,6 @@ static S32 S3_TargetReadColor(void *colorDst, U32 width, U32 height) {
     SDL_GPUTextureTransferInfo dstInfo;
     SDL_GPUFence *fence;
     const void *mapped;
-    U32 *pixels;
-    U32 count;
-    U32 i;
 
     if (s_device == NULL || s_targetColor == NULL || colorDst == NULL ||
         width == 0 || height == 0) {
@@ -1250,12 +1249,6 @@ static S32 S3_TargetReadColor(void *colorDst, U32 width, U32 height) {
     }
     S3_CopyReadbackPlane(colorDst, mapped, width, height, 4);
     SDL_UnmapGPUTransferBuffer(s_device, s_readbackDepthTb);
-
-    pixels = (U32 *)colorDst;
-    count = width * height;
-    for (i = 0; i < count; i++) {
-        pixels[i] &= 0x00FFFFFFu;
-    }
     return TRUE;
 }
 
@@ -2178,13 +2171,15 @@ static void S3_BeginTargetPass(void) {
     SDL_zero(cti);
     cti.texture = s_targetColor;
     /* Scene clear RGB (exterior FogCoul): sky gaps outside the drawn
-       horizon must match the software Cls fill, not black. Alpha clears to
-       index 0: the alpha byte is the destination palette index mode 8
-       blends against, and the software Log starts cleared too. */
+       horizon must match the software Cls fill, not black. Alpha: the top
+       byte, the clear's palette index (outdoors FogCoul, which the software
+       Cls fills Log with; interiors 0) -- the index a blend over the sky
+       meets, and the one a fade's or a terrain restore's recolouring moves
+       the sky by, as the GL backend's. */
     cti.clear_color.r = (float)((s_targetClearRgb >> 16) & 0xFF) / 255.0f;
     cti.clear_color.g = (float)((s_targetClearRgb >> 8) & 0xFF) / 255.0f;
     cti.clear_color.b = (float)(s_targetClearRgb & 0xFF) / 255.0f;
-    cti.clear_color.a = 0.0f;
+    cti.clear_color.a = (float)((s_targetClearRgb >> 24) & 0xFF) / 255.0f;
     cti.load_op = loadOp;
     cti.store_op = SDL_GPU_STOREOP_STORE;
 

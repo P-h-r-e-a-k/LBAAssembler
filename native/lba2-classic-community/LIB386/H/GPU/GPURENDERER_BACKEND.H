@@ -145,7 +145,7 @@ typedef struct GpuRendererBackend {
     (void);
     // Bind the offscreen target and clear colour+depth. rgb is 0xRRGGBB —
     // the scene clear (exterior FogCoul) so sky gaps match software Cls.
-    void (*TargetBindClear)(U32 rgb);   /* (rgb's top byte: the clear's palette index, the target's alpha; a backend may clear it to 0) */
+    void (*TargetBindClear)(U32 rgb);   /* (rgb's top byte: the clear's palette index, the target's alpha) */
     U32 (*TargetWidth)
     (void);
     U32 (*TargetHeight)
