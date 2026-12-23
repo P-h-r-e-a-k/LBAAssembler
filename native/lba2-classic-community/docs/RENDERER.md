@@ -467,7 +467,7 @@ returns 0 while `Fill_Flag_ZBuffer` is clear) and rasterize into the software
 follows the Bilinear present filter instead. The row only exists while a GPU
 backend is live — the software rasterizer has no scale to tier. The boot path
 read (`Renderer_LoadBootQuality`, `../SOURCES/RENDER_SWITCH.CPP`) folds a
-stored 3 into 4, and a runtime backend switch replays the stored quality,
+stored 3 into 4, as `GpuRenderer_SetRenderQuality` does on every other path, and a runtime backend switch replays the stored quality,
 because `GpuRenderer_Init` starts a fresh backend at native scale.
 
 The frame boundary is owned by the renderer: `GpuRenderer_BeginFrame` runs at
