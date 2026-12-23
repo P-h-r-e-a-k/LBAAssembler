@@ -705,6 +705,8 @@ def render_frame(i, out_png, size=(640, 400), ss=2, work=WORK, threads=None):
         scn = os.path.join(work, 'f%04d_%d.scn' % (i, os.getpid())); ppm = scn[:-4] + '.ppm'; dep = scn[:-4] + '.dep'
         s.write(scn)
         env = dict(os.environ)
+        if name in SMOOTH_SHADOW:
+            env['FERRYFILM_SMOOTH_SHADOW'] = '1'    # (render.c: a lamp's shadows by its own size; no rings round a lamp in its shade)
         if threads:
             env['OMP_NUM_THREADS'] = str(threads)
         subprocess.run([RENDER, scn, ppm, dep], check=True, env=env)
@@ -726,6 +728,7 @@ def _clouds(name):
 
 
 DRAWN = {n: _clouds(n) for n in ('above', 'try', 'back')}
+SMOOTH_SHADOW = ('shop', 'hand', 'glasses')         # (the title and the glide are as they were made)
 
 
 def table():

@@ -437,6 +437,7 @@ def carport(s, assets, lit_window=1.0, car=True, props=True, gloves=True, bucket
 
 
 # ---------------------------------------------------------------- 6. the far workshop
+LAMP_R = 0.035         # the lamp's size (its shadows' softness): nothing is modelled nearer to it than this
 SHOP_CAR = T(0, 0, 0) @ Ry(32)
 SHOP_LAMP = (0.35, 1.95, 0.55)
 SHOP_FIGURE = (1.55, 0.0, -0.15)
@@ -497,12 +498,17 @@ def workshop(s, t, lamp=1.0, sheet=True, figure=None, car=True):
     # the lamp: a flex, an enamel shade, the bulb in it
     bulb, top = shop_lamp_at(t)
     d = unit(bulb - top)
-    s.capsule('flex', 'strap', top, bulb - d * 0.2, 0.008)
-    s.ccone('shade', 'lamp_shade', bulb - d * 0.2, bulb + d * 0.06, 0.05, 0.27, rnd=0.012)
-    s.ccone('shade', 'lamp_shade', bulb - d * 0.16, bulb + d * 0.09, 0.02, 0.27, op=SUB)
-    s.sphere('bulb', 'bulb' if lamp > 0.3 else 'bulb_dim', bulb - d * 0.02, 0.045)
+    # the shade: an enamel dome about the lamp, its rim what bounds the pool of light on the floor
+    c = bulb - d * 0.06
+    s.capsule('flex', 'strap', top, c - d * 0.25, 0.008)
+    s.sphere('shade', 'lamp_shade', c, 0.265)
+    s.sphere('shade', 'lamp_shade', c, 0.245, op=SUB)
+    s.box('shade', 'lamp_shade', c + d * (0.13 + 0.6), (0.7, 0.6, 0.7), rot=M6._axis_rot(d), rnd=0.0, op=SUB)
+    s.cyl('shade_cap', 'strap', c - d * 0.29, c - d * 0.25, 0.04, rnd=0.008)
+    # (no bulb is modelled: anything nearer the lamp than its own size stands in every shadow ray's end, and what it hides
+    # changes with the ray's last step -- rings over the whole pool. The dome's lit inside is the lamp one sees.)
     if lamp > 0:
-        s.lamp(bulb + d * 0.02, vec(30.0, 24.0, 13.5) * lamp, radius=0.04, rng=1.1)
+        s.lamp(c, vec(30.0, 24.0, 13.5) * 0.55 * lamp, radius=LAMP_R, rng=1.1)
     if car:
         with s.push(SHOP_CAR):
             M6.black_car(s)
