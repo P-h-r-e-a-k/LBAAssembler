@@ -7,7 +7,12 @@ just faded to it) and ends on a picture that holds (the engine fades the last fr
     film3.py still F|T <frame> <out.png> [--size WxH] [--ss n]
     film3.py frames F|T <out folder> [--only a-b] [--step n] [--size WxH] [--ss n] [--jobs n]
     film3.py animatic F|T <out folder> [--step n]    (320x200, one sample, every n-th frame held; an .mp4 with the sound)
+    film3.py mp4 F|T <frames folder> <out.mp4> [--only a-b]     (the frames with the film's sound, to look at)
+    film3.py sheet F|T <frames folder> <out.png>     (a contact sheet: four frames a shot, named)
     film3.py table                                   (the storyboard)
+
+The finished film: `make_film.py <frames> <out> DREAMF --film film3f --pack-sound --block-hold 16 --sheet --mp4` (film3t for
+DREAMT: film3f.py / film3t.py and sound3f.py / sound3t.py give make_film one film each).
 
 DREAMF, "a big man in a big car": his red car lands first; he throws up his arms at the crystal and it lights; he grows -- a
 giant over the island, laughing; his face comes down to peer at the digger, tiny on the plateau; a finger as thick as the
@@ -52,7 +57,7 @@ SHOTS = {
         ('look', 27),      # from beside the digger: his face comes down out of the sky to peer at it
         ('flick', 27),     # the plateau's edge from the side: a finger cocked against its thumb -- flick -- the digger sails off
         ('fall', 21),      # Twinsen and the digger falling past the peak's wall, into white
-        ('hand', 36),      # white: a giant hand comes down on his shoulder -- the bed, Zoe's hand on his shoulder, shaking him
+        ('hand', 42),      # white: a giant hand comes down on his shoulder -- the bed, Zoe's hand on his shoulder, shaking him
     ],
     'T': [
         ('leap', 27),      # from white: both cars in the air, the digger ahead
@@ -98,8 +103,8 @@ GROW = (0.0, 18 / FPS)                   # giant: he grows
 LAUGH = 19 / FPS                         # giant: he laughs, to the shot's end
 FACE_DOWN = (2 / FPS, 16 / FPS)          # look: his face comes down
 COCK, FLICK = 9 / FPS, 15 / FPS          # flick: the finger cocked, let go
-TOUCH = 11 / FPS                         # hand: the giant hand lands on his shoulder; the bed from the frame after
-SHAKES = (16 / FPS, 22 / FPS, 28 / FPS)  # hand: Zoe shakes him
+TOUCH = 18 / FPS                         # hand: the giant hand lands on his shoulder; the bed from the frame after
+SHAKES = (23 / FPS, 29 / FPS, 35 / FPS)  # hand: Zoe shakes him
 SLIPS = (12 / FPS, 24 / FPS)             # edge: the bumper slips
 WHITE_T = (8 / FPS, 20 / FPS)            # light: the light fills the picture
 PAN = (10 / FPS, 24 / FPS)               # bed: from the candle to his face
@@ -324,7 +329,14 @@ def shot_land(s, film, u, k, n, t):
         else:
             sw = 86 * (1 - math.exp(-w * 5)) + 7 * math.exp(-w * 2) * math.sin(w * 13)
             P.car(s, second, edge_car_m(lip, sw, 0.0), round_wheels=True)
-            dust(s, lip, t0 + TOUCH2, t, 7, 0.5, 4)
+            dust(s, lip, t0 + TOUCH2, t, 9, 0.7, 4)
+            # (one of its wheels, knocked off, sails up over the lip and drops back out of sight)
+            wy = 0.4 + 5.6 * w - 0.5 * 12.0 * w * w
+            if wy > -0.6:
+                with s.push(T(lip[0] + 0.75 + 0.5 * w, LOW + wy, lip[2] - 0.2 - 0.9 * w) @ Ry(25) @ Rx(560 * w) @ Rz(90)):
+                    s.torus('loose_wheel', 'tyre_grey', (0, 0, 0), 0.145, 0.075)
+                    s.cyl('loose_wheel', 'hub_red', (0, -0.05, 0), (0, 0.05, 0), 0.11, rnd=0.01)
+                    s.sphere('loose_wheel', 'hub_gold', (0, 0.06, 0), 0.05)
     set_peak(s)
     shake = 0.05 * math.exp(-(u - TOUCH1) * 7) * math.sin(u * 60) + (0.04 * math.exp(-(u - TOUCH2) * 7) * math.sin(u * 60) if u > TOUCH2 else 0)
     s.look((-4.9, LOW + 0.5 + shake, -2.3), (-3.6, LOW + 0.95 + shake, 4.0), 50)
@@ -404,8 +416,8 @@ def digger_with_twinsen(s, m, film, t, up=0.0, shake=0.0):
     P.car(s, 'digger_empty', m)
     f3 = faces()
     face = tw_face(film, t)
-    face.update(head_pitch=-38 * up, head_yaw=-30, head_roll=6 * math.sin(t * 23) * shake * 0.3)
-    with s.push(m @ T(0.5, 0.78, 0.0) @ Ry(70) @ Rz(-14) @ Sc(0.8)):
+    face.update(head_pitch=-38 * up, head_yaw=30, head_roll=6 * math.sin(t * 23) * shake * 0.3)
+    with s.push(m @ T(-0.5, 0.78, 0.0) @ Ry(-70) @ Rz(14) @ Sc(0.8)):
         if f3:
             f3.twinsen_bust(s, face, 'jumper')
         else:
@@ -537,7 +549,7 @@ def shot_hand(s, u, k, n, t, size, ss):
         sh = (m @ np.array([0.2, 0.92, 0.1, 1.0]))[:3]
         palm = sh + vec(0.5, 0.25, 0.1) + vec(1.2, 3.4, 0.6) * (1 - down)
         P.zoe_arm(s, palm, (-1, -0.42, -0.12), (0.15, -1, 0.1), from_=palm + vec(2.7, 3.0, 0.7), curl=0.22, spread=0.3, scale=7.5, name='gz')
-        s.post['white'] = max(0.0, 1 - u / 0.2) * 0.9 + (0.75 if k == int(TOUCH * FPS) else 0.0)
+        s.post['white'] = max(0.0, 1 - u / 0.2) * 0.9 + (0.75 if k == round(TOUCH * FPS) else 0.0)
         s.post['bloom'] = 0.2
         s.look(vec(0.5, 3.3, 1.5), vec(0.4, 0.2, 0.0), 46)
         return
@@ -595,17 +607,18 @@ def shot_edge(s, u, k, n, t):
         # FACES' FunFrock at the wheel of the empty car: looking up at the lip
         P.car(s, 'ff_empty', m, round_wheels=True)
         face = ff_face('T', t)
-        face.update(head_pitch=-6 + 3 * jolt, head_yaw=4 * math.sin(u * 1.7), gaze=(0.0, 0.55), tuft_sway=8 * jolt)
+        face.update(head_pitch=-22 + 3 * jolt, head_yaw=4 * math.sin(u * 1.7), gaze=(0.0, 0.35), tuft_sway=8 * jolt)
         with s.push(m @ T(0, 0.74, -0.14) @ Sc(0.6)):
             f3.funfrock(s, face)
     else:
         P.car(s, 'ff', m, round_wheels=True)
     set_peak(s, 1.4, 1.0, flicker=0.05 * math.sin(u * 31))
     for a in SLIPS:
-        dust(s, lip + vec(0, 0.05, 0), t - u + a, t, 4, 0.25, int(a * 100))
+        dust(s, lip + vec(0, 0.02, -0.1), t - u + a, t, 3, 0.12, int(a * 100))
     s.post['rays'] = (vec(P.CRYSTAL_AT[0], HIGH + 2.2, P.CRYSTAL_AT[2]), 0.5, u * 0.7, (1.0, 1.0, 0.9))
     push = ease(u / 2.2)
-    s.look((lip[0] + 1.7 - 0.3 * push, LOW + 0.75, EDGE_Z + 2.9 - 0.4 * push), (lip[0] + 0.05, LOW - 0.55 - slip * 0.5, lip[2] + 0.4), 38)
+    # from the plateau, over the lip: the bumper on the edge, his face turned up to us, the ramp and the sea far below
+    s.look((lip[0] + 0.3 - 0.1 * push, LOW + 2.6 - 0.45 * push, EDGE_Z - 0.3), (lip[0] + 0.02, LOW - 1.0 - slip * 0.6, lip[2] + 0.5), 46)
 
 
 def shot_light(s, u, k, n, t):
@@ -621,7 +634,7 @@ def shot_light(s, u, k, n, t):
     hand = np.asarray(out['hand_l'], float)
     d = unit(core - hand)
     away = hand - np.asarray(out['head'], float); away[1] = 0          # (his head out of the picture's side)
-    s.look(hand - d * (0.62 - 0.1 * u) + vec(0, -0.08, 0) + unit(away) * 0.2, hand + d * 1.5 + vec(0, 0.1, 0), 50)
+    s.look(hand - d * (0.62 - 0.1 * u) + vec(0, -0.08, 0) + unit(away) * 0.34, hand + d * 1.5 + vec(0, 0.1, 0), 50)
 
 
 def wheel_hands(u, on=1.0):
@@ -813,6 +826,33 @@ def main(argv):
         open(os.path.join(FACES_DIR, 'models3.py'), 'wb').write(src)
         print('wrote', os.path.join(FACES_DIR, 'models3.py'), len(src), 'bytes'); return
     film = argv[1]
+    if argv[0] == 'mp4':
+        import wave
+        import imageio_ffmpeg
+        import sound3
+        a, b = (int(v) for v in opt('--only', '0-%d' % (total(film) - 1)).split('-'))
+        pcm = sound3.soundtrack(film).reshape(-1, 2)[int(a / FPS * sound3.RATE):int((b + 1) / FPS * sound3.RATE)]
+        wav = argv[3][:-4] + '.wav'
+        with wave.open(wav, 'wb') as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(sound3.RATE); w.writeframes(pcm.tobytes())
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-framerate', str(FPS), '-start_number', str(a), '-i', os.path.join(argv[2], 'f%04d.png'),
+                        '-i', wav, '-frames:v', str(b - a + 1), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-vf', 'scale=1280:800:flags=neighbor' if '--pixels' in argv else 'scale=1280:800:flags=lanczos',
+                        '-c:a', 'aac', '-b:a', '160k', argv[3]], check=True)
+        os.remove(wav)
+        print('wrote', argv[3]); return
+    if argv[0] == 'sheet':
+        from PIL import Image, ImageDraw
+        shots = SHOTS[film]
+        sheet = Image.new('RGB', (4 * 324 + 4, len(shots) * 204 + 4), (24, 24, 24))
+        at = 0
+        for r, (name, n) in enumerate(shots):
+            for c in range(4):
+                i = at + round(c * (n - 1) / 3)
+                im = Image.open(os.path.join(argv[2], 'f%04d.png' % i)).convert('RGB').resize((320, 200), Image.BOX)
+                ImageDraw.Draw(im).text((4, 2), '%s %d' % (name, i), fill=(255, 255, 0))
+                sheet.paste(im, (4 + c * 324, 4 + r * 204))
+            at += n
+        sheet.save(argv[3]); print('wrote', argv[3]); return
     P.build_assets()
     if argv[0] == 'still':
         size = tuple(int(v) for v in opt('--size', '640x400').split('x'))
@@ -825,17 +865,22 @@ def main(argv):
     out = argv[2]
     os.makedirs(out, exist_ok=True)
     a, b = (int(v) for v in opt('--only', '0-%d' % (total(film) - 1)).split('-'))
-    todo = [i for i in range(a, b + 1) if i % step == 0 or i == total(film) - 1]
+    starts = set(); at = 0
+    for _, n_ in SHOTS[film]:
+        starts.add(at); at += n_
+    todo = [i for i in range(a, b + 1) if i % step == 0 or i == total(film) - 1 or i in starts]
     with ThreadPoolExecutor(int(opt('--jobs', '1'))) as ex:
         list(ex.map(lambda i: render_frame(film, i, os.path.join(out, 'f%04d.png' % i), size, ss, WORK), todo))
     print('rendered', len(todo), 'frames to', out)
     if animatic:
         import shutil
+        last = None
         for i in range(a, b + 1):          # a frame not drawn holds the one before
-            src = os.path.join(out, 'f%04d.png' % (i - i % step))
             dst = os.path.join(out, 'f%04d.png' % i)
-            if not os.path.exists(dst):
-                shutil.copyfile(src, dst)
+            if i in todo:
+                last = dst
+            else:
+                shutil.copyfile(last, dst)
 
 
 if __name__ == '__main__':

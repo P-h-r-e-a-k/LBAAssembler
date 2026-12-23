@@ -253,7 +253,9 @@ def _lit(n, base, sun_dir, glow, glow_col):
     d = max(0.0, float(np.dot(n, sun_dir)))
     sky = 0.5 + 0.5 * n[1]
     lit = base * (1.9 * d + 0.28 + 0.3 * sky) + (0.55 * d ** 6)
-    return lit * (1 - min(1.0, glow)) + np.asarray(glow_col) * glow * (0.75 + 0.25 * sky)
+    # (lit from inside: each facet its own brightness, so the spire keeps its edges; white-hot only past 1)
+    hot = max(0.0, glow - 1.0)
+    return lit * (1 - min(1.0, glow)) + np.asarray(glow_col) * min(1.25, glow) * (0.62 + 0.3 * sky + 0.3 * n[0] + 0.25 * d) + hot * np.array([0.5, 0.7, 0.55])
 
 
 def crystal_mesh(path, sun_dir, glow=0.0, open_=0.0, seed=0, flicker=0.0):
@@ -262,7 +264,7 @@ def crystal_mesh(path, sun_dir, glow=0.0, open_=0.0, seed=0, flicker=0.0):
     its six sides part from the point down and lean out like petals (the hinge at each one's foot), the faces between them and
     what is inside white with light."""
     base = np.array(srgb(18, 110, 84)) * 1.4
-    gcol = np.array([0.32, 1.0, 0.58]) * (1.0 + flicker)
+    gcol = np.array([0.14, 0.82, 0.42]) * (1.0 + flicker)
     inner = np.array([0.7, 1.2, 0.9])
     tris = []
     H, R = CRYSTAL_H, CRYSTAL_R
@@ -354,7 +356,7 @@ def car(s, which, m, round_wheels=False, spin=0.0):
                 s.cyl(g, 'hub_red', (x - sd * 0.02, y, z), (x + sd * 0.07, y, z), r - 0.09, rnd=0.01)
                 s.sphere(g, 'hub_gold', (x + sd * 0.08, y, z), 0.05)
             # the bumper it hangs by: a chrome bar across its nose on two stays
-            s.capsule('ffbump', 'chrome', (-0.46, 0.3, 0.76), (0.46, 0.3, 0.76), 0.035)
+            s.capsule('ffbump', 'chrome', (-0.4, 0.3, 0.76), (0.4, 0.3, 0.76), 0.035)
             for sx in (-0.3, 0.3):
                 s.capsule('ffbump', 'chrome', (sx, 0.3, 0.6), (sx, 0.3, 0.76), 0.025, k=0.02)
 
