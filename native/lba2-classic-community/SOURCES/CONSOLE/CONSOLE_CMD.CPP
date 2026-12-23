@@ -1560,16 +1560,195 @@ static void cmd_video(int argc, const char *argv[]) {
 }
 #endif
 
-/* (the hang watch's test: the main thread held for n seconds without the event pump -- SYSTEM/CRASH.H Crash_Heartbeat; LBRA #36) */
+/* `freeze on|off` stops the game on its frame and keeps drawing it (PERSO.H SceneFreeze_Set). With a number it is
+   the hang watch's test: the main thread held for n seconds without the event pump -- SYSTEM/CRASH.H Crash_Heartbeat;
+   LBRA #36. */
 static void cmd_freeze(int argc, const char *argv[]) {
+    if (argc >= 2 && (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
+        SceneFreeze_Set(!strcmp(argv[1], "on"));
+        Console_Print("freeze: %s", SceneFreeze_IsOn() ? "ON" : "OFF");
+        return;
+    }
     int seconds = argc >= 2 ? atoi(argv[1]) : 10;
     if (seconds < 1 || seconds > 120) {
-        Console_Print("freeze <seconds>: 1 to 120");
+        Console_Print("freeze on | off, or freeze <seconds>: 1 to 120");
         return;
     }
     Log_Info("[console] freeze: the main thread held for %d s", seconds);
     SDL_Delay((Uint32)seconds * 1000);
     Log_Info("[console] freeze: over");
+}
+
+static const char *const s_hideKindNames[SCENE_HIDE_KINDS] = {"obj", "extra", "flow", "shadow", "rain"};
+
+static void cmd_hide(int argc, const char *argv[]) {
+    S32 kind = -1;
+    S32 k;
+
+    if (argc >= 2 && !strcmp(argv[1], "none")) {
+        SceneHide_Clear();
+        Console_Print("hide: nothing hidden");
+        return;
+    }
+    if (argc >= 2) {
+        for (k = 0; k < SCENE_HIDE_KINDS; k++) {
+            if (!strcmp(argv[1], s_hideKindNames[k]))
+                kind = k;
+        }
+        if (kind < 0) {
+            Console_Print("hide: unknown kind '%s' (obj, extra, flow, shadow, rain, none)", argv[1]);
+            return;
+        }
+    }
+    if (kind == SCENE_HIDE_SHADOW || kind == SCENE_HIDE_RAIN) {
+        S32 on = (argc >= 3) ? (strtol(argv[2], NULL, 0) != 0) : TRUE;
+        SceneHide_Set(kind, -1, on);
+        Console_Print("hide %s: %s", s_hideKindNames[kind], on ? "ON" : "OFF");
+        return;
+    }
+    if (kind >= 0) {
+        S32 n;
+        S32 on;
+        if (argc < 3) {
+            Console_Print("hide %s <n|all> [0|1]", s_hideKindNames[kind]);
+            return;
+        }
+        if (!strcmp(argv[2], "all")) {
+            n = -1;
+        } else {
+            char *end;
+            n = (S32)strtol(argv[2], &end, 0);
+            if (end == argv[2] || *end || n < 0) {
+                Console_Print("hide %s: '%s' is not a number or all", s_hideKindNames[kind], argv[2]);
+                return;
+            }
+        }
+        on = (argc >= 4) ? (strtol(argv[3], NULL, 0) != 0) : TRUE;
+        if (!SceneHide_Set(kind, n, on)) {
+            Console_Print("hide %s: no %s %s", s_hideKindNames[kind], s_hideKindNames[kind], argv[2]);
+            return;
+        }
+        Console_Print("hide %s %s: %s", s_hideKindNames[kind], argv[2], on ? "ON" : "OFF");
+        return;
+    }
+    /* No argument: what is hidden now. */
+    {
+        char line[160];
+        S32 len = 0;
+        S32 n;
+        line[0] = '\0';
+        for (k = 0; k < SCENE_HIDE_KINDS; k++) {
+            S32 max = (k == SCENE_HIDE_OBJ)     ? MAX_OBJETS
+                      : (k == SCENE_HIDE_EXTRA) ? MAX_EXTRAS
+                      : (k == SCENE_HIDE_FLOW)  ? MAX_FLOWS
+                                                : 0;
+            if (SceneHide_Is(k, -1)) { /* n = -1 asks for the whole kind */
+                len += snprintf(line + len, sizeof(line) - (size_t)len, " %s%s", s_hideKindNames[k], max ? ":all" : "");
+            } else {
+                for (n = 0; n < max && len < (S32)sizeof(line) - 1; n++) {
+                    if (SceneHide_Is(k, n))
+                        len += snprintf(line + len, sizeof(line) - (size_t)len, " %s:%d", s_hideKindNames[k], (int)n);
+                }
+            }
+            if (len >= (S32)sizeof(line) - 1) { /* snprintf returns what it would have written */
+                len = (S32)sizeof(line) - 1;
+                break;
+            }
+        }
+        if (len >= (S32)sizeof(line) - 1)
+            snprintf(line + sizeof(line) - 5, 5, " ...");
+        Console_Print("hidden:%s", len ? line : " nothing");
+    }
+}
+
+static void cmd_scenelist(int argc, const char *argv[]) {
+    S32 count = SceneList_Count();
+    S32 i;
+    char line[160];
+    (void)argc;
+    (void)argv;
+    Console_Print("scene: %d part(s) in the last frame's sort", (int)count);
+    for (i = 0; i < count; i++) {
+        SceneList_Describe(i, line, (S32)sizeof(line));
+        Console_Print("  %s", line);
+    }
+}
+
+/* spawn flow|extra <n> on <obj> | at <x> <y> <z>, then any of behind <d>,
+   aside <d>, up <d>, age <ms>: stage a part next to any object, so a case
+   needs a scene with the body and not the moment the game puts the effect
+   there. behind and aside are from the camera, so the same line stages the
+   same case under any view; outdoors only. */
+static void cmd_spawn(int argc, const char *argv[]) {
+    const char *usage = "usage: spawn flow|extra <n> on <obj> | at <x> <y> <z>"
+                        " [behind <d>] [aside <d>] [up <d>] [age <ms>]";
+    S32 isFlow, num, x, y, z, beta = 0, owner = -1, age = 500, slot;
+    S32 behind = 0, aside = 0;
+    int i;
+
+    if (argc < 5 || (strcmp(argv[1], "flow") && strcmp(argv[1], "extra"))) {
+        Console_Print("%s", usage);
+        return;
+    }
+    isFlow = !strcmp(argv[1], "flow");
+    num = atoi(argv[2]);
+    if (!strcmp(argv[3], "on")) {
+        S32 o = atoi(argv[4]);
+        if (o < 0 || o >= NbObjets) {
+            Console_Print("spawn: object %d out of range (0..%d)", (int)o, (int)NbObjets - 1);
+            return;
+        }
+        x = ListObjet[o].Obj.X;
+        y = ListObjet[o].Obj.Y;
+        z = ListObjet[o].Obj.Z;
+        beta = ListObjet[o].Obj.Beta;
+        owner = o;
+        i = 5;
+    } else if (!strcmp(argv[3], "at") && argc >= 7) {
+        x = atoi(argv[4]);
+        y = atoi(argv[5]);
+        z = atoi(argv[6]);
+        i = 7;
+    } else {
+        Console_Print("%s", usage);
+        return;
+    }
+    for (; i + 1 < argc; i += 2) {
+        S32 v = atoi(argv[i + 1]);
+        if (!strcmp(argv[i], "behind"))
+            behind = v;
+        else if (!strcmp(argv[i], "aside"))
+            aside = v;
+        else if (!strcmp(argv[i], "up"))
+            y += v;
+        else if (!strcmp(argv[i], "age"))
+            age = v;
+        else
+            break;
+    }
+    if (i < argc) {
+        Console_Print("%s", usage);
+        return;
+    }
+    if ((behind || aside) && CubeMode == CUBE_INTERIEUR) {
+        /* Indoors CameraX/Z is the point the iso view looks at, not an eye. */
+        Console_Print("spawn: behind and aside work outdoors only; indoors use at <x> <y> <z>");
+        return;
+    }
+    SceneStage_FromCamera(&x, &z, behind, aside);
+    if (isFlow)
+        slot = SceneStage_Flow(num, x, y, z, beta, owner, age);
+    else
+        slot = SceneStage_Extra(num, x, y, z);
+    if (slot == -2) {
+        Console_Print("spawn: flow %d has landed by age %d ms; try a smaller age", (int)num, (int)age);
+        return;
+    }
+    if (slot < 0) {
+        Console_Print("spawn: no %s %d in the game data, or no free slot", argv[1], (int)num);
+        return;
+    }
+    Console_Print("spawn: %s %d at (%d,%d,%d)", argv[1], (int)slot, (int)x, (int)y, (int)z);
 }
 
 static void cmd_exit(int argc, const char *argv[]) {
@@ -3567,8 +3746,26 @@ void Console_RegisterAll(void) {
     Console_RegisterCommandEx("buildinfo", cmd_buildinfo, "Engine version, build timestamp, and CMake flags", "(no args)",
                               "Same string as logged at startup.");
     Console_RegisterCommandEx("exit", cmd_exit, "Exit the game immediately", "(no args)", "Clean shutdown.");
-    Console_RegisterCommandEx("freeze", cmd_freeze, "Hold the game still for n seconds (the hang watch's test)", "freeze <seconds>",
-                              "The main thread sleeps without the event pump: past 8 s the log gets a CRASH hang block.");
+    Console_RegisterCommandEx("freeze", cmd_freeze, "Stop the game on this frame, still drawing it", "freeze on | off | <seconds>",
+                              "on: no simulation, the clock held, the scene drawn whole every frame, the same "
+                              "each time, so captures show one moment; off: carries on from it. Not saved. "
+                              "<seconds>: the hang watch's test instead, the main thread sleeps without the event "
+                              "pump: past 8 s the log gets a CRASH hang block.");
+    Console_RegisterCommandEx("hide", cmd_hide, "Leave part of the scene out of the frame",
+                              "hide obj|extra|flow <n|all> [0|1] | hide shadow|rain [0|1] | hide none",
+                              "With freeze on, compare a frame with and without one part to see the "
+                              "pixels it owns. A hidden object or extra loses its shadow too; rain is "
+                              "the snow as well. scenelist names the numbers. No argument lists what is "
+                              "hidden. Not saved.");
+    Console_RegisterCommandEx("scenelist", cmd_scenelist, "What the last frame drew: objects, extras, flows",
+                              "(no args)",
+                              "Objects, extras and particle flows the last frame put in its sort, "
+                              "with body and position, so `hide` can name them.");
+    Console_RegisterCommandEx("spawn", cmd_spawn, "Put a particle flow or a sprite next to an object",
+                              "spawn flow|extra <n> on <obj> | at <x> <y> <z> [behind <d>] [aside <d>] [up <d>] [age <ms>]",
+                              "behind and aside are from the camera, outdoors; a flow starts age ms ago "
+                              "(default 500), so a frozen frame shows it in flight; an extra holds "
+                              "one sprite.");
     Console_RegisterCommandEx("loglevel", cmd_loglevel,
                               "Show or set the log level", "loglevel [debug|info|warn|error]",
                               "Master level for all sinks (this console, adeline.log, and the "

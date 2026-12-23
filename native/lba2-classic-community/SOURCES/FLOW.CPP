@@ -26,6 +26,7 @@ extern S32 FlagInfos;
 #endif
 
 T_FLOW *TabPartFlow;
+static S32 NbPartFlow = 0; /* the definitions loaded, for FlowCount */
 
 S_PART_FLOW ListPartFlow[MAX_FLOWS];
 S_ONE_DOT *ListFlowDots;
@@ -108,12 +109,13 @@ U32 InitPartFlow() {
     if (n >= MAX_PART_FLOW) {
         Message("Warning: Tableau de flows trop petit !", TRUE);
     }
+    NbPartFlow = n;
 
     Cls(); // Efface message
     BoxUpdate();
 #else
     GetResPath(tmpFilePath, ADELINE_MAX_PATH, RESS_HQR_NAME);
-    Load_HQR(tmpFilePath, TabPartFlow, RESS_FLOW);
+    NbPartFlow = (S32)(Load_HQR(tmpFilePath, TabPartFlow, RESS_FLOW) / sizeof(T_FLOW));
 #endif
 
 #ifdef LBA_EDITOR
@@ -149,6 +151,11 @@ void FreePartFlow() {
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 
 #define LoadPartFlow(num_flow) (TabPartFlow + num_flow)
+
+//▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+S32 FlowCount(void) {
+    return NbPartFlow;
+}
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 S_PART_FLOW *GetFirstFlowDispo(void) {

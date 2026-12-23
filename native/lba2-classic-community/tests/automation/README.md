@@ -83,6 +83,7 @@ suite still passes, since CI cannot say so.
 | [test_res_switch_console.sh](test_res_switch_console.sh) | Console verb `resolution`: drive Res_Switch through the user-facing path. | save fixture |
 | [test_res_switch_dialog.sh](test_res_switch_dialog.sh) | Revert dialog: the keep/revert modal that appears after every successful `resolution` console verb (per docs/RUNTIME_RESOLUTION.md). | save fixture |
 | [test_screenshot.sh](test_screenshot.sh) | --screenshot: writes a real PNG of the rendered frame. | save fixture |
+| [test_scene_freeze.sh](test_scene_freeze.sh) | `freeze on` holds one frame, `hide` leaves a part out of it and `spawn` puts one in. | save fixture |
 | [test_script_waitfor.sh](test_script_waitfor.sh) | A script steps through a menu with waitfor and `wait <n> polls`, from inside it. | save fixture |
 | [test_skip_modals.sh](test_skip_modals.sh) | `skipmodals` console command: a headless run gets past a give/talk dialog instead of hanging. | - |
 | [test_spell_keys_bypass.sh](test_spell_keys_bypass.sh) | The spell keys reach the game without reaching Input, and this is what that costs. | - |

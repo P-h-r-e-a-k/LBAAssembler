@@ -110,6 +110,38 @@ extern S32 AffOneObject(T_SORT *pt);
 /*--------------------------------------------------------------------------*/
 extern void AffScene(S32 flagflip);
 /*--------------------------------------------------------------------------*/
+/* Scene knockout, the console's `hide`: what AffScene leaves out of the
+   frame, for comparing a frame with and without one part of it (the parts a
+   draw owns). Objects, extras and flows by number, or all of a kind with
+   n = -1; shadows, and rain or snow, as a whole, with n = -1. Not saved. */
+enum {
+    SCENE_HIDE_OBJ,
+    SCENE_HIDE_EXTRA,
+    SCENE_HIDE_FLOW,
+    SCENE_HIDE_SHADOW,
+    SCENE_HIDE_RAIN,
+    SCENE_HIDE_KINDS
+};
+/* FALSE for a number out of range. Showing one part of a hidden kind keeps
+   the rest hidden. */
+extern S32 SceneHide_Set(S32 kind, S32 n, S32 on);
+extern S32 SceneHide_Is(S32 kind, S32 n);
+extern void SceneHide_Clear(void);
+/* How many parts the last AffScene put in its sort tree, for `scenelist`, and
+   one line for part i: kind, number and what tells it apart (body, position). */
+extern S32 SceneList_Count(void);
+extern void SceneList_Describe(S32 i, char *buf, S32 size);
+/* Scene staging, the console's `spawn`: a flow (particles, by its number
+   in the game data) started `age` ms ago, so a frozen frame shows it in
+   flight, or an extra holding one sprite. Return the flow's or extra's
+   number, or -1 when the number is not in the data or no slot is free; a
+   flow returns -2 when `age` is past its whole flight. */
+extern S32 SceneStage_Flow(S32 num, S32 x, S32 y, S32 z, S32 beta, S32 owner, S32 age);
+extern S32 SceneStage_Extra(S32 sprite, S32 x, S32 y, S32 z);
+/* Move (x, z) along the ground: behind further from the camera, aside
+   square to that (to the right on screen). */
+extern void SceneStage_FromCamera(S32 *x, S32 *z, S32 behind, S32 aside);
+/*--------------------------------------------------------------------------*/
 extern void SetZoneCamera(T_ZONE *ptrz);
 /*--------------------------------------------------------------------------*/
 extern void CheckZoneSce(T_OBJET *ptrobj, U8 numobj);
