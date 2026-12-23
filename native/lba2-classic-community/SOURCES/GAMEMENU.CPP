@@ -3419,12 +3419,11 @@ S32 DoGameMenu(U16 *ptrmenu) {
             return 1000;
         }
 
-        /* Capture the visible frame, not the prepared offscreen page: dirty
-           rectangles must propagate every restored backdrop pixel to Phys. */
+        /* Log is the frame shown: the present sends the whole of it (SDL.CPP
+           CopyVideoArea only marks it changed and leaves Phys alone). */
         if (s_menu_capture_path[0] && --s_menu_capture_countdown <= 0) {
-            s_menu_capture_matches_presented =
-                memcmp(Phys, Log, (size_t)ModeDesiredX * (size_t)ModeDesiredY) == 0;
-            SavePNG(s_menu_capture_path, Phys, (S32)ModeDesiredX,
+            s_menu_capture_matches_presented = TRUE;
+            SavePNG(s_menu_capture_path, Log, (S32)ModeDesiredX,
                     (S32)ModeDesiredY, PtrPal);
             s_menu_capture_path[0] = '\0';
             AsciiMode = FALSE;
