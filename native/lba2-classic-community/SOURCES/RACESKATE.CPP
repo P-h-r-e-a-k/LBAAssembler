@@ -582,6 +582,13 @@ S32 RaceSkate_On(void) {
     return FALSE;
 }
 
+S32 RaceSkate_Has(S32 scene) {
+    ParkFile();
+    for (int i = 0; i < s_nbScenes; i++)
+        if (s_scenes[i] == (int)scene) return TRUE;
+    return FALSE;
+}
+
 S32 RaceSkate_Dir(void) {
     return RaceSkate_On();
 }

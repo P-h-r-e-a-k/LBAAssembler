@@ -28298,6 +28298,49 @@ static void PastEdgeMarks(void) {
 }
 S32 RaceMod_PastEdge(S32 num) { return num > 0 && num < MAX_OBJETS && s_pastEdge[num]; }
 
+// scene_keep (SCENEKEEP.CPP, upstream #538: a scene walked back into resumed as it was left): whether scene `scene` may be kept as Twinsen
+// leaves it, or resumed as he comes into it. Never with a race of any kind under way or its end still to come, a chase, a ghost watched,
+// two players, or a race from the menus: a race's scenes start as their files have them. Nor in a car on an island with a track
+// (CarRacing): the island's people are out of its way then, hidden (RaceHideActors, RoadKeep), and would come back hidden. Nor while the
+// engine moves Twinsen or something of the scene's with him (the hired hovercraft, a tow, a lift, a load carried), nor in the scenes whose
+// people it runs itself from statics of its own, which don't go with the scene: the ferries', the velodrome, the bowling alley, the darts,
+// the ring, the ballroom, the Francos' barley, the skatepark, the beacon's. Started afresh, all of them, as they always were.
+// NULL when it may; else why not, for cubetrace.
+const char *RaceMod_SceneKeepNot(S32 scene) {
+    if (!RaceMod_Active()) return NULL;
+    extern S32 RaceGame_LocalGuest(void);
+    if (!RaceGame_StoryPlayed()) return "not the story";
+    if (s_online || RaceNet_Local() || RaceGame_LocalGuest() || TwoOn()) return "two players";
+    if (CarRacing()) return "in the car on an island with a track";
+    if (RacersAway() || RaceSetting() || MushroomsOut() || s_trial || s_ghostWatch || s_chaseOn) return "a race is on";
+    if (s_winStop || s_victory || s_rerunStep || s_endAt || s_replayEndDue || s_pendWakeScene >= 0) return "a race is ending";
+    if (RaceMod_OnFoot() || s_hoverOn || s_hoverDocked >= 0 || s_lift >= 0 || s_carrying || RaceMod_LedWalk() || RaceMod_Seated()) return "the engine moves Twinsen";
+    if (s_towVar >= 0 && ListVarGame[s_towVar] == (S16)s_towHooked) return "a car is in tow";
+    for (int i = 0; i < s_nbFerries; i++) if (s_ferries[i].Scene == scene) return "a ferry's scene";
+    if (scene == s_veloScene || scene == s_blScene || scene == s_dtScene || scene == s_povScene || scene == s_ledScene || scene == s_carryScene
+        || (s_bout.On && scene == s_bout.Scene) || RaceDance_Has(scene) || RaceHens_Has(scene) || RaceSkate_Has(scene) || RaceGlide_Has(scene))
+        return "a scene whose people the engine runs";
+    return NULL;
+}
+// ... and what of the race it was left in, as one number: another race file, another step of the race day, a race won since -- and what
+// stands about the track is another scene's. (And the parade's car, its driver out of it or in: ParadeStep changes its body once.)
+U32 RaceMod_SceneKeepStamp(void) {
+    if (!RaceMod_Active()) return 0;
+    U32 h = 2166136261u;
+    for (const char *c = s_loaded; *c; c++) h = (h ^ (U8)*c) * 16777619u;
+    const S32 at[] = {s_phase, s_laps, s_place, s_qualifying, PitStart(), Inert(), s_paradeEmptyOn};
+    for (size_t i = 0; i < sizeof(at) / sizeof(at[0]); i++) h = (h ^ (U32)at[i]) * 16777619u;
+    return h;
+}
+// ... and its actors past the cube's edges (cube_shift_marks, NEIGHBOURS.TXT): theirs go with it (MAX_OBJETS bytes), and as it resumes they
+// are where they were put, not to be put a cube further on -- nor actor_at='s in their places again, from where they have walked to since.
+void RaceMod_SceneKeepMarks(U8 *marks) { memcpy(marks, s_pastEdge, sizeof(s_pastEdge)); }
+void RaceMod_SceneResumed(const U8 *marks) {
+    memcpy(s_pastEdge, marks, sizeof(s_pastEdge));
+    s_pastEdgeDue = 0;
+    s_actorsAtScene = NumCube;
+}
+
 static void ActorsAt(void) {
     PastEdgeMarks();
     if (NewCube != -1 || (S32)NumCube == s_actorsAtScene) return;

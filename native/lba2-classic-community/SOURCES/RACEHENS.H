@@ -17,5 +17,7 @@ S32 RaceHens_FliesThrough(S32 numobj);
 S32 RaceHens_Struck(S32 numobj);
 // The round for a test (the console's `hens <what>`): 0 the state logged, 1 the nearest hen hit, 2 every hen hit, 3 the field eaten bare
 void RaceHens_Test(S32 what);
+// TRUE for the barley field's scene (RACEMOD.CPP RaceMod_SceneKeepNot)
+S32 RaceHens_Has(S32 scene);
 
 #endif

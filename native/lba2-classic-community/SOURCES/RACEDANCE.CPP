@@ -257,6 +257,11 @@ void RaceDance_Frame(void) {
     }
 }
 
+S32 RaceDance_Has(S32 scene) {
+    DanceFile();
+    return s_hasLine && s_line.Scene == scene;
+}
+
 S32 RaceDance_Couple(S32 k, S32 *leader, S32 *follower, S32 *x, S32 *z) {
     DanceFile();
     if (!s_hasLine || k < 0 || k >= s_nbCouples || s_couple[k].Scene != (S32)NumCube) return FALSE;

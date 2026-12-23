@@ -226,6 +226,10 @@ static int Here(void) {
 static int Free(const T_OBJET *hero) { return hero->LifePoint > 0 && hero->Move == MOVE_MANUAL && hero->GenAnim != GEN_ANIM_FEU; }
 
 S32 RaceGlide_Flying(void) { return s.Mode == GL_FLY; }
+S32 RaceGlide_Has(S32 scene) {
+    CourseFile();
+    return s_scene >= 0 && s_scene == scene;
+}
 
 static void Sound(int sample, int vol) {
     if (sample >= 0) HQ_MixSample(sample, 0x1000, 0, 1, 64, vol);

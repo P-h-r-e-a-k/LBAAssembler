@@ -1184,8 +1184,8 @@ S32 SaveContexteSceneRoom(void) {
 
 /* The scene's own state as a save carries it: its objects, the patches its
  * scripts made, its extras, zones, incrusts and flows. SaveContexte writes it
- * between the darts and the camera; SceneKeep_Leave (OBJECT.CPP) writes it
- * alone, to keep a scene that was left. */
+ * between the darts and the camera; SceneKeep_Leave (SCENEKEEP.CPP) writes
+ * it alone, to keep a scene that was left. */
 void SaveContexteScene(void) {
     T_OBJET *ptrobj;
     S_PART_FLOW *ptrf;

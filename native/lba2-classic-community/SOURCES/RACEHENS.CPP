@@ -403,6 +403,10 @@ static void HenFrame(T_HEN *h, int self, float dt, S32 now) {
 
 static int s_pistolOut = 0;   // (the pistol put in his hand this visit)
 void RaceHens_Loaded(void) { s_inScene = -1; }
+S32 RaceHens_Has(S32 scene) {
+    HensFile();
+    return s_field.Scene >= 0 && s_field.Scene == scene;
+}
 
 void RaceHens_Frame(void) {
     HensFile();

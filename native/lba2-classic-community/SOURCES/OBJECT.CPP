@@ -11,6 +11,7 @@
 #include <math.h> /* sqrt, fabs: DrawTurnedExtra */
 #include "RECORD.H"    /* Record_SeedHook: the boot scene load's seed on a replay */
 #include "SAVEGAME.H"
+#include "SCENEKEEP.H"
 #include "ZONE_GEOM.H" // ZonePointInBox -- single source of truth for the zone box test
 
 #include <SYSTEM/LOG.H> // cubetrace
@@ -1366,6 +1367,7 @@ void ChangeCube() {
     T_OBJET *ptrobj = &ListObjet[NUM_PERSO];
     S32 oldcube;
     S32 flagload;
+    S32 resume;
 
     APtObj = ptrobj;
 
@@ -1437,6 +1439,11 @@ void ChangeCube() {
     //	HQ_StopSample() ;
 
     //	FreeGrille() ;
+
+    /* scene_keep (#538): the scene left through a zone is kept, before its
+       loops are stopped and it is cleared; off, this does nothing. */
+    SceneKeep_Leave(oldcube);
+
     // (but the scene's actors' loops, each by its own voice: the next scene's actors are read over these (LoadScene, InitObject) with no
     // word to the mixer, and a car's engine went on where it stood, held by no one, for good -- heard as Twinsen's car's engine once he
     // got out, the user, 2026-12-20. His own goes on into the next scene with him.)
@@ -1486,6 +1493,11 @@ void ChangeCube() {
     PtrInitGrille(NewCube); /*	HQR	*/
     // (the scene's zones -- and points -- a weather's island file has elsewhere: RACEMOD.CPP zone_dy=, now its file and race file are read)
     { extern void RaceMod_SceneZones(void); RaceMod_SceneZones(); }
+
+    /* A scene kept as it was left comes back instead of starting afresh:
+       its objects are not initialised here, SceneKeep_Resume below puts
+       them back. Always FALSE with scene_keep off. */
+    resume = SceneKeep_Arrive();
 
     ManageSystem(); // for streaming
 
@@ -1555,7 +1567,8 @@ void ChangeCube() {
     RestartPerso();
 
     if (!FlagLoadGame) {
-        StartInitAllObjs();
+        if (!resume)
+            StartInitAllObjs();
 
         if (!FlagDrawHorizon
                     OR CubeMode +
@@ -1667,6 +1680,12 @@ void ChangeCube() {
 
         NewCube = -1;
     } else {
+        /* After RazListPartFlow and the buggy's flag above, which would
+           undo what it puts back, and before the Protective spell is cast
+           again below. */
+        if (resume)
+            SceneKeep_Resume();
+
         RestoreTimer();
 
         // Si le Sort de protection était actif, on le réactive
@@ -7498,6 +7517,7 @@ S32 GereZoneChangeCube(T_OBJET *ptrobj, T_ZONE *ptrz) {
             // (a door at an angle: exactly out, facing out of it -- RACEGLIDE.CPP glide_door)
             { extern void RaceGlide_DoorTo(T_OBJET *obj, const T_ZONE *zn); RaceGlide_DoorTo(ptrobj, ptrz); }
             FlagChgCube = 1;
+            SceneKeep_Zone(NewCube); /* a zone crossed: SCENEKEEP.H */
             return TRUE;
         }
     }

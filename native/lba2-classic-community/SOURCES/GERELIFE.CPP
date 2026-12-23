@@ -6,6 +6,7 @@
 #include <SYSTEM/KEYBOARD_KEYS.H>
 #include <SYSTEM/LOG.H> // lifetrace
 #include "AMBIANCE.H"
+#include "SCENEKEEP.H" /* SceneKeep_Reads: what a kept scene depends on */
 #include "SCRIPT_BREAKPOINT.H"
 
 U8 *PtrPrg;
@@ -104,6 +105,8 @@ void DoFuncLife(T_OBJET *ptrobj) {
     if (DbgLifeTraceObj >= 0 && (S32)(ptrobj - ListObjet) == DbgLifeTraceObj)
         Log_Info("[life]   obj=%d checks LF=%d", (int)(ptrobj - ListObjet), (int)*PtrPrg);
 
+    SceneKeep_Asks(*PtrPrg);
+
     switch (*PtrPrg++) /* func */
     {
         //---------------------------------------------------------------------------
@@ -117,6 +120,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
 
         //---------------------------------------------------------------------------
     case LF_CHAPTER:
+        SceneKeep_Reads(FLAG_CHAPTER);
         Value = ListVarGame[FLAG_CHAPTER];
         break;
 
@@ -326,6 +330,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
 
         //---------------------------------------------------------------------------
     case LF_VAR_GAME:
+        SceneKeep_Reads(*PtrPrg);
         Value = ListVarGame[*PtrPrg++];
         TypeAnswer = RET_S16;
         break;
@@ -335,6 +340,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
         U16 wide;
         memcpy(&wide, PtrPrg, 2);
         PtrPrg += 2;
+        SceneKeep_Reads(wide);
         Value = wide < MAX_VARS_GAME ? ListVarGame[wide] : 0;
         TypeAnswer = RET_S16;
         break;
@@ -343,6 +349,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
         //---------------------------------------------------------------------------
     case LF_USE_INVENTORY:
         num = *PtrPrg++; // var game
+        SceneKeep_Reads(num);
 
         if (InventoryAction == num) { // action émise depuis l'inventaire à cette boucle
             Value = TRUE;
@@ -848,6 +855,7 @@ void DoLife(U8 numobj) {
     ptrobj = &ListObjet[numobj];
 
     PtrPrg = ptrobj->PtrLife + ptrobj->OffsetLife;
+    SceneKeep_Life(numobj);
 
     // lifetrace: log this object's Life-script state each DoLife call.
     if (DbgLifeTraceObj >= 0 && numobj == DbgLifeTraceObj)
@@ -1485,6 +1493,7 @@ void DoLife(U8 numobj) {
             //---------------------------------------------------------------------------
         case LM_SET_VAR_GAME:
             num = *PtrPrg++;
+            SceneKeep_Writes(num);
             ListVarGame[num] = *(S16 *)PtrPrg;
 
             if (num == FLAG_MONEY) {
@@ -1501,6 +1510,7 @@ void DoLife(U8 numobj) {
             //---------------------------------------------------------------------------
         case LM_ADD_VAR_GAME:
             num = *PtrPrg++;
+            SceneKeep_Reads(num);
             if (ListVarGame[num] + *(S16 *)PtrPrg < MAX_S16)
                 ListVarGame[num] += *(S16 *)PtrPrg;
             else
@@ -1520,6 +1530,7 @@ void DoLife(U8 numobj) {
             //---------------------------------------------------------------------------
         case LM_SUB_VAR_GAME:
             num = *PtrPrg++;
+            SceneKeep_Reads(num);
             if (ListVarGame[num] - *(S16 *)PtrPrg > MIN_S16)
                 ListVarGame[num] -= *(S16 *)PtrPrg;
             else
@@ -1546,6 +1557,10 @@ void DoLife(U8 numobj) {
             memcpy(&wide, PtrPrg, 2);
             memcpy(&value, PtrPrg + 2, 2);
             PtrPrg += 4;
+            if (*ptrmacro == LM_SET_VAR_GAME_W)
+                SceneKeep_Writes(wide);
+            else
+                SceneKeep_Reads(wide);
             if (wide < MAX_VARS_GAME) {
                 S32 now = *ptrmacro == LM_SET_VAR_GAME_W ? value : ListVarGame[wide] + (*ptrmacro == LM_ADD_VAR_GAME_W ? value : -value);
                 if (now > MAX_S16) now = MAX_S16;
@@ -1688,6 +1703,7 @@ void DoLife(U8 numobj) {
 
             //---------------------------------------------------------------------------
         case LM_INC_CHAPTER:
+            SceneKeep_Reads(FLAG_CHAPTER);
             ListVarGame[FLAG_CHAPTER]++;
             break;
 
@@ -1787,6 +1803,7 @@ void DoLife(U8 numobj) {
 
             //---------------------------------------------------------------------------
         case LM_SET_HOLO_POS:
+            SceneKeep_Reads(FLAG_HOLOMAP);
             if (SetHoloPos(*PtrPrg++)) {
                 if (ListVarGame[FLAG_HOLOMAP]) {
                     InitIncrustDisp(INCRUST_INVENTORY | INCRUST_YCLIP,
@@ -2518,6 +2535,7 @@ HERCULE( HPrintf( "errno= %d: %s\n", errno, strerror(errno) ) ) ;
             //---------------------------------------------------------------------------
         case LM_TRACK_TO_VAR_GAME:
             num = *PtrPrg++;
+            SceneKeep_WritesTrack(num);
             ListVarGame[num] = ptrobj->LabelTrack;
             // Blindage Bug du Marchand Ambulant
             if (ListVarGame[num] < 0)
@@ -2529,6 +2547,7 @@ HERCULE( HPrintf( "errno= %d: %s\n", errno, strerror(errno) ) ) ;
             CleanTrack(ptrobj);
 
             num = *PtrPrg++;
+            SceneKeep_Reads(num);
             ptrobj->OffsetTrack = SearchOffsetTrack(ptrobj,
                                                     (U8)ListVarGame[num]);
 

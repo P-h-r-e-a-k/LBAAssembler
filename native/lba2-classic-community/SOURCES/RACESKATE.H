@@ -10,6 +10,8 @@ S32 RaceSkate_Key(const char *key, const char *value);
 void RaceSkate_Reset(void);
 // Park mode now: a skate_park= scene outside, Twinsen on the Hoverboard (the protopack's or the jet-pack's behaviour).
 S32 RaceSkate_On(void);
+// TRUE for a park's scene (RACEMOD.CPP RaceMod_SceneKeepNot)
+S32 RaceSkate_Has(S32 scene);
 // The hero's direction step (OBJECT.CPP DoDir): TRUE in park mode, where the board's own frame turns him and the behaviour's walking is
 // left out.
 S32 RaceSkate_Dir(void);

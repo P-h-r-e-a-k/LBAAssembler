@@ -9,5 +9,7 @@
 void RaceDance_Frame(void);
 // Where a couple is now, for the console's tests (FALSE: no such couple in this scene)
 S32 RaceDance_Couple(S32 k, S32 *leader, S32 *follower, S32 *x, S32 *z);
+// TRUE for the ballroom's scene (RACEMOD.CPP RaceMod_SceneKeepNot)
+S32 RaceDance_Has(S32 scene);
 
 #endif

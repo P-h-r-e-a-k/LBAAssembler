@@ -157,6 +157,13 @@ U32 RaceMod_AutoInput(void);
 // console's `raceview`, for headless tests).
 void RaceMod_SetCameraView(int view);
 
+// scene_keep (SCENEKEEP.CPP): why a scene may not be kept or resumed (NULL: it may), what of the race it was left in, and its actors past the cube's
+// edges (MAX_OBJETS bytes) taken with it and put back.
+const char *RaceMod_SceneKeepNot(S32 scene);
+U32 RaceMod_SceneKeepStamp(void);
+void RaceMod_SceneKeepMarks(U8 *marks);
+void RaceMod_SceneResumed(const U8 *marks);
+
 // The race game's pages (RACEGAME.CPP: the power-ups, the controls, the qualifying): what a track's race file hands out, read from its
 // keys alone -- nothing of a race on is touched -- each power-up's name and what it does, and its item box drawn as the race draws it.
 #define RACE_PAGE_ITEMS 16

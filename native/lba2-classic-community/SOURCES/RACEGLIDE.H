@@ -24,5 +24,7 @@ void RaceGlide_Draw(void);
 // a glide_door's own place and facing for Twinsen)
 // In flight now (the console's `when glide`)
 S32 RaceGlide_Flying(void);
+// TRUE for the course's scene (RACEMOD.CPP RaceMod_SceneKeepNot)
+S32 RaceGlide_Has(S32 scene);
 
 #endif

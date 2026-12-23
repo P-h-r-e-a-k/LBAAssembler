@@ -12,6 +12,7 @@
 #include "FOLLOWCAM_CFG.H"   /* and their defaults */
 #include "FOCUS_PAUSE.H"      /* PauseOnFocusLoss: the game in the background */
 #include "CUTAWAY.H"          /* CutawayOn: the circle round Twinsen */
+#include "SCENEKEEP.H"        /* SceneKeep: scenes kept as they were left */
 #include "IMAGE_LOAD.H"      /* PictureSize, the dialogue pictures' row */
 #include "INPUT.H"           /* Read/WriteInputConfig, Read/WriteGamepadConfig */
 #include "RACEGAME.H"        /* RaceGame_On: F11 / Alt+Enter in the race game only */
@@ -240,6 +241,13 @@ static const T_SETTING BootSettings[] = {
     {"Cutaway", NULL, "cutaway", &CutawayOn, SETTING_OR_DEFAULT, TRUE, 0, 1,
      NULL, NULL, Cutaway_Apply, NULL,
      "Outside, the scenery hiding Twinsen cut away round him: 1 on, 0 off"},
+    /* Scenes walked back into resumed as they were left (SCENEKEEP.CPP; the first in Options, Advanced) */
+    {"SceneKeep", NULL, "scene_keep", &SceneKeep, SETTING_OR_DEFAULT, 0, 0, SCENE_KEEP_MAX,
+     NULL, NULL, NULL, NULL,
+     "Outdoor scenes kept as they were left: 0 none (the original), 1 the scene just left, up to 4"},
+    {"SceneKeepIndoors", NULL, "scene_keep_indoors", &SceneKeepIndoors, SETTING_TRUTHY, 0, 0, 1,
+     NULL, NULL, NULL, NULL,
+     "With scene_keep on, scenes left or entered through a door are kept too: rooms, and the street outside"},
 };
 #define BOOT_SETTING_COUNT ((S32)(sizeof(BootSettings) / sizeof(BootSettings[0])))
 
