@@ -64,8 +64,9 @@ static S32 StoredLanguage = 0;
 static S32 StoredVSync = TRUE;
 /* FlagDisplayText as the player set it. Without speech the text is shown
    whatever the setting says (InitLanguage) and the menu cannot turn it off, so
-   the live flag is then no choice of theirs. */
-static S32 StoredDisplayText = TRUE;
+   the live flag is then no choice of theirs; the Voices row puts this one back
+   when it leaves None (StepVoiceLanguage). */
+S32 StoredDisplayText = TRUE;
 
 /* Where the live value came from, for the four rows a per-run override can force.
    Only those need it: the rule a source decides is what a forced run leaves

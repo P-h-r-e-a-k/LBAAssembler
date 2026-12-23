@@ -30,6 +30,9 @@ extern S32 ReloadConfigFile(const char *seed);
 /* Full screen <-> a window: the setting (DisplayFullScreen) flipped, applied and saved -- F11 / Alt+Enter, and the race game's Options. */
 extern void ToggleDisplayFullscreen(void);
 
+/* The dialogue text's setting as the player set it, kept apart from the live FlagDisplayText, which a game with no speech holds on. */
+extern S32 StoredDisplayText;
+
 /* Persist one key without rewriting the rest. */
 extern S32 WriteConfigValue(const char *ident, S32 value);
 

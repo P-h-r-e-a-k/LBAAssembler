@@ -12,6 +12,7 @@
 /*-------------------------------------------------------------------------*/
 
 #include "C_EXTERN.H"
+#include "CONFIG_FILE.H" /* StoredDisplayText */
 #include "IMAGE_LOAD.H"
 
 #include "CONSOLE/CONSOLE.H"
@@ -562,6 +563,7 @@ S32 VoicesChosenNone(void) {
 /*-------------------------------------------------------------------------*/
 void StepVoiceLanguage(S32 step) {
     const S32 count = GetLanguageCount() + 1; // the six, then None
+    const S32 spoke = FlagSpeak;
     S32 at = VoicesNone ? count - 1 : VoiceLanguage;
 
     at = ((at + step) % count + count) % count;
@@ -570,8 +572,12 @@ void StepVoiceLanguage(S32 step) {
         SetVoiceLanguage(at);
     }
     FlagSpeak = VoicesCanSpeak();
-    if (!FlagSpeak) {
-        FlagDisplayText = TRUE; // with no speech, the text is the dialogue
+    if (spoke AND !FlagSpeak) {
+        // with no speech, the text is the dialogue; the player's own choice waits for the speech
+        StoredDisplayText = FlagDisplayText;
+        FlagDisplayText = TRUE;
+    } else if (!spoke AND FlagSpeak) {
+        FlagDisplayText = StoredDisplayText;
     }
 }
 

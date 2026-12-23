@@ -82,7 +82,7 @@ extern S32 VoiceLanguagePresent(S32 language);
 /* The player chose no voices: None in the Options, or VoiceLanguage None (or LanguageCD None or empty) in lba2.cfg. */
 extern S32 VoicesChosenNone(void);
 /* The Voices row's choices, the six languages and then None, stepped round; None turns the dialogue text on, as a game with no
-   speech always has it. */
+   speech always has it, and a voice after it gives the player's own text setting back. */
 extern void StepVoiceLanguage(S32 step);
 /* What lba2.cfg says for LanguageCD and VoiceLanguage: `language`'s name, or None. */
 extern const char *VoiceLanguageConfigName(S32 language);
