@@ -26,7 +26,8 @@ SHOTS = [
     ('sea', 27),         # the ferry at sea, the Desert Island astern; calm
     ('peace', 45),       # Twinsen at the stern breathes the sea air -- behind him the car's lamps flash: he jumps a foot, looks round
     ('fob', 54),         # he knows what to do: the key fob, over his shoulder, without a look. Nothing. Again. He shakes it
-    ('nose', 48),        # nose to nose with the car: click click click -- it wails faster. He throws the fob away; shushes it, pats it: it quietens
+    ('lamp', 22),        # past the car's flashing lamp, his face: nose to nose with it, click click click -- it wails faster
+    ('nose', 26),        # he throws the fob away; shushes it, pats it: it quietens
     ('tiptoe', 36),      # he tiptoes away; it falls silent; he stops, a foot in the air... puts it down -- it blares; he jumps out of his skin
     ('kick', 48),        # he kicks it. It plays a tune. He hops, holding his foot; he jumps up and down at it
     ('giveup', 51),      # he slides down by its wheel and sits, his hands on his ears. It runs down, and stops. One eye opens
@@ -58,7 +59,7 @@ CLICK1 = fr(105)                              # 7.0
 PEEK = CLICK1 + 0.5
 CLICK2 = (CLICK1 + 0.8, CLICK1 + 0.95)
 SHAKE = (CLICK2[1] + 0.3, FB + 3.3)
-NB = mark('nose')
+NB = mark('lamp')
 FRANTIC = (NB, NB + 0.9)
 YELP = fr(140)                                # it wails faster
 TOSS = YELP + 0.55
@@ -220,7 +221,7 @@ def tw_raw(t):
         yaw = keys(t, [(TURN2, 360.0), (TURN2 + 0.3, 180.0), (NB - 0.25, 180.0), (NB, 330.0)])
     elif t < KB:
         w = keys(t, [(TIP[0], 0.0), (TIP[1], 1.0)])
-        x, z = lerp(NOSE[0], 0.72, w), lerp(NOSE[1], -1.2, w)
+        x, z = lerp(NOSE[0], 0.72, w), lerp(NOSE[1], -0.85, w)
         yaw = keys(t, [(STAY + 0.15, NOSE_YAW), (TIP[0] + 0.15, -172.0), (FOOT + 0.5, -172.0), (FOOT + 0.8, -30.0)])
     elif t < GB:
         x, z = NOSE[0] + 0.02, NOSE[1]
@@ -372,7 +373,7 @@ def tw_raw(t):
                  + 16 * ouch + 10 * tantrum * yell + 24 * droop * (1 - env(t, SLIDE[0], 99, 0.4, 0.1)) + 30 * beaten + 14 * hark - 8 * sigh_in
                  - 24 * relief * keys(t, [(SIGH[1], 0.25), (LEAN[1], 1.0)]) - 22 * again)
     p['twist'] = 28 * over * (1 if t < FB else 1) + 16 * cool + 10 * shakefob * math.sin(t * 30) * 0 - 20 * toss + 8 * tantrum * math.sin(t * 2 * math.pi * 3.6)
-    p['tilt'] = -5 * cool - 4 * knowing - 3 * sneak * math.sin((t - TIP[0]) * 2 * math.pi / 0.88) + 5 * ouch * math.sin((t - HOPS[0]) * 9)
+    p['tilt'] = 3.0 * math.sin(2 * math.pi * (t - AGAIN) / 0.8) * (t >= AGAIN) - 5 * cool - 4 * knowing - 3 * sneak * math.sin((t - TIP[0]) * 2 * math.pi / 0.88) + 5 * ouch * math.sin((t - HOPS[0]) * 9)
     p['hunch'] = (0.5 * breathe * env(t, mark('peace', 0.3), mark('peace', 0.85), 0.4, 0.3) + 0.9 * jump + 0.7 * scared + 0.3 * cool + 0.6 * frantic + 0.5 * recoil + 0.5 * shush
                   + 0.9 * sneak + 1.0 * blast + 0.5 * rage + 0.8 * ouch + 0.7 * tantrum - 0.5 * droop + 0.9 * beaten + 0.5 * hark + 0.8 * sigh_in - 0.6 * relief + 1.0 * again)
     p['head_roll'] = (6 * content * math.sin(t * 1.3) + 10 * cool - 8 * knowing - 10 * shakefob - 8 * shush + 6 * listen * math.sin((t - HUSH) * 5) + 10 * droop
@@ -483,7 +484,7 @@ def fob_at(t, tp, out):
 _TOSS0 = []
 
 
-def glow_post(lamps):
+def glow_post(lamps, gain=1.0, least=1.5):
     """Over the rendered picture: a soft glow round each lit lamp that isn't hidden."""
     def post(s, rgb, depth):
         h, w = depth.shape
@@ -495,9 +496,9 @@ def glow_post(lamps):
             seen = depth[int(py), int(px)]
             if seen > 0 and seen < pz - 0.12:
                 continue
-            r = max(1.5, 0.045 * h / (pz * math.tan(math.radians(s.fov) / 2)))
+            r = max(least, 0.045 * h / (pz * math.tan(math.radians(s.fov) / 2)))
             g = np.exp(-((xx - px) ** 2 + (yy - py) ** 2) / (2 * r * r))
-            img += g[:, :, None] * np.asarray(col)[None, None, :] * 0.7 * lit
+            img += g[:, :, None] * np.asarray(col)[None, None, :] * 0.7 * gain * lit
         return img
     return post
 
@@ -546,14 +547,17 @@ def frame(i, size=(640, 400), ss=3):
         s.look(vec(-1.2, 1.22, -5.0 + 0.1 * u / L), (-0.22, 1.72, -2.25), 28)
     elif name == 'fob':
         s.look(vec(-0.85, 1.2, -4.5 + 0.2 * u / L), (-0.3, 1.6, -1.7), 27)
+    elif name == 'lamp':
+        s.look(vec(0.36 + 0.04 * u / L, 1.2, -0.5), (1.05, 1.49, 0.2), 58)
     elif name == 'nose':
-        s.look(vec(0.75, 1.3, -2.4 + 0.1 * u / L), (0.98, 1.48, 0.2), 31)
+        s.look(vec(0.75, 1.3, -2.4 + 0.1 * u / L), (0.98, 1.52, 0.2), 33)
     elif name == 'tiptoe':
-        s.look(vec(0.2, 1.2, -2.5), (lerp(0.95, tp['x'], 0.6), 1.5, -0.6), 46)
+        s.look(vec(0.2, 1.2, -2.5), (lerp(0.95, tp['x'], 0.6), tp['y'] + 0.78, tp['z']), 46)        # (up with him as he jumps)
     elif name == 'kick':
-        s.look(vec(0.7, 1.3, -2.45), (0.95, 1.5, 0.2), 34)
+        s.look(vec(0.7, 1.3, -2.45), (0.95, 1.6 + 0.6 * (tp['y'] - D), 0.2), 38)
     elif name == 'giveup':
-        s.look(vec(-0.7, 1.05, -2.5 + 0.1 * u / L), (-0.02, 1.32, -0.7), 44)
+        dn = keys(t, [(SLIDE[0], 0.0), (SLIDE[1] + 0.2, 1.0)])
+        s.look(vec(-0.7, 1.05, -2.5 + 0.1 * u / L), (-0.02, lerp(1.7, 1.32, ease(dn)), -0.7), lerp(54, 44, ease(dn)))
     elif name == 'relief':
         s.look(vec(-0.3, 1.05, -2.9 + 0.12 * u / L), (-0.0, 1.36, -0.7), 27)
     elif name == 'away':
@@ -563,7 +567,7 @@ def frame(i, size=(640, 400), ss=3):
         A.place_island(s, ahead, e0, t0, -4.0, A.ISLANDS[ahead][4], A.SPEED * u)
     if i < 5:
         s.fade = min(s.fade, (i + 1) / 6.0)
-    s.post = glow_post(lamps)
+    s.post = glow_post(lamps, 1.6, 3.0 * size[1] / 400) if name in ('away', 'sea') else glow_post(lamps)
     return s
 
 

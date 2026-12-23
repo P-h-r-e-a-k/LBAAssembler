@@ -258,6 +258,7 @@ def tw_alive(raw, t, phase=1.7, breath=0.1, since=None):
     # a blink as the head starts after the eyes on a big turn
     jump = abs(H.ago('ly', 0.06) - H.ago('ly', 0.24)) + abs(H.ago('lp', 0.06) - H.ago('lp', 0.24))
     tb = max(0.0, min(1.0, (jump - 16.0) / 20.0)) * p['turnblink']
+    tb *= 1.0 - max(0.0, min(1.0, (p['eye_big'] - 1.02) / 0.1))        # (not when his eyes are wide with a fright: they stay open)
     ab = auto_blink(t, int(phase * 100)) * (1 - p['noblink'])
     p['lids'] = min(1.0, p['lids'] + (1 - p['lids']) * max(0.92 * tb, ab))
     # the hands and what they hold
