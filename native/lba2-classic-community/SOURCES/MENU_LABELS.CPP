@@ -346,4 +346,11 @@ const struct MenuLabelRow LocalizedMenuLabels[MENU_LABEL_COUNT] = {
       "Imágenes ajustadas a pantalla",
       "Immagini adattate allo schermo",
       "Imagens ajustadas à tela"}},
+    {MENU_LABEL_NONE,
+     {"None",
+      "Aucune",
+      "Keine",
+      "Ninguna",
+      "Nessuna",
+      "Nenhuma"}},
 };

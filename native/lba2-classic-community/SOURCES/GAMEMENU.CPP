@@ -539,8 +539,8 @@ static void BuildCustomMenuText(S32 num, char *string) {
     case MENU_ID_VOICE_LANGUAGE:
 #ifdef CDROM
         FormatUtf8ToCp850(string, 256,
-                          GetLocalizedMenuLabel(VoiceLanguageNeedsDownload(VoiceLanguage) ? MENU_LABEL_VOICE_LANGUAGE_DOWNLOAD : MENU_LABEL_VOICE_LANGUAGE),
-                          GetLanguageName(VoiceLanguage));
+                          GetLocalizedMenuLabel(!VoicesChosenNone() AND VoiceLanguageNeedsDownload(VoiceLanguage) ? MENU_LABEL_VOICE_LANGUAGE_DOWNLOAD : MENU_LABEL_VOICE_LANGUAGE),
+                          VoicesChosenNone() ? GetLocalizedMenuLabel(MENU_LABEL_NONE) : GetLanguageName(VoiceLanguage));
 #else
         string[0] = 0;
 #endif
@@ -810,24 +810,10 @@ static void CycleRendererChoice(S32 step) {
 }
 
 #ifdef CDROM
-/* The voices, whatever the text's language: any of the six. One the game has no clips in yet says so (download required:
-   VoiceLanguageNeedsDownload); chosen, its lines are said by LanguageCD's recordings meanwhile. */
+/* The voices, whatever the text's language: any of the six, or None (MESSAGE.CPP StepVoiceLanguage). One the game has no clips in
+   yet says so (download required: VoiceLanguageNeedsDownload); chosen, its lines are said by LanguageCD's recordings meanwhile. */
 static void CycleVoiceLanguage(S32 step) {
-    const S32 count = GetLanguageCount();
-    S32 n = VoiceLanguage;
-
-    if (count <= 0) {
-        return;
-    }
-
-    n += step;
-    if (n < 0)
-        n = count - 1;
-    if (n >= count)
-        n = 0;
-    SetVoiceLanguage(n);
-
-    FlagSpeak = SamplesEnable;
+    StepVoiceLanguage(step);
 }
 #endif
 

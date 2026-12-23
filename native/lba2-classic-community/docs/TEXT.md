@@ -184,6 +184,13 @@ order:
 `GetLanguageCount()` returns `NB_LANGUAGES`; `GetLanguageName()` maps an index to `TabLanguage[]`,
 falling back to index 1 when out of range.
 
+LBA2 was voiced in English, French and German only, and not every copy has all three: GOG, Steam and the EA CD do, the US and
+Brazilian Activision CDs have English alone. `InitLanguage()` looks for each language's `GAM` bank once, through the file layer, so a
+disc image counts as a folder does, and logs "LBA2's own". `VoiceLanguage` (the Options' Voices, any of the six) speaks its own clips
+(`VOICES\`) and behind them the recorded language `LanguageCD`: its own bank where the copy has it, else French, else the first there
+is. `None`, or an empty `LanguageCD`, means no voices, and the cfg keeps it; the race mod's count-down, crowd and spoken pick-up
+sounds are silent with it too, their words shown.
+
 Two traps here:
 
 - **`S32 Language = 1; // English` ([MESSAGE.CPP:168](../SOURCES/MESSAGE.CPP#L168)) is a stale

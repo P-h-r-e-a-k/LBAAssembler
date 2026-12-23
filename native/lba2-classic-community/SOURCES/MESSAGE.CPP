@@ -290,6 +290,9 @@ S32 LanguageCD = 0; // English, i.e. TabLanguage[0]
    nearest to Spanish, Italian and Portuguese (SetVoiceLanguage). */
 S32 VoiceLanguage = 0;
 static S32 VoiceLanguageNamed = FALSE; // the cfg's VoiceLanguage key names one
+static S32 VoicesNone = FALSE;         // the player chose no voices (VoicesChosenNone)
+static U32 VoicesPresent = 0;          // a bit per language LBA2 was voiced in, with a bank in this copy
+static S32 RecordedLanguage(S32 language);
 S32 NbFileOnHD = 0; // No File for the moment
 S32 MaxVoice = 0;
 
@@ -396,6 +399,32 @@ static S32 FindLanguage(const char *name) {
     return -1;
 }
 
+#ifdef CDROM
+/* One of the three LBA2 was voiced in is present when its GAM bank opens through the file layer, from the install's VOX folder or
+   a mounted disc image alike. Every voiced copy has a GAM bank per language it was voiced in (EN_GAM.VOX ...), and the island banks
+   with it; the US and Brazilian CDs have English alone. */
+static void FindVoiceLanguages(void) {
+    char fileName[ADELINE_MAX_PATH];
+    char path[ADELINE_MAX_PATH];
+
+    VoicesPresent = 0;
+    for (S32 n = 0; n < GetVoiceLanguageCount(); n++) {
+        snprintf(fileName, ADELINE_MAX_PATH, "%s%s%s", ListLanguage[n], ListFileText[START_FILE_ISLAND - 1], EXT_VOX);
+        GetVoicePath(path, ADELINE_MAX_PATH, fileName);
+        if (FileSize(path) > 0)
+            VoicesPresent |= 1u << n;
+    }
+    Log_Info("Voices     LBA2's own: %s%s%s%s", (VoicesPresent & 1u) ? "EN " : "", (VoicesPresent & 2u) ? "FR " : "",
+             (VoicesPresent & 4u) ? "DE " : "", VoicesPresent ? "" : "none");
+}
+
+/* Whether anyone can be heard: voices wanted, the samples on, and LanguageCD's bank here, or clips of the voices' own language or of
+   LanguageCD's (SpeakClip plays either). */
+static S32 VoicesCanSpeak(void) {
+    return (SamplesEnable AND !VoicesNone AND(VoiceLanguagePresent(LanguageCD) OR HasVoiceClips(VoiceLanguage) OR HasVoiceClips(LanguageCD)));
+}
+#endif
+
 void InitLanguage() {
     char string[256];
     S32 n;
@@ -422,36 +451,42 @@ void InitLanguage() {
 #ifdef CDROM
     // Attention: Voix toujours Valides !!!
     strcpy(string, DefFileBufferReadStringDefault("LanguageCD", TabLanguage[0]));
+    FindVoiceLanguages();
 
-    /* No usable voice language means no speech: there is no VOX prefix to pick
-       (ListLanguage is indexed by this), so it cannot be guessed. An empty
-       LanguageCD is how a release with no voices installed says so, and stays
-       silent; anything else non-empty is a config error worth reporting. */
+    /* None, or an empty LanguageCD (how a release with no voices installed says so), means no voices; a 1997 lba2.cfg takes None
+       too. Any other name speaks: a language this copy has no bank for (French voices on the US CD, from a cfg carried over), or a
+       name not recognised, speaks one the copy has instead (RecordedLanguage). */
     n = FindLanguage(string);
-    FlagSpeak = (n >= 0);
-    if (n >= 0) {
+    VoicesNone = (string[0] == '\0' OR !strcasecmp(string, "None"));
+    if (!VoicesNone) {
+        if (n < 0) {
+            Log_Warn("LanguageCD '%s' not recognised, using %s", string, TabLanguage[RecordedLanguage(0)]);
+            n = RecordedLanguage(0);
+        } else if (n < GetVoiceLanguageCount() AND !VoiceLanguagePresent(n) AND VoicesPresent) {
+            Log_Warn("LanguageCD '%s' has no voices in this copy, using %s", string, TabLanguage[RecordedLanguage(n)]);
+            n = RecordedLanguage(n);
+        }
         LanguageCD = n;
-    } else if (string[0] != '\0') {
-        Log_Warn("LanguageCD '%s' not recognised, no speech", string);
     }
 
-    /* VoiceLanguage (the Options' Voice language). A cfg without the key speaks as before it: in the text's language where LBA2
-       has no voices in it (its clips), else in LanguageCD's (VoiceLanguageDefault). */
+    /* VoiceLanguage (the Options' Voice language), None too. A cfg without the key speaks as before it: in the text's language
+       where LBA2 has no voices in it (its clips), else in LanguageCD's (VoiceLanguageDefault). */
     strcpy(string, DefFileBufferReadStringDefault("VoiceLanguage", ""));
     n = FindLanguage(string);
     VoiceLanguageNamed = (n >= 0);
     if (n >= 0) {
         SetVoiceLanguage(n);
-        FlagSpeak = TRUE;
+        VoicesNone = FALSE;
     } else {
-        if (string[0] != '\0') {
+        if (!strcasecmp(string, "None")) {
+            VoicesNone = TRUE;
+        } else if (string[0] != '\0') {
             Log_Warn("VoiceLanguage '%s' not recognised, the voices follow LanguageCD", string);
         }
         VoiceLanguageDefault();
     }
 
-    if (!SamplesEnable)
-        FlagSpeak = FALSE; // No Sound PC
+    FlagSpeak = VoicesCanSpeak(); // No Sound PC: none
 
     strcpy(string, DefFileBufferReadStringDefault("FlagKeepVoice", "ON"));
 
@@ -488,12 +523,61 @@ S32 GetVoiceLanguageCount(void) {
 }
 
 /*-------------------------------------------------------------------------*/
+S32 VoiceLanguagePresent(S32 language) {
+    return (language >= 0 AND language < GetVoiceLanguageCount() AND(VoicesPresent & (1u << language)) != 0);
+}
+
+/*-------------------------------------------------------------------------*/
+/* The recorded language that speaks for `language`: its own bank where this copy has it, else French (the nearest to Spanish,
+   Italian and Portuguese, and in every copy but the American ones), else the first there is. */
+static S32 RecordedLanguage(S32 language) {
+    if (VoiceLanguagePresent(language)) {
+        return (language);
+    }
+    if (language >= GetVoiceLanguageCount() AND(VoiceLanguagePresent(1) OR !VoicesPresent)) {
+        return (1); // Français
+    }
+    for (S32 n = 0; n < GetVoiceLanguageCount(); n++) {
+        if (VoiceLanguagePresent(n)) {
+            return (n);
+        }
+    }
+    return (language);
+}
+
+/*-------------------------------------------------------------------------*/
 void SetVoiceLanguage(S32 language) {
     if (language < 0 OR language >= NB_LANGUAGES) {
         language = 0; // English
     }
     VoiceLanguage = language;
-    LanguageCD = (language < GetVoiceLanguageCount()) ? language : 1; // Français
+    LanguageCD = RecordedLanguage(language);
+}
+
+/*-------------------------------------------------------------------------*/
+S32 VoicesChosenNone(void) {
+    return (VoicesNone);
+}
+
+/*-------------------------------------------------------------------------*/
+void StepVoiceLanguage(S32 step) {
+    const S32 count = GetLanguageCount() + 1; // the six, then None
+    S32 at = VoicesNone ? count - 1 : VoiceLanguage;
+
+    at = ((at + step) % count + count) % count;
+    VoicesNone = (at == count - 1);
+    if (!VoicesNone) {
+        SetVoiceLanguage(at);
+    }
+    FlagSpeak = VoicesCanSpeak();
+    if (!FlagSpeak) {
+        FlagDisplayText = TRUE; // with no speech, the text is the dialogue
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+const char *VoiceLanguageConfigName(S32 language) {
+    return VoicesNone ? "None" : GetLanguageName(language);
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1267,14 +1351,15 @@ S32 HasVoiceClips(S32 language) {
     return (known[language]);
 }
 
-/* Whether `language`'s voices are still to get (the setup downloads them, one pack a language): no clips in it, and it is one LBA2
-   was not voiced in or the game has clips in another (a game with no clips at all speaks LBA2's own three as they are). */
+/* Whether `language`'s voices are still to get (the setup downloads them, one pack a language): no clips in it, and it is one this
+   copy has no bank of (LBA2 was not voiced in it, or its CD left it out) or the game has clips in another (a game with no clips at
+   all speaks LBA2's own three as they are). */
 S32 VoiceLanguageNeedsDownload(S32 language) {
     S32 n;
 
     if (HasVoiceClips(language))
         return (FALSE);
-    if (language >= GetVoiceLanguageCount())
+    if (!VoiceLanguagePresent(language))
         return (TRUE);
     for (n = 0; n < NB_LANGUAGES; n++) {
         if (HasVoiceClips(n))

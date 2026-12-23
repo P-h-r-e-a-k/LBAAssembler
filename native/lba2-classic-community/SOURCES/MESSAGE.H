@@ -77,6 +77,15 @@ extern void SetVoiceLanguage(S32 language);
 extern void VoiceLanguageDefault(void);
 extern S32 HasVoiceClips(S32 language);
 extern S32 VoiceLanguageNeedsDownload(S32 language);
+/* One of the three LBA2 was voiced in, with its banks in this copy (found once by InitLanguage). */
+extern S32 VoiceLanguagePresent(S32 language);
+/* The player chose no voices: None in the Options, or VoiceLanguage None (or LanguageCD None or empty) in lba2.cfg. */
+extern S32 VoicesChosenNone(void);
+/* The Voices row's choices, the six languages and then None, stepped round; None turns the dialogue text on, as a game with no
+   speech always has it. */
+extern void StepVoiceLanguage(S32 step);
+/* What lba2.cfg says for LanguageCD and VoiceLanguage: `language`'s name, or None. */
+extern const char *VoiceLanguageConfigName(S32 language);
 #endif
 extern void ReloadMultiTextFile(S32 file);
 extern S32 LastFileInit; /* the text bank InitDial loaded last, -1 none */

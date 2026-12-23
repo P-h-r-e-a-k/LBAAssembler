@@ -5762,6 +5762,7 @@ static void RaceSoundsRead(void) {
     // English one -- the user, 2026-12-21, from a friend's play: "The audio played when items are picked up is currently only in English,
     // we should have these translated")
     extern S32 VoiceLanguage;
+    extern S32 VoicesChosenNone(void);
     extern const char *ListLanguage[];
     const S32 lang = VoiceLanguage;
     for (int k = 0; k < 2; k++)
@@ -5769,6 +5770,12 @@ static void RaceSoundsRead(void) {
             if (!s_puSoundName[k][i]) continue;
             char name[64], full[ADELINE_MAX_PATH];
             int read = -1;
+            if (VoicesChosenNone()) {
+                // (no voices wanted: a sound with a French version beside it is words, and left silent)
+                snprintf(name, sizeof(name), "RACESOUNDS/%s_%s_%.2s.WAV", s_puSoundKind[k], s_puSoundName[k][i], ListLanguage[1]);
+                GetResPath(full, ADELINE_MAX_PATH, name);
+                if (FileSize(full) > 0) continue;
+            }
             if (lang > 0 && lang < 6) {
                 snprintf(name, sizeof(name), "RACESOUNDS/%s_%s_%.2s.WAV", s_puSoundKind[k], s_puSoundName[k][i], ListLanguage[lang]);
                 GetResPath(full, ADELINE_MAX_PATH, name);
@@ -5828,7 +5835,9 @@ static void CountVoiceFrame(S32 now) {
     if (step < 0 || step == s_countSaid) return;
     s_countSaid = step;
     extern S32 VoiceLanguage;
+    extern S32 VoicesChosenNone(void);
     extern const char *ListLanguage[];
+    if (VoicesChosenNone()) return;   // (no voices wanted: the count-down is shown)
     const S32 lang = VoiceLanguage;
     const char *word = step == 3 ? "3" : step == 2 ? "2" : step == 1 ? "1" : "GO";
     char name[48];
@@ -24471,11 +24480,14 @@ static void BoxShout(S32 now, int first, int count) {
     s_boxShoutUntil = now + BOX_SHOUT_MS;
     s_boxShoutNext = now + BoxRnd(4500, 8000);
     extern S32 VoiceLanguage;
+    extern S32 VoicesChosenNone(void);
     extern const char *ListLanguage[];
     const S32 lang = VoiceLanguage;
     char name[48];
     snprintf(name, sizeof(name), "CROWD_%.2s_%02d.WAV", lang >= 0 && lang < 6 ? ListLanguage[lang] : "EN", k + 1);
-    if (RaceMod_PlaySound(name, NULL) == 0xFFFFFFFF && lang != 0) {
+    if (VoicesChosenNone()) {
+        // (no voices wanted: the words are shown)
+    } else if (RaceMod_PlaySound(name, NULL) == 0xFFFFFFFF && lang != 0) {
         snprintf(name, sizeof(name), "CROWD_EN_%02d.WAV", k + 1);
         RaceMod_PlaySound(name, NULL);
     }

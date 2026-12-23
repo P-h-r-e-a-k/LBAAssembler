@@ -26,7 +26,7 @@ Main Menu
 │   ├── Choose language [custom localized label]
 │   │   ├── Back (26)
 │   │   ├── Texts: <language> [custom localized label]
-│   │   └── Voices: <language> [custom localized label, CDROM builds]
+│   │   └── Voices: <language or None> [custom localized label, CDROM builds]
 │   ├── Advanced options [custom localized label]
 │   │   ├── Back (26)
 │   │   ├── Reverse stereo channels OFF/ON (12/13)
@@ -73,7 +73,7 @@ Flow: `RealGameMainMenu` (template) → `BuildGameMainMenu(firstloop)` → `Game
 
 - **Options** (`OptionsMenu`): top-level submenu for Sound volume, Choose language, Advanced options, and Keyboard Config. Reuses original `TEXT.HQR` labels where they already exist and keeps custom localized labels only for the new submenu concepts. Calls `GereVolumeMenu()`, `GereLanguageMenu()`, `GereAdvancedOptionsMenu()`, and `MenuConfig()`. Calls `SetDetailLevel()` on exit.
 - **Volume** (`GereVolumeMenu`): `VolumeMenuVoice` / `VolumeMenuNoVoice` depending on `FlagSpeak`. Sliders for Sample, Voice, Music, and General volume. Persisted via [CONFIG.md](CONFIG.md).
-- **Language** (`GereLanguageMenu`): cycles text language and voice language independently. Text changes reload `TEXT.HQR` immediately; voice changes set `VoiceLanguage` (any of the six; one the game has no `VOICES\` clips in says "(download required)": `VoiceLanguageNeedsDownload`) and the `LanguageCD` behind it.
+- **Language** (`GereLanguageMenu`): cycles text language and voice language independently. Text changes reload `TEXT.HQR` immediately; voice changes set `VoiceLanguage` (any of the six, then None, which turns the dialogue text on; one the game has no `VOICES\` clips in says "(download required)": `VoiceLanguageNeedsDownload`) and the `LanguageCD` behind it.
 - **Advanced options** (`GereAdvancedOptionsMenu`): toggles stereo handling, movie cameras, follow camera, video playback size, the size of the pictures shown with dialogue, window fullscreen mode, and subtitle display; includes the existing Detail Level slider.
 - **Save/Load** (`SavedGameManagement`, `ChoosePlayerName`): Player name selection, save slots, `GameChoiceMenu[]`, `SavedConfirmMenu[]` for delete
 - **Keyboard config** (`MenuConfig`): standalone config tool in [SOURCES/CONFIG/](../SOURCES/CONFIG/) or in-game `ReadInputConfig`/`WriteInputConfig`
@@ -107,7 +107,7 @@ The main menu still uses only the six template actions (70–75). Options (74) a
 | Mechanism | Where | Notes |
 |-----------|--------|--------|
 | **`BuildCustomMenuText`** | [SOURCES/GAMEMENU.CPP](../SOURCES/GAMEMENU.CPP) (`DrawOneChoice`) | Rows use either `GetMultiText` (classic dialogue IDs) or synthetic menu IDs (e.g. `MENU_ID_CHOOSE_LANGUAGE`); new headings can use in-code UTF-8 strings converted to CP850 for the font. |
-| **Language submenu** (`GereLanguageMenu` / `LanguageMenu`) | Types 8 / 9 in `DoGameMenu` | 8: cycle UI text language (`Language`, left/right); `ReloadMultiTextFile` applies immediately. 9 (CDROM): cycle voice language (`VoiceLanguage`, `SetVoiceLanguage`). |
+| **Language submenu** (`GereLanguageMenu` / `LanguageMenu`) | Types 8 / 9 in `DoGameMenu` | 8: cycle UI text language (`Language`, left/right); `ReloadMultiTextFile` applies immediately. 9 (CDROM): cycle voice language, then None (`VoiceLanguage`, `StepVoiceLanguage`). |
 | **`Language` / `LanguageCD` in lba2.cfg** | `InitLanguage()` / `WriteConfigFile()` | Read at startup; written at process exit with other settings (see [CONFIG.md](CONFIG.md)). Not flushed when leaving Options mid-session. |
 | **Long translated labels** | `DrawOneChoice` | If `SizeFont(string) > LargeurMenu`, the selected row scrolls the label horizontally inside the clip; unselected rows align left inside the bar. |
 | **Voice preview (Volume menu)** | `DrawOneChoice`, type 3 | Uses `SAMPLE_VOICE_MENU + LanguageCD` so the voice test matches CD/voice language. |
@@ -121,7 +121,7 @@ The reworked Options screen uses two sources of copy, by design:
 
 When the player changes UI language, `ReloadMultiTextFile` refreshes `TEXT.HQR` strings and the `LocalizedMenuLabels` index updates together, so both layers stay aligned.
 
-The “Texts:” / “Voices:” lines format `GetLocalizedMenuLabel` with `GetLanguageName(Language)` / `GetLanguageName(VoiceLanguage)` — i.e. the canonical names from `TabLanguage[]` (English, Français, …), not per-locale translations of those names.
+The “Texts:” / “Voices:” lines format `GetLocalizedMenuLabel` with `GetLanguageName(Language)` / `GetLanguageName(VoiceLanguage)` — i.e. the canonical names from `TabLanguage[]` (English, Français, …), not per-locale translations of those names. No voices reads `MENU_LABEL_NONE`, which is translated.
 
 Adding a new UI language requires both the usual `TEXT.HQR` coverage and a new translation column in every row of `LocalizedMenuLabels`. See [TEXT.md](TEXT.md) for why the `TEXT.HQR` half of that is the hard part.
 
