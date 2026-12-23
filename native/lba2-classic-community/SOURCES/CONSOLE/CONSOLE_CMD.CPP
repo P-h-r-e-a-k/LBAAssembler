@@ -43,6 +43,7 @@ extern S32 GfxDitherShading;
 /* HOLO.H lacks include guards and is pulled in transitively by DEFINES.H. */
 #include "../INVENT.H"
 #include "../OBJECT.H" // SetAnim (teleport stops the hero's carried animation)
+#include "../INCRUST.H" // InitIncrustDisp (lightning)
 #include "../GRILLE.H" // colat: WorldColBrick, BufCube
 #include "../RES_CATALOG.H"
 #include "../RES_SWITCH.H"
@@ -2927,6 +2928,28 @@ static void cmd_inputflow(int argc, const char *argv[]) {
                   (unsigned)InputFlow.ActionEdgesSkipped);
 }
 
+/* lightning [tenths]: the flash a script's LM_ECLAIR starts (GERELIFE.CPP), so the palette
+   strobe can be watched anywhere, at any frame rate, without a storm or the spell. */
+static void cmd_lightning(int argc, const char *argv[]) {
+    const char *why = console_avail_in_game_scene();
+    if (why) {
+        Console_Print("%s", why);
+        return;
+    }
+    S32 tenths = (argc >= 2) ? atoi(argv[1]) : 10;
+    if (tenths < 1 || tenths > 255) {
+        Console_Print("Usage: lightning [tenths], 1 to 255 (a script's range)");
+        return;
+    }
+    const S32 n = InitIncrustDisp(INCRUST_ECLAIR, 0, 0, 0, 0, 0, 1);
+    if (n == -1) {
+        Console_Print("No free overlay slot for the flash.");
+        return;
+    }
+    ListIncrustDisp[n].TimerEnd = TimerRefHR + tenths * 100;
+    Console_Print("lightning: %d.%d s", (int)(tenths / 10), (int)(tenths % 10));
+}
+
 /* skipmodals <0|1|2>: abort dialogue modals immediately so a headless run does not hang on a
    give/talk dialog (a modal spins waiting for a keypress while the main tick loop is stalled). */
 static void cmd_skipmodals(int argc, const char *argv[]) {
@@ -4096,6 +4119,10 @@ void Console_RegisterAll(void) {
                               "camnudge <dBeta> [dAlpha] [frames]",
                               "Feeds the same per-frame nudge the gamepad right stick and the mouse "
                               "drag feed, so the analog camera can be driven headlessly.");
+    Console_RegisterCommandEx("lightning", cmd_lightning, "Flash the screen as a storm does",
+                              "lightning [tenths]",
+                              "Starts the lightning flash a scene script starts, for the given "
+                              "tenths of a second (default 10). The flash only, no sound.");
     Console_RegisterCommandEx("skipmodals", cmd_skipmodals, "Auto-advance dialogue modals (headless)",
                               "skipmodals <0|1|2>",
                               "Aborts dialogue modals immediately so a headless run does not hang on a "
