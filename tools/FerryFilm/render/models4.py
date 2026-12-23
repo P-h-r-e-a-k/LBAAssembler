@@ -58,7 +58,7 @@ def materials(s):
 # ---------------------------------------------------------------- Twinsen
 def head(s, p):
     """Twinsen's head (models.twinsen's frame for it). The one place to change when the FACES lane's is there."""
-    wink = p.get('wink', 0.0) > 0.5      # one eye open (his -x one), the other shut
+    wink = p.get('wink', 0.0) > 0.5      # one eye open, the other shut
     if HEAD3:
         return head3(s, p, wink)
     if wink:
@@ -88,7 +88,7 @@ def head3(s, p, wink):
     lids = max(0.0, p['lids'])
     q['lids'] = (min(1.0, lids + 0.16 * max(0.0, asym)), max(0.0, lids - 0.1 * max(0.0, asym)))        # one brow up: that eye wider
     if wink:
-        q['lids'] = (0.12, 1.0); q['lids_low'] = 0.0
+        q['lids'] = (1.0, 0.12); q['lids_low'] = 0.0
     M3.twinsen_head(s, q)
     puff, chew = p.get('puff', 0.0), p.get('chew', 0.0)
     for side in (-1, 1):

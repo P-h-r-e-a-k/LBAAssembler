@@ -362,6 +362,8 @@ def tw_raw(t):
         + 1.0 * env(t, AGAIN, DEADPAN + 0.1, 0.04, 0.4) + 0.5 * pulse(t, YELP, 0.5)
     if cool > 0 or beaten > 0 or relief > 0 or deadpan > 0 or breathe > 0:
         p['noblink'] = 1.0
+    if jump > 0 or blast > 0 or again > 0 or recoil > 0 or t < LANDED + 0.1:      # a fright: his eyes stay wide
+        p['noblink'] = 1.0; p['turnblink'] = 0.0
 
     # ---- the body
     jab = max(0.0, math.sin((t - NB) * 2 * math.pi * 6.5)) * frantic
@@ -425,7 +427,7 @@ def tw_raw(t):
     ear_r = hs((0.155 + lift, 0.52, 0.03), (-0.15, 1, -0.2), (-1, 0, 0), 0.25, 0.1)
     lap_l = hs((-0.12, 0.05, 0.2), (0.2, -0.1, 1), (0, -1, 0), 0.3, 0.3)
     lap_r = hs((0.12, 0.05, 0.2), (-0.2, -0.1, 1), (0, -1, 0), 0.3, 0.3)
-    brow_l = hs((-0.05, 0.62, 0.16), (1, 0.25, 0.0), (0, -0.2, -1), 0.2, 0.0)
+    brow_l = hs((-0.09, 0.705, 0.12), (1, 0.2, 0.0), (0, -0.3, -1), 0.2, 0.0)
     floor_l = hs((-0.24, -0.03, 0.04), (-0.4, 0, 1), (0, -1, 0), 0.2, 0.5)
     floor_r = hs((0.24, -0.03, 0.04), (0.4, 0, 1), (0, -1, 0), 0.2, 0.5)
     stiff_l = hs((-0.26, 0.12, 0.2), (-0.2, 0.6, 1), (0, -1, 0), 0.0, 1.0)
