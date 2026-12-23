@@ -107,7 +107,7 @@ def hum(dur, vol=1.0, root=110.0, rise=0.0):
 
 
 def growl(dur, f0=62.0, vol=1.0, fall=0.12):
-    """One burst of the giant's laugh: a brass-like bark, low, its pitch sagging."""
+    """A growl from the giant's chest: brass-like, low, its pitch sagging."""
     n = int(dur * RATE); t = np.arange(n) / RATE
     ph = 2 * np.pi * np.cumsum(f0 * (1 - fall * t / dur) * (1 + 0.012 * np.sin(2 * np.pi * 23 * t))) / RATE
     y = saw(ph) + 0.6 * saw(ph * 2.005) + 0.3 * saw(ph * 3.01)
@@ -202,21 +202,15 @@ def soundtrack(film='F'):
         mix.add(g1 - 0.03, timp(note_freq('D2')), 0.5, 0.0)
         mix.add(g1 - 0.03, thud(1.0, 45), 0.5, 0.0)
         mix.add(g1, pad([note_freq(x) for x in ('D2', 'A2', 'F3', 'Ab3')], m('look') - g1 + 0.3, attack=0.05, release=0.4, cutoff=900), 0.16, 0.0)
-        # his laugh: bursts, five a second, falling in threes
-        la = m('giant', F.LAUGH)
-        k = 0
-        while la + k * 0.2 < m('look') - 0.1:
-            step = k % 4
-            if step < 3:
-                mix.add(la + k * 0.2, growl(0.19, 78.0 * (1 - 0.1 * step) * (1 + 0.04 * (k // 4)), 1.0), 0.42, -0.1 + 0.05 * step)
-            k += 1
-        # he looks: a low held note, his breath, something creaking as the face comes down; a pizzicato tiptoe
+        # no laugh: a deep, slow rumble from his chest as his head comes down toward the peak
+        la = m('giant', F.TURN)
+        mix.add(la, growl(m('look') - la + 0.3, 36.0, 1.0, fall=-0.12), 0.36, 0.0)
+        mix.add(la + 0.1, thud(1.0, 38), 0.3, 0.0)
+        # he looks: a low held note, the air moving as the face comes down
         lk = m('look')
         mix.add(lk, pad([note_freq(x) for x in ('D2', 'Eb3', 'A3')], 1.9, attack=0.4, release=0.3, cutoff=700), 0.17, 0.0)
         mix.add(lk + F.FACE_DOWN[0], whoosh(1.0, 1.0, up=False), 0.2, -0.2)
-        mix.add(lk + 1.0, growl(0.7, 48.0, 1.0, fall=-0.25), 0.3, 0.0)              # "hmm?"
-        for i, nm in enumerate(('D3', 'F3', 'Ab3', 'B3')):
-            mix.add(lk + 0.3 + i * 0.36, pizz(note_freq(nm)), 0.22, 0.3)
+        mix.add(lk + F.FACE_DOWN[1] - 0.1, growl(0.8, 40.0, 1.0, fall=-0.2), 0.3, 0.0)   # (the rumble again as he stops over the digger)
         # the flick: the finger cocked (a string tightening), let go (a crack and a sproing), the digger whizzing off
         fk = m('flick')
         mix.add(fk, whoosh(0.5, 1.0, up=False), 0.16, 0.4)
@@ -258,17 +252,23 @@ def soundtrack(film='F'):
         for i in range(12):
             mix.add(o0 + 0.2 + i * 0.09, celesta(note_freq(('A5', 'C#6', 'E6', 'B6', 'A6', 'E6')[i % 6]) * (2 if i > 7 else 1), 0.9), 0.06, 0.4 - 0.07 * i)
         mix.add(o0 - 0.05, whoosh(1.0), 0.14, 0.2)
-        # the edge: the bumper creaking, slipping (a scrape, a clunk, a bassoon's sinking note), his wheels still turning
+        # his face in the light: one high note
+        mix.add(m('wonder') + 0.1, celesta(note_freq('E6'), 1.2), 0.07, -0.2)
+        # the edge: he hangs from the bumper; a low held note, the metal creaking as he hauls himself up; the bumper bends (a
+        # creak, a clunk); a breath of silence; it breaks (a crack), and the air rushing as he falls -- no whistle: he is no clown
         ed = m('edge')
-        mix.add(ed + 0.1, creak(0.6, 1.0, 360), 0.13, 0.0)
-        tick = (np.sin(2 * np.pi * np.cumsum(np.full(int(2.4 * RATE), 11.0)) / RATE) > 0.95).astype(float)
-        mix.add(ed, bandpass(tick, 800, 4000) / 0.2 * np.linspace(1, 0.3, len(tick)), 0.03, -0.2)
-        for j, a in enumerate(F.SLIPS):
-            mix.add(ed + a - 0.02, creak(0.22, 1.0, 700), 0.16, 0.0)
-            mix.add(ed + a + 0.04, clang(0.6), 0.22, 0.0)
-            mix.add(ed + a + 0.06, thud(0.6, 80), 0.25, 0.0)
-            mix.add(ed + a + 0.15, bassoon(note_freq(('F2', 'D2')[j]), 0.55, bend=-0.06), 0.22, -0.2)
-            mix.add(ed + a + 0.35, creak(0.5, 1.0, 300), 0.1, 0.1)
+        mix.add(ed, pad([note_freq(x) for x in ('D2', 'A2', 'Eb3')], F.SLIPS[1] + 0.2, attack=0.3, release=0.3, cutoff=700), 0.15, 0.0)
+        mix.add(ed + F.PULLS[0], creak(0.5, 1.0, 330), 0.1, 0.0)
+        mix.add(ed + F.PULLS[0] + 0.6, creak(0.45, 1.0, 380), 0.1, 0.1)
+        mix.add(ed + F.PULLS[0] + 0.3, growl(0.9, 44.0, 1.0, fall=0.1), 0.2, 0.0)     # (his effort: a low growl)
+        b1, b2 = F.SLIPS
+        mix.add(ed + b1 - 0.04, creak(0.3, 1.0, 700), 0.17, 0.0)
+        mix.add(ed + b1 + 0.04, clang(0.6), 0.22, 0.0)
+        mix.add(ed + b1 + 0.06, thud(0.6, 80), 0.22, 0.0)
+        mix.add(ed + b1 + 0.3, creak(0.5, 1.0, 300), 0.11, 0.1)
+        mix.add(ed + b2 - 0.02, tok(), 0.45, 0.0)
+        mix.add(ed + b2, clang(0.8), 0.25, 0.0)
+        mix.add(ed + b2 + 0.02, whoosh(m('light') - ed - b2 + 0.2, 1.0, up=False), 0.22, 0.0)
         # the light: the chord swells with it, a rush up, and at the full white only a thin high note left
         lt = m('light')
         mix.add(lt, pad([note_freq(x) for x in ('A3', 'E4', 'A4', 'C#5', 'E5', 'A5')], 1.9, attack=1.1, release=0.6, cutoff=3200), 0.2, 0.0)
