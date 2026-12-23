@@ -453,7 +453,7 @@ def carport(s, assets, lit_window=1.0, car=True, props=True, gloves=True, bucket
 LAMP_R = 0.035         # the lamp's size (its shadows' softness): nothing is modelled nearer to it than this
 SHOP_CAR = T(0, 0, 0) @ Ry(32)
 SHOP_LAMP = (0.35, 1.95, 0.55)
-SHOP_FIGURE = (1.55, 0.0, -0.15)
+SHOP_FIGURE = (2.3, 0.0, -0.15)
 
 
 def shop_lamp_at(t):
@@ -503,7 +503,7 @@ def workshop(s, t, lamp=1.0, sheet=True, figure=None, car=True):
             s.torus('drums', 'steel_dark', (x, y, z), 0.335, 0.016)
     s.torus('tyre_spare', 'tyre', (-3.15, 0.36, -1.7), 0.25, 0.11, rot=Rz(78) @ Rx(12))
     # a chain hoist's hook hanging at the right
-    hx, hz = 2.7, -1.2
+    hx, hz = 3.7, -1.2
     for i in range(16):
         s.torus('chain', 'steel_dark', (hx, 3.9 - i * 0.085, hz), 0.03, 0.009, rot=Ry(90 * (i % 2)) @ Rx(90))
     s.torus('hook', 'steel', (hx, 2.47, hz), 0.07, 0.016, rot=Rx(90))
@@ -538,7 +538,7 @@ def workshop(s, t, lamp=1.0, sheet=True, figure=None, car=True):
         s.watcher_head = watcher(s, SHOP_FIGURE, **figure)
 
 
-def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher', refl=None, refl_gain=1.0, turn=0.0, nod=0.0):
+def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher', refl=None, refl_gain=1.0, turn=0.0, nod=0.0, twist=0.0):
     """FunFrock as a black shape and no more: his own figure (models3.funfrock_body: the tuft, the brow's edge, the jutting
     jaw, the robe's wide sleeves), every part of it painted with a colour that no light falls on, so that it is an outline
     against the dark wall; his round glasses are all that shows -- their pale rims, and the lamp small in each lens.
@@ -548,11 +548,15 @@ def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher', re
     void = s.mat('void', (0.0, 0.0, 0.0), 0, 1, flags=GLOW)
     x, y, z = at
     before = {g: len(v) for g, v in s.groups.items()}
-    pose = dict(glasses=False, head_yaw=turn, head_pitch=nod, lean=4.0 + nod * 0.3, lids=1.0)
+    pose = dict(glasses=False, head_yaw=turn, head_pitch=nod, lean=4.0 + nod * 0.3, lids=1.0, twist=twist)
     with s.push(T(x, y + rise, z) @ Sc(WATCHER_SIZE)):
         head = M3.funfrock_body(s, pose)
-        with s.push(T(0, M3.FF_CHEST - 0.36, 0) @ Rx(pose['lean']) @ T(0, 0.36, 0) @ T(*M3.FF_HEAD) @ Sc(M3.FF_SCALE) @ T(0, -0.12, 0) @ Ry(turn) @ Rx(nod) @ T(0, 0.12, 0)):
+        with s.push(T(0, M3.FF_CHEST - 0.36, 0) @ Ry(twist) @ Rx(pose['lean']) @ T(0, 0.36, 0) @ T(*M3.FF_HEAD) @ Sc(M3.FF_SCALE) @ T(0, -0.12, 0) @ Ry(turn) @ Rx(nod) @ T(0, 0.12, 0)):
             M6.glasses(s, vec(0, 0.016, 0.127), (0, 0, 1), glint=glint, r=0.0215, gap=0.074, dark=True, refl=refl, refl_gain=refl_gain, name=name + '_gl', thin=0.45)
+    if 'ff_strand' in s.groups:          # (the tuft's loose strand: a hair's width, it would only flicker in the outline)
+        del s.groups['ff_strand'][before.get('ff_strand', 0):]
+        if not s.groups['ff_strand']:
+            del s.groups['ff_strand']
     for g, v in s.groups.items():
         if g.startswith(name + '_gl'):
             continue

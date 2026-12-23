@@ -175,10 +175,16 @@ def glide_frame(s, u, L):
 GLASSES_GLINT = 71.7 - shot_start('glasses') / FPS       # the glockenspiel: his glasses catch the lamp
 
 
+SHOP_FLOOR = float(os.environ.get('OPENINGFILM_SHOP_FLOOR', '5.0'))
+
+
 def shop_dark(s):
-    s.zenith = vec(0.0, 0.0, 0.0); s.horizon = vec(0.0, 0.0, 0.0)
+    """The workshop's dark is a plain dark blue a step above black, everywhere no lamp reaches: the wall's glow falls off into
+    it and has no edge when the film's 64 levels a channel take it; black is left for the man."""
+    k = SHOP_FLOOR
+    s.zenith = vec(0.0006, 0.0012, 0.004) * k; s.horizon = vec(0.0006, 0.0012, 0.004) * k
     s.sun_dir = unit(vec(0.2, 1.0, 0.3)); s.sun_col = vec(0.004, 0.006, 0.010)
-    s.night['amb_add'] = (0.0015, 0.0022, 0.004)
+    s.night['amb_add'] = tuple(vec(0.006, 0.011, 0.03) * k)
     s.exposure = 1.0
 
 
@@ -223,14 +229,16 @@ def glasses_frame(s, u, L):
     G = GLASSES_GLINT
     g = keys(u, [(G - 0.07, 0.0), (G, 1.0), (G + 0.13, 0.75), (G + 0.4, 0.0)])
     rise = keys(u, [(0.0, -0.03), (G, 0.0)])
-    turn = keys(u, [(0.0, -16.0), (G - 0.1, -3.0), (G + 0.5, 0.0), (L, 5.0)])
-    nod = keys(u, [(0.0, 13.0), (G - 0.15, 2.0), (G + 0.4, 0.0), (L, -1.5)])
-    S6.workshop(s, t, figure=dict(glint=g, rise=rise, turn=turn, nod=nod, refl=(-0.12, 0.5),
+    # he stands nearly in profile over the car (the brow's edge and the jutting jaw in his outline) and turns slowly to us
+    full = keys(u, [(0.0, -74.0), (0.15, -74.0), (G, -34.0), (G + 1.0, -16.0), (L, -9.0)])
+    twist, turn = full * 0.4, full * 0.6
+    nod = keys(u, [(0.0, 10.0), (G - 0.15, 3.0), (G + 0.4, 0.0), (L, -1.5)])
+    S6.workshop(s, t, figure=dict(glint=g, rise=rise, turn=turn, nod=nod, twist=twist, refl=(-0.12, 0.5),
                                   refl_gain=keys(u, [(G - 0.5, 0.0), (G - 0.1, 0.7), (G, 1.0), (G + 0.5, 0.45), (L, 0.2)])))
     head = s.watcher_head
-    e = spline(u, [(0.0, head + vec(-0.5, -0.5, 1.9)), (L, head + vec(-0.36, -0.42, 1.5))])
+    e = spline(u, [(0.0, head + vec(-0.62, -0.5, 1.9)), (L, head + vec(-0.5, -0.42, 1.5))])
     s.look(e, head + vec(-0.04, -0.04, 0.0), 34)
-    a = math.radians(turn)
+    a = math.radians(full)
     k = S6.WATCHER_SIZE * M3.FF_SCALE
     pr = [P6.project(s, head + vec(0, 0.016 * k, 0) + vec(math.sin(a), 0, math.cos(a)) * 0.13 * k + vec(math.cos(a), 0, -math.sin(a)) * sx * 0.037 * k) for sx in (-1, 1)]
     s.post = dict(glow=0.7, t=t, sparkles=[(p[0], p[1], 15.0 * s.w / 640, 0.75 * max(0.0, g - 0.55) / 0.45) for p in pr if p is not None])
@@ -342,39 +350,73 @@ def tim(s, pose=None):
 TAVERN_HOME = vec(278.7, 0.25, 300.25)         # the middle of its footprint on the 1997 island
 
 
-def tavern_rolling(s, dx, roll=0.0, bob=0.0):
-    """The Tavern itself (the game's own building, out of the 1997 island: sets6.tavern_mesh), jacked up on a low flat cart
-    and rolled away, dx from where it stood."""
+TAVERN_LAMP = (2.25, 2.0)          # the lamp over its door: along the front, up it (the building's own frame)
+
+
+def tavern_rolling(s, dx, roll=0.0, bob=0.0, speed=0.0, clock=0.0):
+    """The Tavern itself (the game's own building, out of the 1997 island: sets6.tavern_mesh), jacked up on a flat cart with
+    big wheels and hauled away on ropes, dx from where it stood. speed > 0: dust behind the wheels; the lamp over its door
+    swings with the cart's jolts."""
     tri = os.path.join(ASSETS, 'tavern.tri')
     S6.tavern_mesh(os.path.join(ASSETS, 'citadel_retail.tri'), tri)
-    W, D = 7.3, 5.6
+    W, D, R = 7.3, 5.6, 0.44
+    s.mat('r_dust', srgb(214, 176, 140), 0.0, 4)
     with s.push(T(TAVERN_HOME[0] + dx, TAVERN_HOME[1], TAVERN_HOME[2])):
         for i in range(4):
             x = -W / 2 + 0.8 + i * (W - 1.6) / 3
             for sz in (-1, 1):
-                with s.push(T(x, 0.3, sz * (D / 2 + 0.05)) @ Rz(-math.degrees(roll))):
-                    s.cyl('cart_wheels', 'r_wood_dark', (0, 0, -0.09), (0, 0, 0.09), 0.3, rnd=0.02)
-                    s.cyl('cart_wheels', 'r_steel', (0, 0, -0.11), (0, 0, 0.11), 0.07, rnd=0.01)
-                    for a in (0, 60, 120):
-                        s.box('cart_spokes', 'r_wood', (0, 0, 0.1), (0.25, 0.025, 0.012), rot=Rz(a))
-            s.capsule('cart_axles', 'r_steel', (x, 0.3, -D / 2), (x, 0.3, D / 2), 0.04)
-        s.box('cart', 'r_wood', (0, 0.5, 0), (W / 2, 0.07, D / 2 - 0.1), rnd=0.02)
+                with s.push(T(x, R, sz * (D / 2 + 0.16)) @ Rz(-math.degrees(roll * 0.3 / R))):
+                    s.torus('cart_tyres', 'r_steel', (0, 0, 0), R - 0.03, 0.035, rot=Rx(90))
+                    s.cyl('cart_wheels', 'r_wood_dark', (0, 0, -0.05), (0, 0, 0.05), R - 0.04, rnd=0.02)
+                    s.cyl('cart_hubs', 'r_steel', (0, 0, -0.12), (0, 0, 0.12), 0.09, rnd=0.01)
+                    for a in (0, 45, 90, 135):
+                        s.box('cart_spokes', 'r_wood', (0, 0, 0.06 * sz), (R - 0.06, 0.03, 0.014), rot=Rz(a))
+                if speed > 0:                               # dust: puffs left behind each wheel, growing, rising, thinning
+                    for j in range(5):
+                        age = ((clock * 1.3 + j / 5.0 + i * 0.37 + sz * 0.11) % 1.0)
+                        r = (0.07 + 0.26 * age) * min(1.0, speed * 2.5)
+                        if age < 0.9:
+                            s.sphere('dust_%d_%d' % (i, sz), 'r_dust', (x + R * 0.7 + 1.5 * age, 0.06 + 0.3 * age * age + 0.5 * r, sz * (D / 2 + 0.16) + 0.14 * math.sin(j * 2.4 + i)),
+                                     r * (1.0 - age * 0.55), k=0.1)
+            s.capsule('cart_axles', 'r_steel', (x, R, -D / 2 - 0.2), (x, R, D / 2 + 0.2), 0.045)
+        deck = R + 0.16
+        s.box('cart', 'r_wood', (0, deck, 0), (W / 2 + 0.05, 0.08, D / 2 + 0.02), rnd=0.02)
         for z in (-D / 2 + 0.3, 0.0, D / 2 - 0.3):
-            s.box('cart', 'r_wood_dark', (0, 0.41, z), (W / 2 + 0.1, 0.06, 0.09), rnd=0.02)
-        for sz in (-1, 1):                                        # the ropes it is hauled by, off to the west
-            s.capsule('cart_rope', 'r_rope', (-W / 2, 0.5, sz * 1.2), (-W / 2 - 6.0, 0.9 + 0.05 * math.sin(roll * 3 + sz), sz * 0.5), 0.03)
-        s.mesh(tri, s.M @ T(0, 0.57 + bob, 0) @ Rz(0.5 * math.sin(roll * 0.8)) @ Sc(0.001), flags=PRELIT)
+            s.box('cart', 'r_wood_dark', (0, deck - 0.1, z), (W / 2 + 0.15, 0.07, 0.1), rnd=0.02)
+        for sz in (-1, 1):                                        # the ropes it is hauled by, off to the west, taut
+            s.capsule('cart_rope', 'r_rope', (-W / 2, deck, sz * 1.6), (-W / 2 - 9.0, 1.15 + 0.04 * math.sin(roll * 3 + sz), sz * 0.7), 0.045)
+            s.torus('cart_ring', 'r_steel', (-W / 2 - 0.03, deck, sz * 1.6), 0.09, 0.022, rot=Rz(90))
+        for sx in (-1, 1):                                        # and the ropes that hold it down, over the eaves
+            s.capsule('cart_lash', 'r_rope', (sx * (W / 2 - 0.5), deck, D / 2 + 0.03), (sx * (W / 2 - 0.9), deck + 1.9, D / 2 - 0.35), 0.028)
+        with s.push(T(0, deck + 0.08 + bob, 0) @ Rz(0.6 * math.sin(roll * 0.8))):
+            s.mesh(tri, s.M @ Sc(0.001), flags=PRELIT)
+            # the lamp over its door: on a bracket, swinging
+            lx, ly = TAVERN_LAMP
+            s.capsule('tav_bracket', 'r_black', (lx, ly, 1.45), (lx, ly, 2.02), 0.022)
+            with s.push(T(lx, ly, 2.0) @ Rz(24 * math.sin(roll * 2.3) * min(1.0, speed * 3 + 0.2)) @ Rx(8 * math.sin(roll * 1.7 + 1.0))):
+                s.capsule('tav_lamp', 'r_black', (0, 0, 0), (0, -0.18, 0), 0.008)
+                s.box('tav_lamp', 'r_black', (0, -0.2, 0), (0.1, 0.02, 0.1), rnd=0.01)
+                s.box('tav_lamp_glass', 'r_lampglass', (0, -0.34, 0), (0.08, 0.13, 0.08), rnd=0.02)
+                s.box('tav_lamp', 'r_black', (0, -0.48, 0), (0.095, 0.016, 0.095), rnd=0.01)
 
 
 def tavern_frame(s, u, L):
+    """Near and low: the Tavern on its cart, hauled off to the west; the bare ground it leaves, and its doorstep with Tim on it."""
     town(s)
     doorstep(s)
-    dx = -5.4 - 4.6 * (u / L)
-    tavern_rolling(s, dx, roll=(dx + 5.4) / -0.3, bob=0.02 * abs(math.sin(u * 5.3)))
+    s.mat('r_lampglass', (1.5, 1.0, 0.45), 0, 1, flags=GLOW)
+    s.mat('r_bare', srgb(196, 150, 110), 0.0, 4)
+    dx = -7.6 - 3.2 * (u / L)
+    tavern_rolling(s, dx, roll=(dx + 7.6) / -0.3, bob=0.025 * abs(math.sin(u * 5.3)), speed=0.6, clock=u)
+    # where it stood: paler earth, the cart's ruts through it
+    east = TAVERN_HOME[0] + dx + 3.75
+    for z in (-2.96, 2.96):
+        s.box('ruts', 'r_stone_dark', ((east + TAVERN_HOME[0] + 3.6) / 2, TAVERN_HOME[1] + 0.012, TAVERN_HOME[2] + z), ((TAVERN_HOME[0] + 3.6 - east) / 2, 0.012, 0.07), rnd=0.01)
+    s.box('bare', 'r_bare', ((east + TAVERN_HOME[0] + 3.6) / 2, TAVERN_HOME[1] + 0.006, TAVERN_HOME[2]), ((TAVERN_HOME[0] + 3.6 - east) / 2, 0.008, 2.75), rnd=0.005)
     with s.push(T(*TAVERN_SITE) @ T(0, 0.12, 0)):
-        tim(s, dict(head_yaw=-70 + 5 * math.sin(u * 1.1), head_pitch=-3, ear_droop_l=0.25, ear_droop_r=0.25, smile=-0.3, twist=-20))
-    e = spline(u, [(0.0, vec(287.5, 3.6, 311.0)), (L, vec(286.0, 3.2, 309.3))])
-    s.look(e, TAVERN_HOME + vec(-5.5, 1.7, -0.3), 36)
+        tim(s, dict(head_yaw=-55 + 4 * math.sin(u * 1.1), head_pitch=-3, ear_droop_l=0.3, ear_droop_r=0.3, smile=-0.4, twist=-30, brow_in=0.4, lid_tilt=8))
+    e = spline(u, [(0.0, vec(277.9, 0.7, 306.2)), (L, vec(277.5, 0.8, 305.9))])
+    s.look(e, spline(u, [(0.0, vec(275.3, 1.55, 301.5)), (L, vec(273.9, 1.55, 301.5))]), 46)
     s.post = dict(glow=0.3, t=s.time, grade=s.grade)
 
 
@@ -574,8 +616,8 @@ def zoe_frame(s, u, L):
               lids=0.12 + 0.88 * M2.blink(u, 1.6) + 0.88 * M2.blink(u, 4.3), leg_l=12 * math.sin(u * 1.9), leg_r=12 * math.sin(u * 1.9 + 2.2), lean=-3.0)
     couple(s, tw, zo)
     # over her shoulder onto him: she talks, he listens; her mouth is never seen
-    e = spline(u, [(0.0, vec(ZO_SEAT + 0.76, WALL_TOP + 0.68, 0.34)), (L, vec(ZO_SEAT + 0.7, WALL_TOP + 0.66, 0.26))])
-    s.look(e, vec(-0.12, WALL_TOP + 0.5, -0.1), 40)
+    e = spline(u, [(0.0, vec(ZO_SEAT + 0.86, WALL_TOP + 0.66, -1.0)), (L, vec(ZO_SEAT + 0.8, WALL_TOP + 0.64, -0.9))])
+    s.look(e, vec(-0.36, WALL_TOP + 0.52, -0.1), 36)
     s.post = dict(glow=0.45, t=t)
 
 
@@ -694,8 +736,7 @@ def bedroom(s):
     s.box('bed', 'r_wood', (-1.14, 0.42, 0), (0.05, 0.42, 0.56), rnd=0.03)
     s.box('bed', 'r_wood', (1.14, 0.3, 0), (0.05, 0.3, 0.56), rnd=0.03)
     s.box('mattress', 'r_white', (0, 0.44, 0), (1.07, 0.07, 0.48), rnd=0.05)
-    for z in (-0.2, 0.22):
-        s.ellipsoid('pillow', 'r_pillow', (-0.78, 0.56, z), (0.24, 0.075, 0.21), k=0.03)
+    s.ellipsoid('pillow', 'r_pillow', (-0.76, 0.56, 0.0), (0.27, 0.08, 0.4), k=0.03)
     # the bedside table, the candle (out), the wall's window light on the floor comes from the moon
     s.box('table', 'r_wood', (-1.62, 0.3, 0.1), (0.25, 0.3, 0.25), rnd=0.02)
     s.cyl('candle', 'r_brass', (-1.62, 0.6, 0.1), (-1.62, 0.615, 0.1), 0.07, rnd=0.004)
@@ -706,48 +747,55 @@ def bedroom(s):
 LYING = np.array([[0.0, -1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [-1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]])     # his head toward -x, his face up
 
 
+BED_SUN = unit(vec(0.3, 0.34, 0.9))          # the moon, through the window onto his pillow
+
+
 def bed_frame(s, u, L):
-    """Dark: the house's light is out. Only the moon through the window, its panes' shape laid over the bed and his hands."""
+    """The house's light is out: the moon through the window, on his face and the pillow, its panes' shape over the bed. He
+    sleeps in his blue striped pyjamas and the nightcap (FACES: twinsen_bust), smiling a little; his hands come up off the
+    duvet and steer. The film's last picture."""
     t = s.time
     s.sea = 0
     s.set_night(cover=0.0)
     s.zenith = vec(0.002, 0.003, 0.006); s.horizon = vec(0.002, 0.003, 0.006); s.fog_density = 0.0
-    s.sun_dir = unit(vec(0.3, 0.42, 0.86)); s.sun_col = vec(0.55, 0.72, 1.15)
-    s.night['amb_add'] = (0.0016, 0.0024, 0.005)
+    s.sun_dir = BED_SUN; s.sun_col = vec(0.86, 0.94, 1.15)
+    s.night['amb_add'] = (0.006, 0.007, 0.011)
     s.exposure = 1.0
     bedroom(s)
     # the window wall, behind the camera: the moon comes in by its opening only
-    wx, wy, wz, ww, wh = 1.05, 2.1, 3.3, 0.62, 0.7
+    wx, wy, wz, ww, wh = 0.72, 2.12, 3.3, 0.72, 0.7
     s.box('win_wall', 'r_paper', (wx - ww - 3.0, 2.0, wz), (3.0, 3.0, 0.08), rnd=0.0)
     s.box('win_wall', 'r_paper', (wx + ww + 3.0, 2.0, wz), (3.0, 3.0, 0.08), rnd=0.0)
     s.box('win_wall', 'r_paper', (wx, wy + wh + 2.0, wz), (ww, 2.0, 0.08), rnd=0.0)
     s.box('win_wall', 'r_paper', (wx, wy - wh - 2.0, wz), (ww, 2.0, 0.08), rnd=0.0)
-    s.box('win_bars', 'r_wood_dark', (wx, wy, wz), (0.03, wh, 0.03), rnd=0.0)
-    s.box('win_bars', 'r_wood_dark', (wx, wy, wz), (ww, 0.03, 0.03), rnd=0.0)
+    s.box('win_bars', 'r_wood_dark', (wx + 0.2, wy, wz), (0.03, wh, 0.03), rnd=0.0)
+    s.box('win_bars', 'r_wood_dark', (wx, wy + 0.38, wz), (ww, 0.03, 0.03), rnd=0.0)
     s.box('room_roof', 'r_paper', (0, 3.05, 1.5), (4, 0.05, 3), rnd=0.0)
     steer = keys(u, [(STEER - 0.5, 0.0), (STEER + 0.4, 1.0)])
     hard = keys(u, [(GROWL - 0.15, 0.0), (GROWL + 0.1, 1.0)])
     turn = math.radians(steer * (26 * math.sin((u - STEER) * 3.1) + 18 * hard * math.sin((u - STEER) * 9.0)))
     twitch = keys(u, [(1.6, 0.0), (1.8, 1.0), (2.2, 0.0)])                 # (a finger, before)
     breath = math.sin(u * 1.6)
-    pose = dict(lids=1.0, smile=0.1 + 0.4 * steer, head_yaw=6 * steer * math.sin((u - STEER) * 3.1), head_pitch=0.0, hunch=0.15 * breath, cap=True,
-                foot_l=(-0.09, 0.0), foot_r=(0.09, 0.0), foot_r_lift=0.03 * hard)
-    wc = vec(0, 0.24 + 0.05 * steer, 0.2 + 0.16 * steer)
-    for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
-        rest = vec(side * 0.13, 0.1, 0.19 + 0.008 * breath)
-        grip = wc + vec(side * 0.15 * math.cos(turn), side * 0.15 * math.sin(turn), 0.0)
-        pose[key] = rest + (grip - rest) * steer
-        pose[key + '_fw'] = unit(vec(-side * 0.3, 0.9 - 0.6 * steer, 0.3 + 0.7 * steer))
-        pose[key + '_palm'] = unit(vec(0, 0.2 * steer, -1 + 0.6 * steer) + vec(-side * 0.5 * steer, 0, 0))
-        pose[key + '_curl'] = 0.3 + 0.5 * steer + (0.25 * twitch if side > 0 else 0)
-    with s.push(T(0.13, 0.60, 0.02) @ LYING @ T(0, -M.HIP_H, 0)):
-        _twinsen_standing(s, pose)
+    pose = dict(lids=1.0, smile=0.35 + 0.4 * steer, cheeks=0.3 + 0.4 * steer, head_yaw=-24 + 5 * steer * math.sin((u - STEER) * 3.1), head_pitch=4.0, head_roll=-4.0,
+                brow_up=0.15 * steer, mouth_open=0.0)
+    wc = vec(0, -0.31, 0.37)                                               # the wheel he dreams, over his chest
+    arms = {}
+    for side, key in ((-1, 'l'), (1, 'r')):
+        rest = vec(side * 0.1, -0.27, 0.185 + 0.006 * breath)
+        grip = wc + vec(side * 0.15 * math.cos(turn), side * 0.15 * math.sin(turn) * 0.9, 0.0)
+        hand = rest + (grip - rest) * steer
+        fw = unit(vec(-side * 0.5, 0.75 - 0.5 * steer, 0.25 + 0.75 * steer))
+        pn = unit(vec(-side * 0.6 * steer, -0.3 * steer, -1 + 0.5 * steer))
+        arms[key] = (hand, fw, pn, 0.3 + 0.55 * steer + (0.3 * twitch if side > 0 else 0), 0.25, 0.3 + 0.5 * steer)
+    with s.push(T(-0.40, 0.655 + 0.004 * breath, 0.0) @ LYING @ Rx(-7)):
+        head = M3.twinsen_bust(s, pose, dress='pyjamas', arms=arms)
     # the duvet: over him to his chest, rising and falling; his arms on it
-    s.box('duvet', 'r_teal', (0.38, 0.585 + 0.004 * breath, 0.0), (0.72, 0.085, 0.5), rnd=0.07)
-    s.ellipsoid('duvet', 'r_teal', (0.42, 0.66 + 0.006 * breath, 0.02), (0.62, 0.17, 0.27), k=0.08)
-    s.ellipsoid('duvet', 'r_teal', (0.92, 0.7, 0.02), (0.13, 0.17, 0.2), k=0.08)                         # his feet
-    e = spline(u, [(0.0, vec(0.9, 1.75, 2.5)), (STEER, vec(0.55, 1.45, 1.95)), (L, vec(0.35, 1.3, 1.6))])
-    s.look(e, spline(u, [(0.0, vec(-0.1, 0.62, 0.0)), (L, vec(-0.12, 0.68, 0.0))]), 38)
+    s.box('duvet', 'r_teal', (0.44, 0.585 + 0.004 * breath, 0.0), (0.68, 0.085, 0.5), rnd=0.07)
+    s.ellipsoid('duvet', 'r_teal', (0.46, 0.66 + 0.006 * breath, 0.0), (0.6, 0.15, 0.27), k=0.08)
+    s.ellipsoid('duvet', 'r_teal', (0.95, 0.7, 0.0), (0.13, 0.17, 0.2), k=0.08)                         # his feet
+    s.capsule('duvet', 'r_white', (-0.215, 0.70, -0.42), (-0.215, 0.695, 0.42), 0.024, k=0.03)            # the sheet turned back over it
+    e = spline(u, [(0.0, head + vec(1.25, 0.95, 1.5)), (STEER - 0.3, head + vec(0.95, 0.62, 1.05)), (L, head + vec(0.9, 0.58, 1.0))])
+    s.look(e, spline(u, [(0.0, head + vec(0.12, 0.02, 0.0)), (L, head + vec(0.2, 0.08, 0.0))]), 36)
     s.post = dict(glow=0.3, t=t)
 
 

@@ -53,6 +53,9 @@ def pack(folder, a, b, block_hold):
                     bd = diff.reshape(50, 4, 80, 4)
                     bm = (bd.mean((1, 3)) <= block_hold) & (bd.max((1, 3)) <= block_hold * MF.BLOCK_PEAK)
                     keep |= np.repeat(np.repeat(bm, 4, 0), 4, 1)
+                # (black is black: a pixel that turns true black, or stops being it, never keeps what it showed -- or a dark
+                # figure crossing a wall a few levels above black leaves the wall's colour speckled over itself)
+                keep &= ~((idx == 0) ^ (shown == 0))
                 idx[keep] = shown[keep]
                 held = np.where(keep[:, :, None], held, rgb)
             else:
