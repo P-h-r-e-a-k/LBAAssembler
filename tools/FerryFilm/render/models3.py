@@ -352,6 +352,9 @@ def _ff_tuft(s, p):
         s.capsule('ff_strand', 'ff_hair', (0.012, 0.02, 0.008), (0.05, 0.062, 0.02), 0.0016)
 
 
+BROW_IN, BROW_OUT, BROW_TURN, BROW_RAKE = 0.027, 0.045, 12, 28     # the brow's edge: over the nose, at the temple, how the socket follows the head's turn
+
+
 def funfrock_head(s, p=None, variant=None):
     """FunFrock's head at the current frame (its middle the origin, facing +z, about 0.33 tall; funfrock() puts it on his
     shoulders at FF_SCALE), as the two games have him (the first game's film CAPTURE.FLA and its body 116, the second game's
@@ -397,17 +400,16 @@ def funfrock_head(s, p=None, variant=None):
     # the edge the forehead ends in: straight, overhanging, a shallow V over the nose (brow_in: -1 lower, +1 lifted off the eyes)
     for side in (-1, 1):
         u = bu + (ba if side < 0 else -ba)
-        lift = 0.006 * u + (0.013 * bi if bi > 0 else 0.005 * bi)
-        yin, yout = 0.026 + lift + 0.004 * min(bi, 0.0) + 0.018 * max(bi, 0.0), 0.047 + lift
-        ang_ = math.degrees(math.atan2(yout - yin, 0.1))
-        ym = (yin + yout) / 2
-        wide = max(0.0, bi)
-        # a socket, not a slot: a soft hollow whose lower side has no edge (the cheek rolls up into it), and over it the
-        # brow's ridge, hard on its underside, thinning away at the temple
-        s.ellipsoid(hd, 'ff_shade', (side * 0.04, ym - 0.02, 0.123), (0.038, 0.022, 0.031), op=SUB, k=0.014)
-        with s.push(T(side * 0.012, yin + 0.004, 0.118) @ Ry(side * 24) @ Rz(side * ang_)):
-            s.box(hd, sk, (side * 0.036, 0.0045, -0.006), (0.04, 0.009, 0.014), rnd=0.002, k=0.007)                      # (it grows out of the forehead: only its underside is an edge)
-            s.rcone(hd, sk, (side * 0.06, 0.003, -0.006), (side * 0.092, 0.0, -0.024), 0.007, 0.002, k=0.012)                  # (thinning away at the temple)
+        # the forehead itself ends in this line: the socket is cut out of the head under it, hard along its top (the
+        # brow's edge) and running out at the temple, where the head turns away behind the cut; the cheek then rolls up
+        # into it, so that its lower side has no edge. (brow_in > 0, dread: the line lifts off the eyes, its inner end most)
+        lift = 0.006 * u + (0.012 * bi if bi > 0 else 0.005 * bi)
+        yin, yout = BROW_IN + lift + 0.003 * min(bi, 0.0) + 0.008 * max(bi, 0.0), BROW_OUT + lift
+        wide = max(0.0, bi)                                          # (dread: the socket opens downward too, so that the whole eye is seen)
+        with s.push(T(side * 0.002, yin, 0.0) @ Rz(side * math.degrees(math.atan2(yout - yin, 0.085)))):
+            s.box(hd, 'ff_shade', (side * 0.052, -0.022 - 0.012 * wide, 0.147), (0.06, 0.022 + 0.012 * wide, 0.05), rot=Ry(side * BROW_TURN) @ Rx(BROW_RAKE * (1 - 0.7 * wide)), rnd=0.004, op=SUB, k=0.0035)
+        s.sphere(hd, sk, (side * 0.062, -0.024 - 0.008 * wide, 0.068), 0.038, k=0.035)
+    s.ellipsoid(hd, sk, (0, 0.016, 0.092), (0.013, 0.03, 0.02), k=0.02)                       # (the root of the nose between them)
     # the nose: big, blunt, hanging low
     s.rcone(hd, sk, (0, 0.026, 0.11), (0, -0.032, 0.15), 0.015, 0.024, k=0.02)
     s.ellipsoid(hd, sk, (0, -0.044, 0.154), (0.029, 0.025, 0.027), k=0.014)
@@ -431,7 +433,7 @@ def funfrock_head(s, p=None, variant=None):
         hh = 0.0025 + gap * 0.5 * g
         s.ellipsoid(hd, 'ff_line' if hh < 0.004 else 'ff_in', (x, y - gap * 0.3 * g, fz(x, y)), (w / n * 2.2, hh, 0.02 + 0.012 * min(1.0, gap * 40)), op=SUB, k=0.002)
         if p['teeth'] > 0 and gap * g > 0.004 and abs(u) < 0.8 and i % 3 == 0:
-            s.box('ff_teeth', 'ff_tooth', (x, y - gap * 0.1 * g - 0.001, fz(x, y) - 0.008), (w / n * 2.6, 0.0032 * p['teeth'], 0.003), rnd=0.001)
+            s.box('ff_teeth', 'ff_tooth', (x, y - gap * 0.1 * g - 0.001, fz(x, y) - 0.008), (w / n * 3.4, 0.0032 * p['teeth'], 0.003), rnd=0.0006)
     if gap > 0.006:                 # open: the lower lip's edge, and the tongue far back, so that it isn't a flat black slot
         s.ellipsoid(hd, sk, (0, my - gap * 0.8 - 0.006, fz(0, my - gap) - 0.002), (w * 0.62, 0.0055, 0.008), k=0.006)
         s.ellipsoid('ff_tongue', 'ff_tongue', (0, my - gap * 0.62, fz(0, my) - 0.022), (w * 0.4, gap * 0.22, 0.012))
