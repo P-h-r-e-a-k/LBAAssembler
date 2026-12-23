@@ -4,6 +4,7 @@
 #include <SYSTEM/LZ.H>
 #include <SYSTEM/HQR.H>
 #include <SYSTEM/HQFILE.H>
+#include <SYSTEM/LOG.H>
 
 #include <stdio.h>
 #include <string.h>
@@ -17,9 +18,20 @@ static COMPRESSED_HEADER HQF_header;
 U8 *(*HQF_Hook)(const char *name, S32 index, U32 *size) = NULL;
 static U8 *HQF_HookData = NULL;
 
+/* TRUE when all n bytes arrived; a short read or an error is FALSE. */
+static S32 HQF_ReadAll(S32 handle, void *buffer, U32 n) {
+    S32 got = Read(handle, buffer, n);
+    return got >= 0 && (U32)got == n;
+}
+
 /*──────────────────────────────────────────────────────────────────────────*/
 U32 HQF_Init(const char *name, S32 index) {
     S32 nbbloc;
+    S32 offset;
+
+    /* A failed Init leaves no header behind, so HQF_LoadClose never unpacks with the
+       sizes of the previous load. */
+    memset(&HQF_header, 0, sizeof(HQF_header));
 
     HQF_HookData = NULL;
     if (HQF_Hook) {
@@ -40,19 +52,16 @@ U32 HQF_Init(const char *name, S32 index) {
         return 0;
     }
 
-    index *= 4;
-    Read(HQF_File, &nbbloc, 4);
-
-    if (index >= nbbloc) {
-    error:
-        HQF_Close();
-        return 0;
+    if (index < 0 || !HQF_ReadAll(HQF_File, &nbbloc, 4)) {
+        goto error;
     }
 
-    Seek(HQF_File, index, SEEK_FROM_START);
-    Read(HQF_File, &index, 4);
+    if (index >= nbbloc / 4) {
+        goto error;
+    }
 
-    if (!index) {
+    Seek(HQF_File, index * 4, SEEK_FROM_START);
+    if (!HQF_ReadAll(HQF_File, &offset, 4) || offset <= 0) {
         goto error;
     }
 
@@ -61,19 +70,34 @@ U32 HQF_Init(const char *name, S32 index) {
     // in SCENE.HQR; the race mod's scan of every scene's head (RACEMOD.CPP CubeScene) crashed on one, 2026-11-06)
     {
         const U32 length = FileSize(name);
-        if (length && (U32)index + sizeof(HQF_header) > length) {
+        if (length && (U32)offset + sizeof(HQF_header) > length) {
             goto error;
         }
-        Seek(HQF_File, index, SEEK_FROM_START);
-        Read(HQF_File, (void *)&HQF_header, sizeof(HQF_header));
+        Seek(HQF_File, offset, SEEK_FROM_START);
+        if (!HQF_ReadAll(HQF_File, &HQF_header, sizeof(HQF_header))) {
+            goto error;
+        }
         const U32 stored = HQF_header.CompressMethod ? HQF_header.CompressedSizeFile : HQF_header.SizeFile;
         if (HQF_header.CompressMethod < 0 || HQF_header.CompressMethod > 2
-                || (length && (U64)index + sizeof(HQF_header) + stored > length)) {
+                || (length && (U64)offset + sizeof(HQF_header) + stored > length)) {
             goto error;
         }
     }
 
+    /* HQF_LoadClose reads a compressed entry so that it ends RECOVER_AREA past SizeFile:
+       a larger compressed size would start before the caller's buffer. */
+    if (HQF_header.CompressMethod != 0 && (U64)HQF_header.CompressedSizeFile > (U64)HQF_header.SizeFile + RECOVER_AREA) {
+        Log_Warn("HQR %s: entry %d is damaged (compressed %u, size %u)", name, (int)index,
+                 (unsigned)HQF_header.CompressedSizeFile, (unsigned)HQF_header.SizeFile);
+        goto error;
+    }
+
     return HQF_header.SizeFile;
+
+error:
+    memset(&HQF_header, 0, sizeof(HQF_header));
+    HQF_Close();
+    return 0;
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -98,16 +122,20 @@ U32 HQF_LoadClose(void *ptr) {
 
     if (HQF_header.CompressMethod == 0) {
         /* Stored */
-        Read(HQF_File, ptr, HQF_header.SizeFile);
+        if (!HQF_ReadAll(HQF_File, ptr, HQF_header.SizeFile)) {
+            HQF_header.SizeFile = 0;
+        }
     } else if (HQF_header.CompressMethod <= 2) {
         void *ptrdecomp;
 
         ptrdecomp = (void *)((U8 *)ptr + HQF_header.SizeFile - HQF_header.CompressedSizeFile + RECOVER_AREA);
 
-        Read(HQF_File, ptrdecomp, HQF_header.CompressedSizeFile);
-
-        /* LZSS/LZMIT */
-        ExpandLZ(ptr, ptrdecomp, HQF_header.SizeFile, HQF_header.CompressMethod + 1);
+        if (!HQF_ReadAll(HQF_File, ptrdecomp, HQF_header.CompressedSizeFile)) {
+            HQF_header.SizeFile = 0;
+        } else {
+            /* LZSS/LZMIT */
+            ExpandLZ(ptr, ptrdecomp, HQF_header.SizeFile, HQF_header.CompressMethod + 1);
+        }
     } else {
         HQF_header.SizeFile = 0;
     }
