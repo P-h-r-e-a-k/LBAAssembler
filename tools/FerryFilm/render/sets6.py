@@ -163,20 +163,22 @@ def _vnoise(U, V, scale, seed):
     return (h(iu, iv) * (1 - fu) + h(iu + 1, iv) * fu) * (1 - fv) + (h(iu, iv + 1) * (1 - fu) + h(iu + 1, iv + 1) * fu) * fv
 
 
-def stone_wall(path, length, height, step=0.012, cell=0.15, seed=3, stone=((66, 66, 72), (120, 116, 108)), mortar=(176, 170, 152)):
-    """A wall of rounded flint cobbles in pale mortar, as the island's houses have: x 0..length, y 0..height, its face toward +z."""
-    nu, nv = int(length / step) + 1, int(height / step) + 1
-    U, V = np.meshgrid(np.linspace(0, length, nu), np.linspace(0, height, nv))
-    f1, f2, ident = _voronoi(U, V, cell, seed)
-    edge = np.clip((f2 - f1) / (cell * 0.22), 0, 1)
-    bulge = edge * edge * (3 - 2 * edge)
-    z = 0.022 * bulge * (0.75 + 0.5 * (ident % 7) / 7.0) + 0.004 * _vnoise(U, V, 0.03, seed)
+def stone_wall(path, x0, x1, height, step=0.012, cell=0.12, seed=3, stone=((58, 60, 68), (112, 108, 102)), mortar=(150, 144, 128)):
+    """A wall of rounded flint cobbles in pale mortar, as the island's houses have: x x0..x1, y 0..height, its face toward +z
+    (pieces made with different steps join: the stones are placed by x and y)."""
+    nu, nv = int((x1 - x0) / step) + 1, int(height / step) + 1
+    U, V = np.meshgrid(np.linspace(x0, x1, nu), np.linspace(0, height, nv))
+    f1, f2, ident = _voronoi(U + 0.03 * _vnoise(U, V, 0.21, seed + 2), V + 0.03 * _vnoise(U, V, 0.17, seed + 3), cell, seed, jitter=0.62)
+    edge = np.clip((f2 - f1) / (cell * 0.30), 0, 1)
+    bulge = edge * (2 - edge)
+    z = 0.020 * bulge * (0.7 + 0.6 * (ident % 7) / 7.0) + 0.003 * _vnoise(U, V, 0.03, seed)
     tone = (ident % 97) / 96.0
     lo, hi = np.array(stone[0]) / 255.0, np.array(stone[1]) / 255.0
     col = lo[None, None, :] + (hi - lo)[None, None, :] * tone[:, :, None]
-    col = col * (0.8 + 0.4 * _vnoise(U, V, 0.02, seed + 5))[:, :, None]
+    col = col * (0.82 + 0.36 * _vnoise(U, V, 0.025, seed + 5))[:, :, None]
     mo = (np.array(mortar) / 255.0)[None, None, :] * (0.85 + 0.3 * _vnoise(U, V, 0.05, seed + 9))[:, :, None]
-    w = np.clip(bulge * 2.2 - 0.25, 0, 1)[:, :, None]
+    w = np.clip(edge * 3.0 - 0.3, 0, 1)[:, :, None]
+    w = w * w * (3 - 2 * w)
     col = (mo * (1 - w) + col * w) ** 2.2          # (the renderer takes a corner's colour as light: linear)
     return _write_grid(path, U, V, z, col)
 
@@ -188,7 +190,7 @@ def ground_mesh(path, x0, x1, z0, z1, step=0.04, seed=11, base=(104, 72, 52), da
     n1 = _vnoise(X, Z, 0.6, seed); n2 = _vnoise(X, Z, 0.13, seed + 1); n3 = _vnoise(X, Z, 0.045, seed + 2)
     Y = 0.03 * (n1 - 0.5) + 0.012 * (n2 - 0.5) + 0.006 * (n3 - 0.5)
     b, d = np.array(base) / 255.0, np.array(dark) / 255.0
-    w = np.clip(0.5 + 1.6 * (n1 - 0.5) + 0.9 * (n2 - 0.5), 0, 1)[:, :, None]
+    w = np.clip(0.5 + 0.9 * (n1 - 0.5) + 0.5 * (n2 - 0.5), 0, 1)[:, :, None]
     col = d[None, None] * (1 - w) + b[None, None] * w
     col = col * (0.85 + 0.3 * n3)[:, :, None]
     for sx, sz, r in stains:
@@ -292,3 +294,249 @@ def title_set(s, assets, t, flags=True):
             m = np.eye(4); m[:3, 1] = d; m[:3, 0] = unit(np.cross(d, vec(0, 0, 1))) * sx; m[:3, 2] = np.cross(m[:3, 0], m[:3, 1]); m[:3, 3] = tip - d * 0.68
             s.mesh(f, m, smooth_deg=40, spec=0.1, shin=10)
             s.tmp_files = getattr(s, 'tmp_files', []) + [f]
+
+
+# ---------------------------------------------------------------- 2. Twinsen's carport
+# The house's long wall is z = 0, its face toward +z; x runs along it (the glide's way), the ground is y = 0. After the game's
+# (scene 49): flint cobbles in pale mortar between dark timbers, a thatched roof, a lean-to on posts beside the house with the
+# buggy under it, a green-shuttered window.
+WALL_X0, WALL_X1, EAVES = -4.2, 10.2, 2.4
+PORT_X0, PORT_X1, PORT_Z = 1.3, 9.7, 3.6
+CAR_AT = (6.75, 0.0, 1.25)
+PEG_Y = 1.36
+FINE_X0, FINE_X1 = 1.2, 5.7        # (the wall the glide passes close to: its stones made finer)
+BENCH_X, BENCH_H = 4.42, 0.78
+
+
+def carport_meshes(assets):
+    wall = os.path.join(assets, 'port_wall.tri'); ground = os.path.join(assets, 'port_ground.tri')
+    roof = os.path.join(assets, 'port_roof.tri'); lean = os.path.join(assets, 'port_lean.tri')
+    if not os.path.exists(wall):
+        stone_wall(wall, WALL_X0, FINE_X0, EAVES, step=0.02)
+        stone_wall(wall[:-4] + '_fine.tri', FINE_X0, FINE_X1, EAVES, step=0.009)
+        stone_wall(wall[:-4] + '_east.tri', FINE_X1, WALL_X1, EAVES, step=0.02)
+    if not os.path.exists(ground):
+        ground_mesh(ground, -8, 14, -0.2, 12, step=0.05, stains=((6.3, 1.5, 0.35), (6.9, 1.1, 0.28), (5.9, 2.2, 0.16), (7.3, 1.9, 0.12)))
+    if not os.path.exists(roof):
+        thatch_mesh(roof, WALL_X1 - WALL_X0 + 0.6, 2.9, 1.75)
+    if not os.path.exists(lean):
+        thatch_mesh(lean, PORT_X1 - PORT_X0, PORT_Z + 0.25, 0.5, seed=8)
+    return wall, ground, roof, lean
+
+
+def window(s, x, y, w=0.9, h=0.8, lit=1.0, name='win'):
+    """A window in the wall at z = 0: its frame, four panes (alight or dark), green shutters folded back either side."""
+    pane = 'pane' if lit > 0.5 else 'pane_dark'
+    s.box(name + '_pane', pane, (x, y, 0.03), (w / 2, h / 2, 0.012), rnd=0.002)
+    fr = 0.035
+    for dx in (-w / 2, w / 2):
+        s.box(name, 'frame_gold', (x + dx, y, 0.035), (fr, h / 2 + fr, 0.035), rnd=0.008)
+    for dy in (-h / 2, h / 2):
+        s.box(name, 'frame_gold', (x, y + dy, 0.035), (w / 2 + fr, fr, 0.035), rnd=0.008)
+    s.box(name, 'frame_gold', (x, y, 0.03), (0.016, h / 2, 0.02), rnd=0.004)
+    s.box(name, 'frame_gold', (x, y, 0.03), (w / 2, 0.016, 0.02), rnd=0.004)
+    s.box(name, 'timber', (x, y - h / 2 - 0.07, 0.06), (w / 2 + 0.1, 0.03, 0.07), rnd=0.01)
+    for sx in (-1, 1):
+        cx = x + sx * (w / 2 + fr + w / 4 + 0.01)
+        s.box(name + '_sh', 'shutter', (cx, y, 0.045), (w / 4, h / 2 + 0.02, 0.016), rnd=0.008)
+        for j in range(7):
+            s.box(name + '_sh', 'shutter', (cx, y - h / 2 + 0.08 + j * (h - 0.12) / 6, 0.062), (w / 4 - 0.03, 0.022, 0.012), rot=Rx(-25), rnd=0.004)
+
+
+def flower_pot(s, at, name='pot6', r=0.16):
+    x, y, z = at
+    s.ccone(name, 'pot_clay', (x, y, z), (x, y + r * 1.1, z), r * 0.7, r, rnd=0.01)
+    rg = np.random.default_rng(int(abs(x * 100)) + 3)
+    for i in range(9):
+        a = rg.random() * 6.28; d = rg.random() * r * 0.8
+        p = (x + d * math.cos(a), y + r * 1.25 + rg.random() * r * 0.5, z + d * math.sin(a))
+        s.ellipsoid(name + '_leaf', 'leaf', p, (r * 0.5, r * 0.3, r * 0.5), k=0.03)
+        if i % 3 == 0:
+            s.sphere(name + '_fl', 'flower', (p[0], p[1] + r * 0.3, p[2] + r * 0.2), r * 0.17)
+
+
+def carport(s, assets, lit_window=1.0, car=True, props=True, gloves=True, buckets=None, t=0.0, far=True):
+    """The whole set. buckets: [(x, z, fill, ripple)] under the roof's leaks (the rain's shot)."""
+    import models as M
+    import models6 as M6
+    wall, ground, roof, lean = carport_meshes(assets)
+    for w in (wall, wall[:-4] + '_fine.tri', wall[:-4] + '_east.tri'):
+        s.mesh(w, np.eye(4), smooth_deg=60, spec=0.06, shin=10)
+    s.mesh(ground, np.eye(4), smooth_deg=60, spec=0.02, shin=8)
+    s.mesh(roof, T(WALL_X0 - 0.3, EAVES + 0.02, 0.35), smooth_deg=50, spec=0.03, shin=8)
+    # the wall's timbers, the plate under the eaves
+    for x in (WALL_X0 + 0.1, -1.95, PORT_X0 + 0.15, 5.3, PORT_X1 - 0.3):
+        s.box('timbers', 'timber_dark', (x, EAVES / 2, 0.02), (0.085, EAVES / 2, 0.05), rnd=0.012)
+    s.box('timbers', 'timber_dark', ((WALL_X0 + WALL_X1) / 2, EAVES - 0.07, 0.03), ((WALL_X1 - WALL_X0) / 2, 0.08, 0.07), rnd=0.012)
+    s.box('eaves', 'thatch_under', ((WALL_X0 + WALL_X1) / 2, EAVES + 0.03, 0.14), ((WALL_X1 - WALL_X0) / 2 + 0.3, 0.035, 0.24), rnd=0.02)
+    window(s, -0.8, 1.38, lit=lit_window)
+    if lit_window > 0.5:
+        s.lamp(vec(-0.8, 1.38, 0.35), vec(2.4, 1.5, 0.6) * lit_window, radius=0.2, rng=0.9, shadow=False)
+    flower_pot(s, (-1.75, 0.0, 0.35), 'pot_a', 0.17)
+    flower_pot(s, (0.2, 0.0, 0.30), 'pot_b', 0.13)
+    # the lean-to: its thatch from the wall down to the beam on its posts, rafters under it
+    y0, y1 = EAVES - 0.12, EAVES - 0.62
+    s.mesh(lean, T(PORT_X0, y1 + 0.06, PORT_Z + 0.2), smooth_deg=50, spec=0.03, shin=8)
+    rise = (y0 - y1) / PORT_Z
+    n = 15
+    for i in range(n):
+        x = PORT_X0 + 0.12 + i * (PORT_X1 - PORT_X0 - 0.24) / (n - 1)
+        s.capsule('rafters', 'timber', (x, y0 - 0.02, 0.05), (x, y1 - 0.02, PORT_Z + 0.1), 0.04)
+    s.box('lean_under', 'thatch_under', ((PORT_X0 + PORT_X1) / 2, (y0 + y1) / 2 + 0.035, PORT_Z / 2 + 0.1),
+          ((PORT_X1 - PORT_X0) / 2, 0.012, math.hypot(PORT_Z, y0 - y1) / 2 + 0.1), rot=Rx(math.degrees(math.atan(rise))), rnd=0.004)
+    s.box('port_beam', 'timber_dark', ((PORT_X0 + PORT_X1) / 2, y1 - 0.12, PORT_Z - 0.1), ((PORT_X1 - PORT_X0) / 2, 0.07, 0.07), rnd=0.015)
+    for x in (PORT_X0 + 0.1, 5.4, PORT_X1 - 0.1):
+        s.box('port_posts', 'timber_dark', (x, (y1 - 0.12) / 2, PORT_Z - 0.1), (0.075, (y1 - 0.12) / 2, 0.075), rnd=0.015)
+        s.capsule('port_posts', 'timber', (x, y1 - 0.5, PORT_Z - 0.1), (x + 0.38, y1 - 0.16, PORT_Z - 0.1), 0.035)
+        s.capsule('port_posts', 'timber', (x, y1 - 0.5, PORT_Z - 0.1), (x - 0.38, y1 - 0.16, PORT_Z - 0.1), 0.035)
+    if props:
+        # a rail of pegs by the door's side: the medallion (a cobweb on it), a sun hat; his rod leant in the corner
+        s.box('pegrail', 'timber', (2.45, PEG_Y - 0.01, 0.045), (0.62, 0.05, 0.022), rnd=0.01)
+        M6.medallion(s, (2.12, PEG_Y, 0.07))
+        M6.cobweb(s, (2.12, PEG_Y + 0.012, 0.12), (1.96, PEG_Y + 0.03, 0.07), (2.07, PEG_Y - 0.3, 0.085), name='web_a')
+        M6.cobweb(s, (2.14, PEG_Y - 0.01, 0.11), (2.30, PEG_Y + 0.035, 0.07), (2.24, PEG_Y - 0.17, 0.08), name='web_b', strands=4)
+        M6.straw_hat(s, (2.72, PEG_Y, 0.07), tilt=6)
+        M.rod(s, vec(3.22, 0.02, 0.22), unit(vec(-0.04, 1.0, -0.085)), length=1.75)
+        # Zoe's bench: a board of spanners over it (one hook empty), a cup, an oil can, a rag; her toolbox under it
+        bx = BENCH_X
+        s.box('bench', 'bench_top', (bx, BENCH_H - 0.025, 0.27), (0.84, 0.025, 0.27), rnd=0.01)
+        for dx in (-0.76, 0.76):
+            for z in (0.06, 0.48):
+                s.box('bench', 'bench_leg', (bx + dx, (BENCH_H - 0.05) / 2, z), (0.035, (BENCH_H - 0.05) / 2, 0.035), rnd=0.008)
+        s.box('bench', 'bench_leg', (bx, 0.28, 0.27), (0.76, 0.015, 0.24), rnd=0.008)
+        s.box('pegboard', 'pegboard', (bx, 1.33, 0.035), (0.72, 0.30, 0.012), rnd=0.008)
+        for i, (dx, ln) in enumerate(((-0.56, 0.40), (-0.33, 0.34), (-0.12, 0.29), (0.26, 0.21), (0.43, 0.17))):
+            with s.push(T(bx + dx, 1.56, 0.062)):
+                s.capsule('hooks', 'steel_dark', (0, 0, -0.02), (0, 0.004, 0.012), 0.005)
+                M6.spanner(s, 'spanner%d' % i, ln, tilt=(-2, 1.5, -1, 2, -1.5)[i])
+        with s.push(T(bx + 0.07, 1.56, 0.062)):          # (the hook of the one she has with her)
+            s.capsule('hooks', 'steel_dark', (0, 0, -0.02), (0, 0.004, 0.012), 0.005)
+        M6.cup(s, (bx + 0.52, BENCH_H, 0.30), turn=-30)
+        M6.oil_can(s, (bx - 0.55, BENCH_H, 0.22), turn=200)
+        s.ellipsoid('bench_rag', 'rag', (bx + 0.12, BENCH_H + 0.012, 0.33), (0.11, 0.014, 0.075), rot=Ry(20))
+        s.ellipsoid('bench_rag', 'rag', (bx + 0.19, BENCH_H + 0.02, 0.29), (0.05, 0.02, 0.06), rot=Ry(-30), k=0.02)
+        with s.push(T(bx + 0.2, BENCH_H + 0.024, 0.36) @ Ry(70) @ Rx(90)):
+            M6.spanner(s, 'spanner_loose', 0.24)
+        M6.toolbox(s, (bx - 0.2, 0.295, 0.27), turn=4)
+        with s.push(T(CAR_AT[0] + 0.03, 0, CAR_AT[2] + 0.72) @ Ry(4)):
+            M6.creeper(s)
+    if car:
+        with s.push(T(*CAR_AT) @ Ry(90)):
+            M6.buggy(s)
+            if gloves:
+                s.glove_at = M6.gloves_on_seat(s)
+    for k, (x, z, fill, ripple) in enumerate(buckets or ()):
+        M6.bucket(s, (x, 0.0, z), fill, name='bucket%d' % k, ripple=ripple)
+    if far:
+        # the garden's fence beyond the posts
+        for i in range(40):
+            x = -8 + i * 0.5
+            s.box('fence', 'fence', (x, 0.42, 8.6), (0.06, 0.42, 0.025), rnd=0.02)
+        for y in (0.3, 0.62):
+            s.box('fence', 'fence', (2, y, 8.57), (10.2, 0.04, 0.02), rnd=0.01)
+
+
+# ---------------------------------------------------------------- 6. the far workshop
+SHOP_CAR = T(0, 0, 0) @ Ry(32)
+SHOP_LAMP = (0.35, 1.95, 0.55)
+SHOP_FIGURE = (1.55, 0.0, -0.15)
+
+
+def shop_lamp_at(t):
+    """The hanging lamp, swinging a little on its flex: (its bulb's place, the flex's top)."""
+    top = np.array([SHOP_LAMP[0], 3.6, SHOP_LAMP[2]])
+    a = math.radians(3.2 * math.sin(t * 1.9) + 1.1 * math.sin(t * 3.1 + 1.0)); b = math.radians(1.6 * math.sin(t * 1.3 + 0.5))
+    ln = 3.6 - SHOP_LAMP[1]
+    return top + np.array([math.sin(a) * ln, -math.cos(a) * math.cos(b) * ln, math.sin(b) * ln]), top
+
+
+def workshop(s, t, lamp=1.0, sheet=True, figure=None, car=True):
+    """A workshop somewhere far off, at night: a concrete floor, shelves and a barred window in the dark behind, one lamp on a
+    flex over a long black car, a dust sheet still over its tail. figure: (glint 0..1, head's rise) puts the watcher there --
+    black against the window, only his glasses seen."""
+    import models6 as M6
+    s.box('floor', 'conc', (0, -0.25, 0), (9, 0.25, 9), rnd=0.0)
+    for i in range(-3, 4):           # the floor's joints
+        s.box('floor_j', 'conc_dark', (i * 1.5, 0.0, 0), (0.012, 0.003, 9), rnd=0.0)
+        s.box('floor_j', 'conc_dark', (0, 0.0, i * 1.5), (9, 0.003, 0.012), rnd=0.0)
+    s.box('backwall', 'conc_dark', (0, 2.5, -3.6), (9, 2.5, 0.2), rnd=0.0)
+    s.box('sidewall', 'conc_dark', (-4.6, 2.5, 0), (0.2, 2.5, 9), rnd=0.0)
+    # a tall barred window in the back wall, the night's blue in it
+    wx = 1.9
+    s.mat('shop_pane', (0.05, 0.085, 0.16), 0, 1, flags=GLOW)
+    s.box('shopwin', 'shop_pane', (wx, 2.25, -3.42), (0.62, 0.95, 0.02), rnd=0.0)
+    for i in range(-2, 3):
+        s.box('shopwin_bars', 'strap', (wx + i * 0.25, 2.25, -3.38), (0.02, 0.97, 0.02), rnd=0.004)
+    for y in (1.3, 2.25, 3.2):
+        s.box('shopwin_bars', 'strap', (wx, y, -3.37), (0.66, 0.025, 0.025), rnd=0.004)
+    s.lamp(vec(wx + 0.4, 2.9, -3.0), vec(0.5, 0.8, 1.5) * 0.75, radius=0.4, rng=2.4, shadow=True)
+    # shelves along the back wall: tins, jars, a row of tools
+    for y in (0.95, 1.6, 2.25):
+        s.box('shelves', 'bench_leg', (-1.7, y, -3.2), (1.6, 0.025, 0.2), rnd=0.008)
+    rg = np.random.default_rng(12)
+    for y in (0.975, 1.625, 2.275):
+        x = -3.1
+        while x < -0.2:
+            w = 0.07 + 0.08 * rg.random(); h = 0.1 + 0.22 * rg.random()
+            s.cyl('tins', ('steel_dark', 'oilcan', 'bucket6', 'strap')[int(rg.random() * 4)], (x + w, y, -3.2), (x + w, y + h, -3.2), w, rnd=0.01)
+            x += 2 * w + 0.03 + 0.12 * rg.random()
+    for sx in (-3.35, -0.05):
+        s.box('shelves', 'bench_leg', (sx, 1.25, -3.2), (0.03, 1.25, 0.2), rnd=0.008)
+    # oil drums by the side wall, a tyre against them
+    for k, (x, z) in enumerate(((-3.9, -2.6), (-3.85, -1.75), (-3.2, -2.75))):
+        s.cyl('drums', 'steel_dark', (x, 0, z), (x, 1.0, z), 0.33, rnd=0.03)
+        for y in (0.33, 0.66):
+            s.torus('drums', 'steel_dark', (x, y, z), 0.335, 0.016)
+    s.torus('tyre_spare', 'tyre', (-3.15, 0.36, -1.7), 0.25, 0.11, rot=Rz(78) @ Rx(12))
+    # a chain hoist's hook hanging at the right
+    hx, hz = 2.7, -1.2
+    for i in range(16):
+        s.torus('chain', 'steel_dark', (hx, 3.9 - i * 0.085, hz), 0.03, 0.009, rot=Ry(90 * (i % 2)) @ Rx(90))
+    s.torus('hook', 'steel', (hx, 2.47, hz), 0.07, 0.016, rot=Rx(90))
+    s.box('hook', 'steel', (hx - 0.07, 2.52, hz), (0.05, 0.05, 0.03), rnd=0.0, op=SUB)
+    # the lamp: a flex, an enamel shade, the bulb in it
+    bulb, top = shop_lamp_at(t)
+    d = unit(bulb - top)
+    s.capsule('flex', 'strap', top, bulb - d * 0.2, 0.008)
+    s.ccone('shade', 'lamp_shade', bulb - d * 0.2, bulb + d * 0.06, 0.05, 0.27, rnd=0.012)
+    s.ccone('shade', 'lamp_shade', bulb - d * 0.16, bulb + d * 0.09, 0.02, 0.27, op=SUB)
+    s.sphere('bulb', 'bulb' if lamp > 0.3 else 'bulb_dim', bulb - d * 0.02, 0.045)
+    if lamp > 0:
+        s.lamp(bulb + d * 0.02, vec(30.0, 24.0, 13.5) * lamp, radius=0.04, rng=1.1)
+    if car:
+        with s.push(SHOP_CAR):
+            M6.black_car(s)
+            if sheet:
+                g = 'dust_sheet'
+                s.ellipsoid(g, 'sheet', (0, 0.50, -0.95), (0.66, 0.34, 0.62), k=0.1)
+                s.ellipsoid(g, 'sheet', (0.42, 0.72, -1.05), (0.12, 0.2, 0.3), k=0.12)
+                s.ellipsoid(g, 'sheet', (-0.42, 0.72, -1.05), (0.12, 0.2, 0.3), k=0.12)
+                s.rcone(g, 'sheet', (0, 0.3, -1.0), (0, 0.02, -1.08), 0.62, 0.78, k=0.2)
+                for a in range(9):              # its folds on the floor
+                    an = math.radians(-100 + a * 25)
+                    s.ellipsoid(g, 'sheet', (0.74 * math.sin(an), 0.03, -1.1 - 0.62 * math.cos(an) * 0.6 - 0.2), (0.14, 0.05, 0.1), rot=Ry(a * 40), k=0.09)
+    if figure is not None:
+        glint, rise = figure
+        watcher(s, SHOP_FIGURE, glint, rise)
+
+
+def watcher(s, at, glint=0.0, rise=0.0, face=(0.0, 0.0, 1.0), name='watcher'):
+    """Somebody tall in a long coat, seen as a black shape and no more: no light falls on him (his colour is black, lit by
+    nothing); his round glasses are all that shows."""
+    import models6 as M6
+    s.mat('void', (0.0, 0.0, 0.0), 0, 1, flags=GLOW)
+    x, y, z = at
+    g = name
+    h = 1.86 + rise
+    s.rcone(g, 'void', (x, 0.0, z), (x, h - 0.62, z), 0.34, 0.27, k=0.05)
+    s.box(g, 'void', (x, h - 0.50, z), (0.37, 0.10, 0.13), rnd=0.07, k=0.06)                 # square shoulders
+    for sx in (-1, 1):
+        s.rcone(g, 'void', (x + 0.40 * sx, h - 0.48, z), (x + 0.46 * sx, h - 1.05, z + 0.02), 0.085, 0.07, k=0.04)   # the arms, at his sides
+        s.capsule(g, 'void', (x + 0.30 * sx, h - 0.385, z), (x + 0.46 * sx, h - 0.40, z), 0.022, k=0.01)             # epaulettes
+        s.rcone(g, 'void', (x + 0.07 * sx, h - 0.42, z + 0.05), (x + 0.16 * sx, h - 0.24, z + 0.0), 0.05, 0.012, k=0.02)   # the collar's points, up
+    s.capsule(g, 'void', (x, h - 0.42, z), (x, h - 0.26, z + 0.01), 0.062, k=0.03)             # the neck
+    s.ellipsoid(g, 'void', (x, h - 0.12, z + 0.02), (0.105, 0.135, 0.12), k=0.03)             # the head
+    s.ellipsoid(g, 'void', (x, h - 0.21, z + 0.05), (0.085, 0.07, 0.09), k=0.04)              # a heavy jaw
+    f = unit(face)
+    M6.glasses(s, vec(x, h - 0.10, z + 0.02) + f * 0.118, f, glint=glint, r=0.036, gap=0.088)
+    return vec(x, h - 0.10, z + 0.02)

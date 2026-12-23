@@ -13,12 +13,13 @@ def materials(s):
     m = s.mat
     m('buggy', srgb(226, 178, 44), 0.55, 50)
     m('buggy_red', srgb(190, 34, 30), 0.5, 50)
-    m('seat', srgb(30, 104, 66), 0.2, 16)
+    m('seat', srgb(22, 80, 54), 0.2, 16)
     m('seat_dark', srgb(18, 66, 44), 0.15, 12)
     m('tyre', srgb(26, 26, 28), 0.25, 14)
     m('hub', srgb(150, 152, 160), 0.8, 60)
     m('chrome', srgb(190, 194, 204), 1.0, 90, refl=0.3)
     m('lens_off', srgb(120, 116, 96), 0.9, 90, refl=0.3)
+    m('lamp_shell', srgb(88, 92, 102), 0.9, 80, refl=0.2)
     m('lens_on', (9.0, 8.2, 6.0), 0, 1, flags=GLOW)
     m('lens_warm', (0.9, 0.42, 0.1), 0, 1, flags=GLOW)
     m('steel', srgb(150, 156, 166), 0.9, 70, refl=0.12)
@@ -26,14 +27,14 @@ def materials(s):
     m('enamel', srgb(232, 232, 224), 0.8, 80, refl=0.08)
     m('enamel_blue', srgb(40, 70, 150), 0.8, 80)
     m('tea', srgb(84, 44, 20), 0.6, 60)
-    m('glove', srgb(22, 92, 52), 0.3, 24)
+    m('glove', srgb(44, 150, 84), 0.3, 24)
     m('glove_white', srgb(232, 232, 222), 0.3, 24)
     m('glove_dark', srgb(40, 34, 30), 0.25, 20)
     m('oil', srgb(14, 12, 12), 0.9, 90, refl=0.2)
     m('rag', srgb(170, 60, 50), 0.05, 8)
     m('straw', srgb(214, 180, 104), 0.1, 10)
     m('peg', srgb(120, 78, 44), 0.2, 20)
-    m('web', srgb(200, 204, 210), 0.0, 4)
+    m('web', srgb(150, 150, 150), 0.0, 4)
     m('board', srgb(112, 80, 50), 0.1, 12)
     m('oilcan', srgb(160, 44, 36), 0.7, 60)
     m('black_car', srgb(7, 7, 9), 1.0, 110, refl=0.1)
@@ -69,10 +70,10 @@ def buggy(s, lamps=0.0, name='buggy', seat=True):
     with s.push(T(0, 0.38, -0.40) @ Rx(-12)):
         s.torus(g + '_hoop', 'buggy_red', (0, 0, 0), 0.21, 0.028, rot=Rx(90))
     if seat:
-        s.rbox(g + '_seat', 'seat', (0, 0.285, -0.08), (0.185, 0.035, 0.17), R=0.07, rnd=0.03)
+        s.rbox(g + '_seat', 'seat', (0, 0.30, -0.08), (0.185, 0.04, 0.17), R=0.07, rnd=0.03)
         s.rbox(g + '_seat', 'seat', (0, 0.44, -0.30), (0.185, 0.15, 0.045), R=0.02, rnd=0.04, rot=Rx(-14), k=0.03)
         for x in (-0.09, 0.0, 0.09):          # its seams
-            s.capsule(g + '_seat', 'seat_dark', (x, 0.322, -0.20), (x, 0.322, 0.06), 0.004, op=PAINT, k=0.004)
+            s.capsule(g + '_seat', 'seat_dark', (x, 0.342, -0.20), (x, 0.342, 0.06), 0.004, op=PAINT, k=0.004)
     # the wheel: a column and a small black wheel on it
     s.capsule(g + '_col', 'steel_dark', (0, 0.33, 0.30), (0, 0.47, 0.13), 0.014)
     with s.push(T(0, 0.475, 0.125) @ Rx(-40)):
@@ -93,11 +94,11 @@ def buggy(s, lamps=0.0, name='buggy', seat=True):
         s.capsule(g + '_stalk', 'chrome', (x, 0.3, z - 0.04), (x, y - 0.05, z - 0.02), 0.014)
         d = unit(vec(0.16 * (1 if x > 0 else -1), 0.17, 1.0))
         a = vec(x, y, z) - d * 0.07; b = vec(x, y, z) + d * 0.055
-        s.cyl(g + '_lamp%d' % i, 'chrome', a, b, 0.072, rnd=0.02)
-        s.sphere(g + '_lamp%d' % i, 'chrome', a, 0.07, k=0.02)
-        s.cyl(g + '_lamp%d' % i, 'chrome', vec(x, y, z) - d * 0.045, b + d * 0.02, 0.058, rnd=0.0, op=SUB)
+        s.cyl(g + '_lamp%d' % i, 'lamp_shell', a, b, 0.066, rnd=0.02)
+        s.sphere(g + '_lamp%d' % i, 'lamp_shell', a, 0.064, k=0.02)
+        s.cyl(g + '_lamp%d' % i, 'lamp_shell', vec(x, y, z) - d * 0.045, b + d * 0.02, 0.054, rnd=0.0, op=SUB)
         lens = 'lens_off' if lamps <= 0 else ('lens_warm' if lamps < 0.2 else 'lens_on')
-        s.cyl(g + '_lens%d' % i, lens, vec(x, y, z) - d * 0.05, vec(x, y, z) - d * 0.04, 0.056, rnd=0.002)
+        s.cyl(g + '_lens%d' % i, lens, vec(x, y, z) - d * 0.05, vec(x, y, z) - d * 0.04, 0.052, rnd=0.002)
         out.append((s.world(vec(x, y, z) + d * 0.012), unit(s.world(vec(x, y, z) + d) - s.world(vec(x, y, z)))))
     return out
 
@@ -131,14 +132,14 @@ def cobweb(s, a, b, c, name='web', strands=5):
         f = i / (strands - 1)
         e = b + (c - b) * f
         e = e + (a - e) * 0.08 * math.sin(f * math.pi)
-        s.capsule(name, 'web', a, e, 0.0012)
+        s.capsule(name, 'web', a, e, 0.0007)
     for r in (0.3, 0.52, 0.76):
         prev = None
         for i in range(strands):
             f = i / (strands - 1)
             e = a + ((b + (c - b) * f) - a) * (r - 0.05 * math.sin(f * math.pi))
             if prev is not None:
-                s.capsule(name, 'web', prev, e, 0.001)
+                s.capsule(name, 'web', prev, e, 0.0006)
             prev = e
 
 
@@ -163,23 +164,31 @@ def cup(s, at, name='cup', tea=True, turn=0.0):
             s.cyl(name + '_tea', 'tea', (0, 0.06, 0), (0, 0.066, 0), 0.036, rnd=0.001)
 
 
-def glove(s, name, side, palm, fw, pn, curl=0.25, spread=0.25, mat='glove'):
-    """A driving glove lying empty: the hand's shape a little fuller, a white cuff, a dark strap across its back."""
+def glove(s, name, side, palm, fw, pn, curl=0.25, spread=0.25, mat='glove', size=1.3):
+    """A driving glove lying empty (the game's: the suit's green, white stripes on its back, a white cuff, dark at the strap):
+    palm its middle, fw the way the fingers point, pn the way its palm faces."""
     palm = np.asarray(palm, float); fw = unit(fw); pn = unit(pn)
-    M.hand(s, name, side, palm, fw, pn, curl=curl, spread=spread, mat=mat, size=1.12)
-    s.rcone(name + '_cuff', 'glove_white', palm - fw * 0.05, palm - fw * 0.115, 0.03, 0.04, k=0.006)
-    s.rcone(name + '_cuff', mat, palm - fw * 0.03, palm - fw * 0.055, 0.03, 0.03, k=0.01)
+    M.hand(s, name, side, palm, fw, pn, curl=curl, spread=spread, mat=mat, size=size)
+    k = size / 1.12
+    s.rcone(name + '_cuff', 'glove_white', palm - fw * 0.05 * k, palm - fw * 0.125 * k, 0.031 * k, 0.043 * k, k=0.006)
+    s.rcone(name, mat, palm - fw * 0.03 * k, palm - fw * 0.055 * k, 0.03 * k, 0.03 * k, k=0.01)
     th = unit(np.cross(fw, pn))
-    s.capsule(name + '_strap', 'glove_dark', palm - fw * 0.012 - th * 0.04 - pn * 0.021, palm - fw * 0.012 + th * 0.04 - pn * 0.021, 0.008)
-    s.sphere(name + '_stud', 'chrome', palm - fw * 0.012 - pn * 0.028 + th * 0.022 * side, 0.008)
+    back = -pn
+    for j in (-1, 0, 1):                # the stripes over its knuckles
+        c = palm + th * j * 0.024 * k + back * 0.021 * k
+        s.capsule(name + '_stripe', 'glove_white', c - fw * 0.018 * k, c + fw * 0.03 * k, 0.0075 * k)
+    s.capsule(name + '_strap', 'glove_dark', palm - fw * 0.036 * k - th * 0.04 * k + back * 0.02 * k, palm - fw * 0.036 * k + th * 0.04 * k + back * 0.02 * k, 0.008 * k)
+    s.sphere(name + '_stud', 'chrome', palm - fw * 0.036 * k + back * 0.03 * k + th * 0.03 * k * side, 0.009 * k)
+    return palm - fw * 0.036 * k + back * 0.03 * k + th * 0.03 * k * side
 
 
 def gloves_on_seat(s, name='gloves'):
-    """The pair left on the buggy's seat (the buggy's frame): one flat, the other across it."""
-    y = 0.322
-    glove(s, name + 'a', 1, (0.035, y + 0.022, -0.06), (0.25, 0.02, 1.0), (0.0, -1.0, 0.05), curl=0.18, spread=0.5)
-    glove(s, name + 'b', -1, (-0.045, y + 0.05, -0.085), (-0.75, 0.10, 0.75), (0.1, -1.0, 0.1), curl=0.38, spread=0.3)
-    return s.world((0.035, y + 0.06, -0.07))
+    """The pair left on the buggy's seat (the buggy's frame): one flat on the cushion, the other across its wrist, its fingers
+    over the seat's edge. Returns the top one's stud (world), for the glint."""
+    y = 0.342
+    glove(s, name + 'a', 1, (0.065, y + 0.024, -0.10), (0.35, 0.0, 1.0), (0.0, -1.0, 0.0), curl=0.12, spread=0.55)
+    stud = glove(s, name + 'b', -1, (-0.055, y + 0.05, -0.04), (-0.55, 0.02, 0.85), (0.08, -1.0, 0.1), curl=0.3, spread=0.35)
+    return s.world(stud)
 
 
 def straw_hat(s, at, name='hat6', tilt=0.0):
@@ -276,7 +285,6 @@ def black_car(s, name='bcar', sheet=0.0):
     # a low screen, a chrome line along its flank and round its nose
     with s.push(T(0, 0.60, 0.16) @ Rx(-38)):
         s.rbox(g + '_scr', 'lens_glass', (0, 0.07, 0), (0.27, 0.085, 0.008), R=0.004, rnd=0.004)
-        s.torus(g + '_scr', 'chrome', (0, 0.155, 0), 0.0, 0.0) if False else None
     for sx in (-1, 1):
         s.capsule(g + '_trim', 'chrome', (0.505 * sx, 0.36, -0.4), (0.44 * sx, 0.35, 0.55), 0.008)
     for i in range(5):                       # the grille's bars
@@ -284,7 +292,7 @@ def black_car(s, name='bcar', sheet=0.0):
         s.capsule(g + '_grille', 'chrome', (-0.10, y, 1.385 + 0.012 * (2 - abs(i - 2))), (0.10, y, 1.385 + 0.012 * (2 - abs(i - 2))), 0.006)
 
 
-def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_from=None):
+def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_from=None, point=0.0, tap=0.0):
     """A black leather glove on a big hand, a coat's cuff behind it."""
     palm = np.asarray(palm, float); fw = unit(fw); pn = unit(pn)
     M.hand(s, name, 1, palm, fw, pn, curl=curl, spread=spread, mat='black_glove', size=1.5)
@@ -306,8 +314,9 @@ def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.11
             s.torus(name, 'chrome', (0, 0, 0), r, 0.005)
             if glint > 0.02:
                 s.mats  # (the lens alight: its own material, its brightness this frame's)
-                mid = s.mat('glint_%s_%d' % (name, int(glint * 1000)), tuple(vec(5.0, 5.6, 6.4) * glint + vec(0.004, 0.005, 0.007)), 0, 1, flags=GLOW)
+                mid = s.mat('glint_%s_%d' % (name, int(glint * 1000)), tuple(vec(3.0, 3.4, 4.0) * glint * glint + vec(0.004, 0.005, 0.007)), 0, 1, flags=GLOW)
                 s.cyl(name + '_l%d' % sx, mid, (0, -0.002, 0), (0, 0.002, 0), r - 0.003, rnd=0.001)
+                s.sphere(name + '_d%d' % sx, 'glint6', (-0.3 * r, 0.004, 0.35 * r), r * 0.28 * min(1.0, glint * 3))
             else:
                 s.cyl(name + '_l%d' % sx, 'lens_glass', (0, -0.002, 0), (0, 0.002, 0), r - 0.003, rnd=0.001)
     s.capsule(name, 'chrome', at - rt * (gap * 0.5 - r), at + rt * (gap * 0.5 - r), 0.004)

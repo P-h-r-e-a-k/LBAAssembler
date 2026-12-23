@@ -155,10 +155,15 @@ def rain(s, img, depth, t, amount=1.0, seed=7, fall=(0.8, -8.0, 0.3), count=2600
     return img * (1 - layer[:, :, None] * 0.3) + layer[:, :, None] * np.asarray(tint)[None, None, :] * 0.55
 
 
-def post(s, rgb, depth, beams=(), glow=0.5, motes=False, t=0.0, rain=0.0, rain_seed=7, sparkles=(), rain_kw=None, grade=None, **_):
+def post(s, rgb, depth, beams=(), glow=0.5, motes=False, t=0.0, rain=0.0, rain_seed=7, sparkles=(), rain_kw=None, grade=None, glint_at=None, glint=0.0, beam_density=0.05, **_):
     img = rgb
+    sparkles = list(sparkles)
+    if glint_at is not None and glint > 0:
+        pr = project(s, glint_at)
+        if pr is not None:
+            sparkles.append((pr[0], pr[1], 14.0 * s.w / 640, glint * 0.9))
     if beams:
-        img = globals()['beams'](s, img, depth, beams, t=t, motes=motes)
+        img = globals()['beams'](s, img, depth, beams, t=t, motes=motes, density=beam_density)
     if glow:
         img = globals()['glow'](img, glow)
     for x, y, size, st in sparkles:

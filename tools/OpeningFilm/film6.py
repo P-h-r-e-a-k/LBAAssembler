@@ -140,6 +140,91 @@ def title_frame(s, u, L):
     s.post = dict(beams=beams, glow=0.5 if on > 0 else 0.4, motes=on > 0, t=t)
 
 
+# ---------------------------------------------------------------- 2. the glide
+GLOVE_GLINT = 20.13 - 9.0            # the glockenspiel over the gloves
+
+
+def dusk(s, sun=1.0, warm=1.0):
+    """A fine evening: the sun low over the sea, the sky gold below and blue above, a few lit clouds."""
+    s.sea = 1
+    s.set_night(cover=0.42, scale=0.7, speed=0.01, cloud_dark=srgb(120, 80, 110), cloud_lit=srgb(255, 170, 110), town_glow=srgb(255, 130, 60), stars=0.0)
+    s.zenith = vec(*srgb(52, 84, 150)); s.horizon = vec(*srgb(250, 168, 104)); s.fog_col = vec(*srgb(236, 160, 110)); s.fog_density = 0.004
+    s.sun_dir = unit(vec(0.62, 0.085, 0.78)); s.sun_col = vec(3.1, 1.75, 0.8) * sun
+    s.sea_deep = vec(*srgb(20, 40, 80)); s.sea_scatter = vec(*srgb(90, 80, 90)); s.wave_amp = 0.8
+    s.exposure = 0.8
+
+
+def glide_frame(s, u, L):
+    dusk(s)
+    s.sea = 0
+    S6.carport(s, ASSETS, t=u)
+    cam = [(0.0, vec(-3.0, 1.55, 5.4)), (2.3, vec(0.75, 1.36, 1.9)), (3.7, vec(2.18, 1.22, 1.02)), (5.3, vec(3.6, 1.3, 1.2)), (6.9, vec(4.7, 1.22, 1.25)),
+           (8.3, vec(5.5, 1.1, 1.9)), (9.7, vec(6.25, 1.12, 2.45)), (11.0, vec(6.93, 1.14, 2.02)), (L, vec(6.97, 1.06, 1.93))]
+    tgt = [(0.0, vec(-0.9, 1.3, 0.0)), (2.3, vec(1.35, 1.2, 0.0)), (3.7, vec(2.3, 1.14, 0.0)), (5.3, vec(3.95, 1.2, 0.0)), (6.9, vec(4.85, 0.98, 0.1)),
+           (8.3, vec(5.95, 0.45, 0.9)), (9.7, vec(6.6, 0.28, 1.45)), (11.0, vec(6.71, 0.37, 1.26)), (L, vec(6.72, 0.37, 1.25))]
+    s.look(spline(u, cam), spline(u, tgt), 40)
+    g = keys(u, [(GLOVE_GLINT - 0.14, 0.0), (GLOVE_GLINT, 1.0), (GLOVE_GLINT + 0.5, 0.0)])
+    s.post = dict(glow=0.35, t=u, glint_at=getattr(s, 'glove_at', None), glint=g)
+
+
+# ---------------------------------------------------------------- 6. the workshop
+GLASSES_GLINT = 71.7 - shot_start('glasses') / FPS       # the glockenspiel: his glasses catch the lamp
+
+
+def shop_dark(s):
+    s.zenith = vec(0.0, 0.0, 0.0); s.horizon = vec(0.0, 0.0, 0.0)
+    s.sun_dir = unit(vec(0.2, 1.0, 0.3)); s.sun_col = vec(0.004, 0.006, 0.010)
+    s.night['amb_add'] = (0.0015, 0.0022, 0.004)
+    s.exposure = 1.0
+
+
+def shop_frame(s, u, L):
+    t = s.time
+    shop_dark(s)
+    # his shadow comes over the floor and the car's flank before he does: a tall shape between the lamp and the car... he
+    # stands off to the right, out of the picture; what crosses the lamp's light is his arm
+    S6.workshop(s, t)
+    e = spline(u, [(0.0, vec(2.3, 0.62, 4.5)), (L, vec(1.95, 0.7, 3.9))])
+    s.look(e, spline(u, [(0.0, vec(0.1, 0.92, 0.1)), (L, vec(0.15, 0.88, 0.15))]), 40)
+    bulb, _ = S6.shop_lamp_at(t)
+    s.post = dict(glow=0.6, t=t, beams=[(bulb, vec(0, -1, 0), 0.55, vec(1.0, 0.85, 0.55) * 1.3)], beam_density=0.035)
+    s.fade = keys(u, [(0.0, 0.0), (0.5, 1.0)])
+
+
+def hand_frame(s, u, L):
+    t = s.time
+    shop_dark(s)
+    S6.workshop(s, t)
+    car = S6.SHOP_CAR
+    wing = (car @ np.array([0.56, 0.515, 0.80, 1.0]))[:3]              # the top of the near front wing
+    fwd = unit((car @ np.array([0.25, 0.0, 1.0, 0.0]))[:3]); side = unit((car @ np.array([1.0, 0.0, 0.0, 0.0]))[:3])
+    # anticipation: it hangs over the wing; action: it comes down; reaction: the fingers settle, one taps
+    down = keys(u, [(0.0, 0.0), (0.25, 0.08), (0.75, 1.0)])
+    settle = keys(u, [(0.7, 0.0), (1.0, 1.0)])
+    tap = max(0.0, math.sin((u - 1.25) / 0.28 * math.pi)) if 1.25 < u < 1.53 else 0.0
+    palm = wing + vec(0, 0.045 + 0.26 * (1 - down), 0) + side * 0.10 * (1 - down) - fwd * 0.06 * (1 - down)
+    pn = unit(vec(0, -1, 0) + side * 0.25 * (1 - down))
+    M6.gloved_hand(s, palm, unit(fwd - side * 0.35 + vec(0, -0.12 - 0.1 * settle + 0.3 * (1 - down), 0)), pn, curl=0.5 - 0.3 * settle, spread=0.25 + 0.3 * settle,
+                   sleeve_from=palm + side * 0.62 - fwd * 0.5 + vec(0, 0.5, 0), point=0.0, tap=tap)
+    e = spline(u, [(0.0, wing + vec(-0.25, 0.42, 1.0)), (L, wing + vec(-0.2, 0.36, 0.88))])
+    s.look(e, wing + vec(0.02, 0.06, 0.0), 40)
+    s.post = dict(glow=0.6, t=t)
+
+
+def glasses_frame(s, u, L):
+    t = s.time
+    shop_dark(s)
+    g = keys(u, [(GLASSES_GLINT - 0.2, 0.0), (GLASSES_GLINT, 1.0), (GLASSES_GLINT + 0.35, 0.55), (GLASSES_GLINT + 1.3, 0.0)])
+    rise = keys(u, [(0.0, -0.05), (GLASSES_GLINT, 0.0)])
+    S6.workshop(s, t, figure=(0.03 + g, rise))
+    head = vec(S6.SHOP_FIGURE[0], 1.86 + rise - 0.10, S6.SHOP_FIGURE[2] + 0.02)
+    e = spline(u, [(0.0, head + vec(-0.45, -0.5, 1.75)), (L, head + vec(-0.32, -0.42, 1.3))])
+    s.look(e, head + vec(-0.06, -0.14, 0.0), 34)
+    pr = [(P6.project(s, head + vec(sx * 0.044, 0, 0.12)), g) for sx in (-1, 1)]
+    s.post = dict(glow=0.7, t=t, sparkles=[(p[0], p[1], 15.0 * s.w / 640, 0.7 * max(0.0, gg - 0.6) / 0.4) for p, gg in pr if p is not None])
+    s.fade = keys(u, [(L - 0.2, 1.0), (L, 0.25)])
+
+
 # ---------------------------------------------------------------- the frames
 def frame(i, size=(640, 400), ss=2):
     name, k, n = shot_of(i)
@@ -151,7 +236,7 @@ def frame(i, size=(640, 400), ss=2):
     return s
 
 
-BUILD = dict(title=title_frame)
+BUILD = dict(title=title_frame, glide=glide_frame, shop=shop_frame, hand=hand_frame, glasses=glasses_frame)
 
 
 def render_frame(i, out_png, size=(640, 400), ss=2, work=WORK, threads=None):
