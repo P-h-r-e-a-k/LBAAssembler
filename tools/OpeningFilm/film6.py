@@ -3,6 +3,8 @@
     film6.py still <frame> <out.png> [--size WxH] [--ss n]
     film6.py frames <out folder> [--only a-b] [--step n] [--size WxH] [--ss n] [--jobs n]
     film6.py table                      the shot table (frames, seconds, what is heard)
+    film6.py sheet <frames folder> <out.png>            the contact sheet: a still of each shot, its time under it
+    film6.py mp4 <frames folder> <sound.wav> <out.mp4> [--only a-b] [--scale n]
 
 15 frames a second; the times are the music's (theme.py) and the talk's (lines.py), which are done: a shot starts on the frame
 its bar does. SHOTS is the storyboard. The renderer and the models are the ferry films' (tools/FerryFilm/render), with this
@@ -33,7 +35,7 @@ WORK = os.environ.get('OPENINGFILM_WORK', 'E:/dump/TEMP/films/openingfilm/work')
 SHOTS = [
     ('title', 0, 'Dark. A wall of planks, a car\'s back. Its headlamps warm, snap on (3.95 s) and light the name: Little Big Racing Adventure'),
     ('glide', 135, 'One glide along the house wall under the carport at dusk: the lit window, the medallion on its peg, Zoe\'s spanners, a cup, her board under the car, the driving gloves on its seat'),
-    ('tavern', 326, 'The town at dusk: the Tavern rolls away on a cart, the start line\'s gantry going up where it stood'),
+    ('tavern', 326, 'The town at dusk: the Tavern, whole, rolls away on a cart behind the start line\'s new gantry; Tim left on its doorstep'),
     ('tim', 410, 'Tim on the Tavern\'s doorstep, his tray in his hand, the doorway gone from behind him'),
     ('raph', 495, 'The start line: Raph roars past, and round again'),
     ('wall', 580, 'The harbour wall at sunset, from behind: Twinsen and Zoe sitting, their legs over the edge'),
@@ -44,7 +46,7 @@ SHOTS = [
     ('back', 951, 'The lights turn and climb away'),
     ('shop', 984, 'Far away: a dark workshop, one lamp, a long black car under a dust sheet'),
     ('hand', 1038, 'A gloved hand comes to rest on its wing'),
-    ('glasses', 1065, 'From behind his shoulder: round glasses catch the lamp (71.7 s). No face'),
+    ('glasses', 1065, 'Somebody tall, black against the barred window: his round glasses catch the lamp (71.7 s). No face'),
     ('rain', 1110, 'Days of rain: the harbour wall, empty, grey'),
     ('buckets', 1163, 'The carport: buckets under the roof\'s leaks, each drip on a harp note'),
     ('home', 1228, 'The house at night in the rain; its window\'s light goes out (84.0 s)'),
@@ -204,7 +206,7 @@ def hand_frame(s, u, L):
     tap = max(0.0, math.sin((u - 1.25) / 0.28 * math.pi)) if 1.25 < u < 1.53 else 0.0
     palm = wing + vec(0, 0.045 + 0.26 * (1 - down), 0) + side * 0.10 * (1 - down) - fwd * 0.06 * (1 - down)
     pn = unit(vec(0, -1, 0) + side * 0.25 * (1 - down))
-    M6.gloved_hand(s, palm, unit(fwd - side * 0.35 + vec(0, -0.12 - 0.1 * settle + 0.3 * (1 - down), 0)), pn, curl=0.5 - 0.3 * settle, spread=0.25 + 0.3 * settle,
+    M6.gloved_hand(s, palm, unit(fwd - side * 0.35 + vec(0, -0.12 - 0.1 * settle + 0.3 * (1 - down), 0)), pn, curl=0.5 - 0.3 * settle + 0.22 * tap, spread=0.25 + 0.3 * settle,
                    elbow=palm + side * 0.40 - fwd * 0.16 + vec(0, 0.13, 0), sleeve_from=palm + side * 0.72 - fwd * 0.1 + vec(0, 0.75, 0), point=0.0, tap=tap)
     e = spline(u, [(0.0, wing + vec(-0.25, 0.42, 1.0)), (L, wing + vec(-0.2, 0.36, 0.88))])
     s.look(e, wing + vec(0.02, 0.06, 0.0), 40)
@@ -212,16 +214,22 @@ def hand_frame(s, u, L):
 
 
 def glasses_frame(s, u, L):
+    """He lifts his head from the car to the lamp: a streak of it comes into the top of each dark lens, floods them on the
+    glockenspiel's note, and is a streak again, fading. The only light on him: a heavy bald shape, nothing of a face."""
     t = s.time
     shop_dark(s)
-    g = keys(u, [(GLASSES_GLINT - 0.2, 0.0), (GLASSES_GLINT, 1.0), (GLASSES_GLINT + 0.2, 0.3), (GLASSES_GLINT + 0.8, 0.12), (L, 0.1)])
-    rise = keys(u, [(0.0, -0.05), (GLASSES_GLINT, 0.0)])
-    S6.workshop(s, t, figure=(0.03 + g, rise))
+    G = GLASSES_GLINT
+    g = keys(u, [(G - 0.07, 0.0), (G, 1.0), (G + 0.13, 0.75), (G + 0.4, 0.0)])
+    rise = keys(u, [(0.0, -0.045), (G, 0.0)])
+    turn = keys(u, [(0.0, -16.0), (G - 0.1, -3.0), (G + 0.5, 0.0), (L, 5.0)])
+    S6.workshop(s, t, figure=dict(glint=g, rise=rise, turn=turn, refl=(-0.12, 0.5),
+                                  refl_gain=keys(u, [(G - 0.5, 0.0), (G - 0.1, 0.7), (G, 1.0), (G + 0.5, 0.45), (L, 0.2)])))
     head = vec(S6.SHOP_FIGURE[0], 1.86 + rise - 0.10, S6.SHOP_FIGURE[2] + 0.02)
-    e = spline(u, [(0.0, head + vec(-0.45, -0.5, 1.75)), (L, head + vec(-0.32, -0.42, 1.3))])
-    s.look(e, head + vec(-0.06, -0.14, 0.0), 34)
-    pr = [(P6.project(s, head + vec(sx * 0.044, 0, 0.12)), g) for sx in (-1, 1)]
-    s.post = dict(glow=0.7, t=t, sparkles=[(p[0], p[1], 15.0 * s.w / 640, 0.7 * max(0.0, gg - 0.6) / 0.4) for p, gg in pr if p is not None])
+    e = spline(u, [(0.0, head + vec(-0.4, -0.42, 1.45)), (L, head + vec(-0.28, -0.34, 1.08))])
+    s.look(e, head + vec(-0.04, -0.10, 0.0), 34)
+    a = math.radians(turn)
+    pr = [P6.project(s, head + vec(0, 0.02, 0) + vec(math.sin(a), 0, math.cos(a)) * 0.12 + vec(math.cos(a), 0, -math.sin(a)) * sx * 0.041) for sx in (-1, 1)]
+    s.post = dict(glow=0.7, t=t, sparkles=[(p[0], p[1], 15.0 * s.w / 640, 0.75 * max(0.0, g - 0.55) / 0.45) for p in pr if p is not None])
 
 
 # ---------------------------------------------------------------- the people (stand-ins until the new heads are in)
@@ -239,9 +247,9 @@ def recolour(s, name, rgb, spec=None):
 
 
 def everyday(s):
-    """What Twinsen wears before he has his racing overalls (the story fetches them in chapter 1): the game's grey-blue
-    tunic over brown trousers. A stand-in: the overalls' shape in those colours."""
-    recolour(s, 'suit', srgb(118, 132, 158)); recolour(s, 'suit_white', srgb(118, 132, 158)); recolour(s, 'suit_dark', srgb(70, 80, 100))
+    """What Twinsen wears before he has his racing overalls (the story fetches them in chapter 1): as in the game's own
+    opening film, a cream jersey (over blue trousers: the wall hides them). A stand-in: the overalls' shape in that colour."""
+    recolour(s, 'suit', srgb(226, 214, 178)); recolour(s, 'suit_white', srgb(226, 214, 178)); recolour(s, 'suit_dark', srgb(170, 158, 128))
 
 
 def pyjamas(s):
@@ -440,9 +448,14 @@ def couple(s, tw=None, zo=None, oil=1.0):
     with s.push(T(ZO_SEAT, WALL_TOP - M2.ZOE_HIP + 0.03, -0.02) @ Ry(180)):
         b = M2.zoe(s, zo)
     zo = zo or {}
+    hm = T(*b['head']) @ Ry(180 + zo.get('head_yaw', 0.0)) @ Rx(zo.get('head_pitch', 0.0))
+    # (her new look, until her new head is in: the red one-piece of the game's opening film -- the stand-in's red dress, the wall
+    # hiding its skirt -- and a green band under the yellow ball of her hair)
+    s.mat('r_green', srgb(40, 120, 70), 0.3, 20)
+    with s.push(hm):
+        s.torus('zo_band', 'r_green', (0, 0.135, -0.02), 0.05, 0.02, k=0.0)
     if oil > 0:
-        # oil on her: a smear on her cheek and her brow, her forearm; a spanner on the coping by her
-        hm = T(*b['head']) @ Ry(180 + zo.get('head_yaw', 0.0)) @ Rx(zo.get('head_pitch', 0.0))
+        # oil on her: a smear on her cheek and her brow; a spanner on the coping by her
         with s.push(hm):
             s.ellipsoid('zo_head', 'r_oil', (0.085, -0.015, 0.07), (0.03, 0.016, 0.06), rot=Rz(35), op=PAINT, k=0.004)
             s.ellipsoid('zo_head', 'r_oil', (-0.045, 0.08, 0.09), (0.045, 0.014, 0.06), rot=Rz(-12), op=PAINT, k=0.004)
@@ -724,6 +737,46 @@ def table():
     return rows
 
 
+# the frame that stands for each shot on the contact sheet
+KEY = dict(title=100, glide=215, tavern=370, tim=455, raph=513, wall=650, zoe=765, drop=832, above=880, try_=925, back=965, shop=1020, hand=1058, glasses=1077,
+           rain=1135, buckets=1195, home=1250, bed=1345)
+
+
+def sheet(folder, out, cols=3):
+    """The contact sheet: a still of every shot from a folder of frames, its name, its frames and its time under it."""
+    from PIL import Image, ImageDraw
+    rows = table()
+    ims = [Image.open(os.path.join(folder, 'f%04d.png' % KEY[r[0] if r[0] != 'try' else 'try_'])).convert('RGB') for r in rows]
+    w, h = ims[0].size
+    if w < 480:
+        w, h = w * 2, h * 2
+    band = 30
+    S = Image.new('RGB', (cols * w, ((len(ims) + cols - 1) // cols) * (h + band)), (16, 16, 20))
+    d = ImageDraw.Draw(S)
+    for k, (im, r) in enumerate(zip(ims, rows)):
+        x, y = (k % cols) * w, (k // cols) * (h + band)
+        S.paste(im.resize((w, h), Image.LANCZOS), (x, y))
+        name, a, b, t0, dur = r[:5]
+        d.text((x + 6, y + h + 3), '%d  %s   %.2f s - %.2f s   frames %d-%d   (still: frame %d)' % (k + 1, name, t0, t0 + dur, a, b, KEY[name if name != 'try' else 'try_']), fill=(235, 235, 215))
+        d.text((x + 6, y + h + 15), SCENE_OF[name] + ('   FINISHED' if name in FINISHED else '   rough'), fill=(150, 200, 150) if name in FINISHED else (200, 170, 120))
+    S.save(out)
+
+
+FINISHED = ('title', 'glide', 'above', 'try', 'back', 'shop', 'hand', 'glasses')
+FFMPEG = os.environ.get('OPENINGFILM_FFMPEG', 'E:/dump/TEMP/ferryfilm/venv/Lib/site-packages/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v9.0.2.exe')
+
+
+def mp4(folder, wav, out, a=0, b=TOTAL - 1, scale=1):
+    """Frames a .. b of a folder with their part of the sound, as an mp4 to look at (scale: the picture enlarged, pixels kept)."""
+    cmd = [FFMPEG, '-v', 'error', '-y', '-framerate', str(FPS), '-start_number', str(a), '-i', os.path.join(folder, 'f%04d.png'),
+           '-ss', '%.4f' % (a / FPS), '-t', '%.4f' % ((b - a + 1) / FPS), '-i', wav, '-frames:v', str(b - a + 1)]
+    if scale != 1:
+        cmd += ['-vf', 'scale=iw*%d:ih*%d:flags=neighbor' % (scale, scale)]
+    cmd += ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '15', '-c:a', 'aac', '-b:a', '192k', out]
+    subprocess.run(cmd, check=True)
+    print('wrote', out)
+
+
 def main(argv):
     def opt(name, default):
         return argv[argv.index(name) + 1] if name in argv else default
@@ -740,6 +793,11 @@ def main(argv):
         with ThreadPoolExecutor(int(opt('--jobs', '1'))) as ex:
             list(ex.map(lambda i: render_frame(i, os.path.join(out, 'f%04d.png' % i), size, ss, threads=threads), todo))
         print('rendered', len(todo), 'frames to', out)
+    elif argv[0] == 'sheet':
+        sheet(argv[1], argv[2], int(opt('--cols', '3')))
+    elif argv[0] == 'mp4':
+        a, b = (int(v) for v in opt('--only', '0-%d' % (TOTAL - 1)).split('-'))
+        mp4(argv[1], argv[2], argv[3], a, b, int(opt('--scale', '1')))
     elif argv[0] == 'table':
         for name, a, b, t, d, what, heard in table():
             print('%-8s %4d-%4d  %5.2f s  %4.1f s  %s%s' % (name, a, b, t, d, what, ''.join('\n' + ' ' * 36 + h for h in heard)))

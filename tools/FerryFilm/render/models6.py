@@ -319,22 +319,36 @@ def gloved_hand(s, palm, fw, pn, curl=0.2, spread=0.35, name='bhand', sleeve_fro
                 s.sphere(name + '_btn', 'chrome', wrist + a * (0.07 + 0.045 * j) + unit(np.cross(a, pn)) * 0.0 - pn * 0.068, 0.011)
 
 
-def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.118):
-    """Round glasses at `at` (their bridge), looking along fw: two dark lenses in thin frames; glint 0..1 the light they catch."""
+def glasses(s, at, fw, up=(0, 1, 0), glint=0.0, name='glasses', r=0.05, gap=0.118, dark=False, refl=None, refl_gain=1.0):
+    """Round glasses at `at` (their bridge), looking along fw: two dark lenses in thin frames; glint 0..1 the light they catch.
+    dark: on somebody no light falls on -- the frames a faint ring, the lenses a shade off black, and in each (refl: where in
+    the lens, -1 .. 1 across and up) a thin streak of the lamp they reflect, near the rim; glint then floods the lens for a moment."""
     at = np.asarray(at, float); fw = unit(fw)
     rt = unit(np.cross(up, fw)); upv = np.cross(fw, rt)
     rot = np.eye(4); rot[:3, 0] = rt; rot[:3, 1] = fw; rot[:3, 2] = upv      # the lens's axis (y of its frame) along fw
+    rim = 'chrome'
+    if dark:
+        rim = s.mat('rim_' + name, (0.035, 0.04, 0.055), 0, 1, flags=GLOW)
+        s.mat('lens_' + name, (0.004, 0.006, 0.011), 0, 1, flags=GLOW)
     for sx in (-1, 1):
         c = at + rt * gap * 0.5 * sx
         with s.push(T(*c) @ rot):
-            s.torus(name, 'chrome', (0, 0, 0), r, 0.005)
+            s.torus(name, rim, (0, 0, 0), r, 0.0035 if dark else 0.005)
             if glint > 0.02:
-                s.mats  # (the lens alight: its own material, its brightness this frame's)
+                # (the lens alight: its own material, its brightness this frame's)
                 mid = s.mat('glint_%s_%d' % (name, int(glint * 1000)), tuple(vec(3.0, 3.4, 4.0) * glint * glint + vec(0.004, 0.005, 0.007)), 0, 1, flags=GLOW)
                 s.cyl(name + '_l%d' % sx, mid, (0, -0.002, 0), (0, 0.002, 0), r - 0.003, rnd=0.001)
-                s.sphere(name + '_d%d' % sx, 'glint6', (-0.3 * r, 0.004, 0.35 * r), r * 0.28 * min(1.0, glint * 3))
+                if not dark:
+                    s.sphere(name + '_d%d' % sx, 'glint6', (-0.3 * r, 0.004, 0.35 * r), r * 0.28 * min(1.0, glint * 3))
             else:
-                s.cyl(name + '_l%d' % sx, 'lens_glass', (0, -0.002, 0), (0, 0.002, 0), r - 0.003, rnd=0.001)
-    s.capsule(name, 'chrome', at - rt * (gap * 0.5 - r), at + rt * (gap * 0.5 - r), 0.004)
+                s.cyl(name + '_l%d' % sx, ('lens_' + name) if dark else 'lens_glass', (0, -0.002, 0), (0, 0.002, 0), r - 0.003, rnd=0.001)
+            if dark and refl is not None and refl_gain > 0 and glint < 0.5:
+                # the lamp in the lens: its shade's bright mouth, small, a little further out in the outer lens
+                lm = s.mat('refl_%s_%d' % (name, int(refl_gain * 1000)), tuple(vec(2.6, 2.1, 1.2) * refl_gain), 0, 1, flags=GLOW)
+                rx, ry = refl[0] + 0.12 * sx, refl[1]
+                d = math.hypot(rx, ry)
+                if d < 0.82:
+                    s.ellipsoid(name + '_r%d' % sx, lm, (rx * r, 0.004, ry * r), (r * 0.42, 0.002, r * 0.075))
+    s.capsule(name, rim, at - rt * (gap * 0.5 - r), at + rt * (gap * 0.5 - r), 0.003 if dark else 0.004)
     for sx in (-1, 1):
-        s.capsule(name, 'chrome', at + rt * (gap * 0.5 + r) * sx, at + rt * (gap * 0.5 + r + 0.01) * sx - fw * 0.12, 0.004)
+        s.capsule(name, rim, at + rt * (gap * 0.5 + r) * sx, at + rt * (gap * 0.5 + r + 0.01) * sx - fw * 0.12, 0.003 if dark else 0.004)

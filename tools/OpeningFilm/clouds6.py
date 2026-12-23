@@ -300,7 +300,7 @@ def shot(name, u, size=(640, 400)):
         # a long lens on the ship as it goes in: the cloud lit from inside under it
         eye = lerp((-2.6, 2.75, -5.6), (-2.2, 2.6, -6.6), u / (T_BACK - T_TRY))
         tg = lerp(np.asarray(ship_at(T_TRY + 1.3)['pos']) + np.array([0, 0.45, 0]), np.asarray(SHIP_AT) + np.array([0, 0.8, 0]), ease(u / 1.4))
-        return render(eye, tg, 30, c, size, fl, ship)
+        return render(eye, tg, 30, c, size, fl, ship, fade=0.72)
     # back: wide again, it climbs away; the storm flickers on under it
     eye = lerp((1.2, 3.3, -2.0), (1.5, 3.7, -1.2), u / (T_END - T_BACK))
     tg = lerp(np.asarray(SHIP_AT) + np.array([-0.5, 1.4, -1.0]), np.asarray(SHIP_AT) + np.array([-3.5, 2.6, -6.0]), ease(u / (T_END - T_BACK)))
