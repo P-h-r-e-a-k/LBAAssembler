@@ -310,11 +310,11 @@ void main() {
         float palIdx = texture(uCLUT, clutUV).r * 255.0;
         color = texture(uPalette, vec2((palIdx + 0.5) / 256.0, 0.5));
     }
-    /* TRAME stipple: discard every other fragment (50% coverage), the kept ones opaque as the software's are */
+    /* TRAME stipple: discard every other fragment (50% coverage), the kept ones opaque as the software's are -- drawn unblended, their
+       alpha the palette's: their own index, which a blend over them reads */
     if (alphaMode == 2) {
         if (mod(floor(gl_FragCoord.x) + floor(uTargetH - gl_FragCoord.y), 2.0) < 1.0)
             discard;
-        color.a = 1.0;
     }
     /* TRANS: the index under the pixel -- the target's alpha, from the copy the backend made -- its low nibble in the polygon's colour
        band, as the software's Filler_Transparent, written whole; without the copy, half over what is under it */

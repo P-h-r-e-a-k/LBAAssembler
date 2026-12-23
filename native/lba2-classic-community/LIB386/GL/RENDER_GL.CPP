@@ -754,13 +754,12 @@ static const char *s_clutFragSrc =
     "            discard;\n"
     "    }\n"
     /* TRANS (blend 2, written whole): the index under the pixel -- the target's alpha, from the copy the backend made -- its low
-       nibble in the polygon's colour band, as the software's Filler_Transparent. TRAME's kept pixels opaque, as the software's are. */
+       nibble in the polygon's colour band, as the software's Filler_Transparent. (TRAME's kept pixels are drawn unblended, opaque as
+       the software's, their alpha the palette's: their own index.) */
     "    if (alphaMode == 1) {\n"
     "        float under = floor(texture2D(uTransDst, gl_FragCoord.xy / uTransDstSize).a * 255.0 + 0.5);\n"
     "        float res = mod(under, 16.0) + floor(flatColor / 16.0) * 16.0;\n"
     "        color = texture2D(uPalette, vec2((res + 0.5) / 256.0, 0.5));\n"
-    "    } else if (alphaMode == 2) {\n"
-    "        color.a = 1.0;\n"
     "    }\n"
     "    gl_FragColor = color;\n"
     "}\n";
@@ -2416,7 +2415,7 @@ static void GL_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
         glUniform1f(s_clut_uBlendRectH, params->blendDstH);
     }
 
-    /* TRANS/TRAME (blend) batches alpha-blend; everything else is opaque.
+    /* Shadow and tint spans alpha-blend; everything else is opaque.
        INCRUST chroma-keying is a shader discard, not blending, so Z-write
        stays enabled there (the common layer already resolved that).
        The alpha channel of the target carries the destination palette
@@ -2472,11 +2471,12 @@ static void GL_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
             glUniform2f(s_clut_uTransDstSize, (float)s_fboWidth, (float)s_fboHeight);
             glActiveTexture(GL_TEXTURE0);
         }
-    } else if (params->blend) {
+    } else if (params->blend && params->alphaMode != 2) {
         glEnable(GL_BLEND);
         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO,
                             GL_ONE);
     } else {
+        /* (opaque, and TRAME, whose kept pixels are: each writes its own palette index into the alpha) */
         glDisable(GL_BLEND);
     }
 

@@ -2097,8 +2097,9 @@ static U32 S3_ClutPipelineIndex(const GpuDrawParams *p, S32 transCopied) {
         dt = 2;
     }
     dw = (dt != 0 && p->depthWrite) ? 1 : 0;
-    /* (TRANS, blend 2, with the target copied: the shader works out the pixel whole, as the GL backend's glDisable(GL_BLEND)) */
-    bl = (p->blend != 0 && !(p->blend == 2 && transCopied)) ? 1 : 0;
+    /* (TRANS, blend 2, with the target copied: the shader works out the pixel whole, as the GL backend's glDisable(GL_BLEND);
+       TRAME, alphaMode 2: its kept pixels are opaque and write their own palette index into the target's alpha) */
+    bl = (p->blend != 0 && p->alphaMode != 2 && !(p->blend == 2 && transCopied)) ? 1 : 0;
     return (U32)(dt * 4 + dw * 2 + bl);
 }
 
