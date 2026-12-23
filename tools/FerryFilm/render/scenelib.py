@@ -96,6 +96,7 @@ class Scene:
         # a night's (film 2): the storm's sky, lamps, the lights over the clouds, a bolt -- written as an SCN2 file when `night` is set
         self.night = None
         self.lamps = []; self.sky_lights = []; self.bolt = []
+        self.kmul = 1.0        # a solid's blend radius is written times this (a figure drawn at another size: its own size factor)
 
     NIGHT = dict(cover=0.75, churn=0.0, scale=0.9, speed=0.02, cloud_dark=(0.004, 0.005, 0.009), cloud_lit=(0.03, 0.034, 0.05),
                  town_glow=(0.03, 0.016, 0.006), flash_dir=(0, 1, 0), flash_col=(0, 0, 0), flash_spread=0.5,
@@ -158,7 +159,7 @@ class Scene:
         m = self.M @ local
         if isinstance(mat, str):
             mat = self.mat_ids[mat]
-        self.groups.setdefault(group, []).append((kind, mat, op, k, list(params) + [0.0] * (8 - len(params)), m))
+        self.groups.setdefault(group, []).append((kind, mat, op, k * self.kmul, list(params) + [0.0] * (8 - len(params)), m))
 
     def sphere(self, group, mat, c, r, k=0.0, op=UNION):
         self._prim(SPHERE, group, mat, [r], T(*c), k, op)
