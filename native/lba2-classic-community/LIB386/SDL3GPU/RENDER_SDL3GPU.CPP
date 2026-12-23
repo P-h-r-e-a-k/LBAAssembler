@@ -24,6 +24,7 @@
 // overlay composite, which is where the frame is submitted.
 //──────────────────────────────────────────────────────────────────────────
 #include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_hints.h>
 
 #include <SYSTEM/LOG.H>
 #include <SYSTEM/WINDOW.H>
@@ -1362,6 +1363,21 @@ static S32 S3_CreateBuffers(void) {
 //──────────────────────────────────────────────────────────────────────────
 // Context lifecycle
 //──────────────────────────────────────────────────────────────────────────
+/* A device of the driver named (NULL: SDL's choice) with the window claimed for
+   it, or none at all. Debug mode off. */
+static S32 S3_OpenDevice(SDL_GPUShaderFormat formats, const char *driver) {
+    s_device = SDL_CreateGPUDevice(formats, false, driver);
+    if (s_device == NULL) {
+        return FALSE;
+    }
+    if (!SDL_ClaimWindowForGPUDevice(s_device, s_window)) {
+        SDL_DestroyGPUDevice(s_device);
+        s_device = NULL;
+        return FALSE;
+    }
+    return TRUE;
+}
+
 static S32 S3_CreateContext(U32 resX, U32 resY) {
     SDL_GPUShaderFormat formats = 0;
 
@@ -1393,20 +1409,24 @@ static S32 S3_CreateContext(U32 resX, U32 resY) {
         return FALSE;
     }
 
-    /* Pick the driver automatically (Vulkan on Linux/Windows, Metal on
-       Apple). Debug mode off. */
-    s_device = SDL_CreateGPUDevice(formats, false, NULL);
-    if (s_device == NULL) {
-        Log_Warn("[SDL3GPU] SDL_CreateGPUDevice failed: %s", SDL_GetError());
+#if defined(_WIN32) && SDL3GPU_SHADERFORMAT_DXIL_AVAILABLE
+    /* Windows: D3D12 first. Left to choose, SDL probes Vulkan before D3D12,
+       so it is asked for by name; if it refuses the device or the window, the
+       automatic choice below falls back to Vulkan with the SPIR-V. A driver
+       named in SDL_GPU_DRIVER (SDL's own hint) is left to SDL. */
+    if (SDL_GetHint(SDL_HINT_GPU_DRIVER) == NULL &&
+        !S3_OpenDevice(SDL_GPU_SHADERFORMAT_DXIL, "direct3d12")) {
+        Log_Info("[SDL3GPU] no D3D12 device (%s); trying the other drivers", SDL_GetError());
+    }
+#endif
+    /* Otherwise the driver is SDL's choice among the embedded formats
+       (Vulkan on Linux and Windows, Metal on Apple). */
+    if (s_device == NULL && !S3_OpenDevice(formats, NULL)) {
+        Log_Warn("[SDL3GPU] no GPU device for the window: %s", SDL_GetError());
         return FALSE;
     }
-
-    if (!SDL_ClaimWindowForGPUDevice(s_device, s_window)) {
-        Log_Warn("[SDL3GPU] SDL_ClaimWindowForGPUDevice failed: %s",
-                 SDL_GetError());
-        S3_DestroyContext();
-        return FALSE;
-    }
+    /* Which driver the device came up on, in every player's log. */
+    Log_Info("[SDL3GPU] driver: %s", SDL_GetGPUDeviceDriver(s_device));
 
     s_swapchainFormat = SDL_GetGPUSwapchainTextureFormat(s_device, s_window);
     S3_ApplyPresentMode();

@@ -53,9 +53,9 @@ endif()
 if(WIN32 AND NOT (SHADERCROSS_COMPILER OR (SPIRV_CROSS_COMPILER AND DXC_COMPILER)))
     message(WARNING
         "SDL_shadercross (or spirv-cross and dxc) not found; the SDL3 GPU "
-        "backend will fall back to the Vulkan backend on Windows. Install "
-        "SDL_shadercross (https://github.com/libsdl-org/SDL_shadercross) to "
-        "enable the D3D12 (DXIL) backend.")
+        "backend will run on Vulkan alone on Windows. For the D3D12 (DXIL) "
+        "backend put them on the PATH, or pass -DSPIRV_CROSS_COMPILER=... "
+        "-DDXC_COMPILER=... (docs/TOOLING.md).")
 endif()
 
 # Which shader formats does this build embed? Drives the device create mask in
@@ -78,15 +78,11 @@ if(GLSL_COMPILER)
     endif()
 endif()
 
-# Windows ships D3D12 and nothing else. SDL probes backends in Metal, Vulkan,
-# D3D12 order, so an advertised SPIR-V would select Vulkan on any machine with
-# a Vulkan driver and D3D12 would never be reached. SPIR-V remains the DXIL
-# intermediate here (it is what spirv-cross translates), but while DXIL was
-# built it is neither advertised to the device mask nor embedded. A build
-# without a cross-compiler pair keeps SPIR-V, so Vulkan stays the fallback
-# instead of leaving Windows with no backend at all.
-if(WIN32 AND SDL3GPU_SHADERFORMAT_DXIL_AVAILABLE)
-    set(SDL3GPU_SHADERFORMAT_SPIRV_AVAILABLE 0)
+# Windows embeds both DXIL and SPIR-V. RENDER_SDL3GPU.CPP asks for D3D12 by
+# name first (SDL alone would probe Vulkan before D3D12) and falls back to
+# Vulkan if D3D12 refuses the device. Nothing there runs MSL.
+if(WIN32)
+    set(SDL3GPU_SHADERFORMAT_MSL_AVAILABLE 0)
 endif()
 
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/sdl3gpu_shader_formats.h"
