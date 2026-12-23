@@ -69,11 +69,11 @@ lba2.cfg stores user preferences and last-save info. Read at startup, written at
 | RenderQuality | int | 1–4 | 1 | GPU render scale (SSAA): 1=native, 2=2×, 4=4×; a stored 3 is folded to 4 at boot. Set by the Display submenu's Quality entry (cycle 1×→2×→4×), which only exists while a GPU backend is live. Read before `InitGraphics` by `Renderer_LoadBootQuality` and again by the settings pass; a runtime change reaches the backend immediately. See [RENDERER.md](RENDERER.md) |
 | GpuFarDetail | int | 0, 1 | 0 | The distant ground on the GPU renderers: 0=the same as software, 1=level of detail (far blocks of mixed ground joined where a block is a few pixels wide; ~15% of a frame at 1280×800). Set by the Display submenu's Distance entry, shown while a GPU backend is live; console `terrain_far`. The software renderer always draws the ground the 0 way |
 | FlagDisplayText | string | ON, OFF | ON | Case-insensitive. Any other value → ON |
-| WaveVolume | int | 0–127 | 97 | Sample/SFX volume |
+| WaveVolume | int | 0–127 | 97 | Sample/SFX volume, and the movies' sound (as the 1997 game set it: a movie's track mixes music, effects and speech) |
 | VoiceVolume | int | 0–127 | 112 | Voice volume |
 | MusicVolume | int | 0–127 | 127 | Music/jingle volume (stored as JingleVolume in code) |
 | CDVolume | int | 0–127 | 66 | CD audio volume (no-op when no CD); still supported in config but no longer shown in the in-game volume submenu |
-| MasterVolume | int | 0–127 | 127 | Master volume, scales samples and music |
+| MasterVolume | int | 0–127 | 127 | Master volume, scales samples, music and the movies' sound |
 | Input0_1..Input35_2 | int | Key scancodes | DefKeysDefault95 | 36 inputs × 2 keys each (`MAX_INPUT_SLOTS` in INPUT_BINDINGS.H). Only read when WinMode=1 |
 | WinMode | int | 0, 1 | 0 | 0=ignore Input* keys, use defaults; 1=read Input* keys. WriteInputConfig always writes WinMode=1 |
 | CompressSave | int | 0, 1 | 1 | 0=uncompressed saves, 1=compressed |
