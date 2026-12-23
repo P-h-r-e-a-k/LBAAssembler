@@ -7,15 +7,28 @@ through `head` below.
 Units as film 1's: a game unit / 1000 (Twinsen stands about 1.2 tall). A gull's own frame: its feet at the origin, y up,
 facing +z; it stands 0.3 high, and is drawn bigger than life (`size`) so that it reads at 320x200."""
 import math
+import os
 import numpy as np
 from scenelib import *
 import models as M
 import models2 as M2
+try:
+    import models3 as M3       # the close-up heads (the dream films'), when the tree has them
+except ImportError:
+    M3 = None
+HEAD3 = M3 is not None and os.environ.get('FERRYFILM_HEAD', '3') == '3'
 
 
 def materials(s):
     m = s.mat
     M2.materials(s)
+    if M3 is not None:
+        M3.materials(s)
+    if HEAD3 and 'skin' in s.mat_ids:        # under the sea's sun the close-ups' tan is orange: the head a step toward film 1's skin, his hands the same
+        for nm, c in (('tw3_skin', srgb(212, 143, 94)), ('tw3_lid', srgb(200, 131, 85))):
+            i = s.mat_ids[nm]
+            s.mats[i] = (c[0], c[1], c[2]) + tuple(s.mats[i][3:])
+        s.mats[s.mat_ids['skin']] = s.mats[s.mat_ids['tw3_skin']]
     # the gull
     m('gull_white', srgb(244, 243, 236), 0.12, 12, flags=SKIN)
     m('gull_grey', srgb(146, 158, 174), 0.2, 18)
@@ -46,6 +59,8 @@ def materials(s):
 def head(s, p):
     """Twinsen's head (models.twinsen's frame for it). The one place to change when the FACES lane's is there."""
     wink = p.get('wink', 0.0) > 0.5      # one eye open (his -x one), the other shut
+    if HEAD3:
+        return head3(s, p, wink)
     if wink:
         p = dict(p, lids=min(p['lids'], 0.12), lids_low=0.0)
     M2.twinsen_head(s, p)
@@ -59,6 +74,27 @@ def head(s, p):
         a = chew + max(0.0, side * puff)
         if a > 0.02:
             s.sphere('tw_head', 'skin', (side * 0.07, -0.075, 0.075), 0.03 + 0.022 * a, k=0.03)
+
+
+def head3(s, p, wink):
+    """The same through models3's head (the films' own Twinsen: wide-set eyes, thick lids that do the brows' work): the brows'
+    settings go into the lids' slant and the eyes' size, a smile pushes the cheeks up."""
+    q = dict(p)
+    q['lid_tilt'] = max(-22.0, min(22.0, p['lid_tilt'] + 5.0 * p.get('brow_in', 0.0)))
+    q['eye_big'] = p['eye_big'] + 0.05 * max(0.0, p.get('brow_up', 0.0))
+    q['cheeks'] = max(0.0, min(1.0, p['smile'])) * (1 - 0.5 * p['mouth_open'])
+    q['shut_curve'] = 0.5 if p['smile'] > 0.3 else -0.6
+    asym = p.get('brow_asym', 0.0)
+    lids = max(0.0, p['lids'])
+    q['lids'] = (min(1.0, lids + 0.16 * max(0.0, asym)), max(0.0, lids - 0.1 * max(0.0, asym)))        # one brow up: that eye wider
+    if wink:
+        q['lids'] = (0.12, 1.0); q['lids_low'] = 0.0
+    M3.twinsen_head(s, q)
+    puff, chew = p.get('puff', 0.0), p.get('chew', 0.0)
+    for side in (-1, 1):
+        a = chew + max(0.0, side * puff)
+        if a > 0.02:
+            s.sphere('tw_head', 'tw3_skin', (side * 0.07, -0.075, 0.075), 0.03 + 0.022 * a, k=0.03)
 
 
 def twinsen(s, pose, sitting=True, hip=None):

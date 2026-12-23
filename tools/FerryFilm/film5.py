@@ -111,7 +111,7 @@ def alarm_show(t):
     if kind == 'weeoo':
         ph = (u / 0.8) % 1.0
         o.update(head=1.0 if ph < 0.5 else 0.0, al=1.0 if ph < 0.5 else 0.0, ar=0.0 if ph < 0.5 else 1.0,
-                 hop=0.014 * abs(math.sin(2 * math.pi * ph)), roll=1.3 * math.sin(2 * math.pi * ph), squash=0.03 * math.sin(2 * math.pi * ph * 2))
+                 hop=0.026 * abs(math.sin(2 * math.pi * ph)), roll=2.2 * math.sin(2 * math.pi * ph), squash=0.05 * math.sin(2 * math.pi * ph * 2))
     elif kind == 'yelp':
         ph = (u / 0.24) % 1.0
         on = 1.0 if ph < 0.5 else 0.0
@@ -157,7 +157,7 @@ def car_shake(t):
 
 # ---- where he stands (the ferry's x, z)
 STERN = (-0.35, -2.25)
-MID = (-0.05, -1.5)
+MID = (-0.62, -1.7)
 NOSE = (1.2, 0.2)
 NOSE_YAW = -90.0                 # facing the car's nose (the ferry's -x)
 NOSE_TIP = vec(0.93, D + 0.33, 0.32)
@@ -251,7 +251,7 @@ def tw_raw(t):
     # the fob over his shoulder: his weight on one leg
     if FB <= t < NB:
         w = cool + 0.6 * knowing
-        fl = (-0.1 - 0.04 * w, 0.03 * w); tl = -8 - 22 * w
+        fr_ = (0.1 + 0.04 * w, 0.03 * w); tr = 8 + 22 * w
         hip -= 0.01 * w
     # nose to nose: feet wide, knees bent, jabbing
     if frantic > 0 or recoil > 0:
@@ -315,8 +315,8 @@ def tw_raw(t):
     us = look_to(q, vec(-0.4, 1.2, -5.0))
     nose = look_to(q, NOSE_TIP + vec(0, 0.2, 0))
     looks = [(0.0, (0.0, 4.0)), (ALARM0, (0.0, 10.0)), (LANDED + 0.05, (-45.0, 0.0)), (LANDED + 0.22, (45.0, 0.0)), (BACK, (150.0, -4.0)),
-             (TURN1 + 0.3, car), (FB + 0.3, car), (TURN2 + 0.1, us), (COOL + 0.1, (0.0, 14.0)), (PEEK, (95.0, 0.0)), (CLICK2[1] + 0.2, (95.0, 0.0)),
-             (CLICK2[1] + 0.3, (40.0, -12.0)), (SHAKE[0], (62.0, 6.0)), (SHAKE[1], (62.0, 6.0)), (SHAKE[1] + 0.05, car), (NB, nose),
+             (TURN1 + 0.3, car), (FB + 0.3, car), (TURN2 + 0.1, us), (COOL + 0.1, (0.0, 14.0)), (PEEK, (-95.0, 0.0)), (CLICK2[1] + 0.2, (-95.0, 0.0)),
+             (CLICK2[1] + 0.3, (-40.0, -12.0)), (SHAKE[0], (-62.0, 6.0)), (SHAKE[1], (-62.0, 6.0)), (SHAKE[1] + 0.05, car), (NB, nose),
              (YELP + 0.3, (-30.0, -30.0)), (TOSS - 0.05, nose), (STAY + 0.1, nose), (TIP[0] + 0.3, us), (TIP[0] + 0.7, (125.0, 0.0)), (TIP[0] + 1.1, us),
              (HUSH + 0.1, (60.0, 8.0)), (HUSH + 0.45, (-60.0, 8.0)), (HUSH + 0.8, (0.0, -30.0)), (FOOT, (0.0, 10.0)), (FOOT + 0.55, car), (KB, nose),
              (KICK + 0.15, (0.0, -45.0)), (KICK + 0.4, us), (HOPS[1], us), (TANTRUM[0], nose), (TANTRUM[1], (0.0, -30.0)), (GB, (0.0, -24.0)),
@@ -369,11 +369,11 @@ def tw_raw(t):
                  + 8 * stay + 10 * sneak - 4 * listen - 12 * blast + 10 * rage - 16 * keys(t, [(WINDK[0], 0.0), (WINDK[1], 1.0), (KICK, -0.5), (KICK + 0.3, 0.0)]) * (KB <= t < GB)
                  + 16 * ouch + 10 * tantrum * yell + 24 * droop * (1 - env(t, SLIDE[0], 99, 0.4, 0.1)) + 30 * beaten + 14 * hark - 8 * sigh_in
                  - 24 * relief * keys(t, [(SIGH[1], 0.25), (LEAN[1], 1.0)]) - 22 * again)
-    p['twist'] = 28 * over * (1 if t < FB else 1) - 16 * cool + 10 * shakefob * math.sin(t * 30) * 0 - 20 * toss + 8 * tantrum * math.sin(t * 2 * math.pi * 3.6)
-    p['tilt'] = 5 * cool + 4 * knowing - 3 * sneak * math.sin((t - TIP[0]) * 2 * math.pi / 0.88) + 5 * ouch * math.sin((t - HOPS[0]) * 9)
+    p['twist'] = 28 * over * (1 if t < FB else 1) + 16 * cool + 10 * shakefob * math.sin(t * 30) * 0 - 20 * toss + 8 * tantrum * math.sin(t * 2 * math.pi * 3.6)
+    p['tilt'] = -5 * cool - 4 * knowing - 3 * sneak * math.sin((t - TIP[0]) * 2 * math.pi / 0.88) + 5 * ouch * math.sin((t - HOPS[0]) * 9)
     p['hunch'] = (0.5 * breathe * env(t, mark('peace', 0.3), mark('peace', 0.85), 0.4, 0.3) + 0.9 * jump + 0.7 * scared + 0.3 * cool + 0.6 * frantic + 0.5 * recoil + 0.5 * shush
                   + 0.9 * sneak + 1.0 * blast + 0.5 * rage + 0.8 * ouch + 0.7 * tantrum - 0.5 * droop + 0.9 * beaten + 0.5 * hark + 0.8 * sigh_in - 0.6 * relief + 1.0 * again)
-    p['head_roll'] = (6 * content * math.sin(t * 1.3) - 10 * cool + 8 * knowing + 10 * shakefob - 8 * shush + 6 * listen * math.sin((t - HUSH) * 5) + 10 * droop
+    p['head_roll'] = (6 * content * math.sin(t * 1.3) + 10 * cool - 8 * knowing - 10 * shakefob - 8 * shush + 6 * listen * math.sin((t - HUSH) * 5) + 10 * droop
                       + 5 * relief - 6 * deadpan + 8 * tantrum * math.sin(t * 2 * math.pi * 3.6 + 1))
     p['head_pitch'] = (-14 * breathe - 12 * jump - 10 * cool + 4 * frantic - 10 * recoil + 6 * shush - 8 * blast + 6 * rage - 14 * ouch * env(t, KICK + 0.3, HOPS[1], 0.1, 0.1)
                        - 6 * tantrum * yell + 12 * droop + 16 * beaten - 12 * sigh_in + 6 * env(t, SIGH[0] + 0.35, SIGH[1], 0.2, 0.2)
@@ -391,12 +391,12 @@ def tw_raw(t):
     up_r = hs((0.3, 0.5, 0.14), (0.3, 1, 0.1), (0, 0, 1), 0.0, 1.0)
     guard_l = hs((-0.16, 0.26, 0.2), (-0.2, 0.8, 0.5), (0.2, 0, 1), 0.3, 0.8)
     guard_r = hs((0.16, 0.24, 0.2), (0.2, 0.8, 0.5), (-0.2, 0, 1), 0.3, 0.8)
-    pocket_r = hs((0.19, -0.03, 0.03), (0.0, -1, 0.2), (-1, 0, 0), 0.8, 0.0)
-    show_r = hs((0.27, 0.42 + 0.02 * math.sin(t * 12) * knowing, 0.14), (0.1, 1, 0.1), (-0.3, 0, 1), 0.85, 0.0)
+    pocket_r = hs((-0.19, -0.03, 0.03), (0.0, -1, 0.2), (1, 0, 0), 0.8, 0.0)
+    show_r = hs((-0.27, 0.42 + 0.02 * math.sin(t * 12) * knowing, 0.14), (-0.1, 1, 0.1), (0.3, 0, 1), 0.85, 0.0)
     press = 0.05 * (pulse(t, CLICK1 - 0.05, 0.16) + pulse(t, CLICK2[0] - 0.05, 0.14) + pulse(t, CLICK2[1] - 0.05, 0.14))
-    over_r = hs((0.2, 0.46 + 0.3 * press, -0.07 - press), (0.25, 0.25, -1), (0, 1, 0.2), 0.85, 0.0)
+    over_r = hs((-0.22, 0.46 + 0.5 * press, -0.07 - 1.6 * press), (-0.25, 0.25, -1), (0, 1, 0.2), 0.85, 0.0)
     sh = 0.05 * math.sin(t * 2 * math.pi * 7) * shakefob
-    ear_fob = hs((0.2, 0.5 + sh, 0.1), (0.1, 1, 0.0), (-1, 0, 0.2), 0.85, 0.0)
+    ear_fob = hs((-0.2, 0.5 + sh, 0.1), (-0.1, 1, 0.0), (1, 0, 0.2), 0.85, 0.0)
     jb = 0.05 * jab
     aim_l = hs((-0.04, 0.26, 0.4 + jb), (0.1, 0.05, 1), (0, -1, 0), 0.85, 0.0)
     fist_r = hs((0.2, 0.1, 0.08), (0, 0.2, 1), (-1, 0, 0), 0.95, 0.0)
@@ -432,15 +432,15 @@ def tw_raw(t):
     stiff_r = hs((0.26, 0.12, 0.2), (0.2, 0.6, 1), (0, -1, 0), 0.0, 1.0)
     P = mark('peace')
     p['hl'] = keys(t, [(P + 0.15, L_), (P + 0.6, wide_l), (P + 1.0, wide_l), (ALARM0 - 0.2, hip_l), (ALARM0, hip_l), (ALARM0 + 0.08, up_l), (LANDED, up_l), (LANDED + 0.12, guard_l),
-                       (TURN1 + 0.3, guard_l), (FB, L_), (FB + 0.3, hip_l), (NB - 0.2, hip_l), (NB, aim_l), (YELP, aim_l), (YELP + 0.12, guard_l), (TOSS - 0.3, fling_a),
+                       (TURN1 + 0.3, guard_l), (FB, L_), (FB + 0.3, hip_l), (TURN2, pocket_r), (TURN2 + 0.3, pocket_r), (SHOW, show_r), (COOL - 0.1, show_r), (COOL + 0.2, over_r),
+                       (CLICK2[1] + 0.15, over_r), (SHAKE[0], ear_fob), (SHAKE[1], ear_fob), (NB, aim_l), (YELP, aim_l), (YELP + 0.12, guard_l), (TOSS - 0.3, fling_a),
                        (TOSS - 0.12, fling_a), (TOSS, fling_b), (TOSS + 0.15, fling_b), (SHUSH + 0.25, lips_l), (STAY - 0.1, lips_l), (STAY + 0.15, stay_l), (TIP[0], stay_l),
                        (TIP[0] + 0.25, paw_l), (FOOT, paw_l), (FOOT + 0.07, up_l), (FOOT + 0.45, up_l), (FOOT + 0.65, fist_l), (KB + 0.6, fist_l), (KICK, hs((-0.3, 0.25, -0.1), (-1, 0.3, -0.2), (0, -1, 0), 0.9, 0.0)),
                        (KICK + 0.15, up_l), (HOPS[0] + 0.1, foot_l_), (HOPS[1] - 0.05, foot_l_), (TANTRUM[0] + 0.1, rant_l), (TANTRUM[1], rant_l), (TANTRUM[1] + 0.3, hang_l),
                        (PLONK, hang_l), (EARS + 0.15, ear_l), (SIGH[0] - 0.25, ear_l), (SIGH[0] + 0.1, lap_l), (SIGH[0] + 0.35, lap_l), (SIGH[0] + 0.6, brow_l), (SIGH[1], brow_l),
                        (SIGH[1] + 0.3, floor_l), (AGAIN, floor_l), (AGAIN + 0.06, stiff_l)])
     p['hr'] = keys(t, [(P + 0.15, R_), (P + 0.6, wide_r), (P + 1.0, wide_r), (ALARM0 - 0.2, hip_r), (ALARM0, hip_r), (ALARM0 + 0.08, up_r), (LANDED, up_r), (LANDED + 0.12, guard_r),
-                       (TURN1 + 0.3, guard_r), (FB, R_), (FB + 0.3, hip_r), (TURN2, pocket_r), (TURN2 + 0.3, pocket_r), (SHOW, show_r), (COOL - 0.1, show_r), (COOL + 0.2, over_r),
-                       (CLICK2[1] + 0.15, over_r), (SHAKE[0], ear_fob), (SHAKE[1], ear_fob), (NB - 0.1, fist_r), (YELP, fist_r), (YELP + 0.12, guard_r), (TOSS, fist_r),
+                       (TURN1 + 0.3, guard_r), (FB, R_), (FB + 0.3, hip_r), (NB - 0.2, hip_r), (NB - 0.1, fist_r), (YELP, fist_r), (YELP + 0.12, guard_r), (TOSS, fist_r),
                        (SHUSH, fist_r), (PATS[0], pat_r), (PATS[1], pat_r), (STAY + 0.15, stay_r), (TIP[0], stay_r), (TIP[0] + 0.25, paw_r), (FOOT, paw_r), (FOOT + 0.07, up_r),
                        (FOOT + 0.45, up_r), (FOOT + 0.65, fist_r), (KB + 0.6, fist_r), (KICK, hs((0.28, 0.3, 0.2), (0.5, 0.5, 1), (0, -1, 0), 0.9, 0.0)), (KICK + 0.15, up_r),
                        (HOPS[0] + 0.1, foot_r_), (HOPS[1] - 0.05, foot_r_), (TANTRUM[0] + 0.1, rant_r), (TANTRUM[1], rant_r), (TANTRUM[1] + 0.3, hang_r), (PLONK, hang_r),
@@ -462,7 +462,7 @@ def fob_at(t, tp, out):
     """The key fob's frame (world), or None: in his hand from the pocket to the throw, then through the air."""
     if t < TURN2 + 0.25 or t > TOSS + 0.5:
         return None
-    key = 'hand_r' if t < NB else 'hand_l'
+    key = 'hand_l'
     root = out['root']
 
     def w(v, k=0.0):
@@ -493,9 +493,9 @@ def glow_post(lamps):
             seen = depth[int(py), int(px)]
             if seen > 0 and seen < pz - 0.12:
                 continue
-            r = max(1.5, 0.036 * h / (pz * math.tan(math.radians(s.fov) / 2)))
+            r = max(1.5, 0.045 * h / (pz * math.tan(math.radians(s.fov) / 2)))
             g = np.exp(-((xx - px) ** 2 + (yy - py) ** 2) / (2 * r * r))
-            img += g[:, :, None] * np.asarray(col)[None, None, :] * 0.5 * lit
+            img += g[:, :, None] * np.asarray(col)[None, None, :] * 0.7 * lit
         return img
     return post
 
@@ -520,7 +520,7 @@ def frame(i, size=(640, 400), ss=3):
             out['toss0'] = (F @ np.append(_TOSS0[0], 1.0))[:3]
         fm = fob_at(t, tp, out)
         if fm is not None:
-            M4.key_fob(s, np.linalg.inv(s.M) @ fm, press=1.0 if any(abs(t - c) < 0.05 for c in (CLICK1, CLICK2[0], CLICK2[1])) else 0.0)
+            M4.key_fob(s, np.linalg.inv(s.M) @ fm @ Sc(1.5), press=1.0 if any(abs(t - c) < 0.05 for c in (CLICK1, CLICK2[0], CLICK2[1])) else 0.0)
         # a gull on the car, until the alarm; one over the ferry at the end
         perch = vec(0.47, D + 0.665, 0.32)
         if t < ALARM0:
@@ -543,17 +543,17 @@ def frame(i, size=(640, 400), ss=3):
     elif name == 'peace':
         s.look(vec(-1.2, 1.22, -5.0 + 0.1 * u / L), (-0.22, 1.72, -2.25), 28)
     elif name == 'fob':
-        s.look(vec(-0.9, 1.2, -4.6 + 0.2 * u / L), (0.0, 1.66, -1.5), 25)
+        s.look(vec(-0.85, 1.2, -4.5 + 0.2 * u / L), (-0.3, 1.6, -1.7), 27)
     elif name == 'nose':
-        s.look(vec(0.45, 1.3, -2.35 + 0.1 * u / L), (0.86, 1.45, 0.2), 42)
+        s.look(vec(0.75, 1.3, -2.4 + 0.1 * u / L), (0.98, 1.48, 0.2), 31)
     elif name == 'tiptoe':
         s.look(vec(0.2, 1.2, -2.5), (lerp(0.95, tp['x'], 0.6), 1.5, -0.6), 46)
     elif name == 'kick':
-        s.look(vec(0.3, 1.3, -2.45), (0.82, 1.42, 0.2), 46)
+        s.look(vec(0.7, 1.3, -2.45), (0.95, 1.5, 0.2), 34)
     elif name == 'giveup':
         s.look(vec(-0.7, 1.05, -2.5 + 0.1 * u / L), (-0.02, 1.32, -0.7), 44)
     elif name == 'relief':
-        s.look(vec(-0.62, 1.05, -2.9 + 0.12 * u / L), (-0.04, 1.36, -0.7), 27)
+        s.look(vec(-0.3, 1.05, -2.9 + 0.12 * u / L), (-0.0, 1.36, -0.7), 27)
     elif name == 'away':
         back = A.SPEED * 0.8 * max(0.0, u) ** 1.1
         e0, t0 = vec(-4.4, 1.3, -8.0), vec(-0.4, 1.2, -1.0)
