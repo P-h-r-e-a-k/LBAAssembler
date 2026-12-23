@@ -544,7 +544,7 @@ def frame(i, size=(640, 400), ss=3):
         s.look(e0 + vec(1.3, -0.1, 1.0) * (u / L), tg, 30)
         A.place_island(s, behind, e0, tg, -13.0, A.ISLANDS[behind][4] * 1.3, A.SPEED * u)
     elif name == 'peace':
-        s.look(vec(-1.2, 1.22, -5.0 + 0.1 * u / L), (-0.22, 1.72, -2.25), 28)
+        s.look(vec(-1.2, 1.22, -5.0 + 0.1 * u / L), (-0.22, 1.72 + 0.7 * (tp['y'] - D), -2.25), 28)
     elif name == 'fob':
         s.look(vec(-0.85, 1.2, -4.5 + 0.2 * u / L), (-0.3, 1.6, -1.7), 27)
     elif name == 'lamp':
