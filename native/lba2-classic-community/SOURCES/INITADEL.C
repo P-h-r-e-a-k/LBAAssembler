@@ -443,7 +443,7 @@ void InitAdeline(S32 argc, char *argv[]) {
                 atexit(GpuRenderer_Shutdown);
                 /* The stored render scale applies to whichever backend came up;
                    a software fallback has no GPU target and ignores it. */
-                GpuRenderer_SetRenderQuality((U32)RenderQuality);
+                Renderer_ApplyQuality();
             }
         }
 #endif

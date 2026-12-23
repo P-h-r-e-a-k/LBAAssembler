@@ -21,9 +21,9 @@
 #include "PERSO.H"  /* WriteConfigFile (persist on dialog Keep) */
 #include "PTRFUNC.H"
 #include "RACEGAME.H" /* RaceGame_On: the window fit is the race game's (Res_ApplyWindowFit) */
+#include "RENDER_SWITCH.H" /* Renderer_ApplySize: the GPU renderer told of the new size */
 
 #include <3D/CAMERA.H>
-#include <GPU/GPURENDERER.H> /* GpuRenderer_Resize: the GPU renderer told of the new size */
 #include <SVGA/CLIP.H>
 #include <SVGA/DIRTYBOX.H>
 #include <SVGA/SCREEN.H>
@@ -252,7 +252,7 @@ static bool Res_SwitchEx(U32 newW, U32 newH, bool playerChoice) {
             TheEnd(NOT_ENOUGH_MEM, "Res_Switch revert");
             return false;
         }
-        GpuRenderer_Resize(oldW, oldH);
+        Renderer_ApplySize(oldW, oldH);
         /* Cube reload at the old W,H — the per-cube buffers in MainBuffer
            were zeroed by the teardown and need their contents back before
            the next AffScene() runs. */
@@ -273,8 +273,9 @@ static bool Res_SwitchEx(U32 newW, U32 newH, bool playerChoice) {
        2026-11-20, LBRA on OpenGL, the picture 848x480 -> 840x480 -> 912x480
        by the window's resizes: "There's lots of yellow spots by Twinsen,
        Twinsen seems to be missing his hair, the text looks like it's being
-       drawn with a shadow". (A no-op on software.) */
-    GpuRenderer_Resize(newW, newH);
+       drawn with a shadow". (A no-op on software. With no target to be had
+       at the new size the renderer stops and software draws.) */
+    Renderer_ApplySize(newW, newH);
 
     /* Repopulate the per-cube buffers in the freshly-allocated MainBuffer.
        InitGrille reloads the cube's grille header into BufMap, the block

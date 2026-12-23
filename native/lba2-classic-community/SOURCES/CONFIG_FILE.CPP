@@ -142,21 +142,18 @@ static S32 ParsePresentFilter(const char *text) {
 }
 
 /* A runtime RenderQuality write (the `quality` cvar, or any future surface that
-   goes through Settings_Apply) must reach the live backend at once, not at the
+   goes through Settings_Apply) must reach the live backend now, not at the
    next boot: the GPU renderer holds its own copy of the scale and rebuilds its
-   target on change. The boot path applies its own value separately, since no
-   backend exists when the settings table is first read, and the hook is a
-   no-op then anyway (GpuRenderer_SetRenderQuality records nothing while the
-   renderer is inactive). */
+   target on change. From the next frame, as `renderer` and for its reason (a
+   command off the control socket runs inside the present, and a renderer that
+   can make no target stops there). The boot path applies its own value
+   separately, since no backend exists when the settings table is first read. */
 static void ApplyRenderQuality(S32 quality) {
     /* (a 3 is the 4x tier, as GpuRenderer_SetRenderQuality applies it: stored
        as 4, so the cfg and the cvar say what the target is) */
     if (quality == 3)
-        RenderQuality = quality = 4;
-    GpuRenderer_SetRenderQuality((U32)quality);
-    /* (the new target holds no scene: under a still camera outdoors the actors
-       alone, over black, until it moved) */
-    Renderer_Redraw();
+        RenderQuality = 4;
+    Renderer_AskQuality();
 }
 
 /* A setting that changes how the GPU renderer draws the scene (its sampling,

@@ -1719,6 +1719,8 @@ static U32 s_resSwitchPendingW = 0, s_resSwitchPendingH = 0;
    can't be answered (under --fixed-dt its countdown runs out at once and reverts): the OpenGL renderer's
    following a size change checked by the harness (2026-11-20). Carried with a deferred switch. */
 static bool s_resNoRevert = false, s_resSwitchPendingNoRevert = false;
+/* (in Console_ApplyPendingResSwitch's own call: no present is under way) */
+static bool s_resBetweenFrames = false;
 
 /* Shared "fire the orchestrator, then arm the keep/revert dialog" path. Pulls
    the safety gate, captures the previous (W, H), closes the console so the
@@ -1752,7 +1754,12 @@ static bool s_resNoRevert = false, s_resSwitchPendingNoRevert = false;
    being legal in that one-frame gap still gets refused, just one console
    message later than this one already promised success; not worth the extra
    complexity of holding this response open across a frame boundary for a
-   game-state change unlikely to land within a single frame. */
+   game-state change unlikely to land within a single frame.
+
+   Deferred on a GPU renderer too, which locks no texture: run inside its
+   present, the switch left the present going on with the old size's pixels at
+   the new size, and with no renderer to go on into when the new size has no
+   target (Renderer_ApplySize). */
 static void res_do_switch(U32 newW, U32 newH) {
     const char *why = Res_SwitchAllowedReason();
     if (why) {
@@ -1760,7 +1767,7 @@ static void res_do_switch(U32 newW, U32 newH) {
         return;
     }
 
-    if (Window_IsRendererTextureLocked()) {
+    if (Window_IsRendererTextureLocked() || (GpuRenderer_IsActive() && !s_resBetweenFrames)) {
         s_resSwitchPending = true;
         s_resSwitchPendingW = newW;
         s_resSwitchPendingH = newH;
@@ -1798,11 +1805,14 @@ static void res_do_switch(U32 newW, U32 newH) {
 
 void Console_ApplyPendingResSwitch(void) {
     ApplyPendingRenderer();
+    Renderer_ApplyAskedQuality();
     if (!s_resSwitchPending)
         return;
     s_resSwitchPending = false;
     s_resNoRevert = s_resSwitchPendingNoRevert;
+    s_resBetweenFrames = true;
     res_do_switch(s_resSwitchPendingW, s_resSwitchPendingH);
+    s_resBetweenFrames = false;
     s_resNoRevert = false;
 }
 

@@ -21,6 +21,17 @@ extern S32 RendererSwitchCount;
    drawn into it (`quality`, `gpuscene`, `gpu_texfilter`, `terrain_far`). Nothing on software. */
 void Renderer_Redraw(void);
 
+/* RenderQuality, or the picture's new size, to the live renderer. FALSE when it could make no target there at any quality and stopped:
+   the window is the software's again, DisplayRenderer says so, and the next frame is drawn whole. TRUE otherwise, on software too.
+   Never inside a present, which goes on into the renderer that called it. */
+S32 Renderer_ApplyQuality(void);
+S32 Renderer_ApplySize(U32 resX, U32 resY);
+
+/* Renderer_ApplyQuality before the next frame (the `quality` cvar: a command off the control socket runs inside the present), and
+   what makes it (Console_ApplyPendingResSwitch, before each frame). */
+void Renderer_AskQuality(void);
+void Renderer_ApplyAskedQuality(void);
+
 /* The renderer to boot with: the LBA2_GPU_RENDERER env override when present,
    else the cfg "Renderer" value read with the same transient, heap-free
    DefFileBuffer pass InitGraphics needs the answer before. Must run before

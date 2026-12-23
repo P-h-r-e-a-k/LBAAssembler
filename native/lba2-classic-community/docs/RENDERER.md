@@ -440,7 +440,9 @@ A runtime switch (Display menu → Renderer, `../SOURCES/RENDER_SWITCH.CPP`)
 tears down the backend, recreates the window for the target
 (`Window_RecreateWindowForGL` / `...ForSW` / `...ForGPU` in
 `../LIB386/SYSTEM/WINDOW.CPP`) and re-inits, falling back to software on any
-failure — the same fallback path a boot-time failure uses.
+failure — the same fallback path a boot-time failure uses. So does a renderer
+that can make no target at a new size or quality, not even at 1x
+(`Renderer_ApplySize`, `Renderer_ApplyQuality`).
 
 ## Status
 

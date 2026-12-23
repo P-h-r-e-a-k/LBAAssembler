@@ -109,6 +109,49 @@ void Renderer_Redraw(void) {
         RendererSwitchCount++;
 }
 
+/* After a new size or quality: FALSE when the GPU renderer had no target there and stopped (GPURENDERER_COMMON.CPP Common_NoTarget).
+   Its window goes with it -- the software present can't draw through one a GPU device had claimed -- and the choice says software, as
+   after a switch that fails; Log holds no scene where the target held it, so the next frame is drawn whole. */
+static S32 Renderer_StillOn(S32 wasActive, U32 resX, U32 resY) {
+    if (!wasActive || GpuRenderer_IsActive()) {
+        return TRUE;
+    }
+    if (!Window_RecreateWindowForSW(resX, resY, GetWindowFullscreen())) {
+        Log_Error("Renderer  no software window either");
+    }
+    DisplayRenderer = GPU_RENDERER_BACKEND_NONE;
+    RendererSwitchCount++;
+    return FALSE;
+}
+
+S32 Renderer_ApplyQuality(void) {
+    const S32 wasActive = GpuRenderer_IsActive();
+    GpuRenderer_SetRenderQuality((U32)RenderQuality);
+    return Renderer_StillOn(wasActive, (U32)ModeDesiredX, (U32)ModeDesiredY);
+}
+
+S32 Renderer_ApplySize(U32 resX, U32 resY) {
+    const S32 wasActive = GpuRenderer_IsActive();
+    GpuRenderer_Resize(resX, resY);
+    return Renderer_StillOn(wasActive, resX, resY);
+}
+
+static S32 s_qualityAsked = FALSE;
+
+void Renderer_AskQuality(void) {
+    s_qualityAsked = TRUE;
+}
+
+void Renderer_ApplyAskedQuality(void) {
+    if (!s_qualityAsked) {
+        return;
+    }
+    s_qualityAsked = FALSE;
+    Renderer_ApplyQuality();
+    /* (the new target holds no scene: under a still camera outdoors the actors alone, over black, until it moved) */
+    Renderer_Redraw();
+}
+
 S32 Renderer_ApplyChoice(GpuRendererBackendId id) {
     if (id < 0 || id >= GPU_RENDERER_BACKEND_COUNT) {
         return FALSE;
@@ -156,7 +199,9 @@ S32 Renderer_ApplyChoice(GpuRendererBackendId id) {
            target at 1x); replay the stored RenderQuality so the Display menu's
            Quality tier holds across a runtime backend switch. The boot path
            applies its own value in INITADEL.C after Renderer_InitBootBackend. */
-        GpuRenderer_SetRenderQuality((U32)RenderQuality);
+        if (!Renderer_ApplyQuality()) {
+            return FALSE;
+        }
         DisplayRenderer = (S32)id;
         return TRUE;
     }

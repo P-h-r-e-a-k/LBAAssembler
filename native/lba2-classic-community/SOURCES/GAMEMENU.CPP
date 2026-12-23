@@ -3808,7 +3808,11 @@ S32 GereDisplayMenu(void) {
 
         case MENU_ID_DISPLAY_QUALITY:
             RenderQuality = NextRenderQuality(RenderQuality);
-            GpuRenderer_SetRenderQuality((U32)RenderQuality);
+            // (no target at any quality: the renderer has stopped, and with it the Quality row)
+            if (!Renderer_ApplyQuality()) {
+                RepaintMenuBackdrop();
+                BuildDisplayMenu();
+            }
             Renderer_Redraw();
             WriteConfigFile();
             break;

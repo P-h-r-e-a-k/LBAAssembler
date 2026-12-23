@@ -2980,7 +2980,8 @@ void GpuRenderer_RestoreTerrain(void) {
 //──────────────────────────────────────────────────────────────────────────
 /* The render target at the quality asked for, or the highest one under it the GPU can make: a target too large for it (a high render
    quality in a large window: quality 4 in full screen at 1920x1080 is 7680x4320) failed to be made, and the frames went on with none
-   -- a black picture, or worse, a player's GL crash at quality 4 (LBRA #33). Quality kept at the one made, said in the log. */
+   -- a black picture, or worse, a player's GL crash at quality 4 (LBRA #33). Quality kept at the one made, said in the log.
+   FALSE when not even 1x can be made: Init fails then, and a new size or quality stops the renderer (Common_NoTarget). */
 static S32 Common_TargetCreateFit(const GpuRendererBackend *be, U32 w, U32 h) {
     /* (LBA2_GPU_TARGET_LIMIT=<pixels>: a GPU that can make nothing larger -- the fallback's test) */
     static double s_limit = -1;
@@ -3117,6 +3118,14 @@ void GpuRenderer_Shutdown(void) {
     s_resY = 0;
 }
 
+/* No target at any quality: the renderer stops, as a failed Init's does (frames drawn into none came out black). The caller sees it
+   inactive (GpuRenderer_IsActive) and gives the window back to the software (RENDER_SWITCH.CPP Renderer_StillOn): it has to be made
+   again, and this layer doesn't know its size. */
+static void Common_NoTarget(void) {
+    Log_Error("[GPU] no %ux%u target: the renderer stops, software draws", s_resX, s_resY);
+    GpuRenderer_Shutdown();
+}
+
 void GpuRenderer_Resize(U32 resX, U32 resY) {
     if (!s_active) {
         return;
@@ -3134,8 +3143,7 @@ void GpuRenderer_Resize(U32 resX, U32 resY) {
 
     s_backend->TargetDestroy();
     if (!Common_TargetCreateFit(s_backend, resX, resY)) {
-        Log_Warn("[GPU] TargetCreate failed after resize to %ux%u",
-                 resX, resY);
+        Common_NoTarget();
     }
 }
 
@@ -3164,7 +3172,7 @@ void GpuRenderer_SetRenderQuality(U32 quality) {
     s_terrainValid = 0;
     s_backend->TargetDestroy();
     if (!Common_TargetCreateFit(s_backend, s_resX, s_resY)) {
-        Log_Warn("[GPU] TargetCreate failed at quality %u", quality);
+        Common_NoTarget();
     }
 }
 
