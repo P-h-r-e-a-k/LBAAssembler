@@ -189,7 +189,7 @@ def ff_face(film, t):
     u = t - mark('T', 'edge')
     if u < 0:
         return ffx('stare')
-    fury = dict(ffx('anger'), lids=0.72, lids_low=0.66, brow_up=-1.0, eye_big=0.9, pupil=0.55)
+    fury = dict(ffx('anger'), lids=0.35, lids_low=0.2, brow_up=-1.0, eye_big=0.95, pupil=0.5, gaze=(0.0, 0.5))      # (seen from above: lids any lower shut his eyes)
     return _mix(fury, ffx('dread'), (u - SLIPS[0] - 0.3) / 0.3)                # the bumper has bent: he understands
 
 
