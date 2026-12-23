@@ -28262,8 +28262,10 @@ static int Neighbours(void) {
         if (n[0] != (int)NumCube || n[1] >= NbObjets || n[1] >= MAX_OBJETS) continue;
         T_OBJET *a = &ListObjet[n[1]];
         if (a->WorkFlags & OBJ_DEAD) continue;
-        a->Obj.X += n[2] * 32768;
-        a->Obj.Z += n[3] * 32768;
+        // (from its place within its cube, not from where it stands: a saved game has it over there already, and each load put it a cube
+        // further on -- 2026-12-23. x & 32767 is that place wherever it was left)
+        a->Obj.X = (a->Obj.X & 32767) + n[2] * 32768;
+        a->Obj.Z = (a->Obj.Z & 32767) + n[3] * 32768;
         a->Flags &= ~(U32)(OBJ_FALLABLE | CHECK_BRICK_COL | CHECK_OBJ_COL);
         s_pastEdge[n[1]] = 1;
         moved++;
@@ -28282,6 +28284,9 @@ static void PastEdgeMarks(void) {
     int moved = 0;
     for (int i = 1; i < NbObjets && i < MAX_OBJETS; i++) {
         T_OBJET *a = &ListObjet[i];
+        // (a saved game has it past the edge already, its height its own again: only marked, or it was drawn back inside the cube)
+        if (a->Obj.Y < RACE_SHIFT && !(a->Flags & (U32)(OBJ_FALLABLE | CHECK_BRICK_COL)) && !(a->WorkFlags & OBJ_DEAD)
+            && (a->Obj.X < 0 || a->Obj.X >= 32768 || a->Obj.Z < 0 || a->Obj.Z >= 32768)) s_pastEdge[i] = 1;
         if (a->Obj.Y < RACE_SHIFT || a->Obj.Y >= RACE_SHIFT + 4 * RACE_SHIFT_BAND) continue;
         const int band = (a->Obj.Y - RACE_SHIFT) / RACE_SHIFT_BAND;
         a->Obj.Y -= RACE_SHIFT + band * RACE_SHIFT_BAND;
