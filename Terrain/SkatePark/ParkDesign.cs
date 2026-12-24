@@ -1,3 +1,5 @@
+using LBAAssembler.Terrain.Snow;
+
 namespace LBAAssembler.Terrain.SkatePark;
 
 // The Wannies' mine made one skate park (the user, 2026-11-30: "Can you start a full redesign of the Wannie's mines please. We want to turn
@@ -26,7 +28,7 @@ internal sealed class ParkDesign
 
     public const int StepCount = 32;
     public const double StepsUnder = 180;
-    public enum Kind { Rock, Concrete, Smooth, Deck, Lava, Gravel, Steps }
+    public enum Kind { Rock, Concrete, Smooth, Deck, Lava, Gravel, Steps, Face }
     // the ground under a vert wall, a cell at a time out from its line: under the model's circle (2,048 round, its foot 4 cells out)
     private static readonly double[] UnderVert = { 1000, 420, 100, -150, -UnderFlat };
     // (and under its flat: the model's own floor slab on it, the ground kept a little below -- level with it, the two flickered in turn)
@@ -312,6 +314,30 @@ internal sealed class ParkDesign
         if (b > -0.25) return Floor - BowlDepth;
         if (b > -PoolDeck) return Floor - UnderFlat;
         return Floor;
+    }
+
+    // The floor's wear at a cell (ParkTiles.Worn: 1 wheel marks along z, 2 along x, 5 both, 3 a stain, 4 a patch): wheel marks where the
+    // park's lines run -- into each quarter-pipe and out of it, the run down from the Temple Steps to the kicker, the lanes between the
+    // ledges and the rails, the Pit's run from the Big Wall and along the spine's line, round the pool; stains where people stand and
+    // things are mended, and one here and there; a patch here and there.
+    private static readonly (double X0, double Z0, double X1, double Z1, int Way)[] Lines =
+    {
+        (33, 20, 41, 33, 1), (35, 39, 39, 44, 1), (28, 52, 56, 56, 1), (13, 16, 24, 24, 1), (45, 8.5, 56, 13, 1), (64, 52, 74, 57, 1), (8, 54, 12, 56, 1),
+        (14, 24, 23, 38, 1), (29, 41, 55, 52, 1), (14, 38, 24, 42, 1),
+        (90, 7, 93, 25, 2), (92, 29, 104, 39, 2), (108, 29, 119, 38, 2), (74, 34, 90, 39, 2), (56, 24, 74, 38, 2), (44, 22, 54, 33, 2),
+        (95, 45, 120, 58, 5), (66, 40, 73, 52, 1),
+    };
+    public static int WearAt(int x, int z)
+    {
+        var chance = Noise.Of(x, z, 87);
+        foreach (var l in Lines)
+            if (x >= l.X0 && x < l.X1 && z >= l.Z0 && z < l.Z1 && chance < (l.Way == 5 ? 0.45 : 0.7))
+                return l.Way == 5 ? ((int)(Noise.Of(x, z, 88) * 3) switch { 0 => 1, 1 => 2, _ => 5 }) : l.Way;
+        // (by the snack hatch, the repair bench, the stand)
+        foreach (var (sx, sz) in new[] { (61.0, 9.0), (57.0, 9.0), (25.0, 47.0), (80.0, 38.0) })
+            if (Math.Abs(x + 0.5 - sx) < 2 && Math.Abs(z + 0.5 - sz) < 1.5 && chance < 0.5) return 3;
+        var odd = Noise.Of(x, z, 89);
+        return odd > 0.975 ? 3 : odd < 0.02 ? 4 : 0;
     }
 
     public Kind KindAt(double x, double z)

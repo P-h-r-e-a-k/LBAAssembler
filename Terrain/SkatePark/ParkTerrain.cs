@@ -48,7 +48,7 @@ internal static class ParkTerrain
         var pages = new PolarTextures.Pages(island.GroundTexture, PolarTextures.Colours.AsTheyAre(palette), IslandFile.MaxGroundPages);
         pages.Reserve(PolarTextures.Pages.SlotsPerRow - 1);
         foreach (var kind in Enum.GetValues<ParkDesign.Kind>())
-            for (var n = 0; n < Variants; n++)
+            for (var n = 0; n < (kind == ParkDesign.Kind.Concrete ? Variants * ParkTiles.Wears : Variants); n++)
                 if (!pages.Add((kind, n), ParkTiles.Tile(kind, n, palette), PolarTextures.TileSize, PolarTextures.TileSize))
                     throw new InvalidOperationException($"The park's ground textures take more than {IslandFile.MaxGroundPages} pages.");
         island.GroundPages.Clear();
@@ -65,6 +65,20 @@ internal static class ParkTerrain
             // (the concrete's saw-cut joints: a slab every four cells each way, 2.9 m -- its variants the tile with a joint along its
             // first column, its first row, both or neither; they were strewn by chance, a maze of lines)
             var variant = kind == ParkDesign.Kind.Concrete ? (u % 4 == 0 ? 1 : 0) | (v % 4 == 0 ? 2 : 0) : (int)(Noise.Of(gx, gz, 5) * 1000) % Variants;
+            // (and its wear: wheel marks where the lines run, a stain or a patch here and there -- ParkDesign.WearAt)
+            if (kind == ParkDesign.Kind.Concrete) variant += Variants * ParkDesign.WearAt(u, v);
+            // (a tier's edge: the cell between the tier and the floor below it is a face of board-marked concrete under a coping -- the
+            // tile made to be drawn stretched up it, its top towards the tier; the floor's own tile was pulled seven times its length)
+            if (kind is ParkDesign.Kind.Concrete or ParkDesign.Kind.Deck)
+            {
+                double h00 = design.Heights[u, v], h10 = design.Heights[u + 1, v], h01 = design.Heights[u, v + 1], h11 = design.Heights[u + 1, v + 1];
+                double alongZ = (h01 + h11 - h00 - h10) / 2, alongX = (h10 + h11 - h00 - h01) / 2;
+                if (Math.Max(Math.Abs(alongZ), Math.Abs(alongX)) > 1500)
+                {
+                    kind = ParkDesign.Kind.Face;
+                    variant = Math.Abs(alongZ) >= Math.Abs(alongX) ? (alongZ < 0 ? 0 : 1) : (alongX < 0 ? 2 : 3);
+                }
+            }
             var (page, tx, ty) = pages.Place[(kind, variant)];
             var diagonal = new IslandPolygon(cube.Polygon(gx % 64, gz % 64, 0)).Diagonal;
             for (var half = 0; half < 2; half++)
@@ -138,17 +152,64 @@ internal static class ParkTiles
                 tile[y * Size + x] = kind switch
                 {
                     // (a joint along the slab's edge: the tile's own first column in variants 1 and 3, its first row in 2 and 3)
-                    ParkDesign.Kind.Concrete => ((n & 1) != 0 && x == 0) || ((n & 2) != 0 && y == 0) ? (104, 102, 98) : Mix((150, 148, 142), (172, 170, 162), a * 0.7 + b * 0.3),
+                    ParkDesign.Kind.Concrete => ((n & 1) != 0 && x == 0) || ((n & 2) != 0 && y == 0) ? (104, 102, 98) : Worn(n / 4, x, y, Mix((150, 148, 142), (172, 170, 162), a * 0.7 + b * 0.3), b),
                     ParkDesign.Kind.Smooth => Mix((178, 176, 170), (198, 196, 188), a * 0.5 + b * 0.2),
                     // (low and broad: the cliffs stretch a tile up their whole face, and fine specks came out as streaks like rain)
                     ParkDesign.Kind.Rock => Mix((56, 48, 44), (84, 74, 66), N(x, y, 12, 2) * 0.85 + b * 0.15),
                     ParkDesign.Kind.Deck => y % 8 == 0 ? (58, 40, 28) : Mix((120, 84, 52), (150, 108, 66), b * 0.6 + (y / 8 % 2) * 0.3),
                     ParkDesign.Kind.Lava => b > 0.62 ? (86, 30, 20) : Mix((228, 84, 20), (252, 178, 44), a),
                     ParkDesign.Kind.Gravel => Mix((104, 94, 84), (134, 122, 106), b),
+                    ParkDesign.Kind.Face => Face(n, x, y, a, b),
                     _ => y >= Size - 3 ? (92, 90, 86) : Mix((160, 158, 152), (180, 178, 170), a * 0.6 + b * 0.4),
                 };
             }
         return tile;
+    }
+
+    // The concrete's wear (a tile's variant over the joints' four): 0 none; 1 wheel marks along z, 2 along x -- thin grey lines, each at
+    // its own place across the tile whatever the tile, so they run on from cell to cell down a line; 3 a dark stain; 4 a patch of newer,
+    // paler concrete with its saw cut round it; 5 wheel marks both ways, where lines cross
+    public const int Wears = 6;
+    private static readonly int[] Marks = { 4, 5, 11, 17, 18, 26, 29 };
+    private static (double R, double G, double B) Worn(int wear, int x, int y, (double R, double G, double B) c, double grain)
+    {
+        bool MarkAt(int across, int along) => Array.IndexOf(Marks, (across + (int)Math.Round(1.2 * Math.Sin(Math.Tau * along / Size + across))) & 31) >= 0;
+        switch (wear)
+        {
+            case 1: return MarkAt(x, y) ? Mix(c, (96, 94, 90), 0.32 + 0.2 * grain) : c;
+            case 2: return MarkAt(y, x) ? Mix(c, (96, 94, 90), 0.32 + 0.2 * grain) : c;
+            case 5: return MarkAt(x, y) || MarkAt(y, x) ? Mix(c, (96, 94, 90), 0.32 + 0.2 * grain) : c;
+            case 3:
+            {
+                // (a blot off the tile's middle, ragged, darker to its heart)
+                double dx = x - 15, dy = y - 17, d = Math.Sqrt(dx * dx + dy * dy * 1.6) + (grain - 0.5) * 9;
+                return d < 11 ? Mix(c, (92, 86, 78), Math.Min(0.6, (11 - d) / 9)) : c;
+            }
+            case 4:
+            {
+                var inside = x >= 5 && x <= 27 && y >= 7 && y <= 25;
+                var edge = inside && (x == 5 || x == 27 || y == 7 || y == 25);
+                return edge ? (110, 108, 104) : inside ? Mix(c, (196, 194, 186), 0.55) : c;
+            }
+        }
+        return c;
+    }
+
+    // A tier's face (drawn stretched seven times up the face: a texel 16 units along it and 120 up it): board-marked concrete, a dark
+    // line between two boards every four texels up, a coping -- a pale band and its shadow -- at the top, a damp dark foot. `n`: where the
+    // top is -- 0 the tile's first row, 1 its last, 2 its first column, 3 its last.
+    private static (double R, double G, double B) Face(int n, int x, int y, double a, double b)
+    {
+        int up = n switch { 0 => y, 1 => Size - 1 - y, 2 => x, _ => Size - 1 - x }, along = n < 2 ? x : y;
+        var c = Mix((132, 130, 124), (156, 154, 146), a * 0.6 + b * 0.4);
+        if (up == 0) return Mix((196, 190, 174), (212, 206, 190), b);
+        if (up == 1) return (84, 82, 78);
+        if (up % 4 == 1) c = Mix(c, (98, 96, 92), 0.6);
+        // (a tie hole in every other board, a rust weep under one)
+        if (up % 8 == 3 && (along == 8 || along == 24)) c = (80, 78, 76);
+        if (along == 24 && up > 11 && up < 16) c = Mix(c, (124, 100, 80), 0.3);
+        if (up >= Size - 3) c = Mix(c, (96, 92, 86), 0.2 + 0.15 * (up - (Size - 3)));
+        return c;
     }
 
     private static (double R, double G, double B) Mix((double R, double G, double B) a, (double R, double G, double B) b, double t)
