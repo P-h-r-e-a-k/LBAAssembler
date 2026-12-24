@@ -99,7 +99,7 @@ internal static partial class ParkModels
                     {
                         // (wheel marks: faint dark streaks up the transition, v)
                         var streak = Math.Pow(0.5 + 0.5 * Math.Sin(MathF.Tau * (x * 3 + 2 * Math.Sin(MathF.Tau * y / T)) / T), 6) * 0.22 + (x % 16 == 5 ? 0.08 : 0);
-                        c = ParkGraffiti.Mix(ParkGraffiti.Mix((148, 152, 154), (172, 174, 172), a * 0.7 + b * 0.3), (84, 84, 88), streak);
+                        c = ParkGraffiti.Mix(ParkGraffiti.Mix((126, 123, 116), (148, 145, 137), a * 0.7 + b * 0.3), (80, 78, 74), streak);
                         break;
                     }
                     case Tex.Panel:

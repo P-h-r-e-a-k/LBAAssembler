@@ -48,7 +48,7 @@ internal sealed class ParkDesign
     public static readonly (double X0, double Z0, double X1, double Z1) LiftLanding = (6, 6, 24, 14), TempleLanding = (30, 5, 44, 9),
         TempleSteps = (32, 9, 42, 20), Plaza = (28, 21, 54, 34), LavaMoat = (26, 36, 56, 39), RailGarden = (28, 41, 56, 55),
         LongBank = (8, 14, 12, 54), Ledges = (13, 18, 24, 34), Office = (13, 40, 25, 55), Junction = (56, 22, 72, 40),
-        Deck = (66, 5, 84, 20), DeckSouth = (74, 20, 84, 33), BigWall = (84, 6, 90, 33), VertRamp = (92, 7, 120, 25),
+        Deck = (66, 5, 84, 20), DeckSouth = (74, 20, 84, 33), BigWall = (84, 6, 90, 33), VertRamp = (98, 7, 120, 25),
         SpineArea = (104, 28, 108, 39), LavaChannel = (74, 41, 122, 44), PitPlaza = (74, 33, 90, 40), TimberLine = (74, 46, 92, 57),
         NorthLedge = (6, 3, 84, 6);
     // the Deck's roll-in (11, 2026-12-03): off the Deck's south edge at its west end, south down into the junction plaza (both in the east
@@ -124,6 +124,32 @@ internal sealed class ParkDesign
     // the open floor's outline (cells), the cave's rock outside it
     public static readonly (double X, double Z)[] Outline = { (4, 6), (40, 3), (70, 4), (122, 5), (124, 58), (90, 61), (50, 60), (6, 58) };
 
+    // the quarter-pipes at the lines' ends (2026-12-24: "quarter-pipes and corners at the ends, so a ride never dies against rock") and
+    // the mini ramp -- ParkModels.Quarters: the coping's middle and its length (cells), the way its face looks (0 south, 1024 east, 2048
+    // north, 3072 west), its circle and its coping's height over the floor (less than the circle: stopped short of upright), its deck.
+    // The ones at a line's end go up to upright (as high as their circle, 1.5 to 1.8 m): a board up one comes back down it -- off a lower
+    // wall's lip it flew on over the deck and down behind it. Each
+    // of concrete, or of plywood on a frame.
+    //   The Pit: one facing the Big Wall across four cells of flat, as high as the vert ramp whose west end it closes (a drop down the
+    //   Big Wall goes up it into a vert air); one at the east end of the spine's line; one on the south wall where the Deck's roll-in runs out.
+    //   The street side: one under the lift landing at the head of the ledges' lane, one under the north ledge east of the Temple Steps,
+    //   a long one on the south wall where the rail garden's lines end; and the mini ramp, of wood, in the south-west corner (0.9 m high,
+    //   a circle of 2.2 m, 2.2 m of flat between its walls, 6.5 m wide).
+    public sealed record Quarter(string Name, double X, double Z, double Length, int Beta, double Radius, double High, double Deck, bool Wood = false, bool Back = true);
+    public const double MiniX0 = 14.5, MiniX1 = 23.5, MiniNorth = 43.0, MiniSouth = 51.5, MiniRadius = 1536, MiniHigh = 880;
+    public static readonly double MiniFoot = Math.Sqrt(MiniRadius * MiniRadius - (MiniRadius - MiniHigh) * (MiniRadius - MiniHigh)) / 512;
+    public static readonly Quarter[] Quarters =
+    {
+        new("the quarter-pipe facing the Big Wall", 97.5, 16, 18, 3072, 2414, Vert, 256),
+        new("the quarter-pipe at the Pit's east end", 120.6, 33.5, 10, 3072, 1280, 1280, 500),
+        new("the quarter-pipe at the junction's south end", 67, 58.2, 12, 2048, 1280, 1280, 600),
+        new("the quarter-pipe under the lift landing", 18.5, 15.6, 10, 0, 1100, 1100, 300),
+        new("the quarter-pipe under the north ledge", 50.5, 7.7, 10, 0, 1100, 1100, 300),
+        new("the long quarter-pipe on the south wall", 42, 57.7, 27, 2048, 1100, 1100, 600),
+        new("the mini ramp's north wall", (MiniX0 + MiniX1) / 2, MiniNorth, MiniX1 - MiniX0, 0, MiniRadius, MiniHigh, 700, Wood: true),
+        new("the mini ramp's south wall", (MiniX0 + MiniX1) / 2, MiniSouth, MiniX1 - MiniX0, 2048, MiniRadius, MiniHigh, 700, Wood: true),
+    };
+
     public static ParkDesign Build()
     {
         var d = new ParkDesign();
@@ -160,7 +186,7 @@ internal sealed class ParkDesign
             foreach (var z in new[] { 11.0, 21, 31, 42.5, 53 })
             {
                 if (Inside(x, z) < 2) continue;
-                var over = In(VertRamp, x, z) ? Floor + 6000 : (OnUpper(x, z) ? Upper : Floor) + 3800;
+                var over = x >= BigWall.X0 && z >= VertRamp.Z0 - 2 && z <= VertRamp.Z1 + 2 ? Floor + 6000 : (OnUpper(x, z) ? Upper : Floor) + 3800;
                 yield return (x, z, Math.Min(over, Roof - 1500));
             }
     }
@@ -258,6 +284,8 @@ internal sealed class ParkDesign
         // the convex circle lies over it: the crest's point only 600 up, the next a little under the floor), none past its ends
         if (x > SpineArea.X0 && x < SpineArea.X1 && z > SpineArea.Z0 && z < SpineArea.Z1)
             return Floor + (Math.Abs(x - SpineCrest) < 0.5 ? 600 : -UnderFlat);
+        // the mini ramp's flat: the model's own sheets on it, the ground a little below
+        if (x > MiniX0 && x < MiniX1 && z > MiniNorth + MiniFoot && z < MiniSouth - MiniFoot) return Floor - UnderFlat;
         // the trenches of lava: their sides 45 degrees over a cell (a board rides out, with the heat it took: ParkModels.LavaGaps -- a step
         // up out of them threw it off at speed, and steeper they are a wall it can't climb out of), their bottom flat
         if (InTrench(LavaMoat, x, z) || InTrench(LavaChannel, x, z)) return Floor - LavaDrop;
@@ -278,7 +306,6 @@ internal sealed class ParkDesign
         if (In(LavaMoat, x, z) || In(LavaChannel, x, z)) return Kind.Lava;
         if (In(TempleSteps, x, z) && z > TempleLanding.Z1) return Kind.Steps;
         if (In(LiftLanding, x, z) || In(TempleLanding, x, z) || In(Deck, x, z) || In(DeckSouth, x, z) || In(NorthLedge, x, z)) return Kind.Deck;
-        if (In(Office, x, z)) return Kind.Gravel;
         if (In(RollIn, x, z)) return Kind.Smooth;
         if (In(BigWall, x, z) || In(VertRamp, x, z) || In(SpineArea, x, z) || In(LongBank, x, z) || PoolField(x * 512, z * 512) > -256) return Kind.Smooth;
         return Kind.Concrete;

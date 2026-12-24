@@ -16,7 +16,7 @@ internal static partial class ParkModels
 {
     // the sign's place (cells: its middle, the board's face) and its letters' height, its lines' middles over the landing (Upper)
     private const double SignX = 37, SignZ = 4.0;
-    private const float SignLetter = 470, SignLine1 = 1960, SignLine2 = 1340, SignTube = 26;
+    private const float SignLetter = 470, SignLine1 = 1960, SignLine2 = 1340, SignTube = 26, SignWordsOut = 300;
     // fences: (x0, x1, z) in cells along the trenches' edges, a post every FencePost or so, rails at these heights
     private const float FenceHigh = 560, FencePost = 520;
     private static readonly (double X0, double X1, double Z)[] Fences =
@@ -41,7 +41,7 @@ internal static partial class ParkModels
         // ---- the sign (beta 0: its front, +z, the south)
         var (board, words) = Sign(place, dark, steel, C(220, 120, 210), C(250, 210, 90), C(150, 236, 170));
         Put("the park's sign", board, SignX, SignZ, (float)ParkDesign.Upper, 0);
-        Put("the park's sign, its lower line", words, SignX, SignZ, (float)ParkDesign.Upper, 0);
+        Put("the park's sign, its lower line", words, SignX, SignZ + SignWordsOut / 512.0, (float)ParkDesign.Upper, 0);
         // ---- the fences (along x: beta 0)
         var fenceBodies = new Dictionary<int, Body>();
         foreach (var (x0, x1, z) in Fences)
@@ -81,7 +81,7 @@ internal static partial class ParkModels
         {
             // (an arc's points every other one: the tube's rings are its points)
             var pts = stroke.Length > 6 ? stroke.Where((p, i) => i % 2 == 0 || i == stroke.Length - 1).ToArray() : stroke;
-            Tube(m, pts.Select(p => new Vector3((p.X - width / 2) * s, y + (5 - p.Y) * s, z)).ToList(), SignTube, 6, colour, caps: false);
+            Tube(m, pts.Select(p => new Vector3((p.X - width / 2) * s, y + (5 - p.Y) * s, z)).ToList(), SignTube, 6, colour, caps: false, glow: true);
         }
     }
     public static float NeonWidth(string word, float high)
@@ -111,11 +111,13 @@ internal static partial class ParkModels
                 Tube(m, new[] { new Vector3(bx, by, -70), new Vector3(bx, by - 120, -520) }, 26, 4, steel, caps: false);
         float inset = 110, bz = 40;
         Tube(m, new[] { new Vector3(-half + inset, y0 + inset, bz), new Vector3(half - inset, y0 + inset, bz), new Vector3(half - inset, y1 - inset, bz),
-            new Vector3(-half + inset, y1 - inset, bz), new Vector3(-half + inset, y0 + inset, bz) }, SignTube, 6, border, caps: false);
+            new Vector3(-half + inset, y1 - inset, bz), new Vector3(-half + inset, y0 + inset, bz) }, SignTube, 6, border, caps: false, glow: true);
         Neon(m, Upper, SignLine1, SignLetter, 60, line1);
         var board = m.Body();
         var w = new Mesh(place);
-        Neon(w, Lower, SignLine2, SignLetter, 60, line2);
+        // (its own middle SignWordsOut in front of the board's: the game draws the nearer body last, and seen from behind the rock -- the
+        // camera out past the hall's wall -- the board hides this line as it hides the upper one; it showed through it, mirrored)
+        Neon(w, Lower, SignLine2, SignLetter, 60 - SignWordsOut, line2);
         return (board, w.Body());
     }
 

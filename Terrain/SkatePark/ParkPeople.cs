@@ -47,12 +47,12 @@ internal static class ParkPeople
     {
         // the coach on the lift landing, beside where Twinsen comes in, facing him
         new("Coach", CoachLook, Stand, 14.6, 12.2, ParkDesign.Upper, 12, 10),
-        // the skaters: round the plaza (an ollie on its long side), down the rail garden's lanes, round the ledges; round the pit plaza,
-        // carving the kidney bowl's bigger bowl, carving the vert ramp's flat up its walls
+        // the skaters: round the plaza (an ollie on its long side), down the rail garden's lanes, round the ledges; carving between the Big
+        // Wall and the quarter-pipe facing it, round the pool, carving the vert ramp's flat up its walls
         new("PlazaSkater", 160, Stand, 0, 0, 0, 0, 0, Loop: 0, Speed: 1700, Start: 0, Board: 0),
         new("RailSkater", 162, Stand, 0, 0, 0, 0, 0, Loop: 1, Speed: 1500, Start: 300, Board: 1),
         new("LedgeSkater", 121, Stand, 0, 0, 0, 0, 0, Loop: 2, Speed: 1600, Start: 600, Board: 2),
-        new("PitSkater", 161, Stand, 0, 0, 0, 0, 0, Loop: 3, Speed: 1600, Start: 0, Board: 2),
+        new("PitSkater", 161, Stand, 0, 0, 0, 0, 0, Loop: 3, Speed: 1900, Start: 0, Board: 2),
         new("BowlSkater", 163, Stand, 0, 0, 0, 0, 0, Loop: 4, Speed: 1400, Start: 0, Board: 0),
         new("VertSkater", 0, Stand, 0, 0, 0, 0, 0, Loop: 5, Speed: 1900, Start: 500, Board: 1),
         // the people watching: at the temple landing's edge over the steps, on the lift landing's edge, by the moat's bench, by the soda
@@ -60,7 +60,7 @@ internal static class ParkPeople
         new("TempleWatcher", 161, Stand, 31.0, 8.6, ParkDesign.Upper, 36, 20),
         new("LandingWatcher", 0, Stand, 22.6, 13.4, ParkDesign.Upper, 34, 26),
         new("MoatWatcher", 162, Stand, 31.7, 34.9, ParkDesign.Floor, 37, 28),
-        new("SodaWatcher", 121, Stand, 24.2, 42.9, ParkDesign.Floor, 32, 36),
+        new("SodaWatcher", 121, Stand, 24.4, 43.4, ParkDesign.Floor, 19, 47),
         new("DeckWatcher", 163, Stand, 82.6, 11.0, ParkDesign.Upper, 92, 11),
         new("VertWatcher", 160, Stand, 100.0, 6.55, ParkDesign.Floor + ParkDesign.Vert, 100, 16),
         new("VertCheer", 0, Cheer, 111.5, 6.55, ParkDesign.Floor + ParkDesign.Vert, 109, 16),
@@ -91,20 +91,32 @@ internal static class ParkPeople
     }
     private static List<(double, double, double)> Oval(double cx, double cz, double rx, double rz, int n) =>
         Enumerable.Range(0, n).Select(k => { var a = k * 2 * Math.PI / n; return (cx + rx * Math.Cos(a), cz + rz * Math.Sin(a), 0.0); }).ToList();
+    private static List<(double, double, double)> PoolLine(double inside, int n)
+    {
+        // (on rays from the waist's middle, as the pool's model finds its rim)
+        var (cx, cz, _) = ParkDesign.Pool[1];
+        return Enumerable.Range(0, n).Select(k =>
+        {
+            double a = k * 2 * Math.PI / n, r0 = 0, r1 = 0;
+            for (var r = 0.0; r < 40; r += 0.1) { if (ParkDesign.PoolField((cx + r * Math.Cos(a)) * 512, (cz + r * Math.Sin(a)) * 512) <= inside) { r1 = r; break; } r0 = r; }
+            return (cx + (r0 + r1) / 2 * Math.Cos(a), cz + (r0 + r1) / 2 * Math.Sin(a), 0.0);
+        }).ToList();
+    }
     private static readonly Loop[] Loops =
     {
         // the plaza: between its two flat rails, short of the kicker, an ollie down its east side
         new(0, Rounded(33, 22.5, 41.8, 31.6, 1.5, hopSide: 1, hop: 260)),
-        // the rail garden: down the lane between the low rails, back up the one between its ledge and the high rail
-        new(1, Rounded(35.9, 41, 40.6, 54.2, 1.2, hopSide: 2, hop: 220)),
-        // round the ledges: west of the first, east of the high one, past their ends
-        new(2, Rounded(13.3, 17.6, 23.4, 34.6, 1.6, hopSide: 0, hop: 240)),
-        // the pit plaza, under the Big Wall
-        new(3, Rounded(76.4, 34.7, 87.6, 37.9, 1.3, hopSide: 0, hop: 260)),
-        // the kidney bowl's bigger bowl: round its bottom and a little up its wall
-        new(4, Oval(103, 51.5, 3.6, 3.6, 24)),
+        // the rail garden: down the lane between the low rails, a carve up the long quarter-pipe on the south wall, back up the lane
+        // between the ledge and the high rail
+        new(1, Rounded(35.9, 41, 40.6, 57.0, 1.2, hopSide: 3, hop: 220)),
+        // round the ledges: west of the first, east of the high one, past their ends, a carve up the quarter-pipe under the lift landing
+        new(2, Rounded(13.8, 16.6, 23.2, 34.6, 1.6, hopSide: 2, hop: 240)),
+        // between the Big Wall and the quarter-pipe facing it: carving from one a way up the other
+        new(3, Oval(91.5, 16, 4.6, 7, 28)),
+        // the pool: round all three lobes a little up its wall (the line 900 in from its rim)
+        new(4, PoolLine(900, 36)),
         // the vert ramp: an oval on its flat, up each wall a way at its ends
-        new(5, Oval(106, 16, 9, 6.8, 28)),
+        new(5, Oval(109, 16, 8.5, 7.6, 28)),
     };
 
     // ---- the boards: a skateboard's deck (its tails kicked up), trucks and wheels; three decks' colours (an entity of the park's own)

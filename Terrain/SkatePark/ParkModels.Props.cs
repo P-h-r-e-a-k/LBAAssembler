@@ -18,7 +18,7 @@ internal static partial class ParkModels
         new("a bench on the pit plaza", "bench", 78, 39.5, 78, 30),
         new("a bench on the pit plaza", "bench", 85, 39.5, 85, 30),
         new("a bench by the moat", "bench", 30, 35.2, 30, 28),
-        new("a bench on the junction", "bench", 69.5, 39.5, 69.5, 30),
+        new("a bench on the junction", "bench", 63.5, 39.5, 63.5, 30),
         new("a bench by the office", "bench", 17, 40.6, 17, 30),
         new("a bench by the bowl", "bench", 121.2, 50, 112, 50),
         // oil-drum bins
@@ -28,7 +28,7 @@ internal static partial class ParkModels
         new("an oil-drum bin", "drum red", 89.8, 39.6, 0, 0),
         new("an oil-drum bin", "drum blue", 121.8, 46.5, 0, 0),
         new("an oil-drum bin", "drum green", 13.6, 56.4, 0, 0),
-        new("an oil-drum bin", "drum red", 61, 57.3, 0, 0),
+        new("an oil-drum bin", "drum red", 59.6, 57.9, 0, 0),
         // a line of cones down the junction's west side
         new("a traffic cone", "cone", 58, 25, 0, 0), new("a traffic cone", "cone", 58.4, 28, 0, 0),
         new("a traffic cone", "cone", 58, 31, 0, 0), new("a traffic cone", "cone", 58.4, 34, 0, 0),

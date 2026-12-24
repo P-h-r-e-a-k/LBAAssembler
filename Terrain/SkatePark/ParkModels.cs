@@ -18,7 +18,9 @@ internal static partial class ParkModels
 {
     // the walls' circle and their upright part over it (together ParkDesign.Vert), the decks behind them, a segment's length (4 make
     // the ramp's 28 cells), the facets round the circle (one every 0.1 m), the coping's radius and sides
-    public const float VertRadius = 2048, VertStraight = (float)ParkDesign.Vert - VertRadius, DeckDepth = 1024, Segment = 3584;
+    // (2026-12-24: a real vert ramp's sizes -- a circle of 3.4 m and 0.6 m of vert, where it was 2.9 m and 1.1; 22 cells long, in from the
+    // Big Wall's foot; skinned in plywood sheets)
+    public const float VertRadius = 2414, VertStraight = (float)ParkDesign.Vert - VertRadius, DeckDepth = 1024, Segment = 2816;
     // the Big Wall: down from the Deck's edge (the upper tier, 5.4 m over the pit) to the pit's floor, 6 cells out -- a circle of 6 cells
     // and the rest upright; its deck the Deck's own boards (the ground), a strip of the model's over the ground's last cell
     public const float BigRadius = 3072, BigStraight = (float)(ParkDesign.Upper - ParkDesign.Floor) - BigRadius, BigDeck = 600;
@@ -29,8 +31,11 @@ internal static partial class ParkModels
     // off the pit's floor across its end, the dip and the step back up to the box launched the board like a lip, 2026-12-02)
     private const float FloorPast = 600;
     // a wall: its circle, upright part, deck, segment length, whether its deck has a back panel down to the floor, facets round the circle
-    private sealed record WallSpec(float Radius, float Straight, float Deck, float Length, bool Back, int Facets);
-    private static readonly WallSpec VertSpec = new(VertRadius, VertStraight, DeckDepth, Segment, true, 30);
+    // (a negative upright part: the circle stopped short of upright, a mini ramp's wall radius + straight high -- the skate engine's too;
+    // its skin, its side panels and back, its deck)
+    private sealed record WallSpec(float Radius, float Straight, float Deck, float Length, bool Back, int Facets,
+        Tex Surface = Tex.Smooth, Tex Side = Tex.Panel, Tex DeckTex = Tex.Planks);
+    private static readonly WallSpec VertSpec = new(VertRadius, VertStraight, DeckDepth, Segment, true, 30, Tex.Sheet, Tex.Ply);
     private const float CopingRadius = 46;
     // world units a texel (a 32-texel tile = 640 units, nearly a metre of concrete or boards)
     private const float TexelUnits = 20;
@@ -204,7 +209,7 @@ internal static partial class ParkModels
         }
         // (its flat: slabs of the model's own, the ground sunk under them -- ParkDesign.UnderFlat; two a segment across the flat)
         float flat0 = north + VertRadius, flat1 = south - VertRadius, slabDepth = (flat1 - flat0) / 2;
-        var slab = Slab(place, Segment, slabDepth);
+        var slab = Slab(place, Segment, slabDepth, Tex.Sheet);
         for (var i = 0; i < segments; i++)
             for (var j = 0; j < 2; j++)
                 pieces.Add(Place($"the vert ramp's flat, slab {i * 2 + j + 1}", slab, x0 + Segment * (i + 0.5f), floor, flat0 + slabDepth * (j + 0.5f), 0));
@@ -212,7 +217,8 @@ internal static partial class ParkModels
         lines.Add($"skate_scene={ParkIsland.East}");
         lines.Add($"skate_quarter={(x0 + x1) / 2:0} {north:0} {top:0} {x1 - x0:0} 0 {VertRadius:0} {VertStraight:0} {DeckDepth:0}");
         lines.Add($"skate_quarter={(x0 + x1) / 2:0} {south:0} {top:0} {x1 - x0:0} 2048 {VertRadius:0} {VertStraight:0} {DeckDepth:0}");
-        lines.Add($"skate_floor={x0 - FloorPast:0} {north + VertRadius:0} {x1 + FloorPast:0} {south - VertRadius:0} {floor:0}");
+        // (its west end closed: the quarter-pipe facing the Big Wall stands across it -- Quarters)
+        lines.Add($"skate_floor={x0:0} {north + VertRadius:0} {x1 + FloorPast:0} {south - VertRadius:0} {floor:0}");
         lines.Add($"skate_rail={x0:0} {top:0} {north:0} {x1:0} {top:0} {north:0} 2");
         lines.Add($"skate_rail={x0:0} {top:0} {south:0} {x1:0} {top:0} {south:0} 2");
         log.Add($"the vert ramp: {segments} segments a wall ({bodies.Count} bodies: {string.Join(", ", bodies.Values.Select(b => $"{b.Vertices.Count} points, {b.Faces.Count} faces"))}), " +
@@ -239,6 +245,7 @@ internal static partial class ParkModels
         LongBankWall(place, steel, pages, palette, pieces, lines, log);
         LavaGaps(lines, log);
         Spine(place, steel, pieces, lines, log);
+        Quarters(place, steel, pieces, lines, log);
         Street(place, steel, pages, palette, pieces, lines, log);
         Pool(place, palette, pieces, lines, log);
         TimberLine(place, steel, pieces, lines, log);
@@ -1145,7 +1152,7 @@ internal static partial class ParkModels
     }
 
     // A tube along a path (a ring of `sides` points at each of its points, shared by the faces either side: smooth), plain `colour`
-    private static void Tube(Mesh m, IReadOnlyList<Vector3> path, float r, int sides, int colour, bool caps = true)
+    private static void Tube(Mesh m, IReadOnlyList<Vector3> path, float r, int sides, int colour, bool caps = true, bool glow = false)
     {
         var rings = new List<int[]>();
         for (var i = 0; i < path.Count; i++)
@@ -1161,7 +1168,8 @@ internal static partial class ParkModels
                 int k1 = (k + 1) % sides;
                 var mid = (m.Points[rings[i][k]] + m.Points[rings[i][k1]] + m.Points[rings[i + 1][k]] + m.Points[rings[i + 1][k1]]) / 4;
                 var axisMid = (path[i] + path[i + 1]) / 2;
-                m.Plain(new[] { rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1] }, colour, mid - axisMid);
+                if (glow) m.Glow(new[] { rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1] }, colour, mid - axisMid);
+                else m.Plain(new[] { rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1] }, colour, mid - axisMid);
             }
         if (!caps) return;
         foreach (var (ring, at, out_) in new[] { (rings[0], path[0], path[0] - path[1]), (rings[^1], path[^1], path[^1] - path[^2]) })
@@ -1317,7 +1325,7 @@ internal static partial class ParkModels
     }
 
     // A flat slab of smooth concrete, `w` across (x) and `d` deep (z) round its middle, its top at y 0: quads of a cell or so each
-    private static Body Slab(Dictionary<Tex, (int X, int Y)> place, float w, float d)
+    private static Body Slab(Dictionary<Tex, (int X, int Y)> place, float w, float d, Tex tex = Tex.Smooth)
     {
         var m = new Mesh(place);
         // (a quad a ground cell, on the cells' own lines: the ground just under it was drawn through it in steps where the two were cut
@@ -1331,7 +1339,7 @@ internal static partial class ParkModels
             for (var j = 0; j < nz; j++)
             {
                 float u0 = w * i / nx, u1 = w * (i + 1) / nx, v0 = d * j / nz, v1 = d * (j + 1) / nz;
-                m.Textured(new[] { ids[i, j], ids[i + 1, j], ids[i + 1, j + 1], ids[i, j + 1] }, new[] { (u0, v0), (u1, v0), (u1, v1), (u0, v1) }, Tex.Smooth, Vector3.UnitY);
+                m.Textured(new[] { ids[i, j], ids[i + 1, j], ids[i + 1, j + 1], ids[i, j + 1] }, new[] { (u0, v0), (u1, v0), (u1, v1), (u0, v1) }, tex, Vector3.UnitY);
             }
         return m.Body();
     }
@@ -1348,12 +1356,14 @@ internal static partial class ParkModels
         // the riding surface: round the circle from the floor (z R) up to vertical (z 0, y R), then straight up to the coping -- one row
         // of points at each end of the segment, shared by the facets either side of it (smooth); u along the wall, v up its face
         var profile = new List<(float Z, float Y, Vector3 N, float S)>();
+        // (a mini ramp's wall: the circle only up to its coping's height, its foot nearer the wall's line)
+        float arc = VertStraight >= 0 ? MathF.PI / 2 : MathF.Acos(1 - top / R), foot = R * MathF.Sin(arc);
         for (var k = 0; k <= Facets; k++)
         {
-            var t = MathF.PI / 2 * k / Facets;
-            profile.Add((R - R * MathF.Sin(t), R - R * MathF.Cos(t), new Vector3(0, MathF.Cos(t), MathF.Sin(t)), R * t));
+            var t = arc * k / Facets;
+            profile.Add((foot - R * MathF.Sin(t), R - R * MathF.Cos(t), new Vector3(0, MathF.Cos(t), MathF.Sin(t)), R * t));
         }
-        profile.Add((0, top, Vector3.UnitZ, R * MathF.PI / 2 + VertStraight));
+        if (VertStraight > 0) profile.Add((0, top, Vector3.UnitZ, R * MathF.PI / 2 + VertStraight));
         // (and across its length every WallPiece or so: a face as long as the segment had its depth drawn straight across the screen, and
         // the ground under the wall showed through the middle of each in blobs -- the Big Wall, 2026-12-02)
         var pieces = (int)MathF.Ceiling(Segment / WallPiece);
@@ -1365,14 +1375,14 @@ internal static partial class ParkModels
             {
                 var n = Vector3.Normalize(profile[k].N + profile[k + 1].N);
                 m.Textured(new[] { rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1] },
-                    new[] { (u0, profile[k].S), (u1, profile[k].S), (u1, profile[k + 1].S), (u0, profile[k + 1].S) }, Tex.Smooth, n);
+                    new[] { (u0, profile[k].S), (u1, profile[k].S), (u1, profile[k + 1].S), (u0, profile[k + 1].S) }, spec.Surface, n);
             }
         }
         // the deck: its boards from the coping back, its own corners (a crisp edge at the back)
         {
             float z0 = -DeckDepth, z1 = -CopingRadius * 0.6f;
             var ids = new[] { m.P(new(-h, top, z0)), m.P(new(h, top, z0)), m.P(new(h, top, z1)), m.P(new(-h, top, z1)) };
-            m.Textured(ids, new[] { (0f, 0f), (Segment, 0f), (Segment, z1 - z0), (0f, z1 - z0) }, Tex.Planks, Vector3.UnitY);
+            m.Textured(ids, new[] { (0f, 0f), (Segment, 0f), (Segment, z1 - z0), (0f, z1 - z0) }, spec.DeckTex, Vector3.UnitY);
             // (its back, down to the floor: the panel the pit's far side sees -- none where the deck is the ground's, behind the Big Wall)
             if (spec.Back)
             {
@@ -1381,7 +1391,7 @@ internal static partial class ParkModels
                 if (back is { } art)
                     m.Art(panel, new[] { (art.W - 0.5f, art.H - 0.5f), (0.5f, art.H - 0.5f), (0.5f, 0.5f), (art.W - 0.5f, 0.5f) }, art, -Vector3.UnitZ);
                 else
-                    m.Textured(panel, new[] { (0f, 0f), (Segment, 0f), (Segment, top), (0f, top) }, Tex.Panel, -Vector3.UnitZ);
+                    m.Textured(panel, new[] { (0f, 0f), (Segment, 0f), (Segment, top), (0f, top) }, spec.Side, -Vector3.UnitZ);
             }
         }
         // the coping: a steel pipe along the top edge, a third of it proud of the face, a little over the deck
@@ -1409,7 +1419,7 @@ internal static partial class ParkModels
             var corner = m.P(new(x, 0, -DeckDepth));
             var ids = chain.Select(p => m.P(new(x, p.Y, p.Z))).ToArray();
             for (var k = 0; k + 1 < ids.Length; k++)
-                m.Textured(new[] { corner, ids[k], ids[k + 1] }, new[] { (DeckDepth, 0f), (chain[k].Z + DeckDepth, chain[k].Y), (chain[k + 1].Z + DeckDepth, chain[k + 1].Y) }, Tex.Panel, n);
+                m.Textured(new[] { corner, ids[k], ids[k + 1] }, new[] { (DeckDepth, 0f), (chain[k].Z + DeckDepth, chain[k].Y), (chain[k + 1].Z + DeckDepth, chain[k + 1].Y) }, spec.Side, n);
         }
         return m.Body();
     }
