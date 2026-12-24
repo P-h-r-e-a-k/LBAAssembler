@@ -23189,6 +23189,8 @@ static void StoryTwo(void) {
         char load[RACENET_STORY_PATH];
         int cube = -1;
         if (RaceNet_TakeStoryLoad(load, sizeof(load), &cube)) {
+            extern S32 LoadGameCheckFile(const char *path);
+            if (!LoadGameCheckFile(load)) return;
             snprintf(GamePathname, ADELINE_MAX_PATH, "%s", load);
             FlagLoadGame = TRUE;
             DbgConsoleLoad = 1;

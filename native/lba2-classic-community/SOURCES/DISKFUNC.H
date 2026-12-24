@@ -9,6 +9,8 @@
 extern void ChoicePalette(void);
 /*--------------------------------------------------------------------------*/
 extern S32 LoadScene(S32 numscene);
+/* Has this game that scene (the scene file's, or a map's in the MAPS folder)? */
+extern S32 SceneIsThere(S32 numscene);
 /*--------------------------------------------------------------------------*/
 extern S32 LoadSceneCubeXY(S32 numcube, S32 *cubex, S32 *cubey);
 extern S32 LoadSceneIsland(S32 numcube);

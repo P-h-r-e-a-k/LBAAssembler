@@ -4879,6 +4879,10 @@ static S32 StoryMode(void) {
             char cur[ADELINE_MAX_PATH], story[ADELINE_MAX_PATH];
             GetSavePath(cur, ADELINE_MAX_PATH, CURRENTSAVE_FILENAME);
             StorySave(story);
+            // (a story's save cut short or damaged: said, and the current save left as it is)
+            extern S32 LoadGameCheckFile(const char *path);
+            extern void ShowSaveDamaged(void);
+            if (!LoadGameCheckFile(story)) { ShowSaveDamaged(); s_storyMenu[0] = 3; continue; }
             if (!CopyWhole(story, cur)) { Log_Warn("[racegame] the story: %s could not be put in %s", story, cur); continue; }
         }
         char path[ADELINE_MAX_PATH];

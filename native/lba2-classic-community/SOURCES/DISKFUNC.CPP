@@ -52,6 +52,13 @@ void	RestoreDiskEnv()
 	  ▀▀▀▀▀ ▀▀▀▀▀ ▀▀▀▀▀ ▀▀  ▀ ▀▀▀▀▀ ▀▀▀▀▀ ▀▀     ▀▀   ▀▀▀▀▀ ▀▀▀▀▀
  *══════════════════════════════════════════════════════════════════════════*/
 /*──────────────────────────────────────────────────────────────────────────*/
+S32 SceneIsThere(S32 numscene) {
+    char path[ADELINE_MAX_PATH];
+
+    GetResPath(path, ADELINE_MAX_PATH, SCENE_HQR_NAME);
+    return numscene >= 0 AND HQF_ResSize(path, numscene + 1) > 0;
+}
+
 S32 LoadScene(S32 numscene) {
     T_OBJET *ptrobj;
     T_ZONE *ptrz;

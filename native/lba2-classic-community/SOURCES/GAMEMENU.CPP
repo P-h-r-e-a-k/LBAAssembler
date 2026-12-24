@@ -1023,12 +1023,9 @@ int my_sort_function(const void *a, const void *b) {
 S32 PlayerGameList(char **ptrlistname, char *listname, S32 flagnew) {
     struct dirent *file;
     DIR *dir;
-    S32 wlong;
     char pathname[ADELINE_MAX_PATH];
     S32 nb = 0;
-    S32 handle;
     char **startptrlist = ptrlistname;
-    U8 wbyte;
 
     GetSavePath(pathname, ADELINE_MAX_PATH, NULL);
     dir = opendir(pathname);
@@ -1051,22 +1048,11 @@ S32 PlayerGameList(char **ptrlistname, char *listname, S32 flagnew) {
                         //   passed (even parameter being a constant). Possibly a Bug on
                         //   WINE or/and MinGW libraries used.
                         GetSavePath(pathname, ADELINE_MAX_PATH, file->d_name);
-                        handle = OpenRead(pathname);
-                        if (handle) {
-                            Read(handle, &wbyte, 1);             // num version
-                            Read(handle, &wlong, sizeof(wlong)); // num cube
-
+                        // A file that is no save (empty, cut short) is not listed.
+                        if (nb < MAX_PLAYER AND ReadSaveName(pathname, listname)) {
                             *ptrlistname++ = listname;
-                            do {
-                                Read(handle, &wbyte, 1);
-                                *listname++ = wbyte;
-                            } while (wbyte != 0);
-
-                            Close(handle);
-
+                            listname += strlen(listname) + 1;
                             nb++;
-                            if (nb == MAX_PLAYER)
-                                return nb;
                         }
                     }
                 }
@@ -1080,10 +1066,11 @@ S32 PlayerGameList(char **ptrlistname, char *listname, S32 flagnew) {
     GetSavePath(pathname, ADELINE_MAX_PATH, AUTOSAVE_FILENAME);
     if (!flagnew AND nb < MAX_PLAYER AND ExistsFileOrDir(pathname)) {
         strcpy(GamePathname, pathname);
-        LoadGamePlayerName();
-        *ptrlistname = listname;
-        strcpy(listname, PlayerName);
-        nb++;
+        if (LoadGamePlayerName()) {
+            *ptrlistname = listname;
+            strcpy(listname, PlayerName);
+            nb++;
+        }
     }
 
     return nb;
@@ -1094,12 +1081,9 @@ S32 PlayerGameList(char **ptrlistname, char *listname, S32 flagnew) {
 S32 BugGameList(char **ptrlistname, char *listname) {
     struct dirent *file;
     DIR *dir;
-    S32 wlong;
     char pathname[ADELINE_MAX_PATH];
     S32 nb = 0;
-    S32 handle;
     char **startptrlist = ptrlistname;
-    U8 wbyte;
 
     GetBugPath(pathname, ADELINE_MAX_PATH, NULL);
     dir = opendir(pathname);
@@ -1112,22 +1096,11 @@ S32 BugGameList(char **ptrlistname, char *listname) {
                 stat(pathname, &st);
                 if (S_ISREG(st.st_mode)) {
                     GetBugPath(pathname, ADELINE_MAX_PATH, file->d_name);
-                    handle = OpenRead(pathname);
-                    if (handle) {
-                        Read(handle, &wbyte, 1);             // num version
-                        Read(handle, &wlong, sizeof(wlong)); // num cube
-
+                    // A file that is no save (empty, cut short) is not listed.
+                    if (nb < MAX_PLAYER AND ReadSaveName(pathname, listname)) {
                         *ptrlistname++ = listname;
-                        do {
-                            Read(handle, &wbyte, 1);
-                            *listname++ = wbyte;
-                        } while (wbyte != 0);
-
-                        Close(handle);
-
+                        listname += strlen(listname) + 1;
                         nb++;
-                        if (nb == MAX_PLAYER)
-                            return nb;
                     }
                 }
             }
@@ -1145,10 +1118,6 @@ S32 FindBugFile(const char *bugname) {
     DIR *dir;
     char pathname[ADELINE_MAX_PATH];
     char playername[MAX_SIZE_PLAYER_NAME + 1];
-    U8 *ptr;
-    S32 handle;
-    S32 wlong;
-    U8 wbyte;
 
     GetBugPath(pathname, ADELINE_MAX_PATH, NULL);
     dir = opendir(pathname);
@@ -1160,19 +1129,7 @@ S32 FindBugFile(const char *bugname) {
                 struct stat st;
                 stat(pathname, &st);
                 if (S_ISREG(st.st_mode)) {
-                    handle = OpenRead(pathname);
-                    Read(handle, &wbyte, 1);             // num version
-                    Read(handle, &wlong, sizeof(wlong)); // num cube
-
-                    ptr = (U8 *)playername;
-                    do {
-                        Read(handle, &wbyte, 1);
-                        *ptr++ = wbyte;
-                    } while (wbyte != 0);
-
-                    Close(handle);
-
-                    if (!strcasecmp(playername, bugname)) {
+                    if (ReadSaveName(pathname, playername) AND !strcasecmp(playername, bugname)) {
                         strcpy(GamePathname, pathname);
                         return TRUE;
                     }
@@ -1193,10 +1150,6 @@ S32 FindPlayerFile() {
     DIR *dir;
     char pathname[ADELINE_MAX_PATH];
     char playername[MAX_SIZE_PLAYER_NAME + 1];
-    U8 *ptr;
-    S32 handle;
-    S32 wlong;
-    U8 wbyte;
 
     GetSavePath(pathname, ADELINE_MAX_PATH, NULL);
     dir = opendir(pathname);
@@ -1208,20 +1161,7 @@ S32 FindPlayerFile() {
                 struct stat st;
                 stat(pathname, &st);
                 if (S_ISREG(st.st_mode)) {
-                    handle = OpenRead(pathname);
-                    Read(handle, &wbyte, 1);             // num version
-                    Read(handle, &wlong, sizeof(wlong)); // num cube
-
-                    ptr = (U8 *)playername;
-                    do {
-                        Read(handle, &wbyte, 1);
-                        *ptr++ = wbyte;
-
-                    } while (wbyte != 0);
-
-                    Close(handle);
-
-                    if (!strcasecmp(PlayerName, playername)) {
+                    if (ReadSaveName(pathname, playername) AND !strcasecmp(PlayerName, playername)) {
                         strcpy(GamePathname, pathname);
                         return TRUE;
                     }
@@ -1236,9 +1176,8 @@ S32 FindPlayerFile() {
         strcpy(playername, PlayerName);
 
         strcpy(GamePathname, pathname);
-        LoadGamePlayerName();
 
-        if (!strcasecmp(PlayerName, playername)) {
+        if (LoadGamePlayerName() AND !strcasecmp(PlayerName, playername)) {
             strcpy(PlayerName, playername);
             return TRUE;
         }
@@ -1734,6 +1673,8 @@ static void RefreshAutoSaveName(const char *oldpath) {
 /*──────────────────────────────────────────────────────────────────────────*/
 #define TEMPO_SCREEN_SAVE 110
 #define TEMPO_REPEAT_KEY 150
+
+void ShowSaveDamaged(void);
 
 S32 ChoosePlayerName(S32 mess, S32 flagflip, S32 flagnew) {
     S32 flag = 3;
@@ -2372,8 +2313,16 @@ S32 ChoosePlayerName(S32 mess, S32 flagflip, S32 flagnew) {
                     flag = 3; // Rafraichissement ecran
                 }
             } else {
-                retval = 1;
-                break;
+                // Refused here, while the game being played is still whole
+                if (LoadGameCheck()) {
+                    retval = 1;
+                    break;
+                }
+                ShowSaveDamaged();
+                while (Input & I_FIRE OR MenuKey_NumpadToNav(MyKey) == K_ENTER)
+                    MyGetInput();
+                timerdraw = 1;
+                flag = 3; // Rafraichissement ecran
             }
         }
     }
@@ -4449,7 +4398,7 @@ S32 IsFirstGameLaunched(void) {
 // the skip-press doesn't immediately re-trigger menu navigation when control
 // returns to the surrounding menu loop.
 static void ShowSaveConfirmation(enum MenuLocalizedLabel label) {
-    if (label == MENU_LABEL_SAVE_FAILED) {
+    if (label == MENU_LABEL_SAVE_FAILED OR label == MENU_LABEL_SAVE_DAMAGED) {
         PlayErrorSample();
     } else {
         HQ_MixSample(SAMPLE_FOUND_OBJ, 0x1000, 0, 1, 64, 127);
@@ -4521,6 +4470,19 @@ void BuildGameMainMenu(S32 firstloop) {
     *ptrmain++ = *ptrreal++; // nb entries
     *ptrmain++ = *ptrreal++; // y center
     *ptrmain++ = *ptrreal++; // .dia num
+// A save LoadGameCheck turned away: the error sound and why, then the menu's
+// page as it was before its rows (the caller draws those again).
+void ShowSaveDamaged(void) {
+    // the press that chose the save, still down, would skip the message as it comes up
+    InitWaitNoInput(I_FIRE | I_ACTION | I_MENUS);
+    InitWaitNoKey();
+    ShowSaveConfirmation(MENU_LABEL_SAVE_DAMAGED);
+    CopyScreen(Screen, Log);
+    if (FlagShadeMenu)
+        ShadeBoxBlk(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1, SCREEN_SHADE_LVL);
+    BoxStaticAdd(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1);
+}
+
 
     // reprendre partie
 
@@ -4832,7 +4794,9 @@ S32 MainGameMenu(S32 load, S32 resumeInGame) {
             resume_current: // (the race game's Story Mode continued: its own save put in current.lba -- RACEGAME.CPP StoryMode)
                 GetSavePath(tmpFilePathSave, ADELINE_MAX_PATH, CURRENTSAVE_FILENAME);
                 Log_Info("[menu] resumed from the current save, %s", tmpFilePathSave);
-                if (ExistsFileOrDir(tmpFilePathSave)) {
+                if (ExistsFileOrDir(tmpFilePathSave) AND !LoadGameCheckFile(tmpFilePathSave)) {
+                    ShowSaveDamaged();
+                } else if (ExistsFileOrDir(tmpFilePathSave)) {
                     char memoplayername[256];
                     char memogamepathname[256];
 
