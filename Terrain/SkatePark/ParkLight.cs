@@ -10,14 +10,17 @@ namespace LBAAssembler.Terrain.SkatePark;
 //   - a model's, each point's normal: the engine's light at a point is its normal's dot with the sun's way, so a normal written along the
 //     sun's way (turned back by the piece's own turn), as long as the light wanted, gives that light whatever the face's real slope
 //     (Body.RawNormals) -- the faces' real normals go into working the light out.
-// A lamp: a point, its light at a metre straight under it falling off with the square of the distance past `Reach`, down a cone for a
-// floodlight; the hall's own dim light from above on everything; the lava's glow on what looks at it from near.
+// A floodlight: a point, its light falling off with the square of the distance past `Reach`, down a cone. A hanging lamp: its light
+// straight under it on the floor it hangs over (`Reach` under it) is `Power`, less with the square of the distance, and its shade cuts
+// it off to the sides -- a pool of light on the floor under each, seven cells or so across, the walls' tops left to the hall's own
+// light. The hall's own light from above on everything (a skaters' hall is well lit: a floor between two lamps is still a shade under
+// the texture as drawn, under a lamp two over it); the lava's glow on what looks at it from near.
 // Places in the park's own units (x east from its west edge, z south, y up: a cell 512), levels in the engine's steps.
 internal static class ParkLight
 {
     // a lamp: where, how bright under it (steps), how far it reaches before it falls off, and for a floodlight where it points and how
     // wide (the cosine of its cone's half angle; 0: all round below it)
-    public sealed record Lamp(Vector3 At, float Power, float Reach, Vector3 Aim = default, float Cone = 0);
+    public sealed record Lamp(Vector3 At, float Power, float Reach, Vector3 Aim = default, float Cone = 0, bool Hang = false);
     public static readonly List<Lamp> Lamps = new();
     // the lava: a glowing strip (cells: x0, z0, x1, z1) at the floor's height
     public static readonly List<(float X0, float Z0, float X1, float Z1)> Lava = new();
@@ -33,13 +36,18 @@ internal static class ParkLight
             Lamps.Add(new Lamp(at + out_ * 700, 11, 3200, aim, 0.3f));
         }
         foreach (var (x, z, y) in ParkDesign.HangLamps())
-            Lamps.Add(new Lamp(new Vector3((float)x * 512, (float)y - 120, (float)z * 512), 8.5f, 2500));
+        {
+            var floor = ParkDesign.OnUpperTier(x, z) ? ParkDesign.Upper : ParkDesign.Floor;
+            Lamps.Add(new Lamp(new Vector3((float)x * 512, (float)y - 120, (float)z * 512), HangPower, (float)(y - 120 - floor), Hang: true));
+        }
         foreach (var r in new[] { ParkDesign.LavaMoat, ParkDesign.LavaChannel }) Lava.Add(((float)r.X0, (float)r.Z0, (float)r.X1, (float)r.Z1));
     }
 
     // the hall's own light: what comes down from the roof on a face looking up, and on one looking sideways or down
     public const float FloodHigh = 4300;
-    private const float AmbientUp = 5.2f, AmbientSide = 3.4f, LavaGlow = 4.5f, LavaReach = 1500, Max = 15, ObjectMax = 14;
+    private const float AmbientUp = 6.8f, AmbientSide = 5.4f, LavaGlow = 6, LavaReach = 1800, Max = 15, ObjectMax = 14, HangPower = 4.6f;
+    // (a lamp's shade: all its light within ShadeFull of straight down, none past ShadeNone -- the cosines of 38 and 63 degrees)
+    private const float ShadeFull = 0.788f, ShadeNone = 0.454f;
 
     // (a calibration: PARK_LIGHT_FLAT=<level> lights everything alike)
     private static readonly float? Flat = float.TryParse(Environment.GetEnvironmentVariable("PARK_LIGHT_FLAT"), out var f) ? f : null;
@@ -56,6 +64,14 @@ internal static class ParkLight
             if (d2 > l.Reach * l.Reach * 16) continue;
             var d = MathF.Sqrt(d2);
             var dir = to / MathF.Max(d, 1);
+            if (l.Hang)
+            {
+                var shade = Math.Clamp((dir.Y - ShadeNone) / (ShadeFull - ShadeNone), 0, 1);
+                if (shade <= 0) continue;
+                shade = shade * shade * (3 - 2 * shade);
+                level += l.Power * shade * (0.3f + 0.7f * Math.Max(0, Vector3.Dot(n, dir))) * MathF.Min(1.5f, l.Reach * l.Reach / MathF.Max(d2, 1));
+                continue;
+            }
             // (half of it whatever the face's slope: the light off the floor and the walls round it -- a face edge on to a lamp isn't black)
             var facing = 0.35f + 0.65f * Math.Max(0, Vector3.Dot(n, dir));
             var fall = 1 / (1 + d2 / (l.Reach * l.Reach));

@@ -67,6 +67,7 @@ internal static partial class ParkModels
         }
     }
 
+    private const int rockSeeds = 5;
     private static (double R, double G, double B)[] Rgb(Tex tex)
     {
         const int T = PolarTextures.TileSize;
@@ -126,14 +127,24 @@ internal static partial class ParkModels
                     }
                     case Tex.Rock0: case Tex.Rock1: case Tex.Rock2:
                     {
-                        // (broad beds, their edges soft and a little wavy; fine grain; the odd crack down through them)
-                        var bed = (y + 1.2 * Math.Sin(MathF.Tau * x / T + (int)tex)) / T * (tex == Tex.Rock1 ? 3 : 2);
-                        var k = (int)Math.Floor(bed);
-                        var edge = Math.Min(bed - k, 1 - (bed - k));
-                        var tone = Noise.Of(k & 3, (int)tex, 31) * 0.35 + a * 0.4 + b * 0.25;
-                        c = ParkGraffiti.Mix((70, 60, 53), (100, 88, 76), tone);
-                        if (edge < 0.06) c = ParkGraffiti.Mix(c, (50, 43, 38), 0.55);
-                        if (tex == Tex.Rock2 && Math.Abs(x - 11 - 3 * Math.Sin(MathF.Tau * y / T)) < 0.7) c = ParkGraffiti.Mix(c, (44, 38, 34), 0.7);
+                        // (broken rock: blocks of no two shapes alike -- the nearest of a handful of points scattered over the tile, the
+                        // tile's neighbours' too, so it joins itself -- each its own tone, a broken dark crack where two meet,
+                        // grain over all. In beds with wavy edges it read as corrugated sheet)
+                        double d1 = 1e9, d2 = 1e9; var cell = 0;
+                        for (var k = 0; k < rockSeeds; k++)
+                        {
+                            var sx = Noise.Of(k, (int)tex, 41) * T; var sy = Noise.Of(k, (int)tex, 42) * T;
+                            // (stretched: the blocks lie flatter than they are tall)
+                            double dx = Math.Abs(x - sx), dy = Math.Abs(y - sy);
+                            dx = Math.Min(dx, T - dx); dy = Math.Min(dy, T - dy);
+                            var dd = Math.Sqrt(dx * dx * (0.5 + 0.5 * Noise.Of(k, (int)tex, 43)) + dy * dy * (1.1 + 0.8 * Noise.Of(k, (int)tex, 47)));
+                            if (dd < d1) { d2 = d1; d1 = dd; cell = k; } else if (dd < d2) d2 = dd;
+                        }
+                        var tone = Noise.Of(cell, (int)tex, 44) * 0.4 + a * 0.35 + b * 0.25;
+                        c = ParkGraffiti.Mix((66, 57, 50), (104, 91, 78), tone);
+                        var gap = d2 - d1;
+                        if (gap < 0.8) c = ParkGraffiti.Mix(c, (46, 39, 34), 0.3 + 0.4 * Noise.Of(x, y, 45));
+                        if (Noise.Of(x * 7 + (int)tex, y * 3, 46) > 0.93) c = ParkGraffiti.Mix(c, (48, 41, 36), 0.5);
                         break;
                     }
                     case Tex.Timber:

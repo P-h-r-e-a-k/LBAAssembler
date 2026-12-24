@@ -241,6 +241,7 @@ internal sealed class ParkDesign
     private static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
     // on the upper tier (the lift landing, the temple landing, the north ledge between them, the Deck)
+    public static bool OnUpperTier(double x, double z) => OnUpper(x, z);
     private static bool OnUpper(double x, double z) => In(LiftLanding, x, z) || In(TempleLanding, x, z) || In(NorthLedge, x, z) || In(Deck, x, z) || In(DeckSouth, x, z);
 
     // the floor's height inside the cave: the tiers, the ramps between them, the trenches, the vert ramp, the spine and the bowl

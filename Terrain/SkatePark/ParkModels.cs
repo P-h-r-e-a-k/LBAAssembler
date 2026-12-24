@@ -1320,6 +1320,9 @@ internal static partial class ParkModels
         {
             var header = new byte[96];
             header[0] = 0x10;
+            // (drawn close to the camera -- Palace.BrickBuilding.CloseFlag: the riding view is a few metres behind the board, and a wall or a
+            // ramp nearer than the engine's near plane, 3,000 off, was cut away there)
+            header[1] = (byte)(Palace.BrickBuilding.CloseFlag >> 8);
             var body = new Body
             {
                 Game = 2, Static = true, Lit = true, Header = header, Vertices = Points,

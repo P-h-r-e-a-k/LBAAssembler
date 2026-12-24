@@ -19,6 +19,9 @@ internal static partial class ParkModels
     private const int HallPage = 1;
     private const float WallPanel = 6 * 512, WallTop = (float)ParkDesign.Roof + 160, WallLump = 300, BeamUnder = (float)ParkDesign.Roof - 760, BeamTall = 340, BeamHalf = 130;
     private const int WallRows = 6;
+    private const double BeamIn = 2.5;
+    // (the rock's tile drawn twice its size on the walls: 1.8 m a tile, its blocks half a metre and more)
+    private const float RockScale = 0.5f;
 
     private static void Hall(Dictionary<Tex, (int X, int Y)> place, byte[] palette, ParkDesign design, List<Piece> pieces, List<string> log)
     {
@@ -96,7 +99,7 @@ internal static partial class ParkModels
                         float u0 = before + s0 + (s1 - s0) * c / cols, u1 = before + s0 + (s1 - s0) * (c + 1) / cols;
                         float v00 = m.Points[ids[c, r]].Y + originY, v01 = m.Points[ids[c, r + 1]].Y + originY, v10 = m.Points[ids[c + 1, r]].Y + originY, v11 = m.Points[ids[c + 1, r + 1]].Y + originY;
                         var tex = (Tex)((int)Tex.Rock0 + (int)(Noise.Of(i * 40 + k, r, 63) * 3) % 3);
-                        m.Textured(new[] { ids[c, r], ids[c + 1, r], ids[c + 1, r + 1], ids[c, r + 1] }, new[] { (u0, -v00), (u1, -v10), (u1, -v11), (u0, -v01) }, tex, Vector3.UnitZ);
+                        m.Textured(new[] { ids[c, r], ids[c + 1, r], ids[c + 1, r + 1], ids[c, r + 1] }, new[] { (u0 * RockScale, -v00 * RockScale), (u1 * RockScale, -v10 * RockScale), (u1 * RockScale, -v11 * RockScale), (u0 * RockScale, -v01 * RockScale) }, tex, Vector3.UnitZ);
                     }
                 Put(pieces, $"the hall's wall, side {i + 1} panel {k + 1}", m.Body(), mid.X, originY, mid.Y, beta);
             }
@@ -113,8 +116,10 @@ internal static partial class ParkModels
         {
             // (from where the line comes into the hall to where it leaves: a cell into the rock each end)
             double z0 = 0, z1 = ParkDesign.Depth;
-            while (z0 < ParkDesign.Depth && ParkDesign.Inside(bx, z0) < -1) z0 += 0.25;
-            while (z1 > 0 && ParkDesign.Inside(bx, z1) < -1) z1 -= 0.25;
+            // (two and a half: the wall's line is 0.9 out and its rock goes in and out of it by half a cell more -- a beam a cell in
+            // ended in the air in front of a hollow of the north wall, seen from the lift landing)
+            while (z0 < ParkDesign.Depth && ParkDesign.Inside(bx, z0) < -BeamIn) z0 += 0.25;
+            while (z1 > 0 && ParkDesign.Inside(bx, z1) < -BeamIn) z1 -= 0.25;
             var chunks = (int)Math.Ceiling((z1 - z0) / 8);
             for (var k = 0; k < chunks; k++)
             {
@@ -127,6 +132,21 @@ internal static partial class ParkModels
                 var strap = new (float A, float B)[] { (-BeamHalf - 12, BeamTall + 12), (BeamHalf + 12, BeamTall + 12), (BeamHalf + 12, -12), (-BeamHalf - 12, -12) };
                 Bar(m, new[] { new Vector3(0, 0, -45), new Vector3(0, 0, 45) }, Vector3.UnitX, Vector3.UnitY, strap, null, steel, true, true);
                 Put(pieces, $"a roof beam at cell {bx}, piece {k + 1}", m.Body(), bx * 512, BeamUnder, (a + b) / 2, 0);
+            }
+            // a prop under each end, at the wall: a timber post on the rim's rock, a knee brace out under the beam
+            foreach (var north in new[] { true, false })
+            {
+                var zp = north ? z0 : z1;
+                while (zp > 0 && zp < ParkDesign.Depth && ParkDesign.Inside(bx, zp) < 0.15) zp += north ? 0.1 : -0.1;
+                var foot = (float)GroundAt(design, bx, zp) - 120;
+                var high = BeamUnder - foot;
+                float into = north ? 1 : -1;
+                var m = new Mesh(place);
+                var square = new (float A, float B)[] { (-105, -105), (105, -105), (105, 105), (-105, 105) };
+                Bar(m, new[] { new Vector3(0, 0, 0), new Vector3(0, high, 0) }, Vector3.UnitX, Vector3.UnitZ, square, Tex.Timber, wood, false, false);
+                var slim = new (float A, float B)[] { (-70, -70), (70, -70), (70, 70), (-70, 70) };
+                Bar(m, new[] { new Vector3(0, high - 1000, into * 60), new Vector3(0, high - 20, into * 1040) }, Vector3.UnitX, Vector3.Normalize(new Vector3(0, 1, -into)), slim, Tex.Timber, wood, false, false);
+                Put(pieces, $"the prop under the beam at cell {bx}, {(north ? "north" : "south")}", m.Body(), bx * 512, foot, zp * 512, 0);
             }
         }
         // a lamp: a cable down from the beam, an enamel shade, the bulb's glow under it
@@ -174,7 +194,7 @@ internal static partial class ParkModels
                     var ang = MathF.Tau * (s + 0.5f) / Sides + 0.39f;
                     float u0 = 430f * s, u1 = 430f * (s + 1), v0 = y0 + (y1 - y0) * r / Rows, v1 = y0 + (y1 - y0) * (r + 1) / Rows;
                     var tex = (Tex)((int)Tex.Rock0 + (r + i) % 3);
-                    m.Textured(new[] { ids[s, r], ids[s + 1, r], ids[s + 1, r + 1], ids[s, r + 1] }, new[] { (u0, -v0), (u1, -v0), (u1, -v1), (u0, -v1) }, tex,
+                    m.Textured(new[] { ids[s, r], ids[s + 1, r], ids[s + 1, r + 1], ids[s, r + 1] }, new[] { (u0 * RockScale, -v0 * RockScale), (u1 * RockScale, -v0 * RockScale), (u1 * RockScale, -v1 * RockScale), (u0 * RockScale, -v1 * RockScale) }, tex,
                         new Vector3(MathF.Sin(ang), 0, MathF.Cos(ang)));
                 }
             // the collar: a low concrete drum on the block's top, its top chamfered

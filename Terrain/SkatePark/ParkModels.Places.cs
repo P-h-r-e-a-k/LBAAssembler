@@ -12,7 +12,7 @@ namespace LBAAssembler.Terrain.SkatePark;
 //   - the stand: three tiers of plank seats on a steel frame beside the mini ramp, facing it;
 //   - the repair bench by the snack hatch: a timber bench with a vice, a deck on it with its trucks off, a board of plywood behind with
 //     a deck and tools hung on it;
-//   - the kerbs: a strip of yellow and black along both edges of the lava moat and the lava channel, a steel lip down into the trench --
+//   - the kerbs: a course of kerb stones painted yellow and black along both edges of the lava moat and the lava channel --
 //     the gaps are built, with a painted edge to take off from.
 // The models collide with nothing; none stands in a skate line.
 internal static partial class ParkModels
@@ -36,13 +36,13 @@ internal static partial class ParkModels
             Put(pieces, "the stand by the mini ramp", stand, Stand.X * 512, floor, Stand.Z * 512, 3072);
             counts.Add($"the snack hatch {hut.Shack.Vertices.Count} + {hut.Counter.Vertices.Count} points, the repair bench {bench.Vertices.Count}, the stand {stand.Vertices.Count}");
             // the kerbs: pieces of four cells along each long edge (its own +z out from the lava)
-            var kerb = Kerb(place, 2048);
+            var kerb = Kerb(place, C, 2048);
             var n = 0;
             foreach (var t in new[] { ParkDesign.LavaMoat, ParkDesign.LavaChannel })
                 for (var x = t.X0; x < t.X1 - 0.01; x += 4)
                 {
                     var len = Math.Min(4, t.X1 - x);
-                    var body = Math.Abs(len - 4) < 0.01 ? kerb : Kerb(place, (float)(len * 512));
+                    var body = Math.Abs(len - 4) < 0.01 ? kerb : Kerb(place, C, (float)(len * 512));
                     Put(pieces, $"the lava's kerb at ({x + len / 2:0.#}, {t.Z0})", body, (x + len / 2) * 512, floor, t.Z0 * 512, 2048);
                     Put(pieces, $"the lava's kerb at ({x + len / 2:0.#}, {t.Z1})", body, (x + len / 2) * 512, floor, t.Z1 * 512, 0);
                     n += 2;
@@ -52,22 +52,36 @@ internal static partial class ParkModels
         log.Add($"the park's places: {string.Join("; ", counts)}");
     }
 
-    // A piece of kerb, its own frame: x along it, z out from the trench's edge (0) -- a painted strip KerbWide wide just over the floor,
-    // a steel lip a little down the trench's slope
-    private const float KerbWide = 170, KerbUp = 7;
-    private static Body Kerb(Dictionary<Tex, (int X, int Y)> place, float length)
+    // A piece of kerb, its own frame: x along it, z out from the trench's edge (0) -- a course of kerb stones KerbWide wide and KerbUp
+    // high, their top painted in blocks of yellow and black a quarter of a cell long, a chamfer down to the floor on the park's side and
+    // a face down into the trench on the lava's. (It was a striped strip 7 over the floor: its slanting stripes, a few pixels wide from
+    // the riding view and in and out of the ground under them, lay there as loose yellow triangles)
+    private const float KerbWide = 230, KerbUp = 46, KerbBlock = 256;
+    private static Body Kerb(Dictionary<Tex, (int X, int Y)> place, Func<int, int, int, int> C, float length)
     {
         var m = new Mesh(place);
-        var n = Math.Max(1, (int)MathF.Round(length / 1024));
-        var rows = new (float Z, float Y)[] { (KerbWide, KerbUp), (0, KerbUp), (-80, -72) };
-        var ids = new int[n + 1, rows.Length];
+        int yellow = C(214, 170, 40), black = C(44, 42, 42);
+        // the top's blocks
+        var n = Math.Max(1, (int)MathF.Round(length / KerbBlock));
+        var top = new int[n + 1, 2];
         for (var i = 0; i <= n; i++)
-            for (var r = 0; r < rows.Length; r++) ids[i, r] = m.P(new Vector3(-length / 2 + length * i / n, rows[r].Y, rows[r].Z));
-        for (var i = 0; i < n; i++)
         {
-            float u0 = length * i / n, u1 = length * (i + 1) / n;
-            m.Textured(new[] { ids[i, 0], ids[i + 1, 0], ids[i + 1, 1], ids[i, 1] }, new[] { (u0, 0f), (u1, 0f), (u1, KerbWide), (u0, KerbWide) }, Tex.Hazard, Vector3.UnitY);
-            m.Textured(new[] { ids[i, 1], ids[i + 1, 1], ids[i + 1, 2], ids[i, 2] }, new[] { (u0, 0f), (u1, 0f), (u1, 110f), (u0, 110f) }, Tex.Rust, new Vector3(0, 1, -1));
+            top[i, 0] = m.P(new Vector3(-length / 2 + length * i / n, KerbUp, 14));
+            top[i, 1] = m.P(new Vector3(-length / 2 + length * i / n, KerbUp, KerbWide - 36));
+        }
+        for (var i = 0; i < n; i++)
+            m.Plain(new[] { top[i, 0], top[i + 1, 0], top[i + 1, 1], top[i, 1] }, i % 2 == 0 ? yellow : black, Vector3.UnitY);
+        // the stones' sides: the chamfer to the floor, the face into the trench (a joint every cell: the panel's board line)
+        var s = Math.Max(1, (int)MathF.Round(length / 1024));
+        var rows = new (float Z, float Y)[] { (KerbWide, -4), (KerbWide - 36, KerbUp), (14, KerbUp), (-70, -80) };
+        var ids = new int[s + 1, rows.Length];
+        for (var i = 0; i <= s; i++)
+            for (var r = 0; r < rows.Length; r++) ids[i, r] = m.P(new Vector3(-length / 2 + length * i / s, rows[r].Y, rows[r].Z));
+        for (var i = 0; i < s; i++)
+        {
+            float u0 = length * i / s, u1 = length * (i + 1) / s;
+            m.Textured(new[] { ids[i, 0], ids[i + 1, 0], ids[i + 1, 1], ids[i, 1] }, new[] { (u0, 0f), (u1, 0f), (u1, 60f), (u0, 60f) }, Tex.Smooth, new Vector3(0, 1, 1));
+            m.Textured(new[] { ids[i, 2], ids[i + 1, 2], ids[i + 1, 3], ids[i, 3] }, new[] { (u0, 0f), (u1, 0f), (u1, 150f), (u0, 150f) }, Tex.Panel, new Vector3(0, 1, -1));
         }
         return m.Body();
     }

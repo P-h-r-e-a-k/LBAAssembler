@@ -175,6 +175,7 @@ internal static class ParkPalette
         .Concat(Ramp((204, 196, 176), 4, 0.5, 1.2))                                                        // coping blocks
         .Concat(new[] { (252, 244, 200), (214, 170, 40), (150, 96, 56), (96, 58, 36) })                    // a lamp's glass, hazard yellow, rust
         .ToArray();
+    public static readonly (int R, int G, int B) Fog = (36, 31, 27);
     private static IEnumerable<(int R, int G, int B)> Ramp((int R, int G, int B) c, int n, double lo, double hi) =>
         Enumerable.Range(0, n).Select(i => { var s = lo + (hi - lo) * i / (n - 1); return ((int)Math.Min(255, c.R * s), (int)Math.Min(255, c.G * s), (int)Math.Min(255, c.B * s)); });
 
@@ -187,7 +188,9 @@ internal static class ParkPalette
             fake[c * 3] = (byte)Colours[c].R; fake[c * 3 + 1] = (byte)Colours[c].G; fake[c * 3 + 2] = (byte)Colours[c].B;
             counts[c] = Colours.Length - c;
         }
-        return TemplePalette.Build(sourceXpl, fake, counts, maxShift: 40);
+        // (the fog the rock's own dark, not black: what is past the far plane, and what shows past a wall's back, is the mine going on
+        // in the dark -- black, it was a hole in the picture)
+        return TemplePalette.Build(sourceXpl, fake, counts, maxShift: 40, fogRgb: Fog);
     }
 
     // RESS.HQR's SKYSEA entry (256 x 256: the sea and the sky): all black -- the cave's void past its rock
@@ -211,6 +214,9 @@ internal static class ParkPalette
                 var crack = Math.Abs(N(20, 93) - 0.5) < 0.012 ? 0.45 : 1;
                 var v = (0.55 + 0.9 * beds) * crack;
                 sky[y * 256 + 128 + x] = (byte)SnowColour.Nearest(palette, 30 * v, 25 * v, 22 * v);
+                // (the left half, the sea's -- the engine draws it under any hole in the ground, and where the ground near the camera is
+                // cut off at the near plane: the same rock, darker; black, it was a hole in the picture)
+                sky[y * 256 + x] = (byte)SnowColour.Nearest(palette, 24 * v, 20 * v, 18 * v);
             }
         return sky;
     }
