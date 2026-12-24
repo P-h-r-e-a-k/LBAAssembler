@@ -62,7 +62,10 @@ internal static class ParkTerrain
             int u = gx - ParkDesign.CubeX0 * 64, v = gz - ParkDesign.CubeZ0 * 64;
             var kind = design.Kinds[u, v];
             counts[kind] = counts.TryGetValue(kind, out var c) ? c + 1 : 1;
-            var (page, tx, ty) = pages.Place[(kind, (int)(Noise.Of(gx, gz, 5) * 1000) % Variants)];
+            // (the concrete's saw-cut joints: a slab every four cells each way, 2.9 m -- its variants the tile with a joint along its
+            // first column, its first row, both or neither; they were strewn by chance, a maze of lines)
+            var variant = kind == ParkDesign.Kind.Concrete ? (u % 4 == 0 ? 1 : 0) | (v % 4 == 0 ? 2 : 0) : (int)(Noise.Of(gx, gz, 5) * 1000) % Variants;
+            var (page, tx, ty) = pages.Place[(kind, variant)];
             var diagonal = new IslandPolygon(cube.Polygon(gx % 64, gz % 64, 0)).Diagonal;
             for (var half = 0; half < 2; half++)
             {
@@ -134,8 +137,8 @@ internal static class ParkTiles
                 double a = N(x, y, 8, 0), b = N(x, y, 3, 1);
                 tile[y * Size + x] = kind switch
                 {
-                    // (a joint along the slab's edge every second cell: the tile's own left and top edges in two of the four variants)
-                    ParkDesign.Kind.Concrete => (n % 2 == 0 && x == 0) || (n >= 2 && y == 0) ? (104, 102, 98) : Mix((150, 148, 142), (172, 170, 162), a * 0.7 + b * 0.3),
+                    // (a joint along the slab's edge: the tile's own first column in variants 1 and 3, its first row in 2 and 3)
+                    ParkDesign.Kind.Concrete => ((n & 1) != 0 && x == 0) || ((n & 2) != 0 && y == 0) ? (104, 102, 98) : Mix((150, 148, 142), (172, 170, 162), a * 0.7 + b * 0.3),
                     ParkDesign.Kind.Smooth => Mix((178, 176, 170), (198, 196, 188), a * 0.5 + b * 0.2),
                     // (low and broad: the cliffs stretch a tile up their whole face, and fine specks came out as streaks like rain)
                     ParkDesign.Kind.Rock => Mix((56, 48, 44), (84, 74, 66), N(x, y, 12, 2) * 0.85 + b * 0.15),

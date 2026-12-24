@@ -254,6 +254,7 @@ internal static partial class ParkModels
         Hall(place, palette, design, pieces, log);
         ParkProps(place, palette, design, pieces, log);
         ParkDressing(place, palette, design, pieces, log);
+        ParkPlaces(place, palette, pieces, log);
         log.Add($"the park's object textures: {pages.Count} page(s), {string.Join(", ", Enumerable.Range(0, pages.Count).Select(p => $"{pages.Free(p) / 2} slots free"))}");
         return new Built(pieces, lines, log, pages.List.Skip(1).ToList());
     }
