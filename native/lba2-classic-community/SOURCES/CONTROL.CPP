@@ -1452,6 +1452,11 @@ static int control_watch_holds(const T_CONTROL_WATCH *w) {
         const S32 move = ListObjet[NUM_PERSO].Move;
         return (move == MOVE_MANUAL || move == MOVE_BUGGY_MANUAL) && !CinemaMode;
     }
+    /* (10: race -- the race's phase, RACEMOD.CPP RaceMod_TestPhase) */
+    if (w->what == 10) {
+        extern S32 RaceMod_TestPhase(void);
+        return RaceMod_TestPhase() == w->v;
+    }
     /* (8: skate -- the skate park's board in state v: RACESKATE.CPP) */
     if (w->what == 8) {
         return RaceSkate_ModeNow() == w->v;

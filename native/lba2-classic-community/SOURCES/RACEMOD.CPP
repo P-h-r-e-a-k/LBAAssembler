@@ -7859,6 +7859,7 @@ static void ForgetPowerUps(const char *why);
 static void WinStopStart(S32 now);
 static void RerunLost(S32 now);
 static void RerunFrame(S32 now);
+static int s_testCross = 0;   // the line taken as crossed at the car's next frame (racelap, RaceMod_TestLap)
 void RaceMod_Lap(S32 x, S32 z) {
     // (the previous frame's position; forgotten when the car is put on the grid. Into the cube beside, by no more than RACE_CUBE_STEP --
     // driven over its edge -- where it came from in the new cube's units: a checkpoint runs on over a cube's edge where the road does,
@@ -7884,7 +7885,9 @@ void RaceMod_Lap(S32 x, S32 z) {
     px = x; pz = z; pcx = CurrentCubeX; pcz = CurrentCubeY;
     // (at the start line before the qualifying lap, stopped there: QualifyingArrival -- moving or not)
     QualifyingArrival(0, TimerRefHR);
-    if (!(same || beside) || (x == x0 && z == z0)) return;
+    const int driven = s_testCross;
+    s_testCross = 0;
+    if (!driven && (!(same || beside) || (x == x0 && z == z0))) return;
     // (a ghost played back: the car is driven along it, and no lap is counted -- RaceMod_Frame, GhostWatch)
     if (s_ghostWatch) return;
 
@@ -7938,7 +7941,7 @@ void RaceMod_Lap(S32 x, S32 z) {
         }
 
     // a sprint's finish line, once the race is on
-    if (s_sprint && s_hasFinish && s_laps > 0 && !s_place && s_phase == PHASE_RACE && CrossLine(&s_finishLine, x0, z0, x, z) > 0) {
+    if (s_sprint && s_hasFinish && s_laps > 0 && !s_place && s_phase == PHASE_RACE && (driven || CrossLine(&s_finishLine, x0, z0, x, z) > 0)) {
         // (a time trial's run with more to come: back to the start for the next -- SprintRunAgain)
         if (s_runAgainAt) return;   // (over it already, going back to the start)
         // (a checkpoint missed -- a corner cut: the finish doesn't count, back for it, as a lap's line doesn't. The user, 2026-10-28, Polar
@@ -7958,7 +7961,7 @@ void RaceMod_Lap(S32 x, S32 z) {
         return;
     }
     T_RACE_LINE line = {s_car.LineCubeX, s_car.LineCubeZ, s_car.LineX0, s_car.LineZ0, s_car.LineX1, s_car.LineZ1, s_car.LineDirX, s_car.LineDirZ, s_lineY, s_lineHasY};
-    const int crossedLine = CrossLine(&line, x0, z0, x, z);
+    const int crossedLine = driven ? 1 : CrossLine(&line, x0, z0, x, z);
     // (over it the wrong way before the qualifying lap: QualifyingArrival)
     if (crossedLine < 0 && s_laps == 0) QualifyingArrival(1, TimerRefHR);
     if (crossedLine <= 0) return;
@@ -19671,6 +19674,30 @@ static void WheelPrize(int prize, S32 now) {
 // Console (tests): the checkpoint just passed forgotten, as if missed (racemiss).
 void RaceMod_TestMiss(void) {
     if (RaceMod_Active() && s_next > 0) { s_next--; Log_Info("[racemod] racemiss: checkpoint %d of %d is the next again", s_next + 1, s_nbCheckpoints); }
+}
+// Console (tests): the lap driven, every checkpoint passed, and the line crossed where the car is, for a story played through without its
+// races' driving (racelap): `ms` the lap's time (0: as long as it has been), `last` the race's last lap, `lost` with everyone home before him.
+// Before the lap has begun the crossing begins it, as the car's own would -- a closed race stays closed.
+void RaceMod_TestLap(S32 ms, int last, int lost) {
+    if (!RaceMod_Active() || !s_car.HasLine || CubeMode != CUBE_EXTERIEUR || Comportement != C_BUGGY) { Log_Info("[racemod] racelap: not in his car on a track"); return; }
+    if (s_laps > 0) {
+        s_next = s_nbCheckpoints; s_halfway = 1; s_missBackAt = 0;
+        if (last && s_phase == PHASE_RACE && s_raceLaps > 0) s_laps = s_raceLaps;
+        if (ms > 0) s_lapStart = TimerRefHR - ms;
+        if (lost)
+            for (int n = 0; n < RACE_MAX_OPPONENTS; n++)
+                if (s_opp[n].Count && s_opp[n].Scenes) s_opp[n].Laps = s_sprint ? 2 : s_raceLaps + 1;
+    }
+    s_testCross = 1;
+    Log_Info("[racemod] racelap: %s, lap %d of %d", s_phase == PHASE_QUALIFYING ? "qualifying" : s_phase == PHASE_RACE ? "the race" : s_phase == PHASE_GRID ? "on the grid" : "waiting", (int)s_laps, s_raceLaps);
+}
+// Console (tests), `when race <phase>`: 1 the qualifying lap being driven, 2 on the grid, 3 the race, 4 over with his place known, 0 none of them.
+extern "C" S32 RaceMod_TestPhase(void) {   // (C: CONTROL.CPP's watches ask)
+    if (!RaceMod_Active()) return 0;
+    if (s_place > 0) return 4;
+    if (Comportement != C_BUGGY) return 0;
+    if (s_phase == PHASE_GRID) return 2;
+    return s_laps <= 0 ? 0 : s_phase == PHASE_QUALIFYING ? 1 : s_phase == PHASE_RACE ? 3 : 0;
 }
 // Console (tests): the car sent back for checkpoint `k` (1 the first), as a sprint's finish does with it missed (raceback).
 void RaceMod_TestBack(int k) {

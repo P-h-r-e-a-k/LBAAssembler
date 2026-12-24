@@ -2582,6 +2582,14 @@ static void cmd_storylog(int argc, const char *argv[]) {
     Console_Print("storylog: %s", DbgStoryLog ? "ON" : "OFF");
 }
 
+/* `race <phase>`: qualify the qualifying lap, grid, go the race, over (RACEMOD.CPP RaceMod_TestPhase); -1 none of these. */
+static int watch_race_phase(const char *name) {
+    static const char *const phases[] = {"none", "qualify", "grid", "go", "over"};
+    for (int k = 0; k < 5; k++)
+        if (!strcasecmp(name, phases[k])) return k;
+    return -1;
+}
+
 /* when <cond> | cmd | cmd ...   and   until <cond> [every <ticks>] [max <tries>] | cmd | cmd ...
    <cond>: cube <n> | notcube <n> | var <n> <op> <v> | varcube <n> <op> <v>, op one of = != < > <= >=. The commands after the bars
    (';' already splits a console line, so '|' here) run once as the condition holds (when), or every <ticks> until it does (until:
@@ -2640,6 +2648,9 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
         what = 9; op = 0; v = 0; used = 1; /* (Twinsen the player's: manual moves, no cut-scene -- CONTROL.CPP control_watch_holds) */
     } else if (nt >= 1 && (!strcasecmp(tok[0], "incar") || !strcasecmp(tok[0], "onfoot"))) {
         what = 5; op = 0; v = strcasecmp(tok[0], "incar") ? 0 : 1; used = 1; /* (Twinsen at the wheel of his car, or not) */
+    } else if (nt >= 2 && !strcasecmp(tok[0], "race")) {
+        what = 10; op = 0; v = watch_race_phase(tok[1]); used = 2; /* (the race's phase: RACEMOD.CPP RaceMod_TestPhase) */
+        if (v < 0) what = -1;
     } else if (nt >= 3 && !strcasecmp(tok[0], "facing")) {
         what = 7; n = atoi(tok[1]); op = 0; v = atoi(tok[2]); used = 3; /* (Twinsen's heading within v of n) */
     } else if (nt >= 2 && !strcasecmp(tok[0], "skate")) {
@@ -2658,7 +2669,7 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
                 op = k;
     }
     if (what < 0 || op < 0) {
-        Console_Print("%s: what condition is that? (cube N | notcube N | var N op V | varcube N op V | said N | walkdone | free | incar | onfoot | near ACTOR X Z R)", until ? "until" : "when");
+        Console_Print("%s: what condition is that? (cube N | notcube N | var N op V | varcube N op V | said N | walkdone | free | incar | onfoot | race qualify/grid/go/over | near ACTOR X Z R)", until ? "until" : "when");
         return;
     }
     for (int k = used; k + 1 < nt; k += 2) {
@@ -2687,6 +2698,15 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
         int w2 = -1, nn = 0, o2 = 0, v2 = 0;
         if (n2t >= 5 && !strcasecmp(t2[0], "near")) {
             w2 = 6; nn = atoi(t2[1]); v2 = atoi(t2[4]);
+        } else if (n2t >= 1 && !strcasecmp(t2[0], "walkdone")) {
+            w2 = 4;
+        } else if (n2t >= 1 && !strcasecmp(t2[0], "free")) {
+            w2 = 9;
+        } else if (n2t >= 1 && (!strcasecmp(t2[0], "incar") || !strcasecmp(t2[0], "onfoot"))) {
+            w2 = 5; v2 = strcasecmp(t2[0], "incar") ? 0 : 1;
+        } else if (n2t >= 2 && !strcasecmp(t2[0], "race")) {
+            w2 = 10; v2 = watch_race_phase(t2[1]);
+            if (v2 < 0) w2 = -1;
         } else if (n2t >= 3 && !strcasecmp(t2[0], "facing")) {
             w2 = 7; nn = atoi(t2[1]); v2 = atoi(t2[2]);
         } else if (n2t >= 2 && !strcasecmp(t2[0], "skate")) {
@@ -2702,7 +2722,7 @@ static void cmd_watch(int until, int argc, const char *argv[]) {
                     o2 = k;
         }
         if (w2 < 0 || o2 < 0 || !Control_AddWatch(0, w2, nn, o2, v2, 1, 0, "")) {
-            Console_Print("%s: what condition after & is that? (near ACTOR X Z R | near ACTOR actor M R | facing BETA D | cube N | notcube N | var N op V | varcube N op V)", until ? "until" : "when");
+            Console_Print("%s: what condition after & is that? (walkdone | free | incar | onfoot | race PHASE | near ACTOR X Z R | near ACTOR actor M R | facing BETA D | cube N | notcube N | var N op V | varcube N op V)", until ? "until" : "when");
         } else {
             if (w2 == 6) {
                 Control_WatchPlace(atoi(t2[2 + (strcasecmp(t2[2], "actor") ? 0 : 1)]), strcasecmp(t2[2], "actor") ? atoi(t2[3]) : INT_MIN);
@@ -3525,6 +3545,18 @@ static void cmd_racemiss(int argc, const char *argv[]) {
     RaceMod_TestMiss();
     Console_Print("racemiss");
 }
+/* racelap [seconds] [last] [lost]: the lap taken as driven, the line crossed where the car is (RACEMOD.CPP RaceMod_TestLap). */
+static void cmd_racelap(int argc, const char *argv[]) {
+    extern void RaceMod_TestLap(S32 ms, int last, int lost);
+    S32 ms = 0;
+    int last = 0, lost = 0;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "last")) last = 1;
+        else if (!strcmp(argv[i], "lost")) last = lost = 1;
+        else ms = (S32)(atof(argv[i]) * 1000);
+    }
+    RaceMod_TestLap(ms, last, lost);
+}
 /* darthits <t20|d12|bull|25|19>...: the player's next darts land there, no aim (RACEMOD.CPP RaceMod_TestDarts: the darts achievement's tests). */
 static void cmd_darthits(int argc, const char *argv[]) {
     extern void RaceMod_TestDarts(int n, const char *const *spots);
@@ -3940,6 +3972,9 @@ void Console_RegisterAll(void) {
                               "Saves Best laps.png and puts it on the clipboard, unless LBA2_NO_CLIPBOARD is set (RACEGAME.CPP).");
     Console_RegisterCommandEx("raceback", cmd_raceback, "Race-track test: the car sent back for checkpoint k, as a sprint's finish does with it missed", "raceback <k>",
                               "Sets the next checkpoint to k and puts the car before it (RACEMOD.CPP).");
+    Console_RegisterCommandEx("racelap", cmd_racelap, "Race-track test: the lap taken as driven", "racelap [seconds] [last] [lost]",
+                              "In his car: every checkpoint passed and the line crossed where he is, in that lap time. The first begins the "
+                              "lap; `last` ends the race in the place he has, `lost` with everyone home before him (RACEMOD.CPP).");
     Console_RegisterCommandEx("racemiss", cmd_racemiss, "Race-track test: the checkpoint just passed forgotten, as if missed", "racemiss",
                               "The next checkpoint goes back one (RACEMOD.CPP).");
     Console_RegisterCommandEx("darthits", cmd_darthits, "Darts test: where the player's next darts land", "darthits <t20|d12|bull|25|19>...",
