@@ -68,12 +68,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "A metre and a half of air off the vert. Pump the walls on the way, and let the coping throw you.",
-            "Un mètre et demi de hauteur au-dessus du vert. Prends de la vitesse sur les courbes, et laisse le rebord te lancer.",
-            "Anderthalb Meter Luft über der Vert-Rampe. Hol Schwung an den Wänden und lass dich von der Kante werfen.",
-            "Metro y medio de aire sobre la rampa vertical. Coge impulso en las paredes y deja que el borde te lance.",
-            "Un metro e mezzo d'aria sulla rampa verticale. Prendi slancio sulle pareti e lascia che il bordo ti lanci.",
-            "Metro e meio de ar acima da rampa vertical. Ganha balanço nas paredes e deixa que a borda te atire.",
+            "A metre and a half of air off the vert. Pump the walls on the way: crouch across the flat, and stand up through the curve. Then stand up once more just as you leave the coping, and it throws you.",
+            "Un mètre et demi de hauteur au-dessus du vert. Pompe dans les courbes : accroupis-toi sur le plat, et relève-toi dans la courbe. Puis relève-toi encore juste en quittant le rebord, et il te lance.",
+            "Anderthalb Meter Luft über der Vert-Rampe. Pump an den Wänden: Geh im Flachen in die Hocke und steh in der Rundung auf. Dann steh noch einmal auf, genau wenn du die Kante verlässt, und sie wirft dich.",
+            "Metro y medio de aire sobre la rampa vertical. Bombea en las paredes: agáchate en el llano y levántate en la curva. Luego levántate otra vez justo al dejar el borde, y te lanza.",
+            "Un metro e mezzo d'aria sulla rampa verticale. Pompa sulle pareti: accovacciati sul piano e rialzati nella curva. Poi rialzati ancora proprio mentre lasci il bordo, e ti lancia.",
+            "Metro e meio de ar acima da rampa vertical. Bombeia nas paredes: agacha-te no plano e levanta-te na curva. Depois levanta-te outra vez mesmo ao deixar a borda, e ela atira-te.",
         },
         new[]
         {
@@ -149,12 +149,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Use weapon in the air flips the board. Hold a direction with it for another flip. Land before it's round and you bail.",
-            "Utilisation arme en l'air fait tourner la planche. Avec une direction, c'est une autre figure. Si tu atterris avant la fin du tour, tu tombes.",
-            "Waffengebrauch in der Luft dreht das Brett. Mit einer Richtung dazu gibt es einen anderen Flip. Landest du vor Ende der Drehung, stürzt du.",
-            "Usar arma en el aire hace girar la tabla. Con una dirección, sale otro giro. Si aterrizas antes de que dé la vuelta, te caes.",
-            "Utilizzazione arma in aria fa girare la tavola. Con una direzione fai un altro flip. Se atterri prima che abbia finito il giro, cadi.",
-            "Utilizar arma no ar faz rodar a prancha. Com uma direção, sai outro flip. Se aterrares antes de ela dar a volta, cais.",
+            "Use weapon with a direction flicks the board off your feet. Tap it and it comes back round to you. Hold it, and let go just as the board comes flat: that's your own catch, and it pays more. Let go too soon and you land on whatever's under you.",
+            "Utilisation arme avec une direction fait partir la planche sous tes pieds. Un petit coup et elle revient toute seule. Maintiens, et relâche juste quand la planche revient à plat : là, c'est toi qui la rattrapes, et ça rapporte plus. Relâche trop tôt et tu atterris sur ce qu'il y a sous toi.",
+            "Waffengebrauch mit einer Richtung flippt das Brett von deinen Füßen. Tipp es an, und es kommt von selbst zurück. Halte es, und lass los, genau wenn das Brett wieder flach liegt: Das ist dein eigener Catch, und der bringt mehr. Lässt du zu früh los, landest du auf dem, was gerade unter dir ist.",
+            "Usar arma con una dirección hace saltar la tabla de tus pies. Un toque y vuelve sola. Mantenla, y suelta justo cuando la tabla vuelva a estar plana: esa la atrapas tú, y vale más. Suelta demasiado pronto y aterrizas sobre lo que tengas debajo.",
+            "Utilizzazione arma con una direzione fa partire la tavola da sotto i piedi. Un colpetto e torna da sola. Tienila premuta, e rilascia proprio quando la tavola torna piatta: quella presa è tua, e rende di più. Rilascia troppo presto e atterri su quello che hai sotto.",
+            "Utilizar arma com uma direção faz a prancha saltar-te dos pés. Um toque e ela volta sozinha. Mantém, e larga mesmo quando a prancha voltar a ficar plana: essa apanhas tu, e rende mais. Larga cedo demais e aterras no que estiver por baixo de ti.",
         },
         new[]
         {
@@ -176,12 +176,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Spin with left and right in the air. Two half-turns is a 360; five is the 900. Nobody here's landed one yet.",
-            "Tourne avec gauche et droite en l'air. Deux demi-tours, c'est un 360 ; cinq, c'est le 900. Personne ici ne l'a encore réussi.",
-            "Dreh dich in der Luft mit links und rechts. Zwei halbe Drehungen sind ein 360er, fünf sind der 900er. Den hat hier noch keiner gestanden.",
-            "Gira con izquierda y derecha en el aire. Dos medias vueltas son un 360; cinco, el 900. Aquí nadie lo ha clavado todavía.",
-            "Gira con sinistra e destra in aria. Due mezzi giri fanno un 360; cinque, il 900. Qui nessuno l'ha ancora chiuso.",
-            "Roda com esquerda e direita no ar. Duas meias-voltas são um 360; cinco, o 900. Aqui ninguém o acertou ainda.",
+            "Spin with left and right in the air. Lean into it while you crouch and the pop throws you round faster. Stop turning before the ground and land with the board straight, forward or backward: land it crooked and it slides out. Steer against the slide and you might save it.",
+            "Tourne avec gauche et droite en l'air. Penche-toi dans le sens du tour pendant que tu es accroupi, et l'impulsion te lance plus vite. Arrête de tourner avant le sol et pose la planche droite, en avant ou en arrière : de travers, elle dérape. Braque contre la glissade et tu peux la rattraper.",
+            "Dreh dich in der Luft mit links und rechts. Lehn dich schon in der Hocke hinein, dann wirft dich der Absprung schneller herum. Hör vor dem Boden auf zu drehen und lande mit geradem Brett, vorwärts oder rückwärts: Schief gelandet rutscht es weg. Lenk gegen das Rutschen, dann rettest du es vielleicht.",
+            "Gira con izquierda y derecha en el aire. Inclínate hacia el giro mientras estás agachado y el salto te lanza más rápido. Deja de girar antes del suelo y aterriza con la tabla recta, hacia delante o hacia atrás: torcida, derrapa. Gira contra el derrape y quizá lo salves.",
+            "Gira con sinistra e destra in aria. Piegati nel senso del giro mentre sei accovacciato e lo stacco ti lancia più veloce. Smetti di girare prima del suolo e atterra con la tavola dritta, in avanti o all'indietro: storta, scivola via. Sterza contro la scivolata e forse la salvi.",
+            "Roda com esquerda e direita no ar. Inclina-te para o lado da volta enquanto estás agachado e o salto lança-te mais depressa. Para de rodar antes do chão e aterra com a prancha direita, para a frente ou para trás: torta, ela derrapa. Vira contra a derrapagem e talvez a salves.",
         },
         new[]
         {
