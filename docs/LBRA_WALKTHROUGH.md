@@ -1266,6 +1266,27 @@ on them. The tunnel's finished: you may as well use it."
 
 The Wannies' tunnel leads to Mosquibees Island.
 
+**The skate park in the old mine: riding the board.** (Off the story; the coach's ten goals are his own list.) On the Hoverboard in the
+park the view goes behind Twinsen and follows him, and the board is ridden with his own keys:
+
+- **Forward** pushes; **left and right** carve. **Behaviour action** held crouches him, and letting go pops an ollie: the longer the
+  crouch, the higher. Left or right held in the crouch winds him up, and the pop throws him round that way.
+- **On a wall**, crouch across the flat and stand up (let go) through the curve: that's a pump, and it adds speed; crouching in the
+  curve loses it. Standing up just as he leaves the lip throws him higher; staying crouched keeps him low.
+- **Use weapon with a direction, in the air,** flicks the board off his feet (left and right roll it: kickflip, heelflip; down and up
+  turn it flat: shove-its; the corners do both: varial flips, 360 flips, hardflips). Tapped, the board comes back round to his feet.
+  Held, it keeps turning (a double, a triple) until the key is let go, and letting go just as it comes flat is his own catch, which
+  pays half as much again. Let go too early his feet miss it ("Missed"): press Use weapon again as it comes round, or he lands on the
+  board as it lies and falls.
+- **Left and right in the air** spin him, slowly at first, and a little after the key is let go; faster wound up, and faster tucked
+  into a grab (**Talk/Search**, with a direction for the grab). The board has to point the way he goes as he lands, forward or
+  backward: nearly straight is "Clean", a bit off is "Sketchy" (a wobble, half the points), further off it slides out, and steering
+  against the slide in time saves it ("Saved!"). Sideways, he falls. Holding the crouch as he lands takes a hard landing.
+- **Sidestep** at a rail locks him on (balance with left and right); just before landing on a wall it's a revert; and the coach and
+  the park's skaters tell the rest.
+
+A fall slides him on the way he went; any key pressed gets him up sooner.
+
 ---
 
 ## Chapter 10: Mosquibees Island
