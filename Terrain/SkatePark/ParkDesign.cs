@@ -6,11 +6,12 @@ namespace LBAAssembler.Terrain.SkatePark;
 // ground the park's floors, tiers, ramps and trenches as the joined plan lays them out (E:/dump/TEMP/nov30/skate/plan_joined.png,
 // M4_park_spec.md). x east, z south, in the park's cells from its north-west corner; heights in the game's units.
 //   West cube, the street side: 1 the lift landing (upper tier), 2 the temple landing and its door, 3 the Temple Steps down to 4 the plaza,
-//   5 the lava moat, 6 the rail garden, 7 the long bank up the west side to the upper tier, 8 the ledges, 9 the park office.
+//   5 the lava moat, 6 the rail garden, 7 the long bank up the west side to the upper tier, 8 the ledges, 9 the mini ramp and its stand
+//   (where the park office's gravel was); quarter-pipes at the lanes' ends (Quarters), the snack hatch on the north wall.
 //   The join: 10 the junction plaza on the cube edge.
 //   East cube, the Pit: 11 the Deck (upper tier), 12 the Big Wall down from it, 13 the vert ramp, 14 the spine, 15 the lava channel,
-//   16 the kidney bowl, 17 the pit plaza, 18 the Timber Line.
-// Rock round the open floor: tall cliffs on the north and west (the far side from the game's camera), a lower rim to the south and east.
+//   16 the pool, 17 the pit plaza, 18 the Timber Line; a quarter-pipe facing the Big Wall, one at each line's end.
+// Rock round the open floor: a low rim all round, the hall's walls and roof over it (ParkModels.Hall), lit by its lamps (ParkLight).
 internal sealed class ParkDesign
 {
     public const int Width = 128, Depth = 64;
@@ -142,7 +143,8 @@ internal sealed class ParkDesign
     {
         new("the quarter-pipe facing the Big Wall", 97.5, 16, 18, 3072, 2414, Vert, 256),
         new("the quarter-pipe at the Pit's east end", 120.6, 33.5, 10, 3072, 1280, 1280, 500),
-        new("the quarter-pipe at the junction's south end", 67, 58.2, 12, 2048, 1280, 1280, 600),
+        // (all of it in the east cube: a shape and its model are one scene's)
+        new("the quarter-pipe at the junction's south end", 69, 58.2, 9, 2048, 1280, 1280, 600),
         new("the quarter-pipe under the lift landing", 18.5, 15.6, 10, 0, 1100, 1100, 300),
         new("the quarter-pipe under the north ledge", 50.5, 7.7, 10, 0, 1100, 1100, 300),
         new("the long quarter-pipe on the south wall", 42, 57.7, 27, 2048, 1100, 1100, 600),

@@ -58,7 +58,7 @@ internal static partial class ParkModels
     private static Body Kerb(Dictionary<Tex, (int X, int Y)> place, float length)
     {
         var m = new Mesh(place);
-        var n = Math.Max(1, (int)MathF.Round(length / 512));
+        var n = Math.Max(1, (int)MathF.Round(length / 1024));
         var rows = new (float Z, float Y)[] { (KerbWide, KerbUp), (0, KerbUp), (-80, -72) };
         var ids = new int[n + 1, rows.Length];
         for (var i = 0; i <= n; i++)

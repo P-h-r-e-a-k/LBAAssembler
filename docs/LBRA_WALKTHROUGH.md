@@ -1266,8 +1266,35 @@ on them. The tunnel's finished: you may as well use it."
 
 The Wannies' tunnel leads to Mosquibees Island.
 
-**The skate park in the old mine: riding the board.** (Off the story; the coach's ten goals are his own list.) On the Hoverboard in the
-park the view goes behind Twinsen and follows him, and the board is ridden with his own keys:
+**On the side: the skate park.** The Wannies' mine is a skate park now, one hall of the mine under a roof of rock and timber beams,
+lit by hanging lamps and floodlights on pillars of rock. Its two ways in are the mine's lift and the temple's door, and it's ridden on
+the Hoverboard. It isn't part of the story: come when you like.
+
+The street side (in from the lift or the temple):
+- the **Temple Steps** down from the temple's landing, a handrail each side and a hubba ledge down the middle;
+- the **plaza** at their foot: two flat rails, a funbox, a manual pad, a long ledge, and the kicker over the **lava moat**;
+- the **ledges' lane** on the west, a quarter-pipe under the lift landing at its head; the **long bank** beside it up to the lift landing;
+- the **rail garden** south of the moat, a long quarter-pipe on the south wall where its lines end;
+- the **mini ramp** in the south-west corner, of plywood, a stand of seats beside it;
+- the **snack hatch** and the repair bench against the north wall, off the junction; a quarter-pipe beside them.
+
+The Pit (east, across the junction):
+- the **Deck** up top, its **roll-in** down into the junction (a quarter-pipe on the south wall where it runs out) and the **Big Wall**
+  down into the Pit;
+- facing the Big Wall, a quarter-pipe as high as the vert ramp: drop down the wall and it throws you into a vert air;
+- the **vert ramp** behind it, of plywood; you drop in from its decks;
+- the **spine** on the Pit's floor, a quarter-pipe at the east end of its line;
+- the **lava channel**, and south of it the **Timber Line** and the **pool**: a kidney of three lobes, deep and shallow ends run into one
+  another, pool coping round its rim and a band of blue tiles under it;
+- the **mine-cart track** round the upper rim, a grind from the lift landing to the Pit's floor.
+
+Every lane ends in a quarter-pipe that sends the board back, so a line can go on as long as you can hold it.
+
+**The coach** stands on the lift landing and gives ten goals, one at a time: a 500-point combo; a grind of a second and a half; a Lava
+Gap; a manual of three seconds; a metre and a half of air off the vert (the Big Wall's line does it); four seconds on the cart track; an
+Invert; a combo of six tricks; a 10,000-point combo; a McTwist. Six Wannies skate the park and eight more watch.
+
+**Riding the board.** On the Hoverboard in the park the view goes behind Twinsen and follows him, and the board is ridden with his own keys:
 
 - **Forward** pushes; **left and right** carve. **Behaviour action** held crouches him, and letting go pops an ollie: the longer the
   crouch, the higher. Left or right held in the crouch winds him up, and the pop throws him round that way.
