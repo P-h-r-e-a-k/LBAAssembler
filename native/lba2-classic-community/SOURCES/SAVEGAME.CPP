@@ -2358,6 +2358,13 @@ S32 LoadContexte(S32 *savetimerrefhr) {
 #if defined(DEBUG_TOOLS) || defined(TEST_TOOLS)
         Message("Warning: La sauvegarde ne correspond pas au scénario !", TRUE);
 #endif
+        // (the scene has changed since the save, an update's: it starts afresh, and he starts where he had come into it. The scene's own
+        // start is only a place to put him where nothing else does -- on the islands outside often the scene's middle, in the rock)
+        if (SceneStartX > 0 && SceneStartZ > 0) {
+            CubeStartX = SceneStartX;
+            CubeStartY = SceneStartY;
+            CubeStartZ = SceneStartZ;
+        }
         SceneStartX = -1;
     }
 #endif
