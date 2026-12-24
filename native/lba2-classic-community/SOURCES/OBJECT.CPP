@@ -2440,6 +2440,9 @@ S32 CheckValidObjPos(U8 numobj, U8 owner) {
             return FALSE;
 
         // teste ZV dans ZV des objets du decors
+        // (every one of them: the one the last place tried was refused for is skipped otherwise -- cf WorldColBrickDecors() -- and the next
+        // place, a step round and in the same wall, taken: Twinsen out of his car inside Otringal's balustrade, unable to walk)
+        NumDecorsCol = -1;
         if (WorldColBrickDecors(x0, y0, z0, x1, y1, z1) == 1)
             return FALSE;
 
@@ -2456,6 +2459,16 @@ S32 CheckValidObjPos(U8 numobj, U8 owner) {
             if (col == CJ_FOOT_WATER)
                 col = 0;
             col |= MapPolyGround[IndexMapPolyTested].Col;
+
+            // (a race-track mod's raised road over it is what he stands on, whatever the ground under it is, as where he walks -- RACEMOD.CPP
+            // RaisedCol: beside a car on Otringal's palace road no place was free, and he was left in the last one tried, the balustrade)
+            if (col) {
+                extern S32 (*TerrainColHook)(S32 x, S32 z, S32 col);
+                RaceMod_FloorFor(ptrobj->Obj.Y);
+                if (TerrainColHook != NULL && !TerrainColHook(ptrobj->Obj.X, ptrobj->Obj.Z, 1))
+                    col = 0;
+                RaceMod_FloorForNothing();
+            }
 
             if (col)
                 return FALSE;

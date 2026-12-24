@@ -1145,6 +1145,13 @@ S32 LoadGame(void) {
         }
     }
 
+    /* The last valid position is this place, when the save has him on one: the save holds none then, and it is only taken as he moves off
+     * it. A death before that (UseOneClover) puts back what was taken last otherwise -- the new game's start, every variable with it. */
+    if (ValidePos && ListObjet[NUM_PERSO].LifePoint > 0) {
+        memcpy(&ValideHero, &ListObjet[NUM_PERSO], sizeof(T_OBJET));
+        SaveValidePos();
+    }
+
     SaveTimer();
 
     return flaginit;

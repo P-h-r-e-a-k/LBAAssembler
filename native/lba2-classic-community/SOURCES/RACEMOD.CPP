@@ -893,7 +893,7 @@ static S32 s_runAgainAt = 0;                // ... when the car goes back to the
 #define RACE_RUN_AGAIN_MS 1500             // ... this long after its finish line
 static int s_winSet[2 * RACE_MAX_SETS], s_nbWinSet = 0;
 static int s_onceWon = 0;                  // once_won=: a race won stays won (Inert)
-// rerun=<var> [<entity>] and rerun_text=<text> <default win text> (the user, 2026-11-24: "I just failed to win the citadel 2 race but was
+// rerun=<var> [<entity>] and rerun_text=<text> <default win text> [<the flag marshal's two, without the entity in the scene>] (the user, 2026-11-24: "I just failed to win the citadel 2 race but was
 // still awarded the cup for winning, if Twinsen doesn't win let's have him told by Mr. Paul that there were some irregularities during the
 // race and it's going to be re-run later, after Twinsen drives to a different scene and comes back let's have the race start again ...
 // Every time he doesn't win let's remove a car from the grid as 'disqualified', if all of his opponents get disqualified then Twinsen
@@ -904,7 +904,7 @@ static int s_onceWon = 0;                  // once_won=: a race won stays won (I
 // for opponent n + 1, kept in the save) and off the grid from then on (OpponentAway). The race runs again once Twinsen has left the
 // scene and come back: an outside scene loaded reads the race file afresh (RaceMod_Island). Every car of the grid disqualified, the
 // official says the second text instead, and the race is won: win='s variables then, and the win's own scene (win_stop=) follows.
-static int s_rerunVar = -1, s_rerunBy = -1, s_rerunText = -1, s_rerunWinText = -1;
+static int s_rerunVar = -1, s_rerunBy = -1, s_rerunText = -1, s_rerunWinText = -1, s_rerunMText = -1, s_rerunMWinText = -1;
 // demo_var=<var>: the game variable a Story Mode demo is marked by (RACEGAME.CPP's Play Demo): 1 from its first moment, in the save. The
 // story set's own key, kept over every island's file read since (not cleared with a track)
 static int s_demoVar = -1;
@@ -7087,7 +7087,7 @@ static void Load(const char *path, int carOnly = 0) {
             int var = -1, by = -1;
             if (sscanf(v, "%d %d", &var, &by) >= 1 && var >= 0 && var < MAX_VARS_GAME) { s_rerunVar = var; s_rerunBy = by; }
         }
-        else if (!strcmp(key, "rerun_text")) sscanf(v, "%d %d", &s_rerunText, &s_rerunWinText);
+        else if (!strcmp(key, "rerun_text")) sscanf(v, "%d %d %d %d", &s_rerunText, &s_rerunWinText, &s_rerunMText, &s_rerunMWinText);
         else if (!strcmp(key, "demo_var")) { const int var = atoi(v); if (var >= 0 && var < MAX_VARS_GAME) s_demoVar = var; }
         else if (!strcmp(key, "win_pull")) {
             int n, var, value, delay;
@@ -9582,7 +9582,9 @@ void RaceMod_Goto(int n, const double *xz);
 extern "C" int RaceMod_Walking(void);
 static void RerunSay(S32 now) {
     T_OBJET *h = &ListObjet[NUM_PERSO];
-    const int text = s_rerunDefault && s_rerunWinText >= 0 ? s_rerunWinText : s_rerunText;
+    int text = s_rerunDefault && s_rerunWinText >= 0 ? s_rerunWinText : s_rerunText;
+    // (the official not in the scene -- Mr. Paul at the wheel of his own car on the town circuit: the flag marshal, in her own words)
+    if (s_rerunActor <= 0 && s_rerunMText >= 0) text = s_rerunDefault && s_rerunMWinText >= 0 ? s_rerunMWinText : s_rerunMText;
     int speaker = NUM_PERSO;
     if (s_rerunActor > 0 && s_rerunActor < (int)NbObjets) {
         T_OBJET *a = &ListObjet[s_rerunActor];
@@ -12392,6 +12394,7 @@ static void DrawFigures(void) {
 // where it stands in this cube's terms (its scene's head read once for each scene it stands in: its island, its cube) -- 0 off this island
 // or indoors. KeptBody: its body (BODY.HQR) -- his own car's, the car actor's entity's own; the hovercraft's, its parked one.
 static int KeptKind(void);
+static int HoverDriven(void);
 static int HireOn(void);
 static int KeptHere(S32 *x, S32 *y, S32 *z) {
     static S32 headScene = -1, headIsland = -1, headX = 0, headZ = 0, headOutside = 0;
@@ -14748,6 +14751,9 @@ void RaceMod_GameLoaded(void) {
     s_winStop = 0; s_justWon = 0;
     // (the hydroglider's buoy course: a run on as the game was saved starts over -- from the start line, its clock gone: HydroFrame)
     s_hydroLive = 0; s_hydroHas = 0; s_hydroNext = 0;
+    // (a game saved in the hired hovercraft at sea: held on the water from the first frame -- Twinsen moves before HovercraftFrame first runs,
+    // and he drowned in it)
+    if (RaceMod_Active() && s_hoverVar >= 0 && s_hoverVar < MAX_VARS_GAME && HoverDriven()) s_hoverOn = 1;
     // (a game saved as a crossing's next scene began, its in-car variable 1: that scene's arrival, whatever scene was seen before -- FerryFrame)
     s_ferryInCarOff = -1;
     // (a game saved past a won race whose win_pull= cue was never given: given now. Here, not as the island loads -- the save's wide game
@@ -19686,7 +19692,7 @@ void RaceMod_TestLap(S32 ms, int last, int lost) {
         if (ms > 0) s_lapStart = TimerRefHR - ms;
         if (lost)
             for (int n = 0; n < RACE_MAX_OPPONENTS; n++)
-                if (s_opp[n].Count && s_opp[n].Scenes) s_opp[n].Laps = s_sprint ? 2 : s_raceLaps + 1;
+                if (s_opp[n].Count && s_opp[n].Scenes) { s_opp[n].Laps = s_sprint ? 2 : s_raceLaps + 1; if (s_firstHome < 0) s_firstHome = n; }
     }
     s_testCross = 1;
     Log_Info("[racemod] racelap: %s, lap %d of %d", s_phase == PHASE_QUALIFYING ? "qualifying" : s_phase == PHASE_RACE ? "the race" : s_phase == PHASE_GRID ? "on the grid" : "waiting", (int)s_laps, s_raceLaps);
@@ -29084,6 +29090,11 @@ static void HoverRaftFrame(void) {
     ClearRealAngle(st);
     if (s_hoverRaftHid) { hero->Flags &= ~INVISIBLE; s_hoverRaftHid = 0; }
 }
+// (the hired hovercraft the one driven, here)
+static int HoverDriven(void) {
+    return ListVarGame[s_hoverVar] == 2 && (S32)Island == s_hoverIsland && KeptKind() != 2
+           && (CubeMode == CUBE_EXTERIEUR || (CubeMode == CUBE_INTERIEUR && RaceMod_DriveIn((S32)NumCube)));
+}
 static void HovercraftFrame(void) {
     if (s_hoverVar < 0 || s_hoverVar >= MAX_VARS_GAME || NewCube != -1) return;
     if (!s_hoverResolved) {
@@ -29120,8 +29131,7 @@ static void HovercraftFrame(void) {
     }
     // (the hovercraft the one driven -- not his own car, the hovercraft parked meanwhile: KeptKind 2)
     // (and in a room it may be driven into, drive_in= -- held on the room's water, drawn by its stand-in: HoverRaftFrame)
-    s_hoverOn = ListVarGame[s_hoverVar] == 2 && (S32)Island == s_hoverIsland && KeptKind() != 2
-                && (CubeMode == CUBE_EXTERIEUR || (CubeMode == CUBE_INTERIEUR && RaceMod_DriveIn((S32)NumCube)));
+    s_hoverOn = HoverDriven();
     if (s_hoverOn) { s_driveBody = s_hoverBody; s_driveAnim = s_hoverAnim; s_driveSmall = -1; }
     else if (s_hoverWasOn) s_driveBody = s_driveAnim = -1;
     s_hoverWasOn = s_hoverOn;
@@ -33293,7 +33303,7 @@ static void ResetTrack(void) {
     s_paradeAgainVar = -1; s_paradeRestVar = -1; s_sessionVar = -1; s_sessionDriven = 0; s_sessionWas = 0; s_sessionOffSince = 0;
     s_beatText = -1; s_paradeOpp = -1; s_paradeVar = -1; s_nbParade = 0; s_paradeParkScene = -1; s_paradeEmpty = -1; s_paradeFullGen = -1; s_paradeEmptyOn = 0; s_paradeS = s_paradeSpeed = 0; s_paradeActorNow = -1;
     s_main = -1; s_beatMain = 0; s_nbFinishSet = 0;
-    s_rerunVar = s_rerunBy = s_rerunText = s_rerunWinText = -1; s_rerunStep = 0; s_rerunDq = -1; s_rerunDefault = 0; s_rerunActor = -1; s_firstHome = -1; s_sayMarshal = 0;
+    s_rerunVar = s_rerunBy = s_rerunText = s_rerunWinText = s_rerunMText = s_rerunMWinText = -1; s_rerunStep = 0; s_rerunDq = -1; s_rerunDefault = 0; s_rerunActor = -1; s_firstHome = -1; s_sayMarshal = 0;
     s_lapRecordVar = s_marginVar = s_noHitVar = s_weatherVar = s_tortoiseOpp = s_tortoiseText = s_unlockAtVar = -1; s_unlockAtDone = 0; s_nbFootRooms = 0; s_footRoom = -1; s_heroMissileHits = 0; s_tortoiseAt = 0; s_tortoiseArmed = 0;
     s_unlockWin[0] = s_unlockBeat[0] = 0;
     s_sprint = 0; s_hasFinish = 0; s_endAt = 0; s_endWon = 0; s_wakeScene = s_wakeText = s_wakeActor = s_introText = s_loseText = -1; s_introShown = 0; s_pendLose = -1;
