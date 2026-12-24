@@ -144,7 +144,7 @@
 #define RACESKATE_LAND_ON 35.0                               // the board still loose at the ground: within this of flat he lands on it
 #define RACESKATE_BAIL_MS 1200
 #define RACESKATE_BAIL_MIN_S 0.45                            // up again this soon with a key down
-#define RACESKATE_BAIL_FRICTION (7.0 * RACESKATE_UNITS_PER_M) // he slides on as he falls, slowing this fast
+#define RACESKATE_BAIL_FRICTION (4.0 * RACESKATE_UNITS_PER_M) // he slides on as he falls, slowing this fast
 #define RACESKATE_HINT_MS 9000                               // the keys' lines on the screen as he gets on the board
 #define RACESKATE_SAY_MS 1300                                // a landing's word on the screen
 #define RACESKATE_STEP_UP 160                                // more than this up in one step is a wall, not ground
@@ -1087,8 +1087,8 @@ static void Bail(const char *why) {
     // down onto his side there, the side the board slid from under him)
     if (s.BailKind == SKB_BACK) s.BailKind = s.Slide > 0 ? SKB_LEFT : SKB_RIGHT;
     s.UpFree = 0;
-    s.BailVx = stopped ? 0 : s.Vx * 0.6;
-    s.BailVz = stopped ? 0 : s.Vz * 0.6;
+    s.BailVx = stopped ? 0 : s.Vx * 0.8;
+    s.BailVz = stopped ? 0 : s.Vz * 0.8;
     s.Vx = s.Vz = 0;
     if (s.Vy > 0) s.Vy = 0;
     s.Vu = s.Vw = s.Vt = 0;
@@ -1951,8 +1951,23 @@ void RaceSkate_Draw(void) {
     }
     // the flick's keys, the first times he gets on the board (the park's skaters tell the rest)
     if (now - s_hintAt < RACESKATE_HINT_MS && now - s_goalAt >= RACESKATE_GOAL_MS) {
-        SkText(width / 2, 56, "Use weapon with a direction: flick the board", 0, LBAWHITE);
-        SkText(width / 2, 92, "Hold it, let go as the board comes flat: your own catch", 0, LBAWHITE);
+        // (a line wider than the screen: in two, at its colon)
+        static const char *const hint[2] = {"Use weapon with a direction: flick the board", "Hold it, let go as the board comes flat: your own catch"};
+        S32 y = 56;
+        for (int i = 0; i < 2; i++) {
+            char whole[200];
+            snprintf(whole, sizeof(whole), "%s", RaceTxCp_Line(hint[i]));
+            char *colon = strrchr(whole, ':');
+            if (SizeFont(whole) <= width - 32 || !colon) { SkText(width / 2, y, whole, 0, LBAWHITE); y += 36; continue; }
+            const char *rest = colon + 1;
+            while (*rest == ' ') rest++;
+            char tail[200];
+            snprintf(tail, sizeof(tail), "%s", rest);
+            colon[1] = 0;
+            SkText(width / 2, y, whole, 0, LBAWHITE);
+            SkText(width / 2, y + 36, tail, 0, LBAWHITE);
+            y += 72;
+        }
     }
     const char *going = Going();
     if (s_combo.Nb || going) {
@@ -2122,9 +2137,9 @@ static void MatAngles(const T_SK_MAT *m, double *a, double *b, double *g) {
 }
 // A turn about the upright, then one about the body's own width, then one about its own length: the hero's angles for a heading, a
 // pitch (nose up) and a lean. (His Alpha alone pitches him about the world's x whichever way he heads: on a wall that faces east or west
-// he lay on his side.)
+// he lay on his side, and heading south his nose went down for up.)
 static void Orient(double yaw, double pitch, double lean, S32 *alpha, S32 *beta, S32 *gamma) {
-    const T_SK_MAT y = MatStd(0, yaw, 0), p = MatStd(pitch * RACESKATE_PITCH_SIGN, 0, 0), l = MatStd(0, 0, lean);
+    const T_SK_MAT y = MatStd(0, yaw, 0), p = MatStd(-pitch * RACESKATE_PITCH_SIGN, 0, 0), l = MatStd(0, 0, lean);
     const T_SK_MAT yp = MatMul(&y, &p), w = MatMul(&yp, &l);
     double a, b, g;
     MatAngles(&w, &a, &b, &g);
@@ -2178,7 +2193,7 @@ void RaceSkate_Pose(T_OBJ_3D *obj, S32 before) {
     memcpy(s_posed.Frame, obj->CurrentFrame, sizeof(s_posed.Frame));
     // down: on his back or his front along the board, or onto his side
     const double lie = 1.35 * s.Down * s.Down * (3 - 2 * s.Down);
-    const double fallPitch = s.BailKind == SKB_BACK ? -lie * s.BailWay : s.BailKind == SKB_FORWARD ? lie * s.BailWay : 0;
+    const double fallPitch = s.BailKind == SKB_BACK ? lie * s.BailWay : s.BailKind == SKB_FORWARD ? -lie * s.BailWay : 0;
     const double fallLean = s.BailKind == SKB_LEFT ? lie : s.BailKind == SKB_RIGHT ? -lie : 0;
     const double yaw = s.Yaw + s.Swing + s.Slide + 0.12 * s.Wobble * sin(s.Clock * 2 * M_PI * 4.3);
     const double pitch = (s.Mode == SK_BAIL ? 0 : s.Pitch) + fallPitch, lean = -(s.Lean * (1 - s.Down) + fallLean);   // (s.Lean: + to his left; the turn about z: + to his right)
