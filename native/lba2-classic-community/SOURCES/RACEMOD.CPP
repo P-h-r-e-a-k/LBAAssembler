@@ -13682,6 +13682,10 @@ S32 RaceMod_Drop(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *ny, S32 *nz) {
         // (let go, and his middle past the edge of the level he was on -- no deck there at his height, not even the floor's pad: falling)
         if (!s_railLetGo || TimerRefHR - s_railLetGo > RACE_DROP_SINCE) return 0;
         if (RaisedAt(wx, wz, oy + 64, 0, &f, &seg, &lat, &t) && f > oy - RACE_DROP_START) return 0;
+        // (nor over a car ferry's deck: the giant taxi's lies against the road's edge at the Francos, the rail open along it, and a car driven
+        // slowly off it or onto it had a frame past the road's edge -- off it, it fell between the two, 7,000 into the sea: the full
+        // playthrough, 2026-12-24)
+        { S32 deck; if (s_nbFerries && FerryDeckAt(*nx, *nz, oy, &deck)) return 0; }
         s_dropOn = 1; s_dropV = 0; s_dropY = oy; s_dropAt = TimerRefHR; s_dropFrom = oy; s_dropBeta = ListObjet[NUM_PERSO].Obj.Beta;
         Log_Info("[racemod] off the edge at (%.0f,%d,%.0f): falling", wx, (int)oy, wz);
     }
@@ -13714,6 +13718,7 @@ S32 RaceMod_Drop(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *ny, S32 *nz) {
     const S32 gx = *nx < 0 ? 0 : *nx > 32767 ? 32767 : *nx, gz = *nz < 0 ? 0 : *nz > 32767 ? 32767 : *nz;
     const S32 ground = CalculAltitudeTerrain(gx, gz, 0);
     if (ground > under) under = ground;
+    { S32 deck; if (s_nbFerries && FerryDeckAt(*nx, *nz, (S32)s_dropY, &deck) && deck > under) under = deck; }
     double dt = (TimerRefHR - s_dropAt) / 1000.0;
     if (dt < 0) dt = 0; else if (dt > 0.1) dt = 0.1;
     s_dropAt = TimerRefHR;
