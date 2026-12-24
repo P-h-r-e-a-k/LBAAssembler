@@ -1580,13 +1580,14 @@ void ChangeCube() {
         } else if (ConsoleCubeJump AND !FlagFade) {
             // (a console `cube` jump, outside to outside: no fade, so the screen kept the island before's palette -- the test
             // harness's storm Citadel was shown in the normal one, OpenGL's pictures with it, the software's saved with PtrPal,
-            // 2026-11-21. The game's own changes of island pass through a fade.)
-            FlagPal = TRUE;
+            // 2026-11-21. The game's own changes of island pass through a fade. Synced at once: through FlagPal, which AffScene takes
+            // up after it has presented, the new scene's first frame was still in the old colours, 2026-12-24)
+            PaletteSync(PtrPal);
         } else if (LastIdxPalette != palBefore AND !FlagFade) {
             // (a door between two outside scenes of one island whose palettes differ -- ISLANDS.TXT's palette lines: the Elevator
             // Platform's lift up into the cloud over it, scene 406, LBA Assembler's Heaven -- no fade either, so the screen kept the
-            // platform's colours: the cloud olive, its sky teal, 2026-12-12)
-            FlagPal = TRUE;
+            // platform's colours: the cloud olive, its sky teal, 2026-12-12; synced at once, as above)
+            PaletteSync(PtrPal);
         }
     }
     ConsoleCubeJump = FALSE;
