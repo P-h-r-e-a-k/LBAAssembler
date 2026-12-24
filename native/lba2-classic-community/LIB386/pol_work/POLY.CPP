@@ -1,6 +1,7 @@
 #include <POLYGON/POLY.H>
 
 #include <POLYGON/POLY_JMP.H>
+#include <POLYGON/ROUNDCHOP.H>
 
 #include <SYSTEM/UTILS.H>
 #include <SYSTEM/DEBUG_TRACES.H>
@@ -881,8 +882,7 @@ S32 Draw_Triangle(Struc_Point *Ptr_Points) {
     // runs this renderer on its worker threads, then rounded 1.0 to 0 in its own maths (Math.Round of sin(pi/2) came out 0) and built
     // a race track's start line with no direction.
     RoundType = ROUND_TYPE_INT;
-    const int saved_round = fegetround();
-    fesetround(FE_TOWARDZERO);
+    RoundChop chop;
 
     Struc_Point *PtA = Fill_LeftPoint;
     Struc_Point *PtB = leftPoint;
@@ -904,7 +904,6 @@ S32 Draw_Triangle(Struc_Point *Ptr_Points) {
     if (raw_Denom == 0) {
         LIB386_TRACE_CPP("Draw_Triangle", "9", "denom==0, early return");
         RoundType = ROUND_TYPE_FLOAT;
-        fesetround(saved_round);
         return Fill_LeftSlope;
     }
 
@@ -919,7 +918,6 @@ S32 Draw_Triangle(Struc_Point *Ptr_Points) {
     S32 result = Jmp_XSlopeZBufFPU[Fill_Type](Fill_Type, PtA, PtB, PtC);
     // ASM restores fldcw [Status_Float] — round-to-nearest mode
     RoundType = ROUND_TYPE_FLOAT;
-    fesetround(saved_round);
     LIB386_TRACE_CPP("Draw_Triangle", "9", "return=%d LeftSlope=%d", result, Fill_LeftSlope);
     return result;
 }

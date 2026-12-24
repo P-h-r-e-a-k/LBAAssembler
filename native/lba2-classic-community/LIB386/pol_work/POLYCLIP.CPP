@@ -1,18 +1,17 @@
 #include <POLYGON/CLIPPERZ.H>
-#include <fenv.h>
+#include <POLYGON/ROUNDCHOP.H>
 #include <SYSTEM/DEBUG_TRACES.H>
 #include <3D/X87REAL.H>
 
 /* ASM Clipping_ZFPU sets the x87 FPU to chop (truncate-toward-zero) rounding
  * via fldcw [Status_Int] before computing, then restores round-to-nearest via
- * fldcw [Status_Float].  We replicate this with fesetround so that ALL
+ * fldcw [Status_Float].  We replicate this with RoundChop so that ALL
  * intermediate X87_REAL arithmetic (fdiv, fmul, fadd) truncates, matching
  * the ASM bit-for-bit. */
 void Clipping_ZFPU(STRUC_CLIPVERTEX *current, STRUC_CLIPVERTEX *last, STRUC_CLIPVERTEX *dst, int zclip) {
     LIB386_TRACE_CPP("Clipping_ZFPU", "1", "cur=(%d,%d,%d) last=(%d,%d,%d) zclip=%d",
                      current->V_X0, current->V_Y0, current->V_Z0, last->V_X0, last->V_Y0, last->V_Z0, zclip);
-    int saved_round = fegetround();
-    fesetround(FE_TOWARDZERO);
+    RoundChop chop;
 
     S32 currentZ = current->V_Z0;
     S32 lastZ = last->V_Z0;
@@ -49,8 +48,6 @@ void Clipping_ZFPU(STRUC_CLIPVERTEX *current, STRUC_CLIPVERTEX *last, STRUC_CLIP
 
     dst->V_Light = (U16)((S32)interpLight);
     dst->V_Dummy = current->V_Dummy;
-
-    fesetround(saved_round);
 }
 
 U32 ClipperZ(STRUC_CLIPVERTEX dst[], STRUC_CLIPVERTEX src[], U32 nbvertex, S32 zclip, S32 flag) {
