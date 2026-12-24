@@ -92,12 +92,12 @@ internal static partial class IslandRetell
         }),
         (38, new[]
         {
-            "\"WANTED: DRIVERS! The so-called \"Two Worlds Cup\" races through Otringal. Bring your own car. Travel Token from the Emperor's stewards, 30 Zlitos. The winner receives the Fragment of the Sups. Pedestrians: when you hear a horn, step aside!\"",
-            "\"ON RECHERCHE : DES PILOTES ! La soi-disant \"Coupe des Deux Mondes\" passe par Otringal. Venez avec votre voiture. Disque de route auprès des commissaires de l'Empereur, 30 Zlitos. Le vainqueur reçoit le Fragment des Sup's. Piétons : quand vous entendez un klaxon, écartez-vous !\"",
-            "\"GESUCHT: FAHRER! Der sogenannte \"Pokal der zwei Welten\" führt durch Otringal. Bringen Sie Ihren eigenen Wagen mit. Routenscheibe bei den Rennkommissaren des Kaisers, 30 Zlitos. Der Sieger erhält das Fragment der Elitos. Fußgänger: wenn Sie eine Hupe hören, treten Sie zur Seite!\"",
-            "\"¡SE BUSCAN PILOTOS! La llamada \"Copa de los Dos Mundos\" corre por Otringal. Traiga su propio coche. Disco de ruta de los comisarios del emperador: 30 Zlitos. El ganador recibe el Fragmento de los Sup's. Peatones: ¡cuando oigan una bocina, apártense!\"",
-            "\"CERCASI PILOTI! La cosiddetta \"Coppa dei Due Mondi\" corre per Otringal. Portate la vostra macchina. Disco di percorso dai commissari dell'Imperatore, 30 Zlitos. Il vincitore riceve il Frammento dei Sup's. Pedoni: quando sentite un clacson, fatevi da parte!\"",
-            "\"PROCURAM-SE: PILOTOS! A chamada \"Taça dos Dois Mundos\" passa por Otringal. Traga seu próprio carro. Disco de rota com os comissários do Imperador, 30 Zlitos. O vencedor recebe a Parte de chave dos Sup's. Pedestres: ao ouvir uma buzina, saiam da frente!\"",
+            "\"WANTED: DRIVERS! The so-called \"Two Worlds Cup\" races through Otringal. Bring your own car. Entries with the Emperor's stewards, at the start line. The winner receives the Fragment of the Sups. Pedestrians: when you hear a horn, step aside!\"",
+            "\"ON RECHERCHE : DES PILOTES ! La soi-disant \"Coupe des Deux Mondes\" passe par Otringal. Venez avec votre voiture. Inscriptions auprès des commissaires de l'Empereur, sur la ligne de départ. Le vainqueur reçoit le Fragment des Sup's. Piétons : quand vous entendez un klaxon, écartez-vous !\"",
+            "\"GESUCHT: FAHRER! Der sogenannte \"Pokal der zwei Welten\" führt durch Otringal. Bringen Sie Ihren eigenen Wagen mit. Anmeldung bei den Rennkommissaren des Kaisers, an der Startlinie. Der Sieger erhält das Fragment der Elitos. Fußgänger: wenn Sie eine Hupe hören, treten Sie zur Seite!\"",
+            "\"¡SE BUSCAN PILOTOS! La llamada \"Copa de los Dos Mundos\" corre por Otringal. Traiga su propio coche. Inscripciones con los comisarios del emperador, en la línea de salida. El ganador recibe el Fragmento de los Sup's. Peatones: ¡cuando oigan una bocina, apártense!\"",
+            "\"CERCASI PILOTI! La cosiddetta \"Coppa dei Due Mondi\" corre per Otringal. Portate la vostra macchina. Iscrizioni dai commissari dell'Imperatore, sulla linea di partenza. Il vincitore riceve il Frammento dei Sup's. Pedoni: quando sentite un clacson, fatevi da parte!\"",
+            "\"PROCURAM-SE: PILOTOS! A chamada \"Taça dos Dois Mundos\" passa por Otringal. Traga seu próprio carro. Inscrições com os comissários do Imperador, na linha de partida. O vencedor recebe a Parte de chave dos Sup's. Pedestres: ao ouvir uma buzina, saiam da frente!\"",
         }),
         (45, new[]
         {
@@ -128,12 +128,12 @@ internal static partial class IslandRetell
         }),
         (121, new[]
         {
-            "\"THE INQUIRER : ...group of racing fans who painted race numbers all over our beautiful city.... some will be fined... the stewards are looking for drivers without a Travel Token...\"",
-            "\"L'INQUISITEUR : ...groupe de fans de course qui bariola notre belle ville de numéros de course.... une partie sera mise à l'amende... les commissaires recherchent les pilotes sans disque de route...\"",
-            "\"DER INQUISITOR: ... Gruppe von Rennfans, die überall in unserer schönen Stadt Startnummern aufgemalt haben ... einige müssen Strafe zahlen ... die Kommissare suchen nach Fahrern ohne Routenscheibe ...\"",
-            "\"EL INQUISIDOR: ...grupo de aficionados a las carreras que pintó números de carrera por toda nuestra hermosa ciudad.... algunos serán multados... los comisarios buscan a los pilotos sin disco de ruta...\"",
-            "\"L'INQUISITORE : ...gruppo di tifosi delle corse che ha dipinto numeri di gara su tutta la nostra bella città.... alcuni saranno multati... i commissari cercano i piloti senza disco di percorso...\"",
-            "\"A TRIBUNA: ...grupo de fãs de corrida que pintaram números de corrida por toda a nossa bela cidade.... alguns serão multados... os comissários procuram pilotos sem disco de rota...\"",
+            "\"THE INQUIRER : ...group of racing fans who painted race numbers all over our beautiful city.... some will be fined... the stewards are looking for drivers who aren't on their list...\"",
+            "\"L'INQUISITEUR : ...groupe de fans de course qui bariola notre belle ville de numéros de course.... une partie sera mise à l'amende... les commissaires recherchent les pilotes qui ne sont pas sur leur liste...\"",
+            "\"DER INQUISITOR: ... Gruppe von Rennfans, die überall in unserer schönen Stadt Startnummern aufgemalt haben ... einige müssen Strafe zahlen ... die Kommissare suchen nach Fahrern, die nicht auf ihrer Liste stehen ...\"",
+            "\"EL INQUISIDOR: ...grupo de aficionados a las carreras que pintó números de carrera por toda nuestra hermosa ciudad.... algunos serán multados... los comisarios buscan a los pilotos que no están en su lista...\"",
+            "\"L'INQUISITORE : ...gruppo di tifosi delle corse che ha dipinto numeri di gara su tutta la nostra bella città.... alcuni saranno multati... i commissari cercano i piloti che non sono sulla loro lista...\"",
+            "\"A TRIBUNA: ...grupo de fãs de corrida que pintaram números de corrida por toda a nossa bela cidade.... alguns serão multados... os comissários procuram pilotos que não estão na lista...\"",
         }),
         (122, new[]
         {
@@ -256,12 +256,12 @@ internal static partial class IslandRetell
         }),
         (220, new[]
         {
-            "That's him! That's the Twinsunian with no Travel Token! Lock him up!",
-            "C'est lui ! C'est le twinsunien sans disque de route ! Enfermez-le !",
-            "Das ist er! Das ist der Twinsunier ohne Routenscheibe! Sperrt ihn ein!",
-            "¡Es él! ¡Es el twinsiano sin disco de ruta! ¡Enciérrenlo!",
-            "E' lui! E' il Twinsuniano senza disco di percorso! Arrestiamolo!",
-            "É ele! É o twinsuniano sem disco de rota! Prendam-no!",
+            "That's him! That's the Twinsunian who isn't on the stewards' list! Lock him up!",
+            "C'est lui ! C'est le twinsunien qui n'est pas sur la liste des commissaires ! Enfermez-le !",
+            "Das ist er! Das ist der Twinsunier, der nicht auf der Liste der Kommissare steht! Sperrt ihn ein!",
+            "¡Es él! ¡Es el twinsiano que no está en la lista de los comisarios! ¡Enciérrenlo!",
+            "E' lui! E' il Twinsuniano che non è sulla lista dei commissari! Arrestiamolo!",
+            "É ele! É o twinsuniano que não está na lista dos comissários! Prendam-no!",
         }),
         (225, new[]
         {
@@ -364,12 +364,12 @@ internal static partial class IslandRetell
         }),
         (295, new[]
         {
-            "You came to pick up your Travel Token as well? Not here, sir: the Cup's stewards sell them by the start line.",
-            "Vous aussi vous êtes venu chercher votre disque de route ? Pas ici, monsieur : les commissaires de la Coupe les vendent près de la ligne de départ.",
-            "Wollen Sie auch Ihre Routenscheibe abholen? Nicht hier, mein Herr: die Kommissare des Pokals verkaufen sie an der Startlinie.",
-            "¿Usted también ha venido a buscar su disco de ruta? Aquí no, señor: los comisarios de la Copa los venden junto a la línea de salida.",
-            "Anche lei è venuto a prendere il suo disco di percorso? Non qui, signore: i commissari della Coppa li vendono vicino alla linea di partenza.",
-            "Você também veio buscar o seu disco de rota? Não aqui, senhor: os comissários da Taça os vendem perto da linha de largada.",
+            "You came to put your name down for the race as well? Not here, sir: the Cup's stewards keep the list, by the start line.",
+            "Vous aussi vous êtes venu vous inscrire à la course ? Pas ici, monsieur : les commissaires de la Coupe tiennent la liste, près de la ligne de départ.",
+            "Wollen Sie sich auch zum Rennen anmelden? Nicht hier, mein Herr: die Kommissare des Pokals führen die Liste, an der Startlinie.",
+            "¿Usted también ha venido a inscribirse en la carrera? Aquí no, señor: los comisarios de la Copa llevan la lista, junto a la línea de salida.",
+            "Anche lei è venuto a iscriversi alla corsa? Non qui, signore: i commissari della Coppa tengono la lista, vicino alla linea di partenza.",
+            "Você também veio se inscrever na corrida? Não aqui, senhor: os comissários da Taça têm a lista, perto da linha de largada.",
         }),
         (298, new[]
         {

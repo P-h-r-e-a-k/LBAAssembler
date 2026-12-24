@@ -546,12 +546,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Your key, sir. The lift is right beside me -- your room is on the first floor. Sleep well.",
-            "Votre clé, monsieur. L'ascenseur est juste à côté de moi -- votre chambre est au premier étage. Dormez bien.",
-            "Ihr Schlüssel, der Herr. Der Aufzug ist gleich neben mir -- Ihr Zimmer liegt im ersten Stock. Schlafen Sie gut.",
-            "Su llave, señor. El ascensor está justo a mi lado: su habitación está en el primer piso. Que descanse.",
-            "La sua chiave, signore. L'ascensore è proprio accanto a me: la sua camera è al primo piano. Dorma bene.",
-            "A sua chave, senhor. O elevador está mesmo ao meu lado -- o seu quarto fica no primeiro andar. Durma bem.",
+            "Your key, sir. The lift is on the far side of the pool, up the steps -- your room is on the first floor. Sleep well.",
+            "Votre clé, monsieur. L'ascenseur est de l'autre côté de la piscine, en haut des marches -- votre chambre est au premier étage. Dormez bien.",
+            "Ihr Schlüssel, der Herr. Der Aufzug ist auf der anderen Seite des Pools, die Stufen hinauf -- Ihr Zimmer liegt im ersten Stock. Schlafen Sie gut.",
+            "Su llave, señor. El ascensor está al otro lado de la piscina, subiendo los escalones: su habitación está en el primer piso. Que descanse.",
+            "La sua chiave, signore. L'ascensore è dall'altra parte della piscina, in cima ai gradini: la sua camera è al primo piano. Dorma bene.",
+            "A sua chave, senhor. O elevador fica do outro lado da piscina, ao cimo dos degraus -- o seu quarto fica no primeiro andar. Durma bem.",
         },
         new[]
         {

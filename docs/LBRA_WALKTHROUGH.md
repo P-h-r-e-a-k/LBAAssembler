@@ -1688,7 +1688,6 @@ The credits roll.
 | 3 | The black car's case file | Zoe, after the Desert race | the clues about the black car, a page each |
 | 5 | 10 zlitos | Lyra, from the Esmers | the entry fee (with the Casino's help) |
 | 5 | Translator | Lyra, from the Esmers | the control tower's staff, the space port's mechanic |
-| 5 | Travel Token | the steward, for 30 zlitos | the Otringal grid |
 | 5 | Fragment of the Sups | the stewards, the prize | the palace gate |
 | 6 | Four Dark Monk statuettes | round Celebration Island | the seller |
 | 7 | Can of GazoGem | the Francos' dock | Mr. Kurtz; then the survivor on Island CX |
