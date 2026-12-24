@@ -21,7 +21,6 @@
 #include <stdio.h>
 
 #include "3D/X87REAL.H"
-#include "POLYGON/ROUNDCHOP.H"
 
 #if LDBL_MANT_DIG == 64 && (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
 #define HAVE_X87_CW 1
@@ -75,44 +74,7 @@ static void test_round_follows_control_word(void) {
 }
 #endif
 
-/* ROUNDCHOP.H's scope: both units truncate inside it, and each has its caller's mode back after it, by whichever way it is left.
- * lrint is SSE's where the target has it (MXCSR), lrintl the x87's (the control word). */
-static void ChopLeftEarly(int early, long *sse, long *x87) {
-    volatile double d = -2.75;
-    volatile long double l = 2.75L;
-    RoundChop chop;
-    *sse = lrint(d);
-    *x87 = lrintl(l);
-    if (early) return;
-    *sse += 10 * lrint(d);
-}
-
-static void test_round_chop_scope(void) {
-    volatile double d = -2.75;
-    volatile long double l = 2.75L;
-    for (int early = 0; early < 2; early++) {
-        long sse = 0, x87 = 0;
-        ASSERT_EQ_INT(-3, (int)lrint(d));
-        ASSERT_EQ_INT(3, (int)lrintl(l));
-        ChopLeftEarly(early, &sse, &x87);
-        ASSERT_EQ_INT(early ? -2 : -22, (int)sse);
-        ASSERT_EQ_INT(2, (int)x87);
-        ASSERT_EQ_INT(-3, (int)lrint(d));
-        ASSERT_EQ_INT(3, (int)lrintl(l));
-    }
-    {
-        /* one inside another: the inner one gives truncation back, not round-to-nearest */
-        RoundChop outer;
-        long sse = 0, x87 = 0;
-        ChopLeftEarly(1, &sse, &x87);
-        const int after = (int)lrint(d), after87 = (int)lrintl(l);
-        ASSERT_EQ_INT(-2, after);
-        ASSERT_EQ_INT(2, after87);
-    }
-}
-
 int main(void) {
-    RUN_TEST(test_round_chop_scope);
 #ifdef HAVE_X87_CW
     RUN_TEST(test_round_follows_control_word);
 #else

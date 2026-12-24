@@ -309,7 +309,9 @@ int polyrec_replay_run(const char *polyrec_file, const char *output_file,
                 U32 copy_count = (U32)nb_points;
                 if (copy_count > 64)
                     copy_count = 64;
-                memcpy(local_points, points_data, copy_count * 16);
+                /* (one at a time: a recorded point is 16 bytes, a Struc_Point here more) */
+                for (U32 pi = 0; pi < copy_count; pi++)
+                    polyrec_unpack_point(&local_points[pi], points_data + pi * 16);
 
                 /* Debug: dump input data before Fill_Poly */
                 if (debug_slopes && (int)draw_count + 1 >= debug_slopes_from && (int)draw_count + 1 <= debug_slopes_to) {

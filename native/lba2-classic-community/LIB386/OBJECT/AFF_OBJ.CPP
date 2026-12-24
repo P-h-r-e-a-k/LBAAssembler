@@ -712,9 +712,8 @@ S32 Triangle_TextureZ_Solid(U32 typePoly, void *poly) {
     ListFillPoly[2].Pt_XE = Obj_ListProjectedPoints[p3].X;
     ListFillPoly[2].Pt_YE = Obj_ListProjectedPoints[p3].Y;
 
-    // Extract texture handle from high word of P3 and setup texture info
-    U32 textureHandle = (poly3->P3 >> 16) & ~3; // Clear bottom 2 bits
-    U32 textureInfo = PtrTextures[textureHandle >> 2];
+    // Setup texture info
+    U32 textureInfo = PtrTextures[poly3->HandleText];
     RepMask = textureInfo >> 16;
     PtrMap = ObjPtrMap + (textureInfo & 0xFFFF);
 
@@ -733,9 +732,9 @@ S32 Triangle_TextureZ_Solid(U32 typePoly, void *poly) {
     S32 z3 = Obj_ListRotatedPoints[p3].Z;
 
     // Sign extend Z values from 16-bit to 32-bit
-    z1 = (z1 << 16) >> 16;
-    z2 = (z2 << 16) >> 16;
-    z3 = (z3 << 16) >> 16;
+    z1 = (S16)z1;
+    z2 = (S16)z2;
+    z3 = (S16)z3;
 
     // Add world Z position offset
     z1 += PosZWr;
@@ -1754,7 +1753,7 @@ void InsertTriangle(U8 type, T_POLY_HEADER *header, void **poly, U32 *polyOffset
             // | ZFar | Poly Number |
             Off_Sort[0] = (zFar << 16) | (Nb_Sort & 0xFFFF);
 
-            U32 polyType = header->TypePoly << 26;
+            U32 polyType = (U32)header->TypePoly << 26;
             if (type == 2) {
                 polyType |= 0b10 << 24; // Bit environment
             }
@@ -1797,12 +1796,12 @@ void InsertQuad(U8 type, T_POLY_HEADER *header, void **poly, U32 *polyOffset) {
         if (!queued && TestVisible(poly3, g_disableBackfaceCulling)) {
             STRUC_POLY4_LIGHT *poly4 = (STRUC_POLY4_LIGHT *)*poly;
 
-            S16 zFar = TestZFar4(poly3);
+            U32 zFar = TestZFar4(poly3);
 
             TYPE_PT p4 = Obj_ListProjectedPoints[poly4->P4];
             // Nb_Sort < MAX_NB_POLYS: see InsertTriangle's own matching guard/comment -- same shared sort list.
             if ((p4.X != -0x8000 || p4.Y != -0x8000) && Nb_Sort < MAX_NB_POLYS) {
-                U32 polyType = (header->TypePoly << 26);
+                U32 polyType = ((U32)header->TypePoly << 26);
                 if (type == 2) {
                     polyType |= (0b11 << 24); // Bit quad+environment
                 } else {

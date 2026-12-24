@@ -837,9 +837,9 @@ static void Common_BuildDrawParams(GpuDrawParams *out) {
     out->fogRowScale = s_batchFogRowScale;
     out->bilinear = s_bilinearCLUT;
 
-    /* SW parity: Filler_TextureFlat (types 9/13) reads the CLUT only at the
-       batch base row, and Filler_TextureZFlat (17/21) at base + the poly's
-       colour byte — neither ever looks at Pt_Light, so a light-derived row
+    /* SW parity: Filler_TextureFlat (types 9/13) and Filler_TextureZFlat
+       (17/21) read the CLUT only at the batch base row + the poly's colour
+       byte, its light. Neither ever looks at Pt_Light, so a light-derived row
        repaints them with fog steps the software path never applies and with
        rows that sweep as the interpolated vertex light moves. Pin those
        rows; mode 0 keeps the light-derived row for every other textured
@@ -853,12 +853,9 @@ static void Common_BuildDrawParams(GpuDrawParams *out) {
         }
         if (sFlatParity) {
             if (s_currentTypePoly == POLY_TEXTURE_FLAT ||
-                s_currentTypePoly == POLY_TEXTURE_INCRUST_FLAT) {
-                /* (Z-buffered / NZW: Jmp_TextureFlatZBuf's row is base + the colour) */
-                out->flatRow = (s_batchZBuffer || s_batchNZW) ? out->clutBaseRow + (float)(s_currentColorPoly & 0xFF)
-                                                              : out->clutBaseRow;
-            } else if (s_currentTypePoly == POLY_TEXTURE_Z_FLAT ||
-                       s_currentTypePoly == POLY_TEXTURE_Z_INCRUST_FLAT) {
+                s_currentTypePoly == POLY_TEXTURE_INCRUST_FLAT ||
+                s_currentTypePoly == POLY_TEXTURE_Z_FLAT ||
+                s_currentTypePoly == POLY_TEXTURE_Z_INCRUST_FLAT) {
                 out->flatRow =
                     out->clutBaseRow + (float)(s_currentColorPoly & 0xFF);
             }
@@ -2245,10 +2242,9 @@ static void Common_PolyState(S32 type, S32 color, U8 *mode, U8 *flags) {
             sFlatParity = (env != NULL && env[0] == '0') ? 0 : 1;
         }
         if (sFlatParity) {
-            if (type == POLY_TEXTURE_FLAT || type == POLY_TEXTURE_INCRUST_FLAT) {
-                /* (the Z-buffered and NZW fillers' row is base + the colour: Jmp_TextureFlatZBuf, the ground's flat-lit cells) */
-                rowKind = (Fill_Flag_ZBuffer || Fill_Flag_NZW) ? 2 : 1;
-            } else if (type == POLY_TEXTURE_Z_FLAT || type == POLY_TEXTURE_Z_INCRUST_FLAT) {
+            if (type == POLY_TEXTURE_FLAT || type == POLY_TEXTURE_INCRUST_FLAT || type == POLY_TEXTURE_Z_FLAT ||
+                type == POLY_TEXTURE_Z_INCRUST_FLAT) {
+                /* (base + the colour, the polygon's light) */
                 rowKind = 2;
             }
         }
