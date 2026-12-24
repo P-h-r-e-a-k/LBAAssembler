@@ -1273,7 +1273,8 @@ the Hoverboard. It isn't part of the story: come when you like.
 The street side (in from the lift or the temple):
 - the **Temple Steps** down from the temple's landing, a handrail each side and a hubba ledge down the middle;
 - the **plaza** at their foot: two flat rails, a funbox, a manual pad, a long ledge, and the kicker over the **lava moat**;
-- the **ledges' lane** on the west, a quarter-pipe under the lift landing at its head; the **long bank** beside it up to the lift landing;
+- the **ledges' lane** on the west, a quarter-pipe under the lift landing at its head; the **long bank** beside it up to the lift landing, a
+  quarter-pipe at its foot;
 - the **rail garden** south of the moat, a long quarter-pipe on the south wall where its lines end;
 - the **mini ramp** in the south-west corner, of plywood, a stand of seats beside it;
 - the **snack hatch** and the repair bench against the north wall, off the junction; a quarter-pipe beside them.

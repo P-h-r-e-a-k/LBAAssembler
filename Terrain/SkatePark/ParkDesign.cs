@@ -134,7 +134,7 @@ internal sealed class ParkDesign
     //   The Pit: one facing the Big Wall across four cells of flat, as high as the vert ramp whose west end it closes (a drop down the
     //   Big Wall goes up it into a vert air); one at the east end of the spine's line; one on the south wall where the Deck's roll-in runs out.
     //   The street side: one under the lift landing at the head of the ledges' lane, one under the north ledge east of the Temple Steps,
-    //   a long one on the south wall where the rail garden's lines end; and the mini ramp, of wood, in the south-west corner (0.9 m high,
+    //   a long one on the south wall where the rail garden's lines end, one at the long bank's foot; and the mini ramp, of wood, in the south-west corner (0.9 m high,
     //   a circle of 2.2 m, 2.2 m of flat between its walls, 6.5 m wide).
     public sealed record Quarter(string Name, double X, double Z, double Length, int Beta, double Radius, double High, double Deck, bool Wood = false, bool Back = true);
     public const double MiniX0 = 14.5, MiniX1 = 23.5, MiniNorth = 43.0, MiniSouth = 51.5, MiniRadius = 1536, MiniHigh = 880;
@@ -148,6 +148,8 @@ internal sealed class ParkDesign
         new("the quarter-pipe under the lift landing", 18.5, 15.6, 10, 0, 1100, 1100, 300),
         new("the quarter-pipe under the north ledge", 50.5, 7.7, 10, 0, 1100, 1100, 300),
         new("the long quarter-pipe on the south wall", 42, 57.7, 27, 2048, 1100, 1100, 600),
+        // (where the long bank runs out: the way in from the lift goes down it, and died against the south rock)
+        new("the quarter-pipe at the long bank's foot", 10, 57.2, 5, 2048, 1100, 1100, 300),
         new("the mini ramp's north wall", (MiniX0 + MiniX1) / 2, MiniNorth, MiniX1 - MiniX0, 0, MiniRadius, MiniHigh, 700, Wood: true),
         new("the mini ramp's south wall", (MiniX0 + MiniX1) / 2, MiniSouth, MiniX1 - MiniX0, 2048, MiniRadius, MiniHigh, 700, Wood: true),
     };
