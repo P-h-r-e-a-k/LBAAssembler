@@ -39,7 +39,7 @@ internal static class ParkLight
 
     // the hall's own light: what comes down from the roof on a face looking up, and on one looking sideways or down
     public const float FloodHigh = 4300;
-    private const float AmbientUp = 5.2f, AmbientSide = 3.4f, LavaGlow = 4.5f, LavaReach = 1500, Max = 15;
+    private const float AmbientUp = 5.2f, AmbientSide = 3.4f, LavaGlow = 4.5f, LavaReach = 1500, Max = 15, ObjectMax = 14;
 
     // (a calibration: PARK_LIGHT_FLAT=<level> lights everything alike)
     private static readonly float? Flat = float.TryParse(Environment.GetEnvironmentVariable("PARK_LIGHT_FLAT"), out var f) ? f : null;
@@ -109,7 +109,10 @@ internal static class ParkLight
             var n = own[i];
             var wn = new Vector3(n.X * c + n.Z * s, n.Y, -n.X * s + n.Z * c);
             var level = Level(world, wn);
-            if (Glow.TryGetValue(body, out var glow) && glow.Contains(i)) level = Max;
+            // (a model's light no higher than ObjectMax: at 15 the engine's sum ran past its light table's last row and the point was
+            // drawn nearly black -- every lamp's glass and the sign's tubes, which are to be the brightest things in the hall)
+            level = MathF.Min(level, ObjectMax);
+            if (Glow.TryGetValue(body, out var glow) && glow.Contains(i)) level = ObjectMax;
             // (the middle of its step: 12.5 steps is the texture as it is, either side of it a shade)
             raw[i] = local * ((level * 256 + 128) * 65536f / 15360f);
         }

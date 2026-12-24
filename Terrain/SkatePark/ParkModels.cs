@@ -1153,7 +1153,7 @@ internal static partial class ParkModels
     }
 
     // A tube along a path (a ring of `sides` points at each of its points, shared by the faces either side: smooth), plain `colour`
-    private static void Tube(Mesh m, IReadOnlyList<Vector3> path, float r, int sides, int colour, bool caps = true, bool glow = false)
+    private static void Tube(Mesh m, IReadOnlyList<Vector3> path, float r, int sides, int colour, bool caps = true, bool glow = false, bool frontOnly = false)
     {
         var rings = new List<int[]>();
         for (var i = 0; i < path.Count; i++)
@@ -1169,6 +1169,8 @@ internal static partial class ParkModels
                 int k1 = (k + 1) % sides;
                 var mid = (m.Points[rings[i][k]] + m.Points[rings[i][k1]] + m.Points[rings[i + 1][k]] + m.Points[rings[i + 1][k1]]) / 4;
                 var axisMid = (path[i] + path[i + 1]) / 2;
+                // (frontOnly: only the faces that look +z -- a sign's tubes, nothing of them seen from behind the sign or from beside it)
+                if (frontOnly && Vector3.Normalize(mid - axisMid).Z < 0.45f) continue;
                 if (glow) m.Glow(new[] { rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1] }, colour, mid - axisMid);
                 else m.Plain(new[] { rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1] }, colour, mid - axisMid);
             }
