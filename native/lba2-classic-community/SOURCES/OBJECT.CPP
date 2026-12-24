@@ -4571,6 +4571,14 @@ void DoDir(U8 numobj) {
             case C_DISCRET:
                 if (Input & I_ACTION_M) {
                     InitAnim(GEN_ANIM_CACHE, ANIM_TEMPO, numobj);
+                    /* Upstream #423 (our PR #990): crouched, the hero turns as he does while he fights or aims. The turn below stands
+                       down while I_ACTION_M is held, but ManualRealAngle goes on adding it up, and a sum left there went into the next
+                       turn he made, all in one step. */
+                    if ((Input & (I_LEFT | I_RIGHT))
+                            AND !(ptrobj->WorkFlags & ANIM_MASTER_ROT)) {
+                        ptrobj->Obj.Beta += GetDeltaMove(&ptrobj->BoundAngle.Move);
+                        ptrobj->Obj.Beta &= 4095;
+                    }
                 }
                 break;
 
