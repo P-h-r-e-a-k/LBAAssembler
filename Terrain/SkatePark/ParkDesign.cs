@@ -87,11 +87,33 @@ internal sealed class ParkDesign
     public static readonly double Spine = SpineRadius * (1 - Math.Cos(SpineLip * Math.PI / 180)), SpineDc = SpineRadius * (1 - Math.Sin(SpineLip * Math.PI / 180));
     public static double SpineCrest => (SpineArea.X0 + SpineArea.X1) / 2;
 
-    // the kidney bowl (16, 2026-12-03): two round bowls overlapping in a waist (cells: centre, half axes -- round, as the skate engine's
-    // bowls are), BowlDepth deep, their wall a circle of BowlWall from the flat bottom up to upright and the rest upright to the coping;
-    // a flat concrete deck BowlDeck cells wide round the rim (ParkModels.KidneyBowl). (They stood in from the rock and the lava channel)
-    public static readonly (double Cx, double Cz, double Rx, double Rz)[] Bowl = { (103, 51.5, 5.5, 5.5), (112, 51.5, 4.75, 4.75) };
-    public const double BowlWall = 1536, BowlDeck = 2;
+    // the pool is BowlDepth deep, its wall a circle of BowlWall from the flat bottom up to upright and the rest upright to the coping
+    public const double BowlWall = 1536;
+    // the pool (2026-12-24, in the kidney bowl's place -- ParkModels.Pool): three lobes on a bent line, the deep end's, the waist's and the
+    // shallow end's (cells: centre, radius), run into one another over PoolBlend units -- the skate engine's skate_pool, whose sums these
+    // are (RACESKATE.CPP PoolField, PoolFrame): the field at a place (the park's units) is how far in from the rim, more or less; the
+    // frame its distance in from the rim and the way in.
+    public static readonly (double Cx, double Cz, double R)[] Pool = { (101.7, 51.6, 5.1), (107.7, 49.9, 3.8), (113.3, 51.9, 4.2) };
+    public const double PoolBlend = 1000, PoolDeck = 2;
+    public static double PoolField(double x, double z)
+    {
+        var best = -1e9;
+        for (var i = 0; i < Pool.Length; i++)
+        {
+            double ox = x - Pool[i].Cx * 512, oz = z - Pool[i].Cz * 512, a = Pool[i].R * 512 - Math.Sqrt(ox * ox + oz * oz);
+            if (i == 0) { best = a; continue; }
+            var h = Math.Max(PoolBlend - Math.Abs(a - best), 0.0) / PoolBlend;
+            best = Math.Max(a, best) + h * h * PoolBlend * 0.25;
+        }
+        return best;
+    }
+    public static (double D, double Fx, double Fz) PoolFrame(double x, double z)
+    {
+        const double e = 4.0;
+        double here = PoolField(x, z), gx = (PoolField(x + e, z) - PoolField(x - e, z)) / (2 * e), gz = (PoolField(x, z + e) - PoolField(x, z - e)) / (2 * e);
+        var g = Math.Sqrt(gx * gx + gz * gz);
+        return g < 0.05 ? (1e6, 1, 0) : (here / g, gx / g, gz / g);
+    }
     // where Twinsen comes in from the mine's entrance (its lift), and from the temple's door: cells, and the way he faces (0 south, 1024
     // east, 2048 north): into the park, south. (A scene's start has no heading of its own -- the "skatepark" replay gives its own,
     // RACEGAME.CPP: at the scene's he faced the rock two metres off and rode into it, 2026-12-03)
@@ -166,18 +188,6 @@ internal sealed class ParkDesign
             if (d < best) { best = d; nearX = xi + t * ex; nearZ = zi + t * ez; }
         }
         return inside ? best : -best;
-    }
-
-    // the kidney bowl: how far in from its rim (cells; negative outside it)
-    public static double BowlInside(double x, double z)
-    {
-        var best = double.MinValue;
-        foreach (var (cx, cz, rx, rz) in Bowl)
-        {
-            double u = (x - cx) / rx, v = (z - cz) / rz, r = Math.Sqrt(u * u + v * v);
-            best = Math.Max(best, (1 - r) * Math.Min(rx, rz));
-        }
-        return best;
     }
 
     public double HeightAt(double x, double z)
@@ -255,9 +265,10 @@ internal sealed class ParkDesign
         // floor just outside the rim to a point inside stood out through the wall's upright top); under the deck round it UnderFlat down
         // (at the floor, the deck and the ground flickered in turn in teeth). The deck hides the dip; the skate engine's own disc is the
         // floor there. It was upside down: deepest at the rim, a mound in the middle.
-        var b = BowlInside(x, z);
-        if (b > -0.25) return Floor - BowlDepth - UnderFlat;
-        if (b > -BowlDeck) return Floor - UnderFlat;
+        // (2026-12-24: the pool's -- its bottom the ground itself, at its depth; under its deck UnderFlat down)
+        var b = PoolField(x * 512, z * 512) / 512;
+        if (b > -0.25) return Floor - BowlDepth;
+        if (b > -PoolDeck) return Floor - UnderFlat;
         return Floor;
     }
 
@@ -269,7 +280,7 @@ internal sealed class ParkDesign
         if (In(LiftLanding, x, z) || In(TempleLanding, x, z) || In(Deck, x, z) || In(DeckSouth, x, z) || In(NorthLedge, x, z)) return Kind.Deck;
         if (In(Office, x, z)) return Kind.Gravel;
         if (In(RollIn, x, z)) return Kind.Smooth;
-        if (In(BigWall, x, z) || In(VertRamp, x, z) || In(SpineArea, x, z) || In(LongBank, x, z) || BowlInside(x, z) > 0) return Kind.Smooth;
+        if (In(BigWall, x, z) || In(VertRamp, x, z) || In(SpineArea, x, z) || In(LongBank, x, z) || PoolField(x * 512, z * 512) > -256) return Kind.Smooth;
         return Kind.Concrete;
     }
 }
