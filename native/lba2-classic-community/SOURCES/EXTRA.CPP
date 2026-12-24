@@ -1485,7 +1485,7 @@ void	GiveExtraBonus( T_OBJET *ptrobj )
 // worth is the object's NbBonus.
 void	GiveFountainBonus( T_OBJET *ptrobj )
 {
-	S32	n ;
+	S32	n, beta ;
 
 	n = ExtraBonus(	ptrobj->Obj.X, ptrobj->Obj.Y, ptrobj->Obj.Z,
 			(200*MUL_ANGLE), 0,
@@ -1493,7 +1493,16 @@ void	GiveFountainBonus( T_OBJET *ptrobj )
 			ptrobj->NbBonus ) ;
 	if( n < 0 )	return ;
 
-	InitFly( &ListExtra[n], (196+MyRnd( 18 ))*MUL_ANGLE, MyRnd( MAX_ANGLE ), 70, 12 ) ;
+	// (every other one to Twinsen's side, an eighth of a turn either way: nobody has to hunt the fare round the altar)
+	beta = MyRnd( MAX_ANGLE ) ;
+	if( MyRnd( 2 ) )
+	{
+		beta = (GetAngle2D(	ptrobj->Obj.X, ptrobj->Obj.Z,
+					ListObjet[NUM_PERSO].Obj.X, ListObjet[NUM_PERSO].Obj.Z )
+			+ MyRnd( MAX_ANGLE/4 ) - MAX_ANGLE/8) & (MAX_ANGLE-1) ;
+	}
+
+	InitFly( &ListExtra[n], (200+MyRnd( 14 ))*MUL_ANGLE, beta, 64, 12 ) ;
 	ListExtra[n].TimeOut = 1000 * 30 ;	/* 30 secondes */
 
 	HQ_3D_MixSample( SAMPLE_BONUS, 0x1000, 0, 1,
