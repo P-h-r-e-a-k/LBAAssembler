@@ -36,7 +36,6 @@ internal static partial class ParkModels
     private const float TexelUnits = 20;
     // the deck's planks, the ramp's smooth concrete, the side panels' (the concrete slabs')
     // (Worn: the ledges' tops -- WornRgb; Ply: plywood -- PlyRgb)
-    private enum Tex { Smooth, Planks, Panel, Worn, Ply }
     // the ledges' tops worn by riding (M4.4: "wear"): the smooth concrete with dark wax down both grind edges (the tile's first and last
     // columns: a ledge's top maps its width to one tile across -- BoxBody), wheels' streaks along it, a few black scuffs; each repeating
     // every tile along (its v)
@@ -86,7 +85,7 @@ internal static partial class ParkModels
 
     // (West: in the west cube, the street side -- scene 403; else the east, the Pit -- 404)
     public sealed record Piece(string Name, Body Body, int X, int Y, int Z, int Beta, int XMin, int XMax, int ZMin, int ZMax, int YMin, bool West = false);
-    public sealed record Built(List<Piece> Pieces, List<string> SkateLines, List<string> Log);
+    public sealed record Built(List<Piece> Pieces, List<string> SkateLines, List<string> Log, List<byte[]> Pages);
 
     // ---- the graffiti (M4.4 -- ParkGraffiti): a picture of whole slots on the object page for a face of its own, over the face's own
     // concrete (its tile as the face around it would show it: `wall` its kind, (u0, v0) where the face's corner falls on it, world units)
@@ -176,16 +175,11 @@ internal static partial class ParkModels
     public static Built Build(byte[] objectTexture, byte[] palette)
     {
         var log = new List<string>();
-        var pages = new PolarTextures.Pages(objectTexture, PolarTextures.Colours.AsTheyAre(palette), 1);
+        var pages = new PolarTextures.Pages(objectTexture, PolarTextures.Colours.AsTheyAre(palette), MaxPages);
+        atlas = new Atlas(pages, palette);
+        pageOf.Clear();
+        ParkLight.Glow.Clear();
         var place = new Dictionary<Tex, (int X, int Y)>();
-        foreach (var (tex, rgb) in new[] { (Tex.Smooth, ParkTiles.Rgb(ParkDesign.Kind.Smooth, 1)), (Tex.Planks, ParkTiles.Rgb(ParkDesign.Kind.Deck, 1)),
-                     (Tex.Panel, ParkTiles.Rgb(ParkDesign.Kind.Concrete, 1)), (Tex.Worn, WornRgb()), (Tex.Ply, PlyRgb()) })
-        {
-            if (!pages.Add(tex, rgb.Select(c => SnowColour.Nearest(palette, c.R, c.G, c.B)).ToArray(), PolarTextures.TileSize, PolarTextures.TileSize))
-                throw new InvalidOperationException("the park's object atlas is full");
-            var p = pages.Place[tex];
-            place[tex] = (p.X, p.Y);
-        }
         var steel = SnowColour.Nearest(palette, 128, 130, 134);
         var pieces = new List<Piece>();
         var lines = new List<string>();
@@ -250,9 +244,11 @@ internal static partial class ParkModels
         TimberLine(place, steel, pieces, lines, log);
         var design = ParkDesign.Build();
         MineTrack(place, steel, SnowColour.Nearest(palette, 88, 60, 38), design, pieces, lines, log);
+        Hall(place, palette, design, pieces, log);
         ParkProps(place, palette, design, pieces, log);
         ParkDressing(place, palette, design, pieces, log);
-        return new Built(pieces, lines, log);
+        log.Add($"the park's object textures: {pages.Count} page(s), {string.Join(", ", Enumerable.Range(0, pages.Count).Select(p => $"{pages.Free(p) / 2} slots free"))}");
+        return new Built(pieces, lines, log, pages.List.Skip(1).ToList());
     }
 
     // ---- the Timber Line (ParkDesign.TimberLine, the Pit's south-west): a street of wood, ridden east towards the bowl -- a plank bank up
@@ -1392,6 +1388,9 @@ internal static partial class ParkModels
         public readonly List<uint> Textures = new();
         private readonly Dictionary<Tex, int> handles = new();
         private readonly Dictionary<Tex, (int X, int Y)> place;
+        // (its textures' page of the island's object pages: the one going as it is made -- OnPage)
+        public readonly int Page = currentPage;
+        public readonly HashSet<int> Glowing = new();
         public Mesh(Dictionary<Tex, (int X, int Y)> place) { this.place = place; }
 
         public int P(Vector3 v) { Points.Add(v); return Points.Count - 1; }
@@ -1401,7 +1400,7 @@ internal static partial class ParkModels
         {
             if (!handles.TryGetValue(tex, out var handle))
             {
-                var (tx, ty) = place[tex];
+                var (tx, ty) = atlas!.Tile(tex, Page);
                 handle = handles[tex] = Textures.Count;
                 Textures.Add(0x1F1F0000u | (uint)(ty * 256 + tx));
             }
@@ -1412,7 +1411,20 @@ internal static partial class ParkModels
             Add(new Face(ids, 0, Texture: new FaceTexture(handle, coords)), normal);
         }
 
-        public void Plain(int[] ids, int colour, Vector3 normal) => Add(new Face(ids, colour), normal);
+        // a face of one colour: a textured one all the same, its texture a swatch of the colour (four texels square on the page) -- the
+        // engine shades a texture through the palette's light table, dark to bright as the palette has colours for it; a plain face's
+        // colour it moves up its ramp of sixteen, which in the park's palette runs through other hues
+        public void Plain(int[] ids, int colour, Vector3 normal)
+        {
+            var (tx, ty, sx, sy) = atlas!.Swatch(colour, Page);
+            var entry = 0x1F1F0000u | (uint)(ty * 256 + tx);
+            if (!arts.TryGetValue(entry, out var handle)) { handle = arts[entry] = Textures.Count; Textures.Add(entry); }
+            var corner = new[] { (1.2f, 1.2f), (2.8f, 1.2f), (2.8f, 2.8f), (1.2f, 2.8f) };
+            var coords = ids.SelectMany((_, k) => new[] { (int)MathF.Round((sx + corner[k % 4].Item1) * 256), (int)MathF.Round((sy + corner[k % 4].Item2) * 256) }).ToArray();
+            Add(new Face(ids, 0, Texture: new FaceTexture(handle, coords)), normal);
+        }
+        // ... one that glows (a neon tube, a lamp's glass): its points the brightest wherever they are (ParkLight.Glow)
+        public void Glow(int[] ids, int colour, Vector3 normal) { foreach (var i in ids) Glowing.Add(i); Plain(ids, colour, normal); }
 
         // a face of a picture of its own (the graffiti: a texture entry of its own, its repeat mask the picture's), each corner's texel in it
         public void Art(int[] ids, (float U, float V)[] texels, Art art, Vector3 normal)
@@ -1443,12 +1455,15 @@ internal static partial class ParkModels
         {
             var header = new byte[96];
             header[0] = 0x10;
-            return new Body
+            var body = new Body
             {
                 Game = 2, Static = true, Lit = true, Header = header, Vertices = Points,
                 Bones = new List<Bone> { new(0, Points.Count, 0, -1, new byte[8]) },
                 Faces = Faces, Textures = Textures.ToArray(),
             };
+            pageOf[body] = Page;
+            if (Glowing.Count > 0) ParkLight.Glow[body] = Glowing;
+            return body;
         }
     }
 

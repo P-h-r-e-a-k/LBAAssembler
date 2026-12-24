@@ -12,8 +12,7 @@ internal static class ParkTerrain
 {
     public const string LookIsland = "PLATFORM";
     // the sky plane well over the cliffs (black: ParkPalette.Sky), the light on flat ground (SnowTerrain's), the black fog's start and end
-    private const int SkyHeight = 20000, NormalLight = 12, StartZFog = 14000, ClipZFar = 32000, SunAlpha = 640;
-    private const double SlopeLight = 0.8;
+    private const int SkyHeight = (int)ParkDesign.Roof, StartZFog = 14000, ClipZFar = 32000, SunAlpha = 640;
     private const int Variants = 4;
 
     public sealed record Result(IslandFile Island, List<string> Log);
@@ -83,12 +82,23 @@ internal static class ParkTerrain
         var vertices = new List<(int, int)>();
         foreach (var (cx, cz) in cubes) for (var z = 0; z <= 64; z++) for (var x = 0; x <= 64; x++) vertices.Add((cx * 64 + x, cz * 64 + z));
         IslandBake.Bake(island, new Cells(vertices), bake);
-        var flat = cubes.SelectMany(c => island.CubeAt(c.X, c.Z)!.Intensity).GroupBy(b => b & 15).OrderByDescending(g => g.Count()).First().Key;
+        // (the ground's light: the hall's lamps at each of its points -- ParkLight -- in place of the sun's)
         foreach (var (cx, cz) in cubes)
         {
             var cube = island.CubeAt(cx, cz)!;
-            for (var i = 0; i < cube.Intensity.Length; i++)
-                cube.Intensity[i] = (byte)((cube.Intensity[i] & 0xF0) | Math.Clamp(NormalLight + (int)Math.Round(((cube.Intensity[i] & 15) - flat) * SlopeLight), 0, 15));
+            int u0 = (cx - ParkDesign.CubeX0) * 64, v0 = (cz - ParkDesign.CubeZ0) * 64;
+            for (var z = 0; z <= 64; z++)
+                for (var x = 0; x <= 64; x++)
+                {
+                    int u = u0 + x, v = v0 + z;
+                    double H(int a, int b) => design.Heights[Math.Clamp(a, 0, ParkDesign.Width), Math.Clamp(b, 0, ParkDesign.Depth)];
+                    var n = System.Numerics.Vector3.Normalize(new System.Numerics.Vector3((float)(H(u - 1, v) - H(u + 1, v)), 1024, (float)(H(u, v - 1) - H(u, v + 1))));
+                    var level = ParkLight.Level(new System.Numerics.Vector3(u * 512, (float)H(u, v), v * 512), n);
+                    // (past the walls: the rock's own dark -- the camera looks in over it from outside)
+                    if (ParkDesign.Inside(u, v) < -ParkDesign.WallOut - 0.3) level = 0;
+                    var i = z * IslandCube.Vertices + x;
+                    cube.Intensity[i] = (byte)((cube.Intensity[i] & 0xF0) | Math.Clamp((int)Math.Round(level), 0, 15));
+                }
         }
         return new Result(island, log);
     }
@@ -150,18 +160,20 @@ internal static class ParkTiles
 internal static class ParkPalette
 {
     public const int Source = 33;
-    public static readonly (int R, int G, int B)[] Colours =
-    {
-        (150, 148, 142), (172, 170, 162), (104, 102, 98), (178, 176, 170), (198, 196, 188),      // concrete, its joints, the smooth ramps
-        (52, 44, 40), (72, 62, 56), (92, 80, 70),                                                  // the cave's rock
-        (120, 84, 52), (150, 108, 66), (58, 40, 28),                                               // deck boards
-        (228, 84, 20), (252, 178, 44), (86, 30, 20), (244, 130, 30),                               // lava, its crust
-        (104, 94, 84), (134, 122, 106),                                                            // gravel
-        (160, 158, 152), (92, 90, 86),                                                             // the steps
-        // (a neutral grey ramp: the light's darker levels of the concrete find greys, not the palette's mauves -- banded purple without)
-        (36, 36, 36), (50, 50, 49), (64, 64, 62), (78, 78, 76), (92, 92, 90), (106, 106, 104), (120, 120, 118), (134, 134, 132),
-        (210, 210, 206), (224, 224, 220),
-    };
+    // (2026-12-24: the hall's light is baked from dark to bright, and the engine shades a texture through the palette's light table --
+    // each colour times the level's ratio, the palette's nearest: a ramp of each of the park's materials from nearly black to nearly
+    // white, so a concrete in the dark is a dark grey and not the Wannies' olive or mauve)
+    public static readonly (int R, int G, int B)[] Colours = Ramp((178, 176, 168), 22, 0.12, 1.42)        // concrete: warm greys
+        .Concat(Ramp((90, 78, 68), 11, 0.16, 1.35))                                                        // the rock
+        .Concat(Ramp((150, 108, 66), 8, 0.2, 1.3))                                                         // deck boards, timber
+        .Concat(Ramp((186, 152, 102), 6, 0.3, 1.25))                                                       // plywood
+        .Concat(new[] { (228, 84, 20), (252, 178, 44), (86, 30, 20), (244, 130, 30), (160, 52, 16) })      // lava, its crust
+        .Concat(Ramp((64, 132, 168), 5, 0.3, 1.3)).Concat(Ramp((30, 78, 132), 3, 0.4, 1.2))                // the pool's tiles
+        .Concat(Ramp((204, 196, 176), 4, 0.5, 1.2))                                                        // coping blocks
+        .Concat(new[] { (252, 244, 200), (214, 170, 40), (150, 96, 56), (96, 58, 36) })                    // a lamp's glass, hazard yellow, rust
+        .ToArray();
+    private static IEnumerable<(int R, int G, int B)> Ramp((int R, int G, int B) c, int n, double lo, double hi) =>
+        Enumerable.Range(0, n).Select(i => { var s = lo + (hi - lo) * i / (n - 1); return ((int)Math.Min(255, c.R * s), (int)Math.Min(255, c.G * s), (int)Math.Min(255, c.B * s)); });
 
     public static TemplePalette.Result Build(byte[] sourceXpl)
     {
@@ -176,5 +188,27 @@ internal static class ParkPalette
     }
 
     // RESS.HQR's SKYSEA entry (256 x 256: the sea and the sky): all black -- the cave's void past its rock
-    public static byte[] Sky() => new byte[256 * 256];
+    // (2026-12-24: the mine's roof -- the engine's sky is a plane of this picture's right half, 128 texels over an eighth of a cube, 8 units
+    // a texel... a texel 32 units: dark rock in broad beds with cracks, drawn dim (the plane takes no light but the fog's dark))
+    public static byte[] Sky(byte[] palette)
+    {
+        var sky = new byte[256 * 256];
+        for (var y = 0; y < 256; y++)
+            for (var x = 0; x < 128; x++)
+            {
+                // (it repeats every 128 both ways)
+                double N(double scale, int seed)
+                {
+                    double fx = x / 128.0, fy = (y % 128) / 128.0;
+                    double a = Noise.Fbm(x / scale, (y % 128) / scale, 3, seed), b = Noise.Fbm((x - 128) / scale, (y % 128) / scale, 3, seed),
+                        c = Noise.Fbm(x / scale, (y % 128 - 128) / scale, 3, seed), d = Noise.Fbm((x - 128) / scale, (y % 128 - 128) / scale, 3, seed);
+                    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+                }
+                var beds = N(34, 91) * 0.7 + N(9, 92) * 0.3;
+                var crack = Math.Abs(N(20, 93) - 0.5) < 0.012 ? 0.45 : 1;
+                var v = (0.55 + 0.9 * beds) * crack;
+                sky[y * 256 + 128 + x] = (byte)SnowColour.Nearest(palette, 30 * v, 25 * v, 22 * v);
+            }
+        return sky;
+    }
 }

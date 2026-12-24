@@ -14,16 +14,6 @@ internal static partial class ParkModels
     private sealed record Prop(string Name, string Kind, double X, double Z, double FaceX, double FaceZ);
     private static readonly Prop[] Props =
     {
-        // floodlight towers: the plaza's two north corners, the rail garden's two south ones, the Deck, the Pit's middle and its south-east,
-        // between the Timber Line and the bowl
-        new("a floodlight tower by the plaza's north-west corner", "tower", 26.5, 20.5, 41, 28),
-        new("a floodlight tower by the plaza's north-east corner", "tower", 55.5, 20.5, 45, 30),
-        new("a floodlight tower by the rail garden's south-west corner", "tower", 26.5, 56.5, 42, 47),
-        new("a floodlight tower by the rail garden's south-east corner", "tower", 57.5, 56.5, 45, 47),
-        new("a floodlight tower on the Deck", "tower", 67, 7.2, 80, 22),
-        new("a floodlight tower over the Pit", "tower", 91.5, 40, 100, 31),
-        new("a floodlight tower by the Pit's south-east corner", "tower", 121.5, 40, 106, 33),
-        new("a floodlight tower between the Timber Line and the bowl", "tower", 93.5, 59, 104, 51),
         // benches, their backs to the lava or the rock
         new("a bench on the pit plaza", "bench", 78, 39.5, 78, 30),
         new("a bench on the pit plaza", "bench", 85, 39.5, 85, 30),
@@ -56,7 +46,6 @@ internal static partial class ParkModels
         int C(int r, int g, int b) => SnowColour.Nearest(palette, r, g, b);
         var bodies = new Dictionary<string, Body>
         {
-            ["tower"] = Tower(place, C(112, 114, 118), C(48, 48, 50), C(248, 240, 200)),
             ["bench"] = Bench(place, C(150, 108, 66)),
             ["drum red"] = Drum(place, C(150, 52, 32), C(96, 30, 20)),
             ["drum blue"] = Drum(place, C(84, 100, 116), C(48, 60, 72)),
@@ -126,39 +115,6 @@ internal static partial class ParkModels
             var mid = m.P(at + new Vector3(0, y1, 0));
             for (var k = 0; k < sides; k++) m.Plain(new[] { b[(k + 1) % sides], b[k], mid }, colour, Vector3.UnitY);
         }
-    }
-
-    // A floodlight tower, facing +z: a steel mast on a base plate, a ladder's rails up its back, a crossbar at the top with three lamps
-    // tilted down at the ground ahead -- dark housings, bright glass
-    private const float TowerHigh = 4600;
-    private static Body Tower(Dictionary<Tex, (int X, int Y)> place, int steel, int housing, int glass)
-    {
-        var m = new Mesh(place);
-        Tube(m, Line(new Vector3(0, -60, 0), new Vector3(0, TowerHigh, 0)), 70, 8, steel);
-        Frustum(m, Vector3.Zero, -20, 260, 40, 230, 8, steel);
-        // (the ladder up its back)
-        foreach (var side in new[] { -1f, 1f })
-            Tube(m, Line(new Vector3(side * 110, 300, -110), new Vector3(side * 110, TowerHigh - 300, -110)), 14, 4, steel, caps: false);
-        // the crossbar and the lamps on it
-        Tube(m, new[] { new Vector3(-760, TowerHigh, 40), new Vector3(760, TowerHigh, 40) }, 34, 6, steel);
-        foreach (var x in new[] { -560f, 0f, 560f })
-        {
-            // (a lamp: a box tilted 35 degrees down at the ground ahead, its glass the front face)
-            var tilt = Matrix4x4.CreateRotationX(MathF.PI / 180 * 35);
-            Vector3 L(float lx, float ly, float lz) => Vector3.Transform(new Vector3(lx, ly, lz), tilt) + new Vector3(x, TowerHigh - 60, 120);
-            float w = 220, h = 160, d = 170;
-            var c = new[] { L(-w, -h, -d), L(w, -h, -d), L(w, h, -d), L(-w, h, -d), L(-w, -h, d), L(w, -h, d), L(w, h, d), L(-w, h, d) };
-            int[] Q(params int[] i) => i.Select(k => m.P(c[k])).ToArray();
-            var front = Vector3.Transform(Vector3.UnitZ, tilt);
-            var up = Vector3.Transform(Vector3.UnitY, tilt);
-            m.Plain(Q(4, 5, 6, 7), glass, front);
-            m.Plain(Q(0, 1, 2, 3), housing, -front);
-            m.Plain(Q(3, 2, 6, 7), housing, up);
-            m.Plain(Q(0, 1, 5, 4), housing, -up);
-            m.Plain(Q(0, 3, 7, 4), housing, -Vector3.UnitX);
-            m.Plain(Q(1, 2, 6, 5), housing, Vector3.UnitX);
-        }
-        return m.Body();
     }
 
     // A bench, facing +z: a plank seat and a plank back on two concrete legs

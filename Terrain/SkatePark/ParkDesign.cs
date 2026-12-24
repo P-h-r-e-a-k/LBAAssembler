@@ -20,7 +20,8 @@ internal sealed class ParkDesign
     // coping (4 m), the spine's crest, the bowl's depth
     public const double Floor = 2048, LavaDrop = 512, Upper = Floor + 3840, Vert = 2840, BowlDepth = 1800;
     // the rock: the north and west cliffs' top, the south and east rim's
-    public const double CliffTop = Upper + 2600, RimTop = Floor + 1400;
+    // (2026-12-24: the hall's roof, 11.5 m over the floor -- the engine's sky plane, the mine's rock: the north and west walls go up into it)
+    public const double Roof = Floor + 8200, CliffTop = Roof + 300, RimTop = Floor + 1400;
 
     public enum Kind { Rock, Concrete, Smooth, Deck, Lava, Gravel, Steps }
     // the ground under a vert wall, a cell at a time out from its line: under the model's circle (2,048 round, its foot 4 cells out)
@@ -120,18 +121,49 @@ internal sealed class ParkDesign
     // the long bank's height `z` cells down: the upper tier at its north, eased down to the floor at its south (ParkModels' wall follows it)
     public static double LongBankAt(double z) => Lerp(Upper, Floor, Smooth((z - 18) / (LongBank.Z1 - 18)));
 
+    // ---- the hall (2026-12-24): the rock's walls are models, from a low rim of rock round the floor up to the roof -- the ground itself
+    // stays low all round, so the game's camera (it lifts itself over ground in its way) looks in from any side through a wall's back.
+    // The roof's timbers: beams across the hall along these x, lamps hanging from them; and pillars of rock left standing, floodlights
+    // on them (where they look: cells) -- the ground under each a block the board can't climb.
+    public const double RimHigh = 1400, WallOut = 0.9, PillarHigh = 1400;
+    public static readonly double[] Beams = { 16, 32, 48, 80, 96, 112 };
+    public static readonly (double X, double Z, double AimX, double AimZ)[] Pillars =
+    {
+        (26.5, 20.5, 41, 28), (55.5, 20.5, 45, 30), (26.5, 56.5, 42, 47), (57.5, 56.5, 45, 47), (91.5, 39.5, 100, 31), (121.5, 39.5, 106, 33), (93.5, 58.5, 104, 51),
+    };
+    // (a lamp hanging from a beam: where, and its height -- 5.3 m over the floor it lights, higher over the vert ramp's airs)
+    public static IEnumerable<(double X, double Z, double Y)> HangLamps()
+    {
+        foreach (var x in Beams)
+            foreach (var z in new[] { 11.0, 21, 31, 42.5, 53 })
+            {
+                if (Inside(x, z) < 2) continue;
+                var over = In(VertRamp, x, z) ? Floor + 6000 : (OnUpper(x, z) ? Upper : Floor) + 3800;
+                yield return (x, z, Math.Min(over, Roof - 1500));
+            }
+    }
+    private static int PillarAt(double x, double z)
+    {
+        for (var i = 0; i < Pillars.Length; i++)
+            if (Math.Abs(x - Pillars[i].X) <= 0.5 && Math.Abs(z - Pillars[i].Z) <= 0.5) return i;
+        return -1;
+    }
+
     // how far inside the open floor (cells; negative outside), from the outline's edges
-    private static double Inside(double x, double z)
+    public static double Inside(double x, double z) => Inside(x, z, out _, out _);
+    public static double Inside(double x, double z, out double nearX, out double nearZ)
     {
         var inside = false;
         var best = double.MaxValue;
+        nearX = x; nearZ = z;
         for (int i = 0, j = Outline.Length - 1; i < Outline.Length; j = i++)
         {
             var (xi, zi) = Outline[i]; var (xj, zj) = Outline[j];
             if ((zi > z) != (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
             double ex = xj - xi, ez = zj - zi, t = Math.Clamp(((x - xi) * ex + (z - zi) * ez) / (ex * ex + ez * ez), 0, 1);
             double dx = x - (xi + t * ex), dz = z - (zi + t * ez);
-            best = Math.Min(best, Math.Sqrt(dx * dx + dz * dz));
+            var d = Math.Sqrt(dx * dx + dz * dz);
+            if (d < best) { best = d; nearX = xi + t * ex; nearZ = zi + t * ez; }
         }
         return inside ? best : -best;
     }
@@ -150,15 +182,19 @@ internal sealed class ParkDesign
 
     public double HeightAt(double x, double z)
     {
-        var inside = Inside(x, z);
+        var inside = Inside(x, z, out var nx, out var nz);
         // the rock: the cliffs to the north and west, the rim to the south and east (high where the upper tier is near), rising over a
         // cell and a half from the floor's edge
+        // (2026-12-24: a rim RimHigh over the floor beside it, all round -- the walls above it are models)
         if (inside < 0.5)
         {
-            var north = z < Depth * 0.45 || x < Width * 0.1;
-            var top = north ? CliffTop : RimTop;
-            var near = OnUpper(x, z) ? Math.Max(top, Upper + 600) : top;
-            return Lerp(FloorAt(x, z), near, Smooth((0.5 - inside) / 1.5));
+            // (the floor beside it: a cell and two cells in from the outline's nearest point)
+            double dx = nx - x, dz = nz - z, d = Math.Sqrt(dx * dx + dz * dz);
+            if (inside >= 0 || d < 1e-6) { dx = 0; dz = 0; d = 1; }
+            var beside = FloorAt(x, z);
+            foreach (var step in new[] { 1.0, 2.0 })
+                beside = Math.Max(beside, FloorAt(nx + dx / d * step, nz + dz / d * step));
+            return Lerp(FloorAt(x, z), beside + RimHigh, Smooth((0.5 - inside) / 1.5));
         }
         return FloorAt(x, z);
     }
@@ -170,6 +206,7 @@ internal sealed class ParkDesign
     // the floor's height inside the cave: the tiers, the ramps between them, the trenches, the vert ramp, the spine and the bowl
     public double FloorAt(double x, double z)
     {
+        if (PillarAt(x, z) >= 0) return (OnUpper(x, z) ? Upper : Floor) + PillarHigh;
         // the long bank up the west side: the floor at its south end, the upper tier at its north (then the landing)
         if (In(LongBank, x, z)) return LongBankAt(z);
         // the Temple Steps: down from the temple landing to the plaza

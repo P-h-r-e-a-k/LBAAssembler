@@ -51,14 +51,20 @@ internal static class ParkIsland
         var entryOf = new Dictionary<LbaBodyStudio.Body, int>(ReferenceEqualityComparer.Instance);
         var eastCube = terrain.Island.CubeAt(ParkDesign.CubeX0 + 1, ParkDesign.CubeZ0)!;
         var westCube = terrain.Island.CubeAt(ParkDesign.CubeX0, ParkDesign.CubeZ0)!;
+        // (each piece a body of its own: the park's light at its own place baked into its points -- ParkLight)
+        var sun = ParkLight.Sun(westCube.AlphaLight, westCube.BetaLight);
         foreach (var piece in models.Pieces)
         {
-            if (!entryOf.TryGetValue(piece.Body, out var entry)) { entry = entryOf[piece.Body] = bodies.Count; bodies.Add(piece.Body.Write()); }
-            var decor = IslandDecors.Blank(entry, piece.X, piece.Y, piece.Z, piece.Beta);
+            piece.Body.RawNormals = ParkLight.Normals(piece.Body, piece.X + (piece.West ? 0 : 64 * 512), piece.Y, piece.Z, piece.Beta, sun);
+            var entry = bodies.Count;
+            bodies.Add(piece.Body.Write());
+            piece.Body.RawNormals = null;
+            var decor = IslandDecors.Blank(entry | ParkModels.PageOf(piece.Body) << IslandFile.DecorPageShift, piece.X, piece.Y, piece.Z, piece.Beta);
             (decor.XMin, decor.XMax, decor.ZMin, decor.ZMax, decor.YMin, decor.YMax) = (piece.XMin, piece.XMax, piece.ZMin, piece.ZMax, piece.YMin, NoBoxTop);
             (piece.West ? westCube : eastCube).Decors.Add(decor);
         }
         terrain.Island.ObjectPages.Clear();
+        terrain.Island.ObjectPages.AddRange(models.Pages);
         var ilePath = Path.Combine(gameDirectory, IleFile);
         terrain.Island.Save(ilePath);
         if (File.Exists(ilePath + ".bak")) File.Delete(ilePath + ".bak");
@@ -67,7 +73,7 @@ internal static class ParkIsland
         var paletteEntry = ress.Count;
         ress.Add(palette.Xpl);
         var skyEntry = ress.Count;
-        ress.Add(ParkPalette.Sky());
+        ress.Add(ParkPalette.Sky(palette.Palette));
         File.WriteAllBytes(ressPath, ress.ToBytes());
         log.Add($"the skate park: {IleFile} and {OblFile}; RESS.HQR {paletteEntry} its palette (the Wannies' with its colours, black fog), {skyEntry} its sky (black)");
 

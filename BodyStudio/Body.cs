@@ -30,6 +30,9 @@ public sealed class Body
     // ramp steps, so a polygon starting high in its ramp (a pink at the end of the reds, a near-black at the start of the greys) keeps to a
     // few colours instead of running the whole ramp or past its end; 0 is a point the light leaves alone.
     public float[]? LightScale;
+    // LBA2, a lit body: each point's normal as it is written (the engine's light at a point is its normal's dot with the light's way, 15360 long, over
+    // 65536: a step of light every 256) -- a light worked out beforehand and baked in (the skate park's lamps), in place of the faces' own normals
+    public Vector3[]? RawNormals;
     // LBA2 textured polygons: the texture table (low 16 bits: offset into the page, high 16: repeat mask) and, when set by the caller, the page (RESS.HQR entry 6, 256 x 256)
     public uint[] Textures = [];
     public byte[]? TexturePage;
@@ -272,7 +275,7 @@ public sealed class Body
             for(int j=0;j<Bones.Count;j++)for(int i=Bones[j].Start;i<Bones[j].Start+Bones[j].Count;i++){WriteVector(w,Vertices[i]);w.Write((ushort)j);}
             int normals=(int)s.Position;
             if(normalsOfPoints==null)w.Write(new byte[Vertices.Count*8]);
-            else for(int j=0;j<Bones.Count;j++)for(int i=Bones[j].Start;i<Bones[j].Start+Bones[j].Count;i++){var n=normalsOfPoints[i];float length=LightScale is{}ls&&i<ls.Length?10240*ls[i]:10240;w.Write(Scaled(n.X,length));w.Write(Scaled(n.Y,length));w.Write(Scaled(n.Z,length));w.Write((ushort)j);}
+            else for(int j=0;j<Bones.Count;j++)for(int i=Bones[j].Start;i<Bones[j].Start+Bones[j].Count;i++){var n=normalsOfPoints[i];float length=LightScale is{}ls&&i<ls.Length?10240*ls[i]:10240;if(RawNormals is{}raw&&i<raw.Length){n=raw[i];length=1;}w.Write(Scaled(n.X,length));w.Write(Scaled(n.Y,length));w.Write(Scaled(n.Z,length));w.Write((ushort)j);}
             int polys=(int)s.Position;
             // blocks of triangles / quads, textured ones (type 8, or 10 = Gouraud lit when Lit) apart from the plain ones (type 0, or 4 = Gouraud);
             // a plain face whose Material is 0 stays flat and unlit (type 0) in a lit body too: drawn in its colour as it is (a flame, a shadow),
