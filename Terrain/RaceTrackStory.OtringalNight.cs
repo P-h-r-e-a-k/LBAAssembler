@@ -43,7 +43,7 @@ internal static partial class RaceTrackStory
     private const int Singer = 28, Guitarist = 24, SingerEntity = 290, GuitaristEntity = 289, StageTurn = 131;
     // her room behind the stage (scene 134, in from the stage's back door): the game's singer sat at her dressing table there, actor 8 --
     // her walking self, actor 11, hands over to it as she sits down
-    private const int SingerRoom = 134, SingerSeated = 8;
+    private const int SingerRoom = 134, SingerSeated = 8, SingerWalking = 11;
     // ... and the guitarist there, the game's (his body Loko's since 2026-12-06: OtringalLoko)
     private const int RoomGuitarist = 10;
     // and the dressing screen in her room (the user, 2026-12-19: "The dressing screen in the backroom of the otringal bar ... let's add a
@@ -697,6 +697,29 @@ void comportement_3()
         set_var_cube(0, 0);
     }}
 "));
+
+                    // (walking to her table or out to the stage, her walking self stops by Twinsen where he's in her way and waits, for good,
+                    // till he is well off: stood at the table with the letter he waited for her and she for him, Action answered by nobody
+                    // -- found by the full playthrough, 2026-12-24. Now she waits three seconds, then goes on past him)
+                    var walking = scripts.GetText(SingerWalking, ScriptKind.Life);
+                    var steps = scripts.GetText(SingerWalking, ScriptKind.Track);
+                    foreach (var (waits, walks) in new[] { ("comportement_2", "comportement_1"), ("comportement_7", "comportement_6") })
+                        walking = AtStart(walking, waits, $@"    if (22 == l_track())
+    {{
+        obj_col(0);
+        restore_l_track();
+        set_comportement({walks});
+        return;
+    }}
+");
+                    const string seat = "    swif (53 == l_track())\n    {\n", stage = "    swif (18 == l_track())\n    {\n", wait = "label(21);\nstop();\n";
+                    foreach (var piece in new[] { seat, stage })
+                        if (!walking.Contains(piece, StringComparison.Ordinal)) throw new NotTheGames("the walking singer's script behind the stage (tracks 18 and 53)");
+                    if (!steps.Contains(wait, StringComparison.Ordinal)) throw new NotTheGames("the walking singer's track behind the stage (label 21)");
+                    scripts.SetText(SingerWalking, ScriptKind.Life, walking
+                        .Replace(seat, seat + "        obj_col(1);\n", StringComparison.Ordinal)
+                        .Replace(stage, stage + "        obj_col(1);\n", StringComparison.Ordinal));
+                    scripts.SetText(SingerWalking, ScriptKind.Track, steps.Replace(wait, "label(21);\nwait_nb_second(3);\n\nlabel(22);\nstop();\n", StringComparison.Ordinal));
                 };
             });
         else b.Log.Add($"the singer's back room left out: no room behind the stage (scene {SingerRoom})");
