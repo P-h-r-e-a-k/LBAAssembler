@@ -57,9 +57,14 @@ the jumps, to a ramp that leaps onto the rocky peak.
 in LBA1. **The Dino-Fly:** "Where do you want to go?" (Brundle Island / Tippet Island) -- "This is not the game for that, Twinsen."
 
 **3. The peak.** The race is run once. Whoever reaches the peak first, the dream ends there: as Twinsen's car leaves the lip of the
-ramp (or as FunFrock's takes the jump ahead of him, Twinsen watching), everything turns white. Nobody speaks: the dream just ends.
-(Sendell's prophecy, "Two worlds will race, Twinsen. And at the end of it, he will be waiting.", isn't said in the game: the race
-file has no line for a dream's end.)
+ramp (or as FunFrock's takes the jump ahead of him, Twinsen watching), everything turns white, and the dream's end plays: one short
+film if Twinsen won, another if FunFrock did (2026-12-23).
+
+Won: **FunFrock:** "Impossible! Nobody catches me... nobody..." **Sendell:** "Two worlds will race, Twinsen. And at the end of it, he
+will be waiting."
+
+Lost: **FunFrock:** "Too slow, Twinsen! Always one step behind!" **Sendell:** "Two worlds will race, Twinsen. You will have your chance
+again. And at the end of it, he will be waiting." (The story goes on either way.)
 
 **4. Waking up.** Twinsen is in his bed at home. Zoe shakes him awake and kisses him.
 
@@ -108,8 +113,9 @@ busy at the race track and refuses to let me."
 
 The arrow points at the storm track's start line.
 
-**3. The storm track.** The track runs where the Tavern used to stand: the Tavern was taken down to make room for it. Raph is lapping in
-his car. When Twinsen steps onto the start line, Raph screeches to a stop beside him.
+**3. The storm track.** The track runs where the Tavern used to stand: the Tavern was taken down to make room for it. Once the Wizard has
+spoken, Raph is parked by the start line, out of his car. (Before that he is lapping in it: if Twinsen steps onto the start line then,
+Raph screeches to a stop beside him.)
 
 **Raph:** "Hey! Get off the track, Twinsen! Are you trying to get yourself run over?!"
 
@@ -172,7 +178,9 @@ Talking to him again:
 
 **The painter:** "A fellow in a hurry? He went through to the far tunnel, and trod on my wet paint. Follow the footprints."
 
-Twinsen follows the painted footprints along the walkways, past the barrels, through the far tunnel and into the second sewer.
+Twinsen follows the painted footprints. From the south edge of the painter's walkway it's a sporty jump over to the platform; from there
+along the inner log to the east, across to the outer log, round to the west side and north, and a jump to the far tunnel's stairs. A
+miss drops him in the water (one clover leaf, and back at the edge). Through the far tunnel is the second sewer.
 
 **7. The dead end.** The footprints stop under a grating, where the thief is trapped with nowhere left to run. Twinsen walks up to him
 and presses Action.
@@ -196,17 +204,24 @@ umbrella in hand:
 
 (A community joke: the car is no faster for it. Asked again, she says the tip again; asked before the umbrella is back, her deal.)
 
-**Secrets (optional, any time this chapter).** Two things on Citadel that pay off in chapter 2: each gives a page for the magic slate. (The racing overalls in the museum are not optional any more: Mr. Paul wants them on the storm track, 2026-11-08.)
+**Secrets (optional, any time this chapter).** Two things on Citadel that pay off in chapter 2: each gives a page for the magic slate.
+(The racing overalls in the museum can wait too: the storm's lap wants only the gloves, the town's race the overalls.)
 
 - **The museum.** Twinsen takes the lift up the rampart and goes into the museum. The guard at the desk lets him in free (say yes to
   the ticket). Miss Bloop, the curator, is in the hall.
 
-  **Miss Bloop:** "You showed up at the right time. The door at the top of the stairs is jammed, and your racing overalls are up
-  there: Zoe lent them to us for the racing exhibition. Free the door, and you can have them back for the races."
+  **Miss Bloop:** "You showed up at the right time. The door at the top of the stairs is jammed, and the controls that open your racing
+  overalls' case are up there: Zoe lent them to us for the racing exhibition. Free the door, and you can have them back for the races."
+  **Miss Bloop:** "Mind you, the security room upstairs is shut. Its door has been stuck ever since some hoodlum threw a ball through
+  the glass!" (Only while it is still stuck.)
+
+  The way in is that same broken pane: from the top of the stairs Twinsen throws his **magic ball** through it at the mop that jams the
+  door. The ball is at home, on the barrel in the little room behind the bedroom; its door wants the key from the chest beside it. In the
+  security room, the button opens the case in the hall below, for a moment: run (sporty) down to it.
 
   Once the door is free: **Miss Bloop:** "Thank you for freeing the door, Twinsen. Your racing overalls suit you: good luck at the
   races." **Found:** the racing overalls (item 4, the tunic's place: they store Magic as the tunic did). From now on Twinsen wears
-  them. Mr. Paul lets nobody onto the storm track without them, nor without the driving gloves.
+  them. Mr. Paul lets nobody onto the storm track without the driving gloves.
 
   On the hall's north wall, by the corner, over a sideboard, hangs a picture of Twinsen, head and shoulders, holding a gold cup. Action
   in front of it:
@@ -338,7 +353,7 @@ The telescope on the balcony still works (the storm night through it: see the ea
 door -- or talking to Zoe:
 
 **Zoe:** "Are you coming home, Twinsen?"
-- **"Yes, let's go home."** She takes his arm again, and they go down and walk home together.
+- **"Yes, let's go home."** They go home together: the next Twinsen sees is his own house.
 - **"I'll come home soon."** **Zoe:** "Don't stay up here too long, then. I'll light the candle by the bed for you." She goes down
   ahead of him, and Twinsen goes down when he likes.
 
@@ -354,6 +369,8 @@ At home the house is dark but for the candle on the bedside table. Zoe is there:
 **Zoe:** "Bed, Twinsen. The Wizard said by morning, and morning comes quicker when you're asleep."
 
 Upstairs, Twinsen goes to his bed (from either side, or its foot).
+
+**Twinsen:** "Not in my clothes. My pyjamas are on the chair by the bed, I'll change first." (Action at the chair, then the bed again.)
 
 **Twinsen:** "What a day! A good night's sleep..."
 
@@ -399,13 +416,7 @@ The islanders round the ship each have something to say:
 
 **A rabbibunny:** "They asked me where the bins went. Polite, these aliens."
 
-**3. The Tavern.** Raph stands outside the Tavern, staring at it.
-
-**Raph:** "I parked on this spot last night. Now there's a Tavern on it. Where's my car?"
-
-**Raph:** "...in the Esmers' car park, they say. With a wash and a polish. I could get used to aliens."
-
-Tim is at the door, then behind his bar inside. Twinsen goes in.
+**3. The Tavern.** Tim is behind his bar. Twinsen goes in.
 
 **Tim:** "Twinsen! Look at it! The same bar, the same stools, the same stain on the ceiling... I asked them to leave that out, but they
 said 'exactly as it was'. Come in, come in: the first drink in the new old Tavern is on the house."
@@ -435,6 +446,16 @@ look... and bring your toolbox. Somebody's going to need a mechanic today."
 
 **The Esmer herald:** "Welcome to the Two Worlds Cup! One race on every island of Twinsun and Zeelich, and to whoever wins them all, a
 wish. Any wish. The first race is here, on Citadel."
+
+The place on the grid costs twenty kashes:
+
+**The Esmer herald:** "Entry is twenty kashes, Twinsen. The winner takes fifty kashes and the island winner's trophy -- a place in the
+Desert Island race. Win that one too, and the Cup's racing licence is yours: the races on the Emerald Moon and Zeelich. One place left on
+the grid!" ... "So, twenty kashes for the last place on the grid?"
+- **"Here are my twenty kashes."** **The herald:** "Thank you kindly, Twinsen. The last place is yours: bring your car to the start line!"
+- **"Not just now."** Without enough: **The herald:** "No kashes, no race, Twinsen. Come back with twenty and the place is yours."
+
+(The kashes are in the drawers at home, by the bed, filled again every visit.)
 
 **The Esmer herald:** "Every racer gets one of these. It shows the circuits of the Cup: a new one appears each time you reach its
 island."
@@ -483,13 +504,7 @@ how the Cup goes."
 
 **Zoe:** "You drive, I'll keep the car in one piece. If anything breaks, bring it straight to me."
 
-**9. The first call.** The radio beeps. The first time, a line on screen says: "The radio is ringing. Answer it from your inventory."
-Twinsen opens the inventory and uses the radio.
-
-**Baldino** (radio): "Hello? Twinsen? Can you hear me? Excellent, the radio works! Listen, I've been reading about this Cup. I tuned your
-car before you ever knew it needed tuning: shorter gears for the town's tight corners. Try not to scratch the paint."
-
-(If the radio isn't answered, it answers itself after twenty seconds.)
+**9. The radio.** Nobody calls on it yet: Baldino's first call comes on the Desert. Used on Citadel, nothing answers.
 
 **10. The race.** Twinsen drives to the start line: out of the yard north, onto the circuit and round its east side to the grid behind
 the line. First a qualifying lap: over the line. Stopped at the line, the car is put on pole: "Qualifying lap: over the start line!"
@@ -501,17 +516,16 @@ straight.
 
 **11. Won.** The car brakes to a stop just past the line and Twinsen gets out; Mr. Paul comes over with the prize.
 
-**Mr. Paul:** "Well raced, Twinsen! You've won the prize: a ferry ticket. And the Cup's purse: fifty kashes, from the Esmers."
+**Mr. Paul:** "Well raced, Twinsen! The Cup's purse is yours: fifty kashes, from the Esmers."
 
-**Found:** Ferry Ticket and 50 kashes.
+**Mr. Paul:** "And your island winner's trophy, Twinsen! Show it to Flick at the start line on Desert Island and you're in the race there.
+Win that one and the Cup's racing licence is yours -- the races on the Emerald Moon and Zeelich."
 
-**The Esmer herald:** "Twinsen of Citadel Island leads the Cup! Next: the Desert, the White Leaf Desert."
+**Found:** 50 kashes and the island winner's trophy.
 
-Past the finish line, a black car stands with its engine running. When Twinsen walks towards it, it drives off and is gone.
+**The Esmer herald:** "Twinsen of Citadel Island wins the island's race! Next: the Desert, the White Leaf Desert."
 
-**Raph:** "Did you see that black car? No number, no driver I could see. And gone before I'd blinked."
-
-**Zoe:** "Whoever it is, they weren't racing. They were watching."
+(Lost, the race can be driven again: the car goes round to the line for a new qualifying lap, with the marshal's leave.)
 
 **Luc** (behind his bar in the Tavern): "First round's on me, as promised! To the Cup!"
 
@@ -569,7 +583,7 @@ all week."
 
 **Zoe:** "Every racer needs a mechanic. That's me. You drive, I'll fix."
 
-At the ferry office by the harbour, Mrs. Brune takes the ticket.
+At the ferry office by the harbour, Mrs. Brune sells the ticket for ten kashes.
 
 **Mrs. Brune:** "One ticket for the Desert... and the young lady goes free, she says she's crew."
 
@@ -588,10 +602,16 @@ before you race: your car's going to want sand filters."
 
 The magic slate shows its icon: a new page, the Desert track.
 
-**2. The start line.** Twinsen and Zoe follow the road to the start by the Temple of Bù. Flick is there.
+**2. The start line.** Twinsen's car waits at the harbour; the road from there, the way the race goes, leads to the start by the
+Temple of Bù. Flick is there.
 
-**Flick:** "Twinsen! Good to see you again. Bad news: my Dean has shut the track. The engines blew his students' exam papers all over
-the island. Three pages. He's at the School, and he's in a mood."
+**Flick:** "Citadel Island's winner? Let me see your trophy... That's the one. Welcome to the race of Twinsun's best, Twinsen!"
+
+**Flick:** "Twinsen! Good to see you again. Bad news: my Dean has shut the track, and poured oil all over it by the School so nobody can
+drive it. The engines blew his students' exam papers all over the island. Three pages. He's at the School, and he's in a mood."
+
+**Flick:** "There's a new safety rule, Twinsen: all racers must wear a helmet. No helmet, no race! I've none to lend you -- ask around,
+someone on this island will know where a racer could find one." (That's **The racing helmet**, further down.)
 
 Talking to her again (or meeting her after the Dean): **Flick:** "Twinsen! No flag yet, I'm afraid: the track stays shut till the
 Dean at the School of Magic has his three pages back. He means it."
@@ -614,12 +634,6 @@ bend. Drive the lap the way the race goes."
 the holomap shows an arrow at each page ("An exam page"), each gone once its page is found; the pages go into the inventory as one
 item, **Exam pages**, its box counting them (1, 2, 3).
 
-**Found:** "A page: Chapter 1, Levitation for Beginners."
-
-**Found:** "Another page: Turning Sand into Slightly Different Sand."
-
-**Found:** "The last page: Why Wizards Should Not Drive."
-
 **5. Back to the Dean.**
 
 **The Dean:** "All three! Very well. Here: a diploma. It says you may use the School's grounds, which include the track. Don't let it go
@@ -639,11 +653,15 @@ filters with me -- and try Citadel Cycles back home: they've every tool going." 
 Your engine won't last a lap without sand filters: Baldino has some, he's here in the tent." Asked again: "Your filters are safe with
 me. All I need is that special spanner." After: "Filters in, tyres checked. Your car's ready, Twinsen. Go and win!")
 
-**The spanner.** Back to Citadel by the car ferry. **Citadel Cycles' owner:** "A special spanner? I hear those are in high demand.
+**The spanner.** Back to Citadel by the ferry (a ticket from the harbour's office, 12 kashes). Twinsen's car stays on the Desert; once
+he's back it waits at the harbour again. **Citadel Cycles' owner:** "A special spanner? I hear those are in high demand.
 Normally they're 80 kashes, but right now I'm asking 1,000." -- "That's far too much" (or not the kashes): "Tell you what: you could run
 an errand for me instead." -- "I'll take it!" with 1,000: "Hmm... On second thoughts, I've changed my mind. Run an errand for me
 instead." Then: "One of my customers at the velodrome needs some parts for one of their riders' bikes. Take them over there for me, and
 I'll let you have the spanner for its original price of 80 kashes instead. Don't forget to collect payment!" **Found:** Bike parts.
+
+The Dome of the Slate is a flight away: the Dino-Fly on the hill by Twinsen's house takes him there for nothing, home again, and to the
+Desert too ("Desert Island."), so there's no need for a ticket back.
 
 At the Dome of the Slate, the Comets' owner (in the infield's middle): **Twinsen:** "Parts from Citadel Cycles, for one of your riders'
 bikes." **Owner:** "The parts! Good, good. But I can't pay you, Twinsen: I bet all my money on this race, and now one of my riders is
@@ -670,6 +688,8 @@ problem is that my last test ride wreaked a bit of havoc on the garden wall. It 
 need a rheostat like the one you find in a hair dryer. Do you think you can find one of those for me?" (Asked again: "A rheostat, from a
 hair dryer. There's a salesman knocking on doors in the village by my house: try him.")
 
+The Hoverboard is the only way over the spikes in Kash's cave, to the racing helmet: this errand is part of the story.
+
 The salesman from Citadel has come to the Desert too. He knocks at the village's doors (houses 35, 36 and 40). Before Baldino asks:
 "Aah, I see that you too have come to the Desert. You remember me, I sell hair dryers. Lovely hair dryers, door to door." / **Twinsen:**
 "Thanks, but I don't need a hair dryer." Once Baldino has asked:
@@ -693,13 +713,32 @@ first.").
 at the Temple bend, like the champion does, and look at me now." / "Flick won't start the race with a car stuck in his sand trap. Bring
 your car round and tow me out, would you?"
 
-Drive up beside him: "A tow! Rope on... Gently now... Gently..." The carrot is pulled out onto the road: "Out! Thanks, Twinsen. See you
-on the grid. And from now on I brake early at this bend." He drives off, and races as usual.
+Drive up beside him: "A tow! Rope on... Take me back to the garage tent, would you? Gently now... Gently..." Pull the carrot round to
+the racers' tent: "Home and dry! Thanks for the tow, Twinsen. See you on the grid. And from now on I brake early at the Temple bend." He
+races as usual.
+
+**The racing helmet.** The hire man on the beach east of the harbour knows about helmets. **The hire man:** "A racing helmet, eh? I know
+where the finest one on Twinsun lies. But I'll only tell a pilot who beats Kash's record round my buoys." / "Tell you what, young man: I
+need a pilot to test my buoy course for me, and you look just the type. Take a hydroglider -- it's on me." Out through the two buoys off
+the beach, through every gate in turn (the gold line on the water marks the next one) and back in through the first two, in under Kash's
+time. Not fast enough: "Not quite -- the record stands! Take the gates tighter and keep her flat out between them. Cross the start line
+again whenever you're ready for another go." Beaten: "You've done it! Kash's record, beaten at last -- I never thought I'd live to see
+the day. Now let me tell you about Kash." / "There was only ever one racing helmet worth wearing: Kash's, the greatest racer Twinsun
+ever had. When he died they laid him to rest in a cave facing the sea, his helmet on his tomb for the next racer worthy of it." / "His
+tomb's in the sea cave a little way up the coast, under the cliffs. Take her right in -- she'll carry you inside."
+
+In the cave, up the slope out of the water and up the stairs, a floor of spikes lies between Twinsen and the tomb, too wide for any
+jump: he needs Baldino's Hoverboard, so the hair dryer above comes first. (Thrown back by them: "Too far to jump, and nothing but spikes
+to land on. I'd need something that glides along just above the ground.") At the tomb: "Here lies Kash, champion of Twinsun. He raced as
+the sea runs: never once looking back." / **Twinsen:** "His helmet, left here for the next racer worthy of it. I'll wear it well, Kash. I
+promise." **Found:** Racing helmet. The hydroglider goes back to its beach.
 
 Raced without the filters: past the lap's second checkpoint, "Sand in the engine! Zoe needs Baldino's sand filters: back to the
 garage." The car crawls on, smoking, to the end: the race is lost, and run again with the filters in.
 
-**7. The race.** On the grid: the racer (the one to beat), Moya the turtle, the Dino-Fly, the Dean and Baldino. Flick drops the flag.
+**7. The race.** With the diploma, the helmet, the filters fitted and the carrot out of the sand, Flick has him line up: "The Temple
+bend's clear -- nicely towed, Twinsen. Line up whenever you're ready." On the grid: the racer (the one to beat), Baldino, Bob Vortix,
+Grap, the Hamalayi rabbibunny, the Tippet hipster and Brundle, the painter. Flick drops the flag.
 
 *Tip:* the sand at the edges slows you down hard. Keep to the packed road and take Baldino's advice at the Temple bend.
 
@@ -748,16 +787,14 @@ The Esmers' freighter takes Twinsen and his car to the Emerald Moon. (Baldino st
 
 **Track:** the moon's loops. **To beat:** HAL, driving itself. (And one of the base's guards in his spacesuit, in the moon rover.)
 
-**1. Landing.** Twinsen steps out in his racing helmet: there's no air outside. Lyra, the Cup's new marshal, stands on the deck's edge
-by the start.
+**1. Landing.** Twinsen steps out in his racing helmet: there's no air outside. Lyra, the Cup's new marshal, stands on her plinth by the
+start line.
 
 *Airlocks:* into the moon base through an airlock, Twinsen keeps his helmet on until it has cycled, then leaves it on its stand there;
 on the way out he takes it again.
 
 **Lyra:** "Welcome to the moon, racers. I'm Lyra, the Cup's marshal from here to the end. Bad news: the base's computer won't switch on
 the start lights, and nobody can get it to talk sense."
-
-A new page on the slate: the Emerald Moon.
 
 **2.** (No radio call here: Baldino isn't on the moon.)
 
@@ -782,16 +819,14 @@ Twinsen hands the radio over.
 
 **A mechanic:** "Leave it to us."
 
-The mechanics troop out to HAL and set to work. HAL's screen lights up, whole again.
+The mechanics troop out to HAL and set to work. **The head scientist** (at HAL's console): "Nearly done. Go and say hello to him, he's
+dying to talk." HAL's screen lights up, whole again: "There! HAL's back on his circuits. And here's your radio, good as new -- thanks for
+the loan. Go and talk to him." **Found:** Portable Radio (back again).
 
 **5. HAL, mended.**
 
 **HAL:** "Thank you, Twinsen. The start lights are on. I have calculated your chances against me: they are poor. I will race you, to
 see if I am right."
-
-**HAL:** "Your radio is returned. I have improved it: it now receives the Esmers' channel."
-
-**Found:** Portable Radio (back again).
 
 HAL goes out to race: his car waits in the pit lane from now on (before, the pit lane had no HAL), and back in the base later his
 cabinet is dark and silent. **A mechanic:** "HAL's loaded himself into a racing car and gone out to the track. That cabinet's just a box
@@ -807,12 +842,15 @@ till he's back."
 
 **Lyra:** "Two worlds, two races... and now Zeelich. The Esmers' ship leaves for Otringal."
 
-**HAL:** "My log shows a launch from this moon last night: one black car, one passenger, to Zeelich. The passenger's name was not given.
-His laugh was on file."
+**HAL:** "Congratulations for beating me. I've added my number to your phone, if you ever need any help."
 
-**Twinsen:** "Who leaves a laugh on file?"
+**Lyra:** "An Esmer saucer is waiting on the landing pad to take you and your car on to Otringal. Off you go, racer."
 
-The Esmers' ship takes them to Otringal, on the planet Zeelich.
+HAL is back in his cabinet in the base (**a scientist:** "You beat HAL! He hasn't stopped sulking since."), and has a clue for whoever
+goes to see him before leaving. **HAL:** "My log shows a launch from this moon last night: one black car, one passenger, to Zeelich. The
+passenger's name was not given. His laugh was on file." **Twinsen:** "Who leaves a laugh on file?" (A page for the black car's file.)
+
+Twinsen drives onto the saucer on the landing pad, and it takes him and his car to Otringal's space port, on the planet Zeelich.
 
 ---
 
