@@ -1133,6 +1133,20 @@ internal static partial class ParkModels
         float z0 = (float)(ParkDesign.TempleLanding.Z1 * 512), z1 = (float)(st.Z1 * 512), floor = (float)ParkDesign.Floor, drop = (float)(ParkDesign.Upper - ParkDesign.Floor);
         float run = z1 - z0;
         lines.Add($"skate_scene={ParkIsland.West}");
+        // the flight itself: concrete treads and risers between two low side walls, in two bodies; the board's ground down it a bank on
+        // the nosings' line (the island's ground is under the treads)
+        {
+            float w = (float)((st.X1 - st.X0) * 512), mid = (float)((st.X0 + st.X1) / 2 * 512);
+            const int half = ParkDesign.StepCount / 2;
+            for (var part = 0; part < 2; part++)
+            {
+                var flight = ConcreteSteps(place, w, run, drop, ParkDesign.StepCount, part * half, part == 0 ? half : ParkDesign.StepCount);
+                pieces.Add(Place($"the Temple Steps, {(part == 0 ? "upper" : "lower")} flight", flight, mid, floor, z0, 0, west: true));
+            }
+            // (and level over the landing's last cell, under the head's slab: the ground there dips to the first riser)
+            lines.Add($"skate_bank={st.X0 * 512:0} {z0 - 512:0} {st.X1 * 512:0} {z0:0} {floor + drop:0} {floor + drop:0} 1");
+            lines.Add($"skate_bank={st.X0 * 512:0} {z0:0} {st.X1 * 512:0} {z1:0} {floor + drop:0} {floor:0} 1");
+        }
         var rail = Handrail(place, steel, run, drop);
         foreach (var cells in new[] { st.X0 + 0.6, st.X1 - 0.6 })
         {
@@ -1187,6 +1201,56 @@ internal static partial class ParkModels
         }
     }
 
+    // A flight of concrete steps, its own frame: x across (`w`, round its middle), z along from the top (0) to the foot (`run`), y over the
+    // floor -- `drop` at the top. `steps` treads in the whole flight, this body the ones from `from` to `to`: a riser at each nosing's
+    // line down to the tread below, the tread from there on to the next nosing -- the nosings on the straight line from the top to the
+    // foot, where the board rides. The last tread is the floor's own. A side wall each end of the treads, StepCheek wide, its sloping top
+    // StepCheekUp over the nosings, down to the floor outside.
+    private const float StepCheek = 150, StepCheekUp = 70;
+    private static Body ConcreteSteps(Dictionary<Tex, (int X, int Y)> place, float w, float run, float drop, int steps, int from, int to)
+    {
+        var m = new Mesh(place);
+        float hw = w / 2 - StepCheek, t = run / steps, rise = drop / steps;
+        const int nx = 3;
+        float Y(int k) => drop * (1 - (float)k / steps);
+        int[] Q(params Vector3[] c) => c.Select(m.P).ToArray();
+        for (var k = from; k < to; k++)
+            for (var i = 0; i < nx; i++)
+            {
+                float xa = -hw + 2 * hw * i / nx, xb = -hw + 2 * hw * (i + 1) / nx;
+                m.Textured(Q(new(xa, Y(k + 1), k * t), new(xb, Y(k + 1), k * t), new(xb, Y(k), k * t), new(xa, Y(k), k * t)),
+                    new[] { (xa, 0f), (xb, 0f), (xb, rise), (xa, rise) }, Tex.Panel, Vector3.UnitZ);
+                if (k + 1 < steps)
+                    m.Textured(Q(new(xa, Y(k + 1), k * t), new(xb, Y(k + 1), k * t), new(xb, Y(k + 1), (k + 1) * t), new(xa, Y(k + 1), (k + 1) * t)),
+                        new[] { (xa, k * t), (xb, k * t), (xb, (k + 1) * t), (xa, (k + 1) * t) }, Tex.Smooth, Vector3.UnitY);
+            }
+        // the side walls, this body's stretch of them: top, inner face (down under the treads), outer face (to the floor), and the ends
+        float za = from * t, zb = to * t, slope = MathF.Sqrt(run * run + drop * drop) * (zb - za) / run;
+        float Top(float z) => drop * (1 - z / run) + StepCheekUp;
+        foreach (var side in new[] { -1f, 1f })
+        {
+            float xi = side * hw, xo = side * (hw + StepCheek);
+            m.Textured(Q(new(xi, Top(za), za), new(xo, Top(za), za), new(xo, Top(zb), zb), new(xi, Top(zb), zb)),
+                new[] { (0f, 0f), (StepCheek, 0f), (StepCheek, slope), (0f, slope) }, Tex.Smooth, Vector3.Normalize(new Vector3(0, run, drop)));
+            m.Textured(Q(new(xi, Top(za) - 330, za), new(xi, Top(za), za), new(xi, Top(zb), zb), new(xi, MathF.Max(-20, Top(zb) - 330), zb)),
+                new[] { (za, Top(za) - 330), (za, Top(za)), (zb, Top(zb)), (zb, MathF.Max(-20, Top(zb) - 330)) }, Tex.Panel, new Vector3(-side, 0, 0));
+            m.Textured(Q(new(xo, -20, za), new(xo, Top(za), za), new(xo, Top(zb), zb), new(xo, -20, zb)),
+                new[] { (za, -20f), (za, Top(za)), (zb, Top(zb)), (zb, -20f) }, Tex.Panel, new Vector3(side, 0, 0));
+            if (to == steps)
+                m.Textured(Q(new(xi, -20, zb), new(xo, -20, zb), new(xo, Top(zb), zb), new(xi, Top(zb), zb)),
+                    new[] { (0f, 0f), (StepCheek, 0f), (StepCheek, Top(zb) + 20), (0f, Top(zb) + 20) }, Tex.Panel, Vector3.UnitZ);
+        }
+        // (the head: a slab over the landing's last cell, whose ground dips to the first riser)
+        if (from == 0)
+            for (var i = 0; i < nx; i++)
+            {
+                float xa = -hw + 2 * hw * i / nx, xb = -hw + 2 * hw * (i + 1) / nx;
+                m.Textured(Q(new(xa, drop + 3, -512), new(xb, drop + 3, -512), new(xb, drop, 0), new(xa, drop, 0)),
+                    new[] { (xa, 0f), (xb, 0f), (xb, 512f), (xa, 512f) }, Tex.Smooth, Vector3.UnitY);
+            }
+        return m.Body();
+    }
+
     // A handrail down a flight of steps, its own frame: z along the flight from its top (0) to its foot (`run`), y over the floor
     // (the steps' surface `drop` at the top, 0 at the foot): the rail RailHigh over them, flat RailRun past each end; posts with base
     // plates every third of the flight and on each flat
@@ -1196,9 +1260,12 @@ internal static partial class ParkModels
         float Surface(float z) => drop * (1 - Math.Clamp(z / run, 0, 1));
         var path = new[] { new Vector3(0, drop + RailHigh, -RailRun), new Vector3(0, drop + RailHigh, 0), new Vector3(0, RailHigh, run), new Vector3(0, RailHigh, run + RailRun) };
         Tube(m, path, RailRadius, 8, steel);
-        foreach (var z in new[] { -RailRun + 90, run * 0.18f, run * 0.5f, run * 0.82f, run + RailRun - 90 })
+        // (a post on the flight stands on a tread, just behind its nosing -- there the tread is at the line's height)
+        float tread = run / ParkDesign.StepCount;
+        float OnTread(float z) => MathF.Round(z / tread) * tread - 45;
+        foreach (var z in new[] { -RailRun + 90, OnTread(run * 0.18f), OnTread(run * 0.5f), OnTread(run * 0.82f), run + RailRun - 90 })
         {
-            var foot = Surface(z);
+            var foot = Surface(z + (z > 0 && z < run ? 45 : 0));
             var top = (z <= 0 ? drop : z >= run ? 0 : Surface(z)) + RailHigh - RailRadius;
             Tube(m, new[] { new Vector3(0, foot - 40, z), new Vector3(0, top, z) }, 24, 6, steel, caps: false);
             // (its base plate: a flat hexagon on the step)

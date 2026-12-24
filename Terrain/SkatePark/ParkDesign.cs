@@ -24,6 +24,8 @@ internal sealed class ParkDesign
     // (2026-12-24: the hall's roof, 11.5 m over the floor -- the engine's sky plane, the mine's rock: the north and west walls go up into it)
     public const double Roof = Floor + 8200, CliffTop = Roof + 300, RimTop = Floor + 1400;
 
+    public const int StepCount = 32;
+    public const double StepsUnder = 180;
     public enum Kind { Rock, Concrete, Smooth, Deck, Lava, Gravel, Steps }
     // the ground under a vert wall, a cell at a time out from its line: under the model's circle (2,048 round, its foot 4 cells out)
     private static readonly double[] UnderVert = { 1000, 420, 100, -150, -UnderFlat };
@@ -251,7 +253,14 @@ internal sealed class ParkDesign
         // the long bank up the west side: the floor at its south end, the upper tier at its north (then the landing)
         if (In(LongBank, x, z)) return LongBankAt(z);
         // the Temple Steps: down from the temple landing to the plaza
-        if (In(TempleSteps, x, z) && z > TempleLanding.Z1) return Lerp(Upper, Floor, (z - TempleSteps.Z0) / (TempleSteps.Z1 - TempleSteps.Z0));
+        // (2026-12-24: real steps -- ParkModels.TempleSteps, StepCount treads of concrete with their nosings on that line, which is the
+        // skate engine's bank; the ground StepsUnder below it, under the treads, from the landing's edge down, and the floor's own under
+        // the flight's two side walls)
+        if (In(TempleSteps, x, z) && z >= TempleLanding.Z1)
+        {
+            if (x <= TempleSteps.X0 || x >= TempleSteps.X1) return z > TempleLanding.Z1 ? Floor : Upper;
+            return Math.Max(Floor, Lerp(Upper, Floor, (z - TempleSteps.Z0) / (TempleSteps.Z1 - TempleSteps.Z0)) - StepsUnder);
+        }
         // the Big Wall: down from the Deck's edge to the pit -- its model (ParkModels: a circle of 6 cells and an upright part) and its
         // skate line the real one; the ground kept under its curve, and the Deck's last cell behind its coping a little down (the model's
         // strip of boards over it, level with the Deck: the two flickered in turn)
