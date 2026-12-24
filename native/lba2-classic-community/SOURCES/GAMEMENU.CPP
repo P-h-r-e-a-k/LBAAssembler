@@ -4288,15 +4288,38 @@ S32 DeleteSavedGame(void) {
 #define TIME_ZOOM_SAVE (30 * 20)
 
 /*──────────────────────────────────────────────────────────────────────────*/
+static void SwapScreens(U8 *a, U8 *b) {
+    const U32 size = ModeDesiredX * ModeDesiredY;
+    for (U32 i = 0; i < size; i++) {
+        const U8 was = a[i];
+        a[i] = b[i];
+        b[i] = was;
+    }
+}
+
 void ZoomSavedGame(S32 x, S32 y) {
     S32 x0 = x, y0 = y, x1 = x + SCREEN_SAVE_WIDTH - 1, y1 = y + SCREEN_SAVE_HEIGHT - 1;
     S32 time, savetimer;
     S32 flag = FALSE;
+    S32 overTarget;
+    S32 opaque[4];
+    extern S32 GpuOverlay_ScreenIndexed(U8 *dst, S32 asShown);
+
+    /* Under a GPU renderer the scene is in the target, and Screen holds index 0 there, the window
+       onto it: scaled, it is a growing hole onto the scene at full size. So Screen takes the
+       scene's own pixels to scale (FLOW_A.CPP), and index 0 shows black, as the menu around it
+       drew it. */
+    overTarget = GpuOverlay_ScreenIndexed((U8 *)Screen, FALSE);
 
     ManageTime();
     savetimer = TimerRefHR;
 
-    CopyScreen(ScreenAux, Log); // pour cleaner le Log
+    if (overTarget) {
+        SwapScreens((U8 *)Log, (U8 *)ScreenAux); // Log's window waits there for the end
+        GpuRenderer_GetOverlayOpaqueRect(&opaque[0], &opaque[1], &opaque[2], &opaque[3]);
+        GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
+    } else
+        CopyScreen(ScreenAux, Log); // pour cleaner le Log
 
     while (!flag) {
         ManageTime();
@@ -4319,6 +4342,13 @@ void ZoomSavedGame(S32 x, S32 y) {
     CopyScreen(Screen, Log);
     PaletteSync(PtrPal);
     BoxStaticFullflip();
+
+    if (overTarget) {
+        GpuRenderer_SetOverlayOpaqueRect(opaque[0], opaque[1], opaque[2], opaque[3]);
+        CopyScreen(ScreenAux, Log);
+        CopyScreen(ScreenAux, Screen);
+        BoxStaticAdd(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1);
+    }
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -4440,6 +4470,19 @@ void ShowGameSaveResult(S32 saved) {
     ShowSaveConfirmation(saved ? MENU_LABEL_GAME_SAVED : MENU_LABEL_SAVE_FAILED);
 }
 
+// A save LoadGameCheck turned away: the error sound and why, then the menu's
+// page as it was before its rows (the caller draws those again).
+void ShowSaveDamaged(void) {
+    // the press that chose the save, still down, would skip the message as it comes up
+    InitWaitNoInput(I_FIRE | I_ACTION | I_MENUS);
+    InitWaitNoKey();
+    ShowSaveConfirmation(MENU_LABEL_SAVE_DAMAGED);
+    CopyScreen(Screen, Log);
+    if (FlagShadeMenu)
+        ShadeBoxBlk(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1, SCREEN_SHADE_LVL);
+    BoxStaticAdd(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1);
+}
+
 // After a save into `GamePathname` that renamed a slot, removes the slot's old
 // file (OldGamePathname), but only once the new file is written, so a failed
 // save never costs the old one. Same path in another case is the same file on
@@ -4470,19 +4513,6 @@ void BuildGameMainMenu(S32 firstloop) {
     *ptrmain++ = *ptrreal++; // nb entries
     *ptrmain++ = *ptrreal++; // y center
     *ptrmain++ = *ptrreal++; // .dia num
-// A save LoadGameCheck turned away: the error sound and why, then the menu's
-// page as it was before its rows (the caller draws those again).
-void ShowSaveDamaged(void) {
-    // the press that chose the save, still down, would skip the message as it comes up
-    InitWaitNoInput(I_FIRE | I_ACTION | I_MENUS);
-    InitWaitNoKey();
-    ShowSaveConfirmation(MENU_LABEL_SAVE_DAMAGED);
-    CopyScreen(Screen, Log);
-    if (FlagShadeMenu)
-        ShadeBoxBlk(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1, SCREEN_SHADE_LVL);
-    BoxStaticAdd(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1);
-}
-
 
     // reprendre partie
 
