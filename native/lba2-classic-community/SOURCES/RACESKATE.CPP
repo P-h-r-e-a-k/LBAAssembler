@@ -2358,7 +2358,8 @@ S32 RaceSkate_Camera(S32 *eye, S32 *target) {
         const T_SK_QUARTER *q = &s_q[i];
         if (!q->Bowl || q->Scene != (S32)NumCube) continue;
         const double ox = s.X - q->X, oz = s.Z - q->Z;
-        if (ox * ox + oz * oz < q->Rim * q->Rim && ey < q->Top + RACESKATE_CAM_CLEAR + 250) ey = q->Top + RACESKATE_CAM_CLEAR + 250;
+        if (!(q->Bowl == 2 ? PoolField(q, s.X, s.Z) > 0 : ox * ox + oz * oz < q->Rim * q->Rim)) continue;
+        if (ey < q->Top + RACESKATE_CAM_CLEAR + 250) ey = q->Top + RACESKATE_CAM_CLEAR + 250;
     }
     eye[0] = (S32)floor(ex + 0.5); eye[1] = (S32)floor(ey + 0.5); eye[2] = (S32)floor(ez + 0.5);
     target[0] = (S32)floor(s.X + fx * RACESKATE_CAM_AHEAD + 0.5);
