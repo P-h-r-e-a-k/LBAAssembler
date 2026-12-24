@@ -2274,6 +2274,33 @@ S32 LoadContexteScene(void) {
 
 /*──────────────────────────────────────────────────────────────────────────*/
 
+#ifndef EDITLBA2
+/* Can he be put down at (x, y, z) of the scene just loaded? Not where nothing holds him up: a place he was carried through, on the giant
+ * taxi's deck high over the sea, say, with the ride gone. */
+static S32 SomewhereToStand(S32 x, S32 y, S32 z) {
+    if (x <= 0 || x >= SIZE_CUBE_X * SIZE_BRICK_XZ || z <= 0 || z >= SIZE_CUBE_Z * SIZE_BRICK_XZ)
+        return FALSE;
+
+    PtrGetShadow(x, y, z);
+    if (y - ShadowY > 4 * SIZE_BRICK_Y)
+        return FALSE;
+
+    if (CubeMode == CUBE_EXTERIEUR && ShadowY == CalculAltitudeObjet(x, z, 0)) {
+        switch (GiveTerrainCodeJeu(x, ShadowY - 1, z) >> 4) {
+        case CJ_LAVE:
+        case CJ_GAZ:
+        case CJ_WATER:
+        case CJ_ANIMATED_GAZ:
+        case CJ_ANIMATED_WATER:
+        case CJ_ANIMATED_LAVE:
+        case CJ_ELECTRIC:
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+#endif
+
 S32 LoadContexte(S32 *savetimerrefhr) {
     T_INV_OBJ *ptri;
     T_DART *ptrd;
@@ -2360,7 +2387,7 @@ S32 LoadContexte(S32 *savetimerrefhr) {
 #endif
         // (the scene has changed since the save, an update's: it starts afresh, and he starts where he had come into it. The scene's own
         // start is only a place to put him where nothing else does -- on the islands outside often the scene's middle, in the rock)
-        if (SceneStartX > 0 && SceneStartZ > 0) {
+        if (SomewhereToStand(SceneStartX, SceneStartY, SceneStartZ)) {
             CubeStartX = SceneStartX;
             CubeStartY = SceneStartY;
             CubeStartZ = SceneStartZ;
@@ -2393,6 +2420,13 @@ S32 LoadContexte(S32 *savetimerrefhr) {
         // VAR_CUBE par EDITLBA2
 
         ListObjet[NUM_PERSO].GenBody = ListVarCube[MAX_VARS_CUBE - 1];
+
+        // (saved at the wheel: he starts in his car, its controls his, as in ChangeCube -- the scene gave him his own on foot, with which
+        // the car neither drove nor let him out)
+        if (Comportement == C_BUGGY) {
+            ListObjet[NUM_PERSO].Move = MOVE_BUGGY_MANUAL;
+            ListObjet[NUM_PERSO].WorkFlags |= MANUAL_INTER_FRAME;
+        }
 
         flaginit = TRUE;
     } else
