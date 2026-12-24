@@ -179,13 +179,14 @@ The runtime switch is gated on game state being in a "safe to tear down framebuf
 
 | Gate | Reason |
 |---|---|
-| In cinematic / Smacker playback (`FlagPlayAcf`) | Mid-decode; `dest` buffer state lost on teardown. |
 | In dialogue (`Dial_Letterbox` / `FlagDial`) | Letterbox state mid-render. |
 | In inventory (`FlagInvent`) | `ScreenAux` holds backup-angle state. |
 | In holomap (`HoloMode != -1`) | Per-globe / per-plan state in transient buffers. |
 | At a save-cancel or quit-confirm modal | Modal stack would lose its anchor. |
 
-Implementation: a single static `Res_SwitchAllowedReason()` predicate that walks the flags and returns either `NULL` (allowed) or a short user-facing reason. Both console and menu paths check it; menu greys the resolution list with a one-line tooltip; console prints "Not now: in cinematic — finish the cutscene first" and returns.
+Implementation: a single static `Res_SwitchAllowedReason()` predicate that walks the flags and returns either `NULL` (allowed) or a short user-facing reason. Both console and menu paths check it; menu greys the resolution list with a one-line tooltip; console prints "Not now: no scene loaded yet." and returns.
+
+A cinematic is not gated: the decoder keeps its own copy of the frame, and `PlayAcf` works its picture's place in `Log` out again whenever the size it was laid out for is not the live one (`LayOutFilm` in `PLAYACF.CPP`). A switch made while one plays -- the console's, or the race game's window resized -- redraws the frame that is up at the new size and the film goes on, with or without a scene loaded. The keep/revert dialog comes after it, from `MainLoop`.
 
 ## Persistence
 
