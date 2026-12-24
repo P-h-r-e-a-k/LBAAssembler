@@ -52,6 +52,10 @@
 //       a round bowl sunk in the floor: its coping a circle of <rim> round (cx, cz), <depth> down to its flat bottom, its wall a
 //       circle of <radius> (vertical at the top where depth is more than radius). Bowls may overlap (a kidney): the deeper is the
 //       ground, and a wall another bowl cuts away is left into the air.
+//   skate_pool=<coping y> <depth> <radius> <blend> <x> <z> <r> [<x> <z> <r> ...]
+//       a pool of up to four round lobes run into one another: its rim the line where the smooth greatest of the lobes' (r - distance
+//       from (x, z)) is 0 -- within <blend> of two lobes' meeting the rim swells out round the corner between them, a kidney's waist with
+//       no point to it -- and its wall the bowl's profile in from that rim all round (depth at least the radius: upright at the top).
 //   skate_box=<x0> <z0> <x1> <z1> <top y> <bank>   a funbox, ledge or manual pad top; its sides slope over <bank> (0: upright)
 //   skate_bank=<x0> <z0> <x1> <z1> <y0> <y1> <axis>  a plane ramp rising from y0 to y1 along x (axis 0) or z (axis 1)
 //   skate_rail=<x0> <y0> <z0> <x1> <y1> <z1> <kind>  a grind line: 0 a rail, 1 a ledge's edge, 2 a coping, 3 a mine-cart track (its
@@ -170,9 +174,10 @@
 #define RACESKATE_MAX_SCENES 8
 #define RACESKATE_MAX_QUARTERS 64
 #define RACESKATE_MAX_BOXES 64
-#define RACESKATE_MAX_BANKS 32
-#define RACESKATE_MAX_FLOORS 16
-#define RACESKATE_MAX_RAILS 128
+#define RACESKATE_MAX_BANKS 64
+#define RACESKATE_MAX_FLOORS 32
+#define RACESKATE_MAX_RAILS 256
+#define RACESKATE_POOL_LOBES 4
 #define RACESKATE_MAX_LAVAS 16
 #define RACESKATE_PITCH_SIGN 1                               // the hero's Alpha for the nose up (the renderer's way round)
 #define RACESKATE_OLLIE_GEN 200                              // the rider's ollie (RACEMOD.CPP RACE_OLLIE_GEN: the story's animation)
@@ -214,6 +219,8 @@ typedef struct {
     double Top, Length, Radius, Height, Deck, Rim;
     double Fx, Fz, Tx, Tz;           // a quarter's face (from the wall into the park) and along the wall
     double ThTop, UTop, Dc;          // the curve's angle at the coping (pi/2: it reaches vertical), U there, and how far out from the wall
+    int Lobes;                       // a pool (Bowl 2): its lobes' centres and radii, and how far their meeting is blended
+    double Lx[RACESKATE_POOL_LOBES], Lz[RACESKATE_POOL_LOBES], Lr[RACESKATE_POOL_LOBES], Blend;
 } T_SK_QUARTER;
 // A quarter's frame at a place: its face, along it, and the foot of its (virtual) vertical wall
 typedef struct { double Fx, Fz, Tx, Tz, Wx, Wz; } T_SK_FRAME;
@@ -572,6 +579,23 @@ S32 RaceSkate_Key(const char *key, const char *v) {
             QuarterProfile(&q, depth - q.Radius);
             s_q[s_nbQ++] = q;
         }
+    } else if (!strcmp(key, "skate_pool") && s_nbQ < RACESKATE_MAX_QUARTERS) {
+        T_SK_QUARTER q;
+        memset(&q, 0, sizeof(q));
+        double depth = 0;
+        int n = 0, used = 0;
+        if (sscanf(v, "%lf %lf %lf %lf%n", &q.Top, &depth, &q.Radius, &q.Blend, &n) == 4 && q.Radius > 0 && depth >= q.Radius && q.Blend > 0) {
+            while (q.Lobes < RACESKATE_POOL_LOBES && sscanf(v + n, "%lf %lf %lf%n", &q.Lx[q.Lobes], &q.Lz[q.Lobes], &q.Lr[q.Lobes], &used) == 3) { q.Lobes++; n += used; }
+            if (q.Lobes) {
+                q.Scene = s_shapeScene;
+                q.Bowl = 2;
+                q.X = q.Lx[0]; q.Z = q.Lz[0];
+                q.Length = 1e9;
+                q.Deck = 1e9;
+                QuarterProfile(&q, depth - q.Radius);
+                s_q[s_nbQ++] = q;
+            }
+        }
     } else if (!strcmp(key, "skate_box") && s_nbBox < RACESKATE_MAX_BOXES) {
         T_SK_BOX b;
         b.Scene = s_shapeScene;
@@ -690,8 +714,36 @@ S32 RaceSkate_Dir(void) {
 }
 
 // ---- the shapes ----
+// A pool's field at a point: how far in from its rim, more or less (under 0 outside it) -- the smooth greatest of its lobes'
+// (LBA Assembler's ParkModels.Pool shapes the model with the same sums)
+static double PoolField(const T_SK_QUARTER *q, double x, double z) {
+    double best = -1e9;
+    for (int i = 0; i < q->Lobes; i++) {
+        const double ox = x - q->Lx[i], oz = z - q->Lz[i], a = q->Lr[i] - sqrt(ox * ox + oz * oz);
+        if (i == 0) { best = a; continue; }
+        const double h = fmax(q->Blend - fabs(a - best), 0.0) / q->Blend;
+        best = fmax(a, best) + h * h * q->Blend * 0.25;
+    }
+    return best;
+}
+// ... and its frame there: the wall's face is the way the field rises, and the distance in from the rim the field over its slope
+static void PoolFrame(const T_SK_QUARTER *q, double x, double z, T_SK_FRAME *f, double *d) {
+    const double e = 4.0, here = PoolField(q, x, z);
+    double gx = (PoolField(q, x + e, z) - PoolField(q, x - e, z)) / (2 * e), gz = (PoolField(q, x, z + e) - PoolField(q, x, z - e)) / (2 * e);
+    double g = sqrt(gx * gx + gz * gz);
+    if (g < 0.05) { gx = 1; gz = 0; g = 1; *d = 1e6; } else *d = here / g;
+    f->Fx = gx / g; f->Fz = gz / g;
+    f->Tx = f->Fz; f->Tz = -f->Fx;
+    f->Wx = x - f->Fx * *d;
+    f->Wz = z - f->Fz * *d;
+}
 // A quarter's (or a bowl's) frame at a point, and the point's place in it: D from the wall into the park, W along the wall
 static void Frame(const T_SK_QUARTER *q, double x, double z, T_SK_FRAME *f, double *d, double *w) {
+    if (q->Bowl == 2) {
+        PoolFrame(q, x, z, f, d);
+        *w = 0;
+        return;
+    }
     if (q->Bowl) {
         double ox = x - q->X, oz = z - q->Z;
         const double rho = sqrt(ox * ox + oz * oz);
@@ -753,7 +805,7 @@ static double BowlY(double x, double z, int *in) {
         const T_SK_QUARTER *q = &s_q[i];
         if (!q->Bowl || q->Scene != (S32)NumCube) continue;
         const double ox = x - q->X, oz = z - q->Z;
-        if (ox * ox + oz * oz >= q->Rim * q->Rim) continue;
+        if (q->Bowl == 2 ? PoolField(q, x, z) <= 0 : ox * ox + oz * oz >= q->Rim * q->Rim) continue;
         Frame(q, x, z, &f, &d, &w);
         const double h = QuarterFloor(q) + (d >= q->Radius ? 0 : CurveH(q, d));
         if (h < y) y = h;
