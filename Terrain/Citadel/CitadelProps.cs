@@ -306,7 +306,14 @@ internal static partial class CitadelProps
         // (each feature's bodies built once a run: asked for again -- by the scenes that place them, before or after the feature's own
         // install -- only the entity table is looked at)
         if (!ownBuilt.TryGetValue(what, out var built))
-            ownBuilt[what] = built = bodies.Select(b => (b.Generic, b.Name, Bytes: b.Build(header).Write(), b.Box)).ToList();
+        {
+            var all = bodies.ToList();
+            // (two bodies under one number: the first one's box for both -- the barley field's gate had the number of its doorway's north stop,
+            // and nobody got out of the field: the full playthrough, 2026-12-24)
+            if (all.GroupBy(b => b.Generic).FirstOrDefault(g => g.Count() > 1) is { } twice)
+                throw new InvalidOperationException($"{what}: body number {twice.Key} twice: {string.Join(", ", twice.Select(b => b.Name))}");
+            ownBuilt[what] = built = all.Select(b => (b.Generic, b.Name, Bytes: b.Build(header).Write(), b.Box)).ToList();
+        }
         if (built.Count == 0) return (-1, $"{what}: no bodies");
         var archive = HqrArchive.Open(bodyPath);
         var count = HqrArchive.CountEntries(bodyPath);

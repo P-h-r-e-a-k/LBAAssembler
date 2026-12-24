@@ -15,7 +15,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 internal static partial class FarmProps
 {
     public const int StopStairJambWest = 11, StopStairJambEast = 12, StopStairRail = 13, StopDoorWest = 14, StopDoorEast = 15, StopMainPost = 16,
-        StopMainDrop = 17, StopCabinetDoor = 18, StopDairyEnd = 19, StopMuckTools = 20, StopPitRail = 21, StopLineNorth = 22, StopFieldGate = 23;
+        StopMainDrop = 17, StopCabinetDoor = 18, StopDairyEnd = 19, StopMuckTools = 20, StopPitRail = 21, StopLineNorth = 22, StopFieldGate = 26;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> StopBodies => new (int, string, Func<byte[], Body>)[]
     {

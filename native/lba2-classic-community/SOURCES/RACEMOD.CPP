@@ -10847,6 +10847,7 @@ static void PlayerOnSpot(const T_RACE_SPOT *spot) {
 #define RACE_ARRIVE_SLOW 120               // the car's speed (ListBuggy) under this: stopped
 static int s_arrived = 0;                  // put on pole (or told of the gate) at the line, until the car leaves its surroundings
 static S32 s_arriveStill = 0;              // since when the car has stood at the line (0: it hasn't)
+static int s_arriveLoaded = 0;             // a game loaded in the car: where it stands is still to be looked at (QualifyingArrival)
 
 // How far (island units) Twinsen is from the start line (its segment) and from the nearest grid spot, whichever is nearer
 static double ArriveDistance(void) {
@@ -10869,6 +10870,14 @@ static void QualifyingArrival(int wrongWay, S32 now) {
     // (a race won already, once_won=: nothing at its line -- Inert)
     if (s_phase != PHASE_QUALIFYING || s_laps != 0 || s_trial || s_ghostWatch || !s_nbSpots || !s_car.HasLine || Comportement != C_BUGGY ||
         CubeMode != CUBE_EXTERIEUR || NewCube != -1 || Inert()) { s_arriveStill = 0; return; }
+    // (a game saved as he drove up to the line, loaded behind the parked grid: he hasn't been put on pole yet, and on the Francos' raised
+    // road there's no way round the parked cars. On the pole already, or starting from the pits, he is left as he was)
+    if (s_arriveLoaded) {
+        s_arriveLoaded = 0;
+        const double px = s_spots[0].CubeX * 32768.0 + s_spots[0].X, pz = s_spots[0].CubeZ * 32768.0 + s_spots[0].Z;
+        const double hx = ListObjet[NUM_PERSO].Obj.X + CurrentCubeX * 32768.0, hz = ListObjet[NUM_PERSO].Obj.Z + CurrentCubeY * 32768.0;
+        if (!PitStart() && hypot(px - hx, pz - hz) > 768) s_arrived = 0;
+    }
     const double d = ArriveDistance();
     if (d > RACE_ARRIVE_LEAVE) { s_arrived = 0; s_arriveStill = 0; return; }
     if (s_arrived) return;
@@ -14818,6 +14827,7 @@ void RaceMod_GameLoaded(void) {
     }
     s_towDrawn = 0; s_towParkAt = 0;
     s_winStop = 0; s_justWon = 0;
+    s_arriveLoaded = (Comportement == C_BUGGY);
     // (the hydroglider's buoy course: a run on as the game was saved starts over -- from the start line, its clock gone: HydroFrame)
     s_hydroLive = 0; s_hydroHas = 0; s_hydroNext = 0;
     // (a game saved in the hired hovercraft at sea: held on the water from the first frame -- Twinsen moves before HovercraftFrame first runs,

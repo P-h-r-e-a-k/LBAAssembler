@@ -1761,6 +1761,12 @@ void DoLife(U8 numobj) {
 
             //---------------------------------------------------------------------------
         case LM_GIVE_BONUS:
+            // (2, which none of the game's scripts gives: a coin of a money fountain)
+            if (*PtrPrg == 2) {
+                PtrPrg++;
+                GiveFountainBonus(ptrobj);
+                break;
+            }
             if (ptrobj->OptionFlags & EXTRA_MASK) {
                 GiveExtraBonus(ptrobj);
             }

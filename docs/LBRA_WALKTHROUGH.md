@@ -856,18 +856,10 @@ Twinsen drives onto the saucer on the landing pad, and it takes him and his car 
 
 ## Chapter 5: Otringal
 
-**Track:** the streets and tunnels of Otringal. **To beat:** the racer. **Prize:** the golden Gazogem on the prize wheel.
+**Track:** the streets and tunnels of Otringal. **To beat:** the guitarist. **Prize:** the golden Gazogem on the prize wheel.
 
-**1. Arrival.** Lyra is waiting in the Upper City by the start.
-
-**Lyra:** "Zeelich! Here the Cup's run by the Emperor's stewards, and they want an entry fee. The Esmers left you a little Zeelich
-money to start you off."
-
-**Found:** 10 zlitos.
-
-**Lyra:** "And this, from the Esmers too: a translator. The people here don't all speak Twinsunian."
-
-**Found:** Translator (the control tower's staff and the space port's mechanic only talk to Twinsen with it).
+**1. Arrival.** The Esmers' saucer sets Twinsen and his car down at the space port. The way on is by car, down to the Upper City and the
+start line. (The translator the space port's people need came with the Desert's win.)
 
 A new page on the slate: Otringal.
 
@@ -876,10 +868,14 @@ A new page on the slate: Otringal.
 **Baldino** (radio): "Otringal! Tunnels and town streets: I've given you short gears and a louder horn, people walk in the road there.
 Oh, and don't go in the Casino. I lost a lander in that Casino."
 
-**3. The race is full** (since 2026-12-01). **The marshal** at the start line: "Sorry, Twinsen, the race is full -- the grid filled up
-while you were off on the Emerald Moon. The race runs tomorrow. The last place went to a black car: no name on its entry, just a mask.
-Why don't you visit the hotel?" Asked again: "Still full, I'm afraid. Try asking at the hotel, Twinsen: that's where the rich and
-powerful hang out." Twinsen's question to everyone now: "Hi, do you know how I can get into the race?"
+**3. The race is full** (since 2026-12-01). **The marshal** on her plinth at the start line: "Sorry, Twinsen, the race is full -- the grid
+filled up while you were off on the Emerald Moon. The race runs tomorrow. The last place went to a black car: no name on its entry, just
+a mask. Why don't you visit the hotel?" And: "The Esmers left a little Zeelich money for you: 10 zlitos."
+
+**Found:** 10 zlitos.
+
+Asked again: "Still full, I'm afraid. Try asking at the hotel, Twinsen: that's where the rich and powerful hang out." Twinsen's question
+to everyone now: "Hi, do you know how I can get into the race?"
 
 **4. The Imperial Hotel.** **The reception:** "I'm sorry, Twinsen, I can't discuss our guests. A pool pass is 50 zlitos, though." (The
 pass: 50 zlitos.) By the pool, on the sun lounger, **Rick** in a Hawaiian shirt and shorts: "I may know somebody who can help, if you're
@@ -890,16 +886,26 @@ knows, he will."
 **5. Golum.** Up the Casino's stairs, on his throne among his piles of gold zlitos, the Casino's owner. **Golum:** "The bowling alley?
 Sure, I can tell you where it is -- but what's in it for me? I'll tell you what: beat my best fighter in a boxing match, and I'll tell
 you. But boxing isn't free either: 100 zlitos to take part. Win, and you get double." -- "Fight Bruno for 100 zlitos?" -- "I'll fight!":
-**Golum:** "Bruno's waiting for you in the ring downstairs -- I've had my best table cleared for it. Left and right to dodge him, rabbit
--- Action to punch, when he's open." Asked again before the bout: "What are you waiting for, rabbit? Bruno's in the ring downstairs --
+**Golum:** "Bruno's waiting for you in the ring downstairs -- I've had my best table cleared for it. Ten rounds, rabbit. Watch his fists:
+duck his jabs, hit him when he's open -- and don't go down three times." Asked again before the bout: "What are you waiting for, rabbit? Bruno's in the ring downstairs --
 and my guests are getting restless."
 
 **The ring.** Back down the stairs (or in from the street), the Casino's middle table is a boxing ring now -- canvas, ropes, corner
 posts, Bruno in his guard -- with a crowd round it, each with a word (two of them tips: "Watch his shoulders, rabbit! When he winds up,
 get out of the way!", "Hit him after he misses, kid! That's when he's open!", "Don't punch into his guard, rabbit -- he'll hit back
-before you know it!"). Action at the ring's steps: **Bruno:** "Bruno fight. Bruno win." -- and Twinsen is in the ring. The bout: Bruno
-guards, winds up and swings; dodge the swing (Left or Right) and punch while he's open after his miss (Action) -- or catch his wind-up
-early. A punch into his guard is blocked, and he answers at once. Hearts each side of the screen (Twinsen five, Bruno six). After it,
+before you know it!"). Action at the ring's steps: **Bruno:** "Bruno fight. Bruno win." -- and Twinsen climbs in. The bout
+is ten rounds, with a health bar for each of them at the top of the screen and a little health back between rounds:
+
+| Key | |
+|---|---|
+| the arrows | round the ring: Up toward Bruno, Down away, Left and Right round him |
+| A, D | a left jab, a right jab |
+| W | an uppercut |
+| S (held) | duck: his jabs go over |
+| Space, again and again | back on his feet before the count of ten |
+
+Bruno winds up before each punch. Hit him then and he loses it; hit his guard from the front and it's blocked. The third time either goes
+down he has lost; after ten rounds the one who knocked the other down more often wins, and if that's even, the one with more health. After it,
 Twinsen is back by the steps; the crowd: "Ha! Nobody beats Bruno. Better luck next time, rabbit." or "You beat Bruno! Nobody beats
 Bruno! Wait till Golum hears about this..."; Bruno at the steps: "Bruno win. Rabbit go see boss." or "Bruno... see... stars. Rabbit hit
 hard." The ring stays until the bout's fought; afterwards the Casino is itself again.
@@ -953,32 +959,31 @@ other tables and come back to me. I'll be here." Heads-up, his 500 against Twins
 still full -- and my offer still stands."; won, "Your name's on the grid. Good luck in the race. That black car bribed me in old Sup
 coins -- I should have known better." On the list: qualifying, the night in the stewards' garage, the coil (as before).
 
-**7. The race.** Lyra drops the flag. The prize wheel spins as Twinsen crosses the line each lap; the golden Gazogem is the top prize.
-Beat the racer.
+**8. The race.** The marshal drops the flag. The prize wheel spins as Twinsen crosses the line each lap; the golden Gazogem is the top prize.
+Beat the guitarist. The others: the Franco lady, the big gloom and Rick.
 
 *Tip:* honk in the tunnels. Pedestrians step out of the way when they hear you coming.
 
-**8. Won.**
+**9. Won.**
 
-**Lyra:** "A win on Zeelich! The stewards give you this: the Fragment of the Sups. Win the fragments of all of Zeelich's peoples, they
+**The marshal:** "A win on Zeelich! The stewards give you this: the Fragment of the Sups. Win the fragments of all of Zeelich's peoples, they
 say, and the Emperor's own gate will open to you."
 
 **Found:** Fragment of the Sups.
 
-A Dark Monk priest stands in the crowd at the palace bend. As Twinsen walks past:
-
-**The priest:** "Enjoy it while you can, little racer. The Cup's last race is already won."
+**The Dark Monk's priest:** "Enjoy it while you can, little racer. The Cup's last race is already won."
 
 **Zoe:** "Charming."
 
-**9. The space port.** Johnny Rocket is leaning on his ship.
+**10. The giant taxi.** Johnny Rocket, at the hotel: "A black car? Came off the moon ship last night and went straight down to the harbour
+taxi for Celebration Island -- no shuttle lands there. The souvenir seller there sells pictures of every car he's seen. Ask him." And:
+"My rocket's got nowhere to land on Celebration, kid. Take a taxi from the harbour -- tell the driver you won the Cup."
 
-**Johnny Rocket:** "A black car? Came off the moon ship last night and took the first shuttle to Celebration Island. The souvenir
-seller there sells pictures of every car he's seen. Ask him."
-
-**Johnny Rocket:** "I'll fly you there myself, if you like."
-
-Johnny Rocket flies them to Celebration Island.
+The giant taxi lies at the harbour's quay in the Lower City, and the car goes aboard with him. *How the car gets there:* the race road is
+raised, and only open where the road jumps. Over the roulette wheel's jump, turn round after landing and drive back over the edge, down
+into the street; then the footbridge, round the Casino, the lane along the west side, the ramp and the quay. Drive aboard and stop. (The
+taxi's driver: "Wondering how to get her down here? The race road has no rail where the racers land, off that roulette wheel. Then it's the
+footbridge, round the casino, and down to the quay.")
 
 *Extras.* A room for the night at the Imperial Hotel comes with complimentary pyjamas, white with a navy hem, folded on the room's chair:
 the bed waits for them ("The hotel's left a pair of pyjamas out for me. I'd better put them on first."), Action at the chair puts them
@@ -993,9 +998,9 @@ himself ("Back in my own clothes. Nobody saw a thing."); and out of the bar he's
 
 **Track:** round the lava lake. **To beat:** the souvenir seller. Three laps.
 
-**1. Arrival.** Lyra is on the dock.
+**1. Arrival.** The giant taxi ties up at the island's quay, and Twinsen drives his car ashore.
 
-**Lyra:** "Celebration Island. The seller here won't even race until his stall is put right. You'll see why."
+**Twinsen:** "Here we are. The seller here won't even race until his stall is put right. You'll see why."
 
 A new page on the slate: the lava lake.
 
@@ -1013,7 +1018,8 @@ I'll race you. Maybe."
 
 **The kangaroo:** "Boing! Sorry about the stall. Boing!"
 
-**5. The four statuettes.** They're scattered round the island beside the road. The arrow shows the way to each in turn.
+**5. The four statuettes.** The arrow shows the way to each in turn. Two are over the lap's two jumps, taken by flying through them in the
+car; one is up on the temple's roof, by its ladder; one stands on a column in the lava, three sporty jumps out from the west shore, by a slab that sinks under him.
 
 **Found** (four times): "A little statue of the Dark Monk. Ugly, but someone will buy it."
 
@@ -1029,14 +1035,22 @@ At the fourth: **Twinsen:** "Every one of these has the statue's face. Who'd wan
 
 **8. Won.**
 
-**The seller:** "I said I'd tell you. On Island CX I saw Franco engineers building a car. Black, no number. The driver wore a mask, but I
-know a pair of glasses when I see one. And it ran on gazogem, the kind from the Francos' refinery."
+**The seller:** "You beat me fair and square, mister! A deal's a deal: here's what I saw on Island CX. Ha ha, what I saw there... Franco
+engineers building a car, guv'nor. Black, no number. The driver wore a mask, but I know a pair of glasses when I see one. And it ran on
+gazogem, the good stuff. I don't know what he wants it for, and I don't want to know."
+
+**Twinsen:** "Gazogem? Where would a man buy that?"
+
+**The seller:** "Are you kidding me? There's only one place: the Francos' refinery. De La Fontaine runs it, and he runs the Francos' race
+too. He's no talker, that one. Beat him on his own track, maybe he'll tell ya who's buying."
 
 **Twinsen:** "Glasses... Just like in my dream."
 
 **Twinsen:** "But that was only a dream... wasn't it?"
 
-**Lyra:** "The Francos' refinery? That's our next stop anyway. The ship leaves now."
+**Lyra:** "The Francos' refinery? That's our next stop anyway. Your taxi's waiting at the dock -- I've paid the driver."
+
+The giant taxi again, off the north shore: Twinsen drives aboard.
 
 *Before leaving* (2026-11-28): talk to the seller again at his stall. After what he saw on Island CX: "And that black car everyone asks
 about? I took its picture as it came off the shuttle. Here, keep it, nobody buys that one. See the sticker on the bumper? Fuel from the
@@ -1119,10 +1133,31 @@ farm's gate. Its manager is on the top floor, among the crops under the lamps.
 **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
 barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
 
+**The manager:** "One thing more. A ball only bounces off their brass: it takes a laser bolt to stop a clockwork hen. Here, take the
+farm's old laser pistol."
+
+**Found:** Laser pistol. It won't fire: its red crystal burnt out years ago. The barley field's gate stays shut until it does.
+
+**The red crystal.** The manager says where: under Celebration Island, below the Dark Monk's temple.
+
+- **A pick-axe**, 20 zlitos, from the bazaar in the village. Its door is reached from the tunnels under the village, like the farm.
+- **The yellow taxi**, 5 zlitos, from the village to Celebration Island: just Twinsen, the car stays where it's parked.
+- **In the Dark Monk's temple** a round plate in the floor is a lift. It goes down to a ring of red crystal on the volcano's island, with
+  no other way out.
+- **Use the pick-axe on the crystal.** The splinter goes straight into the pistol, and it hums. (Without a pick-axe he says what he
+  needs, and the lift takes him back up.)
+- Up in the lift, back with the yellow taxi (5 zlitos), and down to the farm.
+- **Short of the taxi's 5 zlitos?** A five-zlito coin turns over the middle of the temple's round red altar, in from the island's door.
+  **Action** facing it: it spins up and bursts into a fountain of zlitos, 30 of them, that land on the floor all round the altar. Walk over
+  them; they fade after half a minute. The coin is back each time Twinsen comes in. (The driver, to somebody without the fare: "Short of
+  the fare, champ? Folk leave their offerings in the Dark Monk's temple. He's never spent a single one.") It is there until the island's
+  statue rises.
+
+Somebody who took a splinter of red crystal on an earlier visit has it put into the pistol by the manager there and then: straight on to the field.
+
 **10. The barley field.** Through the gate at the east end of the crops floor's main aisle. Ten clockwork hens peck their way along the rows. Every hen Twinsen
 hits bursts apart in a shower of cogs, springs and plates. If they eat the field bare before all ten are down, the gardener sows it
-again, the hens are wound back up, and Twinsen tries again. If Twinsen has no magic ball, the field's gardener lends him the farm's old
-scaring ball for the round.
+again, the hens are wound back up, and Twinsen tries again. Only the laser pistol stops a hen; the magic ball bounces off.
 
 **11. The manager again.**
 
@@ -1298,7 +1333,9 @@ graffiti on them (PUMP, ROLL, CARVE, DROP), and the lava's edges are kerb stones
 Gap; a manual of three seconds; a metre and a half of air off the vert (the Big Wall's line does it); four seconds on the cart track; an
 Invert; a combo of six tricks; a 10,000-point combo; a McTwist. Six Wannies skate the park and eight more watch.
 
-**Riding the board.** On the Hoverboard in the park the view goes behind Twinsen and follows him, and the board is ridden with his own keys:
+**Riding the board.** On the Hoverboard in the park the view goes behind Twinsen and follows him, far enough back to see what he rides
+at; at a wall or in the half-pipe it stands to the side instead, the lip in view, and stays there from wall to wall. The board is ridden
+with his own keys:
 
 - **Forward** pushes; **left and right** carve. **Behaviour action** held crouches him, and letting go pops an ollie: the longer the
   crouch, the higher. Left or right held in the crouch winds him up, and the pop throws him round that way.

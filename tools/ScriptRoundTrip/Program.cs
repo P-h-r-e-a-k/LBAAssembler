@@ -463,6 +463,7 @@ internal static class Program
             // (hotspringinstall <built game folder>: Volcano Island's hot spring into it, HotSpring.HotSpringRoom -- its log on the console)
             "hotspringinstall" => Echo(string.Join("\n", LBAAssembler.Terrain.HotSpring.HotSpringRoom.Install(args[1]))),
             "ballroominstall" => BallroomCommand.Install(args),
+            "templecoin" => TempleCoinCommand.Install(args),
             "heaveninstall" => HeavenCommand.Install(args),
             "heavenpreview" => HeavenCommand.Preview(args),
             "heavenpalette" => HeavenCommand.Palette(args),
