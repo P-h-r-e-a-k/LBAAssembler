@@ -407,6 +407,11 @@ void comportement_1()
     // rises (variable 79) -- the statue's race is the final's, chapter 14, and Twinsen may come back from the Francos in between.
     private const int TaxiDriverOf87 = 3, TaxiOf87 = 2, CelebrationCab = 197;
     private const double TaxiSide = 3;
+    // The cab's own script where it takes the cab out as he didn't come by it: parked instead (its comportement_5) while his car waits on the
+    // Francos, the ride home his way back; and once the first crossing is flown, from when the driver offers the ride, there but not seen
+    // (its dock is the road, his car's if he brought it): the driver's comportement_5 for it, the fare paid, puts it at the dock
+    private static string ParkedCab(string when) => $"if ({when})\n{{\nif (0 < var_game({CarWaitsFrancos}))\n{{\nset_comportement(comportement_5);\n}}\nelse if (0 < var_game({TaxiLyraPaid}))\n{{\nno_body();\nend_life();\n}}\nelse\n{{\nsuicide();\n}}\n}}";
+
     private static void TaxiStand(string gameDirectory, SceneStore store, RaceTrackReport? report, int lava, List<PendingTravel>? travels, List<string> log, bool francos = false)
     {
         var driver = Copy(store, OtringalHarbour, TaxiDriverOf87);
@@ -486,6 +491,7 @@ void comportement_1()
                     if ({CabFare} > nb_gold_pieces())
                     {{
                         message_obj(0, {broke});
+                        message({cabAsk + CelebrationCabShort});
                     }}
                     else
                     {{
@@ -508,6 +514,13 @@ void comportement_3()
 {{
 }}
 ");
+                // (the cab is there however he came. The game's own is only when he has just flown in by it: into the scene any other way --
+                // out of the Dark Monk's temple with the red crystal, over from the next scene -- its script takes it out, and the driver
+                // took the five zlitos, hid Twinsen in a cab that wasn't there and never gave him back: the full playthrough, 2026-12-24)
+                var parked = Loose(Loose(scripts.GetText(cabs[0], ScriptKind.Life),
+                    "if (0 == var_game(125) && 0 == var_game(126))\n{\nsuicide();\n}", ParkedCab("0 == var_game(125) && 0 == var_game(126)")),
+                    "if (0 == var_game(126))\n{\nsuicide();\n}", ParkedCab("0 == var_game(126)"));
+                scripts.SetText(cabs[0], ScriptKind.Life, parked);
                 log.Add($"the taxi stand at Celebration Island's dock: from chapter 7, once the first crossing is flown, the driver flies Twinsen to the Francos' village on foot ({CabFare} zlitos) in the game's cab (actor {cabs[0]}), his car left on the Francos");
             };
             // (his cab parked by him in chapter 6 only: in chapter 7 it stood between the camera and the giant taxi's lift-off, 2026-12-03)

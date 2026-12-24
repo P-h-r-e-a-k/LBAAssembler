@@ -157,7 +157,7 @@ internal static partial class RaceTrackStory
     // The fare's lines, in each island's texts: the pilot's question, its two answers, and his word when the zlitos aren't there; then
     // at Celebration Island the dock's driver's offer of his cab (CelebrationCabAsk), at the Francos the lift-off (FrancosTaxiLift)
     internal enum TaxiFareLine { Ask, Pay, NotNow, Short }
-    internal const int CelebrationCabAsk = 4, FrancosTaxiLift = 4;
+    internal const int CelebrationCabAsk = 4, CelebrationCabShort = 5, FrancosTaxiLift = 4;
     internal static readonly string[][] CelebrationTaxiLines =
     {
         new[]
@@ -189,6 +189,16 @@ internal static partial class RaceTrackStory
             "¿De vuelta a los purlones? Cinco zlitos en mi taxi, tú solo. Con tu coche, es el taxi grande frente a la orilla norte: cien zlitos.",
             "Di nuovo dai Knartas? Cinque zlitos nel mio taxi, tu da solo. Con la macchina c'è il taxi grande al largo della riva nord: cento zlitos.",
             "De volta aos knartas? Cinco zlitos no meu táxi, só tu. Com o carro, é o táxi grande ao largo da margem norte: cem zlitos.",
+        },
+        // (... and to a passenger who hasn't the five: the coin over the temple's altar, TempleCoin)
+        new[]
+        {
+            "Short of the fare, champ? Folk leave their offerings in the Dark Monk's temple. He's never spent a single one.",
+            "Pas assez pour la course, champion ? Les gens laissent leurs offrandes dans le temple du Moine Noir. Il n'en a jamais dépensé une seule.",
+            "Reicht es nicht für die Fahrt, Champion? Die Leute lassen ihre Opfergaben im Tempel des Dunklen Mönchs. Er hat noch keine einzige davon ausgegeben.",
+            "¿No te llega para el viaje, campeón? La gente deja sus ofrendas en el templo del Monje Oscuro. Él no se ha gastado ni una.",
+            "Non ti bastano per la corsa, campione? La gente lascia le offerte nel tempio del Monaco Nero. Lui non ne ha mai spesa una.",
+            "Não chega para a viagem, campeão? As pessoas deixam as oferendas no templo do Monge Negro. Ele nunca gastou nem uma.",
         },
     };
     internal static readonly string[][] FrancosTaxiLines =
