@@ -103,14 +103,14 @@ internal static partial class FarmRoom
                 }}
 ";
 
-    // The gate's stop's life: away (its point `away`, under the floor) once the pistol fires or the hens are down; till then it stands
-    // across the gate, and Twinsen says why as he comes up to it -- once each time he does
-    private static string GateStopLife(Func<FarmLine, int> say, int away) => $@"void comportement_0()
+    // The gate's stop's life: gone once the pistol fires or the hens are down; till then it stands across the gate, and Twinsen says why as
+    // he comes up to it -- once each time he does. (It was sent under the floor: an actor in a room goes no lower than the room's bottom,
+    // and its box, taller than the floor there, still barred the way -- the full playthrough, 2026-12-24)
+    private static string GateStopLife(Func<FarmLine, int> say) => $@"void comportement_0()
 {{
     if ({PistolWorks} == var_game({PistolVar}) || 2 <= var_game({HensVar}))
     {{
-        pos_point({away});
-        set_comportement(comportement_1);
+        suicide();
     }}
     else
     {{
@@ -137,10 +137,6 @@ internal static partial class FarmRoom
             }}
         }}
     }}
-}}
-
-void comportement_1()
-{{
 }}
 ";
 }
