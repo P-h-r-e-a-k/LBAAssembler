@@ -177,7 +177,9 @@ internal static class BeaconDesign
     public const int HallDoorBeta = 3584;
 
     // The ways in and out (scene, cube-local x, y, z, the way he faces -- beta 0 +z, 1024 +x, 2048 -z, 3072 -x):
-    //   - out of the Hall of Queens onto Beacon Head: before its door on the beach, walking south-west, out of it;
+    //   - out of the Hall of Queens onto Beacon Head: before its door on the beach, walking out of it and west along the sand. Not straight
+    //     out of it: 640 that way is a square of the slope's foot that blocks, and set down on it he couldn't take a step (only a jump
+    //     freed him -- the full playthrough, 2026-12-24); the sand a square west is free, clear of the north-west pillar's stop;
     //   - out of the clock tower: before its door, walking north, down towards the cove;
     //   - out of the Hall of Queens onto the plateau: before the shrine on the sand between the roads (scene 102), walking east -- the
     //     shrine at the sand's north end, its door facing south-east (HallOfQueens: the exterior's camera looks north, and the sand south
@@ -187,7 +189,7 @@ internal static class BeaconDesign
     public const int ShrineScene = 102;
     public static (int X, int Y, int Z, int Beta) HallDoorFront
     {
-        get { var at = HallDoorAt(640); return ((int)Math.Round(at.X), (int)Math.Round(GroundAt(at.X, at.Y)) + 20, (int)Math.Round(at.Y), HallDoorBeta); }
+        get { const float x = 18300, z = 14700; return ((int)x, (int)Math.Round(GroundAt(x, z)) + 20, (int)z, (3072 + HallDoorBeta) / 2); }
     }
     public static readonly (int X, int Y, int Z, int Beta) ClockTowerFront = (11 * Cell + 256, 3100, 38 * Cell + 256, 2048);
     // (1,750 out of the shrine's middle, along its way out: HallOfQueens.ShrineAt(0, 1750) -- beyond the shrine's door zone)

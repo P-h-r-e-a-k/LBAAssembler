@@ -946,7 +946,6 @@ added to Mr. Paul's prize, and the two pages' pictures.
 | HAL's mechanics | the game's (scene 23 actors 12-15, entity 57) | hiding in the stores |
 | The radio | Portable Radio, already Twinsen's | |
 | Baldino | his lander, the race's main | the grid |
-| Zoe | the companion | (no pit stops in the story's races) |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
@@ -967,17 +966,17 @@ added to Mr. Paul's prize, and the two pages' pictures.
    front of it; 16 on the moon, from 810 to 7,291 high. Stretches no ladder fits: see the build log's "ladders:" line.)
    > **HAL:** "HAL!! ZX81!! HAL!!" *(the game's own 546/545)*
    >
-   > **Zoe:** "I think that means no."
+   > **Twinsen:** "I think that means no."
 4. **The stores.** The mechanics, hiding:
    > **A mechanic:** "It shouted at us all night. Its voice box is broken. There's a spare in... no, wait, we used it. Any radio would
    > do."
 
    Q_HAL = 2.
-   > **Zoe:** "Twinsen... your radio."
+   > **Twinsen:** "Would my radio do? Here, take it."
    >
-   > **Twinsen:** "Baldino won't mind."
+   > **A mechanic:** "A portable! Perfect. He'll have his voice back in no time."
    >
-   > **Zoe:** "Baldino will mind."
+   > **Twinsen:** "I'll want it back before the race."
 
    Twinsen hands the radio over: item 26 = 0 for now. Q_HAL = 3.
    > **A mechanic:** "Leave it to us."
@@ -1007,7 +1006,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
    > **HAL:** "My log shows a launch from this moon last night: one black car, one passenger, to Zeelich. The passenger's name was not
    > given. His laugh was on file."
    >
-   > **Zoe:** "Who leaves a laugh on file?"
+   > **Twinsen:** "Who leaves a laugh on file?"
 
    `inc_chapter()` -> 5. `change_cube(88)`.
 
@@ -1055,8 +1054,6 @@ added to Mr. Paul's prize, and the two pages' pictures.
 
    The arrow points at the Casino.
 4. **The Casino.** The game's own slot machines: 1 zlito a pull, three money symbols win 25.
-   > **Zoe:** "Baldino said don't."
-   >
    > **Twinsen:** "Baldino said don't go in. I'm going in a little."
 5. **Rick (optional),** at his piano in the Lower City:
    > **Rick:** "The Cup? I'll play you something fast for it."
@@ -1075,8 +1072,6 @@ added to Mr. Paul's prize, and the two pages' pictures.
 
    **The priest,** as Twinsen passes on foot:
    > **The priest:** "Enjoy it while you can, little racer. The Cup's last race is already won."
-   >
-   > **Zoe:** "Charming."
 
    **The clue:** Johnny Rocket, at the space port:
    > **Johnny Rocket:** "A black car? Came off the moon ship last night and took the first shuttle to Celebration Island. The
@@ -1103,7 +1098,6 @@ added to Mr. Paul's prize, and the two pages' pictures.
 | Four Dark Monk statuettes | a new small body | round the island, beside the road |
 | The kangaroo | the game's tourist (BODY 308) | by the dock, then the grid |
 | The policeman | the race's (built) | the grid |
-| Zoe | the companion | |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
@@ -1165,7 +1159,6 @@ added to Mr. Paul's prize, and the two pages' pictures.
 | The Franco nurse | a copy of the nursery's nurse, scene 174's actor 2 (entity 324, BODY 447); the nursery's own out of sight in chapter 7 | her round: scene 262, cells (644, 597) to (645, 614), the dirt road west of Mr. Kurtz's door; a second copy in the laboratory at Q_FUEL 4 |
 | The oil slick | an invisible spot | the deck's edge, three cells past the start line |
 | The night watchman | a villager's copy as a light gray Franco guard with a tool, unarmed | the deck's edge, eight cells back from the start line |
-| Zoe | her line only (`message_zoe`) | (the companion is off since 2026-11-13) |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
@@ -1182,7 +1175,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
 4. **The dock.** A fresh slick by the start (Action at the deck's edge):
    > **Twinsen:** "Fresh oil, still warm."
    >
-   > **Zoe:** "I've got a can in the toolbox. Scoop some up."
+   > **Twinsen:** "There's a can in the toolbox. I'll scoop some up."
 
    Found: Can of GazoGem (item 15). Q_FUEL = 2. Lyra then:
    > **Lyra:** "A can of gazogem won't tell you who bought it. But they say a retired colonel in the village can read a drop of fuel
@@ -1285,7 +1278,6 @@ the follow never needs it).
 | Lyra | the marshal, on the deck's edge | the start |
 | The monkey monster | his crate (built: the story's race is him alone, RaceTrackIsland.StoryHeadToHead) | the grid, beside his crate |
 | The small monkey monsters | built (crate-throwers on the lower decks): hazards, not racers | |
-| Zoe | the companion, then in the elevator's cage | no pit box: a head-to-head |
 
 The user, 2026-11-03: "We should add in some dialogue for the elevator track" -- then: "The elevator doesn't need a quest, perhaps some
 pre-race dialogue from the Monkey monster, who I feel should be the only opponent of Twinsen for this race." No quest: the monster talks
@@ -1304,20 +1296,18 @@ the sword; the story's has the monster alone.)
    >
    > **The monkey monster:** "Black car came. At night. While I sleep! Not fair! Not a race! I wake up, he gone. RAAARGH!"
    >
-   > **Zoe:** "So the masked driver sneaked past him. No wonder he's in a mood."
+   > **Twinsen:** "So the masked driver sneaked past him. No wonder he's in a mood."
    >
    > **The monkey monster:** "You. You race fair? Down to bottom, up to top. My little ones throw crates. That is fair too. Ha!"
+
+   > **The monkey monster:** "RAAARGH! Go!"
 
    Talking to him again before the race:
    > **The monkey monster:** "Hrrm. You still here? Race! Now!"
 3. **The radio rings.**
    > **Baldino (radio):** "That platform's a rollercoaster. Grip, grip and more grip, I've given you all I've got. Hold on to your hat.
    > And your lunch."
-4. **The start.** Zoe goes to the lift cage:
-   > **Zoe:** "I'll be in the lift cage, watching. Just don't fall off."
-
-   The monster climbs into his crate:
-   > **The monkey monster:** "RAAARGH! Go!"
+4. **The start.** Twinsen gets into his car; the monster climbs into his crate.
 5. **The race.** The monster alone (built). His little ones throw crates from the lower decks.
 
    Lost: > **The monkey monster:** "Ha! Too slow! Again? Again! RAAARGH!" The race restarts.
@@ -1356,7 +1346,6 @@ RaceTrackIsland.Wannies Ladders) goes up from that deck to the road, where his c
 | The Wannie miner | the game's (BODY 342) | by his bulldozer |
 | The old Wannie | the game's (BODY 386) | by the miner, watching the frog |
 | The glove | Wannie's glove (item 11) | just inside the frog's mouth |
-| Zoe | the companion | |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
@@ -1370,7 +1359,7 @@ RaceTrackIsland.Wannies Ladders) goes up from that deck to the road, where his c
    > **The Wannie miner:** "No glove, no driving. Safety first! They say that on Citadel too, I hear. I lost it by the frog. The frog
    > keeps snapping at me."
    >
-   > **Zoe:** "Gloves again. Everyone on these islands loses their gloves."
+   > **Twinsen:** "Gloves again. Everyone on these islands loses their gloves."
 4. **The old Wannie:**
    > **The old Wannie:** "The frog opens its mouth every few seconds. Your glove's just inside. Be quick, dear."
 5. **The glove.** It's reachable while the frog's mouth is open (the race mode's timed frog); a shut mouth pushes Twinsen back out.
@@ -1408,7 +1397,6 @@ RaceTrackIsland.Wannies Ladders) goes up from that deck to the road, where his c
 | A Mosquibee of the hide-out | BODY 193 | hiding beside the road |
 | The honey-pot Mosquibee | the game's (BODY 192) | by the start |
 | The Queen | the race's main | the throne, then the grid |
-| Zoe | the companion | |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
@@ -1428,7 +1416,7 @@ RaceTrackIsland.Wannies Ladders) goes up from that deck to the road, where his c
    > **The Mosquibee:** "You're the racer who's after the black car? So are we. Take this ring and show it at the grid: our friend there
    > will let you through. And after the race, come and find me. We've got a message for you."
 
-   Found: Dissidents' Ring (item 16).
+   Found: Dissidents' Ring (item 19 holding 4: its own, 16, is Dottie's flask).
 6. **The ventilation guy again:**
    > **The ventilation guy:** "Ah. That ring. Off you go, then. I never saw it."
 7. **The race.** The Queen (the one to beat), the monkey monster in his war cart (built).
@@ -1554,7 +1542,6 @@ shrine on the plateau, and ask the old clockmaker about wings."
 | The hide-out's Mosquibee | BODY 193 | at the cracks |
 | Three cooled lava slabs | the lava slab car's slab, as an object | beside the road |
 | The ferryman | the game's (BODY 334) | his boat |
-| Zoe | the companion | |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
@@ -1572,7 +1559,7 @@ shrine on the plateau, and ask the old clockmaker about wings."
 5. **The slabs,** three times:
    > *"A slab of cooled lava. Heavy!"*
    >
-   > **Zoe** (at the third): "Let me take that one."
+   > **Twinsen** (at the third): "That's all three. My poor back."
 6. **Sealed.**
    > **The Mosquibee:** "That'll hold!"
 7. **The race.** The dissident (the one to beat), the ferryman in his boat, the hide-out's Mosquibee on a slab (built).
@@ -1583,9 +1570,7 @@ shrine on the plateau, and ask the old clockmaker about wings."
    > **The dissident:** "I promised. I've seen him without his mask: FunFrock. Yes, *that* FunFrock. He builds his cars on Island CX and
    > buys his soldiers from the Emperor's palace. He wants the Cup's wish, to bring back the Dark Monk."
    >
-   > **Zoe:** "Twinsen... the dream."
-   >
-   > **Twinsen:** "I know."
+   > **Twinsen:** "FunFrock... So it wasn't only a dream."
 
    The radio rings at once, unasked:
    > **Baldino (radio):** "Twinsen? I heard that on the Esmers' channel. FunFrock! I'll fit everything I have on the car before the end.
@@ -1616,7 +1601,6 @@ shrine on the plateau, and ask the old clockmaker about wings."
 | A Franco trooper | BODY 290 | by the cannons |
 | The workshop note | a new flat body | the halls, beside the road at 70 % |
 | The Emperor's soldier | the race's main | the grid |
-| Zoe | the companion | |
 
 **Walkthrough:**
 
@@ -1633,7 +1617,7 @@ shrine on the plateau, and ask the old clockmaker about wings."
    With the Can of GazoGem (item 15, from chapter 7):
    > **The survivor:** "Gazogem! The good stuff! Here, take the key."
    >
-   > **Zoe:** "So much for evidence."
+   > **Twinsen:** "So much for evidence."
 
    Item 15 = 0. Found: Key for the passage to CX (item 35).
 5. **The race.** Round the island under the cannons, down through the door and round the halls (built). The Emperor's soldier (the one to
@@ -1666,7 +1650,6 @@ shrine on the plateau, and ask the old clockmaker about wings."
 | The Emperor | the game's (EmperorBody) | locked in his bedroom |
 | Stan | the game's (BODY 439) | the library |
 | The pighead guards | built (guard= lines) | the rooms |
-| Zoe | the companion | |
 
 **Walkthrough:**
 
@@ -1683,7 +1666,7 @@ shrine on the plateau, and ask the old clockmaker about wings."
    Twinsen has the Ferryman's Song:
    > *Twinsen sings the ferryman's song. It's... not good. The door opens anyway.*
    >
-   > **Zoe:** "I've heard worse. Not much worse."
+   > **The Emperor** (through the door): "I've heard worse. Not much worse."
 4. **The Emperor:**
    > **The Emperor:** "Twinsen of Twinsun! FunFrock has my teleporter, past the round window at the end of the long hall. If we get
    > there first, it's ours. Take this: you've earned it."
@@ -1773,7 +1756,10 @@ shrine on the plateau, and ask the old clockmaker about wings."
 
 ## What this adds to the plan's list of things to build
 
-- **The companion Zoe:** an actor of Zoe's entity in each start scene from chapter 2, made to follow Twinsen (`MOVE_FOLLOW`).
+- **Where Zoe is** (the user, 2026-11-14 and again on 2026-12-24): on Twinsun, that is Citadel Island and the Desert, for good. She neither
+  stands nor speaks on any other island; what she had to say there is Twinsen's own or gone. Everybody is on the dock for the final
+  (chapter 14), and she is too.
+- **The companion Zoe** (off since 2026-11-13: RaceTrackStory.CompanionOn): an actor of Zoe's entity in each start scene from chapter 2, made to follow Twinsen (`MOVE_FOLLOW`).
   - She stands beside Twinsen whenever a scene loads, and has her hint lines.
   - Her lines inside others' conversations are `message_obj(ZOE, ...)`.
   - Hidden while Twinsen drives; the pit crew takes over in the race.

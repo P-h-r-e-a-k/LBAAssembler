@@ -11,7 +11,7 @@ namespace LBAAssembler.Terrain;
 //     it knows them, and opens (2).
 //   - Baldino's call (LateStory.RadioCall): marble floors.
 //   - The Empress (the game's, entity 331: BODY 454): her husband locked in his bedroom, the lock answers to a song (3).
-//   - The Emperor's bedroom door (an invisible talker): with the Ferryman's Song (item 18) Twinsen sings, Zoe's word, it opens (4).
+//   - The Emperor's bedroom door (an invisible talker): with the Ferryman's Song (item 18) Twinsen sings, the Emperor's word on it from inside, it opens (4).
 //   - The Emperor (the game's, entity 330: BODY 453), there from then on: his teleporter past the round window, the Emperor's Sword
 //     (item 10; 5).
 //   - Stan (the game's, scene 158's actor 6: BODY 439): race me to the window (6: the race's gate, gate=224 6 -- RaceCarEngineFile).
@@ -29,7 +29,7 @@ internal static partial class RaceTrackStory
     // Empress's made for her, PalaceEmpress)
     private const int StanScene = 158, StanActor = 6, EmperorEntity = 330, EmperorStand = 0, EmpressEntity = PalaceEmpress.Entity, EmpressStand = PalaceEmpress.Stand;
 
-    private enum PLine { Arrive, Fragments, NoFragments, Ring, Baldino, Empress, Sing, ZoeWorse, Locked, Emperor, Stan, EmpressThanks }
+    private enum PLine { Arrive, Fragments, NoFragments, Ring, Baldino, Empress, Sing, HeardWorse, Locked, Emperor, Stan, EmpressThanks }
     private static readonly string[][] PalaceLines =
     {
         new[]
@@ -189,11 +189,13 @@ internal static partial class RaceTrackStory
             {{
                 set_var_game({QEmperor}, {EmpressTold});
             }}"))));
+            // (the Emperor is added next after the door)
+            var emperorIndex = model.Actors.Count + 1;
             var bedroom = RaceTrackScenes.InvisibleHelper(RaceTrackScenes.CubeLocal(door.X, model.CubeX), (int)Math.Round(door.Y), RaceTrackScenes.CubeLocal(door.Z, model.CubeY), 9);
             edits.Add(s.Add(model, bedroom, Talker(when, $@"            if ({EmpressTold} == var_game({QEmperor}) && 0 < var_game({FerrymanSong}))
             {{
                 message_obj(0, {Id(PLine.Sing)});
-                message_zoe({Id(PLine.ZoeWorse)});
+                message_obj({emperorIndex}, {Id(PLine.HeardWorse)});
                 set_var_game({QEmperor}, {BedroomOpen});
             }}
             else if ({BedroomOpen} > var_game({QEmperor}))

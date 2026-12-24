@@ -11,12 +11,13 @@ namespace LBAAssembler.Terrain;
 //   - Not that ring. The proposal: "stand at the lava's edge with the Dissidents' Ring (item 16) and use it: Twinsen holds it over the
 //     lava. Zoe: 'Twinsen. We still need that.' Twinsen: '...Right. Sorry. It felt like the thing to do.'" (The Lord of the Rings: the
 //     ring into the volcano.) Helpers on the plateau's rim where it drops to the lava, the nearest to the start line first: the ring used
-//     from the inventory (use_inventory(16)) within reach of one, on foot: the two lines.
+//     from the inventory (the errands' slot's, RaceTrackStory.Errands ErrandRing) within reach of one, on foot: his line (the two in one, his own, since
+//     2026-12-24: Zoe stays on Twinsun).
 //   (The statue's feet -- a piece of cave roof with a crack, hung 4,500 over the road -- taken out 2026-12-12: with no cave round it,
 //   it hung in the open air as a stray rock; the user: "Remove it please".)
 internal static partial class RaceTrackStory
 {
-    // the ring (item 16, the Dissidents'), how near the rim's helper Twinsen uses it, how many places along the rim, how far apart (cells)
+    // how near the rim's helper Twinsen uses it, how many places along the rim, how far apart (cells)
     private const int RingReach = 1800, RimSpots = 5;
     private const double RimApart = 10;
     // the lava: the island's ground at its height or under it (SOUSCELB's lava is its "sea", at 0); the plateau's rim: ground within
@@ -24,7 +25,7 @@ internal static partial class RaceTrackStory
     private const double LavaTop = 400, RimDrop = 1500, RimLava = 4;
 
     // Not that ring: helpers along the plateau's rim in the start scene (its model). Lines for the log go to the story's.
-    private static Action<SceneScripts> NotThatRing(LateStory s, SceneModel model, int zoe, int twinsen)
+    private static Action<SceneScripts> NotThatRing(LateStory s, SceneModel model, int twinsen)
     {
         var edits = new List<Action<SceneScripts>>();
         var spots = Rim(s.Report, model, RimSpots);
@@ -46,9 +47,8 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-    if (1 == use_inventory({DissidentsRing}) && {RingReach} > distance(0) && {Driving} != comportement_hero())
+    if ({ErrandRing} == var_game({ErrandSlot}) && 1 == use_inventory({ErrandSlot}) && {RingReach} > distance(0) && {Driving} != comportement_hero())
     {{
-        message_zoe({zoe});
         message_obj(0, {twinsen});
     }}
 }}

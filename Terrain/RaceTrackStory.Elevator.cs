@@ -8,15 +8,16 @@ namespace LBAAssembler.Terrain;
 // this race"). The race is him alone (RaceTrackIsland.StoryHeadToHead).
 //   - arrival: Lyra's word (once a visit), then Baldino's call on the radio (GroupB.Arrival; var 236 8);
 //   - the monkey monster on foot where the game has him (scene 120's actor 2, a copy: the build takes the game's own off for his script),
-//     out of sight while Twinsen drives: as Twinsen comes near, his four lines and Zoe's; Action again, "Race! Now!"; Twinsen in his car
-//     the first time a visit, Zoe off to the lift cage and his "RAAARGH! Go!";
+//     out of sight while Twinsen drives: as Twinsen comes near, his four lines and Twinsen's, Lyra's, and his
+//     "RAAARGH! Go!"; Action again, "Race! Now!" (his last was said as Twinsen took the wheel until 2026-12-24, and never heard: the
+//     race-track mode leaves out what is said to him in the car, RaceMod_Hush);
 //   - the race (RaceCarEngineFile: finish= sets 246, win= the chapter to 9): lost, his laugh; won, his clue and Lyra's, and down the
 //     elevator to Wannies Island (scene 98).
 internal static partial class RaceTrackStory
 {
     private const int ElevatorChapter = 8, PlatformScene = 120, ElevatorTexts = 3 + 10, MonsterActor = 2, WanniesArrival = 98;
 
-    internal enum ElevatorLine { LyraArrival, Ring, Baldino, Monster1, Monster2, Monster3, ZoeSneaked, Monster4, Again, ZoeCage, Go, Lost, Won1, Won2, LyraDown, MonsterFast, LyraKong }
+    internal enum ElevatorLine { LyraArrival, Ring, Baldino, Monster1, Monster2, Monster3, TwinsenSneaked, Monster4, Again, Go, Lost, Won1, Won2, LyraDown, MonsterFast, LyraKong }
     internal static readonly string[][] ElevatorLines =
     {
         new[]
@@ -91,15 +92,6 @@ internal static partial class RaceTrackStory
             "Hrrm. ¿Tú todavía aquí? ¡Carrera! ¡Ya!",
             "Hrrm. Tu ancora qui? Corsa! Adesso!",
             "Hrrm. Tu ainda aqui? Corrida! Já!",
-        },
-        new[]
-        {
-            "I'll be in the lift cage, watching. Just don't fall off.",
-            "Je serai dans la cage de l'ascenseur, à regarder. Ne tombe pas, c'est tout.",
-            "Ich bin im Aufzugskäfig und schaue zu. Fall bloß nicht runter.",
-            "Estaré en la jaula del ascensor, mirando. Tú no te caigas.",
-            "Sarò nella gabbia dell'ascensore, a guardare. Solo, non cadere.",
-            "Vou estar na jaula do elevador, a ver. Só não caias.",
         },
         new[]
         {
@@ -240,12 +232,6 @@ void comportement_1()
     if ({Driving} == comportement_hero())
     {{
         invisible(1);
-        if (0 == var_cube(46) && {when})
-        {{
-            set_var_cube(46, 1);
-            message_zoe({Say(ElevatorLine.ZoeCage)});
-            message({Say(ElevatorLine.Go)});
-        }}
     }}
     else
     {{
@@ -256,9 +242,10 @@ void comportement_1()
             message({Say(ElevatorLine.Monster1)});
             message({Say(ElevatorLine.Monster2)});
             message({Say(ElevatorLine.Monster3)});
-            message_zoe({Say(ElevatorLine.ZoeSneaked)});
+            message_obj(0, {Say(ElevatorLine.TwinsenSneaked)});
             message({Say(ElevatorLine.Monster4)});
             message({Say(ElevatorLine.LyraKong)});
+            message({Say(ElevatorLine.Go)});
         }}
     }}
     swif (1 == action())
@@ -307,7 +294,6 @@ void comportement_1()
         else
         {{
             {speaker}{Say(ElevatorLine.Lost)});
-            set_var_cube(46, 0);
         }}
     }}
 }}

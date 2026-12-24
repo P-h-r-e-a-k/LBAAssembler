@@ -16,8 +16,8 @@ namespace LBAAssembler.Terrain;
 //     way to the honey. Turn left at the deck, and if you're brave, don't.' Zoe: 'Twinsen, she's showing us a short cut.'" Real bees'
 //     waggle dance tells the hive the way to the flowers. Her track loops a dance on the spot: a turn round one way, a waggle, a turn
 //     round the other way, a waggle -- her entity (219) has no walk to go round a real figure of eight with, only her hover (0), so the
-//     eight is in her turning. Her first word is her own (HoneyPot); asked again in the visit (var_cube EggVisit), the hint and Zoe's
-//     line. The hint only: no new road branch. Asked once more, the way to Beacon Head's flight school (Terrain/Beacon; the user,
+//     eight is in her turning. Her first word is her own (HoneyPot); asked again in the visit (var_cube EggVisit), the hint and that
+//     line, Twinsen's own (Zoe's till 2026-12-24: she stays on Twinsun). The hint only: no new road branch. Asked once more, the way to Beacon Head's flight school (Terrain/Beacon; the user,
 //     2026-12-17), then the dance's hint and that in turn.
 internal static partial class RaceTrackStory
 {
@@ -40,7 +40,7 @@ internal static partial class RaceTrackStory
                 if (1 == var_cube({EggVisit}))
                 {{
                     message({say(MosquibeesLine.HoneyWaggle)});
-                    message_zoe({say(MosquibeesLine.ZoeShortCut)});
+                    message_obj(0, {say(MosquibeesLine.TwinsenShortCut)});
                     set_var_cube({EggVisit}, 2);
                 }}
                 else

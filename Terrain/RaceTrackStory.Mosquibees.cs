@@ -9,22 +9,22 @@ namespace LBAAssembler.Terrain;
 //   - the Queen's ventilation guy (scene 104's actor 5, copied) by the start line: no pass, no grid -- and quietly, try down the road
 //     (Q_PASS 2); with the ring, off you go (Q_PASS 4: the start line's gate, RaceCarEngineFile);
 //   - the honey-pot Mosquibee (scene 103's actor 6, copied) by the start: the Queen never loses at home;
-//   - the hide-out's Mosquibee (scene 105's actor 8, copied) hiding beside the road a way down the lap: the Dissidents' Ring (item 16;
-//     Q_PASS 3);
+//   - the hide-out's Mosquibee (scene 105's actor 8, copied) hiding beside the road a way down the lap: the Dissidents' Ring (in the
+//     errands' slot, RaceTrackStory.Errands ErrandRing; Q_PASS 3);
 //   - the race (finish= 246, win= chapter 11). Won: the Queen's "Hmph.", Lyra, the Fragment of the Mosquibees (item 33), the dissidents'
 //     message, and to the Island under Celebration (scene 130).
 internal static partial class RaceTrackStory
 {
     // Q_PASS: 1 Lyra's word heard, 2 the ventilation guy has told, 3 the ring found, 4 the ring shown (the start line's gate)
     public const int QPass = 221, VentTold = 2, RingFound = 3, RingShown = 4;
-    private const int MosquibeesChapter = 10, MosquibeesTexts = 3 + 7, DissidentsRing = 16, MosquibeesFragment = 33, VolcanoArrival = 130;
+    private const int MosquibeesChapter = 10, MosquibeesTexts = 3 + 7, MosquibeesFragment = 33, VolcanoArrival = 130;
     private const int ThroneScene = 104, VentActor = 5, HoneyScene = 103, HoneyActor = 6, HideScene = 105, HideActor = 8;
 
     internal enum MosquibeesLine
     {
         LyraArrival, Ring, Baldino, VentNo, VentQuiet, HoneyPot, HideRing, VentRing, QueenHmph, LyraFragment, HideMessage,
         // (the easter eggs': RaceTrackStory.Eggs.Mosquibees.cs)
-        QueenManners, QueenJelly, HoneyWaggle, ZoeShortCut,
+        QueenManners, QueenJelly, HoneyWaggle, TwinsenShortCut,
         // (her third word: the way to Beacon Head's flight school -- Terrain/Beacon)
         HoneyBeacon,
     }
@@ -150,12 +150,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Twinsen, she's showing us a short cut.",
-            "Twinsen, elle nous montre un raccourci.",
-            "Twinsen, sie zeigt uns eine Abkürzung.",
-            "Twinsen, nos está enseñando un atajo.",
-            "Twinsen, ci sta mostrando una scorciatoia.",
-            "Twinsen, ela está a mostrar-nos um atalho.",
+            "She's showing me a short cut.",
+            "Elle me montre un raccourci.",
+            "Sie zeigt mir eine Abkürzung.",
+            "Me está enseñando un atajo.",
+            "Mi sta mostrando una scorciatoia.",
+            "Ela está a mostrar-me um atalho.",
         },
         new[]
         {
@@ -244,14 +244,14 @@ internal static partial class RaceTrackStory
         {
             var i = report.LapX.Length / 7;
             if (GroupB.Spot(store, island, report, report.LapX[i], report.LapZ[i], report.LapX[i], report.LapZ[i], 1.5, 12) is { } d)
-                GroupB.EditScene(store, d.Scene, log, $"the hide-out's Mosquibee hiding at cell ({d.At.X:0.#}, {d.At.Z:0.#}): the Dissidents' Ring (item {DissidentsRing}, Q_PASS 3)", model =>
+                GroupB.EditScene(store, d.Scene, log, $"the hide-out's Mosquibee hiding at cell ({d.At.X:0.#}, {d.At.Z:0.#}): the Dissidents' Ring (item {ErrandSlot}, its {ErrandRing}, Q_PASS 3)", model =>
                 {
                     Place(hiding, model, d.At);
                     return GroupB.Add(model, hiding, Talker(when, $@"            if ({RingFound} > var_game({QPass}))
             {{
                 message({Say(MosquibeesLine.HideRing)});
-                found_object({DissidentsRing});
-                set_var_game({DissidentsRing}, 1);
+                set_var_game({ErrandSlot}, {ErrandRing});
+                found_object({ErrandSlot});
                 set_var_game({QPass}, {RingFound});
             }}"));
                 });

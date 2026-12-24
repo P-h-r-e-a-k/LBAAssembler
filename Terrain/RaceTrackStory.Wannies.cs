@@ -6,7 +6,7 @@ namespace LBAAssembler.Terrain;
 // Chapter 9 of the story (docs/LBRA_WALKTHROUGH.md), Wannies Island (PLATFORM, outside scenes 96-99; Twinsen comes down the elevator into
 // scene 98):
 //   - arrival: Lyra's word (Q_GLOVE 1), then Baldino's call on the radio (GroupB.Arrival, in every outside scene: var 236 9);
-//   - the Wannie miner (a Wannie of the game's, scene 96's actor 2, copied) by the start: no glove, no driving (Q_GLOVE 2), Zoe's word;
+//   - the Wannie miner (a Wannie of the game's, scene 96's actor 2, copied) by the start: no glove, no driving (Q_GLOVE 2), Twinsen's word;
 //   - the old Wannie (scene 96's actor 3, copied) on the ground by the miner, watching the frog across the lava: the glove's just inside
 //     its mouth;
 //   - the glove (Wannie's glove, item 11) at the frog's mouth on the lap: Twinsen, on foot or driving, within reach of it (Q_GLOVE 3).
@@ -31,7 +31,7 @@ internal static partial class RaceTrackStory
     private static readonly int[] ElevatorDeckGuards = { 4, 5 };
 
     // (the last three: the easter eggs' -- kiss the frog, heigh-ho: RaceTrackStory.Eggs.Wannies)
-    internal enum WanniesLine { LyraArrival, Ring, Baldino, Miner, ZoeGloves, OldWannie, MinerThanks, LyraFragment, OldWannieClue, KissShould, KissDare, OffToWork }
+    internal enum WanniesLine { LyraArrival, Ring, Baldino, Miner, TwinsenGloves, OldWannie, MinerThanks, LyraFragment, OldWannieClue, KissShould, KissNo, OffToWork }
     internal static readonly string[][] WanniesLines =
     {
         new[]
@@ -118,12 +118,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Don't you dare.",
-            "N'y pense même pas.",
-            "Wehe dir.",
-            "Ni se te ocurra.",
-            "Non ci provare nemmeno.",
-            "Nem te atrevas.",
+            "...No. Zoe would never let me forget it.",
+            "...Non. Zoé ne me laisserait jamais l'oublier.",
+            "...Nein. Das würde Zoe mich nie vergessen lassen.",
+            "...No. Zoe nunca dejaría que lo olvidara.",
+            "...No. Zoe non me lo farebbe mai dimenticare.",
+            "...Não. A Zoe nunca me deixaria esquecer isso.",
         },
         new[]
         {
@@ -190,7 +190,7 @@ internal static partial class RaceTrackStory
                 if ({MinerTold} > var_game({QGlove}))
                 {{
                     set_var_game({QGlove}, {MinerTold});
-                    message_zoe({Say(WanniesLine.ZoeGloves)});
+                    message_obj(0, {Say(WanniesLine.TwinsenGloves)});
                 }}
             }}
             else
@@ -226,7 +226,7 @@ internal static partial class RaceTrackStory
         });
         // (the easter eggs: heigh-ho's miners, and kiss the frog -- RaceTrackStory.Eggs.Wannies)
         HeighHo(store, originals, heighHo, Say(WanniesLine.OffToWork), log);
-        KissTheFrog(store, island, report, when, Say(WanniesLine.KissShould), Say(WanniesLine.KissDare), log);
+        KissTheFrog(store, island, report, when, Say(WanniesLine.KissShould), Say(WanniesLine.KissNo), log);
 
         // the frog: the glove at its mouth, the old Wannie on the ground under it
         if (report.Frogs.Count == 0) { log.Add("the glove and the old Wannie left out: no frog on the lap"); return log; }

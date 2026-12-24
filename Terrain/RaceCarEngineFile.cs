@@ -901,8 +901,8 @@ internal static class RaceCarEngineFile
                 // one to call: HalHints)
                 text.Append($"hal_mended={RaceTrackStory.QHal} {RaceTrackStory.HalWon}\n");
             }
-            // (the errands' slot: the tin of bait or the old tyre by its variable -- RaceTrackStory.Errands.cs)
-            if (t.Story is { TiredText: >= 0 }) text.Append($"inv_kinds={RaceTrackStory.ErrandSlot} {RaceTrackStory.BaitModel} {RaceTrackStory.TyreModel} {RaceTrackStory.TrophyModel}\n");
+            // (the errands' slot: the tin of bait, the old tyre, the trophy or the Dissidents' Ring by its variable -- RaceTrackStory.Errands.cs)
+            if (t.Story is { TiredText: >= 0 }) text.Append($"inv_kinds={RaceTrackStory.ErrandSlot} {RaceTrackStory.BaitModel} {RaceTrackStory.TyreModel} {RaceTrackStory.TrophyModel} {RaceTrackStory.RingModel}\n");
             // (the racing gear's one slot: the gloves, then the gloves and the helmet -- Citadel/CitadelOveralls.GearModel)
             if (t.Story is { TiredText: >= 0 }) text.Append($"inv_kinds={Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.HelmetSlot}\n");
             // (the Hoverboard's slot: the board, or the hair dryer Baldino wants the rheostat of -- RaceTrackStory.HairDryer)

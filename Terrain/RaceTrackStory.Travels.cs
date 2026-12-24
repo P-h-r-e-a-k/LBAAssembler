@@ -90,9 +90,9 @@ internal static partial class RaceTrackStory
     //     into the prison's entrance (scene 83, switches 1 and 2) and into the prison itself (84) are taken out.
     //   - Otringal's harbour taxi (scene 87, Leontine): 100 zlitos to Celebration Island in chapter 5, past the race, the Fragment and
     //     Johnny Rocket's flight (inc_chapter) -- in chapter 5 and before, the driver won't go (OtringalTaxiLines).
-    //   - Johnny Rocket in his hotel room (scene 79): the game's dissidents' quest gives the Dissidents' Ring (item 16) there, which the
-    //     Mosquibees' Queen asks for in chapter 10 -- he isn't there before chapter 10 (and Twinsen's arrival in the room, which waits on
-    //     him, doesn't play).
+    //   - Johnny Rocket in his hotel room (scene 79): the game's dissidents' quest gives the Dissidents' Ring (item 16) there -- the
+    //     story's ring is the Mosquibees' hide-out's (chapter 10), and item 16 is Dottie's flask -- he isn't there (and Twinsen's arrival
+    //     in the room, which waits on him, doesn't play).
     //   - The Francos' taxis (scene 109): 5 zlitos to Otringal or Celebration Island -- islands of chapters 5 and 6, from chapter 7's.
     //     With Celebration Island in the story, to Celebration Island only, on foot, 5 zlitos with either driver (the game's first took
     //     none), till the statue rises, and back from its dock (LavaLake's TaxiStand); his car waits on the Francos (CarWaitsFrancos), and
@@ -269,15 +269,15 @@ internal static partial class RaceTrackStory
             // (the giant taxi moored at the quay where the harbour boat stood -- RaceTrackStory.GiantTaxi; at Celebration Island and the Francos below)
             if (taxi >= 0)
                 Edit(OtringalHarbour, "the giant taxi moored at the quay where the harbour boat stood: the Cup's winner's car driven aboard, the lift-off to Celebration Island (chapter 5 won: Q_FEE 5, inc_chapter)", OtringalGiantTaxi(taxi + 3));
-            Edit(JohnnyRoom, "Johnny Rocket's room: no Dissidents' Ring (item 16) before chapter 10 -- he isn't there, and Twinsen's arrival that waits on him doesn't play", _ => scripts =>
+            Edit(JohnnyRoom, "Johnny Rocket's room: no Dissidents' Ring (item 16, Dottie's flask in the story) -- he isn't there, and Twinsen's arrival that waits on him doesn't play", _ => scripts =>
             {
                 var johnny = ActorWith(scripts, "found_object(16)");
-                scripts.SetText(johnny, ScriptKind.Life, AtStart(scripts.GetText(johnny, ScriptKind.Life), "comportement_0", @"    if (10 > chapter())
+                scripts.SetText(johnny, ScriptKind.Life, AtStart(scripts.GetText(johnny, ScriptKind.Life), "comportement_0", @"    if (99 > chapter())
     {
         suicide();
     }
 "));
-                scripts.SetText(0, ScriptKind.Life, Once(scripts.GetText(0, ScriptKind.Life), "if (3 == var_game(124))", "if (3 == var_game(124) && 9 < chapter())"));
+                scripts.SetText(0, ScriptKind.Life, Once(scripts.GetText(0, ScriptKind.Life), "if (3 == var_game(124))", "if (3 == var_game(124) && 99 < chapter())"));
             });
         }
         // (the giant taxi at Celebration Island's north shore, from chapter 6 -- flown in from Otringal; in chapter 7 on to the Francos with

@@ -319,6 +319,7 @@ internal sealed record RaceTrackIsland(
     // and walk about without reaching another (RaceTrackBuilder.Ladders): the Emerald Moon's
     public bool Ladders { get; init; }
     // Twinsen on foot can't walk off the raised road's edge but at a ladder's top (the Emerald Moon, 2026-11-12; RACEMOD.CPP foot_edge=, foot_gap=)
+    // -- and Island CX Mk2's, 2026-12-24
     public bool FootEdge { get; init; }
     // ... and places besides the ladders' where he may (island units, x0 z0 x1 z1): the way the story goes down to the X building's door under the road
     public (int X0, int Z0, int X1, int Z1)[]? FootGapsMore { get; init; }
@@ -909,6 +910,10 @@ internal sealed record RaceTrackIsland(
         View = (120000, 90000),
         Roster = RaceDriver.CxTower,
         HuntingGuns = (LBAAssembler.Terrain.ControlTower.CxTowerTrack.CannonEntity, LBAAssembler.Terrain.ControlTower.CxTowerTrack.Mk2CannonReach),
+        // (on foot he keeps to the road: past its kerb by the start he dropped 4,900 onto the low ground, from there up through the tower's
+        // wall onto the plateau, or down the west side to his death -- 2026-12-24. But at the east side's way in to the tower: the tunnel to
+        // the ladder up to the plateau, scene 341)
+        FootEdge = true, FootGapsMore = new[] { (268500, 248500, 277500, 252500) },
         Title = "Island CX Mk2: Island CX's track twice its size -- round the island under its cannons, down through a door and twice round the halls",
     };
 

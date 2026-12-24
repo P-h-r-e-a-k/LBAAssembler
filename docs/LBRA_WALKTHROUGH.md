@@ -14,7 +14,7 @@ in [LBRA_STORY_SCRIPT.md](LBRA_STORY_SCRIPT.md), which has the build notes; this
 - **A small quest before each race.** Someone has shut the track, or wants something first. Solve it, and the marshal drops the flag.
 - **Twinsen speaks first.** Whoever he talks to, he opens with his goal on that island ("I'm looking for whoever took my driving
   gloves.", "I need sand filters for my car's engine.", "Do you know where I can get an ignition coil?"), or a hello when he has none,
-  and then they answer. He says it once a visit to each person; talked to again, they just answer. (Not to Zoe: she's at his side.)
+  and then they answer. He says it once a visit to each person; talked to again, they just answer. (Not to Zoe.)
 - **Zoe** is Twinsen's mechanic on Twinsun (Citadel and the Desert), and stays behind when he leaves for the Emerald Moon. Talking to her
   (Action beside her) gives a hint for whatever he's stuck on. The story's races have no pit stops: nobody stands in a pit box.
 - **Two players:** player 2 as Zoe is switched off for now. She never races in story mode.
@@ -579,7 +579,7 @@ all week."
 
   Citadel Cycles sells no Hoverboard any more: Baldino on the Desert has it.
 
-**12. The ferry.** Zoe comes along from now on.
+**12. The ferry.** Zoe comes along to the Desert.
 
 **Zoe:** "Every racer needs a mechanic. That's me. You drive, I'll fix."
 
@@ -973,8 +973,6 @@ say, and the Emperor's own gate will open to you."
 
 **The Dark Monk's priest:** "Enjoy it while you can, little racer. The Cup's last race is already won."
 
-**Zoe:** "Charming."
-
 **10. The giant taxi.** Johnny Rocket, at the hotel: "A black car? Came off the moon ship last night and went straight down to the harbour
 taxi for Celebration Island -- no shuttle lands there. The souvenir seller there sells pictures of every car he's seen. Ask him." And:
 "My rocket's got nowhere to land on Celebration, kid. Take a taxi from the harbour -- tell the driver you won the Cup."
@@ -1082,7 +1080,7 @@ gate's two lamp posts, looking down the road.
 
 **Twinsen:** "Fresh oil, still warm."
 
-**Zoe:** "I've got a can in the toolbox. Scoop some up."
+**Twinsen:** "There's a can in the toolbox. I'll scoop some up."
 
 **Found:** Can of GazoGem.
 
@@ -1211,24 +1209,20 @@ A new page on the slate: the Elevator Platform.
 
 **The monkey monster:** "Black car came. At night. While I sleep! Not fair! Not a race! I wake up, he gone. RAAARGH!"
 
-**Zoe:** "So the masked driver sneaked past him. No wonder he's in a mood."
+**Twinsen:** "So the masked driver sneaked past him. No wonder he's in a mood."
 
 **The monkey monster:** "You. You race fair? Down to bottom, up to top. My little ones throw crates. That is fair too. Ha!"
 
-Talking to him again: **The monkey monster:** "Hrrm. You still here? Race! Now!"
+**The monkey monster:** "RAAARGH! Go!"
 
 **3. The radio rings.**
 
 **Baldino** (radio): "That platform's a rollercoaster. Grip, grip and more grip, I've given you all I've got. Hold on to your hat. And
 your lunch."
 
-**4. The start.** There's no pit box on this track: Zoe goes to watch from the elevator's cage.
+Talking to the monster again: **The monkey monster:** "Hrrm. You still here? Race! Now!"
 
-**Zoe:** "I'll be in the lift cage, watching. Just don't fall off."
-
-The monster climbs into his crate.
-
-**The monkey monster:** "RAAARGH! Go!"
+**4. The start.** Twinsen gets into his car; the monster climbs into his crate.
 
 **5. The race.** Twinsen against the monster, and nobody else. The little monkey monsters on the lower decks throw crates.
 
@@ -1269,7 +1263,7 @@ eaten."
 **The Wannie miner:** "No glove, no driving. Safety first! They say that on Citadel too, I hear. I lost it by the frog. The frog keeps
 snapping at me."
 
-**Zoe:** "Gloves again. Everyone on these islands loses their gloves."
+**Twinsen:** "Gloves again. Everyone on these islands loses their gloves."
 
 **4. The old Wannie.** She's on the deck by the miner, watching the frog across the lava.
 
@@ -1521,7 +1515,7 @@ A new page on the slate: the volcano.
 
 **Found** (three times): "A slab of cooled lava. Heavy!"
 
-At the third: **Zoe:** "Let me take that one."
+At the third: **Twinsen:** "That's all three. My poor back."
 
 **6. Sealed.**
 
@@ -1539,9 +1533,7 @@ is in Twinsen's item box at the start.
 **The dissident:** "I promised. I've seen him without his mask: FunFrock. Yes, *that* FunFrock. He builds his cars on Island CX and buys
 his soldiers from the Emperor's palace. He wants the Cup's wish, to bring back the Dark Monk."
 
-**Zoe:** "Twinsen... the dream."
-
-**Twinsen:** "I know."
+**Twinsen:** "FunFrock... So it wasn't only a dream."
 
 The radio rings at once, without being asked.
 
@@ -1575,11 +1567,11 @@ A new page on the slate: Island CX.
 **Baldino** (radio): "Cannons and gas monsters! I've painted the car grey so the gunners don't see you. That's not a joke, it's
 science. Mostly."
 
-**3. The trooper.** A Franco trooper stands by the cannons.
+**3. The trooper.** A Franco trooper stands at the kerb by the start line, past the soldiers' bench.
 
 **The trooper:** "Lost it? The survivor on the raft has it. Won't give it back, either. Says his motor's out of fuel."
 
-**4. The survivor.** He's sitting on his raft at the shore.
+**4. The survivor.** He's a little further along the same kerb.
 
 **The survivor:** "The Key for the passage? Mine. Fair and square. But if you had some fuel for my raft..."
 
@@ -1587,12 +1579,9 @@ Twinsen gives him the Can of GazoGem from the Francos' island.
 
 **The survivor:** "Gazogem! The good stuff! Here, take the key."
 
-**Zoe:** "So much for evidence."
+**Twinsen:** "So much for evidence."
 
 **Found:** Key for the passage to CX.
-
-(If Twinsen has lost track of the can: **Zoe:** "The gazogem we scooped up on the Francos' dock. It's still in the toolbox... I mean,
-your pocket.")
 
 **5. The race.** Round the island under the cannons, down through the door and round the halls. The Emperor's soldier (the one to
 beat), the Franco trooper's tank and the survivor on his raft.
@@ -1601,9 +1590,9 @@ beat), the Franco trooper's tank and the survivor on his raft.
 
 **6. Won.**
 
-**Lyra:** "Island CX is yours!"
+**Lyra:** "Island CX is yours! And look, there's a note on the bench there."
 
-In the empty workshop in the halls, a note lies on the bench (the arrow).
+FunFrock's note lies on the soldiers' bench at the kerb, a few steps from Lyra.
 
 **The note:** "To the palace. The Emperor will lend me his teleporter, or he will lose his throne. F."
 
@@ -1635,7 +1624,7 @@ A new page on the slate: the palace.
 
 At the Emperor's bedroom door, Twinsen sings the Ferryman's Song. It's... not good. The door opens anyway.
 
-**Zoe:** "I've heard worse. Not much worse."
+**The Emperor** (through the door): "I've heard worse. Not much worse."
 
 **4. The Emperor.**
 

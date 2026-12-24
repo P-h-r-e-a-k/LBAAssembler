@@ -23845,7 +23845,7 @@ static void DeckLiftFrame(S32 now) {
     s_armChgCube = 1;
     s_lift = -1; s_liftOff = 0;
 }
-// Twinsen on foot on the raised road (foot_edge=1: the Emerald Moon): he can't walk off its edge, except where a ladder goes down (foot_gap=
+// Twinsen on foot on the raised road (foot_edge=1: the Emerald Moon, Island CX Mk2): he can't walk off its edge, except where a ladder goes down (foot_gap=
 // <x0> <z0> <x1> <z1>, a box of island units about each ladder's top; the user, 2026-11-11: "if there's no land below the track there's no
 // need for a ladder. Perhaps we limit the edge of the track, so Twinsen can only go down in certain places"): past FOOT_EDGE_IN of the
 // road's side he is put back on it, along the side -- an invisible rail the cars never meet (they have their own: RaceMod_Rail).
@@ -23866,6 +23866,15 @@ static void FootEdgeFrame(void) {
     if (a->StripLo != a->StripHi || c->StripLo != c->StripHi) return;
     const double half = a->Half + (c->Half - a->Half) * t - FOOT_EDGE_IN;
     if (half <= 0 || fabs(lat) <= half) return;
+    // (nor where he is well on another of its roads that joins this one there, a branch such as the pit lane: no rail across the way
+    // from the one to the other)
+    T_RAISED_WALK w;
+    RaisedWalk(&w, wx, wz, 1 + s_rbExtra, -1);
+    while (RaisedNext(&w)) {
+        const double other = w.A->Half + (w.C->Half - w.A->Half) * w.Tt - FOOT_EDGE_IN;
+        if (other <= 0 || (wx - w.Px) * (wx - w.Px) + (wz - w.Pz) * (wz - w.Pz) > other * other) continue;
+        if (fabs(w.A->Y + (w.C->Y - w.A->Y) * w.Tt - f) <= RAISED_LEVEL) return;
+    }
     const double sx = c->X - a->X, sz = c->Z - a->Z, len = sqrt(sx * sx + sz * sz);
     if (len <= 0) return;
     const double px = a->X + sx * t, pz = a->Z + sz * t, nx = -sz / len, nz = sx / len, want = lat < 0 ? -half : half;

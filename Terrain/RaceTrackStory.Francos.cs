@@ -13,7 +13,7 @@ namespace LBAAssembler.Terrain;
 //     Baldino's call.
 //   - De La Fontaine (a copy of scene 175's actor 2, his family's) at the refinery's south gate, on the island's ground where the dirt road
 //     from the village comes up to it (scene 260), facing down the road: who buys his gazogem is his business.
-//   - The slick by the start line (Action there): Twinsen's and Zoe's lines, the Can of GazoGem (item 15, Q_FUEL 2). Lyra then: a retired
+//   - The slick by the start line (Action there): Twinsen's two lines, the Can of GazoGem (item 15, Q_FUEL 2). Lyra then: a retired
 //     colonel in the village reads fuel like a book, his name on his door -- and the holomap's arrow at his door (173's record, put there).
 //   - Mr. Kurtz in his laboratory, scene 173, behind his door by his sign in the village (scene 262 on the doubled island): the game's own
 //     Mr. Kurtz there (actor 2, entity 323, BODY 446 -- the race's laboratory's driver; his "lost my glasses" is IslandRetell's), standing
@@ -99,7 +99,7 @@ internal static partial class RaceTrackStory
 
     private enum FrancosLine
     {
-        Ringing, BaldinoRadio, LyraArrive, LyraWait, LyraOpen, FontaineBusiness, SlickTwinsen, SlickZoe, KurtzSample, KurtzWait, NurseGlasses,
+        Ringing, BaldinoRadio, LyraArrive, LyraWait, LyraOpen, FontaineBusiness, SlickTwinsen, SlickCan, KurtzSample, KurtzWait, NurseGlasses,
         KurtzHead, FontaineKnow, FontaineRace, LyraFragment, FontaineMasked, FontaineConvoy, SlickGone,
         // (the easter egg's: RaceTrackStory.Eggs.Francos.cs)
         KurtzHorror, KurtzCooking,
@@ -178,12 +178,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "I've got a can in the toolbox. Scoop some up.",
-            "J'ai un bidon dans la caisse à outils. Ramasses-en un peu.",
-            "Ich habe einen Kanister im Werkzeugkasten. Schöpf etwas davon auf.",
-            "Tengo una lata en la caja de herramientas. Recoge un poco.",
-            "Ho una tanica nella cassetta degli attrezzi. Raccoglinene un po'.",
-            "Tenho uma lata na caixa de ferramentas. Apanha um bocado.",
+            "There's a can in the toolbox. I'll scoop some up.",
+            "Il y a un bidon dans la caisse à outils. Je vais en ramasser un peu.",
+            "Im Werkzeugkasten ist ein Kanister. Ich schöpfe etwas davon auf.",
+            "Hay una lata en la caja de herramientas. Voy a recoger un poco.",
+            "C'è una tanica nella cassetta degli attrezzi. Ne raccolgo un po'.",
+            "Há uma lata na caixa de ferramentas. Vou apanhar um bocado.",
         },
         new[]
         {
@@ -529,7 +529,7 @@ void comportement_1()
                 IslandBeatsA.Add(model, Voice(model, (sl.X, sl.Z, sl.Y, 0), 4), Talker(francos, $@"            if ({FuelCan} > var_game({QFuel}))
             {{
                 message_obj(0, {Say(FrancosLine.SlickTwinsen)});
-                message_zoe({Say(FrancosLine.SlickZoe)});
+                message_obj(0, {Say(FrancosLine.SlickCan)});
                 found_object({GazoGemCan});
                 set_var_game({GazoGemCan}, 1);
                 set_var_game({QFuel}, {FuelCan});

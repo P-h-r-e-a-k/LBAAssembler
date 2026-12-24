@@ -361,10 +361,15 @@ static U32 AutoInput(void) {
     return in;
 }
 
+// Action as the player means it (RACEMOD.CPP's): End in any behaviour, Space in Normal, where it is Action -- and in any once he flies
+static int ActionHeld(U32 input, int flying) {
+    return (input & I_ACTION_ALWAYS) || ((input & I_ACTION_M) && (flying || Comportement == C_NORMAL));
+}
+
 S32 RaceGlide_Dir(void) {
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     if (!Here() || !Free(hero)) return s.Mode == GL_FLY;
-    const int act = (Input & I_ACTION_ALWAYS) != 0;
+    const int act = ActionHeld(Input, FALSE);
     if (s.Mode == GL_OFF) {
         // Action standing on the launch's top: off he goes
         const int on = hero->Obj.X >= fmin(s_lx0, s_lx1) && hero->Obj.X <= fmax(s_lx0, s_lx1) && hero->Obj.Z >= fmin(s_lz0, s_lz1)
@@ -402,7 +407,7 @@ S32 RaceGlide_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
     if (dt > 0.05) dt = 0.05;
     const U32 input = s_auto ? AutoInput() : Input;
     const int up = (input & I_UP) != 0, down = (input & I_DOWN) != 0, left = (input & I_LEFT) != 0, right = (input & I_RIGHT) != 0;
-    const int act = (input & I_ACTION_ALWAYS) != 0;
+    const int act = ActionHeld(input, TRUE);
     // a flap: Action going down, the last beat over, a notch of spring left
     if (act && !s.ActWas && TimerRefHR - s.FlapAt >= GLIDE_FLAP_MS && s.Flaps > 0) {
         s.Flaps--;

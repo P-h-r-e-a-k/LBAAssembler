@@ -1294,9 +1294,10 @@ restartloop:
                     }
                 }
                 // (the race mod's pace-note book and flask: their use says texts of file 2 -- RaceModInvSay; in the car too. Their slots'
-                // own uses, the conch's, are not made: RaceMod_InvKindHas)
+                // own uses, the conch's, are not made: RaceMod_InvKindHas. Nor is any script told of it: the souvenir shop's in scene 147
+                // took the flask, in the Dissidents' Ring's slot, for the ring and kept it)
                 if (RaceModInvSay(InventoryAction))
-                    invAct = -1;
+                    invAct = InventoryAction = -1;
                 if (carInv && invAct != FLAG_HOLOMAP && invAct != FLAG_ARDOISE && invAct != FLAG_VISIONNEUSE && invAct != FLAG_NOTE_BOURGMESTRE) invAct = -1;
                 switch (invAct) {
                 case FLAG_HOLOMAP: // holomap

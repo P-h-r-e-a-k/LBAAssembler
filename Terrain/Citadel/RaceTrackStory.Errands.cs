@@ -31,6 +31,9 @@ internal static partial class RaceTrackStory
     // Dean has them; its variable how many he holds (1-4), the race file's inv_kinds= shows the statuette for each, inv_count= the number;
     // 0 again once the souvenir seller has seen all four)
     public const int StatuetteModel = 162;
+    // (the Dissidents' Ring, the Mosquibees' chapter's, 2026-12-24: the game's own, model and words, here since its own slot holds Dottie's
+    // flask -- given into that slot, Twinsen found "Dottie's pit-stop flask" by the Mosquibee, and the ring used at the lava drank from it)
+    public const int ErrandRing = 4, RingModel = 160, GameRing = 16;
     // (the inventory's tin less than half the counter's height: the user, 2026-11-08, "Its inventory model is too tall: at least half the
     // height"; scaled to the inventory's size by its width then)
     private const float InventoryBaitHeight = 0.45f;
@@ -111,6 +114,9 @@ internal static partial class RaceTrackStory
         // (the hair dryer: LBA1's own; without LBA1's files the bait's tin stands in, said)
         var dryer = HairDryerSalesman.Dryer(bodyHeader, gameDirectory);
         if (dryer is null) log.Add($"WARNING: the hair dryer's model: no LBA1 (INVOBJ.HQR {HairDryerSalesman.Lba1DryerObject}) -- the bait's tin in its place");
+        // (the ring as the game has it, whatever has its entry and its texts by now: the flask's -- RaceTrackStory.CoffeeHunt)
+        var ring = HqrArchive.Open(RaceTrackService.OriginalPath(gameDirectory, "OBJFIX.HQR")).Read(GameRing);
+        var gameText = HqrArchive.Open(RaceTrackService.OriginalPath(gameDirectory, "TEXT.HQR"));
         var models = new (int Model, Func<byte[], Body> Build)[] { (LoveLetterModel, h => BuildEnvelope(h, reply: false)), (ReplyModel, h => BuildEnvelope(h, reply: true)), (BaitModel, h => Citadel.CitadelProps.BuildBait(h, InventoryBaitHeight)), (TyreModel, Citadel.CitadelProps.BuildTyre), (TrophyModel, Citadel.CitadelProps.BuildTrophy),
             (DryerModel, h => dryer ?? Citadel.CitadelProps.BuildBait(h, InventoryBaitHeight)), (StatuetteModel, MonkStatuette.Build) };
         var bytes = File.ReadAllBytes(objfixPath);
@@ -120,8 +126,9 @@ internal static partial class RaceTrackStory
         while (count < models.Max(m => m.Model) + 1) { bytes = HqrWriter.AppendEntry(bytes, filler); count++; }
         foreach (var (model, build) in models)
             bytes = HqrWriter.ReplaceEntry(bytes, model, HqrWriter.StoredEntry(InventorySized(build(bodyHeader)).Write()));
+        bytes = HqrWriter.ReplaceEntry(bytes, RingModel, HqrWriter.StoredEntry(ring));
         File.WriteAllBytes(objfixPath, bytes);
-        log.Add($"the errands' slot {ErrandSlot}: OBJFIX.HQR {BaitModel} the tin of bait, {TyreModel} the old tyre, {TrophyModel} the island winner's trophy (the props' bodies at an inventory object's size); {StatuetteModel} the Dark Monk statuette (Celebration Island's, the exam pages' slot)");
+        log.Add($"the errands' slot {ErrandSlot}: OBJFIX.HQR {BaitModel} the tin of bait, {TyreModel} the old tyre, {TrophyModel} the island winner's trophy (the props' bodies at an inventory object's size), {RingModel} the game's own Dissidents' Ring; {StatuetteModel} the Dark Monk statuette (Celebration Island's, the exam pages' slot)");
 
         var textPath = Path.Combine(gameDirectory, "TEXT.HQR");
         var text = HqrArchive.Open(textPath);
@@ -131,6 +138,13 @@ internal static partial class RaceTrackStory
         for (var lang = 0; lang < languages; lang++)
         {
             var bank = Lba2TextBank.Load(text, lang, HolomapTexts);
+            var game = Lba2TextBank.Load(gameText, lang, HolomapTexts);
+            for (var k = 0; k < 3; k++)
+            {
+                if (game.Find(GameRing + 100 * k) is not { } words || bank.Find(RingModel + 100 * k) is not null) continue;
+                bank.Texts.Add(new Lba2TextBank.Text { Id = RingModel + 100 * k, Attribute = words.Attribute, Bytes = words.Bytes });
+                written++;
+            }
             foreach (var (model, texts) in ErrandItems)
             {
                 var words = texts[lang < texts.Length ? lang : 0];

@@ -19,7 +19,8 @@ internal static class WingPreview
         Directory.CreateDirectory(args[2]);
         var scale = float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture);
         var asked = args.Skip(4).Select(a => a.Split(':')).ToDictionary(a => int.Parse(a[0]), a => a.Length > 1 ? a[1].Split(',').Select(int.Parse).ToArray() : null);
-        foreach (var (generic, name, build) in StellaWingProps.Bodies(game))
+        // (WING_SET=cx: Island CX's bench, CxProps)
+        foreach (var (generic, name, build) in Environment.GetEnvironmentVariable("WING_SET") == "cx" ? CxProps.Bodies : StellaWingProps.Bodies(game))
         {
             if (asked.Count > 0 && !asked.ContainsKey(generic)) continue;
             Body body;

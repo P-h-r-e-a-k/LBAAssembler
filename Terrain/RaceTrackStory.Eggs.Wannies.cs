@@ -9,7 +9,7 @@ namespace LBAAssembler.Terrain;
 // ---- kiss the frog (the proposal's "Action at the frog's open mouth without the glove quest on: Twinsen: 'Should I...?' Zoe: 'Don't you
 // dare.' Do it in the race chapter after the glove's found: the frog blushes (its colour flashes) and keeps its mouth open for one lap"):
 // an invisible talker at the giant frog's mouth (the race-track mode's frog=: its mouth's place, where the glove is too) -- on foot, Action
-// there, Twinsen's line and Zoe's. The blush and the lap with the mouth held open are the engine's to do: the mouth opens and shuts on the
+// there, Twinsen's two lines (the answer was Zoe's till 2026-12-24: she stays on Twinsun). The blush and the lap with the mouth held open are the engine's to do: the mouth opens and shuts on the
 // race-track mode's own clock (RACEMOD.CPP FrogPhase: TimerRefHR modulo the period, FrogOpen, FrogPose), which reads no game variable.
 //
 // ---- heigh-ho (the proposal's "after the race, the Wannie miners walk off to the mine in a line, whistling. The miner, last in line: 'Off
@@ -264,18 +264,18 @@ stop();
         };
     }
 
-    // Kiss the frog: a talker at the frog's mouth while chapter 9 is on (`when`), Twinsen's line and Zoe's
-    private static void KissTheFrog(SceneStore store, RaceTrackIsland island, RaceTrackReport report, string when, int should, int dare, List<string> log)
+    // Kiss the frog: a talker at the frog's mouth while chapter 9 is on (`when`), Twinsen's two lines
+    private static void KissTheFrog(SceneStore store, RaceTrackIsland island, RaceTrackReport report, string when, int should, int no, List<string> log)
     {
         if (report.Frogs.Count == 0) { log.Add("kiss the frog (an easter egg) left out: no frog on the lap"); return; }
         var frog = report.Frogs[0];
         var scene = GroupB.OutsideScene(store, island, frog.X, frog.Z);
         if (scene < 0) { log.Add("kiss the frog (an easter egg) left out: the frog is in no outside scene"); return; }
-        GroupB.EditScene(store, scene, log, $"kiss the frog (an easter egg): Action at the frog's mouth, cell ({frog.X:0.#}, {frog.Z:0.#}): lines {should} and {dare}", model =>
+        GroupB.EditScene(store, scene, log, $"kiss the frog (an easter egg): Action at the frog's mouth, cell ({frog.X:0.#}, {frog.Z:0.#}): lines {should} and {no}", model =>
         {
             var talker = RaceTrackScenes.InvisibleHelper(RaceTrackScenes.CubeLocal(frog.X, model.CubeX), (int)Math.Round(frog.Y), RaceTrackScenes.CubeLocal(frog.Z, model.CubeY), 9);
             return GroupB.Add(model, talker, Talker(when, $@"            message_obj(0, {should});
-            message_zoe({dare});", 2000));
+            message_obj(0, {no});", 2000));
         });
     }
 }

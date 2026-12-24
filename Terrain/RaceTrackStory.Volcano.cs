@@ -15,8 +15,8 @@ namespace LBAAssembler.Terrain;
 //   - The hide-out's Mosquibee (scene 129's actor 3 copied), at the cracks: three cold slabs by the road (3); with all three, "That'll
 //     hold!" (7: the race's gate opens, gate=222 7 -- RaceCarEngineFile).
 //   - Three cooled lava slabs beside the road (the volcano's standing stones, shown once the Mosquibee has told; Action there): found one by one (Q_SLABS 4, 5, 6; which ones: var 239,
-//     a bit each), Zoe takes the third.
-//   - The race won (win=222 8, RaceCarEngineFile), out of the car: Lyra's word, the dissident's reveal (FunFrock), Zoe, Twinsen, Baldino's
+//     a bit each), Twinsen's word at the third.
+//   - The race won (win=222 8, RaceCarEngineFile), out of the car: Lyra's word, the dissident's reveal (FunFrock), Twinsen, Baldino's
 //     unasked call (9); and the ferryman (the game's, scene 132's actor 2 copied, standing by the start line from the win on): the
 //     Ferryman's Song (item 18), inc_chapter (12), and his boat to Island CX -- a change-cube zone round him (Island CX Mk2's start scene,
 //     343, is past a script's change_cube: its byte) switched on (Q_SLABS 10).
@@ -39,9 +39,9 @@ internal static partial class RaceTrackStory
 
     private enum VLine
     {
-        Arrive, Ring, Baldino, Ask, Slabs, Slab, ZoeTakes, Sealed, Won, Reveal, ZoeDream, TwinsenKnows, BaldinoFunFrock, Ferry, FerryAfter, NotYet,
+        Arrive, Ring, Baldino, Ask, Slabs, Slab, ThirdSlab, Sealed, Won, Reveal, TwinsenDream, BaldinoFunFrock, Ferry, FerryAfter, NotYet,
         // (the easter egg's: RaceTrackStory.Eggs.Volcano.cs)
-        RingZoe, RingTwinsen,
+        RingTwinsen,
     }
     private static readonly string[][] VolcanoLines =
     {
@@ -101,12 +101,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Let me take that one.",
-            "Laisse-moi porter celle-là.",
-            "Lass mich die tragen.",
-            "Déjame llevar esa.",
-            "Lascia che porti io questa.",
-            "Deixa-me levar essa.",
+            "That's all three. My poor back.",
+            "Voilà les trois. Mon pauvre dos.",
+            "Das sind alle drei. Mein armer Rücken.",
+            "Ya están las tres. Mi pobre espalda.",
+            "Ecco tutte e tre. La mia povera schiena.",
+            "Já tenho as três. As minhas pobres costas.",
         },
         new[]
         {
@@ -135,23 +135,15 @@ internal static partial class RaceTrackStory
             "L'ho promesso. L'ho visto senza maschera: FunFrock. Sì, proprio quel FunFrock. Costruisce le sue auto sull'isolotto CX e compra i suoi soldati al palazzo dell'Imperatore. Vuole il desiderio della Coppa, per riportare indietro il Monaco Nero.",
             "Prometi. Vi-o sem a máscara: FunFrock. Sim, esse FunFrock. Constrói os carros na Ilhota CX e compra os soldados no palácio do Imperador. Quer o desejo da Taça, para trazer de volta o Monge Negro.",
         },
+        // (Celebration Island's "But that was only a dream... wasn't it?" answered)
         new[]
         {
-            "Twinsen... the dream.",
-            "Twinsen... le rêve.",
-            "Twinsen... der Traum.",
-            "Twinsen... el sueño.",
-            "Twinsen... il sogno.",
-            "Twinsen... o sonho.",
-        },
-        new[]
-        {
-            "I know.",
-            "Je sais.",
-            "Ich weiß.",
-            "Lo sé.",
-            "Lo so.",
-            "Eu sei.",
+            "FunFrock... So it wasn't only a dream.",
+            "FunFrock... Alors ce n'était pas qu'un rêve.",
+            "FunFrock... Es war also doch nicht nur ein Traum.",
+            "FunFrock... Así que no fue solo un sueño.",
+            "FunFrock... Allora non era solo un sogno.",
+            "FunFrock... Então não foi só um sonho.",
         },
         new[]
         {
@@ -191,21 +183,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Twinsen. We still need that.",
-            "Twinsen. On en a encore besoin.",
-            "Twinsen. Den brauchen wir noch.",
-            "Twinsen. Todavía lo necesitamos.",
-            "Twinsen. Ci serve ancora.",
-            "Twinsen. Ainda precisamos disso.",
-        },
-        new[]
-        {
-            "...Right. Sorry. It felt like the thing to do.",
-            "...C'est vrai. Pardon. Ça m'a semblé être la chose à faire.",
-            "...Stimmt. Entschuldige. Es kam mir irgendwie richtig vor.",
-            "...Cierto. Perdona. Me pareció lo que había que hacer.",
-            "...Giusto. Scusa. Mi sembrava la cosa da fare.",
-            "...Pois é. Desculpa. Pareceu-me a coisa certa a fazer.",
+            "...No. I still need it. It just felt like the thing to do.",
+            "...Non. J'en ai encore besoin. Ça m'a juste semblé être la chose à faire.",
+            "...Nein. Den brauche ich noch. Es kam mir nur irgendwie richtig vor.",
+            "...No. Todavía lo necesito. Solo me pareció lo que había que hacer.",
+            "...No. Mi serve ancora. Mi sembrava solo la cosa da fare.",
+            "...Não. Ainda preciso dele. Só me pareceu a coisa certa a fazer.",
         },
     };
 
@@ -329,7 +312,7 @@ internal static partial class RaceTrackStory
                 add_var_game({QSlabs}, 1);
                 if (6 == var_game({QSlabs}))
                 {{
-                    message_zoe({Id(VLine.ZoeTakes)});
+                    message_obj(0, {Id(VLine.ThirdSlab)});
                 }}
             }}", 1100, $@"    if ({SlabsWhere} <= var_game({QSlabs}) && {SlabsSealed} > var_game({QSlabs}) && ({without}))
     {{
@@ -406,14 +389,13 @@ void comportement_1()
         set_var_game({QSlabs}, {SlabsReveal});
         message({Id(VLine.Won)});
         message_obj({dIndex}, {Id(VLine.Reveal)});
-        message_zoe({Id(VLine.ZoeDream)});
-        message_obj(0, {Id(VLine.TwinsenKnows)});
+        message_obj(0, {Id(VLine.TwinsenDream)});
         message({Id(VLine.BaldinoFunFrock)});
     }}
 ")));
             edits.Add(s.Add(model, RaceTrackScenes.InvisibleHelper(IslandFile.CubeSize / 2, 0, IslandFile.CubeSize / 2, 9), LateStory.RadioCall(VolcanoChapter, Id(VLine.Ring), Id(VLine.Baldino))));
             // the easter egg: the Dissidents' Ring used at the lava's edge (RaceTrackStory.Eggs.Volcano.cs)
-            edits.Add(NotThatRing(s, model, Id(VLine.RingZoe), Id(VLine.RingTwinsen)));
+            edits.Add(NotThatRing(s, model, Id(VLine.RingTwinsen)));
             _ = mIndex;
             return scripts => { foreach (var e in edits) e(scripts); };
         });
@@ -513,6 +495,40 @@ void comportement_1()
                 if (Beside(Report, s, back, 1 + Math.Abs(aside) * 0.5, new[] { side }) is { } b && InCube(model, b.X, b.Z)) return b;
             double x = s.X - s.DirX * back - s.DirZ * aside, z = s.Z - s.DirZ * back + s.DirX * aside;
             return OffRoad(Report, x, z, 1, 24) is { } o && Math.Abs(o.Y - s.Y) <= level && Facing(o, s.X, s.Z) is var f && InCube(model, f.X, f.Z) ? f : null;
+        }
+
+        // On a raised road's own deck: `back` cells before the start line along the road, `inset` world units in from its side -- the marshal's
+        // side, else the driver's right -- facing the road's middle. Null where the road isn't a raised one, or the place isn't in the
+        // scene's cube. (Beside a raised road is the ground under it or a rock over it: Near's place, on Island CX the tower's plateau)
+        public (double X, double Z, double Y, int Beta)? Kerb(SceneModel model, double back, double inset)
+        {
+            var s = Report.StartLine[0]; var road = Report.Raised;
+            var lap = Report.RaisedLap > 0 ? Math.Min(Report.RaisedLap, road.Count) : road.Count;
+            if (lap < 8) return null;
+            double lx = s.X * 512, lz = s.Z * 512;
+            double Off(int i) => Math.Abs(road[i][2] - s.Y) > 600 ? double.MaxValue : Math.Sqrt(Math.Pow(road[i][0] - lx, 2) + Math.Pow(road[i][1] - lz, 2));
+            var at = Enumerable.Range(0, lap).MinBy(Off);
+            if (Off(at) > 4096) return null;
+            int Before(int i) => (i + lap - 1) % lap;
+            double left = back * 512, step;
+            int from = at, to = Before(at);
+            while (true)
+            {
+                step = Math.Sqrt(Math.Pow(road[from][0] - road[to][0], 2) + Math.Pow(road[from][1] - road[to][1], 2));
+                if (step > 2048) return null;       // (an open road's end)
+                if (step >= left && step > 0) break;
+                left -= step; from = to; to = Before(to);
+                if (to == at) return null;
+            }
+            var t = left / step;
+            double x = road[from][0] + (road[to][0] - road[from][0]) * t, z = road[from][1] + (road[to][1] - road[from][1]) * t, y = road[from][2] + (road[to][2] - road[from][2]) * t;
+            var half = road[from][3] + (road[to][3] - road[from][3]) * t;
+            // (the way across: a right angle from the road's way there)
+            double wx = (road[from][0] - road[to][0]) / step, wz = (road[from][1] - road[to][1]) / step;
+            var side = Report.Marshal is { Length: >= 10 } m && (m[6] - lx) * -s.DirZ + (m[7] - lz) * s.DirX < 0 ? -1 : 1;
+            var across = side * (half - inset);
+            double px = (x - wz * across) / 512, pz = (z + wx * across) / 512;
+            return InCube(model, px, pz) ? Facing((px, pz, y), x / 512, z / 512) : null;
         }
 
         // up to `count` places beside the road, `backs` cells before the start line along it (after it, less than 0), in the scene's cube

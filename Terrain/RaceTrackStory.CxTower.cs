@@ -5,17 +5,20 @@ namespace LBAAssembler.Terrain;
 
 // The race mod's story, chapter 12: Island CX (docs/LBRA_WALKTHROUGH.md; docs/LBRA_STORY_SCRIPT.md), on Island CX Mk2's track
 // (RaceTrackIsland.CxTowerMk2: scenes 340-343, the race from 343; or Island CX's own, scene 300, if that is the one built). Everyone is by
-// the start line, in the start scene, while chapter() is 12:
+// the start line, in the start scene, while chapter() is 12 -- along the kerb of the start's deck, on the marshal's side (LateStory.Kerb),
+// out of sight while he drives (`aside`): the ground off a raised road's side was the tower's plateau, 1,650 over the deck and a walk back
+// round half the track, down the tunnel and up a ladder away (the full playthrough, 2026-12-24):
 //   - Lyra, the marshal: on arrival the door to the halls is locked and the soldiers lost the key (Q_CXKEY 1).
 //   - Baldino's call (LateStory.RadioCall): the car painted grey.
 //   - A Franco trooper (the Emerald Moon's Franco guard, scene 23's entity 57, copied): the survivor on the raft has it (Q_CXKEY 2).
 //   - The survivor (the Franco who came back from Island CX: the souvenir seller of Celebration Island, scene 95's entity 213, copied):
 //     the key is his; with the Can of GazoGem (item 15, from the Francos' island) he trades: the can gone, the Key for the passage to CX
-//     (item 35) found, Zoe's word (Q_CXKEY 3: the race's gate opens, gate=223 3 -- RaceCarEngineFile).
+//     (item 35) found, Twinsen's word (Q_CXKEY 3: the race's gate opens, gate=223 3 -- RaceCarEngineFile).
 //   - The race won (win=223 4): Lyra's word, then the note on the bench beside her (an invisible pickup): FunFrock's note, Lyra's "the
 //     palace!", inc_chapter (13) and the soldiers' transport to the palace -- a change-cube zone round the note into the palace race's
 //     start scene (past 255: LateStory.Travel), switched on (Q_CXKEY 5).
-// Not built: the survivor's raft (he stands on the shore), the note in the halls' workshop (it lies by the start line), Zoe's hint when
+//     The bench is CxProps', the soldiers' own.
+// Not built: the survivor's raft (he stands by the start), the note in the halls' workshop (it lies by the start line), a hint when
 // Twinsen has no can, the slate's page.
 internal static partial class RaceTrackStory
 {
@@ -27,7 +30,7 @@ internal static partial class RaceTrackStory
 
     private enum CLine
     {
-        Arrive, Ring, Baldino, Trooper, Survivor, Traded, ZoeEvidence, Won, Note, Palace,
+        Arrive, Ring, Baldino, Trooper, Survivor, Traded, TwinsenEvidence, Won, Note, Palace,
         // (the easter eggs' -- RaceTrackStory.Eggs.CX.cs: the staff passage's door, Baldino's grey paint)
         StaffLocked, StaffOpen, GreyTrooper, GreyBaldino,
     }
@@ -178,16 +181,27 @@ internal static partial class RaceTrackStory
         {
             var edits = new List<Action<SceneScripts>>();
             var lyra = s.MarshalIn(model);
-            var trooperAt = s.Near(model, 4, 0) ?? throw new NotTheGames("no room by the start line for the trooper");
-            var survivorAt = s.Near(model, 8, 3) ?? throw new NotTheGames("no room by the start line for the survivor");
-            var noteAt = s.Near(model, 2, 4) ?? throw new NotTheGames("no room by the start line for the note");
+            var trooperAt = s.Kerb(model, 8, 600) ?? s.Near(model, 4, 0) ?? throw new NotTheGames("no room by the start line for the trooper");
+            var survivorAt = s.Kerb(model, 11, 600) ?? s.Near(model, 8, 3) ?? throw new NotTheGames("no room by the start line for the survivor");
+            var noteAt = s.Kerb(model, 5.5, 480) ?? s.Near(model, 2, 4) ?? throw new NotTheGames("no room by the start line for the note");
             Place(trooper, model, trooperAt); Place(survivor, model, survivorAt);
+            s.Log.Add($"chapter 12: the trooper at cell ({trooperAt.X:0.#}, {trooperAt.Z:0.#}), {trooperAt.Y:0}; the survivor at ({survivorAt.X:0.#}, {survivorAt.Z:0.#}), {survivorAt.Y:0}; the note's bench at ({noteAt.X:0.#}, {noteAt.Z:0.#}), {noteAt.Y:0}");
+            // (on the deck the cars start from: out of sight at the wheel -- a race's cars go through whoever stands there, RaceMod_CarThrough)
+            var aside = $@"    if ({Driving} == comportement_hero())
+    {{
+        invisible(1);
+    }}
+    else
+    {{
+        invisible(0);
+    }}
+";
             var trooperIndex = model.Actors.Count;      // (Baldino's grey paint: he speaks -- Eggs.CX.cs)
             edits.Add(s.Add(model, trooper, Talker(when, $@"            message({Id(CLine.Trooper)});
             if ({KeyTrooper} > var_game({QCxKey}))
             {{
                 set_var_game({QCxKey}, {KeyTrooper});
-            }}")));
+            }}", extra: aside)));
             edits.Add(s.Add(model, survivor, Talker(when, $@"            if ({KeyTraded} <= var_game({QCxKey}))
             {{
                 message({Id(CLine.Traded)});
@@ -198,14 +212,17 @@ internal static partial class RaceTrackStory
                 if (0 < var_game({GazoGem}))
                 {{
                     message({Id(CLine.Traded)});
-                    message_zoe({Id(CLine.ZoeEvidence)});
+                    message_obj(0, {Id(CLine.TwinsenEvidence)});
                     set_var_game({GazoGem}, 0);
                     found_object({PassageKey});
                     set_var_game({PassageKey}, 1);
                     set_var_game({QCxKey}, {KeyTraded});
                 }}
-            }}")));
-            var note = RaceTrackScenes.SpriteProp(RaceTrackScenes.CubeLocal(noteAt.X, model.CubeX), (int)Math.Round(noteAt.Y), RaceTrackScenes.CubeLocal(noteAt.Z, model.CubeY), RaceTrackScenes.PaperSprite, 9);
+            }}", extra: aside)));
+            var (benchEntity, benchLog) = CxProps.Install(gameDirectory);
+            s.Log.Add(benchLog);
+            var noteHigh = benchEntity < 0 ? 0 : CxProps.SeatHigh + 4;
+            var note = RaceTrackScenes.SpriteProp(RaceTrackScenes.CubeLocal(noteAt.X, model.CubeX), (int)Math.Round(noteAt.Y) + noteHigh, RaceTrackScenes.CubeLocal(noteAt.Z, model.CubeY), RaceTrackScenes.PaperSprite, 9);
             var lyraIndex = model.Actors.Count + 1;      // (the note first, then Lyra)
             // (on the bench once the race is won, until it is read)
             note.Flags |= RaceTrackScenes.InvisibleFlag;
@@ -216,7 +233,7 @@ internal static partial class RaceTrackStory
                 set_var_game({QCxKey}, {KeyNote});
                 inc_chapter();
                 set_change_cube({TransportSwitch}, 1);
-            }}", 1100, $@"    if ({KeyWon} <= var_game({QCxKey}) && {KeyNote} > var_game({QCxKey}))
+            }}", 1100, $@"    if ({KeyWon} <= var_game({QCxKey}) && {KeyNote} > var_game({QCxKey}) && {Driving} != comportement_hero())
     {{
         invisible(0);
     }}
@@ -247,6 +264,13 @@ internal static partial class RaceTrackStory
             edits.Add(s.Add(model, RaceTrackScenes.InvisibleHelper(IslandFile.CubeSize / 2, 0, IslandFile.CubeSize / 2, 9), LateStory.RadioCall(CxChapter, Id(CLine.Ring), Id(CLine.Baldino))));
             // (the easter egg: Baldino's grey paint, after Lyra's won line -- Eggs.CX.cs)
             edits.Add(CxGreyPaint(s, model, trooperAt, trooperIndex, Id(CLine.GreyTrooper), Id(CLine.GreyBaldino)));
+            // (the note's bench, whatever the chapter: the soldiers')
+            if (benchEntity >= 0)
+            {
+                var bench = Citadel.CitadelProps.Actor(CxProps.Bench, RaceTrackScenes.CubeLocal(noteAt.X, model.CubeX), (int)Math.Round(noteAt.Y), RaceTrackScenes.CubeLocal(noteAt.Z, model.CubeY), noteAt.Beta);
+                bench.Entity = benchEntity;
+                edits.Add(s.Add(model, bench, $"void comportement_0()\n{{\n{aside}}}\n"));
+            }
             return scripts => { foreach (var e in edits) e(scripts); };
         });
         // (the easter egg: the staff passage from the halls to the palace's dungeon -- Eggs.CX.cs)
