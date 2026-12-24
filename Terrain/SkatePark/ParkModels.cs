@@ -99,7 +99,7 @@ internal static partial class ParkModels
     // when they aren't those; the picture padded out to whole slots across and whole slots or half a slot down, its last texels repeated)
     private static Art? Paint(PolarTextures.Pages pages, byte[] palette, string key, ParkGraffiti.Look look, int w, int h, double width, double height,
         ParkDesign.Kind wall, (double X, double Y)? centre = null, List<string>? log = null, (double W, double H)? box = null,
-        Func<double, double, (double U, double V)>? tile = null)
+        Func<double, double, (double U, double V)>? tile = null, int page = 0)
     {
         var rgb = ParkTiles.Rgb(wall, 1);
         const int T = PolarTextures.TileSize, S = PolarTextures.Pages.Slot;
@@ -118,7 +118,7 @@ internal static partial class ParkModels
                 for (var x = 0; x < pw; x++) padded[y * pw + x] = picture[Math.Min(y, h - 1) * w + Math.Min(x, w - 1)];
             picture = padded;
         }
-        var at = pages.AddBlock(key, picture, pw, ph);
+        var at = pages.AddBlock(key, picture, pw, ph, page);
         if (at is not { } p) { log?.Add($"the graffiti \"{look.Word}\" left out: no room on the object page"); return null; }
         return new Art(0x7F7F0000u | (uint)(p.Y * 256 + p.X), w, h);
     }
@@ -126,10 +126,10 @@ internal static partial class ParkModels
     // face's corners at texels (0.5, 0.5) and (w - 0.5, h - 0.5)); `tile(s, y)`: the face's own texture coordinates at s along the rectangle
     // from its left edge and y up from its foot -- the concrete under the paint as the face round it shows it, so its edges don't show
     private static Art? PaintOn(PolarTextures.Pages pages, byte[] palette, string key, ParkGraffiti.Look look, int w, int h, double span, double high,
-        ParkDesign.Kind wall, Func<double, double, (double U, double V)> tile, List<string> log)
+        ParkDesign.Kind wall, Func<double, double, (double U, double V)> tile, List<string> log, int page = 0)
     {
         double sx = span / (w - 1), sy = high / (h - 1);
-        return Paint(pages, palette, key, look, w, h, w * sx, h * sy, wall, log: log, tile: (x, y) => tile(x - sx / 2, y - sy / 2));
+        return Paint(pages, palette, key, look, w, h, w * sx, h * sy, wall, log: log, tile: (x, y) => tile(x - sx / 2, y - sy / 2), page: page);
     }
     // a run of a face's pieces given a picture: piece k (of k0 .. k1, left to right as one in front of the face sees it) its columns
     private static (float U0, float U1) Columns(Art art, int k, int k0, int k1) =>
@@ -255,6 +255,7 @@ internal static partial class ParkModels
         ParkProps(place, palette, design, pieces, log);
         ParkDressing(place, palette, design, pieces, log);
         ParkPlaces(place, palette, pieces, log);
+        ParkWear(place, pages, palette, pieces, log);
         log.Add($"the park's object textures: {pages.Count} page(s), {string.Join(", ", Enumerable.Range(0, pages.Count).Select(p => $"{pages.Free(p) / 2} slots free"))}");
         return new Built(pieces, lines, log, pages.List.Skip(1).ToList());
     }
@@ -626,6 +627,11 @@ internal static partial class ParkModels
     // (a cell each, left to right as one in front of it sees them), as tall as the side; and a throw-up on the kicker's back, facing
     // the moat
     private sealed record Tag(int Side, int K0, int K1, Art Art);
+    // (ledges painted by the park's own people, the paint chipped off along the top where the trucks hit it)
+    private static readonly Dictionary<string, Tex> PaintedLedges = new()
+    {
+        ["the low ledge"] = Tex.PaintRed, ["the rail garden's ledge"] = Tex.PaintBlue, ["the plaza's manual pad"] = Tex.PaintYellow,
+    };
     private static readonly Dictionary<string, (int Side, int K0, int K1, ParkGraffiti.Look Look)> StreetTags = new()
     {
         ["the plaza's long ledge"] = (1, 4, 6, new(ParkGraffiti.Style.ThrowUp, "DUST", (224, 226, 220), (156, 158, 160), (36, 28, 44), (60, 128, 96), 31, Size: 1.35)),
@@ -664,7 +670,8 @@ internal static partial class ParkModels
                     tag = new Tag(t.Side, t.K0, t.K1, art);
             }
             // (a ledge's top worn by the grinds along its edges)
-            var body = BoxBody(place, steel, x1 - x0, z1 - z0, b.High, b.Bank, topTex: b.Bank == 0 && x1 - x0 <= 800 ? Tex.Worn : Tex.Smooth, tag: tag);
+            var body = BoxBody(place, steel, x1 - x0, z1 - z0, b.High, b.Bank, topTex: b.Bank == 0 && x1 - x0 <= 800 ? Tex.Worn : Tex.Smooth,
+                sideTex: PaintedLedges.TryGetValue(b.Name, out var paint) ? paint : Tex.Panel, tag: tag);
             pieces.Add(Place(b.Name, body, (x0 + x1) / 2, floor, (z0 + z1) / 2, 0, west: true));
             lines.Add($"skate_box={x0:0} {z0:0} {x1:0} {z1:0} {floor + b.High:0} {b.Bank:0}");
             // (its long edges ledges to grind)
@@ -878,7 +885,7 @@ internal static partial class ParkModels
                 // (the crest's strip between the two lips: flat, up)
                 var n = k == SpineFacets ? Vector3.UnitY : Vector3.Normalize(profile[k].N + profile[k + 1].N);
                 m.Textured(new[] { rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k], rows[i][k] },
-                    new[] { (u0, profile[k + 1].S), (u1, profile[k + 1].S), (u1, profile[k].S), (u0, profile[k].S) }, Tex.Smooth, n);
+                    new[] { (u0, profile[k + 1].S), (u1, profile[k + 1].S), (u1, profile[k].S), (u0, profile[k].S) }, Tex.Trans, n);
             }
         }
         // the coping: one steel pipe over the crest, along its length

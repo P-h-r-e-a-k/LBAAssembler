@@ -413,6 +413,9 @@ internal static partial class ParkModels
         var well = Inset(hatch, 16);
         Bevel(m, hatch, Z, well, Z - 40, shadow);
         Panel(m, well, Z - 40, dark);
+        // (stickers on both its sides)
+        foreach (var side in new[] { -1f, 1f })
+            Stickers(m, C, new Vector3(side * 344, 330, side < 0 ? 200 : -230), new Vector3(0, 0, -side), Vector3.UnitY, new Vector3(side, 0, 0), 430, 760, 3, 90 + (int)side);
         return m.Body();
     }
 }

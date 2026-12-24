@@ -14,8 +14,8 @@ internal static partial class ParkModels
     // Panel: board-marked concrete (sides, walls); Planks: deck boards; Worn: a ledge's top, waxed edges; Ply: a plywood sheet's face;
     // Sheet: a ramp's plywood skin, its sheets' joints and screw rows; Rock0-2: the mine's rock in beds; Timber: a mine timber, rough sawn;
     // Coping: a pool's coping blocks, one a tile; Tile: the pool's band of tiles; Hazard: yellow and black stripes; Tin: corrugated iron;
-    // Rust: rusty steel plate
-    private enum Tex { Smooth, Planks, Panel, Worn, Ply, Trans, Sheet, Rock0, Rock1, Rock2, Timber, Coping, Tile, Hazard, Tin, Rust }
+    // Rust: rusty steel plate; PaintRed, PaintBlue, PaintYellow: a ledge's concrete painted, the paint chipped off along its top
+    private enum Tex { Smooth, Planks, Panel, Worn, Ply, Trans, Sheet, Rock0, Rock1, Rock2, Timber, Coping, Tile, Hazard, Tin, Rust, PaintRed, PaintBlue, PaintYellow }
 
     private static Atlas? atlas;
     private static int currentPage;
@@ -179,6 +179,19 @@ internal static partial class ParkModels
                         var wave = 0.5 + 0.5 * Math.Sin(MathF.Tau * x / 8.0);
                         c = ParkGraffiti.Mix((84, 92, 98), (150, 158, 160), wave);
                         c = ParkGraffiti.Mix(c, (124, 78, 48), Math.Max(0, a - 0.55) * 1.6);
+                        break;
+                    }
+                    case Tex.PaintRed: case Tex.PaintBlue: case Tex.PaintYellow:
+                    {
+                        // (v up the side from its foot: the tile's top rows the ledge's top edge on a side a tile high or less -- bare
+                        // concrete there in ragged bites, scuffs lower down, a dirty foot)
+                        var paint = tex == Tex.PaintRed ? (168.0, 52.0, 44.0) : tex == Tex.PaintBlue ? (58.0, 104.0, 150.0) : (206.0, 164.0, 48.0);
+                        var bare = ParkGraffiti.Mix((128, 126, 120), (154, 152, 144), a * 0.6 + b * 0.4);
+                        c = ParkGraffiti.Mix(paint, (paint.Item1 * 0.8, paint.Item2 * 0.8, paint.Item3 * 0.8), b);
+                        var up = y % 16;
+                        if (up > 11 + 4 * N(x, 0, 2.5, 3) - 2) c = bare;
+                        else if (Noise.Of(x, y, 48) > 0.94) c = bare;
+                        if (up < 2) c = ParkGraffiti.Mix(c, (70, 66, 62), 0.5);
                         break;
                     }
                     case Tex.Rust:
