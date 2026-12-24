@@ -9580,6 +9580,42 @@ static int RerunOfficial(void) {
 }
 void RaceMod_Goto(int n, const double *xz);
 extern "C" int RaceMod_Walking(void);
+static int WpPlan(double gx, double gz);
+static void WpBuckets(void);
+static S32 WpFloor(int cell, S32 h);
+// (the planner's grid: its cells, a cube's side in them, and a cell with nowhere to stand)
+#define WP_CELL 256
+#define WP_N (32768 / WP_CELL)
+#define WP_NONE (-100000)
+static int s_wpPartial = 0;   // (WpPlan's last: no way found, only part of one)
+#define RACE_RERUN_TURNS 3
+#define RACE_RERUN_EDGE 700                // (the place before the one who speaks this far inside the scene's square at least)
+// The place before the one who speaks (ox, oz; their floor y), RACE_RERUN_REACH from them on Twinsen's side, or round them from there, where
+// he can stand: inside the scene's square and on ground that is neither the sea nor lava. The lava lake's marshal has her plinth on the edge
+// of the start line's scene: walked up to her he went over the edge into the sea's scene, or off the road into the lava, and died of every
+// race lost there (the full playthrough, 2026-12-24). 0: no such place
+static int RerunPlace(double ox, double oz, S32 y) {
+    static const int TURNS[9] = {0, 1, -1, 2, -2, 3, -3, 4, -4};   // (30 degrees each)
+    const T_OBJET *h = &ListObjet[NUM_PERSO];
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
+    const double from = atan2(h->Obj.X + cx - ox, h->Obj.Z + cz - oz);
+    WpBuckets();
+    for (int k = 0; k < 9; k++) {
+        const double a = from + TURNS[k] * 3.14159265358979 / 6;
+        double x = ox + sin(a) * RACE_RERUN_REACH - cx, z = oz + cos(a) * RACE_RERUN_REACH - cz;
+        if (x < RACE_RERUN_EDGE) x = RACE_RERUN_EDGE;
+        if (z < RACE_RERUN_EDGE) z = RACE_RERUN_EDGE;
+        if (x > 32768 - RACE_RERUN_EDGE) x = 32768 - RACE_RERUN_EDGE;
+        if (z > 32768 - RACE_RERUN_EDGE) z = 32768 - RACE_RERUN_EDGE;
+        const double dx = x + cx - ox, dz = z + cz - oz;
+        if (dx * dx + dz * dz > 4.0 * RACE_RERUN_REACH * RACE_RERUN_REACH) continue;   // (the square's edge further off: not before them)
+        const S32 floor = WpFloor(((int)z / WP_CELL) * WP_N + (int)x / WP_CELL, y);
+        if (floor == WP_NONE) continue;
+        s_rerunPlaceX = x + cx; s_rerunPlaceZ = z + cz; s_rerunPlaceY = floor;
+        return 1;
+    }
+    return 0;
+}
 static void RerunSay(S32 now) {
     T_OBJET *h = &ListObjet[NUM_PERSO];
     int text = s_rerunDefault && s_rerunWinText >= 0 ? s_rerunWinText : s_rerunText;
@@ -9651,20 +9687,30 @@ static void RerunFrame(S32 now) {
         s_rerunActor = RerunOfficial();
         const double hx = h->Obj.X + CurrentCubeX * 32768.0, hz = h->Obj.Z + CurrentCubeY * 32768.0;
         double ox = 0, oz = 0;
+        S32 oy = 0;
         s_rerunPlace = 0;
         if (s_rerunActor > 0) {
             const T_OBJET *a = &ListObjet[s_rerunActor];
-            ox = a->Obj.X + CurrentCubeX * 32768.0; oz = a->Obj.Z + CurrentCubeY * 32768.0; s_rerunPlaceY = a->Obj.Y; s_rerunPlace = 1;
+            ox = a->Obj.X + CurrentCubeX * 32768.0; oz = a->Obj.Z + CurrentCubeY * 32768.0; oy = a->Obj.Y; s_rerunPlace = 1;
         } else if (s_marshal.On) {
-            ox = s_marshal.CX; oz = s_marshal.CZ; s_rerunPlaceY = (S32)s_marshal.Y; s_rerunPlace = 1;
+            ox = s_marshal.CX; oz = s_marshal.CZ; oy = (S32)s_marshal.Y; s_rerunPlace = 1;
         }
         const double dx = hx - ox, dz = hz - oz, d = sqrt(dx * dx + dz * dz);
-        if (s_rerunPlace && d < RACE_RERUN_FAR && d > RACE_RERUN_REACH) {
-            s_rerunPlaceX = ox + dx / d * RACE_RERUN_REACH; s_rerunPlaceZ = oz + dz / d * RACE_RERUN_REACH;
-            const double to[2] = { s_rerunPlaceX, s_rerunPlaceZ };
-            RaceMod_Goto(1, to);
-            Log_Info("[racemod] rerun: Twinsen walks up to %s (to %.0f, %.0f)", s_rerunActor > 0 ? "the official" : "the flag marshal", to[0], to[1]);
-        } else s_rerunPlace = 0;
+        if (!s_rerunPlace || d >= RACE_RERUN_FAR || d <= RACE_RERUN_REACH) { s_rerunPlace = 0; return; }
+        const char *who = s_rerunActor > 0 ? "the official" : "the flag marshal";
+        if (!RerunPlace(ox, oz, oy)) {
+            s_rerunPlace = 0;
+            Log_Info("[racemod] rerun: no place to stand before %s at (%.0f,%.0f) in scene %d -- spoken to where he is", who, ox, oz, (int)NumCube);
+            return;
+        }
+        // (walked only where the way is open all along, in RACE_RERUN_TURNS straight walks or fewer -- one, on every other track's road.
+        // The lava lake's keeps to the very edge of the road, a turn in every cell, and he went off it into the lava; and what there is of
+        // a way that doesn't get there is walked on straight. Otherwise he is put there at once)
+        const double to[2] = { s_rerunPlaceX, s_rerunPlaceZ };
+        const int way = WpPlan(to[0] - CurrentCubeX * 32768.0, to[1] - CurrentCubeY * 32768.0) && !s_wpPartial && s_walkN <= RACE_RERUN_TURNS;
+        s_walkN = 0; s_walkAt = 0;
+        if (way) RaceMod_Goto(1, to);
+        Log_Info("[racemod] rerun: Twinsen %s %s (to %.0f, %.0f)", way ? "walks up to" : "has no open way on foot to", who, to[0], to[1]);
         return;
     }
     if (RaceMod_Walking() && now - s_rerunAt < RACE_RERUN_WALK_MS) return;
@@ -9675,7 +9721,7 @@ static void RerunFrame(S32 now) {
         if (s_rerunPlace && fx * fx + fz * fz > 2.0 * RACE_RERUN_REACH * RACE_RERUN_REACH) {
             at->Obj.X = (S32)(s_rerunPlaceX - CurrentCubeX * 32768.0); at->Obj.Z = (S32)(s_rerunPlaceZ - CurrentCubeY * 32768.0); at->Obj.Y = s_rerunPlaceY;
             at->WorkFlags &= ~FALLING;
-            Log_Info("[racemod] rerun: the walk up to the official not there after %d s -- Twinsen put before him", RACE_RERUN_WALK_MS / 1000);
+            Log_Info("[racemod] rerun: not walked up to the one who speaks in %.1f s -- Twinsen put before them", (now - s_rerunAt) / 1000.0);
         }
         s_rerunPlace = 0;
     }
@@ -13720,7 +13766,21 @@ static int RescueOn(void) {
 
 static int FerryCatch(void);
 static int FerryKeep(void);
+// (the walk up to the one who speaks after a lost race, the controls not his: into the lava or the sea on it, he is put at its end -- RerunFrame)
+static int RerunCatch(void) {
+    if (s_rerunStep != 2 || !s_rerunPlace || Comportement == C_BUGGY || CubeMode != CUBE_EXTERIEUR) return 0;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    Log_Info("[racemod] rerun: into the lava or the sea at (%d,%d,%d) on the walk -- put before the one who speaks", (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z);
+    s_walkN = 0; s_walkAt = 0; s_walkActor = -1; s_walkAction = 0; s_walkAny = 0; s_goalN = 0; s_goalAt = 0;
+    Nxw = (S32)(s_rerunPlaceX - CurrentCubeX * 32768.0); Nyw = s_rerunPlaceY; Nzw = (S32)(s_rerunPlaceZ - CurrentCubeY * 32768.0);
+    hero->Obj.X = Nxw; hero->Obj.Y = Nyw; hero->Obj.Z = Nzw;
+    hero->WorkFlags &= ~FALLING;
+    hero->CodeJeu = 0;
+    s_rerunPlace = 0;
+    return 1;
+}
 S32 RaceMod_Rescue(void) {
+    if (RerunCatch()) return 1;
     // (a car ferry's arrival or crossing: Twinsen on its deck, never into the sea under it -- FerryKeep)
     if (FerryKeep()) return 1;
     if (FootRescue("into the sea or the lava")) return 1;
@@ -17558,14 +17618,11 @@ extern "C" int RaceMod_Walking(void) {   // (C: CONTROL.CPP's watches ask)
 // to the goal -- or, the goal in another cube, to this cube's edge on the way to it -- then walked as racewalk's points, each turn of
 // the path a point; at the edge, into the next cube, planned again from there. Indoors, or with no way found, the goal is walked to
 // straight (with racewalk's detours). Only the keys a player would press: the plan only says where to walk.
-#define WP_CELL 256
-#define WP_N (32768 / WP_CELL)
 #define WP_STEP 220
 #define WP_DROP 900
 #define WP_BODY 1300
 #define WP_MARGIN 160
 #define WP_LEVELS 3
-#define WP_NONE (-100000)
 #define WP_EDGE 24
 #define WP_PULL 48
 
@@ -17728,6 +17785,7 @@ static int WpPlan(double gx, double gz) {
         }
     }
     int partial = 0;
+    s_wpPartial = found < 0;
     if (found < 0) {
         Log_Info("[racemod] goto: no way found in scene %d from (%d,%d) to (%.0f,%.0f) -- the nearest place reached %.0f cells from it: walked to there, then on straight", (int)NumCube,
                  (int)hero->Obj.X, (int)hero->Obj.Z, gx, gz, bestD);
@@ -23153,8 +23211,29 @@ static void Glue(int idx, S32 x, S32 y, S32 z, S32 beta, int gen) {
 // Zoe's walk for the hero's walking (forward or back), else her standing (her entity has no more of the hero's)
 static int ZoeGen(int heroGen) { return heroGen == GEN_ANIM_MARCHE || heroGen == GEN_ANIM_RECULE ? GEN_ANIM_MARCHE : GEN_ANIM_RIEN; }
 
+// Twinsen on foot by his car, turned to it, and an unseen talker (a marshal's lines) within reach of the same press: the car's, unless he is
+// turned to the talker too and that one is nearer. (Lost on the Emerald Moon the car stops by Lyra, and every press by it was her line: he
+// could only get in from its far side; 2026-12-24, the full playthrough.) The car's own reach, as its script has it: 1500, and 768 of a turn
+// either side of the way he faces.
+static int HeroFaces(const T_OBJET *o) {
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const S32 a = (hero->Obj.Beta - GetAngle2D(hero->Obj.X, hero->Obj.Z, o->Obj.X, o->Obj.Z)) & (MAX_ANGLE - 1);   // (the scripts' angle_obj(0))
+    return (a > 2048 ? 4096 - a : a) < 768;
+}
+static int CarAsked(const T_OBJET *obj) {
+    if (!RaceMod_Active() || !s_car.HasLine || Comportement == C_BUGGY || !IsBuggyPresent() || NUM_BUGGY <= 0 || NUM_BUGGY >= NbObjets) return 0;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO], *car = &ListObjet[NUM_BUGGY];
+    if (obj == hero || obj == car || !(obj->Flags & INVISIBLE)) return 0;
+    // (its actor is out of sight while the race draws the car parked: that's no sign of it being away)
+    if ((car->WorkFlags & OBJ_DEAD) || abs(car->Obj.Y - hero->Obj.Y) >= 1500) return 0;
+    const S32 far = Distance2D(hero->Obj.X, hero->Obj.Z, car->Obj.X, car->Obj.Z);
+    if (far >= 1500 || !HeroFaces(car)) return 0;
+    return !HeroFaces(obj) || far <= Distance2D(hero->Obj.X, hero->Obj.Z, obj->Obj.X, obj->Obj.Z);
+}
+
 // Whether a life script's action() sees the Action key: player 2's Zoe talks to no one but herself -- the companion's hint lines
 int RaceMod_ActionFor(const T_OBJET *obj) {
+    if (CarAsked(obj)) return 0;
     // (the press that stood him up from a seat: no one's -- SeatPress; and at the poker table, the cards' -- PokerFrame)
     if (s_seatSwallow || TimerRefHR < s_seatQuietUntil || PokerSeated()) return 0;
     if (!RaceGame_StoryZoe() || s_compEntity < 0) return 1;
@@ -29951,7 +30030,9 @@ void RaceMod_Frame(void) {
 // (Twinsen on the deck, in his car or on foot: the ferry's actor and its deck's, drawn before him -- RaceMod_DrawnAfter; -1 none)
 static S32 s_deckBelow[2] = {-1, -1}, s_deckBelowScene = -1;
 static const T_RACE_FERRY *FerryHere(void) {
-    if (CubeMode != CUBE_EXTERIEUR || NewCube != -1) return NULL;
+    // (a game as it loads has NewCube its own scene until it's all read, and the car in it already moves once, OBJECT.CPP InitLoadedGame: with
+    // no deck found that once, a game saved in the car on the docked giant taxi drowned Twinsen before its first frame, 2026-12-24)
+    if (CubeMode != CUBE_EXTERIEUR || (NewCube != -1 && NewCube != (S32)NumCube)) return NULL;
     for (int i = 0; i < s_nbFerries; i++) {
         if (s_ferries[i].Scene != (S32)NumCube) continue;
         if (s_ferries[i].Ferry > 0 && s_ferries[i].Ferry < NbObjets) return &s_ferries[i];
@@ -33470,8 +33551,13 @@ S32 RaceMod_SharedRace(const char *what, S32 num) {
 // No one stops a car on a track: a scene's scripts were written for Twinsen on foot, and their lines hold the game until a key is pressed. The race's
 // own lines are said here, by Dial; the scripts' lines for after a race wait for him out of the car (RaceTrackStory). The man waiting by the Elevator
 // Platform's lift spoke to every car that came by and held it there, the user saw it in a test, 2026-10-31.
+// Only while a race or a timed lap is on, the grid's wait included, or while he drives past out of doors: with no race on, one he has
+// stopped his car by is heard, and so is anyone indoors. (The freighter's steward asked "Shall we load your car?" of a man in it, and
+// neither the question nor his answer showed; 2026-12-24, the full playthrough.)
+#define RACE_HUSH_STILL 60   // (the buggy's speed under which it stands)
 S32 RaceMod_Hush(S32 num) {
     if (!CarRacing()) return 0;
+    if (!RaceSetting() && s_phase != PHASE_GRID && (CubeMode == CUBE_INTERIEUR || abs(ListBuggy[0].Speed) < RACE_HUSH_STILL)) return 0;
     // (a line said over its speaker's head -- the text's DIAL_SAY: the game goes on while it shows, so it holds no car. The Temple of Bú's
     // warden shouts at a car going past too fast, 2026-11-28 -- MESSAGE.CPP Dial_IsSayText)
     { extern S32 Dial_IsSayText(S32 text); if (Dial_IsSayText(num)) return 0; }
@@ -33484,7 +33570,7 @@ S32 RaceMod_Hush(S32 num) {
     static int saidScene = -1, saidActor = -1, saidText = -1;
     if (saidScene != NumCube || saidActor != NumObjDial || saidText != num) {
         saidScene = NumCube; saidActor = NumObjDial; saidText = num;
-        Log_Info("[racemod] scene %d actor %d: its line %d left out (Twinsen is racing)", (int)NumCube, (int)NumObjDial, (int)num);
+        Log_Info("[racemod] scene %d actor %d: its line %d left out (Twinsen is driving)", (int)NumCube, (int)NumObjDial, (int)num);
     }
     return 1;
 }
