@@ -113,6 +113,7 @@ S32 FlagShowEndDemo = FALSE;
 #define MENU_ID_DISPLAY_FOCUS_PAUSE 2123 /* (the game in the background: paused or kept playing -- FOCUS_PAUSE.CPP) */
 #define MENU_ID_PICTURE_SIZE 2124        /* (the pictures shown with dialogue: their own size or fitted -- PictureSize) */
 #define MENU_ID_SCENE_KEEP 2125          /* (a scene walked back into: afresh or as it was left -- SCENEKEEP.CPP) */
+#define MENU_ID_EXPLOIT_FIXES 2127       /* (the original's bugs that speedruns use: fixed or as in 1997 -- ExploitFixes, EXTRA.H) */
 #define MENU_ID_CAMERA_VIEW 2126         /* (how much of the world is shown: more in a larger picture, or as in 1997 -- EXTFOV.H, ISOVIEW.H) */
 
 // Resolution sub-page rows occupy a reserved id range: row i carries id
@@ -294,7 +295,7 @@ U16 LanguageMenu[] = {
 
 U16 AdvancedOptionMenu[] = {
     0,   // selected
-    9,   // nb entries
+    10,  // nb entries
     260, // y center
     0,   // .dia num
 
@@ -316,6 +317,8 @@ U16 AdvancedOptionMenu[] = {
     MENU_ID_DISPLAY_TEXT,
     0,
     MENU_ID_SCENE_KEEP,
+    0,
+    MENU_ID_EXPLOIT_FIXES,
 };
 
 // Camera submenu: the outdoor camera (Auto or Classic) and the indoor one
@@ -579,6 +582,11 @@ static void BuildCustomMenuText(S32 num, char *string) {
     case MENU_ID_SCENE_KEEP:
         CopyUtf8ToCp850(string, 256,
                         GetLocalizedMenuLabel(SceneKeep ? MENU_LABEL_SCENES_KEPT : MENU_LABEL_SCENES_AFRESH));
+        break;
+
+    case MENU_ID_EXPLOIT_FIXES:
+        CopyUtf8ToCp850(string, 256,
+                        GetLocalizedMenuLabel(ExploitFixes ? MENU_LABEL_EXPLOITS_FIXED : MENU_LABEL_EXPLOITS_1997));
         break;
 
     case MENU_ID_DISPLAY_FULLSCREEN:
@@ -4039,6 +4047,10 @@ S32 GereAdvancedOptionsMenu(void) {
         case MENU_ID_SCENE_KEEP:
             /* (all it can keep, or none; a number between is lba2.cfg's or the console's to give) */
             SceneKeep = SceneKeep ? 0 : SCENE_KEEP_MAX;
+            break;
+
+        case MENU_ID_EXPLOIT_FIXES:
+            ExploitFixes = ExploitFixes ? 0 : 1;
             break;
         }
     }

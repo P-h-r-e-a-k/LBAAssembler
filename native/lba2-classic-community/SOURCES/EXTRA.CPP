@@ -6,6 +6,8 @@
 #define	CONE_GANT	2048
 #define	RND_BETA_BONUS	300	// Angle aléatoire rajouter
 
+S32	ExploitFixes = TRUE ;	// EXTRA.H
+
 extern	S32	MagicBallFlags ;
 S32	InitMagicBall = FALSE ;	// Pour ne pas traiter la balle
 					// magique (ou plutot son ombre de
@@ -1975,8 +1977,11 @@ void	GereExtras()
 				// (counted signed: MagicPoint is a U8, and a drain past what was left wrapped it round -- 0 less 17 is 239 -- so the spell
 				// never stopped and the points stood far over the level's; the magic ball's kind, taken from them, came out 12 and no ball
 				// was thrown: the user, 2026-11-22, "Something's stopping Twinsen's ball appearing when he throws it")
+				// (with ExploitFixes off the wrap is the original's: the magic overflow)
 				{
-					const S32 left = (S32)MagicPoint - GetDeltaMove( &ptrextra->U.Move ) ;
+					S32 left = (S32)MagicPoint - GetDeltaMove( &ptrextra->U.Move ) ;
+					if( !ExploitFixes )
+						left = (U8)left ;
 					if( left<=0 )
 					{
 						MagicPoint = 0 ;

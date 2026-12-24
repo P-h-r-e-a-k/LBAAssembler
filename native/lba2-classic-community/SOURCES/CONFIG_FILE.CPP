@@ -250,6 +250,9 @@ static const T_SETTING BootSettings[] = {
     {"SceneKeepIndoors", NULL, "scene_keep_indoors", &SceneKeepIndoors, SETTING_TRUTHY, 0, 0, 1,
      NULL, NULL, NULL, NULL,
      "With scene_keep on, scenes left or entered through a door are kept too: rooms, and the street outside"},
+    /* The original's bugs that speedruns use, fixed or not (EXTRA.H; Options, Advanced) */
+    {"ExploitFixes", NULL, "fix_exploits", &ExploitFixes, SETTING_TRUTHY, 1, 0, 1, NULL, NULL, NULL, NULL,
+     "Fix retail exploits: 0 no (tricks speedruns use, such as the magic overflow, work as in the original), 1 yes"},
     /* The exterior view's height of world: the frame's lines, or the 1997 game's 480 at any size (EXTFOV.H) */
     {"ExteriorFov", NULL, "gfx_fov", &ExteriorFov, SETTING_TRUTHY, 0, 0, 1, NULL, NULL, NULL, NULL,
      "Exterior view: 1 the original's height of world at any resolution, 0 taller frames see more"},

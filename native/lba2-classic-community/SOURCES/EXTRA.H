@@ -70,5 +70,13 @@ extern void InitBackMagicBall(T_EXTRA *ptrextra, S16 num, S32 flags);
 /*--------------------------------------------------------------------------*/
 extern void GereExtras(void);
 /*--------------------------------------------------------------------------*/
+// Fix retail exploits (Advanced options, console fix_exploits, lba2.cfg
+// ExploitFixes): the bugs of the original that speedruns use. On, the default,
+// they are fixed; off, each works as in 1997, the other fixes still on. Covers
+// the magic overflow: the Protective spell's drain (GereExtras) and the magic
+// ball thrown with points over the level's (FICHE.CPP). See
+// docs/SPEEDRUN_MECHANICS.md, section 7
+extern S32 ExploitFixes;
+/*--------------------------------------------------------------------------*/
 
 #endif // EXTRA_H

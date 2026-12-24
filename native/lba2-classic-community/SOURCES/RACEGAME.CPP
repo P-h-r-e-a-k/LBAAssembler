@@ -216,6 +216,7 @@ extern S32 FollowCamera;                                                        
 #define RG_ID_FEEDBACK 2468                 // Options' Feedback (FeedbackPage)
 #define RG_ID_GAME_CAMERA 2120              // GAMEMENU.CPP's MENU_ID_CAMERA: the Camera page (GereCameraMenu)
 #define RG_ID_GAME_MOVIE_CAMERA 2106        // ... and its MENU_ID_MOVIE_CAMERA: the cut scenes' own camera angles (AllCameras)
+#define RG_ID_GAME_EXPLOITS 2127            // ... and its MENU_ID_EXPLOIT_FIXES: the bugs speedruns use (ExploitFixes)
 #define RG_ID_RACING 2469                   // the main menu's Racing (RacingPage)
 #define RG_ID_SHARED 2470                   // ... its Shared tracks (TracksPage(1))
 #define RG_ID_STORY_TWO 2471                // Story Mode's Two players row: player 2 is Zoe (StoryMode, 2026-11-11)
@@ -4175,11 +4176,13 @@ static void DisplayPage(void) {
 static U16 s_advMenu[4 + 2 * 12];
 U16 *RaceGame_AdvancedMenu(U16 *menu) {
     if (!RaceGame_On() || !menu || menu[1] + 1 > 12) return menu;
-    // (its Camera and Movie camera rows left out: on the Camera page in Options with the race's view -- RaceGame_OptionsMenu)
+    // (its Camera and Movie camera rows left out: on the Camera page in Options with the race's view -- RaceGame_OptionsMenu; and Retail
+    // exploits, there for speedruns of the 1997 game: here they stay fixed)
     U16 rows[4 + 2 * 12];
     int nb = 0;
     for (int i = 0; i < menu[1]; i++) {
         if (menu[4 + 2 * i + 1] == RG_ID_GAME_CAMERA || menu[4 + 2 * i + 1] == RG_ID_GAME_MOVIE_CAMERA) continue;
+        if (menu[4 + 2 * i + 1] == RG_ID_GAME_EXPLOITS) continue;
         rows[4 + 2 * nb] = menu[4 + 2 * i];
         rows[4 + 2 * nb + 1] = menu[4 + 2 * i + 1];
         nb++;
