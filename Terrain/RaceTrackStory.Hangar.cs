@@ -150,10 +150,25 @@ void comportement_2()
 
 void comportement_1()
 {{
+    // (in the hold for good: its track done, the game sets it back at its start, by the ramp)
     if ({InHold} == l_track())
     {{
         invisible(1);
+        set_comportement(comportement_2);
     }}
+    // (one car of his at a time: not by the ramp while he sits in it)
+    else if (0 == var_cube({Boarding}) && {Driving} == comportement_hero())
+    {{
+        invisible(1);
+    }}
+    else
+    {{
+        invisible(0);
+    }}
+}}
+
+void comportement_2()
+{{
 }}
 "));
             // (driven a step at a time, as the freighter is lifted: a prop, goto_point_3d set it in the hold at once -- turned west, up the
@@ -209,6 +224,12 @@ void comportement_1()
             {{
                 set_var_cube({Boarding}, 1);
                 set_track_obj({buggyIndex}, label_1);
+                // (asked in his car, up on the strip by the ramp, which it fills: out of it, and it's the one that goes aboard -- the full
+                // playthrough, 2026-12-24)
+                if ({Driving} == comportement_hero())
+                {{
+                    set_dir_obj(0, MOVE_MANUAL);
+                }}
                 message_obj({officerIndex}, {say.Board});
             }}
             else

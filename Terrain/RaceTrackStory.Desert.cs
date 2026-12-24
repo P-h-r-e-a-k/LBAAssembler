@@ -1200,9 +1200,27 @@ void comportement_1()
     // tomb if he attemps to use the hoverboard backwards over the spikes"). On the hoverboard any way he goes is his own; off it, the
     // game's check as it was.
     private static readonly System.Text.RegularExpressions.Regex SpikeCheck = new(@"if \(4 != comportement_hero\(\) \|\| 1 != anim\(\)\)");
+    // Thrown back by the spikes on foot the first time, Twinsen says what it would take: they can't be jumped, and nobody on the road to the
+    // helmet said so (the full playthrough, 2026-12-24). The way of putting it is Baldino's own of his Hoverboard, "it glides you along
+    // just above the ground", which he told him of on the island.
+    private const int SpikesTold = 62;
+    private static readonly string[][] SpikeLines =
+    {
+        new[]
+        {
+            "Too far to jump, and nothing but spikes to land on. I'd need something that glides along just above the ground.",
+            "Trop loin pour sauter, et rien que des piques pour atterrir. Il me faudrait quelque chose qui glisse juste au-dessus du sol.",
+            "Zu weit zum Springen, und nichts als Stacheln zum Landen. Ich bräuchte etwas, das knapp über dem Boden gleitet.",
+            "Demasiado lejos para saltar, y solo hay pinchos donde caer. Necesitaría algo que se deslice justo por encima del suelo.",
+            "Troppo lontano per saltare, e solo spuntoni su cui atterrare. Mi servirebbe qualcosa che scivoli appena sopra il suolo.",
+            "Longe de mais para saltar, e só há espigões onde cair. Precisava de alguma coisa que deslizasse mesmo rente ao chão.",
+        },
+    };
+    private static readonly System.Text.RegularExpressions.Regex SpikesThrow = new(@"set_track\(label_10\);");
     private static void SeaCaveHover(IslandBeatsA b)
     {
         if (!b.Store.SceneExists(SeaCave)) return;
+        var spikes = GroupB.AddLines(b.GameDirectory, DesertTexts, SpikeLines, b.Log, "Kash's cave's spikes' (the Desert)");
         b.Edit(SeaCave, "the sea cave's spike pit: on the hoverboard Twinsen goes any way he likes over it (backwards and stopped were frozen for good)", _ => scripts =>
         {
             var life = scripts.GetText(0, ScriptKind.Life);
@@ -1211,7 +1229,14 @@ void comportement_1()
             // (and come in at the wheel of the hovercraft -- the cave driven into, SeaCaveRamp: the game's own arrival, made for the raft, gave
             // him his walk back as he came, and that took him out of it over the water, where he drowned)
             if (ArrivalWalk.IsMatch(life))
-                life = ArrivalWalk.Replace(life, "swif (12 == l_track())\n    {\n        if (12 != comportement_hero())\n        {\n            set_dir(MOVE_MANUAL);\n        }\n    }", 1);
+            {
+                // (label 12 is where the throw back ends too: his word on the spikes there, once a visit)
+                var told = SpikesThrow.IsMatch(life);
+                life = ArrivalWalk.Replace(life, "swif (12 == l_track())\n    {\n        if (12 != comportement_hero())\n        {\n            set_dir(MOVE_MANUAL);\n        }\n" +
+                    (told ? $"        if (1 == var_cube({SpikesTold}))\n        {{\n            set_var_cube({SpikesTold}, 2);\n            message({spikes});\n        }}\n" : "") + "    }", 1);
+                if (told) life = SpikesThrow.Replace(life, $"set_track(label_10);\n                if (0 == var_cube({SpikesTold}))\n                {{\n                    set_var_cube({SpikesTold}, 1);\n                }}", 1);
+                else b.Log.Add($"the sea cave's spikes unspoken of: no throw back (label 10) in Twinsen's script (scene {SeaCave})");
+            }
             else b.Log.Add($"the sea cave's arrival left as it was: Twinsen's walk given back as he comes in (scene {SeaCave}) isn't the game's");
             scripts.SetText(0, ScriptKind.Life, life);
         });
@@ -1377,6 +1402,10 @@ void comportement_1()
         HairDryerDesert(b, dryerFirst);
         // (the racer stuck in the sand at the Temple bend, towed out: RaceTrackStory.Tow.cs -- placed with the eggs, below, once the lap's known)
         var towFirst = GroupB.AddLines(gameDirectory, DesertTexts, TowLines, log, "the tow's (the Desert)");
+        // (what he calls to Twinsen at the wheel said over his head, the game going on, or the engine leaves it out as the car goes by: the
+        // full playthrough, 2026-12-24)
+        foreach (var called in new[] { TowLine.Hooked, TowLine.CallOut })
+            GroupB.MarkSay(gameDirectory, DesertTexts, towFirst + (int)called, log, $"the tow's {called}");
         // (Zoe's word as she gives Twinsen the black car's case file, after the race: RaceTrackStory.CaseFile.cs)
         var caseFirst = GroupB.AddLines(gameDirectory, DesertTexts, CaseLines, log, "the case file's (the Desert)");
         // (the Temple of Bú remodelled: the Cup's departure lounge, its skeletons -- RaceTrackStory.TempleRemodel, after its drive's edits)

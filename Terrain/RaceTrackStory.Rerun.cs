@@ -100,7 +100,9 @@ internal static partial class RaceTrackStory
         var paul = town;
         var irregular = RerunBase + (int)(paul ? RerunLine.PaulIrregular : RerunLine.FlickIrregular);
         var byDefault = RerunBase + (int)(paul ? RerunLine.PaulDefault : RerunLine.FlickDefault);
+        // (Mr. Paul races on the town circuit too: at the wheel of his own car he isn't by the line, and the marshal said his lines)
+        var marshals = paul ? $" {RerunBase + (int)RerunLine.FlickIrregular} {RerunBase + (int)RerunLine.FlickDefault}" : "";
         return $"# a story race lost: the winner disqualified (variable {var}), told by {(paul ? "Mr. Paul" : "the flag marshal")}, the race again later; every car disqualified, won by default\n" +
-               $"rerun={var}{(paul ? $" {PaulEntity}" : "")}\nrerun_text={irregular} {byDefault}\n";
+               $"rerun={var}{(paul ? $" {PaulEntity}" : "")}\nrerun_text={irregular} {byDefault}{marshals}\n";
     }
 }

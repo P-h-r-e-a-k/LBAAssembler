@@ -214,7 +214,9 @@ internal static partial class RaceTrackStory
             (car.X, car.Y, car.Z, car.Beta) = (hero.X, hero.Y, hero.Z, 0);
             b.Log.Add($"the Temple of Bú's scene {scene}: a car of its own (actor {model.Actors.Count}), where Twinsen leaves it");
             var doors = model.Actors.Count;
-            var add = IslandBeatsA.Add(model, car, CaveCarLife);
+            // (in the hangar, once the steward has it loaded, the car left in the hall is the one going aboard: RaceTrackStory.Hangar, Boarding)
+            var life = scene != HangarScene ? CaveCarLife : Loose(CaveCarLife, "void comportement_1()\n{", $"void comportement_1()\n{{\n    if (0 < var_cube({Boarding}))\n    {{\n        invisible(1);\n        obj_col(0);\n        suicide();\n    }}");
+            var add = IslandBeatsA.Add(model, car, life);
             return scripts =>
             {
                 add(scripts);

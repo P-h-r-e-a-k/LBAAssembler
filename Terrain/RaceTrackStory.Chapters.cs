@@ -4021,10 +4021,21 @@ void comportement_{HeroWatching}()
             {
                 life(scripts);
                 var bloop = scripts.GetText(9, ScriptKind.Life);
-                if (!bloop.Contains("message(8);")) throw new NotTheGames("Miss Bloop's");
+                if (!bloop.Contains("message(8);") || !bloop.Contains("message(20);")) throw new NotTheGames("Miss Bloop's");
+                // (whose they were, and her word on his racing overalls after it, 8 without them, 20 her thanks -- the blueprints seen first, she
+                // spoke of nothing else till the slate had copied them, a chapter later, and the overalls are what chapter 2's race asks for)
                 scripts.SetText(9, ScriptKind.Life, Loose(bloop, "else if (1 == var_cube(1))\n    {", $@"else if (1 == var_cube(1) && 1 == var_game({QBlueprint}))
     {{
         message({p.Say(ChapterLine.BloopOldThing)});
+        if (0 == var_game(4))
+        {{
+            message(8);
+        }}
+        else if (0 == var_cube(13))
+        {{
+            message(20);
+            set_var_cube(13, 1);
+        }}
         set_var_cube(1, 0);
     }}
     else if (1 == var_cube(1))
@@ -4152,7 +4163,8 @@ void comportement_3()
                         string.Concat(Enumerable.Range(1, frames.Length - 2).Select(k => $"label({MopLabel + k});\nwait_nb_dizieme(1);\n")) +
                         $"label({MopLabel + frames.Length - 1});\nwait_nb_dizieme(5);\nlabel({MopLabel + frames.Length});\nstop();\n";
             // (Miss Bloop, talked to while the door is shut -- the button's state, var_cube(2), 0 -- ends on the hint: whatever she has said
-            // before it, in every branch of her talk, the blueprints' too (HiddenPages' edit before this one))
+            // before it, in every branch of her talk, the blueprints' too (HiddenPages' edit before this one). Not once he has the overalls (4),
+            // freed by that door: the button's state is the visit's, and she thanked him for the door and called it shut in one breath)
             var stuck = p.Say(ChapterLine.BloopStuckDoor);
             return scripts =>
             {
@@ -4160,7 +4172,7 @@ void comportement_3()
                 scripts.SetText(mopIndex, ScriptKind.Track, track);
                 var bloop = scripts.GetText(9, ScriptKind.Life);
                 if (!bloop.Contains("set_var_cube(1, 0);")) throw new NotTheGames("Miss Bloop's talk");
-                scripts.SetText(9, ScriptKind.Life, bloop.Replace("set_var_cube(1, 0);", $"if (0 == var_cube({MuseumButtonState}))\n        {{\n            message({stuck});\n        }}\n        set_var_cube(1, 0);"));
+                scripts.SetText(9, ScriptKind.Life, bloop.Replace("set_var_cube(1, 0);", $"if (0 == var_cube({MuseumButtonState}) && 0 == var_game(4))\n        {{\n            message({stuck});\n        }}\n        set_var_cube(1, 0);"));
             };
         });
 

@@ -148,6 +148,17 @@ internal static partial class RaceTrackStory
             "Le rampe si ripiegano, il pallone si gonfia, e il taxi gigante porta in cielo te e la tua macchina, diretto all'isola della Celebrazione.",
             "As rampas dobram-se, o balão enche, e o táxi gigante leva-te a ti e ao teu carro pelos céus, a caminho da Ilha da Celebração.",
         },
+        // (the way down for the car: the race's road is raised, its rail holding a car on it everywhere but where the wheel's jump lands, and
+        // nothing said so -- the full playthrough, 2026-12-24. Then the widened footbridge, the casino's lane and the harbour path)
+        new[]
+        {
+            "Wondering how to get her down here? The race road has no rail where the racers land, off that roulette wheel. Then it's the footbridge, round the casino, and down to the quay.",
+            "Tu te demandes comment la faire descendre ici ? La route de la course n'a pas de rail là où les pilotes atterrissent, après la roulette. Ensuite, la passerelle, le tour du casino, et tu descends au quai.",
+            "Du fragst dich, wie du es hier herunterbekommst? Die Rennstrecke hat kein Geländer, wo die Fahrer nach dem Rouletterad landen. Dann über die Fußgängerbrücke, um das Kasino herum und hinunter zum Kai.",
+            "¿Te preguntas cómo bajarlo hasta aquí? La pista no tiene barrera donde aterrizan los pilotos, después de la ruleta. Luego, la pasarela, la vuelta al casino, y a bajar al muelle.",
+            "Ti chiedi come farla scendere fin qui? La pista non ha barriera dove atterrano i piloti, dopo la ruota della roulette. Poi la passerella, il giro del casinò, e giù fino alla banchina.",
+            "Queres saber como o trazer cá para baixo? A pista não tem barreira onde os pilotos aterram, depois da roleta. A seguir é a ponte pedonal, a volta ao casino, e descer até ao cais.",
+        },
     };
     private static readonly string[][] DesertFerryLines =
     {
@@ -239,6 +250,7 @@ internal static partial class RaceTrackStory
                     scripts.SetText(driver, ScriptKind.Life, AtStart(life, "comportement_3", $@"    if (21 == l_track() && 5 == chapter() && {FeeTold} <= var_game({QFee}) && {FeeDone} > var_game({QFee}))
     {{
         message({taxi + 2});
+        message({taxi + 4});
         restore_l_track();
         set_var_cube(0, 0);
         set_comportement(comportement_1);

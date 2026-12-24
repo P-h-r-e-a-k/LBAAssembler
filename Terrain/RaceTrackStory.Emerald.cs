@@ -1145,6 +1145,17 @@ void comportement_3()
         });
     }
 
+    // HAL's talker is in the base till he's mended, and back in it once the race with him is over (Q_HAL HalDone): the win raises the chapter
+    // in the same moment, so a talker of chapter 4's alone never told anyone his log of the black car (the full playthrough, 2026-12-24)
+    private static string HalInBase => $"4 <= chapter() && {HalMended} > var_game({QHal})";
+    private static string HalHome(string talker)
+    {
+        var first = $"    if ({HalInBase})\n    {{\n        set_comportement(comportement_1);\n    }}\n";
+        talker = talker.Replace("\r\n", "\n");
+        if (!talker.Contains(first)) throw new InvalidOperationException("HAL's talker without its first check");
+        return talker.Replace(first, first + $"    else if ({HalDone} <= var_game({QHal}))\n    {{\n        set_comportement(comportement_1);\n    }}\n");
+    }
+
     // A talker of HAL's room answering only when the hero's script has Twinsen facing it (Faced): its "within reach" made "faced"
     private static string FacedTalker(int who, string talker)
     {
@@ -1233,6 +1244,7 @@ void comportement_3()
                 message({Say(MoonLine.ZoeHintRace)});
             }}";
         const string moon = "4 == chapter()";
+        const string baseOpen = "4 <= chapter()";   // (the people in HAL's room: from the moon's chapter on, the race won too)
 
         // (no radio call on the moon: Baldino's from his lander went with him -- the user, 2026-11-16, "Baldino is no longer going to be on
         // Emerald Moon"; his call and HAL's both came of one use of the radio, "using the radio on the emerald moon triggers both Baldino and
@@ -1333,7 +1345,7 @@ void comportement_3()
                 foreach (var talker in new[] { HeadScientist, ScientistWalker, ScientistBench })
                     if (talker < model.Actors.Count) GiveVoice(model.Actors[talker], b.Store);
                 var halTalker = model.Actors.Count;
-                var hal = IslandBeatsA.Add(model, RaceTrackScenes.InvisibleHelper(HalSpot.X, HalSpot.Y, HalSpot.Z, HalVoice), FacedTalker(FacedHal, Talker($"{moon} && {HalMended} > var_game({QHal})", $@"            if ({RadioLent} == var_game({QHal}))
+                var hal = IslandBeatsA.Add(model, RaceTrackScenes.InvisibleHelper(HalSpot.X, HalSpot.Y, HalSpot.Z, HalVoice), FacedTalker(FacedHal, HalHome(Talker(HalInBase, $@"            if ({RadioLent} == var_game({QHal}))
             {{
                 message({Say(MoonLine.HalThanks)});
                 message({Say(MoonLine.HalRadio)});
@@ -1350,17 +1362,18 @@ void comportement_3()
                 message_obj(0, {Say(MoonLine.TwinsenAskScientists)});
                 set_var_game({QHal}, {HalHeard});
             }}
-            else if ({HalWon} == var_game({QHal}))
+            else if ({HalWon} <= var_game({QHal}))
             {{
                 message({Say(MoonLine.HalLog)});
+                message_obj(0, {Say(MoonLine.TwinsenLaugh)});
                 {Clue(ClueLaunch)}
             }}
             else
             {{
 {HalDaisy(Say(MoonLine.HalThanks), Say(MoonLine.HalDaisy), Say(MoonLine.HalDiagnostic))}
-            }}", 2500, $"    set_var_cube({HalHere}, 1);\n")));
+            }}", 2500, $"    set_var_cube({HalHere}, 1);\n"))));
                 // (the head scientist at HAL's console says the mechanics' lines, from his own head)
-                var mechanics = IslandBeatsA.Add(model, RaceTrackScenes.InvisibleHelper(MechanicSpot.X, MechanicSpot.Y, MechanicSpot.Z, 4), FacedTalker(HeadScientist, Talker(moon, $@"            if ({RadioLent} > var_game({QHal}) && 0 < var_game({Radio}))
+                var mechanics = IslandBeatsA.Add(model, RaceTrackScenes.InvisibleHelper(MechanicSpot.X, MechanicSpot.Y, MechanicSpot.Z, 4), FacedTalker(HeadScientist, Talker(baseOpen, $@"            if ({RadioLent} > var_game({QHal}) && 0 < var_game({Radio}))
             {{
                 message_obj({HeadScientist}, {Say(MoonLine.MechanicSpare)});
                 message_obj(0, {Say(MoonLine.TwinsenOffer)});
@@ -1402,7 +1415,7 @@ void comportement_2()
     }}
 }}
 ");
-                return scripts => { hal(scripts); mechanics(scripts); FacingInHalsRoom(scripts, halTalker, moon, Say); };
+                return scripts => { hal(scripts); mechanics(scripts); FacingInHalsRoom(scripts, halTalker, baseOpen, Say); };
             });
         }
         else log.Add($"HAL and the mechanics left out: no scene {BaseScene}");
@@ -1417,6 +1430,10 @@ void comportement_2()
         {
             var spot = AfterRaceSpot(report);
             if ((int)Math.Floor(spot.X / 64) != model.CubeX || (int)Math.Floor(spot.Z / 64) != model.CubeY) spot = (model.CubeX * 64 + 32, model.CubeY * 64 + 32, report.StartLine[0].Y, 0);
+            // (Lyra's words from where she stands, her bubble at her head: from the cars' place by the line it was at a car's -- the full
+            // playthrough, 2026-12-24)
+            var lyraAt = report.Marshal is { Length: >= 10 } mm && (int)Math.Floor(mm[6] / 512.0 / 64) == model.CubeX && (int)Math.Floor(mm[7] / 512.0 / 64) == model.CubeY
+                ? (mm[6] / 512.0, mm[7] / 512.0, mm[8], 0) : spot;
             var guard = model.Actors.Count; var hal = guard + 1;
             var edits = new List<Action<SceneScripts>>
             {
@@ -1424,7 +1441,7 @@ void comportement_2()
                 // (HAL in his base's voice, HalVoice: 15 is the moon palette's row of odd colours -- his log typed out in a rainbow outside
                 // after the win, the user, 2026-11-09, as it was in the base till ede56f9)
                 IslandBeatsA.Add(model, Voice(model, spot, HalVoice), "void comportement_0()\n{\n}\n"),
-                IslandBeatsA.Add(model, Voice(model, spot, 9), $@"void comportement_0()
+                IslandBeatsA.Add(model, Voice(model, lyraAt, 9), $@"void comportement_0()
 {{
     set_comportement(comportement_1);
 }}
