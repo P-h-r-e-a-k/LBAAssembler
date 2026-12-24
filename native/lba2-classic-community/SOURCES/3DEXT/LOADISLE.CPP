@@ -361,5 +361,10 @@ void InitSeaCube(void) {
         mappoly->CodeJeu = CJ_WATER;
     }
 
+    // the water's depth (CalculAltitudeTerrain): the last cube's as ever, none where no cube was read yet
+    static U8 noDepth[(NB_COTE + 1) * (NB_COTE + 1)];
+    if (!MapIntensity)
+        MapIntensity = noDepth;
+
     CubeBitField = 0xFFFF;
 }

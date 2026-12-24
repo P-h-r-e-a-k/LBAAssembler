@@ -16,6 +16,7 @@
 #include "CUTAWAY.H"
 #include "EXTFOV.H"
 
+#include <SYSTEM/LOG.H> /* Log_Error */
 #include <POLYGON/POLY_JMP.H>
 
 #include <stdio.h>
@@ -549,7 +550,13 @@ void InitGrilleExt(U32 numcube) {
 
         ManageSystem(); // for streaming
 
-        LoadCube(CurrentCubeX, CurrentCubeY);
+        /* The island's file has no cube there (a race track's scene, the island
+           now drawn on another file; an old save of one): open sea, as round an
+           island, and not a ground of nothing for the first height asked. */
+        if (!LoadCube(CurrentCubeX, CurrentCubeY)) {
+            Log_Error("scene %d: %s has no cube at (%d,%d): the sea in its place", (int)NumCube, IslandName, (int)CurrentCubeX, (int)CurrentCubeY);
+            InitSeaCube();
+        }
 
         ManageSystem(); // for streaming
 
