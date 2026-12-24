@@ -298,10 +298,10 @@ Upstream main was at `d8b6275c`. Ported by hand from what it gained since the ni
 - Off, the magic ball's own correction (ours, FICHE.CPP) goes off with it.
 - The setting is in EXTRA.CPP and BootSettings, not a module of its own.
 
-**Ours, not upstream's yet:**
-- **A film follows a change of resolution** (8899848d). A scene's film crashed on the next frame when `resolution` was changed under it, on every renderer; upstream refuses a change during the first launch's film only, by the same flag, so a scene's film likely crashes there too.
+**Ours, offered or not upstream's yet:**
+- **A film follows a change of resolution** (8899848d). A scene's film crashed on the next frame when `resolution` was changed under it, on every renderer. Upstream crashed the same way: offered as PR #971 (2026-12-24).
 - **Land an island's file hasn't** (36d14ed5): a scene on a missing piece of an island is open sea, and no crash.
-- **The ground's texture smoothing** (bee7d303, upstream issue #960): kept inside each triangle's own piece of the texture, not in tiles of 16 texels. A vertex carries which half of its box the polygon fills (`GpuVertex.Half`).
+- **The ground's texture smoothing** (bee7d303, upstream issue #960; offered as PR #970, 2026-12-24): kept inside each triangle's own piece of the texture, not in tiles of 16 texels. A vertex carries which half of its box the polygon fills (`GpuVertex.Half`).
 
 **The host tests** build and pass again, all 82 (3d9c6628): seventeen hadn't linked since the platform layer's port, so nobody had run them.
 
