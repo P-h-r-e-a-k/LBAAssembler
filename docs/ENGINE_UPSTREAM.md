@@ -283,6 +283,30 @@ At the user's request ("Tomorrow let's make all those changes, any fix upstream 
 
 **Checked after the renderers' merge:** scenes 0, 1, 5, 42, 46, 48 and 65, the engine with the game's fixes alone against the one with both. Software is the same to the pixel in all seven. OpenGL and SDL3 GPU are the same in 0, 1 and 5, and in the other four 0.1 to 2.3% of the pixels differ, each scene nearer to software's than before.
 
+## Tenth round (2026-12-24): saves, zooms, films and the ground
+
+Upstream main was at `d8b6275c`. Ported by hand from what it gained since the ninth round, with what the port turned up in our own engine.
+
+**Saves** (7af1f2e3):
+- **Damaged ones refused:** d09a9c7a and e80a8151. Reading stops at what the file holds, the unpacking is bounded, and the whole file is walked before the running game is let go. Different here: our wide variables' own save format, Story Mode's Continue and the race game's lists, and no recorder.
+- **Failed ones cost nothing:** 05276f0d, 1664f808 and 743c712c. A save is written beside the old one (`saving.tmp`) and takes its place only once it is whole (`SaveReplace`). Not taken: the rename for systems that can't replace a file (Switch).
+
+**The zoom out of a loaded save's picture** on OpenGL and SDL3 GPU (354cc2a8): the ZoomSavedGame part of cca029ea. It grew over the scene as software had last drawn it.
+
+**Fix retail exploits** (ab605571): PR #926, ours (bb085df1 and dbf552ae, merged as 1274f2a5). `fix_exploits`, `ExploitFixes`. Different here:
+- One row in Advanced options, as there are no retail-fix settings nor their page here. The race game hasn't it.
+- Off, the magic ball's own correction (ours, FICHE.CPP) goes off with it.
+- The setting is in EXTRA.CPP and BootSettings, not a module of its own.
+
+**Ours, not upstream's yet:**
+- **A film follows a change of resolution** (8899848d). A scene's film crashed on the next frame when `resolution` was changed under it, on every renderer; upstream refuses a change during the first launch's film only, by the same flag, so a scene's film likely crashes there too.
+- **Land an island's file hasn't** (36d14ed5): a scene on a missing piece of an island is open sea, and no crash.
+- **The ground's texture smoothing** (bee7d303, upstream issue #960): kept inside each triangle's own piece of the texture, not in tiles of 16 texels. A vertex carries which half of its box the polygon fills (`GpuVertex.Half`).
+
+**The host tests** build and pass again, all 82 (3d9c6628): seventeen hadn't linked since the platform layer's port, so nobody had run them.
+
+**Checked:** 100 real saves old and new engine alike, but for two old race saves that crashed both and load now; 200 cut or scrambled saves, none loaded with leftovers and no crash; the zoom frame by frame beside software's; films at five sizes on three renderers; the ground's rule against exact geometry over every ground definition of eleven islands.
+
 ## Left for later
 
 - **Not taken:**
