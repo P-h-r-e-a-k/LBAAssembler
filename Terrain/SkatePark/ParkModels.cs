@@ -1156,10 +1156,15 @@ internal static partial class ParkModels
     private static void Tube(Mesh m, IReadOnlyList<Vector3> path, float r, int sides, int colour, bool caps = true, bool glow = false, bool frontOnly = false)
     {
         var rings = new List<int[]>();
+        var before = Vector3.Zero;
         for (var i = 0; i < path.Count; i++)
         {
             var d = Vector3.Normalize((i + 1 < path.Count ? path[i + 1] - path[i] : Vector3.Zero) + (i > 0 ? path[i] - path[i - 1] : Vector3.Zero));
             var u = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY));
+            // (each ring turned as the one before it: where the path doubles back -- a letter's zigzag -- the cross product's way flips,
+            // and the faces between the two rings were twisted through one another)
+            if (i > 0 && Vector3.Dot(u, before) < 0) u = -u;
+            before = u;
             var w = Vector3.Cross(d, u);
             rings.Add(Enumerable.Range(0, sides).Select(k => m.P(path[i] + (u * MathF.Cos(MathF.Tau * k / sides) + w * MathF.Sin(MathF.Tau * k / sides)) * r)).ToArray());
         }
