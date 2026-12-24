@@ -348,7 +348,7 @@ static const char *s_clutVertSrc =
     "attribute float aFlags;\n"
     "attribute float aSlot;\n"
     "attribute vec4 aUVBox;\n"
-    "attribute float aClutRow;\n"   /* GPU_POLYMODE_PER_VERTEX: the polygon's CLUT base row (GpuVertex.ClutRow) */
+    "attribute vec2 aRowHalf;\n"    /* GPU_POLYMODE_PER_VERTEX: the polygon's CLUT base row and its box's half (GpuVertex.ClutRow, Half) */
     "uniform vec2 uScreenScale;\n" /* 2.0/resX, 2.0/resY */
     "uniform float uRowShift;\n" /* engine rows a polygon is drawn further down: GL_DrawTriangles */
     /* Perspective-correct interpolation: the SW rasterizer
@@ -372,11 +372,11 @@ static const char *s_clutVertSrc =
     "varying float vFlags;\n"
     "varying float vSlot;\n"
     "varying vec4 vUVBox;\n"
-    "varying float vClutRow;\n"
+    "varying vec2 vRowHalf;\n"
     "varying vec2 vEng;\n" /* (the engine pixel: the cut-away's circle) */
     "void main() {\n"
     "    vTexOffset = aTexOffset;\n"
-    "    vClutRow = aClutRow;\n"
+    "    vRowHalf = aRowHalf;\n"
     "    float onPixels = step(127.5, aMode);\n" /* GPU_MODE_ON_PIXELS */
     "    vEng = vec2(aPos.x, aPos.y + uRowShift * (1.0 - onPixels));\n"
     "    vMode = aMode - 128.0 * onPixels;\n"
@@ -438,7 +438,7 @@ static const char *s_clutFragSrc =
     "varying float vFlags;\n"
     "varying float vSlot;\n"
     "varying vec4 vUVBox;\n"
-    "varying float vClutRow;\n"
+    "varying vec2 vRowHalf;\n"
     "varying vec2 vEng;\n"
     /* The cut-away round the hero (GpuDrawParams.cut): a polygon marked cuttable (GpuVertex.Slot bit 7) leaves out its fragments
        inside the circle -- middle xy, radius z, engine pixels -- nearer than its depth w; from uCutInner out only every other one, as
@@ -480,25 +480,33 @@ static const char *s_clutFragSrc =
     "    float lit = texture2D(uCLUT, cuv).r * 255.0;\n"
     "    return texture2D(uPalette, vec2((lit + 0.5) / 256.0, 0.5));\n"
     "}\n"
+    /* Whether any of the texel at t is in the half of its box a ground triangle fills: from the corner the half has whole, the texel's
+       nearest point's share of the box's width and of its height come to less than one. */
+    "bool inHalf(vec2 t) {\n"
+    "    float corner = vRowHalf.y - 1.0;\n" /* the corner left out: + 1 at UMax, + 2 at VMax */
+    "    vec2 size = vUVBox.zw - vUVBox.xy;\n"
+    "    vec2 low = max(t - vUVBox.xy, 0.0) / size;\n"
+    "    vec2 high = max(vUVBox.zw - t - 1.0, 0.0) / size;\n"
+    "    return (mod(corner, 2.0) > 0.5 ? low.x : high.x) + (corner > 1.5 ? low.y : high.y) < 1.0;\n"
+    "}\n"
     /* Bilinear CLUT sampling: sample 4 atlas texels, CLUT each one, then
        interpolate the resulting RGBA colors.  This avoids the artifact
        where hardware bilinear on palette indices produces garbage colors. */
     "vec4 bilinearCLUT(vec2 tc, float widthMask, float heightMask,\n"
-    "                   float gouraudRow, vec2 off, int chromaKey, float slot, float tile) {\n"
+    "                   float gouraudRow, vec2 off, int chromaKey, float slot) {\n"
     "    float u = mod(tc.x, widthMask + 1.0);\n"
     "    float v = mod(tc.y, heightMask + 1.0);\n"
     "    float iu = floor(u);\n"
     "    float iv = floor(v);\n"
     "    float fu = u - iu;\n"
     "    float fv = v - iv;\n"
-    /* (the ground's atlas is in tiles of `tile` texels, each a triangle's whole texture: the next texel kept in its own tile -- the
-       next tile's edge smoothed in drew a line along every cell's edge, Polar's ice slabs, 2026-11-21; 0 for any other texture) */
-    "    float iu1 = (tile > 0.5 && mod(iu, tile) > tile - 1.5) ? iu : iu + 1.0;\n"
-    "    float iv1 = (tile > 0.5 && mod(iv, tile) > tile - 1.5) ? iv : iv + 1.0;\n"
+    "    float iu1 = iu + 1.0;\n"
+    "    float iv1 = iv + 1.0;\n"
     /* (a polygon's second texel kept within its own texture coordinates, its last column and row (GpuVertex.UMin..VMax, per-vertex
        batches): two halves of a panel mapped to different parts of a texture smoothed in each other's neighbours -- a seam down the
-       middle, s049's cabinet, 2026-11-28; on the raw coordinates, before the window's wrap) */
-    "    if (uPerVertex != 0 && tile < 0.5 && vUVBox.z >= vUVBox.x) {\n"
+       middle, s049's cabinet, 2026-11-28; on the raw coordinates, before the window's wrap. The ground's triangles, a line along every
+       cell's edge from the next cell's picture, Polar's ice slabs, 2026-11-21) */
+    "    if (uPerVertex != 0 && vUVBox.z >= vUVBox.x) {\n"
     "        if (floor(tc.x) + 1.0 > max(ceil(vUVBox.z) - 1.0, floor(vUVBox.x))) iu1 = iu;\n"
     "        if (floor(tc.y) + 1.0 > max(ceil(vUVBox.w) - 1.0, floor(vUVBox.y))) iv1 = iv;\n"
     "    }\n"
@@ -530,6 +538,16 @@ static const char *s_clutFragSrc =
     "        if (t01 < 0.5) c01 = c00;\n"
     "        if (t11 < 0.5) c11 = c00;\n"
     "    }\n"
+    /* (a ground triangle's picture is half of its box (vRowHalf.y, GpuVertex.Half), and what is past the diagonal isn't its own: such a
+       texel takes the nearest one's colour, and the one across from it the two beside it's -- near-black dots at the corners of the
+       desert's cells, upstream #960, 2026-12-24) */
+    "    if (uPerVertex != 0 && vRowHalf.y > 0.5) {\n"
+    "        bool in10 = inHalf(vec2(iu1, iv));\n"
+    "        bool in01 = inHalf(vec2(iu, iv1));\n"
+    "        if (!in10) c10 = c00;\n"
+    "        if (!in01) c01 = c00;\n"
+    "        if (!inHalf(vec2(iu1, iv1))) c11 = 0.5 * (c10 + c01);\n"
+    "    }\n"
     /* (the colour smoothed, its alpha -- the palette index the target keeps, read under a TRANS polygon -- one texel's whole) */
     "    vec4 m = mix(mix(c00, c10, fu), mix(c01, c11, fu), fv);\n"
     "    m.a = c00.a;\n"
@@ -538,7 +556,7 @@ static const char *s_clutFragSrc =
     "void main() {\n"
     "    vec4 color;\n"
     "    float alphaOverride = 0.0;\n"
-    "    float clutBase = uPerVertex != 0 ? vClutRow : uCLUTBaseRow;\n" /* (the polygon's own in per-vertex batches: GpuVertex.ClutRow) */
+    "    float clutBase = uPerVertex != 0 ? vRowHalf.x : uCLUTBaseRow;\n" /* (the polygon's own in per-vertex batches: GpuVertex.ClutRow) */
     "    int polyMode = uPolyMode;\n"
     "    float flatColor = uFlatColor;\n"
     "    float flatRow = uFlatRow;\n"
@@ -548,7 +566,6 @@ static const char *s_clutFragSrc =
     "    float slot = 0.0;\n"
     "    float lightAdd = 0.0;\n" /* (added to the light row before its floor: 0 the plain types' rounding, ditherAt the dithered) */
     "    float fogRow = -1.0;\n"
-    "    float groundTile = 0.0;\n"
     "    if (uPerVertex != 0) {\n"
     "        polyMode = int(floor(vMode + 0.5));\n"
     "        flatColor = floor(vFlat + 0.5);\n"
@@ -579,7 +596,6 @@ static const char *s_clutFragSrc =
     "            fogRow = mod(fogRow, 16.0) + 16.0 * clamp(floor(15.0 * (zq - uScaledFogNear) / max(65536.0 - uScaledFogNear, 1.0)), 0.0, 15.0);\n"
     "        }\n"
     "        if (mod(floor(fl / 64.0), 2.0) > 0.5) lightAdd = ditherAt(gl_FragCoord.xy);\n"
-    "        if (fl > 127.5) groundTile = 16.0;\n" /* (bit 7: the ground's, its atlas in tiles of 16 texels -- bilinearCLUT) */
     "    }\n"
     "    float lightRow = floor((vLight + 128.0) / 256.0 + lightAdd);\n"
     /* Select perspective-corrected or affine texture varyings.
@@ -605,7 +621,7 @@ static const char *s_clutFragSrc =
     "            gouraudRow = flatRow;\n"
     "        }\n"
     "        if (uBilinear != 0) {\n"
-    "            color = bilinearCLUT(tc, widthMask, heightMask, gouraudRow, texOff, chromaKey, slot, groundTile);\n"
+    "            color = bilinearCLUT(tc, widthMask, heightMask, gouraudRow, texOff, chromaKey, slot);\n"
     "        } else {\n"
     "            float wrappedU = mod(tc.x, widthMask + 1.0);\n"
     "            float wrappedV = mod(tc.y, heightMask + 1.0);\n"
@@ -806,7 +822,7 @@ static GLint s_clut_aFlat = -1;
 static GLint s_clut_aFlags = -1;
 static GLint s_clut_aSlot = -1;
 static GLint s_clut_aUVBox = -1;
-static GLint s_clut_aClutRow = -1; /* (the polygon's CLUT base row: GpuVertex.ClutRow) */   /* (the polygon's texture coordinates' box: GpuVertex.UMin..VMax) */
+static GLint s_clut_aRowHalf = -1; /* (the polygon's CLUT base row and its box's half: GpuVertex.ClutRow, Half) */
 static GLint s_clut_uAtlasSlots = -1;
 static GLint s_clut_uPerVertex = -1;
 static GLint s_clut_uAtlas = -1;
@@ -1185,7 +1201,7 @@ static S32 GL_CreateContext(U32 resX, U32 resY) {
     s_clut_aFlags = glGetAttribLocation(s_clutProgram, "aFlags");
     s_clut_aSlot = glGetAttribLocation(s_clutProgram, "aSlot");
     s_clut_aUVBox = glGetAttribLocation(s_clutProgram, "aUVBox");
-    s_clut_aClutRow = glGetAttribLocation(s_clutProgram, "aClutRow");
+    s_clut_aRowHalf = glGetAttribLocation(s_clutProgram, "aRowHalf");
     s_clut_uAtlasSlots = glGetUniformLocation(s_clutProgram, "uAtlasSlots");
     s_clut_uPerVertex = glGetUniformLocation(s_clutProgram, "uPerVertex");
     s_clut_uPerspCorrect = glGetUniformLocation(s_clutProgram, "uPerspCorrect");
@@ -2568,9 +2584,9 @@ static void GL_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
         glEnableVertexAttribArray(s_clut_aUVBox);
         glVertexAttribPointer(s_clut_aUVBox, 4, GL_UNSIGNED_SHORT, GL_FALSE, (GLsizei)sizeof(GpuVertex), (const void *)20);
     }
-    if (s_clut_aClutRow >= 0) {
-        glEnableVertexAttribArray(s_clut_aClutRow);
-        glVertexAttribPointer(s_clut_aClutRow, 1, GL_UNSIGNED_SHORT, GL_FALSE, (GLsizei)sizeof(GpuVertex), (const void *)28);
+    if (s_clut_aRowHalf >= 0) {
+        glEnableVertexAttribArray(s_clut_aRowHalf);
+        glVertexAttribPointer(s_clut_aRowHalf, 2, GL_UNSIGNED_SHORT, GL_FALSE, (GLsizei)sizeof(GpuVertex), (const void *)28);
     }
 
     /* Depth rules resolved by the common layer (see Common_BuildDrawParams):
@@ -2639,7 +2655,7 @@ static void GL_DrawTriangles(const GpuVertex *verts, U32 vertexCount,
     if (s_clut_aFlags >= 0) glDisableVertexAttribArray(s_clut_aFlags);
     if (s_clut_aSlot >= 0) glDisableVertexAttribArray(s_clut_aSlot);
     if (s_clut_aUVBox >= 0) glDisableVertexAttribArray(s_clut_aUVBox);
-    if (s_clut_aClutRow >= 0) glDisableVertexAttribArray(s_clut_aClutRow);
+    if (s_clut_aRowHalf >= 0) glDisableVertexAttribArray(s_clut_aRowHalf);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glUseProgram(0);
 }
@@ -3104,7 +3120,7 @@ static void D_TargetRestoreTerrainFrom(const void *drawnArgb) {
     GL_OP_END("TargetRestoreTerrainFrom", 0);
 }
 
-/* (the CLUT shader reads GpuVertex.ClutRow in per-vertex batches: aClutRow) */
+/* (the CLUT shader reads GpuVertex.ClutRow in per-vertex batches: aRowHalf) */
 static S32 GL_PerVertexClutRow(void) { return 1; }
 
 static S32 D_TargetReadDepthDown(void *dst, U32 width, U32 height) {

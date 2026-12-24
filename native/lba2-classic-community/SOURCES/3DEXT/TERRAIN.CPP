@@ -135,16 +135,19 @@ void ClsTerrainZBuf() {
 
 /*──────────────────────────────────────────────────────────────────────────*/
 // A ground triangle's texture definition, and its page as the texture map (PtrMap): an island with more ground pages (VAR_EXT.H) has
-// the page in IndexTex's top bits; a retail island's IndexTex is the definition alone, on GroundTexture.
+// the page in IndexTex's top bits; a retail island's IndexTex is the definition alone, on GroundTexture. The GPU's smoothing is told the
+// triangle too (Fill_GroundTex, POLY.H).
 static inline const T_HALF_TEX *GroundTexDef(const T_HALF_POLY *ptrh) {
+    const T_HALF_TEX *def = &ListTexDef[ptrh->IndexTex];
     if (NbGroundPages > 1) {
         U32 page = ptrh->IndexTex >> GROUND_PAGE_SHIFT;
         PtrMap = (page AND page < (U32)NbGroundPages) ? GroundPageBuf + (page - 1) * 256 * 256 : GroundTexture;
         // (and the definition's eleventh bit the triangle's Dummy, unused by the retail islands: a cube of such an island has room for
         // 2048 -- 2026-10-06, Polar Island at twice LBA1's size, its road's smooth kerbs)
-        return &ListTexDef[(ptrh->IndexTex & ((1 << GROUND_PAGE_SHIFT) - 1)) | (ptrh->Dummy << GROUND_PAGE_SHIFT)];
+        def = &ListTexDef[(ptrh->IndexTex & ((1 << GROUND_PAGE_SHIFT) - 1)) | (ptrh->Dummy << GROUND_PAGE_SHIFT)];
     }
-    return &ListTexDef[ptrh->IndexTex];
+    Fill_GroundTex = &def->Tx0;
+    return def;
 }
 
 // Whether a ground triangle is drawn: it has a colour or a texture, and it is not one of the ground's own animated sea or gas triangles
@@ -1206,7 +1209,6 @@ void AffichageTerrainZBuf(void) {
 
     PtrMap = GroundTexture;
     RepMask = 0xFFFF;
-    Fill_GroundTiles = 1; // (the GPU's smoothing within a texel's tile: POLY.H)
 
     for (S32 tz = 0; tz < TERRAIN_TILES; tz++) {
         for (S32 tx = 0; tx < TERRAIN_TILES; tx++) {
@@ -1242,7 +1244,7 @@ void AffichageTerrainZBuf(void) {
             }
         }
     }
-    Fill_GroundTiles = 0;
+    Fill_GroundTex = NULL;
 
     if (RendererDrawSea)
         DrawOneSea(Y_SEA);
@@ -1436,7 +1438,6 @@ void DrawAnimatedPolys() {
 
     PtrMap = GroundTexture;
     RepMask = 0xFFFF;
-    Fill_GroundTiles = 1; // (the ground's animated cells: POLY.H)
 
     Switch_Fillers(FILL_POLY_FOG_NZW);
 
@@ -1451,9 +1452,18 @@ void DrawAnimatedPolys() {
 
         if (ClipXMin <= ClipXMax
                             AND ClipYMin <= ClipYMax) {
+            // (the triangle's texture, for the GPU's smoothing: POLY.H Fill_GroundTex)
+            U16 tex[6];
+            for (S32 k = 0; k < 3; k++) {
+                tex[2 * k] = (U16)ptr->Tab_Points[k].Pt_MapU;
+                tex[2 * k + 1] = (U16)ptr->Tab_Points[k].Pt_MapV;
+            }
+            Fill_GroundTex = tex;
+
             SetCLUT(ptr->Fog);
 
             Fill_Poly(ptr->Type, ptr->Color, 3, ptr->Tab_Points);
+            Fill_GroundTex = NULL;
 
             BoxStaticAdd(ClipXMin, ClipYMin, ClipXMax, ClipYMax);
         }
@@ -1468,7 +1478,6 @@ void DrawAnimatedPolys() {
     // Met a jour Screen pour recouvrements
     BoxBlitStaticListToScreen();
 
-    Fill_GroundTiles = 0;
     Switch_Fillers(FILL_POLY_TEXTURES);
     SetCLUT(PalLevel);
 

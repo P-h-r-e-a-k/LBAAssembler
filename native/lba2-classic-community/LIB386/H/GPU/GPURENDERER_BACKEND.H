@@ -105,7 +105,7 @@ typedef struct GpuVertex {
     U8 Flat;       ///< the colour byte (flatColor)
     U8 Flags;      ///< bit 0 chroma key; bits 1-2 the CLUT row: 0 from the light, 1 the batch's base row, 2 base + Flat; bits 3-4 alphaMode;
                    ///< bit 5 a fog filler's Gouraud or texel-is-index: each pixel's index through the current CLUT row (Gouraud: in
-                   ///< TexOffset; types 8/12: in Light); bit 6 a dithered Gouraud type; bit 7 the ground's (smoothing within 16-texel tiles)
+                   ///< TexOffset; types 8/12: in Light); bit 6 a dithered Gouraud type; bit 7 unused
     U8 Slot;       ///< the atlas slot holding the polygon's page (a backend with AtlasSlots; 0 otherwise); bit 7: scenery the cut-away
                    ///< round the hero cuts (POLY.H Fill_CutHere; GpuDrawParams.cut)
     // The polygon's texture coordinates' box, MapU/MapV's units (GPU_POLYMODE_PER_VERTEX batches): the bilinear filter's second texel kept
@@ -116,7 +116,9 @@ typedef struct GpuVertex {
     // in GPU_POLYMODE_PER_VERTEX batches by a backend with PerVertexClutRow: a tile's new fog row then needn't end the batch -- at 1280x800
     // the distant terrain across fog bands ended 500-800 batches a frame (2026-11-28). Appended last.
     U16 ClutRow;
-    U16 Pad; ///< the vertex 32 bytes: the SDL3 backend hands it to the graphics card as it is, whose attributes and stride go by fours
+    // Which half of that box the polygon's texture is, a ground triangle's (POLY.H Fill_GroundTex): 0 all of it; 1 to 4 the half without
+    // the corner UMin VMin, UMax VMin, UMin VMax, UMax VMax. The filter's other texels are kept within the half too.
+    U16 Half;
 } GpuVertex;
 
 /* GpuDrawParams.polyMode of a batch whose polygons carry their mode, colour, flags and texture window in their vertices. */

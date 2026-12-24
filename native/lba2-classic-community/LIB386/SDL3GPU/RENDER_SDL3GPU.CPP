@@ -459,7 +459,7 @@ static SDL_GPUGraphicsPipeline *S3_CreateClutPipeline(SDL_GPUShader *vs,
             {SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 12}, /* RepMask, TexOffset */
             {SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4, 16},  /* Mode, Flat, Flags, Slot */
             {SDL_GPU_VERTEXELEMENTFORMAT_USHORT4, 20}, /* UMin, VMin, UMax, VMax */
-            {SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 28}, /* ClutRow, Pad */
+            {SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 28}, /* ClutRow, Half */
         };
         SDL_zero(attrs);
         for (a = 0; a < 7; a++) {
@@ -1811,7 +1811,7 @@ static U32 S3_AtlasSlots(void) {
     return s_atlasSlots;
 }
 
-/* The polygon's CLUT row is read from its vertices in GPU_POLYMODE_PER_VERTEX batches (clut.frag.glsl, vClutRow). */
+/* The polygon's CLUT row is read from its vertices in GPU_POLYMODE_PER_VERTEX batches (clut.frag.glsl, vRowHalf). */
 static S32 S3_PerVertexClutRow(void) {
     return TRUE;
 }

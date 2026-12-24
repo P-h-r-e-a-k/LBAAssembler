@@ -13,7 +13,7 @@ layout(location = 2) in uvec2 aLightZ;     /* Light, ZO */
 layout(location = 3) in uvec2 aRepTex;     /* RepMask, TexOffset */
 layout(location = 4) in uvec4 aModeFlat;   /* Mode, Flat, Flags, Slot */
 layout(location = 5) in uvec4 aBox;        /* the texture coordinates' box */
-layout(location = 6) in uvec2 aRowPad;     /* ClutRow, nothing */
+layout(location = 6) in uvec2 aRowHalf;    /* ClutRow, Half */
 /* uRowShift: how far down a polygon goes, but one with GPU_MODE_ON_PIXELS (Mode's bit 7) */
 layout(std140, set = 1, binding = 0) uniform ScreenParams { vec2 uScreenScale; float uRowShift; float uPadScreen; };
 layout(location = 0) out vec2 vTexCoord;
@@ -29,7 +29,7 @@ layout(location = 9) flat out float vFlat;
 layout(location = 10) flat out float vFlags;
 layout(location = 11) flat out float vSlot;
 layout(location = 12) flat out vec4 vUVBox;
-layout(location = 13) flat out float vClutRow;
+layout(location = 13) flat out vec2 vRowHalf; /* the CLUT's base row, and the half of its box a ground triangle fills */
 layout(location = 14) out vec2 vEng; /* the engine pixel: the cut-away's circle */
 void main() {
     vec2 aPos = vec2(aPosXY) + vec2(0.0, aModeFlat.x >= 128u ? 0.0 : uRowShift);
@@ -52,7 +52,7 @@ void main() {
     vFlags = float(aModeFlat.z);
     vSlot = float(aModeFlat.w);
     vUVBox = vec4(aBox) / 256.0;
-    vClutRow = float(aRowPad.x);
+    vRowHalf = vec2(aRowHalf);
     vEng = aPos;
 }
 ##else

@@ -2274,6 +2274,22 @@ static void Common_PackVertex(GpuVertex *dst, const Struc_Point *src,
     dst->RepMask = repMask;
 }
 
+/* GpuVertex.Half of a ground triangle whose texture coordinates are t (U V, three times), in the box they span: with a square corner on
+   one of the box's (the ground's own stand a few hundredths of a texel off it), the half that corner's in. 0, the whole box, for any
+   other triangle -- a road's, its picture running on over the next cell at an angle -- and for one under a texel wide. */
+static U16 Common_GroundHalf(const U16 *t, U16 uMin, U16 vMin, U16 uMax, U16 vMax) {
+    const S32 slack = 48; /* 8.8 fixed point: 3/16 of a texel */
+    if (uMax - uMin < 256 || vMax - vMin < 256) return 0;
+    for (S32 c = 0; c < 3; c++) {
+        const U16 *p = t + 2 * c, *a = t + 2 * ((c + 1) % 3), *b = t + 2 * ((c + 2) % 3);
+        if ((abs(p[0] - a[0]) <= slack && abs(p[1] - b[1]) <= slack) || (abs(p[0] - b[0]) <= slack && abs(p[1] - a[1]) <= slack)) {
+            /* (left out: the corner across from p's) */
+            return (U16)(1 + (p[0] - uMin < uMax - p[0] ? 1 : 0) + (p[1] - vMin < vMax - p[1] ? 2 : 0));
+        }
+    }
+    return 0;
+}
+
 //──────────────────────────────────────────────────────────────────────────
 // Polygon intake. A polygon is handed here by the Fill_Poly intercept; the
 // return value tells the caller whether the GPU path took it (TRUE) or it
@@ -2483,23 +2499,23 @@ S32 GpuRenderer_RenderTriangleList(S32 typePoly, S32 colorPoly,
             polyLightRow = truePalRow;
         }
     }
-    /* (the ground's textures, its atlas in tiles of 16 texels: the shader's smoothing keeps to a texel's own tile -- POLY.H) */
-    if (Fill_GroundTiles && typePoly >= POLY_TEXTURE && typePoly <= POLY_TEXTURE_Z_FOG) {
-        polyFlags |= 0x80;
-    }
     /* The dithered types' corners have their light kept from row 1 to just under 14, as the software's fillers keep it
        (Calc_DitherXSlopeFPU, Calc_TextureDitherXSlopeFPU, in every filler bank). From a corner at 0 the dither drew the row under the
        ramp's darkest too: a face of colour 0x2F, its ramp from 0x30, came out dotted with 0x2F, the ramp before's brightest. */
     const S32 saturateLight = typePoly == 5 || typePoly == 7 || typePoly == POLY_TEXTURE_DITHER || typePoly == POLY_TEXTURE_INCRUST_DITHER;
-    // (the polygon's texture coordinates' box: the bilinear filter keeps to it -- GpuVertex.UMin)
-    U16 uMin = 0xFFFF, vMin = 0xFFFF, uMax = 0, vMax = 0;
-    for (S32 i = 0; i < nbPoints; i++) {
-        const U16 u = (U16)ptrPoints[i].Pt_MapU, v = (U16)ptrPoints[i].Pt_MapV;
+    // (the polygon's texture coordinates' box: the bilinear filter keeps to it -- GpuVertex.UMin. A ground triangle's is the triangle's
+    // own, whole where the camera's near plane cut it, and the half of the box it fills with it)
+    U16 uMin = 0xFFFF, vMin = 0xFFFF, uMax = 0, vMax = 0, half = 0;
+    const U16 *ground = (typePoly >= POLY_TEXTURE && typePoly <= POLY_TEXTURE_Z_FOG) ? Fill_GroundTex : NULL;
+    for (S32 i = 0; i < (ground != NULL ? 3 : nbPoints); i++) {
+        const U16 u = ground != NULL ? ground[2 * i] : (U16)ptrPoints[i].Pt_MapU;
+        const U16 v = ground != NULL ? ground[2 * i + 1] : (U16)ptrPoints[i].Pt_MapV;
         if (u < uMin) uMin = u;
         if (u > uMax) uMax = u;
         if (v < vMin) vMin = v;
         if (v > vMax) vMax = v;
     }
+    if (ground != NULL) half = Common_GroundHalf(ground, uMin, vMin, uMax, vMax);
     for (S32 i = 1; i < nbPoints - 1; i++) {
         if (s_batchVertCount + 3 > BATCH_MAX_VERTS) {
             GpuRenderer_FlushBatch();
@@ -2520,6 +2536,7 @@ S32 GpuRenderer_RenderTriangleList(S32 typePoly, S32 colorPoly,
             dst[k].Flags = polyFlags;
             dst[k].Slot = (U8)(atlasSlot | (Fill_CutHere ? 0x80 : 0)); // (bit 7: the cut-away's -- POLY.H Fill_CutHere)
             dst[k].UMin = uMin; dst[k].VMin = vMin; dst[k].UMax = uMax; dst[k].VMax = vMax;
+            dst[k].Half = half;
             dst[k].ClutRow = polyClutRow;
         }
         s_batchVertCount += 3;

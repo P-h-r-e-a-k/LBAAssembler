@@ -218,10 +218,11 @@ void Fill_Poly_Set3DPass(S32 open);
 S32 Fill_Poly_GpuOnly(S32 Type_Poly, S32 Color_Poly, S32 Nb_Points,
                       Struc_Point *Ptr_Points);
 
-/* Non-zero while the terrain draws its ground (TERRAIN.CPP): its atlas is in tiles of 16 texels, each a triangle's whole texture,
-   and the GPU's texture smoothing keeps to a texel's own tile (it drew a line along every cell's edge from the next tile's). The
-   software's fillers never smooth and never read it. */
-extern U8 Fill_GroundTiles;
+/* While the terrain draws its ground (TERRAIN.CPP), the texture coordinates of the triangle drawn, U0 V0 U1 V1 U2 V2; NULL otherwise.
+   Such a triangle has a corner piece of a texture sheet to itself, most often half a square of it, and what lies past its edges is not
+   its picture (another cell's, or a row left dark): the GPU's texture smoothing keeps inside it (GpuVertex.Half). The software's
+   fillers never smooth and never read it. */
+extern const U16 *Fill_GroundTex;
 
 /* The cut-away round the hero (LBA Assembler, 2026-12-22; SOURCES/CUTAWAY.CPP): a circle on the screen round Twinsen in which a
    polygon marked cuttable leaves out what of it is nearer the camera than he is -- the scenery between the camera and him, the race

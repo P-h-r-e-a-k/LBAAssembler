@@ -64,7 +64,7 @@ layout(location = 9) flat in float vFlat;
 layout(location = 10) flat in float vFlags;
 layout(location = 11) flat in float vSlot;
 layout(location = 12) flat in vec4 vUVBox;
-layout(location = 13) flat in float vClutRow;
+layout(location = 13) flat in vec2 vRowHalf;
 layout(location = 14) in vec2 vEng;
 layout(location = 0) out vec4 FragColor;
 
@@ -99,22 +99,30 @@ vec4 clutLookup(float palIdx, float gouraudRow) {
     float lit = texture(uCLUT, cuv).r * 255.0;
     return texture(uPalette, vec2((lit + 0.5) / 256.0, 0.5));
 }
+/* Whether any of the texel at t is in the half of its box a ground triangle fills (GpuVertex.Half): from the corner the half has whole,
+   the texel's nearest point's share of the box's width and of its height come to less than one. */
+bool inHalf(vec2 t) {
+    float corner = vRowHalf.y - 1.0; /* the corner left out: + 1 at UMax, + 2 at VMax */
+    vec2 size = vUVBox.zw - vUVBox.xy;
+    vec2 low = max(t - vUVBox.xy, 0.0) / size;
+    vec2 high = max(vUVBox.zw - t - 1.0, 0.0) / size;
+    return (mod(corner, 2.0) > 0.5 ? low.x : high.x) + (corner > 1.5 ? low.y : high.y) < 1.0;
+}
 /* Bilinear CLUT sampling: sample 4 atlas texels, CLUT each one, then
    interpolate the resulting RGBA colors.  This avoids the artifact
    where hardware bilinear on palette indices produces garbage colors. */
 vec4 bilinearCLUT(vec2 tc, float widthMask, float heightMask,
-                  float gouraudRow, vec2 off, int chromaKey, float slot, float tile) {
+                  float gouraudRow, vec2 off, int chromaKey, float slot) {
     float u = mod(tc.x, widthMask + 1.0);
     float v = mod(tc.y, heightMask + 1.0);
     float iu = floor(u);
     float iv = floor(v);
     float fu = u - iu;
     float fv = v - iv;
-    /* (the ground's atlas is in tiles of `tile` texels, each a triangle's whole texture: the next texel kept in its own tile) */
-    float iu1 = (tile > 0.5 && mod(iu, tile) > tile - 1.5) ? iu : iu + 1.0;
-    float iv1 = (tile > 0.5 && mod(iv, tile) > tile - 1.5) ? iv : iv + 1.0;
+    float iu1 = iu + 1.0;
+    float iv1 = iv + 1.0;
     /* (a polygon's second texel kept within its own texture coordinates, its last column and row: GpuVertex.UMin..VMax) */
-    if (uPerVertex != 0 && tile < 0.5 && vUVBox.z >= vUVBox.x) {
+    if (uPerVertex != 0 && vUVBox.z >= vUVBox.x) {
         if (floor(tc.x) + 1.0 > max(ceil(vUVBox.z) - 1.0, floor(vUVBox.x))) iu1 = iu;
         if (floor(tc.y) + 1.0 > max(ceil(vUVBox.w) - 1.0, floor(vUVBox.y))) iv1 = iv;
     }
@@ -141,6 +149,15 @@ vec4 bilinearCLUT(vec2 tc, float widthMask, float heightMask,
         if (t01 < 0.5) c01 = c00;
         if (t11 < 0.5) c11 = c00;
     }
+    /* (a ground triangle's picture is half of its box, and what is past the diagonal isn't its own: such a texel takes the nearest one's
+       colour, and the one across from it the two beside it's) */
+    if (uPerVertex != 0 && vRowHalf.y > 0.5) {
+        bool in10 = inHalf(vec2(iu1, iv));
+        bool in01 = inHalf(vec2(iu, iv1));
+        if (!in10) c10 = c00;
+        if (!in01) c01 = c00;
+        if (!inHalf(vec2(iu1, iv1))) c11 = 0.5 * (c10 + c01);
+    }
     /* (the colour smoothed, its alpha -- the palette index the target keeps -- one texel's whole) */
     vec4 m = mix(mix(c00, c10, fu), mix(c01, c11, fu), fv);
     m.a = c00.a;
@@ -148,7 +165,7 @@ vec4 bilinearCLUT(vec2 tc, float widthMask, float heightMask,
 }
 void main() {
     vec4 color;
-    float clutBase = uPerVertex != 0 ? vClutRow : uCLUTBaseRow;
+    float clutBase = uPerVertex != 0 ? vRowHalf.x : uCLUTBaseRow;
     int polyMode = uPolyMode;
     float flatColor = uFlatColor;
     float flatRow = uFlatRow;
@@ -158,7 +175,6 @@ void main() {
     float slot = 0.0;
     float lightAdd = 0.0; /* (added to the light row before its floor: 0 the plain types' rounding, ditherAt the dithered) */
     float fogRow = -1.0;
-    float groundTile = 0.0;
     if (uPerVertex != 0) {
         polyMode = int(floor(vMode + 0.5));
         flatColor = floor(vFlat + 0.5);
@@ -189,7 +205,6 @@ void main() {
             fogRow = mod(fogRow, 16.0) + 16.0 * clamp(floor(15.0 * (zq - uScaledFogNear) / max(65536.0 - uScaledFogNear, 1.0)), 0.0, 15.0);
         }
         if (mod(floor(fl / 64.0), 2.0) > 0.5) lightAdd = ditherAt(vec2(gl_FragCoord.x, uTargetH - gl_FragCoord.y));
-        if (fl > 127.5) groundTile = 16.0; /* (bit 7: the ground's, its atlas in tiles of 16 texels -- bilinearCLUT) */
     }
     float lightRow = floor((vLight + 128.0) / 256.0 + lightAdd);
     /* Select perspective-corrected or affine texture varyings.
@@ -209,7 +224,7 @@ void main() {
             gouraudRow = flatRow;
         }
         if (uBilinear != 0) {
-            color = bilinearCLUT(tc, widthMask, heightMask, gouraudRow, texOff, chromaKey, slot, groundTile);
+            color = bilinearCLUT(tc, widthMask, heightMask, gouraudRow, texOff, chromaKey, slot);
         } else {
             float wrappedU = mod(tc.x, widthMask + 1.0);
             float wrappedV = mod(tc.y, heightMask + 1.0);
