@@ -57,6 +57,7 @@ extern void AnnuleExtraProtection(void);
 extern U8 WhichBonus(S32 flags);
 /*--------------------------------------------------------------------------*/
 extern void GiveExtraBonus(T_OBJET *ptrobj);
+extern void GiveFountainBonus(T_OBJET *ptrobj);
 /*--------------------------------------------------------------------------*/
 extern void ZoneGiveExtraBonus(T_ZONE *ptrz);
 /*--------------------------------------------------------------------------*/

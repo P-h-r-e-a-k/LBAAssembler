@@ -603,6 +603,9 @@ internal static class RaceTrackService
             crystalCore = tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Volcano.IleFile)
                 && tracks.Any(t => t.Options.Story && (t.Options.Island.IleFile == RaceTrackIsland.Celebration.IleFile || t.Options.Island.IleFile == RaceTrackIsland.CelebrationLava.IleFile));
             if (crystalCore) made.AddRange(LBAAssembler.Terrain.CrystalLift.CrystalLift.InstallTemple(gameDirectory));
+            // (the five-zlito coin over the temple's altar, the taxi's fare home: TempleCoin)
+            if (tracks.Any(t => t.Options.Story && (t.Options.Island.IleFile == RaceTrackIsland.Celebration.IleFile || t.Options.Island.IleFile == RaceTrackIsland.CelebrationLava.IleFile)))
+                made.AddRange(LBAAssembler.Terrain.TempleCoin.TempleCoin.Install(gameDirectory));
             // (the cloud over the Elevator Platform where God sits, up its lift: Heaven.HeavenIsland -- the lift's panel, RaceTrackStory.Heaven)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Elevator.IleFile)) made.AddRange(LBAAssembler.Terrain.Heaven.HeavenIsland.Install(gameDirectory));
             // (Volcano Island's hot spring and its fire spirit, where the dissidents' hide-out was: HotSpring.HotSpringRoom -- after the story,
