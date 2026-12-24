@@ -46,6 +46,7 @@ add_executable(test_input_config
     # here) implementation and the ISO9660 reader it needs so the link resolves.
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/DISCIMG.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ISO9660.CPP
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ZIPREAD.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOADSAVE.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOGPRINT.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOG.CPP
@@ -64,7 +65,7 @@ foreach(target test_input_bindings test_input_suppression test_input_reverse tes
 
     # LogPrintf routes through the structured log core; bypass the SDL_Log spine
     # so the log calls in the code under test need no SDL runtime.
-    target_compile_definitions(${target} PRIVATE LBA_LOG_NO_SDL)
+    target_compile_definitions(${target} PRIVATE LBA_LOG_NO_PLATFORM)
 
     # Both tests use variadic macros and vsnprintf, which are C++11; the project
     # default is C++98. Pinned as the other host tests that need it are.

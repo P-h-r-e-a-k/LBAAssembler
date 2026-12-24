@@ -57,6 +57,10 @@ S32 InitCD(char *name);
 // SOURCES/DIRECTORIES.H is an extern "C" header.
 extern "C" void GetJinglePath(char *outPath, U16 pathMaxSize, const char *jingleFilename);
 
+// The island the music belongs to (MUSIC.CPP keeps a queued track to its own), and no pinned clock.
+S32 Island = 0;
+extern "C" S32 Timer_FixedDtActive(void) { return 0; }
+
 #include <cassert>
 #include <cstdarg>
 #include <cstdio>

@@ -10,7 +10,7 @@ target_include_directories(test_asset_preflight PRIVATE
     ${CMAKE_SOURCE_DIR}/tests)
 
 # Log core bypasses SDL (no SDL_Init needed); DIRECTORIES resolvers use sys + SDL.
-target_compile_definitions(test_asset_preflight PRIVATE LBA_LOG_NO_SDL LBA2_BUILD_TESTS)
+target_compile_definitions(test_asset_preflight PRIVATE LBA_LOG_NO_PLATFORM LBA2_BUILD_TESTS)
 
 target_link_libraries(test_asset_preflight PRIVATE sys SDL3::SDL3)
 

@@ -252,6 +252,8 @@ static void test_state_wraps(void) {
     static S32 value = -1234567890;
     const char *p;
     int i;
+    for (i = 8 + (int)(sizeof names / sizeof names[0]); i < CRASH_MAX_STATE; i++) /* 8: test_state_fields' */
+        Crash_AddState("filler_field", &value, 4, 1);
     for (i = 0; i < (int)(sizeof names / sizeof names[0]); i++)
         Crash_AddState(names[i], &value, 4, 1);
     Crash_AddState("over_the_limit", &value, 4, 1); /* the table is full */

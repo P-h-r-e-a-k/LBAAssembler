@@ -3,7 +3,7 @@
  * Builds a fake game-data tree, runs AssetPreflight against it via a capturing
  * file sink, and asserts the required/optional classification, the per-category
  * resolver correctness (video.hqr lives in video/, not the root — a regression
- * that shipped once), and the fail-fast return value. Built with LBA_LOG_NO_SDL
+ * that shipped once), and the fail-fast return value. Built with LBA_LOG_NO_PLATFORM
  * so the log core needs no SDL_Init; DIRECTORIES + sys + SDL are linked for the
  * path resolvers, mirroring tests/discovery. */
 #include "ASSET_PREFLIGHT.H"
@@ -18,6 +18,9 @@
 #include <string.h>
 
 #define ROOT "asset_pf_testdir"
+
+/* No LBA2 CD in a drive (PLAYACF.CPP). */
+S32 Acf_FindOnDisc(char *, U32) { return 0; }
 
 static void touch(const char *rel) {
     char p[512];

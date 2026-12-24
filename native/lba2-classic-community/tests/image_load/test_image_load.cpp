@@ -30,6 +30,7 @@
    rest of the engine.  Image_LoadCentered etc. read these at runtime. */
 U32 ModeDesiredX = IMAGE_AUTHORED_WIDTH;
 U32 ModeDesiredY = IMAGE_AUTHORED_HEIGHT;
+S32 RaceGame_On(void) { return 0; }
 
 /* Stub for Load_HQR.  Image_LoadCentered/Stretched call this to fill the
    ImageStaging buffer; in the test we control what gets returned and what

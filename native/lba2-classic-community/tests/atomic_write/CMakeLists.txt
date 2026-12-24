@@ -5,6 +5,7 @@ add_executable(test_atomic_write test_atomic_write.cpp
     # link resolves.
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/DISCIMG.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ISO9660.CPP
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/ZIPREAD.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOADSAVE.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOGPRINT.CPP
     ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/LOG.CPP)
@@ -15,7 +16,7 @@ target_include_directories(test_atomic_write PRIVATE
 
 # LogPrintf routes through the structured log core (LOG.CPP); bypass the SDL_Log
 # spine so this test needs no SDL.
-target_compile_definitions(test_atomic_write PRIVATE LBA_LOG_NO_SDL)
+target_compile_definitions(test_atomic_write PRIVATE LBA_LOG_NO_PLATFORM)
 
 set_target_properties(test_atomic_write PROPERTIES CXX_STANDARD 11)
 

@@ -13,6 +13,8 @@
 // pol_work / svga data globals the primitives read or update.
 U8 Fill_Flag_ZBuffer = 0;
 U8 Fill_Flag_NZW = 0;
+U8 Fill_Flag_3DPass = 0;
+U8 Fill_Flag_OnPixels = 0;
 U32 Fill_ZBuffer_Factor = 0;
 S32 ScreenXMin, ScreenXMax, ScreenYMin, ScreenYMax;
 S32 ClipXMin, ClipXMax, ClipYMin, ClipYMax;
@@ -43,6 +45,9 @@ void Line_A(S32 x0, S32 y0, S32 x1, S32 y1, S32 col, S32 z1, S32 z2) {
     g_spy.line_z1 = z1;
     g_spy.line_z2 = z2;
 }
+
+/* No GPU to take the primitive: the software fillers draw it. */
+S32 Fill_Poly_GpuOnly(S32, S32, S32, Struc_Point *) { return 0; }
 
 S32 Fill_Poly(S32 type, S32 color, S32 nb, Struc_Point *) {
     g_spy.poly_calls++;

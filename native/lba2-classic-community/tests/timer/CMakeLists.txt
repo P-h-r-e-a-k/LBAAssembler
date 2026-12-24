@@ -5,7 +5,7 @@ target_include_directories(test_timer_lock_window PRIVATE
     ${CMAKE_SOURCE_DIR}/LIB386/H
 )
 
-target_link_libraries(test_timer_lock_window PRIVATE SDL3::SDL3)
+target_link_libraries(test_timer_lock_window PRIVATE lba2_platform SDL3::SDL3)
 
 set_target_properties(test_timer_lock_window PROPERTIES CXX_STANDARD 11)
 
@@ -21,7 +21,7 @@ target_include_directories(test_fixed_step PRIVATE
     ${CMAKE_SOURCE_DIR}/LIB386/H
 )
 
-target_link_libraries(test_fixed_step PRIVATE SDL3::SDL3)
+target_link_libraries(test_fixed_step PRIVATE lba2_platform SDL3::SDL3)
 
 set_target_properties(test_fixed_step PROPERTIES CXX_STANDARD 11)
 
@@ -37,7 +37,7 @@ target_include_directories(test_focus_pause PRIVATE
     ${CMAKE_SOURCE_DIR}/LIB386/H
 )
 
-target_link_libraries(test_focus_pause PRIVATE SDL3::SDL3)
+target_link_libraries(test_focus_pause PRIVATE lba2_platform SDL3::SDL3)
 
 set_target_properties(test_focus_pause PROPERTIES CXX_STANDARD 11)
 
@@ -58,9 +58,9 @@ target_include_directories(test_breakpoint_clock PRIVATE
 )
 
 # The breakpoint's log lines go through the structured log core (LOG.CPP), without the SDL_Log spine.
-target_compile_definitions(test_breakpoint_clock PRIVATE LBA_LOG_NO_SDL)
+target_compile_definitions(test_breakpoint_clock PRIVATE LBA_LOG_NO_PLATFORM)
 
-target_link_libraries(test_breakpoint_clock PRIVATE SDL3::SDL3)
+target_link_libraries(test_breakpoint_clock PRIVATE lba2_platform SDL3::SDL3)
 
 set_target_properties(test_breakpoint_clock PROPERTIES CXX_STANDARD 11)
 

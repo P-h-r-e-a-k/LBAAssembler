@@ -24,7 +24,7 @@ target_include_directories(test_record_format PRIVATE
 target_link_libraries(test_record_format PRIVATE SDL3::SDL3)
 
 # LogPrintf routes through the structured log core; bypass the SDL_Log spine.
-target_compile_definitions(test_record_format PRIVATE LBA_LOG_NO_SDL)
+target_compile_definitions(test_record_format PRIVATE LBA_LOG_NO_PLATFORM)
 
 set_target_properties(test_record_format PROPERTIES CXX_STANDARD 11)
 
