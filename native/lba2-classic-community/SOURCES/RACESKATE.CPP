@@ -2002,7 +2002,8 @@ void RaceSkate_Draw(void) {
         if (!goal) SkText(width / 2, height / 3 + 40, "Every goal done: back to the coach!", 0, LBAWHITE);
     }
     // the flick's keys, the first times he gets on the board (the park's skaters tell the rest)
-    if (now - s_hintAt < RACESKATE_HINT_MS && now - s_goalAt >= RACESKATE_GOAL_MS && s_paidAt < s_hintAt && !s_combo.Nb) {
+    if (s_combo.Nb && now - s_hintAt < RACESKATE_HINT_MS) s_hintAt = now - RACESKATE_HINT_MS;   // (a trick done: gone for good)
+    if (now - s_hintAt < RACESKATE_HINT_MS && now - s_goalAt >= RACESKATE_GOAL_MS && s_paidAt < s_hintAt) {
         // (a line wider than the screen: in two, at its colon)
         static const char *const hint[2] = {"Use weapon with a direction: flick the board", "Hold it, let go as the board comes flat: your own catch"};
         S32 y = 56;
@@ -2401,17 +2402,23 @@ S32 RaceSkate_Camera(S32 *eye, S32 *target) {
     const double lx = fx * RACESKATE_CAM_AHEAD * (1 - sd) + s.Vx * lead * sd, lz = fz * RACESKATE_CAM_AHEAD * (1 - sd) + s.Vz * lead * sd;
     s_cam.Lx += (lx - s_cam.Lx) * (1 - exp(-dt / 0.4));
     s_cam.Lz += (lz - s_cam.Lz) * (1 - exp(-dt / 0.4));
-    // the eye pulled in where the ground under it stands well over him (a wall behind him, the deck he dropped off: it hid him); then
-    // lifted over what is under it
+    // the eye pulled in where the ground between hides him from it (a wall behind him, the deck he dropped off; not steps going up
+    // behind him, which it stands on and looks down from); then lifted over what is under it
     double pull = 0.35;
     const double ey0 = s_cam.Ty + s_cam.Up;
     const double bx = s.X + s_cam.Ox * sd, bz = s.Z + s_cam.Oz * sd;
     for (double f = 1.0; f > 0.36; f -= 0.08) {
-        if (CamGround(bx - fx * s_cam.Back * f, bz - fz * s_cam.Back * f) + RACESKATE_CAM_CLEAR <= s_cam.Ty + 1100) { pull = f; break; }
+        const double px = bx - fx * s_cam.Back * f, pz = bz - fz * s_cam.Back * f;
+        const double py = fmax(ey0, CamGround(px, pz) + RACESKATE_CAM_CLEAR), ty = s_cam.Ty + RACESKATE_CAM_LOOK;
+        int seen = py <= s_cam.Ty + 4200;
+        for (double t = 0.2; seen && t < 0.95; t += 0.15)
+            if (CamGround(px + (s.X - px) * t, pz + (s.Z - pz) * t) > py + (ty - py) * t - 60) seen = 0;
+        if (seen) { pull = f; break; }
     }
     s_cam.Pull += (pull - s_cam.Pull) * (pull < s_cam.Pull ? 1 - exp(-dt / 0.08) : 1 - exp(-dt / 0.6));
     const double ex = bx - fx * s_cam.Back * s_cam.Pull, ez = bz - fz * s_cam.Back * s_cam.Pull;
-    double ey = ey0;
+    // (pulled in, it stands higher: he doesn't fill the picture)
+    double ey = ey0 + (1 - s_cam.Pull) * 1100 * (1 - sd);
     const double under = CamGround(ex, ez) + RACESKATE_CAM_CLEAR;
     if (ey < under) ey = under;
     // (in a bowl the eye keeps over its rim, looking down in: from under the level of the ground round it the ground is seen from beneath)
