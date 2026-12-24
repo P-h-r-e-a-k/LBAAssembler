@@ -38,9 +38,9 @@ void Res_ApplySceneRenderSize(void);
 void Res_BaseDimensions(U32 *outW, U32 *outH);
 
 /* Safety gate. Returns NULL if it's safe to call Res_Switch right now, else
-   a short user-facing reason string. Refuses while a cinematic is playing
-   (FlagPlayAcf), no scene is loaded, or the holomap is open (HoloMode). The
-   string is a static literal — do not free. */
+   a short user-facing reason string. Refuses while no scene is loaded, but for
+   a cinematic playing then, which follows a switch. The string is a static
+   literal — do not free. */
 const char *Res_SwitchAllowedReason(void);
 
 /* Begin the keep-or-revert countdown after a successful Res_Switch. The
@@ -134,7 +134,7 @@ bool Res_LoadBootFullscreen(void);
    put back to the player's resolution -- through the same switch as the
    Display menu's, the window left as it is and nothing persisted as the
    player's resolution. Call where a switch is safe (MainLoop's top, the menus'
-   loops: DoGameMenu, the race game's pages); true when the render size
+   loops: DoGameMenu, the race game's pages, a film's: PlayAcf); true when the render size
    changed, and the caller repaints what it shows (a menu its backdrop:
    Menu_RepaintAfterResolutionSwitch). */
 bool Res_ApplyWindowFit(void);

@@ -1130,6 +1130,7 @@ static void cmd_playvideo(int argc, const char *argv[]) {
         Console_Print("playvideo: no framebuffer");
         return;
     }
+    const U32 savedW = ModeDesiredX, savedH = ModeDesiredY;
     const U32 bufSize = (U32)(ModeDesiredX * ModeDesiredY);
     U8 *savedLog = (U8 *)malloc(bufSize);
     if (!savedLog) {
@@ -1139,7 +1140,10 @@ static void cmd_playvideo(int argc, const char *argv[]) {
     memcpy(savedLog, Log, bufSize);
     Console_Close();
     PlayAcf(argv[1]);
-    memcpy(Log, savedLog, bufSize);
+    /* (the render size changed while it played: the copy is of the old size, and
+       the scene is drawn whole next, FirstTime) */
+    if (ModeDesiredX == savedW && ModeDesiredY == savedH)
+        memcpy(Log, savedLog, bufSize);
     free(savedLog);
     FadeToPal(PtrPal); // PtrPal is unchanged by a bare PlayAcf; fade the screen back in
     Console_Print("Playing video: %s", argv[1]);

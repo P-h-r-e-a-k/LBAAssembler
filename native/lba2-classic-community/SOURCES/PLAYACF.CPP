@@ -6,6 +6,7 @@
 
 #include "IMAGE_LOAD.H"
 #include "VIDEO_FIT.H"
+#include "RES_SWITCH.H" /* Res_ApplyWindowFit: the window resized while a film plays */
 #include "BOOT_EXIT.H"
 
 #include <string.h>
@@ -371,6 +372,58 @@ static void ReadNextVideoFrame(smk smkObject, U8 *destOrigin, U32 destStride, S3
     }
 }
 
+/* Where a film's picture goes in Log, for the render size it was worked out
+   at. The size can change while the film plays (the `resolution` console verb,
+   the race game's window resized: RES_SWITCH.CPP), and a switch makes Log anew,
+   so nothing here outlives one. */
+typedef struct {
+    U32 screenW, screenH;
+    S32 dstW, dstH;
+    U8 *origin;
+} T_FILM_RECT;
+
+/* Cinematic framing: size and place the video rectangle once for a render
+   size, then paint the whole Log black so every band outside that rectangle
+   (letterbox/pillarbox, sidebars at widths > 640) starts and stays black, and
+   the per-frame blit only touches the video rect. The frame is written directly
+   into Log at the centred origin with proper Log row-stride; no intermediate
+   malloc'd buffer / CopyBlock (which assumes equal src/dst stride and would
+   smear at any width > 640).
+
+   VideoFullScreen selects the policy (see Video_ComputeCineRect): 0 = legacy
+   centred letterbox (fixed 2x -> 640x400), 1 = scale the 320x200 source up
+   uniformly to fill the frame without distortion. Both collapse to the
+   identical 640x400 layout at 640x480.
+
+   TRUE when it was laid out (again): the frame showing is then to be drawn. */
+static S32 LayOutFilm(T_FILM_RECT *rect) {
+    if (rect->screenW == ModeDesiredX && rect->screenH == ModeDesiredY)
+        return FALSE;
+
+    S32 x0, y0;
+    rect->screenW = ModeDesiredX;
+    rect->screenH = ModeDesiredY;
+    Video_ComputeCineRect((S32)ModeDesiredX, (S32)ModeDesiredY, VideoFullScreen,
+                          &rect->dstW, &rect->dstH, &x0, &y0);
+    memset(Log, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
+    rect->origin = (U8 *)Log + (size_t)y0 * (size_t)ModeDesiredX + (size_t)x0;
+    GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
+    return TRUE;
+}
+
+/* The film's current frame into Log, and its palette. */
+static void DrawFilmFrame(smk smkObject, const T_FILM_RECT *rect, U8 **pal) {
+    ReadNextVideoFrame(smkObject, rect->origin, rect->screenW, rect->dstW, rect->dstH, pal);
+    if (*pal) {
+        // The video is on screen with its own palette; clear FlagBlackPal so
+        // the engine state matches (SetBlackPal at entry left it TRUE). The
+        // tail FadeToBlack() below early-returns when FlagBlackPal is set, so
+        // without this the video would cut, not fade, at its end.
+        FlagBlackPal = FALSE;
+        PaletteSync(*pal);
+    }
+}
+
 /* A movie's sound track mixes music, effects and speech, and plays at the
    sound-effect volume scaled by the master volume, as the 1997 code set it for
    Smacker: SmackVolumePan with BoundRegleTrois(0, MasterVolume, 127, SampleVolume). */
@@ -464,12 +517,17 @@ static void PushCurrentFrameVideoAudio(smk smkObject, const int *tracksToPlay, i
 
 //---------------------------------------------------------------------------
 
+static int s_playacf_playing = 0;
+
+S32 Acf_IsPlaying(void) {
+    return s_playacf_playing;
+}
+
 S32 PlayAcf(const char *name) {
     if (Control_IsVerbose())
         fprintf(stderr, "[control] modal: PlayAcf '%s' -- cutscene, blocks --exit\n", name);
 #ifdef USE_MVIDEO_SMACKER
     {
-        static int s_playacf_playing = 0;
         if (s_playacf_playing) {
             /* Re-entry guard: avoid same video starting repeatedly (e.g. track/life script every frame). */
             return 0;
@@ -563,6 +621,7 @@ S32 PlayAcf(const char *name) {
            turned on looks terrible". Opaque over the whole window while it plays, as the holomap is; what a menu had pinned put back.) */
         S32 filmOpaque[4];
         GpuRenderer_GetOverlayOpaqueRect(&filmOpaque[0], &filmOpaque[1], &filmOpaque[2], &filmOpaque[3]);
+        const S32 wholeOpaque = filmOpaque[0] <= 0 && filmOpaque[1] <= 0 && filmOpaque[2] >= (S32)ModeDesiredX - 1 && filmOpaque[3] >= (S32)ModeDesiredY - 1;
         GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
 
         unsigned long w = 0, h = 0;
@@ -657,23 +716,8 @@ S32 PlayAcf(const char *name) {
             ResumeVideoAudio();
         }
 
-        /* Cinematic framing: size and place the video rectangle once, then
-           paint the whole Log black so every band outside that rectangle
-           (letterbox/pillarbox, sidebars at widths > 640) starts and stays
-           black, and the per-frame blit only touches the video rect. The frame
-           is written directly into Log at the centred origin with proper Log
-           row-stride; no intermediate malloc'd buffer / CopyBlock (which
-           assumes equal src/dst stride and would smear at any width > 640).
-
-           VideoFullScreen selects the policy (see Video_ComputeCineRect):
-           0 = legacy centred letterbox (fixed 2× → 640×400), 1 = scale the
-           320×200 source up uniformly to fill the frame without distortion.
-           Both collapse to the identical 640×400 layout at 640×480. */
-        S32 dstW, dstH, dstX0, dstY0;
-        Video_ComputeCineRect((S32)ModeDesiredX, (S32)ModeDesiredY, VideoFullScreen,
-                              &dstW, &dstH, &dstX0, &dstY0);
-        memset(Log, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
-        U8 *cineOrigin = (U8 *)Log + (size_t)dstY0 * (size_t)ModeDesiredX + (size_t)dstX0;
+        T_FILM_RECT rect = {0, 0, 0, 0, NULL};
+        LayOutFilm(&rect);
 
         U8 *pal = NULL;
         U32 videoStartTicks = 0;
@@ -693,15 +737,8 @@ S32 PlayAcf(const char *name) {
                 PushCurrentFrameVideoAudio(smkObject, tracksToPlay, numTracks, a_d, a_r, a_c, usf);
             }
 
-            ReadNextVideoFrame(smkObject, cineOrigin, ModeDesiredX, dstW, dstH, &pal);
-            if (pal) {
-                // The video is on screen with its own palette; clear FlagBlackPal so
-                // the engine state matches (SetBlackPal at entry left it TRUE). The
-                // tail FadeToBlack() below early-returns when FlagBlackPal is set, so
-                // without this the video would cut, not fade, at its end.
-                FlagBlackPal = FALSE;
-                PaletteSync(pal);
-            }
+            LayOutFilm(&rect);
+            DrawFilmFrame(smkObject, &rect, &pal);
 
             /* Harness one-shot capture — saves a composited frame past the
                cinematic's initial fade-in (frame 0 is uniformly black for the
@@ -740,6 +777,17 @@ S32 PlayAcf(const char *name) {
                 ManageTime();
                 if (MyKey == K_ESC || (Input & I_MENUS))
                     goto fin_play;
+                /* The render size changed, by the present just made (a switch asked
+                   for in the console waits for one) or by the window now: Log is a
+                   new one, so the frame showing is drawn into it, at its size. */
+                Res_ApplyWindowFit();
+                if (LayOutFilm(&rect)) {
+                    if (VideoLogIsEnabled())
+                        Log_Info("[VIDEO] laid out again for %ux%u", (unsigned)rect.screenW, (unsigned)rect.screenH);
+                    DrawFilmFrame(smkObject, &rect, &pal);
+                    BoxStaticAdd(0, 0, (S32)(ModeDesiredX - 1), (S32)(ModeDesiredY - 1));
+                    BoxUpdate();
+                }
                 if (AppActive)
                     everFocused = 1;
                 /* Freeze the cinematic while the console is open or the window has
@@ -828,7 +876,10 @@ S32 PlayAcf(const char *name) {
         BoxStaticFullflip();
         SetBlackPal();
 
-        GpuRenderer_SetOverlayOpaqueRect(filmOpaque[0], filmOpaque[1], filmOpaque[2], filmOpaque[3]);
+        if (wholeOpaque)
+            GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
+        else
+            GpuRenderer_SetOverlayOpaqueRect(filmOpaque[0], filmOpaque[1], filmOpaque[2], filmOpaque[3]);
         FirstTime = AFF_ALL_FLIP;
 
         HQ_ResumeSamples();
