@@ -299,9 +299,11 @@ Upstream main was at `d8b6275c`. Ported by hand from what it gained since the ni
 - The setting is in EXTRA.CPP and BootSettings, not a module of its own.
 
 **Ours, offered or not upstream's yet:**
-- **A film follows a change of resolution** (8899848d). A scene's film crashed on the next frame when `resolution` was changed under it, on every renderer. Upstream crashed the same way: offered as PR #971 (2026-12-24).
+- **A film follows a change of resolution** (8899848d). A scene's film crashed on the next frame when `resolution` was changed under it, on every renderer. Upstream crashed the same way: PR #971, merged 2026-12-24 (51e200b1) with a fix of noctonca's on top, taken here too: the picture is laid out again for another `Log`, not only for another size (`T_FILM_RECT.log`, PLAYACF.CPP).
 - **Land an island's file hasn't** (36d14ed5): a scene on a missing piece of an island is open sea, and no crash.
-- **The ground's texture smoothing** (bee7d303, upstream issue #960; offered as PR #970, 2026-12-24): kept inside each triangle's own piece of the texture, not in tiles of 16 texels. A vertex carries which half of its box the polygon fills (`GpuVertex.Half`).
+- **A place kept after it was refused** (c694281d, not offered yet): `CheckValidObjPos` keeps the wall of the last place it tried (`NumDecorsCol`), so a refused place can pass for the next one, and the last place tried is used when every one is refused.
+- **No last valid place after a load** (c694281d, not offered yet): a save made on a valid place doesn't hold one, and the engine only takes one as he next moves. Drowned before that, the clover puts back whatever was in the buffer.
+- **The ground's texture smoothing** (bee7d303, upstream issue #960; PR #970, merged 2026-12-24 as 14a54cad): kept inside each triangle's own piece of the texture, not in tiles of 16 texels. A vertex carries which half of its box the polygon fills (`GpuVertex.Half`).
 
 **The host tests** build and pass again, all 82 (3d9c6628): seventeen hadn't linked since the platform layer's port, so nobody had run them.
 

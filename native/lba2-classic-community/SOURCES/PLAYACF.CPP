@@ -375,11 +375,13 @@ static void ReadNextVideoFrame(smk smkObject, U8 *destOrigin, U32 destStride, S3
 /* Where a film's picture goes in Log, for the render size it was worked out
    at. The size can change while the film plays (the `resolution` console verb,
    the race game's window resized: RES_SWITCH.CPP), and a switch makes Log anew,
-   so nothing here outlives one. */
+   so nothing here outlives one: the picture is laid out again for another Log
+   too, as the size can be back where it was (upstream PR #971, noctonca's). */
 typedef struct {
     U32 screenW, screenH;
     S32 dstW, dstH;
     U8 *origin;
+    U8 *log;
 } T_FILM_RECT;
 
 /* Cinematic framing: size and place the video rectangle once for a render
@@ -397,7 +399,7 @@ typedef struct {
 
    TRUE when it was laid out (again): the frame showing is then to be drawn. */
 static S32 LayOutFilm(T_FILM_RECT *rect) {
-    if (rect->screenW == ModeDesiredX && rect->screenH == ModeDesiredY)
+    if (rect->log == (U8 *)Log && rect->screenW == ModeDesiredX && rect->screenH == ModeDesiredY)
         return FALSE;
 
     S32 x0, y0;
@@ -407,6 +409,7 @@ static S32 LayOutFilm(T_FILM_RECT *rect) {
                           &rect->dstW, &rect->dstH, &x0, &y0);
     memset(Log, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
     rect->origin = (U8 *)Log + (size_t)y0 * (size_t)ModeDesiredX + (size_t)x0;
+    rect->log = (U8 *)Log;
     GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
     return TRUE;
 }
@@ -716,7 +719,7 @@ S32 PlayAcf(const char *name) {
             ResumeVideoAudio();
         }
 
-        T_FILM_RECT rect = {0, 0, 0, 0, NULL};
+        T_FILM_RECT rect = {0, 0, 0, 0, NULL, NULL};
         LayOutFilm(&rect);
 
         U8 *pal = NULL;
