@@ -11,8 +11,9 @@ namespace LBAAssembler.Terrain.SkatePark;
 internal static class ParkTerrain
 {
     public const string LookIsland = "PLATFORM";
-    // the sky plane well over the cliffs (black: ParkPalette.Sky), the light on flat ground (SnowTerrain's), the black fog's start and end
-    private const int SkyHeight = (int)ParkDesign.Roof, StartZFog = 14000, ClipZFar = 32000, SunAlpha = 640;
+    // the sky plane at the hall's roof (rock: ParkPalette.Sky), the light on flat ground (SnowTerrain's), the fog's start and end -- the
+    // rock's own dark (ParkPalette.Fog), 40 m off: the hall's far end is lost in it
+    private const int SkyHeight = (int)ParkDesign.Roof, StartZFog = 13000, ClipZFar = 28500, SunAlpha = 640;
     private const int Variants = 4;
 
     public sealed record Result(IslandFile Island, List<string> Log);

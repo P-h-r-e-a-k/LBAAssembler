@@ -7,7 +7,8 @@ namespace LBAAssembler.Terrain.SkatePark;
 // together into one large open space"): one underground island of two cubes, 128 x 64 cells -- about 92 x 46 m, a cell 0.72 m -- its
 // ground the park's floors, tiers, ramps and trenches as the joined plan lays them out (E:/dump/TEMP/nov30/skate/plan_joined.png,
 // M4_park_spec.md). x east, z south, in the park's cells from its north-west corner; heights in the game's units.
-//   West cube, the street side: 1 the lift landing (upper tier), 2 the temple landing and its door, 3 the Temple Steps down to 4 the plaza,
+//   West cube, the street side: 1 the lift landing (upper tier), 2 the temple landing and its door, 3 the Temple Steps (real steps: a
+//   model on a bank) down to 4 the plaza,
 //   5 the lava moat, 6 the rail garden, 7 the long bank up the west side to the upper tier, 8 the ledges, 9 the mini ramp and its stand
 //   (where the park office's gravel was); quarter-pipes at the lanes' ends (Quarters), the snack hatch on the north wall.
 //   The join: 10 the junction plaza on the cube edge.

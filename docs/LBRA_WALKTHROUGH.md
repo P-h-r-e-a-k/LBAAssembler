@@ -1267,13 +1267,14 @@ on them. The tunnel's finished: you may as well use it."
 The Wannies' tunnel leads to Mosquibees Island.
 
 **On the side: the skate park.** The Wannies' mine is a skate park now, one hall of the mine under a roof of rock and timber beams,
-lit by hanging lamps and floodlights on pillars of rock. Its two ways in are the mine's lift and the temple's door, and it's ridden on
-the Hoverboard. It isn't part of the story: come when you like.
+lit by hanging lamps (a pool of light on the floor under each) and floodlights on pillars of rock. Its two ways in are the mine's lift
+and the temple's door, each a timber mouth in the rock, and it's ridden on the Hoverboard. It isn't part of the story: come when you like.
 
 The street side (in from the lift or the temple):
-- the **Temple Steps** down from the temple's landing, a handrail each side and a hubba ledge down the middle;
+- the **Temple Steps** down from the temple's landing: thirty-two concrete steps between two low walls, a handrail each side and a hubba
+  ledge down the middle (the board rides down them on the nosings' line);
 - the **plaza** at their foot: two flat rails, a funbox, a manual pad, a long ledge, and the kicker over the **lava moat**;
-- the **ledges' lane** on the west, a quarter-pipe under the lift landing at its head; the **long bank** beside it up to the lift landing, a
+- the **ledges' lane** on the west (one ledge painted red), a quarter-pipe under the lift landing at its head; the **long bank** beside it up to the lift landing, a
   quarter-pipe at its foot;
 - the **rail garden** south of the moat, a long quarter-pipe on the south wall where its lines end;
 - the **mini ramp** in the south-west corner, of plywood, a stand of seats beside it;
@@ -1285,11 +1286,13 @@ The Pit (east, across the junction):
 - facing the Big Wall, a quarter-pipe as high as the vert ramp: drop down the wall and it throws you into a vert air;
 - the **vert ramp** behind it, of plywood; you drop in from its decks;
 - the **spine** on the Pit's floor, a quarter-pipe at the east end of its line;
-- the **lava channel**, and south of it the **Timber Line** and the **pool**: a kidney of three lobes, deep and shallow ends run into one
-  another, pool coping round its rim and a band of blue tiles under it;
+- the **lava channel**, and south of it the **Timber Line** and the **pool**: a kidney of three lobes run into one
+  another, pool coping round its rim and a band of blue tiles under it (one depth all through);
 - the **mine-cart track** round the upper rim, a grind from the lift landing to the Pit's floor.
 
-Every lane ends in a quarter-pipe that sends the board back, so a line can go on as long as you can hold it.
+Every lane ends in a quarter-pipe that sends the board back, so a line can go on as long as you can hold it. The floor shows where the
+lines run: wheel marks into every quarter-pipe and along the lanes. The tiers' faces are board-marked concrete, with the park's own
+graffiti on them (PUMP, ROLL, CARVE, DROP), and the lava's edges are kerb stones painted yellow and black.
 
 **The coach** stands on the lift landing and gives ten goals, one at a time: a 500-point combo; a grind of a second and a half; a Lava
 Gap; a manual of three seconds; a metre and a half of air off the vert (the Big Wall's line does it); four seconds on the cart track; an
