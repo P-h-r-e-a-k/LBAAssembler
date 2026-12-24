@@ -1119,10 +1119,31 @@ farm's gate. Its manager is on the top floor, among the crops under the lamps.
 **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
 barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
 
+**The manager:** "One thing more. A ball only bounces off their brass: it takes a laser bolt to stop a clockwork hen. Here, take the
+farm's old laser pistol."
+
+**Found:** Laser pistol. It won't fire: its red crystal burnt out years ago. The barley field's gate stays shut until it does.
+
+**The red crystal.** The manager says where: under Celebration Island, below the Dark Monk's temple.
+
+- **A pick-axe**, 20 zlitos, from the bazaar in the village. Its door is reached from the tunnels under the village, like the farm.
+- **The yellow taxi**, 5 zlitos, from the village to Celebration Island: just Twinsen, the car stays where it's parked.
+- **In the Dark Monk's temple** a round plate in the floor is a lift. It goes down to a ring of red crystal on the volcano's island, with
+  no other way out.
+- **Use the pick-axe on the crystal.** The splinter goes straight into the pistol, and it hums. (Without a pick-axe he says what he
+  needs, and the lift takes him back up.)
+- Up in the lift, back with the yellow taxi (5 zlitos), and down to the farm.
+- **Short of the taxi's 5 zlitos?** A five-zlito coin turns over the middle of the temple's round red altar, in from the island's door.
+  **Action** facing it: it spins up and bursts into a fountain of zlitos, 30 of them, that land on the floor all round the altar. Walk over
+  them; they fade after half a minute. The coin is back each time Twinsen comes in. (The driver, to somebody without the fare: "Short of
+  the fare, champ? Folk leave their offerings in the Dark Monk's temple. He's never spent a single one.") It is there until the island's
+  statue rises.
+
+Somebody who took a splinter of red crystal on an earlier visit has it put into the pistol by the manager there and then: straight on to the field.
+
 **10. The barley field.** Through the gate at the east end of the crops floor's main aisle. Ten clockwork hens peck their way along the rows. Every hen Twinsen
 hits bursts apart in a shower of cogs, springs and plates. If they eat the field bare before all ten are down, the gardener sows it
-again, the hens are wound back up, and Twinsen tries again. If Twinsen has no magic ball, the field's gardener lends him the farm's old
-scaring ball for the round.
+again, the hens are wound back up, and Twinsen tries again. Only the laser pistol stops a hen; the magic ball bounces off.
 
 **11. The manager again.**
 
