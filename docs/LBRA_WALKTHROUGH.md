@@ -1330,7 +1330,9 @@ Every lane ends in a quarter-pipe that sends the board back, so a line can go on
 Gap; a manual of three seconds; a metre and a half of air off the vert (the Big Wall's line does it); four seconds on the cart track; an
 Invert; a combo of six tricks; a 10,000-point combo; a McTwist. Six Wannies skate the park and eight more watch.
 
-**Riding the board.** On the Hoverboard in the park the view goes behind Twinsen and follows him, and the board is ridden with his own keys:
+**Riding the board.** On the Hoverboard in the park the view goes behind Twinsen and follows him, far enough back to see what he rides
+at; at a wall or in the half-pipe it stands to the side instead, the lip in view, and stays there from wall to wall. The board is ridden
+with his own keys:
 
 - **Forward** pushes; **left and right** carve. **Behaviour action** held crouches him, and letting go pops an ollie: the longer the
   crouch, the higher. Left or right held in the crouch winds him up, and the pop throws him round that way.

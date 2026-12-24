@@ -149,7 +149,7 @@
 #define RACESKATE_BAIL_MS 1200
 #define RACESKATE_BAIL_MIN_S 0.45                            // up again this soon with a key down
 #define RACESKATE_BAIL_FRICTION (4.0 * RACESKATE_UNITS_PER_M) // he slides on as he falls, slowing this fast
-#define RACESKATE_HINT_MS 9000                               // the keys' lines on the screen as he gets on the board
+#define RACESKATE_HINT_MS 5000                               // the keys' lines on the screen as he gets on the board (gone at the first trick landed)
 #define RACESKATE_SAY_MS 1300                                // a landing's word on the screen
 #define RACESKATE_STEP_UP 160                                // more than this up in one step is a wall, not ground
 #define RACESKATE_CLIMB_REACH 64                             // ... and ground ahead rising more than RACESKATE_MAX_CLIMB times this
@@ -185,7 +185,7 @@
 #define RACESKATE_FLIP_LEEWAY_S 0.06                         // a flip this near round at the landing is round
 #define RACESKATE_COMBO_QUIET_S 0.5                          // a combo pays out after this long riding with nothing going
 #define RACESKATE_REVERT_S 0.25                              // Dodge this soon before landing back on a wall: a revert ...
-#define RACESKATE_REVERT_GRACE_S 2.0                         // ... and the combo kept going this long, to the next wall
+#define RACESKATE_REVERT_GRACE_S 2.8                         // ... and the combo kept going this long, to the next wall
 #define RACESKATE_LIP_GRACE_S 1.6                            // after a lip trick, the same
 #define RACESKATE_LIP_REACH 200                              // a lip trick: Action this near the coping along the wall ...
 #define RACESKATE_LIP_FAST (2.5 * RACESKATE_UNITS_PER_M)     // ... going up it slower than this
@@ -2002,7 +2002,7 @@ void RaceSkate_Draw(void) {
         if (!goal) SkText(width / 2, height / 3 + 40, "Every goal done: back to the coach!", 0, LBAWHITE);
     }
     // the flick's keys, the first times he gets on the board (the park's skaters tell the rest)
-    if (now - s_hintAt < RACESKATE_HINT_MS && now - s_goalAt >= RACESKATE_GOAL_MS) {
+    if (now - s_hintAt < RACESKATE_HINT_MS && now - s_goalAt >= RACESKATE_GOAL_MS && s_paidAt < s_hintAt && !s_combo.Nb) {
         // (a line wider than the screen: in two, at its colon)
         static const char *const hint[2] = {"Use weapon with a direction: flick the board", "Hold it, let go as the board comes flat: your own catch"};
         S32 y = 56;
@@ -2297,20 +2297,42 @@ void RaceSkate_Pose(T_OBJ_3D *obj, S32 before) {
 }
 
 // ---- the camera ----
-// Riding in the park the view follows him (FOLLOWCAM.CPP's own-eye hook, by way of RACEMOD.CPP RaceCameraEye): behind and above,
-// looking the way he goes over the ground -- turned after him no faster than RACESKATE_CAM_TURN, held in the air, on a wall turned to
-// the wall -- further back and up the higher he is and the faster he goes, and never under the park's ground or in the rock round it.
-// Only with the camera that follows (the Options' Auto, on while he rides here: PERSO.CPP); a view the player turned by hand is his.
-#define RACESKATE_CAM_BACK 2500.0     // behind him, standing
-#define RACESKATE_CAM_UP 1150.0       // over the board
-#define RACESKATE_CAM_LOOK 650.0      // the point looked at: this far over the board ...
-#define RACESKATE_CAM_AHEAD 350.0     // ... and ahead of him
+// Riding in the park the view follows him (FOLLOWCAM.CPP's own-eye hook, by way of RACEMOD.CPP RaceCameraEye). Over the flat and the
+// street it stands behind and above, far enough back to show what he rides at, looking the way he goes -- turned after him no faster
+// than RACESKATE_CAM_TURN, held in the air. At a wall (a quarter, a half-pipe, a spine: on it, over it, or on the flat before it) it
+// stands to the side, along the wall, and looks across at him: the wall's curve and its lip are in the picture under him the whole
+// air through, and between a half-pipe's two walls it doesn't turn. Never under the park's ground. Only with the camera that follows
+// (the Options' Auto, on while he rides here: PERSO.CPP); a view the player turned by hand is his.
+#define RACESKATE_CAM_BACK 3700.0     // behind him, standing
+#define RACESKATE_CAM_UP 1750.0       // over the board
+#define RACESKATE_CAM_LOOK 420.0      // the point looked at: this far over the board ...
+#define RACESKATE_CAM_AHEAD 1100.0    // ... and ahead of him
 #define RACESKATE_CAM_TURN 2.4        // radians/s
 #define RACESKATE_CAM_CLEAR 320.0     // the eye this far over the ground
-static struct { int On; double Yaw, Back, Up, Pull, Ty; S32 Last; } s_cam;
+#define RACESKATE_CAM_SIDE 5000.0     // at a wall: to the side of him, along it
+#define RACESKATE_CAM_SIDE_UP 900.0   // ... over the point looked at
+#define RACESKATE_CAM_SIDE_OUT 1500.0  // ... and out from the wall
+#define RACESKATE_CAM_NEAR 1900.0     // a wall this near past the foot of its curve (or his board on it or over it) is the view's
+#define RACESKATE_CAM_STAY_S 1.3      // ... and stays so this long after
+static struct { int On, Wall; double Yaw, Back, Up, Pull, Ty, Side, Sx, Sz, Ox, Oz, Lx, Lz, WallAt; S32 Last; } s_cam;
 static double CamGround(double x, double z) {
     if (x < 0 || x > 32767 || z < 0 || z > 32767) return -1e9;
     return GroundY(x, z);
+}
+// The wall the view is for, if any: the nearest quarter (not a bowl) he is on, over, or near the foot of
+static int CamWall(void) {
+    int best = -1;
+    double bestD = 1e9;
+    for (int i = 0; i < s_nbQ; i++) {
+        const T_SK_QUARTER *q = &s_q[i];
+        if (q->Bowl || q->Scene != (S32)NumCube) continue;
+        T_SK_FRAME f;
+        double d, w;
+        Frame(q, s.X, s.Z, &f, &d, &w);
+        if (fabs(w) > q->Length / 2 + 300 || d < -1400 || d > q->Radius + RACESKATE_CAM_NEAR) continue;
+        if (fabs(d) < bestD) { bestD = fabs(d); best = i; }
+    }
+    return best;
 }
 S32 RaceSkate_Camera(S32 *eye, S32 *target) {
     if (s.Mode == SK_OFF || s.Mode == SK_BURNT || !RaceSkate_On() || ManualCameraOrbitActive || FollowCamReengageDelay > 0) { s_cam.On = 0; return FALSE; }
@@ -2319,37 +2341,76 @@ S32 RaceSkate_Camera(S32 *eye, S32 *target) {
     dt = Clampd(dt, 0, 0.1);
     const double speed = SpeedH() / RACESKATE_UNITS_PER_M;
     const double floorY = GroundY(s.X, s.Z), air = s.Mode == SK_AIR || s.Mode == SK_QUARTER || s.Mode == SK_LIP ? fmax(0, s.Y - floorY) : 0;
+    if (!s_cam.On) {
+        s_cam.On = 1;
+        s_cam.Wall = 0;
+        s_cam.Yaw = s.Yaw;
+        s_cam.Back = RACESKATE_CAM_BACK; s_cam.Up = RACESKATE_CAM_UP; s_cam.Pull = 1; s_cam.Ty = s.Y;
+        s_cam.Side = s_cam.Ox = s_cam.Oz = s_cam.Lx = s_cam.Lz = 0;
+        s_cam.WallAt = -100;
+    }
+    // at a wall: which side of him the view stands, kept from wall to wall (a half-pipe's two have the one line)
+    const int wi = s.Mode == SK_BAIL ? -1 : CamWall();
+    double outX = 0, outZ = 0, room = 1e9;
+    if (wi >= 0) {
+        const T_SK_QUARTER *q = &s_q[wi];
+        T_SK_FRAME f;
+        double d, w;
+        Frame(q, s.X, s.Z, &f, &d, &w);
+        if (!s_cam.Wall) {
+            // (the side the view is on already, or the longer end of the wall)
+            double fx, fz;
+            Forward(s_cam.Yaw, &fx, &fz);
+            const double score = -(fx * q->Tx + fz * q->Tz) - 0.6 * w / (q->Length / 2 + 1);
+            s_cam.Sx = score >= 0 ? q->Tx : -q->Tx;
+            s_cam.Sz = score >= 0 ? q->Tz : -q->Tz;
+        } else if (s_cam.Sx * q->Tx + s_cam.Sz * q->Tz >= 0) { s_cam.Sx = q->Tx; s_cam.Sz = q->Tz; }
+        else { s_cam.Sx = -q->Tx; s_cam.Sz = -q->Tz; }
+        s_cam.Wall = 1;
+        s_cam.WallAt = s.Clock;
+        outX = q->Fx * RACESKATE_CAM_SIDE_OUT; outZ = q->Fz * RACESKATE_CAM_SIDE_OUT;
+        // (the eye kept within a long wall's ends)
+        const double along = (s_cam.Sx * q->Tx + s_cam.Sz * q->Tz >= 0 ? 1 : -1);
+        if (q->Length / 2 > 3000) room = q->Length / 2 - 250 - along * w;
+    } else if (s_cam.Wall && (s.Clock - s_cam.WallAt > RACESKATE_CAM_STAY_S || s.Mode == SK_BAIL)) s_cam.Wall = 0;
+    const double side = s_cam.Wall ? 1 : 0;
+    s_cam.Side += (side - s_cam.Side) * (1 - exp(-dt / 0.3));
     // the way the view looks
     double want = s_cam.Yaw;
-    const int wall = s.Quarter >= 0 && !s_q[s.Quarter].Bowl && (s.Mode == SK_QUARTER || s.Mode == SK_LIP);
-    if (wall) want = atan2(-s_q[s.Quarter].Fx, -s_q[s.Quarter].Fz);
+    if (s_cam.Wall) want = atan2(-s_cam.Sx, -s_cam.Sz);
     else if (s.Mode == SK_AIR || s.Mode == SK_BAIL) want = s_cam.Yaw;
     else if (speed > 1.2) want = atan2(s.Vx, s.Vz);
     else if (s.Mode == SK_GROUND && speed < 0.3) want = s.Yaw;
-    if (!s_cam.On) {
-        s_cam.On = 1;
-        s_cam.Yaw = s.Mode == SK_GROUND ? s.Yaw : want;
-        s_cam.Back = RACESKATE_CAM_BACK; s_cam.Up = RACESKATE_CAM_UP; s_cam.Pull = 1; s_cam.Ty = s.Y;
-    }
     double diff = fmod(want - s_cam.Yaw, 2 * M_PI);
     if (diff > M_PI) diff -= 2 * M_PI;
     if (diff < -M_PI) diff += 2 * M_PI;
     s_cam.Yaw += Clampd(diff * 2.2, -RACESKATE_CAM_TURN, RACESKATE_CAM_TURN) * dt;
-    const double k = 1 - exp(-dt / 0.35);
-    s_cam.Back += (RACESKATE_CAM_BACK + 70 * speed + 0.45 * air - s_cam.Back) * k;
-    s_cam.Up += (RACESKATE_CAM_UP + 0.3 * air - s_cam.Up) * k;
+    const double k = 1 - exp(-dt / 0.35), sd = s_cam.Side;
+    double back = (RACESKATE_CAM_BACK + 90 * speed + 0.45 * air) * (1 - sd) + (RACESKATE_CAM_SIDE * (s.Mode == SK_LIP ? 0.64 : 1) + 0.35 * air) * sd;   // (nearer for a trick on the lip)
+    if (s_cam.Wall && back > room) back = fmax(room, 3000);
+    s_cam.Back += (back - s_cam.Back) * k;
+    s_cam.Up += ((RACESKATE_CAM_UP + 0.3 * air) * (1 - sd) + (RACESKATE_CAM_LOOK + RACESKATE_CAM_SIDE_UP) * sd - s_cam.Up) * k;
+    s_cam.Ox += (outX - s_cam.Ox) * (1 - exp(-dt / 0.5));
+    s_cam.Oz += (outZ - s_cam.Oz) * (1 - exp(-dt / 0.5));
     // (the height looked at eased: a pop or a landing doesn't jolt the view)
     s_cam.Ty += (s.Y - s_cam.Ty) * (1 - exp(-dt / 0.12));
     double fx, fz;
     Forward(s_cam.Yaw, &fx, &fz);
-    // the eye pulled in where the rock or a wall of the park stands over it; then lifted over what is under it
+    // the point looked at: ahead of him the way the view looks; from the side, a little the way he goes
+    const double lead = Clampd(0.28, 0, 1100 / (SpeedH() + 1));
+    const double lx = fx * RACESKATE_CAM_AHEAD * (1 - sd) + s.Vx * lead * sd, lz = fz * RACESKATE_CAM_AHEAD * (1 - sd) + s.Vz * lead * sd;
+    s_cam.Lx += (lx - s_cam.Lx) * (1 - exp(-dt / 0.4));
+    s_cam.Lz += (lz - s_cam.Lz) * (1 - exp(-dt / 0.4));
+    // the eye pulled in where the ground under it stands well over him (a wall behind him, the deck he dropped off: it hid him); then
+    // lifted over what is under it
     double pull = 0.35;
     const double ey0 = s_cam.Ty + s_cam.Up;
+    const double bx = s.X + s_cam.Ox * sd, bz = s.Z + s_cam.Oz * sd;
     for (double f = 1.0; f > 0.36; f -= 0.08) {
-        if (CamGround(s.X - fx * s_cam.Back * f, s.Z - fz * s_cam.Back * f) + RACESKATE_CAM_CLEAR <= ey0 + 600) { pull = f; break; }
+        if (CamGround(bx - fx * s_cam.Back * f, bz - fz * s_cam.Back * f) + RACESKATE_CAM_CLEAR <= s_cam.Ty + 1100) { pull = f; break; }
     }
     s_cam.Pull += (pull - s_cam.Pull) * (pull < s_cam.Pull ? 1 - exp(-dt / 0.08) : 1 - exp(-dt / 0.6));
-    const double ex = s.X - fx * s_cam.Back * s_cam.Pull, ez = s.Z - fz * s_cam.Back * s_cam.Pull;
+    const double ex = bx - fx * s_cam.Back * s_cam.Pull, ez = bz - fz * s_cam.Back * s_cam.Pull;
     double ey = ey0;
     const double under = CamGround(ex, ez) + RACESKATE_CAM_CLEAR;
     if (ey < under) ey = under;
@@ -2362,9 +2423,9 @@ S32 RaceSkate_Camera(S32 *eye, S32 *target) {
         if (ey < q->Top + RACESKATE_CAM_CLEAR + 250) ey = q->Top + RACESKATE_CAM_CLEAR + 250;
     }
     eye[0] = (S32)floor(ex + 0.5); eye[1] = (S32)floor(ey + 0.5); eye[2] = (S32)floor(ez + 0.5);
-    target[0] = (S32)floor(s.X + fx * RACESKATE_CAM_AHEAD + 0.5);
+    target[0] = (S32)floor(s.X + s_cam.Lx + 0.5);
     target[1] = (S32)floor(s_cam.Ty + RACESKATE_CAM_LOOK + 0.5);
-    target[2] = (S32)floor(s.Z + fz * RACESKATE_CAM_AHEAD + 0.5);
+    target[2] = (S32)floor(s.Z + s_cam.Lz + 0.5);
     return TRUE;
 }
 
@@ -2446,8 +2507,8 @@ void RaceSkate_People(void) {
             b->Obj.X = a->Obj.X;
             b->Obj.Y = (S32)(y + hop) + RACESKATE_RIDER_BOARD;
             b->Obj.Z = a->Obj.Z;
-            b->Obj.Beta = beta;
-            b->Obj.Alpha = BetaOfYaw(atan2(ny - y, 200.0) * RACESKATE_PITCH_SIGN);
+            // (its nose up the slope whichever way it heads: Orient -- Alpha alone is a turn about the world's x)
+            Orient(atan2(nx - x, nz - z), atan2(ny - y, 200.0), 0, &b->Obj.Alpha, &b->Obj.Beta, &b->Obj.Gamma);
         }
     }
 }
