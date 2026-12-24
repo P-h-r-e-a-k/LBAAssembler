@@ -1116,6 +1116,13 @@ Goal: %s | Objectif : %s | Ziel: %s | Objetivo: %s | Obiettivo: %s | Objetivo: %
 Goal! | Objectif atteint ! | Ziel geschafft! | ¡Objetivo cumplido! | Obiettivo raggiunto! | Objetivo cumprido!
 Every goal done: back to the coach! | Tous les objectifs sont atteints : retourne voir le coach ! | Alle Ziele geschafft: zurück zum Trainer! | Todos los objetivos cumplidos: ¡vuelve con el entrenador! | Tutti gli obiettivi raggiunti: torna dal coach! | Todos os objetivos cumpridos: volte ao treinador!
 Bail | Chute | Sturz | Caída | Caduta | Queda
+Clean | Propre | Sauber | Limpio | Pulito | Limpo
+Clean catch | Belle reprise | Sauber gefangen | Bien atrapada | Presa pulita | Bem apanhada
+Sketchy | Limite | Wackelig | Justito | Traballante | Tremido
+Saved! | Rattrapé ! | Gerettet! | ¡Salvado! | Salvato! | Salvo!
+Missed | Raté | Verfehlt | Fallado | Mancata | Falhou
+Use weapon with a direction: flick the board | Utilisation arme avec une direction : fais tourner la planche | Waffengebrauch mit Richtung: das Brett flippen | Usar arma con una dirección: gira la tabla | Utilizzazione arma con una direzione: fai girare la tavola | Utilizar arma com uma direção: roda a prancha
+Hold it, let go as the board comes flat: your own catch | Maintiens, relâche quand la planche revient à plat : tu la rattrapes | Halten, loslassen, wenn das Brett flach liegt: dein Catch | Mantén, suelta cuando la tabla vuelva plana: la atrapas tú | Tieni, rilascia quando la tavola torna piatta: la riprendi tu | Mantém, larga quando a prancha ficar plana: apanha-la tu
 ## The Francos' farm's barley field (RACEHENS.CPP)
 Hens: %d/%d | Poules : %d/%d | Hühner: %d/%d | Gallinas: %d/%d | Galline: %d/%d | Galinhas: %d/%d
 Barley: %d%% | Orge : %d%% | Gerste: %d%% | Cebada: %d%% | Orzo: %d%% | Cevada: %d%%

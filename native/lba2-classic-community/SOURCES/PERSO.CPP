@@ -43,6 +43,7 @@ extern S32 GfxDitherShading;
 #include <SVGA/SCREEN.H>
 #include <SYSTEM/KEYBOARD_KEYS.H>
 #include "FOLLOWCAM.H"
+#include "RACESKATE.H" /* RaceSkate_On: the skate park's view behind the board */
 #include "FOLLOWCAM_CFG.H"  /* the *_DEFAULT tunables, read and written by the cfg below */
 #include "FOLLOWCAM_MATH.H" /* FollowCamIsoStep: one frame of the interior follow */
 #include "BOOT_EXIT.H"
@@ -2113,12 +2114,13 @@ restartloop:
                    under the ground, the race-track mode's foot_room= -- the palace's dungeon: the classic camera saw the floor over him) */
                 /* (not in a car driven indoors, drive_in=: the room's own camera there for now -- the user, 2026-11-15, "Let's omit the
                    chase camera for indoor scenes at the moment"; back to Auto as the car comes out) */
-                const S32 autoNow = (Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR) || RaceMod_FootRoom();
+                /* (and on the Hoverboard in the skate park, the park's view behind him -- RACESKATE.CPP RaceSkate_Camera) */
+                const S32 autoNow = (Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR) || RaceMod_FootRoom() || RaceSkate_On();
                 if (FollowCameraInCar AND autoNow != (FollowCamera != 0)) {
                     FollowCamera = autoNow;
                     if (FollowCamera)
                         FollowCamResetToView();
-                    Log_Info("[camera] %s camera: Twinsen %s", FollowCamera ? "Auto" : "Classic", Comportement == C_BUGGY ? "in his car" : FollowCamera ? "on foot in a room under the ground" : "on foot");
+                    Log_Info("[camera] %s camera: Twinsen %s", FollowCamera ? "Auto" : "Classic", Comportement == C_BUGGY ? "in his car" : RaceSkate_On() ? "on his board in the skate park" : FollowCamera ? "on foot in a room under the ground" : "on foot");
                 }
                 if (FollowCamera AND CubeMode == CUBE_EXTERIEUR)
                     UpdateFollowCameraExt();

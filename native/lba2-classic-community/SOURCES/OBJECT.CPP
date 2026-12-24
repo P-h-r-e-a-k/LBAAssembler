@@ -5448,7 +5448,10 @@ S32 AffOneObject(T_SORT *pt) {
         if (GpuRenderer_IsActive() AND(CubeMode == CUBE_EXTERIEUR OR(GpuScene AND CubeMode == CUBE_INTERIEUR))) {
             GpuRenderer_Begin3DPass();
         }
+        // (on the Hoverboard in the skate park he is posed by what the board does -- RACESKATE.CPP -- and his frame put back after)
+        if (numobj == NUM_PERSO) RaceSkate_Pose(&ptrobj->Obj, TRUE);
         aff = ObjectDisplay(&ptrobj->Obj);
+        if (numobj == NUM_PERSO) RaceSkate_Pose(&ptrobj->Obj, FALSE);
         // (Twinsen's arms again over the duvet he reaches over -- RACEMOD.CPP pull=)
         if (aff) RaceMod_DrawOver(numobj);
         if (GpuRenderer_IsActive() AND(CubeMode == CUBE_EXTERIEUR OR(GpuScene AND CubeMode == CUBE_INTERIEUR))) {

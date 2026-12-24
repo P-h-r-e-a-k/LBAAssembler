@@ -3,6 +3,7 @@
 #define RACESKATE_H
 
 #include <SYSTEM/ADELINE_TYPES.H>
+#include <OBJECT/AFF_OBJ.H>
 
 // The race file's skate_* lines (RACEMOD.CPP hands each one over): TRUE when the key was one of them.
 S32 RaceSkate_Key(const char *key, const char *value);
@@ -26,6 +27,12 @@ void RaceSkate_Draw(void);
 // `when skate <state>` (CONSOLE_CMD.CPP, CONTROL.CPP) -- a scripted run's trick pressed in the air, at the coping
 S32 RaceSkate_ModeNow(void);
 S32 RaceSkate_ModeByName(const char *name);
+// The view while he rides in the park (RACEMOD.CPP RaceCameraEye, FOLLOWCAM.CPP's own-eye hook): the eye's place and the point looked at;
+// FALSE off the board, out of the park, or while the player turns the camera by hand
+S32 RaceSkate_Camera(S32 *eye, S32 *target);
+// The hero as he is drawn on the board (OBJECT.CPP, round his ObjectDisplay): `before` TRUE poses him -- his heading, pitch and lean, his
+// legs, arms and the board on its bones, over the frame of his animation -- FALSE puts his frame back as it was
+void RaceSkate_Pose(T_OBJ_3D *obj, S32 before);
 // The park's Wannie skaters round their loops, a frame (RACEMOD.CPP's frame, whoever is on the board or not)
 void RaceSkate_People(void);
 

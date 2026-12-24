@@ -13640,6 +13640,10 @@ static S32 RaceCameraEye(S32 *eye, S32 *target) {
     FollowCamArmPercent = Comportement == C_BUGGY ? (S32)floor(100 + (RACE_VIEW_FAR_ARM - 100) * s_viewW + 0.5) : 100;
     s_viewTunnel = 0;
     if (s_insideOn) { FollowCamEyeWho = "inside"; return TRUE; }
+    // (on the Hoverboard in the skate park: the park's own view -- RACESKATE.CPP)
+    // (close behind him: the near plane pulled in as the tunnel's camera has it, or the ground under the eye, nearer than the exterior's
+    // near plane, is cut away)
+    if (RaceSkate_Camera(eye, target)) { FollowCamEyeWho = "skate"; InsideNear(1); return TRUE; }
     if (FootRoomCamera(eye, target)) { FollowCamEyeWho = "room"; return TRUE; }
     // (which of them placed the eye: the camera trace's, FOLLOWCAM.CPP camtrace)
     if (ArcCamera(eye, target)) { FollowCamEyeWho = "arc"; return TRUE; }
