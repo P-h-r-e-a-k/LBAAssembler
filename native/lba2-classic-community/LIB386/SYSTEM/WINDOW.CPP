@@ -93,12 +93,13 @@ void ManageWindow() {}
 
 // (LBA Assembler's own: the SDL3 backend's, where the window lives -- LIB386/PLATFORM/SDL3/WINDOW.CPP)
 bool SDL3_IsPresenting(void);
+bool Video_InPresentCallbacks(void); // LIB386/SVGA/SDL.CPP
 void SDL3_SetWindowTitle(const char *title);
 bool SDL3_TakeSettledResize(U32 settleMs, U32 *outPixelW, U32 *outPixelH);
 bool SDL3_GetWindowedSize(S32 *outW, S32 *outH, bool *outMaximized);
 void SDL3_RestoreWindowedSize(S32 w, S32 h, bool maximized);
 void SDL3_SetWindowVisible(bool visible);
-bool Window_IsRendererTextureLocked(void) { return SDL3_IsPresenting(); }
+bool Window_IsRendererTextureLocked(void) { return SDL3_IsPresenting() || Video_InPresentCallbacks(); }
 void SetWindowTitle(const char *title) { SDL3_SetWindowTitle(title); }
 bool Window_TakeSettledResize(U32 settleMs, U32 *outPixelW, U32 *outPixelH) { return SDL3_TakeSettledResize(settleMs, outPixelW, outPixelH); }
 bool Window_GetWindowedSize(S32 *outW, S32 *outH, bool *outMaximized) { return SDL3_GetWindowedSize(outW, outH, outMaximized); }

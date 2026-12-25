@@ -249,11 +249,22 @@ void SetPresentTimingCallbacks(PresentTimingFn begin, PresentTimingFn end) {
     s_presentEnd = end;
 }
 
+static bool s_inCallbacks = false; /* the present's callbacks are running: a command served there may not change the window (Video_InPresentCallbacks) */
+
+bool Video_InPresentCallbacks(void) { return s_inCallbacks; }
+
 static void ApplyOverlays(U32 *pixels, U32 pitch, U32, U32, const U8 *palette) {
+    s_inCallbacks = true;
     if (s_prePresent)
         s_prePresent(pixels, pitch, ModeResX, ModeResY, palette);
     if (s_overlayPrePresent)
         s_overlayPrePresent(pixels, pitch, ModeResX, ModeResY, palette);
+    s_inCallbacks = false;
+}
+
+/* Whether an overlay draws on this frame. One registered without the question draws on every frame. */
+static bool OverlayDraws(PrePresentFn overlay, PrePresentNeedsArgbFn draws) {
+    return overlay != NULL && (draws == NULL || draws());
 }
 
 /* A GPU backend owns the window: the frame goes to its present hook, which composites Log over the GPU's own 3D frame (palette index
@@ -300,9 +311,15 @@ static void PresentFrame() {
         PresentFrameGpu(framePalette);
         return;
     }
+    /* A frame no overlay draws on is written straight into the texture; the callbacks still run, with no frame to draw on, since the
+       control socket is served there. One an overlay draws on is put together in the present's own memory (SDL3_Present): the console
+       reads the pixels under it, and a locked texture is slow to read. */
+    const bool overlays = OverlayDraws(s_prePresent, s_prePresentNeedsArgb) ||
+                          OverlayDraws(s_overlayPrePresent, s_overlayPrePresentNeedsArgb);
+    if (!overlays)
+        ApplyOverlays(NULL, 0, ModeDesiredX, ModeDesiredY, framePalette);
     PlatformFrame frame = {
-        (const U8 *)Log, ModeDesiredX, ModeDesiredY, ModeDesiredX, framePalette,
-        (s_prePresent || s_overlayPrePresent) ? ApplyOverlays : NULL};
+        (const U8 *)Log, ModeDesiredX, ModeDesiredY, ModeDesiredX, framePalette, overlays ? ApplyOverlays : NULL};
     g_platform.window.present(&frame);
 }
 

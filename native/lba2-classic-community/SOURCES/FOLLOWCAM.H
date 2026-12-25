@@ -32,6 +32,14 @@ extern void UpdateFollowCameraExt(void);
  * file. */
 extern S32 FollowCamCarryIntoScene(void);
 
+/* The hero has gone through a zone into another scene and ChangeCube centres
+ * the camera there: CameraCenter(0), which leaves its angles alone. Over the
+ * seam between two outdoor scenes the picture goes on, so the view on screen
+ * goes on with it, as a place in the new scene, and a scripted shot that fires
+ * on arrival, or is given back there, blends from it (cam_shot_blend_ms). At
+ * every other arrival no blend goes on and none starts. */
+extern void FollowCamWalkIntoScene(void);
+
 /* For camtrace: the followed object was just drawn fully hidden, and what was
  * done about it (1 nothing, 2 the clearance hurried, 3 recentred). The largest
  * value since the last trace line is the one it prints. */
@@ -122,6 +130,10 @@ extern void FollowCamResetToView(void);
  * other way round: it writes AddBetaCam so the pan offset matches where the
  * camera already is. This one writes the target the lerp is heading for. */
 extern void FollowCamSyncTarget(void);
+
+/* How far BetaCam still is from the target of the last update, signed, the short
+ * way round: 0 once the lerp has landed. */
+extern S32 FollowCamOrbitLag(void);
 
 /* A mod's own eye (FollowCamEyeHook) and the ease back from it forgotten: a new game, a race
  * begun again -- they are places in the cube the hero was in. */

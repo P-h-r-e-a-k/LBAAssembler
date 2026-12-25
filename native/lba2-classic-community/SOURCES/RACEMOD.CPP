@@ -2962,10 +2962,10 @@ static void ExchangeFrame(void) {
 }
 // dark_scene=<scene> <percent>: a scene at night -- the actors' light at that share of the game's (DarkFrame)
 static int s_darkScene = -1, s_darkPct = 100;
-typedef struct { int Island, When, First, Last; char Path[260]; } T_RACE_TRACK;
+typedef struct { int Island, When, First, Last; char Path[ADELINE_MAX_PATH]; } T_RACE_TRACK;
 static T_RACE_TRACK s_tracks[RACE_MAX_TRACKS];
 static int s_nbTracks = 0;
-static char s_loaded[260] = "";            // the car file loaded ("": none yet)
+static char s_loaded[ADELINE_MAX_PATH] = "";            // the car file loaded ("": none yet)
 static int s_ownTrack = 0;                 // it has a track of its own (a start line), not only the car and the set
 static int s_powerPageAsked = 0;           // the race's power-ups page asked for (RaceGame_PowerUpsOnce), as its grid formed
 static void ResetTrack(void);
@@ -3867,7 +3867,7 @@ static void ParseRaceHide(const char *v, int away) {
 // (figures=<file>: the figure=, figure_cubes= and racer_hide= lines of a file in the game's folder -- the build writes the Desert garage's
 // there, its places only known once the island's story is built, after the race files are)
 static void LoadFigures(const char *name) {
-    char path[260], line[256];
+    char path[ADELINE_MAX_PATH], line[256];
     GetResPath(path, sizeof(path), name);
     FILE *f = fopen(path, "r");
     if (!f) { Log_Warn("[racemod] figures: %s could not be read", path); return; }
@@ -5672,7 +5672,7 @@ static int ReadSets(const char *v, int *sets) {
 // the grid, the race -- and past the finish too (until 2026-10-20 it was left to end as it ended there: in LBA Assembler's Play the
 // player drives on after the finish, and the music stopped a minute later -- the user, "the music has cut out again"; the race game
 // goes to its menu at the finish, which plays its own).
-static char s_music[260] = "";                // music= as the file has it ("": none)
+static char s_music[ADELINE_MAX_PATH] = "";                // music= as the file has it ("": none)
 static int s_musicSet = 0;                    // music= looked at since the file was loaded
 static int s_musicKept = -1;                  // the music kept going (-1: not said yet)
 
@@ -8806,7 +8806,7 @@ void RaceMod_Story(void) {
         // (and the race's track is put away: its finished race held the car still wherever Twinsen drove next, a power-up still on -- the
         // super jet-pack -- came back with the next car, and its weather stayed. The car keeps its handling: a story set's own, or the
         // race file's, with the gears Twinsen drives with once awake.)
-        char path[260];
+        char path[ADELINE_MAX_PATH];
         const char *set = getenv("LBA2_RACETRACK_FILE");
         snprintf(path, sizeof(path), "%s", s_nbTracks && set ? set : s_loaded);
         int after[RACE_MAX_GEARS];
@@ -8868,7 +8868,7 @@ S32 RaceMod_NewGameScene(S32 scene) {
     // was over, the opening's steps done, and the dream's end had read it again for the car alone, its dream= gone. Polar Island in Play,
     // the user, 2026-10-27: "Selecting new game after starting Polar island in play mode doesn't initialise the track correctly")
     if (games++ > 0) {
-        char path[260];
+        char path[ADELINE_MAX_PATH];
         const char *env = getenv("LBA2_RACETRACK_FILE");
         snprintf(path, sizeof(path), "%s", env ? env : "");
         if (path[0]) { Log_Info("[racemod] a new game: the race file read afresh (%s)", path); RaceMod_LoadFile(path); }
@@ -11968,7 +11968,7 @@ static S32 s_bubbleAt[BUBBLE_PLACES][5];
 static void BubbleLoad(void) {
     if (s_bubbleN >= 0) return;
     s_bubbleN = 0;
-    char path[260], line[128];
+    char path[ADELINE_MAX_PATH], line[128];
     GetResPath(path, sizeof(path), "BUBBLES.TXT");
     FILE *f = fopen(path, "r");
     if (!f) return;
@@ -17189,7 +17189,7 @@ static int s_dfN = -1, s_dfScene[DIAL_FACES], s_dfActor[DIAL_FACES], s_dfSprite[
 S32 RaceMod_DialFace(S32 numobj) {
     if (s_dfN < 0) {
         s_dfN = 0;
-        char path[260], line[256];
+        char path[ADELINE_MAX_PATH], line[256];
         GetResPath(path, sizeof(path), "DIALFACES.TXT");
         FILE *f = fopen(path, "r");
         if (f) {
@@ -24813,7 +24813,7 @@ static void BoxLoad(void) {
     x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
     x->BMove = GEN_ANIM_MARCHE;
     x->Rounds = 10; x->RoundMs = 30000; x->BreakMs = 6000;
-    char path[260], line[256];
+    char path[ADELINE_MAX_PATH], line[256];
     GetResPath(path, sizeof(path), "BOXRING.TXT");
     FILE *f = fopen(path, "r");
     if (!f) { Log_Info("[racemod] BOXRING.TXT: none at %s", path); return; }
@@ -25868,7 +25868,7 @@ void RaceMod_PokerSim(int matches, int policy, int rig, const double *tune, unsi
 static void BowlLoad(void) {
     if (s_bowlLoaded) return;
     s_bowlLoaded = 1;
-    char path[260], line[256];
+    char path[ADELINE_MAX_PATH], line[256];
     GetResPath(path, sizeof(path), "BOWLMAP.TXT");
     FILE *f = fopen(path, "r");
     if (!f) { Log_Warn("[racemod] bowling: %s could not be read", path); return; }
@@ -26245,7 +26245,7 @@ static T_VELO_RACE s_vrace;
 static void VeloLoad(void) {
     if (s_veloLoaded) return;
     s_veloLoaded = 1;
-    char path[260], line[256];
+    char path[ADELINE_MAX_PATH], line[256];
     GetResPath(path, sizeof(path), "VELOMAP.TXT");
     FILE *f = fopen(path, "r");
     if (!f) return;
@@ -26814,7 +26814,7 @@ static void FruitDraw(void) {
 static void HalLoad(void) {
     if (s_halLoaded) return;
     s_halLoaded = 1;
-    char path[260], line[300];
+    char path[ADELINE_MAX_PATH], line[300];
     GetResPath(path, sizeof(path), "HALHINTS.TXT");
     FILE *f = fopen(path, "r");
     if (!f) return;
@@ -33540,7 +33540,7 @@ void RaceMod_Island(S32 island) {
         return;
     }
     const char *base = getenv("LBA2_RACETRACK_FILE");
-    char path[260];
+    char path[ADELINE_MAX_PATH];
     snprintf(path, sizeof(path), "%s", want ? want : base ? base : "");
     ResetTrack();
     Load(path, want ? 0 : 1);

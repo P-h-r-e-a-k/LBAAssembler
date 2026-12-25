@@ -225,12 +225,9 @@ static U32 FollowCamEaseClock = 0;         /* TimerRefHR at the last update */
 static S32 FollowCamEaseClockRuns = FALSE; /* those two describe an update the next one can be timed from */
 static S32 FollowCamEaseDt = 0;            /* camtrace: the milliseconds this frame's update was paced by */
 static S32 FollowCamYawCarry = 0;          /* thousandths of a unit the yaw ease has earned and not yet moved */
-static S32 FollowCamTargetLagX = 0;        /* look-at point: how far it trails the spot ahead of the hero */
+static S32 FollowCamTargetLagX = 0;        /* look-at point: how far it trails the spot ahead of the hero, in thousandths of a unit */
 static S32 FollowCamTargetLagY = 0;
 static S32 FollowCamTargetLagZ = 0;
-static S32 FollowCamTargetCarryX = 0; /* look-at point: thousandths earned and not yet moved */
-static S32 FollowCamTargetCarryY = 0;
-static S32 FollowCamTargetCarryZ = 0;
 static S32 FollowCamTargetSpotX = 0; /* look-at point: where that spot was at the last update */
 static S32 FollowCamTargetSpotY = 0;
 static S32 FollowCamTargetSpotZ = 0;
@@ -261,6 +258,9 @@ typedef struct {
 } T_FOLLOW_CAM_VIEW;
 static T_FOLLOW_CAM_VIEW FollowCamShown;
 static S32 FollowCamShownCube = -1;
+static S32 FollowCamShownIsland = -1; /* and where that scene lies: its island, and its square on the island's map */
+static S32 FollowCamShownMapX = 0;
+static S32 FollowCamShownMapY = 0;
 static S32 FollowCamShownLive = FALSE;   /* FollowCamShown is the Auto camera's, outdoors, with nothing else having had the view since */
 static S32 FollowCamCutThisStep = FALSE; /* the view was put somewhere with a cut in this simulation step */
 static S32 FollowCamShotHadView = FALSE; /* a shot was applied and the update has not run since */
@@ -410,9 +410,9 @@ static void FollowCamHeightStep(S32 cut) {
         return;
     }
     FollowCamHeightLift += FollowCamEaseStepMs(wantLift - FollowCamHeightLift, dt, FOLLOW_CAM_ZONE_HEIGHT_EASE_MS,
-                                               FOLLOW_CAM_ZONE_HEIGHT_MIN_RATE, &FollowCamHeightLiftCarry);
+                                               FOLLOW_CAM_ZONE_HEIGHT_BRAKE_RATE, &FollowCamHeightLiftCarry);
     FollowCamHeightPitch += FollowCamEaseStepMs(wantPitch - FollowCamHeightPitch, dt, FOLLOW_CAM_ZONE_HEIGHT_EASE_MS,
-                                                FOLLOW_CAM_ZONE_HEIGHT_MIN_RATE, &FollowCamHeightPitchCarry);
+                                                FOLLOW_CAM_ZONE_HEIGHT_BRAKE_RATE, &FollowCamHeightPitchCarry);
 }
 
 /* The view the globals describe, as the scene render sets it, with what
@@ -463,7 +463,9 @@ static void FollowCamShownView(T_FOLLOW_CAM_VIEW *v) {
  * frame last showed. Only when that was the Auto camera's view of this scene,
  * shown with no cut since. A scene change, a building, a cutscene, Center
  * camera and the other recentres are cuts already, and a blend from the view
- * before one of them would sweep across the cut instead of hiding a jump. */
+ * before one of them would sweep across the cut instead of hiding a jump. The
+ * one scene change that is no cut is the seam between two outdoor scenes, which
+ * moves the view with it (FollowCamMoveOverSeam). */
 static void FollowCamBlendFromShown(void) {
     if (FollowCamShotBlendMs <= 0 OR !FollowCamBlendApplies() OR !FollowCamShownLive OR FollowCamShownCube != NumCube OR FollowCamCutThisStep) {
         FollowCamBlendOn = FALSE;
@@ -597,7 +599,7 @@ void FollowCamTrace(void) {
              FollowCamOwnEye ? (FollowCamEyeWho ? FollowCamEyeWho : "hook") : FollowCamLeave ? "leave" : "arm",
              (int)FollowCamInShotBox, (int)FollowCamLoan, (int)FollowCamObstructExtra, (int)FollowCamHiddenSeen,
              (int)FollowCamEaseDt,
-             (int)((FollowCamEaseFrame == FollowCamFrame) ? Distance2D(0, 0, FollowCamTargetLagX, FollowCamTargetLagZ) : 0),
+             (int)((FollowCamEaseFrame == FollowCamFrame) ? Distance2D(0, 0, FollowCamTargetLagX / 1000, FollowCamTargetLagZ / 1000) : 0),
              (int)VueOffsetX, (int)VueOffsetY, (int)VueOffsetZ,
              (int)blendLeft, (int)shown.Beta, (int)shown.Alpha, (int)shown.Dist, (int)shown.X, (int)shown.Y, (int)shown.Z,
              (int)FollowCamInterior, (int)StartXCube, (int)StartYCube, (int)StartZCube,
@@ -633,12 +635,13 @@ void FollowCamTrace(void) {
  * The timed ease lands on the target, so what is left inside the threshold is
  * still owed. But only while the lerp is free to pay it: during the grace after
  * a manual pan the camera is held off its target on purpose, and calling that
- * owed would redraw the scene on every frame the hero stood still. */
+ * owed would redraw the scene on every frame the hero stood still. An orbit is
+ * free to pay it too: it is what lands the camera where the mouse put it. */
 static S32 FollowCamCatchupOwed(S32 catchupDiff) {
     if (catchupDiff > FOLLOW_CAM_ROT_THRESHOLD OR catchupDiff < -FOLLOW_CAM_ROT_THRESHOLD)
         return TRUE;
 
-    return FollowCamEaseMs > 0 AND catchupDiff != 0 AND !ManualCameraOrbitActive AND FollowCamReengageDelay == 0;
+    return catchupDiff != 0 AND(ManualCameraOrbitActive OR(FollowCamEaseMs > 0 AND FollowCamReengageDelay == 0));
 }
 
 /* The follow camera re-renders when the hero moved or turned, the player panned,
@@ -657,7 +660,6 @@ static void FollowCamEaseRestart(void) {
     FollowCamEaseClockRuns = FALSE;
     FollowCamYawCarry = 0;
     FollowCamTargetLagX = FollowCamTargetLagY = FollowCamTargetLagZ = 0;
-    FollowCamTargetCarryX = FollowCamTargetCarryY = FollowCamTargetCarryZ = 0;
     FollowCamTargetKnown = FALSE;
 }
 
@@ -702,7 +704,9 @@ static S32 FollowCamEaseTick(void) {
  * scene's width away in the new one's. So each update the trail grows by as far
  * as the spot moved, as though the look-at point had stayed put in the world,
  * and then closes. A spot that moved further than anything walks in one update
- * was not walked there, and the trail is left as it was. */
+ * was not walked there, and the trail is left as it was.
+ *
+ * The three axes close as one, so the view goes straight to its spot. */
 static void FollowCamEaseLookAt(S32 dtMs) {
     S32 spotX = VueOffsetX, spotY = VueOffsetY, spotZ = VueOffsetZ;
 
@@ -721,16 +725,12 @@ static void FollowCamEaseLookAt(S32 dtMs) {
         S32 dz = spotZ - FollowCamTargetSpotZ;
 
         if (dx <= FOLLOW_CAM_TARGET_JUMP AND dx >= -FOLLOW_CAM_TARGET_JUMP AND dy <= FOLLOW_CAM_TARGET_JUMP AND dy >= -FOLLOW_CAM_TARGET_JUMP AND dz <= FOLLOW_CAM_TARGET_JUMP AND dz >= -FOLLOW_CAM_TARGET_JUMP) {
-            FollowCamTargetLagX -= dx;
-            FollowCamTargetLagY -= dy;
-            FollowCamTargetLagZ -= dz;
+            FollowCamTargetLagX -= dx * 1000;
+            FollowCamTargetLagY -= dy * 1000;
+            FollowCamTargetLagZ -= dz * 1000;
 
-            FollowCamTargetLagX += FollowCamEaseStepMs(-FollowCamTargetLagX, dtMs, FollowCamTargetMs,
-                                                       FOLLOW_CAM_TARGET_MIN_RATE, &FollowCamTargetCarryX);
-            FollowCamTargetLagY += FollowCamEaseStepMs(-FollowCamTargetLagY, dtMs, FollowCamTargetMs,
-                                                       FOLLOW_CAM_TARGET_MIN_RATE, &FollowCamTargetCarryY);
-            FollowCamTargetLagZ += FollowCamEaseStepMs(-FollowCamTargetLagZ, dtMs, FollowCamTargetMs,
-                                                       FOLLOW_CAM_TARGET_MIN_RATE, &FollowCamTargetCarryZ);
+            FollowCamEaseVectorMs(&FollowCamTargetLagX, &FollowCamTargetLagY, &FollowCamTargetLagZ,
+                                  dtMs, FollowCamTargetMs, FOLLOW_CAM_TARGET_BRAKE_RATE);
         }
         /* else the trail is held for this update, neither grown nor closed:
          * how far the hero walked across the jump is not known, and closing
@@ -742,9 +742,9 @@ static void FollowCamEaseLookAt(S32 dtMs) {
     FollowCamTargetSpotZ = spotZ;
     FollowCamTargetKnown = TRUE;
 
-    VueOffsetX = spotX + FollowCamTargetLagX;
-    VueOffsetY = spotY + FollowCamTargetLagY;
-    VueOffsetZ = spotZ + FollowCamTargetLagZ;
+    VueOffsetX = spotX + FollowCamTargetLagX / 1000;
+    VueOffsetY = spotY + FollowCamTargetLagY / 1000;
+    VueOffsetZ = spotZ + FollowCamTargetLagZ / 1000;
 }
 
 /* The eye put at (x, y, z), looking at the view's target (VueOffset). Not the library's
@@ -819,6 +819,12 @@ static S32 FollowCamNeededPitch(T_OBJ_3D *ptr3d) {
  * (an orbit, the pan keys, the quarter-turn key, a script) is kept, so the
  * player still turns the camera and only the hero no longer does.
  *
+ * With the setting off it is taken out only while the player orbits, the
+ * follow-through included. The orbit's lerp is tight on the target, so the turn
+ * would reach the camera whole and outrun the stick; taken out, the stick alone
+ * decides which way the camera goes and how fast. The follow resumes from the
+ * offset the player lets go at.
+ *
  * Only across consecutive updates. After a frame without one (a camera zone, a
  * cutscene, a building) or a cut, the offset is taken as it stands: whoever had
  * the view has set it for the facing the hero has now.
@@ -831,14 +837,12 @@ static S32 FollowCamNeededPitch(T_OBJ_3D *ptr3d) {
 static void FollowCamWorldAnchorStep(T_OBJ_3D *ptr3d, S32 consecutive) {
     S32 heroBeta = ptr3d->Beta & 4095;
 
-    if (FollowCamWorldAnchor) {
-        if (consecutive)
-            AddBetaCam = (AddBetaCam - (heroBeta - FollowCamAnchorHeroBeta)) & 4095;
+    if (consecutive AND(FollowCamWorldAnchor OR ManualCameraOrbitActive))
+        AddBetaCam = (AddBetaCam - (heroBeta - FollowCamAnchorHeroBeta)) & 4095;
 
-        if (FollowCamLoan & FOLLOW_CAM_LOAN_YAW) {
-            FollowCamLentPan = FollowCamPanForAngle(FollowCamTargetBetaFor(FollowCamLentPan, FollowCamLentHeroBeta), heroBeta);
-            FollowCamLentHeroBeta = heroBeta;
-        }
+    if (FollowCamWorldAnchor AND(FollowCamLoan & FOLLOW_CAM_LOAN_YAW)) {
+        FollowCamLentPan = FollowCamPanForAngle(FollowCamTargetBetaFor(FollowCamLentPan, FollowCamLentHeroBeta), heroBeta);
+        FollowCamLentHeroBeta = heroBeta;
     }
 
     FollowCamAnchorHeroBeta = heroBeta;
@@ -878,7 +882,7 @@ static void FollowCamWorldReturnStep(T_OBJ_3D *ptr3d, S32 consecutive) {
     if (pan > 2048)
         pan -= 4096;
     AddBetaCam = (AddBetaCam + FollowCamEaseStepMs(-pan, walked, FollowCamWorldReturn,
-                                                   FOLLOW_CAM_WORLD_RETURN_MIN_RATE, &FollowCamWorldReturnCarry)) &
+                                                   FOLLOW_CAM_WORLD_RETURN_BRAKE_RATE, &FollowCamWorldReturnCarry)) &
                  4095;
 }
 
@@ -1137,7 +1141,7 @@ void UpdateFollowCameraExt(void) {
 
                 if (tau < FollowCamEaseMs / 3)
                     tau = FollowCamEaseMs / 3;
-                S32 step = FollowCamEaseStepMs(diff, dtMs, tau, FOLLOW_CAM_ROT_MIN_RATE, &FollowCamYawCarry);
+                S32 step = FollowCamEaseStepMs(diff, dtMs, tau, FOLLOW_CAM_ROT_BRAKE_RATE, &FollowCamYawCarry);
                 S32 most = FollowCamYawRateHook ? FollowCamYawRateHook() : 0;
                 if (most > 0) {
                     most = (S32)((S64)most * dtMs / 1000);
@@ -1540,7 +1544,8 @@ void FollowCamReapplyLift(void) {
  * Auto camera's missing decor clearance, not the scene change.
  *
  * Walking across the seam between two outdoor scenes does not come through
- * here. Nothing about the camera changes there and nothing should. */
+ * here. Nothing about the camera changes there and nothing should
+ * (FollowCamWalkIntoScene). */
 S32 FollowCamCarryIntoScene(void) {
     T_OBJ_3D *ptr3d = &ListObjet[NumObjFollow].Obj;
 
@@ -1590,6 +1595,47 @@ S32 FollowCamCarryIntoScene(void) {
     FollowCamPrevAlphaCam = -1;
 
     return TRUE;
+}
+
+/* The seam between two outdoor scenes. Nothing fades there: what the frame last
+ * showed is still on screen, and the next scene draws the same ground. It is no
+ * cut, then, for a shot that fires on arrival, one given back there or a blend
+ * under way. But each scene counts its units from its own corner, so the views
+ * kept from the scene before are moved by the step between the two squares.
+ *
+ * FALSE, with nothing moved, where the picture does not carry over: another
+ * island, a square that is not next door, a fade (the horizon switched off, or
+ * a script's), and whatever takes the view off the Auto camera. */
+static S32 FollowCamMoveOverSeam(void) {
+    S32 stepX = FollowCamShownMapX - CurrentCubeX;
+    S32 stepY = FollowCamShownMapY - CurrentCubeY;
+
+    if (!FollowCamBlendApplies() OR !FollowCamShownLive OR FlagLoadGame OR FlagFade)
+        return FALSE;
+    if (Island != FollowCamShownIsland OR abs(stepX) + abs(stepY) != 1)
+        return FALSE;
+
+    FollowCamShown.X += stepX * SIZE_CUBE_X * SIZE_BRICK_XZ;
+    FollowCamShown.Z += stepY * SIZE_CUBE_Z * SIZE_BRICK_XZ;
+    FollowCamBlendFrom.X += stepX * SIZE_CUBE_X * SIZE_BRICK_XZ;
+    FollowCamBlendFrom.Z += stepY * SIZE_CUBE_Z * SIZE_BRICK_XZ;
+    FollowCamShownCube = NumCube;
+    return TRUE;
+}
+
+void FollowCamWalkIntoScene(void) {
+    S32 sameWalk = FollowCamMoveOverSeam();
+    T_FOLLOW_CAM_VIEW onScreen = FollowCamShown;
+
+    if (!sameWalk)
+        FollowCamBlendCut();
+
+    CameraCenter(0);
+
+    /* No frame is drawn from that centring: the view on screen is still the one
+     * from before the seam. */
+    if (sameWalk)
+        FollowCamShown = onScreen;
 }
 
 /* The two entry points below are the assignments the main loop used to make
@@ -1674,6 +1720,9 @@ void FollowCamSetView(void) {
 
     FollowCamShown = v;
     FollowCamShownCube = NumCube;
+    FollowCamShownIsland = Island;
+    FollowCamShownMapX = CurrentCubeX;
+    FollowCamShownMapY = CurrentCubeY;
     FollowCamShownLive = TRUE;
 }
 
@@ -1739,6 +1788,10 @@ S32 FollowCamObstructHidden(void) {
     FollowCamObstructHurrying = 1;
     FollowCamNoteHidden(2);
     return TRUE;
+}
+
+S32 FollowCamOrbitLag(void) {
+    return FollowCamAngleDiff(FollowCamTargetBeta, BetaCam);
 }
 
 void FollowCamSyncTarget(void) {
