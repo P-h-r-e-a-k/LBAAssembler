@@ -1139,10 +1139,12 @@ internal static class DomeVelodrome
     };
     // a pedal turn's part a body each this far ridden (a turn of the cranks about 3,600 along)
     private const int Cadence = 600;
-    // the race's laps, and its racers' paces (units a second): a lap of lane 0 about 55,200, of lane 1 about 61,500 -- Twinsen's best,
-    // round the inside at 2,940, some 17.6 seconds; the racers' about 18.4 and 18.9
+    // the race's laps, and its racers' paces (units a second): a lap of lane 0 about 55,200, of lane 1 about 61,500 -- the racers' about
+    // 10.7 and 11.0 seconds, their three laps from the line 33.3. Twinsen's bike (RACEMOD.CPP's RACEBIKE.INC) pedalled all the way, low on
+    // the boards where the race puts him, tops out near 5,300 and takes 31.3: first by two seconds; a line higher up the banking is longer
+    // (a second for every 280 further out, over the three laps), and a stop or a touch of the fence costs the race
     private const int RaceLaps = 3;
-    private static readonly (string Who, int Pace)[] RacePaces = { ("RiderComets2", 3000), ("RiderExpress", 3350), ("RiderExpress2", 3250) };
+    private static readonly (string Who, int Pace)[] RacePaces = { ("RiderComets2", 5175), ("RiderExpress", 5780), ("RiderExpress2", 5600) };
     private static int BetaTo(double dx, double dz) => (int)Math.Round(Math.Atan2(dx, dz) * 2048 / Math.PI) & 4095;
     // facing across the oval: towards the spine from the far side (+b, down the screen), from the near side (-b); along it (+a, -a)
     private const int FacingDown = 512, FacingUp = 2560, FacingRight = 1536, FacingLeft = 3584;
@@ -1218,7 +1220,7 @@ internal static class DomeVelodrome
         }
         // the race the Comets' owner asks Twinsen to ride in his injured rider's place (RaceTrackStory.SpannerChain; RACEMOD.CPP VeloRaceFrame):
         // on Q_SPANNER's RaceOn, three laps from the finish line, the Comets' other rider and the Express's two at their race paces -- about
-        // Twinsen's own on the bike (2,940 a second; the outer lane some 6,400 longer a lap), the injured rider sitting it out
+        // Twinsen's own on the bike flat out (some 5,200 a second; the outer lane some 6,400 longer a lap), the injured rider sitting it out
         if (riderActors.Count == Riders.Length)
         {
             map.Add($"race {RaceTrackStory.QSpanner} {RaceTrackStory.SpannerRaceOn} {RaceTrackStory.SpannerRaceWon} {RaceTrackStory.SpannerRaceLost} {RaceLaps} {(int)(Lu - FinishA)}");

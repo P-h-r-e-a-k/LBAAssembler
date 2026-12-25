@@ -375,6 +375,7 @@ S32 RaceMod_Seated(void);
 // DoDir: TRUE on the bike, and the behaviour's walking is left out); RaceMod_BikeMove sets his new place (OBJECT.CPP DoAnim, after his
 // animation's step: TRUE when it has); RaceMod_BikePose poses him round his drawing (`before` TRUE) and puts his frame back (FALSE);
 // RaceMod_BikeEye is the room's view's place while he rides in the velodrome (FOLLOWCAM.CPP: TRUE there; the pointers may be NULL).
+S32 RaceMod_BikeThrough(S32 numobj);
 S32 RaceMod_BikeDir(U32 input);
 S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
 void RaceMod_BikePose(void *obj3d, S32 before);   // (his T_OBJ_3D)

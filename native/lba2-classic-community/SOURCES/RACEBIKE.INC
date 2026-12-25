@@ -53,8 +53,8 @@
 #define BIKE_SLIP 2600.0                   // ... this fast for each 1 over, units/s
 #define BIKE_SLIP_MAX 1700.0
 #define BIKE_DRAFT 0.6                     // the slipstream: this part of the air's drag gone right behind a rider
-#define BIKE_DRAFT_LONG 2600.0             // ... from this far behind him
-#define BIKE_DRAFT_WIDE 480.0              // ... and this far to a side
+#define BIKE_DRAFT_LONG 3600.0             // ... from this far behind him
+#define BIKE_DRAFT_WIDE 800.0              // ... and this far to a side
 #define BIKE_BRUSH 520.0                   // a rider this near is brushed
 #define BIKE_CRANK_TURN 3600.0             // the cranks once round each this far ridden (the riders' own gear)
 #define BIKE_LEAN_G (0.75 * BIKE_G)        // the lean drawn for a turn
@@ -105,6 +105,14 @@ static int BikeRides(void) {
 // ... on the velodrome's oval, carried on the boards (VeloBike has the cells' collision off)
 static int BikeOnRing(void) { return s_bowl.On && s_bowlRide && (S32)NumCube == s_veloScene && CubeMode == CUBE_INTERIEUR; }
 
+// On the boards a rider's box does not hold the bike (OBJECT.CPP CheckObjCol): boxes square to the room rub a bike riding beside
+// another at any angle across it, and stopped him dead in a bend; BikeRiders below moves him off a rider he touches
+S32 RaceMod_BikeThrough(S32 numobj) {
+    if (!BikeRides() || !BikeOnRing()) return FALSE;
+    for (int k = 0; k < s_vrN; k++) if (s_vr[k].Actor == numobj) return TRUE;
+    return FALSE;
+}
+
 // The hero's direction step (OBJECT.CPP DoDir): TRUE on the bike -- its own frame turns and moves him, by these keys
 S32 RaceMod_BikeDir(U32 input) {
     if (!BikeRides()) return FALSE;
@@ -139,7 +147,7 @@ static void BikeRiders(double dt) {
                 // (aside, off the rider: along the way from it to him, or to the side he is on already)
                 double px = -rx, pz = -rz;
                 if (near < 1) { px = hz; pz = -hx; } else { px /= near; pz /= near; }
-                const double push = (BIKE_BRUSH - near) * 6.0 * dt;
+                const double push = (BIKE_BRUSH - near) * 10.0 * dt;
                 b->X += px * push; b->Z += pz * push;
                 b->V -= b->V * 0.5 * dt;
                 b->Brushed = 1;
@@ -270,7 +278,6 @@ S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         memset(b, 0, sizeof(*b));
         b->On = 1; b->X = oldx; b->Z = oldz; b->Yaw = BikeWrap(beta * 2 * RACE_PI / 4096.0);
         b->OutX = oldx; b->OutZ = oldz; b->OutBeta = beta; b->Last = now; b->Foot = 1;
-        b->EyeX = oldx; b->EyeZ = oldz;
     }
     double dt = (now - b->Last) / 1000.0;
     b->Last = now;
@@ -283,6 +290,7 @@ S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         const double ex = oldx - b->OutX, ez = oldz - b->OutZ, off = sqrt(ex * ex + ez * ez);
         if (off > 3) {
             const double want = b->StepX * b->StepX + b->StepZ * b->StepZ;
+            if (s_bikeTrace > 0) Log_Info("[bike] moved: asked (%d,%d), at (%d,%d), %.0f off, speed %.0f, against object %d", (int)b->OutX, (int)b->OutZ, (int)oldx, (int)oldz, off, b->V, (int)h->ObjCol);
             if (off < 700 && want > 1) {
                 const double got = ((b->StepX + ex) * b->StepX + (b->StepZ + ez) * b->StepZ) / want;
                 b->V *= BikeClamp(got, 0, 1);

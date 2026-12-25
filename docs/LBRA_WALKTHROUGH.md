@@ -667,7 +667,12 @@ At the Dome of the Slate, the Comets' owner (in the infield's middle): **Twinsen
 bikes." **Owner:** "The parts! Good, good. But I can't pay you, Twinsen: I bet all my money on this race, and now one of my riders is
 injured. Would you step in for me?" -- "I'll ride!": "Splendid! The spare bike's yours: three laps, first over the line wins. On your
 marks!" Twinsen on the spare bike on the line, a count of three, three laps of the boards against the Comets' other rider and the
-Express's two (the injured rider sits it out). Over the line, won or lost, he is off the bike at once, down on the flat band inside
+Express's two (the injured rider sits it out). The bike rides as a bike does (2026-12-25): Up pedals, and it takes a few seconds
+to get up to speed; let go and it coasts; Down brakes, and held at a stand backs it up. Left and Right lean it into a turn, wide at
+speed and tight when slow, and with no key held the banking carries it round the bends. Up held all the way from the line, low on
+the boards where the race starts him, wins by about two seconds; a line higher up the banking is a longer way round, and a stop or
+a bump along the fence gives the race away. Close behind another rider the screen says "Slipstream" and the bike runs a little
+faster. Over the line, won or lost, he is off the bike at once, down on the flat band inside
 the boards, the bike given back (2026-12-18). Lost: "Ha! I bet on them to lose -- they always lose. Easy money! Here you go, Twinsen:
 the payment for the parts, and a little extra for yourself." (30 kashes) Won: "We're rich! Filthy, stinking rich! Here's the money for
 the parts, Twinsen, and a hundred kashes for yourself." (The coach lends the spare bike from then on: before, it was in bits, waiting

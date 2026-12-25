@@ -1995,6 +1995,7 @@ S32 CheckObjCol(U8 numobj) {
                 AND(ptrobjt->Obj.Body.Num != -1)
             //		AND (!(ptrobj->Flags&INVISIBLE))
             AND(ptrobjt->CarryBy != numobj)
+                AND !(numobj == NUM_PERSO AND RaceMod_BikeThrough(n))   /* on the bike on the velodrome's boards, its riders: the bike's own brush with them (RACEBIKE.INC) */
                 AND !RaceMod_NoCollide(n)         /* a race-track mod's mushrooms, penguins and oil slicks (RACEMOD.CPP) */
                 AND !(numobj == NUM_PERSO AND (RaceMod_JetGhost() OR RaceMod_Seated() OR RaceMod_LedWalk()))) {   /* ... and its super jet-pack, through everything; Twinsen seated, held on his seat; led by a script's walk */
             xt0 = ptrobjt->Obj.X + ptrobjt->XMin;
