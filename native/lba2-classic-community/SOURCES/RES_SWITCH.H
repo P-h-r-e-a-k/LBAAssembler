@@ -128,6 +128,9 @@ bool Res_ResolutionShouldPersist(void);
    first (call GetCfgPath). */
 bool Res_LoadBootFullscreen(void);
 
+/* Whether the window was given a place on the desktop (LBA2_WINDOW_POS): a window then, whatever lba2.cfg's DisplayFullScreen says. */
+bool Res_PlacedInWindow(void);
+
 /* The race game's window (RACEGAME.TXT; never LBA Assembler's embedded Play):
    once a resize of the window has settled, the render size is fitted to the
    window's shape at the player's resolution's size class -- or, full screen,

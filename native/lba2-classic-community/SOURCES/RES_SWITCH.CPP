@@ -519,7 +519,18 @@ bool Res_ReloadDimensions(void) {
 }
 
 /*══════════════════════════════════════════════════════════════════════════*/
+bool Res_PlacedInWindow(void) {
+    /* (LBA Assembler's own) A place on the desktop asked for with LBA2_WINDOW_POS="x,y" is a window's: full screen, the default of a
+       new lba2.cfg, went to the main monitor whatever place was asked for (the user, 2026-12-25: "stop spawning your test windows onto
+       my main monitor"). Not the editor's Play, which asks for one far off the desktop and takes the window over. */
+    int x, y;
+    const char *placed = getenv("LBA2_WINDOW_POS");
+    return placed != NULL && sscanf(placed, "%d,%d", &x, &y) == 2 && x > -32000 && y > -32000;
+}
+
 bool Res_LoadBootFullscreen(void) {
+    if (Res_PlacedInWindow())
+        return false;
     /* Same transient, heap-free cfg read as Res_LoadBootDimensions (see the
        rationale there). Read DisplayFullScreen so InitGraphics can create the
        window fullscreen up front, instead of the historical "create windowed,

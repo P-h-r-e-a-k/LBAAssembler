@@ -373,6 +373,8 @@ void ReadConfigFile(void) {
     Settings_ReadConfig(BootSettings, BOOT_SETTING_COUNT);
 
     /* The settings above are values; these are the side effects taking them. */
+    if (Res_PlacedInWindow())
+        DisplayFullScreen = FALSE;
     SetWindowFullscreen(DisplayFullScreen != FALSE);
     FocusPause_Apply(PauseOnFocusLoss);
     /* F11 / Alt+Enter switch between full screen and a window from anywhere, kept as the Display menu's toggle keeps it */
