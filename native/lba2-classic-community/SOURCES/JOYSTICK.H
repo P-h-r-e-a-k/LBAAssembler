@@ -30,6 +30,10 @@ S32 JoystickIsPresent(void);
 // (EXTFUNC) when it owns the right stick.
 void JoystickGetRightStick(S16 *x, S16 *y);
 
+// The raw left stick across (SDL units, left under 0) from the last poll; 0 with no pad open. The stick still gives its bound
+// keys: this is how far it is pushed, for what steers by degrees (the race mod's bike).
+S16 JoystickGetLeftStickX(void);
+
 // Session recording and the `stick` console command: put the three values back that
 // UpdateJoystick derives and clears on every poll. Called between that clear and the
 // read, which is where the input poll's hooks sit.

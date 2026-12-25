@@ -371,6 +371,14 @@ S32 RaceHens_Struck(S32 numobj);         // (and its clockwork hens, hit: they b
 S32 RaceMod_JetGhost(void);
 // Twinsen seated by a script (seat_cube= / seat_var=): not pushed out of the actors about him (OBJECT.CPP CheckObjCol).
 S32 RaceMod_Seated(void);
+// Twinsen's bike, ridden (bike=, RACEBIKE.INC): on it the bike turns and moves him itself. RaceMod_BikeDir takes his keys (OBJECT.CPP
+// DoDir: TRUE on the bike, and the behaviour's walking is left out); RaceMod_BikeMove sets his new place (OBJECT.CPP DoAnim, after his
+// animation's step: TRUE when it has); RaceMod_BikePose poses him round his drawing (`before` TRUE) and puts his frame back (FALSE);
+// RaceMod_BikeEye is the room's view's place while he rides in the velodrome (FOLLOWCAM.CPP: TRUE there; the pointers may be NULL).
+S32 RaceMod_BikeDir(U32 input);
+S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
+void RaceMod_BikePose(void *obj3d, S32 before);   // (his T_OBJ_3D)
+S32 RaceMod_BikeEye(S32 *x, S32 *y, S32 *z);
 S32 RaceMod_LedWalk(void);
 // The golden Gazogem running: no top speed (BUGGY.CPP RaceSpeed: the car keeps the speed it is given over the gear's top).
 S32 RaceMod_NoTopSpeed(void);

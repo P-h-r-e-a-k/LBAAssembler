@@ -509,6 +509,8 @@ Postcard %d of %d | Carte postale %d sur %d | Postkarte %d von %d | Postal %d de
 HAL on the radio | HAL à la radio | HAL am Funk | HAL por la radio | HAL alla radio | HAL no rádio
 HAL here. My sensors find nothing hidden on this island that you haven't found already. HAL!! | Ici HAL. Mes capteurs ne trouvent rien de caché sur cette île que tu n'aies déjà trouvé. HAL !! | Hier HAL. Meine Sensoren finden auf dieser Insel nichts Verstecktes, das du nicht schon gefunden hast. HAL!! | Aquí HAL. Mis sensores no encuentran nada oculto en esta isla que no hayas encontrado ya. ¡¡HAL!! | Qui HAL. I miei sensori non trovano nulla di nascosto su quest'isola che tu non abbia già trovato. HAL!! | Aqui é o HAL. Meus sensores não acham nada escondido nesta ilha que você ainda não tenha achado. HAL!!
 Lap %d/%d   %s | Tour %d/%d   %s | Runde %d/%d   %s | Vuelta %d/%d   %s | Giro %d/%d   %s | Volta %d/%d   %s
+Lap  %s | Tour  %s | Runde  %s | Vuelta  %s | Giro  %s | Volta  %s
+Up: pedal -- Down: brake -- Left, Right: lean and steer | Haut : pédaler -- Bas : freiner -- Gauche, Droite : pencher et tourner | Hoch: treten -- Runter: bremsen -- Links, Rechts: neigen und lenken | Arriba: pedalear -- Abajo: frenar -- Izquierda, Derecha: inclinarse y girar | Su: pedalare -- Giù: frenare -- Sinistra, Destra: piegare e sterzare | Cima: pedalar -- Baixo: frear -- Esquerda, Direita: inclinar e virar
 Finished %s | Arrivé %s | Im Ziel: %s | Llegada: %s | Arrivo: %s | Chegada: %s
 # boxing
 Round %d/%d  %d:%02d | Round %d/%d  %d:%02d | Runde %d/%d  %d:%02d | Asalto %d/%d  %d:%02d | Round %d/%d  %d:%02d | Round %d/%d  %d:%02d

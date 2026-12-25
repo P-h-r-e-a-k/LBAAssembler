@@ -37,6 +37,7 @@ static StickDir s_prevRightDir = DIR_NEUTRAL;
 // Raw right-stick axes from the last UpdateJoystick poll, exposed via
 // JoystickGetRightStick for the analog camera. 0,0 when no pad is open.
 static S16 s_rstickX = 0;
+static S16 s_lstickX = 0; /* the left stick across, as raw: JoystickGetLeftStickX */
 static S16 s_rstickY = 0;
 /* A pad the session is standing in for: a replayed one, or the `stick` command. */
 static S32 s_virtualPad = 0;
@@ -363,6 +364,7 @@ void UpdateJoystick(void) {
     // Cache the raw right stick for the analog camera (EXTFUNC reads it).
     s_rstickX = rx;
     s_rstickY = ry;
+    s_lstickX = lx;
 
     ApplyStickDirection(lx, ly, K_GAMEPAD_LSTICK_LEFT, K_GAMEPAD_LSTICK_RIGHT,
                         K_GAMEPAD_LSTICK_UP, K_GAMEPAD_LSTICK_DOWN,
@@ -460,6 +462,11 @@ S32 JoystickIsPresent(void) {
 //***************************************************************************
 // Raw right-stick axes (SDL units, -32767..32767) from the last poll. 0,0 when
 // no pad is open. The analog camera (EXTFUNC) reads these when it owns the stick.
+S16 JoystickGetLeftStickX(void) {
+    return s_gamepad != NULL ? s_lstickX : 0;
+}
+
+//***************************************************************************
 void JoystickGetRightStick(S16 *x, S16 *y) {
     if (x != NULL)
         *x = s_rstickX;

@@ -2145,7 +2145,9 @@ restartloop:
         }
 
         if (!CameraZone) {
-            if (FirstTime == AFF_OBJETS_FLIP) {
+            /* (on the bike in the velodrome on every frame: the room is drawn whole on most of them, its riders going round, and the
+               view's tile was left behind him -- RACEMOD.CPP's RACEBIKE.INC) */
+            if (FirstTime == AFF_OBJETS_FLIP OR(CubeMode == CUBE_INTERIEUR AND NumObjFollow == NUM_PERSO AND RaceMod_BikeEye(NULL, NULL, NULL))) {
                 T_OBJET *ptrobj;
 
                 ptrobj = &ListObjet[NumObjFollow];
@@ -2173,9 +2175,16 @@ restartloop:
                  * left in the condition for the frames the two disagree about. */
                 S32 isoFollow = 0;
 
+                /* (on the bike in the velodrome the view's place is a little ahead of him -- RACEMOD.CPP's RACEBIKE.INC -- and the
+                   tile is that place's) */
+                S32 bikeEyeX = 0, bikeEyeY = 0, bikeEyeZ = 0;
+                const S32 bikeEye = CubeMode == CUBE_INTERIEUR AND NumObjFollow == NUM_PERSO AND RaceMod_BikeEye(&bikeEyeX, &bikeEyeY, &bikeEyeZ);
+
                 if (FollowCamIsoOwned()) {
-                    xm = (ptrobj->Obj.X) / SIZE_BRICK_XZ;
-                    zm = (ptrobj->Obj.Z) / SIZE_BRICK_XZ;
+                    xm = (bikeEye ? bikeEyeX : ptrobj->Obj.X) / SIZE_BRICK_XZ;
+                    zm = (bikeEye ? bikeEyeZ : ptrobj->Obj.Z) / SIZE_BRICK_XZ;
+                    if (xm < 0) xm = 0;
+                    if (zm < 0) zm = 0;
 
                     isoFollow = (xm != StartXCube OR zm != StartZCube) ? 1 : 0;
                 }
@@ -2186,8 +2195,10 @@ restartloop:
                     SaveTimer();
 
                     if (CubeMode == CUBE_INTERIEUR) {
-                        xm = (ptrobj->Obj.X) / SIZE_BRICK_XZ;
-                        zm = (ptrobj->Obj.Z) / SIZE_BRICK_XZ;
+                        xm = (bikeEye ? bikeEyeX : ptrobj->Obj.X) / SIZE_BRICK_XZ;
+                        zm = (bikeEye ? bikeEyeZ : ptrobj->Obj.Z) / SIZE_BRICK_XZ;
+                        if (xm < 0) xm = 0;
+                        if (zm < 0) zm = 0;
 
                         if (isoFollow) {
                             /* Half the gap a frame, never past the hero and never under a tile

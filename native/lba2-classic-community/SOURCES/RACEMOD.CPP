@@ -399,6 +399,9 @@
 #include "RACEDANCE.H"
 #include "RACEHENS.H"
 #include "RACEGAME.H"
+#include "JOYSTICK.H" /* the pad's left stick: the bike's steering by how far it is pushed (RACEBIKE.INC) */
+#include "FICHE.H"    /* SearchAnim: the bike's pedalling keyframes (RACEBIKE.INC) */
+#include <ANIM/LIBINIT.H>
 #include "CONTROL.H"
 #include <SYSTEM/HQRLOAD.H>
 /* The HUD over the GPU renderer's frame (FLOW_A.CPP) */
@@ -1026,6 +1029,9 @@ static int s_cardLastVar = -1, s_cardCountVar = -1, s_cardN = 0, s_cardSeen = -1
 static int s_bikeEntity = -1, s_bikeVar = -1, s_bikeScenes[RACE_BIKE_SCENES], s_nbBikeScenes = 0, s_bikeWas = 0;
 // (the bike's reach from his middle: its front tyre, its back one, its side -- TWINBIKE.TXT "reach", the build's; these if it has none)
 static int s_bikeFront = 800, s_bikeRear = 650, s_bikeHalf = 150;
+static S32 s_bikeHintAt;
+static int BikeRides(void);      // (the bike, ridden: RACEBIKE.INC)
+static double BikeSpeed(void);
 S32 RaceMod_BikeEntity(void) { return s_bikeEntity; }
 #define RACE_MAX_SLATE 16
 typedef struct { int Page, Var, Value; } T_RACE_SLATE;
@@ -18022,7 +18028,10 @@ static U32 WalkInput(void) {
         if ((s_chaseOn || s_onFoot) ? CarReach() >= 0 && CarReach() < reach : near < reach) { s_walkCar = 0; s_walkN = 0; Log_Info("[racemod] racewalk: by the car"); if (s_chaseOn) { IntoCar("racewalk"); return 0; } return I_ACTION_M; }
     } else { if (s_walkAny) Log_Info("[racemod] walkto: done at (%.0f,%d,%.0f)", wx, (int)hero->Obj.Y, wz); s_walkN = 0; s_walkAny = 0; s_walkActor = -1; return 0; }
     const double dx = tx - wx, dz = tz - wz, d = sqrt(dx * dx + dz * dz);
-    if (s_walkAt < s_walkN && d < 400) {
+    // (on the bike -- RACEBIKE.INC -- a point is reached from further off, or gone by: at speed it turns in a wide circle, not on the point)
+    const int biking = BikeRides();
+    const double bikeYaw = (hero->Obj.Beta & 4095) * 2 * RACE_PI / 4096.0;
+    if (s_walkAt < s_walkN && (d < (biking ? 800 : 400) || (biking && d < 2000 && dx * sin(bikeYaw) + dz * cos(bikeYaw) < 0 && fabs(BikeSpeed()) > 600))) {
         Log_Info("[racemod] racewalk: point %d at (%.0f,%d,%.0f)", s_walkAt + 1, wx, (int)hero->Obj.Y, wz); s_walkAt++;
         s_detourN = 0; s_detourUntil = 0;
         // (the last point reached with nothing after it but the action key: the walk ends with it, not on the next frame's "done")
@@ -18032,6 +18041,14 @@ static U32 WalkInput(void) {
     const S32 want = (TurnRound(atan2(dx, dz)) + (TimerRefHR < s_detourUntil ? s_detourTurn : 0)) & 4095;
     S32 turn = ((want - (S32)(hero->Obj.Beta & 4095)) + 6144) % 4096 - 2048;
     U32 in = 0;
+    if (biking) {
+        // (the bike's keys: steered at the point, pedalling; the brake for a turn too tight for its speed; turned on the spot from a stand)
+        const double v = BikeSpeed();
+        if (turn > 40) in |= I_LEFT; else if (turn < -40) in |= I_RIGHT;
+        if (abs(turn) > 400 && v > 1800) in |= I_DOWN;
+        else if (abs(turn) < 700 || v > 300) in |= I_UP;
+        return in;
+    }
     if (turn > 60) in |= I_LEFT; else if (turn < -60) in |= I_RIGHT;
     if (abs(turn) < 500) in |= I_UP;
     return in;
@@ -23936,6 +23953,7 @@ static void BikeFrame(void) {
     }
     if (want && !s_bikeWas && !on && Comportement != C_BUGGY) {
         SetComportement(C_VELO);
+        s_bikeHintAt = TimerRefHR;
         Log_Info("[racemod] the bike: Twinsen on it (entity %d, game variable %d)", s_bikeEntity, s_bikeVar);
     } else if (want && s_bikeWas && !on) {
         // (off it some other way -- F1-F4, an item's behaviour: the bike given up)
@@ -26439,6 +26457,7 @@ static void VeloOut(float x, float z, float *ox, float *oz, float *d) {
     }
     *ox = (float)((na + nb) * r2); *oz = (float)((nb - na) * r2);
 }
+#include "RACEBIKE.INC"   // Twinsen's bike, ridden
 // ---- the race (s_vrace) ----
 #define VELO_COUNT_MS 3000
 #define VELO_RESULT_MS 4000
@@ -33118,6 +33137,7 @@ void RaceMod_Draw(void) {
     PokerDraw();
     BoxDraw();
     VeloRaceDraw();
+    BikeDraw();   // (his speed and his lap on the bike: RACEBIKE.INC)
     if (Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR) return;
     const int items = s_powerups && s_nbMush > 0 && !NoItems() && !Qualifying();
     // (the display off -- hud=0 -- and no items: no display, but the scene's own drawn things all the same -- the car Twinsen drives as,

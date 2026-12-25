@@ -1781,6 +1781,10 @@ static void iso_view_tile(S32 *x, S32 *y, S32 *z) {
  * would outlive the state that produced it and the frame a zone took the view would glide in from the
  * last one. */
 static S32 iso_view_owned(void) {
+    /* (on the bike in the velodrome the view rides with him whatever the Options say for walking indoors: at the bike's speed the
+       classic view's jumps from margin to margin are most of the picture -- RACEMOD.CPP's RACEBIKE.INC, RaceMod_BikeEye) */
+    if (RaceMod_BikeEye(NULL, NULL, NULL))
+        return CubeMode == CUBE_INTERIEUR AND !CameraZone; /* (the velodrome is a room drawn whole, ModeLabyrinthe: followed all the same) */
     return FollowCamInterior AND CubeMode == CUBE_INTERIEUR AND !CameraZone AND !ModeLabyrinthe;
 }
 
@@ -1822,6 +1826,9 @@ static void iso_view_eye(S32 *x, S32 *y, S32 *z) {
     if (iso_view_owned()) {
         T_OBJ_3D *ptr3d = &ListObjet[NumObjFollow].Obj;
 
+        /* (on the bike: a little ahead of him the way he rides) */
+        if (NumObjFollow == NUM_PERSO AND RaceMod_BikeEye(x, y, z))
+            return;
         *x = ptr3d->X;
         *y = ptr3d->Y;
         *z = ptr3d->Z;
@@ -2067,15 +2074,21 @@ void FollowCamIsoBricksRedrawn(void) {
  * recentre would reach a few frames later, kept inside the cube the same way. Returns TRUE when the
  * tile moved. */
 static S32 iso_view_snap_tile(void) {
-    T_OBJ_3D *ptr3d = &ListObjet[NumObjFollow].Obj;
+    S32 ex, ey, ez;
     S32 xm, ym, zm;
 
     if (!iso_view_owned())
         return FALSE;
 
-    xm = ptr3d->X / SIZE_BRICK_XZ;
-    ym = ptr3d->Y / SIZE_BRICK_Y;
-    zm = ptr3d->Z / SIZE_BRICK_XZ;
+    /* (the eye's tile: the hero's own, but on the bike, where the eye is ahead of him) */
+    iso_view_eye(&ex, &ey, &ez);
+    xm = ex / SIZE_BRICK_XZ;
+    ym = ey / SIZE_BRICK_Y;
+    zm = ez / SIZE_BRICK_XZ;
+    if (xm < 0)
+        xm = 0;
+    if (zm < 0)
+        zm = 0;
     if (xm >= SIZE_CUBE_X)
         xm = SIZE_CUBE_X - 1;
     if (zm >= SIZE_CUBE_Z)

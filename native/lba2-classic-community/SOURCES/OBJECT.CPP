@@ -3913,6 +3913,9 @@ void DoAnim(U8 numobj) {
     {
         GereObjAnim(numobj);
 
+        // on the bike the bike's own ride moves him (RACEMOD.CPP's RACEBIKE.INC), not his animation's step
+        if (numobj == NUM_PERSO) RaceMod_BikeMove(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw);
+
         // Twinsen's car driven indoors (drive_in=, RACEMOD.CPP): its move, as outside (EXTFUNC.CPP DoAnimExt) -- the game's own never
         // let it into a room, and here it stood still, its engine running
         if (APtObj->Move == MOVE_BUGGY_MANUAL)
@@ -4848,6 +4851,15 @@ void DoDir(U8 numobj) {
             Jumping = FALSE;
         }
 
+        // on the bike the arrows are the bike's (RACEMOD.CPP's RACEBIKE.INC: pedals, brake, steering): none of the behaviour's walking
+        // or turning -- Action, the weapon and the rest above stay the game's
+        if (numobj == NUM_PERSO AND RaceMod_BikeDir(Input)) {
+            LastInput = Input;
+            LastMyJoy = (Input & I_JOY);
+            LastMyFire = (Input & I_FIRE);
+            break;
+        }
+
         if ((Input & I_ESQUIVE)
                 AND(Input & (I_LEFT | I_RIGHT))) {
             // Magouille pour que les esquives interrompent les armes
@@ -5459,7 +5471,10 @@ S32 AffOneObject(T_SORT *pt) {
         }
         // (on the Hoverboard in the skate park he is posed by what the board does -- RACESKATE.CPP -- and his frame put back after)
         if (numobj == NUM_PERSO) RaceSkate_Pose(&ptrobj->Obj, TRUE);
+        // (and on the bike by what the bike does -- RACEMOD.CPP's RACEBIKE.INC)
+        if (numobj == NUM_PERSO) RaceMod_BikePose(&ptrobj->Obj, TRUE);
         aff = ObjectDisplay(&ptrobj->Obj);
+        if (numobj == NUM_PERSO) RaceMod_BikePose(&ptrobj->Obj, FALSE);
         if (numobj == NUM_PERSO) RaceSkate_Pose(&ptrobj->Obj, FALSE);
         // (Twinsen's arms again over the duvet he reaches over -- RACEMOD.CPP pull=)
         if (aff) RaceMod_DrawOver(numobj);
