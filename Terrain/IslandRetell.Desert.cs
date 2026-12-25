@@ -181,7 +181,7 @@ internal static partial class IslandRetell
         {
             "Looking for the School of Magic? Ask the marshal at the start line, by the Temple of Bù. Me, I only come here to sweat.",
             "Vous cherchez l'Ecole de Magie ? Demandez à la commissaire, sur la ligne de départ, près du Temple de Bù. Moi, je viens juste suer ici.",
-            "Sie suchen die Zauberschule? Fragen Sie die Kommissarin an der Startlinie, beim Bù-Tempel. Ich komme nur zum Schwitzen her.",
+            "Sie suchen die Zauberschule? Fragen Sie die Kommissarin an der Startlinie, beim Bü-Tempel. Ich komme nur zum Schwitzen her.",
             "¿Busca la Escuela de Magia? Pregunte a la comisaria en la línea de salida, junto al templo de Bú. Yo sólo vengo aquí a sudar.",
             "Cerca la Scuola di Magia? Chieda alla commissaria sulla linea di partenza, vicino al Tempio di Bù. Io vengo qui solo a sudare.",
             "Procurando a Escola de Magia? Pergunte à comissária na linha de largada, perto do Templo de Bu. Eu só venho aqui para suar.",
@@ -253,7 +253,7 @@ internal static partial class IslandRetell
         {
             "Go and look at the Temple of Bù. The race goes right past it, and they say the wind leaves all sorts of things there.",
             "Va voir au Temple de Bù. La course passe juste devant, et on dit que le vent y laisse toutes sortes de choses.",
-            "Sieh beim Bù-Tempel nach. Das Rennen führt direkt daran vorbei, und angeblich läßt der Wind dort alles mögliche liegen.",
+            "Sieh beim Bü-Tempel nach. Das Rennen führt direkt daran vorbei, und angeblich läßt der Wind dort alles mögliche liegen.",
             "Vete a ver al templo de Bú. La carrera pasa justo por delante, y dicen que el viento deja allí toda clase de cosas.",
             "Vai a vedere al Tempio di Bù. La corsa ci passa proprio davanti, e dicono che il vento ci lascia ogni sorta di cose.",
             "Vá ver no Templo de Bu. A corrida passa bem ao lado dele, e dizem que o vento deixa todo tipo de coisa por lá.",
@@ -536,7 +536,7 @@ internal static partial class IslandRetell
         {
             "The School? Ask the race marshal by the Temple of Bù. She's the School's own assistant: she'll know where the Dean hides from the engines.",
             "L'Ecole ? Demandez à la commissaire de course près du Temple de Bù. C'est l'assistante de l'Ecole : elle saura où le Doyen se cache des moteurs.",
-            "Die Schule? Fragen Sie die Rennkommissarin beim Bù-Tempel. Sie ist die Assistentin der Schule: sie weiß, wo sich der Dekan vor den Motoren versteckt.",
+            "Die Schule? Fragen Sie die Rennkommissarin beim Bü-Tempel. Sie ist die Assistentin der Schule: sie weiß, wo sich der Dekan vor den Motoren versteckt.",
             "¿La Escuela? Pregunte a la comisaria de carrera junto al templo de Bú. Es la asistente de la Escuela: sabrá dónde se esconde el Decano de los motores.",
             "La Scuola? Chieda alla commissaria di gara vicino al Tempio di Bù. È l'assistente della Scuola: saprà dove si nasconde il Rettore dai motori.",
             "A Escola? Pergunte à comissária da corrida perto do Templo de Bu. Ela é a assistente da Escola: vai saber onde o Reitor se esconde dos motores.",
@@ -581,7 +581,7 @@ internal static partial class IslandRetell
         {
             "I wouldn't be surprised if they'd blown into the old Temple of Bù!! My brother-in-law works there, and he says the wind brings him all sorts of things.",
             "Ça ne m'étonnerait pas qu'elles se soient envolées jusqu'à l'ancien Temple de Bù !! Mon beau-frère y travaille, et il dit que le vent lui apporte toutes sortes de choses.",
-            "Würde mich nicht überraschen, wenn sie in den alten Bù-Tempel geweht worden wären!! Mein Schwager arbeitet dort, und er sagt, der Wind bringt ihm alles mögliche.",
+            "Würde mich nicht überraschen, wenn sie in den alten Bü-Tempel geweht worden wären!! Mein Schwager arbeitet dort, und er sagt, der Wind bringt ihm alles mögliche.",
             "¡¡No me extrañaría nada que hubieran ido a parar al antiguo templo de Bú!! Mi cuñado trabaja allí, y dice que el viento le trae toda clase de cosas.",
             "Non mi stupirebbe se fossero volate fino all'antico Tempio di Bù!! Mio cognato ci lavora, e dice che il vento gli porta ogni sorta di cose.",
             "Não me espantaria nada se elas tivessem voado para o antigo Templo de Bu!! Meu cunhado trabalha lá, e ele diz que o vento traz todo tipo de coisa para ele.",
@@ -698,7 +698,7 @@ internal static partial class IslandRetell
         {
             "Go your way, Twinsen. The race goes by the Temple of Bù: you should go and take a look.",
             "Tu dois suivre ton chemin Twinsen. La course passe près du Temple de Bù : tu devrais aller voir par là-bas.",
-            "Du mußt deinen eigenen Weg gehen, Twinsen. Das Rennen führt am Bù-Tempel vorbei: sieh dort einmal nach.",
+            "Du mußt deinen eigenen Weg gehen, Twinsen. Das Rennen führt am Bü-Tempel vorbei: sieh dort einmal nach.",
             "Debes seguir tu camino, Twinsen. La carrera pasa por el templo de Bú: deberías ir a mirar por allí.",
             "Devi seguire la tua strada, Twinsen. La corsa passa dal Tempio di Bù: dovresti andare a vedere laggiù.",
             "Siga seu caminho, Twinsen. A corrida passa pelo Templo de Bu: você deveria ir lá dar uma olhada.",

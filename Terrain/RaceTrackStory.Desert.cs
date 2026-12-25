@@ -570,12 +570,12 @@ void comportement_1()
         },
         new[]
         {
-            "You think you're fast? The Cup goes on to the Emerald Moon, and up there the moon base's own computer races -- HAL, never beaten. The Esmers' freighter takes cars to the moon -- show your racing licence at the Temple of Bú, by the track.",
+            "You think you're fast? The Cup goes on to the Emerald Moon, and up there the moon base's own computer races -- HAL, never beaten. The Esmers' freighter takes cars to the moon -- show your racing licence at the Temple of Bù, by the track.",
             "Tu te crois rapide ? La Coupe continue sur la Lune d'Émeraude, et là-haut c'est l'ordinateur de la base lunaire qui court -- HAL, jamais battu. Le cargo des Esmers emmène les voitures sur la lune -- montre ta licence de course au Temple de Bù, près de la piste.",
-            "Du hältst dich für schnell? Der Pokal geht weiter auf den Smaragdmond, und dort oben fährt der Computer der Mondbasis selbst -- HAL, noch nie geschlagen. Der Frachter der Esmer bringt Autos zum Mond -- zeig deine Rennlizenz am Tempel von Bù an der Strecke.",
+            "Du hältst dich für schnell? Der Pokal geht weiter auf den Smaragdmond, und dort oben fährt der Computer der Mondbasis selbst -- HAL, noch nie geschlagen. Der Frachter der Esmer bringt Autos zum Mond -- zeig deine Rennlizenz am Tempel von Bü an der Strecke.",
             "¿Te crees rápido? La Copa sigue en la Luna Esmeralda, y allí arriba corre el propio ordenador de la base lunar: HAL, nunca vencido. El carguero de los Esmers lleva coches a la luna: enseña tu licencia de carreras en el Templo de Bú, junto a la pista.",
             "Ti credi veloce? La Coppa prosegue sulla Luna di Smeraldo, e lassù corre il computer stesso della base lunare: HAL, mai battuto. Il cargo degli Esmer porta le auto sulla luna: mostra la tua licenza di corsa al Tempio di Bù, vicino alla pista.",
-            "Achas que és rápido? A Taça continua na Lua Esmeralda, e lá em cima corre o próprio computador da base lunar -- o HAL, nunca vencido. O cargueiro dos Esmers leva carros para a lua -- mostra a tua licença de corrida no Templo de Bú, junto à pista.",
+            "Achas que és rápido? A Taça continua na Lua Esmeralda, e lá em cima corre o próprio computador da base lunar -- o HAL, nunca vencido. O cargueiro dos Esmers leva carros para a lua -- mostra a tua licença de corrida no Templo de Bu, junto à pista.",
         },
         // (the easter eggs, from PageEgg on: RaceTrackStory.Eggs.Desert.cs)
         new[]
@@ -618,19 +618,19 @@ void comportement_1()
         {
             "Twinsen can't read the runes. If only he still had the Book of Bù.",
             "Twinsen ne sait pas lire les runes. S'il avait encore le Livre de Bù...",
-            "Twinsen kann die Runen nicht lesen. Hätte er nur noch das Buch von Bù.",
-            "Twinsen no sabe leer las runas. Si aún tuviera el Libro de Bù...",
+            "Twinsen kann die Runen nicht lesen. Hätte er nur noch das Buch von Bü.",
+            "Twinsen no sabe leer las runas. Si aún tuviera el Libro de Bú...",
             "Twinsen non sa leggere le rune. Se solo avesse ancora il Libro di Bù...",
-            "O Twinsen não consegue ler as runas. Se ao menos ainda tivesse o Livro de Bù...",
+            "O Twinsen não consegue ler as runas. Se ao menos ainda tivesse o Livro de Bu...",
         },
         new[]
         {
             "Here raced the chariot of Bù. Lap record: 1 minute 2 seconds. Nobody will ever beat it.",
             "Ici courut le char de Bù. Record du tour : 1 minute 2 secondes. Nul ne le battra jamais.",
-            "Hier fuhr der Streitwagen von Bù. Rundenrekord: 1 Minute 2 Sekunden. Niemand wird ihn je schlagen.",
-            "Aquí corrió el carro de Bù. Récord de vuelta: 1 minuto 2 segundos. Nadie lo batirá jamás.",
+            "Hier fuhr der Streitwagen von Bü. Rundenrekord: 1 Minute 2 Sekunden. Niemand wird ihn je schlagen.",
+            "Aquí corrió el carro de Bú. Récord de vuelta: 1 minuto 2 segundos. Nadie lo batirá jamás.",
             "Qui corse il carro di Bù. Record sul giro: 1 minuto e 2 secondi. Nessuno lo batterà mai.",
-            "Aqui correu o carro de Bù. Recorde da volta: 1 minuto e 2 segundos. Ninguém o vai bater.",
+            "Aqui correu o carro de Bu. Recorde da volta: 1 minuto e 2 segundos. Ninguém o vai bater.",
         },
         new[]
         {
@@ -645,10 +645,10 @@ void comportement_1()
         {
             "A lap in under a minute and two seconds? Bù's own record! The School owes you 50 kashes.",
             "Un tour en moins d'une minute et deux secondes ? Le record de Bù lui-même ! L'École vous doit 50 kashes.",
-            "Eine Runde in weniger als einer Minute und zwei Sekunden? Bùs eigener Rekord! Die Schule schuldet dir 50 Kashes.",
-            "¿Una vuelta en menos de un minuto y dos segundos? ¡El récord del mismísimo Bù! La Escuela te debe 50 kashes.",
+            "Eine Runde in weniger als einer Minute und zwei Sekunden? Büs eigener Rekord! Die Schule schuldet dir 50 Kashes.",
+            "¿Una vuelta en menos de un minuto y dos segundos? ¡El récord del mismísimo Bú! La Escuela te debe 50 kashes.",
             "Un giro in meno di un minuto e due secondi? Il record di Bù in persona! La Scuola ti deve 50 kashes.",
-            "Uma volta em menos de um minuto e dois segundos? O recorde do próprio Bù! A Escola deve-te 50 kashes.",
+            "Uma volta em menos de um minuto e dois segundos? O recorde do próprio Bu! A Escola deve-te 50 kashes.",
         },
         // (the sweep of 2026-11-05: the 1996 demo's School hall greets Twinsen with a text the game's Desert file hasn't (11); Baldino's
         // greeting, as the radio call was answered or not -- his tune, BaldinoTuned, after it)
@@ -837,12 +837,12 @@ void comportement_1()
         },
         new[]
         {
-            "Racing licence? ... All in order. Drive on in through the Temple of Bú -- our hangar's at the bottom of its halls.",
+            "Racing licence? ... All in order. Drive on in through the Temple of Bù -- our hangar's at the bottom of its halls.",
             "Licence de course ? ... Tout est en ordre. Entre en voiture dans le Temple de Bù -- notre hangar est au fond de ses salles.",
-            "Rennlizenz? ... Alles in Ordnung. Fahr nur hinein in den Tempel von Bù -- unser Hangar liegt am Ende seiner Hallen.",
+            "Rennlizenz? ... Alles in Ordnung. Fahr nur hinein in den Tempel von Bü -- unser Hangar liegt am Ende seiner Hallen.",
             "¿Licencia de carreras? ... Todo en orden. Entra con el coche en el Templo de Bú: nuestro hangar está al fondo de sus salas.",
             "Licenza di corsa? ... Tutto in ordine. Entra pure in auto nel Tempio di Bù: il nostro hangar è in fondo alle sue sale.",
-            "Licença de corrida? ... Está tudo em ordem. Entra de carro no Templo de Bú -- o nosso hangar fica no fundo das suas salas.",
+            "Licença de corrida? ... Está tudo em ordem. Entra de carro no Templo de Bu -- o nosso hangar fica no fundo das suas salas.",
         },
         new[]
         {
@@ -864,12 +864,12 @@ void comportement_1()
         },
         new[]
         {
-            "The Esmers wave the car through the Temple of Bú's gates, down its old halls, to their hangar far below.",
+            "The Esmers wave the car through the Temple of Bù's gates, down its old halls, to their hangar far below.",
             "Les Esmers font passer la voiture par les portes du Temple de Bù, le long de ses vieilles salles, jusqu'à leur hangar tout en bas.",
-            "Die Esmer winken das Auto durch die Tore des Tempels von Bù, seine alten Hallen hinab, zu ihrem Hangar tief unten.",
+            "Die Esmer winken das Auto durch die Tore des Tempels von Bü, seine alten Hallen hinab, zu ihrem Hangar tief unten.",
             "Los Esmers hacen pasar el coche por las puertas del Templo de Bú, por sus viejas salas, hasta su hangar allá abajo.",
             "Gli Esmer fanno passare l'auto dai cancelli del Tempio di Bù, giù per le sue antiche sale, fino al loro hangar laggiù.",
-            "Os Esmers fazem passar o carro pelos portões do Templo de Bú, pelas suas velhas salas, até ao hangar lá em baixo.",
+            "Os Esmers fazem passar o carro pelos portões do Templo de Bu, pelas suas velhas salas, até ao hangar lá em baixo.",
         },
         // (the island winner's trophy shown to Flick: the user, 2026-11-16)
         new[]

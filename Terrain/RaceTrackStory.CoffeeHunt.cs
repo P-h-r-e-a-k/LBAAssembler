@@ -170,12 +170,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "STAGE 11. Bú's house sells pictures to tourists. Buy the postcard nobody wants: it's the only one in my handwriting.",
-            "SPÉCIALE 11. La maison de Bú vend des images aux touristes. Achète la carte postale dont personne ne veut : c'est la seule de ma main.",
-            "ETAPPE 11. Im Haus von Bú gibt es Bilder für Touristen. Kauf die Postkarte, die keiner will: Sie ist die einzige in meiner Handschrift.",
+            "STAGE 11. Bù's house sells pictures to tourists. Buy the postcard nobody wants: it's the only one in my handwriting.",
+            "SPÉCIALE 11. La maison de Bù vend des images aux touristes. Achète la carte postale dont personne ne veut : c'est la seule de ma main.",
+            "ETAPPE 11. Im Haus von Bü gibt es Bilder für Touristen. Kauf die Postkarte, die keiner will: Sie ist die einzige in meiner Handschrift.",
             "TRAMO 11. La casa de Bú vende estampas a los turistas. Compra la postal que nadie quiere: es la única con mi letra.",
-            "PROVA 11. La casa di Bú vende figure ai turisti. Compra la cartolina che nessuno vuole: è l'unica scritta di mio pugno.",
-            "TROÇO 11. A casa de Bú vende imagens aos turistas. Compra o postal que ninguém quer: é o único com a minha letra.",
+            "PROVA 11. La casa di Bù vende figure ai turisti. Compra la cartolina che nessuno vuole: è l'unica scritta di mio pugno.",
+            "TROÇO 11. A casa de Bu vende imagens aos turistas. Compra o postal que ninguém quer: é o único com a minha letra.",
         },
         new[]
         {
@@ -197,12 +197,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "STAGE 14. Blocked! I had a miner rig this fall so nobody would stumble in. He's been sitting in his cart at Bú's house a long while now. Ask him how it opens.",
-            "SPÉCIALE 14. Bloqué ! J'ai fait installer cet éboulement par un mineur pour que personne n'entre par hasard. Il est assis dans son wagonnet à la maison de Bú depuis bien longtemps. Demande-lui comment l'ouvrir.",
-            "ETAPPE 14. Gesperrt! Ich habe einen Bergmann diesen Steinschlag anlegen lassen, damit niemand zufällig hineinstolpert. Er sitzt schon lange in seiner Lore im Haus von Bú. Frag ihn, wie er aufgeht.",
+            "STAGE 14. Blocked! I had a miner rig this fall so nobody would stumble in. He's been sitting in his cart at Bù's house a long while now. Ask him how it opens.",
+            "SPÉCIALE 14. Bloqué ! J'ai fait installer cet éboulement par un mineur pour que personne n'entre par hasard. Il est assis dans son wagonnet à la maison de Bù depuis bien longtemps. Demande-lui comment l'ouvrir.",
+            "ETAPPE 14. Gesperrt! Ich habe einen Bergmann diesen Steinschlag anlegen lassen, damit niemand zufällig hineinstolpert. Er sitzt schon lange in seiner Lore im Haus von Bü. Frag ihn, wie er aufgeht.",
             "TRAMO 14. ¡Bloqueado! Hice que un minero preparara este derrumbe para que nadie entrara por casualidad. Lleva mucho tiempo sentado en su vagoneta en la casa de Bú. Pregúntale cómo se abre.",
-            "PROVA 14. Bloccato! Ho fatto preparare questa frana a un minatore, perché nessuno ci entrasse per caso. È seduto nel suo carrello alla casa di Bú da parecchio tempo. Chiedigli come si apre.",
-            "TROÇO 14. Bloqueado! Mandei um mineiro armar este desabamento para ninguém entrar por acaso. Está sentado no vagão dele na casa de Bú há muito tempo. Pergunta-lhe como se abre.",
+            "PROVA 14. Bloccato! Ho fatto preparare questa frana a un minatore, perché nessuno ci entrasse per caso. È seduto nel suo carrello alla casa di Bù da parecchio tempo. Chiedigli come si apre.",
+            "TROÇO 14. Bloqueado! Mandei um mineiro armar este desabamento para ninguém entrar por acaso. Está sentado no vagão dele na casa de Bu há muito tempo. Pergunta-lhe como se abre.",
         },
         new[]
         {

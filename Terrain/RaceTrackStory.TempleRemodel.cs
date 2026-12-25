@@ -111,12 +111,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "...and here we have the Temple of Bú, now the Cup's departure lounge for the Emerald Moon. Stay together, please, and mind the racing cars.",
+            "...and here we have the Temple of Bù, now the Cup's departure lounge for the Emerald Moon. Stay together, please, and mind the racing cars.",
             "... et voici le Temple de Bù, désormais la salle d'embarquement de la Coupe pour la Lune d'Émeraude. Restez groupés, s'il vous plaît, et attention aux voitures de course.",
-            "... und hier sehen Sie den Tempel von Bù, heute die Abflughalle des Pokals zum Smaragdmond. Bitte zusammenbleiben und auf die Rennwagen achten.",
+            "... und hier sehen Sie den Tempel von Bü, heute die Abflughalle des Pokals zum Smaragdmond. Bitte zusammenbleiben und auf die Rennwagen achten.",
             "... y aquí tenemos el Templo de Bú, ahora la sala de embarque de la Copa hacia la Luna Esmeralda. No se separen, por favor, y cuidado con los coches de carreras.",
             "... ed ecco il Tempio di Bù, ora la sala d'imbarco della Coppa per la Luna di Smeraldo. Restate uniti, per favore, e attenti alle auto da corsa.",
-            "... e aqui temos o Templo de Bú, agora a sala de embarque da Taça para a Lua Esmeralda. Fiquem juntos, por favor, e cuidado com os carros de corrida.",
+            "... e aqui temos o Templo de Bu, agora a sala de embarque da Taça para a Lua Esmeralda. Fiquem juntos, por favor, e cuidado com os carros de corrida.",
         },
         new[]
         {
@@ -156,41 +156,41 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "BÚ, PATRON OF RACERS. Leave five Kashes in his bowl, and Bú will smile on your next race.",
+            "BÙ, PATRON OF RACERS. Leave five Kashes in his bowl, and Bù will smile on your next race.",
             "BÙ, PROTECTEUR DES PILOTES. Laisse cinq Kashes dans son bol, et Bù sourira à ta prochaine course.",
-            "BÙ, SCHUTZPATRON DER RENNFAHRER. Lass fünf Kashes in seiner Schale, und Bù wird deinem nächsten Rennen zulächeln.",
+            "BÜ, SCHUTZPATRON DER RENNFAHRER. Lass fünf Kashes in seiner Schale, und Bü wird deinem nächsten Rennen zulächeln.",
             "BÚ, PATRÓN DE LOS PILOTOS. Deja cinco Kashes en su cuenco y Bú sonreirá en tu próxima carrera.",
             "BÙ, PATRONO DEI PILOTI. Lascia cinque Kash nella sua ciotola, e Bù sorriderà alla tua prossima gara.",
-            "BÚ, PADROEIRO DOS PILOTOS. Deixa cinco Kashes na taça dele, e Bú vai sorrir à tua próxima corrida.",
+            "BU, PADROEIRO DOS PILOTOS. Deixa cinco Kashes na taça dele, e Bu vai sorrir à tua próxima corrida.",
         },
         new[] { "Leave five Kashes", "Laisser cinq Kashes", "Fünf Kashes dalassen", "Dejar cinco Kashes", "Lasciare cinque Kash", "Deixar cinco Kashes" },
         new[] { "Not now", "Pas maintenant", "Jetzt nicht", "Ahora no", "Non ora", "Agora não" },
         new[]
         {
-            "The coins clink into the bowl. Under that helmet, Bú seems to smile.",
+            "The coins clink into the bowl. Under that helmet, Bù seems to smile.",
             "Les pièces tintent dans le bol. Sous son casque, Bù semble sourire.",
-            "Die Münzen klimpern in die Schale. Unter seinem Helm scheint Bù zu lächeln.",
+            "Die Münzen klimpern in die Schale. Unter seinem Helm scheint Bü zu lächeln.",
             "Las monedas tintinean en el cuenco. Bajo su casco, Bú parece sonreír.",
             "Le monete tintinnano nella ciotola. Sotto il casco, Bù sembra sorridere.",
-            "As moedas tilintam na taça. Debaixo do capacete, Bú parece sorrir.",
+            "As moedas tilintam na taça. Debaixo do capacete, Bu parece sorrir.",
         },
         new[]
         {
-            "You haven't got five Kashes. Bú doesn't mind: he's made of stone.",
+            "You haven't got five Kashes. Bù doesn't mind: he's made of stone.",
             "Tu n'as pas cinq Kashes. Bù ne t'en veut pas : il est en pierre.",
-            "Du hast keine fünf Kashes. Bù nimmt es dir nicht übel: Er ist aus Stein.",
+            "Du hast keine fünf Kashes. Bü nimmt es dir nicht übel: Er ist aus Stein.",
             "No tienes cinco Kashes. A Bú no le importa: es de piedra.",
             "Non hai cinque Kash. Bù non se la prende: è di pietra.",
-            "Não tens cinco Kashes. O Bú não se importa: é de pedra.",
+            "Não tens cinco Kashes. O Bu não se importa: é de pedra.",
         },
         new[]
         {
-            "Your Kashes are in Bú's bowl. He's smiling on your next race already.",
+            "Your Kashes are in Bù's bowl. He's smiling on your next race already.",
             "Tes Kashes sont dans le bol de Bù. Il sourit déjà à ta prochaine course.",
-            "Deine Kashes liegen in Bùs Schale. Er lächelt deinem nächsten Rennen schon zu.",
+            "Deine Kashes liegen in Büs Schale. Er lächelt deinem nächsten Rennen schon zu.",
             "Tus Kashes están en el cuenco de Bú. Ya sonríe a tu próxima carrera.",
             "I tuoi Kash sono nella ciotola di Bù. Sorride già alla tua prossima gara.",
-            "Os teus Kashes estão na taça do Bú. Ele já sorri à tua próxima corrida.",
+            "Os teus Kashes estão na taça do Bu. Ele já sorri à tua próxima corrida.",
         },
         new[]
         {
