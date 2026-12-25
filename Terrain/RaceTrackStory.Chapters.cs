@@ -142,9 +142,16 @@ internal static partial class RaceTrackStory
     // the thief seen from afar, once a visit: this near on foot, the camera cuts to him from its zone (ThiefCamera: alpha, beta, distance --
     // from Twinsen's side, the lift behind him) and he turns and calls (the user, 2026-12-21: "improve the thief on Citadel island to make
     // him easier to find" -- small and still at the pier's end, a friend walked about the harbour without seeing him)
-    // -- then waits for him to come near (ThiefBolts), and is gone for good past ThiefLost, his run to the lift within it
-    private const int ThiefSeen = 10000, ThiefCamera = 73, ThiefBolts = 2560, ThiefLost = 8000;
-    private static readonly int[] ThiefShot = { 250, 3300, 4200 };
+    // -- and runs for the lift and rides it down before the view and the controls come back: he waited there for Twinsen to come within five
+    // cells, and the shot was from 4200, his head and shoulders (the user, 2026-12-25: "the game zoomed in a lot more than normal, the thief
+    // said his line, then the cut scene ended before he ran off, he only ran off once Twinsen moved closer to him"). Aimed between him and
+    // the lift, ThiefShotAlong of the way to it, both in it from first to last.
+    private const int ThiefSeen = 10000, ThiefCamera = 73;
+    private static readonly int[] ThiefShot = { 330, 3300, 8000 };
+    private const double ThiefShotAlong = 0.4;
+    // (the lift's track's labels that time his run: not on the plate ThiefRunFor seconds after he set off -- someone in his way, the woman
+    // who walks the pier -- he is gone all the same, and Twinsen isn't held for good)
+    private const int ThiefLate = 6, ThiefRunFor = 12;
     // the thief's run aimed this far past the plate's middle, on along his way: a track's goto_point ends within 500 of its point -- he
     // stops on the plate, not at its edge or short of it
     private const int ThiefOvershoot = 350;
@@ -2870,12 +2877,14 @@ stop();
             if (model.CubeX != (int)Math.Floor(b.X / 64) || model.CubeY != (int)Math.Floor(b.Z / 64) || model.CubeX != (int)Math.Floor(ht.X / 64) || model.CubeY != (int)Math.Floor(ht.Z / 64))
                 throw new NotTheGames("the thief's place and the hatch aren't in the harbour's cube");
             Place(thief, model, Facing(b, ht.X, ht.Z));
+            int hx = RaceTrackScenes.CubeLocal(ht.X, model.CubeX), hz = RaceTrackScenes.CubeLocal(ht.Z, model.CubeY), hy = (int)Math.Round(ht.Y);
+            // (his camera's zone: his place, the lift, the way between them and down its shaft)
             model.Zones.Add(new SceneZoneModel
             {
-                Type = 1, Num = ThiefCamera, X0 = thief.X - 600, X1 = thief.X + 600, Y0 = thief.Y - 600, Y1 = thief.Y + 1500, Z0 = thief.Z - 600, Z1 = thief.Z + 600,
-                Info = new[] { thief.X / 512, (thief.Y + 700) / 256, thief.Z / 512, ThiefShot[0], ThiefShot[1], 0, ThiefShot[2], 8 },
+                Type = 1, Num = ThiefCamera, X0 = Math.Min(thief.X, hx) - 1000, X1 = Math.Max(thief.X, hx) + 1000, Y0 = hy - LiftDip - 600, Y1 = thief.Y + 1500,
+                Z0 = Math.Min(thief.Z, hz) - 1000, Z1 = Math.Max(thief.Z, hz) + 1000,
+                Info = new[] { (int)(thief.X + (hx - thief.X) * ThiefShotAlong) / 512, (thief.Y + 500) / 256, (int)(thief.Z + (hz - thief.Z) * ThiefShotAlong) / 512, ThiefShot[0], ThiefShot[1], 0, ThiefShot[2], 8 },
             });
-            int hx = RaceTrackScenes.CubeLocal(ht.X, model.CubeX), hz = RaceTrackScenes.CubeLocal(ht.Z, model.CubeY), hy = (int)Math.Round(ht.Y);
             // (his run's end: past the plate's middle on his way from his place -- he stops within 500 of it, on the plate)
             double fromX = RaceTrackScenes.CubeLocal(b.X, model.CubeX) - hx, fromZ = RaceTrackScenes.CubeLocal(b.Z, model.CubeY) - hz, along = Math.Max(1, Math.Sqrt(fromX * fromX + fromZ * fromZ));
             var run = model.TrackPoints.Count;
@@ -2971,7 +2980,7 @@ void comportement_7()
             // (there once Twinsen has been told he needs his gloves, by anyone -- not only once Zoe or Tim had told him they're gone: the user,
             // 2026-12-11, "the thief doesn't spawn currently unless Twinsen has spoken to Zoe about his gloves, but he could have spoken to
             // somebody else and had a hint about his gloves")
-            // (seen first from ThiefSeen away: Twinsen held, the camera on him as he turns and calls; then he waits, and runs at five cells)
+            // (seen first from ThiefSeen away: Twinsen held, the camera on him as he turns, calls, runs for the lift and rides it down)
             var thiefIndex = model.Actors.Count;
             var life = p.Add(model, thief, $@"void comportement_0()
 {{
@@ -3006,20 +3015,9 @@ void comportement_5()
     if (13 == l_track())
     {{
         message({p.Say(ChapterLine.ThiefRuns)});
-        set_camera({ThiefCamera}, 0);
-        cam_follow(0);
-        cinema_mode(0);
-        set_dir_obj(0, MOVE_MANUAL);
-        set_comportement(comportement_6);
-    }}
-}}
-
-void comportement_6()
-{{
-    if ({ThiefBolts} > distance(0) && {Driving} != comportement_hero())
-    {{
         set_var_game({QThief}, {ThiefDown});
         set_track(label_10);
+        set_track_obj({plateIndex}, label_{ThiefLate});
         set_comportement(comportement_2);
     }}
 }}
@@ -3029,16 +3027,14 @@ void comportement_2()
     if (11 == l_track())
     {{
         set_dir(NO_MOVE);
-        set_dir_obj(0, NO_MOVE);
-        anim_obj(0, 0);
-        cinema_mode(1); // (Twinsen held to watch the thief go down and the plate come back: the cut-scene bars, the user, 2026-11-18)
         set_track_obj({plateIndex}, label_1);
         set_comportement(comportement_3);
     }}
-    else if ({ThiefLost} < distance(0))
+    else if ({ThiefLate + 1} == l_track_obj({plateIndex}))
     {{
         invisible(1);
-        suicide();
+        set_track_obj({plateIndex}, label_4);
+        set_comportement(comportement_4);
     }}
 }}
 
@@ -3056,6 +3052,8 @@ void comportement_4()
 {{
     if (4 == l_track_obj({plateIndex}))
     {{
+        set_camera({ThiefCamera}, 0);
+        cam_follow(0);
         cinema_mode(0);
         set_dir_obj(0, MOVE_MANUAL);
         suicide();
@@ -3096,6 +3094,12 @@ goto_point_3d({high});
 sample({QuayLiftStop});
 
 label(4);
+stop();
+
+label({ThiefLate});
+wait_nb_second({ThiefRunFor});
+
+label({ThiefLate + 1});
 stop();
 ");
                 life(scripts);

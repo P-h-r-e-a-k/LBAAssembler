@@ -165,8 +165,7 @@ towards the pier, the view cuts to him: he turns round and calls.
 
 **The thief:** "Can't catch me!"
 
-He waits there until Twinsen is nearly upon him, then runs to the lift and rides it down. It comes back up, and Action on it takes Twinsen
-down after him.
+He runs to the lift and rides it down, and the view comes back to Twinsen once it's up again. Action on it takes Twinsen down after him.
 
 **6. The sewers.** Down the ladder it's dark and dripping. Barrels line the walkways, the canals run green, and gargoyle pillars
 guard the far tunnel. The thief is gone, but there are splashes somewhere ahead. A painter is at work on one of the signs.
