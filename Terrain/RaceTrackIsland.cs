@@ -95,7 +95,7 @@ internal sealed record RaceTrackIsland(
     public static readonly RaceTrackIsland Citadel = new("Citadel Island", "CITADEL.ILE", "CITADEL.OBL", 0, 42, 50, 27,
         "RaceTrackPlan.CitadelStorm.json", null)
     {
-        RoamFree = true, RockFaces = true, TownWalls = true,
+        RoamFree = true, RockFaces = true, TownWalls = true, PortWay = true,
         TwinIleFile = "CITABAU.ILE", TwinOblFile = "CITABAU.OBL", TwinPlanResource = "RaceTrackPlan.Citadel.json", RacesTwin = true,
         // (58.6 frames a second at 848 x 480 to 60.2 at the island's own 60,000, 2026-11-02)
         View = (200000, 150000),
@@ -513,6 +513,8 @@ internal sealed record RaceTrackIsland(
     // Otringal's way down beside the casino, by car or on foot (OtringalCasinoWay): a landing level with the plateau, the ramp widened and
     // made gentler down to the harbour path, the fence along the cube edge opened beside it and the rest of it put back
     public bool CasinoWay { get; init; }
+    // Citadel Island's path into the port, the step under the bridge eased into a slope (CitadelPortWay)
+    public bool PortWay { get; init; }
     // Crossings of a cube's edge the island's scenes have no zone for where the ground now lets him over: each the scene, the scene it
     // leads into, the edge it is on ('E' or 'W'), its stretch along the edge (cube units) and its heights (RaceTrackScenes.AddEdgeWays)
     public (int Scene, int Into, char Side, int From, int To, int Y0, int Y1)[]? EdgeWays { get; init; }

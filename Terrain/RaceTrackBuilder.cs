@@ -1327,6 +1327,8 @@ internal static class RaceTrackBuilder
         ClearAdrift(island, adrift, report, through);
         // (Otringal's way down beside the casino: after the clearing, so the fence it puts back stays)
         if (options.Island.CasinoWay) OtringalCasinoWay.Apply(island, report);
+        // (Citadel's path into the port, in the storm's file: after the decors have followed the ground)
+        if (options.Island.PortWay) CitadelPortWay.Apply(island, report);
         // (the pipes after the clearing: they stand over the road, out of its way)
         // (the steam jets out of the gantries' uprights where there are some: with them)
         var jetRuns = planned && plan.SteamJets is { Length: > 0 } jets
