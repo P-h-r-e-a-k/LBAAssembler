@@ -2605,18 +2605,25 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 // instead of laying flat"). Left out: the first stage's body, as before.
 //   Another in the bed (cover_by=, 2026-12-16): a prop whose cover= line is a cover_by= one is moved by that sleeper's animations, not
 // Twinsen's -- pull_anim= keyframes of theirs, <groups> their arms -- and wears its made body while they are not lying in it.
+//   pull_rest=<entity> <other entity> <body> [<body> ...] (2026-12-25): the generic bodies the prop wears left thrown back -- the last
+// stage's end, no animation moving it, its own sleeper not lying in the bed: the first; or, with another pull='s prop named (-1: none),
+// the one for the stage that prop is at, the last of them once it wears its made body -- Zoe's half of the couple's duvet, hanging
+// from Twinsen's side while he is in the bed, flat with his once he is up. Left out: the last stage's body, as before.
 #define RACE_MAX_PULLS 16
 #define RACE_MAX_PULL_STAGES 128
 #define RACE_PULL_BONES 3
 #define RACE_MAX_PULL_ANIMS 16
 #define RACE_MAX_PULL_KEYS 48
+#define RACE_MAX_PULL_RESTS 8
 typedef struct { int Scene, Entity, Var, Ms, Axis, Groups, Made, Set; double P; S32 At; } T_RACE_PULL;
 typedef struct { int Entity, Body, Over; S16 From[RACE_PULL_BONES], To[RACE_PULL_BONES]; } T_RACE_PULL_STAGE;
 typedef struct { int Entity, Anim, Nb; S16 Phase[RACE_MAX_PULL_KEYS]; } T_RACE_PULL_ANIM;
 static T_RACE_PULL s_pulls[RACE_MAX_PULLS];
 static T_RACE_PULL_STAGE s_pullStages[RACE_MAX_PULL_STAGES];
 static T_RACE_PULL_ANIM s_pullAnims[RACE_MAX_PULL_ANIMS];
-static int s_nbPulls = 0, s_nbPullStages = 0, s_nbPullAnims = 0;
+typedef struct { int Entity, Other, Nb, Bodies[RACE_MAX_PULL_KEYS]; } T_RACE_PULL_REST;
+static T_RACE_PULL_REST s_pullRests[RACE_MAX_PULL_RESTS];
+static int s_nbPulls = 0, s_nbPullStages = 0, s_nbPullAnims = 0, s_nbPullRests = 0;
 // (this frame: the bed's west and north sides -- who stands past them is behind its covers, RaceMod_DrawnAfter)
 static S32 s_bedWest = 0, s_bedNorth = 0;
 #define RACE_MAX_FOLDS 4
@@ -7304,6 +7311,16 @@ static void Load(const char *path, int carOnly = 0) {
                 int phase, n;
                 for (const char *q = v + used; a.Nb < RACE_MAX_PULL_KEYS && sscanf(q, "%d%n", &phase, &n) == 1; q += n) a.Phase[a.Nb++] = (S16)phase;
                 if (a.Nb > 0) s_pullAnims[s_nbPullAnims++] = a;
+            }
+        }
+        else if (!strcmp(key, "pull_rest")) {
+            T_RACE_PULL_REST r;
+            int used = 0;
+            memset(&r, 0, sizeof r);
+            if (!setRead && s_nbPullRests < RACE_MAX_PULL_RESTS && sscanf(v, "%d %d%n", &r.Entity, &r.Other, &used) == 2) {
+                int body, n;
+                for (const char *q = v + used; r.Nb < RACE_MAX_PULL_KEYS && sscanf(q, "%d%n", &body, &n) == 1 && body >= 0 && body < 255; q += n) r.Bodies[r.Nb++] = body;
+                if (r.Nb > 0) s_pullRests[s_nbPullRests++] = r;
             }
         }
         else if (!strcmp(key, "lens_cube")) { if (!setRead && sscanf(v, "%d %d %d", &s_lensCubeScene, &s_lensCubeVar, &s_lensCubeValue) != 3) s_lensCubeScene = -1; }
@@ -30453,6 +30470,25 @@ static int InCoverBed(const T_RACE_COVER *c, S32 sleeper) {
     for (int i = 0; i < c->NbAnims; i++) if (o->GenAnim == c->Anims[i]) return 1;
     return 0;
 }
+// (the body a pull='s prop wears left thrown back: pull_rest='s -- -1 none. With another prop named, by the stage that one is at --
+// its phase this frame if its pull= line is the first of the two)
+static int PullRestBody(int entity) {
+    for (int k = 0; k < s_nbPullRests; k++) {
+        const T_RACE_PULL_REST *r = &s_pullRests[k];
+        if (r->Entity != entity) continue;
+        if (r->Other < 0) return r->Bodies[0];
+        for (int i = 0; i < s_nbPulls; i++) {
+            const T_RACE_PULL *o = &s_pulls[i];
+            if (o->Scene != (S32)NumCube || o->Entity != r->Other || !o->Set) continue;
+            const S32 actor = PropActorOf(o->Entity, -1);
+            if (actor < 0 || (o->Made > 0 && (int)ListObjet[actor].GenBody == o->Made)) break;
+            const int stage = o->P < 0 ? 0 : (int)o->P;
+            return r->Bodies[stage < r->Nb ? stage : r->Nb - 1];
+        }
+        return r->Bodies[r->Nb - 1];
+    }
+    return -1;
+}
 static void CoverFrame(S32 now) {
     if (s_foldScene != (S32)NumCube) {
         s_foldScene = (S32)NumCube;
@@ -30565,13 +30601,15 @@ static void CoverFrame(S32 now) {
         if (part < 0) part = 0;
         if (part > 1) part = 1;
         const T_RACE_PULL_STAGE *st = stages[stage];
-        // (the bed made: all the way over it, their hands not on it, and nobody lying in it -- its own sleeper)
+        // (the bed made: all the way over it, their hands not on it, and nobody lying in it -- its own sleeper; left thrown back, the
+        // same at the other end: pull_rest=)
         int wear = st->Body;
-        if (p->Made > 0 && phase < 0 && p->P <= 0) {
+        const int left = p->P <= 0 ? (p->Made > 0 ? p->Made : -1) : p->P >= n ? PullRestBody(p->Entity) : -1;
+        if (left >= 0 && phase < 0) {
             int inBed = 0;
             for (int c = 0; c < s_nbCovers && !inBed; c++)
                 if (s_covers[c].Scene == (S32)NumCube && s_covers[c].Entity == p->Entity) inBed = InCoverBed(&s_covers[c], SleeperOf(&s_covers[c]));
-            if (!inBed) wear = p->Made;
+            if (!inBed) wear = left;
         }
         if ((int)ListObjet[actor].GenBody != wear) InitBody((U8)wear, (U8)actor);
         for (int b = 0; b < RACE_PULL_BONES; b++) {
