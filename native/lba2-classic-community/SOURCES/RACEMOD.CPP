@@ -11233,6 +11233,16 @@ static void CarPose(T_OBJ_3D *obj, S32 beta, double phi, double psi) {
 }
 
 static void CarPitch(T_OBJ_3D *obj, S32 beta, double phi) { CarPose(obj, beta, phi, 0); }
+// A two-wheeler headed to `beta`, pitched `phi` (radians, nose down positive) and leaned `lean` over the line between its wheels (radians, to
+// its left positive): Mb(beta) Ma(phi) Mg(-lean), the lean its own, whichever way it heads -- the same angles read from its matrix. (A lean
+// given to Gamma as it is leans only a bike headed along -Z: one headed along X dips its front wheel by the whole of it, or lifts it, and
+// one headed along +Z leans the other way.)
+static void BikeLeanPose(T_OBJ_3D *obj, S32 beta, double phi, double lean) {
+    const double b = Radians(beta), sb = sin(b), cb = cos(b), sp = sin(phi), cp = cos(phi), sl = sin(lean), cl = cos(lean);
+    obj->Alpha = TurnRound(atan2(cb * sp * cl - sb * sl, cp * cl));
+    obj->Beta = TurnRound(atan2(sb * cp, cb * cl - sb * sp * sl));
+    obj->Gamma = TurnRound(asin(fmax(-1.0, fmin(1.0, -(cb * sl + sb * sp * cl)))));
+}
 
 // The car Twinsen drives as (drive_as=): turned his car's way and pitched with the way it climbs (s_drivePitch, DrawDriveAs) -- or, round
 // a loop, posed as his own car is there (RaceMod_Loop's CarPose on him). Pitched by the climb alone (2026-10-25 -- the user: "On Emerald
@@ -26200,7 +26210,9 @@ static void BowlLanesFrame(S32 now) {
 #define VELO_LOOK 20             // points of 250 looked ahead for Twinsen: 5,000 -- he on the bike the other way closes at 8,000 a second
 #define VELO_CLEAR 1000.0f       // how far across from him it passes, middle to middle: the boxes are square to the grid and the straights run
                                  // along its diagonal -- at 650 across, 460 each way, the rider shoved him a cell aside as it went by
-#define VELO_SWERVE 1800.0f      // how fast it moves across the boards, a second
+#define VELO_SWERVE 1800.0f      // how fast it moves across the boards round him, a second
+#define VELO_RETURN 800.0f       // ... and back to its lane, in no hurry: a steep way down the banking drops its front wheel
+#define VELO_SLANT_S 0.16f       // ... its heading turned to the way it moves in about this long
 #define VELO_HOLD_MS 1200        // and stays over for this long after he is no longer ahead
 typedef struct {
     int N;
@@ -26210,7 +26222,9 @@ typedef struct {
     int Actor, Lane, Body0, Phases, Shown;
     float Speed, V, S, Cadence, Dist;
     float Off, OffWant;          // across the boards from its lane, out positive: where it rides, where it is going
+    float Slant;                 // ... as its heading has it: so far across for each unit along
     S32 Hold;                    // over until then
+    S32 Head;                    // its heading (its Obj's Beta is the engine's, for a leaned body)
 } T_VELO_RIDER;
 static T_VELO_LANE s_vl[VELO_LANES];
 static T_VELO_RIDER s_vr[VELO_RIDERS];
@@ -26229,6 +26243,7 @@ static int s_veloUnders = 0;
 // round measured along lane 0, theirs along their own lanes. First over the line after the last lap: him, Var set to Won; one of them,
 // Lost -- as it is if he leaves the bike or the room before the end.
 #define VELO_RACERS 6
+#define VELO_AXLE 490.0f   // (the riders' bikes: each axle this far from the middle -- LBA Assembler's CitadelProps.TrackBase)
 typedef struct {
     int On, Var, VOn, VWon, VLost, Laps;
     float FinishS;
@@ -26268,7 +26283,7 @@ static void VeloLoad(void) {
             if (sscanf(line + 6, "%d %d %u", &a, &b, &mask) == 3 && a >= 0 && a < 64 && b >= 0 && b < 64) { s_veloUnder[a][b] = mask; s_veloUnders++; }
         } else if (sscanf(line, "rider %d %d %f %f %d %d %f", &a, &b, &sp, &st, &c, &d, &cad) == 7 && s_vrN < VELO_RIDERS && b >= 0 && b < VELO_LANES) {
             T_VELO_RIDER *r = &s_vr[s_vrN++];
-            r->Actor = a; r->Lane = b; r->Speed = sp; r->V = sp; r->S = st; r->Body0 = c; r->Phases = d > 0 ? d : 1; r->Cadence = cad > 1 ? cad : 1000; r->Dist = 0; r->Shown = -1; r->Off = 0; r->OffWant = 0; r->Hold = 0;
+            r->Actor = a; r->Lane = b; r->Speed = sp; r->V = sp; r->S = st; r->Body0 = c; r->Phases = d > 0 ? d : 1; r->Cadence = cad > 1 ? cad : 1000; r->Dist = 0; r->Shown = -1; r->Off = 0; r->OffWant = 0; r->Slant = 0; r->Hold = 0;
         } else if (sscanf(line, "race %d %d %d %d %d %f", &a, &b, &c, &d, &w2, &sp) == 6 && a >= 0 && a < MAX_VARS_GAME && w2 > 0) {
             T_VELO_RACE *q = &s_vrace;
             q->On = 1; q->Var = a; q->VOn = b; q->VWon = c; q->VLost = d; q->Laps = w2; q->FinishS = sp;
@@ -26540,7 +26555,7 @@ static void VeloRaceFrame(S32 now) {
             // (a grid: the outer lane's from the line back a bike and a half apart, the inner lane's -- beside Twinsen's place -- a length
             // behind him; the first try, 600 apart from the line in each lane, drew them in a heap at the line)
             r->S = fmodf(q->FinishS - 250 - 1100.0f * inLane[r->Lane]++ - (r->Lane == 0 ? 800.0f : 0.0f) + s_vl[r->Lane].S[s_vl[r->Lane].N], s_vl[r->Lane].S[s_vl[r->Lane].N]);
-            r->V = 0; r->Off = r->OffWant = 0; r->Hold = 0;
+            r->V = 0; r->Off = r->OffWant = r->Slant = 0; r->Hold = 0;
             q->D[i] = 0;
         }
         for (int k = 0; k < s_vrN; k++)
@@ -26666,8 +26681,9 @@ static void VeloFrame(S32 now) {
                 if (!ok || (fabsf(r->Off - r->OffWant) > 150.0f && wayP <= 7)) target = 0;
                 else target = fminf(target, r->Speed * 0.8f);
             } else if (now >= r->Hold) r->OffWant = 0;
-            // (across at VELO_SWERVE a second -- back towards its lane only where that doesn't take it into him beside it)
-            float next = r->Off + fmaxf(-VELO_SWERVE * dt, fminf(VELO_SWERVE * dt, r->OffWant - r->Off));
+            // (across at VELO_SWERVE a second, home at VELO_RETURN -- back towards its lane only where that doesn't take it into him beside it)
+            const float by = (r->OffWant != 0 ? VELO_SWERVE : VELO_RETURN) * dt;
+            float next = r->Off + fmaxf(-by, fminf(by, r->OffWant - r->Off));
             if (!wayP && next != r->Off) {
                 float px, py, pz, pl, ox, oz, dl;
                 VeloAt(l, r->S, &px, &py, &pz, &pl);
@@ -26675,6 +26691,8 @@ static void VeloFrame(S32 now) {
                 const float hx = hero->Obj.X - (px + ox * next), hz = hero->Obj.Z - (pz + oz * next);
                 if (hx * hx + hz * hz < VELO_CLEAR * VELO_CLEAR && fabsf(hero->Obj.Y - py) < 1200) next = r->Off;
             }
+            const float slant = dt > 0 ? fmaxf(-0.4f, fminf(0.4f, (next - r->Off) / (fmaxf(r->V, 800.0f) * dt))) : r->Slant;
+            r->Slant += (slant - r->Slant) * fminf(1.0f, dt / VELO_SLANT_S);
             r->Off = next;
         }
         const float dv = target - r->V;
@@ -26682,24 +26700,29 @@ static void VeloFrame(S32 now) {
         if (racer >= 0 && s_vrace.State == 1) r->V = 0;
         if (racer >= 0 && s_vrace.State == 2) s_vrace.D[racer] += r->V * dt;
         r->S = fmodf(r->S + r->V * dt, len);
-        float x, y, z, lean, nx, ny, nz, nl;
+        // (its middle, and the two places its wheels stand, each on the boards: headed and pitched from the back one to the front one)
+        float x, y, z, lean, wx[2], wy[2], wz[2], nl;
+        const float over = r->Slant * VELO_AXLE;
         VeloAt(l, r->S, &x, &y, &z, &lean);
-        VeloAt(l, r->S + 250, &nx, &ny, &nz, &nl);
-        if (r->Off != 0 || r->OffWant != 0) {
-            // (over from its lane: on the boards' own height there, headed for where it will be across a wheel's length on)
-            float ox, oz, dl, nOff = r->Off + fmaxf(-125.0f, fminf(125.0f, r->OffWant - r->Off));
+        for (int w = 0; w < 2; w++) {
+            const float way = w ? 1.0f : -1.0f;
+            float ox, oz, dl;
             double dd, aa;
             int st;
+            VeloAt(l, r->S + way * VELO_AXLE, &wx[w], &wy[w], &wz[w], &nl);
+            VeloOut(wx[w], wz[w], &ox, &oz, &dl);
+            wx[w] += ox * (r->Off + way * over); wz[w] += oz * (r->Off + way * over);
+            wy[w] = (float)VeloDeck(wx[w], wz[w], &dd, &st, &aa);
+        }
+        if (r->Off != 0) {
+            float ox, oz, dl;
             VeloOut(x, z, &ox, &oz, &dl);
-            x += ox * r->Off; z += oz * r->Off; y = (float)VeloDeck(x, z, &dd, &st, &aa);
-            VeloOut(nx, nz, &ox, &oz, &dl);
-            nx += ox * nOff; nz += oz * nOff; ny = (float)VeloDeck(nx, nz, &dd, &st, &aa);
+            x += ox * r->Off; z += oz * r->Off;
         }
         T_OBJET *a = &ListObjet[r->Actor];
-        a->Obj.X = (S32)x; a->Obj.Y = (S32)y; a->Obj.Z = (S32)z;
-        a->Obj.Beta = GetAngle2D(a->Obj.X, a->Obj.Z, (S32)nx, (S32)nz);
-        a->Obj.Alpha = (S32)(atan2f(-(ny - y), 250.0f) * 4096.0f / 6.2831853f) & 4095;
-        a->Obj.Gamma = (S32)lean & 4095;
+        a->Obj.X = (S32)x; a->Obj.Y = (S32)((wy[0] + wy[1]) / 2); a->Obj.Z = (S32)z;
+        r->Head = TurnRound(atan2(wx[1] - wx[0], wz[1] - wz[0]));
+        BikeLeanPose(&a->Obj, r->Head, -atan2(wy[1] - wy[0], hypot(wx[1] - wx[0], wz[1] - wz[0])), lean * 2 * RACE_PI / 4096.0);
         // (the cranks: a body a part further round each `Cadence` ridden)
         r->Dist += r->V * dt;
         const int phase = (int)(r->Dist / r->Cadence) % r->Phases;

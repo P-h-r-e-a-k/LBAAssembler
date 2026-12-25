@@ -23,9 +23,10 @@
 //     little. Neither stops him dead.
 //   - Off the boards -- the infield, the walkway, the gates -- the same bike on flat ground, the game's own walls and people in its way:
 //     what a wall takes of a frame's ride is taken from his speed.
-// Drawn from that state (RaceMod_BikePose, round his drawing): the climb and the lean in his angles; his legs and the cranks at the
-// crank angle, between the pedalling animation's own keyframes, turning with the distance ridden under power and still when he
-// coasts; his chest lower as the speed comes, rocking with each push of the pedals when he sprints from slow; a foot down when stopped.
+// Drawn from that state (RaceMod_BikePose, round his drawing): both wheels on the boards (BikeWheels), the lean over the line between
+// them whichever way he heads (RACEMOD.CPP BikeLeanPose); his legs and the cranks at the crank angle, between the pedalling animation's
+// own keyframes, turning with the distance ridden under power and still when he coasts; his chest lower as the speed comes, rocking with
+// each push of the pedals when he sprints from slow; a foot down when stopped.
 // The game's animation stays his still one all the while.
 // In the velodrome the room's view rides with him, a little ahead of him the way he goes (RaceMod_BikeEye: FOLLOWCAM.CPP's isometric
 // follow, whatever the Options say for walking indoors).
@@ -57,8 +58,8 @@
 #define BIKE_DRAFT_WIDE 800.0              // ... and this far to a side
 #define BIKE_BRUSH 520.0                   // a rider this near is brushed
 #define BIKE_CRANK_TURN 3600.0             // the cranks once round each this far ridden (the riders' own gear)
-#define BIKE_LEAN_G (0.75 * BIKE_G)        // the lean drawn for a turn
-#define BIKE_LEAN_MAX 0.95
+#define BIKE_LEAN_G BIKE_G                 // the lean drawn for a turn
+#define BIKE_LEAN_MAX 0.80
 #define BIKE_LEAN_S 0.11                   // ... reached in about this long
 #define BIKE_VIEW_AHEAD 0.24               // the room's view: this many seconds of his ride ahead of him ...
 #define BIKE_VIEW_MOST 1250.0              // ... no further than this
@@ -68,7 +69,7 @@
 typedef struct {
     int On;
     double X, Z, Yaw, V;                   // his place, heading (radians, the game's Beta) and speed along it (under 0: backing)
-    double Steer, Lean, Pitch, Crank;      // the steering now (-1 right .. 1 left), the lean drawn (+ to his left), the climb, the cranks
+    double Steer, Lean, Crank;             // the steering now (-1 right .. 1 left), the lean drawn (+ to his left), the cranks
     double Foot, Effort, Tuck, Draft;      // a foot down (0..1), sprinting from slow (0..1), down over the bars (0..1), in a slipstream (0..1)
     double Slide;                          // slipping across the boards now, units/s to his left
     double StepX, StepZ;                   // the last frame's ride
@@ -95,6 +96,19 @@ static S32 s_bikeTraceAt = 0;
 static double BikeWrap(double a) { while (a > RACE_PI) a -= 2 * RACE_PI; while (a < -RACE_PI) a += 2 * RACE_PI; return a; }
 static double BikeClamp(double v, double lo, double hi) { return v < lo ? lo : v > hi ? hi : v; }
 static double BikeTo(double v, double to, double by) { return v < to ? fmin(to, v + by) : fmax(to, v - by); }
+
+// On the boards at (x, z), headed `yaw`: the climb (radians) that stands both wheels on them, and in `lift` how far over the boards under
+// his middle that carries it -- a bike's length on a curve of them. The axles from the bike's reach: a tyre's radius (0.176 of the
+// bike's length, LBA Assembler's CitadelProps.TrackBike) in from each end.
+static double BikeWheels(double x, double z, double yaw, double *lift) {
+    const double tyre = 0.176 * (s_bikeFront + s_bikeRear), front = s_bikeFront - tyre, rear = s_bikeRear - tyre;
+    const double hx = sin(yaw), hz = cos(yaw);
+    double d, a;
+    int st;
+    const double yf = VeloDeck(x + hx * front, z + hz * front, &d, &st, &a), yr = VeloDeck(x - hx * rear, z - hz * rear, &d, &st, &a);
+    *lift = yr + (yf - yr) * rear / (front + rear) - VeloDeck(x, z, &d, &st, &a);
+    return atan2(yf - yr, front + rear);
+}
 
 // On the bike, and the bike his to ride: alive, his own keys moving him
 static int BikeRides(void) {
@@ -139,7 +153,7 @@ static void BikeRiders(double dt) {
             const T_OBJET *a = &ListObjet[r->Actor];
             if ((a->Flags & INVISIBLE) || abs(a->Obj.Y - h->Obj.Y) > 700) continue;
             const double rx = a->Obj.X - b->X, rz = a->Obj.Z - b->Z, along = rx * hx + rz * hz, side = rx * hz - rz * hx;   // (side: + to his left)
-            const double ang = (a->Obj.Beta & 4095) * 2 * RACE_PI / 4096.0, same = sin(ang) * hx + cos(ang) * hz;
+            const double ang = Radians(r->Head), same = sin(ang) * hx + cos(ang) * hz;
             if (same > 0.7 && r->V > 1500 && along > 300 && along < BIKE_DRAFT_LONG && fabs(side) < BIKE_DRAFT_WIDE)
                 draft = fmax(draft, (1 - along / BIKE_DRAFT_LONG) * (1 - fabs(side) / BIKE_DRAFT_WIDE) * 1.6);
             const double near = sqrt(rx * rx + rz * rz);
@@ -218,7 +232,6 @@ static void BikeStep(double h, int up, int down, double steer, int ring) {
     if (speed < 120 && !up && !backing && fabs(steer) > 0.1) b->Yaw = BikeWrap(b->Yaw + (steer > 0 ? 1 : -1) * BIKE_PIVOT * h);
     b->X += (hx * nv * cosp + lx * b->Slide) * h;
     b->Z += (hz * nv * cosp + lz * b->Slide) * h;
-    b->Pitch = atan(sl);
     // the fence: the bike's reach inside it (as VeloBike has it, a little more), turned along it the way he goes, speed gone by how
     // squarely he met it -- but through a gate, which is VeloBike's
     if (ring && !s_bowlGate) {
@@ -357,9 +370,11 @@ S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         s_bikeTraceAt = now;
         double dd = 0, aa = 0;
         int st = 0;
+        double lift = 0, climb = 0;
         if (s_bowl.On) VeloDeck(b->X, b->Z, &dd, &st, &aa);
+        if (ring) climb = BikeWheels(b->X, b->Z, b->Yaw, &lift);
         Log_Info("[bike] t=%d x=%.0f z=%.0f y=%d v=%.0f yaw=%d lean=%.1f pitch=%.1f steer=%.2f slide=%.0f draft=%.2f ring=%d d=%.0f a=%.0f keys=%s%s%s%s", (int)now, b->X, b->Z, (int)*ny, b->V,
-                 (int)b->OutBeta, b->Lean * 180 / RACE_PI, b->Pitch * 180 / RACE_PI, b->Steer, b->Slide, b->Draft, ring, dd, aa, up ? "U" : "", down ? "D" : "", (in & I_LEFT) ? "L" : "", (in & I_RIGHT) ? "R" : "");
+                 (int)b->OutBeta, b->Lean * 180 / RACE_PI, climb * 180 / RACE_PI, b->Steer, b->Slide, b->Draft, ring, dd, aa, up ? "U" : "", down ? "D" : "", (in & I_LEFT) ? "L" : "", (in & I_RIGHT) ? "R" : "");
     }
     return TRUE;
 }
@@ -371,7 +386,7 @@ S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
 #define BIKE_B_LEGS 8        // (right thigh, shin, foot, left thigh, shin, foot: 8..13)
 #define BIKE_B_HEAD 14
 #define BIKE_B_CRANKS 20
-static struct { int On; S32 Alpha, Gamma; T_GROUP_INFO Frame[30]; } s_bikePosed;
+static struct { int On; S32 Y, Alpha, Beta, Gamma; T_GROUP_INFO Frame[30]; } s_bikePosed;
 static S32 BikeAngle(double radians) { return (S32)floor(radians * 4096 / (2 * RACE_PI) + 0.5) & 4095; }
 static S16 BikeMix(S16 a, S16 b, double t) {
     const S32 by = (((b - a) & 4095) ^ 2048) - 2048;
@@ -382,20 +397,22 @@ void RaceMod_BikePose(void *obj3d, S32 before) {
     if (!before) {
         if (!s_bikePosed.On) return;
         s_bikePosed.On = 0;
-        obj->Alpha = s_bikePosed.Alpha; obj->Gamma = s_bikePosed.Gamma;
+        obj->Y = s_bikePosed.Y; obj->Alpha = s_bikePosed.Alpha; obj->Beta = s_bikePosed.Beta; obj->Gamma = s_bikePosed.Gamma;
         memcpy(obj->CurrentFrame, s_bikePosed.Frame, sizeof(s_bikePosed.Frame));
         return;
     }
     const T_BIKE *b = &s_bk;
     if (!b->On || !BikeRides()) return;
     s_bikePosed.On = 1;
-    s_bikePosed.Alpha = obj->Alpha; s_bikePosed.Gamma = obj->Gamma;
+    s_bikePosed.Y = obj->Y; s_bikePosed.Alpha = obj->Alpha; s_bikePosed.Beta = obj->Beta; s_bikePosed.Gamma = obj->Gamma;
     memcpy(s_bikePosed.Frame, obj->CurrentFrame, sizeof(s_bikePosed.Frame));
     // (the sprint: the bike rocked under him with each push of the pedals)
     const double rock = 0.07 * b->Effort * sin(b->Crank);
-    obj->Alpha = BikeAngle(-b->Pitch);
-    // (a turn about z leans him to his left, as the riders' lean has it; stopped, over onto the foot that is down)
-    obj->Gamma = BikeAngle(b->Lean + rock + 0.06 * b->Foot * (1 - fmin(1.0, fabs(b->Lean) * 6)));
+    double climb = 0, lift = 0;
+    if (BikeOnRing() && !s_bowlGate) climb = BikeWheels(obj->X, obj->Z, Radians(obj->Beta & 4095), &lift);
+    // (stopped, over onto the foot that is down: his left)
+    BikeLeanPose(obj, obj->Beta & 4095, -climb, b->Lean + rock + 0.06 * b->Foot * (1 - fmin(1.0, fabs(b->Lean) * 6)));
+    obj->Y += (S32)lround(lift);
     if (obj->NbGroups != BIKE_BONES || !TransFctAnim) return;
     T_GROUP_INFO *fr = obj->CurrentFrame;
     // his legs and the cranks: between the pedalling's keyframes, at the crank angle
