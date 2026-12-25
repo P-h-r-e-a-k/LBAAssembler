@@ -3368,7 +3368,7 @@ S32 DoGameMenu(U16 *ptrmenu) {
             if (ptrmenu == GameMainMenu) {
                 U8 memonumversion = NumVersion;
                 char memoplayername[256];
-                char memogamepathname[256];
+                char memogamepathname[ADELINE_MAX_PATH];
                 U8 *ptr;
 
                 strcpy(memoplayername, PlayerName);
@@ -4840,7 +4840,7 @@ S32 MainGameMenu(S32 load, S32 resumeInGame) {
                     ShowSaveDamaged();
                 } else if (ExistsFileOrDir(tmpFilePathSave)) {
                     char memoplayername[256];
-                    char memogamepathname[256];
+                    char memogamepathname[ADELINE_MAX_PATH];
 
                     DemoSlide = FALSE;
 

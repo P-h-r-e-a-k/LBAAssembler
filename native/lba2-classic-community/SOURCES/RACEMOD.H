@@ -2,6 +2,7 @@
 #define RACEMOD_H
 
 #include <SYSTEM/ADELINE_TYPES.H>
+#include <SYSTEM/LIMITS.H> // ADELINE_MAX_PATH
 
 // The race-track options of the engine (RACEMOD.CPP). All off unless the level editor names a car setup file in LBA2_RACETRACK_FILE.
 
@@ -74,7 +75,7 @@ S32 RaceMod_GhostFind(const char *track, S32 mode, char *path, S32 size, S32 *la
 void RaceMod_GhostFolder(char *out, S32 size);
 // Another player's ghost of a track, in the user's GHOSTS (shared with him: the race game's "Import ghosts"): its file, lap, car and whose.
 typedef struct {
-    char Path[260];
+    char Path[ADELINE_MAX_PATH];
     S32 Lap;
     char Car[96], Driver[48];
 } T_RACE_GHOST_OTHER;

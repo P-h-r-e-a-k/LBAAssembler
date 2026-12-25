@@ -2481,7 +2481,7 @@ static void ControlPrePresent(U32 *frameBuffer, U32 pitch, U32 width, U32 height
     Control_ServiceListen();
     /* (a video being recorded -- the console's framedump, FRAMEDUMP.CPP: the frame as the window gets it, before the console's
        overlay) */
-    if (FrameDump_Active()) {
+    if (FrameDump_Active() AND frameBuffer) { // (no frame: a recording the socket has just started, from the next one on)
         // (under a GPU renderer the window's picture is the GPU's frame with Log over it, as Control_ScreenshotTo composes it: the
         // ARGB frame here is Log's alone -- a recording made on OpenGL was black wherever the GPU drew, every outdoor frame, 2026-11-26)
         static U32 *rgb = NULL, *shown = NULL;
