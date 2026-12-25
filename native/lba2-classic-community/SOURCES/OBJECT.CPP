@@ -165,6 +165,7 @@ static S32 TryGpuBlendBank(S32 xp, S32 yp, const void *bank, S32 factorx, S32 fa
 U16 MemoAnim; /* anim en cours */
 U8 MemoFlagAnim;
 S32 MemoFrame;
+static U32 MemoFoot; /* the foot his run is on (LEFT_JUMP or RIGHT_JUMP), kept over a scene change */
 S32 FlagReinit = FALSE;
 S32 MemoMove; // pour le buggy
 
@@ -1095,6 +1096,10 @@ void SetComportement(U8 comportement) {
         InitAnim(MemoAnim, MemoFlagAnim, NUM_PERSO);
         ClearExtra();
         ObjectSetFrame(&(ptrobj->Obj), MemoFrame);
+
+        // InitAnim clears the foot the run is on, and the run sets one at three of its frames only: until the next, up to 0.4 s
+        // into the new scene, a jump would be the one from a stand (upstream #746; the 1997 game's fault too)
+        ptrobj->WorkFlags |= MemoFoot;
     }
 }
 
@@ -1232,12 +1237,21 @@ void InitLoadedGame() {
         InitBody(NO_BODY, NUM_PERSO);
     } else {
         S32 frame = ptrobj->Obj.LastFrame;
+        U32 foot = ptrobj->WorkFlags & (LEFT_JUMP | RIGHT_JUMP);
 
         SetComportement(Comportement);
 
         if (frame == -1)
             frame = 1;
         ObjectSetFrame(&(ptrobj->Obj), frame);
+
+        // a save made in a run has the foot it is on, which InitAnim clears, but not Jumping, which DoDir arms at a run's first
+        // frame only: every jump would be the one from a stand until he stops (upstream #746)
+        if (ptrobj->GenAnim == GEN_ANIM_MARCHE) {
+            ptrobj->WorkFlags &= ~(LEFT_JUMP | RIGHT_JUMP);
+            ptrobj->WorkFlags |= foot;
+            Jumping = 1024;
+        }
     }
 
     PtrComportement = &ListComportement[Comportement];
@@ -1426,6 +1440,7 @@ void ChangeCube() {
         MemoAnim = ptrobj->GenAnim;
         MemoFlagAnim = ptrobj->FlagAnim;
         MemoFrame = ptrobj->Obj.LastFrame;
+        MemoFoot = ptrobj->WorkFlags & (LEFT_JUMP | RIGHT_JUMP);
 
         if (MemoFrame < ptrobj->Obj.NbFrames - 2)
             MemoFrame++;
