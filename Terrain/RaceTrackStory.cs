@@ -563,7 +563,7 @@ internal static partial class RaceTrackStory
     // for the talks' answers (and old saves)
     internal const int TrialReady = 339;
     // Mr. Paul's lesson on the storm track, chapter 1 (the user, 2026-12-14): 0 not yet, 1 Twinsen driven up to him -- the car stopped by the
-    // engine, then 2 -- his lesson, 3 the tips on the screen, + 1 a mini-turbo had, + 2 a trick: 6 all had (RACEMOD.CPP drive_tips=)
+    // engine, then 2 -- his lesson, 3 the tips on the screen for a few seconds, + 1 a mini-turbo had, + 2 a trick: 6 over (RACEMOD.CPP drive_tips=)
     internal const int DriveTipsVar = 361, DriveTipsAsked = 1;
     private const int DriveTipsLesson = DriveTipsAsked + 1, DriveTipsShown = DriveTipsAsked + 2, DriveTipsReach = 3000;
     private static readonly Dictionary<string, Dictionary<int, int>> voices = new(StringComparer.OrdinalIgnoreCase);
@@ -1458,7 +1458,7 @@ void comportement_1()
     }}
     // (his lesson, the first time Twinsen drives up to him -- the user, 2026-12-14, ""When Twinsen is on Citadel 1 and is driving on the track
     // for the first time, let's have Mr. Paul explain racing to him"": asked, the engine stops the car -- RACEMOD.CPP drive_tips= -- and
-    // says so; then the lesson, and the tips on the screen till Twinsen has had a mini-turbo and a trick. Out of the car before it had
+    // says so; then the lesson, and the tips on the screen for a few seconds. Out of the car before it had
     // stopped: asked again the next time)
     if (0 == var_game({DriveTipsVar}) && {Driving} == comportement_hero() && {DriveTipsReach} > distance(0))
     {{

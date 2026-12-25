@@ -2157,11 +2157,17 @@ static S32 s_airFrom = 0;
 //   <value>      his life's, Twinsen driven up to him: the car brought to a stop (RaceMod_Slide), then <value> + 1
 //   <value> + 1  his lesson, his life's -- the game frozen in its messages -- which sets <value> + 2 as he finishes
 //   <value> + 2  the tips at the screen's foot while Twinsen drives about outside, + 1 once a mini-turbo was had (the handbrake held in a
-//                bend, let go), + 2 once a jump's trick (the handbrake tapped in the air): both, <value> + 5, and no more tips. Kept in the
-//                variable, so a save keeps which he has had.
+//                bend, let go), + 2 once a jump's trick (the handbrake tapped in the air): both, <value> + 5, and no more tips -- or once they
+//                have been up for RACE_TIPS_MS, the last RACE_TIPS_FADE_MS of it fading out, whatever he has had (till 2026-12-25 they stayed
+//                till he had had both, and most never do: the user, "the text about holding the handbrake stays on the screen whenever he's in
+//                the car, let's keep it on the screen for a few seconds after Mr. Paul stops talking then fade it out"). Kept in the variable,
+//                so a save made after them doesn't bring them back.
 #define RACE_TIPS_BRAKE 12000.0            // (speed a second: 100 km/h to a stop in 1.2 s)
+#define RACE_TIPS_MS 7000
+#define RACE_TIPS_FADE_MS 1000
 static int s_tipsVar = -1, s_tipsValue = 0, s_tipsHolding = 0, s_tipsCube = -1;
 static S32 s_tipsSpeed = 0;
+static S32 s_tipsUp = 0, s_tipsAt = 0;      // how long the tips have been up, ms, and when they were last drawn
 static int TipsState(void) { return s_tipsVar >= 0 && s_tipsVar < MAX_VARS_GAME ? ListVarGame[s_tipsVar] - s_tipsValue : -1; }
 // (a mini-turbo had, 1, or a trick, 2: the tips' variable on)
 static void TipsHad(int bit) {
@@ -6275,7 +6281,7 @@ static void Load(const char *path, int carOnly = 0) {
             Log_Info("[racemod] jump_trick: %s -- landed, the top speed x%.2f for %d ms", s_trickOn ? "on" : "off", s_trickLift, (int)s_trickMs);
         }
         else if (!strcmp(key, "drive_tips")) {
-            // (drive_tips=<var> <value>: Mr. Paul's lesson -- the car stopped for it, then the handbrake's tips till both are had)
+            // (drive_tips=<var> <value>: Mr. Paul's lesson -- the car stopped for it, then the handbrake's tips for a few seconds)
             int var = -1, value = 0;
             if (sscanf(v, "%d %d", &var, &value) == 2 && var >= 0 && var < MAX_VARS_GAME) { s_tipsVar = var; s_tipsValue = value; }
             else s_tipsVar = -1;
@@ -31260,10 +31266,23 @@ static void HudSmall(S32 x, S32 y, const char *text, int align) { HudSmallIn(x, 
 // Mr. Paul's tips (drive_tips=, TipsState 2-4): the handbrake through a bend for a mini-turbo till one was had, and in the air -- or once
 // the mini-turbo was -- a jump's trick till one was done; the handbrake's keys as set (Options > Controls). Small, at the screen's foot --
 // the car is in the middle of it -- wrapped at its spaces, each line in the middle. Not on a race's grid nor in a race against others.
+// Up for RACE_TIPS_MS in all, counted while they are drawn (out of the car at once, the rest of it as he gets back in), and gone for good.
 extern void RaceGame_CarKeyName(char *out, size_t size, S32 slot);
+static const U8 *HudFadeKeep(S32 y0, S32 y1, S32 width);
+static void HudFadeOver(const U8 *kept, S32 y0, S32 y1, S32 width, double e);
 static void DriveTipsDraw(S32 width, S32 height) {
     const int t = TipsState();
+    if (t < 2) s_tipsUp = 0;
     if (t < 2 || t >= 5 || Comportement != C_BUGGY || CubeMode != CUBE_EXTERIEUR || s_ghostWatch || s_phase == PHASE_GRID || RaceOn()) return;
+    const S32 step = TimerRefHR - s_tipsAt;
+    s_tipsAt = TimerRefHR;
+    if (s_tipsUp && step > 0) s_tipsUp += step < 100 ? step : 100;   // (a load, a menu, on foot: not counted)
+    if (!s_tipsUp) s_tipsUp = 1;
+    if (s_tipsUp >= RACE_TIPS_MS) {
+        ListVarGame[s_tipsVar] = (S16)(s_tipsValue + 5);
+        Log_Info("[racemod] drive_tips: the tips up for %d ms, gone -- game variable %d is %d", RACE_TIPS_MS, s_tipsVar, (int)ListVarGame[s_tipsVar]);
+        return;
+    }
     const int had = t - 2;
     const char *fmt = !(had & 2) && (s_airWas || (had & 1)) ? "Tap the handbrake (%s) in the air for a trick, and a boost as you land"
                                                             : "Hold the handbrake (%s) through a bend to slide, then let go for a mini-turbo";
@@ -31289,10 +31308,14 @@ static void DriveTipsDraw(S32 width, S32 height) {
         at += cut;
         n++;
     }
+    // (fading out: the picture under them kept, and they blended over it)
+    const S32 left = RACE_TIPS_MS - s_tipsUp, top = height - 44 - (n - 1) * RACE_SMALL_STEP;
+    const U8 *kept = left < RACE_TIPS_FADE_MS ? HudFadeKeep(top, height - 1, width) : NULL;
     for (int k = 0; k < n; k++) {
         const S32 sw = (SizeFont(lines[k]) + 2) * RACE_SMALL_NUM / RACE_SMALL_DEN;
         HudSmall((width - sw) / 2, height - 44 - (n - 1 - k) * RACE_SMALL_STEP, lines[k], -1);
     }
+    if (kept) HudFadeOver(kept, top, height - 1, width, (double)left / RACE_TIPS_FADE_MS);
 }
 
 // The super jet-pack in the car's place (Twinsen's car hidden: PowerUps): the model at the car's size, lying flat and a little over the
@@ -31972,6 +31995,60 @@ static void DrawPassage(S32 now, S32 width, S32 height) {
         GpuOverlay_ShadeEnd();
     }
     BoxMovingAdd(0, 0, width - 1, height - 1);
+}
+
+// White words fading out (Mr. Paul's tips, DriveTipsDraw): Log's rows y0-y1 kept as they are (HudFadeKeep), the words drawn over them as
+// ever, then what they changed put back and blended with them, `e` of 1 the words' share (HudFadeOver) -- the white and its black shadow
+// each by the haunting's tables, dithered, and over the OpenGL renderer's frame as a tint of it (HauntInk).
+static U8 *s_fadeKept = NULL;                          // the rows, and after them what each pixel is of the words: 1 white, 2 shadow
+static size_t s_fadeKeptSize = 0;
+static const U8 *HudFadeKeep(S32 y0, S32 y1, S32 width) {
+    if (y0 < 0 || y1 < y0 || width <= 0) return NULL;
+    const size_t size = (size_t)(y1 - y0 + 1) * width;
+    if (size * 2 > s_fadeKeptSize) {
+        free(s_fadeKept);
+        s_fadeKept = (U8 *)malloc(size * 2);
+        s_fadeKeptSize = s_fadeKept ? size * 2 : 0;
+        if (!s_fadeKept) return NULL;
+    }
+    for (S32 y = y0; y <= y1; y++) memcpy(s_fadeKept + (size_t)(y - y0) * width, (const U8 *)Log + TabOffLine[y], (size_t)width);
+    return s_fadeKept;
+}
+static void HudFadeOver(const U8 *kept, S32 y0, S32 y1, S32 width, double e) {
+    e = e < 0 ? 0 : e > 1 ? 1 : e * e * (3 - 2 * e);
+    HauntTables();
+    U8 *words = s_fadeKept + (size_t)(y1 - y0 + 1) * width;
+    static const U8 bayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    const double l = e * RACE_HAUNT_LEVELS;
+    const int level = (int)l, frac = (int)((l - level) * 16);
+    const S32 gpu = GpuOverlay_LiveScene();
+    int holes = 0;
+    for (S32 y = y0; y <= y1; y++) {
+        U8 *row = (U8 *)Log + TabOffLine[y], *is = words + (size_t)(y - y0) * width;
+        const U8 *was = kept + (size_t)(y - y0) * width;
+        for (S32 x = 0; x < width; x++) {
+            is[x] = 0;
+            if (row[x] == was[x]) continue;
+            const int k = row[x] == LBAWHITE ? 1 : 2;
+            if (gpu && !was[x]) { row[x] = 0; is[x] = (U8)k; holes |= k; continue; }
+            int lv = level + (frac > bayer[y & 3][x & 3] ? 1 : 0);
+            if (lv > RACE_HAUNT_LEVELS) lv = RACE_HAUNT_LEVELS;
+            row[x] = HauntInk(s_hauntTab[k - 1][lv][was[x]], gpu);
+        }
+    }
+    for (int k = 1; k <= 2; k++) {
+        if (!(holes & k)) continue;
+        GpuOverlay_TintBegin(k == 1 ? LBAWHITE : GpuOverlay_Black(), (S32)(e * 256 + 0.5));
+        for (S32 y = y0; y <= y1; y++) {
+            const U8 *is = words + (size_t)(y - y0) * width;
+            S32 run = -1;
+            for (S32 x = 0; x <= width; x++) {
+                if (x < width && is[x] == k) { if (run < 0) run = x; continue; }
+                if (run >= 0) { GpuOverlay_ShadeRun(run, y, x - 1); run = -1; }
+            }
+        }
+        GpuOverlay_ShadeEnd();
+    }
 }
 
 // The 3D view the library draws with (LIB386 3D: CAMERA.CPP, PROJ.CPP, LIGHT.CPP), saved whole and put back.
@@ -33369,7 +33446,7 @@ void RaceMod_Draw(void) {
     if (hud && now < s_messageUntil && s_message[0]) HudCentred(width, height / 5, s_message, 0);
     // (the race's fun: a word for what the player has just done, under where the messages go)
     if (hud && now < s_funWordUntil && s_funWord[0] && Comportement == C_BUGGY) HudCentred(width, height * 3 / 10, s_funWord, 0);
-    // (Mr. Paul's tips, drive_tips=: near the screen's foot while Twinsen drives about, till he has had each)
+    // (Mr. Paul's tips, drive_tips=: near the screen's foot while Twinsen drives about, a few seconds after his lesson)
     if (hud) DriveTipsDraw(width, height);
     // (not on the last pictures before the race game's menu comes up over the race, end_to_menu=: the menu keeps the scene as it stood
     // behind its pages, and the first car home had the other player's "lap 3" there for as long as the lobby was up -- the lobby lists
@@ -33491,7 +33568,7 @@ static void ResetTrack(void) {
     // (the suit's behaviours his again, and his outside body off him: his own)
     s_noSuit = 0;
     s_brkVar = -1; s_broken = 0;
-    s_heldVar = -1; s_heldCube = -1; s_deadVar = -1; s_deadTextId = -1; s_deadSay = 0; s_deadUntilVar = -1; s_deadUntilTextId = -1; s_tipsVar = -1; s_tipsHolding = 0;
+    s_heldVar = -1; s_heldCube = -1; s_deadVar = -1; s_deadTextId = -1; s_deadSay = 0; s_deadUntilVar = -1; s_deadUntilTextId = -1; s_tipsVar = -1; s_tipsHolding = 0; s_tipsUp = 0;
     s_nbOpeners = 0; s_nbHellos = 0; s_nbOpenerQuiet = 0; s_nbPlain = 0; s_nbPlainGoal = 0; s_plainFrom = -1; s_nbAnswers = 0;
     // (s_nbHoverDoors, s_nbFarActors, s_nbQuiet: story.txt's, read once -- not the island's track file's, so not undone as it loads)
     s_victoryOn = 0;
