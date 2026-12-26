@@ -263,6 +263,15 @@ def materials(s):
     m('wallpaper', srgb(34, 78, 96), 0.05, 8)
     m('wallpaper_dark', srgb(24, 58, 74), 0.05, 8)
     m('wall_wood', srgb(110, 70, 44), 0.2, 20)
+    m('bed_grain', srgb(110, 68, 35), 0.28, 24)                    # (the wood's grain, a shade under bed_wood)
+    m('bed_grain_dark', srgb(88, 52, 27), 0.25, 22)
+    m('bed_quilt', srgb(20, 92, 100), 0.1, 12)                    # (the duvet's stitching)
+    m('bed_quilt_light', srgb(52, 150, 150), 0.16, 16)
+    m('bed_hem', srgb(206, 200, 180), 0.08, 10)                   # (the linen's seams)
+    m('wallpaper_spot', srgb(16, 44, 58), 0.05, 8)
+    m('tile', srgb(170, 104, 84), 0.25, 30)                       # (the game's floor: terracotta tiles laid cornerwise)
+    m('tile_b', srgb(150, 86, 70), 0.25, 30)
+    m('grout', srgb(84, 56, 48), 0.05, 8)
     m('brass', srgb(214, 164, 62), 1.0, 80, refl=0.2)
     m('wax', srgb(244, 236, 206), 0.3, 30)
     m('wick', srgb(30, 22, 18), 0.1, 10)
@@ -563,34 +572,98 @@ def dress_dream(s):
 PILLOW = (0.0, 0.0, 0.0)       # the bed's frame: its origin where his head lies on the pillow, +y up, +z toward the foot, +x his left
 
 
+def _grain(s, group, at, along, across, into, n, seed, length=(0.05, 0.2), width=(0.0008, 0.0022)):
+    """Wood grain painted on a face: n fine streaks along `along` (a unit way), scattered over the face from its middle `at`
+    by up to `across` = (half its length along the grain, half its width); into: the way through the face. Most a shade
+    under the wood, a few dark; they are paint (no solid's shape changes), so they cost nothing but where the wood is seen."""
+    rng = np.random.default_rng(seed)
+    a = unit(along); d = unit(into); b = np.cross(d, a)
+    rot = np.eye(4); rot[:3, 0] = b; rot[:3, 1] = a; rot[:3, 2] = d
+    for i in range(n):
+        ln = rng.uniform(*length); w = rng.uniform(*width)
+        c = np.asarray(at, float) + a * rng.uniform(-1, 1) * max(0.0, across[0] - ln * 0.5) + b * rng.uniform(-1, 1) * across[1]
+        bow = np.eye(4) if rng.random() < 0.7 else Rz(rng.uniform(-4, 4))            # (some run a little off true)
+        s.ellipsoid(group, 'bed_grain_dark' if i % 6 == 0 else 'bed_grain', c, (w, ln, 0.02), rot=rot @ bow, op=PAINT, k=0.002)
+
+
 def bed(s, lump=1.0):
     """The bed's head end (the game's scene 0): the wooden headboard, the cream pillow, the teal duvet up to his chest, the
-    bedside table by his head with the candle on it, the papered wall behind. His head lies at the origin, his feet toward +z."""
+    bedside table by his head with the candle on it, the papered wall behind. His head lies at the origin, his feet toward +z.
+    Made to be seen large: the headboard is planks in a frame (grooves between them, the grain down them, a moulding under
+    the top rail, knobs on the posts), the duvet is quilted in lozenges as the game's is, the linen has its seams, the paper
+    its close dark spots, the floor is the game's terracotta tiles laid cornerwise."""
     b = 'bed'
-    s.rbox('bedhead', 'bed_wood', (0, 0.12, -0.42), (0.62, 0.42, 0.035), R=0.03, rnd=0.02)
-    s.rbox('bedhead', 'bed_wood_dark', (0, 0.56, -0.42), (0.66, 0.035, 0.05), R=0.03, rnd=0.02, k=0.02)
+    hb = 'bedhead'
+    s.rbox(hb, 'bed_wood', (0, 0.12, -0.42), (0.62, 0.42, 0.035), R=0.03, rnd=0.02)
+    for i in range(1, 7):                    # the planks' joints: shallow grooves
+        x = -0.62 + i * 1.24 / 7
+        s.box(hb, 'bed_wood_dark', (x, 0.12, -0.385), (0.0035, 0.44, 0.006), rnd=0.002, op=SUB, k=0.004)
+    s.rbox(hb, 'bed_wood_dark', (0, 0.56, -0.42), (0.66, 0.035, 0.05), R=0.03, rnd=0.02, k=0.02)
+    s.capsule(hb, 'bed_wood_dark', (-0.6, 0.5, -0.378), (0.6, 0.5, -0.378), 0.012, k=0.012)            # the moulding under the rail
+    s.capsule(hb, 'bed_wood', (-0.6, 0.468, -0.38), (0.6, 0.468, -0.38), 0.007, k=0.008)
     for sx in (-0.62, 0.62):
-        s.rbox('bedhead', 'bed_wood_dark', (sx, 0.1, -0.42), (0.045, 0.5, 0.05), R=0.02, rnd=0.02, k=0.02)
+        s.rbox(hb, 'bed_wood_dark', (sx, 0.1, -0.42), (0.045, 0.5, 0.05), R=0.02, rnd=0.02, k=0.02)
+        s.sphere(hb, 'bed_wood_dark', (sx, 0.655, -0.42), 0.05, k=0.03)                                 # the post's knob
+        s.torus(hb, 'bed_wood_dark', (sx, 0.6, -0.42), 0.045, 0.012, k=0.01)
+    for i in range(7):                       # the grain: down each plank, each plank's own
+        x = -0.62 + (i + 0.5) * 1.24 / 7
+        _grain(s, hb, (x, 0.1, -0.385), (0, 1, 0), (0.4, 0.075), (0, 0, 1), 9, 40 + i, length=(0.1, 0.36))
+    _grain(s, hb, (0, 0.56, -0.37), (1, 0, 0), (0.64, 0.028), (0, 0, 1), 14, 60, length=(0.1, 0.4))
+    _grain(s, hb, (0, 0.595, -0.42), (1, 0, 0), (0.64, 0.04), (0, 1, 0), 14, 61, length=(0.1, 0.4))
+    for sx in (-0.62, 0.62):
+        _grain(s, hb, (sx, 0.1, -0.37), (0, 1, 0), (0.48, 0.035), (0, 0, 1), 7, 62 + int(sx > 0), length=(0.08, 0.3))
+        _grain(s, hb, (sx + (0.045 if sx < 0 else -0.045), 0.1, -0.42), (0, 1, 0), (0.48, 0.04), (1, 0, 0), 7, 64 + int(sx > 0), length=(0.08, 0.3))
     s.rbox(b, 'bed_sheet', (0, -0.26, 0.55), (0.58, 0.1, 1.0), R=0.05, rnd=0.05)
-    # the pillow: plump, dented where his head lies
+    s.box(b, 'bed_hem', (0, -0.215, 0.55), (0.7, 0.0035, 1.2), op=PAINT, k=0.003)                         # the sheet's edge: a seam round the mattress
+    # the pillow: plump, dented where his head lies; its seam round its edge, a hemmed border at each end
     s.ellipsoid('pillow', 'bed_pillow', (0, -0.115, -0.12), (0.42, 0.095, 0.25), k=0.04)
     s.ellipsoid('pillow', 'bed_pillow', (-0.26, -0.1, -0.12), (0.17, 0.1, 0.22), k=0.08)
     s.ellipsoid('pillow', 'bed_pillow', (0.26, -0.1, -0.12), (0.17, 0.1, 0.22), k=0.08)
     s.ellipsoid('pillow', 'bed_pillow', (0, 0.03, -0.02), (0.15, 0.1, 0.16), op=SUB, k=0.05)
+    s.box('pillow', 'bed_hem', (0, -0.118, -0.12), (0.6, 0.003, 0.4), op=PAINT, k=0.003)
+    for sx in (-1, 1):
+        s.box('pillow', 'bed_hem', (sx * 0.375, -0.1, -0.12), (0.003, 0.2, 0.4), op=PAINT, k=0.003)
     # the duvet: over him from the chest down, its folded edge, a lump for his body and knees
     d = 'duvet'
     s.rbox(d, 'bed_duvet', (0, -0.15, 0.95), (0.6, 0.07, 0.62), R=0.08, rnd=0.06, k=0.05)
     s.ellipsoid(d, 'bed_duvet', (0, -0.08, 0.72), (0.27 * lump, 0.15 * lump, 0.42), k=0.12)
     s.ellipsoid(d, 'bed_duvet', (0.02, -0.06, 1.2), (0.2 * lump, 0.17 * lump, 0.3), k=0.12)
     s.capsule(d, 'bed_duvet_dark', (-0.55, -0.075, 0.36), (0.55, -0.075, 0.36), 0.045, k=0.05)
-    # the wall: teal paper, its darker blotches, a wooden rail
+    # (quilted in lozenges: the stitching's lines are paint on whatever the duvet's shape is there, a paler line beside
+    # each where the padding catches the light, a button where they cross)
+    step = 0.21
+    for sgn in (-1, 1):
+        for i in range(-7, 8):
+            rot = Ry(sgn * 45)
+            c = (i * step, 0.0, 0.98)
+            s.box(d, 'bed_quilt', c, (0.0045, 0.4, 1.4), rot=rot, op=PAINT, k=0.004)
+            s.box(d, 'bed_quilt_light', (c[0] + 0.016, 0.0, c[2]), (0.004, 0.4, 1.4), rot=rot, op=PAINT, k=0.006)
+    s.box(d, 'bed_duvet', (0, 0.0, 0.33), (0.7, 0.4, 0.085), op=PAINT, k=0.01)                             # (the fold over its edge is plain)
+    s.box(d, 'bed_duvet_dark', (0, -0.075, 0.345), (0.7, 0.2, 0.05), op=PAINT, k=0.02)
+    s.box(d, 'bed_quilt_light', (0, 0.0, 0.412), (0.7, 0.4, 0.004), op=PAINT, k=0.004)                     # its piping
+    # the wall: teal paper, its close dark spots (the game's), a wooden rail and a skirting
     s.box('wall', 'wallpaper', (0, 0.6, -0.56), (3.0, 1.6, 0.05))
     rng = np.random.default_rng(4)
-    for _ in range(110):
+    for i in range(110):
         x, y = rng.uniform(-2.2, 2.2), rng.uniform(-0.6, 1.7)
         s.ellipsoid('wall', 'wallpaper_dark', (x, y, -0.5), (rng.uniform(0.025, 0.05), rng.uniform(0.02, 0.04), 0.04), rot=Rz(rng.uniform(0, 180)), op=PAINT, k=0.002)
+    for i in range(300):                     # (smaller ones between them, and darker)
+        x, y = rng.uniform(-2.2, 2.2), rng.uniform(-0.4, 1.7)
+        s.ellipsoid('wall', 'wallpaper_spot' if i % 3 else 'wallpaper_dark', (x, y, -0.5), (rng.uniform(0.01, 0.024), rng.uniform(0.008, 0.018), 0.04), rot=Rz(rng.uniform(0, 180)), op=PAINT, k=0.002)
     s.box('wallrail', 'wall_wood', (0, -0.42, -0.5), (3.0, 0.06, 0.03), rnd=0.01)
-    s.box('floor', 'wall_wood', (0, -0.75, 1.0), (3.0, 0.03, 2.0))
+    s.capsule('wallrail', 'wall_wood', (-3.0, -0.355, -0.475), (3.0, -0.355, -0.475), 0.012, k=0.01)
+    _grain(s, 'wallrail', (0, -0.42, -0.47), (1, 0, 0), (2.4, 0.05), (0, 0, 1), 36, 70, length=(0.15, 0.5))
+    s.box('floor', 'tile', (0, -0.75, 1.0), (3.0, 0.03, 2.0))
+    ts = 0.3                                  # a tile's side; laid cornerwise, every other one a shade darker, grout between
+    for i in range(-9, 10):
+        for j in range(-9, 10):
+            cx, cz = (i - j) * ts * 0.7071, 1.0 + (i + j) * ts * 0.7071
+            if (i + j) % 2 or abs(cx) > 3.0 or abs(cz - 1.0) > 2.0:
+                continue
+            s.box('floor', 'tile_b', (cx, -0.72, cz), (ts * 0.5, 0.02, ts * 0.5), rot=Ry(45), op=PAINT, k=0.002)
+    for sgn in (-1, 1):
+        for i in range(-12, 12):
+            s.box('floor', 'grout', ((i + 0.5) * ts * 1.4142, -0.72, 1.0), (0.004, 0.02, 4.5), rot=Ry(sgn * 45), op=PAINT, k=0.003)
 
 
 TABLE_AT = (-0.98, -0.22, -0.2)      # the bedside table's top (his right, as he lies: the game's is at the bed's head)
@@ -601,6 +674,13 @@ def candle(s, t=0.0, lit=1.0, at=None):
     x, y, z = at if at is not None else TABLE_AT
     s.rbox('table', 'bed_wood', (x, y - 0.26, z), (0.24, 0.25, 0.22), R=0.02, rnd=0.015)
     s.rbox('table', 'bed_wood_dark', (x, y, z), (0.27, 0.02, 0.25), R=0.02, rnd=0.012, k=0.01)
+    # (seen large: its top's grain, a drawer in its front with a brass knob, the grain of its front and side)
+    _grain(s, 'table', (x, y + 0.02, z), (1, 0, 0), (0.25, 0.23), (0, 1, 0), 26, 80, length=(0.08, 0.3))
+    s.box('table', 'bed_wood_dark', (x, y - 0.11, z + 0.22), (0.2, 0.07, 0.004), rnd=0.002, op=SUB, k=0.004)
+    s.box('table', 'bed_wood', (x, y - 0.11, z + 0.215), (0.185, 0.056, 0.006), rnd=0.004, k=0.004)
+    s.sphere('table', 'brass', (x, y - 0.11, z + 0.232), 0.014, k=0.004)
+    _grain(s, 'table', (x, y - 0.26, z + 0.22), (1, 0, 0), (0.22, 0.23), (0, 0, 1), 18, 81, length=(0.08, 0.3))
+    _grain(s, 'table', (x + 0.24, y - 0.26, z), (0, 1, 0), (0.24, 0.2), (1, 0, 0), 18, 82, length=(0.08, 0.3))
     c = 'candle'
     s.ccone(c, 'brass', (x, y + 0.02, z), (x, y + 0.035, z), 0.075, 0.07, rnd=0.008)
     s.torus(c, 'brass', (x, y + 0.04, z), 0.07, 0.01)
@@ -611,6 +691,12 @@ def candle(s, t=0.0, lit=1.0, at=None):
     top = y + 0.33
     s.cyl('wax', 'wax', (x, y + 0.17, z), (x, top, z), 0.019, rnd=0.006)
     s.sphere('wax', 'wax', (x + 0.014, top - 0.03, z + 0.008), 0.009, k=0.008)              # a run of wax
+    # (the candle stands under its own flame: its shadow is a soft round pool on the table. The renderer follows a lamp's
+    # shadow only through the boxes of the groups its ray meets, and the candle's own is as narrow as the candle -- the pool
+    # was cut off square at that box's outline. Four grains of wax sunk in the table's wood make the box the table's width.)
+    for sx in (-0.26, 0.26):
+        for sz in (-0.24, 0.24):
+            s.sphere('wax', 'wax', (x + sx, y - 0.05, z + sz), 0.0005)
     s.capsule('wick', 'wick', (x, top, z), (x + 0.002, top + 0.018, z), 0.0025)
     fx = 0.006 * math.sin(t * 7.3) + 0.004 * math.sin(t * 13.1)
     fl = (x + fx, top + 0.05, z)

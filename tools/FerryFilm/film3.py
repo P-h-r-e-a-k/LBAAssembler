@@ -728,6 +728,7 @@ def room(s, t, warm=1.0, flame=None):
     s.exposure = 0.9
     P.bed(s)
     fl = P.candle(s, t)
+    s.smooth_shadow = True        # (render.c FERRYFILM_SMOOTH_SHADOW: the candle's shadows by its own size, without the rings the plain estimate draws round it)
     fk = 1 + 0.07 * math.sin(t * 17) + 0.05 * math.sin(t * 29.3)
     # (the lamp's size takes in the whole flame and the wick: a shadow's ray stops at its edge, and a flame that reached past it,
     # at the tall end of its flicker, put rings of shadow over the whole room)
@@ -1028,7 +1029,7 @@ def render_frame(film, i, out_png, size, ss, work):
     base = os.path.join(work, '%s%04d_%d' % (film, i, os.getpid()))
     scn, ppm, dep = base + '.scn', base + '.ppm', base + '.dep'
     s.write(scn)
-    subprocess.run([RENDER, scn, ppm, dep], check=True)
+    subprocess.run([RENDER, scn, ppm, dep], check=True, env=dict(os.environ, FERRYFILM_SMOOTH_SHADOW='1') if getattr(s, 'smooth_shadow', False) else None)
     rgb = np.asarray(Image.open(ppm).convert('RGB'), float) / 255.0
     dep_a = np.fromfile(dep, np.float32).reshape(size[1], size[0])
     out = post(s, rgb, dep_a, i / FPS)
