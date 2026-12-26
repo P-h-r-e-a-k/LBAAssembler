@@ -7604,6 +7604,16 @@ S32 GereZoneChangeCube(T_OBJET *ptrobj, T_ZONE *ptrz) {
             if (flagz)
                 NewPosZ = ptrz->Info2 + Z0;
 
+            /* On foot (EXTFUNC.CPP OnFootOverEdges): the scene over the edge lies
+               beside this one, and he keeps his place in the world. The zone's own
+               arrival is half a brick in, and on eight of the edges up to a brick to
+               the side. */
+            if ((!flagx OR !flagz)AND(flagx OR HeroOutX >= 0) AND(flagz OR HeroOutZ >= 0)) {
+                NewPosX = flagx ? x : HeroOutX;
+                NewPosY = y;
+                NewPosZ = flagz ? z : HeroOutZ;
+            }
+
             ptrobj->Obj.Beta += newbeta;
             ptrobj->Obj.Beta &= 4095;
 

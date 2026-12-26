@@ -402,6 +402,44 @@ internal static class SceneZoneDump
     }
 }
 
+// edgezones <LBA2 folder>: every change-of-scene zone at an outdoor scene's edge (the ones Twinsen walks over, EXTFUNC.CPP EdgeZone), with
+// what is wrong with it for that: the scene it names not the one beside this on the island, or its box short of the edge.
+internal static class EdgeZones
+{
+    public static int Run(string[] args)
+    {
+        var store = new LBAAssembler.Scenes.SceneStore(LBAAssembler.Scenes.SceneGame.Lba2, args[1]);
+        int all = 0, wrong = 0;
+        for (var s = 0; s < store.SceneCount; s++)
+        {
+            if (!store.SceneExists(s)) continue;
+            LBAAssembler.Scenes.SceneModel scene;
+            try { scene = store.Load(s); } catch { continue; }
+            if (scene.CubeMode != 1) continue;
+            for (var i = 0; i < scene.Zones.Count; i++)
+            {
+                var z = scene.Zones[i];
+                if (z.Type != 0 || !store.SceneExists(z.Num)) continue;
+                var to = store.Load(z.Num);
+                if (to.CubeMode != 1) continue;
+                int dx = z.Info[0] == 31744 ? -1 : z.Info[0] == 512 ? 1 : 0, dz = z.Info[2] == 31744 ? -1 : z.Info[2] == 512 ? 1 : 0;
+                if (dx == 0 && dz == 0) continue;
+                all++;
+                var why = new List<string>();
+                if (dx != 0 && dz != 0) why.Add("names a corner");
+                if (to.Island != scene.Island || to.CubeX != scene.CubeX + dx || to.CubeY != scene.CubeY + dz)
+                    why.Add($"scene {z.Num} is not beside it ({scene.Island}: {scene.CubeX},{scene.CubeY} to {to.Island}: {to.CubeX},{to.CubeY})");
+                if (dx < 0 && z.X0 > 0 || dx > 0 && z.X1 < 32767 || dz < 0 && z.Z0 > 0 || dz > 0 && z.Z1 < 32767) why.Add("its box is short of the edge");
+                if (why.Count == 0) continue;
+                wrong++;
+                Console.WriteLine($"scene {s} zone {i} to {z.Num}: x {z.X0}..{z.X1} y {z.Y0}..{z.Y1} z {z.Z0}..{z.Z1} info {string.Join(",", z.Info)}: {string.Join("; ", why)}");
+            }
+        }
+        Console.WriteLine($"{all} zones at the edges of outdoor scenes, {wrong} to look at");
+        return 0;
+    }
+}
+
 // doortrace <z>: the hero's position each frame near the zone when walking west along z.
 internal static class DoorTrace
 {

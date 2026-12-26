@@ -94,6 +94,8 @@ void NativeDebugLog(const char *fmt, ...)
 #include "JOYSTICK.H"
 #include "BOOT_EXIT.H"
 #include "MOUSE_CAPTURE.H"
+#include "SCENE_EDGE.H" /* how far Twinsen may go at the edge between two outdoor scenes */
+#include "ZONE_GEOM.H"
 
 extern S32 Nxw, Nyw, Nzw;
 extern S32 SaveNxw, SaveNzw;
@@ -109,6 +111,8 @@ extern S32 Col1;
 
 S32 FlagHeroOutX = FALSE; // Twinsen sort du cube en X
 S32 FlagHeroOutZ = FALSE; // Twinsen sort du cube en Z
+S32 HeroOutX = -1;        // where the step past it ends in the next scene, EXTFUNC.H
+S32 HeroOutZ = -1;
 
 T_DECORS *PtrDecorsCol = 0; // Objet du decors en collision
 S16 NumDecorsCol = -1;      // avec l'objet courant
@@ -2263,6 +2267,56 @@ S32 GetSkateBeta(S32 nx, S32 nz) {
 #endif // COMPILATOR
 
 /*──────────────────────────────────────────────────────────────────────────*/
+/* On foot he goes from one outdoor scene into the next where they meet (our
+   upstream pull request #1044, for their issue #707). His own car keeps to the
+   original's half a brick, which the race-track mode's edges are built on
+   (RACEMOD.CPP RaceMod_EdgeCross), and so does an LBA Assembler map, whose
+   scenes need not lie side by side. */
+static S32 OnFootOverEdges(void) {
+    return APtObj->Move != MOVE_BUGGY_MANUAL AND APtObj->Move != MOVE_BUGGY AND Comportement != C_BUGGY
+        AND !MapPack_HasScene(NumCube);
+}
+
+/* The change-of-scene zone that takes Twinsen over the edge he is up against:
+   dx and dz name it, one of them 1 or -1 and the other 0. NULL when none does,
+   by the tests GereZoneChangeCube (OBJECT.CPP) makes: the edge is closed.
+
+   He is looked for at the edge itself, at two heights. The boxes were drawn for
+   where the original changes scene, half a brick in, and between scenes 97 and
+   99 the ground falls out of one before it reaches the edge. So a box also
+   takes him if it holds the height he would have at that line. */
+static T_ZONE *EdgeZone(S32 dx, S32 dz) {
+    S32 x = dx ? (dx < 0 ? 0 : SCENE_EDGE_LAST) : Nxw;
+    S32 z = dz ? (dz < 0 ? 0 : SCENE_EDGE_LAST) : Nzw;
+    S32 linex = dx ? (dx < 0 ? SCENE_EDGE_MARGIN : SCENE_EDGE_SPAN - SCENE_EDGE_MARGIN) : Nxw;
+    S32 linez = dz ? (dz < 0 ? SCENE_EDGE_MARGIN : SCENE_EDGE_SPAN - SCENE_EDGE_MARGIN) : Nzw;
+    S32 y = ade_max(Nyw, 0); // comme CheckZoneSce()
+    S32 liney = ade_max(Nyw - CalculAltitudeObjet(Nxw, Nzw, 0) + CalculAltitudeObjet(linex, linez, 0), 0);
+    T_ZONE *ptrz = ListZone;
+    S32 n;
+
+    if (APtObj->LifePoint <= 0)
+        return NULL;
+
+    for (n = 0; n < NbZones; n++, ptrz++) {
+        if (ptrz->Type != 0 OR !(ptrz->Info7 & ZONE_ON) OR ptrz->Info5 & ZONE_TEST_BRICK)
+            continue;
+        if (!(CubeArrowFlags(ptrz->Num) & 4)) // Exterieur
+            continue;
+        // l'arrivée dit de quel bord il s'agit
+        if (dx AND ptrz->Info0 != (dx < 0 ? 32768 - 1024 : 512))
+            continue;
+        if (dz AND ptrz->Info2 != (dz < 0 ? 32768 - 1024 : 512))
+            continue;
+        if (ZonePointInBox(x, y, z, ptrz->X0, ptrz->Y0, ptrz->Z0, ptrz->X1, ptrz->Y1, ptrz->Z1)
+                OR ZonePointInBox(x, liney, z, ptrz->X0, ptrz->Y0, ptrz->Z0, ptrz->X1, ptrz->Y1, ptrz->Z1))
+            return ptrz;
+    }
+
+    return NULL;
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
 // Gestion de l'animation de l'objet scénarique passé (numobj) en mode
 // extérieur. Fait appel à certaines fonctions utilisées aussi en intérieur
 static void DoAnimExtGround(U8 numobj);
@@ -2283,6 +2337,9 @@ static void DoAnimExtGround(U8 numobj) {
     S32 validepos = TRUE;
     S32 oldcarryby;
     S32 oldworkflags;
+    S32 openedge = FALSE; // on foot, over the edge into the next scene
+    S32 stepx = 0, stepz = 0;
+    T_ZONE *zoneout = NULL;
     U8 col;
 
     APtObj = ptrobj = &ListObjet[(AnimNumObj = numobj)];
@@ -2398,6 +2455,16 @@ static void DoAnimExtGround(U8 numobj) {
         Nzw = OldZ;
 
         validepos = FALSE;
+    }
+
+    /* A step past the edge is kept, and he is tested at the edge, since nothing
+       below can look at the ground outside the scene. */
+    openedge = numobj == NUM_PERSO AND OnFootOverEdges();
+    stepx = Nxw;
+    stepz = Nzw;
+    if (openedge) {
+        Nxw = SceneEdge_Inside(Nxw);
+        Nzw = SceneEdge_Inside(Nzw);
     }
 
     // Je Glisse sur une collision interdite
@@ -2704,6 +2771,7 @@ racedropext:
     // le cube phantom.sce pour aller y mourir
 
     FlagHeroOutX = FlagHeroOutZ = FALSE;
+    HeroOutX = HeroOutZ = -1;
     PhantomX = PhantomY = 0; // peut etre sorti ailleurs
 
     // (a race-track mod's opponent cars stand where they are on the lap, over the cube's edge too: kept inside it, a car just over the
@@ -2726,6 +2794,45 @@ racedropext:
             }
         } else
             flagchgcube = FALSE;
+
+        if (openedge) {
+            /* He goes on to the edge where a zone takes him over it, and is held
+               as below where none does (SCENE_EDGE.H). */
+            S32 side = SceneEdge_Side(Nxw, marge);
+            T_ZONE *ptrz;
+
+            if (side) {
+                ptrz = flagchgcube ? EdgeZone(side, 0) : NULL;
+                switch (SceneEdge_Step(&Nxw, stepx, OldX, marge, ptrz != NULL)) {
+                case SCENE_EDGE_OUT:
+                    FlagHeroOutX = TRUE;
+                    HeroOutX = SceneEdge_Arrival(stepx);
+                    zoneout = ptrz;
+                    break;
+                case SCENE_EDGE_HELD:
+                    PhantomX = side;
+                    break;
+                }
+            }
+
+            side = SceneEdge_Side(Nzw, marge);
+            if (side) {
+                ptrz = flagchgcube ? EdgeZone(0, side) : NULL;
+                switch (SceneEdge_Step(&Nzw, stepz, OldZ, marge, ptrz != NULL)) {
+                case SCENE_EDGE_OUT:
+                    FlagHeroOutZ = TRUE;
+                    HeroOutZ = SceneEdge_Arrival(stepz);
+                    zoneout = ptrz;
+                    break;
+                case SCENE_EDGE_HELD:
+                    PhantomY = side;
+                    break;
+                }
+            }
+
+            // the original's tests below are left with nothing to hold
+            marge = 0;
+        }
 
         if (Nxw < marge) {
             if (flagchgcube)
@@ -2838,6 +2945,15 @@ racedropext:
         } else if (TimerRefHR > TimerSkating) {
             AnnuleSkating();
         }
+    }
+
+    /* CheckZoneSce looks for him in the box of the zone he leaves by, and the
+       ground at the edge may be below it (EdgeZone). */
+    if (zoneout) {
+        if (ade_max(Nyw, 0) < zoneout->Y0)
+            Nyw = zoneout->Y0;
+        else if (Nyw > zoneout->Y1)
+            Nyw = zoneout->Y1;
     }
 
     APtObj->Obj.X = Nxw;

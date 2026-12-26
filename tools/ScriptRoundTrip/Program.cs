@@ -629,6 +629,7 @@ internal static class Program
             "bodyroundtrip" => BodyRoundTrip.Run(args),
             "doortrace" => DoorTrace.Run(args),
             "scenezones" => SceneZoneDump.Run(args),
+            "edgezones" => EdgeZones.Run(args),
             "doorwalk" => DoorWalk.Run(args),
             "elfxliff" => ElfXliff.Run(args),
             "mushroom" => MushroomStudy.Run(args),

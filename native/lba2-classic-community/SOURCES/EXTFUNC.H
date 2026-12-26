@@ -12,6 +12,11 @@
 extern S32 FlagHeroOutX; // Twinsen sort du cube en X
 extern S32 FlagHeroOutZ; // Twinsen sort du cube en Z
 
+/* Where the step past that edge ends in the scene beyond it, on foot. -1: held
+   half a brick inside, as the original does (the car). */
+extern S32 HeroOutX;
+extern S32 HeroOutZ;
+
 /*──────────────────────────────────────────────────────────────────────────*/
 // Game
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
