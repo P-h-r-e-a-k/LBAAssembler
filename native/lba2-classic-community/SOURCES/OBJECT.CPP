@@ -7693,8 +7693,13 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
                          * a view of its own to keep. It is not latched either, so
                          * it fires if a script takes the hero over inside the box.
                          * It still counts as found, and shadows the camera zones
-                         * after it in the list as it does when it fires. */
-                        S32 steering = FollowCamZoneSkip AND FollowCamera AND !CinemaMode AND ptrobj->Move == MOVE_MANUAL;
+                         * after it in the list as it does when it fires. At the
+                         * wheel too (MOVE_BUGGY_MANUAL): the quay's own shot at
+                         * Citadel's port, aimed back over a car turning its corner
+                         * for the ferry, whipped the view 130 degrees round and
+                         * back. */
+                        S32 steering = FollowCamZoneSkip AND FollowCamera AND !CinemaMode
+                                       AND(ptrobj->Move == MOVE_MANUAL OR ptrobj->Move == MOVE_BUGGY_MANUAL);
 
                         if (((ptrz->Info7 & ZONE_OBLIGATOIRE)
                                  OR(CubeMode == CUBE_INTERIEUR)
