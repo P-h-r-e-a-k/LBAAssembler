@@ -297,6 +297,7 @@ U32 ObjOnlyGroups = 0;
 static U8 ObjPointShown[MAX_NB_POINTS];
 // (ObjPast, AFF_OBJ.H: each point of the body being drawn, which of the box's sides it is past)
 T_OBJ_PAST ObjPast = {0, 0, 0, 0, 0, 0};
+T_OBJ_SPIN ObjSpin = {-1, 0, 0};
 static U8 ObjPointPast[MAX_NB_POINTS];
 static inline U8 PointPast(U16 point) {
     return point < MAX_NB_POINTS ? ObjPointPast[point] : 0;
@@ -2142,6 +2143,12 @@ S32 ObjectDisplay(T_OBJ_3D *obj) {
         PtrListLightsFaces = (PTR_U16)((U8 *)PtrListLightsFaces + groupeNbNorm * 2);
     }
 
+    // (ObjSpin: the group of this body that stands at an angle of its own, if it has one)
+    const T_GROUP_INFO *spun = NULL;
+    if (TransFctBody != NULL && obj->Body.Num >= 0 && obj->Body.Num == ObjSpin.Body && ObjSpin.Group > 0 && ObjSpin.Group < NbGroupes) {
+        spun = &obj->CurrentFrame[ObjSpin.Group - 1];
+    }
+
     while (--NbGroupes > 0) {
         PtrGroupes = PtrGroupes + 1;
         ListGroupAnim = ListGroupAnim + 1;
@@ -2158,7 +2165,11 @@ S32 ObjectDisplay(T_OBJ_3D *obj) {
 
         TYPE_MAT *mat = &TabMat[orgGroupe];
 
-        if (ListGroupAnim->Type & TYPE_TRANSLATE) {
+        if (spun != NULL && ListGroupAnim == spun) {
+            RotateMatrix(Current_Matrix, mat, 0, 0, ObjSpin.Angle);
+
+            InitMatrixTrans(Current_Matrix, TransX, TransY, TransZ);
+        } else if (ListGroupAnim->Type & TYPE_TRANSLATE) {
             RotatePoint(mat, ListGroupAnim->Alpha,
                         ListGroupAnim->Beta, ListGroupAnim->Gamma);
 

@@ -29271,6 +29271,27 @@ static int HoverDriven(void) {
     return ListVarGame[s_hoverVar] == 2 && (S32)Island == s_hoverIsland && KeptKind() != 2
            && (CubeMode == CUBE_EXTERIEUR || (CubeMode == CUBE_INTERIEUR && RaceMod_DriveIn((S32)NumCube)));
 }
+// The fan in the ring at the hydroglider's back (the user, 2026-12-25: "The fan on the back of our hydroglider doesn't rotate, is this
+// possible to get working"): its own bone in our bodies (RaceTrackCharacterCars.BuildHovercraft: group 3), turned here in the one he is in
+// -- slowly as he sits in it, fast with the throttle; those with nobody in them, their body another, stand still. No faster than its
+// four blades can be seen to turn: past a quarter turn in two frames they would stand still, or go backwards. (The clock may stop, or go
+// back: only its small steps count.)
+#define RACE_FAN_GROUP 3
+#define RACE_FAN_IDLE 0.7           // turns a second
+#define RACE_FAN_FULL 2.4
+#define RACE_FAN_EASE_MS 700.0
+static void HoverFan(int driven) {
+    static double angle = 0, speed = 0;
+    static S32 last = 0;
+    ObjSpin.Body = driven ? s_hoverBody : -1; ObjSpin.Group = RACE_FAN_GROUP;
+    const S32 step = TimerRefHR - last;
+    last = TimerRefHR;
+    if (!driven) { speed = 0; return; }
+    if (step <= 0 || step > 1000) return;
+    speed += (((Input & (I_UP | I_DOWN)) ? RACE_FAN_FULL : RACE_FAN_IDLE) - speed) * (1.0 - exp(-step / RACE_FAN_EASE_MS));
+    angle = fmod(angle + speed * step * 4096.0 / 1000.0, 4096.0);
+    ObjSpin.Angle = (S32)angle & 4095;
+}
 static void HovercraftFrame(void) {
     if (s_hoverVar < 0 || s_hoverVar >= MAX_VARS_GAME || NewCube != -1) return;
     if (!s_hoverResolved) {
@@ -29311,6 +29332,7 @@ static void HovercraftFrame(void) {
     if (s_hoverOn) { s_driveBody = s_hoverBody; s_driveAnim = s_hoverAnim; s_driveSmall = -1; }
     else if (s_hoverWasOn) s_driveBody = s_driveAnim = -1;
     s_hoverWasOn = s_hoverOn;
+    HoverFan(s_hoverOn && driving);
     // (the parked one solid, and Action by either one: in it)
     if (HireOn()) HireVehicles();
     if (!s_hoverOn) return;

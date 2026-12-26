@@ -166,6 +166,16 @@ typedef struct {
 } T_OBJ_PAST;
 extern T_OBJ_PAST ObjPast;
 
+/// A group of a body turned round its own z axis (LBA Assembler, 2026-12-26): in the body numbered Body (BODY.HQR's; -1: none)
+/// group Group stands at Angle (4096 a turn) where it hangs, whatever the animation does with it -- the hydroglider's fan, its angle the
+/// engine's (RACEMOD.CPP HoverFan).
+typedef struct {
+    S32 Body;
+    S32 Group;
+    S32 Angle;
+} T_OBJ_SPIN;
+extern T_OBJ_SPIN ObjSpin;
+
 /// The cut-away round the hero (POLY.H Fill_Cut; SOURCES/CUTAWAY.CPP -- LBA Assembler, 2026-12-22): while this is set, each polygon of
 /// the bodies drawn is marked cuttable (Fill_CutPoly) when it rises more than ObjCutOver over the hero's feet -- ObjCutHeroX/Y/Z, from
 /// the camera, along the world's axes -- and isn't ground he is on: a polygon facing up (a road, a floor, a ramp) only where its plane

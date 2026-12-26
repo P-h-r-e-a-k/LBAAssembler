@@ -15,6 +15,8 @@ internal static partial class RaceTrackCharacterCars
 {
     public const int Lba1HovercraftBody = 104, HovercraftGeneric = 88, HovercraftDriveGeneric = 89;
     public const string HovercraftName = "The hovercraft";
+    // (LBA1's body: the propeller's points and its hub, a point of the ring's)
+    private const int HovercraftFanFirst = 69, HovercraftFanLast = 84, HovercraftFanHub = 29, HovercraftFanBone = 3;
 
     public static Body BuildHovercraft(Body lba1, byte[] lba1Palette, byte[] lba2Palette, Body twinsen, Body racer, bool driver)
     {
@@ -22,7 +24,12 @@ internal static partial class RaceTrackCharacterCars
         var m = new CarMesh(HovercraftName);
         Roots(m);
         var world = lba1.World();
-        var handle = world.Select(v => m.P(2, v)).ToArray();
+        // (the propeller in its ring at the back, the 1994 model's own fourth part -- its hub a point of the ring's -- on a bone of its own, the
+        // first wheel's, turned by the engine as it is driven, RACEMOD.CPP HoverFan: the user, 2026-12-25, "The fan on the back of our
+        // hydroglider doesn't rotate, is this possible to get working")
+        var fan = lba1.Bones.Count > 3 && world.Length > HovercraftFanLast ? world[HovercraftFanHub] : (Vector3?)null;
+        if (fan is { } hub) m.Pivot(HovercraftFanBone, m.P(2, hub));
+        var handle = world.Select((v, i) => m.P(fan is not null && i is >= HovercraftFanFirst and <= HovercraftFanLast ? HovercraftFanBone : 2, v)).ToArray();
         foreach (var f in lba1.Faces)
         {
             var material = f.Material >= 7 ? -1 : f.Material is 5 or 6 ? CarMesh.SeeThrough : 0;
@@ -32,11 +39,12 @@ internal static partial class RaceTrackCharacterCars
         }
         foreach (var l in lba1.Lines) m.SolidLine(handle[l.A], handle[l.B], CarDriver.SolidLineThickness, colours[l.Colour & 255]);
         foreach (var s in lba1.Spheres) m.Sphere(handle[s.Point], s.Radius, colours[s.Colour & 255]);
-        // ---- the wheels' bones: a point each (nothing of it turns)
+        // ---- the wheels' bones: a point each (nothing of it turns, but the fan's: the two under it, 4 and 5, at its hub)
         var parents = new[] { 0, 0, 0, 2, 3, 4, 2, 6, 7, 2, 9, 2, 11 };
         for (var b = 3; b <= 12; b++)
         {
-            var at = new Vector3(b is >= 3 and <= 8 ? 300 : -300, 100, b is >= 3 and <= 8 ? 400 : -400);
+            if (fan is not null && b == HovercraftFanBone) continue;
+            var at = fan is not null && b is 4 or 5 ? fan!.Value : new Vector3(b is >= 3 and <= 8 ? 300 : -300, 100, b is >= 3 and <= 8 ? 400 : -400);
             m.Pivot(b, m.P(parents[b], at));
             m.P(b, at);
         }
