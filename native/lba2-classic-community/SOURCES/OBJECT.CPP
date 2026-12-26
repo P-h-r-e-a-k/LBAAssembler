@@ -3897,6 +3897,31 @@ static void DoAnimSprite3D() {
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 /*──────────────────────────────────────────────────────────────────────────*/
 
+/* A step into a wall on a slope or a stairway goes along the wall: its X alone,
+   else its Z alone (our upstream pull request #1045, for their issue #818). DoAnim's
+   own slide wants the cell beside the wall empty, which a slope's never is. Off a
+   slope, a step that slide takes is left to it. */
+static void SlideAlongWallOnSlope(void) {
+    U8 colx, colz;
+
+    if (WorldColBrick(Nxw, Nyw, Nzw) != 1)
+        return;
+
+    colx = WorldColBrick(Nxw, Nyw, OldZ);
+    colz = WorldColBrick(OldX, Nyw, Nzw);
+
+    if ((colx == 0 OR colz == 0)
+            AND WorldColBrick(OldX, OldY, OldZ) <= 1 AND WorldColBrick(OldX, OldY - 1, OldZ) <= 1)
+        return;
+
+    if (colx != 1)
+        Nzw = OldZ;
+    else if (colz != 1)
+        Nxw = OldX;
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+
 void DoAnim(U8 numobj) {
     T_OBJET *ptrobj;
     U8 col;
@@ -4016,6 +4041,11 @@ void DoAnim(U8 numobj) {
             if (APtObj->CarryBy != -1) {
                 ReceptionObj();
             }
+        }
+
+        /* Not in a jump: its landing dips into the floor, which the test below refuses. */
+        if (numobj == NUM_PERSO AND !(APtObj->WorkFlags & ANIM_MASTER_GRAVITY) AND APtObj->Move != MOVE_BUGGY_MANUAL) {
+            SlideAlongWallOnSlope();
         }
 
         // ■■■■■■■■■ 4 coins test la col de la nouvelle pos + size zv
