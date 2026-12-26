@@ -3,7 +3,8 @@ first chapter is a dream: Twinsen chases FunFrock up Polar Island to a ramp that
 white, one of these plays, and he is in his bed at home, Zoe shaking him awake. No words. Each opens on white (the race has
 just faded to it) and ends on a picture that holds (the engine fades the last frame out itself).
 
-    film3.py faces                                   (FACES' heads, render/models3.py of the branch dream-films-1, into the work folder)
+    film3.py faces                                   (another branch's render/models3.py into the work folder's faces: DREAMFILM_FACES names
+                                                      that folder to draw with it; without it the heads are render/models3.py beside this file)
     film3.py still F|T <frame> <out.png> [--size WxH] [--ss n]
     film3.py frames F|T <out folder> [--only a-b] [--step n] [--size WxH] [--ss n] [--jobs n]
     film3.py animatic F|T <out folder> [--step n]    (320x200, one sample, every n-th frame held; an .mp4 with the sound)
@@ -728,11 +729,11 @@ def room(s, t, warm=1.0, flame=None):
     s.exposure = 0.9
     P.bed(s)
     fl = P.candle(s, t)
-    s.smooth_shadow = True        # (render.c FERRYFILM_SMOOTH_SHADOW: the candle's shadows by its own size, without the rings the plain estimate draws round it)
     fk = 1 + 0.07 * math.sin(t * 17) + 0.05 * math.sin(t * 29.3)
     # (the lamp's size takes in the whole flame and the wick: a shadow's ray stops at its edge, and a flame that reached past it,
-    # at the tall end of its flicker, put rings of shadow over the whole room)
-    s.lamp((fl[0], fl[1] + 0.01, fl[2]), (2.3 * warm * fk, 1.25 * warm * fk, 0.5 * warm * fk), radius=0.075, rng=0.75, shadow=True)
+    # at the tall end of its flicker, put rings of shadow over the whole room. And the candle's top under it: at 0.075 the
+    # rays from the table's top ended beside the wax, and drew faint rings round the candlestick, seen at 1080 lines)
+    s.lamp((fl[0], fl[1] + 0.01, fl[2]), (2.3 * warm * fk, 1.25 * warm * fk, 0.5 * warm * fk), radius=0.16, rng=0.75, shadow=True)
     s.post['glows'].append((np.asarray(fl), 0.055, (1.0, 0.75, 0.4), 0.55 * warm))
     return fl
 
@@ -1029,7 +1030,7 @@ def render_frame(film, i, out_png, size, ss, work):
     base = os.path.join(work, '%s%04d_%d' % (film, i, os.getpid()))
     scn, ppm, dep = base + '.scn', base + '.ppm', base + '.dep'
     s.write(scn)
-    subprocess.run([RENDER, scn, ppm, dep], check=True, env=dict(os.environ, FERRYFILM_SMOOTH_SHADOW='1') if getattr(s, 'smooth_shadow', False) else None)
+    subprocess.run([RENDER, scn, ppm, dep], check=True)
     rgb = np.asarray(Image.open(ppm).convert('RGB'), float) / 255.0
     dep_a = np.fromfile(dep, np.float32).reshape(size[1], size[0])
     out = post(s, rgb, dep_a, i / FPS)

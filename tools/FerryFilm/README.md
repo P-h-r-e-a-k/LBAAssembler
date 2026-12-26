@@ -127,6 +127,10 @@ frames changed, it leaves 1.4% as they were (0.8% with no hold), where 22 with a
       python film4.py frames W/frames_FERRY2D --jobs 1
       python make_film.py W/frames_FERRY2D W/out FERRY2D --film film4 --pack-sound --block-hold 16 --sheet --mp4
 
+At 1920x1080 the dream's frames are drawn with `FILM_ADAPTIVE=0.04 python film3.py frames F W/hd_F --size 1920x1080 --ss 3 --jobs 1`
+(and `T`). The peak's texture is made at six finenesses and each shot takes the one that suits its distance (`polar.build_assets` writes
+them, about a minute, once, into `DREAMFILM_GEN`: the work folder's `gen`).
+
 `DREAMFILM_ASSETS` / `_RENDER` / `_WORK` / `_SOUND_SOURCE` and `FERRYFILM_ASSETS` / `_RENDER` / `_WORK` / `FERRYFILM_SOUNDS` name the
 folders. The opening film (`tools/OpeningFilm`, `film6.py`) uses the same renderer and heads; it isn't finished, so no `INTROLB` ships.
 

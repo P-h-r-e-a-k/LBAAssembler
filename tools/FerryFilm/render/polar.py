@@ -175,7 +175,8 @@ def build_assets(force=False):
     """The film's own triangle files from the exported island, into GEN: polar_film.tri (the island without the peak's boxes),
     peak2_<n>.tri (the peak, see the module's note, its texture at each fineness of PEAK_TEX: the renderer takes a texture's
     nearest pixels, so a shot is given the one that is about a pixel to a pixel where it looks -- `island`), peak_hm.npy /
-    peak_pillars.npy."""
+    peak_pillars.npy. Each is written beside its place and moved into it whole, so that a second film started while the
+    first is still building never reads half a file (about a minute, once)."""
     os.makedirs(GEN, exist_ok=True)
     out_isl = os.path.join(GEN, 'polar_film.tri')
     peaks = [os.path.join(GEN, 'peak2_%d.tri' % n) for n in PEAK_TEX]
@@ -186,12 +187,16 @@ def build_assets(force=False):
     ng = len(ground)
     hm = peak_heights(tris, ng)
     hf, pillars = film_heights(hm)
-    np.save(os.path.join(GEN, 'peak_hm.npy'), hf); np.save(os.path.join(GEN, 'peak_pillars.npy'), np.array(pillars))
+    tmp = '.%d.tmp' % os.getpid()
+    for name, arr in (('peak_hm.npy', hf), ('peak_pillars.npy', np.array(pillars))):
+        with open(os.path.join(GEN, name) + tmp, 'wb') as f:
+            np.save(f, arr)
+        os.replace(os.path.join(GEN, name) + tmp, os.path.join(GEN, name))
     c = tris['v'][:, :, :3].mean(1) / 1000.0
     cx = c[:, 0] - PEAK_AT[0] / 1000.0; cz = c[:, 2] - PEAK_AT[1] / 1000.0
     x0, x1, z0, z1 = PEAK_RECT
     is_peak = (np.arange(len(tris)) >= ng) & (cx > x0) & (cx < x1) & (cz > z0) & (cz < z1)
-    write_tri_raw(out_isl, mats, tris[~is_peak])
+    write_tri_raw(out_isl + tmp, mats, tris[~is_peak]); os.replace(out_isl + tmp, out_isl)
     # the peak: a top a cell, a wall wherever the cell beside it is lower (down to it; to under the sea at the foot)
     rec = []
 
@@ -219,7 +224,7 @@ def build_assets(force=False):
     for n, out_peak in zip(PEAK_TEX, peaks):
         while wall.shape[0] > n:
             wall = _half(wall); topt = _half(topt)
-        with open(out_peak, 'wb') as f:
+        with open(out_peak + tmp, 'wb') as f:
             f.write(b'TRI1'); f.write(struct.pack('<i', 2))
             for rgba in (wall, topt):
                 f.write(struct.pack('<3B2i', 255, 255, 255, n, n)); f.write(rgba.tobytes())
@@ -228,6 +233,7 @@ def build_assets(force=False):
                 f.write(struct.pack('<i', m))
                 for p in pts:
                     f.write(struct.pack('<8f', *p))
+        os.replace(out_peak + tmp, out_peak)
 
 
 def materials(s):
@@ -691,9 +697,9 @@ def candle(s, t=0.0, lit=1.0, at=None):
     top = y + 0.33
     s.cyl('wax', 'wax', (x, y + 0.17, z), (x, top, z), 0.019, rnd=0.006)
     s.sphere('wax', 'wax', (x + 0.014, top - 0.03, z + 0.008), 0.009, k=0.008)              # a run of wax
-    # (the candle stands under its own flame: its shadow is a soft round pool on the table. The renderer follows a lamp's
-    # shadow only through the boxes of the groups its ray meets, and the candle's own is as narrow as the candle -- the pool
-    # was cut off square at that box's outline. Four grains of wax sunk in the table's wood make the box the table's width.)
+    # (the candle stands under its own flame and shades the table round its foot. The renderer follows a lamp's shadow
+    # only through the boxes of the groups its ray meets, and the candle's own is as narrow as the candle -- the shade was
+    # cut off square at that box's outline. Four grains of wax sunk in the table's wood make the box the table's width.)
     for sx in (-0.26, 0.26):
         for sz in (-0.24, 0.24):
             s.sphere('wax', 'wax', (x + sx, y - 0.05, z + sz), 0.0005)
