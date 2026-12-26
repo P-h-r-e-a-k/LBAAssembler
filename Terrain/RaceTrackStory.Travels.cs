@@ -159,6 +159,25 @@ internal static partial class RaceTrackStory
             "Ti chiedi come farla scendere fin qui? La pista non ha barriera dove atterrano i piloti, dopo la ruota della roulette. Poi la passerella, il giro del casinò, e giù fino alla banchina.",
             "Queres saber como o trazer cá para baixo? A pista não tem barreira onde os pilotos aterram, depois da roleta. A seguir é a ponte pedonal, a volta ao casino, e descer até ao cais.",
         },
+        // (the giant taxi's pilot at its wheel, to Twinsen on foot -- 2026-12-26: before the Cup is won, and to its winner)
+        new[]
+        {
+            "Room on my deck for you and your car, mac. But nobody flies till the Cup's run, not even me.",
+            "Il y a de la place sur mon pont pour toi et ta voiture, mon vieux. Mais personne ne vole avant que la Coupe soit courue, même pas moi.",
+            "Auf meinem Deck ist Platz für dich und dein Auto, Kumpel. Aber bis der Pokal gefahren ist, fliegt hier keiner, nicht mal ich.",
+            "En mi cubierta hay sitio para ti y tu coche, amigo. Pero aquí no vuela nadie hasta que se corra la Copa, ni siquiera yo.",
+            "Sul mio ponte c'è posto per te e la tua macchina, amico. Ma finché la Coppa non è corsa non vola nessuno, nemmeno io.",
+            "No meu convés há lugar para ti e para o teu carro, amigo. Mas até a Taça estar corrida ninguém voa, nem sequer eu.",
+        },
+        new[]
+        {
+            "The Cup's winner! Your fare's paid, champ. Drive your car up the ramp, stop on the deck, and leave the rest to me.",
+            "Le vainqueur de la Coupe ! Ta course est payée, champion. Monte la rampe en voiture, arrête-toi sur le pont, et laisse-moi faire le reste.",
+            "Der Sieger des Pokals! Deine Fahrt ist bezahlt, Champion. Fahr dein Auto die Rampe hoch, halt auf dem Deck an und überlass mir den Rest.",
+            "¡El ganador de la Copa! Tu viaje está pagado, campeón. Sube la rampa con el coche, para en la cubierta y déjame el resto a mí.",
+            "Il vincitore della Coppa! La tua corsa è pagata, campione. Sali la rampa con la macchina, fermati sul ponte e al resto ci penso io.",
+            "O vencedor da Taça! A tua viagem está paga, campeão. Sobe a rampa com o carro, para no convés e deixa o resto comigo.",
+        },
     };
     private static readonly string[][] DesertFerryLines =
     {
@@ -268,7 +287,7 @@ internal static partial class RaceTrackStory
                 });
             // (the giant taxi moored at the quay where the harbour boat stood -- RaceTrackStory.GiantTaxi; at Celebration Island and the Francos below)
             if (taxi >= 0)
-                Edit(OtringalHarbour, "the giant taxi moored at the quay where the harbour boat stood: the Cup's winner's car driven aboard, the lift-off to Celebration Island (chapter 5 won: Q_FEE 5, inc_chapter)", OtringalGiantTaxi(taxi + 3));
+                Edit(OtringalHarbour, "the giant taxi moored at the quay where the harbour boat stood: the Cup's winner's car driven aboard, the lift-off to Celebration Island (chapter 5 won: Q_FEE 5, inc_chapter)", OtringalGiantTaxi(taxi + 3, TaxiPilot(store), taxi + 5, taxi + 6));
             Edit(JohnnyRoom, "Johnny Rocket's room: no Dissidents' Ring (item 16, Dottie's flask in the story) -- he isn't there, and Twinsen's arrival that waits on him doesn't play", _ => scripts =>
             {
                 var johnny = ActorWith(scripts, "found_object(16)");
@@ -292,10 +311,10 @@ internal static partial class RaceTrackStory
             var francosFare = lift >= 0 && store.SceneExists(FrancosStart) ? FrancosTaxiLinesAt(gameDirectory, log) : -1;
             Edit(CelebrationTaxiScene, "the giant taxi off Celebration Island's north shore, from chapter 6: coming in with the car on its deck, down onto its mooring, the car let go" +
                 (lift >= 0 ? $"; from chapter 7 the car driven aboard, the fare ({TaxiFare} zlitos; Lyra's the first time, variable {TaxiLyraPaid}), the lift-off and the door into scene {FrancosStart} (switch {ShipSwitch})" : " (no lift-off on to the Francos: none in the folder)"),
-                CelebrationGiantTaxi(lift, celebrationFare));
+                CelebrationGiantTaxi(lift, celebrationFare, TaxiPilot(store), TextIdOf(gameDirectory, CelebrationTexts, LavaLines[(int)LavaLine.TaxiWaits][0]), TextIdOf(gameDirectory, CelebrationTexts, LavaLines[(int)LavaLine.TaxiFrancos][0])));
             if (lift >= 0 && store.SceneExists(FrancosStart))
                 Edit(FrancosStart, "the giant taxi beside the loop's bend south of the refinery, from chapter 7: coming in from Celebration Island with the car on its deck, down onto its mooring, the car let go" +
-                    (francosFare >= 0 ? $"; the car driven aboard, the fare ({TaxiFare} zlitos), the lift-off and on to Celebration Island (scene {CelebrationTaxiScene}) in the car" : ""), FrancosGiantTaxi(francosFare));
+                    (francosFare >= 0 ? $"; the car driven aboard, the fare ({TaxiFare} zlitos), the lift-off and on to Celebration Island (scene {CelebrationTaxiScene}) in the car" : ""), FrancosGiantTaxi(francosFare, TaxiPilot(store)));
         }
         // (the game's little cab between the Francos' village and Celebration Island's dock, on foot, 5 zlitos -- RaceTrackStory.GiantTaxi's
         // header: Celebration Island's cab flown in as the game flies it, Twinsen out of it, and his car waiting on the Francos)

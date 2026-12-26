@@ -981,7 +981,8 @@ say, and the Emperor's own gate will open to you."
 taxi for Celebration Island -- no shuttle lands there. The souvenir seller there sells pictures of every car he's seen. Ask him." And:
 "My rocket's got nowhere to land on Celebration, kid. Take a taxi from the harbour -- tell the driver you won the Cup."
 
-The giant taxi lies at the harbour's quay in the Lower City, and the car goes aboard with him. *How the car gets there:* the race road is
+The giant taxi lies at the harbour's quay in the Lower City, and the car goes aboard with him. Its pilot, in a red coat and cap, is at the
+wheel on the stern (Action on the quay or the deck for a word). *How the car gets there:* the race road is
 raised, and only open where the road jumps. Over the roulette wheel's jump, turn round after landing and drive back over the edge, down
 into the street; then the footbridge, round the Casino, the lane along the west side, the ramp and the quay. Drive aboard and stop. (The
 taxi's driver: "Wondering how to get her down here? The race road has no rail where the racers land, off that roulette wheel. Then it's the
@@ -1052,7 +1053,8 @@ too. He's no talker, that one. Beat him on his own track, maybe he'll tell ya wh
 
 **Lyra:** "The Francos' refinery? That's our next stop anyway. Your taxi's waiting at the dock -- I've paid the driver."
 
-The giant taxi again, off the north shore: Twinsen drives aboard.
+The giant taxi again, off the north shore, its pilot at the wheel: Twinsen drives aboard. It's the only taxi there: the harbour taxi's
+driver, who takes passengers without a car (five zlitos), stands at the dock only once Twinsen has flown to the Francos.
 
 *Before leaving* (2026-11-28): talk to the seller again at his stall. After what he saw on Island CX: "And that black car everyone asks
 about? I took its picture as it came off the shuttle. Here, keep it, nobody buys that one. See the sticker on the bumper? Fuel from the
@@ -1068,6 +1070,8 @@ refinery on the Island of the Francos." (A clue for the black car's file.)
 
 **Lyra:** "The Francos' race is De La Fontaine's, and so is the refinery. Ask him about that fuel, if you dare."
 
+**Lyra:** "He's at his refinery's south gate, at the top of the dirt road from the village. I've marked it on your holomap."
+
 A new page on the slate: the Francos' island.
 
 **2. The radio rings.**
@@ -1078,9 +1082,15 @@ Twinsen, find out who's buying that gazogem."
 **3. De La Fontaine.** He stands at the refinery's south gate, at the top of the dirt road that climbs from the village, between the
 gate's two lamp posts, looking down the road.
 
-**De La Fontaine:** "Who buys my gazogem is my business. Race me, if you want to talk."
+**De La Fontaine:** "Who buys my gazogem is my business. You don't even know what's in it. Come back when you do, and we'll race."
 
-**4. The dock.** By the start there's a fresh slick of fuel on the ground (the arrow).
+**Twinsen:** "If he won't talk, maybe the ground will. A tanker that size must have dripped somewhere by the start line."
+
+(There's no race yet: the flag stays up until De La Fontaine says so, in 12. The holomap's arrow moves from him to the start line. Lyra,
+asked again, says where to look next.)
+
+**4. The start line.** A dark puddle of fuel lies on the road three cells past the start line, by the edge on the left: Action at it, on
+foot.
 
 **Twinsen:** "Fresh oil, still warm."
 
@@ -1751,7 +1761,7 @@ The credits roll.
 | 5 | Translator | Lyra, from the Esmers | the control tower's staff, the space port's mechanic |
 | 5 | Fragment of the Sups | the stewards, the prize | the palace gate |
 | 6 | Four Dark Monk statuettes | round Celebration Island | the seller |
-| 7 | Can of GazoGem | the Francos' dock | Mr. Kurtz; then the survivor on Island CX |
+| 7 | Can of GazoGem | the Francos' start line | Mr. Kurtz; then the survivor on Island CX |
 | 7 | Fragment of the Francos | the prize | the palace gate |
 | 9 | Wannie's glove | the frog's mouth | the miner |
 | 9 | Fragment of the Wannies | the prize | the palace gate |

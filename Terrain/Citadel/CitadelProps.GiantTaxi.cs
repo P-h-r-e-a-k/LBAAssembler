@@ -39,6 +39,14 @@ internal static partial class CitadelProps
     private const float BalloonScale = 2.0f, BalloonOver = 1500;
     private static readonly int[] BalloonColours = { 101, 128 }, PropellerColours = { 27, 214 };
     private static readonly Finish TaxiRampBoards = new(16 + 3, 0.7f);
+    // the helm, on the stern castle's flat top (the boat's 2,666, z -1,888 to -3,000), 832 over the car deck and clear of the car: where its
+    // pilot stands, facing the prow, a ship's wheel on its post before him (the user, 2026-12-26: "We need to add a taxi driver for the new
+    // taxi we added to Otringal"). He is an actor, GiantTaxiPilot, kept at it by the engine (RACEMOD.CPP ferry_pilot=)
+    public const int GiantTaxiHelmY = 2500, GiantTaxiHelmZ = -1900;
+    private const int HelmWheelZ = GiantTaxiHelmZ + 270, HelmWheelUp = 400, HelmWheelRadius = 175;
+    // the pilot: the harbour taxi's driver (entity 194, his body 0) in a red coat and cap -- the coat's ramp of colours, his and the pilot's
+    public const int TaxiDriverEntity = 194, GiantTaxiPilot = 1;
+    private const int DriverCoat = 176, PilotCoat = 64;
 
     public static short[]? GiantTaxiBox(int generic) => generic == GiantTaxi ? new short[] { -1, 0, -1, 1, 1, 1 } : null;
 
@@ -100,7 +108,40 @@ internal static partial class CitadelProps
             var head = new Vector3(x * 700 * BalloonScale, belly, z * 1400 * BalloonScale);
             m.SolidLine(m.P(0, foot), m.P(0, head), 24, rope);
         }
+        // ---- the ship's wheel at the helm: its post, its rim in eight, four spokes across it, their ends the handles
+        {
+            const int wood = 27, post = 22;
+            var hub = new Vector3(0, GiantTaxiHelmY + HelmWheelUp, HelmWheelZ);
+            m.Light = 0.7f;
+            m.Box(0, new Vector3(0, GiantTaxiHelmY + (HelmWheelUp + 40) / 2f, HelmWheelZ + 60), new Vector3(100, HelmWheelUp + 40, 70), post);
+            m.Light = 0.9f;
+            Vector3 On(int k, float r) => hub + new Vector3(MathF.Cos(k * MathF.PI / 4) * r, MathF.Sin(k * MathF.PI / 4) * r, 0);
+            for (var k = 0; k < 8; k++) m.Strut(0, On(k, HelmWheelRadius), On(k + 1, HelmWheelRadius), 34, wood);
+            for (var k = 0; k < 4; k++) m.Strut(0, On(k, HelmWheelRadius + 70), On(k + 4, HelmWheelRadius + 70), 24, wood);
+        }
         return m.ToBody(header);
+    }
+
+    // The pilot's body: the harbour taxi's driver's with his coat and cap in PilotCoat's colours, put at the end of BODY.HQR and given to his
+    // entity as body GiantTaxiPilot (its box his own body's). What the build's log says of it.
+    public static string InstallGiantTaxiPilot(string gameDirectory)
+    {
+        var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
+        var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+        var table = HqrArchive.Open(ressPath).Read(44);
+        if (RaceTrackGuards.BodyOf(table, TaxiDriverEntity, 0) is not { } his) return $"WARNING: the giant taxi's pilot: no entity {TaxiDriverEntity} with a body 0 -- not made";
+        var bytes = HqrArchive.Open(bodyPath).Read(his);
+        var painted = CitadelOveralls.RecolourPolygons(bytes, DriverCoat, PilotCoat);
+        if (painted <= 0) return $"WARNING: the giant taxi's pilot: nothing of colour {DriverCoat} on BODY.HQR {his} -- not made";
+        if (RaceTrackGuards.BodyOf(table, TaxiDriverEntity, GiantTaxiPilot) is { } had)
+        {
+            HqrWriter.ReplaceInFile(bodyPath, had, bytes);
+            return $"the giant taxi's pilot: BODY.HQR {had} again";
+        }
+        var entry = HqrArchive.CountEntries(bodyPath);
+        HqrWriter.AppendToFile(bodyPath, bytes);
+        HqrWriter.ReplaceInFile(ressPath, 44, RaceTrackBaldinoCar.WithBodyLike(table, TaxiDriverEntity, GiantTaxiPilot, entry, 0));
+        return $"the giant taxi's pilot: the harbour taxi's driver (BODY.HQR {his}) in a red coat ({painted} faces), BODY.HQR {entry}, entity {TaxiDriverEntity}'s body {GiantTaxiPilot}";
     }
 
     // The harbour boat's band of windows (its 32 x 32 tile in Otringal's object atlas) into the bodies' texture page, RESS.HQR 6, at

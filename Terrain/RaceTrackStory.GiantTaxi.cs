@@ -19,8 +19,8 @@ namespace LBAAssembler.Terrain;
 //   - Celebration Island (scene 95, from chapter 6): off the north shore, its +x ramp onto the edge of the lava lake's road along it --
 //     the dock is the corner of the island's only cube, the sea by it within the cube nowhere wider (a deck past the cube's edge takes the
 //     car out of the scene). Coming in: down from over the island onto its mooring, the car held on the deck, then let go, the ramp let
-//     down, and he drives off onto the road. In chapter 7 (the lava lake won) it goes on: the harbour taxi's driver at the dock sends him
-//     to it (LavaLake's TaxiStand: no longer flying him on foot), his car aboard and still, the ramps up, the lift-off told, up and back
+//     down, and he drives off onto the road. In chapter 7 (the lava lake won) it goes on: its pilot says so (until 12-26 the harbour
+//     taxi's driver at the dock, his cab by him), his car aboard and still, the ramps up, the lift-off told, up and back
 //     east the way it came in, and there a door round it switched on (set_change_cube(ShipSwitch, 1): a change_cube names a scene up to
 //     255 only) into the Francos' start, scene 257 -- in his car on its deck (the in-car variable).
 //   - The Island of the Francos (scene 257, from chapter 7; L26 phase 4, 2026-12-03): beside the race's loop south of the refinery, at the
@@ -98,7 +98,45 @@ internal static partial class RaceTrackStory
         yield return Line(OtringalTaxiScene);
         yield return Line(CelebrationTaxiScene);
         yield return Line(FrancosStart);
+        // (its pilot, kept at its helm wherever it goes)
+        foreach (var scene in new[] { OtringalTaxiScene, CelebrationTaxiScene, FrancosStart })
+            yield return $"ferry_pilot={scene} {Citadel.CitadelProps.TaxiDriverEntity} {Citadel.CitadelProps.GiantTaxiPilot} 0 {Citadel.CitadelProps.GiantTaxiHelmY} {Citadel.CitadelProps.GiantTaxiHelmZ} 0";
     }
+
+    // The pilot (the user, 2026-12-26: "We need to add a taxi driver for the new taxi we added to Otringal"): the harbour taxi's driver in a
+    // red coat (CitadelProps.InstallGiantTaxiPilot), at the ship's wheel on the stern castle, where the engine keeps him as the taxi flies
+    // (ferry_pilot=). The fare is asked and answered by him, and on foot he talks from there to anyone on the deck or by the ramp: PilotReach.
+    // Null without the harbour's driver to copy or his body: the taxi speaks for itself, as it did before.
+    private const int PilotReach = 3400;
+    private static SceneActorModel? TaxiPilot(SceneStore store)
+    {
+        if (Copy(store, OtringalTaxiScene, TaxiDriverOf87) is not { } a || a.Entity != Citadel.CitadelProps.TaxiDriverEntity) return null;
+        if (RaceTrackGuards.BodyOf(HqrArchive.Open(Path.Combine(store.Directory, "RESS.HQR")).Read(44), a.Entity, Citadel.CitadelProps.GiantTaxiPilot) is null) return null;
+        a.Body = Citadel.CitadelProps.GiantTaxiPilot;
+        // (nothing under him but the taxi, which the engine puts him on: no falling, no bricks, no water; no shadow of his on the sea; drawn
+        // against the ground's depth as the taxi is)
+        a.Flags = 0x1000 | ObjZBuffer;
+        return a;
+    }
+    // (put at the helm of the taxi at its mooring; `when` it's there, what he says to Twinsen on foot; his number, the taxi's own without him)
+    private static (int Index, Action<SceneScripts> Edit) PutPilot(SceneModel model, SceneActorModel? pilot, (int X, int Y, int Z, int Beta) at, int taxi, string when, string talk)
+    {
+        if (pilot is null) return (taxi, _ => { });
+        var turn = at.Beta * 2 * Math.PI / 4096;
+        pilot = pilot.Clone();
+        pilot.X = at.X + (int)Math.Round(Citadel.CitadelProps.GiantTaxiHelmZ * Math.Sin(turn));
+        pilot.Y = at.Y + Citadel.CitadelProps.GiantTaxiHelmY;
+        pilot.Z = at.Z + (int)Math.Round(Citadel.CitadelProps.GiantTaxiHelmZ * Math.Cos(turn));
+        pilot.Beta = at.Beta;
+        var index = model.Actors.Count;
+        // (he is heard from a long way off, the car often parked nearer: not a word as Action takes Twinsen into it -- its script, before
+        // his in the scene, says so in the cube's variable 30, the game's own for it)
+        return (index, IslandBeatsA.Add(model, pilot, Talker(when, $@"            if (0 == var_cube(30))
+            {{
+{talk}
+            }}", PilotReach)));
+    }
+    private static string Says(int line) => line < 0 ? "" : $"message({line});";
 
     // (the door from Celebration Island into the Francos' start: round the place the taxi's flight away ends -- the arrival's first, over
     // the sea to the east, at the deck's height and well over and under it; off until the taxi is there)
@@ -157,7 +195,8 @@ internal static partial class RaceTrackStory
     // The fare's lines, in each island's texts: the pilot's question, its two answers, and his word when the zlitos aren't there; then
     // at Celebration Island the dock's driver's offer of his cab (CelebrationCabAsk), at the Francos the lift-off (FrancosTaxiLift)
     internal enum TaxiFareLine { Ask, Pay, NotNow, Short }
-    internal const int CelebrationCabAsk = 4, CelebrationCabShort = 5, FrancosTaxiLift = 4;
+    // (and last in each, the pilot's word to Twinsen on foot, once the fare is what the taxi costs: CelebrationPilotFare, FrancosPilotFare)
+    internal const int CelebrationCabAsk = 4, CelebrationCabShort = 5, CelebrationPilotFare = 6, FrancosTaxiLift = 4, FrancosPilotFare = 5;
     internal static readonly string[][] CelebrationTaxiLines =
     {
         new[]
@@ -200,6 +239,16 @@ internal static partial class RaceTrackStory
             "Non ti bastano per la corsa, campione? La gente lascia le offerte nel tempio del Monaco Nero. Lui non ne ha mai spesa una.",
             "Não chega para a viagem, campeão? As pessoas deixam as oferendas no templo do Monge Negro. Ele nunca gastou nem uma.",
         },
+        // (the giant taxi's pilot, to Twinsen on foot)
+        new[]
+        {
+            "The Francos, a hundred zlitos for you and your car. Drive her aboard whenever you like, champ. On foot, the little cab at the dock is five.",
+            "Les knartas, cent zlitos pour toi et ta voiture. Monte à bord avec elle quand tu veux, champion. À pied, le petit taxi du quai, c'est cinq.",
+            "Zu den Bifiden, hundert Zlitos für dich und dein Auto. Fahr an Bord, wann du willst, Champion. Zu Fuß kostet das kleine Taxi am Kai fünf.",
+            "A los purlones, cien zlitos por ti y tu coche. Sube a bordo con él cuando quieras, campeón. A pie, el taxi pequeño del muelle cuesta cinco.",
+            "Dai Knartas, cento zlitos per te e la tua macchina. Sali a bordo quando vuoi, campione. A piedi, il taxi piccolo al molo costa cinque.",
+            "Para os knartas, cem zlitos por ti e pelo teu carro. Entra a bordo com ele quando quiseres, campeão. A pé, o táxi pequeno do cais custa cinco.",
+        },
     };
     internal static readonly string[][] FrancosTaxiLines =
     {
@@ -231,6 +280,16 @@ internal static partial class RaceTrackStory
             "Las rampas se pliegan, el globo se hincha, y el taxi gigante os eleva a ti y a tu coche lejos de la isla de los purlones, rumbo a la isla de la Celebración.",
             "Le rampe si ripiegano, il pallone si gonfia, e il taxi gigante solleva te e la tua macchina dall'isola dei Knartas, diretto all'isola della Celebrazione.",
             "As rampas recolhem-se, o balão enche-se, e o táxi gigante leva-te a ti e ao teu carro da ilha dos knartas, rumo à Ilha da Celebração.",
+        },
+        // (the pilot, to Twinsen on foot)
+        new[]
+        {
+            "Celebration Island, a hundred zlitos for you and your car. Drive her aboard whenever you like, champ. On foot, the little cabs in the village are five.",
+            "L'île de la Célébration, cent zlitos pour toi et ta voiture. Monte à bord avec elle quand tu veux, champion. À pied, les petits taxis du village, c'est cinq.",
+            "Zur Insel der Feierlichkeiten, hundert Zlitos für dich und dein Auto. Fahr an Bord, wann du willst, Champion. Zu Fuß kosten die kleinen Taxis im Dorf fünf.",
+            "A la isla de la Celebración, cien zlitos por ti y tu coche. Sube a bordo con él cuando quieras, campeón. A pie, los taxis pequeños del pueblo cuestan cinco.",
+            "All'isola della Celebrazione, cento zlitos per te e la tua macchina. Sali a bordo quando vuoi, campione. A piedi, i taxi piccoli del villaggio costano cinque.",
+            "Para a Ilha da Celebração, cem zlitos por ti e pelo teu carro. Entra a bordo com ele quando quiseres, campeão. A pé, os táxis pequenos da aldeia custam cinco.",
         },
     };
 
@@ -299,7 +358,8 @@ set_var_cube({TaxiAsked}, 1);
 
     // Otringal's harbour: the taxi at its mooring till chapter 5 is over, and the lift-off once the Cup's winner's car is aboard (`liftLine`:
     // the narration). Returns the scene's edit.
-    private static Func<SceneModel, Action<SceneScripts>> OtringalGiantTaxi(int liftLine) => model =>
+    // `pilot` at its helm (TaxiPilot), saying `waits` until the Cup is won and `board` to its winner.
+    private static Func<SceneModel, Action<SceneScripts>> OtringalGiantTaxi(int liftLine, SceneActorModel? pilot, int waits, int board) => model =>
     {
         var m = OtringalMooring;
         var taxi = GiantTaxiActor(m);
@@ -322,6 +382,14 @@ void comportement_1()
 {
 }
 ");
+        var (_, addPilot) = PutPilot(model, pilot, m, index, "6 > chapter()", $@"            if (5 == chapter() && {FeeWon} <= var_game({QFee}))
+            {{
+                {Says(board)}
+            }}
+            else
+            {{
+                {Says(waits)}
+            }}");
         var helper = RaceTrackScenes.InvisibleHelper(m.X, m.Y, m.Z);
         var addHelper = IslandBeatsA.Add(model, helper, $@"void comportement_0()
 {{
@@ -375,6 +443,7 @@ void comportement_4()
         return scripts =>
         {
             addTaxi(scripts);
+            addPilot(scripts);
             scripts.SetText(index, ScriptKind.Track, $"label(0);\nstop();\n\nlabel(1);\nspeed({TaxiLiftSpeed});\ngoto_point_3d({up});\nspeed({TaxiAwaySpeed});\ngoto_point_3d({away});\nlabel(2);\nstop();\n");
             addHelper(scripts);
         };
@@ -385,7 +454,8 @@ void comportement_4()
     // none, no Francos in the folder), the lift-off: the car aboard and still -- the first time in chapter 7 Lyra's paid (TaxiLyraPaid),
     // after that the fare asked (`fare`: TaxiFareLines' first; -1: none) -- the ramps up, up and back east the way it came in, and the door
     // into the Francos' start switched on there (CelebrationTaxiDoor) -- in his car on its deck.
-    private static Func<SceneModel, Action<SceneScripts>> CelebrationGiantTaxi(int liftLine, int fare) => model =>
+    // `pilot` at its helm: Lyra's booked him (`waits`, chapter 6), she's paid (`board`, chapter 7), then what the crossing costs.
+    private static Func<SceneModel, Action<SceneScripts>> CelebrationGiantTaxi(int liftLine, int fare, SceneActorModel? pilot, int waits, int board) => model =>
     {
         var m = CelebrationMooring;
         var taxi = GiantTaxiActor(m);
@@ -393,7 +463,9 @@ void comportement_4()
         var over = SceneOps.AddTrackPoint(model, new SceneTrackPoint(m.X, m.Y + TaxiArriveHigh, m.Z));
         var berth = SceneOps.AddTrackPoint(model, new SceneTrackPoint(m.X, m.Y, m.Z));
         var index = model.Actors.Count;
-        var departure = TaxiDeparture(index, liftLine, fare, $"7 == chapter() && 0 == var_game({TaxiLyraPaid})", $"set_var_game({TaxiLyraPaid}, 1);");
+        // (the taxi's actor, then the pilot's: his number the next)
+        var says = pilot is null ? index : index + 1;
+        var departure = TaxiDeparture(says, liftLine, fare, $"7 == chapter() && 0 == var_game({TaxiLyraPaid})", $"set_var_game({TaxiLyraPaid}, 1);");
         var addTaxi = IslandBeatsA.Add(model, taxi, @"void comportement_0()
 {
     if (6 <= chapter())
@@ -410,6 +482,18 @@ void comportement_1()
 {
 }
 ");
+        var (_, addPilot) = PutPilot(model, pilot, m, index, "6 <= chapter()", $@"            if (6 == chapter())
+            {{
+                {Says(waits)}
+            }}
+            else if (7 == chapter() && 0 == var_game({TaxiLyraPaid}))
+            {{
+                {Says(board)}
+            }}
+            else
+            {{
+                {Says(fare < 0 ? -1 : fare + CelebrationPilotFare)}
+            }}");
         var helper = RaceTrackScenes.InvisibleHelper(m.X, 0, m.Z + 2500);
         var addHelper = IslandBeatsA.Add(model, helper, $@"void comportement_0()
 {{
@@ -471,6 +555,7 @@ void comportement_5()
         return scripts =>
         {
             addTaxi(scripts);
+            addPilot(scripts);
             scripts.SetText(index, ScriptKind.Track, $"label(0);\nstop();\n\nlabel(1);\npos_point({high});\nspeed({TaxiAwaySpeed});\ngoto_point_3d({over});\nspeed({TaxiDescendSpeed});\ngoto_point_3d({berth});\nlabel(2);\nstop();\n\n" +
                 $"label(3);\nspeed({TaxiLiftSpeed});\ngoto_point_3d({over});\nspeed({TaxiAwaySpeed});\ngoto_point_3d({high});\nlabel(4);\nstop();\n");
             addHelper(scripts);
@@ -481,7 +566,8 @@ void comportement_5()
     // in-car variable 1, as the scene starts: through Celebration Island's door), from the east down onto it, the car let go once there.
     // With `fare` (the island's TaxiFareLines' first, FrancosTaxiLift after them; -1: none) the way back: the car aboard and still, the
     // fare paid, the ramps up, up and back east the way it came in, and on to Celebration Island in his car on its deck.
-    private static Func<SceneModel, Action<SceneScripts>> FrancosGiantTaxi(int fare) => model =>
+    // `pilot` at its helm: what the crossing costs.
+    private static Func<SceneModel, Action<SceneScripts>> FrancosGiantTaxi(int fare, SceneActorModel? pilot) => model =>
     {
         var m = FrancosMooring;
         var taxi = GiantTaxiActor(m);
@@ -489,7 +575,8 @@ void comportement_5()
         var over = SceneOps.AddTrackPoint(model, new SceneTrackPoint(m.X, m.Y + TaxiArriveHigh, m.Z));
         var berth = SceneOps.AddTrackPoint(model, new SceneTrackPoint(m.X, m.Y, m.Z));
         var index = model.Actors.Count;
-        var departure = fare < 0 ? "" : TaxiDeparture(index, fare + FrancosTaxiLift, fare);
+        var says = pilot is null ? index : index + 1;
+        var departure = fare < 0 ? "" : TaxiDeparture(says, fare + FrancosTaxiLift, fare);
         var addTaxi = IslandBeatsA.Add(model, taxi, @"void comportement_0()
 {
     if (7 <= chapter())
@@ -506,6 +593,7 @@ void comportement_1()
 {
 }
 ");
+        var (_, addPilot) = PutPilot(model, pilot, m, index, "7 <= chapter()", $"            {Says(fare < 0 ? -1 : fare + FrancosPilotFare)}");
         var helper = RaceTrackScenes.InvisibleHelper(m.X, 0, m.Z);
         var addHelper = IslandBeatsA.Add(model, helper, $@"void comportement_0()
 {{
@@ -567,6 +655,7 @@ void comportement_5()
         return scripts =>
         {
             addTaxi(scripts);
+            addPilot(scripts);
             scripts.SetText(index, ScriptKind.Track, $"label(0);\nstop();\n\nlabel(1);\npos_point({high});\nspeed({TaxiAwaySpeed});\ngoto_point_3d({over});\nspeed({TaxiDescendSpeed});\ngoto_point_3d({berth});\nlabel(2);\nstop();\n\n" +
                 $"label(3);\nspeed({TaxiLiftSpeed});\ngoto_point_3d({over});\nspeed({TaxiAwaySpeed});\ngoto_point_3d({high});\nlabel(4);\nstop();\n");
             addHelper(scripts);

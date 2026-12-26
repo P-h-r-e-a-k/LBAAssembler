@@ -803,6 +803,7 @@ void comportement_1()
         log.AddRange(Citadel.CitadelLighthouse.Install(gameDirectory));
         // (chapter 2's props: the old tyre, the umbrella on its hook, the tin of bait -- Citadel/CitadelProps)
         log.AddRange(Citadel.CitadelProps.Install(gameDirectory));
+        log.Add(Citadel.CitadelProps.InstallGiantTaxiPilot(gameDirectory));
         // (Stella Entities' seven performers: bodies and dances of the hero's entity)
         log.AddRange(StellaPerformers.Install(gameDirectory));
         log.AddRange(StellaStaff.Install(gameDirectory));
