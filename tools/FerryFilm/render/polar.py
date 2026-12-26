@@ -21,7 +21,10 @@ from scenelib import *
 import models as M
 import models2 as M2
 
-ASSETS = os.environ.get('DREAMFILM_ASSETS', 'E:/dump/TEMP/films/dreamset/assets')
+ASSETS = os.environ.get('DREAMFILM_ASSETS', 'E:/dump/TEMP/films/dreamset/assets')       # what the game's data was exported to (read only)
+# what build_assets makes of it (the island without the peak, the peak at each fineness of its texture)
+GEN = os.environ.get('DREAMFILM_GEN', os.path.join(os.environ.get('DREAMFILM_WORK', 'E:/dump/TEMP/films/dreamset/work'), 'gen'))
+PEAK_TEX = (2048, 1024, 512, 256, 128, 64)     # the peak's texture: its fineness (pixels across 4.1 m), one file each
 PEAK_AT = (231000.0, 202000.0)          # the peak's middle in the island's own units
 CELL = 1.024
 HM_X0, HM_Z0 = -11.864, -13.584         # the height map's corner (cell 0, 0), from the middle
@@ -47,27 +50,80 @@ class DayScene(Scene):
 # ---------------------------------------------------------------- the island and the peak
 def _crystal_tex(n, seed, base, light, dark, streak):
     """A crystal face's texture, n x n, that tiles: angular shards (cells round random points, each its own shade, a pale edge
-    between them), a fine speckle as the game's own crystal has, upright streaks on a wall."""
+    between them), a fine speckle as the game's own crystal has, upright streaks on a wall. The pattern is laid out on a grid of
+    256 (a wall of 4.1 m: 1.6 cm a step) and drawn at n: at 2048, for a picture 1080 high with the camera a metre or two off,
+    each shard is a facet (its light running across it, as a cut face's does), finer splinters lie inside it, the edges are thin
+    bright lines with a soft foot, and the speckle is in grains of several sizes down to 2 mm -- none of it at a single pixel,
+    which would crawl from frame to frame."""
     rng = np.random.default_rng(seed)
-    pts = rng.random((46, 2)) * n
+    pts = rng.random((46, 2)) * 256
     shade = rng.random(46)
-    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
-    d1 = np.full((n, n), 1e9, np.float32); d2 = np.full((n, n), 1e9, np.float32); who = np.zeros((n, n), int)
-    for i, (px, py) in enumerate(pts):
-        dx = np.abs(xx - px); dx = np.minimum(dx, n - dx)
-        dy = np.abs(yy - py); dy = np.minimum(dy, n - dy)
-        d = dx * (1.9 if streak else 1.0) + dy * (0.55 if streak else 1.0)      # (a wall's shards stand tall)
-        closer = d < d1
-        d2 = np.where(closer, d1, np.minimum(d2, d)); who = np.where(closer, i, who); d1 = np.where(closer, d, d1)
-    edge = np.clip(1 - (d2 - d1) / 2.2, 0, 1)
-    v = shade[who] * 0.75 + rng.random((n, n)) * 0.45 - 0.3
+    u = (np.arange(n, dtype=np.float32) + 0.5) * (256.0 / n)
+    yy, xx = np.meshgrid(u, u, indexing='ij')
+    ax, ay = (1.9, 0.55) if streak else (1.0, 1.0)             # (a wall's shards stand tall)
+
+    def cells(pts):
+        """Each pixel's nearest point, its distance to it and to the next, and where it lies from it (the pattern's steps)."""
+        d1 = np.full((n, n), 1e9, np.float32); d2 = np.full((n, n), 1e9, np.float32); who = np.zeros((n, n), np.int16)
+        ox = np.zeros((n, n), np.float32); oy = np.zeros((n, n), np.float32)
+        for i, (px, py) in enumerate(pts):
+            dx = xx - np.float32(px); dx -= 256 * np.round(dx / 256)
+            dy = yy - np.float32(py); dy -= 256 * np.round(dy / 256)
+            d = np.abs(dx) * ax + np.abs(dy) * ay
+            closer = d < d1
+            d2 = np.where(closer, d1, np.minimum(d2, d)); who = np.where(closer, np.int16(i), who)
+            ox = np.where(closer, dx, ox); oy = np.where(closer, dy, oy); d1 = np.where(closer, d, d1)
+        return who, d1, d2, ox, oy
+
+    def grain(cell, seed2):
+        """Noise in grains `cell` steps across, smooth between them, that tiles."""
+        m = max(1, int(round(256 / cell)))
+        g = np.random.default_rng(seed2).random((m, m)).astype(np.float32)
+        fx = xx[0] / 256 * m; fy = yy[:, 0] / 256 * m
+        x0 = np.floor(fx).astype(int); y0 = np.floor(fy).astype(int)
+        tx = fx - x0; ty = fy - y0
+        tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty)
+        x0 %= m; y0 %= m; x1 = (x0 + 1) % m; y1 = (y0 + 1) % m
+        top = g[y0][:, x0] * (1 - tx) + g[y0][:, x1] * tx
+        bot = g[y1][:, x0] * (1 - tx) + g[y1][:, x1] * tx
+        return top * (1 - ty)[:, None] + bot * ty[:, None]
+
+    who, d1, d2, ox, oy = cells(pts)
+    gap = d2 - d1
+    if n <= 256:
+        edge = np.clip(1 - gap / 2.2, 0, 1)
+        v = shade[who] * 0.75 + rng.random((n, n)) * 0.45 - 0.3
+    else:
+        edge = 0.55 * np.clip(1 - gap / 0.55, 0, 1) + 0.45 * np.clip(1 - gap / 2.6, 0, 1) ** 2
+        # the facet: its light runs across it, its own way; splinters inside it, their own shades and faint edges
+        r2 = np.random.default_rng(seed + 100)
+        ang = r2.random(46) * 2 * np.pi; run = 0.004 + 0.006 * r2.random(46)
+        v = shade[who] * 0.75 + (ox * np.cos(ang)[who] + oy * np.sin(ang)[who]) * run[who]
+        pts2 = r2.random((330, 2)) * 256; shade2 = r2.random(330)
+        who2, e1, e2, _, _ = cells(pts2)
+        inner = np.clip(gap / 5.0, 0, 1)                     # (the splinters stop short of the shard's own edge)
+        v = v + (shade2[who2] - 0.5) * 0.2 * inner + 0.16 * np.clip(1 - (e2 - e1) / 0.5, 0, 1) * inner
+        # the game's speckle: grains of 6, 2.4, 1 and 0.4 steps (10 cm .. 6 mm; at 2048 the finest is three pixels)
+        sp = 0.34 * grain(6.0, seed + 1) + 0.3 * grain(2.4, seed + 2) + 0.22 * grain(1.0, seed + 3) + 0.14 * grain(0.4, seed + 4)
+        v = v + (sp - 0.5) * 0.62 - 0.075
     if streak:
-        v += 0.25 * np.sin(xx * 2 * np.pi * 7 / n + 3 * np.sin(yy * 2 * np.pi / n))
+        v = v + 0.25 * np.sin(xx * 2 * np.pi * 7 / 256 + 3 * np.sin(yy * 2 * np.pi / 256))
+        if n > 256:        # (fine upright threads, as a crystal's wall has down its length)
+            v = v + 0.05 * np.sin(xx * 2 * np.pi * 61 / 256 + 2.0 * np.sin(yy * 2 * np.pi * 2 / 256) + 6 * grain(9.0, seed + 5))
     v = np.clip(v, 0, 1)[:, :, None]
     col = np.where(v < 0.5, dark + (base - dark) * (v * 2), base + (light - base) * (v * 2 - 1))
     col = col + (light * 1.25 - col) * (edge[:, :, None] * 0.55)
     rgba = np.concatenate([np.clip(col, 0, 255), np.full((n, n, 1), 255.0)], 2).astype(np.uint8)
     return rgba
+
+
+def _half(rgba):
+    """A texture at half its fineness (four pixels to one, in light)."""
+    a = (rgba[:, :, :3].astype(np.float32) / 255.0) ** 2.2
+    a = (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
+    out = np.full((a.shape[0], a.shape[1], 4), 255, np.uint8)
+    out[:, :, :3] = np.clip(a ** (1 / 2.2) * 255 + 0.5, 0, 255).astype(np.uint8)
+    return out
 
 
 def peak_heights(tris, ground_count):
@@ -116,26 +172,27 @@ def cell_at(r, c):
 
 
 def build_assets(force=False):
-    """The film's own triangle files from the exported island: polar_film.tri (the island without the peak's boxes), peak.tri
-    (the peak, see the module's note), peak_hm.npy / peak_pillars.npy; crystal shards for the rocks about the plateau."""
-    out_isl = os.path.join(ASSETS, 'polar_film.tri'); out_peak = os.path.join(ASSETS, 'peak.tri')
-    if not force and all(os.path.exists(p) for p in (out_isl, out_peak, os.path.join(ASSETS, 'peak_hm.npy'))):
+    """The film's own triangle files from the exported island, into GEN: polar_film.tri (the island without the peak's boxes),
+    peak2_<n>.tri (the peak, see the module's note, its texture at each fineness of PEAK_TEX: the renderer takes a texture's
+    nearest pixels, so a shot is given the one that is about a pixel to a pixel where it looks -- `island`), peak_hm.npy /
+    peak_pillars.npy."""
+    os.makedirs(GEN, exist_ok=True)
+    out_isl = os.path.join(GEN, 'polar_film.tri')
+    peaks = [os.path.join(GEN, 'peak2_%d.tri' % n) for n in PEAK_TEX]
+    if not force and all(os.path.exists(p) for p in [out_isl, os.path.join(GEN, 'peak_hm.npy'), os.path.join(GEN, 'peak_pillars.npy')] + peaks):
         return
     mats, tris = read_tri(os.path.join(ASSETS, 'polar.tri'))
     _, ground = read_tri(os.path.join(ASSETS, 'polar_ground.tri'))
     ng = len(ground)
     hm = peak_heights(tris, ng)
     hf, pillars = film_heights(hm)
-    np.save(os.path.join(ASSETS, 'peak_hm.npy'), hf); np.save(os.path.join(ASSETS, 'peak_pillars.npy'), np.array(pillars))
+    np.save(os.path.join(GEN, 'peak_hm.npy'), hf); np.save(os.path.join(GEN, 'peak_pillars.npy'), np.array(pillars))
     c = tris['v'][:, :, :3].mean(1) / 1000.0
     cx = c[:, 0] - PEAK_AT[0] / 1000.0; cz = c[:, 2] - PEAK_AT[1] / 1000.0
     x0, x1, z0, z1 = PEAK_RECT
     is_peak = (np.arange(len(tris)) >= ng) & (cx > x0) & (cx < x1) & (cz > z0) & (cz < z1)
     write_tri_raw(out_isl, mats, tris[~is_peak])
     # the peak: a top a cell, a wall wherever the cell beside it is lower (down to it; to under the sea at the foot)
-    wall = _crystal_tex(256, 3, np.array([22.0, 88, 80]), np.array([60.0, 168, 146]), np.array([6.0, 36, 38]), True)
-    topt = _crystal_tex(256, 5, np.array([34.0, 112, 100]), np.array([86.0, 190, 164]), np.array([12.0, 58, 56]), False)
-    pm = [(255, 255, 255, 256, 256, wall.tobytes()), (255, 255, 255, 256, 256, topt.tobytes())]
     rec = []
 
     def quad(m, a, b, c_, d, uv):
@@ -157,15 +214,20 @@ def build_assets(force=False):
                 lo = hn if hn >= 0.5 else -1.5
                 (ax, az), (bx, bz) = e
                 quad(0, (ax, h, az), (ax, lo, az), (bx, lo, bz), (bx, h, bz), lambda p: ((p[0] + p[2]) * S, p[1] * S))
-    with open(out_peak, 'wb') as f:
-        f.write(b'TRI1'); f.write(struct.pack('<i', len(pm)))
-        for r_, g_, b_, w, h, rgba in pm:
-            f.write(struct.pack('<3B2i', r_, g_, b_, w, h)); f.write(rgba)
-        f.write(struct.pack('<i', len(rec)))
-        for m, pts in rec:
-            f.write(struct.pack('<i', m))
-            for p in pts:
-                f.write(struct.pack('<8f', *p))
+    wall = _crystal_tex(PEAK_TEX[0], 3, np.array([22.0, 88, 80]), np.array([60.0, 168, 146]), np.array([6.0, 36, 38]), True)
+    topt = _crystal_tex(PEAK_TEX[0], 5, np.array([34.0, 112, 100]), np.array([86.0, 190, 164]), np.array([12.0, 58, 56]), False)
+    for n, out_peak in zip(PEAK_TEX, peaks):
+        while wall.shape[0] > n:
+            wall = _half(wall); topt = _half(topt)
+        with open(out_peak, 'wb') as f:
+            f.write(b'TRI1'); f.write(struct.pack('<i', 2))
+            for rgba in (wall, topt):
+                f.write(struct.pack('<3B2i', 255, 255, 255, n, n)); f.write(rgba.tobytes())
+            f.write(struct.pack('<i', len(rec)))
+            for m, pts in rec:
+                f.write(struct.pack('<i', m))
+                for p in pts:
+                    f.write(struct.pack('<8f', *p))
 
 
 def materials(s):
@@ -208,15 +270,25 @@ def materials(s):
     m('flame_out', (6.0, 2.6, 0.6), 0, 1, flags=GLOW)
 
 
-def island(s, far=True):
-    """The island and the peak."""
+def peak_fineness(s, near):
+    """The fineness of the peak's texture for a shot that sees the peak from `near` metres at the nearest that matters: the
+    coarsest of PEAK_TEX that still has a pixel of its own for each of the picture's there."""
+    want = s.h / (2 * math.tan(math.radians(s.fov) / 2) * max(near, 0.05)) * 4.1       # the picture's pixels across the texture's 4.1 m
+    for n in reversed(PEAK_TEX):
+        if n >= want * 0.8:
+            return n
+    return PEAK_TEX[0]
+
+
+def island(s, far=True, near=2.0, spec=0.35):
+    """The island and the peak (near: see peak_fineness; call after the shot's camera is set, or the 2 m is taken at fov 50)."""
     if far:
-        s.mesh(os.path.join(ASSETS, 'polar_film.tri'), ISLAND_M, flags=PRELIT, gain=1.15)
-    s.mesh(os.path.join(ASSETS, 'peak.tri'), np.eye(4), spec=0.35, shin=30)
+        s.mesh(os.path.join(GEN, 'polar_film.tri'), ISLAND_M, flags=PRELIT, gain=1.15)
+    s.mesh(os.path.join(GEN, 'peak2_%d.tri' % peak_fineness(s, near)), np.eye(4), spec=spec, shin=30)
 
 
 def heights():
-    return np.load(os.path.join(ASSETS, 'peak_hm.npy'))
+    return np.load(os.path.join(GEN, 'peak_hm.npy'))
 
 
 def pillar(s, name, x, y, z, h=3.0, turn=0.0):
@@ -234,7 +306,7 @@ def pillar(s, name, x, y, z, h=3.0, turn=0.0):
 def pillars(s, skip=()):
     """The pillars round the plateau's rim (every other one of the game's high cells: its arches' feet)."""
     hf = heights()
-    for n, (r, c) in enumerate(np.load(os.path.join(ASSETS, 'peak_pillars.npy'))):
+    for n, (r, c) in enumerate(np.load(os.path.join(GEN, 'peak_pillars.npy'))):
         if (r + c) % 2 or (r, c) in skip:
             continue
         x, z = cell_at(r, c)
@@ -262,21 +334,27 @@ def crystal_mesh(path, sun_dir, glow=0.0, open_=0.0, seed=0, flicker=0.0):
     """The crystal as triangles (written anew for a frame: its faces carry their own light): a six-sided spire of dark green
     glass coming to a point, smaller shards leaning out round its foot. glow 0..1.5: dark, lit from inside, blazing. open_ 0..1:
     its six sides part from the point down and lean out like petals (the hinge at each one's foot), the faces between them and
-    what is inside white with light."""
+    what is inside white with light.
+    A side is not one colour (in a large picture that is a flat green shape): it is deeper at its foot and paler toward the
+    point, a little lighter down its middle than toward its edges, crossed by two or three slanting breaks where the glass
+    inside changes shade (each side its own), and every edge is a narrow pale bevel, as cut glass catches the light."""
     base = np.array(srgb(18, 110, 84)) * 1.4
     gcol = np.array([0.14, 0.82, 0.42]) * (1.0 + flicker)
     inner = np.array([0.7, 1.2, 0.9])
     tris = []
     H, R = CRYSTAL_H, CRYSTAL_R
-    Hs = H * 0.72
 
-    def add(pts, col_fn):
+    def add(pts, cols):
+        tris.append([(p[0], p[1], p[2], 0, 0, c[0], c[1], c[2]) for p, c in zip(pts, cols)])
+
+    def flat(pts, col_fn):
         a, b, c = (np.asarray(p, float) for p in pts)
-        n = unit(np.cross(b - a, c - a))
-        col = col_fn(n)
-        tris.append([(p[0], p[1], p[2], 0, 0, col[0], col[1], col[2]) for p in (a, b, c)])
+        col = col_fn(unit(np.cross(b - a, c - a)))
+        add((a, b, c), (col, col, col))
 
-    def spire(m, R, Hs, H, open_deg, g, shade=1.0):
+    def spire(m, R, Hs, H, open_deg, g, shade=1.0, key=0, breaks=3):
+        rs = np.random.default_rng(1000 + key)
+        pale = np.array([0.5, 0.95, 0.75]) * (0.1 + 0.16 * min(1.0, g))            # what an edge adds
         for i in range(6):
             a0, a1 = math.radians(60 * i), math.radians(60 * i + 60)
             am = (a0 + a1) / 2
@@ -291,25 +369,60 @@ def crystal_mesh(path, sun_dir, glow=0.0, open_=0.0, seed=0, flicker=0.0):
                 v = v * ca + np.cross(ax, v) * sa + ax * np.dot(ax, v) * (1 - ca)       # (Rodrigues, about the hinge)
                 q = hinge + v
                 return (m @ np.array([q[0], q[1], q[2], 1.0]))[:3]
-            b0 = (R * math.cos(a0), 0, R * math.sin(a0)); b1 = (R * math.cos(a1), 0, R * math.sin(a1))
-            s0 = (R * 0.92 * math.cos(a0), Hs, R * 0.92 * math.sin(a0)); s1 = (R * 0.92 * math.cos(a1), Hs, R * 0.92 * math.sin(a1))
-            tip = (0, H, 0); c0 = (0, 0, 0); cs = (0, Hs, 0)
+            b0 = np.array((R * math.cos(a0), 0, R * math.sin(a0))); b1 = np.array((R * math.cos(a1), 0, R * math.sin(a1)))
+            s0 = np.array((R * 0.92 * math.cos(a0), Hs, R * 0.92 * math.sin(a0))); s1 = np.array((R * 0.92 * math.cos(a1), Hs, R * 0.92 * math.sin(a1)))
+            tip = np.array((0.0, H, 0.0)); c0 = (0, 0, 0); cs = (0, Hs, 0)
+            nrm = unit(np.cross(turn(s0) - turn(b0), turn(s1) - turn(b0)))
+            nrm_tip = unit(np.cross(turn(tip) - turn(s0), turn(s1) - turn(s0)))
+            # (each face's own light, as it was; then what the picture's size asks for)
+            face = _lit(nrm, base * shade, sun_dir, g, gcol); face_tip = _lit(nrm_tip, base * shade, sun_dir, g, gcol)
             out = lambda n: _lit(n, base * shade, sun_dir, g, gcol)
             ins = (lambda n: inner * min(1.0, g) * (0.8 + 0.5 * abs(n[1]) + 0.25 * n[0])) if open_deg > 0.5 else out
-            T_ = [turn(p) for p in (b0, b1, s0, s1, tip, c0, cs)]
-            b0, b1, s0, s1, tip, c0, cs = T_
-            add((b0, s0, s1), out); add((b0, s1, b1), out); add((s0, tip, s1), out)
+
+            def col(c, y, across, mult=1.0, edge=0.0):
+                """A point's colour: c the face's, y its height (0 the foot .. 1 the point), across 0 an edge .. 1 the middle."""
+                k = (0.8 + 0.34 * y) * (0.93 + 0.14 * across) * mult
+                return c * k + pale * edge * (0.7 + 0.5 * y)
+            # the side: bands between slanting breaks, each its own shade; a bevel down each edge, a line down the middle
+            bev = 0.085
+            ys = [(0.0, 0.0)] + sorted(((rs.uniform(0.12, 0.9), rs.uniform(-0.1, 0.1)) for _ in range(breaks)), key=lambda q: q[0]) + [(1.0, 0.0)]
+            mult = [rs.uniform(0.84, 1.16) for _ in ys]
+            for j in range(len(ys) - 1):
+                (y_a, sl_a), (y_b, sl_b) = ys[j], ys[j + 1]
+
+                def at(f, y, sl):       # a point of the side: f across it (0 .. 1), y up it, the break's slant
+                    yy = min(1.0, max(0.0, y + sl * (f - 0.5))) if 0 < y < 1 else y
+                    return (b0 + (b1 - b0) * f) * (1 - yy) + (s0 + (s1 - s0) * f) * yy, yy
+                fs = (0.0, bev, 0.5, 1 - bev, 1.0)
+                for q in range(4):
+                    fa, fb = fs[q], fs[q + 1]
+                    (pa, ya), (pb, yb) = at(fa, y_a, sl_a), at(fb, y_a, sl_a)
+                    (pc, yc), (pd, yd) = at(fb, y_b, sl_b), at(fa, y_b, sl_b)
+                    e = [1.0 if f in (0.0, 1.0) else 0.0 for f in (fa, fb, fb, fa)]
+                    acr = [1.0 if f == 0.5 else 0.0 for f in (fa, fb, fb, fa)]
+                    hh = [yy * Hs / H for yy in (ya, yb, yc, yd)]
+                    cc = [col(face, hh[v], acr[v], mult[j], e[v]) for v in range(4)]
+                    P4 = [turn(p_) for p_ in (pa, pb, pc, pd)]
+                    add((P4[0], P4[3], P4[2]), (cc[0], cc[3], cc[2])); add((P4[0], P4[2], P4[1]), (cc[0], cc[2], cc[1]))
+            # the point's face: its two edges bevelled too, the point itself pale
+            sm = (s0 + s1) / 2; sa_ = s0 + (s1 - s0) * bev; sb_ = s1 + (s0 - s1) * bev
+            y0 = Hs / H
+            k_tip = col(face_tip, 1.0, 0.5, 1.0, 1.0)
+            for pa, pb, ea, eb, aa, ab in ((s0, sa_, 1, 0, 0, 0), (sa_, sm, 0, 0, 0, 1), (sm, sb_, 0, 0, 1, 0), (sb_, s1, 0, 1, 0, 0)):
+                add((turn(pa), turn(tip), turn(pb)), (col(face_tip, y0, aa, 1.04, ea), k_tip, col(face_tip, y0, ab, 1.04, eb)))
             if open_deg > 0.5:                # the faces that were inside
-                add((c0, cs, s0), ins); add((c0, s0, b0), ins); add((c0, b1, s1), ins); add((c0, s1, cs), ins)
-                add((cs, tip, s0), ins); add((cs, s1, tip), ins)
+                T_ = [turn(p_) for p_ in (b0, b1, s0, s1, tip, c0, cs)]
+                tb0, tb1, ts0, ts1, ttip, tc0, tcs = T_
+                flat((tc0, tcs, ts0), ins); flat((tc0, ts0, tb0), ins); flat((tc0, tb1, ts1), ins); flat((tc0, ts1, tcs), ins)
+                flat((tcs, ttip, ts0), ins); flat((tcs, ts1, ttip), ins)
     base_m = T(*CRYSTAL_AT)
-    spire(base_m, R, Hs, H, 50.0 * open_, glow)
+    spire(base_m, R, H * 0.72, H, 50.0 * open_, glow)
     rng = np.random.default_rng(11)
     for k in range(7):               # the shards round its foot
         a = k * 0.9 + 0.3; rr = R * (1.15 + 0.25 * rng.random())
         hh = 0.9 + 1.5 * rng.random()
         m = base_m @ T(rr * math.cos(a), -0.1, rr * math.sin(a)) @ Ry(-math.degrees(a)) @ Rz(-(18 + 22 * rng.random())) @ Ry(40 * k)
-        spire(m, 0.2 + 0.16 * rng.random(), hh * 0.7, hh, 0.0, glow * 0.8, 0.85)
+        spire(m, 0.2 + 0.16 * rng.random(), hh * 0.7, hh, 0.0, glow * 0.8, 0.85, key=k + 1, breaks=1)
     write_tri_colour(path, tris)
 
 
@@ -324,8 +437,9 @@ def write_tri_colour(path, tris):
                 f.write(struct.pack('<8f', *p))
 
 
-def crystal(s, tri_path, glow=0.0, open_=0.0, flicker=0.0):
-    """The crystal in the scene: its mesh (crystal_mesh), the light inside it once it opens, and its light on the plateau."""
+def crystal(s, tri_path, glow=0.0, open_=0.0, flicker=0.0, lamp=1.0):
+    """The crystal in the scene: its mesh (crystal_mesh), the light inside it once it opens, and its light on the plateau
+    (lamp: that light's strength, times what the glow gives; the crystal's own faces don't stand in it: render.c meshHit)."""
     crystal_mesh(tri_path, np.asarray(s.sun_dir, float), glow, open_, flicker=flicker)
     s.mesh(tri_path, np.eye(4), flags=GLOW)
     x, y, z = CRYSTAL_AT
@@ -333,7 +447,7 @@ def crystal(s, tri_path, glow=0.0, open_=0.0, flicker=0.0):
         s.sphere('core', 'core', (x, y + CRYSTAL_H * 0.3, z), 0.2 + 0.35 * open_)
         s.ellipsoid('core', 'core_soft', (x, y + CRYSTAL_H * 0.2, z), (0.2 + 0.15 * open_, CRYSTAL_H * 0.26, 0.2 + 0.15 * open_))
     if glow > 0.01 and isinstance(s, DayScene):
-        g = glow * (1 + flicker)
+        g = glow * (1 + flicker) * lamp
         col = (2.2 * g, 4.6 * g, 3.2 * g) if open_ < 0.3 else (3.4 * g, 4.6 * g, 3.6 * g)
         s.lamp((x - 1.5, y + CRYSTAL_H * 0.55, z + 0.9), col, radius=0.6, rng=4.5 + 3 * open_, shadow=True)
 

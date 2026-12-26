@@ -129,9 +129,10 @@ def faces():
     global _F3
     if _F3 is False:
         _F3 = None
-        if os.path.exists(os.path.join(FACES_DIR, 'models3.py')):
-            sys.path.insert(0, FACES_DIR)
-            _F3 = importlib.import_module('models3')
+        # (render/models3.py, beside this file; DREAMFILM_FACES=<folder> names another, as `film3.py faces` fetches one)
+        if os.environ.get('DREAMFILM_FACES'):
+            sys.path.insert(0, os.environ['DREAMFILM_FACES'])
+        _F3 = importlib.import_module('models3')
     return _F3
 
 
@@ -314,11 +315,13 @@ def car(s, which, m, round_wheels=False):
         f3.funfrock(s, p)
 
 
-def set_peak(s, glow=0.0, open_=0.0, far=True, pillars=True, flicker=0.0):
-    P.island(s, far)
+def set_peak(s, glow=0.0, open_=0.0, far=True, pillars=True, flicker=0.0, near=2.0, lamp=1.0, spec=0.35):
+    """The island, the peak, its pillars and the crystal. near: how far off the nearest of the peak that matters is in this
+    shot (metres): its texture's fineness is chosen by it once the camera is known (frame, polar.peak_fineness)."""
+    s.peak = (far, near, spec)
     if pillars:
         P.pillars(s)
-    P.crystal(s, os.path.join(WORK, 'crystal_%d_%d_%d_%d.tri' % (os.getpid(), int(glow * 1000), int(open_ * 1000), int(flicker * 1000))), glow, open_, flicker)
+    P.crystal(s, os.path.join(WORK, 'crystal_%d_%d_%d_%d.tri' % (os.getpid(), int(glow * 1000), int(open_ * 1000), int(flicker * 1000))), glow, open_, flicker, lamp)
     if glow > 0.02:
         c = vec(P.CRYSTAL_AT[0], P.CRYSTAL_AT[1] + P.CRYSTAL_H * 0.5, P.CRYSTAL_AT[2])
         s.post['glows'].append((c, 0.16 - 0.08 * open_, (0.75, 1.0, 0.82) if open_ < 0.4 else (1.0, 1.0, 0.92), (0.5 - 0.3 * open_) * min(1.5, glow) * (1 + flicker)))
@@ -399,7 +402,7 @@ def shot_leap(s, film, u, k, n):
     s.post['white'] = 1 - ease(k / 7.0)
     car(s, first, car_m(q1, 180, pt1 * 0.6, 4 * math.sin(u * 5)))
     car(s, second, car_m(q2 + vec(0.9 if film == 'F' else -0.9, 0, 0), 180 + (6 if film == 'T' else -4), pt2 * 0.6 - (10 * ease((u - 0.9) / 0.6) if film == 'T' else 0), 5 * math.sin(u * 4 + 1)))
-    set_peak(s)
+    set_peak(s, near=12.0)
     look = q1 * 0.55 + q2 * 0.45
     s.look((-12.0 + 0.4 * u, 23.2 + 0.3 * u, 13.5 - 0.5 * u), look + vec(0.5, 0.3, -1.2), 36)
 
@@ -461,7 +464,7 @@ def shot_land(s, film, u, k, n, t):
                     s.torus('loose_wheel', 'tyre_grey', (0, 0, 0), 0.145, 0.075)
                     s.cyl('loose_wheel', 'hub_red', (0, -0.05, 0), (0, 0.05, 0), 0.11, rnd=0.01)
                     s.sphere('loose_wheel', 'hub_gold', (0, 0.06, 0), 0.05)
-    set_peak(s)
+    set_peak(s, near=2.0 if film == 'F' else 6.0)
     shake = 0.05 * math.exp(-(u - TOUCH1) * 7) * math.sin(u * 60) + (0.04 * math.exp(-(u - TOUCH2) * 7) * math.sin(u * 60) if u > TOUCH2 else 0)
     if film == 'F':
         s.look((-4.9, LOW + 0.5 + shake, -2.3), (-3.6, LOW + 0.95 + shake, 4.0), 50)
@@ -539,7 +542,7 @@ def shot_giant(s, u, k, n, t):
     with sized(s, T(*at) @ Ry(90 * (1 - ease(g * 2.5))), sc):
         head = ff_whole(s, pose, ff_face('F', t))
     P.car(s, 'ff_empty', car_m(STOP, 206)); P.car(s, 'digger', car_m(STOP2, 152))
-    set_peak(s, 1.0, 0.0, flicker=0.1 * math.sin(u * 29))
+    set_peak(s, 1.0, 0.0, flicker=0.1 * math.sin(u * 29), near=70.0)
     gloom(s, 1.0)
     face_light(s, head, sc, 10 + 20 * on, yaw=90 * (1 - ease(g * 2.5)))
     cr = vec(P.CRYSTAL_AT[0], HIGH + 3.0, P.CRYSTAL_AT[2])          # (the crystal's green on the side of his face that is to it)
@@ -655,7 +658,7 @@ def shot_flick(s, u, k, n, t):
     else:
         digger_with_twinsen(s, m, 'F', t, up=1.0, shake=cock)
     P.car(s, 'ff_empty', car_m(STOP, 206))
-    set_peak(s, 0.7, 0.0)
+    set_peak(s, 0.7, 0.0, spec=0.06)        # (matt here: the hand's lamp stands by the camera, and its sheen lay over the wall behind the digger as a pale sheet)
     gloom(s, 1.0)
     s.lamp(STOP2 + vec(4.5, 5.0, 0.5), (9.0, 8.6, 8.0), radius=0.6, rng=6.0)          # (the hand's own light, from our side)
     s.lamp(STOP2 + vec(1.6, 2.4, 1.6), (2.6, 2.5, 2.3), radius=0.3, rng=3.0)          # (and the digger's)
@@ -805,7 +808,7 @@ def shot_wonder(s, u, k, n, t):
     """Close on his face, the crystal's light on it (FACES' bust, as its still tw_reach): the eyes widen, then the smile; his
     hand comes up into the picture toward the light."""
     f3 = faces()
-    set_peak(s, 1.5, 1.0, flicker=0.05 * math.sin(u * 31))
+    set_peak(s, 1.5, 1.0, flicker=0.05 * math.sin(u * 31), lamp=0.15)
     m = T(FF_STAND[0], LOW + 0.9, FF_STAND[2]) @ Ry(78)
     up = ease((u - 0.1) / 0.6)
     pose = tw_face('T', t)
@@ -933,6 +936,8 @@ def frame(film, i, size=(640, 400), ss=2):
         shot_light(s, u, k, n, t)
     elif name == 'bed':
         shot_bed(s, u, k, n, t)
+    if getattr(s, 'peak', None):
+        P.island(s, *s.peak)
     if i == 0:
         s.post['white'] = 1.0
     return s
