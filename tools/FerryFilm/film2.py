@@ -30,6 +30,7 @@ ASSETS = os.environ.get('SPELLFILM_ASSETS', 'E:/dump/TEMP/lighthousefilm/assets'
 RENDER = os.environ.get('SPELLFILM_RENDER', 'E:/dump/TEMP/lighthousefilm/work/render.exe')
 WORK = os.environ.get('SPELLFILM_WORK', 'E:/dump/TEMP/lighthousefilm/work')
 FLOOR = LH.FLOOR
+M2.BROW_K = 0.0          # (brows of one smooth piece: at 1920x1080 the joints' beads show)
 
 # the storyboard: (name, frames)
 SHOTS = [
@@ -171,6 +172,14 @@ def set_dressing(s, t, look, flash=0.0, rain=1.0, gap_open=0.0, churn=0.0, cover
 
 
 # ---------------------------------------------------------------- the heads: the later films' (models3), with this film's brows
+def brow_dz(rad, thick, gap, up, amp):
+    """How far forward a brow goes to lie on the lid's cap and not in it (models2.brows' dz): the cap's front at the brow's
+    height. Raised over the cap's top, it stands a little before it."""
+    ly, lz = rad[1] * 1.08 + thick, rad[2] * 1.08 + thick
+    y = rad[1] + gap + up * amp * 0.016 + 0.005
+    return max(-0.016, lz * math.sqrt(max(0.0, 1 - (y / ly) ** 2)) + 0.004 - rad[2] * 0.5)
+
+
 def tw_head(s, p):
     """Twinsen's head: models3's, and brows over its eyes (this film's acting is half in them)."""
     q = dict(p)
@@ -179,7 +188,8 @@ def tw_head(s, p):
     big = q.get('eye_big', 1.0)
     ec = [vec(-0.07, 0.056, 0.084), vec(0.07, 0.056, 0.084)]
     er = vec(0.053 * (0.94 + 0.06 * big), 0.066 * big, 0.048)
-    M2.brows(s, 'tw', ec, er, 'brow', q.get('brow_up', 0.0), q.get('brow_in', 0.0), q.get('brow_asym', 0.0), r=0.0068, gap=0.021, dz=-0.016, amp=0.8)
+    M2.brows(s, 'tw', ec, er, 'brow', q.get('brow_up', 0.0), q.get('brow_in', 0.0), q.get('brow_asym', 0.0), r=0.0068, gap=-0.004,
+             dz=brow_dz(er, 0.0055, -0.004, q.get('brow_up', 0.0), 0.8), amp=0.8)
 
 
 def zoe_head(s, p):
@@ -189,8 +199,8 @@ def zoe_head(s, p):
     big = q['eye_big']
     ec = [vec(-0.041, 0.03, 0.074), vec(0.041, 0.03, 0.074)]
     er = vec(0.04 * (0.94 + 0.06 * big), 0.046 * big, 0.036)
-    M2.brows(s, 'zo', ec, er, 'zo_hair_dark', q.get('brow_up', 0.0), q.get('brow_in', 0.0), q.get('brow_asym', 0.0), r=0.004, gap=0.016,
-             dz=-0.012, flick=0.4, amp=0.6)
+    M2.brows(s, 'zo', ec, er, 'zo_hair_dark', q.get('brow_up', 0.0), q.get('brow_in', 0.0), q.get('brow_asym', 0.0), r=0.004, gap=-0.003,
+             dz=brow_dz(er, 0.0036, -0.003, q.get('brow_up', 0.0), 0.6), flick=0.4, amp=0.6)
 
 
 def raph_head(s, p):
@@ -209,11 +219,12 @@ def round_shoulders(s, body, arms, f=0.5, k=0.05):
     into the body's group as well, a little thinner, where it blends: the crease is a rounded shoulder."""
     prims = s.groups.get(arms, [])
     n = len(prims) // 2
-    for kind, mat, op, _, params, m in (prims[0], prims[n]) if n else ():
+    for kind, _mat, op, _, params, m in (prims[0], prims[n]) if n else ():
         if kind != RCONE or op != UNION:
             continue
         r1, r2, h = params[0], params[1], params[2]
-        s.groups[body].append((RCONE, mat, UNION, k * s.kmul, [r1 - 0.006, lerp(r1, r2, f) - 0.006, h * f, 0, 0, 0, 0, 0], m))
+        # (of the body's own stuff: Zoe's bare arm would smear skin down her dress)
+        s.groups[body].append((RCONE, s.groups[body][0][1], UNION, k * s.kmul, [r1 - 0.006, lerp(r1, r2, f) - 0.006, h * f, 0, 0, 0, 0, 0], m))
 
 
 def mark(name, u=0.0):
@@ -333,25 +344,91 @@ def craft_layer(s, img, depth, crafts, flash=0.0):
         x0, x1 = int(max(0, px - box)), int(min(W, px + box)); y0, y1 = int(max(0, py - box)), int(min(H, py + box))
         if x0 >= x1 or y0 >= y1:
             continue
-        S = 4                                          # (4 x 4 samples a pixel)
-        yy, xx = np.mgrid[y0:y1:1.0 / S, x0:x1:1.0 / S]
+        S = 3                                          # (3 x 3 samples a pixel)
+        yb0, yb1 = max(y0, int(py - R * 1.15 - 2)), min(y1, int(py + R * 1.15 + 3))      # (the rows the craft itself is in)
+        if yb0 >= yb1:
+            continue
+        yy, xx = np.mgrid[yb0:yb1:1.0 / S, x0:x1:1.0 / S].astype(np.float32)
         dx, dy = (xx + 0.5 / S - px) / R, -(yy + 0.5 / S - py) / R
         lx, ly = dx * ca + dy * sa, -dx * sa + dy * ca          # the craft's own: x along it, y up
         def cover(m):
-            return m.reshape(y1 - y0, S, x1 - x0, S).mean(axis=(1, 3))
+            return m.reshape(yb1 - yb0, S, x1 - x0, S).mean(axis=(1, 3))
+        def cover3(m):
+            return m.reshape(yb1 - yb0, S, x1 - x0, S, 3).mean(axis=(1, 3))
         lens = np.where(ly >= 0, (lx ** 2 + (ly / 0.27) ** 2) <= 1, (lx ** 2 + (ly / 0.17) ** 2) <= 1)
         dome = ((lx / 0.37) ** 2 + ((ly - 0.16) / 0.3) ** 2 <= 1) & (ly > 0.1)
-        body = cover((lens | dome).astype(float))
-        top = cover(np.clip(ly / 0.42, 0, 1) * (lens | dome) * (0.55 + 0.45 * np.clip(-lx, 0, 1)))
-        rim = cover(((np.abs(ly) < 0.05) & lens).astype(float))
+        solid = lens | dome
         fade = c['fade']
         m = sky[y0:y1, x0:x1] * fade
-        a = body * m * 0.9
+        fl = min(1.0, flash)
+        dark = np.array([0.035, 0.04, 0.055], np.float32)
+        moon = (np.array([0.30, 0.34, 0.44]) + np.array([0.5, 0.55, 0.65]) * fl).astype(np.float32)
+        top = np.clip(ly / 0.42, 0, 1) * (0.55 + 0.45 * np.clip(-lx, 0, 1))
+        col = dark[None, None, :] + moon[None, None, :] * (top * 0.9)[:, :, None]
+        if R >= 28:
+            # (large enough in the picture to show what it is made of: a hull of plates, a rim, a glass dome on a collar with
+            # lit ports, a dish under it -- seen a little from above, as its rim's lights are)
+            def hgt(rho):
+                return 0.27 * np.sqrt(np.clip(1 - rho * rho, 0, 1))
+            def paint(mask, rgb, a=1.0):
+                w = (mask * a)[:, :, None]
+                col[:] = col * (1 - w) + np.asarray(rgb, float)[None, None, :] * w
+            w0 = max(0.006, 0.9 / R)                   # (a seam's half-width: never under a pixel's)
+            hull = lens & ~dome & (ly > 0.03)
+            # the upper hull's plates: two rings round it and seams down it from the collar to the rim
+            seam = np.zeros(lx.shape, bool)
+            for rho in (0.6, 0.84):
+                yc = hgt(rho) - 0.1 * np.sqrt(np.clip(rho * rho - lx * lx, 0, None))
+                seam |= (np.abs(ly - yc) < w0) & (np.abs(lx) < rho)
+            for k in range(9):
+                sa_ = math.radians(196 + 148 * k / 8.0)
+                ax_, ay_ = 0.38 * math.cos(sa_), hgt(0.38) + 0.038 * math.sin(sa_)
+                bx_, by_ = 0.985 * math.cos(sa_), hgt(0.985) + 0.0985 * math.sin(sa_)
+                ex, ey = bx_ - ax_, by_ - ay_
+                tt = np.clip(((lx - ax_) * ex + (ly - ay_) * ey) / (ex * ex + ey * ey), 0, 1)
+                seam |= np.hypot(lx - (ax_ + ex * tt), ly - (ay_ + ey * tt)) < w0 * 0.8
+            paint(seam & hull, dark * 0.5, 0.75)
+            # (each plate a little lighter toward its upper edge: the rings read as steps)
+            for rho in (0.6, 0.84):
+                yc = hgt(rho) - 0.1 * np.sqrt(np.clip(rho * rho - lx * lx, 0, None))
+                lip = np.clip(1 - (yc - ly) / 0.03, 0, 1) * (ly < yc - w0) * (np.abs(lx) < rho) * hull
+                col += (moon * 0.10)[None, None, :] * lip[:, :, None]
+            # the rim: a band of brighter metal, a thin bright edge along its top
+            band = lens & (np.abs(ly) < 0.04)
+            paint(band, dark * 1.5 + moon * 0.16 * (0.6 + 0.4 * np.clip(-lx, 0, 1))[:, :, None], 1.0)
+            paint(lens & (ly > 0.032) & (ly < 0.032 + 2 * w0), dark + moon * 0.55, 0.8)
+            # the underside: darker, the dish's blue light spreading over it from the middle
+            under = lens & (ly < -0.04)
+            paint(under, dark * 0.7, 1.0)
+            spread = np.clip(1 - np.abs(lx) / 0.8, 0, 1) ** 1.5 * np.clip(-ly / 0.17, 0, 1)
+            col += np.array([0.10, 0.20, 0.42])[None, None, :] * (spread * under)[:, :, None]
+            dish = ((lx / 0.26) ** 2 + ((ly + 0.15) / 0.04) ** 2) <= 1
+            paint(dish & lens, np.array([0.45, 0.75, 1.1]), 1.0)
+            # the dome: dark glass on a collar, lit from inside, the sky's light in a streak on its shoulder
+            paint(dome, np.array([0.03, 0.06, 0.08]) + moon * 0.10, 1.0)
+            inner = np.clip(1 - (ly - 0.1) / 0.3, 0, 1) ** 2 * np.clip(1 - (lx / 0.37) ** 2, 0, 1)
+            col += np.array([0.16, 0.34, 0.36])[None, None, :] * (inner * dome)[:, :, None]
+            q = ((lx + 0.05) / 0.30) ** 2 + ((ly - 0.17) / 0.245) ** 2
+            streak = dome & (q > 0.62) & (q < 0.80) & (lx < -0.04) & (ly > 0.2)
+            paint(streak, moon * 1.5, 0.7)
+            collar = (np.abs(lx) < 0.385) & (ly > 0.085) & (ly < 0.135) & solid
+            paint(collar, dark * 1.4 + moon * 0.2, 1.0)
+            for k in range(7):                         # its ports: warm, lit
+                cxp = -0.30 + 0.10 * k
+                paint((np.hypot(lx - cxp, (ly - 0.11) * 1.15) < 0.021) & solid, np.array([1.0, 0.82, 0.45]) * (0.7 + 0.3 * math.sin(c['t'] * 2.3 + k * 1.9 + c['phase'])), 1.0)
+            # a mast on the dome
+            mast = (np.abs(lx) < w0 * 0.8) & (ly > 0.44) & (ly < 0.60)
+            solid = solid | mast
+            paint(mast, dark * 1.6 + moon * 0.2, 1.0)
+        else:
+            rim = (np.abs(ly) < 0.05) & lens
+            col += np.array([0.08, 0.09, 0.12])[None, None, :] * rim[:, :, None]
+        body = cover(solid.astype(np.float32))
+        a = body * m[yb0 - y0:yb1 - y0] * (0.96 if R >= 28 else 0.9)
+        reg = img[yb0:yb1, x0:x1]
+        colp = cover3(col * solid[:, :, None]) / np.maximum(body, 1e-6)[:, :, None]
+        reg[:] = reg * (1 - a[:, :, None]) + colp * a[:, :, None]
         reg = img[y0:y1, x0:x1]
-        dark = np.array([0.035, 0.04, 0.055])
-        moon = np.array([0.30, 0.34, 0.44]) + np.array([0.5, 0.55, 0.65]) * min(1.0, flash)
-        col = dark[None, None, :] + moon[None, None, :] * top[:, :, None] * 0.9 + np.array([0.08, 0.09, 0.12])[None, None, :] * rim[:, :, None]
-        reg[:] = reg * (1 - a[:, :, None]) + col * a[:, :, None]
         yy1, xx1 = np.mgrid[y0:y1, x0:x1]
         def gauss(cx, cy, rx, ry):
             gx, gy = cx * ca - cy * sa, cx * sa + cy * ca
@@ -360,18 +437,27 @@ def craft_layer(s, img, depth, crafts, flash=0.0):
         # the glow under it, and a faint haze round it (so it shows against the dark)
         reg += (gauss(0, -0.32, 0.95, 0.42) * 0.22)[:, :, None] * np.array([0.35, 0.55, 0.95]) * m[:, :, None]
         reg += (gauss(0, 0.0, 1.7, 0.9) * 0.07)[:, :, None] * np.array([0.5, 0.6, 0.8]) * m[:, :, None]
-        # the rim lights: seven along its front edge, chasing round
+        # the rim lights along its front edge, chasing round (large: more of them, each a small lamp in a halo)
         cols = (np.array([1.0, 0.93, 0.75]), np.array([0.55, 0.9, 1.0]), np.array([1.0, 0.72, 0.35]))
-        for k in range(7):
-            ang = math.pi + 0.35 + (math.pi - 0.7) * k / 6.0
+        nl = 11 if R >= 28 else 7
+        for k in range(nl):
+            ang = math.pi + 0.35 + (math.pi - 0.7) * k / (nl - 1.0)
             cx, cy = math.cos(ang) * 0.93, -0.02 + 0.09 * math.sin(ang)
-            b = 0.3 + 0.7 * (0.5 + 0.5 * math.cos(2 * math.pi * (c['t'] * 1.7 - k / 7.0) + c['phase'])) ** 3
-            rr = max(0.75, 0.075 * R) / R
-            reg += (gauss(cx, cy, rr, rr) * 1.6 * b)[:, :, None] * cols[k % 3] * m[:, :, None]
+            b = 0.3 + 0.7 * (0.5 + 0.5 * math.cos(2 * math.pi * (c['t'] * 1.7 - k / float(nl)) + c['phase'])) ** 3
+            if R >= 28:
+                rr = 0.034
+                reg += (gauss(cx, cy, rr, rr) ** 2 * 2.2 * b)[:, :, None] * cols[k % 3] * m[:, :, None]
+                reg += (gauss(cx, cy, rr * 3.2, rr * 3.2) * 0.45 * b)[:, :, None] * cols[k % 3] * m[:, :, None]
+            else:
+                rr = max(0.75, 0.075 * R) / R
+                reg += (gauss(cx, cy, rr, rr) * 1.6 * b)[:, :, None] * cols[k % 3] * m[:, :, None]
         # the beacon beneath: slow, pale
         bb = 0.4 + 0.6 * max(0.0, math.sin(c['t'] * 3.1 + c['phase'])) ** 4
         rb = max(0.8, 0.09 * R) / R
         reg += (gauss(0, -0.2, rb, rb) * 1.3 * bb)[:, :, None] * np.array([0.8, 0.95, 1.0]) * m[:, :, None]
+        if R >= 28:                                    # (and the mast's lamp, red, winking)
+            wink = 0.25 + 0.75 * (math.sin(c['t'] * 7.0 + c['phase'] * 2) > 0.2)
+            reg += (gauss(0, 0.61, 0.03, 0.03) * 1.6 * wink)[:, :, None] * np.array([1.0, 0.25, 0.2]) * m[:, :, None]
     return img
 
 
@@ -998,7 +1084,8 @@ def project(s, pts):
 
 RAIN_V = vec(1.6, -7.5, 0.8)     # the rain's fall (units a second): driven by the wind from the west-north-west
 RAIN_COUNT = 5200                # drops in the view's volume, in a downpour
-RAIN_FAINTEST = 0.30             # (a drop fainter than this, far off, is left out: at the film's size it is a fleck that costs a block)
+RAIN_FAINTEST = 0.30             # (a drop fainter than this, far off, is left out of a small picture: a fleck that costs a block)
+RAIN_FINE = 600                  # a picture this high or higher has them all, and its streaks' edges smoothed
 RAIN_TRAIL = 0.55                # a streak's length: the drop's fall over this much of a frame
 
 
@@ -1008,7 +1095,9 @@ def rain_layer(s, depth, t, amount, seed=7, lamps=()):
     picture's size (float)."""
     from PIL import Image, ImageDraw
     H, W = depth.shape
-    sc = W / s.w
+    fine = H >= RAIN_FINE
+    A = 3 if fine else 1                    # (drawn this many times the size and brought down: smooth edges)
+    px = H / 400.0                          # (widths are the first cut's, a 400-line picture's, kept in proportion)
     if amount <= 0.001:
         return np.zeros((H, W, 3)), np.zeros((H, W))
     fw = unit(s.target - s.eye)
@@ -1027,13 +1116,13 @@ def rain_layer(s, depth, t, amount, seed=7, lamps=()):
     pos = pos[keep]; speed = speed[keep]
     tail = pos - np.outer(speed, RAIN_V) * (RAIN_TRAIL / FPS)
     a2, za = project(s, pos); b2, zb = project(s, tail)
-    img = Image.new('F', (W, H), 0.0)
-    warm = Image.new('F', (W, H), 0.0)
+    img = Image.new('F', (W * A, H * A), 0.0)
+    warm = Image.new('F', (W * A, H * A), 0.0)
     da, dw = ImageDraw.Draw(img), ImageDraw.Draw(warm)
     for k in range(len(pos)):
         if za[k] < 0.25 or zb[k] < 0.25:
             continue
-        x0, y0 = a2[k] * sc; x1, y1 = b2[k] * sc
+        x0, y0 = a2[k]; x1, y1 = b2[k]
         if max(x0, x1) < 0 or min(x0, x1) >= W or max(y0, y1) < 0 or min(y0, y1) >= H:
             continue
         mx, my = int(np.clip((x0 + x1) / 2, 0, W - 1)), int(np.clip((y0 + y1) / 2, 0, H - 1))
@@ -1041,9 +1130,17 @@ def rain_layer(s, depth, t, amount, seed=7, lamps=()):
             continue
         near = 1.0 / (1 + (za[k] / 3.5) ** 2)
         a = 0.10 + 0.45 * near
-        if a < RAIN_FAINTEST:
+        if a < RAIN_FAINTEST and not fine:
             continue
-        wid = max(1, int(round(sc * (1.0 + 1.2 * near))))
+        if fine:
+            # (a streak's width in proportion, a little under the first cut's: the far ones hairlines, fainter still)
+            wf = px * (0.35 + 1.0 * near)
+            if wf < 1.0:
+                a *= wf; wf = 1.0
+            wid = max(1, int(round(wf * A)))
+            x0, y0, x1, y1 = x0 * A, y0 * A, x1 * A, y1 * A
+        else:
+            wid = max(1, int(round(1.0 + 1.2 * near)))
         da.line([(x0, y0), (x1, y1)], fill=float(a), width=wid)
         lw = 0.0
         for lp, lc in lamps:
@@ -1052,16 +1149,30 @@ def rain_layer(s, depth, t, amount, seed=7, lamps=()):
         if lw > 0.02:
             dw.line([(x0, y0), (x1, y1)], fill=float(min(1.5, lw) * a), width=wid)
     al = np.asarray(img, float); wl = np.asarray(warm, float)
+    if A > 1:
+        al = al.reshape(H, A, W, A).mean(axis=(1, 3)); wl = wl.reshape(H, A, W, A).mean(axis=(1, 3))
     col = al[:, :, None] * np.array([0.55, 0.6, 0.72]) + wl[:, :, None] * np.array([1.0, 0.7, 0.35])
     return col, np.clip(al, 0, 1)
 
 
 def glow(img, strength=0.55):
     """Light spilling round what is brightest: the lamps, the sparks, lightning (two blurs of what's over the threshold)."""
+    from PIL import Image
     bright = np.clip(img - 0.72, 0, None)
     out = np.zeros_like(img)
+    px = img.shape[0] / 400.0               # (the blurs' widths are a 400-line picture's)
+    H, W = img.shape[:2]
     for rad, w in ((3, 0.6), (12, 0.5), (30, 0.35)):
-        out += blur(bright, rad) * w
+        sg = rad * px
+        n = int(sg / 6)                      # (a wide blur is made of a picture n times smaller, and brought back up)
+        while n > 1 and (H % n or W % n):
+            n -= 1
+        if n > 1:
+            small = blur(bright.reshape(H // n, n, W // n, n, 3).mean(axis=(1, 3)), sg / n)
+            big = np.stack([np.asarray(Image.fromarray(small[:, :, c].astype(np.float32), 'F').resize((W, H), Image.BICUBIC)) for c in range(3)], 2)
+            out += np.clip(big, 0, None) * w
+        else:
+            out += blur(bright, sg) * w
     return img + out * strength
 
 
@@ -1129,7 +1240,12 @@ def smoke(s, img, depth, puffs, flash=0.0):
             img[y0:y1, x0:x1] += g[None, None, :] * (np.exp(-(u * u + v * v) * 3.0) * occ)[:, :, None]
             continue
         sc = 0.35 + 0.15 * (sd % 3)
-        nz = N[((v * sc * nn * 0.5 + sd * 37) % nn).astype(int), ((u * sc * nn * 0.5 + sd * 91) % nn).astype(int)]
+        # (the noise between its texels: a puff large in the picture has no blocks in its edge)
+        fy, fx = (v * sc * nn * 0.5 + sd * 37) % nn, (u * sc * nn * 0.5 + sd * 91) % nn
+        iy, ix = fy.astype(int), fx.astype(int)
+        ty, tx = fy - iy, fx - ix
+        iy1, ix1 = (iy + 1) % nn, (ix + 1) % nn
+        nz = (N[iy, ix] * (1 - tx) + N[iy, ix1] * tx) * (1 - ty) + (N[iy1, ix] * (1 - tx) + N[iy1, ix1] * tx) * ty
         a = np.clip((m + (nz - 0.5) * 0.9 - 0.08) * 2.2, 0, 1) * al * occ
         lt = np.clip(0.55 - 0.45 * v + (nz - 0.5) * 0.7, 0, 1)
         col = dark[None, None, :] + (light - dark)[None, None, :] * lt[:, :, None]

@@ -590,11 +590,27 @@ static V nightSky(V rd, int clouds) {
         float cs = 0.011f;
         int ix = (int)floorf(az / cs), iy = (int)floorf(el / cs);
         float h = hash2(ix + 7919, iy + 104729);
-        if (h > 0.93f) {
+        if (S.h < 600) {            /* (a small picture: dots of one size, as the first cut had them) */
+            if (h > 0.93f) {
+                float jx = (ix + 0.2f + 0.6f * hash2(ix, iy)) * cs, jy = (iy + 0.2f + 0.6f * hash2(iy, ix + 3)) * cs;
+                float dx = (az - jx) * cosf(el), dy = el - jy, d = sqrtf(dx * dx + dy * dy);
+                float b = (h - 0.93f) / 0.07f;
+                c = add(c, mul(v3(0.85f, 0.9f, 1.0f), N.stars * b * b * expf(-d * d / (0.0016f * 0.0016f))));
+            }
+        } else if (h > 0.62f) {
+            /* a large picture: many faint small stars and a few bright ones, each its own size and tint; none smaller than
+               a pixel (it would come and go as the camera moves): a smaller one is that much fainter */
             float jx = (ix + 0.2f + 0.6f * hash2(ix, iy)) * cs, jy = (iy + 0.2f + 0.6f * hash2(iy, ix + 3)) * cs;
-            float dx = (az - jx) * cosf(el), dy = el - jy, d = sqrtf(dx * dx + dy * dy);
-            float b = (h - 0.93f) / 0.07f;
-            c = add(c, mul(v3(0.85f, 0.9f, 1.0f), N.stars * b * b * expf(-d * d / (0.0016f * 0.0016f))));
+            float dx = (az - jx) * cosf(el), dy = el - jy, d2 = dx * dx + dy * dy;
+            float b = (h - 0.62f) / 0.38f; b = b * b * b;
+            float r = 0.00028f + 0.00085f * b, px = 1.7f * tanf(S.fov * 0.5f * 3.14159265f / 180) / S.h;
+            float dim = 1;
+            if (r < px) { dim = (r * r) / (px * px); r = px; }
+            if (d2 < r * r * 16) {
+                float tint = hash2(ix + 31, iy + 577);
+                V sc = mix3(v3(1.0f, 0.86f, 0.72f), v3(0.74f, 0.84f, 1.0f), smooth(0.15f, 0.6f, tint));
+                c = add(c, mul(sc, N.stars * (0.10f + 1.5f * b) * dim * expf(-d2 / (r * r))));
+            }
         }
     }
     for (int i = 0; i < nSkyLights; i++) {
@@ -619,7 +635,9 @@ static V nightSky(V rd, int clouds) {
     /* rain's haze toward the horizon (and below it, what the sea reflects of it) */
     float hz = 1 - smooth(0.0f, 0.22f, fmaxf(y, 0));
     c = mix3(c, add(S.fogCol, mul(N.flashCol, 0.08f)), hz * 0.85f);
-    /* the bolts, in front of all of it */
+    /* the bolts, in front of all of it (the brightest of a bolt's pieces at each place, not their sum: where two of them
+       meet, their glows would add up to a bead at every joint) */
+    float bv = 0; V bc = v3(0, 0, 0);
     for (int i = 0; i + 1 < nBolt; i++) {
         const BoltPt *a = &bolt[i], *b = &bolt[i + 1];
         if (a->width < 0 || b->width < 0) continue;
@@ -627,10 +645,12 @@ static V nightSky(V rd, int clouds) {
         float t = l2 > 1e-12f ? clampf(dot(sub(rd, a->dir), ab) / l2, 0, 1) : 0;
         float d = len(sub(rd, add(a->dir, mul(ab, t))));
         float w = mixf(a->width, b->width, t);
-        if (d > w * 40) continue;
+        if (d > w * 90) continue;
         float core = 1 - smooth(w * 0.35f, w, d);
-        c = add(c, mul(a->col, core * 3.0f + 0.5f * expf(-d / (w * 5)) + 0.12f * expf(-d / (w * 22))));
+        float v = core * 3.0f + (0.5f * expf(-d / (w * 5)) + 0.12f * expf(-d / (w * 22))) * (1 - smooth(w * 45, w * 90, d));
+        if (v > bv) { bv = v; bc = a->col; }
     }
+    if (bv > 0) c = add(c, mul(bc, bv));
     return c;
 }
 
@@ -788,6 +808,7 @@ static V lampsAt(const Hit *h, V rd, V alb, int full) {
         float diff = clampf((ndl + wrap) / (1 + wrap), 0, 1);
         if (diff <= 0) continue;
         float att = 1.0f / (1 + d2 / (L->range * L->range));
+        att *= 1 - smooth(L->range * 8, L->range * 12, d);      /* (its reach ends in nothing, not in a line across a far wall) */
         float sh = 1;
         if (L->shadow && full) {
             V ro = add(h->p, mul(n, 0.004f));
@@ -1054,6 +1075,11 @@ int main(int argc, char **argv) {
                 acc = v3(c[0], c[1], c[2]);
             } else {
                 for (int sy = 0; sy < ss; sy++) for (int sx = 0; sx < ss; sx++) {
+                    if (one && (ss & 1) && sx == ss / 2 && sy == ss / 2) {      /* (the middle one is the ray it has had) */
+                        const float *c = &one[((size_t)y * W + x) * 3];
+                        acc = add(acc, v3(c[0], c[1], c[2]));
+                        continue;
+                    }
                     float jx = (sx + 0.5f + (hash3(x, y, sx + sy * 7) - 0.5f) * 0.6f) / ss, jy = (sy + 0.5f + (hash3(y, x, 31 + sx + sy * 7) - 0.5f) * 0.6f) / ss;
                     float u = ((x + jx) / W * 2 - 1) * th * aspect, v = (1 - (y + jy) / H * 2) * th;
                     V rd = norm(add(fw, add(mul(rt, u), mul(up, v))));

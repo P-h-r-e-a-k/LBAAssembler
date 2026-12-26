@@ -85,6 +85,10 @@ def _frame(fw, up):
     return m
 
 
+BROW_K = 0.004      # how far a brow's pieces blend into each other (more than nothing, and each joint swells into a bead: a large
+                    # picture shows them; film 2 sets 0)
+
+
 def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, gap=0.012, dz=0.0, bushy=0.0, flick=0.0, amp=1.0,
           top=None, amp_down=None):
     """Brows over a pair of eyes (centres, radii rad): arcs of hair just above them, on the face. up: raised (+) or lowered
@@ -111,7 +115,7 @@ def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, ga
             f0, f1 = j / (n - 1), (j + 1) / (n - 1)
             w0 = r * (0.75 + 0.5 * math.sin(math.pi * min(1.0, f0 * 1.3)) ** 0.7) * (1 - 0.45 * f0)
             w1 = r * (0.75 + 0.5 * math.sin(math.pi * min(1.0, f1 * 1.3)) ** 0.7) * (1 - 0.45 * f1)
-            s.rcone(g, mat, a, b, w0, w1, k=0.004)
+            s.rcone(g, mat, a, b, w0, w1, k=BROW_K)
         for j in range(int(6 * bushy)):             # (soft lumps along it, the outer ones swept up and out)
             f = (j + 0.5) / (6 * bushy)
             a = pts[int(f * (n - 1))]
