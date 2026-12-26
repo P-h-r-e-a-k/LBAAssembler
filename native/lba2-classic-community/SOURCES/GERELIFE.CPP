@@ -2011,6 +2011,7 @@ void DoLife(U8 numobj) {
                         sprintf(list + strlen(list), "%s%d", c ? "," : "", (int)GameListChoice[c]);
                     STORYLOG("ASK_CHOICE dial=%d choices=%s", (int)*(S16 *)PtrPrg, list);
                 }
+                { extern void TalkTest_Said(S32 text); TalkTest_Said(*(S16 *)PtrPrg); }   // (the console's `talktest`: TALKTEST.CPP)
                 if (!RaceMod_Hush(*(S16 *)PtrPrg)) GameAskChoice(*(S16 *)PtrPrg);
                 if (DbgStoryLog)
                     STORYLOG("CHOSE %d", (int)GameChoice);
@@ -2040,7 +2041,8 @@ void DoLife(U8 numobj) {
                             sprintf(list + strlen(list), "%s%d", c ? "," : "", (int)GameListChoice[c]);
                         STORYLOG("ASK_CHOICE %d dial=%d choices=%s", (int)num, (int)*(S16 *)PtrPrg, list);
                     }
-                    if (!RaceMod_Hush(*(S16 *)PtrPrg)) GameAskChoice(*(S16 *)PtrPrg);
+                    { extern void TalkTest_Said(S32 text); TalkTest_Said(*(S16 *)PtrPrg); }   // (the console's `talktest`: TALKTEST.CPP)
+                if (!RaceMod_Hush(*(S16 *)PtrPrg)) GameAskChoice(*(S16 *)PtrPrg);
                     if (DbgStoryLog)
                         STORYLOG("CHOSE %d", (int)GameChoice);
                     GameNbChoices = 0;

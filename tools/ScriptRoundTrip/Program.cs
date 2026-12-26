@@ -230,6 +230,8 @@ internal static class Program
             // makes, written there as WAVs, to listen to and to measure
             "placesounds" => PlaceSoundsTry(args),
             "actors" => ActorsCommand.Run(args),
+            // talksweep <game folder> <race file> [--people file] [--retail folder] [--states folder] [--csv out]: the characters who give no line to an Action beside them (TalkSweepCommand)
+            "talksweep" => TalkSweepCommand.Run(args),
             // zvcheck <game folder> <scene>... [--out <folder>] [--all]: where props show past what stops Twinsen (ZvCheckCommand)
             "zvcheck" => ZvCheckCommand.Run(args),
             "racecheck" => SceneInfoCommand.Check(args),

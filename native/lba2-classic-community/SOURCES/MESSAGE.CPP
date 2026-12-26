@@ -2723,6 +2723,9 @@ void Dial(S32 text, S32 drawscene) {
     S32 flagabort = 0;
     DialOpenScope openScope;
 
+#ifndef LBA_EDITOR
+    { extern void TalkTest_Said(S32 text); TalkTest_Said(text); }   // (the console's `talktest`: TALKTEST.CPP)
+#endif
 #ifndef COMPILATOR
     if (Control_IsVerbose())
         fprintf(stderr, "[control] modal: Dial(text=%d, DemoSlide=%d) -- dialogue; under DemoSlide "

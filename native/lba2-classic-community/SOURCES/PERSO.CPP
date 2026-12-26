@@ -664,6 +664,7 @@ restartloop:
         /* CLI control harness seam: no-op until armed. Runs --exec on the first tick
          * (scene is loaded by the block above) and finalizes after N ticks. */
         Control_TickHook();
+        { extern void TalkTest_Frame(void); TalkTest_Frame(); }   // (the console's `talktest`: TALKTEST.CPP)
 
 /*-------------------------------------------------------------------------*/
 #ifdef DEBUG_TOOLS

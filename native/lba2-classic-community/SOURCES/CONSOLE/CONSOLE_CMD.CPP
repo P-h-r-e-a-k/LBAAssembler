@@ -2258,6 +2258,11 @@ static void cmd_herobody(int argc, const char *argv[]) {
     Console_Print("herobody: generic %d", (int)ListObjet[NUM_PERSO].GenBody);
 }
 
+static void cmd_talktest(int argc, const char *argv[]) {
+    extern void TalkTest_Start(int argc, const char *argv[]);
+    TalkTest_Start(argc, argv);
+}
+
 static void cmd_teleport(int argc, const char *argv[]) {
     T_OBJET *hero = &ListObjet[NUM_PERSO];
 
@@ -3921,6 +3926,9 @@ void Console_RegisterAll(void) {
                               "movement speeding up or freezing above 60 fps (vsync off, high-refresh). "
                               "Default on; persists to lba2.cfg (FixedTimestep key).");
 
+    Console_RegisterCommandEx("talktest", cmd_talktest, "Test: does every character of these scenes answer Action?",
+                              "talktest <scene>[:<actor>,...] ...",
+                              "Twinsen put beside each in turn, Action pressed, the lines that come logged ([talk] ...), then the game ends: TALKTEST.CPP.");
     Console_RegisterCommandEx("teleport", cmd_teleport, "Reposition the hero in the current cube",
                               "teleport <x> <y> <z> [beta [alpha [gamma]]] | teleport actor <n>",
                               "Sets the hero's coords directly; next frame re-runs zones/collision. "
