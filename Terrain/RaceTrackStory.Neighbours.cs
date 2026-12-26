@@ -22,7 +22,7 @@ internal static partial class RaceTrackStory
     // CHECK_ZONE)
     private const uint StandInNot = 0x1 | 0x2 | 0x4;
 
-    internal sealed record StandIn(int Scene, int Entity, int X, int Z, string Shown, string Who);
+    internal sealed record StandIn(int Scene, int Entity, int X, int Z, string Shown, string Who, SceneTrackPoint? At = null, int Beta = 0);
     private static readonly List<StandIn> standIns = new();
 
     // a build starts: none asked for yet, and no list from a build before (its actors' numbers are no longer this build's)
@@ -33,8 +33,34 @@ internal static partial class RaceTrackStory
         if (File.Exists(file)) File.Delete(file);
     }
 
-    internal static void WantStandIn(int scene, SceneActorModel actor, string shown, string who) =>
-        standIns.Add(new(scene, actor.Entity, actor.X, actor.Z, shown, who));
+    // (at: where its scene's start puts it, for one whose script moves it from its place in the file, and the way it faces there)
+    internal static void WantStandIn(int scene, SceneActorModel actor, string shown, string who, SceneTrackPoint? at = null, int beta = 0) =>
+        standIns.Add(new(scene, actor.Entity, actor.X, actor.Z, shown, who, at, beta));
+
+    // Everyone who stands outside on the Island of the Francos (the user, 2026-12-26: "Can we make sure that all NPCs on the island of the
+    // franco's are visible from their neighbouring cube"): De La Fontaine, the refinery's watchman and Mr. Kurtz's nurse, chapter 7's, and the
+    // villagers, there from the game's start. One on a round is shown standing at its start, where its scene has it as Twinsen comes over
+    // (the watering man of 261 at his track's point 23: his script puts him there). Left out: the soldiers, who are gone till chapter 127,
+    // the game's own, and what comes for a scene of its own (the ferry, 109; the capsule, 107).
+    private static void FrancosSeenFromBeside(string gameDirectory, int gateScene, int nurseScene, List<string> log)
+    {
+        const string always = "0 <= chapter()", chapter7 = "7 == chapter()";
+        const int FontaineEntity = 328, WatchmanEntity = 57, WateringEntity = 262, wateringPoint = 23;
+        var store = new SceneStore(SceneGame.Lba2, gameDirectory);
+        foreach (var (scene, entity, shown, who) in new[]
+                 {
+                     (gateScene, FontaineEntity, chapter7, "De La Fontaine"), (FrancosStart, WatchmanEntity, chapter7, "the refinery's watchman"),
+                     (nurseScene, NurseEntity, chapter7, "Mr. Kurtz's nurse"), (261, 258, always, "the villager by the pond"),
+                     (261, 259, always, "the villager at work"), (261, WateringEntity, always, "the watering man"),
+                     (262, 261, always, "the villager above the shore"), (262, 263, always, "the shore's Franco"), (109, 260, always, "the village's walker"),
+                 })
+        {
+            var model = store.Load(scene);
+            var there = model.Actors.Skip(1).Where(a => a.Entity == entity && a.Y > -10000).ToList();
+            if (there.Count != 1) { log.Add($"WARNING: {who}: {there.Count} of entity {entity} in scene {scene}, one expected -- not seen from beside"); continue; }
+            WantStandIn(scene, there[0], shown, who, entity == WateringEntity && model.TrackPoints.Count > wateringPoint ? model.TrackPoints[wateringPoint] : null);
+        }
+    }
 
     // the stand-ins into the scenes beside each one asked for, and NEIGHBOURS.TXT; the log's lines say where
     internal static List<string> NeighbourStandIns(string gameDirectory)
@@ -72,6 +98,9 @@ internal static partial class RaceTrackStory
                     copy.Move = 0;
                     copy.NbBonus = 0;
                     copy.Life = new byte[] { 0 }; copy.Track = new byte[] { 0 };
+                    // (it stands: one the file has walking would walk on the spot)
+                    if (copy.Anim == 1) copy.Anim = 0;
+                    if (want.At is { } at0) (copy.X, copy.Y, copy.Z, copy.Beta) = (at0.X, at0.Y, at0.Z, want.Beta);
                     at = SceneOps.AddActor(m, copy);
                     return scripts =>
                     {

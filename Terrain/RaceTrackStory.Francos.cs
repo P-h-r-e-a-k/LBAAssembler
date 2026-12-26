@@ -44,6 +44,8 @@ internal static partial class RaceTrackStory
     // down, 3 thanked (the farm's: Terrain/FrancoFarm)
     public const int QHens = 359, HensAsked = 1, HensDown = 2;
     private const int GazoGemCan = 15, FragmentFrancos = 31, ElevatorScene = 120, FontaineScene = 175, FontaineActor = 2, VillageScene = 109;
+    // De La Fontaine asked and saying no (a wide game variable: 1): the arrow at his gate off, the one on the slick by the start line on
+    private const int FuelRefused = 392;
     // (the bazaar: its shelf's pick-ax, the game's item 36)
     private const int BazaarScene = 171, BazaarPickaxe = 3, PickaxeItem = 36;
     // the burgermaster's key (item 37) and the game's variable for his closet opened with it (scene 175)
@@ -91,6 +93,10 @@ internal static partial class RaceTrackStory
     // The holomap's arrows: the laboratory's own record (its scene's) put at its door, and the village's (scene 109's: an outside scene's
     // record, its place only an arrow's) on the nurse's round
     private const int LabArrow = KurtzLab, NurseArrow = VillageScene;
+    // ... and the records of the island's two other outside scenes: De La Fontaine at his gate, and the slick by the start line (the user,
+    // 2026-12-26: "I don't seem to be able to find de la fontaine which is what the story is hinting at", "we need to improve navigation,
+    // perhaps add an arrow on the holomap": Lyra sent him to a man with no word of where he stands, and nothing pointed at the slick)
+    private const int FontaineArrow = 108, SlickArrow = 107;
     // (how near Twinsen is for Action to have a word with each of them)
     private const int FrancoReach = 1500;
     // (BODY.HQR's light gray Franco guard with a tool, unarmed -- the refinery's night watchman's body: entity 57's body 94. Not entity 56's
@@ -110,6 +116,8 @@ internal static partial class RaceTrackStory
         FontaineHens, FontaineCrewBack, LyraKurtz, LyraNurse, LyraFarm, KurtzFarm, NurseRound, NurseFollow, NurseShows, NurseFarm,
         // (2026-12-20: the burgermaster's closet in scene 175 opened with his key -- his order book, Twinsen reading it)
         OrderBook,
+        // (2026-12-26: where De La Fontaine is, from Lyra; and Twinsen's way on once he won't talk)
+        LyraWhere, SlickHint,
     }
     private static readonly string[][] FrancosLines =
     {
@@ -160,12 +168,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Who buys my gazogem is my business. Race me, if you want to talk.",
-            "Qui achète mon gazogem, ça ne regarde que moi. Fais-moi la course, si tu veux parler.",
-            "Wer mein Gazogem kauft, ist meine Sache. Fahr gegen mich, wenn du reden willst.",
-            "Quién compra mi gazogem es asunto mío. Corre contra mí, si quieres hablar.",
-            "Chi compra il mio gazogem sono affari miei. Sfidami, se vuoi parlare.",
-            "Quem compra o meu gazogem é assunto meu. Corre contra mim, se quiseres conversar.",
+            "Who buys my gazogem is my business. You don't even know what's in it. Come back when you do, and we'll race.",
+            "Qui achète mon gazogem, ça ne regarde que moi. Tu ne sais même pas ce qu'il y a dedans. Reviens quand tu le sauras, et on fera la course.",
+            "Wer mein Gazogem kauft, ist meine Sache. Du weißt ja nicht mal, was drin ist. Komm wieder, wenn du es weißt, dann fahren wir.",
+            "Quién compra mi gazogem es asunto mío. Ni siquiera sabes lo que lleva. Vuelve cuando lo sepas, y correremos.",
+            "Chi compra il mio gazogem sono affari miei. Non sai nemmeno cosa c'è dentro. Torna quando lo saprai, e gareggeremo.",
+            "Quem compra o meu gazogem é assunto meu. Nem sequer sabes o que ele tem. Volta quando souberes, e corremos.",
         },
         new[]
         {
@@ -410,6 +418,24 @@ internal static partial class RaceTrackStory
             "Il libro degli ordini di Roger. Ogni cisterna che ha venduto da quando è arrivata la Coppa, e a chi... tranne una. La pagina della notte in cui è sparita la cisterna è stata strappata.",
             "O livro de encomendas do Roger. Cada cisterna que vendeu desde que a Taça chegou, e a quem... menos uma. A página da noite em que a cisterna desapareceu foi arrancada.",
         },
+        new[]
+        {
+            "He's at his refinery's south gate, at the top of the dirt road from the village. I've marked it on your holomap.",
+            "Il est à la porte sud de sa raffinerie, en haut du chemin de terre qui monte du village. Je te l'ai indiquée sur ton holomap.",
+            "Er steht am Südtor seiner Raffinerie, oben am Feldweg, der vom Dorf heraufführt. Ich habe es dir auf der Holokarte markiert.",
+            "Está en la puerta sur de su refinería, en lo alto del camino de tierra que sube del pueblo. Te la he marcado en el holomapa.",
+            "È al cancello sud della sua raffineria, in cima alla strada sterrata che sale dal villaggio. Te l'ho segnato sull'holomap.",
+            "Está no portão sul da refinaria dele, no cimo do caminho de terra que sobe da aldeia. Marquei-o no teu holomapa.",
+        },
+        new[]
+        {
+            "If he won't talk, maybe the ground will. A tanker that size must have dripped somewhere by the start line.",
+            "S'il ne veut pas parler, le sol le fera peut-être. Une citerne pareille a bien dû goutter quelque part près de la ligne de départ.",
+            "Wenn er nicht reden will, redet vielleicht der Boden. So ein Tankwagen muss irgendwo an der Startlinie getropft haben.",
+            "Si él no habla, quizá hable el suelo. Una cisterna así tiene que haber goteado en algún sitio cerca de la línea de salida.",
+            "Se lui non parla, forse parlerà il terreno. Una cisterna così deve aver gocciolato da qualche parte vicino alla linea di partenza.",
+            "Se ele não fala, talvez o chão fale. Uma cisterna daquelas deve ter pingado algures perto da linha de partida.",
+        },
     };
 
     private static List<string> ApplyFrancos(string gameDirectory, RaceTrackReport report, RaceTrackScenes.Result scenes)
@@ -469,7 +495,19 @@ void comportement_1()
         MarshalA(b, report, francos, $@"            if (0 == var_game({QFuel}))
             {{
                 message({Say(FrancosLine.LyraArrive)});
+                message({Say(FrancosLine.LyraWhere)});
                 set_var_game({QFuel}, 1);
+                set_holo_pos({FontaineArrow});
+            }}
+            else if (1 == var_game({QFuel}) && 0 == var_game({FuelRefused}))
+            {{
+                message({Say(FrancosLine.LyraWhere)});
+                set_holo_pos({FontaineArrow});
+            }}
+            else if (1 == var_game({QFuel}))
+            {{
+                message_obj(0, {Say(FrancosLine.SlickHint)});
+                set_holo_pos({SlickArrow});
             }}
             else if ({FuelCan} == var_game({QFuel}))
             {{
@@ -522,22 +560,29 @@ void comportement_1()
                 return IslandBeatsA.Add(model, who, Talker(francos, talk, reach));
             });
         }
-        // (the slick: an invisible spot Action is pressed at, on the deck's edge a few cells past the line)
+        // (the slick, a few cells past the line at the deck's edge: the race's oil's puddle, lying there for him to see -- until 2026-12-26 an
+        // invisible spot, which the user, sent off by De La Fontaine to a race that didn't start, had no way to find: "I'm confused". Its middle
+        // SlickIn cells further in than people stand: on the road's boards, clear of the kerb and the start's arch)
+        const double SlickIn = 2.4;
         var slickAt = DeckEdge(-3, -1);
+        if (slickAt is { } edge) slickAt = (edge.X - start.DirZ * SlickIn, edge.Z + start.DirX * SlickIn, edge.Y);
+        var slickBody = FuelSlickBody(b.GameDirectory, log);
         if (slickAt is { } sl && b.SceneAt(sl.X, sl.Z) is var slickScene and >= 0)
             b.Edit(slickScene, $"the fresh gazogem slick at cell ({sl.X:0.#}, {sl.Z:0.#}): the Can of GazoGem (item {GazoGemCan}, Q_FUEL 2)", model =>
-                IslandBeatsA.Add(model, Voice(model, (sl.X, sl.Z, sl.Y, 0), 4), Talker(francos, $@"            if ({FuelCan} > var_game({QFuel}))
+                IslandBeatsA.Add(model, Puddle(Voice(model, (sl.X, sl.Z, sl.Y, 0), 4), slickBody), Talker(francos, $@"            if ({FuelCan} > var_game({QFuel}))
             {{
                 message_obj(0, {Say(FrancosLine.SlickTwinsen)});
                 message_obj(0, {Say(FrancosLine.SlickCan)});
                 found_object({GazoGemCan});
                 set_var_game({GazoGemCan}, 1);
                 set_var_game({QFuel}, {FuelCan});
+                clr_holo_pos({SlickArrow});
+                clr_holo_pos({FontaineArrow});
             }}
             else
             {{
                 message_obj(0, {Say(FrancosLine.SlickGone)});
-            }}", 1200)));
+            }}", 1500)));
         else log.Add("the slick left out: no room off the road past the start line");
 
         // De La Fontaine at the refinery's south gate, on the island's ground (not the deck: one who can fall, as the game's own villagers are,
@@ -562,6 +607,7 @@ void comportement_1()
                 {{
                     message({Say(FrancosLine.FontaineCrewBack)});
                     set_var_game({QFuel}, {FuelOpen});
+                    clr_holo_pos({FontaineArrow});
                 }}
                 else
                 {{
@@ -579,6 +625,13 @@ void comportement_1()
             else
             {{
                 message({Say(FrancosLine.FontaineBusiness)});
+                if (1 == var_game({QFuel}))
+                {{
+                    message_obj(0, {Say(FrancosLine.SlickHint)});
+                    set_var_game({FuelRefused}, 1);
+                    clr_holo_pos({FontaineArrow});
+                    set_holo_pos({SlickArrow});
+                }}
             }}", FrancoReach));
             });
         }
@@ -656,8 +709,9 @@ void comportement_1()
 
         var pads = FrancoTunnelEdits(b, report);
         b.Save();
+        FrancosSeenFromBeside(gameDirectory, gateScene, b.SceneAt(NurseStart.X, NurseStart.Z), log);
         if (pads is not null) log.AddRange(FrancoTunnels.Install(gameDirectory, pads));
-        log.AddRange(FrancosArrows(b, report, doorAt));
+        log.AddRange(FrancosArrows(b, report, doorAt, slickAt is { } slick ? (slick.X, slick.Z, slick.Y) : null));
         log.Add($"the Island of the Francos' race file: gate={QFuel} {FuelOpen} (De La Fontaine told), win={QFuel} {FuelWon}");
         return log;
     }
@@ -766,6 +820,7 @@ void comportement_4()
 {KurtzHorror(Say)}        message({Say(FrancosLine.KurtzHead)});
         set_var_game({QFuel}, {FuelRead});
         clr_holo_pos({LabArrow});
+        set_holo_pos({FontaineArrow});
     }}
     swif (1 == action())
     {{
@@ -942,26 +997,50 @@ stop();
         return doorAt;
     }
 
-    // The holomap's arrows for the trail: the laboratory's own record (173: where Twinsen is drawn while he's in it, and its arrow) put at its
-    // door, the village's (109, an outside scene's: only an arrow's place) in the middle of the nurse's round -- the island's records as the
-    // build made them twice its size, their heights the ground's
-    private static IEnumerable<string> FrancosArrows(IslandBeatsA b, RaceTrackReport report, (int X, int Y, int Z)? door)
+    // The slick's body: the race's oil's (RaceTrackOil: BODY.HQR's own, entity 112), given that entity a second time with a box of nothing --
+    // Twinsen walks over it. -1 without the oil's: the spot stays, unseen.
+    private const int FuelSlick = 8;
+    private static int FuelSlickBody(string gameDirectory, List<string> log)
     {
-        if (door is not { } d) yield break;
+        var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
+        var table = HqrArchive.Open(ressPath).Read(44);
+        if (RaceTrackGuards.BodyOf(table, RaceTrackOil.Entity, FuelSlick) is not null) return FuelSlick;
+        if (RaceTrackGuards.BodyOf(table, RaceTrackOil.Entity, RaceTrackOil.Generic) is not { } oil) { log.Add("WARNING: the fresh gazogem slick has no puddle: the race's oil isn't in the folder"); return -1; }
+        HqrWriter.ReplaceInFile(ressPath, 44, Citadel.CitadelProps.WithBodyBox(table, RaceTrackOil.Entity, FuelSlick, oil, new short[] { -1, 0, -1, 1, 1, 1 }));
+        log.Add($"the fresh gazogem slick's puddle: the race's oil (BODY.HQR {oil}), entity {RaceTrackOil.Entity}'s body {FuelSlick}");
+        return FuelSlick;
+    }
+    // (an unseen spot's actor seen as the puddle: the flags the race's own slicks have, and as far over the deck)
+    private static SceneActorModel Puddle(SceneActorModel spot, int body)
+    {
+        if (body < 0) return spot;
+        spot.Entity = RaceTrackOil.Entity; spot.Body = body; spot.Flags = 0x1a1000; spot.Y += 14;
+        return spot;
+    }
+
+    // The holomap's arrows for the trail: the laboratory's own record (173: where Twinsen is drawn while he's in it, and its arrow) put at its
+    // door, the village's (109, an outside scene's: only an arrow's place) in the middle of the nurse's round, De La Fontaine's gate and the
+    // slick by the start line (the other outside scenes' records, 108 and 107) -- the island's records as the build made them twice its
+    // size, their heights the ground's, the slick's its deck's
+    private static IEnumerable<string> FrancosArrows(IslandBeatsA b, RaceTrackReport report, (int X, int Y, int Z)? door, (double X, double Z, double Y)? slick)
+    {
         var holoPath = Path.Combine(b.GameDirectory, RaceTrackHolomap.File);
         var table = HqrArchive.Open(holoPath).Read(12);
         var round = ((NurseRound[0].X + NurseRound[1].X) / 2, (NurseRound[0].Z + NurseRound[1].Z) / 2);
-        var places = new[]
+        var places = new List<(int Position, int X, int Z, int? Y, string What)>();
+        if (door is { } d)
         {
-            (Position: LabArrow, X: d.X, Z: d.Z, What: "Mr. Kurtz's door"),
-            (Position: NurseArrow, X: (int)Math.Round(round.Item1 * 512), Z: (int)Math.Round(round.Item2 * 512), What: "the nurse's round"),
-        };
+            places.Add((LabArrow, d.X, d.Z, null, "Mr. Kurtz's door"));
+            places.Add((NurseArrow, (int)Math.Round(round.Item1 * 512), (int)Math.Round(round.Item2 * 512), null, "the nurse's round"));
+        }
+        places.Add((FontaineArrow, (int)Math.Round(FontaineGate.X * 512), (int)Math.Round(FontaineGate.Z * 512), null, "De La Fontaine at the refinery's south gate"));
+        if (slick is { } s) places.Add((SlickArrow, (int)Math.Round(s.X * 512), (int)Math.Round(s.Z * 512), (int)Math.Round(s.Y), "the slick by the start line"));
         foreach (var p in places)
         {
             var record = (50 + p.Position) * ArrowRecordSize;
             if (table.Length < record + ArrowRecordSize) { yield return "the Francos' holomap arrows left out: the table is shorter than the game's"; yield break; }
             if (table[record + 31] != RaceTrackIsland.Knartas.IslandByte) { yield return $"the holomap's record {p.Position} left as it is: it isn't the Francos' island's"; continue; }
-            var y = (int)Math.Round(report.GroundAfter?.Invoke(p.X / 512.0, p.Z / 512.0) ?? System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(table.AsSpan(record + 4)));
+            var y = p.Y ?? (int)Math.Round(report.GroundAfter?.Invoke(p.X / 512.0, p.Z / 512.0) ?? System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(table.AsSpan(record + 4)));
             System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(record), p.X);
             System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(record + 4), y);
             System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(record + 8), p.Z);

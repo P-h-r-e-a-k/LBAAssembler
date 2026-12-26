@@ -1157,7 +1157,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
 | De La Fontaine | a copy of scene 175's actor 2 (BODY 450) | the refinery's south gate: scene 260, cell (601, 544), on the ground at the top of the dirt road from the village, facing down it |
 | Mr. Kurtz | the laboratory's own, scene 173's actor 2 (entity 323, BODY 446) | his laboratory, standing facing the door (track label 20) from the can on in chapter 7 |
 | The Franco nurse | a copy of the nursery's nurse, scene 174's actor 2 (entity 324, BODY 447); the nursery's own out of sight in chapter 7 | her round: scene 262, cells (644, 597) to (645, 614), the dirt road west of Mr. Kurtz's door; a second copy in the laboratory at Q_FUEL 4 |
-| The oil slick | an invisible spot | the deck's edge, three cells past the start line |
+| The fuel puddle | a dark flat puddle over an invisible spot (2026-12-26: till then the spot alone) | on the road by its left edge, three cells past the start line |
 | The night watchman | a villager's copy as a light gray Franco guard with a tool, unarmed | the deck's edge, eight cells back from the start line |
 | The masked driver | the black car | past the finish |
 
@@ -1165,14 +1165,21 @@ added to Mr. Paul's prize, and the two pages' pictures.
 
 1. **Arrival.** Lyra:
    > **Lyra:** "The Francos' race is De La Fontaine's, and so is the refinery. Ask him about that fuel, if you dare."
+   >
+   > **Lyra:** "He's at his refinery's south gate, at the top of the dirt road from the village. I've marked it on your holomap."
 
-   Q_FUEL = 1.
+   Q_FUEL = 1, and the holomap's arrow is on the gate (record 108; 2026-12-26, the user: "I don't seem to be able to find de la fontaine").
 2. **The radio rings.**
    > **Baldino (radio):** "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And
    > Twinsen, find out who's buying that gazogem."
 3. **De La Fontaine,** at the refinery's south gate (any time before Mr. Kurtz has read the sample):
-   > **De La Fontaine:** "Who buys my gazogem is my business. Race me, if you want to talk."
-4. **The dock.** A fresh slick by the start (Action at the deck's edge):
+   > **De La Fontaine:** "Who buys my gazogem is my business. You don't even know what's in it. Come back when you do, and we'll race."
+   >
+   > **Twinsen:** "If he won't talk, maybe the ground will. A tanker that size must have dripped somewhere by the start line."
+
+   Game variable 392 = 1, and the arrow moves to the start line (record 107). (Until 2026-12-26 he said "Race me, if you want to talk", with
+   no race to be had yet: "going to the start line isn't triggering a race, I'm confused".)
+4. **The start line.** A puddle of fuel on the road (Action at it, on foot):
    > **Twinsen:** "Fresh oil, still warm."
    >
    > **Twinsen:** "There's a can in the toolbox. I'll scoop some up."
