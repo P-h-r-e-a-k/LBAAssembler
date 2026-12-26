@@ -964,6 +964,8 @@ def frame(i, size=(640, 400), ss=3):
     u = k / FPS
     L = n / FPS
     s = Scene(size[0], size[1], ss)
+    s.mat('zo_lidpink', srgb(196, 118, 100), 0.03, 8)      # (Zoe's lids, before models3's own, the first set counts: half shut through a whole shot
+                                                          # here, their pink is a pair of goggles)
     M.materials(s); M2.materials(s); M3.materials(s)
     s.time = t
     fl = flash_at(t)
