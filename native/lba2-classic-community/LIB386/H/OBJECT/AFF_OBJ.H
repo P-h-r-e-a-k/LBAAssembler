@@ -150,6 +150,22 @@ extern S32 ObjFogByDepth;
 /// the duvet he reaches over, his legs under it (RACEMOD.CPP pull=).
 extern U32 ObjOnlyGroups;
 
+/// Only what of the body stands wholly between the camera and a box is drawn (LBA Assembler, 2026-12-25): the box in the body's own
+/// axes, from its origin -- X0 to X1, Z0 to Z1, no higher than Y1 -- and Sides, those of its sides the camera is past: OBJ_PAST_X0,
+/// OBJ_PAST_X1, OBJ_PAST_Y1, OBJ_PAST_Z0, OBJ_PAST_Z1. A polygon with all its points past one such side is in front of everything in the
+/// box, whatever the depth of either: a car ferry's wheelhouse, drawn again over the car on its deck (RACEMOD.CPP RaceMod_DrawOver).
+/// 0 Sides: the whole body, as always.
+#define OBJ_PAST_X0 1
+#define OBJ_PAST_X1 2
+#define OBJ_PAST_Y1 4
+#define OBJ_PAST_Z0 8
+#define OBJ_PAST_Z1 16
+typedef struct {
+    U32 Sides;
+    S32 X0, X1, Y1, Z0, Z1;
+} T_OBJ_PAST;
+extern T_OBJ_PAST ObjPast;
+
 /// The cut-away round the hero (POLY.H Fill_Cut; SOURCES/CUTAWAY.CPP -- LBA Assembler, 2026-12-22): while this is set, each polygon of
 /// the bodies drawn is marked cuttable (Fill_CutPoly) when it rises more than ObjCutOver over the hero's feet -- ObjCutHeroX/Y/Z, from
 /// the camera, along the world's axes -- and isn't ground he is on: a polygon facing up (a road, a floor, a ramp) only where its plane

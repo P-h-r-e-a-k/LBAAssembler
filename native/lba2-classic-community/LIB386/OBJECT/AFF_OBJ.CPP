@@ -295,8 +295,21 @@ static S32 ClipOn = 0;
 // (ObjOnlyGroups, AFF_OBJ.H: each point of the body being drawn, whether its group is one of them -- ObjectDisplay)
 U32 ObjOnlyGroups = 0;
 static U8 ObjPointShown[MAX_NB_POINTS];
+// (ObjPast, AFF_OBJ.H: each point of the body being drawn, which of the box's sides it is past)
+T_OBJ_PAST ObjPast = {0, 0, 0, 0, 0, 0};
+static U8 ObjPointPast[MAX_NB_POINTS];
+static inline U8 PointPast(U16 point) {
+    return point < MAX_NB_POINTS ? ObjPointPast[point] : 0;
+}
 static inline bool ObjShown(U16 point) {
-    return !ObjOnlyGroups || (point < MAX_NB_POINTS && ObjPointShown[point]);
+    return (!ObjOnlyGroups || (point < MAX_NB_POINTS && ObjPointShown[point])) && (!ObjPast.Sides || PointPast(point));
+}
+// (a polygon's, all of its points past one and the same side)
+static inline bool ObjShown(U16 p1, U16 p2, U16 p3) {
+    return ObjShown(p1) && (!ObjPast.Sides || (PointPast(p1) & PointPast(p2) & PointPast(p3)));
+}
+static inline bool ObjShown(U16 p1, U16 p2, U16 p3, U16 p4) {
+    return ObjShown(p1) && (!ObjPast.Sides || (PointPast(p1) & PointPast(p2) & PointPast(p3) & PointPast(p4)));
 }
 static S32 ClipFill(S32 type, S32 colour, S32 n, Struc_Point *points);
 static S32 (*const RealFillPoly)(S32, S32, S32, Struc_Point *) = Fill_Poly;
@@ -1745,8 +1758,8 @@ void InsertTriangle(U8 type, T_POLY_HEADER *header, void **poly, U32 *polyOffset
         // the real constraint. Dropping the rare extra primitive beyond the cap (instead of corrupting
         // adjacent memory, e.g. ListLights, declared immediately after ListSort) is the correct, always-safe
         // behaviour regardless of which body or camera angle triggers it.
-        if (!ObjShown(poly3->P1)) {
-            // (not of the groups being drawn: ObjOnlyGroups)
+        if (!ObjShown(poly3->P1, poly3->P2, poly3->P3)) {
+            // (not of the groups being drawn: ObjOnlyGroups; or not in front of the box: ObjPast)
         } else if (TestVisible(poly3, g_disableBackfaceCulling) && Nb_Sort < MAX_NB_POLYS) {
             U32 zFar = TestZFar3(poly3);
 
@@ -1792,7 +1805,8 @@ void InsertQuad(U8 type, T_POLY_HEADER *header, void **poly, U32 *polyOffset) {
         // @@Do_Quad:
         STRUC_POLY3_ENV *poly3 = (STRUC_POLY3_ENV *)*poly;
 
-        bool queued = !ObjShown(poly3->P1); // (not of the groups being drawn, ObjOnlyGroups: as if it were)
+        const STRUC_POLY4_LIGHT *quad = (const STRUC_POLY4_LIGHT *)*poly;
+        bool queued = !ObjShown(quad->P1, quad->P2, quad->P3, quad->P4); // (not of what is being drawn, ObjOnlyGroups, ObjPast: as if it were)
         if (!queued && TestVisible(poly3, g_disableBackfaceCulling)) {
             STRUC_POLY4_LIGHT *poly4 = (STRUC_POLY4_LIGHT *)*poly;
 
@@ -1918,7 +1932,7 @@ S32 EntityCreation(T_BODY_HEADER *body) {
             // Nb_Sort < MAX_NB_POLYS: see InsertTriangle's own matching guard/comment -- lines share the same
             // sort list and (unlike polygons) are never backface-culled, so they hit this cap first for a
             // body whose stored primitive total is over budget.
-            if (Nb_Sort < MAX_NB_POLYS && ObjShown(line->P1)) {
+            if (Nb_Sort < MAX_NB_POLYS && ObjShown(line->P1) && (!ObjPast.Sides || (PointPast(line->P1) & PointPast(line->P2)))) {
                 // | ZFar | Poly Number |
                 Off_Sort[0] = (minZ << 16) | Nb_Sort;
                 U8 polyType = line->Type;
@@ -2216,6 +2230,29 @@ S32 ObjectDisplay(T_OBJ_3D *obj) {
             for (U32 k = 0; k < groupe[g].NbPts && at < MAX_NB_POINTS; k++) ObjPointShown[at++] = shown;
         }
         while (at < MAX_NB_POINTS && at < (U32)lBody->NbPoints) ObjPointShown[at++] = 0;
+    }
+    // (ObjPast: which of the box's sides each point is past, where the body's bones have it: the points are turned to the camera's axes,
+    // TabMat[0] the body's own turn to them)
+    if (ObjPast.Sides) {
+        const S32 keepX = X0, keepY = Y0, keepZ = Z0;
+        S32 axis[3][3];
+        for (S32 k = 0; k < 3; k++) {
+            RotatePoint(&TabMat[0], k == 0 ? 16384 : 0, k == 1 ? 16384 : 0, k == 2 ? 16384 : 0);
+            axis[k][0] = X0;
+            axis[k][1] = Y0;
+            axis[k][2] = Z0;
+        }
+        X0 = keepX;
+        Y0 = keepY;
+        Z0 = keepZ;
+        for (U32 i = 0; i < (U32)lBody->NbPoints && i < MAX_NB_POINTS; i++) {
+            const T_OBJ_POINT *p = &Obj_ListRotatedPoints[i];
+            S32 at[3];
+            for (S32 k = 0; k < 3; k++) at[k] = (S32)(((S64)p->X * axis[k][0] + (S64)p->Y * axis[k][1] + (S64)p->Z * axis[k][2]) >> 14);
+            const U32 past = (at[0] <= ObjPast.X0 ? OBJ_PAST_X0 : 0) | (at[0] >= ObjPast.X1 ? OBJ_PAST_X1 : 0) | (at[1] >= ObjPast.Y1 ? OBJ_PAST_Y1 : 0) |
+                             (at[2] <= ObjPast.Z0 ? OBJ_PAST_Z0 : 0) | (at[2] >= ObjPast.Z1 ? OBJ_PAST_Z1 : 0);
+            ObjPointPast[i] = (U8)(past & ObjPast.Sides);
+        }
     }
 
     return EntityCreation(lBody);

@@ -17468,6 +17468,10 @@ static void IntoCar(const char *why) {
 
 // The console's intocar: Twinsen into his car where he stands, in a scene with its car actor
 S32 RaceMod_IntoCarHere(void) {
+    // (parked in another scene -- the console's cube puts him there on foot: brought into this one, if it has a car actor)
+    if (!IsBuggyPresent() && CubeMode == CUBE_EXTERIEUR)
+        for (int i = 1; i < NbObjets; i++)
+            if (ListObjet[i].IndexFile3D == 152) { InitBuggy((U8)i, 2); break; }
     if (!IsBuggyPresent() || NUM_BUGGY >= NbObjets) return 0;
     if (Comportement == C_BUGGY) return 1;
     T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -30416,9 +30420,75 @@ S32 RaceMod_DrawnAfterSprite(S32 a, S32 sprite) {
     return o->Obj.X + o->Obj.Z > door->Obj.X + door->Obj.Z;
 }
 
+// The parts of a car ferry in front of Twinsen on its deck, in his car or on foot, drawn again over him. He is drawn after the whole of it
+// (RaceMod_DrawnAfter), and by their depth neither knows of the other (FILL_POLY_FOG_NZW: tested against the ground, not written), so
+// that with the camera past the wheelhouse the car lay over its roof and windows (the user, 2026-12-25: "Twinsen's car appearing over
+// the ferry, we should fix this") -- and over the near side's raised ramp and rails, and the giant taxi's castles and its balloon. In
+// front of him is what stands wholly past one side of the room he takes up, the camera past that side too (AFF_OBJ.H ObjPast): his
+// car's length and width as it is turned on the deck, from the deck up; no further than the deck's ends, nor than a side whose ramp is
+// up, which the car's corners may reach by a little.
+#define RACE_FERRY_CAR_LONG 560 // (half the car's length, half its width, its height with him in it; and his own, on foot)
+#define RACE_FERRY_CAR_WIDE 400
+#define RACE_FERRY_CAR_HIGH 900
+#define RACE_FERRY_HIM_WIDE 250
+#define RACE_FERRY_HIM_HIGH 1300
+static void FerryDrawOver(void) {
+    if (s_deckBelowScene != (S32)NumCube || CubeMode != CUBE_EXTERIEUR) return;
+    const T_RACE_FERRY *f = FerryHere();
+    const S32 num = s_deckBelow[1];
+    if (!f || num <= 0 || num >= NbObjets) return;
+    T_OBJET *hero = &ListObjet[NUM_PERSO], *deck = &ListObjet[num];
+    if ((deck->Flags & INVISIBLE) || deck->GenBody == NO_BODY || !(deck->WorkFlags & WAS_DRAWN)) return;
+    double x, z, cx, cz;
+    FerryLocal(deck->Obj.X, deck->Obj.Z, deck->Obj.Beta, hero->Obj.X, hero->Obj.Z, &x, &z);
+    FerryLocal(deck->Obj.X, deck->Obj.Z, deck->Obj.Beta, CameraX, CameraZ, &cx, &cz);
+    const double cy = CameraY - deck->Obj.Y, y = hero->Obj.Y - deck->Obj.Y;
+    double halfX = RACE_FERRY_HIM_WIDE, halfZ = RACE_FERRY_HIM_WIDE, high = RACE_FERRY_HIM_HIGH;
+    if (Comportement == C_BUGGY) {
+        const double turn = (hero->Obj.Beta - deck->Obj.Beta) * 2 * 3.14159265358979 / 4096, s = fabs(sin(turn)), c = fabs(cos(turn));
+        halfX = s * RACE_FERRY_CAR_LONG + c * RACE_FERRY_CAR_WIDE;
+        halfZ = c * RACE_FERRY_CAR_LONG + s * RACE_FERRY_CAR_WIDE;
+        high = RACE_FERRY_CAR_HIGH;
+    }
+    double x0 = x - halfX, x1 = x + halfX, z0 = z - halfZ, z1 = z + halfZ;
+    if (z0 < f->Box[1]) z0 = f->Box[1];
+    if (z1 > f->Box[3]) z1 = f->Box[3];
+    if (f->HullHalf > 0) {
+        const double side = f->HullHalf - 60;
+        const int up0 = !f->RampSide || !s_ferryFoldSet || s_ferryFold[1] > RACE_FERRY_RAMP_OPEN, up1 = !f->RampSide || !s_ferryFoldSet || s_ferryFold[0] > RACE_FERRY_RAMP_OPEN;
+        if (up0 && x > -side && x0 < -side) x0 = -side;
+        if (up1 && x < side && x1 > side) x1 = side;
+    }
+    ObjPast.X0 = (S32)floor(x0); ObjPast.X1 = (S32)ceil(x1);
+    ObjPast.Z0 = (S32)floor(z0); ObjPast.Z1 = (S32)ceil(z1);
+    ObjPast.Y1 = (S32)(y + high);
+    ObjPast.Sides = (cx < ObjPast.X0 ? OBJ_PAST_X0 : 0) | (cx > ObjPast.X1 ? OBJ_PAST_X1 : 0) | (cy > ObjPast.Y1 ? OBJ_PAST_Y1 : 0) | (cz < ObjPast.Z0 ? OBJ_PAST_Z0 : 0) |
+                    (cz > ObjPast.Z1 ? OBJ_PAST_Z1 : 0);
+    if (!ObjPast.Sides) return;
+    // (his own points kept if a throw is to start from one of them once he is drawn: OBJECT.CPP WAIT_COORD. And the ferry's fog and depth
+    // test, as it is drawn itself, then his again)
+    static T_OBJ_POINT keep[2000];
+    const int kept = (hero->WorkFlags & WAIT_COORD) != 0;
+    if (kept) memcpy(keep, Obj_ListRotatedPoints, sizeof keep);
+    const S32 sx0 = ScreenXMin, sy0 = ScreenYMin, sx1 = ScreenXMax, sy1 = ScreenYMax;
+    const int depth = (deck->Flags & (OBJ_ZBUFFER | OBJ_IN_WATER)) != 0, his = (hero->Flags & (OBJ_ZBUFFER | OBJ_IN_WATER)) != 0;
+    if (depth != his) Switch_Fillers(depth ? FILL_POLY_FOG_NZW : FILL_POLY_FOG);
+    LongWorldRotatePoint(deck->Obj.X, deck->Obj.Y, deck->Obj.Z);
+    SetCLUT(PalLevel + 16 * BoundRegleTrois(0, 15, ClipZFar - StartZFog, CameraZrClip - Z0 - StartZFog));
+    const S32 drawn = ObjectDisplay(&deck->Obj);
+    ObjPast.Sides = 0;
+    if (depth != his) Switch_Fillers(his ? FILL_POLY_FOG_NZW : FILL_POLY_FOG);
+    if (kept) memcpy(Obj_ListRotatedPoints, keep, sizeof keep);
+    if (!drawn) { ScreenXMin = sx0; ScreenYMin = sy0; ScreenXMax = sx1; ScreenYMax = sy1; return; }
+    if (sx0 < ScreenXMin) ScreenXMin = sx0;
+    if (sy0 < ScreenYMin) ScreenYMin = sy0;
+    if (sx1 > ScreenXMax) ScreenXMax = sx1;
+    if (sy1 > ScreenYMax) ScreenYMax = sy1;
+}
 // (the sleeper's groups drawn again after their cover's prop, just drawn: OBJECT.CPP AffOneObject. The prop's box on the screen takes
 // theirs in)
 void RaceMod_DrawOver(S32 numobj) {
+    if (numobj == NUM_PERSO && RaceMod_Active()) FerryDrawOver();
     const int k = numobj > 0 && RaceMod_Active() ? BedNowOf(numobj, 0) : -1;
     if (k < 0 || !s_bedNow[k].Arms || !s_bedNow[k].Under || s_bedNow[k].Sleeper < 0 || s_bedNow[k].Sleeper >= NbObjets) return;
     T_OBJET *hero = &ListObjet[s_bedNow[k].Sleeper];
