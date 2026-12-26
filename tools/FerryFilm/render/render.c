@@ -364,8 +364,75 @@ static float groupDist(const Group *g, V p, Surf *surf) {
     if (surf) *surf = s;
     return d;
 }
+/* A grid over the groups' boxes, for scenes of many groups (a flock of gulls): each cell lists the groups that can be the
+ * nearest to a place in it -- those whose box is no farther from the cell than the solids are from its middle, and its
+ * half width (and half as much again, for the solids whose distance is only near enough). map() asks only those; the
+ * distance it finds is the one the whole list gives. */
+#define GRID_MAX 28
+static int gridN[3], *gridStart, *gridList, gridOn;
+static V gridLo, gridHi, gridCell;
+static float map(V p, Surf *surf);
+static void buildGrid(void) {
+    if (nGroups < 16 || getenv("FILM_NOGRID")) return;
+    V lo = v3(1e30f, 1e30f, 1e30f), hi = v3(-1e30f, -1e30f, -1e30f);
+    for (int g = 0; g < nGroups; g++) {
+        if (groups[g].lo.x > groups[g].hi.x) continue;
+        lo = v3(fminf(lo.x, groups[g].lo.x), fminf(lo.y, groups[g].lo.y), fminf(lo.z, groups[g].lo.z));
+        hi = v3(fmaxf(hi.x, groups[g].hi.x), fmaxf(hi.y, groups[g].hi.y), fmaxf(hi.z, groups[g].hi.z));
+    }
+    if (lo.x > hi.x) return;
+    lo = sub(lo, v3(0.3f, 0.3f, 0.3f)); hi = add(hi, v3(0.3f, 0.3f, 0.3f));
+    V e = sub(hi, lo);
+    float cell = fmaxf(e.x, fmaxf(e.y, e.z)) / GRID_MAX;
+    gridN[0] = (int)ceilf(e.x / cell); gridN[1] = (int)ceilf(e.y / cell); gridN[2] = (int)ceilf(e.z / cell);
+    for (int a = 0; a < 3; a++) if (gridN[a] < 1) gridN[a] = 1;
+    gridLo = lo; gridHi = hi; gridCell = v3(e.x / gridN[0], e.y / gridN[1], e.z / gridN[2]);
+    int nc = gridN[0] * gridN[1] * gridN[2], cap = nc * 8, n = 0;
+    gridStart = malloc(sizeof(int) * (nc + 1)); gridList = malloc(sizeof(int) * cap);
+    float *reach = malloc(sizeof(float) * nc), half = 0.5f * len(gridCell);
+    #pragma omp parallel for schedule(dynamic, 64)
+    for (int c = 0; c < nc; c++) {
+        int ix = c % gridN[0], iy = (c / gridN[0]) % gridN[1], iz = c / (gridN[0] * gridN[1]);
+        V mid = v3(lo.x + (ix + 0.5f) * gridCell.x, lo.y + (iy + 0.5f) * gridCell.y, lo.z + (iz + 0.5f) * gridCell.z);
+        reach[c] = (fmaxf(map(mid, NULL), 0) + half) * 1.5f + 0.02f;
+    }
+    for (int c = 0; c < nc; c++) {
+        int ix = c % gridN[0], iy = (c / gridN[0]) % gridN[1], iz = c / (gridN[0] * gridN[1]);
+        V clo = v3(lo.x + ix * gridCell.x, lo.y + iy * gridCell.y, lo.z + iz * gridCell.z), chi = add(clo, gridCell);
+        gridStart[c] = n;
+        for (int g = 0; g < nGroups; g++) {
+            const Group *G = &groups[g];
+            if (G->lo.x > G->hi.x) continue;
+            float ax = fmaxf(0, fmaxf(G->lo.x - chi.x, clo.x - G->hi.x)), ay = fmaxf(0, fmaxf(G->lo.y - chi.y, clo.y - G->hi.y)), az = fmaxf(0, fmaxf(G->lo.z - chi.z, clo.z - G->hi.z));
+            if (sqrtf(ax * ax + ay * ay + az * az) > reach[c]) continue;
+            if (n == cap) { cap *= 2; gridList = realloc(gridList, sizeof(int) * cap); }
+            gridList[n++] = g;
+        }
+    }
+    gridStart[nc] = n;
+    free(reach);
+    gridOn = 1;
+    if (getenv("FILM_SAY")) fprintf(stderr, "grid: %d x %d x %d, %.1f of %d groups a cell\n", gridN[0], gridN[1], gridN[2], (double)n / nc, nGroups);
+}
 static float map(V p, Surf *surf) {
     float best = 1e9f; int bg = -1;
+    if (gridOn && p.x >= gridLo.x && p.y >= gridLo.y && p.z >= gridLo.z && p.x < gridHi.x && p.y < gridHi.y && p.z < gridHi.z) {
+        int ix = (int)((p.x - gridLo.x) / gridCell.x), iy = (int)((p.y - gridLo.y) / gridCell.y), iz = (int)((p.z - gridLo.z) / gridCell.z);
+        if (ix >= gridN[0]) ix = gridN[0] - 1;
+        if (iy >= gridN[1]) iy = gridN[1] - 1;
+        if (iz >= gridN[2]) iz = gridN[2] - 1;
+        int c = ix + gridN[0] * (iy + gridN[1] * iz);
+        for (int i = gridStart[c]; i < gridStart[c + 1]; i++) {
+            int g = gridList[i];
+            float bd = boxDist(groups[g].lo, groups[g].hi, p);
+            if (bd > best) continue;
+            float d = groupDist(&groups[g], p, NULL);
+            if (bd > 0.05f && d < bd) d = bd;
+            if (d < best) { best = d; bg = g; }
+        }
+        if (surf && bg >= 0) groupDist(&groups[bg], p, surf);
+        return best;
+    }
     for (int g = 0; g < nGroups; g++) {
         float bd = boxDist(groups[g].lo, groups[g].hi, p);
         if (bd > best) continue;
@@ -905,6 +972,7 @@ int main(int argc, char **argv) {
             g->lo = v3(fminf(g->lo.x, lo.x), fminf(g->lo.y, lo.y), fminf(g->lo.z, lo.z)); g->hi = v3(fmaxf(g->hi.x, hi.x), fmaxf(g->hi.y, hi.y), fmaxf(g->hi.z, hi.z));
         } else { Group *g = &groups[nGroups++]; g->first = i; g->count = 1; g->lo = lo; g->hi = hi; }
     }
+    buildGrid();
     S.sunDir = norm(S.sunDir);
     int W = S.w, H = S.h, ss = S.ss;
     V fw = norm(sub(S.target, S.eye)), rt = norm(cross(fw, S.up)), up = cross(rt, fw);
