@@ -2179,6 +2179,26 @@ S32 CheckObjCol(U8 numobj) {
                             coin = 3;
                     }
 
+                    /* The way out is told by the object's origin, the length by the
+                       nearer of the box's two sides: for a box narrower than he is, or
+                       to one side of its origin, they are not the same side, and he was
+                       pushed further in, held there for good -- the user, 2026-12-26, the
+                       farm's stairway: "I have control but he won't move from where he
+                       is", astride the 64 wide stop at the handrail's foot. On foot,
+                       pushed out by the side the length is for (a few units between
+                       the two sides are no matter: in the very middle of a lift he
+                       goes out by the side he always has). */
+                    if (numobj == NUM_PERSO AND Comportement != C_BUGGY AND !flagy) {
+                        if (coin == 0 AND x1 - dx > xt0 + 16)
+                            coin = 1;
+                        else if (coin == 1 AND x0 + dx < xt1 - 16)
+                            coin = 0;
+                        else if (coin == 2 AND z1 - dz > zt0 + 16)
+                            coin = 3;
+                        else if (coin == 3 AND z0 + dz < zt1 - 16)
+                            coin = 2;
+                    }
+
                 test_next_coin:
                     switch (coin) {
                     case 0:

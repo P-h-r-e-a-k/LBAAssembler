@@ -34,6 +34,7 @@ void RaceMod_Achieve(const char *id);   // an achievement earned by the engine's
 const char *RaceMod_FerryFilm(const char *name);        // the film to play for the one asked of PlayAcf: one of the ferry's own (FERRY<n>.SMK) in a crossing film's place, some crossings
 S32 RaceMod_FerryFloor(S32 x, S32 z, S32 top, S32 *y);   // a car ferry's deck under the car's point: its height into *y (car_ferry=)
 void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z));   // the car's move on a car ferry's deck kept off its edges over the sea (car_ferry=)
+void RaceMod_FerryFoot(S32 ox, S32 oy, S32 oz, S32 *x, S32 *z);        // ... and Twinsen's on foot on the giant taxi's, from (ox, oy, oz)
 S32 RaceMod_HoverFloor(S32 *y);
 S32 RaceMod_CarInventory(void);   // the sea's surface under a hired hovercraft: its height into *y (hovercraft=)
 S32 RaceMod_StoryAccel(void);

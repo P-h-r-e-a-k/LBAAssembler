@@ -254,6 +254,9 @@
  *                                [<hull half>]: the hull's half width (aboard within it, the ramps beyond); [<ramp side>] (2026-12-02): the
  *                                deck body's ramps hinged (bones 1-4), +1 or -1 the side its quays are on -- docked, that side let down,
  *                                else both raised as bulwarks (FerryRamps); 0 or none, flat and always down
+ *     ferry_pilot=<scene> <entity> <body> <x> <y> <z> <turn>   (2026-12-26) that scene's car ferry's pilot: its actor of that entity and
+ *                                generic body kept at <x y z> of the ferry's own frame, turned <turn> from the way it points, wherever it
+ *                                goes (FerryPilot: the giant taxi's, at its wheel)
  *     in_car=<var> <beta> [<x> <y> <z>]   (2026-11-17) Twinsen put in his car as he arrives in an outside scene while the game variable is
  *                                1 -- at <x y z> (cube-local) if given, turned to <beta> -- and the variable 2 (InCarFrame: the Emerald
  *                                Moon's arrival, the car driven out of the saucer)
@@ -394,6 +397,7 @@
 #include "INPUT.H"
 #include "INPUT_BINDINGS.H"
 #include "RACEMOD.H"
+#include "SCENE_EDGE.H" /* the scene's edge: a wall on a car ferry's deck (FerryKeep) */
 #include "RACESKATE.H"
 #include "RACEGLIDE.H"
 #include "RACEDANCE.H"
@@ -1324,7 +1328,8 @@ static int s_startInCar = 0;               // start_in_car=
 // up, bulwarks the car stays inside. 0: the ramps as the body has them, flat, both always down. FerryRamps)
 // (Ferry -1: no game's actor moved and hidden -- the deck's own actor, the first alive in the scene with the deck's entity and body, is
 // the ferry, moved by its own track: the giant taxi, its index known only once its scene is built. FerryHere resolves it)
-typedef struct { int Scene, Ferry, DeckEntity, DeckBody, Box[4], DeckY, HoldVar, AboardVar, InCarVar, ArriveZ, HullHalf, RampSide; } T_RACE_FERRY;
+// (Pilot: ferry_pilot='s entity, body, place in the ferry's frame and turn; the entity -1, none)
+typedef struct { int Scene, Ferry, DeckEntity, DeckBody, Box[4], DeckY, HoldVar, AboardVar, InCarVar, ArriveZ, HullHalf, RampSide, Pilot[6]; } T_RACE_FERRY;
 static T_RACE_FERRY s_ferries[RACE_MAX_FERRIES];
 static int s_nbFerries = 0, s_ferryWasSet = 0, s_ferryWasScene = -1;
 static double s_ferryWas[4];                  // (the ferry's x, y, z and beta last frame)
@@ -4285,6 +4290,27 @@ static int RaisedOpenEnd(int i, double tt) {
     return 0;
 }
 
+// Whether a place past an end of segment i (`tt`, its projection unclamped, under 0 or over 1) is beside the segment next to it there, and
+// so that one's to tell of. A segment's end is round only to fill the wedge on the outside of a bend, between its end and the next one's
+// start, which neither reaches across. Without this the round end went on over the next segments and past them, as far as the road is half
+// wide: the last but one before a gap reached 1,400 units out over it, and a car that came off the lip slowly stood there in the air (the
+// user, 2026-12-26, the Volcano's last jump: "Twinsen hit the jump but didn't fully go over"); the Emerald Moon's pit lane, wide beside
+// narrow, had a floor over all the open space between it and the road.
+static int RaisedBeside(int i, double tt, double wx, double wz) {
+    const int lap = LapPoints(), end = tt > 1, o = end ? i + 1 : i;
+    int n = end ? i + 2 : i - 1;
+    if (i < lap) {
+        if (n < 0 || n >= lap) { if (!s_raisedLoop) return 0; n = end ? n - (lap - 1) : n + lap - 1; }
+    } else {
+        // (a branch's own ends are on the lap's road, nothing of its own beyond)
+        const int b = BranchOf(i);
+        if (n >= s_nbRaised || (b >= 0 && (n < s_branches[b].First || n > s_branches[b].Last))) return 0;
+    }
+    if (s_raised[n].Half <= 0) return 0;
+    const double ox = s_raised[o].X, oz = s_raised[o].Z;
+    return (wx - ox) * (s_raised[n].X - ox) + (wz - oz) * (s_raised[n].Z - oz) > 0;
+}
+
 // Whether a place `side` across segment a-c at `tt` along it (`d2`: its distance from the segment squared) is on the strip beside it,
 // looked for `pad` past its edges.
 static int OnStrip(const T_RACE_RAISED *a, const T_RACE_RAISED *c, double tt, double side, double d2, double pad) {
@@ -4293,7 +4319,7 @@ static int OnStrip(const T_RACE_RAISED *a, const T_RACE_RAISED *c, double tt, do
     if (d2 - side * side <= pad * pad + 1) return side >= lo - pad && side <= hi + pad;
     // (past the segment's end, on the outside of a bend: in the wedge between its end and the next one's start, which neither reaches
     // across. The strip's edge runs round the point they share there, as the road's own does -- its distance from it. The Emerald Moon's
-    // pit lane, opening out of a corner and into a hairpin, 2026-10-12: gaps in it there every half cell, and a car on it fell through)
+    // pit lane, opening out of a corner and into a hairpin, 2026-10-12: gaps in it there every half cell, and a car on it fell through. Only that wedge: RaisedBeside)
     const double r = side < 0 ? -sqrt(d2) : sqrt(d2);
     return r >= lo - pad && r <= hi + pad;
 }
@@ -4340,6 +4366,7 @@ static int RaisedNext(T_RAISED_WALK *w) {
         if (len2 <= 0) continue;
         double tt = ((w->Wx - a->X) * sx + (w->Wz - a->Z) * sz) / len2;
         if (RaisedOpenEnd(i, tt)) continue;
+        if ((tt < 0 || tt > 1) && RaisedBeside(i, tt, w->Wx, w->Wz)) continue;
         if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
         w->I = i; w->A = a; w->C = c; w->Sx = sx; w->Sz = sz; w->Len2 = len2; w->Tt = tt;
         w->Px = a->X + sx * tt; w->Pz = a->Z + sz * tt;
@@ -5015,25 +5042,25 @@ static int OnSomeDeck(double wx, double wz, S32 level) {
 // own edges, and between the lap's and the mouth's lay a strip neither let it into: in the mouth it was held there, its way back onto
 // the lap a rail (the user, 2026-10-16: "Entrance of the pitlane can be driven into but not out of. Exit of pitlane partial barrier in
 // places also").
-static int RaisedHolds(double wx, double wz, S32 level) {
+static int RaisedHolds(double wx, double wz, S32 level, double inset = RAISED_INSET) {
     if (!OnSomeDeck(wx, wz, level)) return 0;
     for (int k = 0; k < 12; k++) {
         const double a = k * 2 * RACE_PI / 12;
-        if (!OnSomeDeck(wx + cos(a) * RAISED_INSET, wz + sin(a) * RAISED_INSET, level)) return 0;
+        if (!OnSomeDeck(wx + cos(a) * inset, wz + sin(a) * inset, level)) return 0;
     }
     return 1;
 }
 
-// The rail's bounds across segment a-c, `t` along it: the road kept RAISED_INSET inside its edges (lo..hi), and a strip beside it -- the
-// Emerald Moon's pit lane -- one floor with the road where they meet (lo..hi widened to its far edge), else a floor of its own (stripLo..
-// stripHi; equal: none), the clear space between them an edge. The road's half width there.
-static double RailBounds(const T_RACE_RAISED *a, const T_RACE_RAISED *c, double t, double *lo, double *hi, double *stripLo, double *stripHi) {
-    const double half = a->Half + (c->Half - a->Half) * t, limit = half - RAISED_INSET;
+// The rail's bounds across segment a-c, `t` along it: the road kept `inset` inside its edges (lo..hi; RAISED_INSET for a car), and a strip
+// beside it -- the Emerald Moon's pit lane -- one floor with the road where they meet (lo..hi widened to its far edge), else a floor of its
+// own (stripLo..stripHi; equal: none), the clear space between them an edge. The road's half width there.
+static double RailBounds(const T_RACE_RAISED *a, const T_RACE_RAISED *c, double t, double *lo, double *hi, double *stripLo, double *stripHi, double inset = RAISED_INSET) {
+    const double half = a->Half + (c->Half - a->Half) * t, limit = half - inset;
     *lo = -limit; *hi = limit; *stripLo = *stripHi = 0;
     const double sLo = a->StripLo + (c->StripLo - a->StripLo) * t, sHi = a->StripHi + (c->StripHi - a->StripHi) * t;
     if (sHi > sLo) {
-        if (sLo <= half && sHi >= -half) { if (sHi - RAISED_INSET > *hi) *hi = sHi - RAISED_INSET; if (sLo + RAISED_INSET < *lo) *lo = sLo + RAISED_INSET; }
-        else if (sHi - sLo > 2 * RAISED_INSET) { *stripLo = sLo + RAISED_INSET; *stripHi = sHi - RAISED_INSET; }
+        if (sLo <= half && sHi >= -half) { if (sHi - inset > *hi) *hi = sHi - inset; if (sLo + inset < *lo) *lo = sLo + inset; }
+        else if (sHi - sLo > 2 * inset) { *stripLo = sLo + inset; *stripHi = sHi - inset; }
     }
     return half;
 }
@@ -5101,6 +5128,9 @@ void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     const int grounded = !s_railHeld && f - CalculAltitudeTerrain(ox, oz, 0) < RAISED_GROUNDED;
     if (!RaisedAt(*nx + cx, *nz + cz, oy + 64, 4 * 512, &f, &seg, &lat, &t)) {
         if (grounded) { RAIL_NOTE(10); return; }
+        // (out past an open end, no segment's floor under him any more -- RaisedBeside: off a jump's lip, or onto the floor of a room or a
+        // plateau the road comes to. Held, a car stood at the end of the Emperor's palace's ramp for good, 2026-12-26)
+        if (RaisedPastEnd(*nx + cx, *nz + cz, oy)) { RAIL_NOTE(2); return; }
         // (where the rail lets go -- rail_open=: off the edge he goes)
         if (RailOpenAt(*nx + cx, *nz + cz, oy)) { RailLetGo(*nx + cx, oy, *nz + cz); RAIL_NOTE(11); return; }
         *nx = ox; *nz = oz; s_railTouch = 1; RAIL_NOTE(1); return;
@@ -6087,9 +6117,14 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "dart_ask")) s_dtAskVar = atoi(v);
         else if (!strcmp(key, "car_ferry") && s_nbFerries < RACE_MAX_FERRIES) {
             T_RACE_FERRY *f = &s_ferries[s_nbFerries];
-            f->InCarVar = -1; f->ArriveZ = 0; f->HullHalf = 0; f->RampSide = 0;
+            f->InCarVar = -1; f->ArriveZ = 0; f->HullHalf = 0; f->RampSide = 0; f->Pilot[0] = -1;
             if (sscanf(v, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &f->Scene, &f->Ferry, &f->DeckEntity, &f->DeckBody, &f->Box[0], &f->Box[1], &f->Box[2], &f->Box[3],
                        &f->DeckY, &f->HoldVar, &f->AboardVar, &f->InCarVar, &f->ArriveZ, &f->HullHalf, &f->RampSide) >= 11) s_nbFerries++;
+        }
+        else if (!strcmp(key, "ferry_pilot")) {
+            int scene, p[6];
+            if (sscanf(v, "%d %d %d %d %d %d %d", &scene, &p[0], &p[1], &p[2], &p[3], &p[4], &p[5]) == 7)
+                for (int k = 0; k < s_nbFerries; k++) if (s_ferries[k].Scene == scene) memcpy(s_ferries[k].Pilot, p, sizeof(p));
         }
         else if (!strcmp(key, "plaque")) {
             int var, value, used = 0;
@@ -13826,6 +13861,7 @@ static int RescueOn(void) {
 }
 
 static int FerryCatch(void);
+static int FerryFootCatch(void);
 static int FerryKeep(void);
 // (the walk up to the one who speaks after a lost race, the controls not his: into the lava or the sea on it, he is put at its end -- RerunFrame)
 static int RerunCatch(void) {
@@ -13844,6 +13880,7 @@ S32 RaceMod_Rescue(void) {
     if (RerunCatch()) return 1;
     // (a car ferry's arrival or crossing: Twinsen on its deck, never into the sea under it -- FerryKeep)
     if (FerryKeep()) return 1;
+    if (FerryFootCatch()) return 1;
     if (FootRescue("into the sea or the lava")) return 1;
     // (the car into the sea under a car ferry's deck: back on the deck -- FerryCatch)
     if (FerryCatch()) return 1;
@@ -14211,11 +14248,13 @@ static void DeckWatch(S32 now) {
              now < s_hitUntil ? ", held after a hit" : "");
 }
 
+static int FerryUnderHim(void);
 // EXTFUNC.CPP, the hero's move off the island's edge, where there is no cube: the race car is held there and put back on the road behind
 // (Rescue, as from the sea) -- non-zero -- instead of going into the phantom cube, the game's way to drown Twinsen, which took him out of
 // his car: he came back from it on foot and the race stood still (the super jet-pack over Mosquibees Island's plateau's edge, 2026-10-16).
 S32 RaceMod_OffIsland(void) {
     if (FootRescue("off the island's edge")) return 1;
+    if (FerryUnderHim()) return 1;   // (on a car ferry's deck by the scene's edge: held at it, the deck is there -- FerryKeep)
     // (the hovercraft out to sea past the island's last cube: held at its edge -- the user, 2026-11-21, "Twinsen seems to be getting
     // blocked from our new hydroglider going lots of places. I'm currently unable to get back to shore": the game sent it into the phantom
     // cube (94), where the game meant him to drown; the hovercraft held on the sea, he sat there in an empty cube, held at its corner, no
@@ -18058,14 +18097,17 @@ static U32 WalkInput(void) {
     else if (s_walkCar && IsBuggyPresent() && out) {
         const S_BUGGY *ptb = &ListBuggy[0];
         if (ptb->Cube != (S32)NumCube) return 0;
-        tx = ptb->X + CurrentCubeX * 32768.0; tz = ptb->Z + CurrentCubeY * 32768.0;
+        // (the car's actor where it is one: a rival over the line close by it shoulders it aside, half a car's length off its remembered place)
+        const T_OBJ_3D *stands = NUM_BUGGY > 0 && NUM_BUGGY < NbObjets && ListObjet[NUM_BUGGY].Obj.Body.Num != -1 ? &ListObjet[NUM_BUGGY].Obj : NULL;
+        const S32 carX = stands ? stands->X : ptb->X, carZ = stands ? stands->Z : ptb->Z;
+        tx = carX + CurrentCubeX * 32768.0; tz = carZ + CurrentCubeY * 32768.0;
         // (a race's on_foot= lets him in from RACE_FOOT_REACH; elsewhere the scene's car actor does, from 1500 and facing it -- so
         // walked closer first: the playthrough's walk back to a car parked out of a race, 2026-11-07)
         const double reach = (s_chaseOn || s_onFoot) ? RACE_FOOT_REACH - 300 : 1300;
         static U32 told = 0;
         // (by its place on the ground's plan: the car's own height may be a stale one -- a car left on raised ground keeps the road's)
-        const double near = sqrt(((double)ptb->X - hero->Obj.X) * ((double)ptb->X - hero->Obj.X) + ((double)ptb->Z - hero->Obj.Z) * ((double)ptb->Z - hero->Obj.Z));
-        if (TimerRefHR - told > 1000) { told = TimerRefHR; Log_Info("[racemod] racewalk: to the car at (%d,%d,%d), %.0f away (Twinsen at y %d)", (int)ptb->X, (int)ptb->Y, (int)ptb->Z, near, (int)hero->Obj.Y); }
+        const double near = sqrt(((double)carX - hero->Obj.X) * ((double)carX - hero->Obj.X) + ((double)carZ - hero->Obj.Z) * ((double)carZ - hero->Obj.Z));
+        if (TimerRefHR - told > 1000) { told = TimerRefHR; Log_Info("[racemod] racewalk: to the car at (%d,%d,%d), %.0f away (Twinsen at y %d)", (int)carX, (int)ptb->Y, (int)carZ, near, (int)hero->Obj.Y); }
         if ((s_chaseOn || s_onFoot) ? CarReach() >= 0 && CarReach() < reach : near < reach) { s_walkCar = 0; s_walkN = 0; Log_Info("[racemod] racewalk: by the car"); if (s_chaseOn) { IntoCar("racewalk"); return 0; } return I_ACTION_M; }
     } else { if (s_walkAny) Log_Info("[racemod] walkto: done at (%.0f,%d,%.0f)", wx, (int)hero->Obj.Y, wz); s_walkN = 0; s_walkAny = 0; s_walkActor = -1; return 0; }
     const double dx = tx - wx, dz = tz - wz, d = sqrt(dx * dx + dz * dz);
@@ -23906,7 +23948,9 @@ static void DeckLiftFrame(S32 now) {
 // Twinsen on foot on the raised road (foot_edge=1: the Emerald Moon, Island CX Mk2): he can't walk off its edge, except where a ladder goes down (foot_gap=
 // <x0> <z0> <x1> <z1>, a box of island units about each ladder's top; the user, 2026-11-11: "if there's no land below the track there's no
 // need for a ladder. Perhaps we limit the edge of the track, so Twinsen can only go down in certain places"): past FOOT_EDGE_IN of the
-// road's side he is put back on it, along the side -- an invisible rail the cars never meet (they have their own: RaceMod_Rail).
+// road's side he is put back on it, along the side -- an invisible rail the cars never meet (they have their own: RaceMod_Rail). Where a
+// strip runs beside the road -- the pit lane -- the road's far side and the strip's sides are edges too (RailBounds, the cars' own rule):
+// that whole stretch had no rail, and he walked off the start straight into the hole inside the hairpin (2026-12-26).
 #define FOOT_EDGE_IN 160
 static void FootEdgeFrame(void) {
     if (!s_footEdge || !s_nbRaised || CubeMode != CUBE_EXTERIEUR || Comportement == C_BUGGY || s_lift >= 0 || NewCube != -1) return;
@@ -23918,24 +23962,21 @@ static void FootEdgeFrame(void) {
     int seg;
     double lat, t;
     if (!RaisedAt(wx, wz, hero->Obj.Y + 64, RAISED_PAD, &f, &seg, &lat, &t)) return;
-    // (on the deck, not under or far over it; a stretch with a strip beside it -- the pit lane -- has no edge)
+    // (on the deck, not under or far over it)
     if (hero->Obj.Y < f - 100 || hero->Obj.Y > f + 900) return;
     const T_RACE_RAISED *a = &s_raised[seg], *c = a + 1;
-    if (a->StripLo != a->StripHi || c->StripLo != c->StripHi) return;
-    const double half = a->Half + (c->Half - a->Half) * t - FOOT_EDGE_IN;
-    if (half <= 0 || fabs(lat) <= half) return;
-    // (nor where he is well on another of its roads that joins this one there, a branch such as the pit lane: no rail across the way
-    // from the one to the other)
-    T_RAISED_WALK w;
-    RaisedWalk(&w, wx, wz, 1 + s_rbExtra, -1);
-    while (RaisedNext(&w)) {
-        const double other = w.A->Half + (w.C->Half - w.A->Half) * w.Tt - FOOT_EDGE_IN;
-        if (other <= 0 || (wx - w.Px) * (wx - w.Px) + (wz - w.Pz) * (wz - w.Pz) > other * other) continue;
-        if (fabs(w.A->Y + (w.C->Y - w.A->Y) * w.Tt - f) <= RAISED_LEVEL) return;
-    }
+    double lo, hi, stripLo, stripHi;
+    if (RailBounds(a, c, t, &lo, &hi, &stripLo, &stripHi, FOOT_EDGE_IN) <= FOOT_EDGE_IN) return;
+    if (lat >= lo && lat <= hi) return;
+    if (stripHi > stripLo && lat >= stripLo && lat <= stripHi) return;
+    // (nor where he is well on another of its roads that joins this one there, a branch such as the ramp up from the landing pad, or on
+    // the decks of both taken together: no rail across the way from the one to the other)
+    if (RaisedHolds(wx, wz, f, FOOT_EDGE_IN)) return;
     const double sx = c->X - a->X, sz = c->Z - a->Z, len = sqrt(sx * sx + sz * sz);
     if (len <= 0) return;
-    const double px = a->X + sx * t, pz = a->Z + sz * t, nx = -sz / len, nz = sx / len, want = lat < 0 ? -half : half;
+    double want = lat < lo ? lo : hi;
+    if (stripHi > stripLo && fabs(lat - (lat < stripLo ? stripLo : stripHi)) < fabs(lat - want)) want = lat < stripLo ? stripLo : stripHi;
+    const double px = a->X + sx * t, pz = a->Z + sz * t, nx = -sz / len, nz = sx / len;
     hero->Obj.X = (S32)floor(px + nx * want - CurrentCubeX * 32768.0 + 0.5);
     hero->Obj.Z = (S32)floor(pz + nz * want - CurrentCubeY * 32768.0 + 0.5);
 }
@@ -30203,6 +30244,8 @@ void RaceMod_Frame(void) {
 // ---- the car ferry (car_ferry=) ----
 // (Twinsen on the deck, in his car or on foot: the ferry's actor and its deck's, drawn before him -- RaceMod_DrawnAfter; -1 none)
 static S32 s_deckBelow[2] = {-1, -1}, s_deckBelowScene = -1;
+// (the ferry's pilot -- ferry_pilot= -- as FerryPilot last put him at his place on it, and the deck's actor under him; -1 none)
+static S32 s_ferryPilot = -1, s_ferryPilotDeck = -1, s_ferryPilotScene = -1;
 static const T_RACE_FERRY *FerryHere(void) {
     // (a game as it loads has NewCube its own scene until it's all read, and the car in it already moves once, OBJECT.CPP InitLoadedGame: with
     // no deck found that once, a game saved in the car on the docked giant taxi drowned Twinsen before its first frame, 2026-12-24)
@@ -30248,11 +30291,33 @@ static S32 FerryDeckAt(S32 x, S32 z, S32 ref, S32 *deck) {
     *deck = o->Y + f->DeckY;
     return ref > *deck - 700 && ref < *deck + 300 && FerryOnDeck(f, o->X, o->Z, o->Beta, x, z);
 }
+// (Twinsen, in his car or on foot, on the deck of the scene's car ferry)
+static int FerryUnderHim(void) {
+    if (!RaceMod_Active()) return 0;
+    const T_RACE_FERRY *f = FerryHere();
+    if (!f) return 0;
+    const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj, *him = &ListObjet[NUM_PERSO].Obj;
+    return abs(him->Y - (o->Y + f->DeckY)) <= 300 && FerryOnDeck(f, o->X, o->Z, o->Beta, him->X, him->Z);
+}
 // The car gone into the sea while over a car ferry's deck: put back on the deck, where it is, going on as it went (OBJECT.CPP's water,
 // RaceMod_Rescue -- before the engine drowns him). The user, 2026-11-22: "Twinsen no longer seems to be able to drive aboard the boat with
 // his car, he keeps drowning instead" -- his car's trace: on the deck at 746, driven on at speed and braked over the hull's edge, marked
 // falling and at the sea's 0 the very next frame, under the deck still (Citadel's quay, scene 43; at the harness's fixed ticks the same
 // drive held on, the deck its floor). Whatever took the deck from under it that frame, the deck is there: no car drowns under it.
+// ... and on foot: over the deck, or fallen a frame through it, the sea's code under it is not his (walking down off the road onto the
+// taxi's ramp at Celebration Island, 250 over it, he drowned in the air, 2026-12-26)
+static int FerryFootCatch(void) {
+    if (!RaceMod_Active() || Comportement == C_BUGGY || !s_nbFerries) return 0;
+    const T_RACE_FERRY *f = FerryHere();
+    if (!f) return 0;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
+    const S32 deck = o->Y + f->DeckY;
+    if (Nyw < deck - 700 || Nyw > deck + 1200 || !FerryOnDeck(f, o->X, o->Z, o->Beta, Nxw, Nzw)) return 0;
+    if (Nyw < deck) { Nyw = deck; hero->Obj.Y = deck; hero->WorkFlags &= ~FALLING; }
+    hero->CodeJeu = 0;
+    return 1;
+}
 static int FerryCatch(void) {
     if (!RaceMod_Active() || Comportement != C_BUGGY) return 0;
     const T_RACE_FERRY *f = FerryHere();
@@ -30344,23 +30409,36 @@ S32 RaceMod_FerryFloor(S32 x, S32 z, S32 top, S32 *y) {
 // point or a decor's top the car's box would still stand on) is more than RACE_FERRY_DROP under the deck is a wall: the car's middle
 // stops RACE_FERRY_END_IN short of an end, RACE_FERRY_WALL_IN short of a side, sliding along it, its speed halved each frame it is driven
 // into it. Over an edge onto ground at the deck's height or over it -- the quay, a road -- it drives off.
+// The sea itself past an edge is a drop whatever the deck's height over it: at Celebration Island the taxi's deck is 306 over the sea, under
+// RACE_FERRY_DROP, and its ends were no walls there (the user, 2026-12-26: "After the race on celebration island Twinsen's car just fell
+// through the taxi, repsawned on the taxi, and died again" -- out through the prow, drowned). And the scene's own edge is a wall on a deck:
+// that taxi lies across its scene's, its middle 358 from it; within 256 of it, no scene beyond, the game sends him to the phantom cube to
+// drown (EXTFUNC.CPP), and from the deck each life after went the same way. The raised ramp stands a little further out.
 #define RACE_FERRY_DROP 500
+#define RACE_FERRY_SEA 64                           // (a floor no higher than this is the sea, or the stone at its level)
+#define RACE_FERRY_SEA_DROP 160
 #define RACE_FERRY_END_IN 400
 #define RACE_FERRY_EDGE_PROBE 64
-// (the car's floor just past an edge of the deck, a point of the ferry's own frame: more than RACE_FERRY_DROP under the deck)
+#define RACE_FERRY_SCENE_IN 300                     // (the car's middle kept this far inside the scene: the game's own margin is 256)
+// (the car's floor just past an edge of the deck, a point of the ferry's own frame: the sea, or more than RACE_FERRY_DROP under the deck)
 static int FerryDropPast(const T_OBJ_3D *o, double lx, double lz, S32 deck, S32 (*floorAt)(S32 x, S32 z)) {
     const double a = o->Beta * 2 * 3.14159265358979 / 4096;
     const S32 wx = (S32)lround(o->X + lx * cos(a) + lz * sin(a)), wz = (S32)lround(o->Z - lx * sin(a) + lz * cos(a));
-    return floorAt(wx, wz) < deck - RACE_FERRY_DROP;
+    const S32 floor = floorAt(wx, wz);
+    return floor < deck - RACE_FERRY_DROP || (floor <= RACE_FERRY_SEA && floor < deck - RACE_FERRY_SEA_DROP);
 }
-void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
-    if (!RaceMod_Active() || Comportement != C_BUGGY) return;
-    const T_RACE_FERRY *f = FerryHere();
-    if (!f) return;
-    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+// (a place on a deck by the scene's edge, the way there from was: no nearer the edge than RACE_FERRY_SCENE_IN, nor than it was)
+static S32 FerryInScene(S32 to, S32 was) {
+    const S32 last = SCENE_EDGE_SPAN - RACE_FERRY_SCENE_IN;
+    if (to < RACE_FERRY_SCENE_IN && to < was) return was < RACE_FERRY_SCENE_IN ? was : RACE_FERRY_SCENE_IN;
+    if (to > last && to > was) return was > last ? was : last;
+    return to;
+}
+// (from a place on the deck to another, kept `endIn` short of its ends and `sideIn` of its sides; the edge that held it, NULL: none)
+static const char *FerryEdges(const T_RACE_FERRY *f, S32 fromX, S32 fromY, S32 fromZ, S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z), double endIn, double sideIn) {
     const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
     const S32 deck = o->Y + f->DeckY;
-    if (abs(hero->Obj.Y - deck) > 300 || !FerryOnDeck(f, o->X, o->Z, o->Beta, hero->Obj.X, hero->Obj.Z)) return;
+    if (abs(fromY - deck) > 300 || !FerryOnDeck(f, o->X, o->Z, o->Beta, fromX, fromZ)) return NULL;
     // (the deck's floor as FerryOnDeck has it: a raised ramp's side ends at the hull)
     double x0 = f->Box[0], x1 = f->Box[2];
     const double z0 = f->Box[1], z1 = f->Box[3];
@@ -30369,39 +30447,71 @@ void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
         if (s_ferryFold[1] > RACE_FERRY_RAMP_OPEN && x0 < -f->HullHalf) x0 = -f->HullHalf;
     }
     double ox, oz, nx, nz;
-    FerryLocal(o->X, o->Z, o->Beta, hero->Obj.X, hero->Obj.Z, &ox, &oz);
+    FerryLocal(o->X, o->Z, o->Beta, fromX, fromZ, &ox, &oz);
     FerryLocal(o->X, o->Z, o->Beta, *x, *z, &nx, &nz);
     const double a = o->Beta * 2 * 3.14159265358979 / 4096;
     const double cx = nx < x0 ? x0 : nx > x1 ? x1 : nx, cz = nz < z0 ? z0 : nz > z1 ? z1 : nz;
     const char *edge = NULL;
     double kx = nx, kz = nz;
-    if (kz < z0 + RACE_FERRY_END_IN && kz < oz && FerryDropPast(o, cx, z0 - RACE_FERRY_EDGE_PROBE, deck, floorAt)) {
-        const double lim = oz < z0 + RACE_FERRY_END_IN ? oz : z0 + RACE_FERRY_END_IN;
+    if (kz < z0 + endIn && kz < oz && FerryDropPast(o, cx, z0 - RACE_FERRY_EDGE_PROBE, deck, floorAt)) {
+        const double lim = oz < z0 + endIn ? oz : z0 + endIn;
         if (kz < lim) { kz = lim; edge = "-z end"; }
     }
-    if (kz > z1 - RACE_FERRY_END_IN && kz > oz && FerryDropPast(o, cx, z1 + RACE_FERRY_EDGE_PROBE, deck, floorAt)) {
-        const double lim = oz > z1 - RACE_FERRY_END_IN ? oz : z1 - RACE_FERRY_END_IN;
+    if (kz > z1 - endIn && kz > oz && FerryDropPast(o, cx, z1 + RACE_FERRY_EDGE_PROBE, deck, floorAt)) {
+        const double lim = oz > z1 - endIn ? oz : z1 - endIn;
         if (kz > lim) { kz = lim; edge = "+z end"; }
     }
-    if (kx < x0 + RACE_FERRY_WALL_IN && kx < ox && FerryDropPast(o, x0 - RACE_FERRY_EDGE_PROBE, cz, deck, floorAt)) {
-        const double lim = ox < x0 + RACE_FERRY_WALL_IN ? ox : x0 + RACE_FERRY_WALL_IN;
+    if (kx < x0 + sideIn && kx < ox && FerryDropPast(o, x0 - RACE_FERRY_EDGE_PROBE, cz, deck, floorAt)) {
+        const double lim = ox < x0 + sideIn ? ox : x0 + sideIn;
         if (kx < lim) { kx = lim; edge = "-x side"; }
     }
-    if (kx > x1 - RACE_FERRY_WALL_IN && kx > ox && FerryDropPast(o, x1 + RACE_FERRY_EDGE_PROBE, cz, deck, floorAt)) {
-        const double lim = ox > x1 - RACE_FERRY_WALL_IN ? ox : x1 - RACE_FERRY_WALL_IN;
+    if (kx > x1 - sideIn && kx > ox && FerryDropPast(o, x1 + RACE_FERRY_EDGE_PROBE, cz, deck, floorAt)) {
+        const double lim = ox > x1 - sideIn ? ox : x1 - sideIn;
         if (kx > lim) { kx = lim; edge = "+x side"; }
     }
-    if (!edge) return;
-    *x = (S32)lround(o->X + kx * cos(a) + kz * sin(a));
-    *z = (S32)lround(o->Z - kx * sin(a) + kz * cos(a));
-    // (driven into it more than along it: its speed taken down)
+    if (edge) {
+        *x = (S32)lround(o->X + kx * cos(a) + kz * sin(a));
+        *z = (S32)lround(o->Z - kx * sin(a) + kz * cos(a));
+    }
+    const S32 sx = FerryInScene(*x, fromX), sz = FerryInScene(*z, fromZ);
+    if (sx != *x || sz != *z) {
+        *x = sx; *z = sz;
+        FerryLocal(o->X, o->Z, o->Beta, sx, sz, &kx, &kz);
+        edge = "raised side by the scene's edge";
+    }
+    if (!edge) return NULL;
+    // (driven into it more than along it: the car's speed taken down)
     const double want = hypot(nx - ox, nz - oz), kept = hypot(kx - ox, kz - oz);
-    if (want > 1 && kept < want * 0.5) ListBuggy[0].Speed /= 2;
+    if (Comportement == C_BUGGY && want > 1 && kept < want * 0.5) ListBuggy[0].Speed /= 2;
     static S32 told = 0;
     if (TimerRefHR - told > 2000 || TimerRefHR < told)
-        Log_Info("[racemod] car ferry (scene %d, actor %d): the car held at its deck's %s, the sea past it -- at (%.0f,%.0f) in the ferry's frame",
-                 (int)NumCube, f->Ferry, edge, kx, kz);
+        Log_Info("[racemod] car ferry (scene %d, actor %d): %s held at its deck's %s, the sea past it -- at (%.0f,%.0f) in the ferry's frame",
+                 (int)NumCube, f->Ferry, Comportement == C_BUGGY ? "the car" : "Twinsen", edge, kx, kz);
     told = TimerRefHR;
+    return edge;
+}
+void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
+    if (!RaceMod_Active() || Comportement != C_BUGGY) return;
+    const T_RACE_FERRY *f = FerryHere();
+    const T_OBJ_3D *him = &ListObjet[NUM_PERSO].Obj;
+    if (f) FerryEdges(f, him->X, him->Y, him->Z, x, z, floorAt, RACE_FERRY_END_IN, RACE_FERRY_WALL_IN);
+}
+// ... and on foot, on the giant taxi's (a ferry that is its own actor): he walks aboard over its ramp to its pilot, and walked out through
+// its castles and its raised side into the sea, or at the Francos off it, 7,000 up. (EXTFUNC.CPP: his move, after the road's rail.)
+#define RACE_FERRY_FOOT_IN 260
+static S32 FerryFootFloor(S32 x, S32 z) {
+    const S32 gx = x < 0 ? 0 : x > SCENE_EDGE_LAST ? SCENE_EDGE_LAST : x, gz = z < 0 ? 0 : z > SCENE_EDGE_LAST ? SCENE_EDGE_LAST : z;
+    S32 y = CalculAltitudeTerrain(gx, gz, 0), road;
+    int seg;
+    double lat, t;
+    if (RaisedAt(x + CurrentCubeX * 32768.0, z + CurrentCubeY * 32768.0, ListObjet[NUM_PERSO].Obj.Y + 300, RAISED_PAD, &road, &seg, &lat, &t) && road > y) y = road;
+    return y;
+}
+void RaceMod_FerryFoot(S32 ox, S32 oy, S32 oz, S32 *x, S32 *z) {
+    if (!RaceMod_Active() || Comportement == C_BUGGY || !s_nbFerries) return;
+    const T_RACE_FERRY *f = FerryHere();
+    if (!f || ListObjet[f->Ferry].IndexFile3D != f->DeckEntity || ListObjet[f->Ferry].GenBody != f->DeckBody) return;
+    FerryEdges(f, ox, oy, oz, x, z, FerryFootFloor, RACE_FERRY_FOOT_IN, RACE_FERRY_FOOT_IN);
 }
 // The ferry's own films (the user, 2026-12-18: "model a new movie for when Twinsen is taking the Ferry between Citadel and Desert Island,
 // we'll probably end up modelling 3 different ferry videos"): files beside the movie bank, FERRY1.MPG to FERRY9.MPG (PLAYACF.CPP
@@ -30479,6 +30589,16 @@ S32 RaceMod_DrawnAfter(S32 a, S32 b) {
         // on the duvet", 2026-12-14)
         if (ca >= 0 && b >= 0 && b < NbObjets && b != a && sb < 0 && (ListObjet[b].Obj.X < s_bedWest || ListObjet[b].Obj.Z < s_bedNorth)) return 1;
     }
+    // (the ferry's pilot after it, wherever he stands on it)
+    if (a > 0 && a == s_ferryPilot && b == s_ferryPilotDeck && s_ferryPilotScene == (S32)NumCube && RaceMod_Active()) return 1;
+    // (and of Twinsen and the pilot on one deck the nearer to the camera last: by their boxes the pilot came after the car as often as not,
+    // and the deck between him and the camera, drawn again over him -- FerryDrawOver -- hid the car standing on it)
+    if (s_ferryPilot > 0 && s_ferryPilotScene == (S32)NumCube && s_deckBelowScene == (S32)NumCube && s_deckBelow[1] == s_ferryPilotDeck && RaceMod_Active() &&
+        ((a == NUM_PERSO && b == s_ferryPilot) || (a == s_ferryPilot && b == NUM_PERSO))) {
+        const double ax = ListObjet[a].Obj.X - (double)CameraX, az = ListObjet[a].Obj.Z - (double)CameraZ;
+        const double bx = ListObjet[b].Obj.X - (double)CameraX, bz = ListObjet[b].Obj.Z - (double)CameraZ;
+        return ax * ax + az * az < bx * bx + bz * bz;
+    }
     return a == NUM_PERSO && b > 0 && s_deckBelowScene == (S32)NumCube && RaceMod_Active() && (b == s_deckBelow[0] || b == s_deckBelow[1]);
 }
 // (and a sprite actor -- a door -- in the wall behind the bed, north or west of it: the bed's cover, and Twinsen in bed under it, after
@@ -30509,28 +30629,30 @@ S32 RaceMod_DrawnAfterSprite(S32 a, S32 sprite) {
 #define RACE_FERRY_CAR_HIGH 900
 #define RACE_FERRY_HIM_WIDE 250
 #define RACE_FERRY_HIM_HIGH 1300
-static void FerryDrawOver(void) {
-    if (s_deckBelowScene != (S32)NumCube || CubeMode != CUBE_EXTERIEUR) return;
+// ... and over its pilot (`who`), at his place on it
+static void FerryDrawOver(S32 who) {
+    const int pilot = who != NUM_PERSO;
+    if ((pilot ? s_ferryPilotScene : s_deckBelowScene) != (S32)NumCube || CubeMode != CUBE_EXTERIEUR) return;
     const T_RACE_FERRY *f = FerryHere();
-    const S32 num = s_deckBelow[1];
+    const S32 num = pilot ? s_ferryPilotDeck : s_deckBelow[1];
     if (!f || num <= 0 || num >= NbObjets) return;
-    T_OBJET *hero = &ListObjet[NUM_PERSO], *deck = &ListObjet[num];
+    T_OBJET *hero = &ListObjet[who], *deck = &ListObjet[num];
     if ((deck->Flags & INVISIBLE) || deck->GenBody == NO_BODY || !(deck->WorkFlags & WAS_DRAWN)) return;
     double x, z, cx, cz;
     FerryLocal(deck->Obj.X, deck->Obj.Z, deck->Obj.Beta, hero->Obj.X, hero->Obj.Z, &x, &z);
     FerryLocal(deck->Obj.X, deck->Obj.Z, deck->Obj.Beta, CameraX, CameraZ, &cx, &cz);
     const double cy = CameraY - deck->Obj.Y, y = hero->Obj.Y - deck->Obj.Y;
     double halfX = RACE_FERRY_HIM_WIDE, halfZ = RACE_FERRY_HIM_WIDE, high = RACE_FERRY_HIM_HIGH;
-    if (Comportement == C_BUGGY) {
+    if (!pilot && Comportement == C_BUGGY) {
         const double turn = (hero->Obj.Beta - deck->Obj.Beta) * 2 * 3.14159265358979 / 4096, s = fabs(sin(turn)), c = fabs(cos(turn));
         halfX = s * RACE_FERRY_CAR_LONG + c * RACE_FERRY_CAR_WIDE;
         halfZ = c * RACE_FERRY_CAR_LONG + s * RACE_FERRY_CAR_WIDE;
         high = RACE_FERRY_CAR_HIGH;
     }
     double x0 = x - halfX, x1 = x + halfX, z0 = z - halfZ, z1 = z + halfZ;
-    if (z0 < f->Box[1]) z0 = f->Box[1];
-    if (z1 > f->Box[3]) z1 = f->Box[3];
-    if (f->HullHalf > 0) {
+    if (!pilot && z0 < f->Box[1]) z0 = f->Box[1];
+    if (!pilot && z1 > f->Box[3]) z1 = f->Box[3];
+    if (!pilot && f->HullHalf > 0) {
         const double side = f->HullHalf - 60;
         const int up0 = !f->RampSide || !s_ferryFoldSet || s_ferryFold[1] > RACE_FERRY_RAMP_OPEN, up1 = !f->RampSide || !s_ferryFoldSet || s_ferryFold[0] > RACE_FERRY_RAMP_OPEN;
         if (up0 && x > -side && x0 < -side) x0 = -side;
@@ -30552,7 +30674,11 @@ static void FerryDrawOver(void) {
     if (depth != his) Switch_Fillers(depth ? FILL_POLY_FOG_NZW : FILL_POLY_FOG);
     LongWorldRotatePoint(deck->Obj.X, deck->Obj.Y, deck->Obj.Z);
     SetCLUT(PalLevel + 16 * BoundRegleTrois(0, 15, ClipZFar - StartZFog, CameraZrClip - Z0 - StartZFog));
-    const S32 drawn = ObjectDisplay(&deck->Obj);
+    // (with the ferry's pilot and Twinsen both on it only where this one is on the screen: elsewhere the deck's near side would hide the other.
+    // Alone, all of it: a ramp folded up before him hides his shadow too)
+    if (s_ferryPilot > 0 && s_ferryPilotScene == (S32)NumCube && s_ferryPilotDeck == num) SetClip(sx0 - 1, sy0 - 1, sx1 + 1, sy1 + 1);
+    const S32 drawn = ClipXMin <= ClipXMax && ClipYMin <= ClipYMax && ObjectDisplay(&deck->Obj);
+    UnsetClip();
     ObjPast.Sides = 0;
     if (depth != his) Switch_Fillers(his ? FILL_POLY_FOG_NZW : FILL_POLY_FOG);
     if (kept) memcpy(Obj_ListRotatedPoints, keep, sizeof keep);
@@ -30565,7 +30691,7 @@ static void FerryDrawOver(void) {
 // (the sleeper's groups drawn again after their cover's prop, just drawn: OBJECT.CPP AffOneObject. The prop's box on the screen takes
 // theirs in)
 void RaceMod_DrawOver(S32 numobj) {
-    if (numobj == NUM_PERSO && RaceMod_Active()) FerryDrawOver();
+    if ((numobj == NUM_PERSO || numobj == s_ferryPilot) && numobj >= 0 && RaceMod_Active()) FerryDrawOver(numobj);
     const int k = numobj > 0 && RaceMod_Active() ? BedNowOf(numobj, 0) : -1;
     if (k < 0 || !s_bedNow[k].Arms || !s_bedNow[k].Under || s_bedNow[k].Sleeper < 0 || s_bedNow[k].Sleeper >= NbObjets) return;
     T_OBJET *hero = &ListObjet[s_bedNow[k].Sleeper];
@@ -30833,8 +30959,30 @@ static void FerryRamps(const T_RACE_FERRY *f, int deckActor, T_OBJET *hero, int 
         }
     }
 }
+// The ferry's pilot (ferry_pilot=) at his place on it, as it is this frame: the giant taxi's, at its wheel on the stern castle (the user,
+// 2026-12-26: "We need to add a taxi driver for the new taxi we added to Otringal"). An actor of the scene's like another -- he moves as
+// he stands, and talks -- that nothing else moves.
+static void FerryPilot(const T_RACE_FERRY *f, S32 deckActor) {
+    s_ferryPilot = -1; s_ferryPilotScene = (S32)NumCube; s_ferryPilotDeck = deckActor;
+    if (f->Pilot[0] < 0) return;
+    for (int i = 1; i < NbObjets; i++) {
+        T_OBJET *him = &ListObjet[i];
+        if (him->IndexFile3D != f->Pilot[0] || him->GenBody != f->Pilot[1] || (him->WorkFlags & OBJ_DEAD)) continue;
+        const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
+        const double a = o->Beta * 2 * 3.14159265358979 / 4096, lx = f->Pilot[2], lz = f->Pilot[4];
+        him->Obj.X = (S32)lround(o->X + lx * cos(a) + lz * sin(a));
+        him->Obj.Y = o->Y + f->Pilot[3];
+        him->Obj.Z = (S32)lround(o->Z - lx * sin(a) + lz * cos(a));
+        him->WorkFlags &= ~FALLING;
+        const S32 beta = (o->Beta + f->Pilot[5]) & 4095;
+        if (him->Obj.Beta != beta) { him->Obj.Beta = beta; ClearRealAngle(him); }
+        s_ferryPilot = i;
+        return;
+    }
+}
 static void FerryFrame(S32 now) {
     const T_RACE_FERRY *f = FerryHere();
+    if (!f) s_ferryPilot = -1;
     if (!f) { s_ferryWasSet = 0; s_ferryArriveFrames = 0; s_ferryArrived = 0; s_ferryHoldWas = 0; s_ferryQuayHold = 0; s_ferryStillFrames = 0; s_ferryFoldSet = 0; s_deckBelow[0] = s_deckBelow[1] = -1; return; }
     T_OBJET *ferry = &ListObjet[f->Ferry];
     // (the game's ferry hidden, the car ferry's body where it is)
@@ -30849,6 +30997,7 @@ static void FerryFrame(S32 now) {
         if (deck->Obj.Beta != ferry->Obj.Beta) { deck->Obj.Beta = ferry->Obj.Beta; ClearRealAngle(deck); }
     }
     if (deckActor != f->Ferry && !(ferry->Flags & INVISIBLE)) ferry->Flags |= INVISIBLE;
+    FerryPilot(f, deckActor);
     T_OBJET *hero = &ListObjet[NUM_PERSO];
     // (on its deck or a ramp let down, at the deck's height or over it: drawn after the ferry -- the drawing's sort, RaceMod_DrawnAfter)
     {
