@@ -1264,7 +1264,7 @@ def post(s, rgb, depth, t, rain=1.0, lamps=(), seed=7, flash=0.0, puffs=(), craf
     img = craft_layer(s, img, depth, crafts, flash)
     img = glow(img)
     col, al = rain_layer(s, depth, t, rain, seed, lamps)
-    lift = 1.0 + 0.8 * min(flash, 1.2)
+    lift = (1.0 + 0.8 * min(flash, 1.2)) * s.fade         # (the rain comes and goes with the picture: not over the black)
     img = img * (1 - al[:, :, None] * 0.35) + col * lift
     return np.clip(img, 0, 1)
 
