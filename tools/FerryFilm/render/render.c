@@ -40,9 +40,10 @@ static inline V reflectv(V d, V n) { return sub(d, mul(n, 2 * dot(d, n))); }
 #define MAT_SKIN 1     /* soft, wrapped light and a warm rim */
 #define MAT_PRELIT 2   /* the colour already carries its light (the islands' baked ground) */
 #define MAT_GLOW 4     /* lit by nothing: its colour as it is */
+#define MAT_BARE 8     /* casts no shadow: a whisker's, soft-edged, is a broad dark stripe on whatever stands beside it */
 typedef struct { float r, g, b, spec, shin, flags, refl, pad; } Mat;
 typedef struct { int type, group, mat, op; float k, scale; float p[8]; float inv[12]; float fwd[12]; } Prim;
-typedef struct { V lo, hi; int first, count; } Group;
+typedef struct { V lo, hi; int first, count;  int bare; } Group;   /* bare: casts no shadow (every solid of it MAT_BARE) */
 typedef struct { float ax, az, bx, bz, r0, r1, strength, freq; } Foam;
 typedef struct {
     int w, h, ss;
@@ -76,6 +77,7 @@ static BoltPt *bolt; static int nBolt;
 static Mat *mats; static int nMats;
 static Prim *prims; static int nPrims;
 static Group *groups; static int nGroups;
+static __thread int shadowRay;         /* a light's ray: the groups too fine to shade anything (whiskers: bare) aren't there for it */
 static Foam *foams; static int nFoams;
 
 /* ---- triangles ---- */
@@ -498,7 +500,9 @@ static void buildFar(void) {
     for (int c = 0; c < nc; c++) {
         int ix = c % farN[0], iy = (c / farN[0]) % farN[1], iz = c / (farN[0] * farN[1]);
         V mid = v3(lo.x + (ix + 0.5f) * farCell.x, lo.y + (iy + 0.5f) * farCell.y, lo.z + (iz + 0.5f) * farCell.z);
+        shadowRay = 1;      /* (without the bare ones the nearest is further off: the lists must do for a light's ray too) */
         reach[c] = (fmaxf(map(mid, NULL), 0) + half) * 1.5f + 0.02f;
+        shadowRay = 0;
     }
     for (int c = 0; c < nc; c++) {
         int ix = c % farN[0], iy = (c / farN[0]) % farN[1], iz = c / (farN[0] * farN[1]);
@@ -529,6 +533,7 @@ static float map(V p, Surf *surf) {
             const int *L = &gridList[3 * c[0]], *bl = NULL; int n = c[1];
             for (int j = 0; j < n; j++, L += 3) {
                 int g = L[0];
+                if (shadowRay && groups[g].bare) continue;
                 float bd = boxDist(groups[g].lo, groups[g].hi, p);
                 if (bd > best) continue;
                 float d = L[2] < 0 ? groupDist(&groups[g], p, NULL) : groupDistL(&groups[g], gridPrims + L[1], L[2], p, NULL);
@@ -550,6 +555,7 @@ static float map(V p, Surf *surf) {
         int c = ix + farN[0] * (iy + farN[1] * iz);
         for (int i = farStart[c]; i < farStart[c + 1]; i++) {
             int g = farList[i];
+            if (shadowRay && groups[g].bare) continue;
             float bd = boxDist(groups[g].lo, groups[g].hi, p);
             if (bd > best) continue;
             float d = groupDist(&groups[g], p, NULL);
@@ -560,6 +566,7 @@ static float map(V p, Surf *surf) {
         return best;
     }
     for (int g = 0; g < nGroups; g++) {
+        if (shadowRay && groups[g].bare) continue;
         float bd = boxDist(groups[g].lo, groups[g].hi, p);
         if (bd > best) continue;
         float d = groupDist(&groups[g], p, NULL);
@@ -930,7 +937,10 @@ static float shadowAt(V p, V n) {
     V ro = add(p, mul(n, 0.004f));
     float tm, u, v;
     if (meshHit(ro, S.sunDir, 1e30f, &tm, &u, &v, 1) >= 0) return 0;
-    return sdfShadow(ro, S.sunDir, 14);
+    shadowRay = 1;
+    float sh = sdfShadow(ro, S.sunDir, 14);
+    shadowRay = 0;
+    return sh;
 }
 static float aoAt(V p, V n) {
     if (!nGroups) return 1;
@@ -967,7 +977,11 @@ static V lampsAt(const Hit *h, V rd, V alb, int full) {
             V ro = add(h->p, mul(n, 0.004f));
             float tm, u, v, reach = fmaxf(0.0f, d - fmaxf(L->radius, L->clear));
             if (meshHit(ro, l, reach, &tm, &u, &v, 2) >= 0) sh = 0;
-            else sh = sdfShadowTo(ro, l, L->shadow == 2 ? -1 : 10, reach, d, L->radius);
+            else {
+                shadowRay = 1;
+                sh = sdfShadowTo(ro, l, L->shadow == 2 ? -1 : 10, reach, d, L->radius);
+                shadowRay = 0;
+            }
         }
         if (sh <= 0) continue;
         V c = mul(mulv(alb, L->col), diff * att * sh * (h->prelit ? 0.8f : 1.0f));
@@ -1212,6 +1226,10 @@ int main(int argc, char **argv) {
             Group *g = &groups[nGroups - 1]; g->count++;
             g->lo = v3(fminf(g->lo.x, lo.x), fminf(g->lo.y, lo.y), fminf(g->lo.z, lo.z)); g->hi = v3(fmaxf(g->hi.x, hi.x), fmaxf(g->hi.y, hi.y), fmaxf(g->hi.z, hi.z));
         } else { Group *g = &groups[nGroups++]; g->first = i; g->count = 1; g->lo = lo; g->hi = hi; }
+    }
+    for (int g = 0; g < nGroups; g++) {
+        groups[g].bare = 1;
+        for (int i = 0; i < groups[g].count; i++) if (!((int)mats[prims[groups[g].first + i].mat].flags & MAT_BARE)) groups[g].bare = 0;
     }
     buildGrid(); buildFar();
     S.sunDir = norm(S.sunDir);

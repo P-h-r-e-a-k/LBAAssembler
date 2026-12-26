@@ -989,7 +989,7 @@ def bunny_materials(s):
     m('tim_red', srgb(190, 52, 60), 0.3, 30)
     m('tray', srgb(214, 186, 110), 0.9, 70, refl=0.2)
     m('tim_glass', srgb(52, 168, 128), 0.9, 90, refl=0.15)
-    m('whisker', srgb(236, 226, 206), 0.1, 10)
+    m('whisker', srgb(236, 226, 206), 0.1, 10, flags=BARE)
 
 
 def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris'):

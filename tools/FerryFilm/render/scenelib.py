@@ -8,7 +8,7 @@ import numpy as np
 
 SPHERE, RCONE, BOX, TORUS, CYL, ELLIPSOID, CCONE, RBOX = range(8)
 UNION, SUB, PAINT = range(3)
-SKIN, PRELIT, GLOW = 1, 2, 4
+SKIN, PRELIT, GLOW, BARE = 1, 2, 4, 8          # (BARE: casts no shadow)
 
 
 def T(x, y, z):
