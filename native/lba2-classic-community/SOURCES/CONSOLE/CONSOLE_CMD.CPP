@@ -1116,7 +1116,7 @@ static void cmd_playvideo(int argc, const char *argv[]) {
     }
     // Validate the name up front (PlayAcf returns 0 for both "not found" and normal
     // completion, so its return can't distinguish them). A name the bank's list
-    // doesn't have may be a film in a file of its own (VIDEO\<NAME>.SMK, Acf_LooseFilm).
+    // doesn't have may be a film in a file of its own (VIDEO\<NAME>.MPG or .SMK, Acf_LooseFilm).
     char loose[ADELINE_MAX_PATH];
     if (GetNumAcf(argv[1]) < 0 && !Acf_LooseFilm(argv[1], loose, ADELINE_MAX_PATH)) {
         Console_Print("playvideo: no video named '%s' (run listvideos for names)", argv[1]);

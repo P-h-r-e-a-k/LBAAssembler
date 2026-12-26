@@ -5,6 +5,7 @@ build_test/
 build_logs/
 out/
 LIB386/libsmacker/
+LIB386/plmpeg/
 LIB386/AIL/SDL/stb_vorbis.c
 LIB386/AIL/SDL/stb_vorbis.h
 LIB386/FILEIO/stb_image_write.h

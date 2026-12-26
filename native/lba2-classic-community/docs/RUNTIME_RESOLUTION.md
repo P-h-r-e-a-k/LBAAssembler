@@ -186,7 +186,7 @@ The runtime switch is gated on game state being in a "safe to tear down framebuf
 
 Implementation: a single static `Res_SwitchAllowedReason()` predicate that walks the flags and returns either `NULL` (allowed) or a short user-facing reason. Both console and menu paths check it; menu greys the resolution list with a one-line tooltip; console prints "Not now: no scene loaded yet." and returns.
 
-A cinematic is not gated: the decoder keeps its own copy of the frame, and `PlayAcf` works its picture's place in `Log` out again whenever the size it was laid out for is not the live one (`LayOutFilm` in `PLAYACF.CPP`). A switch made while one plays -- the console's, or the race game's window resized -- redraws the frame that is up at the new size and the film goes on, with or without a scene loaded. The keep/revert dialog comes after it, from `MainLoop`.
+A cinematic is not gated: the decoder keeps its own copy of the frame, and `PlayAcf` works its picture's place in `Log` out again whenever the size it was laid out for is not the live one (`LayOutFilm` in `PLAYACF.CPP`). A switch made while one plays -- the console's, or the race game's window resized -- redraws the frame that is up at the new size and the film goes on, with or without a scene loaded. A film in an MPEG-1 file of its own (`LayOutFilmFile`) does the same; its picture never lies in `Log` but is painted over the present's ARGB frame (`SetFramePainter`, `SDL.CPP`), scaled to fill the screen with at most an eighth of it cut (`Video_ComputeFilmRect`, `VIDEO_FIT.H`). The keep/revert dialog comes after it, from `MainLoop`.
 
 ## Persistence
 

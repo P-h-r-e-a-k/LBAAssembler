@@ -28,6 +28,7 @@ static bool paletteInitialized = false;
 static U8 paletteRgb[PAL_MAX_COLORS * 3];
 S32 screenLockCount = 0;
 bool frameDirty = false;
+static PrePresentFn s_painter = NULL; // (the frame painted in Log's place: SetFramePainter)
 static PrePresentFn s_prePresent = NULL;
 static PrePresentFn s_overlayPrePresent = NULL;
 static PrePresentNeedsArgbFn s_prePresentNeedsArgb = NULL;
@@ -239,6 +240,20 @@ void CopyShownFrame(void *dst) {
         memcpy(dst, Phys, (size_t)ModeResX * (size_t)ModeResY);
 }
 
+void SetFramePainter(PrePresentFn fn) { s_painter = fn; }
+
+U32 *PaintedFrame(void) {
+    if (s_painter == NULL)
+        return NULL;
+    U32 *frame = (U32 *)malloc((size_t)ModeDesiredX * ModeDesiredY * sizeof(U32));
+    if (frame == NULL)
+        return NULL;
+    s_painter(frame, ModeDesiredX * sizeof(U32), ModeDesiredX, ModeDesiredY, paletteRgb);
+    for (size_t i = 0; i < (size_t)ModeDesiredX * ModeDesiredY; ++i)
+        frame[i] &= 0x00FFFFFF;
+    return frame;
+}
+
 void SetPrePresentCallback(PrePresentFn fn) { s_prePresent = fn; }
 void SetOverlayPrePresentCallback(PrePresentFn fn) { s_overlayPrePresent = fn; }
 void SetPrePresentNeedsArgb(PrePresentNeedsArgbFn fn) { s_prePresentNeedsArgb = fn; }
@@ -254,6 +269,8 @@ static bool s_inCallbacks = false; /* the present's callbacks are running: a com
 bool Video_InPresentCallbacks(void) { return s_inCallbacks; }
 
 static void ApplyOverlays(U32 *pixels, U32 pitch, U32, U32, const U8 *palette) {
+    if (s_painter && pixels)
+        s_painter(pixels, pitch, ModeDesiredX, ModeDesiredY, palette);
     s_inCallbacks = true;
     if (s_prePresent)
         s_prePresent(pixels, pitch, ModeResX, ModeResY, palette);
@@ -272,7 +289,8 @@ static bool OverlayDraws(PrePresentFn overlay, PrePresentNeedsArgbFn draws) {
    palette indices go as they are and the present shader looks them up (R8 present); otherwise the frame is converted here, the
    overlays draw on it, and the ARGB frame goes. */
 static void PresentFrameGpu(const U8 *framePalette) {
-    const S32 needsArgb = (s_prePresentNeedsArgb != NULL && s_prePresentNeedsArgb()) ||
+    const S32 needsArgb = s_painter != NULL ||
+                          (s_prePresentNeedsArgb != NULL && s_prePresentNeedsArgb()) ||
                           (s_overlayPrePresentNeedsArgb != NULL && s_overlayPrePresentNeedsArgb());
     if (!needsArgb) {
         /* (the callbacks still run -- the control socket and the console are served there -- with no frame to draw on: every query said
@@ -288,7 +306,7 @@ static void PresentFrameGpu(const U8 *framePalette) {
     RebuildPaletteLUT();
     paletteLUT[0] &= 0x00FFFFFF; // (index 0: transparent over the GPU's frame)
     const U8 *logMem = (const U8 *)Log;
-    for (U32 y = 0; y < ModeDesiredY; ++y) {
+    for (U32 y = 0; y < ModeDesiredY && s_painter == NULL; ++y) { // (a painter covers the whole of it)
         const U8 *srcRow = logMem + y * ModeDesiredX;
         U32 *dstRow = (U32 *)((U8 *)pixels + y * pitch);
         for (U32 x = 0; x < ModeDesiredX; ++x)
@@ -314,7 +332,8 @@ static void PresentFrame() {
     /* A frame no overlay draws on is written straight into the texture; the callbacks still run, with no frame to draw on, since the
        control socket is served there. One an overlay draws on is put together in the present's own memory (SDL3_Present): the console
        reads the pixels under it, and a locked texture is slow to read. */
-    const bool overlays = OverlayDraws(s_prePresent, s_prePresentNeedsArgb) ||
+    const bool overlays = s_painter != NULL ||
+                          OverlayDraws(s_prePresent, s_prePresentNeedsArgb) ||
                           OverlayDraws(s_overlayPrePresent, s_overlayPrePresentNeedsArgb);
     if (!overlays)
         ApplyOverlays(NULL, 0, ModeDesiredX, ModeDesiredY, framePalette);

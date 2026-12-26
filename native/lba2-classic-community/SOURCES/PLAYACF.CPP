@@ -32,6 +32,7 @@ extern "C" __declspec(dllimport) unsigned long __stdcall GetFileAttributesA(cons
 
 #ifdef USE_MVIDEO_SMACKER
 #include "VIDEO_SOURCE.H"
+#include "FILM_FILE.H" /* a film in a file of its own, MPEG-1 */
 #include "INPUT.H"
 #include "MESSAGE.H"
 #include <AIL/VIDEO_AUDIO.H>
@@ -235,7 +236,7 @@ S32 GetNumAcf(const char *name) {
 }
 
 //---------------------------------------------------------------------------
-/* Films outside the movie bank: <name>.smk in the bank's folder (a name with or without its extension). The bank's list
+/* Films outside the movie bank: <name>.mpg in the bank's folder, or else <name>.smk (a name with or without its extension). The bank's list
    (RESS_ACFLIST) and its FLAG_ACF bits know nothing of them: they are played when asked for by name and not replayed by
    PlayAllAcf. */
 S32 Acf_LooseFilm(const char *name, char *out, U32 size) {
@@ -252,9 +253,14 @@ S32 Acf_LooseFilm(const char *name, char *out, U32 size) {
             return FALSE;
         file[i] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
     }
-    memcpy(file + len, ".SMK", 5);
-    GetMoviePath(out, (U16)size, file);
-    return ExistsFileOrDir(out) ? TRUE : FALSE;
+    static const char *const kinds[2] = {".MPG", ".SMK"};
+    for (S32 k = 0; k < 2; k++) {
+        memcpy(file + len, kinds[k], 5);
+        GetMoviePath(out, (U16)size, file);
+        if (ExistsFileOrDir(out))
+            return TRUE;
+    }
+    return FALSE;
 }
 
 //---------------------------------------------------------------------------
@@ -506,6 +512,224 @@ static void PushCurrentFrameVideoAudio(smk smkObject, const int *tracksToPlay, i
     }
     PushVideoAudio(mixBuf, (U32)maxSize);
 }
+/* ---- A film in a file of its own, MPEG-1 (FILM_FILE.H): true colour, any size. Its picture is painted over the whole of the window's
+   frame as it is presented (SetFramePainter), on every renderer; Log stays black under it. ---- */
+
+static struct {
+    U32 *pixels; /* the picture at the size it is shown, dstW x dstH */
+    size_t room;
+    U32 screenW, screenH; /* the render size it was laid out for */
+    S32 x0, y0, dstW, dstH;
+    double cutX, cutY;
+} s_film;
+
+/* The frame: the picture where it was laid out, black round it. The palette is the fade's (FadeToBlack): white's level is how much of
+   the picture's light is left. */
+static void PaintFilm(U32 *frame, U32 pitch, U32 width, U32 height, const U8 *palette_rgb) {
+    const U32 light = palette_rgb ? palette_rgb[255 * 3] : 255;
+    const S32 there = s_film.pixels && width == s_film.screenW && height == s_film.screenH;
+    for (U32 y = 0; y < height; y++) {
+        U32 *row = (U32 *)((U8 *)frame + (size_t)y * pitch);
+        const S32 line = (S32)y - s_film.y0;
+        if (!there || line < 0 || line >= s_film.dstH || light == 0) {
+            for (U32 x = 0; x < width; x++)
+                row[x] = 0xFF000000u;
+            continue;
+        }
+        const U32 *from = s_film.pixels + (size_t)line * s_film.dstW;
+        U32 *to = row + s_film.x0;
+        for (S32 x = 0; x < s_film.x0; x++)
+            row[x] = 0xFF000000u;
+        for (U32 x = (U32)(s_film.x0 + s_film.dstW); x < width; x++)
+            row[x] = 0xFF000000u;
+        if (light >= 255) {
+            memcpy(to, from, (size_t)s_film.dstW * sizeof(U32));
+            continue;
+        }
+        for (S32 x = 0; x < s_film.dstW; x++) {
+            const U32 c = from[x];
+            to[x] = 0xFF000000u | ((((c & 0xFF00FFu) * light) >> 8) & 0xFF00FFu) | ((((c & 0x00FF00u) * light) >> 8) & 0x00FF00u);
+        }
+    }
+}
+
+/* Lay the film out for the render size there is now; TRUE when that is another than before (the picture is then to be drawn again). */
+static S32 LayOutFilmFile(const T_FILM *film) {
+    if (s_film.pixels && s_film.screenW == ModeDesiredX && s_film.screenH == ModeDesiredY)
+        return FALSE;
+    s_film.screenW = ModeDesiredX;
+    s_film.screenH = ModeDesiredY;
+    Video_ComputeFilmRect((S32)ModeDesiredX, (S32)ModeDesiredY, Film_Width(film), Film_Height(film), VideoFullScreen,
+                          &s_film.dstW, &s_film.dstH, &s_film.x0, &s_film.y0, &s_film.cutX, &s_film.cutY);
+    const size_t need = (size_t)s_film.dstW * (size_t)s_film.dstH;
+    if (need > s_film.room) {
+        free(s_film.pixels);
+        s_film.pixels = (U32 *)malloc(need * sizeof(U32));
+        s_film.room = s_film.pixels ? need : 0;
+    }
+    memset(Log, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
+    GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
+    return TRUE;
+}
+
+static void DrawFilmFile(const T_FILM_PICTURE *picture) {
+    if (!s_film.pixels || !FilmPicture_Draw(picture, s_film.pixels, s_film.dstW, s_film.dstW, s_film.dstH, s_film.cutX, s_film.cutY))
+        Log_Error("Film: out of memory for a picture of %dx%d", (int)s_film.dstW, (int)s_film.dstH);
+}
+
+static void ShowFilmFile(void) {
+    BoxStaticAdd(0, 0, (S32)(ModeDesiredX - 1), (S32)(ModeDesiredY - 1));
+    BoxUpdate();
+}
+
+/* Play the film at <path> to its end, or till the player stops it. What is on the screen before and after is PlayAcf's contract. */
+static void PlayFilmFile(const char *name, const char *path) {
+    T_FILM *film = Film_Open(path);
+    if (!film) {
+        Log_Warn("[VIDEO] PlayAcf: '%s' can't be read from %s: skipped", name, path);
+        return;
+    }
+    StopMusic();
+    HQ_PauseSamples();
+
+    SetBlackPal();
+    BoxReset();
+    Cls();
+    BoxUpdate();
+    InitWaitNoKey();
+    InitWaitNoInput(I_JOY | I_FIRE | I_MENUS);
+
+    S32 opaque[4];
+    GpuRenderer_GetOverlayOpaqueRect(&opaque[0], &opaque[1], &opaque[2], &opaque[3]);
+    const S32 wholeOpaque = opaque[0] <= 0 && opaque[1] <= 0 && opaque[2] >= (S32)ModeDesiredX - 1 && opaque[3] >= (S32)ModeDesiredY - 1;
+
+    /* (the palette a film leaves to the fades: PaintFilm) */
+    U8 white[768];
+    memset(white, 255, sizeof(white));
+    white[0] = white[1] = white[2] = 0;
+    memset(&s_film, 0, sizeof(s_film));
+    LayOutFilmFile(film);
+    SetFramePainter(PaintFilm);
+
+    const double rate = Film_Rate(film);
+    const S32 soundRate = Film_SoundRate(film);
+    S32 sound = soundRate > 0 && StartVideoAudio(soundRate, 2, TRUE);
+    if (sound)
+        ApplyVideoVolume();
+    S32 soundLeft = sound; /* there is more of it to read */
+    double soundTo = 0.0;  /* read as far as this, in seconds of the film */
+    if (VideoLogIsEnabled())
+        Log_Info("[VIDEO] PlayAcf: playing '%s', %dx%d, %.2f pictures a second, sound %d, from %s", name, (int)Film_Width(film),
+                 (int)Film_Height(film), rate, (int)soundRate, path);
+
+    U32 start = 0, freezeStart = 0;
+    S32 frozen = FALSE, everFocused = FALSE, stop = FALSE;
+    U32 late = 0;
+    T_FILM_PICTURE picture;
+    for (U32 n = 0; !stop && Film_NextPicture(film, &picture); n++) {
+        /* (the sound a second and a half ahead of the picture, before it starts and all along) */
+        while (soundLeft && soundTo < n / rate + 1.5) {
+            static S16 pairs[FILM_SOUND_PAIRS * 2];
+            soundLeft = Film_NextSound(film, pairs);
+            if (soundLeft) {
+                PushVideoAudio(pairs, (U32)sizeof(pairs));
+                soundTo += (double)FILM_SOUND_PAIRS / soundRate;
+            }
+        }
+        const U32 nextDue = (U32)((n + 1) * 1000.0 / rate);
+        /* A picture already past its time is not drawn: the film keeps up with its sound on a slow machine. */
+        const S32 skipped = n > 0 && Timer_ClockSource() - start >= nextDue && !s_video_capture_path[0];
+        if (skipped) {
+            late++;
+        } else {
+            LayOutFilmFile(film);
+            DrawFilmFile(&picture);
+            if (n == 0) {
+                /* (FadeToBlack at the end needs to know a picture is showing: SetBlackPal above left FlagBlackPal set) */
+                FlagBlackPal = FALSE;
+                PaletteSync(white);
+            }
+            ShowFilmFile();
+        }
+        if (s_video_capture_path[0] && n >= 25u) {
+            if (U32 *shown = PaintedFrame()) {
+                SavePNGRGB(s_video_capture_path, shown, (S32)ModeDesiredX, (S32)ModeDesiredY);
+                free(shown);
+            }
+            s_video_capture_path[0] = '\0';
+            break;
+        }
+        if (n == 0) {
+            if (sound)
+                ResumeVideoAudio();
+            start = Timer_ClockSource();
+        }
+        for (;;) {
+            MyGetInput();
+            ManageTime();
+            if (MyKey == K_ESC || (Input & I_MENUS)) {
+                stop = TRUE;
+                break;
+            }
+            /* (the render size changed: the picture showing, at the new one) */
+            Res_ApplyWindowFit();
+            if (LayOutFilmFile(film)) {
+                DrawFilmFile(&picture);
+                ShowFilmFile();
+            }
+            if (AppActive)
+                everFocused = TRUE;
+            /* Held while the console is open or the window is in the background, as PlayAcf holds the game's own films: its schedule moved
+               on by as long. */
+            if (Console_IsOpen() || (everFocused && FocusPause_Stopped())) {
+                if (!frozen) {
+                    if (sound)
+                        PauseVideoAudio();
+                    freezeStart = Timer_ClockSource();
+                    frozen = TRUE;
+                }
+                ShowFilmFile();
+                continue;
+            }
+            if (frozen) {
+                start += Timer_ClockSource() - freezeStart;
+                if (sound) {
+                    ApplyVideoVolume(); /* (a volume written in the console meanwhile) */
+                    ResumeVideoAudio();
+                }
+                frozen = FALSE;
+            }
+            if (Timer_ClockSource() - start >= nextDue)
+                break;
+            /* (a pinned clock moves only by the steps minted here: PlayAcf's own loop) */
+            if (Timer_FixedDtActive())
+                Timer_FixedDtPumpPolled();
+            else
+                g_platform.system.delay_ms(1);
+        }
+    }
+    if (late > 0)
+        Log_Info("[VIDEO] '%s': %u pictures not shown, past their time", name, (unsigned)late);
+    StopVideoAudio();
+    Film_Close(film);
+
+    /* The picture out to black, and the screen left black (PlayAcf's contract). */
+    FadeToBlack(white);
+    SetFramePainter(NULL);
+    free(s_film.pixels);
+    memset(&s_film, 0, sizeof(s_film));
+    Cls();
+    BoxStaticFullflip();
+    SetBlackPal();
+    if (wholeOpaque)
+        GpuRenderer_SetOverlayOpaqueRect(0, 0, (S32)ModeDesiredX, (S32)ModeDesiredY);
+    else
+        GpuRenderer_SetOverlayOpaqueRect(opaque[0], opaque[1], opaque[2], opaque[3]);
+    FirstTime = AFF_ALL_FLIP;
+    HQ_ResumeSamples();
+    InitWaitNoKey();
+    InitWaitNoInput(I_MENUS);
+}
 #endif
 
 //---------------------------------------------------------------------------
@@ -574,6 +798,13 @@ S32 PlayAcf(const char *name) {
                 Log_Info("[VIDEO] PlayAcf: no movie bank, skipping '%s'", name);
             s_playacf_playing = 0;
             return 0;
+        }
+
+        const size_t pathLen = strlen(loosePath);
+        if (pathLen > 4 && !strcasecmp(loosePath + pathLen - 4, ".MPG")) {
+            PlayFilmFile(name, loosePath);
+            s_playacf_playing = 0;
+            return MyKey;
         }
 
         StopMusic();

@@ -162,6 +162,35 @@ int main() {
         }
     }
 
+    /* A film in a file of its own (Video_ComputeFilmRect): the screen filled where cutting an eighth of the picture at most does it. */
+    static const struct {
+        const char *name;
+        int modeX, modeY, srcW, srcH, fit;
+        int w, h, x, y;
+        double cutX, cutY;
+    } films[] = {
+        {"film 1920x1080", 1920, 1080, 1920, 1080, 1, 1920, 1080, 0, 0, 0.0, 0.0},
+        {"film 1280x720", 1280, 720, 1920, 1080, 1, 1280, 720, 0, 0, 0.0, 0.0},
+        {"film 3840x2160", 3840, 2160, 1920, 1080, 1, 3840, 2160, 0, 0, 0.0, 0.0},
+        {"film 1366x768", 1366, 768, 1920, 1080, 1, 1366, 768, 0, 0, 0.0, 0.0004},
+        {"film 1920x1200", 1920, 1200, 1920, 1080, 1, 1920, 1200, 0, 0, 0.05, 0.0},     /* 16:10: filled, a twentieth cut at each side */
+        {"film 640x480", 640, 480, 1920, 1080, 1, 640, 411, 0, 34, 0.0625, 0.0},        /* 4:3: an eighth cut in all, thin bars */
+        {"film 2560x1080", 2560, 1080, 1920, 1080, 1, 2194, 1080, 183, 0, 0.0, 0.0625}, /* 21:9: the same, bars at the sides */
+        {"film own 1920x1080", 1920, 1080, 1920, 1080, 0, 640, 360, 640, 360, 0.0, 0.0},
+        {"film own 640x480", 640, 480, 1920, 1080, 0, 640, 360, 0, 60, 0.0, 0.0},
+        {"film own 320x200", 320, 200, 1920, 1080, 0, 320, 180, 0, 10, 0.0, 0.0},
+    };
+    for (const auto &c : films) {
+        int w = -1, h = -1, x = -1, y = -1;
+        double cx = -1.0, cy = -1.0;
+        Video_ComputeFilmRect(c.modeX, c.modeY, c.srcW, c.srcH, c.fit, &w, &h, &x, &y, &cx, &cy);
+        if (w != c.w || h != c.h || x != c.x || y != c.y || cx < c.cutX - 0.0005 || cx > c.cutX + 0.0005 || cy < c.cutY - 0.0005 || cy > c.cutY + 0.0005) {
+            std::printf("FAIL %s: got {w=%d h=%d x0=%d y0=%d cut %.4f %.4f}, want {w=%d h=%d x0=%d y0=%d cut %.4f %.4f}\n",
+                        c.name, w, h, x, y, cx, cy, c.w, c.h, c.x, c.y, c.cutX, c.cutY);
+            failures++;
+        }
+    }
+
     if (failures != 0) {
         std::printf("test_video_fit: %d check(s) FAILED\n", failures);
         return 1;

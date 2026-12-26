@@ -226,8 +226,12 @@ target_compile_definitions(${LBA2_EXECUTABLE_NAME} PRIVATE ONE_GAME_DIRECTORY LB
         $<$<STREQUAL:${MVIDEO_BACKEND},null>:USE_MVIDEO_NULL>
         $<$<STREQUAL:${MVIDEO_BACKEND},smacker>:USE_MVIDEO_SMACKER>)
 if(MVIDEO_BACKEND STREQUAL "smacker")
-  target_sources(${LBA2_EXECUTABLE_NAME} PRIVATE VIDEO_SOURCE.CPP)
-  target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE libsmacker video_audio_resample)
+  target_sources(${LBA2_EXECUTABLE_NAME} PRIVATE VIDEO_SOURCE.CPP FILM_FILE.CPP FILM_PICTURE.CPP)
+  target_link_libraries(${LBA2_EXECUTABLE_NAME} PRIVATE libsmacker plmpeg video_audio_resample)
+  # A 1920x1080 film's pictures are scaled and coloured here, 15 to 30 a second, in a debug build too.
+  if(NOT MSVC)
+    set_source_files_properties(FILM_PICTURE.CPP PROPERTIES COMPILE_OPTIONS -O3)
+  endif()
 endif()
 
 # Configure all ASM files to be recognized as such (workaround for bug where .ASM uppercase extension is not recognized)

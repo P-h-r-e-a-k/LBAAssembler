@@ -144,6 +144,7 @@ dormant: `COPY`, `DEC`, `DEC_XCF`, `HERCUL_A`, `KEYB`.
 | `AIL/MILES` | platform | dormant | DOS Miles Sound System backend |
 | `FILEIO` | platform | live | File IO + `SAVEPNG` (port infra) |
 | `libsmacker` | platform | live | Vendored Smacker decoder (LGPL) — LBA2 cinematics (built when `MVIDEO_BACKEND=smacker`, the default) |
+| `plmpeg` | platform | live | Vendored MPEG-1 decoder (pl_mpeg, MIT) — films in files of their own, `VIDEO/<NAME>.MPG` (built with `libsmacker`) |
 | `SMACKER` | platform | dormant | Adeline Smacker wrapper subdir — not wired into the build |
 | `VIDEO_AUDIO_RESAMPLE` | platform | live | Audio resample for video (port infra) |
 | `SNAPSHOT` | platform | live | Screenshot / test-harness capture |

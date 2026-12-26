@@ -1760,6 +1760,7 @@ static void ShownPalette(U32 out[256]) {
 U32 *Control_FrameRGB(void) {
     const U32 w = (U32)ModeDesiredX, h = (U32)ModeDesiredY;
     if (w == 0 || h == 0 || !Log || !PtrPal) return NULL;
+    if (U32 *film = PaintedFrame()) return film; // (a film in true colour: Log has none of it)
     if (GpuRenderer_IsActive()) return ComposedGpuFrame();
     U32 *rgb = (U32 *)malloc(w * h * sizeof(U32));
     if (!rgb) return NULL;
@@ -1774,6 +1775,11 @@ U32 *Control_FrameRGB(void) {
 void Control_ScreenshotTo(const char *path) {
     const U32 w = (U32)ModeDesiredX;
     const U32 h = (U32)ModeDesiredY;
+    if (U32 *film = PaintedFrame()) { // (a film in true colour: Log has none of it)
+        SavePNGRGB((char *)path, film, (S32)w, (S32)h);
+        free(film);
+        return;
+    }
     if (GpuRenderer_IsActive() && w > 0 && h > 0) {
         if (U32 *composed = ComposedGpuFrame()) {
             SavePNGRGB((char *)path, composed, (S32)w, (S32)h);

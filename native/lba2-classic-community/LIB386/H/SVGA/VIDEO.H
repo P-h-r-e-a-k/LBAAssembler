@@ -57,6 +57,13 @@ void HandleEventsVideo(const PlatformEvent *event);
 typedef void (*PrePresentFn)(U32 *frameBuffer, U32 pitch, U32 width, U32 height, const U8 *palette_rgb);
 void SetPrePresentCallback(PrePresentFn fn);
 
+/** Paints the whole frame itself, in true colour, in Log's place: a film's picture (SOURCES/PLAYACF.CPP). The console and the other
+ *  overlays draw on top as ever. It gets the palette the frame is shown with, which a film leaves to the fades (FadeToBlack): all
+ *  white but for index 0, so any colour's level is how far the fade has gone. NULL: Log is the picture again. */
+void SetFramePainter(PrePresentFn fn);
+/** The painter's frame as a screenshot takes it, 0x00RRGGBB, ModeDesiredX x ModeDesiredY; the caller frees it. NULL with no painter. */
+U32 *PaintedFrame(void);
+
 /** Optional overlay rendered after the main pre-present callback. Used by the
  *  touch virtual gamepad overlay on Android so it draws on top of the console
  *  overlay. Same signature as PrePresentFn. */

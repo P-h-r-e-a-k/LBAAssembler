@@ -49,6 +49,43 @@ static inline void Video_ComputeCineRect(int modeX, int modeY, int fitToFrame,
     *dstY0 = (modeY - h) / 2;
 }
 
+/* Where a film in a file of its own goes (FILM_FILE.H), at the size it was made: srcW x srcH.
+
+     0 - centred: 640 wide, as the game's own films are.
+
+     1 - fit to screen: the whole screen, its picture cut at the sides or above
+         and below where the shapes differ. No more than an eighth of it is cut:
+         on a 4:3 screen a 16:9 film has bars too, thinner than uncut.
+
+   cutX and cutY are the share of the picture cut at each of the two edges. */
+#define VIDEO_FILM_MOST_CUT 0.125
+static inline void Video_ComputeFilmRect(int modeX, int modeY, int srcW, int srcH, int fitToFrame,
+                                         int *dstW, int *dstH,
+                                         int *dstX0, int *dstY0,
+                                         double *cutX, double *cutY) {
+    const double sx = (double)modeX / srcW;
+    const double sy = (double)modeY / srcH;
+    const double whole = sx < sy ? sx : sy;
+    double scale = sx < sy ? sy : sx;
+
+    if (!fitToFrame) {
+        scale = 640.0 / srcW;
+        if (scale > whole)
+            scale = whole;
+    } else if (scale > whole / (1.0 - VIDEO_FILM_MOST_CUT)) {
+        scale = whole / (1.0 - VIDEO_FILM_MOST_CUT);
+    }
+
+    const double w = srcW * scale;
+    const double h = srcH * scale;
+    *dstW = w < modeX ? (int)(w + 0.5) : modeX;
+    *dstH = h < modeY ? (int)(h + 0.5) : modeY;
+    *cutX = w > modeX ? (1.0 - modeX / w) / 2.0 : 0.0;
+    *cutY = h > modeY ? (1.0 - modeY / h) / 2.0 : 0.0;
+    *dstX0 = (modeX - *dstW) / 2;
+    *dstY0 = (modeY - *dstH) / 2;
+}
+
 /* Destination rectangle for a 640x480 picture shown with dialogue (#429): the
    scripts' PCX backdrops (LM_PCX, LM_PCX_MESS_OBJ: EffectPcx, EffectPcxMess)
    and the slideshow's stills. The PictureSize setting chooses (IMAGE_LOAD.H),

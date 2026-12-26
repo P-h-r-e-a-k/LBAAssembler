@@ -6264,7 +6264,7 @@ void EffectPcxMess(U8 numpcx, U8 *screen, U8 effect, S32 mess) {
 /*──────────────────────────────────────────────────────────────────────────*/
 
 void Introduction(void) {
-    /* (a race-track mod's story has an opening film of its own, where the game folder has the file, VIDEO\INTROLB.SMK -- its name begins
+    /* (a race-track mod's story has an opening film of its own, where the game folder has the file, VIDEO\INTROLB.MPG -- its name begins
        as the game's does, for its voice tracks: PlayAcf) */
     extern S32 RaceMod_Active(void);
     char own[ADELINE_MAX_PATH];

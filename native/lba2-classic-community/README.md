@@ -16,7 +16,7 @@ This repository is the community fork of the classic source release — a source
 - **Third-person camera** — optional follow camera in exterior scenes, orbited with the mouse or the right stick, and zoomed with the mouse wheel or the numpad ([docs/CAMERA.md](docs/CAMERA.md))
 - **Render smoothing** — optional texture filtering and dithered shading for the software rasterizer, off by default ([docs/GFX_OPTIONS.md](docs/GFX_OPTIONS.md))
 - **Modern audio backend** — SDL3 in place of the original Miles Sound System
-- **FMV playback** — via the bundled open-source libsmacker
+- **FMV playback** — via the bundled open-source libsmacker; a film in a file of its own (`VIDEO/<NAME>.MPG`, MPEG-1) in true colour at any size, via the bundled pl_mpeg
 - **Debug console** — always-on Quake-style console ([docs/CONSOLE.md](docs/CONSOLE.md))
 
 For a history of project changes, please see the [CHANGELOG.md](CHANGELOG.md).
@@ -146,7 +146,8 @@ lba2-classic-community/
 │   ├── SVGA/                 # Text/sprite/dirty-box rendering paths
 │   ├── SYSTEM/               # Platform/system/input/timer abstractions
 │   ├── H/                    # Shared legacy headers/types
-│   └── libsmacker/           # Open-source Smacker decoder (LGPL 2.1)
+│   ├── libsmacker/           # Open-source Smacker decoder (LGPL 2.1)
+│   └── plmpeg/               # MPEG-1 decoder, pl_mpeg (MIT)
 ├── tests/                    # Host tests + ASM↔CPP equivalence test wiring
 ├── docs/                     # Project documentation index and subsystem docs
 └── run_tests_docker.sh       # Docker wrapper for ASM↔CPP test workflows
