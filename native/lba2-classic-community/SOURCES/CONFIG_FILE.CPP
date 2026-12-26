@@ -72,14 +72,18 @@ static S32 StoredVSync = TRUE;
    the live flag is then no choice of theirs; the Voices row puts this one back
    when it leaves None (StepVoiceLanguage). */
 S32 StoredDisplayText = TRUE;
+static S32 StoredRenderer = GPU_RENDERER_BACKEND_NONE;
+/* The renderer the boot settled on, which is not always the one lba2.cfg names. */
+static S32 BootRenderer = GPU_RENDERER_BACKEND_NONE;
 
-/* Where the live value came from, for the four rows a per-run override can force.
+/* Where the live value came from, for the five rows a per-run override can force.
    Only those need it: the rule a source decides is what a forced run leaves
    behind, and a row no flag touches keeps its value either way. */
 static T_SETTING_SOURCE SourceTexFilter = SETTING_FROM_DEFAULT;
 static T_SETTING_SOURCE SourcePresentFilter = SETTING_FROM_DEFAULT;
 static T_SETTING_SOURCE SourceFixedTimestep = SETTING_FROM_DEFAULT;
 static T_SETTING_SOURCE SourceVSync = SETTING_FROM_DEFAULT;
+static T_SETTING_SOURCE SourceRenderer = SETTING_FROM_DEFAULT;
 
 /* The value to write for such a setting: the stored preference while the live
    value is still the one the override forced, otherwise the live value, because
@@ -122,6 +126,13 @@ static S32 ForcedPresentFilter(void) {
    player's choice, the stored column, is what is written. */
 static S32 LiveFollowCamera(void) {
     return FollowCamera;
+}
+
+/* What the boot settled on is this run's and nobody's choice: software where the
+   one lba2.cfg names could not start, or what LBA2_GPU_RENDERER asked for. Never
+   -1: where the two agree, either is the value to write. */
+static S32 ForcedRenderer(void) {
+    return BootRenderer;
 }
 
 /* The setting keeps what was asked for, so a preference survives a build that
@@ -172,10 +183,11 @@ static void ApplyGpuPicture(S32 value) {
 /* The boot and display settings, declared once. Row order is the cfg's key
  * order, which is user-visible: lba2.cfg is rewritten in this order.
  *
- * Three of these can be forced for one run by a flag, and must not be left
- * behind for the next: the stored column keeps what the cfg held and the writer
- * persists that instead. Language is not here because it is written as a name
- * rather than a number; its override is still handled by hand below. */
+ * Some of these can be forced for one run, by a flag, an environment variable or
+ * a renderer that could not start, and must not be left behind for the next: the
+ * stored column keeps what the cfg held and the writer persists that instead.
+ * Language is not here because it is written as a name rather than a number; its
+ * override is still handled by hand below. */
 static const T_SETTING BootSettings[] = {
     {"Shadow", NULL, NULL, &Shadow, SETTING_RAW, 3, SETTING_MIN_NONE, SETTING_MAX_NONE, NULL, NULL, NULL},
     {"AllCameras", NULL, NULL, &AllCameras, SETTING_RAW, TRUE, SETTING_MIN_NONE, SETTING_MAX_NONE, NULL, NULL, NULL},
@@ -193,12 +205,19 @@ static const T_SETTING BootSettings[] = {
     {"PictureSize", NULL, "gfx_picture_size", &PictureSize, SETTING_OR_DEFAULT, 1, 0, 1, NULL, NULL, NULL, NULL,
      "Size of the pictures shown with dialogue: 0 original size (640x480, centred), 1 fit to screen"},
     {"DisplayFullScreen", NULL, NULL, &DisplayFullScreen, SETTING_OR_DEFAULT, TRUE, 0, 1, NULL, NULL, NULL},
-    /* The renderer's backend, a GpuRendererBackendId value (0 = software). Boot
-       reads it before InitGraphics via Renderer_LoadBootChoice; the runtime
-       switch (Display menu) and the settings pass below converge on the same
-       global, so a choice always describes what the display shows. */
+    /* The renderer, a GpuRendererBackendId value (0 = software). The live value
+       is the one that runs, GpuRenderer_ActiveBackend. Boot reads the player's
+       choice before InitGraphics via Renderer_LoadBootChoice. A boot that cannot
+       start it draws in software for that run and keeps the choice: the stored
+       column holds it and is what is written, so the next start tries it again (a
+       driver update may have fixed it). LBA2_GPU_RENDERER's renderer is as
+       little a choice. Setting the row during the run is one, to Software after
+       a fallback too, which the source column tells from never touching it (our
+       upstream pull request #1027, for their issue #898). A runtime switch that
+       cannot start records software, which is then what the display shows. The
+       runtime switch goes through Renderer_ApplyChoice, which owns this global. */
     {"Renderer", NULL, NULL, &DisplayRenderer, SETTING_OR_DEFAULT, GPU_RENDERER_BACKEND_NONE,
-     0, GPU_RENDERER_BACKEND_COUNT - 1, NULL, NULL, NULL},
+     0, GPU_RENDERER_BACKEND_COUNT - 1, &StoredRenderer, ForcedRenderer, NULL, &SourceRenderer},
     /* The GPU CLUT/overlay sampling flag (the Display submenu's Bilinear row).
        Boot keeps the GL renderer's original default (bilinear on); the software
        rasterizer reads the separate TextureFilter key. */
@@ -335,6 +354,10 @@ void ConfigFile_MarkFixedTimestepSetThisRun(void) {
     Settings_MarkSetThisRun(&SourceFixedTimestep);
 }
 
+void ConfigFile_MarkRendererSetThisRun(void) {
+    Settings_MarkSetThisRun(&SourceRenderer);
+}
+
 /* F11 / Alt+Enter: only in the race game (its RACEGAME.TXT): the editor's Play has the engine's window inside its own, and its F11 is the
    editor's full screen */
 static void HotkeyFullscreen(void) {
@@ -381,6 +404,11 @@ void ReadConfigFile(void) {
     if (Window_SupportsWindowedMode()) Keyboard_ToggleFullscreen = HotkeyFullscreen;
     /* The race game's window back at the size the player left it (its picture fitted to it: RES_SWITCH.CPP Res_ApplyWindowFit) */
     Res_RestoreWindowSize();
+
+    /* InitAdeline started the renderer already. The row says the one that runs; what
+       lba2.cfg asked for is in its stored column. */
+    BootRenderer = (S32)GpuRenderer_ActiveBackend();
+    DisplayRenderer = BootRenderer;
 
     /* An explicit request for this run beats the stored preference, the same
        precedence the resolution and the language use. */

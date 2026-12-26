@@ -8,9 +8,11 @@
 
 #include <GPU/GPURENDERER.H> /* GpuRendererBackendId */
 
-/* The renderer the player chose, as a GpuRendererBackendId value (0 = software).
-   Owned by this module, written on a successful Renderer_ApplyChoice and at boot
-   by ReadConfigFile; the cfg "Renderer" key binds to it. */
+/* The renderer that runs, as a GpuRendererBackendId value (0 = software). Owned
+   by this module, written by Renderer_ApplyChoice, whether the switch succeeds or
+   falls back, and at boot by ReadConfigFile, with what the boot settled on. The
+   cfg "Renderer" key's row binds to it and keeps the player's choice apart
+   (CONFIG_FILE.CPP). */
 extern S32 DisplayRenderer;
 /* Bumped by every runtime switch of the present path (Renderer_ApplyChoice, success or fallback) and every setting that changes what
    the GPU renderer's target holds (Renderer_Redraw): what keeps a picture the old renderer drew -- a dialogue's frozen background, the

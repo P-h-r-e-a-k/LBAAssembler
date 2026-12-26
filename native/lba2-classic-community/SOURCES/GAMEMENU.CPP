@@ -809,6 +809,7 @@ void Menu_RepaintAfterResolutionSwitch(void) {
 static void ApplyRendererChoice(GpuRendererBackendId id) {
     if (Renderer_ApplyChoice(id)) {
         // Persist immediately so the next launch boots with this renderer.
+        ConfigFile_MarkRendererSetThisRun();
         WriteConfigFile();
     }
     RepaintMenuBackdrop();

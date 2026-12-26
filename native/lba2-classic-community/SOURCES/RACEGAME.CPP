@@ -4264,8 +4264,10 @@ S32 RaceGame_AdvancedRow(S32 num) {
     // it was, RENDER_SWITCH.CPP)
     const GpuRendererBackendId want = GpuRenderer_ActiveBackend() == GPU_RENDERER_BACKEND_OPENGL ? GPU_RENDERER_BACKEND_NONE
                                                                                                   : GPU_RENDERER_BACKEND_OPENGL;
-    if (Renderer_ApplyChoice(want))
+    if (Renderer_ApplyChoice(want)) {
+        ConfigFile_MarkRendererSetThisRun();
         WriteConfigFile();
+    }
     // (the whole picture drawn again on the new window when the game goes on: its partial redraws -- the boxes round what moves -- would
     // go on over a picture the new renderer never drew, black boxes round the actors until the next whole redraw)
     FirstTime = AFF_ALL_FLIP;

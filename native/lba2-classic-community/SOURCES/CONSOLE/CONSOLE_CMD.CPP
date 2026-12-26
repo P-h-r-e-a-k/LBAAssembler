@@ -95,8 +95,10 @@ static void ApplyPendingRenderer(void) {
     s_rendererPending = -1;
     const bool runOnly = s_rendererRunOnly;
     if (runOnly) ConfigFile_RunOnlyBegin("runonly renderer");
-    if (Renderer_ApplyChoice(want))
+    if (Renderer_ApplyChoice(want)) {
+        if (!runOnly) ConfigFile_MarkRendererSetThisRun();
         WriteConfigFile();
+    }
     if (runOnly) ConfigFile_RunOnlyEnd();
     /* the whole picture drawn again on the new window: the scene's partial redraws (the boxes round what moves) would go on over a
        picture the new renderer never drew, black boxes round the actors until the next whole redraw */
