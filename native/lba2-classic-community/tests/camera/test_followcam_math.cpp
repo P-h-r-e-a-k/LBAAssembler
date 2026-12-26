@@ -306,6 +306,71 @@ static void test_hd_shrink_is_bounded_and_never_grows(void) {
     ASSERT_EQ_INT(0, grew);
 }
 
+/* A shot from below writes its pitch as just under a whole turn. A blend to it, and the return from
+ * it, dip through level, and never go up over the hero's head and down the other side. */
+static void test_a_pitch_from_below_is_met_through_level(void) {
+    S32 pitch = 4095;
+    S32 w, i;
+    S32 bad = 0;
+
+    for (w = 0; w <= 1000; w++) {
+        S32 a = FollowCamAngleDiff(FollowCamBlendAngle(315, 3919, w), 0);
+        if (a > 315 || a < 3919 - 4096)
+            bad++;
+    }
+    ASSERT_EQ_INT(0, bad);
+
+    for (i = 0; i < 500 && pitch != 315; i++) {
+        pitch = FollowCamEasePan(pitch, 315, 16, 1);
+        if (FollowCamAngleDiff(pitch, 0) > 315 || FollowCamAngleDiff(pitch, 0) < -1)
+            bad++;
+    }
+    ASSERT_EQ_INT(315, pitch);
+    ASSERT_EQ_INT(0, bad);
+}
+
+/* What a blend adds to the pitch on its way: nothing at either end, so both views are met as they
+ * are, all of it in the middle and never more, up once and down once. */
+static void test_blend_rise_is_nothing_at_the_ends(void) {
+    S32 w, rise, prev;
+    S32 bad = 0;
+
+    for (rise = 0; rise <= FOLLOW_CAM_BLEND_RISE_MAX; rise += 25) {
+        ASSERT_EQ_INT(0, FollowCamBlendRiseAt(rise, 0));
+        ASSERT_EQ_INT(rise, FollowCamBlendRiseAt(rise, 500));
+        ASSERT_EQ_INT(0, FollowCamBlendRiseAt(rise, 1000));
+        prev = 0;
+        for (w = 1; w <= 1000; w++) {
+            S32 at = FollowCamBlendRiseAt(rise, w);
+            if (at < 0 || at > rise || (w <= 500 ? at < prev : at > prev))
+                bad++;
+            prev = at;
+        }
+    }
+    ASSERT_EQ_INT(0, bad);
+}
+
+/* The rise asked for a place on the way adds what that place needs there, and not much more. */
+static void test_blend_rise_for_a_place_is_enough_there(void) {
+    S32 w, need;
+    S32 bad = 0;
+
+    for (w = 1; w < 1000; w++) {
+        for (need = 1; need <= 800; need += 7) {
+            S32 rise = FollowCamBlendRiseFor(need, w);
+            if (FollowCamBlendRiseAt(rise, w) < need || FollowCamBlendRiseAt(rise - 1, w) > need)
+                bad++;
+        }
+    }
+    ASSERT_EQ_INT(0, bad);
+
+    ASSERT_EQ_INT(0, FollowCamBlendRiseFor(0, 500));
+    ASSERT_EQ_INT(0, FollowCamBlendRiseFor(-10, 500));
+    /* No rise adds anything at the ends. */
+    ASSERT_EQ_INT(0, FollowCamBlendRiseFor(300, 0));
+    ASSERT_EQ_INT(0, FollowCamBlendRiseFor(300, 1000));
+}
+
 int main(void) {
     RUN_TEST(test_pan_round_trips_for_every_angle);
     RUN_TEST(test_angles_stay_within_the_turn);
@@ -325,6 +390,9 @@ int main(void) {
     RUN_TEST(test_hd_shrink_matches_the_documented_working_point);
     RUN_TEST(test_hd_shrink_truncates_once_rather_than_subtracting);
     RUN_TEST(test_hd_shrink_is_bounded_and_never_grows);
+    RUN_TEST(test_a_pitch_from_below_is_met_through_level);
+    RUN_TEST(test_blend_rise_is_nothing_at_the_ends);
+    RUN_TEST(test_blend_rise_for_a_place_is_enough_there);
     TEST_SUMMARY();
     return test_failures != 0;
 }

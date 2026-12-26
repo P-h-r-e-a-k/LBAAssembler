@@ -159,7 +159,7 @@ static inline S32 FollowCamEasePan(S32 pan, S32 target, S32 divisor, S32 minStep
     return (pan + FollowCamRotStep(diff, divisor, minStep)) & 4095;
 }
 
-/* The same for a value that does not wrap (the pitch). */
+/* The same for a value that does not wrap (what the clearance adds to the pitch). */
 static inline S32 FollowCamEaseValue(S32 value, S32 target, S32 divisor, S32 minStep) {
     return value + FollowCamRotStep(target - value, divisor, minStep);
 }
@@ -407,6 +407,22 @@ static inline S32 FollowCamHDShrink(S32 length, S32 hdExcess, S32 gain, S32 maxP
         pull = maxPercent;
 
     return length * (100 - pull) / 100;
+}
+
+/* What a blend adds to the pitch on its way, `weight` thousandths along it, for
+ * a rise of `rise`: nothing at either end, all of it in the middle. */
+static inline S32 FollowCamBlendRiseAt(S32 rise, S32 weight) {
+    return (S32)((S64)rise * 4 * weight * (1000 - weight) / 1000000);
+}
+
+/* The rise that adds at least `need` at `weight`. 0 at the ends, where no rise
+ * adds anything. */
+static inline S32 FollowCamBlendRiseFor(S32 need, S32 weight) {
+    S64 share = (S64)4 * weight * (1000 - weight);
+
+    if (need <= 0 || share <= 0)
+        return 0;
+    return (S32)(((S64)need * 1000000 + share - 1) / share);
 }
 
 #endif /* FOLLOWCAM_MATH_H */
