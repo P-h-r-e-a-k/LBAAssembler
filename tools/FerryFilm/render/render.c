@@ -783,6 +783,8 @@ static V nightSky(V rd, int clouds) {
 }
 
 /* ---- sky ---- */
+/* (clouds: 0 none, 1 as they are, 2 as a sea in motion mirrors them -- soft, and none near the horizon, where they lie so close behind one
+ * another that every ripple drew them as a nest of thin rings, like oil on the water) */
 static V skyCol(V rd, int clouds) {
     if (N.night) return nightSky(rd, clouds);
     float y = fmaxf(rd.y, 0);
@@ -792,8 +794,8 @@ static V skyCol(V rd, int clouds) {
     if (clouds && rd.y > 0.012f && S.cloudCover > 0) {
         float s = 1.0f / (rd.y + 0.06f);
         float u = rd.x * s * 0.55f + S.time * S.cloudSpeed, v = rd.z * s * 0.55f + S.time * S.cloudSpeed * 0.4f;
-        float d = fbm2(u, v, 5), lo = 1 - S.cloudCover;
-        float a = smooth(lo, lo + 0.22f, d);
+        float d = fbm2(u, v, clouds == 2 ? 2 : 5), lo = 1 - S.cloudCover;
+        float a = clouds == 2 ? 0.7f * smooth(lo - 0.12f, lo + 0.45f, d) * smooth(0.10f, 0.45f, rd.y) : smooth(lo, lo + 0.22f, d);
         if (a > 0) {
             /* lit from the sun's side: the density a step toward it tells the cloud's thick from its edge */
             float d2 = fbm2(u + S.sunDir.x * 0.25f, v + S.sunDir.z * 0.25f, 4);
@@ -832,6 +834,27 @@ static float seaH(float x, float z, float detail, float *dx, float *dz) {
     }
     if (dx) { *dx = gx; *dz = gz; }
     return h;
+}
+/* The slope of the water a pixel sees at p, t away along rd: a wave shorter than the pixel's own patch of sea (long and narrow, seen
+ * at a slant) isn't in it -- sampled, it came out as streaks along the horizon -- and `lost` is how steep on the whole the waves left
+ * out are, for the mirror they make together. */
+static float pixAng = 0.0006f;
+static void seaSlope(V p, V rd, float t, float *dx, float *dz, float *lost) {
+    float gx = 0, gz = 0, var = 0, sc = S.waveScale;
+    float x = p.x + S.seaDrift[0], z = p.z + S.seaDrift[1];
+    float hl = sqrtf(rd.x * rd.x + rd.z * rd.z) + 1e-9f, vx = rd.x / hl, vz = rd.z / hl, iy = 1.0f / fmaxf(fabsf(rd.y), 1e-3f);
+    for (int i = 0; i < NWAVES; i++) {
+        float L = waveLen[i] * sc, k = 6.2831853f / L, c = sqrtf(9.81f * 0.35f / k);
+        float cx = cosf(waveDir[i]), cz = sinf(waveDir[i]), al = cx * vx + cz * vz;
+        float foot = t * pixAng * sqrtf(al * al * iy * iy + 1 - al * al) + 1e-9f;
+        float fade = smooth(1.2f, 3.6f, L / foot), a = waveAmp[i] * sc * S.waveAmp;
+        var += (1 - fade * fade) * a * a * k * k * 0.31f;
+        if (fade <= 0) continue;
+        float ph = k * (x * cx + z * cz) - k * c * S.time + i * 1.7f;
+        float w = 0.5f + 0.5f * sinf(ph), dw = a * fade * 2 * w * cosf(ph) * k;
+        gx += dw * cx; gz += dw * cz;
+    }
+    *dx = gx; *dz = gz; *lost = sqrtf(var);
 }
 static float foamAt(float x, float z, float *shadowless) {
     float f = 0;
@@ -1007,24 +1030,31 @@ static V shadeHit(const Hit *h, V rd, int full) {
 }
 static V seaShade(V ro, V rd, float t, float detail) {
     V p = add(ro, mul(rd, t));
-    float gx, gz;
-    seaH(p.x, p.z, detail, &gx, &gz);
+    float gx, gz, lost;
+    seaSlope(p, rd, t, &gx, &gz, &lost);
     /* ripples: a little noise in the slope, lost with distance */
-    float rip = detail * 0.10f * S.waveAmp;
+    float rip = detail * 0.10f * S.waveAmp * smooth(0.5f, 2.0f, 0.32f / (t * pixAng / fmaxf(fabsf(rd.y), 1e-3f)));
     float e = 0.07f;
     float px = p.x + S.seaDrift[0], pz = p.z + S.seaDrift[1];
     float n0 = fbm3(px * 3.1f, pz * 3.1f, S.time * 1.3f, 3);
     gx += (fbm3((px + e) * 3.1f, pz * 3.1f, S.time * 1.3f, 3) - n0) / e * rip;
     gz += (fbm3(px * 3.1f, (pz + e) * 3.1f, S.time * 1.3f, 3) - n0) / e * rip;
     V n = norm(v3(-gx, 1, -gz));
-    float cosi = fmaxf(dot(n, mul(rd, -1)), 0.0f);
+    /* (the waves left out turn their faces to the eye more than away from it: a steeper look into the water, a higher sky in it) */
+    float cosi = fminf(fmaxf(dot(n, mul(rd, -1)), 0.0f) + 0.8f * lost, 1.0f);
     float F = 0.02f + 0.98f * powf(1 - cosi, 5);
     /* far off, the waves' slopes average out: a rougher, duller mirror */
     F = mixf(F, fminf(F, 0.55f), 1 - detail);
-    V rr = reflectv(rd, n); if (rr.y < 0.02f) { rr.y = 0.02f + (0.02f - rr.y) * 0.3f; rr = norm(rr); }
-    V refl = skyCol(rr, 1);
+    V rr = reflectv(rd, n);
+    /* (a ray the wave throws down meets another wave: it is taken to see the sky's foot, a little dimmer the steeper it goes. Turned
+       back up into the sky, it drew the pale horizon as a line round every such place) */
+    float ry = rr.y + 1.6f * lost;
+    rr.y = 0.03f + 0.5f * (ry + sqrtf(ry * ry + 0.0036f)); rr = norm(rr);
+    V refl = mul(skyCol(rr, 2), 1 - 0.45f * smooth(0.05f, 0.7f, -ry));
     Hit rh;
-    if (traceObjects(add(p, mul(n, 0.01f)), rr, 400, &rh)) refl = mix3(refl, fog(shadeHit(&rh, rr, 0), rh.t, rr), 0.55f * expf(-rh.t * 0.12f));
+    /* (what stands by the water, in it: for a few metres -- further off the ripples broke a hull, its stripe and its rails into a web of
+       thin lines all over the sea before it, like oil) */
+    if (traceObjects(add(p, mul(n, 0.01f)), rr, 14, &rh)) refl = mix3(refl, fog(shadeHit(&rh, rr, 0), rh.t, rr), 0.6f * expf(-rh.t * 0.4f) * (1 - smooth(9, 14, rh.t)));
     float sh = shadowAt(p, v3(0, 1, 0));
     float crest = clampf(seaH(p.x, p.z, detail, NULL, NULL) / (0.12f * S.waveScale * S.waveAmp + 1e-6f) * 0.5f + 0.5f, 0, 1);
     V body = add(mul(S.seaDeep, 0.55f + 0.45f * sh), mul(S.seaScatter, (0.25f + 0.75f * crest * crest) * (0.35f + 0.65f * sh)));
@@ -1056,28 +1086,27 @@ static V radiance(V ro, V rd, float *depth) {
     Hit h; int hit = traceObjects(ro, rd, 1e30f, &h);
     float tobj = hit ? h.t : 1e30f;
     if (depth) *depth = hit ? h.t : 1e9f;
-    /* the sea: its waves marched near the eye, a plane with their slopes beyond */
+    /* the sea: its waves marched near the eye, lower and lower further out, a plane with their slopes beyond */
+#define SEA_AT(t) (ro.y + rd.y * (t) - seaH(ro.x + rd.x * (t), ro.z + rd.z * (t), 1, NULL, NULL) * (1 - smooth(far0, near, (t))))
     if (S.sea && rd.y < -1e-5f) {
         float A = 0.26f * S.waveScale * S.waveAmp + 0.01f;
         float t0 = (ro.y - A) / -rd.y, t1 = (ro.y + A) / -rd.y, tp = ro.y / -rd.y;
         if (t0 < 0) t0 = 0;
         if (t0 < tobj) {
             float ts = -1;
-            float near = 70.0f * S.waveScale;
+            float near = 190.0f * S.waveScale, far0 = 60.0f * S.waveScale;
             if (t0 < near) {
                 int steps = 56; float dt = (t1 - t0) / steps, tprev = t0;
-                float hp = ro.y + rd.y * t0 - seaH(ro.x + rd.x * t0, ro.z + rd.z * t0, 1, NULL, NULL);
                 for (int i = 1; i <= steps; i++) {
                     float t = t0 + dt * i;
-                    float hh = ro.y + rd.y * t - seaH(ro.x + rd.x * t, ro.z + rd.z * t, 1, NULL, NULL);
+                    float hh = SEA_AT(t);
                     if (hh < 0) {
                         float a = tprev, b = t;
-                        for (int k = 0; k < 7; k++) { float m = 0.5f * (a + b); float hm = ro.y + rd.y * m - seaH(ro.x + rd.x * m, ro.z + rd.z * m, 1, NULL, NULL); if (hm < 0) b = m; else a = m; }
+                        for (int k = 0; k < 7; k++) { float m = 0.5f * (a + b); float hm = SEA_AT(m); if (hm < 0) b = m; else a = m; }
                         ts = 0.5f * (a + b); break;
                     }
-                    tprev = t; hp = hh;
+                    tprev = t;
                 }
-                (void)hp;
                 if (ts < 0) ts = t1;
             } else ts = tp;
             if (ts < tobj) {
@@ -1187,6 +1216,7 @@ int main(int argc, char **argv) {
     int W = S.w, H = S.h, ss = S.ss;
     V fw = norm(sub(S.target, S.eye)), rt = norm(cross(fw, S.up)), up = cross(rt, fw);
     float th = tanf(S.fov * 0.5f * 3.14159265f / 180), aspect = (float)W / H * (S.w * 5 == S.h * 8 ? 1.0f : 1.0f);
+    pixAng = 2 * th / H * 0.8f;
     unsigned char *img = malloc((size_t)W * H * 3);
     float *dep = argc > 3 ? malloc(sizeof(float) * (size_t)W * H) : NULL;
     /* FILM_ADAPTIVE=<step> (0.03: a film for a large screen): each pixel gets one ray through its middle first, and the whole
