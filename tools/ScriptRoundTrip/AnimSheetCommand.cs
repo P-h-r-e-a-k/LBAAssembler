@@ -30,7 +30,83 @@ internal static class AnimSheetCommand
         Render(bruno, LBAAssembler.Terrain.BoxingAnims.MakeBruno(anims.Read(r.Stand)).Select(a => a.Write(r.Bones)).ToList(), Path.Combine(args[2], "bruno.png"));
         var twinsen = LbaBodyStudio.Body.Read(bodies.Read(0), 2);
         Render(twinsen, LBAAssembler.Terrain.BoxingAnims.MakeHero().Select(a => a.Write(19)).ToList(), Path.Combine(args[2], "twinsen.png"));
+        RopeFlip(twinsen, Path.Combine(args[2], "flip.png"));
         return 0;
+    }
+
+    // Twinsen's flip over the ring's ropes, in and out: every 20 ms of the way the engine carries him (RACEMOD.CPP BoxFlip), the nearest any
+    // of him comes to a rope -- and flip.png, him from the side at twelve moments of it, the ropes' three dots and the platform's line drawn
+    private static void RopeFlip(LbaBodyStudio.Body body, string output)
+    {
+        const int Crouch = LBAAssembler.Terrain.BoxingAnims.FlipCrouchMs, Air = LBAAssembler.Terrain.BoxingAnims.FlipAirMs, High = LBAAssembler.Terrain.BoxingAnims.FlipHeight;
+        const int Out = LBAAssembler.Terrain.RaceTrackStory.FlipOutside, In = LBAAssembler.Terrain.RaceTrackStory.FlipInside;
+        var ropes = LBAAssembler.Terrain.RingProps.RopeY;
+        var flip = LBAAssembler.Terrain.BoxingAnims.MakeHero().First(a => a.Generic == LBAAssembler.Terrain.BoxingAnims.TFlip);
+        // (his points `ms` into it: Z the way he goes, 0 the ropes; Y over the platform)
+        Vector3[] At(double ms, bool goingIn)
+        {
+            double from = goingIn ? -Out : -In, to = goingIn ? In : Out, t = Math.Clamp((ms - Crouch) / Air, 0, 1);
+            var i = 0; var left = ms;
+            while (i + 1 < flip.Keys.Count && left >= Math.Max(1, flip.Keys[i + 1].Milliseconds)) { left -= Math.Max(1, flip.Keys[i + 1].Milliseconds); i++; }
+            var a = flip.Keys[i]; var b = flip.Keys[Math.Min(i + 1, flip.Keys.Count - 1)];
+            var f = (float)Math.Clamp(left / Math.Max(1, b.Milliseconds), 0, 1);
+            var mid = a.Copy(); mid.Milliseconds = 1;
+            float L(float x, float y, bool turn) { var d = y - x; if (turn) d = (d + 540) % 360 - 180; return x + d * f; }
+            for (var k = 0; k < mid.Bones.Count; k++)
+            {
+                var (type, va) = a.Bones[k]; var vb = b.Bones[k].Value;
+                mid.Bones[k] = (type, new Vector3(L(va.X, vb.X, type == 0), L(va.Y, vb.Y, type == 0), L(va.Z, vb.Z, type == 0)));
+            }
+            var one = new LBAAssembler.Characters.CharacterAnim { Generic = 1, Name = "one", LoopFrame = 0 };
+            one.Keys.Add(mid);
+            var pts = PalaceTorturers.Posed(body, PalaceTorturers.ReadFrames(one.Write(19), body.Bones.Count)[0].Bones).Points;
+            var shift = new Vector3(0, (float)(4 * High * t * (1 - t)), (float)(from + (to - from) * t));
+            return pts.Select(p => p + shift).ToArray();
+        }
+        var total = flip.Keys.Sum(k => Math.Max(1, k.Milliseconds));
+        foreach (var goingIn in new[] { true, false })
+        {
+            float near = 1e9f; var when = 0; var floor = 1e9f; var at = Vector3.Zero; var bone = -1;
+            for (var ms = 0; ms <= total; ms += 20)
+            {
+                var pts = At(ms, goingIn);
+                floor = Math.Min(floor, pts.Min(p => p.Y));
+                foreach (var f in body.Faces)
+                    for (var k = 0; k < f.Points.Length; k++)
+                    {
+                        Vector3 a = pts[f.Points[k]], b = pts[f.Points[(k + 1) % f.Points.Length]];
+                        for (var s = 0; s <= 4; s++)
+                        {
+                            var p = Vector3.Lerp(a, b, s / 4f);
+                            foreach (var y in ropes) { var d = MathF.Sqrt((p.Y - y) * (p.Y - y) + p.Z * p.Z) - 21; if (d < near) { near = d; when = ms; at = p; bone = body.Bones.FindIndex(x => f.Points[k] >= x.Start && f.Points[k] < x.Start + x.Count); } }
+                        }
+                    }
+            }
+            Console.WriteLine($"the flip {(goingIn ? "in" : "out")}: {total} ms; the nearest he comes to a rope {near:0} units, {when} ms in (his bone {bone}, {at.Y:0} up, {at.Z:0} past them); the lowest of him {floor:0} from the platform");
+        }
+        const int W = 260, H = 420, N = 12; const float Scale = 0.17f;
+        var sheet = new byte[W * N * H * 2 * 4];
+        for (var i = 0; i < sheet.Length; i += 4) { sheet[i] = 40; sheet[i + 1] = 40; sheet[i + 2] = 48; sheet[i + 3] = 255; }
+        var light = Vector3.Normalize(new Vector3(-0.8f, -0.6f, -0.3f));
+        for (var r = 0; r < 2; r++)
+            for (var c = 0; c < N; c++)
+            {
+                var pts = At(total * c / (N - 1.0), r == 0);
+                int ox = c * W + W / 2, oy = r * H + H - 40;
+                for (var x = c * W + 2; x < (c + 1) * W - 2; x++) { var o = (oy * W * N + x) * 4; sheet[o] = 90; sheet[o + 1] = 160; sheet[o + 2] = 90; }
+                foreach (var f in body.Faces.Where(f => f.Points.Length >= 3).OrderBy(f => f.Points.Average(i => pts[i].X)))
+                {
+                    var n = Vector3.Cross(pts[f.Points[1]] - pts[f.Points[0]], pts[f.Points[2]] - pts[f.Points[0]]);
+                    var shade = n.LengthSquared() < 1e-6f ? 0.6f : 0.35f + 0.65f * Math.Abs(Vector3.Dot(Vector3.Normalize(n), light));
+                    var col = (byte)(60 + 180 * shade);
+                    Fill(sheet, W * N, H * 2, f.Points.Select(i => (X: ox + pts[i].Z * Scale, Y: oy - pts[i].Y * Scale)).ToArray(), (byte)(col * ((f.Colour * 37) % 100 + 155) / 255), col,
+                        (byte)(col * ((f.Colour * 59) % 100 + 155) / 255), c * W, (c + 1) * W, r * H, (r + 1) * H);
+                }
+                foreach (var y in ropes)
+                    for (var dy = -3; dy <= 3; dy++)
+                        for (var dx = -3; dx <= 3; dx++) { var o = ((oy - (int)(y * Scale) + dy) * W * N + ox + dx) * 4; sheet[o] = 40; sheet[o + 1] = 40; sheet[o + 2] = 255; }
+            }
+        PngWriter.Write(output, sheet, W * N, H * 2);
     }
 
     // cowtail <game folder> <out.png>: Rosa the cow with her tail modelled (Citadel/CitadelCowTail), her standing and her talking drawn

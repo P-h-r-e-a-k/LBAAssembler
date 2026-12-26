@@ -2404,6 +2404,10 @@ typedef struct {
     // rematches with Bruno after the bout is won, on a variable of their own, so that the story's (Q_GRID: the prison's lift, the
     // poker, the race's list) never goes back; -1 none)
     int Var2;
+    // (its flip line, 2026-12-26: Twinsen over the south ropes, in and out -- his animation, its crouch, its time in the air, its landing, how
+    // high it carries him; where his feet leave the floor and come down, outside the ropes and inside; -1 none: he walks through them)
+    int TFlip;
+    S32 FlipCrouch, FlipAir, FlipLand, FlipHigh, FlipZOut, FlipZIn;
 } T_RACE_BOUT;
 static T_RACE_BOUT s_bout;
 // (the variable the bout under way is fought on: box='s, or the rematch line's)
@@ -24558,10 +24562,10 @@ static const char *PkHandName(int value) {
 // rounds. Health bars for both players to be displayed at the top of the screen", a little health back after each round, a fighter out of
 // health knocked down -- Space pressed again and again to get Twinsen up before the count reaches ten, else he's knocked out -- the third
 // knock-down of either losing, and after the tenth round the one who knocked the other down more often winning, else the one with more
-// health left. And getting in: "Twinsen is unable to get into the boxing ring" -- he climbs in, up the ring's steps and through the ropes.
+// health left. And getting in: "Twinsen is unable to get into the boxing ring" -- he climbs in, up the ring's steps and over the ropes.
 //
 // On game variable Var at On (Action at the steps: Bruno's word, the story's script), or at Paid with Twinsen walking up the steps (Bruno's
-// line said here), the engine walks Twinsen up the steps and through the ropes to his place, and Bruno to his, and the rounds begin. Both
+// line said here), the engine walks Twinsen up the steps and flips him over the ropes to his place, and Bruno to his, and the rounds begin. Both
 // are moved here, inside the ropes' square, facing each other: Twinsen by the arrows -- Up toward Bruno, Down away, Left and Right round
 // him -- and his punches by their keys (S held a duck); Bruno closes in to his reach, circles, and winds up -- his tell -- before each punch:
 // a jab either side, or an uppercut out of a dip. A punch lands within its reach, the one throwing it facing the other: a jab misses a
@@ -24574,6 +24578,7 @@ static const char *PkHandName(int value) {
 //   BOXRING.TXT also: ring <x0> <z0> <x1> <z1> <paid> <steps x> <face z> <steps out> <floor y> <bruno's line>
 //                     moves <wind left> <punch left> <uppercut> <duck> <down> <up> <twinsen's guard> <uppercut> <duck> <down> <up> [<bruno moving>]
 //                     rounds <count> <seconds> <break seconds>
+//                     flip <twinsen's> <crouch ms> <air ms> <landing ms> <height> <z outside the ropes> <z inside>
 enum { BOX_WAITING, BOX_CALL, BOX_FIGHT, BOX_RESULT, BOX_BREAK, BOX_DOWN, BOX_CLIMB_IN, BOX_CLIMB_OUT };
 enum { BB_GUARD, BB_WIND, BB_OPEN, BB_HURT, BB_DUCK, BB_DOWN };
 #define BOX_HP 100
@@ -24655,10 +24660,12 @@ static S32 s_boxTUntil = 0, s_boxTHitAt = 0, s_boxBAt = 0, s_boxBFor = 0, s_boxB
 static double s_boxTX, s_boxTY, s_boxTZ, s_boxBX, s_boxBY, s_boxBZ, s_boxTop;
 static S32 s_boxTBeta = 0, s_boxBBeta = 0;
 static U32 s_boxHeroFlags = 0;
-// a walk of Twinsen's: its points (x, y, z) in turn -- up the steps and through the ropes, back down them
-#define BOX_PATH 6
+// a walk of Twinsen's: its points (x, y, z) in turn -- up the steps and over the ropes, back down them; which of them he flips to, and
+// where that flip is (its milliseconds, -1 not begun; where it began)
+#define BOX_PATH 8
 static double s_boxPath[BOX_PATH][3];
-static int s_boxPathN = 0, s_boxPathI = 0;
+static int s_boxPathN = 0, s_boxPathI = 0, s_boxPathFlip[BOX_PATH];
+static double s_boxFlipAt = -1, s_boxFlipX, s_boxFlipY, s_boxFlipZ;
 static char s_boxMsg[96] = "";
 static int s_boxDialing = 0;        // Bruno's line on the screen: its redraws run the frame too -- the bout held meanwhile
 // the health bars' colours (the palette's nearest): the frame, the empty, Twinsen's blue, Bruno's red, low
@@ -24775,10 +24782,39 @@ static int BoxStepTo(double *px, double *pz, S32 *beta, double x, double z, doub
     *beta = TowBeta(dx, dz);
     return 0;
 }
+// over the ropes to the walk's next point, a flip (the user, 2026-12-26: "currently Twinsen walks through the ropes, let's either have him go
+// between them, or do a flip over them, the flip will probably be the best option"): his crouch and his landing on the spot, in between
+// carried over in an arc as his animation turns him round (BoxingAnims.TFlip: its keys on the same clock). True once he's up off the landing
+static int BoxFlip(const double *p, double dt) {
+    const T_RACE_BOUT *x = &s_bout;
+    if (s_boxFlipAt < 0) {
+        s_boxFlipAt = 0;
+        s_boxFlipX = s_boxTX; s_boxFlipY = s_boxTY; s_boxFlipZ = s_boxTZ;
+        s_boxTBeta = TowBeta(p[0] - s_boxTX, p[2] - s_boxTZ);
+        BoxTAnim(x->TFlip, 1);
+    }
+    const double was = s_boxFlipAt;
+    s_boxFlipAt += dt * 1000;
+    if (was < x->FlipCrouch && s_boxFlipAt >= x->FlipCrouch) BoxSample(BOX_SWISH_SAMPLE, BOX_SWISH_FREQ, s_boxTX, s_boxTY, s_boxTZ);
+    double t = (s_boxFlipAt - x->FlipCrouch) / (x->FlipAir > 0 ? x->FlipAir : 1);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    s_boxTX = s_boxFlipX + (p[0] - s_boxFlipX) * t;
+    s_boxTZ = s_boxFlipZ + (p[2] - s_boxFlipZ) * t;
+    s_boxTY = s_boxFlipY + (p[1] - s_boxFlipY) * t + 4.0 * x->FlipHigh * t * (1 - t);
+    if (s_boxFlipAt < x->FlipCrouch + x->FlipAir + x->FlipLand) return 0;
+    s_boxFlipAt = -1;
+    return 1;
+}
+static int BoxFlipping(void) { return s_boxPathI < s_boxPathN && s_boxPathFlip[s_boxPathI]; }
 // Twinsen along his walk's points, his height between each two in turn (the steps a slope): true once at its end
 static int BoxWalk(double dt) {
     if (s_boxPathI >= s_boxPathN) return 1;
     const double *p = s_boxPath[s_boxPathI];
+    if (s_boxPathFlip[s_boxPathI]) {
+        if (!BoxFlip(p, dt)) return 0;
+        s_boxPathI++;
+        return s_boxPathI >= s_boxPathN;
+    }
     const double fx = s_boxTX, fz = s_boxTZ, fy = s_boxTY;
     const double total = sqrt((p[0] - fx) * (p[0] - fx) + (p[2] - fz) * (p[2] - fz));
     if (BoxStepTo(&s_boxTX, &s_boxTZ, &s_boxTBeta, p[0], p[2], BOX_WALK, dt)) {
@@ -24793,23 +24829,36 @@ static int BoxWalk(double dt) {
 static void BoxPathAdd(double x, double y, double z) {
     if (s_boxPathN >= BOX_PATH) return;
     s_boxPath[s_boxPathN][0] = x; s_boxPath[s_boxPathN][1] = y; s_boxPath[s_boxPathN][2] = z;
+    s_boxPathFlip[s_boxPathN] = 0;
     s_boxPathN++;
 }
-// the steps' way: before their foot on the floor, their foot, their top at the table's face (the ring's floor, Bruno's), through the ropes
+static void BoxPathFlip(double x, double y, double z) {
+    BoxPathAdd(x, y, z);
+    s_boxPathFlip[s_boxPathN - 1] = 1;
+}
+// the steps' way: before their foot on the floor, their foot, their top at the table's face (the ring's floor, Bruno's), over the ropes
 // into the ring, his place; and back out
 static void BoxPathIn(void) {
     const T_RACE_BOUT *x = &s_bout;
     s_boxPathN = s_boxPathI = 0;
+    s_boxFlipAt = -1;
     BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut + 220);
     BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut);
     BoxPathAdd(x->StepsX, s_boxTop, x->FaceZ);
-    BoxPathAdd(x->StepsX, s_boxTop, x->Z1);
+    if (x->TFlip >= 0) {
+        BoxPathAdd(x->StepsX, s_boxTop, x->FlipZOut);
+        BoxPathFlip(x->StepsX, s_boxTop, x->FlipZIn);
+    } else BoxPathAdd(x->StepsX, s_boxTop, x->Z1);
     BoxPathAdd(x->Tx, s_boxTop, x->Tz);
 }
 static void BoxPathOut(void) {
     const T_RACE_BOUT *x = &s_bout;
     s_boxPathN = s_boxPathI = 0;
-    BoxPathAdd(x->StepsX, s_boxTop, x->Z1);
+    s_boxFlipAt = -1;
+    if (x->TFlip >= 0) {
+        BoxPathAdd(x->StepsX, s_boxTop, x->FlipZIn);
+        BoxPathFlip(x->StepsX, s_boxTop, x->FlipZOut);
+    } else BoxPathAdd(x->StepsX, s_boxTop, x->Z1);
     BoxPathAdd(x->StepsX, s_boxTop, x->FaceZ);
     BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut);
     BoxPathAdd(x->StepsX, x->FloorY, x->FaceZ + x->StepsOut + 260);
@@ -24849,6 +24898,7 @@ static void BoxLoad(void) {
     x->HasRing = 0; x->BrunoLine = -1; x->Var2 = -1;
     x->WindL = x->PunchL = x->Upper = x->Duck = x->BDown = x->BUp = x->TGuard = x->TUpper = x->TDuck = x->TDown = x->TUp = -1;
     x->BMove = GEN_ANIM_MARCHE;
+    x->TFlip = -1;
     x->Rounds = 10; x->RoundMs = 30000; x->BreakMs = 6000;
     char path[ADELINE_MAX_PATH], line[256];
     GetResPath(path, sizeof(path), "BOXRING.TXT");
@@ -24885,6 +24935,11 @@ static void BoxLoad(void) {
                 x->Var2 = v2;
                 Log_Info("[racemod] BOXRING.TXT: rematches on game variable %d", v2);
             }
+            continue;
+        }
+        if (!strncmp(line, "flip ", 5)) {
+            if (sscanf(line + 5, "%d %d %d %d %d %d %d", &x->TFlip, &x->FlipCrouch, &x->FlipAir, &x->FlipLand, &x->FlipHigh, &x->FlipZOut, &x->FlipZIn) != 7)
+                x->TFlip = -1;
             continue;
         }
         if (!strncmp(line, "rounds ", 7)) {
@@ -25106,7 +25161,7 @@ static void BoxFrame(S32 now) {
     const S32 toB = TowBeta(dx, dz), toT = TowBeta(-dx, -dz);
     if (s_boxState == BOX_CLIMB_IN) {
         const int done = BoxWalk(dt);
-        BoxTAnim(GEN_ANIM_MARCHE, 0);
+        if (!BoxFlipping()) BoxTAnim(GEN_ANIM_MARCHE, 0);
         BoxBrunoHome(dt);
         BoxPlace();
         if (done) { s_boxRound = 1; s_boxState = BOX_CALL; s_boxAt = now; BoxTAnim(s_bout.TGuard >= 0 ? s_bout.TGuard : GEN_ANIM_RIEN, 0); }
@@ -25115,7 +25170,7 @@ static void BoxFrame(S32 now) {
     if (s_boxState == BOX_CLIMB_OUT) {
         // (up off the canvas first, if he was down)
         const int done = now >= s_boxTUntil && BoxWalk(dt);
-        if (now >= s_boxTUntil) BoxTAnim(GEN_ANIM_MARCHE, 0);
+        if (now >= s_boxTUntil && !BoxFlipping()) BoxTAnim(GEN_ANIM_MARCHE, 0);
         if (s_boxB == BB_DOWN && now - s_boxAt > 600) { s_boxB = BB_GUARD; BoxBAnim(s_bout.BUp >= 0 ? s_bout.BUp : s_bout.Guard, 1); s_boxBAt = now; }
         if (s_boxB != BB_DOWN && now - s_boxBAt > 1000) BoxBrunoHome(dt);
         BoxPlace();

@@ -14,7 +14,7 @@ namespace LBAAssembler.Terrain;
 //     the ropes, the stools, the velvet skirts, the steps up at the south face's middle;
 //   - Bruno, Golum's fighter (a kangaroo in red gloves and blue shorts, BoxingAnims), in his guard north of the ring's middle; Action at the steps, or walking
 //     up them (Q_GRID 3, the bout paid for: GridBoxPaid) -- Bruno's word, and the bout (Q_GRID 4: RACEMOD.CPP BoxFrame, its places the
-//     game folder's BOXRING.TXT -- Twinsen climbs the steps and through the ropes, ten rounds, and back down the steps after it); after it
+//     game folder's BOXRING.TXT -- Twinsen climbs the steps and flips over the ropes, ten rounds, and out and back down the steps); after it
 //     Bruno's word on the result;
 //   - the crowd round the table on the Casino's floor, facing the ring, cheering in turn: each its own line, and after the bout the
 //     loser's or the winner's;
@@ -33,6 +33,9 @@ internal static partial class RaceTrackStory
     private const int StepsReach = 900, CrowdReach = 800;
     // how far inside the ropes the fighters' feet stay; the bout's rounds, each round's seconds and the break's between them
     private const int RingInside = 280, BoxRounds = 10, BoxRoundSeconds = 30, BoxBreakSeconds = 6;
+    // where Twinsen's feet leave the floor and come down again as he flips over the ropes (BoxingAnims.TFlip): this far outside the south
+    // ropes, on the platform's edge (412 of it there), and this far inside them
+    internal const int FlipOutside = 392, FlipInside = 520;
     // the bout's places: Twinsen south of the ring's middle facing north, Bruno north of it facing him
     private static readonly (int X, int Z, int Beta) RingTwinsen = (CasinoRing.MiddleX, CasinoRing.MiddleZ + 600, 2048),
                                                      RingBruno = (CasinoRing.MiddleX, CasinoRing.MiddleZ - 600, 0);
@@ -211,6 +214,9 @@ internal static partial class RaceTrackStory
             $"moves {BoxingAnims.WindLeft} {BoxingAnims.PunchLeft} {BoxingAnims.Uppercut} {BoxingAnims.Duck} {BoxingAnims.Down} {BoxingAnims.Up} " +
             $"{BoxingAnims.TGuard} {BoxingAnims.TUppercut} {BoxingAnims.TDuck} {BoxingAnims.TDown} {BoxingAnims.TUp} {BoxingAnims.Hop}\n" +
             $"rounds {BoxRounds} {BoxRoundSeconds} {BoxBreakSeconds}\n" +
+            // (the flip over the south ropes, in and out: Twinsen's animation, its crouch, its time in the air and its landing, how high; where his
+            // feet leave the floor and land, outside the ropes and inside -- the user, 2026-12-26: "Twinsen walks through the ropes")
+            $"flip {BoxingAnims.TFlip} {BoxingAnims.FlipCrouchMs} {BoxingAnims.FlipAirMs} {BoxingAnims.FlipLandMs} {BoxingAnims.FlipHeight} {south + FlipOutside} {south - FlipInside}\n" +
             // (the rematch, fought on a variable of its own with the bout's values -- RaceTrackStory.OtringalGrid QRematch; RACEMOD.CPP BoutVarAt)
             $"rematch {QRematch}\n" +
             // (the ring's props drawn whole, no brick of the table redrawn over them: brown triangles of the table's bricks cut across the

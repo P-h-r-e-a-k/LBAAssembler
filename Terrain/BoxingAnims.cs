@@ -21,13 +21,17 @@ namespace LBAAssembler.Terrain;
 //   - TGuard: the fists up before his chin, his left foot forward, bobbing;
 //   - TUppercut: down into his knees, the right fist low, and up through it;
 //   - TDuck: the hips dropped, the knees bent, the head down under the fists (held: it loops on its low pose);
-//   - TDown: knocked down -- staggering back onto the canvas, lying there (held); TUp: up off it onto a knee, back to the guard.
+//   - TDown: knocked down -- staggering back onto the canvas, lying there (held); TUp: up off it onto a knee, back to the guard;
+//   - TFlip: over the ring's ropes, in and out -- a crouch, a somersault forward, tucked, and the landing (the user, 2026-12-26: "currently
+//     Twinsen walks through the ropes ... do a flip over them"): the engine carries him over (RACEMOD.CPP BoxFlip, BOXRING.TXT's flip line).
 // His left and right punches are his glove punches (the game's 37 and 36), his hit and his fall the game's.
 internal static class BoxingAnims
 {
     public const int Guard = 650, Wind = 651, Punch = 652, WindLeft = 653, PunchLeft = 654, Uppercut = 655, Duck = 656, Hurt = 5, Fall = 7;
     public const int Down = 670, Up = 671, Hop = 674;
-    public const int TGuard = 657, TUppercut = 658, TDuck = 659, TDown = 672, TUp = 673;
+    public const int TGuard = 657, TUppercut = 658, TDuck = 659, TDown = 672, TUp = 673, TFlip = 678;
+    // the flip: the crouch before his feet leave the floor, the time in the air, the landing after it; how high it carries him (its middle)
+    public const int FlipCrouchMs = 200, FlipAirMs = 760, FlipLandMs = 320, FlipHeight = 940;
     // Bruno: the kangaroos' entity, his body's number there (theirs is 0)
     public const int Entity = 214, BrunoBody = 1;
     private static readonly int[] HeroEntities = { 0, 1, 2, 3 };
@@ -310,7 +314,48 @@ internal static class BoxingAnims
             set(3, 30, 0, 0); set(8, -60, 0, 0); set(9, 100, 0, 0); set(10, -40, 0, 0); set(11, -64, 0, 0); set(12, 104, 0, 0); set(13, -40, 0, 0);
         }));
         up.Keys.Add(HeroKey(250, -16, set => HeroFists(set, 0)));
-        return new List<CharacterAnim> { guard, upper, duck, down, up };
+        // the flip: his hips (bone 2) turned once round forward, a third of it as he leaves the floor and as he opens out again, the knees
+        // up to his chest and the arms round them in between. He turns about his middle, FlipMiddle over his hips: they go round it
+        void Tuck(Action<int, float, float, float> set, float turned)
+        {
+            set(2, turned, 0, 0); set(3, 50, 0, 0); set(14, 38, 0, 0);
+            set(4, -62, 0, -6); set(5, -62, 0, 0); set(6, -62, 0, 6); set(7, -62, 0, 0);
+            set(8, -118, 0, 0); set(9, 128, 0, 0); set(10, 10, 0, 0); set(11, -118, 0, 0); set(12, 128, 0, 0); set(13, 10, 0, 0);
+        }
+        static CharacterAnim.Key Round(CharacterAnim.Key k, float turned)
+        {
+            const float FlipMiddle = 170;
+            var (sin, cos) = MathF.SinCos(turned * MathF.PI / 180);
+            k.Bones[1] = (1, k.Bones[1].Value + new Vector3(0, FlipMiddle * (1 - cos), -FlipMiddle * sin));
+            return k;
+        }
+        void Crouch(Action<int, float, float, float> set, float lean, float arms)
+        {
+            set(3, lean, 0, 0); set(14, -lean * 0.6f, 0, 0);
+            set(4, arms, 0, 8); set(5, -18, 0, 0); set(6, arms, 0, -8); set(7, -18, 0, 0);
+            set(8, -58, 0, 0); set(9, 100, 0, 0); set(10, -42, 0, 0); set(11, -58, 0, 0); set(12, 100, 0, 0); set(13, -42, 0, 0);
+        }
+        var flip = new CharacterAnim { Generic = TFlip, Name = "flip over the ropes", LoopFrame = 8 };
+        flip.Keys.Add(HeroKey(1, 0, set => { }));
+        flip.Keys.Add(HeroKey(FlipCrouchMs, -165, set => Crouch(set, 20, 48)));
+        flip.Keys.Add(HeroKey(FlipAirMs * 15 / 100, 0, set =>
+        {
+            set(2, 22, 0, 0); set(3, 4, 0, 0); set(14, 4, 0, 0);
+            set(4, -150, 0, 6); set(5, -14, 0, 0); set(6, -150, 0, -6); set(7, -14, 0, 0);
+            set(8, 6, 0, 0); set(9, 10, 0, 0); set(10, 34, 0, 0); set(11, 6, 0, 0); set(12, 10, 0, 0); set(13, 34, 0, 0);
+        }));
+        flip.Keys.Add(Round(HeroKey(FlipAirMs * 17 / 100, 0, set => Tuck(set, 105)), 105));
+        flip.Keys.Add(Round(HeroKey(FlipAirMs * 17 / 100, 0, set => Tuck(set, 200)), 200));
+        flip.Keys.Add(Round(HeroKey(FlipAirMs * 17 / 100, 0, set => Tuck(set, 285)), 285));
+        flip.Keys.Add(HeroKey(FlipAirMs - FlipAirMs * 15 / 100 - 3 * (FlipAirMs * 17 / 100), 0, set =>
+        {
+            set(2, 350, 0, 0); set(3, 14, 0, 0); set(14, 6, 0, 0);
+            set(4, -48, 0, 22); set(5, -14, 0, 0); set(6, -48, 0, -22); set(7, -14, 0, 0);
+            set(8, -30, 0, 0); set(9, 24, 0, 0); set(10, 4, 0, 0); set(11, -30, 0, 0); set(12, 24, 0, 0); set(13, 4, 0, 0);
+        }));
+        flip.Keys.Add(HeroKey(FlipLandMs * 40 / 100, -150, set => Crouch(set, 26, -40)));
+        flip.Keys.Add(HeroKey(FlipLandMs - FlipLandMs * 40 / 100, 0, set => { set(4, -6, 0, 2); set(6, -6, 0, -2); }));
+        return new List<CharacterAnim> { guard, upper, duck, down, up, flip };
     }
 
     // Into the game folder: Bruno's at ANIM.HQR's end, his entity given them; Twinsen's likewise, given to each of his entities. Each
