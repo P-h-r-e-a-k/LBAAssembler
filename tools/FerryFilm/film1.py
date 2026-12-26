@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'render'))
 from scenelib import *     # noqa: E402
 import models as M         # noqa: E402
+import models4 as M4       # noqa: E402
 
 FPS = 15
 ASSETS = os.environ.get('FERRYFILM_ASSETS', 'E:/dump/TEMP/ferryfilm/assets')
@@ -138,7 +139,7 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None, pro
     t = i / FPS               # the film's time
     u = k / FPS               # the shot's time
     s = Scene(size[0], size[1], ss)
-    M.materials(s)
+    M.materials(s); M4.materials(s)
     s.time = t
     s.sun_dir = unit(vec(-0.42, 0.58, -0.66))
     s.sea_drift = (0.0, SPEED * t)
@@ -265,14 +266,16 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None, pro
         M.ferry(s)
         # his car, as he drove it aboard: in its bay, across the deck (RACEMOD.CPP's car_ferry) -- forward in the bay and
         # to starboard of its middle, clear of his head in the shots of his face
-        s.mesh(car_tri, s.M @ T(CAR_AT[0], M.DECK, CAR_AT[1]) @ Ry(90) @ Sc(0.001), smooth_deg=30, spec=0.35, shin=40)
+        cm = s.M @ T(CAR_AT[0], M.DECK, CAR_AT[1]) @ Ry(90) @ Sc(0.001)
+        M.car(s, car_tri, cm)
         with s.push(seat):
-            M.twinsen(s, pose)
+            M4.twinsen(s, pose)
             # the float's place seen from his seat
             to_seat = np.linalg.inv(F @ seat)
             fl_seat = (to_seat @ np.array([fl[0], fl[1], fl[2], 1.0]))[:3]
             M.rod(s, ROD_BUTT, rd, bend=rod_bend, float_at=fl_seat, slack=0.25)
     M.fishing_float(s, fl, tilt=8 * math.sin(t * 2.1))
+    M4.car_lamps(s, cm)
     M.ferry_foam(s, 0, 0, 0)
     s.foam((fl[0], fl[2]), (fl[0], fl[2] - 0.5), 0.12, 0.2, 0.8, 6.0)
 
@@ -300,7 +303,7 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None, pro
 def render_frame(i, out_png, to, size, ss, work):
     from PIL import Image
     fin_tri = os.path.join(work, 'fin.tri')
-    car_tri = os.path.join(work, 'car.tri')
+    car_tri = os.path.join(work, 'car2.tri')
     if not os.path.exists(fin_tri):
         M.fin_mesh(fin_tri)
     if not os.path.exists(car_tri):
@@ -326,8 +329,10 @@ def main(argv):
         out = argv[1]
         os.makedirs(out, exist_ok=True)
         a, b = (int(v) for v in opt('--only', '0-%d' % (TOTAL - 1)).split('-'))
-        M.fin_mesh(os.path.join(work, 'fin.tri'))
-        M.car_mesh(os.path.join(ASSETS, 'buggy.tri'), os.path.join(work, 'car.tri'))
+        if not os.path.exists(os.path.join(work, 'fin.tri')):
+            M.fin_mesh(os.path.join(work, 'fin.tri'))
+        if not os.path.exists(os.path.join(work, 'car2.tri')):
+            M.car_mesh(os.path.join(ASSETS, 'buggy.tri'), os.path.join(work, 'car2.tri'))
         todo = [i for i in range(a, b + 1)]
         with ThreadPoolExecutor(int(opt('--jobs', '2'))) as ex:
             list(ex.map(lambda i: render_frame(i, os.path.join(out, 'f%04d.png' % i), to, size, ss, work), todo))
