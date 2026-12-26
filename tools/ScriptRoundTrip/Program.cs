@@ -442,6 +442,8 @@ internal static class Program
             "towerpreview" => TowerPreview.Run(args),
             // librarypreview <game folder> <out folder> <scale> [generic[:betas]]...: Dottie's Reading Room's bodies (LibraryPreview)
             "librarypreview" => LibraryPreview.Run(args),
+            // libraryroom <game folder>: Dottie's Reading Room alone laid into a scratch copy of the game (a look at it without a build)
+            "libraryroom" => LibraryPreview.Room(args),
             "bodyshot" => BodyShot.Run(args),
             "hallpreview" => HallPreview.Run(args),
             "dottiepreview" => DottiePreview.Run(args),

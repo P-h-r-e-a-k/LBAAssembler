@@ -32,4 +32,11 @@ internal static class LibraryPreview
         }
         return 0;
     }
+
+    // libraryroom <game folder>: the room alone laid into a scratch copy of the game
+    public static int Room(string[] args)
+    {
+        foreach (var line in DottieLibrary.Install(args[1])) Console.WriteLine(line);
+        return 0;
+    }
 }

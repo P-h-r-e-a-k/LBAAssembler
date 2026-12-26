@@ -10,20 +10,15 @@ using LBAAssembler.Scenes;
 namespace LBAAssembler.Terrain.Library;
 
 // Dottie's Reading Room: the School of Magic's training room (scene 33, through the door at the back of the hall, scene 27 -- the blowgun's
-// targets and the training's script gone) made a small cosy library, stop 10 of the coffee flask hunt (RaceTrackStory.CoffeeHunt; the
+// targets and the training's script gone) made the School's small library, stop 10 of the coffee flask hunt (RaceTrackStory.CoffeeHunt; the
 // user, 2026-12-21, on the plan's v3: "Let's start please"; the plan: "School of Magic, room 33 REMODELLED into a small cosy library | a
 // book with a coffee ring on its cover"). One room laid anew in the scene's own slot, on its own header (its light, its palette, its
-// island), a grid and a block library of its own (every block painted, DottieLibrary.Floors), its things on an entity of their own
-// (LibraryProps):
-//   - the floor oak parquet in a basket weave, a stone hearth before the fire, a red Persian rug before it under the fireside chairs, a
-//     blue one under the reading table; the fire's, the lamps' and the window's light pooled on it;
-//   - the walls, north and west: an oak skirting, a panelled oak dado and its rail, green striped paper, a picture rail and a cream
-//     cornice; the open sides south and east (towards the camera) a low oak rim, the doorway a gap in the east one, a post either side;
-//   - the north wall: a bookcase, the fireplace -- its fire lit, Dottie's rally cup on the mantel, her rally map over it -- a bookcase, a
-//     fern in the corner by the door; the west wall: two bookcases (the second with its ladder), the leaded window and its seat, a third;
-//   - by the fire a wing chair and a club chair, the coffee table between them, a footstool, the standard lamp; the reading table under
-//     the window's light with its banker's lamp, its books, its two chairs; the globe in the corner;
-//   - THE book (BookActor) on the reading table's east end: "Rally Pace Notes for Beginners" with a coffee ring on its cover and the
+// island), a grid of its own on the School's block library and a few blocks of its own.
+// Until 2026-12-26 it was a panelled parlour of our own bodies -- a fireplace, armchairs, rugs, green paper: "looks a bit busy, a lot of the
+// objects render very flat, and it doesn't really blend in to the rest of the school of magic" (the user). Now:
+//   - the room is laid from the hall's own bricks (DottieLibrary.Room), its bookcases and the table's books drawn into bricks of the same
+//     kind (DottieLibrary.Cases, BrickBake); nothing in it is a body but THE book;
+//   - THE book (BookActor) on the table's east end: "Rally Pace Notes for Beginners" with a coffee ring on its cover and the
 //     corner of Dottie's note 11 showing from it. Action facing it (the hero's own script, the game's distance_message: what he faces,
 //     near): before the hunt reaches it, its title; at stop 10 (HuntNotes 10) the note found -- his line, then the hunt's variable 382
 //     set to 11 and 389 to 1, the engine showing the note itself from the shared texts as if read from Dottie's book; after it, that the
@@ -36,6 +31,10 @@ internal static partial class DottieLibrary
     public const int Scene = 33, Hall = 27;
     // the Desert's text file (RaceTrackStory's DesertTexts)
     private const int DesertTexts = 5;
+    // the palette the School is shown in (RESS.HQR)
+    private const int RoomPalette = 42;
+    // the School's block library, the retail game's (the hall and the training room; the hall may have the 1996 demo's own since, Demo96Rooms)
+    private const int SchoolLibrary = 1, SchoolBlocks = 219;
     // the coffee flask hunt's variables (RaceTrackStory.CoffeeHunt): the last note Twinsen has; the engine's "show the note now" (it shows
     // note HuntNotes from the shared texts, as if read from Dottie's book, and puts this back to 0); this stop's note
     public const int HuntNotes = RaceTrackStory.HuntNotes, ShowNote = RaceTrackStory.PaceNoteShow, ThisNote = 11;
@@ -43,31 +42,24 @@ internal static partial class DottieLibrary
     private const int Size = 64, Height = 25;
     public const int FloorLayer = 1, FloorY = (FloorLayer + 1) * 256;
     // the floor's cells, inclusive; its edges (the back walls' faces west and north, the rims' inner edges east and south)
-    public const int RoomX0 = 4, RoomX1 = 13, RoomZ0 = 6, RoomZ1 = 15;
+    public const int RoomX0 = 4, RoomX1 = 15, RoomZ0 = 6, RoomZ1 = 14;
     public const int WestFace = RoomX0 * 512, NorthFace = RoomZ0 * 512, EastEdge = (RoomX1 + 1) * 512, SouthEdge = (RoomZ1 + 1) * 512;
-    // the walls' top layer (10 over the floor: 2,560), the rims from a layer under the floor to one over it
-    public const int TopLayer = FloorLayer + 10, RimFoot = FloorLayer - 1, RimTop = FloorLayer + 1;
-    // the doorway: cells DoorZ0..DoorZ1 of the east rim (x RoomX1 + 1), across from the hall's door (its zone z 4,608-6,143 brings him in
-    // along 4,096-5,631)
-    public const int DoorZ0 = 8, DoorZ1 = 10;
+    // the walls' coping (over ten layers of wall), the rims' (a layer over the floor)
+    public const int TopLayer = FloorLayer + 11, RimTop = FloorLayer + 1;
+    // the doorway: cells DoorZ0..DoorZ1 of the east rim (x RoomX1 + 1), across from the hall's door (three cells wide too)
+    public const int DoorZ0 = 9, DoorZ1 = 11;
     public static readonly (int X0, int X1, int Z0, int Z1) DoorZone = (EastEdge, EastEdge + 511, DoorZ0 * 512, (DoorZ1 + 1) * 512 - 1);
     // how far in from the doorway he comes (the hall's zone is 512 deep: he lands 280-790 inside the room's edge)
     private const int ComeIn = 280;
 
-    // ---- where things are (units). The reading table's middle; THE book on its east end (LibraryProps.BookDX, BookDZ from it), its actor;
-    // how near (the game's distance_message: in front of him, within this) Action finds it
-    public static readonly (int X, int Z) Table = (4300, 6900);
-    public static readonly (int X, int Y, int Z) BookAt = (Table.X + LibraryProps.BookDX, FloorY, Table.Z + LibraryProps.BookDZ);
-    public const int BookActor = 4, BookReach = 1000;
-    public const int FireX = 4608;
-    public static readonly (int X, int Z) WingChair = (3500, 4300), ClubChair = (5750, 4300), SideTable = (4620, 4550), Footstool = (4060, 3990),
-        FloorLamp = (2660, 3720), Globe = (2450, 7910), Plant = (6800, 3420), ChairNorth = (4000, 6250), ChairWest = (3150, 6900);
-    public const int WindowZ = 5872;
+    // ---- THE book on the table's east end, its actor; how near (the game's distance_message: in front of him, within this) Action finds it
+    public static readonly (int X, int Y, int Z) BookAt = ((TableX + TableWide) * 512 - 330, (TableTopLayer + 1) * 256, TableZ * 512 + 640);
+    public const int BookActor = 2, BookReach = 1000;
     // the hall's plaque by its door into here (on the hall's west wall, x HallWall, facing east), and Action's zone before it
     public const int HallWall = 11264, PlaqueZ = 6912;
 
-    // (actor flags: drawn into the background as bricks are; never pre-clipped)
-    internal const uint ObjBackground = 1u << 13, NoPreClip = 1u << 19;
+    // (an actor's flag: never pre-clipped)
+    internal const uint NoPreClip = 1u << 19;
     internal const string Still = "void comportement_0()\n{\n}\n", Stop = "label(0);\nstop();\n";
 
     public static List<string> Install(string gameDirectory)
@@ -95,7 +87,7 @@ internal static partial class DottieLibrary
         var propEntity = LibraryProps.Entity(gameDirectory);
         if (propEntity < 0) { log.Add("Dottie's Reading Room left out: its bodies could not be made"); return log; }
 
-        // ---- the grid: the training room's, emptied, the room laid in a copy, a library of its own (every block painted)
+        // ---- the grid: the training room's, emptied, the room laid in a copy of it; its library the hall's, copied, its own blocks added
         var bkg = HqrFile.Parse(File.ReadAllBytes(bkgPath));
         var header = new MapBricks.BkgHeader(bkg.Read(0));
         var table = bkg.Read(header.Brk + header.MaxBrk);
@@ -105,8 +97,9 @@ internal static partial class DottieLibrary
         var was = Lba1GridCodec.Decode(shape);
         var firstLibrary = header.Brk - header.Bll;
         if (firstLibrary + 1 > 256) { log.Add("Dottie's Reading Room left out: LBA_BKG.HQR has no room for another block library"); return log; }
-        var oldLibrary = bkg.Read(header.Bll + raw[0]);
-        bkg.InsertAt(header.Brk, oldLibrary);
+        var library = bkg.Read(header.Bll + SchoolLibrary);
+        if (LibraryCount(library) != SchoolBlocks) { log.Add($"Dottie's Reading Room left out: LBA_BKG.HQR's library {SchoolLibrary} has {LibraryCount(library)} blocks, not the School's {SchoolBlocks}"); return log; }
+        bkg.InsertAt(header.Brk, library);
         header.Brk += 1;
         byte[]? Brick(int b) => b >= 0 && b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? bkg.Read(header.Brk + b) : null;
         int AddBrick(byte[] bytes)
@@ -116,28 +109,8 @@ internal static partial class DottieLibrary
             header.MaxBrk += 1;
             return header.MaxBrk - 1;
         }
-        // (the painted bricks' shape: the training room library's brick with the most pixels a cube's width across -- a whole cube)
-        GphImage? cube = null;
-        var seen = new HashSet<int>();
-        for (var b = 1; b <= GridPaint.BlockCount(oldLibrary); b++)
-            foreach (var e in GridPaint.Entries(oldLibrary, b))
-                if (seen.Add(e.Brick) && Brick(e.Brick) is { Length: >= 4 } bytes && GphImage.Decode(bytes) is { Width: 48 } image &&
-                    (cube is null || image.Opaque.Count(o => o) > cube.Opaque.Count(o => o)))
-                    cube = image;
-        if (cube is null) { log.Add("Dottie's Reading Room left out: the training room's library has no brick a cube's shape"); return log; }
-        var library = Array.Empty<byte>();
-        var painted = new Dictionary<string, int>();
-        // (each block's footsteps: wood on the boards and the rugs, stone on the hearth -- the low nibble; no floor code, the high one)
-        int Painted(string key, Func<ArcadeCarpet.BrickFace, float, float, byte> colour, int sound)
-        {
-            if (painted.TryGetValue(key, out var have)) return have;
-            if (LibraryCount(library) >= 255) throw new InvalidDataException("the reading room's library is full (255 blocks): fewer grounds or shades");
-            var brick = AddBrick(Citadel.CitadelMuseum.EncodeBrick(ArcadeCarpet.PaintBrick(cube, colour)));
-            library = AppendEntry(library, new byte[] { 1, 1, 1, 1, (byte)(sound & 0x0F), (byte)((brick + 1) & 255), (byte)((brick + 1) >> 8) });
-            return painted[key] = LibraryCount(library);
-        }
-        var (grid, note) = LayRoom(was, raw, shape, Painted);
-        log.Add($"{note}; its library {LibraryCount(library)} blocks, all painted");
+        var (grid, note) = LayRoom(was, raw, shape, ref library, Brick, AddBrick, IslandMapRenderer.LoadPaletteEntry(gameDirectory, RoomPalette));
+        log.Add($"{note}; its library {LibraryCount(library)} blocks, {SchoolBlocks} of them the School's");
         bkg.SetStored(header.Bll + firstLibrary, library);
         if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
 
@@ -165,7 +138,7 @@ internal static partial class DottieLibrary
         if (record.Length > BinaryPrimitives.ReadInt32LittleEndian(scenes.Read(0)))
         { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, record.Length); scenes.SetStored(0, size); }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
-        log.Add($"Dottie's Reading Room: scene {Scene} (grid {gridNumber}), library {firstLibrary} ({painted.Count} painted blocks), props entity {propEntity}, the book actor {BookActor} at ({BookAt.X}, {BookAt.Z})");
+        log.Add($"Dottie's Reading Room: scene {Scene} (grid {gridNumber}), library {firstLibrary}, its book's entity {propEntity}, the book actor {BookActor} at ({BookAt.X}, {BookAt.Z})");
 
         // ---- the hall's side: its door, its plaque
         HallSide(gameDirectory, propEntity, firstLine + (int)Line.Plaque, log);
@@ -202,43 +175,12 @@ internal static partial class DottieLibrary
             Info = new[] { hallDoor.X1 + 136, hallDoor.Y0 + 10 - (FloorY - zoneFoot), hallDoor.Z0 + ((hallDoor.Z1 - hallDoor.Z0) - (DoorZone.Z1 - DoorZone.Z0)) / 2, 0, 0, 0, 0, 1 },
         });
 
-        // the room's things: the table, what is on it and THE book first (a box shared, drawn in this order), then the rest
-        var placed = 0;
-        int Place(int generic, int x, int y, int z, int beta, bool backdrop = false)
-        {
-            var a = Citadel.CitadelProps.Actor(generic, x, y, z, beta);
-            a.Entity = propEntity; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
-            a.Flags |= NoPreClip;
-            if (backdrop) a.Flags |= ObjBackground;
-            var index = SceneOps.AddActor(model, a);
-            texts[index] = (Still, Stop);
-            placed++;
-            return index;
-        }
-        Place(LibraryProps.ReadingTable, Table.X, FloorY, Table.Z, 0);
-        Place(LibraryProps.TableTop, Table.X, FloorY, Table.Z, 0);
-        var book = Place(LibraryProps.CoffeeBook, BookAt.X, BookAt.Y, BookAt.Z, 0);
+        // THE book, the room's only body
+        var thing = Citadel.CitadelProps.Actor(LibraryProps.CoffeeBook, BookAt.X, BookAt.Y, BookAt.Z, 0);
+        thing.Entity = propEntity; thing.Life = new byte[] { 0 }; thing.Track = new byte[] { 0 };
+        thing.Flags |= NoPreClip;
+        var book = SceneOps.AddActor(model, thing);
         if (book != BookActor) { log.Add($"Dottie's Reading Room left out: the book is actor {book}, not {BookActor}"); return null; }
-        // (the walls' things: drawn into the background -- nothing ever stands behind them)
-        Place(LibraryProps.BookcaseN1, 3288, FloorY, NorthFace, 0, true);
-        Place(LibraryProps.Fireplace, FireX, FloorY, NorthFace, 0, true);
-        Place(LibraryProps.BookcaseN2, 5928, FloorY, NorthFace, 0, true);
-        Place(LibraryProps.BookcaseW1, WestFace, FloorY, 3592, 1024, true);
-        Place(LibraryProps.BookcaseW2, WestFace, FloorY, 4632, 1024, true);
-        Place(LibraryProps.Window, WestFace, FloorY, WindowZ, 1024, true);
-        Place(LibraryProps.BookcaseW3, WestFace, FloorY, 7112, 1024, true);
-        Place(LibraryProps.Plant, Plant.X, FloorY, Plant.Z, 0);
-        Place(LibraryProps.FloorLamp, FloorLamp.X, FloorY, FloorLamp.Z, 0);
-        Place(LibraryProps.WingChair, WingChair.X, FloorY, WingChair.Z, LibraryProps.WingBeta);
-        Place(LibraryProps.ClubChair, ClubChair.X, FloorY, ClubChair.Z, LibraryProps.ClubBeta);
-        Place(LibraryProps.Footstool, Footstool.X, FloorY, Footstool.Z, 0);
-        Place(LibraryProps.SideTable, SideTable.X, FloorY, SideTable.Z, 0);
-        Place(LibraryProps.TableChair, ChairNorth.X, FloorY, ChairNorth.Z, LibraryProps.ChairNorthBeta);
-        Place(LibraryProps.TableChairWest, ChairWest.X, FloorY, ChairWest.Z, LibraryProps.ChairWestBeta);
-        Place(LibraryProps.Globe, Globe.X, FloorY, Globe.Z, 0);
-        // (the doorway's posts on the rim either side of its gap)
-        Place(LibraryProps.DoorPost, EastEdge + 256, FloorY + 256, DoorZone.Z0 - 130, 0);
-        Place(LibraryProps.DoorPost, EastEdge + 256, FloorY + 256, DoorZone.Z1 + 131, 0);
 
         // ---- THE book: without the note's corner once he has it
         texts[book] = ($@"void comportement_0()
@@ -303,7 +245,7 @@ void comportement_2()
         foreach (var (actor, (life, track)) in texts) { built.SetText(actor, ScriptKind.Life, life); built.SetText(actor, ScriptKind.Track, track); }
         var result = built.Build();
         if (!result.Ok) { log.AddRange(result.Errors.Select(e => $"Dottie's Reading Room left out: {e}")); return null; }
-        log.Add($"Dottie's Reading Room: scene {Scene}, {placed} things placed, {model.Actors.Count} actors");
+        log.Add($"Dottie's Reading Room: scene {Scene}, {model.Actors.Count} actors");
         return result.Record!;
     }
 
