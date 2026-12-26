@@ -29,6 +29,7 @@ typedef struct {
 
 // TRUE when the engine was started for a race-track mod.
 S32 RaceMod_Active(void);
+S32 RaceMod_Racing(void);         // a qualifying lap or a race under way (its count-down too), not the car only driven about
 void RaceMod_Achieve(const char *id);   // an achievement earned by the engine's own code (POPTERM.CPP: Popcorn played at the tower's terminal), its toast shown
 const char *RaceMod_FerryFilm(const char *name);        // the film to play for the one asked of PlayAcf: one of the ferry's own (FERRY<n>.SMK) in a crossing film's place, some crossings
 S32 RaceMod_FerryFloor(S32 x, S32 z, S32 top, S32 *y);   // a car ferry's deck under the car's point: its height into *y (car_ferry=)

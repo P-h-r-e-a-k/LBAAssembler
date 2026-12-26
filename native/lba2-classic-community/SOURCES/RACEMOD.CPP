@@ -33152,6 +33152,7 @@ static int MapRacing(void) {
     if (s_phase == PHASE_GRID) return 1;
     return s_laps > 0 && !Inert();
 }
+S32 RaceMod_Racing(void) { return s_active && MapRacing(); }
 
 // The map drawn, bottom right; its top (the display's gear and speed go over it), or the screen's height when it isn't drawn.
 static S32 DrawMinimap(S32 width, S32 height) {
