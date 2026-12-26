@@ -426,14 +426,20 @@ def funfrock_head(s, p=None, variant=None):
     w = 0.086 * p['mouth_wide']
     n = 44
     gap = mo
+    line_y = lambda u: my + (-0.006 + 0.008 * sm) * u * u + abs(p['sneer']) * 0.026 * max(0.0, u if p['sneer'] > 0 else -u) ** 1.5
     for i in range(n + 1):
         u = -1 + 2.0 * i / n
         x = u * w
         cu = u * u
-        y = my + (-0.006 + 0.008 * sm) * cu + abs(p['sneer']) * 0.026 * max(0.0, u if p['sneer'] > 0 else -u) ** 1.5
+        y = line_y(u)
         g = max(0.0, 1 - cu) ** 0.6
         hh = 0.0025 + gap * 0.5 * g
-        s.ellipsoid(hd, 'ff_line' if hh < 0.004 else 'ff_in', (x, y - gap * 0.3 * g, fz(x, y)), (w / n * 2.2, hh, 0.02 + 0.012 * min(1.0, gap * 40)), op=SUB, k=0.002)
+        # (each lens long, lying along the line, but not past the corner: short ones left a row of notches along the lips at 1920x1080)
+        long_ = w / n * 2.2 + min(w / n * 4.4, w - abs(x))
+        cy = lambda v: line_y(v) - gap * 0.3 * max(0.0, 1 - v * v) ** 0.6
+        u0, u1 = max(-1.0, u - 1.0 / n), min(1.0, u + 1.0 / n)
+        tilt = math.degrees(math.atan2(cy(u1) - cy(u0), (u1 - u0) * w))
+        s.ellipsoid(hd, 'ff_line' if hh < 0.004 else 'ff_in', (x, y - gap * 0.3 * g, fz(x, y)), (long_, hh, 0.02 + 0.012 * min(1.0, gap * 40)), rot=Rz(tilt), op=SUB, k=0.002)
         if p['teeth'] > 0 and gap * g > 0.004 and abs(u) < 0.8 and i % 3 == 0:
             s.box('ff_teeth', 'ff_tooth', (x, y - gap * 0.1 * g - 0.001, fz(x, y) - 0.008), (w / n * 3.4, 0.0032 * p['teeth'], 0.003), rnd=0.0006)
     if gap > 0.006:                 # open: the lower lip's edge, and the tongue far back, so that it isn't a flat black slot
