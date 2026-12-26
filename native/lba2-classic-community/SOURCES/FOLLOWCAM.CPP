@@ -1013,7 +1013,8 @@ static void FollowCamPlaceOwnEye(void) {
  * VueDistance, which the caller has set to the view about to be rendered.
  *
  * The search looks down over any box the boom passes through, and over a roof
- * he stands under that hides him, so the roofs are left out of it. */
+ * he stands under that hides him, so the roofs are left out of it. Not in a race
+ * track's car, whose view stays the one the tracks are driven by. */
 static S32 FollowCamNeededPitch(T_OBJ_3D *ptr3d) {
     S32 saveAlpha = AlphaCam;
     S32 saveOffX = VueOffsetX, saveOffY = VueOffsetY, saveOffZ = VueOffsetZ;
@@ -1023,7 +1024,7 @@ static S32 FollowCamNeededPitch(T_OBJ_3D *ptr3d) {
     S32 needed;
     S32 i;
 
-    for (i = 0; i < NbObjDecors AND nbRoofs < FOLLOW_CAM_OBSTRUCT_ROOFS_MAX; i++) {
+    for (i = 0; !RaceMod_KeepsView() AND i < NbObjDecors AND nbRoofs < FOLLOW_CAM_OBSTRUCT_ROOFS_MAX; i++) {
         if (FollowCamIsRoof(&ListDecors[i], ptr3d)) {
             ListDecors[i].Body |= DEC_INVISIBLE;
             roofs[nbRoofs++] = &ListDecors[i];
@@ -1180,11 +1181,16 @@ static void FollowCamObstructForgetSpot(void) {
  * where it covers too little of the hero to be worth looking over. The search
  * tests the boxes round the scenery, and with a lamp post or a palm between them
  * he is in plain sight. What the scenery covers is seen at the pitch everything
- * else needs, since that is the view he would have if it were left out. */
+ * else needs, since that is the view he would have if it were left out. A race
+ * track's car keeps the search as it is: it is in and out of cover too fast for the
+ * view to wait until it is hidden. */
 static S32 FollowCamClearPitch(T_OBJ_3D *ptr3d) {
     const T_OBJET *obj = &ListObjet[NumObjFollow];
     const S32 decors = NbObjDecors;
     S32 needed;
+
+    if (RaceMod_KeepsView())
+        return FollowCamNeededPitch(ptr3d);
 
     NbObjDecors = 0;
     needed = FollowCamNeededPitch(ptr3d);
