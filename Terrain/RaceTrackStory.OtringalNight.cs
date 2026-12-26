@@ -37,7 +37,7 @@ internal static partial class RaceTrackStory
     // (OtringalHotel.RoomOutSwitch) and his word just inside it (zone PyjamaDoorZone) said once a visit there. Scene variables 10 and 11 (the
     // key let go since the last change, the word said).
     public const int HotelPyjamaVar = 376;
-    private const int ChairReach = 750, ChairSeatTop = 384, PyjamaDoorZone = 5, ChairHeldCube = 10, DoorSaidCube = 11;
+    private const int ChairReach = 750, PyjamaDoorZone = 5, ChairHeldCube = 10, DoorSaidCube = 11;
     private const int PriceClassic = 100, PriceJunior = 250, PriceSuite = 500, CoilPrice = 10, PalaceRoom = 80;
     // Rick's bar: the singer (actor 28) on the stage while game variable 131 is 2 -- the guitarist (24) at 0 and 3
     private const int Singer = 28, Guitarist = 24, SingerEntity = 290, GuitaristEntity = 289, StageTurn = 131;
@@ -507,14 +507,18 @@ void comportement_5()
                 // (the chair the pyjamas are laid out on: the room's side chair, the hotel's own entity's)
                 var hotelEntity = HotelProps.Entity(b.Store.Directory);
                 var chair = hotelEntity < 0 ? null : model.Actors.FirstOrDefault(a => a.Entity == hotelEntity && (a.Body & 0xFF) == HotelProps.SideChair);
-                var clothesIndex = model.Actors.Count;
+                // (... and itself with them on it: one body, so that neither is drawn over the other -- HotelProps.PyjamaChair)
+                var clothesIndex = chair is null ? -1 : model.Actors.IndexOf(chair);
                 Action<SceneScripts>? clothesLife = null;
                 if (chair is not null)
                 {
-                    var clothes = Citadel.CitadelProps.Actor(HotelProps.FoldedPyjamas, chair.X, OtringalHotel.FloorY + ChairSeatTop, chair.Z, chair.Beta);
-                    clothes.Entity = hotelEntity;
-                    clothes.Armor = WalkOverArmour;
-                    clothesLife = IslandBeatsA.Add(model, clothes, HotelClothesLife(say));
+                    chair.Body = (chair.Body & ~0xFF) | HotelProps.PyjamaChair;
+                    GiveVoice(chair);
+                    clothesLife = scripts =>
+                    {
+                        scripts.SetText(clothesIndex, ScriptKind.Life, HotelClothesLife(say));
+                        scripts.SetText(clothesIndex, ScriptKind.Track, "label(0);\nstop();\n");
+                    };
                     model.Zones.Add(new SceneZoneModel { Type = 2, Num = PyjamaDoorZone, X0 = (scene == OtringalHotel.Junior ? 8 : 6) * 512, X1 = (scene == OtringalHotel.Junior ? 10 : 8) * 512, Y0 = 0, Y1 = 2500, Z0 = 5700, Z1 = 6140, Info = new int[8] });
                 }
                 else b.Log.Add($"the hotel's pyjamas left out of scene {scene}: no side chair of the hotel's there");
@@ -802,7 +806,7 @@ void comportement_3()
 {{
     if (1 == var_game({HotelPyjamaVar}))
     {{
-        body({HotelProps.FoldedSuit});
+        body({HotelProps.SuitChair});
         set_change_cube({OtringalHotel.RoomOutSwitch}, 0);
         set_comportement(comportement_2);
     }}
@@ -825,7 +829,7 @@ void comportement_1()
         if ({ChairReach} > distance(0) && {Driving} != comportement_hero() && 1 == var_game({HeroFreeVar}) && 0 == var_cube({ChairHeldCube}))
         {{
             set_var_game({HotelPyjamaVar}, 1);
-            body({HotelProps.FoldedSuit});
+            body({HotelProps.SuitChair});
             set_change_cube({OtringalHotel.RoomOutSwitch}, 0);
             set_var_cube({ChairHeldCube}, 1);
             set_var_cube({DoorSaidCube}, 0);
@@ -858,7 +862,7 @@ void comportement_2()
         if ({ChairReach} > distance(0) && {Driving} != comportement_hero() && 1 == var_game({HeroFreeVar}) && 0 == var_cube({ChairHeldCube}) && {DayQualified} != var_game({OtringalDay}))
         {{
             set_var_game({HotelPyjamaVar}, 0);
-            body({HotelProps.FoldedPyjamas});
+            body({HotelProps.PyjamaChair});
             set_change_cube({OtringalHotel.RoomOutSwitch}, 1);
             set_var_cube({ChairHeldCube}, 1);
             set_comportement(comportement_1);

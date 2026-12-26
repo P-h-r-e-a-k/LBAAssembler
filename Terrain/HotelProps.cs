@@ -32,9 +32,12 @@ internal static partial class HotelProps
     public const int LiftInside = 249, LiftInsideOpen = 250, LiftCarBack = 251;
     // (the reception's counter, traditional, along z facing +x, its keys' cabinet behind the clerk -- 2026-11-27: HotelProps.Reception.cs)
     public const int ReceptionCounter = 196;
-    // (the rooms' complimentary pyjamas folded on a chair, and his racing suit folded there while he wears them -- 2026-12-19,
-    // RaceTrackStory.OtringalNight; their bodies CitadelProps.Folded's)
-    public const int FoldedPyjamas = 201, FoldedSuit = 202;
+    // (the rooms' side chair with their complimentary pyjamas folded on it, and with his racing suit folded there while he wears them --
+    // 2026-12-19, RaceTrackStory.OtringalNight; the clothes CitadelProps.Folded's. The chair and what lies on it one body: the clothes were
+    // an actor of their own on the chair's seat, inside its box, and in the Junior Suite, whose chair has its back to the camera, the
+    // drawing's sort put the chair over them -- the user, 2026-12-26: "the chair appears drawn over the pyjamas/race outfit so they appear
+    // to be on the floor instead of the chair")
+    public const int PyjamaChair = 201, SuitChair = 202;
 
     // (the palette's ramps, lit: a face's light takes it up to nine steps along its ramp -- each base low enough to stay in it)
     private const int Mahogany = 1 * 16 + 3, MahoganyDark = 1 * 16 + 1, Walnut = 1 * 16 + 5, Brass = 6 * 16 + 6, BrassDark = 6 * 16 + 3,
@@ -90,8 +93,8 @@ internal static partial class HotelProps
         (SideChair, "a side chair", BuildSideChair),
         (HotelBasin, "a basin", BuildBasin),
         (LobbyGate, "a lobby gate's leaf", BuildLobbyGate),
-        (FoldedPyjamas, "the hotel's pyjamas, folded", Citadel.CitadelProps.BuildFoldedHotelPyjamas),
-        (FoldedSuit, "his racing suit, folded", Citadel.CitadelProps.BuildFoldedSuit),
+        (PyjamaChair, "a side chair, the hotel's pyjamas folded on it", h => BuildSideChairWith(h, "the hotel's pyjamas folded on it", Citadel.CitadelProps.BuildFoldedHotelPyjamas)),
+        (SuitChair, "a side chair, his racing suit folded on it", h => BuildSideChairWith(h, "his racing suit folded on it", Citadel.CitadelProps.BuildFoldedSuit)),
     };
 
     // The boxes the scene stands them in: the rug walked over (OtringalHotel gives it the walk-over armour too); the wall pieces only as
@@ -134,9 +137,7 @@ internal static partial class HotelProps
         HotelBasin => new short[] { -380, 0, 0, 380, 1000, 580 },
         HotelToilet => new short[] { 0, 0, -260, 715, 1030, 260 },
         GiltToilet => new short[] { -260, 0, 0, 260, 1030, 715 },
-        SideChair => new short[] { -230, 0, -230, 230, 1000, 230 },
-        // (laid on a chair's seat: walked by, the chair's box the one that stops him)
-        FoldedPyjamas or FoldedSuit => new short[] { -1, 0, -1, 1, 1, 1 },
+        SideChair or PyjamaChair or SuitChair => new short[] { -230, 0, -230, 230, 1000, 230 },
         _ => null,
     };
 

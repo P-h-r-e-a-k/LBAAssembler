@@ -553,6 +553,31 @@ internal static partial class HotelProps
     private static Body BuildSideChair(byte[] header)
     {
         var m = RoomMesh("a side chair");
+        SideChairParts(m);
+        return m.ToBody(header);
+    }
+
+    // ... with clothes folded on its seat (`clothes`: a body lying at height 0): the two in one body, whose own polygons are sorted by depth --
+    // the back's posts before the clothes or behind them, whichever way the chair is turned (PyjamaChair, SuitChair)
+    private const float SideChairSeat = 384;
+    private static Body BuildSideChairWith(byte[] header, string what, Func<byte[], Body> clothes)
+    {
+        var m = RoomMesh($"a side chair, {what}");
+        SideChairParts(m);
+        var on = clothes(header);
+        var at = on.World();
+        var hs = new int[at.Length];
+        for (var i = 0; i < at.Length; i++)
+        {
+            m.Light = on.LightScale is { } light ? light[i] : 1;
+            hs[i] = m.P(0, at[i] + new Vector3(0, SideChairSeat, 0));
+        }
+        foreach (var f in on.Faces) m.Raw(f.Points.Select(i => hs[i]).ToArray(), f.Colour, f.Material);
+        return m.ToBody(header);
+    }
+
+    private static void SideChairParts(CarMesh m)
+    {
         foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
             HotelKit.Turned(m, new(sx * 150, 0, sz * 150), new[] { (0f, 0f), (42f, 0f), (30f, 30f), (20f, 90f), (32f, 150f), (20f, 210f), (26f, 330f), (0f, 330f) }, 6, GunMetal);
         HotelKit.Lathe(m, new(0, 330, 0), Up, Right, Ahead, new[] { (0f, 0f), (210f, 0f), (222f, 22f), (210f, 46f), (0f, 52f) }, 12, k => k == 0 ? GunMetal : SeatGrey);
@@ -560,7 +585,6 @@ internal static partial class HotelProps
         HotelKit.Rod(m, new(-165, 330 + 560, -175), new(165, 330 + 560, -175), 16, GunMetal);
         foreach (var x in new[] { -80f, 0f, 80f }) HotelKit.Orb(m, new(x, 330 + 470, -175), 30, GunMetal, 6, 3);
         HotelKit.Rod(m, new(-165, 330 + 390, -175), new(165, 330 + 390, -175), 14, GunMetal);
-        return m.ToBody(header);
     }
 
     // ---- a pedestal basin, its back on z 0 (its wall), its front +z: the pedestal turned in white porcelain, the bowl round an oval and
