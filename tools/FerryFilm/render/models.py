@@ -85,6 +85,7 @@ def materials(s):
     m('fin', srgb(26, 62, 104), 0.55, 46)
     m('fin_edge', srgb(16, 40, 72), 0.5, 40)
     m('post', srgb(124, 74, 36), 0.14, 14)
+    m('post_grain', srgb(104, 60, 28), 0.14, 14)
     m('post_dark', srgb(88, 50, 24), 0.12, 12)
     m('wheel', srgb(190, 136, 62), 0.2, 20)
     m('wheel_rim', srgb(110, 66, 30), 0.2, 20)
@@ -1138,6 +1139,9 @@ def fin_post(s, fin_tri, m, wheel_turn=0.0, depth=1.05, wobble=0.0):
         s.box(g, 'post', (0, -depth / 2, 0), (pw, depth / 2, pw), rnd=0.008)
         for i in range(1, 9):       # the grain's bands
             s.box(g, 'post_dark', (0, -depth * i / 9 + 0.02, 0), (pw + 0.02, 0.004, pw + 0.02), rnd=0, op=PAINT, k=0.003)
+        for x, w in ((-0.024, 0.0025), (-0.009, 0.0015), (0.006, 0.003), (0.021, 0.0015), (0.03, 0.002)):      # and its streaks, down every side
+            s.box(g, 'post_grain', (x, -depth / 2, 0), (w, depth / 2, pw + 0.02), rnd=0, op=PAINT, k=0.002)
+            s.box(g, 'post_grain', (0, -depth / 2, -x), (pw + 0.02, depth / 2, w), rnd=0, op=PAINT, k=0.002)
         s.box(g, 'post', (0, 0.0, 0), (pw + 0.016, 0.022, 0.12), rnd=0.008)                   # the cap the fin stands on
         s.sphere(g, 'nail', (pw + 0.004, -0.06, 0), 0.01); s.sphere(g, 'nail', (pw + 0.004, -0.12, 0), 0.01)
         # the cross-bar half-way down: a thin stick through the post
