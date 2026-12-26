@@ -179,32 +179,22 @@ void InitAcf(void) {
 
 char *PtrAcf;
 
+/* The list's next name into `name`, which has room for a DOS one (12 characters and the 0); NULL at the list's end. EndListAcf is the
+   byte after its last: read on from there, as the 1997 code did, a name the list doesn't have -- any film in a file of its own --
+   ended in whatever lay behind the list, copied whole over the caller's `getname` and past it (a crash one time in some, 2026-12-26). */
 char *GetAcfName(char *name) {
     char *ptr = name;
-    char c;
 
-    do /* saute cr/lf espace */
-    {
-        if (PtrAcf > EndListAcf) {
-            PtrAcf--;
-            return 0L;
-        }
+    while (PtrAcf < EndListAcf && *PtrAcf <= 32) /* saute cr/lf espace */
+        PtrAcf++;
 
-        c = *PtrAcf++;
-    } while (c <= 32);
-
-    do {
-        *ptr++ = c;
-        c = *PtrAcf++;
-    } while (c > 32);
-
-    if (PtrAcf > EndListAcf) {
-        PtrAcf--;
+    if (PtrAcf >= EndListAcf)
         return 0L;
-    }
 
-    if (c == 26)
-        PtrAcf--;
+    for (; PtrAcf < EndListAcf && *PtrAcf > 32; PtrAcf++) {
+        if (ptr - name < 12)
+            *ptr++ = *PtrAcf;
+    }
 
     *ptr++ = 0;
     return name;
