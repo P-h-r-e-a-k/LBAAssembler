@@ -1074,24 +1074,29 @@ def main(argv):
         a, b = (int(v) for v in opt('--only', '0-%d' % (total(film) - 1)).split('-'))
         pcm = sound3.soundtrack(film).reshape(-1, 2)[int(a / FPS * sound3.RATE):int((b + 1) / FPS * sound3.RATE)]
         wav = argv[3][:-4] + '.wav'
+        from PIL import Image
+        fw, fh = Image.open(os.path.join(argv[2], 'f%04d.png' % a)).size
+        big = '%d:%d' % ((fw, fh) if fw >= 1280 else (1280, 1280 * fh // fw // 2 * 2))        # (small frames are shown at 1280 across, in their own shape)
         with wave.open(wav, 'wb') as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(sound3.RATE); w.writeframes(pcm.tobytes())
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-framerate', str(FPS), '-start_number', str(a), '-i', os.path.join(argv[2], 'f%04d.png'),
-                        '-i', wav, '-frames:v', str(b - a + 1), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-vf', 'scale=1280:800:flags=neighbor' if '--pixels' in argv else 'scale=1280:800:flags=lanczos',
+                        '-i', wav, '-frames:v', str(b - a + 1), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-vf', 'scale=%s:flags=%s' % (big, 'neighbor' if '--pixels' in argv else 'lanczos'),
                         '-c:a', 'aac', '-b:a', '160k', argv[3]], check=True)
         os.remove(wav)
         print('wrote', argv[3]); return
     if argv[0] == 'sheet':
         from PIL import Image, ImageDraw
         shots = SHOTS[film]
-        sheet = Image.new('RGB', (4 * 324 + 4, len(shots) * 204 + 4), (24, 24, 24))
+        fw, fh = Image.open(os.path.join(argv[2], 'f0000.png')).size
+        th = 320 * fh // fw        # (a row's height follows the frames' shape: 200 at 16:10, 180 at 16:9)
+        sheet = Image.new('RGB', (4 * 324 + 4, len(shots) * (th + 4) + 4), (24, 24, 24))
         at = 0
         for r, (name, n) in enumerate(shots):
             for c in range(4):
                 i = at + round(c * (n - 1) / 3)
-                im = Image.open(os.path.join(argv[2], 'f%04d.png' % i)).convert('RGB').resize((320, 200), Image.BOX)
+                im = Image.open(os.path.join(argv[2], 'f%04d.png' % i)).convert('RGB').resize((320, th), Image.BOX)
                 ImageDraw.Draw(im).text((4, 2), '%s %d' % (name, i), fill=(255, 255, 0))
-                sheet.paste(im, (4 + c * 324, 4 + r * 204))
+                sheet.paste(im, (4 + c * 324, 4 + r * (th + 4)))
             at += n
         sheet.save(argv[3]); print('wrote', argv[3]); return
     P.build_assets()
