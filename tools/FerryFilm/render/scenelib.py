@@ -110,10 +110,11 @@ class Scene:
                 raise KeyError(k)
             self.night[k] = v
 
-    def lamp(self, pos, col, radius=0.05, rng=1.0, shadow=True):
+    def lamp(self, pos, col, radius=0.05, rng=1.0, shadow=True, clear=0.0):
         """A point light: its place, colour (linear, any brightness), size (its shadows' softness), range (where its light is down
-        to half), whether it casts shadows."""
-        self.lamps.append((tuple(pos), tuple(col), radius, rng, 1 if shadow else 0))
+        to half), whether it casts shadows (2: shadows as soft as its size makes them, for a picture large enough to show the
+        plain ones' rings); clear: nothing nearer the lamp than this shades it (its own glass; its size, if that is more)."""
+        self.lamps.append((tuple(pos), tuple(col), radius, rng, int(shadow), clear))
 
     def sky_light(self, direction, col, size=0.01, halo=3.0):
         """A light in the sky (behind the clouds): its direction, colour, angular radius, its halo's spread (in sizes)."""
@@ -254,8 +255,8 @@ class Scene:
                 f.write(struct.pack('<fifff', sc, flags, spec, shin, gain))
             if self.night is not None:
                 f.write(struct.pack('<i', len(self.lamps)))
-                for pos, col, radius, rng, sh in self.lamps:
-                    f.write(struct.pack('<8f', *pos, *col, radius, rng)); f.write(struct.pack('<if', sh, 0.0))
+                for pos, col, radius, rng, sh, clear in self.lamps:
+                    f.write(struct.pack('<8f', *pos, *col, radius, rng)); f.write(struct.pack('<if', sh, clear))
                 f.write(struct.pack('<i', len(self.sky_lights)))
                 for d, col, size, halo in self.sky_lights:
                     f.write(struct.pack('<8f', *d, *col, size, halo))

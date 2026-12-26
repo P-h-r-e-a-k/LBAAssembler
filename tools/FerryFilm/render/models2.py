@@ -85,6 +85,10 @@ def _frame(fw, up):
     return m
 
 
+BROW_K = 0.004      # how far a brow's pieces blend into each other (more than nothing, and each joint swells into a bead: a large
+                    # picture shows them; film 2 sets 0)
+
+
 def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, gap=0.012, dz=0.0, bushy=0.0, flick=0.0, amp=1.0,
           top=None, amp_down=None):
     """Brows over a pair of eyes (centres, radii rad): arcs of hair just above them, on the face. up: raised (+) or lowered
@@ -111,7 +115,7 @@ def brows(s, prefix, centres, rad, mat, up=0.0, inner=0.0, asym=0.0, r=0.006, ga
             f0, f1 = j / (n - 1), (j + 1) / (n - 1)
             w0 = r * (0.75 + 0.5 * math.sin(math.pi * min(1.0, f0 * 1.3)) ** 0.7) * (1 - 0.45 * f0)
             w1 = r * (0.75 + 0.5 * math.sin(math.pi * min(1.0, f1 * 1.3)) ** 0.7) * (1 - 0.45 * f1)
-            s.rcone(g, mat, a, b, w0, w1, k=0.004)
+            s.rcone(g, mat, a, b, w0, w1, k=BROW_K)
         for j in range(int(6 * bushy)):             # (soft lumps along it, the outer ones swept up and out)
             f = (j + 0.5) / (6 * bushy)
             a = pts[int(f * (n - 1))]
@@ -158,11 +162,11 @@ def eyes(s, prefix, centres, rad, gaze, lids, lids_low, lid_tilt, pupil, iris_ma
 
 
 # ---------------------------------------------------------------- Twinsen, standing
-def twinsen(s, pose):
-    """Twinsen standing (models.py's, his legs by IK, his hips models.HIP_H up; his head twinsen_head's): the current frame's
-    origin his feet."""
+def twinsen(s, pose, head=None):
+    """Twinsen standing (models.py's, his legs by IK, his hips models.HIP_H up; his head twinsen_head's, or `head`'s): the
+    current frame's origin his feet."""
     with s.push(T(0, M.HIP_H, 0)):
-        return M.twinsen(s, pose, sitting=False, head=twinsen_head)
+        return M.twinsen(s, pose, sitting=False, head=head or twinsen_head)
 
 
 def twinsen_head(s, p):
@@ -301,10 +305,11 @@ ZOE_POSE.update(dict(hair_sway=0.0, hair_nod=0.0, belly=1.0, skirt_sway=0.0, lid
 ZOE_HIP = 0.50
 
 
-def zoe(s, pose=None):
+def zoe(s, pose=None, head=None):
     """Zoe standing: her head the films' -- the egg of Twinsen's family, big eyes with lashes, a pointed little nose, red lips,
     her blonde hair up in a knot on her crown, its tail curled back; blue earrings, a silver pendant -- her dress the game's,
-    long, red, its neck in a V, she expecting. Returns her head's and hands' places (world)."""
+    long, red, its neck in a V, she expecting. head: a function(s, pose) drawing another head in this one's place (models3's).
+    Returns her head's and hands' places (world)."""
     p = dict(ZOE_POSE)
     if pose:
         p.update(pose)
@@ -356,7 +361,7 @@ def zoe(s, pose=None):
             # her head
             with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.19, 0.012)):
                 out['head'] = s.world((0, 0, 0))
-                _zoe_head(s, p)
+                (head or _zoe_head)(s, p)
     return out
 
 
@@ -489,7 +494,7 @@ def bunny_head(s, prefix, p, fur='fur', fur_light='fur_light', hat=False):
                 s.ellipsoid(e, 'ear_in', (0, 0.05, 0.008), (0.021, 0.065, 0.007), op=PAINT, k=0.004)
 
 
-def wizard(s, pose=None, pot=None):
+def wizard(s, pose=None, pot=None, head=None):
     """The Weather Wizard (entity 67): a rabbibunny in a long sky-blue robe with bell sleeves and gold bands at the cuffs and
     waist, a tall pointed hat with a gold star (his ears out sideways under it), a long blond beard -- as the game's films have
     him. pot: a function(s) drawing what he holds, called in his right hand's frame. Returns his head's and hands' places."""
@@ -546,7 +551,10 @@ def wizard(s, pose=None, pot=None):
                         pass
             with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.16, 0.02)):
                 out['head'] = s.world((0, 0, 0))
-                bunny_head(s, 'wz', p, fur='fur', fur_light='fur_light')
+                if head:
+                    head(s, p)
+                else:
+                    bunny_head(s, 'wz', p, fur='fur', fur_light='fur_light')
                 # his hat: tall, pointed, sitting on his crown above his brows, its tip bent (and swinging) in the wind; a gold star
                 ht = 'wz_hat'
                 hb = p['hat_bend']
@@ -587,7 +595,7 @@ def wizard(s, pose=None, pot=None):
     return out
 
 
-def raph(s, pose=None):
+def raph(s, pose=None, head=None):
     """Raph the lighthouse keeper (entity 19): a rabbibunny in a cream T-shirt and sea-green shorts, his ears up (or drooping,
     wet). Returns his head's and hands' places."""
     p = dict(BUN_POSE)
@@ -614,6 +622,7 @@ def raph(s, pose=None):
             bd = 'rp_body'
             sy = 0.3 + p['hunch'] * 0.03
             s.rcone(bd, 'tshirt', (0, 0.06, 0), (0, sy - 0.02, 0), 0.11, 0.12, k=0.05)
+            s.torus(bd, 'tshirt', (0, 0.07, 0), 0.107, 0.013, k=0.02)        # its hem, over the shorts (a clean edge where the two meet)
             s.capsule(bd, 'tshirt', (-0.1, sy - 0.01, 0), (0.1, sy - 0.01, 0), 0.058, k=0.06)
             s.torus(bd, 'tshirt_dark', (0, sy + 0.035, 0.0), 0.045, 0.01, k=0.01)
             s.capsule(bd, 'fur', (0, sy + 0.0, 0.0), (0, sy + 0.12, 0.012), 0.036, k=0.02)
@@ -634,7 +643,10 @@ def raph(s, pose=None):
                 out[key + '_frame'] = s.M @ T(*palm)
             with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.16, 0.02)):
                 out['head'] = s.world((0, 0, 0))
-                bunny_head(s, 'rp', p)
+                if head:
+                    head(s, p)
+                else:
+                    bunny_head(s, 'rp', p)
     return out
 
 

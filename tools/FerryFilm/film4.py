@@ -63,7 +63,7 @@ def stage(i, size, ss):
 
 
 def car_tri():
-    p = os.path.join(WORK, 'car.tri')
+    p = os.path.join(WORK, 'car2.tri')
     if not os.path.exists(p):
         M.car_mesh(os.path.join(ASSETS, 'buggy.tri'), p)
     return p
@@ -78,12 +78,15 @@ def car_matrix(shake=None):
     return m @ Sc(0.001)
 
 
-def draw_ferry(s, F, shake=None):
-    """The ferry and the car on it; returns the car's frame (world)."""
+def draw_ferry(s, F, shake=None, lamps=True):
+    """The ferry and the car on it (lamps: its lamps too, unlit -- film 5 draws them itself, as its alarm has them); returns
+    the car's frame (world)."""
     with s.push(F):
-        M.ferry(s)
+        M.ferry(s, wood=WORK)
         cm = s.M @ car_matrix(shake)
-        s.mesh(car_tri(), cm, smooth_deg=30, spec=0.35, shin=40)
+        M.car(s, car_tri(), cm)
+    if lamps:
+        M4.car_lamps(s, cm)
     M.ferry_foam(s, 0, 0, 0)
     return cm
 

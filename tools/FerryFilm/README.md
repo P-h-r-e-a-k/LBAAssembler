@@ -54,8 +54,8 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
   dome and town are seen from the north; from the south it is a bare cliff).
 - `render/models.py` -- the models: the car ferry (after the mod's own, `Terrain/Citadel/CitadelProps.Ferry.cs`), Twinsen
   (his head after the game's own films: the egg of a head, the big eyes and their lids, the pony tail swept back out of its
-  ring, hands with fingers; dressed as the mod dresses him, in the green racing overalls, no medallion), his car on the deck (the game's buggy, its driver taken out), his rod and float, the fin on its
-  post and wheels.
+  ring, hands with fingers; dressed as the mod dresses him, in the green racing overalls, no medallion), his car on the deck (the game's buggy made round: `car_mesh` cuts every face into 36 that bulge as its corners' normals say, and builds tyres, hubs, axles and springs; `car` adds a windscreen, a steering wheel, a bumper, exhausts), the deck's and the ramps' planks (`ferry_wood`: pictures of their grain on sheets over the solids, at eight sizes, each frame taking the one that suits its view), his rod and float, the fin on its
+  post and wheels. Film 1's Twinsen has the head of films 4 and 5 (`models4.head`).
 - `render/scenelib.py`, `render/render.c` -- the scene file and the ray tracer that draws it: rounded solids blended into
   one skin, triangle files, the sea (waves, reflections, what stands under it, foam), sky, soft shadows.
 - `Export/` -- writes the game's islands (and the mod's ferry, a body) as triangle files, with the editor's own readers. A
@@ -83,6 +83,18 @@ track, Zoe asking about the lights).
     python film2.py frames W/frames --size 640x400 --ss 2 --jobs 2
     python make_film.py W/frames W/out SPELL1 --film film2 --pack-sound --block-hold 16 --sheet --mp4
     python film2.py still <frame> <out.png>          (one frame, to look at)
+
+At 1920x1080 (a film in full colour, VIDEO\SPELL1.MPG), with the environment FILM_ADAPTIVE=0.04 and OMP_NUM_THREADS=4:
+
+    python film2.py frames W/frames --size 1920x1080 --ss 3 --jobs 1
+
+A frame with the four of them in it takes some 30 s on 4 threads (the sky's 6 s with its craft, the bolt's 10 s). What the
+film draws over the picture goes by the picture's height (the rain's widths, the glow's blurs, the craft's size); a picture
+`RAIN_FINE` high or more has all the drops, the far ones as hairlines, and the craft in detail (plates, rim lamps, a dome).
+The heads are the later films' (`models3`: ears, lids, lips, whiskers), given to models2's figures through `head=`, with
+this film's brows over them (`brow_dz`; `models2.BROW_K` 0, one smooth piece). The lanterns' lamps are `shadow=2` with
+`clear=LAMP_CLEAR` (render.c: a penumbra searched out between the ray's steps, no rings at a large size, the lantern's own
+glass not in its light's way). `round_shoulders` blends the top of each upper arm into the body.
 
 `film2.py` -- the storyboard (`SHOTS`: ten shots, 485 frames, 32.3 s) and the marks the acting and the sound are timed to
 (`POP`, `STRAIN`, `BOLT`, `CRINGE`, `JOLT`, `LIGHTS` ...), each character's pose as a function of the film's time, the cameras.
@@ -130,6 +142,15 @@ frames changed, it leaves 1.4% as they were (0.8% with no hold), where 22 with a
 At 1920x1080 the dream's frames are drawn with `FILM_ADAPTIVE=0.04 python film3.py frames F W/hd_F --size 1920x1080 --ss 3 --jobs 1`
 (and `T`). The peak's texture is made at six finenesses and each shot takes the one that suits its distance (`polar.build_assets` writes
 them, about a minute, once, into `DREAMFILM_GEN`: the work folder's `gen`).
+
+The ferry's films at 1920x1080 (a frame takes 9 to 20 seconds on four threads, the flock's 30; `FILM_ADAPTIVE` gives a pixel all of its
+samples only where it differs from its neighbours; the car's and the wood's files are made in the work folder at the first frame):
+
+      set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=4, FERRYFILM_WORK=W, FERRYFILM_RENDER=W/render.exe
+      python film1.py frames W/hd_FERRY1D --to desert --size 1920x1080 --ss 3 --jobs 1 --work W
+      python film1.py frames W/hd_FERRY1C --to citadel --only 0-53 --size 1920x1080 --ss 3 --jobs 1 --work W      (and 306-359)
+      python film4.py frames W/hd_FERRY2D --size 1920x1080 --ss 3 --jobs 1
+      python film5.py frames W/hd_FERRY3C --size 1920x1080 --ss 3 --jobs 1
 
 `DREAMFILM_ASSETS` / `_RENDER` / `_WORK` / `_SOUND_SOURCE` and `FERRYFILM_ASSETS` / `_RENDER` / `_WORK` / `FERRYFILM_SOUNDS` name the
 folders. The opening film (`tools/OpeningFilm`, `film6.py`) uses the same renderer and heads; it isn't finished, so no `INTROLB` ships.
