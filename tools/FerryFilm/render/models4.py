@@ -32,6 +32,9 @@ def materials(s):
     # the gull
     m('gull_white', srgb(244, 243, 236), 0.12, 12, flags=SKIN)
     m('gull_grey', srgb(146, 158, 174), 0.2, 18)
+    m('gull_grey2', srgb(160, 171, 186), 0.2, 18)
+    m('gull_grey3', srgb(172, 182, 196), 0.2, 18)
+    m('gull_ring', srgb(236, 150, 36), 0.4, 30)
     m('gull_black', srgb(24, 24, 30), 0.25, 20)
     m('gull_beak', srgb(244, 190, 40), 0.5, 40)
     m('gull_spot', srgb(214, 36, 28), 0.5, 40)
@@ -178,9 +181,13 @@ def gull(s, name, pose=None):
                 lo = name + '_jaw'
                 s.rcone(lo, 'gull_beak', (0, -0.01, 0.008), (0, -0.012, 0.082), 0.011, 0.006)
                 s.sphere(lo, 'gull_spot', (0, -0.014, 0.068), 0.009, op=PAINT, k=0.003)
-            ec = [vec(-0.031, 0.013, 0.036), vec(0.031, 0.013, 0.036)]
+            # the eyes: on the sides of its head and looking out of them, as a bird's do (looking ahead only, an eye seen from
+            # the side was a blank white ball), an orange ring of skin round each
+            ec = [vec(-0.033, 0.013, 0.034), vec(0.033, 0.013, 0.034)]
+            for c in ec:
+                s.sphere(h, 'gull_ring', c, 0.0225, op=PAINT, k=0.0015)
             M2.eyes(s, name, ec, vec(0.0165, 0.0195, 0.016), p['gaze'], p['lids'], 0.0, p['lid_tilt'], 1.25 * p['pupil'],
-                    'gull_iris', 'gull_white', iris_r=0.0118, look_out=0.42)
+                    'gull_iris', 'gull_white', iris_r=0.0122, look_out=-0.8)
             grip = s.M @ T(0, -0.018 - 0.008 * p['beak'], 0.118)
             for c in range(3):
                 grip[:3, c] = unit(grip[:3, c])
@@ -191,7 +198,12 @@ def gull(s, name, pose=None):
             wg = name + '_wing_' + key
             if op < 0.06:       # folded: along its flank, the black tip out over the tail
                 s.ellipsoid(wg, 'gull_grey', (side * 0.066, 0.022, -0.04), (0.03, 0.052, 0.132), rot=Ry(side * -5))
+                # its feathers, lying over one another: the coverts' rows, paler toward the shoulder; the long ones' white ends
+                s.ellipsoid(wg, 'gull_grey2', (side * 0.071, 0.03, -0.012), (0.029, 0.042, 0.092), rot=Ry(side * -5))
+                s.ellipsoid(wg, 'gull_grey3', (side * 0.074, 0.036, 0.012), (0.027, 0.031, 0.056), rot=Ry(side * -5))
+                s.ellipsoid(wg, 'gull_white', (side * 0.07, -0.012, -0.12), (0.03, 0.02, 0.05), rot=Rx(-18), op=PAINT, k=0.003)
                 s.rcone(wg, 'gull_black', (side * 0.052, 0.022, -0.13), (side * 0.016, 0.034, -0.275), 0.024, 0.008, k=0.01)
+                s.rcone(wg, 'gull_black', (side * 0.058, 0.008, -0.12), (side * 0.03, 0.016, -0.235), 0.02, 0.007, k=0.004)
                 for j in range(3):
                     s.sphere(wg, 'gull_white', (side * (0.04 - 0.012 * j), 0.047 - 0.003 * j, -0.185 - 0.032 * j), 0.007, op=PAINT, k=0.002)
                 continue
@@ -208,6 +220,22 @@ def gull(s, name, pose=None):
             c1, c2 = sh + d1 * L1 * 0.5, el + d2 * L2 * 0.5
             s.ellipsoid(wg, 'gull_grey', c1, (L1 * 0.5 + 0.03, 0.012, 0.074), rot=r1)
             s.ellipsoid(wg, 'gull_grey', c2, (L2 * 0.5 + 0.02, 0.009, 0.058), rot=r2, k=0.02)
+            # a wing, not a board: the arm along its leading edge, thick at the shoulder; the flight feathers one by one along
+            # its trailing edge -- the inner ones square behind it, the outer ones fanned to the tip -- and the coverts' edge over them
+            f1, f2 = r1[:3, 2], r2[:3, 2]                  # (each half's forward)
+            s.rcone(wg, 'gull_grey', sh + f1 * 0.03, el + f1 * 0.036, 0.021, 0.015, k=0.03)
+            s.rcone(wg, 'gull_grey', el + f2 * 0.036, el + d2 * L2 * 0.8 + f2 * 0.02, 0.015, 0.006, k=0.03)
+            for j in range(4):
+                q = sh + d1 * L1 * (0.2 + 0.26 * j) - f1 * 0.062
+                s.ellipsoid(wg, 'gull_grey', q, (0.026, 0.0055, 0.034), rot=r1, k=0.003)
+            for j in range(6):
+                w = j / 5.0
+                dirn = unit(-f2 * (1 - 0.9 * w) + d2 * (0.15 + 1.1 * w))
+                q = el + d2 * L2 * (0.12 + 0.72 * w) - f2 * 0.03 * (1 - w) + dirn * 0.03
+                rr, _ = _span(d2 if w > 0.97 else np.cross(n2, dirn) * (1 if np.dot(np.cross(n2, dirn), d2) > 0 else -1), dirn)
+                s.ellipsoid(wg, 'gull_grey', q, (0.019 - 0.004 * w, 0.0045, 0.052 + 0.012 * w), rot=rr, k=0.003)
+            s.ellipsoid(wg, 'gull_grey2', c1 + n1 * 0.006 + f1 * 0.014, (L1 * 0.5 + 0.022, 0.0085, 0.046), rot=r1, k=0.004)
+            s.ellipsoid(wg, 'gull_grey2', c2 + n2 * 0.004 + f2 * 0.012, (L2 * 0.42, 0.0065, 0.034), rot=r2, k=0.004)
             s.ellipsoid(wg, 'gull_white', c1 - n1 * 0.014, (L1 * 0.5 + 0.03, 0.012, 0.074), rot=r1, op=PAINT, k=0.004)      # white under
             s.ellipsoid(wg, 'gull_white', c2 - n2 * 0.011, (L2 * 0.5 + 0.02, 0.009, 0.058), rot=r2, op=PAINT, k=0.004)
             s.sphere(wg, 'gull_black', el + d2 * L2 * 1.02, L2 * 0.34, op=PAINT, k=0.01)                                # the black tip
