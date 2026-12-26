@@ -454,17 +454,14 @@ def shot_land(s, film, u, k, n, t):
         else:
             q2, pt2 = arc(1.0)
             q2 = q2 + vec(LIP[0] - RUN_X + 0.25 * w, -0.5 - 1.5 * w - 12.0 * w * w, EDGE_Z - ARC_B[2] + 0.8 + 2.4 * w)
-            P.car(s, 'ff_empty', car_m(q2, 180 + 30 * w, pt2 * 0.6 + 190 * w, 40 * w))
+            P.car(s, 'ff_empty', car_m(q2, 180 + 30 * w, pt2 * 0.6 + 190 * w, 40 * w), bumper=False)
             sw = 40 * math.exp(-w * 1.8) * math.cos(w * 4.0) ** 2
             hanging(s, BAR0 + vec(0, 0.03 * math.exp(-w * 8) * math.sin(w * 40), 0), sw, ff_face('T', t), u)
             dust(s, lip, t0 + TOUCH2, t, 6, 0.42, 4)
             # (one of its wheels, knocked off, sails up over the lip and drops back out of sight)
             wy = 0.4 + 5.6 * w - 0.5 * 12.0 * w * w
             if wy > -0.6:
-                with s.push(T(lip[0] + 0.75 + 0.5 * w, LOW + wy, lip[2] - 0.2 - 0.9 * w) @ Ry(25) @ Rx(560 * w) @ Rz(90)):
-                    s.torus('loose_wheel', 'tyre_grey', (0, 0, 0), 0.145, 0.075)
-                    s.cyl('loose_wheel', 'hub_red', (0, -0.05, 0), (0, 0.05, 0), 0.11, rnd=0.01)
-                    s.sphere('loose_wheel', 'hub_gold', (0, 0.06, 0), 0.05)
+                P.loose_wheel(s, T(lip[0] + 0.75 + 0.5 * w, LOW + wy, lip[2] - 0.2 - 0.9 * w) @ Ry(25) @ Rx(560 * w))
     set_peak(s, near=2.0 if film == 'F' else 6.0)
     shake = 0.05 * math.exp(-(u - TOUCH1) * 7) * math.sin(u * 60) + (0.04 * math.exp(-(u - TOUCH2) * 7) * math.sin(u * 60) if u > TOUCH2 else 0)
     if film == 'F':

@@ -249,6 +249,7 @@ def materials(s):
     m('hub_gold', srgb(226, 180, 70), 1.0, 90, refl=0.2)
     m('digger_tyre', srgb(112, 88, 36), 0.25, 18)
     m('chrome', srgb(200, 204, 210), 1.0, 90, refl=0.4)
+    m('digger_glass', srgb(150, 194, 222), 1.0, 160, refl=0.5)      # (the digger's panes: the game's pale blue, as glass)
     # FunFrock whole (the game's body 313: the pale grey robe, the dark cloak down his back, the brown sash)
     m('ffs_robe', srgb(172, 168, 178), 0.15, 14)                  # (the second game's plain grey-mauve robe: body 313)
     m('ffs_cloak', srgb(172, 168, 178), 0.15, 14)                 # (no dark collar: the robe's own colour)
@@ -468,26 +469,375 @@ def crystal(s, tri_path, glow=0.0, open_=0.0, flicker=0.0, lamp=1.0):
 
 
 # ---------------------------------------------------------------- the cars
+# The game's two bodies are a few hundred flat faces each: the digger's wheels are balls of 120 faces, the red car's are
+# six-sided prisms, its radar dish and steering wheel eight-sided. On a large screen the film's cars are those bodies made
+# round (car_assets): every part of the shell cut into small faces and evened out, so that its edges are soft and its
+# outline, place and colours the game's; the wheels, the dish, the steering wheel and the digger's blade turned or drawn
+# afresh where the game's stand; the thin square rods round ones. The digger's glass is glass (car: solids over the
+# shell's panes, in the frame the game's rods draw), the red car's bumper bright metal.
 CARS = dict(digger='body2081.tri', digger_empty='body2083.tri', ff='body1084.tri', ff_empty='body1141.tri')
-# the wheels' middles and radii in each body (its own units / 1000; the film's round tyres go over the game's polygons)
-FF_WHEELS = [(-0.53, 0.2, 0.43, 0.2), (0.53, 0.2, 0.43, 0.2), (-0.53, 0.2, -0.43, 0.2), (0.53, 0.2, -0.43, 0.2)]
+DIGGER_BALLS = [(526, 225, 0, 225), (526, 225, -525, 225)]                       # x (each side), y, z, radius: game units
+FF_WHEELS = [(453, 165, 400, 165, 66), (482, 185, -330, 185, 75)]                # x (each side), y, z, radius, half width
+# the digger's panes (the game's, game units): the windscreen's two and the cab's sides
+DIGGER_PANES = [[(-225, 976, 376), (225, 976, 376), (300, 1427, 225), (-300, 1427, 225)],
+                [(-150, 526, 225), (150, 526, 225), (225, 976, 376), (-225, 976, 376)]] + \
+               [[(sx * 300, 1427, 225), (sx * 225, 901, -225), (sx * 225, 976, 376)] for sx in (-1, 1)] + \
+               [[(sx * 225, 976, 376), (sx * 225, 901, -225), (sx * 150, 526, 225)] for sx in (-1, 1)]
 
 
-def car(s, which, m, round_wheels=False, spin=0.0):
-    """A car: the game's body at m (its origin the ground under its middle, facing +z, the game's size)."""
-    s.mesh(os.path.join(ASSETS, CARS[which]), m @ Sc(0.001), smooth_deg=28, spec=0.35, shin=40)
-    if round_wheels and which.startswith('ff'):
+def _parts(tris):
+    """A body's faces in the parts that hang together (they share corners): lists of indices, the largest first."""
+    V = np.round(np.array([t['v'][:, :3] for t in tris])).astype(int)
+    par = list(range(len(V)))
+
+    def find(a):
+        while par[a] != a:
+            par[a] = par[par[a]]; a = par[a]
+        return a
+    seen = {}
+    for i, tri in enumerate(V):
+        for q in tri:
+            k = tuple(q)
+            if k in seen:
+                par[find(i)] = find(seen[k])
+            else:
+                seen[k] = i
+    g = {}
+    for i in range(len(V)):
+        g.setdefault(find(i), []).append(i)
+    return V.astype(float), sorted(g.values(), key=lambda l: -len(l))
+
+
+def _soften(faces, cell, times):
+    """Faces [(material, 3 corners)] cut until no edge is longer than `cell` -- always an edge at its middle, the longest
+    first, so two faces cut the edge they share alike and no gap opens -- and then evened out `times`: each corner drawn
+    half way to the middle of its neighbours. A flat face stays flat; an edge or a corner between faces becomes round,
+    the more the more often. Corners on an open rim stay."""
+    out, todo = [], [(m, [np.asarray(p, float) for p in tri]) for m, tri in faces]
+    while todo:
+        m, (a, b, c) = todo.pop()
+        la, lb, lc = np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c)
+        if max(la, lb, lc) <= cell:
+            out.append((m, (a, b, c))); continue
+        if la >= lb and la >= lc:
+            h = (a + b) / 2; todo.append((m, [a, h, c])); todo.append((m, [h, b, c]))
+        elif lb >= lc:
+            h = (b + c) / 2; todo.append((m, [a, b, h])); todo.append((m, [a, h, c]))
+        else:
+            h = (c + a) / 2; todo.append((m, [a, b, h])); todo.append((m, [h, b, c]))
+    ids, pos, fs = {}, [], []
+    for _, tri in out:
+        f = []
+        for q in tri:
+            k = (int(round(q[0] * 16)), int(round(q[1] * 16)), int(round(q[2] * 16)))
+            if k not in ids:
+                ids[k] = len(pos); pos.append(q)
+            f.append(ids[k])
+        fs.append(f)
+    pos = np.array(pos)
+    edges = {}
+    for f in fs:
+        for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+            if a != b:
+                edges[min(a, b), max(a, b)] = edges.get((min(a, b), max(a, b)), 0) + 1
+    e = np.array(list(edges.keys())); cnt = np.array(list(edges.values()))
+    fixed = np.zeros(len(pos), bool)
+    fixed[e[cnt == 1].ravel()] = True
+    deg = np.zeros(len(pos)); np.add.at(deg, e[:, 0], 1); np.add.at(deg, e[:, 1], 1)
+    for _ in range(times):
+        sm = np.zeros_like(pos); np.add.at(sm, e[:, 0], pos[e[:, 1]]); np.add.at(sm, e[:, 1], pos[e[:, 0]])
+        avg = sm / np.maximum(deg, 1)[:, None]
+        pos = np.where(fixed[:, None], pos, pos + 0.5 * (avg - pos))
+    return [(m, tuple(pos[i] for i in f)) for (m, _), f in zip(out, fs) if len(set(f)) == 3]
+
+
+def _turn(out, frame, section, n=72, cut_every=0, cut_depth=0.0):
+    """A turned thing: `section` [(along the axle, radius, material, on the tread?)] swept round the frame's x axis in n
+    steps (the frame: a 4x4 matrix, the axle's middle its origin). cut_every: the tread's faces of every such step lie
+    cut_depth lower (a tyre's cross cuts), in material 1 of the file."""
+    frame = np.asarray(frame, float)
+
+    def ring(j, cut):
+        a = 2 * math.pi * j / n
+        return [(frame @ np.array([u, (r - cut_depth if (cut and len(sc) > 3 and sc[3]) else r) * math.cos(a),
+                                   (r - cut_depth if (cut and len(sc) > 3 and sc[3]) else r) * math.sin(a), 1.0]))[:3]
+                for sc in section for u, r in [sc[:2]]]
+    for j in range(n):
+        cut = bool(cut_every) and j % cut_every == 0
+        A, B = ring(j, cut), ring(j + 1, cut)
+        for q in range(len(section) - 1):
+            mt = section[q + 1][2]
+            if cut and len(section[q]) > 3 and section[q][3] and section[q + 1][3]:
+                mt = 1
+            if section[q][1] > 1e-6:
+                out.append((mt, (A[q], B[q], A[q + 1])))
+            if section[q + 1][1] > 1e-6:
+                out.append((mt, (A[q + 1], B[q], B[q + 1])))
+        if cut_every and (((j + 1) % cut_every == 0) != cut):        # the cut's wall
+            W = ring(j + 1, not cut)
+            for q in range(len(section) - 1):
+                if len(section[q]) > 3 and section[q][3] and section[q + 1][3]:
+                    out.append((1, (B[q], W[q], B[q + 1]))); out.append((1, (B[q + 1], W[q], W[q + 1])))
+
+
+def _axle(c, axis, u=None):
+    """A frame at c whose x is `axis`."""
+    x = unit(np.asarray(axis, float))
+    y = unit(np.cross((0.31, 0.2, 0.93) if u is None else u, x)); z = np.cross(x, y)
+    f = np.eye(4); f[:3, 0], f[:3, 1], f[:3, 2], f[:3, 3] = x, y, z, c
+    return f
+
+
+def _rod(out, mat, a, b, r, sides=14):
+    """A round rod from a to b with domed ends."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    L = np.linalg.norm(b - a)
+    sec = [(-L / 2 - r * math.cos(t), r * math.sin(t), mat) for t in np.linspace(0, math.pi / 2, 4)] + \
+          [(L / 2 + r * math.sin(t), r * math.cos(t), mat) for t in np.linspace(0, math.pi / 2, 4)]
+    _turn(out, _axle((a + b) / 2, b - a), sec, sides)
+
+
+def _ball_wheel(out, c, r, side, mats):
+    """One of the digger's ball wheels, turned about its axle: a true ball with three seams round it and, at the outer end
+    of the axle, a hub -- a dished ring and a cap. mats: (the ball, a seam, the hub's dish, its cap)."""
+    ball, seam, dish, cap = mats
+    h = 0.30                                   # the hub's half angle
+    rc, rs = r * math.cos(h), r * math.sin(h)
+    sec = [(rc + 14, 0.0, cap), (rc + 12, rs * 0.3, cap), (rc + 4, rs * 0.52, cap), (rc - 7, rs * 0.6, cap),
+           (rc - 9, rs * 0.64, dish), (rc - 9, rs * 0.9, dish), (rc - 4, rs * 0.96, dish), (rc, rs, ball)]
+    seams = (math.pi / 2 - 0.44, math.pi / 2, math.pi / 2 + 0.44)
+    w, d = 0.022, r * 0.022
+    a = h
+    for sm in seams:
+        for t in np.linspace(a, sm - w, max(2, int((sm - w - a) / 0.05)))[1:]:
+            sec.append((r * math.cos(t), r * math.sin(t), ball))
+        sec += [((r - d) * math.cos(sm - w * 0.45), (r - d) * math.sin(sm - w * 0.45), seam), ((r - d) * math.cos(sm + w * 0.45), (r - d) * math.sin(sm + w * 0.45), seam),
+                (r * math.cos(sm + w), r * math.sin(sm + w), seam)]
+        a = sm + w
+    for t in np.linspace(a, math.pi, max(2, int((math.pi - a) / 0.05)))[1:]:
+        sec.append((r * math.cos(t), r * math.sin(t), ball))
+    _turn(out, _axle(c, (side, 0, 0), (0, 1, 0)), sec, 96)
+
+
+def _tyre(tyres, bright, c, r, hw, side, tm, bm):
+    """One of the red car's wheels about its axle: a tyre -- a flat tread with three grooves round it and cuts across,
+    round shoulders, side walls -- on a dished red hub with a gold cap where the game's gold ball sits. tm: the tyre's
+    two materials (rubber, groove), bm: the bright file's (hub, cap, the inner face)."""
+    rub, groove = tm
+    hub, cap, inner = bm
+    cr = r * 0.26
+    b = [(hw * 0.8 + cr * 0.9 * math.cos(t), cr * math.sin(t), cap) for t in np.linspace(0, math.pi / 2, 8)]         # (a half ball on the hub's face)
+    b += [(hw * 0.78, cr * 1.04, hub), (hw * 0.7, r * 0.36, hub), (hw * 0.66, r * 0.5, hub), (hw * 0.76, r * 0.585, hub), (hw * 0.86, r * 0.6, hub), (hw * 0.84, r * 0.63, hub)]
+    wall = [(0.8, 0.64), (0.95, 0.71), (1.0, 0.8), (0.985, 0.89), (0.9, 0.955), (0.78, 0.992), (0.7, 1.0)]
+    t = [(u * hw, f * r, rub, False) for u, f in wall]
+    d = r * 0.045
+    for g in (0.4, 0.0, -0.4):
+        t += [((g + 0.07) * hw, r, rub, True), ((g + 0.05) * hw, r - d, groove, True), ((g - 0.05) * hw, r - d, rub, True), ((g - 0.07) * hw, r, rub, True)]
+    t += [(-u * hw, f * r, rub, False) for u, f in reversed(wall)]
+    f = _axle(c, (side, 0, 0), (0, 1, 0))
+    _turn(bright, f, b + [(hw * 0.8, r * 0.64, hub)], 60)
+    _turn(tyres, f, t, 84, cut_every=6, cut_depth=d)
+    _turn(bright, f, [(-hw * 0.8, r * 0.64, inner), (-hw * 0.7, r * 0.3, inner), (-hw * 0.7, 0.0, inner)], 40)
+
+
+def _write_whole(path, mats, faces):
+    write_tri(path + '.%d' % os.getpid(), mats, faces)
+    os.replace(path + '.%d' % os.getpid(), path)
+
+
+def car_assets(force=False):
+    """The film's cars from the game's bodies, into GEN (see the note above): digger_soft / _bright .tri; ff_soft / _raw /
+    _tyres / _bright .tri and ff_wheel_tyres / _bright .tri (one front wheel alone, its middle the origin). Game units."""
+    names = ['digger_soft', 'digger_bright', 'ff_soft', 'ff_raw', 'ff_tyres', 'ff_bright', 'ff_wheel_tyres', 'ff_wheel_bright']
+    if not force and all(os.path.exists(os.path.join(GEN, n + '.tri')) for n in names):
+        return
+    os.makedirs(GEN, exist_ok=True)
+    small = lambda V, c: sorted((V[c].reshape(-1, 3).max(0) - V[c].reshape(-1, 3).min(0)).tolist())
+    box = lambda V, c: (V[c].reshape(-1, 3).min(0), V[c].reshape(-1, 3).max(0))
+
+    # -- the digger (the empty body: the game's Twinsen sits behind panes nothing is seen through)
+    mats, tris = read_tri(os.path.join(ASSETS, CARS['digger_empty']))
+    cols = [m[:3] for m in mats]
+    yellow, blue, red = (224, 172, 80), (56, 140, 176), (188, 56, 52)
+    V, parts = _parts(tris)
+    soft, rods = [], []
+    bright = [(224, 172, 80), (150, 108, 44), (132, 96, 40), (200, 146, 60), blue, (40, 112, 146), yellow]
+    wheels = []
+    for c in parts:
+        lo, hi = box(V, c)
+        dims = small(V, c)
+        col = cols[int(tris[c[0]]['m'])]
+        if len(c) == 120 and dims[2] < 460:
+            continue                                                    # a ball wheel: turned below
+        if lo[2] >= 600 and hi[1] <= 460:
+            continue                                                    # the blade and its two rods: drawn below
+        if dims[1] <= 16:                                               # a thin square rod: a round one
+            pts = V[c].reshape(-1, 3)
+            ax = int(np.argmax(hi - lo))
+            a, b = pts[pts[:, ax] < lo[ax] + 1].mean(0), pts[pts[:, ax] > hi[ax] - 1].mean(0)
+            rods.append((a, b))
+            continue
+        # the cab loses what stands inside it (its grey lining, the driver's stub): an edge three faces meet at stays sharp
+        faces = [(int(tris[i]['m']), V[i]) for i in c if cols[int(tris[i]['m'])] not in ((140, 140, 132), (116, 128, 84), (220, 192, 148))]
+        soft += _soften(faces, 9.0, 22)
+    wm = []
+    for x, y, z, r in DIGGER_BALLS:
+        for side in (-1, 1):
+            _ball_wheel(wm, (side * x, y, z), r, side, (0, 1, 2, 3))
+    for a, b in rods:
+        _rod(wm, 6, a, b, 10.0)
+    # the blade: the game's section (four points, hollow to the front) drawn as a curve, with a back, ends, a round blue
+    # lip along its top and the yellow cutting edge along its foot
+    prof = [(75.0, 677.0), (225.0, 602.0), (375.0, 602.0), (450.0, 677.0)]
+    ext = [(2 * prof[0][0] - prof[1][0], 2 * prof[0][1] - prof[1][1])] + prof + [(2 * prof[3][0] - prof[2][0], 2 * prof[3][1] - prof[2][1])]
+    curve = []
+    for k in range(3):
+        p0, p1, p2, p3 = (np.array(q) for q in ext[k:k + 4])
+        for t in np.linspace(0, 1, 9)[(1 if k else 0):]:
+            curve.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    curve = np.array(curve)                                             # (y, z) up the blade's front
+    tang = np.gradient(curve, axis=0); tang /= np.linalg.norm(tang, axis=1)[:, None]
+    back = curve + np.stack([tang[:, 1], -tang[:, 0]], 1) * 26.0        # 26 behind the front
+    if back[:, 1].mean() > curve[:, 1].mean():
+        back = curve - np.stack([tang[:, 1], -tang[:, 0]], 1) * 26.0
+    X0, X1 = -601.0, 601.0
+    P3 = lambda x, q: np.array([x, q[0], q[1]])
+    for i in range(len(curve) - 1):
+        for (qa, qb), mt, flip in (((curve[i], curve[i + 1]), 4, False), ((back[i], back[i + 1]), 5, True)):
+            xs = np.linspace(X0, X1, 13)
+            for xa, xb in zip(xs, xs[1:]):
+                q = [P3(xa, qa), P3(xb, qa), P3(xb, qb), P3(xa, qb)]
+                if flip:
+                    q = q[::-1]
+                wm.append((mt, (q[0], q[1], q[2]))); wm.append((mt, (q[0], q[2], q[3])))
+        for x in (X0, X1):
+            wm.append((5, (P3(x, curve[i]), P3(x, curve[i + 1]), P3(x, back[i])))); wm.append((5, (P3(x, curve[i + 1]), P3(x, back[i + 1]), P3(x, back[i]))))
+    _rod(wm, 4, P3(X0, (curve[-1] + back[-1]) / 2), P3(X1, (curve[-1] + back[-1]) / 2), 15.0, 16)
+    _rod(wm, 6, P3(X0, (curve[0] + back[0]) / 2), P3(X1, (curve[0] + back[0]) / 2), 15.0, 16)
+    _write_whole(os.path.join(GEN, 'digger_soft.tri'), cols, soft)
+    _write_whole(os.path.join(GEN, 'digger_bright.tri'), bright, wm)
+
+    # -- FunFrock's red car (the empty body)
+    mats, tris = read_tri(os.path.join(ASSETS, CARS['ff_empty']))
+    cols = [m[:3] for m in mats]
+    V, parts = _parts(tris)
+    soft, raw = [], []
+    tm = [(104, 106, 104), (44, 44, 46)]
+    bm = [(176, 34, 30), (236, 184, 76), (70, 70, 72), (24, 120, 128), (224, 172, 80), (18, 96, 104)]
+    tyres, br = [], []
+    for c in parts:
+        lo, hi = box(V, c)
+        dims = small(V, c)
+        col = cols[int(tris[c[0]]['m'])]
+        faces = [(int(tris[i]['m']), V[i]) for i in c]
+        mid = (lo + hi) / 2
+        if len(c) == 30 and lo[1] < 30:
+            continue                                                    # a wheel: turned below
+        if len(c) == 120 and col == (244, 184, 84):
+            if abs(mid[0]) > 400:
+                continue                                                # the gold ball on a wheel's hub: the hub's cap
+            _turn(br, _axle(mid, (0, 0, 1)), [(30.0 * math.cos(t), 30.0 * math.sin(t), 1) for t in np.linspace(0, math.pi, 13)], 28)       # the gold ball at a tail pipe's end: a true ball
+            continue
+        if len(c) == 120:
+            raw += faces; continue                                      # the lamps: as they are
+        if len(c) == 48:                                                # the dish behind the seat: turned, a gold rim round a hollow face
+            f = _axle(mid, (0, 0, 1), (0, 1, 0))
+            R = (hi[0] - lo[0]) / 2
+            sec = [(5.0, 0.0, 3), (7.0, 60.0, 3), (11.0, 120.0, 3), (15.0, R - 52, 3)]
+            for t in np.linspace(0.75 * math.pi, -0.75 * math.pi, 15):   # the rim's round: from its inner front edge over its outside to its inner back
+                sec.append((22 * math.sin(t), (R - 25) + 25 * math.cos(t), 4))
+            sec += [(-15.0, R - 52, 5), (-11.0, 120.0, 5), (-7.0, 60.0, 5), (-5.0, 0.0, 5)]
+            _turn(br, f, sec, 72)
+            continue
+        if len(c) == 32 and dims[0] > 80:                               # the steering wheel: a round ring where the game's eight-sided one is
+            pts = V[c].reshape(-1, 3)
+            top, bot = pts[np.argmax(pts[:, 1])], pts[np.argmin(pts[:, 1])]
+            n = unit(np.cross((1, 0, 0), top - bot))
+            Rm, rm = 95.0, 14.0
+            _turn(br, _axle(mid, n), [(rm * math.sin(t), Rm + rm * math.cos(t), 4) for t in np.linspace(0, 2 * math.pi, 13)], 56)
+            continue
+        if dims[1] <= 16 and len(c) == 8:                               # a thin square rod: a round one
+            pts = V[c].reshape(-1, 3)
+            ax = int(np.argmax(hi - lo))
+            _rod(br, 4, pts[pts[:, ax] < lo[ax] + 1].mean(0), pts[pts[:, ax] > hi[ax] - 1].mean(0), 7.0, 10)
+            continue
+        if len(c) == 8 and col == (224, 172, 80):                       # a tail pipe
+            pts = V[c].reshape(-1, 3)
+            _rod(br, 4, pts[pts[:, 2] > hi[2] - 3].mean(0), pts[pts[:, 2] < lo[2] + 6].mean(0), 19.0, 14)
+            continue
+        if len(c) <= 8:
+            raw += faces; continue                                      # the struts' plates and the side strips: as they are
+        if len(c) == 30:
+            soft += _soften(faces, 12.0, 4); continue                   # the seat's plate
+        soft += _soften(faces, 16.0, 10)                                # the shell
+    wt, wb = [], []
+    for n, (x, y, z, r, hw) in enumerate(FF_WHEELS):
+        for side in (-1, 1):
+            _tyre(tyres, br, (side * x, y, z), r, hw, side, (0, 1), (0, 1, 2))
+    x, y, z, r, hw = FF_WHEELS[0]
+    _tyre(wt, wb, (0, 0, 0), r, hw, 1, (0, 1), (0, 1, 2))
+    _write_whole(os.path.join(GEN, 'ff_soft.tri'), cols, soft)
+    _write_whole(os.path.join(GEN, 'ff_raw.tri'), cols, raw)
+    _write_whole(os.path.join(GEN, 'ff_tyres.tri'), tm, tyres)
+    _write_whole(os.path.join(GEN, 'ff_bright.tri'), bm, br)
+    _write_whole(os.path.join(GEN, 'ff_wheel_tyres.tri'), tm, wt)
+    _write_whole(os.path.join(GEN, 'ff_wheel_bright.tri'), bm, wb)
+
+
+def _pane(s, group, mat, pts, inset=0.02, thick=0.006, out=(0, 0.9, 0)):
+    """A flat pane of glass over the corners pts (metres, in order round it), drawn in from its edges by `inset` and
+    standing a little proud of them on the side away from `out` (a point inside the cab)."""
+    pts = [np.asarray(p, float) for p in pts]
+    c = sum(pts) / len(pts)
+    n = unit(np.cross(pts[1] - pts[0], pts[2] - pts[0]))
+    if np.dot(n, c - np.asarray(out, float)) < 0:
+        n = -n
+    e1 = unit(pts[1] - pts[0]); e2 = np.cross(n, e1)
+    f = np.eye(4); f[:3, 0], f[:3, 1], f[:3, 2], f[:3, 3] = e1, n, e2, c + n * 0.002
+    hx = max(abs(np.dot(p - c, e1)) for p in pts); hz = max(abs(np.dot(p - c, e2)) for p in pts)
+    s.box(group, mat, (0, 0, 0), (hx, thick, hz), rot=f, rnd=0.002)
+    W = 0.7
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        d = unit(np.cross(b - a, n))
+        if np.dot(d, (a + b) / 2 - c) < 0:
+            d = -d
+        g = np.eye(4); g[:3, 0], g[:3, 1], g[:3, 2], g[:3, 3] = d, n, np.cross(d, n), (a + b) / 2 + d * (W - inset)
+        s.box(group, mat, (0, 0, 0), (W, W, W), rot=g, rnd=0.0, op=SUB)
+
+
+def car(s, which, m, round_wheels=False, spin=0.0, bumper=True):
+    """A car at m (its origin the ground under its middle, facing +z, the game's size): car_assets' files and, of solids,
+    the digger's glass and the red car's bumper (bumper=False: the one it has lost). 'ff' is the game's body as it is, its
+    own FunFrock at the wheel: only a film drawn without FACES' FunFrock uses it."""
+    if which == 'ff':
+        s.mesh(os.path.join(ASSETS, CARS[which]), m @ Sc(0.001), smooth_deg=28, spec=0.35, shin=40)
+        return
+    car_assets()
+    g = lambda n: os.path.join(GEN, n + '.tri')
+    mm = m @ Sc(0.001)
+    if which.startswith('digger'):
+        s.mesh(g('digger_soft'), mm, smooth_deg=50, spec=0.35, shin=40)
+        s.mesh(g('digger_bright'), mm, smooth_deg=50, spec=0.45, shin=50)
         with s.push(m):
-            for n, (x, y, z, r) in enumerate(FF_WHEELS):
-                g = 'ffw%d' % n
-                sd = 1 if x > 0 else -1
-                s.torus(g, 'tyre_grey', (x + sd * 0.02, y, z), r - 0.055, 0.075, rot=Rz(90))
-                s.cyl(g, 'hub_red', (x - sd * 0.02, y, z), (x + sd * 0.07, y, z), r - 0.09, rnd=0.01)
-                s.sphere(g, 'hub_gold', (x + sd * 0.08, y, z), 0.05)
-            # the bumper it hangs by: a chrome bar across its nose on two stays
+            for n, pane in enumerate(DIGGER_PANES):
+                _pane(s, 'dg_pane%d' % n, 'digger_glass', [np.array(p) / 1000.0 for p in pane])
+        return
+    s.mesh(g('ff_soft'), mm, smooth_deg=60, spec=0.5, shin=60)
+    s.mesh(g('ff_raw'), mm, smooth_deg=28, spec=0.35, shin=40)
+    s.mesh(g('ff_tyres'), mm, smooth_deg=40, spec=0.22, shin=14)
+    s.mesh(g('ff_bright'), mm, smooth_deg=50, spec=0.9, shin=70)
+    if bumper:
+        with s.push(m):         # the bumper it hangs by: a chrome bar across its nose on two stays
             s.capsule('ffbump', 'chrome', (-0.4, 0.3, 0.76), (0.4, 0.3, 0.76), 0.035)
             for sx in (-0.3, 0.3):
                 s.capsule('ffbump', 'chrome', (sx, 0.3, 0.6), (sx, 0.3, 0.76), 0.025, k=0.02)
+
+
+def loose_wheel(s, m):
+    """One of the red car's wheels alone: its middle at m's origin, its axle m's x."""
+    car_assets()
+    s.mesh(os.path.join(GEN, 'ff_wheel_tyres.tri'), m @ Sc(0.001), smooth_deg=40, spec=0.22, shin=14)
+    s.mesh(os.path.join(GEN, 'ff_wheel_bright.tri'), m @ Sc(0.001), smooth_deg=50, spec=0.9, shin=70)
 
 
 # ---------------------------------------------------------------- FunFrock whole
