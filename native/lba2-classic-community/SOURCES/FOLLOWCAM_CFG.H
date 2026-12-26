@@ -112,7 +112,13 @@
 #define FOLLOW_CAM_WORLD_ANCHOR_DEFAULT 0
 #define FOLLOW_CAM_WORLD_RETURN_DEFAULT 700
 #define FOLLOW_CAM_WORLD_RETURN_MAX 20000
-#define FOLLOW_CAM_WORLD_RETURN_BRAKE_RATE 400 /* the rate from which the pull brakes to a stop, in angle units per 1000 units walked */
+/* The rate from which the pull brakes to a stop, in angle units per 1000 units
+ * walked: 400 at the default. It scales with the setting, so the braking starts at
+ * the same angle from behind him (280 units, 25 degrees) whatever the setting is,
+ * and every value gives one curve over more or less ground. A flat rate takes over
+ * farther out the higher the setting, and from a few times the default it is the
+ * whole of a quarter turn, the same for them all. */
+#define FOLLOW_CAM_WORLD_RETURN_BRAKE_RATE(units) (400 * FOLLOW_CAM_WORLD_RETURN_DEFAULT / (units))
 
 /* Scripted shots (camera zones) --------------------------------------------*/
 /* A camera zone re-aims the view to an authored shot. The Auto camera keeps what
