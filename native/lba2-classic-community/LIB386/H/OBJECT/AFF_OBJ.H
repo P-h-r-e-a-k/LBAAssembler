@@ -190,6 +190,15 @@ extern S32 BodyDisplay(S32 x, S32 y, S32 z, S32 alpha, S32 beta, S32 gamma,
 extern S32 BodyDisplay_AlphaBeta(S32 x, S32 y, S32 z, S32 alpha, S32 beta,
                                  S32 gamma, void *obj);
 
+// The size in bytes of a polygon of a body, from the type its block is headed by
+static inline S32 ObjectPolySize(U16 type) {
+    if (type & (1 << 14)) // environment mapped
+        return 16;
+    if ((type & 0xFF) <= 7) // flat, gouraud, dither and the like
+        return 12;
+    return (type & (1 << 15)) ? 32 : 24; // textured quad or triangle
+}
+
 // =============================================================================
 #ifdef __cplusplus
 }
