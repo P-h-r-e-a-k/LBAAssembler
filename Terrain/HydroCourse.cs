@@ -17,8 +17,10 @@ namespace LBAAssembler.Terrain;
 //     need to add in an extra cube to the map and edit the engine to allow this"): the island ended at the hire's cube's east edge, the
 //     sea beyond no cube's (a hydroglider was held there), and the course had the strip of water between that edge and the shore. Three
 //     cubes of open sea are added east of the island's -- (11, 7), (11, 8), (11, 9) -- each its own scene (Grow, SeaCubes);
-//   - the buoys: the Long Table's regatta buoy (HarvestBodies "buoy", red and white), in the Desert's palette and a little bigger -- no new
-//     model; drawn only, no box: a hydroglider that clips one goes on;
+//   - the gates' flags (2026-12-26, the user: "Let's also see if we can remodel the posts we're using, perhaps taller flag style gates similar
+//     to the ones in this picture but keeping them in red", the picture a ski race's start between two tall leaf-shaped flags): each buoy
+//     the red and white float it was with a mast on it 4,200 high, bent over at its top, and a red leaf of a sail down it (Flag); drawn
+//     only, no box: a hydroglider that clips one goes on;
 //   - the trial is free: the man wants to see Kash's record fall, and a story step never waits on money. The hydroglider stays Twinsen's
 //     after a run, as a hire does -- the way to the sea cave once the record is beaten.
 internal static class HydroCourse
@@ -32,37 +34,39 @@ internal static class HydroCourse
     // (1 once the man has asked Twinsen to test the course -- the first time he's spoken to; after it, a word and straight out again)
     public const int TestAskedVar = 375;
     public const int Asked = 1, On = 2, Slow = 3, KashBeaten = 4, OwnBeaten = 5, Told = 6;
-    // Kash's record round the course, in milliseconds. Measured 2026-12-18 on the big course with a steering test pilot in the hydroglider
-    // (the car's handling on the Desert), flat out all the way round: 15.9 s on the tightest line, 16.2 s steering late and loose, 16.0 s
-    // off the throttle a little -- the record 19.5 s, a fifth more. A clean run beats it with three seconds or so to spare, as on the small
-    // course (16.5 s to its 20); a gate missed and come round for again does not. The course made bigger on 2026-12-19 (the thirteen gates
-    // over the sea cubes, Grow): the same pilot round it in 40.25 s, so the record a fifth more again, 48.5 s
-    public const int KashRecordMs = 48500;
+    // Kash's record round the course, in milliseconds: about a fifth over a steering test pilot's lap, flat out in the hydroglider (the car's
+    // handling on the Desert), 44.8 to 45.6 s round the course of 2026-12-26. A clean run beats it with some seconds to spare; a gate missed and
+    // come round for again does not. (The courses before it, the same way: 20 s, 19.5 s, 48.5 s)
+    public const int KashRecordMs = 54000;
     // The gates in the hire cube's own units (past 32,768 east: the new sea's, (11, 8); below 0 the cube north's, (10, 7) and (11, 7); past
-    // 32,768 south the cube south's): each its two buoys and the way it is crossed (a diagonal one's (1, 1) and the like). The first is the
-    // start line, crossed out to sea; the last the same two buoys crossed back in, the finish. One big loop out on the open sea (2026-12-19,
-    // laid out by its line: E:\dump\TEMP\dec19\scripts\hydro_gen.py): out of the bay east along the beach, a quarter turn 13,000 round
-    // to the south, down the island's east side, round the bottom in a half turn 13,000 round, north up the far side of the new sea -- a
-    // straight of 44,000 -- round the top in another, down again and a quarter turn west into the bay, in along its north side. 201,000
-    // round its line where the last course was 80,000 (its turns 7,000 round: 2,000 to 3,000 before that); each gate 4,500 between its buoys
-    // out at sea, 3,200 to 3,500 in the bay. Its line kept 7,500 or more off the shore out at sea (the bay's its own way in and out) and
-    // 5,000 inside the island's edges -- the new sea's east, north and south, past which a hydroglider is held.
-    public static readonly (int X0, int Z0, int X1, int Z1, int Dx, int Dz)[] Gates =
+    // 32,768 south the cube south's): each its two buoys and the way it is crossed. The first is the start line, crossed out to sea; the last
+    // the same two buoys crossed back in, the finish.
+    // Laid out again on 2026-12-26 (the user: "We should rework the hydroglider course, the first couple of gates especially feel too close
+    // together" -- the second was 4,800 from the first, a second away, and most of the rest stood on one long oval): nine gates between the
+    // start and the finish where there were eleven, 16,000 to 26,000 apart, three to five seconds each, and wider, 6,000 between the buoys out
+    // at sea. Out of the bay in a long curve to the south, a swing in and out down the island's east side, round the south end, the same
+    // swing back up the far side, round the north end and home; no turn tighter than 9,400 round. 223,000 round its line, which keeps 9,000
+    // or more off the shore out at sea and 5,500 inside the island's edges, past which a hydroglider is held.
+    public static readonly (int X0, int Z0, int X1, int Z1, double Dx, double Dz)[] Gates =
     {
-        (10200, 6000, 10200, 8600, 1, 0),      // the start, off the beach north-east of the hire point
-        (15000, 6600, 15000, 9800, 1, 0),      // east along the beach, out of the bay
-        (26601, 13599, 29783, 10417, 1, 1),    // turned south
-        (29750, 27600, 34250, 27600, 0, 1),    // down the island's east side
-        (37399, 41601, 34217, 44783, 1, 1),    // round the bottom
-        (52601, 41601, 55783, 44783, 1, -1),
-        (55750, 19317, 60250, 19317, 0, -1),   // north up the far side
-        (55750, 4633, 60250, 4633, 0, -1),
-        (52601, -17651, 55783, -20833, -1, -1), // round the top
-        (37399, -17651, 34217, -20833, -1, 1),
-        (26601, -2449, 29783, 733, -1, 1),     // turned west, into the bay
-        (19000, 1200, 19000, 4700, -1, 0),     // in along its north side
-        (10200, 6000, 10200, 8600, -1, 0),     // the finish: the start's two buoys, crossed back in
+        Gate(13500, 6300, 0, 3800),            // the start, out in the bay north-east of the hire point
+        Gate(32600, 12000, 32, 5500),          // out of the bay, bending south
+        Gate(40500, 25000, 90, 6000),          // down the island's east side: out ...
+        Gate(33500, 45000, 90, 6000),          // ... and in, nearer the shore
+        Gate(46500, 58500, 0, 6000),           // round the south end
+        Gate(59500, 45000, -90, 6000),
+        Gate(52500, 22000, -90, 6000),         // north up the far side: in ...
+        Gate(60000, -3000, -90, 6000),         // ... and out
+        Gate(46000, -22500, 180, 6000),        // round the north end
+        Gate(32500, -8500, 90, 6000),          // south again, and west into the bay
+        Gate(13500, 6300, 180, 3800),          // the finish: the start's two buoys, crossed back in
     };
+    // (a gate by its middle, the way it is crossed -- in degrees, 0 east, 90 south -- and the water between its buoys)
+    private static (int X0, int Z0, int X1, int Z1, double Dx, double Dz) Gate(int x, int z, double way, double wide)
+    {
+        double a = way * Math.PI / 180, dx = Math.Round(Math.Cos(a), 3), dz = Math.Round(Math.Sin(a), 3);
+        return ((int)Math.Round(x + dz * wide / 2), (int)Math.Round(z - dx * wide / 2), (int)Math.Round(x - dz * wide / 2), (int)Math.Round(z + dx * wide / 2), dx, dz);
+    }
     // The open sea the course runs out on: three cubes east of the island's -- of the hire's, (10, 8), and those north and south of it --
     // each its own scene (RaceTrackIsland.NewCubes, IslandScaler.AddCubeScenes: a copy of the hire's scene, none of its people in it, its
     // cube changes to and from its neighbours). Sea, every cell: water (the game's own code 1), not drawn (the sea shows through), flat at
@@ -103,8 +107,6 @@ internal static class HydroCourse
         log.Add($"the hydroglider course's open sea: {made.Count} cubes added east of the island ({string.Join(", ", made)}), each cell sea");
         return island;
     }
-    // (the buoy a little bigger than the regatta's, to be seen across the bay: 830 across, its top 610 over the water)
-    private const float BuoyScale = 1.6f;
     // (copies in the cubes this near, so the buoys near the cube's edge are seen from the next cube)
     private const double BuoyReach = 8000;
 
@@ -112,29 +114,99 @@ internal static class HydroCourse
     // island units and the way it is crossed
     public static string Lines(int islandByte, int scene, int cubeX, int cubeZ) =>
         $"hydro_trial={TrialVar} {BestVar} {KashRecordMs} {islandByte} {scene}\n" +
-        string.Concat(Gates.Select(g => $"hydro_gate={cubeX * IslandFile.CubeSize + g.X0} {cubeZ * IslandFile.CubeSize + g.Z0} " +
-                                         $"{cubeX * IslandFile.CubeSize + g.X1} {cubeZ * IslandFile.CubeSize + g.Z1} {g.Dx} {g.Dz}\n"));
+        string.Concat(Gates.Select(g => FormattableString.Invariant($"hydro_gate={cubeX * IslandFile.CubeSize + g.X0} {cubeZ * IslandFile.CubeSize + g.Z0} ") +
+                                         FormattableString.Invariant($"{cubeX * IslandFile.CubeSize + g.X1} {cubeZ * IslandFile.CubeSize + g.Z1} {g.Dx} {g.Dz}\n")));
 
-    // The buoys on the water: each gate's two (the finish's are the start's), as the island's own decors of the cube each is in
+    // The flags on the water, one on each gate's two buoys (the finish's are the start's), as the island's own decors of the cube each is in:
+    // each along its gate's line, so its whole sail is seen from the way it is come at, and all of a gate's trailing the one way, as in a
+    // wind from the north-west. A body for each way a gate's line lies -- the sun on it is the Desert's, baked in.
     public static void PlaceBuoys(IslandFile island, int cubeX, int cubeZ, RaceTrackOptions o, RaceTrackReport report)
     {
-        if (island.CubeAt(cubeX, cubeZ) is not { } cube || o.NewBodyBase < 0 || o.SceneryObl is not { } obl) { report.Notes.Add("the hydroglider course's buoys left out: no cube, no new bodies' base or no island objects"); return; }
+        if (island.CubeAt(cubeX, cubeZ) is not { } cube || o.NewBodyBase < 0 || o.SceneryObl is not { } obl) { report.Notes.Add("the hydroglider course's flags left out: no cube, no new bodies' base or no island objects"); return; }
         var palette = IslandMapRenderer.LoadPalette(Path.GetDirectoryName(obl) ?? ".", Path.GetFileNameWithoutExtension(obl));
         var sun = BakeOptions.For(cube);
-        var mesh = HarvestBodies.Make("buoy", new SnowShading(palette, sun.Azimuth, sun.Elevation));
-        if (mesh is null) { report.Notes.Add("the hydroglider course's buoys left out: no buoy"); return; }
-        for (var k = 0; k < mesh.Points.Count; k++) mesh.Points[k] *= BuoyScale;
-        report.NewBodies.Add(mesh.Write("a buoy of the hydroglider course"));
-        var body = o.NewBodyBase + report.NewBodies.Count - 1;
-        var (lo, hi) = mesh.Bounds();
+        var shading = new SnowShading(palette, sun.Azimuth, sun.Elevation);
+        var bodies = new Dictionary<int, (int Body, Vector3 Lo, Vector3 Hi)>();
+        var stood = new HashSet<(int, int)>();
         int placed = 0, full = 0;
-        foreach (var (x, z) in Gates.SelectMany(g => new[] { (g.X0, g.Z0), (g.X1, g.Z1) }).Distinct())
+        foreach (var g in Gates)
         {
-            double wx = cubeX * (double)IslandFile.CubeSize + x, wz = cubeZ * (double)IslandFile.CubeSize + z;
-            var (p, f) = BrickBuilding.AddToCubes(island, body, 0, wx, 0, wz, wx + lo.X, wx + hi.X, (int)Math.Floor(lo.Y), BrickBuilding.NoBoxTop, wz + lo.Z, wz + hi.Z,
-                IslandDecors.MaxPerCubeOwnEngine, BuoyReach);
-            placed += p; full += f;
+            // (the way the gate's line lies, whichever of its two ways has the wind behind it: whole degrees, as Matrix4x4 turns about y)
+            double lx = g.X1 - g.X0, lz = g.Z1 - g.Z0;
+            if (lx + lz < 0) { lx = -lx; lz = -lz; }
+            var turn = (int)Math.Round(Math.Atan2(-lz, lx) * 180 / Math.PI);
+            if (!bodies.TryGetValue(turn, out var flag))
+            {
+                var mesh = new SnowMesh(shading);
+                mesh.Turn(turn * Math.PI / 180);
+                Flag(mesh);
+                report.NewBodies.Add(mesh.Write("a flag of the hydroglider course"));
+                var (lo, hi) = mesh.Bounds();
+                bodies[turn] = flag = (o.NewBodyBase + report.NewBodies.Count - 1, lo, hi);
+            }
+            foreach (var (x, z) in new[] { (g.X0, g.Z0), (g.X1, g.Z1) })
+            {
+                if (!stood.Add((x, z))) continue;
+                double wx = cubeX * (double)IslandFile.CubeSize + x, wz = cubeZ * (double)IslandFile.CubeSize + z;
+                var (p, f) = BrickBuilding.AddToCubes(island, flag.Body, 0, wx, 0, wz, wx + flag.Lo.X, wx + flag.Hi.X, (int)Math.Floor(flag.Lo.Y), BrickBuilding.NoBoxTop, wz + flag.Lo.Z, wz + flag.Hi.Z,
+                    IslandDecors.MaxPerCubeOwnEngine, BuoyReach);
+                placed += p; full += f;
+            }
         }
-        report.Notes.Add($"the hydroglider course: {Gates.Length - 1} gates, {Gates.SelectMany(g => new[] { (g.X0, g.Z0), (g.X1, g.Z1) }).Distinct().Count()} buoys (body {body}, {placed} decors with their copies{(full > 0 ? $", {full} left out, their cubes full" : "")}) in cube ({cubeX},{cubeZ})");
+        report.Notes.Add($"the hydroglider course: {Gates.Length - 1} gates, {stood.Count} flags on their buoys (bodies {string.Join(", ", bodies.Values.Select(b => b.Body))}; {placed} decors with their copies{(full > 0 ? $", {full} left out, their cubes full" : "")}) in cube ({cubeX},{cubeZ})");
+    }
+
+    // A flag on its buoy, along x: the float, red with a white cap as the buoys were; a dark mast up out of it, straight to 2,600 and bent over
+    // towards +x above, 4,200 high; and down the mast a red sail the shape of a long leaf, pointed at both ends, 1,150 across at its widest,
+    // a darker sleeve round the mast and a little billow in the rest, a white leaf on it for the island's name.
+    private static void Flag(SnowMesh m)
+    {
+        Rgb red = new(255, 50, 48), sleeve = new(150, 22, 30), white = new(240, 236, 226), mast = new(58, 54, 58);
+        m.Cylinder(new Vector3(0, -130, 0), new Vector3(0, 420, 0), 400, 280, 8, red, white);
+        m.Cylinder(new Vector3(0, 420, 0), new Vector3(0, 560, 0), 110, 80, 6, white, white, capA: false);
+        const double Foot = 540, Bend = 2600, Top = 4200, Lean = 560;
+        Vector3 Mast(double y)
+        {
+            var t = Math.Max(0, (y - Bend) / (Top - Bend));
+            return new Vector3((float)(Lean * t * t), (float)y, 0);
+        }
+        for (var k = 0; k < 6; k++)
+        {
+            double y0 = k == 0 ? Foot : Bend + (Top - Bend) * (k - 1) / 5, y1 = Bend + (Top - Bend) * k / 5;
+            m.Cylinder(Mast(y0), Mast(y1), 42 - 4 * k, 38 - 4 * k, 5, mast, capA: false, capB: k == 5);
+        }
+        // the sail: `v` up it, 0 its foot to 1 its tip, `u` across it from the mast
+        const int Rows = 16, Columns = 4;
+        const double SailFoot = 700, Wide = 1150;
+        double[] across = { 0, 0.14, 0.42, 0.7, 1 };
+        Vector3 At(double v, double u)
+        {
+            var on = Mast(SailFoot + (Top - SailFoot) * v);
+            var wide = Wide * Math.Pow(Math.Sin(Math.PI * Math.Pow(v, 0.85)), 0.75);
+            // (it hangs back from the mast's bend: the sail's edge a little lower than the mast beside it)
+            return on + new Vector3((float)(wide * u), (float)(-150 * u * v * wide / Wide), (float)(170 * u * wide / Wide * Math.Sin(2 * Math.PI * (1.15 * v + 0.35 * u))));
+        }
+        for (var i = 0; i < Rows; i++)
+            for (var j = 0; j < Columns; j++)
+            {
+                double v0 = (double)i / Rows, v1 = (double)(i + 1) / Rows;
+                if (i is 9 or 10 && j is 1 or 2) continue;      // (the leaf's place, below)
+                Vector3 a = At(v0, across[j]), b = At(v0, across[j + 1]), c = At(v1, across[j + 1]), d = At(v1, across[j]);
+                var colour = j == 0 ? sleeve : red;
+                if (i == 0) m.TwoSided(colour, a, c, d);
+                else if (i == Rows - 1) m.TwoSided(colour, a, b, c);
+                else m.TwoSided(colour, a, b, c, d);
+            }
+        // (the white leaf, two of the sail's squares by two: its own shape cut in the cloth, so nothing lies over anything)
+        double w0 = 9.0 / Rows, w1 = 10.0 / Rows, w2 = 11.0 / Rows, m0 = across[1], m1 = across[2], m2 = across[3];
+        var edge = new[] { At(w0, m0), At(w0, m1), At(w0, m2), At(w1, m2), At(w2, m2), At(w2, m1), At(w2, m0), At(w1, m0) };
+        Vector3 low = At(w0 + 0.1 * (w1 - w0), m1), high = At(w2 - 0.1 * (w2 - w1), m1), right = At(w1, m1 + 0.62 * (m2 - m1)), left = At(w1, m1 - 0.62 * (m1 - m0));
+        var leaf = new[] { low, right, high, left };
+        for (var q = 0; q < 4; q++)
+        {
+            Vector3 e0 = edge[(2 * q + 1) & 7], corner = edge[(2 * q + 2) & 7], e1 = edge[(2 * q + 3) & 7], i0 = leaf[q], i1 = leaf[(q + 1) & 3];
+            m.TwoSided(red, e0, corner, i0); m.TwoSided(red, corner, i1, i0); m.TwoSided(red, corner, e1, i1);
+        }
+        m.TwoSided(white, low, right, high); m.TwoSided(white, low, high, left);
     }
 }

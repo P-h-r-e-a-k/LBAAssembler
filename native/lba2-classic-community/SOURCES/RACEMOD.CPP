@@ -33176,7 +33176,8 @@ static int HydroDraw(S32 now, S32 width, S32 height) {
             const S32 x = (S32)(e ? bx : ax), z = (S32)(e ? bz : az), y = HydroSea(x, z);
             if (!PtrProjectPoint(x, y + 300, z)) continue;
             const S32 sx = Xp, sy = Yp;
-            if (PtrProjectPoint(x, y + 1500, z)) HydroSeg(sx, sy, Xp, Yp, thick, RACE_GOLD);
+            // (up the flag's mast to its bend: HydroCourse.Flag)
+            if (PtrProjectPoint(x, y + 2600, z)) HydroSeg(sx, sy, Xp, Yp, thick, RACE_GOLD);
         }
         // (the arrow over the hovercraft, the way to the gate's middle -- from afar)
         const T_OBJET *hero = &ListObjet[NUM_PERSO];
