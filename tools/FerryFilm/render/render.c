@@ -911,24 +911,58 @@ int main(int argc, char **argv) {
     float th = tanf(S.fov * 0.5f * 3.14159265f / 180), aspect = (float)W / H * (S.w * 5 == S.h * 8 ? 1.0f : 1.0f);
     unsigned char *img = malloc((size_t)W * H * 3);
     float *dep = argc > 3 ? malloc(sizeof(float) * (size_t)W * H) : NULL;
+    /* FILM_ADAPTIVE=<step> (0.03: a film for a large screen): each pixel gets one ray through its middle first, and the whole
+       ss x ss only where it or a pixel beside it differs from the next by more than the step -- outlines, small detail, far
+       waves. Without it every pixel gets them all. */
+    const char *ad = getenv("FILM_ADAPTIVE");
+    float adaptive = ad ? (float)atof(ad) : 0;
+    float *one = adaptive > 0 && ss > 1 ? malloc(sizeof(float) * 3 * (size_t)W * H) : NULL;
+    unsigned char *fine = one ? calloc((size_t)W * H, 1) : NULL;
+    if (one) {
+        #pragma omp parallel for schedule(dynamic, 2)
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            float u = ((x + 0.5f) / W * 2 - 1) * th * aspect, v = (1 - (y + 0.5f) / H * 2) * th;
+            float dd;
+            V c = tonemap(radiance(S.eye, norm(add(fw, add(mul(rt, u), mul(up, v)))), &dd));
+            size_t at = (size_t)y * W + x;
+            if (dep) dep[at] = dd;
+            one[at * 3] = clampf(c.x, 0, 1); one[at * 3 + 1] = clampf(c.y, 0, 1); one[at * 3 + 2] = clampf(c.z, 0, 1);
+        }
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            size_t at = (size_t)y * W + x;
+            for (int k = 0; k < 4; k++) {   /* (right, below left, below, below right: each pair of neighbours once) */
+                int x1 = x + (k == 0 ? 1 : k - 2), y1 = y + (k > 0);
+                if (x1 < 0 || x1 >= W || y1 >= H) continue;
+                size_t b = (size_t)y1 * W + x1;
+                if (fabsf(one[at * 3] - one[b * 3]) > adaptive || fabsf(one[at * 3 + 1] - one[b * 3 + 1]) > adaptive || fabsf(one[at * 3 + 2] - one[b * 3 + 2]) > adaptive)
+                    fine[at] = fine[b] = 1;
+            }
+        }
+    }
     #pragma omp parallel for schedule(dynamic, 2)
     for (int y = 0; y < H; y++) {
         for (int x = 0; x < W; x++) {
             V acc = v3(0, 0, 0);
-            for (int sy = 0; sy < ss; sy++) for (int sx = 0; sx < ss; sx++) {
-                float jx = (sx + 0.5f + (hash3(x, y, sx + sy * 7) - 0.5f) * 0.6f) / ss, jy = (sy + 0.5f + (hash3(y, x, 31 + sx + sy * 7) - 0.5f) * 0.6f) / ss;
-                float u = ((x + jx) / W * 2 - 1) * th * aspect, v = (1 - (y + jy) / H * 2) * th;
-                V rd = norm(add(fw, add(mul(rt, u), mul(up, v))));
-                float dd;
-                V c = tonemap(radiance(S.eye, rd, &dd));
-                if (dep && sx == ss / 2 && sy == ss / 2) dep[(size_t)y * W + x] = dd;
-                acc = add(acc, v3(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1)));
+            if (one && !fine[(size_t)y * W + x]) {
+                const float *c = &one[((size_t)y * W + x) * 3];
+                acc = v3(c[0], c[1], c[2]);
+            } else {
+                for (int sy = 0; sy < ss; sy++) for (int sx = 0; sx < ss; sx++) {
+                    float jx = (sx + 0.5f + (hash3(x, y, sx + sy * 7) - 0.5f) * 0.6f) / ss, jy = (sy + 0.5f + (hash3(y, x, 31 + sx + sy * 7) - 0.5f) * 0.6f) / ss;
+                    float u = ((x + jx) / W * 2 - 1) * th * aspect, v = (1 - (y + jy) / H * 2) * th;
+                    V rd = norm(add(fw, add(mul(rt, u), mul(up, v))));
+                    float dd;
+                    V c = tonemap(radiance(S.eye, rd, &dd));
+                    if (dep && !one && sx == ss / 2 && sy == ss / 2) dep[(size_t)y * W + x] = dd;
+                    acc = add(acc, v3(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1)));
+                }
+                acc = mul(acc, 1.0f / (ss * ss));
             }
-            acc = mul(acc, 1.0f / (ss * ss));
             unsigned char *o = &img[((size_t)y * W + x) * 3];
             o[0] = (unsigned char)(acc.x * 255 + 0.5f); o[1] = (unsigned char)(acc.y * 255 + 0.5f); o[2] = (unsigned char)(acc.z * 255 + 0.5f);
         }
     }
+    if (getenv("FILM_SAY") && fine) { size_t n = 0; for (size_t i = 0; i < (size_t)W * H; i++) n += fine[i]; fprintf(stderr, "fine: %.1f%%\n", 100.0 * n / ((size_t)W * H)); }
     FILE *o = fopen(argv[2], "wb");
     fprintf(o, "P6\n%d %d\n255\n", W, H); fwrite(img, 3, (size_t)W * H, o); fclose(o);
     /* the depth: how far each pixel's middle ray went (1e9: the sky), float32 rows */
