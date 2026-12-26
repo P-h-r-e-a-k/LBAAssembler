@@ -1029,7 +1029,10 @@ def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iri
     er = vec(0.041 * (0.94 + 0.06 * big), 0.05 * big, 0.036)
     eyes3(s, prefix, ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], iris, fur, iris_r=0.0225, pupil=0.0 if p['pupil'] <= 0 else 0.5 * p['pupil'],
           look_out=0.07, thick=0.005, shut_line=dark, sink=0.6, shut_curve=p.get('shut_curve', -0.5), line_w=0.005)
-    M2.brows(s, prefix, ec, er, dark, p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0), r=0.0068, gap=0.008, dz=-0.004)
+    # (brows of another make, as models2.bunny_head takes them: the Weather Wizard's)
+    M2.brows(s, prefix, ec, er, p.get('brow_mat', dark), p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0),
+             r=p.get('brow_r', 0.0068), gap=p.get('brow_gap', 0.008), dz=-0.004, bushy=p.get('brow_bushy', 0.0), flick=p.get('brow_flick', 0.0),
+             amp=p.get('brow_amp', 1.0), top=p.get('brow_top'), amp_down=p.get('brow_amp_down'))
     wind, flap = p.get('wind', 0.0), p.get('ear_flap', 0.0)
     for side, key in ((-1, 'l'), (1, 'r')):
         splay, droop = p['ear_splay_' + key] * (1 - 0.5 * wind), p['ear_droop_' + key] + 30 * wind + flap * side

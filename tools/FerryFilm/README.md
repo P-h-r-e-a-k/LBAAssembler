@@ -84,6 +84,18 @@ track, Zoe asking about the lights).
     python make_film.py W/frames W/out SPELL1 --film film2 --pack-sound --block-hold 16 --sheet --mp4
     python film2.py still <frame> <out.png>          (one frame, to look at)
 
+At 1920x1080 (a film in full colour, VIDEO\SPELL1.MPG), with the environment FILM_ADAPTIVE=0.04 and OMP_NUM_THREADS=4:
+
+    python film2.py frames W/frames --size 1920x1080 --ss 3 --jobs 1
+
+A frame with the four of them in it takes some 30 s on 4 threads (the sky's 6 s with its craft, the bolt's 10 s). What the
+film draws over the picture goes by the picture's height (the rain's widths, the glow's blurs, the craft's size); a picture
+`RAIN_FINE` high or more has all the drops, the far ones as hairlines, and the craft in detail (plates, rim lamps, a dome).
+The heads are the later films' (`models3`: ears, lids, lips, whiskers), given to models2's figures through `head=`, with
+this film's brows over them (`brow_dz`; `models2.BROW_K` 0, one smooth piece). The lanterns' lamps are `shadow=2` with
+`clear=LAMP_CLEAR` (render.c: a penumbra searched out between the ray's steps, no rings at a large size, the lantern's own
+glass not in its light's way). `round_shoulders` blends the top of each upper arm into the body.
+
 `film2.py` -- the storyboard (`SHOTS`: ten shots, 485 frames, 32.3 s) and the marks the acting and the sound are timed to
 (`POP`, `STRAIN`, `BOLT`, `CRINGE`, `JOLT`, `LIGHTS` ...), each character's pose as a function of the film's time, the cameras.
 What moves of itself is added to each pose (`alive`): a breath, a little sway, a blink every few seconds, the head's turns
