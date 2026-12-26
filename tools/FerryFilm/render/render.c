@@ -334,12 +334,14 @@ static inline float boxDist(V lo, V hi, V p) {
 /* Each solid's own box, and how much of the distance to it its field is sure to give (a solid stretched more one way than
  * another, an ellipsoid: their fields are short of the true distance). A solid whose box is further off than its blend
  * reaches changes nothing in its group's field or colour there, and is passed over: the picture is the same to the bit. */
-typedef struct { V lo, hi; float sure; } PBox;
+typedef struct { V lo, hi; float sure; V q[3]; int nq; float depth; } PBox;   /* (q, depth: see buildGrid) */
 static PBox *pbox;
-static float groupDist(const Group *g, V p, Surf *surf) {
+/* a group's field at a place (idx: only these of its solids, in their order -- a grid cell's list; NULL: all n of them) */
+static float groupDistL(const Group *g, const int *idx, int n, V p, Surf *surf) {
     float d = 1e9f;
     Surf s; memset(&s, 0, sizeof s);
-    for (int i = g->first; i < g->first + g->count; i++) {
+    for (int j = 0; j < n; j++) {
+        int i = idx ? idx[j] : g->first + j;
         const Prim *pr = &prims[i];
         const PBox *pb = &pbox[i];
         float far = boxDist(pb->lo, pb->hi, p) * pb->sure;
@@ -375,9 +377,35 @@ static float groupDist(const Group *g, V p, Surf *surf) {
     if (surf) *surf = s;
     return d;
 }
-/* A grid over the solids: each cell lists the groups whose boxes come within GRID_R of it */
+static float groupDist(const Group *g, V p, Surf *surf) { return groupDistL(g, NULL, g->count, p, surf); }
+/* A grid over the solids: each cell lists the groups whose boxes come within GRID_R of it, and of each larger group the
+ * solids that can matter anywhere in the cell. The rest are those groupDistL would pass over at every place in it: the
+ * group's field there is at most the distance to a point inside a solid already taken (q: a few such points of each; an
+ * ellipsoid's estimate too is under the distance to its middle), and theirs at least their boxes' distance from the cell. A
+ * cut can only raise the field, by no more than its own depth. So the lists change no picture. */
 #define GRID_R 0.10f
-static V gridLo; static float gridInv; static int gridN[3]; static int *gridCell, *gridList;
+#define GRID_MIN 8          /* (a group of fewer solids than this is asked whole) */
+static V gridLo; static float gridInv; static int gridN[3]; static int *gridCell, *gridList, *gridPrims;
+static int cellPrims(const Group *G, V a, V b, int *out) {
+    int n = 0, first = 1; float D = 1e30f;
+    V mid = mul(add(a, b), 0.5f), hf = mul(sub(b, a), 0.5f);
+    for (int i = G->first; i < G->first + G->count; i++) {
+        const Prim *pr = &prims[i]; const PBox *pb = &pbox[i];
+        float dx = fmaxf(fmaxf(pb->lo.x - b.x, a.x - pb->hi.x), 0), dy = fmaxf(fmaxf(pb->lo.y - b.y, a.y - pb->hi.y), 0), dz = fmaxf(fmaxf(pb->lo.z - b.z, a.z - pb->hi.z), 0);
+        float far = sqrtf(dx * dx + dy * dy + dz * dz) * pb->sure;
+        if (pr->op == OP_PAINT) { if (far < fmaxf(pr->k, 1e-5f) + 1e-6f) out[n++] = i; continue; }
+        if (pr->op == OP_SUB) { out[n++] = i; if (D < 1e29f) D = fmaxf(D, pb->depth) + fmaxf(pr->k, 0) * 0.25f + 1e-5f; continue; }
+        if (!first && far > 0 && far >= D + fmaxf(pr->k, 0) + 1e-5f) continue;
+        out[n++] = i; first = 0;
+        for (int k = 0; k < pb->nq; k++) {      /* the furthest the cell is from a point inside it */
+            V q = pb->q[k];
+            float ex = fabsf(q.x - mid.x) + hf.x, ey = fabsf(q.y - mid.y) + hf.y, ez = fabsf(q.z - mid.z) + hf.z;
+            float u = sqrtf(ex * ex + ey * ey + ez * ez) + 1e-5f;
+            if (u < D) D = u;
+        }
+    }
+    return n;
+}
 static void buildGrid(void) {
     if (nGroups < 12) return;
     V lo = v3(1e30f, 1e30f, 1e30f), hi = v3(-1e30f, -1e30f, -1e30f);
@@ -392,21 +420,51 @@ static void buildGrid(void) {
     while ((e.x / cell + 1) * (e.y / cell + 1) * (e.z / cell + 1) > 2.0e6f) cell *= 1.26f;
     gridLo = lo; gridInv = 1.0f / cell;
     gridN[0] = (int)(e.x / cell) + 1; gridN[1] = (int)(e.y / cell) + 1; gridN[2] = (int)(e.z / cell) + 1;
-    size_t nc = (size_t)gridN[0] * gridN[1] * gridN[2], cap = nc * 4 + 1024, used = 0;
-    int *cells = malloc(sizeof(int) * 2 * nc), *list = malloc(sizeof(int) * cap);
-    for (int z = 0; z < gridN[2]; z++) for (int y = 0; y < gridN[1]; y++) for (int x = 0; x < gridN[0]; x++) {
-        V a = v3(lo.x + x * cell, lo.y + y * cell, lo.z + z * cell), b = v3(a.x + cell, a.y + cell, a.z + cell);
-        size_t at = ((size_t)z * gridN[1] + y) * gridN[0] + x;
-        cells[2 * at] = (int)used; 
-        if (used + nGroups > cap) { cap = cap * 2 + nGroups; list = realloc(list, sizeof(int) * cap); }
-        for (int g = 0; g < nGroups; g++) {
-            const Group *G = &groups[g];
-            float dx = fmaxf(fmaxf(G->lo.x - b.x, a.x - G->hi.x), 0), dy = fmaxf(fmaxf(G->lo.y - b.y, a.y - G->hi.y), 0), dz = fmaxf(fmaxf(G->lo.z - b.z, a.z - G->hi.z), 0);
-            if (dx * dx + dy * dy + dz * dz <= (GRID_R + 0.001f) * (GRID_R + 0.001f)) list[used++] = g;
+    size_t nc = (size_t)gridN[0] * gridN[1] * gridN[2];
+    int *cells = malloc(sizeof(int) * 2 * nc);
+    int NZ = gridN[2], maxG = 0;
+    for (int g = 0; g < nGroups; g++) if (groups[g].count > maxG) maxG = groups[g].count;
+    /* (a slab of cells to a thread, each with lists of its own, put end to end afterwards) */
+    int **sl = calloc(NZ, sizeof(int *)), **sp = calloc(NZ, sizeof(int *));
+    size_t *nl = calloc(NZ + 1, sizeof(size_t)), *np = calloc(NZ + 1, sizeof(size_t));
+    #pragma omp parallel for schedule(dynamic, 1)
+    for (int z = 0; z < NZ; z++) {
+        size_t capl = 4096, capp = 16384, ul = 0, up = 0;
+        int *list = malloc(sizeof(int) * capl), *pl = malloc(sizeof(int) * capp);
+        for (int y = 0; y < gridN[1]; y++) for (int x = 0; x < gridN[0]; x++) {
+            V a = v3(lo.x + x * cell, lo.y + y * cell, lo.z + z * cell), b = v3(a.x + cell, a.y + cell, a.z + cell);
+            size_t at = ((size_t)z * gridN[1] + y) * gridN[0] + x;
+            cells[2 * at] = (int)(ul / 3);
+            if (ul + 3 * (size_t)nGroups > capl) { capl = capl * 2 + 3 * (size_t)nGroups; list = realloc(list, sizeof(int) * capl); }
+            for (int g = 0; g < nGroups; g++) {
+                const Group *G = &groups[g];
+                float dx = fmaxf(fmaxf(G->lo.x - b.x, a.x - G->hi.x), 0), dy = fmaxf(fmaxf(G->lo.y - b.y, a.y - G->hi.y), 0), dz = fmaxf(fmaxf(G->lo.z - b.z, a.z - G->hi.z), 0);
+                if (dx * dx + dy * dy + dz * dz > (GRID_R + 0.001f) * (GRID_R + 0.001f)) continue;
+                list[ul] = g; list[ul + 1] = 0; list[ul + 2] = -1;
+                if (G->count >= GRID_MIN) {
+                    if (up + (size_t)maxG > capp) { capp = capp * 2 + maxG; pl = realloc(pl, sizeof(int) * capp); }
+                    int n = cellPrims(G, a, b, pl + up);
+                    list[ul + 1] = (int)up; list[ul + 2] = n; up += n;
+                }
+                ul += 3;
+            }
+            cells[2 * at + 1] = (int)(ul / 3) - cells[2 * at];
         }
-        cells[2 * at + 1] = (int)used - cells[2 * at];
+        sl[z] = list; sp[z] = pl; nl[z + 1] = ul; np[z + 1] = up;
     }
-    gridCell = cells; gridList = list;
+    for (int z = 0; z < NZ; z++) { nl[z + 1] += nl[z]; np[z + 1] += np[z]; }
+    if (np[NZ] > 0x7fffffffu || nl[NZ] > 0x7fffffffu) { free(cells); return; }      /* (too many for the lists: no grid) */
+    int *list = malloc(sizeof(int) * (nl[NZ] + 3)), *pl = malloc(sizeof(int) * (np[NZ] + 1));
+    for (int z = 0; z < NZ; z++) {
+        size_t n = nl[z + 1] - nl[z];
+        for (size_t i = 0; i < n; i += 3) { list[nl[z] + i] = sl[z][i]; list[nl[z] + i + 1] = sl[z][i + 1] + (int)np[z]; list[nl[z] + i + 2] = sl[z][i + 2]; }
+        memcpy(pl + np[z], sp[z], sizeof(int) * (np[z + 1] - np[z]));
+        size_t per = (size_t)gridN[0] * gridN[1];
+        for (size_t c = (size_t)z * per; c < (size_t)(z + 1) * per; c++) cells[2 * c] += (int)(nl[z] / 3);
+        free(sl[z]); free(sp[z]);
+    }
+    free(sl); free(sp); free(nl); free(np);
+    gridCell = cells; gridList = list; gridPrims = pl;
 }
 static float map(V p, Surf *surf) {
     float best = 1e9f; int bg = -1;
@@ -416,16 +474,19 @@ static float map(V p, Surf *surf) {
         int cx = (int)((p.x - gridLo.x) * gridInv), cy = (int)((p.y - gridLo.y) * gridInv), cz = (int)((p.z - gridLo.z) * gridInv);
         if (cx < gridN[0] && cy < gridN[1] && cz < gridN[2]) {
             const int *c = &gridCell[2 * ((cz * gridN[1] + cy) * gridN[0] + cx)];
-            const int *L = &gridList[c[0]]; int n = c[1];
-            for (int j = 0; j < n; j++) {
-                int g = L[j];
+            const int *L = &gridList[3 * c[0]], *bl = NULL; int n = c[1];
+            for (int j = 0; j < n; j++, L += 3) {
+                int g = L[0];
                 float bd = boxDist(groups[g].lo, groups[g].hi, p);
                 if (bd > best) continue;
-                float d = groupDist(&groups[g], p, NULL);
+                float d = L[2] < 0 ? groupDist(&groups[g], p, NULL) : groupDistL(&groups[g], gridPrims + L[1], L[2], p, NULL);
                 if (bd > 0.05f && d < bd) d = bd;
-                if (d < best) { best = d; bg = g; }
+                if (d < best) { best = d; bg = g; bl = L; }
             }
-            if (best <= GRID_R) { if (surf) groupDist(&groups[bg], p, surf); return best; }
+            if (best <= GRID_R) {
+                if (surf) { if (bl[2] < 0) groupDist(&groups[bg], p, surf); else groupDistL(&groups[bg], gridPrims + bl[1], bl[2], p, surf); }
+                return best;
+            }
             best = 1e9f; bg = -1;
         }
     }
@@ -1024,6 +1085,20 @@ int main(int argc, char **argv) {
             if (pr->type == P_ELLIPSOID) sure *= fminf(pr->p[0], fminf(pr->p[1], pr->p[2])) / fmaxf(pr->p[0], fmaxf(pr->p[1], pr->p[2]));
             pbox[i].lo = v3(lo.x + pad, lo.y + pad, lo.z + pad); pbox[i].hi = v3(hi.x - pad, hi.y - pad, hi.z - pad);
             pbox[i].sure = clampf(sure, 0, 1) * 0.98f;
+            /* points inside it (the furthest the field can be at a place is the distance to one), and the most
+               a cut by it can raise a field (no more than its box's half-diagonal) */
+            const float *P = pr->p; PBox *pb = &pbox[i];
+            V q[3]; int nq = 1; q[0] = v3(0, 0, 0);
+            switch (pr->type) {
+            case P_RCONE: q[1] = v3(0, P[2], 0); q[2] = v3(0, P[2] * 0.5f, 0); nq = 3; break;
+            case P_CYL: q[1] = v3(0, P[1] * 0.8f, 0); q[2] = v3(0, -P[1] * 0.8f, 0); nq = 3; break;
+            case P_CCONE: q[1] = v3(0, P[2] * 0.8f, 0); q[2] = v3(0, -P[2] * 0.8f, 0); nq = 3; break;
+            case P_TORUS: q[0] = v3(P[0], 0, 0); q[1] = v3(-P[0], 0, 0); q[2] = v3(0, 0, P[0]); nq = 3; break;
+            default: break;
+            }
+            for (int c = 0; c < nq; c++) pb->q[c] = xf(m, q[c]);
+            pb->nq = nq;
+            pb->depth = 0.5f * len(sub(pb->hi, pb->lo));
         }
         if (prims[i].op != OP_UNION) { /* a cut or a coat of paint adds no bulk */ lo = v3(1e30f, 1e30f, 1e30f); hi = v3(-1e30f, -1e30f, -1e30f); }
         if (nGroups && prims[i].group == prims[groups[nGroups - 1].first].group) {
