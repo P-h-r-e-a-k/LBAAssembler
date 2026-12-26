@@ -92,8 +92,11 @@ def materials(s):
 
 
 # ---------------------------------------------------------------- the ferry
-def ferry(s, clutter=True, gate_open=True):
-    """The car ferry in the current frame (origin at the waterline under its middle)."""
+def ferry(s, clutter=True, gate_open=True, wood=None):
+    """The car ferry in the current frame (origin at the waterline under its middle). wood: a folder for the pictures of
+    its planks (ferry_wood) -- without one its deck and its ramps are plain colours."""
+    if wood:
+        _wood_later(s, wood)
     g = 'hull'
     hull_lo = -0.30
     s.rbox(g, 'hull_red', (0, (DECK + hull_lo) / 2, 0), (HW, (DECK - hull_lo) / 2, HL), R=0.34, rnd=0.035)
@@ -196,11 +199,18 @@ def ferry(s, clutter=True, gate_open=True):
         with s.push(T(1.13, DECK + 0.13, 1.24) @ Ry(6)):
             for a in (-1, 1):
                 s.box(c, 'wood_dark', (a * 0.094, 0, 0), (0.02, 0.142, 0.142), rnd=0.004)
+            for y in (-0.044, 0.044):                # its boards
+                s.box(c, 'wood_dark', (0, y, 0), (0.07, 0.0035, 0.16), rnd=0, k=0.002, op=PAINT)
+        with s.push(T(1.14, DECK + 0.35, 1.25) @ Ry(30)):
+            for y in (-0.03, 0.03):
+                s.box(c, 'wood', (0, y, 0), (0.12, 0.003, 0.12), rnd=0, k=0.002, op=PAINT)
         b = 'barrel'
         bx, bz = -1.13, 1.22
         s.ellipsoid(b, 'wood', (bx, DECK + 0.21, bz), (0.15, 0.26, 0.15))
         s.box(b, 'wood', (bx, DECK + 0.47, bz), (0.3, 0.06, 0.3), op=SUB)
         s.box(b, 'wood', (bx, DECK - 0.05, bz), (0.3, 0.06, 0.3), op=SUB)
+        for a in range(0, 180, 30):                  # its staves
+            s.box(b, 'wood_dark', (bx, DECK + 0.21, bz), (0.2, 0.3, 0.003), rot=Ry(a + 10), rnd=0, k=0.002, op=PAINT)
         for y in (0.08, 0.21, 0.34):
             s.torus(b, 'iron', (bx, DECK + y, bz), 0.14 + (0.012 if y == 0.21 else 0), 0.012)
         rp = 'rope'
@@ -209,6 +219,195 @@ def ferry(s, clutter=True, gate_open=True):
         for x in (-0.44, 0.44):                    # bollards by the stern's gate
             s.cyl('bollard', 'iron', (x * 1.25, DECK, -2.36), (x * 1.25, DECK + 0.14, -2.36), 0.035, rnd=0.01)
             s.cyl('bollard', 'iron', (x * 1.25, DECK + 0.13, -2.36), (x * 1.25, DECK + 0.16, -2.36), 0.05, rnd=0.012)
+
+
+# ---------------------------------------------------------------- the ferry's wood
+# The solids have one colour each: close to, on a large screen, the deck and the ramps' planks are flat paint. Their grain is a
+# picture on a sheet of triangles laid a few millimetres over the solid: each plank its own tone, streaks along it, the
+# seams between, the butts' nails. The renderer reads a picture as it is (no smaller copies for far away), so the pictures
+# are made at eight sizes, each half the one before, and each frame takes the one whose dots are about a pixel where the wood is nearest (so the grain
+# never crawls).
+_WOOD_SIZES = 8
+_DECK_TILE = (1.16, 2.32)         # eight planks across, by this much along
+_RAMP_TILE = 1.24                 # four planks along the ramp
+_RAMP_SHEET = (0.02, 0.672)       # a ramp's sheet: from just over the deck to under its yellow top
+_RAMP = (-0.635, 1.72, 0.74)      # a ramp: its middle along the ferry, its half length, its height
+
+
+def _grain(rng, h, w, across, along):
+    """Noise drawn out along a plank (rows), wrapping at every edge: unit spread."""
+    f = np.fft.rfft2(rng.standard_normal((h, w)))
+    ky = np.fft.fftfreq(h)[:, None]; kx = np.fft.rfftfreq(w)[None, :]
+    f *= np.exp(-2 * math.pi ** 2 * ((kx * across) ** 2 + (ky * along) ** 2))
+    g = np.fft.irfft2(f, (h, w))
+    return g / g.std()
+
+
+def _planks(seed, w, h, n, colour, seam, seam_w, butts, grey=0.0):
+    """A picture of n planks side by side (each running down the picture, w x h dots, wrapping), 0..1 sRGB."""
+    rng = np.random.default_rng(seed)
+    fine = _grain(rng, h, w, 2.2, 70) * 0.6 + _grain(rng, h, w, 5.0, 160) * 0.5
+    broad = _grain(rng, h, w, 26, 90)
+    pw = w // n
+    img = np.zeros((h, w, 3))
+    x = np.arange(w)
+    for k in range(n):
+        sl = slice(k * pw, (k + 1) * pw if k < n - 1 else w)
+        g = np.roll(fine[:, sl], int(rng.integers(0, h)), axis=0) * 0.055 + np.roll(broad[:, sl], int(rng.integers(0, h)), axis=0) * 0.04
+        tone = 1.0 + rng.uniform(-0.09, 0.09)
+        tint = np.array([1 + rng.uniform(-0.025, 0.025), 1.0, 1 + rng.uniform(-0.03, 0.03)])
+        c = np.array(colour) / 255.0 * tone * tint
+        img[:, sl] = c[None, None, :] * (1.0 + g[:, :, None])
+        if grey:                                   # worn pale down a plank's middle
+            mid = 1 - np.abs((x[sl] - x[sl].mean()) / (pw / 2.0)) ** 2
+            img[:, sl] *= (1 + grey * mid)[None, :, None]
+        for _ in range(butts):                     # where two lengths meet end to end, and their nails
+            y = int(rng.integers(0, h)); t = max(2, int(round(seam_w * 0.5)))
+            yy = (np.arange(y - t, y + t + 1)) % h
+            img[yy, sl] = np.array(seam) / 255.0
+            for dy in (-5 * t, 5 * t):
+                for fx in (0.25, 0.75):
+                    cy, cx = (y + dy) % h, k * pw + int(pw * fx)
+                    r = max(2.0, seam_w * 0.45)
+                    Y, X = np.ogrid[-int(r) - 2:int(r) + 3, -int(r) - 2:int(r) + 3]
+                    m = np.clip(r - np.sqrt(X * X + Y * Y) + 0.5, 0, 1)
+                    ys = (cy + np.arange(-int(r) - 2, int(r) + 3)) % h; xs = (cx + np.arange(-int(r) - 2, int(r) + 3)) % w
+                    img[np.ix_(ys, xs)] = img[np.ix_(ys, xs)] * (1 - 0.75 * m[:, :, None]) + 0.75 * m[:, :, None] * np.array(seam) / 255.0 * 0.6
+    # the seams between planks: dark, soft at the edge, and the planks' own edges a little worn dark beside them
+    d = np.minimum((x - 0) % pw, (-x) % pw).astype(float)        # dots from the nearest seam (seams at k * pw)
+    line = np.clip(seam_w * 0.5 - d + 0.5, 0, 1)
+    worn = np.exp(-d / (seam_w * 1.2)) * 0.18
+    img *= (1 - worn)[None, :, None]
+    img = img * (1 - line)[None, :, None] + (np.array(seam) / 255.0)[None, None, :] * line[None, :, None]
+    return np.clip(img, 0, 1)
+
+
+def _halve(img):
+    h, w = img.shape[0] // 2 * 2, img.shape[1] // 2 * 2
+    return (img[0:h:2, 0:w:2] + img[1:h:2, 0:w:2] + img[0:h:2, 1:w:2] + img[1:h:2, 1:w:2]) / 4.0
+
+
+def _wood_tri(path, img, colour, tris, plain=None):
+    """A sheet's file: its picture (0..1, rows from v = 0), its triangles [((x, y, z, u, v, shade) x 3) or, with plain's
+    material, those of a plain colour]."""
+    rgba = np.concatenate([np.round(img * 255).astype(np.uint8), np.full(img.shape[:2] + (1,), 255, np.uint8)], axis=2)
+    mats = [(int(colour[0]), int(colour[1]), int(colour[2]), img.shape[1], img.shape[0], rgba.tobytes())]
+    if plain:
+        mats.append((plain[0], plain[1], plain[2], 0, 0, b''))
+    rec = np.zeros(len(tris), np.dtype([('m', '<i4'), ('v', '<f4', (3, 8))]))
+    for i, (mat, pts) in enumerate(tris):
+        rec['m'][i] = mat
+        for j, (px, py, pz, u, v, sh) in enumerate(pts):
+            rec['v'][i, j] = (px, py, pz, u, v, sh, sh, sh)
+    write_tri_raw(path + '.%d' % os.getpid(), mats, rec)
+    os.replace(path + '.%d' % os.getpid(), path)
+
+
+def _clip(poly, z, keep_below):
+    out = []
+    for i, a in enumerate(poly):
+        b = poly[(i + 1) % len(poly)]
+        ina, inb = (a[1] <= z) == keep_below, (b[1] <= z) == keep_below
+        if ina:
+            out.append(a)
+        if ina != inb:
+            t = (z - a[1]) / (b[1] - a[1]); out.append((a[0] + (b[0] - a[0]) * t, z))
+    return out
+
+
+def ferry_wood(folder):
+    """The pictures and sheets of the ferry's planks, at every size: deck_<n>.tri (the deck's top with its yellow lines,
+    in the ferry's frame at the deck's height) and ramp_<n>.tri (one face of a ramp's planks: in its own plane x = 0,
+    y up from the deck, z along)."""
+    os.makedirs(folder, exist_ok=True)
+    deck_c, deck_d, ramp_c, ramp_d, line_c = (84, 86, 70), (62, 64, 52), (170, 146, 92), (70, 62, 44), (214, 178, 60)
+    # the deck: its outline (the solid's painted top, inside the kerb), in two parts -- it is darker toward the bow
+    hw, hl, R = HW - 0.085, HL - 0.085, 0.27
+    outline = []
+    for cx, cz, a0 in ((hw - R, hl - R, 0), (-(hw - R), hl - R, 90), (-(hw - R), -(hl - R), 180), (hw - R, -(hl - R), 270)):
+        for j in range(9):
+            a = math.radians(a0 + 90 * j / 8.0)
+            outline.append((cx + R * math.cos(a), cz + R * math.sin(a)))
+    dark = (62 / 84.0) ** 2.2
+    tris = []
+    for part, shade in ((_clip(outline, 1.1, True), 1.0), (_clip(outline, 1.1, False), dark)):
+        cx = sum(p[0] for p in part) / len(part); cz = sum(p[1] for p in part) / len(part)
+
+        def vx(p):
+            return (p[0], 0.0, p[1], p[0] / _DECK_TILE[0], p[1] / _DECK_TILE[1], shade)
+        for i, a in enumerate(part):
+            tris.append((0, (vx((cx, cz)), vx(a), vx(part[(i + 1) % len(part)]))))
+    lw, up = 0.022, 0.002
+    for x0, x1, z0, z1 in [(x - lw, x + lw, -0.62 - 1.75, -0.62 + 1.75) for x in (-0.95, 0.95)] + [(-0.95 - lw, 0.95 + lw, z - lw, z + lw) for z in (-2.37, 1.13)]:
+        q = [(x0, up, z0, 0, 0, 1), (x1, up, z0, 0, 0, 1), (x1, up, z1, 0, 0, 1), (x0, up, z1, 0, 0, 1)]
+        tris.append((1, (q[0], q[1], q[2]))); tris.append((1, (q[0], q[2], q[3])))
+    img = _planks(11, 1024, 1024, 8, deck_c, deck_d, 0.012 / (_DECK_TILE[0] / 1024), 2, grey=0.06)
+    for n in range(_WOOD_SIZES):
+        _wood_tri(os.path.join(folder, 'deck_%d.tri' % n), img, deck_c, tris, line_c)
+        img = _halve(img)
+    # a ramp's planks stand upright: the picture's planks run up it; darker and damp toward the deck
+    y0, y1 = _RAMP_SHEET; zh = _RAMP[1] - 0.02
+    img = _planks(23, 1024, 512, 4, ramp_c, ramp_d, 0.016 / (_RAMP_TILE / 1024), 0)
+    rows = np.linspace(0, 1, 512)[:, None, None]       # (row 0 at the deck)
+    img = img * (0.86 + 0.14 * np.clip(rows / 0.3, 0, 1) ** 0.7)
+
+    def rv(z, y):
+        return (0.0, y, z, z / _RAMP_TILE, 0.02 + 0.96 * (y - y0) / (y1 - y0), 1.0)
+    tris = [(0, (rv(-zh, y0), rv(zh, y0), rv(zh, y1))), (0, (rv(-zh, y0), rv(zh, y1), rv(-zh, y1)))]
+    for n in range(_WOOD_SIZES):
+        _wood_tri(os.path.join(folder, 'ramp_%d.tri' % n), img, ramp_c, tris)
+        img = _halve(img)
+
+
+def _wood_size(s, pts, n, a, dot):
+    """Which size of picture a sheet takes in this frame's view -- pts: places on it (world), n: its normal, a: the way
+    across its grain, dot: a dot of its largest picture -- and how far its farthest place is; (None, far) out of view."""
+    eye = np.asarray(s.eye, float)
+    f = unit(np.asarray(s.target, float) - eye); r = unit(np.cross(f, np.asarray(s.up, float))); u = np.cross(r, f)
+    th = math.tan(math.radians(s.fov) / 2); pix = 2 * th / s.h
+    got = []; far = 0.0
+    for p in pts:
+        v = p - eye; d = float(v @ f)
+        far = max(far, float(np.linalg.norm(v)))
+        if d < 0.05 or abs(v @ r) > d * th * s.w / s.h * 1.05 or abs(v @ u) > d * th * 1.05:
+            continue
+        v = unit(v); vn = float(v @ n)
+        if abs(vn) < 1e-3:
+            continue
+        got.append(max(abs(float((w - v * (w @ n) / vn) @ a)) for w in (r * pix * d, u * pix * d)))
+    if not got:
+        return None, far
+    got.sort()
+    return max(0, int(math.ceil(math.log2(max(got[len(got) * 3 // 10], 1e-6) / dot) - 0.5))), far
+
+
+def _wood_later(s, folder):
+    """The ferry's sheets of wood go into the scene as it is written: which size they take hangs on the view, set after."""
+    if os.environ.get('FERRYFILM_PLAIN'):
+        return
+    Mf = s.M.copy(); write = s.write
+
+    def late(path):
+        if not all(os.path.exists(os.path.join(folder, '%s_%d.tri' % (nm, _WOOD_SIZES - 1))) for nm in ('deck', 'ramp')):
+            ferry_wood(folder)
+        rot = Mf[:3, :3]
+
+        def place(nm, local, pts, n, a, dot, spec, shin):
+            m = Mf @ local
+            size, far = _wood_size(s, [(m @ np.array([p[0], p[1], p[2], 1.0]))[:3] for p in pts], unit(m[:3, :3] @ np.array(n, float)), unit(m[:3, :3] @ np.array(a, float)), dot)
+            if size is None or far > 24.0 or (np.asarray(s.eye, float) - m[:3, 3]) @ (m[:3, :3] @ np.array(n, float)) < 0:
+                return       # (out of view, too far for it to tell, or seen from behind: the solid hides it)
+            size = min(size, _WOOD_SIZES - 1)
+            # (clear of the solid under it by more than the renderer's step can miss at that distance)
+            s.mesh(os.path.join(folder, '%s_%d.tri' % (nm, size)), m @ T(*(np.array(n, float) * min(0.012, max(0.004, 0.0008 * far)))), 0.0, 0, spec, shin)
+        place('deck', T(0, DECK, 0), [(x, 0, z) for x in np.linspace(-1.3, 1.3, 9) for z in np.linspace(-2.6, 1.4, 15)], (0, 1, 0), (1, 0, 0), _DECK_TILE[0] / 1024, 0.08, 12)
+        zc, zh, h = _RAMP
+        for x in (-1, 1):
+            for face in (-1, 1):
+                local = T(x * (HW - 0.05), DECK, zc) @ Rz(-x * 7) @ T(face * 0.035, 0, 0)
+                place('ramp', local, [(0, y, z) for y in (0.1, 0.35, 0.6) for z in np.linspace(-zh, zh, 12)], (face, 0, 0), (0, 0, 1), _RAMP_TILE / 1024, 0.15, 16)
+        write(path)
+    s.write = late
 
 
 # ---------------------------------------------------------------- his car

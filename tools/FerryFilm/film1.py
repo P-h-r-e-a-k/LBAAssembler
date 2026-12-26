@@ -263,7 +263,7 @@ def frame(i, to='desert', size=(640, 400), ss=3, fin_tri=None, car_tri=None, pro
         s.fade = min(s.fade, (i + 1) / 6.0)
 
     with s.push(F):
-        M.ferry(s)
+        M.ferry(s, wood=os.path.dirname(car_tri) if car_tri else None)
         # his car, as he drove it aboard: in its bay, across the deck (RACEMOD.CPP's car_ferry) -- forward in the bay and
         # to starboard of its middle, clear of his head in the shots of his face
         cm = s.M @ T(CAR_AT[0], M.DECK, CAR_AT[1]) @ Ry(90) @ Sc(0.001)

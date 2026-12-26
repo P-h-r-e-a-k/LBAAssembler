@@ -82,7 +82,7 @@ def draw_ferry(s, F, shake=None, lamps=True):
     """The ferry and the car on it (lamps: its lamps too, unlit -- film 5 draws them itself, as its alarm has them); returns
     the car's frame (world)."""
     with s.push(F):
-        M.ferry(s)
+        M.ferry(s, wood=WORK)
         cm = s.M @ car_matrix(shake)
         M.car(s, car_tri(), cm)
     if lamps:
