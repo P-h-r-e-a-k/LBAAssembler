@@ -60,6 +60,8 @@ def materials(s):
     m('ff_in', srgb(16, 7, 7), 0, 1, flags=GLOW)
     m('ff_tooth', srgb(150, 142, 120), 0.1, 12)
     m('ff_glare', (0.5, 0.72, 0.8), 0, 1, flags=GLOW)
+    m('ff_glare_mid', (0.66, 0.86, 0.92), 0, 1, flags=GLOW)
+    m('ff_glare_hot', (1.25, 1.3, 1.3), 0, 1, flags=GLOW)
     m('ff_brow', srgb(52, 30, 18), 0.15, 14)
     m('ff_hair', srgb(24, 15, 9), 0.03, 6)
     m('ff_hair_dark', srgb(8, 5, 3), 0.02, 6)
@@ -456,6 +458,10 @@ def funfrock_head(s, p=None, variant=None):
             if p['glare'] == side:
                 with s.push(T(*c) @ Ry(side * 6)):
                     s.cyl('ff_lens', 'ff_glare', (0, 0, -0.001), (0, 0, 0.001), 0.0205, rnd=0.0008)
+                    # (seen large a lens of one flat colour is a paper disc: the light lies across it, brightest in a
+                    # band off its middle, falling away to the glass's own pale blue at the rim)
+                    s.ellipsoid('ff_lens', 'ff_glare_mid', (-0.002, 0.003, 0.0), (0.03, 0.0125, 0.03), rot=Rz(-32), op=PAINT, k=0.006)
+                    s.ellipsoid('ff_lens', 'ff_glare_hot', (-0.004, 0.006, 0.0), (0.03, 0.0048, 0.03), rot=Rz(-32), op=PAINT, k=0.004)
         s.capsule(g, 'ff_rim', (-0.0155, 0.018, 0.1255), (0.0155, 0.018, 0.1255), 0.0009)
     if p['sweat'] > 0:
         sw = min(1.0, p['sweat'])

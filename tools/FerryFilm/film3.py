@@ -3,7 +3,8 @@ first chapter is a dream: Twinsen chases FunFrock up Polar Island to a ramp that
 white, one of these plays, and he is in his bed at home, Zoe shaking him awake. No words. Each opens on white (the race has
 just faded to it) and ends on a picture that holds (the engine fades the last frame out itself).
 
-    film3.py faces                                   (FACES' heads, render/models3.py of the branch dream-films-1, into the work folder)
+    film3.py faces                                   (another branch's render/models3.py into the work folder's faces: DREAMFILM_FACES names
+                                                      that folder to draw with it; without it the heads are render/models3.py beside this file)
     film3.py still F|T <frame> <out.png> [--size WxH] [--ss n]
     film3.py frames F|T <out folder> [--only a-b] [--step n] [--size WxH] [--ss n] [--jobs n]
     film3.py animatic F|T <out folder> [--step n]    (320x200, one sample, every n-th frame held; an .mp4 with the sound)
@@ -129,9 +130,10 @@ def faces():
     global _F3
     if _F3 is False:
         _F3 = None
-        if os.path.exists(os.path.join(FACES_DIR, 'models3.py')):
-            sys.path.insert(0, FACES_DIR)
-            _F3 = importlib.import_module('models3')
+        # (render/models3.py, beside this file; DREAMFILM_FACES=<folder> names another, as `film3.py faces` fetches one)
+        if os.environ.get('DREAMFILM_FACES'):
+            sys.path.insert(0, os.environ['DREAMFILM_FACES'])
+        _F3 = importlib.import_module('models3')
     return _F3
 
 
@@ -314,11 +316,13 @@ def car(s, which, m, round_wheels=False):
         f3.funfrock(s, p)
 
 
-def set_peak(s, glow=0.0, open_=0.0, far=True, pillars=True, flicker=0.0):
-    P.island(s, far)
+def set_peak(s, glow=0.0, open_=0.0, far=True, pillars=True, flicker=0.0, near=2.0, lamp=1.0, spec=0.35):
+    """The island, the peak, its pillars and the crystal. near: how far off the nearest of the peak that matters is in this
+    shot (metres): its texture's fineness is chosen by it once the camera is known (frame, polar.peak_fineness)."""
+    s.peak = (far, near, spec)
     if pillars:
         P.pillars(s)
-    P.crystal(s, os.path.join(WORK, 'crystal_%d_%d_%d_%d.tri' % (os.getpid(), int(glow * 1000), int(open_ * 1000), int(flicker * 1000))), glow, open_, flicker)
+    P.crystal(s, os.path.join(WORK, 'crystal_%d_%d_%d_%d.tri' % (os.getpid(), int(glow * 1000), int(open_ * 1000), int(flicker * 1000))), glow, open_, flicker, lamp)
     if glow > 0.02:
         c = vec(P.CRYSTAL_AT[0], P.CRYSTAL_AT[1] + P.CRYSTAL_H * 0.5, P.CRYSTAL_AT[2])
         s.post['glows'].append((c, 0.16 - 0.08 * open_, (0.75, 1.0, 0.82) if open_ < 0.4 else (1.0, 1.0, 0.92), (0.5 - 0.3 * open_) * min(1.5, glow) * (1 + flicker)))
@@ -399,7 +403,7 @@ def shot_leap(s, film, u, k, n):
     s.post['white'] = 1 - ease(k / 7.0)
     car(s, first, car_m(q1, 180, pt1 * 0.6, 4 * math.sin(u * 5)))
     car(s, second, car_m(q2 + vec(0.9 if film == 'F' else -0.9, 0, 0), 180 + (6 if film == 'T' else -4), pt2 * 0.6 - (10 * ease((u - 0.9) / 0.6) if film == 'T' else 0), 5 * math.sin(u * 4 + 1)))
-    set_peak(s)
+    set_peak(s, near=12.0)
     look = q1 * 0.55 + q2 * 0.45
     s.look((-12.0 + 0.4 * u, 23.2 + 0.3 * u, 13.5 - 0.5 * u), look + vec(0.5, 0.3, -1.2), 36)
 
@@ -450,18 +454,15 @@ def shot_land(s, film, u, k, n, t):
         else:
             q2, pt2 = arc(1.0)
             q2 = q2 + vec(LIP[0] - RUN_X + 0.25 * w, -0.5 - 1.5 * w - 12.0 * w * w, EDGE_Z - ARC_B[2] + 0.8 + 2.4 * w)
-            P.car(s, 'ff_empty', car_m(q2, 180 + 30 * w, pt2 * 0.6 + 190 * w, 40 * w))
+            P.car(s, 'ff_empty', car_m(q2, 180 + 30 * w, pt2 * 0.6 + 190 * w, 40 * w), bumper=False)
             sw = 40 * math.exp(-w * 1.8) * math.cos(w * 4.0) ** 2
             hanging(s, BAR0 + vec(0, 0.03 * math.exp(-w * 8) * math.sin(w * 40), 0), sw, ff_face('T', t), u)
             dust(s, lip, t0 + TOUCH2, t, 6, 0.42, 4)
             # (one of its wheels, knocked off, sails up over the lip and drops back out of sight)
             wy = 0.4 + 5.6 * w - 0.5 * 12.0 * w * w
             if wy > -0.6:
-                with s.push(T(lip[0] + 0.75 + 0.5 * w, LOW + wy, lip[2] - 0.2 - 0.9 * w) @ Ry(25) @ Rx(560 * w) @ Rz(90)):
-                    s.torus('loose_wheel', 'tyre_grey', (0, 0, 0), 0.145, 0.075)
-                    s.cyl('loose_wheel', 'hub_red', (0, -0.05, 0), (0, 0.05, 0), 0.11, rnd=0.01)
-                    s.sphere('loose_wheel', 'hub_gold', (0, 0.06, 0), 0.05)
-    set_peak(s)
+                P.loose_wheel(s, T(lip[0] + 0.75 + 0.5 * w, LOW + wy, lip[2] - 0.2 - 0.9 * w) @ Ry(25) @ Rx(560 * w))
+    set_peak(s, near=2.0 if film == 'F' else 6.0)
     shake = 0.05 * math.exp(-(u - TOUCH1) * 7) * math.sin(u * 60) + (0.04 * math.exp(-(u - TOUCH2) * 7) * math.sin(u * 60) if u > TOUCH2 else 0)
     if film == 'F':
         s.look((-4.9, LOW + 0.5 + shake, -2.3), (-3.6, LOW + 0.95 + shake, 4.0), 50)
@@ -539,7 +540,7 @@ def shot_giant(s, u, k, n, t):
     with sized(s, T(*at) @ Ry(90 * (1 - ease(g * 2.5))), sc):
         head = ff_whole(s, pose, ff_face('F', t))
     P.car(s, 'ff_empty', car_m(STOP, 206)); P.car(s, 'digger', car_m(STOP2, 152))
-    set_peak(s, 1.0, 0.0, flicker=0.1 * math.sin(u * 29))
+    set_peak(s, 1.0, 0.0, flicker=0.1 * math.sin(u * 29), near=70.0)
     gloom(s, 1.0)
     face_light(s, head, sc, 10 + 20 * on, yaw=90 * (1 - ease(g * 2.5)))
     cr = vec(P.CRYSTAL_AT[0], HIGH + 3.0, P.CRYSTAL_AT[2])          # (the crystal's green on the side of his face that is to it)
@@ -655,7 +656,7 @@ def shot_flick(s, u, k, n, t):
     else:
         digger_with_twinsen(s, m, 'F', t, up=1.0, shake=cock)
     P.car(s, 'ff_empty', car_m(STOP, 206))
-    set_peak(s, 0.7, 0.0)
+    set_peak(s, 0.7, 0.0, spec=0.06)        # (matt here: the hand's lamp stands by the camera, and its sheen lay over the wall behind the digger as a pale sheet)
     gloom(s, 1.0)
     s.lamp(STOP2 + vec(4.5, 5.0, 0.5), (9.0, 8.6, 8.0), radius=0.6, rng=6.0)          # (the hand's own light, from our side)
     s.lamp(STOP2 + vec(1.6, 2.4, 1.6), (2.6, 2.5, 2.3), radius=0.3, rng=3.0)          # (and the digger's)
@@ -727,8 +728,9 @@ def room(s, t, warm=1.0, flame=None):
     fl = P.candle(s, t)
     fk = 1 + 0.07 * math.sin(t * 17) + 0.05 * math.sin(t * 29.3)
     # (the lamp's size takes in the whole flame and the wick: a shadow's ray stops at its edge, and a flame that reached past it,
-    # at the tall end of its flicker, put rings of shadow over the whole room)
-    s.lamp((fl[0], fl[1] + 0.01, fl[2]), (2.3 * warm * fk, 1.25 * warm * fk, 0.5 * warm * fk), radius=0.075, rng=0.75, shadow=True)
+    # at the tall end of its flicker, put rings of shadow over the whole room. And the candle's top under it: at 0.075 the
+    # rays from the table's top ended beside the wax, and drew faint rings round the candlestick, seen at 1080 lines)
+    s.lamp((fl[0], fl[1] + 0.01, fl[2]), (2.3 * warm * fk, 1.25 * warm * fk, 0.5 * warm * fk), radius=0.16, rng=0.75, shadow=True)
     s.post['glows'].append((np.asarray(fl), 0.055, (1.0, 0.75, 0.4), 0.55 * warm))
     return fl
 
@@ -805,7 +807,7 @@ def shot_wonder(s, u, k, n, t):
     """Close on his face, the crystal's light on it (FACES' bust, as its still tw_reach): the eyes widen, then the smile; his
     hand comes up into the picture toward the light."""
     f3 = faces()
-    set_peak(s, 1.5, 1.0, flicker=0.05 * math.sin(u * 31))
+    set_peak(s, 1.5, 1.0, flicker=0.05 * math.sin(u * 31), lamp=0.15)
     m = T(FF_STAND[0], LOW + 0.9, FF_STAND[2]) @ Ry(78)
     up = ease((u - 0.1) / 0.6)
     pose = tw_face('T', t)
@@ -866,7 +868,7 @@ def shot_light(s, u, k, n, t):
     hand = np.asarray(out['hand_l'], float)
     d = unit(core - hand)
     away = hand - np.asarray(out['head'], float); away[1] = 0          # (his head out of the picture's side)
-    s.look(hand - d * (0.62 - 0.1 * u) + vec(0, -0.08, 0) + unit(away) * 0.34, hand + d * 1.5 + vec(0, 0.1, 0), 50)
+    s.look(hand - d * (0.62 - 0.1 * u) + vec(0, -0.08, 0) + unit(away) * 0.5, hand + d * 1.5 + vec(0, 0.1, 0), 46)       # (16:9: further aside and a little longer, or his eye stands in the picture's left edge)
 
 
 def wheel_hands(u, on=1.0):
@@ -933,6 +935,8 @@ def frame(film, i, size=(640, 400), ss=2):
         shot_light(s, u, k, n, t)
     elif name == 'bed':
         shot_bed(s, u, k, n, t)
+    if getattr(s, 'peak', None):
+        P.island(s, *s.peak)
     if i == 0:
         s.post['white'] = 1.0
     return s
@@ -1067,24 +1071,29 @@ def main(argv):
         a, b = (int(v) for v in opt('--only', '0-%d' % (total(film) - 1)).split('-'))
         pcm = sound3.soundtrack(film).reshape(-1, 2)[int(a / FPS * sound3.RATE):int((b + 1) / FPS * sound3.RATE)]
         wav = argv[3][:-4] + '.wav'
+        from PIL import Image
+        fw, fh = Image.open(os.path.join(argv[2], 'f%04d.png' % a)).size
+        big = '%d:%d' % ((fw, fh) if fw >= 1280 else (1280, 1280 * fh // fw // 2 * 2))        # (small frames are shown at 1280 across, in their own shape)
         with wave.open(wav, 'wb') as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(sound3.RATE); w.writeframes(pcm.tobytes())
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error', '-framerate', str(FPS), '-start_number', str(a), '-i', os.path.join(argv[2], 'f%04d.png'),
-                        '-i', wav, '-frames:v', str(b - a + 1), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-vf', 'scale=1280:800:flags=neighbor' if '--pixels' in argv else 'scale=1280:800:flags=lanczos',
+                        '-i', wav, '-frames:v', str(b - a + 1), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '16', '-vf', 'scale=%s:flags=%s' % (big, 'neighbor' if '--pixels' in argv else 'lanczos'),
                         '-c:a', 'aac', '-b:a', '160k', argv[3]], check=True)
         os.remove(wav)
         print('wrote', argv[3]); return
     if argv[0] == 'sheet':
         from PIL import Image, ImageDraw
         shots = SHOTS[film]
-        sheet = Image.new('RGB', (4 * 324 + 4, len(shots) * 204 + 4), (24, 24, 24))
+        fw, fh = Image.open(os.path.join(argv[2], 'f0000.png')).size
+        th = 320 * fh // fw        # (a row's height follows the frames' shape: 200 at 16:10, 180 at 16:9)
+        sheet = Image.new('RGB', (4 * 324 + 4, len(shots) * (th + 4) + 4), (24, 24, 24))
         at = 0
         for r, (name, n) in enumerate(shots):
             for c in range(4):
                 i = at + round(c * (n - 1) / 3)
-                im = Image.open(os.path.join(argv[2], 'f%04d.png' % i)).convert('RGB').resize((320, 200), Image.BOX)
+                im = Image.open(os.path.join(argv[2], 'f%04d.png' % i)).convert('RGB').resize((320, th), Image.BOX)
                 ImageDraw.Draw(im).text((4, 2), '%s %d' % (name, i), fill=(255, 255, 0))
-                sheet.paste(im, (4 + c * 324, 4 + r * 204))
+                sheet.paste(im, (4 + c * 324, 4 + r * (th + 4)))
             at += n
         sheet.save(argv[3]); print('wrote', argv[3]); return
     P.build_assets()

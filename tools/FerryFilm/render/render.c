@@ -208,6 +208,7 @@ static inline float boxExit(V lo, V hi, V ro, V inv) {
     return fminf(t1, fminf(a1, b1));
 }
 /* the nearest triangle along a ray (anyHit: whether there is one at all); u, v its barycentrics */
+/* (anyHit 2: any but a mesh that gives light -- a lamp that stands for such a mesh's light is not shaded by it) */
 static int meshHit(V ro, V rd, float tmax, float *tOut, float *uOut, float *vOut, int anyHit) {
     if (!nTris) return -1;
     V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
@@ -219,6 +220,7 @@ static int meshHit(V ro, V rd, float tmax, float *tOut, float *uOut, float *vOut
         if (n->left < 0) {
             for (int i = n->first; i < n->first + n->count; i++) {
                 const Tri *t = &tris[triIdx[i]];
+                if (anyHit == 2 && (t->flags & MAT_GLOW)) continue;
                 V p = cross(rd, t->e2); float det = dot(t->e1, p);
                 if (fabsf(det) < 1e-12f) continue;
                 float id = 1.0f / det; V s = sub(ro, t->a);
@@ -964,7 +966,7 @@ static V lampsAt(const Hit *h, V rd, V alb, int full) {
         if (L->shadow && full) {
             V ro = add(h->p, mul(n, 0.004f));
             float tm, u, v, reach = fmaxf(0.0f, d - fmaxf(L->radius, L->clear));
-            if (meshHit(ro, l, reach, &tm, &u, &v, 1) >= 0) sh = 0;
+            if (meshHit(ro, l, reach, &tm, &u, &v, 2) >= 0) sh = 0;
             else sh = sdfShadowTo(ro, l, L->shadow == 2 ? -1 : 10, reach, d, L->radius);
         }
         if (sh <= 0) continue;
