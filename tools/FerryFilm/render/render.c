@@ -40,9 +40,10 @@ static inline V reflectv(V d, V n) { return sub(d, mul(n, 2 * dot(d, n))); }
 #define MAT_SKIN 1     /* soft, wrapped light and a warm rim */
 #define MAT_PRELIT 2   /* the colour already carries its light (the islands' baked ground) */
 #define MAT_GLOW 4     /* lit by nothing: its colour as it is */
+#define MAT_BARE 8     /* casts no shadow: a whisker's, soft-edged, is a broad dark stripe on whatever stands beside it */
 typedef struct { float r, g, b, spec, shin, flags, refl, pad; } Mat;
 typedef struct { int type, group, mat, op; float k, scale; float p[8]; float inv[12]; float fwd[12]; } Prim;
-typedef struct { V lo, hi; int first, count; } Group;
+typedef struct { V lo, hi; int first, count;  int bare; } Group;   /* bare: casts no shadow (every solid of it MAT_BARE) */
 typedef struct { float ax, az, bx, bz, r0, r1, strength, freq; } Foam;
 typedef struct {
     int w, h, ss;
@@ -67,7 +68,7 @@ typedef struct {
     float pad[4];
 } Night;
 static Night N;
-typedef struct { V pos, col; float radius, range; int shadow; float pad; } Lamp;
+typedef struct { V pos, col; float radius, range; int shadow; float clear; } Lamp;   /* clear: nothing nearer it than this shades (its own glass) */
 typedef struct { V dir, col; float size, halo; } SkyLight;
 typedef struct { V dir; float width; V col; float pad; } BoltPt;   /* a bolt: a run of points; width < 0 ends it */
 static Lamp *lamps; static int nLamps;
@@ -76,6 +77,7 @@ static BoltPt *bolt; static int nBolt;
 static Mat *mats; static int nMats;
 static Prim *prims; static int nPrims;
 static Group *groups; static int nGroups;
+static __thread int shadowRay;         /* a light's ray: the groups too fine to shade anything (whiskers: bare) aren't there for it */
 static Foam *foams; static int nFoams;
 
 /* ---- triangles ---- */
@@ -208,6 +210,7 @@ static inline float boxExit(V lo, V hi, V ro, V inv) {
     return fminf(t1, fminf(a1, b1));
 }
 /* the nearest triangle along a ray (anyHit: whether there is one at all); u, v its barycentrics */
+/* (anyHit 2: any but a mesh that gives light -- a lamp that stands for such a mesh's light is not shaded by it) */
 static int meshHit(V ro, V rd, float tmax, float *tOut, float *uOut, float *vOut, int anyHit) {
     if (!nTris) return -1;
     V inv = v3(1.0f / (fabsf(rd.x) > 1e-12f ? rd.x : 1e-12f), 1.0f / (fabsf(rd.y) > 1e-12f ? rd.y : 1e-12f), 1.0f / (fabsf(rd.z) > 1e-12f ? rd.z : 1e-12f));
@@ -219,6 +222,7 @@ static int meshHit(V ro, V rd, float tmax, float *tOut, float *uOut, float *vOut
         if (n->left < 0) {
             for (int i = n->first; i < n->first + n->count; i++) {
                 const Tri *t = &tris[triIdx[i]];
+                if (anyHit == 2 && (t->flags & MAT_GLOW)) continue;
                 V p = cross(rd, t->e2); float det = dot(t->e1, p);
                 if (fabsf(det) < 1e-12f) continue;
                 float id = 1.0f / det; V s = sub(ro, t->a);
@@ -331,18 +335,31 @@ static inline float boxDist(V lo, V hi, V p) {
     float dx = fmaxf(fmaxf(lo.x - p.x, p.x - hi.x), 0), dy = fmaxf(fmaxf(lo.y - p.y, p.y - hi.y), 0), dz = fmaxf(fmaxf(lo.z - p.z, p.z - hi.z), 0);
     return sqrtf(dx * dx + dy * dy + dz * dz);
 }
-static float groupDist(const Group *g, V p, Surf *surf) {
+/* Each solid's own box, and how much of the distance to it its field is sure to give (a solid stretched more one way than
+ * another, an ellipsoid: their fields are short of the true distance). A solid whose box is further off than its blend
+ * reaches changes nothing in its group's field or colour there, and is passed over: the picture is the same to the bit. */
+typedef struct { V lo, hi; float sure; V q[3]; int nq; float depth; } PBox;   /* (q, depth: see buildGrid) */
+static PBox *pbox;
+/* a group's field at a place (idx: only these of its solids, in their order -- a grid cell's list; NULL: all n of them) */
+static float groupDistL(const Group *g, const int *idx, int n, V p, Surf *surf) {
     float d = 1e9f;
     Surf s; memset(&s, 0, sizeof s);
-    for (int i = g->first; i < g->first + g->count; i++) {
+    for (int j = 0; j < n; j++) {
+        int i = idx ? idx[j] : g->first + j;
         const Prim *pr = &prims[i];
+        const PBox *pb = &pbox[i];
+        float far = boxDist(pb->lo, pb->hi, p) * pb->sure;
         if (pr->op == OP_PAINT) {
             if (!surf) continue;
+            if (far >= fmaxf(pr->k, 1e-5f)) continue;
             float di = primDist(pr, p), k = fmaxf(pr->k, 1e-5f);
             float t = 1 - smooth(-k, k, di);
             if (t > 0) { Surf o; surfOf(pr->mat, &o); surfMix(&s, &o, t); }
             continue;
         }
+        if (far <= 0) ;                 /* (inside its box: no telling) */
+        else if (pr->op == OP_SUB) { if (d + far >= fmaxf(pr->k, 0)) continue; }
+        else if (d < 1e8f && far >= d + fmaxf(pr->k, 0)) continue;
         float di = primDist(pr, p);
         if (pr->op == OP_SUB) {
             float k = pr->k;
@@ -364,9 +381,192 @@ static float groupDist(const Group *g, V p, Surf *surf) {
     if (surf) *surf = s;
     return d;
 }
+static float groupDist(const Group *g, V p, Surf *surf) { return groupDistL(g, NULL, g->count, p, surf); }
+/* A grid over the solids: each cell lists the groups whose boxes come within GRID_R of it, and of each larger group the
+ * solids that can matter anywhere in the cell. The rest are those groupDistL would pass over at every place in it: the
+ * group's field there is at most the distance to a point inside a solid already taken (q: a few such points of each; an
+ * ellipsoid's estimate too is under the distance to its middle), and theirs at least their boxes' distance from the cell. A
+ * cut can only raise the field, by no more than its own depth. So the lists change no picture. */
+#define GRID_R 0.10f
+#define GRID_MIN 8          /* (a group of fewer solids than this is asked whole) */
+static V gridLo; static float gridInv; static int gridN[3]; static int *gridCell, *gridList, *gridPrims;
+static int cellPrims(const Group *G, V a, V b, int *out) {
+    int n = 0, first = 1; float D = 1e30f;
+    V mid = mul(add(a, b), 0.5f), hf = mul(sub(b, a), 0.5f);
+    for (int i = G->first; i < G->first + G->count; i++) {
+        const Prim *pr = &prims[i]; const PBox *pb = &pbox[i];
+        float dx = fmaxf(fmaxf(pb->lo.x - b.x, a.x - pb->hi.x), 0), dy = fmaxf(fmaxf(pb->lo.y - b.y, a.y - pb->hi.y), 0), dz = fmaxf(fmaxf(pb->lo.z - b.z, a.z - pb->hi.z), 0);
+        float far = sqrtf(dx * dx + dy * dy + dz * dz) * pb->sure;
+        if (pr->op == OP_PAINT) { if (far < fmaxf(pr->k, 1e-5f) + 1e-6f) out[n++] = i; continue; }
+        if (pr->op == OP_SUB) { out[n++] = i; if (D < 1e29f) D = fmaxf(D, pb->depth) + fmaxf(pr->k, 0) * 0.25f + 1e-5f; continue; }
+        if (!first && far > 0 && far >= D + fmaxf(pr->k, 0) + 1e-5f) continue;
+        out[n++] = i; first = 0;
+        for (int k = 0; k < pb->nq; k++) {      /* the furthest the cell is from a point inside it */
+            V q = pb->q[k];
+            float ex = fabsf(q.x - mid.x) + hf.x, ey = fabsf(q.y - mid.y) + hf.y, ez = fabsf(q.z - mid.z) + hf.z;
+            float u = sqrtf(ex * ex + ey * ey + ez * ez) + 1e-5f;
+            if (u < D) D = u;
+        }
+    }
+    return n;
+}
+static void buildGrid(void) {
+    if (nGroups < 12) return;
+    V lo = v3(1e30f, 1e30f, 1e30f), hi = v3(-1e30f, -1e30f, -1e30f);
+    for (int g = 0; g < nGroups; g++) {
+        if (groups[g].lo.x > groups[g].hi.x) continue;
+        lo = v3(fminf(lo.x, groups[g].lo.x), fminf(lo.y, groups[g].lo.y), fminf(lo.z, groups[g].lo.z));
+        hi = v3(fmaxf(hi.x, groups[g].hi.x), fmaxf(hi.y, groups[g].hi.y), fmaxf(hi.z, groups[g].hi.z));
+    }
+    if (lo.x > hi.x) return;
+    float cell = 0.05f;
+    V e = sub(hi, lo);
+    while ((e.x / cell + 1) * (e.y / cell + 1) * (e.z / cell + 1) > 2.0e6f) cell *= 1.26f;
+    gridLo = lo; gridInv = 1.0f / cell;
+    gridN[0] = (int)(e.x / cell) + 1; gridN[1] = (int)(e.y / cell) + 1; gridN[2] = (int)(e.z / cell) + 1;
+    size_t nc = (size_t)gridN[0] * gridN[1] * gridN[2];
+    int *cells = malloc(sizeof(int) * 2 * nc);
+    int NZ = gridN[2], maxG = 0;
+    for (int g = 0; g < nGroups; g++) if (groups[g].count > maxG) maxG = groups[g].count;
+    /* (a slab of cells to a thread, each with lists of its own, put end to end afterwards) */
+    int **sl = calloc(NZ, sizeof(int *)), **sp = calloc(NZ, sizeof(int *));
+    size_t *nl = calloc(NZ + 1, sizeof(size_t)), *np = calloc(NZ + 1, sizeof(size_t));
+    #pragma omp parallel for schedule(dynamic, 1)
+    for (int z = 0; z < NZ; z++) {
+        size_t capl = 4096, capp = 16384, ul = 0, up = 0;
+        int *list = malloc(sizeof(int) * capl), *pl = malloc(sizeof(int) * capp);
+        for (int y = 0; y < gridN[1]; y++) for (int x = 0; x < gridN[0]; x++) {
+            V a = v3(lo.x + x * cell, lo.y + y * cell, lo.z + z * cell), b = v3(a.x + cell, a.y + cell, a.z + cell);
+            size_t at = ((size_t)z * gridN[1] + y) * gridN[0] + x;
+            cells[2 * at] = (int)(ul / 3);
+            if (ul + 3 * (size_t)nGroups > capl) { capl = capl * 2 + 3 * (size_t)nGroups; list = realloc(list, sizeof(int) * capl); }
+            for (int g = 0; g < nGroups; g++) {
+                const Group *G = &groups[g];
+                float dx = fmaxf(fmaxf(G->lo.x - b.x, a.x - G->hi.x), 0), dy = fmaxf(fmaxf(G->lo.y - b.y, a.y - G->hi.y), 0), dz = fmaxf(fmaxf(G->lo.z - b.z, a.z - G->hi.z), 0);
+                if (dx * dx + dy * dy + dz * dz > (GRID_R + 0.001f) * (GRID_R + 0.001f)) continue;
+                list[ul] = g; list[ul + 1] = 0; list[ul + 2] = -1;
+                if (G->count >= GRID_MIN) {
+                    if (up + (size_t)maxG > capp) { capp = capp * 2 + maxG; pl = realloc(pl, sizeof(int) * capp); }
+                    int n = cellPrims(G, a, b, pl + up);
+                    list[ul + 1] = (int)up; list[ul + 2] = n; up += n;
+                }
+                ul += 3;
+            }
+            cells[2 * at + 1] = (int)(ul / 3) - cells[2 * at];
+        }
+        sl[z] = list; sp[z] = pl; nl[z + 1] = ul; np[z + 1] = up;
+    }
+    for (int z = 0; z < NZ; z++) { nl[z + 1] += nl[z]; np[z + 1] += np[z]; }
+    if (np[NZ] > 0x7fffffffu || nl[NZ] > 0x7fffffffu) { free(cells); return; }      /* (too many for the lists: no grid) */
+    int *list = malloc(sizeof(int) * (nl[NZ] + 3)), *pl = malloc(sizeof(int) * (np[NZ] + 1));
+    for (int z = 0; z < NZ; z++) {
+        size_t n = nl[z + 1] - nl[z];
+        for (size_t i = 0; i < n; i += 3) { list[nl[z] + i] = sl[z][i]; list[nl[z] + i + 1] = sl[z][i + 1] + (int)np[z]; list[nl[z] + i + 2] = sl[z][i + 2]; }
+        memcpy(pl + np[z], sp[z], sizeof(int) * (np[z + 1] - np[z]));
+        size_t per = (size_t)gridN[0] * gridN[1];
+        for (size_t c = (size_t)z * per; c < (size_t)(z + 1) * per; c++) cells[2 * c] += (int)(nl[z] / 3);
+        free(sl[z]); free(sp[z]);
+    }
+    free(sl); free(sp); free(nl); free(np);
+    gridCell = cells; gridList = list; gridPrims = pl;
+}
+/* And a coarser one over the groups' boxes, for the places further from the solids in scenes of many groups (a flock of gulls): each cell lists the groups that can be the
+ * nearest to a place in it -- those whose box is no farther from the cell than the solids are from its middle, and its
+ * half width (and half as much again, for the solids whose distance is only near enough). map() asks only those; the
+ * distance it finds is the one the whole list gives. */
+#define FAR_MAX 28
+static int farN[3], *farStart, *farList, farOn;
+static V farLo, farHi, farCell;
+static float map(V p, Surf *surf);
+static void buildFar(void) {
+    if (nGroups < 16 || getenv("FILM_NOGRID")) return;
+    V lo = v3(1e30f, 1e30f, 1e30f), hi = v3(-1e30f, -1e30f, -1e30f);
+    for (int g = 0; g < nGroups; g++) {
+        if (groups[g].lo.x > groups[g].hi.x) continue;
+        lo = v3(fminf(lo.x, groups[g].lo.x), fminf(lo.y, groups[g].lo.y), fminf(lo.z, groups[g].lo.z));
+        hi = v3(fmaxf(hi.x, groups[g].hi.x), fmaxf(hi.y, groups[g].hi.y), fmaxf(hi.z, groups[g].hi.z));
+    }
+    if (lo.x > hi.x) return;
+    lo = sub(lo, v3(0.3f, 0.3f, 0.3f)); hi = add(hi, v3(0.3f, 0.3f, 0.3f));
+    V e = sub(hi, lo);
+    float cell = fmaxf(e.x, fmaxf(e.y, e.z)) / FAR_MAX;
+    farN[0] = (int)ceilf(e.x / cell); farN[1] = (int)ceilf(e.y / cell); farN[2] = (int)ceilf(e.z / cell);
+    for (int a = 0; a < 3; a++) if (farN[a] < 1) farN[a] = 1;
+    farLo = lo; farHi = hi; farCell = v3(e.x / farN[0], e.y / farN[1], e.z / farN[2]);
+    int nc = farN[0] * farN[1] * farN[2], cap = nc * 8, n = 0;
+    farStart = malloc(sizeof(int) * (nc + 1)); farList = malloc(sizeof(int) * cap);
+    float *reach = malloc(sizeof(float) * nc), half = 0.5f * len(farCell);
+    #pragma omp parallel for schedule(dynamic, 64)
+    for (int c = 0; c < nc; c++) {
+        int ix = c % farN[0], iy = (c / farN[0]) % farN[1], iz = c / (farN[0] * farN[1]);
+        V mid = v3(lo.x + (ix + 0.5f) * farCell.x, lo.y + (iy + 0.5f) * farCell.y, lo.z + (iz + 0.5f) * farCell.z);
+        shadowRay = 1;      /* (without the bare ones the nearest is further off: the lists must do for a light's ray too) */
+        reach[c] = (fmaxf(map(mid, NULL), 0) + half) * 1.5f + 0.02f;
+        shadowRay = 0;
+    }
+    for (int c = 0; c < nc; c++) {
+        int ix = c % farN[0], iy = (c / farN[0]) % farN[1], iz = c / (farN[0] * farN[1]);
+        V clo = v3(lo.x + ix * farCell.x, lo.y + iy * farCell.y, lo.z + iz * farCell.z), chi = add(clo, farCell);
+        farStart[c] = n;
+        for (int g = 0; g < nGroups; g++) {
+            const Group *G = &groups[g];
+            if (G->lo.x > G->hi.x) continue;
+            float ax = fmaxf(0, fmaxf(G->lo.x - chi.x, clo.x - G->hi.x)), ay = fmaxf(0, fmaxf(G->lo.y - chi.y, clo.y - G->hi.y)), az = fmaxf(0, fmaxf(G->lo.z - chi.z, clo.z - G->hi.z));
+            if (sqrtf(ax * ax + ay * ay + az * az) > reach[c]) continue;
+            if (n == cap) { cap *= 2; farList = realloc(farList, sizeof(int) * cap); }
+            farList[n++] = g;
+        }
+    }
+    farStart[nc] = n;
+    free(reach);
+    farOn = 1;
+    if (getenv("FILM_SAY")) fprintf(stderr, "grid: %d x %d x %d, %.1f of %d groups a cell\n", farN[0], farN[1], farN[2], (double)n / nc, nGroups);
+}
 static float map(V p, Surf *surf) {
     float best = 1e9f; int bg = -1;
+    /* (near the solids, only the groups the place's cell lists: no other is nearer than GRID_R, so if what they give is
+       nearer than that, it is what all of them would have given) */
+    if (gridCell && p.x > gridLo.x && p.y > gridLo.y && p.z > gridLo.z) {
+        int cx = (int)((p.x - gridLo.x) * gridInv), cy = (int)((p.y - gridLo.y) * gridInv), cz = (int)((p.z - gridLo.z) * gridInv);
+        if (cx < gridN[0] && cy < gridN[1] && cz < gridN[2]) {
+            const int *c = &gridCell[2 * ((cz * gridN[1] + cy) * gridN[0] + cx)];
+            const int *L = &gridList[3 * c[0]], *bl = NULL; int n = c[1];
+            for (int j = 0; j < n; j++, L += 3) {
+                int g = L[0];
+                if (shadowRay && groups[g].bare) continue;
+                float bd = boxDist(groups[g].lo, groups[g].hi, p);
+                if (bd > best) continue;
+                float d = L[2] < 0 ? groupDist(&groups[g], p, NULL) : groupDistL(&groups[g], gridPrims + L[1], L[2], p, NULL);
+                if (bd > 0.05f && d < bd) d = bd;
+                if (d < best) { best = d; bg = g; bl = L; }
+            }
+            if (best <= GRID_R) {
+                if (surf) { if (bl[2] < 0) groupDist(&groups[bg], p, surf); else groupDistL(&groups[bg], gridPrims + bl[1], bl[2], p, surf); }
+                return best;
+            }
+            best = 1e9f; bg = -1;
+        }
+    }
+    if (farOn && p.x >= farLo.x && p.y >= farLo.y && p.z >= farLo.z && p.x < farHi.x && p.y < farHi.y && p.z < farHi.z) {
+        int ix = (int)((p.x - farLo.x) / farCell.x), iy = (int)((p.y - farLo.y) / farCell.y), iz = (int)((p.z - farLo.z) / farCell.z);
+        if (ix >= farN[0]) ix = farN[0] - 1;
+        if (iy >= farN[1]) iy = farN[1] - 1;
+        if (iz >= farN[2]) iz = farN[2] - 1;
+        int c = ix + farN[0] * (iy + farN[1] * iz);
+        for (int i = farStart[c]; i < farStart[c + 1]; i++) {
+            int g = farList[i];
+            if (shadowRay && groups[g].bare) continue;
+            float bd = boxDist(groups[g].lo, groups[g].hi, p);
+            if (bd > best) continue;
+            float d = groupDist(&groups[g], p, NULL);
+            if (bd > 0.05f && d < bd) d = bd;
+            if (d < best) { best = d; bg = g; }
+        }
+        if (surf && bg >= 0) groupDist(&groups[bg], p, surf);
+        return best;
+    }
     for (int g = 0; g < nGroups; g++) {
+        if (shadowRay && groups[g].bare) continue;
         float bd = boxDist(groups[g].lo, groups[g].hi, p);
         if (bd > best) continue;
         float d = groupDist(&groups[g], p, NULL);
@@ -414,6 +614,38 @@ static float sdfShadowTo(V ro, V rd, float k, float tmax, float lampDist, float 
     if (t1 < 0) return 1;
     if (t1 > tmax) t1 = tmax;
     float res = 1, t = 0.012f;
+    if (k < 0) {
+        /* (a lamp whose `shadow` is 2) the penumbra a lamp of its own size casts, as below, and without rings or grain. The
+           plain estimate hangs on where the steps happen to fall: beside a solid they straddle the nearest point, and at
+           the ray's end (a lamp inside its lantern) the last of them stops short by a different amount at every pixel. Here
+           the nearest point between the steps is searched out wherever they pass one that matters, and the last step is
+           taken at the ray's end itself. */
+        float ks = lampDist / fmaxf(lampSize, 1e-4f);
+        float pt = -1, ph = 0, ppt = -1, pph = 0;
+        t = 0.010f;
+        for (int i = 0; i < 200; i++) {
+            if (t > t1) t = t1;
+            float h = map(add(ro, mul(rd, t)), NULL);
+            if (h < 0.0004f) return 0;
+            res = fminf(res, h * ks / fmaxf(t, 0.01f));
+            if (ppt >= 0 && ph <= pph && ph <= h && ph * ks / fmaxf(pt, 0.01f) < 1.5f) {
+                float a = ppt, b = t, x1 = b - 0.618f * (b - a), x2 = a + 0.618f * (b - a);
+                float f1 = map(add(ro, mul(rd, x1)), NULL), f2 = map(add(ro, mul(rd, x2)), NULL);
+                for (int j = 0; j < 5; j++) {
+                    if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = b - 0.618f * (b - a); f1 = map(add(ro, mul(rd, x1)), NULL); }
+                    else { a = x1; x1 = x2; f1 = f2; x2 = a + 0.618f * (b - a); f2 = map(add(ro, mul(rd, x2)), NULL); }
+                }
+                if (f1 < 0.0004f || f2 < 0.0004f) return 0;
+                res = fminf(res, fminf(f1 * ks / fmaxf(x1, 0.01f), f2 * ks / fmaxf(x2, 0.01f)));
+            }
+            if (res < 0.002f) return 0;
+            if (t >= t1) break;
+            ppt = pt; pph = ph; pt = t; ph = h;
+            t += clampf(h * 0.8f, 0.004f, 0.25f);
+        }
+        res = clampf(res, 0, 1);
+        return res * res * (3 - 2 * res);
+    }
     if (smoothLampShadow && lampSize > 0) {
         /* (FERRYFILM_SMOOTH_SHADOW=1) the penumbra a lamp of its own size casts: what stands h clear of the ray, t from the
            surface and lampDist - t from the lamp, hides h * lampDist / (lampSize * t) of it. The plain estimate takes
@@ -495,11 +727,27 @@ static V nightSky(V rd, int clouds) {
         float cs = 0.011f;
         int ix = (int)floorf(az / cs), iy = (int)floorf(el / cs);
         float h = hash2(ix + 7919, iy + 104729);
-        if (h > 0.93f) {
+        if (S.h < 600) {            /* (a small picture: dots of one size, as the first cut had them) */
+            if (h > 0.93f) {
+                float jx = (ix + 0.2f + 0.6f * hash2(ix, iy)) * cs, jy = (iy + 0.2f + 0.6f * hash2(iy, ix + 3)) * cs;
+                float dx = (az - jx) * cosf(el), dy = el - jy, d = sqrtf(dx * dx + dy * dy);
+                float b = (h - 0.93f) / 0.07f;
+                c = add(c, mul(v3(0.85f, 0.9f, 1.0f), N.stars * b * b * expf(-d * d / (0.0016f * 0.0016f))));
+            }
+        } else if (h > 0.62f) {
+            /* a large picture: many faint small stars and a few bright ones, each its own size and tint; none smaller than
+               a pixel (it would come and go as the camera moves): a smaller one is that much fainter */
             float jx = (ix + 0.2f + 0.6f * hash2(ix, iy)) * cs, jy = (iy + 0.2f + 0.6f * hash2(iy, ix + 3)) * cs;
-            float dx = (az - jx) * cosf(el), dy = el - jy, d = sqrtf(dx * dx + dy * dy);
-            float b = (h - 0.93f) / 0.07f;
-            c = add(c, mul(v3(0.85f, 0.9f, 1.0f), N.stars * b * b * expf(-d * d / (0.0016f * 0.0016f))));
+            float dx = (az - jx) * cosf(el), dy = el - jy, d2 = dx * dx + dy * dy;
+            float b = (h - 0.62f) / 0.38f; b = b * b * b;
+            float r = 0.00028f + 0.00085f * b, px = 1.7f * tanf(S.fov * 0.5f * 3.14159265f / 180) / S.h;
+            float dim = 1;
+            if (r < px) { dim = (r * r) / (px * px); r = px; }
+            if (d2 < r * r * 16) {
+                float tint = hash2(ix + 31, iy + 577);
+                V sc = mix3(v3(1.0f, 0.86f, 0.72f), v3(0.74f, 0.84f, 1.0f), smooth(0.15f, 0.6f, tint));
+                c = add(c, mul(sc, N.stars * (0.10f + 1.5f * b) * dim * expf(-d2 / (r * r))));
+            }
         }
     }
     for (int i = 0; i < nSkyLights; i++) {
@@ -524,7 +772,9 @@ static V nightSky(V rd, int clouds) {
     /* rain's haze toward the horizon (and below it, what the sea reflects of it) */
     float hz = 1 - smooth(0.0f, 0.22f, fmaxf(y, 0));
     c = mix3(c, add(S.fogCol, mul(N.flashCol, 0.08f)), hz * 0.85f);
-    /* the bolts, in front of all of it */
+    /* the bolts, in front of all of it (the brightest of a bolt's pieces at each place, not their sum: where two of them
+       meet, their glows would add up to a bead at every joint) */
+    float bv = 0; V bc = v3(0, 0, 0);
     for (int i = 0; i + 1 < nBolt; i++) {
         const BoltPt *a = &bolt[i], *b = &bolt[i + 1];
         if (a->width < 0 || b->width < 0) continue;
@@ -532,14 +782,18 @@ static V nightSky(V rd, int clouds) {
         float t = l2 > 1e-12f ? clampf(dot(sub(rd, a->dir), ab) / l2, 0, 1) : 0;
         float d = len(sub(rd, add(a->dir, mul(ab, t))));
         float w = mixf(a->width, b->width, t);
-        if (d > w * 40) continue;
+        if (d > w * 90) continue;
         float core = 1 - smooth(w * 0.35f, w, d);
-        c = add(c, mul(a->col, core * 3.0f + 0.5f * expf(-d / (w * 5)) + 0.12f * expf(-d / (w * 22))));
+        float v = core * 3.0f + (0.5f * expf(-d / (w * 5)) + 0.12f * expf(-d / (w * 22))) * (1 - smooth(w * 45, w * 90, d));
+        if (v > bv) { bv = v; bc = a->col; }
     }
+    if (bv > 0) c = add(c, mul(bc, bv));
     return c;
 }
 
 /* ---- sky ---- */
+/* (clouds: 0 none, 1 as they are, 2 as a sea in motion mirrors them -- soft, and none near the horizon, where they lie so close behind one
+ * another that every ripple drew them as a nest of thin rings, like oil on the water) */
 static V skyCol(V rd, int clouds) {
     if (N.night) return nightSky(rd, clouds);
     float y = fmaxf(rd.y, 0);
@@ -549,8 +803,8 @@ static V skyCol(V rd, int clouds) {
     if (clouds && rd.y > 0.012f && S.cloudCover > 0) {
         float s = 1.0f / (rd.y + 0.06f);
         float u = rd.x * s * 0.55f + S.time * S.cloudSpeed, v = rd.z * s * 0.55f + S.time * S.cloudSpeed * 0.4f;
-        float d = fbm2(u, v, 5), lo = 1 - S.cloudCover;
-        float a = smooth(lo, lo + 0.22f, d);
+        float d = fbm2(u, v, clouds == 2 ? 2 : 5), lo = 1 - S.cloudCover;
+        float a = clouds == 2 ? 0.7f * smooth(lo - 0.12f, lo + 0.45f, d) * smooth(0.10f, 0.45f, rd.y) : smooth(lo, lo + 0.22f, d);
         if (a > 0) {
             /* lit from the sun's side: the density a step toward it tells the cloud's thick from its edge */
             float d2 = fbm2(u + S.sunDir.x * 0.25f, v + S.sunDir.z * 0.25f, 4);
@@ -589,6 +843,27 @@ static float seaH(float x, float z, float detail, float *dx, float *dz) {
     }
     if (dx) { *dx = gx; *dz = gz; }
     return h;
+}
+/* The slope of the water a pixel sees at p, t away along rd: a wave shorter than the pixel's own patch of sea (long and narrow, seen
+ * at a slant) isn't in it -- sampled, it came out as streaks along the horizon -- and `lost` is how steep on the whole the waves left
+ * out are, for the mirror they make together. */
+static float pixAng = 0.0006f;
+static void seaSlope(V p, V rd, float t, float *dx, float *dz, float *lost) {
+    float gx = 0, gz = 0, var = 0, sc = S.waveScale;
+    float x = p.x + S.seaDrift[0], z = p.z + S.seaDrift[1];
+    float hl = sqrtf(rd.x * rd.x + rd.z * rd.z) + 1e-9f, vx = rd.x / hl, vz = rd.z / hl, iy = 1.0f / fmaxf(fabsf(rd.y), 1e-3f);
+    for (int i = 0; i < NWAVES; i++) {
+        float L = waveLen[i] * sc, k = 6.2831853f / L, c = sqrtf(9.81f * 0.35f / k);
+        float cx = cosf(waveDir[i]), cz = sinf(waveDir[i]), al = cx * vx + cz * vz;
+        float foot = t * pixAng * sqrtf(al * al * iy * iy + 1 - al * al) + 1e-9f;
+        float fade = smooth(1.2f, 3.6f, L / foot), a = waveAmp[i] * sc * S.waveAmp;
+        var += (1 - fade * fade) * a * a * k * k * 0.31f;
+        if (fade <= 0) continue;
+        float ph = k * (x * cx + z * cz) - k * c * S.time + i * 1.7f;
+        float w = 0.5f + 0.5f * sinf(ph), dw = a * fade * 2 * w * cosf(ph) * k;
+        gx += dw * cx; gz += dw * cz;
+    }
+    *dx = gx; *dz = gz; *lost = sqrtf(var);
 }
 static float foamAt(float x, float z, float *shadowless) {
     float f = 0;
@@ -662,7 +937,10 @@ static float shadowAt(V p, V n) {
     V ro = add(p, mul(n, 0.004f));
     float tm, u, v;
     if (meshHit(ro, S.sunDir, 1e30f, &tm, &u, &v, 1) >= 0) return 0;
-    return sdfShadow(ro, S.sunDir, 14);
+    shadowRay = 1;
+    float sh = sdfShadow(ro, S.sunDir, 14);
+    shadowRay = 0;
+    return sh;
 }
 static float aoAt(V p, V n) {
     if (!nGroups) return 1;
@@ -693,12 +971,17 @@ static V lampsAt(const Hit *h, V rd, V alb, int full) {
         float diff = clampf((ndl + wrap) / (1 + wrap), 0, 1);
         if (diff <= 0) continue;
         float att = 1.0f / (1 + d2 / (L->range * L->range));
+        att *= 1 - smooth(L->range * 8, L->range * 12, d);      /* (its reach ends in nothing, not in a line across a far wall) */
         float sh = 1;
         if (L->shadow && full) {
             V ro = add(h->p, mul(n, 0.004f));
-            float tm, u, v, reach = fmaxf(0.0f, d - L->radius);
-            if (meshHit(ro, l, reach, &tm, &u, &v, 1) >= 0) sh = 0;
-            else sh = sdfShadowTo(ro, l, 10, reach, d, L->radius);
+            float tm, u, v, reach = fmaxf(0.0f, d - fmaxf(L->radius, L->clear));
+            if (meshHit(ro, l, reach, &tm, &u, &v, 2) >= 0) sh = 0;
+            else {
+                shadowRay = 1;
+                sh = sdfShadowTo(ro, l, L->shadow == 2 ? -1 : 10, reach, d, L->radius);
+                shadowRay = 0;
+            }
         }
         if (sh <= 0) continue;
         V c = mul(mulv(alb, L->col), diff * att * sh * (h->prelit ? 0.8f : 1.0f));
@@ -728,7 +1011,16 @@ static V shadeHitBase(const Hit *h, V rd, int full, V alb, V n, float ndl, float
         float sp = powf(fmaxf(dot(n, hv), 0), fmaxf(h->s.shin, 1)) * h->s.spec * sh * (ndl > 0);
         col = add(col, mul(S.sunCol, sp));
         float fr = powf(1 - fmaxf(dot(n, mul(rd, -1)), 0), 3.0f);
-        col = add(col, mul(skyUp, fr * (0.10f + 0.5f * h->s.spec) * ao * (0.4f + 0.6f * clampf(n.y + 0.6f, 0, 1))));
+        /* the sky's sheen off a surface seen edge-on -- where the sky is to be seen that way: a nose's edge against the
+           hand laid by it, a finger's against the brow, had a thin pale line of it (what stands within a centimetre
+           the way the light would come, a little off the surface so that its own curve doesn't count) */
+        float open = 1;      /* (skin only: there it shows, and the rest is as it was) */
+        if (nGroups && h->s.skin > 0 && fr > 0.02f) {
+            V rr = reflectv(rd, n);
+            float d = 0.012f, off = d * 0.4f;
+            open = mixf(1, clampf(map(add(h->p, add(mul(n, off), mul(rr, d))), NULL) / off, 0, 1), h->s.skin);
+        }
+        col = add(col, mul(skyUp, open * fr * (0.10f + 0.5f * h->s.spec) * ao * (0.4f + 0.6f * clampf(n.y + 0.6f, 0, 1))));
         if (h->s.refl > 0.01f && full) {
             V rr = reflectv(rd, n);
             col = mix3(col, skyCol(rr, 1), h->s.refl * (0.25f + 0.75f * fr));
@@ -754,24 +1046,31 @@ static V shadeHit(const Hit *h, V rd, int full) {
 }
 static V seaShade(V ro, V rd, float t, float detail) {
     V p = add(ro, mul(rd, t));
-    float gx, gz;
-    seaH(p.x, p.z, detail, &gx, &gz);
+    float gx, gz, lost;
+    seaSlope(p, rd, t, &gx, &gz, &lost);
     /* ripples: a little noise in the slope, lost with distance */
-    float rip = detail * 0.10f * S.waveAmp;
+    float rip = detail * 0.10f * S.waveAmp * smooth(0.5f, 2.0f, 0.32f / (t * pixAng / fmaxf(fabsf(rd.y), 1e-3f)));
     float e = 0.07f;
     float px = p.x + S.seaDrift[0], pz = p.z + S.seaDrift[1];
     float n0 = fbm3(px * 3.1f, pz * 3.1f, S.time * 1.3f, 3);
     gx += (fbm3((px + e) * 3.1f, pz * 3.1f, S.time * 1.3f, 3) - n0) / e * rip;
     gz += (fbm3(px * 3.1f, (pz + e) * 3.1f, S.time * 1.3f, 3) - n0) / e * rip;
     V n = norm(v3(-gx, 1, -gz));
-    float cosi = fmaxf(dot(n, mul(rd, -1)), 0.0f);
+    /* (the waves left out turn their faces to the eye more than away from it: a steeper look into the water, a higher sky in it) */
+    float cosi = fminf(fmaxf(dot(n, mul(rd, -1)), 0.0f) + 0.8f * lost, 1.0f);
     float F = 0.02f + 0.98f * powf(1 - cosi, 5);
     /* far off, the waves' slopes average out: a rougher, duller mirror */
     F = mixf(F, fminf(F, 0.55f), 1 - detail);
-    V rr = reflectv(rd, n); if (rr.y < 0.02f) { rr.y = 0.02f + (0.02f - rr.y) * 0.3f; rr = norm(rr); }
-    V refl = skyCol(rr, 1);
+    V rr = reflectv(rd, n);
+    /* (a ray the wave throws down meets another wave: it is taken to see the sky's foot, a little dimmer the steeper it goes. Turned
+       back up into the sky, it drew the pale horizon as a line round every such place) */
+    float ry = rr.y + 1.6f * lost;
+    rr.y = 0.03f + 0.5f * (ry + sqrtf(ry * ry + 0.0036f)); rr = norm(rr);
+    V refl = mul(skyCol(rr, 2), 1 - 0.45f * smooth(0.05f, 0.7f, -ry));
     Hit rh;
-    if (traceObjects(add(p, mul(n, 0.01f)), rr, 400, &rh)) refl = mix3(refl, fog(shadeHit(&rh, rr, 0), rh.t, rr), 0.55f * expf(-rh.t * 0.12f));
+    /* (what stands by the water, in it: for a few metres -- further off the ripples broke a hull, its stripe and its rails into a web of
+       thin lines all over the sea before it, like oil) */
+    if (traceObjects(add(p, mul(n, 0.01f)), rr, 14, &rh)) refl = mix3(refl, fog(shadeHit(&rh, rr, 0), rh.t, rr), 0.6f * expf(-rh.t * 0.4f) * (1 - smooth(9, 14, rh.t)));
     float sh = shadowAt(p, v3(0, 1, 0));
     float crest = clampf(seaH(p.x, p.z, detail, NULL, NULL) / (0.12f * S.waveScale * S.waveAmp + 1e-6f) * 0.5f + 0.5f, 0, 1);
     V body = add(mul(S.seaDeep, 0.55f + 0.45f * sh), mul(S.seaScatter, (0.25f + 0.75f * crest * crest) * (0.35f + 0.65f * sh)));
@@ -803,28 +1102,27 @@ static V radiance(V ro, V rd, float *depth) {
     Hit h; int hit = traceObjects(ro, rd, 1e30f, &h);
     float tobj = hit ? h.t : 1e30f;
     if (depth) *depth = hit ? h.t : 1e9f;
-    /* the sea: its waves marched near the eye, a plane with their slopes beyond */
+    /* the sea: its waves marched near the eye, lower and lower further out, a plane with their slopes beyond */
+#define SEA_AT(t) (ro.y + rd.y * (t) - seaH(ro.x + rd.x * (t), ro.z + rd.z * (t), 1, NULL, NULL) * (1 - smooth(far0, near, (t))))
     if (S.sea && rd.y < -1e-5f) {
         float A = 0.26f * S.waveScale * S.waveAmp + 0.01f;
         float t0 = (ro.y - A) / -rd.y, t1 = (ro.y + A) / -rd.y, tp = ro.y / -rd.y;
         if (t0 < 0) t0 = 0;
         if (t0 < tobj) {
             float ts = -1;
-            float near = 70.0f * S.waveScale;
+            float near = 190.0f * S.waveScale, far0 = 60.0f * S.waveScale;
             if (t0 < near) {
                 int steps = 56; float dt = (t1 - t0) / steps, tprev = t0;
-                float hp = ro.y + rd.y * t0 - seaH(ro.x + rd.x * t0, ro.z + rd.z * t0, 1, NULL, NULL);
                 for (int i = 1; i <= steps; i++) {
                     float t = t0 + dt * i;
-                    float hh = ro.y + rd.y * t - seaH(ro.x + rd.x * t, ro.z + rd.z * t, 1, NULL, NULL);
+                    float hh = SEA_AT(t);
                     if (hh < 0) {
                         float a = tprev, b = t;
-                        for (int k = 0; k < 7; k++) { float m = 0.5f * (a + b); float hm = ro.y + rd.y * m - seaH(ro.x + rd.x * m, ro.z + rd.z * m, 1, NULL, NULL); if (hm < 0) b = m; else a = m; }
+                        for (int k = 0; k < 7; k++) { float m = 0.5f * (a + b); float hm = SEA_AT(m); if (hm < 0) b = m; else a = m; }
                         ts = 0.5f * (a + b); break;
                     }
-                    tprev = t; hp = hh;
+                    tprev = t;
                 }
-                (void)hp;
                 if (ts < 0) ts = t1;
             } else ts = tp;
             if (ts < tobj) {
@@ -897,38 +1195,107 @@ int main(int argc, char **argv) {
     buildBvh();
     /* the groups: runs of solids with one group number, in the file's order */
     groups = malloc(sizeof(Group) * (nPrims + 1));
+    pbox = malloc(sizeof(PBox) * (nPrims + 1));
     for (int i = 0; i < nPrims; i++) {
         V lo, hi; primBounds(&prims[i], &lo, &hi);
+        {   /* its box without the blend's margin; its field gives at least `sure` of the distance to that */
+            const Prim *pr = &prims[i]; const float *m = pr->fwd;
+            float pad = pr->k * 0.5f + 0.002f, big = 0;
+            for (int c = 0; c < 3; c++) big = fmaxf(big, sqrtf(m[c] * m[c] + m[c + 4] * m[c + 4] + m[c + 8] * m[c + 8]));
+            float sure = pr->scale / fmaxf(big, 1e-9f);
+            if (pr->type == P_ELLIPSOID) sure *= fminf(pr->p[0], fminf(pr->p[1], pr->p[2])) / fmaxf(pr->p[0], fmaxf(pr->p[1], pr->p[2]));
+            pbox[i].lo = v3(lo.x + pad, lo.y + pad, lo.z + pad); pbox[i].hi = v3(hi.x - pad, hi.y - pad, hi.z - pad);
+            pbox[i].sure = clampf(sure, 0, 1) * 0.98f;
+            /* points inside it (the furthest the field can be at a place is the distance to one), and the most
+               a cut by it can raise a field (no more than its box's half-diagonal) */
+            const float *P = pr->p; PBox *pb = &pbox[i];
+            V q[3]; int nq = 1; q[0] = v3(0, 0, 0);
+            switch (pr->type) {
+            case P_RCONE: q[1] = v3(0, P[2], 0); q[2] = v3(0, P[2] * 0.5f, 0); nq = 3; break;
+            case P_CYL: q[1] = v3(0, P[1] * 0.8f, 0); q[2] = v3(0, -P[1] * 0.8f, 0); nq = 3; break;
+            case P_CCONE: q[1] = v3(0, P[2] * 0.8f, 0); q[2] = v3(0, -P[2] * 0.8f, 0); nq = 3; break;
+            case P_TORUS: q[0] = v3(P[0], 0, 0); q[1] = v3(-P[0], 0, 0); q[2] = v3(0, 0, P[0]); nq = 3; break;
+            default: break;
+            }
+            for (int c = 0; c < nq; c++) pb->q[c] = xf(m, q[c]);
+            pb->nq = nq;
+            pb->depth = 0.5f * len(sub(pb->hi, pb->lo));
+        }
         if (prims[i].op != OP_UNION) { /* a cut or a coat of paint adds no bulk */ lo = v3(1e30f, 1e30f, 1e30f); hi = v3(-1e30f, -1e30f, -1e30f); }
         if (nGroups && prims[i].group == prims[groups[nGroups - 1].first].group) {
             Group *g = &groups[nGroups - 1]; g->count++;
             g->lo = v3(fminf(g->lo.x, lo.x), fminf(g->lo.y, lo.y), fminf(g->lo.z, lo.z)); g->hi = v3(fmaxf(g->hi.x, hi.x), fmaxf(g->hi.y, hi.y), fmaxf(g->hi.z, hi.z));
         } else { Group *g = &groups[nGroups++]; g->first = i; g->count = 1; g->lo = lo; g->hi = hi; }
     }
+    for (int g = 0; g < nGroups; g++) {
+        groups[g].bare = 1;
+        for (int i = 0; i < groups[g].count; i++) if (!((int)mats[prims[groups[g].first + i].mat].flags & MAT_BARE)) groups[g].bare = 0;
+    }
+    buildGrid(); buildFar();
     S.sunDir = norm(S.sunDir);
     int W = S.w, H = S.h, ss = S.ss;
     V fw = norm(sub(S.target, S.eye)), rt = norm(cross(fw, S.up)), up = cross(rt, fw);
     float th = tanf(S.fov * 0.5f * 3.14159265f / 180), aspect = (float)W / H * (S.w * 5 == S.h * 8 ? 1.0f : 1.0f);
+    pixAng = 2 * th / H * 0.8f;
     unsigned char *img = malloc((size_t)W * H * 3);
     float *dep = argc > 3 ? malloc(sizeof(float) * (size_t)W * H) : NULL;
+    /* FILM_ADAPTIVE=<step> (0.03: a film for a large screen): each pixel gets one ray through its middle first, and the whole
+       ss x ss only where it or a pixel beside it differs from the next by more than the step -- outlines, small detail, far
+       waves. Without it every pixel gets them all. */
+    const char *ad = getenv("FILM_ADAPTIVE");
+    float adaptive = ad ? (float)atof(ad) : 0;
+    float *one = adaptive > 0 && ss > 1 ? malloc(sizeof(float) * 3 * (size_t)W * H) : NULL;
+    unsigned char *fine = one ? calloc((size_t)W * H, 1) : NULL;
+    if (one) {
+        #pragma omp parallel for schedule(dynamic, 2)
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            float u = ((x + 0.5f) / W * 2 - 1) * th * aspect, v = (1 - (y + 0.5f) / H * 2) * th;
+            float dd;
+            V c = tonemap(radiance(S.eye, norm(add(fw, add(mul(rt, u), mul(up, v)))), &dd));
+            size_t at = (size_t)y * W + x;
+            if (dep) dep[at] = dd;
+            one[at * 3] = clampf(c.x, 0, 1); one[at * 3 + 1] = clampf(c.y, 0, 1); one[at * 3 + 2] = clampf(c.z, 0, 1);
+        }
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            size_t at = (size_t)y * W + x;
+            for (int k = 0; k < 4; k++) {   /* (right, below left, below, below right: each pair of neighbours once) */
+                int x1 = x + (k == 0 ? 1 : k - 2), y1 = y + (k > 0);
+                if (x1 < 0 || x1 >= W || y1 >= H) continue;
+                size_t b = (size_t)y1 * W + x1;
+                if (fabsf(one[at * 3] - one[b * 3]) > adaptive || fabsf(one[at * 3 + 1] - one[b * 3 + 1]) > adaptive || fabsf(one[at * 3 + 2] - one[b * 3 + 2]) > adaptive)
+                    fine[at] = fine[b] = 1;
+            }
+        }
+    }
     #pragma omp parallel for schedule(dynamic, 2)
     for (int y = 0; y < H; y++) {
         for (int x = 0; x < W; x++) {
             V acc = v3(0, 0, 0);
-            for (int sy = 0; sy < ss; sy++) for (int sx = 0; sx < ss; sx++) {
-                float jx = (sx + 0.5f + (hash3(x, y, sx + sy * 7) - 0.5f) * 0.6f) / ss, jy = (sy + 0.5f + (hash3(y, x, 31 + sx + sy * 7) - 0.5f) * 0.6f) / ss;
-                float u = ((x + jx) / W * 2 - 1) * th * aspect, v = (1 - (y + jy) / H * 2) * th;
-                V rd = norm(add(fw, add(mul(rt, u), mul(up, v))));
-                float dd;
-                V c = tonemap(radiance(S.eye, rd, &dd));
-                if (dep && sx == ss / 2 && sy == ss / 2) dep[(size_t)y * W + x] = dd;
-                acc = add(acc, v3(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1)));
+            if (one && !fine[(size_t)y * W + x]) {
+                const float *c = &one[((size_t)y * W + x) * 3];
+                acc = v3(c[0], c[1], c[2]);
+            } else {
+                for (int sy = 0; sy < ss; sy++) for (int sx = 0; sx < ss; sx++) {
+                    if (one && (ss & 1) && sx == ss / 2 && sy == ss / 2) {      /* (the middle one is the ray it has had) */
+                        const float *c = &one[((size_t)y * W + x) * 3];
+                        acc = add(acc, v3(c[0], c[1], c[2]));
+                        continue;
+                    }
+                    float jx = (sx + 0.5f + (hash3(x, y, sx + sy * 7) - 0.5f) * 0.6f) / ss, jy = (sy + 0.5f + (hash3(y, x, 31 + sx + sy * 7) - 0.5f) * 0.6f) / ss;
+                    float u = ((x + jx) / W * 2 - 1) * th * aspect, v = (1 - (y + jy) / H * 2) * th;
+                    V rd = norm(add(fw, add(mul(rt, u), mul(up, v))));
+                    float dd;
+                    V c = tonemap(radiance(S.eye, rd, &dd));
+                    if (dep && !one && sx == ss / 2 && sy == ss / 2) dep[(size_t)y * W + x] = dd;
+                    acc = add(acc, v3(clampf(c.x, 0, 1), clampf(c.y, 0, 1), clampf(c.z, 0, 1)));
+                }
+                acc = mul(acc, 1.0f / (ss * ss));
             }
-            acc = mul(acc, 1.0f / (ss * ss));
             unsigned char *o = &img[((size_t)y * W + x) * 3];
             o[0] = (unsigned char)(acc.x * 255 + 0.5f); o[1] = (unsigned char)(acc.y * 255 + 0.5f); o[2] = (unsigned char)(acc.z * 255 + 0.5f);
         }
     }
+    if (getenv("FILM_SAY") && fine) { size_t n = 0; for (size_t i = 0; i < (size_t)W * H; i++) n += fine[i]; fprintf(stderr, "fine: %.1f%%\n", 100.0 * n / ((size_t)W * H)); }
     FILE *o = fopen(argv[2], "wb");
     fprintf(o, "P6\n%d %d\n255\n", W, H); fwrite(img, 3, (size_t)W * H, o); fclose(o);
     /* the depth: how far each pixel's middle ray went (1e9: the sky), float32 rows */

@@ -509,7 +509,7 @@ def frame(i, size=(640, 400), ss=3):
     u = k / FPS
     L = n / FPS
     shake, show = car_shake(t)
-    cm = A.draw_ferry(s, F, shake)
+    cm = A.draw_ferry(s, F, shake, lamps=False)
     lamps = M4.car_lamps(s, cm, show['head'], show['al'], show['ar'])
     tp = tw_now(t)
     with s.push(F):

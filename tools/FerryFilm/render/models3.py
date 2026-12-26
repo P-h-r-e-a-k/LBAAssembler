@@ -60,6 +60,8 @@ def materials(s):
     m('ff_in', srgb(16, 7, 7), 0, 1, flags=GLOW)
     m('ff_tooth', srgb(150, 142, 120), 0.1, 12)
     m('ff_glare', (0.5, 0.72, 0.8), 0, 1, flags=GLOW)
+    m('ff_glare_mid', (0.66, 0.86, 0.92), 0, 1, flags=GLOW)
+    m('ff_glare_hot', (1.25, 1.3, 1.3), 0, 1, flags=GLOW)
     m('ff_brow', srgb(52, 30, 18), 0.15, 14)
     m('ff_hair', srgb(24, 15, 9), 0.03, 6)
     m('ff_hair_dark', srgb(8, 5, 3), 0.02, 6)
@@ -424,14 +426,20 @@ def funfrock_head(s, p=None, variant=None):
     w = 0.086 * p['mouth_wide']
     n = 44
     gap = mo
+    line_y = lambda u: my + (-0.006 + 0.008 * sm) * u * u + abs(p['sneer']) * 0.026 * max(0.0, u if p['sneer'] > 0 else -u) ** 1.5
     for i in range(n + 1):
         u = -1 + 2.0 * i / n
         x = u * w
         cu = u * u
-        y = my + (-0.006 + 0.008 * sm) * cu + abs(p['sneer']) * 0.026 * max(0.0, u if p['sneer'] > 0 else -u) ** 1.5
+        y = line_y(u)
         g = max(0.0, 1 - cu) ** 0.6
         hh = 0.0025 + gap * 0.5 * g
-        s.ellipsoid(hd, 'ff_line' if hh < 0.004 else 'ff_in', (x, y - gap * 0.3 * g, fz(x, y)), (w / n * 2.2, hh, 0.02 + 0.012 * min(1.0, gap * 40)), op=SUB, k=0.002)
+        # (each lens long, lying along the line, but not past the corner: short ones left a row of notches along the lips at 1920x1080)
+        long_ = w / n * 2.2 + min(w / n * 4.4, w - abs(x))
+        cy = lambda v: line_y(v) - gap * 0.3 * max(0.0, 1 - v * v) ** 0.6
+        u0, u1 = max(-1.0, u - 1.0 / n), min(1.0, u + 1.0 / n)
+        tilt = math.degrees(math.atan2(cy(u1) - cy(u0), (u1 - u0) * w))
+        s.ellipsoid(hd, 'ff_line' if hh < 0.004 else 'ff_in', (x, y - gap * 0.3 * g, fz(x, y)), (long_, hh, 0.02 + 0.012 * min(1.0, gap * 40)), rot=Rz(tilt), op=SUB, k=0.002)
         if p['teeth'] > 0 and gap * g > 0.004 and abs(u) < 0.8 and i % 3 == 0:
             s.box('ff_teeth', 'ff_tooth', (x, y - gap * 0.1 * g - 0.001, fz(x, y) - 0.008), (w / n * 3.4, 0.0032 * p['teeth'], 0.003), rnd=0.0006)
     if gap > 0.006:                 # open: the lower lip's edge, and the tongue far back, so that it isn't a flat black slot
@@ -456,6 +464,10 @@ def funfrock_head(s, p=None, variant=None):
             if p['glare'] == side:
                 with s.push(T(*c) @ Ry(side * 6)):
                     s.cyl('ff_lens', 'ff_glare', (0, 0, -0.001), (0, 0, 0.001), 0.0205, rnd=0.0008)
+                    # (seen large a lens of one flat colour is a paper disc: the light lies across it, brightest in a
+                    # band off its middle, falling away to the glass's own pale blue at the rim)
+                    s.ellipsoid('ff_lens', 'ff_glare_mid', (-0.002, 0.003, 0.0), (0.03, 0.0125, 0.03), rot=Rz(-32), op=PAINT, k=0.006)
+                    s.ellipsoid('ff_lens', 'ff_glare_hot', (-0.004, 0.006, 0.0), (0.03, 0.0048, 0.03), rot=Rz(-32), op=PAINT, k=0.004)
         s.capsule(g, 'ff_rim', (-0.0155, 0.018, 0.1255), (0.0155, 0.018, 0.1255), 0.0009)
     if p['sweat'] > 0:
         sw = min(1.0, p['sweat'])
@@ -977,7 +989,7 @@ def bunny_materials(s):
     m('tim_red', srgb(190, 52, 60), 0.3, 30)
     m('tray', srgb(214, 186, 110), 0.9, 70, refl=0.2)
     m('tim_glass', srgb(52, 168, 128), 0.9, 90, refl=0.15)
-    m('whisker', srgb(236, 226, 206), 0.1, 10)
+    m('whisker', srgb(236, 226, 206), 0.1, 10, flags=BARE)
 
 
 def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris'):
@@ -1029,7 +1041,10 @@ def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iri
     er = vec(0.041 * (0.94 + 0.06 * big), 0.05 * big, 0.036)
     eyes3(s, prefix, ec, er, p['gaze'], p['lids'], p['lids_low'], p['lid_tilt'], iris, fur, iris_r=0.0225, pupil=0.0 if p['pupil'] <= 0 else 0.5 * p['pupil'],
           look_out=0.07, thick=0.005, shut_line=dark, sink=0.6, shut_curve=p.get('shut_curve', -0.5), line_w=0.005)
-    M2.brows(s, prefix, ec, er, dark, p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0), r=0.0068, gap=0.008, dz=-0.004)
+    # (brows of another make, as models2.bunny_head takes them: the Weather Wizard's)
+    M2.brows(s, prefix, ec, er, p.get('brow_mat', dark), p.get('brow_up', 0.0), p.get('brow_in', 0.0), p.get('brow_asym', 0.0),
+             r=p.get('brow_r', 0.0068), gap=p.get('brow_gap', 0.008), dz=-0.004, bushy=p.get('brow_bushy', 0.0), flick=p.get('brow_flick', 0.0),
+             amp=p.get('brow_amp', 1.0), top=p.get('brow_top'), amp_down=p.get('brow_amp_down'))
     wind, flap = p.get('wind', 0.0), p.get('ear_flap', 0.0)
     for side, key in ((-1, 'l'), (1, 'r')):
         splay, droop = p['ear_splay_' + key] * (1 - 0.5 * wind), p['ear_droop_' + key] + 30 * wind + flap * side

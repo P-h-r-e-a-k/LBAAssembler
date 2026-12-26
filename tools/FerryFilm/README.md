@@ -1,34 +1,37 @@
 # The ferry's films
 
-New films for the crossing between Citadel Island and the Desert Island, made the way the game's own are played: Smacker,
-320x200, 256 colours, 15 frames a second, 22,050 Hz 16-bit stereo sound. The game's own crossing films are `BOAT1`, `BOAT3`
-and `BOAT4` in `VIDEO.HQR` (after `BOAT2`, the departure), chosen by the quays' and the sea's scripts (scenes 43, 197, 60, 200).
+New films for the crossing between Citadel Island and the Desert Island: MPEG-1 in full colour, 1920x1080, 15 frames a second,
+12 megabits a second, with 44,100 Hz stereo sound (MP2); the engine scales them to the whole screen (`SOURCES/FILM_FILE.CPP`,
+`FILM_PICTURE.CPP`). Until 2026-12-26 they were the 1997 game's kind, Smacker at 320x200 in 256 colours, which the engine still
+plays and `make_film.py --smk` still makes. The game's own crossing films are `BOAT1`, `BOAT3` and `BOAT4` in `VIDEO.HQR` (after `BOAT2`, the departure), chosen by the quays' and the sea's scripts (scenes 43, 197, 60, 200).
 
 Film 1, "The Shark" (`film1.py`): Twinsen fishes off the stern; a shark's fin comes up the wake -- a fin on a wooden post, on
 wheels (LBA1's "shark").
 
 ## How the game plays them
 
-`FERRY1.SMK` ... `FERRY9.SMK` in the game's `VIDEO` folder (beside `VIDEO.HQR`, or where it would be). A film may come in two
-cuts, one for each way across: `FERRY<n>D.SMK` toward the Desert, `FERRY<n>C.SMK` toward Citadel. The engine
+`FERRY1.MPG` ... `FERRY9.MPG` in the game's `VIDEO` folder (beside `VIDEO.HQR`, or where it would be). A film may come in two
+cuts, one for each way across: `FERRY<n>D.MPG` toward the Desert, `FERRY<n>C.MPG` toward Citadel (a
+`.SMK` of the same name is played where there is no `.MPG`: so everywhere below). The engine
 (`RACEMOD.CPP RaceMod_FerryFilm`, called from `PLAYACF.CPP PlayAcf`) plays one in the place of `BOAT1`/`BOAT3`/`BOAT4`: on the
 first crossing since the game was started, and after that as often as its share of all the crossing films; never the same one
-twice running while there is another. No list to edit: a second and a third film are `FERRY2*.SMK` and `FERRY3*.SMK`.
+twice running while there is another. No list to edit: a second and a third film are `FERRY2*.MPG` and `FERRY3*.MPG`.
 
 In the console, `playvideo BOAT1` goes the same way; `ui video FERRY1D <file.png>` writes a frame of one by name.
 
-Two more places take a film by its file's name, and play as before without the file:
+Three more places take a film by its file's name, and play as before without the file:
 
-- `DREAMT.SMK` and `DREAMF.SMK`: the end of Polar Island's dream (`RACEMOD.CPP DreamFilm`), between the white the race fades to and
+- `DREAMT.MPG` and `DREAMF.MPG`: the end of Polar Island's dream (`RACEMOD.CPP DreamFilm`), between the white the race fades to and
   Zoe waking him: Twinsen on the peak first, or FunFrock. The scene after it fades in from black, as after every film.
-- `INTROLB.SMK`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`). Its
+- `SPELL1.MPG`: the lighthouse spell of chapter 1, in the place of `SORT` (film 2, below).
+- `INTROLB.MPG`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`). Its
   name begins as the game's does, so its voice tracks are chosen as `INTRO`'s are.
 
 ## Making film 1
 
 Nothing here is kept in git but the sources; frames and films go to a work folder (below, `W`).
 
-    # once: the renderer, the engine's Smacker reader for checks, the islands from the game's data
+    # once: the renderer, the engine's Smacker reader (only to check an --smk film), the islands from the game's data
     gcc -O3 -march=native -ffast-math -fopenmp render/render.c -o W/work/render.exe -lm
     gcc -O2 -w -I<libsmacker> smk/smkdump.c <libsmacker>/smacker.c <libsmacker>/smk_bitstream.c <libsmacker>/smk_hufftree.c -o W/work/smkdump.exe
     dotnet build Export -c Release
@@ -36,9 +39,10 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
     FerryFilmExport island <game folder> DESERT.ILE  W/assets/desert.tri
     FerryFilmExport body <game folder> BODY.HQR 14 CITADEL W/assets/buggy.tri       (Twinsen's car: `bodies <game folder> 12` lists them)
 
-    # the frames (640x400, 3x3 samples a pixel), each way across; only the first and last shots differ
-    python film1.py frames W/frames_d --to desert
-    python film1.py frames W/frames_c --to citadel --only 0-53       (and 306-359; the rest copied from frames_d)
+    # the frames, each way across; only the first and last shots differ (the environment they want: "At 1920x1080", below)
+    python film1.py frames W/frames_d --to desert --size 1920x1080 --ss 3 --jobs 1 --work W
+    python film1.py frames W/frames_c --to citadel --only 0-53 --size 1920x1080 --ss 3 --jobs 1 --work W
+                                                                     (and 306-359; the rest copied from frames_d)
 
     # the films, a contact sheet, a video to look at
     python make_film.py W/frames_d W/out FERRY1D --sheet --mp4
@@ -54,17 +58,17 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
   dome and town are seen from the north; from the south it is a bare cliff).
 - `render/models.py` -- the models: the car ferry (after the mod's own, `Terrain/Citadel/CitadelProps.Ferry.cs`), Twinsen
   (his head after the game's own films: the egg of a head, the big eyes and their lids, the pony tail swept back out of its
-  ring, hands with fingers; dressed as the mod dresses him, in the green racing overalls, no medallion), his car on the deck (the game's buggy, its driver taken out), his rod and float, the fin on its
-  post and wheels.
+  ring, hands with fingers; dressed as the mod dresses him, in the green racing overalls, no medallion), his car on the deck (the game's buggy made round: `car_mesh` cuts every face into 36 that bulge as its corners' normals say, and builds tyres, hubs, axles and springs; `car` adds a windscreen, a steering wheel, a bumper, exhausts), the deck's and the ramps' planks (`ferry_wood`: pictures of their grain on sheets over the solids, at eight sizes, each frame taking the one that suits its view), his rod and float, the fin on its
+  post and wheels. Film 1's Twinsen has the head of films 4 and 5 (`models4.head`).
 - `render/scenelib.py`, `render/render.c` -- the scene file and the ray tracer that draws it: rounded solids blended into
   one skin, triangle files, the sea (waves, reflections, what stands under it, foam), sky, soft shadows.
 - `Export/` -- writes the game's islands (and the mod's ferry, a body) as triangle files, with the editor's own readers. A
   body's face names the dark end of its colour's ramp (the engine adds the light): the files are written at a lit step of
   it, or an island's trees and houses come out near black.
 - `sound1.py` -- the film's sound, synthesized: no recordings, none of the game's samples.
-- `smk/smkenc.py` -- the Smacker encoder (`voices=`: up to six voice tracks beside the music, for an `INTRO` film); `smk/selftest.py` checks it against the engine's decoder (`smk/smkdump.c`);
+- `smk/smkenc.py` -- the Smacker encoder, for `--smk` (`voices=`: up to six voice tracks beside the music, for an `INTRO` film); `smk/selftest.py` checks it against the engine's decoder (`smk/smkdump.c`);
   `smk/sheet.py` makes a contact sheet of any dumped film.
-- `make_film.py` -- frames to palettes to the `.SMK`, the contact sheet and the `.mp4`.
+- `make_film.py` -- frames to the `.MPG` (ffmpeg, two passes), the contact sheet and the `.mp4`; with `--smk` to palettes and a `.SMK`.
 
 ## Film 2, "The Spell" (SPELL1)
 
@@ -80,9 +84,18 @@ the time he looks they are gone. He shrugs, she frowns, the Wizard pats his empt
 out of his ears. No words: the game's own lines follow it (the Wizard's "By morning you'll see the sun", Raph off to the
 track, Zoe asking about the lights).
 
-    python film2.py frames W/frames --size 640x400 --ss 2 --jobs 2
-    python make_film.py W/frames W/out SPELL1 --film film2 --pack-sound --block-hold 16 --sheet --mp4
+    set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=4
+    python film2.py frames W/frames --size 1920x1080 --ss 3 --jobs 1
+    python make_film.py W/frames W/out SPELL1 --film film2 --sheet --mp4
     python film2.py still <frame> <out.png>          (one frame, to look at)
+
+A frame with the four of them in it takes some 30 s on 4 threads (the sky's 6 s with its craft, the bolt's 10 s). What the
+film draws over the picture goes by the picture's height (the rain's widths, the glow's blurs, the craft's size); a picture
+`RAIN_FINE` high or more has all the drops, the far ones as hairlines, and the craft in detail (plates, rim lamps, a dome).
+The heads are the later films' (`models3`: ears, lids, lips, whiskers), given to models2's figures through `head=`, with
+this film's brows over them (`brow_dz`; `models2.BROW_K` 0, one smooth piece). The lanterns' lamps are `shadow=2` with
+`clear=LAMP_CLEAR` (render.c: a penumbra searched out between the ray's steps, no rings at a large size, the lantern's own
+glass not in its light's way). `round_shoulders` blends the top of each upper arm into the body.
 
 `film2.py` -- the storyboard (`SHOTS`: ten shots, 485 frames, 32.3 s) and the marks the acting and the sound are timed to
 (`POP`, `STRAIN`, `BOLT`, `CRINGE`, `JOLT`, `LIGHTS` ...), each character's pose as a function of the film's time, the cameras.
@@ -102,7 +115,7 @@ synthesized as film 1's. `SPELLFILM_ASSETS` / `SPELLFILM_RENDER` / `SPELLFILM_WO
 night (a storm's cloud deck with a gap that can open, stars, lights in the sky, lightning bolts and flashes, lamps with
 shadows) from `SCN2` scenes; film 1's `SCN1` scenes render as they did.
 
-`--pack-sound` packs the sound as the game's own films have it (Smacker's DPCM, a Huffman tree a byte a channel each frame:
+For a film of the 1997 kind (`--smk`): `--pack-sound` packs the sound as the game's own films have it (Smacker's DPCM, a Huffman tree a byte a channel each frame:
 `smkenc.pack_sound`, checked against the engine's decoder by `smk/selftest.py ... --packed`). `--block-hold n` keeps a 4x4
 block's colours from the frame before where it changed by n or less on average (and no pixel by more than 2n,
 `FERRYFILM_BLOCK_PEAK`, so a raindrop's streak always gets through and only the dither's and the clouds' flicker is held): the
@@ -122,10 +135,22 @@ frames changed, it leaves 1.4% as they were (0.8% with no hold), where 22 with a
 - `sound3.py`, `sound4.py`, `sound5.py` -- the sound: synthesized, but for the car engines (racing-car-engine-sound-loops, domasx2)
   and the gulls (solo-seagull-sound-effects, Rango Mango), both CC0 1.0 from opengameart.org.
 
-      python film3.py frames T W/fin_T --size 640x400 --ss 3 --jobs 2      (F: the other ending; --only a-b: a few frames)
-      python make_film.py W/fin_T W/out DREAMT --film film3t --pack-sound --block-hold 16 --sheet --mp4
-      python film4.py frames W/frames_FERRY2D --jobs 1
-      python make_film.py W/frames_FERRY2D W/out FERRY2D --film film4 --pack-sound --block-hold 16 --sheet --mp4
+      python make_film.py W/hd_T W/out DREAMT --film film3t --sheet --mp4         (DREAMF: film3f)
+      python make_film.py W/hd_FERRY2D W/out FERRY2D --film film4 --sheet --mp4    (FERRY3C: film5)
+
+At 1920x1080 the dream's frames are drawn with `FILM_ADAPTIVE=0.04 python film3.py frames F W/hd_F --size 1920x1080 --ss 3 --jobs 1`
+(and `T`). The peak's texture is made at six finenesses and each shot takes the one that suits its distance (`polar.build_assets` writes
+them, about a minute, once, into `DREAMFILM_GEN`: the work folder's `gen`). The two cars are the game's bodies made round
+(`polar.car_assets`, half a minute, once, into the same folder: 60 MB; made again only if its files are deleted).
+
+The ferry's films at 1920x1080 (a frame takes 9 to 20 seconds on four threads, the flock's 30; `FILM_ADAPTIVE` gives a pixel all of its
+samples only where it differs from its neighbours; the car's and the wood's files are made in the work folder at the first frame):
+
+      set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=4, FERRYFILM_WORK=W, FERRYFILM_RENDER=W/render.exe
+      python film1.py frames W/hd_FERRY1D --to desert --size 1920x1080 --ss 3 --jobs 1 --work W
+      python film1.py frames W/hd_FERRY1C --to citadel --only 0-53 --size 1920x1080 --ss 3 --jobs 1 --work W      (and 306-359)
+      python film4.py frames W/hd_FERRY2D --size 1920x1080 --ss 3 --jobs 1
+      python film5.py frames W/hd_FERRY3C --size 1920x1080 --ss 3 --jobs 1
 
 `DREAMFILM_ASSETS` / `_RENDER` / `_WORK` / `_SOUND_SOURCE` and `FERRYFILM_ASSETS` / `_RENDER` / `_WORK` / `FERRYFILM_SOUNDS` name the
 folders. The opening film (`tools/OpeningFilm`, `film6.py`) uses the same renderer and heads; it isn't finished, so no `INTROLB` ships.
@@ -134,6 +159,5 @@ folders. The opening film (`tools/OpeningFilm`, `film6.py`) uses the same render
 
 The game gets the films the repository's `films\` holds: the editor, `ScriptRoundTrip` and LBRA's installer carry them (the
 resources `Films/...`), and a story build writes them into the game folder's `VIDEO\` (`Terrain/FerryFilms.cs`). For a new
-cut, make it on the branch `ferry-film-1` (its work tree `E:/dump/TEMP/wt/ferryfilm`), then copy `out/FERRY<n>D.SMK` and
-`out/FERRY<n>C.SMK` into `films\` on main. In the play harness, `ui video FERRY1D <file.png>` writes a frame of one and
+cut, draw its frames and make it as above, then copy `out/<NAME>.MPG` into `films\` (some 35 to 60 MB each). In the play harness, `ui video FERRY1D <file.png>` writes a frame of one and
 `playvideo BOAT1` goes through `RaceMod_FerryFilm` as a crossing does.
