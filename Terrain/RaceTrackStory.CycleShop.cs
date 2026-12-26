@@ -71,9 +71,9 @@ internal static partial class RaceTrackStory
                 {{
                     message({Later(CitadelLater.TwinsenNeverAfford)});
                 }}";
-        string Plaque(CitadelLater plaque) => $@"bulle(0);
-                message({Later(plaque)});
-                bulle(1);";
+        // (Twinsen reads it out -- the user, 2026-12-26: "There's a line in the cycle shop that we need Twinsen to voice "Signed jerseys from the
+        // racers.." it shows on screen but nobody reads it, let's have Twinsen speak the words"; the shop's other plaques the same)
+        string Plaque(CitadelLater plaque) => $@"message({Later(plaque)});";
         var things = new (int Actor, int Near, string Says)[]
         {
             (CycleShopRoom.TownActor, NearBike, Sale(CitadelLater.ShopTagTown, CitadelLater.ShopTagTownRich)),
