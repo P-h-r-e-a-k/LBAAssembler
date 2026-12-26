@@ -272,6 +272,7 @@ gain = np.full(N, 1.6)
 for k in range(N):
     if between(k, iWide0, iWide1) or between(k, iWide2, iWide3): gain[k] = 3.2         # the red turns: banked hard
 bank = -np.clip(gain * smooth(kappa, 2.0), -0.42, 0.42)
+bends = smooth(bank, 1.0)                                                             # (every bend's banking, the level stretches below not taken out)
 def near_step(k, cells):
     """whether point k is within `cells` of a loop's step (along the lap)"""
     return any(ahead(k, i0) <= cells or ahead(i1, k) <= cells or between(k, i0, i1) for i0, i1 in steps)
@@ -282,6 +283,19 @@ for k in range(N):
 bank = smooth(bank, 1.0)
 for k in range(N):
     if between(k, iFoot, iLandFoot) or jogged[k]: bank[k] = 0
+# the hairpin at the straight's end: level while the pit lane runs beside it, to its middle, and its whole banking then came within two
+# cells -- the inside kerb, a cell and a half round there, dropped 600 units in one step and folded over itself (the user, 2026-12-26:
+# "smoothing out the inside of that corner so it's one long continuous curve"). The banking comes in over HAIR cells from the pit lane's
+# end and goes out over as many, one even swell round the bend, and the road's middle rises with it by what the inside would drop: the
+# inside kerb is level all the way round, the outside climbs and comes down round it, no steeper than the lap's hills.
+HAIR = 11.0
+kPit = max((k for k in range(N) if SHI[k] > SLO[k] and between(k, iPit0, iPit3)), key=lambda k: ahead(iPit0, k))
+lean = bends[(kPit + int(HAIR / STEP)) % N]
+for k in range(N):
+    a = ahead(kPit, k)
+    if a > 2 * HAIR: continue
+    bank[k] = lean * ease(1 - abs(a / HAIR - 1))
+    Y[k] += abs(bank[k]) * HALF[k] * 512
 
 grade = (np.roll(Y, -1) - Y) / (STEP * 512)
 iStart = nearest((SX, START_Z), (0, 1))

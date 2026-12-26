@@ -70,7 +70,8 @@ for i in range(n):
         heights.append(round(DECK + (GROUND - DECK) * e, 1))
 # (its own deck from two cells in on the strip, 8 under its surface there: the strip drawn over it, no gap where they meet -- the user,
 # 2026-11-17, "join the slope neatly to our track without the massive gap")
-hidden_last = max(i for i, q in enumerate(pts) if q[0] > EDGE + 2.0)
+# (its drawn part from no nearer than this, or its corners stood up in the pit lane -- 2026-11-18, till now only in the plan itself)
+hidden_last = max(i for i, q in enumerate(pts) if q[0] > EDGE + 1.25)
 grades = [abs(heights[i + 1] - heights[i]) / (512 * (s[i + 1] - s[i])) for i in range(n - 1)]
 print(f'{n} points, {s[-1]:.1f} cells; leaves the strip at {leave} ({pts[leave][0]:.2f}, {pts[leave][1]:.2f}); hidden 0..{hidden_last}; flat from {flat}; steepest grade {max(grades):.2f}')
 # the lap's point where it leaves: the nearest of the lap's (the straight at x 60.5)
