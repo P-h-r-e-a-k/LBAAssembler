@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(HERE, 'render'))
 from scenelib import *     # noqa: E402
 import models as M         # noqa: E402
 import models2 as M2       # noqa: E402
+import models3 as M3       # noqa: E402
 import lighthouse as LH    # noqa: E402
 
 FPS = 15
@@ -71,6 +72,7 @@ ZOE_AT, ZOE_YAW = vec(0.23, FLOOR, 0.13), 182.0
 RAPH_AT, RAPH_YAW = vec(0.61, FLOOR, 0.17), 212.0
 WALL_LAMP = vec(LH.LAMP[0] - 0.13, FLOOR + 1.28, 0.66)      # on the lamp room's wall, south of its door
 TOWN_LIGHTS = None
+LAMP_CLEAR = 0.062      # a lantern's light is shaded by what stands this far from its flame or further: its cap, fount and wires, not its glass
 
 
 def place(at, yaw):
@@ -153,7 +155,7 @@ def set_dressing(s, t, look, flash=0.0, rain=1.0, gap_open=0.0, churn=0.0, cover
         s.capsule('wall_bracket', 'lantern_iron', (0.13, -0.05, 0), (0.06, 0.12, 0), 0.006)
         flame = M2.lantern(s, T(0, 0.08, 0), name='wall_lantern')
     flick = 1.0 + 0.06 * math.sin(t * 23.0) + 0.04 * math.sin(t * 37.0 + 1.0)
-    s.lamp(flame, vec(4.2, 2.6, 1.2) * flick, radius=0.05, rng=0.9)
+    s.lamp(flame, vec(4.2, 2.6, 1.2) * flick, radius=0.05, rng=0.9, shadow=2, clear=LAMP_CLEAR)
     # a cool fill from the sky over the sea (the clouds' own light), no shadow
     s.lamp(vec(-6.0, 12.0, -4.0), vec(0.9, 1.0, 1.35) * 0.22, radius=0.5, rng=9.0, shadow=False)
     for d in lights:
@@ -166,6 +168,52 @@ def set_dressing(s, t, look, flash=0.0, rain=1.0, gap_open=0.0, churn=0.0, cover
         with s.push(T(0, 0.19, 0) @ Rx(-80)):
             s.ccone(g, 'brass', (0, -0.18, 0), (0, 0.22, 0), 0.03, 0.042, rnd=0.006)
             s.cyl(g, 'iron', (0, 0.18, 0), (0, 0.235, 0), 0.046, rnd=0.006)
+
+
+# ---------------------------------------------------------------- the heads: the later films' (models3), with this film's brows
+def tw_head(s, p):
+    """Twinsen's head: models3's, and brows over its eyes (this film's acting is half in them)."""
+    q = dict(p)
+    q['mouth_wide'] = q.get('mouth_wide', 1.0) * (1 - 0.5 * min(1.0, q.get('mouth_open', 0.0)))     # (a gasp: an O, not a grin)
+    M3.twinsen_head(s, q)
+    big = q.get('eye_big', 1.0)
+    ec = [vec(-0.07, 0.056, 0.084), vec(0.07, 0.056, 0.084)]
+    er = vec(0.053 * (0.94 + 0.06 * big), 0.066 * big, 0.048)
+    M2.brows(s, 'tw', ec, er, 'brow', q.get('brow_up', 0.0), q.get('brow_in', 0.0), q.get('brow_asym', 0.0), r=0.0068, gap=0.021, dz=-0.016, amp=0.8)
+
+
+def zoe_head(s, p):
+    """Zoe's head: models3's (the game's own films' Zoe), and thin brows."""
+    q = dict(M3.ZOE_POSE); q.update(p)
+    M3.zoe_head(s, q)
+    big = q['eye_big']
+    ec = [vec(-0.041, 0.03, 0.074), vec(0.041, 0.03, 0.074)]
+    er = vec(0.04 * (0.94 + 0.06 * big), 0.046 * big, 0.036)
+    M2.brows(s, 'zo', ec, er, 'zo_hair_dark', q.get('brow_up', 0.0), q.get('brow_in', 0.0), q.get('brow_asym', 0.0), r=0.004, gap=0.016,
+             dz=-0.012, flick=0.4, amp=0.6)
+
+
+def raph_head(s, p):
+    q = dict(M3.BUN_POSE); q.update(p)
+    M3.bunny3_head(s, 'rp', q, **M3.RAPH_FUR)
+
+
+def wiz_head(s, p):
+    q = dict(M3.BUN_POSE); q.update(p)
+    M3.bunny3_head(s, 'wz', q, **M3.RAPH_FUR)
+
+
+def round_shoulders(s, body, arms, f=0.5, k=0.05):
+    """An arm is a group of solids of its own (or it would grow into the chest wherever it lay against it), and so meets the
+    body in a crease. The top of each upper arm (the first solid of each half of `arms`: a round cone from the shoulder) is put
+    into the body's group as well, a little thinner, where it blends: the crease is a rounded shoulder."""
+    prims = s.groups.get(arms, [])
+    n = len(prims) // 2
+    for kind, mat, op, _, params, m in (prims[0], prims[n]) if n else ():
+        if kind != RCONE or op != UNION:
+            continue
+        r1, r2, h = params[0], params[1], params[2]
+        s.groups[body].append((RCONE, mat, UNION, k * s.kmul, [r1 - 0.006, lerp(r1, r2, f) - 0.006, h * f, 0, 0, 0, 0, 0], m))
 
 
 def mark(name, u=0.0):
@@ -649,7 +697,8 @@ def draw_wizard(s, t):
     p = wizard_alive(t)
     W = wiz_frame()
     with s.push(place(WIZ_AT, WIZ_YAW)):
-        out = M2.wizard(s, p)
+        out = M2.wizard(s, p, head=wiz_head)
+    round_shoulders(s, 'wz_body', 'wz_arms')
     peek = keys(t, [(POP - 0.1, 0.0), (POP + 0.15, 1.0), (POP + 1.0, 0.5), (mark('close', 0.4), 0.6), (mark('close', 1.6), 1.1),
                     (TIP[0], 1.0), (STREAM[0] + 0.6, 0.0)])
     with s.push(W):
@@ -829,7 +878,7 @@ def frame(i, size=(640, 400), ss=3):
     u = k / FPS
     L = n / FPS
     s = Scene(size[0], size[1], ss)
-    M.materials(s); M2.materials(s)
+    M.materials(s); M2.materials(s); M3.materials(s)
     s.time = t
     fl = flash_at(t)
     cover, churn, gap = sky_state(t)
@@ -844,7 +893,8 @@ def frame(i, size=(640, 400), ss=3):
     tp = twinsen_alive(t)
     _, grip, g, jolt = twinsen_pose(t)
     with s.push(place(TW_AT, TW_YAW)):
-        M2.twinsen(s, tp)
+        M2.twinsen(s, tp, head=tw_head)
+    round_shoulders(s, 'tw_body', 'tw_arms')
     TWm = place(TW_AT, TW_YAW) @ T(0, M.HIP_H, 0)
     grip_w = (TWm @ np.append(grip[0:3] + grip[6:9] * 0.03, 1.0))[:3]
     tilt = brolly_motion(t)
@@ -858,21 +908,23 @@ def frame(i, size=(640, 400), ss=3):
         M2.umbrella_mesh(brolly, R=0.52, H=0.26)
     M2.umbrella(s, brolly, T(*grip_w) @ Ry(TW_YAW) @ Rz(tilt + side_tip) @ Rx(-8 - back) @ T(0, -0.07, 0), R=0.52, H=0.26)
     with s.push(place(ZOE_AT, ZOE_YAW)):
-        M2.zoe(s, zoe_alive(t))
+        M2.zoe(s, zoe_alive(t), head=zoe_head)
+    round_shoulders(s, 'zo_body', 'zo_arms')
     rp = raph_alive(t)
     rg = gust(t, 3.0)
     with s.push(place(RAPH_AT, RAPH_YAW)):
-        out = M2.raph(s, rp)
+        out = M2.raph(s, rp, head=raph_head)
+    round_shoulders(s, 'rp_body', 'rp_arms', f=0.8)
     swing = 10 * math.sin(t * 2.2) * rg + 6 * math.sin(t * 5.3)
     flame = M2.lantern(s, T(*out['hand_r']) @ Ry(RAPH_YAW) @ Rz(swing) @ T(0, -0.01, 0), name='raph_lantern')
     flick = 1.0 + 0.07 * math.sin(t * 19.0) + 0.05 * math.sin(t * 31.0 + 2.0)
     if name == 'zoe':
         # (their faces close, under the umbrella: the lantern's light warmer-white and reaching further, and a soft cool fill
         # from in front and above -- the light of the gap in the clouds over the sea -- that the umbrella doesn't shade)
-        s.lamp(flame, vec(2.7, 2.1, 1.3) * flick, radius=0.04, rng=1.05)
+        s.lamp(flame, vec(2.7, 2.1, 1.3) * flick, radius=0.04, rng=1.05, shadow=2, clear=LAMP_CLEAR)
         s.lamp(vec(0.16, FLOOR + 1.75, -1.25), vec(0.5, 0.6, 0.9) * 0.95, radius=0.3, rng=1.4, shadow=False)
     else:
-        s.lamp(flame, vec(2.6, 1.7, 0.8) * flick, radius=0.04, rng=0.8)
+        s.lamp(flame, vec(2.6, 1.7, 0.8) * flick, radius=0.04, rng=0.8, shadow=2, clear=LAMP_CLEAR)
     lamps = [(flame, 1.0), (WALL_LAMP, 1.0)]
 
     # the cameras
