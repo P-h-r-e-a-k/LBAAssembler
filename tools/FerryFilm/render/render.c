@@ -795,7 +795,16 @@ static V shadeHitBase(const Hit *h, V rd, int full, V alb, V n, float ndl, float
         float sp = powf(fmaxf(dot(n, hv), 0), fmaxf(h->s.shin, 1)) * h->s.spec * sh * (ndl > 0);
         col = add(col, mul(S.sunCol, sp));
         float fr = powf(1 - fmaxf(dot(n, mul(rd, -1)), 0), 3.0f);
-        col = add(col, mul(skyUp, fr * (0.10f + 0.5f * h->s.spec) * ao * (0.4f + 0.6f * clampf(n.y + 0.6f, 0, 1))));
+        /* the sky's sheen off a surface seen edge-on -- where the sky is to be seen that way: a nose's edge against the
+           hand laid by it, a finger's against the brow, had a thin pale line of it (what stands within a centimetre
+           the way the light would come, a little off the surface so that its own curve doesn't count) */
+        float open = 1;      /* (skin only: there it shows, and the rest is as it was) */
+        if (nGroups && h->s.skin > 0 && fr > 0.02f) {
+            V rr = reflectv(rd, n);
+            float d = 0.012f, off = d * 0.4f;
+            open = mixf(1, clampf(map(add(h->p, add(mul(n, off), mul(rr, d))), NULL) / off, 0, 1), h->s.skin);
+        }
+        col = add(col, mul(skyUp, open * fr * (0.10f + 0.5f * h->s.spec) * ao * (0.4f + 0.6f * clampf(n.y + 0.6f, 0, 1))));
         if (h->s.refl > 0.01f && full) {
             V rr = reflectv(rd, n);
             col = mix3(col, skyCol(rr, 1), h->s.refl * (0.25f + 0.75f * fr));
