@@ -1,9 +1,15 @@
 """A film (the ferry's, film1; the lighthouse spell's, film2), from rendered frames to the game's film file and the previews.
 
-    make_film.py <frames folder> <out folder> <name> [--film film1|film2] [--pack-sound] [--sheet] [--mp4]
+    make_film.py <frames folder> <out folder> <name> [--film film1|film2] [--rate mbit] [--sheet] [--mp4]
+    make_film.py <frames folder> <out folder> <name> --smk [--film ...] [--pack-sound] [--block-hold n] [--sheet] [--mp4]
 
-    <frames folder>   f0000.png ... (the film's frames: film1.py's or film2.py's), 640x400
+    <frames folder>   f0000.png ... (the film's frames: film1.py's or film2.py's), 1920x1080 (for --smk any 16:10 size)
     --film            whose storyboard and sound (film1: the ferry, sound1.py; film2: the spell, sound2.py); film1 if not given
+    <out folder>\\<name>.MPG          the film as the engine plays it (SOURCES/FILM_FILE.CPP): the frames' own size, true colour, MPEG-1,
+                                      15 frames a second, MP2 sound at 44,100 Hz
+    --rate            its pictures' megabits a second on the whole (RATE, 12, if not given): two passes, so a still shot leaves
+                      its share to the sea
+    --smk             the 1997 game's kind instead, as the films were until 2026-12-26:
     --pack-sound      the sound packed as the game's own films have it (Smacker's DPCM) rather than as it is
     --block-hold n    a 4x4 block keeps its colours while its pixels have moved by less than n on the whole (the sum of the
                       three channels, of 255 each: a pixel's own hold is HOLD, 9); 0 (as film 1 is made) if not given
@@ -29,6 +35,7 @@ sys.path.insert(0, HERE)
 import smkenc      # noqa: E402
 import importlib   # noqa: E402
 
+RATE = 12.0                                            # (megabits a second: --rate)
 HOLD = int(os.environ.get('FERRYFILM_HOLD', '9'))      # (the sum of the three channels' moves, of 255 each)
 BLOCK_PEAK = float(os.environ.get('FERRYFILM_BLOCK_PEAK', '2'))   # (... and none of its pixels by more than this times it: a
                                                                   # raindrop's streak changes a few by more, and gets through)
@@ -74,12 +81,59 @@ def fit(rgb, lut):
     return idx
 
 
+def ffmpeg_path():
+    if os.environ.get('FFMPEG'):
+        return os.environ['FFMPEG']
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def write_wav(path, pcm, rate):
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate); w.writeframes(pcm.tobytes())
+
+
+def make_mpeg(argv, film, sound, src, out, name):
+    """The film as MPEG-1: FFmpeg's encoder, its slow choices, two passes. 15 frames a second is not one of MPEG-1's own rates; the
+    engine's decoder knows FFmpeg's number for it (LIB386/plmpeg/README.md)."""
+    rate = float(argv[argv.index('--rate') + 1]) if '--rate' in argv else RATE
+    ff, wav, mpg, log = ffmpeg_path(), os.path.join(out, name + '.wav'), os.path.join(out, name + '.MPG'), os.path.join(out, name + '_pass')
+    write_wav(wav, sound.soundtrack(), sound.RATE)
+    pictures = ['-framerate', str(film.FPS), '-i', os.path.join(src, 'f%04d.png')]
+    # (the colours: BT.601 at video levels, what a player takes MPEG-1 for -- and the decoder's)
+    video = ['-frames:v', str(film.TOTAL), '-vf', 'scale=out_color_matrix=bt601:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p',
+             '-c:v', 'mpeg1video', '-r', str(film.FPS), '-strict', 'unofficial', '-b:v', '%dk' % (rate * 1000), '-maxrate', '%dk' % (rate * 2500),
+             '-bufsize', '8M', '-g', '15', '-bf', '2', '-mbd', 'rd', '-trellis', '2', '-cmp', 'satd', '-subcmp', 'satd', '-dia_size', '2', '-passlogfile', log]
+    subprocess.run([ff, '-y', '-loglevel', 'error'] + pictures + video + ['-pass', '1', '-an', '-f', 'null', os.devnull], check=True)
+    subprocess.run([ff, '-y', '-loglevel', 'error'] + pictures + ['-i', wav] + video
+                   + ['-pass', '2', '-c:a', 'mp2', '-b:a', '256k', '-ar', '44100', '-ac', '2', '-shortest', '-f', 'mpeg', mpg], check=True)
+    for f in os.listdir(out):
+        if f.startswith(name + '_pass'):
+            os.remove(os.path.join(out, f))
+    print('wrote', mpg, os.path.getsize(mpg), 'bytes')
+    if '--sheet' in argv:
+        cols, rows = 5, 5
+        sheet = Image.new('RGB', (cols * 484 + 4, rows * 274 + 4), (24, 24, 24))
+        for k in range(cols * rows):
+            i = round(k * (film.TOTAL - 1) / (cols * rows - 1))
+            im = Image.open(os.path.join(src, 'f%04d.png' % i)).convert('RGB').resize((480, 270), Image.LANCZOS)
+            sheet.paste(im, (4 + (k % cols) * 484, 4 + (k // cols) * 274))
+        sheet.save(os.path.join(out, name + '_sheet.png'))
+    if '--mp4' in argv:
+        mp4 = os.path.join(out, name + '.mp4')
+        subprocess.run([ff, '-y', '-loglevel', 'error'] + pictures + ['-i', wav, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-c:a', 'aac',
+                        '-b:a', '192k', '-shortest', '-movflags', '+faststart', mp4], check=True)
+        print('wrote', mp4)
+
+
 def main(argv):
     src, out, name = argv[0], argv[1], argv[2]
     which = argv[argv.index('--film') + 1] if '--film' in argv else 'film1'
     film = importlib.import_module(which)
     sound = importlib.import_module('sound' + which[len('film'):])
     os.makedirs(out, exist_ok=True)
+    if '--smk' not in argv:
+        return make_mpeg(argv, film, sound, src, out, name)
     total = film.TOTAL
     big = [Image.open(os.path.join(src, 'f%04d.png' % i)) for i in range(total)]
     frames = [small(im) for im in big]
