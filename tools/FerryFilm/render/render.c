@@ -67,7 +67,7 @@ typedef struct {
     float pad[4];
 } Night;
 static Night N;
-typedef struct { V pos, col; float radius, range; int shadow; float pad; } Lamp;
+typedef struct { V pos, col; float radius, range; int shadow; float clear; } Lamp;   /* clear: nothing nearer it than this shades (its own glass) */
 typedef struct { V dir, col; float size, halo; } SkyLight;
 typedef struct { V dir; float width; V col; float pad; } BoltPt;   /* a bolt: a run of points; width < 0 ends it */
 static Lamp *lamps; static int nLamps;
@@ -331,18 +331,29 @@ static inline float boxDist(V lo, V hi, V p) {
     float dx = fmaxf(fmaxf(lo.x - p.x, p.x - hi.x), 0), dy = fmaxf(fmaxf(lo.y - p.y, p.y - hi.y), 0), dz = fmaxf(fmaxf(lo.z - p.z, p.z - hi.z), 0);
     return sqrtf(dx * dx + dy * dy + dz * dz);
 }
+/* Each solid's own box, and how much of the distance to it its field is sure to give (a solid stretched more one way than
+ * another, an ellipsoid: their fields are short of the true distance). A solid whose box is further off than its blend
+ * reaches changes nothing in its group's field or colour there, and is passed over: the picture is the same to the bit. */
+typedef struct { V lo, hi; float sure; } PBox;
+static PBox *pbox;
 static float groupDist(const Group *g, V p, Surf *surf) {
     float d = 1e9f;
     Surf s; memset(&s, 0, sizeof s);
     for (int i = g->first; i < g->first + g->count; i++) {
         const Prim *pr = &prims[i];
+        const PBox *pb = &pbox[i];
+        float far = boxDist(pb->lo, pb->hi, p) * pb->sure;
         if (pr->op == OP_PAINT) {
             if (!surf) continue;
+            if (far >= fmaxf(pr->k, 1e-5f)) continue;
             float di = primDist(pr, p), k = fmaxf(pr->k, 1e-5f);
             float t = 1 - smooth(-k, k, di);
             if (t > 0) { Surf o; surfOf(pr->mat, &o); surfMix(&s, &o, t); }
             continue;
         }
+        if (far <= 0) ;                 /* (inside its box: no telling) */
+        else if (pr->op == OP_SUB) { if (d + far >= fmaxf(pr->k, 0)) continue; }
+        else if (d < 1e8f && far >= d + fmaxf(pr->k, 0)) continue;
         float di = primDist(pr, p);
         if (pr->op == OP_SUB) {
             float k = pr->k;
@@ -364,8 +375,60 @@ static float groupDist(const Group *g, V p, Surf *surf) {
     if (surf) *surf = s;
     return d;
 }
+/* A grid over the solids: each cell lists the groups whose boxes come within GRID_R of it */
+#define GRID_R 0.10f
+static V gridLo; static float gridInv; static int gridN[3]; static int *gridCell, *gridList;
+static void buildGrid(void) {
+    if (nGroups < 12) return;
+    V lo = v3(1e30f, 1e30f, 1e30f), hi = v3(-1e30f, -1e30f, -1e30f);
+    for (int g = 0; g < nGroups; g++) {
+        if (groups[g].lo.x > groups[g].hi.x) continue;
+        lo = v3(fminf(lo.x, groups[g].lo.x), fminf(lo.y, groups[g].lo.y), fminf(lo.z, groups[g].lo.z));
+        hi = v3(fmaxf(hi.x, groups[g].hi.x), fmaxf(hi.y, groups[g].hi.y), fmaxf(hi.z, groups[g].hi.z));
+    }
+    if (lo.x > hi.x) return;
+    float cell = 0.05f;
+    V e = sub(hi, lo);
+    while ((e.x / cell + 1) * (e.y / cell + 1) * (e.z / cell + 1) > 2.0e6f) cell *= 1.26f;
+    gridLo = lo; gridInv = 1.0f / cell;
+    gridN[0] = (int)(e.x / cell) + 1; gridN[1] = (int)(e.y / cell) + 1; gridN[2] = (int)(e.z / cell) + 1;
+    size_t nc = (size_t)gridN[0] * gridN[1] * gridN[2], cap = nc * 4 + 1024, used = 0;
+    int *cells = malloc(sizeof(int) * 2 * nc), *list = malloc(sizeof(int) * cap);
+    for (int z = 0; z < gridN[2]; z++) for (int y = 0; y < gridN[1]; y++) for (int x = 0; x < gridN[0]; x++) {
+        V a = v3(lo.x + x * cell, lo.y + y * cell, lo.z + z * cell), b = v3(a.x + cell, a.y + cell, a.z + cell);
+        size_t at = ((size_t)z * gridN[1] + y) * gridN[0] + x;
+        cells[2 * at] = (int)used; 
+        if (used + nGroups > cap) { cap = cap * 2 + nGroups; list = realloc(list, sizeof(int) * cap); }
+        for (int g = 0; g < nGroups; g++) {
+            const Group *G = &groups[g];
+            float dx = fmaxf(fmaxf(G->lo.x - b.x, a.x - G->hi.x), 0), dy = fmaxf(fmaxf(G->lo.y - b.y, a.y - G->hi.y), 0), dz = fmaxf(fmaxf(G->lo.z - b.z, a.z - G->hi.z), 0);
+            if (dx * dx + dy * dy + dz * dz <= (GRID_R + 0.001f) * (GRID_R + 0.001f)) list[used++] = g;
+        }
+        cells[2 * at + 1] = (int)used - cells[2 * at];
+    }
+    gridCell = cells; gridList = list;
+}
 static float map(V p, Surf *surf) {
     float best = 1e9f; int bg = -1;
+    /* (near the solids, only the groups the place's cell lists: no other is nearer than GRID_R, so if what they give is
+       nearer than that, it is what all of them would have given) */
+    if (gridCell && p.x > gridLo.x && p.y > gridLo.y && p.z > gridLo.z) {
+        int cx = (int)((p.x - gridLo.x) * gridInv), cy = (int)((p.y - gridLo.y) * gridInv), cz = (int)((p.z - gridLo.z) * gridInv);
+        if (cx < gridN[0] && cy < gridN[1] && cz < gridN[2]) {
+            const int *c = &gridCell[2 * ((cz * gridN[1] + cy) * gridN[0] + cx)];
+            const int *L = &gridList[c[0]]; int n = c[1];
+            for (int j = 0; j < n; j++) {
+                int g = L[j];
+                float bd = boxDist(groups[g].lo, groups[g].hi, p);
+                if (bd > best) continue;
+                float d = groupDist(&groups[g], p, NULL);
+                if (bd > 0.05f && d < bd) d = bd;
+                if (d < best) { best = d; bg = g; }
+            }
+            if (best <= GRID_R) { if (surf) groupDist(&groups[bg], p, surf); return best; }
+            best = 1e9f; bg = -1;
+        }
+    }
     for (int g = 0; g < nGroups; g++) {
         float bd = boxDist(groups[g].lo, groups[g].hi, p);
         if (bd > best) continue;
@@ -414,6 +477,38 @@ static float sdfShadowTo(V ro, V rd, float k, float tmax, float lampDist, float 
     if (t1 < 0) return 1;
     if (t1 > tmax) t1 = tmax;
     float res = 1, t = 0.012f;
+    if (k < 0) {
+        /* (a lamp whose `shadow` is 2) the penumbra a lamp of its own size casts, as below, and without rings or grain. The
+           plain estimate hangs on where the steps happen to fall: beside a solid they straddle the nearest point, and at
+           the ray's end (a lamp inside its lantern) the last of them stops short by a different amount at every pixel. Here
+           the nearest point between the steps is searched out wherever they pass one that matters, and the last step is
+           taken at the ray's end itself. */
+        float ks = lampDist / fmaxf(lampSize, 1e-4f);
+        float pt = -1, ph = 0, ppt = -1, pph = 0;
+        t = 0.010f;
+        for (int i = 0; i < 200; i++) {
+            if (t > t1) t = t1;
+            float h = map(add(ro, mul(rd, t)), NULL);
+            if (h < 0.0004f) return 0;
+            res = fminf(res, h * ks / fmaxf(t, 0.01f));
+            if (ppt >= 0 && ph <= pph && ph <= h && ph * ks / fmaxf(pt, 0.01f) < 1.5f) {
+                float a = ppt, b = t, x1 = b - 0.618f * (b - a), x2 = a + 0.618f * (b - a);
+                float f1 = map(add(ro, mul(rd, x1)), NULL), f2 = map(add(ro, mul(rd, x2)), NULL);
+                for (int j = 0; j < 5; j++) {
+                    if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = b - 0.618f * (b - a); f1 = map(add(ro, mul(rd, x1)), NULL); }
+                    else { a = x1; x1 = x2; f1 = f2; x2 = a + 0.618f * (b - a); f2 = map(add(ro, mul(rd, x2)), NULL); }
+                }
+                if (f1 < 0.0004f || f2 < 0.0004f) return 0;
+                res = fminf(res, fminf(f1 * ks / fmaxf(x1, 0.01f), f2 * ks / fmaxf(x2, 0.01f)));
+            }
+            if (res < 0.002f) return 0;
+            if (t >= t1) break;
+            ppt = pt; pph = ph; pt = t; ph = h;
+            t += clampf(h * 0.8f, 0.004f, 0.25f);
+        }
+        res = clampf(res, 0, 1);
+        return res * res * (3 - 2 * res);
+    }
     if (smoothLampShadow && lampSize > 0) {
         /* (FERRYFILM_SMOOTH_SHADOW=1) the penumbra a lamp of its own size casts: what stands h clear of the ray, t from the
            surface and lampDist - t from the lamp, hides h * lampDist / (lampSize * t) of it. The plain estimate takes
@@ -696,9 +791,9 @@ static V lampsAt(const Hit *h, V rd, V alb, int full) {
         float sh = 1;
         if (L->shadow && full) {
             V ro = add(h->p, mul(n, 0.004f));
-            float tm, u, v, reach = fmaxf(0.0f, d - L->radius);
+            float tm, u, v, reach = fmaxf(0.0f, d - fmaxf(L->radius, L->clear));
             if (meshHit(ro, l, reach, &tm, &u, &v, 1) >= 0) sh = 0;
-            else sh = sdfShadowTo(ro, l, 10, reach, d, L->radius);
+            else sh = sdfShadowTo(ro, l, L->shadow == 2 ? -1 : 10, reach, d, L->radius);
         }
         if (sh <= 0) continue;
         V c = mul(mulv(alb, L->col), diff * att * sh * (h->prelit ? 0.8f : 1.0f));
@@ -897,14 +992,25 @@ int main(int argc, char **argv) {
     buildBvh();
     /* the groups: runs of solids with one group number, in the file's order */
     groups = malloc(sizeof(Group) * (nPrims + 1));
+    pbox = malloc(sizeof(PBox) * (nPrims + 1));
     for (int i = 0; i < nPrims; i++) {
         V lo, hi; primBounds(&prims[i], &lo, &hi);
+        {   /* its box without the blend's margin; its field gives at least `sure` of the distance to that */
+            const Prim *pr = &prims[i]; const float *m = pr->fwd;
+            float pad = pr->k * 0.5f + 0.002f, big = 0;
+            for (int c = 0; c < 3; c++) big = fmaxf(big, sqrtf(m[c] * m[c] + m[c + 4] * m[c + 4] + m[c + 8] * m[c + 8]));
+            float sure = pr->scale / fmaxf(big, 1e-9f);
+            if (pr->type == P_ELLIPSOID) sure *= fminf(pr->p[0], fminf(pr->p[1], pr->p[2])) / fmaxf(pr->p[0], fmaxf(pr->p[1], pr->p[2]));
+            pbox[i].lo = v3(lo.x + pad, lo.y + pad, lo.z + pad); pbox[i].hi = v3(hi.x - pad, hi.y - pad, hi.z - pad);
+            pbox[i].sure = clampf(sure, 0, 1) * 0.98f;
+        }
         if (prims[i].op != OP_UNION) { /* a cut or a coat of paint adds no bulk */ lo = v3(1e30f, 1e30f, 1e30f); hi = v3(-1e30f, -1e30f, -1e30f); }
         if (nGroups && prims[i].group == prims[groups[nGroups - 1].first].group) {
             Group *g = &groups[nGroups - 1]; g->count++;
             g->lo = v3(fminf(g->lo.x, lo.x), fminf(g->lo.y, lo.y), fminf(g->lo.z, lo.z)); g->hi = v3(fmaxf(g->hi.x, hi.x), fmaxf(g->hi.y, hi.y), fmaxf(g->hi.z, hi.z));
         } else { Group *g = &groups[nGroups++]; g->first = i; g->count = 1; g->lo = lo; g->hi = hi; }
     }
+    buildGrid();
     S.sunDir = norm(S.sunDir);
     int W = S.w, H = S.h, ss = S.ss;
     V fw = norm(sub(S.target, S.eye)), rt = norm(cross(fw, S.up)), up = cross(rt, fw);
