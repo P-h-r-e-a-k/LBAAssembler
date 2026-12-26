@@ -870,7 +870,7 @@ def shot_light(s, u, k, n, t):
     hand = np.asarray(out['hand_l'], float)
     d = unit(core - hand)
     away = hand - np.asarray(out['head'], float); away[1] = 0          # (his head out of the picture's side)
-    s.look(hand - d * (0.62 - 0.1 * u) + vec(0, -0.08, 0) + unit(away) * 0.34, hand + d * 1.5 + vec(0, 0.1, 0), 50)
+    s.look(hand - d * (0.62 - 0.1 * u) + vec(0, -0.08, 0) + unit(away) * 0.5, hand + d * 1.5 + vec(0, 0.1, 0), 46)       # (16:9: further aside and a little longer, or his eye stands in the picture's left edge)
 
 
 def wheel_hands(u, on=1.0):
