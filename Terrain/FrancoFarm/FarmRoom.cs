@@ -187,6 +187,7 @@ internal static partial class FarmRoom
         log.Add(henLog);
         if (henEntity >= 0) log.Add(FarmAnimals.InstallHenPeck(gameDirectory, henEntity));
         log.Add(FarmAnimals.InstallHenParts(gameDirectory));
+        log.AddRange(RedPistol.Install(gameDirectory));
         // (the gardener's pour over the salad bed without the game's step aside: FarmRoom.Idle.cs)
         log.Add(InstallGardenerIdle(gameDirectory));
 

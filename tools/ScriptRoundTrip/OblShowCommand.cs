@@ -16,12 +16,13 @@ internal static class OblShowCommand
         if (args.Length < 6) { Console.WriteLine("oblshow <game folder> <island stem> <obl entry> <RESS palette entry> <out prefix>"); return 1; }
         string dir = args[1], stem = args[2], outPrefix = args[5];
         int entry = int.Parse(args[3]), paletteEntry = int.Parse(args[4]);
-        // ("BODY": an actor's body, BODY.HQR's entry, its texture page RESS.HQR 6's -- the retail taxi under its balloon)
+        // ("BODY": an actor's body, BODY.HQR's entry, its texture page RESS.HQR 6's -- the retail taxi under its balloon; "OBJFIX": an
+        // object's, OBJFIX.HQR's -- the laser pistol)
         Body body;
         byte[] page;
-        if (stem == "BODY")
+        if (stem is "BODY" or "OBJFIX")
         {
-            body = Body.Read(HqrArchive.Open(Path.Combine(dir, "BODY.HQR")).Read(entry), 2, allowStatic: true);
+            body = Body.Read(HqrArchive.Open(Path.Combine(dir, stem + ".HQR")).Read(entry), 2, allowStatic: true);
             page = HqrArchive.Open(Path.Combine(dir, "RESS.HQR")).Read(6);
         }
         else
@@ -81,13 +82,28 @@ internal static class OblShowCommand
     public static int TexFree(string[] args)
     {
         var bodies = HqrArchive.Open(Path.Combine(args[1], "BODY.HQR"));
+        var objects = HqrArchive.Open(Path.Combine(args[1], "OBJFIX.HQR"));
+        // (<x> <y> <w> <h>: who reads that part of the page)
+        var ask = args.Length >= 6 ? args.Skip(2).Take(4).Select(int.Parse).ToArray() : null;
+        var readers = new SortedDictionary<string, int>();
         var used = new bool[256, 256];
         int read = 0, entries = 0;
-        for (var i = 0; i < bodies.Count; i++)
+        for (var i = 0; i < bodies.Count + objects.Count; i++)
         {
             Body b;
-            try { b = Body.Read(bodies.Read(i), 2, allowStatic: true); } catch (Exception) { continue; }
+            var name = i < bodies.Count ? $"BODY.HQR {i}" : $"OBJFIX.HQR {i - bodies.Count}";
+            try { b = Body.Read(i < bodies.Count ? bodies.Read(i) : objects.Read(i - bodies.Count), 2, allowStatic: true); } catch (Exception) { continue; }
             read++;
+            // (a shining face -- type 9 and up without texels of its own -- reads its entry's whole tile, by its points' normals)
+            if (b.Faces.Any(f => f.Texture is null && f.Material >= 7) || b.Textures.Length == 1)
+                foreach (var t in b.Textures.Where(t => t >> 16 == 0x1F1F))
+                    for (var v = 0; v < 32; v++)
+                        for (var u = 0; u < 32; u++) Mark((int)(t & 0xFF) + u, (int)((t >> 8) & 0xFF) + v);
+            void Mark(int x, int y)
+            {
+                used[y & 255, x & 255] = true;
+                if (ask is not null && (x & 255) >= ask[0] && (x & 255) < ask[0] + ask[2] && (y & 255) >= ask[1] && (y & 255) < ask[1] + ask[3]) readers[name] = readers.GetValueOrDefault(name) + 1;
+            }
             // (the texels each textured face's corners reach -- their box, wrapped by its entry's mask: what it can read)
             foreach (var f in b.Faces)
             {
@@ -99,11 +115,24 @@ internal static class OblShowCommand
                 var us = Enumerable.Range(0, f.Points.Length).Select(i => tx.UV[i * 2] >> 8).ToList();
                 var vs = Enumerable.Range(0, f.Points.Length).Select(i => tx.UV[i * 2 + 1] >> 8).ToList();
                 for (var v = vs.Min(); v <= vs.Max(); v++)
-                    for (var u = us.Min(); u <= us.Max(); u++) used[(y0 + (v & mv)) & 255, (x0 + (u & mu)) & 255] = true;
+                    for (var u = us.Min(); u <= us.Max(); u++) Mark(x0 + (u & mu), y0 + (v & mv));
             }
         }
         Console.WriteLine($"{read} bodies, {entries} textured faces");
         var page = HqrArchive.Open(Path.Combine(args[1], "RESS.HQR")).Read(6);
+        if (ask is not null)
+        {
+            Console.WriteLine(readers.Count == 0 ? "nobody reads there" : "read there by " + string.Join(", ", readers.Select(r => $"{r.Key} ({r.Value} texels)")));
+            return 0;
+        }
+        // (whole 32 x 32 tiles nobody reads, blank first)
+        for (var y = 0; y <= 224; y += 1)
+            for (var x = 0; x <= 224; x += 1)
+            {
+                bool free = true, blank = true;
+                for (var v = 0; v < 32 && free; v++) for (var u = 0; u < 32 && free; u++) { free = !used[y + v, x + u]; blank &= page[(y + v) * 256 + x + u] == 0; }
+                if (free && (blank || (x % 32 == 0 && y % 32 == 0))) Console.WriteLine($"free 32 x 32 at ({x}, {y}){(blank ? ", blank" : "")}");
+            }
         for (var by = 0; by < 256; by += 16)
         {
             var row = "";

@@ -775,7 +775,7 @@ internal static class CitadelOveralls
 
     // An LBA2 body's polygons of colour `from` made `to`, in its own bytes (its polygon blocks as Body.Read walks them: a type, a count,
     // then each polygon's record with its colour at 8): how many, -1 if it isn't a body that reads so
-    private static int RecolourPolygons(byte[] b, int from, int to)
+    internal static int RecolourPolygons(byte[] b, int from, int to)
     {
         if (b.Length < 96) return -1;
         int p = BitConverter.ToInt32(b, 68), end = BitConverter.ToInt32(b, 76), n = 0;
