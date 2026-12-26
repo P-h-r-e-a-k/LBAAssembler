@@ -466,6 +466,56 @@ static void buildGrid(void) {
     free(sl); free(sp); free(nl); free(np);
     gridCell = cells; gridList = list; gridPrims = pl;
 }
+/* And a coarser one over the groups' boxes, for the places further from the solids in scenes of many groups (a flock of gulls): each cell lists the groups that can be the
+ * nearest to a place in it -- those whose box is no farther from the cell than the solids are from its middle, and its
+ * half width (and half as much again, for the solids whose distance is only near enough). map() asks only those; the
+ * distance it finds is the one the whole list gives. */
+#define FAR_MAX 28
+static int farN[3], *farStart, *farList, farOn;
+static V farLo, farHi, farCell;
+static float map(V p, Surf *surf);
+static void buildFar(void) {
+    if (nGroups < 16 || getenv("FILM_NOGRID")) return;
+    V lo = v3(1e30f, 1e30f, 1e30f), hi = v3(-1e30f, -1e30f, -1e30f);
+    for (int g = 0; g < nGroups; g++) {
+        if (groups[g].lo.x > groups[g].hi.x) continue;
+        lo = v3(fminf(lo.x, groups[g].lo.x), fminf(lo.y, groups[g].lo.y), fminf(lo.z, groups[g].lo.z));
+        hi = v3(fmaxf(hi.x, groups[g].hi.x), fmaxf(hi.y, groups[g].hi.y), fmaxf(hi.z, groups[g].hi.z));
+    }
+    if (lo.x > hi.x) return;
+    lo = sub(lo, v3(0.3f, 0.3f, 0.3f)); hi = add(hi, v3(0.3f, 0.3f, 0.3f));
+    V e = sub(hi, lo);
+    float cell = fmaxf(e.x, fmaxf(e.y, e.z)) / FAR_MAX;
+    farN[0] = (int)ceilf(e.x / cell); farN[1] = (int)ceilf(e.y / cell); farN[2] = (int)ceilf(e.z / cell);
+    for (int a = 0; a < 3; a++) if (farN[a] < 1) farN[a] = 1;
+    farLo = lo; farHi = hi; farCell = v3(e.x / farN[0], e.y / farN[1], e.z / farN[2]);
+    int nc = farN[0] * farN[1] * farN[2], cap = nc * 8, n = 0;
+    farStart = malloc(sizeof(int) * (nc + 1)); farList = malloc(sizeof(int) * cap);
+    float *reach = malloc(sizeof(float) * nc), half = 0.5f * len(farCell);
+    #pragma omp parallel for schedule(dynamic, 64)
+    for (int c = 0; c < nc; c++) {
+        int ix = c % farN[0], iy = (c / farN[0]) % farN[1], iz = c / (farN[0] * farN[1]);
+        V mid = v3(lo.x + (ix + 0.5f) * farCell.x, lo.y + (iy + 0.5f) * farCell.y, lo.z + (iz + 0.5f) * farCell.z);
+        reach[c] = (fmaxf(map(mid, NULL), 0) + half) * 1.5f + 0.02f;
+    }
+    for (int c = 0; c < nc; c++) {
+        int ix = c % farN[0], iy = (c / farN[0]) % farN[1], iz = c / (farN[0] * farN[1]);
+        V clo = v3(lo.x + ix * farCell.x, lo.y + iy * farCell.y, lo.z + iz * farCell.z), chi = add(clo, farCell);
+        farStart[c] = n;
+        for (int g = 0; g < nGroups; g++) {
+            const Group *G = &groups[g];
+            if (G->lo.x > G->hi.x) continue;
+            float ax = fmaxf(0, fmaxf(G->lo.x - chi.x, clo.x - G->hi.x)), ay = fmaxf(0, fmaxf(G->lo.y - chi.y, clo.y - G->hi.y)), az = fmaxf(0, fmaxf(G->lo.z - chi.z, clo.z - G->hi.z));
+            if (sqrtf(ax * ax + ay * ay + az * az) > reach[c]) continue;
+            if (n == cap) { cap *= 2; farList = realloc(farList, sizeof(int) * cap); }
+            farList[n++] = g;
+        }
+    }
+    farStart[nc] = n;
+    free(reach);
+    farOn = 1;
+    if (getenv("FILM_SAY")) fprintf(stderr, "grid: %d x %d x %d, %.1f of %d groups a cell\n", farN[0], farN[1], farN[2], (double)n / nc, nGroups);
+}
 static float map(V p, Surf *surf) {
     float best = 1e9f; int bg = -1;
     /* (near the solids, only the groups the place's cell lists: no other is nearer than GRID_R, so if what they give is
@@ -489,6 +539,23 @@ static float map(V p, Surf *surf) {
             }
             best = 1e9f; bg = -1;
         }
+    }
+    if (farOn && p.x >= farLo.x && p.y >= farLo.y && p.z >= farLo.z && p.x < farHi.x && p.y < farHi.y && p.z < farHi.z) {
+        int ix = (int)((p.x - farLo.x) / farCell.x), iy = (int)((p.y - farLo.y) / farCell.y), iz = (int)((p.z - farLo.z) / farCell.z);
+        if (ix >= farN[0]) ix = farN[0] - 1;
+        if (iy >= farN[1]) iy = farN[1] - 1;
+        if (iz >= farN[2]) iz = farN[2] - 1;
+        int c = ix + farN[0] * (iy + farN[1] * iz);
+        for (int i = farStart[c]; i < farStart[c + 1]; i++) {
+            int g = farList[i];
+            float bd = boxDist(groups[g].lo, groups[g].hi, p);
+            if (bd > best) continue;
+            float d = groupDist(&groups[g], p, NULL);
+            if (bd > 0.05f && d < bd) d = bd;
+            if (d < best) { best = d; bg = g; }
+        }
+        if (surf && bg >= 0) groupDist(&groups[bg], p, surf);
+        return best;
     }
     for (int g = 0; g < nGroups; g++) {
         float bd = boxDist(groups[g].lo, groups[g].hi, p);
@@ -905,7 +972,16 @@ static V shadeHitBase(const Hit *h, V rd, int full, V alb, V n, float ndl, float
         float sp = powf(fmaxf(dot(n, hv), 0), fmaxf(h->s.shin, 1)) * h->s.spec * sh * (ndl > 0);
         col = add(col, mul(S.sunCol, sp));
         float fr = powf(1 - fmaxf(dot(n, mul(rd, -1)), 0), 3.0f);
-        col = add(col, mul(skyUp, fr * (0.10f + 0.5f * h->s.spec) * ao * (0.4f + 0.6f * clampf(n.y + 0.6f, 0, 1))));
+        /* the sky's sheen off a surface seen edge-on -- where the sky is to be seen that way: a nose's edge against the
+           hand laid by it, a finger's against the brow, had a thin pale line of it (what stands within a centimetre
+           the way the light would come, a little off the surface so that its own curve doesn't count) */
+        float open = 1;      /* (skin only: there it shows, and the rest is as it was) */
+        if (nGroups && h->s.skin > 0 && fr > 0.02f) {
+            V rr = reflectv(rd, n);
+            float d = 0.012f, off = d * 0.4f;
+            open = mixf(1, clampf(map(add(h->p, add(mul(n, off), mul(rr, d))), NULL) / off, 0, 1), h->s.skin);
+        }
+        col = add(col, mul(skyUp, open * fr * (0.10f + 0.5f * h->s.spec) * ao * (0.4f + 0.6f * clampf(n.y + 0.6f, 0, 1))));
         if (h->s.refl > 0.01f && full) {
             V rr = reflectv(rd, n);
             col = mix3(col, skyCol(rr, 1), h->s.refl * (0.25f + 0.75f * fr));
@@ -1106,7 +1182,7 @@ int main(int argc, char **argv) {
             g->lo = v3(fminf(g->lo.x, lo.x), fminf(g->lo.y, lo.y), fminf(g->lo.z, lo.z)); g->hi = v3(fmaxf(g->hi.x, hi.x), fmaxf(g->hi.y, hi.y), fmaxf(g->hi.z, hi.z));
         } else { Group *g = &groups[nGroups++]; g->first = i; g->count = 1; g->lo = lo; g->hi = hi; }
     }
-    buildGrid();
+    buildGrid(); buildFar();
     S.sunDir = norm(S.sunDir);
     int W = S.w, H = S.h, ss = S.ss;
     V fw = norm(sub(S.target, S.eye)), rt = norm(cross(fw, S.up)), up = cross(rt, fw);

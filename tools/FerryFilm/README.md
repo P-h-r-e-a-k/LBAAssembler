@@ -54,8 +54,8 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
   dome and town are seen from the north; from the south it is a bare cliff).
 - `render/models.py` -- the models: the car ferry (after the mod's own, `Terrain/Citadel/CitadelProps.Ferry.cs`), Twinsen
   (his head after the game's own films: the egg of a head, the big eyes and their lids, the pony tail swept back out of its
-  ring, hands with fingers; dressed as the mod dresses him, in the green racing overalls, no medallion), his car on the deck (the game's buggy, its driver taken out), his rod and float, the fin on its
-  post and wheels.
+  ring, hands with fingers; dressed as the mod dresses him, in the green racing overalls, no medallion), his car on the deck (the game's buggy made round: `car_mesh` cuts every face into 36 that bulge as its corners' normals say, and builds tyres, hubs, axles and springs; `car` adds a windscreen, a steering wheel, a bumper, exhausts), the deck's and the ramps' planks (`ferry_wood`: pictures of their grain on sheets over the solids, at eight sizes, each frame taking the one that suits its view), his rod and float, the fin on its
+  post and wheels. Film 1's Twinsen has the head of films 4 and 5 (`models4.head`).
 - `render/scenelib.py`, `render/render.c` -- the scene file and the ray tracer that draws it: rounded solids blended into
   one skin, triangle files, the sea (waves, reflections, what stands under it, foam), sky, soft shadows.
 - `Export/` -- writes the game's islands (and the mod's ferry, a body) as triangle files, with the editor's own readers. A
@@ -138,6 +138,15 @@ frames changed, it leaves 1.4% as they were (0.8% with no hold), where 22 with a
       python make_film.py W/fin_T W/out DREAMT --film film3t --pack-sound --block-hold 16 --sheet --mp4
       python film4.py frames W/frames_FERRY2D --jobs 1
       python make_film.py W/frames_FERRY2D W/out FERRY2D --film film4 --pack-sound --block-hold 16 --sheet --mp4
+
+The ferry's films at 1920x1080 (a frame takes 9 to 20 seconds on four threads, the flock's 30; `FILM_ADAPTIVE` gives a pixel all of its
+samples only where it differs from its neighbours; the car's and the wood's files are made in the work folder at the first frame):
+
+      set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=4, FERRYFILM_WORK=W, FERRYFILM_RENDER=W/render.exe
+      python film1.py frames W/hd_FERRY1D --to desert --size 1920x1080 --ss 3 --jobs 1 --work W
+      python film1.py frames W/hd_FERRY1C --to citadel --only 0-53 --size 1920x1080 --ss 3 --jobs 1 --work W      (and 306-359)
+      python film4.py frames W/hd_FERRY2D --size 1920x1080 --ss 3 --jobs 1
+      python film5.py frames W/hd_FERRY3C --size 1920x1080 --ss 3 --jobs 1
 
 `DREAMFILM_ASSETS` / `_RENDER` / `_WORK` / `_SOUND_SOURCE` and `FERRYFILM_ASSETS` / `_RENDER` / `_WORK` / `FERRYFILM_SOUNDS` name the
 folders. The opening film (`tools/OpeningFilm`, `film6.py`) uses the same renderer and heads; it isn't finished, so no `INTROLB` ships.

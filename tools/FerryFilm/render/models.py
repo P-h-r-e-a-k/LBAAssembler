@@ -8,6 +8,7 @@ cross-shaped base).
 Units: a game unit / 1000 (Twinsen stands about 1.2 tall). The ferry's own frame: x across, y up from the waterline, z along,
 the wheelhouse at +z -- the bow -- and the stern at -z."""
 import math
+import os
 import numpy as np
 from scenelib import *
 
@@ -84,6 +85,7 @@ def materials(s):
     m('fin', srgb(26, 62, 104), 0.55, 46)
     m('fin_edge', srgb(16, 40, 72), 0.5, 40)
     m('post', srgb(124, 74, 36), 0.14, 14)
+    m('post_grain', srgb(104, 60, 28), 0.14, 14)
     m('post_dark', srgb(88, 50, 24), 0.12, 12)
     m('wheel', srgb(190, 136, 62), 0.2, 20)
     m('wheel_rim', srgb(110, 66, 30), 0.2, 20)
@@ -91,8 +93,11 @@ def materials(s):
 
 
 # ---------------------------------------------------------------- the ferry
-def ferry(s, clutter=True, gate_open=True):
-    """The car ferry in the current frame (origin at the waterline under its middle)."""
+def ferry(s, clutter=True, gate_open=True, wood=None):
+    """The car ferry in the current frame (origin at the waterline under its middle). wood: a folder for the pictures of
+    its planks (ferry_wood) -- without one its deck and its ramps are plain colours."""
+    if wood:
+        _wood_later(s, wood)
     g = 'hull'
     hull_lo = -0.30
     s.rbox(g, 'hull_red', (0, (DECK + hull_lo) / 2, 0), (HW, (DECK - hull_lo) / 2, HL), R=0.34, rnd=0.035)
@@ -195,11 +200,18 @@ def ferry(s, clutter=True, gate_open=True):
         with s.push(T(1.13, DECK + 0.13, 1.24) @ Ry(6)):
             for a in (-1, 1):
                 s.box(c, 'wood_dark', (a * 0.094, 0, 0), (0.02, 0.142, 0.142), rnd=0.004)
+            for y in (-0.044, 0.044):                # its boards
+                s.box(c, 'wood_dark', (0, y, 0), (0.07, 0.0035, 0.16), rnd=0, k=0.002, op=PAINT)
+        with s.push(T(1.14, DECK + 0.35, 1.25) @ Ry(30)):
+            for y in (-0.03, 0.03):
+                s.box(c, 'wood', (0, y, 0), (0.12, 0.003, 0.12), rnd=0, k=0.002, op=PAINT)
         b = 'barrel'
         bx, bz = -1.13, 1.22
         s.ellipsoid(b, 'wood', (bx, DECK + 0.21, bz), (0.15, 0.26, 0.15))
         s.box(b, 'wood', (bx, DECK + 0.47, bz), (0.3, 0.06, 0.3), op=SUB)
         s.box(b, 'wood', (bx, DECK - 0.05, bz), (0.3, 0.06, 0.3), op=SUB)
+        for a in range(0, 180, 30):                  # its staves
+            s.box(b, 'wood_dark', (bx, DECK + 0.21, bz), (0.2, 0.3, 0.003), rot=Ry(a + 10), rnd=0, k=0.002, op=PAINT)
         for y in (0.08, 0.21, 0.34):
             s.torus(b, 'iron', (bx, DECK + y, bz), 0.14 + (0.012 if y == 0.21 else 0), 0.012)
         rp = 'rope'
@@ -210,14 +222,217 @@ def ferry(s, clutter=True, gate_open=True):
             s.cyl('bollard', 'iron', (x * 1.25, DECK + 0.13, -2.36), (x * 1.25, DECK + 0.16, -2.36), 0.05, rnd=0.012)
 
 
+# ---------------------------------------------------------------- the ferry's wood
+# The solids have one colour each: close to, on a large screen, the deck and the ramps' planks are flat paint. Their grain is a
+# picture on a sheet of triangles laid a few millimetres over the solid: each plank its own tone, streaks along it, the
+# seams between, the butts' nails. The renderer reads a picture as it is (no smaller copies for far away), so the pictures
+# are made at eight sizes, each half the one before, and each frame takes the one whose dots are about a pixel where the wood is nearest (so the grain
+# never crawls).
+_WOOD_SIZES = 8
+_DECK_TILE = (1.16, 2.32)         # eight planks across, by this much along
+_RAMP_TILE = 1.24                 # four planks along the ramp
+_RAMP_SHEET = (0.02, 0.672)       # a ramp's sheet: from just over the deck to under its yellow top
+_RAMP = (-0.635, 1.72, 0.74)      # a ramp: its middle along the ferry, its half length, its height
+
+
+def _grain(rng, h, w, across, along):
+    """Noise drawn out along a plank (rows), wrapping at every edge: unit spread."""
+    f = np.fft.rfft2(rng.standard_normal((h, w)))
+    ky = np.fft.fftfreq(h)[:, None]; kx = np.fft.rfftfreq(w)[None, :]
+    f *= np.exp(-2 * math.pi ** 2 * ((kx * across) ** 2 + (ky * along) ** 2))
+    g = np.fft.irfft2(f, (h, w))
+    return g / g.std()
+
+
+def _planks(seed, w, h, n, colour, seam, seam_w, butts, grey=0.0):
+    """A picture of n planks side by side (each running down the picture, w x h dots, wrapping), 0..1 sRGB."""
+    rng = np.random.default_rng(seed)
+    fine = _grain(rng, h, w, 2.2, 70) * 0.6 + _grain(rng, h, w, 5.0, 160) * 0.5
+    broad = _grain(rng, h, w, 26, 90)
+    pw = w // n
+    img = np.zeros((h, w, 3))
+    x = np.arange(w)
+    for k in range(n):
+        sl = slice(k * pw, (k + 1) * pw if k < n - 1 else w)
+        g = np.roll(fine[:, sl], int(rng.integers(0, h)), axis=0) * 0.055 + np.roll(broad[:, sl], int(rng.integers(0, h)), axis=0) * 0.04
+        tone = 1.0 + rng.uniform(-0.09, 0.09)
+        tint = np.array([1 + rng.uniform(-0.025, 0.025), 1.0, 1 + rng.uniform(-0.03, 0.03)])
+        c = np.array(colour) / 255.0 * tone * tint
+        img[:, sl] = c[None, None, :] * (1.0 + g[:, :, None])
+        if grey:                                   # worn pale down a plank's middle
+            mid = 1 - np.abs((x[sl] - x[sl].mean()) / (pw / 2.0)) ** 2
+            img[:, sl] *= (1 + grey * mid)[None, :, None]
+        for _ in range(butts):                     # where two lengths meet end to end, and their nails
+            y = int(rng.integers(0, h)); t = max(2, int(round(seam_w * 0.5)))
+            yy = (np.arange(y - t, y + t + 1)) % h
+            img[yy, sl] = np.array(seam) / 255.0
+            for dy in (-5 * t, 5 * t):
+                for fx in (0.25, 0.75):
+                    cy, cx = (y + dy) % h, k * pw + int(pw * fx)
+                    r = max(2.0, seam_w * 0.45)
+                    Y, X = np.ogrid[-int(r) - 2:int(r) + 3, -int(r) - 2:int(r) + 3]
+                    m = np.clip(r - np.sqrt(X * X + Y * Y) + 0.5, 0, 1)
+                    ys = (cy + np.arange(-int(r) - 2, int(r) + 3)) % h; xs = (cx + np.arange(-int(r) - 2, int(r) + 3)) % w
+                    img[np.ix_(ys, xs)] = img[np.ix_(ys, xs)] * (1 - 0.75 * m[:, :, None]) + 0.75 * m[:, :, None] * np.array(seam) / 255.0 * 0.6
+    # the seams between planks: dark, soft at the edge, and the planks' own edges a little worn dark beside them
+    d = np.minimum((x - 0) % pw, (-x) % pw).astype(float)        # dots from the nearest seam (seams at k * pw)
+    line = np.clip(seam_w * 0.5 - d + 0.5, 0, 1)
+    worn = np.exp(-d / (seam_w * 1.2)) * 0.18
+    img *= (1 - worn)[None, :, None]
+    img = img * (1 - line)[None, :, None] + (np.array(seam) / 255.0)[None, None, :] * line[None, :, None]
+    return np.clip(img, 0, 1)
+
+
+def _halve(img):
+    h, w = img.shape[0] // 2 * 2, img.shape[1] // 2 * 2
+    return (img[0:h:2, 0:w:2] + img[1:h:2, 0:w:2] + img[0:h:2, 1:w:2] + img[1:h:2, 1:w:2]) / 4.0
+
+
+def _wood_tri(path, img, colour, tris, plain=None):
+    """A sheet's file: its picture (0..1, rows from v = 0), its triangles [((x, y, z, u, v, shade) x 3) or, with plain's
+    material, those of a plain colour]."""
+    rgba = np.concatenate([np.round(img * 255).astype(np.uint8), np.full(img.shape[:2] + (1,), 255, np.uint8)], axis=2)
+    mats = [(int(colour[0]), int(colour[1]), int(colour[2]), img.shape[1], img.shape[0], rgba.tobytes())]
+    if plain:
+        mats.append((plain[0], plain[1], plain[2], 0, 0, b''))
+    rec = np.zeros(len(tris), np.dtype([('m', '<i4'), ('v', '<f4', (3, 8))]))
+    for i, (mat, pts) in enumerate(tris):
+        rec['m'][i] = mat
+        for j, (px, py, pz, u, v, sh) in enumerate(pts):
+            rec['v'][i, j] = (px, py, pz, u, v, sh, sh, sh)
+    write_tri_raw(path + '.%d' % os.getpid(), mats, rec)
+    os.replace(path + '.%d' % os.getpid(), path)
+
+
+def _clip(poly, z, keep_below):
+    out = []
+    for i, a in enumerate(poly):
+        b = poly[(i + 1) % len(poly)]
+        ina, inb = (a[1] <= z) == keep_below, (b[1] <= z) == keep_below
+        if ina:
+            out.append(a)
+        if ina != inb:
+            t = (z - a[1]) / (b[1] - a[1]); out.append((a[0] + (b[0] - a[0]) * t, z))
+    return out
+
+
+def ferry_wood(folder):
+    """The pictures and sheets of the ferry's planks, at every size: deck_<n>.tri (the deck's top with its yellow lines,
+    in the ferry's frame at the deck's height) and ramp_<n>.tri (one face of a ramp's planks: in its own plane x = 0,
+    y up from the deck, z along)."""
+    os.makedirs(folder, exist_ok=True)
+    deck_c, deck_d, ramp_c, ramp_d, line_c = (84, 86, 70), (62, 64, 52), (170, 146, 92), (70, 62, 44), (214, 178, 60)
+    # the deck: its outline (the solid's painted top, inside the kerb), in two parts -- it is darker toward the bow
+    hw, hl, R = HW - 0.085, HL - 0.085, 0.27
+    outline = []
+    for cx, cz, a0 in ((hw - R, hl - R, 0), (-(hw - R), hl - R, 90), (-(hw - R), -(hl - R), 180), (hw - R, -(hl - R), 270)):
+        for j in range(9):
+            a = math.radians(a0 + 90 * j / 8.0)
+            outline.append((cx + R * math.cos(a), cz + R * math.sin(a)))
+    dark = (62 / 84.0) ** 2.2
+    tris = []
+    for part, shade in ((_clip(outline, 1.1, True), 1.0), (_clip(outline, 1.1, False), dark)):
+        cx = sum(p[0] for p in part) / len(part); cz = sum(p[1] for p in part) / len(part)
+
+        def vx(p):
+            return (p[0], 0.0, p[1], p[0] / _DECK_TILE[0], p[1] / _DECK_TILE[1], shade)
+        for i, a in enumerate(part):
+            tris.append((0, (vx((cx, cz)), vx(a), vx(part[(i + 1) % len(part)]))))
+    lw, up = 0.022, 0.002
+    for x0, x1, z0, z1 in [(x - lw, x + lw, -0.62 - 1.75, -0.62 + 1.75) for x in (-0.95, 0.95)] + [(-0.95 - lw, 0.95 + lw, z - lw, z + lw) for z in (-2.37, 1.13)]:
+        q = [(x0, up, z0, 0, 0, 1), (x1, up, z0, 0, 0, 1), (x1, up, z1, 0, 0, 1), (x0, up, z1, 0, 0, 1)]
+        tris.append((1, (q[0], q[1], q[2]))); tris.append((1, (q[0], q[2], q[3])))
+    img = _planks(11, 1024, 1024, 8, deck_c, deck_d, 0.012 / (_DECK_TILE[0] / 1024), 2, grey=0.06)
+    for n in range(_WOOD_SIZES):
+        _wood_tri(os.path.join(folder, 'deck_%d.tri' % n), img, deck_c, tris, line_c)
+        img = _halve(img)
+    # a ramp's planks stand upright: the picture's planks run up it; darker and damp toward the deck
+    y0, y1 = _RAMP_SHEET; zh = _RAMP[1] - 0.02
+    img = _planks(23, 1024, 512, 4, ramp_c, ramp_d, 0.016 / (_RAMP_TILE / 1024), 0)
+    rows = np.linspace(0, 1, 512)[:, None, None]       # (row 0 at the deck)
+    img = img * (0.86 + 0.14 * np.clip(rows / 0.3, 0, 1) ** 0.7)
+
+    def rv(z, y):
+        return (0.0, y, z, z / _RAMP_TILE, 0.02 + 0.96 * (y - y0) / (y1 - y0), 1.0)
+    tris = [(0, (rv(-zh, y0), rv(zh, y0), rv(zh, y1))), (0, (rv(-zh, y0), rv(zh, y1), rv(-zh, y1)))]
+    for n in range(_WOOD_SIZES):
+        _wood_tri(os.path.join(folder, 'ramp_%d.tri' % n), img, ramp_c, tris)
+        img = _halve(img)
+
+
+def _wood_size(s, pts, n, a, dot):
+    """Which size of picture a sheet takes in this frame's view -- pts: places on it (world), n: its normal, a: the way
+    across its grain, dot: a dot of its largest picture -- and how far its farthest place is; (None, far) out of view."""
+    eye = np.asarray(s.eye, float)
+    f = unit(np.asarray(s.target, float) - eye); r = unit(np.cross(f, np.asarray(s.up, float))); u = np.cross(r, f)
+    th = math.tan(math.radians(s.fov) / 2); pix = 2 * th / s.h
+    got = []; far = 0.0
+    for p in pts:
+        v = p - eye; d = float(v @ f)
+        far = max(far, float(np.linalg.norm(v)))
+        if d < 0.05 or abs(v @ r) > d * th * s.w / s.h * 1.05 or abs(v @ u) > d * th * 1.05:
+            continue
+        v = unit(v); vn = float(v @ n)
+        if abs(vn) < 1e-3:
+            continue
+        got.append(max(abs(float((w - v * (w @ n) / vn) @ a)) for w in (r * pix * d, u * pix * d)))
+    if not got:
+        return None, far
+    got.sort()
+    return max(0, int(math.ceil(math.log2(max(got[len(got) * 3 // 10], 1e-6) / dot) - 0.5))), far
+
+
+def _wood_later(s, folder):
+    """The ferry's sheets of wood go into the scene as it is written: which size they take hangs on the view, set after."""
+    if os.environ.get('FERRYFILM_PLAIN'):
+        return
+    Mf = s.M.copy(); write = s.write
+
+    def late(path):
+        if not all(os.path.exists(os.path.join(folder, '%s_%d.tri' % (nm, _WOOD_SIZES - 1))) for nm in ('deck', 'ramp')):
+            ferry_wood(folder)
+        rot = Mf[:3, :3]
+
+        def place(nm, local, pts, n, a, dot, spec, shin):
+            m = Mf @ local
+            size, far = _wood_size(s, [(m @ np.array([p[0], p[1], p[2], 1.0]))[:3] for p in pts], unit(m[:3, :3] @ np.array(n, float)), unit(m[:3, :3] @ np.array(a, float)), dot)
+            if size is None or far > 24.0 or (np.asarray(s.eye, float) - m[:3, 3]) @ (m[:3, :3] @ np.array(n, float)) < 0:
+                return       # (out of view, too far for it to tell, or seen from behind: the solid hides it)
+            size = min(size, _WOOD_SIZES - 1)
+            # (clear of the solid under it by more than the renderer's step can miss at that distance)
+            s.mesh(os.path.join(folder, '%s_%d.tri' % (nm, size)), m @ T(*(np.array(n, float) * min(0.012, max(0.004, 0.0008 * far)))), 0.0, 0, spec, shin)
+        place('deck', T(0, DECK, 0), [(x, 0, z) for x in np.linspace(-1.3, 1.3, 9) for z in np.linspace(-2.6, 1.4, 15)], (0, 1, 0), (1, 0, 0), _DECK_TILE[0] / 1024, 0.08, 12)
+        zc, zh, h = _RAMP
+        for x in (-1, 1):
+            for face in (-1, 1):
+                local = T(x * (HW - 0.05), DECK, zc) @ Rz(-x * 7) @ T(face * 0.035, 0, 0)
+                place('ramp', local, [(0, y, z) for y in (0.1, 0.35, 0.6) for z in np.linspace(-zh, zh, 12)], (face, 0, 0), (0, 0, 1), _RAMP_TILE / 1024, 0.15, 16)
+        write(path)
+    s.write = late
+
+
 # ---------------------------------------------------------------- his car
+# The game's buggy (BODY.HQR 14) has 451 faces: on a large screen its shell is a folded-paper one and its wheels are grey
+# prisms. The film's car is that body made round -- every face cut into small ones that bulge the way its corners' normals
+# say (Phong tessellation), the same outline and the same yellow, green and red -- with a dark bead along every join of two
+# colours, and what a car has that the game's faces only stand for built on it from solids (car): tyres with a tread and
+# dished hubs, axles and springs, a windscreen in a frame, a steering wheel, dials, an exhaust.
+CAR_WHEELS = [(0.5325, 0.199, -0.333, 0.200, 0.133), (0.5165, 0.133, 0.400, 0.133, 0.1165)]     # x (each side), y, z, radius, half width
+_CAR_FINE = 6            # each face in 6 x 6
+_CAR_EVEN = 4            # how many times it is evened out
+_CAR_ROUND = 0.7         # how far toward the round shape (0: the game's flat faces)
+
+
 def car_mesh(src, out):
     """Twinsen's car, empty: the game's buggy (entity 12's body while he drives, BODY.HQR 14, written by Export's `body`) with
     its driver taken out -- there is no body of the car alone, and he is at the stern with his rod. The driver is told from
     the car by his colours and his place: his skin, his hair, his eyes, the cord and the medallion, and the faces of his
-    tunic and legs, which share the seat's green but stand over its middle. Game units; the car's nose at +z."""
+    tunic and legs, which share the seat's green but stand over its middle. Its wheels, struts, lamps, windscreen and steering
+    wheel are left out too (car builds them), and the shell is made round. Game units; the car's nose at +z. Writes `out`
+    and, beside it, `<out>_trim.tri`: the beads along the colours' joins."""
     mats, tris = read_tri(src)
     skin, hair, cord, gold, seat = (204, 188, 164), (96, 68, 48), (192, 164, 104), (180, 156, 96), (76, 112, 88)
+    tyre, hub, strut, lamp, screen, wheel = (136, 136, 120), (164, 164, 180), None, (184, 188, 196), None, None
     keep = []
     for t in tris:
         col = mats[t['m']][:3]
@@ -232,14 +447,275 @@ def car_mesh(src, out):
                   or (col == seat and mid and y1 > 420))                                                  # his tunic, his legs
         if not driver:
             keep.append(t)
-    # its colours as the game shows them in the sun: the paint a little richer than the palette's middle step, the tyres dark
+    # what car() builds: the wheels (every face that reaches out to them) and their struts, the lamps on the nose, the
+    # windscreen (the arch at z 200, x within 233), the steering wheel (the flat piece at z 166)
+    body = []
+    SCREEN = {(sx * x, y, z) for sx in (-1, 1) for x, y, z in ((233, 499, 200), (166, 632, 200), (66, 665, 200), (100, 532, 266))}
+    shell = [i for i, mt in enumerate(mats) if mt[:3] == (180, 156, 96)][0]
+    for t in keep:
+        v = np.round(t['v'][:, :3])
+        ax = np.abs(v[:, 0])
+        grey = len(set(mats[t['m']][:3])) == 1 or max(mats[t['m']][:3]) - min(mats[t['m']][:3]) < 30
+        if grey and ax.max() >= 399:
+            continue
+        if grey and ax.min() >= 140 and v[:, 1].max() <= 266 and (v[:, 2].min() >= 386 or v[:, 2].max() <= -133) and ax.max() > 240:
+            continue                                                                                     # the struts
+        if (v[:, 2] == 166).all() and ax.max() <= 66:
+            continue                                                                                     # the steering wheel
+        if all(tuple(q) in SCREEN for q in v):
+            continue                                                                                     # the windscreen
+        if grey and v[:, 2].min() >= 533:
+            t = t.copy(); t['m'] = shell                                                                 # the lamps' faces: the nose's skin under car()'s lamps
+        body.append(t)
+
+    # its colours as the game shows them in the sun: the paint a little richer than the palette's middle step
     def paint(m):
         r, g, b = m[:3]
-        if (r, g, b) == (136, 136, 120):
-            return (62, 62, 58) + tuple(m[3:])
+        if max(r, g, b) - min(r, g, b) < 30:
+            return (58, 58, 56)
         mean = (r + g + b) / 3
-        return tuple(int(max(0, min(255, mean + (c - mean) * 1.45))) for c in (r, g, b)) + tuple(m[3:])
-    write_tri_raw(out, [paint(m) for m in mats], np.array(keep, dtype=tris.dtype))
+        return tuple(int(max(0, min(255, mean + (c - mean) * 1.45))) for c in (r, g, b))
+    cols = [paint(m) for m in mats]
+    # the corners' normals: all the faces at a corner, by their angle there (a thin sheet's two sides cancel: it stays flat)
+    P = np.array([np.round(t['v'][:, :3]) for t in body], float)
+    mi = [int(t['m']) for t in body]
+    acc = {}
+    for tri in P:
+        fn = np.cross(tri[1] - tri[0], tri[2] - tri[0])
+        if np.linalg.norm(fn) < 1e-6:
+            continue
+        fn = fn / np.linalg.norm(fn)
+        for k in range(3):
+            e1, e2 = unit(tri[(k + 1) % 3] - tri[k]), unit(tri[(k + 2) % 3] - tri[k])
+            w = math.acos(max(-1.0, min(1.0, float(np.dot(e1, e2)))))
+            a = acc.setdefault(tuple(tri[k]), [np.zeros(3), 0.0])
+            a[0] += fn * w; a[1] += w
+    nrm = {}
+    for key, (sm, w) in acc.items():
+        L = np.linalg.norm(sm)
+        nrm[key] = sm / L if L > 0.45 * w else np.zeros(3)
+
+    def bulge(tri, b):
+        p = b[0] * tri[0] + b[1] * tri[1] + b[2] * tri[2]
+        q = np.zeros(3)
+        for k in range(3):
+            n = nrm.get(tuple(tri[k]), np.zeros(3))
+            q += b[k] * (p - np.dot(p - tri[k], n) * n)
+        return p + _CAR_ROUND * (q - p)
+    n = _CAR_FINE
+    out_t = []
+    for tri, m in zip(P, mi):
+        g = {}
+        for i in range(n + 1):
+            for j in range(n + 1 - i):
+                g[i, j] = bulge(tri, (1 - (i + j) / n, i / n, j / n))
+        for i in range(n):
+            for j in range(n - i):
+                out_t.append((m, (g[i, j], g[i + 1, j], g[i, j + 1])))
+                if i + j < n - 1:
+                    out_t.append((m, (g[i + 1, j], g[i + 1, j + 1], g[i, j + 1])))
+    # ... and evened out: each corner of the small faces drawn toward the middle of its neighbours and back (Taubin's two
+    # steps, which don't shrink it), but for those on an open rim; the bulge alone leaves a dent at every corner of the game's
+    key = lambda q: (int(round(q[0] * 20)), int(round(q[1] * 20)), int(round(q[2] * 20)))
+    ids, pos = {}, []
+    faces = []
+    for _, tri in out_t:
+        f = []
+        for q in tri:
+            kq = key(q)
+            if kq not in ids:
+                ids[kq] = len(pos); pos.append(np.array(q, float))
+            f.append(ids[kq])
+        faces.append(f)
+    pos = np.array(pos)
+    ecount = {}
+    for f in faces:
+        for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+            if a != b:
+                ecount[min(a, b), max(a, b)] = ecount.get((min(a, b), max(a, b)), 0) + 1
+    fixed = np.zeros(len(pos), bool)
+    nb = [[] for _ in pos]
+    for (a, b), c in ecount.items():
+        nb[a].append(b); nb[b].append(a)
+        if c != 2:
+            fixed[a] = fixed[b] = True
+    for it in range(2 * _CAR_EVEN):
+        lam = 0.5 if it % 2 == 0 else -0.53
+        avg = np.array([pos[n_].mean(0) if n_ else pos[i] for i, n_ in enumerate(nb)])
+        pos = np.where(fixed[:, None], pos, pos + lam * (avg - pos))
+    even = lambda q: pos[ids[key(q)]]
+    out_t = [(m, tuple(pos[i] for i in f)) for (m, _), f in zip(out_t, faces) if len(set(f)) == 3]
+    write_tri(out + '.%d' % os.getpid(), cols, out_t)
+    # the beads: along every edge two faces of different colours share
+    edges = {}
+    for tri, m in zip(P, mi):
+        for k in range(3):
+            a, b = tuple(tri[k]), tuple(tri[(k + 1) % 3])
+            edges.setdefault((min(a, b), max(a, b)), []).append((cols[m], tri, k))
+    trim = []
+    r, sides = 5.0, 6
+    for (a, b), fs in edges.items():
+        if len(fs) != 2 or fs[0][0] == fs[1][0]:
+            continue
+        _, tri, k = fs[0]
+        pts = []
+        for i in range(n + 1):
+            bc = [0.0, 0.0, 0.0]; bc[k] = 1 - i / n; bc[(k + 1) % 3] = i / n
+            pts.append(even(bulge(tri, bc)))
+        for p0, p1 in zip(pts, pts[1:]):
+            ax = unit(p1 - p0)
+            u = unit(np.cross(ax, (0.31, 0.2, 0.93))); w = np.cross(ax, u)
+            ring = [u * math.cos(2 * math.pi * j / sides) * r + w * math.sin(2 * math.pi * j / sides) * r for j in range(sides)]
+            for j in range(sides):
+                c0, c1 = ring[j], ring[(j + 1) % sides]
+                trim.append((0, (p0 + c0, p1 + c0, p0 + c1))); trim.append((0, (p1 + c0, p1 + c1, p0 + c1)))
+    write_tri(out[:-4] + '_trim.tri.%d' % os.getpid(), [(44, 38, 30)], trim)
+    os.replace(out[:-4] + '_trim.tri.%d' % os.getpid(), out[:-4] + '_trim.tri')       # (whole files only: several frames may be drawn at once)
+    tyres, metal = _car_running_gear()
+    for nm, cl, tr in (('_tyres.tri', [(34, 34, 36), (13, 13, 14)], tyres), ('_metal.tri', [(190, 192, 200), (104, 106, 116), (210, 212, 216), (46, 46, 50)], metal)):
+        write_tri(out[:-4] + nm + '.%d' % os.getpid(), cl, tr)
+        os.replace(out[:-4] + nm + '.%d' % os.getpid(), out[:-4] + nm)
+    os.replace(out + '.%d' % os.getpid(), out)
+
+
+def _tube(tris, mat, a, b, r, sides=10, r2=None):
+    a = np.asarray(a, float); b = np.asarray(b, float)
+    ax = unit(b - a)
+    u = unit(np.cross(ax, (0.31, 0.2, 0.93))); w = np.cross(ax, u)
+    r2 = r if r2 is None else r2
+    ring = [u * math.cos(2 * math.pi * j / sides) + w * math.sin(2 * math.pi * j / sides) for j in range(sides)]
+    for j in range(sides):
+        c0, c1 = ring[j], ring[(j + 1) % sides]
+        tris.append((mat, (a + c0 * r, b + c0 * r2, a + c1 * r))); tris.append((mat, (b + c0 * r2, b + c1 * r2, a + c1 * r)))
+        tris.append((mat, (a, a + c0 * r, a + c1 * r))); tris.append((mat, (b, b + c1 * r2, b + c0 * r2)))
+
+
+def _ball(tris, mat, c, r, n=8):
+    c = np.asarray(c, float)
+    P = lambda i, j: c + r * vec(math.cos(math.pi * i / n), math.sin(math.pi * i / n) * math.cos(2 * math.pi * j / (2 * n)), math.sin(math.pi * i / n) * math.sin(2 * math.pi * j / (2 * n)))
+    for i in range(n):
+        for j in range(2 * n):
+            tris.append((mat, (P(i, j), P(i + 1, j), P(i, j + 1)))); tris.append((mat, (P(i + 1, j), P(i + 1, j + 1), P(i, j + 1))))
+
+
+def _car_running_gear():
+    """The wheels, axles and springs as triangles (game units): (the rubber, the metal). A tyre is turned from its section -- a
+    flat tread with three grooves round it, round shoulders, a side wall -- with a cut across the tread every few steps
+    round; a hub is a dish with a rim, a cap in its middle and five nuts."""
+    tyres, metal = [], []
+    for wx, wy, wz, r, hw in CAR_WHEELS:
+        wx, wy, wz, r, hw = wx * 1000, wy * 1000, wz * 1000, r * 1000, hw * 1000
+        N = 84 if r > 150 else 60
+        every = 6
+        d = r * 0.05
+        # the section, from the inner face's middle round to the outer's: (along the axle, radius, material, on the tread)
+        hubp = [(0.62, 0.0, 2), (0.68, 0.1, 2), (0.66, 0.19, 2), (0.5, 0.2, 1), (0.5, 0.36, 1), (0.62, 0.4, 0), (0.7, 0.5, 0), (0.86, 0.54, 0), (0.93, 0.6, 0), (0.9, 0.63, 0)]
+        tread = [(0.9, 0.64), (1.0, 0.76), (0.985, 0.88), (0.9, 0.955), (0.78, 0.992), (0.7, 1.0)]
+        sec = [(-u * hw, f * r, 'm', mt, False) for u, f, mt in hubp]
+        sec += [(-u * hw, f * r, 't', 0, False) for u, f in tread]
+        for g in (-0.4, 0.0, 0.4):
+            sec += [((g - 0.06) * hw, r, 't', 0, True), ((g - 0.045) * hw, r - d, 't', 1, True), ((g + 0.045) * hw, r - d, 't', 0, True), ((g + 0.06) * hw, r, 't', 0, True)]
+        sec += [(u * hw, f * r, 't', 0, False) for u, f in reversed(tread)]
+        sec += [(u * hw, f * r, 'm', mt, False) for u, f, mt in reversed(hubp)]
+        for side in (-1, 1):
+            c = vec(side * wx, wy, wz)
+
+            def ring(j, cut):
+                a = 2 * math.pi * j / N
+                out = []
+                for u, rad, _, _, on in sec:
+                    rr = min(rad, r - d) if (cut and on) else rad
+                    out.append(c + vec(side * u, rr * math.cos(a), rr * math.sin(a)))
+                return out
+            for j in range(N):
+                cut = j % every == 0
+                A, B = ring(j, cut), ring(j + 1, cut)
+                for q in range(len(sec) - 1):
+                    kind, mt = sec[q + 1][2], sec[q + 1][3]
+                    if sec[q][2] != kind:
+                        kind, mt = 't', 0
+                    if cut and sec[q][4] and sec[q + 1][4]:
+                        mt = 1
+                    lst = tyres if kind == 't' else metal
+                    lst.append((mt, (A[q], A[q + 1], B[q]))); lst.append((mt, (A[q + 1], B[q + 1], B[q])))
+                nxt = (j + 1) % every == 0
+                if nxt != cut:                    # the cut's wall
+                    W = ring(j + 1, nxt)
+                    for q in range(len(sec) - 1):
+                        tyres.append((1, (B[q], B[q + 1], W[q]))); tyres.append((1, (B[q + 1], W[q + 1], W[q])))
+            for e in (-1, 1):                     # the nuts, on each face
+                for j in range(5):
+                    a = 2 * math.pi * j / 5 + 0.3
+                    _ball(metal, 2, c + vec(e * hw * 0.5, r * 0.28 * math.cos(a), r * 0.28 * math.sin(a)), r * 0.055, 6)
+    for side in (-1, 1):
+        X = lambda x, y, z: vec(side * x, y, z)
+        _tube(metal, 3, X(150, 195, -333), X(480, 199, -333), 22)
+        _tube(metal, 3, X(170, 140, -140), X(440, 210, -320), 14)
+        _tube(metal, 3, X(130, 165, 400), X(470, 133, 400), 17)
+        _tube(metal, 3, X(200, 270, 400), X(420, 138, 400), 10)
+        _tube(metal, 3, X(210, 200, 200), X(440, 160, 370), 9)             # the steering rod
+        a, b = X(200, 270, 400), X(420, 138, 400)                           # the spring on the front strut: a coil round it
+        ax = unit(b - a); u = unit(np.cross(ax, (0.31, 0.2, 0.93))); w = np.cross(ax, u)
+        turns, n = 6, 96
+        P = lambda i: a + (b - a) * (0.14 + 0.62 * i / n) + (u * math.cos(2 * math.pi * turns * i / n) + w * math.sin(2 * math.pi * turns * i / n)) * 21
+        for i in range(n):
+            _tube(metal, 2, P(i), P(i + 1), 5.5, 6)
+    return tyres, metal
+
+
+def car_materials(s):
+    m = s.mat
+    m('tyre', srgb(34, 34, 36), 0.25, 14)
+    m('tyre_groove', srgb(12, 12, 13), 0.05, 8)
+    m('hub', srgb(186, 188, 196), 0.9, 70, refl=0.25)
+    m('hub_dark', srgb(70, 72, 80), 0.5, 40)
+    m('chrome', srgb(206, 208, 212), 1.0, 110, refl=0.45)
+    m('car_iron', srgb(46, 46, 50), 0.5, 40)
+    m('screen', srgb(120, 196, 176), 1.0, 160, refl=0.6)
+    m('car_black', srgb(22, 22, 24), 0.5, 50)
+    m('car_dial', srgb(238, 236, 224), 0.4, 40)
+    m('car_red', srgb(196, 44, 40), 0.5, 50)
+    m('car_seat', srgb(96, 58, 34), 0.25, 22)
+    m('car_seat_dark', srgb(58, 34, 20), 0.2, 18)
+
+
+def car(s, tri, m):
+    """Twinsen's car, m its frame (a world matrix; the game's units: the nose at +z, the wheels on y 0): car_mesh's shell
+    and beads (tri: the shell's file) and, on them, the solids. Parked: its wheels don't turn."""
+    car_materials(s)
+    s.mesh(tri, m, smooth_deg=42, spec=0.5, shin=60)
+    s.mesh(tri[:-4] + '_trim.tri', m, smooth_deg=80, spec=0.1, shin=10)
+    s.mesh(tri[:-4] + '_tyres.tri', m, smooth_deg=40, spec=0.22, shin=14)
+    s.mesh(tri[:-4] + '_metal.tri', m, smooth_deg=50, spec=0.9, shin=70)
+    with s.push(np.linalg.inv(s.M) @ m @ Sc(1000.0)):          # (metres from here)
+        # the bumper: a bright bar round the nose's lip
+        lip = [(sx * x, 0.252, z) for sx, x, z in ((-1, 0.272, 0.5), (-1, 0.24, 0.612), (-1, 0.19, 0.662), (-1, 0.13, 0.703), (-1, 0.07, 0.722), (1, 0.0, 0.73),
+                                               (1, 0.07, 0.722), (1, 0.13, 0.703), (1, 0.19, 0.662), (1, 0.24, 0.612), (1, 0.272, 0.5))]
+        for q0, q1 in zip(lip, lip[1:]):
+            s.capsule('car_bumper', 'chrome', q0, q1, 0.017)
+        # the windscreen: green glass in a bright frame, standing where the game's arch does
+        w = 'car_screen'
+        lean = T(0, 0.49, 0.205) @ Rx(-12)
+        s.rbox(w, 'chrome', (0, 0, 0), (0.236, 0.0075, 0.094), R=0.085, rnd=0.006, rot=lean @ T(0, 0.092, 0) @ Rx(90))
+        s.rbox(w + '_glass', 'screen', (0, 0, 0), (0.22, 0.011, 0.079), R=0.07, rnd=0.004, rot=lean @ T(0, 0.092, 0) @ Rx(90))
+        s.box(w, 'chrome', (0, 0, 0), (0.25, 0.1, 0.03), rot=lean @ T(0, -0.1, 0), rnd=0, op=SUB)       # (cut off at the scuttle)
+        for side in (-1, 1):                                                         # its stays
+            s.capsule(w, 'chrome', (side * 0.2, 0.5, 0.215), (side * 0.13, 0.5, 0.3), 0.008)
+        # the steering wheel on its column, the dials
+        c = 'car_cockpit'
+        hub_ = vec(0, 0.475, 0.13)
+        s.capsule(c, 'car_iron', hub_, (0, 0.42, 0.24), 0.012)
+        tilt = T(*hub_) @ Rx(64)
+        s.torus(c, 'car_black', (0, 0, 0), 0.068, 0.011, rot=tilt)
+        for j in range(3):
+            d = (tilt @ np.array([math.sin(2 * math.pi * j / 3), 0, math.cos(2 * math.pi * j / 3), 0]))[:3]
+            s.capsule(c, 'chrome', hub_, hub_ + d * 0.066, 0.006)
+        s.sphere(c, 'car_red', hub_ + (tilt @ np.array([0, -0.006, 0, 0]))[:3], 0.017)
+        # the exhaust: two pipes out under the tail
+        e = 'car_exhaust'
+        for side in (-1, 1):
+            s.cyl(e, 'chrome', (side * 0.1, 0.2, -0.47), (side * 0.11, 0.19, -0.585), 0.022, rnd=0.004)
+            s.cyl(e, 'car_black', (side * 0.1, 0.2, -0.5), (side * 0.111, 0.189, -0.6), 0.015, rnd=0.002, op=SUB)
 
 
 def ferry_foam(s, x, z, heading_deg, speed=1.0):
@@ -663,6 +1139,9 @@ def fin_post(s, fin_tri, m, wheel_turn=0.0, depth=1.05, wobble=0.0):
         s.box(g, 'post', (0, -depth / 2, 0), (pw, depth / 2, pw), rnd=0.008)
         for i in range(1, 9):       # the grain's bands
             s.box(g, 'post_dark', (0, -depth * i / 9 + 0.02, 0), (pw + 0.02, 0.004, pw + 0.02), rnd=0, op=PAINT, k=0.003)
+        for x, w in ((-0.024, 0.0025), (-0.009, 0.0015), (0.006, 0.003), (0.021, 0.0015), (0.03, 0.002)):      # and its streaks, down every side
+            s.box(g, 'post_grain', (x, -depth / 2, 0), (w, depth / 2, pw + 0.02), rnd=0, op=PAINT, k=0.002)
+            s.box(g, 'post_grain', (0, -depth / 2, -x), (pw + 0.02, depth / 2, w), rnd=0, op=PAINT, k=0.002)
         s.box(g, 'post', (0, 0.0, 0), (pw + 0.016, 0.022, 0.12), rnd=0.008)                   # the cap the fin stands on
         s.sphere(g, 'nail', (pw + 0.004, -0.06, 0), 0.01); s.sphere(g, 'nail', (pw + 0.004, -0.12, 0), 0.01)
         # the cross-bar half-way down: a thin stick through the post
