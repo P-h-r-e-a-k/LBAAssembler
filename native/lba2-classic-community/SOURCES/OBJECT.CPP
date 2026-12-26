@@ -5581,8 +5581,10 @@ S32 AffOneObject(T_SORT *pt) {
                             }
                             return TRUE;
                         }
-                    } else if (numobj == NumObjFollow)
+                    } else if (numobj == NumObjFollow) {
                         TestNumObjFollow = TRUE;
+                        FollowCamObstructSeen();
+                    }
                     // (behind the Casino ring's table: its canvas drawn again over the table's bricks just pasted -- RACEMOD.CPP)
                     RaceMod_RedrawOver(numobj);
                 }
