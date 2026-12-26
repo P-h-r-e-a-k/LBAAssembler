@@ -139,10 +139,10 @@
   <ItemGroup>
     <EmbeddedResource Include="music\*.ogg;music\*.txt" LogicalName="Music/%(Filename)%(Extension)" />
   </ItemGroup>
-  <!-- the ferry's own films (tools/FerryFilm, made on the branch ferry-film-1): films\FERRY<n>D.SMK toward the Desert, FERRY<n>C.SMK toward
+  <!-- the ferry's own films (tools/FerryFilm, made on the branch ferry-film-1): films\FERRY<n>D.MPG toward the Desert, FERRY<n>C.MPG toward
        Citadel. The program carries them; the story build puts them into the game folder's VIDEO\ (Terrain/FerryFilms.cs), where the engine
-       plays one in a crossing film's place (RACEMOD.CPP RaceMod_FerryFilm); films\SPELL1.SMK the lighthouse's spell, by name from its
-       script (RaceTrackStory.Chapters.cs); films\DREAMT.SMK and DREAMF.SMK the ends of Polar Island's dream (RACEMOD.CPP DreamFilm). They are in a library of
+       plays one in a crossing film's place (RACEMOD.CPP RaceMod_FerryFilm); films\SPELL1.MPG the lighthouse's spell, by name from its
+       script (RaceTrackStory.Chapters.cs); films\DREAMT.MPG and DREAMF.MPG the ends of Polar Island's dream (RACEMOD.CPP DreamFilm). They are in a library of
        their own, LBRAFilms.dll, so that a single-file program still compresses this one. LBRA's installer carries them the same. -->
   <ItemGroup>
     <ProjectReference Include="films\LBRAFilms.csproj" />

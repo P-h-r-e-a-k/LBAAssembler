@@ -8631,7 +8631,7 @@ static int s_povWas = 0;
 S32 RaceMod_DriveIn(S32 scene);
 
 // The dream's ending (dream_any_end=, wake=): a film of its own between the white the race fades to and the scene he wakes up in, by who got
-// to the peak first -- DREAMT Twinsen, DREAMF FunFrock -- where the game folder has it (VIDEO\DREAMT.SMK, DREAMF.SMK: Acf_LooseFilm). The
+// to the peak first -- DREAMT Twinsen, DREAMF FunFrock -- where the game folder has it (VIDEO\DREAMT.MPG, DREAMF.MPG: Acf_LooseFilm). The
 // film ends in black as every film does (PlayAcf), so the waking scene fades in from black and not from white. FALSE: no such film.
 static int DreamFilm(int won) {
     const char *name = won ? "DREAMT" : "DREAMF";
@@ -30349,7 +30349,7 @@ void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
     told = TimerRefHR;
 }
 // The ferry's own films (the user, 2026-12-18: "model a new movie for when Twinsen is taking the Ferry between Citadel and Desert Island,
-// we'll probably end up modelling 3 different ferry videos"): files beside the movie bank, FERRY1.SMK to FERRY9.SMK (PLAYACF.CPP
+// we'll probably end up modelling 3 different ferry videos"): files beside the movie bank, FERRY1.MPG to FERRY9.MPG (PLAYACF.CPP
 // Acf_LooseFilm; made by tools/FerryFilm), played in the place of the game's own crossing films. The game's scripts (the quays' and the
 // sea's scenes: 43, 197 out to the Desert; 60, 200 back to Citadel) play BOAT2 -- the departure -- and then one of BOAT1, BOAT3 and BOAT4,
 // never the one before (game variable 108). Asked for one of those three, this gives one of the ferry's own instead, every crossing, never
@@ -30357,8 +30357,8 @@ void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
 // nothing) -- the ferry's own film is the whole crossing, and the game's departure ahead of it showed the hovercraft pulling out before
 // the new ferry did (the user, 2026-12-21, from a friend's play: "During the ferry crossing, it looked like two movies played, the original
 // movie of the ferry pulling out of port, followed by our new one, we should make sure only our movies are playing"). A film can come in two cuts, one
-// for each way across, the islands in it the right way round: FERRY<n>D.SMK toward the Desert, FERRY<n>C.SMK toward Citadel; either
-// missing, FERRY<n>.SMK is played both ways. The game's own bookkeeping (108, FLAG_ACF) goes on as if its film had played.
+// for each way across, the islands in it the right way round: FERRY<n>D.MPG toward the Desert, FERRY<n>C.MPG toward Citadel; either
+// missing, FERRY<n>.MPG is played both ways. The game's own bookkeeping (108, FLAG_ACF) goes on as if its film had played.
 #define RACE_FERRY_FILMS 9
 const char *RaceMod_FerryFilm(const char *name) {
     static char s_film[16];
