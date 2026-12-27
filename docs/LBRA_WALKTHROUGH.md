@@ -1274,6 +1274,9 @@ under the gas. You go see. You fast. Grr. Good."
 
 The elevator takes them down to Wannies Island.
 
+Any time after that he can go back down: through the elevator's front doors beside the start line, or by the panel at the small lift door on
+the walkway (Action, then Down). The small door is also where he comes out when he returns from the cloud.
+
 ---
 
 ## Chapter 9: Wannies Island

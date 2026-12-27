@@ -14,6 +14,10 @@ namespace LBAAssembler.Terrain;
 //       - UP: "Looks like it doesn't work from here." (and after that, "Nothing. It really doesn't work from here.");
 //       - DOWN: once the race is won (the chapter past 8) down to the undergas, as the win takes him (Wannies Island, scene 98); before it,
 //         the monkey monster's note taped over the button;
+//     Its front doors, by the start line, are the way down too, as in the game: once the race is won he walks in and rides down (until
+//     2026-12-27 they were on only for someone who had just ridden up -- "after going up to see God and back down Twinsen appears unable to
+//     get back into the elevator to go down to the wannies", the user -- and their zone began at the game's floor, the build's being 380
+//     lower there, its box cut down under the start straight: walked under, not into). Before it, Action there is the panel's too;
 //   - the Wannies' hall at the lift's foot (scene 123, ElevatorFoot): its two buttons up (actors 14 and 15, the game's way back up -- kept
 //     after the race is won: the game has them only with game variable 160, which no chapter of the story's sets): the first time "Hang on,
 //     a secret button! Push it? Who wouldn't.", then every time "Up, or super up?" -- up: the game's ride; super up: the game's ride up the
@@ -32,6 +36,8 @@ internal static partial class RaceTrackStory
     private const int RideUp = 5, RideWait = 6, CabClimb = 4, CabArrive = 5;
     // (the panel's UP tried: the scene's variable)
     private const int PanelUpTried = 61;
+    // (the front doors: the game's zone and its way down, both in the same place; how low they start now, under the floor there)
+    private const int FrontDoors = 1, FrontDoorsSwitch = 1, FrontDoorsLow = 3400;
     // (the panel's post: off the landing, on the walkway by the lift's door)
     private const int PanelOffX = 150, PanelOffZ = -300;
     // (the Wannies' hall at the lift's foot: its two buttons up, actors 14 and 15 -- the game's; the secret button found: a game variable)
@@ -108,6 +114,10 @@ internal static partial class RaceTrackStory
                 return _ => { };
             }
             var landing = model.TrackPoints[PlatformLanding];
+            var doors = 0;
+            foreach (var z in model.Zones)
+                if ((z.Type == 2 && z.Num == FrontDoors) || (z.Type == 0 && z.Num == WanniesArrival)) { z.Y0 = Math.Min(z.Y0, FrontDoorsLow); doors++; }
+            if (doors != 2) log.Add($"WARNING: the Elevator Platform's lift's front doors: {doors} of the game's two zones there");
             // (the panel itself, modelled -- the cloud's things' entity, HeavenProps: its UP and DOWN lamps -- on the walkway beside the door)
             if (HeavenProps.PlatformPanelActor(gameDirectory, landing.X + PanelOffX, landing.Y, landing.Z + PanelOffZ, 0) is { } panelProp) SceneOps.AddActor(model, panelProp);
             // (the door zone into the cloud, and its corner's point: he comes out at the cloud's arrival, by its lift)
@@ -120,9 +130,17 @@ internal static partial class RaceTrackStory
             });
             var panel = GroupB.Add(model, RaceTrackScenes.InvisibleHelper(landing.X, landing.Y, landing.Z), $@"void comportement_0()
 {{
+    if ({ElevatorChapter} < chapter() && {Driving} != comportement_hero())
+    {{
+        set_change_cube({FrontDoorsSwitch}, 1);
+    }}
+    else
+    {{
+        set_change_cube({FrontDoorsSwitch}, 0);
+    }}
     swif (1 == action())
     {{
-        if ({NearPanel} > distance(0) && {Driving} != comportement_hero())
+        if (({NearPanel} > distance(0) || {FrontDoors} == zone_obj(0)) && {Driving} != comportement_hero())
         {{
             add_choice({Say(PanelLine.Up)});
             add_choice({Say(PanelLine.Down)});

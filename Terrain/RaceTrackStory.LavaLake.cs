@@ -851,7 +851,7 @@ void comportement_1()
         {setSaid}
         message({lyra});
     }}
-    if (0 < var_game({Radio}) && {chapter} > var_game({RadioAnswered}) && {chapter} > var_game({RadioRang}))
+    if (0 < var_game({Radio}) && {chapter} > var_game({RadioAnswered}) && {chapter} > var_game({RadioRang}) && 1 == var_game({HeroFreeVar}))
     {{
         set_var_game({RadioRang}, {chapter});
         message({ring});
