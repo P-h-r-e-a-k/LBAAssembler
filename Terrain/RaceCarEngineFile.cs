@@ -803,10 +803,6 @@ internal static class RaceCarEngineFile
                 text.Append(RaceTrackStory.HovercraftLine);
                 // (the Imperial Hotel's lift car: the floor's music stopped as it loads, its own tune played in it -- RACEMOD.CPP quiet_scene=)
                 text.Append($"quiet_scene={OtringalHotel.LiftCar}\n");
-                // (and the Temple of Bú: its music the skeleton's ribcage xylophone, a file of the game folder's -- RACEMOD.CPP scene_music=,
-                // RaceTrackStory.TempleRemodel)
-                text.Append($"quiet_scene={TempleOfBuDrive.Scene}\n");
-                text.Append($"scene_music={TempleOfBuDrive.Scene} {TempleRemodelProps.TuneFile}\n");
                 // (and the Wannies' mine skate park: its own music in both its scenes, kept going from one to the other -- SkatePark.ParkSounds)
                 text.Append($"scene_music={SkatePark.ParkIsland.West} {SkatePark.ParkSounds.MusicFile}\n");
                 text.Append($"scene_music={SkatePark.ParkIsland.East} {SkatePark.ParkSounds.MusicFile}\n");
@@ -896,6 +892,8 @@ internal static class RaceCarEngineFile
                 foreach (var line in RaceTrackStory.DartsLines()) text.Append(line + "\n");
                 // (the car ferry: RaceTrackStory.Ferry)
                 foreach (var line in RaceTrackStory.FerryLines(gameDirectory)) text.Append(line + "\n");
+                // (the Temple of Bù's yard's cut scenes: RaceTrackStory.BuTemple)
+                text.Append(RaceTrackStory.YardCarLine() + "\n");
                 // (the speedrun records' slates by Kash's tomb: their plaques -- RaceTrackStory.Desert, KashSlates)
                 foreach (var line in RaceTrackStory.SlatePlaqueLines()) text.Append(line + "\n");
                 foreach (var line in RaceTrackStory.Achievements) text.Append(line + "\n");

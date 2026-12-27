@@ -467,6 +467,7 @@
 {"Deadly Darts", "Fléchettes fatales", "Tödliche Darts", "Dardos letales", "Freccette letali", "Dardos mortais"},
 {"Wizard cow love okay", "Vache magicienne amour OK", "Zauberkuh Liebe okay", "Vaca maga amor vale", "Mucca maga amore okay", "Vaca maga amor ok"},
 {"Got spanked by Zoe", "Fessé par Zoé", "Von Zoé versohlt", "Azotado por Zoé", "Sculacciato da Zoé", "Levou palmadas da Zoé"},
+{"Fast, and Back", "Vite, et de retour", "Schnell, und zurück", "Rápido, y de vuelta", "Veloce, e ritorno", "Rápido, e de volta"},
 {"Strike!", "Strike !", "Strike!", "Strike!", "Strike!", "Strike!"},
 {"Stella EnTitties", "Stella EnTitties", "Stella EnTitties", "Stella EnTitties", "Stella EnTitties", "Stella EnTitties"},
 {"Bowling Baby!", "Bowling Baby !", "Bowling Baby!", "Bowling Baby!", "Bowling Baby!", "Bowling Baby!"},

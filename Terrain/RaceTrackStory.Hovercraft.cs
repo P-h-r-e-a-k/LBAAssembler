@@ -45,9 +45,9 @@ internal static partial class RaceTrackStory
     private const int CaveRaft = 2;
     // (the room's own car: the island's car actor -- scene 64's, entity 152 -- on the ledge at the ramp's head, facing it; its life the game's
     // car's, less its getting in by standing on it: in by Action, out by Action, and the engine's init_buggy to keep it there)
-    private const int CarFrom = 64, CarEntity = 152;
+    internal const int CarFrom = 64, CarEntity = 152;
     private static readonly (int X, int Y, int Z, int Beta) CaveCarAt = (4864, 768, 11776, 0);
-    private const string CaveCarLife = @"void comportement_0()
+    internal const string CaveCarLife = @"void comportement_0()
 {
     init_buggy(0);
     if (12 == comportement_hero())

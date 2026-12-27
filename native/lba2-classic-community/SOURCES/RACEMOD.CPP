@@ -297,6 +297,9 @@
  *     car_held=<var> <value> <scene>   (2026-11-22) while the variable holds the value, Twinsen's car isn't on the island: kept in <scene>
  *                                (an interior -- the Emperor's palace, the stewards' overnight), drawn nowhere; back where it was taken
  *                                from once the variable moves on, or (a game loaded meanwhile) on the start line (CarHeld)
+ *     car_still=<scene> <scene variable>   (2026-12-27) in that scene, while its variable isn't 0, Twinsen's car stands still with him in it and
+ *                                he can't get out: a cut scene that finds him driving (CarStill: the Temple of Bu's yard, the look along
+ *                                the freighter's hull and its lift-off; set_dir_obj(0, NO_MOVE) takes him out of the car)
  *     car_dead=<var> <value> <text>   (2026-11-22) while the variable holds the value, Twinsen's car won't go: forward and back do nothing,
  *                                <text> over the screen as he tries (Otringal's race day, its ignition coil taken in the night)
  *     car_dead_until=<var> <value> <text>   (2026-12-14) car_dead='s words another text of his while <var> is under <value> (before he
@@ -2374,6 +2377,9 @@ static int s_carHome = -1, s_carAwayVar = -1, s_carFetchVar = -1, s_carSeenAt = 
 // night in the palace"
 static int s_heldVar = -1, s_heldValue = 0, s_heldScene = -1, s_heldCube = -1;
 static S32 s_heldX = 0, s_heldY = 0, s_heldZ = 0, s_heldBeta = 0;
+// car_still=: the scene (-1 none) and its variable that holds the car
+static int s_stillScene = -1, s_stillVar = 0;
+static int CarStill(void) { return s_stillScene >= 0 && (int)NumCube == s_stillScene && ListVarCube[s_stillVar] != 0; }
 // car_dead= (2026-11-22): its variable (-1 none), its value, its words, when they were last said ("let's make it so Twinsen's car doesn't
 // drive until he's managed to fix it")
 static int s_deadVar = -1, s_deadValue = 0;
@@ -6977,6 +6983,10 @@ static void Load(const char *path, int carOnly = 0) {
                 q.NbConds = n;
                 s_openerQuiet[s_nbOpenerQuiet++] = q;
             }
+        }
+        else if (!strcmp(key, "car_still")) {
+            int scene, var;
+            if (sscanf(v, "%d %d", &scene, &var) == 2 && var >= 0 && var < MAX_VARS_CUBE) { s_stillScene = scene; s_stillVar = var; }
         }
         else if (!strcmp(key, "car_dead")) {
             int used = 0;
@@ -18899,6 +18909,7 @@ void RaceMod_LoadFile(const char *path) {
     RaceSkate_Reset();   // (skate_park= and its shapes: the story file's too)
     RaceGlide_Reset();   // (glide_scene= and its course: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
+    s_stillScene = -1;   // (car_still=: the story file's too)
     s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_boxHeld = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolPassScene = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)
     s_camView = RACE_VIEW_BEHIND; s_viewChosen = 0; s_viewW = 0;
@@ -31294,12 +31305,12 @@ S32 RaceMod_HoverBackHeld(const T_OBJET *o) {
 }
 
 // Twinsen kept in his car (GERELIFE.CPP set_dir_obj): a car ferry holds it for its crossing, car_ferry='s hold.
-S32 RaceMod_CarLocked(void) { return RaceMod_Active() && FerryHolding(); }
+S32 RaceMod_CarLocked(void) { return RaceMod_Active() && (FerryHolding() || CarStill()); }
 
 // The player's car stands on the grid until the count-down's GO (BUGGY.CPP RaceSpeed).
 S32 RaceMod_Held(void) {
     // (not a won dream's car over its jump: wake_flight=; a car ferry's crossing: car_ferry='s hold)
-    if (RaceMod_Active() && FerryHolding()) return 1;
+    if (RaceMod_Active() && (FerryHolding() || CarStill())) return 1;
     // (car_dead=: its engine won't start)
     if (RaceMod_Active() && CarDead()) return 1;
     return RaceMod_Active() && (s_phase == PHASE_GRID || TimerRefHR < s_hitUntil || TimerRefHR < s_passageUntil || (s_sprint && s_place && !(s_endWon && s_wakeFlight > 0)));

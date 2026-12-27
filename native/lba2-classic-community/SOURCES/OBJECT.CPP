@@ -6225,6 +6225,61 @@ S32 SceneStage_Extra(S32 sprite, S32 x, S32 y, S32 z) {
 
 /*──────────────────────────────────────────────────────────────────────────*/
 
+// (race mod) A line said over its speaker's head (INCRUST_TEXT), kept on the screen: broken at its spaces to the screen's width and moved
+// in from the edges. The game draws it as one line centred on the speaker, cut wherever that runs off -- the tannoy in the Temple of Bu's
+// yard has a tower for a speaker, off the screen for most of the yard. Outside, a line wholly off the screen stays off it: a speaker the
+// view has left behind. Returns 1 when it has drawn the line.
+#define SAY_PITCH 34                                // (from one line of it to the next)
+#define SAY_LINES 6
+#define SAY_WIDEST 760
+extern S32 RaceMod_Active(void);
+static S32 AffSayLines(S32 cx, S32 cy, S32 ink, const char *text) {
+    const S32 room = ClipWindowXMax - ClipWindowXMin - 16, most = room < SAY_WIDEST ? room : SAY_WIDEST;
+    char lines[SAY_LINES][256];
+    S32 nb = 0, wide = 0;
+    while (*text == ' ') text++;
+    while (*text && nb < SAY_LINES) {
+        // the longest run of whole words that fits (one word wider than the screen goes alone)
+        size_t take = 0, at = 0;
+        const size_t len = strlen(text);
+        while (at < len) {
+            size_t end = at;
+            while (end < len && text[end] == ' ') end++;
+            while (end < len && text[end] != ' ') end++;
+            memcpy(lines[nb], text, end);
+            lines[nb][end] = 0;
+            if (take && nb < SAY_LINES - 1 && SizeFont(lines[nb]) > most) break;
+            take = at = end;
+        }
+        lines[nb][take] = 0;
+        const S32 w = SizeFont(lines[nb]) + 1;
+        if (w > wide) wide = w;
+        nb++;
+        text += take;
+        while (*text == ' ') text++;
+    }
+    if (!nb) return 0;
+    // (its last line where the game's one line goes, the others above it)
+    S32 y = cy - 24 - (nb - 1) * SAY_PITCH;
+    const S32 high = (nb - 1) * SAY_PITCH + 48;
+    if (CubeMode == CUBE_EXTERIEUR && (cx + wide / 2 < ClipWindowXMin || cx - wide / 2 > ClipWindowXMax || y + high < ClipWindowYMin || y > ClipWindowYMax)) return 0;
+    if (cx + wide / 2 > ClipWindowXMax - 8) cx = ClipWindowXMax - 8 - wide / 2;
+    if (cx - wide / 2 < ClipWindowXMin + 8) cx = ClipWindowXMin + 8 + wide / 2;
+    if (y + high > ClipWindowYMax - 4) y = ClipWindowYMax - 4 - high;
+    if (y < ClipWindowYMin) y = ClipWindowYMin;
+    for (S32 k = 0; k < nb; k++, y += SAY_PITCH) {
+        const S32 w = SizeFont(lines[k]) + 1, x = cx - w / 2;
+        SetClip(x, y, x + w + 2, y + 48);
+        if (ClipXMin > ClipXMax || ClipYMin > ClipYMax) continue;
+        ColorFont(0);
+        if (!TryGpuIncrustText(x + 2, y + 4, lines[k])) Font(x + 2, y + 4, lines[k]);
+        ColorFont(ink);
+        if (!TryGpuIncrustText(x, y, lines[k])) Font(x, y, lines[k]);
+        BoxMovingAdd(ClipXMin, ClipYMin, ClipXMax, ClipYMax);
+    }
+    return 1;
+}
+
 void AffScene(S32 flagflip) {
     /* Before anything rasterizes: the blend tables have to match the palette
        this frame draws with, and turning the filter on must not let a frame
@@ -6930,6 +6985,8 @@ startaffscene:
 
             if (FlagDisplayText) {
                 GetMultiText(ptrdisp->Num, string);
+                if (RaceMod_Active() AND AffSayLines(ptrdisp->X, ptrdisp->Y, ((ptrdisp->Info & 0xFF00) >> 8) * 16 + 14, string))
+                    break;
                 dx = SizeFont(string) + 1; // because /2
                 dy = 48;
 

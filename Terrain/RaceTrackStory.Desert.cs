@@ -20,7 +20,7 @@ namespace LBAAssembler.Terrain;
 //   - Won (the race file's win=215 7): out of the car (by the start line, each speaker's own voice; in another outside scene, the radio's
 //     controller says the same lines) -- Flick, the racer, Moya's clue of the oil on the last bend and
 //     the black car, Zoe, and Baldino taking him to the Esmers' hangar (inc_chapter: 4; change_cube(12)) -- the freighter to the moon there
-//     (RaceTrackStory.Hangar.cs; scene 229, the Emerald Moon's start).
+//     (RaceTrackStory.BuTemple.cs: Bù Yard, scene 12, and the Moonhauler's cargo tender; scene 229, the Emerald Moon's start).
 internal static partial class RaceTrackStory
 {
     // Q_PAGES (docs/LBRA_STORY_PLAN.md 3.1): 1 Flick has told, 2 the Dean has, 3-5 the pages found, 6 the diploma, 7 the race won, 8 told
@@ -361,8 +361,6 @@ void comportement_1()
         BaldinoFilters, ZoeFitted, ZoeNoFilters, ZoeReady,
         // (Zoe as companion's hints -- RaceTrackStory.Companion.cs, 2026-11-11)
         ZoeHintDean, ZoeHintPages, ZoeHintFilters, ZoeHintHelmet, ZoeHintRace,
-        // (the Esmers' hangar, the way to the moon -- RaceTrackStory.Hangar.cs, 2026-11-14)
-        HangarOffer, HangarYes, HangarNo, HangarBoard, HangarLater, HangarLift, HangarClosed,
         // (the Temple of Bu's gate: the racing licence -- RaceTrackStory.Licence.cs, 2026-11-14)
         GateLicence, GateNoLicence, GateInCar, TempleThrough,
         // (the island winner's trophy shown to Flick -- the user, 2026-11-16)
@@ -771,69 +769,6 @@ void comportement_1()
             "Todo está listo, Twinsen. ¡Vamos a ganar la carrera del desierto!",
             "È tutto pronto, Twinsen. Andiamo a vincere la corsa del deserto!",
             "Está tudo pronto, Twinsen. Vamos ganhar a corrida do deserto!",
-        },
-        new[]
-        {
-            "The freighter for the Emerald Moon is ready. Shall we load your car?",
-            "Le cargo pour la Lune d'Émeraude est prêt. On charge ta voiture ?",
-            "Der Frachter zum Smaragdmond ist bereit. Sollen wir dein Auto einladen?",
-            "El carguero a la Luna Esmeralda está listo. ¿Cargamos tu coche?",
-            "Il cargo per la Luna di Smeraldo è pronto. Carichiamo la tua auto?",
-            "O cargueiro para a Lua Esmeralda está pronto. Carregamos o teu carro?",
-        },
-        new[]
-        {
-            "Load it. To the moon!",
-            "Chargez-la. En route pour la lune !",
-            "Ladet es ein. Auf zum Mond!",
-            "Cargadlo. ¡A la luna!",
-            "Caricatela. Si va sulla luna!",
-            "Carreguem-no. Para a lua!",
-        },
-        new[]
-        {
-            "Not yet.",
-            "Pas encore.",
-            "Noch nicht.",
-            "Todavía no.",
-            "Non ancora.",
-            "Ainda não.",
-        },
-        new[]
-        {
-            "Your car's going aboard. Up the pad's ramp and through the hatch -- we lift off as soon as you're in.",
-            "Ta voiture monte à bord. Grimpe la rampe de la plate-forme et passe l'écoutille -- on décolle dès que tu es dedans.",
-            "Dein Auto kommt an Bord. Die Rampe zur Plattform hinauf und durch die Luke -- wir starten, sobald du drin bist.",
-            "Tu coche sube a bordo. Sube la rampa de la plataforma y entra por la escotilla: despegamos en cuanto estés dentro.",
-            "La tua auto sale a bordo. Su per la rampa della piattaforma e dentro il portello: decolliamo appena sei dentro.",
-            "O teu carro vai a bordo. Sobe a rampa da plataforma e entra pela escotilha -- descolamos assim que estiveres lá dentro.",
-        },
-        new[]
-        {
-            "Take your time. The freighter doesn't fly without its passenger.",
-            "Prends ton temps. Le cargo ne part pas sans son passager.",
-            "Lass dir Zeit. Der Frachter fliegt nicht ohne seinen Passagier.",
-            "Tómate tu tiempo. El carguero no despega sin su pasajero.",
-            "Fai con calma. Il cargo non parte senza il suo passeggero.",
-            "Não tenhas pressa. O cargueiro não parte sem o seu passageiro.",
-        },
-        new[]
-        {
-            "The hatch closes. The freighter shudders, rises from its pad and climbs away towards the Emerald Moon.",
-            "L'écoutille se ferme. Le cargo tremble, quitte sa plate-forme et s'élève vers la Lune d'Émeraude.",
-            "Die Luke schließt sich. Der Frachter bebt, hebt von seiner Plattform ab und steigt dem Smaragdmond entgegen.",
-            "La escotilla se cierra. El carguero tiembla, se eleva de su plataforma y asciende hacia la Luna Esmeralda.",
-            "Il portello si chiude. Il cargo trema, si stacca dalla piattaforma e sale verso la Luna di Smeraldo.",
-            "A escotilha fecha-se. O cargueiro estremece, ergue-se da plataforma e sobe rumo à Lua Esmeralda.",
-        },
-        new[]
-        {
-            "No more flights to the moon today, friend.",
-            "Plus de vols pour la lune aujourd'hui, l'ami.",
-            "Heute keine Flüge mehr zum Mond, Freund.",
-            "Hoy no hay más vuelos a la luna, amigo.",
-            "Niente più voli per la luna oggi, amico.",
-            "Hoje não há mais voos para a lua, amigo.",
         },
         new[]
         {
@@ -1408,15 +1343,11 @@ void comportement_1()
             GroupB.MarkSay(gameDirectory, DesertTexts, towFirst + (int)called, log, $"the tow's {called}");
         // (Zoe's word as she gives Twinsen the black car's case file, after the race: RaceTrackStory.CaseFile.cs)
         var caseFirst = GroupB.AddLines(gameDirectory, DesertTexts, CaseLines, log, "the case file's (the Desert)");
-        // (the Temple of Bú remodelled: the Cup's departure lounge, its skeletons -- RaceTrackStory.TempleRemodel, after its drive's edits)
-        var templeFirst = GroupB.AddLines(gameDirectory, DesertTexts, TempleLines, log, "the Temple of Bú's remodel's (the Desert)");
-        // (the warden's shout at a passing car said over his head, the game going on: RaceTrackStory.TempleRemodel)
-        GroupB.MarkSay(gameDirectory, DesertTexts, templeFirst + (int)TempleLine.WardenShout, log, "the Temple of Bú's warden's shout");
-        // (won, Baldino takes him to the Esmers' hangar: the freighter to the moon -- RaceTrackStory.Hangar.cs)
-        // (and the Temple of Bu's gate on the way: the racing licence, the car driven there -- RaceTrackStory.Licence.cs)
+        // (the Temple of Bu's gate on the way to the freighter: the racing licence -- RaceTrackStory.Licence.cs; the temple's three rooms
+        // themselves, from its door to the freighter's hold, are BuTemple's, laid before the story's edits -- what of them is the story's
+        // own, RaceTrackStory.BuTemple.cs)
         TempleGate(b, report, scenes.StartScene, Say);
-        TempleDrive(b);
-        TempleRemodel(b, templeFirst);
+        BuTempleStory(b);
         // (the cave on the islet across from the Hacienda shut by a rock fall since 11-17; now the coffee flask hunt's: its rubble's note, Dottie's
         // red wedge, the rocks rolled aside and the way into her caves -- RaceTrackStory.DottieIslet, the caves DottieCave.DottieCaves)
         DottieIslet(b);
@@ -1424,8 +1355,6 @@ void comportement_1()
         MoyaRefuses(b, Say(DesertLine.MoyaNotACow));
         // (the sea cave's spike pit: the hoverboard free over it -- SeaCaveHover)
         SeaCaveHover(b);
-        Hangar(b, HangarScene, 4, MoonStart, new HangarLines(Say(DesertLine.HangarOffer), Say(DesertLine.HangarYes), Say(DesertLine.HangarNo),
-            Say(DesertLine.HangarBoard), Say(DesertLine.HangarLater), Say(DesertLine.HangarLift), Say(DesertLine.HangarClosed)));
         // (Zoe as companion's hints on the Desert: the Dean, his pages, the sand filters, the helmet, the race -- RaceTrackStory.Companion.cs)
         CompanionTalks[RaceTrackIsland.Desert.IleFile] = $@"            if (2 > var_game({QPages}) && 7 != var_game({PagesFoundVar}))
             {{

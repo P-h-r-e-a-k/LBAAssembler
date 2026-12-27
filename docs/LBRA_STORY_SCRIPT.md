@@ -873,7 +873,7 @@ added to Mr. Paul's prize, and the two pages' pictures.
    (FLAG_TART_LUCI: Wannies Island's tart errand now runs on its own variable 64, without the slot), with model OBJFIX 25 and texts
    25/125/225 of file 2. Used from the inventory (race file `case_file=25`; PERSO.CPP, in the car too) it opens RACEGAME.CPP
    RaceGame_CaseFile, a page a clue from the game folder's CASEFILE.TXT. Each page is found once its variable is 1, set where the line
-   is said: 310 Citadel (set at the handover), 312 Moya's oil, 311 the Temple of Bú's witness, 313 HAL's log, 314 Otringal's marshal,
+   is said: 310 Citadel (set at the handover), 312 Moya's oil, 311 Bù Yard's yard hand, 313 HAL's log, 314 Otringal's marshal,
    315 Lyra's Sup coins, 316 Rick's casino night, 317 Johnny Rocket's shuttle, 318 Celebration's souvenir seller's photo (chapter 6,
    his talk once beaten, after his Island CX lines: Seller.Photo), 319 the Francos' refinery night watchman (chapter 7: a light gray
    Franco guard with a tool, entity 57 body 94 -- not entity 56, which the island's soldier retirement takes; on the deck 13 cells
@@ -887,46 +887,35 @@ added to Mr. Paul's prize, and the two pages' pictures.
 
    `inc_chapter()` -> 4. `change_cube(229)`.
 
-   **The Temple of Bú remodelled (built 2026-11-28; RaceTrackStory.TempleRemodel.cs, TempleRemodelProps.cs).** The user, 2026-11-27:
-   "Let's implement all 10 of these temple of bu suggestions". The drivable temple (scene 10, with 11 below it) is now the Cup's
-   departure lounge for the Emerald Moon, staffed by friendly skeletons: the game's rabbibunny skeleton (entity 22), its blade left off,
-   dressed as more of that entity's bodies (60-69), with animations of its own (690 sitting, 691 playing, 692 the sign held up, 693 the
-   sign held). Nobody attacks; everyone answers Action in any chapter. Texts 1090-1110 of file 5.
-   - **Skeleton skittles:** ten small skeletons (body 60) in a bowling triangle across the car's way at the east end of the wooden
-     corridor (cells x 43-45.3, z 56.4-58.6). Armour 118, so the car and Twinsen go through them. The car within 900 of one: it falls in
-     a heap (anim 151), lies 8 s, gets up (147) and walks back to its spot. All ten down at once (scene variable 50 = 10): STRIKE_VAR
-     (305) = 1, and the race file's `achieve=strike var 305 1`: the achievement "Strike!" (Desert; RACEGAME.CPP s_ach). On foot: "We're
-     the temple skittles! Go on, drive through us..." (1090), or, lying in a heap, "Has anyone seen my shin bone?" (1091).
-   - **The traffic warden** (body 61, a tabard, a SLOW lollipop sign) at the corridor's end: the car near, he holds the sign up; talked
-     to, the strike first if there was one ("STRIKE! All ten at once!", 1094), "Reverent speed only, please!" (1092, once a visit), his
-     grumble after (1093). (Said to Twinsen on foot: in the car on the Desert he counts as racing, and RaceMod_Hush leaves lines out.)
-     As the car passes he shouts "Slow down! Reverent speed!" (1112) over his head, once a visit: a SayMessage (the text's attribute
-     DIAL_SAY, set by GroupB.MarkSay), which holds no car, so RaceMod_Hush lets it through (MESSAGE.CPP Dial_IsSayText; 2026-11-28).
-   - **The tour:** the guide (body 62, a cap, a flag; 1095) and three tourists in sun hats (63-65; 1096-1098) round the game's statue
-     of Bú in the east hall.
-   - **The miner** (body 68, a miner's helmet) sat in the game's minecart, stranded where the rails were (1099). The cart's own life is
-     gone (it rolled off rails that aren't there, and it hit Twinsen).
-   - **Bú, patron of racers:** a new statue in a racing helmet and a chequered scarf, holding a steering wheel, in the west hall (cells
-     27, 13.5), fire bowls either side. His luck shrine: "Leave five Kashes in his bowl" (1100; choices 1101/1102), paid: BU_LUCK (306)
-     = 1, kashes in the bowl (body 2), "Under that helmet, Bú seems to smile" (1103); no money: 1104; after: 1105. The luck: the Emerald Moon's
-     race begins with a golden Gazogem in the item box (its race file's `start_item_when=306 1 11`, RACEMOD.CPP, 2026-11-28), and BU_LUCK
-     goes back to 0 as it's given -- the luck is for the next race only, and the bowl takes kashes again.
-   - **The spaceport's approach:** the departure board on the door's hall's north wall (EMERALD MOON / NOW BOARDING, the second line
-     blinking), an Esmer sign, lane lights along both sides of the wooden corridor; in scene 11, lane lights and a sign at the base's
-     door.
-   - **The black car's clue:** its tyre marks along the last halls to the stairs down, and a skeleton witness holding his own skull
-     (body 66): "A black car came through here! Went by so fast my skull fell off..." (1106, 1107). Talked to: CASE_FILE_DESERT (311)
-     = 1, the Desert's page of the black car's case file.
-   - **The souvenir stall** (pennants, foam fingers) and its stallholder (body 69; 1108, 1109).
-   - **Halloween pieces:** fire bowls by the corridor's end (walked through) and by Bú, cobwebs in two corners, two flying rats (entity
-     23's body 60: twice the size, shaded) circling under the roof.
-   - **The music:** a skeleton (body 67, two mallets) playing a ribcage xylophone in the west hall (1110). His tune -- a skeleton's waltz
-     on bones, 8.6 s, made by the build (TempleRemodelProps.Tune) -- is the room's music since 2026-11-28: TEMPLE_WALTZ.WAV in the game
-     folder (eight times round), race file `scene_music=10 TEMPLE_WALTZ.WAV` (RACEMOD.CPP; MUSIC.CPP PlayMusicFile: the music's volume,
-     kept going), stopped as he leaves for a scene with no music of its own; the scene's own music is stopped first (`quiet_scene=10`).
-     He plays along (no sample of his own; the old sample loop only if the file can't be written).
+   **The Temple of Bù built anew (2026-12-27; Terrain/BuTemple/*.cs, RaceTrackStory.BuTemple.cs, RaceTrackStory.BuTemple.Lines.cs).**
+   The user, 2026-12-27: "Let's plan a full re-design of all areas of the temple of Bu, it needs to have a driveable path for Twinsen to
+   go all the way through to a spaceport at the end... Perhaps we add a busy spaceship repair station in the Esmer base." and "We don't
+   need to keep any of the 10 things I approved previously". The remodel of 2026-11-28 (skeletons, skittles, the luck bowl, the waltz) and
+   the hangar's story are gone. Scenes 10, 11 and 12 keep their numbers; nothing else of the game's rooms is kept: each is laid anew as
+   one baked room (BuRoom, BrickBake) before the story's edits, with the room's own car (drive_in= 10 11 12).
+   - **Scene 10, the Temple Road:** from the Desert's door (scene 67) east along the Upper Terrace (the keeper's lodge, the Painted
+     Colonnade, Bù seated), down a ramp to the Middle Terrace (the Sand Court, the Great Doors, the Offering Hall), down a ramp past
+     the cistern to the Lower Gate (into scene 11). The Great Doors (two body leaves) slide apart once the car stands on a plate either
+     side (scene variable 41). The three sun plates (zones 3-5; scene variable 42 the step): middle, west, east = sunrise, noon,
+     sunset; a wrong plate puts the lights out. Done: SANCTUM (397) = 1, the gate's bars lift, the race file's `achieve=sanctum var 397 1`
+     ("Fast, and Back"). The keeper sells the flask hunt's postcard (the stall is gone) and the miner in his cart keeps note 14.
+     The well in the roof (scene 127) drops in by the door.
+   - **Scene 11, the Undercroft:** the Sand Shed (the sweeper, the sand blower, customs' weighbridge: the car on the plate is asked
+     once a visit, any answer lifts the barrier; a car coming up from the yard is waved through), two ramps down by the cargo lift and
+     the conveyor, the Landing with the crypt-stores (the storekeeper: COUPLING 398 1 -> 2), the Lower Hall and the Blast Door.
+   - **Scene 12, Bù Yard:** the first time in, the tannoy's welcome and a look along the hull (399). The loadmaster at the barrier:
+     boarding is open in chapter 4 until the moon is reached in the car (`4 == chapter() && 0 == var_game(261)`); asked in the car,
+     yes: scene variable 41 = 1, the barrier up, a rover leads up the ramp; the car in the hold (zone 1): the doors slide shut, the
+     tannoy's count, a white flash, the lift-off's words, `change_cube(115)` -- the moon's arrival as before (the saucer of scene 115
+     is the Moonhauler's cargo tender: his car stands on its lower deck). On foot: he offers to have the car fetched aboard. Other
+     chapters: a word, no boarding. The yard hand by the black car's box: CASE_FILE_DESERT (311). The yard chief's side job: 398 0 -> 1
+     (asked), 2 (the storekeeper's coupling) -> 3 (given): bay two's saucer leaves its hoist lit, BU_LUCK (306) = 1 -- the Emerald Moon's
+     race begins with a golden Gazogem (`start_item_when=306 1 11`, as before). The staff door past the lockers: scene 32 (the baths).
+   - Everyone answers Action on foot; nobody attacks; moving things (the crane, the hoist, the lift, the tug, the conveyor's crates)
+     are walked and driven through or out of the road's way. 63 lines in six languages (BuLine), the tannoy's four said over its horn.
+   - The music is the game's own for each scene (TEMPLE_WALTZ.WAV is no longer written; `quiet_scene=10` / `scene_music=10` gone).
 
-**Flags:** Q_PAGES (215), item 30; STRIKE_VAR (305), BU_LUCK (306), CASE_FILE_DESERT (311).
+**Flags:** Q_PAGES (215), item 30; BU_LUCK (306), CASE_FILE_DESERT (311), SANCTUM (397), COUPLING (398), YARD_SEEN (399). (STRIKE_VAR 305 is no longer used.)
 
 ---
 

@@ -36,6 +36,8 @@ internal sealed class BrickBake
         public required Skin Paint;
         // only takes light from the others: a thing of the game's own bricks (its table), the room's walls
         public bool Unseen;
+        // how much of its own colour it shows whatever the light (a lamp's glass, a lit window): 0 none, 1 all of it
+        public Func<Vector3, Vector3, float>? Glow;
         public Vector3 Low, Top;
         protected abstract float Reach { get; }
         protected abstract bool Meet(Vector3 o, Vector3 d, ref float t, out Vector3 n);
@@ -161,6 +163,31 @@ internal sealed class BrickBake
     // the room's floor (y) and its back walls (x west, z north): they take a part of the sky from what stands by them, and give a little back
     private readonly Vector3 room;
     public BrickBake(Colours colours, Vector3 room) => (this.colours, this.room) = (colours, room);
+    // A room under a roof: how much of the open sky's light and of the lamp's (the sun's) gets in (1: the open light, as the library has
+    // it), and its own lamps -- each at a place, its colour as a part of full light at its foot, reaching `Reach` units and no further
+    public float SkyPart = 1, KeyPart = 1;
+    public sealed record PointLamp(Vector3 At, Vector3 Colour, float Reach);
+    public readonly List<PointLamp> Lamps = new();
+    private Vector3 LampLight(Vector3 p, Vector3 n, (float A, float B) turn)
+    {
+        var sum = Vector3.Zero;
+        if (Lamps.Count == 0) return sum;
+        var from = p + n * 1.5f;
+        foreach (var lamp in Lamps)
+        {
+            // (a lamp is a little wide: its shadows' edges soft)
+            var to = lamp.At + new Vector3(turn.A - 0.5f, 0, turn.B - 0.5f) * 90 - from;
+            var far = to.Length();
+            if (far >= lamp.Reach || far < 1) continue;
+            var d = to / far;
+            var faces = Vector3.Dot(n, d);
+            if (faces <= 0) continue;
+            var fall = 1 - far / lamp.Reach * (far / lamp.Reach);
+            if (Trace(from, d, far - 8, true, false, out _, out _, out _) is not null) continue;
+            sum += lamp.Colour * (faces * fall * fall);
+        }
+        return sum;
+    }
     public T Add<T>(T solid) where T : Solid { solids.Add(solid); return solid; }
 
     // The things all in: call once before Bricks and Shade
@@ -249,7 +276,7 @@ internal sealed class BrickBake
             }
             lit /= lampRays;
         }
-        var light = Sky * open + Key * faces * lit;
+        var light = Sky * SkyPart * open + Key * KeyPart * faces * lit;
         return relative ? light / (Sky + Key * faces) : light;
     }
     private static float Radical(int i) { float f = 0.5f, r = 0; for (; i > 0; i >>= 1, f /= 2) if ((i & 1) != 0) r += f; return r; }
@@ -301,7 +328,11 @@ internal sealed class BrickBake
                 {
                     var o = Start(ox, oy);
                     if (Trace(o, -Eye, 40000, false, true, out var s, out var at, out var facing) is not { } solid || !Inside(o - Eye * s)) continue;
-                    sum += solid.Paint(at, facing) * Light(o - Eye * s, solid.Out(facing), 12, 3, ((turn.Item1 + n * 0.25f) % 1, turn.Item2), false);
+                    var turned = ((turn.Item1 + n * 0.25f) % 1, turn.Item2);
+                    var colour = solid.Paint(at, facing);
+                    var lit = colour * (new Vector3(Light(o - Eye * s, solid.Out(facing), 12, 3, turned, false)) + LampLight(o - Eye * s, solid.Out(facing), turned));
+                    if (solid.Glow is { } glow) lit = Vector3.Max(lit, colour * glow(at, facing));
+                    sum += lit;
                     n++;
                 }
                 if (n == 0) continue;

@@ -769,30 +769,43 @@ through at night, slow, like it was looking for something."
 **Zoe** (2026-11-28): "A black car with no plates, oil on the track... Here, Twinsen, my old folder. Write down everything you find out
 about that car. Sooner or later it'll all make sense." **Found:** The black car's case file. Use it from the inventory, in the car too:
 a page a clue, Left/Right to turn. Its first pages are Citadel's car past the finish and Moya's oil; later ones fill in as people tell
-Twinsen about the black car (the Temple of Bú's skeleton witness, HAL's log, Otringal's marshal, Lyra, Rick and Johnny Rocket,
+Twinsen about the black car (Bù Yard's yard hand, HAL's log, Otringal's marshal, Lyra, Rick and Johnny Rocket,
 Celebration's souvenir seller, the Francos' refinery night watchman).
 
 **9. To the moon.**
 
 **Baldino:** "You think you're fast? The Cup goes on to the Emerald Moon, and up there the moon base's own computer races -- HAL, never
-beaten. The Esmers' freighter takes cars to the moon -- show your racing licence at the Temple of Bú, by the track."
+beaten. The Esmers' freighter takes cars to the moon -- show your racing licence at the Temple of Bù, by the track."
 
-**The Temple of Bú** (2026-11-28) is the Cup's departure lounge for the Emerald Moon now, staffed by friendly skeletons. Twinsen drives
-through it to the Esmers' hangar (and can walk in on foot any time). Inside the door: the departure board, "EMERALD MOON / NOW BOARDING".
+**The Temple of Bù** (built anew 2026-12-27) is three rooms, one road, driven in the car from the Desert's door to the hold of the
+Esmers' moon ship, and back out. On foot it is all open too, in any chapter.
 
-- **The skeleton skittles.** Ten small skeletons stand in a triangle at the end of the wooden corridor. Drive through them and they fall
-  in a heap, then pull themselves together. Knock all ten down at once for a strike. (On foot: "We're the temple skittles! Go on, drive
-  through us. We always pull ourselves together.")
-- **The traffic warden** with his SLOW sign: "Reverent speed only, please! This is a temple, not a racetrack!" Drive past him and he
-  holds the sign up high and shouts over his head: "Slow down! Reverent speed!" (the car isn't stopped).
-- **The tour guide and the tourists** in sun hats round Bú's old statue; **the miner** stuck in his cart since the rails were floored.
-- **Bú, patron of racers**, in a racing helmet and chequered scarf: leave five Kashes in his bowl for luck -- the Emerald Moon's race
-  starts with a golden Gazogem in the item box.
-- **The witness** by the last hall, holding his skull: "A black car came through here! Went by so fast my skull fell off." (A clue for
-  the black car's file.)
-- **The souvenir stall**, and **the xylophonist** playing the temple's tune on a ribcage: his waltz is the temple's music.
+- **The Temple Road** (the temple proper, three terraces). The keeper at his lodge by the door: "Four hundred years my family has kept
+  this hall... you are the first racer to come in by the front door with a licence to show for it. A black car came through in the
+  night, mind. It did not knock." Along the wall, the Painted Colonnade: Bù's chariot at sunrise, noon and sunset, two students of the
+  School of Magic cleaning it from a scaffold; Bù himself seated at the far end. Down the ramp, the Sand Court with the students' camp,
+  the miner stranded in his cart, and the **Great Doors**: stop the car on the plate before them and they slide apart ("The great
+  doors only open for something heavy"). Beyond them the Offering Hall, the cistern, and the Esmers' Lower Gate.
+- **The Sanctum** (a secret). Three plates in the Offering Hall's floor carry the painting's three signs. Park the car on them in the
+  order of Bù's day -- sunrise, noon, sunset (the middle plate, the west one, the east one) -- and the Sanctum's gate lifts: Bù's
+  sun-chariot, and "BÙ LOVED THOSE WHO WENT FAST AND CAME BACK." (the achievement "Fast, and Back"). The keeper and a student hint at it.
+- **The Undercroft** (the Esmers' cargo road under the temple). Customs' weighbridge: "One car, one racer, some sand. Anything to
+  declare?" (any answer lifts the barrier). The cargo lift and the conveyor carry crates beside the two ramps; the temple's old crypt
+  is the yard's stores now, its storekeeper filing spare parts in the tombs. At the bottom, the Blast Door into the yard.
+- **Bù Yard** (the Esmers' ship repair yard and launch bay). The tannoy welcomes Cup racers and the view runs along the Moonhauler's
+  hull the first time in. Two repair bays at work (a saucer stripped to its ribs under the welder's sparks; another on the hoist), a
+  gantry crane, a test stand, a paint bay, the canteen, a cargo tug on its rounds, about twenty people, each with a word.
+  - **The black car's clue:** the yard hand by the empty parking box and its oil: "A black car sat there all night. No plates, no name
+    on the booking, driver never took the mask off..." (the Desert's page of the case file).
+  - **A side job:** the yard chief needs bay two's flux coupling; the storekeeper in the Undercroft's crypt has it. Bring it down and
+    bay two's saucer lifts off its hoist, lit -- and the chief's crew tune the car: the Emerald Moon's race starts with a golden
+    Gazogem in the item box.
+  - **Boarding:** stop by the loadmaster at the barrier, in the car: "Ready to load?" -- yes, and the barrier lifts, a rover leads the
+    car up the ramp into the Moonhauler's hold, the doors slide shut and she lifts off. (On foot he has a porter fetch the car aboard.)
+    "The Moonhauler is too big for the moon base's pad: from orbit her cargo tender takes you down, you and your car together."
+  - A staff door past the lockers comes out by the Hacienda's baths.
 
-The Esmers' freighter takes Twinsen and his car to the Emerald Moon. (Baldino stays on Twinsun: he isn't on the moon at all.)
+The Moonhauler takes Twinsen and his car to the Emerald Moon; her cargo tender -- the saucer he arrives in, his car on its lower deck -- lands them both at the base. (Baldino stays on Twinsun: he isn't on the moon at all.)
 
 ---
 
