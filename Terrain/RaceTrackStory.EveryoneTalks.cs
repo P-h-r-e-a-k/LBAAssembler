@@ -38,6 +38,15 @@ internal static partial class RaceTrackStory
             "Niente paura, Twinsuniano. Siamo venuti solo per le corse.",
             "Nada a temer, twinsuniano. Só viemos pelas corridas.",
         },
+        SupsArrived =
+        {
+            "Good day, Twinsunian. We've come for the Cup. Where does one sit?",
+            "Bonjour, Twinsunien. Nous venons pour la Coupe. Où peut-on s'asseoir ?",
+            "Guten Tag, Twinsunier. Wir sind zum Pokal gekommen. Wo setzt man sich hin?",
+            "Buenos días, twinsiano. Hemos venido por la Copa. ¿Dónde se sienta uno?",
+            "Buongiorno, Twinsuniano. Siamo venuti per la Coppa. Dove ci si siede?",
+            "Bom dia, twinsuniano. Viemos pela Taça. Onde é que uma pessoa se senta?",
+        },
         RacingPage =
         {
             "Shh. I'm on the racing page.",
@@ -219,16 +228,17 @@ internal static partial class RaceTrackStory
             "Vê onde pões os pés. Aquilo é lava a sério.",
         };
 
-    // (the Cup's first race is chapter 2's: the Sups in town welcome him to it, text 1445, and from chapter 3 on are there for the races)
-    private const string SupsSay = "if (3 > chapter())\n{\n    message(1445);\n}\nelse\n{\n    message({0});\n}";
+    // (the Cup's first race is chapter 2's: the Sups in town have just come for it, and from chapter 3 on follow the races. Not the Esmers'
+    // welcome to it, text 1445: a line has one voice, theirs)
+    private const string SupsSay = "if (3 > chapter())\n{\n    message({1});\n}\nelse\n{\n    message({0});\n}";
     // (the palace's gate opens to him in chapter 13: they wish him a pleasant stay from then on, text 565)
     private const string PalaceGuardSays = "if (13 > chapter())\n{\n    message({0});\n}\nelse\n{\n    message(565);\n}";
 
     private static readonly Quiet[] quiets =
     {
         // Citadel Island: the visiting Sups, Zoe at home before the Emerald Moon's race (ZoeAtHome below)
-        new(42, new[] { 6 }, 30, SupsSay, new[] { SupsRacing }), new(47, new[] { 14 }, 30, SupsSay, new[] { SupsRacing }),
-        new(49, new[] { 12 }, 30, SupsSay, new[] { SupsRacing }), new(48, new[] { 20 }, 30, Said(1445)),
+        new(42, new[] { 6 }, 30, SupsSay, new[] { SupsRacing, SupsArrived }), new(47, new[] { 14 }, 30, SupsSay, new[] { SupsRacing, SupsArrived }),
+        new(49, new[] { 12 }, 30, SupsSay, new[] { SupsRacing, SupsArrived }), new(48, new[] { 20 }, 30, NewLine, new[] { SupsArrived }),
         new(43, new[] { 16 }, 30, NewLine, new[] { RacingPage }),
         // Desert Island: the Hacienda's doorman, the shuttle's watchman ("Come back when you've won something")
         new(32, new[] { 3 }, 49, NewLine, new[] { StaffOnly }), new(67, new[] { 32 }, 57, Said(1066)),
