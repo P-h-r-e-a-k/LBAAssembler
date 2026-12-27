@@ -930,7 +930,7 @@ void comportement_1()
         huntDesert = GroupB.AddLines(b.GameDirectory, DesertTexts, HuntDesertLines, b.Log, "Dottie's coffee flask hunt's (the Desert)");
     }
 
-    // The Temple of Bú's stallholder (TempleRemodel): with note 11, the postcard nobody wants for a kash -- note 12; `talk` his own words
+    // The Temple of Bù's keeper at his lodge (RaceTrackStory.BuTemple; the stallholder's before the temple was built anew): with note 11, the postcard nobody wants for a kash -- note 12; `talk` his own words
     private static string HuntVendor(string talk)
     {
         if (huntDesert < 0) return talk;

@@ -91,7 +91,7 @@ internal static partial class RaceTrackStory
         ClubOffer, ClubShowYes, ClubShowNo, ClubFollow, ClubBroke, ClubLater, ClubThanks, ClubMachineAsk, ClubMachineYes, ClubMachineNo, ClubMachineDone,
         // (the Grobo hostess's lap dance -- StellaStaff, 2026-11-14)
         ClubLapOffer, ClubLapBroke,
-        // (the moon's hangar, the freighter on to Otringal -- RaceTrackStory.Hangar.cs, MoonHangar, 2026-11-14)
+        // (the moon's hangar, the freighter on to Otringal -- was RaceTrackStory.Hangar.cs and MoonHangar, 2026-11-14: gone with the Temple of Bù built anew, 2026-12-27; MoonHangar.Install was called from nowhere)
         HangarOffer, HangarYes, HangarNo, HangarBoard, HangarLater, HangarLift, HangarClosed, HangarGo,
         // (HAL beaten: his number on Twinsen's radio -- the user, 2026-11-16)
         HalNumber,

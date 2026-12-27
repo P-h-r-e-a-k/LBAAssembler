@@ -286,9 +286,9 @@ internal static class NewLinesCommand
         (new("^\"[^\"]*\"$"), null, "a sign or a notice"),
         (new(@"^The radio is ringing\.|^The hatch closes\. The freighter shudders|^Twinsen sings |^The Emperor's bedroom\. Locked"), null, "narration"),
         (new(@"^The Esmers wave the car through the Temple|^The cars are wheeled into the stewards' garage"), null, "narration"),
-        // (the Temple of Bú's luck shrine: its inscription, and what the bowl does -- RaceTrackStory.TempleRemodel)
-        (new(@"^B\S*, PATRON OF RACERS\."), null, "a sign or a notice"),
-        (new(@"^The coins clink into the bowl\.|^You haven't got five Kashes\. B|^Your Kashes are in B\S* bowl\."), null, "narration"),
+        // (the Temple of Bù built anew, 2026-12-27 -- RaceTrackStory.BuTemple.Lines: the lift-off's words; the Sanctum's inscription is a
+        // quoted sign, caught above; the yard's tannoy is BuLine.Tan*, a voice off)
+        (new(@"^The hold's door shuts\. Every lamp in the yard dips"), null, "narration"),
         (new("^\"[A-Z][A-Z' ]{3,}[:.!]|^OFFICIAL NOTICE|\\bSigned: "), null, "a sign or a notice"),
         (new(@"^Twinsen, the car's ready\. All it needs now is a driver with gloves"), "Zoe", null),
         // the race mode's own lines (race files: RACEMOD.CPP gate=, hints, chases, the walker's yell) and the voices off

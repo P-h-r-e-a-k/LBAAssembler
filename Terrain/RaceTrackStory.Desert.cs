@@ -20,7 +20,7 @@ namespace LBAAssembler.Terrain;
 //   - Won (the race file's win=215 7): out of the car (by the start line, each speaker's own voice; in another outside scene, the radio's
 //     controller says the same lines) -- Flick, the racer, Moya's clue of the oil on the last bend and
 //     the black car, Zoe, and Baldino taking him to the Esmers' hangar (inc_chapter: 4; change_cube(12)) -- the freighter to the moon there
-//     (RaceTrackStory.Hangar.cs; scene 229, the Emerald Moon's start).
+//     (RaceTrackStory.BuTemple.cs: Bù Yard, scene 12, and the Moonhauler's cargo tender; scene 229, the Emerald Moon's start).
 internal static partial class RaceTrackStory
 {
     // Q_PAGES (docs/LBRA_STORY_PLAN.md 3.1): 1 Flick has told, 2 the Dean has, 3-5 the pages found, 6 the diploma, 7 the race won, 8 told

@@ -43,6 +43,13 @@ internal sealed class BuRoom
     public Shape Add(Surface skin, params Prim[] and) { var s = new Shape(skin, and); Shapes.Add(s); return s; }
     public Shape Cut(Surface skin, Prim[] and, Prim[] not, Func<Vector3, Vector3, float>? glow = null) { var s = new Shape(skin, and, not, glow); Shapes.Add(s); return s; }
     public Shape Glow(Surface skin, float glow, params Prim[] and) { var s = new Shape(skin, and, null, (_, _) => glow); Shapes.Add(s); return s; }
+    // a shape lit of itself where `where` says, in the colour `lit` there (windows, boards' letters, a furnace's mouth)
+    public Shape Lit(Surface skin, Func<Vector3, Vector3, bool> where, Vector3 lit, float glow, Prim[] and, Prim[]? not = null)
+    {
+        var s = new Shape((p, n) => where(p, n) ? lit : skin(p, n), and, not, (p, n) => where(p, n) ? glow : 0);
+        Shapes.Add(s);
+        return s;
+    }
     public void Lamp(float x, float y, float z, Vector3 colour, float reach) => Lamps.Add(new BrickBake.PointLamp(new Vector3(x, y, z), colour, reach));
 
     // a box over whole cells (inclusive), from the top of layer `under` (-1: the room's bottom) to the top of layer `top`

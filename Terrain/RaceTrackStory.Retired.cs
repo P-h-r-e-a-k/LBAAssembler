@@ -125,7 +125,7 @@ internal static partial class RaceTrackStory
             var shut = doors.Where(d => d.Scene == scene || d.Scene < 0).ToList();
             SceneModel model;
             try { model = store.Load(scene); } catch (Exception e) when (e is InvalidDataException or IOException) { continue; }
-            var soldiers = SoldiersGone(island) ? Enumerable.Range(1, model.Actors.Count - 1).Where(i => SoldierEntities(island).Contains(model.Actors[i].Entity)).ToList() : new List<int>();
+            var soldiers = SoldiersGone(island) && scene is not (10 or 11 or 12) /* the Temple of Bù's rooms are the story's own: its yard hands may wear the uniform */ ? Enumerable.Range(1, model.Actors.Count - 1).Where(i => SoldierEntities(island).Contains(model.Actors[i].Entity)).ToList() : new List<int>();
             if (mine.Count == 0 && shut.Count == 0 && soldiers.Count == 0) continue;
             var said = new List<string>();
             var zones = false;
