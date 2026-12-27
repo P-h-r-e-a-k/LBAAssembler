@@ -224,6 +224,15 @@ internal static class NewLinesCommand
         ["The ballroom: a violinist, a Quetch"] = "Quetch, in love with the pharmacist", ["The ballroom: an old Sup lady in plum"] = "Old sup lady in Imperial Hotel",
         ["The ballroom: the conductor, a Sup"] = "Sup in space suit", ["The ballroom: the master of ceremonies, a Sup"] = "Sup #1 in the shop",
         ["The ballroom: the waiter, a Franco"] = "Glass-cleaning franco",
+        // (people the retail game never had speak, given a line in 2026-12-27's sweep -- RaceTrackStory.EveryoneTalks)
+        ["Emperor's sup soldier"] = "Sup #1 with cigar in the undergas agency",
+        ["Franco trooper"] = "Franco policeman with stick down",
+        ["Gray mechanic grobo near the end"] = "Male grobo in Hacienda bath",
+        ["Light gray franco guard listening to music in Imperial Hotel"] = "Light gray franco guard",
+        ["Pighead in brown dressing with gardening tool"] = "Glass-cleaning franco",
+        ["Sup in light green dressing"] = "Sup #2 in the shop",
+        ["Sup in light green dressing with newspaper"] = "Sup #2 sitting down with papers in the undergas agency",
+        ["Wannie guy with one glove"] = "Wannie guy #5",
     };
     // ... and why that one
     private static readonly Dictionary<string, string> VoiceWhy = new()
@@ -256,6 +265,14 @@ internal static class NewLinesCommand
         ["The ballroom: the conductor, a Sup"] = "a Sup, another voice than the other ballroom Sups': the Sup in the space suit",
         ["The ballroom: the master of ceremonies, a Sup"] = "a Sup with plenty to say: the first Sup in the shop",
         ["The ballroom: the waiter, a Franco"] = "a Franco who serves drinks: the glass-cleaning Franco",
+        ["Emperor's sup soldier"] = "a Sup in it for the money: the undergas agency's, with the cigar (the palace guard's own recording is 3.5 s, too short)",
+        ["Franco trooper"] = "a Franco in Otringal's uniform: the policeman",
+        ["Gray mechanic grobo near the end"] = "a big Grobo (the palace dungeon's torturer): the Hacienda's Grobo",
+        ["Light gray franco guard listening to music in Imperial Hotel"] = "the same guard's uniform",
+        ["Pighead in brown dressing with gardening tool"] = "a servant of the palace: the glass-cleaning Franco",
+        ["Sup in light green dressing"] = "a Sup on a visit: the second Sup in the shop",
+        ["Sup in light green dressing with newspaper"] = "a Sup with his nose in the paper: the undergas agency's, with his",
+        ["Wannie guy with one glove"] = "a Wannie miner, another than the tunnel's",
     };
 
     // ---- lines no script names a speaker for (the race mode says them from its race files: gates, hints, chases; radios; voices off) or
