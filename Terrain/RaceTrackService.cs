@@ -564,11 +564,10 @@ internal static class RaceTrackService
             // (the museum's security room's window shut, in every build of Citadel Island: no lift goes down to it any more -- after the
             // museum's displays, CitadelMuseum, as its grid is theirs too)
             if (tracks.Any(t => t.Options.Island.IleFile == RaceTrackIsland.Citadel.IleFile)) made.AddRange(LBAAssembler.Terrain.Citadel.CitadelMuseumDoor.ShutWindow(gameDirectory));
-            // (the Temple of Bù on the Desert made drivable from its door to its stairs down: TempleOfBuDrive -- the story's door and its car's
-            // own way to the hangar, RaceTrackStory.TempleDrive)
+            // (the Temple of Bù on the Desert built anew, its three rooms driven through from its door to the freighter's hold: BuTemple)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Desert.IleFile))
             {
-                made.AddRange(TempleOfBuDrive.Install(gameDirectory));
+                made.AddRange(BuTemple.BuTemple.Install(gameDirectory));
                 // (and Kash's sea cave's ramp out of its water, the hovercraft driven in: SeaCaveRamp)
                 made.AddRange(SeaCaveRamp.Install(gameDirectory));
                 // (and the School of Magic's training room made Dottie's Reading Room, the coffee flask hunt's stop 10: Library/DottieLibrary --

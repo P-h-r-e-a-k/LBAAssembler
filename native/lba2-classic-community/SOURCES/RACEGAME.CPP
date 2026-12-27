@@ -3318,7 +3318,7 @@ static const T_RG_ACH s_ach[] = {
     {"darts", "Citadel", "Deadly Darts"},   // (a game won in nine darts, its last visit the 170 checkout: RACEMOD.CPP DartAchieve)
     {"telescope", "Citadel", "Wizard cow love okay"},
     {"spanked", "Citadel", "Got spanked by Zoe"},
-    {"strike", "Desert", "Strike!"},        // (the Temple of Bú's ten skeleton skittles down at once: LBA Assembler RaceTrackStory.TempleRemodel)
+    {"sanctum", "Desert", "Fast, and Back"}, // (the Temple of Bú's Sanctum opened by its three sun plates: LBA Assembler RaceTrackStory.BuTemple)
     // (Dottie's pit-stop flask found at the end of her pace notes, in her old camp under the islet across from the Hacienda -- LBA Assembler
     // RaceTrackStory.CoffeeHunt, achieve=beans; the user's plan of 2026-12-20, "Full of Beans")
     {"beans", "Desert", "Full of Beans"},

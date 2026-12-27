@@ -310,11 +310,6 @@ internal static partial class RaceTrackStory
 
     private static List<Disarm> DesertDisarmed() => new()
     {
-        new(11, 10, 21, "the Temple of Bú's snake keeps to its round, no strike", Snake),
-        new(11, 11, 21, "the Temple of Bú's second snake keeps to its round", Snake),
-        new(11, 12, 21, "the Temple of Bú's third snake keeps to its round", Snake),
-        new(11, 13, 21, "the Temple of Bú's fourth snake keeps to its round", Snake),
-        new(11, 14, 21, "the Temple of Bú's fifth snake keeps to its round", Snake),
         new(27, 12, 349, "the School of Magic's student bumps into Twinsen, no blow", NoHits),
         new(27, 13, 349, "the School of Magic's second student, no blow", NoHits),
         new(27, 14, 349, "the School of Magic's third student, no blow", NoHits),

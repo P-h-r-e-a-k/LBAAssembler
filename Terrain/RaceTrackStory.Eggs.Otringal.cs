@@ -92,9 +92,9 @@ internal static partial class RaceTrackStory
         // (the palace's dungeon, five layers under its rooms 159 and 163, its floor at 6,800: Twinsen in either, under 7,400)
         "achieve=dungeon below 159 7400",
         "achieve=dungeon below 163 7400",
-        // (the Temple of Bú's ten skeleton skittles down at once, a strike -- RaceTrackStory.TempleRemodel; shown once the engine's own list,
-        // RACEGAME.CPP s_ach, has "strike" in it)
-        $"achieve=strike var {StrikeVar} 1",
+        // (the Temple of Bú's Sanctum opened, its three sun plates parked on in the painting's order -- RaceTrackStory.BuTemple; shown once the engine's own list,
+        // RACEGAME.CPP s_ach, has "sanctum" in it)
+        $"achieve=sanctum var {SanctumVar} 1",
         // (Dottie's coffee flask found: her last note, with the flask, in her camp's chest -- RaceTrackStory.CoffeeHunt; RACEGAME.CPP s_ach "beans")
         $"achieve=beans var {HuntNotes} {LastNote}",
         // (the Wannies' mine skate park, opened from the Achievements page once Twinsen owns the Hoverboard -- its slot, FLAG_PROTOPACK, 12: 1 the

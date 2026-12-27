@@ -100,8 +100,8 @@ internal static partial class RaceTrackStory
             // (no more the car driven there for him -- the user, 2026-11-18: "In my test earlier Twinsen had control taken from him and the
             // game tried and failed to drive into the temple of Bu ... let's allow Twinsen to drive inside": he drives in himself, the temple
             // made drivable, TempleOfBuDrive; the doorway widened for the car, TempleDoorway. The door into the temple, scene 10: on foot
-            // always, in the car only with the licence; its arrival a layer up, as the temple's door's hall is now)
-            foreach (var z in model.Zones.Where(z => z.Type == 0 && z.Num == TempleScene)) { z.Info[4] = TempleDoorSwitch; z.Info[1] += TempleOfBuDrive.Raise; }
+            // always, in the car only with the licence; its arrival the new temple's own, BuTemple.DesertArrival)
+            foreach (var z in model.Zones.Where(z => z.Type == 0 && z.Num == TempleScene)) { z.Info[4] = TempleDoorSwitch; }
             var guard = officer.Clone();
             (guard.X, guard.Y, guard.Z) = (Local(guardAt.X, model.CubeX), y, Local(guardAt.Z, model.CubeY));
             guard.Beta = RaceTrackMath.Turn(Math.Atan2(-nx, -nz));
@@ -167,88 +167,6 @@ internal static partial class RaceTrackStory
 }}
 "));
             return scripts => { foreach (var add in adds) add(scripts); };
-        });
-    }
-
-    // The Temple of Bú driven through (TempleOfBuDrive made its way): in scenes 10 and 11, the actors and the points stood on a floor raised
-    // a layer raised with it; the car through both rooms by the minecart's way, through the stairs' door into 11 and the base's into 12.
-    private static void TempleDrive(IslandBeatsA b)
-    {
-        if (!b.Store.SceneExists(TempleScene) || !b.Store.SceneExists(TempleOfBuDrive.Lower)) { b.Log.Add("the Temple of Bú's drive left out: no scene 10 or 11"); return; }
-        // what stood on a floor raised a layer goes up with it (TempleOfBuDrive: the door's hall and corridor, and each level's floor laid a
-        // layer up -- RaisedTops, read off the game's own grid)
-        int RaiseOnFloors(SceneModel model, int scene)
-        {
-            var tops = TempleOfBuDrive.RaisedTops(b.GameDirectory, scene);
-            int Up(int x, int y, int z) =>
-                (scene == TempleScene && TempleOfBuDrive.Raised(x / 512, z / 512) && y == (TempleOfBuDrive.OldFloor + 1) * 256) ||
-                (tops.TryGetValue((x / 512, z / 512), out var top) && y == top) ? y + TempleOfBuDrive.Raise : y;
-            var raised = 0;
-            foreach (var a in model.Actors)
-            {
-                var y = Up(a.X, a.Y, a.Z);
-                if (y != a.Y) { a.Y = y; raised++; }
-            }
-            for (var i = 0; i < model.TrackPoints.Count; i++)
-            {
-                var p = model.TrackPoints[i];
-                var y = Up(p.X, p.Y, p.Z);
-                if (y != p.Y) { model.TrackPoints[i] = p with { Y = y }; raised++; }
-            }
-            return raised;
-        }
-        // Scene 10: the car's way on is the stairs down's own door into scene 11, as on foot -- the minecart's way on through the temple's
-        // second room to the Esmers' base (the user, 2026-11-23: "Please remove the rails from this scene 11 ... We also need to add a slope
-        // to the doorway into the esmer base"; drive_in= lets the car through). Its own door straight to the hangar from the stairs' top,
-        // 11-19's, gone.
-        // (and each room driven in has a car of its own, the island's car actor's -- scene 64's, entity 152, as Kash's sea cave has: out of
-        // the car in a room without one, the car went back outside the door it came in by, gone from where he left it -- the user,
-        // 2026-11-24, "Getting out of Twinsen's car inside the temple of bu can cause it to despawn, probably because it's not added in all
-        // scenes". BUGGY.CPP InitBuggy: unseen while he drives it or it's parked anywhere else, where he left it when it's parked here)
-        var islandCar = b.Store.SceneExists(CarFrom) ? b.Store.Load(CarFrom).Actors.FirstOrDefault(a => a.Entity == CarEntity) : null;
-        Action<SceneScripts> RoomCar(SceneModel model, int scene)
-        {
-            if (islandCar is null) { b.Log.Add($"the Temple of Bú's room car left out of scene {scene}: no car (entity {CarEntity}) in scene {CarFrom}"); return _ => { }; }
-            var car = islandCar.Clone();
-            var hero = model.Actors[0];
-            (car.X, car.Y, car.Z, car.Beta) = (hero.X, hero.Y, hero.Z, 0);
-            b.Log.Add($"the Temple of Bú's scene {scene}: a car of its own (actor {model.Actors.Count}), where Twinsen leaves it");
-            var doors = model.Actors.Count;
-            // (in the hangar, once the steward has it loaded, the car left in the hall is the one going aboard: RaceTrackStory.Hangar, Boarding)
-            var life = scene != HangarScene ? CaveCarLife : Loose(CaveCarLife, "void comportement_1()\n{", $"void comportement_1()\n{{\n    if (0 < var_cube({Boarding}))\n    {{\n        invisible(1);\n        obj_col(0);\n        suicide();\n    }}");
-            var add = IslandBeatsA.Add(model, car, life);
-            return scripts =>
-            {
-                add(scripts);
-                // (a door he comes in by gives Twinsen back his walking once it's open -- the game's set_dir_obj(0, MOVE_MANUAL), which takes
-                // him out of the car when he drives through it: the Esmers' base's door from the temple's second room, the user, 2026-11-26,
-                // "Entering into the Esmer base in the car seems to force Twinsen out of the car" -- "Twinsen can drive in scene 12 if he
-                // gets back into the car". Driving, he keeps the car)
-                for (var i = 1; i < doors; i++)
-                {
-                    var text = scripts.GetText(i, ScriptKind.Life);
-                    if (!text.Contains("set_door_up") || !text.Contains("set_dir_obj(0, MOVE_MANUAL);")) continue;
-                    scripts.SetText(i, ScriptKind.Life, text.Replace("set_dir_obj(0, MOVE_MANUAL);",
-                        "if (12 != comportement_hero())\n        {\n            set_dir_obj(0, MOVE_MANUAL);\n        }"));
-                    b.Log.Add($"the Temple of Bú's scene {scene}: door actor {i} lets Twinsen in the car keep it");
-                }
-            };
-        }
-        b.Edit(TempleScene, "the Temple of Bú driven through: the raised floors' actors and points raised, a car of the room's own", model =>
-        {
-            var raised = RaiseOnFloors(model, TempleScene);
-            b.Log.Add($"the Temple of Bú driven through: {raised} actors and points raised with the floor in scene 10");
-            return RoomCar(model, TempleScene);
-        });
-        if (b.Store.SceneExists(HangarScene))
-            b.Edit(HangarScene, "the Esmers' base (the Temple of Bú's hangar) driven in: a car of the room's own", model => RoomCar(model, HangarScene));
-        // Scene 11: the same, and the ladder down to the corridor before the base's door gone -- a ramp there now (TempleOfBuDrive)
-        b.Edit(TempleOfBuDrive.Lower, "the Temple of Bú's second room driven through: the raised floors' actors and points raised, the ladder to the base's door a ramp", model =>
-        {
-            var raised = RaiseOnFloors(model, TempleOfBuDrive.Lower);
-            var ladders = model.Zones.RemoveAll(z => z.Type == 6 && z.X0 >= 7 * 1024 && z.X1 <= 9 * 1024 && z.Z0 >= 14 * 1024 && z.Z1 <= 16 * 1024);
-            b.Log.Add($"the Temple of Bú driven through: {raised} actors and points raised with the floor in scene 11, {ladders} ladder taken out");
-            return RoomCar(model, TempleOfBuDrive.Lower);
         });
     }
 }

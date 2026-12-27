@@ -19,9 +19,8 @@ internal static class Program
         // (the bathroom's flush, the user's recording as the build levels it)
         if (LBAAssembler.Terrain.RaceSounds.HouseSound(LBAAssembler.Terrain.Citadel.CitadelBathSounds.FlushRecording) is { } flush)
         { File.WriteAllBytes(Path.Combine(args[1], "house_toilet_flush.wav"), flush); Console.WriteLine("house_toilet_flush.wav"); }
-        // (and the music the build makes: the skate park's, the Temple of Bu's waltz, the cloud's)
+        // (and the music the build makes: the skate park's, the cloud's)
         Console.WriteLine($"{LBAAssembler.Terrain.SkatePark.ParkSounds.MusicFile}: {LBAAssembler.Terrain.SkatePark.ParkSounds.InstallMusic(args[1])}");
-        Console.WriteLine($"{LBAAssembler.Terrain.TempleRemodelProps.TuneFile}: {LBAAssembler.Terrain.TempleRemodelProps.InstallTuneFile(args[1])}");
         Console.WriteLine($"{LBAAssembler.Terrain.Heaven.HeavenMusic.MusicFile}: {LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1])}");
         // (the ballroom's waltz with its room -- the crowd's murmur, the applause at its end -- and the room alone, as loud as it is under the waltz)
         Console.WriteLine($"{LBAAssembler.Terrain.Ballroom.BallroomMusic.MusicFile}: {LBAAssembler.Terrain.Ballroom.BallroomMusic.Install(args[1])}");
@@ -447,6 +446,8 @@ internal static class Program
             "librarypreview" => LibraryPreview.Run(args),
             // libraryroom <game folder>: Dottie's Reading Room alone laid into a scratch copy of the game (a look at it without a build)
             "libraryroom" => LibraryPreview.Room(args),
+            // butemple <built game folder>: the Temple of Bù's three rooms laid into it (BuTemple.BuTemple), its log on the console
+            "butemple" => Echo(string.Join("\n", LBAAssembler.Terrain.BuTemple.BuTemple.Install(args[1]))),
             "bodyshot" => BodyShot.Run(args),
             "hallpreview" => HallPreview.Run(args),
             "dottiepreview" => DottiePreview.Run(args),
@@ -480,7 +481,6 @@ internal static class Program
             "qualitysweep" => QualitySweep.Run(args),
             "tunnelsinstall" => TunnelsCommand.Install(args),
             "tunnelspreview" => TunnelsCommand.Preview(args),
-            "templeremodel" => TempleRemodelPreview.Run(args),
             "libstats" => CitadelRoomsCommand.LibStats(args),
             "lba1port" => CitadelRoomsCommand.Port(args),
             "cellinfo" => CitadelRoomsCommand.CellInfo(args),

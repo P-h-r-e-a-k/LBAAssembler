@@ -286,9 +286,9 @@ internal static class NursePram
         if (body.Bones.Count != 30 || new[] { Pram, NearWheels, FarWheels }.Any(b => body.Bones[b].Count != 1 || body.Faces.Any(f => f.Points.Contains(body.Bones[b].Start))))
             throw new InvalidDataException($"BODY.HQR {NurseBody} isn't the game's nurse: no bones to spare for the pram");
         // (the pram's own two first points: the axles' middles, which the wheels turn about)
-        body = TempleRemodelProps.Dress(body, Pram, (m, _) => { m.Limit = Body.RacingLimit; m.P(0, new(0, WheelR, NearZ)); m.P(0, new(0, WheelR, FarZ)); Carriage(m); });
-        body = TempleRemodelProps.Dress(body, NearWheels, (m, _) => { m.Limit = Body.RacingLimit; Wheels(m, NearZ); });
-        body = TempleRemodelProps.Dress(body, FarWheels, (m, _) => { m.Limit = Body.RacingLimit; Wheels(m, FarZ); });
+        body = BodyDress.Dress(body, Pram, (m, _) => { m.Limit = Body.RacingLimit; m.P(0, new(0, WheelR, NearZ)); m.P(0, new(0, WheelR, FarZ)); Carriage(m); });
+        body = BodyDress.Dress(body, NearWheels, (m, _) => { m.Limit = Body.RacingLimit; Wheels(m, NearZ); });
+        body = BodyDress.Dress(body, FarWheels, (m, _) => { m.Limit = Body.RacingLimit; Wheels(m, FarZ); });
         body.LimitOverride = Body.RacingLimit;
         var world = body.World();
         var axles = body.Bones[Pram].Start + 1;
