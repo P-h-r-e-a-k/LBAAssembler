@@ -12,7 +12,9 @@ namespace LBAAssembler.Terrain;
 // QTow). On foot, Action: he asks for a tow. Twinsen in his car pulls up beside him: hooked on, pulled out onto the road, his thanks, and
 // away along the lap towards the grid -- no tow physics, no rope. Gone from the bend from then on; on the grid as ever.
 // (No cut-scene bars: the engine plays no cinema while Twinsen is in his car on a track with a start line -- RACEMOD.CPP RaceMod_NoCinema --
-// and the lines, said while he sits in his car, hold the game as Mr. Paul's at the car ferry do.)
+// and the lines, said while he sits in his car, hold the game as Mr. Paul's at the car ferry do, in a box even to a car still rolling:
+// RACEMOD.CPP TowSpeaks. They went by over his head for a day, 12-26: the user, 2026-12-27, "his text goes across the screen instead of in
+// a text box which makes it hard to read and feels weird. Let's have him spawn a normal speech box at the bottom of the screen".)
 internal static partial class RaceTrackStory
 {
     // (304: free -- after the hair dryer's 301 and 302 and the engine's RACE_ON_VAR 303)
@@ -76,15 +78,15 @@ internal static partial class RaceTrackStory
             "Sano e salvo! Grazie per il traino, Twinsen. Ci vediamo sulla griglia. E d'ora in poi alla curva del Tempio frenerò presto.",
             "São e salvo! Obrigado pelo reboque, Twinsen. Vemo-nos na grelha. E a partir de agora travo cedo na curva do Templo.",
         },
-        // (Twinsen driven up to him before they've talked: no rope yet -- he calls him out of the car)
+        // (Twinsen driven up to him before they've talked: no rope yet -- he calls him over; he can answer from the wheel, Talk, or get out)
         new[]
         {
-            "Hey! You in the car! Hop out a minute, would you? I could use a hand over here!",
-            "Hé ! Vous, dans la voiture ! Descendez une minute, vous voulez bien ? J'aurais besoin d'un coup de main !",
-            "He! Sie da im Auto! Steigen Sie mal kurz aus, ja? Ich könnte hier Hilfe gebrauchen!",
-            "¡Eh! ¡Usted, el del coche! Bájese un momento, ¿quiere? ¡Me vendría bien una mano!",
-            "Ehi! Lei, nella macchina! Scenda un attimo, per favore. Avrei bisogno di una mano!",
-            "Ei! O do carro! Saia um minuto, pode ser? Dava-me jeito uma ajuda aqui!",
+            "Hey! You in the car! Pull over a minute, would you? I could use a hand over here!",
+            "Hé ! Vous, dans la voiture ! Arrêtez-vous une minute, vous voulez bien ? J'aurais besoin d'un coup de main !",
+            "He! Sie da im Auto! Halten Sie mal kurz an, ja? Ich könnte hier Hilfe gebrauchen!",
+            "¡Eh! ¡Usted, el del coche! Pare un momento, ¿quiere? ¡Me vendría bien una mano!",
+            "Ehi! Lei, nella macchina! Si fermi un attimo, per favore. Avrei bisogno di una mano!",
+            "Ei! O do carro! Pare um minuto, pode ser? Dava-me jeito uma ajuda aqui!",
         },
     };
 
@@ -147,7 +149,23 @@ void comportement_stuck()
     // (the tow's racer's car body in the grid, the tent's bays told by it)
     internal static bool IsTowRacer(int body) => TowGeneric is { } g && body == g;
 
-    // The stuck car's life: there in chapter 3 until towed; Action on foot, his ask; Twinsen in his car beside him, the tow
+    // His ask, on foot or from the wheel (Talk -- RACEMOD.CPP CarTalk, which has him see Twinsen as if on foot)
+    private static string TowTalk(Func<TowLine, int> say) => $@"    swif (1 == action())
+    {{
+        if ({TowTalkReach} > distance(0) && {Driving} != comportement_hero())
+        {{
+            if (0 == var_game({QTow}))
+            {{
+                message({say(TowLine.Stuck)});
+                set_var_game({QTow}, {TowAsked});
+                set_var_game({TowTold}, 1);
+            }}
+            message({say(TowLine.Ask)});
+        }}
+    }}
+";
+
+    // The stuck car's life: there in chapter 3 until towed; Action, his ask; Twinsen in his car beside him, the tow
     private static string TowLife(Func<TowLine, int> say) => $@"void comportement_0()
 {{
     if (3 == chapter() && {Towed} != var_game({QTow}))
@@ -173,7 +191,7 @@ void comportement_stuck()
 
 void comportement_1()
 {{
-    // (driven up to: the rope on once they've talked; before, he calls Twinsen out of the car to talk -- once till he's out of it or gone)
+    // (driven up to: the rope on once they've talked; before, he calls Twinsen over -- once till he's out of the car, gone or they've talked)
     if ({Driving} == comportement_hero() && {TowReach} > distance(0))
     {{
         if ({TowAsked} == var_game({QTow}))
@@ -189,28 +207,15 @@ void comportement_1()
             set_comportement(comportement_4);
         }}
     }}
-    swif (1 == action())
-    {{
-        if ({TowTalkReach} > distance(0) && {Driving} != comportement_hero())
-        {{
-            if (0 == var_game({QTow}))
-            {{
-                message({say(TowLine.Stuck)});
-                set_var_game({QTow}, {TowAsked});
-                set_var_game({TowTold}, 1);
-            }}
-            message({say(TowLine.Ask)});
-        }}
-    }}
-}}
+{TowTalk(say)}}}
 
 void comportement_4()
 {{
-    if ({Driving} != comportement_hero() || {TowReach * 2} < distance(0))
+    if ({Driving} != comportement_hero() || {TowReach * 2} < distance(0) || {TowAsked} == var_game({QTow}))
     {{
         set_comportement(comportement_1);
     }}
-}}
+{TowTalk(say)}}}
 
 // (on the rope: Twinsen's car pulls it -- the engine's tow=, drawing it, its actor here hidden -- till it's at its bay in the garage tent,
 // where he thanks Twinsen: RaceTrackStory.Garage, TowBayLife)

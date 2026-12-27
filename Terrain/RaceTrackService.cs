@@ -770,6 +770,8 @@ internal static class RaceTrackService
             // (and the game's own script slips -- the penguins that reset the count, the bazaar's holomap, two clover boxes' flags -- put right
             // in the scenes that still have them, once every scene is made: Lba2ScriptFixes)
             log.AddRange(LBAAssembler.Lba2ScriptFixes.ApplyToBuild(gameDirectory, session.StoryIslands.Count > 0));
+            // (and who can be talked to from the car, read from the scripts as they are now: CARTALK.TXT -- RaceTrackStory.CarTalk)
+            if (session.StoryIslands.Count > 0) log.AddRange(RaceTrackStory.CarTalk(gameDirectory));
             // (and the build's check, after everything is made: what the build made from the player's own files looked over as the engine
             // will use it, and mended where that is safe -- BuildCheck. It never stops the build: a check that can't finish says so)
             BuildCheck.Result check;

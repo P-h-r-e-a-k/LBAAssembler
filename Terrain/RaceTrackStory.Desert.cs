@@ -1337,10 +1337,6 @@ void comportement_1()
         HairDryerDesert(b, dryerFirst);
         // (the racer stuck in the sand at the Temple bend, towed out: RaceTrackStory.Tow.cs -- placed with the eggs, below, once the lap's known)
         var towFirst = GroupB.AddLines(gameDirectory, DesertTexts, TowLines, log, "the tow's (the Desert)");
-        // (what he calls to Twinsen at the wheel said over his head, the game going on, or the engine leaves it out as the car goes by: the
-        // full playthrough, 2026-12-24)
-        foreach (var called in new[] { TowLine.Hooked, TowLine.CallOut })
-            GroupB.MarkSay(gameDirectory, DesertTexts, towFirst + (int)called, log, $"the tow's {called}");
         // (Zoe's word as she gives Twinsen the black car's case file, after the race: RaceTrackStory.CaseFile.cs)
         var caseFirst = GroupB.AddLines(gameDirectory, DesertTexts, CaseLines, log, "the case file's (the Desert)");
         // (the Temple of Bu's gate on the way to the freighter: the racing licence -- RaceTrackStory.Licence.cs; the temple's three rooms

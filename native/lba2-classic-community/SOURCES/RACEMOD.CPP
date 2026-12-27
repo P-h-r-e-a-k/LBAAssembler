@@ -1627,6 +1627,14 @@ static int s_towVar = -1, s_towHooked = 0, s_towDone = 0, s_towBody = -1, s_towA
 // scenes -- to the drop place, GARAGEFIG.TXT's tow_drop=<x> <z> <reach> (world units): the Desert's racer towed back to his bay in the
 // garage tent, the user, 2026-12-01. TowDrawnFrame, DrawTowCar)
 static int s_towEntity = -1, s_towDrawn = 0, s_towCarReady = 0;
+// (when he was back in his bay: his thanks, said to a car that may still be rolling -- TowSpeaks)
+#define RACE_TOW_THANKS_MS 3000
+static S32 s_towDoneAt = 0;
+// (whether that actor is the racer stuck in the sand, not back in his bay yet)
+static int TowStuckOne(S32 actor) {
+    if (s_towVar < 0 || s_towVar >= MAX_VARS_GAME || actor <= NUM_PERSO || actor >= (S32)NbObjets || ListVarGame[s_towVar] >= s_towDone) return 0;
+    return ListObjet[actor].GenBody == s_towBody && (s_towEntity < 0 || ListObjet[actor].IndexFile3D == s_towEntity);
+}
 static double s_towWX = 0, s_towWZ = 0, s_towWY = 0, s_towDropX = 0, s_towDropZ = 0, s_towDropReach = 0;
 static S32 s_towWBeta = 0, s_towCarIndex = -1;
 // (arrived: Twinsen's car by the bay, the towed car rolled round beside his and into its bay over RACE_TOW_PARK_MS, a curve through a
@@ -9935,6 +9943,7 @@ static void TowDrawnFrame(void) {
         const double t = (TimerRefHR - s_towParkAt) / (double)RACE_TOW_PARK_MS;
         if (t >= 1) {
             ListVarGame[s_towVar] = (S16)s_towDone;
+            s_towDoneAt = TimerRefHR ? TimerRefHR : 1;
             s_towDrawn = 0; s_towParkAt = 0;
             Log_Info("[racemod] tow: the car rolled into its bay at (%.0f,%.0f) -- variable %d at %d", s_towDropX, s_towDropZ, s_towVar, s_towDone);
             return;
@@ -12231,6 +12240,8 @@ S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text) {
         for (int k = 0; k < q->NbConds && holds; k++) { const S32 v = ListVarGame[q->Var[k]]; holds = v >= q->Lo[k] && v <= q->Hi[k]; }
         if (holds) return -1;
     }
+    // (nor to the racer stuck in the sand, who called him over: "have you seen a racer stuck in the sand?" was asked of him)
+    if (TowStuckOne(speaker)) return -1;
     if (!OpenerPerson(speaker)) {
         static S32 thingScene = -1, thingActor = -1;
         if (thingScene != (S32)NumCube || thingActor != speaker) Log_Info("[racemod] opener: actor %d of scene %d answers, but isn't someone to greet -- none", (int)speaker, (int)NumCube);
@@ -18764,6 +18775,82 @@ static int s_ladderHold = 0;
 // temple ladder, the user, 2026-12-01: "starts to climb down the ladder, then lets go of the ladder and lands on the floor". Up stops
 // it -- he climbs back up -- as does leaving the ladder's zone or landing at its foot)
 static int s_ladderDown = 0;
+// ---- Talking from the car (the user, 2026-12-27: "Let's also make a change so Twinsen can talk to people whilst in the car by using the
+// Talk/Search button which I think defaults to W/End"). The scripts' people answer Action only on foot, near him and looked at: Talk
+// pressed at the wheel, the car stops, and the nearest of them sees him as if he stood beside the car -- for that one's life alone, and
+// his behaviour only after its action() has said yes, so what a life does as his car comes by still sees the car. Who they are, game
+// folder's CARTALK.TXT (written by LBA Assembler: RaceTrackStory.CarTalk): "<scene> <actor> <kind>" a line -- 1 talks; 2 has him moved,
+// filmed or taken elsewhere as it talks, so he gets out of the car first. Not in a race, on the grid, in the air or on the water.
+#define RACE_TALK_REACH 2500.0             // (from the car's middle: a car's length and a step or two from the road's edge)
+#define RACE_TALK_CAR 1500                 // (what the one he talks to sees taken off his distance, the car's own length and the verge)
+#define RACE_TALK_LEAST 300
+#define RACE_TALKERS 2048
+static int s_talkerN = -1;
+static S16 s_talker[RACE_TALKERS][3];
+static int s_talkTo = -1;       // (the actor he's talking to, while the key that asked is down)
+static int s_talkLife = -1;     // (the actor whose life, running now, has seen that key)
+static int SpeakerIsThing(S32 n);
+static void TalkLoad(void) {
+    if (s_talkerN >= 0) return;
+    s_talkerN = 0;
+    char path[ADELINE_MAX_PATH], line[128];
+    GetResPath(path, sizeof(path), "CARTALK.TXT");
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    int a, b, c;
+    while (fgets(line, sizeof(line), f) && s_talkerN < RACE_TALKERS)
+        if (sscanf(line, "%d %d %d", &a, &b, &c) == 3) { S16 *t = s_talker[s_talkerN++]; t[0] = (S16)a; t[1] = (S16)b; t[2] = (S16)c; }
+    fclose(f);
+}
+static int TalkKind(S32 actor) {
+    TalkLoad();
+    for (int k = 0; k < s_talkerN; k++) if (s_talker[k][0] == (S32)NumCube && s_talker[k][1] == actor) return s_talker[k][2];
+    return 0;
+}
+static U32 CarTalk(U32 input) {
+    static int keyWas = 0;
+    const int key = (input & I_ACTION_ALWAYS) != 0, pressed = key && !keyWas;
+    keyWas = key;
+    if (!key || Comportement != C_BUGGY) s_talkTo = -1;
+    if (!pressed || !RaceMod_Active() || Comportement != C_BUGGY || NewCube != -1 || s_hoverOn || s_ghostWatch) return input;
+    if (RaceSetting() || s_phase == PHASE_GRID || FerryHolding() || TipsState() == 0 || TipsState() == 1) return input;
+    if (s_flying >= 0 || s_arcOn >= 0 || s_loopOn >= 0 || s_loopState != LOOP_NONE || TimerRefHR < s_jetUntil) return input;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    if (hero->WorkFlags & (FALLING | ANIM_MASTER_GRAVITY)) return input;
+    int best = -1, kind = 0;
+    double bd = RACE_TALK_REACH * RACE_TALK_REACH;
+    for (int i = 1; i < (int)NbObjets; i++) {
+        const T_OBJET *o = &ListObjet[i];
+        if ((o->WorkFlags & OBJ_DEAD) || abs(o->Obj.Y - hero->Obj.Y) >= 1500) continue;
+        const double dx = o->Obj.X - hero->Obj.X, dz = o->Obj.Z - hero->Obj.Z, d = dx * dx + dz * dz;
+        if (d >= bd) continue;
+        const int k = TalkKind(i);
+        // (a person, or the unseen talker of one: not a sign, nor a thing that says its own words)
+        if (!k || ((o->Flags & INVISIBLE) ? !OpenerPerson(i) : SpeakerIsThing(i))) continue;
+        bd = d; best = i; kind = k;
+    }
+    if (best < 0) return input;
+    if (ListBuggy[0].Speed) SlideEnd("talking from the car");
+    ListBuggy[0].Speed = 0; ListBuggy[0].SpeedInc = 0;
+    Log_Info("[racemod] talk: scene %d actor %d, %.0f from the car -- %s", (int)NumCube, best, sqrt(bd), kind == 2 ? "he gets out for that one" : "from the wheel");
+    if (kind == 2) return (input & ~(U32)I_ACTION_ALWAYS) | I_ACTION_M;
+    s_talkTo = best;
+    return input;
+}
+// (GERELIFE.CPP: each life's start; what the one he talks to sees of him -- his behaviour, how far off he is, whether he faces it)
+void RaceMod_TalkLife(void) { s_talkLife = -1; }
+static int TalkedTo(const T_OBJET *obj) {
+    const int n = (int)(obj - ListObjet);
+    return Comportement == C_BUGGY && n > 0 && (n == s_talkTo || n == s_talkLife);
+}
+S32 RaceMod_TalkBehaviour(const T_OBJET *obj) { return s_talkLife >= 0 && TalkedTo(obj) ? C_NORMAL : (S32)Comportement; }
+S32 RaceMod_TalkDistance(const T_OBJET *obj, S32 num, S32 distance) {
+    if (num != NUM_PERSO || distance >= 32000 || !TalkedTo(obj)) return distance;
+    const S32 near = distance < RACE_TALK_LEAST ? distance : RACE_TALK_LEAST;
+    return distance - RACE_TALK_CAR > near ? distance - RACE_TALK_CAR : near;
+}
+S32 RaceMod_TalkAngle(const T_OBJET *obj, S32 num, S32 angle) { return num == NUM_PERSO && angle <= 2048 && TalkedTo(obj) ? 0 : angle; }
+
 U32 RaceMod_FilterInput(U32 input) {
     s_pressAnswered = 0;
     if (RaceMod_Active() && Comportement != C_BUGGY) {
@@ -18844,7 +18931,8 @@ U32 RaceMod_FilterInput(U32 input) {
             if (s_lift >= 0) return 0;
         }
     }
-    if (Explore() && CubeMode == CUBE_EXTERIEUR) {
+    input = CarTalk(input);
+    if (s_talkTo < 0 && Explore() && CubeMode == CUBE_EXTERIEUR) {
         const int act = ActionHeld(input, Comportement == C_BUGGY), pressed = act && !s_footActWas;
         s_footActWas = act;
         const T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -23390,6 +23478,12 @@ static int CarAsked(const T_OBJET *obj) {
 
 // Whether a life script's action() sees the Action key: player 2's Zoe talks to no one but herself -- the companion's hint lines
 int RaceMod_ActionFor(const T_OBJET *obj) {
+    // (Talk at the wheel: the one he talks to, and none of the others beside it -- CarTalk)
+    if (s_talkTo >= 0 && Comportement == C_BUGGY) {
+        const int n = (int)(obj - ListObjet);
+        if (n == s_talkTo) { s_talkLife = n; return 1; }
+        if (TalkKind(n)) return 0;
+    }
     if (CarAsked(obj)) return 0;
     // (the press that stood him up from a seat: no one's -- SeatPress; and at the poker table, the cards' -- PokerFrame)
     if (s_seatSwallow || TimerRefHR < s_seatQuietUntil || PokerSeated()) return 0;
@@ -34116,8 +34210,17 @@ S32 RaceMod_FoundCorner(S32 item) {
 // stopped his car by is heard, and so is anyone indoors. (The freighter's steward asked "Shall we load your car?" of a man in it, and
 // neither the question nor his answer showed; 2026-12-24, the full playthrough.)
 #define RACE_HUSH_STILL 60   // (the buggy's speed under which it stands)
+// (the racer stuck in the sand, tow=: his lines to Twinsen at the wheel -- calling him over, the rope on, his thanks in his bay -- are said
+// in a box, the car held while it's up. The user, 2026-12-27: "his text goes across the screen instead of in a text box which makes it
+// hard to read and feels weird. Let's have him spawn a normal speech box at the bottom of the screen")
+static int TowSpeaks(void) {
+    if (s_towVar < 0 || NumObjDial == NUM_PERSO || NumObjDial >= NbObjets) return 0;
+    if (s_towDoneAt && TimerRefHR - s_towDoneAt < RACE_TOW_THANKS_MS) return 1;
+    return TowStuckOne(NumObjDial);
+}
 S32 RaceMod_Hush(S32 num) {
     if (!CarRacing()) return 0;
+    if (!RaceOn() && (s_talkLife >= 0 || TowSpeaks())) return 0;
     if (!RaceSetting() && s_phase != PHASE_GRID && (CubeMode == CUBE_INTERIEUR || abs(ListBuggy[0].Speed) < RACE_HUSH_STILL)) return 0;
     // (a line said over its speaker's head -- the text's DIAL_SAY: the game goes on while it shows, so it holds no car. The Temple of Bú's
     // warden shouts at a car going past too fast, 2026-11-28 -- MESSAGE.CPP Dial_IsSayText)

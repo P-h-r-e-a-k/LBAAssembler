@@ -90,6 +90,10 @@ void StoryLog_Vars(S32 who) {
    by him (a race-track mod's opener=: RACEMOD.CPP RaceMod_Opener) -- in the story log as his. */
 extern S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text);
 extern void RaceMod_ScriptAnim(S32 on);   // RACEMOD.CPP (a script's anim for the hero: his normal set too)
+extern void RaceMod_TalkLife(void);          // (Talk at the wheel: what the one Twinsen talks to sees of him -- RACEMOD.CPP CarTalk)
+extern S32 RaceMod_TalkBehaviour(const T_OBJET *obj);
+extern S32 RaceMod_TalkDistance(const T_OBJET *obj, S32 num, S32 distance);
+extern S32 RaceMod_TalkAngle(const T_OBJET *obj, S32 num, S32 angle);
 #define OPENER_BEFORE(speaker, text)                                                                       do {                                                                                                      const S32 openerSaid = RaceMod_Opener((S32)numobj, (S32)(speaker), (S32)(text));                      if (openerSaid >= 0) {                                                                                    STORYLOG("MESSAGE_OBJ 0 dial=%d (opening line)", (int)openerSaid);                                    StoryLog_Said(openerSaid);                                                                        }                                                                                                 } while (0)
 
 void DoFuncLife(T_OBJET *ptrobj) {
@@ -187,6 +191,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
         } else {
             Value = 32000;
         }
+        Value = RaceMod_TalkDistance(ptrobj, num, Value);
         break;
 
         //---------------------------------------------------------------------------
@@ -210,6 +215,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
             Value = 32000;
         else
             Value = distance;
+        Value = RaceMod_TalkDistance(ptrobj, num, Value);
         break;
 
         //---------------------------------------------------------------------------
@@ -259,6 +265,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
                 Value = 32000;
             }
         }
+        Value = RaceMod_TalkDistance(ptrobj, num, Value);
         break;
 
         //---------------------------------------------------------------------------
@@ -282,7 +289,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
 
         //---------------------------------------------------------------------------
     case LF_COMPORTEMENT_HERO:
-        Value = Comportement;
+        Value = RaceMod_TalkBehaviour(ptrobj);
         break;
 
         //---------------------------------------------------------------------------
@@ -530,6 +537,7 @@ void DoFuncLife(T_OBJET *ptrobj) {
         Value = (ListObjet[num].Obj.Beta - angle) & (MAX_ANGLE - 1);
         if (Value > 2048)
             Value = 4096 - Value;
+        Value = RaceMod_TalkAngle(ptrobj, num, Value);
         break;
 
         //---------------------------------------------------------------------------
@@ -856,6 +864,7 @@ void DoLife(U8 numobj) {
 
     PtrPrg = ptrobj->PtrLife + ptrobj->OffsetLife;
     SceneKeep_Life(numobj);
+    RaceMod_TalkLife();
 
     // lifetrace: log this object's Life-script state each DoLife call.
     if (DbgLifeTraceObj >= 0 && numobj == DbgLifeTraceObj)

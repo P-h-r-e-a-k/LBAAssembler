@@ -434,6 +434,20 @@ internal static partial class RaceTrackStory
                     scripts.SetText(0, ScriptKind.Life, hero);
                 }
             });
+        // (Citadel's ferry office: the ticket seller and Mrs. Brune were gone from chapter 4, the game's own -- its Twinsen doesn't sail any
+        // more by then, a dinosaur's his --, so back on Citadel Island with the Desert's race won there was no ticket and no way off it,
+        // the user, 2026-12-27: "leaves Twinsen stuck on citadel island with his car as the person in the ferry ticket office has gone")
+        if (story.Contains(RaceTrackIsland.Citadel))
+            Edit(FerryOffice, "Citadel's ferry office staffed in every chapter: the ticket seller and Mrs. Brune, gone from chapter 4 in the game's", _ => scripts =>
+            {
+                foreach (var a in new[] { ActorWith(scripts, "found_object(13)"), 3 })
+                {
+                    var life = scripts.GetText(a, ScriptKind.Life);
+                    var gone = new Regex(@"if \(4 <= chapter\(\)\)\s*\{\s*suicide\(\);\s*\}\s*else\s*(?=\{)");
+                    if (gone.Matches(life).Count != 1) throw new NotTheGames("no leaving from chapter 4 in the script");
+                    scripts.SetText(a, ScriptKind.Life, gone.Replace(life, "if (0 <= chapter())\n"));
+                }
+            });
         if (story.Contains(RaceTrackIsland.Desert))
         {
             // (its line kept in the island's texts, unsaid: the lines added after it keep their numbers)

@@ -15,6 +15,8 @@ in [LBRA_STORY_SCRIPT.md](LBRA_STORY_SCRIPT.md), which has the build notes; this
 - **Twinsen speaks first.** Whoever he talks to, he opens with his goal on that island ("I'm looking for whoever took my driving
   gloves.", "I need sand filters for my car's engine.", "Do you know where I can get an ignition coil?"), or a hello when he has none,
   and then they answer. He says it once a visit to each person; talked to again, they just answer. (Not to Zoe.)
+- **Talking from the car.** Talk/Search (W or End) at the wheel talks to whoever is nearest: the car pulls up and they talk as if he stood
+  there. For the few who need him on foot, he gets out first.
 - **Zoe** is Twinsen's mechanic on Twinsun (Citadel and the Desert), and stays behind when he leaves for the Emerald Moon. Talking to her
   (Action beside her) gives a hint for whatever he's stuck on. The story's races have no pit stops: nobody stands in a pit box.
 - **Two players:** player 2 as Zoe is switched off for now. She never races in story mode.
@@ -595,7 +597,8 @@ At the ferry office by the harbour, Mrs. Brune sells the ticket for ten kashes.
 
 **Mrs. Brune:** "One ticket for the Desert... and the young lady goes free, she says she's crew."
 
-The ferry crosses to the White Leaf Desert.
+The ferry crosses to the White Leaf Desert. The office is staffed for the rest of the story: whenever he is back on Citadel, there is a
+ticket to the Desert.
 
 ---
 
@@ -723,7 +726,8 @@ the hair dryer's place: the two share an inventory slot, and the hair dryer can'
 giant carrot sits beached. Flick won't start the race until it's out ("Flick: a car's stuck in the sand at the Temple bend! Tow it out
 first.").
 
-**The Hamalayi rabbibunny** (on foot, Action): "Snow, I can drive on. Ice, I can drive on. Sand? Nobody told me about sand! I braked late
+**The Hamalayi rabbibunny** (as Twinsen drives by): "Hey! You in the car! Pull over a minute, would you? I could use a hand over here!"
+Then, on foot or from the car: "Snow, I can drive on. Ice, I can drive on. Sand? Nobody told me about sand! I braked late
 at the Temple bend, like the champion does, and look at me now." / "Flick won't start the race with a car stuck in his sand trap. Bring
 your car round and tow me out, would you?"
 

@@ -35,6 +35,7 @@
 #include <SYSTEM/KEYBOARD_KEYS.H>
 #include <SYSTEM/STRING.H>
 #include "AMBIANCE.H"
+#include "RACETX.H" // (the car page's words in the game's language)
 
 #define CONFIG_SHADE_LVL MENU_SHADE_LVL
 
@@ -398,7 +399,7 @@ void DrawOneConfig(S32 n) {
     BoxStaticAdd(x0, y0, x1, y1);
 
     if (s_cfgLabel)
-        strcpy(string, s_cfgLabel[n]);
+        strcpy(string, RaceTxCp(s_cfgLabel[n]));
     else
         GetMultiText(START_ACTION_TXT + n, string);
     GraphPrintf(FALSE, x, y, string);
@@ -610,7 +611,7 @@ void DrawScreenConfig(S32 gamepadTripleFooter) {
     CoulText(COUL_CADRE, -1);
 
     if (s_cfgTitle)
-        strcpy(string, s_cfgTitle);
+        strcpy(string, RaceTxCp(s_cfgTitle));
     else
         GetMultiText(START_MENUS_TXT + CFG_TXT_ACTION, string);
     GraphPrintf(FALSE, ACTION_X, CFG_Y0 + 7, string);

@@ -122,7 +122,7 @@ const T_DEF_KEY CarKeysDefault[CAR_SLOTS] = {
     {K_CTRL, K_CTRL_RIGHT},     // 5  I_COMPORTEMENT: use the power-up
     {K_SHIFT, 0},               // 6  I_INVENTORY
     {K_SPACE, K_NUMPAD_5},      // 7  I_ACTION_M: get out (stopped)
-    {K_W, K_GRAY_END},          // 8  I_ACTION_ALWAYS: get out (stopped)
+    {K_W, K_GRAY_END},          // 8  I_ACTION_ALWAYS: talk to someone by the car (RACEMOD.CPP CarTalk)
     {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
     {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
     {K_Z, 0},                   // 36 the handbrake
@@ -137,7 +137,7 @@ const T_DEF_KEY CarPadKeysDefault[CAR_SLOTS] = {
     {K_GAMEPAD_LSHOULDER, 0},   // 5  use the power-up
     {K_GAMEPAD_Y, 0},           // 6  inventory
     {K_GAMEPAD_X, 0},           // 7  get out
-    {K_GAMEPAD_A, 0},           // 8  get out
+    {K_GAMEPAD_A, 0},           // 8  talk
     {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
     {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
     {K_GAMEPAD_B, 0},           // 36 the handbrake
@@ -145,7 +145,7 @@ const T_DEF_KEY CarPadKeysDefault[CAR_SLOTS] = {
 };
 const S32 CarPageSlot[CAR_PAGE_ROWS] = {0, 1, 2, 3, CAR_SLOT_HANDBRAKE, 5, 4, 8, 7, CAR_SLOT_VIEW, 6};
 const char *const CarPageLabel[CAR_PAGE_ROWS] = {"Accelerate", "Brake, reverse", "Steer left", "Steer right", "Handbrake", "Use power-up",
-                                                 "Fire", "Get out (stopped)", "Get out, more keys", "Change view", "Inventory"};
+                                                 "Fire", "Talk to someone", "Get out (stopped)", "Change view", "Inventory"};
 
 S32 Bindings_CarSlot(S32 slot) {
     for (S32 r = 0; r < CAR_PAGE_ROWS; r++)
