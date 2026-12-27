@@ -21447,8 +21447,10 @@ static void Guards(S32 now, int driving, S32 dt) {
             if ((hx - g->X) * (hx - g->X) + (hz - g->Z) * (hz - g->Z) > RACE_GUARD_SEEN_FAR * RACE_GUARD_SEEN_FAR) { o->Obj.Y = -20000; g->Shown = -1; continue; }
         }
         if (g->Shown < 0 || g->ShownScene != (S32)NumCube) {
-            // (his own scripts stopped: he is the race-track mode's)
-            o->OffsetLife = o->OffsetTrack = -1;
+            // (his own scripts stopped: he is the race-track mode's -- but for the palace's people, kinds 0 to 3, made without any: the life
+            // they may have is an answer to Twinsen's Action, LBA Assembler's RaceTrackStory.EveryoneTalks)
+            o->OffsetTrack = -1;
+            if (g->Kind > 3) o->OffsetLife = -1;
             g->Shown = 0; g->ShownScene = (S32)NumCube; g->Anim = -1;
         }
         o->Obj.X = (S32)floor(g->X - cx + 0.5); o->Obj.Y = (S32)g->Y; o->Obj.Z = (S32)floor(g->Z - cz + 0.5);

@@ -705,6 +705,8 @@ internal static class RaceTrackService
             var travels = RaceTrackStory.Travels(gameDirectory, session.Travels, session.StoryIslands);
             if (travels.Count > 0 && tracks.Count > 1) log.Add("==== The story's travels ====");
             log.AddRange(travels);
+            // (and an answer to Action for everyone who had none, before the questions are looked over: RaceTrackStory.EveryoneTalks)
+            if (session.StoryIslands.Count > 0) log.AddRange(RaceTrackStory.EveryoneTalks(gameDirectory));
             // (and Esc in every question the status quo -- its "no", its "not now" -- once every scene is made: RaceTrackStory.EscChoices)
             if (session.StoryIslands.Count > 0) log.AddRange(RaceTrackStory.EscChoices(gameDirectory));
             // (and the story's objects listed, out of the scenes unless the story is played: RaceTrackStory.StoryOnly)
@@ -942,6 +944,7 @@ internal static class RaceTrackService
         // (the story's doors past scene 255 and the look over its travels: once every track of a build is built -- Build -- or now, for a
         // track built alone)
         if (!session.Together) extra.AddRange(RaceTrackStory.Travels(gameDirectory, session.Travels, session.StoryIslands));
+        if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.EveryoneTalks(gameDirectory));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.EscChoices(gameDirectory));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.StoryOnlyObjects(gameDirectory));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.NeighbourStandIns(gameDirectory));
