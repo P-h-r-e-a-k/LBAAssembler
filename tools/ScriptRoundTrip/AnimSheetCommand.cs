@@ -154,6 +154,40 @@ internal static class AnimSheetCommand
         return 0;
     }
 
+    // nursepram <game folder> <out.png>: the Franco nurse's pram put into a game folder (a copy: its BODY.HQR, ANIM.HQR and RESS.HQR are
+    // changed) -- her body with it, its two animations drawn (standing and rocking it; pushing it), the parked one's entity; and in each
+    // keyframe how far her palms are from the bar, and the furthest between two keyframes as the engine blends them
+    public static int NursePram(string[] args)
+    {
+        var log = new List<string>();
+        if (!LBAAssembler.Terrain.NursePram.InstallPushed(args[1], 324, log)) { log.ForEach(Console.WriteLine); return 1; }
+        log.Add(LBAAssembler.Terrain.NursePram.InstallParked(args[1]).Log);
+        log.ForEach(Console.WriteLine);
+        var entity = LBAAssembler.Lba2EntityTable.Parse(HqrArchive.Open(Path.Combine(args[1], "RESS.HQR")).Read(44)).Entities[324];
+        var body = LbaBodyStudio.Body.Read(HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(entity.Bodies.First(b => b.Generic == LBAAssembler.Terrain.NursePram.PushBody).Body), 2);
+        var anims = HqrArchive.Open(Path.Combine(args[1], "ANIM.HQR"));
+        var datas = new[] { LBAAssembler.Terrain.NursePram.AnimRock, LBAAssembler.Terrain.NursePram.AnimPush }.Select(g => anims.Read(entity.Anims.First(a => a.Generic == g).Anim)).ToList();
+        Render(body, datas, args[2]);
+        foreach (var data in datas)
+        {
+            var anim = LBAAssembler.Characters.CharacterAnim.Read(data, body.Bones.Count, 0, "");
+            double worst = 0; var total = anim.TotalMilliseconds * 2;
+            for (var ms = 0; ms < total; ms += 20)
+            {
+                var pts = LBAAssembler.Lba1.Lba1Pose.World(body, anim.PoseAt(ms).ToArray(), out _);
+                var bar = pts[body.Bones[8].Pivot] - new Vector3(0, 184, 560) + new Vector3(0, 695, 322);
+                foreach (var hand in new[] { 12, 15 })
+                {
+                    var palm = Enumerable.Range(body.Bones[hand].Start, body.Bones[hand].Count).Aggregate(Vector3.Zero, (s, i) => s + pts[i]) / body.Bones[hand].Count;
+                    var off = palm - bar; off.X = 0;
+                    worst = Math.Max(worst, off.Length());
+                }
+            }
+            Console.WriteLine($"{anim.Keys.Count} keyframes, {anim.TotalMilliseconds} ms: her palms at most {worst:0} from the bar");
+        }
+        return 0;
+    }
+
     public static void Render(LbaBodyStudio.Body body, List<byte[]> datas, string output)
     {
         var anims = datas;

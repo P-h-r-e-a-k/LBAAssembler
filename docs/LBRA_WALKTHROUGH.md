@@ -1128,15 +1128,16 @@ glasses.
 **Mr. Kurtz:** "A sample? Splendid! But my nurse has my glasses, and she's out with the pram. Bring her here and I'll tell you
 everything that's in it."
 
-**6. The nurse.** She walks her round on the dirt road past Mr. Kurtz's door, up and down beside his hut, with the village's babies
-(the holomap's arrow is on her round). Lyra, asked: "Mr. Kurtz's nurse? She minds the village's babies, and the only thing that stops
-their crying is a ride in her pram. Round and round the village she goes." Spoken to before Mr. Kurtz wants her: "Shh! They've only
-just dropped off. A turn round the village always does it."
+**6. The nurse.** She walks her round on the dirt road past Mr. Kurtz's door, up and down beside his hut, pushing a pram with
+three of the village's babies asleep in it (the holomap's arrow is on her round). As Twinsen comes near she stops and rocks it.
+Lyra, asked: "Mr. Kurtz's nurse? She minds the village's babies, and the only thing that stops their crying is a ride in her pram.
+Round and round the village she goes." Spoken to before Mr. Kurtz wants her: "Shh! They've only just dropped off. A turn round the
+village always does it."
 
 **The nurse:** "His glasses? On his head, as always. I'll come and show him."
 
-She follows Twinsen, and comes into the laboratory at the door just behind him ("Lead the way, I'm right behind you"). She walks up to
-Mr. Kurtz.
+She follows Twinsen with the pram, and comes into the laboratory at the door just behind him ("Lead the way, I'm right behind you").
+The pram parked by the wall, she walks up to Mr. Kurtz.
 
 **7. Mr. Kurtz, with the nurse.**
 

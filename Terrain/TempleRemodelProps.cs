@@ -574,7 +574,7 @@ internal static class TempleRemodelProps
 
     // What `make` builds -- a CarMesh in the body's rest pose (World) -- added to bone `bone`, after its own points (every later point moved
     // along), its faces as made (lit or not), the light its points take as the mesh's
-    private static Body Dress(Body body, int bone, Action<CarMesh, Vector3[]> make)
+    internal static Body Dress(Body body, int bone, Action<CarMesh, Vector3[]> make)
     {
         var world = body.World();
         var m = new CarMesh("a skeleton's dress", new[] { -1 }) { Limit = 1100 };

@@ -32,7 +32,10 @@ namespace LBAAssembler.Terrain;
 //   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off) along the deck from the
 //     start line: the black car's full tank at midnight, paid in old Sup coins -- the black car's case file's page (319,
 //     RaceTrackStory.CaseFile; the user, 2026-11-28).
-// Not built: the nurse's pram on foot (there's no walking pram model: only the race's pram car), and her following Twinsen out of her
+//   - The nurse's pram, the village's babies asleep in it (NursePram; the user, 2026-12-27, of her "They've only just dropped off": "this line
+//     doesn't make sense as she's on her own, is she supposed to be pushing a pram?"): pushed on her round and after Twinsen; she stops and
+//     rocks it while he is near; in the laboratory it stands by the wall while she sees to Mr. Kurtz.
+// Not built: her following Twinsen out of her
 // round's scene (the engine's companion= carries one actor, the companion Zoe's, off since 2026-11-13; her round is in the laboratory
 // door's own scene, so the follow never needs it).
 internal static partial class RaceTrackStory
@@ -80,14 +83,20 @@ internal static partial class RaceTrackStory
     // down the road toward where it leaves the spiral's foot on the shelf (RaceTrackPlan/knartas_spur.py)
     private static readonly (double X, double Z) FontaineGate = (601.0, 544.0), FontaineFaces = (610.0, 566.0);
     // The nurse's round (island cells): along the dirt road west of the laboratory's door (scene 262's x 648-650, z 601-604), north of the
-    // lap's deck where the road runs under it (z 619-628)
-    private static readonly (double X, double Z)[] NurseRound = { (644.0, 597.0), (645.0, 614.0) };
-    private static readonly (double X, double Z) NurseStart = (644.5, 605.0);
+    // lap's deck where the road runs under it (z 619-628); at its north end far enough west of the hut there (its box from x 645, z 595-603)
+    // for the pram to pass (its box reaches 1.1 cells either way: at x 644 it stopped against the hut)
+    private static readonly (double X, double Z)[] NurseRound = { (643.0, 598.0), (645.0, 614.0) };
+    private static readonly (double X, double Z) NurseStart = (644.0, 605.0);
     // In the laboratory: where she comes in, just inside the door (its way out is x 18,944-19,968, z 19,968-20,480) behind where Twinsen
     // comes in (19,684, 18,833), and the point she walks to, level with Mr. Kurtz (who stands at 18,912, 17,024 for the story, facing the
     // door) -- goto_point stops 500 short of it, so she stops beside him, some 550 from him on the door's side; the floor's height
     private static readonly (int X, int Z) LabDoorIn = (19200, 19712), LabBesideKurtz = (19136, 17024);
     private const int LabFloor = 768;
+    // ... and her pram meanwhile, along the room's west wall, clear of the door and of her way, its handle toward the door
+    private static readonly (int X, int Z) LabPram = (17150, 17900);
+    // (on her round: Twinsen this near, she stops for him; this far again, she goes on. Coming with him, she stops this near and comes on when
+    // he is this far: from the middle of her and the pram, which reaches 714 ahead of it)
+    private const int NurseStops = 1800, NurseGoesOn = 2300, NurseWaits = 1300, NurseComes = 1800;
     // (her track's label once she is beside him: Mr. Kurtz reads the sample then)
     private const int NurseBeside = 2;
     // The holomap's arrows: the laboratory's own record (its scene's) put at its door, and the village's (scene 109's: an outside scene's
@@ -725,6 +734,11 @@ void comportement_1()
         const string francos = "7 == chapter()";
         var fuel = $"var_game({QFuel})";
         var notDriving = $"{Driving} != comportement_hero()";
+        // (her pram: her body with it and her animations pushing it -- without them, she goes as the game has her)
+        var pushes = NursePram.InstallPushed(b.GameDirectory, NurseEntity, log);
+        var (pramEntity, pramLine) = NursePram.InstallParked(b.GameDirectory);
+        log.Add(pramLine);
+        int stands = pushes ? NursePram.AnimRock : 0, walks = pushes ? NursePram.AnimPush : 1;
 
         // -- the laboratory
         if (Copy(b.Originals, KurtzLab, KurtzInLab) is not { Entity: KurtzEntity }) log.Add($"Mr. Kurtz in his laboratory left out: scene {KurtzLab}'s actor {KurtzInLab} isn't the game's Mr. Kurtz (entity {KurtzEntity})");
@@ -778,9 +792,34 @@ void comportement_1()
     }}
 }}
 ");
+                // (the pram she came with, there only while she is; she speaks for it)
+                Action<SceneScripts>? parked = null;
+                if (pramEntity >= 0)
+                {
+                    var pram = Citadel.CitadelProps.Actor(NursePram.Parked, LabPram.X, LabFloor, LabPram.Z, 2048);
+                    pram.Entity = pramEntity;
+                    pram.Flags |= 0x1u;
+                    parked = IslandBeatsA.Add(model, pram, $@"void comportement_0()
+{{
+    if ({francos} && {FuelNurse} == {fuel})
+    {{
+        set_comportement(comportement_1);
+    }}
+    else
+    {{
+        suicide();
+    }}
+}}
+
+void comportement_1()
+{{
+}}
+");
+                }
                 return scripts =>
                 {
                     add(scripts);
+                    parked?.Invoke(scripts);
                     scripts.SetText(nurse, ScriptKind.Track, $@"label(0);
 anim(0);
 stop();
@@ -881,6 +920,7 @@ void comportement_4()
         {
             // (one who can fall, on the island's ground)
             roundNurse.Flags |= 0x800u;
+            if (pushes) (roundNurse.Body, roundNurse.Anim) = (NursePram.PushBody, NursePram.AnimRock);
             Place(roundNurse, model, Facing((NurseStart.X, NurseStart.Z, Ground(NurseStart.X, NurseStart.Z)), NurseRound[0].X, NurseRound[0].Z));
             var points = NurseRound.Select(p => SceneOps.AddTrackPoint(model, new SceneTrackPoint(RaceTrackScenes.CubeLocal(p.X, model.CubeX),
                 (int)Math.Round(Ground(p.X, p.Z)), RaceTrackScenes.CubeLocal(p.Z, model.CubeY)))).ToArray();
@@ -909,6 +949,20 @@ void comportement_4()
 
 void comportement_1()
 {{
+    if ({NurseStops} > distance(0))
+    {{
+        set_track(label_6);
+        set_comportement(comportement_4);
+    }}
+}}
+
+void comportement_4()
+{{
+    if ({NurseGoesOn} < distance(0))
+    {{
+        set_track(label_1);
+        set_comportement(comportement_1);
+    }}
     swif (1 == action())
     {{
         if ({FrancoReach} > distance(0) && {notDriving})
@@ -937,7 +991,7 @@ void comportement_1()
 
 void comportement_2()
 {{
-    if ({Driving} == comportement_hero() || 900 > distance(0))
+    if ({Driving} == comportement_hero() || {NurseWaits} > distance(0))
     {{
         set_track(label_6);
         set_comportement(comportement_3);
@@ -953,7 +1007,7 @@ void comportement_2()
 
 void comportement_3()
 {{
-    if ({notDriving} && 1300 < distance(0))
+    if ({notDriving} && {NurseComes} < distance(0))
     {{
         set_track(label_5);
         set_comportement(comportement_2);
@@ -971,26 +1025,26 @@ void comportement_3()
             {
                 add(scripts);
                 scripts.SetText(nurse, ScriptKind.Track, $@"label(0);
-anim(0);
+anim({stands});
 stop();
 
 label(1);
-anim(1);
+anim({walks});
 goto_point({points[0]});
-anim(0);
+anim({stands});
 wait_nb_dizieme(30);
-anim(1);
+anim({walks});
 goto_point({points[1]});
-anim(0);
+anim({stands});
 wait_nb_dizieme(30);
 goto(label_1);
 
 label(5);
-anim(1);
+anim({walks});
 stop();
 
 label(6);
-anim(0);
+anim({stands});
 stop();
 ");
             };
