@@ -17,7 +17,7 @@ internal static partial class RaceTrackStory
 {
     private const int ElevatorChapter = 8, PlatformScene = 120, ElevatorTexts = 3 + 10, MonsterActor = 2, WanniesArrival = 98;
 
-    internal enum ElevatorLine { LyraArrival, Ring, Baldino, Monster1, Monster2, Monster3, TwinsenSneaked, Monster4, Again, Go, Lost, Won1, Won2, LyraDown, MonsterFast, LyraKong }
+    internal enum ElevatorLine { LyraArrival, Ring, Baldino, Monster1, Monster2, Monster3, TwinsenSneaked, Monster4, Again, Go, Lost, Won1, Won2, LyraDown, MonsterFast, LyraKong, MateFootBack, MateAskBack, ShipGoBack, ShipStayBack, ShipLiftBack }
     internal static readonly string[][] ElevatorLines =
     {
         new[]
@@ -156,6 +156,36 @@ internal static partial class RaceTrackStory
             "Lyra: Cuidado con sus pequeños en la cubierta de abajo. Lanzan cajas, y de vez en cuando un barril. Él lo llama Monkey Kong. Yo no pregunto.",
             "Lyra: Attento ai suoi piccoli sul ponte di sotto. Lanciano casse, e ogni tanto un barile. Lui lo chiama Monkey Kong. Io non faccio domande.",
             "Lyra: Cuidado com os pequenos dele no convés de baixo. Atiram caixotes, e de vez em quando um barril. Ele chama-lhe Monkey Kong. Eu não pergunto.",
+        },
+        // (De La Fontaine's airship, RaceTrackStory.GasShip.cs: its loadmaster's words, his question's two answers and the lift-off)
+        new[]
+        {
+            "We fly back to the Francos whenever you like. Bring the car aboard, no charge.",
+            "On retourne chez les knartas quand tu veux. Monte avec la voiture, c'est gratuit.",
+            "Wir fliegen zurück zu den Bifiden, wann immer du willst. Fahr das Auto an Bord, kostet nichts.",
+            "Volvemos a los purlones cuando quieras. Sube con el coche, es gratis.",
+            "Torniamo dai Knartas quando vuoi. Sali con la macchina, è gratis.",
+            "Voltamos aos knartas quando quiseres. Sobe com o carro, é de graça.",
+        },
+        new[]
+        {
+            "Back to the Francos, you and the car?",
+            "Retour chez les knartas, toi et la voiture ?",
+            "Zurück zu den Bifiden, du und das Auto?",
+            "¿De vuelta a los purlones, tú y el coche?",
+            "Di nuovo dai Knartas, tu e la macchina?",
+            "De volta aos knartas, tu e o carro?",
+        },
+        new[] { "Let's go", "Allons-y", "Los geht's", "Vamos", "Andiamo", "Vamos" },
+        new[] { "Not now", "Pas maintenant", "Jetzt nicht", "Ahora no", "Non ora", "Agora não" },
+        new[]
+        {
+            "Ramp's up! Both props, full ahead! Next stop, home.",
+            "Rampe relevée ! Les deux hélices, en avant toutes ! Prochain arrêt, la maison.",
+            "Rampe hoch! Beide Propeller, volle Kraft voraus! Nächster Halt, nach Hause.",
+            "¡Rampa arriba! ¡Las dos hélices, avante a toda! Próxima parada, casa.",
+            "Rampa su! Tutte e due le eliche, avanti tutta! Prossima fermata, casa.",
+            "Rampa para cima! As duas hélices, a toda a força! Próxima paragem, casa.",
         },
     };
 

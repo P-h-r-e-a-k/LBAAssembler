@@ -1217,9 +1217,26 @@ car's file.) Again: "Old Sup coins, I tell you, and no lights. Whoever drives th
 **De La Fontaine:** "A masked man paid for a whole tanker. Cash, Dark Monk coins. I sent it down the Elevator Platform to the undergas,
 where he said he'd collect it."
 
-**De La Fontaine:** "Take the next convoy down and see for yourself."
+**De La Fontaine:** "One of my tanker airships is moored by the start straight, with a deck for your car. Drive aboard, and go and see for
+yourself."
 
-The convoy takes them to the Elevator Platform.
+**15. The airship** (2026-12-27). One of De La Fontaine's own tanker airships, two grey gasbags with red fins over a train of brown pods, lies
+off the right side of the start straight, a little way up the road from the line; the holomap has an arrow on it once the race is won. In
+the middle of it is a steel deck for a car, a ramp let down onto the road. It is there from the start of the chapter: before the race is
+won its loadmaster, in a yellow hard hat on the roof of the pod by the deck, won't take him.
+
+**The loadmaster, before the race is won:** "Freight only, friend. Nobody flies with us till the boss says so."
+
+**Lyra, at her plinth, once it is:** "De La Fontaine's airship is waiting along the start straight, a little way up from the line. Take your car."
+
+**The loadmaster:** "The boss says you're flying with us. Bring your car up the ramp and stop in the middle of the deck."
+
+He drives up the ramp and stops. The ramp folds up, the propellers spin up to speed.
+
+**The loadmaster:** "Ramp's up! Both props, full ahead! Next stop, the Elevator Platform."
+
+It lifts off and flies away north over the road, Twinsen in his car on its deck. It costs nothing, and from now on it flies both ways: drive
+aboard at either end and the loadmaster asks first ("The Elevator Platform, you and the car?" and "Back to the Francos, you and the car?").
 
 ---
 
@@ -1227,7 +1244,8 @@ The convoy takes them to the Elevator Platform.
 
 **Track:** the Elevator Platform's rollercoaster. **To beat:** the monkey monster, head to head.
 
-**1. Arrival.** De La Fontaine's convoy pulls up on the top deck. Lyra is on the deck's edge.
+**1. Arrival.** De La Fontaine's airship comes in over the sea from the north, swings round and settles at the west end of the start straight.
+Before the ramp goes down, Lyra calls out from the start line:
 
 **Lyra:** "Twinsen! Welcome to the Elevator Platform. The monster won't let anybody down to the undergas without a race. It's just you
 and him."

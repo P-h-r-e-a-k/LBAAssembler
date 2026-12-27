@@ -708,8 +708,9 @@ internal static class RaceCarEngineFile
     // (each track's file with its best setup, when the setup says so; the set's own handling, for an island with no track, the sliders')
     // (`fine`: the story in the weather once the storm is over, whatever the game's chapter -- Play from Citadel Island's town circuit file)
     // (`extra`: lines of its own for a track's file, by the island it is raced as -- the race game's car unlocks, unlock_win=)
+    // (`gameDirectory`: the folder the story is built in, for what the build numbered there -- De La Fontaine's airship's entity)
     internal static void WriteStorySet(this RaceCarSetup car, string path, RaceTrackService.TrackInfo info, bool fine = false,
-        Func<string, IEnumerable<string>>? extra = null)
+        Func<string, IEnumerable<string>>? extra = null, string? gameDirectory = null)
     {
         var folder = Path.GetDirectoryName(path) ?? ".";
         var text = new StringBuilder("# LBA Assembler race car setup: the folder's tracks, each raced where and when the game is (RACEMOD.CPP track=)\n");
@@ -739,6 +740,9 @@ internal static class RaceCarEngineFile
                 trackFiles.Add(file);
                 // (the Francos' loop at the giant taxi's mooring: its rail opened onto the taxi's deck -- RaceTrackStory.GiantTaxi)
                 if (island == RaceTrackIsland.Knartas) File.AppendAllLines(file, RaceTrackStory.FrancosTaxiDriveLines());
+                // (and both roads' at De La Fontaine's airship's berths: RaceTrackStory.GasShip)
+                if (island == RaceTrackIsland.Knartas) File.AppendAllLines(file, RaceTrackStory.FrancosShipDriveLines());
+                if (island == RaceTrackIsland.Elevator) File.AppendAllLines(file, RaceTrackStory.PlatformShipDriveLines());
                 // (the scenes it is raced in: an island's own outside scenes, or the copies a track of its own races in -- with the scenes
                 // made bigger adds, when they follow on: Island CX Mk2's copy, 340, and its other cubes', 341-343, where the set had 340 alone
                 // and the race, starting in 343, found no track there, 2026-10-29)
@@ -891,7 +895,7 @@ internal static class RaceCarEngineFile
                 // (the Tavern's darts: RaceTrackStory.Darts)
                 foreach (var line in RaceTrackStory.DartsLines()) text.Append(line + "\n");
                 // (the car ferry: RaceTrackStory.Ferry)
-                foreach (var line in RaceTrackStory.FerryLines()) text.Append(line + "\n");
+                foreach (var line in RaceTrackStory.FerryLines(gameDirectory)) text.Append(line + "\n");
                 // (the speedrun records' slates by Kash's tomb: their plaques -- RaceTrackStory.Desert, KashSlates)
                 foreach (var line in RaceTrackStory.SlatePlaqueLines()) text.Append(line + "\n");
                 foreach (var line in RaceTrackStory.Achievements) text.Append(line + "\n");

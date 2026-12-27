@@ -141,6 +141,19 @@ internal static class AnimSheetCommand
         return 0;
     }
 
+    // gasship <game folder> <out.png>: De La Fontaine's airship with its car deck (Terrain/GasShip) from four sides in the islands' palette (RESS.HQR 0's),
+    // and its ramps down, half up and up as gianttaxi draws the taxi's
+    public static int GasShip(string[] args)
+    {
+        var body = LBAAssembler.Terrain.GasShip.Build(new byte[96], args[1]);
+        var world = body.World();
+        Console.WriteLine($"{body.Vertices.Count} points, {body.Faces.Count} polygons; x {world.Min(p => p.X):0}..{world.Max(p => p.X):0} y {world.Min(p => p.Y):0}..{world.Max(p => p.Y):0} z {world.Min(p => p.Z):0}..{world.Max(p => p.Z):0}");
+        body.Lit = true;
+        var raw = LBAAssembler.Terrain.IslandMapRenderer.LoadPaletteEntry(args[1], 31);
+        HotelPreview.Draw(body, Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray(), Path.ChangeExtension(args[2], null) + "_views.png", args.Length > 3 ? float.Parse(args[3]) : 0.09f);
+        return 0;
+    }
+
     // bowlanims <game folder> <out folder>: the bowlers' own reactions (Terrain/BowlingAnims) drawn, a sheet each -- before they go into a game
     public static int Bowlers(string[] args)
     {

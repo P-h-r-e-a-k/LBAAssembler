@@ -257,6 +257,8 @@
  *     ferry_pilot=<scene> <entity> <body> <x> <y> <z> <turn>   (2026-12-26) that scene's car ferry's pilot: its actor of that entity and
  *                                generic body kept at <x y z> of the ferry's own frame, turned <turn> from the way it points, wherever it
  *                                goes (FerryPilot: the giant taxi's, at its wheel)
+ *     ferry_props=<scene> <first bone> <count>   (2026-12-27) that scene's car ferry's propellers: so many of its deck body's bones from the
+ *                                first, turned about its length -- slowly docked, fast on a crossing (FerryProps: De La Fontaine's airship)
  *     in_car=<var> <beta> [<x> <y> <z>]   (2026-11-17) Twinsen put in his car as he arrives in an outside scene while the game variable is
  *                                1 -- at <x y z> (cube-local) if given, turned to <beta> -- and the variable 2 (InCarFrame: the Emerald
  *                                Moon's arrival, the car driven out of the saucer)
@@ -1320,7 +1322,7 @@ static int s_startInCar = 0;               // start_in_car=
 // car_ferry= (FerryFrame): the user, 2026-11-18, "We need to redesign the ferry between Citadel and Desert Island into one that Twinsen can
 // drive onto and off again, after Twinsen shows his ferry ticket and drives on, we need to assign NoMove whilst the ferry pulls out of the
 // harbour, then back in on the other side until it's successfully docked again"
-#define RACE_MAX_FERRIES 12                // (the crossing's four scenes, the game's other four of the same cubes: 197-200; the giant taxi's)
+#define RACE_MAX_FERRIES 16                // (the crossing's four scenes, the game's other four of the same cubes: 197-200; the giant taxi's three; the airship's two)
 // (HullHalf: the hull's half width across, the deck's own: "aboard" is within it, as the floor's Box takes the ramps either side too --
 // at the Desert's quay, its deck at the quay's height, the quay beside the bow inside the box counted as the deck; 0 the whole box)
 // (RampSide: the deck body's ramps hinged -- its bones 1, 2 the +x side's halves, 3, 4 the -x side's -- and the side its quays are on, +1
@@ -1329,7 +1331,8 @@ static int s_startInCar = 0;               // start_in_car=
 // (Ferry -1: no game's actor moved and hidden -- the deck's own actor, the first alive in the scene with the deck's entity and body, is
 // the ferry, moved by its own track: the giant taxi, its index known only once its scene is built. FerryHere resolves it)
 // (Pilot: ferry_pilot='s entity, body, place in the ferry's frame and turn; the entity -1, none)
-typedef struct { int Scene, Ferry, DeckEntity, DeckBody, Box[4], DeckY, HoldVar, AboardVar, InCarVar, ArriveZ, HullHalf, RampSide, Pilot[6]; } T_RACE_FERRY;
+// (Props: ferry_props='s first bone and how many: propellers, FerryProps; 0 none)
+typedef struct { int Scene, Ferry, DeckEntity, DeckBody, Box[4], DeckY, HoldVar, AboardVar, InCarVar, ArriveZ, HullHalf, RampSide, Pilot[6], Props[2]; } T_RACE_FERRY;
 static T_RACE_FERRY s_ferries[RACE_MAX_FERRIES];
 static int s_nbFerries = 0, s_ferryWasSet = 0, s_ferryWasScene = -1;
 static double s_ferryWas[4];                  // (the ferry's x, y, z and beta last frame)
@@ -6117,7 +6120,7 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "dart_ask")) s_dtAskVar = atoi(v);
         else if (!strcmp(key, "car_ferry") && s_nbFerries < RACE_MAX_FERRIES) {
             T_RACE_FERRY *f = &s_ferries[s_nbFerries];
-            f->InCarVar = -1; f->ArriveZ = 0; f->HullHalf = 0; f->RampSide = 0; f->Pilot[0] = -1;
+            f->InCarVar = -1; f->ArriveZ = 0; f->HullHalf = 0; f->RampSide = 0; f->Pilot[0] = -1; f->Props[0] = f->Props[1] = 0;
             if (sscanf(v, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &f->Scene, &f->Ferry, &f->DeckEntity, &f->DeckBody, &f->Box[0], &f->Box[1], &f->Box[2], &f->Box[3],
                        &f->DeckY, &f->HoldVar, &f->AboardVar, &f->InCarVar, &f->ArriveZ, &f->HullHalf, &f->RampSide) >= 11) s_nbFerries++;
         }
@@ -6125,6 +6128,11 @@ static void Load(const char *path, int carOnly = 0) {
             int scene, p[6];
             if (sscanf(v, "%d %d %d %d %d %d %d", &scene, &p[0], &p[1], &p[2], &p[3], &p[4], &p[5]) == 7)
                 for (int k = 0; k < s_nbFerries; k++) if (s_ferries[k].Scene == scene) memcpy(s_ferries[k].Pilot, p, sizeof(p));
+        }
+        else if (!strcmp(key, "ferry_props")) {
+            int scene, first, count;
+            if (sscanf(v, "%d %d %d", &scene, &first, &count) == 3 && first > 0 && count > 0 && first + count <= 30)
+                for (int k = 0; k < s_nbFerries; k++) if (s_ferries[k].Scene == scene) { s_ferries[k].Props[0] = first; s_ferries[k].Props[1] = count; }
         }
         else if (!strcmp(key, "plaque")) {
             int var, value, used = 0;
@@ -30679,8 +30687,10 @@ static void FerryDrawOver(S32 who) {
     LongWorldRotatePoint(deck->Obj.X, deck->Obj.Y, deck->Obj.Z);
     SetCLUT(PalLevel + 16 * BoundRegleTrois(0, 15, ClipZFar - StartZFog, CameraZrClip - Z0 - StartZFog));
     // (with the ferry's pilot and Twinsen both on it only where this one is on the screen: elsewhere the deck's near side would hide the other.
-    // Alone, all of it: a ramp folded up before him hides his shadow too)
-    if (s_ferryPilot > 0 && s_ferryPilotScene == (S32)NumCube && s_ferryPilotDeck == num) SetClip(sx0 - 1, sy0 - 1, sx1 + 1, sy1 + 1);
+    // Alone, all of it: a ramp folded up before him hides his shadow too -- with the pilot aboard as far round his feet as his shadow lies:
+    // on the airship's deck it showed on the roof of the pod between him and the camera)
+    const S32 foot = 2 + (sy1 - sy0) / 4;
+    if (s_ferryPilot > 0 && s_ferryPilotScene == (S32)NumCube && s_ferryPilotDeck == num) SetClip(sx0 - foot, sy0 - 1, sx1 + foot, sy1 + foot);
     const S32 drawn = ClipXMin <= ClipXMax && ClipYMin <= ClipYMax && ObjectDisplay(&deck->Obj);
     UnsetClip();
     ObjPast.Sides = 0;
@@ -30984,6 +30994,26 @@ static void FerryPilot(const T_RACE_FERRY *f, S32 deckActor) {
         return;
     }
 }
+// The ferry's propellers (ferry_props=): each bone turned about the ship's length, its neighbours the other way round -- slowly at the
+// quay, fast from the ramps' raising to the landing, running up and down between the two.
+#define RACE_FERRY_PROP_IDLE 0.35                   // (turns a second)
+#define RACE_FERRY_PROP_FLY 2.4
+static void FerryProps(const T_RACE_FERRY *f, int deckActor, S32 now) {
+    static double turn = 0, speed = RACE_FERRY_PROP_IDLE;
+    static S32 at = 0;
+    double s = (now - at) / 1000.0;
+    at = now;
+    if (deckActor <= 0 || f->Props[1] <= 0 || !(s > 0)) return;
+    if (s > 0.2) s = 0.2;
+    const int flying = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0 && !s_ferryQuayHold;
+    const double want = flying ? RACE_FERRY_PROP_FLY : RACE_FERRY_PROP_IDLE;
+    speed += (want - speed) * (s * 1.5 > 1 ? 1 : s * 1.5);
+    turn = fmod(turn + speed * s, 1.0);
+    for (int k = 0; k < f->Props[1]; k++) {
+        T_GROUP_INFO *g = &ListObjet[deckActor].Obj.CurrentFrame[f->Props[0] + k - 1];
+        g->Type = 0; g->Alpha = 0; g->Beta = 0; g->Gamma = (S16)((S32)lround((k & 1 ? -turn : turn) * 4096) & 4095);
+    }
+}
 static void FerryFrame(S32 now) {
     const T_RACE_FERRY *f = FerryHere();
     if (!f) s_ferryPilot = -1;
@@ -31095,6 +31125,7 @@ static void FerryFrame(S32 now) {
     }
     s_ferryWas[0] = fx; s_ferryWas[1] = fy; s_ferryWas[2] = fz; s_ferryWas[3] = fb;
     if (f->RampSide) FerryRamps(f, deckActor, hero, inCar, now);
+    FerryProps(f, deckActor, now);
     // (docked after coming in on it, the hold let go: the car moved along the deck by arrive z -- clear of what stands on the quay before
     // the deck's middle; not as it is put on the deck at the scene's start, where the ferry is still out at the scene's edge)
     {

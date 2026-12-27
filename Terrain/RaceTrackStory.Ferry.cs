@@ -49,7 +49,7 @@ internal static partial class RaceTrackStory
     }
 
     // The race file's lines (the story's file: read for every island)
-    internal static IEnumerable<string> FerryLines()
+    internal static IEnumerable<string> FerryLines(string? gameDirectory)
     {
         // (and its ramps hinged, its quays on its +x side at both ends -- the longer ramp the quay's: CitadelProps.FerryBody -- let down there
         // docked, raised for the crossing: FerryRampSide)
@@ -72,6 +72,9 @@ internal static partial class RaceTrackStory
         yield return Line(AltSeaBack, SeaBackFerry, Citadel.CitadelProps.CarFerry, Citadel.CitadelProps.FerryDeck);
         // (and the giant taxi's, Otringal's harbour and Celebration Island: RaceTrackStory.GiantTaxi)
         foreach (var line in GiantTaxiLines()) yield return line;
+        // (and De La Fontaine's airship's, the Francos and the Elevator Platform: RaceTrackStory.GasShip -- its entity is the folder's own)
+        if (gameDirectory is null) yield break;
+        foreach (var line in GasShipLines(gameDirectory)) yield return line;
     }
 
     private const int AltQuay = 197, AltSea = 198, AltDesertQuay = 199, AltSeaBack = 200;

@@ -28,7 +28,8 @@ namespace LBAAssembler.Terrain;
 //     the farm's -- Terrain/FrancoFarm), his crew's back and the flag is down (Q_FUEL 6: the race file's gate=219 6). While Q_HENS is 1, Lyra,
 //     Mr. Kurtz and the nurse each point a little further toward the farm under the village.
 //   - Won (win=219 7): out of the car -- Lyra and the Fragment of the Francos (item 31), De La Fontaine's clue (the masked man's tanker
-//     sent down the Elevator Platform), and the convoy (inc_chapter: 8; change_cube(120), the Elevator Platform).
+//     sent down the Elevator Platform) and his airship by the start straight, to take him and his car there (its lift-off the chapter's
+//     end: RaceTrackStory.GasShip).
 //   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off) along the deck from the
 //     start line: the black car's full tank at midnight, paid in old Sup coins -- the black car's case file's page (319,
 //     RaceTrackStory.CaseFile; the user, 2026-11-28).
@@ -128,6 +129,8 @@ internal static partial class RaceTrackStory
         OrderBook,
         // (2026-12-26: where De La Fontaine is, from Lyra; and Twinsen's way on once he won't talk)
         LyraWhere, SlickHint,
+        // (2026-12-27: De La Fontaine's airship to the Elevator Platform -- RaceTrackStory.GasShip)
+        LyraShip, MateNotYet, MateBoard, MateFoot, MateAsk, ShipGo, ShipStay, ShipLift,
     }
     private static readonly string[][] FrancosLines =
     {
@@ -277,12 +280,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Take the next convoy down and see for yourself.",
-            "Prends le prochain convoi pour descendre et vois par toi-même.",
-            "Nimm den nächsten Konvoi nach unten und sieh selbst nach.",
-            "Coge el próximo convoy hacia abajo y compruébalo tú mismo.",
-            "Prendi il prossimo convoglio e vai a vedere di persona.",
-            "Apanha o próximo comboio para baixo e vê com os teus olhos.",
+            "One of my tanker airships is moored by the start straight, with a deck for your car. Drive aboard, and go and see for yourself.",
+            "Un de mes dirigeables-citernes est amarré au bord de la ligne droite du départ, avec un pont pour ta voiture. Monte à bord et va voir par toi-même.",
+            "Eins meiner Tankluftschiffe liegt an der Startgeraden, mit einem Deck für dein Auto. Fahr an Bord und sieh selbst nach.",
+            "Uno de mis dirigibles cisterna está amarrado junto a la recta de salida, con una cubierta para tu coche. Sube a bordo y ve a comprobarlo tú mismo.",
+            "Uno dei miei dirigibili cisterna è ormeggiato accanto al rettilineo di partenza, con un ponte per la tua macchina. Sali a bordo e va' a vedere di persona.",
+            "Um dos meus dirigíveis-cisterna está atracado junto à reta da partida, com um convés para o teu carro. Sobe a bordo e vai ver com os teus olhos.",
         },
         new[]
         {
@@ -446,6 +449,63 @@ internal static partial class RaceTrackStory
             "Se lui non parla, forse parlerà il terreno. Una cisterna così deve aver gocciolato da qualche parte vicino alla linea di partenza.",
             "Se ele não fala, talvez o chão fale. Uma cisterna daquelas deve ter pingado algures perto da linha de partida.",
         },
+        // (the airship: Lyra's reminder, its loadmaster's words, and his question's two answers)
+        new[]
+        {
+            "De La Fontaine's airship is waiting along the start straight, a little way up from the line. Take your car.",
+            "Le dirigeable de De La Fontaine attend au bord de la ligne droite, un peu après la ligne de départ. Prends ta voiture.",
+            "De La Fontaines Luftschiff wartet an der Startgeraden, ein Stück hinter der Linie. Nimm dein Auto mit.",
+            "El dirigible de De La Fontaine espera junto a la recta, un poco más allá de la línea de salida. Llévate el coche.",
+            "Il dirigibile di De La Fontaine aspetta lungo il rettilineo, poco oltre la linea di partenza. Prendi la macchina.",
+            "O dirigível de De La Fontaine está à espera ao longo da reta, um pouco depois da linha de partida. Leva o carro.",
+        },
+        new[]
+        {
+            "Freight only, friend. Nobody flies with us till the boss says so.",
+            "Fret seulement, l'ami. Personne ne vole avec nous sans l'accord du patron.",
+            "Nur Fracht, mein Freund. Hier fliegt keiner mit, bis der Boss es sagt.",
+            "Solo carga, amigo. Aquí no vuela nadie hasta que lo diga el jefe.",
+            "Solo merci, amico. Con noi non vola nessuno finché non lo dice il capo.",
+            "Só carga, amigo. Aqui ninguém voa até o chefe dizer que sim.",
+        },
+        new[]
+        {
+            "The boss says you're flying with us. Bring your car up the ramp and stop in the middle of the deck.",
+            "Le patron dit que tu voles avec nous. Monte ta voiture par la rampe et arrête-toi au milieu du pont.",
+            "Der Boss sagt, du fliegst mit uns. Fahr dein Auto über die Rampe und halt mitten auf dem Deck an.",
+            "El jefe dice que vuelas con nosotros. Sube el coche por la rampa y para en medio de la cubierta.",
+            "Il capo dice che voli con noi. Porta la macchina su per la rampa e fermati in mezzo al ponte.",
+            "O chefe diz que voas connosco. Sobe a rampa com o carro e para no meio do convés.",
+        },
+        new[]
+        {
+            "We fly to the Elevator Platform. Bring your car aboard whenever you want a lift, the boss is paying.",
+            "On vole jusqu'à la plate-forme de l'ascenseur. Monte avec ta voiture quand tu veux qu'on t'emmène, c'est le patron qui paie.",
+            "Wir fliegen zur Aufzugsplattform. Fahr dein Auto an Bord, wann immer du mitwillst, der Boss zahlt.",
+            "Volamos a la plataforma del ascensor. Sube con el coche cuando quieras que te llevemos, paga el jefe.",
+            "Voliamo alla piattaforma dell'ascensore. Sali con la macchina quando vuoi un passaggio, paga il capo.",
+            "Voamos para a plataforma do elevador. Sobe com o carro quando quiseres boleia, o chefe é que paga.",
+        },
+        new[]
+        {
+            "The Elevator Platform, you and the car?",
+            "La plate-forme de l'ascenseur, toi et la voiture ?",
+            "Zur Aufzugsplattform, du und das Auto?",
+            "¿A la plataforma del ascensor, tú y el coche?",
+            "Alla piattaforma dell'ascensore, tu e la macchina?",
+            "Para a plataforma do elevador, tu e o carro?",
+        },
+        new[] { "Let's go", "Allons-y", "Los geht's", "Vamos", "Andiamo", "Vamos" },
+        new[] { "Not now", "Pas maintenant", "Jetzt nicht", "Ahora no", "Non ora", "Agora não" },
+        new[]
+        {
+            "Ramp's up! Both props, full ahead! Next stop, the Elevator Platform.",
+            "Rampe relevée ! Les deux hélices, en avant toutes ! Prochain arrêt, la plate-forme de l'ascenseur.",
+            "Rampe hoch! Beide Propeller, volle Kraft voraus! Nächster Halt, die Aufzugsplattform.",
+            "¡Rampa arriba! ¡Las dos hélices, avante a toda! Próxima parada, la plataforma del ascensor.",
+            "Rampa su! Tutte e due le eliche, avanti tutta! Prossima fermata, la piattaforma dell'ascensore.",
+            "Rampa para cima! As duas hélices, a toda a força! Próxima paragem, a plataforma do elevador.",
+        },
     };
 
     private static List<string> ApplyFrancos(string gameDirectory, RaceTrackReport report, RaceTrackScenes.Result scenes)
@@ -462,7 +522,7 @@ internal static partial class RaceTrackStory
         // the radio, and after a win Lyra (the fragment) and De La Fontaine's clue -- on every outside scene
         var fontaineColour = Copy(b.Originals, FontaineScene, FontaineActor)?.CoulObj ?? 4;
         foreach (var scene in b.OutsideScenes.ToList())
-            b.Edit(scene, "the radio rings in chapter 7; after a win Lyra (the Fragment of the Francos), De La Fontaine's clue and the convoy (inc_chapter, scene 120)", model =>
+            b.Edit(scene, "the radio rings in chapter 7; after a win Lyra (the Fragment of the Francos), De La Fontaine's clue and his airship to the Elevator Platform, its arrow on the holomap", model =>
             {
                 var spot = AfterRaceSpot(report);
                 if ((int)Math.Floor(spot.X / 64) != model.CubeX || (int)Math.Floor(spot.Z / 64) != model.CubeY) spot = (model.CubeX * 64 + 32, model.CubeY * 64 + 32, start.Y, 0);
@@ -487,11 +547,7 @@ void comportement_1()
         set_var_game({FragmentFrancos}, 1);
         message_obj({fontaine}, {Say(FrancosLine.FontaineMasked)});
         message_obj({fontaine}, {Say(FrancosLine.FontaineConvoy)});
-        if (8 > chapter())
-        {{
-            inc_chapter();
-        }}
-        change_cube({ElevatorScene});
+        set_holo_pos({GasShipArrow});
     }}
 }}
 "),
@@ -539,6 +595,10 @@ void comportement_1()
             else if ({FuelWon} > var_game({QFuel}))
             {{
                 message({Say(FrancosLine.LyraOpen)});
+            }}
+            else if ({FuelDone} <= var_game({QFuel}))
+            {{
+                message({Say(FrancosLine.LyraShip)});
             }}", "Lyra");
 
         // the people round the start line: the start is a raised deck over the dock (the ground below it is out of Twinsen's reach, where
@@ -627,6 +687,10 @@ void comportement_1()
                         set_var_game({QHens}, {HensAsked});
                     }}
                 }}
+            }}
+            else if ({FuelDone} <= var_game({QFuel}))
+            {{
+                message({Say(FrancosLine.FontaineConvoy)});
             }}
             else if ({FuelOpen} <= var_game({QFuel}))
             {{

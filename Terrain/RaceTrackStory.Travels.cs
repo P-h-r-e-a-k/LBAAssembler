@@ -316,6 +316,9 @@ internal static partial class RaceTrackStory
                 Edit(FrancosStart, "the giant taxi beside the loop's bend south of the refinery, from chapter 7: coming in from Celebration Island with the car on its deck, down onto its mooring, the car let go" +
                     (francosFare >= 0 ? $"; the car driven aboard, the fare ({TaxiFare} zlitos), the lift-off and on to Celebration Island (scene {CelebrationTaxiScene}) in the car" : ""), FrancosGiantTaxi(francosFare, TaxiPilot(store)));
         }
+        // (De La Fontaine's airship between the Francos and the Elevator Platform, Twinsen and his car aboard -- RaceTrackStory.GasShip)
+        if (story.Contains(RaceTrackIsland.Knartas))
+            GasShips(gameDirectory, store, Edit, story.Contains(RaceTrackIsland.Elevator), log);
         // (the game's little cab between the Francos' village and Celebration Island's dock, on foot, 5 zlitos -- RaceTrackStory.GiantTaxi's
         // header: Celebration Island's cab flown in as the game flies it, Twinsen out of it, and his car waiting on the Francos)
         if (story.Contains(RaceTrackIsland.Knartas) && story.Contains(RaceTrackIsland.CelebrationLava) && store.SceneExists(CelebrationTaxiScene))
