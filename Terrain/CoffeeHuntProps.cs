@@ -6,8 +6,7 @@ namespace LBAAssembler.Terrain;
 // Dottie's coffee flask hunt's own bodies (RaceTrackStory.CoffeeHunt; the user's plan of 2026-12-20, "Let's start please" 12-21), on an
 // entity of the hunt's own (CitadelProps.InstallOwn). Each stands on the floor at its origin, its front towards +z (an actor's beta 0 looks
 // along +z):
-//   - Dottie's photo in its frame, standing on Citadel Cycles' coffee bar: a sepia print of her in her rally overalls, her flask raised, her
-//     car behind her;
+//   - Dottie's photo, framed on Citadel Cycles' north wall: a print of her in her rally overalls, her flask raised, her car behind her;
 //   - a milk churn by Rosa's fence;
 //   - the Hacienda's men's bath's lockers, a row of four numbered 5 to 8, number 7 with a coffee cup painted on its door; and the same row
 //     with number 7 open (a folded towel inside -- the note gone with Twinsen).
@@ -18,11 +17,12 @@ internal static class CoffeeHuntProps
     // the lockers: how many, each one's width, height and depth, and which is number 7 (the first is number 5)
     public const int LockerCount = 4, LockerSeven = 2, FirstNumber = 5;
     public const float LockerW = 300, LockerH = 1300, LockerD = 380;
-    // the photo's frame, standing on the counter: its width and height
-    public const float PhotoW = 300, PhotoH = 380;
+    // the photo's frame on the wall: its width and height, its moulding's width, how high its foot hangs
+    public const float PhotoW = 1160, PhotoH = 1160, PhotoRim = 100, PhotoLow = 900;
+    // (its box in the wall behind it: whoever walks before it is drawn after it -- CitadelProps.InWallBox)
+    private static readonly short[] PhotoBox = { (short)(-PhotoW / 2), (short)PhotoLow, -400, (short)(PhotoW / 2), (short)(PhotoLow + PhotoH), -200 };
 
-    private const int Walnut = 1 * 16 + 5, WalnutDark = 1 * 16 + 2, Brass = 6 * 16 + 6, Sepia = 1 * 16 + 11, SepiaDark = 1 * 16 + 7,
-        Overalls = 12 * 16 + 6, Skin = 2 * 16 + 9, Helmet = 3 * 16 + 13, Steel = 3 * 16 + 7, CarRed = 4 * 16 + 5, Tin = 3 * 16 + 6,
+    private const int WalnutDark = 1 * 16 + 2, Brass = 6 * 16 + 6, Gilt = 6 * 16 + 5, Overalls = 12 * 16 + 4, SkinTone = 2 * 16 + 8, HelmetWhite = 3 * 16 + 11, Steel = 3 * 16 + 7, CarRed = 4 * 16 + 5, Tin = 3 * 16 + 6,
         LockerPaint = 9 * 16 + 5, LockerFrame = 9 * 16 + 2, Vent = 3 * 16 + 1, CupWhite = 3 * 16 + 12, Inside = 1 * 16 + 1, Towel = 3 * 16 + 13;
 
     // (the lockers' row turned a quarter, facing the room from the west wall: the engine never turns a box with its actor, so the box is
@@ -31,58 +31,145 @@ internal static class CoffeeHuntProps
 
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => new (int, string, Func<byte[], Body>, short[]?)[]
     {
-        (Photo, "Dottie's photo in its frame", BuildPhoto, null),
+        (Photo, "Dottie's photo in its frame", BuildPhoto, PhotoBox),
         (Churn, "a milk churn", BuildChurn, null),
         (Lockers, "the bath's lockers", h => BuildLockers(h, false), LockerBox),
         (LockersOpen, "the bath's lockers, number 7 open", h => BuildLockers(h, true), LockerBox),
     };
+    internal static (int, string, Func<byte[], Body>) PhotoBody => (Photo, "Dottie's photo", BuildPhoto);   // (for a look at it: ScriptRoundTrip's cyclepreview)
     public static List<string> Install(string gameDirectory) => new() { Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
 
     private static readonly Vector3 Front = Vector3.UnitZ;
 
-    // Dottie's photo: a walnut frame on a strut, a brass plate on its foot; in it the sepia print -- the sky lighter over the ground, her red
-    // rally car behind her, Dottie in blue overalls and a white helmet, her arm up with the silver flask
+    // Dottie's photo, framed on Citadel Cycles' north wall (its face z 0, facing +z; the floor at 0): a gilt moulding round a colour print --
+    // blue sky, the Citadel's hills, a dirt road; her red rally car behind her, a number on its door; Dottie from the waist up in blue
+    // overalls, a yellow scarf, a white helmet with its goggles up, smiling, her flask held high, its red cup on it -- and under it a brass
+    // plate with her name; a brass picture lamp over it. She and her car stand out of the print a little, rounded, so that they are lit as
+    // the game's own things are. (The engine draws a body's polygons farthest corner first: each thing stands before what it is drawn over.)
+    // (It was a frame 300 wide on the coffee bar, 14 pixels of the screen among the cups, and Twinsen before it: the user, 2026-12-27: "there's
+    // no photo of her".)
     private static Body BuildPhoto(byte[] header)
     {
         var m = new CarMesh("Dottie's photo", new[] { -1 });
-        m.Rounded = true; m.Light = 1f;
-        const float W = PhotoW, H = PhotoH, D = 30, Rim = 36, Bev = 7;
-        var wood = new Finish(Walnut, 1f);
-        HotelKit.BevelBox(m, new Vector3(0, H - Rim / 2, 0), new Vector3(W, Rim, D), Bev, wood);
-        HotelKit.BevelBox(m, new Vector3(0, Rim / 2, 0), new Vector3(W, Rim, D), Bev, wood);
-        HotelKit.BevelBox(m, new Vector3(-W / 2 + Rim / 2, H / 2, 0), new Vector3(Rim, H - 2 * Rim, D), Bev, wood);
-        HotelKit.BevelBox(m, new Vector3(W / 2 - Rim / 2, H / 2, 0), new Vector3(Rim, H - 2 * Rim, D), Bev, wood);
-        // (the back board, the strut behind it down to the counter, the brass plate on the frame's foot)
-        HotelKit.HardBox(m, new Vector3(0, H / 2, -D / 2 + 4), new Vector3(W - 8, H - 8, 8), new Finish(WalnutDark, 0.8f));
-        HotelKit.Rod(m, new Vector3(0, H * 0.62f, -D / 2), new Vector3(0, 0, -150), 9, wood, 6);
-        HotelKit.BevelBox(m, new Vector3(0, Rim / 2, D / 2 + 3), new Vector3(110, 18, 6), 2, new Finish(Brass, 1f));
-        // the print: its plane just behind the frame's face; each piece of the picture a little nearer than what it lies on
-        float x0 = -W / 2 + Rim, x1 = W / 2 - Rim, y0 = Rim, y1 = H - Rim, z = D / 2 - 10;
-        void Quad(int colour, float light, float ax, float ay, float bx, float by, float lift) =>
-            HotelKit.Face(m, new Finish(colour, light), Front, new Vector3(ax, ay, z + lift), new Vector3(bx, ay, z + lift), new Vector3(bx, by, z + lift), new Vector3(ax, by, z + lift));
-        void Poly(int colour, float light, float lift, params (float X, float Y)[] at) =>
-            HotelKit.Face(m, new Finish(colour, light), Front, at.Select(p => new Vector3(p.X, p.Y, z + lift)).ToArray());
-        float ground = y0 + (y1 - y0) * 0.34f;
-        Quad(Sepia, 0.6f, x0, ground, x1, y1, 0);
-        Quad(SepiaDark, 0.6f, x0, y0, x1, ground, 0);
-        // (her car: its body, its cabin, two wheels)
-        Quad(CarRed, 0.7f, x0 + 10, ground - 6, x0 + 120, ground + 40, 2);
-        Poly(CarRed, 0.7f, 2, (x0 + 30, ground + 40), (x0 + 100, ground + 40), (x0 + 84, ground + 72), (x0 + 44, ground + 72));
-        foreach (var wx in new[] { x0 + 32, x0 + 98 }) Quad(Inside, 0.4f, wx - 12, ground - 16, wx + 12, ground + 6, 4);
-        // (Dottie: legs, body, arms -- one raised with the flask -- head and helmet)
-        float cx = 30;
-        Quad(Overalls, 0.8f, cx - 26, ground - 40, cx - 6, ground + 50, 4);
-        Quad(Overalls, 0.8f, cx + 6, ground - 40, cx + 26, ground + 50, 4);
-        Quad(Overalls, 0.8f, cx - 32, ground + 40, cx + 32, ground + 140, 5);
-        Quad(Overalls, 0.8f, cx - 50, ground + 70, cx - 32, ground + 132, 5);
-        Poly(Overalls, 0.8f, 5, (cx + 32, ground + 128), (cx + 32, ground + 106), (cx + 70, ground + 160), (cx + 56, ground + 172));
-        Quad(Steel, 1f, cx + 58, ground + 166, cx + 78, ground + 214, 6);
-        Quad(Skin, 0.8f, cx - 18, ground + 140, cx + 18, ground + 184, 6);
-        Poly(Helmet, 1f, 7, (cx - 22, ground + 172), (cx + 22, ground + 172), (cx + 18, ground + 196), (cx - 18, ground + 196));
-        Poly(Helmet, 1f, 7, (cx - 18, ground + 196), (cx + 18, ground + 196), (cx, ground + 202));
+        m.Rounded = true; m.Light = 1f; m.Limit = Body.RacingLimit;
+        const float hw = PhotoW / 2 - PhotoRim, hh = PhotoH / 2 - PhotoRim, Mid = PhotoLow + PhotoH / 2;
+        Vector3 At(float u, float v, float w) => new(u, Mid + v, w);
+        void Quad(int colour, float u0, float v0, float u1, float v1, float w) =>
+            HotelKit.Unlit(m, colour, Front, At(u0, v0, w), At(u1, v0, w), At(u1, v1, w), At(u0, v1, w));
+        // (a polygon has four corners at most: more are cut into a fan of them)
+        void Poly(int colour, float w, params (float U, float V)[] at)
+        {
+            for (var k = 1; k + 1 < at.Length; k += 2)
+                HotelKit.Unlit(m, colour, Front, new[] { at[0], at[k], at[k + 1], at[Math.Min(k + 2, at.Length - 1)] }.Distinct().Select(p => At(p.U, p.V, w)).ToArray());
+        }
+        // (a small mark on a rounded thing: in pieces no bigger than what it lies on, or the engine draws some of that over it)
+        void Mark(int colour, float u0, float v0, float u1, float v1, float w, float slant = 0, float piece = 16)
+        {
+            int nu = (int)MathF.Ceiling(MathF.Abs(u1 - u0) / piece), nv = (int)MathF.Ceiling(MathF.Abs(v1 - v0) / piece);
+            for (var i = 0; i < nu; i++)
+                for (var j = 0; j < nv; j++)
+                {
+                    float a = u0 + (u1 - u0) * i / nu, b = u0 + (u1 - u0) * (i + 1) / nu, y0 = (float)j / nv, y1 = (float)(j + 1) / nv, v = v1 - v0;
+                    HotelKit.Unlit(m, colour, Front, At(a + slant * y0, v0 + v * y0, w), At(b + slant * y0, v0 + v * y0, w), At(b + slant * y1, v0 + v * y1, w), At(a + slant * y1, v0 + v * y1, w));
+                }
+        }
+        void Round(int colour, float light, float u, float v, float w, float ru, float rv, float rw, float power = 2.3f, int nu = 12, int nv = 6) =>
+            HotelKit.Cushion(m, At(u, v, w), new Vector3(ru, rv, rw), power, new Finish(colour, light), nu, nv);
+        // the frame: gilt, its moulding down from its edge to a bead at the print
+        Citadel.CitadelProps.ClubFrame(m, new Vector3(0, Mid, 0), hw, hh,
+            new[] { (0f, 10f), (0f, 34f), (14f, 40f), (26f, 30f), (44f, 44f), (70f, 70f), (84f, 66f), (PhotoRim, 40f), (PhotoRim, 0f) }, new Finish(Gilt, 1f));
+        // the print: the sky in three, the hills, the road
+        const float Ground = -90;
+        Quad(12 * 16 + 11, -hw, 260, hw, hh, 8);
+        Quad(12 * 16 + 12, -hw, 90, hw, 260, 8);
+        Quad(12 * 16 + 14, -hw, Ground, hw, 90, 8);
+        Quad(1 * 16 + 13, -hw, -hh, hw, Ground, 8);
+        Poly(8 * 16 + 8, 11, (-hw, Ground), (-90, Ground), (-200, 60), (-330, 105), (-hw, 60));
+        Poly(8 * 16 + 6, 13, (-170, Ground), (hw, Ground), (hw, 70), (330, 120), (150, 40));
+        // the car behind her, its nose to the left: the cabin and its window, the body, the wheels, a headlight, the door's number
+        Round(CarRed, 0.9f, -200, 18, 15, 180, 92, 9, 3.2f);
+        Round(10 * 16 + 9, 0.4f, -275, 34, 25, 52, 40, 4, 3f, 10, 4);
+        Round(10 * 16 + 9, 0.4f, -145, 34, 25, 52, 40, 4, 3f, 10, 4);
+        Round(CarRed, 1f, -200, -78, 20, 262, 84, 13, 3.4f, 14);
+        foreach (var u in new[] { -350f, -92f })
+        {
+            Round(3 * 16 + 1, 0.6f, u, -158, 28, 66, 66, 10, 2.1f, 12, 4);
+            Round(3 * 16 + 9, 0.6f, u, -158, 38, 28, 28, 4, 2.1f, 8, 4);
+        }
+        Round(6 * 16 + 13, 0.3f, -432, -60, 32, 22, 28, 6, 2.1f, 8, 4);
+        Round(3 * 16 + 13, 0.2f, -222, -76, 33, 52, 52, 4, 2.1f, 12, 4);
+        Mark(4 * 16 + 3, -246, -54, -200, -40, 40);
+        Mark(4 * 16 + 3, -236, -114, -220, -54, 40, slant: 20);
+        // Dottie, cut off by the frame's foot, all of her in a relief a third as deep as she'd be: her left arm down, its hand on her hip; her
+        // body in blue overalls -- the belt a band of it -- a zip, a badge, a name on her breast
+        const float Du = 140, Deep = 0.6f;   // (her middle; how deep the relief)
+        var overalls = new Finish(Overalls, 1f);
+        Vector3 Her(float u, float v, float w) => At(Du + u, v, w * Deep);
+        void Lump(int colour, float light, float u, float v, float w, float ru, float rv, float rw, float power = 2.3f, int nu = 12, int nv = 6) =>
+            Round(colour, light, Du + u, v, w * Deep, ru, rv, rw * Deep, power, nu, nv);
+        void Dab(int colour, float u0, float v0, float u1, float v1, float w) => Quad(colour, Du + u0, v0, Du + u1, v1, w * Deep);
+        void Limb(Vector3 a, Vector3 b, float r)
+        {
+            var axis = Vector3.Normalize(b - a);
+            var side = Vector3.Normalize(Vector3.Cross(axis, Front));
+            var len = (b - a).Length();
+            HotelKit.Lathe(m, a, axis, side, Front * 0.4f, new[] { (0f, -r * 0.6f), (r * 0.8f, -r * 0.3f), (r, r * 0.4f), (r * 0.92f, len - r * 0.4f), (r * 0.7f, len + r * 0.2f), (0f, len + r * 0.4f) }, 8, _ => overalls);
+        }
+        Limb(Her(-120, -85, 50), Her(-205, -250, 56), 46);
+        Limb(Her(-205, -250, 56), Her(-140, -365, 66), 40);
+        HotelKit.Lathe(m, At(Du, -hh + 2, 22), Vector3.UnitY, Vector3.UnitX, Front * 0.36f,
+            new[] { (152f, 0f), (146f, 78f), (150f, 78f), (150f, 122f), (142f, 122f), (150f, 250f), (160f, 340f), (146f, 400f), (104f, 446f), (50f, 470f), (0f, 474f) }, 12,
+            k => k is 1 or 2 or 3 ? new Finish(1 * 16 + 4, 0.8f) : overalls);
+        Dab(3 * 16 + 9, -5, -335, 5, -90, 136);
+        Mark(6 * 16 + 11, Du - 26, -404, Du + 26, -354, 86, piece: 26);
+        Lump(6 * 16 + 12, 0.4f, 76, -160, 122, 27, 27, 9, 2.1f, 8, 4);
+        Mark(3 * 16 + 14, Du - 108, -180, Du - 46, -140, 84, piece: 22);
+        // (her right arm up, the flask in her hand: silver, the red cup on it)
+        Limb(Her(122, -80, 70), Her(240, 60, 84), 46);
+        Limb(Her(240, 60, 84), Her(214, 215, 100), 40);
+        void Flask(float v, float light, int colour, params (float, float)[] profile) => HotelKit.Lathe(m, Her(210, v, 112), Vector3.UnitY, Vector3.UnitX, Front * 0.55f, profile, 8, _ => new Finish(colour, light));
+        Flask(222, 0.9f, Steel, (0f, 0f), (44f, 0f), (48f, 12f), (48f, 165f), (34f, 186f), (0f, 188f));
+        Flask(404, 1f, CarRed, (0f, 0f), (38f, 0f), (42f, 8f), (34f, 62f), (0f, 64f));
+        Lump(SkinTone, 0.5f, 212, 250, 150, 56, 38, 34, 2.2f, 10, 5);
+        // (her hair behind her face, down to her collar; her neck, the scarf, the face, the helmet with its goggles pushed up)
+        Lump(1 * 16 + 6, 1f, 0, 58, 74, 138, 142, 34, 2.6f, 12, 5);
+        Lump(SkinTone, 0.5f, 0, -30, 96, 46, 62, 26, 2.4f, 10, 4);
+        Lump(6 * 16 + 9, 0.6f, 0, -66, 112, 96, 38, 34, 2.6f, 12, 4);
+        Lump(SkinTone, 0.5f, 0, 88, 114, 92, 116, 42, 2.3f, 14, 7);
+        foreach (var s in new[] { -1f, 1f })
+        {
+            Mark(3 * 16 + 15, Du + s * 36 - 21, 86, Du + s * 36 + 21, 116, 98);
+            Mark(1 * 16 + 1, Du + s * 36 - 9, 88, Du + s * 36 + 9, 114, 102);
+            Mark(1 * 16 + 4, Du + s * 36 - 24, 125, Du + s * 36 + 24, 132, 98);
+        }
+        Lump(SkinTone, 0.6f, 0, 66, 156, 13, 20, 13, 2.1f, 6, 4);
+        // (her smile: red lips round white teeth, in strips across)
+        foreach (var (colour, half, top, deep, w) in new[] { (4 * 16 + 4, 46f, 42f, 28f, 98f), (3 * 16 + 15, 34f, 38f, 15f, 102f) })
+            for (var k = 0; k < 6; k++)
+            {
+                float a = -half + half * k / 3, b = a + half / 3, da = deep * MathF.Sin(MathF.PI * k / 6), db = deep * MathF.Sin(MathF.PI * (k + 1) / 6);
+                HotelKit.Unlit(m, colour, Front, new[] { At(Du + a, top - da, w), At(Du + b, top - db, w), At(Du + b, top, w), At(Du + a, top, w) }.Distinct().ToArray());
+            }
+        Lump(HelmetWhite, 0.4f, 0, 186, 116, 122, 84, 52, 2.4f, 14, 6);
+        Dab(1 * 16 + 2, -112, 162, 112, 182, 166);
+        foreach (var s in new[] { -1f, 1f })
+        {
+            Lump(1 * 16 + 3, 0.7f, s * 46, 174, 170, 44, 34, 11, 2.6f, 10, 4);
+            Lump(10 * 16 + 9, 0.5f, s * 46, 174, 182, 32, 23, 9, 2.3f, 10, 4);
+        }
+        // the brass plate under it, her name on it; the picture lamp over the frame: its shade out from the wall on two arms
+        HotelKit.BevelBox(m, new Vector3(0, PlateMid, 9), new Vector3(740, 230, 18), 8, new Finish(Brass, 1f));
+        const float Pixel = 24;
+        var left = -Citadel.CitadelProps.TextRuns(PlateName).Columns * Pixel / 2;
+        Citadel.CitadelProps.TextQuads(m, PlateName, (c, r) => new Vector3(left + c * Pixel, PlateMid + 3.5f * Pixel - r * Pixel, 21), 1 * 16 + 1, new Vector3(0, PlateMid, 5000));
+        foreach (var u in new[] { -90f, 90f })
+            HotelKit.Rod(m, new Vector3(u, PhotoLow + PhotoH + 40, 0), new Vector3(u, PhotoLow + PhotoH + 95, 150), 9, new Finish(Brass, 1f), 6);
+        HotelKit.Rod(m, new Vector3(-210, PhotoLow + PhotoH + 90, 160), new Vector3(210, PhotoLow + PhotoH + 90, 160), 34, new Finish(Brass, 1f), 10);
         return m.ToBody(header);
     }
+    private const string PlateName = "Dottie";
+    private const float PlateMid = PhotoLow - 150;
 
     // The milk churn: turned tin, a band round its middle, its neck and collar, the lid and its knob, a handle each side on its shoulder
     private static Body BuildChurn(byte[] header)

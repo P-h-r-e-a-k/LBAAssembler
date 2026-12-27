@@ -117,7 +117,7 @@ internal static partial class RaceTrackStory
                 }}";
         p.Edit(CycleShopRoom.Scene, "Citadel Cycles: Action before a bike, its price tag or its plaque; before the coffee bar, a coffee; before the owner, his welcome", model =>
         {
-        // (Dottie's photo on the bar: the coffee flask hunt's start -- RaceTrackStory.CoffeeHunt)
+        // (Dottie's photo on the wall: the coffee flask hunt's start -- RaceTrackStory.CoffeeHunt)
         var huntEdits = new List<Action<SceneScripts>>();
         var photo = HuntShopPhoto(p, model, huntEdits);
         // (the stool at the bar's end, his seat on its cushion; beside it, where he stands up to)

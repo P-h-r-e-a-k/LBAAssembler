@@ -671,10 +671,11 @@ void comportement_2()
         }}
     }}
 "));
-            s.Add(Person(124, 26.5, 5.3, Upper, 0), Line(BuLine.StudentScaffold));
+            // (the students: a quetch girl, a grobo and two spheros -- body 124 and its twin 199 are Flick's)
+            s.Add(Person(45, 26.5, 5.3, Upper, 0), Line(BuLine.StudentScaffold));
             s.Add(Person(126, 29.3, 5.4, Upper, 0), Line(BuLine.StudentSigns));
-            s.Add(Person(199, 46.6, 22.4, Middle, 0), Line(BuLine.StudentCamp));
-            s.Add(Person(124, 42.8, 22.6, Middle, 1024), Line(BuLine.StudentDig));
+            s.Add(Person(43, 46.6, 22.4, Middle, 0), Line(BuLine.StudentCamp));
+            s.Add(Person(42, 42.8, 22.6, Middle, 1024), Line(BuLine.StudentDig));
             s.Add(Person(379, 55, 43.6, Lower, 0), Line(BuLine.Foreman));
             // the miner in his cart at the end of his rails (the flask hunt's: how Dottie's rock fall opens)
             s.Add(Prop(BuProps.Cart, Bu.MinerCart.X, Middle, Bu.MinerCart.Z, 1024, true, false), BuStill);

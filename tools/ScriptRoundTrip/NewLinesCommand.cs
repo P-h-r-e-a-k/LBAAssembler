@@ -289,6 +289,14 @@ internal static class NewLinesCommand
         // (the Temple of Bù built anew, 2026-12-27 -- RaceTrackStory.BuTemple.Lines: the lift-off's words; the Sanctum's inscription is a
         // quoted sign, caught above; the yard's tannoy is BuLine.Tan*, a voice off)
         (new(@"^The hold's door shuts\. Every lamp in the yard dips"), null, "narration"),
+        // (the yard's tannoy: the tower's dispatcher reads it; its tug's driver, whose script is the tug's)
+        (new(@"^Bù Yard welcomes Cup racers|^Would whoever has bay two's flux coupling|^The Emerald Moon run is loading|^Hold sealed\. Stand clear"), "Female sup in the flying saucer", null),
+        (new(@"^Moon base's order this week"), "Sup sailor with glass of drink", null),
+        // (scene 207's visitors: the retail temple's four, whose bodies the scene leaves to a script gone with scene 10's; recorded so)
+        (new(@"^If you want to go further in, you'll have to board|^Didn't see any pages\. Did see a bunch of Esmers"), "A third sphero", null),
+        (new(@"^Hey, mister! My daddy's smart|^I don't like school!! I want to be a racing|^Pages\? Paper ones\?"), "Another sphero", null),
+        (new(@"^Silly me! I can't remember what I did with the tickets|^I left our tickets with my brother|^Ah, no, I didn't see any\. On the other hand, quite a few"), "Grobo no. 1 in Temple of Bù", null),
+        (new(@"^My son adores tales of magic|^This temple is absolutely extraordinary\. And the race|^I didn't know there was one\. If we have time"), "Rabbibunny in blue-white dressing", null),
         (new("^\"[A-Z][A-Z' ]{3,}[:.!]|^OFFICIAL NOTICE|\\bSigned: "), null, "a sign or a notice"),
         (new(@"^Twinsen, the car's ready\. All it needs now is a driver with gloves"), "Zoe", null),
         // the race mode's own lines (race files: RACEMOD.CPP gate=, hints, chases, the walker's yell) and the voices off

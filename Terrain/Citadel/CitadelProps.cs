@@ -271,7 +271,8 @@ internal static partial class CitadelProps
                  .Concat(CycleShopBodies())
                  .Concat(Enumerable.Range(0, BayeuxParts).Select(k => (Bayeux + k, $"the Bayeux hanging's part {k + 1}", (Func<byte[], Body>)(h => BuildBayeux(h, k))))))
         {
-            var bytes = build(header).Write();
+            var body = build(header);
+            var bytes = body.Write();
             var count = HqrArchive.CountEntries(bodyPath);
             var have = entity.Bodies.Where(b => b.Generic == generic).Select(b => (int?)b.Body).FirstOrDefault();
             int index;
@@ -281,7 +282,7 @@ internal static partial class CitadelProps
                 File.WriteAllBytes(bodyPath, HqrWriter.AppendEntry(File.ReadAllBytes(bodyPath), HqrWriter.StoredEntry(bytes)));
                 index = count;
             }
-            table = BoxOf(generic) is { } box ? WithBodyBox(table, Prop, generic, index, box) : RaceTrackBaldinoCar.WithBody(table, Prop, generic, index);
+            table = (BoxOf(generic) ?? CycleShopBox(generic, body)) is { } box ? WithBodyBox(table, Prop, generic, index, box) : RaceTrackBaldinoCar.WithBody(table, Prop, generic, index);
             made.Add($"{name} BODY.HQR {index} (body {generic})");
         }
         File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));

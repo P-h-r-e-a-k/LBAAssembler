@@ -14,13 +14,35 @@ internal static class CyclePreview
         var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
         Directory.CreateDirectory(args[3]);
         var only = args.Skip(4).Select(int.Parse).ToHashSet();
-        foreach (var (generic, name, build) in LBAAssembler.Terrain.Citadel.CitadelProps.CycleShopBodies())
+        foreach (var (generic, name, build) in LBAAssembler.Terrain.Citadel.CitadelProps.CycleShopBodies().Append(LBAAssembler.Terrain.CoffeeHuntProps.PhotoBody))
         {
             if (only.Count > 0 && !only.Contains(generic)) continue;
             var body = build(header);
             var path = Path.Combine(args[3], $"{generic}.png");
-            HotelPreview.Draw(body, palette, path);
+            HotelPreview.Draw(body, palette, path, scale: generic == LBAAssembler.Terrain.CoffeeHuntProps.Photo ? 0.5f : 4 * 24f / 512, betas: generic == LBAAssembler.Terrain.CoffeeHuntProps.Photo ? new[] { 0 } : null);
+            File.WriteAllBytes(Path.ChangeExtension(path, ".body"), body.Write());   // (to try in a build's BODY.HQR without making the story again)
             Console.WriteLine($"{generic} {name}: {body.Vertices.Count} points, {body.Faces.Count} polygons, {body.Lines.Count} lines -> {path}");
+        }
+        return 0;
+    }
+
+    // buprops <built game folder> <palette.bin> <out folder> [generic...]: the Temple of Bù's moving things drawn the same way
+    public static int Temple(string[] args)
+    {
+        var header = Body.Read(HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(30), 2, allowStatic: true).Header;
+        var raw = File.ReadAllBytes(args[2]);
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[3]);
+        var only = args.Skip(4).Select(int.Parse).ToHashSet();
+        foreach (var (generic, name, build, _) in LBAAssembler.Terrain.BuTemple.BuProps.Bodies(args[1]))
+        {
+            if (only.Count > 0 && !only.Contains(generic)) continue;
+            var body = build(header);
+            var bytes = body.Write();   // (its limits looked at)
+            var path = Path.Combine(args[3], $"{generic}.png");
+            HotelPreview.Draw(body, palette, path, scale: 0.25f, betas: new[] { 0, 2048 });
+            File.WriteAllBytes(Path.ChangeExtension(path, ".body"), bytes);
+            Console.WriteLine($"{generic} {name}: {body.Vertices.Count} points, {body.Faces.Count} polygons -> {path}");
         }
         return 0;
     }

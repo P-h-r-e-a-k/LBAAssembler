@@ -29,14 +29,18 @@ internal static class HangarProps
     // A game body's polygons, lines and spheres as it stands, on one bone
     internal static CarMesh Still(byte[] header, string name, byte[] source, float scale)
     {
-        var body = Body.Read(source, 2, allowStatic: true);
-        var world = body.World();
         var m = new CarMesh(name, new[] { -1 });
         m.Light = 0.85f;
-        var handles = world.Select(v => m.P(0, v * scale)).ToArray();
+        Stand(m, source, v => v * scale, scale);
+        return m;
+    }
+    // The same into a mesh that has more to it, each of the body's points where `place` puts it
+    internal static void Stand(CarMesh m, byte[] source, Func<System.Numerics.Vector3, System.Numerics.Vector3> place, float scale)
+    {
+        var body = Body.Read(source, 2, allowStatic: true);
+        var handles = body.World().Select(v => m.P(0, place(v))).ToArray();
         foreach (var f in body.Faces) m.Raw(f.Points.Select(i => handles[i]).ToArray(), f.Colour & 0xFF, unlit: false);
         foreach (var l in body.Lines) m.Line(handles[l.A], handles[l.B], l.Colour & 0xFF);
         foreach (var s in body.Spheres) m.Sphere(handles[s.Point], (int)(s.Radius * scale), s.Colour & 0xFF);
-        return m;
     }
 }

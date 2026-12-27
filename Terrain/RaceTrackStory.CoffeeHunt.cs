@@ -44,13 +44,13 @@ internal static partial class RaceTrackStory
     private const int Bloop = 9, HuntPharmacist = 3, HuntBazooActor = 2, ShopPenguin = 5, HuntFelix = 2, HuntBrune = 3, BarCook = 2, HaciendaOwner = 3;
     // the hero's KeeperPlot from which the lighthouse opens (the storm spell), the chapter the Desert is reached in
     private const int LighthouseOpens = 5, HuntDesertChapter = 3;
-    // where the new things stand: Dottie's photo on Citadel Cycles' bar (the counter's east part, clear of its coffees and the cup served at
-    // its end; facing the room, +z), the churn by Rosa's fence, the bath's lockers against the west platform's wall (facing +x)
-    private static readonly (int X, int Z) PhotoAt = (CycleShopRoom.CafeAt.X + 650, CycleShopRoom.CafeAt.Z + 180);
+    // where the new things stand: Dottie's photo on Citadel Cycles' north wall (between the jerseys and the shop's name, seen from all over the
+    // shop -- it stood on the coffee bar, too small to be found: the user, 2026-12-27), the churn by Rosa's fence, the bath's lockers against the west platform's wall (facing +x)
+    private static readonly (int X, int Z) PhotoAt = (4500, 512);
     private static readonly (int X, int Y, int Z) ChurnAt = (18450, 8300, 20950);
     private static readonly (int X, int Y, int Z, int Beta) LockersAt = (520, 1792, 3200, 1024);
     // how near: the photo, the churn, the lockers
-    private const int NearPhoto = 1000, NearChurn = 900, NearLockers = 1000;
+    private const int NearPhoto = 1300, NearChurn = 900, NearLockers = 1000;
     // the kitchen's coffee pot (Citadel/HouseKitchen: on the table, its middle (5888, 3072), the pot 170 west and 70 south of it): Action from
     // the table's south side, between the chairs' zones (CitadelHouseRooms ChairZone0, 80 and 81), its own zone
     private const int PotZone = 84;
@@ -609,7 +609,7 @@ internal static partial class RaceTrackStory
             "L'isolotto di fronte all'Hacienda! E sul retro, la calligrafia di Dottie.",
             "O ilhéu em frente à Hacienda! E no verso, a letra da Dottie.",
         },
-        new[] { "One kash, friend. I'm dead, not daft.", "Un kash, l'ami. Je suis mort, pas idiot.", "Ein Kash, mein Freund. Ich bin tot, nicht blöd.", "Un kash, amigo. Estoy muerto, no tonto.", "Un kash, amico. Sono morto, non scemo.", "Um kash, amigo. Estou morto, não sou tolo." },
+        new[] { "One kash, friend. I'm old, not daft.", "Un kash, l'ami. Je suis vieux, pas idiot.", "Ein Kash, mein Freund. Ich bin alt, nicht blöd.", "Un kash, amigo. Soy viejo, no tonto.", "Un kash, amico. Sono vecchio, non scemo.", "Um kash, amigo. Sou velho, não sou tolo." },
         new[]
         {
             "Dottie's rock fall? I rigged that! Best job I ever did. There's a red-painted wedge, low on the left: pull it and stand well back.",
@@ -687,13 +687,13 @@ internal static partial class RaceTrackStory
         huntCitadel = GroupB.AddLines(p.Store.Directory, CitadelTexts, HuntCitadelLines, p.Log, "Dottie's coffee flask hunt's (Citadel)");
     }
 
-    // Citadel Cycles: Dottie's photo on the bar (an actor of the shop's edit -- its index for the hero's Action), -1 without the hunt
+    // Citadel Cycles: Dottie's photo on the wall (an actor of the shop's edit -- its index for the hero's Action), -1 without the hunt
     private static int HuntShopPhoto(StoryParts p, SceneModel model, List<Action<SceneScripts>> edits)
     {
         if (huntCitadel < 0) return -1;
         var entity = CoffeeHuntProps.Entity(p.Store.Directory);
         if (entity < 0) { p.Log.Add("Dottie's photo at Citadel Cycles left out: no entity for the hunt's props"); return -1; }
-        var a = Citadel.CitadelProps.Actor(CoffeeHuntProps.Photo, PhotoAt.X, CycleShopRoom.FloorY + CycleShopRoom.CafeTop, PhotoAt.Z, 0);
+        var a = Citadel.CitadelProps.Actor(CoffeeHuntProps.Photo, PhotoAt.X, CycleShopRoom.FloorY, PhotoAt.Z, 0);
         a.Entity = entity;
         a.Armor = WalkOverArmour;
         edits.Add(p.Add(model, a, "void comportement_0()\n{\n}\n"));
@@ -717,6 +717,12 @@ internal static partial class RaceTrackStory
                 set_var_game({PaceBookSlot}, 1);
                 message({HC(HuntC.TwinsenOnIt)});
                 {NoteGiven(1)}
+            }}
+            else if ({NearPhoto} > distance_message({photo}))
+            {{
+                bulle(0);
+                message({HC(HuntC.PhotoRead)});
+                bulle(1);
             }}";
     }
 

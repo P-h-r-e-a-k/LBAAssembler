@@ -433,6 +433,7 @@ internal static class Program
             "wingpreview" => WingPreview.Run(args),
             "bodytex" => BodyTexStudy.Run(args),
             "cyclepreview" => CyclePreview.Run(args),
+            "buprops" => CyclePreview.Temple(args),
             "golumpreview" => GolumPreview.Run(args),
             "oblpreview" => CyclePreview.Obl(args),
             "oblshow" => OblShowCommand.Run(args),

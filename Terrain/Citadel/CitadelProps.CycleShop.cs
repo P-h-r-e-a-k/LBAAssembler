@@ -60,11 +60,41 @@ internal static partial class CitadelProps
         (RepairBike, "a racer's bike, in for repair", BuildRepairBike),
     };
 
+    // The boxes of the shop's long and flat things: the engine's own for a body is a square round its origin, half its width and depth's mean
+    // each way (FICHE.CPP InitBodyZV), and it sorts what it draws by the boxes -- the back door's was 600 square where the door is 1,060 wide
+    // and flat on the wall, and Twinsen by its side was drawn before it (the user, 2026-12-27: "We need to fix the draw order of the door
+    // frame in Citadel Cycles too"). What hangs on a wall over the floor's free space, nothing to walk into: a box in the wall behind it, so
+    // that whoever is in the room is before it; what stands out from it: its own size, as it is turned in the shop.
+    private static short[]? CycleShopBox(int generic, Body body) => generic switch
+    {
+        ShopDoorway => InWallBox(body, alongZ: true),
+        ShopSign => InWallBox(body, alongZ: false),
+        JerseyWall or CafeBar or ToolWall => OwnBox(body, false),
+        WheelWall or Tandem or ShopBikeRacing => OwnBox(body, true),
+        _ => null,
+    };
+    // a body's own box, its points' extent (`turned`: as an actor of beta 1024 has it, its +z towards +x)
+    private static short[] OwnBox(Body body, bool turned)
+    {
+        var at = body.World().Select(v => turned ? new Vector3(v.Z, v.Y, -v.X) : v).ToArray();
+        return new[] { at.Min(v => v.X), Math.Max(0, at.Min(v => v.Y)), at.Min(v => v.Z), at.Max(v => v.X), at.Max(v => v.Y), at.Max(v => v.Z) }.Select(k => (short)MathF.Round(k)).ToArray();
+    }
+    // the same moved into the wall it is on: a wall along z, the room towards +x, or along x, the room towards +z
+    private static short[] InWallBox(Body body, bool alongZ)
+    {
+        var box = OwnBox(body, false);
+        var k = alongZ ? 0 : 2;
+        (box[k], box[k + 3]) = (-400, -200);
+        return box;
+    }
+
     // ---- the lettering: a pixel font of the letters the shop's name needs, capitals and small letters (rows 0-6 the letters', 7-8 a
     // descender's), each run of a row's pixels one quad
     private static readonly Dictionary<char, string[]> ShopGlyphs = new()
     {
         ['C'] = new[] { ".###.", "#...#", "#....", "#....", "#....", "#...#", ".###.", ".....", "....." },
+        // (the plate under Dottie's photo: Dottie -- CoffeeHuntProps)
+        ['D'] = new[] { "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####.", ".....", "....." },
         ['i'] = new[] { "#", ".", "#", "#", "#", "#", "#", ".", "." },
         ['t'] = new[] { ".#.", ".#.", "###", ".#.", ".#.", ".#.", "..#", "...", "..." },
         ['a'] = new[] { "....", "....", ".##.", "...#", ".###", "#..#", ".###", "....", "...." },
@@ -104,7 +134,7 @@ internal static partial class CitadelProps
     }
 
     // a text's quads: `place` takes (column, row) -- 0,0 the text's top left -- to the body's frame; facing `towards`, unlit
-    private static void TextQuads(CarMesh m, string text, Func<float, float, Vector3> place, int colour, Vector3 towards)
+    internal static void TextQuads(CarMesh m, string text, Func<float, float, Vector3> place, int colour, Vector3 towards)
     {
         foreach (var (r, c0, c1) in TextRuns(text).Runs)
             m.In(new[] { m.P(0, place(c0, r)), m.P(0, place(c1 + 1, r)), m.P(0, place(c1 + 1, r + 1)), m.P(0, place(c0, r + 1)) }, colour, towards, unlit: true);
