@@ -106,6 +106,7 @@ void comportement_1()
     if ({near}{(driving ? $" && {Driving} == comportement_hero()" : $" && {OnHisFeet}")})
     {{
         set_var_game({StatuetteVars + k}, 1);
+        clr_holo_pos({StatuetteArrows[k]});
         // (into his inventory: the exam pages' slot, its count one more -- the found object shown on foot; in the car, taken as he
         // drives or flies by, nothing that would hold the game)
 {StatuettesInSlot()}{(driving ? "" : $@"
@@ -133,6 +134,9 @@ void comportement_2()
     }}
 }}
 ";
+        // (and their arrows on the holomap: where each is put, in the island's units -- RaceTrackStory.Hints)
+        var arrows = new List<(int Position, int X, int Y, int Z)>();
+        void Arrow(int k, int x, int y, int z) => arrows.Add((StatuetteArrows[k], 7 * IslandFile.CubeSize + x, y, 7 * IslandFile.CubeSize + z));
         // (a statuette turning slowly where it is: its track)
         const string TurningTrack = "label(0);\nangle(1024);\nangle(2048);\nangle(3072);\nangle(0);\ngoto(label_0);\n";
         int Ground(int x, int z) => (int)Math.Round(IslandOps.Altitude(ile, 7 * IslandFile.CubeSize + x, 7 * IslandFile.CubeSize + z) ?? 0);
@@ -214,6 +218,7 @@ void comportement_2()
             });
             log.Add($"the temple's ladder: up its back wall (x {TempleBackX}) at z {LadderAtZ}, from the ground at {foot} to the book's top, {BookTop}");
             Put(Turning(MonkStatuette.Actor(gameDirectory, BookStatuetteX, BookTop, BookStatuetteZ, 1024)), Life(0, $"{FootTake} > distance_3d(0)", false), TurningTrack);
+            Arrow(0, BookStatuetteX, BookTop, BookStatuetteZ);
 
             // ---- 2: the lava's block, and the slabs to it
             int Cell(double c) => (int)Math.Round(c * 512);
@@ -260,6 +265,7 @@ void comportement_2()
                     $"goto_point_3d({low});\nspeed(420);\ngoto_point_3d({sunk});\nwait_nb_dizieme(15);\ngoto(label_0);\n");
             }
             Put(Turning(MonkStatuette.Actor(gameDirectory, Cell(BlockX), BlockTop, Cell(BlockZ), 3072)), Life(1, $"{FootTake} > distance_3d(0)", false), TurningTrack);
+            Arrow(1, Cell(BlockX), BlockTop, Cell(BlockZ));
             log.Add($"the lava's column at cell ({BlockX}, {BlockZ}), its top {BlockTop}; the lift at ({LiftX}, {LiftZ}), {SlabSunk} to {SlabUp} to {LavaLiftTop}; the sliding slab ({SlideHomeX}-{SlideEastX}, {SlideZ}), the sinking slab ({StoneX}, {StoneZ}), from the west shore");
 
             // ---- 3, 4: over the second and third jumps -- the raised road's gaps, in the air over their middles
@@ -286,9 +292,11 @@ void comportement_2()
                 // mid jump to collect the missing statue")
                 s.Armor = WalkOverArmour;
                 Put(s, Life(1 + j, $"{FlightTake} > distance_3d(0)", true), TurningTrack);
+                Arrow(1 + j, x, y, z);
                 log.Add($"the statuette over the lap's jump {j + 1}: cell ({x / 512.0:0.#}, {z / 512.0:0.#}), {y} -- the gap from ({lip[0] / 512.0 - 448:0.#}, {lip[1] / 512.0 - 448:0.#}) to ({land[0] / 512.0 - 448:0.#}, {land[1] / 512.0 - 448:0.#})");
             }
             return scripts => { foreach (var e in edits) e(scripts); };
         });
+        log.AddRange(NewArrows(gameDirectory, arrows, CelebrationScene, StatuetteArrowLabel, "the statuettes' arrows"));
     }
 }

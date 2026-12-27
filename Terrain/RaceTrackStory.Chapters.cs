@@ -1289,6 +1289,10 @@ internal static partial class RaceTrackStory
         // side of the bed with the candle and extinguish it herself"; RaceTrackStory.Evening's night house. In bed with her the evening's
         // own "Don't forget the candle" is no longer said)
         ZoeCandleMine,
+        // (2026-12-27, RaceTrackStory.Hints: Twinsen to Miss Bloop, his own ball locked up at home; his asking Zoe for it in chapter 2's yard,
+        // and her answer; the Weather Wizard at the town circuit, never up in the meadow; Zoe going home ahead of Twinsen from the lighthouse,
+        // the singing in the Tralu's caves)
+        TwinsenBallHome, TwinsenBallZoe, ZoeBallWhere, WizardNoCow, ZoeStraightHome,
     }
     private static int CitadelLaterId(Func<ChapterLine, int> say, CitadelLater line) => DartsTalkId(say, 0) + DartsTalkLines.Length + (int)line;
     internal static readonly string[][] CitadelLaterLines =
@@ -1978,6 +1982,51 @@ internal static partial class RaceTrackStory
             "Buenas noches, Twinsen. Ya apago yo la vela.",
             "Buonanotte, Twinsen. Spengo io la candela.",
             "Boa noite, Twinsen. Eu apago a vela.",
+        },
+        new[]
+        {
+            "A ball, you say? Mine's been locked up at home ever since the last window.",
+            "Une balle, vous dites ? La mienne est sous clé à la maison depuis la dernière fenêtre.",
+            "Ein Ball, sagen Sie? Meiner liegt zu Hause unter Verschluss, seit der letzten Fensterscheibe.",
+            "¿Una pelota, dice? La mía está bajo llave en casa desde la última ventana.",
+            "Una palla, dice? La mia è sotto chiave a casa dall'ultima finestra.",
+            "Uma bola, diz a senhora? A minha está fechada à chave em casa desde a última janela.",
+        },
+        new[]
+        {
+            "Zoe, have you seen my magic ball?",
+            "Zoé, tu n'as pas vu ma balle magique ?",
+            "Zoe, hast du meinen magischen Ball gesehen?",
+            "Zoe, ¿has visto mi bola mágica?",
+            "Zoe, hai visto la mia sfera magica?",
+            "Zoe, viste a minha bola mágica?",
+        },
+        new[]
+        {
+            "In the little room behind the bedroom, where I locked it after the last window. The key's never far from the door. And mind the glass this time!",
+            "Dans la petite pièce derrière la chambre : je l'y ai enfermée après la dernière fenêtre. La clé n'est jamais loin de la porte. Et attention aux vitres, cette fois !",
+            "In der kleinen Kammer hinter dem Schlafzimmer, da habe ich ihn nach der letzten Fensterscheibe eingeschlossen. Der Schlüssel ist nie weit von der Tür. Und pass diesmal auf die Scheiben auf!",
+            "En el cuartito de detrás del dormitorio: la encerré allí después de la última ventana. La llave nunca está lejos de la puerta. ¡Y esta vez, cuidado con los cristales!",
+            "Nella stanzetta dietro la camera da letto: l'ho chiusa lì dopo l'ultima finestra. La chiave non è mai lontana dalla porta. E stavolta attento ai vetri!",
+            "No quartinho atrás do quarto: fechei-a lá depois da última janela. A chave nunca está longe da porta. E desta vez, cuidado com os vidros!",
+        },
+        new[]
+        {
+            "And if anybody asks, I'm never up in the meadow with that cow. You could only see it from the top of the lighthouse anyway, through a good telescope. And who'd do that?",
+            "Et si on te demande, je ne vais jamais dans le pré avec cette vache. De toute façon, ça ne se verrait que du haut du phare, avec un bon télescope. Et qui ferait ça ?",
+            "Und falls jemand fragt: Ich bin nie mit dieser Kuh auf der Wiese. Das könnte man sowieso nur oben vom Leuchtturm aus sehen, mit einem guten Fernrohr. Und wer macht so was schon?",
+            "Y si alguien pregunta, yo nunca voy al prado con esa vaca. De todos modos, solo se vería desde lo alto del faro, con un buen telescopio. ¿Y quién haría eso?",
+            "E se qualcuno lo chiede, io non vado mai nel prato con quella mucca. Tanto si vedrebbe solo dalla cima del faro, con un buon telescopio. E chi lo farebbe mai?",
+            "E se alguém perguntar, eu nunca vou ao prado com aquela vaca. De qualquer forma, só se veria do alto do farol, com um bom telescópio. E quem é que faria isso?",
+        },
+        new[]
+        {
+            "And straight home, Twinsen. They say there's singing in the Tralu's caves of an evening. With drink banned on the whole island!",
+            "Et tout droit à la maison, Twinsen. On dit que le soir, ça chante dans les grottes du Tralu. Alors que l'alcool est interdit sur toute l'île !",
+            "Und geradewegs nach Hause, Twinsen. Abends soll in den Höhlen des Tralu gesungen werden. Wo doch auf der ganzen Insel Alkohol verboten ist!",
+            "Y derechito a casa, Twinsen. Dicen que por la noche se canta en las cuevas del Tralu. ¡Con la bebida prohibida en toda la isla!",
+            "E dritto a casa, Twinsen. Dicono che la sera si canta nelle grotte del Tralu. Con l'alcol vietato su tutta l'isola!",
+            "E direitinho para casa, Twinsen. Dizem que à noite se canta nas grutas do Tralu. Com a bebida proibida na ilha inteira!",
         },
     };
 
@@ -4170,14 +4219,23 @@ void comportement_3()
             // (Miss Bloop, talked to while the door is shut -- the button's state, var_cube(2), 0 -- ends on the hint: whatever she has said
             // before it, in every branch of her talk, the blueprints' too (HiddenPages' edit before this one). Not once he has the overalls (4),
             // freed by that door: the button's state is the visit's, and she thanked him for the door and called it shut in one breath)
+            // (and with no ball of his own yet, the first time: Twinsen says where his is, and the holomap points at his house till he has it --
+            // 2026-12-27, RaceTrackStory.Hints)
             var stuck = p.Say(ChapterLine.BloopStuckDoor);
+            var noBall = $@"
+            if (0 == var_game(1) && 0 == var_game({BallWanted}))
+            {{
+                set_var_game({BallWanted}, 1);
+                message_obj(0, {CitadelLaterId(p.Say, CitadelLater.TwinsenBallHome)});
+                set_holo_pos({HomeArrow});
+            }}";
             return scripts =>
             {
                 addMop(scripts);
                 scripts.SetText(mopIndex, ScriptKind.Track, track);
                 var bloop = scripts.GetText(9, ScriptKind.Life);
                 if (!bloop.Contains("set_var_cube(1, 0);")) throw new NotTheGames("Miss Bloop's talk");
-                scripts.SetText(9, ScriptKind.Life, bloop.Replace("set_var_cube(1, 0);", $"if (0 == var_cube({MuseumButtonState}) && 0 == var_game(4))\n        {{\n            message({stuck});\n        }}\n        set_var_cube(1, 0);"));
+                scripts.SetText(9, ScriptKind.Life, bloop.Replace("set_var_cube(1, 0);", $"if (0 == var_cube({MuseumButtonState}) && 0 == var_game(4))\n        {{\n            message({stuck});{noBall}\n        }}\n        set_var_cube(1, 0);"));
             };
         });
 
@@ -4617,7 +4675,7 @@ stop();
 {fittedLines}
                 set_var_game({QLucCar}, {WheelFitted});
                 set_var_game({ErrandSlot}, 0);
-                clr_holo_pos({HarbourPos});";
+                clr_holo_pos({WheelArrow});";
             var handOver = $@"                if (1 == var_cube({CarHere}))
                 {{
                     if ({LucTold} > var_game({QLucCar}))
@@ -4633,7 +4691,7 @@ stop();
             var told = $@"                message_obj({lucIndex}, {p.Say(ChapterLine.LucWheel)});
                 message_obj({zoeIndex}, {p.Say(ChapterLine.ZoeFitIt)});
                 set_var_game({QLucCar}, {LucTold});
-                set_holo_pos({HarbourPos});";
+                set_holo_pos({WheelArrow});";
             luc.Move = 3; zoe.Move = 3;
             var lucLife = p.Add(model, luc, Talker($"2 == chapter() && {WheelFitted} > var_game({QLucCar})", $@"            if (0 == var_cube({FitStage}))
             {{
@@ -4673,6 +4731,11 @@ stop();
             else if (0 != var_cube({Once2}))
             {{
                 set_var_cube({Once2}, 0);
+            }}
+            else if (1 == var_game({BallWanted}) && 0 == var_game(1) && 0 == var_game(4))
+            {{
+                message_obj(0, {CitadelLaterId(p.Say, CitadelLater.TwinsenBallZoe)});
+                message({CitadelLaterId(p.Say, CitadelLater.ZoeBallWhere)});
             }}
             else if (2 == var_game({QSheet}))
             {{
@@ -4822,7 +4885,7 @@ void comportement_5()
     {{
         set_var_game({QLucCar}, {WheelFitted});
         set_var_game({ErrandSlot}, 0);
-        clr_holo_pos({HarbourPos});
+        clr_holo_pos({WheelArrow});
         set_var_cube({CarHere}, 0);
         set_var_cube({FitStage}, 0);
         cinema_mode(0);

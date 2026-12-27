@@ -649,7 +649,8 @@ internal static partial class RaceTrackStory
             int from = seller.IndexOf($"set_var_game({Told}, 1);", StringComparison.Ordinal), to = seller.IndexOf($"set_holo_pos({RickArrow});", StringComparison.Ordinal);
             if (from < 0 || to < from) throw new NotTheGames("the seller's lines");
             to += $"set_holo_pos({RickArrow});".Length;
-            // (chapter 6: his stall and the four statuettes first -- RaceTrackStory.LavaLake.cs)
+            // (chapter 6: his stall and the four statuettes first -- RaceTrackStory.LavaLake.cs. Beaten, he sends Twinsen to the Francos'
+            // refinery: the arrow's De La Fontaine's there -- 2026-12-27; the game's, Rick's Café on Otringal, only without that island)
             seller = seller[..from] + $@"if (0 == var_game({SellerBeaten}))
             {{
                 {LavaSeller(lava, Id(Seller.Challenge))}
@@ -662,7 +663,7 @@ internal static partial class RaceTrackStory
                 message(171);
                 message_obj(0, 7);
                 message(172);
-                set_holo_pos({RickArrow});
+                set_holo_pos({(francos ? FontaineArrow : RickArrow)});
                 if (0 == var_game({ClueSeller}))
                 {{
                     message({Id(Seller.Photo)});

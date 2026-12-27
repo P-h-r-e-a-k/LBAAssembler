@@ -96,6 +96,7 @@ internal static partial class RaceTrackStory
     // ... and the records of the island's two other outside scenes: De La Fontaine at his gate, and the slick by the start line (the user,
     // 2026-12-26: "I don't seem to be able to find de la fontaine which is what the story is hinting at", "we need to improve navigation,
     // perhaps add an arrow on the holomap": Lyra sent him to a man with no word of where he stands, and nothing pointed at the slick)
+    // (De La Fontaine a second time, once Mr. Kurtz has read the sample: FontaineAgainArrow, RaceTrackStory.Hints)
     private const int FontaineArrow = 108, SlickArrow = 107;
     // (how near Twinsen is for Action to have a word with each of them)
     private const int FrancoReach = 1500;
@@ -607,7 +608,7 @@ void comportement_1()
                 {{
                     message({Say(FrancosLine.FontaineCrewBack)});
                     set_var_game({QFuel}, {FuelOpen});
-                    clr_holo_pos({FontaineArrow});
+                    clr_holo_pos({FontaineAgainArrow});
                 }}
                 else
                 {{
@@ -820,7 +821,7 @@ void comportement_4()
 {KurtzHorror(Say)}        message({Say(FrancosLine.KurtzHead)});
         set_var_game({QFuel}, {FuelRead});
         clr_holo_pos({LabArrow});
-        set_holo_pos({FontaineArrow});
+        set_holo_pos({FontaineAgainArrow});
     }}
     swif (1 == action())
     {{

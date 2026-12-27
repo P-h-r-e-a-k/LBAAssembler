@@ -114,6 +114,8 @@ internal static partial class RaceTrackStory
     private const int ShipHover = 0;
     // the Wizard's encore and Mrs. Brune's second word: per-visit flags of their scenes' own (var_cube)
     private const int BruneSaid = 50;
+    // (and the Wizard's word on the meadow, once a visit: HAL's telescope hint, given while Twinsen is on the island -- RaceTrackStory.Hints)
+    private const int WizardCowSaid = 53;
 
     // Where the Wizard's encore stands by the town circuit's start line: beside the line a few cells back -- the herald and Mr. Paul stand
     // nearer it -- or, the line being on its bridge over the sea, on the nearest ground off the roads; in the start scene's cube. Null when
@@ -254,6 +256,11 @@ void comportement_2()
                 set_var_game({EggWeather}, {WeatherSun});
                 message({Say(CitadelEggLine.WizardSun)});
             }}
+            }}
+            if (0 == var_cube({WizardCowSaid}))
+            {{
+                message({CitadelLaterId(p.Say, CitadelLater.WizardNoCow)});
+                set_var_cube({WizardCowSaid}, 1);
             }}"));
             });
         }

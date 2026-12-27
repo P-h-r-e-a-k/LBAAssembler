@@ -36,7 +36,10 @@ internal static partial class RaceTrackStory
         TaxiWaits, TaxiFrancos, GiantTaxiLift,
         // (the seller, with all four statuettes and at every challenge after: on to the start line by car, Twinsen's own drive there --
         // 2026-12-18, LavaLineDoor; and Twinsen's answers to his "another go?" after a race lost: ApplyCelebration's after-race controller)
-        ToTheLine, RaceNow, RaceLater }
+        ToTheLine, RaceNow, RaceLater,
+        // (where the four statuettes came down: the seller marks them on the holomap as he tells of them, then says something of one still
+        // missing each time he's asked again; the kangaroo of the roof's, asked again -- 2026-12-27, RaceTrackStory.Hints)
+        SellerMarks, HintJumps, HintTemple, HintLava, KangarooRoof }
     internal static readonly string[][] LavaLines =
     {
         new[]
@@ -229,6 +232,52 @@ internal static partial class RaceTrackStory
             "Non ancora.",
             "Ainda não.",
         },
+        // (SellerMarks, HintJumps, HintTemple, HintLava: the seller's; KangarooRoof)
+        new[]
+        {
+            "I saw where they came down, mister. Here, I'll mark them on your Holomap.",
+            "J'ai vu où elles sont retombées, monsieur. Tenez, je vous les marque sur votre Holomap.",
+            "Ich habe gesehen, wo sie gelandet sind. Hier, ich markiere sie dir auf deiner Holokarte.",
+            "Vi dónde cayeron, señor. Tenga, se las marco en su Holomapa.",
+            "Ho visto dove sono cadute, signore. Ecco, gliele segno sulla sua Holomap.",
+            "Eu vi onde elas caíram, amigo. Aqui tem, marco-as no seu Holomapa.",
+        },
+        new[]
+        {
+            "Two of them caught the wind over the race road, mister, right where it jumps the gaps. Nobody on foot is ever going to reach those.",
+            "Deux d'entre elles ont pris le vent au-dessus de la piste, monsieur, là où elle saute dans le vide. À pied, personne ne les attrapera jamais.",
+            "Zwei hat der Wind über die Rennstrecke getragen, genau dahin, wo sie über die Lücken springt. Zu Fuß kommt da nie jemand ran.",
+            "A dos se las llevó el viento sobre la pista, señor, justo donde salta los huecos. A pie no las alcanzará nadie jamás.",
+            "Due le ha prese il vento sopra la pista, signore, proprio dove salta i vuoti. A piedi non le raggiungerà mai nessuno.",
+            "Duas apanharam o vento por cima da pista, amigo, mesmo onde ela salta os buracos. A pé, nunca ninguém lhes vai chegar.",
+        },
+        new[]
+        {
+            "One went straight up and landed on the temple's roof. I looked round the back for a way up, and I found one. My knees said no.",
+            "Une est montée tout droit et a atterri sur le toit du temple. J'ai cherché par-derrière comment y grimper, et j'ai trouvé. Mes genoux ont dit non.",
+            "Eine ist senkrecht hochgeflogen und auf dem Dach des Tempels gelandet. Auf der Rückseite habe ich einen Weg nach oben gesucht und auch gefunden. Meine Knie haben nein gesagt.",
+            "Una subió recta y cayó en el tejado del templo. Busqué por detrás cómo subir, y lo encontré. Mis rodillas dijeron que no.",
+            "Una è salita dritta ed è atterrata sul tetto del tempio. Ho cercato sul retro come salire, e l'ho trovato. Le mie ginocchia hanno detto di no.",
+            "Uma subiu a direito e caiu no telhado do templo. Procurei por trás uma maneira de subir, e encontrei. Os meus joelhos disseram que não.",
+        },
+        new[]
+        {
+            "And one came down right in the middle of the lava lake, and it's still standing there! Watch the stones a while before you jump, mister. They come and go.",
+            "Et une est tombée en plein milieu du lac de lave, et elle tient toujours debout ! Regardez bien les pierres avant de sauter, monsieur. Elles vont et viennent.",
+            "Und eine ist mitten im Lavasee gelandet und steht immer noch da! Sieh dir die Steine eine Weile an, bevor du springst. Sie kommen und gehen.",
+            "Y una cayó en medio del lago de lava, ¡y sigue ahí de pie! Fíjese un rato en las piedras antes de saltar, señor. Van y vienen.",
+            "E una è caduta proprio in mezzo al lago di lava, ed è ancora lì in piedi! Guardi bene le pietre prima di saltare, signore. Vanno e vengono.",
+            "E uma caiu mesmo no meio do lago de lava, e ainda lá está de pé! Olhe bem para as pedras antes de saltar, amigo. Vão e vêm.",
+        },
+        new[]
+        {
+            "Boing! I can see one from the top of my bounce! Up on the roof! Boing!",
+            "Boing ! J'en vois une du haut de mon bond ! Là-haut, sur le toit ! Boing !",
+            "Boing! Von ganz oben sehe ich eine! Da, auf dem Dach! Boing!",
+            "¡Boing! ¡Desde lo alto de mi salto veo una! ¡Ahí arriba, en el tejado! ¡Boing!",
+            "Boing! Dall'alto del mio salto ne vedo una! Lassù, sul tetto! Boing!",
+            "Boing! Do cimo do meu salto vejo uma! Ali em cima, no telhado! Boing!",
+        },
     };
     // the tourist kangaroo of scene 95 (BODY.HQR 308: entity 214), whose own line (185, retold by IslandRetell) waits for after the race
     private const int KangarooEntity = 214, KangarooText = 185;
@@ -239,14 +288,23 @@ internal static partial class RaceTrackStory
     // (Till 2026-12-18 he took Twinsen there: change_cube into the race's scene, Twinsen at its start beside his car on pole -- the user,
     // "When Twinsen hands over the 4 statues on celebration island he gets teleported to the start line, we should stop this". The talk's
     // end, the seller's own script after this, sets var_cube(0) back and walks him back to his stall.)
+    // (Asked again with some still missing, a word on where one of them came down, a different one each time: HintSaid, HintTurn, this visit's
+    // -- 2026-12-27, RaceTrackStory.Hints. Till then he told of his stall over again, and nobody said where to look.)
     internal static string LavaSeller(int lava, int challenge) => $@"if ({AllFound} > var_game({QStall}))
                 {{
                     message(170);
-                    message({lava + (int)LavaLine.Stall});
                     if ({StallTold} > var_game({QStall}))
                     {{
+                        message({lava + (int)LavaLine.Stall});
                         set_var_game({QStall}, {StallTold});{StatuettesCounted()}{StatuettesInSlot()}
+                        message({lava + (int)LavaLine.SellerMarks});
                     }}
+                    else
+                    {{
+                        set_var_cube({HintSaid}, 0);{SellerHint(0, $"0 == var_game({StatuetteVars + 2}) || 0 == var_game({StatuetteVars + 3})", lava + (int)LavaLine.HintJumps)}{
+                        SellerHint(1, $"0 == var_game({StatuetteVars})", lava + (int)LavaLine.HintTemple)}{SellerHint(2, $"0 == var_game({StatuetteVars + 1})", lava + (int)LavaLine.HintLava)}{
+                        SellerHint(0, $"0 == var_game({StatuetteVars + 2}) || 0 == var_game({StatuetteVars + 3})", lava + (int)LavaLine.HintJumps)}{SellerHint(1, $"0 == var_game({StatuetteVars})", lava + (int)LavaLine.HintTemple)}
+                    }}{StatuetteArrowsOn()}
                 }}
                 else
                 {{
@@ -262,6 +320,20 @@ internal static partial class RaceTrackStory
                     }}
                     message({lava + (int)LavaLine.ToTheLine});
                 }}";
+
+    // (scene 95's own variables, free there: whether he has given a hint this time, whose turn is next -- 0 the jumps', 1 the roof's, 2 the
+    // lava's -- and the kangaroo's turn)
+    private const int HintTurn = 62, HintSaid = 63, KangarooTurn = 64;
+    private static string SellerHint(int turn, string missing, int line) => $@"
+                        if (0 == var_cube({HintSaid}) && {turn} == var_cube({HintTurn}))
+                        {{
+                            set_var_cube({HintTurn}, {(turn + 1) % 3});
+                            if ({missing})
+                            {{
+                                message({line});
+                                set_var_cube({HintSaid}, 1);
+                            }}
+                        }}";
 
     // The lava lake's start line, the way into the race (ApplyCelebration): a door over the grid in scene 95 -- from just ahead of the front
     // place back past the last car's -- into the race's scene (223, the same cube), at the same place, which the race's car takes with him
@@ -369,7 +441,16 @@ void comportement_1()
                 var life = scripts.GetText(kangaroo, ScriptKind.Life);
                 scripts.SetText(kangaroo, ScriptKind.Life, Once(life, $"message({KangarooText});", $@"if ({before})
             {{
-                message({Say(LavaLine.Kangaroo)});
+                if (1 == var_cube({KangarooTurn}) && {StallTold} <= var_game({QStall}) && 0 == var_game({StatuetteVars}))
+                {{
+                    message({Say(LavaLine.KangarooRoof)});
+                    set_var_cube({KangarooTurn}, 0);
+                }}
+                else
+                {{
+                    message({Say(LavaLine.Kangaroo)});
+                    set_var_cube({KangarooTurn}, 1);
+                }}
             }}
             else
             {{

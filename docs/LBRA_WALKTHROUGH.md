@@ -212,7 +212,10 @@ umbrella in hand:
   **Miss Bloop:** "You showed up at the right time. The door at the top of the stairs is jammed, and the controls that open your racing
   overalls' case are up there: Zoe lent them to us for the racing exhibition. Free the door, and you can have them back for the races."
   **Miss Bloop:** "Mind you, the security room upstairs is shut. Its door has been stuck ever since some hoodlum threw a ball through
-  the glass!" (Only while it is still stuck.)
+  the glass!" (Only while it is still stuck.) Without the magic ball yet, **Twinsen:** "A ball, you say? Mine's been locked up at home
+  ever since the last window." The holomap's arrow goes on at his house. In chapter 2 Zoe helps too, by the carport: **Twinsen:** "Zoe,
+  have you seen my magic ball?" **Zoe:** "In the little room behind the bedroom, where I locked it after the last window. The key's never
+  far from the door. And mind the glass this time!"
 
   The way in is that same broken pane: from the top of the stairs Twinsen throws his **magic ball** through it at the mop that jams the
   door. The ball is at home, on the barrel in the little room behind the bedroom; its door wants the key from the chest beside it. In the
@@ -253,7 +256,8 @@ umbrella in hand:
   it and the ink's all faded. With a little gallic acid I could bring it back. There's none left on the island, mind: the pharmacy's
   waiting for its delivery."
 
-**The secret bar (optional, any time this chapter -- an easter egg nobody points the way to).** With the Tavern gone and the mayor's
+**The secret bar (optional, any time this chapter -- an easter egg Zoe hints at on the
+lighthouse, if Twinsen stays up there).** With the Tavern gone and the mayor's
 ban on drink, Luc and his regulars have vanished. By the Weather Wizard's tent, the mushroom man has noticed (once a visit, after his
 line about the rain):
 
@@ -353,7 +357,8 @@ door -- or talking to Zoe:
 
 **Zoe:** "Are you coming home, Twinsen?"
 - **"Yes, let's go home."** They go home together: the next Twinsen sees is his own house.
-- **"I'll come home soon."** **Zoe:** "Don't stay up here too long, then. I'll light the candle by the bed for you." She goes down
+- **"I'll come home soon."** **Zoe:** "Don't stay up here too long, then. I'll light the candle by the bed for you. And straight home,
+  Twinsen. They say there's singing in the Tralu's caves of an evening. With drink banned on the whole island!" She goes down
   ahead of him, and Twinsen goes down when he likes.
 
 **12. Home to bed.** On the way home, everyone Twinsen talks to says the same:
@@ -504,6 +509,10 @@ how the Cup goes."
 **Zoe:** "You drive, I'll keep the car in one piece. If anything breaks, bring it straight to me."
 
 **9. The radio.** Nobody calls on it yet: Baldino's first call comes on the Desert. Used on Citadel, nothing answers.
+
+**The Weather Wizard (optional).** He stands by the start line: "Any weather you like for your race, Twinsen. I'm on a roll!" Sunshine,
+rain or snow; and then, once a visit: "And if anybody asks, I'm never up in the meadow with that cow. You could only see it from the top
+of the lighthouse anyway, through a good telescope. And who'd do that?" (The lighthouse's telescope, once the storm is over, shows it.)
 
 **10. The race.** Twinsen drives to the start line: out of the yard north, onto the circuit and round its east side to the grid behind
 the line. First a qualifying lap: over the line. Stopped at the line, the car is put on pole: "Qualifying lap: over the start line!"
@@ -1017,11 +1026,20 @@ mean it."
 **The seller:** "Look at my stall! That kangaroo bounced into it and my souvenirs went everywhere. Four of them. Find them, and maybe
 I'll race you. Maybe."
 
+**The seller:** "I saw where they came down, mister. Here, I'll mark them on your Holomap." (An arrow at each, "A Dark Monk statuette", gone
+once it's found.)
+
+Asked again, he says something of one still missing, a different one each time: "Two of them caught the wind over the race road, mister,
+right where it jumps the gaps. Nobody on foot is ever going to reach those." "One went straight up and landed on the temple's roof. I
+looked round the back for a way up, and I found one. My knees said no." "And one came down right in the middle of the lava lake, and it's
+still standing there! Watch the stones a while before you jump, mister. They come and go."
+
 **4. The kangaroo.** A tourist kangaroo is bouncing about by the dock.
 
-**The kangaroo:** "Boing! Sorry about the stall. Boing!"
+**The kangaroo:** "Boing! Sorry about the stall. Boing!" Asked again: "Boing! I can see one from the top of my bounce! Up on the roof!
+Boing!"
 
-**5. The four statuettes.** The arrow shows the way to each in turn. Two are over the lap's two jumps, taken by flying through them in the
+**5. The four statuettes.** All four are there at once, in any order. Two are over the lap's two jumps, taken by flying through them in the
 car; one is up on the temple's roof, by its ladder; one stands on a column in the lava, three sporty jumps out from the west shore, by a slab that sinks under him.
 
 **Found** (four times): "A little statue of the Dark Monk. Ugly, but someone will buy it."
@@ -1760,7 +1778,7 @@ The credits roll.
 | 5 | 10 zlitos | Lyra, from the Esmers | the entry fee (with the Casino's help) |
 | 5 | Translator | Lyra, from the Esmers | the control tower's staff, the space port's mechanic |
 | 5 | Fragment of the Sups | the stewards, the prize | the palace gate |
-| 6 | Four Dark Monk statuettes | round Celebration Island | the seller |
+| 6 | Four Dark Monk statuettes | round Celebration Island, an arrow at each | the seller |
 | 7 | Can of GazoGem | the Francos' start line | Mr. Kurtz; then the survivor on Island CX |
 | 7 | Fragment of the Francos | the prize | the palace gate |
 | 9 | Wannie's glove | the frog's mouth | the miner |

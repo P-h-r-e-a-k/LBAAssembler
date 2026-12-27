@@ -21,7 +21,7 @@ internal static class HalHints
         ($"{Stem(RaceTrackIsland.CitadelStorm)}", "telescope", "HAL here. There's a telescope out by the lighthouse. Have a look through it: a wizard is up to something with a cow. HAL!!"),
         ($"{Stem(RaceTrackIsland.Emerald)}", "stella", "HAL here. Baldino's old cell has a corner, left of its door, that goes further down than it looks. Something glitters under the reactor. HAL!!"),
         ($"{Stem(RaceTrackIsland.Otringal)}", "bowling", "HAL here. The square painted on the platform by the prison's way out isn't just paint. Stand on it and press Action. Bring your own ball. HAL!!"),
-        ($"{Stem(RaceTrackIsland.Otringal)}", "-", "HAL here. The Imperial Hotel has a pool with a diving board, and Lyra keeps score of the dives. Mind you can't swim. HAL!!"),
+        ($"{Stem(RaceTrackIsland.Otringal)}", "-", "HAL here. The Imperial Hotel has a pool with a diving board. Buy a day pass at the desk, walk to the end of the board in your sporty mood and jump. HAL!!"),
         ($"{Stem(RaceTrackIsland.Polar)}", "dinofly", "HAL here. An old friend of yours is out there in the snow. He'd like a word. HAL!!"),
         ($"{Stem(RaceTrackIsland.Palace)}", "dungeon", "HAL here. The palace goes deeper than the Emperor lets on. Find a way down under its rooms to the dungeon. HAL!!"),
         ($"{Stem(RaceTrackIsland.Elevator)}", "heaven", "HAL here. Everybody rides that lift down to the undergas. Nobody ever asks where its other button goes. HAL!!"),

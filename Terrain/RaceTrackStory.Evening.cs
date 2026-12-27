@@ -680,6 +680,7 @@ internal static partial class RaceTrackStory
             else
             {{
                 message_obj({zoeIndex}, {ahead});
+                message_obj({zoeIndex}, {CitadelLaterId(p.Say, CitadelLater.ZoeStraightHome)});
                 set_var_game({DayVar}, {Tired});
                 {(self ? $"set_track(label_{ZoeDown});\n                set_comportement(comportement_3);" : $"set_track_obj({zoeIndex}, label_{ZoeDown});\n                set_comportement_obj({zoeIndex}, comportement_3);")}
             }}";
