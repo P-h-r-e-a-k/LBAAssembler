@@ -582,9 +582,9 @@ void comportement_1()
             s.Add(Prop(BuProps.Lift, Bu.CargoLift.X, Landing + 80, Bu.CargoLift.Z, 0, false, true), BuStill, $"label(0);\nwait_nb_second(6);\nspeed(380);\ngoto_point_3d({liftHigh});\nwait_nb_second(5);\ngoto_point_3d({liftLow});\ngoto(label_0);\n");
             s.Add(Person(60, 46.6, 22.7, Landing, 0), Line(BuLine.LiftPorter));
             // the conveyor's crates, riding down beside both flights
-            var way = new[] { (12.3, Shed), (17.0, Shed), (23.0, Landing), (34.0, Landing), (40.0, Hall), (45.8, Hall) }.Select(p => s.Pt(Bu.ConveyorX, p.Item2 + 205, BuC(p.Item1))).ToArray();
+            var way = new[] { (12.3, Shed), (17.0, Shed), (23.0, Landing), (34.0, Landing), (40.0, Hall), (45.8, Hall) }.Select(p => s.Pt(Bu.ConveyorX, p.Item2 + 205 + BuProps.CrateUp, BuC(p.Item1))).ToArray();
             for (var k = 0; k < 4; k++)
-                s.Add(Prop(BuProps.Crate, Bu.ConveyorX, Shed + 205, BuC(12.3), 0, false, true), BuStill,
+                s.Add(Prop(BuProps.Crate, Bu.ConveyorX, Shed + 205 + BuProps.CrateUp, BuC(12.3), 0, false, true), BuStill,
                     $"label(0);\npos_point({way[0]});\nwait_nb_second({1 + k * 6});\n\nlabel(1);\npos_point({way[0]});\nspeed(560);\n{string.Concat(way.Skip(1).Select(p => $"goto_point_3d({p});\n"))}goto(label_1);\n");
             // the storekeeper behind his counter in the Old Crypt: the coupling, whichever of them Twinsen meets first
             s.Add(Person(114, 41.4, 30.9, Landing, 1024), BuTalker($@"            if (3 == var_game({CouplingVar}))

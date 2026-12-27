@@ -30,7 +30,7 @@ internal sealed record RaceTrackIsland(
     {
         Crossing = CrossingStyle.Jump, Roster = RaceDriver.Desert, View = (200000, 150000),
         // (the hovercraft hire's beach in cube (10, 8) set out as LBA1's credits have it: two parasols in blue and yellow, each with two red deck
-        // chairs facing the sea, a green towel -- BeachHire's own bodies; the user, 2026-11-22, "The hydroglyder hire place, can we add a couple of
+        // chairs facing the sea -- BeachHire's own bodies; the user, 2026-11-22, "The hydroglyder hire place, can we add a couple of
         // sets of umbrella's with chairs", then 2026-11-24, "let's model those in please" from LBA1's ending. Before, the Desert beach's own
         // straw umbrellas and stools were copied there, PlaceDecors)
         // (each parasol's two chairs side by side, a gap between them where its pole stands, facing the water -- the user, 2026-12-01, "let's
@@ -42,7 +42,7 @@ internal sealed record RaceTrackIsland(
         // behind the hire man, clear of the slope to its south-east; the poles 2,300 apart, the canopies (1,000 out from the pole) 300
         // apart, each pole's chairs 520 either side of it)
         HireBeach = new BeachHire.Spec(10, 8, new[] { (3772, 10124), (5398, 11750) },
-            new[] { (3404, 9756, 512), (4140, 10492, 512), (5030, 11382, 512), (5766, 12118, 512) }, new[] { (7500, 11950, 1024) }),
+            new[] { (3404, 9756, 512), (4140, 10492, 512), (5030, 11382, 512), (5766, 12118, 512) }),
         OldActors = new[] { (RaceTrackScenes.RacerScene, 4) },
         // (the island's people and animals away from the road stay -- the camel: the user, 2026-10-27, "Let's make sure with Desert island
         // we're not removing any actors or zones we don't need the same as we checked with citadel")
@@ -537,7 +537,7 @@ internal sealed record RaceTrackIsland(
     // Decors of the island's own copied into another of its cubes: the cube and origin (cube units) of the pieces there, and the cube and
     // origin to put the copies at, their height kept (RaceTrackBuilder.DropDecors)
     public (int FromCubeX, int FromCubeZ, int X, int Z, int ToCubeX, int ToCubeZ, int ToX, int ToZ)[]? PlaceDecors { get; init; }
-    // A beach of the build's own parasols, deck chairs and towels (BeachHire): the Desert's hovercraft hire
+    // A beach of the build's own parasols and deck chairs (BeachHire): the Desert's hovercraft hire
     public BeachHire.Spec? HireBeach { get; init; }
     // every ground triangle of the island walkable and drivable: none blocks (Col), cars' walls included (RaceTrackBuilder.OpenAllGround)
     public bool OpenGround { get; init; }

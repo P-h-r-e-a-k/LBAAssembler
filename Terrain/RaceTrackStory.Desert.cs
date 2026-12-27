@@ -1705,6 +1705,9 @@ void comportement_1()
         // often found driving over it -- the user, 2026-11-17, "The deans exam papers need to go into the inventory and display an object
         // found notification, let's not have the text telling Twinsen he's found one of the deans papers as this pauses game play". The
         // lines Page1-3 stay in the island's texts, unsaid, so the lines after keep their numbers)
+        // (and since 2026-12-27 no box either: the page turning in the screen's top corner while he drives on -- the user, "Let's remove the
+        // "You found one of the Dean's exam pages." text and instead just have an icon show in the top corner that doesn't stop Twinsen's
+        // movement": found_object is asked for as before, and the engine shows it there -- RACEMOD.CPP found_corner=, RaceCarEngineFile)
         for (var k = 0; k < pages.Length; k++)
         {
             var fraction = pages[k].Item1;

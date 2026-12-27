@@ -11,6 +11,7 @@ internal static class BuProps
 {
     public const int HoldLeaf = 1, BoomDown = 2, BoomUp = 3, StoneLeaf = 4, BlastLeaf = 5, Bars = 6, Lift = 7, Crane = 8, Tug = 9, SaucerDark = 10, SaucerLit = 11,
         PlateLit = 12, Crate = 13, Coupling = 14, Cart = 15, Broom = 16, BoomDownZ = 17, BoomUpZ = 18;
+    public const int CrateUp = 256;
     private const int SaucerOff = 70, SaucerOn = 72, TugDriver = 46;
     private static int entity = -1;
     private static string? madeIn;
@@ -35,18 +36,25 @@ internal static class BuProps
         // (the ramps of the interiors' palette, each from low down it: these rooms are lit by their lamps, and a prop at a colour's full
         // brightness stood out of them as if it glowed -- the bricks' own tones, 2026-12-27)
         const int steel = 13 * 16 + 4, dark = 13 * 16 + 1, yellow = 6 * 16 + 5, black = 13 * 16, red = 4 * 16 + 6, white = 14 * 16 + 8, stone = 2 * 16 + 1, stoneDark = 1 * 16 + 9,
-            wood = 1 * 16 + 6, woodDark = 1 * 16 + 2, teal = 11 * 16 + 4, amber = 6 * 16 + 11, brass = 6 * 16 + 4, green = 7 * 16 + 4, blue = 12 * 16 + 3;
+            wood = 1 * 16 + 6, woodDark = 1 * 16 + 2, teal = 11 * 16 + 4, amber = 6 * 16 + 11, gold = 6 * 16 + 6, brass = 6 * 16 + 4, green = 7 * 16 + 4, blue = 12 * 16 + 3;
         // (every box bevelled, each face with corners of its own: CarMesh.Rounded)
         CarMesh New(string name, float light = 0.6f) => new(name, new[] { -1 }) { Light = light, Rounded = true, Limit = Body.RacingLimit };
         // small flat things: a hard-edged box
         void Hard(CarMesh m, Vector3 c, Vector3 size, int colour, float light = 0.6f) => HotelKit.HardBox(m, c, size, new Finish(colour, light));
-        // a crate: planed boards, a darker band round its middle and its lid's edge
+        // a crate: planed boards, a darker band round its middle, its lid a little proud of them -- one on top of the other, none laid over
+        // another: a body's polygons are drawn farthest corner first, and a band laid round a box had the box's side drawn over it
         void Packed(CarMesh m, Vector3 c, Vector3 size, int colour)
         {
-            m.Light = 0.6f;
-            m.Box(0, c, size, colour);
-            Hard(m, c with { Y = c.Y - size.Y * 0.05f }, new(size.X + 10, size.Y * 0.09f, size.Z + 10), colour == wood ? woodDark : dark, 0.5f);
-            Hard(m, c with { Y = c.Y + size.Y * 0.36f }, new(size.X + 8, 12, size.Z + 8), colour == wood ? woodDark : dark, 0.5f);
+            float y0 = c.Y - size.Y / 2, band = size.Y * 0.1f, low = size.Y * 0.4f, lid = size.Y * 0.18f, up = size.Y - low - band - lid;
+            void Part(float from, float tall, float proud, int col, float light, bool top)
+            {
+                var at = new Vector3(c.X, y0 + from + tall / 2, c.Z);
+                var s = new Vector3(size.X + proud, tall, size.Z + proud);
+                if (top) HotelKit.BevelBox(m, at, s, MathF.Min(tall * 0.35f, 16), new Finish(col, light));
+                else HotelKit.HardBox(m, at, s, new Finish(col, light));
+            }
+            var trim = colour == wood ? woodDark : dark;
+            Part(0, low, 0, colour, 0.6f, false); Part(low, band, 12, trim, 0.5f, false); Part(low + band, up, 0, colour, 0.6f, false); Part(size.Y - lid, lid, 12, colour, 0.65f, true);
         }
         // something round on `axis`, `r` its radius and `w` its length, its ends flat (a small one, of eight sides, a plain drum)
         void Round(CarMesh m, Vector3 c, Vector3 axis, float r, float w, int side, int end, int n = 10, float light = 0.6f)
@@ -90,7 +98,7 @@ internal static class BuProps
                 // (a panel sunk in a border of the darker stone, and Bù's sun on it: a disc, a ring and its rays)
                 HotelKit.RaisedPanel(m, new(112, 1070, 0), Vector3.UnitZ, Vector3.UnitY, Vector3.UnitX, 560, 900, 70, 40, 26, new Finish(stoneDark, 0.6f), new Finish(stone, 0.55f));
                 Round(m, new(146, 1250, 0), Vector3.UnitX, 190, 40, brass, brass, 16, 0.7f);
-                Round(m, new(170, 1250, 0), Vector3.UnitX, 120, 24, amber, amber, 16, 0.8f);
+                Round(m, new(170, 1250, 0), Vector3.UnitX, 120, 24, gold, gold, 16, 0.8f);
                 for (var a = 0; a < 12; a++)
                 {
                     var (sin, cos) = MathF.SinCos(a * MathF.Tau / 12);
@@ -164,7 +172,7 @@ internal static class BuProps
                 // (the bonnet and its grille, the dashboard and its wheel, the step the driver stands on between two low sides)
                 m.Box(0, new(0, 190, -1215), new(420, 220, 390), yellow);
                 for (var k = -2; k <= 2; k++) Hard(m, new(k * 56, 200, -1414), new(26, 110, 14), black);
-                foreach (var t in new[] { -1, 1 }) Round(m, new(t * 165, 200, -1412), Vector3.UnitZ, 34, 24, steel, amber, 8, 0.8f);
+                foreach (var t in new[] { -1, 1 }) Round(m, new(t * 165, 200, -1412), Vector3.UnitZ, 34, 24, steel, gold, 8, 0.8f);
                 m.Light = 0.5f;
                 m.Box(0, new(0, 350, -1030), new(380, 360, 60), dark);
                 Round(m, new(0, 540, -975), Vector3.UnitY, 105, 24, black, black);
@@ -195,7 +203,9 @@ internal static class BuProps
                     m.Up(new[] { m.P(0, new(x - w / 2, 12, z - d / 2)), m.P(0, new(x - w / 2, 12, z + d / 2)), m.P(0, new(x + w / 2, 12, z + d / 2)), m.P(0, new(x + w / 2, 12, z - d / 2)) }, amber, unlit: true);
                 return m.ToBody(h);
             }, new short[] { -50, 0, -50, 50, 20, 50 }),
-            (Crate, "a crate on the conveyor", h => { var m = New("crate"); Packed(m, new(0, 160, 0), new(330, 320, 330), wood); return m.ToBody(h); }, new short[] { -60, 0, -60, 60, 100, 60 }),
+            // (its place a layer over the belt it rides on, itself that much lower: the belt's own bricks in front of it, of its place's layer
+            // and up, were drawn over it)
+            (Crate, "a crate on the conveyor", h => { var m = New("crate"); Packed(m, new(0, 160 - CrateUp, 0), new(330, 320, 330), wood); return m.ToBody(h); }, new short[] { -60, -CrateUp, -60, 60, 100 - CrateUp, 60 }),
             (Coupling, "the flux coupling", h =>
             {
                 var m = New("coupling", 0.75f);

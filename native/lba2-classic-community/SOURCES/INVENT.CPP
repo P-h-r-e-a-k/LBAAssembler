@@ -1532,6 +1532,11 @@ void DoFoundObj(S32 numvar) {
         extern S32 RaceMod_SharedRace(const char *what, S32 num);
         if (RaceMod_SharedRace("found-object box", numvar)) return;
     }
+    /* (an item shown in the screen's corner instead, the game going on -- RACEMOD.CPP found_corner=) */
+    {
+        extern S32 RaceMod_FoundCorner(S32 item);
+        if (RaceMod_FoundCorner(numvar)) return;
+    }
 
     S16 *ptr3do;
     T_OBJET *ptrobj;

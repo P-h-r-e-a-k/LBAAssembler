@@ -640,7 +640,8 @@ bend. Drive the lap the way the race goes."
 
 **4. The three pages.** Twinsen drives the course (or walks it) and picks up each page lying beside the road. Since the Dean's word,
 the holomap shows an arrow at each page ("An exam page"), each gone once its page is found; the pages go into the inventory as one
-item, **Exam pages**, its box counting them (1, 2, 3).
+item, **Exam pages**, its box counting them (1, 2, 3). A page found turns as a small picture in the screen's top corner for a few seconds,
+and nothing stops: Twinsen drives on.
 
 **5. Back to the Dean.**
 

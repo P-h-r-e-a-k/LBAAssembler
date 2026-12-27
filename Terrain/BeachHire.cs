@@ -5,30 +5,29 @@ namespace LBAAssembler.Terrain;
 // The hovercraft hire's beach on the White Leaf Desert (cube (10, 8)) set out as LBA1's credits have it by the hydroglider (the user,
 // 2026-11-24: "Let's show off the hovercraft hire, but let's improve it. I think I gave you a picture with some deck chairs and umbrellas
 // taken from the end scene of LBA1, let's model those in please" -- the picture, E:\dump\TEMP\nov21\lba1_hovercraft_beach_user.png:
-// parasols in blue and yellow panels, red deck chairs on wooden frames, a green towel on the sand). Three bodies of the build's own, each
+// parasols in blue and yellow panels, red deck chairs on wooden frames; its green towel on the sand was here too, till the user, 2026-12-27:
+// "The green item on the floor where I currently have Twinsen standing in game, can we please remove it"). Two bodies of the build's own, each
 // placed as the island's decors are, in place of the Desert beach's straw umbrellas and stools that stood there before (PlaceDecors):
 //   - the parasol: a pole, a domed canopy of eight panels, blue and yellow in turn, its hem scalloped between the ribs, the ribs under
 //     it, a collar and a finial -- the canopy's points shared all round, so it is lit smoothly as the cloth it is, its underside darker;
 //   - the deck chair: its wooden frame of rounded rails and bars, a red canvas sling sagging between the top bar and the front, lit
-//     smoothly down its curve, both its sides drawn;
-//   - the towel: green with a white band near each end, rippled a little, its points shared.
-// The parasol's box only round its pole (Twinsen walks under its canopy); the chair's and the towel's round them.
+//     smoothly down its curve, both its sides drawn.
+// The parasol's box only round its pole (Twinsen walks under its canopy); the chair's round it.
 internal static class BeachHire
 {
     // (the Desert's palette: a ramp's low entry, the light runs it up -- blue, golden yellow, red, wood, steel grey, teal green, white)
     private static readonly Finish Blue = new(12 * 16 + 5, 1), Yellow = new(6 * 16 + 7, 1), BlueUnder = new(12 * 16 + 3, 0.7f), YellowUnder = new(6 * 16 + 4, 0.7f);
     private static readonly Finish Canvas = new(4 * 16 + 5, 1), CanvasUnder = new(4 * 16 + 3, 0.8f), Wood = new(1 * 16 + 8, 1), Steel = new(3 * 16 + 7, 1);
-    private static readonly Finish Towel = new(9 * 16 + 5, 0.9f), TowelBand = new(2 * 16 + 12, 0.9f);
 
-    // Where they go, in the cube's own units: each parasol's foot, each chair's and towel's middle with the way it faces (beta, 0 its
+    // Where they go, in the cube's own units: each parasol's foot, each chair's middle with the way it faces (beta, 0 its
     // front to +x)
-    public sealed record Spec(int CubeX, int CubeZ, (int X, int Z)[] Parasols, (int X, int Z, int Beta)[] Chairs, (int X, int Z, int Beta)[] Towels);
+    public sealed record Spec(int CubeX, int CubeZ, (int X, int Z)[] Parasols, (int X, int Z, int Beta)[] Chairs);
 
     public static void Apply(IslandFile island, Spec spec, RaceTrackOptions o, RaceTrackReport report)
     {
         if (island.CubeAt(spec.CubeX, spec.CubeZ) is not { } cube || o.NewBodyBase < 0) { report.Notes.Add("the hovercraft hire's beach left as it was: no cube or no new bodies' base"); return; }
         int Add(byte[] body) { report.NewBodies.Add(body); return o.NewBodyBase + report.NewBodies.Count - 1; }
-        int parasol = Add(Parasol()), chair = Add(Chair()), towel = Add(TowelBody());
+        int parasol = Add(Parasol()), chair = Add(Chair());
         int Ground(int x, int z) => (int)Math.Round(IslandOps.Altitude(island, spec.CubeX * (double)IslandFile.CubeSize + x, spec.CubeZ * (double)IslandFile.CubeSize + z) ?? 0);
         foreach (var (x, z) in spec.Parasols)
             cube.Decors.Add(Boxed(parasol, x, Ground(x, z), z, 0, 90, 90, 2250));
@@ -40,12 +39,7 @@ internal static class BeachHire
             var square = (beta & 1023) != 0;
             cube.Decors.Add(Boxed(chair, x, Ground(x, z), z, beta, square ? 450 : along ? 620 : 270, square ? 450 : along ? 270 : 620, 900));
         }
-        foreach (var (x, z, beta) in spec.Towels)
-        {
-            var along = (beta & 2047) == 0;
-            cube.Decors.Add(Boxed(towel, x, Ground(x, z), z, beta, along ? 660 : 340, along ? 340 : 660, 30));
-        }
-        report.Notes.Add($"the hovercraft hire's beach as LBA1's credits: {spec.Parasols.Length} parasols in blue and yellow, {spec.Chairs.Length} red deck chairs, {spec.Towels.Length} towel(s), in cube ({spec.CubeX},{spec.CubeZ})");
+        report.Notes.Add($"the hovercraft hire's beach as LBA1's credits: {spec.Parasols.Length} parasols in blue and yellow, {spec.Chairs.Length} red deck chairs, in cube ({spec.CubeX},{spec.CubeZ})");
         // (and the hire man's buoy course on the sea off it, the hydroglider's time trial: HydroCourse)
         HydroCourse.PlaceBuoys(island, spec.CubeX, spec.CubeZ, o, report);
     }
@@ -187,32 +181,6 @@ internal static class BeachHire
                 var lmid = ls.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / 4;
                 m.Light = CanvasUnder.Light;
                 m.In(ls, CanvasUnder.Colour, lmid - n * 1000);
-            }
-        return Write(m);
-    }
-
-    // ---- the towel: its middle on the ground at the origin, its length along x
-    private static byte[] TowelBody()
-    {
-        var m = new CarMesh("a beach towel", new[] { -1 });
-        const int Nu = 14, Nv = 6;
-        const float L = 640, Wd = 330;
-        var g = new int[Nu + 1, Nv + 1];
-        m.Light = Towel.Light;
-        for (var i = 0; i <= Nu; i++)
-            for (var j = 0; j <= Nv; j++)
-            {
-                float u = (float)i / Nu, v = (float)j / Nv;
-                var ripple = 6 + 7 * MathF.Sin(u * 9.4f + 0.6f) * MathF.Sin(v * 3.1f + 0.3f);
-                g[i, j] = m.P(0, new Vector3(-L + 2 * L * u, ripple, -Wd + 2 * Wd * v));
-            }
-        for (var i = 0; i < Nu; i++)
-            for (var j = 0; j < Nv; j++)
-            {
-                var hs = new[] { g[i, j], g[i + 1, j], g[i + 1, j + 1], g[i, j + 1] };
-                var mid = hs.Aggregate(Vector3.Zero, (s, h) => s + m.At(h)) / 4;
-                var band = i == 1 || i == Nu - 2;
-                m.In(hs, (band ? TowelBand : Towel).Colour, mid + Vector3.UnitY * 1000);
             }
         return Write(m);
     }

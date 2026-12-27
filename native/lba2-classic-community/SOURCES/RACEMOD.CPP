@@ -2326,6 +2326,14 @@ static double s_hydroPx = 0, s_hydroPz = 0;
 // scene's own music starts as it loads.
 #define RACE_MAX_QUIET 4
 static int s_quiet[RACE_MAX_QUIET], s_nbQuiet = 0;
+// found_corner=<item> <island> (2026-12-27): an item found on that island shown for a few seconds as the game's small turning icon in the
+// screen's top corner, as the holomap is at a new arrow, with the found sound -- not in the found-object box, which stops Twinsen (the
+// Dean's exam pages, driven over on the Desert's lap: the user, 2026-12-27, "Let's remove the "You found one of the Dean's exam pages."
+// text and instead just have an icon show in the top corner that doesn't stop Twinsen's movement"). The island: the slot is Celebration's
+// statuettes' too, picked up on foot, their box kept.
+#define RACE_MAX_FOUND_CORNER 4
+#define RACE_FOUND_CORNER_SECONDS 4
+static int s_foundCorner[RACE_MAX_FOUND_CORNER][2], s_nbFoundCorner = 0;
 // scene_music=<scene> <file> (2026-11-28): a scene's own music a file of the game folder's, played as the music as it loads -- the music's
 // volume, kept going (MUSIC.CPP PlayMusicFile) -- and stopped as he leaves for a scene with none of its own (one with its own starts it
 // over the file anyway). The Temple of Bú's skeleton's xylophone waltz (RaceTrackStory.TempleRemodel), its player's loop of a sample
@@ -7079,6 +7087,13 @@ static void Load(const char *path, int carOnly = 0) {
             int k = 0;
             for (; k < s_nbQuiet && s_quiet[k] != scene; k++) {}
             if (k == s_nbQuiet) s_quiet[s_nbQuiet++] = scene;
+        }
+        else if (!strcmp(key, "found_corner") && s_nbFoundCorner < RACE_MAX_FOUND_CORNER) {
+            int item, island, k = 0;
+            if (sscanf(v, "%d %d", &item, &island) == 2 && item >= 0 && item < MAX_INVENTORY) {
+                for (; k < s_nbFoundCorner && (s_foundCorner[k][0] != item || s_foundCorner[k][1] != island); k++) {}
+                if (k == s_nbFoundCorner) { s_foundCorner[k][0] = item; s_foundCorner[k][1] = island; s_nbFoundCorner++; }
+            }
         }
         else if (!strcmp(key, "hover_door_var") && s_nbHoverDoors < RACE_MAX_HOVER_DOORS) {
             int *d = s_hoverDoor[s_nbHoverDoors];
@@ -34074,6 +34089,21 @@ S32 RaceMod_SharedRace(const char *what, S32 num) {
         Log_Info("[racemod] scene %d: %s %d left out (a race with another player: nothing stops it)", (int)NumCube, what, (int)num);
     }
     return 1;
+}
+
+// found_corner= (INVENT.CPP DoFoundObj): the item found here shown in the screen's corner, and nothing stopped -- 1 when it was.
+S32 RaceMod_FoundCorner(S32 item) {
+    for (int k = 0; k < s_nbFoundCorner; k++) {
+        if (s_foundCorner[k][0] != item || s_foundCorner[k][1] != Island) continue;
+        // (a slot that holds one of a few things by its variable, set just before: its model now)
+        extern void RaceMod_InvKinds(void);
+        RaceMod_InvKinds();
+        HQ_MixSample(SAMPLE_FOUND_OBJ, 0x1000, 0, 1, 64, 127);
+        InitIncrustDisp(INCRUST_INVENTORY | INCRUST_YCLIP, (S16)item, 0, 0, 0, 0, RACE_FOUND_CORNER_SECONDS);
+        Log_Info("[racemod] scene %d: item %d found (%d now), shown in the screen's corner", (int)NumCube, (int)item, (int)ListVarGame[item]);
+        return 1;
+    }
+    return 0;
 }
 
 // tired=: on Citadel Island, while the story's variable says so, anyone but Twinsen says the tired line instead of their own (GERELIFE.CPP,
