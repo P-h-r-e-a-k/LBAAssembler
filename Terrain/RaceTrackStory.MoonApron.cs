@@ -270,7 +270,7 @@ void comportement_2()
     {{
         message_obj({{a:horn}}, {a.Say(ApronLine.TanOpen)});
     }}
-    if (8 == l_track() || (2 <= l_track() && 1 == action()))
+    if (8 == l_track())
     {{
         set_camera({ApronShot}, 0);
         set_camera({ApronShot + 1}, 0);
