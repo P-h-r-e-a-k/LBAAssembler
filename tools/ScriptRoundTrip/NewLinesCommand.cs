@@ -355,10 +355,13 @@ internal static class NewLinesCommand
     // whose script's speaker is a thing, by their English words: a character, or null and why they are left out (no one's voice)
     private static readonly (Regex English, string? Character, string? Why)[] TextRules =
     {
+        // (the fourth exam page: the Dean reads it out as he's given it -- the user, 2026-12-28: "Let's voice this line please, perhaps
+        // voiced by the dean")
+        (new(@"^A page: How to Pass Your Exams Without Studying"), "The Dean", null),
         // things described, signs, postcards, labels: no one's voice
         (new(@"^The Hall of Queens\. Through to Beacon Head"), null, "a sign (the Hall of Queens' shrine on the plateau)"),
-        (new(@"^(A|An|Another|The last) (postcard|narrow door|old sign|sign|poster|dusty bottle|page|portrait|file of blueprints|little statue of the Dark Monk\.|change machine)"), null, "a thing described"),
-        (new(@"^(A fifth Dark Monk|Twinsen picked|Twinsen can't read|Here raced the chariot|\.\.\.except Twinsen\.|The machine rattles|WANTED\. )"), null, "a thing described"),
+        (new(@"^(A|An|Another|The last) (postcard: |narrow door|old sign|sign|poster|dusty bottle|portrait|file of blueprints|little statue of the Dark Monk\.|change machine)"), null, "a thing described"),
+        (new(@"^(A page: Chapter 1, |Another page: Turning Sand|The last page: Why Wizards|A fifth Dark Monk|Twinsen picked|Twinsen can't read|Here raced the chariot|\.\.\.except Twinsen\.|The machine rattles|WANTED\. )"), null, "a thing described"),
         (new("^\"[^\"]*\"$"), null, "a sign or a notice"),
         (new(@"^The radio is ringing\.|^The hatch closes\. The freighter shudders|^Twinsen sings |^The Emperor's bedroom\. Locked"), null, "narration"),
         (new(@"^The Esmers wave the car through the Temple|^The cars are wheeled into the stewards' garage"), null, "narration"),

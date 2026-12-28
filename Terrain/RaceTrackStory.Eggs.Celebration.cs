@@ -50,6 +50,7 @@ internal static partial class RaceTrackStory
     // script's lines while a car races, RACEMOD.CPP RaceMod_Hush: out of the car after a race, it is said after the race's own end's lines,
     // the same frame -- a change_cube leaves the rest of the frame's scripts to run). `onFoot`: seen only while Twinsen is on foot (a
     // SPRITES.HQR picture is drawn at its own size whatever the distance: a statuette as big as a statue in front of a racing car).
+    // `sound` or `line` below 0: none.
     private static string Pickup(string when, int reach, bool driving, string take, int sound, int line, bool onFoot = false) => $@"void comportement_0()
 {{
     if ({when})
@@ -66,8 +67,7 @@ void comportement_1()
 {{
 {(onFoot ? $"    if ({Driving} == comportement_hero())\n    {{\n        invisible(1);\n    }}\n    else\n    {{\n        invisible(0);\n    }}\n" : "")}    if ({reach} > distance(0){(driving ? $" && {Driving} == comportement_hero()" : "")})
     {{
-{take}        sample({sound});
-        invisible(1);
+{take}{(sound < 0 ? "" : $"        sample({sound});\n")}        invisible(1);
         set_comportement(comportement_2);
     }}
 }}
@@ -76,8 +76,7 @@ void comportement_2()
 {{
     if ({Driving} != comportement_hero())
     {{
-        message({line});
-        suicide();
+{(line < 0 ? "" : $"        message({line});\n")}        suicide();
     }}
 }}
 ";

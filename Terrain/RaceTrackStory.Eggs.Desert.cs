@@ -9,9 +9,10 @@ namespace LBAAssembler.Terrain;
 //     to Pass Your Exams Without Studying. Step 1: let racing cars blow everyone else's papers away.' Given to the Dean: 'That's not one of
 //     mine. ...Whose is it? Flick!' Flick, at her plinth: 'I have no idea what you mean.' A clover box."): a sheet of paper (sprite 238) in
 //     the air over the jump at the crossing, beside the flight's line on the other side from the racing line's -- a car taking off from
-//     that side of the ramp flies through it (EggPage 1, chapter 3; a sound, and its line once out of the car: the race-track mode leaves a
-//     script's lines out while Twinsen drives); the Dean, talked to with it: Twinsen reads it out, the Dean's line (2); Flick, then (3), and
-//     her clover box (inc_clover_box).
+//     that side of the ramp flies through it (EggPage 1, chapter 3; the page in the screen's top corner, as the other three's, and no line);
+//     the Dean, talked to with it, reads it out himself and says it isn't his (2); Flick, then (3), and her clover box (inc_clover_box).
+//     (The user, 2026-12-28: "the text displays on screen but nobody reads it, before the Dean says it isn't one of his. Let's voice this
+//     line please, perhaps voiced by the dean" -- a line's voice goes by its number, so the page has no words any more as it's picked up.)
 //   - Bù's lap record (the proposal: "a rune tablet by the Temple bend. Before the race: 'Twinsen can't read the runes. If only he still had
 //     the Book of Bù.' After winning: the runes are clear to him: 'Here raced the chariot of Bù. Lap record: 1 minute 2 seconds. Nobody will
 //     ever beat it.' Beat that time in a Desert race and the tablet gains a line: '...except Twinsen.' 50 kashes from the Dean."): a rune
@@ -54,7 +55,7 @@ internal static partial class RaceTrackStory
             }}
             else if ({PageFound} == var_game({EggPage}) && 2 <= var_game({QPages}))
             {{
-                message_obj(0, {say(DesertLine.PageEgg)});
+                message({say(DesertLine.PageEgg)});
                 message({say(DesertLine.DeanNotMine)});
                 set_var_game({EggPage}, {PageGiven});
             }}
@@ -104,7 +105,7 @@ internal static partial class RaceTrackStory
             if (scene < 0) b.Log.Add($"the fourth exam page left out: no scene at cell ({x:0.#}, {z:0.#})");
             else b.Edit(scene, $"the fourth exam page in the air over the jump, {Math.Abs(side):0.#} cells to the side of the flight's line at cell ({x:0.#}, {z:0.#}), {y} -- the racing line takes off {lineSide:0.#} cells to the other side (variable {EggPage} 0 -> {PageFound})", model =>
                 IslandBeatsA.Add(model, RoadSprite(RaceTrackScenes.CubeLocal(x, model.CubeX), y, RaceTrackScenes.CubeLocal(z, model.CubeY), RaceTrackScenes.PaperSprite),
-                    Pickup($"{desert} && 0 == var_game({EggPage})", PageReach, true, $"        set_var_game({EggPage}, {PageFound});\n", BonusSample, say(DesertLine.PageEgg))));
+                    Pickup($"{desert} && 0 == var_game({EggPage})", PageReach, true, $"        set_var_game({EggPage}, {PageFound});\n        found_object({PagesSlot});\n", -1, -1)));
         }
 
         // Bù's tablet: beside the flag marshal's plinth by the start line, along the road from her, facing it (the user, 2026-12-19, the

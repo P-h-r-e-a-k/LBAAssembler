@@ -214,7 +214,7 @@ internal static class RaceTrackDriveThrough
     }
 
     // a copy with its points and its box `k` times their size
-    private static byte[] Scaled(byte[] source, double k)
+    internal static byte[] Scaled(byte[] source, double k)
     {
         var b = (byte[])source.Clone();
         if (Math.Abs(k - 1) < 1e-9) return b;

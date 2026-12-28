@@ -143,8 +143,13 @@ internal sealed record RaceTrackIsland(
         // moved there -- the user, 2026-10-27, "Let's put the museum on the wall where Twinsen is currently facing": scene 48 at (10966,
         // 31375), facing west. Its lift on the road above needs DeckLifts, so it is gone with the deck's)
         TwinMuseum = (38, 520.5, 570.5, 525.5, 572.4, 521.5, 573.3),
-        // (the grandstand the neighbour woke up with, along the trellis fence south of the storm car's yard)
-        TwinDecors = LBAAssembler.Terrain.Citadel.CitadelGrandstand.Place,
+        // (the grandstand the neighbour woke up with, along the trellis fence south of the storm car's yard; and the Esmers' ship where it
+        // landed, the hollow in the road's crook filled level with the road for it)
+        TwinDecors = (twin, o, report) =>
+        {
+            LBAAssembler.Terrain.Citadel.CitadelGrandstand.Place(twin, o, report);
+            LBAAssembler.Terrain.Citadel.CitadelLanding.Place(twin, o, report);
+        },
         // (and the people on it)
         Crowd = (LBAAssembler.Terrain.Citadel.CitadelSpectators.File, LBAAssembler.Terrain.Citadel.CitadelSpectators.Install),
         // (and the paved path along the bank south of the museum's door level at 250 again: a fin of the bank's ground crossed it, points x

@@ -403,8 +403,9 @@ She sits up, puts the candle out and lies back down. Darkness.
 Twinsen goes out of the front door. The island has changed overnight: the sky is clear, the storm track is gone, a new circuit runs
 round the whole town, and the Tavern is standing again where it always stood.
 
-**2. The landing.** The Esmers' ship stands beside the new circuit, with islanders crowding round it. As Twinsen comes near, an Esmer
-steps forward.
+**2. The landing.** The Esmers' ship, a big red and yellow saucer on its legs, stands on the grass in a bend of the new circuit: up the road
+from Twinsen's house, on past the turning to the Tavern, on the side of the sea. An Esmer waits by the foot of its ramp and three islanders have
+come to look. As Twinsen comes near, the Esmer speaks.
 
 **The Esmer:** "People from the planet Twinsun, we come to you in a spirit of peace. Thank you for clearing the rain which was preventing
 us from landing."

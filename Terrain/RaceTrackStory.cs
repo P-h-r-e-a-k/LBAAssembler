@@ -104,7 +104,7 @@ internal static partial class RaceTrackStory
     internal const int HouseScene = OpeningScene;
     private const int WizardTent = 21, Wizard = 2, TraluCave = 2, CaveRaph = 2, CaveZoe = 9, PaulHouse = 7, PaulActor = 2;
     // (the game's landing speech, 384, and greeting, 388: their words are IslandRetell's, the Cup's)
-    private const int AliensScene = 42, Alien = 6, AlienGreeting = 388, EsmerGreeting = 384, ArrivalPoint = 20;
+    private const int AliensScene = 42, Alien = 6, AlienGreeting = 388, EsmerGreeting = 384;
     // the gloves: the attic, its shelf actor, and the darts' display entity and its body
     internal const int Attic = 1, Shelf = 8, DartsEntity = 18, DartsBody = 31, CarScene = 49;
     // the race file's car_home= (RACEMOD.CPP CarHome): 1 while the story car stands abandoned in another of the island's scenes, and 1 to fetch
@@ -407,7 +407,7 @@ internal static partial class RaceTrackStory
     }
 
     // How far a place is outside every road of a track -- the lap and its pit lane -- past its verge (cells; less than 0 on one).
-    private static double OffRoads(RaceTrackReport report, double x, double z)
+    internal static double OffRoads(RaceTrackReport report, double x, double z)
     {
         if (report.Roads.Count == 0) return report.DistanceToRoad(x, z) - 5;
         var off = double.MaxValue;
@@ -439,14 +439,18 @@ internal static partial class RaceTrackStory
         return null;
     }
 
-    // Where the Esmer of the landing stands in scene 42: off the road (the fine weather's: the town circuit's) beside where the game's
-    // landing cutscene puts Twinsen (its track point 20), on its ground.
-    private static (double X, double Z, double Y, int Beta) Landing(SceneModel model, RaceTrackReport town)
+    // Where the Esmer of the landing stands: by the foot of their ship's ramp, in the crook of the town circuit (CitadelLanding, scene 48),
+    // his back to it. (In scene 42 until 2026-12-28, where the game's landing cutscene puts Twinsen: the ship wasn't there -- the user, "I
+    // think we've removed it, we need to log this and look to see if we can add it back".)
+    private static (double X, double Z, double Y, int Beta) Landing(SceneModel model, RaceTrackReport town) =>
+        LandingPlace(model, town, Citadel.CitadelLanding.Esmer, (2 * Citadel.CitadelLanding.Esmer.X - Citadel.CitadelLanding.Ship.X, 2 * Citadel.CitadelLanding.Esmer.Z - Citadel.CitadelLanding.Ship.Z));
+
+    // Someone at the landing, at an island cell on its ground, facing another
+    private static (double X, double Z, double Y, int Beta) LandingPlace(SceneModel model, RaceTrackReport town, (double X, double Z) at, (double X, double Z) to)
     {
-        if (ArrivalPoint >= model.TrackPoints.Count) throw new NotTheGames($"no track point {ArrivalPoint}");
-        var arrival = model.TrackPoints[ArrivalPoint];
-        var from = (model.CubeX * 64 + arrival.X / 512.0, model.CubeY * 64 + arrival.Z / 512.0, (double)arrival.Y, 0.0, 1.0);
-        return Beside(town, from, -1, 1, new[] { 1, -1 }) ?? throw new NotTheGames("no room by Twinsen's arrival");
+        if ((int)Math.Floor(at.X / 64) != model.CubeX || (int)Math.Floor(at.Z / 64) != model.CubeY) throw new NotTheGames("the landing's not in this scene");
+        if (town.GroundAfter?.Invoke(at.X, at.Z) is not { } y) throw new NotTheGames("no ground at the landing");
+        return (at.X, at.Z, y, RaceTrackMath.Turn(Math.Atan2(to.X - at.X, to.Z - at.Z)));
     }
 
     // ---- Celebration Island: the souvenir seller -------------------------------------------------------------------------------------
@@ -1568,11 +1572,11 @@ void comportement_2()
         else log.Add("Raph and Mr. Paul left out: no start scene, or the game's own Raph (scene 2) or Mr. Paul (scene 7) not found");
 
         // 5. the Esmers' landing, the morning after the spell (chapter 2: the game's landing cutscene, which waits for var 70, never runs -- the
-        // morning has set it): one of them, beside where the cutscene put Twinsen, speaks to him as he comes near the first time -- the game's
+        // morning has set it): one of them, by their ship (CitadelLanding), speaks to him as he comes near the first time -- the game's
         // greeting (384, retold: their thanks for the rain cleared) and the new track and the Cup (EsmersSpoke 1) -- and greets him after
         var alien = originals.Load(AliensScene).Actors.ElementAtOrDefault(Alien)?.Clone();
         if (alien is not null)
-            Edit(AliensScene, "an Esmer by the town circuit speaks to Twinsen the morning they land: the rain cleared, the new circuit and the Tavern put back, the Cup", model =>
+            Edit(Citadel.CitadelLanding.Scene, "an Esmer by their ship in the crook of the town circuit speaks to Twinsen the morning they land: the rain cleared, the new circuit and the Tavern put back, the Cup", model =>
             {
                 Place(alien, model, Landing(model, town));
                 var alienScript = Add(model, alien, $@"void comportement_0()
@@ -1598,7 +1602,7 @@ void comportement_1()
     }}
     swif (1 == action())
     {{
-        if (1500 > distance(0) && {Driving} != comportement_hero())
+        if (1000 > distance(0) && {Driving} != comportement_hero())
         {{
             message({AlienGreeting});
         }}

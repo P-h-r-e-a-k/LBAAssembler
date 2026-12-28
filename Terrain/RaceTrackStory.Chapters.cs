@@ -4387,21 +4387,20 @@ void comportement_1()
     {
         // round the Esmer of the landing: a quetch, a grobo and a rabbibunny of the game's (the landing crowd's, the Tavern's), each with
         // a word on the night's work
-        var crowd = new (SceneActorModel? Who, ChapterLine Line, double Side)[]
+        // (each well apart from the next: walking up to one came nearer another, who answered -- one Action, the nearest)
+        var crowd = new (SceneActorModel? Who, ChapterLine Line)[]
         {
-            (CopyOf(p.Originals, AliensScene, CrowdQuetch), ChapterLine.Quetch, 2.5),
-            (CopyOf(p.Originals, AliensScene, CrowdGrobo), ChapterLine.Grobo, -2.5),
-            (Copy(p.Originals, TavernScene, TavernRabbibunny), ChapterLine.Rabbibunny, 6.0),   // (6: 3.5 cells from the quetch -- at 4.5, 2, walking up to her came nearer the quetch, who answered: one Action, the nearest)
+            (CopyOf(p.Originals, AliensScene, CrowdQuetch), ChapterLine.Quetch),
+            (CopyOf(p.Originals, AliensScene, CrowdGrobo), ChapterLine.Grobo),
+            (Copy(p.Originals, TavernScene, TavernRabbibunny), ChapterLine.Rabbibunny),
         };
-        p.Edit(AliensScene, "three islanders round the Esmers' landing, each with a word on the night's work", model =>
+        p.Edit(Citadel.CitadelLanding.Scene, "three islanders round the Esmers' landing, each with a word on the night's work", model =>
         {
-            var esmer = Landing(model, p.Town);
             var edits = new List<Action<SceneScripts>>();
-            foreach (var (who, line, side) in crowd)
+            foreach (var ((who, line), spot) in crowd.Zip(Citadel.CitadelLanding.Onlookers))
             {
-                if (who is null || OffRoad(p.Town, esmer.X + side, esmer.Z + 1.5, 1, 4) is not { } at) continue;
-                if ((int)Math.Floor(at.X / 64) != model.CubeX || (int)Math.Floor(at.Z / 64) != model.CubeY) continue;
-                Place(who, model, Facing(at, esmer.X, esmer.Z));
+                if (who is null) continue;
+                Place(who, model, LandingPlace(model, p.Town, spot, Citadel.CitadelLanding.Ship));
                 edits.Add(p.Add(model, who, CrowdTalker(edits.Count == 0, $"            message({p.Say(line)});")));
             }
             if (edits.Count == 0) throw new NotTheGames("no room round the landing");
