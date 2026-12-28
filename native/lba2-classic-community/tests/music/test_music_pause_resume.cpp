@@ -163,12 +163,20 @@ int MusicLogIsEnabled(void) { return 1; } // keep tracing on so we can capture i
 // loops (FadeIn/FadeOutVolumeMusic) converge instead of spinning forever.
 
 volatile U32 TimerRefHR = 0;
+volatile U32 TimerSystemHR = 0;
+// The window in the background: the wall clock goes on, the game's stands (TIMER.CPP).
+static bool s_gameClockStopped = false;
+static void spy_time(U32 ms) {
+    TimerSystemHR += ms;
+    if (!s_gameClockStopped)
+        TimerRefHR += ms;
+}
 void LockTimer() {}
 void UnlockTimer() {}
 void SaveTimer() {}
 void RestoreTimer() {}
-void ManageTime() { TimerRefHR += 16; }
-void Timer_FixedDtPump() { TimerRefHR += 16; }
+void ManageTime() { spy_time(16); }
+void Timer_FixedDtPump() { spy_time(16); }
 
 // ── Misc globals / helpers MUSIC.CPP reaches for ─────────────────────────────
 
@@ -393,6 +401,15 @@ int main(void) {
     assert(GetVolumeStream() == 0 && "FadeOutVolumeMusic drives the stream volume to 0");
     FadeInVolumeMusic();
     assert(GetVolumeStream() == 127 && "FadeInVolumeMusic restores the stream volume to JingleVolume");
+
+    // The same with the game's clock stopped, as it is while the window has no focus: the loops read no event,
+    // so nothing under them would start it again. A fade timed by it never returns, and the test times out.
+    s_gameClockStopped = true;
+    FadeOutVolumeMusic();
+    assert(GetVolumeStream() == 0 && "FadeOutVolumeMusic ends with the game's clock stopped");
+    FadeInVolumeMusic();
+    assert(GetVolumeStream() == 127 && "FadeInVolumeMusic ends with the game's clock stopped");
+    s_gameClockStopped = false;
 
     // ── Observability: the [MUSIC] trace actually fired ──────────────────────
     bool sawResumeTrace = false;

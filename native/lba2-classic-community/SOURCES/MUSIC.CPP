@@ -512,6 +512,11 @@ void ResumeMusic(S32 fade) {
 
 #define FADE_MUSIC_TIME 100 // 1/5s
 
+/* Both fades time themselves by TimerSystemHR, as the palette's do (AMBIANCE.CPP), not by the game's clock: they go round
+   without the event pump, so a game clock stopped by the window losing the focus (TIMER.CPP HandleEventsTimer) never started
+   again under them and the game hung, the focus's return unread: the user, 2026-12-28, "My game appears to have stopped
+   responding suddenly" -- clicked away as Citadel Cycles' owner's last line ended, the music coming back up. */
+
 void FadeOutVolumeMusic(void) {
     S32 timer;
     /* Signed to match JingleVolume and CDVolume, which these are compared and
@@ -526,8 +531,8 @@ void FadeOutVolumeMusic(void) {
     ManageTime();
     SaveTimer();
 
-    timer = TimerRefHR;
-    U32 fadeLastRef = TimerRefHR;
+    timer = TimerSystemHR;
+    U32 fadeLastRef = TimerSystemHR;
     S32 fadeStill = 0;
 
     startjvol = oldjvol = jvolume = GetVolumeStream();
@@ -545,16 +550,16 @@ void FadeOutVolumeMusic(void) {
         ManageTime();
         // (a clock that never moves -- fixed-dt before the main loop's first tick steps nothing, a new game's first cube with the
         // sound on, 2026-11-06 -- would hold the fade for ever: given up, the volume set at its end below)
-        if (Timer_FixedDtActive() && TimerRefHR == fadeLastRef) {
+        if (Timer_FixedDtActive() && TimerSystemHR == fadeLastRef) {
             if (++fadeStill > 1000)
                 break;
         } else {
-            fadeLastRef = TimerRefHR;
+            fadeLastRef = TimerSystemHR;
             fadeStill = 0;
         }
 #ifdef CDROM
         // volume du CD
-        cdvolume = BoundRegleTrois(startcdvol, 0, FADE_MUSIC_TIME, TimerRefHR - timer);
+        cdvolume = BoundRegleTrois(startcdvol, 0, FADE_MUSIC_TIME, TimerSystemHR - timer);
 
         if (cdvolume != oldcdvol) {
             SetVolumeCD(cdvolume);
@@ -562,7 +567,7 @@ void FadeOutVolumeMusic(void) {
         }
 #endif
         // volume des Jingles
-        jvolume = BoundRegleTrois(startjvol, 0, FADE_MUSIC_TIME, TimerRefHR - timer);
+        jvolume = BoundRegleTrois(startjvol, 0, FADE_MUSIC_TIME, TimerSystemHR - timer);
 
         if (jvolume != oldjvol) {
             ChangeVolumeStream(jvolume);
@@ -594,8 +599,8 @@ void FadeInVolumeMusic(void) {
     ManageTime();
     SaveTimer();
 
-    timer = TimerRefHR;
-    U32 fadeLastRef = TimerRefHR;
+    timer = TimerSystemHR;
+    U32 fadeLastRef = TimerSystemHR;
     S32 fadeStill = 0;
 
 #ifdef CDROM
@@ -613,16 +618,16 @@ void FadeInVolumeMusic(void) {
         ManageTime();
         // (a clock that never moves -- fixed-dt before the main loop's first tick steps nothing, a new game's first cube with the
         // sound on, 2026-11-06 -- would hold the fade for ever: given up, the volume set at its end below)
-        if (Timer_FixedDtActive() && TimerRefHR == fadeLastRef) {
+        if (Timer_FixedDtActive() && TimerSystemHR == fadeLastRef) {
             if (++fadeStill > 1000)
                 break;
         } else {
-            fadeLastRef = TimerRefHR;
+            fadeLastRef = TimerSystemHR;
             fadeStill = 0;
         }
 #ifdef CDROM
         // volume du CD
-        cdvolume = BoundRegleTrois(startcdvol, CDVolume, FADE_MUSIC_TIME, TimerRefHR - timer);
+        cdvolume = BoundRegleTrois(startcdvol, CDVolume, FADE_MUSIC_TIME, TimerSystemHR - timer);
 
         if (cdvolume != oldcdvol) {
             SetVolumeCD(cdvolume);
@@ -630,7 +635,7 @@ void FadeInVolumeMusic(void) {
         }
 #endif
         // volume des Jingles
-        jvolume = BoundRegleTrois(startjvol, JingleVolume, FADE_MUSIC_TIME, TimerRefHR - timer);
+        jvolume = BoundRegleTrois(startjvol, JingleVolume, FADE_MUSIC_TIME, TimerSystemHR - timer);
 
         if (jvolume != oldjvol) {
             SetVolumeJingle(jvolume);

@@ -5848,9 +5848,9 @@ S32 AdelineLogo(void) {
 
         // pause permettant d'attendre (a peu près) la synchro ecran !
         ManageTime();
-        timer = TimerRefHR + 1000;
+        timer = TimerSystemHR + 1000; /* not the game's clock, stopped while the window has no focus: nothing here reads its return */
 
-        while (TimerRefHR <= timer) {
+        while (TimerSystemHR <= timer) {
             ManageTime();
         }
 
