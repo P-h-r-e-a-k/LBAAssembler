@@ -627,7 +627,7 @@ internal static class PlaceSounds
     }
 
     // ---- as the game's samples
-    private static byte[] Wav8(double[] s, double loud)
+    internal static byte[] Wav8(double[] s, double loud)
     {
         var peak = s.Max(Math.Abs);
         if (peak < 1e-9) peak = 1;
@@ -641,7 +641,7 @@ internal static class PlaceSounds
     }
 
     // SAMPLES.HQR's number for `bytes`: one of its last entries already it, else appended (-1: no SAMPLES.HQR -- the sound left out)
-    private static int Put(string gameDirectory, byte[] bytes)
+    internal static int Put(string gameDirectory, byte[] bytes)
     {
         var path = Path.Combine(gameDirectory, "SAMPLES.HQR");
         if (!File.Exists(path)) return -1;
