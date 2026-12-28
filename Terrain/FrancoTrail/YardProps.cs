@@ -12,19 +12,20 @@ namespace LBAAssembler.Terrain.FrancoTrail;
 internal static partial class YardProps
 {
     private const string What = "the Francos' refinery's yard";
-    public const int Hut = 1, LockShut = 2, LockOpen = 3, NameBoard = 4, Rack = 5, Tanker = 6, Drums = 7, TankerCab = 8;
+    public const int Hut = 1, LockShut = 2, LockOpen = 3, NameBoard = 4, Rack = 5, Tanker = 6, Drums = 7, TankerCab = 8, Can = 9;
 
     internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies => new (int, string, Func<byte[], Body>)[]
     {
         (Hut, "porter's hut", h => BuildHut().ToBody(h)), (LockShut, "gate's lock, red", h => BuildLock(false).ToBody(h)), (LockOpen, "gate's lock, green", h => BuildLock(true).ToBody(h)),
         (NameBoard, "refinery's name", h => BuildNameBoard().ToBody(h)), (Rack, "loading rack", h => BuildRack().ToBody(h)), (Tanker, "tanker", h => BuildTanker().ToBody(h)),
         (Drums, "drums", h => BuildDrums().ToBody(h)), (TankerCab, "tanker's cab", h => BuildTankerCab().ToBody(h)),
+        (Can, "fuel can", h => BuildCan().ToBody(h)),
     };
     public static short[]? Box(int generic) => generic switch
     {
         // (walls, not eaves; the rack's platform's legs, its arms out over the tanker's own box; the lock and the name overhead have none)
         Hut => new short[] { -500, 500, 0, 2600, -480, 480 },
-        LockShut or LockOpen or NameBoard => new short[] { -1, 1, 0, 1, -1, 1 },
+        LockShut or LockOpen or NameBoard or Can => new short[] { -1, 1, 0, 1, -1, 1 },
         Rack => new short[] { -1560, 1900, 0, 2900, -470, 470 },
         // (the tank and its frame, and the cab before it: two bodies, one tanker)
         Tanker => new short[] { -2150, 640, 0, 1900, -640, 640 },
@@ -300,6 +301,29 @@ internal static partial class YardProps
             ModelKit.Tube(m, new[] { V(s * 90, -330, 0), V(s * 100, 60, 0), V(s * 230, 240, 0), V(s * 560, 330, 0), V(s * 900, Mid - Tall + 10, 0) }, 42, 6, Iron);
             ModelKit.Tube(m, new[] { V(s * 240, 250, 0), V(s * 330, 130, 0), V(s * 470, 130, 0), V(s * 520, 220, 0), V(s * 440, 260, 0) }, 24, 5, Iron);
         }
+        return m;
+    }
+
+    // ---- the can Twinsen filled at the puddle, as it stands on De La Fontaine's desk (FrancoOffice): a pressed can with rounded shoulders, a cross
+    // pressed in its side, three bars for a handle, its spout and cap
+    private static CarMesh BuildCan()
+    {
+        var m = Mesh("the can of gazogem");
+        const float W = 236, D = 104, H = 252;
+        Bar(m, V(0, 0, 0), V(0, H, 0), X, W, D, 26, Red);
+        Bar(m, V(0, H - 1, 0), V(0, H + 26, 0), X, W - 40, D - 34, 18, Red, true);
+        HotelKit.Face(m, Red, Y, V(-W / 2 + 26, H, -D / 2), V(W / 2 - 26, H, -D / 2), V(W / 2 - 26, H, D / 2), V(-W / 2 + 26, H, D / 2));
+        // (the pressed cross and a cream label with his drop, on both sides)
+        foreach (var s in new[] { -1f, 1f })
+        {
+            foreach (var t in new[] { -1f, 1f }) Bar(m, V(-W / 2 + 44, H / 2 + t * (H / 2 - 38), s * (D / 2 + 2)), V(W / 2 - 44, H / 2 - t * (H / 2 - 38), s * (D / 2 + 2)), Y, 20, 12, 5, Red);
+            HotelKit.Lathe(m, V(0, H / 2, s * (D / 2 + 1)), Z * s, X, Y, new[] { (58f, 0f), (54f, 11f), (0f, 13f) }, 12, _ => CreamPale);
+            HotelKit.Lathe(m, V(0, H / 2 - 36, s * (D / 2 + 15)), Y, X, Z * (s * 0.12f), new[] { (0f, 0f), (20f, 5f), (30f, 22f), (24f, 42f), (10f, 62f), (0f, 78f) }, 8, _ => Green);
+        }
+        // (its handle, its spout)
+        foreach (var z in new[] { -26f, 0f, 26f }) { Bar(m, V(-W / 2 + 40, H + 66, z), V(38, H + 66, z), Y, 15, 15, 4, Red, true); foreach (var x in new[] { -W / 2 + 48, 30f }) Bar(m, V(x, H + 14, z), V(x, H + 66, z), X, 15, 15, 0, Red); }
+        var up = Vector3.Normalize(V(0.55f, 0.84f, 0));
+        HotelKit.Lathe(m, V(W / 2 - 48, H + 6, 0), up, Z, Vector3.Cross(up, Z), new[] { (28f, 0f), (28f, 40f), (38f, 44f), (38f, 66f), (30f, 76f), (0f, 78f) }, 10, k => k < 1 ? Red : Brass);
         return m;
     }
 }

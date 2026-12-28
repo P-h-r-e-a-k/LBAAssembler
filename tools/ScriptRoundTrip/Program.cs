@@ -458,6 +458,8 @@ internal static class Program
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
             "yardpreview" => YardPreview.Run(args),
+            // officepreview <game folder> <out.png>: De La Fontaine's office drawn straight from the code (OfficePreview)
+            "officepreview" => OfficePreview.Run(args),
             "spurgatepreview" => MiscPreview.SpurGate(args),
             // heavenmusic <folder>: the cloud's music (Terrain/Heaven/HeavenMusic) written there as HEAVEN.WAV, to listen to
             "heavenmusic" => LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1]) ? 0 : 1,

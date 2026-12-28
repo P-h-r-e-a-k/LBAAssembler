@@ -888,6 +888,9 @@ void comportement_1()
         b.Save();
         FrancosSeenFromBeside(gameDirectory, b.SceneAt(NurseStart.X, NurseStart.Z), log);
         if (pads is not null) log.AddRange(FrancoTunnels.Install(gameDirectory, pads, new FrancoTunnels.Notices(Say(FrancosLine.GrilleSign), Say(FrancosLine.StaffDoor))));
+        log.AddRange(FrancoTrail.FrancoOffice.Install(gameDirectory,
+            new FrancoTrail.FrancoOffice.Lines(Say(FrancosLine.FontaineCan), Say(FrancosLine.TwinsenAsks), Say(FrancosLine.FontaineTrack), Say(FrancosLine.FontaineRoom), Say(FrancosLine.FontaineRace), Say(FrancosLine.FontaineConvoy)),
+            new FrancoTrail.FrancoOffice.Marks(PlantVar, PlantBossMet, QFuel, FuelOpen, FuelDone)));
         log.AddRange(FrancosArrows(b, report, doorAt, slickAt is { } slick ? (slick.X, slick.Z, slick.Y) : null));
         log.AddRange(FrancoTrailInstall(gameDirectory, doorAt));
         log.Add($"the Island of the Francos' race file: gate={QFuel} {FuelOpen} (De La Fontaine met in his office), win={QFuel} {FuelWon}");
