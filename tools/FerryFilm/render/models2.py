@@ -44,11 +44,21 @@ def materials(s):
     m('band_gold', srgb(226, 176, 60), 1.0, 90, refl=0.25)
     m('star_gold', srgb(250, 210, 90), 1.0, 90, refl=0.2)
     m('wiz_shoe', srgb(70, 110, 160), 0.3, 30)
-    # Raph (the game's: a cream T-shirt, sea-green shorts, pale shoes)
-    m('tshirt', srgb(228, 222, 196), 0.15, 14)
-    m('tshirt_dark', srgb(170, 162, 134), 0.1, 10)
-    m('shorts', srgb(96, 150, 156), 0.2, 18)
-    m('raph_shoe', srgb(178, 196, 200), 0.3, 30)
+    # Raph, as the game draws its body 32: a sailor's T-shirt, white with navy hoops (the body's one texture: rows of the palette's
+    # 62 and 197 by turns, some nine and a half of them from hem to collar), long blue-green shorts and shiny shoes of their
+    # colour (the palette's ramp at 160); his fur a pinkish tan (the ramp at 16), his ears and hands its dark brown, his eyes
+    # the shorts' blue-green
+    m('tshirt', srgb(228, 228, 222), 0.12, 12)
+    m('tshirt_navy', srgb(27, 75, 103), 0.12, 12)
+    m('tshirt_dark', srgb(140, 142, 140), 0.1, 10)
+    m('shorts', srgb(54, 140, 150), 0.04, 10)
+    m('shorts_dark', srgb(14, 70, 80), 0.05, 10)
+    m('raph_shoe', srgb(66, 152, 160), 0.8, 60, refl=0.1)
+    m('raph_fur', srgb(158, 112, 86), 0.18, 14, flags=SKIN)
+    m('raph_fur_light', srgb(186, 142, 114), 0.18, 14, flags=SKIN)
+    m('raph_fur_dark', srgb(92, 62, 36), 0.15, 12, flags=SKIN)
+    m('raph_ear_in', srgb(70, 46, 28), 0.12, 10, flags=SKIN)
+    m('raph_iris', srgb(36, 150, 158), 0.9, 140)
     # the umbrella
     m('brolly', srgb(40, 48, 74), 0.45, 40)
     m('brolly_trim', srgb(214, 190, 92), 0.5, 40)
@@ -595,9 +605,18 @@ def wizard(s, pose=None, pot=None, head=None):
     return out
 
 
+# Raph's shirt's navy hoops: from, to up his body from his hips (the game's texture rows over body 32's shirt, hem to collar:
+# navy at the hem, white at the collar, a hoop some 37 high), and along a sleeve back from its cuff (navy at the cuff)
+RAPH_HOOPS = [(-0.03, 0.012), (0.049, 0.086), (0.123, 0.16), (0.197, 0.234), (0.271, 0.308)]
+RAPH_SLEEVE_HOOPS = [(-0.01, 0.03), (0.067, 0.104)]
+RAPH_HOOP_K = 0.0012
+
+
 def raph(s, pose=None, head=None):
-    """Raph the lighthouse keeper (entity 19): a rabbibunny in a cream T-shirt and sea-green shorts, his ears up (or drooping,
-    wet). Returns his head's and hands' places."""
+    """Raph the lighthouse keeper (entity 19, the game's body 32, and dressed as it is): a rabbibunny in a sailor's T-shirt, white
+    with navy hoops, its sleeves to the elbows, that hangs over long blue-green shorts to below his knees; long shiny shoes of
+    the shorts' colour; no hat, no belt; his ears up (or drooping, wet), dark as his hands. Returns his head's and hands' places.
+    His shoulders are rounded here (film2.round_shoulders' way), before the hoops are painted: not to be done again."""
     p = dict(BUN_POSE)
     p.update(dict(ear_splay_l=10.0, ear_splay_r=10.0, ear_back=14.0, lids=0.1))
     if pose:
@@ -605,48 +624,63 @@ def raph(s, pose=None, head=None):
     out = {}
     hip = 0.6
     with s.push(T(0, hip, 0)):
-        # thin furry legs out of the shorts, pale shoes
-        legs = M.standing_legs(s, p, 'rp_legs', 'rp_shoe_l', 'rp_shoe_r', 'fur', 'raph_shoe', 'raph_shoe', thigh=0.03, shin=0.026,
-                               hip_w=0.07, l1=0.28, l2=0.275, foot_len=0.14)
+        # thin furry legs out of the shorts, long shoes
+        joints = []
+        legs = M.standing_legs(s, p, 'rp_legs', 'rp_shoe_l', 'rp_shoe_r', 'raph_fur', 'raph_shoe', 'raph_shoe', thigh=0.03, shin=0.026,
+                               hip_w=0.07, l1=0.28, l2=0.275, foot_len=0.16, joints=joints)
         body_m = Rx(p['lean']) @ Ry(p['twist'])
         with s.push(T(0, 0.0, 0) @ body_m):
             sh_ = 'rp_shorts'
-            s.rcone(sh_, 'shorts', (0, -0.02, 0), (0, 0.08, 0), 0.115, 0.108, k=0.03)
+            s.rcone(sh_, 'shorts', (0, -0.06, 0), (0, 0.02, 0), 0.1, 0.098, k=0.03)
             inv = np.linalg.inv(body_m)
-            q = dict(M.STAND_POSE); q.update({k: v for k, v in p.items() if k in M.STAND_POSE})
-            for side, key in ((-1, 'foot_l'), (1, 'foot_r')):
-                fx, fz = q[key]
-                hipp = vec(side * 0.07, 0.0, 0.0)
-                d = unit((inv @ np.array([fx, -hip + 0.08, fz, 1.0]))[:3] - hipp)
-                s.rcone(sh_, 'shorts', hipp + vec(0, 0.02, 0), hipp + d * 0.26, 0.068, 0.058, k=0.03)
+            hems = []
+            for side, (_, knee, ankle) in zip((-1, 1), joints):                 # each leg of them down the thigh, over the knee and a little on
+                hipp = vec(side * 0.057, -0.04, 0.0)
+                kn = (inv @ np.append(knee, 1.0))[:3]
+                an = (inv @ np.append(ankle, 1.0))[:3]
+                hem = kn + (an - kn) * 0.22
+                s.rcone(sh_, 'shorts', hipp, kn, 0.059, 0.056, k=0.03)
+                s.rcone(sh_, 'shorts', kn, hem + unit(an - kn) * 0.03, 0.056, 0.054, k=0.03)
+                hems.append((hem, unit(an - kn)))
+            for hem, d in hems:                                                  # (each leg's end cut off flat: a hem, the shorts dark inside it)
+                s.cyl(sh_, 'shorts_dark', hem, hem + d * 0.12, 0.075, rnd=0.002, op=SUB)
             bd = 'rp_body'
             sy = 0.3 + p['hunch'] * 0.03
-            s.rcone(bd, 'tshirt', (0, 0.06, 0), (0, sy - 0.02, 0), 0.11, 0.12, k=0.05)
-            s.torus(bd, 'tshirt', (0, 0.07, 0), 0.107, 0.013, k=0.02)        # its hem, over the shorts (a clean edge where the two meet)
+            s.rcone(bd, 'tshirt', (0, -0.005, 0), (0, sy - 0.02, 0), 0.109, 0.12, k=0.05)       # (down over the shorts' top to his hips; no wider there, or an arm at his side sinks into it)
+            s.torus(bd, 'tshirt', (0, 0.0, 0), 0.105, 0.012, k=0.02)         # its hem, over the shorts (a clean edge where the two meet)
             s.capsule(bd, 'tshirt', (-0.1, sy - 0.01, 0), (0.1, sy - 0.01, 0), 0.058, k=0.06)
-            s.torus(bd, 'tshirt_dark', (0, sy + 0.035, 0.0), 0.045, 0.01, k=0.01)
-            s.capsule(bd, 'fur', (0, sy + 0.0, 0.0), (0, sy + 0.12, 0.012), 0.036, k=0.02)
-            ar = 'rp_arms'
+            ar, bare = 'rp_arms', 'rp_bare'       # (the sleeves, and the arms that come out of them: a group each, so the cuff is an edge)
             for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
                 shp = vec(side * 0.155, sy - 0.01, 0.0)
                 tgt, fw, pn = _hand_args(p, key, side)
                 tgt = _to_local(s, body_m, tgt); fw = _to_local(s, body_m, fw, 0.0); pn = _to_local(s, body_m, pn, 0.0)
                 elbow, wrist = M.ik(shp, tgt - unit(fw) * 0.055, 0.19, 0.19, (side * 0.9, -0.8, -0.35))
-                s.rcone(ar, 'tshirt', shp, shp + (elbow - shp) * 0.5, 0.055, 0.05, k=0.03)           # the short sleeve
-                s.rcone(ar, 'fur', shp + (elbow - shp) * 0.3, elbow, 0.028, 0.025, k=0.02)
-                s.rcone(ar, 'fur', elbow, wrist, 0.025, 0.022, k=0.02)
+                ua = unit(elbow - shp)
+                cuff_ = shp + (elbow - shp) * 0.8
+                s.rcone(ar, 'tshirt', shp, cuff_ + ua * 0.03, 0.055, 0.045, k=0.03)                 # the sleeve: wide, nearly to the elbow,
+                for d0, d1 in RAPH_SLEEVE_HOOPS:                                                     # its hoops, round the arm,
+                    s.cyl(ar, 'tshirt_navy', cuff_ - ua * d1, cuff_ - ua * d0, 0.09, rnd=0, op=PAINT, k=RAPH_HOOP_K)
+                s.cyl(ar, 'tshirt_dark', cuff_, cuff_ + ua * 0.12, 0.07, rnd=0.002, op=SUB)          # its end cut off flat
+                # (the shoulder: the sleeve's top in the body's group too, a little thinner, where it blends into the chest)
+                s.rcone(bd, 'tshirt', shp, shp + ua * 0.076, 0.049, 0.045, k=0.05)
+                s.rcone(bare, 'raph_fur', shp + (elbow - shp) * 0.3, elbow, 0.028, 0.025, k=0.02)
+                s.rcone(bare, 'raph_fur', elbow, wrist, 0.025, 0.022, k=0.02)
                 palm = wrist + unit(fw) * 0.055
                 hg = 'rp_hand_l' if side < 0 else 'rp_hand_r'
-                s.capsule(hg, 'fur_dark', wrist, palm - unit(fw) * 0.02, 0.02, k=0.012)
-                M.hand(s, hg, side, palm, fw, pn, p[key + '_curl'], p[key + '_spread'], mat='fur_dark', size=0.9)
+                s.capsule(hg, 'raph_fur_dark', wrist, palm - unit(fw) * 0.02, 0.02, k=0.012)
+                M.hand(s, hg, side, palm, fw, pn, p[key + '_curl'], p[key + '_spread'], mat='raph_fur_dark', size=0.9)
                 out[key] = s.world(palm)
                 out[key + '_frame'] = s.M @ T(*palm)
+            for y0, y1 in RAPH_HOOPS:                    # the shirt's hoops: level slabs of navy painted on its skin, the hem's first
+                s.box(bd, 'tshirt_navy', (0, (y0 + y1) / 2, 0), (0.5, (y1 - y0) / 2, 0.5), rnd=0, op=PAINT, k=RAPH_HOOP_K)
+            s.torus(bd, 'tshirt_dark', (0, sy + 0.035, 0.0), 0.045, 0.01, k=0.01)                  # the neck's band
+            s.capsule(bd, 'raph_fur', (0, sy + 0.0, 0.0), (0, sy + 0.12, 0.012), 0.036, k=0.02)
             with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.16, 0.02)):
                 out['head'] = s.world((0, 0, 0))
                 if head:
                     head(s, p)
                 else:
-                    bunny_head(s, 'rp', p)
+                    bunny_head(s, 'rp', p, fur='raph_fur', fur_light='raph_fur_light')
     return out
 
 

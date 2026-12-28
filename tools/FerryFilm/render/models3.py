@@ -260,7 +260,8 @@ def arm3(s, grp, hname, side, sh, tgt, fw, pn, l1, l2, radii, cloth, skin, curls
     """An arm with a shape to it: a round shoulder, the upper arm tapering to the elbow, folds of cloth in the elbow's crook
     and a point of it behind, the forearm, a cuff ('snug': a ribbed band at the wrist; 'bell': a robe's wide sleeve, the wrist
     bare inside it; 'none': a bare arm, `cloth` its skin) and the hand (hand3). sleeve: (material, how far down the upper arm
-    0..1.4 -- past 1 it is rolled above the elbow's far side): a short or rolled sleeve over a bare arm. Places in the current frame; the hand reaches tgt, its fingers along fw, its palm
+    0..1.4 -- past 1 it is rolled above the elbow's far side[, a material and the hoops of it painted round the sleeve: (from, to)
+    back from its end]): a short or rolled sleeve over a bare arm. Places in the current frame; the hand reaches tgt, its fingers along fw, its palm
     facing pn. flecks: a material for a knit's flecks. Returns the palm's place."""
     sh = np.asarray(sh, float); fw = unit(fw)
     r_sh, r_el, r_wr = radii
@@ -276,11 +277,14 @@ def arm3(s, grp, hname, side, sh, tgt, fw, pn, l1, l2, radii, cloth, skin, curls
     end = wrist - fa * (0.02 if cuff == 'snug' else 0.0)
     s.rcone(grp, cloth, elbow, end, r_el, r_wr * 1.5 if cuff == 'bell' else r_wr, k=0.03)
     if sleeve:
-        sm_, sf = sleeve
+        sm_, sf = sleeve[:2]
         e2 = sh + (elbow - sh) * min(sf, 0.92)
         s.sphere(grp + '_sl', sm_, sh, r_sh * 1.2, k=0.04)
         s.rcone(grp + '_sl', sm_, sh, e2, r_sh * 1.16, lerp(r_sh, r_el, min(sf, 1.0)) * 1.2, k=0.03)
         s.rcone(grp + '_sl', sm_, e2 - ua * 0.022, e2, lerp(r_sh, r_el, min(sf, 1.0)) * 1.3, lerp(r_sh, r_el, min(sf, 1.0)) * 1.3, k=0.006)   # its rolled edge
+        if len(sleeve) > 2:
+            for d0, d1 in sleeve[3]:
+                s.cyl(grp + '_sl', sleeve[2], e2 - ua * d1, e2 - ua * d0, r_sh * 3, rnd=0, op=PAINT, k=M2.RAPH_HOOP_K)
     for j, f in enumerate((0.16, 0.3) if cuff != 'none' else ()):                                                                    # folds in the crook
         q = elbow + fa * l2 * f * 0.6 + inner * r_el * 0.55
         q2 = elbow - ua * l1 * f * 0.6 + inner * r_el * 0.55
@@ -973,7 +977,9 @@ BUN_POSE.update(dict(
     tray=True, tray_tip=0.0,        # Tim's tray on his left hand; tipped (degrees: the glasses slide at about 15)
     hand_l=None, hand_l_fw=None, hand_l_palm=None, hand_l_curls=0.3, hand_l_thumb=0.2, hand_l_spread=0.3,
     hand_r=None, hand_r_fw=None, hand_r_palm=None, hand_r_curls=0.3, hand_r_thumb=0.2, hand_r_spread=0.3))
-RAPH_FUR = dict(fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris')
+# (Raph's as the game's body 32 has them: a pinkish tan, his ears and hands a darker brown, no pink inside the ears, blue-green eyes)
+RAPH_FUR = dict(fur='raph_fur', light='raph_fur_light', dark='raph_fur_dark', iris='raph_iris', ear='raph_fur_dark', ear_in='raph_ear_in')
+BUN_FUR = dict(fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris')            # (the films' first rabbibunny brown: the Weather Wizard's)
 TIM_FUR = dict(fur='tim_fur', light='tim_fur_light', dark='tim_fur_dark', iris='bun_iris')
 BUN_HEAD = (0.0, 0.2, 0.02)         # a rabbibunny's head over his bust's origin (the shoulders' line)
 
@@ -992,7 +998,7 @@ def bunny_materials(s):
     m('whisker', srgb(236, 226, 206), 0.1, 10, flags=BARE)
 
 
-def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris'):
+def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iris='bun_iris', ear=None, ear_in='ear_in'):
     """A rabbibunny's head for a medium shot or closer (models2.bunny_head's shape and frame: the skull's middle at the origin,
     facing +z): a round skull, tufts of fur at the cheeks, the long snout with its dark nose, pale pads and whiskers, buck
     teeth, a mouth that opens on a dark inside and a tongue, big eyes with thick furry lids that shut whole, brows, long ears
@@ -1046,15 +1052,16 @@ def bunny3_head(s, prefix, p, fur='fur', light='fur_light', dark='fur_dark', iri
              r=p.get('brow_r', 0.0068), gap=p.get('brow_gap', 0.008), dz=-0.004, bushy=p.get('brow_bushy', 0.0), flick=p.get('brow_flick', 0.0),
              amp=p.get('brow_amp', 1.0), top=p.get('brow_top'), amp_down=p.get('brow_amp_down'))
     wind, flap = p.get('wind', 0.0), p.get('ear_flap', 0.0)
+    ear = ear or fur                                                                            # (the ears' outside: the head's fur, or a colour of their own)
     for side, key in ((-1, 'l'), (1, 'r')):
         splay, droop = p['ear_splay_' + key] * (1 - 0.5 * wind), p['ear_droop_' + key] + 30 * wind + flap * side
         e = prefix + '_ear_' + key
         with s.push(T(side * 0.045, 0.085, -0.035) @ Rz(-side * splay) @ Rx(-p['ear_back'] - 58 * wind - flap * 0.5)):
-            s.ellipsoid(e, fur, (0, 0.085, 0), (0.036, 0.095, 0.014), k=0.012)
-            s.ellipsoid(e, 'ear_in', (0, 0.085, 0.009), (0.024, 0.08, 0.008), op=PAINT, k=0.004)
+            s.ellipsoid(e, ear, (0, 0.085, 0), (0.036, 0.095, 0.014), k=0.012)
+            s.ellipsoid(e, ear_in, (0, 0.085, 0.009), (0.024, 0.08, 0.008), op=PAINT, k=0.004)
             with s.push(T(0, 0.15, 0) @ Rx(droop * (-1 if wind > 0 else 1)) @ Rz(-side * droop * 0.25)):
-                s.ellipsoid(e, fur, (0, 0.06, 0), (0.033, 0.085, 0.012), k=0.02)
-                s.ellipsoid(e, 'ear_in', (0, 0.05, 0.008), (0.021, 0.065, 0.007), op=PAINT, k=0.004)
+                s.ellipsoid(e, ear, (0, 0.06, 0), (0.033, 0.085, 0.012), k=0.02)
+                s.ellipsoid(e, ear_in, (0, 0.05, 0.008), (0.021, 0.065, 0.007), op=PAINT, k=0.004)
 
 
 def raph_head(s, p=None):
@@ -1094,19 +1101,21 @@ def _bunny_arms(s, prefix, p, sy, arms, furs, sleeve, sh_x=0.155):
 
 def raph_bust(s, pose=None, arms=None):
     """Raph from the waist up (the origin his shoulders' line's middle, facing +z), as the game's body 32 and models2.raph: a
-    cream T-shirt, thin furry arms. arms: as twinsen_bust's ({'l': (hand place, fingers' way, palm's way, curls, spread[,
+    sailor's T-shirt, white with navy hoops, over blue-green shorts, its sleeves to the elbows, thin furry arms. arms: as twinsen_bust's ({'l': (hand place, fingers' way, palm's way, curls, spread[,
     thumb]), 'r': ...}), or the pose's hand_l / hand_r; at the wheel, give both. Returns {'head', 'hand_l', 'hand_r'} (world)."""
     p = dict(BUN_POSE)
     p.update(dict(ear_splay_l=10.0, ear_splay_r=10.0, ear_back=14.0))
     if pose:
         p.update(pose)
     bd = 'rp_body'
-    s.rcone(bd, 'tshirt', (0, -0.26, 0), (0, -0.02, 0), 0.108, 0.12, k=0.05)
+    s.rcone(bd, 'tshirt', (0, -0.305, 0), (0, -0.02, 0), 0.109, 0.12, k=0.05)
     s.capsule(bd, 'tshirt', (-0.1, -0.01, 0), (0.1, -0.01, 0), 0.058, k=0.06)
     s.torus('rp_neckband', 'tshirt_dark', (0, 0.038, 0.0), 0.046, 0.012, rot=Rx(8))
-    s.capsule('rp_neck', 'fur', (0, 0.0, 0.0), (0, 0.12, 0.012), 0.036)
-    s.rcone('rp_shorts', 'shorts', (0, -0.34, 0), (0, -0.24, 0), 0.115, 0.112, k=0.03)
-    out = _bunny_arms(s, 'rp', p, 0.0, arms, RAPH_FUR, ('tshirt', 0.5))
+    s.capsule('rp_neck', 'raph_fur', (0, 0.0, 0.0), (0, 0.12, 0.012), 0.036)
+    s.rcone('rp_shorts', 'shorts', (0, -0.36, 0), (0, -0.28, 0), 0.1, 0.098, k=0.03)
+    for y0, y1 in M2.RAPH_HOOPS:                 # (the shirt's hoops, where models2.raph has them: its hips are 0.3 under this origin)
+        s.box(bd, 'tshirt_navy', (0, (y0 + y1) / 2 - 0.3, 0), (0.5, (y1 - y0) / 2, 0.5), rnd=0, op=PAINT, k=M2.RAPH_HOOP_K)
+    out = _bunny_arms(s, 'rp', p, 0.0, arms, RAPH_FUR, ('tshirt', 0.8, 'tshirt_navy', M2.RAPH_SLEEVE_HOOPS))
     with s.push(T(0, 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.16, 0.02)):
         out['head'] = s.world((0, 0, 0))
         bunny3_head(s, 'rp', p, **RAPH_FUR)

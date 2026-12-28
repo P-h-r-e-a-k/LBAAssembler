@@ -210,7 +210,7 @@ def raph_head(s, p):
 
 def wiz_head(s, p):
     q = dict(M3.BUN_POSE); q.update(p)
-    M3.bunny3_head(s, 'wz', q, **M3.RAPH_FUR)
+    M3.bunny3_head(s, 'wz', q, **M3.BUN_FUR)
 
 
 def round_shoulders(s, body, arms, f=0.5, k=0.05):
@@ -1002,7 +1002,6 @@ def frame(i, size=(640, 400), ss=3):
     rg = gust(t, 3.0)
     with s.push(place(RAPH_AT, RAPH_YAW)):
         out = M2.raph(s, rp, head=raph_head)
-    round_shoulders(s, 'rp_body', 'rp_arms', f=0.8)
     swing = 10 * math.sin(t * 2.2) * rg + 6 * math.sin(t * 5.3)
     flame = M2.lantern(s, T(*out['hand_r']) @ Ry(RAPH_YAW) @ Rz(swing) @ T(0, -0.01, 0), name='raph_lantern')
     flick = 1.0 + 0.07 * math.sin(t * 19.0) + 0.05 * math.sin(t * 31.0 + 2.0)

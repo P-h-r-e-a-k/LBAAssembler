@@ -106,7 +106,10 @@ umbrella rocking in the gusts. Over the rendered picture (render.c writes the de
 puffs, hidden behind what stands nearer), the craft (only on the sky), the lamps' glow and the rain (`RAIN_COUNT`,
 `RAIN_TRAIL`; the drops fainter than `RAIN_FAINTEST`, far off, left out: at 320x200 they are flecks that cost a block each and
 only speckle). `render/models2.py` -- the Wizard (entity 67: sky-blue robe and pointed hat, gold bands, a full blond
-beard, grey brows that follow the eyes' curve and stay under his hat's line), Raph (entity 19), Zoe (BODY.HQR 175: the red dress, blonde hair in a knot, blue earrings), Twinsen standing
+beard, grey brows that follow the eyes' curve and stay under his hat's line), Raph (entity 19, BODY.HQR 32, dressed as the game
+draws it: a sailor's T-shirt, white with navy hoops -- the body's texture, which a preview that draws no textures shows as plain
+grey -- its sleeves to the elbows, long blue-green shorts to below the knees and shoes of their colour, pinkish tan fur, dark
+ears and hands, blue-green eyes; `models3.raph_bust`, the opening film's, wears the same), Zoe (BODY.HQR 175: the red dress, blonde hair in a knot, blue earrings), Twinsen standing
 (models.py's, in his green overalls, with film 2's rounder head: `twinsen_head`), brows for every face, the umbrella, the pot,
 the storm lanterns. `render/lighthouse.py` -- the lighthouse's top, measured from
 the island's own faces and given textures of its own (the island's are too coarse this close). `sound2.py` -- the sound,
