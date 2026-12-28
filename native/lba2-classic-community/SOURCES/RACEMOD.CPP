@@ -2353,8 +2353,8 @@ static int s_sceneMusic[RACE_MAX_SCENE_MUSIC], s_nbSceneMusic = 0, s_sceneMusicO
 static char s_sceneMusicFile[RACE_MAX_SCENE_MUSIC][64];
 // far_actor= (DrawFarActors): as far as they are seen, as the far items are (RACE_FAR_ITEMS)
 #define RACE_FAR_ACTOR_REACH 40000.0
-#define RACE_MAX_FAR_ACTORS 8
-typedef struct { int Island, Scene, Entity, Body, Anim; double X, Y, Z; S32 Beta; int Ready; T_OBJ_3D Obj; } T_RACE_FAR_ACTOR;
+#define RACE_MAX_FAR_ACTORS 40
+typedef struct { int Island, Scene, Entity, Body, Anim; double X, Y, Z; S32 Beta; int Var, From, To; int Ready; T_OBJ_3D Obj; } T_RACE_FAR_ACTOR;
 static T_RACE_FAR_ACTOR s_farActors[RACE_MAX_FAR_ACTORS];
 static int s_nbFarActors = 0;
 
@@ -7076,13 +7076,15 @@ static void Load(const char *path, int carOnly = 0) {
             T_RACE_FAR_ACTOR *a = &s_farActors[s_nbFarActors];
             memset(a, 0, sizeof(*a));
             int beta = 0;
-            if (sscanf(v, "%d %d %d %d %d %lf %lf %lf %d", &a->Island, &a->Scene, &a->Entity, &a->Body, &a->Anim, &a->X, &a->Y, &a->Z, &beta) == 9) {
+            a->Var = -1;
+            const int n = sscanf(v, "%d %d %d %d %d %lf %lf %lf %d %d %d %d", &a->Island, &a->Scene, &a->Entity, &a->Body, &a->Anim, &a->X, &a->Y, &a->Z, &beta, &a->Var, &a->From, &a->To);
+            if (n == 9 || n == 12) {
                 a->Beta = beta;
                 // (the same one read again: not a second of it)
                 int k = 0;
                 for (; k < s_nbFarActors; k++)
                     if (s_farActors[k].Island == a->Island && s_farActors[k].Scene == a->Scene && s_farActors[k].Entity == a->Entity &&
-                        s_farActors[k].X == a->X && s_farActors[k].Z == a->Z) break;
+                        s_farActors[k].Body == a->Body && s_farActors[k].Var == a->Var && s_farActors[k].From == a->From && s_farActors[k].X == a->X && s_farActors[k].Z == a->Z) break;
                 if (k == s_nbFarActors) s_nbFarActors++;
             }
         }
@@ -12414,11 +12416,12 @@ static void DrawMarshal(void) {
     BackdropDisplay(o, zr, clut);
 }
 
-// far_actor=<island> <scene> <entity> <body> <anim> <x> <y> <z> <turn>: one of a scene's own people or things seen from the cubes round it --
+// far_actor=<island> <scene> <entity> <body> <anim> <x> <y> <z> <turn> [<var> <from> <to>]: one of a scene's own people or things seen from the cubes round it --
 // drawn as the flag marshal is, where it stands (island units), its entity's body and animation (generic numbers; anim -1: still), while
 // Twinsen is out of doors on that island in another scene (in its own, the scene's actor is there) and as near as the far items are
 // (RACE_FAR_ITEMS). The Desert's hovercraft hire: its man and its two hovercraft (the user, 2026-11-22: "We need to make sure the
-// hydroglyder hire scene the actors are visible from neighbouring squares").
+// hydroglyder hire scene the actors are visible from neighbouring squares"). With <var> <from> <to>: only while that game variable is within
+// the two (the Emerald Moon's scanners, still till HAL is mended, then turning -- the user, 2026-12-28: "Let's make all of the moon changes").
 static void DrawFarActors(void) {
     if (!s_nbFarActors || CubeMode != CUBE_EXTERIEUR || NewCube != -1) return;
     const U32 clut = SceneClut();
@@ -12426,6 +12429,7 @@ static void DrawFarActors(void) {
     for (int i = 0; i < s_nbFarActors; i++) {
         T_RACE_FAR_ACTOR *a = &s_farActors[i];
         if (a->Ready < 0 || a->Island != (int)Island || a->Scene == (int)NumCube) continue;
+        if (a->Var >= 0 && a->Var < MAX_VARS_GAME && (ListVarGame[a->Var] < a->From || ListVarGame[a->Var] > a->To)) continue;
         const S32 x = (S32)floor(a->X - CurrentCubeX * 32768.0 + 0.5), y = (S32)floor(a->Y + 0.5), z = (S32)floor(a->Z - CurrentCubeY * 32768.0 + 0.5);
         const double dx = x - hero->Obj.X, dz = z - hero->Obj.Z;
         if (dx * dx + dz * dz > RACE_FAR_ACTOR_REACH * RACE_FAR_ACTOR_REACH) continue;

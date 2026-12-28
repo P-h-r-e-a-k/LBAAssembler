@@ -11,12 +11,24 @@ namespace ScriptRoundTrip;
 // outside (ApronSuit) or the things on its apron (ApronThings), straight from the code, as the game's camera sees them in the island's
 // palette (RESS.HQR 30): <out>/c<generic>.png as they stand -- or, an animation asked for, c<generic>_<animation>_<nn>.png, `frames` moments
 // evenly along its loop, posed the engine's way.
+// moonapron <game folder> <out folder> text <scene>...: a scene's scripts.
 internal static class MoonApronPreview
 {
     public static int Run(string[] args)
     {
         var game = args[1]; var outDir = args[2]; var crew = args[3] == "crew";
         Directory.CreateDirectory(outDir);
+        if (args[3] == "text")
+        {
+            // (a built scene's scripts, an actor after another, into <out>/s<scene>.txt)
+            foreach (var n in args.Skip(4).Select(int.Parse))
+            {
+                var store = new LBAAssembler.Scenes.SceneStore(LBAAssembler.Scenes.SceneGame.Lba2, game); var model = store.Load(n);
+                var scripts = LBAAssembler.LbaScript.SceneScripts.Load(store.LoadRecord(n), n, null);
+                File.WriteAllLines(Path.Combine(outDir, $"s{n}.txt"), model.Actors.Select((a, i) => $"==== actor {i}: entity {a.Entity} body {a.Body} at ({a.X},{a.Y},{a.Z}) beta {a.Beta} flags 0x{a.Flags:x} armour {a.Armor}\n{scripts.GetText(i, LBAAssembler.LbaScript.ScriptKind.Life)}\n---- track\n{scripts.GetText(i, LBAAssembler.LbaScript.ScriptKind.Track)}"));
+            }
+            return 0;
+        }
         string? Opt(string name) => args.FirstOrDefault(a => a.StartsWith(name + "="))?[(name.Length + 1)..];
         var scale = Opt("scale") is { } sc ? float.Parse(sc, System.Globalization.CultureInfo.InvariantCulture) : 0.16f;
         var betas = Opt("betas")?.Split(',').Select(int.Parse).ToArray();
