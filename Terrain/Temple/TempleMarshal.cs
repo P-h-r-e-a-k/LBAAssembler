@@ -72,11 +72,14 @@ internal static class TempleMarshal
     // every other track's: the Imperial Hotel's Sup in her bikini (GridGirl), as big as she is and a little more -- seen from the cars
     public static readonly Rig GridGirlRig = new("the Imperial Hotel's Sup in her bikini", GridGirl.Entity, GridGirl.Retail, Body, Plinth, Ready, Raise, Drop, Wave,
         8, 9, 10, 5, 6, 7, 3, 20, 1.15, GridGirl.Remodel, Upright: true);
-    // The flag marshal a track's island has: the Temple's own, Twinsun's three tracks' the same, every other's the Sup
+    // The Emerald Moon's: the same in a suit, a glass helmet and bottles on her back (Moon.MoonMarshal) -- bodies of her own on the same entity,
+    // its animations the grid girl's, which go in before her (Install)
+    public static readonly Rig MoonRig = GridGirlRig with { Who = "the grid girl in a spacesuit", Body = 45, Plinth = 46, Remodel = Moon.MoonMarshal.Remodel };
+    // The flag marshal a track's island has: the Temple's own, Twinsun's three tracks' the same, the Moon's in a suit, every other's the Sup
     public static Rig For(RaceTrackIsland island)
     {
         var from = island.SharedFrom ?? island;
-        return from == RaceTrackIsland.Temple || from == RaceTrackIsland.Citadel || from == RaceTrackIsland.CitadelStorm || from == RaceTrackIsland.Desert ? TempleRig : GridGirlRig;
+        return from == RaceTrackIsland.Temple || from == RaceTrackIsland.Citadel || from == RaceTrackIsland.CitadelStorm || from == RaceTrackIsland.Desert ? TempleRig : from == RaceTrackIsland.Emerald ? MoonRig : GridGirlRig;
     }
     // (model units, before Scale) the poles: how far behind the fist and ahead of it they reach, half their thickness, the brass tip's length;
     // the cloth: its hoist (along the pole, from the tip back) and its fly (out from the pole), in columns (two a strip) and the chequered
@@ -108,7 +111,9 @@ internal static class TempleMarshal
         var entity = Lba2EntityTable.Parse(table).Entities.FirstOrDefault(e => e.Id == r.Entity);
         if (entity is null || RaceTrackGuards.BodyOf(table, r.Entity, 0) != r.Retail || !entity.Anims.Any(a => a.Generic == 0))
             return new() { $"WARNING: the flag marshal: entity {r.Entity} isn't {r.Who} (BODY.HQR {r.Retail}) -- none made" };
-        if (entity.Bodies.Any(b => b.Generic == r.Body || b.Generic == r.Plinth) || entity.Anims.Any(a => a.Generic == r.Ready || a.Generic == r.Raise || a.Generic == r.Drop || a.Generic == r.Wave))
+        var hasAnims = r == MoonRig && new[] { r.Ready, r.Raise, r.Drop, r.Wave }.All(g => entity.Anims.Any(a => a.Generic == g));
+        if (r == MoonRig && !hasAnims) return new() { $"WARNING: the flag marshal: {r.Who}: the grid girl's animations aren't there -- none made" };
+        if (entity.Bodies.Any(b => b.Generic == r.Body || b.Generic == r.Plinth) || !hasAnims && entity.Anims.Any(a => a.Generic == r.Ready || a.Generic == r.Raise || a.Generic == r.Drop || a.Generic == r.Wave))
             return new() { $"WARNING: the flag marshal: entity {r.Entity} already has body {r.Body} or {r.Plinth} or one of animations {r.Ready}-{r.Wave} -- none made" };
         var retail = HqrArchive.Open(bodyPath).Read(r.Retail);
         var bytes = Make(retail, out var standing, r);
@@ -116,7 +121,7 @@ internal static class TempleMarshal
         var bare = Make(retail, out _, r, flags: false);
         var greenOnly = Make(retail, out _, r, check: false);
         var checkOnly = Make(retail, out _, r, green: false);
-        var anims = Anims(standing, HqrArchive.Open(animPath).Read(entity.Anims.First(a => a.Generic == 0).Anim), r);
+        var anims = hasAnims ? Array.Empty<Anim>() : Anims(standing, HqrArchive.Open(animPath).Read(entity.Anims.First(a => a.Generic == 0).Anim), r);
         var bodyIndex = HqrArchive.CountEntries(bodyPath);
         var bodies = File.ReadAllBytes(bodyPath);
         foreach (var body in new[] { bytes, plinth, bare, greenOnly, checkOnly }) bodies = HqrWriter.AppendEntry(bodies, HqrWriter.StoredEntry(body));
@@ -131,13 +136,13 @@ internal static class TempleMarshal
         table = RaceTrackBaldinoCar.WithBody(table, r.Entity, r.Body + GreenOnly, bodyIndex + 3);
         table = RaceTrackBaldinoCar.WithBody(table, r.Entity, r.Body + CheckOnly, bodyIndex + 4);
         var generics = new[] { r.Ready, r.Raise, r.Drop, r.Wave };
-        for (var k = 0; k < generics.Length; k++) table = RaceTrackJumpAnim.WithAnim(table, r.Entity, generics[k], animIndex + k);
+        for (var k = 0; k < anims.Length; k++) table = RaceTrackJumpAnim.WithAnim(table, r.Entity, generics[k], animIndex + k);
         File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
         return new()
         {
             (r == TempleRig ? "the Temple of Bú's flag marshal" : "the flag marshal") + $": {r.Who} (BODY.HQR {r.Retail}), the start flag and the chequered flag in her hands, {r.Scale} " +
             $"times as big -- BODY.HQR {bodyIndex} ({standing.Vertices.Count} points, {standing.Bones.Count} bones), entity {r.Entity}'s body {r.Body}; her plinth BODY.HQR " +
-            $"{bodyIndex + 1}, its body {r.Plinth}; ready, the raise, the drop and the wave ANIM.HQR {animIndex}-{animIndex + 3}, its animations {r.Ready}-{r.Wave}",
+            $"{bodyIndex + 1}, its body {r.Plinth}; ready, the raise, the drop and the wave {(hasAnims ? "the grid girl's" : $"ANIM.HQR {animIndex}-{animIndex + 3}")}, its animations {r.Ready}-{r.Wave}",
         };
     }
 

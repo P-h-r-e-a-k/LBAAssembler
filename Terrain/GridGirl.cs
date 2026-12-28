@@ -186,6 +186,7 @@ internal static class GridGirl
         private readonly List<(int[] Points, int Colour, bool Outward)> polys = new();
         // (the polygons made by Face: each facing the way given, not out from the body's middle)
         private readonly Dictionary<int[], Vector3> facing = new(ReferenceEqualityComparer.Instance);
+        private readonly List<(int[] Points, int Colour, Vector3 Want, int Type)> plain = new();
         private Vector3[] world;
 
         public Edit(PalaceTorturers.Parts parts) { p = parts; world = p.World(); }
@@ -267,6 +268,7 @@ internal static class GridGirl
                 BinaryPrimitives.WriteUInt16LittleEndian(p.Spheres.AsSpan(r + 4), (ushort)Move(BinaryPrimitives.ReadUInt16LittleEndian(p.Spheres.AsSpan(r + 4))));
             foreach (var list in handed) for (var k = 0; k < list.Length; k++) list[k] = Move(list[k]);
             foreach (var poly in polys) for (var k = 0; k < poly.Points.Length; k++) poly.Points[k] = Move(poly.Points[k]);
+            foreach (var poly in plain) for (var k = 0; k < poly.Points.Length; k++) poly.Points[k] = Move(poly.Points[k]);
             var movedMade = made.Select(Move).ToList(); made.Clear(); foreach (var m in movedMade) made.Add(m);
             for (var k = 0; k < at.Length; k++)
             {
@@ -292,6 +294,9 @@ internal static class GridGirl
             polys.Add((copy, colour, false));
             facing[copy] = want;
         }
+        // A polygon seen through (what is behind it takes its ramp), or one with a colour of its own, unlit; wound to face `want`
+        public void Pane(int[] points, int colour, Vector3 want) => plain.Add((points.ToArray(), colour, want, 2));
+        public void Flat(int[] points, int colour, Vector3 want) => plain.Add((points.ToArray(), colour, want, 0));
         // A sphere on `bone` at a place (as the body stands): its colour, its radius
         public void AddSphere(int bone, Vector3 at, int radius, int colour)
         {
@@ -359,6 +364,15 @@ internal static class GridGirl
                     return r;
                 }).ToList()));
             }
+            foreach (var group in plain.GroupBy(q => (Quad: q.Points.Length == 4, q.Type)).OrderBy(g => g.Key.Type))
+                p.Blocks.Add(((group.Key.Quad ? 0x8000 : 0) | group.Key.Type, group.Select(q =>
+                {
+                    var r = new byte[12];
+                    var points = Vector3.Dot(PalaceTorturers.Newell(q.Points.Select(i => world[i]).ToArray()), q.Want) >= 0 ? q.Points : q.Points.Reverse().ToArray();
+                    for (var k = 0; k < points.Length; k++) BinaryPrimitives.WriteUInt16LittleEndian(r.AsSpan(k * 2), (ushort)points[k]);
+                    BinaryPrimitives.WriteUInt16LittleEndian(r.AsSpan(8), (ushort)q.Colour);
+                    return r;
+                }).ToList()));
             var bytes = p.Write();
             // (her box: round her as she stands now -- no reflection behind her)
             var w = p.World();

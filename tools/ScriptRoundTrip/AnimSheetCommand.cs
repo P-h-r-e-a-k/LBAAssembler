@@ -18,6 +18,19 @@ internal static class AnimSheetCommand
         return 0;
     }
 
+    // moonmarshal <game folder> <out.png> <ANIM.HQR entry>...: the Emerald Moon's flag marshal in her spacesuit (Moon/MoonMarshal), no flags
+    public static int MoonMarshal(string[] args)
+    {
+        var retail = HqrArchive.Open(Path.Combine(args[1], "BODY.HQR")).Read(LBAAssembler.Terrain.GridGirl.Retail);
+        var plain = LbaBodyStudio.Body.Read(LBAAssembler.Terrain.GridGirl.Remodel(retail), 2, allowStatic: true);
+        var head = plain.World().Skip(plain.Bones[4].Start).Take(plain.Bones[4].Count).ToArray();
+        Console.WriteLine($"her head: x {head.Min(v => v.X):0}..{head.Max(v => v.X):0}, y {head.Min(v => v.Y):0}..{head.Max(v => v.Y):0}, z {head.Min(v => v.Z):0}..{head.Max(v => v.Z):0}");
+        var body = LbaBodyStudio.Body.Read(LBAAssembler.Terrain.Moon.MoonMarshal.Remodel(retail), 2, allowStatic: true);
+        Console.WriteLine($"in her suit: {body.Vertices.Count} points, {body.Faces.Count} polygons");
+        Render(body, args.Skip(3).Select(a => HqrArchive.Open(Path.Combine(args[1], "ANIM.HQR")).Read(int.Parse(a))).ToList(), args[2]);
+        return 0;
+    }
+
     // boxanims <game folder> <out folder>: the boxing's animations drawn before they go into a game -- Bruno's (the kangaroo in his gloves
     // and shorts: bruno.png) and Twinsen's (twinsen.png)
     public static int Boxers(string[] args)

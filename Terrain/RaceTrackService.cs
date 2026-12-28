@@ -743,6 +743,8 @@ internal static class RaceTrackService
             if (session.Party) log.AddRange(LBAAssembler.Terrain.Temple.TempleHalloween.PartyInstall(gameDirectory));
             // (and every other track's flag marshal, the Sup in her bikini, after everything else's: no body moves -- TempleMarshal.GridGirlRig)
             if (session.GridGirl) { log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.Install(gameDirectory, LBAAssembler.Terrain.Temple.TempleMarshal.GridGirlRig)); log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.InstallLying(gameDirectory)); }
+            // (and the Emerald Moon's, the same in a spacesuit: TempleMarshal.MoonRig)
+            if (session.MoonGirl) log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.Install(gameDirectory, LBAAssembler.Terrain.Temple.TempleMarshal.MoonRig));
             // (and the story's racing overalls in the tunic's place and racing helmet in the pearl's -- Twinsen's bodies, the inventory's
             // models and texts -- after every body is made: none moves, the cars' drivers are their own -- Citadel/CitadelOveralls)
             // (the hoverboard in the protopack's place, before them: his bodies with it the overalls recolour too -- Citadel/CitadelHoverboard)
@@ -810,7 +812,7 @@ internal static class RaceTrackService
     // all of them, and each track's record for RACETRACK.JSON, in the order built.
     public sealed class BuildSession
     {
-        public bool CharacterCars, Baldino, SmallCars, Oil, CastCars, GuardBodies, Torturers, Marshal, GridGirl, Risers, Party;
+        public bool CharacterCars, Baldino, SmallCars, Oil, CastCars, GuardBodies, Torturers, Marshal, GridGirl, MoonGirl, Risers, Party;
         // (Build's: the palace dungeon's torturers made when every track is -- Finish)
         public bool Together;
         public int? OilIcon, SuperJetModel, TwinsenSmall, GoldIcon, LavaBallModel, GravyBall;
@@ -1343,10 +1345,14 @@ internal static class RaceTrackService
             placed.PitCrew = RaceTrackPitCrew.Place(placed);
             if (placed.PitCrew is { } pit) placed.Notes.Add($"Zoe's pit box: at ({pit[4] / 512.0:0.##}, {pit[5] / 512.0:0.##}), the floor {pit[6]}, turned {pit[7]}");
             var rig = LBAAssembler.Terrain.Temple.TempleMarshal.For(options.Island);
-            var girl = rig == LBAAssembler.Terrain.Temple.TempleMarshal.GridGirlRig;
+            var girl = rig != LBAAssembler.Terrain.Temple.TempleMarshal.TempleRig;
+            // (the Moon's: the grid girl's animations first, then her own bodies)
+            var moon = rig == LBAAssembler.Terrain.Temple.TempleMarshal.MoonRig && !session.MoonGirl;
+            if (moon) session.MoonGirl = true;
+            if (girl && session.GridGirl && moon && !session.Together) log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.Install(gameDirectory, rig));
             if (girl ? session.GridGirl : session.Marshal) continue;
             if (girl) session.GridGirl = true; else session.Marshal = true;
-            if (!session.Together) { log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.Install(gameDirectory, rig)); if (girl) log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.InstallLying(gameDirectory)); }
+            if (!session.Together) { log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.Install(gameDirectory, girl ? LBAAssembler.Terrain.Temple.TempleMarshal.GridGirlRig : rig)); if (girl) log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.InstallLying(gameDirectory)); if (moon) log.AddRange(LBAAssembler.Terrain.Temple.TempleMarshal.Install(gameDirectory, rig)); }
         }
         // ... and the Temple of Bú's risers' body (the race file names it by its entity), at the end of a build of several tracks, or here
         if (report.Spooks.Any(s => s.Kind == "riser" && s.Entity >= 0) && !session.Risers)
