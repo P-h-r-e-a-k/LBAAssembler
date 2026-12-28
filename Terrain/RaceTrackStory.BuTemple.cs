@@ -124,7 +124,8 @@ internal static partial class RaceTrackStory
     private const int YardOffered = 40, YardBoarding = 41, YardBlackGone = 42, YardFetched = 43, YardCarStill = 44, YardBarrierUp = 45, YardHoldZone = 1;
     // the race file's word for the yard's cut scenes: the car stands still with him in it while the variable is on (set_dir_obj(0, NO_MOVE)
     // takes him out of it, and a game saved on the first arrival's look began with him walking about the gallery)
-    internal static string YardCarLine() => $"car_still={Bu.YardScene} {YardCarStill}";
+    // (and in the Sanctum while its bars go up, braking to a stop: the camera is on them)
+    internal static string YardCarLine() => $"car_still={Bu.YardScene} {YardCarStill}\ncar_still={Bu.RoadScene} {SunCarStill} 7000";
     private static void BuYardStory(BuHelp h)
     {
         var (b, Say, Person, Prop) = h;
@@ -646,7 +647,7 @@ void comportement_2()
     }
 
     // ---- scene 10: the Temple Road
-    private const int KeeperGreeted = 40, DoorsOpen = 41, SunStep = 42, DoorEastZone = 1, DoorWestZone = 2, SunZone = 3;
+    private const int KeeperGreeted = 40, DoorsOpen = 41, SunStep = 42, SunCarStill = 43, DoorEastZone = 1, DoorWestZone = 2, SunZone = 3;
     private static void BuRoadStory(BuHelp h)
     {
         var (b, Say, Person, Prop) = h;
@@ -770,6 +771,7 @@ void comportement_1()
             {{
                 set_var_cube({SunStep}, 3);
                 set_var_game({SanctumVar}, 1);
+                set_var_cube({SunCarStill}, 1);
                 cinema_mode(1);
                 cam_follow({{a:bars}});
                 set_track_obj({{a:bars}}, label_1);
@@ -789,6 +791,7 @@ void comportement_1()
     {{
         cam_follow(0);
         cinema_mode(0);
+        set_var_cube({SunCarStill}, 0);
         set_armure_obj({{a:bars}}, {WalkOverArmour});
         set_comportement(comportement_0);
     }}

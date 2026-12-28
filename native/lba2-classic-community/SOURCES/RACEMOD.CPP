@@ -8905,14 +8905,19 @@ void RaceMod_Story(void) {
     else if (s_blScene >= 0 && CubeMode == CUBE_INTERIEUR && (S32)NumCube == s_blScene && NewCube == -1) FirstTime = AFF_ALL_FLIP;
     // (Twinsen's car driven in a room, drive_in=: the room's camera put over the car as it nears the picture's edge, as the game's own does
     // for him on foot -- in the car it never did, and the car drove on out of the picture, the camera left at the door it came in by:
-    // the Temple of Bú driven through, 2026-11-19)
-    if (Comportement == C_BUGGY && CubeMode == CUBE_INTERIEUR && NewCube == -1 && !CameraZone && !CinemaMode && RaceMod_DriveIn((S32)NumCube)) {
-        const T_OBJET *car = &ListObjet[NUM_PERSO];
+    // the Temple of Bú driven through, 2026-11-19; and over what a scene has the camera follow, cam_follow(): it stayed on the car while the
+    // look round the temple's yard went by unseen, 2026-12-28 -- put a little ahead of it, as the game's own is, bars or none)
+    const int watched = NumObjFollow != NUM_PERSO && (S32)NumObjFollow < NbObjets;
+    if (Comportement == C_BUGGY && CubeMode == CUBE_INTERIEUR && NewCube == -1 && !CameraZone && (!CinemaMode || watched) && RaceMod_DriveIn((S32)NumCube)) {
+        const T_OBJET *car = &ListObjet[watched ? NumObjFollow : NUM_PERSO];
         PtrProjectPoint(car->Obj.X, car->Obj.Y, car->Obj.Z);
         if (Xp < ClipWindowXMin + 120 || Xp > ClipWindowXMax - 140 || Yp < ClipWindowYMin + 100 || Yp > ClipWindowYMax - 80) {
-            StartXCube = car->Obj.X / SIZE_BRICK_XZ;
+            const S32 xm = car->Obj.X / SIZE_BRICK_XZ, zm = car->Obj.Z / SIZE_BRICK_XZ;
+            StartXCube = watched ? xm + (xm - StartXCube) / 2 : xm;
             StartYCube = car->Obj.Y / SIZE_BRICK_Y;
-            StartZCube = car->Obj.Z / SIZE_BRICK_XZ;
+            StartZCube = watched ? zm + (zm - StartZCube) / 2 : zm;
+            if (StartXCube < 0) StartXCube = 0;
+            if (StartZCube < 0) StartZCube = 0;
             if (StartXCube >= SIZE_CUBE_X) StartXCube = SIZE_CUBE_X - 1;
             if (StartZCube >= SIZE_CUBE_Z) StartZCube = SIZE_CUBE_Z - 1;
             CameraCenter(0);
@@ -19366,6 +19371,9 @@ U8 *RaceMod_HeroAnimTable(S32 numobj) {
 S32 RaceMod_NoCinema(void) {
     // (a car ferry's crossing, car_ferry='s hold: its bars and films, as on foot)
     if (FerryHolding()) return 0;
+    // (nor one that has the car stand still for it, car_still=: without its bars the car only seemed not to drive -- the user, 2026-12-28, of
+    // the first look round the Temple of Bú's yard: "I've just entered one of the new rooms in the temple of Bu, the car doesn't seem to drive")
+    if (CarStill() != NULL) return 0;
     // (Mr. Paul's lesson, drive_tips=: the car stopped for it, his words a cut scene's)
     if (TipsState() == 1) return 0;
     // (the win's pull-up watched, win_pull=: Twinsen out of his car, the story's words a cut scene -- its bars (the user, 2026-11-30, of
