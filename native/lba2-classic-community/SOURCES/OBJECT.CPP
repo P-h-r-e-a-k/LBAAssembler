@@ -23,6 +23,7 @@
 
 #include "INPUT.H"
 #include "RACESKATE.H" /* RaceSkate_Dir: the skate park's board turns him itself */
+#include "RACESTEAM.H" /* RaceSteam_Zone: the refinery's steam pushes back */
 #include "RACEGLIDE.H" /* RaceGlide_Dir: Beacon Head's clockwork wings turn him in flight */
 #ifdef ENABLE_POLY_RECORDING
 #include <SNAPSHOT/POLY_RECORDING.H>
@@ -8050,6 +8051,8 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
                 break;
 
             case 8: // zone hit
+                // (a jet of the Francos' refinery: it blows him back the way he came and never kills -- RACESTEAM.CPP)
+                if (RaceSteam_Zone(numobj, ptrz)) break;
                 if (!ptrz->Info3 AND ptrz->Info1) {
                     if (ptrobj->LifePoint > 0)
                         HitObj(numobj, numobj, ptrz->Info1, ptrobj->Obj.Beta);

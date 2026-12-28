@@ -899,6 +899,8 @@ internal static class RaceCarEngineFile
                 foreach (var line in RaceTrackStory.FerryLines(gameDirectory)) text.Append(line + "\n");
                 // (the Temple of Bù's yard's cut scenes: RaceTrackStory.BuTemple)
                 text.Append(RaceTrackStory.YardCarLine() + "\n");
+                // (the Francos' refinery's jets of steam: FrancoRefinery.Refinery, the engine's RACESTEAM.CPP)
+                text.Append(FrancoRefinery.Refinery.SteamLines);
                 // (the speedrun records' slates by Kash's tomb: their plaques -- RaceTrackStory.Desert, KashSlates)
                 foreach (var line in RaceTrackStory.SlatePlaqueLines()) text.Append(line + "\n");
                 // (the Francos' refinery's gate opening: RaceTrackStory.FrancoTrail)

@@ -36,6 +36,10 @@ internal sealed class BrickBake
         public required Skin Paint;
         // only takes light from the others: a thing of the game's own bricks (its table), the room's walls
         public bool Unseen;
+        // over 0: hung flat on a wall or painted on a floor -- what is seen of it is drawn into the brick of the unseen solid behind it (the
+        // room's wall, its floor) within so many units along the camera's look, and stops nobody walking along it (the Francos' refinery's
+        // pipes and lamps, 2026-12-28)
+        public float Sink;
         // how much of its own colour it shows whatever the light (a lamp's glass, a lit window): 0 none, 1 all of it
         public Func<Vector3, Vector3, float>? Glow;
         public Vector3 Low, Top;
@@ -317,9 +321,9 @@ internal sealed class BrickBake
             {
                 int sx = left + px, sy = top + py;
                 Vector3 Start(float ox, float oy) => Through(sx + ox, sy + oy) + Eye * 20000;
-                if (Trace(Start(0.5f, 0.5f), -Eye, 40000, false, true, out var t, out _, out _) is null) continue;
+                if (Trace(Start(0.5f, 0.5f), -Eye, 40000, false, true, out var t, out _, out _) is not { } first) continue;
                 var seen = Start(0.5f, 0.5f) - Eye * t;
-                if (!Inside(seen) || CellOf(seen, sx, sy, (x0, y0, z0), (x1, y1, z1)) is not { } cell) continue;
+                if (!Inside(seen) || CellOf(first.Sink > 0 ? Behind(seen, first.Sink) : seen, sx, sy, (x0, y0, z0), (x1, y1, z1)) is not { } cell) continue;
                 // (the pixel's colour: four points of it, those that meet something)
                 var sum = Vector3.Zero;
                 var n = 0;
@@ -350,6 +354,20 @@ internal sealed class BrickBake
                 image.Set(left + px - bx, top + py - by, pixels[py * w + px]);
             }
         return bricks.ToDictionary(b => b.Key, b => Cropped(b.Value));
+    }
+
+    // the first unseen solid behind a seen point, at most `reach` units off: where the camera's look meets it; else the point itself
+    private Vector3 Behind(Vector3 seen, float reach)
+    {
+        var p = seen;
+        for (var k = 0; k < 8 && reach > 0; k++)
+        {
+            if (Trace(p, -Eye, reach, false, false, out var t, out _, out _) is not { } solid) break;
+            p -= Eye * t;
+            reach -= t;
+            if (solid.Unseen) return p;
+        }
+        return seen;
     }
 
     // the cell of `seen` whose brick has the picture's pixel (sx, sy) in it: its own, or -- a point on a face's very edge -- the one beside it
