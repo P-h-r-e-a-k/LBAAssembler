@@ -100,12 +100,14 @@ internal static partial class RaceTrackStory
         var props = BuProps.Entity(b.GameDirectory);
         b.Log.AddRange(BuProps.Log);
         var table = Lba2EntityTable.Load(b.GameDirectory);
-        // one of the game's people by their body (BODY.HQR), standing at a cell, nobody in anyone's way
+        // one of the game's people by their body (BODY.HQR), standing at a cell: solid, and none to be pushed about (no CHECK_OBJ_COL -- as Stella
+        // Entities' people). They were all walked through till the user, 2026-12-28: "Some of the NPCs inside the temple of Bu don't appear to
+        // have collission". (A car goes through anyone in its way as it is: RACEMOD.CPP RaceMod_CarThrough)
         SceneActorModel? Person(int bodyHqr, double cx, double cz, int y, int beta)
         {
             if (table?.KindForBody(bodyHqr) is not { } kind) { b.Log.Add($"the Temple of Bù: nobody with body {bodyHqr} in the game's entities -- left out"); return null; }
             var a = SceneOps.BlankActor(SceneGame.Lba2, (int)(cx * 512), y, (int)(cz * 512), kind.Entity);
-            a.Body = kind.Body > 127 ? (sbyte)kind.Body : kind.Body; a.Anim = 0; a.Beta = beta; a.Flags = 0x1000; a.Armor = WalkOverArmour; a.LifePoints = -1; a.Move = 0; a.HitForce = 0;
+            a.Body = kind.Body > 127 ? (sbyte)kind.Body : kind.Body; a.Anim = 0; a.Beta = beta; a.Flags = 0x1000; a.Armor = 51; a.LifePoints = -1; a.Move = 0; a.HitForce = 0;
             return a;
         }
         SceneActorModel Prop(int generic, double x, double y, double z, int beta = 0, bool stops = false, bool moves = false) =>
@@ -240,7 +242,7 @@ void comportement_2()
             if (master is not null)
             {
                 (master.X, master.Y, master.Z) = ((int)BuC(22.6), Y, (int)BuC(31.6));
-                master.Beta = 0; master.Move = 0; master.Armor = WalkOverArmour; master.LifePoints = -1;
+                master.Beta = 0; master.Move = 0; master.Armor = 51; master.Flags &= ~1u; master.LifePoints = -1;
                 if (officer is not null) master.Body = MechanicWithTool;
             }
             s.Add(master, $@"void comportement_0()
@@ -467,8 +469,10 @@ void comportement_1()
             // ---- the yard's people
             string Line(BuLine l) => BuTalker($"            message({Say(l)});");
             string Walk(params int[] points) => "label(0);\n" + string.Concat(points.Select(p => $"anim(1);\ngoto_point({p});\nanim(0);\nwait_nb_second(5);\n")) + "goto(label_0);\n";
+            // (one who walks about: he stops at Twinsen, or anyone else in his way -- CHECK_OBJ_COL -- and goes on once it's clear)
+            SceneActorModel? Walker(SceneActorModel? a) { if (a is not null) a.Flags |= 1u; return a; }
             // the yard chief on his round of the bays: the side job
-            s.Add(Person(379, 49.5, 13.5, Y, 0), BuTalker($@"            if (3 == var_game({CouplingVar}))
+            s.Add(Walker(Person(379, 49.5, 13.5, Y, 0)), BuTalker($@"            if (3 == var_game({CouplingVar}))
             {{
                 message({Say(BuLine.ChiefDone)});
             }}
@@ -493,7 +497,7 @@ void comportement_1()
             s.Add(Person(46, 45.5, 38, Y, 2048), Line(BuLine.TestMech));
             s.Add(Person(120, 51.6, 55.5, Y, 3072), Line(BuLine.Painter));
             s.Add(Person(41, 33, 54.5, Y, 2048), Line(BuLine.Fitter));
-            s.Add(Person(68, 13.5, 49.5, Y, 0), Line(BuLine.Apprentice), Walk(s.Pt(BuC(9.6), Y, BuC(55)), s.Pt(BuC(13.5), Y, BuC(49.5))));
+            s.Add(Walker(Person(68, 13.5, 49.5, Y, 0)), Line(BuLine.Apprentice), Walk(s.Pt(BuC(9.6), Y, BuC(55)), s.Pt(BuC(13.5), Y, BuC(49.5))));
             s.Add(Person(143, 7.2, 25.5, Y, 1024), Line(BuLine.FuelHand));
             s.Add(Person(119, 23.2, 38.2, Y, 1024), BuTalker($@"            if (0 == var_game({ClueTemple}))
             {{
@@ -506,13 +510,13 @@ void comportement_1()
             }}"));
             s.Add(Person(144, 38.5, 4.4, Y, 0), Line(BuLine.Dispatcher));
             s.Add(Person(46, 27, 20.6, Y, 0), Line(BuLine.PilotA));
-            s.Add(Person(143, 24.5, 21.2, Y, 1024), Line(BuLine.PilotB), Walk(s.Pt(BuC(31.5), Y, BuC(21.2)), s.Pt(BuC(24.5), Y, BuC(21.2))));
+            s.Add(Walker(Person(143, 24.5, 21.2, Y, 1024)), Line(BuLine.PilotB), Walk(s.Pt(BuC(31.5), Y, BuC(21.2)), s.Pt(BuC(24.5), Y, BuC(21.2))));
             s.Add(Person(54, 51.2, 24.6, Y, 3072), Line(BuLine.Customer));
             s.Add(Person(142, 22.5, 59.2, Y, 2048), Line(BuLine.Cook));
             s.Add(Person(133, 24.5, 57.3, Y, 3072), Line(BuLine.OffShiftA));
             s.Add(Person(48, 21.3, 57.8, Y, 1024), Line(BuLine.OffShiftB));
-            s.Add(Person(56, 12.5, 48.6, Y, 1024), Line(BuLine.PorterA), Walk(s.Pt(BuC(36), Y, BuC(49.6)), s.Pt(BuC(12.5), Y, BuC(48.6))));
-            s.Add(Person(60, 50.6, 30, Y, 2048), Line(BuLine.PorterB), Walk(s.Pt(BuC(50.6), Y, BuC(15)), s.Pt(BuC(50.6), Y, BuC(30))));
+            s.Add(Walker(Person(56, 12.5, 48.6, Y, 1024)), Line(BuLine.PorterA), Walk(s.Pt(BuC(36), Y, BuC(49.6)), s.Pt(BuC(12.5), Y, BuC(48.6))));
+            s.Add(Walker(Person(60, 50.6, 30, Y, 2048)), Line(BuLine.PorterB), Walk(s.Pt(BuC(50.6), Y, BuC(15)), s.Pt(BuC(50.6), Y, BuC(30))));
             return s.Done();
         });
     }
@@ -680,7 +684,7 @@ void comportement_2()
             // the miner in his cart at the end of his rails (the flask hunt's: how Dottie's rock fall opens)
             s.Add(Prop(BuProps.Cart, Bu.MinerCart.X, Middle, Bu.MinerCart.Z, 1024, true, false), BuStill);
             var miner = Person(222, Bu.MinerCart.X / 512.0, Bu.MinerCart.Z / 512.0, Middle + 150, 3072);
-            if (miner is not null) miner.Flags = 0;
+            if (miner is not null) { miner.Flags = 0; miner.Armor = WalkOverArmour; }   // (in his cart, which is solid)
             s.Add(miner, BuTalker(HuntMiner($"            message({Say(BuLine.Miner)});"), "", 1800));
 
             // the Great Doors: two stone leaves across the road, apart for the visit once the car stands on a plate before them
