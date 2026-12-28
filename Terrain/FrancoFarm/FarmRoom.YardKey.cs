@@ -13,12 +13,12 @@ internal static partial class FarmRoom
         // ManagerKey
         new[]
         {
-            "His racing blend, out of the plant at midnight? Roger must hear that from you, not from me. Take my yard key. I take his eggs through that gate every morning.",
-            "Son mélange de course, sorti de l'usine à minuit ? C'est à toi de le dire à Roger, pas à moi. Prends ma clé de la cour. Je passe ce portail tous les matins avec ses œufs.",
-            "Seine Rennmischung, um Mitternacht aus dem Werk? Das muss Holger von dir hören, nicht von mir. Nimm meinen Hofschlüssel. Ich bringe ihm jeden Morgen seine Eier durch dieses Tor.",
-            "¿Su mezcla de carreras, salida de la planta a medianoche? Eso tiene que oírlo Roger de ti, no de mí. Toma mi llave del patio. Cada mañana paso por esa puerta con sus huevos.",
-            "La sua miscela da corsa, fuori dallo stabilimento a mezzanotte? Roger deve sentirlo da te, non da me. Prendi la mia chiave del piazzale. Ogni mattina passo da quel cancello con le sue uova.",
-            "A mistura de corrida dele, a sair da fábrica à meia-noite? O Roger tem de ouvir isso de ti, não de mim. Leva a minha chave do pátio. Todas as manhãs passo aquele portão com os ovos dele.",
+            "His racing blend, out of the plant at midnight? Roger must hear that from you, not from me. Take my yard key. I take his eggs through that gate every morning, long before anybody's up.",
+            "Son mélange de course, sorti de l'usine à minuit ? C'est à toi de le dire à Roger, pas à moi. Prends ma clé de la cour. Je passe ce portail tous les matins avec ses œufs, bien avant que quiconque soit levé.",
+            "Seine Rennmischung, um Mitternacht aus dem Werk? Das muss Holger von dir hören, nicht von mir. Nimm meinen Hofschlüssel. Ich bringe ihm jeden Morgen seine Eier durch dieses Tor, lange bevor irgendjemand wach ist.",
+            "¿Su mezcla de carreras, salida de la planta a medianoche? Eso tiene que oírlo Roger de ti, no de mí. Toma mi llave del patio. Cada mañana paso por esa puerta con sus huevos, mucho antes de que nadie se levante.",
+            "La sua miscela da corsa, fuori dallo stabilimento a mezzanotte? Roger deve sentirlo da te, non da me. Prendi la mia chiave del piazzale. Ogni mattina passo da quel cancello con le sue uova, molto prima che qualcuno sia sveglio.",
+            "A mistura de corrida dele, a sair da fábrica à meia-noite? O Roger tem de ouvir isso de ti, não de mim. Leva a minha chave do pátio. Todas as manhãs passo aquele portão com os ovos dele, muito antes de alguém se levantar.",
         },
         // ManagerTurn
         new[]

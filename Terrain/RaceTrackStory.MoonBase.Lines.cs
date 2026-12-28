@@ -452,12 +452,12 @@ internal static partial class RaceTrackStory
         // LeaveAwake
         new[]
         {
-            "Home to the island. The refinery, the village, the gate nobody has ever once opened for me.",
-            "Je rentre sur l'île. La raffinerie, le village, le portail qu'on ne m'a jamais ouvert, pas une fois.",
-            "Nach Hause auf die Insel. Die Raffinerie, das Dorf, das Tor, das mir noch nie jemand aufgemacht hat.",
-            "A casa, a la isla. La refinería, el pueblo, la puerta que nadie me ha abierto nunca.",
-            "A casa, sull'isola. La raffineria, il villaggio, il cancello che nessuno mi ha mai aperto.",
-            "De volta para a ilha. A refinaria, a vila, o portão que ninguém nunca abriu para mim.",
+            "Home to the island. The refinery, the village, those big gates. I've never seen them open, and I don't know anybody who has.",
+            "Je rentre sur l'île. La raffinerie, le village, ce grand portail. Je ne l'ai jamais vu ouvert, et je ne connais personne qui l'ait vu.",
+            "Nach Hause auf die Insel. Die Raffinerie, das Dorf, das große Tor. Ich habe es nie offen gesehen, und ich kenne auch niemanden, der das hat.",
+            "A casa, a la isla. La refinería, el pueblo, esa puerta enorme. Nunca la he visto abierta, ni conozco a nadie que la haya visto.",
+            "A casa, sull'isola. La raffineria, il villaggio, quel grande cancello. Non l'ho mai visto aperto, e non conosco nessuno che l'abbia visto.",
+            "De volta para a ilha. A refinaria, a vila, aquele portão enorme. Eu nunca o vi aberto, nem conheço ninguém que tenha visto.",
         },
         // LeaveWon
         new[]

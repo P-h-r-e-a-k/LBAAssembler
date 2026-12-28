@@ -1257,7 +1257,7 @@ has to follow bread crumbs in order to locate him".)
 
     Q_HENS = 3. With Q_FUEL 5 or more (Mr. Kurtz has read the can), then or whenever he is asked after it:
     > **The manager:** "His racing blend, out of the plant at midnight? Roger must hear that from you, not from me. Take my yard key. I
-    > take his eggs through that gate every morning."
+    > take his eggs through that gate every morning, long before anybody's up."
 
     Found: Yard key (inventory slot 19, kind 5). Variable 400 = 1; the hatch's arrow off, the gate's on (position 212: position 108's
     place a second time). Before Q_FUEL 5 instead:

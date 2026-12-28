@@ -1280,7 +1280,7 @@ again, the hens are wound back up, and Twinsen tries again. Only the laser pisto
 wound them up and let them loose, and the whole village was out chasing hens till dawn. Nobody was watching the refinery."
 
 **The manager:** "His racing blend, out of the plant at midnight? Roger must hear that from you, not from me. Take my yard key. I take
-his eggs through that gate every morning."
+his eggs through that gate every morning, long before anybody's up."
 
 **Found:** Yard key. The holomap's arrow moves to the refinery's south gate, at the top of the dirt road from the village.
 
