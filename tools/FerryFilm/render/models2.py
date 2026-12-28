@@ -654,7 +654,8 @@ def raph(s, pose=None, head=None):
                 shp = vec(side * 0.155, sy - 0.01, 0.0)
                 tgt, fw, pn = _hand_args(p, key, side)
                 tgt = _to_local(s, body_m, tgt); fw = _to_local(s, body_m, fw, 0.0); pn = _to_local(s, body_m, pn, 0.0)
-                elbow, wrist = M.ik(shp, tgt - unit(fw) * 0.055, 0.19, 0.19, (side * 0.9, -0.8, -0.35))
+                # (the elbow's way: out, down and back, or the pose's hand_l_pole / hand_r_pole, in his body's frame)
+                elbow, wrist = M.ik(shp, tgt - unit(fw) * 0.055, 0.19, 0.19, p.get(key + '_pole', (side * 0.9, -0.8, -0.35)))
                 ua = unit(elbow - shp)
                 cuff_ = shp + (elbow - shp) * 0.8
                 s.rcone(ar, 'tshirt', shp, cuff_ + ua * 0.03, 0.055, 0.045, k=0.03)                 # the sleeve: wide, nearly to the elbow,

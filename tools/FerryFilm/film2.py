@@ -923,6 +923,13 @@ def zoe_pose(t):
 
 
 # ---------------------------------------------------------------- Raph and his lantern (he faces north-north-west)
+ELBOW_OUT = vec(-0.9, -0.8, -0.35)         # Raph's left elbow's way (his body's frame) as models2.raph has it: out, down and back
+ELBOW_POT = vec(-1.0, -0.5, 0.5)           # ... through the pot's shot, seen from his left: forward of his side, or the forearm
+                                           # on its way to his chest goes through the edge of it
+ELBOW_FLAIL = vec(-0.3, -0.8, 0.5)         # ... and as he jumps: down and forward, under the hand
+FLAIL = vec(-0.235, 0.47, 0.27)            # his left hand flung up at the thunder: beside his head, in front of that shoulder
+
+
 def raph_pose(t):
     g = gust(t, 3.0)
     cringe = keys(t, [(CRINGE - 0.01, 0.0), (CRINGE + 0.1, 1.0), (JOLT, 1.0), (JOLT + 0.08, 0.0)])
@@ -951,8 +958,12 @@ def raph_pose(t):
     lan = hs(vec(0.2 + 0.01 * g + 0.03 * zlook, 0.14 + 0.08 * jolt - 0.03 * cringe + 0.12 * zlook, 0.17 + 0.03 * zlook), vec(0.1, 0.2, 1),
              vec(-0.6, 0.6, 0), 0.92, 0.0)
     hug = hs(vec(0.05, 0.27, 0.14), vec(1, 0.1, 0.1), vec(0, 0, -1), 0.5, 0.2)
-    flail = hs(vec(-0.28, 0.5, 0.12), vec(-0.3, 1, 0), vec(0, 0, 1), 0.0, 1.0)
+    # (flung up in front of his shoulder, the elbow down and forward: out to his side the lamp room's door stands 6 cm from
+    # that shoulder, and it swallowed his elbow and upper arm -- the forearm ended in the air)
+    flail = hs(vec(FLAIL[0], FLAIL[1], FLAIL[2]), vec(-0.25, 1, 0.1), vec(0, 0, 1), 0.0, 1.0)
     left = keys(t, [(JOLT, hug), (JOLT + 0.12, flail), (JOLT + 0.9, flail), (JOLT + 1.6, hug)])
+    rest = ELBOW_POT if mark('pot') <= t < mark('close') else ELBOW_OUT
+    p['hand_l_pole'] = keys(t, [(JOLT, rest), (JOLT + 0.12, ELBOW_FLAIL), (JOLT + 0.9, ELBOW_FLAIL), (JOLT + 1.6, rest)])
     set_hand(p, 'hand_l', left); set_hand(p, 'hand_r', lan)
     return p, g
 
