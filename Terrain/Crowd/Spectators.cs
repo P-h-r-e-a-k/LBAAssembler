@@ -25,8 +25,9 @@ internal static class Spectators
     // how far there is room for the feet of someone stood up in front of it (the next row's back rests, or a barrier)
     public sealed record Chair(float Top, float Back, float Room);
     // Someone in a seat: who (a place in the fans' list), where their feet's level's middle is (island units: the cube's times 32768, and the
-    // place in it), the way they face (0 south, 1024 east, 2048 north, 3072 west)
-    public sealed record Taken(int Fan, float X, float Y, float Z, int Beta);
+    // place in it), the way they face (0 south, 1024 east, 2048 north, 3072 west); `when`: there while a game variable is within two values,
+    // whether the race can be driven or not (the Moon's Gallery's, as the station comes on again)
+    public sealed record Taken(int Fan, float X, float Y, float Z, int Beta, (int Var, int From, int To)? When = null);
 
     // Each one's animations: two sitting (the second half a turn on, for the second of the two who share a body), cheering, up
     public const int AnimsEach = 4;
@@ -293,7 +294,7 @@ internal static class Spectators
         HqrWriter.ReplaceInFile(ressPath, 44, table);
         foreach (var (entry, name) in names)
             File.WriteAllText(Path.Combine(gameDirectory, HqdWriter.SidecarName("BODY.HQR")), HqdWriter.Describe(gameDirectory, "BODY.HQR", Scenes.SceneGame.Lba2, entry, name), Encoding.Latin1);
-        var text = new StringBuilder($"# {what} (RACEMOD.CPP crowd=): spectator=<entity> <body> <sitting> <cheering> <up> <the head's bone, -1 none> <x> <y> <z> <turn>\n");
+        var text = new StringBuilder($"# {what} (RACEMOD.CPP crowd=): spectator=<entity> <body> <sitting> <cheering> <up> <the head's bone, -1 none> <x> <y> <z> <turn> [<var> <from> <to>]\n");
         foreach (var line in more) text.Append(line).Append('\n');
         var seen = new int[fans.Count];
         var seats = 0;
@@ -301,7 +302,7 @@ internal static class Spectators
         {
             if (head[t.Fan] is not { } bone) continue;
             var first = t.Fan * AnimsEach;
-            text.Append($"spectator={entity} {t.Fan} {first + seen[t.Fan]++ % 2} {first + 2} {first + 3} {bone} {(int)MathF.Round(t.X)} {(int)MathF.Round(t.Y)} {(int)MathF.Round(t.Z)} {t.Beta}\n");
+            text.Append($"spectator={entity} {t.Fan} {first + seen[t.Fan]++ % 2} {first + 2} {first + 3} {bone} {(int)MathF.Round(t.X)} {(int)MathF.Round(t.Y)} {(int)MathF.Round(t.Z)} {t.Beta}{(t.When is { } w ? $" {w.Var} {w.From} {w.To}" : "")}\n");
             seats++;
         }
         File.WriteAllText(Path.Combine(gameDirectory, file), text.ToString());

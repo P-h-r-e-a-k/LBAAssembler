@@ -95,7 +95,7 @@ internal static class MiscPreview
         return 0;
     }
 
-    private static (byte R, byte G, byte B)[] Palette(string game, int entry)
+    internal static (byte R, byte G, byte B)[] Palette(string game, int entry)
     {
         var raw = IslandMapRenderer.LoadPaletteEntry(game, entry);
         var six = raw.Take(768).Max() <= 63;

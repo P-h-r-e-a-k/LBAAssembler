@@ -66,18 +66,20 @@ internal static class CyclePreview
         return 0;
     }
 
-    // spectators <game> <out folder> [scale] [fan...]: each of the grandstand's people (CitadelSpectators.Fans) five times on a row of its
-    // seats -- sitting, sitting half a turn on, cheering twice, up -- from its front, and how each one's body fits the seat
+    // spectators <game> <out folder> [scale] [fan...] [moon]: each of the grandstand's people (CitadelSpectators.Fans) five times on a row of its
+    // seats -- sitting, sitting half a turn on, cheering twice, up -- from its front, and how each one's body fits the seat (moon: the Moon's
+    // Gallery's six, GalleryPeople.Fans, on the same row)
     public static int Spectators(string[] args)
     {
+        var moon = args.Contains("moon"); args = args.Where(a => a != "moon").ToArray();
         var raw = LBAAssembler.Terrain.IslandMapRenderer.LoadPalette(args[1], "CITABAU");
-        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        var palette = moon ? MiscPreview.Palette(args[1], 30) : Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
         Directory.CreateDirectory(args[2]);
         var scale = args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 0.25f;
         var only = args.Skip(4).Select(int.Parse).ToHashSet();
         var bodies = HqrArchive.Open(Path.Combine(args[1], "BODY.HQR"));
-        var fans = LBAAssembler.Terrain.Citadel.CitadelSpectators.Fans;
-        var chair = LBAAssembler.Terrain.Citadel.CitadelGrandstand.Chair;
+        var fans = moon ? LBAAssembler.Terrain.Moon.GalleryPeople.Fans : LBAAssembler.Terrain.Citadel.CitadelSpectators.Fans;
+        var chair = moon ? LBAAssembler.Terrain.Moon.GalleryPeople.Chair : LBAAssembler.Terrain.Citadel.CitadelGrandstand.Chair;
         var row = LBAAssembler.Terrain.Citadel.CitadelGrandstand.Bodies[0].Make().ToBody(new byte[96]);
         var middle = LBAAssembler.Terrain.Citadel.CitadelGrandstand.SeatFoot(1, 0, 0);
         for (var f = 0; f < fans.Length; f++)

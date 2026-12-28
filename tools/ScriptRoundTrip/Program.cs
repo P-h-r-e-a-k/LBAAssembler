@@ -460,6 +460,8 @@ internal static class Program
             "casualdriver" => CasualDriverCommand.Run(args),
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
+            // moonapron: the Emerald Moon's crew outside and its things, drawn from the code (MoonApronPreview)
+            "moonapron" => MoonApronPreview.Run(args),
             "spurgatepreview" => MiscPreview.SpurGate(args),
             // heavenmusic <folder>: the cloud's music (Terrain/Heaven/HeavenMusic) written there as HEAVEN.WAV, to listen to
             "heavenmusic" => LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1]) ? 0 : 1,

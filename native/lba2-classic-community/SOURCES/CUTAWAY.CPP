@@ -83,13 +83,24 @@ static void NoCut(void) {
     s_counted = 0;
 }
 
+// A film's picture of something far from him -- the Moon's pads and scanners as the station comes on again, seen from the other end of the
+// base (CAM_FOLLOW on a helper of the scene's; the story's 2026-12-28): he is behind half the island there, and the circle opened on
+// nothing in the middle of it. Not one that has him in it, on somebody near him.
+#define CUT_FILM_FAR 12000.0
+static S32 FilmElsewhere(const T_OBJET *hero) {
+    if (NumObjFollow == NUM_PERSO || NumObjFollow >= NbObjets) return FALSE;
+    const T_OBJET *at = &ListObjet[NumObjFollow];
+    const double dx = at->Obj.X - hero->Obj.X, dy = at->Obj.Y - hero->Obj.Y, dz = at->Obj.Z - hero->Obj.Z;
+    return dx * dx + dy * dy + dz * dz > CUT_FILM_FAR * CUT_FILM_FAR;
+}
+
 void Cutaway_FrameBegin(void) {
     const U32 now = TimerRefHR;
     const U32 dt = now - s_lastTime > 1000 ? 0 : now - s_lastTime;
     s_lastTime = now;
 
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
-    if (!CutawayOn || CubeMode != CUBE_EXTERIEUR || TypeProj != TYPE_3D || (hero->Flags & INVISIBLE) || (hero->WorkFlags & OBJ_DEAD)) {
+    if (!CutawayOn || CubeMode != CUBE_EXTERIEUR || TypeProj != TYPE_3D || (hero->Flags & INVISIBLE) || (hero->WorkFlags & OBJ_DEAD) || FilmElsewhere(hero)) {
         s_hidden = 0;
         s_open = 0;
         NoCut();
