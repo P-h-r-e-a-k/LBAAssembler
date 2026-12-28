@@ -57,25 +57,49 @@ internal static partial class RaceTrackStory
             Model.Zones.Add(new SceneZoneModel { Type = 2, Num = number, X0 = (int)x0, X1 = (int)x1, Z0 = (int)z0, Z1 = (int)z1, Y0 = y0, Y1 = y1, Info = new int[8] });
         private string Fill(string script) => System.Text.RegularExpressions.Regex.Replace(script, @"\{a:([^}]+)\}", m =>
             names.TryGetValue(m.Groups[1].Value, out var i) ? i.ToString() : throw new System.IO.InvalidDataException($"no actor named {m.Groups[1].Value}"));
-        public Action<SceneScripts> Done(string? heroLife = null) => scripts =>
+        public Action<SceneScripts> Done(string? heroLife = null)
         {
-            foreach (var (index, life, track) in parts)
+            // (the last of the room's, his life run after theirs: a press nobody squarely faced has answered goes to the wider angle -- BuTalker)
+            Add(RaceTrackScenes.InvisibleHelper(0, 512, 0), $@"void comportement_0()
+{{
+    if ({MoonWider} == var_cube({BuTurn}))
+    {{
+        set_var_cube({BuTurn}, {MoonAsked});
+    }}
+    else if (0 == var_cube({BuTurn}) && 1 == action())
+    {{
+        set_var_cube({BuTurn}, {MoonWider});
+    }}
+}}
+");
+            return scripts =>
             {
-                if (index < 0) continue;
-                scripts.SetText(index, ScriptKind.Life, Fill(life));
-                scripts.SetText(index, ScriptKind.Track, Fill(track ?? "label(0);\nstop();\n"));
-            }
-            if (heroLife is not null) scripts.SetText(0, ScriptKind.Life, Fill(heroLife));
-        };
+                foreach (var (index, life, track) in parts)
+                {
+                    if (index < 0) continue;
+                    scripts.SetText(index, ScriptKind.Life, Fill(life));
+                    scripts.SetText(index, ScriptKind.Track, Fill(track ?? "label(0);\nstop();\n"));
+                }
+                if (heroLife is not null) scripts.SetText(0, ScriptKind.Life, Fill(heroLife));
+            };
+        }
     }
 
     // someone who answers Action on foot with `words` (statements); `always`: what they do every frame besides
+    // (one answer to a press, from the one he faces, as on the moon -- RaceTrackStory.MoonBase, MoonTurn's values: at the canteen the cook and
+    // the two off their shift had each answered it, one after another, 2026-12-28. BuTurn: a variable none of the three scenes uses)
+    private const int BuTurn = 78;
     private static string BuTalker(string words, string always = "", int reach = BuTalk) => $@"void comportement_0()
 {{
-{always}    swif (1 == action())
+{always}    if (0 == action() && {MoonWider} != var_cube({BuTurn}))
     {{
-        if ({reach} > distance(0) && {Driving} != comportement_hero())
+        set_var_cube({BuTurn}, 0);
+    }}
+    if (1 == action() || {MoonWider} == var_cube({BuTurn}))
+    {{
+        if ({reach} > distance(0) && {MoonAsked} != var_cube({BuTurn}) && {AnswerFacing} > angle_obj(0) && ({MoonWider} == var_cube({BuTurn}) || {MoonSquare} > angle_obj(0)) && {Driving} != comportement_hero())
         {{
+            set_var_cube({BuTurn}, {MoonAsked});
 {words}
         }}
     }}
