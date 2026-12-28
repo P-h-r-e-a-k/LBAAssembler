@@ -469,7 +469,8 @@ void comportement_1()
 
             // ---- the yard's people
             string Line(BuLine l) => BuTalker($"            message({Say(l)});");
-            string Walk(params int[] points) => "label(0);\n" + string.Concat(points.Select(p => $"anim(1);\ngoto_point({p});\nanim(0);\nwait_nb_second(5);\n")) + "goto(label_0);\n";
+            string WalkStanding(int stand, params int[] points) => "label(0);\n" + string.Concat(points.Select(p => $"anim(1);\ngoto_point({p});\nanim({stand});\nwait_nb_second(5);\n")) + "goto(label_0);\n";
+            string Walk(params int[] points) => WalkStanding(0, points);
             // (one who walks about: he stops at Twinsen, or anyone else in his way -- CHECK_OBJ_COL -- and goes on once it's clear)
             SceneActorModel? Walker(SceneActorModel? a) { if (a is not null) a.Flags |= 1u; return a; }
             // the yard chief on his round of the bays: the side job
@@ -496,9 +497,14 @@ void comportement_1()
             s.Add(Person(468, 43.5, 26.7, Y, 2048), Line(BuLine.MechA));
             s.Add(Person(459, 45.6, 26.7, Y, 2048), Line(BuLine.MechB));
             s.Add(Person(46, 45.5, 38, Y, 2048), Line(BuLine.TestMech));
-            s.Add(Person(120, 51.6, 55.5, Y, 3072), Line(BuLine.Painter));
+            // (not body 120: his entity is a man sat on a ledge, his legs 500 under where he is -- in the floor here)
+            s.Add(Person(61, 51.6, 55.5, Y, 3072), Line(BuLine.Painter));
             s.Add(Person(41, 33, 54.5, Y, 2048), Line(BuLine.Fitter));
-            s.Add(Walker(Person(68, 13.5, 49.5, Y, 0)), Line(BuLine.Apprentice), Walk(s.Pt(BuC(9.6), Y, BuC(55)), s.Pt(BuC(13.5), Y, BuC(49.5))));
+            // (his entity's first animation has him sitting, its people the audience on Celebration Island's steps: he sat in the air between two
+            // walks -- the user, 2026-12-28, "an NPC sitting in mid-air"; 131 is his stand)
+            var apprentice = Walker(Person(68, 13.5, 49.5, Y, 0));
+            if (apprentice is not null) apprentice.Anim = 131;
+            s.Add(apprentice, Line(BuLine.Apprentice), WalkStanding(131, s.Pt(BuC(9.6), Y, BuC(55)), s.Pt(BuC(13.5), Y, BuC(49.5))));
             s.Add(Person(143, 7.2, 25.5, Y, 1024), Line(BuLine.FuelHand));
             s.Add(Person(119, 23.2, 38.2, Y, 1024), BuTalker($@"            if (0 == var_game({ClueTemple}))
             {{

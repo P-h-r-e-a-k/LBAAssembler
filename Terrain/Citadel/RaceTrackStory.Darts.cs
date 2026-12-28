@@ -28,7 +28,7 @@ internal static partial class RaceTrackStory
     // Action. Benny's in the Tralu's bar is shorter than where Twinsen stands up from the bar's bench, 1,100 from him: the Action that
     // stood him up asked Benny for a game too -- the user, 2026-12-11, "let's make the darts player trigger zone smaller so the two don't
     // comflict")
-    internal sealed record DartPlayer(int Entity, int GenBody, int Throw, int Back, DartsTalk Lines, int? Reach = null);
+    internal sealed record DartPlayer(int Entity, int GenBody, int Throw, int Back, DartsTalk Lines, int? Reach = null, int Stand = 0);
     // (ANIM.HQR 228: Raph's own gesture, the arm up and forward and back -- his entity's generic 131 -- drawn right on the rabbibunnies' bodies
     // only, the drunk rabbibunny's and the blue-and-white one's among them: the throw)
     private const int RaphEntity = 19, DartThrow = 228, BennyEntity = 45, BennyBody = 43;
@@ -53,9 +53,10 @@ internal static partial class RaceTrackStory
         {
             // (Pat and Fab walk -- entities 29 and 28's walks; the drunk rabbibunny, entity 25, has none: he lurches over, his sway)
             (44, 302, "Pat", 20, 29, 304), (41, 297, "Fab", 15, 28, 299), (38, 277, "Bunny", 24, 25, 279),
-            // (Benny, the one at the board: a rabbibunny in blue and white -- entity 45's other body, BODY.HQR 68, its stand and walk)
-            (68, 393, "Benny", 17, BennyEntity, 397),
-        }, new DartPlayer(BennyEntity, BennyBody, DartThrow, 200, DartsTalk.BennyAsk, BennyReach)),
+            // (Benny, the one at the board: a rabbibunny in blue and white -- entity 45's other body, BODY.HQR 68, its stand and walk. The
+            // entity's first animation, 393, is its people sat on the island's steps: he played his darts sitting on nothing till 2026-12-28)
+            (68, 394, "Benny", 17, BennyEntity, 397),
+        }, new DartPlayer(BennyEntity, BennyBody, DartThrow, 200, DartsTalk.BennyAsk, BennyReach, Stand: 131)),
     };
     private const int TraluBarHall = 19;
     internal const int DartsReach = 1500;
@@ -355,7 +356,7 @@ void comportement_2()
         p.Edit(b.Scene, $"the darts player at the board (entity {player.Entity}): walked up to, he asks for a game -- yes, then the stakes (DartsAsk {DartsAsk}) -- RACEMOD.CPP dart_ask=", model =>
         {
             var (x, z) = DartsAt(b, DartsSpotOut + player.Back, 0);
-            who.Entity = player.Entity; who.Body = player.GenBody; who.Anim = 0;
+            who.Entity = player.Entity; who.Body = player.GenBody; who.Anim = player.Stand;
             who.X = x; who.Y = b.Floor; who.Z = z; who.Beta = (b.Beta + 2048) & 4095;
             return p.Add(model, who, life);
         });
