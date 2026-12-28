@@ -466,6 +466,8 @@ internal sealed record RaceTrackIsland(
         // and couldn't leave -- the user, 2026-11-24, "There's a lot of places outside on the Emerald moon where Twinsen can potentially get
         // softlocked, let's make all outside terrain both walkable and driveable to prevent this")
         OpenGround = true,
+        // (the Gallery's six, west of the pit lane)
+        Crowd = (LBAAssembler.Terrain.Moon.GalleryPeople.File, LBAAssembler.Terrain.Moon.GalleryPeople.Install),
         // (chapter 4's way to the X building's door: off the road's north edge at x 273144, down onto a ledge and the ground -- ch04/02_deck)
         FootGapsMore = new[] { (270500, 246500, 275500, 251500) },
         Title = "The Emerald Moon: over the reactor, round the base",

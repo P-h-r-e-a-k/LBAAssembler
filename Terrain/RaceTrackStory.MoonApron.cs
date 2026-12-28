@@ -18,7 +18,7 @@ internal static partial class RaceTrackStory
     // how far the station has come on again: 0 dark, 1 its lamps lit, 2 the scanners turning, 3 its machines and the crew at their ease, 4 all
     // seen, 5 the winner congratulated over the horns
     internal const int ApronVar = 402;
-    private const int ApronLamps = 1, ApronScanners = 2, ApronMachines = 3, ApronSeen = 4, ApronWon = 5;
+    internal const int ApronLamps = 1, ApronScanners = 2, ApronMachines = 3, ApronSeen = 4, ApronWon = 5;
     private const int ApronReach = 1200;
     private const uint ApronPersonFlags = 0x100802;          // (drawn in depth, on the ground, stopped by the bricks)
     private const int ApronStart = 229, ApronPads = 230, ApronX = 231, ApronDispatch = 232;
@@ -173,7 +173,7 @@ void comportement_1()
     // scanner on Dispatch's roof, out of whichever door he came -- their stand-ins are seen from every scene round them)
     private const int ApronShot = 90;
     private static readonly (int X, int Y, int Z, int Alpha, int Beta, int Far) ApronPadsShot = (248144, 900, 275376, 250, 512, 9000), ApronDishShot = (270324, 4700, 280784, 60, 500, 4500);
-    private static void ApronShared(ApronScene a, (int X, int Y, int Z) horns, (int X, int Y, int Z, int Alpha, int Beta, int Far) last, (int X, int Z) skyFrom, (int X, int Z) skyTo, int skyY, int skyWait)
+    private static void ApronShared(ApronScene a, (int X, int Y, int Z) horns, (int X, int Y, int Z, int Alpha, int Beta, int Far) last)
     {
         var s = a.S; a.Talk = s.Var++;
         // (each picture a camera zone of its own, off till it is wanted, round an unseen helper high over the scene)
@@ -319,23 +319,6 @@ void comportement_3()
 }}
 ", "label(0);\nwait_nb_second(11);\nwait_nb_second_rnd(14);\n\nlabel(1);\nwait_nb_second(1);\n\nlabel(2);\nwait_nb_second(16);\nwait_nb_second_rnd(16);\n\nlabel(3);\nwait_nb_second(1);\ngoto(label_0);\n", "horn");
         s.Model.Actors[h].CoulObj = HalVoice;
-        // the saucer overhead (out of sight till it comes; it starts and ends beyond the scene's own ground, where only a track's points reach)
-        var over = a.Thing(ApronThings.ShuttleA, 16384, 20000, 16384, ApronScene.Heading(skyFrom, skyTo), true); over.Move = 3;
-        s.Add(over, $@"void comportement_0()
-{{
-    if (2 == l_track())
-    {{
-        swif (1 == l_track_obj({a.Blink}))
-        {{
-            body({ApronThings.ShuttleA});
-        }}
-        swif (2 == l_track_obj({a.Blink}))
-        {{
-            body({ApronThings.ShuttleB});
-        }}
-    }}
-}}
-", $"label(0);\nno_body();\nwait_nb_second({skyWait});\nwait_nb_second_rnd(30);\n\nlabel(1);\npos_point({s.Pt(skyFrom.X, skyY, skyFrom.Z)});\nbeta({ApronScene.Heading(skyFrom, skyTo)});\nbody({ApronThings.ShuttleA});\nspeed(3600);\n\nlabel(2);\ngoto_point_3d({s.Pt(skyTo.X, skyY + 1200, skyTo.Z)});\ngoto(label_0);\n", "over");
     }
 
     // The apron's things seen from the scenes round theirs (RACEMOD.CPP far_actor=): where the folder's build put them, those that light up or
@@ -353,6 +336,11 @@ void comportement_3()
             if (scenes.Count < 4) return null;
             int things = ApronThings.Find(gameDirectory), crew = ApronCrew.Find(gameDirectory);
             if (things < 0 || crew < 0) return null;
+            // (the Gallery: an actor in no scene, drawn in each -- its glass last, over what is behind it)
+            void Gallery(int body, int from, int to) => keys.Append($"far_actor={island.IslandByte} -1 {things} {body} -1 {7 * IslandFile.CubeSize + ApronThings.GalleryX} {ApronThings.GalleryY} {7 * IslandFile.CubeSize + ApronThings.GalleryZ} 0 {ApronVar} {from} {to}\n");
+            Gallery(ApronThings.GalleryLegs, 0, 99); Gallery(ApronThings.GalleryRoom, 0, 99); Gallery(ApronThings.GalleryInside, 0, 99); Gallery(ApronThings.GalleryDark, 0, 0); Gallery(ApronThings.GalleryLit, 1, 99); Gallery(ApronThings.GalleryGlass, 0, 99);
+            // (the saucer overhead: up out of the south-west, over the start, away to the north-east and orbit -- and the next one down)
+            keys.Append($"far_flight={island.IslandByte} {things} {ApronThings.ShuttleA} {ApronThings.ShuttleB} 215000 9000 300000 258000 10000 268000 322000 25000 225000 22000 80000 {ApronVar} {ApronMachines} 99\n");
             foreach (var (scene, m) in scenes)
                 foreach (var t in m.Actors.Skip(1).Where(x => x.Entity == things || x.Entity == crew))
                 {

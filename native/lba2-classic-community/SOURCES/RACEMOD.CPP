@@ -379,7 +379,9 @@
  *     crowd=<file>               the people watching the race from a stand, a file in the game's folder: a line for each -- spectator=
  *                                <entity> <body> <sitting> <cheering> <up> <the head's bone, -1 none> <x> <y> <z> <turn> (the entity's
  *                                own numbers; island units) -- and crowd_sound=<a WAV of RACESOUNDS>, their cheer. No actors: seen from
- *                                every cube, there while the race can be driven (DrawCrowd)
+ *                                every cube, there while the race can be driven (DrawCrowd) -- or, <var> <from> <to> after <turn>, while
+ *                                that game variable is within the two. crowd_foot=<var> <from> <to>: they look after Twinsen on foot too,
+ *                                and cheer him as he walks by while that variable is within the two
  *   The music (2026-10-18): music=<file>   the race's own music in place of its scenes' (a WAV or OGG, or a MIDI file -- 2026-10-20 --
  *                                played through the PC's MIDI synth: LIB386/AIL/SDL/MIDI.CPP; not a full path: the game folder's)
  *                                -- the Temple of Bú's LBA1 temple music. And every race's music keeps going until the race is over: played
@@ -2361,6 +2363,9 @@ static char s_sceneMusicFile[RACE_MAX_SCENE_MUSIC][64];
 typedef struct { int Island, Scene, Entity, Body, Anim; double X, Y, Z; S32 Beta; int Var, From, To; int Ready; T_OBJ_3D Obj; } T_RACE_FAR_ACTOR;
 static T_RACE_FAR_ACTOR s_farActors[RACE_MAX_FAR_ACTORS];
 static int s_nbFarActors = 0;
+// far_flight= (DrawFarFlight)
+typedef struct { int On, Island, Entity, Body[2], Ms, Every, Var, From, To, Ready; double P[3][3]; T_OBJ_3D Obj[2]; } T_RACE_FAR_FLIGHT;
+static T_RACE_FAR_FLIGHT s_farFlight;
 
 // (the door's scene and where it puts him, asked for by HovercraftFrame and taken in the actors' loop -- RaceMod_EdgeCross)
 static int s_hoverGoScene = -1; static S32 s_hoverGoX = 0, s_hoverGoY = 0, s_hoverGoZ = 0;
@@ -3954,16 +3959,19 @@ typedef struct {
     double X, Y, Z;
     int Shown, Want; S32 WantAt, HeldUntil;      // what it does, what it is about to (from WantAt), and no change down before HeldUntil
     double Yaw; S32 HeadBeta;                    // its head's turn after the cars, and the animation's own for the bone
+    int Var, From, To;                           // there while this game variable is within the two (Var -1: while the race can be driven)
     T_OBJ_3D Obj;
 } T_RACE_SPECTATOR;
 static T_RACE_SPECTATOR s_crowd[RACE_MAX_CROWD];
 static int s_nbCrowd = 0;
 static double s_crowdX, s_crowdZ;                // the stand's middle
 static char s_crowdSound[32] = "";
+static int s_crowdFoot[3] = {-1, 0, 0};          // crowd_foot=
 static void LoadCrowd(const char *name) {
     char path[ADELINE_MAX_PATH], line[256];
     s_nbCrowd = 0;
     s_crowdSound[0] = 0;
+    s_crowdFoot[0] = -1;
     GetResPath(path, sizeof(path), name);
     FILE *f = fopen(path, "r");
     if (!f) { Log_Info("[racemod] crowd: no %s -- nobody watching", path); return; }
@@ -3971,11 +3979,14 @@ static void LoadCrowd(const char *name) {
     while (fgets(line, sizeof(line), f)) {
         line[strcspn(line, "\r\n")] = 0;
         if (!strncmp(line, "crowd_sound=", 12)) { snprintf(s_crowdSound, sizeof(s_crowdSound), "%s", line + 12); continue; }
+        if (!strncmp(line, "crowd_foot=", 11)) { if (sscanf(line + 11, "%d %d %d", &s_crowdFoot[0], &s_crowdFoot[1], &s_crowdFoot[2]) != 3) s_crowdFoot[0] = -1; continue; }
         if (strncmp(line, "spectator=", 10) || s_nbCrowd >= RACE_MAX_CROWD) continue;
         T_RACE_SPECTATOR p;
         memset(&p, 0, sizeof(p));
         int x, y, z, turn;
-        if (sscanf(line + 10, "%d %d %d %d %d %d %d %d %d %d", &p.Entity, &p.Body, &p.Gen[0], &p.Gen[1], &p.Gen[2], &p.Head, &x, &y, &z, &turn) != 10) continue;
+        p.Var = -1;
+        const int n = sscanf(line + 10, "%d %d %d %d %d %d %d %d %d %d %d %d %d", &p.Entity, &p.Body, &p.Gen[0], &p.Gen[1], &p.Gen[2], &p.Head, &x, &y, &z, &turn, &p.Var, &p.From, &p.To);
+        if (n != 10 && n != 13) continue;
         p.X = x; p.Y = y; p.Z = z; p.Beta = turn & 4095;
         s_crowd[s_nbCrowd++] = p;
         s_crowdX += x; s_crowdZ += z;
@@ -7139,6 +7150,14 @@ static void Load(const char *path, int carOnly = 0) {
                         s_farActors[k].Body == a->Body && s_farActors[k].Var == a->Var && s_farActors[k].From == a->From && s_farActors[k].X == a->X && s_farActors[k].Z == a->Z) break;
                 if (k == s_nbFarActors) s_nbFarActors++;
             }
+        }
+        else if (!strcmp(key, "far_flight")) {
+            T_RACE_FAR_FLIGHT *a = &s_farFlight;
+            memset(a, 0, sizeof(*a));
+            a->Var = -1;
+            const int n = sscanf(v, "%d %d %d %d %lf %lf %lf %lf %lf %lf %lf %lf %lf %d %d %d %d %d", &a->Island, &a->Entity, &a->Body[0], &a->Body[1], &a->P[0][0], &a->P[0][1], &a->P[0][2], &a->P[1][0],
+                                 &a->P[1][1], &a->P[1][2], &a->P[2][0], &a->P[2][1], &a->P[2][2], &a->Ms, &a->Every, &a->Var, &a->From, &a->To);
+            a->On = (n == 15 || n == 18) && a->Ms > 0 && a->Every >= a->Ms;
         }
         else if (!strcmp(key, "scene_music")) {
             int scene = -1;
@@ -12471,7 +12490,7 @@ static void DrawMarshal(void) {
 // far_actor=<island> <scene> <entity> <body> <anim> <x> <y> <z> <turn> [<var> <from> <to>]: one of a scene's own people or things seen from the cubes round it --
 // drawn as the flag marshal is, where it stands (island units), its entity's body and animation (generic numbers; anim -1: still), while
 // Twinsen is out of doors on that island in another scene (in its own, the scene's actor is there) and as near as the far items are
-// (RACE_FAR_ITEMS). The Desert's hovercraft hire: its man and its two hovercraft (the user, 2026-11-22: "We need to make sure the
+// (RACE_FAR_ITEMS; <scene> -1: in every scene, no actor of it anywhere -- the Moon's Gallery). The Desert's hovercraft hire: its man and its two hovercraft (the user, 2026-11-22: "We need to make sure the
 // hydroglyder hire scene the actors are visible from neighbouring squares"). With <var> <from> <to>: only while that game variable is within
 // the two (the Emerald Moon's scanners, still till HAL is mended, then turning -- the user, 2026-12-28: "Let's make all of the moon changes").
 static void DrawFarActors(void) {
@@ -12509,6 +12528,48 @@ static void DrawFarActors(void) {
         BackdropDisplay(o, zr, clut);
         MarkDrawn();
     }
+}
+
+// far_flight=<island> <entity> <body> <body> <x> <y> <z> <x> <y> <z> <x> <y> <z> <ms> <every> [<var> <from> <to>]: something that flies over
+// the island, out of doors, seen from each of its cubes: from the first point to the third by way of the second (a curve, island units) in
+// <ms>, the next time back again, a flight every <every> ms; its two bodies by turns, three times a second (lights that run round it). No
+// actor: one stops at its own cube's edge, and hung there. The Emerald Moon's saucer on its way up to orbit and down (the user, 2026-12-28:
+// "Let's make all of the moon changes").
+static void DrawFarFlight(void) {
+    T_RACE_FAR_FLIGHT *a = &s_farFlight;
+    if (!a->On || a->Ready < 0 || a->Island != (int)Island || NewCube != -1) return;
+    if (a->Var >= 0 && a->Var < MAX_VARS_GAME && (ListVarGame[a->Var] < a->From || ListVarGame[a->Var] > a->To)) return;
+    const S32 at = TimerRefHR % a->Every;
+    if (at >= a->Ms) return;
+    const int back = (TimerRefHR / a->Every) & 1;
+    double t = (double)at / a->Ms;
+    if (back) t = 1 - t;
+    double p[3], d[3];
+    for (int k = 0; k < 3; k++) {
+        p[k] = a->P[0][k] * (1 - t) * (1 - t) + a->P[1][k] * 2 * t * (1 - t) + a->P[2][k] * t * t;
+        d[k] = (a->P[1][k] - a->P[0][k]) * (1 - t) + (a->P[2][k] - a->P[1][k]) * t;
+    }
+    const S32 x = (S32)floor(p[0] - CurrentCubeX * 32768.0 + 0.5), y = (S32)floor(p[1] + 0.5), z = (S32)floor(p[2] - CurrentCubeY * 32768.0 + 0.5);
+    LongWorldRotatePoint(x, y, z);
+    const S32 zr = CameraZr - Z0;
+    if (zr < -4000 || zr > ClipZFar + 4000) return;
+    if (!a->Ready) {
+        for (int k = 0; k < 2; k++) {
+            const S32 body = EntityEntry(a->Entity, F_BODY, a->Body[k]);
+            if (body < 0 || !GivePtrBody(body)) { Log_Info("[racemod] far_flight: entity %d has no body %d -- left out", a->Entity, a->Body[k]); a->Ready = -1; return; }
+            ObjectReady(&a->Obj[k], body);
+        }
+        a->Ready = 1;
+        Log_Info("[racemod] far_flight: entity %d on its way over", a->Entity);
+    }
+    T_OBJ_3D *o = &a->Obj[(TimerRefHR / 320) & 1];
+    o->X = x; o->Y = y; o->Z = z; o->Alpha = 0; o->Gamma = 0;
+    o->Beta = TurnRound(atan2(back ? -d[0] : d[0], back ? -d[2] : d[2])) & 4095;
+    memset(o->CurrentFrame, 0, sizeof(o->CurrentFrame));
+    BackdropDisplay(o, zr, SceneClut());
+    MarkDrawn();
+    // (it moves on a background a frame of the objects alone leaves as it was)
+    if (ClipXMin <= ClipXMax && ClipYMin <= ClipYMax) s_wantFlip = 1;
 }
 
 // ---- Zoe's pit box (pit_crew=, pit_line=) --------------------------------------------------------------------------------------------
@@ -12652,23 +12713,32 @@ static void DrawFigures(void) {
 #define RACE_CROWD_NEAR 30000.0            // near enough that the whole picture is drawn anew for them, on foot too
 #define RACE_CROWD_HEARD 26000.0           // the cheer heard from this far
 #define RACE_CROWD_SOUND_EVERY 7000
-static int CrowdThere(void) { return s_nbCrowd && !Inert() && !ClosedGate(); }
+static int CrowdThere(void) { return !Inert() && !ClosedGate(); }
+// (one with a game variable of its own: while that is within its two values, and for any race under way -- the Moon's Gallery, whose first two
+// are there from the moment the station's lamps come on again and who stay after the race is won: the user, 2026-12-28, "Let's make all of
+// the moon changes")
+static int VarWithin(int var, int from, int to) { return var >= 0 && var < MAX_VARS_GAME && ListVarGame[var] >= from && ListVarGame[var] <= to; }
+static int SeatTaken(const T_RACE_SPECTATOR *p, int open) { return p->Var < 0 ? open : VarWithin(p->Var, p->From, p->To) || (open && (s_goAt || s_phase != PHASE_RACE)); }
 static unsigned CrowdHash(int i, int k) { unsigned h = (unsigned)(i * 2654435761u) ^ (unsigned)((k + 1) * 40503u); h ^= h >> 13; h *= 0x5bd1e995u; return h ^ (h >> 15); }
 static void DrawCrowd(void) {
     static S32 last = 0, soundAt = -100000;
     static int shown = 0;
-    if (!CrowdThere()) { shown = 0; return; }
+    if (!s_nbCrowd) return;
+    const int open = CrowdThere();
+    int there = 0;
+    for (int i = 0; i < s_nbCrowd; i++) there += SeatTaken(&s_crowd[i], open);
+    if (!there) { shown = 0; return; }
     const S32 now = TimerRefHR;
     const double dt = now > last && now - last < 1000 ? (now - last) / 1000.0 : 0;
     last = now;
-    if (!shown) Log_Info("[racemod] crowd: %d people on the stand", s_nbCrowd);
-    shown = 1;
+    if (shown != there) Log_Info("[racemod] crowd: %d people on the stand", there);
+    shown = there;
     // ---- where the cars are: Twinsen's, and the opponents racing (a qualifying lap's wait in the pits)
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     const double hx = hero->Obj.X + CurrentCubeX * 32768.0, hz = hero->Obj.Z + CurrentCubeY * 32768.0;
     const double me = sqrt((hx - s_crowdX) * (hx - s_crowdX) + (hz - s_crowdZ) * (hz - s_crowdZ));
     const int driving = Comportement == C_BUGGY, racing = s_phase == PHASE_RACE && s_goAt && now >= s_goAt;
-    double nx = hx, nz = hz, near = driving ? me : 1e9, them = 1e9;
+    double nx = hx, nz = hz, near = driving || s_crowdFoot[0] >= 0 ? me : 1e9, them = 1e9;
     if (racing)
         for (int n = 0; n < RACE_MAX_OPPONENTS; n++) {
             const T_RACE_OPPONENT *o = &s_opp[n];
@@ -12693,6 +12763,7 @@ static void DrawCrowd(void) {
     else if (fast && me < RACE_CROWD_ME) { up = 70; cheer = 95; }
     else if (fast && me < RACE_CROWD_ME_FAR) { up = 12; cheer = 60; }
     else if (them < RACE_CROWD_THEM) { up = 6; cheer = 65; }
+    else if (!driving && me < RACE_CROWD_ME && VarWithin(s_crowdFoot[0], s_crowdFoot[1], s_crowdFoot[2])) { up = 15; cheer = 60; }
     // (heard: a cheer started now, as loud as the stand is near)
     if (up >= 60 && s_crowdSound[0] && me < RACE_CROWD_HEARD && (now - soundAt > RACE_CROWD_SOUND_EVERY || now < soundAt)) {
         soundAt = now;
@@ -12703,7 +12774,7 @@ static void DrawCrowd(void) {
     int drawn = 0;
     for (int i = 0; i < s_nbCrowd; i++) {
         T_RACE_SPECTATOR *p = &s_crowd[i];
-        if (p->Ready < 0) continue;
+        if (p->Ready < 0 || !SeatTaken(p, open)) continue;
         T_OBJ_3D *o = &p->Obj;
         const S32 x = (S32)floor(p->X - CurrentCubeX * 32768.0 + 0.5), y = (S32)floor(p->Y + 0.5), z = (S32)floor(p->Z - CurrentCubeY * 32768.0 + 0.5);
         // (far, behind the eye or off the picture's sides: not drawn, nor stepped -- its animation goes on from the clock when it is again)
@@ -12829,10 +12900,11 @@ void RaceMod_DrawBackdrop(void) {
     if (s_nbJetSignals && s_signalBody[0] >= 0) DrawJetSignals();
     if (s_nbSpurGates) DrawSpurGates();
     DrawMarshal();
+    DrawCrowd();         // (before the stand-ins: the Moon's Gallery's glass falls on its people)
     DrawFarActors();
+    DrawFarFlight();
     DrawPitCrew();
     DrawFigures();
-    DrawCrowd();
     DrawKeptCar();
     DrawStoryCar();
     if (!s_frog.On) return;

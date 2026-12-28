@@ -16,7 +16,7 @@ internal static partial class RaceTrackStory
     private static void ApronPadsScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (23300, a.Ground(23300, 13700), 13700), (26000, 900, 14500, 250, 300, 7000), (-9000, 30000), (42000, -2000), 14000, 14);
+        ApronShared(a, (23300, a.Ground(23300, 13700), 13700), (26000, 900, 14500, 250, 300, 7000));
         ApronCargo(a);
         ApronFuel(a);
         ApronBags(a);
@@ -539,7 +539,7 @@ goto(label_41);
     private static void ApronDispatchScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (9300, a.Ground(9300, 12900), 12900), (10500, 1100, 9000, 200, 3300, 5500), (41000, 26000), (-8000, 4000), 14000, 9);
+        ApronShared(a, (9300, a.Ground(9300, 12900), 12900), (10500, 1100, 9000, 200, 3300, 5500));
         // the surveyor and his tripod on the open ground: a look through it, a word in his book
         const int sightBeta = 3584; const double sx = 15500, sz = 5200; var (sin, cos) = Math.SinCos(sightBeta * Math.PI / 2048);
         double tx = sx + sin * ApronThings.SightFrom, tz = sz + cos * ApronThings.SightFrom;
@@ -589,7 +589,7 @@ stop();
     private static void ApronXScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (10900, a.Ground(10900, 22100), 22100), (9700, 1200, 22900, 150, 2250, 4200), (-7000, 6000), (40000, 30000), 14000, 20);
+        ApronShared(a, (10900, a.Ground(10900, 22100), 22100), (9700, 1200, 22900, 150, 2250, 4200));
         s.Add(a.Person(ApronSuit.Keeper, 9600, 22700, 1024), a.Crew(ApronLine.KeeperHand, ApronLine.KeeperLater, ApronLine.KeeperLater, 1, 2, 2),
             $"label(1);\nanim({ApronMoves.CrankTurn});\nstop();\n\nlabel(2);\nanim({ApronMoves.CrankLean});\nstop();\n");
         // the sweeper: a stretch swept, on a step or two, to the end of his strip and back; the race behind his back
@@ -609,7 +609,7 @@ stop();
     private static void ApronStartScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (23560, ApronDeck, 30200), (27000, 5900, 29500, 180, 3000, 5500), (40000, 40000), (-9000, 8000), 16000, 16);
+        ApronShared(a, (23560, ApronDeck, 30200), (27000, 5900, 29500, 180, 3000, 5500));
         // the start lights' electrician on a slab of his own by the marshal's, looking up at five dark lights; then with his arms folded
         const int ex = 28288, ez = 29700;
         s.Add(a.Thing(ApronThings.Slab, ex, ApronDeck, ez), BuStill);

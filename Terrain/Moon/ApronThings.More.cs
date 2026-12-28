@@ -374,5 +374,11 @@ internal static partial class ApronThings
         yield return (ShuttleA, "the saucer overhead", Shuttle(header, saucer, false), none);
         yield return (ShuttleB, "the saucer overhead, its other lights", Shuttle(header, saucer, true), none);
         yield return (LooseCrate, "a crate", Loose(header), none);
+        yield return (GalleryLegs, "the Gallery's legs", GalleryLegsBody(header), none);
+        yield return (GalleryRoom, "the Gallery's room", GalleryRoomBody(header), none);
+        yield return (GalleryInside, "the Gallery's seats", GalleryInsideBody(header), none);
+        yield return (GalleryGlass, "the Gallery's glass", GalleryGlassBody(header), none);
+        yield return (GalleryDark, "the Gallery's lamps, out", GalleryLamps(header, false), none);
+        yield return (GalleryLit, "the Gallery's lamps, lit", GalleryLamps(header, true), none);
     }
 }
