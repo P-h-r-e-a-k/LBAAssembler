@@ -819,9 +819,10 @@ STAND_POSE = dict(foot_l=(-0.1, 0.0), foot_r=(0.1, 0.0), foot_l_lift=0.0, foot_r
 
 
 def standing_legs(s, p, lg, shoe_l, shoe_r, cloth, shoe, sole, stripe=False, thigh=0.074, shin=0.057, hip_w=0.078, l1=0.25, l2=0.245,
-                  foot_len=0.13, show_thigh=True, show_shin=True):
+                  foot_len=0.13, show_thigh=True, show_shin=True, joints=None):
     """Two legs standing: from the hips (the current frame's origin is the hips' middle) down to feet on the ground at
-    y = -HIP_H (lifted by foot_*_lift), knees bent forward. Returns the ankles' places (world)."""
+    y = -HIP_H (lifted by foot_*_lift), knees bent forward. Returns the ankles' places (world). joints: a list that gets each leg's
+    (hip, knee, ankle) in the current frame, for clothes that hang over them."""
     q = dict(STAND_POSE); q.update({k: v for k, v in p.items() if k in STAND_POSE})
     out = []
     for side, key in ((-1, 'foot_l'), (1, 'foot_r')):
@@ -835,6 +836,8 @@ def standing_legs(s, p, lg, shoe_l, shoe_r, cloth, shoe, sole, stripe=False, thi
         if d > reach:
             ankle = hip + (ankle - hip) / d * reach
         knee, ankle = ik(hip, ankle, l1, l2, (side * 0.15, 0.0, 1.0))
+        if joints is not None:
+            joints.append((hip, knee, ankle))
         t = math.radians(q[key + '_turn'])
         fwd = vec(math.sin(t), 0, math.cos(t))
         toe = ankle + fwd * foot_len + vec(0, -0.035, 0)

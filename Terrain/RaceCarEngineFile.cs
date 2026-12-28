@@ -178,6 +178,8 @@ internal static class RaceCarEngineFile
             var offRoad = info is not null && RaceTrackIsland.ByName(info.Island) == RaceTrackIsland.Emerald;
             if (marshal.Length >= 15 && !offRoad) text.Append($"marshal_start={string.Join(' ', marshal.Skip(11).Take(4))}\n");
         }
+        // the people watching the race (the town circuit's grandstand's)
+        if (info is not null && RaceTrackIsland.ByName(info.Island).Crowd is { } crowd) text.Append($"crowd={crowd.File}\n");
         // Zoe in the pit box by the start line, in the story's races from chapter 2 (RaceTrackPitCrew): a pit stop under 20 km/h beside her
         if (story && track?.PitCrew is { Length: >= 8 } pit && RaceTrackPitCrew.InStory(info?.Island, track.Dream is not null))
         {

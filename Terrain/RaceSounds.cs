@@ -86,6 +86,9 @@ internal static class RaceSounds
         // (and its crowd's roar -- RACEMOD.CPP BoxCheer, at a knock-down and the bout's end)
         WriteWav(Path.Combine(folder, CheerFile), Cheer());
         log.Add($"The boxing crowd's cheer: {CheerFile}, made");
+        // (and the town circuit's grandstand's, longer, with clapping -- RACEMOD.CPP DrawCrowd, as Twinsen's car goes by and at the finish)
+        WriteWav(Path.Combine(folder, Citadel.CitadelSpectators.Sound), StandCheer());
+        log.Add($"The grandstand's cheer: {Citadel.CitadelSpectators.Sound}, made");
         if (carried.Count == 0) return log;
         var made = new List<string>();
         foreach (var (kind, name, res) in carried)
@@ -219,12 +222,15 @@ internal static class RaceSounds
     // open vowel's formants ("yeah", "hey", "oh", "ah"), at its own pitch, rising as it shouts and falling away, starting in the first half
     // second; under them the room's roar, noise through a band round 1 kHz; as loud as the race's sounds
     public const string CheerFile = "BOXCHEER.WAV";
-    public static byte[] Cheer()
+    public static byte[] Cheer() => Shouts(2.4, 40, 1211, 0.5, 0);
+    // A stand full of people as a car goes by: some thirty voices coming in over a second and more, and `claps` hands clapping through it
+    public static byte[] StandCheer() => Shouts(4.2, 34, 1228, 1.9, 26);
+    // (`voices` shouts, each starting within `spread` seconds, over a roar, and so many people clapping)
+    private static byte[] Shouts(double Seconds, int voices, int seed, double spread, int claps)
     {
-        const double Seconds = 2.4;
         var n = (int)(Rate * Seconds);
         var v = new double[n];
-        var rnd = new Random(1211);
+        var rnd = new Random(seed);
         // (the vowels: their first three formants, Hz)
         (double F1, double F2, double F3)[] vowels = { (750, 1300, 2500), (550, 1850, 2550), (500, 900, 2400), (800, 1200, 2600) };
         static double Envelope(double t, double start, double length)
@@ -233,11 +239,11 @@ internal static class RaceSounds
             if (u < 0 || u > length) return 0;
             return Math.Min(1, u / 0.07) * Math.Min(1, (length - u) / 0.35);
         }
-        for (var voice = 0; voice < 40; voice++)
+        for (var voice = 0; voice < voices; voice++)
         {
             var (f1, f2, f3) = vowels[rnd.Next(vowels.Length)];
             var pitch = 130 + rnd.NextDouble() * 220;          // (men's and women's voices, shouting high)
-            var start = rnd.NextDouble() * 0.5;
+            var start = rnd.NextDouble() * spread;
             var length = 1.1 + rnd.NextDouble() * 1.0;
             var level = 0.5 + rnd.NextDouble() * 0.5;
             var vibrato = 4 + rnd.NextDouble() * 3;
@@ -275,6 +281,23 @@ internal static class RaceSounds
                 var y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
                 x2 = x1; x1 = x; y2 = y1; y1 = y;
                 v[i] += 2.2 * y * Math.Min(1, t / 0.25) * Math.Min(1, (Seconds - t) / 0.9);
+            }
+        }
+        // (the clapping: each pair of hands at its own beat, four or five a second, a burst of noise a few milliseconds long through a
+        // resonance of its own, 900 to 2,000 Hz; coming in and dying away one by one)
+        for (var pair = 0; pair < claps; pair++)
+        {
+            double beat = 0.19 + rnd.NextDouble() * 0.08, from = 0.2 + rnd.NextDouble() * 1.0, to = Seconds - 0.1 - rnd.NextDouble() * 1.3, hz = 900 + rnd.NextDouble() * 1100, level = 1.2 + rnd.NextDouble() * 1.6;
+            for (var at = from; at < to; at += beat * (0.92 + rnd.NextDouble() * 0.16))
+            {
+                double c = 2 * Math.Cos(2 * Math.PI * hz / Rate) * 0.985, r2 = 0.985 * 0.985, y1 = 0, y2 = 0;
+                var first = (int)(at * Rate);
+                for (var i = 0; i < Rate * 0.03 && first + i < n; i++)
+                {
+                    var y = (rnd.NextDouble() * 2 - 1) * Math.Exp(-i / (Rate * 0.0035)) + c * y1 - r2 * y2;
+                    y2 = y1; y1 = y;
+                    v[first + i] += level * 0.12 * y;
+                }
             }
         }
         // (as loud as the race's sounds: the loudest 100 ms at Loud, the peak no more than Peak)
