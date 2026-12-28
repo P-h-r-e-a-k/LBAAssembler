@@ -232,8 +232,8 @@ internal static partial class HouseDuvet
         var log = new List<string> { CitadelProps.InstallOwn(gameDirectory, What, Own).Log };
         log.Add(InstallAnims(gameDirectory));
         // (the couple's duvet, his half and hers, and Zoe's animations in the bed: HouseDuvet.Couple.cs)
-        log.Add(CitadelProps.InstallOwn(gameDirectory, HisWhat, OwnOf(HisSide)).Log);
-        log.Add(CitadelProps.InstallOwn(gameDirectory, HerWhat, OwnOf(HerSide)).Log);
+        log.Add(CitadelProps.InstallOwn(gameDirectory, HisWhat, CornerOwn(false)).Log);
+        log.Add(CitadelProps.InstallOwn(gameDirectory, HerWhat, CornerOwn(true)).Log);
         log.Add(InstallZoeAnims(gameDirectory));
         // (the Imperial Hotel's two duvets: HouseDuvet.Hotel.cs)
         log.AddRange(InstallHotel(gameDirectory));

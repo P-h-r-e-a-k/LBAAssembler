@@ -37,7 +37,9 @@ internal static class DuvetPreview
             string bodyPath = Path.Combine(game, "BODY.HQR"), ressPath = Path.Combine(game, "RESS.HQR");
             var head = Body.Read(HqrArchive.Open(bodyPath).Read(30), 2, allowStatic: true).Header;
             var table = HqrArchive.Open(ressPath).Read(44);
-            foreach (var (generic, name, build, box) in HouseDuvet.Own)
+            // (`his`, `hers`: the couple's duvet's side -- the entity its own)
+            var own = args.Contains("his") ? HouseDuvet.CornerOwn(false) : args.Contains("hers") ? HouseDuvet.CornerOwn(true) : HouseDuvet.Own;
+            foreach (var (generic, name, build, box) in own)
             {
                 var at = HqrArchive.CountEntries(bodyPath);
                 File.WriteAllBytes(bodyPath, HqrWriter.AppendEntry(File.ReadAllBytes(bodyPath), HqrWriter.StoredEntry(build(head).Write())));
@@ -60,6 +62,7 @@ internal static class DuvetPreview
             return 0;
         }
         Directory.CreateDirectory(args[2]);
+        if (args.Skip(3).Contains("corner")) return Corner(args);
         if (args.Skip(3).Contains("couple")) return Couple(args);
         var measure = args.Skip(3).Contains("measure") || args.Skip(3).Contains("profile");
         var bodies = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
@@ -199,6 +202,80 @@ internal static class DuvetPreview
                 HotelPreview.Draw(all, palette, Path.Combine(args[2], $"{name}_{f}{tag}.png"), zoom * 24f / 512, new[] { beta });
             }
         }
+        return 0;
+    }
+
+    // `corner`: the couple's duvet in one piece (HouseDuvet.Corner.cs): corner_<his phase>_<her phase>_<his in><her in>.png -- the two
+    // sides at phases his=<0..14> her=<0..14> (several: his=0,7,14), hisin=0|1 herin=0|1 whether each is in the bed (in it: asleep at
+    // phase 0, else sitting up as their animation has them at that phase), `bare` without the sleepers, `stats` every body's size
+    private static int Corner(string[] args)
+    {
+        var game = args[1];
+        var bodies = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
+        var anims = HqrArchive.Open(Path.Combine(game, "ANIM.HQR"));
+        var header = Body.Read(bodies.Read(30), 2, allowStatic: true).Header;
+        if (args.Skip(3).Contains("stats"))
+        {
+            foreach (var hers in new[] { false, true })
+                foreach (var (generic, name, build, _) in HouseDuvet.CornerOwn(hers))
+                {
+                    var b = build(header);
+                    Console.WriteLine($"{generic,3} {name}: {b.Vertices.Count} points, {b.Faces.Count} polygons, bones {string.Join("/", b.Bones.Select(q => q.Count))}, {b.Write().Length} bytes");
+                }
+            return 0;
+        }
+        var him = bodies.Read(0);
+        var (asleep, sitUp, her) = HouseDuvet.ZoeSources(game);
+        var place = new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z);
+        var hisBed = new Vector3(HouseDuvet.Bed.X, HouseDuvet.Bed.Y, HouseDuvet.Bed.Z) - place;
+        var herBed = new Vector3(HouseDuvet.ZoeBed.X, HouseDuvet.ZoeBed.Y, HouseDuvet.ZoeBed.Z) - place;
+        var palette = BallroomPeoplePreview.Palette(game);
+        var zoom = args.Skip(3).Where(a => a.StartsWith("scale=")).Select(a => float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(3).First();
+        float[] Phases(string key) => args.Skip(3).Where(a => a.StartsWith(key + "=")).SelectMany(a => a[(key.Length + 1)..].Split(',')).Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).ToArray();
+        bool hisIn = Phases("hisin")[0] != 0, herIn = Phases("herin")[0] != 0, bare = args.Skip(3).Contains("bare");
+        var report = new List<string>();
+        var hisUp = HouseDuvet.CornerAnim(anims.Read(HouseDuvet.SitUpAnimEntry), him, header, false, !args.Skip(3).Contains("held"), herIn, report);
+        var herUp = HouseDuvet.CornerAnim(sitUp, her, header, true, !args.Skip(3).Contains("held"), true, report);
+        if (args.Skip(3).Contains("hands")) report.ForEach(Console.WriteLine);
+        var hisAsleep = anims.Read(HouseDuvet.AsleepAnimEntry);
+        (Body Body, Vector3[] World) Side(bool hers, float phase, int hisStage)
+        {
+            var ownIn = hers ? herIn : hisIn;
+            var stage = !ownIn && phase <= 0 ? -1 : !ownIn && phase >= HouseDuvet.Stages ? HouseDuvet.Stages : Math.Clamp((int)MathF.Floor(phase), 0, HouseDuvet.Stages - 1);
+            var hisKept = hers ? (herIn ? (1f, 1f) : HouseDuvet.CornerKept(hisStage)) : HouseDuvet.CornerKept(stage >= HouseDuvet.Stages ? -1 : stage);
+            var bytes = HouseDuvet.BuildCorner(header, new HouseDuvet.CornerBody(hers, stage, hisKept, herIn)).Write();
+            var part = stage < 0 || stage >= HouseDuvet.Stages ? 0 : Math.Clamp(phase - stage, 0, 1);
+            var turns = stage < 0 || stage >= HouseDuvet.Stages ? new[] { 0, 0, 0 } : HouseDuvet.CornerTurns(hers, stage);
+            var a = new byte[8 + 8 + 4 * 8];
+            BinaryPrimitives.WriteUInt16LittleEndian(a, 1);
+            BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(2), 4);
+            for (var b = 0; b < 3; b++) BinaryPrimitives.WriteInt16LittleEndian(a.AsSpan(8 + 8 + (b + 1) * 8 + 2 + 2 * HouseDuvet.CornerAxis), (short)MathF.Round(turns[b] * part));
+            return Posed(bytes, a, 0, Vector3.Zero);
+        }
+        var cam = new Vector3(1, 0.8f, 1);
+        foreach (var hp in Phases("his"))
+            foreach (var zp in Phases("her"))
+            {
+                // (his stage as her side out of the bed has it: the bed made's -- none of his shape -- with him out of it)
+                var hisStage = !hisIn ? -1 : Math.Clamp((int)MathF.Floor(hp), 0, HouseDuvet.Stages - 1);
+                var parts = new List<(Body Body, Vector3[] World)>();
+                void Sleeper(byte[] body, byte[] lying, byte[] up, float phase, Vector3 bed, int over)
+                {
+                    var p = phase <= 0 ? Posed(body, lying, 0, bed) : Posed(body, up, Math.Min(1 + (int)MathF.Round(phase), BinaryPrimitives.ReadUInt16LittleEndian(up) - 1), bed);
+                    // (what of them is drawn again over their side: moved toward the camera, in front of it)
+                    if (phase > 0 && HouseDuvet.CornerSat((MathF.Floor(Math.Min(phase, HouseDuvet.Stages - 1)) + 0.5f) / HouseDuvet.Stages) > 0.3f)
+                        p = (p.Body, p.World.Select((v, i) => (over >> p.Body.Bones.FindIndex(b => i >= b.Start && i < b.Start + b.Count) & 1) != 0 ? v + cam * 3000 : v).ToArray());
+                    parts.Add(p);
+                }
+                if (hisIn && !bare) Sleeper(him, hisAsleep, hisUp, hp, hisBed, HouseDuvet.HisOverBones);
+                else parts.Add((new Body { Game = 2 }, Array.Empty<Vector3>()));
+                parts.Add(Side(false, hp, hisStage));
+                if (herIn && !bare) Sleeper(her, asleep, herUp, zp, herBed, HouseDuvet.ZoeArmBones);
+                else parts.Add((new Body { Game = 2 }, Array.Empty<Vector3>()));
+                parts.Add(Side(true, zp, hisStage));
+                if (!args.Skip(3).Contains("round")) for (var k = 0; k < parts.Count; k++) parts[k] = (parts[k].Body, parts[k].World.Select(v => v + cam * (k - parts.Count) * 3000).ToArray());
+                HotelPreview.Draw(Merge(parts.ToArray()), palette, Path.Combine(args[2], FormattableString.Invariant($"corner_{hp:00.00}_{zp:00.00}_{(hisIn ? 1 : 0)}{(herIn ? 1 : 0)}.png")), zoom * 24f / 512, args.Skip(3).Contains("round") ? new[] { 0, 1024, 2048, 3072 } : new[] { 0 });
+            }
         return 0;
     }
 
