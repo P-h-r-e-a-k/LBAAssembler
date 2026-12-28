@@ -297,9 +297,12 @@
  *     car_held=<var> <value> <scene>   (2026-11-22) while the variable holds the value, Twinsen's car isn't on the island: kept in <scene>
  *                                (an interior -- the Emperor's palace, the stewards' overnight), drawn nowhere; back where it was taken
  *                                from once the variable moves on, or (a game loaded meanwhile) on the start line (CarHeld)
- *     car_still=<scene> <scene variable>   (2026-12-27) in that scene, while its variable isn't 0, Twinsen's car stands still with him in it and
+ *     car_still=<scene> <scene variable> [<brake>]   (2026-12-27) in that scene, while its variable isn't 0, Twinsen's car stands still with him in it and
  *                                he can't get out: a cut scene that finds him driving (CarStill: the Temple of Bu's yard, the look along
- *                                the freighter's hull and its lift-off; set_dir_obj(0, NO_MOVE) takes him out of the car)
+ *                                the freighter's hull and its lift-off; set_dir_obj(0, NO_MOVE) takes him out of the car). <brake>: a car
+ *                                that is driving comes to a stop at that many units a second each second, not at once, and what the
+ *                                scene's people say meanwhile is said to him in it (2026-12-28: the Francos' refinery's gate). Up to four
+ *                                scenes, a line each
  *     car_dead=<var> <value> <text>   (2026-11-22) while the variable holds the value, Twinsen's car won't go: forward and back do nothing,
  *                                <text> over the screen as he tries (Otringal's race day, its ignition coil taken in the night)
  *     car_dead_until=<var> <value> <text>   (2026-12-14) car_dead='s words another text of his while <var> is under <value> (before he
@@ -413,6 +416,7 @@
 #include "RACEGLIDE.H"
 #include "RACEDANCE.H"
 #include "RACEHENS.H"
+#include "RACESTEAM.H"
 #include "RACEGAME.H"
 #include "JOYSTICK.H" /* the pad's left stick: the bike's steering by how far it is pushed (RACEBIKE.INC) */
 #include "FICHE.H"    /* SearchAnim: the bike's pedalling keyframes (RACEBIKE.INC) */
@@ -1117,6 +1121,18 @@ static struct { int Scene, X, Y, Z, Half, Pad, To, ToX, ToY, ToZ; char File[16];
 #define RACE_MAX_FOLLOW 16
 static struct { int Scene, Generic, Body, Dy; char File[16]; } s_follow[RACE_MAX_FOLLOW];
 static int s_nbFollow = 0;
+// swing_gate=<island file> <cube x> <cube z> <x> <z> <body> <from> <to> <half> <shut turn> <open turn> <variable> <least> <ms>: a leaf of a gate of
+// the island's own, a decor (its place in its cube, its body's number), swings about its own origin -- the game put it on the leaf's hinge -- from
+// its shut turn to its open one, <ms> long, once the game variable is <least> or more, and stands open from then on: the south gate of the
+// refinery on the Island of the Francos (the user, 2026-12-27: "There's a large gate that in retail doesn't open, it'd be nice if we could make
+// that into a real gate that opens once Twinsen has the key"). <from>, <to>, <half>: its box, along its length from the hinge and across it,
+// turned with it -- none while it swings. It is the island's, so it is seen as it stands from every scene and in a race; swinging only where the
+// variable changes: on a scene's first moments, or a game's just loaded, it stands as it should at once
+#define RACE_MAX_SWINGS 4
+#define RACE_SWING_SNAP_MS 300
+static struct RACE_SWING { char File[16]; S32 CubeX, CubeZ, X, Z, Body, From, To, Half, Shut, Open, Var, Least, Ms; int Set, Want; double At, At0; S32 T0; } s_swings[RACE_MAX_SWINGS];
+static int s_nbSwings = 0;
+static S32 s_swingScene = -1, s_swingSceneAt = 0;
 #define RACE_LIFT_PRESS_MS 1500            // the sewer lift's: Twinsen's animation 11 at most this long
 // ... the grate this far down, or this long, and the scene changes: as the game's own sewer lift by the start line (scene 42) does it,
 // its door zone into the sewers (zone 28) 38 under its grate's top -- the grate barely starts down and the sewers come up. Riding 300
@@ -2402,9 +2418,14 @@ static int s_carHome = -1, s_carAwayVar = -1, s_carFetchVar = -1, s_carSeenAt = 
 // night in the palace"
 static int s_heldVar = -1, s_heldValue = 0, s_heldScene = -1, s_heldCube = -1;
 static S32 s_heldX = 0, s_heldY = 0, s_heldZ = 0, s_heldBeta = 0;
-// car_still=: the scene (-1 none) and its variable that holds the car
-static int s_stillScene = -1, s_stillVar = 0;
-static int CarStill(void) { return s_stillScene >= 0 && (int)NumCube == s_stillScene && ListVarCube[s_stillVar] != 0; }
+// car_still=: the scenes, each with its variable that holds the car and how hard it brakes to a stop (0: it stands at once)
+#define RACE_MAX_STILL 4
+static struct RACE_STILL { int Scene, Var, Brake; } s_stills[RACE_MAX_STILL];
+static int s_nbStill = 0;
+static const RACE_STILL *CarStill(void) {
+    for (int i = 0; i < s_nbStill; i++) if (s_stills[i].Scene == (int)NumCube && ListVarCube[s_stills[i].Var] != 0) return &s_stills[i];
+    return NULL;
+}
 // car_dead= (2026-11-22): its variable (-1 none), its value, its words, when they were last said ("let's make it so Twinsen's car doesn't
 // drive until he's managed to fix it")
 static int s_deadVar = -1, s_deadValue = 0;
@@ -6102,6 +6123,8 @@ static void Load(const char *path, int carOnly = 0) {
         if (!strncmp(key, "skate_", 6)) { if (!setRead) RaceSkate_Key(key, v); continue; }
         // (Beacon Head's flight school: RACEGLIDE.CPP -- the story file's, the same)
         if (!strncmp(key, "glide_", 6)) { if (!setRead) RaceGlide_Key(key, v); continue; }
+        // (the Francos' refinery's steam: RACESTEAM.CPP -- the story file's, the same)
+        if (!strncmp(key, "steam_", 6)) { if (!setRead) RaceSteam_Key(key, v); continue; }
         if (!strcmp(key, "gears")) s_car.Gears = atoi(v);
         else if (!strncmp(key, "gear", 4) && key[4] >= '1' && key[4] <= '0' + RACE_MAX_GEARS && !key[5]) s_car.GearTop[key[4] - '1'] = atoi(v);
         else if (!strcmp(key, "accel")) s_car.Accel = Milli(v);
@@ -6184,6 +6207,17 @@ static void Load(const char *path, int carOnly = 0) {
             if (sscanf(v, "%d %d %d %d %15s", &s_follow[s_nbFollow].Scene, &s_follow[s_nbFollow].Generic, &s_follow[s_nbFollow].Body, &s_follow[s_nbFollow].Dy, file) >= 4) {
                 snprintf(s_follow[s_nbFollow].File, sizeof(s_follow[s_nbFollow].File), "%s", file);
                 s_nbFollow++;
+            }
+        }
+        else if (!strcmp(key, "swing_gate")) {
+            // (the set's, as follow_decor=: kept as each island's own file is loaded; read again with the set, in its own place again)
+            RACE_SWING g;
+            memset(&g, 0, sizeof(g));
+            if (sscanf(v, "%15s %d %d %d %d %d %d %d %d %d %d %d %d %d", g.File, &g.CubeX, &g.CubeZ, &g.X, &g.Z, &g.Body, &g.From, &g.To, &g.Half,
+                       &g.Shut, &g.Open, &g.Var, &g.Least, &g.Ms) == 14 && g.Var >= 0 && g.Var < MAX_VARS_GAME && g.Ms > 0) {
+                int at = 0;
+                while (at < s_nbSwings && (strcasecmp(s_swings[at].File, g.File) || s_swings[at].CubeX != g.CubeX || s_swings[at].CubeZ != g.CubeZ || s_swings[at].X != g.X || s_swings[at].Z != g.Z)) at++;
+                if (at < RACE_MAX_SWINGS) { s_swings[at] = g; if (at == s_nbSwings) s_nbSwings++; }
             }
         }
         else if (!strcmp(key, "deck_lift") && s_nbLifts < RACE_MAX_LIFTS) {
@@ -7072,8 +7106,10 @@ static void Load(const char *path, int carOnly = 0) {
             }
         }
         else if (!strcmp(key, "car_still")) {
-            int scene, var;
-            if (sscanf(v, "%d %d", &scene, &var) == 2 && var >= 0 && var < MAX_VARS_CUBE) { s_stillScene = scene; s_stillVar = var; }
+            int scene, var, brake = 0;
+            if (s_nbStill < RACE_MAX_STILL && sscanf(v, "%d %d %d", &scene, &var, &brake) >= 2 && var >= 0 && var < MAX_VARS_CUBE) {
+                s_stills[s_nbStill].Scene = scene; s_stills[s_nbStill].Var = var; s_stills[s_nbStill++].Brake = brake;
+            }
         }
         else if (!strcmp(key, "car_dead")) {
             int used = 0;
@@ -7631,7 +7667,7 @@ static void Load(const char *path, int carOnly = 0) {
     // (follow_decor= too: the quay lift's grate went down with its plate only while the island's file had a deck lift as well -- the
     // museum's, gone since 2026-11-20 -- and stayed at the top after, Twinsen sinking through it: the user, 2026-11-20, "it's reverted to
     // Twinsen looking like he's passing through the ground instead of the elevator cleanly going down and showing the shaft")
-    DecorPoseHook = s_wheel.On || s_nbLifts || s_nbLoops || s_nbFollow ? RaceDecorPose : NULL;
+    DecorPoseHook = s_wheel.On || s_nbLifts || s_nbLoops || s_nbFollow || s_nbSwings ? RaceDecorPose : NULL;
     TerrainReachHook = RaceTerrainReach;
     CubeViewHook = RaceCubeView;
     if (s_wheel.On) Log_Info("[racemod] roulette wheel at (%.0f,%.0f): %d turning pieces, its floor %.0f at the hole to %.0f at the wall, the drop onto place %d", s_wheel.X, s_wheel.Z,
@@ -15217,6 +15253,7 @@ static void ForgetPowerUps(const char *why) {
 // SAVEGAME.CPP, once a saved game is loaded (its clock set).
 void RaceMod_GameLoaded(void) {
     RaceHens_Loaded();   // (the barley field's round, loaded in the field: from its start)
+    s_swingScene = -1;   // (swing_gate=: the gates as the saved game has them, not swinging there)
     if (RaceMod_Active()) ForgetPowerUps("a saved game loaded");
     // (a tow the engine drew, tow='s entity: its car's place was the session's -- loaded while on it, the car is back in the sand, asked)
     if (s_towVar >= 0 && s_towVar < MAX_VARS_GAME && s_towEntity >= 0 && ListVarGame[s_towVar] == (S16)s_towHooked) {
@@ -19283,8 +19320,9 @@ void RaceMod_LoadFile(const char *path) {
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
     RaceSkate_Reset();   // (skate_park= and its shapes: the story file's too)
     RaceGlide_Reset();   // (glide_scene= and its course: the story file's too)
+    RaceSteam_Reset();   // (steam_zone=: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
-    s_stillScene = -1;   // (car_still=: the story file's too)
+    s_nbStill = 0;   // (car_still=: the story file's too)
     s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_boxHeld = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolPassScene = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)
     s_camView = RACE_VIEW_BEHIND; s_viewChosen = 0; s_viewW = 0;
@@ -28875,8 +28913,49 @@ static void FollowDecors(T_DECORS *list, S32 count) {
         }
     }
 }
+// (swing_gate=: the gates' leaves in the cube whose decors these are -- DECORS.CPP DecorCubeX, DecorCubeZ -- turned as far as they have swung)
+extern S32 DecorCubeX, DecorCubeZ; // 3DEXT/DECORS.CPP
+static void SwingDecors(T_DECORS *list, S32 count) {
+    if (!s_nbSwings || CubeMode != CUBE_EXTERIEUR) return;
+    const S32 now = (S32)TimerRefHR;
+    if (s_swingScene != (S32)NumCube) { s_swingScene = (S32)NumCube; s_swingSceneAt = now; }
+    for (int i = 0; i < s_nbSwings; i++) {
+        RACE_SWING *g = &s_swings[i];
+        if (g->CubeX != DecorCubeX || g->CubeZ != DecorCubeZ || strcasecmp(g->File, IslandName)) continue;
+        const int want = ListVarGame[g->Var] >= g->Least;
+        const S32 since = now - s_swingSceneAt;
+        if (!g->Set || (since >= 0 && since < RACE_SWING_SNAP_MS)) { g->Set = 1; g->Want = want; g->At = g->At0 = want; }
+        else if (want != g->Want) {
+            g->Want = want; g->At0 = g->At; g->T0 = now;
+            Log_Info("[racemod] swing_gate: the leaf at (%d,%d) of cube (%d,%d) swings %s", (int)g->X, (int)g->Z, (int)g->CubeX, (int)g->CubeZ, want ? "open" : "shut");
+        }
+        if (g->At != g->Want) {
+            const double u = (now - g->T0) / (double)g->Ms;
+            g->At = u >= 1 || u < 0 ? g->Want : g->At0 + (g->Want - g->At0) * u;
+        }
+        // (off slowly, on, and slowly to its stop)
+        const double e = g->At * g->At * (3 - 2 * g->At);
+        const S32 turn = (g->Shut + (S32)floor((g->Open - g->Shut) * e + 0.5)) & 4095;
+        const double a = turn * 2 * 3.14159265358979 / 4096, c = cos(a), s = sin(a);
+        double lx = 1e9, hx = -1e9, lz = 1e9, hz = -1e9;
+        for (int k = 0; k < 4; k++) {
+            const double along = (k & 1) ? g->To : g->From, across = (k & 2) ? g->Half : -g->Half;
+            const double x = along * c + across * s, z = across * c - along * s;
+            lx = fmin(lx, x); hx = fmax(hx, x); lz = fmin(lz, z); hz = fmax(hz, z);
+        }
+        for (S32 k = 0; k < count; k++) {
+            T_DECORS *d = &list[k];
+            if ((d->Body & 0xFFFF) != g->Body || d->Xworld != g->X || d->Zworld != g->Z) continue;
+            d->Beta = (d->Beta & ~0xFFFF) | turn;
+            d->XMin = g->X + (S32)floor(lx + 0.5); d->XMax = g->X + (S32)floor(hx + 0.5);
+            d->ZMin = g->Z + (S32)floor(lz + 0.5); d->ZMax = g->Z + (S32)floor(hz + 0.5);
+            // (swinging: its top under its bottom, as the mod's own that are drawn and touch nothing -- DECORS.CPP -- so nobody is caught in it)
+            if ((g->At != g->Want) != (d->YMax < d->YMin)) { const S32 y = d->YMin; d->YMin = d->YMax; d->YMax = y; }
+        }
+    }
+}
 static void WheelDecors(T_DECORS *list, S32 count);
-static void RaceDecorPose(T_DECORS *list, S32 count) { WheelDecors(list, count); LiftDecors(list, count); FollowDecors(list, count); LoopDecors(list, count); }
+static void RaceDecorPose(T_DECORS *list, S32 count) { WheelDecors(list, count); LiftDecors(list, count); FollowDecors(list, count); SwingDecors(list, count); LoopDecors(list, count); }
 
 // The actors in the way of this weather's road only (actor_at=), put aside as their scene starts: its first frame, after the scripts'
 // own first placing
@@ -30169,6 +30248,7 @@ void RaceMod_Frame(void) {
     RaceGlide_People();   // (the clockwork wings on Twinsen's back on Beacon Head: RACEGLIDE.CPP)
     RaceDance_Frame();    // (the secret ballroom's dancing couples: RACEDANCE.CPP)
     RaceHens_Frame();     // (the Francos' farm's barley field and its clockwork hens: RACEHENS.CPP)
+    RaceSteam_Frame();    // (the Francos' refinery's steam, which pushes back: RACESTEAM.CPP)
     FruitFrame(TimerRefHR);
     FruitReels(TimerRefHR);
     HalFrame(TimerRefHR);
@@ -31711,12 +31791,21 @@ S32 RaceMod_HoverBackHeld(const T_OBJET *o) {
 }
 
 // Twinsen kept in his car (GERELIFE.CPP set_dir_obj): a car ferry holds it for its crossing, car_ferry='s hold.
-S32 RaceMod_CarLocked(void) { return RaceMod_Active() && (FerryHolding() || CarStill()); }
+S32 RaceMod_CarLocked(void) { return RaceMod_Active() && (FerryHolding() || CarStill() != NULL); }
+
+// The speed left to a car that is held (BUGGY.CPP RaceSpeed, over `ms`): none -- but for a film's hold that has it brake (car_still='s third
+// number), so a car driving up to the refinery's gate comes to a stop there instead of being stopped dead.
+S32 RaceMod_HeldSpeed(S32 speed, S32 ms) {
+    const RACE_STILL *still = RaceMod_Active() ? CarStill() : NULL;
+    if (!still || still->Brake <= 0 || FerryHolding() || TimerRefHR < s_hitUntil) return 0;
+    const S32 less = (S32)((double)still->Brake * ms / 1000);
+    return speed > less ? speed - less : speed < -less ? speed + less : 0;
+}
 
 // The player's car stands on the grid until the count-down's GO (BUGGY.CPP RaceSpeed).
 S32 RaceMod_Held(void) {
     // (not a won dream's car over its jump: wake_flight=; a car ferry's crossing: car_ferry='s hold)
-    if (RaceMod_Active() && (FerryHolding() || CarStill())) return 1;
+    if (RaceMod_Active() && (FerryHolding() || CarStill() != NULL)) return 1;
     // (car_dead=: its engine won't start)
     if (RaceMod_Active() && CarDead()) return 1;
     return RaceMod_Active() && (s_phase == PHASE_GRID || TimerRefHR < s_hitUntil || TimerRefHR < s_passageUntil || (s_sprint && s_place && !(s_endWon && s_wakeFlight > 0)));
@@ -34525,6 +34614,8 @@ S32 RaceMod_Hush(S32 num) {
     { extern S32 Dial_IsSayText(S32 text); if (Dial_IsSayText(num)) return 0; }
     // (the car held by a car ferry, car_ferry='s hold: its people's lines said -- the ticket shown at the gangway from the car)
     if (FerryHolding()) return 0;
+    // (or for a scene's film, car_still='s hold: the porter's words at the refinery's gate as it opens)
+    if (CarStill()) return 0;
     // (the car stopped for Mr. Paul's lesson, drive_tips=: his lines said, and Twinsen's answer)
     if (TipsState() == 1) return 0;
     // (the buoy course's result, hydro_trial=: the hire man calls it from the beach, and Twinsen answers from the hovercraft)

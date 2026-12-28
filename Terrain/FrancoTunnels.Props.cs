@@ -99,7 +99,7 @@ internal static partial class FrancoTunnels
 
     private const uint ObjBackground = 1u << 13, NoPreClip = 1u << 19;
 
-    private static List<string> PlaceProps(string gameDirectory, SceneModel model, Dictionary<int, (string Life, string Track)> texts)
+    private static List<string> PlaceProps(string gameDirectory, SceneModel model, Dictionary<int, (string Life, string Track)> texts, Notices? notices)
     {
         var (entity, line) = TunnelProps.Install(gameDirectory);
         var log = new List<string> { line };
@@ -122,6 +122,7 @@ internal static partial class FrancoTunnels
         foreach (var r in TunnelProps.RailPieces) Place(r.Generic, (int)r.Origin.X, (int)r.Origin.Z, Placing.Flat);
         foreach (var (generic, x, z, how) in Things) Place(generic, x, z, how);
         log.Add($"The Francos' tunnels' timber, railway and dressing: {Sets.Length} square sets, {TunnelProps.RailPieces.Length} lengths of railway, {Things.Length} more -- {count} actors");
+        if (notices is not null) log.Add(PlaceGrille(model, texts, entity, notices));
         return log;
     }
 }

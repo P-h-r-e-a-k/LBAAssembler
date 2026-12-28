@@ -278,8 +278,6 @@ internal static partial class RaceTrackStory
         new(123, new[] { 6 }, 57, NewLine, new[] { LongWayDown }),
         // The Mosquibees: their messenger, once he has given Twinsen the ring
         new(102, new[] { 29 }, 132, NewLine, new[] { GotTheRing }, new[] { 1 }, $"{RingFound} <= var_game({QPass})"),
-        // The Francos: up on the lift
-        new(140, new[] { 3 }, 57, NewLine, new[] { LongWayDown }),
     };
 
     private static string Answer(string say, string when, int reach, int turn)

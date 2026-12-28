@@ -465,6 +465,7 @@ internal static class RaceTrackCommand
         setup.QuietKeys = RaceTrackStory.OpenerQuietKeys(args[1]);
         setup.DuvetKeys = LBAAssembler.Terrain.Citadel.HouseDuvet.Keys(args[1]);
         setup.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(args[1]);
+        setup.SouthGateKeys = RaceTrackStory.SouthGateKeys(args[1]);
         setup.SewerLiftKeys = RaceTrackSewerLift.Keys(args[1]);
         setup.FarActorKeys = RaceTrackStory.MoonFarKeys(args[1]);
         // (RT_RACE=<island file>: of a folder with several tracks, the one Play races with that island open in the editor, as RaceFor picks it)

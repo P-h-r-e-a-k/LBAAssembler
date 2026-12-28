@@ -348,6 +348,7 @@ internal static class RaceTrackService
         car.QuietKeys = RaceTrackStory.OpenerQuietKeys(gameDirectory);
         car.DuvetKeys = Citadel.HouseDuvet.Keys(gameDirectory);
         car.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(gameDirectory);
+        car.SouthGateKeys = RaceTrackStory.SouthGateKeys(gameDirectory);
         car.SewerLiftKeys = RaceTrackSewerLift.Keys(gameDirectory);
         car.FarActorKeys = RaceTrackStory.MoonFarKeys(gameDirectory);
         if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, fine, gameDirectory: gameDirectory);
@@ -594,6 +595,8 @@ internal static class RaceTrackService
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Wannies.IleFile)) made.AddRange(LBAAssembler.Terrain.SkatePark.ParkIsland.Install(gameDirectory));
             // (the Francos' underground farm off their tunnels: its ant parlour, its grow room, its clockwork hens -- FrancoFarm.FarmRoom)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Knartas.IleFile)) made.AddRange(LBAAssembler.Terrain.FrancoFarm.FarmRoom.Install(gameDirectory));
+            // (the Francos' refinery laid anew inside, its four halls and two rooms -- FrancoRefinery.Refinery)
+            if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Knartas.IleFile)) made.AddRange(LBAAssembler.Terrain.FrancoRefinery.Refinery.Install(gameDirectory));
             // (Celebration Island's secret ballroom under the Dark Monk's temple, its sinking stone, its orchestra and its dancing couples of
             // both planets: Ballroom.BallroomRoom)
             if (tracks.Any(t => t.Options.Story && t.Options.Island.IleFile == RaceTrackIsland.Celebration.IleFile)) made.AddRange(LBAAssembler.Terrain.Ballroom.BallroomRoom.Install(gameDirectory));

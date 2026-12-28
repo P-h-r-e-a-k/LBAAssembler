@@ -1108,28 +1108,33 @@ refinery on the Island of the Francos." (A clue for the black car's file.)
 
 **1. Arrival.** Lyra is by the start.
 
-**Lyra:** "The Francos' race is De La Fontaine's, and so is the refinery. Ask him about that fuel, if you dare."
+**Lyra:** "The Francos' race is De La Fontaine's, and nobody has seen him since the Cup came. No De La Fontaine, no flag."
 
-**Lyra:** "He's at his refinery's south gate, at the top of the dirt road from the village. I've marked it on your holomap."
+**Lyra:** "Remember why we're here: the black car runs on his gazogem. Find who sold it and we find who drives it. Ask along the deck.
+Somebody here works nights at the refinery."
 
-A new page on the slate: the Francos' island.
+A new page on the slate: the Francos' island. (There's no race yet: the flag stays up until De La Fontaine says so, in 14. Lyra, asked
+again at any step, says where to look next.)
 
 **2. The radio rings.**
 
 **Baldino** (radio): "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And
-Twinsen, find out who's buying that gazogem."
+Twinsen, that black car burns Franco gazogem. Find out who's buying it."
 
-**3. De La Fontaine.** He stands at the refinery's south gate, at the top of the dirt road that climbs from the village, between the
-gate's two lamp posts, looking down the road.
+**3. The night watchman,** on the deck by the start, a few steps back from the line, at the race on his day off.
 
-**De La Fontaine:** "Who buys my gazogem is my business. You don't even know what's in it. Come back when you do, and we'll race."
+**The night watchman:** "I'm the refinery's night watchman, here for the race on my day off. A black car? Funny you should ask. At
+midnight one pulled up at the pump, filled right up with gazogem and paid in old Sup coins! Haven't seen those since before FunFrock.
+Then off it went, no lights."
 
-**Twinsen:** "If he won't talk, maybe the ground will. A tanker that size must have dripped somewhere by the start line."
+**The night watchman:** "And it leaked. Left a puddle just past the start line, and nobody's mopped it up."
 
-(There's no race yet: the flag stays up until De La Fontaine says so, in 12. The holomap's arrow moves from him to the start line. Lyra,
-asked again, says where to look next.)
+**The night watchman:** "The boss? Shut in his office up at the refinery ever since. Gate locked, sees nobody. That's not like him."
 
-**4. The start line.** A dark puddle of fuel lies on the road three cells past the start line, by the edge on the left: Action at it, on
+(A clue for the black car's file, and an arrow on the holomap at the puddle. Again: "Old Sup coins, no lights, and a puddle by the
+line. And the boss hasn't shown his face since." Lyra, asked: "A puddle by the line? Then it's still there. Look just past the arch.")
+
+**4. The puddle.** A dark puddle of fuel lies on the road three cells past the start line, by the edge on the left: Action at it, on
 foot.
 
 **Twinsen:** "Fresh oil, still warm."
@@ -1137,6 +1142,8 @@ foot.
 **Twinsen:** "There's a can in the toolbox. I'll scoop some up."
 
 **Found:** Can of GazoGem.
+
+**Twinsen:** "If this is what the black car burns, somebody must be able to say whose it is."
 
 Back at the start, Lyra has a lead for the can (and the holomap has an arrow at his door):
 
@@ -1165,22 +1172,21 @@ The pram parked by the wall, she walks up to Mr. Kurtz.
 
 **The nurse:** "Colonel! Your glasses. On your head, as always."
 
-**Mr. Kurtz:** "On my head! Now then... this is the refinery's own gazogem, the best grade, sold only by the tanker-load. Keep the can:
-it's evidence."
+**Mr. Kurtz:** "On my head! Now then... this is no pump gazogem. It's De La Fontaine's racing blend. He mixes every batch himself and
+signs every drum. Nobody gets this over a counter. Keep the can: it's evidence."
 
-**8. De La Fontaine again.**
+**Mr. Kurtz:** "Put it under Roger's nose and he can't say he never saw it. If you can reach him: he's locked his gate, and only his
+suppliers hold a yard key."
 
-**De La Fontaine:** "...So you know. Beat me on the track and I'll tell you who I sold it to."
+**The nurse:** "Suppliers? The farm sends its eggs up every morning. The manager's youngest is asleep in my pram."
 
-**De La Fontaine:** "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out of
-the barley."
+The holomap's arrow moves to the hatch by the huts, the way down to the farm. Until Twinsen has the key, each of them points the way:
+Lyra, "A yard key? The Francos keep their farm under the village, out of the wind. Somebody in the village will know the way down.";
+Mr. Kurtz, "A yard key, young man. Ask who delivers to the refinery. The farm is under our feet, through the tunnels."; the nurse,
+"The farm? Half its crew are fathers, and every one of their babies is with me today. The way down is by the huts, love: the hatches
+in the ground."
 
-While the hens are loose, Lyra, Mr. Kurtz and the nurse each point the way: Lyra, "Clockwork hens? The Francos keep their farm under
-the village, out of the wind. Somebody in the village will know the way down."; Mr. Kurtz, "Clockwork hens! I told them those
-contraptions would get loose one day. Their farm is under our feet, young man, through the tunnels."; the nurse, "The farm? Half its
-crew are fathers, and every one of their babies is with me today. The way down is by the huts, love: the hatches in the ground."
-
-**9. The farm.** The farm is under the village: down any of the elevators on the island's ground into the tunnels, and through the
+**8. The farm.** The farm is under the village: down any of the elevators on the island's ground into the tunnels, and through the
 farm's gate. Its manager is on the top floor, among the crops under the lamps.
 
 **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
@@ -1190,6 +1196,8 @@ barley field, eating it bare! Stop them, Twinsen, before there's nothing left. S
 farm's old laser pistol."
 
 **Found:** Laser pistol. It won't fire: its red crystal burnt out years ago. The barley field's gate stays shut until it does.
+
+(Asked for the key now: "The yard key? Gladly, once there's a farm left to deliver from. Ten hens, Twinsen!")
 
 **The red crystal.** The manager says where: under Celebration Island, below the Dark Monk's temple.
 
@@ -1208,41 +1216,116 @@ farm's old laser pistol."
 
 Somebody who took a splinter of red crystal on an earlier visit has it put into the pistol by the manager there and then: straight on to the field.
 
-**10. The barley field.** Through the gate at the east end of the crops floor's main aisle. Ten clockwork hens peck their way along the rows. Every hen Twinsen
+**9. The barley field.** Through the gate at the east end of the crops floor's main aisle. Ten clockwork hens peck their way along the rows. Every hen Twinsen
 hits bursts apart in a shower of cogs, springs and plates. If they eat the field bare before all ten are down, the gardener sows it
 again, the hens are wound back up, and Twinsen tries again. Only the laser pistol stops a hen; the magic ball bounces off.
 
-**11. The manager again.**
+**10. The manager again.**
 
 **The manager:** "All ten! And look what was jammed in the last one's works: an old Sup coin. The night the tanker went, someone
 wound them up and let them loose, and the whole village was out chasing hens till dawn. Nobody was watching the refinery."
 
-**12. De La Fontaine, the crew back.**
+**The manager:** "His racing blend, out of the plant at midnight? Roger must hear that from you, not from me. Take my yard key. I take
+his eggs through that gate every morning."
 
-**De La Fontaine:** "My crew's back from the farm. The flag is down whenever you are ready."
+**Found:** Yard key. The holomap's arrow moves to the refinery's south gate, at the top of the dirt road from the village.
 
-**The night watchman** (2026-11-28), on the deck by the start, a few steps back from the line, at the race on his day off, any time: "I'm the refinery's night
-watchman, here for the race on my day off. A black car? Funny you should ask. At midnight one pulled up at the pump, filled right up
-with gazogem and paid in old Sup coins! Haven't seen those since before FunFrock. Then off it went, no lights." (A clue for the black
-car's file.) Again: "Old Sup coins, I tell you, and no lights. Whoever drives that black car doesn't want to be seen."
+(The farm can be done before Mr. Kurtz has read the can. The manager then says "You've done the farm a good turn. If ever you need a
+door opened on this island, come and ask.", and gives the key when Twinsen comes back knowing what is in it. Later: "Did the key turn?
+That lock is as stiff as Roger." Lyra, with the key: "A key to his gate! Then go and put that can under his nose.")
 
-**13. The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory on wheels, the nurse in her pram.
+**11. The gate.** The refinery is behind a fence, and the big blue lattice gate in its south side is shut. The porter stands by his box
+at the gate's right hand, outside. Without the key:
+
+**The porter:** "Refinery's closed to visitors. Boss's orders, since the night of the black car. Suppliers with a yard key only."
+
+Again: "No key, no gate. I don't make the rules. He does, from up in his office."
+
+With the key, on foot or in the car, within a few steps of the gate:
+
+**The porter:** "A yard key! The farm's, by the tag. In you come. Mind the steam: half the crew were off chasing hens and the valves are
+any old how."
+
+The bars come down and the view goes back down the road: the lamp on the lock post turns from red to green and both leaves swing in. The
+gate stays open from then on, and the key has done its work.
+
+**The porter:** "The plant's the big building on the east side, in by the low doors at its north end. The boss is at the very top, past all four halls."
+
+*The other ways in.* The tunnels under the village have a branch to the refinery, shut by a grille with a sign: "Refinery. Yard key
+holders only." It opens with the yard key too, and always from the refinery's side. The staff door up the porch steps in the yard, and the tunnels'
+door to the same hall, open only from the inside until Twinsen has met De La Fontaine: "Staff door. It opens from the inside."
+
+**12. The yard and the four halls.** The yard is open ground, for the car too. A loader stands at the loading rack with one of the
+refinery's tankers: "One tanker short since that night, and the boss won't sign for another." Two low doors at the building's north
+end lead into the plant. Steam only pushes back and takes one life point, and never the last ones.
+
+- **Hall 1, the Pump Hall.** Three leaking joints blow steam across the way to the next door. Three valve wheels turn them, two joints
+  at a time and one alone. **The pump man:** "Three joints leaking, and every wheel up there turns two of them. Whoever plumbed this
+  place was paid by the pipe." Solved: "Dry as a bone. You've a feel for it, sir."
+- **Hall 2, the Boiler House.** The steam is either across the door or in the lift. **The stoker:** "Steam does the lifting here. But
+  it can only be in one place at a time." At the top: "Once you're up, look for the pawl wheel. Hang the lift on its pawl and she stops
+  blowing." Through a crawl-hole, the mess room, with two men off shift: "The boss hasn't been down for his tea since that night.",
+  "He just stands at that window, watching the gate."
+- **Hall 3, the Cracking Hall.** Five pipes blow one after another along a terrace; a wheel turns the wave round. Further up a curtain
+  of steam crosses the stair, with two wheels on its pipe. **The still operator:** "Mind the organ: five pipes, one after another. Walk
+  with the tune, never against it." and "The curtain? Steam is like a queue, love. Stop the back of it first."
+- **Hall 4, the Blending and Filling Hall.** Drums ride a belt across the floor. **The filling hand:** "Don't cross while she's
+  running: the drums stop for nobody. And don't just stop her, either. The filler has to breathe somewhere."
+
+A hall once passed stays passed.
+
+**13. The Nose.** On the blending deck at the top of Hall 4 stands a brass tester with a horn, a lamp and a bell. **The blender:** "The
+boss comes down for one thing only: trouble with his blend. That's his Nose. One sniff of anything of his and it rings upstairs."
+Action at it, with the can:
+
+**Twinsen:** "One drop from the can..."
+
+The lamp turns red, the bell rings.
+
+**De La Fontaine,** down the speaking tube: "Who has my racing blend down there? Bring it up. Now."
+
+The office door opens, and stays open.
+
+**14. De La Fontaine's office.** A panelled room with a round window over the yard. He stands at the window, his back to the room. As
+Twinsen comes up the carpet he turns round and walks to his desk.
+
+**De La Fontaine:** "So it's you. Put the can on my desk. ...My racing blend. I mix every batch myself and I sign every drum. No use
+telling you it isn't mine."
+
+**Twinsen:** "A black car filled up with it at midnight. Then a whole tanker left. Who bought it?"
+
+**De La Fontaine:** "A burgermaster doesn't gossip about his customers. But a racing man pays his debts on the track. Beat me on my own
+island and I'll tell you who I sold it to."
+
+**De La Fontaine:** "I haven't left this room since that night. Hens loose in the village, my watchman paid in museum coins, a customer
+who kept his mask on. Nobody makes a fool of me in my own refinery."
+
+**De La Fontaine:** "The flag is down whenever you are ready. My tanker is."
+
+The race is open. The way out is short: the office door, the stair, the staff door, the porch and the yard, by the car. The staff door
+opens from outside too from now on. (The can stays with Twinsen: he needs it once more, on Island CX.)
+
+*De La Fontaine's brother* (any time), in his house in the village, reached through the tunnels: "Roger de la Fontaine, he's my brother. ... Since the night that
+tanker went he sleeps in his office at the refinery, with the gate locked." In the closet his lost key opens is Roger's order book:
+"The page for the night the tanker went has been torn out. Roger never throws paper away: he'll have it by him."
+
+**15. The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory on wheels, the nurse in her pram.
 
 *Tip:* the tanker is slow to turn but impossible to push. Pass it on the outside of the long bends, never the inside.
 
-**14. Won.**
+**16. Won.**
 
 **Lyra:** "The Fragment of the Francos is yours!"
 
 **Found:** Fragment of the Francos.
 
-**De La Fontaine:** "A masked man paid for a whole tanker. Cash, Dark Monk coins. I sent it down the Elevator Platform to the undergas,
+**De La Fontaine:** "A masked man paid for a whole tanker. Cash, old Sup coins. I sent it down the Elevator Platform to the undergas,
 where he said he'd collect it."
 
 **De La Fontaine:** "One of my tanker airships is moored by the start straight, with a deck for your car. Drive aboard, and go and see for
 yourself."
 
-**15. The airship** (2026-12-27). One of De La Fontaine's own tanker airships, two grey gasbags with red fins over a train of brown pods, lies
+**17. The airship** (2026-12-27). One of De La Fontaine's own tanker airships, two grey gasbags with red fins over a train of brown pods, lies
 off the right side of the start straight, a little way up the road from the line; the holomap has an arrow on it once the race is won. In
 the middle of it is a steel deck for a car, a ramp let down onto the road. It is there from the start of the chapter: before the race is
 won its loadmaster, in a yellow hard hat on the roof of the pod by the deck, won't take him.
@@ -1823,7 +1906,8 @@ The credits roll.
 | 5 | Translator | Lyra, from the Esmers | the control tower's staff, the space port's mechanic |
 | 5 | Fragment of the Sups | the stewards, the prize | the palace gate |
 | 6 | Four Dark Monk statuettes | round Celebration Island, an arrow at each | the seller |
-| 7 | Can of GazoGem | the Francos' start line | Mr. Kurtz; then the survivor on Island CX |
+| 7 | Can of GazoGem | the Francos' start line | Mr. Kurtz; the refinery's Nose; then the survivor on Island CX |
+| 7 | Yard key | the farm's manager | the refinery's south gate |
 | 7 | Fragment of the Francos | the prize | the palace gate |
 | 9 | Wannie's glove | the frog's mouth | the miner |
 | 9 | Fragment of the Wannies | the prize | the palace gate |

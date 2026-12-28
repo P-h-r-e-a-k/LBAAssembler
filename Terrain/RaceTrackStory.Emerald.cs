@@ -69,9 +69,13 @@ internal static partial class RaceTrackStory
     // HAL, from his mending to the race's end -- in the moon base before and after (ApplyEmerald)
     // (and Luc on Citadel Island's town circuit: his barrel in Twinsen's carport till Zoe has fitted Bob's tyre, not in the pit lane --
     // the user, 2026-11-17, "This stops him being in two places at once": RaceTrackStory.Chapters, Yard)
+    // (and all three of the Francos' until De La Fontaine opens the race: he is shut in his office at the refinery and nobody has seen him
+    // since the Cup came, Mr. Kurtz is at home without his glasses and the nurse out with her pram, so none of them waits in a car beside
+    // Lyra's flag -- the trail to him, the user, 2026-12-27, "Twinsen has to follow bread crumbs in order to locate him")
     internal static string? OpponentWhen(RaceTrackIsland island, string driver) =>
         island == RaceTrackIsland.Emerald && driver == "HAL" ? $"{QHal} {HalMended} {HalDone}"
         : island == RaceTrackIsland.Citadel && driver == "Luc" ? $"{QLucCar} {WheelFitted}"
+        : island == RaceTrackIsland.Knartas ? $"{QFuel} {FuelOpen}"
         : null;
 
     private enum MoonLine

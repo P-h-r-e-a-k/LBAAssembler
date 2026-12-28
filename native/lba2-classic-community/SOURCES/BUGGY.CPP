@@ -342,7 +342,7 @@ static void RaceSpeedOnSlope(S_BUGGY *ptb, S32 deltatimer, S32 flagattack, doubl
     const S32 touched = RaceMod_RailTouched();
 
     if (RaceMod_Held()) {
-        ptb->Speed = 0;
+        ptb->Speed = RaceMod_HeldSpeed(ptb->Speed, deltatimer);
         return;
     }
 
@@ -420,7 +420,7 @@ static void RaceSpeed(S_BUGGY *ptb, S32 deltatimer, S32 flagattack) {
 
     // on the grid until the count-down's GO
     if (RaceMod_Held()) {
-        ptb->Speed = 0;
+        ptb->Speed = RaceMod_HeldSpeed(ptb->Speed, deltatimer);
         return;
     }
 
@@ -473,6 +473,10 @@ void MoveBuggy(T_OBJET *ptrobj) {
 
     timerhr = TimerRefHR;
     deltatimer = timerhr - ptb->LastTimer;
+    // (the clock put back since the car last moved -- a save made as it drove, whose clock is the one its game was loaded at: no time gone by,
+    // not less than none, which had it leave at a speed that carried it an island away, into the sea)
+    if (deltatimer < 0)
+        deltatimer = 0;
 
     // (a race-track mod's car fires as it drives: the throw doesn't stop it, nor take its steering for aiming -- RACEMOD.CPP; the user,
     // 2026-10-08: "Currently Twinsen's car can shoot small balls but only when he's stationary")

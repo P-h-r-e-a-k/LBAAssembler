@@ -263,7 +263,7 @@ internal static partial class FarmRoom
         }
 
         // ---- the scenes: the mine's header (its light, its music) each; the people's lines into the Francos' text file once
-        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines.Concat(HenLines).Concat(PistolLines).ToArray(), log, "The farm's people's");
+        var firstLine = RaceTrackStory.GroupB.AddLines(gameDirectory, FrancoTexts, Lines.Concat(HenLines).Concat(PistolLines).Concat(KeyLines).ToArray(), log, "The farm's people's");
         var records = new Dictionary<Level, byte[]>();
         foreach (var l in Levels)
         {

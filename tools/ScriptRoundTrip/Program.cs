@@ -454,12 +454,21 @@ internal static class Program
             "libraryroom" => LibraryPreview.Room(args),
             // butemple <built game folder>: the Temple of Bù's three rooms laid into it (BuTemple.BuTemple), its log on the console
             "butemple" => Echo(string.Join("\n", LBAAssembler.Terrain.BuTemple.BuTemple.Install(args[1]))),
+            // refinery <built game folder>: the Francos' refinery's halls laid into it (FrancoRefinery.Refinery), its log on the console;
+            // refinerybodies <game folder> <out folder> [scale=<s>]: its bodies, each from four sides
+            "refinery" => Echo(string.Join("\n", LBAAssembler.Terrain.FrancoRefinery.Refinery.Install(args[1]))),
+            "refinerybodies" => RefineryPreview.Run(args),
+            // refinerysteam: the race file's lines for its jets
+            "refinerysteam" => Echo(LBAAssembler.Terrain.FrancoRefinery.Refinery.SteamLines),
             "bodyshot" => BodyShot.Run(args),
             "hallpreview" => HallPreview.Run(args),
             "dottiepreview" => DottiePreview.Run(args),
             "casualdriver" => CasualDriverCommand.Run(args),
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
+            "yardpreview" => YardPreview.Run(args),
+            // officepreview <game folder> <out.png>: De La Fontaine's office drawn straight from the code (OfficePreview)
+            "officepreview" => OfficePreview.Run(args),
             // moonapron: the Emerald Moon's crew outside and its things, drawn from the code (MoonApronPreview)
             "moonapron" => MoonApronPreview.Run(args),
             "spurgatepreview" => MiscPreview.SpurGate(args),
