@@ -93,7 +93,7 @@ internal static partial class BuTemple
             grids[room.Scene] = Lba2GridBackend.FromLba1Shape(raws[room.Scene], laid.GridShape);
             libraries[room.Scene] = laid.Library;
             log.Add($"the Temple of Bù's {room.Name} (scene {room.Scene}): {room.Shapes.Count} shapes and {room.Lamps.Count} lamps drawn into {laid.Cells} cells in {laid.Seconds:0.0} s, " +
-                    $"{laid.Bricks} bricks of its own, {laid.Kinds} kinds of cell, its grid {laid.GridShape.Length} bytes");
+                    $"{laid.Bricks} bricks of its own, {laid.Kinds} kinds of cell, {laid.Firm.Count} cells closed under what stands in them, its grid {laid.GridShape.Length} bytes");
         }
         for (var k = 0; k < rooms.Length; k++)
         {

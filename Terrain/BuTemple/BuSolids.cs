@@ -207,6 +207,15 @@ internal sealed class Shape : BrickBake.Solid
     }
     protected override float Reach => extent.Length();
     protected override Vector3? Extent => extent;
+    // whether a point of the room is inside it
+    public bool Has(Vector3 at)
+    {
+        bool In(Prim p) => p.Span(p.In(at - p.C), p.In(Vector3.UnitY), out var from, out _, out var to, out _) && from <= 0 && to >= 0;
+        if (Vector3.Abs(at - Centre) is var away && (away.X > extent.X || away.Y > extent.Y || away.Z > extent.Z)) return false;
+        foreach (var p in and) if (!In(p)) return false;
+        foreach (var p in not) if (In(p)) return false;
+        return true;
+    }
 
     protected override bool Meet(Vector3 o, Vector3 d, ref float t, out Vector3 n)
     {

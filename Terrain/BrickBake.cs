@@ -36,6 +36,8 @@ internal sealed class BrickBake
         public required Skin Paint;
         // only takes light from the others: a thing of the game's own bricks (its table), the room's walls
         public bool Unseen;
+        // keeps no lamp's light off anything (the post a lantern hangs from: its shadow, a lantern's width off, was a stripe up the wall behind)
+        public bool NoShadow;
         // over 0: hung flat on a wall or painted on a floor -- what is seen of it is drawn into the brick of the unseen solid behind it (the
         // room's wall, its floor) within so many units along the camera's look, and stops nobody walking along it (the Francos' refinery's
         // pipes and lamps, 2026-12-28)
@@ -170,6 +172,10 @@ internal sealed class BrickBake
     // A room under a roof: how much of the open sky's light and of the lamp's (the sun's) gets in (1: the open light, as the library has
     // it), and its own lamps -- each at a place, its colour as a part of full light at its foot, reaching `Reach` units and no further
     public float SkyPart = 1, KeyPart = 1;
+    // what no light reaches is not drawn at all: from this brightness (red, green or blue, 0-255) down, more and more of the pixels are left
+    // out of their bricks, dithered, till none is there (a cave's far dark: the darkest colours there are, laid flat, end in an edge against
+    // the black round the room; 0: everything is drawn)
+    public float Dark;
     public sealed record PointLamp(Vector3 At, Vector3 Colour, float Reach);
     public readonly List<PointLamp> Lamps = new();
     private Vector3 LampLight(Vector3 p, Vector3 n, (float A, float B) turn)
@@ -236,7 +242,7 @@ internal sealed class BrickBake
             if (b.Left >= 0) { stack[top++] = b.Left; stack[top++] = b.Right; continue; }
             for (var i = b.First; i < b.First + b.Count; i++)
             {
-                if (seenOnly && sorted[i].Unseen) continue;
+                if (seenOnly && sorted[i].Unseen || any && sorted[i].NoShadow) continue;
                 if (!sorted[i].Hit(o, d, ref t, out var p, out var m)) continue;
                 (hit, at, n) = (sorted[i], p, m);
                 if (any) return hit;
@@ -339,7 +345,7 @@ internal sealed class BrickBake
                     sum += lit;
                     n++;
                 }
-                if (n == 0) continue;
+                if (n == 0 || Dark > 0 && MathF.Max(sum.X, MathF.Max(sum.Y, sum.Z)) < Dark * n * Colours.Threshold(sx, sy)) continue;
                 cells[py * w + px] = cell;
                 pixels[py * w + px] = colours.Nearest(sum / n, sx, sy);
             }
@@ -456,6 +462,8 @@ internal sealed class BrickBake
             if (used.Length < 16) throw new System.IO.InvalidDataException("the block library's bricks use too few colours to bake others from");
         }
         public Vector3 Of(byte index) => palette[index];
+        // (the dither's order, 0-1: where a pixel is among the sixteen round it)
+        internal static float Threshold(int x, int y) => (Bayer[(y & 3) * 4 + (x & 3)] + 0.5f) / 16;
         private static readonly int[] Bayer = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
         public byte Nearest(Vector3 colour, int x, int y)
         {

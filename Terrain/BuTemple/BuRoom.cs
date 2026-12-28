@@ -11,7 +11,7 @@ namespace LBAAssembler.Terrain.BuTemple;
 // own codes), and who and what is in its scene (actors with their scripts, zones, points).
 //   - Units: a cell 512 by 512, a layer 256. A floor "at layer L" has its top at (L + 1) * 256, its brick in layer L.
 //   - The camera looks from the south-east: tall things stand north and west of where anyone goes.
-//   - Any brick within an actor's height over a floor stops it there (GRILLE.CPP WorldColBrickFull), whatever its code: what hangs over
+//   - Any brick within an actor's height over a floor stops who walks there (GRILLE.CPP WorldColBrickFull), whatever its code: what hangs over
 //     a way is six layers up or more, or is not there.
 internal sealed class BuRoom
 {
@@ -20,9 +20,9 @@ internal sealed class BuRoom
     public readonly int Scene;
     public readonly string Name;
     public readonly byte[] Col = new byte[Size * Height * Size];
-    public readonly List<Shape> Shapes = new();
+    public readonly List<BrickBake.Solid> Shapes = new();
     public readonly List<BrickBake.PointLamp> Lamps = new();
-    public float SkyPart = 1, KeyPart = 1;
+    public float SkyPart = 1, KeyPart = 1, Dark;
     public BuRoom(int scene, string name) => (Scene, Name) = (scene, name);
 
     public static int At(int x, int y, int z) => (z * Size + x) * Height + y;
@@ -108,13 +108,46 @@ internal sealed class BuRoom
     public void Sense(int number, int x0, int x1, int z0, int z1, int y0, int y1) =>
         Zones.Add(new SceneZoneModel { Type = 2, Num = number, X0 = x0, X1 = x1, Z0 = z0, Z1 = z1, Y0 = y0, Y1 = y1, Info = new int[8] });
 
+    // What is drawn standing on a floor and fills most of a cell of it stops there too, layer by layer, whatever Col says: a brick alone stops
+    // who walks at it, not who jumps on it -- he falls in and stands inside it (the user, 2026-12-28, of the cistern's altar: "This block
+    // appears to have no collission on the top"). The cells it closed.
+    public List<(int X, int Y, int Z)> Firm()
+    {
+        var closed = new List<(int, int, int)>();
+        var solids = Shapes.OfType<Shape>().Where(s => s.Sink <= 0).ToList();
+        foreach (var s in solids) s.Bound();
+        const int Side = 6;
+        for (var z = 0; z < Size; z++)
+            for (var x = 0; x < Size; x++)
+            {
+                Vector3 low = new(x * Cell, 0, z * Cell), high = new((x + 1) * Cell, Height * Layer, (z + 1) * Cell);
+                var here = solids.Where(s => s.Low.X < high.X && s.Top.X > low.X && s.Low.Z < high.Z && s.Top.Z > low.Z).ToList();
+                if (here.Count == 0) continue;
+                for (var y = 1; y < Height; y++)
+                {
+                    if (Code(x, y, z) != 0 || Code(x, y - 1, z) != Cube) continue;
+                    var full = 0;
+                    for (var k = 0; k < Side * Side; k++)
+                    {
+                        var at = new Vector3((x + (k % Side + 0.5f) / Side) * Cell, (y + 0.5f) * Layer, (z + (k / Side + 0.5f) / Side) * Cell);
+                        if (here.Any(s => s.Has(at))) full++;
+                    }
+                    if (full * 100 < Side * Side * 45) continue;
+                    Col[At(x, y, z)] = Cube;
+                    closed.Add((x, y, z));
+                }
+            }
+        return closed;
+    }
+
     // ---- laid: the room's bricks drawn, its grid and its block library made
-    public sealed record Laid(byte[] GridShape, byte[] Library, int Bricks, int NewBricks, int Kinds, int Cells, double Seconds);
+    public sealed record Laid(byte[] GridShape, byte[] Library, int Bricks, int NewBricks, int Kinds, int Cells, List<(int X, int Y, int Z)> Firm, double Seconds);
 
     public Laid Lay(BrickBake.Colours colours, int sound, Func<byte[], int> addBrick)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        var bake = new BrickBake(colours, new Vector3(-1e6f)) { SkyPart = SkyPart, KeyPart = KeyPart };
+        var firm = Firm();
+        var bake = new BrickBake(colours, new Vector3(-1e6f)) { SkyPart = SkyPart, KeyPart = KeyPart, Dark = Dark };
         bake.Lamps.AddRange(Lamps);
         foreach (var s in Shapes) bake.Add(s);
         bake.Ready();
@@ -167,7 +200,7 @@ internal sealed class BuRoom
                     if (!brickOf.TryGetValue(key, out var brick)) { brickOf[key] = brick = addBrick(bytes) + 1; made++; }
                     if (!kindOf.TryGetValue((code, brick), out var kind)) { kindOf[(code, brick)] = kind = kinds.Count; kinds.Add((code, brick)); }
                     var block = kind / 256 + 1;
-                    if (block > 255) throw new InvalidDataException($"the Temple of Bù's {Name}: more kinds of cell than a block library holds");
+                    if (block > 255) throw new InvalidDataException($"{Name}: more kinds of cell than a block library holds");
                     cells[at] = (byte)block; cells[at + 1] = (byte)(kind % 256);
                     used[block >> 3] |= (byte)(0x80 >> (block & 7));
                     count++;
@@ -196,10 +229,10 @@ internal sealed class BuRoom
                 var column = Lba1GridEdit.EncodeColumn(cells, x, z);
                 var key = Convert.ToBase64String(column);
                 if (!columns.TryGetValue(key, out var offset)) { columns[key] = offset = body.Count; body.AddRange(column); }
-                if (offset > ushort.MaxValue) throw new InvalidDataException($"the Temple of Bù's {Name}: its grid has outgrown a grid's 64 KiB of columns");
+                if (offset > ushort.MaxValue) throw new InvalidDataException($"{Name}: its grid has outgrown a grid's 64 KiB of columns");
                 body[(x + z * Size) * 2] = (byte)offset; body[(x + z * Size) * 2 + 1] = (byte)(offset >> 8);
             }
         body.AddRange(used);
-        return new Laid(body.ToArray(), library.ToArray(), brickOf.Count, made, kinds.Count, count, watch.Elapsed.TotalSeconds);
+        return new Laid(body.ToArray(), library.ToArray(), brickOf.Count, made, kinds.Count, count, firm, watch.Elapsed.TotalSeconds);
     }
 }
