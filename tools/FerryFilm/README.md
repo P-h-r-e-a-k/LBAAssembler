@@ -23,7 +23,8 @@ Three more places take a film by its file's name, and play as before without the
 
 - `DREAMT.MPG` and `DREAMF.MPG`: the end of Polar Island's dream (`RACEMOD.CPP DreamFilm`), between the white the race fades to and
   Zoe waking him: Twinsen on the peak first, or FunFrock. The scene after it fades in from black, as after every film.
-- `SPELL1.MPG`: the lighthouse spell of chapter 1, in the place of `SORT` (film 2, below).
+- `SPELL1.MPG` and `SPELL2.MPG`: the lighthouse spell of chapter 1, in the place of `SORT` (film 2, below): the story's script plays
+  `SPELL1` when Twinsen has his racing overalls (item 4), `SPELL2` when he has climbed the lighthouse in his everyday clothes.
 - `INTROLB.MPG`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`). Its
   name begins as the game's does, so its voice tracks are chosen as `INTRO`'s are.
 
@@ -70,7 +71,7 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
   `smk/sheet.py` makes a contact sheet of any dumped film.
 - `make_film.py` -- frames to the `.MPG` (ffmpeg, two passes), the contact sheet and the `.mp4`; with `--smk` to palettes and a `.SMK`.
 
-## Film 2, "The Spell" (SPELL1)
+## Film 2, "The Spell" (SPELL1, SPELL2)
 
 A film for the lighthouse in chapter 1, in the place of the game's own `SORT` (its spell ends in a sunrise and the Esmers
 landing in town, which the mod's story has no room for). Night, wind and rain on the top of Citadel's lighthouse (the mod's
@@ -87,6 +88,16 @@ track, Zoe asking about the lights).
     set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=4
     python film2.py frames W/frames --size 1920x1080 --ss 3 --jobs 1
     python make_film.py W/frames W/out SPELL1 --film film2 --sheet --mp4
+    python film2.py frames W/frames2 --size 1920x1080 --ss 3 --jobs 1 --outfit everyday
+    python make_film.py W/frames2 W/out SPELL2 --film film2 --sheet --mp4
+
+`SPELL2` is the same film with Twinsen in his everyday clothes, as the game draws its body 0 (`models.twinsen`, a pose's
+`outfit` `everyday`): a long-sleeved grey-mauve marl jumper, blue jeans, a tan belt with a brass buckle, the same shoes. The
+overalls are his to fetch from the museum or to leave there in chapter 1, and the film shows what he stands there in. The
+jumper is the body's one texture, which the repo's previews don't draw (as Raph's hoops): its flecks are some five thousand
+small blobs of paint set on the cloth in the body's and each sleeve's own frame (`models._flecks`), so they stay on it as he
+moves. Paint is passed over when the renderer asks for a distance alone, or they would cost half the frame's time again. The
+64 frames he is not in (the sky's two shots, 292-331 and 386-409) come out the same pictures in both; the sound is the same.
     python film2.py still <frame> <out.png>          (one frame, to look at)
 
 A frame with the four of them in it takes some 30 s on 4 threads (the sky's 6 s with its craft, the bolt's 10 s). What the
