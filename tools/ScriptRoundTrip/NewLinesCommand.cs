@@ -200,6 +200,44 @@ internal static class NewLinesCommand
         ["OpenerLine.AnswerRobotNeverSleeps"] = "A sphero", ["OpenerLine.AnswerRobotNobodyEscaped"] = "Giraffe guy with camera on Zeelich",
         ["OpenerLine.AnswerRobotNoIdea"] = "Green gloom with tie", ["OpenerLine.AnswerRobotNeverHeard"] = "Ant guy with backpack on Zeelich",
     };
+    // People of the build's own in new bodies with no name, a table of lines each place: whose line it is by what its name starts with, the
+    // retail voice that stands in for them, and why that one
+    private static readonly Dictionary<string, (string Prefix, string Character, string Voice, string Why)[]> Casts = new()
+    {
+        // (the Emerald Moon's base, 2026-12-28 -- RaceTrackStory.MoonBase; the hostess not in the saucer hostess's voice, which is Lyra's)
+        ["MoonBaseLine"] = new[]
+        {
+            ("Keeper", "The Moon base: the airlock's keeper", "Light gray franco guard", "the base's own grey Francos: their guard"),
+            ("Fitter", "The Moon base: the suit fitter", "Light gray franco guard with tool", "a grey Franco with a tool in his hand"),
+            ("Courier", "The Moon base: the courier", "Esmer", "an Esmer"),
+            ("Cook", "The Moon base: the cook", "The old franco", "an old hand at the stove: the retail game's old Franco"),
+            ("Player", "The Moon base: a card player", "Franco guard with spike", "a guard off his shift"),
+            ("Other", "The Moon base: the other card player", "Franco dissident", "the dissident Francos' uniform he wears"),
+            ("Sleeper", "The Moon base: the sleeper", "Franco guard in Imperial Hotel", "a guard, asleep"),
+            ("Messenger", "The Moon base: the messenger", "Light gray franco guard with gun", "a grey Franco out of breath"),
+            ("Tailor", "The Moon base: the suit tailor", "Old franco scientist", "an old, careful Franco"),
+            ("Laundry", "The Moon base: the laundry hand", "Franco worker on the Island of the Francos", "a Franco at work"),
+            ("Acolyte", "The Moon base: HAL's acolyte", "Franco priest", "HAL's acolytes are his priests"),
+            ("Tool", "The Moon base: HAL's acolyte with a spanner", "Franco with drum", "the other acolyte, another voice than the first's"),
+            ("Cable", "The Moon base: the cable layer", "Half of a franco sitting down", "a grumbling Franco"),
+            ("Store", "The Moon base: the storeman", "Franco policeman with stick down", "a Franco who goes by the form: the policeman"),
+            ("Porter", "The Moon base: the porter", "Glass-cleaning franco", "a Franco who fetches and cleans"),
+            ("Night", "The Moon base: the night porter", "Light gray franco guard with tool", "a grey Franco by himself down the cells' corridor, far from the fitter"),
+            ("Cleaner", "The Moon base: the cleaner", "Old franco scientist", "a tired old Franco, far from the tailor"),
+            ("Dispatch", "The Moon base: the dispatcher", "Esmer", "an Esmer"),
+            ("Leave", "The Moon base: the Franco going home", "Franco dissident", "the dissident Francos' uniform he wears"),
+            ("Case", "The Moon base: the Cup's hostess", "The Empress", "a Sup woman; the saucer hostess's own voice is Lyra's here"),
+            ("Tea", "The Moon base: the tea trolley", "The old franco", "an unhurried Franco"),
+        },
+    };
+    private static (string Prefix, string Character, string Voice, string Why)? CastOf(string lineName)
+    {
+        var dot = lineName.IndexOf('.');
+        if (dot < 0 || !Casts.TryGetValue(lineName[..dot], out var cast)) return null;
+        var member = lineName[(dot + 1)..];
+        return cast.Where(c => member.StartsWith(c.Prefix, StringComparison.Ordinal)).OrderByDescending(c => c.Prefix.Length).Select(c => ((string, string, string, string)?)c).FirstOrDefault();
+    }
+
     // a character the retail game never voiced, sampled from the retail character whose body they wear in the game
     private static readonly Dictionary<string, string> VoiceOf = new()
     {
@@ -539,7 +577,9 @@ internal static class NewLinesCommand
         {
             if (ownLines.TryGetValue(c, out var own)) { voices[c] = (own, c); continue; }
             if (NoStandIn.Contains(c)) continue;
-            var stand = VoiceOf.TryGetValue(c, out var v) && ownLines.ContainsKey(v) ? v : null;
+            var v = VoiceOf.TryGetValue(c, out var given) ? given : Casts.Values.SelectMany(x => x).FirstOrDefault(x => x.Character == c).Voice;
+            var stand = v is not null && ownLines.ContainsKey(v) ? v : null;
+            if (v is not null && stand is null) Console.WriteLine($"  {c}: its voice {v} has no lines in the retail game");
             // (the body a line is said in, but not where a text rule had to name the speaker: there the script's actor is someone else)
             stand ??= exported.Where(l => l.Character == c && l.Why != "text rule").SelectMany(l => l.Said).Select(x => x.Who.Voice ?? x.Who.Person)
                 .Where(x => x is not null && x != c && ownLines.ContainsKey(x)).GroupBy(x => x!).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
@@ -596,7 +636,7 @@ internal static class NewLinesCommand
                         File.WriteAllText(Path.Combine(folder, "README.txt"), voice.Whose.Length == 0
                             ? $"{character} is unseen in the game; sample.wav is the retail game's own recordings of the lines theirs retell -- the same voice.\r\n"
                             : $"{character} has no lines of their own in the retail game; sample.wav is {voice.Whose}'s voice: " +
-                              $"{(VoiceWhy.TryGetValue(character, out var why) ? why : $"the body {character} wears in the game is theirs")}. Pick another voice if it doesn't suit.\r\n", utf8);
+                              $"{(VoiceWhy.TryGetValue(character, out var why) || (why = Casts.Values.SelectMany(x => x).FirstOrDefault(x => x.Character == character).Why) is not null ? why : $"the body {character} wears in the game is theirs")}. Pick another voice if it doesn't suit.\r\n", utf8);
                 }
                 else if (character != Unknown && !samplesOnly)
                     File.WriteAllText(Path.Combine(folder, "README.txt"),
@@ -807,6 +847,7 @@ internal static class NewLinesCommand
         if (line.Name is { } name)
         {
             if (NamedLines.TryGetValue(name, out var n)) { named = n; story = true; }
+            else if (CastOf(name) is { } cast) (named, story) = (cast.Character, true);
             else
             {
                 var member = name[(name.IndexOf('.') + 1)..];

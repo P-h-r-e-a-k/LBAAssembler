@@ -1499,6 +1499,8 @@ void comportement_1()
         StellaCorridors(b, log);
         // (and the crew outside, on the apron, at the doors and the start line: RaceTrackStory.MoonApron.cs)
         MoonApron(b);
+        // the people at work inside the base, and Dispatch (RaceTrackStory.MoonBase.cs) -- after every other of its rooms' actors, for their numbers
+        MoonBasePeople(b);
 
         b.Save();
         log.Add($"the Emerald Moon's race file: gate={QHal} {HalMended} (HAL mended), win={QHal} {HalWon}");
