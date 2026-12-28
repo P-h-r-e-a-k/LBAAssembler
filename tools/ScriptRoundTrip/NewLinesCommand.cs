@@ -248,6 +248,25 @@ internal static class NewLinesCommand
             ("Cry", "HAL", "HAL", "the station's horns: HAL himself"),
             ("Tan", "HAL", "HAL", "the station's horns: HAL himself"),
         },
+        // (the gazogem refinery on the Island of the Francos, 2026-12-28 -- RaceTrackStory.Refinery, FrancoTrail: its crew's bodies are new)
+        ["RefineryLine"] = new[]
+        {
+            // (the pump man goes by his body: his first line is, word for word, one of the Wannies' that is voiced already)
+            ("Stoker", "The refinery: the stoker", "Franco with drum", "a hearty worker, another voice than the pump man's"),
+            ("Egg", "The refinery: the egg mechanic", "Franco with metal-detector on the Island of the Francos", "a tinkerer: the Franco with the metal detector"),
+            ("Still", "The refinery: the still operator", "Female franco", "a woman who calls everybody love: the Francos' woman"),
+            ("Hand", "The refinery: the filling hand", "Half of a franco sitting down", "a gruff Franco"),
+            ("Blender", "The refinery: the blender", "Old franco scientist", "a careful old Franco with a good nose"),
+            ("MessTea", "The refinery: the tea drinker", "The old franco", "an unhurried old hand"),
+            ("MessAfter", "The refinery: the tea drinker", "The old franco", "an unhurried old hand"),
+            ("MessWindow", "The refinery: the napper", "The usually drunk franco guy", "a man half asleep"),
+            ("MessNap", "The refinery: the napper", "The usually drunk franco guy", "a man half asleep"),
+        },
+        ["FrancosLine"] = new[]
+        {
+            ("Porter", "The refinery: the gate's porter", "Franco policeman with stick down", "a Franco who goes by the rules: the policeman"),
+            ("Loader", "The refinery: the yard's loader", "Glass-cleaning franco", "a Franco who fetches and carries"),
+        },
     };
     private static (string Prefix, string Character, string Voice, string Why)? CastOf(string lineName)
     {
@@ -920,7 +939,9 @@ internal static class NewLinesCommand
             {
                 if (field.FieldType != typeof(string[][]) || field.IsLiteral || field.GetValue(null) is not string[][] table) continue;
                 var enumName = field.Name switch { "CxLines" => "CLine", "PalaceLines" => "PLine", "VolcanoLines" => "VLine", "FinalLines" => "FLine", var f when f.EndsWith('s') => f[..^1], var f => f };
-                var e = type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).FirstOrDefault(n => n.IsEnum && n.Name == enumName);
+                var e = type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).FirstOrDefault(n => n.IsEnum && n.Name == enumName)
+                    // (or one of no class: the gazogem refinery's, RaceTrackStory.Refinery)
+                    ?? type.Assembly.GetTypes().FirstOrDefault(n => n.IsEnum && !n.IsNested && n.Name == enumName);
                 if (e is null) continue;
                 for (var i = 0; i < table.Length; i++)
                     if (table[i].Length > 0 && Enum.GetName(e, i) is { } member) result.TryAdd(Key(Regex.Replace(table[i][0], @"\s*@\s*", "\n").Trim()), $"{e.Name}.{member}");
