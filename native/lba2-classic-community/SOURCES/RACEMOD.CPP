@@ -7859,7 +7859,7 @@ static void LapSessionFrame(S32 now) {
     if (on && !s_sessionWas) { s_sessionDriven = 0; s_sessionOffSince = 0; Log_Info("[racemod] lap session on (variable %d)", s_sessionVar); }
     if (!on && s_sessionWas) {
         // (its laps forgotten: the won race's line inert again, the display back to none)
-        if (Inert()) { s_laps = 0; s_lapStart = 0; s_halfway = 0; s_next = 0; }
+        if (Inert()) { s_laps = 0; s_lapStart = 0; s_halfway = 0; s_next = 0; if (!s_nbSpots) s_goAt = 0; }
         Log_Info("[racemod] lap session off");
     }
     s_sessionWas = on;
@@ -10250,7 +10250,10 @@ static void VictoryFrame(void) {
         s_victory = 0; s_auto = 0; s_stopResume = 0;
         s_stopping = 0; s_stopReach = 0;   // (the stop is done: left armed, it got him out of the car again each time he got back in by Raph's -- the user, 2026-11-12)
         // (no lap left timing: the lap the time was beaten on ended it, and the next begins only at the line, driven again -- 2026-11-23)
-        s_laps = 0; s_lapStart = 0; s_halfway = 0; s_next = 0;
+        // (nor the GO its first crossing of the line gave: left standing, it kept a race on for the rest of the evening -- the mushrooms out on
+        // the road and RACE_ON_VAR 1, so the hair dryer salesman by the pharmacy was there while the scene loaded and gone as his script ran
+        // -- the user, 2026-12-28)
+        s_laps = 0; s_lapStart = 0; s_halfway = 0; s_next = 0; s_goAt = 0;
         Log_Info("[racemod] victory_lap: over -- Twinsen out of the car, the controls his again");
         return;
     }
@@ -16771,9 +16774,10 @@ static void Fakes(S32 now, int driving) {
 static int Qualifying(void) { return s_phase == PHASE_QUALIFYING; }
 // The mushrooms out: from the grid (its count-down) to the finish -- with no grid, from the start line's first crossing; not before, nor
 // on the qualifying lap. Outside a race Twinsen drove round the track picking one up and carried it into the next race (the user,
-// 2026-11-06, on Citadel: "spawn them only while a race is on"). Every island's tracks, the race game's too.
+// 2026-11-06, on Citadel: "spawn them only while a race is on"). Every island's tracks, the race game's too. Nor once the race is won
+// (Inert: the storm track's time beaten), but for its lap of honour and a lap session on it.
 static int MushroomsOut(void) {
-    if (s_place) return 0;
+    if (s_place || (Inert() && !s_victory && !SessionOn())) return 0;
     if (s_nbSpots) return s_phase == PHASE_GRID || (s_phase == PHASE_RACE && s_goAt);
     return s_goAt || s_laps > 0;
 }
