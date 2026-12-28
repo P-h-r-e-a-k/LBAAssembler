@@ -17,8 +17,8 @@ namespace LBAAssembler.Terrain;
 //   - The White Leaf Desert, chapter 3 on: gone from Citadel, at the Desert village's doors (scene 60: houses 35, 36 and 40) -- "You
 //     remember me, I sell hair dryers". Until Baldino has asked for the rheostat Twinsen doesn't want one; after, 30 Kashes (LBA1's price),
 //     yes or no.
-//   - Baldino at the racers' tent (and at his house, after the race): with the sand filters, his request; Twinsen short of 30 Kashes, he
-//     lends them (once: no softlock); the hair dryer brought, the rheostat in -- the slot becomes the Hoverboard.
+//   - Baldino at the racers' tent (and there after the race too, while his rheostat is wanted): with the sand filters, his request; Twinsen
+//     short of 30 Kashes, he lends them (once: no softlock); the hair dryer brought, the rheostat in -- the slot becomes the Hoverboard.
 //   - The hair dryer is the Hoverboard's slot's other kind (FLAG_PROTOPACK, 12): game variable 12 at 2 is the dryer (its model DryerModel,
 //     an errand's: RaceTrackStory.Errands), 1 the board (inv_kinds=12 12 DryerModel). The engine doesn't let the dryer fly: the board's
 //     use, its J key and its behaviour menu are not made while the slot holds another thing than its own (RACEMOD.CPP RaceMod_InvKindHas).
@@ -218,9 +218,10 @@ internal static partial class RaceTrackStory
     };
     internal const int SalesmanWordsColour = SalesmanColour;
 
-    // Baldino's words for the rheostat: (`handover`) the dryer brought, the board given; (`ask`) his request; (`remind`) asked already --
+    // Baldino's words for the rheostat: (`done`) the board given, spoken to again after the race; (`handover`) the dryer brought, the board
+    // given; (`ask`) his request; (`remind`) asked already --
     // the Kashes lent if Twinsen hasn't 30, once
-    internal sealed record DryerTalk(string Handover, string Ask, string Remind);
+    internal sealed record DryerTalk(string Handover, string Ask, string Remind, string Done);
     private static DryerTalk BaldinoDryer(int first)
     {
         int Say(DryerLine l) => first + (int)l;
@@ -241,7 +242,8 @@ internal static partial class RaceTrackStory
                 else
                 {{
                     message({Say(DryerLine.BaldinoRemind)});
-                }}");
+                }}",
+            $@"                message({Say(DryerLine.BaldinoDone)});");
     }
 
     // His walk, door to door: to each door's front, turned to it, his knock, a wait, on to the next, round again -- and (SalesmanRaceLabel)

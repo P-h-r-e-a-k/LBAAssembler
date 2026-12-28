@@ -307,8 +307,12 @@ void comportement_1()
         }
         // Baldino: the filters and the rheostat he wants for the Hoverboard (RaceTrackStory.HairDryer), then (fitted) his tune and tip --
         // while it's garage time. The hair dryer brought: the board, first of all.
+        // (and after the race for as long as his rheostat is wanted -- asked for, or the hair dryer bought: with a few jumps and a few blows the
+        // spikes to Kash's helmet are crossed on foot, so the race is won without the board, and he was gone from here with the race and never
+        // in his house, the hair dryer left with Twinsen for good. The user, 2026-12-28: "Could you change my hair dryer into a hoverboard")
+        var rheostatWanted = $"3 < chapter() && {DryerAsked} <= var_game({QDryer}) && {DryerGiven} > var_game({QDryer})";
         if (baldino is not null)
-            people.Add((baldino.Clone(), baldinoU, baldinoV, baldinoBeta, Talker(garageTime, $@"            if ({DryerBought} == var_game({QDryer}))
+            people.Add((baldino.Clone(), baldinoU, baldinoV, baldinoBeta, Talker($"({garageTime}) || ({rheostatWanted})", $@"            if ({DryerBought} == var_game({QDryer}))
             {{
 {dryer.Handover}
             }}
@@ -330,6 +334,10 @@ void comportement_1()
             else if (0 == var_game({QDryer}))
             {{
 {dryer.Ask}
+            }}
+            else if (3 < chapter())
+            {{
+{dryer.Done}
             }}
             else if ({FiltersFitted} > var_game({QFilters}))
             {{
@@ -426,7 +434,9 @@ void comportement_1()
             // (the cars and the lifts posed as they stand: no animation)
             var anim = actor.Entity == RaceTrackScenes.RacerEntity || actor.Entity == Citadel.CitadelProps.Prop ? -1 : actor.Anim;
             var when = who == "Baldino" ? $" {ChapterVar} 0 {DesertChapterLast} {QPages} 0 {PagesWon - 1}" : who == "Zoe" ? $" {ChapterVar} 0 {DesertChapterLast}" : "";
-            figures.Append($"figure={actor.Entity} {actor.Body & 255} {anim} {(int)Math.Round(wx)} {y} {(int)Math.Round(wz)} {beta}{when}{(AwayAtRace(who) ? " away" : "")}\n");
+            void Figure(string seen) => figures.Append($"figure={actor.Entity} {actor.Body & 255} {anim} {(int)Math.Round(wx)} {y} {(int)Math.Round(wz)} {beta}{seen}{(AwayAtRace(who) ? " away" : "")}\n");
+            Figure(when);
+            if (who == "Baldino") Figure($" {ChapterVar} {DesertChapterLast + 1} 99 {QDryer} {DryerAsked} {DryerBought}");   // (after the race: his rheostat)
         }
         foreach (var (scene, actor) in racerHides) figures.Append($"racer_hide={scene} {actor}\n");
         // (the tow's drop: the towed racer's bay -- RACEMOD.CPP tow_drop=, the car drawn on the bar till it's this near its bay)

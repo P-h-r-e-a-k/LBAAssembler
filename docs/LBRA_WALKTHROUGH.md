@@ -725,7 +725,10 @@ Short of Kashes, Baldino lends 30 once: "Short of Kashes? Here, thirty. Pay me b
 
 **Baldino** (the hair dryer brought): "So you found a hair dryer? Great! I'll be with you in a minute, just let me install the rheostat."
 / "There. Your Hoverboard, tuned to a whisker: it won't knock down any more garden walls. Mind how you go!" **Found:** Hoverboard (in
-the hair dryer's place: the two share an inventory slot, and the hair dryer can't be ridden).
+the hair dryer's place: the two share an inventory slot, and the hair dryer can't be ridden). He waits at the racers' tent for it even
+after the race is won, for as long as he has asked for the hair dryer and hasn't had it.
+
+Over water or lava the Hoverboard stays in the air when the forward key is let go, instead of dropping in: turn, look about, and go on.
 
 **A racer in the sand** (2026-11-28). In the start scene, on the sand inside the hairpin by the Temple bend, the Hamalayi rabbibunny's
 giant carrot sits beached. Flick won't start the race until it's out ("Flick: a car's stuck in the sand at the Temple bend! Tow it out
