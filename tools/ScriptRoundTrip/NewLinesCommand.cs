@@ -229,6 +229,25 @@ internal static class NewLinesCommand
             ("Case", "The Moon base: the Cup's hostess", "The Empress", "a Sup woman; the saucer hostess's own voice is Lyra's here"),
             ("Tea", "The Moon base: the tea trolley", "The old franco", "an unhurried Franco"),
         },
+        // (the Emerald Moon outside, 2026-12-28 -- RaceTrackStory.MoonApron: Esmers in spacesuits, all of one body; the horns speak in HAL's voice)
+        ["ApronLine"] = new[]
+        {
+            ("Marshal", "The Moon outside: the apron's marshal", "Female franco", "a woman with a calling"),
+            ("Loader", "The Moon outside: a loader", "Franco worker on the Island of the Francos", "a worker, out of breath"),
+            ("Tyres", "The Moon outside: the other loader", "Half of a franco sitting down", "a grumbler, another voice than the first loader's"),
+            ("Fuel", "The Moon outside: the fuel hand", "Mosquibee guy #1", "a voice of nobody else's on the Moon"),
+            ("Baggage", "The Moon outside: the baggage driver", "Driver #2 of the motor-flyer", "a driver by trade"),
+            ("Lamp", "The Moon outside: the lamp man", "Painter from Citadel Island sewers", "a man who works by himself in the dark"),
+            ("Survey", "The Moon outside: the surveyor", "Old franco scientist", "a dry old scientist"),
+            ("Rover", "The Moon outside: the rover's mechanic", "Franco with drum", "a practical voice"),
+            ("Runner", "The Moon outside: the runner", "Quetch in the Inter-Islands Ferry", "a quick voice"),
+            ("Keeper", "The Moon outside: the X door's keeper", "The old franco", "an old hand at the crank"),
+            ("Sweeper", "The Moon outside: the sweeper", "Glass-cleaning franco", "another who cleans for his living"),
+            ("Polish", "The Moon outside: HAL's pit mechanic", "Mosquibee guy with beard", "calm and dry; HAL's own man"),
+            ("Lights", "The Moon outside: the start lights' electrician", "Sup #1 in the shop", "a tradesman's voice"),
+            ("Cry", "HAL", "HAL", "the station's horns: HAL himself"),
+            ("Tan", "HAL", "HAL", "the station's horns: HAL himself"),
+        },
     };
     private static (string Prefix, string Character, string Voice, string Why)? CastOf(string lineName)
     {
