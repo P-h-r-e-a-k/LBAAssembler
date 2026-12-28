@@ -75,7 +75,12 @@ internal static class MoonBaseProps
             file = HqrWriter.AppendEntry(file, HqrWriter.StoredEntry(data));
             table = RaceTrackJumpAnim.WithAnim(table, entity, generic, count + added++);
         }
-        if (added > 0) { File.WriteAllBytes(animPath, file); HqrWriter.ReplaceInFile(ressPath, 44, table); }
+        // (a walk by the game's own number, standing still: the engine greets for Twinsen only whom it takes for a person -- an entity that walks,
+        // RACEMOD.CPP OpenerPerson -- and the things among these never answer him)
+        const int walk = 1;
+        if (!have.ContainsKey(walk)) table = RaceTrackJumpAnim.WithAnim(table, entity, walk, have[0]);
+        if (added > 0) File.WriteAllBytes(animPath, file);
+        if (added > 0 || !have.ContainsKey(walk)) HqrWriter.ReplaceInFile(ressPath, 44, table);
         Log.Add($"{what}: {all.Count} animations -- {added} new in ANIM.HQR");
         return entity;
     }

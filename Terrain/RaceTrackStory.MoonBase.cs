@@ -18,13 +18,16 @@ namespace LBAAssembler.Terrain;
 //   - 31, Dispatch, in the diamond building: the dispatcher at HAL's three buttons, the Franco waiting for his flight home, the Cup's case
 //     and its hostess, the tea trolley, and over the buttons the flight board, in the game's language (FlightBoard, LANGUAGE_VAR).
 // Someone who walks stops for Twinsen when he comes near and goes on when he has gone, so that nobody is ever walked into or stands in a
-// doorway; whoever has nothing in his arms turns to him. One press of Action is one answer: the first of them Twinsen faces takes the
-// turn (MoonTurn), as RaceTrackStory.EveryoneTalks'. Nobody is armed, nobody is Zoe or Baldino.
+// doorway; whoever has nothing in his arms turns to him. One press of Action is one answer: he whom Twinsen squarely faces, or, with none
+// of them straight before him, the first within EveryoneTalks' wider angle a frame later (MoonTurn). Nobody is armed, nobody is Zoe or Baldino.
 internal static partial class RaceTrackStory
 {
     private const int MoonWayIn = 53, MoonFitting = 167, MoonPadDoor = 168, MoonPassage = 23, MoonCells = 54, MoonDispatch = 31;
     // (a variable none of the seven scenes' scripts uses; a walker's track: labels under MoonAtWork he is on his way, and stops for Twinsen)
     private const int MoonTurn = 66, MoonAtWork = 50;
+    // (MoonTurn: 0 the press is anyone's, 1 it has had its answer, 2 none squarely faced answered it, so the first within AnswerFacing may. The two
+    // at the cards, and the acolytes, stand so near each other that the first of the two had every answer)
+    private const int MoonAsked = 1, MoonWider = 2, MoonSquare = 230;
     private const int Ill = 0, Mended = 1, Won = 2;
 
     // what one of them does in one of the story's three states: the body he wears, his animation, what he says; the track's label he starts
@@ -37,6 +40,7 @@ internal static partial class RaceTrackStory
     private sealed class MoonRoom(IslandBeatsA b, SceneModel model, Func<MoonBaseLine, int> say)
     {
         public readonly BuStage Stage = new(b, model);
+        private bool lastIn;
         private const int Floor = 512;
         private static int At(double cell) => (int)Math.Round(cell * 512);
         private SceneActorModel Actor(int generic, double x, int y, double z, int beta, bool stops, uint flags)
@@ -58,9 +62,10 @@ internal static partial class RaceTrackStory
 
         // Someone, at (x, z) facing `beta`; `like`: the game's entity whose voice's colour he speaks in; `acts`: ill, mended, won. `reach`: how
         // near Twinsen asks him from, facing him unless `alone`. `hold`: how near Twinsen stops a walker. `shadow`: not for someone sitting, nor
-        // with a load on wheels. `onMended`: what is done as HAL is mended while Twinsen is in the room (his next act's body, animation and track, if null).
+        // with a load on wheels. `last`: the last of the room's (his life runs after theirs), who opens a press no one has answered to the wider angle.
+        // `onMended`: what is done as HAL is mended while Twinsen is in the room (his next act's body, animation and track, if null).
         public int Someone(string name, int like, double x, double z, int beta, MoonAct[] acts, string? track = null, int reach = 1500, bool alone = false, int hold = 0, bool stops = true, bool shadow = true,
-            int y = Floor, string? onMended = null)
+            int y = Floor, string? onMended = null, bool last = false)
         {
             var a = Actor(acts[0].Body, x, y, z, beta, stops, shadow ? 0u : 0x1000u);
             var (own, _) = (a.Entity, a.Entity = like); a.CoulObj = 0;
@@ -91,19 +96,30 @@ internal static partial class RaceTrackStory
     }}
 }}
 ";
-            string Answers(MoonAct act) => $@"    if (0 == action())
+            if (lastIn) throw new InvalidOperationException($"the moon base's {name} comes after the last of the room");
+            lastIn = last;
+            string Ask(string when, MoonAct act) => $@"        if ({when})
+        {{
+            set_var_cube({MoonTurn}, {MoonAsked});
+            message({say(act.Line)});
+        }}
+";
+            string Answers(MoonAct act) => $@"    if (0 == action() && {MoonWider} != var_cube({MoonTurn}))
     {{
         set_var_cube({MoonTurn}, 0);
     }}
-    swif (1 == action())
+    if ({reach} > distance(0) && {Driving} != comportement_hero())
     {{
-        if ({reach} > distance(0) && {Driving} != comportement_hero() && 0 == var_cube({MoonTurn}){(alone ? "" : $" && {AnswerFacing} > angle_obj(0)")})
-        {{
-            set_var_cube({MoonTurn}, 1);
-            message({say(act.Line)});
-        }}
+{Ask($"1 == action() && 0 == var_cube({MoonTurn})" + (alone ? "" : $" && {MoonSquare} > angle_obj(0)"), act)}{(alone ? "" : Ask($"{MoonWider} == var_cube({MoonTurn}) && {AnswerFacing} > angle_obj(0)", act))}    }}
+" + (last ? $@"    if ({MoonWider} == var_cube({MoonTurn}))
+    {{
+        set_var_cube({MoonTurn}, {MoonAsked});
     }}
-";
+    else if (0 == var_cube({MoonTurn}) && 1 == action())
+    {{
+        set_var_cube({MoonTurn}, {MoonWider});
+    }}
+" : "");
             // HAL mended with Twinsen looking on (the mechanics are up his stairs): the ill state's behaviours, walking or held, go on to the mended's
             var same = acts[Ill].Body == acts[Mended].Body && acts[Ill].Anim == acts[Mended].Anim && acts[Ill].Track == acts[Mended].Track && acts[Ill].Held == acts[Mended].Held;
             string Next(bool held) => $"    if ({HalMended} <= var_game({QHal}))\n    {{\n" + (same ? "" : onMended ?? Put(acts[Mended])) + $"        set_comportement(comportement_{(same && held ? 5 : 2)});\n    }}\n";
@@ -203,7 +219,7 @@ void comportement_1()
         Room(MoonWayIn, "the way in's keeper at his hand pump", MoonWayInPeople);
         Room(MoonFitting, "the suit fitter and a suit on its stand", MoonFittingPeople);
         Room(MoonPadDoor, "the courier at the pad's door", MoonPadDoorPeople);
-        Room(MoonHall, "the hall and the mess: the cook, two at cards, a sleeper, the messenger, the tailor, the laundry", MoonHallPeople, OneAnswerWithTheMessenger);
+        Room(MoonHall, "the hall and the mess: the cook, two at cards, a sleeper, the messenger, the tailor, the laundry", MoonHallPeople, MoonHallAlso);
         Room(MoonPassage, "by HAL's stairs: his acolytes, the cable layer, the storeman, the porter", MoonPassagePeople);
         Room(MoonCells, "the cells' night porter, and the cleaner", MoonCellsPeople);
         Room(MoonDispatch, "Dispatch: the dispatcher, the Franco going home, the Cup's case, the tea trolley, the flight board", MoonDispatchPeople);
@@ -212,21 +228,31 @@ void comportement_1()
     private const int LikeFranco = 56, LikeDissident = 57, LikeEsmer = 266, LikeHostess = 98;
     private const int FaceSouth = 0, FaceEast = 1024, FaceNorth = 2048, FaceWest = 3072;
 
-    // The hall's quartermaster (RaceTrackStory.MoonCrew) answered whichever way Twinsen faced, within the same reach: with the messenger passing his counter,
-    // one press had two answers. He takes his turn with the others, faced.
-    private static Action<SceneScripts> OneAnswerWithTheMessenger(SceneModel model)
+    // The hall's three of the crew (RaceTrackStory.MoonCrew) answered whichever way Twinsen faced: with the messenger passing the quartermaster's
+    // counter, and turning by the worker at the pipes, one press had two answers. They take their turn with the others, faced.
+    //
+    // And the game's alarm there: Twinsen in the hall's south end (his scenario zone 0, where the laundry is) woke two guards with spikes of the
+    // dead -- given life and sent in by his own script, after their own had taken them out of the story. Not in the story.
+    private static Action<SceneScripts> MoonHallAlso(SceneModel model)
     {
-        var who = model.Actors.FindIndex(a => a.Entity == Quartermaster.Entity && a.Body == Quartermaster.Body && a.X == 16896 && a.Z == 2560);
+        var crew = Crew.Where(c => c.Scene == MoonHall).Select(c => model.Actors.FindIndex(a => a.Entity == c.Look.Entity && a.X == c.X && a.Z == c.Z)).Where(i => i >= 0).ToList();
         return scripts =>
         {
-            if (who < 0) return;
-            const string asked = "if (1500 > distance(0) && ";
-            var life = scripts.GetText(who, ScriptKind.Life);
-            var at = life.IndexOf(asked, StringComparison.Ordinal);
-            var open = at < 0 ? -1 : life.IndexOf('{', at);
-            if (open < 0) return;
-            life = life[..(open + 1)] + $"\n            set_var_cube({MoonTurn}, 1);" + life[(open + 1)..];
-            scripts.SetText(who, ScriptKind.Life, life.Replace(asked, $"{asked}0 == var_cube({MoonTurn}) && {AnswerFacing} > angle_obj(0) && "));
+            const string alarm = "if (1 > life_point_obj(13) && 1 > life_point_obj(14))";
+            var twinsen = scripts.GetText(0, ScriptKind.Life);
+            if (!twinsen.Contains(alarm)) throw new NotTheGames("the moon hall's alarm isn't the game's");
+            scripts.SetText(0, ScriptKind.Life, twinsen.Replace(alarm, alarm.Replace("if (", "if (127 <= chapter() && ")));
+            const string pressed = "swif (1 == action())", asked = "if (1500 > distance(0) && ";
+            foreach (var who in crew)
+            {
+                var life = scripts.GetText(who, ScriptKind.Life);
+                var at = life.IndexOf(asked, StringComparison.Ordinal);
+                var open = at < 0 ? -1 : life.IndexOf('{', at);
+                if (open < 0 || !life.Contains(pressed)) throw new NotTheGames($"the moon crew's actor {who} doesn't answer as one of them does");
+                life = life[..(open + 1)] + $"\n            set_var_cube({MoonTurn}, {MoonAsked});" + life[(open + 1)..];
+                scripts.SetText(who, ScriptKind.Life, life.Replace(pressed, $"if (1 == action() || {MoonWider} == var_cube({MoonTurn}))")
+                    .Replace(asked, $"{asked}{MoonAsked} != var_cube({MoonTurn}) && {AnswerFacing} > angle_obj(0) && ({MoonWider} == var_cube({MoonTurn}) || {MoonSquare} > angle_obj(0)) && "));
+            }
         };
     }
 
@@ -322,12 +348,13 @@ void comportement_1()
         }, shadow: false);
 
         // the laundry hand: a tubful scrubbed, the basket carried over to the line, that pegged out, and back (the tub clear of the bunks' end:
-        // the game's clover box is round the corner of them, by the crates)
-        double walkZ = 41.35, tubX = 8, lineX = 14.5;
+        // the game's clover box is round the corner of them, by the crates; and
+        // the line short of the crate at the end of the wall, where Action is a rummage in it and no one's to answer)
+        double walkZ = 41.35, tubX = 8, lineX = 12.7;
         r.Thing(Things.WashTub, tubX, walkZ + 380 / 512.0);
         r.Thing(Things.WashLine, lineX, 40.6, to: Mended, moves: true);
         r.Thing(Things.WashLineGloves, lineX, 40.6, from: Won, moves: true);
-        r.Thing(Things.GlovesFloor, 11, 39.4, solid: false, from: Won);
+        r.Thing(Things.GlovesFloor, 9.6, 39.2, solid: false, from: Won);
         int Wash(int a) => People.Anim(People.Laundry, a);
         int toLine = r.Stop(tubX, walkZ, lineX, walkZ), toTub = r.Stop(lineX, walkZ, tubX, walkZ);
         r.Someone("laundry", LikeFranco, tubX, walkZ, FaceSouth, new MoonAct[]
@@ -336,7 +363,7 @@ void comportement_1()
             new(People.Laundry, Wash(2), MoonBaseLine.LaundryBefore, 51, 90),
             new(People.LaundryGloves, Wash(2), MoonBaseLine.LaundryWon, 51, 90),
         }, MoonGo(1, Wash(1), toLine) + MoonDo(50, $"anim({Wash(0)});", $"angle({FaceNorth});", $"anim({Wash(3)});", "wait_nb_anim(2);", $"anim({Wash(0)});", $"angle({FaceWest});") + MoonGo(2, Wash(1), toTub)
-         + MoonDo(51, $"anim({Wash(0)});", $"angle({FaceSouth});", $"anim({Wash(2)});", "wait_nb_anim(2);", $"anim({Wash(0)});", $"angle({FaceEast});", "goto(label_1);") + MoonHeld(90, Wash(0), true), hold: 700);
+         + MoonDo(51, $"anim({Wash(0)});", $"angle({FaceSouth});", $"anim({Wash(2)});", "wait_nb_anim(2);", $"anim({Wash(0)});", $"angle({FaceEast});", "goto(label_1);") + MoonHeld(90, Wash(0), true), hold: 700, last: true);
     }
 
     // ---- 23: the passage under HAL's room
@@ -369,7 +396,7 @@ void comportement_1()
             new(People.CableLayer, Drum(0), MoonBaseLine.CableLater, 60),
             new(People.CableLayer, Drum(0), MoonBaseLine.CableLater, 60),
         }, MoonGo(1, Drum(1), south) + MoonDo(50, $"anim({Drum(0)});", "wait_nb_second(5);") + MoonGo(2, Drum(1), over, north) + MoonDo(51, $"anim({Drum(0)});", "wait_nb_second(4);") + MoonGo(4, Drum(1), back) + "goto(label_1);\n\n"
-         + MoonDo(60, $"pos_point({park});", "beta(300);", $"anim({Drum(0)});", "stop();") + MoonDo(61, $"anim({Drum(1)});", $"goto_point({parking});", $"anim({Drum(0)});", "stop();") + MoonHeld(90, Drum(0), false), hold: 900, shadow: false,
+         + MoonDo(60, $"pos_point({park});", "beta(300);", $"anim({Drum(0)});", "stop();") + MoonDo(61, $"anim({Drum(1)});", $"goto_point({parking});", $"anim({Drum(0)});", "stop();") + MoonHeld(90, Drum(0), false), hold: 1060, shadow: false,
            onMended: "        set_track(label_61);\n");
         for (var i = 0; i < 4; i++) r.Thing(Things.CableRun, 49.5, 27 + i * 5.66, solid: false, from: i < 2 ? Ill : Mended);
 
@@ -390,7 +417,7 @@ void comportement_1()
             new(People.Porter, Push(1), MoonBaseLine.PorterBefore, 1, 90),
             new(People.Porter, Push(1), MoonBaseLine.PorterBefore, 1, 90),
             new(People.PorterFizz, Push(1), MoonBaseLine.PorterWon, 1, 90),
-        }, MoonGo(1, Push(1), p1, p2) + MoonDo(50, $"anim({Push(0)});", "wait_nb_second(6);") + MoonGo(3, Push(1), p3, p4, p5) + MoonDo(51, $"anim({Push(0)});", "wait_nb_second(5);") + MoonGo(6, Push(1), p6) + "goto(label_1);\n\n" + MoonHeld(90, Push(0), false), hold: 950, shadow: false);
+        }, MoonGo(1, Push(1), p1, p2) + MoonDo(50, $"anim({Push(0)});", "wait_nb_second(6);") + MoonGo(3, Push(1), p3, p4, p5) + MoonDo(51, $"anim({Push(0)});", "wait_nb_second(5);") + MoonGo(6, Push(1), p6) + "goto(label_1);\n\n" + MoonHeld(90, Push(0), false), hold: 1080, shadow: false, last: true);
     }
 
     // ---- 54: the cells
@@ -410,7 +437,7 @@ void comportement_1()
             new(People.Cleaner, Mop(1), MoonBaseLine.CleanerBefore, 1, 90),
             new(People.Cleaner, Mop(1), MoonBaseLine.CleanerBefore, 1, 90),
             new(People.Cleaner, Mop(1), MoonBaseLine.CleanerWon, 1, 90),
-        }, MoonGo(1, Mop(1), e, n) + MoonDo(50, $"anim({Mop(0)});", "wait_nb_second(5);") + MoonGo(3, Mop(1), w, s) + MoonDo(51, $"anim({Mop(0)});", "wait_nb_second(5);", "goto(label_1);") + MoonHeld(90, Mop(0), false), hold: 800);
+        }, MoonGo(1, Mop(1), e, n) + MoonDo(50, $"anim({Mop(0)});", "wait_nb_second(5);") + MoonGo(3, Mop(1), w, s) + MoonDo(51, $"anim({Mop(0)});", "wait_nb_second(5);", "goto(label_1);") + MoonHeld(90, Mop(0), false), hold: 800, last: true);
         r.Thing(Things.WetSign, 45.6, 55.5, 600, to: Mended);
         r.Thing(Things.WetPatch, 42.4, 55.4, solid: false, to: Mended);
         r.Thing(Things.WetPatch, 48.4, 55.8, 1500, solid: false, to: Mended);
@@ -463,6 +490,6 @@ void comportement_1()
             new(People.TeaMan, T(1), MoonBaseLine.TeaBefore, 1, 90),
             new(People.TeaMan, T(1), MoonBaseLine.TeaBefore, 1, 90),
             new(People.TeaMan, T(1), MoonBaseLine.TeaWon, 1, 90),
-        }, MoonGo(1, T(1), t[0]) + MoonDo(50, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(2, T(1), t[1], t[2], t[3], t[4]) + MoonDo(51, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(6, T(1), t[5], t[6], t[7]) + "goto(label_1);\n\n" + MoonHeld(90, T(0), false), hold: 920, shadow: false);
+        }, MoonGo(1, T(1), t[0]) + MoonDo(50, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(2, T(1), t[1], t[2], t[3], t[4]) + MoonDo(51, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(6, T(1), t[5], t[6], t[7]) + "goto(label_1);\n\n" + MoonHeld(90, T(0), false), hold: 1050, shadow: false, last: true);
     }
 }
