@@ -220,7 +220,7 @@ internal static partial class BallroomDancers
 
     // A body's box (the engine's ZV, as it reads it: X, Y and Z's least, then X, Y and Z's most): round the body as its animation's first
     // key has it (sitting: up on the seat), square -- the engine doesn't turn it with the body -- and no wider than `widest` each way
-    private static short[] BoxOf(byte[] body, List<(int Type, Vector3 Value)>? pose, float widest = 700)
+    internal static short[] BoxOf(byte[] body, List<(int Type, Vector3 Value)>? pose, float widest = 700)
     {
         var parts = PalaceTorturers.Parts.Read(body);
         var k = new Skeleton(parts);
@@ -232,7 +232,7 @@ internal static partial class BallroomDancers
     }
 
     // The entity table with a new entity at its end, no records yet (as the farm's ants': FarmAnimals.DairyAnt.WithNewEntity)
-    private static (byte[] Table, int Entity) WithNewEntity(byte[] table)
+    internal static (byte[] Table, int Entity) WithNewEntity(byte[] table)
     {
         var count = BinaryPrimitives.ReadInt32LittleEndian(table) / 4 - 1;
         var offsets = Enumerable.Range(0, count + 1).Select(i => BinaryPrimitives.ReadInt32LittleEndian(table.AsSpan(i * 4))).ToArray();

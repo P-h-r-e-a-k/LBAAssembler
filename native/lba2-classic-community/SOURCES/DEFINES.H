@@ -100,10 +100,10 @@
 #define MAX_SAMPLES_MEM 600000L // 1000000L
 
 #define MIN_ANIMS_MEM 40000L
-#define MAX_ANIMS_MEM 400000L
+#define MAX_ANIMS_MEM 2000000L // (400000: a race's cars, its flag marshal and the people watching it need more)
 
 #define MIN_BODYS_MEM 110000L
-#define MAX_BODYS_MEM 300000L
+#define MAX_BODYS_MEM 2000000L // (300000: seven race cars' bodies are most of that; past it, bodies are read from the disk again and again)
 
 #define MIN_OBJFIX_MEM 50000L
 #define MAX_OBJFIX_MEM 300000L

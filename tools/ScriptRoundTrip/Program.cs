@@ -435,6 +435,7 @@ internal static class Program
             "cyclepreview" => CyclePreview.Run(args),
             "buprops" => CyclePreview.Temple(args),
             "grandstand" => CyclePreview.Grandstand(args),
+            "spectators" => CyclePreview.Spectators(args),
             "golumpreview" => GolumPreview.Run(args),
             "oblpreview" => CyclePreview.Obl(args),
             "oblshow" => OblShowCommand.Run(args),
