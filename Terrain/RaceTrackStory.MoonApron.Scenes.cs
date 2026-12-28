@@ -16,7 +16,7 @@ internal static partial class RaceTrackStory
     private static void ApronPadsScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (23300, a.Ground(23300, 13700), 13700), (20000, 3200, 15000, 2560), (-9000, 30000), (42000, -2000), 14000, 14);
+        ApronShared(a, (23300, a.Ground(23300, 13700), 13700), (26000, 900, 14500, 250, 300, 7000), (-9000, 30000), (42000, -2000), 14000, 14);
         ApronCargo(a);
         ApronFuel(a);
         ApronBags(a);
@@ -79,10 +79,11 @@ stop();
         s.Add(a.Thing(ApronThings.LighterDark, ship.X, ship.Y, ship.Z), a.Blinks(ApronThings.LighterDark, ApronThings.LighterLit), null, "ship");
         s.Add(a.Thing(ApronThings.StackBase, stack.X, stack.Y, stack.Z), BuStill);
         // the crates on the lanes: the next one down a little after the last is taken, a knock as it stops
-        var crate = $"label(0);\nbody({ApronThings.ChuteCrate});\nanim({ApronThings.AtFoot});\n\nlabel(3);\nstop();\n\nlabel(4);\nno_body();\nwait_nb_dizieme(22);\n\nlabel(5);\nbody({ApronThings.ChuteCrate});\nanim({ApronThings.SlideDown});\nwait_anim();\nsample(510);\nanim({ApronThings.AtFoot});\ngoto(label_3);\n";
+        var crate = $"label(3);\nbody({ApronThings.ChuteCrate});\nanim({ApronThings.AtFoot});\nstop();\n\nlabel(4);\nno_body();\nwait_nb_dizieme(22);\n\nlabel(5);\nbody({ApronThings.ChuteCrate});\nanim({ApronThings.SlideDown});\nwait_anim();\nsample(510);\ngoto(label_3);\n";
+        const string laid = "void comportement_0()\n{\n    set_track(label_3);\n    set_comportement(comportement_1);\n}\n\nvoid comportement_1()\n{\n";
         const string taken = "    swif ({0} == l_track_obj({{a:{1}}}))\n    {{\n        set_track(label_4);\n    }}\n";
-        s.Add(a.Thing(ApronThings.ChuteCrate, ship.X - ApronThings.LaneX, ship.Y, ship.Z, 0, false, ApronThings.AtFoot), "void comportement_0()\n{\n" + string.Format(taken, 4, "loader") + "}\n", crate, "crateA");
-        s.Add(a.Thing(ApronThings.ChuteCrate, ship.X + ApronThings.LaneX, ship.Y, ship.Z, 0, false, ApronThings.AtFoot), "void comportement_0()\n{\n" + string.Format(taken, 4, "tyres") + string.Format(taken, 8, "lifter") + "}\n", crate, "crateB");
+        s.Add(a.Thing(ApronThings.ChuteCrate, ship.X - ApronThings.LaneX, ship.Y, ship.Z, 0, false, ApronThings.AtFoot), laid + string.Format(taken, 4, "loader") + "}\n", crate, "crateA");
+        s.Add(a.Thing(ApronThings.ChuteCrate, ship.X + ApronThings.LaneX, ship.Y, ship.Z, 0, false, ApronThings.AtFoot), laid + string.Format(taken, 4, "tyres") + string.Format(taken, 8, "lifter") + "}\n", crate, "crateB");
         // the stack's two halves, by how many each has up -- as he comes, by hand one and two, awake three (the fourth is in the loader's
         // hands) and one; full, they are cleared again when nobody is looking
         string Half(int count, int body, int hand, int awake) => $@"void comportement_0()
@@ -184,8 +185,12 @@ goto(label_2);
 {string.Concat(Enumerable.Range(0, 4).Select(k => $"        if ({k} == var_cube({count}))\n        {{\n            set_track(label_{10 + 10 * k});\n        }}\n"))}    }}
 " : "")}{string.Concat(Enumerable.Range(0, 4).Select(k => $"    swif ({11 + 10 * k} == l_track())\n    {{\n        set_var_cube({count}, {k + 1});\n    }}\n"))}";
         double laneA = ship.X - ApronThings.LaneX, laneB = ship.X + ApronThings.LaneX;
-        // (the first: awake he carries his last one through, then keeps the next in his hands where he stands)
-        s.Add(a.Person(ApronSuit.Loader, laneA, ApronPickZ, 2048, true), a.Crew(ApronLine.LoaderHand, ApronLine.LoaderLater, ApronLine.LoaderLater, 1, 60, 60, 61, Rounds("crateA", left, true), Rounds("crateA", left, false), "5 == l_track()"),
+        // (side by side, both near enough to be asked, they answer by turns: the first of a scene's actors spoke for both. `other`: it is the
+        // second's turn, and he is near)
+        int last = s.Var++, other = s.Var++;
+        var turns = $"    if ({ApronReach} > distance(0) && 1 == var_cube({last}))\n    {{\n        set_var_cube({other}, 1);\n    }}\n    else\n    {{\n        set_var_cube({other}, 0);\n    }}\n";
+        // (the first: awake he carries his last one through, then keeps the next in his hands where he stands.)
+        s.Add(a.Person(ApronSuit.Loader, laneA, ApronPickZ, 2048, true), a.Crew(ApronLine.LoaderHand, ApronLine.LoaderLater, ApronLine.LoaderLater, 1, 60, 60, 61, Rounds("crateA", left, true), Rounds("crateA", left, false), "5 == l_track()", also: $" && 0 == var_cube({other})", then: $" set_var_cube({last}, 1);"),
             Loader(laneA, false) + $@"label(60);
 pos_point({a.At(laneA, ApronPickZ)});
 beta(2048);
@@ -197,7 +202,7 @@ stop();
 ", "loader");
         // (the second: his crate put down, he goes and stands by the lifter's way with his arms folded)
         (double X, double Z) watch = (14050, 13250);
-        s.Add(a.Person(ApronSuit.Loader, laneB, ApronPickZ, 2048, true), a.Crew(ApronLine.TyresHand, ApronLine.TyresLater, ApronLine.TyresLater, 1, 71, 71, 70, Rounds("crateB", right, true), comes: "2 == l_track()"),
+        s.Add(a.Person(ApronSuit.Loader, laneB, ApronPickZ, 2048, true), a.Crew(ApronLine.TyresHand, ApronLine.TyresLater, ApronLine.TyresLater, 1, 71, 71, 70, turns + Rounds("crateB", right, true), turns, "2 == l_track()", then: $" set_var_cube({last}, 0);"),
             Loader(laneB, true) + $@"label(70);
 anim({ApronMoves.Stand});
 angle({ApronScene.Heading((laneB, ApronPickZ), watch)});
@@ -346,17 +351,24 @@ void comportement_2()
         s.Add(a.Thing(ApronThings.PumpDead, o.X, o.Y, o.Z), a.Comes(ApronMachines, ApronThings.PumpOn));
         s.Add(a.Thing(ApronThings.Hose, o.X - 520, o.Y, o.Z + 60, 0, false, ApronThings.HoseRun), $@"void comportement_0()
 {{
-    if ({ApronMachines} <= var_game({ApronVar}))
-    {{
-        set_track(label_1);
-        set_comportement(comportement_1);
-    }}
+    no_body();
+    set_comportement(comportement_1);
 }}
 
 void comportement_1()
 {{
+    if ({ApronMachines} <= var_game({ApronVar}))
+    {{
+        body({ApronThings.Hose});
+        anim({ApronThings.HoseRun});
+        set_comportement(comportement_2);
+    }}
 }}
-", $"label(0);\nno_body();\nstop();\n\nlabel(1);\nbody({ApronThings.Hose});\nanim({ApronThings.HoseRun});\nstop();\n");
+
+void comportement_2()
+{{
+}}
+");
         s.Add(a.Thing(ApronThings.DrumsFull, o.X - 1000, a.Ground(o.X - 1000, o.Z + 1300), o.Z + 1300, 512), $@"void comportement_0()
 {{
     if ({HalWon} <= var_game({QHal}))
@@ -527,7 +539,7 @@ goto(label_41);
     private static void ApronDispatchScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (9300, a.Ground(9300, 12900), 12900), (9000, 3400, 9000, 2560), (41000, 26000), (-8000, 4000), 14000, 9);
+        ApronShared(a, (9300, a.Ground(9300, 12900), 12900), (10500, 1100, 9000, 200, 3300, 5500), (41000, 26000), (-8000, 4000), 14000, 9);
         // the surveyor and his tripod on the open ground: a look through it, a word in his book
         const int sightBeta = 3584; const double sx = 15500, sz = 5200; var (sin, cos) = Math.SinCos(sightBeta * Math.PI / 2048);
         double tx = sx + sin * ApronThings.SightFrom, tz = sz + cos * ApronThings.SightFrom;
@@ -577,7 +589,7 @@ stop();
     private static void ApronXScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (10900, a.Ground(10900, 22100), 22100), (5000, 3400, 26000, 3584), (-7000, 6000), (40000, 30000), 14000, 20);
+        ApronShared(a, (10900, a.Ground(10900, 22100), 22100), (9700, 1200, 22900, 150, 2250, 4200), (-7000, 6000), (40000, 30000), 14000, 20);
         s.Add(a.Person(ApronSuit.Keeper, 9600, 22700, 1024), a.Crew(ApronLine.KeeperHand, ApronLine.KeeperLater, ApronLine.KeeperLater, 1, 2, 2),
             $"label(1);\nanim({ApronMoves.CrankTurn});\nstop();\n\nlabel(2);\nanim({ApronMoves.CrankLean});\nstop();\n");
         // the sweeper: a stretch swept, on a step or two, to the end of his strip and back; the race behind his back
@@ -597,16 +609,23 @@ stop();
     private static void ApronStartScene(ApronScene a)
     {
         var s = a.S;
-        ApronShared(a, (23560, ApronDeck, 30200), (24000, 7600, 30000, 1024), (40000, 40000), (-9000, 8000), 16000, 16);
+        ApronShared(a, (23560, ApronDeck, 30200), (27000, 5900, 29500, 180, 3000, 5500), (40000, 40000), (-9000, 8000), 16000, 16);
         // the start lights' electrician on a slab of his own by the marshal's, looking up at five dark lights; then with his arms folded
         const int ex = 28288, ez = 29700;
         s.Add(a.Thing(ApronThings.Slab, ex, ApronDeck, ez), BuStill);
-        s.Add(a.Person(ApronSuit.Electrician, ex, ez, 1024, false, ApronDeck), a.Crew(ApronLine.LightsHand, ApronLine.LightsAwake, ApronLine.LightsWon, 1, 2, 2, reach: 1000),
+        // (held at the slab's height: there is no ground under him there for him to stand on, and he dropped off it)
+        var electrician = a.Person(ApronSuit.Electrician, ex, ez, 1024, false, ApronDeck); electrician.Flags &= ~0x802u;
+        s.Add(electrician, a.Crew(ApronLine.LightsHand, ApronLine.LightsAwake, ApronLine.LightsWon, 1, 2, 2, reach: 1000),
             $"label(1);\nanim({ApronMoves.LookUp});\nstop();\n\nlabel(2);\nanim({ApronMoves.ArmsFolded});\nstop();\n");
-        // HAL's pit mechanic, there with HAL's car: down at its wheel with a rag, then his visor
+        // HAL's pit mechanic, there with HAL's car: down at its wheel with a rag, then his visor; no car to polish after the race
         s.Add(a.Person(ApronSuit.PitCrew, 24340, 27010, 1024, false, ApronDeck), $@"void comportement_0()
 {{
-    if ({HalMended} <= var_game({QHal}))
+    if ({HalWon} <= var_game({QHal}))
+    {{
+        set_track(label_2);
+        set_comportement(comportement_1);
+    }}
+    else if ({HalMended} <= var_game({QHal}))
     {{
         set_track(label_1);
         set_comportement(comportement_1);
@@ -654,6 +673,14 @@ wait_anim();
 anim({ApronMoves.WipeVisor});
 wait_anim();
 goto(label_1);
+
+label(2);
+anim({ApronMoves.ArmsFolded});
+wait_nb_second(9);
+wait_anim();
+anim({ApronMoves.WipeVisor});
+wait_anim();
+goto(label_2);
 ", "polish");
     }
 }

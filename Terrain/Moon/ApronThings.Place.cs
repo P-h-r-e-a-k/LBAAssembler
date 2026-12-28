@@ -10,7 +10,7 @@ internal static partial class ApronThings
     private static short[]? BoxOf(int generic) => generic switch
     {
         LighterDark or LighterLit => new short[] { -1500, 0, -1500, 1500, 2000, 1700 },
-        StackBase => new short[] { -410, 0, -980, 410, 1152, 980 },             // (its front to the east)
+        StackBase => new short[] { -980, 0, -410, 980, 1152, 410 },             // (its front to the loaders, north)
         Bowser => new short[] { -540, 0, -1950, 540, 1300, 260 },
         DrumsFull or DrumsShort => new short[] { -760, 0, -760, 760, 590, 760 },
         ScannerOff or ScannerOn => new short[] { -400, 0, -400, 400, 1200, 400 },
@@ -41,11 +41,12 @@ internal static partial class ApronThings
     }
 
     // One of them where it stands. (Drawn in depth against the ground and the bricks, never left out by the engine's rough test of a big
-    // thing's middle, casting no shadow of its own; `moves`: something that glides from point to point, as the game's lifts do)
+    // thing's middle, casting no shadow of its own; `moves`: something that glides from point to point, as the game's lifts do. Its track runs
+    // when its life sets it: a move of 3 starts a track that has come to its stop over from its beginning)
     public static SceneActorModel Actor(string gameDirectory, int generic, int x, int y, int z, int beta = 0, bool moves = false, int anim = Still)
     {
         var a = SceneOps.BlankActor(SceneGame.Lba2, x, y, z, Entity(gameDirectory));
-        a.Body = generic; a.Anim = anim; a.Beta = beta & 4095; a.LifePoints = -1; a.Move = 3; a.HitForce = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
+        a.Body = generic; a.Anim = anim; a.Beta = beta & 4095; a.LifePoints = -1; a.Move = 0; a.HitForce = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
         a.Flags = 0x181000u | (moves ? 0x4000u : 0);
         // (walked through: over the armour from which the engine leaves a thing out of a walker's way)
         a.Armor = Stops(generic) && !moves ? 51 : RaceTrackStory.WalkOverArmour;

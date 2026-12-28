@@ -41,19 +41,20 @@ internal static partial class RaceTrackStory
         }
         public static int Heading((double X, double Z) from, (double X, double Z) to) => ((int)Math.Round(Math.Atan2(to.X - from.X, to.Z - from.Z) * 2048 / Math.PI) + 4096) % 4096;
 
-        // one of the crew; `walks`: he goes about, and nobody is stopped by him
+        // one of the crew; `walks`: he goes about, and nobody is stopped by him. (No move of his own: with the track's, 3, a track that has
+        // come to its `stop` starts over from its first label, whatever his life has set him to)
         public SceneActorModel Person(int body, double x, double z, int beta, bool walks = false, int? y = null)
         {
             var a = SceneOps.BlankActor(SceneGame.Lba2, (int)x, y ?? Ground(x, z), (int)z, ApronCrew.Entity(Game));
-            a.Body = body; a.Anim = ApronMoves.Stand; a.Beta = beta & 4095; a.Flags = ApronPersonFlags; a.Armor = walks ? WalkOverArmour : 51; a.LifePoints = -1; a.Move = 3; a.HitForce = 0;
+            a.Body = body; a.Anim = ApronMoves.Stand; a.Beta = beta & 4095; a.Flags = ApronPersonFlags; a.Armor = walks ? WalkOverArmour : 51; a.LifePoints = -1; a.Move = 0; a.HitForce = 0;
             return a;
         }
         public SceneActorModel Thing(int generic, double x, int y, double z, int beta = 0, bool moves = false, int anim = ApronThings.Still) => ApronThings.Actor(Game, generic, (int)x, y, (int)z, beta, moves, anim);
 
-        // on Action, near: a line -- the first of them asked the only one to answer
-        public string Answer(string line, int reach = ApronReach) => $@"    swif (1 == action())
+        // on Action, near: a line -- the first of them asked the only one to answer (`also`: a condition more)
+        public string Answer(string line, int reach = ApronReach, string also = "") => $@"    swif (1 == action())
     {{
-        if ({reach} > distance(0) && {Driving} != comportement_hero() && 0 == var_cube({Talk}))
+        if ({reach} > distance(0) && {Driving} != comportement_hero() && 0 == var_cube({Talk}){also})
         {{
             set_var_cube({Talk}, 1);
             {line}
@@ -63,8 +64,9 @@ internal static partial class RaceTrackStory
         public string Line(ApronLine l) => $"message({Say(l)});";
 
         // Someone's life in the three states: the label of each (his place and what he does there), his line in each; `coming`: the label he
-        // goes on from when HAL's machines take over before his eyes (his awake one, if he needn't walk), `comes` when he can
-        public string Crew(ApronLine hand, ApronLine awake, ApronLine won, int handAt, int awakeAt, int wonAt, int coming = -1, string handDoes = "", string awakeDoes = "", string? comes = null, int reach = ApronReach) => $@"void comportement_0()
+        // goes on from when HAL's machines take over before his eyes (his awake one, if he needn't walk), `comes` when he can; `also` and
+        // `then`: a condition more for his answer, what comes of it
+        public string Crew(ApronLine hand, ApronLine awake, ApronLine won, int handAt, int awakeAt, int wonAt, int coming = -1, string handDoes = "", string awakeDoes = "", string? comes = null, int reach = ApronReach, string also = "", string then = "") => $@"void comportement_0()
 {{
     if ({HalWon} <= var_game({QHal}))
     {{
@@ -85,7 +87,7 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-{Answer(Line(hand), reach)}{handDoes}    if ({HalMended} <= var_game({QHal}) && {ApronMachines} <= var_game({ApronVar}){(comes is null ? "" : $" && {comes}")})
+{Answer(Line(hand) + then, reach, also)}{handDoes}    if ({HalMended} <= var_game({QHal}) && {ApronMachines} <= var_game({ApronVar}){(comes is null ? "" : $" && {comes}")})
     {{
 {(coming < 0 && awakeAt == handAt ? "" : $"        set_track(label_{(coming < 0 ? awakeAt : coming)});\n")}        set_comportement(comportement_2);
     }}
@@ -93,7 +95,7 @@ void comportement_1()
 
 void comportement_2()
 {{
-{Answer(Line(awake), reach)}{awakeDoes}    if ({HalWon} <= var_game({QHal}))
+{Answer(Line(awake) + then, reach, also)}{awakeDoes}    if ({HalWon} <= var_game({QHal}))
     {{
 {(wonAt == awakeAt ? "" : $"        set_track(label_{wonAt});\n")}        set_comportement(comportement_3);
     }}
@@ -101,7 +103,7 @@ void comportement_2()
 
 void comportement_3()
 {{
-{Answer(Line(won), reach)}{awakeDoes}}}
+{Answer(Line(won) + then, reach, also)}{awakeDoes}}}
 ";
         // a thing dark till the station has come on so far, then alight (or turning)
         public string Comes(int stage, int body, int anim = ApronThings.Still) => $@"void comportement_0()
@@ -167,11 +169,28 @@ void comportement_1()
 
     // What every one of the four has: the unseen director -- the station come on again the first time Twinsen is out of doors with HAL
     // mended, a look over it, what's lit and turning a step at a time -- the lamps' beat, the station's horns, the saucer overhead.
-    // `look`: where the picture goes for that, and which way it looks
-    private static void ApronShared(ApronScene a, (int X, int Y, int Z) horns, (int X, int Y, int Z, int Beta) look, (int X, int Z) skyFrom, (int X, int Z) skyTo, int skyY, int skyWait)
+    // `last`: the last of its three pictures, this scene's own people when their machines run again (the first is the two pads, the second the
+    // scanner on Dispatch's roof, out of whichever door he came -- their stand-ins are seen from every scene round them)
+    private const int ApronShot = 90;
+    private static readonly (int X, int Y, int Z, int Alpha, int Beta, int Far) ApronPadsShot = (248144, 900, 275376, 250, 512, 9000), ApronDishShot = (270324, 4700, 280784, 60, 500, 4500);
+    private static void ApronShared(ApronScene a, (int X, int Y, int Z) horns, (int X, int Y, int Z, int Alpha, int Beta, int Far) last, (int X, int Z) skyFrom, (int X, int Z) skyTo, int skyY, int skyWait)
     {
         var s = a.S; a.Talk = s.Var++;
-        var director = RaceTrackScenes.InvisibleHelper(look.X, look.Y, look.Z); director.Move = 3;
+        // (each picture a camera zone of its own, off till it is wanted, round an unseen helper high over the scene)
+        int ox = s.Model.CubeX * IslandFile.CubeSize, oz = s.Model.CubeY * IslandFile.CubeSize;
+        var shots = new[] { ApronPadsShot with { X = ApronPadsShot.X - ox, Z = ApronPadsShot.Z - oz }, ApronDishShot with { X = ApronDishShot.X - ox, Z = ApronDishShot.Z - oz }, last };
+        for (var k = 0; k < shots.Length; k++)
+        {
+            var (at, shot) = (2000 + 1500 * k, shots[k]);
+            s.Model.Zones.Add(new SceneZoneModel
+            {
+                Type = 1, Num = ApronShot + k, X0 = at - 400, X1 = at + 400, Y0 = 20000, Y1 = 21000, Z0 = 1600, Z1 = 2400,
+                Info = new[] { (int)Math.Floor(shot.X / 512.0), shot.Y / 256, (int)Math.Floor(shot.Z / 512.0), shot.Alpha, shot.Beta, 0, shot.Far, 8 },
+            });
+            var eye = RaceTrackScenes.InvisibleHelper(at, 20500, 2000); eye.Flags |= 4;
+            s.Add(eye, BuStill, null, $"shot{k}");
+        }
+        var director = RaceTrackScenes.InvisibleHelper(4000, 21500, 4000);
         s.Add(director, $@"void comportement_0()
 {{
     if ({HalWon} <= var_game({QHal}))
@@ -212,8 +231,10 @@ void comportement_1()
     {{
         set_dir_obj(0, NO_MOVE);
         cinema_mode(1);
-        cam_follow({{a:look}});
-        camera_center(0);
+        set_camera({ApronShot}, 1);
+        set_camera({ApronShot + 1}, 1);
+        set_camera({ApronShot + 2}, 1);
+        cam_follow({{a:shot0}});
         set_track(label_1);
         set_comportement(comportement_2);
     }}
@@ -229,25 +250,36 @@ void comportement_2()
     }}
     swif (3 == l_track())
     {{
+        cam_follow({{a:shot1}});
+    }}
+    swif (4 == l_track())
+    {{
         set_var_game({ApronVar}, {ApronScanners});
         sample(510);
     }}
-    swif (4 == l_track())
+    swif (5 == l_track())
+    {{
+        cam_follow({{a:shot2}});
+    }}
+    swif (6 == l_track())
     {{
         set_var_game({ApronVar}, {ApronMachines});
         sample(552);
     }}
-    swif (5 == l_track())
+    swif (7 == l_track())
     {{
         message_obj({{a:horn}}, {a.Say(ApronLine.TanOpen)});
     }}
-    if (6 == l_track() || (2 <= l_track() && 1 == action()))
+    if (8 == l_track() || (2 <= l_track() && 1 == action()))
     {{
+        set_camera({ApronShot}, 0);
+        set_camera({ApronShot + 1}, 0);
+        set_camera({ApronShot + 2}, 0);
         cam_follow(0);
         camera_center(0);
         cinema_mode(0);
         set_dir_obj(0, MOVE_MANUAL);
-        set_track(label_6);
+        set_track(label_8);
         set_var_game({ApronVar}, {ApronSeen});
         set_comportement(comportement_3);
     }}
@@ -261,13 +293,12 @@ void comportement_3()
         set_comportement(comportement_1);
     }}
 }}
-", "label(0);\nstop();\n\nlabel(1);\nwait_nb_dizieme(14);\n\nlabel(2);\nwait_nb_dizieme(16);\n\nlabel(3);\nwait_nb_dizieme(16);\n\nlabel(4);\nwait_nb_dizieme(14);\n\nlabel(5);\nwait_nb_dizieme(42);\n\nlabel(6);\nstop();\n", "director");
-        var pan = RaceTrackScenes.InvisibleHelper(look.X, look.Y, look.Z); pan.Beta = look.Beta;
-        s.Add(pan, BuStill, null, "look");
-        var beat = RaceTrackScenes.InvisibleHelper(look.X, look.Y, look.Z); beat.Move = 3;
-        a.Blink = s.Add(beat, BuStill, "label(1);\nwait_nb_dizieme(5);\n\nlabel(2);\nwait_nb_dizieme(9);\ngoto(label_1);\n", "beat");
+", "label(1);\nwait_nb_dizieme(13);\n\nlabel(2);\nwait_nb_dizieme(26);\n\nlabel(3);\nwait_nb_dizieme(6);\n\nlabel(4);\nwait_nb_dizieme(24);\n\nlabel(5);\nwait_nb_dizieme(6);\n\nlabel(6);\nwait_nb_dizieme(14);\n\nlabel(7);\nwait_nb_dizieme(30);\n\nlabel(8);\nstop();\n", "director");
+        var beat = RaceTrackScenes.InvisibleHelper(4500, 21500, 4000);
+        a.Blink = s.Add(beat, "void comportement_0()\n{\n    set_track(label_1);\n    set_comportement(comportement_1);\n}\n\nvoid comportement_1()\n{\n}\n", "label(1);\nwait_nb_dizieme(5);\n\nlabel(2);\nwait_nb_dizieme(9);\ngoto(label_1);\n", "beat");
         // the horns, in the station's voice: HAL calling out while he is down, now and then; the winner, once
-        var h = s.Add(a.Thing(ApronThings.HornPost, horns.X, horns.Y, horns.Z), $@"void comportement_0()
+        var post = a.Thing(ApronThings.HornPost, horns.X, horns.Y, horns.Z); post.Move = 3;
+        var h = s.Add(post, $@"void comportement_0()
 {{
     if ({HalMended} > var_game({QHal}) && 1 == var_game({HeroFreeVar}))
     {{
@@ -288,8 +319,9 @@ void comportement_3()
 }}
 ", "label(0);\nwait_nb_second(11);\nwait_nb_second_rnd(14);\n\nlabel(1);\nwait_nb_second(1);\n\nlabel(2);\nwait_nb_second(16);\nwait_nb_second_rnd(16);\n\nlabel(3);\nwait_nb_second(1);\ngoto(label_0);\n", "horn");
         s.Model.Actors[h].CoulObj = HalVoice;
-        // the saucer overhead
-        s.Add(a.Thing(ApronThings.ShuttleA, skyFrom.X, skyY, skyFrom.Z, ApronScene.Heading(skyFrom, skyTo), true), $@"void comportement_0()
+        // the saucer overhead (out of sight till it comes; it starts and ends beyond the scene's own ground, where only a track's points reach)
+        var over = a.Thing(ApronThings.ShuttleA, 16384, 20000, 16384, ApronScene.Heading(skyFrom, skyTo), true); over.Move = 3;
+        s.Add(over, $@"void comportement_0()
 {{
     if (2 == l_track())
     {{
@@ -307,8 +339,10 @@ void comportement_3()
     }
 
     // The apron's things seen from the scenes round theirs (RACEMOD.CPP far_actor=): where the folder's build put them, those that light up or
-    // turn by how far the station has come on (ApronVar); null with none
-    internal static string? MoonApronKeys(string gameDirectory)
+    // turn by how far the station has come on (ApronVar); null with none.
+    // (with the petanque player's own line: a folder with the Moon's story has both)
+    internal static string? MoonFarKeys(string gameDirectory) => MoonBowlerKeys(gameDirectory) is { } bowler ? bowler + MoonApronKeys(gameDirectory) : null;
+    private static string? MoonApronKeys(string gameDirectory)
     {
         var island = RaceTrackIsland.Emerald;
         var keys = new System.Text.StringBuilder();

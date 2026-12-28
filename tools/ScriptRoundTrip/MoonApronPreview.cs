@@ -7,10 +7,10 @@ using LbaBodyStudio;
 
 namespace ScriptRoundTrip;
 
-// moonapron <game folder> <out folder> crew|things [scale=<s>] [betas=a,b] [frames=<n>] [<generic>[:<animation>]]...: the Emerald Moon's crew
+// moonapron <game folder> <out folder> crew|things [scale=<s>] [betas=a,b] [frames=<n>] [tip=<bone>] [<generic>[:<animation>]]...: the Emerald Moon's crew
 // outside (ApronSuit) or the things on its apron (ApronThings), straight from the code, as the game's camera sees them in the island's
 // palette (RESS.HQR 30): <out>/c<generic>.png as they stand -- or, an animation asked for, c<generic>_<animation>_<nn>.png, `frames` moments
-// evenly along its loop, posed the engine's way.
+// evenly along its loop, posed the engine's way (tip: where a bone's last point is in each, a pole's end or a broom's).
 // moonapron <game folder> <out folder> text <scene>...: a scene's scripts.
 internal static class MoonApronPreview
 {
@@ -57,6 +57,7 @@ internal static class MoonApronPreview
                     var key = pose.Take(body.Bones.Count).Select((p, b) => p.Type != 0 || b == 0 ? (p.Type, new Vector3((float)p.X, (float)p.Y, (float)p.Z)) : (0, new Vector3((float)p.X, (float)p.Y, (float)p.Z) * 360 / 1024)).ToList();
                     var posed = skeleton.All(skeleton.Pose(key));
                     body.SetWorld(posed);
+                    if (Opt("tip") is { } tip && body.Bones[int.Parse(tip)] is var on) Console.WriteLine($"  {i}: {posed[on.Start + on.Count - 1]}");
                     HotelPreview.Draw(body, palette, Path.Combine(outDir, $"{args[3][0]}{generic}_{a[1]}_{i:00}.png"), scale, betas ?? new[] { 512 });
                     body.SetWorld(rest);
                 }

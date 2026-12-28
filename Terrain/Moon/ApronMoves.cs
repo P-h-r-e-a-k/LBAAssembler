@@ -216,15 +216,20 @@ internal static class ApronMoves
             case ApronSuit.LampLit:
             case ApronSuit.LampPole:
             {
-                // the pole carried upright; the lamp a little dome on the ground before him, at (0, 150, 640)
-                Vector3 up = V(-0.1f, 1, 0.12f);
-                void Upright(Poser p, float sway = 0) => p.HandR(V(-330, 760 + sway, 190), V(-1, -0.4f, -0.6f), up);
+                // the pole carried upright by his right hand; the lamp a lantern on a short post before him, the near side of its light at
+                // (0, 300, 470): the pole brought down to it, over the hand it turns in (its own angles: nodded forward, then across)
+                void Held(Poser p, Vector3 at, float down, float across = 0) { p.Thing(at, down, 0, across); p.HandR(p.Place(ApronSuit.Tool, Vector3.Zero), V(-1, -0.4f, -0.6f)); }
+                void Upright(Poser p, float sway = 0) => Held(p, V(-330, 760 + sway, 190), 7);
                 made.Add(Walking(LampWalk, "walks with the pole", 0.7f, 1.2f, (p, i) => Upright(p, i % 2 == 0 ? 8 : -8)));
                 made.Add(Make(LampStand, "stands with the pole", 0, (900, p => { Upright(p); p.HandL(HangL(), BackL); }), (1100, p => { p.Shift(0, -12, 0).Head(-6, 14).Feet(default, default); Upright(p, -10); p.HandL(HangL(0, 10, 20), BackL); })));
-                void Bend(Poser p, float t, float tip) => p.Shift(0, -90 * t, -110 * t).Lean(38 * t, 8 * t).Head(-16 * t).Feet(V(0, 0, -40 * t), V(20 * t, 0, 90 * t))
-                    .HandR(Vector3.Lerp(V(-330, 760, 190), V(-90, 520 + tip, 330), t), V(-1, 0.2f, -0.5f), Vector3.Normalize(Vector3.Lerp(up, V(0.12f, -0.75f, 0.72f), t))).HandL(Vector3.Lerp(HangL(), V(250, 560, 130), t), OutL);
-                made.Add(Make(LampBend, "bends to a lamp", 7, (200, p => Bend(p, 0, 0)), (420, p => Bend(p, 0.6f, 40)), (420, p => Bend(p, 1, 0)), (260, p => Bend(p, 1, 26)), (260, p => Bend(p, 1, -8)), (700, p => Bend(p, 1, 4)),
-                    (460, p => Bend(p, 0.5f, 40)), (420, p => { Bend(p, 0, 0); p.Head(-8); })));
+                void Bend(Poser p, float t, float dab)
+                {
+                    p.Shift(0, -50 * t, -60 * t).Lean(18 * t, 6 * t).Head(4 * t).Feet(V(0, 0, -40 * t), V(20 * t, 0, 90 * t));
+                    Held(p, Vector3.Lerp(V(-330, 760, 190), V(-225, 810, 110), t), 7 + 129 * t + dab, -18 * t);
+                    p.HandL(Vector3.Lerp(HangL(), V(270, 600, 90), t), OutL);
+                }
+                made.Add(Make(LampBend, "bends to a lamp", 11, (200, p => Bend(p, 0, 0)), (260, p => Bend(p, 0.3f, 0)), (260, p => Bend(p, 0.65f, 0)), (300, p => Bend(p, 1, 0)), (300, p => Bend(p, 1, -7)), (260, p => Bend(p, 1, 3)), (300, p => Bend(p, 1, -5)), (700, p => Bend(p, 1, 0)),
+                    (300, p => Bend(p, 0.65f, 0)), (300, p => Bend(p, 0.3f, 0)), (300, p => Bend(p, 0, 0)), (420, p => { Bend(p, 0, 0); p.Head(-8); })));
                 break;
             }
             case ApronSuit.Surveyor:

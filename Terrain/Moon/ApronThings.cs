@@ -37,7 +37,7 @@ internal static partial class ApronThings
     private static readonly Finish Steel = ApronSuit.Steel, SteelDark = ApronSuit.SteelDark, Black = ApronSuit.Black, White = ApronSuit.White, Red = ApronSuit.Red, Orange = ApronSuit.Orange,
         Yellow = ApronSuit.Yellow, Teal = ApronSuit.Teal, TealDark = ApronSuit.TealDark, Violet = ApronSuit.Violet, Paper = ApronSuit.Paper,
         Rubber = new(3 * 16 + 1, 0.55f), Hull = new(3 * 16 + 6, 0.95f), HullDark = new(3 * 16 + 3, 0.85f), Glass = new(12 * 16 + 6, 0.95f), Hazard = new(6 * 16 + 5, 0.9f), HazardDark = new(3 * 16 + 1, 0.5f),
-        VioletDark = new(13 * 16 + 1, 0.8f), Drum = new(5 * 16 + 4, 0.95f), DrumDark = new(5 * 16 + 2, 0.8f), Inside = new(3 * 16 + 0, 0.35f);
+        VioletDark = new(13 * 16 + 1, 0.8f), Drum = new(5 * 16 + 3, 0.68f), DrumDark = new(5 * 16 + 1, 0.6f), Inside = new(3 * 16 + 0, 0.35f);
     // (drawn as they are: lamps lit and out, a dial's face)
     private const int LampRed = 249, LampGreen = 247, LampAmber = 243, LampWhite = 251, LampBlue = 248, LampOut = 3 * 16 + 4, DialFace = 3 * 16 + 14, Ink = 3 * 16 + 1, RedInk = 4 * 16 + 8;
 
@@ -336,14 +336,14 @@ internal static partial class ApronThings
     private static List<CharacterAnim> LifterMoves()
     {
         const float step = 165;             // (a quarter turn of a wheel 105 across its half)
-        CharacterAnim Roll(int g, string n, float fork, float way) => Moves(g, n, 0, Enumerable.Range(1, 4).Select(k =>
-            ((int)(step * 1000 / LifterPace), new[] { (1, V(0, fork + (k % 2 == 0 ? 5 : 0), 0)), (0, V(Wrap(way * 90 * k), 0, 0)), (0, V(Wrap(way * 90 * k), 0, 0)) })).ToArray());
+        CharacterAnim Roll(int g, string n, float fork, float way, int pace = LifterPace) => Moves(g, n, 0, Enumerable.Range(1, 4).Select(k =>
+            ((int)(step * 1000 / pace), new[] { (1, V(0, fork + (k % 2 == 0 ? 5 : 0), 0)), (0, V(Wrap(way * 90 * k), 0, 0)), (0, V(Wrap(way * 90 * k), 0, 0)) })).ToArray());
         CharacterAnim Fork(int g, string n, float a, float b, int ms) => Moves(g, n, 3, (1, new[] { (1, V(0, a, 0)) }), (160, new[] { (1, V(0, a + (b - a) * 0.08f, 0)) }), (ms, new[] { (1, V(0, a + (b - a) * 0.95f, 0)) }), (180, new[] { (1, V(0, b, 0)) }));
         return new()
         {
             Roll(RollLow, "rolls, its forks down", Low, 1), Roll(RollHigh, "rolls with a load", Carry, 1), Roll(BackLow, "backs away, its forks down", Low, -1), Roll(BackHigh, "backs away, its forks up", Carry, -1),
-            Roll(RollTwo, "rolls in at the second course", Two + 14, 1), Roll(RollThree, "rolls in at the third course", Three + 14, 1),
-            Roll(BackTwo, "backs out of the second course", Two - 16, -1), Roll(BackThree, "backs out of the third course", Three - 16, -1),
+            Roll(RollTwo, "rolls in at the second course", Two + 14, 1, LifterPace / 2), Roll(RollThree, "rolls in at the third course", Three + 14, 1, LifterPace / 2),
+            Roll(BackTwo, "backs out of the second course", Two - 16, -1, LifterPace / 2), Roll(BackThree, "backs out of the third course", Three - 16, -1, LifterPace / 2),
             Moves(ForkLow, "waits, its forks down", 0, (1000, new[] { (1, V(0, Low, 0)) })), Moves(ForkCarry, "waits with a load", 0, (1000, new[] { (1, V(0, Carry, 0)) })),
             Fork(ForkPick, "takes a crate", Low, Carry, 520), Fork(ForkTwo, "lifts to the second course", Carry, Two + 14, 420), Fork(ForkThree, "lifts to the third course", Carry, Three + 14, 900),
             Fork(ForkFromTwo, "forks down from the second", Two - 16, Low, 520), Fork(ForkFromThree, "forks down from the third", Three - 16, Low, 900),

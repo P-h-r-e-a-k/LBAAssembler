@@ -32,10 +32,10 @@ internal static class ApronSuit
     // (a colour runs up its ramp by light x 9 steps: colour % 16 + light x 9 within 15. The island's palette, RESS.HQR 30: 1 browns, 3 greys,
     // 4 reds, 5 oranges, 6 ambers, 9 the ground's teals, 10 the cargo's, 12 the suit's blues, 13 the base's violets, 14 warm greys)
     internal static readonly Finish Steel = new(3 * 16 + 5, 0.9f), SteelDark = new(3 * 16 + 2, 0.7f), Black = new(3 * 16 + 1, 0.45f), White = new(3 * 16 + 7, 0.85f),
-        Red = new(4 * 16 + 4, 0.75f), Orange = new(5 * 16 + 4, 0.8f), Yellow = new(6 * 16 + 4, 0.95f), Leather = new(1 * 16 + 4, 0.85f), LeatherDark = new(1 * 16 + 2, 0.7f),
+        Red = new(4 * 16 + 4, 0.75f), Orange = new(5 * 16 + 3, 0.64f), Yellow = new(6 * 16 + 4, 0.95f), Leather = new(1 * 16 + 4, 0.85f), LeatherDark = new(1 * 16 + 2, 0.7f),
         Teal = new(10 * 16 + 4, 0.95f), TealDark = new(10 * 16 + 2, 0.7f), Straw = new(6 * 16 + 5, 0.85f), Wood = new(1 * 16 + 6, 0.9f), Paper = new(2 * 16 + 9, 0.6f), Violet = new(13 * 16 + 3, 0.8f);
     // (unlit: a wand's light, a match's flame and its heart, a lamp out)
-    internal const int WandLight = 5 * 16 + 10, WandHeart = 5 * 16 + 13, FlameOuter = 243, FlameHeart = 245;
+    internal const int WandLight = 241, WandHeart = 243, FlameOuter = 243, FlameHeart = 245;
 
     // The suit into a mesh, its points on its own bones; `orange`: its blues made the orange ramp. `extra`: the parents of bones added after its own.
     private static CarMesh Suit(byte[] source, string name, bool orange, params int[] extra)
@@ -43,14 +43,14 @@ internal static class ApronSuit
         var body = Body.Read(source, 2);
         var m = new CarMesh(name, body.Bones.Select(b => b.Parent).Concat(extra).ToArray()) { Limit = Body.RacingLimit };
         var world = body.World();
-        for (var i = 0; i < world.Length; i++) { m.Light = Math.Min(orange ? 1.2f : 1.45f, body.LightScale is { } ls ? ls[i] : 1); m.P(BoneOf(body, i), world[i]); }
+        for (var i = 0; i < world.Length; i++) { var light = body.LightScale is { } ls ? ls[i] : 1; m.Light = orange ? Math.Min(0.66f, light * 0.56f) : Math.Min(1.45f, light); m.P(BoneOf(body, i), world[i]); }
         m.Light = 1;
         for (var b = 1; b < body.Bones.Count; b++) m.Pivot(b, body.Bones[b].Pivot);
         foreach (var f in body.Faces)
         {
             var c = f.Colour & 0xFF;
-            // (from three up the ramp: below that it is a brick red, and he stood on the dark ground like a drum of fuel)
-            if (orange && c / 16 == 12) c = 5 * 16 + Math.Min(15, c % 16 + 3);
+            // (between the ramp's fourth step and its tenth: a brick red under that, and past it no orange but salmon)
+            if (orange && c / 16 == 12) c = 5 * 16 + Math.Clamp(c % 16 + 1, 4, 6);
             m.Raw(f.Points, c, f.Material == 0 ? 0 : -1);
         }
         foreach (var l in body.Lines) m.Line(l.A, l.B, l.Colour & 0xFF);
@@ -237,19 +237,21 @@ internal static class ApronSuit
         }
     }
 
-    // ---- the lamp man's pole: a long rod along the forearm out of the fist, a hook, and -- while the lamps are lit by hand -- a match at its end
+    // ---- the lamp man's pole, on a bone of its own (on the hand's it went the wrong way round as he bent): a long rod held near its foot, a
+    // collar, and -- while the lamps are lit by hand -- a match at its end
+    internal const float PoleLong = 520, MatchLong = 110;
     private static void Pole(CarMesh m, bool lit)
     {
-        Vector3 top = PalmR + V(0, 190, 0), end = PalmR - V(0, 560, 0);
-        TowerKit.Rod(m, HandR, top, end, 17, Wood, 6);
-        TowerKit.Lathe(m, HandR, end + V(0, 40, 0), -Y, X, Z, new[] { (20f, 0f), (30f, 14f), (30f, 60f), (18f, 76f), (0f, 78f) }, 8, _ => Yellow);
+        var end = V(0, PoleLong, 0);
+        TowerKit.Rod(m, Tool, V(0, -230, 0), end, 17, Wood, 6);
+        TowerKit.Lathe(m, Tool, end - V(0, 40, 0), Y, X, Z, new[] { (20f, 0f), (30f, 14f), (30f, 60f), (18f, 76f), (0f, 78f) }, 8, _ => Yellow);
         if (!lit) return;
         for (var j = 0; j < 6; j++)
         {
-            Vector3 R(float r, float y, float c) { var a = c * MathF.Tau / 6; return end + V(r * MathF.Cos(a), -y, r * MathF.Sin(a)); }
+            Vector3 R(float r, float y, float c) { var a = c * MathF.Tau / 6; return end + V(r * MathF.Cos(a), y, r * MathF.Sin(a)); }
             var o = R(1, 0, j + 0.5f) - end;
-            TowerKit.Unlit(m, HandR, FlameOuter, o, R(16, 38, j), R(16, 38, j + 1), R(40, 80, j + 1), R(40, 80, j));
-            TowerKit.Unlit(m, HandR, FlameHeart, o, R(40, 80, j), R(40, 80, j + 1), R(0, 170, j));
+            TowerKit.Unlit(m, Tool, FlameOuter, o, R(16, 38, j), R(16, 38, j + 1), R(40, 80, j + 1), R(40, 80, j));
+            TowerKit.Unlit(m, Tool, FlameHeart, o, R(40, 80, j), R(40, 80, j + 1), R(0, 170, j));
         }
     }
 
@@ -317,7 +319,8 @@ internal static class ApronSuit
                 if (who == Barrow) BarrowOf(m, Tool, Wheel, true); else { m.P(Tool, V(0, 175, 1330)); m.P(Wheel, BarrowAxle); }
                 break;
             case LampLit: case LampPole:
-                m = Suit(suit, "the lamp man", true);
+                m = Suit(suit, "the lamp man", true, 0, Slide);
+                ToolBones(m, Vector3.Zero);
                 Belt(m, LeatherDark, Yellow); Pole(m, who == LampLit);
                 break;
             case Surveyor:
