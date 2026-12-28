@@ -271,7 +271,7 @@ internal static class CitadelPyjamas
         // storeroom's doorway, the user, 2026-11-19, "Twinsen is unable to enter the back room of his house when wearing pyjamas")
         foreach (var e in BehaviourEntities.Prepend(HeroEntity))
             table = RaceTrackBaldinoCar.WithBodyLike(table, e, number, entry, 0);
-        if (RaceTrackGuards.BodyOf(table, CitadelOveralls.CoupleEntity, 0) is { } pair)
+        if (RaceTrackGuards.BodyOf(table, CitadelOveralls.CoupleEntity, 1) is { } pair)
             table = RaceTrackBaldinoCar.WithBodyLike(table, CitadelOveralls.CoupleEntity, number, pair, 0);
         HqrWriter.ReplaceInFile(ressPath, 44, table);
         return $"Twinsen's pyjamas: the hero's body {number} (BODY.HQR {entry}: {body.Vertices.Count} points, {body.Faces.Count} polygons, {body.Spheres.Count} spheres) -- {what}";

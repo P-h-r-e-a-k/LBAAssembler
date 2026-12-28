@@ -3602,6 +3602,13 @@ void comportement_1()
         {{
             play_acf(""SPELL1"");
         }}");
+        // (and the two of them arm in arm up there, actor 12, in the same clothes: CitadelOveralls.EverydayOnTop. The suit's line stays
+        // as it is, before: the evening hangs Raph's way up on it)
+        hero = Loose(hero, "body_obj(12, 0);", $@"body_obj(12, 0);
+        if (0 == var_game({Citadel.CitadelOveralls.OverallsSlot}))
+        {{
+            body_obj(12, {Citadel.CitadelOveralls.EverydayOnTop});
+        }}");
         hero = Loose(hero, "set_var_game(253, 2);", "");
         hero = Loose(hero, $"set_var_game({KeeperPlot}, 5);", $@"set_var_game({KeeperPlot}, 5);
         message_obj({LighthouseWizard}, {p.Say(ChapterLine.WizardSpell)});

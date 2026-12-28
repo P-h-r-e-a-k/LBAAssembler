@@ -138,7 +138,7 @@ internal static class CitadelOveralls
         var log = new List<string>();
         Colour = Chosen();
         // ---- Twinsen's bodies
-        var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+        var bodyPath = Path.Combine(gameDirectory, "BODY.HQR"); var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var bodies = HqrArchive.Open(bodyPath);
         // (the buggy's own driving and firing bodies as they are before their tunic is made the suit's colour: Twinsen at the wheel in his
         // everyday clothes is made from them -- InstallCasualBuggy)
@@ -162,6 +162,8 @@ internal static class CitadelOveralls
         var copies = Enumerable.Range(0, bodies.Count).Where(i => !TunicBodies.Contains(i) && Entry(i) is { } e && Counts(e) is (2, WheelTunicFaces)).ToList();
         // (Twinsen arm in arm with Zoe, entity 5's body: his part the suit's shape, not only its colour -- CoupleInSuit)
         var coupled = new HashSet<int>();
+        // (and the pair with him in his everyday clothes, for as long as the overalls aren't his: a body of its own for each, EverydayPair)
+        var everydayPairs = new Dictionary<int, int>();
         foreach (var c in CoupleBodies)
         {
             if (c >= bodies.Count || Entry(c) is not { } coupleBytes) continue;
@@ -179,6 +181,15 @@ internal static class CitadelOveralls
             }
             catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException or IndexOutOfRangeException or KeyNotFoundException)
             { log.Add($"Twinsen arm in arm with Zoe (BODY.HQR {c}) left in the tunic's shape, in the suit's colour: {e.Message}"); }
+            try
+            {
+                var plain = CoupleInSuit(Body.Read(coupleBytes, 2), Body.Read(bodies.Read(Everyday), 2), MirroredCouples.Contains(c));
+                plain.LimitOverride = 1100;
+                everydayPairs[c] = EverydayPair(bodyPath, ressPath, c, Lit(plain).Write());
+                log.Add($"Twinsen arm in arm with Zoe in his everyday clothes, as BODY.HQR {c}: BODY.HQR {everydayPairs[c]} ({plain.Vertices.Count} points, {plain.Faces.Count} polygons)");
+            }
+            catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException or IndexOutOfRangeException or KeyNotFoundException)
+            { log.Add($"Twinsen arm in arm with Zoe in his everyday clothes left out (as BODY.HQR {c}): {e.Message}"); }
         }
         foreach (var t in TunicBodies.Concat(copies).Where(t => !coupled.Contains(t)).ToList())
         {
@@ -222,7 +233,6 @@ internal static class CitadelOveralls
         HqrWriter.ReplaceInFile(bodyPath, Tunic, Lit(overalls).Write());
         foreach (var (entry, body, _) in armed) HqrWriter.ReplaceInFile(bodyPath, entry, Lit(body).Write());
         // (the helmeted one: its entry again on a second pass, else one more at the file's end, and the hero's entity told of it)
-        var ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var table = HqrArchive.Open(ressPath).Read(44);
         int helmetEntry;
         if (RaceTrackGuards.BodyOf(table, HeroEntity, HelmetBody) is { } had) { HqrWriter.ReplaceInFile(bodyPath, had, Lit(helmeted).Write()); helmetEntry = had; }
@@ -247,7 +257,8 @@ internal static class CitadelOveralls
         // can be at: the behaviour keeps the number of the body he had on, and with one it hasn't -- the helmet's, 18, or a weapon's -- he
         // walked alone with his arm out, Zoe nowhere, her words from no one: the user, 2026-11-13, "After leaving the lighthouse Twinsen has
         // an invisible character tell him to go home to take a nap")
-        if (RaceTrackGuards.BodyOf(table, CoupleEntity, 0) is { } pair)
+        // (the suit's pair under all of them but 0, his everyday body's: EverydayPair)
+        if (RaceTrackGuards.BodyOf(table, CoupleEntity, Tunic) is { } pair)
         {
             var given = new List<int>();
             for (var g = 0; g <= HelmetBody; g++)
@@ -611,7 +622,22 @@ internal static class CitadelOveralls
     // (and the spell's pair at the lighthouse's top -- entity 116's, BODY.HQR 175: the same bones mirrored, Twinsen on Zoe's other side; the
     // suit mirrored to it -- the user, 2026-11-14, "Twinsen in the cut scene next to Zoe at the top of the lighthouse is still Twinsen in his
     // tunic")
+    // (Each once more in his everyday clothes: the museum's overalls are his to fetch or to leave in chapter 1, and without them he walked to
+    // the lighthouse on her arm, and stood on its top, in the suit he hadn't got -- found beside the spell's film in those clothes, the user,
+    // 2026-12-28. The walking pair's is the entity's body 0, which is the hero's own everyday body's number and which ChoiceHeroBody gives
+    // him while item 4 is not his; the pair at the top is an actor's, and its is EverydayOnTop, which the scene's script picks by the same item.)
     private static readonly int[] CoupleBodies = { 17, 175 };
+    internal const int EverydayOnTop = 1;
+    private static int EverydayPair(string bodyPath, string ressPath, int couple, byte[] bytes)
+    {
+        var (entity, generic) = MirroredCouples.Contains(couple) ? (RaceTrackStory.CoupleOnTop, EverydayOnTop) : (CoupleEntity, Everyday);
+        var table = HqrArchive.Open(ressPath).Read(44);
+        if (RaceTrackGuards.BodyOf(table, entity, generic) is { } had && had != couple) { HqrWriter.ReplaceInFile(bodyPath, had, bytes); return had; }
+        var entry = HqrArchive.CountEntries(bodyPath);
+        HqrWriter.AppendToFile(bodyPath, bytes);
+        HqrWriter.ReplaceInFile(ressPath, 44, RaceTrackBaldinoCar.WithBody(table, entity, generic, entry));
+        return entry;
+    }
     private static readonly HashSet<int> MirroredCouples = new() { 175 };
     internal const int CoupleEntity = 5;
     private static readonly Vector3 CoupleShiftLeft = new(-100, 0, 0);
@@ -678,10 +704,16 @@ internal static class CitadelOveralls
         }
         for (var b = 0; b < bones.Count; b++)
             if (couple.Bones[b].Parent >= 0) bones[b] = bones[b] with { Pivot = Pivot(b) };
+        // (his jumper's pattern: its texture after the couple's own, and on the mirrored pair its corners turned round with the polygon's points)
+        FaceTexture? Pattern(FaceTexture? t) => t is null ? null : new(t.Handle + couple.Textures.Length,
+            mirrored ? Enumerable.Range(0, t.UV.Length / 2).Reverse().SelectMany(k => new[] { t.UV[2 * k], t.UV[2 * k + 1] }).ToArray() : t.UV);
+        var patterned = donorFaces.Any(f => f.Texture is not null);
+        var donated = donorFaces.Select(f => f with { Points = (mirrored ? f.Points.Reverse() : f.Points).Select(p => dMap[p]).ToArray(), PointNormals = null, Texture = Pattern(f.Texture) }).ToList();
         var result = couple;
         result.Bones = bones;
         result.Faces = keptFaces.Select(f => f with { Points = f.Points.Select(p => tMap[p]).ToArray(), PointNormals = null })
-            .Concat(donorFaces.Select(f => f with { Points = (mirrored ? f.Points.Reverse() : f.Points).Select(p => dMap[p]).ToArray(), PointNormals = null })).ToList();
+            .Concat(donated).ToList();
+        if (patterned) result.Textures = couple.Textures.Concat(suit.Textures).ToArray();
         result.Lines = keptLines.Select(l => l with { A = tMap[l.A], B = tMap[l.B] }).Concat(donorLines.Select(l => l with { A = dMap[l.A], B = dMap[l.B] })).ToList();
         result.Spheres = keptSpheres.Select(sp => sp with { Point = tMap[sp.Point] }).Concat(donorSpheres.Select(sp => sp with { Point = dMap[sp.Point] })).ToList();
         result.LightScale = light.Any(l => l != 1f) ? light.ToArray() : null;
