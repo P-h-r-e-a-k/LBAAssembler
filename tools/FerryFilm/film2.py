@@ -7,8 +7,8 @@ about the lights.
 
 It is two films of the same frames but for Twinsen's clothes: SPELL1 with him in his racing overalls, SPELL2 (--outfit
 everyday) in his jumper and jeans, for the player who climbs the lighthouse before fetching the overalls from the museum (the
-story's script plays the one that matches -- RaceTrackStory.Chapters.cs, Lighthouse). The frames he is not in (the sky's two
-shots, 'sky' and 'gone') are the same pictures in both.
+story's script plays the one that matches -- RaceTrackStory.Chapters.cs, Lighthouse). The frames he is not in (the bolt's shot,
+the sky's two and the last, black: 91 of the 485) are the same pictures in both.
 
     film2.py frames <out folder> [--only a-b] [--size WxH] [--ss n] [--jobs n] [--work folder] [--outfit suit|everyday]
     film2.py still <frame> <out.png> [--size WxH] [--ss n] [--outfit suit|everyday]

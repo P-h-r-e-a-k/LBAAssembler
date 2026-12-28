@@ -97,7 +97,8 @@ overalls are his to fetch from the museum or to leave there in chapter 1, and th
 jumper is the body's one texture, which the repo's previews don't draw (as Raph's hoops): its flecks are some five thousand
 small blobs of paint set on the cloth in the body's and each sleeve's own frame (`models._flecks`), so they stay on it as he
 moves. Paint is passed over when the renderer asks for a distance alone, or they would cost half the frame's time again. The
-64 frames he is not in (the sky's two shots, 292-331 and 386-409) come out the same pictures in both; the sound is the same.
+91 frames he is not in (the bolt's shot, 227-252, the sky's two, 292-331 and 386-409, and the last, black) come out the same
+pictures in both; the sound is the same.
     python film2.py still <frame> <out.png>          (one frame, to look at)
 
 A frame with the four of them in it takes some 30 s on 4 threads (the sky's 6 s with its craft, the bolt's 10 s). What the
