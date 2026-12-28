@@ -54,6 +54,9 @@ internal static partial class RaceTrackStory
         // (the town circuit, chapter 2: his racing overalls, in Miss Bloop's museum, once Flick or the herald has told him he needs them --
         // the user, 2026-12-14: "Twinsen was supposed to require his racing outfit to take part in the Citadel 2 race")
         TwinsenSeekOutfit,
+        // (the Island of the Francos, 2026-12-28, the trail to De La Fontaine's office: with the can, whose fuel it is; Mr. Kurtz's glasses; the
+        // yard key; the way up to him -- RaceTrackStory.FrancoTrail)
+        TwinsenWhoseFuel, TwinsenGlasses, TwinsenYardKey, TwinsenOffice,
     }
 
     // English, French, German, Spanish, Italian, Portuguese -- in OpenerLine's order; each goal a question to whoever he talks to, in the
@@ -105,7 +108,7 @@ internal static partial class RaceTrackStory
         new[] { "Hi! When does the Otringal race start?", "Bonjour ! Quand commence la course d'Otringal ?", "Hallo! Wann beginnt das Rennen von Otringal?", "¡Hola! ¿Cuándo empieza la carrera de Otringal?", "Salve! Quando comincia la gara di Otringal?", "Olá! Quando começa a corrida de Otringal?" },
         new[] { "Hi, have you seen a black car come this way?", "Bonjour, avez-vous vu passer une voiture noire ?", "Hallo, haben Sie hier einen schwarzen Wagen vorbeifahren sehen?", "Hola, ¿ha visto pasar por aquí un coche negro?", "Salve, ha visto passare di qui una macchina nera?", "Olá, viu passar por aqui um carro preto?" },
         new[] { "Hi, is it true the souvenir seller has a picture of that black car?", "Bonjour, est-ce vrai que le vendeur de souvenirs a une photo de cette voiture noire ?", "Hallo, stimmt es, dass der Souvenirverkäufer ein Bild von diesem schwarzen Wagen hat?", "Hola, ¿es verdad que el vendedor de recuerdos tiene una foto de ese coche negro?", "Salve, è vero che il venditore di souvenir ha una foto di quella macchina nera?", "Olá, é verdade que o vendedor de lembranças tem uma foto daquele carro preto?" },
-        new[] { "Hi, how can I get De La Fontaine to let the race go ahead?", "Bonjour, comment convaincre De la Fontaine de laisser la course avoir lieu ?", "Hallo, wie bringe ich Brunnenschein dazu, das Rennen stattfinden zu lassen?", "Hola, ¿cómo puedo convencer a De la Fontaine de que deje que se corra la carrera?", "Salve, come posso convincere De la Fontaine a lasciar fare la gara?", "Olá, como convenço o De La Fontaine a deixar a corrida avançar?" },
+        new[] { "Hi, have you seen De La Fontaine? I want to ask him about a black car.", "Bonjour, avez-vous vu De la Fontaine ? Je voudrais l'interroger sur une voiture noire.", "Hallo, haben Sie Brunnenschein gesehen? Ich möchte ihn nach einem schwarzen Wagen fragen.", "Hola, ¿ha visto a De la Fontaine? Quiero preguntarle por un coche negro.", "Salve, ha visto De la Fontaine? Vorrei chiedergli di una macchina nera.", "Olá, viu o De La Fontaine? Queria perguntar-lhe por um carro preto." },
         new[] { "Hi! When does the race against De La Fontaine's tanker start?", "Bonjour ! Quand commence la course contre le camion-citerne de De la Fontaine ?", "Hallo! Wann beginnt das Rennen gegen Brunnenscheins Tankwagen?", "¡Hola! ¿Cuándo empieza la carrera contra el camión cisterna de De la Fontaine?", "Salve! Quando comincia la gara contro l'autocisterna di De la Fontaine?", "Olá! Quando começa a corrida contra o camião-cisterna do De La Fontaine?" },
         new[] { "Hi! When does the race against the monkey monster start?", "Bonjour ! Quand commence la course contre le monstre singe ?", "Hallo! Wann beginnt das Rennen gegen das Affenmonster?", "¡Hola! ¿Cuándo empieza la carrera contra el monstruo mono?", "Salve! Quando comincia la gara contro il mostro scimmia?", "Olá! Quando começa a corrida contra o monstro macaco?" },
         new[] { "Hi, have you seen the miner's lost glove?", "Bonjour, avez-vous vu le gant perdu du mineur ?", "Hallo, haben Sie den verlorenen Handschuh des Bergmanns gesehen?", "Hola, ¿ha visto el guante perdido del minero?", "Salve, ha visto il guanto perduto del minatore?", "Olá, viu a luva perdida do mineiro?" },
@@ -157,6 +160,11 @@ internal static partial class RaceTrackStory
         new[] { "It's not working. I should speak to the race marshal.", "Elle ne marche pas. Je devrais parler à la commissaire de course.", "Er läuft nicht. Ich sollte mit der Rennkommissarin sprechen.", "No funciona. Debería hablar con la comisaria de carrera.", "Non funziona. Dovrei parlare con la commissaria di gara.", "Não está funcionando. Devo falar com a comissária da corrida." },
         // (the town circuit: his racing overalls, in the museum)
         new[] { "Hello! Do you know if Miss Bloop's museum is open? I need my racing overalls back for the race.", "Bonjour ! Savez-vous si le musée de Mlle Bloop est ouvert ? Il me faut ma combinaison de course pour la course.", "Hallo! Wissen Sie, ob das Museum von Fräulein Bloop geöffnet hat? Ich brauche meinen Rennoverall für das Rennen.", "¡Hola! ¿Sabe si el museo de la señorita Bloop está abierto? Necesito mi mono de carreras para la carrera.", "Salve! Sa se il museo della signorina Bloop è aperto? Mi serve la mia tuta da corsa per la gara.", "Olá! Sabe se o museu da menina Bloop está aberto? Preciso do meu macacão de corrida para a corrida." },
+        // (the Francos' trail to De La Fontaine, 2026-12-28)
+        new[] { "Hi, can you tell me whose gazogem this is?", "Bonjour, pouvez-vous me dire de qui vient ce gazogem ?", "Hallo, können Sie mir sagen, von wem dieses Gazogem stammt?", "Hola, ¿puede decirme de quién es este gazogem?", "Salve, sa dirmi di chi è questo gazogem?", "Olá, sabe dizer-me de quem é este gazogem?" },
+        new[] { "Hi, do you know where Mr. Kurtz's glasses are?", "Bonjour, savez-vous où sont les lunettes de M. Kurtz ?", "Hallo, wissen Sie, wo Herrn Kurtz' Brille ist?", "Hola, ¿sabe dónde están las gafas del señor Kurtz?", "Salve, sa dove sono gli occhiali del signor Kurtz?", "Olá, sabe onde estão os óculos do senhor Kurtz?" },
+        new[] { "Hi, do you know where I can get a yard key for the refinery?", "Bonjour, savez-vous où je peux trouver une clé de la cour de la raffinerie ?", "Hallo, wissen Sie, wo ich einen Hofschlüssel für die Raffinerie bekomme?", "Hola, ¿sabe dónde puedo conseguir una llave del patio de la refinería?", "Salve, sa dove posso trovare una chiave del piazzale della raffineria?", "Olá, sabe onde posso arranjar uma chave do pátio da refinaria?" },
+        new[] { "Hi, do you know the way to De La Fontaine's office?", "Bonjour, connaissez-vous le chemin du bureau de De la Fontaine ?", "Hallo, kennen Sie den Weg zu Brunnenscheins Büro?", "Hola, ¿sabe cómo se llega al despacho de De la Fontaine?", "Salve, sa come si arriva all'ufficio di De la Fontaine?", "Olá, sabe o caminho para o escritório do De La Fontaine?" },
     };
 
     // The town's answers to a goal's question (RACEMOD.CPP opener_answer=: the one asked answers first, the same answer each time from the
@@ -282,8 +290,14 @@ internal static partial class RaceTrackStory
         // the lava lake (Celebration Island), the black car still
         new(RaceTrackIsland.CelebrationLava.IslandByte, OpenerLine.TwinsenSellerPicture, new[] { Chapter(6), Is(SellerBeaten, 0), Is(ClueShuttle, 1) }),
         new(RaceTrackIsland.CelebrationLava.IslandByte, OpenerLine.TwinsenBlackCar, new[] { Chapter(6) }),
-        // the Island of the Francos: De La Fontaine's fuel
-        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenFontaine, new[] { Chapter(7), In(QFuel, 1, FuelOpen - 1) }),
+        // the Island of the Francos: De La Fontaine, whom nobody has seen; whose fuel is in the can; Mr. Kurtz's glasses; the refinery's yard key;
+        // with it, the way up to his office
+        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenOffice, new[] { Chapter(7), Is(QFuel, FuelRead), In(YardKeyVar, YardKeyHeld, YardGateOpen) }),
+        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenYardKey, new[] { Chapter(7), Is(QFuel, FuelRead) }),
+        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenGlasses, new[] { Chapter(7), Is(QFuel, FuelGlasses) }),
+        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenWhoseFuel, new[] { Chapter(7), Is(QFuel, FuelCan) }),
+        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenFontaine, new[] { Chapter(7), Is(QFuel, 1) }),
+        new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenHello, new[] { Chapter(7), Is(QFuel, FuelNurse) }),
         new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenFrancosRace, new[] { Chapter(7), Is(QFuel, FuelOpen) }),
         new(RaceTrackIsland.Knartas.IslandByte, OpenerLine.TwinsenBlackCar, new[] { Chapter(7) }),
         // the Elevator Platform (a win moves the chapter on)

@@ -18,6 +18,8 @@ internal static partial class FarmRoom
         ManagerAsk, ManagerRemind, ManagerThanks, ManagerAfter, FieldGist, FieldGo, FieldLend, FieldSown, FieldAllTen, FieldTalkRound, FieldTalkAfter, GardenerHens,
         // (the laser pistol's: PistolLines, FarmRoom.Pistol.cs)
         ManagerPistol, ManagerCrystal, ManagerPistolFits, ManagerNoCrystal, GateNoPistol, GateNoCrystal,
+        // (the refinery's yard key: FarmRoom.YardKey.cs, 2026-12-28)
+        ManagerKey, ManagerTurn, ManagerKeyHens, ManagerKeyAfter,
     }
 
     // English, French, German, Spanish, Italian, Portuguese
@@ -112,8 +114,9 @@ internal static partial class FarmRoom
     // What one says on Action. The manager carries the clockwork hens' quest (the story's Q_HENS, game variable HensVar -- the user,
     // 2026-12-14: "We should always create story line around the farm area"): nobody has asked (0), his welcome and then the hens,
     // and it is 1; asked (1), where the field is; all ten down (2, the engine's: RACEHENS.CPP), his thanks and the Sup coin, and it is
-    // 3; after (3), a word on it. He asks whenever it is 0, the story on or not. The gardener has heard, while it is 1. With the ask -- or,
-    // asked already by De La Fontaine or the field's gardener, in his reminder's place -- he gives Twinsen the farm's laser pistol, dead
+    // 3; after (3), a word on it. He asks whenever it is 0, the story on or not. The gardener has heard, while it is 1. With Mr. Kurtz's word on
+    // the can he has the refinery's yard key to give (FarmRoom.YardKey.cs). With the ask -- or, asked already by the field's gardener, in his
+    // reminder's place -- he gives Twinsen the farm's laser pistol, dead
     // without its red crystal, and says where red crystal is (PistolGiven, FarmRoom.Pistol.cs); till it works his reminder is the crystal's.
     // A pistol Twinsen has already (game variable PistolVar 2 or 3) is never given again: given anew it would lose its crystal.
     private static string WordsOf(FarmLine who, Func<FarmLine, int> say) => who switch
@@ -133,7 +136,7 @@ internal static partial class FarmRoom
                         message({say(FarmLine.ManagerNoCrystal)});
                     }}
                 }}
-            }}
+{KeyAfterHens(say)}            }}
             else
             {{
                 if (1 == var_game({HensVar}))
@@ -152,18 +155,17 @@ internal static partial class FarmRoom
                             message({say(FarmLine.ManagerRemind)});
                         }}
                     }}
-                }}
+{KeyAfterHens(say)}                }}
                 else
                 {{
                     if (2 == var_game({HensVar}))
                     {{
                         message({say(FarmLine.ManagerThanks)});
                         set_var_game({HensVar}, 3);
-                    }}
+{KeyForThanks(say)}                    }}
                     else
                     {{
-                        message({say(FarmLine.ManagerAfter)});
-                    }}
+{KeySince(say)}                    }}
                 }}
             }}
 ",

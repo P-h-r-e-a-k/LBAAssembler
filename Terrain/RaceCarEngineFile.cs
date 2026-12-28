@@ -899,6 +899,8 @@ internal static class RaceCarEngineFile
                 foreach (var line in RaceTrackStory.FerryLines(gameDirectory)) text.Append(line + "\n");
                 // (the Temple of Bù's yard's cut scenes: RaceTrackStory.BuTemple)
                 text.Append(RaceTrackStory.YardCarLine() + "\n");
+                // (the Francos' refinery's gate opening: RaceTrackStory.FrancoTrail)
+                text.Append(RaceTrackStory.GateCarLine() + "\n");
                 // (the speedrun records' slates by Kash's tomb: their plaques -- RaceTrackStory.Desert, KashSlates)
                 foreach (var line in RaceTrackStory.SlatePlaqueLines()) text.Append(line + "\n");
                 foreach (var line in RaceTrackStory.Achievements) text.Append(line + "\n");
@@ -908,8 +910,8 @@ internal static class RaceCarEngineFile
                 // one to call: HalHints)
                 text.Append($"hal_mended={RaceTrackStory.QHal} {RaceTrackStory.HalWon}\n");
             }
-            // (the errands' slot: the tin of bait, the old tyre, the trophy or the Dissidents' Ring by its variable -- RaceTrackStory.Errands.cs)
-            if (t.Story is { TiredText: >= 0 }) text.Append($"inv_kinds={RaceTrackStory.ErrandSlot} {RaceTrackStory.BaitModel} {RaceTrackStory.TyreModel} {RaceTrackStory.TrophyModel} {RaceTrackStory.RingModel}\n");
+            // (the errands' slot: the tin of bait, the old tyre, the trophy, the Dissidents' Ring or the refinery's yard key by its variable -- RaceTrackStory.Errands.cs)
+            if (t.Story is { TiredText: >= 0 }) text.Append($"inv_kinds={RaceTrackStory.ErrandSlot} {RaceTrackStory.BaitModel} {RaceTrackStory.TyreModel} {RaceTrackStory.TrophyModel} {RaceTrackStory.RingModel} {RaceTrackStory.YardKeyModel}\n");
             // (the racing gear's one slot: the gloves, then the gloves and the helmet -- Citadel/CitadelOveralls.GearModel)
             if (t.Story is { TiredText: >= 0 }) text.Append($"inv_kinds={Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.GlovesSlot} {Citadel.CitadelOveralls.HelmetSlot}\n");
             // (the Hoverboard's slot: the board, or the hair dryer Baldino wants the rheostat of -- RaceTrackStory.HairDryer)

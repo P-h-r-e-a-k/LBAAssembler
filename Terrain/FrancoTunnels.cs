@@ -44,7 +44,8 @@ internal static partial class FrancoTunnels
     // top Proud over the floor's so that it, not the floor, is what Twinsen stands on and it carries him up; on the ground the game's own
     // shaft and grate (SurfaceLift). Both go LiftDip, the quay's, at the game's lifts' speed (every lift track in the game goes at
     // speed(900): the user, 2026-11-16, "Can we make it the same speed as the retail elevators"), with the game's lift's sounds.
-    private const int LiftHalf = 512, LiftSpeed = 900, LiftDip = 1400, Proud = 4, LiftStart = 506, LiftStop = 510;
+    private const int LiftHalf = 512, LiftSpeed = 900, LiftDip = 1400, Proud = 4;
+    internal const int LiftStart = 506, LiftStop = 510;
     public const int PlateTop = FloorY + Proud;
     private const int PlateY = PlateTop - CitadelProps.LiftTop;
     // (the hero's track's labels putting him on a plate's middle as it starts, two to a lift -- in the tunnels and in the scenes of the
@@ -152,7 +153,7 @@ internal static partial class FrancoTunnels
     // The surface pads' places (scene, local x, ground y, local z), one for each lift
     public record Pad(int Scene, int X, int Y, int Z);
 
-    public static List<string> Install(string gameDirectory, IReadOnlyList<Pad> pads)
+    public static List<string> Install(string gameDirectory, IReadOnlyList<Pad> pads, Notices? notices = null)
     {
         var log = new List<string>();
         var scenePath = Path.Combine(gameDirectory, "SCENE.HQR");
@@ -232,7 +233,8 @@ internal static partial class FrancoTunnels
             model.Zones.Add(new SceneZoneModel
             {
                 Type = 0, Num = d.Interior, X0 = d.X0, X1 = d.X1, Z0 = d.Z0, Z1 = d.Z1, Y0 = FloorY - 100, Y1 = FloorY + 1500,
-                Info = new[] { d.InX, d.InY - 70, d.InZ, d.Turns, 0, 0, 0, 1 },
+                // (the refinery's staff door on its own switch: FrancoTunnels.Grille)
+                Info = new[] { d.InX, d.InY - 70, d.InZ, d.Turns, d.Interior == 143 && notices is not null ? StaffSwitch : 0, 0, 0, 1 },
             });
         // the farm's gate: through it west into the farm, at its door in its north wall, turned to walk south
         var farmIn = FrancoFarm.FarmRoom.DoorArrival;
@@ -243,14 +245,14 @@ internal static partial class FrancoTunnels
         });
 
         // ---- the tunnels' timber, rails, lamps and dressing (FrancoTunnels.Props)
-        var propsLog = PlaceProps(gameDirectory, model, texts);
+        var propsLog = PlaceProps(gameDirectory, model, texts, notices);
         log.AddRange(propsLog);
         // (Twinsen's: Action on a plate -- held, on its middle, it takes him up; at the top the door there switched on takes him out. A ride
         // that left him behind -- the plate at its top and back down, with him still here -- gives him his controls back)
         var heroLife = $@"void comportement_0()
 {{
     set_var_game({CameUnder}, 1);
-    set_comportement(comportement_1);
+{RaceTrackStory.TrailCaughtUp}    set_comportement(comportement_1);
 }}
 
 void comportement_1()

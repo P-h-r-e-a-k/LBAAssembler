@@ -457,6 +457,7 @@ internal static class Program
             "casualdriver" => CasualDriverCommand.Run(args),
             "twinbody" => TwinBodyCommand.Run(args),
             "miscpreview" => MiscPreview.Run(args),
+            "yardpreview" => YardPreview.Run(args),
             "spurgatepreview" => MiscPreview.SpurGate(args),
             // heavenmusic <folder>: the cloud's music (Terrain/Heaven/HeavenMusic) written there as HEAVEN.WAV, to listen to
             "heavenmusic" => LBAAssembler.Terrain.Heaven.HeavenMusic.Install(args[1]) ? 0 : 1,

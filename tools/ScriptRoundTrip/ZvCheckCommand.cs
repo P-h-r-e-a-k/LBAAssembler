@@ -740,6 +740,7 @@ internal static partial class ZvCheckCommand
         Add("FarmProps", "Terrain/FrancoFarm", "FarmProps", () => LBAAssembler.Terrain.FrancoFarm.FarmProps.AllBodies.Select(b => (b.Generic, b.Name)), LBAAssembler.Terrain.FrancoFarm.FarmProps.Box);
         Add("BallroomProps", "Terrain/Ballroom", "BallroomProps", () => LBAAssembler.Terrain.Ballroom.BallroomProps.AllBodies.Select(b => (b.Generic, b.Name)), LBAAssembler.Terrain.Ballroom.BallroomProps.Box);
         Add("TunnelProps", "Terrain/Tunnels", "TunnelProps", () => LBAAssembler.Terrain.TunnelProps.AllBodies.Select(b => (b.Generic, b.Name)), LBAAssembler.Terrain.TunnelProps.Box);
+        Add("YardProps", "Terrain/FrancoTrail", "YardProps", () => LBAAssembler.Terrain.FrancoTrail.YardProps.AllBodies.Select(b => (b.Generic, b.Name)), LBAAssembler.Terrain.FrancoTrail.YardProps.Box);
         Add("ArcadeProps", "Terrain", "ArcadeProps", () => LBAAssembler.Terrain.ArcadeProps.AllBodies.Select(b => (b.Generic, b.Name)), LBAAssembler.Terrain.ArcadeProps.Box);
         Add("CitadelProps.Velodrome", "Terrain/Citadel", "CitadelProps.Velodrome", () => LBAAssembler.Terrain.Citadel.CitadelProps.VelodromeBodies(game).Select(b => (b.Item1, b.Item2)), _ => null);
         return families;

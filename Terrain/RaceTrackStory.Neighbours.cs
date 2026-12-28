@@ -38,18 +38,19 @@ internal static partial class RaceTrackStory
         standIns.Add(new(scene, actor.Entity, actor.X, actor.Z, shown, who, at, beta));
 
     // Everyone who stands outside on the Island of the Francos (the user, 2026-12-26: "Can we make sure that all NPCs on the island of the
-    // franco's are visible from their neighbouring cube"): De La Fontaine, the refinery's watchman and Mr. Kurtz's nurse, chapter 7's, and the
-    // villagers, there from the game's start. One on a round is shown standing at its start, where its scene has it as Twinsen comes over
+    // franco's are visible from their neighbouring cube"): the refinery's watchman and Mr. Kurtz's nurse, chapter 7's, and the villagers, there
+    // from the game's start (the refinery's porter, the yard's loader and what they stand by are asked for where they are placed:
+    // RaceTrackStory.FrancoTrail). One on a round is shown standing at its start, where its scene has it as Twinsen comes over
     // (the watering man of 261 at his track's point 23: his script puts him there). Left out: the soldiers, who are gone till chapter 127,
     // the game's own, and what comes for a scene of its own (the ferry, 109; the capsule, 107).
-    private static void FrancosSeenFromBeside(string gameDirectory, int gateScene, int nurseScene, List<string> log)
+    private static void FrancosSeenFromBeside(string gameDirectory, int nurseScene, List<string> log)
     {
         const string always = "0 <= chapter()", chapter7 = "7 == chapter()";
-        const int FontaineEntity = 328, WatchmanEntity = 57, WateringEntity = 262, wateringPoint = 23;
+        const int WatchmanEntity = 57, WateringEntity = 262, wateringPoint = 23;
         var store = new SceneStore(SceneGame.Lba2, gameDirectory);
         foreach (var (scene, entity, shown, who) in new[]
                  {
-                     (gateScene, FontaineEntity, chapter7, "De La Fontaine"), (FrancosStart, WatchmanEntity, chapter7, "the refinery's watchman"),
+                     (FrancosStart, WatchmanEntity, chapter7, "the refinery's watchman"),
                      (nurseScene, NurseEntity, chapter7, "Mr. Kurtz's nurse"), (261, 258, always, "the villager by the pond"),
                      (261, 259, always, "the villager at work"), (261, WateringEntity, always, "the watering man"),
                      (262, 261, always, "the villager above the shore"), (262, 263, always, "the shore's Franco"), (109, 260, always, "the village's walker"),

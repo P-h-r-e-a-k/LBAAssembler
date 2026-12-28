@@ -342,7 +342,7 @@ static void RaceSpeedOnSlope(S_BUGGY *ptb, S32 deltatimer, S32 flagattack, doubl
     const S32 touched = RaceMod_RailTouched();
 
     if (RaceMod_Held()) {
-        ptb->Speed = 0;
+        ptb->Speed = RaceMod_HeldSpeed(ptb->Speed, deltatimer);
         return;
     }
 
@@ -420,7 +420,7 @@ static void RaceSpeed(S_BUGGY *ptb, S32 deltatimer, S32 flagattack) {
 
     // on the grid until the count-down's GO
     if (RaceMod_Held()) {
-        ptb->Speed = 0;
+        ptb->Speed = RaceMod_HeldSpeed(ptb->Speed, deltatimer);
         return;
     }
 

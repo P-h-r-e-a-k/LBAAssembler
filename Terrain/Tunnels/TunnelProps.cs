@@ -15,18 +15,19 @@ namespace LBAAssembler.Terrain;
 //   - TunnelProps.Rails.cs    40-59   the mine railway from the farm's gate to the refinery tunnel: straights, curves, the buffer stop
 //   - TunnelProps.Dressing.cs 60-99   carts, crates, barrels, sacks, the pump, the tool rack, the cable drum, the telephone, ...
 //   - TunnelProps.Signs.cs    100-119 the signposts at the junctions, the farm's gate
+//   - TunnelProps.Grille.cs   120-129 the refinery's grille across its tunnel's foot, shut till Twinsen has its yard's key
 internal static partial class TunnelProps
 {
     private const string What = "the Francos' tunnels";
 
     internal static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> AllBodies =>
-        TimberBodies.Concat(RailBodies).Concat(DressingBodies).Concat(SignBodies).Concat(StopBodies);
+        TimberBodies.Concat(RailBodies).Concat(DressingBodies).Concat(SignBodies).Concat(StopBodies).Concat(GrilleBodies);
     private static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own => AllBodies.Select(b => (b.Generic, b.Name, b.Build, Box(b.Generic)));
     // the bodies into the game folder, on the tunnels' own entity: its number (-1: not made) and a line for the log
     public static (int Entity, string Log) Install(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own);
 
     // The boxes they stand in (null: the body's own extent)
-    public static short[]? Box(int generic) => StopBox(generic) ?? TimberBox(generic) ?? RailBox(generic) ?? DressingBox(generic) ?? SignBox(generic);
+    public static short[]? Box(int generic) => StopBox(generic) ?? TimberBox(generic) ?? RailBox(generic) ?? DressingBox(generic) ?? SignBox(generic) ?? GrilleBox(generic);
 
     // (properties, not fields: the parts' static fields are set in no order the language promises, and the signposts' use these)
     private static Vector3 X => Vector3.UnitX;

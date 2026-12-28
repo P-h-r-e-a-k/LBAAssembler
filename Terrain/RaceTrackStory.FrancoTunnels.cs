@@ -38,8 +38,9 @@ internal static partial class RaceTrackStory
     {
         (140, 9216, 11263, 2944, 6464, 4352, 5375, new[] { 12800, 3584, 25088, 3, GroundDoorSwitch, 1, 0, 1 }),
         (140, 6144, 8191, 2944, 6464, 4352, 5375, new[] { 12800, 3584, 27648, 3, GroundDoorSwitch, 1, 0, 1 }),
-        // (the upper door: its porch's top in front of it, where Twinsen comes up against the door (z 21,331) -- no wait for the wall)
-        (143, 7680, 9727, 6474, 9546, 21100, 21600, new[] { 31744, 1536, 25600, 3, GroundDoorSwitch, 0, 0, 1 }),
+        // (the upper door: its porch's top in front of it, where Twinsen comes up against the door (z 21,331) -- no wait for the wall. The
+        // staff's: shut from outside until De La Fontaine has been met, RaceTrackStory.FrancoTrail -- its own switch)
+        (143, 7680, 9727, 6474, 9546, 21100, 21600, new[] { 31744, 1536, 25600, 3, StaffDoorSwitch, 0, 0, 1 }),
     };
     // a building's own way out onto the ground (the game's, its place doubled), by where its exit zone is in the building: the lower hall's
     // west door (its exit at the hall's south) and east door, the upper door
@@ -104,7 +105,7 @@ internal static partial class RaceTrackStory
     }
 
     // Returns the lifts' places (for FrancoTunnels.Install, once the scenes are saved), or null when there's no room for them
-    private static List<FrancoTunnels.Pad>? FrancoTunnelEdits(IslandBeatsA b, RaceTrackReport report)
+    private static List<FrancoTunnels.Pad>? FrancoTunnelEdits(IslandBeatsA b, RaceTrackReport report, int staffDoorNotice)
     {
         if (FrancoTunnelPads(b.Store, b.Log) is not { } pads) return null;
         for (var k = 0; k < pads.Count; k++)
@@ -132,11 +133,14 @@ internal static partial class RaceTrackStory
             });
         // ... but for the refinery's, put back, on while Twinsen is on foot
         if (b.Store.SceneExists(RefineryOutside))
-            b.Edit(RefineryOutside, "the refinery's doors on the ground (two into its lower hall, 140; one up its steps, 143), on while Twinsen is on foot", model =>
+            b.Edit(RefineryOutside, "the refinery's doors on the ground (two into its lower hall, 140; one up its steps, 143), on while Twinsen is on foot, the staff door up its steps once De La Fontaine has been met", model =>
             {
                 foreach (var d in RefineryGroundDoors)
                     model.Zones.Add(new SceneZoneModel { Type = 0, Num = d.Interior, X0 = d.X0, X1 = d.X1, Y0 = d.Y0, Y1 = d.Y1, Z0 = d.Z0, Z1 = d.Z1, Info = (int[])d.Info.Clone() });
-                var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper(8704, 3200, 12000));
+                // (the staff door's porch, where its notice is read while it is shut, and who says it: the door)
+                var staff = RefineryGroundDoors[^1];
+                model.Zones.Add(new SceneZoneModel { Type = 2, Num = StaffDoorZone, X0 = staff.X0, X1 = staff.X1, Y0 = staff.Y0 - 300, Y1 = staff.Y1, Z0 = staff.Z0, Z1 = 22300, Info = new int[8] });
+                var helper = SceneOps.AddActor(model, RaceTrackScenes.InvisibleHelper((staff.X0 + staff.X1) / 2, staff.Y0 + 900, staff.Z0));
                 var life = $@"void comportement_0()
 {{
     set_var_game({FrancoTunnels.CameUnder}, 0);
@@ -148,10 +152,26 @@ void comportement_1()
     if ({Driving} == comportement_hero())
     {{
         set_change_cube({GroundDoorSwitch}, 0);
+        set_change_cube({StaffDoorSwitch}, 0);
     }}
     else
     {{
         set_change_cube({GroundDoorSwitch}, 1);
+        if ({PlantBossMet} <= var_game({PlantVar}))
+        {{
+            set_change_cube({StaffDoorSwitch}, 1);
+        }}
+        else
+        {{
+            set_change_cube({StaffDoorSwitch}, 0);
+            swif (1 == action())
+            {{
+                if ({StaffDoorZone} == zone_obj(0))
+                {{
+                    message({staffDoorNotice});
+                }}
+            }}
+        }}
     }}
 }}
 ";

@@ -12,7 +12,7 @@ namespace LBAAssembler.Terrain;
 //     Wizard gives the telescope's away by the town circuit, and Zoe the Tralu's bar as she goes home from the lighthouse.
 // And the arrows for them. An arrow cleared once is never shown again (HOLOGLOB.CPP: ClrHoloPos marks it asked, and SetHoloPos leaves one
 // marked alone -- the game's own way of not putting an arrow back on a thing done), so a place pointed at a second time needs a position of
-// its own: Luc's lost wheel at the harbour, where the thief of chapter 1 was, and De La Fontaine again once Mr. Kurtz has read the sample.
+// its own: Luc's lost wheel at the harbour, where the thief of chapter 1 was, and the refinery's gate again once Twinsen has its key.
 internal static partial class RaceTrackStory
 {
     // 1 Miss Bloop has told of the ball through the glass, Twinsen without his own
@@ -20,7 +20,7 @@ internal static partial class RaceTrackStory
     // the holomap's position of Twinsen's house (the game's: scene 1 clears it as he takes the ball)
     private const int HomeArrow = 0;
     // The new positions, of the records the game's demo scenes left empty (no script of the game's or the story's asks for them): the
-    // statuettes' in the order of their variables (StatuetteVars), the harbour's and De La Fontaine's second
+    // statuettes' in the order of their variables (StatuetteVars), the harbour's and the refinery's gate's second
     internal static readonly int[] StatuetteArrows = { 209, 210, 211, 217 };
     internal const int WheelArrow = 205, FontaineAgainArrow = 212;
 
@@ -83,7 +83,7 @@ internal static partial class RaceTrackStory
         var log = new List<string>();
         var copies = new List<(int From, int To, string What)>();
         if (islands.Any(i => i.IslandByte == RaceTrackIsland.Citadel.IslandByte)) copies.Add((HarbourPos, WheelArrow, "the harbour again, for Luc's wheel"));
-        if (islands.Any(i => i.IslandByte == RaceTrackIsland.Knartas.IslandByte)) copies.Add((FontaineArrow, FontaineAgainArrow, "De La Fontaine again, the sample read"));
+        if (islands.Any(i => i.IslandByte == RaceTrackIsland.Knartas.IslandByte)) copies.Add((FontaineArrow, FontaineAgainArrow, "the refinery's gate again, with its key"));
         if (copies.Count == 0) return log;
         var holoPath = Path.Combine(gameDirectory, RaceTrackHolomap.File);
         var table = HqrArchive.Open(holoPath).Read(12);

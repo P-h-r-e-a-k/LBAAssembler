@@ -9,11 +9,14 @@ namespace LBAAssembler.Terrain;
 // The island is built twice its size (the game's places doubled: x' = 2x - 229,376 in island coordinates, heights twice -- see
 // RaceTrackStory.FrancoTunnels.cs); the story's people stand where the walkthrough has them (the user, 2026-12-14: "We should make the game
 // match the walkthrough"):
-//   - Arriving (the lava lake's win), Lyra at her plinth by the start: De La Fontaine's race and refinery (Q_FUEL 1); the radio rings,
-//     Baldino's call.
-//   - De La Fontaine (a copy of scene 175's actor 2, his family's) at the refinery's south gate, on the island's ground where the dirt road
-//     from the village comes up to it (scene 260), facing down the road: who buys his gazogem is his business.
-//   - The slick by the start line (Action there): Twinsen's two lines, the Can of GazoGem (item 15, Q_FUEL 2). Lyra then: a retired
+//   - Arriving (the lava lake's win), Lyra at her plinth by the start: the race is De La Fontaine's and nobody has seen him since the Cup
+//     came (Q_FUEL 1); the black car runs on his gazogem, and somebody on the deck works nights at his refinery. The radio rings, Baldino's
+//     call. No arrow: the man she means stands a few steps away.
+//   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off) along the deck from the
+//     start line: the black car's full tank at midnight, paid in old Sup coins -- the black car's case file's page (319,
+//     RaceTrackStory.CaseFile; the user, 2026-11-28) -- the puddle it left past the line, with the holomap's arrow on it, and the boss shut
+//     in his office at the refinery since, the gate locked.
+//   - The slick past the start line (Action there): Twinsen's two lines, the Can of GazoGem (item 15, Q_FUEL 2). Lyra then: a retired
 //     colonel in the village reads fuel like a book, his name on his door -- and the holomap's arrow at his door (173's record, put there).
 //   - Mr. Kurtz in his laboratory, scene 173, behind his door by his sign in the village (scene 262 on the doubled island): the game's own
 //     Mr. Kurtz there (actor 2, entity 323, BODY 446 -- the race's laboratory's driver; his "lost my glasses" is IslandRetell's), standing
@@ -22,17 +25,18 @@ namespace LBAAssembler.Terrain;
 //   - The nurse (a copy of the nursery's nurse, scene 174's actor 2, entity 324, BODY 447 -- the race's pram's driver; the nursery's own out
 //     of sight in chapter 7) on her round along the road past the laboratory's door, scene 262: on his head, she'll come (Q_FUEL 4) -- and
 //     she follows Twinsen (MOVE_FOLLOW) in that scene; in the laboratory a copy of her comes in at the door behind him and walks up to Mr.
-//     Kurtz, and with her beside him he reads the sample: the refinery's best grade, sold by the tanker-load (Q_FUEL 5). She stays by him
-//     while Twinsen is there; next time she is on her round again.
-//   - De La Fontaine again: "So you know" -- but no race while the farm's clockwork hens are loose (Q_HENS 1); with the hens down (Q_HENS 2,
-//     the farm's -- Terrain/FrancoFarm), his crew's back and the flag is down (Q_FUEL 6: the race file's gate=219 6). While Q_HENS is 1, Lyra,
-//     Mr. Kurtz and the nurse each point a little further toward the farm under the village.
+//     Kurtz, and with her beside him he reads the sample: De La Fontaine's own racing blend, to be put under his nose -- behind a gate only his
+//     suppliers have the key to (Q_FUEL 5); the farm is one, she says, and the arrow is at the hatch by the huts. She stays by him while
+//     Twinsen is there; next time she is on her round again.
+//   - The farm under the village (Terrain/FrancoFarm; its clockwork hens, Q_HENS 1 asked, 2 all ten down): its manager hands over his yard key
+//     once the hens are down and Mr. Kurtz has read the can, in whichever order (game variable 400: 1).
+//   - The refinery's south gate, its yard and De La Fontaine's office at the top of it, where he is met at last and the flag goes down (Q_FUEL
+//     6: the race file's gate=219 6): RaceTrackStory.FrancoTrail and RaceTrackStory.FrancoOffice (the user, 2026-12-27: "Maybe with Franco's
+//     instead of Twinsen talking to De La Fontaine right at the start he has to follow bread crumbs in order to locate him"). Until then he
+//     stood at that gate and refused, and again with the can read.
 //   - Won (win=219 7): out of the car -- Lyra and the Fragment of the Francos (item 31), De La Fontaine's clue (the masked man's tanker
 //     sent down the Elevator Platform) and his airship by the start straight, to take him and his car there (its lift-off the chapter's
 //     end: RaceTrackStory.GasShip).
-//   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off) along the deck from the
-//     start line: the black car's full tank at midnight, paid in old Sup coins -- the black car's case file's page (319,
-//     RaceTrackStory.CaseFile; the user, 2026-11-28).
 //   - The nurse's pram, the village's babies asleep in it (NursePram; the user, 2026-12-27, of her "They've only just dropped off": "this line
 //     doesn't make sense as she's on her own, is she supposed to be pushing a pram?"): pushed on her round and after Twinsen; she stops and
 //     rocks it while he is near; in the laboratory it stands by the wall while she sees to Mr. Kurtz.
@@ -42,14 +46,12 @@ namespace LBAAssembler.Terrain;
 internal static partial class RaceTrackStory
 {
     // Q_FUEL: 1 Lyra has told, 2 the can scooped, 3 Mr. Kurtz wants his glasses, 4 the nurse is coming, 5 Mr. Kurtz has read the sample,
-    // 6 De La Fontaine has been told (the gate open), 7 the race won, 8 told
+    // 6 De La Fontaine met in his office, the flag down, 7 the race won, 8 told
     public const int QFuel = 219, FuelCan = 2, FuelGlasses = 3, FuelNurse = 4, FuelRead = 5, FuelOpen = 6, FuelWon = 7, FuelDone = 8;
-    // Q_HENS (docs/LBRA_STORY_SCRIPT.md chapter 7): the farm's clockwork hens -- 1 asked (De La Fontaine or the farm's manager), 2 all ten
+    // Q_HENS (docs/LBRA_STORY_SCRIPT.md chapter 7): the farm's clockwork hens -- 1 asked (the farm's manager), 2 all ten
     // down, 3 thanked (the farm's: Terrain/FrancoFarm)
     public const int QHens = 359, HensAsked = 1, HensDown = 2;
     private const int GazoGemCan = 15, FragmentFrancos = 31, ElevatorScene = 120, FontaineScene = 175, FontaineActor = 2, VillageScene = 109;
-    // De La Fontaine asked and saying no (a wide game variable: 1): the arrow at his gate off, the one on the slick by the start line on
-    private const int FuelRefused = 392;
     // (the bazaar: its shelf's pick-ax, the game's item 36)
     private const int BazaarScene = 171, BazaarPickaxe = 3, PickaxeItem = 36;
     // the burgermaster's key (item 37) and the game's variable for his closet opened with it (scene 175)
@@ -80,9 +82,8 @@ internal static partial class RaceTrackStory
     // Mr. Kurtz's laboratory (the game's scene 173, its door by his sign in the village) and Mr. Kurtz there, the game's (entity 323); the
     // nursery (174, the north hut) and its nurse (entity 324)
     private const int KurtzLab = 173, KurtzInLab = 2, KurtzEntity = 323, Nursery = 174, NurseInNursery = 2, NurseEntity = 324;
-    // De La Fontaine at the refinery's south gate (island cells: on the dirt road just before the gate's lattice, the ground 3,100), facing
-    // down the road toward where it leaves the spiral's foot on the shelf (RaceTrackPlan/knartas_spur.py)
-    private static readonly (double X, double Z) FontaineGate = (601.0, 544.0), FontaineFaces = (610.0, 566.0);
+    // The refinery's south gate (island cells: on the dirt road just before the gate's lattice, the ground 3,100): the holomap's arrow's place
+    private static readonly (double X, double Z) RefineryGate = (601.0, 544.0);
     // The nurse's round (island cells): along the dirt road west of the laboratory's door (scene 262's x 648-650, z 601-604), north of the
     // lap's deck where the road runs under it (z 619-628); at its north end far enough west of the hut there (its box from x 645, z 595-603)
     // for the pram to pass (its box reaches 1.1 cells either way: at x 644 it stopped against the hut)
@@ -103,10 +104,11 @@ internal static partial class RaceTrackStory
     // The holomap's arrows: the laboratory's own record (its scene's) put at its door, and the village's (scene 109's: an outside scene's
     // record, its place only an arrow's) on the nurse's round
     private const int LabArrow = KurtzLab, NurseArrow = VillageScene;
-    // ... and the records of the island's two other outside scenes: De La Fontaine at his gate, and the slick by the start line (the user,
-    // 2026-12-26: "I don't seem to be able to find de la fontaine which is what the story is hinting at", "we need to improve navigation,
-    // perhaps add an arrow on the holomap": Lyra sent him to a man with no word of where he stands, and nothing pointed at the slick)
-    // (De La Fontaine a second time, once Mr. Kurtz has read the sample: FontaineAgainArrow, RaceTrackStory.Hints)
+    // ... and the records of the island's two other outside scenes: the refinery's gate, which the lava lake's seller points at (RaceTrackStory.cs)
+    // till Lyra has said that nobody has seen De La Fontaine, and the slick by the start line (the user, 2026-12-26: "I don't seem to be able to
+    // find de la fontaine which is what the story is hinting at", "we need to improve navigation, perhaps add an arrow on the holomap")
+    // (the gate a second time, with the yard key in hand: FontaineAgainArrow, RaceTrackStory.Hints; the hatch by the huts, the way down to the
+    // farm: HatchArrow, RaceTrackStory.FrancoTrail)
     private const int FontaineArrow = 108, SlickArrow = 107;
     // (how near Twinsen is for Action to have a word with each of them)
     private const int FrancoReach = 1500;
@@ -116,21 +118,26 @@ internal static partial class RaceTrackStory
 
     private enum FrancosLine
     {
-        Ringing, BaldinoRadio, LyraArrive, LyraWait, LyraOpen, FontaineBusiness, SlickTwinsen, SlickCan, KurtzSample, KurtzWait, NurseGlasses,
-        KurtzHead, FontaineKnow, FontaineRace, LyraFragment, FontaineMasked, FontaineConvoy, SlickGone,
+        Ringing, BaldinoRadio, LyraArrive, LyraNurseComing, LyraOpen, SlickTwinsen, SlickCan, KurtzSample, KurtzWait, NurseGlasses,
+        KurtzHead, FontaineTrack, FontaineRace, LyraFragment, FontaineMasked, FontaineConvoy, SlickGone,
         // (the easter egg's: RaceTrackStory.Eggs.Francos.cs)
         KurtzHorror, KurtzCooking,
         // (the refinery's night watchman: the black car's page of the case file, then his word on it)
         WatchmanCar, WatchmanAgain,
-        // (2026-12-14, the walkthrough's chapter 7 built: De La Fontaine's hens and crew; the breadcrumbs to Mr. Kurtz, to the nurse and to the
-        // farm; the nurse's own words on her round, following, and in the laboratory)
-        FontaineHens, FontaineCrewBack, LyraKurtz, LyraNurse, LyraFarm, KurtzFarm, NurseRound, NurseFollow, NurseShows, NurseFarm,
+        // (2026-12-14, the walkthrough's chapter 7 built: the breadcrumbs to Mr. Kurtz, to the nurse and to the farm; the nurse's own words on
+        // her round, following, and in the laboratory)
+        LyraKurtz, LyraNurse, LyraFarm, KurtzFarm, NurseRound, NurseFollow, NurseShows, NurseFarm,
         // (2026-12-20: the burgermaster's closet in scene 175 opened with his key -- his order book, Twinsen reading it)
         OrderBook,
-        // (2026-12-26: where De La Fontaine is, from Lyra; and Twinsen's way on once he won't talk)
-        LyraWhere, SlickHint,
+        // (2026-12-28: why they came, from Lyra; and Twinsen's way on with the can)
+        LyraWhy, SlickBurns,
         // (2026-12-27: De La Fontaine's airship to the Elevator Platform -- RaceTrackStory.GasShip)
         LyraShip, MateNotYet, MateBoard, MateFoot, MateAsk, ShipGo, ShipStay, ShipLift,
+        // (2026-12-28, the trail to De La Fontaine's office -- RaceTrackStory.FrancoTrail: Lyra's word on the puddle and on the key, the
+        // watchman's two, Mr. Kurtz's and the nurse's with the can read; the porter at the refinery's south gate; the grille's sign and the staff
+        // door's; the yard's loader; De La Fontaine and Twinsen in the office)
+        LyraPuddle, LyraKey, WatchmanLeak, WatchmanBoss, KurtzNose, NurseEggs, PorterShut, PorterAgain, PorterKey, PorterAfter, PorterStaff,
+        GrilleSign, StaffDoor, LoaderShort, LoaderAfter, FontaineCan, TwinsenAsks, FontaineRoom,
     }
     private static readonly string[][] FrancosLines =
     {
@@ -145,30 +152,30 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And Twinsen, find out who's buying that gazogem.",
-            "L'île des Francos est deux fois plus grande qu'elle n'en a l'air, les gens de la course l'ont faite ainsi. Vitesse de pointe en hausse, réservoir plus gros. Et Twinsen, découvre qui achète ce gazogem.",
-            "Die Insel der Francos ist doppelt so groß, wie sie aussieht, die Rennleute haben sie so gemacht. Mehr Höchstgeschwindigkeit, größerer Tank. Und Twinsen, finde heraus, wer dieses Gazogem kauft.",
-            "La isla de los Francos es el doble de grande de lo que parece, los de la carrera la hicieron así. Más velocidad punta, depósito más grande. Y Twinsen, averigua quién compra ese gazogem.",
-            "L'isola dei Franco è grande il doppio di quanto sembri, l'hanno fatta così quelli della gara. Velocità massima aumentata, serbatoio più grande. E Twinsen, scopri chi compra quel gazogem.",
-            "A ilha dos Francos é o dobro do tamanho que parece, o pessoal da corrida fê-la assim. Velocidade máxima maior, depósito maior. E Twinsen, descobre quem anda a comprar aquele gazogem.",
+            "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And Twinsen, that black car burns Franco gazogem. Find out who's buying it.",
+            "L'île des Francos est deux fois plus grande qu'elle n'en a l'air, les gens de la course l'ont faite ainsi. Vitesse de pointe en hausse, réservoir plus gros. Et Twinsen, cette voiture noire brûle du gazogem des Francos. Découvre qui l'achète.",
+            "Die Insel der Francos ist doppelt so groß, wie sie aussieht, die Rennleute haben sie so gemacht. Mehr Höchstgeschwindigkeit, größerer Tank. Und Twinsen, dieser schwarze Wagen fährt mit Gazogem von den Francos. Finde heraus, wer es kauft.",
+            "La isla de los Francos es el doble de grande de lo que parece, los de la carrera la hicieron así. Más velocidad punta, depósito más grande. Y Twinsen, ese coche negro quema gazogem de los Francos. Averigua quién lo compra.",
+            "L'isola dei Franco è grande il doppio di quanto sembri, l'hanno fatta così quelli della gara. Velocità massima aumentata, serbatoio più grande. E Twinsen, quell'auto nera brucia gazogem dei Franco. Scopri chi lo compra.",
+            "A ilha dos Francos é o dobro do tamanho que parece, o pessoal da corrida fê-la assim. Velocidade máxima maior, depósito maior. E Twinsen, aquele carro preto queima gazogem dos Francos. Descobre quem o anda a comprar.",
         },
         new[]
         {
-            "The Francos' race is De La Fontaine's, and so is the refinery. Ask him about that fuel, if you dare.",
-            "La course des Francos appartient à De La Fontaine, et la raffinerie aussi. Interroge-le sur ce carburant, si tu l'oses.",
-            "Das Rennen der Francos gehört De La Fontaine, und die Raffinerie auch. Frag ihn nach diesem Treibstoff, wenn du dich traust.",
-            "La carrera de los Francos es de De La Fontaine, y la refinería también. Pregúntale por ese combustible, si te atreves.",
-            "La gara dei Franco è di De La Fontaine, e anche la raffineria. Chiedigli di quel carburante, se hai il coraggio.",
-            "A corrida dos Francos é do De La Fontaine, e a refinaria também. Pergunta-lhe por esse combustível, se tiveres coragem.",
+            "The Francos' race is De La Fontaine's, and nobody has seen him since the Cup came. No De La Fontaine, no flag.",
+            "La course des Francos, c'est celle de De La Fontaine, et personne ne l'a vu depuis l'arrivée de la Coupe. Pas de De La Fontaine, pas de drapeau.",
+            "Das Rennen der Francos gehört De La Fontaine, und seit der Pokal da ist, hat ihn niemand mehr gesehen. Kein De La Fontaine, keine Flagge.",
+            "La carrera de los Francos es de De La Fontaine, y nadie lo ha visto desde que llegó la Copa. Sin De La Fontaine no hay bandera.",
+            "La gara dei Franco è di De La Fontaine, e nessuno lo ha più visto da quando è arrivata la Coppa. Niente De La Fontaine, niente bandiera.",
+            "A corrida dos Francos é do De La Fontaine, e ninguém o vê desde que a Taça chegou. Sem De La Fontaine, não há bandeira.",
         },
         new[]
         {
-            "De La Fontaine won't drop the flag until he's ready. And he isn't.",
-            "De La Fontaine ne baissera pas le drapeau avant d'être prêt. Et il ne l'est pas.",
-            "De La Fontaine senkt die Flagge erst, wenn er so weit ist. Und das ist er nicht.",
-            "De La Fontaine no bajará la bandera hasta que esté listo. Y no lo está.",
-            "De La Fontaine non abbasserà la bandiera finché non sarà pronto. E non lo è.",
-            "O De La Fontaine não baixa a bandeira enquanto não estiver pronto. E não está.",
+            "The nurse is coming with you? Then take her in to Mr. Kurtz, and hear what he makes of that can.",
+            "L'infirmière vient avec toi ? Alors emmène-la chez M. Kurtz, et écoute ce qu'il dit de ce bidon.",
+            "Die Krankenschwester kommt mit? Dann bring sie zu Herrn Kurtz und hör dir an, was er zu dem Kanister sagt.",
+            "¿La enfermera va contigo? Entonces llévala con el señor Kurtz y escucha qué dice de esa lata.",
+            "L'infermiera viene con te? Allora portala dal signor Kurtz e senti cosa dice di quella tanica.",
+            "A enfermeira vem contigo? Então leva-a ao senhor Kurtz e ouve o que ele diz dessa lata.",
         },
         new[]
         {
@@ -178,15 +185,6 @@ internal static partial class RaceTrackStory
             "Ahora está listo. Colócate cuando quieras.",
             "Adesso è pronto. Mettiti in griglia quando vuoi.",
             "Agora está pronto. Alinha quando quiseres.",
-        },
-        new[]
-        {
-            "Who buys my gazogem is my business. You don't even know what's in it. Come back when you do, and we'll race.",
-            "Qui achète mon gazogem, ça ne regarde que moi. Tu ne sais même pas ce qu'il y a dedans. Reviens quand tu le sauras, et on fera la course.",
-            "Wer mein Gazogem kauft, ist meine Sache. Du weißt ja nicht mal, was drin ist. Komm wieder, wenn du es weißt, dann fahren wir.",
-            "Quién compra mi gazogem es asunto mío. Ni siquiera sabes lo que lleva. Vuelve cuando lo sepas, y correremos.",
-            "Chi compra il mio gazogem sono affari miei. Non sai nemmeno cosa c'è dentro. Torna quando lo saprai, e gareggeremo.",
-            "Quem compra o meu gazogem é assunto meu. Nem sequer sabes o que ele tem. Volta quando souberes, e corremos.",
         },
         new[]
         {
@@ -235,21 +233,21 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "On my head! Now then... this is the refinery's own gazogem, the best grade, sold only by the tanker-load. Keep the can: it's evidence.",
-            "Sur ma tête ! Voyons voir... c'est le gazogem de la raffinerie elle-même, la meilleure qualité, vendue seulement par citerne entière. Garde le bidon : c'est une preuve.",
-            "Auf meinem Kopf! Nun denn... das ist das Gazogem der Raffinerie selbst, die beste Sorte, nur tankwagenweise verkauft. Behalte den Kanister: Er ist ein Beweisstück.",
-            "¡En mi cabeza! Veamos... es el gazogem de la propia refinería, la mejor calidad, que solo se vende por camiones cisterna. Guarda la lata: es una prueba.",
-            "Sulla mia testa! Vediamo... è il gazogem della raffineria stessa, la qualità migliore, venduto solo a cisterne intere. Tieni la tanica: è una prova.",
-            "Na minha cabeça! Ora vejamos... é o gazogem da própria refinaria, da melhor qualidade, vendido só ao camião-cisterna. Guarda a lata: é uma prova.",
+            "On my head! Now then... this is no pump gazogem. It's De La Fontaine's racing blend. He mixes every batch himself and signs every drum. Nobody gets this over a counter. Keep the can: it's evidence.",
+            "Sur ma tête ! Voyons voir... ce n'est pas du gazogem de pompe. C'est le mélange de course de De La Fontaine. Il prépare chaque cuvée lui-même et signe chaque fût. Personne n'obtient ça au comptoir. Garde le bidon : c'est une preuve.",
+            "Auf meinem Kopf! Nun denn... das ist kein Gazogem von der Zapfsäule. Das ist De La Fontaines Rennmischung. Er mischt jede Charge selbst und signiert jedes Fass. So etwas bekommt niemand über die Theke. Behalte den Kanister: Er ist ein Beweisstück.",
+            "¡En mi cabeza! Veamos... esto no es gazogem de surtidor. Es la mezcla de carreras de De La Fontaine. Prepara cada lote él mismo y firma cada bidón. Nadie consigue esto en un mostrador. Guarda la lata: es una prueba.",
+            "Sulla mia testa! Vediamo... questo non è gazogem da pompa. È la miscela da corsa di De La Fontaine. Prepara ogni partita di persona e firma ogni fusto. Nessuno la compra al banco. Tieni la tanica: è una prova.",
+            "Na minha cabeça! Ora vejamos... isto não é gazogem de bomba. É a mistura de corrida do De La Fontaine. Ele próprio prepara cada lote e assina cada bidão. Ninguém compra isto ao balcão. Guarda a lata: é uma prova.",
         },
         new[]
         {
-            "...So you know. Beat me on the track and I'll tell you who I sold it to.",
-            "...Alors tu sais. Bats-moi sur le circuit et je te dirai à qui je l'ai vendu.",
-            "...Du weißt es also. Schlag mich auf der Strecke, und ich sage dir, wem ich es verkauft habe.",
-            "...Así que lo sabes. Gáname en el circuito y te diré a quién se lo vendí.",
-            "...Quindi lo sai. Battimi in pista e ti dirò a chi l'ho venduto.",
-            "...Então já sabes. Vence-me na pista e digo-te a quem o vendi.",
+            "A burgermaster doesn't gossip about his customers. But a racing man pays his debts on the track. Beat me on my own island and I'll tell you who I sold it to.",
+            "Un bourgmestre ne bavarde pas sur ses clients. Mais un homme de course paie ses dettes sur la piste. Bats-moi sur ma propre île et je te dirai à qui je l'ai vendue.",
+            "Ein Bürgermeister tratscht nicht über seine Kunden. Aber ein Rennfahrer begleicht seine Schulden auf der Strecke. Schlag mich auf meiner eigenen Insel, und ich sage dir, wem ich ihn verkauft habe.",
+            "Un burgomaestre no chismorrea sobre sus clientes. Pero un hombre de carreras paga sus deudas en la pista. Gáname en mi propia isla y te diré a quién se la vendí.",
+            "Un borgomastro non spettegola sui suoi clienti. Ma un uomo di corse paga i suoi debiti in pista. Battimi sulla mia isola e ti dirò a chi l'ho venduta.",
+            "Um prefeito não anda com mexericos sobre os clientes. Mas um homem das corridas paga as dívidas na pista. Vence-me na minha própria ilha e digo-te a quem a vendi.",
         },
         new[]
         {
@@ -271,12 +269,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "A masked man paid for a whole tanker. Cash, Dark Monk coins. I sent it down the Elevator Platform to the undergas, where he said he'd collect it.",
-            "Un homme masqué a payé une citerne entière. En liquide, en pièces du Moine Noir. Je l'ai envoyée par la Plate-forme élévatrice jusqu'au sous-gaz, où il a dit qu'il viendrait la chercher.",
-            "Ein maskierter Mann hat einen ganzen Tankwagen bezahlt. Bar, in Münzen des Dunklen Mönchs. Ich habe ihn über die Aufzugsplattform ins Untergas geschickt, wo er ihn abholen wollte.",
-            "Un hombre enmascarado pagó una cisterna entera. En efectivo, en monedas del Monje Oscuro. La mandé por la Plataforma elevadora al subgás, donde dijo que la recogería.",
-            "Un uomo mascherato ha pagato un'intera cisterna. In contanti, monete del Monaco Nero. L'ho mandata giù dalla Piattaforma elevatrice fino al sottogas, dove ha detto che l'avrebbe ritirata.",
-            "Um homem mascarado pagou uma cisterna inteira. Em dinheiro, moedas do Monge Negro. Mandei-a pela Plataforma elevatória até ao subgás, onde ele disse que a ia buscar.",
+            "A masked man paid for a whole tanker. Cash, old Sup coins. I sent it down the Elevator Platform to the undergas, where he said he'd collect it.",
+            "Un homme masqué a payé une citerne entière. En liquide, en vieilles pièces sups. Je l'ai envoyée par la Plate-forme élévatrice jusqu'au sous-gaz, où il a dit qu'il viendrait la chercher.",
+            "Ein maskierter Mann hat einen ganzen Tankwagen bezahlt. Bar, in alten Sup-Münzen. Ich habe ihn über die Aufzugsplattform ins Untergas geschickt, wo er ihn abholen wollte.",
+            "Un hombre enmascarado pagó una cisterna entera. En efectivo, en viejas monedas sup. La mandé por la Plataforma elevadora al subgás, donde dijo que la recogería.",
+            "Un uomo mascherato ha pagato un'intera cisterna. In contanti, vecchie monete sup. L'ho mandata giù dalla Piattaforma elevatrice fino al sottogas, dove ha detto che l'avrebbe ritirata.",
+            "Um homem mascarado pagou uma cisterna inteira. Em dinheiro, velhas moedas sup. Mandei-a pela Plataforma elevatória até ao subgás, onde ele disse que a ia buscar.",
         },
         new[]
         {
@@ -325,30 +323,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Old Sup coins, I tell you, and no lights. Whoever drives that black car doesn't want to be seen.",
-            "De vieilles pièces sups, je vous dis, et pas de lumière. Celui qui conduit cette voiture noire ne veut pas qu'on le voie.",
-            "Alte Sup-Münzen, sage ich dir, und kein Licht. Wer diesen schwarzen Wagen fährt, will nicht gesehen werden.",
-            "Viejas monedas sup, te lo digo, y sin luces. Quien conduce ese coche negro no quiere que lo vean.",
-            "Vecchie monete sup, ti dico, e niente luci. Chi guida quell'auto nera non vuole farsi vedere.",
-            "Velhas moedas sup, digo-te eu, e sem luzes. Quem conduz aquele carro preto não quer ser visto.",
-        },
-        new[]
-        {
-            "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out of the barley.",
-            "Mais pas de course tant que les poules mécaniques de la ferme sont en liberté. La moitié de mon équipe est en bas à les chasser de l'orge.",
-            "Aber es gibt kein Rennen, solange die Uhrwerkhühner der Farm frei herumlaufen. Die Hälfte meiner Leute ist da unten und jagt sie aus der Gerste.",
-            "Pero no hay carrera mientras las gallinas de cuerda de la granja anden sueltas. La mitad de mi equipo está ahí abajo sacándolas de la cebada.",
-            "Ma niente gara finché le galline a molla della fattoria sono in libertà. Metà della mia squadra è laggiù a cacciarle dall'orzo.",
-            "Mas não há corrida enquanto as galinhas de corda da quinta andarem à solta. Metade da minha equipa está lá em baixo a enxotá-las da cevada.",
-        },
-        new[]
-        {
-            "My crew's back from the farm. The flag is down whenever you are ready.",
-            "Mon équipe est revenue de la ferme. Le drapeau tombe dès que tu es prêt.",
-            "Meine Leute sind von der Farm zurück. Die Flagge fällt, sobald du bereit bist.",
-            "Mi equipo ha vuelto de la granja. La bandera baja en cuanto estés listo.",
-            "La mia squadra è tornata dalla fattoria. La bandiera si abbassa quando sei pronto.",
-            "A minha equipa já voltou da quinta. A bandeira baixa quando estiveres pronto.",
+            "Old Sup coins, no lights, and a puddle by the line. And the boss hasn't shown his face since.",
+            "De vieilles pièces sups, pas de phares, et une flaque près de la ligne. Et le patron ne s'est plus montré depuis.",
+            "Alte Sup-Münzen, kein Licht und eine Pfütze an der Linie. Und der Boss hat sich seitdem nicht mehr blicken lassen.",
+            "Viejas monedas sup, sin luces, y un charco junto a la línea. Y el jefe no ha vuelto a dejarse ver.",
+            "Vecchie monete sup, fari spenti e una pozza vicino alla linea. E da allora il capo non si è più fatto vedere.",
+            "Velhas moedas sup, luzes apagadas e uma poça ao pé da linha. E o chefe nunca mais apareceu.",
         },
         new[]
         {
@@ -370,21 +350,21 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Clockwork hens? The Francos keep their farm under the village, out of the wind. Somebody in the village will know the way down.",
-            "Des poules mécaniques ? Les Francos ont leur ferme sous le village, à l'abri du vent. Quelqu'un au village connaîtra le chemin pour descendre.",
-            "Uhrwerkhühner? Die Francos haben ihre Farm unter dem Dorf, geschützt vor dem Wind. Irgendwer im Dorf kennt den Weg nach unten.",
-            "¿Gallinas de cuerda? Los Francos tienen su granja bajo el pueblo, al abrigo del viento. Alguien del pueblo sabrá cómo bajar.",
-            "Galline a molla? I Franco tengono la loro fattoria sotto il paese, al riparo dal vento. Qualcuno in paese saprà come scendere.",
-            "Galinhas de corda? Os Francos têm a quinta debaixo da aldeia, abrigada do vento. Alguém na aldeia há de saber o caminho para baixo.",
+            "A yard key? The Francos keep their farm under the village, out of the wind. Somebody in the village will know the way down.",
+            "Une clé de la cour ? Les Francos ont leur ferme sous le village, à l'abri du vent. Quelqu'un au village connaîtra le chemin pour descendre.",
+            "Ein Hofschlüssel? Die Francos haben ihre Farm unter dem Dorf, geschützt vor dem Wind. Irgendwer im Dorf kennt den Weg nach unten.",
+            "¿Una llave del patio? Los Francos tienen su granja bajo el pueblo, al abrigo del viento. Alguien del pueblo sabrá cómo bajar.",
+            "Una chiave del piazzale? I Franco tengono la loro fattoria sotto il paese, al riparo dal vento. Qualcuno in paese saprà come scendere.",
+            "Uma chave do pátio? Os Francos têm a quinta debaixo da aldeia, abrigada do vento. Alguém na aldeia há de saber o caminho para baixo.",
         },
         new[]
         {
-            "Clockwork hens! I told them those contraptions would get loose one day. Their farm is under our feet, young man, through the tunnels.",
-            "Des poules mécaniques ! Je leur avais dit que ces machins finiraient par s'échapper. Leur ferme est sous nos pieds, jeune homme, par les tunnels.",
-            "Uhrwerkhühner! Ich habe ihnen gesagt, dass diese Apparate eines Tages ausbüxen. Ihre Farm liegt unter unseren Füßen, junger Mann, durch die Tunnel.",
-            "¡Gallinas de cuerda! Ya les dije que esos cacharros se escaparían algún día. Su granja está bajo nuestros pies, jovencito, por los túneles.",
-            "Galline a molla! Gliel'avevo detto che quegli aggeggi un giorno sarebbero scappati. La loro fattoria è sotto i nostri piedi, giovanotto, attraverso i tunnel.",
-            "Galinhas de corda! Eu bem lhes disse que essas geringonças um dia iam fugir. A quinta deles fica debaixo dos nossos pés, meu rapaz, pelos túneis.",
+            "A yard key, young man. Ask who delivers to the refinery. The farm is under our feet, through the tunnels.",
+            "Une clé de la cour, jeune homme. Demande-toi qui livre à la raffinerie. La ferme est sous nos pieds, par les tunnels.",
+            "Ein Hofschlüssel, junger Mann. Frag, wer die Raffinerie beliefert. Die Farm liegt unter unseren Füßen, durch die Tunnel.",
+            "Una llave del patio, jovencito. Pregunta quién reparte en la refinería. La granja está bajo nuestros pies, por los túneles.",
+            "Una chiave del piazzale, giovanotto. Chiedi chi rifornisce la raffineria. La fattoria è sotto i nostri piedi, attraverso i tunnel.",
+            "Uma chave do pátio, meu rapaz. Pergunta quem faz entregas na refinaria. A quinta fica debaixo dos nossos pés, pelos túneis.",
         },
         new[]
         {
@@ -424,30 +404,30 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "Roger's order book. Every tanker he's sold since the Cup came, and who to... except one. The page for the night the tanker went has been torn out.",
-            "Le carnet de commandes de Roger. Chaque citerne vendue depuis l'arrivée de la Coupe, et à qui... sauf une. La page de la nuit où la citerne est partie a été arrachée.",
-            "Holgers Auftragsbuch. Jeder Tankwagen, den er seit dem Pokal verkauft hat, und an wen... bis auf einen. Die Seite von der Nacht, in der der Tankwagen verschwand, ist herausgerissen.",
-            "El libro de pedidos de Roger. Cada cisterna que ha vendido desde que llegó la Copa, y a quién... menos una. La página de la noche en que se fue la cisterna está arrancada.",
-            "Il libro degli ordini di Roger. Ogni cisterna che ha venduto da quando è arrivata la Coppa, e a chi... tranne una. La pagina della notte in cui è sparita la cisterna è stata strappata.",
-            "O livro de encomendas do Roger. Cada cisterna que vendeu desde que a Taça chegou, e a quem... menos uma. A página da noite em que a cisterna desapareceu foi arrancada.",
+            "Roger's order book. Every tanker he's sold since the Cup came, and who to... except one. The page for the night the tanker went has been torn out. Roger never throws paper away: he'll have it by him.",
+            "Le carnet de commandes de Roger. Chaque citerne vendue depuis l'arrivée de la Coupe, et à qui... sauf une. La page de la nuit où la citerne est partie a été arrachée. Roger ne jette jamais un papier : il doit l'avoir avec lui.",
+            "Holgers Auftragsbuch. Jeder Tankwagen, den er seit dem Pokal verkauft hat, und an wen... bis auf einen. Die Seite von der Nacht, in der der Tankwagen verschwand, ist herausgerissen. Holger wirft nie ein Blatt Papier weg: Er hat sie bestimmt bei sich.",
+            "El libro de pedidos de Roger. Cada cisterna que ha vendido desde que llegó la Copa, y a quién... menos una. La página de la noche en que se fue la cisterna está arrancada. Roger nunca tira un papel: la tendrá consigo.",
+            "Il libro degli ordini di Roger. Ogni cisterna che ha venduto da quando è arrivata la Coppa, e a chi... tranne una. La pagina della notte in cui è sparita la cisterna è stata strappata. Roger non butta mai via un foglio: l'avrà con sé.",
+            "O livro de encomendas do Roger. Cada cisterna que vendeu desde que a Taça chegou, e a quem... menos uma. A página da noite em que a cisterna desapareceu foi arrancada. O Roger nunca deita papel fora: há de a ter com ele.",
         },
         new[]
         {
-            "He's at his refinery's south gate, at the top of the dirt road from the village. I've marked it on your holomap.",
-            "Il est à la porte sud de sa raffinerie, en haut du chemin de terre qui monte du village. Je te l'ai indiquée sur ton holomap.",
-            "Er steht am Südtor seiner Raffinerie, oben am Feldweg, der vom Dorf heraufführt. Ich habe es dir auf der Holokarte markiert.",
-            "Está en la puerta sur de su refinería, en lo alto del camino de tierra que sube del pueblo. Te la he marcado en el holomapa.",
-            "È al cancello sud della sua raffineria, in cima alla strada sterrata che sale dal villaggio. Te l'ho segnato sull'holomap.",
-            "Está no portão sul da refinaria dele, no cimo do caminho de terra que sobe da aldeia. Marquei-o no teu holomapa.",
+            "Remember why we're here: the black car runs on his gazogem. Find who sold it and we find who drives it. Ask along the deck. Somebody here works nights at the refinery.",
+            "N'oublie pas pourquoi on est là : la voiture noire roule avec son gazogem. Trouve qui l'a vendu, et on saura qui la conduit. Renseigne-toi au bord de la piste. Quelqu'un ici travaille de nuit à la raffinerie.",
+            "Vergiss nicht, warum wir hier sind: Der schwarze Wagen fährt mit seinem Gazogem. Finde heraus, wer es verkauft hat, dann finden wir den Fahrer. Hör dich am Rand der Strecke um. Hier arbeitet jemand nachts in der Raffinerie.",
+            "Recuerda por qué estamos aquí: el coche negro funciona con su gazogem. Descubre quién lo vendió y sabremos quién lo conduce. Pregunta por aquí, junto a la pista. Alguien trabaja de noche en la refinería.",
+            "Ricorda perché siamo qui: l'auto nera va con il suo gazogem. Scopri chi l'ha venduto e sapremo chi la guida. Chiedi in giro a bordo pista. Qualcuno qui lavora di notte alla raffineria.",
+            "Lembra-te por que estamos aqui: o carro preto anda com o gazogem dele. Descobre quem o vendeu e saberemos quem o conduz. Pergunta por aí, à beira da pista. Alguém aqui trabalha de noite na refinaria.",
         },
         new[]
         {
-            "If he won't talk, maybe the ground will. A tanker that size must have dripped somewhere by the start line.",
-            "S'il ne veut pas parler, le sol le fera peut-être. Une citerne pareille a bien dû goutter quelque part près de la ligne de départ.",
-            "Wenn er nicht reden will, redet vielleicht der Boden. So ein Tankwagen muss irgendwo an der Startlinie getropft haben.",
-            "Si él no habla, quizá hable el suelo. Una cisterna así tiene que haber goteado en algún sitio cerca de la línea de salida.",
-            "Se lui non parla, forse parlerà il terreno. Una cisterna così deve aver gocciolato da qualche parte vicino alla linea di partenza.",
-            "Se ele não fala, talvez o chão fale. Uma cisterna daquelas deve ter pingado algures perto da linha de partida.",
+            "If this is what the black car burns, somebody must be able to say whose it is.",
+            "Si c'est ce que brûle la voiture noire, quelqu'un doit bien pouvoir dire à qui il est.",
+            "Wenn der schwarze Wagen damit fährt, muss doch jemand sagen können, von wem es stammt.",
+            "Si esto es lo que quema el coche negro, alguien tiene que poder decir de quién es.",
+            "Se è questo che brucia l'auto nera, qualcuno saprà pur dire di chi è.",
+            "Se é isto que o carro preto queima, alguém há de saber dizer de quem é.",
         },
         // (the airship: Lyra's reminder, its loadmaster's words, and his question's two answers)
         new[]
@@ -506,6 +486,169 @@ internal static partial class RaceTrackStory
             "Rampa su! Tutte e due le eliche, avanti tutta! Prossima fermata, la piattaforma dell'ascensore.",
             "Rampa para cima! As duas hélices, a toda a força! Próxima paragem, a plataforma do elevador.",
         },
+        // (the trail to his office, 2026-12-28, in the enum's order from LyraPuddle on)
+        new[]
+        {
+            "A puddle by the line? Then it's still there. Look just past the arch.",
+            "Une flaque près de la ligne ? Alors elle y est encore. Regarde juste après l'arche.",
+            "Eine Pfütze an der Linie? Dann ist sie noch da. Sieh gleich hinter dem Bogen nach.",
+            "¿Un charco junto a la línea? Entonces sigue ahí. Mira justo después del arco.",
+            "Una pozza vicino alla linea? Allora c'è ancora. Guarda appena oltre l'arco.",
+            "Uma poça ao pé da linha? Então ainda lá está. Procura logo a seguir ao arco.",
+        },
+        new[]
+        {
+            "A key to his gate! Then go and put that can under his nose.",
+            "Une clé de son portail ! Alors va lui mettre ce bidon sous le nez.",
+            "Ein Schlüssel zu seinem Tor! Dann geh und halt ihm den Kanister unter die Nase.",
+            "¡Una llave de su puerta! Pues ve y ponle esa lata delante de las narices.",
+            "Una chiave del suo cancello! Allora va' a mettergli quella tanica sotto il naso.",
+            "Uma chave do portão dele! Então vai pôr-lhe essa lata debaixo do nariz.",
+        },
+        new[]
+        {
+            "And it leaked. Left a puddle just past the start line, and nobody's mopped it up.",
+            "Et elle fuyait. Elle a laissé une flaque juste après la ligne de départ, et personne ne l'a épongée.",
+            "Und er hat geleckt. Gleich hinter der Startlinie hat er eine Pfütze hinterlassen, und keiner hat sie aufgewischt.",
+            "Y perdía combustible. Dejó un charco justo después de la línea de salida, y nadie lo ha fregado.",
+            "E perdeva. Ha lasciato una pozza appena oltre la linea di partenza, e nessuno l'ha asciugata.",
+            "E pingava. Deixou uma poça logo a seguir à linha de partida, e ninguém a limpou.",
+        },
+        new[]
+        {
+            "The boss? Shut in his office up at the refinery ever since. Gate locked, sees nobody. That's not like him.",
+            "Le patron ? Enfermé dans son bureau, là-haut à la raffinerie, depuis cette nuit-là. Portail fermé, il ne reçoit personne. Ça ne lui ressemble pas.",
+            "Der Boss? Sitzt seitdem eingeschlossen in seinem Büro oben in der Raffinerie. Tor zu, empfängt niemanden. Das passt nicht zu ihm.",
+            "¿El jefe? Encerrado desde entonces en su despacho, arriba en la refinería. La puerta con llave, y no recibe a nadie. No es propio de él.",
+            "Il capo? Da allora è chiuso nel suo ufficio, su alla raffineria. Cancello sbarrato, non riceve nessuno. Non è da lui.",
+            "O chefe? Fechado no escritório, lá em cima na refinaria, desde essa noite. Portão trancado, não recebe ninguém. Não é nada dele.",
+        },
+        new[]
+        {
+            "Put it under Roger's nose and he can't say he never saw it. If you can reach him: he's locked his gate, and only his suppliers hold a yard key.",
+            "Mets-le sous le nez de Roger, et il ne pourra pas dire qu'il ne l'a jamais vu. Si tu arrives jusqu'à lui : il a fermé son portail, et seuls ses fournisseurs ont une clé de la cour.",
+            "Halt ihn Holger unter die Nase, dann kann er nicht behaupten, er hätte das Zeug nie gesehen. Falls du zu ihm kommst: Er hat sein Tor abgeschlossen, und nur seine Lieferanten haben einen Hofschlüssel.",
+            "Pónsela a Roger delante de las narices y no podrá decir que no la ha visto nunca. Si consigues llegar hasta él: ha cerrado la puerta con llave, y solo sus proveedores tienen una llave del patio.",
+            "Mettila sotto il naso a Roger e non potrà dire di non averla mai vista. Se riesci a raggiungerlo: ha chiuso il cancello, e solo i suoi fornitori hanno una chiave del piazzale.",
+            "Põe-na debaixo do nariz do Roger e ele não poderá dizer que nunca a viu. Se conseguires chegar até ele: trancou o portão, e só os fornecedores têm uma chave do pátio.",
+        },
+        new[]
+        {
+            "Suppliers? The farm sends its eggs up every morning. The manager's youngest is asleep in my pram.",
+            "Des fournisseurs ? La ferme lui envoie ses œufs tous les matins. Le petit dernier du gérant dort dans mon landau.",
+            "Lieferanten? Die Farm schickt jeden Morgen ihre Eier hinauf. Der Jüngste vom Verwalter schläft in meinem Kinderwagen.",
+            "¿Proveedores? La granja sube sus huevos todas las mañanas. El pequeño del encargado está dormido en mi cochecito.",
+            "Fornitori? La fattoria manda su le uova ogni mattina. Il più piccolo del fattore dorme nella mia carrozzina.",
+            "Fornecedores? A quinta manda os ovos lá para cima todas as manhãs. O mais novo do capataz está a dormir no meu carrinho.",
+        },
+        new[]
+        {
+            "Refinery's closed to visitors. Boss's orders, since the night of the black car. Suppliers with a yard key only.",
+            "La raffinerie est fermée aux visiteurs. Ordre du patron, depuis la nuit de la voiture noire. Seulement les fournisseurs, avec une clé de la cour.",
+            "Die Raffinerie ist für Besucher geschlossen. Anweisung vom Boss, seit der Nacht mit dem schwarzen Wagen. Nur Lieferanten mit Hofschlüssel.",
+            "La refinería está cerrada a las visitas. Órdenes del jefe, desde la noche del coche negro. Solo proveedores con llave del patio.",
+            "La raffineria è chiusa ai visitatori. Ordine del capo, dalla notte dell'auto nera. Solo fornitori con la chiave del piazzale.",
+            "A refinaria está fechada a visitas. Ordens do chefe, desde a noite do carro preto. Só fornecedores com chave do pátio.",
+        },
+        new[]
+        {
+            "No key, no gate. I don't make the rules. He does, from up in his office.",
+            "Pas de clé, pas de portail. Ce n'est pas moi qui fais les règles. C'est lui, de là-haut, dans son bureau.",
+            "Kein Schlüssel, kein Tor. Ich mache die Regeln nicht. Das macht er, oben in seinem Büro.",
+            "Sin llave no hay puerta. Las normas no las pongo yo. Las pone él, desde su despacho de arriba.",
+            "Niente chiave, niente cancello. Le regole non le faccio io. Le fa lui, lassù nel suo ufficio.",
+            "Sem chave, não há portão. Não sou eu que faço as regras. É ele, lá em cima no escritório.",
+        },
+        new[]
+        {
+            "A yard key! The farm's, by the tag. In you come. Mind the steam: half the crew were off chasing hens and the valves are any old how.",
+            "Une clé de la cour ! Celle de la ferme, d'après l'étiquette. Entre donc. Attention à la vapeur : la moitié de l'équipe courait après les poules et les vannes sont réglées n'importe comment.",
+            "Ein Hofschlüssel! Dem Anhänger nach der von der Farm. Dann mal herein. Vorsicht mit dem Dampf: Die halbe Mannschaft war auf Hühnerjagd, und die Ventile stehen, wie sie wollen.",
+            "¡Una llave del patio! La de la granja, por la etiqueta. Adelante. Cuidado con el vapor: media plantilla andaba persiguiendo gallinas y las válvulas están de cualquier manera.",
+            "Una chiave del piazzale! Quella della fattoria, dice l'etichetta. Entra pure. Attento al vapore: mezza squadra era dietro alle galline e le valvole sono messe a casaccio.",
+            "Uma chave do pátio! A da quinta, pela etiqueta. Entra lá. Cuidado com o vapor: metade do pessoal andava atrás de galinhas e as válvulas estão de qualquer maneira.",
+        },
+        new[]
+        {
+            "The plant's through the low doors, east side of the yard. The boss is at the very top, past all four halls.",
+            "L'usine, c'est par les portes basses, du côté est de la cour. Le patron est tout en haut, après les quatre halls.",
+            "Ins Werk geht es durch die niedrigen Türen auf der Ostseite des Hofs. Der Boss ist ganz oben, hinter allen vier Hallen.",
+            "A la planta se entra por las puertas bajas, al este del patio. El jefe está arriba del todo, después de las cuatro naves.",
+            "Allo stabilimento si entra dalle porte basse, sul lato est del piazzale. Il capo è proprio in cima, dopo tutti e quattro i capannoni.",
+            "A fábrica é pelas portas baixas, do lado leste do pátio. O chefe está mesmo lá em cima, depois das quatro naves.",
+        },
+        new[]
+        {
+            "The boss says you're to use the staff door from now on, up on the porch. It's the short way.",
+            "Le patron dit que tu peux passer par la porte du personnel, maintenant, en haut du perron. C'est le chemin le plus court.",
+            "Der Boss sagt, du darfst ab jetzt den Personaleingang nehmen, oben auf der Treppe. Das ist der kurze Weg.",
+            "El jefe dice que a partir de ahora uses la puerta del personal, arriba en el porche. Es el camino corto.",
+            "Il capo dice che d'ora in poi puoi usare la porta di servizio, su nel portico. È la strada più corta.",
+            "O chefe diz que a partir de agora podes usar a porta do pessoal, lá em cima no alpendre. É o caminho mais curto.",
+        },
+        new[]
+        {
+            "Refinery. Yard key holders only.",
+            "Raffinerie. Réservé aux porteurs d'une clé de la cour.",
+            "Raffinerie. Zutritt nur mit Hofschlüssel.",
+            "Refinería. Solo con llave del patio.",
+            "Raffineria. Solo con la chiave del piazzale.",
+            "Refinaria. Só com chave do pátio.",
+        },
+        new[]
+        {
+            "Staff door. It opens from the inside.",
+            "Porte du personnel. Elle s'ouvre de l'intérieur.",
+            "Personaleingang. Er geht nur von innen auf.",
+            "Puerta del personal. Se abre desde dentro.",
+            "Porta di servizio. Si apre dall'interno.",
+            "Porta do pessoal. Abre-se por dentro.",
+        },
+        new[]
+        {
+            "One tanker short since that night, and the boss won't sign for another.",
+            "Il nous manque une citerne depuis cette nuit-là, et le patron refuse de signer pour une autre.",
+            "Seit der Nacht fehlt uns ein Tankwagen, und der Boss unterschreibt für keinen neuen.",
+            "Nos falta una cisterna desde aquella noche, y el jefe no quiere firmar por otra.",
+            "Da quella notte ci manca una cisterna, e il capo non vuole firmare per un'altra.",
+            "Falta-nos uma cisterna desde essa noite, e o chefe não assina por outra.",
+        },
+        new[]
+        {
+            "The boss has signed for a new tanker at last. Whatever you said to him up there, it worked.",
+            "Le patron a enfin signé pour une nouvelle citerne. Quoi que tu lui aies dit là-haut, ça a marché.",
+            "Der Boss hat endlich für einen neuen Tankwagen unterschrieben. Was immer du ihm da oben gesagt hast, es hat geholfen.",
+            "El jefe por fin ha firmado por una cisterna nueva. No sé qué le dijiste ahí arriba, pero funcionó.",
+            "Il capo ha finalmente firmato per una cisterna nuova. Qualunque cosa tu gli abbia detto lassù, ha funzionato.",
+            "O chefe assinou finalmente por uma cisterna nova. O que quer que lhe tenhas dito lá em cima, resultou.",
+        },
+        new[]
+        {
+            "So it's you. Put the can on my desk. ...My racing blend. I mix every batch myself and I sign every drum. No use telling you it isn't mine.",
+            "C'est donc toi. Pose le bidon sur mon bureau. ...Mon mélange de course. Je prépare chaque cuvée moi-même et je signe chaque fût. Inutile de te dire que ce n'est pas le mien.",
+            "Du bist es also. Stell den Kanister auf meinen Schreibtisch. ...Meine Rennmischung. Ich mische jede Charge selbst, und ich signiere jedes Fass. Zwecklos, dir zu erzählen, sie sei nicht von mir.",
+            "Así que eres tú. Pon la lata en mi mesa. ...Mi mezcla de carreras. Preparo cada lote yo mismo y firmo cada bidón. De nada sirve decirte que no es mía.",
+            "Dunque sei tu. Metti la tanica sulla mia scrivania. ...La mia miscela da corsa. Preparo ogni partita di persona e firmo ogni fusto. Inutile dirti che non è mia.",
+            "Então és tu. Põe a lata na minha secretária. ...A minha mistura de corrida. Eu próprio preparo cada lote e assino cada bidão. Não vale a pena dizer-te que não é minha.",
+        },
+        new[]
+        {
+            "A black car filled up with it at midnight. Then a whole tanker left. Who bought it?",
+            "Une voiture noire en a fait le plein à minuit. Puis une citerne entière est partie. Qui l'a achetée ?",
+            "Ein schwarzer Wagen hat um Mitternacht damit vollgetankt. Dann fuhr ein ganzer Tankwagen ab. Wer hat ihn gekauft?",
+            "Un coche negro llenó el depósito con ella a medianoche. Luego salió una cisterna entera. ¿Quién la compró?",
+            "Un'auto nera ne ha fatto il pieno a mezzanotte. Poi è partita un'intera cisterna. Chi l'ha comprata?",
+            "Um carro preto encheu o depósito com ela à meia-noite. Depois saiu uma cisterna inteira. Quem a comprou?",
+        },
+        new[]
+        {
+            "I haven't left this room since that night. Hens loose in the village, my watchman paid in museum coins, a customer who kept his mask on. Nobody makes a fool of me in my own refinery.",
+            "Je n'ai pas quitté cette pièce depuis cette nuit-là. Des poules lâchées dans le village, mon gardien payé en pièces de musée, un client qui a gardé son masque. Personne ne se moque de moi dans ma propre raffinerie.",
+            "Seit jener Nacht habe ich diesen Raum nicht verlassen. Hühner im ganzen Dorf, mein Wächter mit Museumsmünzen bezahlt, ein Kunde, der seine Maske aufbehielt. In meiner eigenen Raffinerie macht sich niemand über mich lustig.",
+            "No he salido de esta habitación desde aquella noche. Gallinas sueltas por el pueblo, mi vigilante pagado con monedas de museo, un cliente que no se quitó la máscara. Nadie me toma el pelo en mi propia refinería.",
+            "Non esco da questa stanza da quella notte. Galline in libertà nel villaggio, il mio guardiano pagato con monete da museo, un cliente che si è tenuto la maschera. Nessuno mi prende in giro nella mia raffineria.",
+            "Não saio desta sala desde essa noite. Galinhas à solta na aldeia, o meu guarda pago com moedas de museu, um cliente que não tirou a máscara. Ninguém faz pouco de mim na minha própria refinaria.",
+        },
     };
 
     private static List<string> ApplyFrancos(string gameDirectory, RaceTrackReport report, RaceTrackScenes.Result scenes)
@@ -531,7 +674,7 @@ internal static partial class RaceTrackStory
                 {
                     IslandBeatsA.Add(model, Voice(model, spot, fontaineColour), "void comportement_0()\n{\n}\n"),
                     IslandBeatsA.Add(model, RaceTrackScenes.InvisibleHelper(IslandFile.CubeSize / 2, 0, IslandFile.CubeSize / 2, 4),
-                        RadioController(7, Say(FrancosLine.Ringing), new[] { Say(FrancosLine.BaldinoRadio) })),
+                        RadioController(7, Say(FrancosLine.Ringing), new[] { Say(FrancosLine.BaldinoRadio) }, TrailCaughtUp)),
                     IslandBeatsA.Add(model, Voice(model, spot, 9), $@"void comportement_0()
 {{
     set_comportement(comportement_1);
@@ -555,24 +698,23 @@ void comportement_1()
                 return scripts => { foreach (var e in edits) e(scripts); };
             });
 
-        // Lyra at her plinth: the race's way, and a step of the trail on each step that has no one to send him on (feedback breadcrumb hints:
-        // a hint, not the place) -- the can's reader in the village, with the holomap's arrow at his door; his nurse out with the babies; the
-        // farm under the village while the hens are loose
+        // Lyra at her plinth: why they came, and a step of the trail on each step that has no one to send him on (feedback breadcrumb hints:
+        // a hint, not the place) -- somebody on the deck works nights at the refinery; the puddle; the can's reader in the village, with the
+        // holomap's arrow at his door; his nurse out with the babies; the farm under the village, and the gate its key opens
         MarshalA(b, report, francos, $@"            if (0 == var_game({QFuel}))
             {{
                 message({Say(FrancosLine.LyraArrive)});
-                message({Say(FrancosLine.LyraWhere)});
+                message({Say(FrancosLine.LyraWhy)});
                 set_var_game({QFuel}, 1);
-                set_holo_pos({FontaineArrow});
+                clr_holo_pos({FontaineArrow});
             }}
-            else if (1 == var_game({QFuel}) && 0 == var_game({FuelRefused}))
+            else if (1 == var_game({QFuel}) && 0 == var_game({ClueWatchman}))
             {{
-                message({Say(FrancosLine.LyraWhere)});
-                set_holo_pos({FontaineArrow});
+                message({Say(FrancosLine.LyraWhy)});
             }}
             else if (1 == var_game({QFuel}))
             {{
-                message_obj(0, {Say(FrancosLine.SlickHint)});
+                message({Say(FrancosLine.LyraPuddle)});
                 set_holo_pos({SlickArrow});
             }}
             else if ({FuelCan} == var_game({QFuel}))
@@ -584,19 +726,24 @@ void comportement_1()
             {{
                 message({Say(FrancosLine.LyraNurse)});
             }}
-            else if ({FuelRead} == var_game({QFuel}) && {HensAsked} == var_game({QHens}))
+            else if ({FuelNurse} == var_game({QFuel}))
+            {{
+                message({Say(FrancosLine.LyraNurseComing)});
+            }}
+            else if ({FuelRead} == var_game({QFuel}) && 0 == var_game({YardKeyVar}))
             {{
                 message({Say(FrancosLine.LyraFarm)});
+                set_holo_pos({HatchArrow});
             }}
-            else if ({FuelOpen} > var_game({QFuel}))
+            else if ({FuelRead} == var_game({QFuel}))
             {{
-                message({Say(FrancosLine.LyraWait)});
+                message({Say(FrancosLine.LyraKey)});
             }}
-            else if ({FuelWon} > var_game({QFuel}))
+            else if ({FuelDone} > var_game({QFuel}))
             {{
                 message({Say(FrancosLine.LyraOpen)});
             }}
-            else if ({FuelDone} <= var_game({QFuel}))
+            else
             {{
                 message({Say(FrancosLine.LyraShip)});
             }}", "Lyra");
@@ -631,7 +778,7 @@ void comportement_1()
             });
         }
         // (the slick, a few cells past the line at the deck's edge: the race's oil's puddle, lying there for him to see -- until 2026-12-26 an
-        // invisible spot, which the user, sent off by De La Fontaine to a race that didn't start, had no way to find: "I'm confused". Its middle
+        // invisible spot, which the user, sent off to a race that didn't start, had no way to find: "I'm confused". Its middle
         // SlickIn cells further in than people stand: on the road's boards, clear of the kerb and the start's arch)
         const double SlickIn = 2.4;
         var slickAt = DeckEdge(-3, -1);
@@ -648,6 +795,7 @@ void comportement_1()
                 set_var_game({QFuel}, {FuelCan});
                 clr_holo_pos({SlickArrow});
                 clr_holo_pos({FontaineArrow});
+                message_obj(0, {Say(FrancosLine.SlickBurns)});
             }}
             else
             {{
@@ -655,66 +803,15 @@ void comportement_1()
             }}", 1500)));
         else log.Add("the slick left out: no room off the road past the start line");
 
-        // De La Fontaine at the refinery's south gate, on the island's ground (not the deck: one who can fall, as the game's own villagers are,
-        // stands on the slope of the road), facing down the road the way Twinsen comes up it: his gazogem is his business; with Mr. Kurtz's
-        // word, "So you know" -- and no race while the farm's hens are loose (Q_HENS 1), or, once they are down (Q_HENS 2 on), his crew's back
-        // and the flag is down (Q_FUEL 6)
-        var gateScene = b.SceneAt(FontaineGate.X, FontaineGate.Z);
-        if (Copy(b.Originals, FontaineScene, FontaineActor) is not { } fontaine) log.Add("De La Fontaine left out: the game's actor isn't there");
-        else if (gateScene < 0) log.Add($"De La Fontaine left out: no scene at the refinery's gate, cell ({FontaineGate.X}, {FontaineGate.Z})");
-        else
-        {
-            var gateY = report.GroundAfter?.Invoke(FontaineGate.X, FontaineGate.Z) ?? 3100;
-            fontaine.Flags |= 0x800u;
-            b.Edit(gateScene, $"De La Fontaine at the refinery's south gate, cell ({FontaineGate.X}, {FontaineGate.Z}), the ground {gateY:0}: his gazogem is his business; " +
-                              $"with Mr. Kurtz's word, \"So you know\" -- the hens (Q_HENS {HensAsked}), or with them down his crew's back (Q_FUEL {FuelOpen})", model =>
-            {
-                Place(fontaine, model, Facing((FontaineGate.X, FontaineGate.Z, gateY), FontaineFaces.X, FontaineFaces.Z));
-                return IslandBeatsA.Add(model, fontaine, Talker(francos, $@"            if ({FuelRead} == var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.FontaineKnow)});
-                if ({HensDown} <= var_game({QHens}))
-                {{
-                    message({Say(FrancosLine.FontaineCrewBack)});
-                    set_var_game({QFuel}, {FuelOpen});
-                    clr_holo_pos({FontaineAgainArrow});
-                }}
-                else
-                {{
-                    message({Say(FrancosLine.FontaineHens)});
-                    if (0 == var_game({QHens}))
-                    {{
-                        set_var_game({QHens}, {HensAsked});
-                    }}
-                }}
-            }}
-            else if ({FuelDone} <= var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.FontaineConvoy)});
-            }}
-            else if ({FuelOpen} <= var_game({QFuel}))
-            {{
-                message({Say(FrancosLine.FontaineRace)});
-            }}
-            else
-            {{
-                message({Say(FrancosLine.FontaineBusiness)});
-                if (1 == var_game({QFuel}))
-                {{
-                    message_obj(0, {Say(FrancosLine.SlickHint)});
-                    set_var_game({FuelRefused}, 1);
-                    clr_holo_pos({FontaineArrow});
-                    set_holo_pos({SlickArrow});
-                }}
-            }}", FrancoReach));
-            });
-        }
+        // the refinery's south gate, its porter, and what the yard key opens (RaceTrackStory.FrancoTrail)
+        FrancoGateEdits(b, report, Say, log);
 
         var doorAt = KurtzAndNurse(b, report, Say, log);
 
         // the refinery's night watchman, at the race on his day off: a light gray Franco guard with a tool (unarmed: feedback no hostile
         // NPCs), along the deck from the start line where Mr. Kurtz stood till 2026-12-14 (before, five cells further back, past him), the
-        // black car's page of the case file once, then his word on it (every chapter after, as the others talk)
+        // black car's page of the case file once, with the puddle it left and the boss shut in his office since, then his word on it (every
+        // chapter after, as the others talk)
         SceneActorModel? Watchman()
         {
             // (a villager's copy, as the others here are, in the guard's entity, body and standing animation: a blank actor of its own
@@ -727,7 +824,13 @@ void comportement_1()
         Person("the refinery's night watchman: the black car's full tank at midnight (the case file's page, variable " + ClueWatchman + ")", Watchman(), 8, 1, $@"            if (0 == var_game({ClueWatchman}))
             {{
                 message({Say(FrancosLine.WatchmanCar)});
+                message({Say(FrancosLine.WatchmanLeak)});
+                message({Say(FrancosLine.WatchmanBoss)});
                 {Clue(ClueWatchman)}
+                if ({FuelCan} > var_game({QFuel}))
+                {{
+                    set_holo_pos({SlickArrow});
+                }}
             }}
             else
             {{
@@ -781,12 +884,13 @@ void comportement_1()
 ");
             });
 
-        var pads = FrancoTunnelEdits(b, report);
+        var pads = FrancoTunnelEdits(b, report, Say(FrancosLine.StaffDoor));
         b.Save();
-        FrancosSeenFromBeside(gameDirectory, gateScene, b.SceneAt(NurseStart.X, NurseStart.Z), log);
-        if (pads is not null) log.AddRange(FrancoTunnels.Install(gameDirectory, pads));
+        FrancosSeenFromBeside(gameDirectory, b.SceneAt(NurseStart.X, NurseStart.Z), log);
+        if (pads is not null) log.AddRange(FrancoTunnels.Install(gameDirectory, pads, new FrancoTunnels.Notices(Say(FrancosLine.GrilleSign), Say(FrancosLine.StaffDoor))));
         log.AddRange(FrancosArrows(b, report, doorAt, slickAt is { } slick ? (slick.X, slick.Z, slick.Y) : null));
-        log.Add($"the Island of the Francos' race file: gate={QFuel} {FuelOpen} (De La Fontaine told), win={QFuel} {FuelWon}");
+        log.AddRange(FrancoTrailInstall(gameDirectory, doorAt));
+        log.Add($"the Island of the Francos' race file: gate={QFuel} {FuelOpen} (De La Fontaine met in his office), win={QFuel} {FuelWon}");
         return log;
     }
 
@@ -809,7 +913,7 @@ void comportement_1()
         else if (Copy(b.Originals, Nursery, NurseInNursery) is not { Entity: NurseEntity } labNurse) log.Add($"Mr. Kurtz in his laboratory left out: scene {Nursery}'s actor {NurseInNursery} isn't the game's nurse (entity {NurseEntity})");
         else
             b.Edit(KurtzLab, $"Mr. Kurtz for the story in chapter 7 from the can on (Q_FUEL {FuelCan}): the sample, his glasses (Q_FUEL {FuelGlasses}), and with his nurse come in " +
-                             $"behind Twinsen and beside him (Q_FUEL {FuelNurse}), the read (Q_FUEL {FuelRead}); the farm while the hens are loose", model =>
+                             $"behind Twinsen and beside him (Q_FUEL {FuelNurse}), the read (Q_FUEL {FuelRead}); the farm till he has the yard key", model =>
             {
                 // (she comes in where Twinsen does, just behind him: he comes in at 19,684, 18,833 facing into the room; she walks up the room's
                 // west side, clear of him, to beside Mr. Kurtz, and turns to him)
@@ -844,7 +948,7 @@ void comportement_1()
             {{
                 message({Say(FrancosLine.NurseFollow)});
             }}
-            else if ({HensAsked} == var_game({QHens}))
+            else if ({HensAsked} == var_game({QHens}) || ({FuelRead} == {fuel} && 0 == var_game({YardKeyVar})))
             {{
                 message({Say(FrancosLine.NurseFarm)});
             }}
@@ -922,9 +1026,14 @@ void comportement_4()
     {{
         message_obj({nurse}, {Say(FrancosLine.NurseShows)});
 {KurtzHorror(Say)}        message({Say(FrancosLine.KurtzHead)});
+        message({Say(FrancosLine.KurtzNose)});
+        message_obj({nurse}, {Say(FrancosLine.NurseEggs)});
         set_var_game({QFuel}, {FuelRead});
         clr_holo_pos({LabArrow});
-        set_holo_pos({FontaineAgainArrow});
+        if (0 == var_game({YardKeyVar}))
+        {{
+            set_holo_pos({HatchArrow});
+        }}
     }}
     swif (1 == action())
     {{
@@ -940,7 +1049,7 @@ void comportement_4()
             {{
                 message({Say(FrancosLine.KurtzWait)});
             }}
-            else if ({FuelRead} <= {fuel} && {HensAsked} == var_game({QHens}))
+            else if ({FuelRead} == {fuel} && 0 == var_game({YardKeyVar}))
             {{
                 message({Say(FrancosLine.KurtzFarm)});
             }}
@@ -1041,7 +1150,7 @@ void comportement_4()
                 set_track(label_6);
                 set_comportement(comportement_3);
             }}
-            else if ({HensAsked} == var_game({QHens}))
+            else if ({HensAsked} == var_game({QHens}) || ({FuelRead} == {fuel} && 0 == var_game({YardKeyVar})))
             {{
                 message({Say(FrancosLine.NurseFarm)});
             }}
@@ -1138,7 +1247,7 @@ stop();
     }
 
     // The holomap's arrows for the trail: the laboratory's own record (173: where Twinsen is drawn while he's in it, and its arrow) put at its
-    // door, the village's (109, an outside scene's: only an arrow's place) in the middle of the nurse's round, De La Fontaine's gate and the
+    // door, the village's (109, an outside scene's: only an arrow's place) in the middle of the nurse's round, the refinery's gate and the
     // slick by the start line (the other outside scenes' records, 108 and 107) -- the island's records as the build made them twice its
     // size, their heights the ground's, the slick's its deck's
     private static IEnumerable<string> FrancosArrows(IslandBeatsA b, RaceTrackReport report, (int X, int Y, int Z)? door, (double X, double Z, double Y)? slick)
@@ -1152,7 +1261,7 @@ stop();
             places.Add((LabArrow, d.X, d.Z, null, "Mr. Kurtz's door"));
             places.Add((NurseArrow, (int)Math.Round(round.Item1 * 512), (int)Math.Round(round.Item2 * 512), null, "the nurse's round"));
         }
-        places.Add((FontaineArrow, (int)Math.Round(FontaineGate.X * 512), (int)Math.Round(FontaineGate.Z * 512), null, "De La Fontaine at the refinery's south gate"));
+        places.Add((FontaineArrow, (int)Math.Round(RefineryGate.X * 512), (int)Math.Round(RefineryGate.Z * 512), null, "the refinery's south gate"));
         if (slick is { } s) places.Add((SlickArrow, (int)Math.Round(s.X * 512), (int)Math.Round(s.Z * 512), (int)Math.Round(s.Y), "the slick by the start line"));
         foreach (var p in places)
         {
