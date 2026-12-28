@@ -19144,6 +19144,10 @@ S32 RaceMod_MoveBeta(S32 beta) {
 // before, till its scripts have run once; nor bodiless, in a ride of the game's: Wannies Island's word was said over the start line's view,
 // before the lift he came down in was shown (the user, 2026-12-27)
 #define HERO_FREE_VAR 338
+// The language the game's texts are in (Language: 0 English, 1 French, 2 German, 3 Spanish, 4 Italian, 5 Portuguese), for what is written on a
+// body a script puts on: the flight board of Dispatch, on the Emerald Moon, has one for each (Terrain/Moon/FlightBoard.cs, 2026-12-28). Set
+// before a scene's scripts first run and every frame, so that a change in the options is on the board there and then
+#define LANGUAGE_VAR 403
 // Every frame: the pipes over the road near Twinsen (steam=, drip=). A puff of steam from a pipe's top every so often, rising and
 // growing as it fades; a drop of oil falling from a pipe onto the road, and where it lands, a slick (DripOil; drawn and skidded on
 // with the power-ups' oil, Slicks).
@@ -29841,6 +29845,7 @@ void RaceMod_Frame(void) {
     DriveMarksFrame();
     AdultFrame();
     FrogVarFrame();
+    ListVarGame[LANGUAGE_VAR] = (S16)Language;
     RaceMod_InvKinds();
     if (CameraForced) { CameraForce[0] = CameraForceWorld[0] - CurrentCubeX * 32768; CameraForce[2] = CameraForceWorld[1] - CurrentCubeY * 32768; }
     if (!RaceMod_Active()) { ListVarGame[RACE_ON_VAR] = 0; IslandCarFrame(); return; }
@@ -34120,6 +34125,7 @@ static void ResetTrack(void) {
 // hall's script skipped its restore_hero: Twinsen bodiless, his Action answered by no one (the scripted playthrough, chapter 9, 2026-11-05).
 static void HoldVars(void) {
     ListVarGame[HERO_FREE_VAR] = 0;
+    ListVarGame[LANGUAGE_VAR] = (S16)Language;
     for (int i = 0; i < s_nbHeld; i++)
         if (ListVarGame[s_held[i][0]] != s_held[i][1]) {
             ListVarGame[s_held[i][0]] = (S16)s_held[i][1];
