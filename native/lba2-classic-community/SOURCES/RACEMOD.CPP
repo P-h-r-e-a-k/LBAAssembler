@@ -12714,11 +12714,11 @@ static void DrawFigures(void) {
 #define RACE_CROWD_HEARD 26000.0           // the cheer heard from this far
 #define RACE_CROWD_SOUND_EVERY 7000
 static int CrowdThere(void) { return !Inert() && !ClosedGate(); }
-// (one with a game variable of its own: while that is within its two values, and for any race under way -- the Moon's Gallery, whose first two
-// are there from the moment the station's lamps come on again and who stay after the race is won: the user, 2026-12-28, "Let's make all of
-// the moon changes")
+// (one with a game variable of its own: while that is within its two values, and from the grid of any race on, not its qualifying lap --
+// the Moon's Gallery, whose first two are there from the moment the station's lamps come on again and who stay after the race is won: the
+// user, 2026-12-28, "Let's make all of the moon changes")
 static int VarWithin(int var, int from, int to) { return var >= 0 && var < MAX_VARS_GAME && ListVarGame[var] >= from && ListVarGame[var] <= to; }
-static int SeatTaken(const T_RACE_SPECTATOR *p, int open) { return p->Var < 0 ? open : VarWithin(p->Var, p->From, p->To) || (open && (s_goAt || s_phase != PHASE_RACE)); }
+static int SeatTaken(const T_RACE_SPECTATOR *p, int open) { return p->Var < 0 ? open : VarWithin(p->Var, p->From, p->To) || (open && (s_goAt || s_phase == PHASE_GRID)); }
 static unsigned CrowdHash(int i, int k) { unsigned h = (unsigned)(i * 2654435761u) ^ (unsigned)((k + 1) * 40503u); h ^= h >> 13; h *= 0x5bd1e995u; return h ^ (h >> 15); }
 static void DrawCrowd(void) {
     static S32 last = 0, soundAt = -100000;
