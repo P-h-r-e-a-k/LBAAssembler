@@ -2802,6 +2802,16 @@ angle(0);
 
 label(172);
 stop();
+
+label(173);
+anim({Citadel.HouseDuvet.CornerSitUp});
+wait_anim();
+anim({GetUp});
+wait_anim();
+pos_point({up});
+anim(0);
+angle(0);
+goto(label_172);
 ");
             var zoe = scripts.GetText(Zoe, ScriptKind.Life);
             zoe = Loose(zoe, "void comportement_0()\n{", $@"void comportement_0()
@@ -2824,8 +2834,17 @@ void comportement_70()
     {{
         message({p.Say(ChapterLine.ZoeMorning)});
         message_obj(0, {p.Say(ChapterLine.TwinsenComing)});
-        set_track(label_182);
-        set_track_obj(0, label_171);
+        set_track(label_182);{(couple ? @"
+        // (the morning after the night with her, the couple's duvet: his corner of it turned back -- Citadel/HouseDuvet.Corner.cs)
+        if (2 > chapter())
+        {
+            set_track_obj(0, label_173);
+        }
+        else
+        {
+            set_track_obj(0, label_171);
+        }" : @"
+        set_track_obj(0, label_171);")}
         set_comportement(comportement_71);
     }}
 }}

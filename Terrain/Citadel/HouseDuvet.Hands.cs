@@ -18,6 +18,9 @@ internal static partial class HouseDuvet
 {
     // entity 0's waking animation with the duvet (sitting up, the duvet thrown back by hand)
     public const int BedSitUp = 677;
+    // ... and with the couple's duvet, his side's corner turned back and drawn up by one hand (HouseDuvet.Corner.cs): waking; lying down
+    // on his own, Zoe not in the bed yet; lying down beside her
+    public const int CornerSitUp = 683, CornerLieDown = 684, CornerLieDownBeside = 685;
     // his arms' bones (his body's 4 and 5, 6 and 7: an arm and its forearm and hand), as the engine's mask of a body's groups
     public const int ArmBones = 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7;
     private static readonly int[][] Arms = { new[] { 4, 5 }, new[] { 6, 7 } };
@@ -109,14 +112,17 @@ internal static partial class HouseDuvet
 
     // Who lies in a bed, for the hands' animations: their arms' bones (upper arm, forearm: two of them), the bone each hand is a part
     // of, the chest's and the head's bones, where they lie (a bed spot), and the duvet over them
-    internal sealed record Sleeper(int[][] Arms, int[] Hands, int Chest, int Head, Vector3 Bed, Shape Duvet);
+    internal sealed record Sleeper(int[][] Arms, int[] Hands, int Chest, int Head, Vector3 Bed, Shape? Duvet);
     internal static Sleeper Him => new(Arms, new[] { Arms[0][1], Arms[1][1] }, Chest, Head, new Vector3(Bed.X, Bed.Y, Bed.Z), Whole);
 
     // BedSitUp: `situp` ANIM.HQR 34, `hero` his body (BODY.HQR 0), `header` a prop's body's head (the duvet's bodies are built for
     // the edge's places). `report`: each keyframe's hands' reach, for duvetpreview
     // `thrown`: the waking one, the edge let go at ThrowAt; not: held all the way (the night's, played backwards)
     // `who`: him, or another sleeper (Zoe -- `situp` and `hero` hers: HouseDuvet.Couple.cs)
-    internal static byte[] SitUpAnim(byte[] situp, byte[] hero, byte[] header, List<string>? report = null, bool thrown = true, Sleeper? who = null)
+    // `held`: where each hand holds the edge at a phase, should it not be the whole duvet's head edge at their two sides -- none: that
+    // hand is free, the arm as sitting up has it -- and `sat`: how far up they have sat by then (the couple's corner: HouseDuvet.Corner.cs)
+    internal static byte[] SitUpAnim(byte[] situp, byte[] hero, byte[] header, List<string>? report = null, bool thrown = true, Sleeper? who = null,
+        Func<float, Vector3?[]>? held = null, Func<float, float>? sat = null)
     {
         who ??= Him;
         var (arms2, hands, chest, head) = (who.Arms, who.Hands, who.Chest, who.Head);
@@ -145,10 +151,10 @@ internal static partial class HouseDuvet
                 frames.Add((StageMs(k - 1), free));
                 continue;
             }
-            var targets = new[] { EdgeAt(header, k, bed.X + HandsApart, cache, who.Duvet), EdgeAt(header, k, bed.X - HandsApart, cache, who.Duvet) };
+            var targets = held?.Invoke(k) ?? new Vector3?[] { EdgeAt(header, k, bed.X + HandsApart, cache, who.Duvet), EdgeAt(header, k, bed.X - HandsApart, cache, who.Duvet) };
             short[] Leant(float by)
             {
-                var q = Between(lying, sitting, SatUp(u));
+                var q = Between(lying, sitting, sat?.Invoke(u) ?? SatUp(u));
                 q[chest * 4 + 1] = (short)((q[chest * 4 + 1] + (int)MathF.Round(by)) & 0xFFF);
                 // (his head kept up as he leans: half the lean taken back)
                 q[head * 4 + 1] = (short)((q[head * 4 + 1] - (int)MathF.Round(by * 0.5f)) & 0xFFF);
@@ -157,16 +163,16 @@ internal static partial class HouseDuvet
             bool Reached(float by)
             {
                 var posed = Posed(Leant(by));
-                return Enumerable.Range(0, 2).All(side => Vector3.Distance(posed[parts.Bones[arms2[side][0]].Pivot] + bed, targets[side]) <= Reach * armLong);
+                return Enumerable.Range(0, 2).All(side => targets[side] is not { } to || Vector3.Distance(posed[parts.Bones[arms2[side][0]].Pivot] + bed, to) <= Reach * armLong);
             }
             while (lean < LeanMost && !Reached(lean)) lean += LeanStep;
             var r = Leant(lean);
             // (his arms: from where the keyframe before left them, each hand brought to the edge)
-            foreach (var arm in arms2) foreach (var b in arm) Array.Copy(arms, b * 4, r, b * 4, 4);
+            for (var side = 0; side < 2; side++) if (targets[side] is not null) foreach (var b in arms2[side]) Array.Copy(arms, b * 4, r, b * 4, 4);
             for (var side = 0; side < 2; side++)
             {
+                if (targets[side] is not { } target) continue;
                 var arm = arms2[side];
-                var target = targets[side];
                 var was = (short[])r.Clone();
                 float Cost(short[] q)
                 {
@@ -212,6 +218,16 @@ internal static partial class HouseDuvet
         }
         return o;
     }
+    // Sitting up with the couple's duvet (HouseDuvet.Corner.cs): one hand on the head edge -- the one by the seam, CornerHold out from
+    // it: his east hand across his chest, her west one -- carrying the corner over toward the middle of the bed; the other arm as
+    // sitting up has it. They sit up a little later than under the whole duvet: the crease has passed their shoulder by then.
+    // `beside`: the other lying in the bed (his: the corner comes down on the quilt over her side)
+    internal static float CornerHold(bool hers) => hers ? 230 : 330;
+    internal static float CornerSat(float u) { var t = Math.Clamp((u - 0.15f) / 0.5f, 0, 1); return t * t * (3 - 2 * t); }
+    internal static byte[] CornerAnim(byte[] situp, byte[] body, byte[] header, bool hers, bool thrown, bool beside, List<string>? report = null)
+        => SitUpAnim(situp, body, header, report, thrown, hers ? Her : Him,
+            phase => hers ? new Vector3?[] { null, CornerEdgeAt(true, beside, phase, CornerHold(true)) } : new Vector3?[] { CornerEdgeAt(false, beside, phase, CornerHold(false)), null }, CornerSat);
+
     // BedLieDown: sitting up with the edge held all the way (SitUpAnim, not thrown), from sitting back to lying
     internal static byte[] LieDownAnim(byte[] sitUp)
     {
@@ -238,11 +254,19 @@ internal static partial class HouseDuvet
             var bodies = HqrArchive.Open(bodyPath);
             return SitUpAnim(HqrArchive.Open(animPath).Read(SitUpAnimEntry), bodies.Read(0), Body.Read(bodies.Read(30), 2, allowStatic: true).Header, null, thrown);
         }
+        byte[] Corner(bool thrown, bool beside)
+        {
+            var bodies = HqrArchive.Open(bodyPath);
+            return CornerAnim(HqrArchive.Open(animPath).Read(SitUpAnimEntry), bodies.Read(0), Body.Read(bodies.Read(30), 2, allowStatic: true).Header, false, thrown, beside);
+        }
         foreach (var (generic, name, build) in new (int, string, Func<byte[]>)[]
                  {
                      (BedSitDown, "sitting down on the bed (ANIM.HQR 35 reversed)", () => Reversed(HqrArchive.Open(animPath).Read(GetUpAnimEntry))),
                      (BedSitUp, "sitting up, the duvet thrown back by hand", () => SitUp(true)),
                      (BedLieDown, "lying down, the duvet drawn up by hand", () => LieDownAnim(SitUp(false))),
+                     (CornerSitUp, "sitting up, his corner of the couple's duvet turned back by hand", () => Corner(true, false)),
+                     (CornerLieDown, "lying down, his corner of the couple's duvet drawn up by hand", () => LieDownAnim(Corner(false, false))),
+                     (CornerLieDownBeside, "lying down beside Zoe, his corner of the couple's duvet drawn up by hand", () => LieDownAnim(Corner(false, true))),
                  })
         {
             if (hero.Anims.Any(a => a.Generic == generic)) { made.Add($"{generic} kept"); continue; }

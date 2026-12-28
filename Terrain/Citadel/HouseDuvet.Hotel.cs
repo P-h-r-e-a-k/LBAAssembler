@@ -41,7 +41,7 @@ internal static partial class HouseDuvet
     internal static Shape SuiteShape => ShapeOn(SuiteWhat, SuiteBed, SuiteOver);
     private static Shape ShapeOn(string what, DuvetBed bed, float[][] over)
         => new(what, 0, bed.AcrossX.Length - 1, over,
-            FlatOf(bed.AcrossX, bed.RowZ.Length), false, false, bed);
+            FlatOf(bed.AcrossX, bed.RowZ.Length), bed);
     // (their tops over him, as HouseDuvet.Over is the house's: duvetpreview's `fit bed=hotel` and `fit bed=suite`)
     internal static readonly float[][] HotelOver =
     {

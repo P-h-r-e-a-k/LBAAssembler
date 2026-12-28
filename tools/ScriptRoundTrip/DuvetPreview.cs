@@ -37,7 +37,9 @@ internal static class DuvetPreview
             string bodyPath = Path.Combine(game, "BODY.HQR"), ressPath = Path.Combine(game, "RESS.HQR");
             var head = Body.Read(HqrArchive.Open(bodyPath).Read(30), 2, allowStatic: true).Header;
             var table = HqrArchive.Open(ressPath).Read(44);
-            foreach (var (generic, name, build, box) in HouseDuvet.Own)
+            // (`his`, `hers`: the couple's duvet's side -- the entity its own)
+            var own = args.Contains("his") ? HouseDuvet.CornerOwn(false) : args.Contains("hers") ? HouseDuvet.CornerOwn(true) : HouseDuvet.Own;
+            foreach (var (generic, name, build, box) in own)
             {
                 var at = HqrArchive.CountEntries(bodyPath);
                 File.WriteAllBytes(bodyPath, HqrWriter.AppendEntry(File.ReadAllBytes(bodyPath), HqrWriter.StoredEntry(build(head).Write())));
@@ -60,6 +62,7 @@ internal static class DuvetPreview
             return 0;
         }
         Directory.CreateDirectory(args[2]);
+        if (args.Skip(3).Contains("corner")) return Corner(args);
         if (args.Skip(3).Contains("couple")) return Couple(args);
         var measure = args.Skip(3).Contains("measure") || args.Skip(3).Contains("profile");
         var bodies = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
@@ -202,10 +205,139 @@ internal static class DuvetPreview
         return 0;
     }
 
-    // `couple`: Twinsen and Zoe in the bed together (HouseDuvet.Couple.cs). First whether the whole duvet's bodies are still the folder's
-    // (built as its entity has them); then each one's place lying, and pictures: couple_<his phase>_<her phase>[_<her keyframe>].png --
-    // the two asleep under the halves at phases his=<0..14> her=<0..14> (several: his=0,14), `bare` without the duvet, `lie` her
-    // lying down's keyframes, `fit` her half's top laid over her (HerOver's rows), `check` how far over her it lies
+    // `corner`: the couple's duvet in one piece (HouseDuvet.Corner.cs): corner_<his phase>_<her phase>_<his in><her in>.png -- the two
+    // sides at phases his=<0..14> her=<0..14> (several: his=0,7,14), hisin=0|1 herin=0|1 whether each is in the bed (in it: asleep at
+    // phase 0, else sitting up as their animation has them at that phase), `bare` without the sleepers, `stats` every body's size
+    private static int Corner(string[] args)
+    {
+        var game = args[1];
+        var bodies = HqrArchive.Open(Path.Combine(game, "BODY.HQR"));
+        var anims = HqrArchive.Open(Path.Combine(game, "ANIM.HQR"));
+        var header = Body.Read(bodies.Read(30), 2, allowStatic: true).Header;
+        if (args.Skip(3).Contains("stats"))
+        {
+            foreach (var hers in new[] { false, true })
+                foreach (var (generic, name, build, _) in HouseDuvet.CornerOwn(hers))
+                {
+                    var b = build(header);
+                    Console.WriteLine($"{generic,3} {name}: {b.Vertices.Count} points, {b.Faces.Count} polygons, bones {string.Join("/", b.Bones.Select(q => q.Count))}, {b.Write().Length} bytes");
+                }
+            return 0;
+        }
+        // (`pops`: how far a stage's end is from the next one's start -- each body's points turned by its stage's turns (CornerTurns,
+        // about the pivot's upright as pull= turns them), then every point that is in both bodies, by its place on the quilt: the
+        // furthest apart, a side and a case; the last stage's end against the body left turned back. Told apart: the points the
+        // crease takes up during the stage (lying over the bed as it starts, turned over as the next starts), and the rest)
+        if (args.Skip(3).Contains("pops"))
+        {
+            var cases = new (string Name, bool Hers, Func<int, HouseDuvet.CornerBody> Of)[]
+            {
+                ("his side, she out of the bed", false, k => new(false, k, k >= HouseDuvet.Stages ? (0, 0) : HouseDuvet.CornerKept(k), false)),
+                ("his side, she in the bed", false, k => new(false, k, k >= HouseDuvet.Stages ? (0, 0) : HouseDuvet.CornerKept(k), true)),
+                ("her side, she in the bed", true, k => new(true, k, k >= HouseDuvet.Stages ? (0, 0) : (1, 1), k < HouseDuvet.Stages)),
+            };
+            foreach (var (name, hers, of) in cases)
+            {
+                var pivot = new Vector3(HouseDuvet.CornerPivot.X, 0, HouseDuvet.CornerPivot.Y);
+                int edge = hers ? HouseDuvet.AcrossX.Length - 1 : 0;
+                float dir = hers ? 1 : -1, outer = MathF.Abs(HouseDuvet.AcrossX[edge] - pivot.X);
+                static Vector3 About(Vector3 v, Vector3 c, float a) { float s = MathF.Sin(a), co = MathF.Cos(a); var d = v - c; return c + new Vector3(d.X * co + d.Z * s, d.Y, -d.X * s + d.Z * co); }
+                foreach (var way in new[] { 1, -1 })
+                {
+                    float worstTaken = 0, worstRest = 0; int atTaken = -1, atRest = -1, both = 0;
+                    var perStage = new List<string>();
+                    float[] byBone = new float[4], upBone = new float[4];
+                    for (var k = 0; k < HouseDuvet.Stages; k++)
+                    {
+                        var from = new List<(Vector3 On, bool Over, int Bone, Vector3 At)>();
+                        var to = new List<(Vector3 On, bool Over, int Bone, Vector3 At)>();
+                        HouseDuvet.BuildCorner(header, of(k), from);
+                        HouseDuvet.BuildCorner(header, of(k + 1), to);
+                        var turns = HouseDuvet.CornerTurns(hers, k).Select(t => way * t * MathF.Tau / 4096).ToArray();
+                        var slide = new Vector3(HouseDuvet.AcrossX[edge] - dir * 1500, 0, pivot.Z + outer * MathF.Tan(HouseDuvet.CreaseAt(k) * MathF.PI / 180));
+                        Vector3 End((Vector3 On, bool Over, int Bone, Vector3 At) q) => q.Bone switch { 1 => About(q.At, pivot, turns[0]), 2 => About(q.At, pivot, turns[0] + turns[1]), 3 => About(q.At, slide, turns[2]), _ => q.At };
+                        static (int, int, int) Key(Vector3 v) => ((int)MathF.Round(v.X * 10), (int)MathF.Round(v.Y * 10), (int)MathF.Round(v.Z * 10));
+                        var ends = from.GroupBy(q => Key(q.On)).ToDictionary(g => g.Key, g => g.ToList());
+                        float taken = 0, rest = 0;
+                        foreach (var q in to)
+                        {
+                            if (!ends.TryGetValue(Key(q.On), out var had)) continue;
+                            both++;
+                            var same = had.Where(h => h.Over == q.Over).ToList();
+                            var near = (same.Count > 0 ? same : had).MinBy(h => Vector3.Distance(End(h), q.At));
+                            var d = Vector3.Distance(End(near), q.At);
+                            if (d > byBone[near.Bone]) { byBone[near.Bone] = d; upBone[near.Bone] = MathF.Abs(End(near).Y - q.At.Y); }
+                            if (same.Count == 0 && q.Over) taken = MathF.Max(taken, d); else rest = MathF.Max(rest, d);
+                        }
+                        if (taken > worstTaken) { worstTaken = taken; atTaken = k; }
+                        if (rest > worstRest) { worstRest = rest; atRest = k; }
+                        perStage.Add(FormattableString.Invariant($"{k}>{(k + 1 < HouseDuvet.Stages ? (k + 1).ToString() : "left")}: {rest:0.0}/{taken:0.0}"));
+                    }
+                    Console.WriteLine(FormattableString.Invariant($"{name}, turns {(way > 0 ? "as given" : "the other way")}: the furthest a point jumps {worstRest:0.0} (stage {atRest}); of those the crease takes up during the stage {worstTaken:0.0} (stage {atTaken}); {both} points compared"));
+                    Console.WriteLine("   " + string.Join("  ", perStage));
+                    Console.WriteLine(FormattableString.Invariant($"   by the bone a point is on as its stage ends (0 still, 1 the roll, 2 the corner, 3 the side by the crease), and how much of it is height: {string.Join("  ", Enumerable.Range(0, 4).Select(i => FormattableString.Invariant($"{i}: {byBone[i]:0.0} ({upBone[i]:0.0})")))}"));
+                }
+            }
+            return 0;
+        }
+        var him = bodies.Read(0);
+        var (asleep, sitUp, her) = HouseDuvet.ZoeSources(game);
+        var place = new Vector3(HouseDuvet.Place.X, HouseDuvet.Place.Y, HouseDuvet.Place.Z);
+        var hisBed = new Vector3(HouseDuvet.Bed.X, HouseDuvet.Bed.Y, HouseDuvet.Bed.Z) - place;
+        var herBed = new Vector3(HouseDuvet.ZoeBed.X, HouseDuvet.ZoeBed.Y, HouseDuvet.ZoeBed.Z) - place;
+        var palette = BallroomPeoplePreview.Palette(game);
+        var zoom = args.Skip(3).Where(a => a.StartsWith("scale=")).Select(a => float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(3).First();
+        float[] Phases(string key) => args.Skip(3).Where(a => a.StartsWith(key + "=")).SelectMany(a => a[(key.Length + 1)..].Split(',')).Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).ToArray();
+        bool hisIn = Phases("hisin")[0] != 0, herIn = Phases("herin")[0] != 0, bare = args.Skip(3).Contains("bare");
+        var report = new List<string>();
+        var hisUp = HouseDuvet.CornerAnim(anims.Read(HouseDuvet.SitUpAnimEntry), him, header, false, !args.Skip(3).Contains("held"), herIn, report);
+        var herUp = HouseDuvet.CornerAnim(sitUp, her, header, true, !args.Skip(3).Contains("held"), true, report);
+        if (args.Skip(3).Contains("hands")) report.ForEach(Console.WriteLine);
+        var hisAsleep = anims.Read(HouseDuvet.AsleepAnimEntry);
+        (Body Body, Vector3[] World) Side(bool hers, float phase, int hisStage)
+        {
+            var ownIn = hers ? herIn : hisIn;
+            var stage = !ownIn && phase <= 0 ? -1 : !ownIn && phase >= HouseDuvet.Stages ? HouseDuvet.Stages : Math.Clamp((int)MathF.Floor(phase), 0, HouseDuvet.Stages - 1);
+            var hisKept = hers ? (herIn ? (1f, 1f) : HouseDuvet.CornerKept(hisStage)) : HouseDuvet.CornerKept(stage >= HouseDuvet.Stages ? -1 : stage);
+            var bytes = HouseDuvet.BuildCorner(header, new HouseDuvet.CornerBody(hers, stage, hisKept, herIn)).Write();
+            var part = stage < 0 || stage >= HouseDuvet.Stages ? 0 : Math.Clamp(phase - stage, 0, 1);
+            var turns = stage < 0 || stage >= HouseDuvet.Stages ? new[] { 0, 0, 0 } : HouseDuvet.CornerTurns(hers, stage);
+            var a = new byte[8 + 8 + 4 * 8];
+            BinaryPrimitives.WriteUInt16LittleEndian(a, 1);
+            BinaryPrimitives.WriteUInt16LittleEndian(a.AsSpan(2), 4);
+            for (var b = 0; b < 3; b++) BinaryPrimitives.WriteInt16LittleEndian(a.AsSpan(8 + 8 + (b + 1) * 8 + 2 + 2 * HouseDuvet.CornerAxis), (short)MathF.Round(turns[b] * part));
+            return Posed(bytes, a, 0, Vector3.Zero);
+        }
+        var cam = new Vector3(1, 0.8f, 1);
+        foreach (var hp in Phases("his"))
+            foreach (var zp in Phases("her"))
+            {
+                // (his stage as her side out of the bed has it: the bed made's -- none of his shape -- with him out of it)
+                var hisStage = !hisIn ? -1 : Math.Clamp((int)MathF.Floor(hp), 0, HouseDuvet.Stages - 1);
+                var parts = new List<(Body Body, Vector3[] World)>();
+                void Sleeper(byte[] body, byte[] lying, byte[] up, float phase, Vector3 bed, int over)
+                {
+                    var p = phase <= 0 ? Posed(body, lying, 0, bed) : Posed(body, up, Math.Min(1 + (int)MathF.Round(phase), BinaryPrimitives.ReadUInt16LittleEndian(up) - 1), bed);
+                    // (what of them is drawn again over their side: moved toward the camera, in front of it)
+                    if (phase > 0 && HouseDuvet.CornerSat((MathF.Floor(Math.Min(phase, HouseDuvet.Stages - 1)) + 0.5f) / HouseDuvet.Stages) > 0.3f)
+                        p = (p.Body, p.World.Select((v, i) => (over >> p.Body.Bones.FindIndex(b => i >= b.Start && i < b.Start + b.Count) & 1) != 0 ? v + cam * 3000 : v).ToArray());
+                    parts.Add(p);
+                }
+                if (hisIn && !bare) Sleeper(him, hisAsleep, hisUp, hp, hisBed, HouseDuvet.HisOverBones);
+                else parts.Add((new Body { Game = 2 }, Array.Empty<Vector3>()));
+                parts.Add(Side(false, hp, hisStage));
+                if (herIn && !bare) Sleeper(her, asleep, herUp, zp, herBed, HouseDuvet.ZoeArmBones);
+                else parts.Add((new Body { Game = 2 }, Array.Empty<Vector3>()));
+                parts.Add(Side(true, zp, hisStage));
+                if (!args.Skip(3).Contains("round")) for (var k = 0; k < parts.Count; k++) parts[k] = (parts[k].Body, parts[k].World.Select(v => v + cam * (k - parts.Count) * 3000).ToArray());
+                HotelPreview.Draw(Merge(parts.ToArray()), palette, Path.Combine(args[2], FormattableString.Invariant($"corner_{hp:00.00}_{zp:00.00}_{(hisIn ? 1 : 0)}{(herIn ? 1 : 0)}.png")), zoom * 24f / 512, args.Skip(3).Contains("round") ? new[] { 0, 1024, 2048, 3072 } : new[] { 0 });
+            }
+        return 0;
+    }
+
+    // `couple`: Twinsen and Zoe in the bed together (HouseDuvet.Couple.cs). Whether the whole duvet's bodies and the couple's two sides'
+    // are still the folder's (built as their entities have them); each one's place lying; `joints` a body's bones, `profile` how high
+    // one lies along the bed, `fit` the top laid over the two of them (CoupleOver's rows). The pictures: `corner`
     private static int Couple(string[] args)
     {
         var game = args[1];
@@ -221,12 +353,12 @@ internal static class DuvetPreview
             Console.WriteLine($"the whole duvet (entity {entity}): {(differ.Count == 0 ? "every body as the folder's" : "bodies not the folder's: " + string.Join(", ", differ))}");
         }
         else Console.WriteLine("the whole duvet: not in this folder as built now");
-        // (and the couple's halves, each its entity's bodies as the folder has them)
-        foreach (var (name, shape, of) in new[] { ("his half", HouseDuvet.HisSide, HouseDuvet.HisEntity(game, true)), ("her half", HouseDuvet.HerSide, HouseDuvet.HerEntity(game, true)) })
+        // (and the couple's duvet's sides, each its entity's bodies as the folder has them)
+        foreach (var (name, hers, of) in new[] { ("his side", false, HouseDuvet.HisEntity(game, true)), ("her side", true, HouseDuvet.HerEntity(game, true)) })
         {
             if (of < 0) { Console.WriteLine($"{name}: not in this folder"); continue; }
             var have = Lba2EntityTable.Parse(table).Entities.First(e => e.Id == of).Bodies.ToDictionary(b => b.Generic, b => b.Body);
-            var differ = HouseDuvet.OwnOf(shape).Where(o => !have.TryGetValue(o.Item1, out var at) || !bodies.Read(at).AsSpan().SequenceEqual(o.Item3(header).Write())).Select(o => o.Item1).ToList();
+            var differ = HouseDuvet.CornerOwn(hers).Where(o => !have.TryGetValue(o.Item1, out var at) || !bodies.Read(at).AsSpan().SequenceEqual(o.Item3(header).Write())).Select(o => o.Item1).ToList();
             Console.WriteLine($"{name} (entity {of}): {(differ.Count == 0 ? "every body as the folder's" : "bodies not the folder's: " + string.Join(", ", differ))}");
         }
         var him = bodies.Read(0);
@@ -260,16 +392,6 @@ internal static class DuvetPreview
             }
         }
         Console.WriteLine($"his half: x {HouseDuvet.AcrossX[0] + place.X:0}..{HouseDuvet.AcrossX[HouseDuvet.SeamLine] + place.X:0}; hers: ..{HouseDuvet.AcrossX[^1] + place.X:0}");
-        var header2 = header;
-        var stages = new Dictionary<(string, int), byte[]>();
-        (Body Body, Vector3[] World) DuvetAt(HouseDuvet.Shape shape, float phase, Vector3 at)
-        {
-            var k = Math.Clamp((int)MathF.Floor(phase), 0, HouseDuvet.Stages - 1);
-            var st = HouseDuvet.StageList[k];
-            var part = Math.Clamp(phase - k, 0, 1);
-            if (!stages.TryGetValue((shape.What, k), out var bytes)) stages[(shape.What, k)] = bytes = HouseDuvet.Build(header2, shape, st).Write();
-            return Posed(bytes, Turn(Enumerable.Range(0, 3).Select(b => st.From[b] + (st.To[b] - st.From[b]) * part).ToArray()), 0, at);
-        }
         var lying = new List<Vector3>();
         for (var f = 0; f < BinaryPrimitives.ReadUInt16LittleEndian(asleep); f++) lying.AddRange(Samples(Posed(her, asleep, f, herBed - place)));
         lying.AddRange(Samples(Posed(her, sitUp, 0, herBed - place)));
@@ -300,31 +422,8 @@ internal static class DuvetPreview
             Fit(lying, header, null, HouseDuvet.CoupleFrom);
             return 0;
         }
-        if (args.Skip(3).Contains("check")) { Check(lying, DuvetAt(HouseDuvet.HerSide, 0, Vector3.Zero)); return 0; }
-        var palette = BallroomPeoplePreview.Palette(game);
-        var zoom = args.Skip(3).Where(a => a.StartsWith("scale=")).Select(a => float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(3).First();
-        float[] Phases(string key) => args.Skip(3).Where(a => a.StartsWith(key + "=")).SelectMany(a => a[(key.Length + 1)..].Split(',')).Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).ToArray();
-        var bare = args.Skip(3).Contains("bare");
-        var reach = new List<string>();
-        // (`lean`: her leant over to the candle, as ZoeLeanOver holds her)
-        var leant = args.Skip(3).Contains("lean") ? HouseDuvet.LeanAnims(asleep, sitUp, her).Over : null;
-        var lie = args.Skip(3).Contains("lie") ? HouseDuvet.LieDownAnim(HouseDuvet.SitUpAnim(sitUp, her, header, reach, false, HouseDuvet.Her)) : null;
-        reach.ForEach(Console.WriteLine);
-        foreach (var hp in Phases("his"))
-            foreach (var zp in lie is null ? Phases("her") : new[] { -1f })
-                for (var f = 0; f < (lie is null ? 1 : BinaryPrimitives.ReadUInt16LittleEndian(lie)); f++)
-                {
-                    var herPhase = lie is null ? zp : HouseDuvet.LieDownPhases[f];
-                    var parts = new List<(Body Body, Vector3[] World)> { Posed(him, hisAsleep, 0, hisBed - place) };
-                    if (!bare) parts.Add(DuvetAt(HouseDuvet.HisSide, hp, Vector3.Zero));
-                    parts.Add(lie is null ? leant is null ? Posed(her, asleep, 0, herBed - place) : Posed(her, leant, BinaryPrimitives.ReadUInt16LittleEndian(leant) - 1, herBed - place) : Posed(her, lie, f, herBed - place));
-                    if (!bare) parts.Add(DuvetAt(HouseDuvet.HerSide, herPhase * 1f, Vector3.Zero));
-                    // (as the engine draws them: each sleeper behind its cover, from the far side to the near -- moved away along the
-                    // camera's line behind what comes after it)
-                    var cam = new Vector3(1, 0.8f, 1);
-                    if (!args.Skip(3).Contains("round")) for (var k = 0; k < parts.Count; k++) parts[k] = (parts[k].Body, parts[k].World.Select(v => v + cam * (k - parts.Count) * 3000).ToArray());
-                    HotelPreview.Draw(Merge(parts.ToArray()), palette, Path.Combine(args[2], $"couple_{hp:0}_{(lie is null ? $"{zp:0}" : $"lie{f}")}{(bare ? "_bare" : "")}{(leant is null ? "" : "_lean")}.png"), zoom * 24f / 512, args.Skip(3).Contains("round") ? new[] { 0, 1024, 2048, 3072 } : new[] { 0 });
-                }
+        // (the two under the duvet, in pictures: `corner`)
+        Console.WriteLine("pictures: duvetpreview <game> <folder> corner his=<phases> her=<phases> hisin=0|1 herin=0|1 hands");
         return 0;
     }
 
@@ -422,9 +521,8 @@ internal static class DuvetPreview
                     if (MathF.Abs(moved[v].Y - high.World[v].Y) > 0.5f) takes[v].Add((j * xs.Length + i, (moved[v].Y - high.World[v].Y) / 100));
             }
         var used = takes.SelectMany(t => t.Select(q => q.Node)).ToHashSet();
-        var seam = shape is null ? -1 : shape.SeamEast ? shape.To : shape.SeamWest ? shape.From : -1;
-        bool Free(int node) => couple > 0 ? used.Contains(node) && node % xs.Length >= couple : used.Contains(node) && node % xs.Length != (shape?.From ?? 0) && node % xs.Length != seam;
-        var h = Enumerable.Range(0, xs.Length * zs.Length).Select(n => Free(n) ? High : couple > 0 ? HouseDuvet.Over[n / xs.Length][n % xs.Length] : n % xs.Length == seam ? HouseDuvet.Flat[0][seam] : HouseDuvet.Base).ToArray();
+        bool Free(int node) => couple > 0 ? used.Contains(node) && node % xs.Length >= couple : used.Contains(node) && node % xs.Length != (shape?.From ?? 0);
+        var h = Enumerable.Range(0, xs.Length * zs.Length).Select(n => Free(n) ? High : couple > 0 ? HouseDuvet.Over[n / xs.Length][n % xs.Length] : HouseDuvet.Base).ToArray();
         // (what holds the top up: a point of him under a triangle of it -- the numbers' shares of the top's height there, the rest of it)
         var holds = new List<((int Node, float Share)[] Of, float Else, float Need)>();
         var beside = new Dictionary<int, HashSet<int>>();
@@ -500,7 +598,7 @@ internal static class DuvetPreview
                 {
                     // (the east edge's drawn down toward the quilt's own thickness too: a shoulder falling to the bed's edge, not a wall)
                     // (and, fitting the couple's, the foot: a top rounding off past her feet)
-                    var edge = n % xs.Length == (shape?.To ?? xs.Length - 1) && shape?.SeamEast != true || couple > 0 && n / xs.Length == zs.Length - 1;
+                    var edge = n % xs.Length == (shape?.To ?? xs.Length - 1) || couple > 0 && n / xs.Length == zs.Length - 1;
                     var toward = edge ? 0.5f * near.Average(o => was[o]) + 0.5f * HouseDuvet.Base : near.Average(o => was[o]);
                     h[n] = MathF.Max(HouseDuvet.Base, 0.5f * was[n] + 0.5f * toward);
                 }

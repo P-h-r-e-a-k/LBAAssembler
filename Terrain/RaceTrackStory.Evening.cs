@@ -896,6 +896,8 @@ stop();
     private const int IntoBed = 200, InBed = 201, Goodnight = 202, CandleOut = 203;
     // (getting into bed, seen -- the duvet trial, Citadel/HouseDuvet: on the bed's edge, sitting down, lying down; then the duvet over him)
     private const int GettingIn = 204, LainDown = 205;
+    // (... into the couple's bed before Zoe: his corner of its duvet drawn up -- Citadel/HouseDuvet.Corner.cs)
+    private const int GettingInOurs = 209;
     // Zoe in the bed with him (the user, 2026-12-16: "now we have the duvet looking good for Twinsen we shoudl do the other variants" --
     // those of 2026-12-11: home on his own and sober, Zoe is in bed already and he gets in beside her; home with her, or sent to bed
     // after the spanking, he gets in and she comes to bed after him). The bed's duvet is the couple's then, a half each
@@ -1343,8 +1345,16 @@ void comportement_2()
 {{
     if ({InBed} == l_track())
     {{
-        fade_to_pal(1);
-        set_track(label_{GettingIn});
+        fade_to_pal(1);{(couple ? $@"
+        if (2 > chapter())
+        {{
+            set_track(label_{GettingInOurs});
+        }}
+        else
+        {{
+            set_track(label_{GettingIn});
+        }}" : $@"
+        set_track(label_{GettingIn});")}
         set_comportement(comportement_4);
     }}
 }}
@@ -1457,14 +1467,23 @@ label({LainDown});
 stop();
 
 label({IntoBedBeside});
-anim({Citadel.HouseDuvet.BedSitUp});
+anim({Citadel.HouseDuvet.CornerSitUp});
 wait_anim();
 
 label({InBedBeside});
 stop();
 
 label({LyingDown});
-anim({Citadel.HouseDuvet.BedLieDown});
+anim({Citadel.HouseDuvet.CornerLieDownBeside});
+wait_anim();
+pos_point({bed});
+anim({Asleep});
+goto(label_{LainDown});
+
+label({GettingInOurs});
+anim({Citadel.HouseDuvet.BedSitDown});
+wait_anim();
+anim({Citadel.HouseDuvet.CornerLieDown});
 wait_anim();
 pos_point({bed});
 anim({Asleep});
