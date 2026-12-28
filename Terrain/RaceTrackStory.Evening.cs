@@ -480,7 +480,7 @@ internal static partial class RaceTrackStory
     private static int EveningId(Func<ChapterLine, int> say, EveningLine line) => say(ChapterLine.ZoeSmiling) + ChapterLines.Length + (int)line;
     // (the lines the race-track mode's tired= says as they are while Twinsen is tired, not as the go-home line: RACEMOD.CPP)
     private static int[] TiredKeep(Func<ChapterLine, int> say) => new[] { EveningLine.TraluEvening, EveningLine.PatCheer, EveningLine.FabCheer, EveningLine.BunnyCheer,
-        EveningLine.LucServes, EveningLine.FlickSessionOn, EveningLine.FlickSessionOff }.Select(l => EveningId(say, l)).ToArray();
+        EveningLine.LucServes, EveningLine.FlickSessionOn, EveningLine.FlickSessionOff }.Select(l => EveningId(say, l)).Concat(HuntKeep()).ToArray();
 
     // A line said as the one saying it would, while Twinsen is tired (not the tired line in its place)
     private static string Aside(string said) => $@"set_var_game({DayVar}, {TiredAside});

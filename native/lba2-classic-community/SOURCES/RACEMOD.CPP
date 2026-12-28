@@ -145,7 +145,7 @@
  *     race_laps=<n>              the race (after the grid's GO) is n laps long: the player's place is shown when he finishes ...
  *     win=<var> <value> [<var> <value>]...   ... and a win sets these variables
  *     tired=<var> <value> <text> while game variable <var> is <value>, on Citadel Island everyone Twinsen talks to says <text> (of the
- *                                island's texts) instead of their own line (RaceMod_Dial)
+ *                                island's texts) instead of their own line, once to a conversation (RaceMod_Say)
  *     main=<n>                   opponent n is the one to beat: the display says whether Twinsen is ahead of him, and win= is finishing
  *                                ahead of him (not first)
  *     finish=<var> <value>...    what the race's end sets, won or not
@@ -315,7 +315,7 @@
  *     opener_hello=<text>...     the hellos, said in turn where no opener= holds
  *     opener_plain=<text>...     (2026-12-11) Twinsen's own plain greetings in the island's scripts ("Hello.", "Hello Tim."), up to 32: one
  *                                of them the first line of his answer to an Action press, he says his goal instead -- the first opener=
- *                                that holds, if it is one of opener_plain_goal='s (RaceMod_Opener, RaceMod_Dial)
+ *                                that holds, if it is one of opener_plain_goal='s (RaceMod_Opener, RaceMod_Say)
  *     opener_plain_goal=<text>...   the goals said in place of a plain greeting, up to 16 -- not those the island's scripts ask themselves
  *     opener_answer=<goal> <text>...  the one he asks answers that goal's question first: one of these (up to 10), the same one from the
  *                                same person each time, before their own line -- up to 16 goals (RaceMod_Opener)
@@ -2511,7 +2511,7 @@ static int s_nbOpenerQuiet = 0;
 static S16 s_hellos[RACE_MAX_HELLOS];
 // opener_plain=, opener_plain_goal= (the user, 2026-12-11: "Twinsen's opening lines, and the response he gets from NPCs should reflect this
 // and follow this story line"): where the game's own scripts have him speak first -- a plain "Hello." before the other's answer, which the
-// opener= lines never reach -- his goal said in its place. The swap asked for by RaceMod_Opener, made by RaceMod_Dial as the line is said.
+// opener= lines never reach -- his goal said in its place. The swap asked for by RaceMod_Opener, made by RaceMod_Say as the line is said.
 #define RACE_MAX_PLAIN 32
 #define RACE_MAX_PLAIN_GOALS 16
 static S16 s_plain[RACE_MAX_PLAIN], s_plainGoal[RACE_MAX_PLAIN_GOALS];
@@ -2572,8 +2572,10 @@ static int s_protectSpell = 0;             // the game's protection spell is on 
 static int s_tiredVar = -1, s_tiredValue = 0, s_tiredText = -1;
 // (tired='s texts after its own: lines said as they are even then -- the Tralu's moan in his bar the evening after the lighthouse, before
 // he too tells Twinsen to go home: the user, 2026-11-08)
-#define RACE_MAX_TIRED_KEEP 8
+#define RACE_MAX_TIRED_KEEP 64  // (Dottie's coffee flask hunt has some thirty)
 static int s_tiredKeep[RACE_MAX_TIRED_KEEP], s_nbTiredKeep = 0;
+static int s_tiredSaid = -1;    // who has said the tired line this pass of the game's loop, -1 no one: said once to a conversation, however
+                                // many lines of theirs it stands for (RaceMod_Say; the pass ends as the loop reads the keys, RaceMod_FilterInput)
 // tired_skip=<scene>...: scenes where tired= says nothing for anyone -- the Tralu's secret bar, whose regulars say their own lines at the
 // evening's celebration (the user, 2026-11-12: "all the NPCs are repeating their line twice for Twinsen to go home and have a nap")
 static int s_tiredSkip[RACE_MAX_TIRED_KEEP], s_nbTiredSkip = 0;
@@ -8955,7 +8957,7 @@ void RaceMod_Story(void) {
             s_pullAt = TimerRefHR;
         }
     }
-    // (the wake line, if the waking scene's actor has said nothing since Twinsen woke up: RaceMod_Dial says it before her first line)
+    // (the wake line, if the waking scene's actor has said nothing since Twinsen woke up: RaceMod_Say says it before her first line)
     if (s_pendWakeScene >= 0 && NewCube == -1) {
         if ((S32)NumCube != s_pendWakeScene) { if (s_pendWakeAt && now - s_pendWakeAt > 20000) s_pendWakeScene = -1; }
         else if (!s_pendWakeAt) s_pendWakeAt = now;
@@ -12340,7 +12342,7 @@ static int OpenerPerson(S32 num, int depth = 0) {
     return best > 0 && OpenerPerson(best, depth + 1);
 }
 // The first line of Twinsen's answer to an Action press is his own: one of opener_plain='s greetings, his goal in its place -- the first
-// opener= that holds, if opener_plain_goal= lists it and the island's texts have it (said by RaceMod_Dial as the line is said)
+// opener= that holds, if opener_plain_goal= lists it and the island's texts have it (said by RaceMod_Say as the line is said)
 static void OpenerPlain(S32 text) {
     s_plainFrom = -1;
     int plain = 0;
@@ -19180,6 +19182,7 @@ S32 RaceMod_TalkAngle(const T_OBJET *obj, S32 num, S32 angle) { return num == NU
 
 U32 RaceMod_FilterInput(U32 input) {
     s_pressAnswered = 0;
+    s_tiredSaid = -1;
     if (RaceMod_Active() && Comportement != C_BUGGY) {
         const S32 gen = ListObjet[NUM_PERSO].GenAnim;
         if (gen == GEN_ANIM_DESCEND || gen == GEN_ANIM_ECHDESC) s_ladderDown = 1;
@@ -34701,7 +34704,7 @@ static int SpeakerIsThing(S32 n) {
     return b != NULL && b->NbGroupes <= 1;
 }
 
-S32 RaceMod_Dial(S32 num) {
+static S32 SaidInstead(S32 num) {
     // (his own greeting, his goal in its place: OpenerPlain)
     if (s_plainFrom >= 0) {
         const S32 from = s_plainFrom;
@@ -34724,6 +34727,18 @@ S32 RaceMod_Dial(S32 num) {
     for (int k = 0; k < s_nbTiredKeep; k++) if (num == s_tiredKeep[k]) return num;
     for (int k = 0; k < s_nbTiredSkip; k++) if ((S32)NumCube == s_tiredSkip[k]) return num;
     if (SpeakerIsThing(NumObjDial)) return num;
+    // (a conversation of several lines had it said for each: Citadel Cycles' owner over Dottie's photo -- the user, 2026-12-28, "the grobo
+    // just told Twinsen three times that he looked tired and should go home and have a nap")
+    if (s_tiredSaid == NumObjDial) {
+        Log_Info("[racemod] text %d left out: the tired line said for it already", (int)num);
+        return -1;
+    }
+    s_tiredSaid = NumObjDial;
     Log_Info("[racemod] text %d said as the tired line %d", (int)num, s_tiredText);
     return s_tiredText;
+}
+// A life script's line said (GERELIFE.CPP), or the one in its place, or none
+void RaceMod_Say(S32 num) {
+    const S32 text = SaidInstead(num);
+    if (text >= 0) Dial(text, TRUE);
 }

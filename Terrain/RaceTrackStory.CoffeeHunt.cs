@@ -60,6 +60,10 @@ internal static partial class RaceTrackStory
     private static int huntCitadel = -1, huntDesert = -1;
     private static int HC(HuntC l) => huntCitadel + (int)l;
     private static int HD(HuntD l) => huntDesert + (int)l;
+    // (all of the hunt's Citadel lines, said as they are the evening after the lighthouse too -- tired=, RaceTrackStory.Evening.cs TiredKeep:
+    // the shop's owner said the go-home line for each of his three about Dottie and gave her book without a word of it, and so would each
+    // stop's of its clue. The user, 2026-12-28)
+    private static IEnumerable<int> HuntKeep() => huntCitadel < 0 ? Enumerable.Empty<int>() : Enumerable.Range(huntCitadel, HuntCitadelLines.Length);
 
     // A note given: the stop's last words
     internal static string NoteGiven(int note) => $"set_var_game({HuntNotes}, {note});\n            set_var_game({PaceNoteShow}, 1);";

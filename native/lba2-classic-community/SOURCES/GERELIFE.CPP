@@ -1390,7 +1390,7 @@ void DoLife(U8 numobj) {
                 // au cas ou l'on soit appelé pendant un eclair
                 Palette(PtrPal);
 
-                if (!RaceMod_Hush(*(S16 *)PtrPrg)) Dial(RaceMod_Dial(*(S16 *)PtrPrg), TRUE);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
+                if (!RaceMod_Hush(*(S16 *)PtrPrg)) RaceMod_Say(*(S16 *)PtrPrg);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
             }
             PtrPrg += 2;
             break;
@@ -1411,7 +1411,7 @@ void DoLife(U8 numobj) {
                 // au cas ou l'on soit appelé pendant un eclair
                 Palette(PtrPal);
 
-                if (!RaceMod_Hush(*(S16 *)PtrPrg)) Dial(RaceMod_Dial(*(S16 *)PtrPrg), TRUE);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
+                if (!RaceMod_Hush(*(S16 *)PtrPrg)) RaceMod_Say(*(S16 *)PtrPrg);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
             }
             PtrPrg += 2;
             break;
@@ -1430,7 +1430,7 @@ void DoLife(U8 numobj) {
             LIFETRACE_ACT("MESSAGE dial=%d", (int)*(S16 *)PtrPrg);
             STORYLOG("MESSAGE dial=%d", (int)*(S16 *)PtrPrg);
             StoryLog_Said(*(S16 *)PtrPrg);
-            if (!RaceMod_Hush(*(S16 *)PtrPrg)) Dial(RaceMod_Dial(*(S16 *)PtrPrg), TRUE);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
+            if (!RaceMod_Hush(*(S16 *)PtrPrg)) RaceMod_Say(*(S16 *)PtrPrg);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
             PtrPrg += 2;
             break;
 
@@ -1447,7 +1447,7 @@ void DoLife(U8 numobj) {
             // au cas ou l'on soit appelé pendant un eclair
             Palette(PtrPal);
 
-            if (!RaceMod_Hush(*(S16 *)PtrPrg)) Dial(RaceMod_Dial(*(S16 *)PtrPrg), TRUE);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
+            if (!RaceMod_Hush(*(S16 *)PtrPrg)) RaceMod_Say(*(S16 *)PtrPrg);   // (a race-track mod's story can say another line, and no one stops a car in a race: RACEMOD.CPP)
             PtrPrg += 2;
             break;
 

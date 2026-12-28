@@ -404,7 +404,7 @@ void RaceMod_Slide(S32 beta, S32 *speed, S32 deltatimer, S32 airborne);
 // (BUGGY.CPP, the car's move for the frame: another player's car leaning on it -- RACEMOD.CPP NetContact -- as part of the move, so walls stop it as they stop the car)
 void RaceMod_CarPush(S32 *x, S32 *z);
 double RaceMod_SkidCoast(void);
-S32 RaceMod_Dial(S32 num);
+void RaceMod_Say(S32 num);
 S32 RaceMod_Hush(S32 num);
 S32 RaceMod_NoChase(S32 move, S32 target);  // GERELIFE.CPP: no one goes after a car in a race
 S32 RaceMod_CarRacing(void);                // ... nor does a script hit it
