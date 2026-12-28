@@ -807,7 +807,7 @@ Esmers' moon ship, and back out. On foot it is all open too, in any chapter.
   is the yard's stores now, its storekeeper filing spare parts in the tombs. At the bottom, the Blast Door into the yard.
 - **Bù Yard** (the Esmers' ship repair yard and launch bay). The tannoy welcomes Cup racers and the view runs along the Moonhauler's
   hull the first time in. Two repair bays at work (a saucer stripped to its ribs under the welder's sparks; another on the hoist), a
-  gantry crane, a test stand, a paint bay, the canteen, a cargo tug on its rounds, about twenty people, each with a word.
+  gantry crane, a test stand, a paint bay, the canteen (its cook fills Dottie's flask), a cargo tug on its rounds, about twenty people, each with a word.
   - **The black car's clue:** the yard hand by the empty parking box and its oil: "A black car sat there all night. No plates, no name
     on the booking, driver never took the mask off..." (the Desert's page of the case file).
   - **A side job:** the yard chief needs bay two's flux coupling; the storekeeper in the Undercroft's crypt has it. Bring it down and
@@ -943,7 +943,7 @@ In the base:
   cleaner. Both hint at what is under Baldino's old cell.
 - **Dispatch**, the building on its own with the scanner on its roof: the dispatcher at HAL's three buttons (circle, triangle, square), the flight
   board over them -- the Otringal flight waits for HAL, then for the race, then boards; its words are in the game's language -- a Franco waiting
-  for his flight home, the Cup's case and its hostess, and the tea trolley.
+  for his flight home, the Cup's case and its hostess, and the tea trolley (coffee too, for Dottie's flask).
 
 ---
 
@@ -1077,7 +1077,8 @@ into the street; then the footbridge, round the Casino, the lane along the west 
 taxi's driver: "Wondering how to get her down here? The race road has no rail where the racers land, off that roulette wheel. Then it's the
 footbridge, round the casino, and down to the quay.")
 
-*Extras.* A room for the night at the Imperial Hotel comes with complimentary pyjamas, white with a navy hem, folded on the room's chair:
+*Extras.* There is coffee in the Imperial Hotel's lobby, by the lift, and a machine in each room upstairs: a cup, or Dottie's flask
+filled. A room for the night comes with complimentary pyjamas, white with a navy hem, folded on the room's chair:
 the bed waits for them ("The hotel's left a pair of pyjamas out for me. I'd better put them on first."), Action at the chair puts them
 on, and in the morning takes them off again -- the door stays shut till then ("I can't go out in the hotel's pyjamas. I'll change back
 first."). And in the singer's room behind Rick's stage, Twinsen can step behind the dressing screen: a moment there and he comes out in
@@ -1322,7 +1323,7 @@ end lead into the plant. Steam only pushes back and takes one life point, and ne
   place was paid by the pipe." Solved: "Dry as a bone. You've a feel for it, sir."
 - **Hall 2, the Boiler House.** The steam is either across the door or in the lift. **The stoker:** "Steam does the lifting here. But
   it can only be in one place at a time." At the top: "Once you're up, look for the pawl wheel. Hang the lift on its pawl and she stops
-  blowing." Through a crawl-hole, the mess room, with two men off shift: "The boss hasn't been down for his tea since that night.",
+  blowing." Through a crawl-hole, the mess room, coffee on its stove, with two men off shift: "The boss hasn't been down for his tea since that night.",
   "He just stands at that window, watching the gate."
 - **Hall 3, the Cracking Hall.** Five pipes blow one after another along a terrace; a wheel turns the wave round. Further up a curtain
   of steam crosses the stair, with two wheels on its pipe. **The still operator:** "Mind the organ: five pipes, one after another. Walk
@@ -1949,6 +1950,7 @@ The credits roll.
 | 0 | The digger's key | the grobo, on Polar Island's dock | the dream race |
 | 1 | Driving gloves | the thief, in the sewers | racing on Citadel |
 | 1 | Customer's umbrella | the thief drops it, in the sewers | Tim (10 kashes) |
+| 1 | Dottie's pace-note book (optional) | her photo in Citadel Cycles, the first of her seventeen notes | the note being followed, read again |
 | 2 | Magic Slate | the Esmer herald, at the start line | the track maps |
 | 2 | Portable Radio | Zoe, from Baldino | Baldino's calls |
 | 2 | Ferry Ticket and 50 kashes | Mr. Paul, the prize and the Cup's purse | the ferry to the Desert; the gallic acid |
@@ -1959,6 +1961,7 @@ The credits roll.
 | 3 | Wizard's Diploma | the Dean | the Desert track opened |
 | 3 | Hair dryer | the salesman in the Desert village, 30 kashes (Baldino lends them if short) | Baldino's rheostat |
 | 3 | Hoverboard | Baldino, for the hair dryer | riding; the racing helmet |
+| 3 | Dottie's pit-stop flask (optional) | her tin chest, at the end of the notes: the camp behind the sea cave on her islet | four cups, each quicker feet for five minutes. It takes the book's square in the inventory |
 | 3 | The black car's case file | Zoe, after the Desert race | the clues about the black car, a page each |
 | 4 | The Moon post (optional) | the quartermaster, in the moon base's hall: four parcels | the dispatcher, the apron marshal, the surveyor, the storeman; then a protection spell for the race |
 | 5 | 10 zlitos | Lyra, from the Esmers | the entry fee (with the Casino's help) |
@@ -1976,6 +1979,24 @@ The credits roll.
 | 11 | Ferryman's Song | the ferryman | the Emperor's bedroom door |
 | 12 | Key for the passage to CX | the survivor, for the gazogem | the door to the halls |
 | 13 | Emperor's Sword | the Emperor | |
+
+## Dottie's flask, and where to fill it
+
+The flask holds four cups. Each is used from the inventory and makes Twinsen quicker on foot for five minutes, quicker still on top of
+one that is still working. Her pace-note book stays behind in her chest when he takes the flask, which has the book's square in the
+inventory from then on ("And one last note for her book. The trail's run, so the book can keep the chest company. The flask's coming
+with me."). Empty, any warm pot fills it with Action:
+
+| Where | Who | How much |
+|---|---|---|
+| Citadel Cycles' coffee bar | the owner | three kashes a cup |
+| Twinsen's kitchen | the pot on the table | free, once a chapter |
+| Bù Yard's canteen (chapter 4) | the cook at the range: "Yard coffee: black as engine oil, and about as thick." | free |
+| Dispatch, on the Emerald Moon | the man with the tea trolley: "Hold it steady: it pours slowly up here." | free |
+| The Imperial Hotel, Otringal | the machine in the lobby by the lift ("Compliments of the house, says the card."), and the one in each room upstairs | free |
+| The Francos' refinery | the red pot on the mess room's stove | free |
+
+At the hotel's machines and the mess room's stove Twinsen has a cup on the spot when there is no flask to fill.
 
 ## The magic slate's pages
 

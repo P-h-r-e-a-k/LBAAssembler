@@ -15,6 +15,8 @@ internal static partial class RaceTrackStory
         TeaBefore, TeaWon,
         // the Moon post (RaceTrackStory.MoonPost.cs): `Post` the quartermaster, `Twinsen` his two answers to him, the other two as they take theirs
         DispatchPost, StorePost, PostHand, PostLater, TwinsenCarry, TwinsenLater, PostWho, PostLeftDispatch, PostLeftMarshal, PostLeftSurvey, PostLeftStore, PostPaid, PostWon,
+        // the tea trolley's man, Dottie's flask held out (RaceTrackStory.CoffeeStops)
+        TeaFlask,
     }
 
     private static readonly string[][] MoonBaseLines =
@@ -638,6 +640,16 @@ internal static partial class RaceTrackStory
             "Los cuatro firmados, y la carrera ganada por el camino. El equipo tenía algo para tu coche, pero está claro que no te hacía falta. Gracias, piloto.",
             "Firmati tutti e quattro, e nel mezzo hai pure vinto la gara. La squadra aveva qualcosa per la tua macchina, ma si vede che non ti serviva. Grazie, pilota.",
             "Os quatro assinados, e a corrida ganha no meio do caminho. A equipe tinha uma coisa para o seu carro, mas pelo visto você não precisou. Obrigado, piloto.",
+        },
+        // TeaFlask (Dottie's flask: RaceTrackStory.CoffeeStops)
+        new[]
+        {
+            "A flask? There's coffee too, for the racers. Hold it steady: it pours slowly up here.",
+            "Un thermos ? Il y a aussi du café, pour les pilotes. Tiens-le bien droit : ici, ça coule lentement.",
+            "Eine Thermosflasche? Kaffee gibt es auch, für die Rennfahrer. Halt sie schön gerade: Hier oben fließt er langsam.",
+            "¿Un termo? También hay café, para los pilotos. Sujétalo bien: aquí arriba cae despacio.",
+            "Un thermos? C'è anche il caffè, per i piloti. Tienilo ben dritto: quassù scende piano.",
+            "Um termo? Também tem café, para os pilotos. Segure firme: aqui em cima ele cai devagar.",
         },
     };
 }

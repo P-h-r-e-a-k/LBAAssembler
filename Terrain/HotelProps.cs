@@ -95,6 +95,8 @@ internal static partial class HotelProps
         (LobbyGate, "a lobby gate's leaf", BuildLobbyGate),
         (PyjamaChair, "a side chair, the hotel's pyjamas folded on it", h => BuildSideChairWith(h, "the hotel's pyjamas folded on it", Citadel.CitadelProps.BuildFoldedHotelPyjamas)),
         (SuitChair, "a side chair, his racing suit folded on it", h => BuildSideChairWith(h, "his racing suit folded on it", Citadel.CitadelProps.BuildFoldedSuit)),
+        (CoffeeConsole, "the lobby's coffee machine on its console", BuildCoffeeConsole),
+        (RoomCoffee, "a room's coffee machine on its cabinet", BuildRoomCoffee),
     };
 
     // The boxes the scene stands them in: the rug walked over (OtringalHotel gives it the walk-over armour too); the wall pieces only as
@@ -138,6 +140,9 @@ internal static partial class HotelProps
         HotelToilet => new short[] { 0, 0, -260, 715, 1030, 260 },
         GiltToilet => new short[] { -260, 0, 0, 260, 1030, 715 },
         SideChair or PyjamaChair or SuitChair => new short[] { -230, 0, -230, 230, 1000, 230 },
+        // (against a wall at -z or, the rooms', turned to one at -x: as deep as they are wide)
+        CoffeeConsole => new short[] { -ConsoleWide, 0, -ConsoleDeep, ConsoleWide, 1240, ConsoleDeep },
+        RoomCoffee => new short[] { -RoomCoffeeWide, 0, -RoomCoffeeWide, RoomCoffeeWide, 920, RoomCoffeeWide },
         _ => null,
     };
 

@@ -65,8 +65,9 @@ internal static partial class RaceTrackStory
         // with a load on wheels. `last`: the last of the room's (his life runs after theirs), who opens a press no one has answered to the wider angle.
         // `onMended`: what is done as HAL is mended while Twinsen is in the room (his next act's body, animation and track, if null).
         // `post`: the Moon post's parcel for him (its bit) and what he says as he takes it (RaceTrackStory.MoonPost).
+        // `pours`: what he says as he fills Dottie's flask with coffee, while there is room in it (RaceTrackStory.CoffeeStops).
         public int Someone(string name, int like, double x, double z, int beta, MoonAct[] acts, string? track = null, int reach = 1500, bool alone = false, int hold = 0, bool stops = true, bool shadow = true,
-            int y = Floor, string? onMended = null, bool last = false, (int Bit, MoonBaseLine Line)? post = null)
+            int y = Floor, string? onMended = null, bool last = false, (int Bit, MoonBaseLine Line)? post = null, MoonBaseLine? pours = null)
         {
             var a = Actor(acts[0].Body, x, y, z, beta, stops, shadow ? 0u : 0x1000u);
             var (own, _) = (a.Entity, a.Entity = like); a.CoulObj = 0;
@@ -102,7 +103,7 @@ internal static partial class RaceTrackStory
             string Ask(string when, MoonAct act) => $@"        if ({when})
         {{
             set_var_cube({MoonTurn}, {MoonAsked});
-            {(post is { } p ? PostOr(p.Bit, say(p.Line), $"message({say(act.Line)});") : $"message({say(act.Line)});")}
+            {(post is { } p ? PostOr(p.Bit, say(p.Line), $"message({say(act.Line)});") : pours is { } flask ? PouredBy(say(flask), $"                message({say(act.Line)});").Trim() : $"message({say(act.Line)});")}
         }}
 ";
             string Answers(MoonAct act) => $@"    if (0 == action() && {MoonWider} != var_cube({MoonTurn}))
@@ -499,7 +500,7 @@ void comportement_1()
             new(People.TeaMan, T(1), MoonBaseLine.TeaBefore, 1, 90),
             new(People.TeaMan, T(1), MoonBaseLine.TeaBefore, 1, 90),
             new(People.TeaMan, T(1), MoonBaseLine.TeaWon, 1, 90),
-        }, MoonGo(1, T(1), t[0]) + MoonDo(50, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(2, T(1), t[1], t[2], t[3], t[4]) + MoonDo(51, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(6, T(1), t[5], t[6], t[7]) + "goto(label_1);\n\n" + MoonHeld(90, T(0), false), hold: 1050, shadow: false, last: true);
+        }, MoonGo(1, T(1), t[0]) + MoonDo(50, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(2, T(1), t[1], t[2], t[3], t[4]) + MoonDo(51, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(6, T(1), t[5], t[6], t[7]) + "goto(label_1);\n\n" + MoonHeld(90, T(0), false), hold: 1050, shadow: false, last: true, pours: MoonBaseLine.TeaFlask);
         r.Post(Things.PostDispatch, 6.4, 11.4, 400, PostToDispatch);
     }
 }

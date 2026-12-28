@@ -17,6 +17,8 @@ internal static partial class RaceTrackStory
         Sweeper, CustomsAsk, DeclLicence, DeclHelmet, DeclNothing, CustomsOk, CustomsFoot, StoreFind, StoreSince, StoreHave, StoreDone, LiftPorter, NookPorter,
         // the Temple Road
         KeeperCar, KeeperFoot, KeeperHint, KeeperSanctum, StudentScaffold, StudentSigns, StudentCamp, StudentDig, Miner, Sanctum, Foreman,
+        // the yard's cook again, Dottie's flask held out (RaceTrackStory.CoffeeStops)
+        CookFlask,
     }
 
     private static readonly string[][] BuLines =
@@ -610,6 +612,16 @@ internal static partial class RaceTrackStory
             "Caseta, focos, cajas: el astillero empieza aquí. Cruza la puerta y sigue bajando. No tiene pérdida. Es del tamaño del templo.",
             "Baracca, fari, casse: il cantiere comincia qui. Passa il cancello e continua a scendere. Non puoi sbagliare. È grande quanto il tempio.",
             "Cabine, holofotes, caixas: o estaleiro começa aqui. Passe o portão e continue descendo. Não tem como errar. Ele é do tamanho do templo.",
+        },
+        // CookFlask (Dottie's flask: RaceTrackStory.CoffeeStops)
+        new[]
+        {
+            "Is that a flask? Hand it over. Yard coffee: black as engine oil, and about as thick.",
+            "C'est un thermos, ça ? Donne. Le café du chantier : noir comme de l'huile de moteur, et presque aussi épais.",
+            "Ist das eine Thermosflasche? Her damit. Werftkaffee: schwarz wie Motoröl und fast genauso dick.",
+            "¿Eso es un termo? Pásamelo. Café del astillero: negro como el aceite de motor, y casi igual de espeso.",
+            "Quello è un thermos? Dammelo. Caffè del cantiere: nero come l'olio motore, e quasi altrettanto denso.",
+            "Isso é um termo? Passa para cá. Café do estaleiro: preto como óleo de motor, e quase tão grosso.",
         },
     };
 }

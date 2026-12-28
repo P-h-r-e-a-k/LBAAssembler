@@ -543,7 +543,7 @@ void comportement_1()
             s.Add(Person(46, 27, 20.6, Y, 0), Line(BuLine.PilotA));
             s.Add(Walker(Person(143, 24.5, 21.2, Y, 1024)), Line(BuLine.PilotB), Walk(s.Pt(BuC(31.5), Y, BuC(21.2)), s.Pt(BuC(24.5), Y, BuC(21.2))));
             s.Add(Person(54, 51.2, 24.6, Y, 3072), Line(BuLine.Customer));
-            s.Add(Person(142, 22.5, 59.2, Y, 2048), Line(BuLine.Cook));
+            s.Add(Person(142, 22.5, 59.2, Y, 2048), BuTalker(PouredBy(Say(BuLine.CookFlask), $"                message({Say(BuLine.Cook)});").TrimEnd()));
             s.Add(Person(133, 24.5, 57.3, Y, 3072), Line(BuLine.OffShiftA));
             s.Add(Person(48, 21.3, 57.8, Y, 1024), Line(BuLine.OffShiftB));
             s.Add(Walker(Person(56, 12.5, 48.6, Y, 1024)), Line(BuLine.PorterA), Walk(s.Pt(BuC(36), Y, BuC(49.6)), s.Pt(BuC(12.5), Y, BuC(48.6))));

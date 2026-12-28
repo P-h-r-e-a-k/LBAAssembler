@@ -383,6 +383,22 @@ internal static partial class BuTemple
         r.Lit(tin, (p, n) => n.Z < -0.5f && p.Y > YardY + 140 && p.Y < YardY + 330 && Tex.Wrap((int)p.X, 512) > 150 && Tex.Wrap((int)p.X, 512) < 400, Amber * 255, 1.2f,
             new Prim[] { PBox.Of(C(21), YardY, C(60), C(25), YardY + 500, C(61), 12) });
         r.Add(Tex.Plain(60, 64, 70), PRound.Of(V(C(24.5f), YardY + 500, C(60.5f)), 50, 500));
+        // (the coffee's urn on the range, its lid and its tap over a mug on the cook's side, more mugs by it, and the word on the range's
+        // back, to the camera: the cook fills Dottie's flask -- RaceTrackStory.CoffeeStops, 2026-12-28)
+        {
+            float ux = C(21.8f), uz = C(60.5f), top = YardY + 500;
+            var steel = Tex.Steel(Tex.Rgb(196, 198, 202), 128, 6, 2, 0.05f);
+            r.Add(dark, PRound.Of(V(ux, top, uz), 118, 40)); r.Add(steel, PRound.Of(V(ux, top + 40, uz), 122, 300));
+            r.Add(Tex.Plain(176, 128, 60), PRound.Of(V(ux, top + 96, uz), 127, 22)); r.Add(Tex.Plain(176, 128, 60), PRound.Of(V(ux, top + 300, uz), 127, 22));
+            r.Add(steel, PBall.Of(V(ux, top + 340, uz), V(118, 62, 118))); r.Add(dark, PBall.Of(V(ux, top + 414, uz), 26));
+            foreach (var s in new[] { -1f, 1f }) r.Add(dark, PBox.At(V(ux + s * 140, top + 230, uz), V(34, 26, 90), 8));
+            r.Add(dark, PRound.Along(V(ux, top + 120, uz - 110), V(ux, top + 120, uz - 190), 18)); r.Add(Tex.Plain(190, 50, 40), PBox.At(V(ux, top + 152, uz - 182), V(52, 16, 16), 4));
+            foreach (var (mx, mz, ink) in new[] { (22.6f, 60.35f, Tex.Rgb(200, 190, 160)), (22.95f, 60.65f, Tex.Rgb(70, 120, 160)), (23.3f, 60.4f, Tex.Rgb(180, 66, 50)) })
+            {
+                r.Add(Tex.Plain(ink), PRound.Of(V(C(mx), top, C(mz)), 44, 92, 48)); r.Add(Tex.Plain(48, 28, 16), PRound.Of(V(C(mx), top + 90, C(mz)), 40, 5));
+            }
+            r.Add(Words(Tex.Plain(40, 84, 170), "COFFEE", 2, C(22) + 20, YardY + 190, 13, White), PBox.Of(C(21.9f), YardY + 140, C(61), C(23.15f), YardY + 330, C(61) + 26, 4));
+        }
         r.Block(21, 24, YardL + 1, YardL + 3, 60, 60);
         r.Add(bench, PRound.Of(V(C(23), YardY + 240, C(57)), 330, 36)); r.Add(dark, PRound.Of(V(C(23), YardY, C(57)), 50, 240));
         foreach (var a in new[] { 0.4f, 2.2f, 4.2f }) r.Add(Tex.Plain(170, 60, 50), PRound.Of(V(C(23) + 520 * MathF.Cos(a), YardY, C(57) + 520 * MathF.Sin(a)), 90, 150));

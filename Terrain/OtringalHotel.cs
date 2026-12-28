@@ -311,6 +311,9 @@ internal static class OtringalHotel
         Unshadow(suite, 1, 4, 2, 7);
         Unshadow(suite, 10, 11, 3, 9);
         Unshadow(suite, 13, 16, 2, 5, 13);
+        // (the little chair by the lamp at the west wall, cell (1, 10), out: the suite's coffee machine stands there -- RaceTrackStory.CoffeeStops)
+        Clear(suite, 1, 1, 10, 10, 1);
+        Unshadow(suite, 1, 1, 10, 10);
         PlainFront(suite, 13, 23, 12, b.Cells, 3);
         PlainFront(suite, 25, 32, 11, bath.Cells, 3);
         OpenDoor(suite, DoorA - 1, 12, 3);

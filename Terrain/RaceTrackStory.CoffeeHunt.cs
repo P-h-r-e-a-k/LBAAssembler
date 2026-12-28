@@ -272,12 +272,12 @@ internal static partial class RaceTrackStory
         new[] { "Ahh, hot as ever! Three cups left.", "Ahh, toujours aussi chaud ! Il reste trois tasses.", "Ahh, heiß wie eh und je! Noch drei Tassen.", "¡Ahh, caliente como siempre! Quedan tres tazas.", "Ahh, caldo come sempre! Restano tre tazze.", "Ahh, quente como sempre! Restam três chávenas." },
         new[]
         {
-            "The flask's empty. Fill it at Citadel Cycles' bar, or from the pot at home.",
-            "Le thermos est vide. Remplis-le au bar de Citadel Cycles, ou à la cafetière de la maison.",
-            "Die Flasche ist leer. Füll sie an der Bar von Citadel Cycles auf oder an der Kanne zu Hause.",
-            "El termo está vacío. Llénalo en el bar de Citadel Cycles o con la cafetera de casa.",
-            "Il thermos è vuoto. Riempilo al bar di Citadel Cycles o con la caffettiera di casa.",
-            "O termo está vazio. Enche-o no bar da Citadel Cycles ou na cafeteira de casa.",
+            "The flask's empty. The bar at Citadel Cycles will fill it, or the pot at home, or any warm pot along the way.",
+            "Le thermos est vide. On le remplit au bar de Citadel Cycles, à la cafetière de la maison, ou à toute cafetière encore chaude en chemin.",
+            "Die Flasche ist leer. Auffüllen geht an der Bar von Citadel Cycles, an der Kanne zu Hause oder an jeder warmen Kanne unterwegs.",
+            "El termo está vacío. Se rellena en el bar de Citadel Cycles, con la cafetera de casa o con cualquier cafetera caliente del camino.",
+            "Il thermos è vuoto. Si riempie al bar di Citadel Cycles, con la caffettiera di casa o con qualunque caffettiera calda lungo la strada.",
+            "O termo está vazio. Enche-se no bar da Citadel Cycles, na cafeteira de casa ou em qualquer cafeteira quente pelo caminho.",
         },
     };
 
@@ -293,12 +293,12 @@ internal static partial class RaceTrackStory
     };
     private static readonly string[][] FlaskTexts =
     {
-        new[] { "You've found Dottie's pit-stop flask, full! Use it from the inventory for a cup: quicker on foot for five minutes.", "Dottie's pit-stop flask", "Four cups, hot forever. A cup makes you quicker on foot for five minutes, quicker still if the last is still working. Fill it at Citadel Cycles or from the pot at home." },
-        new[] { "Tu as trouvé le thermos de ravitaillement de Dottie, plein ! Utilise-le depuis l'inventaire pour une tasse : plus rapide à pied pendant cinq minutes.", "Le thermos de ravitaillement de Dottie", "Quatre tasses, chaudes pour toujours. Une tasse te rend plus rapide à pied pendant cinq minutes, plus encore si la précédente agit toujours. Remplis-le chez Citadel Cycles ou à la cafetière de la maison." },
-        new[] { "Du hast Dotties Boxenstopp-Thermosflasche gefunden, voll! Benutze sie im Inventar für eine Tasse: fünf Minuten lang schneller zu Fuß.", "Dotties Boxenstopp-Thermosflasche", "Vier Tassen, für immer heiß. Eine Tasse macht dich fünf Minuten lang schneller zu Fuß, noch schneller, wenn die letzte noch wirkt. Füll sie bei Citadel Cycles auf oder an der Kanne zu Hause." },
-        new[] { "¡Has encontrado el termo de asistencia de Dottie, lleno! Úsalo desde el inventario para tomar una taza: más rápido a pie durante cinco minutos.", "El termo de asistencia de Dottie", "Cuatro tazas, calientes para siempre. Una taza te hace más rápido a pie durante cinco minutos, y más aún si la anterior sigue haciendo efecto. Llénalo en Citadel Cycles o con la cafetera de casa." },
-        new[] { "Hai trovato il thermos da pit-stop di Dottie, pieno! Usalo dall'inventario per una tazza: più veloce a piedi per cinque minuti.", "Il thermos da pit-stop di Dottie", "Quattro tazze, calde per sempre. Una tazza ti rende più veloce a piedi per cinque minuti, ancora di più se la precedente fa ancora effetto. Riempilo da Citadel Cycles o con la caffettiera di casa." },
-        new[] { "Encontraste o termo de assistência da Dottie, cheio! Usa-o no inventário para uma chávena: mais rápido a pé durante cinco minutos.", "O termo de assistência da Dottie", "Quatro chávenas, quentes para sempre. Uma chávena torna-te mais rápido a pé durante cinco minutos, e ainda mais se a anterior ainda fizer efeito. Enche-o na Citadel Cycles ou na cafeteira de casa." },
+        new[] { "You've found Dottie's pit-stop flask, full! Use it from the inventory for a cup: quicker on foot for five minutes.", "Dottie's pit-stop flask", "Four cups, hot forever. A cup makes you quicker on foot for five minutes, quicker still if the last is still working. Fill it at Citadel Cycles, from the pot at home, or from any warm pot on the way." },
+        new[] { "Tu as trouvé le thermos de ravitaillement de Dottie, plein ! Utilise-le depuis l'inventaire pour une tasse : plus rapide à pied pendant cinq minutes.", "Le thermos de ravitaillement de Dottie", "Quatre tasses, chaudes pour toujours. Une tasse te rend plus rapide à pied pendant cinq minutes, plus encore si la précédente agit toujours. Remplis-le chez Citadel Cycles, à la cafetière de la maison ou à toute cafetière chaude en chemin." },
+        new[] { "Du hast Dotties Boxenstopp-Thermosflasche gefunden, voll! Benutze sie im Inventar für eine Tasse: fünf Minuten lang schneller zu Fuß.", "Dotties Boxenstopp-Thermosflasche", "Vier Tassen, für immer heiß. Eine Tasse macht dich fünf Minuten lang schneller zu Fuß, noch schneller, wenn die letzte noch wirkt. Füll sie bei Citadel Cycles auf, an der Kanne zu Hause oder an jeder warmen Kanne unterwegs." },
+        new[] { "¡Has encontrado el termo de asistencia de Dottie, lleno! Úsalo desde el inventario para tomar una taza: más rápido a pie durante cinco minutos.", "El termo de asistencia de Dottie", "Cuatro tazas, calientes para siempre. Una taza te hace más rápido a pie durante cinco minutos, y más aún si la anterior sigue haciendo efecto. Llénalo en Citadel Cycles, con la cafetera de casa o con cualquier cafetera caliente del camino." },
+        new[] { "Hai trovato il thermos da pit-stop di Dottie, pieno! Usalo dall'inventario per una tazza: più veloce a piedi per cinque minuti.", "Il thermos da pit-stop di Dottie", "Quattro tazze, calde per sempre. Una tazza ti rende più veloce a piedi per cinque minuti, ancora di più se la precedente fa ancora effetto. Riempilo da Citadel Cycles, con la caffettiera di casa o con qualunque caffettiera calda lungo la strada." },
+        new[] { "Encontraste o termo de assistência da Dottie, cheio! Usa-o no inventário para uma chávena: mais rápido a pé durante cinco minutos.", "O termo de assistência da Dottie", "Quatro chávenas, quentes para sempre. Uma chávena torna-te mais rápido a pé durante cinco minutos, e ainda mais se a anterior ainda fizer efeito. Enche-o na Citadel Cycles, na cafeteira de casa ou em qualquer cafeteira quente pelo caminho." },
     };
 
     // ---- the Citadel's lines (file 3) ----

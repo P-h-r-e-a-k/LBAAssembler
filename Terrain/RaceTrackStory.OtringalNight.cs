@@ -876,6 +876,7 @@ void comportement_2()
     // moment, shut, Twinsen free. The lobby's only with a room booked tonight.
     // A floor's lift: Action before it -- the doors open, Twinsen walks into them and so into the lift car (LIFT_RIDE the floor he's going
     // to); come back from the car -- the doors open, he walks out of them, they shut behind him
+    // (not from the lobby's coffee machine beside it: Action there is the coffee's -- RaceTrackStory.CoffeeStops)
     private static string LiftLife(Func<OtringalLine, int> say, string when, int rideTo, int arrive, bool needsRoom) => $@"void comportement_0()
 {{
     if ({arrive} == var_game({HotelLiftRide}))
@@ -897,7 +898,7 @@ void comportement_1()
 {{
     swif (1 == action())
     {{
-        if (1300 > distance(0) && {Driving} != comportement_hero())
+        if (1300 > distance(0) && {Driving} != comportement_hero(){(needsRoom ? $" && {CoffeeZone} != zone_obj(0)" : "")})
         {{
 {(needsRoom ? $@"            if ({when} && {DayQualified} == var_game({OtringalDay}) && {NightClassic} <= var_game({QNight}))
             {{

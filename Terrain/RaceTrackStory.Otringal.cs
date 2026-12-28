@@ -1227,6 +1227,8 @@ void comportement_1()
         OtringalDays(b, report, Say, otringal);
         // (the night at the Imperial Hotel, the lift and its upper floor, and the coil's fetch quest: RaceTrackStory.OtringalNight)
         OtringalNight(b, Say, otringal);
+        // (the hotel's coffee machines, the lobby's and the rooms': RaceTrackStory.CoffeeStops)
+        HotelCoffee(b);
         // (Golum on his throne in the Casino's upstairs room, the jackpot room that was: RaceTrackStory.Golum.cs -- the room's props in every
         // chapter, Golum while `when` holds, his Action answer `talk`)
         // (his talk: the bout's offer, its stake -- RaceTrackStory.OtringalGrid; his watch: its result, his word and his pay)

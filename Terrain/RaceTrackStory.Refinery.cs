@@ -17,6 +17,8 @@ internal enum RefineryLine
     MessTea, MessWindow, MessAfter, SampleTags,
     // (the man off shift again, once De La Fontaine has been met)
     MessNap,
+    // (Twinsen at the mess room's stove, its coffee into Dottie's flask or a mug: RaceTrackStory.CoffeeStops)
+    MessPotFill, MessPotCup,
 }
 
 internal static partial class RaceTrackStory
@@ -238,6 +240,26 @@ internal static partial class RaceTrackStory
             "Se acabaron los paseos de un lado a otro sobre nuestras cabezas. He dormido sin oír ni la sirena.",
             "Basta con quell'andare avanti e indietro sopra le nostre teste. Ho dormito senza sentire nemmeno la sirena.",
             "Acabou-se o andar para trás e para a frente por cima das nossas cabeças. Dormi sem sequer ouvir o apito.",
+        },
+        // MessPotFill (Dottie's flask: RaceTrackStory.CoffeeStops)
+        new[]
+        {
+            "That's coffee on the stove, and it's been stewing since the early shift. The flask won't mind.",
+            "C'est du café, sur le poêle, et il mijote depuis l'équipe du matin. Le thermos ne s'en plaindra pas.",
+            "Das auf dem Ofen ist Kaffee, und er kocht seit der Frühschicht vor sich hin. Der Flasche macht das nichts.",
+            "Eso de la estufa es café, y lleva cociéndose desde el primer turno. Al termo no le importará.",
+            "Quello sulla stufa è caffè, e sobbolle dal primo turno. Il thermos non si lamenterà.",
+            "Aquilo no fogão é café, e está a ferver desde o primeiro turno. O termo não se vai queixar.",
+        },
+        // MessPotCup
+        new[]
+        {
+            "Phew! You could stand a spoon up in that!",
+            "Ouh ! La cuillère tiendrait debout là-dedans !",
+            "Puh! Da bleibt ja der Löffel drin stehen!",
+            "¡Uf! ¡Ahí dentro la cuchara se tiene de pie!",
+            "Uff! Qui dentro il cucchiaino sta in piedi da solo!",
+            "Uf! Aí dentro a colher fica em pé sozinha!",
         },
     };
 }

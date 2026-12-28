@@ -149,6 +149,15 @@ internal static partial class Refinery
             r.Add(Brushed(Teal * 1.5f), PRound.Of(V(x + 60, y + 728, z + 60), 118, 120, 88)); r.Add(Tex.Plain(Teal), PRound.Of(V(x + 60, y + 848, z + 60), 70, 22)); r.Add(Tex.Plain(Black), PBall.Of(V(x + 60, y + 884, z + 60), 22));
             r.Add(Brushed(Teal * 1.5f), PRound.Along(V(x + 140, y + 780, z + 110), V(x + 232, y + 860, z + 168), 26, 16));
             r.Add(Tex.Plain(Black), PRound.Along(V(x - 30, y + 960, z + 60), V(x + 150, y + 960, z + 60), 15)); foreach (var k in new[] { -30f, 150 }) r.Add(Tex.Plain(Black), PRound.Along(V(x + k, y + 960, z + 60), V(x + 60 + (k > 0 ? 100 : -100), y + 810, z + 60), 9));
+            // (and the coffee: a red enamel pot beside the kettle, its rims black, its lid, its spout to the room and its ear -- Dottie's
+            // flask is filled from it, RaceTrackStory.CoffeeStops, 2026-12-28)
+            {
+                float cx = x - 142, cz = z + 78, top = y + 728; var red = new Vector3(184, 50, 40);
+                r.Add((p, n) => red * (0.9f + 0.16f * Tex.Noise(p, 26)), PRound.Of(V(cx, top, cz), 82, 176, 56)); r.Add(Tex.Plain(Black * 1.5f), PRound.Of(V(cx, top, cz), 85, 12)); r.Add(Tex.Plain(Black * 1.5f), PRound.Of(V(cx, top + 172, cz), 60, 12));
+                r.Add(Tex.Plain(red), PBall.Of(V(cx, top + 184, cz), V(52, 26, 52))); r.Add(Tex.Plain(Black), PBall.Of(V(cx, top + 220, cz), 17));
+                r.Add(Tex.Plain(red), PRound.Along(V(cx + 10, top + 74, cz + 60), V(cx + 34, top + 170, cz + 128), 25, 15));
+                foreach (var (a, b) in new[] { (V(cx - 62, top + 150, cz - 18), V(cx - 122, top + 138, cz - 34)), (V(cx - 122, top + 138, cz - 34), V(cx - 118, top + 54, cz - 32)), (V(cx - 118, top + 54, cz - 32), V(cx - 74, top + 36, cz - 20)) }) r.Add(Tex.Plain(Black * 1.5f), PRound.Along(a, b, 12));
+            }
             r.Lamps.Add(new BrickBake.PointLamp(V(x, y + 380, z + 420), new Vector3(1.2f, 0.6f, 0.2f), 1300));
             r.Stop(19, 20, F, F + 6, Z0, Z0 + 1);
         }
@@ -216,7 +225,21 @@ internal static partial class Refinery
 
         // ---- the two of them (the second one pours himself a mug: the farm's gardener's pour, the game's own steps aside each time round)
         Somebody(r, "tea", RefineryPeople.TeaDrinker, C(13.5f), y, C(15.6f), 1024, Either($"6 <= var_game({Plant})", Say(w, RefineryLine.MessAfter, 4), Say(w, RefineryLine.MessTea, 4)));
-        Somebody(r, "napper", RefineryPeople.Napper, C(18.6f), y, C(15.4f), 3072, Either($"6 <= var_game({Plant})", Say(w, RefineryLine.MessNap, 4), Say(w, RefineryLine.MessWindow, 4)), FrancoFarm.FarmRoom.GardenerIdle);
+        // (not while Twinsen is at the stove, two steps from him: Action there is the coffee's)
+        const int AtStove = 7;
+        Somebody(r, "napper", RefineryPeople.Napper, C(18.6f), y, C(15.4f), 3072, $"            if ({AtStove} != zone_obj(0))\n            {{\n{Either($"6 <= var_game({Plant})", Say(w, RefineryLine.MessNap, 5), Say(w, RefineryLine.MessWindow, 5), 4)}            }}\n", FrancoFarm.FarmRoom.GardenerIdle);
+        // ---- the stove's coffee, from its front or its side: into Dottie's flask, or a mug (RaceTrackStory.CoffeeStops)
+        r.Sense(AtStove, C(18), C(21) - 1, y - 100, y + 1500, C(11), C(14.1f));
+        r.Put(RaceTrackScenes.InvisibleHelper((int)C(19.75f), (int)y + 780, (int)north + 500), $@"void comportement_0()
+{{
+    swif (1 == action())
+    {{
+        if ({AtStove} == zone_obj(0))
+        {{
+{RaceTrackStory.PotOfCoffee(w.Say(RefineryLine.MessPotFill), w.Say(RefineryLine.MessPotCup))}        }}
+    }}
+}}
+", null, "coffee");
         View(r, 1, X0 - 1, X1 + 2, F - 1, Top + 2, Z0 - 1, MessOut + 2, 16, F + 2, 16);
         return r;
     }
