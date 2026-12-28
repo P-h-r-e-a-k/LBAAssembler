@@ -15,7 +15,8 @@ namespace LBAAssembler.Terrain.DottieCave;
 //     before the painted note with 382 at 15: his lead-in, 382 to 16, the note shown (RaceTrackStory.NoteGiven). Opened, the valves stand open and the
 //     grate open on every visit.
 //   - The camp (184): Action before the chest with the grate open (CampOpen): its lid lifts, his lead-in, the flask found (its square,
-//     FlaskSlot, its item flag) full (FlaskDrinks to FlaskFull), DottieCave to ChestOpened, 382 to 17, the last note shown -- the chest
+//     FlaskSlot, its item flag) full (FlaskDrinks to FlaskFull), her book left in the chest in its place (its inventory square is the
+//     flask's now: the user, 2026-12-28), DottieCave to ChestOpened, 382 to 17, the last note shown -- the chest
 //     open and empty after; Action before the table, the gramophone, the stove, the bed or the poster: a line of his.
 internal static partial class DottieCaves
 {
@@ -343,6 +344,8 @@ void comportement_2()
         found_object({FlaskSlot});
         set_var_game({FlaskSlot}, 1);
         set_var_game({FlaskDrinks}, {FlaskFull});
+        message({say(Line.BookBack)});
+        set_var_game({RaceTrackStory.PaceBookSlot}, 0);
         set_var_game({DottieCave}, {ChestOpened});
         {RaceTrackStory.NoteGiven(17)}
         set_comportement(comportement_1);

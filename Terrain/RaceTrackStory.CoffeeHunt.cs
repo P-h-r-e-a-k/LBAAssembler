@@ -75,6 +75,9 @@ internal static partial class RaceTrackStory
         $"pace_note_wait=8 253 {HuntDesertChapter} {WaitFerry}\n" +
         $"flask={FlaskSlot} {FlaskDrinks} {FlaskText}\n" +
         "coffee_levels=135 153 163 170\n" +
+        // (the flask in the book's square, which is empty by then: the book stays in the chest the flask was in -- the user, 2026-12-28: "To save
+        // an inventory square let's have Dottie's flask replace her pace-note book")
+        $"inv_box={FlaskSlot} {PaceBookSlot}\n" +
         $"inv_own={PaceBookSlot}\ninv_own={FlaskSlot}\n";
 
     // ---- file 2: the notes, the book's waits, the flask's words, the two things' found/name/description ----

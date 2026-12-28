@@ -9,6 +9,7 @@ internal static partial class DottieCaves
     {
         WallLead, WallAgain, ValveWhichOrder, ValvesDone, Wrong, Opened, GrateShut, Boiler,
         ChestLead, ChestEmpty, ChestStuck, MapTable, Gramophone, Stove, Cot, Poster,
+        BookBack,
     }
 
     internal static readonly string[][] Lines =
@@ -96,12 +97,12 @@ internal static partial class DottieCaves
         },
         new[]
         {
-            "The chest is empty now. It still smells of coffee.",
-            "La malle est vide, maintenant. Elle sent encore le café.",
-            "Die Kiste ist jetzt leer. Sie riecht noch nach Kaffee.",
-            "El baúl está vacío. Todavía huele a café.",
-            "Il baule ora è vuoto. Sa ancora di caffè.",
-            "O baú agora está vazio. Ainda cheira a café.",
+            "Only Dottie's pace-note book in there now. It's earned its rest, and it still smells of coffee.",
+            "Il n'y a plus que le carnet de notes de Dottie là-dedans. Il a bien mérité son repos, et ça sent encore le café.",
+            "Nur noch Dotties Aufschrieb-Heft liegt darin. Es hat sich seine Ruhe verdient, und es riecht noch nach Kaffee.",
+            "Ya solo queda ahí dentro el cuaderno de notas de Dottie. Se ha ganado el descanso, y todavía huele a café.",
+            "Lì dentro ora c'è solo il quaderno delle note di Dottie. Si è meritato il riposo, e sa ancora di caffè.",
+            "Agora só lá está o caderno de notas da Dottie. Mereceu o descanso, e ainda cheira a café.",
         },
         new[]
         {
@@ -156,6 +157,16 @@ internal static partial class DottieCaves
             "«Rally del Desierto»: un coche saltando una duna en una nube de polvo. ¡Esa debe de ser Dottie en el asiento del copiloto!",
             "«Rally del Deserto»: un'auto che vola giù da una duna in una nuvola di polvere. Quella al posto del navigatore dev'essere Dottie!",
             "«Rali do Deserto»: um carro a voar de uma duna numa nuvem de pó. Aquela no lugar do navegador deve ser a Dottie!",
+        },
+        // (the chest, the flask found: her book left there in its place)
+        new[]
+        {
+            "And one last note for her book. The trail's run, so the book can keep the chest company. The flask's coming with me.",
+            "Et une dernière note pour son carnet. La piste est bouclée, alors le carnet peut tenir compagnie à la malle. Le thermos, lui, vient avec moi.",
+            "Und eine letzte Notiz für ihr Heft. Die Spur ist zu Ende, also kann das Heft der Kiste Gesellschaft leisten. Die Thermosflasche kommt mit mir.",
+            "Y una última nota para su cuaderno. El rastro ha terminado, así que el cuaderno puede hacerle compañía al baúl. El termo se viene conmigo.",
+            "E un'ultima nota per il suo quaderno. La pista è finita, quindi il quaderno può fare compagnia al baule. Il thermos viene con me.",
+            "E uma última nota para o caderno dela. O rasto acabou, por isso o caderno pode fazer companhia ao baú. O termo vem comigo.",
         },
     };
 }

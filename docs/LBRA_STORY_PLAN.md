@@ -127,6 +127,8 @@ and many already have names that fit our quests as they are, with no renaming:
 | 31 | Fragment of the Francos | ch7's prize |
 | 11 | Wannie's glove | ch9: the miner's lost glove |
 | 34 | Fragment of the Wannies | ch9's prize |
+| 22 | Horn | ch1-3: Dottie's pace-note book, till her flask takes its square |
+| 16 | Dissidents' Ring | ch3 on: Dottie's flask, in item 22's square |
 | 19 (holding 4) | Dissidents' Ring | ch10: the dissidents' token (item 16, its own, is Dottie's flask) |
 | 33 | Fragment of the Mosquibees | ch10's prize |
 | 18 | Ferryman's Song | ch11's prize: the ferryman sails for whoever sings it |
