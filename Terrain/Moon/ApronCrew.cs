@@ -32,6 +32,8 @@ internal static class ApronCrew
         (ApronSuit.Sweeper, "the sweeper"), (ApronSuit.PitCrew, "HAL's pit mechanic"), (ApronSuit.Electrician, "the lights' electrician"),
     };
 
+    // (the entity in a folder this was built into, -1 in another: nothing written)
+    public static int Find(string gameDirectory) => Everyone(gameDirectory).First() is var p ? ApronEntity.Find(gameDirectory, new ApronEntity.Look(p.Generic, p.Name, p.Body, PersonBox)) : -1;
     private static int entity = -1;
     private static string? madeIn;
     public static List<string> Log { get; private set; } = new();

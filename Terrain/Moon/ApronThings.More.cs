@@ -108,11 +108,11 @@ internal static partial class ApronThings
     }
     private static List<CharacterAnim> CartMoves()
     {
-        const float step = 181;                     // (a quarter turn of a wheel 115 across its half)
+        const int beat = 181 * 1000 / CartPace;     // (a quarter turn of a wheel 115 across its half is 181 along the ground)
         (int, Vector3)[] H(float nod, float turn, float tilt, float wheel) => new[] { (0, V(nod, Wrap(turn), tilt)), (0, V(wheel, 0, 0)), (0, V(wheel, 0, 0)) };
         return new()
         {
-            Rolling(CartRoll, "drives itself", 0, step, (200, H(3, 4, 0, 90)), (200, H(-2, 0, 2, 180)), (200, H(3, -5, 0, -90)), (200, H(-2, 0, -2, 0))),
+            Moves(CartRoll, "drives itself", 0, (beat, H(3, 4, 0, 90)), (beat, H(-2, 0, 2, 180)), (beat, H(3, -5, 0, -90)), (beat, H(-2, 0, -2, 0))),
             Moves(CartLook, "looks about", 1, (1, H(0, 0, 0, 0)), (900, H(0, 0, 0, 0)), (260, H(4, 62, 4, 0)), (900, H(4, 66, 4, 0)), (170, H(-14, 60, -12, 0)), (700, H(-14, 60, -12, 0)), (380, H(4, -58, 0, 0)), (1100, H(6, -64, 0, 0)),
                 (320, H(-22, 0, 0, 0)), (700, H(-24, 0, 10, 0)), (300, H(0, 0, 0, 0))),
             Moves(CartShake, "won't have it", 1, (1, H(0, 0, 0, 0)), (160, H(8, 34, 0, 0)), (200, H(8, -34, 0, 0)), (200, H(8, 34, 0, 0)), (180, H(4, 0, 0, 0)), (1300, H(-6, 0, 14, 0))),
@@ -121,28 +121,33 @@ internal static partial class ApronThings
     }
 
     // ---- B: the lights round Pad B: a ring of low lamps on the ground outside its striped edge, none where a car drives off to the west;
-    // dark, or one in four lit (four phases: they chase round)
+    // dark; or alight, every fourth of them at a time, round and round (their four bones: the glass alight comes up over the dark one and
+    // sinks into its collar again)
     public const float PadRing = 2560;
-    private static Body PadLights(byte[] header, int phase)
+    private static Body PadLights(byte[] header, bool on)
     {
-        var m = Mesh("the pad's lights");
+        var m = on ? Mesh("the pad's lights", -1, 0, 0, 0, 0) : Mesh("the pad's lights");
+        if (on) for (var b = 1; b <= 4; b++) m.Pivot(b, m.P(0, V(0, 0, 0)));
         for (var k = 0; k < 16; k++)
         {
             if (k is 7 or 8) continue;              // (the west side: the car's way)
             var (s, c) = MathF.SinCos((k + 0.5f) * MathF.Tau / 16); var at = V(c * PadRing, 0, s * PadRing);
-            var lit = phase >= 0 && k % 4 == phase;
-            TowerKit.Lathe(m, 0, at, Y, X, Z, new[] { (128f, 0f), (128f, 26f), (96f, 52f), (70f, 60f) }, 8, _ => Hazard);
+            TowerKit.Lathe(m, 0, at, Y, X, Z, new[] { (128f, 0f), (128f, 26f), (96f, 52f), (70f, 60f) }, on ? 6 : 8, _ => Hazard);
             var p = new[] { (72f, 58f), (66f, 112f), (36f, 146f), (0f, 156f) };
-            if (!lit) { TowerKit.Lathe(m, 0, at, Y, X, Z, p, 8, _ => new Finish(4 * 16 + 1, 0.7f)); continue; }
-            Glow(m, 0, at, Y, X, Z, p, 8, j => j == 2 ? LampWhite : j == 1 ? 244 : LampAmber);
+            TowerKit.Lathe(m, 0, at, Y, X, Z, on ? new[] { p[0], p[1], (0f, 140f) } : p, on ? 6 : 8, _ => new Finish(4 * 16 + 1, 0.7f));
+            if (!on) continue;
+            var b = 1 + k % 4;
+            Glow(m, b, at, Y, X, Z, p.Select(q => (q.Item1 * 1.18f, 50 + (q.Item2 - 50) * 1.12f)).ToArray(), 8, j => j == 2 ? LampWhite : j == 1 ? 244 : LampAmber);
             // (its light on the ground round it)
-            for (var i = 0; i < 8; i++) { var (s0, c0) = MathF.SinCos(i * MathF.Tau / 8); var (s1, c1) = MathF.SinCos((i + 1) * MathF.Tau / 8); TowerKit.Unlit(m, 0, 9 * 16 + 10, Y, at + V(c0 * 128, 8, s0 * 128), at + V(c1 * 128, 8, s1 * 128), at + V(c1 * 230, 8, s1 * 230), at + V(c0 * 230, 8, s0 * 230)); }
+            var ring = new[] { 132f, 236f }.Select(r => Enumerable.Range(0, 8).Select(i => { var (si, co) = MathF.SinCos(i * MathF.Tau / 8); return m.P(b, at + V(co * r, 9, si * r)); }).ToArray()).ToArray();
+            for (var i = 0; i < 8; i++) m.Out(new[] { ring[0][i], ring[0][(i + 1) % 8], ring[1][(i + 1) % 8], ring[1][i] }, 9 * 16 + 10, at - Y * 1000, unlit: true);
         }
         return m.ToBody(header);
     }
 
     // ---- D, E: a scanner on a roof: a pedestal with its gear housing, over it a wide curved reflector with its feed on an arm (one bone,
     // turning), a lamp on top
+    public const float ScannerScale = 0.8f;
     private static Body Scanner(byte[] header, bool on)
     {
         var m = Mesh("the scanner", -1, 0);
@@ -168,6 +173,8 @@ internal static partial class ApronThings
         // the feed: an arm out from under it, a horn looking back into it
         Pipe(m, 1, 22, Steel, V(0, 740, 0), V(0, 800, 380), V(0, 980, 640)); TowerKit.Lathe(m, 1, V(0, 1010, 660), Vector3.Normalize(V(0, 0.25f, -1)), X, Vector3.Normalize(V(0, 1, 0.25f)), new[] { (40f, -60f), (44f, 0f), (96f, 110f), (80f, 100f), (30f, 20f), (0f, 18f) }, 8, _ => Red);
         Lamp(m, 1, V(0, 1480, -60), Y, 52, on ? LampRed : -1); TowerKit.Rod(m, 1, V(0, 1300, -110), V(0, 1480, -60), 18, Steel, 5);
+        // (the triangle door's roof has the race's road over it: the plan's metre and a half of them and room to turn)
+        m.ScaleAll(ScannerScale);
         return m.ToBody(header);
     }
 
@@ -351,7 +358,11 @@ internal static partial class ApronThings
         yield return (CartOn, "the cart", Cart(header, true, false), cart);
         yield return (CartFlags, "the cart with the marshal's flags", Cart(header, true, true), cart);
         yield return (BarrowParked, "the barrow, set down", Barrow(header), none);
-        for (var k = -1; k < 4; k++) yield return (PadLightsOff + k + 1, k < 0 ? "the pad's lights, out" : $"the pad's lights, phase {k}", PadLights(header, k), none);
+        // (one of the four up, the next coming)
+        (int, Vector3)[] Lit(int up) => Enumerable.Range(0, 4).Select(b => (1, V(0, b == up ? 0 : -190, 0))).ToArray();
+        var chase = Moves(Chase, "round and round", 0, Enumerable.Range(0, 4).SelectMany(k => new[] { (60, Lit(k)), (330, Lit(k)) }).ToArray());
+        yield return (PadLightsOff, "the pad's lights, out", PadLights(header, false), new() { StillMove(), chase });
+        yield return (PadLightsOn, "the pad's lights, alight", PadLights(header, true), new() { StillMove(), chase });
         yield return (ScannerOff, "the scanner, still", Scanner(header, false), new() { StillMove(), dish });
         yield return (ScannerOn, "the scanner", Scanner(header, true), new() { StillMove(), dish });
         yield return (MastOff, "the signal mast, dark", Mast(header, false), none);

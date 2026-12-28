@@ -17,15 +17,18 @@ internal static partial class ApronThings
         LifterDead = 13, LifterEmpty = 14, LifterLoaded = 15,
         Bowser = 16, PumpDead = 17, PumpOn = 41, Hose = 18, DrumsFull = 19, DrumsShort = 20,
         CartDead = 21, CartOn = 22, CartFlags = 23, BarrowParked = 24,
-        PadLightsOff = 25,                  // (the four phases of the chase: 26-29)
+        PadLightsOff = 25, PadLightsOn = 26,
         ScannerOff = 30, ScannerOn = 31, MastOff = 32, MastOn = 33, HornPost = 34,
         Tripod = 35, RoverOnJacks = 36, Slab = 37, ShuttleA = 38, ShuttleB = 39, LooseCrate = 40;
 
     // the animations
     public const int Still = 0, SlideDown = 1, AtFoot = 2,
         RollLow = 10, RollHigh = 11, BackLow = 12, BackHigh = 13, ForkLow = 14, ForkPick = 15, ForkTwo = 16, ForkThree = 17, ForkFromTwo = 18, ForkFromThree = 19, ForkCarry = 20,
-        CartRoll = 30, CartLook = 31, CartShake = 32, DishTurn = 40, HoseRun = 50;
+        RollTwo = 21, RollThree = 22, BackTwo = 23, BackThree = 24,
+        CartRoll = 30, CartLook = 31, CartShake = 32, DishTurn = 40, HoseRun = 50, Chase = 60;
     public const int AnimBones = 8;
+    // (what drives itself glides from point to point in the game, its wheels turning on the spot at the pace that goes with it: units a second)
+    public const int LifterPace = 700, CartPace = 900;
 
     private static readonly Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
@@ -328,19 +331,22 @@ internal static partial class ApronThings
         return m.ToBody(header);
     }
     // the forks' heights over the ground: empty, as it carries, and with the crate's middle at the stack's second and third courses
-    private const float Carry = 230, Two = 1.5f * Course - CrateMid - 22, Three = 2.5f * Course - CrateMid - 22;
+    // (down is where they go in under a crate on the lighter's lane: AtRest, its rollers off the ground)
+    private const float Low = 34 + 40 + 190 - CrateMid - 28, Carry = 230, Two = 1.5f * Course - CrateMid - 28, Three = 2.5f * Course - CrateMid - 28;
     private static List<CharacterAnim> LifterMoves()
     {
         const float step = 165;             // (a quarter turn of a wheel 105 across its half)
-        CharacterAnim Roll(int g, string n, float fork, float way) => Rolling(g, n, 0, way * step, Enumerable.Range(1, 4).Select(k =>
-            (150, new[] { (1, V(0, fork + (k % 2 == 0 ? 5 : 0), 0)), (0, V(Wrap(way * 90 * k), 0, 0)), (0, V(Wrap(way * 90 * k), 0, 0)) })).ToArray());
+        CharacterAnim Roll(int g, string n, float fork, float way) => Moves(g, n, 0, Enumerable.Range(1, 4).Select(k =>
+            ((int)(step * 1000 / LifterPace), new[] { (1, V(0, fork + (k % 2 == 0 ? 5 : 0), 0)), (0, V(Wrap(way * 90 * k), 0, 0)), (0, V(Wrap(way * 90 * k), 0, 0)) })).ToArray());
         CharacterAnim Fork(int g, string n, float a, float b, int ms) => Moves(g, n, 3, (1, new[] { (1, V(0, a, 0)) }), (160, new[] { (1, V(0, a + (b - a) * 0.08f, 0)) }), (ms, new[] { (1, V(0, a + (b - a) * 0.95f, 0)) }), (180, new[] { (1, V(0, b, 0)) }));
         return new()
         {
-            Roll(RollLow, "rolls, its forks down", 6, 1), Roll(RollHigh, "rolls with a load", Carry, 1), Roll(BackLow, "backs away, its forks down", 6, -1), Roll(BackHigh, "backs away, its forks up", Carry, -1),
-            Moves(ForkLow, "waits, its forks down", 0, (1000, new[] { (1, V(0, 6, 0)) })), Moves(ForkCarry, "waits with a load", 0, (1000, new[] { (1, V(0, Carry, 0)) })),
-            Fork(ForkPick, "takes a crate", 34, Carry, 520), Fork(ForkTwo, "lifts to the second course", Carry, Two, 420), Fork(ForkThree, "lifts to the third course", Carry, Three, 900),
-            Fork(ForkFromTwo, "forks down from the second", Two - 16, 6, 520), Fork(ForkFromThree, "forks down from the third", Three - 16, 6, 900),
+            Roll(RollLow, "rolls, its forks down", Low, 1), Roll(RollHigh, "rolls with a load", Carry, 1), Roll(BackLow, "backs away, its forks down", Low, -1), Roll(BackHigh, "backs away, its forks up", Carry, -1),
+            Roll(RollTwo, "rolls in at the second course", Two + 14, 1), Roll(RollThree, "rolls in at the third course", Three + 14, 1),
+            Roll(BackTwo, "backs out of the second course", Two - 16, -1), Roll(BackThree, "backs out of the third course", Three - 16, -1),
+            Moves(ForkLow, "waits, its forks down", 0, (1000, new[] { (1, V(0, Low, 0)) })), Moves(ForkCarry, "waits with a load", 0, (1000, new[] { (1, V(0, Carry, 0)) })),
+            Fork(ForkPick, "takes a crate", Low, Carry, 520), Fork(ForkTwo, "lifts to the second course", Carry, Two + 14, 420), Fork(ForkThree, "lifts to the third course", Carry, Three + 14, 900),
+            Fork(ForkFromTwo, "forks down from the second", Two - 16, Low, 520), Fork(ForkFromThree, "forks down from the third", Three - 16, Low, 900),
         };
     }
 
@@ -395,11 +401,11 @@ internal static partial class ApronThings
 
     // the hose from the reel to the ship when she fills: along the ground in a lazy S and up to her belly, a coupling at each end; it jumps
     // a little as the pump beats (three of its lengths on bones of their own). Its origin is the reel, `HoseTo` the ship's end
-    public static readonly Vector3 HoseTo = new(-1980, 620, -700);
+    public static readonly Vector3 HoseTo = new(-1980, 1090, -700);
     private static Body HoseBody(byte[] header)
     {
         var m = Mesh("the hose", -1, 0, 0, 0);
-        var pts = new[] { V(0, 640, 40), V(-90, 420, 90), V(-190, 90, 160), V(-430, 34, 250), V(-760, 34, 60), V(-1040, 34, -330), V(-1330, 34, -420), V(-1610, 40, -300), V(-1800, 130, -420), V(-1890, 330, -560), V(-1950, 560, -680), HoseTo };
+        var pts = new[] { V(0, 640, 40), V(-90, 420, 90), V(-190, 90, 160), V(-430, 34, 250), V(-760, 34, 60), V(-1040, 34, -330), V(-1330, 34, -420), V(-1610, 40, -300), V(-1810, 130, -420), V(-1900, 420, -560), V(-1970, 780, -680), HoseTo };
         for (var b = 1; b <= 3; b++) m.Pivot(b, m.P(0, pts[3 + b]));
         // (the whole drawn as one tube, its rings on the bone they belong to)
         var path = FrancoFarm.AntKit.Bend(pts, 160);

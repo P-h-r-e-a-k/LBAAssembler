@@ -16,12 +16,8 @@ internal static class ApronEntity
     {
         string bodyPath = Path.Combine(gameDirectory, "BODY.HQR"), animPath = Path.Combine(gameDirectory, "ANIM.HQR"), ressPath = Path.Combine(gameDirectory, "RESS.HQR");
         var table = HqrArchive.Open(ressPath).Read(44);
-        var first = looks[0].Body.Write();
-        var have = HqrArchive.Open(bodyPath);
+        if (Find(gameDirectory, looks[0]) is >= 0 and var there) return (there, new List<string> { $"{what}: entity {there} (this build's already)" });
         var count = HqrArchive.CountEntries(bodyPath);
-        foreach (var e in Lba2EntityTable.Parse(table).Entities)
-            if (e.Bodies.FirstOrDefault(b => b.Generic == looks[0].Generic) is { } b0 && b0.Body < count && have.Read(b0.Body).AsSpan().SequenceEqual(first))
-                return (e.Id, new List<string> { $"{what}: entity {e.Id} (this build's already)" });
         (table, var entity) = WithNewEntity(table);
         var notes = new List<string>();
         var bodies = File.ReadAllBytes(bodyPath);
@@ -44,6 +40,18 @@ internal static class ApronEntity
         File.WriteAllBytes(animPath, animFile);
         HqrWriter.ReplaceInFile(ressPath, 44, table);
         return (entity, new List<string> { $"{what}: entity {entity}; {string.Join("; ", notes)}; {anims.Count} animations, ANIM.HQR {from} to {animCount - 1}" });
+    }
+
+    // The entity a folder has already with this body as its first (-1: none): read only
+    public static int Find(string gameDirectory, Look look)
+    {
+        var bodyPath = Path.Combine(gameDirectory, "BODY.HQR");
+        var first = look.Body.Write();
+        var have = HqrArchive.Open(bodyPath);
+        var count = HqrArchive.CountEntries(bodyPath);
+        foreach (var e in Lba2EntityTable.Parse(HqrArchive.Open(Path.Combine(gameDirectory, "RESS.HQR")).Read(44)).Entities)
+            if (e.Bodies.FirstOrDefault(b => b.Generic == look.Generic) is { } b0 && b0.Body < count && have.Read(b0.Body).AsSpan().SequenceEqual(first)) return e.Id;
+        return -1;
     }
 
     // The entity table with a new entity at its end, no records yet (TowerWorks')

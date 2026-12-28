@@ -350,6 +350,8 @@ internal static class RaceTrackService
         car.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(gameDirectory);
         car.SewerLiftKeys = RaceTrackSewerLift.Keys(gameDirectory);
         car.FarActorKeys = RaceTrackStory.MoonBowlerKeys(gameDirectory);
+        // (and that moon's crew's things outside: its scanners, lamps, crates)
+        if (car.FarActorKeys is not null) car.FarActorKeys += RaceTrackStory.MoonApronKeys(gameDirectory);
         if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, fine, gameDirectory: gameDirectory);
         return path => car.WriteEngineFile(path, track ?? ReadInfo(gameDirectory));
     }
