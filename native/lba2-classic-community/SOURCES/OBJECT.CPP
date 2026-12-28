@@ -3486,6 +3486,16 @@ S32 CheckCarryBy(U8 numobj) {
 S32 GereCodesJeu(U8 numobj) {
     S32 validepos = TRUE;
 
+    // (the hoverboard over the water backed off a shore, or in its ollie: RACEMOD.CPP RaceMod_BoardSafe)
+    extern S32 RaceMod_BoardSafe(const T_OBJET *o);
+    if (numobj == NUM_PERSO AND(APtObj->Flags & CHECK_CODE_JEU) AND APtObj->GenAnim != GEN_ANIM_MARCHE AND RaceMod_BoardSafe(APtObj)) {
+        const S32 cj = PtrWorldCodeBrick(Nxw, Nyw - 1, Nzw) >> 4;
+        if (cj == CJ_WATER OR cj == CJ_ANIMATED_WATER OR cj == CJ_LAVE OR cj == CJ_ANIMATED_LAVE OR cj == CJ_GAZ OR cj == CJ_ANIMATED_GAZ OR cj == CJ_ELECTRIC) {
+            APtObj->Flags &= ~(OBJ_IN_WATER);
+            return FALSE;
+        }
+    }
+
     // ATTENTION : le flag OPT_CODES_JEU lorsqu'il est
     // positionne ne gere plus les codes jeux
 
@@ -3726,6 +3736,15 @@ void GereObjAnim(U8 numobj) {
         Nxw = APtObj->Obj.X;
         Nyw = APtObj->Obj.Y;
         Nzw = APtObj->Obj.Z;
+
+        // (... and hovering where it is, no way held over water, lava or spikes: RaceMod_BoardSteer, asked by DoDir)
+        if (numobj == NUM_PERSO) {
+            extern S32 RaceMod_BoardOnTheSpot(void);
+            if (RaceMod_BoardOnTheSpot()) {
+                Nxw = OldX;
+                Nzw = OldZ;
+            }
+        }
 
         APtObj->Obj.X = OldX;
         APtObj->Obj.Y = OldY;
@@ -4549,6 +4568,12 @@ void DoDir(U8 numobj) {
 
     if (ptrobj->Obj.Body.Num == -1)
         return;
+
+    // (the hoverboard, no way held over what he can't stand on: it hovers where it is -- RACEMOD.CPP)
+    if (numobj == NUM_PERSO) {
+        extern void RaceMod_BoardSteer(T_OBJET * o);
+        RaceMod_BoardSteer(ptrobj);
+    }
 
     /*-------------------------------------------------------------------------*/
     if (ptrobj->WorkFlags & FALLING

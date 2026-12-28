@@ -31855,6 +31855,65 @@ S32 RaceMod_HoverBackHeld(const T_OBJET *o) {
     return s_hoverBack && Comportement == C_JETPACK && o->GenAnim == GEN_ANIM_RECULE && !(o->WorkFlags & FALLING);
 }
 
+// The hoverboard over what Twinsen can't stand on -- water, lava, gas, electric rails, spikes -- with no way held: it hovers where it is
+// (the user, 2026-12-28: "We did a patch for upstream in relation to the protopack/jetpack where if twinsen stops holding a directional key
+// over something he can't land on i.e. lava or water he instead hovers in place, can we absorb that into our project please in relation to
+// our hoverboard"; our PR #1000 there, issue #366, does it by a key). In the original the board flies only while Up is held, its animation
+// the walk's, and Up let go over water was a drowning. DoDir asks before it reads the keys (RaceMod_BoardSteer): neither Up nor Down held
+// over such ground, the flight goes on as if Up were, and GereObjAnim leaves out its way over the ground (RaceMod_BoardOnTheSpot), its height
+// kept. Left and Right turn him; Up flies on, Down backs off -- the backward walk and Twinsun's ollie are over the water too, where only
+// the forward flight was (GereCodesJeu: RaceMod_BoardSafe). Over ground he can stand on, letting go sets him down as ever. A hit, a fall or
+// another behaviour ends it, as they do any flight. Not in the skate park, whose board has its own rules (RACESKATE.CPP).
+static int s_boardSpot = 0;
+static int BoardRidden(const T_OBJET *o) {
+    if (!RaceMod_Active() || (Comportement != C_PROTOPACK && Comportement != C_JETPACK) || o != &ListObjet[NUM_PERSO] || RaceSkate_On()) return 0;
+    if (o->Move != MOVE_MANUAL || o->LifePoint <= 0 || FlagWater) return 0;
+    if ((o->WorkFlags & FALLING) && o->GenAnim != GEN_ANIM_ARRIMAGE) return 0;
+    const S32 g = o->GenAnim;
+    return g == GEN_ANIM_MARCHE || g == GEN_ANIM_ARRIMAGE || g == GEN_ANIM_RECULE || g == GEN_ANIM_RIEN || g == GEN_ANIM_GAUCHE || g == GEN_ANIM_DROITE || g == RACE_OLLIE_GEN;
+}
+// (whether what's under him is ground he can't stand on: as OBJECT.CPP CheckValidPos reads it, and a zone that hurts; a stone or a lift
+// right under him is ground)
+static int BoardOverDeadly(const T_OBJET *o) {
+    const S32 x = o->Obj.X, y = o->Obj.Y, z = o->Obj.Z;
+    for (S32 k = 0; k < NbObjets; k++) {
+        const T_OBJET *c = &ListObjet[k];
+        if (k == NUM_PERSO || !(c->Flags & OBJ_CARRIER) || (c->WorkFlags & OBJ_DEAD) || c->Obj.Body.Num == -1) continue;
+        if (x >= c->Obj.X + c->XMin && x <= c->Obj.X + c->XMax && z >= c->Obj.Z + c->ZMin && z <= c->Obj.Z + c->ZMax && c->Obj.Y + c->YMax <= y + 64) return 0;
+    }
+    const S32 nx = Nxw, ny = Nyw, nz = Nzw, mx = XMap, my = YMap, mz = ZMap, sx = ShadowX, sy = ShadowY, sz = ShadowZ, so = ShadowTestObject;
+    const U8 sc = ShadowCol;
+    // (PtrWorldCodeBrick asks APtObj whether it's carried or falling, and here that's whoever moved last)
+    T_OBJET *const was = APtObj;
+    APtObj = &ListObjet[NUM_PERSO];
+    PtrGetShadow(x, y, z);
+    const int code = PtrWorldCodeBrick(x, ShadowY - 1, z) >> 4;
+    APtObj = was;
+    Nxw = nx; Nyw = ny; Nzw = nz; XMap = mx; YMap = my; ZMap = mz; ShadowX = sx; ShadowY = sy; ShadowZ = sz; ShadowTestObject = so; ShadowCol = sc;
+    switch (code) {
+    case CJ_WATER: case CJ_ANIMATED_WATER: case CJ_LAVE: case CJ_ANIMATED_LAVE: case CJ_GAZ: case CJ_ANIMATED_GAZ: case CJ_ELECTRIC: case CJ_POS_INVALID: return 1;
+    }
+    for (S32 i = 0; i < NbZones; i++) {
+        const T_ZONE *zn = &ListZone[i];
+        if (zn->Type == 8 && zn->Info1 && x >= zn->X0 && x <= zn->X1 && z >= zn->Z0 && z <= zn->Z1 && y >= zn->Y0 - 256 && y <= zn->Y1 + 1024) return 1;
+    }
+    return 0;
+}
+void RaceMod_BoardSteer(T_OBJET *o) {
+    s_boardSpot = 0;
+    if ((Input & (I_UP | I_DOWN)) || !BoardRidden(o) || o->GenAnim == RACE_OLLIE_GEN || !BoardOverDeadly(o)) return;
+    s_boardSpot = 1;
+    // (with Up, the dodge key is a dodge ahead)
+    Input = (Input & ~(U32)I_ESQUIVE) | I_UP;
+    // (backed off the shore, or set down by nothing: into the flight at its height, not its take-off, which would lift him again)
+    if (Comportement == C_JETPACK && o->GenAnim != GEN_ANIM_MARCHE && o->GenAnim != GEN_ANIM_ARRIMAGE) {
+        InitAnim(GEN_ANIM_MARCHE, ANIM_REPEAT, NUM_PERSO);
+        ObjectSetFrame(&o->Obj, 3);
+    }
+}
+S32 RaceMod_BoardOnTheSpot(void) { const int spot = s_boardSpot; s_boardSpot = 0; return spot; }
+S32 RaceMod_BoardSafe(const T_OBJET *o) { return BoardRidden(o); }
+
 // Twinsen kept in his car (GERELIFE.CPP set_dir_obj): a car ferry holds it for its crossing, car_ferry='s hold.
 S32 RaceMod_CarLocked(void) { return RaceMod_Active() && (FerryHolding() || CarStill() != NULL); }
 
