@@ -1,3 +1,4 @@
+using System.Numerics;
 using LBAAssembler;
 using LbaBodyStudio;
 
@@ -61,6 +62,46 @@ internal static class CyclePreview
             var path = Path.Combine(args[2], $"stand{k++}.png");
             HotelPreview.Draw(body, palette, path, scale: 0.25f, betas: new[] { 0, 2048 });
             Console.WriteLine($"{name}: {body.Vertices.Count} points, {body.Faces.Count} polygons, {bytes.Length} bytes -> {path}");
+        }
+        return 0;
+    }
+
+    // spectators <game> <out folder> [scale] [fan...]: each of the grandstand's people (CitadelSpectators.Fans) five times on a row of its
+    // seats -- sitting, sitting half a turn on, cheering twice, up -- from its front, and how each one's body fits the seat
+    public static int Spectators(string[] args)
+    {
+        var raw = LBAAssembler.Terrain.IslandMapRenderer.LoadPalette(args[1], "CITABAU");
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[2]);
+        var scale = args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 0.25f;
+        var only = args.Skip(4).Select(int.Parse).ToHashSet();
+        var bodies = HqrArchive.Open(Path.Combine(args[1], "BODY.HQR"));
+        var fans = LBAAssembler.Terrain.Citadel.CitadelSpectators.Fans;
+        var chair = LBAAssembler.Terrain.Citadel.CitadelGrandstand.Chair;
+        var row = LBAAssembler.Terrain.Citadel.CitadelGrandstand.Bodies[0].Make().ToBody(new byte[96]);
+        var middle = LBAAssembler.Terrain.Citadel.CitadelGrandstand.SeatFoot(1, 0, 0);
+        for (var f = 0; f < fans.Length; f++)
+        {
+            if (only.Count > 0 && !only.Contains(fans[f].Source)) continue;
+            var made = LBAAssembler.Terrain.Crowd.Spectators.Make(bodies, fans[f], chair);
+            var poses = new[] { (0, 0), (1, 3), (2, 2), (2, 5), (3, 2) };
+            var people = poses.Select((p, n) =>
+            {
+                var at = LBAAssembler.Terrain.Citadel.CitadelGrandstand.SeatFoot(1, 0, n);
+                return (made.Shown, (List<(int Type, Vector3 Value)>?)made.Anims[p.Item1].Keys[p.Item2].Bones, new Vector3(at.X - 8 * 32768 - 15204, at.Y - 250, at.Z - 9 * 32768 - 26190), MathF.PI);
+            });
+            var all = BallroomPeoplePreview.Merge(people);
+            var first = all.Vertices.Count;
+            var stand = row.World();
+            all.Vertices.AddRange(stand);
+            all.Faces.AddRange(row.Faces.Select(q => q with { Points = q.Points.Select(i => i + first).ToArray(), PointNormals = null, Texture = null }));
+            all.LightScale = all.LightScale!.Concat(Enumerable.Repeat(1f, stand.Length)).ToArray();
+            all.Bones[0] = new Bone(0, all.Vertices.Count, 0, -1, new byte[38]);
+            var path = Path.Combine(args[2], $"fan{fans[f].Source}.png");
+            HotelPreview.Draw(all, palette, path, scale, new[] { 1650, 2500 });
+            var k = new LBAAssembler.Terrain.Ballroom.BallroomDancers.Skeleton(LBAAssembler.Terrain.Palace.PalaceTorturers.Parts.Read(made.Shown));
+            var sit = k.All(k.Pose(made.Anims[0].Keys[0].Bones)); var up = k.All(k.Pose(made.Anims[3].Keys[1].Bones));
+            Console.WriteLine($"{fans[f].Name} (BODY {fans[f].Source}): {k.Rest.Length} points, {k.Bones} bones, head {made.Head}{(made.Body is null ? "" : ", a new body")}; sitting x {sit.Min(v => v.X):0}..{sit.Max(v => v.X):0} y {sit.Min(v => v.Y):0}..{sit.Max(v => v.Y):0} z {sit.Min(v => v.Z):0}..{sit.Max(v => v.Z):0}; up y {up.Min(v => v.Y):0}..{up.Max(v => v.Y):0} z {up.Min(v => v.Z):0}..{up.Max(v => v.Z):0} -> {path}");
         }
         return 0;
     }

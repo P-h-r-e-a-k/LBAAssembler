@@ -376,6 +376,10 @@
  *                                between the grid's columns, ahead of the front row -- there for the count-down and GO (and a qualifying
  *                                lap's start), the cars set off past her on either side (driving through her since 2026-10-26), and
  *                                once they have she hops off the road onto her plinth (Marshal)
+ *     crowd=<file>               the people watching the race from a stand, a file in the game's folder: a line for each -- spectator=
+ *                                <entity> <body> <sitting> <cheering> <up> <the head's bone, -1 none> <x> <y> <z> <turn> (the entity's
+ *                                own numbers; island units) -- and crowd_sound=<a WAV of RACESOUNDS>, their cheer. No actors: seen from
+ *                                every cube, there while the race can be driven (DrawCrowd)
  *   The music (2026-10-18): music=<file>   the race's own music in place of its scenes' (a WAV or OGG, or a MIDI file -- 2026-10-20 --
  *                                played through the PC's MIDI synth: LIB386/AIL/SDL/MIDI.CPP; not a full path: the game folder's)
  *                                -- the Temple of Bú's LBA1 temple music. And every race's music keeps going until the race is over: played
@@ -3940,6 +3944,46 @@ static void LoadFigures(const char *name) {
     fclose(f);
     Log_Info("[racemod] figures: %d from %s, not drawn in %d cube(s)", s_nbFigures, name, s_nbFigCubes);
 }
+// The people watching a race from a stand (crowd=<file>, a file in the game's folder: spectator=<entity> <body> <sitting> <cheering> <up>
+// <the head's bone, -1 none> <x> <y> <z> <turn> each -- generic numbers, island units -- and crowd_sound=<a sound of RACESOUNDS>): see
+// DrawCrowd
+#define RACE_MAX_CROWD 64
+typedef struct {
+    int Entity, Body, Gen[3], Head, Ready;       // (Gen: sitting, cheering, up)
+    S32 BodyIndex, Index[3], Beta;
+    double X, Y, Z;
+    int Shown, Want; S32 WantAt, HeldUntil;      // what it does, what it is about to (from WantAt), and no change down before HeldUntil
+    double Yaw; S32 HeadBeta;                    // its head's turn after the cars, and the animation's own for the bone
+    T_OBJ_3D Obj;
+} T_RACE_SPECTATOR;
+static T_RACE_SPECTATOR s_crowd[RACE_MAX_CROWD];
+static int s_nbCrowd = 0;
+static double s_crowdX, s_crowdZ;                // the stand's middle
+static char s_crowdSound[32] = "";
+static void LoadCrowd(const char *name) {
+    char path[ADELINE_MAX_PATH], line[256];
+    s_nbCrowd = 0;
+    s_crowdSound[0] = 0;
+    GetResPath(path, sizeof(path), name);
+    FILE *f = fopen(path, "r");
+    if (!f) { Log_Info("[racemod] crowd: no %s -- nobody watching", path); return; }
+    s_crowdX = s_crowdZ = 0;
+    while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        if (!strncmp(line, "crowd_sound=", 12)) { snprintf(s_crowdSound, sizeof(s_crowdSound), "%s", line + 12); continue; }
+        if (strncmp(line, "spectator=", 10) || s_nbCrowd >= RACE_MAX_CROWD) continue;
+        T_RACE_SPECTATOR p;
+        memset(&p, 0, sizeof(p));
+        int x, y, z, turn;
+        if (sscanf(line + 10, "%d %d %d %d %d %d %d %d %d %d", &p.Entity, &p.Body, &p.Gen[0], &p.Gen[1], &p.Gen[2], &p.Head, &x, &y, &z, &turn) != 10) continue;
+        p.X = x; p.Y = y; p.Z = z; p.Beta = turn & 4095;
+        s_crowd[s_nbCrowd++] = p;
+        s_crowdX += x; s_crowdZ += z;
+    }
+    fclose(f);
+    if (s_nbCrowd) { s_crowdX /= s_nbCrowd; s_crowdZ /= s_nbCrowd; }
+    Log_Info("[racemod] crowd: %d people from %s, about (%.0f,%.0f)", s_nbCrowd, name, s_crowdX, s_crowdZ);
+}
 static S32 s_bittenUntil[RACE_MAX_OPPONENTS + 1];  // a car just bitten is let be till then -- a monster beside it doesn't bite it again
 // The giant frog (frog=: see "the giant frog" further on)
 #define RACE_FROG_CLEAR 600                // ms the mouth has to stay open once a car is in it: past the jaw, its hinge 7 cells in --
@@ -5903,6 +5947,7 @@ static U32 RacePlaySound(const T_RACE_SOUND *s, int user, S32 volume, S32 pan) {
 // the items' are (RacePlaySound: at the sound effects' volume, none with the samples off), in the middle. PlaySample's handle (0xFFFFFFFF:
 // none -- no file, or the samples off) and, in *ms, how long it plays (0 none).
 #define RACE_GAME_SOUNDS 24
+#define RACE_CROWD_USER 0xF8              // (a stand's cheer's user handle: DrawCrowd)
 static struct { char Name[32]; T_RACE_SOUND Sound; } s_gameSound[RACE_GAME_SOUNDS];
 static int s_nbGameSounds = 0;
 // count_voice=<voice> (the user, 2026-12-01: "Race start: audio for the race marshal's countdown" -- "Let's voice it", each island's
@@ -5936,8 +5981,8 @@ static void CountVoiceFrame(S32 now) {
     }
 }
 
-U32 RaceMod_PlaySound(const char *name, S32 *ms) {
-    if (ms) *ms = 0;
+// (a sound of RACESOUNDS, read the first time it is asked for; NULL: none)
+static const T_RACE_SOUND *GameSound(const char *name) {
     T_RACE_SOUND *s = NULL;
     for (int i = 0; i < s_nbGameSounds && !s; i++) if (!strcmp(s_gameSound[i].Name, name)) s = &s_gameSound[i].Sound;
     if (!s && s_nbGameSounds < RACE_GAME_SOUNDS) {
@@ -5952,7 +5997,13 @@ U32 RaceMod_PlaySound(const char *name, S32 *ms) {
         if (read < 0) Log_Info("[racemod] no sound %s: silent", full);
         else if (!read) Log_Warn("[racemod] %s: not a WAV the game reads -- silent", full);
     }
-    if (!s || !s->Data) return 0xFFFFFFFF;
+    return s && s->Data ? s : NULL;
+}
+
+U32 RaceMod_PlaySound(const char *name, S32 *ms) {
+    if (ms) *ms = 0;
+    const T_RACE_SOUND *s = GameSound(name);
+    if (!s) return 0xFFFFFFFF;
     // (its length: the data's bytes over the format's bytes a second -- a 16-bit mono 44.1 kHz WAV as the build writes them, 88200)
     if (ms) {
         const S32 rate = s->Size > 40 ? *(const S32 *)(s->Data + 28) : 0;
@@ -7056,6 +7107,7 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "figure")) ParseFigure(v);
         else if (!strcmp(key, "figure_cubes")) ParseFigureCubes(v);
         else if (!strcmp(key, "figures")) LoadFigures(v);
+        else if (!strcmp(key, "crowd")) LoadCrowd(v);
         else if (!strcmp(key, "helmet_hook")) {
             int sc, ac;
             if (s_nbHooks < RACE_MAX_HOOKS && sscanf(v, "%d %d", &sc, &ac) == 2 && sc >= 0 && ac > 0) { s_hookScene[s_nbHooks] = sc; s_hookActor[s_nbHooks] = ac; s_nbHooks++; }
@@ -12581,6 +12633,134 @@ static void DrawFigures(void) {
     }
 }
 
+// The people on the stand (crowd=; the user, 2026-12-28, of the town circuit's grandstand: "Yes the grandstand needs spectators for the
+// race"), drawn as the figures are, so from every cube round it: there while the race can be driven -- its gates open, not won before this
+// visit (Inert) -- and the seats empty otherwise. They sit, their heads after the nearest car (some of them after Twinsen's), and:
+//   - cheer in their seats, most of them, as an opponent comes by, half of them through the count-down, and as Twinsen's car goes by;
+//   - jump up, most of them, for Twinsen's car close by at speed, at GO, and as he finishes -- longest if he wins.
+// Each has its own moment to start and to stop, so nobody moves as one.
+#define RACE_CROWD_ME 7500.0               // Twinsen's car this near the stand's middle: up
+#define RACE_CROWD_ME_FAR 12000.0          // ... and this near: a cheer
+#define RACE_CROWD_THEM 6500.0             // an opponent this near: a cheer
+#define RACE_CROWD_SEE 24000.0             // heads after a car this near
+#define RACE_CROWD_TURN 720.0              // a head's most (4096 a turn), a body's with no head to turn
+#define RACE_CROWD_BODY_TURN 200.0
+#define RACE_CROWD_NEAR 30000.0            // near enough that the whole picture is drawn anew for them, on foot too
+#define RACE_CROWD_HEARD 26000.0           // the cheer heard from this far
+#define RACE_CROWD_SOUND_EVERY 7000
+static int CrowdThere(void) { return s_nbCrowd && !Inert() && !ClosedGate(); }
+static unsigned CrowdHash(int i, int k) { unsigned h = (unsigned)(i * 2654435761u) ^ (unsigned)((k + 1) * 40503u); h ^= h >> 13; h *= 0x5bd1e995u; return h ^ (h >> 15); }
+static void DrawCrowd(void) {
+    static S32 last = 0, soundAt = -100000;
+    static int shown = 0;
+    if (!CrowdThere()) { shown = 0; return; }
+    const S32 now = TimerRefHR;
+    const double dt = now > last && now - last < 1000 ? (now - last) / 1000.0 : 0;
+    last = now;
+    if (!shown) Log_Info("[racemod] crowd: %d people on the stand", s_nbCrowd);
+    shown = 1;
+    // ---- where the cars are: Twinsen's, and the opponents racing (a qualifying lap's wait in the pits)
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double hx = hero->Obj.X + CurrentCubeX * 32768.0, hz = hero->Obj.Z + CurrentCubeY * 32768.0;
+    const double me = sqrt((hx - s_crowdX) * (hx - s_crowdX) + (hz - s_crowdZ) * (hz - s_crowdZ));
+    const int driving = Comportement == C_BUGGY, racing = s_phase == PHASE_RACE && s_goAt && now >= s_goAt;
+    double nx = hx, nz = hz, near = driving ? me : 1e9, them = 1e9;
+    if (racing)
+        for (int n = 0; n < RACE_MAX_OPPONENTS; n++) {
+            const T_RACE_OPPONENT *o = &s_opp[n];
+            if (!o->Count || !o->Scenes || o->Length <= 0) continue;
+            double x, z, y, v, dx, dz;
+            PathAt(o, o->S, &x, &z, &y, &v, &dx, &dz);
+            const double d = sqrt((x - s_crowdX) * (x - s_crowdX) + (z - s_crowdZ) * (z - s_crowdZ));
+            if (d < them) them = d;
+            if (d < near) { near = d; nx = x; nz = z; }
+        }
+    // ---- the moment: how many in a hundred are up, and cheer in their seats
+    static int placeWas = 0;
+    static S32 homeAt = -100000;
+    if (s_place && !placeWas) homeAt = now;
+    placeWas = s_place;
+    const S32 home = now - homeAt;
+    const int fast = driving && abs(ListBuggy[0].Speed) > 1500;
+    int up = 0, cheer = 0;
+    if (s_place && home >= 0 && home < (s_place == 1 ? 15000 : 4000)) { up = s_place == 1 ? 90 : 15; cheer = 100; }
+    else if (s_phase == PHASE_RACE && s_goAt && now >= s_goAt && now < s_goAt + 3500) { up = 75; cheer = 95; }
+    else if (s_phase == PHASE_GRID && s_goAt && now >= s_goAt - 3000) { up = 10; cheer = 55; }
+    else if (fast && me < RACE_CROWD_ME) { up = 70; cheer = 95; }
+    else if (fast && me < RACE_CROWD_ME_FAR) { up = 12; cheer = 60; }
+    else if (them < RACE_CROWD_THEM) { up = 6; cheer = 65; }
+    // (heard: a cheer started now, as loud as the stand is near)
+    if (up >= 60 && s_crowdSound[0] && me < RACE_CROWD_HEARD && (now - soundAt > RACE_CROWD_SOUND_EVERY || now < soundAt)) {
+        soundAt = now;
+        if (const T_RACE_SOUND *s = GameSound(s_crowdSound)) RacePlaySound(s, RACE_CROWD_USER, (S32)(110 * (1 - me / RACE_CROWD_HEARD)) + 10, 64);
+        Log_Info("[racemod] crowd: up and cheering -- Twinsen's car %.0f away, %s", me, s_place ? "he finishes" : racing && now < s_goAt + 3500 ? "GO" : "going by");
+    }
+    const U32 clut = SceneClut();
+    int drawn = 0;
+    for (int i = 0; i < s_nbCrowd; i++) {
+        T_RACE_SPECTATOR *p = &s_crowd[i];
+        if (p->Ready < 0) continue;
+        T_OBJ_3D *o = &p->Obj;
+        const S32 x = (S32)floor(p->X - CurrentCubeX * 32768.0 + 0.5), y = (S32)floor(p->Y + 0.5), z = (S32)floor(p->Z - CurrentCubeY * 32768.0 + 0.5);
+        // (far, behind the eye or off the picture's sides: not drawn, nor stepped -- its animation goes on from the clock when it is again)
+        LongWorldRotatePoint(x, y + 600, z);
+        const S32 zr = CameraZr - Z0;
+        if (zr < -1500 || zr > ClipZFar + 1000) continue;
+        if (zr > 2500 && fabs((double)(X0 - CameraXr)) * LFactorX / zr > ModeDesiredX * 0.5 + 900.0 * LFactorX / zr) continue;
+        if (!p->Ready) {
+            int ok = (p->BodyIndex = EntityEntry(p->Entity, F_BODY, p->Body)) >= 0 && GivePtrBody(p->BodyIndex);
+            for (int k = 0; k < 3 && ok; k++) ok = (p->Index[k] = EntityEntry(p->Entity, F_ANIM, p->Gen[k])) >= 0 && GivePtrAnim(p->Index[k]);
+            if (!ok) {
+                Log_Info("[racemod] crowd: entity %d has no body %d or animations %d %d %d -- its seat empty", p->Entity, p->Body, p->Gen[0], p->Gen[1], p->Gen[2]);
+                p->Ready = -1;
+                continue;
+            }
+            ObjectReady(o, p->BodyIndex);
+            o->X = x; o->Y = y; o->Z = z; o->Beta = p->Beta;
+            o->Anim.Num = -1;
+            ObjectInitAnim(o, (void *)(uintptr_t)(U32)p->Index[0]);
+            o->Status |= FLAG_BODY;
+            p->Ready = 1;
+            p->Shown = p->Want = 0;
+        }
+        // (its own moment: which of the hundred it is, changed every so often so it isn't always the same ones, and how long it waits)
+        const unsigned draw = CrowdHash(i, now / 9000) % 100;
+        const int want = (int)draw < up ? 2 : (int)draw < cheer ? 1 : 0;
+        if (want != p->Want) {
+            p->Want = want;
+            p->WantAt = now + (want > p->Shown ? (S32)(CrowdHash(i, 101) % 420) : 300 + (S32)(CrowdHash(i, 102) % 1500));
+        }
+        if (p->Want != p->Shown && now >= p->WantAt && (p->Want > p->Shown || now >= p->HeldUntil || now < p->HeldUntil - 5000)) {
+            ObjectInitAnim(o, (void *)(uintptr_t)(U32)p->Index[p->Want]);
+            p->Shown = p->Want;
+            p->HeldUntil = now + 1100;
+        }
+        // (its head after the nearest car, three in ten after Twinsen's when it is as near as heads turn for)
+        double yaw = 0;
+        const int his = driving && me < RACE_CROWD_SEE && CrowdHash(i, 7) % 10 < 3;
+        if (his || near < RACE_CROWD_SEE) {
+            const S32 to = TurnRound(atan2((his ? hx : nx) - p->X, (his ? hz : nz) - p->Z));
+            const double most = p->Head >= 0 ? RACE_CROWD_TURN : RACE_CROWD_BODY_TURN;
+            yaw = ((to - p->Beta + 2048) & 4095) - 2048;
+            yaw = yaw > most ? most : yaw < -most ? -most : yaw;
+        }
+        p->Yaw += (yaw - p->Yaw) * (1 - exp(-dt * 6));
+        o->X = x; o->Y = y; o->Z = z;
+        T_GROUP_INFO *head = p->Head > 0 && p->Head < (int)o->NbGroups ? &o->CurrentFrame[p->Head - 1] : NULL;
+        if (head) head->Beta = (S16)p->HeadBeta;     // (the animation's own again: a frame that changes nothing leaves it as it is)
+        ObjectSetInterDep(o);
+        o->X = x; o->Y = y; o->Z = z; o->Alpha = 0; o->Beta = p->Beta; o->Gamma = 0;
+        ObjectSetInterFrame(o);
+        if (head) { p->HeadBeta = head->Beta; head->Beta = (S16)((head->Beta + (S32)floor(p->Yaw + 0.5)) & 4095); }
+        else o->Beta = (p->Beta + (S32)floor(p->Yaw + 0.5)) & 4095;
+        BackdropDisplay(o, zr, clut);
+        MarkDrawn();
+        drawn++;
+    }
+    // (they are drawn with the background, which a frame of the objects alone leaves as it was: near, the whole picture drawn each frame)
+    if (drawn && me < RACE_CROWD_NEAR) s_wantFlip = 1;
+}
+
 // While the hovercraft is hired (hovercraft=) the car actor is one of the two -- the hovercraft, or his own car -- and the other is kept
 // in ListBuggy[1] (KeptKind), parked where he left it: drawn there as the figures are, nobody in it, and solid (KeptVehicle). KeptHere:
 // where it stands in this cube's terms (its scene's head read once for each scene it stands in: its island, its cube) -- 0 off this island
@@ -12648,6 +12828,7 @@ void RaceMod_DrawBackdrop(void) {
     DrawFarActors();
     DrawPitCrew();
     DrawFigures();
+    DrawCrowd();
     DrawKeptCar();
     DrawStoryCar();
     if (!s_frog.On) return;
@@ -34100,7 +34281,7 @@ static void ResetTrack(void) {
     s_victoryOn = 0;
     s_hoverEntity = -1;
     if (s_footBody >= 0 && ListObjet[NUM_PERSO].GenBody == s_footBody) InitBody(GEN_BODY_TUNIQUE, NUM_PERSO);
-    s_footBody = -1; s_footChecked = 0; s_nbHooks = 0; s_nbFigures = 0; s_nbFigCubes = 0;
+    s_footBody = -1; s_footChecked = 0; s_nbHooks = 0; s_nbFigures = 0; s_nbFigCubes = 0; s_nbCrowd = 0;
     s_penguinWalk = 1; s_startItem = -1; s_whenVar = -1; s_item[RACE_BOX] = s_item[RACE_BOX_SECOND] = -1; s_takeAt = 0; s_useWas = 0; s_usedAt = 0; s_boxSince = s_useDownAt = 0; s_pressKept = 0; s_stopSeen = 0; s_goldUntil = s_goldLast = 0; s_slotOn = 0; s_autoDrop = 1000; s_oilIcon = -1; ProtectionOff(); s_nbPenguinActors = 0; memset(s_penguins, 0, sizeof(s_penguins));
     s_boostUntil = s_protectUntil = s_shrunkUntil = s_jetUntil = 0; s_jetFactor = 1; s_boltUntil = 0; s_nbBolts = 0;
     s_heroDraft = 1;

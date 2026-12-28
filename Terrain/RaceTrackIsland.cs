@@ -145,6 +145,8 @@ internal sealed record RaceTrackIsland(
         TwinMuseum = (38, 520.5, 570.5, 525.5, 572.4, 521.5, 573.3),
         // (the grandstand the neighbour woke up with, along the trellis fence south of the storm car's yard)
         TwinDecors = LBAAssembler.Terrain.Citadel.CitadelGrandstand.Place,
+        // (and the people on it)
+        Crowd = (LBAAssembler.Terrain.Citadel.CitadelSpectators.File, LBAAssembler.Terrain.Citadel.CitadelSpectators.Install),
         // (and the paved path along the bank south of the museum's door level at 250 again: a fin of the bank's ground crossed it, points x
         // 529-532 at z 577-578 rising to 2,000 towards the bank, and a bump at (529, 580) -- the user, 2026-11-17, "Part of the path near
         // the tavern and the museum is angled, it looks like we could flatten this path out without affecting the race track", "just to the
@@ -186,7 +188,7 @@ internal sealed record RaceTrackIsland(
 
     public static readonly RaceTrackIsland CitadelStorm = Citadel with
     {
-        Name = "Citadel Island, storm track", RacesTwin = false, Title = "Citadel Island: the storm track (in the rain)",
+        Name = "Citadel Island, storm track", RacesTwin = false, Crowd = null, Title = "Citadel Island: the storm track (in the rain)",
         // (the rain's own short view: its mood)
         View = null,
     };
@@ -629,6 +631,9 @@ internal sealed record RaceTrackIsland(
     public Action<IslandFile, RaceTrackOptions, RaceTrackReport>? MoreDecors { get; init; }
     // ... and those of its second file alone (the town circuit's grandstand: Citadel.CitadelGrandstand)
     public Action<IslandFile, RaceTrackOptions, RaceTrackReport>? TwinDecors { get; init; }
+    // The people watching its race (the race file's crowd=, RACEMOD.CPP): the file of them, and what puts them and it into the game folder,
+    // after every other body is made
+    public (string File, Func<string, List<string>> Install)? Crowd { get; init; }
     // The island's outside scenes: FirstScene..LastScene, MoreScenes when it is made bigger, and its new cubes'.
     public IEnumerable<int> Scenes => Enumerable.Range(FirstScene, LastScene - FirstScene + 1).Concat(MoreScenes).Concat(NewCubes.Select(c => c.Scene));
     public bool HasScene(int scene) => scene >= FirstScene && scene <= LastScene || MoreScenes.Contains(scene) || NewCubes.Any(c => c.Scene == scene);

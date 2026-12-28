@@ -761,6 +761,11 @@ internal static class RaceTrackService
             // (and Rick's bar's guitarist Loko -- his curly mop, his printed black shirt, his classical guitar -- on the game's guitarist's
             // bones: OtringalLoko)
             if (tracks.Any(t => t.Options.Story)) log.AddRange(OtringalLoko.Install(gameDirectory));
+            // (and the people who watch a race -- the town circuit's grandstand's: RaceTrackIsland.Crowd. Citadel Island's two tracks are built
+            // as one, either of them named)
+            foreach (var crowd in tracks.SelectMany(t => new[] { t.Options.Island, t.Options.Island == RaceTrackIsland.CitadelStorm ? RaceTrackIsland.Citadel : t.Options.Island })
+                         .Select(i => i.Crowd).OfType<(string File, Func<string, List<string>> Install)>().DistinctBy(c => c.File))
+                log.AddRange(crowd.Install(gameDirectory));
             // (the race items' sounds, every track's: RACESOUNDS\, which the engine plays as an item comes into the item box and as one is
             // used -- RaceSounds)
             log.AddRange(RaceSounds.Install(gameDirectory));

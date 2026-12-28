@@ -21,10 +21,11 @@ internal static class CitadelGrandstand
     // the stand's middle along the fence, its back wall's foot, the ground there (flat but for a bank of 17 at the front, sunk into)
     private const int MiddleX = 15204, BackZ = 26190, Ground = 250;
     private const int Sections = 3;
-    // a section: its width, its aisle's (at its left end), a row's depth and its rise, the first deck's height
+    // a section: its width, its aisle's (at its left end), a row's depth and its rise, the first deck's height; the first row's deck goes on
+    // LegRoom further out to the barrier, for its people's feet (the rows behind it have theirs under the seats in front)
     private const float Wide = 3132, Aisle = 642, Deep = 485, Rise = 360, First = 170;
     private const int Rows = 3, Seats = 5;
-    private const float Front = -Rows * Deep, WallTop = 1720, RoofBack = 2420, RoofFront = 2760, RoofOut = -1330;
+    private const float Front = -Rows * Deep, LegRoom = 150, WallTop = 1720, RoofBack = 2420, RoofFront = 2760, RoofOut = -1330;
 
     // (the island's palette, a ramp's low entries: the light runs them up)
     private static readonly Finish Plank = new(1 * 16 + 7, 0.9f), PlankMid = new(1 * 16 + 6, 0.9f), PlankDark = new(1 * 16 + 3, 0.8f), Steel = new(3 * 16 + 6, 1), SteelDark = new(3 * 16 + 2, 0.8f),
@@ -68,14 +69,21 @@ internal static class CitadelGrandstand
             // (the roof on its posts behind the wall, out of everyone's way: a box with its top under its bottom touches nothing, and is drawn
             // with its foot behind the camera -- DECORS.CPP)
             Put(4, x, (-half, half, WallTop, -32000 - Ground, RoofOut, 160));
-            Put(7, x, (-half + Aisle, half, 0, First + 470, Front - 60, Front - 10));
+            Put(7, x, (-half + Aisle, half, 0, First + 470, Front - LegRoom - 60, Front - 10));
         }
         const float all = Sections * Wide / 2;
         Put(5, MiddleX - all, (-40, 0, 0, First + 2 * Rise + 700, -Deep, 40));
         Put(6, MiddleX + all, (0, 40, 0, First + 2 * Rise + 700, -Deep, 40));
-        report.Notes.Add($"the town circuit's grandstand along the trellis fence in cube ({CubeX},{CubeZ}), x {MiddleX - all:0}-{MiddleX + all:0}, z {BackZ + Front - 60:0}-{BackZ + 40}: " +
+        report.Notes.Add($"the town circuit's grandstand along the trellis fence in cube ({CubeX},{CubeZ}), x {MiddleX - all:0}-{MiddleX + all:0}, z {BackZ + Front - LegRoom - 60:0}-{BackZ + 40}: " +
                          $"{Sections} sections of {Rows} rows, bodies (points/polygons) {string.Join(", ", sizes)}");
     }
+
+    // Where someone in a seat has their feet's middle (island units: the seat's foot on its row's deck, CitadelSpectators), and the seats'
+    // shape from there (Seat's shell: its pan's top, the back's face, how far a foot can go before it is through the back rest in front)
+    public static Vector3 SeatFoot(int section, int row, int seat) => new(
+        CubeX * 32768 + MiddleX + (section - (Sections - 1) / 2f) * Wide - Wide / 2 + Aisle + (Wide - Aisle) / Seats * (seat + 0.5f),
+        Ground + First + row * Rise, CubeZ * 32768 + BackZ + Front + (row + 1) * Deep - 70);
+    public static readonly Crowd.Spectators.Chair Chair = new(Top: 312, Back: 34, Room: 495);
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
 
@@ -115,12 +123,13 @@ internal static class CitadelGrandstand
         return m;
     }
 
-    // The barrier in front of the first row's seats: boards between steel posts, red and white by turns, a round rail over them
+    // The barrier in front of the first row's seats: boards between steel posts, red and white by turns, a round rail over them, and the deck
+    // from the row's own out to it, on a dark base
     private static CarMesh Barrier()
     {
         var m = new CarMesh("the grandstand's barrier", new[] { -1 }) { Limit = 1100 };
         const float half = Wide / 2;
-        float x0 = -half + Aisle + 20, x1 = half - 20, zb = Front - 35;
+        float x0 = -half + Aisle + 20, x1 = half - 20, zb = Front - LegRoom - 35;
         const int bays = 4;
         for (var k = 0; k <= bays; k++)
         {
@@ -134,6 +143,8 @@ internal static class CitadelGrandstand
             float a = x0 + (x1 - x0) * k / bays + 34, b = x0 + (x1 - x0) * (k + 1) / bays - 34;
             HotelKit.HardBox(m, V((a + b) / 2, First + 150, zb), V(b - a, 330, 34), k % 2 == 0 ? Red : White, bottom: true);
         }
+        HotelKit.HardBox(m, V((x0 + half) / 2, First - 23, Front - LegRoom / 2 - 5), V(half - x0, 46, LegRoom - 6), PlankMid);
+        HotelKit.HardBox(m, V((x0 + half) / 2, (First - 46 - 60) / 2, Front - LegRoom / 2 + 8), V(half - x0 - 8, First - 46 + 60, LegRoom - 20), PlankDark);
         return m;
     }
 
