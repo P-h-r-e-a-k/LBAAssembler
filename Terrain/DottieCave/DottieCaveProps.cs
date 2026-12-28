@@ -21,16 +21,13 @@ namespace LBAAssembler.Terrain.DottieCave;
 //   - Grate: the iron grate across the camp's doorway -- bars, cross bands, spikes at its foot, hung on its west post (GrateOpen: the
 //     same swung open);
 //   - DoorFrame: the doorway's timber frame and Dottie's sign over it ("PIT STOP", a cup between chequered flags);
-//   - Lantern: a hurricane lantern hung from a crook on a post, its glass glowing;
-//   - Crates: two coffee crates, one on the other, stencilled; Barrel: a cooper's barrel, its hoops;
-//   - SpireTall / SpireLow: clusters of sandstone stalagmites;
 //   - (the camp's, DottieCaveProps.Camp.cs) Chest shut, half open and open; MapTable; CampChair; Gramophone; Stove; Cot; Bunting;
 //     Poster; Cans (jerry cans and a spare tyre).
 internal static partial class DottieCaveProps
 {
     private const string What = "Dottie's caves (the coffee flask hunt)";
     public const int Wedge = 1, ValveMild = 2, ValveMedium = 3, ValveStrong = 4, Wheel = 5, Boiler = 6, NoteBoard = 7, Grate = 8, DoorFrame = 9,
-        Lantern = 10, Crates = 11, Barrel = 12, SpireTall = 13, SpireLow = 14, GrateOpen = 15,
+        GrateOpen = 15,
         ChestClosed = 20, ChestHalf = 21, ChestOpen = 22, MapTable = 23, CampChair = 24, Gramophone = 25, Stove = 26, Cot = 27, Bunting = 28,
         Poster = 29, Cans = 30;
     // (where a handwheel sits over its stand's origin; how tall and how wide the grate is)
@@ -65,11 +62,6 @@ internal static partial class DottieCaveProps
             (Grate, "the iron grate to Dottie's camp", BuildGrate),
             (GrateOpen, "the iron grate to Dottie's camp, open", BuildGrate),
             (DoorFrame, "the camp doorway's frame and Dottie's sign", BuildDoorFrame),
-            (Lantern, "a hurricane lantern on its post", BuildLantern),
-            (Crates, "two coffee crates", BuildCrates),
-            (Barrel, "a barrel", BuildBarrel),
-            (SpireTall, "sandstone stalagmites", h => BuildSpires(h, 1)),
-            (SpireLow, "sandstone stalagmites, low", h => BuildSpires(h, 2)),
             (ChestClosed, "Dottie's tin chest, shut", h => BuildChest(h, 0)),
             (ChestHalf, "Dottie's tin chest, opening", h => BuildChest(h, 1)),
             (ChestOpen, "Dottie's tin chest, open and empty", h => BuildChest(h, 2)),
@@ -98,11 +90,6 @@ internal static partial class DottieCaveProps
         Grate => new short[] { 0, 0, -70, GrateWide, GrateHigh, 70 },
         GrateOpen => new short[] { -70, 0, 0, 70, GrateHigh, GrateWide },
         DoorFrame => new short[] { -720, 0, 0, -540, 2500, 160 },        // (its west post: its east post and the opening stay clear)
-        Lantern => new short[] { -140, 0, -140, 140, 1700, 140 },
-        Crates => new short[] { -380, 0, -360, 380, 900, 360 },
-        Barrel => new short[] { -250, 0, -250, 250, 640, 250 },
-        SpireTall => new short[] { -340, 0, -340, 340, 1500, 340 },
-        SpireLow => new short[] { -300, 0, -300, 300, 700, 300 },
         ChestClosed or ChestHalf or ChestOpen => new short[] { -470, 0, -300, 470, 560, 300 },
         MapTable => new short[] { -720, 0, -440, 720, 760, 440 },
         CampChair => new short[] { -290, 0, -290, 290, 900, 290 },
@@ -388,37 +375,6 @@ internal static partial class DottieCaveProps
         }
     }
 
-    // ---- a hurricane lantern hung from a crook on a timber post
-    private static Body BuildLantern(byte[] header)
-    {
-        var m = Mesh("a hurricane lantern on its post");
-        HotelKit.BevelBox(m, V(0, 40, 0), V(260, 80, 260), 20, StoneDark, Stone);
-        HotelKit.BevelBox(m, V(0, 830, 0), V(90, 1580, 90), 14, Wood, WoodDark);
-        // the crook: an iron arm out to +z and its hook
-        HotelKit.Rod(m, V(0, 1560, 0), V(0, 1560, 260), 14, Iron, 5);
-        HotelKit.Rod(m, V(0, 1560, 260), V(0, 1500, 260), 10, Iron, 4);
-        // the lantern: its bail, its cap, its glass glowing, its guards, its tank
-        var c = V(0, 1300, 260);
-        HotelKit.Rod(m, c + V(-70, 120, 0), c + V(0, 200, 0), 8, Iron, 4);
-        HotelKit.Rod(m, c + V(70, 120, 0), c + V(0, 200, 0), 8, Iron, 4);
-        HotelKit.Turned(m, c + V(0, 96, 0), new (float, float)[] { (80, 0), (50, 50), (24, 70), (0, 74) }, 8, Red);
-        for (var k = 0; k < 8; k++)
-        {
-            float a0 = k * MathF.Tau / 8, a1 = (k + 1) * MathF.Tau / 8;
-            Vector3 p0 = V(62 * MathF.Cos(a0), 0, 62 * MathF.Sin(a0)), p1 = V(62 * MathF.Cos(a1), 0, 62 * MathF.Sin(a1));
-            var n = Vector3.Normalize(p0 + p1);
-            HotelKit.Unlit(m, k % 2 == 0 ? GlowWarm : Glow, n, c + p0 - Y * 70, c + p1 - Y * 70, c + p1 * 0.8f + Y * 96, c + p0 * 0.8f + Y * 96);
-        }
-        HotelKit.Unlit(m, GlowHot, Z, c + V(-16, -30, 64), c + V(16, -30, 64), c + V(0, 30, 64));
-        for (var k = 0; k < 4; k++)
-        {
-            var a = k * MathF.Tau / 4 + 0.4f;
-            HotelKit.Rod(m, c + V(74 * MathF.Cos(a), -76, 74 * MathF.Sin(a)), c + V(60 * MathF.Cos(a), 96, 60 * MathF.Sin(a)), 7, Red, 4);
-        }
-        HotelKit.Turned(m, c - Y * 150, new (float, float)[] { (0, 0), (90, 0), (96, 40), (84, 80), (60, 84), (0, 86) }, 8, Red);
-        return m.ToBody(header);
-    }
-
     // a crate of planks: its sides in boards, battens on its front's edges, a stencil on its front
     private static void Crate(CarMesh m, Vector3 c, Vector3 size, bool stencil)
     {
@@ -437,42 +393,5 @@ internal static partial class DottieCaveProps
         var f = V(c.X - h.X * 0.5f, c.Y + 40, c.Z + h.Z + 2);
         for (var k = 0; k < 6; k++) Stroke(m, PaintBlack, Z, f + V(k * size.X * 0.09f, -24, 0), f + V(k * size.X * 0.09f + size.X * 0.05f, 24, 0), 14);
         BeanAt(m, V(c.X, c.Y - h.Y * 0.45f, c.Z + h.Z), Z, X, Y, 34);
-    }
-    private static Body BuildCrates(byte[] header)
-    {
-        var m = Mesh("two coffee crates");
-        Crate(m, V(0, 230, 0), V(700, 460, 640), true);
-        Crate(m, V(-40, 460 + 200, 20), V(540, 400, 500), false);
-        // a coil of rope on top
-        HotelKit.Lathe(m, V(-40, 860, 20), Y, X, Z, new (float, float)[] { (70, 0), (150, 0), (160, 30), (150, 60), (70, 60), (60, 30), (70, 0) }, 12, k => k % 2 == 0 ? Rope : new Finish(6 * 16 + 3, 0.7f));
-        return m.ToBody(header);
-    }
-
-    private static Body BuildBarrel(byte[] header)
-    {
-        var m = Mesh("a barrel");
-        HotelKit.Turned(m, V(0, 0, 0), new (float, float)[] { (0, 0), (190, 0), (215, 120), (235, 300), (215, 480), (190, 600), (160, 610), (0, 610) }, 12, Wood);
-        foreach (var y in new[] { 70f, 200f, 400f, 530f })
-        {
-            var r = y < 300 ? 190 + (y / 300) * 45 : 235 - ((y - 300) / 300) * 45;
-            HotelKit.Turned(m, V(0, y - 16, 0), new (float, float)[] { (r + 4, 0), (r + 8, 10), (r + 8, 24), (r + 4, 32) }, 12, Iron);
-        }
-        HotelKit.Orb(m, V(0, 300, 236), 24, WoodDark, 6, 3);
-        return m.ToBody(header);
-    }
-
-    // ---- stalagmites of sandstone: a cluster of cones in bands, `kind` 1 tall, 2 low
-    private static Body BuildSpires(byte[] header, int kind)
-    {
-        var m = Mesh("sandstone stalagmites");
-        var spires = kind == 1
-            ? new (float X, float Z, float R, float H)[] { (0, 0, 220, 1450), (220, 120, 140, 900), (-190, 140, 120, 700), (110, -200, 100, 520), (-120, -160, 90, 360) }
-            : new (float X, float Z, float R, float H)[] { (0, 0, 200, 680), (210, 90, 120, 420), (-180, 110, 110, 300), (60, -190, 90, 240) };
-        foreach (var (x, z, r, h) in spires)
-        {
-            var prof = new (float, float)[] { (r * 1.15f, 0), (r, h * 0.12f), (r * 0.85f, h * 0.3f), (r * 0.7f, h * 0.5f), (r * 0.45f, h * 0.72f), (r * 0.22f, h * 0.9f), (0, h) };
-            HotelKit.Lathe(m, V(x, 0, z), Y, X, Z, prof, 7, k => k % 2 == 0 ? Stone : SandDark, x * 0.01f);
-        }
-        return m.ToBody(header);
     }
 }

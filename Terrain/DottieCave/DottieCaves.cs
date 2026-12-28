@@ -16,8 +16,10 @@ namespace LBAAssembler.Terrain.DottieCave;
 // Strong -- turn them in order: the door to the camp opens (a wrong order just hisses and resets)"; "Cave 184, REDESIGNED: Dottie's old camp
 // -- a map table, a gramophone, her tin chest -- open the chest: the last note and THE FLASK, full"; 2026-12-21: "Let's start please").
 // The two rooms behind the islet across from the Hacienda (scene 73, its rock fall and Dottie's red wedge: RaceTrackStory.DottieIslet),
-// both laid anew on the game's own two grids' shapes, every brick painted here (DottieCaves.Paint.cs), the game's actors (its guards, its
-// bonuses, the protection spell's pickup in 184 -- the sand filters' square now) all gone:
+// both laid anew on the game's own two grids' shapes, modelled whole and drawn into bricks in their own lamps (the user, 2026-12-28: "We need
+// to remodel the inside of the caves where dottie's coffee pot is hidden, the first room especially is horrible to look at, the floor
+// especially hurts the eyes": the rock is DottieCaves.Cavern, the rooms DottieCaves.Rooms), the game's actors (its guards, its bonuses, the
+// protection spell's pickup in 184 -- the sand filters' square now) all gone:
 //   - the valve grotto (183): a sandstone cave the sea seeps into, the causeway in from the islet's mouth at its south side; on its north
 //     wall Dottie's valve wall -- three standpipes, their tags one, two and three coffee beans (Strong, Mild and Medium, west to east: not
 //     in their order), her copper boiler, the note she painted on the rock (note 16) -- and the doorway to her camp, an iron grate in it,
@@ -39,7 +41,7 @@ internal static partial class DottieCaves
 
     private const int Size = 64, Height = 25;
     public const int FloorLayer = 2, FloorY = (FloorLayer + 1) * 256;
-    private const int TopLayer = FloorLayer + 13, RimFoot = FloorLayer - 2, RimTop = FloorLayer + 1;
+    private const int TopLayer = FloorLayer + 13;
 
     // A cave's plan (cells, inclusive): its floor; its way in, a causeway out of its south side (PassX0-PassX1, to PassZ1); a doorway in its
     // north wall (GapX0-GapX1, -1: none) and the tunnel behind it north to TunnelZ0
@@ -113,7 +115,7 @@ internal static partial class DottieCaves
         if (propEntity < 0) { log.Add("Dottie's caves left out: their bodies could not be made"); return log; }
         var sounds = DottieCaveSounds.Install(gameDirectory);
 
-        // ---- the two grids: the game's own, emptied and laid anew, each with a library of its own (every block a painted brick)
+        // ---- the two grids: the game's own, emptied and laid anew, each with a library of its own (every brick of it drawn here)
         var bkg = HqrFile.Parse(File.ReadAllBytes(bkgPath));
         var header = new MapBricks.BkgHeader(bkg.Read(0));
         var table = bkg.Read(header.Brk + header.MaxBrk);
@@ -122,9 +124,7 @@ internal static partial class DottieCaves
         var plans = new[] { GrottoPlan, CampPlan };
         var raws = plans.Select(p => bkg.Read(header.Gri + table[p.Scene * 2 + 1])).ToArray();
         var types = plans.Select(p => table[p.Scene * 2]).ToArray();
-        var oldLibrary = bkg.Read(header.Bll + raws[0][0]);
-        bkg.InsertAt(header.Brk, oldLibrary); bkg.InsertAt(header.Brk + 1, oldLibrary); header.Brk += 2;
-        byte[]? Brick(int b) => b >= 0 && b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? bkg.Read(header.Brk + b) : null;
+        bkg.InsertAt(header.Brk, new byte[4]); bkg.InsertAt(header.Brk + 1, new byte[4]); header.Brk += 2;
         int AddBrick(byte[] bytes)
         {
             if (header.MaxBrk + 1 > MapBricks.RaceEngineMaxBricks) throw new InvalidDataException($"LBA_BKG.HQR has {MapBricks.RaceEngineMaxBricks} bricks already: the engine holds no more.");
@@ -132,39 +132,31 @@ internal static partial class DottieCaves
             header.MaxBrk += 1;
             return header.MaxBrk - 1;
         }
-        // (the painted bricks' shape: the grotto's library's brick with the most pixels a cube's width across -- a whole cube -- and its sound)
-        GphImage? cube = null;
-        var seen = new HashSet<int>();
-        var sound = 0;
-        for (var b = 1; b <= GridPaint.BlockCount(oldLibrary); b++)
-            foreach (var e in GridPaint.Entries(oldLibrary, b))
-                if (seen.Add(e.Brick) && Brick(e.Brick) is { Length: >= 4 } bytes && GphImage.Decode(bytes) is { Width: 48 } image &&
-                    (cube is null || image.Opaque.Count(o => o) > cube.Opaque.Count(o => o)))
-                { cube = image; sound = e.Sound; }
-        if (cube is null) { log.Add("Dottie's caves left out: the grotto's library has no brick a cube's shape"); return log; }
-        // (a painting is one brick whichever cave has it; each cave's library its blocks)
-        var bricks = new Dictionary<string, int>();
+        // the floors' sound under a foot: the one most of the game's two caves' solid cells have
+        var tally = new Dictionary<int, int>();
+        foreach (var number in raws.Select(raw => (int)raw[0]).Distinct())
+        {
+            var library = bkg.Read(header.Bll + number);
+            foreach (var e in Enumerable.Range(1, GridPaint.BlockCount(library)).SelectMany(b => GridPaint.Entries(library, b)))
+            {
+                if (e.Shape == 1 && e.Sound != 0) tally[e.Sound] = tally.GetValueOrDefault(e.Sound) + 1;
+            }
+        }
+        var sound = tally.Count == 0 ? 0 : tally.MaxBy(t => t.Value).Key;
+        var colours = CaveColours(gameDirectory);
+        var rooms = new[] { GrottoRoom(), CampRoom() };
         var grids = new byte[2][];
         var libraries = new byte[2][];
         for (var k = 0; k < 2; k++)
         {
-            var library = Array.Empty<byte>();
-            var blocks = new Dictionary<string, int>();
-            int Painted(string key, Func<ArcadeCarpet.BrickFace, float, float, byte> colour, bool solid)
-            {
-                if (blocks.TryGetValue(key, out var have)) return have;
-                if (LibraryCount(library) >= 255) throw new InvalidDataException($"cave {plans[k].Scene}'s library is full (255 blocks): fewer grounds or shades");
-                if (!bricks.TryGetValue(key, out var brick)) bricks[key] = brick = AddBrick(Citadel.CitadelMuseum.EncodeBrick(ArcadeCarpet.PaintBrick(cube, colour)));
-                library = AppendEntry(library, new byte[] { 1, 1, 1, (byte)(solid ? 1 : 0), (byte)sound, (byte)((brick + 1) & 255), (byte)((brick + 1) >> 8) });
-                return blocks[key] = LibraryCount(library);
-            }
-            var shape = Lba2GridBackend.ToLba1Shape(raws[k]);
-            var (grid, note) = Lay(plans[k], Lba1GridCodec.Decode(shape), raws[k], shape, Painted);
-            log.Add($"{note}; its library {LibraryCount(library)} blocks, all painted");
-            grids[k] = grid;
-            libraries[k] = library;
-            bkg.SetStored(header.Bll + firstLibrary + k, library);
-            if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
+            var laid = rooms[k].Lay(colours, sound, AddBrick);
+            grids[k] = Lba2GridBackend.FromLba1Shape(raws[k], laid.GridShape);
+            libraries[k] = laid.Library;
+            bkg.SetStored(header.Bll + firstLibrary + k, laid.Library);
+            if (header.MaxBll < (uint)laid.Library.Length) header.MaxBll = (uint)laid.Library.Length;
+            log.Add($"Dottie's {rooms[k].Name} (scene {plans[k].Scene}): {rooms[k].Shapes.Count} shapes and {rooms[k].Lamps.Count} lamps drawn into {laid.Cells} cells in {laid.Seconds:0.0} s, " +
+                    $"{laid.NewBricks} bricks of its own ({header.MaxBrk} of {MapBricks.RaceEngineMaxBricks} in the file now), {laid.Kinds} kinds of cell, {laid.Firm.Count} cells closed under what stands in them, " +
+                    $"its grid {laid.GridShape.Length} bytes");
         }
 
         // ---- the scenes, their lines into the Desert's text file
@@ -199,130 +191,36 @@ internal static partial class DottieCaves
             { var size = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(size, bytes.Length); scenes.SetStored(0, size); }
         }
         new FileTransaction().Write(bkgPath, bkg.ToBytes()).Write(scenePath, scenes.ToBytes()).Commit();
-        log.Add($"Dottie's caves: scenes {Grotto} and {Camp} (grids {gridNumber} and {gridNumber + 1}, libraries {firstLibrary} and {firstLibrary + 1}, {bricks.Count} bricks painted), props entity {propEntity}; " +
+        log.Add($"Dottie's caves: scenes {Grotto} and {Camp} (grids {gridNumber} and {gridNumber + 1}, libraries {firstLibrary} and {firstLibrary + 1}), props entity {propEntity}; " +
                 $"sounds: rumble {sounds.Rumble}, hiss {sounds.Hiss}, squeak {sounds.Squeak}, clunk {sounds.Clunk}, creak {sounds.Creak}");
         return log;
     }
 
-    // ---- a cave's grid
-    private static (byte[] Grid, string Note) Lay(Plan p, byte[] was, byte[] raw, byte[] shape, Func<string, Func<ArcadeCarpet.BrickFace, float, float, byte>, bool, int> painted)
-    {
-        int At(int x, int y, int z) => ((z * Size + x) * Height + y) * 2;
-        var room = new byte[was.Length];
-        void Put(int x, int y, int z, int block) { room[At(x, y, z)] = (byte)block; room[At(x, y, z) + 1] = 0; }
-        void Solid(int x, int y, int z) { room[At(x, y, z)] = 0; room[At(x, y, z) + 1] = 1; }
-        void Ground(int x, int z, Cell cell, float shade)
-        {
-            var (key, paint) = Paint(cell, x & 1, z & 1, 0, shade);
-            Put(x, FloorLayer, z, painted(key, paint, true));
-        }
-        var light = LightMap(p);
-        int floorCells = 0, walls = 0, rims = 0;
-        // the floor: each cell its ground (flat: the caves' floors are level -- the rock's beds and the rugs are painted)
-        for (var z = p.Z0; z <= p.Z1; z++)
-            for (var x = p.X0; x <= p.X1; x++) { Ground(x, z, CellOf(p, x, z), light[x, z]); floorCells++; }
-        // the back walls, north and west: sandstone in beds, each column its own height (the roof's line ragged), solid over it
-        int WallHigh(int along, int salt) => 8 + (int)(Hash(along / 2 + salt * 31, salt) % 4) + (along % 5 == 0 ? 1 : 0);
-        void Wall(int x, int z, int high, int px, int from = 0)
-        {
-            for (var up = from; up < high; up++)
-            {
-                var (key, paint) = WallPaint(up, high, px);
-                Put(x, FloorLayer + 1 + up, z, painted(key, paint, true));
-            }
-            var (fk, fp) = WallPaint(0, high, px);
-            if (from == 0) Put(x, FloorLayer, z, painted(fk, fp, true));
-            for (var y = FloorLayer + 1 + high; y <= TopLayer; y++) Solid(x, y, z);
-            walls++;
-        }
-        bool Gap(int x) => x >= p.GapX0 && x <= p.GapX1;
-        for (var x = p.X0 - 1; x <= p.X1 + 1; x++)
-        {
-            if (!Gap(x)) { Wall(x, p.Z0 - 1, WallHigh(x, 1), x & 1); continue; }
-            // (the doorway: its floor through the wall, open DoorHigh layers, the rock over it its lintel)
-            Ground(x, p.Z0 - 1, new Cell(Floor.Boards), -0.5f);
-            for (var y = FloorLayer + 1; y <= FloorLayer + DoorHigh; y++) Put(x, y, p.Z0 - 1, 0);
-            Wall(x, p.Z0 - 1, DoorHigh + 3, x & 1, DoorHigh);
-        }
-        for (var z = p.Z0; z <= p.Z1 + 1; z++) Wall(p.X0 - 1, z, WallHigh(z, 2), z & 1);
-        // the tunnel behind the doorway: boards on its floor, rock either side and at its end, a roof over it no one sees
-        if (p.GapX0 >= 0)
-            for (var z = p.TunnelZ0 - 1; z <= p.Z0 - 2; z++)
-                for (var x = p.GapX0 - 1; x <= p.GapX1 + 1; x++)
-                {
-                    if (z >= p.TunnelZ0 && Gap(x))
-                    {
-                        Ground(x, z, new Cell(Floor.Boards), -1.5f);
-                        for (var y = FloorLayer + 1; y <= FloorLayer + DoorHigh; y++) Put(x, y, z, 0);
-                        for (var y = FloorLayer + DoorHigh + 1; y <= TopLayer; y++) Solid(x, y, z);
-                    }
-                    else Wall(x, z, DoorHigh + 3, (x + z) & 1);
-                }
-        // the open sides, south and east: a low rim of rock, solid over it; the causeway through the south one; beyond them the cave's
-        // outer ground (the grotto's the sea come in, the camp's dark sand) a layer down, solid over it
-        bool Causeway(int x) => x >= p.PassX0 && x <= p.PassX1;
-        void RimColumn(int x, int z, bool south, bool east)
-        {
-            for (var y = RimFoot; y <= RimTop; y++) Put(x, y, z, painted($"rim{RimTop - y}{(south ? 1 : 0)}{(east ? 1 : 0)}", Rim(RimTop - y, south, east), true));
-            for (var y = RimTop + 1; y <= TopLayer; y++) Solid(x, y, z);
-            rims++;
-        }
-        void Beyond(int x, int z)
-        {
-            if (x < 0 || x >= Size || z < 0 || z >= Size) return;
-            var (key, paint) = Paint(new Cell(p.Scene == Grotto ? Floor.Sea : Floor.Dark), x & 1, z & 1, 0, 0);
-            Put(x, FloorLayer - 1, z, painted(key, paint, true));
-            for (var y = FloorLayer; y <= TopLayer; y++) Solid(x, y, z);
-        }
-        for (var x = p.X0 - 1; x <= p.X1 + 1; x++) if (!Causeway(x)) RimColumn(x, p.Z1 + 1, true, x == p.X1 + 1);
-        for (var z = p.Z0 - 1; z <= p.Z1; z++) RimColumn(p.X1 + 1, z, false, true);
-        // (the causeway: its floor from the cave to the zone at its end, a rim either side and across its end)
-        for (var z = p.Z1 + 1; z <= p.PassZ1; z++)
-        {
-            for (var x = p.PassX0; x <= p.PassX1; x++)
-            {
-                var shade = 0.4f + 1.6f * (z - p.Z1) / (p.PassZ1 - p.Z1);   // (the daylight from the mouth, brighter towards it)
-                Ground(x, z, new Cell(p.Scene == Grotto ? Floor.Causeway : Floor.Sand), Math.Min(shade, 2));
-                for (var y = FloorLayer + 1; y <= TopLayer; y++) room[At(x, y, z)] = 0;
-            }
-            if (z > p.Z1 + 1) { RimColumn(p.PassX0 - 1, z, false, false); RimColumn(p.PassX1 + 1, z, false, true); }
-        }
-        for (var x = p.PassX0 - 1; x <= p.PassX1 + 1; x++) RimColumn(x, p.PassZ1 + 1, true, x == p.PassX1 + 1);
-        for (var d = 2; d <= 4; d++)
-        {
-            for (var x = p.X0 - 1; x <= p.X1 + d; x++) if (x < p.PassX0 - 1 || x > p.PassX1 + 1) Beyond(x, p.Z1 + d);
-            for (var z = p.Z0 - 1; z <= p.Z1 + 1; z++) Beyond(p.X1 + d, z);
-        }
-        for (var z = p.Z1 + 5; z <= p.PassZ1 + 3; z++)
-            for (var x = p.PassX0 - 4; x <= p.PassX1 + 4; x++)
-                if (x < p.PassX0 - 1 || x > p.PassX1 + 1 || z > p.PassZ1 + 1) Beyond(x, z);
-
-        var edits = new List<Lba1GridCell>();
-        for (var z = 0; z < Size; z++)
-            for (var x = 0; x < Size; x++)
-                for (var y = 0; y < Height; y++)
-                    if (room[At(x, y, z)] != was[At(x, y, z)] || room[At(x, y, z) + 1] != was[At(x, y, z) + 1] || room[At(x, y, z)] != 0)
-                        edits.Add(new Lba1GridCell(x, y, z, room[At(x, y, z)], room[At(x, y, z) + 1]));
-        // (the used-block bitmap the engine loads bricks by, emptied first: the game's names its own library's blocks)
-        var blank = (byte[])shape.Clone();
-        Array.Clear(blank, blank.Length - 32, 32);
-        var grid = Lba2GridBackend.FromLba1Shape(raw, Lba1GridEdit.SetCells(blank, edits));
-        return (grid, $"Dottie's {(p.Scene == Grotto ? "valve grotto" : "camp")} (scene {p.Scene}): {floorCells} cells of floor, {walls} wall columns, {rims} rim columns, {edits.Count} cells");
-    }
     // how high the camp's doorway is open (layers over the floor)
     private const int DoorHigh = 9;
+    // the interiors' palette (RESS.HQR)
+    private const int InteriorPalette = 42;
 
-    // ---- block libraries (as HotSpringRoom's): a table of offsets, each block's entry its size and per cell its shape, sound and brick + 1
-    private static int LibraryCount(byte[] library) => library.Length < 4 ? 0 : (int)(BinaryPrimitives.ReadUInt32LittleEndian(library) / 4);
-    private static byte[] AppendEntry(byte[] library, byte[] entry)
+    // The colours the caves are drawn in, in the interiors' palette: its sandstone (16-47), its reds (a lamp, a rug), its sea
+    // (144-207, but for the near black of it). Not its greys, olives, greens and purples, which a dim brown is as near to: dithered among the browns they
+    // made the rock look mouldy
+    internal static BrickBake.Colours CaveColours(string gameDirectory)
     {
-        var count = LibraryCount(library);
-        var body = library.AsSpan(count * 4).ToArray();
-        var result = new byte[(count + 1) * 4 + body.Length + entry.Length];
-        for (var i = 0; i < count; i++) BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(i * 4), BinaryPrimitives.ReadUInt32LittleEndian(library.AsSpan(i * 4)) + 4);
-        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(count * 4), (uint)((count + 1) * 4 + body.Length));
-        body.CopyTo(result, (count + 1) * 4);
-        entry.CopyTo(result, (count + 1) * 4 + body.Length);
-        return result;
+        var taken = Enumerable.Range(16, 32).Concat(Enumerable.Range(64, 11)).Concat(Enumerable.Range(144, 64).Where(i => i % 16 > 1)).ToArray();
+        var swatch = new GphImage(taken.Length, 1);
+        for (var i = 0; i < taken.Length; i++) swatch.Set(i, 0, (byte)taken[i]);
+        return new BrickBake.Colours(IslandMapRenderer.LoadPaletteEntry(gameDirectory, InteriorPalette), new[] { swatch }, 1);
     }
+    // the rooms' picture, for a look at them without a game built (tools: cavepicture)
+    internal static Dictionary<(int X, int Y, int Z), GphImage> Picture(bool camp, string gameDirectory)
+    {
+        var colours = CaveColours(gameDirectory);
+        var room = camp ? CampRoom() : GrottoRoom();
+        var bake = new BrickBake(colours, new System.Numerics.Vector3(-1e6f)) { SkyPart = room.SkyPart, KeyPart = room.KeyPart, Dark = room.Dark };
+        bake.Lamps.AddRange(room.Lamps);
+        foreach (var s in room.Shapes) bake.Add(s);
+        bake.Ready();
+        return bake.Bricks(0, 0, 0, BuTemple.BuRoom.Size - 1, BuTemple.BuRoom.Height - 1, BuTemple.BuRoom.Size - 1);
+    }
+
 }

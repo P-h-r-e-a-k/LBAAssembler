@@ -7,6 +7,7 @@ using LBAAssembler.Scenes;
 namespace LBAAssembler.Terrain.DottieCave;
 
 // Dottie's caves' scenes: their things placed, their doors, their scripts.
+// (The lanterns, crates, barrels and stalagmites are the rooms' own bricks: DottieCaves.Rooms.)
 //   - The grotto (183): Action before a valve turns it (Twinsen's own script, the game's distance_message: what he faces, near) -- once he
 //     has read her painted note (382 at 16); before that he wonders in what order. The order kept in a scene variable (Step): Mild from 0,
 //     Medium from 1, Strong from 2 opens the grate (DottieCave to CampOpen: the boiler's clunk, the grate swinging open on its hinge, its
@@ -39,26 +40,12 @@ internal static partial class DottieCaves
         yield return new Placement(Kind.Prop, DottieCaveProps.Boiler, BoilerAt.X, FloorY, BoilerAt.Z, 0, "boiler");
         yield return new Placement(Kind.Prop, DottieCaveProps.DoorFrame, FrameAt.X, FloorY, FrameAt.Z, 0, "frame");
         yield return new Placement(Kind.Prop, DottieCaveProps.Grate, GrateHinge.X, FloorY, GrateHinge.Z, 0, "grate");
-        // the lanterns: by the note, at the east side, by the causeway (each hung out into the cave)
-        yield return new Placement(Kind.Prop, DottieCaveProps.Lantern, p.WestFace + 500, FloorY, 11500, 1024);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Lantern, p.EastEdge - 500, FloorY, 11300, 3072);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Lantern, 10700, FloorY, p.SouthEdge - 700, 2048);
-        // her stores, the rock's own spires (tall ones only along the back wall: none between the camera and him)
-        yield return new Placement(Kind.Prop, DottieCaveProps.Crates, p.EastEdge - 700, FloorY, 13600);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Barrel, p.EastEdge - 600, FloorY, 15200);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Barrel, p.WestFace + 800, FloorY, 12700);
-        yield return new Placement(Kind.Prop, DottieCaveProps.SpireTall, p.WestFace + 450, FloorY, 14500);
-        yield return new Placement(Kind.Prop, DottieCaveProps.SpireTall, p.WestFace + 500, FloorY, 16700, 1500);
-        yield return new Placement(Kind.Prop, DottieCaveProps.SpireLow, 9300, FloorY, p.SouthEdge - 600);
-        yield return new Placement(Kind.Prop, DottieCaveProps.SpireLow, 15900, FloorY, p.SouthEdge - 650, 900);
-        yield return new Placement(Kind.Prop, DottieCaveProps.SpireLow, 14300, FloorY, 14500, 300);
     }
 
     public static IEnumerable<Placement> CampThings()
     {
         var p = CampPlan;
         yield return new Placement(Kind.Prop, DottieCaveProps.ChestClosed, ChestAt.X, FloorY, ChestAt.Z, 0, "chest");
-        yield return new Placement(Kind.Prop, DottieCaveProps.Lantern, ChestAt.X - 1000, FloorY, p.NorthFace + 250, 0);
         yield return new Placement(Kind.Backdrop, DottieCaveProps.Bunting, ChestAt.X, FloorY, p.NorthFace);
         yield return new Placement(Kind.Backdrop, DottieCaveProps.Poster, 10500, FloorY, p.NorthFace, 0, "poster");
         yield return new Placement(Kind.Prop, DottieCaveProps.MapTable, TableAt.X, FloorY, TableAt.Z, 0, "table");
@@ -67,11 +54,6 @@ internal static partial class DottieCaves
         yield return new Placement(Kind.Prop, DottieCaveProps.Stove, 16000, FloorY, p.NorthFace + 330, 0, "stove");
         yield return new Placement(Kind.Prop, DottieCaveProps.Cot, 15600, FloorY, 15300, 0, "cot");
         yield return new Placement(Kind.Prop, DottieCaveProps.Cans, p.WestFace + 800, FloorY, 15500);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Crates, p.EastEdge - 600, FloorY, 12200);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Barrel, p.EastEdge - 500, FloorY, 10600);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Lantern, p.EastEdge - 450, FloorY, 13800, 3072);
-        yield return new Placement(Kind.Prop, DottieCaveProps.Lantern, p.WestFace + 400, FloorY, 13300, 1024);
-        yield return new Placement(Kind.Prop, DottieCaveProps.SpireLow, p.WestFace + 450, FloorY, p.NorthFace + 450, 700);
     }
 
     // the things of a scene placed: (actor, placement), by tag
