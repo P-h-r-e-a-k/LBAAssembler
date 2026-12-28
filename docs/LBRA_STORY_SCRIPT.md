@@ -1131,9 +1131,13 @@ added to Mr. Paul's prize, and the two pages' pictures.
 
 ## Chapter 7 — The Island of the Francos
 
+(Re-ordered 2026-12-28; the user, 2026-12-27: "Maybe with Franco's instead of Twinsen talking to De La Fontaine right at the start he
+has to follow bread crumbs in order to locate him".)
+
 **Where:**
 - the Francos' island (made twice its size, built; the start in scene 257)
-- the refinery
+- the refinery's south gate (scene 260) and its yard (260 and 108)
+- the refinery: Halls 1 to 4 (scenes 140 to 143), the mess room and the sample store (145, 146), De La Fontaine's office (386, new)
 - Mr. Kurtz's laboratory (scene 173, its door by his sign in the village)
 - the village
 - the farm under the village (scenes 399, 388, 389) and its barley field (387), through the tunnels (394)
@@ -1143,37 +1147,54 @@ added to Mr. Paul's prize, and the two pages' pictures.
 | Who | Made from | Where |
 |---|---|---|
 | Lyra | the marshal | her plinth |
-| De La Fontaine | a copy of scene 175's actor 2 (BODY 450) | the refinery's south gate: scene 260, cell (601, 544), on the ground at the top of the dirt road from the village, facing down it |
+| The night watchman | a villager's copy as a light gray Franco guard with a tool, unarmed | the deck's edge, eight cells back from the start line |
+| The fuel puddle | a dark flat puddle over an invisible spot (2026-12-26: till then the spot alone) | on the road by its left edge, three cells past the start line |
 | Mr. Kurtz | the laboratory's own, scene 173's actor 2 (entity 323, BODY 446) | his laboratory, standing facing the door (track label 20) from the can on in chapter 7 |
 | The Franco nurse | a copy of the nursery's nurse, scene 174's actor 2 (entity 324, BODY 447); the nursery's own out of sight in chapter 7 | her round: scene 262, cells (644, 597) to (645, 614), the dirt road west of Mr. Kurtz's door; a second copy in the laboratory at Q_FUEL 4 |
-| The fuel puddle | a dark flat puddle over an invisible spot (2026-12-26: till then the spot alone) | on the road by its left edge, three cells past the start line |
-| The night watchman | a villager's copy as a light gray Franco guard with a tool, unarmed | the deck's edge, eight cells back from the start line |
+| The farm's manager | the old Franco (entity 194) | the farm's top floor, by the door from the tunnels |
+| The porter | an unarmed Franco | the refinery's south gate: scene 260, beside his box by the east lamp post, outside the fence |
+| The loader | an unarmed Franco | the yard's loading rack, scene 260 |
+| The halls' people | unarmed Francos | Halls 1 to 4, the mess room (RaceTrackStory.Refinery) |
+| De La Fontaine | a copy of scene 175's actor 2 (entity 328, BODY 450) | his office, scene 386: at the window, then behind his desk |
 | The masked driver | the black car | past the finish |
 
 **Walkthrough:**
 
 1. **Arrival.** Lyra:
-   > **Lyra:** "The Francos' race is De La Fontaine's, and so is the refinery. Ask him about that fuel, if you dare."
+   > **Lyra:** "The Francos' race is De La Fontaine's, and nobody has seen him since the Cup came. No De La Fontaine, no flag."
    >
-   > **Lyra:** "He's at his refinery's south gate, at the top of the dirt road from the village. I've marked it on your holomap."
+   > **Lyra:** "Remember why we're here: the black car runs on his gazogem. Find who sold it and we find who drives it. Ask along the
+   > deck. Somebody here works nights at the refinery."
 
-   Q_FUEL = 1, and the holomap's arrow is on the gate (record 108; 2026-12-26, the user: "I don't seem to be able to find de la fontaine").
+   Q_FUEL = 1. No arrow: the watchman stands eight cells away on the same deck. The souvenir seller's arrow at the gate (record 108,
+   set as he is beaten) goes off.
 2. **The radio rings.**
    > **Baldino (radio):** "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And
-   > Twinsen, find out who's buying that gazogem."
-3. **De La Fontaine,** at the refinery's south gate (any time before Mr. Kurtz has read the sample):
-   > **De La Fontaine:** "Who buys my gazogem is my business. You don't even know what's in it. Come back when you do, and we'll race."
+   > Twinsen, that black car burns Franco gazogem. Find out who's buying it."
+3. **The night watchman** (the case file's page, variable 319, once):
+   > **The night watchman:** "I'm the refinery's night watchman, here for the race on my day off. A black car? Funny you should ask. At
+   > midnight one pulled up at the pump, filled right up with gazogem and paid in old Sup coins! Haven't seen those since before
+   > FunFrock. Then off it went, no lights."
    >
-   > **Twinsen:** "If he won't talk, maybe the ground will. A tanker that size must have dripped somewhere by the start line."
+   > **The night watchman:** "And it leaked. Left a puddle just past the start line, and nobody's mopped it up."
+   >
+   > **The night watchman:** "The boss? Shut in his office up at the refinery ever since. Gate locked, sees nobody. That's not like
+   > him."
 
-   Game variable 392 = 1, and the arrow moves to the start line (record 107). (Until 2026-12-26 he said "Race me, if you want to talk", with
-   no race to be had yet: "going to the start line isn't triggering a race, I'm confused".)
-4. **The start line.** A puddle of fuel on the road (Action at it, on foot):
+   The holomap's arrow at the puddle (record 107). Again:
+   > **The night watchman:** "Old Sup coins, no lights, and a puddle by the line. And the boss hasn't shown his face since."
+
+   Lyra, after him and before the can:
+   > **Lyra:** "A puddle by the line? Then it's still there. Look just past the arch."
+4. **The puddle** on the road (Action at it, on foot; it can be found without the watchman):
    > **Twinsen:** "Fresh oil, still warm."
    >
    > **Twinsen:** "There's a can in the toolbox. I'll scoop some up."
 
-   Found: Can of GazoGem (item 15). Q_FUEL = 2. Lyra then:
+   Found: Can of GazoGem (item 15). Q_FUEL = 2.
+   > **Twinsen:** "If this is what the black car burns, somebody must be able to say whose it is."
+
+   Lyra then:
    > **Lyra:** "A can of gazogem won't tell you who bought it. But they say a retired colonel in the village can read a drop of fuel
    > like a book. His name's on his door."
 
@@ -1195,69 +1216,130 @@ added to Mr. Paul's prize, and the two pages' pictures.
    Q_FUEL = 4; the arrow on her round off. She follows Twinsen (`set_dir(MOVE_FOLLOW, 0)`: walking while he is more than 1,300 away,
    standing within 900, standing while he drives) in that scene; spoken to: "Lead the way, I'm right behind you." In the laboratory,
    at Q_FUEL 4, a copy of her comes in at the door just behind Twinsen and walks up to Mr. Kurtz (her track's label 2 beside him). No
-   Zoe: the companion is off since 2026-11-13.
+   Zoe: the companion is off since 2026-11-13. Lyra, asked while the nurse is coming:
+   > **Lyra:** "The nurse is coming with you? Then take her in to Mr. Kurtz, and hear what he makes of that can."
 7. **Mr. Kurtz, with the nurse** (automatic, once she is beside him and Twinsen is free on his feet):
    > **The nurse:** "Colonel! Your glasses. On your head, as always."
    >
    > **Mr. Kurtz:** "The horror... the horror..." / "No, wait, that's the nurse's cooking. The fuel's fine." (the easter egg)
    >
-   > **Mr. Kurtz:** "On my head! Now then... this is the refinery's own gazogem, the best grade, sold only by the tanker-load. Keep the
-   > can: it's evidence."
-
-   Q_FUEL = 5; the arrow at his door off. She stays beside him while Twinsen is in the laboratory; next time she's on her round again.
-8. **De La Fontaine again** (Q_FUEL 5):
-   > **De La Fontaine:** "...So you know. Beat me on the track and I'll tell you who I sold it to."
+   > **Mr. Kurtz:** "On my head! Now then... this is no pump gazogem. It's De La Fontaine's racing blend. He mixes every batch himself
+   > and signs every drum. Nobody gets this over a counter. Keep the can: it's evidence."
    >
-   > **De La Fontaine:** "But there's no race while the farm's clockwork hens are loose. Half my crew are down there chasing them out
-   > of the barley."
-
-   Q_HENS (359) = 1 if it was 0. With Q_HENS 2 or more instead: the crew's line (step 12) and the gate opens. While Q_HENS is 1,
-   the trail to the farm (lines only: the farm has no holomap position of its own):
-   > **Lyra:** "Clockwork hens? The Francos keep their farm under the village, out of the wind. Somebody in the village will know the
-   > way down."
+   > **Mr. Kurtz:** "Put it under Roger's nose and he can't say he never saw it. If you can reach him: he's locked his gate, and only
+   > his suppliers hold a yard key."
    >
-   > **Mr. Kurtz:** "Clockwork hens! I told them those contraptions would get loose one day. Their farm is under our feet, young man,
-   > through the tunnels."
+   > **The nurse:** "Suppliers? The farm sends its eggs up every morning. The manager's youngest is asleep in my pram."
+
+   Q_FUEL = 5; the arrow at his door off, the arrow at the hatch by the huts on (position 222, new). She stays beside him while Twinsen
+   is in the laboratory; next time she's on her round again. Until he has the key (variable 400), the trail to the farm:
+   > **Lyra:** "A yard key? The Francos keep their farm under the village, out of the wind. Somebody in the village will know the way
+   > down."
+   >
+   > **Mr. Kurtz:** "A yard key, young man. Ask who delivers to the refinery. The farm is under our feet, through the tunnels."
    >
    > **The nurse:** "The farm? Half its crew are fathers, and every one of their babies is with me today. The way down is by the huts,
    > love: the hatches in the ground."
-9. **The farm,** under the village, through the tunnels. The manager (top floor):
+8. **The farm,** under the village, through the tunnels. The manager (top floor):
    > **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
    > barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
 
-   Q_HENS = 1 (asked; he asks whenever Q_HENS is 0, in the story or not).
-10. **The barley field** (scene 387, through the gate at the east end of the crops floor's main aisle): ten clockwork hens peck along the rows. Each one hit bursts
+   Q_HENS = 1 (asked; he asks whenever Q_HENS is 0, in the story or not). He gives the farm's laser pistol, dead without its red crystal
+   (variable 130). With Q_FUEL 5 and the hens still loose he adds, each time:
+   > **The manager:** "The yard key? Gladly, once there's a farm left to deliver from. Ten hens, Twinsen!"
+9. **The barley field** (scene 387, through the gate at the east end of the crops floor's main aisle): ten clockwork hens peck along the rows. Each one hit bursts
     into cogs, springs and plates. All ten down: Q_HENS = 2. The field eaten bare first: the gardener sows it again, the hens wound back
-    up, the round starts over. Twinsen without the magic ball is lent the farm's old scaring ball by the field's gardener while the
-    round is on (game variable 360), taken back when he leaves; anything that hits a hen bursts it. The gardener gives the gist and
-    sets Q_HENS = 1 if Twinsen comes in unasked.
-11. **The manager again:**
+    up, the round starts over. The gardener gives the gist and sets Q_HENS = 1 if Twinsen comes in unasked.
+10. **The manager again:**
     > **The manager:** "All ten! And look what was jammed in the last one's works: an old Sup coin. The night the tanker went, someone
     > wound them up and let them loose, and the whole village was out chasing hens till dawn. Nobody was watching the refinery."
 
-    Q_HENS = 3.
-12. **De La Fontaine, the crew back** (Q_FUEL 5, Q_HENS 2 or more), after his "...So you know":
-    > **De La Fontaine:** "My crew's back from the farm. The flag is down whenever you are ready."
+    Q_HENS = 3. With Q_FUEL 5 or more (Mr. Kurtz has read the can), then or whenever he is asked after it:
+    > **The manager:** "His racing blend, out of the plant at midnight? Roger must hear that from you, not from me. Take my yard key. I
+    > take his eggs through that gate every morning."
 
-    Q_FUEL = 6 (the race file's gate=219 6).
-13. **The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory, the nurse in her pram (built).
-14. **Won.**
+    Found: Yard key (inventory slot 19, kind 5). Variable 400 = 1; the hatch's arrow off, the gate's on (position 212: position 108's
+    place a second time). Before Q_FUEL 5 instead:
+    > **The manager:** "You've done the farm a good turn. If ever you need a door opened on this island, come and ask."
+
+    After the key: "Did the key turn? That lock is as stiff as Roger." Lyra, with the key:
+    > **Lyra:** "A key to his gate! Then go and put that can under his nose."
+11. **The gate** (scene 260). The porter, no key:
+    > **The porter:** "Refinery's closed to visitors. Boss's orders, since the night of the black car. Suppliers with a yard key only."
+    >
+    > **The porter,** again: "No key, no gate. I don't make the rules. He does, from up in his office."
+
+    With variable 400 at 1, Twinsen within three cells of the gate, on foot or in the car:
+    > **The porter:** "A yard key! The farm's, by the tag. In you come. Mind the steam: half the crew were off chasing hens and the
+    > valves are any old how."
+
+    The bars (`cinema_mode(1)`), the view from 15 cells down the road, 400 = 2: the engine swings the island's own two leaves into the
+    yard in two seconds (the race file's `swing_gate=`) and they stand open for good. The key leaves the inventory, the arrow goes off.
+    From the inside the gate opens without a key. After:
+    > **The porter:** "The plant's through the low doors, east side of the yard. The boss is at the very top, past all four halls."
+
+    **The other ways in.** One grille across the tunnels' refinery branch (scene 394, cells x 27 to 30, z 26 to 27), open with 400 at 1
+    or 2, and always from its north side; its sign: "Refinery. Yard key holders only." The two doors into Hall 4 from outside (the porch's
+    in scene 108, the tunnels') are shut until variable 401 is 6: "Staff door. It opens from the inside."
+12. **The yard and Halls 1 to 4.** The loader:
+    > **The loader:** "One tanker short since that night, and the boss won't sign for another."
+
+    The halls: `docs/LBRA_WALKTHROUGH.md` chapter 7, step 12, and RaceTrackStory.Refinery*.cs. Variable 401 = 1 to 4 as each is passed.
+13. **The Nose** (Hall 4's blending deck, Action at it with the can): the bell, and
+    > **De La Fontaine** (the speaking tube): "Who has my racing blend down there? Bring it up. Now."
+
+    401 = 5; the office door opens and stays open.
+14. **The office** (scene 386). De La Fontaine at the window, his back to the room. Twinsen on the carpet: the bars, he turns round and
+    walks to his desk.
+    > **De La Fontaine:** "So it's you. Put the can on my desk. ...My racing blend. I mix every batch myself and I sign every drum. No
+    > use telling you it isn't mine."
+    >
+    > **Twinsen:** "A black car filled up with it at midnight. Then a whole tanker left. Who bought it?"
+    >
+    > **De La Fontaine:** "A burgermaster doesn't gossip about his customers. But a racing man pays his debts on the track. Beat me on
+    > my own island and I'll tell you who I sold it to."
+    >
+    > **De La Fontaine:** "I haven't left this room since that night. Hens loose in the village, my watchman paid in museum coins, a
+    > customer who kept his mask on. Nobody makes a fool of me in my own refinery."
+    >
+    > **De La Fontaine:** "The flag is down whenever you are ready. My tanker is."
+
+    401 = 6, Q_FUEL = 6 (the race file's gate=219 6). Asked again: the last line. The porter and the loader have a new word each:
+    > **The porter:** "The boss says you're to use the staff door from now on, up on the porch. It's the short way."
+    >
+    > **The loader:** "The boss has signed for a new tanker at last. Whatever you said to him up there, it worked."
+15. **The race.** De La Fontaine in the gazogem tanker (the one to beat), Mr. Kurtz in his laboratory, the nurse in her pram (built).
+16. **Won.**
     > **Lyra:** "The Fragment of the Francos is yours!"
 
     Found: Fragment of the Francos (item 31).
 
     **The clue:** De La Fontaine:
-    > **De La Fontaine:** "A masked man paid for a whole tanker. Cash, Dark Monk coins. I sent it down the Elevator Platform to the
+    > **De La Fontaine:** "A masked man paid for a whole tanker. Cash, old Sup coins. I sent it down the Elevator Platform to the
     > undergas, where he said he'd collect it."
     >
-    > **De La Fontaine:** "Take the next convoy down and see for yourself."
+    > **De La Fontaine:** "One of my tanker airships is moored by the start straight, with a deck for your car. Drive aboard, and go and
+    > see for yourself."
 
-    `inc_chapter()` -> 8. `change_cube(120)`.
+    The airship (RaceTrackStory.GasShip): `inc_chapter()` -> 8 as it lifts off.
 
-**Flags:** Q_FUEL (219: 1 Lyra has told, 2 the can, 3 Mr. Kurtz wants his glasses, 4 the nurse is coming, 5 the sample read, 6 the
-gate open, 7 won, 8 told), Q_HENS (359: 0, 1 asked, 2 all ten down, 3 thanked), items 15 and 31.
+**De La Fontaine's brother** (scene 175, optional, any time): his first speech ends "Since the night that tanker went he sleeps in his
+office at the refinery, with the gate locked." The order book in the closet (item 37, variable 147) ends "The page for the night the tanker
+went has been torn out. Roger never throws paper away: he'll have it by him."
 
-**Not built:** the nurse's pram on foot (there's no walking pram model, only the race's pram car), and her following Twinsen out of
+**Out of order.** The farm before Mr. Kurtz: 10's second line, and the key on the way back. The gate before anything: the porter's no-key
+lines ("the night of the black car") send him back to ask about that night. The puddle before the watchman: the can is had, and his page
+of the case file waits for him.
+
+**Old saves.** Q_FUEL 6 or more with variable 400 under 2 (the race already open by the old order): the island's outside scenes and the
+tunnels set 400 = 2 and 401 = 6.
+
+**Flags:** Q_FUEL (219: 1 Lyra has told, 2 the can, 3 Mr. Kurtz wants his glasses, 4 the nurse is coming, 5 the sample read, 6 De La
+Fontaine met and the race open, 7 won, 8 told), Q_HENS (359: 0, 1 asked, 2 all ten down, 3 thanked), the yard key (400: 0, 1 in hand,
+2 the gate opened), the plant (401: 1 to 4 halls passed, 5 the Nose has rung, 6 De La Fontaine met), items 15 and 31, slot 19 kind 5.
+Variable 392 (he has refused) is free.
+
+**Not built:** the nurse following Twinsen out of
 her round's scene (the engine's `companion=` carries one actor, the companion Zoe's; the laboratory's door is in her round's scene, so
 the follow never needs it).
 
