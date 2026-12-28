@@ -416,6 +416,8 @@ internal static class Program
             "gianttaxi" => AnimSheetCommand.GiantTaxi(args),
             "gasship" => AnimSheetCommand.GasShip(args),
             "nursepram" => AnimSheetCommand.NursePram(args),
+            "moonpeople" => MoonPreview.People(args),
+            "moonprops" => MoonPreview.Props(args),
             "islandfreetex" => IslandFreeTextureCommand.Run(args),
             "islandheights" => IslandHeightsCommand.Run(args),
             "decorpoints" => DecorPointsCommand.Run(args),
