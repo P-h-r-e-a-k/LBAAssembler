@@ -30,8 +30,6 @@ internal static partial class HouseDuvet
     private const string HisWhat = "Twinsen's side of the couple's duvet", HerWhat = "Zoe's side of the couple's duvet";
     // the line across the seam is on (AcrossX's: the eighth seam, x 6,197 -- his body lies west of it, to x 6,145)
     internal const int SeamLine = 21;
-    // how far out a seam side rolls, of a side's roll's
-    private const float SeamOut = 0.15f;
     // the game variable of her half: 0 over her (or the bed made), 1 turned back (his is DuvetVar)
     public const int ZoeDuvetVar = 366;
     // her entity, her bed animations (her entity's generic numbers) and where she lies: half-way between his east side (HisEastSide: his
@@ -42,20 +40,17 @@ internal static partial class HouseDuvet
     public static (int X, int Y, int Z) ZoeBed => ((int)MathF.Round((HisEastSide + Place.X + EastEdge - EastOver) / 2), Bed.Y, Bed.Z);
     // her body's bones drawn again over her half while her hands hold it (RACEMOD.CPP pull='s groups): her arms and her hands -- and
     // her chest, her head and her hair (bones 13 to 18: her hair's, and those with no polygons): sat up and bowed over her knees to
-    // take the edge, they are over her half's foot end, shaped over her legs (HerSide), not behind it
+    // take the edge, they are over her side's foot end, shaped over her legs, not behind it
     public const int ZoeArmBones = 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7 | 1 << 21 | 1 << 22 | 1 << Chest | 1 << ZoeHead | 0x3F << 13;
 
-    // A duvet's shape: its lines across from From to To (its bed's), the top's heights over the sleeper (Over) and with the bed made
-    // (Flat), which of its sides is a seam with the other half, and its bed (On: none, the house's -- Home). LegsUnder: its foot end
-    // keeps its shape over its sleeper's legs all the way back (see HerSide). Laid: left thrown back, its sleeper up (RestOf)
-    internal sealed record Shape(string What, int From, int To, float[][] Over, float[][] Flat, bool SeamWest, bool SeamEast, DuvetBed? On = null, bool LegsUnder = false, bool Laid = false)
+    // A whole duvet's shape (the couple's is HouseDuvet.Corner.cs): its lines across from From to To (its bed's), the top's heights
+    // over the sleeper (Over) and with the bed made (Flat), and its bed (On: none, the house's -- Home)
+    internal sealed record Shape(string What, int From, int To, float[][] Over, float[][] Flat, DuvetBed? On = null)
     {
         public DuvetBed Bed => On ?? Home;
         public short[] Box => Bed.BoxOf(From, To);
     }
-    internal static Shape Whole => new(What, 0, AcrossX.Length - 1, Over, Flat, false, false);
-    internal static Shape HisSide => new(HisWhat, 0, SeamLine, Couple, Flat, false, true);
-    internal static Shape HerSide => new(HerWhat, SeamLine, AcrossX.Length - 1, Couple, Flat, true, false, LegsUnder: true);
+    internal static Shape Whole => new(What, 0, AcrossX.Length - 1, Over, Flat);
     // (the top over the two of them: Over's lines to his east hand -- where his hands take the edge -- CoupleOver's from there)
     private static float[][] Couple => Over.Select((row, j) => row.Select((v, i) => i >= CoupleFrom ? Lowered(i, i >= SeamLine && j < HemCap.Length ? MathF.Min(CoupleOver[j][i - CoupleFrom], HemCap[j]) : CoupleOver[j][i - CoupleFrom]) : v).ToArray()).ToArray();
     // (her half lower than laid over her: of each height over the quilt's own thickness, this much kept -- the user, 2026-12-20: "lower
@@ -325,7 +320,7 @@ internal static partial class HouseDuvet
     }
 
     // Zoe in the bed: her sleeper's rig for her hands' animation (HouseDuvet.Hands.cs SitUpAnim)
-    internal static Sleeper Her => new(ZoeArms, ZoeHands, Chest, ZoeHead, new Vector3(ZoeBed.X, ZoeBed.Y, ZoeBed.Z), HerSide);
+    internal static Sleeper Her => new(ZoeArms, ZoeHands, Chest, ZoeHead, new Vector3(ZoeBed.X, ZoeBed.Y, ZoeBed.Z), null);
 
     // Her two animations appended to ANIM.HQR and her body in bed to BODY.HQR, for her entity (a build that has them: put anew)
     private static string InstallZoeAnims(string gameDirectory)

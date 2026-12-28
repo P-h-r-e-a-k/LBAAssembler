@@ -112,7 +112,7 @@ internal static partial class HouseDuvet
 
     // Who lies in a bed, for the hands' animations: their arms' bones (upper arm, forearm: two of them), the bone each hand is a part
     // of, the chest's and the head's bones, where they lie (a bed spot), and the duvet over them
-    internal sealed record Sleeper(int[][] Arms, int[] Hands, int Chest, int Head, Vector3 Bed, Shape Duvet);
+    internal sealed record Sleeper(int[][] Arms, int[] Hands, int Chest, int Head, Vector3 Bed, Shape? Duvet);
     internal static Sleeper Him => new(Arms, new[] { Arms[0][1], Arms[1][1] }, Chest, Head, new Vector3(Bed.X, Bed.Y, Bed.Z), Whole);
 
     // BedSitUp: `situp` ANIM.HQR 34, `hero` his body (BODY.HQR 0), `header` a prop's body's head (the duvet's bodies are built for

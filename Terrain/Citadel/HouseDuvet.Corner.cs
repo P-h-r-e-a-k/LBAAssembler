@@ -17,8 +17,9 @@ namespace LBAAssembler.Terrain.Citadel;
 //     seam: two rows of tufts meeting as any two do.
 //   - The corner: a triangle of the quilt turned over about a crease that starts where the seam meets the head edge (CornerPivot) and
 //     swings out from the head edge to CornerTurn across that side -- his from the seam to the bed's west side by his knee, hers to
-//     its east side by her hip -- the corner laid on its back toward the middle and the foot of the bed, its underside and the sheet's
-//     turned hem up, rolled round along the crease into the part that still lies over the bed. All of it on its own side of the seam.
+//     its east side by her hip -- the corner laid on its back toward the middle and the foot of the bed, its underside up (a
+//     shade or two paler than the top, flat, a hem of its own cloth along its edges: Lining, TurnedHem), rolled round along the crease
+//     into the part that still lies over the bed. All of it on its own side of the seam.
 //   - On the way (a stage a body, as the whole duvet's): each stage is modelled as it lies at its start -- the crease where it is by
 //     then, the corner flat on its back on the quilt as far as it has come, following what it lies on -- and within the stage the fold
 //     rolls on: the roll and the strip it is about to take up turn about the pivot with the crease (bone 1), the corner laid over
@@ -28,9 +29,12 @@ internal static partial class HouseDuvet
 {
     // how far the crease swings out from the head edge, all the way (degrees: the corner lies turned twice as far, just short of the seam)
     internal const float CornerTurn = 43;
-    // the underside where a corner lies turned over: paler than the whole duvet's (Under), as the turned corner is told from the
-    // quilt it lies on by its colour alone
-    private static readonly Finish Lining = new(10 * 16 + 7, 0.9f);
+    // the underside where a corner lies turned over: a shade or two paler than the top, as the turned corner is told from the quilt
+    // it lies on by its colour alone -- and no more: lit by the day it is teal still (three shades paler it went near white, with
+    // a band of specks across it, 2026-12-28). Flat, without the quilt's lines: one even shade. Its hem: a band of this width along
+    // the turned corner's edges -- the head edge from the crease to the tip, round it and back along the side -- a shade paler again
+    private static readonly Finish Lining = new(10 * 16 + 5, 0.9f), TurnedHem = new(10 * 16 + 6, 0.9f);
+    private const float HemBand = 20;
     // the fold's roll: its middle's radius (the corner lies flat on the quilt: twice this its thickness)
     private const float Thick = Base - UnderY, FoldR = Thick / 2;
     // the couple's halves' bodies: a stage each (Generic on), the bed made (Made), left turned back (Rest) -- and, his, those InAdd
@@ -120,8 +124,9 @@ internal static partial class HouseDuvet
         static float lerp(float x, float y, float t) => x + (y - x) * t;
     }
 
-    // A half's body
-    internal static Body BuildCorner(byte[] header, CornerBody of)
+    // A side's body (`trace`: its points as they are placed, for duvetpreview's `corner pops` -- where on the quilt each is (X across,
+    // E over the underside, Z along), whether turned over, its bone, where it is; the points the crease's cut makes left out)
+    internal static Body BuildCorner(byte[] header, CornerBody of, List<(Vector3 On, bool Over, int Bone, Vector3 At)>? trace = null)
     {
         var hers = of.Hers;
         int from = hers ? SeamLine : 0, to = hers ? AcrossX.Length - 1 : SeamLine, edge = hers ? to : from;
@@ -199,22 +204,18 @@ internal static partial class HouseDuvet
                 Face(TopKind, bed.Cover, q[1, 1], q[0, 1], p[0, 1], p[1, 1]);
                 Face(TopKind, bed.Cover, q[0, 1], q[0, 0], p[0, 0], p[0, 1]);
                 if (!folded || !new[] { (0, 0), (1, 0), (0, 1), (1, 1) }.Any(w => SideOf(AcrossX[from + 3 * a + 3 * w.Item1], quiltZ[3 * b + 3 * w.Item2], turn0) > 0)) continue;
+                // (the underside: flat from tuft corner to tuft corner)
                 for (var u = 0; u < 2; u++)
                     for (var v = 0; v < 2; v++)
                     {
-                        int i = from + 3 * a + 3 * u, j = 3 * b + 3 * v, ri = from + 3 * a + 1 + u, rj = 3 * b + 1 + v;
+                        int i = from + 3 * a + 3 * u, j = 3 * b + 3 * v;
                         q[u, v] = Pt(AcrossX[i], quiltZ[j], 0, default, High(i, 1 + j));
-                        p[u, v] = Pt(AcrossX[ri], quiltZ[rj], -Puff, default, High(ri, 1 + rj));
                     }
-                Face(UnderKind, Lining, p[0, 0], p[1, 0], p[1, 1], p[0, 1]);
-                Face(UnderKind, Lining, q[0, 0], q[1, 0], p[1, 0], p[0, 0]);
-                Face(UnderKind, Lining, q[1, 0], q[1, 1], p[1, 1], p[1, 0]);
-                Face(UnderKind, Lining, q[1, 1], q[0, 1], p[0, 1], p[1, 1]);
-                Face(UnderKind, Lining, q[0, 1], q[0, 0], p[0, 0], p[0, 1]);
+                Face(UnderKind, Lining, q[0, 0], q[1, 0], q[1, 1], q[0, 1]);
             }
 
         // The sheet's hem over the head edge, as the whole duvet's: the head edge, the fold's edge, its step down onto the quilt; the
-        // head edge rolled under, round to the underside; the underside cream along it, the sheet's turn
+        // head edge rolled under, round to the underside; the underside's own hem along it (TurnedHem), flush with the lining
         int[][] hem;
         {
             float SeamH(int i) { int a = Math.Min((i - from) / 3, across - 1), i0 = from + 3 * a, i1 = i0 + 3; return High(i0, 1) + (High(i1, 1) - High(i0, 1)) * (AcrossX[i] - AcrossX[i0]) / (AcrossX[i1] - AcrossX[i0]); }
@@ -244,7 +245,9 @@ internal static partial class HouseDuvet
             if (folded)
             {
                 var third = Enumerable.Range(0, across + 1).Select(a => from + 3 * a).ToArray();
-                Strip(UnderKind, bed.Sheet, third.Select(i => Pt(AcrossX[i], rowZ[0] - 2, -1, default, High(i, 0))).ToArray(), third.Select(i => Pt(AcrossX[i], rowZ[1], -1, default, High(i, 1))).ToArray());
+                var band = third.Select(i => Pt(AcrossX[i], rowZ[0] + HemBand, 0, default, High(i, 0))).ToArray();
+                Strip(UnderKind, TurnedHem, third.Select(i => Pt(AcrossX[i], rowZ[0] - 2, -1, default, High(i, 0))).ToArray(), band);
+                Strip(UnderKind, Lining, band, third.Select(i => Pt(AcrossX[i], rowZ[1], 0, default, High(i, 1))).ToArray());
             }
         }
 
@@ -278,16 +281,37 @@ internal static partial class HouseDuvet
         var hungHem = Hang(hem.Select(r => r[hers ? ^1 : 0]).ToArray(), bed.Sheet);
         if (folded)
         {
-            // (its underside, and its end's edge, once it is turned over: the quilt's lines as far as the corner may reach, the hem's)
-            foreach (var (rows, f) in new[] { (hung, Lining), (hungHem, bed.Sheet) })
+            // (its underside, and its end's edge, once it is turned over: the quilt's lines as far as the corner may reach -- the hem
+            // a band along its end)
             {
+                var rows = hung;
                 var take = rows[0].Select((h, k) => k).Where(k => SideOf(pts[rows[3][k]].X, pts[rows[0][Math.Max(0, k - 1)]].Z, turn0) > 0).ToArray();
-                if (take.Length < 2) continue;
-                int[] Under(int[] row, float e, float further = 0) => take.Select(k => { var p = pts[row[k]]; return Pt(p.X + dir * further, p.Z, e, default, p.Own, p.Out + further); }).ToArray();
-                int[] inner = Under(rows[0], f.Equals(bed.Sheet) ? -1 : 0), end = Under(rows[3], f.Equals(bed.Sheet) ? -1 : 0), round = Under(rows[3], Thick / 2, 9), upper = Under(rows[3], Thick);
-                Strip(UnderKind, f, inner, end);
-                Strip(UnderKind, f, end, round);
-                Strip(UnderKind, f, round, upper);
+                if (take.Length >= 2)
+                {
+                    int[] Under(int[] row, float e, float further = 0) => take.Select(k => { var p = pts[row[k]]; return Pt(p.X + dir * further, p.Z, e, default, p.Own, p.Out + further); }).ToArray();
+                    int[] inner = Under(rows[0], 0), mid = Under(rows[3], 0, -HemBand), end = Under(rows[3], 0), round = Under(rows[3], Thick / 2, 9), upper = Under(rows[3], Thick);
+                    Strip(UnderKind, Lining, inner, mid);
+                    Strip(UnderKind, TurnedHem, mid, end);
+                    Strip(UnderKind, Lining, end, round);
+                    Strip(UnderKind, Lining, round, upper);
+                }
+            }
+            // (and the corner's tip, past the mattress's side at the head edge: the head edge's hem on across it to the end, round the
+            // tip and into the side's; its edges' thickness, the end's and the head edge's)
+            {
+                var (at, far) = (pts[hungHem[0][0]], new[] { pts[hungHem[3][0]], pts[hungHem[3][0]], pts[hungHem[3][2]] });
+                float[] zs = { rowZ[0] - 2, rowZ[0] + HemBand, rowZ[1] }, es = { -1, 0, 0 };
+                int[] Row(Func<int, float> x, Func<int, float> outBy, Func<int, float> e) => Enumerable.Range(0, 3).Select(k => Pt(x(k), zs[k], e(k), default, far[k].Own, outBy(k))).ToArray();
+                int[] inner = Row(k => at.X, k => 0, k => es[k]), mid = Row(k => far[k].X - dir * HemBand, k => far[k].Out - HemBand, k => es[k]), end = Row(k => far[k].X, k => far[k].Out, k => es[k]);
+                int[] round = Row(k => far[k].X + dir * 9, k => far[k].Out + 9, k => Thick / 2), upper = Row(k => far[k].X, k => far[k].Out, k => Thick + (k == 2 ? 1.5f : SheetOver));
+                Face(UnderKind, TurnedHem, inner[0], mid[0], mid[1], inner[1]);
+                Face(UnderKind, TurnedHem, mid[0], end[0], end[1], mid[1]);
+                Face(UnderKind, Lining, inner[1], mid[1], mid[2], inner[2]);
+                Face(UnderKind, TurnedHem, mid[1], end[1], end[2], mid[2]);
+                Strip(UnderKind, Lining, end, round);
+                Strip(UnderKind, Lining, round, upper);
+                var over = Pt(at.X, zs[0], Thick + SheetOver, default, at.Own);
+                Face(UnderKind, Lining, inner[0], end[0], upper[0], over);
             }
         }
 
@@ -330,6 +354,7 @@ internal static partial class HouseDuvet
 
         // ---- Cut along the crease, and across the roll; each part put where it lies
         float Side(int p) => SideOf(pts[p].X, pts[p].Z, turn0);
+        var uncut = pts.Count;
         var tris = faces.Select(f => (f.P, f.Colour, f.Kind, Over: false)).ToList();
         if (folded)
         {
@@ -379,7 +404,7 @@ internal static partial class HouseDuvet
 
         // The points where they lie, and their bones: 0 what lies still; 1 the roll, and what the crease is about to take up; 2 the
         // corner lying turned over; 3 the hanging side by the crease
-        const float SlideFar = 1500, Taper = 220;
+        const float SlideFar = 1500, Taper = 220, OverTaper = 140;
         float outer = MathF.Abs(AcrossX[edge] - pivot.X);
         var m = new CarMesh(name, new[] { -1, 0, 1, 0 }) { Limit = Body.RacingLimit, Light = bed.Cover.Light };
         var pivot1 = m.P(0, new Vector3(pivot.X, 0, pivot.Y));
@@ -402,9 +427,13 @@ internal static partial class HouseDuvet
             int bone;
             if (over)
             {
-                at = CornerFold(hers, turn0, dir * (q.X - pivot.X), q.Z - pivot.Y, q.E, q.Own, Top, out var past);
-                // (at the crease itself: where the part lying still has it)
+                // (the side that hung, turned over with the corner: drawn in to the top's edge at the crease as the part lying still is,
+                // out to its width from there on)
+                var inBy = q.Out > 0 ? q.Out * taper * (1 - Smooth(side / OverTaper)) : 0;
+                at = CornerFold(hers, turn0, dir * (q.X - pivot.X) - inBy, q.Z - pivot.Y, q.E, q.Own, Top, out var past);
+                // (at the crease itself: where the part lying still has it -- the hanging side drawn in to the top's edge there)
                 if (MathF.Abs(side) <= 0.5f && q.Lies != default && q.Out <= 0) at = q.Lies;
+                else if (MathF.Abs(side) <= 0.5f && q.Out > 0) at = new Vector3(q.X - dir * q.Out, q.Own + q.E - Thick, q.Z);
                 bone = !moving ? 0 : past < MathF.PI * FoldR + 4 ? 1 : 2;
             }
             else
@@ -413,18 +442,21 @@ internal static partial class HouseDuvet
                 bone = !moving ? 0 : SideOf(q.X, q.Z, turn1) > 0 ? 1 : 0;
                 if (q.Out > 0 && folded)
                 {
-                    // (the hanging side comes up to the crease: out flat there, hanging as it does from Taper down the bed's side on)
+                    // (the hanging side comes up to the crease: drawn in to the top's edge there, its lower edge one line up to it;
+                    // hanging as it does from Taper down the bed's side on)
                     var hangs = 1 - taper * (1 - Smooth(-side / Taper));
-                    at = Vector3.Lerp(new Vector3(q.X, q.Own + q.E - Thick, q.Z), q.Lies, hangs);
+                    at = Vector3.Lerp(new Vector3(q.X - dir * q.Out, q.Own + q.E - Thick, q.Z), q.Lies, hangs);
                     if (moving && -side < Taper + 60) bone = 3;
                 }
             }
+            if (p < uncut) trace?.Add((Ref(p), over, bone, at));
             return placed[(p, over)] = m.P(bone, at);
         }
         // The polygons in the order they are drawn (Body.NoSort: the room's camera never turns): what lies over the bed, the furthest
         // first; then the corner turned over, on top of it
         var camera = bed.Camera;
-        var drawn = tris.Select(t => (Hs: t.P.Select(p => Placed(p, t.Over)).ToArray(), t.Colour, t.Over)).ToList();
+        // (the head edge's roll where it is turned over: the lining's, not the sheet's cream -- a bar of it lay on the corner like a rod)
+        var drawn = tris.Select(t => (Hs: t.P.Select(p => Placed(p, t.Over)).ToArray(), Colour: t.Over && t.Colour == bed.Sheet.Colour ? Lining.Colour : t.Colour, t.Over)).ToList();
         foreach (var t in drawn.Where(t => t.Hs.Distinct().Count() == 3).OrderBy(t => t.Over).ThenBy(t => t.Hs.Sum(h => Vector3.Dot(m.At(h), camera))))
             m.Raw(t.Hs, t.Colour, false);
         var body = m.ToBody(header);
