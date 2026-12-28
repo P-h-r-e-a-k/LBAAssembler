@@ -12,10 +12,12 @@
 #include <math.h> /* sqrt, fabs: DrawTurnedExtra */
 #include "RECORD.H"    /* Record_SeedHook: the boot scene load's seed on a replay */
 #include "SAVEGAME.H"
+#include "SAVEWRITER.H"
 #include "SCENEKEEP.H"
 #include "ZONE_GEOM.H" // ZonePointInBox -- single source of truth for the zone box test
 
 #include <SYSTEM/LOG.H> // cubetrace
+#include <SDL3/SDL_timer.h> // ChangeCube's times
 
 #include <stdio.h>
 
@@ -1378,6 +1380,28 @@ void LoadFile3dObjects() {
 static S32 CinemaSkipCube = -1;
 static S32 CinemaSkipArrived = 0;
 
+// How long a change of scene takes, and what in it: a line in the log for each (the user, 2026-12-27, of the Desert's 56 and 61: "there seems
+// to be a noticeable pause when switching cubes here") -- its parts of a millisecond and more, then its first frames, drawn (PERSO.CPP).
+static U64 s_cubeFrom = 0, s_cubeMark = 0;
+static char s_cubeParts[256];
+static S32 s_cubeWas = -1, s_cubeFrames = -1;
+static double CubeMs(U64 from, U64 to) { return (double)(to - from) * 1000.0 / (double)SDL_GetPerformanceFrequency(); }
+static void CubePart(const char *what) {
+    const U64 now = SDL_GetPerformanceCounter();
+    const double ms = CubeMs(s_cubeMark, now);
+    const size_t at = strlen(s_cubeParts);
+    if (ms >= 1) snprintf(s_cubeParts + at, sizeof s_cubeParts - at, "%s%s %.0f", at ? ", " : "", what, ms);
+    s_cubeMark = now;
+}
+// (each frame shown: the first ones after a change of scene, and what the change took)
+void ChangeCube_FrameShown(void) {
+    if (s_cubeFrames < 0) return;
+    CubePart(s_cubeFrames == 0 ? "| first frames" : "+");
+    if (++s_cubeFrames < 3) return;
+    s_cubeFrames = -1;
+    Log_Info("[cube] scene %d -> %d: %.0f ms to its third frame (%s)", (int)s_cubeWas, (int)NumCube, CubeMs(s_cubeFrom, s_cubeMark), s_cubeParts);
+}
+
 void ChangeCube() {
     T_OBJET *ptrobj = &ListObjet[NUM_PERSO];
     S32 oldcube;
@@ -1385,6 +1409,10 @@ void ChangeCube() {
     S32 resume;
 
     APtObj = ptrobj;
+    s_cubeFrom = s_cubeMark = SDL_GetPerformanceCounter();
+    s_cubeParts[0] = 0;
+    s_cubeWas = NumCube;
+    s_cubeFrames = 0;
 
     // (in his car, out of an outside scene: where the car stood, for getting out of it in a room with no car of its own -- BUGGY.CPP; by a
     // door, GereZoneChangeCube has said it already, before turning him)
@@ -1481,7 +1509,9 @@ void ChangeCube() {
     // (the palette the screen shows before the scene's own is chosen -- ChoicePalette, in LoadScene: a scene drawn in colours of its own
     // next door to its island's, the same island's number, changes it with no fade below)
     const S32 palBefore = LastIdxPalette;
+    CubePart("leaving");
     LoadScene(NewCube);
+    CubePart("scene");
     // (the race mod's actors past the cube's edges, put there: RACEMOD.CPP cube_shift_marks)
     { extern void RaceMod_ScenePastEdge(void); RaceMod_ScenePastEdge(); }
 
@@ -1496,7 +1526,9 @@ void ChangeCube() {
         ClearHQRs();
     }
 
+    CubePart("size");
     InitDial(START_FILE_ISLAND + Island); // Pas Mini
+    CubePart("texts");
 
     ManageSystem(); // for streaming
 
@@ -1507,6 +1539,7 @@ void ChangeCube() {
     // load gri
 
     PtrInitGrille(NewCube); /*	HQR	*/
+    CubePart("ground");
     // (the scene's zones -- and points -- a weather's island file has elsewhere: RACEMOD.CPP zone_dy=, now its file and race file are read)
     { extern void RaceMod_SceneZones(void); RaceMod_SceneZones(); }
 
@@ -1583,8 +1616,10 @@ void ChangeCube() {
     RestartPerso();
 
     if (!FlagLoadGame) {
+        CubePart("start");
         if (!resume)
             StartInitAllObjs();
+        CubePart("actors");
 
         if (!FlagDrawHorizon
                     OR CubeMode +
@@ -1746,6 +1781,7 @@ void ChangeCube() {
 #ifndef LBA2_RENDERER_HOST // (the editor's renderer has no game loop to freeze: PERSO.CPP is not in it)
     SceneFreeze_NewScene();
 #endif
+    CubePart("rest");
 }
 
 /*══════════════════════════════════════════════════════════════════════════*
@@ -7298,9 +7334,14 @@ startaffscene:
         // crossings, Life-script CHANGE_CUBE, and the phantom teleport -- never
         // by console warps or menu loads, so those don't clobber the autosave.
         if (NumCube != NUM_CUBE_PHANTOM) {
+            // (both written by a thread of their own, the game going on: SAVEWRITER.H)
+            CubePart("| drawn");
+            SaveWriter_Collect(TRUE);
             AutoSaveGame();
             // ... and the race game's Story Mode its own place, story.lba, the file its Continue resumes after a game over (RACEGAME.CPP)
             { extern void RaceGame_SceneEntered(void); RaceGame_SceneEntered(); }
+            SaveWriter_Collect(FALSE);
+            CubePart("saves");
         }
 
         FlagChgCube = 0;

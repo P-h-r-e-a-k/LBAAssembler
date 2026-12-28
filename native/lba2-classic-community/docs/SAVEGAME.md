@@ -34,7 +34,7 @@ Path resolution: `GetSavePath(outPath, pathMaxSize, saveFilename)` → `<userDir
 |---------|----------|-------|
 | Menu Save | `SaveGame(TRUE)` | User-initiated |
 | Quick-save (MENUS) | `CurrentSaveGame()` | Saves to `current.lba`; player name set to "CURRENT" |
-| Auto-save | `AutoSaveGame()` | Saves to `autosave.lba` at scene transitions |
+| Auto-save | `AutoSaveGame()` | Saves to `autosave.lba` at scene transitions, written by a thread of its own ([SOURCES/SAVEWRITER.CPP](../SOURCES/SAVEWRITER.CPP)) with Story Mode's `story.lba`; `GetSavePath` waits for it |
 | Bug save | `SaveGame(TRUE)` | **`save/bugs/`** via DEBUG menu (DEBUG_TOOLS), in-game **`G`**, or console **`savebug`** |
 
 **Code:** [SOURCES/SAVEGAME.CPP](../SOURCES/SAVEGAME.CPP) – `SaveGame`, `CurrentSaveGame`, `AutoSaveGame`

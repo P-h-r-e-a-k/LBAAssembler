@@ -97,7 +97,8 @@ S32 SaveReplace(const char *name, void *buffer, U32 size) {
     folder = strlen(name);
 
     /* A file the player made read-only stays, though a rename could replace it. */
-    if (FileSize(name)) {
+    /* (asked of the filesystem alone: a save can be written by a thread of its own, and a mounted disc image is the game's to read) */
+    if (ExistsOnFilesystem(name)) {
         handle = OpenReadWrite(name);
         if (!handle) {
             LogPrintf("Warning: Unable to save game to file '%s'\n", name);

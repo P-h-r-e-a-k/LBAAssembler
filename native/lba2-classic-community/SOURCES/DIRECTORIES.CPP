@@ -1139,9 +1139,14 @@ void GetCfgPath(char *outPath, U16 pathMaxSize, const char *cfgFilename) {
     DiscoverEndingAndAppend(outPath, pathMaxSize, directoriesCfgDir, cfgFilename);
 }
 
+void (*Directories_BeforeSaves)(void) = NULL;
+
 void GetSavePath(char *outPath, U16 pathMaxSize, const char *saveFilename) {
     assert(directoriesInitialized);
     assert((outPath != NULL) && (pathMaxSize > 0));
+
+    if (Directories_BeforeSaves)
+        Directories_BeforeSaves();
 
     if (directoriesSavePath[0] == '\0') {
         DiscoverEndingAndAppend(directoriesSavePath, ADELINE_MAX_PATH, directoriesUserDir,

@@ -13,6 +13,7 @@
 #include <SVGA/SCREEN.H>
 #include <GPU/GPURENDERER.H> /* GpuRenderer_IsActive: the save picture as the screen shows it */
 #include "DIRECTORIES.H"
+#include "SAVEWRITER.H"
 #include "IMAGE_LOAD.H" // ImageStaging — scratch for the thumbnail downscale
 #include "INPUT.H"
 
@@ -715,7 +716,12 @@ S32 SaveGame(S32 flagmess) {
     // idle during a save. See tests/save_thumbnail.
     // (on a GPU renderer, the picture as the screen shows it -- Log over the GPU's frame: Log alone was black wherever the GPU drew,
     // every outdoor save made on OpenGL, FLOW_A.CPP GpuOverlay_ScreenIndexed)
-    {
+    // (the saves of one moment, a scene entered, have one picture: made for the first, the GPU's frame read back once)
+    static U8 picture[160 * 120];
+    static S32 pictureOf = 0;
+    if (SaveWriter_Collecting() AND pictureOf == SaveWriter_Collecting()) {
+        memcpy(BufSpeak + 150000L, picture, sizeof picture);
+    } else {
         static U8 *shown = NULL;
         static size_t shownSize = 0;
         const size_t need = (size_t)ModeDesiredX * (size_t)ModeDesiredY;
@@ -727,9 +733,11 @@ S32 SaveGame(S32 flagmess) {
         extern S32 GpuOverlay_ScreenIndexed(U8 *dst, S32 asShown);
         const S32 gpu = GpuRenderer_IsActive() AND shown AND GpuOverlay_ScreenIndexed(shown, TRUE);
         ScaleBox(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1, gpu ? (void *)shown : Log, 0, 0, 159, 119, ImageStaging);
+        SaveBlock(ImageStaging, BufSpeak + 150000L, 0, 0, 159, 119);
+        RemapPicture(BufSpeak + 150000L, 160 * 120);
+        pictureOf = SaveWriter_Collecting();
+        memcpy(picture, BufSpeak + 150000L, sizeof picture);
     }
-    SaveBlock(ImageStaging, BufSpeak + 150000L, 0, 0, 159, 119);
-    RemapPicture(BufSpeak + 150000L, 160 * 120);
 
     if (flagmess) {
 /*		strcpy( string, "Sauvegarde en cours ..." ) ;
@@ -834,7 +842,10 @@ if (NumVersion & SAVE_COMPRESS) // Version compactee
 }
 
 #ifndef EDITLBA2
-written = SaveReplace(GamePathname, BufSpeak + 50000L, PtrSave - (BufSpeak + 50000L));
+/* (on entering a scene, by the saves' own thread: SAVEWRITER.H) */
+written = SaveWriter_Collecting() && SaveWriter_Post(GamePathname, BufSpeak + 50000L, PtrSave - (BufSpeak + 50000L));
+if (!written)
+    written = SaveReplace(GamePathname, BufSpeak + 50000L, PtrSave - (BufSpeak + 50000L));
 #else
     written = SaveReplace(GamePathname, (U8 *)Screen, PtrSave - (U8 *)Screen);
 #endif

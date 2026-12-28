@@ -2326,6 +2326,7 @@ restartloop:
 #endif
 
         Perftrace_FrameEnd();
+        { extern void ChangeCube_FrameShown(void); ChangeCube_FrameShown(); }
     }
 
     return 0;

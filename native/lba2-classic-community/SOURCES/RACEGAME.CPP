@@ -113,6 +113,7 @@
 #include "JOYSTICK.H"
 #include "RACEGAME.H"
 #include "SAVEGAME.H"
+#include "SAVEWRITER.H"
 #include "BOOT_EXIT.H"
 #include "RACEMOD.H"
 #include "RACETX.H"
@@ -4718,8 +4719,11 @@ void RaceGame_StoryZoeJoin(void) {
 int RaceGame_StoryShare(void) {
     if (!RaceGame_StoryTwo() || ListObjet[NUM_PERSO].LifePoint <= 0) return 0;
     char zoe[ADELINE_MAX_PATH];
+    // (on the disk before player 2's game is told of it, not left to the saves' thread)
+    const S32 collecting = SaveWriter_Collect(FALSE);
     GetSavePath(zoe, ADELINE_MAX_PATH, RG_ZOE_SAVE);
     CurrentSaveGameTo(RG_ZOE_SAVE);
+    SaveWriter_Collect(collecting);
     RaceNet_StoryLoad(zoe, (int)NumCube);
     Log_Info("[racegame] two players: player 2 told to load the story at scene %d (%s)", (int)NumCube, zoe);
     return 1;

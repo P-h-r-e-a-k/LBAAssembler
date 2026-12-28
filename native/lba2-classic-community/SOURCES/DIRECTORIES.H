@@ -227,6 +227,9 @@ void GetDefaultCfgPath(char *outPath, U16 pathMaxSize, const char *cfgFilename);
 
 void GetCfgPath(char *outPath, U16 pathMaxSize, const char *cfgFilename);
 void GetSavePath(char *outPath, U16 pathMaxSize, const char *saveFilename);
+/// Called by GetSavePath first, when set: the saves being written by a thread of their own finished (SAVEWRITER.CPP), so that
+/// whoever asks for the folder finds them whole.
+extern void (*Directories_BeforeSaves)(void);
 
 /// Copy any saves the install ships into this profile's save folder, once,
 /// the first time the profile is used. A retail install ships none and this
