@@ -11,6 +11,10 @@
  * for by GetSavePath, which waits for them. */
 
 /*--------------------------------------------------------------------------*/
+/* The thread started, before the window and its renderer: an OpenGL driver has something of its own to set up for each thread that
+ * starts, and begun at the first scene's edge it cost a frame there of 80 ms. */
+extern void SaveWriter_Start(void);
+/*--------------------------------------------------------------------------*/
 /* TRUE: the saves made from now on are kept for the thread (those before them waited for first). FALSE: they are given to it, together,
  * so that the second does not wait for the first. The value before is returned. */
 extern S32 SaveWriter_Collect(S32 on);

@@ -12,6 +12,7 @@ extern S32 GfxDitherShading;
 #include "BUILD_INFO.h" /* LBA2_VERSION_STRING (for --version flag) */
 #include "INITADEL.H"
 #include "DIRECTORIES.H"
+#include "SAVEWRITER.H"
 #include "DISTRIB.H"
 #include "HQR_NAMES.H"
 #include "RES_DISCOVERY.H"
@@ -2838,6 +2839,7 @@ int Lba2Main(int argc, char *argv[]) {
 
         InitDirectories(userFolderPath, resFolderPath, userFolderPath, "",
                         DistribVersion);
+        SaveWriter_Start();
 
         /* Mount a disc image in the install dir, if one is present, so assets
            that ship only inside the image (FMV, voices, music) resolve through

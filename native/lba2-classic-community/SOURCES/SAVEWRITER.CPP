@@ -97,6 +97,10 @@ static S32 ThreadStarted(void) {
     return s_thread != NULL;
 }
 
+void SaveWriter_Start(void) {
+    ThreadStarted();
+}
+
 S32 SaveWriter_Collect(S32 on) {
     const S32 was = s_collecting;
     if (on && !was) {
