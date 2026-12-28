@@ -93,7 +93,7 @@ internal static partial class Refinery
             foreach (var x in new[] { C(55) - 96, C(57) + 96 })
             {
                 r.Add(frame, PBox.Of(x - 90, L(D), C(35), x + 90, L(D) + 1640, C(35) + 46, 10)); r.Add(Tex.Plain(Wood * 0.85f), PBox.Of(x - 44, L(D) + 220, C(35), x + 44, L(D) + 1560, C(35) + 62, 10));
-                r.Add(Tex.Plain(Wood * 0.5f), PBox.Of(x - 106, L(D), C(35), x + 106, L(D) + 180, C(35) + 70, 10));
+                r.Add(Tex.Plain(Wood * 0.5f), PBox.Of(x - 94, L(D), C(35), x + 94, L(D) + 180, C(35) + 70, 10));   // (no wider: 10 further in it stood in the doorway's own cell, and a brick there stops whoever walks in)
             }
             r.Add(frame, PBox.Of(C(55) - 200, L(D) + 1630, C(35), C(57) + 200, L(D) + 1960, C(35) + 54, 10)); r.Add(Tex.Plain(Wood * 0.85f), PBox.Of(C(55) - 240, L(D) + 1950, C(35), C(57) + 240, L(D) + 2030, C(35) + 100, 14));
             r.Add(Brushed(Brass), PBox.Of(C(56) - 480, L(D) + 1700, C(35), C(56) + 480, L(D) + 1890, C(35) + 66, 8));

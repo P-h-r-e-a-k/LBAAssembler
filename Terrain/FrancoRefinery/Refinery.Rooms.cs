@@ -35,7 +35,9 @@ internal static partial class Refinery
         r.RailAlongX(x0, hatch - 1, z1 + 1, F); r.RailAlongX(hatch + 3, x1, z1 + 1, F); r.RailAlongZ(x1 + 1, z0, z1 + 1, F);
         // (the way out: a dark strip between two painted edges, its end unseen)
         r.Floor(hatch, hatch + 2, z1 + 1, to, F, dark: true, foot: Foot);
-        foreach (var x in new[] { C(hatch) + 2, C(hatch + 3) - 88 }) Hazard(r, x, x + 86, C(z1 + 1) + 8, C(to + 1) - 8, L(F));
+        // (the west one 60 in, the depth it is sunk by: nearer the edge a few of its dots stayed in a brick of the hatchway's first cell, and stopped
+        // whoever came to it by that side)
+        foreach (var x in new[] { C(hatch) + 60, C(hatch + 3) - 88 }) Hazard(r, x, x + 86, C(z1 + 1) + 8, C(to + 1) - 8, L(F));
         r.Stop(hatch - 1, hatch - 1, F, F + 6, z1 + 2, to + 1); r.Stop(hatch + 3, hatch + 3, F, F + 6, z1 + 2, to + 1); r.Stop(hatch, hatch + 2, F, F + 6, to + 1, to + 1);
         WayOut(r, leaveTo, hatch * 512, (hatch + 3) * 512, F * 256, F * 256 + 1024, to * 512, (to + 1) * 512, landing);
     }
