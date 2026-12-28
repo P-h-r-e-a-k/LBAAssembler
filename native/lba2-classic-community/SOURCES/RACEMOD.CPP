@@ -8861,8 +8861,33 @@ static int DreamFilm(int won) {
     return 1;
 }
 
+// Twinsen's own step ended as a cut scene takes him (the user, 2026-12-28, of the Moon outside once HAL is mended: "We need to make sure
+// Twinsen doesn't keep moving during the cut scene"). A script stops him with NO_MOVE, which only leaves his keys unread: the walk he was in
+// goes on by itself, in place against a wall or off across the island behind the bars. GERELIFE.CPP tells of each NO_MOVE given him while he
+// was the player's; with the bars on, at the end of that frame or in one soon after, he stands -- unless the scene walks him itself, a
+// track's walk is its own. Without bars it is as it was: a lift takes him in his stride.
+#define HELD_FRAMES 5
+static S32 s_heldStep = 0, s_heldFrames = 0;
+void RaceMod_HeroHeld(void) {
+    const U8 gen = (U8)ListObjet[NUM_PERSO].GenAnim;
+    s_heldStep = gen >= GEN_ANIM_MARCHE && gen <= GEN_ANIM_DROITE ? gen : 0;
+    s_heldFrames = 0;
+}
+static void HeldFrame(void) {
+    if (!s_heldStep) return;
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    if (hero->Move != NO_MOVE || hero->GenAnim != s_heldStep || NewCube != -1 || (s_heldFrames && hero->OffsetTrack != -1) || s_heldFrames++ >= HELD_FRAMES) {
+        s_heldStep = 0;
+        return;
+    }
+    if (!CinemaMode) return;
+    s_heldStep = 0;
+    InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
+    Log_Info("[racemod] a cut scene takes Twinsen in his stride in scene %d: he stands", (int)NumCube);
+}
 void RaceMod_Story(void) {
     RerunFrame(TimerRefHR);
+    HeldFrame();
     // (Twinsen's own view just ended: the whole picture drawn again -- with only what moved drawn over the picture kept, the room came back
     // in patches over her close-up as the private show ended, the user, 2026-11-16: "We need to fix whatever this is. It's at the end of
     // the private show. It looks like a screen redraw issue")

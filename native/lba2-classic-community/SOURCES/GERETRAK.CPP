@@ -1,6 +1,7 @@
 #include "C_EXTERN.H"
 
 #include <SYSTEM/KEYBOARD_KEYS.H>
+#include <SYSTEM/LOG.H>
 #include <stdint.h>
 #include <math.h>
 #include "AMBIANCE.H"
@@ -22,6 +23,21 @@ static S32 ScriptInitAnim(U16 anim, S32 numobj) {
     const S32 ok = InitAnim(anim, ANIM_REPEAT, numobj);
     RaceMod_ScriptAnim(0);
     return ok;
+}
+
+/* The animation a script last gave Twinsen (0: none, or standing). The engine sends a character back to the animation its script gave it once
+ * whatever broke into it is over -- a landing, a knock, a jump's end (InitAnim's NextGenAnim) -- but Twinsen always to standing, his walk
+ * being the player's keys'. Walked by a track there are no keys: he stood where it happened, and the track, at a GOTO_POINT, waited for good
+ * for him to come (the user, 2026-12-28, of Golum's room above the Casino, come into in the middle of a jump: "Twinsen is Stuck in cut
+ * scene in casino"). So a track still on its way somewhere sets him walking again. */
+static U16 HeroScriptAnim = GEN_ANIM_RIEN;
+void Track_ScriptAnim(S32 numobj, U16 anim) {
+    if (numobj == NUM_PERSO) HeroScriptAnim = anim;
+}
+static void HeroWalksOn(S32 numobj) {
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    if (numobj != NUM_PERSO || HeroScriptAnim == GEN_ANIM_RIEN || hero->Move != NO_MOVE || hero->GenAnim != GEN_ANIM_RIEN || hero->WorkFlags & FALLING) return;
+    if (ScriptInitAnim(HeroScriptAnim, NUM_PERSO)) Log_Info("[track] Twinsen's walk taken up again in scene %d (animation %d)", (int)NumCube, (int)HeroScriptAnim);
 }
 
 /*══════════════════════════════════════════════════════════════════════════*/
@@ -292,6 +308,7 @@ void DoTrack(U8 numobj) {
                 ptrobj->OffsetTrack = memooffsettrack;
                 flag = FALSE;
             } else {
+                Track_ScriptAnim(numobj, *(U16 *)ptrtrack);
                 ptrobj->OffsetTrack += 2;
                 //				ptrtrack+=2 ;
             }
@@ -424,6 +441,7 @@ void DoTrack(U8 numobj) {
             if (distance > 500) {
                 ptrobj->OffsetTrack -= 2;
                 flag = FALSE;
+                HeroWalksOn(numobj);
             }
             break;
 

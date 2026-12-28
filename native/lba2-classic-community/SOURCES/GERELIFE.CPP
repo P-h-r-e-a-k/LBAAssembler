@@ -89,6 +89,8 @@ void StoryLog_Vars(S32 who) {
 /* A line about to be said by `speaker` in this life: the first line of an answer to Twinsen's Action has his opening line before it, said
    by him (a race-track mod's opener=: RACEMOD.CPP RaceMod_Opener) -- in the story log as his. */
 extern S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text);
+extern void RaceMod_HeroHeld(void);       // RACEMOD.CPP (Twinsen's controls taken by a script: his step ended with the bars on)
+extern void Track_ScriptAnim(S32 numobj, U16 anim);   // GERETRAK.CPP (the animation a script gives Twinsen: a track walks him on in it)
 extern void RaceMod_ScriptAnim(S32 on);   // RACEMOD.CPP (a script's anim for the hero: his normal set too)
 extern void RaceMod_TalkLife(void);          // (Talk at the wheel: what the one Twinsen talks to sees of him -- RACEMOD.CPP CarTalk)
 extern S32 RaceMod_TalkBehaviour(const T_OBJET *obj);
@@ -1023,6 +1025,9 @@ void DoLife(U8 numobj) {
             }
 
             ptrobj->Move = *PtrPrg++;
+            if (numobj == NUM_PERSO AND oldmove == MOVE_MANUAL AND ptrobj->Move == NO_MOVE) {
+                RaceMod_HeroHeld();
+            }
 
             AdjustDirObject(ptrobj, oldmove);
 
@@ -1090,6 +1095,9 @@ void DoLife(U8 numobj) {
                 }
 
                 ptrobjt->Move = *PtrPrg++;
+                if (obj == NUM_PERSO AND oldmove == MOVE_MANUAL AND ptrobjt->Move == NO_MOVE) {
+                    RaceMod_HeroHeld();
+                }
 
                 AdjustDirObject(ptrobjt, oldmove);
 
@@ -1348,6 +1356,7 @@ void DoLife(U8 numobj) {
         case LM_ANIM_OBJ:
             num = *PtrPrg++;
             if (ListObjet[num].LifePoint > 0) {
+                Track_ScriptAnim(num, *(U16 *)PtrPrg);
                 RaceMod_ScriptAnim(1);   /* (a script's anim: the hero's normal set too, RACEMOD.CPP RaceMod_HeroAnimTable) */
                 InitAnim(*(U16 *)PtrPrg, ANIM_REPEAT, (U8)num);
                 RaceMod_ScriptAnim(0);
@@ -1357,6 +1366,7 @@ void DoLife(U8 numobj) {
 
             //---------------------------------------------------------------------------
         case LM_ANIM:
+            Track_ScriptAnim(numobj, *(U16 *)PtrPrg);
             RaceMod_ScriptAnim(1);
             InitAnim(*(U16 *)PtrPrg, ANIM_REPEAT, numobj);
             RaceMod_ScriptAnim(0);
