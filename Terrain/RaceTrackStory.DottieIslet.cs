@@ -20,35 +20,65 @@ namespace LBAAssembler.Terrain;
 //     (DottieCave 1) -- on every visit after, the rocks where they rolled; before note 15, only a look at it;
 //   - the mouth's door into the grotto: off (its switch, IsletSwitch) until the rock fall is down -- the game had it on only for a
 //     proto-pack -- and the boulders' boxes over it while they stand there, so nobody reaches it on foot or in the hovercraft;
-//   - the shallows before the mouth (IsletShallows, the island's ground): the channel's end, where the cliffs close in on it, wading
-//     water now, a little over the sea -- the hovercraft is left there and Twinsen wades in (no walk from the islet's top reaches it).
+//   - the landing before the mouth (IsletLanding, the island's ground): the channel's end, where the cliffs close in on it, a small beach
+//     of the islet's own sand -- the hovercraft is left on it and Twinsen walks up to the rocks (no walk from the islet's top reaches it).
+//     (wading water until 2026-12-28, which looked like the open sea it lay in: the user, "Twinsen doesn't seem to be able to access the
+//     rubble in the cave mouth to trigger the note as there's water there, and accessing it on the hydroglider seems to have no effect" --
+//     its nose met the rocks with the ground under its middle still too low for the engine to let him out, so Action did nothing at all)
 internal static partial class RaceTrackStory
 {
     private const int HaciendaIslet = DottieCaves.Islet, IsletCave = DottieCaves.Grotto;
-    // the islet's cube; the shallows' cells (the cube's own) and their rise over the sea along z (rows ShallowZ0 to ShallowZ1 + 1)
-    private const int IsletCubeX = 10, IsletCubeZ = 11, ShallowX0 = 40, ShallowX1 = 46, ShallowZ0 = 34, ShallowZ1 = 37;
-    private static readonly short[] ShallowRise = { 0, 60, 80, 100, 120 };
+    // the islet's cube; the landing's cells (the cube's own), a row each from LandingZ0 on: its first and last cell along x, the first
+    // LandingCut rows' two only half sand (cut corner to corner, the shore a slant and no stairs); and its rise over the sea at each row's
+    // start (and the last one's end) -- 40 and more is ground the hovercraft lets Twinsen out on (RACEMOD.CPP HoverOverWater), and its middle
+    // is at row 34.7 when its nose is at the rocks. `SandCell`: the beach along the channel's east side, whose sand this is (its colour, no
+    // texture), and the light on it by rows (the sea's own ground is dark; that beach's is 9 to 12)
+    private const int IsletCubeX = 10, IsletCubeZ = 11, LandingZ0 = 32, LandingCut = 3;
+    private static readonly (int X, int Z) SandCell = (43, 27);
+    private static readonly (int X0, int X1)[] LandingRows = { (41, 44), (40, 45), (39, 46), (38, 46), (40, 45), (41, 44) };
+    private static readonly short[] LandingRise = { 45, 55, 65, 70, 85, 100, 120 };
+    private static readonly int[] SandLight = { 12, 11, 11, 10, 10, 9, 8 };
 
-    // The shallows before the islet's cave mouth (RaceTrackIsland.Desert's MoreGround): the channel's water cells at its south end wading
-    // water (the game's CJ_FOOT_WATER, 12: he wades, he doesn't drown), its ground lifted a little over the sea -- the hovercraft lets
-    // Twinsen out only over ground 40 or more over it (RACEMOD.CPP HoverOverWater); the cliffs' cells as they are
-    internal static IslandFile IsletShallows(IslandFile island, List<string> log)
+    // The landing before the islet's cave mouth (RaceTrackIsland.Desert's MoreGround): the channel's water cells at its south end sand, a
+    // little over the sea; the cliffs' cells as they are
+    internal static IslandFile IsletLanding(IslandFile island, List<string> log)
     {
-        if (island.CubeAt(IsletCubeX, IsletCubeZ) is not { } cube) { log.Add($"the islet's shallows left out: no cube ({IsletCubeX}, {IsletCubeZ})"); return island; }
+        if (island.CubeAt(IsletCubeX, IsletCubeZ) is not { } cube) { log.Add($"the islet's landing left out: no cube ({IsletCubeX}, {IsletCubeZ})"); return island; }
         const int V = IslandCube.Vertices;
-        for (var z = ShallowZ0 + 1; z <= ShallowZ1 + 1; z++)
-            for (var x = ShallowX0; x <= ShallowX1; x++)
-                cube.Heights[z * V + x] = Math.Max(cube.Heights[z * V + x], ShallowRise[z - ShallowZ0]);
-        var waded = 0;
-        for (var z = ShallowZ0; z <= ShallowZ1; z++)
-            for (var x = ShallowX0; x <= ShallowX1; x++)
+        static bool Water(IslandPolygon p) => p.CodeJeu is 1 or 12 or 15 && (!p.Col || p.CodeJeu == 15);
+        var sand = new IslandPolygon(cube.Polygon(SandCell.X, SandCell.Z, 0));
+        if (sand.TexFlag != 0 || sand.PolyFlag == 0 || sand.CodeJeu != 0) { log.Add($"the islet's landing left out: cell ({SandCell.X}, {SandCell.Z}) of its cube isn't the beach's sand"); return island; }
+        var laid = 0;
+        void Rise(int x, int z)
+        {
+            var r = z - LandingZ0;
+            cube.Heights[z * V + x] = Math.Max(cube.Heights[z * V + x], LandingRise[r]);
+            if (cube.HasIntensity && cube.Light(x, z) < SandLight[r] + ((x + z) & 1)) cube.SetLight(x, z, SandLight[r] + ((x + z) & 1));
+        }
+        for (var r = 0; r < LandingRows.Length; r++)
+            for (var x = LandingRows[r].X0; x <= LandingRows[r].X1; x++)
+            {
+                var z = LandingZ0 + r;
+                // (a cell's halves: cut from (0, 0) to (1, 1), the first has the corner (0, 1); from (1, 0) to (0, 1), the second has (1, 1) --
+                // IslandGround.HalfCorners)
+                var first = r < LandingCut && x == LandingRows[r].X0;
+                var last = r < LandingCut && x == LandingRows[r].X1;
+                if ((first || last) && Water(new IslandPolygon(cube.Polygon(x, z, 0))) && Water(new IslandPolygon(cube.Polygon(x, z, 1))))
+                    cube.SetPolygon(x, z, 0, new IslandPolygon(cube.Polygon(x, z, 0)).With(diagonal: first).Raw);
+                else first = last = false;
                 for (var half = 0; half < 2; half++)
                 {
-                    var i = z * 128 + x * 2 + half;
-                    var p = new IslandPolygon(cube.Polygons[i]);
-                    if (p.CodeJeu is 1 or 12 or 15 && (!p.Col || p.CodeJeu == 15)) { cube.Polygons[i] = p.With(codeJeu: 12, col: false).Raw; waded++; }
+                    var p = new IslandPolygon(cube.Polygon(x, z, half));
+                    if (!Water(p) || first && half == 0 || last && half == 1) continue;
+                    cube.SetPolygon(x, z, half, p.With(bank: sand.Bank, texFlag: 0, polyFlag: sand.PolyFlag, sampleStep: sand.SampleStep, codeJeu: 0, col: false).Raw);
+                    laid++;
                 }
-        log.Add($"the islet's shallows before its cave mouth: {waded} half-cells of cube ({IsletCubeX}, {IsletCubeZ}) wading water, {ShallowRise[1]}-{ShallowRise[^1]} over the sea");
+                if (!first) Rise(x, z);
+                if (!last) Rise(x + 1, z);
+                Rise(x, z + 1);
+                Rise(x + 1, z + 1);
+            }
+        log.Add($"the islet's landing before its cave mouth: {laid} half-cells of cube ({IsletCubeX}, {IsletCubeZ}) sand, up to {LandingRise[^1]} over the sea");
         return island;
     }
 
@@ -130,7 +160,7 @@ internal static partial class RaceTrackStory
     // and lies askew
     public static readonly (int X, int Y, int Z, int Beta) IsletWedge = (22550, 110, 18700, 0), IsletWedgeOut = (22620, 100, 18520, 420);
     private const int WedgeReach = 900, RubbleReach = 1800, RockRollSpeed = 1700, RockSpin = 380;
-    // the shot over the shallows (a camera zone, the scene's 1-3 the Hacienda's cut scene's): the shallows' cells x 40-45, z 34-37; its
+    // the shot over the landing (a camera zone, the scene's 1-3 the Hacienda's cut scene's): its cells x 40-45, z 34-37; its
     // target the mouth (cells, layers: x 42, y 2, z 37), looking south (beta 2048) from 37 degrees up (alpha 420), 7,000 off; 9 on and forced
     private const int IsletCamera = 4;
     private static readonly (int X0, int X1, int Z0, int Z1) IsletShotBox = (40 * 512, 46 * 512 - 1, 34 * 512, 38 * 512 - 1);
@@ -151,11 +181,10 @@ internal static partial class RaceTrackStory
             if (door is null) throw new NotTheGames($"no door into scene {IsletCave}");
             if (entity < 0) throw new NotTheGames("no entity for Dottie's wedge");
             // (the mouth's door: the rocks' gap, a little way in under the arch; into the grotto's causeway, off till the rocks are down)
-            // (wading, he stands a few hundred under the sea's level: the zone's foot well under that)
             (door.X0, door.X1, door.Z0, door.Z1, door.Y0, door.Y1) = (DottieCaves.IsletDoorX0, DottieCaves.IsletDoorX1, DottieCaves.IsletDoorZ0, DottieCaves.IsletDoorZ1, -1000, 1500);
             door.Info = DottieCaves.IsletDoorInfo;
-            // (the shot over the shallows: the island's camera looks north up the channel from over the islet, the mouth in the cliff under
-            // its near edge -- Twinsen wading to it walked out of the picture and the rock fall was never seen. Here a camera zone, on and
+            // (the shot over the landing: the island's camera looks north up the channel from over the islet, the mouth in the cliff under
+            // its near edge -- Twinsen on his way to it walked out of the picture and the rock fall was never seen. Here a camera zone, on and
             // forced, looks south down the channel at the mouth from over the water)
             if (model.Zones.Any(z => z.Type == 1 && z.Num == IsletCamera)) throw new NotTheGames($"a camera zone {IsletCamera} there already");
             model.Zones.Add(new SceneZoneModel { Type = 1, Num = IsletCamera, X0 = IsletShotBox.X0, X1 = IsletShotBox.X1, Y0 = -1500, Y1 = 3000, Z0 = IsletShotBox.Z0, Z1 = IsletShotBox.Z1, Info = IsletShot.ToArray() });
@@ -194,7 +223,10 @@ internal static partial class RaceTrackStory
 
             var action = $@"        if ({Driving} != comportement_hero() && 0 == var_cube({IsletBusy}))
         {{
-            if ({WedgeReach} > distance_message({wedge}))
+            if (12 <= var_game({HuntNotes}) && 13 >= var_game({HuntNotes}) && ({RubbleReach} > distance({big[0]}) || {RubbleReach} > distance({big[1]}) || {RubbleReach} > distance({big[2]})))
+            {{
+{Rubble()}            }}
+            else if ({WedgeReach} > distance_message({wedge}))
             {{
                 if ({CaveOpen} <= var_game({DottieCave}))
                 {{
@@ -213,18 +245,19 @@ internal static partial class RaceTrackStory
                     message({Say(IsletLine.WedgeLook)});
                 }}
             }}
-            else if ({RubbleReach} > distance_message({big[0]}))
+            else if ({RubbleReach} > distance({big[0]}))
             {{
 {Rubble()}            }}
-            else if ({RubbleReach} > distance_message({big[1]}))
+            else if ({RubbleReach} > distance({big[1]}))
             {{
 {Rubble()}            }}
-            else if ({RubbleReach} > distance_message({big[2]}))
+            else if ({RubbleReach} > distance({big[2]}))
             {{
 {Rubble()}            }}
         }}
 ";
-            string Rubble() => $@"                if (13 == var_game({HuntNotes}))
+            // (with note 12 as with 13: the postcard shows this rock, and whoever comes straight here has found it)
+            string Rubble() => $@"                if (12 <= var_game({HuntNotes}) && 13 >= var_game({HuntNotes}))
                 {{
                     message({Say(IsletLine.RubbleNote)});
                     {NoteGiven(14)}

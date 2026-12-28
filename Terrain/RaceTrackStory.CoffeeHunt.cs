@@ -985,12 +985,14 @@ void comportement_1()
             }}";
     }
 
-    // The hovercraft man (HovercraftHire): with note 12, once he has asked for his course tested and not while a hovercraft is out, Dottie's
-    // route card -- note 13 (the start of an else-if chain)
+    // The hovercraft man (HovercraftHire): with note 12, once he has asked for his course tested, Dottie's route card -- note 13 (the start of
+    // an else-if chain). A hovercraft of his out already or not: with one out he said only that it was, and the hunt stood still till it was
+    // brought back (the user, 2026-12-28: "I don't seem to be able to reach step 13 ... I already had a hydroglider from earlier when I spoke
+    // to the hydroglider owner"). The rock itself takes note 12 as well as 13: RaceTrackStory.DottieIslet.
     private static string HuntHydro()
     {
         if (huntDesert < 0) return "";
-        return $@"if (12 == var_game({HuntNotes}) && 0 != var_game({HydroCourse.TestAskedVar}) && 2 != var_game({HireVar}))
+        return $@"if (12 == var_game({HuntNotes}) && 0 != var_game({HydroCourse.TestAskedVar}))
             {{
                 message({HD(HuntD.HydroDottie)});
                 {NoteGiven(13)}
