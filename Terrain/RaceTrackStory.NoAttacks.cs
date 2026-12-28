@@ -429,13 +429,7 @@ internal static partial class RaceTrackStory
 
     private static List<Disarm> FrancosDisarmed() => new()
     {
-        // (the refinery's guards, policemen and dogs: SoldierEntities -- with them, the 3rd and 4th rooms' little keys)
-        new(142, 8, Sprite, "the refinery's 3rd room's door opens without a little key (its guard and his key gone)", NoKey, Who: @"set_track_obj\(9, label_10\)"),
-        new(142, 10, Sprite, "the refinery's 3rd room's second door opens without a little key", NoKey, Who: @"set_track_obj\(11, label_10\)"),
-        new(143, 7, Sprite, "the refinery's 4th room's door opens without a little key (its guards and their keys gone)", NoKey, Who: @"6 == col_obj\(0\) \|\| 7 == col_obj\(0\)"),
-        new(143, 9, Sprite, "the refinery's 4th room's second door opens without a little key", NoKey, Who: @"9 == col_obj\(0\) \|\| 8 == col_obj\(0\)"),
-        new(143, 15, Sprite, "the refinery's 4th room's third door opens without a little key", NoKey, Who: @"15 == col_obj\(0\) \|\| 16 == col_obj\(0\)"),
-        new(143, 19, Sprite, "the refinery's 4th room's fourth door opens without a little key", NoKey, Who: @"20 == col_obj\(0\) \|\| 19 == col_obj\(0\)"),
+        // (the refinery's halls are laid anew, with nobody to disarm and no keys: FrancoRefinery.Refinery)
     };
 
     private static List<Disarm> CxDisarmed() => new()
