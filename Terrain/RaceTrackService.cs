@@ -344,14 +344,8 @@ internal static class RaceTrackService
         car.DriveAsKey = RaceCarEngineFile.DriveAsLine(gameDirectory, car.DriveAs);
         car.DriveAsIslandKeys = RaceCarEngineFile.DriveAsIslandLines(gameDirectory, car.DriveAs);
         car.TrackCarKeys = RaceCarEngineFile.TrackCarLines(gameDirectory, car.DriveAs);
-        car.PlainGreetingKeys = RaceTrackStory.OpenerPlainKeys(gameDirectory);
-        car.QuietKeys = RaceTrackStory.OpenerQuietKeys(gameDirectory);
-        car.DuvetKeys = Citadel.HouseDuvet.Keys(gameDirectory);
-        car.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(gameDirectory);
-        car.SouthGateKeys = RaceTrackStory.SouthGateKeys(gameDirectory);
-        car.SewerLiftKeys = RaceTrackSewerLift.Keys(gameDirectory);
-        car.FarActorKeys = RaceTrackStory.MoonFarKeys(gameDirectory);
-        if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, fine, gameDirectory: gameDirectory);
+        if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, gameDirectory, fine);
+        car.BuiltKeys(gameDirectory);
         return path => car.WriteEngineFile(path, track ?? ReadInfo(gameDirectory));
     }
 

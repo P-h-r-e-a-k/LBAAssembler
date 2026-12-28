@@ -461,17 +461,11 @@ internal static class RaceTrackCommand
         }
         // (left to his own car, as Play leaves him: the track's own -- the Temple of Bú's pumpkin F1; RT_DRIVE=-4 his buggy there too)
         setup.TrackCarKeys = RaceCarEngineFile.TrackCarLines(args[1], setup.DriveAs);
-        setup.PlainGreetingKeys = RaceTrackStory.OpenerPlainKeys(args[1]);
-        setup.QuietKeys = RaceTrackStory.OpenerQuietKeys(args[1]);
-        setup.DuvetKeys = LBAAssembler.Terrain.Citadel.HouseDuvet.Keys(args[1]);
-        setup.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(args[1]);
-        setup.SouthGateKeys = RaceTrackStory.SouthGateKeys(args[1]);
-        setup.SewerLiftKeys = RaceTrackSewerLift.Keys(args[1]);
-        setup.FarActorKeys = RaceTrackStory.MoonFarKeys(args[1]);
+        setup.BuiltKeys(args[1]);
         // (RT_RACE=<island file>: of a folder with several tracks, the one Play races with that island open in the editor, as RaceFor picks it)
         var track = Environment.GetEnvironmentVariable("RT_RACE") is { Length: > 0 } race ? RaceTrackService.RaceFor(args[1], race) : RaceTrackService.ReadInfo(args[1]);
         // (RT_STORY=1: the game played as a game -- every track in a set, raced where and when the game is, with the story's keys)
-        if (Environment.GetEnvironmentVariable("RT_STORY") == "1") setup.WriteStorySet(Path.GetFullPath(args[2]), RaceTrackService.ReadInfo(args[1])!, gameDirectory: args[1]);
+        if (Environment.GetEnvironmentVariable("RT_STORY") == "1") setup.WriteStorySet(Path.GetFullPath(args[2]), RaceTrackService.ReadInfo(args[1])!, args[1]);
         else setup.WriteEngineFile(Path.GetFullPath(args[2]), track);
         Console.WriteLine($"{args[2]}: {File.ReadAllLines(args[2]).Length} lines");
         return 0;

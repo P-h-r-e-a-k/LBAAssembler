@@ -707,16 +707,35 @@ internal static class RaceCarEngineFile
         "inv_count", "inv_kinds",
     };
 
+    // What the race file has from the game as the folder's build made it -- the entities and texts it numbered there: Twinsen's plain greetings
+    // and whom he never opens to, the home bed's duvet, the Francos' lifts' grates and their refinery's gate, the sewer lift by the storm
+    // track's start line, and the Emerald Moon's things and people seen from round their own scene.
+    internal static void BuiltKeys(this RaceCarSetup car, string gameDirectory)
+    {
+        car.PlainGreetingKeys = RaceTrackStory.OpenerPlainKeys(gameDirectory);
+        car.QuietKeys = RaceTrackStory.OpenerQuietKeys(gameDirectory);
+        car.DuvetKeys = Citadel.HouseDuvet.Keys(gameDirectory);
+        car.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(gameDirectory);
+        car.SouthGateKeys = RaceTrackStory.SouthGateKeys(gameDirectory);
+        car.SewerLiftKeys = RaceTrackSewerLift.Keys(gameDirectory);
+        car.FarActorKeys = RaceTrackStory.MoonFarKeys(gameDirectory);
+    }
+
     // The game played as a game (RaceTrackService.CarFileWriter's story): every track of the folder in a car file of its own beside `path`,
     // and `path` the set (RACEMOD.CPP track=) -- the car's handling, which of them is raced where and when (the engine loads the one of the
     // island it enters: Citadel Island's storm track in the storm, its town circuit once the storm is over), and the story's tired line.
     // (each track's file with its best setup, when the setup says so; the set's own handling, for an island with no track, the sliders')
     // (`fine`: the story in the weather once the storm is over, whatever the game's chapter -- Play from Citadel Island's town circuit file)
     // (`extra`: lines of its own for a track's file, by the island it is raced as -- the race game's car unlocks, unlock_win=)
-    // (`gameDirectory`: the folder the story is built in, for what the build numbered there -- De La Fontaine's airship's entity)
-    internal static void WriteStorySet(this RaceCarSetup car, string path, RaceTrackService.TrackInfo info, bool fine = false,
-        Func<string, IEnumerable<string>>? extra = null, string? gameDirectory = null)
+    // (`gameDirectory`: the folder the story is built in, for what the build numbered there -- De La Fontaine's airship's entity, and all that
+    // BuiltKeys reads. Never left out: LBRA's setup called this with a list of its own of the parts below, and each new one had to be thought
+    // of there too -- the release of 2026-12-28 had no airship to carry the car, no leaves on the refinery's gate and nothing of the Moon's
+    // apron seen from the next scene, its Gallery nowhere at all: its six people sat in the open in mid-air, the user: "These guys appear to
+    // be floating by the side of the track on Emerald moon")
+    internal static void WriteStorySet(this RaceCarSetup car, string path, RaceTrackService.TrackInfo info, string gameDirectory, bool fine = false,
+        Func<string, IEnumerable<string>>? extra = null)
     {
+        car.BuiltKeys(gameDirectory);
         var folder = Path.GetDirectoryName(path) ?? ".";
         var text = new StringBuilder("# LBA Assembler race car setup: the folder's tracks, each raced where and when the game is (RACEMOD.CPP track=)\n");
         text.Append(car.CarKeys());
