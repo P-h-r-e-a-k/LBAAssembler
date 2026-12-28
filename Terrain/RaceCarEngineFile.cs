@@ -753,6 +753,10 @@ internal static class RaceCarEngineFile
                 var (first, last) = !own ? (-1, -1)
                     : scenes.Max() - scenes.Min() + 1 == scenes.Distinct().Count() ? (scenes.Min(), scenes.Max()) : (island.FirstScene, island.LastScene);
                 text.Append($"track={island.IslandByte} {when} {first} {last} {file}\n");
+                // (the Emerald Moon's own scenes are the four outside: its base's file as well, for a game loaded in there -- walked into
+                // from outside it had the moon's file already, loaded it had none till Twinsen went out: the Moon post in his inventory was
+                // the thing the game keeps in that slot, and nobody was asked Twinsen's first question; the post's test, 2026-12-28)
+                if (island == RaceTrackIsland.Emerald) text.Append($"track={island.IslandByte} {when} -1 -1 {file}\n");
                 // (a track raced in a copy of the island's scene -- the lava lake's 223, of Celebration Island's 95 before the statue rises: the
                 // island's own scene draws the same file, its raised road with it, and with no track loaded there the road was no floor -- the
                 // car under it, the user, 2026-11-17: "on celebrat.ile in story mode, Twinsen attempting to drive the wrong way on the track
