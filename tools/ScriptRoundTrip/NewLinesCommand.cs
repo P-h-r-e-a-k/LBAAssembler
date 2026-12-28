@@ -870,6 +870,9 @@ internal static class NewLinesCommand
         foreach (var (rule, character, why) in TextRules)
             if (rule.IsMatch(english))
             {
+                // (a sign or a stone Twinsen reads out, in a bubble of his own: his voice -- Kash's tomb, the user, 2026-12-28)
+                if (character is null && why == "a sign or a notice" && line.Said.Count > 0 && line.Said.All(s => s.Who.Person == "Twinsen" && s.How.StartsWith("message", StringComparison.Ordinal)))
+                { line.Character = "Twinsen"; line.Why = "he reads it out"; return; }
                 if (character is null) { line.Character = ""; line.Why = why ?? "left out"; }
                 else { line.Character = character; line.Why = "text rule"; }
                 return;
