@@ -30998,19 +30998,63 @@ void RaceMod_FerryKeep(S32 *x, S32 *z, S32 (*floorAt)(S32 x, S32 z)) {
 // ... and on foot, on the giant taxi's (a ferry that is its own actor): he walks aboard over its ramp to its pilot, and walked out through
 // its castles and its raised side into the sea, or at the Francos off it, 7,000 up. (EXTFUNC.CPP: his move, after the road's rail.)
 #define RACE_FERRY_FOOT_IN 260
+// (ground that kills who walks on it, lava, gas or water, is no floor whatever its height: at Celebration Island the shore under the corner
+// between the taxi's deck and its ramp comes up out of the sea to 280, a step under the deck at 306, and is deadly still -- no drop past the
+// edge there by its height, he walked out over it along the deck's side and was gone, 2026-12-28)
+static int DeadlyGround(S32 x, S32 y, S32 z) {
+    const int cj = GiveTerrainCodeJeu(x, y, z) >> 4;
+    return cj == CJ_WATER || cj == CJ_LAVE || cj == CJ_GAZ || cj == CJ_ANIMATED_LAVE || cj == CJ_ANIMATED_GAZ || cj == CJ_ANIMATED_WATER;
+}
 static S32 FerryFootFloor(S32 x, S32 z) {
     const S32 gx = x < 0 ? 0 : x > SCENE_EDGE_LAST ? SCENE_EDGE_LAST : x, gz = z < 0 ? 0 : z > SCENE_EDGE_LAST ? SCENE_EDGE_LAST : z;
     S32 y = CalculAltitudeTerrain(gx, gz, 0), road;
+    if (DeadlyGround(gx, y, gz)) y = -RACE_FERRY_DROP;
     int seg;
     double lat, t;
     if (RaisedAt(x + CurrentCubeX * 32768.0, z + CurrentCubeY * 32768.0, ListObjet[NUM_PERSO].Obj.Y + 300, RAISED_PAD, &road, &seg, &lat, &t) && road > y) y = road;
     return y;
 }
-void RaceMod_FerryFoot(S32 ox, S32 oy, S32 oz, S32 *x, S32 *z) {
-    if (!RaceMod_Active() || Comportement == C_BUGGY || !s_nbFerries) return;
+// (somewhere to stand by the taxi, for one whose feet are at y: its deck, the top of something of the scenery, or ground or a road that
+// neither kills nor lies a deadly fall below)
+#define RACE_FERRY_FOOT_FALL 1000
+static int FerryFootSafe(const T_RACE_FERRY *f, S32 x, S32 y, S32 z) {
+    const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
+    if (FerryOnDeck(f, o->X, o->Z, o->Beta, x, z)) return 1;
+    const S32 floor = FerryFootFloor(x, z);
+    if (floor > -RACE_FERRY_DROP && floor > y - RACE_FERRY_FOOT_FALL) return 1;
+    for (S32 i = 0; i < NbObjDecors; i++) {
+        const T_DECORS *d = &ListDecors[i];
+        if (!(d->Body & DEC_INVISIBLE) && x >= d->XMin && x <= d->XMax && z >= d->ZMin && z <= d->ZMax && d->YMax <= y + 300 && d->YMax > y - RACE_FERRY_FOOT_FALL) return 1;
+    }
+    return 0;
+}
+// ... and on his way to it: the wedge between the deck's side and the road's edge, a step wide at the ramp's corner, is deadly shore, and the
+// pilot at the wheel stands on that side -- walked straight at from the road, he went into it (Celebration Island, 2026-12-28). From
+// somewhere safe within RACE_FERRY_FOOT_NEAR of the deck no step is made to anywhere that isn't: he slides along its edge. Called before
+// the floor under his step is looked for (EXTFUNC.CPP) -- held after it he was back at the edge at the height of what he had been held
+// from, in the gas or the sea -- and again once everything else has moved him, his height then put right here.
+#define RACE_FERRY_FOOT_NEAR 2400                   // (past the pilot, who stands 930 beyond the deck, and all round them)
+#define RACE_FERRY_FOOT_UNDER 1500                  // (Otringal's quay goes down a slope beside the ramp, 1,400 to the water: held at its foot)
+void RaceMod_FerryFoot(S32 ox, S32 oy, S32 oz, S32 *x, S32 *y, S32 *z) {
+    if (!RaceMod_Active() || Comportement == C_BUGGY || !s_nbFerries || (*x == ox && *z == oz)) return;
     const T_RACE_FERRY *f = FerryHere();
     if (!f || ListObjet[f->Ferry].IndexFile3D != f->DeckEntity || ListObjet[f->Ferry].GenBody != f->DeckBody) return;
+    const S32 wasX = *x, wasZ = *z;
     FerryEdges(f, ox, oy, oz, x, z, FerryFootFloor, RACE_FERRY_FOOT_IN, RACE_FERRY_FOOT_IN);
+    const T_OBJ_3D *o = &ListObjet[f->Ferry].Obj;
+    const S32 deck = o->Y + f->DeckY;
+    double lx, lz;
+    FerryLocal(o->X, o->Z, o->Beta, *x, *z, &lx, &lz);
+    if (lx < f->Box[0] - RACE_FERRY_FOOT_NEAR || lx > f->Box[2] + RACE_FERRY_FOOT_NEAR || lz < f->Box[1] - RACE_FERRY_FOOT_NEAR || lz > f->Box[3] + RACE_FERRY_FOOT_NEAR) return;
+    if (oy > deck + 1200 || oy < deck - RACE_FERRY_FOOT_UNDER) return;
+    if (!FerryFootSafe(f, *x, oy, *z) && FerryFootSafe(f, ox, oy, oz)) {
+        if (FerryFootSafe(f, *x, oy, oz)) *z = oz;
+        else if (FerryFootSafe(f, ox, oy, *z)) *x = ox;
+        else { *x = ox; *z = oz; }
+    }
+    if (*x == wasX && *z == wasZ) return;
+    const S32 floor = FerryOnDeck(f, o->X, o->Z, o->Beta, *x, *z) ? deck : FerryFootFloor(*x, *z);
+    if (*y < floor && floor <= oy + RAISED_FOOT_STEP && oy > floor - 64) { *y = floor; ListObjet[NUM_PERSO].WorkFlags &= ~FALLING; }
 }
 // The ferry's own films (the user, 2026-12-18: "model a new movie for when Twinsen is taking the Ferry between Citadel and Desert Island,
 // we'll probably end up modelling 3 different ferry videos"): files beside the movie bank, FERRY1.MPG to FERRY9.MPG (PLAYACF.CPP

@@ -2509,6 +2509,10 @@ static void DoAnimExtGround(U8 numobj) {
         validepos = FALSE;
     }
 
+    // (a race-track mod's giant taxi and airship: he is held at their edges and at the deadly ground beside them -- RACEMOD.CPP)
+    if (numobj == NUM_PERSO)
+        RaceMod_FerryFoot(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw);
+
     /* A step past the edge is kept, and he is tested at the edge, since nothing
        below can look at the ground outside the scene. */
     openedge = numobj == NUM_PERSO AND OnFootOverEdges();
@@ -2806,7 +2810,7 @@ static void DoAnimExtGround(U8 numobj) {
     // stands on one, in more than one place above -- still inside its rail, and not through the road he stood on
     if (numobj == NUM_PERSO) {
         RaceMod_Rail(OldX, OldY, OldZ, &Nxw, &Nzw);
-        RaceMod_FerryFoot(OldX, OldY, OldZ, &Nxw, &Nzw);
+        RaceMod_FerryFoot(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw);
         RaceMod_OpenWall(OldX, OldY, OldZ, &Nxw, &Nzw);
         RaceMod_Floor(OldX, OldY, OldZ, Nxw, &Nyw, Nzw);
     }
