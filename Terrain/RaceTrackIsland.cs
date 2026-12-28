@@ -143,6 +143,8 @@ internal sealed record RaceTrackIsland(
         // moved there -- the user, 2026-10-27, "Let's put the museum on the wall where Twinsen is currently facing": scene 48 at (10966,
         // 31375), facing west. Its lift on the road above needs DeckLifts, so it is gone with the deck's)
         TwinMuseum = (38, 520.5, 570.5, 525.5, 572.4, 521.5, 573.3),
+        // (the grandstand the neighbour woke up with, along the trellis fence south of the storm car's yard)
+        TwinDecors = LBAAssembler.Terrain.Citadel.CitadelGrandstand.Place,
         // (and the paved path along the bank south of the museum's door level at 250 again: a fin of the bank's ground crossed it, points x
         // 529-532 at z 577-578 rising to 2,000 towards the bank, and a bump at (529, 580) -- the user, 2026-11-17, "Part of the path near
         // the tavern and the museum is angled, it looks like we could flatten this path out without affecting the race track", "just to the
@@ -625,6 +627,8 @@ internal sealed record RaceTrackIsland(
     // ... and its things, as the island's own (decors, their bodies the build's own: options.NewBodyBase on), placed after the road has
     // cleared its way -- Beacon Head's lighthouse, towers, deck and hoops (Beacon.BeaconProps)
     public Action<IslandFile, RaceTrackOptions, RaceTrackReport>? MoreDecors { get; init; }
+    // ... and those of its second file alone (the town circuit's grandstand: Citadel.CitadelGrandstand)
+    public Action<IslandFile, RaceTrackOptions, RaceTrackReport>? TwinDecors { get; init; }
     // The island's outside scenes: FirstScene..LastScene, MoreScenes when it is made bigger, and its new cubes'.
     public IEnumerable<int> Scenes => Enumerable.Range(FirstScene, LastScene - FirstScene + 1).Concat(MoreScenes).Concat(NewCubes.Select(c => c.Scene));
     public bool HasScene(int scene) => scene >= FirstScene && scene <= LastScene || MoreScenes.Contains(scene) || NewCubes.Any(c => c.Scene == scene);

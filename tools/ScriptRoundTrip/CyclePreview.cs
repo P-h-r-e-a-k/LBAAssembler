@@ -47,6 +47,24 @@ internal static class CyclePreview
         return 0;
     }
 
+    // grandstand <game folder> <out folder>: the town circuit's grandstand's bodies, drawn from the front and the back in CITABAU's palette
+    public static int Grandstand(string[] args)
+    {
+        var raw = LBAAssembler.Terrain.IslandMapRenderer.LoadPalette(args[1], "CITABAU");
+        var palette = Enumerable.Range(0, 256).Select(i => (raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2])).ToArray();
+        Directory.CreateDirectory(args[2]);
+        var k = 0;
+        foreach (var (name, make) in LBAAssembler.Terrain.Citadel.CitadelGrandstand.Bodies)
+        {
+            var body = make().ToBody(new byte[96]);
+            var bytes = body.Write();
+            var path = Path.Combine(args[2], $"stand{k++}.png");
+            HotelPreview.Draw(body, palette, path, scale: 0.25f, betas: new[] { 0, 2048 });
+            Console.WriteLine($"{name}: {body.Vertices.Count} points, {body.Faces.Count} polygons, {bytes.Length} bytes -> {path}");
+        }
+        return 0;
+    }
+
     // oblpreview <island's .OBL> <palette.bin> <out folder> <body>...: an island's bodies (its huts, its buildings) drawn the same way, into
     // <out>/obl<body>.png -- where a building's door opening is, and which way it faces
     public static int Obl(string[] args)

@@ -418,6 +418,9 @@ The islanders round the ship each have something to say:
 
 **A Quetch:** "A whole circuit in one night! I went to bed with a puddle outside my door and woke up with a grandstand."
 
+(The grandstand is there from that morning on, along the trellis fence south of the houses by the shore: three sections of red, white and
+blue seats under a striped roof, looking out over the road. Its aisles can be climbed.)
+
 **A Grobo:** "Did you see the Tavern? Back like it never left. Even the sign's been repainted."
 
 **A rabbibunny:** "They asked me where the bins went. Polite, these aliens."

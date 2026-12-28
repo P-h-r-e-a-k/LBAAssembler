@@ -1005,6 +1005,7 @@ internal static class RaceTrackService
         var report = RaceTrackBuilder.Build(twin, plan, twinOptions);
         NoteLostDoors(twin, twinOptions.DoorBoxes, atDoors, report);
         if (museum is { } front) RaceTrackBuilder.PlaceTwinMuseum(twin, front, twinOptions, report);
+        options.Island.TwinDecors?.Invoke(twin, twinOptions, report);
         if (options.Island.TwinLadders is { } ladders) RaceTrackBuilder.FixedLadders(twin, ladders, twinOptions, report);
         // (the ground's points levelled by hand where the build left a path off the road tilted: RaceTrackIsland.TwinFlats)
         foreach (var (x0, z0, x1, z1, h) in options.Island.TwinFlats ?? Array.Empty<(int, int, int, int, int)>())
