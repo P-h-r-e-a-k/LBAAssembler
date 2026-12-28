@@ -40,7 +40,7 @@ label({from + 1});
             Round(11, $"body({ApronSuit.LampPole});\nanim({ApronMoves.LampStand});\nwait_nb_second(7);"), "lampman");
 
         // the marshal at the edge of Pad A: her wands at whatever moves -- at whoever comes, by turns at the sky -- and down once it's done
-        s.Add(a.Person(ApronSuit.Marshal, 15600, 13300, 480), a.Crew(ApronLine.MarshalHand, ApronLine.MarshalAwake, ApronLine.MarshalWon, 1, 1, 11),
+        s.Add(a.Person(ApronSuit.Marshal, 15600, 13300, 480), a.Crew(ApronLine.MarshalHand, ApronLine.MarshalAwake, ApronLine.MarshalWon, 1, 1, 11, post: (PostToMarshal, ApronLine.MarshalPost)),
             $@"label(1);
 anim({ApronMoves.WaveOn});
 wait_nb_second(5);
@@ -67,6 +67,7 @@ stop();
         // the lights round Pad B; the scanner on the triangle door's roof
         s.Add(a.Thing(ApronThings.PadLightsOff, 21248, 390, 16690), a.Comes(ApronLamps, ApronThings.PadLightsOn, ApronThings.Chase));
         s.Add(a.Thing(ApronThings.ScannerOff, 30910, 3325, 10200, 2700), a.Comes(ApronScanners, ApronThings.ScannerOn, ApronThings.DishTurn));
+        a.Post(MoonBaseProps.PostMarshal, 15930, 13000, 900, PostToMarshal);
     }
 
     // The cargo lighter on Pad A: its crates come down two lanes; a man at each carries them to the stack, up to the second and the third
@@ -544,7 +545,7 @@ goto(label_41);
         const int sightBeta = 3584; const double sx = 15500, sz = 5200; var (sin, cos) = Math.SinCos(sightBeta * Math.PI / 2048);
         double tx = sx + sin * ApronThings.SightFrom, tz = sz + cos * ApronThings.SightFrom;
         s.Add(a.Thing(ApronThings.Tripod, tx, a.Ground(tx, tz), tz, sightBeta), BuStill);
-        s.Add(a.Person(ApronSuit.Surveyor, sx, sz, sightBeta), a.Crew(ApronLine.SurveyBefore, ApronLine.SurveyBefore, ApronLine.SurveyWon, 1, 1, 1),
+        s.Add(a.Person(ApronSuit.Surveyor, sx, sz, sightBeta), a.Crew(ApronLine.SurveyBefore, ApronLine.SurveyBefore, ApronLine.SurveyWon, 1, 1, 1, post: (PostToSurvey, ApronLine.SurveyPost)),
             $"label(1);\nanim({ApronMoves.Sight});\nwait_nb_second(9);\nwait_anim();\nanim({ApronMoves.Notes});\nwait_nb_second(5);\nwait_anim();\ngoto(label_1);\n");
         // the guard's spare rover on its jacks, and the mechanic at its bare hub
         const int roverBeta = 3584; const double rx = 11000, rz = 9300; var (rs, rc) = Math.SinCos(roverBeta * Math.PI / 2048); var m = ApronThings.MechanicAt;
@@ -583,6 +584,7 @@ stop();
 ", "runner");
         // the scanner on Dispatch's roof
         s.Add(a.Thing(ApronThings.ScannerOff, 8180, 4325, 18640, 700), a.Comes(ApronScanners, ApronThings.ScannerOn, ApronThings.DishTurn));
+        a.Post(MoonBaseProps.PostSurvey, sx + 520, sz + 60, 2600, PostToSurvey);
     }
 
     // ---- scene 231: the X door, under the road to the start line

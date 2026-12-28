@@ -64,8 +64,9 @@ internal static partial class RaceTrackStory
         // near Twinsen asks him from, facing him unless `alone`. `hold`: how near Twinsen stops a walker. `shadow`: not for someone sitting, nor
         // with a load on wheels. `last`: the last of the room's (his life runs after theirs), who opens a press no one has answered to the wider angle.
         // `onMended`: what is done as HAL is mended while Twinsen is in the room (his next act's body, animation and track, if null).
+        // `post`: the Moon post's parcel for him (its bit) and what he says as he takes it (RaceTrackStory.MoonPost).
         public int Someone(string name, int like, double x, double z, int beta, MoonAct[] acts, string? track = null, int reach = 1500, bool alone = false, int hold = 0, bool stops = true, bool shadow = true,
-            int y = Floor, string? onMended = null, bool last = false)
+            int y = Floor, string? onMended = null, bool last = false, (int Bit, MoonBaseLine Line)? post = null)
         {
             var a = Actor(acts[0].Body, x, y, z, beta, stops, shadow ? 0u : 0x1000u);
             var (own, _) = (a.Entity, a.Entity = like); a.CoulObj = 0;
@@ -101,7 +102,7 @@ internal static partial class RaceTrackStory
             string Ask(string when, MoonAct act) => $@"        if ({when})
         {{
             set_var_cube({MoonTurn}, {MoonAsked});
-            message({say(act.Line)});
+            {(post is { } p ? PostOr(p.Bit, say(p.Line), $"message({say(act.Line)});") : $"message({say(act.Line)});")}
         }}
 ";
             string Answers(MoonAct act) => $@"    if (0 == action() && {MoonWider} != var_cube({MoonTurn}))
@@ -168,6 +169,9 @@ void comportement_1()
             return Stage.Add(Actor(generic, x, y, z, beta, solid, 0x1000), life);
         }
 
+        // The Moon post: all four parcels waiting to be taken; one by whoever it was for, once he has it (`y`: on something, a counter)
+        public void Post(int generic, double x, double z, int beta, int bit = 0, int y = Floor) => Stage.Add(PostParcel(b, generic, At(x), y, At(z), beta), bit == 0 ? PostWaits() : PostStands(PostGiven(bit)));
+
         // Dispatch's flight board: the state's words in the language the game is in (the engine's LANGUAGE_VAR, so that the options' choice changes it there and then)
         public void Board(double x, int y, double z)
         {
@@ -223,6 +227,8 @@ void comportement_1()
         Room(MoonPassage, "by HAL's stairs: his acolytes, the cable layer, the storeman, the porter", MoonPassagePeople);
         Room(MoonCells, "the cells' night porter, and the cleaner", MoonCellsPeople);
         Room(MoonDispatch, "Dispatch: the dispatcher, the Franco going home, the Cup's case, the tea trolley, the flight board", MoonDispatchPeople);
+        MoonPostItem(b);
+        MoonPostman(b, l => first + (int)l);
     }
     // (the game's entities they speak like: a grey Franco, a dissident, an Esmer, the saucer's hostess)
     private const int LikeFranco = 56, LikeDissident = 57, LikeEsmer = 266, LikeHostess = 98;
@@ -364,6 +370,8 @@ void comportement_1()
             new(People.LaundryGloves, Wash(2), MoonBaseLine.LaundryWon, 51, 90),
         }, MoonGo(1, Wash(1), toLine) + MoonDo(50, $"anim({Wash(0)});", $"angle({FaceNorth});", $"anim({Wash(3)});", "wait_nb_anim(2);", $"anim({Wash(0)});", $"angle({FaceWest});") + MoonGo(2, Wash(1), toTub)
          + MoonDo(51, $"anim({Wash(0)});", $"angle({FaceSouth});", $"anim({Wash(2)});", "wait_nb_anim(2);", $"anim({Wash(0)});", $"angle({FaceEast});", "goto(label_1);") + MoonHeld(90, Wash(0), true), hold: 700, last: true);
+        // the Moon post, on the quartermaster's counter, before him (its top three bricks up)
+        r.Post(Things.PostAll, 35.1, 5.9, 300, y: 1280);
     }
 
     // ---- 23: the passage under HAL's room
@@ -406,7 +414,7 @@ void comportement_1()
             new(People.Storeman, People.Anim(People.Storeman, 0), MoonBaseLine.StoreHand),
             new(People.Storeman, People.Anim(People.Storeman, 0), MoonBaseLine.StoreLater),
             new(People.Storeman, People.Anim(People.Storeman, 0), MoonBaseLine.StoreLater),
-        });
+        }, post: (PostToStore, MoonBaseLine.StorePost));
         r.Thing(Things.VoiceBox, 40.7, 48, 500);
 
         // the porter and his trolley: down among the stores, round, and along to the passage; and back
@@ -418,6 +426,7 @@ void comportement_1()
             new(People.Porter, Push(1), MoonBaseLine.PorterBefore, 1, 90),
             new(People.PorterFizz, Push(1), MoonBaseLine.PorterWon, 1, 90),
         }, MoonGo(1, Push(1), p1, p2) + MoonDo(50, $"anim({Push(0)});", "wait_nb_second(6);") + MoonGo(3, Push(1), p3, p4, p5) + MoonDo(51, $"anim({Push(0)});", "wait_nb_second(5);") + MoonGo(6, Push(1), p6) + "goto(label_1);\n\n" + MoonHeld(90, Push(0), false), hold: 1080, shadow: false, last: true);
+        r.Post(Things.PostStore, 41.2, 49.7, 700, PostToStore);
     }
 
     // ---- 54: the cells
@@ -462,7 +471,7 @@ void comportement_1()
             new(People.Dispatcher, D(1), MoonBaseLine.DispatchHand, 1, 90),
             new(People.Dispatcher, D(0), MoonBaseLine.DispatchAwake, 60),
             new(People.Dispatcher, D(3), MoonBaseLine.DispatchWon, 61),
-        }, pressing + MoonDo(60, $"pos_point({stand});", "beta(700);", $"anim({D(0)});", "stop();") + MoonDo(61, $"pos_point({stand});", "beta(700);", $"anim({D(3)});", "stop();") + MoonHeld(90, D(0), true), hold: 720);
+        }, pressing + MoonDo(60, $"pos_point({stand});", "beta(700);", $"anim({D(0)});", "stop();") + MoonDo(61, $"pos_point({stand});", "beta(700);", $"anim({D(3)});", "stop();") + MoonHeld(90, D(0), true), hold: 720, post: (PostToDispatch, MoonBaseLine.DispatchPost));
 
         // the Franco going home, on the south side of the first bench
         r.Someone("Franco on leave", LikeDissident, 12.5, 21.1, FaceSouth, new MoonAct[]
@@ -491,5 +500,6 @@ void comportement_1()
             new(People.TeaMan, T(1), MoonBaseLine.TeaBefore, 1, 90),
             new(People.TeaMan, T(1), MoonBaseLine.TeaWon, 1, 90),
         }, MoonGo(1, T(1), t[0]) + MoonDo(50, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(2, T(1), t[1], t[2], t[3], t[4]) + MoonDo(51, $"anim({T(0)});", "wait_nb_second(9);") + MoonGo(6, T(1), t[5], t[6], t[7]) + "goto(label_1);\n\n" + MoonHeld(90, T(0), false), hold: 1050, shadow: false, last: true);
+        r.Post(Things.PostDispatch, 6.4, 11.4, 400, PostToDispatch);
     }
 }

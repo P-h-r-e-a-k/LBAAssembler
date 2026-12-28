@@ -831,6 +831,10 @@ on the way out he takes it again.
 **Lyra:** "Welcome to the moon, racers. I'm Lyra, the Cup's marshal from here to the end. Bad news: the base's computer won't switch on
 the start lights, and nobody can get it to talk sense."
 
+The Moon is at work round him (since 2026-12-28), and how it works tells how HAL is: with HAL down everything he did is done by hand, with HAL
+mended it runs itself again, and once the race is won they talk of nothing else. Everyone has a word in each of the three; none of them is
+needed to go on. Who is where: "The Moon's people", at the chapter's end.
+
 **2.** (No radio call here: Baldino isn't on the moon.)
 
 **3. HAL.** In the moon base, beside Baldino's old cell, stands HAL, its screen cracked. (The road is raised high over the moon:
@@ -867,6 +871,13 @@ HAL goes out to race: his car waits in the pit lane from now on (before, the pit
 cabinet is dark and silent. **A mechanic:** "HAL's loaded himself into a racing car and gone out to the track. That cabinet's just a box
 till he's back."
 
+*The station comes on again.* The first time Twinsen is out of doors after that (on foot), he sees it: the lamps round both pads go round, the
+scanner on Dispatch's roof starts to turn, the machines and the crew by the door he came out of go back to work, and the station's horns, which
+have shouted "HAL!!" and "ZX81!!" till then, speak: "Emerald Station is open. Cup racers to the grid." From then on a saucer passes overhead
+now and then, up over the start and away to orbit, the next one coming down; and the lamps are lit in **the Gallery**, the glass tube on stilts
+west of the pit lane, dark and empty before. A saucer's steward and stewardess stand in it, four more come once the race is open: they follow
+the cars, jump up as they go by, and cheer Twinsen as he walks past after he has won.
+
 **6. The race.** HAL driving itself (the one to beat), and a guard of the base in his spacesuit in the moon rover. Lyra drops the flag.
 
 *Tip:* in low gravity the car floats over the crests. Ease off before each loop so you land on the road, not beside it.
@@ -885,7 +896,50 @@ HAL is back in his cabinet in the base (**a scientist:** "You beat HAL! He hasn'
 goes to see him before leaving. **HAL:** "My log shows a launch from this moon last night: one black car, one passenger, to Zeelich. The
 passenger's name was not given. His laugh was on file." **Twinsen:** "Who leaves a laugh on file?" (A page for the black car's file.)
 
+The horns: "Emerald Station congratulates the winner. Station staff will stop cheering and return to work."
+
 Twinsen drives onto the saucer on the landing pad, and it takes him and his car to Otringal's space port, on the planet Zeelich.
+
+**The Moon post (optional, before the race).** In the base's hall the quartermaster has four parcels on his counter: "Four parcels off the
+lighter, and nobody to carry them while HAL's down. You're walking about in a helmet anyway." (with HAL mended: "... and no time to carry them now
+HAL's up.") "Give them here" / "Not now" -- left, he offers them again another time. **Found:** The Moon post, with a count in the inventory.
+He says who they are for, not where they are, and names whoever is left when he is asked again; in any order:
+
+- **The dispatcher**, in Dispatch: "For me? Three new buttons. Circle, triangle... and another circle. I'll be writing to somebody."
+- **The apron marshal**, at the edge of the pad with the cargo lighter: "Batteries! My wands have been running on good will since Tuesday."
+- **The surveyor**, at his tripod by the square door: "A new tape measure! The old one had us all four centimetres too far to
+  the left."
+- **The storeman**, in the base's stores: "Forms. For ordering more forms. Sign here, and you never saw me smile."
+
+Each parcel stands by its owner from then on. Back at the quartermaster: "All four signed for. The crew have fitted a little something to your car
+for the race. Save it for when somebody throws something at you." -- the race starts with a protection spell in the item box, beside the golden
+Gazogem of Bù Yard's chief if Twinsen has that too (a second box). As with the Gazogem, it is the first race's: lost, the next one starts without.
+Brought back only after the race is won: thanks, and no more. Parcels never handed over stay on the Moon as the saucer leaves.
+
+**The Moon's people.** Outside, on foot in the helmet:
+
+- *By the two landing pads:* the marshal and her light wands ("No HAL, no beacons. I wave these at anything that moves. You moved."), two loaders
+  carrying forty crates off the cargo lighter (HAL's lifter does the half of it again once he is up), the fuel hand at the bowser, the baggage
+  driver with his barrow, then with the cart that drives itself and has opinions, and the lamp man, who lights every lamp with a match.
+- *Between Dispatch and the square door:* the surveyor and his tripod, the mechanic with the guard's spare rover on its jacks, the runner who
+  carries the chits HAL used to send.
+- *By the X door:* the keeper at the crank ("Forty turns to open, forty to shut."), the sweeper.
+- *At the start line:* the electrician on his slab by the start lights, and, once HAL's car is in the pit lane, his mechanic polishing it.
+- *After the race, clues to the black car for whoever asks:* the marshal ("Something left here in the night without my wands."), the lamp man ("I
+  heard an engine all the same. It purred. Nothing of ours purrs."), the fuel hand, a drum short since that night.
+
+In the base:
+
+- *At the doors:* the keeper at the hand pump behind the X door, the suit fitter behind the triangle's, the courier the square one won't let out.
+- *In the hall and the mess:* the quartermaster, the archivist and a maintenance worker, the cook and his stew (cold till HAL is up), two at cards
+  who run a sweep on the race, someone asleep, the messenger on his rounds ("On legs! HAL had tubes for this."), the suit tailor, the laundry hand.
+- *By HAL's stairs and in the stores:* two acolytes with a candle and a fresh fuse for him ("Ask him about that night. He keeps everything."), the
+  cable layer and his speaking tube, the storeman, the porter and his trolley.
+- *By the cells:* the night porter ("Nobody's slept in that cell since the rocket man left. Funny, the music that comes up through the floor."), the
+  cleaner. Both hint at what is under Baldino's old cell.
+- **Dispatch**, the building on its own with the scanner on its roof: the dispatcher at HAL's three buttons (circle, triangle, square), the flight
+  board over them -- the Otringal flight waits for HAL, then for the race, then boards; its words are in the game's language -- a Franco waiting
+  for his flight home, the Cup's case and its hostess, and the tea trolley.
 
 ---
 
@@ -1902,6 +1956,7 @@ The credits roll.
 | 3 | Hair dryer | the salesman in the Desert village, 30 kashes (Baldino lends them if short) | Baldino's rheostat |
 | 3 | Hoverboard | Baldino, for the hair dryer | riding; the racing helmet |
 | 3 | The black car's case file | Zoe, after the Desert race | the clues about the black car, a page each |
+| 4 | The Moon post (optional) | the quartermaster, in the moon base's hall: four parcels | the dispatcher, the apron marshal, the surveyor, the storeman; then a protection spell for the race |
 | 5 | 10 zlitos | Lyra, from the Esmers | the entry fee (with the Casino's help) |
 | 5 | Translator | Lyra, from the Esmers | the control tower's staff, the space port's mechanic |
 | 5 | Fragment of the Sups | the stewards, the prize | the palace gate |

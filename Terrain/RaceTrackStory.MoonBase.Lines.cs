@@ -13,6 +13,8 @@ internal static partial class RaceTrackStory
         AcolyteHand, AcolyteAwake, AcolyteWon, ToolHand, ToolAwake, ToolWon, CableHand, CableLater, StoreHand, StoreLater, PorterBefore, PorterWon,
         NightBefore, NightWon, CleanerBefore, CleanerWon, DispatchHand, DispatchAwake, DispatchWon, LeaveHand, LeaveAwake, LeaveWon, CaseBefore, CaseWon,
         TeaBefore, TeaWon,
+        // the Moon post (RaceTrackStory.MoonPost.cs): `Post` the quartermaster, `Twinsen` his two answers to him, the other two as they take theirs
+        DispatchPost, StorePost, PostHand, PostLater, TwinsenCarry, TwinsenLater, PostWho, PostLeftDispatch, PostLeftMarshal, PostLeftSurvey, PostLeftStore, PostPaid, PostWon,
     }
 
     private static readonly string[][] MoonBaseLines =
@@ -506,6 +508,136 @@ internal static partial class RaceTrackStory
             "Invita la casa. A ganadores y perdedores. HAL se lo toma con aceite.",
             "Offre la casa. Vincitori e vinti. HAL lo prende con l'olio.",
             "Por conta da casa. Para vencedores e perdedores. O HAL toma o dele com óleo.",
+        },
+        // DispatchPost
+        new[]
+        {
+            "For me? Three new buttons. Circle, triangle... and another circle. I'll be writing to somebody.",
+            "Pour moi ? Trois boutons neufs. Cercle, triangle... et encore un cercle. Je vais écrire à quelqu'un.",
+            "Für mich? Drei neue Knöpfe. Kreis, Dreieck... und noch ein Kreis. Da werde ich mal jemandem schreiben.",
+            "¿Para mí? Tres botones nuevos. Círculo, triángulo... y otro círculo. Alguien va a recibir una carta mía.",
+            "Per me? Tre pulsanti nuovi. Cerchio, triangolo... e un altro cerchio. Qualcuno riceverà una mia lettera.",
+            "Para mim? Três botões novos. Círculo, triângulo... e outro círculo. Alguém vai receber uma carta minha.",
+        },
+        // StorePost
+        new[]
+        {
+            "Forms. For ordering more forms. Sign here, and you never saw me smile.",
+            "Des formulaires. Pour commander d'autres formulaires. Signe ici, et tu ne m'as jamais vu sourire.",
+            "Formulare. Zum Bestellen von weiteren Formularen. Unterschreib hier, und du hast mich nie lächeln sehen.",
+            "Formularios. Para pedir más formularios. Firma aquí, y nunca me has visto sonreír.",
+            "Moduli. Per ordinare altri moduli. Firma qui, e non mi hai mai visto sorridere.",
+            "Formulários. Para pedir mais formulários. Assine aqui, e você nunca me viu sorrir.",
+        },
+        // PostHand
+        new[]
+        {
+            "Four parcels off the lighter, and nobody to carry them while HAL's down. You're walking about in a helmet anyway.",
+            "Quatre colis arrivés par la barge, et personne pour les porter tant que HAL est en panne. De toute façon, tu te promènes déjà avec un casque.",
+            "Vier Pakete vom Leichter, und keiner da, der sie austrägt, solange HAL ausfällt. Du läufst ja sowieso mit einem Helm herum.",
+            "Cuatro paquetes de la barcaza, y nadie que los lleve mientras HAL siga averiado. Total, tú ya andas por ahí con un casco.",
+            "Quattro pacchi arrivati con la chiatta, e nessuno che li porti finché HAL è fuori uso. Tanto tu vai già in giro con un casco.",
+            "Quatro pacotes da barcaça, e ninguém para levá-los enquanto o HAL estiver fora do ar. Você já anda por aí de capacete mesmo.",
+        },
+        // PostLater
+        new[]
+        {
+            "Four parcels off the lighter, and no time to carry them now HAL's up. You're walking about in a helmet anyway.",
+            "Quatre colis arrivés par la barge, et plus le temps de les porter maintenant que HAL est rétabli. De toute façon, tu te promènes déjà avec un casque.",
+            "Vier Pakete vom Leichter, und keine Zeit, sie auszutragen, jetzt, wo HAL wieder da ist. Du läufst ja sowieso mit einem Helm herum.",
+            "Cuatro paquetes de la barcaza, y ni un rato para llevarlos ahora que HAL ha vuelto. Total, tú ya andas por ahí con un casco.",
+            "Quattro pacchi arrivati con la chiatta, e neanche un momento per portarli ora che HAL è tornato. Tanto tu vai già in giro con un casco.",
+            "Quatro pacotes da barcaça, e nenhum tempo para levá-los agora que o HAL voltou. Você já anda por aí de capacete mesmo.",
+        },
+        // TwinsenCarry
+        new[]
+        {
+            "Give them here.",
+            "Donne-les-moi.",
+            "Gib her.",
+            "Dámelos.",
+            "Da' qua.",
+            "Pode deixar comigo.",
+        },
+        // TwinsenLater
+        new[]
+        {
+            "Not now.",
+            "Pas maintenant.",
+            "Jetzt nicht.",
+            "Ahora no.",
+            "Non adesso.",
+            "Agora não.",
+        },
+        // PostWho
+        new[]
+        {
+            "One for the dispatcher, one for the apron marshal, one for the surveyor and one for the storeman. Don't ask me where they are. They never ask me how I am.",
+            "Un pour l'agent du bureau des vols, un pour la signaleuse de la piste, un pour le géomètre et un pour le magasinier. Ne me demande pas où ils sont. Eux ne me demandent jamais comment je vais.",
+            "Eins für den Flugleiter, eins für die Einweiserin vom Vorfeld, eins für den Landvermesser und eins für den Lageristen. Frag mich nicht, wo die stecken. Die fragen mich auch nie, wie es mir geht.",
+            "Uno para el despachador, uno para la señalera de la pista, uno para el topógrafo y uno para el almacenero. No me preguntes dónde están. Ellos nunca me preguntan cómo estoy.",
+            "Uno per l'addetto ai voli, uno per la segnalatrice della piazzola, uno per il geometra e uno per il magazziniere. Non chiedermi dove sono. Loro non mi chiedono mai come sto.",
+            "Um para o despachante, um para a sinalizadora da pista, um para o topógrafo e um para o almoxarife. Não me pergunte onde eles estão. Eles nunca me perguntam como eu estou.",
+        },
+        // PostLeftDispatch
+        new[]
+        {
+            "The dispatcher hasn't had his. He'll say he isn't waiting. He is.",
+            "L'agent du bureau des vols n'a pas eu le sien. Il dira qu'il n'attend rien. Il attend.",
+            "Der Flugleiter hat seins noch nicht. Er wird sagen, er wartet auf nichts. Er wartet.",
+            "El despachador no tiene el suyo. Te dirá que no espera nada. Lo espera.",
+            "L'addetto ai voli non ha avuto il suo. Dirà che non aspetta niente. Lo aspetta.",
+            "O despachante ainda não recebeu o dele. Vai dizer que não está esperando nada. Está.",
+        },
+        // PostLeftMarshal
+        new[]
+        {
+            "The apron marshal's still without hers. You can't miss her. She waves at everything.",
+            "La signaleuse de la piste attend toujours le sien. Tu ne peux pas la rater : elle fait signe à tout ce qui passe.",
+            "Die Einweiserin vom Vorfeld wartet noch auf ihrs. Die ist nicht zu übersehen: Sie winkt allem zu.",
+            "A la señalera de la pista le falta el suyo. No tiene pérdida: le hace señas a todo.",
+            "Alla segnalatrice della piazzola manca ancora il suo. Non puoi sbagliarti: fa segnali a qualsiasi cosa.",
+            "A sinalizadora da pista ainda está sem o dela. Não tem como errar: ela acena para tudo.",
+        },
+        // PostLeftSurvey
+        new[]
+        {
+            "The surveyor's is still on my list. He'll measure it before he signs for it.",
+            "Celui du géomètre est encore sur ma liste. Il le mesurera avant de signer.",
+            "Das vom Landvermesser steht noch auf meiner Liste. Er wird es ausmessen, bevor er unterschreibt.",
+            "El del topógrafo sigue en mi lista. Lo medirá antes de firmar.",
+            "Quello del geometra è ancora sulla mia lista. Lo misurerà prima di firmare.",
+            "O do topógrafo ainda está na minha lista. Ele vai medir antes de assinar.",
+        },
+        // PostLeftStore
+        new[]
+        {
+            "The storeman hasn't signed for his. Signing is the best part of his day.",
+            "Le magasinier n'a pas signé pour le sien. Signer, c'est le meilleur moment de sa journée.",
+            "Der Lagerist hat für seins noch nicht unterschrieben. Unterschreiben ist der schönste Teil seines Tages.",
+            "El almacenero no ha firmado el suyo. Firmar es lo mejor de su día.",
+            "Il magazziniere non ha firmato per il suo. Firmare è il momento più bello della sua giornata.",
+            "O almoxarife não assinou pelo dele. Assinar é a melhor parte do dia dele.",
+        },
+        // PostPaid
+        new[]
+        {
+            "All four signed for. The crew have fitted a little something to your car for the race. Save it for when somebody throws something at you.",
+            "Les quatre sont signés. L'équipe a monté un petit quelque chose sur ta voiture pour la course. Garde-le pour le moment où on te lancera quelque chose.",
+            "Alle vier quittiert. Die Mannschaft hat dir für das Rennen eine Kleinigkeit ins Auto gebaut. Heb sie dir auf, bis jemand etwas nach dir wirft.",
+            "Los cuatro, firmados. El equipo le ha puesto una cosita a tu coche para la carrera. Guárdala para cuando alguien te tire algo.",
+            "Firmati tutti e quattro. La squadra ha montato una cosetta sulla tua macchina per la gara. Tienila per quando qualcuno ti tirerà qualcosa.",
+            "Os quatro assinados. A equipe colocou uma coisinha no seu carro para a corrida. Guarde para quando alguém jogar alguma coisa em você.",
+        },
+        // PostWon
+        new[]
+        {
+            "All four signed for, and the race won in between. The crew had something for your car, but you plainly didn't need it. Thank you, racer.",
+            "Les quatre signés, et la course gagnée entre-temps. L'équipe avait quelque chose pour ta voiture, mais visiblement tu n'en avais pas besoin. Merci, pilote.",
+            "Alle vier quittiert, und nebenbei noch das Rennen gewonnen. Die Mannschaft hatte etwas für dein Auto, aber das hast du offenbar nicht gebraucht. Danke, Rennfahrer.",
+            "Los cuatro firmados, y la carrera ganada por el camino. El equipo tenía algo para tu coche, pero está claro que no te hacía falta. Gracias, piloto.",
+            "Firmati tutti e quattro, e nel mezzo hai pure vinto la gara. La squadra aveva qualcosa per la tua macchina, ma si vede che non ti serviva. Grazie, pilota.",
+            "Os quatro assinados, e a corrida ganha no meio do caminho. A equipe tinha uma coisa para o seu carro, mas pelo visto você não precisou. Obrigado, piloto.",
         },
     };
 }

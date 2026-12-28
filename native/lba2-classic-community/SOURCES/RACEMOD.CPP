@@ -48,6 +48,8 @@
  *     weather=fine               Citadel Island's weather once the storm is over (RaceMod_FineWeather), whatever the chapter
  *     holo_arrow=<n>             the holomap arrow the mod's story points at the start line: cleared once Twinsen drives
  *     start_item=<n>             a power-up in Twinsen's item box as the race goes (PU_*: 1 the protection spell, 4 the super jet-pack)
+ *     start_item_when=<var> <value> <n> [<after>]   the same while a game variable has a value, <after> once given (0 unless said); a line
+ *                                for each: two of them at once, and the second waits in the second box
  *     won_set=<var> <value>...   as win=, but only when the player really beat the one to beat (a dream_any_end= dream applies win= either way)
  *     clovers_fill=<var>         whenever the game variable <var> is 2, Twinsen's clovers are filled to his clover boxes and <var> back to 0
  *                                (a script can't read how many boxes he has: the lava lake's dive, Zoe's word on the way back, 2026-11-04)
@@ -828,7 +830,7 @@ static int s_wantFlip = 0;
 // the folder's tracks.
 #define RACE_MAX_GATES 4
 #define RACE_MAX_SETS 4
-#define RACE_MAX_TRACKS 16
+#define RACE_MAX_TRACKS 24                 // (16 until 2026-12-28, all of them taken, when the Emerald Moon's base got a line of its own)
 // (gate_not=<var> <value> <text>: Not -- closed while the variable IS the value: Otringal's race day, the car missing a part, 2026-11-19)
 typedef struct { int Var, Least, Not; char Text[128]; } T_RACE_GATE;
 static T_RACE_GATE s_gates[RACE_MAX_GATES];
@@ -1817,9 +1819,13 @@ static int s_useHeld = 0;                  // the behaviour key (Ctrl, the pad's
 static U32 s_filterPass = 0;               // the main loop's reads of the keys, counted (RaceMod_FilterInput): PowerUps' check of the item key
 static int s_oilIcon = -1;                 // oil_icon=: the oil's model in OBJFIX.HQR, for the item box (the builder adds it)
 static int s_startItem = -1;               // start_item=<n>: a power-up (PU_*) in Twinsen's item box as the race goes, his radio's car update
-// start_item_when=<var> <value> <n> (2026-11-28): the same, while a game variable has a value -- set back to 0 once given (the Temple of Bú's
-// shrine: kashes left in Bú's bowl, "Bú will smile on your next race", the Emerald Moon's race begun with a golden Gazogem)
-static int s_whenVar = -1, s_whenValue = 0, s_whenItem = -1;
+// start_item_when=<var> <value> <n> [<after>] (2026-11-28): the same, while a game variable has a value -- set to <after> once given, 0
+// unless said (the yard chief's thanks at the Temple of Bù: the Emerald Moon's race begun with a golden Gazogem). A line each since
+// 2026-12-28 -- the Moon post's thanks, a protection spell, beside the chief's golden Gazogem in the same race: the first of them held goes
+// into the item box, the next into the second, where it waits till the first is used (SecondIntoBox). One there is no room for keeps its
+// variable, for the next race.
+#define RACE_MAX_WHEN 4
+static int s_when[RACE_MAX_WHEN][4], s_nbWhen = 0; // (variable, value, item, after)
 static S32 s_autoDrop = 1000;              // autodrop_ms=<ms> (tests): how long after its roulette the test pilot uses an item (0: never)
 static T_RACE_PENGUIN s_penguins[RACE_MAX_PENGUINS];
 // (health and clovers were power-ups too: no one dies in a race, so they did nothing -- out since 2026-10-03)
@@ -1901,17 +1907,19 @@ static int BoxFree(void) { return s_item[RACE_BOX] < 0 && !(s_slotOn && !s_slotP
 
 // The car update's item (start_item=), in the box as the race begins -- at GO, or at the start line's first crossing in a race with no
 // grid: no roulette, it is his already.
+static int GiveItem(int pu, S32 now);
 static void StartItem(S32 now) {
-    const int when = s_whenVar >= 0 && s_whenVar < MAX_VARS_GAME && ListVarGame[s_whenVar] == s_whenValue && s_whenItem >= 0 && s_whenItem < PU_COUNT;
-    const int item = s_startItem >= 0 ? s_startItem : when ? s_whenItem : -1;
-    if (item < 0 || item >= PU_COUNT || !BoxFree()) return;
-    s_item[RACE_BOX] = item;
-    s_itemAt[RACE_BOX] = now;
-    if (s_startItem < 0 && when) {
-        ListVarGame[s_whenVar] = 0;
-        Log_Info("[racemod] Twinsen starts with %s in his item box (start_item_when=: variable %d was %d, now 0)", s_puName[item], s_whenVar, s_whenValue);
-    } else
-        Log_Info("[racemod] Twinsen starts with %s in his item box (start_item=)", s_puName[item]);
+    if (s_startItem >= 0 && s_startItem < PU_COUNT && BoxFree()) {
+        s_item[RACE_BOX] = s_startItem;
+        s_itemAt[RACE_BOX] = now;
+        Log_Info("[racemod] Twinsen starts with %s in his item box (start_item=)", s_puName[s_startItem]);
+    }
+    for (int i = 0; i < s_nbWhen; i++) {
+        const int *w = s_when[i];
+        if (ListVarGame[w[0]] != w[1] || !GiveItem(w[2], now)) continue;
+        ListVarGame[w[0]] = (S16)w[3];
+        Log_Info("[racemod] Twinsen starts with %s (start_item_when=: variable %d was %d, now %d)", s_puName[w[2]], w[0], w[1], w[3]);
+    }
 }
 // oil: the slicks on the road (world units; until when), and the scenes' copies of the slick that show them
 #define RACE_MAX_SLICKS 16                 // (6 until 2026-10-07: the pipes' drips have slicks too)
@@ -7035,7 +7043,9 @@ static void Load(const char *path, int carOnly = 0) {
         else if (!strcmp(key, "oil_icon")) s_oilIcon = atoi(v);
         else if (!strcmp(key, "start_item")) s_startItem = atoi(v);
         else if (!strcmp(key, "start_item_when")) {
-            if (sscanf(v, "%d %d %d", &s_whenVar, &s_whenValue, &s_whenItem) != 3 || s_whenVar < 0 || s_whenVar >= MAX_VARS_GAME) s_whenVar = -1;
+            int w[4] = {-1, 0, -1, 0};
+            if (s_nbWhen < RACE_MAX_WHEN && sscanf(v, "%d %d %d %d", &w[0], &w[1], &w[2], &w[3]) >= 3 && w[0] >= 0 && w[0] < MAX_VARS_GAME && w[2] >= 0 && w[2] < PU_COUNT)
+                memcpy(s_when[s_nbWhen++], w, sizeof(w));
         }
         else if (!strcmp(key, "gold_icon")) s_goldIcon = atoi(v);
         else if (!strcmp(key, "superjet_model")) s_superModel = atoi(v);
@@ -34452,7 +34462,7 @@ static void ResetTrack(void) {
     s_hoverEntity = -1;
     if (s_footBody >= 0 && ListObjet[NUM_PERSO].GenBody == s_footBody) InitBody(GEN_BODY_TUNIQUE, NUM_PERSO);
     s_footBody = -1; s_footChecked = 0; s_nbHooks = 0; s_nbFigures = 0; s_nbFigCubes = 0; s_nbCrowd = 0;
-    s_penguinWalk = 1; s_startItem = -1; s_whenVar = -1; s_item[RACE_BOX] = s_item[RACE_BOX_SECOND] = -1; s_takeAt = 0; s_useWas = 0; s_usedAt = 0; s_boxSince = s_useDownAt = 0; s_pressKept = 0; s_stopSeen = 0; s_goldUntil = s_goldLast = 0; s_slotOn = 0; s_autoDrop = 1000; s_oilIcon = -1; ProtectionOff(); s_nbPenguinActors = 0; memset(s_penguins, 0, sizeof(s_penguins));
+    s_penguinWalk = 1; s_startItem = -1; s_nbWhen = 0; s_item[RACE_BOX] = s_item[RACE_BOX_SECOND] = -1; s_takeAt = 0; s_useWas = 0; s_usedAt = 0; s_boxSince = s_useDownAt = 0; s_pressKept = 0; s_stopSeen = 0; s_goldUntil = s_goldLast = 0; s_slotOn = 0; s_autoDrop = 1000; s_oilIcon = -1; ProtectionOff(); s_nbPenguinActors = 0; memset(s_penguins, 0, sizeof(s_penguins));
     s_boostUntil = s_protectUntil = s_shrunkUntil = s_jetUntil = 0; s_jetFactor = 1; s_boltUntil = 0; s_nbBolts = 0;
     s_heroDraft = 1;
     s_ownTrack = 0; s_loaded[0] = 0;
