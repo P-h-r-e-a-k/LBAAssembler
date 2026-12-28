@@ -79,7 +79,7 @@ Flow: `RealGameMainMenu` (template) → `BuildGameMainMenu(firstloop)` → `Game
 - **Options** (`OptionsMenu`): top-level submenu for Sound volume, Choose language, Advanced options, and Keyboard Config. Reuses original `TEXT.HQR` labels where they already exist and keeps custom localized labels only for the new submenu concepts. Calls `GereVolumeMenu()`, `GereLanguageMenu()`, `GereAdvancedOptionsMenu()`, and `MenuConfig()`. Calls `SetDetailLevel()` on exit.
 - **Volume** (`GereVolumeMenu`): `VolumeMenuVoice` / `VolumeMenuNoVoice` depending on `FlagSpeak`. Sliders for Sample, Voice, Music, and General volume. Persisted via [CONFIG.md](CONFIG.md).
 - **Language** (`GereLanguageMenu`): cycles text language and voice language independently. Text changes reload `TEXT.HQR` immediately; voice changes set `VoiceLanguage` (any of the six, then None, which turns the dialogue text on; one the game has no `VOICES\` clips in says "(download required)": `VoiceLanguageNeedsDownload`) and the `LanguageCD` behind it.
-- **Camera** (`GereCameraMenu`), from Advanced options: the outdoor camera, the indoor one, and the view, one row for the exterior and the interior setting together (`ExteriorFov` and `InteriorView`, [GFX_OPTIONS.md](GFX_OPTIONS.md)). It turns both on, or both off once both are on, and the scene takes it on the first frame after the menu. The race game's page has its movie camera and race view rows after them (`RaceGame_CameraMenu`).
+- **Camera** (`GereCameraMenu`), from Advanced options: the outdoor camera, the indoor one, and the view, one row for the exterior and the interior setting together (`ExteriorFov` and `InteriorView`, [GFX_OPTIONS.md](GFX_OPTIONS.md)). It turns both on, or both off once both are on, and the scene takes it on the first frame after the menu. Under it a slider for the circle that cuts away the scenery hiding Twinsen outdoors: left and right set how much of him must be hidden first (`CutawayShare`), Enter turns the circle on or off (`Cutaway`). The race game's page has its movie camera and race view rows after them (`RaceGame_CameraMenu`).
 - **Advanced options** (`GereAdvancedOptionsMenu`): toggles stereo handling, movie cameras, video playback size, the size of the pictures shown with dialogue, window fullscreen mode, subtitle display, and whether a scene walked back into starts afresh or as it was left (`SceneKeep`), and whether the bugs speedruns use are fixed (`ExploitFixes`; not in the race game); includes the existing Detail Level slider.
 - **Save/Load** (`SavedGameManagement`, `ChoosePlayerName`): Player name selection, save slots, `GameChoiceMenu[]`, `SavedConfirmMenu[]` for delete
 - **Keyboard config** (`MenuConfig`): standalone config tool in [SOURCES/CONFIG/](../SOURCES/CONFIG/) or in-game `ReadInputConfig`/`WriteInputConfig`
@@ -89,7 +89,7 @@ Flow: `RealGameMainMenu` (template) → `BuildGameMainMenu(firstloop)` → `Game
 - `U16 *ptrmenu`: `[selected, nb_entries, y_center, dia_num, (type, text_id)*]`
 - `DrawGameMenu()`, `DoGameMenu()` in GAMEMENU.CPP (lines 1760, 1823)
 - Text IDs from `TEXT.HQR` / dialogue system (`GetMultiText`), plus synthetic IDs (e.g. `MENU_ID_*` in the 2100 range) resolved in `BuildCustomMenuText()`
-- Type in each entry: 0 = plain text/toggle, 2–6 = volume sliders, 7 = Detail Level slider, 8 = text language cycle, 9 = voice language cycle
+- Type in each entry: 0 = plain text/toggle, 2–6 = volume sliders, 7 = Detail Level slider, 8 = text language cycle, 9 = voice language cycle, 10 = renderer cycle, 11 = the see-through circle's slider
 
 ## Menu layout
 

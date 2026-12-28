@@ -407,4 +407,20 @@ const struct MenuLabelRow LocalizedMenuLabels[MENU_LABEL_COUNT] = {
       "Exploits originales: como en 1997",
       "Exploit originali: come nel 1997",
       "Exploits originais: como em 1997"}},
+    /* The Camera page's row for the circle round Twinsen that cuts away the scenery hiding him outdoors (CUTAWAY.H): how much of him
+       must be hidden before it opens, or never. */
+    {MENU_LABEL_CUTAWAY_FROM,
+     {"See-through circle: %d%% hidden",
+      "Cercle transparent : %d%% caché",
+      "Sichtkreis: ab %d%% verdeckt",
+      "Círculo transparente: %d%% oculto",
+      "Cerchio trasparente: %d%% nascosto",
+      "Círculo transparente: %d%% oculto"}},
+    {MENU_LABEL_CUTAWAY_OFF,
+     {"See-through circle: off",
+      "Cercle transparent : non",
+      "Sichtkreis: aus",
+      "Círculo transparente: no",
+      "Cerchio trasparente: no",
+      "Círculo transparente: não"}},
 };

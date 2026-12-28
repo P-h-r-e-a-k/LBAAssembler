@@ -142,6 +142,7 @@ Get/set with `varname` (print value) or `varname value` (set).
 | **horizon** | bool | Draw horizon / cubes around. |
 | **zv** | bool | Draw ZV boxes. |
 | **cutaway** | int | Outside, the circle round Twinsen that cuts away the scenery hiding him: 1 on, 0 off (`lba2.cfg` `Cutaway`, [CONFIG.md](CONFIG.md)). The log says when it opens (how much of him was hidden, where) and closes. |
+| **cutaway_share** | int | How much of him must be hidden before the circle opens, percent, 5 to 100 (`lba2.cfg` `CutawayShare`, 75). |
 | **cutaway_size** | int | Its radius, percent of 1.3 times his height (100). |
 | **cutaway_test** | bool | Holds the circle open whether he is hidden or not, to check what it cuts and what it leaves. |
 | **scene_keep** | int | Outdoor scenes kept as they were left, resumed on the way back in across an outdoor scene's edge (#538): 0 off, every scene starts afresh (the original, the default); 1 the scene just left; up to 4. One whose scripts read a game variable that changed while it was away starts afresh. `cubetrace 1` logs each resume and why a scene didn't. `SceneKeep` in `lba2.cfg`. |

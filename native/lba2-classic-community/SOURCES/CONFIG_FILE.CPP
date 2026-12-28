@@ -262,6 +262,9 @@ static const T_SETTING BootSettings[] = {
     {"Cutaway", NULL, "cutaway", &CutawayOn, SETTING_OR_DEFAULT, TRUE, 0, 1,
      NULL, NULL, Cutaway_Apply, NULL,
      "Outside, the scenery hiding Twinsen cut away round him: 1 on, 0 off"},
+    {"CutawayShare", NULL, "cutaway_share", &CutawayShare, SETTING_CLAMP, 75, CUTAWAY_SHARE_LEAST, 100,
+     NULL, NULL, NULL, NULL,
+     "How much of Twinsen the scenery must hide before it is cut away round him, percent (5-100)"},
     /* Scenes walked back into resumed as they were left (SCENEKEEP.CPP; the first in Options, Advanced) */
     {"SceneKeep", NULL, "scene_keep", &SceneKeep, SETTING_OR_DEFAULT, 0, 0, SCENE_KEEP_MAX,
      NULL, NULL, NULL, NULL,

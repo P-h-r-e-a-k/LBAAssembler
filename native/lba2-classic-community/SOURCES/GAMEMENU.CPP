@@ -4,6 +4,7 @@
 #include "DIRECTORIES.H"
 #include "DISTRIB.H"
 #include "FOLLOWCAM.H" /* FollowCamera, FollowCamInterior (Camera page) */
+#include "CUTAWAY.H"     /* CutawayOn, CutawayShare (Camera page) */
 #include "FOCUS_PAUSE.H" /* PauseOnFocusLoss, FocusPause_Toggle (Display page) */
 #include "INPUT.H"
 #include "EXTFOV.H"    /* ExteriorFov (Camera page) */
@@ -114,6 +115,7 @@ S32 FlagShowEndDemo = FALSE;
 #define MENU_ID_PICTURE_SIZE 2124        /* (the pictures shown with dialogue: their own size or fitted -- PictureSize) */
 #define MENU_ID_SCENE_KEEP 2125          /* (a scene walked back into: afresh or as it was left -- SCENEKEEP.CPP) */
 #define MENU_ID_EXPLOIT_FIXES 2127       /* (the original's bugs that speedruns use: fixed or as in 1997 -- ExploitFixes, EXTRA.H) */
+#define MENU_ID_CAMERA_CUTAWAY 2128      /* (the circle round Twinsen when the scenery hides him, and from how much of him -- CUTAWAY.H) */
 #define MENU_ID_CAMERA_VIEW 2126         /* (how much of the world is shown: more in a larger picture, or as in 1997 -- EXTFOV.H, ISOVIEW.H) */
 
 // Resolution sub-page rows occupy a reserved id range: row i carries id
@@ -124,6 +126,7 @@ S32 FlagShowEndDemo = FALSE;
 #define MENU_TYPE_TEXT_LANGUAGE 8
 #define MENU_TYPE_VOICE_LANGUAGE 9
 #define MENU_TYPE_RENDERER 10
+#define MENU_TYPE_CUTAWAY 11 // a slider, as 2-7
 
 char NewGameTxt[MULTI_TEXT_MAX];
 
@@ -323,10 +326,10 @@ U16 AdvancedOptionMenu[] = {
 
 // Camera submenu: the outdoor camera (Auto or Classic) and the indoor one
 // (Follow or Classic), two separate switches, and how much of the world both
-// show, one switch. See GereCameraMenu.
+// show, one switch; and the circle round Twinsen, a slider. See GereCameraMenu.
 U16 CameraMenu[] = {
     0,   // selected
-    4,   // nb entries
+    5,   // nb entries
     260, // y center
     0,   // .dia num
 
@@ -338,6 +341,8 @@ U16 CameraMenu[] = {
     MENU_ID_CAMERA_INTERIOR,
     0,
     MENU_ID_CAMERA_VIEW,
+    MENU_TYPE_CUTAWAY,
+    MENU_ID_CAMERA_CUTAWAY,
 };
 
 U16 SavedConfirmMenu[] = {
@@ -638,6 +643,13 @@ static void BuildCustomMenuText(S32 num, char *string) {
     case MENU_ID_CAMERA_VIEW:
         CopyUtf8ToCp850(string, 256,
                         GetLocalizedMenuLabel(ExteriorFov && InteriorView ? MENU_LABEL_VIEW_1997 : MENU_LABEL_VIEW_PICTURE));
+        break;
+
+    case MENU_ID_CAMERA_CUTAWAY:
+        if (CutawayOn)
+            FormatUtf8ToCp850(string, 256, GetLocalizedMenuLabel(MENU_LABEL_CUTAWAY_FROM), (int)CutawayShare);
+        else
+            CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(MENU_LABEL_CUTAWAY_OFF));
         break;
 
     case MENU_ID_CAMERA:
@@ -2484,6 +2496,12 @@ void DrawOneChoice(S32 x, S32 y, S32 type, S32 num, S32 select) {
             Box(x2, y0, x1, y1, COUL_SELECT_MENU);
             break;
 
+        case MENU_TYPE_CUTAWAY: // (empty while the circle is off)
+            x2 = RegleTrois(x0, x1, 100 - CUTAWAY_SHARE_LEAST, CutawayOn ? CutawayShare - CUTAWAY_SHARE_LEAST : 0);
+            DrawFire(y0, FIRE_SLIDER_MENU);
+            Box(x2, y0, x1, y1, COUL_SELECT_MENU);
+            break;
+
         default:
             DrawFire(y0, FIRE_SELECT_MENU);
         }
@@ -2809,6 +2827,10 @@ static void GameMenuApplyMouseWheelDoGameMenu(U16 *ptrmenu, S16 selected, S32 wy
                 InitWaitNoKey();
                 applied = 1;
             }
+            break;
+
+        case MENU_TYPE_CUTAWAY: // (a step a notch)
+            applied = i % 4 != 0 || Cutaway_StepShare(dir);
             break;
 
         case MENU_TYPE_TEXT_LANGUAGE:
@@ -3280,6 +3302,13 @@ S32 DoGameMenu(U16 *ptrmenu) {
             }
             break;
 
+        case MENU_TYPE_CUTAWAY:
+            if (MenuInput_TakeStep(MENU_INPUT_LEFT))
+                Cutaway_StepShare(-1);
+            if (MenuInput_TakeStep(MENU_INPUT_RIGHT))
+                Cutaway_StepShare(1);
+            break;
+
         case MENU_TYPE_TEXT_LANGUAGE:
             if ((MenuInput_Get() & MENU_INPUT_LEFT)) {
                 CycleTextLanguage(-1);
@@ -3342,7 +3371,7 @@ S32 DoGameMenu(U16 *ptrmenu) {
             S32 yt, first, vis;
             GameMenuLayout(ptrmenu, &yt, &first, &vis);
             const S32 rowType = ptrmenu[4 + 0 + selected * 2];
-            if (wy != 0 && vis < nb && (rowType < 2 || rowType > 7)) {
+            if (wy != 0 && vis < nb && (rowType < 2 || rowType > 7) && rowType != MENU_TYPE_CUTAWAY) {
                 if (GameMenuScrollTo(ptrmenu, &selected, first - wy))
                     flag = 1;
             } else if (wy != 0)
@@ -3978,6 +4007,10 @@ S32 GereCameraMenu(void) {
                 if (!InteriorView)
                     InteriorView = 1;
             }
+            break;
+
+        case MENU_ID_CAMERA_CUTAWAY:
+            Cutaway_Toggle();
             break;
         }
     }

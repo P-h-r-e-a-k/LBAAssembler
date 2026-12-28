@@ -15,12 +15,13 @@
 #include <string.h>
 
 S32 CutawayOn = TRUE;
+S32 CutawayShare = 75;
 S32 CutawaySize = 100;
 S32 CutawayTest = 0;
 
-#define CUT_SEEN_OPEN 14         // of the grid's 96 points over him covered: he is hidden, the circle opens
-#define CUT_SEEN_CLOSE 4         // as few as this for CUT_CLOSE_AFTER: he is seen, it closes
-#define CUT_CLOSE_AFTER 300      // ms
+#define CUT_GIVE 20              // the circle, open at CutawayShare percent of him hidden, closes this much under it (a third of it at least)
+#define CUT_WHOLE 97             // all of him hidden: a point on two polygons' joint may be in neither
+#define CUT_CLOSE_AFTER 300      // ms that little of him hidden before it closes
 #define CUT_OPEN_MS 180          // how long it takes to open
 #define CUT_SHUT_MS 250          // and to close
 #define CUT_REACH 1.3            // its radius, times his height (in the world, at his distance)
@@ -43,7 +44,18 @@ void Cutaway_Apply(S32 on) {
         s_open = 0;
         Fill_Cut.R = 0;
     }
-    Log_Info("[cutaway] the circle round Twinsen when the scenery hides him: %s", CutawayOn ? "on" : "off");
+    Log_Info("[cutaway] the circle round Twinsen when the scenery hides him: %s, from %d%% of him", CutawayOn ? "on" : "off", (int)CutawayShare);
+}
+
+void Cutaway_Toggle(void) { Cutaway_Apply(!CutawayOn); }
+
+S32 Cutaway_StepShare(S32 dir) {
+    S32 share = CutawayShare - CutawayShare % CUTAWAY_SHARE_STEP; // (one given in lba2.cfg or the console: to the steps' own numbers)
+    if (dir > 0 || share == CutawayShare) share += dir > 0 ? CUTAWAY_SHARE_STEP : -CUTAWAY_SHARE_STEP;
+    if (share < CUTAWAY_SHARE_LEAST || share > 100) return 0;
+    CutawayShare = share;
+    if (!CutawayOn) Cutaway_Apply(TRUE);
+    return 1;
 }
 
 // A world point's place on the screen and depth (as the bodies' are projected: AFF_OBJ.CPP ClipFill); 0 behind the near plane.
@@ -89,16 +101,19 @@ void Cutaway_FrameBegin(void) {
         S32 seen = 0;
         for (S32 gy = 0; gy < FILL_CUT_GRID_Y; gy++)
             for (S32 gx = 0; gx < FILL_CUT_GRID_X; gx++) seen += Fill_CutSeen[gy][gx];
-        if (seen >= CUT_SEEN_OPEN || CutawayTest) {
+        seen = seen * 100 / (FILL_CUT_GRID_X * FILL_CUT_GRID_Y); // (percent of him)
+        const S32 open = CutawayShare < CUT_WHOLE ? CutawayShare : CUT_WHOLE;
+        const S32 close = open - CUT_GIVE > open / 3 ? open - CUT_GIVE : open / 3;
+        if (seen >= open || CutawayTest) {
             if (!s_hidden)
                 Log_Info("[cutaway] Twinsen hidden by the scenery (%d%% of him, at (%d,%d,%d), %u ms): the circle opens",
-                         (int)(seen * 100 / (FILL_CUT_GRID_X * FILL_CUT_GRID_Y)), (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z, (unsigned)now);
+                         (int)seen, (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z, (unsigned)now);
             s_hidden = 1;
             s_seenAt = now;
-        } else if (s_hidden && seen <= CUT_SEEN_CLOSE && now - s_seenAt >= CUT_CLOSE_AFTER && !CutawayTest) {
+        } else if (s_hidden && seen <= close && now - s_seenAt >= CUT_CLOSE_AFTER && !CutawayTest) {
             s_hidden = 0;
-            Log_Info("[cutaway] Twinsen in view again (%u ms): the circle closes", (unsigned)now);
-        } else if (seen > CUT_SEEN_CLOSE) {
+            Log_Info("[cutaway] Twinsen in view again (%d%% of him hidden, %u ms): the circle closes", (int)seen, (unsigned)now);
+        } else if (seen > close) {
             s_seenAt = s_hidden ? now : s_seenAt;
         }
     }
