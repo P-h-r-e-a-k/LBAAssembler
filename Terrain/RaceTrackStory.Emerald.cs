@@ -1501,6 +1501,8 @@ void comportement_1()
                 });
         // (and the club's corridors dressed -- last, so every actor before keeps its number: RaceTrackStory.StellaCorridors.cs)
         StellaCorridors(b, log);
+        // (and the crew outside, on the apron, at the doors and the start line: RaceTrackStory.MoonApron.cs)
+        MoonApron(b);
         // the people at work inside the base, and Dispatch (RaceTrackStory.MoonBase.cs) -- after every other of its rooms' actors, for their numbers
         MoonBasePeople(b);
 
