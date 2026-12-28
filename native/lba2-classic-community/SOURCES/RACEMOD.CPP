@@ -12249,6 +12249,10 @@ S32 RaceMod_BulleAt(S32 numobj, S32 *x, S32 *y, S32 *z) {
         *x = (S32)floor(m->CX - CurrentCubeX * 32768.0 + 0.5); *y = (S32)floor(m->CY + 0.5) + RACE_MARSHAL_HEAD; *z = (S32)floor(m->CZ - CurrentCubeY * 32768.0 + 0.5);
         return 1;
     }
+    // (Twinsen without a body of his own: on the lighthouse's top he and Zoe are one figure, another actor's, while the spell is cast, and
+    // his bubble -- hers too, message_zoe -- came up at the feet of no one, over the words, down the tower: the user, 2026-12-28, "This
+    // speech bubble looks out of place and needs removing")
+    if (numobj == NUM_PERSO && RaceMod_Active() && ListObjet[NUM_PERSO].GenBody == NO_BODY) return 0;
     if (!RaceMod_Active() || numobj <= NUM_PERSO || numobj >= (S32)NbObjets) return -1;
     const T_OBJET *o = &ListObjet[numobj];
     if (!(o->Flags & INVISIBLE)) return -1;
