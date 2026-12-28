@@ -42,6 +42,9 @@ void GpuRenderer_Resize(U32 resX, U32 resY);
 S32 GpuRenderer_IsActive(void);
 GpuRendererBackendId GpuRenderer_ActiveBackend(void);
 const char *GpuRenderer_BackendName(GpuRendererBackendId id);
+// The running backend's graphics API as a player knows it ("Direct3D 12",
+// "Vulkan"); NULL with none running or one that has no name but its own.
+const char *GpuRenderer_DriverTitle(void);
 
 //──────────────────────────────────────────────────────────────────────────
 // Frame control. BeginFrame must precede any of ClearFBO/Present; ClearFBO

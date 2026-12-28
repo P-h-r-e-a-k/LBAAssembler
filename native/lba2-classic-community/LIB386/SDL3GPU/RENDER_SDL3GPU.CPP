@@ -2863,6 +2863,24 @@ static void S3_TargetRestoreTerrainFrom(const void *drawnArgb) {
 }
 
 //──────────────────────────────────────────────────────────────────────────
+/* The driver the device came up on, by the name a player knows it by. */
+static const char *S3_DriverTitle(void) {
+    const char *driver = s_device != NULL ? SDL_GetGPUDeviceDriver(s_device) : NULL;
+    if (driver == NULL) {
+        return NULL;
+    }
+    if (strcmp(driver, "direct3d12") == 0) {
+        return "Direct3D 12";
+    }
+    if (strcmp(driver, "vulkan") == 0) {
+        return "Vulkan";
+    }
+    if (strcmp(driver, "metal") == 0) {
+        return "Metal";
+    }
+    return NULL;
+}
+
 const GpuRendererBackend GpuRendererBackendSDL3GPU = {
     "sdl3gpu",
     S3_CreateContext,
@@ -2896,4 +2914,5 @@ const GpuRendererBackend GpuRendererBackendSDL3GPU = {
     S3_TargetReadDepthDown,
     S3_PerVertexClutRow,
     S3_TargetRestoreTerrainFrom,
+    S3_DriverTitle,
 };

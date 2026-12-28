@@ -3230,6 +3230,10 @@ const char *GpuRenderer_BackendName(GpuRendererBackendId id) {
     }
 }
 
+const char *GpuRenderer_DriverTitle(void) {
+    return s_active && s_backend->DriverTitle ? s_backend->DriverTitle() : NULL;
+}
+
 #else /* !USE_GPURENDERER */
 
 /* Stubs when the GPU renderer libraries are compiled out. */
@@ -3256,6 +3260,7 @@ const char *GpuRenderer_BackendName(GpuRendererBackendId id) {
     (void)id;
     return "none";
 }
+const char *GpuRenderer_DriverTitle(void) { return NULL; }
 void GpuRenderer_BeginFrame(void) {}
 void GpuRenderer_ClearFBO(void) {}
 void GpuRenderer_SetSceneClearIndex(U8 index) { (void)index; }

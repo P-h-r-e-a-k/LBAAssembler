@@ -266,6 +266,9 @@ typedef struct GpuRendererBackend {
        -- the palette the terrain was drawn with -- and this frame's (TexUpdatePalette's). NULL (the SDL3 backend): TargetRestoreTerrain,
        the colours as drawn. Appended last: the table is positional. */
     void (*TargetRestoreTerrainFrom)(const void *drawnArgb);
+    /* The graphics API under the context, as a player knows it ("Direct3D 12", "Vulkan"): for a menu. NULL (the function, or what it
+       gives): the backend is its own name. Appended last: the table is positional. */
+    const char *(*DriverTitle)(void);
 } GpuRendererBackend;
 
 //──────────────────────────────────────────────────────────────────────────

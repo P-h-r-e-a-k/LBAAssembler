@@ -224,7 +224,7 @@ extern S32 FollowCamera;                                                        
 // (companion Zoe and player 2 as Zoe OFF since 2026-11-13, the user: "Let's scrap companion Zoe for now, we may bring it back later" --
 // the row hidden; 1 here and RaceTrackStory.CompanionOn bring it back)
 #define RG_STORY_TWO_ON 0
-#define RG_ID_RENDERER 2494                 // the Display page's renderer row: software or OpenGL (RENDER_SWITCH.CPP)
+#define RG_ID_RENDERER 2494                 // the Advanced options' renderer row: software, OpenGL or SDL3's GPU (RENDER_SWITCH.CPP)
 #define RG_ID_REPLAY_END 2493               // the in-game menu's row in a replay: back to the Achievements page
 #define RG_ID_PLAYER 2472                   // the main menu's Player: <name> (PlayersPage), Achievements (AchievementsPage)
 #define RG_ID_ACHIEVEMENTS 2473
@@ -1383,6 +1383,18 @@ S32 RaceGame_RowDisabled(S32 num) {
 #define T(english) RaceTx(english)
 static void Label(char *string, const char *utf8) { CopyUtf8ToCp850(string, 256, RaceTx_Line(utf8)); }
 
+// the renderer's row by what draws the picture: SDL3's GPU by the graphics card's own interface under it, Direct3D 12 on Windows (Vulkan
+// where the card has none), as a player knows it
+static const char *RendererLabel() {
+    static char line[48];
+    const GpuRendererBackendId id = GpuRenderer_ActiveBackend();
+    if (id == GPU_RENDERER_BACKEND_OPENGL) return "Renderer: OpenGL";
+    if (id != GPU_RENDERER_BACKEND_SDL3GPU) return "Renderer: Software";
+    const char *title = GpuRenderer_DriverTitle();
+    snprintf(line, sizeof(line), "Renderer: %s", title ? title : "SDL3 GPU");
+    return line;
+}
+
 S32 RaceGame_MenuText(S32 num, char *string) {
     // (the main menu's Quit: this player's game left for the player menu, whose own Quit ends the game -- the user, 2026-11-12)
     if (s_on && num == RG_ID_QUIT) { Label(string, "Quit to the player menu"); return 1; }
@@ -1456,7 +1468,7 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_MINIMAP: Label(string, s_minimap ? "Mini-map: On" : "Mini-map: Off"); return 1;
     case RG_ID_RACE_SKY: Label(string, s_raceSky ? "Sky in races: On" : "Sky in races: Off"); return 1;
     case RG_ID_FOCUS_PAUSE: Label(string, PauseOnFocusLoss ? "In the background: pause" : "In the background: keep playing"); return 1;
-    case RG_ID_RENDERER: Label(string, GpuRenderer_ActiveBackend() == GPU_RENDERER_BACKEND_OPENGL ? "Renderer: OpenGL" : "Renderer: Software"); return 1;
+    case RG_ID_RENDERER: Label(string, RendererLabel()); return 1;
     case RG_ID_REPORTS: Label(string, "Bug reports"); return 1;
     case RG_ID_REPORT_MODE: Label(string, s_reportLabel[s_reports]); return 1;
     case RG_ID_REPORT_NOW: Label(string, "Send a bug report"); return 1;
@@ -4170,8 +4182,8 @@ static void DisplayPage(void) {
     }
 }
 
-// GAMEMENU.CPP GereAdvancedOptionsMenu: the game's Advanced options with the renderer's row last (Software / OpenGL: the picture drawn by
-// the graphics card, OpenGL, or by the game itself as LBA2 was) -- the user, 2026-11-19, "Can we move the rendering option to under
+// GAMEMENU.CPP GereAdvancedOptionsMenu: the game's Advanced options with the renderer's row last (Software / OpenGL / Direct3D 12: the
+// picture drawn by the graphics card, two ways, or by the game itself as LBA2 was) -- the user, 2026-11-19, "Can we move the rendering option to under
 // Advanced options please"; the game's own menu when the race game isn't on. The engine's own Display submenu shows no renderer row
 // meanwhile (BuildDisplayMenu), so there is the one.
 static U16 s_advMenu[4 + 2 * 12];
@@ -4263,8 +4275,16 @@ S32 RaceGame_AdvancedRow(S32 num) {
     if (!RaceGame_On() || num != RG_ID_RENDERER) return 0;
     // (the window made again, the choice kept in lba2.cfg's Renderer for the next start -- a card that can't start it leaves the game as
     // it was, RENDER_SWITCH.CPP)
-    const GpuRendererBackendId want = GpuRenderer_ActiveBackend() == GPU_RENDERER_BACKEND_OPENGL ? GPU_RENDERER_BACKEND_NONE
-                                                                                                  : GPU_RENDERER_BACKEND_OPENGL;
+    // (each press the next of the three -- the user, 2026-12-28: "my game offers rendering options of software or opengl, didn't we add
+    // other options": SDL3's GPU was only on the engine's own Display page. One asked for that couldn't start left software on: the next
+    // press goes on past it, else it would be asked for again and again and the one after it never reached)
+    static const GpuRendererBackendId choices[3] = {GPU_RENDERER_BACKEND_NONE, GPU_RENDERER_BACKEND_OPENGL, GPU_RENDERER_BACKEND_SDL3GPU};
+    static int asked = -1;
+    const GpuRendererBackendId active = GpuRenderer_ActiveBackend();
+    if (asked < 0 || (active != GPU_RENDERER_BACKEND_NONE && active != choices[asked]))
+        for (asked = 2; asked > 0 && choices[asked] != active;) asked--;
+    asked = (asked + 1) % 3;
+    const GpuRendererBackendId want = choices[asked];
     if (Renderer_ApplyChoice(want)) {
         ConfigFile_MarkRendererSetThisRun();
         WriteConfigFile();
@@ -4273,7 +4293,7 @@ S32 RaceGame_AdvancedRow(S32 num) {
     // go on over a picture the new renderer never drew, black boxes round the actors until the next whole redraw)
     FirstTime = AFF_ALL_FLIP;
     Log_Info("[racegame] the renderer: %s (asked for %s)", GpuRenderer_BackendName(GpuRenderer_ActiveBackend()),
-             want == GPU_RENDERER_BACKEND_OPENGL ? "OpenGL" : "software");
+             want == GPU_RENDERER_BACKEND_NONE ? "software" : GpuRenderer_BackendName(want));
     return 1;
 }
 

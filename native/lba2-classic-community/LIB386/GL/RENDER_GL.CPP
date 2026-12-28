@@ -3288,6 +3288,7 @@ const GpuRendererBackend GpuRendererBackendGL = {
     D_TargetReadDepthDown,
     GL_PerVertexClutRow,
     D_TargetRestoreTerrainFrom,
+    NULL, /* DriverTitle: OpenGL is the backend's own name */
 };
 
 #endif /* USE_GPURENDERER */
