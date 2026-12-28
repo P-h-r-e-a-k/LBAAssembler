@@ -1111,6 +1111,18 @@ static struct { int Scene, X, Y, Z, Half, Pad, To, ToX, ToY, ToZ; char File[16];
 #define RACE_MAX_FOLLOW 16
 static struct { int Scene, Generic, Body, Dy; char File[16]; } s_follow[RACE_MAX_FOLLOW];
 static int s_nbFollow = 0;
+// swing_gate=<island file> <cube x> <cube z> <x> <z> <body> <from> <to> <half> <shut turn> <open turn> <variable> <least> <ms>: a leaf of a gate of
+// the island's own, a decor (its place in its cube, its body's number), swings about its own origin -- the game put it on the leaf's hinge -- from
+// its shut turn to its open one, <ms> long, once the game variable is <least> or more, and stands open from then on: the south gate of the
+// refinery on the Island of the Francos (the user, 2026-12-27: "There's a large gate that in retail doesn't open, it'd be nice if we could make
+// that into a real gate that opens once Twinsen has the key"). <from>, <to>, <half>: its box, along its length from the hinge and across it,
+// turned with it -- none while it swings. It is the island's, so it is seen as it stands from every scene and in a race; swinging only where the
+// variable changes: on a scene's first moments, or a game's just loaded, it stands as it should at once
+#define RACE_MAX_SWINGS 4
+#define RACE_SWING_SNAP_MS 300
+static struct RACE_SWING { char File[16]; S32 CubeX, CubeZ, X, Z, Body, From, To, Half, Shut, Open, Var, Least, Ms; int Set, Want; double At, At0; S32 T0; } s_swings[RACE_MAX_SWINGS];
+static int s_nbSwings = 0;
+static S32 s_swingScene = -1, s_swingSceneAt = 0;
 #define RACE_LIFT_PRESS_MS 1500            // the sewer lift's: Twinsen's animation 11 at most this long
 // ... the grate this far down, or this long, and the scene changes: as the game's own sewer lift by the start line (scene 42) does it,
 // its door zone into the sewers (zone 28) 38 under its grate's top -- the grate barely starts down and the sewers come up. Riding 300
@@ -6124,6 +6136,17 @@ static void Load(const char *path, int carOnly = 0) {
                 s_nbFollow++;
             }
         }
+        else if (!strcmp(key, "swing_gate")) {
+            // (the set's, as follow_decor=: kept as each island's own file is loaded; read again with the set, in its own place again)
+            RACE_SWING g;
+            memset(&g, 0, sizeof(g));
+            if (sscanf(v, "%15s %d %d %d %d %d %d %d %d %d %d %d %d %d", g.File, &g.CubeX, &g.CubeZ, &g.X, &g.Z, &g.Body, &g.From, &g.To, &g.Half,
+                       &g.Shut, &g.Open, &g.Var, &g.Least, &g.Ms) == 14 && g.Var >= 0 && g.Var < MAX_VARS_GAME && g.Ms > 0) {
+                int at = 0;
+                while (at < s_nbSwings && (strcasecmp(s_swings[at].File, g.File) || s_swings[at].CubeX != g.CubeX || s_swings[at].CubeZ != g.CubeZ || s_swings[at].X != g.X || s_swings[at].Z != g.Z)) at++;
+                if (at < RACE_MAX_SWINGS) { s_swings[at] = g; if (at == s_nbSwings) s_nbSwings++; }
+            }
+        }
         else if (!strcmp(key, "deck_lift") && s_nbLifts < RACE_MAX_LIFTS) {
             s_lifts[s_nbLifts].File[0] = 0; s_lifts[s_nbLifts].Grate = -1;
             if (sscanf(v, "%d %d %d %d %d %d %d %d %d %d %15s %d", &s_lifts[s_nbLifts].Scene, &s_lifts[s_nbLifts].X, &s_lifts[s_nbLifts].Y, &s_lifts[s_nbLifts].Z,
@@ -7558,7 +7581,7 @@ static void Load(const char *path, int carOnly = 0) {
     // (follow_decor= too: the quay lift's grate went down with its plate only while the island's file had a deck lift as well -- the
     // museum's, gone since 2026-11-20 -- and stayed at the top after, Twinsen sinking through it: the user, 2026-11-20, "it's reverted to
     // Twinsen looking like he's passing through the ground instead of the elevator cleanly going down and showing the shaft")
-    DecorPoseHook = s_wheel.On || s_nbLifts || s_nbLoops || s_nbFollow ? RaceDecorPose : NULL;
+    DecorPoseHook = s_wheel.On || s_nbLifts || s_nbLoops || s_nbFollow || s_nbSwings ? RaceDecorPose : NULL;
     TerrainReachHook = RaceTerrainReach;
     CubeViewHook = RaceCubeView;
     if (s_wheel.On) Log_Info("[racemod] roulette wheel at (%.0f,%.0f): %d turning pieces, its floor %.0f at the hole to %.0f at the wall, the drop onto place %d", s_wheel.X, s_wheel.Z,
@@ -14960,6 +14983,7 @@ static void ForgetPowerUps(const char *why) {
 // SAVEGAME.CPP, once a saved game is loaded (its clock set).
 void RaceMod_GameLoaded(void) {
     RaceHens_Loaded();   // (the barley field's round, loaded in the field: from its start)
+    s_swingScene = -1;   // (swing_gate=: the gates as the saved game has them, not swinging there)
     if (RaceMod_Active()) ForgetPowerUps("a saved game loaded");
     // (a tow the engine drew, tow='s entity: its car's place was the session's -- loaded while on it, the car is back in the sand, asked)
     if (s_towVar >= 0 && s_towVar < MAX_VARS_GAME && s_towEntity >= 0 && ListVarGame[s_towVar] == (S16)s_towHooked) {
@@ -28614,8 +28638,49 @@ static void FollowDecors(T_DECORS *list, S32 count) {
         }
     }
 }
+// (swing_gate=: the gates' leaves in the cube whose decors these are -- DECORS.CPP DecorCubeX, DecorCubeZ -- turned as far as they have swung)
+extern S32 DecorCubeX, DecorCubeZ; // 3DEXT/DECORS.CPP
+static void SwingDecors(T_DECORS *list, S32 count) {
+    if (!s_nbSwings || CubeMode != CUBE_EXTERIEUR) return;
+    const S32 now = (S32)TimerRefHR;
+    if (s_swingScene != (S32)NumCube) { s_swingScene = (S32)NumCube; s_swingSceneAt = now; }
+    for (int i = 0; i < s_nbSwings; i++) {
+        RACE_SWING *g = &s_swings[i];
+        if (g->CubeX != DecorCubeX || g->CubeZ != DecorCubeZ || strcasecmp(g->File, IslandName)) continue;
+        const int want = ListVarGame[g->Var] >= g->Least;
+        const S32 since = now - s_swingSceneAt;
+        if (!g->Set || (since >= 0 && since < RACE_SWING_SNAP_MS)) { g->Set = 1; g->Want = want; g->At = g->At0 = want; }
+        else if (want != g->Want) {
+            g->Want = want; g->At0 = g->At; g->T0 = now;
+            Log_Info("[racemod] swing_gate: the leaf at (%d,%d) of cube (%d,%d) swings %s", (int)g->X, (int)g->Z, (int)g->CubeX, (int)g->CubeZ, want ? "open" : "shut");
+        }
+        if (g->At != g->Want) {
+            const double u = (now - g->T0) / (double)g->Ms;
+            g->At = u >= 1 || u < 0 ? g->Want : g->At0 + (g->Want - g->At0) * u;
+        }
+        // (off slowly, on, and slowly to its stop)
+        const double e = g->At * g->At * (3 - 2 * g->At);
+        const S32 turn = (g->Shut + (S32)floor((g->Open - g->Shut) * e + 0.5)) & 4095;
+        const double a = turn * 2 * 3.14159265358979 / 4096, c = cos(a), s = sin(a);
+        double lx = 1e9, hx = -1e9, lz = 1e9, hz = -1e9;
+        for (int k = 0; k < 4; k++) {
+            const double along = (k & 1) ? g->To : g->From, across = (k & 2) ? g->Half : -g->Half;
+            const double x = along * c + across * s, z = across * c - along * s;
+            lx = fmin(lx, x); hx = fmax(hx, x); lz = fmin(lz, z); hz = fmax(hz, z);
+        }
+        for (S32 k = 0; k < count; k++) {
+            T_DECORS *d = &list[k];
+            if ((d->Body & 0xFFFF) != g->Body || d->Xworld != g->X || d->Zworld != g->Z) continue;
+            d->Beta = (d->Beta & ~0xFFFF) | turn;
+            d->XMin = g->X + (S32)floor(lx + 0.5); d->XMax = g->X + (S32)floor(hx + 0.5);
+            d->ZMin = g->Z + (S32)floor(lz + 0.5); d->ZMax = g->Z + (S32)floor(hz + 0.5);
+            // (swinging: its top under its bottom, as the mod's own that are drawn and touch nothing -- DECORS.CPP -- so nobody is caught in it)
+            if ((g->At != g->Want) != (d->YMax < d->YMin)) { const S32 y = d->YMin; d->YMin = d->YMax; d->YMax = y; }
+        }
+    }
+}
 static void WheelDecors(T_DECORS *list, S32 count);
-static void RaceDecorPose(T_DECORS *list, S32 count) { WheelDecors(list, count); LiftDecors(list, count); FollowDecors(list, count); LoopDecors(list, count); }
+static void RaceDecorPose(T_DECORS *list, S32 count) { WheelDecors(list, count); LiftDecors(list, count); FollowDecors(list, count); SwingDecors(list, count); LoopDecors(list, count); }
 
 // The actors in the way of this weather's road only (actor_at=), put aside as their scene starts: its first frame, after the scripts'
 // own first placing

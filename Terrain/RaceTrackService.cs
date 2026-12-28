@@ -348,6 +348,7 @@ internal static class RaceTrackService
         car.QuietKeys = RaceTrackStory.OpenerQuietKeys(gameDirectory);
         car.DuvetKeys = Citadel.HouseDuvet.Keys(gameDirectory);
         car.TunnelGrateKeys = RaceTrackStory.TunnelGrateKeys(gameDirectory);
+        car.SouthGateKeys = RaceTrackStory.SouthGateKeys(gameDirectory);
         car.SewerLiftKeys = RaceTrackSewerLift.Keys(gameDirectory);
         car.FarActorKeys = RaceTrackStory.MoonBowlerKeys(gameDirectory);
         if (story && ReadInfo(gameDirectory) is { } all) return path => car.WriteStorySet(path, all, fine, gameDirectory: gameDirectory);

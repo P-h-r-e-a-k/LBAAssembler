@@ -100,6 +100,8 @@ public sealed partial class RaceCarSetup
     [System.Text.Json.Serialization.JsonIgnore] internal string? DuvetKeys { get; set; }
     // (the Francos' lifts' grates, their body the folder's build's: RaceTrackStory.TunnelGrateKeys)
     [System.Text.Json.Serialization.JsonIgnore] internal string? TunnelGrateKeys { get; set; }
+    // (the refinery's south gate on the same island, its two leaves swinging open: RaceTrackStory.SouthGateKeys)
+    [System.Text.Json.Serialization.JsonIgnore] internal string? SouthGateKeys { get; set; }
     // (the sewer lift by the storm track's start line, raised in the town circuit's file: RaceTrackSewerLift.Keys)
     [System.Text.Json.Serialization.JsonIgnore] internal string? SewerLiftKeys { get; set; }
     // (people seen from the cubes round their own, placed by the folder's build -- the Emerald Moon's petanque player: RaceTrackStory.MoonBowlerKeys)

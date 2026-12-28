@@ -825,6 +825,8 @@ internal static class RaceCarEngineFile
                 // (and the Island of the Francos' lifts down to their tunnels: the game's grate copied over each of their shafts too, its
                 // body the folder's build's -- RaceTrackStory.TunnelGrateKeys)
                 if (car.TunnelGrateKeys is { Length: > 0 } tunnelGrates) text.Append(tunnelGrates);
+                // (and that island's refinery's south gate: RACEMOD.CPP swing_gate=, RaceTrackStory.SouthGateKeys)
+                if (car.SouthGateKeys is { Length: > 0 } southGate) text.Append(southGate);
                 // (and the Emerald Moon's petanque player, seen from the cubes round his own: RaceTrackStory.MoonBowlerKeys)
                 if (car.FarActorKeys is { Length: > 0 } farActors) text.Append(farActors);
                 onceWritten = true;
