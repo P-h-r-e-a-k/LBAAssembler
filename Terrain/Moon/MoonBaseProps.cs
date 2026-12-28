@@ -14,7 +14,8 @@ namespace LBAAssembler.Terrain.Moon;
 internal static class MoonBaseProps
 {
     public const int SuitStand = 40, CookerCold = 41, CookerHot = 42, Cards = 43, CardsWon = 44, Sleeper = 45, WashTub = 46, WashLine = 47, WashLineGloves = 48, GlovesFloor = 49, SpareHelmets = 50,
-        Shrine = 51, ShrineQuiet = 52, CableRun = 53, WetSign = 54, Bucket = 55, WetPatch = 56, Scuffs = 57, CupCase = 58, CupCaseOpen = 59, VoiceBox = 60;
+        Shrine = 51, ShrineQuiet = 52, CableRun = 53, WetSign = 54, Bucket = 55, WetPatch = 56, Scuffs = 57, CupCase = 58, CupCaseOpen = 59, VoiceBox = 60,
+        PostAll = 61, PostDispatch = 62, PostMarshal = 63, PostSurvey = 64, PostStore = 65;
     public static int Anim(int prop) => 600 + prop;
 
     // who has an animation of his own, and it
@@ -135,7 +136,15 @@ internal static class MoonBaseProps
         (CupCase, "the Cup's case", h => Made(h, "the Cup's case", m => Case(m, false)), Box(260, 660, 190)),
         (CupCaseOpen, "the Cup's case, open", h => Made(h, "the Cup's case, open", m => Case(m, true)), Box(260, 800, 190)),
         (VoiceBox, "an empty voice box's case", h => Made(h, "an empty voice box's case", Boxed), Box(300, 460, 230)),
+        (PostAll, "the Moon post, all four parcels", BuildPost, Box(300, 390, 280)),
+        (PostDispatch, "the dispatcher's parcel", h => Made(h, "the dispatcher's parcel", MoonPost.Dispatch), Box(135, 190, 105)),
+        (PostMarshal, "the apron marshal's parcel", h => Made(h, "the apron marshal's parcel", MoonPost.Marshal), Box(82, 156, 82)),
+        (PostSurvey, "the surveyor's parcel", h => Made(h, "the surveyor's parcel", MoonPost.Survey), Box(284, 128, 62)),
+        (PostStore, "the storeman's parcel", h => Made(h, "the storeman's parcel", MoonPost.Store), Box(185, 90, 145)),
     };
+
+    // (the inventory's too: RaceTrackStory.MoonPost)
+    public static Body BuildPost(byte[] header) => Made(header, "the Moon post", MoonPost.All);
 
     // ---- 15: a suit on its stand, no one in it: white, soft in rolls, orange at its joints, its boots just off the floor, a glass helmet
     private static void Suit(CarMesh m)

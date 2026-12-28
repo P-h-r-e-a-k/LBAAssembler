@@ -406,6 +406,9 @@ internal static class RaceCarEngineFile
         // files: on the island with the statue, the slot held its own thing, the Dean's exam pages, and a statuette found said so -- the user,
         // 2026-12-01: "Twinsen got told he'd found a dean exam paper on celebration island")
         if (story && info is not null && RaceTrackIsland.ByName(info.Island) is { } celebration && celebration.IslandByte == RaceTrackIsland.Celebration.IslandByte) text.Append($"inv_count={RaceTrackStory.PagesSlot}\ninv_kinds={RaceTrackStory.PagesSlot} {string.Join(' ', Enumerable.Repeat(RaceTrackStory.StatuetteModel, 4))}\n");
+        // (... and that slot's own thing, the pages, said again where they are carried, the Desert and Citadel: the engine keeps what a file read
+        // before it gave the slot -- the statuettes, the Moon post -- and in an older game loaded after one there the pages were those, 2026-12-28)
+        if (story && info is not null && RaceTrackIsland.ByName(info.Island) is { } twinsun && (twinsun.IslandByte == RaceTrackIsland.Desert.IslandByte || twinsun.IslandByte == RaceTrackIsland.Citadel.IslandByte)) text.Append($"inv_kinds={RaceTrackStory.PagesSlot} {string.Join(' ', Enumerable.Repeat(RaceTrackStory.PagesSlot, 4))}\n");
         // chapters 11-14's gates and what their wins set (the volcano's slabs, Island CX's key, the palace's Emperor, the final: RaceTrackStory.LateRaceKeys)
         if (story && info is not null) foreach (var key in RaceTrackStory.LateRaceKeys(RaceTrackIsland.ByName(info.Island))) text.Append(key).Append('\n');
         // chapters 3-5 and 7's (the Desert's pages, HAL: RaceTrackStory.RaceKeysA)

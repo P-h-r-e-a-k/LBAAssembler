@@ -935,7 +935,7 @@ void comportement_1()
     if (20 < var_cube({SaucerWait}))
     {{
 {words}        message({liftLine});
-        set_var_game({OtringalInCar}, 1);
+{PostStays}        set_var_game({OtringalInCar}, 1);
         cinema_mode(0);
         change_cube({SpaceportScene});
         set_comportement(comportement_2);

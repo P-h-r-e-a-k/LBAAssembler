@@ -11,6 +11,8 @@ internal static partial class RaceTrackStory
         LampHand, LampAwake, LampWon, SurveyBefore, SurveyWon, RoverHand, RoverAwake, RoverWon, RunnerHand, RunnerLater, KeeperHand, KeeperLater, SweeperBefore, SweeperWon,
         PolishAwake, PolishWon, LightsHand, LightsAwake, LightsWon,
         CryHal, CryZx, TanOpen, TanWon,
+        // (the Moon post: the marshal and the surveyor as each takes a parcel -- RaceTrackStory.MoonPost.cs)
+        MarshalPost, SurveyPost,
     }
     private static readonly string[][] ApronLines =
     {
@@ -334,6 +336,26 @@ internal static partial class RaceTrackStory
             "La Estación Esmeralda felicita al ganador. El personal de la estación dejará de vitorear y volverá al trabajo.",
             "La Stazione Smeraldo si congratula con il vincitore. Il personale della stazione smetta di esultare e torni al lavoro.",
             "A Estação Esmeralda dá os parabéns ao vencedor. O pessoal da estação vai parar de festejar e voltar ao trabalho.",
+        },
+        // MarshalPost
+        new[]
+        {
+            "Batteries! My wands have been running on good will since Tuesday. Stand back, I'm going to be bright.",
+            "Des piles ! Depuis mardi, mes bâtons marchaient à la bonne volonté. Recule, je vais briller.",
+            "Batterien! Seit Dienstag laufen meine Leuchtstäbe auf gutem Willen. Zurücktreten, jetzt wird es hell.",
+            "¡Pilas! Mis bastones llevan desde el martes funcionando con buena voluntad. Apártate, que voy a brillar.",
+            "Le pile! Da martedì le mie bacchette vanno avanti a buona volontà. Fatti indietro, sto per splendere.",
+            "Pilhas! Desde terça os meus bastões funcionam na base da boa vontade. Para trás, que eu vou brilhar.",
+        },
+        // SurveyPost
+        new[]
+        {
+            "A new tape measure! The old one had us all four centimetres too far to the left.",
+            "Un mètre ruban neuf ! Avec l'ancien, nous étions tous quatre centimètres trop à gauche.",
+            "Ein neues Maßband! Nach dem alten standen wir allesamt vier Zentimeter zu weit links.",
+            "¡Una cinta métrica nueva! Según la vieja, estábamos todos cuatro centímetros demasiado a la izquierda.",
+            "Un metro nuovo! Secondo quello vecchio eravamo tutti quattro centimetri troppo a sinistra.",
+            "Uma fita métrica nova! Pela antiga, estávamos todos quatro centímetros mais para a esquerda do que devíamos.",
         },
     };
 }

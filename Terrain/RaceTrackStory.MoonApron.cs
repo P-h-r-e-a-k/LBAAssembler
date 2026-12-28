@@ -65,8 +65,12 @@ internal static partial class RaceTrackStory
 
         // Someone's life in the three states: the label of each (his place and what he does there), his line in each; `coming`: the label he
         // goes on from when HAL's machines take over before his eyes (his awake one, if he needn't walk), `comes` when he can; `also` and
-        // `then`: a condition more for his answer, what comes of it
-        public string Crew(ApronLine hand, ApronLine awake, ApronLine won, int handAt, int awakeAt, int wonAt, int coming = -1, string handDoes = "", string awakeDoes = "", string? comes = null, int reach = ApronReach, string also = "", string then = "") => $@"void comportement_0()
+        // `then`: a condition more for his answer, what comes of it; `post`: the Moon post's parcel for him (its bit) and what he says as he
+        // takes it, in place of his line (RaceTrackStory.MoonPost)
+        public string Crew(ApronLine hand, ApronLine awake, ApronLine won, int handAt, int awakeAt, int wonAt, int coming = -1, string handDoes = "", string awakeDoes = "", string? comes = null, int reach = ApronReach, string also = "", string then = "", (int Bit, ApronLine Line)? post = null)
+        {
+            string Said(ApronLine l) => post is { } p ? PostOr(p.Bit, Say(p.Line), Line(l)) : Line(l);
+            return $@"void comportement_0()
 {{
     if ({HalWon} <= var_game({QHal}))
     {{
@@ -87,7 +91,7 @@ internal static partial class RaceTrackStory
 
 void comportement_1()
 {{
-{Answer(Line(hand) + then, reach, also)}{handDoes}    if ({HalMended} <= var_game({QHal}) && {ApronMachines} <= var_game({ApronVar}){(comes is null ? "" : $" && {comes}")})
+{Answer(Said(hand) + then, reach, also)}{handDoes}    if ({HalMended} <= var_game({QHal}) && {ApronMachines} <= var_game({ApronVar}){(comes is null ? "" : $" && {comes}")})
     {{
 {(coming < 0 && awakeAt == handAt ? "" : $"        set_track(label_{(coming < 0 ? awakeAt : coming)});\n")}        set_comportement(comportement_2);
     }}
@@ -95,7 +99,7 @@ void comportement_1()
 
 void comportement_2()
 {{
-{Answer(Line(awake) + then, reach, also)}{awakeDoes}    if ({HalWon} <= var_game({QHal}))
+{Answer(Said(awake) + then, reach, also)}{awakeDoes}    if ({HalWon} <= var_game({QHal}))
     {{
 {(wonAt == awakeAt ? "" : $"        set_track(label_{wonAt});\n")}        set_comportement(comportement_3);
     }}
@@ -103,8 +107,11 @@ void comportement_2()
 
 void comportement_3()
 {{
-{Answer(Line(won) + then, reach, also)}{awakeDoes}}}
+{Answer(Said(won) + then, reach, also)}{awakeDoes}}}
 ";
+        }
+        // ... and that parcel by him once he has it
+        public void Post(int generic, double x, double z, int beta, int bit) => S.Add(PostParcel(b, generic, (int)x, Ground(x, z), (int)z, beta, true), PostStands(PostGiven(bit)));
         // a thing dark till the station has come on so far, then alight (or turning)
         public string Comes(int stage, int body, int anim = ApronThings.Still) => $@"void comportement_0()
 {{
