@@ -347,10 +347,11 @@ static float groupDistL(const Group *g, const int *idx, int n, V p, Surf *surf) 
     for (int j = 0; j < n; j++) {
         int i = idx ? idx[j] : g->first + j;
         const Prim *pr = &prims[i];
+        /* (paint is no part of the field: asked for the distance alone, a jumper's thousands of flecks cost a test each) */
+        if (pr->op == OP_PAINT && !surf) continue;
         const PBox *pb = &pbox[i];
         float far = boxDist(pb->lo, pb->hi, p) * pb->sure;
         if (pr->op == OP_PAINT) {
-            if (!surf) continue;
             if (far >= fmaxf(pr->k, 1e-5f)) continue;
             float di = primDist(pr, p), k = fmaxf(pr->k, 1e-5f);
             float t = 1 - smooth(-k, k, di);

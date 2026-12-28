@@ -5,8 +5,13 @@ gone. In the place of the game's own film SORT (the spell: its sunrise, and the 
 has no room for: after it the Wizard says the storm will clear by morning, Raph goes back to the track, and Zoe asks Twinsen
 about the lights.
 
-    film2.py frames <out folder> [--only a-b] [--size WxH] [--ss n] [--jobs n] [--work folder]
-    film2.py still <frame> <out.png> [--size WxH] [--ss n]
+It is two films of the same frames but for Twinsen's clothes: SPELL1 with him in his racing overalls, SPELL2 (--outfit
+everyday) in his jumper and jeans, for the player who climbs the lighthouse before fetching the overalls from the museum (the
+story's script plays the one that matches -- RaceTrackStory.Chapters.cs, Lighthouse). The frames he is not in (the bolt's shot,
+the sky's two and the last, black: 91 of the 485) are the same pictures in both.
+
+    film2.py frames <out folder> [--only a-b] [--size WxH] [--ss n] [--jobs n] [--work folder] [--outfit suit|everyday]
+    film2.py still <frame> <out.png> [--size WxH] [--ss n] [--outfit suit|everyday]
 
 15 frames a second, as the game's own films. The storyboard is SHOTS below; frame(i) builds a frame's scene, post() adds what
 is drawn over the rendered picture (the storm's smoke, the craft, the lamps' glow, the rain).
@@ -29,6 +34,8 @@ FPS = 15
 ASSETS = os.environ.get('SPELLFILM_ASSETS', 'E:/dump/TEMP/lighthousefilm/assets')
 RENDER = os.environ.get('SPELLFILM_RENDER', 'E:/dump/TEMP/lighthousefilm/work/render.exe')
 WORK = os.environ.get('SPELLFILM_WORK', 'E:/dump/TEMP/lighthousefilm/work')
+# (what Twinsen wears: 'suit', his racing overalls -- SPELL1 -- or 'everyday', the game's body 0 -- SPELL2; --outfit sets it)
+OUTFIT = os.environ.get('SPELLFILM_OUTFIT', 'suit')
 FLOOR = LH.FLOOR
 M2.BROW_K = 0.0          # (brows of one smooth piece: at 1920x1080 the joints' beads show)
 
@@ -991,9 +998,12 @@ def frame(i, size=(640, 400), ss=3):
     _, mouth, pm, puffs = draw_wizard(s, t)
     tp = twinsen_alive(t)
     _, grip, g, jolt = twinsen_pose(t)
+    if OUTFIT == 'everyday':
+        tp['outfit'] = 'everyday'
     with s.push(place(TW_AT, TW_YAW)):
         M2.twinsen(s, tp, head=tw_head)
-    round_shoulders(s, 'tw_body', 'tw_arms')
+    if OUTFIT != 'everyday':            # (the everyday body rounds its own shoulders, under the jumper's flecks)
+        round_shoulders(s, 'tw_body', 'tw_arms')
     TWm = place(TW_AT, TW_YAW) @ T(0, M.HIP_H, 0)
     grip_w = (TWm @ np.append(grip[0:3] + grip[6:9] * 0.03, 1.0))[:3]
     tilt = brolly_motion(t)
@@ -1300,8 +1310,13 @@ def render_frame(i, out_png, size, ss, work, depth=False):
 
 
 def main(argv):
+    global OUTFIT
+
     def opt(name, default):
         return argv[argv.index(name) + 1] if name in argv else default
+    OUTFIT = opt('--outfit', OUTFIT)
+    if OUTFIT not in ('suit', 'everyday'):
+        sys.exit('--outfit: suit or everyday')
     size = tuple(int(v) for v in opt('--size', '640x400').split('x'))
     ss = int(opt('--ss', '3'))
     work = opt('--work', WORK)

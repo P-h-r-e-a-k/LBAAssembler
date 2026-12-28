@@ -8,8 +8,9 @@ namespace LBAAssembler.Terrain;
 // E:/dump/TEMP/wt/ferryfilm) and copied into films\ by hand for each new cut. The program carries them (LBRAFilms.dll, films\LBRAFilms.csproj: the resources Films/...) and the
 // story's build writes them into the game folder's VIDEO\, where the engine finds a film in a file of its own (PLAYACF.CPP Acf_LooseFilm):
 // RACEMOD.CPP RaceMod_FerryFilm plays one in a crossing film's place (BOAT1/3/4) -- always on a session's first crossing, then now and then.
-// The story's other films of its own ride along the same way: films\SPELL1.MPG, the lighthouse's spell (made by tools/FerryFilm film2.py;
-// the script plays it by name, play_acf("SPELL1") -- RaceTrackStory.Chapters.cs, Lighthouse), and
+// The story's other films of its own ride along the same way: films\SPELL1.MPG and SPELL2.MPG, the lighthouse's spell with Twinsen in his
+// racing overalls and in his everyday clothes (made by tools/FerryFilm film2.py; the script plays the one he is dressed for by name,
+// play_acf("SPELL1") or play_acf("SPELL2") -- RaceTrackStory.Chapters.cs, Lighthouse), and
 // films\DREAMT.MPG / DREAMF.MPG, the two ends of Polar Island's dream (film3.py; the engine plays them by name, RACEMOD.CPP DreamFilm).
 // They are MPEG-1, 1920x1080 in true colour (FILM_FILE.H), since the user's "I'd rather have higher resolution videos and a bigger download"
 // (2026-12-26); before that Smacker as the game's own are, 320x200 in 256 colours: a game folder's old <name>.SMK goes as its film comes.

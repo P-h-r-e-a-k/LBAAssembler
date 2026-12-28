@@ -59,6 +59,16 @@ def materials(s):
     m('suit', srgb(17, 70, 40), 0.22, 20)
     m('suit_dark', srgb(9, 36, 22), 0.15, 14)
     m('suit_white', srgb(234, 236, 228), 0.2, 18)
+    # his everyday clothes, as the game draws its body 0: a long-sleeved jumper, a grey-mauve marl (the body's one texture, a
+    # 32 x 32 patch of the palette's greys at 208 and 224, flecked dark and light), blue jeans (the ramp at 192), a tan belt (96)
+    m('jumper', srgb(110, 101, 114), 0.04, 8)
+    m('jumper_dark', srgb(62, 55, 68), 0.04, 8)
+    m('jumper_light', srgb(160, 149, 156), 0.04, 8)
+    m('jumper_pale', srgb(200, 190, 190), 0.04, 8)
+    m('jumper_rib', srgb(84, 76, 90), 0.04, 8)
+    m('jeans', srgb(50, 108, 152), 0.06, 10)
+    m('jeans_dark', srgb(24, 62, 98), 0.05, 10)
+    m('belt_tan', srgb(192, 148, 70), 0.4, 30)
     m('shoe', srgb(74, 24, 22), 0.35, 30)
     m('tunic', srgb(140, 180, 236), 0.12, 14)
     m('tunic_in', srgb(86, 120, 184), 0.05, 8)
@@ -819,7 +829,7 @@ STAND_POSE = dict(foot_l=(-0.1, 0.0), foot_r=(0.1, 0.0), foot_l_lift=0.0, foot_r
 
 
 def standing_legs(s, p, lg, shoe_l, shoe_r, cloth, shoe, sole, stripe=False, thigh=0.074, shin=0.057, hip_w=0.078, l1=0.25, l2=0.245,
-                  foot_len=0.13, show_thigh=True, show_shin=True, joints=None):
+                  foot_len=0.13, show_thigh=True, show_shin=True, joints=None, hem=None):
     """Two legs standing: from the hips (the current frame's origin is the hips' middle) down to feet on the ground at
     y = -HIP_H (lifted by foot_*_lift), knees bent forward. Returns the ankles' places (world). joints: a list that gets each leg's
     (hip, knee, ankle) in the current frame, for clothes that hang over them."""
@@ -850,6 +860,8 @@ def standing_legs(s, p, lg, shoe_l, shoe_r, cloth, shoe, sole, stripe=False, thi
         if stripe:
             _stripe(s, lg, hip + (knee - hip) * 0.2, knee, thigh * 0.9, (side, 0, 0))
             _stripe(s, lg, knee, cuff, shin * 0.92, (side, 0, 0))
+        if hem:                 # (trousers of their own: a hem round each leg's end)
+            s.torus(lg, hem, tuple(cuff + unit(knee - cuff) * 0.012), shin * 0.83 - 0.003, 0.008, rot=align_y((0, 0, 0), knee - cuff), k=0.006)
         b = shoe_l if side < 0 else shoe_r
         s.rcone(b, shoe, cuff, ankle, shin * 0.72, shin * 0.82, k=0.02)
         s.rcone(b, shoe, ankle + vec(0, -0.012, 0) - fwd * 0.02, toe, 0.05, 0.045, k=0.025)
@@ -873,6 +885,65 @@ def _stripe(s, group, a, b, r, out):
     s.box(group, 'suit_white', (0, 0, 0), (r * 0.42, np.linalg.norm(b - a) / 2 + r * 0.3, r * 0.75), rot=rot, rnd=0.004, op=PAINT, k=0.003)
 
 
+def _sd_rcone(p, a, b, r1, r2):
+    """How far p is from a round cone (render.c's): for placing things on a body's skin."""
+    ba = b - a; l2 = float(ba @ ba); rr = r1 - r2; a2 = l2 - rr * rr; il2 = 1.0 / l2
+    pa = p - a; y = float(pa @ ba); z = y - l2
+    w = pa * l2 - ba * y; x2 = float(w @ w); y2 = y * y * l2; z2 = z * z * l2
+    k = math.copysign(1.0, rr) * rr * rr * x2
+    if math.copysign(1.0, z) * a2 * z2 > k:
+        return math.sqrt(x2 + z2) * il2 - r2
+    if math.copysign(1.0, y) * a2 * y2 < k:
+        return math.sqrt(x2 + y2) * il2 - r1
+    return (math.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1
+
+
+def _sd_ellipsoid(p, c, r):
+    q = (p - c) / r; k0 = float(np.linalg.norm(q)); k1 = float(np.linalg.norm(q / r))
+    return k0 * (k0 - 1.0) / k1 if k1 > 1e-9 else -float(min(r))
+
+
+def _flecks(s, group, solids, rays, rng, lo=None):
+    """A marl's flecks painted on a group's skin: for each ray (from, toward, how far out at most) the place where it leaves
+    the solids (each a distance function and its blend, in the group's order, in the current frame) gets a small blob, dark or
+    light. The places are the same from frame to frame in the body's own frame: the flecks stay on the cloth as he moves."""
+    def field(q):
+        d = None
+        for fn, k in solids:
+            di = fn(q)
+            if d is None:
+                d = di
+            else:
+                h = min(1.0, max(0.0, 0.5 + 0.5 * (d - di) / k))
+                d = d + (di - d) * h - k * h * (1 - h)
+        return d
+    for o, dr, far in rays:
+        # (the same numbers for a ray whether or not it finds the skin: a fleck keeps its look as the body bends)
+        size = 0.0016 + 0.0034 * rng.uniform() ** 1.8
+        tone = rng.uniform()
+        long_, tw = rng.uniform(), rng.uniform(0, math.pi)
+        t = far + 0.12
+        hit = None
+        for _ in range(40):
+            d = field(o + dr * t)
+            if d < 0.0006:
+                hit = o + dr * t
+                break
+            t -= d
+            if t <= 0:
+                break
+        if hit is None or t > far or (lo is not None and hit[1] < lo):
+            continue
+        mat = 'jumper_dark' if tone < 0.5 else 'jumper_light' if tone < 0.92 else 'jumper_pale'
+        if long_ < 0.4:         # (some a short streak along the cloth, not a dot)
+            side_ = unit(np.cross(dr, (0.3, 1.0, 0.2)))
+            up_ = np.cross(dr, side_)
+            along = (side_ * math.cos(tw) + up_ * math.sin(tw)) * size * 1.6
+            s.capsule(group, mat, tuple(hit - along), tuple(hit + along), size * 0.62, k=0.0012, op=PAINT)
+        else:
+            s.sphere(group, mat, tuple(hit), size, k=0.0012, op=PAINT)
+
+
 def twinsen(s, pose=None, sitting=True, head=None):
     """Twinsen in the current frame, his head as the game's films draw it: a tall egg, bare but for the pony tail in its
     red ring on his crown; big white eyes close together, their lids heavy, and no brows -- the lids do the brows' work; a
@@ -886,8 +957,12 @@ def twinsen(s, pose=None, sitting=True, head=None):
         p.update(pose)
     out = {}
     body_m = Rx(p['lean']) @ Ry(p['twist'])
+    # (pose['outfit'] 'everyday': what he wears until the overalls are his again -- the game's body 0: the marl jumper, its
+    # sleeves to his wrists, blue jeans, a tan belt with a brass buckle; the same shoes)
+    everyday = p.get('outfit') == 'everyday'
+    cloth, top = ('jeans', 'jumper') if everyday else ('suit', 'suit')
     if not sitting:
-        standing_legs(s, p, 'tw_legs', 'tw_shoe_l', 'tw_shoe_r', 'suit', 'shoe', 'sole', stripe=True)
+        standing_legs(s, p, 'tw_legs', 'tw_shoe_l', 'tw_shoe_r', cloth, 'shoe', 'sole', stripe=not everyday, hem='jeans_dark' if everyday else None)
     # the legs: thighs along the seat, shins hanging
     lg = 'tw_legs'
     for side, sw in (((-1, p['leg_l']), (1, p['leg_r'])) if sitting else ()):
@@ -897,10 +972,11 @@ def twinsen(s, pose=None, sitting=True, head=None):
         ankle = knee + vec(0, -0.27 * math.cos(a), 0.27 * math.sin(a))
         toe = ankle + vec(side * 0.012, -0.045 * math.cos(a) + 0.11 * math.sin(a) * 0.3, 0.11 * math.cos(a) * 0.9 + 0.045 * math.sin(a))
         cuff = ankle + (knee - ankle) * 0.1
-        s.rcone(lg, 'suit', hip, knee, 0.074, 0.06, k=0.03)
-        s.rcone(lg, 'suit', knee, cuff, 0.057, 0.047, k=0.03)
-        _stripe(s, lg, hip + (knee - hip) * 0.25, knee, 0.066, (side, 0, 0))
-        _stripe(s, lg, knee, cuff, 0.052, (side, 0, 0))
+        s.rcone(lg, cloth, hip, knee, 0.074, 0.06, k=0.03)
+        s.rcone(lg, cloth, knee, cuff, 0.057, 0.047, k=0.03)
+        if not everyday:
+            _stripe(s, lg, hip + (knee - hip) * 0.25, knee, 0.066, (side, 0, 0))
+            _stripe(s, lg, knee, cuff, 0.052, (side, 0, 0))
         b = 'tw_shoe_l' if side < 0 else 'tw_shoe_r'
         s.rcone(b, 'shoe', cuff, ankle, 0.04, 0.046, k=0.02)
         s.rcone(b, 'shoe', ankle, toe, 0.05, 0.047, k=0.025)
@@ -912,18 +988,23 @@ def twinsen(s, pose=None, sitting=True, head=None):
         bd = 'tw_body'
         hu = p['hunch']
         sy = 0.305 + hu * 0.03                       # the shoulders' height
-        s.rcone(bd, 'suit', (0, 0.0, 0.0), (0, 0.25, 0.0), 0.132, 0.112, k=0.04)
-        s.ellipsoid(bd, 'suit', (0, 0.0, 0.03), (0.158, 0.088, 0.13), k=0.05)                # his hips, on the seat
-        s.capsule(bd, 'suit', (-0.115, sy, 0), (0.115, sy, 0), 0.066, k=0.06)
-        s.torus(bd, 'suit_dark', (0, sy + 0.05, 0.0), 0.05, 0.012, k=0.012)                  # the collar
+        s.rcone(bd, top, (0, 0.0, 0.0), (0, 0.25, 0.0), 0.132, 0.112, k=0.04)
+        s.ellipsoid(bd, top, (0, 0.0, 0.03), (0.158, 0.088, 0.13), k=0.05)                   # his hips, on the seat
+        s.capsule(bd, top, (-0.115, sy, 0), (0.115, sy, 0), 0.066, k=0.06)
+        s.torus(bd, 'jumper_rib' if everyday else 'suit_dark', (0, sy + 0.05, 0.0), 0.05, 0.012, k=0.012)   # the collar
+        trunk = [(lambda q: _sd_rcone(q, vec(0, 0, 0), vec(0, 0.25, 0), 0.132, 0.112), 0.04),
+                 (lambda q: _sd_ellipsoid(q, vec(0, 0.0, 0.03), vec(0.158, 0.088, 0.13)), 0.05),
+                 (lambda q: _sd_rcone(q, vec(-0.115, sy, 0), vec(0.115, sy, 0), 0.066, 0.066), 0.06)]
         # the white belt: a shallow V, front and back
-        for sgn in (-1, 1):
+        for sgn in (() if everyday else (-1, 1)):
             s.box(bd, 'suit_white', (sgn * 0.1, 0.092, 0), (0.105, 0.0125, 0.3), rot=Rz(sgn * 11), rnd=0.004, op=PAINT, k=0.003)
         # the patch on his back, on the shoulder blade: white, "LBRA" in dark letters (four marks, at this size)
         with s.push(T(-0.062, sy - 0.055, -0.1) @ Rz(-8)):
-            s.box(bd, 'suit_white', (0, 0, 0), (0.046, 0.019, 0.08), rnd=0.004, op=PAINT, k=0.002)
-            for j in range(4):
-                s.box(bd, 'suit_dark', (-0.03 + j * 0.02, 0, 0), (0.0055, 0.011, 0.08), rnd=0.002, op=PAINT, k=0.0015)
+            for j in (() if everyday else (-1, 0, 1, 2, 3)):
+                if j < 0:
+                    s.box(bd, 'suit_white', (0, 0, 0), (0.046, 0.019, 0.08), rnd=0.004, op=PAINT, k=0.002)
+                else:
+                    s.box(bd, 'suit_dark', (-0.03 + j * 0.02, 0, 0), (0.0055, 0.011, 0.08), rnd=0.002, op=PAINT, k=0.0015)
         # the arms: the suit's sleeves snug to the wrists, a white stripe down the outside of each; bare hands
         arm = 'tw_arms'
         inv_body = np.linalg.inv(body)
@@ -946,14 +1027,50 @@ def twinsen(s, pose=None, sitting=True, head=None):
             elbow, wrist = ik(sh, tgt - fw * 0.06, 0.18, 0.18, (side * 0.9, -0.8, -0.35))
             palm = wrist + fw * 0.06
             cuff = wrist - (wrist - elbow) * 0.06
-            s.rcone(arm, 'suit', sh, elbow, 0.058, 0.047, k=0.035)
-            s.rcone(arm, 'suit', elbow, cuff, 0.046, 0.036, k=0.03)
-            _stripe(s, arm, sh + (elbow - sh) * 0.12, elbow, 0.052, (side, 0.2, 0.6))
-            _stripe(s, arm, elbow, cuff, 0.041, (side, 0.2, 0.6))
+            s.rcone(arm, top, sh, elbow, 0.058, 0.047, k=0.035)
+            s.rcone(arm, top, elbow, cuff, 0.046, 0.036, k=0.03)
+            if everyday:
+                # (the shoulder rounded into the body, as film 2's round_shoulders does it for the suit: here, so that the
+                # jumper's flecks are painted over it; the cuff a ribbed band; the flecks along the sleeve)
+                half = sh + (elbow - sh) * 0.5
+                s.rcone(bd, top, sh, half, 0.052, 0.0465, k=0.05)
+                trunk.append((lambda q, a=sh, b=half: _sd_rcone(q, a, b, 0.052, 0.0465), 0.05))
+                s.rcone(arm, 'jumper_rib', cuff + unit(elbow - cuff) * 0.034, cuff, 0.039, 0.0375, k=0.004)
+                sleeve = [(lambda q, a=sh, b=elbow: _sd_rcone(q, a, b, 0.058, 0.047), 0.035),
+                          (lambda q, a=elbow, b=cuff: _sd_rcone(q, a, b, 0.046, 0.036), 0.03)]
+                rays = []
+                rng = np.random.RandomState(11 if side < 0 else 12)
+                for a, b, f0, f1, n in ((sh, elbow, 0.1, 1.0, 560), (elbow, cuff, 0.0, 0.8, 440)):
+                    y = unit(b - a)
+                    z = vec(side, 0.2, 0.6); z = unit(z - y * np.dot(z, y)) if np.linalg.norm(z - y * np.dot(z, y)) > 0.2 else unit(np.cross(y, (0, 0, 1)))
+                    x = np.cross(y, z)
+                    for _ in range(n):
+                        f, ph = rng.uniform(f0, f1), rng.uniform(0, 2 * math.pi)
+                        rays.append((a + (b - a) * f, x * math.cos(ph) + z * math.sin(ph), 0.085))
+                _flecks(s, arm, sleeve, rays, rng)
+            else:
+                _stripe(s, arm, sh + (elbow - sh) * 0.12, elbow, 0.052, (side, 0.2, 0.6))
+                _stripe(s, arm, elbow, cuff, 0.041, (side, 0.2, 0.6))
             hname = 'tw_hand_l' if side < 0 else 'tw_hand_r'
             s.capsule(hname, 'skin', cuff - unit(wrist - elbow) * 0.02, palm - fw * 0.02, 0.024, k=0.012)   # the wrist
             hand(s, hname, side, palm, fw, pn, p[key + '_curl'], p[key + '_spread'])
             out[key] = s.world(palm)
+        if everyday:
+            # the jeans from the belt down, the belt and its buckle, the jumper's ribbed hem over it; then the flecks
+            s.box(bd, 'jeans', (0, -0.21, 0), (0.4, 0.3, 0.4), rnd=0, op=PAINT, k=0.002)
+            s.box(bd, 'belt_tan', (0, 0.1, 0), (0.4, 0.0135, 0.4), rnd=0, op=PAINT, k=0.0015)
+            s.box(bd, 'brass', (0, 0.1, 0.2), (0.019, 0.0165, 0.2), rnd=0.004, op=PAINT, k=0.0015)
+            s.box(bd, 'belt_tan', (0, 0.1, 0.2), (0.009, 0.007, 0.2), rnd=0.002, op=PAINT, k=0.0015)
+            s.box(bd, 'jumper_rib', (0, 0.127, 0), (0.4, 0.0125, 0.4), rnd=0, op=PAINT, k=0.002)
+            rng = np.random.RandomState(10)
+            rays = []
+            for _ in range(2400):                      # round the trunk
+                ph = rng.uniform(0, 2 * math.pi)
+                rays.append((vec(0, rng.uniform(0.146, sy + 0.02), 0), vec(math.sin(ph), 0, math.cos(ph)), 0.26))
+            for _ in range(700):                       # over the shoulders (the trunk's own flecks reach their fronts and backs)
+                ph = rng.uniform(0.25, math.pi - 0.25)
+                rays.append((vec(rng.uniform(-0.19, 0.19), sy, 0), vec(0, math.sin(ph), math.cos(ph)), 0.14))
+            _flecks(s, bd, trunk, rays, rng, lo=0.142)
         # the head
         with s.push(T(0, sy + 0.04, 0.0) @ Ry(p['head_yaw']) @ Rx(p['head_pitch']) @ Rz(p['head_roll']) @ T(0, 0.205, 0.012)):
             out['head'] = s.world((0, 0, 0))

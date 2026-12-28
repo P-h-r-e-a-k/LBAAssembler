@@ -3590,7 +3590,18 @@ void comportement_1()
         // cleared the sky by day and landed the Esmers in town, Twinsen in his tunic, which the story hasn't come to: the user, 2026-12-21,
         // from a friend's play, "We need a new film for the lighthouse cut scene". films\SPELL1.MPG, made with tools/FerryFilm film2.py; the
         // build writes it into VIDEO\, FerryFilms.)
-        hero = Loose(hero, "play_acf(\"SORT\");", "play_acf(\"SPELL1\");");
+        // (and the film in the clothes he stands there in: the museum's overalls are his to fetch or to leave in chapter 1, and without
+        // them he has climbed the lighthouse in his jumper and jeans -- the hero's body 0, which ChoiceHeroBody gives him while item 4
+        // is not his. SPELL2 is SPELL1 with him so, the frames he is not in the same pictures: film2.py --outfit everyday. The user,
+        // 2026-12-28, of "a second version with Twinsen's everyday clothes": yes.)
+        hero = Loose(hero, "play_acf(\"SORT\");", $@"if (0 == var_game({Citadel.CitadelOveralls.OverallsSlot}))
+        {{
+            play_acf(""SPELL2"");
+        }}
+        else
+        {{
+            play_acf(""SPELL1"");
+        }}");
         hero = Loose(hero, "set_var_game(253, 2);", "");
         hero = Loose(hero, $"set_var_game({KeeperPlot}, 5);", $@"set_var_game({KeeperPlot}, 5);
         message_obj({LighthouseWizard}, {p.Say(ChapterLine.WizardSpell)});
