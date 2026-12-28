@@ -101,6 +101,9 @@ internal static partial class RaceTrackStory
     private const int NurseStops = 1800, NurseGoesOn = 2300, NurseWaits = 1300, NurseComes = 1800;
     // (her track's label once she is beside him: Mr. Kurtz reads the sample then)
     private const int NurseBeside = 2;
+    // (the laboratory's own variables: Twinsen is close to Mr. Kurtz; he is within the nurse's reach there -- one Action, one answer: his own
+    // close to him, hers away from him)
+    private const int CloseToKurtz = 40, NearTheNurse = 41, KurtzClose = 1000;
     // The holomap's arrows: the laboratory's own record (its scene's) put at its door, and the village's (scene 109's: an outside scene's
     // record, its place only an arrow's) on the nurse's round
     private const int LabArrow = KurtzLab, NurseArrow = VillageScene;
@@ -570,12 +573,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "The plant's through the low doors, east side of the yard. The boss is at the very top, past all four halls.",
-            "L'usine, c'est par les portes basses, du côté est de la cour. Le patron est tout en haut, après les quatre halls.",
-            "Ins Werk geht es durch die niedrigen Türen auf der Ostseite des Hofs. Der Boss ist ganz oben, hinter allen vier Hallen.",
-            "A la planta se entra por las puertas bajas, al este del patio. El jefe está arriba del todo, después de las cuatro naves.",
-            "Allo stabilimento si entra dalle porte basse, sul lato est del piazzale. Il capo è proprio in cima, dopo tutti e quattro i capannoni.",
-            "A fábrica é pelas portas baixas, do lado leste do pátio. O chefe está mesmo lá em cima, depois das quatro naves.",
+            "The plant's the big building on the east side, in by the low doors at its north end. The boss is at the very top, past all four halls.",
+            "L'usine, c'est le grand bâtiment du côté est, on entre par les portes basses à son bout nord. Le patron est tout en haut, après les quatre halls.",
+            "Das Werk ist das große Gebäude auf der Ostseite, hinein geht's durch die niedrigen Türen am Nordende. Der Boss ist ganz oben, hinter allen vier Hallen.",
+            "La planta es el edificio grande del lado este, se entra por las puertas bajas de su extremo norte. El jefe está arriba del todo, después de las cuatro naves.",
+            "Lo stabilimento è l'edificio grande sul lato est, si entra dalle porte basse all'estremità nord. Il capo è proprio in cima, dopo tutti e quattro i capannoni.",
+            "A fábrica é o edifício grande do lado leste, entra-se pelas portas baixas na ponta norte. O chefe está mesmo lá em cima, depois das quatro naves.",
         },
         new[]
         {
@@ -943,9 +946,17 @@ void comportement_1()
 
 void comportement_1()
 {{
+    if ({FrancoReach} > distance(0))
+    {{
+        set_var_cube({NearTheNurse}, 1);
+    }}
+    else
+    {{
+        set_var_cube({NearTheNurse}, 0);
+    }}
     swif (1 == action())
     {{
-        if ({FrancoReach} > distance(0) && {notDriving})
+        if ({FrancoReach} > distance(0) && 0 == var_cube({CloseToKurtz}) && {notDriving})
         {{
             if ({FuelNurse} == {fuel})
             {{
@@ -1038,9 +1049,17 @@ void comportement_4()
             set_holo_pos({HatchArrow});
         }}
     }}
+    if ({KurtzClose} > distance(0))
+    {{
+        set_var_cube({CloseToKurtz}, 1);
+    }}
+    else
+    {{
+        set_var_cube({CloseToKurtz}, 0);
+    }}
     swif (1 == action())
     {{
-        if ({FrancoReach} > distance(0) && {notDriving})
+        if ({FrancoReach} > distance(0) && (1 == var_cube({CloseToKurtz}) || 0 == var_cube({NearTheNurse})) && {notDriving})
         {{
             if ({FuelCan} == {fuel})
             {{

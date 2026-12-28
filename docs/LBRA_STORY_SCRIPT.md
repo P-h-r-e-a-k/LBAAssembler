@@ -1167,7 +1167,8 @@ has to follow bread crumbs in order to locate him".)
    > deck. Somebody here works nights at the refinery."
 
    Q_FUEL = 1. No arrow: the watchman stands eight cells away on the same deck. The souvenir seller's arrow at the gate (record 108,
-   set as he is beaten) goes off.
+   set as he is beaten) goes off. The grid beside her is empty: De La Fontaine's car, Mr. Kurtz's and the nurse's come to the line only
+   once the race is open, Q_FUEL = 6 (the race file's `opponent_when=`), so none of the three is in two places at once.
 2. **The radio rings.**
    > **Baldino (radio):** "The Francos' island is twice the size it looks, the race people made it so. Top speed up, bigger tank. And
    > Twinsen, that black car burns Franco gazogem. Find out who's buying it."
@@ -1276,7 +1277,7 @@ has to follow bread crumbs in order to locate him".)
     The bars (`cinema_mode(1)`), the view from 15 cells down the road, 400 = 2: the engine swings the island's own two leaves into the
     yard in two seconds (the race file's `swing_gate=`) and they stand open for good. The key leaves the inventory, the arrow goes off.
     From the inside the gate opens without a key. After:
-    > **The porter:** "The plant's through the low doors, east side of the yard. The boss is at the very top, past all four halls."
+    > **The porter:** "The plant's the big building on the east side, in by the low doors at its north end. The boss is at the very top, past all four halls."
 
     **The other ways in.** One grille across the tunnels' refinery branch (scene 394, cells x 27 to 30, z 26 to 27), open with 400 at 1
     or 2, and always from its north side; its sign: "Refinery. Yard key holders only." The two doors into Hall 4 from outside (the porch's

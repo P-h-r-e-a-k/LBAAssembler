@@ -1248,15 +1248,15 @@ any old how."
 The bars come down and the view goes back down the road: the lamp on the lock post turns from red to green and both leaves swing in. The
 gate stays open from then on, and the key has done its work.
 
-**The porter:** "The plant's through the low doors, east side of the yard. The boss is at the very top, past all four halls."
+**The porter:** "The plant's the big building on the east side, in by the low doors at its north end. The boss is at the very top, past all four halls."
 
 *The other ways in.* The tunnels under the village have a branch to the refinery, shut by a grille with a sign: "Refinery. Yard key
 holders only." It opens with the yard key too, and always from the refinery's side. The staff door up the porch steps in the yard, and the tunnels'
 door to the same hall, open only from the inside until Twinsen has met De La Fontaine: "Staff door. It opens from the inside."
 
 **12. The yard and the four halls.** The yard is open ground, for the car too. A loader stands at the loading rack with one of the
-refinery's tankers: "One tanker short since that night, and the boss won't sign for another." Two low doors on the building's near side
-lead into the plant. Steam only pushes back and takes one life point, and never the last ones.
+refinery's tankers: "One tanker short since that night, and the boss won't sign for another." Two low doors at the building's north
+end lead into the plant. Steam only pushes back and takes one life point, and never the last ones.
 
 - **Hall 1, the Pump Hall.** Three leaking joints blow steam across the way to the next door. Three valve wheels turn them, two joints
   at a time and one alone. **The pump man:** "Three joints leaking, and every wheel up there turns two of them. Whoever plumbed this
