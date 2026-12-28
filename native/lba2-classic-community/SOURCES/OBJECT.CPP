@@ -2933,6 +2933,9 @@ S32 InitAnim(U16 gennewanim,
 
     ptrobj->GenAnim = gennewanim;
 
+    extern void RaceMod_AnimSet(S32 numobj);
+    RaceMod_AnimSet(numobj);
+
     ptrobj->PtrAnimAction = SearchPtrAnimAction;
 
     ptrobj->WorkFlags &= ~(OK_HIT | OK_SUPER_HIT | ANIM_END | FRAME_SHIELD | OK_RENVOIE | LEFT_JUMP | RIGHT_JUMP | WAIT_SUPER_HIT);

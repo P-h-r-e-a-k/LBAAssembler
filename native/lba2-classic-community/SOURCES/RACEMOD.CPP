@@ -17609,6 +17609,37 @@ static int IsRaceCar(S32 numobj) {
 S32 RaceMod_CarRacing(void) { return CarRacing(); }
 // A speaker held as it is while it talks (MESSAGE.CPP InitWhoSpeak): one of the race's cars -- the parade car's driver yelling from it
 S32 RaceMod_HoldSpeaker(S32 numobj) { return RaceMod_Active() && numobj > 0 && numobj < NbObjets && IsRaceCar(numobj); }
+// The animation the story's own people talk in (MESSAGE.CPP InitWhoSpeak). A speaker is given his entity's talking animation, 28, and without
+// one its first, 0. The game's entities are one person each, and that is him standing; a cast of the story's is many people on one entity, each
+// with animations of his own under numbers of their own: its 0 is a thing that doesn't move, or somebody else, its 28 whoever's that came to be.
+// The Moon base's porter let go of his trolley and stood off out of place as he spoke, and was back when he had done; so did all of the Moon's,
+// the refinery's and the trail's (the user, 2026-12-28: "A lot of the new NPCs on the Emerald Moon seem to jump out of place and back when then
+// finish talking"). They talk in what they are doing: 1 the animation they are in goes on; 2 one who is walking stands as he last stood
+// (`numanim`); 3 he hasn't yet: held in his step. 0: the game's own way -- its own people, and whoever's script says how he talks
+// (set_anim_dial) or whose 28 is one of the game's own talking animations.
+#define GAME_ENTITIES 346   // (RESS.HQR's entity table, ANIM.HQR, as sold: the story's own come after)
+#define GAME_ANIMS 2083
+#define SPEAK_STEP 150      // (units a second: a walk, not a shifting of the feet)
+static S16 s_restAnim[MAX_OBJETS];   // the last of his animations that stayed where it was, + 1 (0: none yet), of s_restScene's people
+static S32 s_restScene = -1;
+void RaceMod_AnimSet(S32 numobj) {
+    if (numobj <= 0 || numobj >= MAX_OBJETS) return;
+    const T_OBJET *a = &ListObjet[numobj];
+    if (a->IndexFile3D < GAME_ENTITIES || (a->Flags & SPRITE_3D)) return;
+    if (s_restScene != (S32)NumCube) { s_restScene = NumCube; memset(s_restAnim, 0, sizeof(s_restAnim)); }
+    if (FlightSpeed(&a->Obj) < SPEAK_STEP) s_restAnim[numobj] = (S16)(a->GenAnim + 1);
+}
+S32 RaceMod_SpeakAnim(S32 numobj, S32 *numanim) {
+    if (numobj <= 0 || numobj >= MAX_OBJETS) return 0;
+    const T_OBJET *a = &ListObjet[numobj];
+    if (a->IndexFile3D < GAME_ENTITIES || a->AnimDial != GEN_ANIM_PARLE) return 0;
+    const S32 talk = SearchAnim(GEN_ANIM_PARLE, numobj);
+    if (talk != -1 && talk < GAME_ANIMS) return 0;
+    if (FlightSpeed(&a->Obj) < SPEAK_STEP) return 1;
+    if (s_restScene != (S32)NumCube || !s_restAnim[numobj]) return 3;
+    *numanim = SearchAnim((U16)(s_restAnim[numobj] - 1), numobj);
+    return *numanim == -1 ? 3 : 2;
+}
 S32 RaceMod_NoChase(S32 move, S32 target) {
     return move == MOVE_FOLLOW && target == NUM_PERSO && CarRacing();
 }

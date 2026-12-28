@@ -2441,6 +2441,7 @@ S32 XSpeak, YSpeak, ZSpeak;
 S32 OrgAnimSpeak;
 S32 AlphaSpeak, BetaSpeak, GammaSpeak;
 T_OBJET *PtrWhoSpeak;
+static S32 SpeakGoesOn; // the speaker keeps the animation he is in (RaceMod_SpeakAnim)
 /*-------------------------------------------------------------------------*/
 void InitWhoSpeak(S32 numobj) {
     S32 numanim, flag = 0, YProj;
@@ -2473,6 +2474,16 @@ void InitWhoSpeak(S32 numobj) {
         return;
     }
 
+    // (nor one of the race-track story's own people caught walking, who has nothing to stand in: held in his step)
+    extern S32 RaceMod_SpeakAnim(S32 numobj, S32 *numanim);
+    S32 ownanim = -1;
+    const S32 own = RaceMod_SpeakAnim(numobj, &ownanim);
+    if (own == 3) {
+        CopyScreen(Log, Screen);
+        BoxReset();
+        return;
+    }
+
     XSpeak = X0 = PtrWhoSpeak->Obj.X;
     YSpeak = Y0 = PtrWhoSpeak->Obj.Y;
     ZSpeak = Z0 = PtrWhoSpeak->Obj.Z;
@@ -2495,7 +2506,11 @@ void InitWhoSpeak(S32 numobj) {
 
     OrgAnimSpeak = PtrWhoSpeak->Obj.Anim.Num;
 
-    numanim = SearchAnim(ListObjet[numobj].AnimDial, numobj);
+    SpeakGoesOn = own == 1;
+    if (SpeakGoesOn)
+        return;
+
+    numanim = own == 2 ? ownanim : SearchAnim(ListObjet[numobj].AnimDial, numobj);
 
     if (numanim == -1) {
         numanim = SearchAnim(GEN_ANIM_RIEN, numobj);
@@ -2522,6 +2537,9 @@ void ClearWhoSpeak() {
     PtrWhoSpeak->Obj.Alpha = AlphaSpeak;
     PtrWhoSpeak->Obj.Beta = BetaSpeak;
     PtrWhoSpeak->Obj.Gamma = GammaSpeak;
+
+    if (SpeakGoesOn)
+        return;
 
     ObjectInitAnim(&PtrWhoSpeak->Obj, (void *)(uintptr_t)(U32)OrgAnimSpeak);
 }
