@@ -347,8 +347,9 @@ static S32 SaveLoadReadHeader(U8 *numversion, S32 *cube) {
      MAX_INVENTORY * 10 + 4 +                                /* the checksum */         \
      4 * 4 + 2 + 4 + 4 + 2 + 4 + 1 + 4 + 1 + 4 + 4 + 1 + 4 + /* fire to PtrZoneClimb */ \
      MAX_DARTS * 7 * 4)
-#define SAVE_CTX_AFTER_FLOWS                                                         \
-    (8 * 4 + 1 + 4 * 4 + 2 * 4 + 1 + 3 * 4 + 1 + MAX_BUGGYS * (S32)sizeof(S_BUGGY) + \
+#define SAVE_CTX_FLOWS_TO_BUGGY (8 * 4 + 1 + 4 * 4 + 2 * 4 + 1 + 3 * 4)
+#define SAVE_CTX_AFTER_FLOWS                                                  \
+    (SAVE_CTX_FLOWS_TO_BUGGY + 1 + MAX_BUGGYS * (S32)sizeof(S_BUGGY) + \
      MAX_ARDOISE_SAVED + 2 + 4)
 
 /* A cursor over a save's bytes that stays put, and says so, where they end. */
@@ -402,36 +403,42 @@ static void SaveWalkBlock(T_SAVE_WALK *w, U32 tag, S32 max, S32 unit) {
     SaveWalkSkip(w, 6 + (S32)n * unit + 4);
 }
 
+/* From after the save's variables past its scene (SaveContexteScene) */
+static void SaveWalkScene(T_SAVE_WALK *w, S32 wire) {
+    S32 n, i;
+
+    SaveWalkSkip(w, SAVE_CTX_BEFORE_OBJETS);
+
+    n = SaveWalkCount(w, 4, MAX_OBJETS);
+    SaveWalkSkip(w, n * (SAVEGAME_OBJ_SCALAR_PREFIX +
+                         (wire ? (S32)sizeof(T_OBJ_3D_WIRE32)
+                               : (S32)(sizeof(T_OBJ_3D) - sizeof(((T_OBJ_3D *)0)->CurrentFrame)))));
+
+    SaveWalkCount(w, 4, MAX_PATCHES);
+    SaveWalkSkip(w, SaveWalkCount(w, 4, INT_MAX)); /* the patches' own size */
+
+    n = SaveWalkCount(w, 1, MAX_EXTRAS);
+    SaveWalkSkip(w, n * (wire ? (S32)sizeof(T_EXTRA_WIRE32) : (S32)sizeof(T_EXTRA)));
+
+    n = SaveWalkCount(w, 4, MAX_ZONES);
+    SaveWalkSkip(w, n * 4 * 4);
+
+    n = SaveWalkCount(w, 1, MAX_INCRUST_DISP);
+    SaveWalkSkip(w, n * (S32)sizeof(T_INCRUST_DISP));
+
+    n = SaveWalkCount(w, 1, MAX_FLOWS);
+    for (i = 0; i < n; i++) {
+        SaveWalkSkip(w, wire ? (S32)sizeof(S_PART_FLOW_WIRE32) : (S32)sizeof(S_PART_FLOW));
+        SaveWalkSkip(w, SaveWalkCount(w, 1, MAX_FLOW_DOTS) * (S32)sizeof(S_ONE_DOT));
+    }
+}
+
 /* Does a whole save, from after its variables to its last byte, fit in what `w`
  * has left? Walks the sizes LoadContexte and LoadGame read, and changes nothing. */
 static S32 SaveLoadWalk(T_SAVE_WALK w, S32 wire, U32 *left) {
-    S32 n, i, valid;
+    S32 valid;
 
-    SaveWalkSkip(&w, SAVE_CTX_BEFORE_OBJETS);
-
-    n = SaveWalkCount(&w, 4, MAX_OBJETS);
-    SaveWalkSkip(&w, n * (SAVEGAME_OBJ_SCALAR_PREFIX +
-                          (wire ? (S32)sizeof(T_OBJ_3D_WIRE32)
-                                : (S32)(sizeof(T_OBJ_3D) - sizeof(((T_OBJ_3D *)0)->CurrentFrame)))));
-
-    SaveWalkCount(&w, 4, MAX_PATCHES);
-    SaveWalkSkip(&w, SaveWalkCount(&w, 4, INT_MAX)); /* the patches' own size */
-
-    n = SaveWalkCount(&w, 1, MAX_EXTRAS);
-    SaveWalkSkip(&w, n * (wire ? (S32)sizeof(T_EXTRA_WIRE32) : (S32)sizeof(T_EXTRA)));
-
-    n = SaveWalkCount(&w, 4, MAX_ZONES);
-    SaveWalkSkip(&w, n * 4 * 4);
-
-    n = SaveWalkCount(&w, 1, MAX_INCRUST_DISP);
-    SaveWalkSkip(&w, n * (S32)sizeof(T_INCRUST_DISP));
-
-    n = SaveWalkCount(&w, 1, MAX_FLOWS);
-    for (i = 0; i < n; i++) {
-        SaveWalkSkip(&w, wire ? (S32)sizeof(S_PART_FLOW_WIRE32) : (S32)sizeof(S_PART_FLOW));
-        SaveWalkSkip(&w, SaveWalkCount(&w, 1, MAX_FLOW_DOTS) * (S32)sizeof(S_ONE_DOT));
-    }
-
+    SaveWalkScene(&w, wire);
     SaveWalkSkip(&w, SAVE_CTX_AFTER_FLOWS);
 
     /* The last valid position, after the context (SaveGame) */
@@ -446,6 +453,39 @@ static S32 SaveLoadWalk(T_SAVE_WALK w, S32 wire, U32 *left) {
 
     *left = w.Left;
     return !w.Short;
+}
+
+/* The buggy as the save has it, from `after`, the byte after its variables: read
+ * past a scene that isn't taken from the save, changed since. Without it nobody
+ * had a buggy any more: one parked on an island was gone, and one he was saved at
+ * the wheel of went as he got out of it. */
+static void LoadBuggyOnly(const U8 *after) {
+    T_SAVE_WALK start, w;
+    U32 left;
+    S32 wire;
+
+    if (after == NULL || g_save_read_limit == NULL || after >= g_save_read_limit)
+        return;
+    if ((NumVersion & MASK_NUM_VERSION) != NUM_VERSION)
+        return;
+    start.Ptr = after;
+    start.Left = (U32)(g_save_read_limit - after);
+    start.Short = FALSE;
+    wire = SaveLoadWalk(start, TRUE, &left);
+    if (!wire && !(SaveLoadWalk(start, FALSE, &left) && !left))
+        return;
+    w = start;
+    SaveWalkScene(&w, wire);
+    SaveWalkSkip(&w, SAVE_CTX_FLOWS_TO_BUGGY);
+    if (w.Short || w.Left < 1 + MAX_BUGGYS * sizeof(S_BUGGY))
+        return;
+    /* (its object's number is the scene's to say again: INIT_BUGGY) */
+    NumBuggy = (U8)(*w.Ptr & ~BUGGY_PRESENT);
+    memcpy(ListBuggy, w.Ptr + 1, MAX_BUGGYS * sizeof(S_BUGGY));
+    ListBuggy[0].Speed = 0;
+    ListBuggy[0].SpeedInc = 0;
+    Log_Info("save: scene %d has changed since; it starts afresh, with the buggy as saved (%d, scene %d at %d,%d,%d)",
+             (int)NumCube, (int)NumBuggy, (int)ListBuggy[0].Cube, (int)ListBuggy[0].X, (int)ListBuggy[0].Y, (int)ListBuggy[0].Z);
 }
 
 /* Is the save from PtrSave, at its picture, to the read limit a whole one? */
@@ -2333,6 +2373,7 @@ S32 LoadContexte(S32 *savetimerrefhr) {
     LbaRead(ListVarCube, MAX_VARS_CUBE * sizeof(ListVarCube[0]));
     LoadVarsWide(ListVarGame);
     LoadModBlock();
+    const U8 *aftervars = PtrSave;
 #endif
 
     // Globales
@@ -2404,6 +2445,7 @@ S32 LoadContexte(S32 *savetimerrefhr) {
             CubeStartZ = SceneStartZ;
         }
         SceneStartX = -1;
+        LoadBuggyOnly(aftervars);
     }
 #endif
 

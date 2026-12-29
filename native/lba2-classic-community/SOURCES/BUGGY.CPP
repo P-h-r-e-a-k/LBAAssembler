@@ -46,16 +46,18 @@ void InitBuggy(U8 numobj, U32 flaginit) {
     // it: a race-track mod's new game makes its car in the dream's race, and Citadel Island's house never had its own, the user,
     // 2026-10-27: "Twinsen's car no longer spawns on the track, this is correct, but it wasn't under the car port either")
     S32 offIsland = FALSE;
+    // (at the wheel the car is his, whatever the number says: with none -- a game saved in it, loaded after an update had changed the scene
+    // -- it was gone as he got out of it, the user, 2026-12-29)
+    const S32 driving = ListObjet[NUM_PERSO].Move == MOVE_BUGGY_MANUAL OR ListObjet[NUM_PERSO].Move == MOVE_BUGGY;
 #ifndef LBA_EDITOR
-    if (flaginit AND NumBuggy AND ptb->Cube != NumCube
-        AND ListObjet[NUM_PERSO].Move != MOVE_BUGGY_MANUAL AND ListObjet[NUM_PERSO].Move != MOVE_BUGGY) {
+    if (flaginit AND NumBuggy AND ptb->Cube != NumCube AND !driving) {
         const S32 island = LoadSceneIsland(ptb->Cube);
         offIsland = island >= 0 AND island != Island;
     }
 #endif
     if ((flaginit == 2) // on force le repositionnement du buggy
         OR(flaginit
-               AND (!NumBuggy OR offIsland))) // premiere initialisation
+               AND !driving AND (!NumBuggy OR offIsland))) // premiere initialisation
                                // car le buggy vide ne peut pas etre Twinsen
     {
         ptb->Cube = NumCube; // Port-Ludo (Désert)
@@ -69,8 +71,8 @@ void InitBuggy(U8 numobj, U32 flaginit) {
         InitBody(GEN_BODY_NORMAL, numobj);
 
         NumBuggy = (U8)(numobj | BUGGY_PRESENT);
-    } else if (NumBuggy) {
-        if (ListObjet[NUM_PERSO].Move != MOVE_BUGGY_MANUAL AND ListObjet[NUM_PERSO].Move != MOVE_BUGGY) {
+    } else if (NumBuggy OR driving) {
+        if (!driving) {
 #ifndef LBA_EDITOR
             S32 x, y;
 #endif
@@ -237,6 +239,7 @@ static S32 RoomFloorY(T_OBJET *ptrobj, S32 x, S32 z) {
 
 //■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
 
+#define ENTITY_BUGGY 152 // (FILE3D's: the scenes' car, nobody in it)
 void LeaveBuggy(U8 newcomportement) {
     S32 sample;
     T_OBJET *ptrobj = &ListObjet[NUM_PERSO];
@@ -294,6 +297,15 @@ void LeaveBuggy(U8 newcomportement) {
     }
 
     //----- Restaure buggy scénarique
+
+    // (none of this scene's: the save he was loaded from had lost it, InitBuggy. The scene's own car, or it was he himself who was put down
+    // as one)
+    if (!IsBuggyPresent())
+        for (S32 i = 1; i < NbObjets; i++)
+            if (ListObjet[i].IndexFile3D == ENTITY_BUGGY) {
+                NumBuggy = (U8)(i | BUGGY_PRESENT);
+                break;
+            }
 
     ptrobj = &ListObjet[NUM_BUGGY];
 
