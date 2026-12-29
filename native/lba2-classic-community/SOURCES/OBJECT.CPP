@@ -2049,6 +2049,7 @@ S32 CheckObjCol(U8 numobj) {
             //		AND (!(ptrobj->Flags&INVISIBLE))
             AND(ptrobjt->CarryBy != numobj)
                 AND !(numobj == NUM_PERSO AND RaceMod_BikeThrough(n))   /* on the bike on the velodrome's boards, its riders: the bike's own brush with them (RACEBIKE.INC) */
+                AND !RaceMod_FerryHull(numobj, n) /* the car ferry's hull, him or his car on its deck (car_ferry=) */
                 AND !RaceMod_NoCollide(n)         /* a race-track mod's mushrooms, penguins and oil slicks (RACEMOD.CPP) */
                 AND !(numobj == NUM_PERSO AND (RaceMod_JetGhost() OR RaceMod_Seated() OR RaceMod_LedWalk()))) {   /* ... and its super jet-pack, through everything; Twinsen seated, held on his seat; led by a script's walk */
             xt0 = ptrobjt->Obj.X + ptrobjt->XMin;
@@ -5605,7 +5606,10 @@ S32 AffOneObject(T_SORT *pt) {
         if (numobj == NUM_PERSO) RaceSkate_Pose(&ptrobj->Obj, TRUE);
         // (and on the bike by what the bike does -- RACEMOD.CPP's RACEBIKE.INC)
         if (numobj == NUM_PERSO) RaceMod_BikePose(&ptrobj->Obj, TRUE);
+        // (and his car by the trick it does over a jump -- RACEMOD.CPP's RACETRICK.INC)
+        if (numobj == NUM_PERSO) RaceMod_TrickPose(&ptrobj->Obj, TRUE);
         aff = ObjectDisplay(&ptrobj->Obj);
+        if (numobj == NUM_PERSO) RaceMod_TrickPose(&ptrobj->Obj, FALSE);
         if (numobj == NUM_PERSO) RaceMod_BikePose(&ptrobj->Obj, FALSE);
         if (numobj == NUM_PERSO) RaceSkate_Pose(&ptrobj->Obj, FALSE);
         // (Twinsen's arms again over the duvet he reaches over -- RACEMOD.CPP pull=)
@@ -6358,6 +6362,11 @@ void AffScene(S32 flagflip) {
        sample tables that were never built. */
     Poly_EnsureBlendLUT();
     { extern void RaceMod_Frame(void); RaceMod_Frame(); }                /* a race-track mod's opponent, put where it has got to (RACEMOD.CPP) */
+    // (Twinsen sitting down or getting up is drawn on his way between the floor and the seat: his own place back however the drawing ends)
+    extern void RaceMod_SeatDrawn(void);
+    struct SeatDrawn {
+        ~SeatDrawn() { RaceMod_SeatDrawn(); }
+    } seatDrawn;
 
     /* Frame boundary: latch the texture filter for the batches this frame
        enqueues (GpuRenderer_ClearFBO is called by RefreshGrille). */
@@ -7696,6 +7705,8 @@ S32 GereZoneChangeCube(T_OBJET *ptrobj, T_ZONE *ptrz) {
     { extern S32 RaceMod_CarKeptOut(S32 scene, const char *how); if (RaceMod_CarKeptOut(ptrz->Num, "a door")) return FALSE; }
     // (nor through a door whose lift or wall is gone from this weather's island file -- RACEMOD.CPP RaceMod_DoorShut)
     { extern S32 RaceMod_DoorShut(const T_ZONE *zn); if (RaceMod_DoorShut(ptrz)) return FALSE; }
+    // (nor, arm in arm with Zoe, any way but the one they are going -- RACEMOD.CPP RaceMod_ArmShut)
+    if (ptrobj == &ListObjet[NUM_PERSO] AND RaceMod_ArmShut(MapPack_ZoneScene(NumCube, ptrz->Num), TRUE)) return FALSE;
     // (the car through a door into an outside scene only, as the game had it -- or into an inside one listed by drive_in=, RACEMOD.CPP
     // RaceMod_DriveIn: the user, 2026-11-15, "allow driving in inside scenes")
     extern S32 RaceMod_DriveIn(S32 scene);

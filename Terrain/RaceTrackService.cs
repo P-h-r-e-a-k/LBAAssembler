@@ -328,8 +328,10 @@ internal static class RaceTrackService
     // (EggText: an island's easter egg's line for the race file -- the Island of the Francos' Tortoise and the Hare, RaceTrackStory.EggInfo)
     // (WalkerYell, Walkers: Raph's yell at whoever of those entities walks across the storm track ahead of him, RACEMOD.CPP parade_walker=
     // -- RaceTrackStory.RaphWalkerLine)
+    // (RaphBusy, RaphTalks: his line by day from his car, and whether its copies answer with it, parade_talk= -- RaceTrackStory.LateLines)
+    // (ZoeReminds: her line on Twinsen's arm on the way to the lighthouse, arm_walk= -- RaceTrackStory.LateLines)
     public sealed record StoryInfo(int TiredText, int TownArrow, bool Seller = false, int RaphTime = -1, int[]? RaphPark = null, int RaphYell = -1, int RaphEntity = -1, int EggText = -1,
-        int WalkerYell = -1, int[]? Walkers = null, int[]? TiredKeep = null, int[]? VictoryStop = null);
+        int WalkerYell = -1, int[]? Walkers = null, int[]? TiredKeep = null, int[]? VictoryStop = null, int RaphBusy = -1, bool RaphTalks = false, int ZoeReminds = -1);
 
     // Play's race-track mode on a folder with a race track built: writes the engine's car file (the car setup in the settings, and the track's
     // start line, checkpoints and opponents from RACETRACK.JSON: `track`, one of the folder's tracks as RaceFor picks it, or else the
@@ -1159,7 +1161,10 @@ internal static class RaceTrackService
             // (Raph's yell at the townsman on the storm track: its text last of all the island's, so none before it moves)
             var walker = RaceTrackStory.RaphWalkerLine(gameDirectory, story.Info, scenes);
             story.Log.AddRange(walker.Log);
-            return (story.Log, walker.Info);
+            // (and after it, what Raph says from his car wherever it stops, and the cornered thief punched: RaceTrackStory.LateLines.cs)
+            var last = RaceTrackStory.LateLines(gameDirectory, walker.Info, townScenes);
+            story.Log.AddRange(last.Log);
+            return (story.Log, last.Info);
         }
         // (each island's people retold for the story, after its own story: IslandRetell -- once a build, whichever of an island's tracks
         // comes first)

@@ -2586,6 +2586,16 @@ S32 Dial_ScriptState(void) {
     return s_dial_waiting ? 2 : 1;
 }
 
+/* The rows of the picture a dialogue's box has, while one is open: what else writes over the scene -- the race's display, drawn again with
+   the scene at every step of the speaking -- stays out of them. FALSE with none, or the voices alone (no text on the screen). */
+S32 Dial_BoxRows(S32 *y0, S32 *y1) {
+    if (!s_dial_open || !FlagDisplayText || Dial_Y1 <= Dial_Y0)
+        return FALSE;
+    *y0 = Dial_Y0;
+    *y1 = Dial_Y1;
+    return TRUE;
+}
+
 /* The renderer switched while a dialogue was up (the console's `renderer`): the scene drawn again, whole, and the pictures the
    dialogue keeps of it made again -- Screen (what its speaking steps clean the speakers' boxes from), ScreenAux (what it puts back
    as it ends) -- its window's rows kept as they are (the text so far in Log, the empty window in Screen for the next page). Without

@@ -506,6 +506,7 @@ S32 RaceHens_FliesThrough(S32 numobj) {
 }
 
 static void HensText(S32 x, S32 y, const char *text, int align, S32 colour) {
+    if (RaceMod_UnderBox(y, y + 38)) return;   // (not over what someone says)
     const S32 w = SizeFont((char *)text), x0 = align > 0 ? x - w : align == 0 ? x - w / 2 : x;
     ColorFont(GpuOverlay_Black());
     Font(x0 + 2, y + 2, (char *)text);

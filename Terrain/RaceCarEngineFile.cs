@@ -167,7 +167,9 @@ internal static class RaceCarEngineFile
         }
         // the flag marshal by the start line: the start flag dropped at GO, the chequered flag waved at the finish -- on her plinth beside the
         // road, and for the start on the road between the grid's columns (the Temple of Bú's)
-        if (track?.Marshal is { Length: >= 10 } marshal)
+        // (not on Polar Island: the user, 2026-12-29, "Can we Remove the race marshal from Polar island, if they have any important lines give
+        // them to the grobo" -- her only words were the count-down, his now, CountVoice; and in the race game he stands in her place, below)
+        if (track?.Marshal is { Length: >= 10 } marshal && !(info is not null && RaceTrackIsland.ByName(info.Island) == RaceTrackIsland.Polar))
         {
             text.Append($"marshal={string.Join(' ', marshal.Take(10))}\n");
             if (marshal.Length >= 11 && marshal[10] >= 0) text.Append($"marshal_plinth={marshal[10]}\n");
@@ -252,7 +254,14 @@ internal static class RaceCarEngineFile
                 else
                 {
                     text.Append($"wake={dream.WakeScene} {dream.WakeText} {dream.WakeActor}\n");
-                    foreach (var p in info.StoryPeople ?? new()) text.Append($"hide_actor={p[0]} {p[1]}\n");
+                    // (the first of them the grobo with the digger, who says the race game's count-down: there beside the line, where the marshal
+                    // stood, not between the cars on the grid -- the island's cell of her place its scene's)
+                    var atStart = info.StoryPeople ?? new();
+                    const int CubeUnits = 32768;
+                    var grobo = !story && atStart.Count > 0 && track?.Marshal is { Length: >= 10 } hers ? hers : null;
+                    if (grobo is not null)
+                        text.Append($"actor_at={Path.GetFileNameWithoutExtension(RaceTrackIsland.Polar.IleFile)} {atStart[0][0]} {atStart[0][1]} {grobo[6] % CubeUnits} {grobo[8]} {grobo[7] % CubeUnits} {grobo[9]}\n");
+                    foreach (var p in atStart.Skip(grobo is null ? 0 : 1)) text.Append($"hide_actor={p[0]} {p[1]}\n");
                     // (key_var= until 2026-12-11, for LBRA issue 22: the digger needs no key now -- PolarGrobo)
                 }
             }
@@ -380,6 +389,8 @@ internal static class RaceCarEngineFile
                 // (and stays there, beside him on the road, Raph to be talked to at his car, until Twinsen drives with his gloves on: then to
                 // his park)
                 if (st.RaphYell >= 0) text.Append($"parade_stop={st.RaphYell} {st.RaphEntity} {RaceTrackStory.GlovesSlot}\n");
+                // (stopped, he always answers, from the car's own copies wherever he himself isn't there to -- RaceTrackStory.LateLines)
+                if (st.RaphTalks) text.Append("parade_talk=1\n");
                 // (his car empty while he stands out of it beside it: the user, 2026-11-12, "We also have Raph both in his car and standing up")
                 if (st.RaphYell >= 0 && RaceTrackCharacterCars.EmptyGeneric(RaceTrackCharacterCars.Raph.Generic) is { } raphEmpty) text.Append($"parade_empty={raphEmpty}\n");
                 // (and lapping, he pulls up for the townsman who walks across the track ahead of him, yells at him, and drives on)
@@ -639,9 +650,11 @@ internal static class RaceCarEngineFile
 
     // The engine's car setup file, and beside it each opponent's line (racepath.txt, racepath2.txt ...; `prefix` before each name: a set's
     // tracks each have their own).
-    // (whose voice says a track's count-down: Flick, the marshal at Citadel Island's and the Desert's lines; the race marshal elsewhere)
+    // (whose voice says a track's count-down: Flick, the marshal at Citadel Island's and the Desert's lines; the grobo with the digger on
+    // Polar Island, which has no marshal; the race marshal elsewhere)
     private static string CountVoice(RaceTrackIsland island) =>
-        island.IleFile == RaceTrackIsland.Citadel.IleFile || island.IleFile == RaceTrackIsland.CitadelStorm.IleFile || island.IleFile == RaceTrackIsland.Desert.IleFile ? "FLICK" : "MARSHAL";
+        island.IleFile == RaceTrackIsland.Citadel.IleFile || island.IleFile == RaceTrackIsland.CitadelStorm.IleFile || island.IleFile == RaceTrackIsland.Desert.IleFile ? "FLICK"
+        : island == RaceTrackIsland.Polar ? "GROBO" : "MARSHAL";
 
     internal static void WriteEngineFile(this RaceCarSetup car, string path, RaceTrackService.TrackInfo? info, bool story = false, string prefix = "")
     {
@@ -805,6 +818,8 @@ internal static class RaceCarEngineFile
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LensLines);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.StellaPovLine);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LateFadeLines);
+            // (arm in arm with Zoe to the lighthouse: only the way there -- RaceTrackStory.LateLines, RACEMOD.CPP arm_walk=)
+            if (t.Story is { TiredText: >= 0, ZoeReminds: >= 0 and var reminds }) text.Append(RaceTrackStory.ArmWalkLine(reminds));
             // (Twinsen's duvet on his bed: thrown back, pulled up over him, drawn over him in bed -- Citadel/HouseDuvet, RACEMOD.CPP fold=, cover=)
             if (t.Story is { TiredText: >= 0 } && car.DuvetKeys is { Length: > 0 } duvet) text.Append(duvet).Append(RaceTrackStory.BedWalkLines).Append(RaceTrackStory.HotelWalkLines);
             // (Twinsen's hello where no island's file is raced: RaceTrackStory.OpenerSetKeys, kept by an island with no track -- RACEMOD.CPP CarKey)

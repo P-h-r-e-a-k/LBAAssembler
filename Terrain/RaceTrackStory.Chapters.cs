@@ -2758,7 +2758,8 @@ message_obj(0, 303);";
         brick_col(0);
         fallable(0);
         set_dir(NO_MOVE);
-        anim({Asleep});
+        // (lying there from the first picture on -- Polar/PolarDream.cs)
+        anim_set({Asleep});
         set_track(label_170);
         set_comportement(comportement_70);
     }}
@@ -3306,15 +3307,19 @@ void comportement_5()
         });
 
         // the far room (scene 18), a dead end: the thief there from the hatch on (cornered: Q_THIEF 4); Action beside him -- the gloves,
-        // and he is off up the ladder, the umbrella left behind (Q_THIEF 5). The ladder: a door of its own up onto the quay beside the
-        // hatch, open from then on (LadderSwitch).
+        // and he is off, the umbrella left behind (Q_THIEF 5). The way out: the demo's far halls have their own lift a few steps from him, up
+        // to the harbour district (scene 48); only the game's room, which has none, gets a ladder, a door of its own up onto the quay beside
+        // the hatch, open from then on (LadderSwitch). (Until 2026-12-29 the demo's had that door too, unseen on the very spot he stood on:
+        // the user, "There's already an elevator that Twinsen is meant to take near to where he finds the thief, I just watched somebody
+        // teleport without taking it, we just need to remove the teleportation")
         var cornered = Copy(p.Originals, UmbrellaScene, UmbrellaThief);
         if (cornered is null) return;
-        p.Edit(FarSewer, $"the thief cornered in the sewers' far room gives back the driving gloves (item {GlovesSlot}) and leaves the umbrella (item {Umbrella}); a ladder up to the quay", model =>
+        var ladderOpen = demoSewers ? "" : $"set_change_cube({LadderSwitch}, 1);";
+        p.Edit(FarSewer, $"the thief cornered in the sewers' far room gives back the driving gloves (item {GlovesSlot}) and leaves the umbrella (item {Umbrella}); {(demoSewers ? "the way out is the room's own lift" : "a ladder up to the quay")}", model =>
         {
             cornered.X = deadEnd.X; cornered.Y = deadEnd.Y; cornered.Z = deadEnd.Z; cornered.Beta = 1024;
             int qx = RaceTrackScenes.CubeLocal(qy.X, (int)Math.Floor(qy.X / 64)), qz = RaceTrackScenes.CubeLocal(qy.Z, (int)Math.Floor(qy.Z / 64));
-            model.Zones.Add(new SceneZoneModel
+            if (!demoSewers) model.Zones.Add(new SceneZoneModel
             {
                 Type = 0, Num = Harbour, X0 = deadEnd.X - 256, X1 = deadEnd.X + 255, Z0 = deadEnd.Z - 256, Z1 = deadEnd.Z + 255, Y0 = deadEnd.Y, Y1 = deadEnd.Y + 1536,
                 // (out on the quay beside the hatch, at its ground, readjusted onto it; switched off until the thief has gone up)
@@ -3322,10 +3327,7 @@ void comportement_5()
             });
             return p.Add(model, cornered, $@"void comportement_0()
 {{
-    if ({GlovesBack} <= var_game({QThief}))
-    {{
-        set_change_cube({LadderSwitch}, 1);
-    }}
+    {(demoSewers ? "" : $"if ({GlovesBack} <= var_game({QThief})) {{ {ladderOpen} }}")}
     if (2 > chapter() && {ThiefDown} <= var_game({QThief}) && {GlovesBack} > var_game({QThief}))
     {{
         set_var_game({QThief}, {ThiefCornered});
@@ -3354,7 +3356,7 @@ void comportement_1()
             set_var_game({QThief}, {GlovesBack});
             set_var_game({QGloves}, {GlovesFound});
             {StormStepTo(StepBeat)}
-            set_change_cube({LadderSwitch}, 1);
+            {ladderOpen}
             clr_holo_pos({HarbourPos});
             suicide();
         }}

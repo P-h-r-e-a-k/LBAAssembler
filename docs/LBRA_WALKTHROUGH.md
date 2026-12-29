@@ -17,6 +17,8 @@ in [LBRA_STORY_SCRIPT.md](LBRA_STORY_SCRIPT.md), which has the build notes; this
   and then they answer. He says it once a visit to each person; talked to again, they just answer. (Not to Zoe.)
 - **Talking from the car.** Talk/Search (W or End) at the wheel talks to whoever is nearest: the car pulls up and they talk as if he stood
   there. For the few who need him on foot, he gets out first.
+- **Tricks.** Tap the handbrake in the air and the car does a trick over the jump, a different one each time: a whip, a roll, a flip, a
+  spin, two of them at once where the flight is long enough. Tap again on a long flight for another. Landed, it gives a short burst of speed.
 - **Zoe** is Twinsen's mechanic on Twinsun (Citadel and the Desert), and stays behind when he leaves for the Emerald Moon. Talking to her
   (Action beside her) gives a hint for whatever he's stuck on. The story's races have no pit stops: nobody stands in a pit box.
 - **Two players:** player 2 as Zoe is switched off for now. She never races in story mode.
@@ -194,7 +196,10 @@ The thief drops the umbrella and scrambles up the ladder under the grating. Twin
 
 **Found:** Customer's umbrella.
 
-The same ladder brings Twinsen up onto the quay.
+The room's lift, beside him, brings Twinsen up onto the quay.
+
+(Punched, the thief yelps -- **The thief:** "Ow! There's no need for that! Just ask me nicely, and we can talk about your gloves." -- and no
+punch hurts him: the gloves are his to give back.)
 
 **8. The umbrella (optional).** The pharmacy's customer, who chased the thief out, is back inside out of the rain. Action by her, the
 umbrella in hand:
@@ -323,6 +328,9 @@ Flick drops the flag. It's one lap against Raph's time, with the rain on the roa
 
 *Tip:* the track is slick in the rain. Brake before the bends, not in them, and keep to the middle of the road at the Tavern corner.
 
+(Wherever Raph has stopped his car on the track, Action beside it has an answer from him. In the evening after the lighthouse, back at his
+laps: "I'm not going to bed till I've beaten your time, Twinsen! You go home, though: you look worn out.")
+
 **10. Raph's time beaten.** Twinsen stops and gets out of his car. Raph has climbed out of his and walked over to Zoe; his car is
 nowhere to be seen. Twinsen goes over and talks to him.
 
@@ -334,7 +342,10 @@ He runs off down the road.
 together!"
 
 She takes his arm, and they walk to the lighthouse together, slowly: down the path into the yard by the house, west over the beach, up
-onto the lighthouse's hill and round its back to the door, where Raph and the Wizard are waiting.
+onto the lighthouse's hill and round its back to the door, where Raph and the Wizard are waiting. Any other way she turns him back --
+**Zoe:** "No, not through there. First Let's go over to the lighthouse and visit the Weather Wizard." -- and pressing Action on her arm:
+**Zoe:** "We'll go there later, Twinsen! Raph and the Weather Wizard are waiting for us at the lighthouse: down the path past our house, then along the
+beach."
 
 **Flick**, asked after the race: "Raph's lap record, beaten in the pouring rain! I'll chalk your time on my plinth, before the rain
 washes it off."
@@ -473,6 +484,15 @@ island."
 
 **Found:** Magic Slate. Its first page is the map of the town circuit.
 
+Paid, he goes on to the Cup's rules. With the racing overalls still in the museum:
+
+**The Esmer herald:** "And one more rule of the Cup, Twinsen: every driver races in his racing outfit. I hear yours is on show in Miss
+Bloop's museum." "Once you have your racing overalls, come back and set a qualifying lap: drive over the start line and once round the
+circuit. The faster your lap, the further forward you start the race."
+
+With them on: "Before the race, every driver sets a qualifying lap: drive over the start line and once round the circuit. The faster your
+lap, the further forward you start the race." He says it again whenever he's talked to, until the race is won.
+
 Flick is on her plinth again.
 
 **Flick:** "Six cars on the grid or Mr. Paul won't start it. That's you, Raph, Mr. Paul, the Tralu, that thief again... and Luc, if he
@@ -599,6 +619,8 @@ all week."
 **Zoe:** "Every racer needs a mechanic. That's me. You drive, I'll fix."
 
 At the ferry office by the harbour, Mrs. Brune sells the ticket for ten kashes.
+(Driven aboard with no ticket, Mr. Paul says there's no crossing without one: the car can be left standing on the deck, Twinsen
+walks off over the ramp to buy it, and they cross once he is back in the car.)
 
 **Mrs. Brune:** "One ticket for the Desert... and the young lady goes free, she says she's crew."
 

@@ -231,7 +231,8 @@ static void ApplyStickDirection(S16 x, S16 y, U32 keyLeft, U32 keyRight,
     // in a menu -- the menu audit, 2026-11-26)
     if (*prevState != DIR_NEUTRAL)
         dz *= 0.8f;
-    if (mag2 < dz * dz) {
+    // (the centre itself points nowhere, at a deadzone of 0 too: atan2 of nothing is due right)
+    if (mag2 < dz * dz || (x == 0 && y == 0)) {
         *prevState = DIR_NEUTRAL;
         return;
     }
