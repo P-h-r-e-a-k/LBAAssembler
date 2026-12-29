@@ -14,8 +14,9 @@ namespace LBAAssembler.Terrain;
 //   - Action in the shop, the hero's own script (the game's distance_message: what he faces, near): before a bike for sale, its price tag
 //     read (in quotes, no bubble: read, not said) and his question, buy it or not today -- bought, more kashes than he will ever have (they
 //     stopped at 999; since 2026-11-22 they stop at 9,999, and came in with 1,000 or more he finds the tags ten times higher); before the penny-farthing, the tandem, the racer's bike on the repair stand, the fitting bike, the jerseys or the
-//     wheels, its plaque read; before the coffee bar, a coffee for three kashes (2026-12-11: sat on its stool, ten life points, quicker on
-//     foot for five minutes -- CoffeeVar); before the owner, his welcome -- the racers at the Dome of the Slate, the prices on the bikes;
+//     wheels, its plaque read; before the coffee bar, a coffee, free (2026-12-11, three kashes till 2026-12-29: sat on its stool, ten life points,
+//     quicker on foot for five minutes -- CoffeeVar); before the owner, his shop -- the racers at the Dome of the Slate, the prices on the
+//     bikes. As Twinsen first comes in, the owner's welcome: the coffee, his great-aunt, her picture (RaceTrackStory.CoffeeHunt);
 //   - (the Hoverboard left behind in the corner, sold for 50 kashes, 2026-11-21 to 11-27: no more -- the board is Baldino's on the Desert,
 //     for a hair dryer's rheostat, RaceTrackStory.HairDryer; the user, 2026-11-27: "Currently on Citadel Island everything is open to
 //     Twinsen straight away including the hoverboard, when it's not needed until Desert Island", "Let's move the hoverboard to Baldino")
@@ -38,11 +39,12 @@ internal static partial class RaceTrackStory
     private const int RichFrom = 1000, RichLooked = 10, RichPrices = 11;
     // The coffee bar (the user, 2026-12-11: "let's allow Twinsen to buy a cup of coffee and sit down. Let's have the coffee give Twinsen a
     // health boost of 10 points. Is it also possible to increase his speed on foot? If so perhaps make Twinsen walk/run faster for 5
-    // minutes. This shouldn't affect the racing though"): Action before it, the owner's offer, CoffeePrice kashes -- one cup a visit
-    // (CoffeeHad, the scene's) -- bought, CoffeeBought: Twinsen sits on the stool at the bar's end, the cup appears before him, he drinks
+    // minutes. This shouldn't affect the racing though"; three kashes a cup, till 2026-12-29: "tell him to help himself to complimentary coffee,
+    // which means we make the coffee free"): Action before it and he helps himself, no question asked, one cup a visit (CoffeeHad, the
+    // scene's) -- poured, CoffeeBought: Twinsen sits on the stool at the bar's end, the cup appears before him, he drinks
     // (CoffeeLife life points) and CoffeeVar 1 has the engine make him quicker on foot for CoffeeSeconds -- never in the car (RACEMOD.CPP
     // coffee=, RaceCarEngineFile). Action, or a way to walk, stands him up (seat_cube=, SeatCube).
-    private const int CoffeePrice = 3, CoffeeLife = 10, NearCafe = 1700, CoffeeHad = 12, CoffeeBought = 13;
+    private const int CoffeeLife = 10, NearCafe = 1700, CoffeeHad = 12, CoffeeBought = 13;
     internal const int CoffeeVar = 346, CoffeeSeconds = 300, CoffeePercent = 135;
     // (his track's labels in the shop: down onto the stool, sat; up off it, stood)
     private const int CoffeeSitDown = 210, CoffeeSeated = 211, CoffeeStandUp = 212, CoffeeStoodUp = 213;
@@ -91,29 +93,16 @@ internal static partial class RaceTrackStory
             {{
                 {t.Says}
             }}"));
-        // (a coffee at the bar: three kashes, sat on the stool -- or, with Dottie's flask, filled instead: RaceTrackStory.CoffeeHunt)
+        // (a coffee at the bar, on the house, sat on the stool -- or, with Dottie's flask, filled instead: RaceTrackStory.CoffeeHunt)
         var coffee = $@"if (0 < var_cube({CoffeeHad}))
                 {{
                     message_obj({ShopOwner}, {Later(CitadelLater.CoffeeHadOne)});
                 }}
                 else
                 {{
-                    add_choice(16);
-                    add_choice(17);
-                    ask_choice_obj({ShopOwner}, {Later(CitadelLater.CoffeeOffer)});
-                    if (16 == choice())
-                    {{
-                        if ({CoffeePrice} <= nb_gold_pieces())
-                        {{
-                            give_gold_pieces({CoffeePrice});
-                            set_var_cube({CoffeeHad}, 1);
-                            set_var_cube({CoffeeBought}, 1);
-                        }}
-                        else
-                        {{
-                            message_obj({ShopOwner}, {Later(CitadelLater.CoffeeShort)});
-                        }}
-                    }}
+                    message_obj({ShopOwner}, {Later(CitadelLater.CoffeeOffer)});
+                    set_var_cube({CoffeeHad}, 1);
+                    set_var_cube({CoffeeBought}, 1);
                 }}";
         p.Edit(CycleShopRoom.Scene, "Citadel Cycles: Action before a bike, its price tag or its plaque; before the coffee bar, a coffee; before the owner, his welcome", model =>
         {
@@ -138,7 +127,7 @@ internal static partial class RaceTrackStory
         {{
             set_var_cube({RichPrices}, 1);
         }}
-    }}
+    }}{HuntShopHello(photo)}
     swif (1 == action())
     {{
         if ({Driving} != comportement_hero())
@@ -146,7 +135,7 @@ internal static partial class RaceTrackStory
             {told.TrimStart()["else ".Length..]}{ShopSpannerTalk(p)}{HuntShopTalk(photo)}
             else if ({NearCafe} > distance_message({CycleShopRoom.CafeBarActor}))
             {{
-                {HuntShopCafe(p, coffee)}
+                {HuntShopCafe(coffee)}
             }}
             else if ({NearOwner} > distance_message({ShopOwner}))
             {{
@@ -234,7 +223,7 @@ anim(0);
 
 label({CoffeeStoodUp});
 stop();
-");
+" + HuntShopHelloTrack());
         };
         });
         // the baggage claim's hall: no crate with the Proto-Pack; its clerk gone to run the shop -- unseen, walked through, silent, his rule for

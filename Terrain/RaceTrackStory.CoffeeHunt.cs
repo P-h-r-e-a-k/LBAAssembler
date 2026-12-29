@@ -25,7 +25,7 @@ namespace LBAAssembler.Terrain;
 //     rocks rolled aside, the way into the caves open; 2 the three valves turned in Dottie's order (Mild, Medium, Strong), the door to her
 //     camp open; 3 her tin chest opened -- note 17 and the flask (FlaskSlot, the Dissidents' ring's square), full.
 //   - FlaskDrinks: the drinks in the flask, 0-4. Used from the inventory, one drunk: quicker on foot as a Citadel Cycles coffee is, the
-//     drinks stacking (RACEMOD.CPP flask=, coffee_levels=). Filled at Citadel Cycles' bar (a cup for CoffeePrice kashes) and from the house's
+//     drinks stacking (RACEMOD.CPP flask=, coffee_levels=). Filled at Citadel Cycles' bar (free, as the coffee there is since 2026-12-29) and from the house's
 //     coffee pot, free once a chapter (HousePotMorning: the chapter it was last used in, + 1 -- the game keeps no day).
 internal static partial class RaceTrackStory
 {
@@ -305,12 +305,41 @@ internal static partial class RaceTrackStory
 
     private enum HuntC
     {
-        PhotoRead, OwnerDottie, OwnerTrail, OwnerBook, TwinsenOnIt, OwnerNudge, OwnerFound, FillAsk, FillYes, FillCup, FillNo, FillDone, FillShort,
+        // (the owner as Twinsen first comes in: the coffee, his great-aunt, her picture -- HuntShopHello)
+        ShopHello, HelloDottie, HelloPicture,
+        PhotoRead, OwnerDottie, OwnerTrail, OwnerBook, TwinsenOnIt, OwnerNudge, OwnerFound, FillAsk, FillYes, FillCup, FillNo, FillDone,
         BloopDottie, PharmaDottie, PenguinNote, BazooPenguin, FelixBottle, FelixCatch, ChurnNote, ChurnLook, ScopeNote, BruneEnvelope,
         PotFill, PotUsed, PotFull,
     }
     private static readonly string[][] HuntCitadelLines =
     {
+        new[]
+        {
+            "Twinsen! Welcome to Citadel Cycles! Help yourself to a coffee at the bar, it's on the house.",
+            "Twinsen ! Bienvenue chez Citadel Cycles ! Sers-toi un café au bar, c'est la maison qui offre.",
+            "Twinsen! Willkommen bei Citadel Cycles! Nimm dir einen Kaffee an der Bar, der geht aufs Haus.",
+            "¡Twinsen! ¡Bienvenido a Citadel Cycles! Sírvete un café en la barra, invita la casa.",
+            "Twinsen! Benvenuto da Citadel Cycles! Serviti pure un caffè al banco, offre la casa.",
+            "Twinsen! Bem-vindo à Citadel Cycles! Serve-te de um café no balcão, é oferta da casa.",
+        },
+        new[]
+        {
+            "My great-aunt Dottie loved her coffee. She used to say a shop without it is just a shed! That's her picture, up on the wall.",
+            "Ma grand-tante Dottie adorait le café. Elle disait qu'un magasin sans café, ce n'est qu'un hangar ! C'est elle, en photo, là, sur le mur.",
+            "Meine Großtante Dottie liebte ihren Kaffee. Sie sagte immer, ein Laden ohne Kaffee ist bloß ein Schuppen! Das da an der Wand ist ihr Bild.",
+            "A mi tía abuela Dottie le encantaba el café. ¡Decía que una tienda sin café no es más que un cobertizo! Es ella, la de la foto de la pared.",
+            "La mia prozia Dottie adorava il caffè. Diceva che un negozio senza caffè è solo un capanno! È lei, nella foto lì sulla parete.",
+            "A minha tia-avó Dottie adorava café. Dizia que uma loja sem café não passa de um barracão! É ela, na fotografia, ali na parede.",
+        },
+        new[]
+        {
+            "It's a strange thing, that picture. Every time I look at it, I could swear she's trying to tell me something.",
+            "Elle est étrange, cette photo. Chaque fois que je la regarde, je jurerais que Dottie essaie de me dire quelque chose.",
+            "Ein merkwürdiges Bild. Jedes Mal, wenn ich es ansehe, könnte ich schwören, dass sie mir etwas sagen will.",
+            "Esa foto tiene algo raro. Cada vez que la miro, juraría que intenta decirme algo.",
+            "C'è qualcosa di strano in quella foto. Ogni volta che la guardo, giurerei che stia cercando di dirmi qualcosa.",
+            "Há qualquer coisa de estranho naquela fotografia. Sempre que olho para ela, era capaz de jurar que ela me quer dizer alguma coisa.",
+        },
         new[]
         {
             "A framed photo: a woman in rally overalls holding up a flask, a red car behind her. On the brass plate: \"Dottie. Co-driver. Coffee at every stage.\"",
@@ -322,12 +351,12 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "That's my great-aunt Dottie! Best co-driver who ever read a pace note. She ran a coffee pit-stop at every rally on the planet.",
-            "C'est ma grand-tante Dottie ! La meilleure copilote qui ait jamais lu une note. Elle tenait un stand de café à chaque rallye de la planète.",
-            "Das ist meine Großtante Dottie! Die beste Beifahrerin, die je einen Aufschrieb vorgelesen hat. Sie hatte bei jeder Rallye auf dem Planeten einen Kaffeestand.",
-            "¡Es mi tía abuela Dottie! La mejor copiloto que jamás leyó una nota. Montaba un puesto de café en cada rally del planeta.",
-            "È la mia prozia Dottie! La migliore navigatrice che abbia mai letto una nota. Aveva un punto caffè a ogni rally del pianeta.",
-            "É a minha tia-avó Dottie! A melhor copiloto que alguma vez leu uma nota. Tinha uma banca de café em todos os ralis do planeta.",
+            "So you feel it too? Best co-driver who ever read a pace note, Aunt Dottie. She ran a coffee pit-stop at every rally on the planet.",
+            "Alors, toi aussi, tu le sens ? La meilleure copilote qui ait jamais lu une note, tante Dottie. Elle tenait un stand de café à chaque rallye de la planète.",
+            "Du spürst es also auch? Die beste Beifahrerin, die je einen Aufschrieb vorgelesen hat, Tante Dottie. Sie hatte bei jeder Rallye auf dem Planeten einen Kaffeestand.",
+            "¿Así que tú también lo notas? La mejor copiloto que jamás leyó una nota, la tía Dottie. Montaba un puesto de café en cada rally del planeta.",
+            "Allora lo senti anche tu? La migliore navigatrice che abbia mai letto una nota, zia Dottie. Aveva un punto caffè a ogni rally del pianeta.",
+            "Então também sentes? A melhor copiloto que alguma vez leu uma nota, a tia Dottie. Tinha uma banca de café em todos os ralis do planeta.",
         },
         new[]
         {
@@ -367,21 +396,21 @@ internal static partial class RaceTrackStory
         },
         new[]
         {
-            "You found her flask! Aunt Dottie would be proud. Bring it by any time: I'll fill it for three kashes a cup.",
-            "Tu as trouvé son thermos ! Tante Dottie serait fière. Passe quand tu veux : je te le remplis pour trois kashes la tasse.",
-            "Du hast ihre Thermosflasche gefunden! Tante Dottie wäre stolz. Komm jederzeit vorbei: Ich fülle sie dir für drei Kashes die Tasse.",
-            "¡Encontraste su termo! La tía Dottie estaría orgullosa. Ven cuando quieras: te lo lleno por tres kashes la taza.",
-            "Hai trovato il suo thermos! Zia Dottie sarebbe fiera. Passa quando vuoi: te lo riempio a tre kashes la tazza.",
-            "Encontraste o termo dela! A tia Dottie ia ficar orgulhosa. Passa cá quando quiseres: encho-to a três kashes a chávena.",
+            "You found her flask! Aunt Dottie would be proud. Bring it by any time and I'll fill it up, on the house.",
+            "Tu as trouvé son thermos ! Tante Dottie serait fière. Passe quand tu veux : je te le remplis, c'est la maison qui offre.",
+            "Du hast ihre Thermosflasche gefunden! Tante Dottie wäre stolz. Komm jederzeit vorbei: Ich fülle sie dir auf, das geht aufs Haus.",
+            "¡Encontraste su termo! La tía Dottie estaría orgullosa. Ven cuando quieras: te lo lleno, invita la casa.",
+            "Hai trovato il suo thermos! Zia Dottie sarebbe fiera. Passa quando vuoi: te lo riempio, offre la casa.",
+            "Encontraste o termo dela! A tia Dottie ia ficar orgulhosa. Passa cá quando quiseres: encho-to, é oferta da casa.",
         },
         new[]
         {
-            "Shall I fill Aunt Dottie's flask? Three kashes a cup. Or a coffee here?",
-            "Je remplis le thermos de tante Dottie ? Trois kashes la tasse. Ou un café ici ?",
-            "Soll ich Tante Dotties Thermosflasche füllen? Drei Kashes die Tasse. Oder einen Kaffee hier?",
-            "¿Te lleno el termo de la tía Dottie? Tres kashes la taza. ¿O un café aquí?",
-            "Ti riempio il thermos di zia Dottie? Tre kashes la tazza. O un caffè qui?",
-            "Encho-te o termo da tia Dottie? Três kashes a chávena. Ou um café aqui?",
+            "Shall I fill Aunt Dottie's flask? Or a coffee here?",
+            "Je remplis le thermos de tante Dottie ? Ou un café ici ?",
+            "Soll ich Tante Dotties Thermosflasche füllen? Oder einen Kaffee hier?",
+            "¿Te lleno el termo de la tía Dottie? ¿O un café aquí?",
+            "Ti riempio il thermos di zia Dottie? O un caffè qui?",
+            "Encho-te o termo da tia Dottie? Ou um café aqui?",
         },
         new[] { "Fill the flask.", "Remplis le thermos.", "Füll die Flasche.", "Llena el termo.", "Riempi il thermos.", "Enche o termo." },
         new[] { "A coffee here.", "Un café ici.", "Einen Kaffee hier.", "Un café aquí.", "Un caffè qui.", "Um café aqui." },
@@ -394,15 +423,6 @@ internal static partial class RaceTrackStory
             "Aquí tienes: lleno hasta arriba y bien caliente.",
             "Ecco qua: pieno fino all'orlo e bollente.",
             "Aqui tens: cheio até cima e a escaldar.",
-        },
-        new[]
-        {
-            "That's as many cups as your kashes cover. Come back for the rest.",
-            "Voilà autant de tasses que tes kashes le permettent. Reviens pour le reste.",
-            "Mehr Tassen geben deine Kashes nicht her. Komm für den Rest wieder.",
-            "Esas son las tazas que te alcanzan los kashes. Vuelve a por el resto.",
-            "Ecco tante tazze quante ne pagano i tuoi kashes. Torna per il resto.",
-            "São as chávenas que os teus kashes pagam. Volta para o resto.",
         },
         new[]
         {
@@ -733,19 +753,12 @@ internal static partial class RaceTrackStory
             }}";
     }
 
-    // ... the coffee bar's Action with the flask held and not full: fill it (CoffeePrice a cup, as many as he can pay for), a coffee here (the
-    // bar's own, `coffee`), or neither
-    private static string HuntShopCafe(StoryParts p, string coffee)
+    // ... the coffee bar's Action with the flask held and not full: fill it, a coffee here (the bar's own, `coffee`), or neither -- all free
+    private static string HuntShopCafe(string coffee)
     {
         if (huntCitadel < 0) return coffee;
         int fill = HC(HuntC.FillYes), cup = HC(HuntC.FillCup), no = HC(HuntC.FillNo);
-        var oneCup = $@"
-                        if ({FlaskFull} > var_game({FlaskDrinks}) && {CoffeePrice} <= nb_gold_pieces())
-                        {{
-                            give_gold_pieces({CoffeePrice});
-                            add_var_game({FlaskDrinks}, 1);
-                        }}";
-        return $@"if (0 < var_game({FlaskSlot}) && {FlaskFull} > var_game({FlaskDrinks}))
+        return $@"if ({FlaskWants})
                 {{
                     add_choice({fill});
                     add_choice({cup});
@@ -753,21 +766,8 @@ internal static partial class RaceTrackStory
                     ask_choice_obj({ShopOwner}, {HC(HuntC.FillAsk)});
                     if ({fill} == choice())
                     {{
-                        if ({CoffeePrice} > nb_gold_pieces())
-                        {{
-                            message_obj({ShopOwner}, {CitadelLaterId(p.Say, CitadelLater.CoffeeShort)});
-                        }}
-                        else
-                        {{{string.Concat(Enumerable.Repeat(oneCup, FlaskFull))}
-                            if ({FlaskFull} == var_game({FlaskDrinks}))
-                            {{
-                                message_obj({ShopOwner}, {HC(HuntC.FillDone)});
-                            }}
-                            else
-                            {{
-                                message_obj({ShopOwner}, {HC(HuntC.FillShort)});
-                            }}
-                        }}
+                        {FlaskFilled}
+                        message_obj({ShopOwner}, {HC(HuntC.FillDone)});
                     }}
                     else if ({cup} == choice())
                     {{
@@ -779,6 +779,54 @@ internal static partial class RaceTrackStory
                     {coffee}
                 }}";
     }
+
+    // ... the owner as Twinsen first comes in (the user, 2026-12-29: "There's currently no hint to start the optional dottie side quest. When
+    // Twinsen first enters Citadel Cycles let's have the owner welcome him and tell him to help himself to complimentary coffee ... Let's also
+    // have the owner tell Twinsen that his sister loved coffee (I think Dottie was his sister? If not correct this to who Dottie is) and to
+    // mention to Twinsen that Dottie's picture's on the wall, and when he looks at it he always feels like there's something strange about
+    // it"): she is his great-aunt. Once ever (ShopHelloVar), Twinsen in and on his feet, the view on the owner, then on her picture; the
+    // coffee's word alone with the hunt begun, or shut (HuntDesertChapter). Not in the tired evening, when all he would hear is to go home:
+    // the next time in. The states are the scene's (HelloState), a beat between them for the bars to slide in, the hero's track's.
+    internal const int ShopHelloVar = 405;
+    private const int HelloState = 14, HelloWait = 220, HelloReady = 221;
+    private static string HuntShopHello(int photo)
+    {
+        if (huntCitadel < 0) return "";
+        var picture = photo < 0 ? "" : $@"
+            if (0 == var_game({HuntNotes}) && {HuntDesertChapter} >= chapter())
+            {{
+                message_obj({ShopOwner}, {HC(HuntC.HelloDottie)});
+                cam_follow({photo});
+                message_obj({ShopOwner}, {HC(HuntC.HelloPicture)});
+            }}";
+        return $@"
+    if (0 == var_game({ShopHelloVar}) && 1 == var_game({HeroFreeVar}) && {Tired} != var_game({DayVar}))
+    {{
+        set_var_game({ShopHelloVar}, 1);
+        set_var_cube({HelloState}, 1);
+        set_dir(NO_MOVE);
+        anim(0);
+        cinema_mode(1);
+        cam_follow({ShopOwner});
+        set_track(label_{HelloWait});
+    }}
+    if (1 == var_cube({HelloState}) && {HelloReady} == l_track())
+    {{
+        set_var_cube({HelloState}, 2);
+        message_obj({ShopOwner}, {HC(HuntC.ShopHello)});{picture}
+        cam_follow(0);
+        cinema_mode(0);
+        set_dir(MOVE_MANUAL);
+    }}";
+    }
+    private static string HuntShopHelloTrack() => huntCitadel < 0 ? "" : $@"
+
+label({HelloWait});
+wait_nb_dizieme(8);
+
+label({HelloReady});
+stop();
+";
 
     // ... the owner, after his welcome: the hunt's word -- where it's at, or the flask found
     private static string HuntShopOwner()

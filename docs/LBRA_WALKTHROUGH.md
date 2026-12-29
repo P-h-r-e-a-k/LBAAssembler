@@ -1982,6 +1982,12 @@ The credits roll.
 
 ## Dottie's flask, and where to fill it
 
+The first time Twinsen comes into Citadel Cycles its owner turns to him: **Owner:** "Twinsen! Welcome to Citadel Cycles! Help yourself to
+a coffee at the bar, it's on the house." "My great-aunt Dottie loved her coffee. She used to say a shop without it is just a shed! That's
+her picture, up on the wall." "It's a strange thing, that picture. Every time I look at it, I could swear she's trying to tell me
+something." Action at the picture starts the trail of her seventeen notes. (On the tired evening after the lighthouse he keeps his
+welcome for the next visit. Once the trail has begun, and from chapter 4 on, he only offers the coffee.)
+
 The flask holds four cups. Each is used from the inventory and makes Twinsen quicker on foot for five minutes, quicker still on top of
 one that is still working. Her pace-note book stays behind in her chest when he takes the flask, which has the book's square in the
 inventory from then on ("And one last note for her book. The trail's run, so the book can keep the chest company. The flask's coming
@@ -1989,7 +1995,7 @@ with me."). Empty, any warm pot fills it with Action:
 
 | Where | Who | How much |
 |---|---|---|
-| Citadel Cycles' coffee bar | the owner | three kashes a cup |
+| Citadel Cycles' coffee bar | the owner | free: he says so as Twinsen first comes in |
 | Twinsen's kitchen | the pot on the table | free, once a chapter |
 | Bù Yard's canteen (chapter 4) | the cook at the range: "Yard coffee: black as engine oil, and about as thick." | free |
 | Dispatch, on the Emerald Moon | the man with the tea trolley: "Hold it steady: it pours slowly up here." | free |

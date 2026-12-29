@@ -1117,12 +1117,13 @@ internal static partial class RaceTrackStory
         new[]
         {
             // (since 2026-11-21 evening the shop's name, and no price list: each bike for sale has its tag -- RaceTrackStory.CycleShop)
-            "Welcome to Citadel Cycles, sales and repairs! Business is good since the racers started training at the Dome of the Slate. Have a look around: every bike for sale has its price on it.",
-            "Bienvenue chez Citadel Cycles, vente et réparation ! Les affaires marchent bien depuis que les coureurs s'entraînent au Dôme de l'Ardoise. Fais le tour : chaque vélo à vendre porte son prix.",
-            "Willkommen bei Citadel Cycles, Verkauf und Reparatur! Das Geschäft läuft gut, seit die Rennfahrer am Dom des Schiefers trainieren. Sieh dich ruhig um: An jedem Rad, das zu verkaufen ist, hängt sein Preis.",
-            "¡Bienvenido a Citadel Cycles, venta y reparación! El negocio va bien desde que los corredores entrenan en la Cúpula de la Pizarra. Echa un vistazo: cada bici en venta lleva su precio.",
-            "Benvenuto da Citadel Cycles, vendita e riparazioni! Gli affari vanno bene da quando i corridori si allenano alla Cupola dell'Ardesia. Dai un'occhiata: ogni bici in vendita ha il suo prezzo.",
-            "Bem-vindo à Citadel Cycles, venda e reparação! O negócio vai bem desde que os ciclistas começaram a treinar na Cúpula da Ardósia. Dá uma vista de olhos: cada bicicleta à venda tem o preço.",
+            // (his welcome itself is said as Twinsen first comes in, 2026-12-29: ShopHello, RaceTrackStory.CoffeeHunt)
+            "Sales and repairs, that's us! Business is good since the racers started training at the Dome of the Slate. Have a look around: every bike for sale has its price on it.",
+            "Vente et réparation, c'est nous ! Les affaires marchent bien depuis que les coureurs s'entraînent au Dôme de l'Ardoise. Fais le tour : chaque vélo à vendre porte son prix.",
+            "Verkauf und Reparatur, das sind wir! Das Geschäft läuft gut, seit die Rennfahrer am Dom des Schiefers trainieren. Sieh dich ruhig um: An jedem Rad, das zu verkaufen ist, hängt sein Preis.",
+            "¡Venta y reparación, eso es lo nuestro! El negocio va bien desde que los corredores entrenan en la Cúpula de la Pizarra. Echa un vistazo: cada bici en venta lleva su precio.",
+            "Vendita e riparazioni, ci pensiamo noi! Gli affari vanno bene da quando i corridori si allenano alla Cupola dell'Ardesia. Dai un'occhiata: ogni bici in vendita ha il suo prezzo.",
+            "Venda e reparação, é connosco! O negócio vai bem desde que os ciclistas começaram a treinar na Cúpula da Ardósia. Dá uma vista de olhos: cada bicicleta à venda tem o preço.",
         },
         // (Miss Bloop on the security room's door, while it is shut)
         new[]
@@ -1274,9 +1275,9 @@ internal static partial class RaceTrackStory
         TwinsenPayment, ShopSpannerSold, ShopSpannerShort,
         OwnerHello, TwinsenParts, OwnerAsk, TwinsenRide, TwinsenNotNow, OwnerGo, OwnerWait, OwnerLost, OwnerWon, OwnerAfter,
         CoachBikeParts, CoachBoss,
-        // (Citadel Cycles' coffee bar, 2026-12-11 -- RaceTrackStory.CycleShop: the owner's offer, short of kashes, a second cup the same
-        // visit; Twinsen's word on his stool, the cup drunk)
-        CoffeeOffer, CoffeeShort, CoffeeHadOne, TwinsenCoffee,
+        // (Citadel Cycles' coffee bar, 2026-12-11 -- RaceTrackStory.CycleShop: the owner's word as Twinsen helps himself, free since
+        // 2026-12-29, a second cup the same visit; Twinsen's word on his stool, the cup drunk)
+        CoffeeOffer, CoffeeHadOne, TwinsenCoffee,
         // (the storm track's start line before Raph's deal -- STORM_STEP under 2: Raph's, Zoe's, Mr. Paul's, Flick's word then; Raph's
         // after it, no gloves yet. The user, 2026-12-11: the chain, the Wizard first, then Raph, then the gloves)
         RaphBusy, RaphNoGloves, ZoeSeekWizard, PaulEarly, FlickEarly,
@@ -1832,24 +1833,15 @@ internal static partial class RaceTrackStory
             "Pezzi da Citadel Cycles? Sono affari del capo: è al centro, dentro la pista.",
             "Peças da Citadel Cycles? Isso é com o patrão: está ao centro, dentro da pista.",
         },
-        // (the coffee bar: the owner's offer -- its price CoffeePrice -- short of kashes, a second cup; Twinsen's word, the cup drunk)
+        // (the coffee bar: the owner's word as Twinsen helps himself, a second cup; Twinsen's word, the cup drunk)
         new[]
         {
-            "A coffee, Twinsen? Three kashes, and it's the best on the island. Take a stool.",
-            "Un café, Twinsen ? Trois kashes, et c'est le meilleur de l'île. Installe-toi sur un tabouret.",
-            "Einen Kaffee, Twinsen? Drei Kashes, und es ist der beste der Insel. Setz dich auf einen Hocker.",
-            "¿Un café, Twinsen? Tres kashes, y es el mejor de la isla. Siéntate en un taburete.",
-            "Un caffè, Twinsen? Tre kashes, ed è il migliore dell'isola. Accomodati su uno sgabello.",
-            "Um café, Twinsen? Três kashes, e é o melhor da ilha. Senta-te num banco.",
-        },
-        new[]
-        {
-            "Three kashes for a coffee, Twinsen. Come back when your pockets jingle.",
-            "Trois kashes le café, Twinsen. Reviens quand tes poches feront du bruit.",
-            "Drei Kashes für einen Kaffee, Twinsen. Komm wieder, wenn deine Taschen klimpern.",
-            "Tres kashes el café, Twinsen. Vuelve cuando te suenen los bolsillos.",
-            "Tre kashes per un caffè, Twinsen. Torna quando ti tintinnano le tasche.",
-            "Três kashes o café, Twinsen. Volta quando os teus bolsos tilintarem.",
+            "That's it, take a stool! It's the best coffee on the island.",
+            "C'est ça, prends un tabouret ! C'est le meilleur café de l'île.",
+            "So ist's recht, nimm dir einen Hocker! Das ist der beste Kaffee der Insel.",
+            "¡Eso es, siéntate en un taburete! Es el mejor café de la isla.",
+            "Così si fa, prendi uno sgabello! È il caffè migliore dell'isola.",
+            "Isso mesmo, senta-te num banco! É o melhor café da ilha.",
         },
         new[]
         {
