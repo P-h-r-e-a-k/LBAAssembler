@@ -6145,11 +6145,15 @@ static int s_nbGameSounds = 0;
 // the build's (Terrain/RaceSounds.cs, the repo's sounds\countdown: Chatterbox in Flick's voice or the race marshal's), in the language
 // the game's voices are said in (as MESSAGE.CPP SpeakClip: the text's, for the languages LBA2 has no voices in), else English's
 static char s_countVoice[16] = "";
+// no_count=1: no count-down, neither said nor shown, its GO! neither, and no start boost by it (Polar Island, the dream: the user, 2026-12-29,
+// "There shouldn't be a countdown on polar island") -- the cars go RACE_NO_COUNT_MS after the grid has formed
+#define RACE_NO_COUNT_MS 1000
+static int s_noCount = 0;
 U32 RaceMod_PlaySound(const char *name, S32 *ms);
 static int s_countSaid = -1;
 static S32 s_countGoAt = 0;
 static void CountVoiceFrame(S32 now) {
-    if (!s_countVoice[0] || !RaceMod_Active()) return;
+    if (!s_countVoice[0] || s_noCount || !RaceMod_Active()) return;
     if (s_goAt != s_countGoAt) { s_countGoAt = s_goAt; s_countSaid = -1; }
     // (as the HUD shows it: the last three seconds of the grid, then GO for a second)
     int step = -1;
@@ -7479,6 +7483,7 @@ static void Load(const char *path, int carOnly = 0) {
                 s_winPullOpp = n - 1; s_winPullVar = var; s_winPullValue = value; s_winPullDelay = delay;
             }
         }
+        else if (!strcmp(key, "no_count")) s_noCount = atoi(v);
         else if (!strcmp(key, "count_voice")) snprintf(s_countVoice, sizeof(s_countVoice), "%s", v);
         else if (!strcmp(key, "win_stop")) { s_winStopVar = atoi(v); if (s_winStopVar < 0 || s_winStopVar >= MAX_VARS_GAME) s_winStopVar = -1; }
         else if (!strcmp(key, "tow")) {
@@ -9230,7 +9235,7 @@ void RaceMod_Story(void) {
         NumObjDial = NUM_PERSO;
         Log_Info("[racemod] the race's intro: text %d", s_introText);
         Dial(s_introText, TRUE);
-        s_goAt = TimerRefHR + 4000;
+        s_goAt = TimerRefHR + (s_noCount ? RACE_NO_COUNT_MS : 4000);
         s_wantFlip = 1;
         return;
     }
@@ -9240,7 +9245,7 @@ void RaceMod_Story(void) {
         s_pendLose = -1;
         NumObjDial = NUM_PERSO;
         Dial(text, TRUE);
-        s_goAt = TimerRefHR + 4000;
+        s_goAt = TimerRefHR + (s_noCount ? RACE_NO_COUNT_MS : 4000);
         s_wantFlip = 1;
         return;
     }
@@ -11470,7 +11475,7 @@ static void FormGrid(S32 now) {
     s_place = 0; s_firstHome = -1;
     s_heroMissileHits = 0; s_tortoiseAt = 0; s_tortoiseArmed = 0;
     s_gridAt = now;
-    s_goAt = now + (s_qualifying ? RACE_RESULTS_MS : 1000) + 3000;
+    s_goAt = now + (s_noCount ? RACE_NO_COUNT_MS : (s_qualifying ? RACE_RESULTS_MS : 1000) + 3000);
     s_phase = PHASE_GRID;
     s_wantFlip = 1;
     char text[512];
@@ -23994,7 +23999,7 @@ static void NetRaceFrame(S32 now, int driving) {
         const int alone = !RaceNet_Connected() || RaceNet_Error()[0];
         if (RaceNet_Go() || alone) {
             s_netGo = 1;
-            s_goAt = now + RACE_NET_COUNT;
+            s_goAt = now + (s_noCount ? RACE_NO_COUNT_MS : RACE_NET_COUNT);
             Log_Info("[racemod] online: %s", alone ? "no host: the race goes on alone" : "the host says go");
         }
         else s_goAt = now + RACE_NET_COUNT + 1000;
@@ -30598,7 +30603,7 @@ static void StartBoost(S32 now, int driving) {
     const S32 at = s_startUpAt;
     s_startUpAt = 0;
     if (s_startHints > 0) s_startHints--;
-    if (!s_startOn || !driving || !s_nbSpots) return;
+    if (!s_startOn || !driving || !s_nbSpots || s_noCount) return;
     S32 early = at ? (s_goAt > at ? s_goAt - at : 0) : -1;
     if (s_auto) early = s_autoPace >= 98 ? 100 : s_autoPace >= 88 ? 500 : 5000;
     if (early < 0) { Log_Info("[racemod] start boost: none -- the accelerator up at GO"); return; }
@@ -35007,7 +35012,7 @@ void RaceMod_Draw(void) {
         if (s_online && !s_netGo && s_phase == PHASE_GRID) HudCentred(width, height / 3, Tx("Waiting for the other players"), 0);
         else if (s_phase == PHASE_GRID && now >= s_goAt - 3000) count = now < s_goAt - 2000 ? "3" : now < s_goAt - 1000 ? "2" : "1";
         else if (s_nbSpots && s_phase == PHASE_RACE && s_goAt && now < s_goAt + 1000) count = "GO!";
-        if (count) {
+        if (count && !s_noCount) {
             const S32 k = height / 48 > 3 ? height / 48 : 3;
             BigText(width / 2, height / 3, count, k, count[0] == 'G' ? RACE_GREEN : RACE_RED);
             // (the start boost's hint, under the 3 and the 2, the first races: StartBoost)
@@ -35113,6 +35118,7 @@ static void ResetTrack(void) {
     s_rerunVar = s_rerunBy = s_rerunText = s_rerunWinText = s_rerunMText = s_rerunMWinText = -1; s_rerunStep = 0; s_rerunDq = -1; s_rerunDefault = 0; s_rerunActor = -1; s_firstHome = -1; s_sayMarshal = 0;
     s_lapRecordVar = s_marginVar = s_noHitVar = s_weatherVar = s_tortoiseOpp = s_tortoiseText = s_unlockAtVar = -1; s_unlockAtDone = 0; s_nbFootRooms = 0; s_footRoom = -1; s_heroMissileHits = 0; s_tortoiseAt = 0; s_tortoiseArmed = 0;
     s_unlockWin[0] = s_unlockBeat[0] = 0;
+    s_noCount = 0;
     s_sprint = 0; s_hasFinish = 0; s_endAt = 0; s_endWon = 0; s_wakeScene = s_wakeText = s_wakeActor = s_introText = s_loseText = -1; s_introShown = 0; s_pendLose = -1;
     s_nbAfterGears = 0; s_wakeFlight = 0;
     s_nbDoorsOff = 0; s_nbActorsAt = 0; s_actorsAtScene = -1; s_cubeShiftMarks = 0; s_nbZoneDy = 0;

@@ -168,7 +168,7 @@ internal static class RaceCarEngineFile
         // the flag marshal by the start line: the start flag dropped at GO, the chequered flag waved at the finish -- on her plinth beside the
         // road, and for the start on the road between the grid's columns (the Temple of Bú's)
         // (not on Polar Island: the user, 2026-12-29, "Can we Remove the race marshal from Polar island, if they have any important lines give
-        // them to the grobo" -- her only words were the count-down, his now, CountVoice; and in the race game he stands in her place, below)
+        // them to the grobo" -- her only words were the count-down, and "There shouldn't be a countdown on polar island": no_count=, below)
         if (track?.Marshal is { Length: >= 10 } marshal && !(info is not null && RaceTrackIsland.ByName(info.Island) == RaceTrackIsland.Polar))
         {
             text.Append($"marshal={string.Join(' ', marshal.Take(10))}\n");
@@ -254,14 +254,7 @@ internal static class RaceCarEngineFile
                 else
                 {
                     text.Append($"wake={dream.WakeScene} {dream.WakeText} {dream.WakeActor}\n");
-                    // (the first of them the grobo with the digger, who says the race game's count-down: there beside the line, where the marshal
-                    // stood, not between the cars on the grid -- the island's cell of her place its scene's)
-                    var atStart = info.StoryPeople ?? new();
-                    const int CubeUnits = 32768;
-                    var grobo = !story && atStart.Count > 0 && track?.Marshal is { Length: >= 10 } hers ? hers : null;
-                    if (grobo is not null)
-                        text.Append($"actor_at={Path.GetFileNameWithoutExtension(RaceTrackIsland.Polar.IleFile)} {atStart[0][0]} {atStart[0][1]} {grobo[6] % CubeUnits} {grobo[8]} {grobo[7] % CubeUnits} {grobo[9]}\n");
-                    foreach (var p in atStart.Skip(grobo is null ? 0 : 1)) text.Append($"hide_actor={p[0]} {p[1]}\n");
+                    foreach (var p in info.StoryPeople ?? new()) text.Append($"hide_actor={p[0]} {p[1]}\n");
                     // (key_var= until 2026-12-11, for LBRA issue 22: the digger needs no key now -- PolarGrobo)
                 }
             }
@@ -354,7 +347,9 @@ internal static class RaceCarEngineFile
         if (ghost >= 0) text.Append($"beat={ghost + 1}{(storm ? $" {RaceTrackStory.BeatVar} 1" : "")}\n");
         // (the count-down said aloud by the flag marshal: Flick on Citadel Island and the Desert, the race marshal's voice elsewhere --
         // RACEMOD.CPP count_voice=, the clips RaceSounds' sounds\countdown; the user, 2026-12-01)
-        if (info is not null) text.Append($"count_voice={CountVoice(RaceTrackIsland.ByName(info.Island))}\n");
+        // (Polar Island has none, the dream's race: the user, 2026-12-29, "There shouldn't be a countdown on polar island")
+        if (info is not null && RaceTrackIsland.ByName(info.Island) == RaceTrackIsland.Polar) text.Append("no_count=1\n");
+        else if (info is not null) text.Append($"count_voice={CountVoice(RaceTrackIsland.ByName(info.Island))}\n");
         // the story's gates and the town circuit's race: Mr. Paul lets no one race without racing gloves; the aliens' track is ready the day
         // after the storm, once Twinsen has slept; three laps, and a win is Mr. Paul's ferry ticket
         if (storm) text.Append($"gate={RaceTrackStory.GlovesSlot} 1 Mr. Paul: driving gloves first!\n");
@@ -650,11 +645,9 @@ internal static class RaceCarEngineFile
 
     // The engine's car setup file, and beside it each opponent's line (racepath.txt, racepath2.txt ...; `prefix` before each name: a set's
     // tracks each have their own).
-    // (whose voice says a track's count-down: Flick, the marshal at Citadel Island's and the Desert's lines; the grobo with the digger on
-    // Polar Island, which has no marshal; the race marshal elsewhere)
+    // (whose voice says a track's count-down: Flick, the marshal at Citadel Island's and the Desert's lines; the race marshal elsewhere)
     private static string CountVoice(RaceTrackIsland island) =>
-        island.IleFile == RaceTrackIsland.Citadel.IleFile || island.IleFile == RaceTrackIsland.CitadelStorm.IleFile || island.IleFile == RaceTrackIsland.Desert.IleFile ? "FLICK"
-        : island == RaceTrackIsland.Polar ? "GROBO" : "MARSHAL";
+        island.IleFile == RaceTrackIsland.Citadel.IleFile || island.IleFile == RaceTrackIsland.CitadelStorm.IleFile || island.IleFile == RaceTrackIsland.Desert.IleFile ? "FLICK" : "MARSHAL";
 
     internal static void WriteEngineFile(this RaceCarSetup car, string path, RaceTrackService.TrackInfo? info, bool story = false, string prefix = "")
     {
