@@ -61,9 +61,19 @@ internal static partial class DottieCaves
     // the islet's mouth into the grotto: he walks south into the rocks' gap and comes in walking north up the causeway (two turns)
     public const int IsletDoorX0 = 21350, IsletDoorX1 = 22150, IsletDoorZ0 = 19000, IsletDoorZ1 = 19455, IsletSwitch = 1;
     public static int[] IsletDoorInfo => new[] { 12688, FloorY, 21800, 2, IsletSwitch, 0, 0, 0 };
+    // (and its two sides: the cliff's own box stands out into the opening there -- all its east half, from x 21,850, and a little of its west
+    // -- a wall nobody sees at z 18,950. Walking straight up the sand between the rocks he was stopped before the open mouth, the user,
+    // 2026-12-29: "We should check Twinsen can walk in without dying". Where he is stopped takes him in too; X, the causeway's place for the
+    // side's west end, keeps him clear of its edges)
+    public const int IsletSideZ0 = 18600;
+    public static readonly (int X0, int X1, int X)[] IsletSides = { (21840, 22200, 12420), (21430, 21515, 12545) };
     // the grotto's causeway's end out to the islet: he walks south into it and comes out before the mouth walking north (two turns)
     public static int GrottoOutZ0 => (GrottoPlan.PassZ1) * 512;
-    public static readonly int[] GrottoOutInfo = { 22258, 300, 18700, 2, 0, 0, 0, 1 };
+    // -- in the mouth, short of its door: a hydroglider left with its nose at the rocks takes up all the sand before it, and out there he was
+    // pushed aside onto the wedge. The free gap is narrower than the causeway, so each half of it leads out into the same gap (X, the half's
+    // west edge's place)
+    public static readonly (int X0, int X1, int X)[] GrottoOuts = { (GrottoPlan.PassX0 * 512, GrottoPlan.PassX1 * 512 - 1, 22070), (GrottoPlan.PassX1 * 512, (GrottoPlan.PassX1 + 1) * 512 - 1, 21820) };
+    public static int[] GrottoOutInfo(int x) => new[] { x, 300, 18850, 2, 0, 0, 0, 1 };
     // the grotto's tunnel into the camp (switched on once the grate is open: CampSwitch): north into it, in walking north up the camp's way in
     public const int CampSwitch = 2;
     public const int TunnelDoorZ0 = 17 * 512, TunnelDoorZ1 = 18 * 512 + 255;

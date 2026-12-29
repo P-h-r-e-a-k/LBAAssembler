@@ -166,7 +166,7 @@ internal static partial class RaceTrackStory
     // mouth and the key is the islet's Action (RACEMOD.CPP hover_talk=). Its nose at the rocks he sits about 950 from the wedge and 1,450
     // from the boulders. The wedge pulled, it draws back up the channel out of the way of the rocks, held till they lie (car_still=)
     private const int AfloatWedge = 2400, AfloatLook = 1300, AfloatRubble = 2700, AfloatReach = 2700;
-    private static readonly (int X, int Z) IsletMouth = (21900, 18900), AfloatBack = (22100, 15800);
+    private static readonly (int X, int Z) IsletMouth = (21700, 18850), AfloatBack = (22100, 15800);
     internal static string IsletAfloatLines => $"car_still={HaciendaIslet} {IsletBusy} 0 {AfloatBack.X} {AfloatBack.Z}\nhover_talk={HaciendaIslet} {IsletMouth.X} {IsletMouth.Z} {AfloatReach}\n";
     // the shot over the landing (a camera zone, the scene's 1-3 the Hacienda's cut scene's): its cells x 40-45, z 34-37; its
     // target the mouth (cells, layers: x 42, y 2, z 37), looking south (beta 2048) from 37 degrees up (alpha 420), 7,000 off; 9 on and forced
@@ -191,6 +191,12 @@ internal static partial class RaceTrackStory
             // (the mouth's door: the rocks' gap, a little way in under the arch; into the grotto's causeway, off till the rocks are down)
             (door.X0, door.X1, door.Z0, door.Z1, door.Y0, door.Y1) = (DottieCaves.IsletDoorX0, DottieCaves.IsletDoorX1, DottieCaves.IsletDoorZ0, DottieCaves.IsletDoorZ1, -1000, 1500);
             door.Info = DottieCaves.IsletDoorInfo;
+            foreach (var side in DottieCaves.IsletSides)
+                model.Zones.Add(new SceneZoneModel
+                {
+                    Type = 0, Num = IsletCave, X0 = side.X0, X1 = side.X1, Y0 = door.Y0, Y1 = door.Y1, Z0 = DottieCaves.IsletSideZ0, Z1 = DottieCaves.IsletDoorZ1,
+                    Info = new[] { side.X, door.Info[1], door.Info[2], door.Info[3], door.Info[4], 0, 0, 0 },
+                });
             // (the shot over the landing: the island's camera looks north up the channel from over the islet, the mouth in the cliff under
             // its near edge -- Twinsen on his way to it walked out of the picture and the rock fall was never seen. Here a camera zone, on and
             // forced, looks south down the channel at the mouth from over the water)

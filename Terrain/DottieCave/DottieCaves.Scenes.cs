@@ -107,7 +107,8 @@ internal static partial class DottieCaves
         Point(p.PassMidX, FloorY, p.SouthEdge);   // (point 0 unused: a goto to it never arrives)
 
         // the doors: out down the causeway to the islet, always; north through the tunnel to the camp, once the grate is open (its switch)
-        model.Zones.Add(new SceneZoneModel { Type = 0, Num = Islet, X0 = p.PassX0 * 512, X1 = (p.PassX1 + 1) * 512 - 1, Z0 = GrottoOutZ0, Z1 = GrottoOutZ0 + 511, Y0 = FloorY - 300, Y1 = FloorY + 1500, Info = GrottoOutInfo.ToArray() });
+        foreach (var half in GrottoOuts)
+            model.Zones.Add(new SceneZoneModel { Type = 0, Num = Islet, X0 = half.X0, X1 = half.X1, Z0 = GrottoOutZ0, Z1 = GrottoOutZ0 + 511, Y0 = FloorY - 300, Y1 = FloorY + 1500, Info = GrottoOutInfo(half.X) });
         model.Zones.Add(new SceneZoneModel { Type = 0, Num = Camp, X0 = p.GapX0 * 512, X1 = (p.GapX1 + 1) * 512 - 1, Z0 = TunnelDoorZ0, Z1 = TunnelDoorZ1, Y0 = FloorY - 300, Y1 = FloorY + 1500, Info = TunnelDoorInfo.ToArray() });
 
         var placed = Place(model, GrottoThings(), propEntity, texts);
