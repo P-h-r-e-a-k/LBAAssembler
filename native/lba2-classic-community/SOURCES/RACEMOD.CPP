@@ -4465,6 +4465,7 @@ static void RaisedWalk(T_RAISED_WALK *w, double wx, double wz, int reach, int ow
     w->Bx = (int)floor(wx / RAISED_BUCKET) - s_rbX0; w->Bz = (int)floor(wz / RAISED_BUCKET) - s_rbZ0;
     w->Dz = -reach; w->Dx = -reach - 1; w->K = w->End = 0;
 }
+static int s_lapOnly = 0;                  // the branches left out, for one question
 static int RaisedNext(T_RAISED_WALK *w) {
     for (;;) {
         while (w->K >= w->End) {
@@ -4476,6 +4477,8 @@ static int RaisedNext(T_RAISED_WALK *w) {
         }
         const int i = s_rbItem[w->K++];
         if (i >= s_nbRaised - 1) continue;
+        // (the lap's road alone asked for: BesideBranchEnd)
+        if (s_lapOnly && i >= LapPoints()) continue;
         // (a spur shut while racing: no road -- the lap's edge holds the car across its mouth)
         if (s_branchShut && i >= LapPoints()) { const int b = BranchOf(i); if (b >= 0 && s_branches[b].Shut) continue; }
         if (s_onlyNear >= 0 && RaisedApart(i, s_onlyNear) > RAISED_SIGHT) continue;
@@ -5228,6 +5231,20 @@ static void RoadWallRail(S32 oy, S32 *nx, S32 *nz) {
     }
 }
 
+// Whether a place (world units, `t` along segment seg, RaisedAt's) is past a branch's own end and further from it than `inset` inside the
+// round of it. The branch's end is on the lap's road, so out there the lap's edges are the ones that count, not how far the place is
+// across the way the branch points: by that a car straight behind the Emerald Moon's spur, which leaves the pit lane going west, was in
+// the middle of its road, with nothing to hold it -- east over the pit lane's inner edge it dropped 4,700 to the crater's floor (the
+// user's log, 2026-12-28; GitHub #34's kind of fall).
+static int BesideBranchEnd(double wx, double wz, int seg, double t, double inset) {
+    if (seg < LapPoints()) return 0;
+    const int b = BranchOf(seg), end = t >= 1;
+    if (b < 0 || (end ? seg + 1 != s_branches[b].Last || s_branches[b].To < 0 : t > 0 || seg != s_branches[b].First)) return 0;
+    const T_RACE_RAISED *p = &s_raised[seg + end];
+    const double dx = wx - p->X, dz = wz - p->Z, in = p->Half > inset ? p->Half - inset : 0;
+    return dx * dx + dz * dz > in * in;
+}
+
 static void LoopFootHold(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz);
 void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     // (on foot -- exploring, on_foot=, or anywhere out of his car: nothing holds him on the road, he jumps or walks off its edge as off any
@@ -5258,6 +5275,15 @@ void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     s_railSeg = seg; s_railLat = lat;
     // (past the road's own end: onto the ground it comes down to)
     if ((!s_raisedLoop && ((seg == 0 && t <= 0) || (seg == LapPoints() - 2 && t >= 1))) || RaisedPastEnd(*nx + cx, *nz + cz, oy)) { RAIL_NOTE(2); return; }
+    // (past the end of a branch, on the lap's road or off it: held by the lap's edges)
+    if (BesideBranchEnd(*nx + cx, *nz + cz, seg, t, RAISED_INSET)) {
+        if (RaisedHolds(*nx + cx, *nz + cz, f)) { RAIL_NOTE(5); return; }
+        s_lapOnly = 1;
+        const int lap = RaisedAt(*nx + cx, *nz + cz, oy + 64, 4 * 512, &f, &seg, &lat, &t);
+        s_lapOnly = 0;
+        if (!lap) { *nx = ox; *nz = oz; s_railTouch = 1; RAIL_NOTE(1); return; }
+        s_railSeg = seg; s_railLat = lat;
+    }
     const T_RACE_RAISED *a = &s_raised[seg], *c = a + 1;
     // (a strip beside the road -- the Emerald Moon's pit lane: the car kept on the road or on the strip, the nearer)
     double lo, hi, stripLo, stripHi;
@@ -24495,6 +24521,14 @@ static void FootEdgeFrame(void) {
     if (!RaisedAt(wx, wz, hero->Obj.Y + 64, RAISED_PAD, &f, &seg, &lat, &t)) return;
     // (on the deck, not under or far over it)
     if (hero->Obj.Y < f - 100 || hero->Obj.Y > f + 900) return;
+    // (past the end of a branch: the lap's edges, as for the cars)
+    if (BesideBranchEnd(wx, wz, seg, t, FOOT_EDGE_IN)) {
+        if (RaisedHolds(wx, wz, f, FOOT_EDGE_IN)) return;
+        s_lapOnly = 1;
+        const int lap = RaisedAt(wx, wz, hero->Obj.Y + 64, 2 * RAISED_PAD + FOOT_EDGE_IN, &f, &seg, &lat, &t);
+        s_lapOnly = 0;
+        if (!lap) return;
+    }
     const T_RACE_RAISED *a = &s_raised[seg], *c = a + 1;
     double lo, hi, stripLo, stripHi;
     if (RailBounds(a, c, t, &lo, &hi, &stripLo, &stripHi, FOOT_EDGE_IN) <= FOOT_EDGE_IN) return;
