@@ -75,7 +75,8 @@ internal static partial class HotelProps
 
     // ---- a coffee table: a bevelled top of the dark marble on a gunmetal apron and four turned legs, a shelf of the marble low between
     // them; on it a white porcelain vase, a teal band round it, a spray of flowers
-    private static Body BuildCoffeeTable(byte[] header)
+    // (`clothes`: folded on it, to the right of the vase, toward the room)
+    private static Body BuildCoffeeTable(byte[] header, Func<byte[], Body>? clothes = null)
     {
         var m = RoomMesh("a coffee table");
         const float W = 620, D = 360, H = 420;
@@ -97,6 +98,7 @@ internal static partial class HotelProps
             (-45f, 395f, -65f, 40f, PeachLeather),
         })
             HotelKit.Orb(m, new(x, H + y, z), r, f, 6, 3);
+        if (clothes is not null) LayOn(m, clothes(header), new(365, H, 60));
         return m.ToBody(header);
     }
 
@@ -564,16 +566,19 @@ internal static partial class HotelProps
     {
         var m = RoomMesh($"a side chair, {what}");
         SideChairParts(m);
-        var on = clothes(header);
+        LayOn(m, clothes(header), new(0, SideChairSeat, 0));
+        return m.ToBody(header);
+    }
+    private static void LayOn(CarMesh m, Body on, Vector3 where)
+    {
         var at = on.World();
         var hs = new int[at.Length];
         for (var i = 0; i < at.Length; i++)
         {
             m.Light = on.LightScale is { } light ? light[i] : 1;
-            hs[i] = m.P(0, at[i] + new Vector3(0, SideChairSeat, 0));
+            hs[i] = m.P(0, at[i] + where);
         }
         foreach (var f in on.Faces) m.Raw(f.Points.Select(i => hs[i]).ToArray(), f.Colour, f.Material);
-        return m.ToBody(header);
     }
 
     private static void SideChairParts(CarMesh m)

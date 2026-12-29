@@ -13,7 +13,7 @@ namespace LBAAssembler.Terrain.Citadel;
 //     to the next (bones 1-3), drawn back over the foot end and up again by Twinsen's hands (below: Stages, HouseDuvet.Hands.cs;
 //     RACEMOD.CPP pull=). DuvetVar says where it lies with nobody moving it (1 drawn back, 0 over him). The engine draws the duvet
 //     after Twinsen while he is in bed in one of his bed animations (cover=): under it, not over it, in the software renderer too.
-//   - Getting into bed: BedSitDown (his getting up, ANIM 35, reversed), then BedLieDown; waking, BedSitUp in sitting up's place --
+//   - Getting into bed: up onto it from standing beside it (HouseDuvet.GetIn.cs), then BedLieDown; waking, BedSitUp in sitting up's place --
 //     added to entity 0 (HouseDuvet.Hands.cs).
 // The body (Fable, 2026-12-12, in place of the trial's stand-in slab): a soft tufted quilt, the cream sheet turned down over its head
 // edge, laid over him as he lies -- its heights fitted to his body by `ScriptRoundTrip duvetpreview <folder> <out> fit` (Over),
@@ -34,16 +34,13 @@ internal static partial class HouseDuvet
     public const int DuvetVar = 353;
     // how long the head end takes to turn over, or back (ms)
     public const int FoldMs = 900;
-    // entity 0's new animations: getting into bed -- sitting on its edge from standing beside it, lying down from sitting
-    public const int BedSitDown = 675, BedLieDown = 676;
+    // entity 0's new animation: getting into bed -- lying down from sitting in it
+    public const int BedLieDown = 676;
     // entity 0's bed animations: asleep, sitting up, getting up (ANIM.HQR 33-35)
     public const int Asleep = 56, SitUp = 57, GetUp = 58;
 
     // where he lies (RaceTrackStory.Chapters' BedSpot: beta 0 -- his head north, on the pillows)
     public static readonly (int X, int Y, int Z) Bed = (5900, 3072, 2000);
-    // where getting out of bed leaves him, so where getting in starts: GetUp's steps (ANIM.HQR 35's keyframes 7 and 8, (-610, 155, 216)
-    // and (-640, -100, 302)) from there (his scripts put him on the floor beside the bed after)
-    public static readonly (int X, int Y, int Z) BedEdge = (Bed.X - 1250, Bed.Y + 55, Bed.Z + 518);
     // The bed's cells: x 9-11, z 1-4 of scene 0's grid (x 4608-6143, z 512-2559), solid up to y 3072 -- where the game lays him (x
     // 5,690-6,145: the top of his head at z 1,290, his chin 1,550, his hips 2,000, his toes 2,690; 280 over y 3,072 at the most, his
     // hands at his hips). The duvet's place: the cells' middle across, at their top, between his chin and z 2,540 along
@@ -222,7 +219,9 @@ internal static partial class HouseDuvet
 
     public static IEnumerable<(int, string, Func<byte[], Body>, short[]?)> Own =>
         StageList.Select(st => (st.Generic, st.Generic == Generic ? What : $"{What}, drawn back {st.Generic - Generic} of {Stages}", (Func<byte[], Body>)(h => Build(h, Over, st)), (short[]?)Box))
-            .Append((Made, $"{What}, the bed made", h => Build(h, Flat, StageList[0] with { Generic = Made }), Box));
+            .Append((Made, $"{What}, the bed made", h => Build(h, Flat, StageList[0] with { Generic = Made }), Box))
+            // (and its stages with nobody under it, for him turning it down before he gets in: HouseDuvet.GetIn.cs)
+            .Concat(StageList.Select(st => (st.Generic + EmptyAdd, $"{What}, drawn back {st.Generic - Generic} of {Stages}, nobody under it", (Func<byte[], Body>)(h => Build(h, Flat, st with { Head = 0, Foot = 0 })), (short[]?)Box)));
     // (its box: flat. Twinsen walks through it (WalkOverArmour), and a walked-over prop with a flat box is drawn before every other
     // actor (SORT.CPP SortFloorFirst) -- but for who stands behind the bed, and Twinsen in it: RACEMOD.CPP cover=)
     private static readonly short[] Box = { (short)WestEdge, 0, (short)HeadEdge, (short)EastEdge, 40, (short)FootEnd };
@@ -235,6 +234,8 @@ internal static partial class HouseDuvet
         log.Add(CitadelProps.InstallOwn(gameDirectory, HisWhat, CornerOwn(false)).Log);
         log.Add(CitadelProps.InstallOwn(gameDirectory, HerWhat, CornerOwn(true)).Log);
         log.Add(InstallZoeAnims(gameDirectory));
+        // (getting into bed, his and hers: HouseDuvet.GetIn.cs)
+        log.Add(InstallClimbs(gameDirectory));
         // (the Imperial Hotel's two duvets: HouseDuvet.Hotel.cs)
         log.AddRange(InstallHotel(gameDirectory));
         return log;
@@ -273,10 +274,12 @@ internal static partial class HouseDuvet
         text.Append(CoupleKeys(gameDirectory));
         // (the Imperial Hotel's beds: HouseDuvet.Hotel.cs)
         text.Append(HotelKeys(gameDirectory));
+        // (getting into each of them: HouseDuvet.GetIn.cs)
+        text.Append(ClimbKeys(gameDirectory));
         return text.ToString();
     }
     // (his animations in the bed: lying in it under the duvet, in either one)
-    private static string HisBedAnims => $"{Asleep} {SitUp} {GetUp} {BedSitDown} {BedLieDown} {BedSitUp}";
+    private static string HisBedAnims => $"{Asleep} {SitUp} {GetUp} {BedLieDown} {BedSitUp}";
     // (the house's bedroom: scene 0, and the night house -- the same house's scene for the evening)
     private static readonly int[] Scenes = { 0, CitadelNightHouse.Scene };
 

@@ -38,6 +38,10 @@ internal static partial class HotelProps
     // drawing's sort put the chair over them -- the user, 2026-12-26: "the chair appears drawn over the pyjamas/race outfit so they appear
     // to be on the floor instead of the chair")
     public const int PyjamaChair = 201, SuitChair = 202;
+    // (the Classic Room's on the game's own little seat under the painting, each on its own -- its bricks are the room's; the Junior Suite's on
+    // the coffee table, beside its vase, one body with it as the chair's: the user, 2026-12-29, of both rooms' chairs of ours, "let's move the
+    // pyjamas and remove the extra chair")
+    public const int FoldedNight = 205, FoldedDay = 206, PyjamaTable = 207, SuitTable = 208;
 
     // (the palette's ramps, lit: a face's light takes it up to nine steps along its ramp -- each base low enough to stay in it)
     private const int Mahogany = 1 * 16 + 3, MahoganyDark = 1 * 16 + 1, Walnut = 1 * 16 + 5, Brass = 6 * 16 + 6, BrassDark = 6 * 16 + 3,
@@ -77,7 +81,7 @@ internal static partial class HotelProps
         (FourPoster, "the Imperial Suite's four-poster bed", BuildFourPoster),
         (Chandelier, "a crystal chandelier", BuildChandelier),
         (Sofa, "a leather sofa", BuildSofa),
-        (CoffeeTable, "a coffee table", BuildCoffeeTable),
+        (CoffeeTable, "a coffee table", h => BuildCoffeeTable(h)),
         (GrandPiano, "a grand piano", BuildGrandPiano),
         (DiningTable, "a table for eight", BuildDiningTable),
         (Fireplace, "a marble fireplace", BuildFireplace),
@@ -95,6 +99,10 @@ internal static partial class HotelProps
         (LobbyGate, "a lobby gate's leaf", BuildLobbyGate),
         (PyjamaChair, "a side chair, the hotel's pyjamas folded on it", h => BuildSideChairWith(h, "the hotel's pyjamas folded on it", Citadel.CitadelProps.BuildFoldedHotelPyjamas)),
         (SuitChair, "a side chair, his racing suit folded on it", h => BuildSideChairWith(h, "his racing suit folded on it", Citadel.CitadelProps.BuildFoldedSuit)),
+        (FoldedNight, "the hotel's pyjamas, folded", Citadel.CitadelProps.BuildFoldedHotelPyjamas),
+        (FoldedDay, "his racing suit, folded, at the hotel", Citadel.CitadelProps.BuildFoldedSuit),
+        (PyjamaTable, "a coffee table, the hotel's pyjamas folded on it", h => BuildCoffeeTable(h, Citadel.CitadelProps.BuildFoldedHotelPyjamas)),
+        (SuitTable, "a coffee table, his racing suit folded on it", h => BuildCoffeeTable(h, Citadel.CitadelProps.BuildFoldedSuit)),
         (CoffeeConsole, "the lobby's coffee machine on its console", BuildCoffeeConsole),
         (RoomCoffee, "a room's coffee machine on its cabinet", BuildRoomCoffee),
     };
@@ -133,12 +141,14 @@ internal static partial class HotelProps
         // inside its box, pushed out of it and slept on the floor, the user, 2026-11-24)
         FourPoster => new short[] { -960, 0, -1100, 960, BedTop, 1100 },
         Sofa => new short[] { -990, 0, -470, 990, 960, 470 },
-        CoffeeTable => new short[] { -620, 0, -360, 620, 860, 360 },
+        CoffeeTable or PyjamaTable or SuitTable => new short[] { -620, 0, -360, 620, 860, 360 },
         Fireplace => new short[] { 0, 0, -990, 600, 2760, 990 },
         HotelBath => new short[] { -330, 0, -650, 330, 800, 650 },
         HotelBasin => new short[] { -380, 0, 0, 380, 1000, 580 },
         HotelToilet => new short[] { 0, 0, -260, 715, 1030, 260 },
         GiltToilet => new short[] { -260, 0, 0, 260, 1030, 715 },
+        // (on the seat's bricks: nobody walks where they lie)
+        FoldedNight or FoldedDay => new short[] { -150, 0, -150, 150, 120, 150 },
         SideChair or PyjamaChair or SuitChair => new short[] { -230, 0, -230, 230, 1000, 230 },
         // (against a wall at -z or, the rooms', turned to one at -x: as deep as they are wide)
         CoffeeConsole => new short[] { -ConsoleWide, 0, -ConsoleDeep, ConsoleWide, 1240, ConsoleDeep },

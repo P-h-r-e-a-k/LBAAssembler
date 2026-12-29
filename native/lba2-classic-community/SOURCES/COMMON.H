@@ -363,6 +363,9 @@ S32 RaceMod_WalkOver(S32 numobj);
 S32 RaceMod_NoRecover(S32 numobj);
 void RaceMod_RedrawOver(S32 numobj);
 void RaceMod_DrawOver(S32 numobj);
+S32 RaceMod_ClimbsOver(S32 numobj);
+void RaceMod_DrawClimbOver(S32 numobj);
+S32 RaceMod_PointReached(S32 numobj, S32 point, S32 distance);
 void RaceMod_Occlude(S32 numobj);
 S32 RaceMod_BallThrough(S32 numobj);
 S32 RaceHens_FliesThrough(S32 numobj);   // (the farm's barley field's rows, thrown over: RACEHENS.CPP)

@@ -103,7 +103,7 @@ internal static partial class RaceTrackStory
     private const int LighthouseWizard = 4, LighthouseKeeper = 5, LighthouseFiancee = 6;
     // Twinsen's bed in scene 0 (PolarDream's places: on the mattress, out of it, Zoe's step aside) and his animations there (asleep,
     // sitting up, getting out of bed: scene 101's)
-    private static readonly (int X, int Y, int Z) BedSpot = (5900, 3072, 2000), OutOfBed = (4352, 2048, 2518), ZoeAside = (2894, 2048, 1902);
+    private static readonly (int X, int Y, int Z) BedSpot = (5900, 3072, 2000), OutOfBed = Citadel.HouseDuvet.OutOfBed, ZoeAside = (2894, 2048, 1902);
     private const int Asleep = 56, SitUp = 57, GetUp = 58;
     // the sewers: where the lift from the storm track's start line (scene 42's door into scene 17) brings Twinsen in -- the lift's top,
     // whose zone the scene's own script lowers him from; the far room's dead end (scene 18), the thief there; a scene's change-cube zones
@@ -2762,6 +2762,9 @@ message_obj(0, 303);";
         pos_point({bed});
         beta(0);
         shadow_obj(0, 0);
+        // (out of it over the bed's side: its bricks no wall to him, nor the floor's pull, till he stands by it)
+        brick_col(0);
+        fallable(0);
         set_dir(NO_MOVE);
         anim({Asleep});
         set_track(label_170);
@@ -2776,6 +2779,8 @@ void comportement_70()
 {{
     if (1 == var_cube({Once1}))
     {{
+        brick_col(1);
+        fallable(1);
         shadow_obj(0, 1);
         set_dir(MOVE_MANUAL);
         comportement_hero(0);
@@ -2796,6 +2801,8 @@ anim({Citadel.HouseDuvet.BedSitUp});
 wait_anim();
 anim({GetUp});
 wait_anim();
+anim({Citadel.HouseDuvet.LandByBed});
+wait_anim();
 pos_point({up});
 anim(0);
 angle(0);
@@ -2807,6 +2814,8 @@ label(173);
 anim({Citadel.HouseDuvet.CornerSitUp});
 wait_anim();
 anim({GetUp});
+wait_anim();
+anim({Citadel.HouseDuvet.LandByBed});
 wait_anim();
 pos_point({up});
 anim(0);

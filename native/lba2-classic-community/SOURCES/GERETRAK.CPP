@@ -438,7 +438,8 @@ void DoTrack(U8 numobj) {
                                           angle);
             }
 
-            if (distance > 500) {
+            // (some points walked right up to: RACEMOD.CPP exact_point=)
+            if (!RaceMod_PointReached(numobj, Value, distance)) {
                 ptrobj->OffsetTrack -= 2;
                 flag = FALSE;
                 HeroWalksOn(numobj);

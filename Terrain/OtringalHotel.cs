@@ -70,16 +70,19 @@ internal static class OtringalHotel
     // (and each room's way back out to the corridor: shut while Twinsen wears the hotel's pyjamas -- RaceTrackStory.OtringalNight, 2026-12-19)
     public const int RoomOutSwitch = 5;
     // the chair in each room that the hotel's pyjamas are laid out on (the user, 2026-12-19: "add into all the bedrooms some complimentary
-    // pyjamas also that Twinsen has to put on before getting into bed, and take them off before leaving"): the Classic Room's at its bed's
-    // foot, clear of the posts (x 2,299) and on the rug's corner; the Junior Suite's its lounge chair (there is no room at its bed's foot:
-    // the sofa); the Imperial Suite's off the four-poster's south-east corner, turned toward its foot, between the rug and the bathroom's
+    // pyjamas also that Twinsen has to put on before getting into bed, and take them off before leaving"): the Classic Room's on
+    // the game's own little seat under the painting, and the Junior Suite's on its coffee table -- each on a chair of its own first, at the
+    // bed's foot and across the table: the user, 2026-12-29, "let's move the pyjamas and remove the extra chair", "relocate the pyjamas ... or
+    // onto the table"; the Imperial Suite's a chair off the four-poster's south-east corner, turned toward its foot, between the rug and the bathroom's
     // doorway. (It stood by the bed's west side, toward its foot: the way round the bed was shut there, and its box -- west of the bed's
     // and south of it at once -- left the drawing's sort a loop, Twinsen after the bed, the bed after the chair, the chair after him,
     // which the sort broke by drawing the bed over Twinsen and his duvet, only the duvet's west side showing past the mattress: the user,
     // 2026-12-20, "Twinsen can't get around the bed because you've put a chair in the way. Also the duvet doesn't correctly cover the bed,
     // there's a line of the blue duvet visible down the left side of the bed", "Twinsen also looked like he slept on the floor". Now east
     // of the bed's box and south of it, in front of it both ways)
-    public static readonly (int X, int Z) ClassicChair = (2780, 3248), SuiteChair = (9900, 5400);
+    public static readonly (int X, int Z) ClassicSeat = (2304, 1290), SuiteChair = (9900, 5400);
+    // (how high its seat is: over the floor)
+    public const int ClassicSeatUp = 384;
     public const int SuiteChairBeta = 2560;
     // the lobby's sofa: grid block 84, cells x 27-28, z 5-8, layers 12-13
     private const int SofaBlock = 84;
@@ -459,11 +462,11 @@ internal static class OtringalHotel
         Put(r1, HotelProps.Painting, 2600, FloorY + 600, 1034, 0);
         // (the rug -- 2400 x 1700 -- on the open floor between the bed, the wardrobe and the bathroom)
         Put(r1, HotelProps.HotelRug, 3840, FloorY, 2300, 0, walkOver: true);
-        Put(r1, HotelProps.SideChair, ClassicChair.X, FloorY, ClassicChair.Z, 0);
+        Put(r1, HotelProps.FoldedNight, ClassicSeat.X, FloorY + ClassicSeatUp, ClassicSeat.Z, 0);
         r1.Zones.Add(Out(DoorX(ClassicDoor), DoorA));
         if (!Save(Classic, r1, "the Classic Room")) return log;
-        // the Junior Suite: its lounge -- the sofa against the back wall, the coffee table before it on the rug, a chair across the table
-        // facing the sofa; the bathroom through its doorway, its toilet gilt as its basin's and its bath's fittings are
+        // the Junior Suite: its lounge -- the sofa against the back wall, the coffee table before it on the rug, the
+        // hotel's pyjamas on it; the bathroom through its doorway, its toilet gilt as its basin's and its bath's fittings are
         var r2 = Room(RoomB, (JuniorArrival.X, JuniorArrival.Z, 2048));
         // (room 170's ambient sound, sample 608 -- a low hum of 2.9 seconds, all of it between 150 and 500 Hz, once every 10 to 15 seconds --
         // is at volume 110 of 127 in the game's scene, and at 30 in each of the seven other scenes that have it, as room 79's own is: 11 dB
@@ -473,8 +476,7 @@ internal static class OtringalHotel
             if (ambient.Sample >= 0 && ambient.Volume > RoomAmbientVolume) ambient.Volume = RoomAmbientVolume;
         Put(r2, HotelProps.Sofa, 3584, FloorY, 1490, 0);
         Put(r2, HotelProps.HotelRug, 3584, FloorY, 2700, 1024, walkOver: true);
-        Put(r2, HotelProps.CoffeeTable, 3584, FloorY, 2610, 0);
-        Put(r2, HotelProps.SideChair, 3584, FloorY, 3420, 2048);
+        Put(r2, HotelProps.PyjamaTable, 3584, FloorY, 2610, 0);
         Put(r2, HotelProps.GiltToilet, 12 * 512 + BathToilet.X, FloorY, BathToilet.Z, 0);
         r2.Zones.Add(Out(DoorX(JuniorDoor), DoorB));
         if (!Save(Junior, r2, "the Junior Suite")) return log;

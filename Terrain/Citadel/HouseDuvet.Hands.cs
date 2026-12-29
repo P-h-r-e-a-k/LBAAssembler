@@ -18,6 +18,25 @@ internal static partial class HouseDuvet
 {
     // entity 0's waking animation with the duvet (sitting up, the duvet thrown back by hand)
     public const int BedSitUp = 677;
+    // Out of bed, the last of it: the game's own leap (ANIM.HQR 35) ends with him in the air by the bed's side, and he was put on the
+    // floor from there, in one frame (the user, 2026-12-29, of the beds: "fully animate everything"). Now he comes down: LandMs to the
+    // floor, the game's own landing's bent knees (ANIM.HQR 10), and up out of them. Down to where his scripts have him stand (OutOfBed)
+    public const int LandByBed = 693;
+    private const int LandMs = 220, LandingAnimEntry = 10;
+    public static readonly (int X, int Y, int Z) OutOfBed = (4352, 2048, 2518);
+    // (the leap's steps, keyframes 7 and 8: from where he lies to where it leaves him)
+    private static readonly (int X, int Y, int Z) Leapt = (-1250, 55, 518);
+    private static byte[] LandAnim(byte[] landing)
+    {
+        var o = landing.ToArray();
+        int frames = BinaryPrimitives.ReadUInt16LittleEndian(o), bones = BinaryPrimitives.ReadUInt16LittleEndian(o.AsSpan(2)), size = 8 + bones * 8;
+        BinaryPrimitives.WriteUInt16LittleEndian(o.AsSpan(4), (ushort)(frames - 1));
+        for (var f = 0; f < frames; f++) BinaryPrimitives.WriteUInt16LittleEndian(o.AsSpan(8 + f * size), (ushort)(f == 0 ? LandMs : 160 + 40 * f));
+        BinaryPrimitives.WriteInt16LittleEndian(o.AsSpan(8 + 2), (short)(OutOfBed.X - Bed.X - Leapt.X));
+        BinaryPrimitives.WriteInt16LittleEndian(o.AsSpan(8 + 4), (short)(OutOfBed.Y - Bed.Y - Leapt.Y));
+        BinaryPrimitives.WriteInt16LittleEndian(o.AsSpan(8 + 6), (short)(OutOfBed.Z - Bed.Z - Leapt.Z));
+        return o;
+    }
     // ... and with the couple's duvet, his side's corner turned back and drawn up by one hand (HouseDuvet.Corner.cs): waking; lying down
     // on his own, Zoe not in the bed yet; lying down beside her
     public const int CornerSitUp = 683, CornerLieDown = 684, CornerLieDownBeside = 685;
@@ -32,7 +51,10 @@ internal static partial class HouseDuvet
     private const int Grip = 1, LetGo = Grip + Stages + 1, Sat = LetGo + 1, SitUpFrames = Sat + 4;
     internal static float[] SitUpPhases => Enumerable.Range(0, SitUpFrames).Select(f => (float)Math.Clamp(f - Grip, 0, Stages)).ToArray();
     // (the night's: the waking one's keyframes from sitting back to lying)
-    internal static float[] LieDownPhases => SitUpPhases.Take(Sat + 1).Reverse().ToArray();
+    internal static float[] LieDownPhases => Enumerable.Repeat((float)Stages, 1 + LeanFrames).Concat(SitUpPhases.Take(Sat + 1).Reverse().Skip(3)).ToArray();
+    // (his lean from sitting to where the edge lies at his feet, in so many keyframes: slow off, slow to it. It was two, 0.8 s, and Zoe
+    // was seen to drop onto the bed with them -- the user, 2026-12-29: "it looks like Zoe drops into the bed for a few frames")
+    private const int LeanFrames = 10, LeanMs = 130;
     // (how long each keyframe takes to reach, ms: taking the edge; each stage -- slow as the edge leaves his chest, quickest over
     // the top, slow as it is laid down; letting go; sitting back)
     private const int GripMs = 520, LetGoMs = 380, SatMs = 420;
@@ -234,10 +256,47 @@ internal static partial class HouseDuvet
         int bones = BinaryPrimitives.ReadUInt16LittleEndian(sitUp.AsSpan(2)), size = 8 + bones * 8;
         var head = sitUp.AsSpan(0, 8 + (Sat + 1) * size).ToArray();
         BinaryPrimitives.WriteUInt16LittleEndian(head, (ushort)(Sat + 1));
-        return Reversed(head);
+        return LeanSlowly(Reversed(head));
+    }
+    // (keyframes 1 and 2 -- leaning toward the edge, at it -- as LeanFrames of LeanMs, eased in and out along the way through the two)
+    private static byte[] LeanSlowly(byte[] anim)
+    {
+        int frames = BinaryPrimitives.ReadUInt16LittleEndian(anim), bones = BinaryPrimitives.ReadUInt16LittleEndian(anim.AsSpan(2)), size = 8 + bones * 8, more = LeanFrames - 2;
+        short Get(int f, int at) => BinaryPrimitives.ReadInt16LittleEndian(anim.AsSpan(8 + f * size + at));
+        var o = new byte[anim.Length + more * size];
+        anim.AsSpan(0, 8 + size).CopyTo(o);
+        BinaryPrimitives.WriteUInt16LittleEndian(o, (ushort)(frames + more));
+        BinaryPrimitives.WriteUInt16LittleEndian(o.AsSpan(4), (ushort)(frames + more - 1));
+        var was = new float[3];
+        for (var i = 1; i <= LeanFrames; i++)
+        {
+            float t = i / (float)LeanFrames, way = 2 * t * t * (3 - 2 * t), part = way <= 1 ? way : way - 1;
+            var from = way <= 1 ? 0 : 1;
+            var to = o.AsSpan(8 + i * size, size);
+            anim.AsSpan(8 + (from + 1) * size, size).CopyTo(to);
+            BinaryPrimitives.WriteUInt16LittleEndian(to, LeanMs);
+            for (var k = 0; k < 3; k++)
+            {
+                var at = (from > 0 ? Get(1, 2 + k * 2) : 0) + part * Get(from + 1, 2 + k * 2);
+                BinaryPrimitives.WriteInt16LittleEndian(to[(2 + k * 2)..], (short)(MathF.Round(at) - MathF.Round(was[k])));
+                was[k] = at;
+            }
+            for (var b = 1; b < bones; b++)
+                for (var k = 0; k < 3; k++)
+                {
+                    int at = 8 + b * 8 + 2 + k * 2, a = Get(from, at), d = Get(from + 1, at) - a;
+                    // (a turn the short way round, as the engine goes; a move as it is)
+                    var turns = (Get(from + 1, 8 + b * 8) & 1) == 0;
+                    if (turns) d = Wrapped(d);
+                    var v = (int)MathF.Round(a + d * part);
+                    BinaryPrimitives.WriteInt16LittleEndian(to[at..], (short)(turns ? v & 0xFFF : v));
+                }
+        }
+        anim.AsSpan(8 + 3 * size).CopyTo(o.AsSpan(8 + (LeanFrames + 1) * size));
+        return o;
     }
 
-    // Entity 0's bed animations of the duvet's: BedSitDown, BedLieDown and BedSitUp appended to ANIM.HQR (once: a build that has
+    // Entity 0's bed animations of the duvet's: BedLieDown, BedSitUp and LandByBed appended to ANIM.HQR (once: a build that has
     // them keeps them)
     private static string InstallAnims(string gameDirectory)
     {
@@ -261,8 +320,8 @@ internal static partial class HouseDuvet
         }
         foreach (var (generic, name, build) in new (int, string, Func<byte[]>)[]
                  {
-                     (BedSitDown, "sitting down on the bed (ANIM.HQR 35 reversed)", () => Reversed(HqrArchive.Open(animPath).Read(GetUpAnimEntry))),
                      (BedSitUp, "sitting up, the duvet thrown back by hand", () => SitUp(true)),
+                     (LandByBed, "down from the leap out of bed, onto the floor by it", () => LandAnim(HqrArchive.Open(animPath).Read(LandingAnimEntry))),
                      (BedLieDown, "lying down, the duvet drawn up by hand", () => LieDownAnim(SitUp(false))),
                      (CornerSitUp, "sitting up, his corner of the couple's duvet turned back by hand", () => Corner(true, false)),
                      (CornerLieDown, "lying down, his corner of the couple's duvet drawn up by hand", () => LieDownAnim(Corner(false, false))),
@@ -278,5 +337,5 @@ internal static partial class HouseDuvet
         File.WriteAllBytes(ressPath, HqrWriter.ReplaceEntry(File.ReadAllBytes(ressPath), 44, HqrWriter.StoredEntry(table)));
         return $"getting into and out of bed, entity 0: {string.Join(", ", made)}";
     }
-    internal const int SitUpAnimEntry = 34, GetUpAnimEntry = 35;
+    internal const int SitUpAnimEntry = 34;
 }

@@ -806,7 +806,7 @@ internal static class RaceCarEngineFile
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.StellaPovLine);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LateFadeLines);
             // (Twinsen's duvet on his bed: thrown back, pulled up over him, drawn over him in bed -- Citadel/HouseDuvet, RACEMOD.CPP fold=, cover=)
-            if (t.Story is { TiredText: >= 0 } && car.DuvetKeys is { Length: > 0 } duvet) text.Append(duvet);
+            if (t.Story is { TiredText: >= 0 } && car.DuvetKeys is { Length: > 0 } duvet) text.Append(duvet).Append(RaceTrackStory.BedWalkLines).Append(RaceTrackStory.HotelWalkLines);
             // (Twinsen's hello where no island's file is raced: RaceTrackStory.OpenerSetKeys, kept by an island with no track -- RACEMOD.CPP CarKey)
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.OpenerSetKeys());
             // (the giant frog's mouth, open or shut, for the Wannies' glove: RACEMOD.CPP frog_var=)
@@ -876,6 +876,8 @@ internal static class RaceCarEngineFile
             // chair's bricks not over them -- the user, 2026-11-19, "We need to have Twinsen drawing over the clothes that are on the chair not
             // the other way around"; RaceTrackStory.Pyjamas)
             if (t.Story is { TiredText: >= 0 }) text.Append($"no_recover={RaceTrackStory.HouseScene} {Citadel.CitadelProps.FoldedSuit} {Citadel.CitadelProps.FoldedPyjamas} {Citadel.CitadelProps.FoldedCasual}\n");
+            // (and the ones folded on the Classic Room's seat at the Imperial Hotel)
+            if (t.Story is { TiredText: >= 0 }) text.Append($"no_recover={OtringalHotel.Classic} {HotelProps.FoldedNight} {HotelProps.FoldedDay}\n");
             // (and the round stage hiding whoever stands on the floor behind it: RACEMOD.CPP occluder= -- its cells are invisible ones)
             if (t.Story is { TiredText: >= 0 })
             {

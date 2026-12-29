@@ -205,7 +205,7 @@ internal static class PolarDream
     public static readonly (int X, int Y, int Z) Bed = (5900, 3072, 2000);
     // (where getting out of bed leaves him: on the floor beside it, at the bed's west side -- the animation lowers him there, his place
     // has to follow -- and turned to where Zoe comes to him)
-    private static readonly (int X, int Y, int Z) Up = (4352, 2048, 2518);
+    private static readonly (int X, int Y, int Z) Up = Citadel.HouseDuvet.OutOfBed;
     private const int UpBeta = 0;
     public const int BedBeta = 0;
     // Her points are where she heads for: a track's goto_point counts her there 500 short of it (GERETRAK.CPP), so each lies 500 past
@@ -262,12 +262,16 @@ internal static class PolarDream
         pos_point({bed});
         beta({bedBeta});
         shadow_obj(0, 0);
+        // (out of it over the bed's side: its bricks no wall to him, nor the floor's pull, till the player has him)
+        brick_col(0);
+        fallable(0);
         set_dir(NO_MOVE);
         anim({Asleep});
         set_track(label_150);
         set_comportement(comportement_3);
     }}
     else if (0 == var_game({OpeningVar}))");
+            heroLife = Once(heroLife, $"if (0 < var_game({OpeningVar}))\n    {{\n", $"if (0 < var_game({OpeningVar}))\n    {{\n        brick_col(1);\n        fallable(1);\n");
             scripts.SetText(0, ScriptKind.Life, heroLife);
             scripts.SetText(0, ScriptKind.Track, scripts.GetText(0, ScriptKind.Track).TrimEnd() + $@"
 
@@ -279,6 +283,8 @@ label(151);
 anim({Citadel.HouseDuvet.BedSitUp});
 wait_anim();
 anim({GetUp});
+wait_anim();
+anim({Citadel.HouseDuvet.LandByBed});
 wait_anim();
 pos_point({up});
 anim(0);

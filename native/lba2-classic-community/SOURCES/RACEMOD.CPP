@@ -2696,11 +2696,25 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 // unconnected and folds back separately").
 //   pull_in=<entity> <other entity> <add> (2026-12-28): while the other prop's sleeper lies in the bed, every body the prop wears -- a
 // stage's, the made one, the one left thrown back -- is the one <add> further on: the half shaped along the seam over who lies beside it.
+// climb=<entity> <animation> <after> <in> <add> [<from> <groups>] ... (2026-12-29): getting into the bed, all of it seen, in one animation of
+// the sleeper's -- walked up to its side, sat on its edge, legs in under the cover (the user, 2026-12-29: "remove the black totally and fully
+// animate everything"). The cover: that prop, whose sleeper (cover=, cover_by=) plays it. Numbers of the animation's keyframes: <after>, the
+// one the cover is drawn after them from (0 on the bed's far side: it is before them all along; before it they are drawn after the bed's
+// covers and who lies in them), and <in>, the one they lie in the bed from, as cover='s animations have it -- until then the bed is empty: its
+// prop wears its made or its rest body all the way over or back, and in between its stages' <add> further on, flat, nobody under them; and
+// their arms (<groups> of pull=) are drawn again after it. Then the bed of bricks: every brick of it is in front of someone on its edge, and
+// from keyframe <from> on the groups of theirs in <groups> (all: 2147483647) are drawn again over it, the last such <from> passed.
+// climb_back=<entity> <animation> <climb='s animation> <its last keyframe>: getting out of it, that climb gone through backwards.
+#define RACE_MAX_CLIMBS 16
+#define RACE_MAX_CLIMB_OVERS 10
+typedef struct { int Entity, Anim, After, In, Add, Last, Nb, From[RACE_MAX_CLIMB_OVERS]; U32 Groups[RACE_MAX_CLIMB_OVERS]; } T_RACE_CLIMB;
+static T_RACE_CLIMB s_climbs[RACE_MAX_CLIMBS];
+static int s_nbClimbs = 0;
 #define RACE_MAX_PULLS 16
-#define RACE_MAX_PULL_STAGES 128
+#define RACE_MAX_PULL_STAGES 192
 #define RACE_PULL_BONES 3
-#define RACE_MAX_PULL_ANIMS 16
-#define RACE_MAX_PULL_KEYS 48
+#define RACE_MAX_PULL_ANIMS 32
+#define RACE_MAX_PULL_KEYS 160
 #define RACE_MAX_PULL_RESTS 16
 #define RACE_MAX_PULL_INS 8
 typedef struct { int Scene, Entity, Var, Ms, Axis, Groups, Made, Set, Worn; double P; S32 At; } T_RACE_PULL;
@@ -2729,14 +2743,35 @@ static T_RACE_COVER s_covers[RACE_MAX_COVERS];
 static int s_nbCovers = 0;
 // (this frame, the scene's covers in their lines' order -- the bed's far side first: each one's prop, its sleeper (Twinsen, or the actor
 // of cover_by='s entity; -1 none), whether its sleeper lies under it -- in the rectangle playing one of its animations, the prop drawn
-// after them -- and the sleeper's groups drawn again after the prop, 0 none (RaceMod_DrawnAfter, RaceMod_DrawOver); the scene the folds
+// after them -- and the sleeper's groups drawn again after the prop, 0 none (RaceMod_DrawnAfter, RaceMod_DrawOver); whether they are
+// climbing in, not under it yet (climb=); the scene the folds
 // were last set in, and when it opened)
 // (and OnBed: its bed an actor -- a carrier standing in the cover's rectangle, its box's top under the prop: the Imperial Suite's
 // four-poster -- not bricks, RaceMod_CoverOnBed)
-typedef struct { S32 Prop, Sleeper, Under, OnBed; U32 Arms; } T_RACE_BED_NOW;
+typedef struct { S32 Prop, Sleeper, Under, OnBed, Climbing; U32 Arms; } T_RACE_BED_NOW;
 static T_RACE_BED_NOW s_bedNow[RACE_MAX_COVERS];
 static int s_nbBedNow = 0;
 static S32 s_foldScene = -1, s_foldSceneAt = 0;
+// exact_point=<scene> <reach> <x> <z> [<x> <z> ...] (2026-12-29): goto_point to a scene's point at one of those places goes on till <reach> of it --
+// the game's ends 500 short, far enough to stand a brick away from the bed's side (GERETRAK.CPP TM_GOTO_POINT)
+#define RACE_MAX_EXACT 48
+typedef struct { int Scene, Reach, X, Z; } T_RACE_EXACT;
+static T_RACE_EXACT s_exact[RACE_MAX_EXACT];
+static int s_nbExact = 0;
+// (passed by without coming that near -- a long frame's step, a turn too wide -- it is reached all the same: once it is further off again)
+S32 RaceMod_PointReached(S32 numobj, S32 point, S32 distance) {
+    static int s_goPoint[MAX_OBJETS];   // (the point an actor is on the way to, and one: 0 none)
+    static S32 s_goFar[MAX_OBJETS];
+    int reach = 500;
+    for (int k = 0; k < s_nbExact && reach == 500; k++)
+        if (s_exact[k].Scene == (int)NumCube && ListBrickTrack[point].X == s_exact[k].X && ListBrickTrack[point].Z == s_exact[k].Z && RaceMod_Active()) reach = s_exact[k].Reach;
+    if (reach >= 500 || numobj < 0 || numobj >= MAX_OBJETS) return distance <= reach;
+    const int past = distance < 500 && s_goPoint[numobj] == (int)point + 1 && distance > s_goFar[numobj] + 8;
+    s_goPoint[numobj] = (int)point + 1; s_goFar[numobj] = distance;
+    if (distance > reach && !past) return 0;
+    s_goPoint[numobj] = 0;
+    return 1;
+}
 // drive_in=<scene> [<scene> ...] | all: the inside scenes Twinsen's car may be driven into through a door (the game's own lets it through
 // doors into the island's outside cubes only: OBJECT.CPP GereZoneChangeCube) -- and, racing, not kept out of them (RaceMod_CarKeptOut).
 // Every file's lines add to the list. In the room the car drives on its bricks (OBJECT.CPP DoAnim, BUGGY.CPP BuggyFloorY); got out of
@@ -7559,6 +7594,35 @@ static void Load(const char *path, int carOnly = 0) {
                 int phase, n;
                 for (const char *q = v + used; a.Nb < RACE_MAX_PULL_KEYS && sscanf(q, "%d%n", &phase, &n) == 1; q += n) a.Phase[a.Nb++] = (S16)phase;
                 if (a.Nb > 0) s_pullAnims[s_nbPullAnims++] = a;
+            }
+        }
+        else if (!strcmp(key, "climb")) {
+            T_RACE_CLIMB c;
+            int used = 0;
+            memset(&c, 0, sizeof c);
+            if (!setRead && s_nbClimbs < RACE_MAX_CLIMBS && sscanf(v, "%d %d %d %d %d%n", &c.Entity, &c.Anim, &c.After, &c.In, &c.Add, &used) == 5) {
+                int from, groups, n;
+                for (const char *q = v + used; c.Nb < RACE_MAX_CLIMB_OVERS && sscanf(q, "%d %d%n", &from, &groups, &n) == 2; q += n) { c.From[c.Nb] = from; c.Groups[c.Nb++] = (U32)groups; }
+                s_climbs[s_nbClimbs++] = c;
+            }
+        }
+        else if (!strcmp(key, "climb_back")) {
+            int entity, anim, of, last;
+            if (!setRead && sscanf(v, "%d %d %d %d", &entity, &anim, &of, &last) == 4)
+                for (int k = 0, nb = s_nbClimbs; k < nb && s_nbClimbs < RACE_MAX_CLIMBS; k++)
+                    if (s_climbs[k].Entity == entity && s_climbs[k].Anim == of) {
+                        T_RACE_CLIMB c = s_climbs[k];
+                        c.Anim = anim;
+                        c.Last = last;
+                        s_climbs[s_nbClimbs++] = c;
+                        break;
+                    }
+        }
+        else if (!strcmp(key, "exact_point")) {
+            int scene, reach, used = 0;
+            if (!setRead && sscanf(v, "%d %d%n", &scene, &reach, &used) == 2) {
+                int x, z, n;
+                for (const char *q = v + used; s_nbExact < RACE_MAX_EXACT && sscanf(q, "%d %d%n", &x, &z, &n) == 2; q += n) { const T_RACE_EXACT e = {scene, reach, x, z}; s_exact[s_nbExact++] = e; }
             }
         }
         else if (!strcmp(key, "pull_in")) {
@@ -17761,6 +17825,10 @@ S32 RaceMod_DialFace(S32 numobj) {
 // (and a scene's props of an entity -- every body of it: BOXRING.TXT's "norecover <scene> <entity>", the Casino's ring, whose table's
 // bricks cut brown triangles across its canvas and ropes; the user, 2026-12-01. By entity, not body: the crowd round the table wears
 // bodies of the same numbers)
+// Someone climbing into a bed of bricks (climb=): the groups of theirs drawn again over it, all of them RACE_CLIMB_ALL (OBJECT.CPP
+// AffOneObject, once its bricks are pasted over them: RaceMod_DrawClimbOver)
+#define RACE_CLIMB_ALL 0x7FFFFFFFu
+static U32 ClimbOver(S32 actor);
 #define RACE_MAX_NO_RECOVER_ENT 4
 static int s_noRecEnt[RACE_MAX_NO_RECOVER_ENT][2], s_nbNoRecEnt = 0;
 // (and the table those props stand on -- its x0 z0 x1 z1 and top, the line's optional last five: RaceMod_RedrawOver)
@@ -17768,6 +17836,7 @@ static S32 s_noRecBox[RACE_MAX_NO_RECOVER_ENT][5];
 static int s_noRecHasBox[RACE_MAX_NO_RECOVER_ENT];
 static void BoxLoad(void);
 S32 RaceMod_NoRecover(S32 numobj) {
+    if (CubeMode == CUBE_INTERIEUR && ClimbOver(numobj) == RACE_CLIMB_ALL) return 1;
     // (a bed of bricks: bed_scene=)
     int bedScene = 0;
     for (int k = 0; k < s_nbBedScenes && CubeMode == CUBE_INTERIEUR; k++)
@@ -31294,6 +31363,12 @@ S32 RaceMod_DrawnAfter(S32 a, S32 b) {
     if (s_nbBedNow > 0 && s_foldScene == (S32)NumCube && RaceMod_Active()) {
         // (a cover's prop over its sleeper in bed: CoverFrame)
         const int ca = BedNowOf(a, 0), cb = BedNowOf(b, 0), sa = BedNowOf(a, 1), sb = BedNowOf(b, 1);
+        // (someone climbing in on the bed's near side, not under their cover yet: after the bed, its covers and who lies in it)
+        for (int k = 0; k < s_nbBedNow; k++) {
+            if (!s_bedNow[k].Climbing) continue;
+            if (s_bedNow[k].Sleeper == a && (cb >= 0 || sb >= 0 || (b > 0 && b == s_bedNow[k].OnBed))) return 1;
+            if (s_bedNow[k].Sleeper == b && (ca >= 0 || sa >= 0)) return 0;
+        }
         if (ca >= 0 && s_bedNow[ca].Under && s_bedNow[ca].Sleeper == b) return 1;
         // (the bed's far side before its near: a cover, and its sleeper in bed, after the covers before it whose sleepers lie under them,
         // and after those sleepers -- Zoe under her half, then Twinsen and his half)
@@ -31425,6 +31500,20 @@ void RaceMod_DrawOver(S32 numobj) {
     } else { ScreenXMin = x0; ScreenYMin = y0; ScreenXMax = x1; ScreenYMax = y1; }
 }
 
+// (someone climbing into a bed of bricks: what of them is over it, drawn again once the bricks are pasted over them. The screen's box is
+// theirs still -- the caller's)
+S32 RaceMod_ClimbsOver(S32 numobj) {
+    const U32 groups = numobj >= 0 && CubeMode == CUBE_INTERIEUR ? ClimbOver(numobj) : 0;
+    return groups != 0 && groups != RACE_CLIMB_ALL;
+}
+void RaceMod_DrawClimbOver(S32 numobj) {
+    const S32 x0 = ScreenXMin, y0 = ScreenYMin, x1 = ScreenXMax, y1 = ScreenYMax;
+    ObjOnlyGroups = ClimbOver(numobj);
+    ObjectDisplay(&ListObjet[numobj].Obj);
+    ObjOnlyGroups = 0;
+    ScreenXMin = x0; ScreenYMin = y0; ScreenXMax = x1; ScreenYMax = y1;
+}
+
 // The scene's actor of that entity and generic body (fold=, cover=): -1 none. (Wearing a fold='s thrown body it is still that fold's
 // prop; a pull='s prop wears a body a stage)
 static S32 PropActorOf(int entity, int body) {
@@ -31452,10 +31541,40 @@ static S32 SleeperOf(const T_RACE_COVER *c) {
         if (ListObjet[i].IndexFile3D == c->Sleeper && ListObjet[i].GenBody != NO_BODY && !(ListObjet[i].WorkFlags & OBJ_DEAD)) return i;
     return -1;
 }
-// (whether a cover's sleeper lies in its bed: in its rectangle playing one of its animations)
+// (the climb= a prop's sleeper is at, and the keyframe of it they last came to; NULL none)
+static const T_RACE_CLIMB *ClimbOf(int entity, S32 sleeper, int *key) {
+    if (sleeper < 0 || sleeper >= NbObjets) return NULL;
+    const T_OBJET *o = &ListObjet[sleeper];
+    for (int k = 0; k < s_nbClimbs; k++)
+        if (s_climbs[k].Entity == entity && s_climbs[k].Anim == (int)o->GenAnim) {
+            *key = o->Obj.LastFrame < 0 ? 0 : (int)o->Obj.LastFrame;
+            // (climb_back=: as far as the climb had come where this is on its way back)
+            if (s_climbs[k].Last > 0) *key = s_climbs[k].Last - 1 - *key;
+            return &s_climbs[k];
+        }
+    return NULL;
+}
+// (the groups of a sleeper climbing in drawn over the bed's bricks now: climb='s last numbers. 0 none)
+static U32 ClimbOver(S32 actor) {
+    if (s_nbClimbs <= 0 || actor < 0 || actor >= NbObjets || !RaceMod_Active()) return 0;
+    for (int c = 0; c < s_nbCovers; c++) {
+        int key;
+        if (s_covers[c].Scene != (S32)NumCube || SleeperOf(&s_covers[c]) != actor) continue;
+        const T_RACE_CLIMB *cl = ClimbOf(s_covers[c].Entity, actor, &key);
+        if (!cl) continue;
+        U32 groups = 0;
+        for (int k = 0; k < cl->Nb; k++) if (key >= cl->From[k]) groups = cl->Groups[k];
+        return groups;
+    }
+    return 0;
+}
+// (whether a cover's sleeper lies in its bed: in its rectangle playing one of its animations -- or climbing in, from climb='s <in> on)
 static int InCoverBed(const T_RACE_COVER *c, S32 sleeper) {
     if (sleeper < 0 || sleeper >= NbObjets) return 0;
     const T_OBJET *o = &ListObjet[sleeper];
+    int key;
+    const T_RACE_CLIMB *climb = ClimbOf(c->Entity, sleeper, &key);
+    if (climb) return key >= climb->In;
     if (o->Obj.X < c->X0 || o->Obj.X > c->X1 || o->Obj.Z < c->Z0 || o->Obj.Z > c->Z1) return 0;
     for (int i = 0; i < c->NbAnims; i++) if (o->GenAnim == c->Anims[i]) return 1;
     return 0;
@@ -31542,11 +31661,15 @@ static void CoverFrame(S32 now) {
         for (int k2 = 0; k2 < s_nbFolds; k2++)
             back |= s_folds[k2].Scene == (S32)NumCube && s_folds[k2].Set && s_folds[k2].T >= 1.0 && s_folds[k2].Body2 <= 0 && PropActorOf(s_folds[k2].Entity, s_folds[k2].Body) == b->Prop;
         b->Under = !back && InCoverBed(c, b->Sleeper);
+        int key;
+        const T_RACE_CLIMB *climb = ClimbOf(c->Entity, b->Sleeper, &key);
+        if (climb) b->Under = !back && key >= climb->After;
+        b->Climbing = climb && !b->Under;
         b->OnBed = 0;
         for (S32 i = 1; i < NbObjets && !b->OnBed; i++) {
             const T_OBJET *o = &ListObjet[i];
-            b->OnBed = i != b->Prop && (o->Flags & OBJ_CARRIER) && !(o->WorkFlags & OBJ_DEAD) && o->Obj.X >= c->X0 && o->Obj.X <= c->X1
-                       && o->Obj.Z >= c->Z0 && o->Obj.Z <= c->Z1 && o->Obj.Y + o->YMax <= ListObjet[b->Prop].Obj.Y + 64;
+            b->OnBed = i != b->Prop && i != b->Sleeper && (o->Flags & OBJ_CARRIER) && !(o->WorkFlags & OBJ_DEAD) && o->Obj.X >= c->X0 && o->Obj.X <= c->X1
+                       && o->Obj.Z >= c->Z0 && o->Obj.Z <= c->Z1 && o->Obj.Y + o->YMax <= ListObjet[b->Prop].Obj.Y + 64 ? i : 0;
         }
         s_nbBedNow++;
     }
@@ -31583,6 +31706,10 @@ static void CoverFrame(S32 now) {
             if (phase > n) phase = n;
         }
         const double want = ListVarGame[p->Var] != 0 ? n : 0;
+        // (climbing in, not in it yet: climb=)
+        int climbKey = 0;
+        const T_RACE_CLIMB *climb = mover >= 0 ? ClimbOf(p->Entity, mover, &climbKey) : NULL;
+        const int climbing = climb && climbKey < climb->In;
         if (phase >= 0) {
             if (p->Set <= 1) Log_Info("[racemod] pull (scene %d, actor %d): moved by actor %d's animation %d", (int)NumCube, (int)actor, (int)mover, (int)hero->GenAnim);
             p->P = phase; p->Set = 2; p->At = now;
@@ -31608,7 +31735,7 @@ static void CoverFrame(S32 now) {
         // (Worn: which of them, before pull_in= -- pull_rest= and pull_made= of another prop ask whether this one wears its made body)
         p->Worn = wear;
         const int left = p->P <= 0 ? (p->Made > 0 ? p->Made : -1) : p->P >= n ? PullRestBody(p->Entity, 0) : -1;
-        if (left >= 0 && phase < 0) {
+        if (left >= 0 && (phase < 0 || climbing)) {
             int inBed = 0;
             for (int c = 0; c < s_nbCovers && !inBed; c++)
                 if (s_covers[c].Scene == (S32)NumCube && s_covers[c].Entity == p->Entity) inBed = InCoverBed(&s_covers[c], SleeperOf(&s_covers[c]));
@@ -31618,6 +31745,11 @@ static void CoverFrame(S32 now) {
                 const int by = p->P <= 0 ? PullRestBody(p->Entity, 1) : -1;
                 if (by >= 0) wear = by;
             }
+        }
+        // (between the two, their hands on it: the stage flat; and to the other half nobody lies under this one)
+        if (climbing) {
+            if (wear == st->Body) wear += climb->Add;
+            if (p->Made > 0) p->Worn = p->Made;
         }
         wear += PullInAdd(p->Entity);
         if (wear > 254) wear = 254;
@@ -31631,7 +31763,7 @@ static void CoverFrame(S32 now) {
             g->Gamma = p->Axis == 2 ? turn : 0;
         }
         // (its sleeper's arms drawn again over it: RaceMod_DrawOver)
-        if (phase >= 0 && st->Over)
+        if ((phase >= 0 && st->Over) || climbing)
             for (int b = 0; b < s_nbBedNow; b++)
                 if (s_bedNow[b].Prop == actor && s_bedNow[b].Sleeper == mover) s_bedNow[b].Arms = (U32)p->Groups;
     }

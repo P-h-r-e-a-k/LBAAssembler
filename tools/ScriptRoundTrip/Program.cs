@@ -484,6 +484,7 @@ internal static class Program
             "bodyprims" => MiscPreview.Prims(args),
             "farmpreview" => FarmCommand.Preview(args),
             "duvetpreview" => DuvetPreview.Run(args),
+            "getin" => GetInPreview.Run(args),
             "bikepreview" => BikePreview.Run(args),
             "farminstall" => FarmCommand.Install(args),
             // (hotspringinstall <built game folder>: Volcano Island's hot spring into it, HotSpring.HotSpringRoom -- its log on the console)

@@ -5703,6 +5703,13 @@ S32 AffOneObject(T_SORT *pt) {
                     }
                     // (behind the Casino ring's table: its canvas drawn again over the table's bricks just pasted -- RACEMOD.CPP)
                     RaceMod_RedrawOver(numobj);
+                    // (climbing into a bed of bricks: what of him is over it drawn again over its bricks -- RACEMOD.CPP climb=)
+                    if (RaceMod_ClimbsOver(numobj)) {
+                        const S32 pass = GpuRenderer_IsActive() AND(CubeMode == CUBE_EXTERIEUR OR(GpuScene AND CubeMode == CUBE_INTERIEUR));
+                        if (pass) GpuRenderer_Begin3DPass();
+                        RaceMod_DrawClimbOver(numobj);
+                        if (pass) GpuRenderer_End3DPass();
+                    }
                 }
 
                 if ((ptrobj->Flags & OBJ_BACKGROUND)

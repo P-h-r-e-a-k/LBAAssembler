@@ -31,13 +31,13 @@ internal static partial class RaceTrackStory
     public const int QNight = 277, NightTold = 1, NightClassic = 2, NightJunior = 3, NightSuite = 4, HotelLiftRide = 278;
     // the hotel's complimentary pyjamas (the user, 2026-12-19: "add into all the bedrooms some complimentary pyjamas also that Twinsen has to
     // put on before getting into bed, and take them off before leaving", "similar to Twinsen's blue ones, but perhaps in white and more
-    // traditional"): 1 while he wears them (RACEMOD.CPP pyjamas=, the body Citadel/CitadelPyjamas.HotelPyjamaBody). Folded on a chair in
-    // each room (OtringalHotel's ClassicChair, the Junior Suite's lounge chair, SuiteChair); Action by it -- within ChairReach -- and he is in
+    // traditional"): 1 while he wears them (RACEMOD.CPP pyjamas=, the body Citadel/CitadelPyjamas.HotelPyjamaBody). Folded in each room
+    // (OtringalHotel's ClassicSeat, the Junior Suite's coffee table, SuiteChair); Action by them -- within ChairReach, TableReach -- and he is in
     // them, his racing suit folded there instead; after the night, Action there again and he is dressed. In them, the room's way out is shut
     // (OtringalHotel.RoomOutSwitch) and his word just inside it (zone PyjamaDoorZone) said once a visit there. Scene variables 10 and 11 (the
     // key let go since the last change, the word said).
     public const int HotelPyjamaVar = 376;
-    private const int ChairReach = 750, PyjamaDoorZone = 5, ChairHeldCube = 10, DoorSaidCube = 11;
+    private const int ChairReach = 750, TableReach = 1100, PyjamaDoorZone = 5, ChairHeldCube = 10, DoorSaidCube = 11;
     private const int PriceClassic = 100, PriceJunior = 250, PriceSuite = 500, CoilPrice = 10, PalaceRoom = 80;
     // Rick's bar: the singer (actor 28) on the stage while game variable 131 is 2 -- the guitarist (24) at 0 and 3
     private const int Singer = 28, Guitarist = 24, SingerEntity = 290, GuitaristEntity = 289, StageTurn = 131;
@@ -95,8 +95,33 @@ internal static partial class RaceTrackStory
     private const int HotelDoorman = 8, HotelGuardFar = 11, HotelOldWoman = 4;
     // the hero's labels: to the lift's doors and into them; out of them on arriving; in bed, the night, up again; the lift car's walk out
     private const int ToLift = 220, AtLift = 222, FromLift = 224, OutOfLift = 225, Sleeping = 230, NightOver = 231, GettingUp = 232, RoomUp = 233,
-        NightFall = 234, SittingUpInBed = 235, SatUpInBed = 236, LyingDownInBed = 237, CarWalk = 240, CarWalked = 241;
+        NightFall = 234, FromFar = 235, FromFoot_ = 236, ToBed = 237, AtBed_ = 238, IntoBed_ = 239, CarWalk = 240, CarWalked = 241;
     private const int Asleep_ = 56, GetUp_ = 58;
+    // (the zones by the beds he goes round its foot from, and along it first; how long the night is dark: tenths of a second -- 35 till the
+    // user's "the black needs reducing", 2026-12-29)
+    private const int HotelBedFoot = 6, HotelBedFar = 7, HotelNightDark = 8;
+    // The ways to the rooms' beds' sides: along the bed to its foot, round its foot; and where he steps to from its side in the morning
+    private static readonly Dictionary<int, ((int X, int Z) Far, (int X, int Z) Foot, (int X, int Z) Clear)> HotelWays = new()
+    {
+        [OtringalHotel.Classic] = ((2850, 2250), (2850, 4350), (1350, 4550)),
+        [OtringalHotel.Junior] = ((2750, 3500), (2750, 3500), (1350, 3550)),
+        [OtringalHotel.Suite] = ((7150, 4300), (9850, 4250), (9950, 2750)),
+    };
+    // The race file's lines: the way to each bed walked right up to its points (RACEMOD.CPP exact_point=)
+    internal static string HotelWalkLines
+    {
+        get
+        {
+            var lines = new System.Text.StringBuilder();
+            foreach (var (scene, him, _, _) in Citadel.HouseDuvet.HotelRooms)
+            {
+                var stand = Citadel.HouseDuvet.HotelStand(him);
+                var (far, foot, clear) = HotelWays[scene];
+                lines.Append($"exact_point={scene} {WalkNear} {far.X} {far.Z} {foot.X} {foot.Z} {clear.X} {clear.Z}\nexact_point={scene} {StandNear} {stand.X} {stand.Z}\n");
+            }
+            return lines.ToString();
+        }
+    }
 
     // Twinsen's question about a coil and the answer, before a talker's own lines on race day while the coil's still to be got
     private static string CoilAsked(Func<OtringalLine, int> say, OtringalLine answer) =>
@@ -492,42 +517,60 @@ void comportement_5()
         // them on; and no shadow of his in bed -- the user, 2026-12-19, of the suite: "twinsen slept on top of that duvet" -- the shadow laid
         // over the duvet)
         // (and a duvet on each bed -- Citadel/HouseDuvet.Hotel.cs, the user, 2026-12-16: "now we have the duvet looking good for Twinsen we
-        // shoudl do the other variants". Made as the room opens (its variable 0); Action by the bed: a moment's dark and he is sitting up in
-        // it, the duvet thrown back, and lies down drawing it up over himself; in the morning he throws it back, sits up and gets out --
-        // RACEMOD.CPP pull= moves it with his hands, as at home. A build without it: laid in the bed asleep, as before)
-        foreach (var (scene, night, bed, side, zone, wake) in new[]
+        // shoudl do the other variants". Made as the room opens, or on his night turned down for him (its variable 1). Action by the bed: he
+        // walks round to its side, sits on its edge, swings his legs in and lies down drawing the duvet up over himself; in the morning he
+        // throws it back, sits up, and out over the side the same way -- all of it seen, no dark but the night itself: the user, 2026-12-29,
+        // "remove the black totally and fully animate everything". Citadel/HouseDuvet.GetIn.cs; RACEMOD.CPP pull= moves the duvet with his
+        // hands, as at home. A build without it: laid in the bed asleep, as before)
+        // (`near`, `foot`, `far`: the bed's zone in three, by the way he has to go to its side: straight there, round its foot, along it first;
+        // HotelWays the points he goes by)
+        foreach (var (scene, night, bed, side, near, foot, far, wake) in new[]
                  {
-                     (OtringalHotel.Classic, NightClassic, (X: 1280, Y: 256 + 450, Z: 3328, Beta: 1024), (X: 2950, Z: 3950), (X0: 512, X1: 3400, Z0: 1100, Z1: 4900), OtringalLine.WakeClassic),
-                     (OtringalHotel.Junior, NightJunior, (X: 1280, Y: 256 + 450, Z: 2300, Beta: 1024), (X: 2800, Z: 3700), (X0: 300, X1: 3300, Z0: 500, Z1: 4000), OtringalLine.WakeJunior),
-                     (OtringalHotel.Suite, NightSuite, (X: OtringalHotel.SuiteBed.X, Y: 256 + HotelProps.BedTop + 10, Z: OtringalHotel.SuiteBed.Z, Beta: 0), (X: OtringalHotel.SuiteBed.X, Z: OtringalHotel.SuiteBed.Z + 1900), (X0: 6800, X1: 10100, Z0: 1000, Z1: 4700), OtringalLine.WakeSuite),
+                     (OtringalHotel.Classic, NightClassic, (X: 1280, Y: 256 + 450, Z: 3328, Beta: 1024), (X: 2950, Z: 3950),
+                         (X0: 512, X1: 2600, Z0: 3900, Z1: 4900), (X0: 2601, X1: 3400, Z0: 2451, Z1: 4900), ((int X0, int X1, int Z0, int Z1)?)(512, 3400, 1100, 2450), OtringalLine.WakeClassic),
+                     (OtringalHotel.Junior, NightJunior, (X: 1280, Y: 256 + 450, Z: 2300, Beta: 1024), (X: 2800, Z: 3700),
+                         (X0: 300, X1: 2600, Z0: 3000, Z1: 4000), (X0: 2601, X1: 3300, Z0: 500, Z1: 4000), null, OtringalLine.WakeJunior),
+                     (OtringalHotel.Suite, NightSuite, (X: OtringalHotel.SuiteBed.X, Y: 256 + HotelProps.BedTop + 10, Z: OtringalHotel.SuiteBed.Z, Beta: 0), (X: OtringalHotel.SuiteBed.X, Z: OtringalHotel.SuiteBed.Z + 1900),
+                         (X0: 9409, X1: 10100, Z0: 1000, Z1: 4700), (X0: 7489, X1: 9408, Z0: 3700, Z1: 4700), ((int X0, int X1, int Z0, int Z1)?)(6800, 7488, 1000, 4700), OtringalLine.WakeSuite),
                  })
             b.Edit(scene, "a room upstairs at the hotel: Action by its bed on his night there -- the hotel's pyjamas on first, asleep, the morning, his word on the bed, the pyjamas off before he goes", model =>
             {
                 var bedPoint = SceneOps.AddTrackPoint(model, new SceneTrackPoint(bed.X, bed.Y, bed.Z));
-                // (the chair the pyjamas are laid out on: the room's side chair, the hotel's own entity's)
+                // (what the pyjamas are laid out on, with them on it: one body, so that neither is drawn over the other -- HotelProps.PyjamaChair,
+                // PyjamaTable; the Classic Room's on their own, on the room's seat)
                 var hotelEntity = HotelProps.Entity(b.Store.Directory);
-                var chair = hotelEntity < 0 ? null : model.Actors.FirstOrDefault(a => a.Entity == hotelEntity && (a.Body & 0xFF) == HotelProps.SideChair);
-                // (... and itself with them on it: one body, so that neither is drawn over the other -- HotelProps.PyjamaChair)
+                var (laid, inThem, folded, reach) = scene == OtringalHotel.Classic ? (HotelProps.FoldedNight, HotelProps.FoldedDay, HotelProps.FoldedNight, ChairReach)
+                    : scene == OtringalHotel.Junior ? (HotelProps.PyjamaTable, HotelProps.SuitTable, HotelProps.PyjamaTable, TableReach)
+                    : (HotelProps.SideChair, HotelProps.SuitChair, HotelProps.PyjamaChair, ChairReach);
+                var chair = hotelEntity < 0 ? null : model.Actors.FirstOrDefault(a => a.Entity == hotelEntity && (a.Body & 0xFF) == laid);
                 var clothesIndex = chair is null ? -1 : model.Actors.IndexOf(chair);
                 Action<SceneScripts>? clothesLife = null;
                 if (chair is not null)
                 {
-                    chair.Body = (chair.Body & ~0xFF) | HotelProps.PyjamaChair;
+                    chair.Body = (chair.Body & ~0xFF) | folded;
                     GiveVoice(chair);
                     clothesLife = scripts =>
                     {
-                        scripts.SetText(clothesIndex, ScriptKind.Life, HotelClothesLife(say));
+                        scripts.SetText(clothesIndex, ScriptKind.Life, HotelClothesLife(say, folded, inThem, reach, scene == OtringalHotel.Classic));
                         scripts.SetText(clothesIndex, ScriptKind.Track, "label(0);\nstop();\n");
                     };
                     model.Zones.Add(new SceneZoneModel { Type = 2, Num = PyjamaDoorZone, X0 = (scene == OtringalHotel.Junior ? 8 : 6) * 512, X1 = (scene == OtringalHotel.Junior ? 10 : 8) * 512, Y0 = 0, Y1 = 2500, Z0 = 5700, Z1 = 6140, Info = new int[8] });
                 }
-                else b.Log.Add($"the hotel's pyjamas left out of scene {scene}: no side chair of the hotel's there");
+                else b.Log.Add($"the hotel's pyjamas left out of scene {scene}: nothing of the hotel's there to lay them on");
                 var pyjamas = chair is not null;
                 var duvetEntity = Citadel.HouseDuvet.HotelEntity(b.Store.Directory, scene == OtringalHotel.Suite);
                 var duvet = duvetEntity >= 0;
                 var duvetLife = duvet ? IslandBeatsA.Add(model, Citadel.HouseDuvet.HotelActor(duvetEntity, bed), "void comportement_0()\n{\n}\n") : null;
                 var sidePoint = SceneOps.AddTrackPoint(model, new SceneTrackPoint(side.X, OtringalHotel.FloorY, side.Z));
-                model.Zones.Add(new SceneZoneModel { Type = 2, Num = 1, X0 = zone.X0, X1 = zone.X1, Y0 = 0, Y1 = 2500, Z0 = zone.Z0, Z1 = zone.Z1, Info = new int[8] });
+                void BedZoneAt(int num, (int X0, int X1, int Z0, int Z1) at) => model.Zones.Add(new SceneZoneModel { Type = 2, Num = (short)num, X0 = at.X0, X1 = at.X1, Y0 = 0, Y1 = 2500, Z0 = at.Z0, Z1 = at.Z1, Info = new int[8] });
+                BedZoneAt(1, near); BedZoneAt(HotelBedFoot, foot);
+                if (far is { } along) BedZoneAt(HotelBedFar, along);
+                var byBed = $"(1 == zone() || {HotelBedFoot} == zone() || {HotelBedFar} == zone())";
+                var stand = Citadel.HouseDuvet.HotelStand(bed);
+                int Point((int X, int Z) at) => SceneOps.AddTrackPoint(model, new SceneTrackPoint(at.X, OtringalHotel.FloorY, at.Z));
+                var ways = HotelWays[scene];
+                int farPoint = Point(ways.Far), footPoint = Point(ways.Foot), standPoint = Point((stand.X, stand.Z)), clearPoint = Point(ways.Clear);
+                var suite = scene == OtringalHotel.Suite;
                 return scripts =>
                 {
                     duvetLife?.Invoke(scripts);
@@ -535,13 +578,18 @@ void comportement_5()
                     // (the pyjamas on before bed: in bed only in them; without them, his word -- but not by the chair, where Action puts them on)
                     var wearing = pyjamas ? $" && 1 == var_game({HotelPyjamaVar})" : "";
                     var notYet = pyjamas ? $@"
-        else if (1 == zone() && {Driving} != comportement_hero() && {DayQualified} == var_game({OtringalDay}) && {night} == var_game({QNight}) && {ChairReach} < distance({clothesIndex}))
+        else if ({byBed} && {Driving} != comportement_hero() && {DayQualified} == var_game({OtringalDay}) && {night} == var_game({QNight}) && {reach} < distance({clothesIndex}))
         {{
             message_obj(0, {say(OtringalLine.PyjamasFirst)});
         }}" : "";
                     scripts.SetText(0, ScriptKind.Life, $@"void comportement_0()
 {{{(duvet ? $@"
-    set_var_game({Citadel.HouseDuvet.HotelDuvetVar}, 0);" : "")}
+    // (the bed made; on his night, turned down for him)
+    set_var_game({Citadel.HouseDuvet.HotelDuvetVar}, 0);
+    if ({DayQualified} == var_game({OtringalDay}) && {night} == var_game({QNight}))
+    {{
+        set_var_game({Citadel.HouseDuvet.HotelDuvetVar}, 1);
+    }}" : "")}
     set_comportement(comportement_1);
 }}
 
@@ -549,21 +597,29 @@ void comportement_1()
 {{
     swif (1 == action())
     {{
-        if (1 == zone() && {Driving} != comportement_hero() && {DayQualified} == var_game({OtringalDay}) && {night} == var_game({QNight}){wearing})
+        if ({byBed} && {Driving} != comportement_hero() && {DayQualified} == var_game({OtringalDay}) && {night} == var_game({QNight}){wearing})
         {{
             set_dir(NO_MOVE);
             cinema_mode(1);
-            message_obj(0, {say(OtringalLine.TwinsenSleep)});
+            message_obj(0, {say(OtringalLine.TwinsenSleep)});{(duvet ? $@"
+            comportement_hero(0);
+            obj_col(0);
+            if ({HotelBedFar} == zone())
+            {{
+                set_track(label_{FromFar});
+            }}
+            else if ({HotelBedFoot} == zone())
+            {{
+                set_track(label_{FromFoot_});
+            }}
+            else
+            {{
+                set_track(label_{ToBed});
+            }}
+            set_comportement(comportement_5);" : $@"
             shadow_obj(0, 0);
             brick_col(0);
-            fallable(0);{(duvet ? $@"
-            fade_to_pal(3);
-            set_var_game({Citadel.HouseDuvet.HotelDuvetVar}, 1);
-            pos_point({bedPoint});
-            beta({bed.Beta});
-            anim(0);
-            set_track(label_{SittingUpInBed});
-            set_comportement(comportement_5);" : $@"
+            fallable(0);
             pos_point({bedPoint});
             beta({bed.Beta});
             anim({Asleep_});
@@ -573,13 +629,24 @@ void comportement_1()
     }}
 }}
 
-// (sat up in the bed in the dark, the duvet thrown back: the room again, and he lies down drawing it up over himself)
+// (round to the bed's side: the last steps up to it with its bricks no wall to him)
 void comportement_5()
 {{
-    if ({SatUpInBed} == l_track())
+    if ({ToBed} == l_track())
     {{
-        fade_to_pal(0);
-        set_track(label_{LyingDownInBed});
+        brick_col(0);
+        fallable(0);
+        set_comportement(comportement_6);
+    }}
+}}
+
+// (stood facing it: in, and the duvet drawn up over him)
+void comportement_6()
+{{
+    if ({AtBed_} == l_track())
+    {{
+        shadow_obj(0, 0);
+        set_track(label_{IntoBed_});
         set_comportement(comportement_2);
     }}
 }}
@@ -610,6 +677,7 @@ void comportement_3()
     if ({RoomUp} == l_track())
     {{
         brick_col(1);
+        obj_col(1);
         fallable(1);
         shadow_obj(0, 1);
         message_obj(0, {say(wake)});
@@ -619,12 +687,15 @@ void comportement_3()
     }}
 }}
 ");
-                    // (with the duvet: sitting up in the bed (in the dark), lying down drawing it up, then asleep; in the morning throwing it back
-                    // as he sits up, then out of bed)
-                    var intoBed = duvet ? $"label({SittingUpInBed});\nanim({Citadel.HouseDuvet.BedSitUp});\nwait_anim();\n\nlabel({SatUpInBed});\nstop();\n\n" +
-                        $"label({LyingDownInBed});\nanim({Citadel.HouseDuvet.BedLieDown});\nwait_anim();\npos_point({bedPoint});\nanim({Asleep_});\n\n" : "";
-                    var sitUp = duvet ? $"anim({Citadel.HouseDuvet.BedSitUp});\nwait_anim();\n" : "";
-                    scripts.SetText(0, ScriptKind.Track, $"label(0);\nstop();\n\n{intoBed}label({Sleeping});\nwait_nb_dizieme(20);\n\nlabel({NightFall});\nwait_nb_dizieme(35);\n\nlabel({NightOver});\nstop();\n\nlabel({GettingUp});\n{sitUp}anim({GetUp_});\nwait_anim();\n\nlabel({RoomUp});\npos_point({sidePoint});\nanim(0);\nstop();\n");
+                    // (with the duvet: round to its side and in, lying down drawing it up, then asleep; in the morning throwing it back as he
+                    // sits up, then out over the side and a step clear of it)
+                    var intoBed = duvet ? $"label({FromFar});\nanim(1);\ngoto_point({farPoint});\n\nlabel({FromFoot_});\nanim(1);\ngoto_point({footPoint});\n\n" +
+                        $"label({ToBed});\nanim(1);\nwait_nb_dizieme(1);\ngoto_point({standPoint});\nanim(0);\npos_point({standPoint});\nangle({stand.Beta});\n\nlabel({AtBed_});\nstop();\n\n" +
+                        $"label({IntoBed_});\nbeta({stand.Beta});\nanim({(suite ? Citadel.HouseDuvet.ClimbSuite : Citadel.HouseDuvet.ClimbHotel)});\nwait_anim();\npos_point({bedPoint});\nbeta({bed.Beta});\n" +
+                        $"anim({Citadel.HouseDuvet.BedLieDown});\nwait_anim();\npos_point({bedPoint});\nanim({Asleep_});\n\n" : "";
+                    var outOfBed = duvet ? $"anim({Citadel.HouseDuvet.BedSitUp});\nwait_anim();\nanim({(suite ? Citadel.HouseDuvet.LeaveSuite : Citadel.HouseDuvet.LeaveHotel)});\nwait_anim();\nanim(1);\ngoto_point({clearPoint});\n\nlabel({RoomUp});\n"
+                        : $"anim({GetUp_});\nwait_anim();\n\nlabel({RoomUp});\npos_point({sidePoint});\n";
+                    scripts.SetText(0, ScriptKind.Track, $"label(0);\nstop();\n\n{intoBed}label({Sleeping});\nwait_nb_dizieme(15);\n\nlabel({NightFall});\nwait_nb_dizieme({HotelNightDark});\n\nlabel({NightOver});\nstop();\n\nlabel({GettingUp});\n{outOfBed}anim(0);\nstop();\n");
                 };
             });
 
@@ -798,15 +869,15 @@ void comportement_3()
             });
     }
 
-    // The hotel's pyjamas folded on a room's chair (HotelPyjamaVar): Action by it and he is in them, his racing suit folded there in their place
+    // The hotel's pyjamas folded in a room (HotelPyjamaVar; `reach` how near, `byCoffee` not from before the coffee machine beside them): Action by it and he is in them, his racing suit folded there in their place
     // and the room's way out shut; after the night (OtringalDay past DayQualified), Action there again and he is dressed, the way out open.
     // In them, his word as he comes to the door (zone PyjamaDoorZone), once a visit there. The key let go before the next change (the same
     // press would undo it)
-    private static string HotelClothesLife(Func<OtringalLine, int> say) => $@"void comportement_0()
+    private static string HotelClothesLife(Func<OtringalLine, int> say, int folded, int suit, int reach, bool byCoffee) => $@"void comportement_0()
 {{
     if (1 == var_game({HotelPyjamaVar}))
     {{
-        body({HotelProps.SuitChair});
+        body({suit});
         set_change_cube({OtringalHotel.RoomOutSwitch}, 0);
         set_comportement(comportement_2);
     }}
@@ -826,10 +897,10 @@ void comportement_1()
     }}
     swif (1 == action())
     {{
-        if ({ChairReach} > distance(0) && {Driving} != comportement_hero() && 1 == var_game({HeroFreeVar}) && 0 == var_cube({ChairHeldCube}))
+        if ({reach} > distance(0){(byCoffee ? $" && {CoffeeZone} != zone_obj(0)" : "")} && {Driving} != comportement_hero() && 1 == var_game({HeroFreeVar}) && 0 == var_cube({ChairHeldCube}))
         {{
             set_var_game({HotelPyjamaVar}, 1);
-            body({HotelProps.SuitChair});
+            body({suit});
             set_change_cube({OtringalHotel.RoomOutSwitch}, 0);
             set_var_cube({ChairHeldCube}, 1);
             set_var_cube({DoorSaidCube}, 0);
@@ -859,10 +930,10 @@ void comportement_2()
     }}
     swif (1 == action())
     {{
-        if ({ChairReach} > distance(0) && {Driving} != comportement_hero() && 1 == var_game({HeroFreeVar}) && 0 == var_cube({ChairHeldCube}) && {DayQualified} != var_game({OtringalDay}))
+        if ({reach} > distance(0){(byCoffee ? $" && {CoffeeZone} != zone_obj(0)" : "")} && {Driving} != comportement_hero() && 1 == var_game({HeroFreeVar}) && 0 == var_cube({ChairHeldCube}) && {DayQualified} != var_game({OtringalDay}))
         {{
             set_var_game({HotelPyjamaVar}, 0);
-            body({HotelProps.PyjamaChair});
+            body({folded});
             set_change_cube({OtringalHotel.RoomOutSwitch}, 1);
             set_var_cube({ChairHeldCube}, 1);
             set_comportement(comportement_1);

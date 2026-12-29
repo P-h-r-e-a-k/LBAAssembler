@@ -39,8 +39,9 @@ internal static partial class RaceTrackStory
     // walking it, 2026-11-17 -- and stopping in it short of its zone into the bathroom (x 3072-4095, z 0-560): the bathroom isn't loaded,
     // he is gone in the doorway BathDoorSeconds and back in it in his pyjamas (the user, 2026-11-18)
     private const int PyjamaWait = 46, ToBath = 160, BathDoorSeconds = 3;
-    // (the night house's scene variables counting the walk's time, for a walk that never gets there: free there -- 44-46 and 48 are taken)
-    private const int BathWatch = 49, BathWatchMore = 50;
+    // (the night house's timekeeper, for a walk that never gets there: its track's labels -- his walk's seconds, over; Zoe's way to bed with
+    // him in it already, over)
+    private const int WatchHisWalk = 1, HisWalkOver = 2, WatchHerWay = 3, HerWayOver = 4, HisWalkSeconds = 30, HerWaySeconds = 50;
     // (its first point on the storeroom's raised floor before its steps, and he faces it before his first step, BathStartBeta: he walks
     // along goto_point's heading as he turns to it, and he comes up the lift facing however he walked onto it down in the chamber --
     // facing south-west he swung west and north round the lift, into the storeroom's corner west of the steps, and walked on the spot

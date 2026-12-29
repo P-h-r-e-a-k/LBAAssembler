@@ -475,11 +475,12 @@ internal static partial class HouseDuvet
         return new[] { sign * by, sign * by, sign * (int)MathF.Round(outer * (MathF.Tan(a1) - MathF.Tan(a0)) / 1500 * 4096 / MathF.Tau) };
     }
 
-    // The head edge at a phase where a hand holds it: `out` from the pivot across that side -- a little past it and over it
-    internal static Vector3 CornerEdgeAt(bool hers, bool otherIn, float phase, float outBy)
+    // The head edge at a phase where a hand holds it: `out` from the pivot across that side -- a little past it and over it. (`empty`:
+    // nobody under that side)
+    internal static Vector3 CornerEdgeAt(bool hers, bool otherIn, float phase, float outBy, bool empty = false)
     {
         var stage = Math.Clamp((int)MathF.Floor(phase), 0, Stages - 1);
-        var of = new CornerBody(hers, stage, hers ? (otherIn ? (1f, 1f) : (0f, 0f)) : CornerKept(stage), hers || otherIn);
+        var of = new CornerBody(hers, stage, hers ? (otherIn ? (1f, 1f) : (0f, 0f)) : empty ? (0f, 0f) : CornerKept(stage), hers ? !empty : otherIn);
         int from = hers ? SeamLine : 0, to = hers ? AcrossX.Length - 1 : SeamLine;
         float Top(float x, float z)
         {
@@ -518,12 +519,16 @@ internal static partial class HouseDuvet
                 for (var k = 0; k < Stages; k++) yield return One(Generic + k + add, new CornerBody(false, k, CornerKept(k), herIn), $"turned back {k} of {Stages}, {with}");
                 yield return One(Made + add, new CornerBody(false, -1, (0, 0), herIn), $"the bed made, {with}");
                 yield return One(Rest + add, new CornerBody(false, Stages, (0, 0), herIn), $"left turned back, {with}");
+                // (nobody under it, for him turning it back before he gets in: HouseDuvet.GetIn.cs)
+                for (var k = 0; k < Stages; k++) yield return One(Generic + k + EmptyAdd + add, new CornerBody(false, k, (0, 0), herIn), $"turned back {k} of {Stages}, nobody under it, {with}");
             }
             yield break;
         }
         for (var k = 0; k < Stages; k++) yield return One(Generic + k, new CornerBody(true, k, (1, 1), true), $"turned back {k} of {Stages}");
         yield return One(Made, new CornerBody(true, -1, (0, 0), false), "the bed made");
         yield return One(Rest, new CornerBody(true, Stages, (0, 0), false), "left turned back");
+        // (and for her turning it back, him in the bed: HouseDuvet.GetIn.cs)
+        for (var k = 0; k < Stages; k++) yield return One(Generic + k + EmptyAdd, new CornerBody(true, k, (1, 1), false), $"turned back {k} of {Stages}, nobody under it");
         foreach (var k in HisShapes.Distinct().Where(k => k >= 0))
         {
             yield return One(MadeBy + k, new CornerBody(true, -1, CornerKept(k), false), $"the bed made, his at {k} of {Stages}");
