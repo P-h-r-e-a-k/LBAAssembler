@@ -620,9 +620,17 @@ internal static class DomeVelodrome
         public readonly byte[] Mat = new byte[W * H];
     }
 
+    // (the picture kept from one build to the next while nothing of the hall or the palette changes: BuildMemo -- 13 s of a build)
     internal static Picture Render(byte[] palette)
     {
         UsePalette(palette);
+        return BuildMemo.Run("velodrome", Painted);
+    }
+
+    private static Picture Painted()
+    {
+        // (the palette as UsePalette kept it)
+        var palette = pal;
         var pic = new Picture();
         const int W = Picture.W, H = Picture.H;
         var first = new Sample[W * H];

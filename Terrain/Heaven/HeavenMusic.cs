@@ -38,7 +38,7 @@ internal static class HeavenMusic
     {
         try
         {
-            var music = Music();
+            var music = BuildMemo.Run("heaven music", Music);
             var pcm = new byte[music.Length * 2];
             for (var i = 0; i < music.Length; i++)
             {
@@ -106,7 +106,7 @@ internal static class HeavenMusic
     // (a soprano's note is above her vowel's first formant, where the formant gives it next to nothing: she opens her mouth till the
     // formant sits on the note -- `tuned`: a peak of the first formant's width on the note itself, this high beside the vowel's own (1))
     private const double TunedLevel = 0.03;
-    private static readonly Dictionary<(int, Vowel, bool), double[]> Voices = new();
+    [BuildMemo.Scratch] private static readonly Dictionary<(int, Vowel, bool), double[]> Voices = new();
     private static double[] VoiceTable(int midi, Vowel vowel, bool tuned = false)
     {
         if (Voices.TryGetValue((midi, vowel, tuned), out var have)) return have;

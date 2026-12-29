@@ -44,7 +44,7 @@ internal static class StellaMusic
     private static readonly int Samples = (int)Math.Round(Bars * 4 * Beat * Rate);
     private const double TargetRms = 0.162, Ceiling = 0.72;
 
-    public static bool Install(string gameDirectory) => Ballroom.BallroomMusic.Write(Path.Combine(gameDirectory, MusicFile), Render());
+    public static bool Install(string gameDirectory) => Ballroom.BallroomMusic.Write(Path.Combine(gameDirectory, MusicFile), BuildMemo.Run("stella music", () => Render()));
 
     private static double Hz(double midi) => 440.0 * Math.Pow(2, (midi - 69) / 12.0);
     // (a bar's beat as seconds from the loop's start, its off-beat quavers swung; a beat past the bar's four runs on into the next)

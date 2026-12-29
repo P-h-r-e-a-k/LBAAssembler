@@ -328,14 +328,16 @@ internal static partial class CitadelProps
         var have = Lba2EntityTable.Parse(table).Entities.First(e => e.Id == entity).Bodies.GroupBy(b => b.Generic).ToDictionary(g => g.Key, g => g.First().Body);
         var bodyFile = File.ReadAllBytes(bodyPath);
         int next = count, added = 0;
+        // (the new bodies appended together after the loop: one at a time, each copied the whole of BODY.HQR)
+        var appended = new List<byte[]>();
         foreach (var (generic, _, bytes, box) in built)
         {
             int index;
             if (have.TryGetValue(generic, out var h) && Same(h, bytes)) index = h;
-            else { bodyFile = HqrWriter.AppendEntry(bodyFile, HqrWriter.StoredEntry(bytes)); index = next++; added++; }
+            else { appended.Add(HqrWriter.StoredEntry(bytes)); index = next++; added++; }
             table = box is { } b ? WithBodyBox(table, entity, generic, index, b) : RaceTrackBaldinoCar.WithBody(table, entity, generic, index);
         }
-        if (added > 0) File.WriteAllBytes(bodyPath, bodyFile);
+        if (added > 0) File.WriteAllBytes(bodyPath, HqrWriter.AppendEntries(bodyFile, appended));
         HqrWriter.ReplaceInFile(ressPath, 44, table);
         return (entity, $"{what}: entity {entity} ({(made ? "new" : "this build's already")}), its bodies {string.Join(", ", built.Select(b => b.Generic))}" +
                         $" -- {added} new in BODY.HQR");

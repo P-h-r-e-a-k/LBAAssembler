@@ -3535,97 +3535,16 @@ internal static class RaceTrackBuilder
         var bankTurn = new double[count];
         for (var m = 0; m < count; m++) bankTurn[m] = gravity > 0 && r.RoadBank is { } rb ? 1 + EngineBankSteer * Math.Abs(rb[at[m]]) : 1;
 
-        // the lap time of a line (offsets across the road) for this opponent's car, and its speeds and bend radii (its working arrays made
-        // once: every element written before it is read)
-        double[] lineX = new double[count], lineZ = new double[count], lineDs = new double[count], lineV = new double[count];
-        double LapTime(double[] offsets, double[]? speeds = null, double[]? bends = null)
-        {
-            var qx = lineX; var qz = lineZ;
-            for (var m = 0; m < count; m++) { qx[m] = cx[m] + nx[m] * offsets[m]; qz[m] = cz[m] + nz[m] * offsets[m]; }
-            var v = speeds ?? lineV; var ds = lineDs;
-            for (var m = 0; m < count; m++)
-            {
-                int a = W(m - 3), c = W(m + 3), next = W(m + 1);
-                var bend = flight[m] || straight[m] ? 1e6 : BendRadius(qx[a], qz[a], qx[m], qz[m], qx[c], qz[c]);
-                if (bankTurn[m] > 1) bend = Math.Min(1e6, bend * bankTurn[m]);
-                if (bends is not null) bends[m] = bend;
-                // (on a rollercoaster of a lap the car steers quicker the faster it goes over its top speed: a bend it can take at that
-                // speed it can take at any)
-                var steered = ReferenceTurn * line.Grip * bend;
-                v[m] = Math.Max(400, gravity > 0 ? steered < ReferenceTop * line.Top ? steered : ReferenceTop * line.Top * 4 : Math.Min(ReferenceTop * line.Top, steered));
-                ds[m] = Math.Sqrt(Sq(qx[next] - qx[m]) + Sq(qz[next] - qz[m])) * 512;
-            }
-            // braking before bends and pulling away after them, two rounds each way (the lap is a loop)
-            // (a sprint's from its start to its end, once each way)
-            var last = open ? count - 1 : count;
-            for (var round = 0; round < 2 && gravity <= 0; round++)
-            {
-                for (var i = last - 1; i >= 0; i--) v[i] = Math.Min(v[i], Math.Sqrt(Sq(v[W(i + 1)]) + 2 * ReferenceBrake * ds[i]));
-                for (var i = 0; i < last; i++) v[W(i + 1)] = Math.Min(v[W(i + 1)], Math.Sqrt(Sq(v[i]) + 2 * ReferenceAccel * line.Top * ReferencePull(v[i]) * ds[i]));
-            }
-            // ... on a rollercoaster of a lap, with the slopes: the engine up to its share of the top speed, the slope's pull, the drag on
-            // speed over the top gear's; and the slope counted when braking
-            var top = ReferenceTop * line.Top;
-            for (var round = 0; round < 3 && gravity > 0; round++)
-            {
-                for (var i = 0; i < last; i++)
-                {
-                    var a = slopePull[i];
-                    if (v[i] < top * share[i]) a += ReferenceAccel * line.Top * ReferencePull(v[i] / share[i]);
-                    if (v[i] > top) a -= EngineOverspeedDrag * (v[i] - top);
-                    var reach2 = Sq(v[i]) + 2 * a * ds[i];
-                    if (a < 0 && v[i] >= top * share[i] && reach2 < Sq(top * share[i])) reach2 = Sq(top * share[i]);
-                    v[W(i + 1)] = Math.Min(v[W(i + 1)], reach2 > 400.0 * 400.0 ? Math.Sqrt(reach2) : 400);
-                }
-                for (var i = last - 1; i >= 0; i--)
-                    v[i] = Math.Min(v[i], Math.Sqrt(Sq(v[W(i + 1)]) + 2 * Math.Max(ReferenceBrake / 4, ReferenceBrake - slopePull[i]) * ds[i]));
-            }
-            var time = 0.0;
-            for (var m = 0; m < count; m++) time += ds[m] / v[m];
-            return time;
-        }
+        // the lap time of a line (offsets across the road) for this opponent's car, and its speeds and bend radii
+        var timer = new LapTimer { count = count, open = open, cx = cx, cz = cz, nx = nx, nz = nz, bankTurn = bankTurn, slopePull = slopePull, share = share,
+                                   flight = flight, straight = straight, gravity = gravity, Grip = line.Grip, Top = line.Top };
 
         // 2. then a local search for the lap time itself: the line held at points every few cells (straight between them), each moved in
         //    and out by a step, a move kept when the lap is quicker, with smaller steps as it settles
-        var controls = Enumerable.Range(0, (count + SearchSpacing - 1) / SearchSpacing).Select(j => j * SearchSpacing).ToArray();
-        double[] Expand(double[] c)
-        {
-            var o = new double[count];
-            for (var j = 0; j < controls.Length; j++)
-            {
-                int m0 = controls[j], m1 = j + 1 < controls.Length ? controls[j + 1] : count;
-                var c1 = j + 1 < controls.Length ? c[j + 1] : open ? c[j] : c[0];
-                for (var m = m0; m < m1; m++) o[m] = c[j] + (c1 - c[j]) * (m - m0) / (m1 - m0);
-            }
-            for (var m = 0; m < count; m++) o[m] = held[m] ? line.Side : Math.Clamp(o[m], lo[m], hi[m]);
-            return o;
-        }
-        var smoothed = LapTime(off);
-        var ctrl = controls.Select(m => off[m]).ToArray();
-        var best = LapTime(Expand(ctrl));
-        foreach (var step in SearchSteps)
-            for (var round = 0; round < 3; round++)
-            {
-                var improved = false;
-                for (var j = 0; j < controls.Length; j++)
-                {
-                    if (held[controls[j]]) continue;
-                    foreach (var d in new[] { step, -step })
-                    {
-                        var saved = ctrl[j];
-                        ctrl[j] = saved + d;
-                        var t = LapTime(Expand(ctrl));
-                        if (t < best - 1e-4) { best = t; improved = true; break; }
-                        ctrl[j] = saved;
-                    }
-                }
-                if (!improved) break;
-            }
-        var searched = Expand(ctrl);
-        if (best < smoothed) off = searched;
+        off = Quickest(timer, off, held, lo, hi, line.Side);
 
         var speeds = new double[count]; var radius = new double[count];
-        var lap = LapTime(off, speeds, radius);
+        var lap = timer.Time(off, speeds, radius);
         var footed = new bool[stepped.Count];
         for (var m = 0; m < count; m++)
         {
@@ -3665,8 +3584,114 @@ internal static class RaceTrackBuilder
         }
         report.Notes.Add($"{name}: {count} points, up to {off.Max(Math.Abs):0.0} cells from the middle of the road, bends down to {radius.Min() / 512:0.0} cells; " +
                          $"with the race car driven perfectly {speeds.Min() * 3.6 / 512:0}-{speeds.Max() * 3.6 / 512:0} km/h, a lap in {lap:0.0} s " +
-                         $"(the middle of the road {LapTime(new double[count]):0.0} s)");
+                         $"(the middle of the road {timer.Time(new double[count]):0.0} s)");
     }
+
+    // The lap time of a line (offsets across the road) for an opponent's car, and its speeds and bend radii: a track's sums for it, made
+    // once (PlanRacePath). A thing of its own, with nothing in it but what the time depends on, so that the search for the quickest line
+    // can be kept from one build to the next (Quickest, BuildMemo). Its working arrays are made once: every element written before it is read.
+    private sealed class LapTimer
+    {
+        public required int count;
+        public required bool open;
+        public required double[] cx, cz, nx, nz, bankTurn, slopePull, share;
+        public required bool[] flight, straight;
+        public required double gravity, Grip, Top;
+        [BuildMemo.Scratch] private double[]? lineX, lineZ, lineDs, lineV;
+        private int W(int m) => open ? Math.Clamp(m, 0, count - 1) : ((m % count) + count) % count;
+
+        public double Time(double[] offsets, double[]? speeds = null, double[]? bends = null)
+        {
+            var qx = lineX ??= new double[count]; var qz = lineZ ??= new double[count];
+            for (var m = 0; m < count; m++) { qx[m] = cx[m] + nx[m] * offsets[m]; qz[m] = cz[m] + nz[m] * offsets[m]; }
+            var v = speeds ?? (lineV ??= new double[count]); var ds = lineDs ??= new double[count];
+            for (var m = 0; m < count; m++)
+            {
+                int a = W(m - 3), c = W(m + 3), next = W(m + 1);
+                var bend = flight[m] || straight[m] ? 1e6 : BendRadius(qx[a], qz[a], qx[m], qz[m], qx[c], qz[c]);
+                if (bankTurn[m] > 1) bend = Math.Min(1e6, bend * bankTurn[m]);
+                if (bends is not null) bends[m] = bend;
+                // (on a rollercoaster of a lap the car steers quicker the faster it goes over its top speed: a bend it can take at that
+                // speed it can take at any)
+                var steered = ReferenceTurn * Grip * bend;
+                v[m] = Math.Max(400, gravity > 0 ? steered < ReferenceTop * Top ? steered : ReferenceTop * Top * 4 : Math.Min(ReferenceTop * Top, steered));
+                ds[m] = Math.Sqrt(Sq(qx[next] - qx[m]) + Sq(qz[next] - qz[m])) * 512;
+            }
+            // braking before bends and pulling away after them, two rounds each way (the lap is a loop)
+            // (a sprint's from its start to its end, once each way)
+            var last = open ? count - 1 : count;
+            for (var round = 0; round < 2 && gravity <= 0; round++)
+            {
+                for (var i = last - 1; i >= 0; i--) v[i] = Math.Min(v[i], Math.Sqrt(Sq(v[W(i + 1)]) + 2 * ReferenceBrake * ds[i]));
+                for (var i = 0; i < last; i++) v[W(i + 1)] = Math.Min(v[W(i + 1)], Math.Sqrt(Sq(v[i]) + 2 * ReferenceAccel * Top * ReferencePull(v[i]) * ds[i]));
+            }
+            // ... on a rollercoaster of a lap, with the slopes: the engine up to its share of the top speed, the slope's pull, the drag on
+            // speed over the top gear's; and the slope counted when braking
+            var top = ReferenceTop * Top;
+            for (var round = 0; round < 3 && gravity > 0; round++)
+            {
+                for (var i = 0; i < last; i++)
+                {
+                    var a = slopePull[i];
+                    if (v[i] < top * share[i]) a += ReferenceAccel * Top * ReferencePull(v[i] / share[i]);
+                    if (v[i] > top) a -= EngineOverspeedDrag * (v[i] - top);
+                    var reach2 = Sq(v[i]) + 2 * a * ds[i];
+                    if (a < 0 && v[i] >= top * share[i] && reach2 < Sq(top * share[i])) reach2 = Sq(top * share[i]);
+                    v[W(i + 1)] = Math.Min(v[W(i + 1)], reach2 > 400.0 * 400.0 ? Math.Sqrt(reach2) : 400);
+                }
+                for (var i = last - 1; i >= 0; i--)
+                    v[i] = Math.Min(v[i], Math.Sqrt(Sq(v[W(i + 1)]) + 2 * Math.Max(ReferenceBrake / 4, ReferenceBrake - slopePull[i]) * ds[i]));
+            }
+            var time = 0.0;
+            for (var m = 0; m < count; m++) time += ds[m] / v[m];
+            return time;
+        }
+    }
+
+    // The quickest line the search finds from `off`, or `off` itself where it finds none quicker. Given only what the answer depends on
+    // -- the timer's sums, the line to start from, where it is held and how far across it may go -- and kept from one build to the next
+    // while those and this code stay the same (BuildMemo): the search times thousands of laps, 19 s of a build over all the tracks.
+    private static double[] Quickest(LapTimer timer, double[] off, bool[] held, double[] lo, double[] hi, double side) =>
+        BuildMemo.Run("racing line", () =>
+        {
+            var count = timer.count; var open = timer.open;
+            var controls = Enumerable.Range(0, (count + SearchSpacing - 1) / SearchSpacing).Select(j => j * SearchSpacing).ToArray();
+            double[] Expand(double[] c)
+            {
+                var o = new double[count];
+                for (var j = 0; j < controls.Length; j++)
+                {
+                    int m0 = controls[j], m1 = j + 1 < controls.Length ? controls[j + 1] : count;
+                    var c1 = j + 1 < controls.Length ? c[j + 1] : open ? c[j] : c[0];
+                    for (var m = m0; m < m1; m++) o[m] = c[j] + (c1 - c[j]) * (m - m0) / (m1 - m0);
+                }
+                for (var m = 0; m < count; m++) o[m] = held[m] ? side : Math.Clamp(o[m], lo[m], hi[m]);
+                return o;
+            }
+            var smoothed = timer.Time(off);
+            var ctrl = controls.Select(m => off[m]).ToArray();
+            var best = timer.Time(Expand(ctrl));
+            foreach (var step in SearchSteps)
+                for (var round = 0; round < 3; round++)
+                {
+                    var improved = false;
+                    for (var j = 0; j < controls.Length; j++)
+                    {
+                        if (held[controls[j]]) continue;
+                        foreach (var d in new[] { step, -step })
+                        {
+                            var saved = ctrl[j];
+                            ctrl[j] = saved + d;
+                            var t = timer.Time(Expand(ctrl));
+                            if (t < best - 1e-4) { best = t; improved = true; break; }
+                            ctrl[j] = saved;
+                        }
+                    }
+                    if (!improved) break;
+                }
+            var searched = Expand(ctrl);
+            return best < smoothed ? searched : off;
+        });
 
     // A driver's line from the start through where the cars drive where they like, taken another way (RaceTrackPlan.OpenRoutes): its points
     // from its first to the one nearest the route's end replaced by the route's, a cell apart, at the floor's height there, each with its
@@ -5093,6 +5118,10 @@ internal static class RaceTrackBuilder
         // (a raised road wider than a ground road's verge -- the Emerald Moon's, as wide as the reactor's dish -- is looked for further out)
         var look = raised ? Math.Max(8, (roads![0].RaisedHalfs is { Length: > 0 } wide ? wide.Max() : o.RaisedHalfWidth) + 1.5) : 8;
         var cut = 0;
+        // (the roads near a cell, asked once: the decors' boxes lie over one another, and the same cells were asked about again and again
+        // -- 16 s of a build. Nothing here moves a road)
+        var nearCell = new Dictionary<(int, int), List<RoadHit>>();
+        List<RoadHit> NearCell(int x, int z) => nearCell.TryGetValue((x, z), out var have) ? have : nearCell[(x, z)] = index.Near(x + 0.5, z + 0.5, look, raised ? 8 : 2);
         foreach (var (cx, cz, cube) in IslandOps.CubeCells(island))
         {
             var remove = new List<IslandDecor>();
@@ -5107,7 +5136,7 @@ internal static class RaceTrackBuilder
                 var roof = double.MaxValue;
                 for (var z = z0; z <= z1 && (!hit || raised); z++)
                 for (var x = x0; x <= x1 && (!hit || raised); x++)
-                    foreach (var h in index.Near(x + 0.5, z + 0.5, look, raised ? 8 : 2))
+                    foreach (var h in NearCell(x, z))
                     {
                         // a raised road passes over what stands on the ground: only what reaches into its own space is in its way
                         if (h.Raised)

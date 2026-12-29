@@ -28,14 +28,63 @@ internal sealed class HqrArchive
     // the native engine's own HQF_NbRes()) instead.
     public static int CountEntries(string path)
     {
-        var bytes = File.ReadAllBytes(path);
-        if (bytes.Length < 4) return 0;
+        // (its first word only: the race track build asks this of BODY.HQR and the islands' OBLs hundreds of times, megabytes each)
+        Span<byte> bytes = stackalloc byte[4];
+        using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1))
+            if (file.ReadAtLeast(bytes, 4, throwOnEndOfStream: false) < 4) return 0;
         var tableBytes = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
         var slots = (int)(tableBytes / 4);
         return Math.Max(0, slots - 1);
     }
 
     public static HqrArchive Open(string path) => FromBytes(File.ReadAllBytes(path));
+
+    // Open(path).IsValid(index) and Open(path).Read(index), reading only the file's table and the one entry: the same answers and the
+    // same errors, without the megabytes round them (the race track build asks for a scene of SCENE.HQR thousands of times: 27 s of a
+    // build were spent reading the whole file each time).
+    public static bool IsValidInFile(string path, int index)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1);
+        return Entry(file, index, out _) >= 0;
+    }
+
+    public static byte[] ReadFromFile(string path, int index)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1);
+        var offset = Entry(file, index, out var stored);
+        if (offset < 0) throw new ArgumentOutOfRangeException(nameof(index));
+        Span<byte> head = stackalloc byte[10];
+        file.Position = offset;
+        file.ReadExactly(head);
+        var size = checked((int)BinaryPrimitives.ReadUInt32LittleEndian(head));
+        var compressedSize = checked((int)stored);
+        var method = BinaryPrimitives.ReadInt16LittleEndian(head[8..]);
+        var source = new byte[compressedSize];
+        file.ReadExactly(source);
+        if (method == 0) return source;
+        if (method is not (1 or 2)) throw new InvalidDataException($"Unsupported HQR compression method {method}.");
+        return DecodeLz(source, size, method + 1);
+    }
+
+    // Where the entry is in the file and its stored size, as FromBytes and IsValid find them; -1 for one IsValid refuses
+    private static long Entry(FileStream file, int index, out uint stored)
+    {
+        stored = 0;
+        var length = file.Length;
+        // (a file too big for one array can't be opened whole either)
+        if (length > Array.MaxLength) throw new IOException("The file is too long.");
+        if (length < 4) throw new InvalidDataException("The HQR file is too small.");
+        var word = new byte[4];
+        uint Word(long at) { file.Position = at; file.ReadExactly(word); return BinaryPrimitives.ReadUInt32LittleEndian(word); }
+        var count = Word(0);
+        if (count < 1 || count > length / 4) throw new InvalidDataException("The HQR index is invalid.");
+        if ((uint)index >= (uint)((int)count / 4)) return -1;
+        var offset = Word(index * 4L);
+        if (offset == 0 || offset > length - 10) return -1;
+        stored = Word(offset + 4);
+        if (stored > length - offset - 10) return -1;
+        return offset;
+    }
 
     // An archive of a file's bytes already in memory (one being changed entry by entry before it is written).
     public static HqrArchive FromBytes(byte[] data)

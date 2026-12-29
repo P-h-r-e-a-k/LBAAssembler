@@ -222,9 +222,9 @@ internal static class RaceSounds
     // open vowel's formants ("yeah", "hey", "oh", "ah"), at its own pitch, rising as it shouts and falling away, starting in the first half
     // second; under them the room's roar, noise through a band round 1 kHz; as loud as the race's sounds
     public const string CheerFile = "BOXCHEER.WAV";
-    public static byte[] Cheer() => Shouts(2.4, 40, 1211, 0.5, 0);
+    public static byte[] Cheer() => BuildMemo.Run("cheer", () => Shouts(2.4, 40, 1211, 0.5, 0));
     // A stand full of people as a car goes by: some thirty voices coming in over a second and more, and `claps` hands clapping through it
-    public static byte[] StandCheer() => Shouts(4.2, 34, 1228, 1.9, 26);
+    public static byte[] StandCheer() => BuildMemo.Run("cheer", () => Shouts(4.2, 34, 1228, 1.9, 26));
     // (`voices` shouts, each starting within `spread` seconds, over a roar, and so many people clapping)
     private static byte[] Shouts(double Seconds, int voices, int seed, double spread, int claps)
     {

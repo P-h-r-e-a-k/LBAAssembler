@@ -147,6 +147,8 @@ internal static class Program
         // (temporary files on E:, not the system drive's %TEMP% -- the user, 2026-10-22)
         if (Directory.Exists(@"E:\dump\TEMP")) { Environment.SetEnvironmentVariable("TMP", @"E:\dump\TEMP"); Environment.SetEnvironmentVariable("TEMP", @"E:\dump\TEMP"); }
         var command = args.Length > 0 ? args[0] : "stats";
+        // (LBA_BUILD_CACHE=<folder>: the race track build keeps its long sums there -- BuildMemo -- and what it kept and made is said at the end)
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { foreach (var line in LBAAssembler.Terrain.BuildMemo.Report()) Console.Error.WriteLine(line); };
         // (RT_CULTURE=ru-RU: run as a machine with that language set does -- its decimal comma -- to test what the editor writes there)
         if (Environment.GetEnvironmentVariable("RT_CULTURE") is { Length: > 0 } culture)
         {

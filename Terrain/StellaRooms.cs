@@ -299,12 +299,16 @@ internal static class StellaRooms
         var libraryEntry = header.Bll + raw[0];
         var library = bkg.Read(libraryEntry);
         var shape = Lba2GridBackend.ToLba1Shape(raw);
+        // (the grid's cells read out once: Lba1GridEdit.Get reads the whole grid out again for each cell it is asked for, and the loops
+        // below ask for every cell of it, a dozen times over -- 23 s of a build)
+        var shapeCells = Lba1GridCodec.Decode(shape);
+        Lba1GridCell Shape(int x, int y, int z) { var i = ((z * 64 + x) * 25 + y) * 2; return new Lba1GridCell(x, y, z, shapeCells[i], shapeCells[i + 1]); }
         byte[]? Brick(int b) => b >= 0 && b < header.MaxBrk && !bkg.IsEmpty(header.Brk + b) ? bkg.Read(header.Brk + b) : null;
         var palette = HqrArchive.Open(Path.Combine(gameDirectory, "RESS.HQR")).Read(0);
         const int Size = 64, Height = 25;
         var used = new HashSet<int>();
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
-        { var c = Lba1GridEdit.Get(shape, x, y, z); if (c.Block != 0) used.Add(c.Block); }
+        { var c = Shape(x, y, z); if (c.Block != 0) used.Add(c.Block); }
         // the stucco: the west wall's commonest colour ramp
         var counts = new int[16];
         Citadel.CitadelMuseum.Repaint(library, WestWall, Brick, (x, y, c) => { counts[c >> 4]++; return c; });
@@ -347,7 +351,7 @@ internal static class StellaRooms
         int B(int b) => swap.TryGetValue(b, out var n) ? n : b;
         var set = new Dictionary<(int, int, int), (int Block, int Pos)>();
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
-        { var c = Lba1GridEdit.Get(shape, x, y, z); if (swap.ContainsKey(c.Block)) set[(x, y, z)] = (swap[c.Block], c.Pos); }
+        { var c = Shape(x, y, z); if (swap.ContainsKey(c.Block)) set[(x, y, z)] = (swap[c.Block], c.Pos); }
         for (var y = 6; y <= 9; y++)
         {
             set[(WallX, y, VentZ)] = (B(WestWall), 35 + y - 6);
@@ -365,20 +369,20 @@ internal static class StellaRooms
         var office = new Dictionary<(int, int, int), (int Block, int Pos)>(set);
         var deskGone = new HashSet<(int, int)>();
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
-            if (Furniture.Contains(Lba1GridEdit.Get(shape, x, y, z).Block)) { office[(x, y, z)] = (0, 0); deskGone.Add((x, z)); }
+            if (Furniture.Contains(Shape(x, y, z).Block)) { office[(x, y, z)] = (0, 0); deskGone.Add((x, z)); }
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
-        { var c = Lba1GridEdit.Get(shape, x, y, z); if (c.Block == 0 && c.Pos != 0 && deskGone.Contains((x, z))) office[(x, y, z)] = (0, 0); }
+        { var c = Shape(x, y, z); if (c.Block == 0 && c.Pos != 0 && deskGone.Contains((x, z))) office[(x, y, z)] = (0, 0); }
         // (his wall lamp on the east wall by the bed's foot gone, the wall's own block there -- as in the dressing room; the user, 2026-11-17,
         // "let's remove this wall light")
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
-            if (Lba1GridEdit.Get(shape, x, y, z).Block == WallLamp) office[(x, y, z)] = (B(EastWallBlock), 0);
+            if (Shape(x, y, z).Block == WallLamp) office[(x, y, z)] = (B(EastWallBlock), 0);
         // (and the floor's shadows his desk and armchairs cast, darker tiles: the plain floor's tile there, its four by four pattern)
         for (var x = DeskShadowX0; x <= DeskShadowX1; x++) for (var z = DeskShadowZ0; z <= DeskShadowZ1; z++)
-            if (Lba1GridEdit.Get(shape, x, 0, z).Block is FloorShadow or FloorShadow2) office[(x, 0, z)] = (B(FloorTile), x % 4 + 4 * (z % 4));
+            if (Shape(x, 0, z).Block is FloorShadow or FloorShadow2) office[(x, 0, z)] = (B(FloorTile), x % 4 + 4 * (z % 4));
         var plantMoved = 0;
         for (var x = PlantX; x <= PlantX + 1; x++) for (var z = PlantZ; z <= PlantZ + 1; z++) for (var y = 1; y < Height; y++)
         {
-            var c = Lba1GridEdit.Get(shape, x, y, z);
+            var c = Shape(x, y, z);
             if (c.Block != DressGone2 && !(c.Block == 0 && c.Pos != 0)) continue;
             office[(x, y, z)] = (0, 0);
             office[(x, y, z + PlantMoveZ)] = (B(c.Block), c.Pos);
@@ -396,7 +400,7 @@ internal static class StellaRooms
             catch (InvalidDataException e) { log.Add($"Stella Entities' office: block {block} left orange -- {e.Message}"); }
         }
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
-        { var c = Lba1GridEdit.Get(shape, x, y, z); if (curtains.TryGetValue(c.Block, out var to) && !office.ContainsKey((x, y, z))) office[(x, y, z)] = (to, c.Pos); }
+        { var c = Shape(x, y, z); if (curtains.TryGetValue(c.Block, out var to) && !office.ContainsKey((x, y, z))) office[(x, y, z)] = (to, c.Pos); }
         bkg.SetStored(libraryEntry, library);
         if (header.MaxBll < (uint)library.Length) header.MaxBll = (uint)library.Length;
         int Insert(Dictionary<(int, int, int), (int Block, int Pos)> cells, string what)
@@ -422,13 +426,13 @@ internal static class StellaRooms
         var bare = new Dictionary<(int, int, int), (int Block, int Pos)>(set);
         var cleared = new HashSet<(int, int)>();
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
-            if (Furniture.Contains(Lba1GridEdit.Get(shape, x, y, z).Block)) { bare[(x, y, z)] = (0, 0); cleared.Add((x, z)); }
+            if (Furniture.Contains(Shape(x, y, z).Block)) { bare[(x, y, z)] = (0, 0); cleared.Add((x, z)); }
         // (the dressing room's too, the user, 2026-11-17: Rick's sofa, the plant by the lockers, the wall lamp the folding screen stood
         // against -- the wall's own block there instead; and the invisible solid cells left over his furniture, "an invisible barrier where
         // the desk previously was")
         for (var z = 0; z < Size; z++) for (var y = 0; y < Height; y++) for (var x = 0; x < Size; x++)
         {
-            var cell = Lba1GridEdit.Get(shape, x, y, z);
+            var cell = Shape(x, y, z);
             if (cell.Block is DressGone1 or DressGone2) bare[(x, y, z)] = (0, 0);
             else if (cell.Block == WallLamp) bare[(x, y, z)] = (EastWallBlock, 0);
             else if (cell.Block == 0 && cell.Pos != 0 && cleared.Contains((x, z))) bare[(x, y, z)] = (0, 0);

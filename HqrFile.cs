@@ -31,6 +31,17 @@ internal sealed class HqrFile
     // The slot count of the table of `hqr` (how many entries it can address).
     public static int CountSlots(byte[] hqr) => ReadTable(hqr).Offsets.Length - 1;
 
+    // CountSlots(File.ReadAllBytes(path)) from the file's start alone: the table is read a word at a time until the first entry, and
+    // given up as implausible past its 100,001st word -- so those words say all that the whole file would.
+    public static int CountSlotsInFile(string path)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1);
+        if (file.Length > Array.MaxLength) throw new IOException("The file is too long.");
+        var start = new byte[(int)Math.Min(file.Length, 100_002 * 4)];
+        file.ReadExactly(start);
+        return CountSlots(start);
+    }
+
     public static HqrFile Parse(byte[] hqr)
     {
         var (offsets, tableBytes) = ReadTable(hqr);
@@ -53,7 +64,10 @@ internal sealed class HqrFile
                 else
                 {
                     firstSlotOf[o] = i;
-                    var next = distinct.FirstOrDefault(d => d > o);
+                    // (the next entry's start: `distinct` is in order and has `o` in it. Looked for from its first each time, a file of
+                    // LBA_BKG.HQR's 18,000 entries took seconds to read, and the build reads such files hundreds of times)
+                    var at = distinct.BinarySearch(o);
+                    var next = at + 1 < distinct.Count ? distinct[at + 1] : 0u;
                     var end = next == 0 ? hqr.Length : (int)next;
                     slot.Extent = hqr.AsSpan((int)o, end - (int)o).ToArray();
                 }

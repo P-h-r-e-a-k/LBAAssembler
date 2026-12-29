@@ -71,11 +71,12 @@ internal sealed class SceneStore
     public int Entry(int scene) => Game == SceneGame.Lba1 ? scene : scene + 1;
 
     // Scenes the game has (LBA1 0..119, LBA2 0..221): the table's slots, less LBA2's size record.
-    public int SceneCount => HqrFile.CountSlots(File.ReadAllBytes(ScenePath)) - (Game == SceneGame.Lba2 ? 1 : 0);
+    // (each of these three reads what it needs of the file, not the whole of it: HqrFile.CountSlotsInFile, HqrArchive.IsValidInFile)
+    public int SceneCount => HqrFile.CountSlotsInFile(ScenePath) - (Game == SceneGame.Lba2 ? 1 : 0);
 
-    public bool SceneExists(int scene) => scene >= 0 && HqrArchive.Open(ScenePath).IsValid(Entry(scene));
+    public bool SceneExists(int scene) => scene >= 0 && HqrArchive.IsValidInFile(ScenePath, Entry(scene));
 
-    public byte[] LoadRecord(int scene) => HqrArchive.Open(ScenePath).Read(Entry(scene));
+    public byte[] LoadRecord(int scene) => HqrArchive.ReadFromFile(ScenePath, Entry(scene));
 
     public SceneModel Load(int scene) => SceneSerializer.Parse(Game, LoadRecord(scene));
 

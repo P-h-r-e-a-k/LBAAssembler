@@ -313,7 +313,12 @@ internal sealed class BrickBake
     }
 
     // The things in the cells (x0, y0, z0) to (x1, y1, z1), inclusive, as bricks: only those with something of them in
-    public Dictionary<(int X, int Y, int Z), GphImage> Bricks(int x0, int y0, int z0, int x1, int y1, int z1)
+    // (kept from one build to the next while nothing of the picture changes -- the things, their skins' code, the lamps, the colours:
+    // BuildMemo. The rooms' pictures are a quarter of a build's time)
+    public Dictionary<(int X, int Y, int Z), GphImage> Bricks(int x0, int y0, int z0, int x1, int y1, int z1) =>
+        BuildMemo.Run("bricks", () => Render(x0, y0, z0, x1, y1, z1));
+
+    private Dictionary<(int X, int Y, int Z), GphImage> Render(int x0, int y0, int z0, int x1, int y1, int z1)
     {
         int left = (x0 - z1) * 24, right = (x1 - z0) * 24 + Wide, top = (x0 + z0) * 12 - y1 * 15, bottom = (x1 + z1) * 12 - y0 * 15 + High;
         int w = right - left, h = bottom - top;
@@ -450,7 +455,9 @@ internal sealed class BrickBake
     {
         private readonly Vector3[] palette;
         private readonly byte[] used;
-        private readonly Dictionary<int, byte> near = new();
+        // (the colours asked for before, by their top seven bits of red, green and blue: the answer, never 0. A table, not a dictionary
+        // under a lock: the bake's rows are worked on side by side, and they spent more time waiting for the lock than colouring)
+        [BuildMemo.Scratch] private readonly byte[] near = new byte[1 << 21];
         public Colours(byte[] palette, IEnumerable<GphImage> bricks, int least = 40)
         {
             var scale = palette.Take(768).Max() <= 63 ? 4 : 1;
@@ -469,8 +476,8 @@ internal sealed class BrickBake
         {
             var dither = (Bayer[(y & 3) * 4 + (x & 3)] - 7.5f) * 0.45f;
             int r = (int)Math.Clamp(colour.X + dither, 0, 255), g = (int)Math.Clamp(colour.Y + dither, 0, 255), b = (int)Math.Clamp(colour.Z + dither, 0, 255);
-            var key = r >> 1 << 16 | g >> 1 << 8 | b >> 1;
-            lock (near) if (near.TryGetValue(key, out var have)) return have;
+            var key = r >> 1 << 14 | g >> 1 << 7 | b >> 1;
+            if (near[key] is var have and not 0) return have;
             byte best = 0;
             var least = float.MaxValue;
             foreach (var i in used)
@@ -479,7 +486,7 @@ internal sealed class BrickBake
                 var e = d.X * d.X * 0.35f + d.Y * d.Y * 0.5f + d.Z * d.Z * 0.15f;
                 if (e < least) { least = e; best = i; }
             }
-            lock (near) near[key] = best;
+            near[key] = best;
             return best;
         }
     }
