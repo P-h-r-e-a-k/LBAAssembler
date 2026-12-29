@@ -451,6 +451,9 @@ internal static class RaceTrackService
     // island with a track in each of its files, the other file's plan when it isn't the one built into the program.
     public sealed record TrackBuild(RaceTrackPlan Plan, RaceTrackOptions Options, RaceTrackPlan? TwinPlan = null);
 
+    // What Build's progress says once every track is built, while it makes what all of them share
+    public const string AfterTracks = "The cars, the story's travels and the build's check";
+
     public static BuildResult Build(string gameDirectory, RaceTrackPlan plan, RaceTrackOptions options, RaceTrackPlan? twinPlan = null) =>
         Build(gameDirectory, new[] { new TrackBuild(plan, options, twinPlan) });
 
@@ -690,6 +693,9 @@ internal static class RaceTrackService
                     where = $"{options.Island.Name}'s track in the storm ({options.Island.IleFile}) starts in scene {scenes.StartScene}, its track once the storm is over ({options.Island.TwinIleFile}) in scene {fine.StartScene}.";
                 if (where.Length > 0) starts.Add(where);
             }
+            // (what is left takes a while too, and belongs to no track: said, so that whoever times the build's parts can tell it from
+            // the last track's)
+            progress?.Report(new(before / whole, AfterTracks));
             // (the crystal lift's core: Volcano Island's decor and the scene the temple's plate goes down to, once that island's track
             // has made its file -- CrystalLift.InstallCore)
             if (crystalCore) { if (tracks.Count > 1) log.Add("==== The crystal lift ===="); log.AddRange(LBAAssembler.Terrain.CrystalLift.CrystalLift.InstallCore(gameDirectory)); }
