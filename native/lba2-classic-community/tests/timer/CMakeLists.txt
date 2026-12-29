@@ -67,3 +67,19 @@ set_target_properties(test_breakpoint_clock PROPERTIES CXX_STANDARD 11)
 add_test(NAME test_breakpoint_clock COMMAND test_breakpoint_clock)
 
 register_host_test(test_breakpoint_clock)
+
+# The game clock over a stalled machine: one long gap banked in part, the rest dropped and counted.
+add_executable(test_stall test_stall.cpp
+    ${CMAKE_SOURCE_DIR}/LIB386/SYSTEM/TIMER.CPP)
+
+target_include_directories(test_stall PRIVATE
+    ${CMAKE_SOURCE_DIR}/LIB386/H
+)
+
+target_link_libraries(test_stall PRIVATE lba2_platform SDL3::SDL3)
+
+set_target_properties(test_stall PROPERTIES CXX_STANDARD 11)
+
+add_test(NAME test_stall COMMAND test_stall)
+
+register_host_test(test_stall)

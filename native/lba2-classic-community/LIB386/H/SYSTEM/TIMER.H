@@ -33,6 +33,9 @@ void RestoreTimer();
 // The game time SaveTimer kept (what RestoreTimer will put back) while one is kept -- a menu open over the game; TimerRefHR otherwise.
 U32 Timer_SavedRefHR(void);
 void SetTimerHR(U32 time);
+// The time the game clock has left out because the machine stalled (TIMER.CPP STALL_MS), in all, ms: for a race
+// against players whose own machines went on meanwhile.
+U32 Timer_StallsDropped(void);
 
 // --- Fixed-dt deterministic clock (harness-only) -----------------------------
 // When enabled, ManageTime() advances from an internal virtual clock stepped by

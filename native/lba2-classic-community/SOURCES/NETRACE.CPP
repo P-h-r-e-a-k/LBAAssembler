@@ -34,6 +34,7 @@
 
 #include <SDL3/SDL.h>
 #include <SYSTEM/LOG.H>
+#include <SYSTEM/TIMER.H>
 #include "INPUT_BINDINGS.H"         // (two players at one keyboard: TwoKeys)
 
 #include <math.h>
@@ -101,6 +102,7 @@ static int s_selfReady = 0, s_goSent = 0, s_goPending = 0;
 static uint32_t s_announcedAt = 0, s_wentAt = 0, s_pingAt = 0;
 static int s_racing = 0;                    // a race announced and not yet gone
 static int s_live = 0;                      // (the host) a race under way
+static uint32_t s_stallsAtGo = 0;           // Timer_StallsDropped() at the race's go
 static int s_lateMs = 0;                    // this game joined a race under way, this long after its go
 static uint32_t s_lateAt = 0;
 static uint32_t s_content = 0;
@@ -771,6 +773,7 @@ int RaceNet_Go(void) {
     SDL_LockMutex(s_lock);
     const int go = s_goPending;
     s_goPending = 0;
+    if (go) s_stallsAtGo = Timer_StallsDropped();
     // (joined late: its race began this long ago -- a time is from the race's go, every player's)
     if (go && s_lateMs) { s_lateMs += (int)((uint32_t)SDL_GetTicks() - s_lateAt); s_lateAt = (uint32_t)SDL_GetTicks(); }
     SDL_UnlockMutex(s_lock);
@@ -1235,11 +1238,12 @@ int RaceNet_SelfFinish(void) {
 
 void RaceNet_Finished(int ms) {
     if (!s_kit) return;
+    ms += s_lateMs + (int)(Timer_StallsDropped() - s_stallsAtGo);       // (this machine stood still; the others' did not)
     uint8_t b[8], *p = b;
     *p++ = M_FINISH;
-    Put32(&p, ms + s_lateMs);
+    Put32(&p, ms);
     SDL_LockMutex(s_lock);
-    s_selfFinish = ms + s_lateMs;
+    s_selfFinish = ms;
     NetKit_Broadcast(s_kit, b, (int)(p - b), 1);
     SDL_UnlockMutex(s_lock);
     Log_Info("[racenet] finished in %d ms", ms);

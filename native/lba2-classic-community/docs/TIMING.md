@@ -85,6 +85,7 @@ void ManageTime() {
     TimerSystemHR = nowSample;
 
     if (!TimerLock) {
+        // a gap longer than STALL_MS moves LastTime up first: only STALL_MS of it is banked
         TimerRefHR += TimerSystemHR - LastTime;
         LastTime = TimerSystemHR;
     }
@@ -100,6 +101,17 @@ symbol with an empty default beside the call, so LIB386 carries no dependency on
 Note that `LastTime` is updated inside the same `!TimerLock` guard as the accumulation. Both are
 skipped while locked, so a lock holds the game clock still *and* preserves the delta source that
 the next unlocked call will measure from.
+
+### A stalled machine
+
+One reading banks `STALL_MS` (200 ms) at most. The clock is read many times a frame, so a longer
+gap between two readings is the machine's: another program holding the disk or the graphics card,
+the window held by its title bar. The main loop has one step for whatever has been banked past
+`FIXED_TIMESTEP_MAX_STEPS`, so a gap banked whole moves every object that far at once: a car at
+speed past its road's edge, a lift past its stop. The rest of the gap is dropped, as a pause's is,
+and added up in `Timer_StallsDropped()`, which an online race puts back on the player's time
+([SOURCES/NETRACE.CPP](../SOURCES/NETRACE.CPP)). The pinned clock is left alone, whatever its step.
+A lock held longer than this around work is cut the same way. `tests/timer/test_stall.cpp`.
 
 ### Direct writers
 

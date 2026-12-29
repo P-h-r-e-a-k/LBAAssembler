@@ -23,6 +23,7 @@ volatile S32 CmptMemoTimerRef;
 static U32 MemoTimerRefHR;
 U32 LastTime;
 U32 LastEvaluate;
+static U32 StallsDropped = 0; // see Timer_StallsDropped (TIMER.H)
 
 // FPS re-evaluation window (ms). The on-screen counter (AffNbFps) and the
 // --dump-state "fps" field both read NbFramePerSecond, which is recomputed
@@ -39,6 +40,12 @@ U32 LastEvaluate;
 // time, and anything longer is given up, because repaying it is the game running fast. A scene
 // load repaid inside the fade that follows it leaves nothing of the fade to see.
 #define PACE_GIVEUP_MS 32
+
+// The most game time one reading of the clock may bank (ms). The clock is read many times a frame, so a gap this
+// long is the machine's: another program holding the disk or the graphics card, the window held by its title bar.
+// Banked whole, every object covers it in one step: a car at speed is past its road's edge, a lift past its stop.
+// Rather than that, the game stands still as long as the machine did and goes on from there.
+#define STALL_MS 200
 
 // Fixed-dt deterministic clock (harness-only). Inert unless Timer_EnableFixedDt() is
 // called: while active, ManageTime() reads FixedDtNow instead of g_platform.system.ticks_ms().
@@ -280,6 +287,10 @@ void Timer_FixedDtPump() {
     Record_WaitHook();
 }
 
+U32 Timer_StallsDropped(void) {
+    return StallsDropped;
+}
+
 S32 Timer_FixedDtActive() {
     return FixedDtActive;
 }
@@ -394,6 +405,12 @@ void ManageTime() {
     TimerSystemHR = nowSample;
 
     if (!TimerLock) {
+        // (the pinned clock never stalls, whatever step it was given)
+        const S32 stall = FixedDtActive ? 0 : (S32)(TimerSystemHR - LastTime) - STALL_MS;
+        if (stall > 0) {
+            LastTime += stall;
+            StallsDropped += stall;
+        }
         TimerRefHR += TimerSystemHR - LastTime;
         // Only advance LastTime while unlocked. Previously LastTime advanced
         // unconditionally, so any ManageTime() call inside a Lock/Save window
