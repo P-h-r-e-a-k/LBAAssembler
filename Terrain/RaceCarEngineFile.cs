@@ -829,6 +829,8 @@ internal static class RaceCarEngineFile
                 text.Append($"hover_helmet={Citadel.CitadelOveralls.HelmetSlot} {Citadel.CitadelOveralls.HelmetBody}\n");
                 // (the Desert beach's hovercraft for hire: RACEMOD.CPP hovercraft=, RaceTrackStory.Hovercraft)
                 text.Append(RaceTrackStory.HovercraftLine);
+                // (Dottie's note and wedge at the islet's cave mouth, from it: hover_talk=, car_still=, RaceTrackStory.DottieIslet)
+                text.Append(RaceTrackStory.IsletAfloatLines);
                 // (the Imperial Hotel's lift car: the floor's music stopped as it loads, its own tune played in it -- RACEMOD.CPP quiet_scene=)
                 text.Append($"quiet_scene={OtringalHotel.LiftCar}\n");
                 // (the Dean's exam pages, driven over on the Desert: an icon in the screen's corner, not the box that stops Twinsen --

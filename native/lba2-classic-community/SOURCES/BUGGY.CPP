@@ -310,6 +310,7 @@ void LeaveBuggy(U8 newcomportement) {
 
     // recherche pos libre pour Twinsen autour
     PosObjetAroundAnother(NUM_BUGGY, NUM_PERSO);
+    RaceMod_HoverAshore();
 }
 
 //■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■

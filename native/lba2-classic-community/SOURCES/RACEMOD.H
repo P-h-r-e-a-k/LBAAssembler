@@ -48,6 +48,7 @@ S32 RaceMod_KeepsView(void);
 
 // The current gear (1..Gears), and gear changes: X up, Z down (edges of the keys), or by themselves.
 S32 RaceMod_Gear(void);
+void RaceMod_HoverAshore(void); // (got out of the hired hovercraft before its talk place: onto that place, off the bow)
 void RaceMod_ResetGear(void);
 void RaceMod_UpdateGear(S32 speed);
 

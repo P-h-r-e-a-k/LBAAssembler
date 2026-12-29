@@ -146,10 +146,11 @@ internal static partial class RaceTrackStory
     public sealed record IsletRock(int Generic, int X, int Y, int Z, int Beta, int Wait, (int X, int Y, int Z)[] Roll);
     public static readonly IsletRock[] IsletRocks =
     {
-        // the two big ones across the mouth's gap (their boxes over the door's zone while they stand), the third on top of them
+        // the two big ones across the mouth's gap (their boxes over the door's zone while they stand), the third on top of them: into the
+        // shallows at the side, out of a hydroglider's way in
         new(Citadel.CitadelProps.Boulder, 21400, 60, 19250, 300, 5, new[] { (21250, 200, 19000), (21050, 120, 18750), (20850, 80, 18550), (20650, 40, 18350) }),
         new(Citadel.CitadelProps.Boulder, 22250, 60, 19200, 1900, 6, new[] { (22500, 200, 19050), (22850, 120, 18950), (23200, 80, 18800), (23400, 60, 18700) }),
-        new(Citadel.CitadelProps.Boulder2, 21800, 950, 19550, 2900, 3, new[] { (21800, 700, 19250), (21750, 300, 18950), (21650, 120, 18500), (21450, 60, 18000), (21300, 0, 17600) }),
+        new(Citadel.CitadelProps.Boulder2, 21800, 950, 19550, 2900, 3, new[] { (21800, 700, 19250), (21750, 300, 18950), (21600, 120, 18500), (21200, 40, 17950), (20750, -60, 17450) }),
         // rubble before them: the one in the middle rolls off; the others, out of the way, stay
         new(Citadel.CitadelProps.SmallBoulder, 21750, 100, 18750, 1700, 2, new[] { (21500, 90, 18500), (21200, 60, 18250), (20850, 40, 18100) }),
         new(Citadel.CitadelProps.SmallBoulder, 20950, 60, 18950, 400, 0, Array.Empty<(int, int, int)>()),
@@ -160,6 +161,13 @@ internal static partial class RaceTrackStory
     // and lies askew
     public static readonly (int X, int Y, int Z, int Beta) IsletWedge = (22550, 110, 18700, 0), IsletWedgeOut = (22620, 100, 18520, 420);
     private const int WedgeReach = 900, RubbleReach = 1800, RockRollSpeed = 1700, RockSpin = 380;
+    // From the hired hydroglider, Talk/Search (W, End) as from the car (the user, 2026-12-29: "can we check if this also works when he's in the
+    // hydroglider to trigger Dottie's steps at 13, 15 - the note and the wedge in the rocks by the cave"): the engine stops it that near the
+    // mouth and the key is the islet's Action (RACEMOD.CPP hover_talk=). Its nose at the rocks he sits about 950 from the wedge and 1,450
+    // from the boulders. The wedge pulled, it draws back up the channel out of the way of the rocks, held till they lie (car_still=)
+    private const int AfloatWedge = 2400, AfloatLook = 1300, AfloatRubble = 2700, AfloatReach = 2700;
+    private static readonly (int X, int Z) IsletMouth = (21900, 18900), AfloatBack = (22100, 15800);
+    internal static string IsletAfloatLines => $"car_still={HaciendaIslet} {IsletBusy} 0 {AfloatBack.X} {AfloatBack.Z}\nhover_talk={HaciendaIslet} {IsletMouth.X} {IsletMouth.Z} {AfloatReach}\n";
     // the shot over the landing (a camera zone, the scene's 1-3 the Hacienda's cut scene's): its cells x 40-45, z 34-37; its
     // target the mouth (cells, layers: x 42, y 2, z 37), looking south (beta 2048) from 37 degrees up (alpha 420), 7,000 off; 9 on and forced
     private const int IsletCamera = 4;
@@ -221,14 +229,8 @@ internal static partial class RaceTrackStory
             var rolling = rocks.Where((_, k) => IsletRocks[k].Roll.Length > 0).ToArray();
             var big = rocks.Take(3).ToArray();
 
-            var action = $@"        if ({Driving} != comportement_hero() && 0 == var_cube({IsletBusy}))
-        {{
-            if (12 <= var_game({HuntNotes}) && 13 >= var_game({HuntNotes}) && ({RubbleReach} > distance({big[0]}) || {RubbleReach} > distance({big[1]}) || {RubbleReach} > distance({big[2]})))
-            {{
-{Rubble()}            }}
-            else if ({WedgeReach} > distance_message({wedge}))
-            {{
-                if ({CaveOpen} <= var_game({DottieCave}))
+            // (what Action before the wedge does)
+            string Wedge() => $@"                if ({CaveOpen} <= var_game({DottieCave}))
                 {{
                     message({Say(IsletLine.WedgeDone)});
                 }}
@@ -244,7 +246,29 @@ internal static partial class RaceTrackStory
                 {{
                     message({Say(IsletLine.WedgeLook)});
                 }}
-            }}
+";
+            string RubbleNear(int reach) => string.Join(" || ", big.Select(r => $"{reach} > distance({r})"));
+            var action = $@"        if ({Driving} == comportement_hero() && 0 == var_cube({IsletBusy}))
+        {{
+            // (from the hydroglider: the note first, then the wedge from as far as its nose lets him, else the rocks)
+            if (12 <= var_game({HuntNotes}) && 13 >= var_game({HuntNotes}) && ({RubbleNear(AfloatRubble)}))
+            {{
+{Rubble()}            }}
+            else if ((15 <= var_game({HuntNotes}) && {AfloatWedge} > distance({wedge})) || {AfloatLook} > distance({wedge}))
+            {{
+{Wedge()}            }}
+            else if ({RubbleNear(AfloatRubble)})
+            {{
+{Rubble()}            }}
+        }}
+        if ({Driving} != comportement_hero() && 0 == var_cube({IsletBusy}))
+        {{
+            if (12 <= var_game({HuntNotes}) && 13 >= var_game({HuntNotes}) && ({RubbleNear(RubbleReach)}))
+            {{
+{Rubble()}            }}
+            else if ({WedgeReach} > distance_message({wedge}))
+            {{
+{Wedge()}            }}
             else if ({RubbleReach} > distance({big[0]}))
             {{
 {Rubble()}            }}

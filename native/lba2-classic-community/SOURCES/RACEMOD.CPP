@@ -304,7 +304,12 @@
  *                                the freighter's hull and its lift-off; set_dir_obj(0, NO_MOVE) takes him out of the car). <brake>: a car
  *                                that is driving comes to a stop at that many units a second each second, not at once, and what the
  *                                scene's people say meanwhile is said to him in it (2026-12-28: the Francos' refinery's gate). Up to four
- *                                scenes, a line each
+ *                                scenes, a line each. [<x> <z>] after it: held, the car draws back to there (2026-12-29: the hovercraft
+ *                                from the rocks before the islet's cave, as they come down -- StillBack)
+ *     hover_talk=<scene> <x> <z> <reach>   (2026-12-29) in that scene, the hired hovercraft that near (x, z): Talk/Search (W, End) stops it
+ *                                and is the scene's own Action, as on foot -- Dottie's note and her wedge at the islet's cave. Elsewhere it
+ *                                does nothing in it. And out of the hovercraft that near he stands at (x, z) itself, facing on past it, once nothing is in
+ *                                the way there (RaceMod_HoverAshore: the cave's mouth, its rocks rolled aside)
  *     car_dead=<var> <value> <text>   (2026-11-22) while the variable holds the value, Twinsen's car won't go: forward and back do nothing,
  *                                <text> over the screen as he tries (Otringal's race day, its ignition coil taken in the night)
  *     car_dead_until=<var> <value> <text>   (2026-12-14) car_dead='s words another text of his while <var> is under <value> (before he
@@ -2428,8 +2433,10 @@ static int s_heldVar = -1, s_heldValue = 0, s_heldScene = -1, s_heldCube = -1;
 static S32 s_heldX = 0, s_heldY = 0, s_heldZ = 0, s_heldBeta = 0;
 // car_still=: the scenes, each with its variable that holds the car and how hard it brakes to a stop (0: it stands at once)
 #define RACE_MAX_STILL 4
-static struct RACE_STILL { int Scene, Var, Brake; } s_stills[RACE_MAX_STILL];
+static struct RACE_STILL { int Scene, Var, Brake, Back, BackX, BackZ; } s_stills[RACE_MAX_STILL];
 static int s_nbStill = 0;
+// hover_talk=: its scene (-1 none), the place and how near it
+static int s_hoverTalkScene = -1, s_hoverTalkX = 0, s_hoverTalkZ = 0, s_hoverTalkReach = 0;
 static const RACE_STILL *CarStill(void) {
     for (int i = 0; i < s_nbStill; i++) if (s_stills[i].Scene == (int)NumCube && ListVarCube[s_stills[i].Var] != 0) return &s_stills[i];
     return NULL;
@@ -7143,10 +7150,15 @@ static void Load(const char *path, int carOnly = 0) {
                 s_openerQuiet[s_nbOpenerQuiet++] = q;
             }
         }
+        else if (!strcmp(key, "hover_talk")) {
+            if (sscanf(v, "%d %d %d %d", &s_hoverTalkScene, &s_hoverTalkX, &s_hoverTalkZ, &s_hoverTalkReach) != 4) s_hoverTalkScene = -1;
+        }
         else if (!strcmp(key, "car_still")) {
             int scene, var, brake = 0;
             if (s_nbStill < RACE_MAX_STILL && sscanf(v, "%d %d %d", &scene, &var, &brake) >= 2 && var >= 0 && var < MAX_VARS_CUBE) {
-                s_stills[s_nbStill].Scene = scene; s_stills[s_nbStill].Var = var; s_stills[s_nbStill++].Brake = brake;
+                RACE_STILL *still = &s_stills[s_nbStill++];
+                still->Scene = scene; still->Var = var; still->Brake = brake;
+                still->Back = sscanf(v, "%*d %*d %*d %d %d", &still->BackX, &still->BackZ) == 2;
             }
         }
         else if (!strcmp(key, "car_dead")) {
@@ -19228,6 +19240,17 @@ static U32 CarTalk(U32 input) {
     const int key = (input & I_ACTION_ALWAYS) != 0, pressed = key && !keyWas;
     keyWas = key;
     if (!key || Comportement != C_BUGGY) s_talkTo = -1;
+    // (from the hired hovercraft too, by what a scene has for him there -- the user, 2026-12-29: "can we check if this also works when he's
+    // in the hydroglider to trigger Dottie's steps at 13, 15 - the note and the wedge in the rocks by the cave". The key goes on to the
+    // scene's own Action, the hovercraft stopped for it: hover_talk=)
+    if (pressed && RaceMod_Active() && Comportement == C_BUGGY && NewCube == -1 && s_hoverOn && s_hoverTalkScene == (int)NumCube && !CarStill()) {
+        const double dx = ListObjet[NUM_PERSO].Obj.X - (double)s_hoverTalkX, dz = ListObjet[NUM_PERSO].Obj.Z - (double)s_hoverTalkZ;
+        if (dx * dx + dz * dz <= (double)s_hoverTalkReach * s_hoverTalkReach) {
+            ListBuggy[0].Speed = 0; ListBuggy[0].SpeedInc = 0;
+            Log_Info("[racemod] talk: scene %d, %.0f from its place, from the hovercraft", (int)NumCube, sqrt(dx * dx + dz * dz));
+        }
+        return input;
+    }
     if (!pressed || !RaceMod_Active() || Comportement != C_BUGGY || NewCube != -1 || s_hoverOn || s_ghostWatch) return input;
     if (RaceSetting() || s_phase == PHASE_GRID || FerryHolding() || TipsState() == 0 || TipsState() == 1) return input;
     if (s_flying >= 0 || s_arcOn >= 0 || s_loopOn >= 0 || s_loopState != LOOP_NONE || TimerRefHR < s_jetUntil) return input;
@@ -19434,6 +19457,7 @@ void RaceMod_LoadFile(const char *path) {
     RaceSteam_Reset();   // (steam_zone=: the story file's too)
     s_nbPlaques = 0; s_plaqueOn = -1;   // (plaque=: the story file's too)
     s_nbStill = 0;   // (car_still=: the story file's too)
+    s_hoverTalkScene = -1;   // (hover_talk=: the story file's)
     s_bout.On = 0; s_boxState = 0; s_boutFileTried = 0; s_boxHeld = 0; s_nbAchs = 0; s_cardLastVar = -1; s_cardSeen = -1; s_nbSlate = 0; s_bikeEntity = -1; s_bikeVar = -1; s_nbBikeScenes = 0; s_bikeWas = 0; s_dtScene = -1; s_nbDtBoards = 0; s_nbFerries = 0; s_ferryWasSet = 0; s_dtAskVar = -1; s_dtPracticeEntity = -1; s_dtPracticeActor = -1; s_dtHasFace = 0; s_dtStandCube = -1; s_nbDtFoe = 0; s_dtHasZoe = 0; s_dtOn = 0; s_bowlGame = -1; s_bowlInit = 0; s_nbReplay = 0; s_dsVar = -1; s_dsStep = -1; s_replayGold = -1; s_replayPending = 1; s_replayMs = 0; s_replayOver = 0; s_replayEndVar = -1; s_replayEndDelay = 0; s_replayEndDue = 0; s_hasReplayAt = 0; s_nbPools = 0; s_hasBoard = 0; s_poolSwimAnim = s_poolTreadAnim = s_poolDiveAnim = s_poolFlipAnim = -1; s_poolSplash = -1; s_hasPoolLadder = 0; s_poolPassVar = -1; s_poolPassScene = -1; s_poolRefusedCube = -1;   // (pool=, pool_board=, pool_anims=, pool_splash=, pool_ladder=: the story file's too)
     // (the camera's view: the new race file's camera=, or just behind the car)
     s_camView = RACE_VIEW_BEHIND; s_viewChosen = 0; s_viewW = 0;
@@ -29994,7 +30018,43 @@ static void HoverFan(int driven) {
     angle = fmod(angle + speed * step * 4096.0 / 1000.0, 4096.0);
     ObjSpin.Angle = (S32)angle & 4095;
 }
+// (hover_talk='s place, got out of the hired hovercraft that near it: he steps off its bow onto it, not to its side as from the car -- before
+// the islet's cave the side is a strip of sand behind a boulder, the hovercraft and the sea on its other sides)
+void RaceMod_HoverAshore(void) {
+    if (!RaceMod_Active() || !s_hoverOn || s_hoverTalkScene != (int)NumCube || CubeMode != CUBE_EXTERIEUR) return;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const T_OBJET *boat = &ListObjet[NUM_BUGGY];
+    const double dx = s_hoverTalkX - (double)boat->Obj.X, dz = s_hoverTalkZ - (double)boat->Obj.Z;
+    if (dx * dx + dz * dz > (double)s_hoverTalkReach * s_hoverTalkReach) return;
+    const S32 x = hero->Obj.X, y = hero->Obj.Y, z = hero->Obj.Z;
+    hero->Obj.X = s_hoverTalkX; hero->Obj.Z = s_hoverTalkZ;
+    hero->Obj.Y = CalculAltitudeObjet(s_hoverTalkX, s_hoverTalkZ, -1);
+    if (!CheckValidObjPos(NUM_PERSO, NUM_BUGGY)) { hero->Obj.X = x; hero->Obj.Y = y; hero->Obj.Z = z; return; }
+    hero->Obj.Beta = GetAngle2D(boat->Obj.X, boat->Obj.Z, s_hoverTalkX, s_hoverTalkZ) & 4095;
+    ClearRealAngle(hero);
+    Log_Info("[racemod] hovercraft: ashore at (%d,%d,%d), off its bow", (int)hero->Obj.X, (int)hero->Obj.Y, (int)hero->Obj.Z);
+}
+// (car_still='s last two numbers: held, the car draws back to that place, slower as it comes to it. It faces as it did)
+#define RACE_STILL_BACK 2000.0   // (units a second)
+static void StillBack(void) {
+    static S32 at = 0;
+    static double leftX = 0, leftZ = 0;
+    const S32 now = TimerRefHR, ms = now - at;
+    at = now;
+    const RACE_STILL *still = RaceMod_Active() && Comportement == C_BUGGY && NewCube == -1 ? CarStill() : NULL;
+    if (!still || !still->Back || ms <= 0 || ms > 200) { leftX = leftZ = 0; return; }
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double dx = still->BackX - hero->Obj.X, dz = still->BackZ - hero->Obj.Z, far = sqrt(dx * dx + dz * dz);
+    if (far < 2) return;
+    const double speed = far * 2 + 100 < RACE_STILL_BACK ? far * 2 + 100 : RACE_STILL_BACK, step = speed * ms / 1000 < far ? speed * ms / 1000 : far;
+    // (what whole units leave of a step, kept for the next)
+    leftX += dx * step / far; leftZ += dz * step / far;
+    const S32 mx = (S32)leftX, mz = (S32)leftZ;
+    leftX -= mx; leftZ -= mz;
+    hero->Obj.X += mx; hero->Obj.Z += mz;
+}
 static void HovercraftFrame(void) {
+    StillBack();
     if (s_hoverVar < 0 || s_hoverVar >= MAX_VARS_GAME || NewCube != -1) return;
     if (!s_hoverResolved) {
         s_hoverResolved = 1;
