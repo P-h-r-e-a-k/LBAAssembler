@@ -123,7 +123,9 @@ void ObjectInitAnim(T_OBJ_3D *obj, void *anim) {
         }
 
         U32 diff = obj->NbGroups - increasedToNbGroups;
-        U32 *nextOfsFrame = (U32 *)((U8 *)anim + (U64)obj->NextOfsFrame) + (increasedToNbGroups + 1) * 8;
+        // (8 bytes a group, as ANIM.ASM's esi+ebp*8+8: two U32 -- times 8 went on by 32 bytes a group, and the groups the new animation adds
+        // started from a pose further on in it, or from past its end. Upstream #1058, noctonca)
+        U32 *nextOfsFrame = (U32 *)((U8 *)anim + (U64)obj->NextOfsFrame) + (increasedToNbGroups + 1) * 2;
         U32 count = diff << 1;
         for (int i = 0; i < count; i++) {
             bufferAnim[i] = nextOfsFrame[i];

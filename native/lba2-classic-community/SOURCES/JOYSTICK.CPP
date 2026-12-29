@@ -45,6 +45,14 @@ static S32 s_virtualPad = 0;
 //***************************************************************************
 S32 JoystickDeadzone = 8000;
 
+// The menus' own deadzone (about a tenth of the way), under which a stick is at rest there and for "press any key", whatever the player's
+// deadzone for play: set to 0% a stick resting a little off its middle scrolled the menus on its own, the setting's own menu too
+// (upstream #1051, EPmager's report). How far the two sticks are pushed at the last poll of a real pad (squared; -1 none polled)
+#define MENU_DEADZONE 3277.0f
+static float s_leftPush = -1, s_rightPush = -1;
+static bool AtRestInMenus(float push) { return push >= 0 && push < MENU_DEADZONE * MENU_DEADZONE; }
+S32 JoystickMenuPush(void) { return !AtRestInMenus(s_leftPush); }
+
 static PlatformGamepad *s_gamepad = NULL;
 static U32 s_gamepadId = 0;
 static bool s_subsystemInit = false;
@@ -316,6 +324,7 @@ void UpdateJoystick(void) {
     s_firstPressedThisFrame = 0;
     s_rstickX = 0;
     s_rstickY = 0;
+    s_leftPush = s_rightPush = -1;
 
     if (s_gamepad == NULL) {
         return;
@@ -365,6 +374,8 @@ void UpdateJoystick(void) {
     s_rstickX = rx;
     s_rstickY = ry;
     s_lstickX = lx;
+    s_leftPush = (float)lx * lx + (float)ly * ly;
+    s_rightPush = (float)rx * rx + (float)ry * ry;
 
     ApplyStickDirection(lx, ly, K_GAMEPAD_LSTICK_LEFT, K_GAMEPAD_LSTICK_RIGHT,
                         K_GAMEPAD_LSTICK_UP, K_GAMEPAD_LSTICK_DOWN,
@@ -394,7 +405,12 @@ void UpdateJoystick(void) {
         if (pressed) {
             for (U32 b = 0; b < 8; b++) {
                 if (pressed & (1u << b)) {
-                    s_firstPressedThisFrame = ((i - (256 - 32)) << 3) | b;
+                    const U32 code = ((i - (256 - 32)) << 3) | b;
+                    // (a stick at rest is nobody pressing a key: MENU_DEADZONE)
+                    if ((AtRestInMenus(s_leftPush) && (code == K_GAMEPAD_LSTICK_LEFT || code == K_GAMEPAD_LSTICK_RIGHT || code == K_GAMEPAD_LSTICK_UP || code == K_GAMEPAD_LSTICK_DOWN)) ||
+                        (AtRestInMenus(s_rightPush) && (code == K_GAMEPAD_RSTICK_LEFT || code == K_GAMEPAD_RSTICK_RIGHT || code == K_GAMEPAD_RSTICK_UP || code == K_GAMEPAD_RSTICK_DOWN)))
+                        continue;
+                    s_firstPressedThisFrame = code;
                     return;
                 }
             }
@@ -512,7 +528,8 @@ S32 JoystickMenuNavOnly(void) {
     }
     S16 lx = g_platform.input.gamepad_axis(s_gamepad, PLATFORM_GAMEPAD_AXIS_LEFTX);
     S16 ly = g_platform.input.gamepad_axis(s_gamepad, PLATFORM_GAMEPAD_AXIS_LEFTY);
-    S16 dz = (S16)JoystickDeadzone;
+    // (never less than the menus' own: MENU_DEADZONE)
+    S16 dz = (S16)(JoystickDeadzone > (S32)MENU_DEADZONE ? JoystickDeadzone : (S32)MENU_DEADZONE);
     if (g_platform.input.gamepad_button(s_gamepad, PLATFORM_GAMEPAD_BUTTON_DPAD_UP) || ly < -dz)
         return K_UP;
     if (g_platform.input.gamepad_button(s_gamepad, PLATFORM_GAMEPAD_BUTTON_DPAD_DOWN) || ly > dz)

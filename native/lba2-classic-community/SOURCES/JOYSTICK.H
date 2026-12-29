@@ -60,6 +60,10 @@ S32 JoystickMenuAction(void);
 // confirm/clear/exit come from player bindings instead.
 S32 JoystickMenuNavOnly(void);
 
+// Whether the left stick's direction keys count in a menu: pushed past MENU_DEADZONE, whatever the player's own deadzone for play -- or
+// not a real stick's (a recording's, the console's). Upstream #1051.
+S32 JoystickMenuPush(void);
+
 // Virtual scancode of the first gamepad button/stick/trigger pressed this
 // frame (edge-detected), or 0 if none. Used to feed MyKey so "press any key"
 // waits light up on any pad input without per-callsite changes.

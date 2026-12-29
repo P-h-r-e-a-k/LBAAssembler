@@ -1,4 +1,5 @@
 #include "MENU_INPUT.H"
+#include "JOYSTICK.H"
 
 #include <SYSTEM/KEYBOARD.H>
 #include <SYSTEM/KEYBOARD_KEYS.H>
@@ -22,17 +23,19 @@ static U32 s_injected = 0;                  // directions put in for this poll (
 
 void MenuInput_Poll(S32 isolated) {
     s_held = 0;
+    // (the stick: pushed further than one at rest ever is -- JOYSTICK.CPP MENU_DEADZONE)
+    const S32 stick = JoystickMenuPush();
     if (CheckKey(K_UP) || CheckKey(K_NUMPAD_8) ||
-        CheckKey(K_GAMEPAD_LSTICK_UP) || CheckKey(K_GAMEPAD_DPAD_UP))
+        (stick && CheckKey(K_GAMEPAD_LSTICK_UP)) || CheckKey(K_GAMEPAD_DPAD_UP))
         s_held |= MENU_INPUT_UP;
     if (CheckKey(K_DOWN) || CheckKey(K_NUMPAD_2) ||
-        CheckKey(K_GAMEPAD_LSTICK_DOWN) || CheckKey(K_GAMEPAD_DPAD_DOWN))
+        (stick && CheckKey(K_GAMEPAD_LSTICK_DOWN)) || CheckKey(K_GAMEPAD_DPAD_DOWN))
         s_held |= MENU_INPUT_DOWN;
     if (CheckKey(K_LEFT) || CheckKey(K_NUMPAD_4) ||
-        CheckKey(K_GAMEPAD_LSTICK_LEFT) || CheckKey(K_GAMEPAD_DPAD_LEFT))
+        (stick && CheckKey(K_GAMEPAD_LSTICK_LEFT)) || CheckKey(K_GAMEPAD_DPAD_LEFT))
         s_held |= MENU_INPUT_LEFT;
     if (CheckKey(K_RIGHT) || CheckKey(K_NUMPAD_6) ||
-        CheckKey(K_GAMEPAD_LSTICK_RIGHT) || CheckKey(K_GAMEPAD_DPAD_RIGHT))
+        (stick && CheckKey(K_GAMEPAD_LSTICK_RIGHT)) || CheckKey(K_GAMEPAD_DPAD_RIGHT))
         s_held |= MENU_INPUT_RIGHT;
     s_held |= s_injected;
     s_injected = 0;

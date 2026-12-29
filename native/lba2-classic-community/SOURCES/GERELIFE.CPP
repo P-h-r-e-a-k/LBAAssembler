@@ -1070,7 +1070,8 @@ void DoLife(U8 numobj) {
 
                 switch (oldmove) {
                 case MOVE_WAGON:
-                    ptrobj->WorkFlags &= ~(MANUAL_INTER_FRAME);
+                    // (the one told to move, not the one whose script says so: upstream #1057, noctonca)
+                    ptrobjt->WorkFlags &= ~(MANUAL_INTER_FRAME);
 
                 case MOVE_CIRCLE:
                 case MOVE_CIRCLE2:
@@ -1104,8 +1105,13 @@ void DoLife(U8 numobj) {
                 if (obj == NUM_PERSO AND ProtectActif AND ptrobjt->Move != MOVE_MANUAL) {
                     ToggleSortProtection();
                 }
-            } else
-                PtrPrg++;
+            } else {
+                // (dead: the move skipped, and the operand AdjustDirObject would have read after it -- whom to follow, or the point to
+                // circle -- or the script went on at that number as an instruction. Upstream #1057, noctonca)
+                const U8 move = *PtrPrg++;
+                if (move == MOVE_FOLLOW OR move == MOVE_SAME_XZ OR move == MOVE_SAME_XZ_BETA OR move == MOVE_CIRCLE OR move == MOVE_CIRCLE2)
+                    PtrPrg++;
+            }
         } break;
 
             //---------------------------------------------------------------------------
@@ -2038,7 +2044,8 @@ void DoLife(U8 numobj) {
                 PtrPrg += 2;
                 RestoreTimer();
                 AffScene(AFF_ALL_FLIP);
-            }
+            } else
+                PtrPrg += 2;   // (in a demo nothing is asked, its text's number skipped all the same: upstream #1057, noctonca)
             break;
 
             //---------------------------------------------------------------------------
@@ -2073,7 +2080,8 @@ void DoLife(U8 numobj) {
                 // lighthouse's telescope: "No, I am not interested." / "OK, I'll buy it!" / "No, I am not interested." / "OK!")
                 GameNbChoices = 0;
                 PtrPrg += 2;
-            }
+            } else
+                PtrPrg += 3;
             break;
 
             //---------------------------------------------------------------------------
