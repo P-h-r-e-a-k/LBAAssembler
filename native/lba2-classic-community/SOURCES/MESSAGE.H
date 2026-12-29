@@ -133,6 +133,8 @@ extern S32 MyDial(S32 nummess);
    writing or speaking, 2 a page is written and the box waits for a key. The attract
    reel's dialogues, which turn their own pages, count as none. */
 extern S32 Dial_ScriptState(void);
+/* The rows of the picture the open dialogue's box has; FALSE with none open. */
+extern S32 Dial_BoxRows(S32 *y0, S32 *y1);
 /*	GetMultiText() copies up to 255 bytes of the entry and always terminates at
     dst[255] when the entry is that long, so a destination is 256 bytes or it
     gets written past. The entry lengths are whatever TEXT.HQR holds for the

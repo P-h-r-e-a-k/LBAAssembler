@@ -1948,6 +1948,7 @@ S32 RaceSkate_MayAct(void) {
 
 // One line of the display: a dark shadow under it so it reads on any ground; its place marked to redraw
 static void SkText(S32 x, S32 y, const char *text, int align, S32 colour) {
+    if (RaceMod_UnderBox(y, y + 38)) return;   // (not over what someone says)
     char buf[160];
     // (a whole line that has a row in the table, a goal's title among them; a trick's name is the same in every language)
     snprintf(buf, sizeof(buf), "%s", RaceTxCp_Line(text));
@@ -1959,6 +1960,7 @@ static void SkText(S32 x, S32 y, const char *text, int align, S32 colour) {
     BoxMovingAdd(x0 - 4, y - 4, x0 + w + 6, y + 38);
 }
 static void SkBox(S32 x0, S32 y0, S32 x1, S32 y1, S32 colour) {
+    if (RaceMod_UnderBox(y0, y1)) return;
     Box(x0, y0, x1, y1, colour);
     BoxMovingAdd(x0 - 1, y0 - 1, x1 + 1, y1 + 1);
 }

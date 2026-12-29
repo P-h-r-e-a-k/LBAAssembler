@@ -1122,6 +1122,8 @@ void comportement_1()
                 set_anim_dial({Citadel.HouseDuvet.ZoeAsleep});
                 body({Citadel.HouseDuvet.ZoeBedBody});
                 shadow_obj({zoeIndex}, 0);
+                // (lying there from the first picture on -- Polar/PolarDream.cs)
+                anim_set({Citadel.HouseDuvet.ZoeAsleep});
                 set_track(label_{ZoeLying});
             }}
         }}" : "")}

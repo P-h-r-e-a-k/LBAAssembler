@@ -2355,6 +2355,8 @@ static T_ZONE *EdgeZone(S32 dx, S32 dz) {
             continue;
         if (!(CubeArrowFlags(ptrz->Num) & 4)) // Exterieur
             continue;
+        if (RaceMod_ArmShut(ptrz->Num, FALSE)) // arm in arm with Zoe: not their way
+            continue;
         // l'arrivée dit de quel bord il s'agit
         if (dx AND ptrz->Info0 != (dx < 0 ? 32768 - 1024 : 512))
             continue;

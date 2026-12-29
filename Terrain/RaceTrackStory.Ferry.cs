@@ -23,6 +23,8 @@ internal static partial class RaceTrackStory
     // the story's game variables for it (the wide ones, from 256: Game variables 0-1023): the car held on the deck; the car aboard and still
     // (the engine's); the ticket shown to Mr. Paul; the next scene's arrival in the car
     internal const int FerryHold = 268, FerryAboard = 269, FerryTicketShown = 270, FerryInCar = 271;
+    // (FerryAboard's word for the car on the deck with Twinsen out of it: the engine's)
+    private const int CarOnDeck = 2;
     // the crossing's scenes: Citadel's quay (43: the hovercraft actor 10, Mr. Paul actor 4, the gangway zone 3), the sea on the way out
     // (59: the hovercraft actor 2), the Desert's quay (65: the hovercraft actor 3, Mr. Paul actor 4 again, the gangway zone 0), the sea on
     // the way back (60: the hovercraft actor 13)
@@ -298,8 +300,9 @@ cam_follow(0);
             {
                 deckEdit(scripts);
                 var hero = scripts.GetText(0, ScriptKind.Life);
-                // (on foot only, the game's way aboard: in the car the gangway is the car's)
-                hero = Loose(hero, "if (8 != anim() && 14 != anim() && 3 == zone())", $"if (8 != anim() && 14 != anim() && 3 == zone() && {Driving} != comportement_hero())");
+                // (on foot only, the game's way aboard: in the car the gangway is the car's -- and not with his car standing on the deck, driven
+                // aboard before he had a ticket, left there and gone to buy one: he walks aboard to it, and crosses in it)
+                hero = Loose(hero, "if (8 != anim() && 14 != anim() && 3 == zone())", $"if (8 != anim() && 14 != anim() && 3 == zone() && {Driving} != comportement_hero() && {CarOnDeck} != var_game({FerryAboard}))");
                 hero = AtStart(hero, "comportement_1", FerryBoarding(GangwayZone, CitadelFerry, $"{CitadelLaterId(say, CitadelLater.FerryTicketOk)}",
                     $"{CitadelLaterId(say, CitadelLater.FerryNoTicket)}", open, $@"        set_var_game(59, 3);
         set_dir_obj({QuayFerryman}, NO_MOVE);
@@ -469,7 +472,7 @@ return;
                 deckEdit(scripts);
                 var hero = NoShipPeek(scripts.GetText(0, ScriptKind.Life), 4);
                 // (on foot only, the game's way aboard)
-                hero = Loose(hero, "if (14 != anim() && 8 != anim() && 0 == zone())", $"if (14 != anim() && 8 != anim() && 0 == zone() && {Driving} != comportement_hero())");
+                hero = Loose(hero, "if (14 != anim() && 8 != anim() && 0 == zone())", $"if (14 != anim() && 8 != anim() && 0 == zone() && {Driving} != comportement_hero() && {CarOnDeck} != var_game({FerryAboard}))");
                 hero = AtStart(hero, "comportement_1", FerryBoarding(DesertGangway, DesertFerry, $"{say(DesertLine.FerryTicketOk)}", $"{say(DesertLine.FerryNoTicket)}", "0 <= chapter()", $@"        kill_obj(14);
         kill_obj(15);
         set_var_game(59, 7);

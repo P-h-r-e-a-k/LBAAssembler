@@ -384,6 +384,12 @@ S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
 void RaceMod_BikePose(void *obj3d, S32 before);   // (his T_OBJ_3D)
 S32 RaceMod_BikeEye(S32 *x, S32 *y, S32 *z);
 S32 RaceMod_LedWalk(void);
+// Arm in arm with Zoe (arm_walk=): whether scene `scene` is off their way -- she turns him back; `at`: he is at its door, or its edge, now.
+S32 RaceMod_ArmShut(S32 scene, S32 at);
+// Whether rows y0..y1 of the picture reach into the open dialogue's box: a display drawn over the scene leaves out what would be there.
+S32 RaceMod_UnderBox(S32 y0, S32 y1);
+// Twinsen's car doing a trick over a jump (RACETRICK.INC): turned round its drawing (`before` TRUE), and put back (FALSE).
+void RaceMod_TrickPose(void *obj3d, S32 before);   // (his T_OBJ_3D)
 // The golden Gazogem running: no top speed (BUGGY.CPP RaceSpeed: the car keeps the speed it is given over the gear's top).
 S32 RaceMod_NoTopSpeed(void);
 // The protection spell a race's power-up casts (EXTRA.CPP): it takes no magic while it lasts, and blinks as it runs out.
@@ -421,7 +427,8 @@ S32 RaceMod_FadeFromWhite(void);
 // EXTFUNC.CPP InitGrilleExt: Citadel Island's weather as its file is chosen (1 fine, CITABAU; 0 the storm, CITADEL) -- game variable 206
 void RaceMod_CitadelWeather(S32 fine);
 void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz);
-void RaceMod_FerryFoot(S32 ox, S32 oy, S32 oz, S32 *x, S32 *y, S32 *z); // on foot on the giant taxi's deck, kept off its edges
+void RaceMod_FerryFoot(S32 ox, S32 oy, S32 oz, S32 *x, S32 *y, S32 *z); // on foot on a car ferry's deck, kept off its edges
+S32 RaceMod_FerryHull(S32 numobj, S32 n);                               // ... and its hull not in his way, nor his car's (OBJECT.CPP CheckObjCol)
 void RaceMod_Floor(S32 ox, S32 oy, S32 oz, S32 nx, S32 *ny, S32 nz);
 void RaceMod_OpenWall(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz);
 #ifdef	LBA_EDITOR

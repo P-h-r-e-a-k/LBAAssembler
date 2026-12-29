@@ -167,7 +167,9 @@ internal static class RaceCarEngineFile
         }
         // the flag marshal by the start line: the start flag dropped at GO, the chequered flag waved at the finish -- on her plinth beside the
         // road, and for the start on the road between the grid's columns (the Temple of Bú's)
-        if (track?.Marshal is { Length: >= 10 } marshal)
+        // (not on Polar Island: the user, 2026-12-29, "Can we Remove the race marshal from Polar island, if they have any important lines give
+        // them to the grobo" -- her only words were the count-down, and "There shouldn't be a countdown on polar island": no_count=, below)
+        if (track?.Marshal is { Length: >= 10 } marshal && !(info is not null && RaceTrackIsland.ByName(info.Island) == RaceTrackIsland.Polar))
         {
             text.Append($"marshal={string.Join(' ', marshal.Take(10))}\n");
             if (marshal.Length >= 11 && marshal[10] >= 0) text.Append($"marshal_plinth={marshal[10]}\n");
@@ -345,7 +347,9 @@ internal static class RaceCarEngineFile
         if (ghost >= 0) text.Append($"beat={ghost + 1}{(storm ? $" {RaceTrackStory.BeatVar} 1" : "")}\n");
         // (the count-down said aloud by the flag marshal: Flick on Citadel Island and the Desert, the race marshal's voice elsewhere --
         // RACEMOD.CPP count_voice=, the clips RaceSounds' sounds\countdown; the user, 2026-12-01)
-        if (info is not null) text.Append($"count_voice={CountVoice(RaceTrackIsland.ByName(info.Island))}\n");
+        // (Polar Island has none, the dream's race: the user, 2026-12-29, "There shouldn't be a countdown on polar island")
+        if (info is not null && RaceTrackIsland.ByName(info.Island) == RaceTrackIsland.Polar) text.Append("no_count=1\n");
+        else if (info is not null) text.Append($"count_voice={CountVoice(RaceTrackIsland.ByName(info.Island))}\n");
         // the story's gates and the town circuit's race: Mr. Paul lets no one race without racing gloves; the aliens' track is ready the day
         // after the storm, once Twinsen has slept; three laps, and a win is Mr. Paul's ferry ticket
         if (storm) text.Append($"gate={RaceTrackStory.GlovesSlot} 1 Mr. Paul: driving gloves first!\n");
@@ -380,6 +384,8 @@ internal static class RaceCarEngineFile
                 // (and stays there, beside him on the road, Raph to be talked to at his car, until Twinsen drives with his gloves on: then to
                 // his park)
                 if (st.RaphYell >= 0) text.Append($"parade_stop={st.RaphYell} {st.RaphEntity} {RaceTrackStory.GlovesSlot}\n");
+                // (stopped, he always answers, from the car's own copies wherever he himself isn't there to -- RaceTrackStory.LateLines)
+                if (st.RaphTalks) text.Append("parade_talk=1\n");
                 // (his car empty while he stands out of it beside it: the user, 2026-11-12, "We also have Raph both in his car and standing up")
                 if (st.RaphYell >= 0 && RaceTrackCharacterCars.EmptyGeneric(RaceTrackCharacterCars.Raph.Generic) is { } raphEmpty) text.Append($"parade_empty={raphEmpty}\n");
                 // (and lapping, he pulls up for the townsman who walks across the track ahead of him, yells at him, and drives on)
@@ -805,6 +811,8 @@ internal static class RaceCarEngineFile
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LensLines);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.StellaPovLine);
             if (t.Story is { TiredText: >= 0 }) text.Append(RaceTrackStory.LateFadeLines);
+            // (arm in arm with Zoe to the lighthouse: only the way there -- RaceTrackStory.LateLines, RACEMOD.CPP arm_walk=)
+            if (t.Story is { TiredText: >= 0, ZoeReminds: >= 0 and var reminds }) text.Append(RaceTrackStory.ArmWalkLine(reminds));
             // (Twinsen's duvet on his bed: thrown back, pulled up over him, drawn over him in bed -- Citadel/HouseDuvet, RACEMOD.CPP fold=, cover=)
             if (t.Story is { TiredText: >= 0 } && car.DuvetKeys is { Length: > 0 } duvet) text.Append(duvet).Append(RaceTrackStory.BedWalkLines).Append(RaceTrackStory.HotelWalkLines);
             // (Twinsen's hello where no island's file is raced: RaceTrackStory.OpenerSetKeys, kept by an island with no track -- RACEMOD.CPP CarKey)

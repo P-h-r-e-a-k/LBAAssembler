@@ -358,11 +358,17 @@ internal static class NewLinesCommand
         // (the fourth exam page: the Dean reads it out as he's given it -- the user, 2026-12-28: "Let's voice this line please, perhaps
         // voiced by the dean")
         (new(@"^A page: How to Pass Your Exams Without Studying"), "The Dean", null),
-        // things described, signs, postcards, labels: no one's voice
-        (new(@"^The Hall of Queens\. Through to Beacon Head"), null, "a sign (the Hall of Queens' shrine on the plateau)"),
-        (new(@"^(A|An|Another|The last) (postcard: |narrow door|old sign|sign|poster|dusty bottle|portrait|file of blueprints|little statue of the Dark Monk\.|change machine)"), null, "a thing described"),
-        (new(@"^(A page: Chapter 1, |Another page: Turning Sand|The last page: Why Wizards|A fifth Dark Monk|Twinsen picked|Twinsen can't read|Here raced the chariot|\.\.\.except Twinsen\.|The machine rattles|WANTED\. )"), null, "a thing described"),
-        (new("^\"[^\"]*\"$"), null, "a sign or a notice"),
+        // (the old signs of LBA1's secret sewer, read out as Twinsen looks at them -- the user, 2026-12-29: "Some signs in the sewers Twinsen
+        // doesn't read, we should fix this")
+        (new(@"^An old sign: ""CLONE CHECKPOINT|^Another sign: ""BY ORDER OF DR|^A poster: ""WANTED: TWINSEN"), "Twinsen", null),
+        // things described, signs, postcards, plaques: Twinsen reads them out as he looks at them (no one's voice till 2026-12-29: the user, "We
+        // need to make sure the picture we've added in the museum is voiced", after the cycle shop's jerseys and the sewers' signs)
+        (new(@"^The Hall of Queens\. Through to Beacon Head"), "Twinsen", null),
+        (new(@"^(A|An|Another|The last) (postcard: |narrow door|old sign|sign|poster|dusty bottle|portrait|file of blueprints|little statue of the Dark Monk\.|change machine)"), "Twinsen", null),
+        (new(@"^(A page: Chapter 1, |Another page: Turning Sand|The last page: Why Wizards|A fifth Dark Monk|Here raced the chariot|\.\.\.except Twinsen\.|WANTED\. )"), "Twinsen", null),
+        (new("^\"[^\"]*\"$"), "Twinsen", null),
+        // (said of him, not by him)
+        (new(@"^(Twinsen picked|Twinsen can't read|The machine rattles)"), null, "narration"),
         (new(@"^The radio is ringing\.|^The hatch closes\. The freighter shudders|^Twinsen sings |^The Emperor's bedroom\. Locked"), null, "narration"),
         (new(@"^The Esmers wave the car through the Temple|^The cars are wheeled into the stewards' garage"), null, "narration"),
         // (the Temple of Bù built anew, 2026-12-27 -- RaceTrackStory.BuTemple.Lines: the lift-off's words; the Sanctum's inscription is a
@@ -378,18 +384,20 @@ internal static class NewLinesCommand
         (new(@"^My son adores tales of magic|^This temple is absolutely extraordinary\. And the race|^I didn't know there was one\. If we have time"), "Rabbibunny in blue-white dressing", null),
         (new("^\"[A-Z][A-Z' ]{3,}[:.!]|^OFFICIAL NOTICE|\\bSigned: "), null, "a sign or a notice"),
         (new(@"^Twinsen, the car's ready\. All it needs now is a driver with gloves"), "Zoe", null),
+        // (on his arm, on the way to the lighthouse: RACEMOD.CPP arm_walk=, RaceTrackStory.LateLines)
+        (new(@"^We'll go there later, Twinsen! Raph and the Weather Wizard are waiting"), "Zoe", null),
         // the race mode's own lines (race files: RACEMOD.CPP gate=, hints, chases, the walker's yell) and the voices off
         (new(@"^Stop right there, Twinsen! Nobody drives on this track without driving gloves"), "Mr Paul", null),
-        (new(@"^Hey! Get off the track, Twinsen!|^Hey, you! Get off the track!"), "Raph", null),
+        (new(@"^Hey! Get off the track, Twinsen!|^Hey, you! Get off the track!|^I'm not going to bed till I've beaten your time"), "Raph", null),
         // (a story race lost: the official's word -- RACEMOD.CPP rerun=, RaceTrackStory.Rerun)
         (new(@"^Hold on, Twinsen! There were some irregularities|^Twinsen! More irregularities, I'm afraid"), "Mr Paul", null),
         (new(@"^Twinsen, wait! The stewards found irregularities|^Twinsen! The stewards found irregularities again"), "Flick", null),
         // (the Citadel marshal in the rain before Raph's deal: said from the chapters' table, no script's actor of hers)
         (new(@"^I'm the School of Magic's assistant, but on race days I'm the marshal"), "Flick", null),
         // (the Elevator Platform's lift panel, read when Twinsen uses it: Heaven)
-        (new(@"^The lift's panel: UP and DOWN\.|^A note is taped over the DOWN button"), null, "a sign or a notice"),
+        (new(@"^The lift's panel: UP and DOWN\.|^A note is taped over the DOWN button"), "Twinsen", null),
         // (the sign by Volcano Island's hot spring's door, scene 131: HotSpring)
-        (new(@"^HOT SPRING\. Three pools"), null, "a sign or a notice"),
+        (new(@"^HOT SPRING\. Three pools"), "Twinsen", null),
         (new(@"^I'm terribly sorry, Mr\. Twinsen, every crossing to White Leaf Desert"), "Quetch in the Inter-Islands Ferry", null),
         // (the velodrome's riders: props of their own entity, each a quetch of the game's on a bike -- DomeVelodrome, CitadelProps.Velodrome)
         (new(@"^On your left, Twinsen! Can't stop|^Can't talk -- chasing the Dome's lap record"), "A quetch", null),
@@ -510,6 +518,11 @@ internal static class NewLinesCommand
         foreach (var (file, scene, actor, how, id, model, scriptBody) in SaidTexts(built))
             if (lines.TryGetValue((file, id), out var line))
                 line.Said.Add(new Said(scene, actor, how, builtWho.Of(model, actor, how, scriptBody)));
+
+        // (and the signs he reads by their own zones, no script's: Twinsen's voice as the game's own signs are -- the sewers' three from the
+        // 1996 demo stood silent among the game's, the user, 2026-12-29)
+        foreach (var (file, scene, id) in ReadSigns(built))
+            if (lines.TryGetValue((file, id), out var line)) line.Said.Add(new Said(scene, 0, "message", new Who("Twinsen", null, "a sign he reads")));
 
         // ---- the retail scenes' lines: who says each text, and each character's
         var retailWho = new Bodies(retail, new Dictionary<int, string>());
@@ -1294,6 +1307,20 @@ internal static class NewLinesCommand
 
     // ---- every text a scene's life scripts say: its file, the scene, the actor who says it, how, the text id
     // (and each actor's first body(N) in its own life script: who an actor with no body in the scene becomes once it shows)
+    // The texts of a folder's sign zones (type 5: Action in one reads it out), each with its text file and scene
+    private static IEnumerable<(int File, int Scene, int Id)> ReadSigns(string game)
+    {
+        var store = new SceneStore(SceneGame.Lba2, game);
+        for (var scene = 0; scene < store.SceneCount; scene++)
+        {
+            if (!store.SceneExists(scene)) continue;
+            SceneModel model;
+            try { model = store.Load(scene); }
+            catch (Exception e) when (e is InvalidDataException or SceneEditException or ArgumentException or IndexOutOfRangeException) { continue; }
+            foreach (var z in model.Zones.Where(z => z.Type == 5)) yield return (model.Island == 12 ? RetailFiles : model.Island + 3, scene, z.Num);
+        }
+    }
+
     private static IEnumerable<(int File, int Scene, int Actor, string How, int Id, SceneModel Model, int[] ScriptBody)> SaidTexts(string game)
     {
         var store = new SceneStore(SceneGame.Lba2, game);

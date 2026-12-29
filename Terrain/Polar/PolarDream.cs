@@ -266,7 +266,11 @@ internal static class PolarDream
         brick_col(0);
         fallable(0);
         set_dir(NO_MOVE);
-        anim({Asleep});
+        // (lying there from the first picture on: by anim() he turns from standing to lying in a third of a second of the game's time, and
+        // that stands still while FunFrock and Sendell speak over the scene -- he hung halfway for as long as they did, seen since the
+        // dream's film runs into the room and no longer the white: the user, 2026-12-29, ""After the funfrock video after polar island
+        // Twinsen is in the wrong animation frame for a few seconds before he lays down correctly"")
+        anim_set({Asleep});
         set_track(label_150);
         set_comportement(comportement_3);
     }}

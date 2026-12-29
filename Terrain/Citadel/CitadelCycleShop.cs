@@ -290,6 +290,10 @@ internal static class CitadelCycleShop
             {
                 var b = CitadelProps.Actor(CitadelProps.ShopBanner, BannerAt.X, BannerAt.Y, BannerAt.Z, 0);
                 b.Armor = RaceTrackStory.WalkOverArmour;
+                // (drawn against the door by each pixel's depth, OBJ_ZBUFFER: the engine's own way hides an actor by one slope of depth from
+                // its foot to its head, its foot here in the wall's own line -- the old sign and the door's pane cut its lower half off, "Cycles"
+                // and all: the user, 2026-12-29, "Citadel Cycles sign on door not displaying correctly in rain")
+                b.Flags |= 1u << 20;
                 banner = SceneOps.AddActor(m, b);
             }
             var streetScripts = SceneScripts.Load(SceneSerializer.Write(m), scene);
