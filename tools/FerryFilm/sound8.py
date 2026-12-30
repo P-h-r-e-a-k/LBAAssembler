@@ -231,8 +231,34 @@ def soundtrack(film='D'):
     return master(mix, total, fade_in=0.2, fade_out=0.5)
 
 
+OUT_RATE = 44100
+LEVEL = dict(D=0.82, U=0.84)        # (each film's gain to the level the films are sent out at: about -19 LUFS, measured with FFmpeg's ebur128)
+CEILING = 0.66                    # (no sample over this: the true peak stays under -3 dB)
+
+
+def final(film='D'):
+    """The film's sound as it goes into the film file: int16 stereo (interleaved) at 44,100 Hz -- soundtrack()'s, its samples
+    doubled without adding anything above what it had (through its spectrum), brought to the films' level, its few peaks eased
+    under the ceiling."""
+    x = soundtrack(film).astype(np.float64).reshape(-1, 2) / 32768.0
+    n = len(x)
+    y = np.stack([np.fft.irfft(np.fft.rfft(x[:, c]), 2 * n) * 2.0 for c in (0, 1)], 1) * LEVEL[film]
+    knee = 0.5
+    a = np.abs(y)
+    y = np.where(a > knee, np.sign(y) * (knee + (CEILING - knee) * np.tanh((a - knee) / (CEILING - knee))), y)
+    return (y * 32767.0).round().astype(np.int16).reshape(-1)
+
+
 if __name__ == '__main__':
     film, out = sys.argv[1], sys.argv[2]
+    if '--final' in sys.argv:
+        if '--gain' in sys.argv:
+            LEVEL[film] = float(sys.argv[sys.argv.index('--gain') + 1])
+        pcm = final(film)
+        with wave.open(out, 'wb') as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(OUT_RATE); w.writeframes(pcm.tobytes())
+        print('wrote', out, len(pcm) // 2 / OUT_RATE, 's, peak', int(np.abs(pcm).max()))
+        sys.exit(0)
     pcm = soundtrack(film)
     with wave.open(out, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(pcm.tobytes())
