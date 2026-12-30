@@ -1169,7 +1169,7 @@ has to follow bread crumbs in order to locate him".)
    > **Lyra:** "Remember why we're here: the black car runs on his gazogem. Find who sold it and we find who drives it. Ask along the
    > deck. Somebody here works nights at the refinery."
 
-   Q_FUEL = 1. No arrow: the watchman stands eight cells away on the same deck. The souvenir seller's arrow at the gate (record 108,
+   Q_FUEL = 1. The holomap's arrow at the puddle (record 107; the user, 2026-12-30). The souvenir seller's arrow at the gate (record 108,
    set as he is beaten) goes off. The grid beside her is empty: De La Fontaine's car, Mr. Kurtz's and the nurse's come to the line only
    once the race is open, Q_FUEL = 6 (the race file's `opponent_when=`), so none of the three is in two places at once.
 2. **The radio rings.**
@@ -1185,7 +1185,7 @@ has to follow bread crumbs in order to locate him".)
    > **The night watchman:** "The boss? Shut in his office up at the refinery ever since. Gate locked, sees nobody. That's not like
    > him."
 
-   The holomap's arrow at the puddle (record 107). Again:
+   The holomap's arrow at the puddle, for somebody who hasn't spoken to Lyra. Again:
    > **The night watchman:** "Old Sup coins, no lights, and a puddle by the line. And the boss hasn't shown his face since."
 
    Lyra, after him and before the can:
@@ -1198,11 +1198,11 @@ has to follow bread crumbs in order to locate him".)
    Found: Can of GazoGem (item 15). Q_FUEL = 2.
    > **Twinsen:** "If this is what the black car burns, somebody must be able to say whose it is."
 
-   Lyra then:
+   The holomap's arrow at Mr. Kurtz's door at once (position 173: the laboratory's own record, moved to its door; 2026-12-30, before
+   that only once Lyra had spoken). Lyra then:
    > **Lyra:** "A can of gazogem won't tell you who bought it. But they say a retired colonel in the village can read a drop of fuel
    > like a book. His name's on his door."
 
-   The holomap's arrow at his door (position 173: the laboratory's own record, moved to its door).
 5. **Mr. Kurtz,** in his laboratory (scene 173; its door in scene 262, by his sign):
    > **Mr. Kurtz:** "A sample? Splendid! But my nurse has my glasses, and she's out with the pram. Bring her here and I'll tell you
    > everything that's in it."
@@ -1244,13 +1244,20 @@ has to follow bread crumbs in order to locate him".)
    >
    > **The nurse:** "The farm? Half its crew are fathers, and every one of their babies is with me today. The way down is by the huts,
    > love: the hatches in the ground."
-8. **The farm,** under the village, through the tunnels. The manager (top floor):
+8. **The farm,** under the village, through the tunnels. The manager (top floor) has only his welcome for Twinsen while Q_FUEL is under
+   5 (2026-12-30: one trail to follow; till then he asked about the hens at once), and the barley field's gate stays shut:
+   > **Twinsen,** at the field's gate: "The barley field's gate. It's shut, and nobody has asked me in."
+
+   With Q_FUEL 5 and no key yet:
+   > **Twinsen:** "The refinery's south gate is locked. Is there any way to open it?"
+   >
+   > **The manager:** "The yard key? Gladly, once there's a farm left to deliver from. Ten hens, Twinsen!"
+   >
    > **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
    > barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
 
-   Q_HENS = 1 (asked; he asks whenever Q_HENS is 0, in the story or not). He gives the farm's laser pistol, dead without its red crystal
-   (variable 130). With Q_FUEL 5 and the hens still loose he adds, each time:
-   > **The manager:** "The yard key? Gladly, once there's a farm left to deliver from. Ten hens, Twinsen!"
+   Q_HENS = 1 (asked). He gives the farm's laser pistol, dead without its red crystal
+   (variable 130). While the hens are loose he says "The yard key? Gladly..." again after his reminder.
 9. **The barley field** (scene 387, through the gate at the east end of the crops floor's main aisle): ten clockwork hens peck along the rows. Each one hit bursts
     into cogs, springs and plates. All ten down: Q_HENS = 2. The field eaten bare first: the gardener sows it again, the hens wound back
     up, the round starts over. The gardener gives the gist and sets Q_HENS = 1 if Twinsen comes in unasked.
@@ -1263,10 +1270,11 @@ has to follow bread crumbs in order to locate him".)
     > take his eggs through that gate every morning, long before anybody's up."
 
     Found: Yard key (inventory slot 19, kind 5). Variable 400 = 1; the hatch's arrow off, the gate's on (position 212: position 108's
-    place a second time). Before Q_FUEL 5 instead:
+    place a second time). In a saved game from before 2026-12-30 with the hens down and Q_FUEL under 5 instead:
     > **The manager:** "You've done the farm a good turn. If ever you need a door opened on this island, come and ask."
 
-    Then, whenever he is spoken to with the gate seen shut (variable 406 = 1: the porter has told him so) and Q_FUEL under 5
+    Whenever he is spoken to with the gate seen shut (variable 406 = 1: the porter has told him so) and Q_FUEL under 5, the hens asked
+    about or not
     (2026-12-30; the user: "the farm boss says if I need a door opening to speak to him, but Twinsen won't talk to him about the
     gazogem factory gates being locked and needing the key"):
     > **Twinsen:** "The refinery's south gate is locked. Is there any way to open it?"
@@ -1343,7 +1351,7 @@ has to follow bread crumbs in order to locate him".)
 office at the refinery, with the gate locked." The order book in the closet (item 37, variable 147) ends "The page for the night the tanker
 went has been torn out. Roger never throws paper away: he'll have it by him."
 
-**Out of order.** The farm before Mr. Kurtz: 10's second line, and the key on the way back. The gate before anything: the porter's no-key
+**Out of order.** The farm before Mr. Kurtz: the manager's welcome, nothing more, till the can is read. The gate before anything: the porter's no-key
 lines ("the night of the black car") send him back to ask about that night. The puddle before the watchman: the can is had, and his page
 of the case file waits for him.
 

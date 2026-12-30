@@ -11,13 +11,13 @@ namespace LBAAssembler.Terrain;
 // match the walkthrough"):
 //   - Arriving (the lava lake's win), Lyra at her plinth by the start: the race is De La Fontaine's and nobody has seen him since the Cup
 //     came (Q_FUEL 1); the black car runs on his gazogem, and somebody on the deck works nights at his refinery. The radio rings, Baldino's
-//     call. No arrow: the man she means stands a few steps away.
+//     call. The holomap's arrow at the puddle from then on (the user, 2026-12-30: a flat mark on the road, and nothing moves without it).
 //   - The refinery's night watchman (a light gray Franco guard with a tool, unarmed, at the race on his day off) along the deck from the
 //     start line: the black car's full tank at midnight, paid in old Sup coins -- the black car's case file's page (319,
-//     RaceTrackStory.CaseFile; the user, 2026-11-28) -- the puddle it left past the line, with the holomap's arrow on it, and the boss shut
+//     RaceTrackStory.CaseFile; the user, 2026-11-28) -- the puddle it left past the line (the arrow there, for who hasn't asked Lyra), and the boss shut
 //     in his office at the refinery since, the gate locked.
 //   - The slick past the start line (Action there): Twinsen's two lines, the Can of GazoGem (item 15, Q_FUEL 2). Lyra then: a retired
-//     colonel in the village reads fuel like a book, his name on his door -- and the holomap's arrow at his door (173's record, put there).
+//     colonel in the village reads fuel like a book, his name on his door. The holomap's arrow is at it (173's record, put there) as soon as the can is filled.
 //   - Mr. Kurtz in his laboratory, scene 173, behind his door by his sign in the village (scene 262 on the doubled island): the game's own
 //     Mr. Kurtz there (actor 2, entity 323, BODY 446 -- the race's laboratory's driver; his "lost my glasses" is IslandRetell's), standing
 //     for the story while it needs him: his glasses -- the nurse has them, out with the pram (Q_FUEL 3), and the arrow at the village where
@@ -710,10 +710,12 @@ void comportement_1()
                 message({Say(FrancosLine.LyraWhy)});
                 set_var_game({QFuel}, 1);
                 clr_holo_pos({FontaineArrow});
+                set_holo_pos({SlickArrow});
             }}
             else if (1 == var_game({QFuel}) && 0 == var_game({ClueWatchman}))
             {{
                 message({Say(FrancosLine.LyraWhy)});
+                set_holo_pos({SlickArrow});
             }}
             else if (1 == var_game({QFuel}))
             {{
@@ -799,6 +801,7 @@ void comportement_1()
                 clr_holo_pos({SlickArrow});
                 clr_holo_pos({FontaineArrow});
                 message_obj(0, {Say(FrancosLine.SlickBurns)});
+                set_holo_pos({LabArrow});
             }}
             else
             {{

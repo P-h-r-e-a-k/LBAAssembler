@@ -9,8 +9,8 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //   - the manager, with his ask about the hens (or in his reminder's place, asked already by somebody else): the farm's old pistol, and
 //     where red crystal is -- the island of the volcano under Celebration, down the lift in the floor of the Dark Monk's temple
 //     (CrystalLift), a pick-axe from the village's bazaar; till the pistol fires, that again;
-//   - the gate to the barley field (FarmRoom.Field.cs): shut to him -- a stop across the way between its open halves -- till the pistol
-//     fires, Twinsen's own word on it as he walks up to it; open from then on, and to anyone whose hens are down already (Q_HENS 2 and
+//   - the gate to the barley field (FarmRoom.Field.cs): shut to him -- a stop across the way between its open halves -- till he has been
+//     asked about the hens and the pistol fires, Twinsen's own word on it as he walks up to it; open from then on, and to anyone whose hens are down already (Q_HENS 2 and
 //     more: a game saved past the hunt, before the pistol was asked for).
 internal static partial class FarmRoom
 {
@@ -108,7 +108,7 @@ internal static partial class FarmRoom
     // and its box, taller than the floor there, still barred the way -- the full playthrough, 2026-12-24)
     private static string GateStopLife(Func<FarmLine, int> say) => $@"void comportement_0()
 {{
-    if ({PistolWorks} == var_game({PistolVar}) || 2 <= var_game({HensVar}))
+    if ((1 <= var_game({HensVar}) && {PistolWorks} == var_game({PistolVar})) || 2 <= var_game({HensVar}))
     {{
         suicide();
     }}
@@ -119,13 +119,20 @@ internal static partial class FarmRoom
             if (0 == var_cube({GateSaidCube}))
             {{
                 set_var_cube({GateSaidCube}, 1);
-                if (2 == var_game({PistolVar}))
+                if (0 == var_game({HensVar}))
                 {{
-                    message_obj(0, {say(FarmLine.GateNoCrystal)});
+                    message_obj(0, {say(FarmLine.GateNotYet)});
                 }}
                 else
                 {{
-                    message_obj(0, {say(FarmLine.GateNoPistol)});
+                    if (2 == var_game({PistolVar}))
+                    {{
+                        message_obj(0, {say(FarmLine.GateNoCrystal)});
+                    }}
+                    else
+                    {{
+                        message_obj(0, {say(FarmLine.GateNoPistol)});
+                    }}
                 }}
             }}
         }}

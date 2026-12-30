@@ -2,8 +2,9 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 
 // The farm's manager's key to the refinery's yard (the user, 2026-12-27: "Perhaps Twinsen completing the farm quest could give him a key to
 // access the refinery area that's fenced off"; the plan approved 2026-12-28). The farm takes its eggs up to the refinery every morning through
-// the south gate, so he has one. He gives it once the ten hens are down (Q_HENS 2) and Mr. Kurtz has read the can (Q_FUEL 5), in whichever
-// order Twinsen did them: with the hens down first he owes him a door opened, and hands it over when the can is read. The key is the errands'
+// the south gate, so he has one. Mr. Kurtz reads the can (Q_FUEL 5), Twinsen comes to him for the key, and he gives it once the ten hens are
+// down (Q_HENS 2). A saved game from before 2026-12-30 may have the hens asked or down first: with them down he owes him a door opened, and
+// hands the key over when the can is read. The key is the errands'
 // slot's (RaceTrackStory.YardKey.cs); the gate and what is behind it, RaceTrackStory.FrancoTrail.cs. Asked before the can is read, with the gate
 // found shut (its porter's words heard, GateShutVar), he says what he wants first: the user, 2026-12-30, the hens down and the puddle never
 // scooped, "the farm boss says if I need a door opening to speak to him, but Twinsen won't talk to him about the gazogem factory gates
@@ -83,10 +84,44 @@ internal static partial class FarmRoom
             "Allora hai trovato un po' del carburante di quell'auto nera! Adesso cerca qualcuno che ti dica di chi è quella miscela. Se riguarda Roger, la chiave è tua.",
             "Então encontraste combustível desse carro preto! Agora arranja alguém que te diga de quem é essa mistura. Se for assunto do Roger, a chave é tua.",
         },
+        // GateNotYet: Twinsen at the barley field's gate, nobody having spoken of the hens
+        new[]
+        {
+            "The barley field's gate. It's shut, and nobody has asked me in.",
+            "Le portail du champ d'orge. Il est fermé, et personne ne m'a invité à entrer.",
+            "Das Gatter zum Gerstenfeld. Es ist zu, und hereingebeten hat mich niemand.",
+            "La cancela del campo de cebada. Está cerrada, y nadie me ha invitado a entrar.",
+            "Il cancello del campo d'orzo. È chiuso, e nessuno mi ha invitato a entrare.",
+            "A cancela do campo de cevada. Está fechada, e ninguém me convidou a entrar.",
+        },
     };
 
     // (the can read and no key yet -- which only chapter 7 has: Twinsen comes to him for it)
     private static string WantsKey => $"{RaceTrackStory.FuelRead} <= var_game({RaceTrackStory.QFuel}) && 0 == var_game({RaceTrackStory.YardKeyVar})";
+    // (the can read, the key in hand or not: a saved game past the gate has the hens still to do, if nobody has asked him)
+    private static string HensTime => $"{RaceTrackStory.FuelRead} <= var_game({RaceTrackStory.QFuel})";
+    // before the hens: Twinsen asks for the gate, and what the key costs him; his welcome to one who is past it
+    private static string KeyBeforeHens(Func<FarmLine, int> say) => $@"                    if (0 == var_game({RaceTrackStory.YardKeyVar}))
+                    {{
+                        message_obj(0, {say(FarmLine.TwinsenGate)});
+                        message({say(FarmLine.ManagerKeyHens)});
+                    }}
+                    else
+                    {{
+                        message({say(FarmLine.Manager)});
+                    }}
+";
+    // the gate found shut and the can not read yet: Twinsen asks, and hears what is wanted first
+    private static string GateAsked(Func<FarmLine, int> say) => $@"                            message_obj(0, {say(FarmLine.TwinsenGate)});
+                            if ({RaceTrackStory.FuelCan} <= var_game({RaceTrackStory.QFuel}))
+                            {{
+                                message({say(FarmLine.ManagerWhose)});
+                            }}
+                            else
+                            {{
+                                message({say(FarmLine.ManagerReason)});
+                            }}
+";
     // the key into his hand, the holomap's arrow from the hatch to the gate
     private static string KeyGiven(Func<FarmLine, int> say) => $@"                        message({say(FarmLine.ManagerKey)});
                         {RaceTrackStory.YardKeyGiven}
@@ -113,16 +148,7 @@ internal static partial class FarmRoom
 {KeyGiven(say)}                        }}
                         else if (0 == var_game({RaceTrackStory.YardKeyVar}) && 1 == var_game({RaceTrackStory.GateShutVar}))
                         {{
-                            message_obj(0, {say(FarmLine.TwinsenGate)});
-                            if ({RaceTrackStory.FuelCan} <= var_game({RaceTrackStory.QFuel}))
-                            {{
-                                message({say(FarmLine.ManagerWhose)});
-                            }}
-                            else
-                            {{
-                                message({say(FarmLine.ManagerReason)});
-                            }}
-                        }}
+{GateAsked(say)}                        }}
                         else if (0 == var_game({RaceTrackStory.YardKeyVar}))
                         {{
                             message({say(FarmLine.ManagerTurn)});

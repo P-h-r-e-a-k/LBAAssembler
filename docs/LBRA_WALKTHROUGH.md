@@ -1199,7 +1199,7 @@ is put back on it.
 Somebody here works nights at the refinery."
 
 A new page on the slate: the Francos' island. (There's no race yet: the flag stays up until De La Fontaine says so, in 14. Lyra, asked
-again at any step, says where to look next.)
+again at any step, says where to look next. From now on the holomap has an arrow at the puddle, step 4.)
 
 **2. The radio rings.**
 
@@ -1216,7 +1216,7 @@ Then off it went, no lights."
 
 **The night watchman:** "The boss? Shut in his office up at the refinery ever since. Gate locked, sees nobody. That's not like him."
 
-(A clue for the black car's file, and an arrow on the holomap at the puddle. Again: "Old Sup coins, no lights, and a puddle by the
+(A clue for the black car's file. Again: "Old Sup coins, no lights, and a puddle by the
 line. And the boss hasn't shown his face since." Lyra, asked: "A puddle by the line? Then it's still there. Look just past the arch.")
 
 **4. The puddle.** A dark puddle of fuel lies on the road three cells past the start line, by the edge on the left: Action at it, on
@@ -1230,7 +1230,7 @@ foot.
 
 **Twinsen:** "If this is what the black car burns, somebody must be able to say whose it is."
 
-Back at the start, Lyra has a lead for the can (and the holomap has an arrow at his door):
+The holomap's arrow moves to Mr. Kurtz's door in the village at once. Back at the start, Lyra has a word on him:
 
 **Lyra:** "A can of gazogem won't tell you who bought it. But they say a retired colonel in the village can read a drop of fuel like a
 book. His name's on his door."
@@ -1272,7 +1272,13 @@ Mr. Kurtz, "A yard key, young man. Ask who delivers to the refinery. The farm is
 in the ground."
 
 **8. The farm.** The farm is under the village: down any of the elevators on the island's ground into the tunnels, and through the
-farm's gate. Its manager is on the top floor, among the crops under the lamps.
+farm's gate. Its manager is on the top floor, among the crops under the lamps. Until Mr. Kurtz has read the can he only bids Twinsen
+welcome, and the barley field's gate is shut (Twinsen: "The barley field's gate. It's shut, and nobody has asked me in."). Now Twinsen
+has come for the key:
+
+**Twinsen:** "The refinery's south gate is locked. Is there any way to open it?"
+
+**The manager:** "The yard key? Gladly, once there's a farm left to deliver from. Ten hens, Twinsen!"
 
 **The manager:** "Somebody let the old clockwork hens out of their shed and wound every one of them up. Ten of them, loose in the
 barley field, eating it bare! Stop them, Twinsen, before there's nothing left. Shoot them if you must: they're only clockwork."
@@ -1281,8 +1287,6 @@ barley field, eating it bare! Stop them, Twinsen, before there's nothing left. S
 farm's old laser pistol."
 
 **Found:** Laser pistol. It won't fire: its red crystal burnt out years ago. The barley field's gate stays shut until it does.
-
-(Asked for the key now: "The yard key? Gladly, once there's a farm left to deliver from. Ten hens, Twinsen!")
 
 **The red crystal.** The manager says where: under Celebration Island, below the Dark Monk's temple.
 
@@ -1315,9 +1319,7 @@ his eggs through that gate every morning, long before anybody's up."
 
 **Found:** Yard key. The holomap's arrow moves to the refinery's south gate, at the top of the dirt road from the village.
 
-(The farm can be done before Mr. Kurtz has read the can. The manager then says "You've done the farm a good turn. If ever you need a
-door opened on this island, come and ask.", and gives the key when Twinsen comes back knowing what is in it. Twinsen, back with him once
-he has stood at the locked gate, asks: "The refinery's south gate is locked. Is there any way to open it?" Without the can: "There is: my
+(Somebody who has stood at the locked gate and comes to the manager before Mr. Kurtz has read the can asks him too: "The refinery's south gate is locked. Is there any way to open it?" Without the can: "There is: my
 yard key. But that's Roger's gate, and I won't lend it on a hunch. Bring me something to put under his nose. That black car filled up to
 the brim, they say, and a tank that full always drips. I'd look where the cars set off." With it: "So you've found some of that black
 car's fuel! Now find somebody who can tell you whose blend it is. If it's Roger's business, the key is yours." Later: "Did the key turn?

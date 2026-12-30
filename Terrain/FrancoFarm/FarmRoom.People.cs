@@ -22,6 +22,8 @@ internal static partial class FarmRoom
         ManagerKey, ManagerTurn, ManagerKeyHens, ManagerKeyAfter,
         // (... asked for before Mr. Kurtz has read the can, 2026-12-30)
         TwinsenGate, ManagerReason, ManagerWhose,
+        // (Twinsen at the field's gate before the hens are his business, 2026-12-30)
+        GateNotYet,
     }
 
     // English, French, German, Spanish, Italian, Portuguese
@@ -114,10 +116,11 @@ internal static partial class FarmRoom
     };
 
     // What one says on Action. The manager carries the clockwork hens' quest (the story's Q_HENS, game variable HensVar -- the user,
-    // 2026-12-14: "We should always create story line around the farm area"): nobody has asked (0), his welcome and then the hens,
-    // and it is 1; asked (1), where the field is; all ten down (2, the engine's: RACEHENS.CPP), his thanks and the Sup coin, and it is
-    // 3; after (3), a word on it. He asks whenever it is 0, the story on or not. The gardener has heard, while it is 1. With Mr. Kurtz's word on
-    // the can he has the refinery's yard key to give (FarmRoom.YardKey.cs). With the ask -- or, asked already by the field's gardener, in his
+    // 2026-12-14: "We should always create story line around the farm area"): nobody has asked (0), his welcome alone till Mr. Kurtz has read
+    // the can, so there is one trail to follow (the user, 2026-12-30: the hens done first, nothing said a can of fuel was missing) -- then
+    // Twinsen comes for the key to the yard, the hens are what it costs, and it is 1; asked (1), where the field is; all ten down (2, the
+    // engine's: RACEHENS.CPP), his thanks and the Sup coin, and it is 3; after (3), a word on it. The gardener has heard, while it is 1. The
+    // key: FarmRoom.YardKey.cs. With the ask -- or, asked already by the field's gardener, in his
     // reminder's place -- he gives Twinsen the farm's laser pistol, dead
     // without its red crystal, and says where red crystal is (PistolGiven, FarmRoom.Pistol.cs); till it works his reminder is the crystal's.
     // A pistol Twinsen has already (game variable PistolVar 2 or 3) is never given again: given anew it would lose its crystal.
@@ -125,20 +128,29 @@ internal static partial class FarmRoom
     {
         FarmLine.Manager => $@"            if (0 == var_game({HensVar}))
             {{
-                message({say(FarmLine.Manager)});
-                message({say(FarmLine.ManagerAsk)});
-                set_var_game({HensVar}, 1);
-                if (2 > var_game({PistolVar}))
+                if ({HensTime})
                 {{
-{PistolGiven(say)}                }}
-                else
-                {{
-                    if (2 == var_game({PistolVar}))
+{KeyBeforeHens(say)}                    message({say(FarmLine.ManagerAsk)});
+                    set_var_game({HensVar}, 1);
+                    if (2 > var_game({PistolVar}))
                     {{
-                        message({say(FarmLine.ManagerNoCrystal)});
+{PistolGiven(say)}                    }}
+                    else
+                    {{
+                        if (2 == var_game({PistolVar}))
+                        {{
+                            message({say(FarmLine.ManagerNoCrystal)});
+                        }}
                     }}
                 }}
-{KeyAfterHens(say)}            }}
+                else
+                {{
+                    message({say(FarmLine.Manager)});
+                    if (1 == var_game({RaceTrackStory.GateShutVar}))
+                    {{
+{GateAsked(say)}                    }}
+                }}
+            }}
             else
             {{
                 if (1 == var_game({HensVar}))
