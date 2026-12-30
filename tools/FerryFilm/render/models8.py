@@ -21,6 +21,7 @@ def materials(s):
     m('fish_eye_rim', srgb(30, 28, 40), 0.3, 20)
     m('fish_pupil', (0.01, 0.01, 0.012), 0, 1, flags=GLOW)
     m('lure', (2.6, 4.2, 3.4), 0, 1, flags=GLOW)
+    m('fish_spot', (0.5, 1.15, 1.0), 0, 1, flags=GLOW)
     m('lure_stalk', srgb(96, 84, 110), 0.4, 30)
 
 
@@ -107,6 +108,16 @@ def fish(s, m, t=0.0, size=1.0, look=None, jaw=0.25, name='fish', lure=1.0, beat
             tip = root + vec(-2.3, -0.9 + 0.02 * fl, side * (1.5 + 0.03 * fl))
             s.rcone(name + '_fins', 'fish_fin', root, lerp(root, tip, 0.55), 0.3, 0.62, k=0.2)
             s.rcone(name + '_fins', 'fish_fin', lerp(root, tip, 0.55), tip, 0.62, 0.12, k=0.2)
+        # lights along its flank: a row of small cold lamps from the gills to the tail's root, a few under the belly (as the
+        # fishes of the deep have them: they give its size away as it goes by)
+        for side in (-1, 1):
+            for i in range(13):
+                x = 0.2 - i * 0.52
+                zz = 1.9 * math.sqrt(max(0.05, 1 - ((x + 1.6) / 5.2) ** 2 - 0.02))
+                s.sphere(name + '_spots', 'fish_spot', (x, -0.2 - 0.25 * math.sin(i * 0.5), side * (zz - 0.02)), 0.075 + 0.02 * math.sin(i * 1.7))
+            for i in range(6):
+                x = 0.6 - i * 0.9
+                s.sphere(name + '_spots', 'fish_spot', (x, -1.75 + 0.03 * i * i, side * 1.15 * math.sqrt(max(0.1, 1 - ((x + 0.8) / 4.4) ** 2))), 0.055)
         # the jaw: slung under the head and out past the snout, teeth standing up round it; the mouth's dark between
         drop = 0.25 + 0.9 * jaw
         s.ellipsoid(g, 'fish', (2.0, -1.35 - drop * 0.5, 0), (2.3, 0.75, 1.55), rot=Rz(-8 - 14 * jaw), k=0.35)

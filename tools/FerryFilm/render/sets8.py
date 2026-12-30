@@ -26,7 +26,7 @@ GATE_H = 0.64                                   # the gate's top rail (Twinsen's
 LAMP_AT = (-0.22, CAB_H - 0.34, 1.74)           # the cab's lamp, hung under its roof frame just inside the gate
 SHEAVE_Y = TOP + 6.2                            # the winding drum over the shaft: its axle's height, its radius, how far back it sits
 DRUM_R, DRUM_Z = 0.5, -0.5
-VERSION = 8
+VERSION = 9
 
 
 class Mesh:
@@ -344,7 +344,29 @@ def foot_mesh(path):
     me.lathe((30, 34, 38), c, c + vec(0, 1, 0), well, 32)
     # four lamps on the roof, by the hatch (small domes: lit in the film by lamps of the scene)
     for x, z in ((-5.2, 5.0), (5.2, 5.0), (-5.2, -5.0), (5.2, -5.0)):
-        me.lathe(STEEL, (x, c[1] + 4.7, z), (x, c[1] + 5.4, z), [(0, 0.16), (0.5, 0.1), (0.52, 0.2), (0.6, 0.2), (0.7, 0.0)], 12)
+        me.lathe(STEEL, (x, c[1] + 4.7, z), (x, c[1] + 5.2, z), [(0, 0.16), (0.42, 0.08), (0.44, 0.2), (0.5, 0.2)], 12)
+    # ribs up the housing's wall, a round frame for each window between them
+    for j in range(20):
+        a = j * 2 * math.pi / 20 + 0.1
+        nrm = vec(math.cos(a), 0, math.sin(a))
+        me.ring(STEEL, c + nrm * 8.7 + vec(0, 1.9, 0), nrm, 0.4, 0.07, 20, 6)
+        b = (j + 0.5) * 2 * math.pi / 20 + 0.1
+        nb = vec(math.cos(b), 0, math.sin(b))
+        me.tube((52, 56, 62), c + nb * 8.75 + vec(0, 0.2, 0), c + nb * 8.66 + vec(0, 3.6, 0), 0.13, 10)
+    me.write(path)
+
+
+def foot_glow_mesh(path):
+    """What gives light at the foot: the hall's round windows in the housing's wall, the lamps' glasses on its roof."""
+    me = Mesh()
+    c = vec(0, LAND - 4.8, 0)
+    for j in range(20):
+        a = j * 2 * math.pi / 20 + 0.1
+        nrm = vec(math.cos(a), 0, math.sin(a))
+        p = c + nrm * 8.72 + vec(0, 1.9, 0)
+        me.lathe((255, 206, 128), p - nrm * 0.05, p + nrm * 0.04, [(0, 0.0), (0.0, 0.34), (0.06, 0.3), (0.09, 0.0)], 16)
+    for x, z in ((-5.2, 5.0), (5.2, 5.0), (-5.2, -5.0), (5.2, -5.0)):
+        me.ball((255, 226, 170), (x, c[1] + 5.32, z), 0.17, 6)
     me.write(path)
 
 
@@ -430,7 +452,7 @@ def build(assets):
     """The set's files (made if they aren't there): {name: path}."""
     os.makedirs(assets, exist_ok=True)
     out = {}
-    for name, fn in (('tower', tower_mesh), ('head', head_mesh), ('foot', foot_mesh), ('cab', cab_mesh), ('drum', drum_mesh)):
+    for name, fn in (('tower', tower_mesh), ('head', head_mesh), ('foot', foot_mesh), ('foot_glow', foot_glow_mesh), ('cab', cab_mesh), ('drum', drum_mesh)):
         p = os.path.join(assets, 'lift_%s_v%d.tri' % (name, VERSION))
         if not os.path.exists(p):
             fn(p)
@@ -455,6 +477,7 @@ def place(s, files, top=True, foot=True):
         s.mesh(files['head'], np.eye(4), smooth_deg=50, spec=0.2, shin=24)
     if foot:
         s.mesh(files['foot'], np.eye(4), smooth_deg=60, spec=0.08, shin=10)
+        s.mesh(files['foot_glow'], np.eye(4), smooth_deg=50, flags=GLOW, gain=1.6)
 
 
 def drum(s, files, cab_y):
@@ -472,7 +495,7 @@ def cab(s, files, y, lamp=1.0, sway=0.0):
         s.rbox(g, 'cab_floor', (0, -0.06, 0), (CAB_X + 0.02, 0.06, CAB_Z + 0.02), R=0.08, rnd=0.02)
         for i in range(9):                       # treads: low rounded ribs across the floor
             z = -CAB_Z + 0.3 + i * (2 * CAB_Z - 0.6) / 8
-            s.capsule(g, 'cab_tread', (-CAB_X + 0.25, 0.0, z), (CAB_X - 0.25, 0.0, z), 0.022, k=0.01)
+            s.capsule(g, 'cab_tread', (-CAB_X + 0.25, -0.012, z), (CAB_X - 0.25, -0.012, z), 0.018, k=0.01)
         s.rbox('cab_edge', 'cab_edge', (0, 0.0, CAB_Z - 0.1), (CAB_X - 0.12, 0.012, 0.07), R=0.03, rnd=0.008)
         s.ellipsoid('cab_lamp', 'lamp_glass' if lamp > 0.5 else 'lamp_off', (LAMP_AT[0], LAMP_AT[1] - 0.02, LAMP_AT[2]), (0.05, 0.07, 0.05))
     for sx in (-0.3, 0.3):

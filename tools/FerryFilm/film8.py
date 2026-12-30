@@ -90,8 +90,8 @@ def shot_at(film, t):
 JOLT_D = 0.42                 # the brake lets go (seconds into 'top')
 LAMP_ON = (1.75, 1.83, 1.93, 2.0)        # ('sink': the lamp's flickers -- on, off, on, off... on for good at the last)
 LAND_AT = 1.62                # ('arrive': the cab's buffers meet the landing)
-SEES = 1.15                   # ('murk': he sees what carries the light)
-RECOIL = 1.5                  # ('murk': he steps back)
+SEES = 0.65                   # ('murk': he sees what carries the light)
+RECOIL = 1.05                  # ('murk': he steps back)
 GLOW = 0.75                   # ('face': the red light reaches him)
 PALE = 1.05                   # ('rise': the gas begins to pale)
 BURST = 0.4                   # ('sun': the cab breaks the surface)
@@ -110,7 +110,7 @@ def cab_y(film, t):
         if name == 'murk':
             return -15.0 - 3.6 * u
         if name == 'face':
-            return -33.0 - 3.4 * u
+            return -34.0 - 4.7 * u
         if name == 'arrive':
             x = min(1.0, u / LAND_AT)
             v = max(0.0, u - LAND_AT)
@@ -119,10 +119,10 @@ def cab_y(film, t):
         if name == 'leave':
             return LAND - 3.2 + 0.03 * math.exp(-u * 9) * math.sin(u * 38) + 4.6 * u * u
         if name == 'rise':
-            return -34.0 + 11.5 * u
+            return -34.0 + 14.0 * u
         if name == 'sun':
             x = min(1.0, u / L)
-            return lerp(-4.6, 21.0, 1 - (1 - x) ** 1.6)
+            return lerp(-3.4, 21.0, 1 - (1 - x) ** 1.6)
     return 0.0
 
 
@@ -145,6 +145,40 @@ def lamp_on(film, t):
 
 
 # ---------------------------------------------------------------- the fish
+def spline(t, pts):
+    """A smooth path through [(time, place), ...] (no stop at a key, as `keys` makes): Hermite pieces, each key's speed the mean
+    of the two legs it joins."""
+    ts = [q[0] for q in pts]; ps = [np.asarray(q[1], float) for q in pts]
+    if t <= ts[0]:
+        return ps[0] + (ps[1] - ps[0]) * (t - ts[0]) / (ts[1] - ts[0])
+    if t >= ts[-1]:
+        return ps[-1] + (ps[-1] - ps[-2]) * (t - ts[-1]) / (ts[-1] - ts[-2])
+    i = max(k for k in range(len(ts) - 1) if ts[k] <= t)
+    def vel(k):
+        if k == 0:
+            return (ps[1] - ps[0]) / (ts[1] - ts[0])
+        if k == len(ts) - 1:
+            return (ps[-1] - ps[-2]) / (ts[-1] - ts[-2])
+        return 0.5 * ((ps[k] - ps[k - 1]) / (ts[k] - ts[k - 1]) + (ps[k + 1] - ps[k]) / (ts[k + 1] - ts[k]))
+    h = ts[i + 1] - ts[i]; x = (t - ts[i]) / h
+    return ((2 * x ** 3 - 3 * x ** 2 + 1) * ps[i] + (x ** 3 - 2 * x ** 2 + x) * h * vel(i)
+            + (-2 * x ** 3 + 3 * x ** 2) * ps[i + 1] + (x ** 3 - x ** 2) * h * vel(i + 1))
+
+
+def swim(path, v, y0, bank=0.0):
+    """A fish's frame at time v along a path of (x, height over y0, z): heading the way it goes, its nose up or down with its climb."""
+    p0, p1 = spline(v, path), spline(v + 0.05, path)
+    vel = (p1 - p0) / 0.05
+    hd = math.degrees(math.atan2(-vel[2], vel[0]))
+    pitch = max(-40.0, min(40.0, math.degrees(math.atan2(vel[1], math.hypot(vel[0], vel[2]) + 1e-6))))
+    return T(p0[0], y0 + p0[1], p0[2]) @ Ry(hd) @ Rz(pitch)
+
+
+# (x, height over the cab's floor + 0.9, z) by the seconds into 'murk'
+BIG_PATH = [(-1.4, (-3.0, -10.0, 64.0)), (-0.3, (-6.5, -6.5, 42.0)), (0.45, (-7.6, -3.8, 26.5)), (0.95, (-7.0, -2.0, 17.0)), (1.4, (-5.2, -0.9, 11.4)),
+            (1.8, (-1.4, -0.3, 9.3)), (2.3, (5.2, 0.3, 8.8)), (2.9, (13.0, 1.1, 9.8)), (3.6, (22.0, 2.0, 12.0)), (5.4, (48.0, 5.0, 20.0))]
+# the small one, by the seconds after 2.75 into 'murk'
+FRY_PATH = [(-0.6, (-13.0, -1.6, 9.0)), (0.0, (-7.0, -0.6, 6.4)), (0.4, (-2.8, 0.25, 3.9)), (0.7, (-0.3, 0.5, 3.3)), (1.0, (2.4, 0.3, 4.3)), (1.5, (8.0, 0.9, 7.6)), (2.6, (22.0, 2.4, 13.0))]
 FRY = 0.022                   # the small one's size beside the great one's (some 40 cm of fish)
 def fish_state(film, t):
     """The fishes this frame: [(matrix, its own time, size, jaw, lantern on)], in the world. Down, the great one crosses in front
@@ -155,22 +189,15 @@ def fish_state(film, t):
     out = []
     if film == 'D' and name in ('sink', 'murk', 'face'):
         v = t - mark('D', 'murk')              # (its path runs on the film's time: before 'murk' it is far off, after it, gone by)
-        # the lantern leads: far off and low at first, wandering; then it comes on
-        x = keys(v, [(-1.4, -44.0), (0.0, -31.0), (0.9, -19.0), (1.5, -9.0), (2.4, 5.0), (3.6, 30.0), (5.4, 62.0)])
-        z = keys(v, [(-1.4, 26.0), (0.0, 18.0), (1.2, 9.3), (2.4, 8.5), (3.6, 11.5), (5.4, 22.0)])
-        dy = keys(v, [(-1.4, -9.0), (0.0, -5.5), (1.2, -1.3), (2.4, 0.2), (3.6, 1.6), (5.4, 5.0)])
-        hd = keys(v, [(-1.4, -24.0), (0.9, -14.0), (1.6, -2.0), (2.6, 6.0), (3.6, 14.0)])
-        m = T(x, cab_y(film, mark('D', 'murk') + max(0.0, min(3.59, v))) + 0.9 + dy, z) @ Ry(hd)
+        # the lantern leads: far off and low at first, in sight from the shot's first frame; it comes on in a long curve, and what
+        # carries it goes by a few metres before the gate
+        m = swim(BIG_PATH, v, cab_y(film, mark('D', 'murk') + max(0.0, min(3.59, v))) + 0.9)
         jaw = keys(v, [(0.8, 0.2), (1.5, 0.55), (2.3, 0.3), (3.4, 0.2)])
         out.append((m, t * 1.0, 1.0, jaw, 1.0, 'fish'))
         # the small one: after the tail, lower, quick, veering to the cab for a look and off again
         w = v - 2.75
         if -0.6 < w < 2.6:
-            xs = keys(w, [(-0.6, -16.0), (0.0, -9.0), (0.45, -2.6), (0.9, 1.6), (1.5, 9.0), (2.6, 26.0)])
-            zs = keys(w, [(-0.6, 9.0), (0.0, 7.4), (0.45, 5.0), (0.9, 5.6), (1.5, 8.0), (2.6, 14.0)])
-            ys = keys(w, [(-0.6, -1.2), (0.45, 0.55), (0.9, 0.9), (2.6, 2.4)])
-            hs_ = keys(w, [(-0.6, -18.0), (0.3, -32.0), (0.7, 6.0), (1.4, 22.0), (2.6, 14.0)])
-            out.append((T(xs, y + 0.9 + ys, zs) @ Ry(hs_), t * 3.1, FRY, 0.1, 1.0, 'fry'))
+            out.append((swim(FRY_PATH, w, y + 0.9, bank=1.0), t * 3.1, FRY, 0.1, 1.0, 'fry'))
     if film == 'U' and name == 'rise':
         # the small one comes round the gate from the east, under his eye line, hangs there a moment looking at him, and drops
         # away as the gas pales
@@ -205,35 +232,36 @@ def pose_d(t):
     m = lambda name, u=0.0: mark('D', name, u)
     p = dict(smile=0.35, lids=0.1, foot_l=(-0.095, 0.0), foot_r=(0.105, 0.02), tail_sway=4.0, tail_lift=0.0, brow_up=0.0, brow_in=0.0, brow_asym=0.0,
              fear=0.0, mouth_open=0.0, hunch=0.0, lean=3.0, knees=0.0, eye_big=1.0, pupil=1.0, lid_tilt=0.0, lids_low=0.0, twist=0.0)
+    calm = 1 - keys(t, [(m('sink', 0.9), 0.0), (m('sink', 1.4), 1.0), (m('face', 1.2), 1.0), (m('face', 1.55), 0.3)])      # (his lids easy, while he is)
     jolt = keys(t, [(m('top', JOLT_D), 0.0), (m('top', JOLT_D + 0.1), 1.0), (m('top', JOLT_D + 0.55), 0.0)])
     # looking: out over the gas, down at it as it comes; up after the light; at the lamp; into the murk
     down = keys(t, [(m('top', 0.9), 0.0), (m('top', 1.6), 1.0), (m('sink', 0.5), 1.0), (m('sink', 1.0), 0.0)])
     up = keys(t, [(m('sink', 0.85), 0.0), (m('sink', 1.3), 1.0), (m('sink', 1.75), 1.0), (m('sink', 2.3), 0.0)])
     lamp = keys(t, [(m('sink', LAMP_ON[0] + 0.05), 0.0), (m('sink', LAMP_ON[0] + 0.3), 1.0), (m('sink', 2.35), 1.0), (m('sink', 2.62), 0.0)])
     uneasy = keys(t, [(m('sink', 0.9), 0.0), (m('sink', 1.8), 0.7), (m('murk', 0.0), 0.8), (m('murk', 0.4), 0.5), (m('murk', SEES), 0.6)])
-    peer = keys(t, [(m('murk', 0.15), 0.0), (m('murk', 0.7), 1.0), (m('murk', SEES), 1.0), (m('murk', RECOIL - 0.1), 0.3), (m('murk', RECOIL + 0.1), 0.0)])
+    peer = keys(t, [(m('murk', 0.05), 0.0), (m('murk', 0.45), 1.0), (m('murk', SEES), 1.0), (m('murk', RECOIL - 0.1), 0.3), (m('murk', RECOIL + 0.1), 0.0)])
     sees = keys(t, [(m('murk', SEES), 0.0), (m('murk', SEES + 0.14), 1.0)])
     recoil = keys(t, [(m('murk', RECOIL - 0.06), 0.0), (m('murk', RECOIL + 0.22), 1.0), (m('face', 0.5), 1.0), (m('face', 1.2), 0.25), (m('arrive', 0.3), 0.0)])
     fright = keys(t, [(m('murk', SEES), 0.0), (m('murk', SEES + 0.15), 0.55), (m('murk', RECOIL), 0.7), (m('murk', RECOIL + 0.2), 1.0), (m('murk', 2.9), 0.8),
                       (m('face', 0.0), 0.7), (m('face', 0.6), 0.45), (m('face', GLOW + 0.2), 0.25), (m('face', 1.45), 0.08), (m('arrive', 0.5), 0.0)])
     # his eyes follow the fish across: from his left (the cab's west, -x) round to his right
-    track = keys(t, [(m('murk', 0.2), 0.0), (m('murk', 0.7), -34.0), (m('murk', SEES), -30.0), (m('murk', 2.0), -6.0), (m('murk', 2.8), 26.0), (m('murk', 3.4), 34.0),
+    track = keys(t, [(m('murk', 0.05), 0.0), (m('murk', 0.45), -22.0), (m('murk', SEES), -22.0), (m('murk', 1.7), -8.0), (m('murk', 2.5), 24.0), (m('murk', 3.3), 34.0),
                      (m('face', 0.25), 30.0), (m('face', 0.7), 8.0), (m('face', 1.0), 0.0)])
     glow = keys(t, [(m('face', GLOW), 0.0), (m('face', GLOW + 0.35), 1.0), (m('arrive', 0.8), 1.0), (m('arrive', 1.2), 0.6)])
-    resolve = keys(t, [(m('face', 1.2), 0.0), (m('face', 1.5), 1.0)])
+    resolve = keys(t, [(m('face', 1.1), 0.0), (m('face', 1.5), 1.0)])
     gulp = keys(t, [(m('face', 0.42), 0.0), (m('face', 0.56), 1.0), (m('face', 0.74), 0.0)])
     p.update(head_yaw=track - 6 * down, head_pitch=4 + 7 * down - 30 * up - 24 * lamp + 5 * peer - 7 * recoil * (1 - glow) + 8 * glow + 5 * gulp,
              head_roll=-6 * peer + 5 * lamp + 3 * recoil,
              gaze=(0.25 * lamp, -0.4 * down + 0.45 * up + 0.5 * lamp - 0.7 * glow + 0.15 * recoil * (1 - glow)),
              lean=3 + 5 * down + 11 * peer - 9 * recoil * (1 - 0.6 * glow) + 6 * glow - 3 * up, twist=0.35 * track,
-             smile=0.35 - 0.3 * up - 0.3 * uneasy - 0.2 * peer - 0.5 * fright + 0.25 * resolve, fear=0.85 * fright,
-             brow_up=0.3 * down + 0.8 * up + 0.5 * lamp + 0.6 * peer * (1 - sees) + 1.0 * fright - 0.5 * resolve, brow_in=0.5 * uneasy + 0.5 * fright - 0.55 * resolve,
-             brow_asym=0.5 * peer * (1 - sees), lids=0.1 + 0.16 * peer * (1 - sees) - 0.06 * up + 0.1 * resolve + 0.5 * gulp + F2.blinks(t, m('top', 1.2), m('sink', 2.5), m('face', GLOW + 0.12)),
-             lids_low=0.25 * peer * (1 - sees) + 0.3 * gulp + 0.15 * resolve, shut_curve=-0.3, mouth_open=0.45 * fright * (1 - gulp) * (1 - glow) + 0.12 * up, hunch=0.5 * jolt + 0.7 * fright + 0.25 * uneasy - 0.2 * resolve,
+             smile=0.35 - 0.3 * up - 0.3 * uneasy - 0.2 * peer - 0.5 * fright - 0.1 * resolve, fear=0.85 * fright,
+             brow_up=0.3 * down + 0.8 * up + 0.5 * lamp + 0.6 * peer * (1 - sees) + 1.0 * fright - 0.2 * resolve, brow_in=0.5 * uneasy + 0.5 * fright + 0.25 * resolve,
+             brow_asym=0.5 * peer * (1 - sees), lids=0.1 + 0.14 * calm + 0.16 * peer * (1 - sees) - 0.06 * up + 0.12 * gulp + F2.blinks(t, m('top', 1.2), m('sink', 2.5)),
+             lids_low=0.25 * peer * (1 - sees) + 0.2 * gulp + 0.1 * resolve, shut_curve=-0.3, mouth_open=0.45 * fright * (1 - gulp) * (1 - glow) + 0.12 * up, hunch=0.5 * jolt + 0.7 * fright + 0.25 * uneasy - 0.2 * resolve,
              tail_lift=0.6 * keys(t, [(m('murk', RECOIL - 0.05), 0.0), (m('murk', RECOIL + 0.12), 1.0), (m('murk', 2.4), 0.8), (m('murk', 3.3), 0.1), (m('face', 0.0), 0.0)]),
              knees=0.9 * jolt + 0.5 * recoil, cheeks=0.0)
     # his hands: on the gate's rail; as he steps back, up before his chest; one back to the rail at the end
-    off = keys(t, [(m('murk', RECOIL - 0.05), 0.0), (m('murk', RECOIL + 0.2), 1.0), (m('face', 0.7), 1.0), (m('face', 1.35), 0.0)])
+    off = keys(t, [(m('murk', RECOIL - 0.05), 0.0), (m('murk', RECOIL + 0.2), 1.0), (m('face', 1.05), 1.0), (m('arrive', 0.0), 0.0)])
     back = 0.2 * keys(t, [(m('murk', RECOIL - 0.04), 0.0), (m('murk', RECOIL + 0.24), 1.0), (m('face', 1.0), 1.0), (m('face', 1.5), 0.45), (m('arrive', 0.2), 0.0)])
     # (his hips go back and his feet with them, one step: the right foot lifts and lands, then the left)
     def step(a, b):
@@ -255,7 +283,7 @@ def pose_d(t):
     gl = GUARD_L + np.concatenate([vec(tremble, 0, 0), np.zeros(8)]); gr = GUARD_R + np.concatenate([vec(-tremble, 0.5 * tremble, 0), np.zeros(8)])
     left = lerp(grip_l, gl, ease(off)); right = lerp(grip_r, gr, ease(off))
     # (the left hand comes back to the rail a moment before the right: he takes hold again)
-    off_l = keys(t, [(m('murk', RECOIL - 0.05), 0.0), (m('murk', RECOIL + 0.2), 1.0), (m('face', 0.55), 1.0), (m('face', 1.1), 0.0)])
+    off_l = keys(t, [(m('murk', RECOIL - 0.05), 0.0), (m('murk', RECOIL + 0.2), 1.0), (m('face', 0.95), 1.0), (m('face', 1.45), 0.0)])
     left = lerp(grip_l, gl, ease(off_l))
     F2.set_hand(p, 'hand_l', left); F2.set_hand(p, 'hand_r', right)
     p['_back'] = back
@@ -280,7 +308,7 @@ def pose_u(t):
     p.update(head_yaw=20 * glance * side, head_pitch=4 - 22 * up0 - 26 * up - 4 * breath + 9 * glance, head_roll=-5 * glance * side - 3 * up,
              gaze=(-0.6 * glance * side, 0.35 * up0 + 0.3 * up * (1 - shut) - 0.45 * glance), lean=3 - 3 * up0 - 5 * up - 3 * breath + 3 * glance, twist=6 * glance * side,
              smile=0.2 - 0.25 * wary + 0.3 * amused + 0.65 * bright, brow_up=0.3 * up0 + 0.5 * glance + 0.6 * bright, brow_in=0.5 * wary * (1 - amused) - 0.2 * bright,
-             brow_asym=0.6 * glance, lids=0.1 + 0.22 * bright * (1 - shut) + 0.9 * shut + F2.blinks(t, m('leave', 0.7), m('rise', 1.45)),
+             brow_asym=0.6 * glance, lids=0.2 + 0.14 * bright * (1 - shut) + 0.8 * shut + F2.blinks(t, m('leave', 0.7), m('rise', 0.2)),
              lids_low=0.35 * bright, cheeks=0.8 * bright, mouth_open=0.1 * breath, hunch=0.5 * jolt + 0.2 * wary + 0.7 * breath * (1 - shut * 0) - 0.3 * bright,
              knees=0.9 * jolt, tail_sway=4.0 + 6 * bright, shut_curve=0.5)
     F2.set_hand(p, 'hand_l', RAIL_L); F2.set_hand(p, 'hand_r', RAIL_R)
@@ -370,7 +398,8 @@ def frame(film, i, size=(640, 360), ss=1):
     lamp_at = S8.cab(s, files, y, lamp=lo, sway=sway)
     flick = 1.0 + 0.03 * math.sin(t * 31.0) + 0.02 * math.sin(t * 53.0 + 1.0)
     if lo > 0:
-        s.lamp(lamp_at + vec(0, -0.1, 0), vec(3.4, 2.5, 1.45) * 0.9 * flick, radius=0.05, rng=1.25, shadow=True, clear=0.12)
+        # (a large picture gets the lamp's shadows as soft as its size makes them)
+        s.lamp(lamp_at + vec(0, -0.1, 0), vec(3.4, 2.5, 1.45) * 0.9 * flick, radius=0.05, rng=1.25, shadow=2 if size[1] >= 700 else True, clear=0.12)
     lures = []
     for m, ft, fsize, jaw, lure, fname in fishes:
         at = M8.fish(s, m, ft, fsize, look=vec(STAND[0], y + 1.0, STAND[2]), jaw=jaw, name=fname, lure=lure)
@@ -381,7 +410,7 @@ def frame(film, i, size=(640, 360), ss=1):
     tp = twinsen_alive(film, t)
     back = tp.pop('_back', 0.0)
     at = STAND + vec(0, 0, -back)
-    with s.push(T(at[0], y, at[2])):
+    with s.push(T(at[0], y + 0.004, at[2])):
         out = M8.twinsen(s, tp)
     head = out.get('head', vec(at[0], y + 1.0, at[2]))
     # the cameras
@@ -405,6 +434,8 @@ def frame(film, i, size=(640, 360), ss=1):
             s.look(e, vec(head[0] + 0.0, head[1] - 0.05, head[2]), 30)
             # the great fish's light, going off to the east and up
             s.lamp(C(2.2 + 9.0 * u, 1.5 + 2.0 * u, 4.6 + 2.0 * u), vec(0.55, 1.35, 1.1) * 2.6 * math.exp(-u * 2.6), radius=0.3, rng=3.5, shadow=True)
+            # (and a little of the lamp's light back off the floor and the gas, from by the lens: his eyes are never two holes)
+            s.lamp(e + vec(-0.3, 0.25, 0.1), vec(1.0, 0.8, 0.62) * 0.55, radius=0.2, rng=1.9, shadow=False)
         elif name == 'arrive':
             e = keys(u, [(0.0, vec(8.6, LAND + 0.9, 13.6)), (L, vec(8.2, LAND + 0.75, 13.0))])
             tg = keys(u, [(0.0, vec(0, LAND + 8.5, 0)), (LAND_AT, vec(0, LAND + 2.2, 0)), (L, vec(0, LAND + 2.0, 0))])
@@ -640,16 +671,19 @@ def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume):
         rng = np.random.RandomState(11)
         f = s.h / (2 * math.tan(math.radians(s.fov) / 2))
         puffs = []
-        for k in range(70):
-            a = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0.6, 3.6); born = rng.uniform(-0.1, 0.5); up = rng.uniform(2.5, 9.0)
+        for k in range(260):
+            # (gas thrown up as the cab comes through, slowed by the air, hanging, sinking back: many small puffs, the later ones
+            # drawn up after the cab in a column)
+            a = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0.3, 3.4) ** 1.0; born = rng.uniform(-0.25, 0.7); up = rng.uniform(5.0, 17.0) * (1.2 - 0.25 * r0 / 3.4)
+            jit = rng.uniform(-0.3, 0.3); size = rng.uniform(0.45, 1.0)
             age = v - born
             if age <= 0:
                 continue
-            yy = up * age - 4.2 * age * age * 0.5 + rng.uniform(-0.3, 0.3)
-            if yy < -1.5:
+            yy = up * 0.42 * (1 - math.exp(-age / 0.42)) - 1.1 * age * age + jit
+            if yy < -1.0:
                 continue
-            rr = r0 + 1.3 * age
-            puffs.append((vec(rr * math.cos(a), GAS + yy, rr * math.sin(a)), 0.9 + 1.5 * age, max(0.0, 0.5 - 0.22 * age)))
+            rr = r0 + 0.9 * age
+            puffs.append((vec(rr * math.cos(a), GAS + yy, rr * math.sin(a)), size * (0.8 + 1.0 * age), max(0.0, 0.62 - 0.36 * age) * min(1.0, age / 0.1)))
         H, W = img.shape[:2]
         for at, rad, al in sorted(puffs, key=lambda p: -np.linalg.norm(p[0] - o)):
             (px, py), z = [q[0] for q in project(s, at)]
