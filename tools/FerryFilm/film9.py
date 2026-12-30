@@ -351,7 +351,7 @@ def coo_frame(s, u, L):
               mouth_open=0.3 * coo * (0.5 + 0.5 * math.sin(t * 11.0)) + 0.5 * laugh * (0.7 + 0.3 * math.sin(t * 16)) + 0.35 * froze,
               mouth_wide=1.0 - 0.25 * coo + 0.15 * laugh, brow_up=0.5 * coo + 0.3 * laugh + 1.0 * froze, tail_lift=0.6 * froze, hunch=1.2 * froze)
     zo = zoe_face(('smiling', 0.8 + 0.2 * laugh - 1.0 * froze), ('laugh', 0.6 * laugh), ('worried', 0.9 * froze))
-    zo['lids'] = min(zo['lids'], 0.32 + 0.6 * laugh)
+    zo['lids'] = min(zo['lids'], 0.32 + 0.26 * laugh)
     zo.update(head_pitch=zo.get('head_pitch', 0.0) - 6, head_yaw=6 - 34 * each, head_roll=-5 * math.sin(t * 1.9 + 1) * coo,
               gaze=(0.4 * each, -0.25 * (1 - each)), brow_up=0.4 * coo + 0.9 * froze)
     zo['mouth_open'] = zo.get('mouth_open', 0.0) + 0.3 * coo * (0.5 + 0.5 * math.sin(t * 9.0 + 2))
@@ -638,8 +638,8 @@ def home_frame(s, u, L):
     zo = zoe_face(('smiling', melt))
     zo.update(head_pitch=-4 + 3 * melt, head_yaw=6 - 44 * glare * (1 - seen) - 4 * melt, head_roll=7 * melt,
               gaze=(0.5 * glare * (1 - seen), -0.3 * seen - 0.1), brow_in=-1.0 * glare * (1 - melt), brow_up=-0.5 * glare * (1 - melt) + 0.4 * melt,
-              lids=0.3 + 0.15 * glare * (1 - melt) + 0.08 * melt, lid_tilt=-10 * glare * (1 - melt), smile=-0.5 * (1 - melt) + 1.0 * melt, mouth_wide=1.0 + 0.2 * melt,
-              mouth_open=0.35 * (1 - melt) * pant(2) * (1 - 0.7 * glare) + 0.1 * melt, hunch=1.0 * (1 - melt) * pant(2), cheeks=0.2 * melt, lids_low=0.0)
+              lids=0.3 + 0.15 * glare * (1 - melt) - 0.1 * melt, lid_tilt=-10 * glare * (1 - melt), smile=-0.5 * (1 - melt) + 1.0 * melt, mouth_wide=1.0 + 0.2 * melt,
+              mouth_open=0.35 * (1 - melt) * pant(2) * (1 - 0.7 * glare) + 0.1 * melt, hunch=1.0 * (1 - melt) * pant(2), cheeks=0.0, lids_low=0.0)
     a = (pm @ np.array([0.34, 0, 0.74, 1.0]))[:3]
     b = (pm @ np.array([-0.3, 0, 0.72, 1.0]))[:3]
     fwd = -pm[:3, 2]
