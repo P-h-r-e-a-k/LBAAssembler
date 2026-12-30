@@ -30,7 +30,7 @@ public static class ArcadeSprites
     public enum Kind { Body, Obl, Picture, RawPicture }
     public sealed record Source(Kind Kind, int Entry, string? File = null);
     public sealed record Frame(string Name, Source From, float Yaw = 0, float Pitch = 0, float Roll = 0, int Anim = -1, int Key = 0,
-        Func<int, int>? Recolour = null, Func<Vector3, Vector3>? Shape = null, int[]? Hide = null);
+        Func<int, int>? Recolour = null, Func<Context, Func<Vector3, Vector3>>? Shape = null, int[]? Hide = null);
     public sealed record Group(string Name, int Width, int Height, Frame[] Frames, bool Outline = true, int Supersample = 4, float Fill = 1f);
     public sealed record Sheet(string File, string Prefix, Group[] Groups);
 
@@ -148,7 +148,7 @@ public static class ArcadeSprites
             pts = PalaceTorturers.Posed(body, frames[Math.Clamp(f.Key, 0, frames.Count - 1)].Bones).Points;
         }
         else pts = body.World();
-        if (f.Shape != null) pts = pts.Select(f.Shape).ToArray();
+        if (f.Shape != null) pts = pts.Select(f.Shape(ctx)).ToArray();
         return (pts, body);
     }
 

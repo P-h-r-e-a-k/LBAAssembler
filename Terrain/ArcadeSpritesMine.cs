@@ -25,7 +25,7 @@ internal static class ArcadeSpritesMine
         {
             new Group("hero", 28, 28, new[] { ("up", 180f), ("down", 0f), ("left", -90f), ("right", 90f) }
                 .SelectMany(d => new[] { 0, 2, 4, 6 }.Select((k, n) => new Frame($"{d.Item1}{n}", Body(Miner), Yaw: d.Item2, Pitch: 35, Anim: Walk, Key: k, Recolour: Fur))).ToArray()),
-            new Group("squash", 28, 20, new[] { new Frame("flat", Body(Miner), Pitch: 70, Recolour: Fur, Shape: v => new Vector3(v.X * 1.4f, v.Y * 0.3f, v.Z * 1.4f)) }, Fill: 0.95f),
+            new Group("squash", 28, 20, new[] { new Frame("flat", Body(Miner), Pitch: 70, Recolour: Fur, Shape: _ => v => new Vector3(v.X * 1.4f, v.Y * 0.3f, v.Z * 1.4f)) }, Fill: 0.95f),
             new Group("icon", 10, 11, new[] { new Frame("life", Body(Miner), Yaw: 20, Pitch: 20, Recolour: Fur) }),
             new Group("wagon", 40, 24, new[] { ("engine", 347), ("empty", 348), ("stones", 349) }.Select(b => new Frame(b.Item1, Body(b.Item2), Yaw: 90, Pitch: 40)).ToArray()),
             new Group("stone", 22, 20, new[] { ("tall", 316), ("round", 317) }.Select(b => new Frame(b.Item1, Body(b.Item2), Pitch: 60)).ToArray()),

@@ -63,7 +63,7 @@ internal static class ArcadeSpritesMaze
     private static IEnumerable<Frame> Spins() => Enumerable.Range(0, 8).Select(i => SpheroFrame($"spin{i}", i * 45, SpheroStand, 0, 0));
 
     private static Frame SpheroFrame(string name, float yaw, int anim, int key, float mouth) =>
-        new(name, Body(Sphero), Yaw: yaw, Pitch: Pitch, Anim: anim, Key: key, Shape: Round(anim, key, mouth), Hide: mouth > 0 ? new[] { Snout } : null,
+        new(name, Body(Sphero), Yaw: yaw, Pitch: Pitch, Anim: anim, Key: key, Shape: ctx => Round(ctx, anim, key, mouth), Hide: mouth > 0 ? new[] { Snout } : null,
             Recolour: SpheroColours);
 
     // his teal two steps lighter, his face (the browns past the eyes' dark ones) moved up to the light tans
@@ -73,13 +73,9 @@ internal static class ArcadeSpritesMaze
     private const int Ball = 2, Snout = 19;   // (point 19: the snout's tip, below the eyes; its polygons are the lower face)
     private static readonly Vector3 BallMiddle = new(0, 585, 0);
 
-    private static string GameDir => Environment.GetCommandLineArgs()[2];   // (arcadesprites <game folder> ...)
-    private static LbaBodyStudio.Body? sphero;
-    private static LbaBodyStudio.Body SpheroBody => sphero ??= LbaBodyStudio.Body.Read(HqrArchive.Open(Path.Combine(GameDir, "BODY.HQR")).Read(Sphero), 2);
-
-    private static Func<Vector3, Vector3> Round(int anim, int key, float mouth)
+    private static Func<Vector3, Vector3> Round(Context ctx, int anim, int key, float mouth)
     {
-        var (toRest, fromRest) = BallFrame(anim, key);
+        var (toRest, fromRest) = BallFrame(ctx, anim, key);
         return p =>
         {
             var r = toRest(p);
@@ -102,10 +98,10 @@ internal static class ArcadeSpritesMaze
     }
 
     // The ball's frame in a keyframe: from a posed point to where it is on the sphero as he stands, and back
-    private static (Func<Vector3, Vector3> ToRest, Func<Vector3, Vector3> FromRest) BallFrame(int anim, int key)
+    private static (Func<Vector3, Vector3> ToRest, Func<Vector3, Vector3> FromRest) BallFrame(Context ctx, int anim, int key)
     {
-        var body = SpheroBody;
-        var frames = PalaceTorturers.ReadFrames(HqrArchive.Open(Path.Combine(GameDir, "ANIM.HQR")).Read(anim), body.Bones.Count);
+        var body = ctx.Body(Body(Sphero));
+        var frames = PalaceTorturers.ReadFrames(ctx.Anim(anim), body.Bones.Count);
         var v = frames[Math.Clamp(key, 0, frames.Count - 1)].Bones;
         var (posed, m) = PalaceTorturers.Posed(body, v);
         var rest = body.World();
