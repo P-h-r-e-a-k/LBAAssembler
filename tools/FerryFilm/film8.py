@@ -787,13 +787,16 @@ def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume, burst=Non
             T_ = np.exp(-0.0045 * np.minimum(seg, 2000.0))[..., None]
             img = img * T_ + np.array([0.40, 0.11, 0.055], np.float32) * (1 - T_)
     # the gas: the stretch of each ray between its two faces
-    t_a = (GAS - o[1]) / dys; t_b = (GAS_LOW - o[1]) / dys
+    # (its top, for an eye in it, is the billow the eye is under: going down through the billows there is no frame between
+    # "over the gas" and "in it" where the eye is shut in a billow with clear sky a frame later)
+    top = GAS + (float(gas_h(np.float64(o[0]), np.float64(o[2]), t, burst)) if GAS - 0.5 < o[1] < GAS + BH + 0.5 else 0.0)
+    t_a = (top - o[1]) / dys; t_b = (GAS_LOW - o[1]) / dys
     t_in = np.maximum(np.minimum(t_a, t_b), 0.0); t_out = np.maximum(t_a, t_b)
-    inside = GAS_LOW < o[1] < GAS
+    inside = GAS_LOW < o[1] < top
     seg = np.clip(np.minimum(dep, t_out) - t_in, 0, None)
     seg = np.where(t_out > 0, seg, 0)
     seg = np.minimum(seg, 400.0)
-    above = o[1] >= GAS
+    above = o[1] >= top
     if above:
         # from over it the gas is a body of cloud: what stands in it sinks into its billows
         ccol, cov, cth = cloud_top(o, D, dep, t, burst)
