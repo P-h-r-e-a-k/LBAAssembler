@@ -605,6 +605,8 @@ static float sdfHit(V ro, V rd, float tmax) {
     }
     return -1;
 }
+static int smoothSun = 0;            /* FERRYFILM_SMOOTH_SUN=1: the sun's shadow searched out as a lamp's of `shadow` 2 is (sdfShadowTo): no teeth or
+                                         stripes along its edge on a face the light grazes. Off, every film is as it was */
 static int smoothLampShadow = 0;      /* FERRYFILM_SMOOTH_SHADOW=1: see sdfShadowTo. Off, every film is as it was */
 static float sdfShadowTo(V ro, V rd, float k, float tmax, float lampDist, float lampSize) {
     if (!nGroups) return 1;
@@ -623,7 +625,7 @@ static float sdfShadowTo(V ro, V rd, float k, float tmax, float lampDist, float 
            taken at the ray's end itself. */
         float ks = lampDist / fmaxf(lampSize, 1e-4f);
         float pt = -1, ph = 0, ppt = -1, pph = 0;
-        t = 0.010f;
+        t = tmax > 1e20f ? 0.004f : 0.010f;        /* (the sun's: from nearer the surface, in finer steps, for a lid just over an eye) */
         for (int i = 0; i < 200; i++) {
             if (t > t1) t = t1;
             float h = map(add(ro, mul(rd, t)), NULL);
@@ -642,7 +644,7 @@ static float sdfShadowTo(V ro, V rd, float k, float tmax, float lampDist, float 
             if (res < 0.002f) return 0;
             if (t >= t1) break;
             ppt = pt; pph = ph; pt = t; ph = h;
-            t += clampf(h * 0.8f, 0.004f, 0.25f);
+            t += clampf(h * 0.8f, tmax > 1e20f ? 0.0015f : 0.004f, 0.25f);
         }
         res = clampf(res, 0, 1);
         return res * res * (3 - 2 * res);
@@ -939,7 +941,7 @@ static float shadowAt(V p, V n) {
     float tm, u, v;
     if (meshHit(ro, S.sunDir, 1e30f, &tm, &u, &v, 1) >= 0) return 0;
     shadowRay = 1;
-    float sh = sdfShadow(ro, S.sunDir, 14);
+    float sh = smoothSun ? sdfShadowTo(ro, S.sunDir, -1, 1e30f, 14, 1) : sdfShadow(ro, S.sunDir, 14);
     shadowRay = 0;
     return sh;
 }
@@ -1166,6 +1168,7 @@ static void primBounds(const Prim *pr, V *lo, V *hi) {
 
 int main(int argc, char **argv) {
     if (argc < 3) { fprintf(stderr, "render <frame.scn> <out.ppm> [out.depth]\n"); return 2; }
+    { const char *e = getenv("FERRYFILM_SMOOTH_SUN"); smoothSun = e && e[0] == '1'; }
     { const char *e = getenv("FERRYFILM_SMOOTH_SHADOW"); smoothLampShadow = e && e[0] == '1'; }
     FILE *f = fopen(argv[1], "rb");
     if (!f) { perror(argv[1]); return 1; }
