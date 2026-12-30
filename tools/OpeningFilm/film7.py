@@ -31,6 +31,8 @@ import models4 as M4       # noqa: E402
 import models6 as M6       # noqa: E402
 import sets6 as S6         # noqa: E402
 import sets7 as S7         # noqa: E402
+import models7 as M7       # noqa: E402
+M7.install()               # Zoe with a waist, in every shot
 import post6 as P6         # noqa: E402
 import lines as LINES      # noqa: E402
 import film6 as F6         # noqa: E402
@@ -371,31 +373,36 @@ def picture(name, size=(560, 700)):
         twinsen(s, (0, 0.5, 0), 8, dict(smile=0.9, mouth_open=0.5, brow_up=0.6, head_pitch=-10, lids=0.05, cheeks=0.7, foot_l=(-0.13, 0.0), foot_r=(0.13, 0.02)),
                 outfit='suit', hands=dict(hand_r=(med + vec(0, -0.06, 0), vec(0, 1, 0), vec(0, 0, 1), 0.7, 0.2),
                                           hand_l=(vec(-0.3, 1.02, 0.1), vec(-0.5, -0.6, 0.3), vec(0, 0, 1), 0.9, 0.1)))
-        s.mat('pic_gold', (6.0, 4.6, 1.6), 0, 1, flags=GLOW)
+        s.mat('pic_gold', (2.6, 1.9, 0.5), 0, 1, flags=GLOW)
         s.cyl('pic_med', 'pic_gold', med + vec(0, 0.03, -0.01), med + vec(0, 0.03, 0.01), 0.06, rnd=0.004)
-        s.lamp(med + vec(0, 0.05, 0.25), vec(9, 7, 3), radius=0.05, rng=0.8, shadow=False)
-        rng = np.random.RandomState(5)
-        s.mat('pic_crowd', srgb(30, 26, 60), 0.05, 8); s.mat('pic_crowd2', srgb(70, 44, 60), 0.05, 8)
-        for j in range(26):                    # the crowd: heads, ears, arms up
-            x = rng.uniform(-1.5, 1.5); z = rng.uniform(0.7, 1.7); y = rng.uniform(0.25, 0.5) + 0.25 * (1.7 - z)
-            m_ = 'pic_crowd' if j % 3 else 'pic_crowd2'
-            s.ellipsoid('crowd%d' % j, m_, (x, y, z), (0.11, 0.13, 0.11))
-            s.capsule('crowd%d' % j, m_, (x, y - 0.1, z), (x, y - 0.5, z), 0.13)
-            if j % 2:
-                for sx in (-1, 1):
-                    s.capsule('crowd%d' % j, m_, (x + sx * 0.05, y + 0.08, z), (x + sx * 0.09, y + 0.36, z - 0.03), 0.028)
-            for sx in (-1, 1):
-                if rng.uniform() < 0.7:
-                    s.capsule('crowd%d' % j, m_, (x + sx * 0.13, y - 0.15, z), (x + sx * rng.uniform(0.2, 0.34), y + rng.uniform(0.15, 0.4), z), 0.035)
-        for j, (fx, fy, col) in enumerate(((-1.5, 3.4, (5, 1.5, 1.2)), (1.7, 3.0, (1.5, 4, 2)), (0.9, 3.9, (4, 3.5, 1)), (-0.6, 4.2, (1.5, 2.5, 5)))):
+        s.lamp(med + vec(0, 0.05, 0.25), vec(2, 1.6, 0.7), radius=0.05, rng=0.7, shadow=False)
+        # beside him, cheering: Zoe, her arms up; Tim, his tray forgotten in the air; lanterns on a line behind
+        with s.push(T(-0.78, 0.0, 0.35) @ Ry(28)):
+            M3.zoe_body(s, dict(zoe_face(('laugh', 0.8)), head_pitch=-22, head_yaw=10, lids=0.25, shut_curve=-0.5,
+                                hand_l=vec(-0.24, 0.3, 0.12), hand_l_fw=vec(-0.2, 1, 0.1), hand_l_palm=vec(0.3, 0, 1), hand_l_spread=0.7, hand_l_curls=0.1,
+                                hand_r=vec(0.22, 0.34, 0.14), hand_r_fw=vec(0.2, 1, 0.1), hand_r_palm=vec(-0.3, 0, 1), hand_r_spread=0.7, hand_r_curls=0.1))
+        with s.push(T(0.86, 0.0, 0.3) @ Ry(-30)):
+            M3.tim_body(s, dict(smile=0.9, mouth_open=0.5, lids=0.05, brow_up=0.7, head_pitch=-20, head_yaw=-8, tray_tip=6,
+                                hand_r=vec(0.24, 0.3, 0.12), hand_r_fw=vec(0.2, 1, 0.1), hand_r_palm=vec(-0.3, 0, 1), hand_r_spread=0.7, hand_r_curls=0.1))
+        s.box('pic_ground', 's7_stone_dark', (0, -0.05, 0), (6, 0.05, 6), rnd=0)
+        for j in range(9):
+            x = -2.4 + j * 0.6
+            y = 2.55 + 0.12 * (x * 0.5) ** 2
+            s.mat('pic_lan%d' % (j % 3), ((1.6, 0.6, 0.2), (1.5, 1.1, 0.25), (0.3, 0.9, 1.4))[j % 3], 0, 1, flags=GLOW)
+            s.ellipsoid('lan%d' % j, 'pic_lan%d' % (j % 3), (x, y - 0.1, -1.2), (0.07, 0.09, 0.07))
+            if j:
+                s.capsule('lan_line', 's7_black', (x - 0.6, 2.55 + 0.12 * ((x - 0.6) * 0.5) ** 2, -1.2), (x, y, -1.2), 0.006)
+        s.lamp(vec(-0.6, 1.9, 1.8), vec(1.5, 1.1, 0.7), radius=0.3, rng=3.5, shadow=False)
+        s.lamp(vec(1.2, 1.5, 1.6), vec(0.5, 0.6, 1.0), radius=0.3, rng=3.0, shadow=False)
+        for j, (fx, fy, col) in enumerate(((-1.5, 3.4, (1.7, 0.4, 0.3)), (1.7, 3.0, (0.4, 1.4, 0.6)), (0.9, 3.9, (1.5, 1.2, 0.3)), (-0.6, 4.2, (0.5, 0.8, 1.8)))):
             s.mat('pic_fw%d' % j, col, 0, 1, flags=GLOW)
             for k in range(22):
                 a = k * 2 * math.pi / 22
                 r = 0.5 + 0.12 * (k % 3)
                 s.capsule('fw%d' % j, 'pic_fw%d' % j, (fx + 0.3 * r * math.cos(a), fy + 0.3 * r * math.sin(a), -5.0), (fx + r * math.cos(a), fy + r * math.sin(a) - 0.1 * r, -5.0), 0.016)
-        s.look(vec(0.1, 1.15, 4.6), vec(0.05, 1.22, 0), 36)
-        s.post = dict(glow=0.9, t=0.0, sparkles=[])
-        s.exposure = 1.0
+        s.look(vec(0.1, 1.2, 4.5), vec(0.03, 1.28, 0), 36)
+        s.post = dict(glow=0.5, t=0.0, sparkles=[])
+        s.exposure = 0.8
     else:
         morning(s); s.sea = 1
         s.sun_dir = unit(vec(0.3, 0.45, 1.0))
@@ -427,7 +434,7 @@ def wall_frame(s, u, L):
     t = s.time
     s.night = None; s.sea = 0
     s.zenith = vec(*srgb(150, 150, 165)); s.horizon = vec(*srgb(205, 185, 160)); s.fog_density = 0.0; s.cloud_cover = 0.0
-    s.sun_dir = unit(vec(-0.42, 0.36, 1.0)); s.sun_col = vec(3.3, 2.7, 1.9)
+    s.sun_dir = unit(vec(-0.42, 0.36, 1.0)); s.sun_col = vec(2.1, 1.75, 1.3)
     s.exposure = 0.62
     paper = S7.wallpaper(os.path.join(WORK, 'paper7.tri'))
     s.mesh(paper, T(2.0, 2.05, 0.0), spec=0.02, shin=6)
@@ -437,14 +444,7 @@ def wall_frame(s, u, L):
     for i in range(-2, 12):
         s.box('wains_p', 's7_wood_dark', (i * 0.55, 0.5, 0.022), (0.2, 0.3, 0.006), rnd=0.004)
     s.box('floor', 's7_tile', (2, -0.05, 2), (5, 0.05, 3))
-    # the windows behind us, that the sun comes in by: their bars' shadows on the wall
-    wz = 3.6
-    for x0 in (-0.9, 1.5, 3.9):
-        s.box('sunwall', 's7_plaster', (x0 - 0.75, 2.0, wz), (0.42, 3.0, 0.05), rnd=0)
-        s.box('sunbars', 's7_wood_dark', (x0 + 0.42, 1.9, wz), (0.035, 1.2, 0.03), rnd=0)
-        s.box('sunbars', 's7_wood_dark', (x0 + 0.42, 2.25, wz), (0.8, 0.035, 0.03), rnd=0)
-    s.box('sunwall', 's7_plaster', (2, 0.6, wz), (6, 0.7, 0.05), rnd=0)
-    s.box('sunwall', 's7_plaster', (2, 4.6, wz), (6, 1.5, 0.05), rnd=0)
+    # (the sun comes in level and even: window bars' shadows on the paper drew with a rippled edge, so there are none)
     # the hero's picture, and the two of them
     s.mesh(picture_sheet('hero', 0.62, 0.775), T(0.1, 1.66, 0.03), flags=PRELIT, gain=1.0)
     S7.frame_rect(s, 'frame_a', (0.1, 1.66, 0.03), 0.62, 0.775)
@@ -550,8 +550,8 @@ def polish_frame(s, u, L):
     twinsen(s, at, yaw, live(pose, t, 1, noblink=shock > 0.1), hands=hands)
     if rub > 0.02:
         s.ellipsoid('cloth', 'rag', rh + vec(0, -0.03, 0), (0.09, 0.02, 0.07), k=0.02)
-    e = spline(u, [(0.0, vec(9.5, 0.95, 3.0)), (L, vec(9.3, 0.9, 2.9))])
-    s.look(e, spline(u, [(0.0, vec(7.2, 0.84, 1.95)), (1.2, vec(7.2, 0.8, 1.98)), (L, vec(7.25, 0.66, 2.05))]), 32)
+    e = spline(u, [(0.0, vec(9.9, 1.05, 3.2)), (L, vec(9.7, 1.0, 3.1))])
+    s.look(e, spline(u, [(0.0, vec(7.2, 1.0, 1.95)), (1.2, vec(7.2, 0.98, 1.98)), (L, vec(7.25, 0.9, 2.05))]), 36)
     s.post = dict(glow=0.25, t=t)
 
 
@@ -571,8 +571,8 @@ def creeper_frame(s, u, L):
     say = talk(t, 2)
     point = keys(t, [(16.9, 0.0), (17.3, 1.0), (19.0, 1.0), (19.4, 0.0)])
     zo = zoe_face(('smiling', 0.4))
-    zo.update(oil=1.0, lean=keys(t, [(16.3, 0.0), (17.1, 7.0), (19.4, 8.0), (20.4, 10.0), (21.0, 2.0)]),
-              head_pitch=keys(t, [(16.3, 0.0), (17.0, 22.0), (20.0, 22.0), (20.5, 34.0), (21.1, 0.0)]),
+    zo.update(oil=1.0, lean=keys(t, [(16.3, 0.0), (17.1, 27.0), (19.4, 29.0), (20.4, 22.0), (21.0, 2.0)]),          # (up on her elbow)
+              head_pitch=keys(t, [(16.3, 0.0), (17.0, 6.0), (20.0, 6.0), (20.5, 20.0), (21.1, 0.0)]),
               head_yaw=keys(t, [(16.3, 0.0), (17.0, -30.0), (19.4, -30.0), (19.8, -44.0), (20.25, -44.0), (20.6, -28.0), (21.1, 0.0)]),
               brow_up=0.6, brow_asym=0.6, lids=0.2, smile=0.25 + 0.3 * keys(t, [(20.3, 0.0), (20.7, 1.0)]),
               gaze=(0.0, 0.2))
@@ -582,7 +582,8 @@ def creeper_frame(s, u, L):
     zo.update(hand_r=mix(vec(0.19, 0.12, 0.12), sp_at, point), hand_r_fw=vec(-0.1, 0.35, 1.0), hand_r_palm=vec(-1, 0, 0.1), hand_r_curls=0.85, hand_r_thumb=0.7)
     lamp_l = local(T(ZOE_X, 0.21, z_head - 1.0) @ ZOE_LYING @ T(0, M3.ZOE_HIP + 0.02, 0) @ Rx(zo['lean']), (lm[:3, 3] if lm is not None else LAMP_REST) + vec(0, 0.05, 0))
     hold = vec(-0.1, 0.22, 0.34)
-    zo.update(hand_l=mix(vec(-0.21, -0.04, 0.1), lamp_l, take) if not has else mix(lamp_l, hold, keys(t, [(19.9, 0.0), (20.3, 1.0)])),
+    prop_l = local(T(ZOE_X, 0.21, z_head - 1.0) @ ZOE_LYING @ T(0, M3.ZOE_HIP + 0.02, 0) @ Rx(zo['lean']), vec(ZOE_X + 0.2, 0.27, z_head - 0.62))     # her left hand flat on the board
+    zo.update(hand_l=mix(prop_l, lamp_l, take) if not has else mix(lamp_l, hold, keys(t, [(19.9, 0.0), (20.3, 1.0)])),
               hand_l_fw=vec(-0.6, 0.2, 0.6), hand_l_palm=vec(0.2, -0.3, 1.0) if has else vec(0, -0.5, 1), hand_l_curls=0.5 if has else 0.2, hand_l_thumb=0.5)
     b = zoe_on_creeper(s, out, live(zo, t, 2, sway=0.3, noblink=t < CREEPER_CUT))
     if has:
@@ -593,8 +594,8 @@ def creeper_frame(s, u, L):
     # Twinsen: looking down at her, caught; a sheepish grin, his hand to the back of his head
     sheep = keys(t, [(17.0, 0.0), (17.8, 1.0)])
     at = TW_CAUGHT; yaw = 180 - 34
-    pose = dict(head_pitch=34 - 8 * sheep, head_yaw=4 + 8 * sheep, lean=8, smile=-0.3 + 1.1 * sheep, mouth_open=0.12 * sheep, cheeks=0.6 * sheep,
-                brow_up=0.7, brow_in=0.5 * sheep, lids=0.1, hunch=1.2 * sheep, gaze=(0.0, -0.3), mouth_wide=1.0 + 0.2 * sheep, lid_tilt=6 + 8 * sheep)
+    pose = dict(head_pitch=(14 - 4 * sheep) if t < CREEPER_CUT else (34 - 8 * sheep), head_yaw=4 + 8 * sheep, lean=keys(t, [(16.3, 14.0), (17.0, 34.0), (19.3, 30.0), (19.6, 12.0)]), smile=-0.3 + 1.1 * sheep, mouth_open=0.12 * sheep, cheeks=0.6 * sheep,
+                brow_up=0.7, brow_in=0.5 * sheep, lids=0.1, hunch=1.2 * sheep, gaze=(0.0, -0.8 if t < CREEPER_CUT else -0.3), mouth_wide=1.0 + 0.2 * sheep, lid_tilt=6 + 8 * sheep)
     m = T(*at) @ Ry(yaw) @ T(0, M.HIP_H, 0)
     head_back = (m @ np.array([0.1, 0.72, -0.13, 1.0]))[:3]
     rest = (m @ np.array([0.2, 0.02, 0.0, 1.0]))[:3]
@@ -603,7 +604,7 @@ def creeper_frame(s, u, L):
     twinsen(s, at, yaw, live(pose, t, 1), hands=hands)
     if t < CREEPER_CUT:        # near her, a little above: she rolls out into the picture, his legs beside her
         v = t - T0('creeper')
-        s.look(spline(v, [(0.0, vec(8.05, 1.32, 1.6)), (CREEPER_CUT - T0('creeper'), vec(7.95, 1.25, 1.7))]), b['head'] * vec(0, 0, 1) * 0.6 + vec(6.9, 0.42, 1.0), 32)
+        s.look(spline(v, [(0.0, vec(8.5, 1.4, 1.35)), (CREEPER_CUT - T0('creeper'), vec(8.35, 1.32, 1.45))]), b['head'] * vec(0, 0, 1) * 0.5 + vec(7.02, 0.83, 1.3), 38)
     else:                      # wider: the two of them, the lamp taken, she rolls back under
         e = spline(u, [(0.0, vec(9.9, 0.55, 2.95)), (L, vec(9.6, 0.55, 2.9))])
         s.look(e, vec(7.0, 0.64, 2.55), 30)
@@ -778,7 +779,19 @@ def raph_frame(s, u, L):
 # ---------------------------------------------------------------- 4. the harbour wall, sunset
 WALL_TOP = F6.WALL_TOP
 TW_SEAT, ZO_SEAT = -0.27, 0.27               # (seen from the sea: he on the right, she on the left)
+SEAT_Z = -0.17             # their seats' place on the coping: far enough out that a hanging shin clears the wall's face (at -0.08 it sank into it)
 QUAY_CAR = T(1.9, WALL_TOP - 0.5, 3.4) @ Ry(200) @ Sc(0.001)
+
+
+QUAY_TURN = float(os.environ.get('QUAY_TURN', '65'))
+
+
+def quay_island():
+    """Citadel Island behind the harbour wall, turned about its lighthouse so that the tower shows them a whole side: seen as
+    it stood before, the terrace under the lantern (the game's own shape) read as a piece missing."""
+    m = island_matrix(8.0, 70.0, 200.0) @ T(0, -900.0, 0)
+    c = (m @ np.append(LANTERN * 1000.0, 1.0))[:3]
+    return T(c[0], 0, c[2]) @ Ry(QUAY_TURN) @ T(-c[0], 0, -c[2]) @ m
 
 
 def quay(s, late=0.0, wet=0.0, lamps=0.0):
@@ -789,7 +802,7 @@ def quay(s, late=0.0, wet=0.0, lamps=0.0):
     the_car(s, QUAY_CAR, blocks=False)
     for x in (-3.3, 3.9):
         S7.quay_lamp(s, (x, WALL_TOP - 0.5, 1.3), lit=lamps)
-    s.mesh(os.path.join(ASSETS, 'citadel.tri'), island_matrix(8.0, 70.0, 200.0) @ T(0, -900.0, 0), flags=PRELIT, gain=0.9 - 0.4 * late)
+    s.mesh(os.path.join(ASSETS, 'citadel.tri'), quay_island(), flags=PRELIT, gain=0.9 - 0.4 * late)
 
 
 def sit_tw(s, pose, roll=0.0, hands=None):
@@ -797,7 +810,7 @@ def sit_tw(s, pose, roll=0.0, hands=None):
     p = dict(outfit='everyday'); p.update(pose)
     for key, h in (hands or {}).items():
         p[key] = h[0]; p[key + '_fw'] = unit(h[1]); p[key + '_palm'] = unit(h[2]); p[key + '_curl'] = h[3]; p[key + '_spread'] = h[4] if len(h) > 4 else 0.3
-    m = T(TW_SEAT, WALL_TOP, -0.08) @ Ry(180) @ Rz(-roll) @ Rx(-0.25 * roll)
+    m = T(TW_SEAT, WALL_TOP, SEAT_Z) @ Ry(180) @ Rz(-roll) @ Rx(-0.25 * roll)
     with s.push(m):
         out = M.twinsen(s, p, sitting=True, head=F2.tw_head)
     out['m'] = m
@@ -805,22 +818,22 @@ def sit_tw(s, pose, roll=0.0, hands=None):
 
 
 def sit_zo(s, pose, arms=None, swing=(0.0, 0.0)):
-    with s.push(T(ZO_SEAT, WALL_TOP + 0.005, -0.1) @ Ry(180)):
+    with s.push(T(ZO_SEAT, WALL_TOP + 0.005, SEAT_Z) @ Ry(180)):
         return F6.zoe_sitting(s, pose, arms, swing)
 
 
 def zo_local(q):
     """A world point in Zoe's bust's frame, she sitting upright on the wall."""
-    return vec(-(q[0] - ZO_SEAT), q[1] - (WALL_TOP + 0.005 + 0.40), -(q[2] + 0.1))
+    return vec(-(q[0] - ZO_SEAT), q[1] - (WALL_TOP + 0.005 + 0.40), -(q[2] - SEAT_Z))
 
 
 def swing(t, k=0.0):
-    return 13 * math.sin(t * 1.9 + k)
+    return 4 + 10 * math.sin(t * 1.9 + k)       # (more forward than back: a shin swung back goes into the wall)
 
 
 def wheel_hands(turn, on, t):
     """His hands on a wheel that isn't there, in his seat's frame (on: 0 on his knees .. 1 steering)."""
-    wc = vec(0, 0.36, 0.34)
+    wc = vec(0, 0.27, 0.36)              # (low: from the sea's side a higher wheel puts his fists across his chin)
     a = math.radians(turn)
     out = {}
     for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
@@ -858,7 +871,7 @@ def tip_at(t):
 
 def couple_acting(s, t):
     """The harbour wall from 45 s to the first drop: the two poses."""
-    on = keys(t, [(46.25, 0.0), (46.9, 1.0), (CAUGHT - 0.1, 1.0), (51.3, 0.0)])
+    on = keys(t, [(46.25, 0.0), (46.9, 1.0), (LEAN_TO, 1.0), (CAUGHT + 0.2, 0.0)])
     bliss = keys(t, [(47.0, 0.0), (47.6, 1.0), (CAUGHT + 0.1, 1.0), (CAUGHT + 0.3, 0.0)])
     tip = tip_at(t)
     peek = keys(t, [(52.7, 0.0), (53.1, 1.0)])                  # one eye open, the grin
@@ -995,13 +1008,14 @@ def window_frame(s, u, L):
     for x0, x1, y0, y1 in ((-3, -0.5, 0, 3), (0.5, 3, 0, 3), (-0.5, 0.5, 0, 0.74), (-0.5, 0.5, 1.58, 3)):
         s.box('w_wall', 's7_stone_dark', ((x0 + x1) / 2, (y0 + y1) / 2, 0.0), ((x1 - x0) / 2, (y1 - y0) / 2, 0.12), rnd=0.01)
     S7.frame_rect(s, 'w_frame', (0, 1.16, 0.1), 1.0, 0.84, mat='frame_gold', t=0.06, d=0.04)
-    s.box('w_bars', 'frame_gold', (0.02, 1.16, 0.1), (0.018, 0.42, 0.02), rnd=0.004)
+    s.box('w_bars', 'frame_gold', (0.0, 0.9, 0.1), (0.5, 0.016, 0.02), rnd=0.004)             # (one bar, low: across their chests, never a face)
     s.box('w_sill', 'timber', (0, 0.71, 0.14), (0.62, 0.035, 0.1), rnd=0.012)
     paper = S7.wallpaper(os.path.join(WORK, 'paper7.tri'))
     s.mesh(paper, T(0.0, 1.6, -2.4), spec=0.02, shin=6)
     S7.calendar(s, (0.02, 1.32, -2.38), crossed=9)
-    s.lamp(vec(0.05, 1.3, 0.25), vec(4.0, 2.9, 1.6), radius=0.12, rng=1.1, shadow=False)
-    s.lamp(vec(-0.9, 1.3, -1.6), vec(1.2, 1.0, 0.8), radius=0.2, rng=1.5, shadow=False)
+    # a rainy day: the grey of outside on their faces through the pane, the room's lamp warm behind them
+    s.lamp(vec(0.05, 1.35, 0.3), vec(1.5, 1.75, 2.1), radius=0.12, rng=1.1, shadow=False)
+    s.lamp(vec(-0.75, 1.45, -1.3), vec(3.0, 2.1, 1.1), radius=0.2, rng=1.6, shadow=False)
     da, db = race_drops(t)
     win = keys(t, [(RACE_END - 0.1, 0.0), (RACE_END + 0.2, 1.0)])
     side = keys(t, [(80.0, 0.0), (80.5, 1.0)])
@@ -1065,9 +1079,9 @@ def bed_frame(s, u, L):
     P.materials(s)
     s.sea = 0
     s.set_night(cover=1.0, cloud_dark=(0.004, 0.006, 0.01), cloud_lit=(0.004, 0.006, 0.01), town_glow=(0, 0, 0), amb_add=(0.02, 0.03, 0.052))
-    s.sun_dir = unit(vec(-0.62, 0.62, 0.5)); s.sun_col = vec(0.66, 0.76, 1.05)
+    s.sun_dir = unit(vec(-0.62, 0.62, 0.5)); s.sun_col = vec(0.88, 0.9, 1.02)
     s.fog_density = 0.0; s.exposure = 0.95
-    P.bed(s)
+    S7.bed2(s)
     P.candle(s, t, lit=0.0)
     # the window the night comes in by, out of the picture: its bars' shadow
     c = vec(0.0, 0.0, 0.5) + s.sun_dir * 3.0
@@ -1089,18 +1103,29 @@ def bed_frame(s, u, L):
     arms = {}
     for side, key in ((-1, 'l'), (1, 'r')):
         rest = vec(side * 0.13, -0.3, 0.2 + 0.004 * breath)
-        grip = vec(side * 0.15 * math.cos(turn), -0.2 + side * 0.15 * math.sin(turn), 0.34)
+        grip = vec(side * 0.15 * math.cos(turn), -0.3 + side * 0.15 * math.sin(turn), 0.27)
         arms[key] = (mix(rest, grip, steer), mix(vec(-side * 0.6, -0.7, 0.2), vec(-side * 0.25 * math.cos(turn) - 0.3 * math.sin(turn) * side, 1.0, 0.25), steer),
                      mix(vec(0, -0.2, -1), vec(-side, 0, 0.3), steer), 0.35 + 0.55 * steer, 0.25 * (1 - steer))
     with s.push(T(0, -0.035 + 0.003 * breath, 0.26) @ Rx(-80)):
         head = M3.twinsen_bust(s, face, 'pyjamas', arms)
+    # Zoe beside him, in her nightdress, asleep with a smile; his steering wakes one eye: she looks, shuts it again, fondly
+    recolour(s, 'zo_suit', srgb(226, 214, 236))
+    recolour(s, 'tw3_skin', srgb(226, 158, 112)); recolour(s, 'tw3_lid', srgb(214, 146, 102))        # (the films' tan goes to mud in the night's blue)
+    s.box('wall_side', 'wallpaper', (2.3, 0.6, 1.0), (0.05, 1.6, 2.0))
+    s.box('wall_side', 'wall_wood', (2.26, -0.42, 1.0), (0.03, 0.06, 2.0), rnd=0.01)
+    peek = keys(t, [(STEER + 0.5, 0.0), (STEER + 0.9, 1.0), (GROWL - 0.35, 1.0), (GROWL - 0.05, 0.0)])
+    zo = zoe_face(('smiling', 0.5 + 0.4 * keys(t, [(GROWL - 0.3, 0.0), (GROWL, 1.0)])))
+    zo.update(lids=1.0 - 0.55 * peek, shut_curve=-0.5, head_yaw=-18 - 12 * peek, head_roll=-4, head_pitch=4, gaze=(-0.7 * peek, 0.0), brow_up=0.5 * peek, brow_asym=0.5 * peek,
+              mouth_open=0.0)
+    with s.push(T(S7.BED2_ZOE_X, -0.05 + 0.003 * math.sin(t * 1.4 + 1.0), 0.27) @ Rx(-82)):
+        M3.zoe_bust(s, zo)
     if False:                   # (Zoe's hand: left out, an arm from nowhere): the cover's edge drawn up, a pat on his chest
         tap = 0.02 * abs(math.sin((t - 85.6) * 9.0)) * (1 if 85.6 < t < 86.3 else 0)
         palm = vec(0.1, 0.13 + tap, 0.36) + vec(0.75, 0.4, 0.3) * (1 - pat)
         P.zoe_arm(s, palm, (-1, -0.25, -0.15), (0.1, -1, 0.1), from_=palm + vec(0.5, 0.16, 0.14), curl=0.3, spread=0.3)
     s.lamp(vec(-0.5, 0.7, 0.9), vec(0.55, 0.4, 0.26), radius=0.3, rng=1.2, shadow=False)          # (a little warmth from the door ajar, on his face)
-    e = spline(u, [(0.0, vec(-0.62, 0.95, 1.05)), (2.6, vec(-0.5, 0.86, 0.9)), (L, vec(-0.4, 0.74, 0.74))])
-    s.look(e, spline(u, [(0.0, vec(0.02, 0.05, 0.2)), (L, vec(0.0, 0.08, 0.14))]), 46)
+    e = spline(u, [(0.0, vec(-0.75, 1.0, 1.2)), (2.6, vec(-0.62, 0.92, 1.05)), (L, vec(-0.52, 0.82, 0.92))])
+    s.look(e, spline(u, [(0.0, vec(0.3, 0.03, 0.18)), (L, vec(0.27, 0.05, 0.14))]), 50)
     s.post = dict(glow=0.3, t=t)
     s.fade = keys(u, [(0.0, 0.0), (0.5, 1.0)])
 

@@ -195,3 +195,88 @@ def calendar(s, at, crossed=9, name='cal'):
                 for sgn in (-1, 1):
                     s.box(name + '_x', 's7_ink', (cx, cy, z + 0.008), (0.03, 0.005, 0.002), rot=Rz(45 * sgn), rnd=0.001)
             n += 1
+
+
+# ---------------------------------------------------------------- the bed for two
+BED2_ZOE_X = 0.68          # her pillow's middle (his at 0: polar.PILLOW)
+
+
+def bed2(s):
+    """The dream films' bed (polar.bed: the game's scene 0, his head at the origin, his feet toward +z) made a bed for two:
+    the same headboard, linen, quilted duvet, papered wall and tiled floor, wider to his left (+x), a second pillow there
+    and her shape under the duvet. Zoe's head lies at (BED2_ZOE_X, 0, 0)."""
+    import polar as P
+    x0, x1 = -0.62, BED2_ZOE_X + 0.62
+    cx, hw = (x0 + x1) / 2, (x1 - x0) / 2
+    b = 'bed'
+    hb = 'bedhead'
+    s.rbox(hb, 'bed_wood', (cx, 0.12, -0.42), (hw, 0.42, 0.035), R=0.03, rnd=0.02)
+    n = 11
+    for i in range(1, n):                    # the planks' joints: shallow grooves
+        x = x0 + i * 2 * hw / n
+        s.box(hb, 'bed_wood_dark', (x, 0.12, -0.385), (0.0035, 0.44, 0.006), rnd=0.002, op=SUB, k=0.004)
+    s.rbox(hb, 'bed_wood_dark', (cx, 0.56, -0.42), (hw + 0.04, 0.035, 0.05), R=0.03, rnd=0.02, k=0.02)
+    s.capsule(hb, 'bed_wood_dark', (x0 + 0.02, 0.5, -0.378), (x1 - 0.02, 0.5, -0.378), 0.012, k=0.012)       # the moulding under the rail
+    s.capsule(hb, 'bed_wood', (x0 + 0.02, 0.468, -0.38), (x1 - 0.02, 0.468, -0.38), 0.007, k=0.008)
+    for sx in (x0, x1):
+        s.rbox(hb, 'bed_wood_dark', (sx, 0.1, -0.42), (0.045, 0.5, 0.05), R=0.02, rnd=0.02, k=0.02)
+        s.sphere(hb, 'bed_wood_dark', (sx, 0.655, -0.42), 0.05, k=0.03)                                 # the post's knob
+        s.torus(hb, 'bed_wood_dark', (sx, 0.6, -0.42), 0.045, 0.012, k=0.01)
+    for i in range(n):                       # the grain: down each plank, each plank's own
+        x = x0 + (i + 0.5) * 2 * hw / n
+        P._grain(s, hb, (x, 0.1, -0.385), (0, 1, 0), (0.4, 0.075), (0, 0, 1), 9, 40 + i, length=(0.1, 0.36))
+    P._grain(s, hb, (cx, 0.56, -0.37), (1, 0, 0), (hw + 0.02, 0.028), (0, 0, 1), 22, 60, length=(0.1, 0.4))
+    P._grain(s, hb, (cx, 0.595, -0.42), (1, 0, 0), (hw + 0.02, 0.04), (0, 1, 0), 22, 61, length=(0.1, 0.4))
+    s.rbox(b, 'bed_sheet', (cx, -0.26, 0.55), (hw - 0.04, 0.1, 1.0), R=0.05, rnd=0.05)
+    s.box(b, 'bed_hem', (cx, -0.215, 0.55), (hw + 0.1, 0.0035, 1.2), op=PAINT, k=0.003)                   # the sheet's edge: a seam round the mattress
+    # the pillows: plump, each dented where a head lies; a seam round the edge, a hemmed border at each end
+    for j, px in enumerate((0.0, BED2_ZOE_X)):
+        pl = 'pillow%d' % j
+        s.ellipsoid(pl, 'bed_pillow', (px, -0.115, -0.12), (0.33, 0.095, 0.25), k=0.04)
+        s.ellipsoid(pl, 'bed_pillow', (px - 0.2, -0.1, -0.12), (0.14, 0.1, 0.22), k=0.08)
+        s.ellipsoid(pl, 'bed_pillow', (px + 0.2, -0.1, -0.12), (0.14, 0.1, 0.22), k=0.08)
+        s.ellipsoid(pl, 'bed_pillow', (px, 0.03, -0.02), (0.15, 0.1, 0.16), op=SUB, k=0.05)
+        s.box(pl, 'bed_hem', (px, -0.118, -0.12), (0.5, 0.003, 0.4), op=PAINT, k=0.003)
+        for sx in (-1, 1):
+            s.box(pl, 'bed_hem', (px + sx * 0.295, -0.1, -0.12), (0.003, 0.2, 0.4), op=PAINT, k=0.003)
+    # the duvet: over them from the chest down, its folded edge, a lump for each body and its knees
+    d = 'duvet'
+    s.rbox(d, 'bed_duvet', (cx, -0.15, 0.95), (hw - 0.02, 0.07, 0.62), R=0.08, rnd=0.06, k=0.05)
+    s.ellipsoid(d, 'bed_duvet', (0, -0.08, 0.72), (0.27, 0.15, 0.42), k=0.12)
+    s.ellipsoid(d, 'bed_duvet', (0.02, -0.06, 1.2), (0.2, 0.17, 0.3), k=0.12)
+    s.ellipsoid(d, 'bed_duvet', (BED2_ZOE_X, -0.09, 0.7), (0.22, 0.13, 0.42), k=0.12)
+    s.ellipsoid(d, 'bed_duvet', (BED2_ZOE_X - 0.03, -0.08, 1.2), (0.17, 0.14, 0.3), k=0.12)
+    s.capsule(d, 'bed_duvet_dark', (x0 + 0.07, -0.075, 0.36), (x1 - 0.07, -0.075, 0.36), 0.045, k=0.05)
+    step = 0.21
+    for sgn in (-1, 1):
+        for i in range(-7, 13):
+            rot = Ry(sgn * 45)
+            c = (i * step, 0.0, 0.98)
+            s.box(d, 'bed_quilt', c, (0.0045, 0.4, 1.4), rot=rot, op=PAINT, k=0.004)
+            s.box(d, 'bed_quilt_light', (c[0] + 0.016, 0.0, c[2]), (0.004, 0.4, 1.4), rot=rot, op=PAINT, k=0.006)
+    s.box(d, 'bed_duvet', (cx, 0.0, 0.33), (hw + 0.1, 0.4, 0.085), op=PAINT, k=0.01)                       # (the fold over its edge is plain)
+    s.box(d, 'bed_duvet_dark', (cx, -0.075, 0.345), (hw + 0.1, 0.2, 0.05), op=PAINT, k=0.02)
+    s.box(d, 'bed_quilt_light', (cx, 0.0, 0.412), (hw + 0.1, 0.4, 0.004), op=PAINT, k=0.004)               # its piping
+    # the wall: teal paper, its close dark spots (the game's), a wooden rail and a skirting
+    s.box('wall', 'wallpaper', (0, 0.6, -0.56), (3.4, 1.6, 0.05))
+    rng = np.random.default_rng(4)
+    for i in range(130):
+        x, y = rng.uniform(-2.2, 3.0), rng.uniform(-0.6, 1.7)
+        s.ellipsoid('wall', 'wallpaper_dark', (x, y, -0.5), (rng.uniform(0.025, 0.05), rng.uniform(0.02, 0.04), 0.04), rot=Rz(rng.uniform(0, 180)), op=PAINT, k=0.002)
+    for i in range(360):                     # (smaller ones between them, and darker)
+        x, y = rng.uniform(-2.2, 3.0), rng.uniform(-0.4, 1.7)
+        s.ellipsoid('wall', 'wallpaper_spot' if i % 3 else 'wallpaper_dark', (x, y, -0.5), (rng.uniform(0.01, 0.024), rng.uniform(0.008, 0.018), 0.04), rot=Rz(rng.uniform(0, 180)), op=PAINT, k=0.002)
+    s.box('wallrail', 'wall_wood', (0, -0.42, -0.5), (3.4, 0.06, 0.03), rnd=0.01)
+    s.capsule('wallrail', 'wall_wood', (-3.0, -0.355, -0.475), (3.4, -0.355, -0.475), 0.012, k=0.01)
+    P._grain(s, 'wallrail', (0, -0.42, -0.47), (1, 0, 0), (2.4, 0.05), (0, 0, 1), 36, 70, length=(0.15, 0.5))
+    s.box('floor', 'tile', (0, -0.75, 1.0), (3.4, 0.03, 2.0))
+    ts = 0.3                                  # a tile's side; laid cornerwise, every other one a shade darker, grout between
+    for i in range(-10, 11):
+        for j in range(-10, 11):
+            tx, tz = (i - j) * ts * 0.7071, 1.0 + (i + j) * ts * 0.7071
+            if (i + j) % 2 or abs(tx) > 3.3 or abs(tz - 1.0) > 2.0:
+                continue
+            s.box('floor', 'tile_b', (tx, -0.72, tz), (ts * 0.5, 0.02, ts * 0.5), rot=Ry(45), op=PAINT, k=0.002)
+    for sgn in (-1, 1):
+        for i in range(-13, 13):
+            s.box('floor', 'grout', ((i + 0.5) * ts * 1.4142, -0.72, 1.0), (0.004, 0.02, 4.5), rot=Ry(sgn * 45), op=PAINT, k=0.003)
