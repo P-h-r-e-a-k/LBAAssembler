@@ -2008,6 +2008,62 @@ S32 CheckZvOnZv(U8 numobj, U8 numobjt) {
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 /*──────────────────────────────────────────────────────────────────────────*/
 
+/* The last place Twinsen stood on a floor of this indoor scene, and his way back to it
+   from the scene's bottom: nothing there stops his fall or ends it, he hung there,
+   falling, for good. (See PushedIntoWall below; whatever else puts him through a wall.) */
+static S32 StoodCube = -1, StoodX, StoodY, StoodZ;
+
+static void FellOutOfRoom() {
+    extern S32 RaceMod_Active(void);
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+
+    if (CubeMode != CUBE_INTERIEUR OR Comportement == C_BUGGY OR !(hero->Flags & CHECK_BRICK_COL))
+        return;
+
+    if (!(hero->WorkFlags & (FALLING | ANIM_MASTER_GRAVITY)) AND hero->CarryBy == -1 AND Nyw > 0
+            AND WorldColBrick(Nxw, Nyw - 1, Nzw) AND WorldColBrickFull(Nxw, Nyw, Nzw, hero->YMax) != 1) {
+        StoodCube = NumCube;
+        StoodX = Nxw;
+        StoodY = Nyw;
+        StoodZ = Nzw;
+        return;
+    }
+
+    if ((hero->WorkFlags & FALLING) AND Nyw <= 0 AND StoodCube == NumCube AND RaceMod_Active()) {
+        Log_Info("[hero] fell to the bottom of scene %d at (%d,%d): back at (%d,%d,%d), where he last stood",
+                 (int)NumCube, (int)Nxw, (int)Nzw, (int)StoodX, (int)StoodY, (int)StoodZ);
+        Nxw = StoodX;
+        Nyw = StoodY;
+        Nzw = StoodZ;
+        hero->WorkFlags &= ~FALLING;
+        StartYFalling = 0;
+        InitAnim(GEN_ANIM_RIEN, ANIM_REPEAT, NUM_PERSO);
+    }
+}
+
+/* Twinsen on foot indoors, pushed out of an actor's box: not into a wall -- on that
+   side he stays where he was, in the box's way until it is past him. The way out is the
+   shorter one, whatever is there, and the walls are looked at before the second push of
+   a step (him in the air), not after it: in the corner of a lift's shaft he was put
+   into the wall behind it as the lift came down, and fell to the bottom of the scene
+   inside it -- the user, 2026-12-30, the refinery's boiler house: "Twinsen is currently
+   stuck, we should prevent this". */
+static void PushedIntoWall(S32 coin) {
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+
+    if (CubeMode != CUBE_INTERIEUR OR Comportement == C_BUGGY OR !(hero->Flags & CHECK_BRICK_COL))
+        return;
+
+    if (WorldColBrickFull(Nxw, OldY, Nzw, hero->YMax) != 1
+            OR WorldColBrickFull(OldX, OldY, OldZ, hero->YMax) == 1)
+        return;
+
+    if (coin < 2)
+        Nxw = OldX;
+    else
+        Nzw = OldZ;
+}
+
 S32 CheckObjCol(U8 numobj) {
     S32 flagy;
     S32 angle, angle2;
@@ -2256,6 +2312,9 @@ S32 CheckObjCol(U8 numobj) {
                         Nzw += dz;
                         break;
                     }
+
+                    if (numobj == NUM_PERSO AND !flagy)
+                        PushedIntoWall(coin);
 
                     if (flagy) // je suis rentré par dessus
                     {
@@ -4337,6 +4396,9 @@ void DoAnim(U8 numobj) {
     if (Nyw < 0 AND !(APtObj->Flags & OBJ_ZBUFFER)
             AND !(APtObj->Move == MOVE_TRACK AND (APtObj->Flags & OBJ_CARRIER) AND !(APtObj->Flags & SPRITE_3D)))
         Nyw = 0;
+
+    if (numobj == NUM_PERSO)
+        FellOutOfRoom();
 
     // a mettre en commentaire ????
     // peut-etre pour les objets sortants du cube
