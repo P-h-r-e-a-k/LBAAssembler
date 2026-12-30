@@ -1137,6 +1137,9 @@ has to follow bread crumbs in order to locate him".)
 **Where:**
 - the Francos' island (made twice its size, built; the start in scene 257)
 - the refinery's south gate (scene 260) and its yard (260 and 108)
+- the race's road over all of it: left and joined by its spiral at the giant taxi's berth alone (the race file's `deck_only=1`,
+  2026-12-30; the user: "make sure that Twinsen can't exit the side of the race track anywhere and can only get on and off it with the
+  slope that we've added, this is to stop him getting into the gazogem factory before he's meant to")
 - the refinery: Halls 1 to 4 (scenes 140 to 143), the mess room and the sample store (145, 146), De La Fontaine's office (386, new)
 - Mr. Kurtz's laboratory (scene 173, its door by his sign in the village)
 - the village

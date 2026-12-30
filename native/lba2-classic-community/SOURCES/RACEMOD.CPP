@@ -370,6 +370,8 @@
  *     rail_open=<y0> <y1> <x> <z> <x> <z> ...   (2026-10-20, the spiral drop) a polygon (world units, a car between heights y0 and y1)
  *                                where the raised road's rail lets the car off its edge: it falls to the road under it, landing softly
  *                                (RailOpenAt, RaceMod_Drop)
+ *     deck_only=1                (2026-12-30, the Island of the Francos) the lap's raised road is left and come onto by its spurs only: on foot
+ *                                or in the car nobody goes off its side or a jump's lip, nor onto it where it lies on the ground (DeckOnly)
  *     web=<x> <y> <z> <way x> <way z> <half> <height> <hub> <hole half> <hole height> <spider> <spider>   a giant web across the road that
  *                                the cars drive through, tearing it (Webs; its parts web_part= after it)
  *     web_part=<kind> <body> <across> <up> <turn>   a part of the web before it: 0 always, 1 while it is whole, 2 a tatter once it is torn,
@@ -4454,6 +4456,12 @@ static int s_railTouch = 0;                // the rail held the hero back since 
 // rail_held=1: the rail holds a car on the raised road even where the road lies on the ground (RaceMod_Rail's grounded): a car on a road
 // laid over flat ground otherwise drives off it there -- the Emperor's palace's, along the hilltop, ended up on the rocks (2026-10-12)
 static int s_railHeld = 0;
+// deck_only=1: the lap's raised road left, and come onto, by its spurs only -- the user, 2026-12-30: "With the island of the franco's we need
+// to make sure that Twinsen can't exit the side of the race track anywhere and can only get on and off it with the slope that we've added,
+// this is to stop him getting into the gazogem factory before he's meant to". With rail_held= and foot_edge= (its sides), this: no way
+// off at a jump's lip on foot (DeckOnlyFoot), the car that falls short of a jump put back at once (DeckOnlyCar), and where the road lies on
+// the ground -- the village's -- its side a wall from the ground too (LapSideWall): a road stepped onto there could not be left there.
+static int s_deckOnly = 0;
 
 extern S32 (*AltitudeHook)(S32 x, S32 z, S32 y);         // 3DEXT/MAPTOOLS.CPP
 extern S32 (*TerrainColHook)(S32 x, S32 z, S32 col);
@@ -5202,6 +5210,7 @@ void RaceMod_FloorForFoot(void) { if (Comportement != C_BUGGY) { s_raisedStep = 
 // The raised road's side a wall to Twinsen on foot: a move to where the road's deck stands higher than a step over his feet and not over
 // his head is not made -- along the side he slides, as along a wall (Citadel, 2026-10-27). Where he already was in it (a scene's start,
 // put there) he may move as he likes, out of it.
+#define RAISED_GROUNDED 300                // a road no higher than this over the ground under it lies on the ground
 #define FOOT_WALL_PAD 192                  // how far from the deck's edge his middle is kept: about his half width
 static int FootDeckIn(double wx, double wz, S32 y, S32 head) {
     S32 f;
@@ -5213,8 +5222,37 @@ static int FootDeckIn(double wx, double wz, S32 y, S32 head) {
     s_raisedStep = step;
     return in;
 }
+// (deck_only=: the lap's road about as high as someone's feet at y, or up to his head, `pad` past its edge; no spur's)
+static int LapSideIn(double wx, double wz, S32 y, S32 head, double pad) {
+    S32 f;
+    int seg;
+    double lat, t;
+    const S32 step = s_raisedStep;
+    const int only = s_lapOnly;
+    s_raisedStep = RAISED_STEP;
+    s_lapOnly = 1;
+    const int in = RaisedAt(wx, wz, y + head - RAISED_STEP, pad, &f, &seg, &lat, &t) && f > y - RAISED_GROUNDED;
+    s_lapOnly = only;
+    s_raisedStep = step;
+    return in;
+}
+// ... and a move onto it from the ground beside it not made: along its side he slides. Not for who stands on a road already (the spur's, at
+// its mouth) or on a deck over the ground (the giant taxi's, the airship's).
+static void LapSideWall(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz, S32 head, double pad) {
+    if (!s_deckOnly || oy - CalculAltitudeTerrain(ox, oz, 0) > 900) return;
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
+    S32 f;
+    int seg;
+    double lat, t;
+    if (RaisedAt(ox + cx, oz + cz, oy + 64, RAISED_PAD, &f, &seg, &lat, &t) && oy > f - 200) return;
+    if (!LapSideIn(*nx + cx, *nz + cz, oy, head, pad) || LapSideIn(ox + cx, oz + cz, oy, head, pad)) return;
+    if (!LapSideIn(*nx + cx, oz + cz, oy, head, pad)) *nz = oz;
+    else if (!LapSideIn(ox + cx, *nz + cz, oy, head, pad)) *nx = ox;
+    else { *nx = ox; *nz = oz; }
+}
 static void FootDeckWall(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     if (!s_nbRaised || CubeMode != CUBE_EXTERIEUR || (*nx == ox && *nz == oz)) return;
+    LapSideWall(ox, oy, oz, nx, nz, ListObjet[NUM_PERSO].YMax > 400 ? ListObjet[NUM_PERSO].YMax : 1200, FOOT_WALL_PAD);
     const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     const S32 head = hero->YMax > 400 ? hero->YMax : 1200;
@@ -5229,7 +5267,6 @@ static void FootDeckWall(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
 // road altogether is not made. Where the road lies on the ground (its ends, coming down onto it) he may drive off it to the side -- but
 // not on a side where the ground beside it falls away: the lava lake's ramp comes down onto the dock along the island's west cliff, and
 // a car against its left rail, there where the road met the ground, went over the cliff into the sea (2026-10-02).
-#define RAISED_GROUNDED 300                // a road no higher than this over the ground under it lies on the ground
 #define RAISED_BESIDE 384                  // how far past the floor's edge the ground beside the road is looked at
 
 // Whether a place (world units, at height wy) is past one of the road's open ends -- its own first or last point (a road that isn't a
@@ -5368,6 +5405,7 @@ static int BesideBranchEnd(double wx, double wz, int seg, double t, double inset
 }
 
 static void LoopFootHold(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz);
+#define LAP_SIDE_CAR 600                    // the car's middle kept this far off the lap's side from the ground: about its half width
 void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     // (on foot -- exploring, on_foot=, or anywhere out of his car: nothing holds him on the road, he jumps or walks off its edge as off any
     // ledge; its side a wall to him. The rail is the car's: the user, 2026-10-27, "Twinsen is unable to jump off the track at the raised
@@ -5382,7 +5420,7 @@ void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
     S32 f;
     int seg;
     double lat, t;
-    if (!RaisedAt(ox + cx, oz + cz, oy + 64, RAISED_PAD, &f, &seg, &lat, &t)) return;
+    if (!RaisedAt(ox + cx, oz + cz, oy + 64, RAISED_PAD, &f, &seg, &lat, &t)) { LapSideWall(ox, oy, oz, nx, nz, 1200, LAP_SIDE_CAR); return; }
     if (oy < f - 200 || oy > f + 1500) { RAIL_NOTE(9); return; }
     const int grounded = !s_railHeld && f - CalculAltitudeTerrain(ox, oz, 0) < RAISED_GROUNDED;
     if (!RaisedAt(*nx + cx, *nz + cz, oy + 64, 4 * 512, &f, &seg, &lat, &t)) {
@@ -6576,6 +6614,7 @@ static void Load(const char *path, int carOnly = 0) {
             if (sscanf(v, "%lf %lf", &s_jumpLo, &s_jumpHi) != 2) s_jumpHi = 0;
         }
         else if (!strcmp(key, "rail_held")) s_railHeld = atoi(v) != 0;
+        else if (!strcmp(key, "deck_only")) s_deckOnly = atoi(v) != 0;
         else if (!strcmp(key, "fun_words")) s_funWords = atoi(v) != 0;
         else if (!strcmp(key, "back_push")) {
             // (back_push=<percent> [from s] [full s]: how much harder a car well behind Twinsen pushes -- BackPush; 0: not at all)
@@ -24998,6 +25037,53 @@ static void FootEdgeFrame(void) {
     hero->Obj.X = (S32)floor(px + nx * want - CurrentCubeX * 32768.0 + 0.5);
     hero->Obj.Z = (S32)floor(pz + nz * want - CurrentCubeY * 32768.0 + 0.5);
 }
+// deck_only=: whoever is on the lap's road stays on it. The hero's last place on it, or on a deck beside it over the ground (the airship's, the
+// giant taxi's: got out of the car aboard); on foot off it -- a jump's lip, a leap over the side, the Hoverboard -- he is put back at that
+// place, the same frame; the car come down under it from a jump it fell short of, once it stands there, is put back on the road
+// (Rescue). Down a spur he leaves it as he likes. A place far from the last one is a film's or a door's, not his way off.
+#define DECK_ONLY_FAR 1536.0
+#define DECK_ONLY_CAR_FAR 12288.0
+#define DECK_ONLY_CAR_MS 8000
+#define DECK_ONLY_DROP 1000
+static int s_deckOn = 0;                    // 1 on foot, 2 in the car
+static double s_deckOnX = 0, s_deckOnZ = 0;
+static S32 s_deckOnY = 0, s_deckOnAt = 0;
+static void DeckOnlyFrame(S32 now) {
+    if (!s_deckOnly || !s_nbRaised || CubeMode != CUBE_EXTERIEUR) { s_deckOn = 0; return; }
+    if (NewCube != -1) return;
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const int way = Comportement == C_BUGGY ? 2 : 1;
+    if (hero->LifePoint <= 0 || s_lift >= 0 || now < s_deckOnAt) { s_deckOn = 0; if (now < s_deckOnAt) s_deckOnAt = now; return; }
+    const double wx = hero->Obj.X + CurrentCubeX * 32768.0, wz = hero->Obj.Z + CurrentCubeY * 32768.0;
+    S32 f, deck;
+    int seg;
+    double lat, t;
+    const S32 ground = CalculAltitudeTerrain(hero->Obj.X, hero->Obj.Z, 0);
+    const int road = RaisedAt(wx, wz, hero->Obj.Y + 64, RAISED_PAD, &f, &seg, &lat, &t) && hero->Obj.Y >= f - 100;
+    if (road && seg >= LapPoints() && (way == 2 || f - ground < RAISED_GROUNDED)) { s_deckOn = 0; return; }
+    if (road ? hero->Obj.Y < f + 3000 : s_nbFerries && hero->Obj.Y > ground + 1500 && FerryDeckAt(hero->Obj.X, hero->Obj.Z, hero->Obj.Y, &deck)) {
+        s_deckOn = way; s_deckOnX = wx; s_deckOnZ = wz; s_deckOnY = road ? f : deck; s_deckOnAt = now;
+        return;
+    }
+    if (s_deckOn != way) { s_deckOn = 0; return; }
+    const double dx = wx - s_deckOnX, dz = wz - s_deckOnZ, far2 = way == 1 ? DECK_ONLY_FAR : DECK_ONLY_CAR_FAR;
+    if (dx * dx + dz * dz > far2 * far2) { s_deckOn = 0; return; }
+    if (way == 1) {
+        if (hero->Move != MOVE_MANUAL) return;
+        hero->Obj.X = (S32)floor(s_deckOnX - CurrentCubeX * 32768.0 + 0.5);
+        hero->Obj.Z = (S32)floor(s_deckOnZ - CurrentCubeY * 32768.0 + 0.5);
+        if (hero->Obj.Y < s_deckOnY) { hero->Obj.Y = s_deckOnY; hero->WorkFlags &= ~FALLING; }
+        s_deckOnAt = now;
+        return;
+    }
+    if (s_flying >= 0 || s_arcOn >= 0 || s_loopOn >= 0 || now < s_jetUntil || s_rescue || s_rescueArrive >= 0 || hero->Move == MOVE_BUGGY) { s_deckOnAt = now; return; }
+    if (now - s_deckOnAt > DECK_ONLY_CAR_MS) { s_deckOn = 0; return; }
+    if ((hero->WorkFlags & FALLING) || hero->Obj.Y > s_deckOnY - DECK_ONLY_DROP) return;
+    s_deckOn = 0;
+    if (!s_rescueOn || s_safeIndex < 0) return;
+    Log_Info("[racemod] off the lap's road to (%.0f,%d,%.0f), %d below it, where only its spurs leave it: put back", wx, (int)hero->Obj.Y, wz, (int)(s_deckOnY - hero->Obj.Y));
+    s_rescue = 1;
+}
 // The Imperial Hotel's pool (pool=): below the water's surface in its basin Twinsen swims -- his keys are the pool's (RaceMod_FilterInput), he turns
 // and goes by them at the water's speed, floats half out of it, and plays the crawl (pool_anims=) moving or treads water still; out past the
 // basin's edge he walks again. The diving board (pool_board=) is walked on; Sporty's jump on its plank dives -- or, his back to the water by
@@ -30896,6 +30982,7 @@ void RaceMod_Frame(void) {
     }
     DeckLiftFrame(TimerRefHR);
     FootEdgeFrame();
+    DeckOnlyFrame(TimerRefHR);
     PoolFrame(TimerRefHR);
     AchievementsFrame(TimerRefHR);
     PostcardsFrame(TimerRefHR);
@@ -35332,7 +35419,7 @@ static void ResetTrack(void) {
     s_sprint = 0; s_hasFinish = 0; s_endAt = 0; s_endWon = 0; s_wakeScene = s_wakeText = s_wakeActor = s_introText = s_loseText = -1; s_introShown = 0; s_pendLose = -1;
     s_nbAfterGears = 0; s_wakeFlight = 0;
     s_nbDoorsOff = 0; s_nbActorsAt = 0; s_actorsAtScene = -1; s_cubeShiftMarks = 0; s_nbZoneDy = 0;
-    s_nbLifts = 0; s_lift = -1; s_liftDir = 0; s_liftScene = -1; s_liftOff = 0; s_nbDoorsTo = 0; s_footEdge = 0; s_nbFootGaps = 0; s_swimming = s_poolDive = 0;
+    s_nbLifts = 0; s_lift = -1; s_liftDir = 0; s_liftScene = -1; s_liftOff = 0; s_nbDoorsTo = 0; s_footEdge = 0; s_nbFootGaps = 0; s_deckOnly = 0; s_deckOn = 0; s_swimming = s_poolDive = 0;
     s_chaseEmpty = s_chaseEmptyAnim = s_chaseDriverEnt = s_chaseDriver = s_chaseCarActor = -1; s_chaseFlipped = 0; s_chaseCarBody = s_chaseCarAnim = -1;
     s_chaseOn = 0; s_chaseText[0] = s_chaseText[1] = s_chaseText[2] = -1; s_chaseHelper = s_chaseVar = -1; s_chaseStep = 0; s_trialHide[0] = s_trialHide[1] = -1; s_chaseAt = 0; s_chaseLead = 0; s_dreamAnyEnd = 0;
     s_startScene = -1; s_startInCar = 0; s_trial = 0; s_endToMenu = 0; s_menuAt = 0; s_raceTime = 0; s_raceRun = 0;

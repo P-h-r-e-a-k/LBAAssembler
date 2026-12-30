@@ -1187,6 +1187,10 @@ refinery on the Island of the Francos." (A clue for the black car's file.)
 
 **Track:** round the Francos' island, made twice its size for the Cup. **To beat:** De La Fontaine in his gazogem tanker.
 
+*The way down.* The race's road stands over the island, and the slope by the giant taxi's berth is the only way off it and back up, on foot
+or in the car: its edges hold him everywhere else, where it runs level with the village's ground too, and a car that comes down beside it
+is put back on it.
+
 **1. Arrival.** Lyra is by the start.
 
 **Lyra:** "The Francos' race is De La Fontaine's, and nobody has seen him since the Cup came. No De La Fontaine, no flag."

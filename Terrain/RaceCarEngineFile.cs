@@ -95,6 +95,8 @@ internal static class RaceCarEngineFile
         foreach (var loop in track?.Loops ?? new()) text.Append($"loop={string.Join(' ', loop)}\n");
         // (the rail holding the car on the road even where it lies on the ground: the Emperor's palace's)
         if (raisedFile is not null && info is not null && RaceTrackIsland.ByName(info.Island) is { RailHeld: true }) text.Append("rail_held=1\n");
+        // (... and that road left by its spurs only: the Island of the Francos')
+        if (raisedFile is not null && info is not null && RaceTrackIsland.ByName(info.Island) is { DeckOnly: true }) text.Append("deck_only=1\n");
         // (the Island of the Francos: every car on Gazogem fuel all race, none from a mushroom)
         if (info is not null && RaceTrackIsland.ByName(info.Island) is { FuelAlways: true }) text.Append("fuel_always=1\n");
         // (the car driven freely off the race: no rescue back onto the road -- Citadel Island's; and every island's in the story, the user,

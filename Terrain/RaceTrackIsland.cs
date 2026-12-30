@@ -735,6 +735,9 @@ internal sealed record RaceTrackIsland(
         Scale = 2,
         MoreScenes = Enumerable.Range(255, 9).ToArray(),
         FuelAlways = true,
+        // (off the road and onto it by the spiral only, on foot and in the car: the village's stretches lie on the ground, and the refinery's
+        // yard is under the jump beside it -- the user, 2026-12-30)
+        RailHeld = true, FootEdge = true, DeckOnly = true,
         // (the island's people and things away from the road stay, as Citadel Island's and the Desert's: the user, 2026-10-28, "Let's do
         // a full review of all islands checking for actors that have been removed that we can restore")
         KeepOffRoadActors = true,
@@ -994,6 +997,10 @@ internal sealed record RaceTrackIsland(
     // The rail holds the car on the raised road everywhere, even where it lies over flat ground (the race-track mode's rail_held=): the
     // Emperor's palace's road along the hilltop, 60 over it, let cars drive off onto the rocks.
     public bool RailHeld { get; init; }
+    // The lap's raised road left, and come onto, by its spurs only (the race-track mode's deck_only=, with RailHeld and FootEdge): the Island
+    // of the Francos -- the user, 2026-12-30, "Twinsen can't exit the side of the race track anywhere and can only get on and off it with
+    // the slope that we've added, this is to stop him getting into the gazogem factory before he's meant to"
+    public bool DeckOnly { get; init; }
 
     public static readonly RaceTrackIsland[] BuiltIn = { Desert, Citadel, CitadelStorm, Mosquibe, Celebration, CelebrationLava, Elevator, Sendell, Moon, Emerald, Polar, Knartas, Otringal, Volcano, Palace, Wannies, CxTower, CxTowerMk2, Temple, Harvest };
     // ... and the shared tracks' copies a build has been given (the race game's setup: RaceTrackShare), after them
