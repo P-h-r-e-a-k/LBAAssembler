@@ -33,6 +33,7 @@ import film9 as F          # noqa: E402
 RATE = 44100
 SR = RATE
 LEN = F.TOTAL / F.FPS
+LEVEL = 0.54                # the whole mix's level: about -19 LUFS, its peaks under -3 dB (the other films' loudness)
 
 
 def _orchestra():
@@ -290,10 +291,7 @@ def mix():
     # the end: down with the picture
     u = np.arange(len(out)) / SR
     out *= np.clip((F.FADE[1] + 0.08 - u) / 0.55, 0, 1)[:, None]
-    pk = np.abs(out).max()
-    if pk > 0.97:
-        out = np.tanh(out / pk * 1.4) / np.tanh(1.4) * 0.97
-    return out
+    return out * LEVEL                  # by level alone: nothing squeezed
 
 
 def soundtrack():

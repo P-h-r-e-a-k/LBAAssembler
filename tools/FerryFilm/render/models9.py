@@ -28,6 +28,7 @@ def materials(s):
     m('p9_quilt', srgb(46, 112, 196), 0.12, 14)                   # the blanket: the old film's blue ...
     m('p9_gold', srgb(232, 190, 80), 0.5, 40)                     # ... with its gold specks
     m('p9_pillow', srgb(244, 242, 236), 0.04, 8)
+    m('p9_zo_lid', srgb(226, 150, 164), 0.02, 6)                  # Zoe's painted lids seen from a hand's breadth: a softer pink
     m('p9_chrome', srgb(196, 200, 208), 0.9, 120, refl=0.35)
     m('p9_steel', srgb(120, 124, 132), 0.6, 60)
     m('p9_tyre', srgb(20, 20, 22), 0.12, 12)

@@ -246,15 +246,29 @@ def zoe(s, at, yaw, pose, hands=None):
     for key, h in (hands or {}).items():
         p[key] = local(chest, h[0]); p[key + '_fw'] = unit(local(chest, h[1], 0.0)); p[key + '_palm'] = unit(local(chest, h[2], 0.0))
         p[key + '_curls'] = h[3]; p[key + '_spread'] = h[4] if len(h) > 4 else 0.3; p[key + '_thumb'] = h[5] if len(h) > 5 else 0.2
-    shared = M3._zoe_torso
+    shared = M3._zoe_torso, M3.eyes3, M3.zoe_head, M3.mouth_curve
     M3._zoe_torso = M9.zoe_torso             # (her figure after the baby is born: models9; the shared one is left as it is)
+    # (her face from the pram, a hand's breadth away: thinner lids of a softer pink, and thin brows as the earlier films' close-ups)
+    M3.eyes3 = lambda s_, prefix, c, r, gaze, lids, low, tilt, iris, lidm, **kw: shared[1](s_, prefix, c, r, gaze, lids, low, tilt, iris, 'p9_zo_lid', **dict(kw, thick=0.003))
+    M3.zoe_head = lambda s_, q=None: zoe_head9(s_, q, shared[2])
+    M3.mouth_curve = lambda my, w, sm, op, **kw: shared[3](my, w, sm, op, **dict(kw, n=int(os.environ.get('ZO_MOUTH_N', '22'))))     # (a wide smile close up: more pieces to its curve)
     try:
         with s.push(m):
             out = M3.zoe_body(s, p)
     finally:
-        M3._zoe_torso = shared
+        M3._zoe_torso, M3.eyes3, M3.zoe_head, M3.mouth_curve = shared
     out['m'] = m
     return out
+
+
+def zoe_head9(s, p, head):
+    q = dict(M3.ZOE_POSE); q.update(p or {})
+    head(s, q)
+    big = q['eye_big']
+    ec = [vec(-0.041, 0.03, 0.074), vec(0.041, 0.03, 0.074)]
+    er = vec(0.04 * (0.94 + 0.06 * big), 0.046 * big, 0.036)
+    M2.brows(s, 'zo', ec, er, 'zo_hair_dark', q.get('brow_up', 0.0), q.get('brow_in', 0.0), q.get('brow_asym', 0.0), r=0.0036, gap=-0.003,
+             dz=F2.brow_dz(er, 0.003, -0.003, q.get('brow_up', 0.0), 0.6), flick=0.0, amp=0.6)
 
 
 def run_legs(ph, stride=0.3, lift=0.16):
@@ -351,7 +365,10 @@ def coo_frame(s, u, L):
               mouth_open=0.3 * coo * (0.5 + 0.5 * math.sin(t * 11.0)) + 0.5 * laugh * (0.7 + 0.3 * math.sin(t * 16)) + 0.35 * froze,
               mouth_wide=1.0 - 0.25 * coo + 0.15 * laugh, brow_up=0.5 * coo + 0.3 * laugh + 1.0 * froze, tail_lift=0.6 * froze, hunch=1.2 * froze)
     zo = zoe_face(('smiling', 0.8 + 0.2 * laugh - 1.0 * froze), ('laugh', 0.6 * laugh), ('worried', 0.9 * froze))
-    zo['lids'] = min(zo['lids'], 0.32 + 0.26 * laugh)
+    zo['lids'] = min(zo['lids'], 0.2 + 0.32 * laugh)
+    zo['smile'] = zo['smile'] * (2.2 if zo['smile'] > 0 else 1.0)          # (seen from below a smile flattens: more of it)
+    zo['lid_tilt'] = zo.get('lid_tilt', 0.0) + 7 * (1 - froze)
+    zo['brow_in'] = 0.5 * (1 - froze) + 0.6 * froze
     zo.update(head_pitch=zo.get('head_pitch', 0.0) - 6, head_yaw=6 - 34 * each, head_roll=-5 * math.sin(t * 1.9 + 1) * coo,
               gaze=(0.4 * each, -0.25 * (1 - each)), brow_up=0.4 * coo + 0.9 * froze)
     zo['mouth_open'] = zo.get('mouth_open', 0.0) + 0.3 * coo * (0.5 + 0.5 * math.sin(t * 9.0 + 2))
@@ -382,12 +399,17 @@ def runner_d(who, t):
     """How far along the pram's way each of them is (their feet; behind the pram's middle by what they are behind it)."""
     g = gone
     if who == 'tw':
-        return keys_lin(t, [(RUN, -0.75), (9.2, g(9.2) - 2.6), (REACH, g(REACH) - 1.12), (BUMP, g(BUMP) - 1.2), (LEAP, g(LEAP) - 1.15)])
+        return keys_lin(t, [(RUN, -0.75), (9.2 - 1e-6, g(9.2) - 2.6), (9.2, g(9.2) - 1.9), (REACH, g(REACH) - 1.12), (BUMP, g(BUMP) - 1.2), (LEAP, g(LEAP) - 1.15)])
     return keys_lin(t, [(RUN + 0.15, -0.75), (9.2, g(9.2) - 3.4), (LEAP, g(LEAP) - 3.2), (15.6, g(15.6) - 6.5), (CROSS, g(CROSS) - 9.0),
                         (ZO_BACK - 0.35, WAY_LEN - 2.0)])
 
 
 TW_SIDE = 0.42             # he runs to this side of the pram's middle (seen from it: on the left), she to the other
+
+
+def tw_side(t):
+    """... and wider of it as the chase is first seen from the pram, clear of the baby's wheel and sleeves."""
+    return keys(t, [(9.2 - 1e-6, TW_SIDE), (9.2, 1.0), (REACH - 0.2, 0.78), (REACH + 0.35, 0.56), (LEAP, 0.5)])
 
 
 def weave(t):
@@ -413,7 +435,7 @@ def side_of(d, off):
 def tw_running(s, t, reach=None, extra=None):
     """Twinsen running after the pram (until he leaps)."""
     d = runner_d('tw', t)
-    at, h = side_of(d, TW_SIDE)
+    at, h = side_of(d, tw_side(t))
     yaw = math.degrees(math.atan2(h[0], h[1]))
     ph = d / 1.5 * 2 * math.pi
     legs, bob = run_legs(ph)
@@ -438,12 +460,12 @@ def tw_running(s, t, reach=None, extra=None):
     return twinsen(s, at, yaw, pose, hands=hands if go > 0.05 else None), d
 
 
-def zo_running(s, t, extra=None, off=-0.42):
+def zo_running(s, t, extra=None, off=-0.42, wave=0.0):
     d = runner_d('zo', t)
     at, h = side_of(d, off)
     yaw = math.degrees(math.atan2(h[0], h[1]))
-    ph = d / 1.4 * 2 * math.pi
-    legs, bob = run_legs(ph, stride=0.26, lift=0.14)
+    ph = d / 1.4 * 2 * math.pi + wave * 0.5 * math.sin(d * 1.1)           # (wave: out of breath, uneven, an arm out after them)
+    legs, bob = run_legs(ph, stride=0.26 - 0.05 * wave * math.sin(d * 0.8), lift=0.14)
     go = keys(t, [(RUN + 0.15, 0.0), (RUN + 0.45, 1.0)]) * keys(t, [(ZO_BACK - 0.2, 1.0), (ZO_BACK + 0.3, 0.0)])
     pose = zoe_face(('worried', 0.8))
     pose.update(lean=14 * go, hair_sway=6 * math.sin(d * 4.0), brow_up=0.5, mouth_open=0.3)
@@ -456,6 +478,9 @@ def zo_running(s, t, extra=None, off=-0.42):
         sw = math.sin(ph + o)
         q = (m @ np.array([side * 0.19, 0.74 + 0.05 * sw, 0.1 - 0.14 * sw, 1.0]))[:3]
         hands[key] = (q, (m @ np.array([0, 0.5 + 0.4 * sw, 1.0, 0]))[:3], (m @ np.array([-side, 0, 0, 0]))[:3], 0.8, 0.1, 0.5)
+    if wave > 0:
+        q = (m @ np.array([0.2, 1.02 + 0.06 * math.sin(t * 8.5), 0.3, 1.0]))[:3]
+        hands['hand_r'] = (q, (m @ np.array([0.1, 0.5, 1.0, 0]))[:3], (m @ np.array([0, -0.3, 1.0, 0]))[:3], 0.05, 0.7, 0.1)
     if extra:
         pose.update(extra)
     return zoe(s, at, yaw, pose, hands=hands if go > 0.05 else None), d
@@ -521,7 +546,11 @@ def off_frame(s, u, L):
                   gaze=(-0.3 * look, 0.0), lean=-26 * st)
         zo = zoe_face(('worried', 0.9)); zo.update(head_pitch=-6 - 10 * st, head_yaw=-40 * look, brow_up=0.9, mouth_open=0.35, gaze=(0.3 * look, 0.0), lean=-26 * st)
         a = (pm0 @ np.array([0.3, 0, 0.74, 1.0]))[:3]; b = (pm0 @ np.array([-0.3, 0, 0.72, 1.0]))[:3]
+        hop = lambda t0: max(0.0, 1 - ((t - t0) / 0.13) ** 2)         # a jump of fright as they see each other see it
+        ja, jb = hop(RUN - 0.17), hop(RUN - 0.13)
+        tw.update(hunch=1.2 + 1.2 * ja, tail_lift=0.6 + 0.4 * ja, knees=0.5 * ja); zo.update(hunch=1.2 * jb, knees=0.5 * jb)
         fwd = -pm0[:3, 2]
+        a = a + vec(0, 0.085 * ja, 0); b = b + vec(0, 0.07 * jb, 0)
         twh = dict(hand_l=(a + fwd * 0.42 + vec(0, 0.8, 0) + pm0[:3, 0] * 0.05, fwd + vec(0, -0.2, 0), vec(0, -1, 0), 0.25, 0.5),
                    hand_r=(a + fwd * 0.42 + vec(0, 0.8, 0) - pm0[:3, 0] * 0.3, fwd + vec(0, -0.2, 0), vec(0, -1, 0), 0.25, 0.5))
         zoh = dict(hand_r=(b + fwd * 0.4 + vec(0, 0.86, 0) + pm0[:3, 0] * 0.05, fwd + vec(0, -0.3, 0), vec(0, -1, 0), 0.2, 0.5, 0.3),
@@ -569,7 +598,7 @@ def chase_frame(s, u, L):
                     lean=22 - 3 * grin + 6 * land, hunch=1.4 * fear, head_roll=-14 * w / 0.55)
         if ride < 1:           # in the air: from his last running step to the step
             d0 = runner_d('tw', LEAP)
-            at0, h = side_of(d0, TW_SIDE)
+            at0, h = side_of(d0, tw_side(LEAP))
             at1 = step_feet(pm)
             at = mix(at0 + vec(h[0], 0, h[1]) * (gone(t) - gone(LEAP)), at1, ease(ride)) + vec(0, 0.3 * 4 * ride * (1 - ride), 0)
             yaw = math.degrees(math.atan2(h[0], h[1]))
@@ -598,7 +627,8 @@ def line_frame(s, u, L):
     pose = dict(lids=0.08, smile=1.0, cheeks=0.9, mouth_open=0.5, mouth_wide=1.2, brow_up=0.6, head_pitch=-6, tail_lift=0.4, tail_turn=0.0, tail_nod=-30 + 6 * math.sin(t * 17),
                 lean=24 - 10 * fist, head_roll=-14 * w / 0.55)
     tw_riding(s, t, pm @ Rz(8 * w / 0.55), live(pose, t, 1, sway=0.2), fist=fist)
-    zo_running(s, t, extra=dict(mouth_open=0.45))
+    call = 0.5 + 0.5 * math.sin(t * 5.1)
+    zo_running(s, t, extra=dict(mouth_open=0.3 + 0.4 * call, lean=14 + 7 * math.sin(t * 2.3), head_pitch=-8, tip=4 * math.sin(t * 3.7)), wave=1.0)
     e = vec(-8.7, 0.45 + 0.25, S9.GANTRY_Z + 3.4)
     p = pm[:3, 3]
     follow = keys(t, [(15.6, 0.25), (CROSS, 0.8), (18.3, 0.0)])
@@ -617,11 +647,11 @@ def home_frame(s, u, L):
     cup = keys(t, [(CUP, 0.0), (CUP + 0.35, 1.0)])
     eye = M9.P(M9.EYE)
     rat = keys(t, [(CUP + 0.3, 0.0), (CUP + 0.4, 1.0), (MELT + 0.2, 1.0), (MELT + 0.6, 0.0)])
-    held = mix(M9.P(M9.WHEEL_C) + vec(-0.05, 0, 0), eye + vec(0.0, 0.1, 0.31), cup) + vec(0.012 * math.sin(t * 24) * rat, 0, 0)
+    held = mix(M9.P(M9.WHEEL_C) + vec(-0.05, 0, 0), eye + vec(-0.012, -0.05, 0.2), cup) + vec(0.012 * math.sin(t * 24) * rat, 0, 0)
     mittens(s, pm, 1.0, 0.0, wave=(1, held) if cup > 0 else None)
     if cup > 0:
         with s.push(pm):
-            M9.rattle(s, tuple(held + vec(0, 0.034, 0.0)), vec(0.06 + 0.22 * math.sin(t * 24) * rat, 0.82, -0.5), size=0.85)
+            M9.rattle(s, tuple(held + vec(0, 0.034, 0.0)), vec(0.06 + 0.22 * math.sin(t * 24) * rat, 0.9, -0.5 + 0.72 * cup), size=0.6)
     tw_in = keys(t, [(TW_UP, 0.0), (TW_UP + 0.5, 0.9), (MELT, 0.9), (LAST, 1.0)])
     zo_in = keys(t, [(ZO_BACK, 0.0), (ZO_BACK + 0.45, 0.75), (MELT, 0.75), (LAST, 1.0)])
     pant = lambda k: 0.5 + 0.5 * math.sin(t * 9.5 + k)
@@ -630,18 +660,19 @@ def home_frame(s, u, L):
     sheep = keys(t, [(GLARE + 0.2, 0.0), (GLARE + 0.5, 1.0), (CUP + 0.3, 1.0), (MELT, 0.0)])
     melt = keys(t, [(MELT - 0.2, 0.0), (LAST - 0.2, 1.0)])
     seen = keys(t, [(CUP + 0.2, 0.0), (CUP + 0.45, 1.0)])               # they look down at the rattle
-    tw = dict(head_pitch=-4 + 5 * sheep - 3 * melt, head_yaw=-6 + 16 * sheep * (1 - seen) + 4 * melt, head_roll=-5 * melt,
-              gaze=(-0.5 * sheep * (1 - seen), -0.3 * seen - 0.1), lids=0.1 + 0.25 * sheep * (1 - seen), lid_tilt=6 + 8 * sheep * (1 - seen),
+    tw = dict(head_pitch=-4 + 5 * sheep - 3 * melt, head_yaw=-6 + 16 * sheep * (1 - seen) + 4 * melt, head_roll=-7 * melt,
+              gaze=(-0.5 * sheep * (1 - seen), -0.3 * seen - 0.1), lids=0.1 + 0.25 * sheep * (1 - seen), lid_tilt=6 + 8 * sheep * (1 - seen) + 4 * melt,
               smile=0.9 - 0.75 * sheep * (1 - seen) + 0.1 * melt, cheeks=0.7 - 0.5 * sheep * (1 - seen) + 0.3 * melt,
-              mouth_open=0.4 * puffed * pant(0) * (1 - 0.6 * sheep) + 0.12 * melt, mouth_wide=1.1, brow_up=0.5 + 0.4 * sheep,
+              mouth_open=0.4 * puffed * pant(0) * (1 - 0.6 * sheep) + 0.12 * melt, mouth_wide=1.1, brow_up=0.5 + 0.4 * sheep, brow_in=0.5 * sheep + 0.8 * melt,
               hunch=1.0 * puffed * pant(0) + 1.2 * sheep * (1 - seen), tail_nod=14 * sheep * (1 - seen))
     zo = zoe_face(('smiling', melt))
-    zo.update(head_pitch=-4 + 3 * melt, head_yaw=6 - 44 * glare * (1 - seen) - 4 * melt, head_roll=7 * melt,
-              gaze=(0.5 * glare * (1 - seen), -0.3 * seen - 0.1), brow_in=-1.0 * glare * (1 - melt), brow_up=-0.5 * glare * (1 - melt) + 0.4 * melt,
-              lids=0.3 + 0.15 * glare * (1 - melt) - 0.1 * melt, lid_tilt=-10 * glare * (1 - melt), smile=-0.5 * (1 - melt) + 1.0 * melt, mouth_wide=1.0 + 0.2 * melt,
-              mouth_open=0.35 * (1 - melt) * pant(2) * (1 - 0.7 * glare) + 0.1 * melt, hunch=1.0 * (1 - melt) * pant(2), cheeks=0.0, lids_low=0.0)
-    a = (pm @ np.array([0.34, 0, 0.74, 1.0]))[:3]
-    b = (pm @ np.array([-0.3, 0, 0.72, 1.0]))[:3]
+    zo.update(head_pitch=-4 + 3 * melt, head_yaw=6 - 44 * glare * (1 - seen) - 4 * melt, head_roll=8 * melt,
+              gaze=(0.5 * glare * (1 - seen), -0.3 * seen - 0.1), brow_in=-1.0 * glare * (1 - melt) + 0.6 * melt, brow_up=-0.5 * glare * (1 - melt) + 0.5 * melt,
+              lids=0.3 + 0.15 * glare * (1 - melt) - 0.14 * melt, lid_tilt=-10 * glare * (1 - melt) + 8 * melt, smile=-0.5 * (1 - melt) + 2.2 * melt, mouth_wide=1.0 + 0.25 * melt,
+              mouth_open=0.35 * (1 - melt) * pant(2) * (1 - 0.7 * glare) + 0.14 * melt, hunch=1.0 * (1 - melt) * pant(2), cheeks=0.0, lids_low=0.0)
+    close = keys(t, [(MELT, 0.0), (LAST, 1.0)])                      # cheek to cheek
+    a = (pm @ np.array([0.34 - 0.03 * close, 0, 0.74, 1.0]))[:3]
+    b = (pm @ np.array([-0.3 + 0.03 * close, 0, 0.72, 1.0]))[:3]
     fwd = -pm[:3, 2]
     twh = dict(hand_l=(handle_at(pm, 0.17, 0.03), fwd + vec(0, -0.3, 0), vec(0, -1, 0), 0.75, 0.3)) if tw_in > 0.5 else None
     zoh = dict(hand_r=(handle_at(pm, -0.17, 0.03), fwd + vec(0, -0.3, 0), vec(0, -1, 0), (0.7, 0.7, 0.7, 0.7), 0.3, 0.3)) if zo_in > 0.6 else None
