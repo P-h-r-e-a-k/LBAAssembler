@@ -13,20 +13,25 @@ wheels (LBA1's "shark").
 `FERRY1.MPG` ... `FERRY9.MPG` in the game's `VIDEO` folder (beside `VIDEO.HQR`, or where it would be). A film may come in two
 cuts, one for each way across: `FERRY<n>D.MPG` toward the Desert, `FERRY<n>C.MPG` toward Citadel (a
 `.SMK` of the same name is played where there is no `.MPG`: so everywhere below). The engine
-(`RACEMOD.CPP RaceMod_FerryFilm`, called from `PLAYACF.CPP PlayAcf`) plays one in the place of `BOAT1`/`BOAT3`/`BOAT4`: on the
-first crossing since the game was started, and after that as often as its share of all the crossing films; never the same one
+(`RACEMOD.CPP RaceMod_FerryFilm`, called from `PLAYACF.CPP PlayAcf`) plays one in the place of `BOAT2`, the departure, on every
+crossing, and leaves out the game's second film after it (`BOAT1`/`BOAT3`/`BOAT4`); never the same one
 twice running while there is another. No list to edit: a second and a third film are `FERRY2*.MPG` and `FERRY3*.MPG`.
 
-In the console, `playvideo BOAT1` goes the same way; `ui video FERRY1D <file.png>` writes a frame of one by name.
+In the console, `playvideo BOAT2` goes the same way; `ui video FERRY1D <file.png>` writes a frame of one by name.
 
-Three more places take a film by its file's name, and play as before without the file:
+More places take a film by its file's name, and play as before without the file:
 
 - `DREAMT.MPG` and `DREAMF.MPG`: the end of Polar Island's dream (`RACEMOD.CPP DreamFilm`), between the white the race fades to and
   Zoe waking him: Twinsen on the peak first, or FunFrock. The scene after it fades in from black, as after every film.
 - `SPELL1.MPG` and `SPELL2.MPG`: the lighthouse spell of chapter 1, in the place of `SORT` (film 2, below): the story's script plays
   `SPELL1` when Twinsen has his racing overalls (item 4), `SPELL2` when he has climbed the lighthouse in his everyday clothes.
-- `INTROLB.MPG`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`). Its
-  name begins as the game's does, so its voice tracks are chosen as `INTRO`'s are.
+- `INTROLB.MPG`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`).
+- `LIFTD.MPG` and `LIFTU.MPG`: the ride down the Elevator Platform's lift and the ride up, in the place of `ASCENSEU` and `ASRETOUR`;
+  `ENDLB.MPG`: after the credits, in the place of `BABY` (`RACEMOD.CPP RaceMod_StoryFilm`).
+
+A film in which people speak has a sound for each language beside it, `<NAME>_EN.MP2`, `_FR`, `_DE`, `_SP`, `_IT` and `_PO` (the names
+`TEXT.HQR`'s voices have): music, effects and talk together, MP2 alone, stereo, from the film's first picture on. The voices' language is heard
+(`PLAYACF.CPP FilmTalk`), else English. The sound in the `.MPG` itself is the film's with nobody speaking: it is heard when the player has no voices.
 
 ## Making film 1
 
@@ -174,5 +179,5 @@ folders. The opening film (`tools/OpeningFilm`, `film6.py`) uses the same render
 
 The game gets the films the repository's `films\` holds: the editor, `ScriptRoundTrip` and LBRA's installer carry them (the
 resources `Films/...`), and a story build writes them into the game folder's `VIDEO\` (`Terrain/FerryFilms.cs`). For a new
-cut, draw its frames and make it as above, then copy `out/<NAME>.MPG` into `films\` (some 35 to 60 MB each). In the play harness, `ui video FERRY1D <file.png>` writes a frame of one and
-`playvideo BOAT1` goes through `RaceMod_FerryFilm` as a crossing does.
+cut, draw its frames and make it as above, then copy `out/<NAME>.MPG` (and its `.MP2`s) into `films\` (some 35 to 60 MB each). In the play harness, `ui video FERRY1D <file.png>` writes a frame of one and
+`playvideo BOAT2` goes through `RaceMod_FerryFilm` as a crossing does.

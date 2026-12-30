@@ -12,12 +12,14 @@
 
 typedef struct T_FILM T_FILM;
 
-T_FILM *Film_Open(const char *path); /* NULL: not there, or no film */
+/* `sound`: a file of MP2 sound alone, heard instead of the film's own; NULL, or one that can't be read: the film's own. NULL returned: the
+   film is not there, or no film. */
+T_FILM *Film_Open(const char *path, const char *sound);
 void Film_Close(T_FILM *film);
 S32 Film_Width(const T_FILM *film);
 S32 Film_Height(const T_FILM *film);
-double Film_Rate(const T_FILM *film);   /* pictures a second */
-S32 Film_SoundRate(const T_FILM *film); /* stereo pairs a second; 0: a silent film */
+double Film_Rate(const T_FILM *film); /* pictures a second */
+S32 Film_SoundRate(T_FILM *film);     /* stereo pairs a second; 0: a silent film */
 
 /* The film's next picture, good until the next call; FALSE at its end. */
 S32 Film_NextPicture(T_FILM *film, T_FILM_PICTURE *picture);

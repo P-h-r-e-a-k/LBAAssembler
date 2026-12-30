@@ -582,9 +582,30 @@ static void ShowFilmFile(void) {
     BoxUpdate();
 }
 
+/* The sound of the film at <path> in the voices' language, where people speak in it: <NAME>_EN.MP2, _FR and so on beside it (ListLanguage's
+   names), music, effects and talk together. The voices' own language, or else LanguageCD's, the recorded one behind it, or else English.
+   FALSE: the film has none, or the player chose no voices -- the film's own sound, in which nobody speaks. */
+static S32 FilmTalk(const char *path, char *out, U32 size) {
+    extern const char *ListLanguage[];
+    const size_t len = strlen(path) - 4; /* (less its .MPG) */
+    const S32 languages[3] = {VoiceLanguage, LanguageCD, 0};
+    if (!FlagSpeak || len + 8 > size)
+        return FALSE;
+    for (S32 i = 0; i < 3; i++) {
+        if (languages[i] < 0 || languages[i] >= NB_LANGUAGES)
+            continue;
+        snprintf(out, size, "%.*s_%.2s.MP2", (int)len, path, ListLanguage[languages[i]]);
+        if (ExistsFileOrDir(out))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 /* Play the film at <path> to its end, or till the player stops it. What is on the screen before and after is PlayAcf's contract. */
 static void PlayFilmFile(const char *name, const char *path) {
-    T_FILM *film = Film_Open(path);
+    char talk[ADELINE_MAX_PATH];
+    const S32 spoken = FilmTalk(path, talk, sizeof(talk));
+    T_FILM *film = Film_Open(path, spoken ? talk : NULL);
     if (!film) {
         Log_Warn("[VIDEO] PlayAcf: '%s' can't be read from %s: skipped", name, path);
         return;
@@ -619,8 +640,8 @@ static void PlayFilmFile(const char *name, const char *path) {
     S32 soundLeft = sound; /* there is more of it to read */
     double soundTo = 0.0;  /* read as far as this, in seconds of the film */
     if (VideoLogIsEnabled())
-        Log_Info("[VIDEO] PlayAcf: playing '%s', %dx%d, %.2f pictures a second, sound %d, from %s", name, (int)Film_Width(film),
-                 (int)Film_Height(film), rate, (int)soundRate, path);
+        Log_Info("[VIDEO] PlayAcf: playing '%s', %dx%d, %.2f pictures a second, sound %d%s%s, from %s", name, (int)Film_Width(film),
+                 (int)Film_Height(film), rate, (int)soundRate, spoken ? " out of " : "", spoken ? talk : "", path);
 
     U32 start = 0, freezeStart = 0;
     S32 frozen = FALSE, everFocused = FALSE, stop = FALSE;
@@ -754,7 +775,10 @@ S32 PlayAcf(const char *name) {
         /* (a ferry crossing's film: one of the ferry's own in its place, its departure film left out -- RACEMOD.CPP RaceMod_FerryFilm) */
         if (!AcfExactName) {
             extern const char *RaceMod_FerryFilm(const char *name);
+            extern const char *RaceMod_StoryFilm(const char *name);
             const char *own = RaceMod_FerryFilm(name);
+            if (own == name)
+                own = RaceMod_StoryFilm(name); /* (another of the story's own in its place) */
             /* (none: the game's film left out, counted as seen all the same) */
             if (own == NULL) {
                 const S32 asked = GetNumAcf(name);

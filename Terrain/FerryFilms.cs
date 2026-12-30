@@ -12,6 +12,9 @@ namespace LBAAssembler.Terrain;
 // racing overalls and in his everyday clothes (made by tools/FerryFilm film2.py; the script plays the one he is dressed for by name,
 // play_acf("SPELL1") or play_acf("SPELL2") -- RaceTrackStory.Chapters.cs, Lighthouse), and
 // films\DREAMT.MPG / DREAMF.MPG, the two ends of Polar Island's dream (film3.py; the engine plays them by name, RACEMOD.CPP DreamFilm).
+// The ride down the Elevator Platform's lift and up again, LIFTD.MPG and LIFTU.MPG, and the film after the credits, ENDLB.MPG, play in the
+// place of the game's own (RACEMOD.CPP RaceMod_StoryFilm). A film in which people speak has its whole sound once more in each language beside
+// it, <name>_EN.MP2, _FR, _DE, _SP, _IT, _PO (PLAYACF.CPP FilmTalk).
 // They are MPEG-1, 1920x1080 in true colour (FILM_FILE.H), since the user's "I'd rather have higher resolution videos and a bigger download"
 // (2026-12-26); before that Smacker as the game's own are, 320x200 in 256 colours: a game folder's old <name>.SMK goes as its film comes.
 // A game with no movie bank (VIDEO.HQR) and no LBA2 CD still plays them: only the bank's own films need either.
@@ -24,7 +27,8 @@ internal static class FerryFilms
     {
         var assembly = typeof(LBRAFilms.FilmLibrary).Assembly;
         var films = assembly.GetManifestResourceNames()
-            .Where(n => n.StartsWith(Prefix, StringComparison.Ordinal) && n.EndsWith(".MPG", StringComparison.OrdinalIgnoreCase))
+            .Where(n => n.StartsWith(Prefix, StringComparison.Ordinal)
+                && (n.EndsWith(".MPG", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".MP2", StringComparison.OrdinalIgnoreCase)))
             .OrderBy(n => n, StringComparer.Ordinal).ToList();
         if (films.Count == 0) return "The story's films: none carried -- the crossings and the lighthouse's spell show the game's own";
         // (the game's VIDEO folder as it is spelt there, if it has one -- the movie bank's, beside them)
@@ -39,7 +43,7 @@ internal static class FerryFilms
             using var to = File.Create(Path.Combine(folder, file));
             from.CopyTo(to);
             // (the same film as an earlier build wrote it: 5 to 14 MB nothing plays any more)
-            File.Delete(Path.Combine(folder, Path.ChangeExtension(file, ".SMK")));
+            if (file.EndsWith(".MPG", StringComparison.OrdinalIgnoreCase)) File.Delete(Path.Combine(folder, Path.ChangeExtension(file, ".SMK")));
             written.Add($"{file} ({to.Length / (1024.0 * 1024):0.0} MB)");
         }
         return $"The story's films: {string.Join(", ", written)} into {Path.GetFileName(folder)}\\ (the ferry's: RACEMOD.CPP RaceMod_FerryFilm)";

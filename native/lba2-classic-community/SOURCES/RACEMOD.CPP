@@ -31611,6 +31611,22 @@ const char *RaceMod_FerryFilm(const char *name) {
     Log_Info("[racemod] ferry film: %s in the place of %s (scene %d, toward %s; %d of the ferry's own)", s_film, name, (int)NumCube, way == 'C' ? "Citadel" : "the Desert", n);
     return s_film;
 }
+// The story's own films in the place of others of the game's, where the game folder has them (VIDEO\<name>.MPG, tools/FerryFilm): the ride
+// down the Elevator Platform's lift and the ride up again, and the one after the credits. In the game's Twinsen wears his blue tunic and
+// the medallion, which the story's never does (the user, 2026-12-30: "Are there any other videos we still need to replace?", "Let's start
+// the new films please"). The scripts ask for the game's by name, and its bookkeeping goes on as if that had played (PLAYACF.CPP).
+const char *RaceMod_StoryFilm(const char *name) {
+    static const struct { const char *Game, *Own; } films[] = { { "ASCENSEU", "LIFTD" }, { "ASRETOUR", "LIFTU" }, { "BABY", "ENDLB" } };
+    if (!name || !RaceMod_Active()) return name;
+    for (size_t i = 0; i < sizeof(films) / sizeof(films[0]); i++) {
+        const size_t len = strlen(films[i].Game);
+        char path[ADELINE_MAX_PATH];
+        if (strncasecmp(name, films[i].Game, len) || (name[len] && name[len] != '.') || !Acf_LooseFilm(films[i].Own, path, ADELINE_MAX_PATH)) continue;
+        Log_Info("[racemod] the story's film %s in the place of %s", films[i].Own, name);
+        return films[i].Own;
+    }
+    return name;
+}
 static int FerryHolding(void) {
     // (the scene's ferry whatever the scene change under way: the change a crossing makes is let through by it)
     const T_RACE_FERRY *f = NULL;
