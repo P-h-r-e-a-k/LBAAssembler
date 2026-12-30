@@ -17,9 +17,12 @@ LIFTFILM_BUGGY names the game's buggy (BODY.HQR 14 as Export writes it: the ferr
 current render.c built as <work>/render2.exe (LIFTFILM_RENDER2), run with FERRYFILM_SMOOTH_SUN=1. The sound is sound8.py's with
 `car`; film8dc.py / film8uc.py and sound8dc.py / sound8uc.py are the two for make_film.py.
 """
+import copy
 import math
 import os
+import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,6 +45,7 @@ os.environ.setdefault('FERRYFILM_SMOOTH_SUN', '1')
 
 CAR_Z = 0.12                      # the car's place in the cab: its middle this far toward the gate it leaves by
 HEAD_ON = 2.22                    # ('sink': the headlamps' switch)
+SUN_DY = float(os.environ.get('LIFTFILM_SUN_DY', '0.7'))      # ('sun', close: the cab this much higher, so that the girders' shadows fall clear of his face as it slows)
 SUN_CUT = 17                      # ('sun': from this frame of the shot on, close on the bonnet and his face; None: the wide view to the end)
 SEAT = vec(*M8.CAR_SEAT)
 HUB = vec(*M8.CAR_HUB)
@@ -120,6 +124,15 @@ BASE = dict(smile=0.3, lids=0.1, tail_sway=4.0, tail_lift=0.0, brow_up=0.0, brow
             pupil=1.0, lid_tilt=0.0, lids_low=0.0, twist=0.0, cheeks=0.0, shut_curve=-0.3)
 
 
+def near_cut(film, t):
+    """1 within half a second of a cut (either side of it), 0 away from one: no blink of its own begins there, so that no shot
+    opens or ends on half-shut eyes."""
+    name, k, n = shot_at(film, t)
+    u = t - mark(film, name)
+    cuts = [0.0, n / FPS] + ([SUN_CUT / FPS] if (film == 'U' and name == 'sun' and SUN_CUT is not None) else [])
+    return 1.0 if min(abs(u - c) for c in cuts) < 0.55 else 0.0
+
+
 def pose_d(t):
     """Twinsen through the ride down, at the wheel."""
     m = lambda name, u=0.0: mark('D', name, u)
@@ -154,7 +167,7 @@ def pose_d(t):
              smile=0.3 - 0.3 * up - 0.3 * uneasy - 0.2 * peer - 0.5 * fright + 0.1 * airs, fear=0.85 * fright,
              brow_up=0.3 * down + 0.3 * abs(about) + 0.8 * up + 0.6 * peer * (1 - sees) + 1.0 * fright + 0.7 * airs, brow_in=0.5 * uneasy + 0.5 * fright,
              brow_asym=0.5 * peer * (1 - sees) + 0.3 * airs,
-             lids=0.1 + 0.14 * calm + 0.16 * peer * (1 - sees) - 0.06 * up + 0.12 * gulp + 0.22 * airs + F2.blinks(t, m('top', 1.2), m('sink', 2.5), m('face', 1.5)),
+             lids=0.1 + 0.14 * calm + 0.16 * peer * (1 - sees) - 0.06 * up + 0.12 * gulp + 0.22 * airs + F2.blinks(t, m('top', 1.2), m('sink', 2.0)),
              lids_low=0.25 * peer * (1 - sees) + 0.2 * gulp, mouth_open=0.45 * fright * (1 - gulp) * (1 - glow) * (1 - 0.6 * peep) + 0.12 * up,
              hunch=0.5 * jolt + 0.9 * fright + 0.25 * uneasy + 0.5 * sink,
              tail_lift=keys(t, [(m('murk', RECOIL - 0.05), 0.0), (m('murk', RECOIL + 0.12), 1.0), (m('face', 0.9), 0.95), (m('face', 1.3), 0.0)]))
@@ -174,6 +187,7 @@ def pose_d(t):
     left = left + np.concatenate([vec(0, 0.03, -0.07) * arc, np.zeros(8)]); right = right + np.concatenate([vec(0, 0.03, -0.07) * arc, np.zeros(8)])
     p['_hl'] = left; p['_hr'] = right
     p['_sink'] = sink
+    p['_noblink'] = near_cut('D', t)
     p['_tail_side'] = keys(t, [(m('murk', 3.4), 0.0), (m('face', 0.0), 1.0), (m('arrive', 0.0), 1.0), (m('arrive', 0.6), 0.0)])
     return p
 
@@ -199,11 +213,12 @@ def pose_u(t):
              gaze=(0.45 * sees + 0.3 * away, 0.35 * up0 + 0.3 * sees * (1 - low) - 0.3 * low + 0.3 * up * (1 - shut)),
              lean=-9 - 2 * up0 + 17 * low - 4 * up - 2 * breath, twist=-8 * low - 5 * away,
              smile=0.2 - 0.25 * wary + 0.3 * amused + 0.5 * bright, brow_up=0.3 * up0 + 0.8 * sees + 0.5 * bright, brow_in=0.5 * wary - 0.2 * bright,
-             brow_asym=0.5 * low, lids=0.2 + 0.1 * bright * (1 - shut) + 0.8 * shut + F2.blinks(t, m('leave', 0.7), m('rise', 0.25), m('rise', 1.75)),
+             brow_asym=0.5 * low, lids=0.2 + 0.1 * bright * (1 - shut) + 0.8 * shut + F2.blinks(t, m('leave', 0.7), m('rise', 0.62), m('rise', 1.7)),
              lids_low=0.3 * bright + 0.1 * amused, cheeks=0.8 * bright + 0.1 * amused, mouth_open=0.1 * breath + 0.12 * low * amused,
              hunch=0.5 * jolt + 0.2 * wary + 0.6 * breath - 0.3 * bright, tail_sway=4.0 + 6 * bright)
     p['_hl'] = WHEEL_L.copy(); p['_hr'] = WHEEL_R.copy()
     p['_sink'] = 0.0
+    p['_noblink'] = near_cut('U', t)
     return p
 
 
@@ -257,7 +272,7 @@ def frame(film, i, size=(640, 360), ss=1, pose=None, cam=None):
     s.time = t
     files = S8.build(ASSETS)
     car_tri = M8.car_files(ASSETS, BUGGY)
-    y = cab_y(film, t)
+    y = cab_y(film, t) + (SUN_DY if sun_close(film, name, k) else 0.0)
     fishes = fish_state(film, t)
     lo = F8.light(s, film, t, y, fishes)
     S8.place(s, files, top=y > GAS - 14, foot=y < GAS_LOW + 6)
@@ -271,7 +286,7 @@ def frame(film, i, size=(640, 360), ss=1, pose=None, cam=None):
     # Twinsen and the car
     tp = pose if pose is not None else twinsen_alive(film, t)
     hl = lamps_on(film, t)
-    heads, fwd = M8.car(s, car_tri, T(0, y + 0.002, CAR_Z), lamps=hl)
+    heads, fwd, s.glass = M8.car(s, car_tri, T(0, y + 0.002, CAR_Z), lamps=hl)
     out = seated(s, y + 0.002, tp)
     head = out.get('head', vec(0, y + 0.9, CAR_Z - 0.16))
     if hl > 0:
@@ -349,7 +364,8 @@ def frame(film, i, size=(640, 360), ss=1, pose=None, cam=None):
     plume = None
     if film == 'U' and name == 'sun' and u > BURST - 0.1:
         plume = (u - BURST, y)
-    beams = [(h, fwd, hl) for h in heads] if hl > 0 else []
+    # (each lamp's beam: a little up, to clear the gate's rail, and a little out, so that the two stay two)
+    beams = [(h, unit(fwd + vec(0.045 * (1 if h[0] > 0 else -1), BEAM_UP, 0)), hl) for h in heads] if hl > 0 else []
     s.post_info = dict(film=film, name=name, t=t, u=u, y=y, lamp=(lamp_at, lo), lures=lures, fade=fade, plume=plume,
                        burst=(u - BURST) if (film == 'U' and name == 'sun') else None,
                        extra=(lambda img, sc, dep, D, o, inside: headlamps(img, sc, dep, D, o, inside, beams, y)) if beams else None)
@@ -360,38 +376,100 @@ def frame(film, i, size=(640, 360), ss=1, pose=None, cam=None):
 BEAM_COL = np.array([1.0, 0.88, 0.58], np.float32)
 
 
+BEAM_UP = 0.16                 # the beams' rise (a slope)
+BEAM_LEN = 13.0
+
+
 def headlamps(img, s, dep, D, o, inside, beams, y):
-    """Two soft beams in the gas: each lamp's cone of lit gas summed along every ray of the picture (the light that crosses a ray
-    where it passes nearest the beam's middle, falling off along the beam and with the gas between it and the eye), and the
-    lamp's own halo. In the clear air over the gas there is nothing to show a beam; in the cavern's haze, a little."""
+    """Two shafts of light in the gas: each lamp's cone of lit gas summed along every ray that crosses it, step by step (the
+    stretch of the ray inside the cone, as far as what the ray hits), thinning with the distance down the beam and with the gas
+    between it and the eye; and the lamp's own halo. In the clear air over the gas there is nothing to show a beam; in the
+    cavern's haze, a little."""
     yc = y + 0.5
-    much = 1.0 if inside else (0.0 if yc >= GAS else 0.2)
+    much = 1.0 if inside else (0.0 if yc >= GAS else 0.5)
     much *= min(1.0, max(0.0, (GAS - 0.5 - yc) / 2.5)) if yc > GAS_LOW else 1.0
     if much <= 0.003:
         return img
-    Dd64 = D.astype(np.float64)
+    H, W = dep.shape
+    R0, SLOPE = 0.045, 0.055
     for at, d, on in beams:
-        w = np.asarray(o, float) - np.asarray(at, float)
-        Dd = Dd64 @ d; wd = float(w @ d); wD = Dd64 @ w
-        a = np.maximum(1.0 - Dd * Dd, 1e-4)
+        at = np.asarray(at, float); d = unit(np.asarray(d, float))
+        w = np.asarray(o, float) - at
+        wd = float(w @ d)
+        Dd = (D @ d.astype(np.float32)).astype(np.float64); wD = (D @ w.astype(np.float32)).astype(np.float64)
+        a = np.maximum(1.0 - Dd * Dd, 1e-5)
         b = 2.0 * (wD - wd * Dd)
         c = float(w @ w) - wd * wd
-        ts = np.clip(-b / (2.0 * a), 0.0, None)                    # where the ray passes nearest the beam's middle
-        z = wd + ts * Dd                                           # how far down the beam that is
-        r2 = np.maximum(a * ts * ts + b * ts + c, 0.0)
-        rz = 0.055 + 0.105 * np.maximum(z, 0.0)
-        path = np.minimum(np.sqrt(np.pi / a) * rz, 3.0)            # the lit stretch of the ray
-        g = np.exp(-r2 / (rz * rz)) * path
-        g *= np.clip(z / 0.12, 0, 1) * np.exp(-np.maximum(z, 0.0) / 8.0) / (1.0 + np.maximum(z, 0.0) / 3.5)
-        g *= np.exp(-(0.07 if inside else 0.012) * ts)             # (the gas between it and the eye)
-        g *= np.clip((dep - ts) / np.maximum(rz, 0.05) + 0.5, 0, 1)        # (what stands before it hides it)
-        img = img + (g * (1.4 * on * much)).astype(np.float32)[..., None] * BEAM_COL[None, None, :]
-        img = F8.halo(img, s, dep, np.asarray(at, float) + d * 0.03, (1.0, 0.9, 0.62), 0.065, 0.4 * on * (0.35 + 0.65 * much))
+        RM = 2.6 * (R0 + SLOPE * BEAM_LEN)                          # (nothing of the beam is further from its middle than this)
+        disc = b * b - 4 * a * (c - RM * RM)
+        ok = disc > 0
+        sq = np.sqrt(np.maximum(disc, 0.0))
+        t0 = np.maximum((-b - sq) / (2 * a), 0.0); t1 = np.minimum((-b + sq) / (2 * a), dep.astype(np.float64))
+        # (and only where it is beside the beam's length: between the lamp and the beam's end)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            za = np.where(np.abs(Dd) > 1e-6, (0.0 - wd) / Dd, -1e9 if wd > 0 else 1e9)
+            zb = np.where(np.abs(Dd) > 1e-6, (BEAM_LEN - wd) / Dd, 1e9)
+        t0 = np.maximum(t0, np.minimum(za, zb)); t1 = np.minimum(t1, np.maximum(za, zb))
+        ok &= t1 > t0 + 1e-4
+        idx = np.nonzero(ok.ravel())[0]
+        if not len(idx):
+            continue
+        t0 = t0.ravel()[idx]; t1 = t1.ravel()[idx]; Dd_ = Dd.ravel()[idx]; a_ = a.ravel()[idx]; b_ = b.ravel()[idx]
+        N = 40
+        acc = np.zeros(len(idx))
+        dt = (t1 - t0) / N
+        sig = 0.07 if inside else 0.012
+        for q in range(N):
+            tt = t0 + (q + 0.5) * dt
+            z = wd + tt * Dd_
+            r2 = np.maximum(a_ * tt * tt + b_ * tt + c, 0.0)
+            rz = R0 + SLOPE * z
+            acc += np.exp(-r2 / (rz * rz)) * np.clip(z / 0.1, 0, 1) * np.exp(-z / 6.5) / (1.0 + z / 2.5) * (0.12 / rz) * np.exp(-sig * tt)
+        g = np.zeros(H * W, np.float32); g[idx] = (acc * dt).astype(np.float32)
+        img = img + (g.reshape(H, W) * (3.0 * on * much))[..., None] * BEAM_COL[None, None, :]
+        img = F8.halo(img, s, dep, at + d * 0.03, (1.0, 0.9, 0.62), 0.065, 0.4 * on * (0.35 + 0.65 * much))
     return img
 
 
 def render_frame(film, i, out_png, size, ss, work, pose=None, cam=None):
-    F8.render_frame(film, i, out_png, size, ss, work, frame_fn=lambda f, j, sz, s_: frame(f, j, sz, s_, pose=pose, cam=cam), render=RENDER2)
+    """A frame drawn and finished. The windscreen's glass is drawn by itself (the same lens and lights, nothing else in the
+    scene) and laid over the picture where it is nearer than what the picture shows: what is behind it comes through, a little
+    greener, with the glass's own shine over it."""
+    from PIL import Image
+    s = frame(film, i, size, ss, pose=pose, cam=cam)
+    tag = os.path.join(work, 'C%s%04d_%d_%d' % (film, i, os.getpid(), size[1]))
+    t0 = time.time()
+
+    def draw(sc, name):
+        sc.write(name + '.scn')
+        subprocess.run([RENDER2, name + '.scn', name + '.ppm', name + '.dep'], check=True)
+        rgb = np.asarray(Image.open(name + '.ppm').convert('RGB'), np.float32) / 255.0
+        dep = np.fromfile(name + '.dep', np.float32).reshape(size[1], size[0])
+        for e in ('.scn', '.ppm', '.dep'):
+            os.remove(name + e)
+        return rgb, dep
+    rgb, dep = draw(s, tag)
+    if getattr(s, 'glass', None):
+        g = copy.copy(s)
+        g.groups = {'car8_glass': s.glass}; g.meshes = []; g.foams = []
+        grgb, gdep = draw(g, tag + 'g')
+        m = F8._soft3(((gdep < dep - 0.004) & (gdep < 1e8)).astype(np.float32))[..., None]
+        lum = grgb.max(axis=2, keepdims=True)
+        if os.environ.get('LIFTFILM_DEBUG'):
+            print('glass covers', float(m.mean()), 'its mean colour', grgb[gdep < 1e8].mean(0) if (gdep < 1e8).any() else None)
+        through = rgb * np.array([0.68, 0.90, 0.80], np.float32) + grgb * np.array([0.14, 0.2, 0.17], np.float32) + np.clip(lum - 0.93, 0, 1) * 2.0
+        ys, xs = np.nonzero(m[..., 0] > 0.5)
+        if len(xs) > 20:               # (a soft streak of light slanting across the pane)
+            yy, xx = np.mgrid[0:size[1], 0:size[0]]
+            uu = (xx - xs.min()) / max(1.0, xs.max() - xs.min()); vv = (yy - ys.min()) / max(1.0, ys.max() - ys.min())
+            band = np.exp(-((uu + 0.35 * vv - 0.42) / 0.07) ** 2) + 0.5 * np.exp(-((uu + 0.35 * vv - 0.60) / 0.03) ** 2)
+            bright = float(np.clip(grgb[gdep < 1e8].mean() if (gdep < 1e8).any() else 0.5, 0.15, 1.0))
+            through = through + (0.2 * bright * band)[..., None].astype(np.float32)
+        rgb = rgb * (1 - m) + through * m
+    t1 = time.time()
+    out = F8.post(s, rgb, dep, **s.post_info)
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(out_png)
+    print('%s frame %d (%s): %.1f s + %.1f s' % (film, i, shot_of(film, i)[0], t1 - t0, time.time() - t1), flush=True)
 
 
 POSE_CAMS = {'front': (-0.9, 1.0, 2.6, 0.0, 0.62, 0.0, 34), 'side': (-1.5, 0.72, 0.1, 0.0, 0.5, 0.1, 52), 'top': (0.0, 2.35, 0.14, 0.0, 0.0, 0.15, 62),

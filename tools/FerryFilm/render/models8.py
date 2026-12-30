@@ -210,18 +210,34 @@ def car_materials(s):
     m('car8_seat', srgb(40, 104, 66), 0.2, 16)
     m('car8_seam', srgb(24, 70, 44), 0.15, 12)
     m('car8_tub', srgb(44, 40, 40), 0.15, 12)
+    m('car8_glass', srgb(150, 214, 192), 1.0, 160, refl=0.5)
     m('car8_lens_on', (9.0, 8.2, 5.4), 0, 1, flags=GLOW)
     m('car8_lens_warm', (1.6, 0.8, 0.22), 0, 1, flags=GLOW)
 
 
 def car(s, tri, m, lamps=0.0):
     """His car, m its frame in the world (metres: the nose at +z, the wheels on y 0). lamps: the headlamps, 0 off .. 1 alight (below
-    a half, a filament's orange as they come on). Returns the two headlamps' places (world) and the way the car points."""
+    a half, a filament's orange as they come on). Returns the two headlamps' places (world), the way the car points, and the
+    windscreen's glass: its solids, NOT in the scene -- the renderer has no glass, so models.car's screen (a pale sheet nothing
+    shows through) is taken out, the bright frame built again as a ring, and the pane handed back for film8c to draw by itself
+    and lay over the picture as glass."""
     import models4 as M4
     car_materials(s)
     mm = m @ Sc(0.001)
     M.car(s, tri, mm)
+    for g in ('car_screen', 'car_screen_glass'):
+        s.groups.pop(g, None)
     with s.push(np.linalg.inv(s.M) @ m):
+        w = 'car8_screen'
+        lean = T(0, 0.49, 0.205) @ Rx(-12)
+        s.rbox(w, 'chrome', (0, 0, 0), (0.236, 0.0075, 0.094), R=0.085, rnd=0.006, rot=lean @ T(0, 0.092, 0) @ Rx(90))
+        s.rbox(w, 'chrome', (0, 0, 0), (0.214, 0.05, 0.072), R=0.063, rnd=0.002, rot=lean @ T(0, 0.092, 0) @ Rx(90), op=SUB)
+        s.box(w, 'chrome', (0, 0, 0), (0.25, 0.1, 0.03), rot=lean @ T(0, -0.1, 0), rnd=0, op=SUB)
+        for side in (-1, 1):
+            s.capsule(w, 'chrome', (side * 0.2, 0.5, 0.215), (side * 0.13, 0.5, 0.3), 0.008)
+        s.rbox('car8_glass', 'car8_glass', (0, 0, 0), (0.222, 0.003, 0.08), R=0.07, rnd=0.002, rot=lean @ T(0, 0.092, 0) @ Rx(90))
+        s.box('car8_glass', 'car8_glass', (0, 0, 0), (0.25, 0.1, 0.03), rot=lean @ T(0, -0.1, 0), rnd=0, op=SUB)
+        glass = s.groups.pop('car8_glass')
         g = 'car8_seat'
         # the tub's floor and the seat: a cushion, a back that leans, rolls at its sides, seams
         s.rbox('car8_tub', 'car8_tub', (0, 0.17, -0.02), (0.22, 0.03, 0.27), R=0.1, rnd=0.02)
@@ -239,7 +255,7 @@ def car(s, tri, m, lamps=0.0):
             with s.push(np.linalg.inv(s.M) @ T(*c) @ np.block([[m[:3, :3], np.zeros((3, 1))], [np.zeros((1, 3)), np.ones((1, 1))]])):
                 s.sphere('car8_lens%d' % j, 'car8_lens_on' if lamps >= 0.5 else 'car8_lens_warm', (0, 0, 0.006), 0.046)
         out.append(np.asarray(c, float))
-    return out, unit(m[:3, 2])
+    return out, unit(m[:3, 2]), glass
 
 
 def twinsen_sit(s, pose):
