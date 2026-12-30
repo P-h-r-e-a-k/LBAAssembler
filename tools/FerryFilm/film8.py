@@ -177,8 +177,9 @@ def swim(path, v, y0, bank=0.0):
 # (x, height over the cab's floor + 0.9, z) by the seconds into 'murk'
 BIG_PATH = [(-1.4, (-3.0, -10.0, 64.0)), (-0.3, (-6.5, -6.5, 42.0)), (0.45, (-7.6, -3.8, 26.5)), (0.95, (-7.0, -2.0, 17.0)), (1.4, (-5.2, -0.9, 11.4)),
             (1.8, (-1.4, -0.3, 9.3)), (2.3, (5.2, 0.3, 8.8)), (2.9, (13.0, 1.1, 9.8)), (3.6, (22.0, 2.0, 12.0)), (5.4, (48.0, 5.0, 20.0))]
-# the small one, by the seconds after 2.75 into 'murk'
+# the small one, by the seconds after FRY_AT into 'murk'
 FRY_PATH = [(-0.6, (-13.0, -1.6, 9.0)), (0.0, (-7.0, -0.6, 6.4)), (0.4, (-2.8, 0.25, 3.9)), (0.7, (-0.3, 0.5, 3.3)), (1.0, (2.4, 0.3, 4.3)), (1.5, (8.0, 0.9, 7.6)), (2.6, (22.0, 2.4, 13.0))]
+FRY_AT = 2.2                  # ('murk': the small one's clock starts; it is in sight a moment later, under the great one's tail)
 FRY = 0.022                   # the small one's size beside the great one's (some 40 cm of fish)
 def fish_state(film, t):
     """The fishes this frame: [(matrix, its own time, size, jaw, lantern on)], in the world. Down, the great one crosses in front
@@ -195,7 +196,7 @@ def fish_state(film, t):
         jaw = keys(v, [(0.8, 0.2), (1.5, 0.55), (2.3, 0.3), (3.4, 0.2)])
         out.append((m, t * 1.0, 1.0, jaw, 1.0, 'fish'))
         # the small one: after the tail, lower, quick, veering to the cab for a look and off again
-        w = v - 2.75
+        w = (v - FRY_AT) * 0.72          # (unhurried: it is in sight to the shot's end)
         if -0.6 < w < 2.6:
             out.append((swim(FRY_PATH, w, y + 0.9, bank=1.0), t * 3.1, FRY, 0.1, 1.0, 'fry'))
     if film == 'U' and name == 'rise':
@@ -287,6 +288,7 @@ def pose_d(t):
     left = lerp(grip_l, gl, ease(off_l))
     F2.set_hand(p, 'hand_l', left); F2.set_hand(p, 'hand_r', right)
     p['_back'] = back
+    p['_tail_side'] = keys(t, [(m('murk', 3.4), 0.0), (m('face', 0.0), 1.0), (m('arrive', 0.0), 1.0), (m('arrive', 0.6), 0.0)])
     return p
 
 
@@ -316,6 +318,9 @@ def pose_u(t):
     return p
 
 
+TAIL_SIDE = float(os.environ.get('LIFTFILM_TAIL', '95'))
+
+
 def twinsen_alive(film, t):
     fn = pose_d if film == 'D' else pose_u
     H = F2.Hist(fn, t)
@@ -323,9 +328,21 @@ def twinsen_alive(film, t):
     p['tail_lift'] = min(1.15, H.f('tail_lift', 2.4, 0.3))
     soft = 1 - min(1.0, max(0.0, p['tail_lift']))
     p['tail_sway'] = H.f('tail_sway', 1.6, 0.3) + soft * max(-24.0, min(24.0, 1.5 * H.lag('head_roll', 1.6, 0.3)))
-    p['tail_turn'] = -48.0 + soft * max(-24.0, min(24.0, 0.9 * H.lag('head_yaw', 1.6, 0.3)))
+    p['tail_turn'] = 55.0 + soft * max(-24.0, min(24.0, 0.9 * H.lag('head_yaw', 1.6, 0.3)))
     p['tail_nod'] = soft * (max(-22.0, min(22.0, 1.4 * H.lag('head_pitch', 1.8, 0.3))) + 2.5 * math.sin(t * 2.6))
-    # (riding down, the air comes up past him: the tail lifts a little with the cab's speed)
+    # (the tail is a springy tuft, not part of his skull: when he tips his head back it stays nearer upright, bending forward
+    # over his crown, so that its comma shows from below and it never lies flat behind his head like a cap)
+    back = max(0.0, -p['head_pitch'])
+    p['tail_nod'] += min(34.0, 1.05 * back)
+    # (and where the lens looks up at him from in front, it sweeps over to his side, not straight back away from the lens)
+    side = max(min(1.0, back / 18.0), p.pop('_tail_side', 0.0))
+    p['tail_turn'] = lerp(p['tail_turn'], TAIL_SIDE, ease(side))
+    if film == 'D':
+        # (riding down, the air comes up past him: the tail lifts with the cab's speed and flutters)
+        v = min(1.0, abs(cab_y(film, t + 0.05) - cab_y(film, t - 0.05)) / 0.1 / 4.5) if t > 0.06 else 0.0
+        p['tail_lift'] = min(1.15, p['tail_lift'] + 0.16 * v)
+        p['tail_sway'] += v * (3.0 * math.sin(t * 13.0) + 2.0 * math.sin(t * 21.0 + 1.0))
+        p['tail_nod'] += v * 2.5 * math.sin(t * 17.0 + 0.5)
     return p
 
 
@@ -448,6 +465,8 @@ def frame(film, i, size=(640, 360), ss=1):
         elif name == 'rise':
             e = C(*keys(u, [(0.0, vec(-0.42, 1.0, 3.55)), (L, vec(-0.3, 0.97, 3.3))]))
             s.look(e, vec(head[0] - 0.1, head[1] - 0.08, head[2]), 36)
+            # (the lamp's light back off the floor and the gate, from by the lens: his face is never in the dark while he looks about)
+            s.lamp(e + vec(-0.25, 0.2, 0.1), vec(1.0, 0.82, 0.62) * 0.6 * keys(u, [(0.0, 1.0), (0.7, 1.0), (1.1, 0.45), (PALE + 0.7, 0.3)]), radius=0.2, rng=1.9, shadow=False)
         elif name == 'sun':
             e = keys(u, [(0.0, vec(-15.0, 5.5, 21.0)), (L, vec(-14.4, 7.5, 20.2))])
             tg = vec(0, 1.2 + 0.62 * max(0.0, y - 1.0), 0)
@@ -470,7 +489,8 @@ def frame(film, i, size=(640, 360), ss=1):
     plume = None
     if film == 'U' and name == 'sun' and u > BURST - 0.1:
         plume = (u - BURST, y)
-    s.post_info = dict(film=film, name=name, t=t, u=u, y=y, lamp=(lamp_at, lo), lures=lures, fade=fade, plume=plume)
+    s.post_info = dict(film=film, name=name, t=t, u=u, y=y, lamp=(lamp_at, lo), lures=lures, fade=fade, plume=plume,
+                       burst=(u - BURST) if (film == 'U' and name == 'sun') else None)
     return s
 
 
@@ -557,6 +577,123 @@ def gas_top(x, z, t, dist, fp):
     return c + (hz - c) * far[..., None]
 
 
+BH = 3.4                      # the gas's top: its billows' height over its level
+
+
+def billows(n=512, seed=4):
+    """A tiling field of billows 0..1: smooth noise in octaves, the large ones' ridges turned into round tops with creased
+    valleys between (the opening film's cloud sea is made the same way: tools/OpeningFilm/clouds6.py)."""
+    key = ('bw', n, seed)
+    if key not in _TEX:
+        r = np.random.RandomState(seed)
+        out = np.zeros((n, n)); amp, tot = 1.0, 0.0
+        for o in range(6):
+            k = 4 * 2 ** o
+            g = r.rand(k, k)
+            x = np.arange(n) * k / n
+            i0 = np.floor(x).astype(int); f = x - i0; f = f * f * (3 - 2 * f); i1 = (i0 + 1) % k
+            a = g[i0][:, i0] * (1 - f)[None, :] + g[i0][:, i1] * f[None, :]
+            b = g[i1][:, i0] * (1 - f)[None, :] + g[i1][:, i1] * f[None, :]
+            layer = a * (1 - f)[:, None] + b * f[:, None]
+            if o < 3:
+                layer = 1 - np.abs(layer * 2 - 1) ** 1.6
+            out += layer * amp; tot += amp; amp *= 0.5
+        out /= tot
+        _TEX[key] = ((out - out.min()) / (out.max() - out.min())).astype(np.float32)
+    return _TEX[key]
+
+
+def gas_h(x, z, t, burst=None):
+    """The gas's top: its height over GAS at a place, three fields of billows drifting through each other on the wind. burst:
+    the seconds since the cab broke through at the tower (before: the gas heaves up over it; after: it is torn open, a ring of
+    it thrown outward, the hole closing slowly)."""
+    A = billows(512, 4); B = billows(512, 9)
+    a = tex2(A, (x + 0.5 * t) / 104.0, (z + 0.12 * t) / 104.0)
+    b = tex2(B, (x - 0.25 * t) / 44.0 + 0.3, (z + 0.4 * t) / 44.0)
+    c = tex2(B, (x + 0.7 * t) / 14.0 + 0.7, (z - 0.3 * t) / 14.0 + 0.2)
+    h = 0.54 * a + 0.29 * b + 0.17 * c
+    h = np.clip((h - 0.24) / 0.70, 0, 1)
+    h = BH * (0.5 * h + 0.5 * h * h * (3 - 2 * h))
+    if burst is not None and burst > -0.6:
+        r = np.sqrt(x * x + z * z)
+        if burst < 0:
+            h = h + 2.6 * ease(1 + burst / 0.6) * np.exp(-(r / 4.2) ** 2)
+        else:
+            torn = min(1.0, burst / 0.12)
+            h = h + 2.6 * (1 - torn) * np.exp(-(r / 4.2) ** 2) + 2.8 * torn * math.exp(-burst * 1.0) * np.exp(-((r - (3.6 + 5.5 * burst)) / 2.4) ** 2) \
+                - (BH + 0.8) * torn * math.exp(-burst * 0.55) * np.exp(-(r / 3.4) ** 2)
+            h = np.maximum(h, -1.0)
+    return h
+
+
+def cloud_top(o, D, dep, t, burst):
+    """The gas's top seen from over it, as a body of cloud: its billows marched a ray at a time (at half the picture's size when
+    that is large: cloud is soft). Returns (colour, how much of each pixel it covers, how far off it is)."""
+    H, W = dep.shape
+    st = 2 if H >= 700 else 1
+    Ds = D[::st, ::st].astype(np.float64)
+    h, w = Ds.shape[:2]
+    dy = Ds[..., 1]; dys = np.where(np.abs(dy) < 1e-5, 1e-5, dy)
+    YT = GAS + BH + 2.8; YB = GAS - 1.3
+    ta = (YT - o[1]) / dys; tb = (YB - o[1]) / dys
+    FAR = 420.0
+    t0 = np.maximum(np.minimum(ta, tb), 0.0); t1f = np.maximum(ta, tb)
+    t1 = np.minimum(t1f, FAR)
+    valid = t1 > t0 + 1e-4
+    N = 64
+    hit = np.zeros((h, w), bool); th = np.zeros((h, w)); lo = np.zeros((h, w)); hi = np.zeros((h, w))
+    prev_t = t0.copy(); prev_g = np.full((h, w), 1.0)
+    for k in range(0, N + 1):
+        tt = t0 + (t1 - t0) * (k / N) ** 1.7
+        y = o[1] + dy * tt
+        g = y - GAS - gas_h(o[0] + Ds[..., 0] * tt, o[2] + Ds[..., 2] * tt, t, burst)
+        new = valid & ~hit & (g < 0)
+        if new.any():
+            wgt = np.clip(prev_g / np.maximum(prev_g - g, 1e-6), 0, 1) if k else 0.0
+            th = np.where(new, prev_t + (tt - prev_t) * wgt, th)
+            lo = np.where(new, prev_t, lo); hi = np.where(new, tt, hi)
+            hit |= new
+        prev_t = np.where(hit, prev_t, tt); prev_g = np.where(hit, prev_g, g)
+    for _ in range(4):                           # (the place between the two steps, halved down: no terraces)
+        md = 0.5 * (lo + hi)
+        g = o[1] + dy * md - GAS - gas_h(o[0] + Ds[..., 0] * md, o[2] + Ds[..., 2] * md, t, burst)
+        lo = np.where(g < 0, lo, md); hi = np.where(g < 0, md, hi)
+    th = np.where(hit, 0.5 * (lo + hi), th)
+    far_hit = valid & ~hit & (dy < 0)            # (past the march: the gas's level, in the haze)
+    th = np.where(far_hit, np.minimum((GAS + 0.5 * BH - o[1]) / dys, 3000.0), th)
+    cov = (hit | far_hit)
+    x = o[0] + Ds[..., 0] * th; z = o[2] + Ds[..., 2] * th
+    e = 0.55 + th * 0.011
+    h0 = gas_h(x, z, t, burst)
+    hx = gas_h(x + e, z, t, burst); hz_ = gas_h(x, z + e, t, burst)
+    n = np.stack([-(hx - h0) / e, np.ones_like(h0), -(hz_ - h0) / e], -1)
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    ndl = np.clip(n @ SUN_DIR, -1, 1)
+    sh = np.ones_like(h0)
+    for d_ in (1.2, 3.0, 6.0, 10.0):             # (is the way to the sun clear of the next billow?)
+        sh = np.minimum(sh, np.clip((h0 + SUN_DIR[1] * d_ + 0.45 - gas_h(x + SUN_DIR[0] * d_, z + SUN_DIR[2] * d_, t, burst)) / 2.2, 0, 1))
+    occ = 0.3 + 0.7 * np.clip(h0 / BH, 0, 1) ** 0.9                 # the hollows are darker
+    # (cloud takes the light in and passes it round: no hard edge to its shade)
+    lit = np.clip((ndl - SUN_DIR[1]) * 1.5 + 0.55, 0, 1) * (0.38 + 0.62 * sh)
+    shade = np.array([0.46, 0.40, 0.62]); sun = np.array([1.03, 0.95, 0.88])
+    col = (shade + (sun - shade) * lit[..., None]) * (0.66 + 0.34 * occ)[..., None]
+    # far off the billows run together into the pale haze
+    soft = np.clip((th - 120.0) / 260.0, 0, 1)[..., None]
+    col = col * (1 - soft) + np.array([0.84, 0.76, 0.80]) * soft
+    far = (1 - np.exp(-th / 330.0))[..., None]
+    col = col + (np.array([0.95, 0.84, 0.77]) - col) * far
+    if st > 1:
+        from PIL import Image
+        up = lambda a: np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((W, H), Image.BILINEAR))
+        col = np.stack([up(col[..., i]) for i in range(3)], -1)
+        covf = up(cov.astype(np.float32))
+        th = np.repeat(np.repeat(np.where(cov, th, 1e9), st, 0), st, 1)[:H, :W]
+    else:
+        covf = cov.astype(np.float32)
+        th = np.where(cov, th, 1e9)
+    return col.astype(np.float32), covf, th.astype(np.float32)
+
+
 def gas_under(x, z, t, dist, fp):
     """The gas from below: a dark ceiling, the bellies of its billows lit red by the lava."""
     A = noise2(512, 1, 3.2); B = noise2(512, 5, 2.8)
@@ -609,7 +746,7 @@ def halo(img, s, depth, at, col, radius, strength, core=True):
     return img
 
 
-def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume):
+def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume, burst=None):
     """The rendered picture (0..1) and its depth, finished: the lava and the gas's two faces where the picture is empty, the gas
     itself between the eye and what it sees, the lamps' haloes in it, a little bloom."""
     img = rgb.astype(np.float32).copy()
@@ -642,7 +779,21 @@ def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume):
     seg = np.clip(np.minimum(dep, t_out) - t_in, 0, None)
     seg = np.where(t_out > 0, seg, 0)
     seg = np.minimum(seg, 400.0)
-    if seg.max() > 0:
+    above = o[1] >= GAS
+    if above:
+        # from over it the gas is a body of cloud: what stands in it sinks into its billows
+        ccol, cov, cth = cloud_top(o, D, dep, t, burst)
+        kk = 0.12 + 0.75 * np.clip((cth - 2.0) / 20.0, 0, 1)
+        al = cov * (1 - np.exp(-kk * np.clip(dep - cth, 0, 200.0)))
+        img = img * (1 - al[..., None]) + ccol * al[..., None]
+        # (and its mist round an eye that is down among the billows, thickening to what the gas is inside)
+        mst = min(1.0, max(0.0, (GAS + BH - o[1]) / BH))
+        if mst > 0:
+            zone = np.where(dy > 0, (GAS + BH - o[1]) / dys, 1e9)
+            sg = np.minimum(np.minimum(np.minimum(dep, cth), zone), 400.0)
+            Tm = np.exp(-0.085 * mst * mst * sg)[..., None]
+            img = img * Tm + (murk(0.0) * 0.95).astype(np.float32) * (1 - Tm)
+    if seg.max() > 0 and not above:
         N3 = noise3()
         # wisps: the gas's thickness sampled along the ray, in the world (they stream past as the cab moves through them)
         w = np.zeros(dep.shape, np.float32); wsum = 0.0
@@ -658,46 +809,58 @@ def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume):
             # (the gas is lit from where the light is: paler looking up near the top, redder looking down near the bottom)
             ym = o[1] + D[..., 1] * np.minimum(seg, 6.0) * 0.8
             fc = murk(ym) * (0.86 + 0.28 * w)[..., None]
-        elif o[1] >= GAS:
-            px = o[0] + D[..., 0] * t_in; pz = o[2] + D[..., 2] * t_in
-            fc = gas_top(px, pz, t, t_in, foot(t_in)) * (0.92 + 0.16 * w)[..., None]
         else:
             px = o[0] + D[..., 0] * t_in; pz = o[2] + D[..., 2] * t_in
             fc = gas_under(px, pz, t, t_in, foot(t_in)) * (0.9 + 0.2 * w)[..., None]
         img = img * Tr + fc.astype(np.float32) * (1 - Tr)
-    # the burst: gas dragged up out of the surface round the cab, falling back
+    # the burst: the gas the cab brings up with it streams off its floor and its frame and is left behind in the air, a ragged
+    # column sinking back and blowing off east; a crown of it thrown up round the hole
     if plume is not None:
         v, cy = plume
         rng = np.random.RandomState(11)
         f = s.h / (2 * math.tan(math.radians(s.fov) / 2))
+        NZ = noise2(512, 21, 2.2)
         puffs = []
-        for k in range(260):
-            # (gas thrown up as the cab comes through, slowed by the air, hanging, sinking back: many small puffs, the later ones
-            # drawn up after the cab in a column)
-            a = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0.3, 3.4) ** 1.0; born = rng.uniform(-0.25, 0.7); up = rng.uniform(5.0, 17.0) * (1.2 - 0.25 * r0 / 3.4)
-            jit = rng.uniform(-0.3, 0.3); size = rng.uniform(0.45, 1.0)
+        for k in range(420):
+            born = rng.uniform(-0.12, 1.7); px_ = rng.uniform(-1.0, 1.0); pz_ = rng.uniform(-1.0, 1.0); hgt = rng.uniform(0.0, 1.0) ** 2
+            size = rng.uniform(0.35, 0.8); fall = rng.uniform(0.5, 1.5); ox, oy = rng.uniform(0, 1, 2)
             age = v - born
             if age <= 0:
                 continue
-            yy = up * 0.42 * (1 - math.exp(-age / 0.42)) - 1.1 * age * age + jit
-            if yy < -1.0:
+            # (more of it at first: the cab comes out with the gas heaped on it; later only what still drains from its floor)
+            much = math.exp(-max(born, 0.0) / 0.6)
+            yb = cab_y('U', t - age)
+            at = vec(px_ * (S8.CAB_X + 0.3) + 0.6 * age, yb - 0.25 + hgt * S8.CAB_H * (0.9 if born < 0.25 else 0.15) - fall * (0.7 * age + 1.1 * age * age),
+                     pz_ * (S8.CAB_Z + 0.3) + 0.15 * age)
+            low = np.clip((at[1] - GAS + 0.5) / 1.5, 0, 1)
+            puffs.append((at, size * (0.7 + 1.5 * age), 1.7, 0.62 * much * math.exp(-age / 0.7) * min(1.0, age / 0.07) * low, ox, oy))
+        for k in range(120):                     # the crown
+            a_ = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(1.5, 4.2); born = rng.uniform(-0.1, 0.25); up = rng.uniform(4.0, 11.0)
+            size = rng.uniform(0.5, 1.0); ox, oy = rng.uniform(0, 1, 2)
+            age = v - born
+            if age <= 0:
                 continue
-            rr = r0 + 0.9 * age
-            puffs.append((vec(rr * math.cos(a), GAS + yy, rr * math.sin(a)), size * (0.8 + 1.0 * age), max(0.0, 0.62 - 0.36 * age) * min(1.0, age / 0.1)))
+            yy = up * 0.42 * (1 - math.exp(-age / 0.42)) - 1.6 * age * age + 1.2
+            if yy < 0:
+                continue
+            rr = r0 + 2.2 * age
+            puffs.append((vec(rr * math.cos(a_) + 0.5 * age, GAS + yy, rr * math.sin(a_)), size * (0.8 + 1.3 * age), 1.2,
+                          0.5 * math.exp(-age / 0.8) * min(1.0, age / 0.08), ox, oy))
         H, W = img.shape[:2]
-        for at, rad, al in sorted(puffs, key=lambda p: -np.linalg.norm(p[0] - o)):
+        for at, rad, tall, al, ox, oy in sorted(puffs, key=lambda p: -np.linalg.norm(p[0] - o)):
             (px, py), z = [q[0] for q in project(s, at)]
-            if z <= 0.1 or al <= 0:
+            if z <= 0.1 or al <= 0.004:
                 continue
             r = rad * f / z
-            x0, x1 = int(max(0, px - 2.5 * r)), int(min(W, px + 2.5 * r + 1)); y0, y1 = int(max(0, py - 2.5 * r)), int(min(H, py + 2.5 * r + 1))
+            x0, x1 = int(max(0, px - 2.5 * r)), int(min(W, px + 2.5 * r + 1)); y0, y1 = int(max(0, py - 2.5 * r * tall)), int(min(H, py + 2.5 * r * tall + 1))
             if x0 >= x1 or y0 >= y1:
                 continue
             yy, xx = np.mgrid[y0:y1, x0:x1]
-            d2 = ((xx - px) ** 2 + (yy - py) ** 2) / (r * r)
-            a_ = al * np.exp(-d2 * 1.4) * (dep[y0:y1, x0:x1] > z - rad * 0.5)
-            lit = np.clip(0.75 - (yy - py) / (2.5 * r) * 0.5 - (xx - px) / (2.5 * r) * 0.35, 0.4, 1.1)
-            col = np.array([0.98, 0.9, 0.9])[None, None, :] * lit[..., None]
+            d2 = ((xx - px) ** 2 + ((yy - py) / tall) ** 2) / (r * r)
+            rag = np.clip(0.2 + 1.7 * tex2(NZ, (xx - px) / (5.0 * r) + ox, (yy - py) / (7.0 * r * tall) + oy) - 0.35 * d2, 0, 1.2)
+            a_ = al * np.exp(-d2 * 1.3) * rag * (dep[y0:y1, x0:x1] > z - rad * 0.5)
+            lit = np.clip(0.8 - (yy - py) / (2.5 * r * tall) * 0.45 - (xx - px) / (2.5 * r) * 0.2, 0.45, 1.1)
+            col = np.array([1.0, 0.93, 0.9])[None, None, :] * lit[..., None]
             img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - a_[..., None]) + col * a_[..., None]
     # the lamps' haloes in the gas
     gassy = 1.0 if inside else 0.25

@@ -197,9 +197,9 @@ def soundtrack(film='D'):
         mix.add(m('murk', F.RECOIL - 0.02), gasp(), 0.2, -0.1)
         mix.add(m('murk', F.RECOIL + 0.12), step(), 0.16, -0.1)
         mix.add(m('murk', F.RECOIL + 0.28), step(0.8), 0.14, -0.2)
-        mix.add(m('murk', 3.12), pip(1500, 2300), 0.08, -0.5)
-        mix.add(m('murk', 3.3), pip(1700, 2600, 0.09), 0.07, -0.2)
-        mix.add(m('murk', 3.52), pip(1600, 2500, 0.08), 0.05, 0.3)
+        mix.add(m('murk', 2.95), pip(1500, 2300), 0.08, -0.5)
+        mix.add(m('murk', 3.15), pip(1700, 2600, 0.09), 0.07, -0.2)
+        mix.add(m('murk', 3.38), pip(1600, 2500, 0.08), 0.05, 0.3)
         # his heart, through the fish's passing and after; a swallow
         for k in range(7):
             at = m('murk', F.RECOIL + 0.35) + k * 0.43
