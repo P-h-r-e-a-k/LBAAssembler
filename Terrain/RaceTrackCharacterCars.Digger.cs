@@ -141,7 +141,8 @@ internal static partial class RaceTrackCharacterCars
         {
             var lba1 = Body.Read(HqrArchive.Open(Path.Combine(lba1Directory, "BODY.HQR")).Read(Lba1DiggerBody), 1);
             car = BuildDigger(lba1, HqrArchive.Open(Path.Combine(lba1Directory, "RESS.HQR")).Read(0), HqrArchive.Open(ressPath).Read(0),
-                              Body.Read(bodies.Read(TwinsenBody), 2), Body.Read(bodies.Read(RaceTrackBaldinoCar.RacerBody), 2));
+                              // (his racing suit, not the tunic the game's own body 1 still is at this point of a build -- the user, 2026-12-30: "can we also check that none of his bodies feature him in his tunic")
+                              LBAAssembler.Terrain.Citadel.CitadelOveralls.RacingSuit(bodies), Body.Read(bodies.Read(RaceTrackBaldinoCar.RacerBody), 2));
             empty = EmptyDigger(lba1Directory, bodies, ressPath);
         }
         catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException or IOException) { return new() { $"{DiggerName}: not made -- {e.Message}" }; }
@@ -218,7 +219,7 @@ internal static partial class RaceTrackCharacterCars
             empty = EmptyDigger(lba1Directory, bodies, ressPath);
             var lba1 = Body.Read(HqrArchive.Open(Path.Combine(lba1Directory, "BODY.HQR")).Read(Lba1DiggerBody), 1);
             bytes = BuildDigger(lba1, HqrArchive.Open(Path.Combine(lba1Directory, "RESS.HQR")).Read(0), HqrArchive.Open(ressPath).Read(0),
-                                Body.Read(bodies.Read(TwinsenBody), 2), Body.Read(bodies.Read(RaceTrackBaldinoCar.RacerBody), 2)).Write();
+                                LBAAssembler.Terrain.Citadel.CitadelOveralls.RacingSuit(bodies), Body.Read(bodies.Read(RaceTrackBaldinoCar.RacerBody), 2)).Write();
         }
         catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException or IOException) { return new() { $"{DiggerName}: not made -- {e.Message}" }; }
         // (already there, as the file says)

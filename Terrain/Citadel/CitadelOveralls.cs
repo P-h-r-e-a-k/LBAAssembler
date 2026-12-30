@@ -45,6 +45,21 @@ internal static class CitadelOveralls
     private const int TunicColour = 192;
     // (the buggy's two drivers: BODY.HQR 18 and 19)
     private static readonly int[] BuggyDrivers = { 18, 19 };
+    // His bodies standing that the suit is put on whole (CitadelDress.Standing; the user, 2026-12-30: "can we also check that none of his
+    // bodies feature him in his tunic"): the tunic's others (9, 11, 13 -- 13 the Dome of the Slate's fall, environment-mapped), with the
+    // pick-axe (10), the piece of cake (201), the balloons (247), and two made of the same bones, a little bigger or smaller: in the lift
+    // to the undergas (339, the cab its bone 0) and on the rope into the Mosquibees' fortress (368, his bones after the rope's eleven)
+    private static readonly (int Entry, int First)[] Standers = { (9, 0), (10, 0), (11, 0), (13, 0), (201, 0), (247, 0), (339, 0), (368, 11) };
+    private const int Burnt = 12;
+    // (with the Mosquibee, BODY.HQR 362: the Mosquibee its bones 1-15; he hangs from 16: his pelvis and chest one bone, 17, his head and
+    // hair 18-20, his arms 21-24, both thighs 25, both shins 26, his feet 27 and 28, the medallion 29)
+    // on the rabbibunny's scooter, on the Dino-Fly, in the crate of the undergas centre, over the crocodile's arm, in the ferryman's boat
+    private static readonly (int Entry, CitadelDressPoses.Figure Figure)[] Posed =
+        { (149, CitadelDressPoses.Scooter), (166, CitadelDressPoses.DinoFly), (286, CitadelDressPoses.Crate), (299, CitadelDressPoses.Crocodile), (335, CitadelDressPoses.Boat) };
+    private const int MosquibeeGuest = 362;
+    private static readonly int[] MosquibeeGuestBones = { 0, 16, 17, 17, 21, 22, 23, 24, 25, 26, 27, 25, 26, 28, 18, 19, 20, 29, 29 };
+    // (the Wizard's robe: his own two, at the wheel, on the rabbibunny's scooter, on the Dino-Fly, with the balloons)
+    private static readonly int[] Robes = { 7, 8, 15, 23, 150, 168, 248 };
     private const int MuseumCase = 105, CaseTunicColour = 162, CaseMedallion = 66;
     // (the racing gloves' colours, RaceTrackGloves: the red lit along its ramp, the white and the dark flat)
     // (the inventory's overalls and helmet, and the gloves' model (RaceTrackGloves), in the suit's colour -- "Red" was the first suit's: the
@@ -144,10 +159,19 @@ internal static class CitadelOveralls
         // everyday clothes is made from them -- InstallCasualBuggy)
         var buggyOwn = (Driving: SafeRead(bodies, BuggyOwnDriving), Firing: SafeRead(bodies, BuggyOwnFiring), Everyday: SafeRead(bodies, Everyday));
         var overalls = WithBackPatch(Overalls(Body.Read(bodies.Read(Everyday), 2)));
+        // (the game's tunic body as it was: how he stands in it tells where the suit goes in the bodies made of its bones -- CitadelDress.
+        // None on a second pass, when it is the overalls already and nothing is left to dress)
+        var tunicBody = SafeRead(bodies, Tunic) is { } tunicBytes && Body.Read(tunicBytes, 2) is var asRead && CitadelDress.HasMedallion(asRead) ? asRead : null;
+        // (every body of his the suit is put on here, or that needs nothing more: none of them recoloured below)
+        var dressed = new HashSet<int>();
+        var dressLog = new List<string>();
         var armed = new List<(int Entry, Body Body, int Faces)>();
         for (var b = FirstArmed; b <= LastArmed; b++)
         {
             var body = Body.Read(bodies.Read(b), 2);
+            // (the suit put on in the game's own body, its weapon as the game has it and no medallion: CitadelDress.Standing -- the
+            // way below, kept for a body that can't be read so, makes the weapon's polygons all smooth and plain)
+            if (Dress(b, bytes => CitadelDress.Standing(bytes, overalls, tunicBody!))) continue;
             var n = 0;
             for (var i = 0; i < body.Faces.Count; i++)
                 if (body.Faces[i].Colour is >= TunicBlue and < TunicBlue + 16) { body.Faces[i] = body.Faces[i] with { Colour = Math.Min(Suit.Ramp + 15, Bright + body.Faces[i].Colour - TunicBlue), Texture = null }; n++; }
@@ -156,6 +180,38 @@ internal static class CitadelOveralls
             armed.Add((b, body, n));
         }
         var helmeted = WithBackPatch(WithHelmet(Overalls(Body.Read(bodies.Read(Everyday), 2))));
+        // One of his bodies made over by CitadelDress and written: true if it is done with (made now, or made on a pass before: no
+        // medallion left on it) -- false if it couldn't be, with the reason in the log, and the old way is to be tried
+        bool Dress(int entry, Func<byte[], byte[]?> make)
+        {
+            if (entry >= bodies.Count || SafeRead(bodies, entry) is not { } bytes) return false;
+            try
+            {
+                if (tunicBody is null && CitadelDress.HasMedallion(RawBody.Parse(bytes))) { dressLog.Add($"BODY.HQR {entry}: the medallion still on it, and no tunic body to go by"); return false; }
+                var made = tunicBody is null ? null : make(bytes);
+                if (made is not null) { HqrWriter.ReplaceInFile(bodyPath, entry, made); dressLog.Add($"BODY.HQR {entry}: the racing suit on him, no medallion ({RawBody.Parse(made).World.Count} points, {RawBody.Parse(made).Polys.Count} polygons{(CitadelDress.LastKept.Count > 0 ? $"; still on his old points: {string.Join(" ", CitadelDress.LastKept)}" : "")})"); CitadelDress.LastKept.Clear(); }
+                dressed.Add(entry);
+                return true;
+            }
+            catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException or IndexOutOfRangeException or KeyNotFoundException or OverflowException)
+            { dressLog.Add($"BODY.HQR {entry}: the suit not put on -- {e.Message}"); return false; }
+        }
+        // (standing, and the two made of his standing body's bones -- the lift's cab, the rope into the Mosquibees' fortress)
+        foreach (var (entry, first) in Standers) Dress(entry, bytes => CitadelDress.Standing(bytes, overalls, tunicBody!, first));
+        // (beside the Mosquibee who leads him in: his standing body's parts on bones of that body's own)
+        Dress(MosquibeeGuest, bytes => CitadelDress.Standing(bytes, overalls, tunicBody!, MosquibeeGuestBones));
+        // (and the ones that have him in a pose of their own, his skirt and shoes points of the scooter's, the Dino-Fly's, the boat's)
+        foreach (var (entry, figure) in Posed) Dress(entry, bytes => CitadelDressPoses.Posed(bytes, overalls, figure));
+        // (burnt: the suit's shape in the burnt body's own texture, no patch)
+        Dress(Burnt, bytes => CitadelDress.Burnt(bytes, Overalls(Body.Read(bodies.Read(Everyday), 2)), tunicBody!));
+        // (the wizard's robe stays the robe: only the medallion off it)
+        foreach (var entry in Robes)
+            try
+            {
+                if (entry < bodies.Count && SafeRead(bodies, entry) is { } robe && CitadelDress.WithoutMedallion(robe) is { } bare)
+                { HqrWriter.ReplaceInFile(bodyPath, entry, bare); dressLog.Add($"BODY.HQR {entry}: the wizard's robe without the medallion"); }
+            }
+            catch (InvalidDataException e) { dressLog.Add($"BODY.HQR {entry}: the medallion left on the robe -- {e.Message}"); }
         // (and the rest of him in his tunic: the suit's colour where it was the tunic's)
         var others = new List<(int Entry, int Faces)>();
         byte[]? Entry(int i) { try { return bodies.Read(i); } catch (ArgumentOutOfRangeException) { return null; } catch (InvalidDataException) { return null; } }
@@ -191,7 +247,10 @@ internal static class CitadelOveralls
             catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException or IndexOutOfRangeException or KeyNotFoundException)
             { log.Add($"Twinsen arm in arm with Zoe in his everyday clothes left out (as BODY.HQR {c}): {e.Message}"); }
         }
-        foreach (var t in TunicBodies.Concat(copies).Where(t => !coupled.Contains(t)).ToList())
+        // (at the wheel: the buggy's driving and firing bodies and the race's copies of them -- before the helmet goes on them below)
+        foreach (var t in new[] { BuggyOwnDriving, BuggyOwnFiring }.Concat(copies).Concat(DrivingCopies(bodies)).Distinct().ToList())
+            Dress(t, bytes => CitadelDress.AtTheWheel(bytes, Overalls(Body.Read(bodies.Read(Everyday), 2))));
+        foreach (var t in TunicBodies.Concat(copies).Where(t => !coupled.Contains(t) && !dressed.Contains(t)).ToList())
         {
             if (t >= bodies.Count) continue;
             if (Entry(t) is not { } bytes) continue;
@@ -232,6 +291,7 @@ internal static class CitadelOveralls
         }
         HqrWriter.ReplaceInFile(bodyPath, Tunic, Lit(overalls).Write());
         foreach (var (entry, body, _) in armed) HqrWriter.ReplaceInFile(bodyPath, entry, Lit(body).Write());
+        log.AddRange(dressLog);
         // (the helmeted one: its entry again on a second pass, else one more at the file's end, and the hero's entity told of it)
         var table = HqrArchive.Open(ressPath).Read(44);
         int helmetEntry;
@@ -314,6 +374,11 @@ internal static class CitadelOveralls
     // outfit seems a little flat the same as his pyjamas did before we remoddelled them")
     private static Body Lit(Body b) { b.Lit = true; return b; }
 
+    // Twinsen in his racing suit as a body of his standing body's bones, from the game's everyday body: for the builders of the cars that
+    // seat him (the pumpkin, the digger, the hydroglider), which run before the suit is in BODY.HQR 1. No patch on his back: it is against
+    // the seat there, and its 150 points took the pumpkin over a body's 550
+    internal static Body RacingSuit(HqrArchive bodies) => Overalls(Body.Read(bodies.Read(Everyday), 2));
+
     // Twinsen's everyday body as his racing overalls: the shirt and the jeans one red, the belt white, and a white stripe down the outside
     // of each arm and leg (the limbs' polygons that face out sideways, away from his middle)
     internal static Body Overalls(Body body)
@@ -372,6 +437,9 @@ internal static class CitadelOveralls
         if (bone < 0) return null;
         bool Inside(Vector3 p) => p.X >= tMin.X - 1 && p.X <= tMax.X + 1 && p.Y >= tMin.Y - 1 && p.Y <= tMax.Y + 1 && p.Z >= tMin.Z - 1 && p.Z <= tMax.Z + 1;
         caseBody.Faces.RemoveAll(f => f.Colour == CaseTunicColour || f.Colour == CaseMedallion && f.Points.All(p => Inside(world[p])));
+        // (and the medallion's cord and rim, lines: the user, 2026-12-30, "can we make sure none of his bodies contain the medalion")
+        var cord = CitadelDress.MedallionLines(caseBody.Lines.Select(l => (l.A, l.B, l.Colour)).ToList());
+        caseBody.Lines = caseBody.Lines.Where((_, i) => !cord.Contains(i)).ToList();
         var at = caseBody.Bones[bone].Start + caseBody.Bones[bone].Count;
         var shaped = AddToBone(caseBody, world, bone, points, faces);
         for (var i = 0; i < shaped.Faces.Count; i++)
@@ -585,7 +653,9 @@ internal static class CitadelOveralls
             // darkest steps, nearly black -- the user, 2026-11-17, "My car in my open game has just turned very dark when Twinsen is in it"
             // ... "Is it possible that the remodelled car with Twinsen wearing his helmet has been made in the wrong colours?". Lit, its
             // lit polygons are Gouraud ones with every point's normal, its solid ones (type 0) and see-through ones (2) as they were)
-            Body Lit(Body b) { b.Lit = true; return b; }
+            // (over the classic 550 polygons since his suit is modelled on him at the wheel, 140 polygons for the tunic's 74: our engine's
+            // limit, as the pair with Zoe)
+            Body Lit(Body b) { b.Lit = true; b.LimitOverride = Body.RacingLimit; return b; }
             car = Lit(WithHelmet(Body.Read(bodies.Read(driving.Value.Body), 2), 10, 5, BuggyHead, padding: false, trimBothSides: false)).Write();
             gun = firing is { } f ? Lit(WithHelmet(Body.Read(bodies.Read(f.Body), 2), 10, 5, BuggyHead, padding: false, trimBothSides: false)).Write() : car;
         }
@@ -756,7 +826,9 @@ internal static class CitadelOveralls
         }
         foreach (var f in tunic.Faces)
             if (f.Points.All(p => p >= extraStart)) suit.Faces.Add(f with { Points = f.Points.Select(Map).ToArray(), PointNormals = null });
-        foreach (var l in tunic.Lines) suit.Lines.Add(l with { A = Map(l.A), B = Map(l.B) });
+        // (not the lines between two of his own points: Sendell's Medallion and its cord, the tunic's -- the user, 2026-12-30: "Twinsen's
+        // body with the laser pistol shows him with a badly drawn version of sendells medalion around his neck")
+        foreach (var l in tunic.Lines) if (l.A >= extraStart || l.B >= extraStart) suit.Lines.Add(l with { A = Map(l.A), B = Map(l.B) });
         foreach (var s in tunic.Spheres) if (s.Point >= extraStart) suit.Spheres.Add(s with { Point = Map(s.Point) });
         if (suit.LightScale is { } scales) suit.LightScale = scales.Take(suitCount).Concat(Enumerable.Repeat(1f, suitWorld.Count - suitCount)).ToArray();
         suit.Vertices = Enumerable.Repeat(Vector3.Zero, suitWorld.Count).ToList();
@@ -795,6 +867,19 @@ internal static class CitadelOveralls
         body.Vertices = Enumerable.Repeat(Vector3.Zero, world.Count).ToList();
         body.SetWorld(world.ToArray());
         return body;
+    }
+
+    // (the race's other copies of the buggy with him at the wheel: sixteen bones or twenty, his eyes, his medallion, his hands on the wheel)
+    private static IEnumerable<int> DrivingCopies(HqrArchive bodies)
+    {
+        for (var i = 24; i < bodies.Count; i++)
+        {
+            if (SafeRead(bodies, i) is not { Length: > 96 } b || BitConverter.ToInt32(b, 32) is not (16 or 20)) continue;
+            if (Counts(b).Eyes != 2) continue;
+            RawBody raw;
+            try { raw = RawBody.Parse(b); } catch (InvalidDataException) { continue; }
+            if (CitadelDress.HasMedallion(raw) && raw.Spheres.Count(sp => raw.PointBone[sp.Point] == 13) == 2) yield return i;
+        }
     }
 
     // How many polygons of a body are Twinsen's eyes' colour and the tunic's (-1, -1 for what isn't a body)

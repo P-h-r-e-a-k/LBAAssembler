@@ -99,7 +99,8 @@ internal static partial class RaceTrackCharacterCars
             var lba1 = Body.Read(HqrArchive.Open(Path.Combine(lba1Directory, "BODY.HQR")).Read(Lba1HovercraftBody), 1);
             var pal1 = HqrArchive.Open(Path.Combine(lba1Directory, "RESS.HQR")).Read(0);
             var pal2 = HqrArchive.Open(ressPath).Read(0);
-            var twinsen = Body.Read(bodies.Read(TwinsenBody), 2);
+            // (his racing suit, not the tunic the game's own body 1 still is at this point of a build -- the user, 2026-12-30: "can we also check that none of his bodies feature him in his tunic")
+            var twinsen = LBAAssembler.Terrain.Citadel.CitadelOveralls.RacingSuit(bodies);
             var racer = Body.Read(bodies.Read(RaceTrackBaldinoCar.RacerBody), 2);
             driving = BuildHovercraft(lba1, pal1, pal2, twinsen, racer, driver: true).Write();
             parked = BuildHovercraft(lba1, pal1, pal2, twinsen, racer, driver: false).Write();

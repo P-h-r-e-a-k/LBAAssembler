@@ -363,7 +363,8 @@ internal static partial class RaceTrackCharacterCars
         var bodies = HqrArchive.Open(bodyPath);
         var racer = Body.Read(bodies.Read(RaceTrackBaldinoCar.RacerBody), 2);
         Body car;
-        try { car = BuildPumpkin(Body.Read(bodies.Read(TwinsenBody), 2), racer); }
+        // (his racing suit, not the tunic the game's own body 1 still is at this point of a build -- the user, 2026-12-30: "can we also check that none of his bodies feature him in his tunic")
+        try { car = BuildPumpkin(LBAAssembler.Terrain.Citadel.CitadelOveralls.RacingSuit(bodies), racer); }
         catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException) { return new() { $"{PumpkinName}: not made -- {e.Message}" }; }
         var bytes = car.Write();
         var file = File.ReadAllBytes(bodyPath);

@@ -470,6 +470,12 @@ internal static class Program
             "dottiepreview" => DottiePreview.Run(args),
             "casualdriver" => CasualDriverCommand.Run(args),
             "twinbody" => TwinBodyCommand.Run(args),
+            "herobodies" => HeroBodiesCommand.Run(args),
+            "herobones" => HeroBodiesCommand.Bones(args),
+            "herodress" => HeroBodiesCommand.Dress(args),
+            "herocopy" => HeroBodiesCommand.Copy(args),
+            "heroraw" => HeroBodiesCommand.Raw(args),
+            "herotypes" => HeroBodiesCommand.Types(args),
             "miscpreview" => MiscPreview.Run(args),
             "yardpreview" => YardPreview.Run(args),
             // officepreview <game folder> <out.png>: De La Fontaine's office drawn straight from the code (OfficePreview)

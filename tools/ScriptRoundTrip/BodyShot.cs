@@ -5,7 +5,7 @@ using LbaBodyStudio;
 namespace ScriptRoundTrip;
 
 // bodyshot <game folder> <out folder> <BODY.HQR entry>... [scale=<s>] [pal=<n>]: each body from four sides as the game's iso camera sees
-// it, lit the engine's way, in the interior palette (RESS.HQR 42, or entry <n>) -- <out>/body_<n>.png; its size, points, bones and polygons on the console.
+// it ([without=<bones>]: but for those bones' polygons), lit the engine's way, in the interior palette (RESS.HQR 42, or entry <n>) -- <out>/body_<n>.png; its size, points, bones and polygons on the console.
 internal static class BodyShot
 {
     public static int Run(string[] args)
@@ -28,6 +28,14 @@ internal static class BodyShot
             var xs = body.Vertices.Select(v => v.X); var ys = body.Vertices.Select(v => v.Y); var zs = body.Vertices.Select(v => v.Z);
             Console.WriteLine($"BODY.HQR {n}: {body.Vertices.Count} points, {body.Bones.Count} bones, {body.Faces.Count} polygons, {body.Lines.Count} lines, {body.Spheres.Count} spheres; " +
                               $"x {xs.Min():0}..{xs.Max():0} y {ys.Min():0}..{ys.Max():0} z {zs.Min():0}..{zs.Max():0}; colours {string.Join(" ", body.Faces.GroupBy(f => f.Colour).OrderByDescending(g => g.Count()).Take(12).Select(g => $"{g.Key}x{g.Count()}"))}");
+            // (without=<bone>,<bone>...: the polygons with a point on one of those bones left out -- a look at what stands inside a cab)
+            if (args.FirstOrDefault(x => x.StartsWith("without=")) is { } without)
+            {
+                var bones = without[8..].Split(',').Select(int.Parse).ToHashSet();
+                bool On(int p) => bones.Contains(body.Bones.FindIndex(x => p >= x.Start && p < x.Start + x.Count));
+                body.Faces.RemoveAll(f => f.Points.Any(On));
+                body.Lines.RemoveAll(l => On(l.A) || On(l.B));
+            }
             HotelPreview.Draw(body, palette, Path.Combine(outDir, $"body_{n}.png"), scale);
         }
         return 0;
