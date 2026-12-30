@@ -26,16 +26,19 @@ namespace LBAAssembler.Terrain.CrystalLift;
 // well a door zone -- switched on by the plate as it starts -- takes him to the core (RideVar 1). With 79 set the plate lies still.
 // (The ballroom's stone in the north wall is the other way round: BallroomDoor.StatueVar.)
 //
-// The core (scene Scene, a scene of its own on Volcano Island's ground -- SOUSCELB.ILE, the cube the race's double spiral stands in --
-// so nothing of the race's scenes, their people or their story is in it; InstallCore): in the spiral's open middle, north of the lava and
-// of the hot spring's bridge, the island's own decor -- there in the race's scenes too, inside the road's coil and clear of it:
-//   - a round floor of red crystal (CrystalLiftProps.Floor: its box's top is what he walks on, level over the rock);
-//   - a ring of red crystal spires round it (Wall, four bodies), and inside them sixteen boxes of nothing (an empty body) shoulder to
-//     shoulder, from under the ground to far over his head: no way out on foot, by jumping, or by the hoverboard;
-//   - the tube (Tube, TubeMouth): a cage of rods and hoops from over the ring straight up through the spiral's turns, out of sight.
-// The ring is 2,736 from the spiral's axis, not on it: the hot spring's bridge lands on the axis's rock from the south, and the way from
-// it to the spring's door passes there. The road's turns are 5,887 from the axis and 1,690 to either side of their middle: the tube is
-// some 860 inside their inner edge all the way up, and the spires' tips are under the lowest turn.
+// The core (scene Scene, a scene of its own on Volcano Island's ground -- SOUSCELB.ILE, the cube the race's climb coils up in -- so
+// nothing of the race's scenes, their people or their story is in it; InstallCore): in the middle of the climb's two turns, on the sand
+// where the island's red crystal grows (the user, 2026-12-30: "you added it to the opposite spiral to the one I'd intended ... The other
+// spiral already has red crystal at the bottom. Let's keep it looking natural but move it enough for our lift to come down into it.
+// Let's have the lift tube as wide as the track spiral, and not fully to the ground. Moving the crystals around a little bit should
+// create a landing circle in the middle to still allow Twinsen to mine"):
+//   - the crystals are the track's own (RaceTrackPlan/volcano_design.py, CRYSTALS: the last fifteen): the island's two clusters, each its
+//     own size and turn, round a circle of bare sand 1,950 in radius, no gap between them on any side;
+//   - among their feet a ring of boxes of nothing (an empty body) shoulder to shoulder, from under the ground to over his head: no way
+//     out on foot, by jumping, or by the hoverboard;
+//   - the tube (Tube, TubeMouth): a cage of rods and hoops as wide as the climb's hollow, from over the crystals' tips straight up
+//     through both turns and past the top one.
+// The climb's middle line is 6,912 from the axis and its rails reach in to 4,275: the tube's hoops stop at 4,240.
 // He comes into the scene on the plate (CorePlate, the scene's actor) high in the tube and rides it down to the floor -- a long shot of
 // the tube going down through the spiral's turns (a camera zone), then the ring's own shot as the plate comes out of its mouth; on the floor,
 // the pick-axe (item 36) used from the inventory breaks a splinter off the wall -- the game's own mining, Celebration scene 95's: his
@@ -45,7 +48,7 @@ namespace LBAAssembler.Terrain.CrystalLift;
 // The game's own crystal on Celebration Island (scene 95's zone 3) is retired in the story: RaceTrackStory.Retired.
 internal static class CrystalLift
 {
-    public const int Temple = 93, Scene = 407, Outside = 131, IslandByte = 11, CubeX = 8, CubeZ = 7;
+    public const int Temple = 93, Scene = 407, Outside = 130, IslandByte = 11, CubeX = 7, CubeZ = 7;
     // The ride: 1 down from the temple (the core's scene starts with him on the plate, high in the tube), 2 back up (the temple's plate
     // starts down its well and lifts him); 0 after. And the core seen once (its first words said).
     public const int RideVar = 364, SeenVar = 365;
@@ -67,28 +70,31 @@ internal static class CrystalLift
     // (SAMPLES.HQR: the heavy slab sliding -- BallroomDoor's stone's -- as it starts; the game's lift's stop as it lands)
     private const int StartSample = 552, StopSample = 510;
 
-    // ---- the core: the ring's middle in the cube (units), the spiral's middle (RaceTrackPlan/volcano_design.py: SPIRAL_X, SPIRAL_Z)
-    public const int CoreX = 26 * 512, CoreZ = 22 * 512;
-    private const int SpiralX = 12800, SpiralZ = 13952;
-    // the tube's mouth over the floor, how many lengths of it, where the plate starts down from, its pace, the zone back up
-    private const int MouthUp = 2700, TubeLengths = 5, RideHigh = 13000, RideSpeed = 2800, ExitUp = 8000, ExitDeep = 2500;
+    // ---- the core: the climb's middle in the cube (units; RaceTrackPlan/volcano_design.py: the "climb" circle's, (501, 477.25) in cells)
+    public const int CoreX = 27136, CoreZ = 14976;
+    // (the same in the island's cells, and how far round it the climb's hollow reaches: the story keeps its people out of it)
+    public const double CellX = CubeX * 64 + CoreX / 512.0, CellZ = CubeZ * 64 + CoreZ / 512.0, Hollow = 9.5;
+    // the tube's mouth over the ground, how many lengths of it, where the plate starts down from, its pace, the zone back up
+    private const int MouthUp = 4700, TubeLengths = 3, RideHigh = 13000, RideSpeed = 2800, ExitUp = 8000, ExitDeep = 2500;
+    // the landing circle: the bare sand inside the crystals (the plan's keep 1,950 clear)
+    private const int Circle = 1950;
+    // how far from its middle he is beside the crystals, a swing of the pick-axe off (the boxes stop him at some 1,600 to 1,750)
+    private const int MineFrom = 1250;
     // the ring's own shot (a camera zone, the game's kind: the island's camera stands high over him, and over the ring that is over
-    // the spiral's turns -- the road was all the picture): from the south -- the spiral's hollow, no road between -- steeply down
-    // into the ring, whose spires are low on that side (CrystalLiftProps.Wall); on from ShotHigh over the floor down, so the plate
-    // comes down out of the tube's mouth into the picture
-    private const int ShotAlpha = 740, ShotBeta = 0, ShotDistance = 5200, ShotHigh = 4200, ShotOnAlways = 1 | 8;
-    // the tube's own shot, over it from ShotHigh up: the island's camera, which follows him there, stands over the spiral's turns and
-    // has the road's deck between it and him -- most of the picture a brown deck, the tube a cage in its hole. Instead a long shot from
-    // the side, low, on the tube's middle: the tube going down through the spiral's turns and him on the plate in it, from the top of
-    // the ride to the ring at its foot (isoview's look of it, 2026-12-15)
-    private const int TubeShotAlpha = 300, TubeShotBeta = 600, TubeShotDistance = 17000, TubeShotAt = 7000;
+    // the climb's turns -- the road was all the picture): from the south, steeply down, from inside the tube over its mouth, so neither
+    // the road nor the cage is between; on from ShotHigh over the ground down, so the plate comes down into the picture
+    private const int ShotAlpha = 740, ShotBeta = 0, ShotDistance = 9000, ShotHigh = 4200, ShotOnAlways = 1 | 8;
+    // the tube's own shot, over it from ShotHigh up: from the tube's top down the inside of it -- the cage's hoops and the climb's two
+    // turns round it going down to the crystals, and him on the plate sinking away towards them. (From outside, as it was in the other
+    // spiral, the road is as near the tube as can be and its deck hides him half the way.)
+    private const int TubeShotAlpha = 900, TubeShotBeta = 300, TubeShotDistance = 18500, TubeShotAt = 1250;
     // the boxes that wall him in: how many, their middles' radius, their half size, from under the floor to over it
-    private const int Stops = 16, StopRadius = 1400, StopHalf = 300, StopDown = 1200, StopUp = 5000;
+    private const int Stops = 24, StopRadius = 2330, StopHalf = 380, StopDown = 1200, StopUp = 3000;
     private const int MineZone = 1, GoUpCube = 1, DontReadjust = 1;
     // (the volcano's text file: the core's lines with the island's)
     private const int Texts = 3 + IslandByte;
 
-    internal enum Line { Arrive, NoPick, MinedPistol, MinedOnly, Enough }
+    internal enum Line { Arrive, NoPick, MinedPistol, MinedOnly, Enough, TooFar }
     internal static readonly string[][] Lines =
     {
         new[]
@@ -135,6 +141,15 @@ internal static class CrystalLift
             "Con una esquirla basta. Dejaré que el resto siga creciendo.",
             "Una scheggia basta. Il resto lo lascio crescere.",
             "Uma lasca chega. Deixo o resto crescer.",
+        },
+        new[]
+        {
+            "Too far away to swing at it from here. I need to be right beside the crystal.",
+            "Trop loin pour frapper d'ici. Il faut que je sois tout contre le cristal.",
+            "Zu weit weg, um von hier aus zuzuschlagen. Ich muss direkt neben dem Kristall stehen.",
+            "Demasiado lejos para golpearlo desde aquí. Tengo que estar justo al lado del cristal.",
+            "Troppo lontano per colpirlo da qui. Devo mettermi proprio accanto al cristallo.",
+            "Longe demais para lhe dar daqui. Tenho de estar mesmo ao pé do cristal.",
         },
     };
 
@@ -275,49 +290,33 @@ void comportement_3()
         if (island.CubeAt(CubeX, CubeZ) is not { } cube) { log.Add($"The crystal lift's core left out: Volcano Island has no cube ({CubeX}, {CubeZ})"); return log; }
         double wx = CubeX * (double)IslandFile.CubeSize + CoreX, wz = CubeZ * (double)IslandFile.CubeSize + CoreZ;
         double high = double.MinValue, low = double.MaxValue;
-        for (var dx = -1000; dx <= 1000; dx += 125)
-            for (var dz = -1000; dz <= 1000; dz += 125)
+        for (var dx = -Circle; dx <= Circle; dx += 130)
+            for (var dz = -Circle; dz <= Circle; dz += 130)
             {
-                if (dx * dx + dz * dz > 1000 * 1000) continue;
+                if (dx * dx + dz * dz > Circle * Circle) continue;
                 var h = IslandOps.Altitude(island, wx + dx, wz + dz) ?? 0;
                 high = Math.Max(high, h); low = Math.Min(low, h);
             }
-        var floorY = (int)Math.Ceiling(high) + 24;
+        var floorY = (int)Math.Ceiling(high);
         // (what else stands near: the decor whose boxes come within the ring's reach, told in the log)
-        var near = cube.Decors.Where(d => d.YMax > d.YMin && d.XMax > CoreX - 1700 && d.XMin < CoreX + 1700 && d.ZMax > CoreZ - 1700 && d.ZMin < CoreZ + 1700 && d.YMax > floorY - 600).ToList();
-        if (cube.Decors.Count + 1 + 4 + Stops + TubeLengths > IslandDecors.MaxPerCubeRaceTrack) { log.Add($"The crystal lift's core left out: cube ({CubeX}, {CubeZ}) has {cube.Decors.Count} decor objects already"); return log; }
+        var near = cube.Decors.Where(d => d.YMax > d.YMin && d.XMax > CoreX - Circle && d.XMin < CoreX + Circle && d.ZMax > CoreZ - Circle && d.ZMin < CoreZ + Circle && d.YMax > floorY - 600).ToList();
+        if (cube.Decors.Count + Stops + TubeLengths > IslandDecors.MaxPerCubeRaceTrack) { log.Add($"The crystal lift's core left out: cube ({CubeX}, {CubeZ}) has {cube.Decors.Count} decor objects already"); return log; }
 
         var bodyHeader = Body.Read(HqrArchive.Open(bodyPath).Read(HeaderBody), 2, allowStatic: true).Header;
         var first = HqrArchive.CountEntries(oblPath);
         var bodies = new List<byte[]>
         {
-            CrystalLiftProps.Floor(bodyHeader).Write(),
-            CrystalLiftProps.Wall(bodyHeader, 0, 6).Write(), CrystalLiftProps.Wall(bodyHeader, 6, 6).Write(), CrystalLiftProps.Wall(bodyHeader, 12, 6).Write(), CrystalLiftProps.Wall(bodyHeader, 18, 6).Write(),
             CrystalLiftProps.Tube(bodyHeader, true).Write(), CrystalLiftProps.Tube(bodyHeader, false).Write(),
             // (an empty body: the boxes that wall him in draw nothing)
             RaceTrackPipes.Write(new List<System.Numerics.Vector3> { System.Numerics.Vector3.Zero }, new List<Face>(), lit: false),
         };
-        int floorBody = first, wallBody = first + 1, mouthBody = first + 5, tubeBody = first + 6, emptyBody = first + 7;
+        int mouthBody = first, tubeBody = first + 1, emptyBody = first + 2;
         var hqr = File.ReadAllBytes(oblPath);
         foreach (var b in bodies) hqr = HqrWriter.AppendEntry(hqr, HqrWriter.StoredEntry(b));
         File.WriteAllBytes(oblPath, hqr);
 
         const int NoBoxTop = -32000;
-        // the floor: its box's top the level he walks at
-        var floor = IslandDecors.Blank(floorBody, CoreX, floorY, CoreZ);
-        floor.XMin = CoreX - (int)CrystalLiftProps.FloorRadius; floor.XMax = CoreX + (int)CrystalLiftProps.FloorRadius;
-        floor.ZMin = CoreZ - (int)CrystalLiftProps.FloorRadius; floor.ZMax = CoreZ + (int)CrystalLiftProps.FloorRadius;
-        floor.YMin = floorY - 900; floor.YMax = floorY;
-        cube.Decors.Add(floor);
-        // the wall's four bodies: drawn, no boxes of their own
-        for (var k = 0; k < 4; k++)
-        {
-            var wall = IslandDecors.Blank(wallBody + k, CoreX, floorY, CoreZ);
-            var reach = (int)CrystalLiftProps.WallOuter + 900;
-            wall.XMin = CoreX - reach; wall.XMax = CoreX + reach; wall.ZMin = CoreZ - reach; wall.ZMax = CoreZ + reach; wall.YMin = floorY; wall.YMax = NoBoxTop;
-            cube.Decors.Add(wall);
-        }
-        // the boxes: shoulder to shoulder round the floor
+        // the boxes: shoulder to shoulder among the crystals' feet
         for (var k = 0; k < Stops; k++)
         {
             var a = (k + 0.5) * Math.Tau / Stops;
@@ -326,21 +325,20 @@ void comportement_3()
             stop.XMin = sx - StopHalf; stop.XMax = sx + StopHalf; stop.ZMin = sz - StopHalf; stop.ZMax = sz + StopHalf; stop.YMin = floorY - StopDown; stop.YMax = floorY + StopUp;
             cube.Decors.Add(stop);
         }
-        // the tube: its mouth over the ring, then length on length
+        // the tube: its mouth over the crystals, then length on length
         for (var k = 0; k < TubeLengths; k++)
         {
             var y = floorY + MouthUp + k * (int)CrystalLiftProps.TubeLength;
             var tube = IslandDecors.Blank(k == 0 ? mouthBody : tubeBody, CoreX, y, CoreZ);
-            var reach = (int)CrystalLiftProps.TubeRadius + 220;
+            var reach = (int)CrystalLiftProps.TubeRadius + 80;
             tube.XMin = CoreX - reach; tube.XMax = CoreX + reach; tube.ZMin = CoreZ - reach; tube.ZMax = CoreZ + reach; tube.YMin = y; tube.YMax = NoBoxTop;
             cube.Decors.Add(tube);
         }
         island.Save(ilePath);
         if (File.Exists(ilePath + ".bak")) File.Delete(ilePath + ".bak");
-        var off = Math.Sqrt((CoreX - SpiralX) * (double)(CoreX - SpiralX) + (CoreZ - SpiralZ) * (double)(CoreZ - SpiralZ));
-        log.Add($"The crystal lift's core: Volcano Island's cube ({CubeX}, {CubeZ}) at ({CoreX}, {CoreZ}), {off:0} from the double spiral's middle; the rock there {low:0}-{high:0}, " +
-                $"the crystal floor at {floorY}; {RaceTrackIsland.Volcano.OblFile} bodies {first}-{first + bodies.Count - 1} (the floor, the wall's four, the tube's mouth and length, an empty one), " +
-                $"{1 + 4 + Stops + TubeLengths} decor objects ({Stops} boxes walling him in, {floorY - StopDown} to {floorY + StopUp}; the tube from {floorY + MouthUp} to {floorY + MouthUp + TubeLengths * (int)CrystalLiftProps.TubeLength})" +
+        log.Add($"The crystal lift's core: Volcano Island's cube ({CubeX}, {CubeZ}) at ({CoreX}, {CoreZ}), the climb's middle; the ground there {low:0}-{high:0}; " +
+                $"{RaceTrackIsland.Volcano.OblFile} bodies {first}-{first + bodies.Count - 1} (the tube's mouth and length, an empty one), {Stops + TubeLengths} decor objects ({Stops} boxes walling him in, " +
+                $"{floorY - StopDown} to {floorY + StopUp}; the tube from {floorY + MouthUp} to {floorY + MouthUp + TubeLengths * (int)CrystalLiftProps.TubeLength})" +
                 (near.Count > 0 ? $"; WARNING: {near.Count} of the island's own decor boxes within the ring's reach: {string.Join(", ", near.Take(6).Select(d => $"body {d.Body & 0xFFFF} at ({d.X}, {d.Y}, {d.Z})"))}" : ""));
 
         // ---- the lines, into the island's text file
@@ -369,16 +367,16 @@ void comportement_3()
         plate.Entity = entity; plate.Move = 3; plate.Flags |= RaceTrackScenes.CarrierFlag | (1u << 19);
         plate.Life = new byte[] { 0 }; plate.Track = new byte[] { 0 };
         var plateIndex = SceneOps.AddActor(model, plate);
-        // the floor inside the ring: where the pick-axe breaks a splinter off
+        // the circle: where the pick-axe breaks a splinter off -- beside the crystals, not out by the plate (MineFrom: his life asks how far it is)
         model.Zones.Add(new SceneZoneModel
         {
-            Type = 2, Num = MineZone, X0 = CoreX - 1100, X1 = CoreX + 1100, Z0 = CoreZ - 1100, Z1 = CoreZ + 1100, Y0 = floorY - 300, Y1 = floorY + 1500,
+            Type = 2, Num = MineZone, X0 = CoreX - Circle, X1 = CoreX + Circle, Z0 = CoreZ - Circle, Z1 = CoreZ + Circle, Y0 = floorY - 300, Y1 = floorY + 1500,
             Info = new[] { 0, 0, 0, 0, 0, 0, 0, 1 },
         });
         // the ring's shot: its target the ring's middle at his chest (in cells: x, the layer, z), the angles, how far back
         model.Zones.Add(new SceneZoneModel
         {
-            Type = 1, Num = 0, X0 = CoreX - 1500, X1 = CoreX + 1500, Z0 = CoreZ - 1500, Z1 = CoreZ + 1500, Y0 = floorY - 600, Y1 = floorY + ShotHigh,
+            Type = 1, Num = 0, X0 = CoreX - 2400, X1 = CoreX + 2400, Z0 = CoreZ - 2400, Z1 = CoreZ + 2400, Y0 = floorY - 600, Y1 = floorY + ShotHigh,
             Info = new[] { CoreX / 512, floorY / 256 + 3, CoreZ / 512, ShotAlpha, ShotBeta, 0, ShotDistance, ShotOnAlways },
         });
         // the tube's shot: its target the tube's middle, from the ring's shot up past where the ride starts
@@ -408,7 +406,7 @@ void comportement_1()
 {{
     swif (1 == action())
     {{
-        if (0 == var_game({RideVar}) && {CrystalLiftProps.PlateRadius + 60} > distance(0))
+        if (0 == var_game({RideVar}) && {CrystalLiftProps.CorePlateRadius + 100} > distance(0))
         {{
             set_var_cube({GoUpCube}, 1);
         }}
@@ -417,7 +415,8 @@ void comportement_1()
 ", $"label(0);\nstop();\nlabel(1);\nsample({StartSample});\nspeed({RideSpeed});\ngoto_point_3d({plateFloorPoint});\nlabel(2);\nsample({StopSample});\nwait_nb_second(2);\nstop();\n" +
    $"label(3);\nsample({StartSample});\nspeed({RideSpeed});\ngoto_point_3d({plateTopPoint});\nlabel(4);\nstop();\n");
 
-        // Twinsen: held on the plate down the tube; free on the floor -- the pick-axe, the way up
+        // Twinsen: held on the plate down the tube; free on the ground -- the pick-axe, the way up (an item's use is there for more than
+        // one frame: comportement_5 waits it out, or he says its line twice)
         texts[0] = ($@"void comportement_0()
 {{
     cinema_mode(1);
@@ -460,14 +459,23 @@ void comportement_2()
         if (1 == var_game({PistolVar}) || 3 == var_game({PistolVar}))
         {{
             message({Say(Line.Enough)});
+            set_comportement(comportement_5);
         }}
         else
         {{
-            save_hero();
-            comportement_hero(0);
-            set_dir(NO_MOVE);
-            set_track(label_0);
-            set_comportement(comportement_3);
+            if ({MineFrom} > distance({plateIndex}))
+            {{
+                message({Say(Line.TooFar)});
+                set_comportement(comportement_5);
+            }}
+            else
+            {{
+                save_hero();
+                comportement_hero(0);
+                set_dir(NO_MOVE);
+                set_track(label_0);
+                set_comportement(comportement_3);
+            }}
         }}
     }}
     if (1 == var_cube({GoUpCube}))
@@ -513,6 +521,14 @@ void comportement_3()
 
 void comportement_4()
 {{
+}}
+
+void comportement_5()
+{{
+    if (0 == use_inventory({PickAxe}))
+    {{
+        set_comportement(comportement_2);
+    }}
 }}
 ", "label(0);\nbody(14);\nanim(64);\nwait_anim();\nbody(1);\nlabel(1);\nanim(0);\nstop();\n");
 

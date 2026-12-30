@@ -10,17 +10,16 @@ namespace LBAAssembler.Terrain.CrystalLift;
 //     underside's middle. Its box is the two cells by two it lies in, so he stands on it wherever he is over the well;
 //   - TempleCollar: the floor round it, those four cells' -- the granite cut to a round well, a bronze kerb at its lip, the well's wall
 //     going down into the dark -- drawn into the background as the floor's bricks are; its origin the well's middle at the floor's level;
-//   - CorePlate: the same plate where it lands in the spiral's core on Volcano Island (scene CrystalLift.Scene), in that island's colours:
-//     its warm grey stone, its gold, a boss of red crystal.
+//   - CorePlate: the plate where it lands in the climb's hollow on Volcano Island (scene CrystalLift.Scene), more than twice as wide, a
+//     platform for the tube there, in that island's colours: its warm grey stone, its gold, a boss of red crystal.
 // In Volcano Island's own object file, placed as the island's decor (CrystalLift.InstallCore) -- there in the race too:
-//   - Floor: the core's floor, a round pavement of red crystal, faceted, a dark socket in its middle where the plate comes to rest;
-//   - Wall: the ring of red crystal spires round it, two rows deep, each a six-sided prism leaning a little outward to a point;
-//   - Tube: a length of the tube the plate rides in -- twelve slim rods round hoops of grey metal, a cage a body can be seen through --
-//     stacked from over the ring up through the spiral's turns; TubeMouth its lowest length, belled out, with a gold lip.
+//   - Tube: a length of the tube the plate rides in -- a cage of rods round hoops of grey metal, as wide as the climb's hollow, that a
+//     body and the road round it can be seen through -- stacked from over the crystals up past the climb's top turn; the mouth its
+//     lowest length, with a lip of gold.
 internal static class CrystalLiftProps
 {
     public const int TemplePlate = 1, TempleCollar = 2, CorePlate = 3;
-    public const int PlateRadius = 430, PlateHigh = 48, WellRadius = 442, WellDeep = 256;
+    public const int PlateRadius = 430, CorePlateRadius = 1000, PlateHigh = 48, WellRadius = 442, WellDeep = 256;
     private const string What = "the crystal lift";
 
     private static readonly Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
@@ -42,7 +41,7 @@ internal static class CrystalLiftProps
         // (the collar: look only, its box out of reach under the floor)
         (TempleCollar, "the round well's collar in the temple's floor", Collar, new short[] { -512, -32000, -512, 512, -31990, 512 }),
         (CorePlate, "the lift's plate in the spiral's core", h => Plate(h, Stone, StoneLight, StoneDeep, Gold, GoldDeep, GoldLight, Red, RedLight, false),
-            new short[] { -PlateRadius, 0, -PlateRadius, PlateRadius, PlateHigh, PlateRadius }),
+            new short[] { -CorePlateRadius, 0, -CorePlateRadius, CorePlateRadius, PlateHigh, CorePlateRadius }),
     };
     public static string Install(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Log;
     public static int Entity(string gameDirectory) => Citadel.CitadelProps.InstallOwn(gameDirectory, What, Own).Entity;
@@ -54,35 +53,37 @@ internal static class CrystalLiftProps
     private static Body Plate(byte[] header, Finish stone, Finish stoneLight, Finish stoneDeep, Finish metal, Finish metalDeep, Finish metalLight, Finish boss, Finish bossDeep, bool interior)
     {
         var m = Mesh("the lift's plate");
-        const float top = PlateHigh, r = PlateRadius;
+        // (the core's: the same rings spread to its size, and past its box a broad bevel down to the sand he steps off over)
+        const float top = PlateHigh;
+        float r = interior ? PlateRadius : CorePlateRadius, k0 = r / PlateRadius;
         var profile = new (float R, float Y)[]
         {
             // (the skirt: in the temple's well only the rim's own edge -- a skirt there would be drawn over the collar's near side)
-            (r, interior ? top - 20 : top - 260), (r, top - 14), (r - 12, top),   // the skirt, the rim's bevel
-            (r - 80, top), (r - 86, top - 8), (r - 92, top - 8),           // the outer band, a groove
-            (r - 100, top - 1), (r - 128, top - 1), (r - 136, top - 8),    // the metal ring, proud of the groove
-            (r - 142, top - 8), (r - 148, top), (150, top),                // a groove, the inner band
-            (142, top - 9), (128, top - 9), (118, top - 2), (60, top), (0, top),   // a groove, the boss
+            (interior ? r : r + 130, interior ? top - 20 : top - 260), (interior ? r : r + 110, interior ? top - 14 : 4), (r - 12, top),   // the skirt, the rim's bevel
+            (r - 80 * k0, top), (r - 86 * k0, top - 8), (r - 92 * k0, top - 8),           // the outer band, a groove
+            (r - 100 * k0, top - 1), (r - 128 * k0, top - 1), (r - 136 * k0, top - 8),    // the metal ring, proud of the groove
+            (r - 142 * k0, top - 8), (r - 148 * k0, top), (150 * k0, top),                // a groove, the inner band
+            (142 * k0, top - 9), (128 * k0, top - 9), (118 * k0, top - 2), (60 * k0, top), (0, top),   // a groove, the boss
         };
         Finish Band(int k) => k switch
         {
             0 => stoneDeep, 1 => stoneLight, 2 => stone, 3 or 4 => stoneDeep, 5 => metalDeep, 6 => metal, 7 => metalDeep, 8 or 9 => stoneDeep, 10 => stone,
             11 or 12 => metalDeep, 13 => bossDeep, _ => boss,
         };
-        HotelKit.Lathe(m, Vector3.Zero, Y, X, Z, profile, 24, Band, 0.5f);
+        HotelKit.Lathe(m, Vector3.Zero, Y, X, Z, profile, interior ? 24 : 32, Band, 0.5f);
         // (the stone's bands flecked: a wedge in eight a shade apart, so the flat top isn't one colour)
         for (var k = 0; k < 8; k++)
         {
             float a0 = (k * 45f + 6) * MathF.PI / 180, a1 = (k * 45f + 39) * MathF.PI / 180;
             Vector3 At(float rr, float a) => new(MathF.Cos(a) * rr, top + 0.6f, MathF.Sin(a) * rr);
-            HotelKit.Face(m, k % 2 == 0 ? stoneLight : stoneDeep, Y, At(r - 150, a0), At(r - 150, a1), At(152, a1), At(152, a0));
+            HotelKit.Face(m, k % 2 == 0 ? stoneLight : stoneDeep, Y, At(r - 150 * k0, a0), At(r - 150 * k0, a1), At(152 * k0, a1), At(152 * k0, a0));
         }
         // the studs round the rim (low domes), and four marks on the metal ring at the quarters
         for (var k = 0; k < 8; k++)
         {
             var a = (k * 45f + 22.5f) * MathF.PI / 180;
-            var c = new Vector3(MathF.Cos(a) * (r - 46), top - 9, MathF.Sin(a) * (r - 46));
-            HotelKit.Lathe(m, c, Y, X, Z, new[] { (20f, 0f), (20f, 3f), (15f, 7f), (8f, 9f), (0f, 9f) }, 6, j => j < 1 ? metalDeep : j < 3 ? metal : metalLight);
+            var c = new Vector3(MathF.Cos(a) * (r - 46 * k0), top - 9, MathF.Sin(a) * (r - 46 * k0));
+            HotelKit.Lathe(m, c, Y, X, Z, new[] { (20f * k0, 0f), (20f * k0, 3f), (15f * k0, 7f), (8f * k0, 9f), (0f, 9f) }, 6, j => j < 1 ? metalDeep : j < 3 ? metal : metalLight);
         }
         return interior ? Culled(m, header) : m.ToBody(header);
     }
@@ -136,150 +137,45 @@ internal static class CrystalLiftProps
     // ================================================================================================================================
     // Volcano Island's decor (bodies for its object file)
 
-    public const float FloorRadius = 1000, WallInner = 1020, WallOuter = 1420, TubeRadius = 540, TubeLength = 4000;
+    public const float TubeRadius = 4160, TubeLength = 4500;
 
-    private static uint Hash(int a, int b) { var h = (uint)(a * 73856093) ^ (uint)(b * 19349663); h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
-    private static float Rand(int a, int b) => (Hash(a, b) & 0xFFFF) / 65535f;
-
-    // The floor: its origin its top's middle (the level he walks at: the decor's box's top). Rings of facets a little up and down from
-    // that level -- never over it by more than a few units -- each its own shade of the crystal's red; the socket in the middle, a
-    // dished ring of dark stone edged in gold; a skirt down into the ground at its edge.
-    public static Body Floor(byte[] header)
-    {
-        var m = Mesh("the core's crystal floor");
-        const int n = 20;
-        var radii = new[] { 470f, 600f, 760f, 900f, FloorRadius };
-        var ring = new int[radii.Length][];
-        for (var i = 0; i < radii.Length; i++)
-        {
-            ring[i] = new int[n];
-            for (var k = 0; k < n; k++)
-            {
-                var a = (k + (i % 2) * 0.5f) * MathF.Tau / n;
-                var dip = i == 0 || i == radii.Length - 1 ? 0 : -6 - 16 * Rand(i * 31 + k, 7);
-                m.Light = 1;
-                ring[i][k] = m.P(0, new Vector3(MathF.Cos(a) * radii[i], dip, MathF.Sin(a) * radii[i]));
-            }
-        }
-        int[] reds = { 4 * 16 + 2, 4 * 16 + 3, 4 * 16 + 4, 4 * 16 + 3, 5 * 16 + 2, 4 * 16 + 5, 4 * 16 + 2, 5 * 16 + 3 };
-        for (var i = 0; i + 1 < radii.Length; i++)
-            for (var k = 0; k < n; k++)
-            {
-                // (two triangles a facet: the rings are half a step out of line with each other)
-                int a = ring[i][k], b = ring[i][(k + 1) % n];
-                int c = i % 2 == 0 ? ring[i + 1][k] : ring[i + 1][(k + 1) % n];
-                int d = i % 2 == 0 ? ring[i + 1][(k + n - 1) % n] : ring[i + 1][k];
-                var up = new Vector3(0, 5000, 0);
-                m.In(new[] { a, b, c }, reds[Hash(i, k) % reds.Length], m.At(a) + up);
-                m.In(new[] { a, c, d }, reds[Hash(i + 9, k) % reds.Length], m.At(a) + up);
-            }
-        // the skirt
-        HotelKit.Lathe(m, Vector3.Zero, Y, X, Z, new[] { (FloorRadius + 40, -900f), (FloorRadius + 20, -40f), (FloorRadius, 0f) }, n, k => k == 0 ? RedDeep : Red, 0);
-        // the socket: gold lip, a dished stone ring, the dark under the plate
-        HotelKit.Lathe(m, Vector3.Zero, Y, X, Z, new[] { (470f, 0f), (462f, 6f), (448f, 6f), (440f, -4f), (300f, -10f), (0f, -10f) }, n,
-            k => k == 0 ? GoldDeep : k == 1 ? GoldLight : k == 2 ? Gold : k == 3 ? StoneDeep : new Finish(3 * 16 + 1, 0.5f), 0);
-        return m.ToBody(header);
-    }
-
-    // The wall: `count` spires of the ring, from spire `from` (the ring is four bodies of six: a body's points are few), each a six-sided prism from under the
-    // ground up to a point, leaning out; an inner row close set and tall, an outer row lower between them, shards at their feet.
-    public const int WallSpires = 24;
-    public static Body Wall(byte[] header, int from, int count)
-    {
-        var m = Mesh("the core's crystal wall");
-        for (var s = from; s < from + count; s++)
-        {
-            var a = s * MathF.Tau / WallSpires;
-            var outward = new Vector3(MathF.Cos(a), 0, MathF.Sin(a));
-            var along = new Vector3(-outward.Z, 0, outward.X);
-            // the inner row: its foot's inner side at WallInner
-            var r0 = 150 + 50 * Rand(s, 1);
-            // (low to the south, where the ring's shot looks in over it -- CrystalLift's camera zone -- rising round to the north)
-            var near = MathF.Pow((1 + MathF.Sin(a)) / 2, 1.6f);
-            var tall = (2500 + 1500 * Rand(s, 2)) * (1 - near) + (430 + 260 * Rand(s, 2)) * near;
-            var lean = 0.10f + 0.16f * Rand(s, 3);
-            var side = (Rand(s, 4) - 0.5f) * 0.28f;
-            Spire(m, outward * (WallInner + r0) + along * ((Rand(s, 5) - 0.5f) * 60), Vector3.Normalize(Y + outward * lean + along * side), r0, tall, 380 + 240 * Rand(s, 6) - 150 * near, s);
-            // the outer row, between this one and the next
-            var a2 = (s + 0.5f) * MathF.Tau / WallSpires;
-            var out2 = new Vector3(MathF.Cos(a2), 0, MathF.Sin(a2));
-            var r2 = 130 + 60 * Rand(s, 11);
-            Spire(m, out2 * (WallOuter - r2 - 40 * Rand(s, 12)), Vector3.Normalize(Y + out2 * (0.3f + 0.25f * Rand(s, 13)) + new Vector3(-out2.Z, 0, out2.X) * ((Rand(s, 14) - 0.5f) * 0.4f)),
-                r2, (1500 + 1300 * Rand(s, 15)) * (1 - near) + (360 + 240 * Rand(s, 15)) * near, 300 + 200 * Rand(s, 16) - 120 * near, s + 100);
-            // a shard at the inner row's foot, every other spire, leaning in over the floor's edge a little
-            if (s % 2 == 0 && near < 0.45f)
-                Spire(m, outward * (WallInner + 10) + along * 130, Vector3.Normalize(Y * 1.2f - outward * 0.25f + along * 0.5f), 52, 420 + 260 * Rand(s, 21), 150, s + 200, sink: 200);
-        }
-        return m.ToBody(header);
-    }
-
-    // a crystal: six sides round `axis` from `sink` under `foot` to `tall` along it, a point `tip` beyond; its sides' shades by the way each faces
-    private static void Spire(CarMesh m, Vector3 foot, Vector3 axis, float r, float tall, float tip, int seed, float sink = 1100)
-    {
-        var u = Vector3.Normalize(Vector3.Cross(axis, MathF.Abs(axis.X) < 0.8f ? X : Z));
-        var v = Vector3.Cross(axis, u);
-        var phase = Rand(seed, 40) * MathF.Tau;
-        // (each side its own points: hard edges, a facet a shade)
-        var corners0 = new Vector3[6]; var corners1 = new Vector3[6];
-        for (var i = 0; i < 6; i++)
-        {
-            var ang = phase + i * MathF.PI / 3;
-            var off = (u * MathF.Cos(ang) + v * MathF.Sin(ang)) * r;
-            corners0[i] = foot - axis * sink + off * 1.12f; corners1[i] = foot + axis * tall + off * 0.86f;
-        }
-        var point = foot + axis * (tall + tip) + u * ((Rand(seed, 41) - 0.5f) * r * 0.6f);
-        var centre = foot + axis * (tall / 2);
-        for (var i = 0; i < 6; i++)
-        {
-            var j = (i + 1) % 6;
-            var mid = (corners0[i] + corners0[j] + corners1[i] + corners1[j]) / 4;
-            var tone = (Hash(seed, i) % 3) switch { 0 => RedDeep, 1 => Red, _ => new Finish(4 * 16 + 3, 1f) };
-            HotelKit.Face(m, tone, mid - centre - axis * Vector3.Dot(mid - centre, axis), corners0[i], corners0[j], corners1[j], corners1[i]);
-            var tmid = (corners1[i] + corners1[j] + point) / 3;
-            HotelKit.Face(m, Hash(seed, i + 6) % 2 == 0 ? RedLight : RedTip, tmid - (foot + axis * tall), corners1[i], corners1[j], point);
-        }
-    }
-
-    // A length of the tube, TubeLength tall from its origin up: twelve rods round, a hoop every TubeLength / 4 (the first at its foot),
-    // a gold collar at the joint. `mouth`: its lowest length -- the rods end in a belled lip of gold.
+    // A length of the tube, TubeLength tall from its origin up: 24 rods round, a hoop every TubeLength / 3 (the first at its foot),
+    // a gold collar at the joint. `mouth`: its lowest length -- the rods end in a deep lip of gold.
     public static Body Tube(byte[] header, bool mouth)
     {
         var m = Mesh("the lift's tube");
-        const int rods = 12, sides = 12;
+        const int rods = 24, sides = 24, hoops = 3;
         const float rr = TubeRadius;
         for (var k = 0; k < rods; k++)
         {
             var a = (k + 0.5f) * MathF.Tau / rods;
             var c = new Vector3(MathF.Cos(a) * rr, 0, MathF.Sin(a) * rr);
             var radial = Vector3.Normalize(c); var tangent = new Vector3(-radial.Z, 0, radial.X);
-            const float w = 20, d = 26;
+            const float w = 46, d = 40;
             Vector3 P(float t, float o, float y) => c + tangent * t + radial * o + Y * y;
-            // (three faces a rod: its outside and its two flanks -- its inside is seen through the far side's)
             HotelKit.Face(m, k % 2 == 0 ? Steel : SteelLight, radial, P(-w, d, 0), P(w, d, 0), P(w, d, TubeLength), P(-w, d, TubeLength));
             HotelKit.Face(m, SteelDeep, tangent, P(w, d, 0), P(w, -d, 0), P(w, -d, TubeLength), P(w, d, TubeLength));
             HotelKit.Face(m, SteelDeep, -tangent, P(-w, -d, 0), P(-w, d, 0), P(-w, d, TubeLength), P(-w, -d, TubeLength));
             HotelKit.Face(m, Steel, -radial, P(w, -d, 0), P(-w, -d, 0), P(-w, -d, TubeLength), P(w, -d, TubeLength));
         }
         // the hoops: a band outside the rods, bevelled above and below; inside, a plain band (seen through the cage's far side)
-        for (var h = 0; h < 4; h++)
+        for (var h = 0; h < hoops; h++)
         {
-            var y = h * TubeLength / 4;
+            var y = h * TubeLength / hoops;
             var gold = h == 0;
-            float o = rr + (gold ? 62 : 44), half = gold ? 70 : 38;
-            HotelKit.Lathe(m, new Vector3(0, y, 0), Y, X, Z, new[] { (rr + 20, -half - 16), (o, -half), (o, half), (rr + 20, half + 16) }, sides,
+            var lip = gold && mouth;
+            float o = rr + 76, up = lip ? 150 : gold ? 110 : 70, down = lip ? 330 : up;
+            HotelKit.Lathe(m, new Vector3(0, y, 0), Y, X, Z, new[] { (rr + 36, -down - 30), (o, -down), (o, up), (rr + 36, up + 30) }, sides,
                 k => gold ? (k == 0 ? GoldDeep : k == 1 ? Gold : GoldLight) : (k == 0 ? SteelDeep : k == 1 ? Steel : SteelLight));
             for (var k = 0; k < sides; k++)
             {
                 float a0 = k * MathF.Tau / sides, a1 = (k + 1) * MathF.Tau / sides;
-                Vector3 In(float a, float yy) => new(MathF.Cos(a) * (rr - 30), y + yy, MathF.Sin(a) * (rr - 30));
+                Vector3 In(float a, float yy) => new(MathF.Cos(a) * (rr - 44), y + yy, MathF.Sin(a) * (rr - 44));
                 m.Light = 0.7f;
-                var hs = new[] { m.P(0, In(a0, -half)), m.P(0, In(a1, -half)), m.P(0, In(a1, half)), m.P(0, In(a0, half)) };
+                var hs = new[] { m.P(0, In(a0, -down - 30)), m.P(0, In(a1, -down - 30)), m.P(0, In(a1, up + 30)), m.P(0, In(a0, up + 30)) };
                 m.In(hs, gold ? GoldDeep.Colour : SteelDeep.Colour, new Vector3(0, y, 0));
             }
         }
-        if (mouth)
-            // the bell: out and down from the lowest hoop
-            HotelKit.Lathe(m, Vector3.Zero, Y, X, Z, new[] { (rr + 190, -260f), (rr + 200, -236f), (rr + 120, -120f), (rr + 62, -70f) }, sides, k => k == 0 ? GoldLight : k == 1 ? Gold : GoldDeep);
         return m.ToBody(header);
     }
 }

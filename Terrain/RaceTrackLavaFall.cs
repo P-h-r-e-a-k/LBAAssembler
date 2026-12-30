@@ -57,6 +57,9 @@ internal static class RaceTrackLavaFall
     private const int Glow = 13;
     private const int MaxPlaces = 16;              // RACEMOD.CPP RACE_MAX_FALLS
 
+    // (degrees: the sides fall some 60 to 85; the ground round the crag 0 to 25)
+    private const double SteepestWalk = 48;
+
     public static void Make(IslandFile island, LavaFallRun run, int originX, int originZ, TrackRoad road, RaceTrackOptions o, RaceTrackReport report)
     {
         if (run.At is not { Length: >= 2 } || run.Rock is not { Length: >= 2 } || run.Lava is not { Length: >= 2 }) { report.Notes.Add("WARNING: a lava fall with no place, rock or lava"); return; }
@@ -138,6 +141,10 @@ internal static class RaceTrackLavaFall
             else if (isRock) { PaintCell(island, gx, gz, rock[(int)((Hash(gz, gx) + 1) / 2 * rock.Count) % rock.Count]); rockCells++; }
         }
 
+        // its sides too steep to walk: marked, as the game's own cliffs are. (Unmarked, the engine set whoever walked into its foot on top
+        // of it, 9,000 up: in the lava, dead -- beside one of chapter 11's slabs, 2026-12-30)
+        var walls = IslandGround.SetSteepCollision(island, new Cells(original.Keys), SteepestWalk);
+
         // the island's objects standing inside the crag taken out (they would be drawn over it: the ground is drawn first)
         var removed = 0;
         foreach (var (cx, cz, cube) in IslandOps.CubeCells(island))
@@ -171,7 +178,7 @@ internal static class RaceTrackLavaFall
         if (run.Aqueduct is { To.Length: >= 2 } aq)
             Aqueduct(island, aq, fx - ux * (run.Depth - 0.8), fz - uz * (run.Depth - 0.8), aq.To[0] + originX, aq.To[1] + originZ, lava, road, o, report);
         var s = lava[0][0].Polygon;
-        report.Notes.Add($"a lava fall at ({fx}, {fz}) facing ({ux}, {uz}): its crag's top {top:0} (the ground {foot}), {tiers} tier(s), {changed} heights, {rockCells} cells of rock, " +
+        report.Notes.Add($"a lava fall at ({fx}, {fz}) facing ({ux}, {uz}): its crag's top {top:0} (the ground {foot}), {tiers} tier(s), {changed} heights, {rockCells} cells of rock, {walls} triangles too steep to walk or no longer, " +
                          $"{lavaCells} of lava (code {s.CodeJeu}, texture flag {s.TexFlag}, polygon flag {s.PolyFlag}), {removed} island object(s) inside it taken out");
     }
 
@@ -325,6 +332,14 @@ internal static class RaceTrackLavaFall
             list.Add(new[] { a, b });
         }
         return list;
+    }
+
+    // (the ground's vertices the crag was made over)
+    private sealed class Cells(IEnumerable<(int Gx, int Gz)> cells) : IslandRegion
+    {
+        private readonly List<(int Gx, int Gz)> list = cells.ToList();
+        public override IEnumerable<(int Gx, int Gz, double Weight)> Vertices(IslandFile island) => list.Select(c => (c.Gx, c.Gz, 1.0));
+        public override (double Gx, double Gz) Center => list.Count == 0 ? (0, 0) : (list.Average(c => c.Gx), list.Average(c => c.Gz));
     }
 
     private static void PaintCell(IslandFile island, int gx, int gz, IslandGround.Sample[] halves)

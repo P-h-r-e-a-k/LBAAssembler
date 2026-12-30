@@ -54,7 +54,8 @@ internal static class RaceTrackCrystals
             var turned = c.Turn;
             var scale = c.Scale;
             byte[]? body = null;
-            while (scale >= Least && body is null)
+            // (one planned smaller than Least -- the low ones under the climb's first turn -- stays as it is planned)
+            while (scale >= Math.Min(Least, c.Scale) && body is null)
             {
                 var made = Transformed(source, scale, c.Lean * Math.PI / 180);
                 if (made is null) break;

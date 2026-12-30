@@ -1292,10 +1292,10 @@ farm's old laser pistol."
 
 - **A pick-axe**, 20 zlitos, from the bazaar in the village. Its door is reached from the tunnels under the village, like the farm.
 - **The yellow taxi**, 5 zlitos, from the village to Celebration Island: just Twinsen, the car stays where it's parked.
-- **In the Dark Monk's temple** a round plate in the floor is a lift. It goes down to a ring of red crystal on the volcano's island, with
-  no other way out.
-- **Use the pick-axe on the crystal.** The splinter goes straight into the pistol, and it hums. (Without a pick-axe he says what he
-  needs, and the lift takes him back up.)
+- **In the Dark Monk's temple** a round plate in the floor is a lift. It goes down to the volcano's island, through a cage as wide as
+  the hollow of the race track's climbing spiral, and lands on a circle of sand with red crystal all round it: no other way out.
+- **Step off the plate, up to the crystal, and use the pick-axe.** (From the plate it's too far away, and he says so.) The
+  splinter goes straight into the pistol, and it hums. (Without a pick-axe he says what he needs, and the lift takes him back up.)
 - Up in the lift, back with the yellow taxi (5 zlitos), and down to the farm.
 - **Short of the taxi's 5 zlitos?** A five-zlito coin turns over the middle of the temple's round red altar, in from the island's door.
   **Action** facing it: it spins up and bursts into a fountain of zlitos, 30 of them, that land on the floor all round the altar. Walk over

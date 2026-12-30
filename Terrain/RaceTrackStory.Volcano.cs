@@ -300,7 +300,8 @@ internal static partial class RaceTrackStory
             {
                 var bit = bits[k];
                 var without = string.Join(" || ", Enumerable.Range(0, 8).Where(v => (v & bit) == 0).Select(v => $"{v} == var_game({LateSlabsFound})"));
-                // (seen as the volcano's own standing stone, entity 218's body 0 -- BODY 316 -- once the Mosquibee has told; gone once found)
+                // (seen as the volcano's own standing stone, entity 218's body 0 -- BODY 316 -- once the Mosquibee has told; gone once found -- no body
+                // then: one only invisible is still in his way, and the first plugged the strip of sand under the lane, 2026-12-30)
                 var stone = Copy(s.Originals, StoneScene, StoneActor);
                 var slab = stone ?? RaceTrackScenes.InvisibleHelper(0, 0, 0, 9);
                 if (stone is not null) slab.Body = 0;
@@ -317,10 +318,11 @@ internal static partial class RaceTrackStory
             }}", 1100, $@"    if ({SlabsWhere} <= var_game({QSlabs}) && {SlabsSealed} > var_game({QSlabs}) && ({without}))
     {{
         invisible(0);
+        body(0);
     }}
     else
     {{
-        invisible(1);
+        no_body();
     }}
 ")));
             }
@@ -341,11 +343,11 @@ void comportement_1()
 {{
     if ({SlabsWon} > var_game({QSlabs}))
     {{
-        invisible(1);
+        no_body();
     }}
     else
     {{
-        invisible(0);
+        body({ferryman.Body});
     }}
     swif (1 == action())
     {{
@@ -531,6 +533,11 @@ void comportement_1()
             return InCube(model, px, pz) ? Facing((px, pz, y), x / 512, z / 512) : null;
         }
 
+        // (Volcano Island's climb: its hollow is the crystal lift's landing place, a ring of crystals and a wall -- nobody and nothing of
+        // the story stands in it: one of chapter 11's slabs did, among the crystals)
+        private bool InTheRing(double x, double z) => Island.IleFile == RaceTrackIsland.Volcano.IleFile
+            && Math.Pow(x - CrystalLift.CrystalLift.CellX, 2) + Math.Pow(z - CrystalLift.CrystalLift.CellZ, 2) < CrystalLift.CrystalLift.Hollow * CrystalLift.CrystalLift.Hollow;
+
         // up to `count` places beside the road, `backs` cells before the start line along it (after it, less than 0), in the scene's cube
         public List<(double X, double Z, double Y)> Spots(SceneModel model, int count, params double[] backs)
         {
@@ -540,16 +547,17 @@ void comportement_1()
             {
                 if (spots.Count == count) break;
                 foreach (var side in new[] { -1, 1 })
-                    if (Beside(Report, s, back, 1.5, new[] { side }) is { } b && InCube(model, b.X, b.Z) && spots.All(p => Math.Abs(p.X - b.X) + Math.Abs(p.Z - b.Z) > 6))
+                    if (Beside(Report, s, back, 1.5, new[] { side }) is { } b && InCube(model, b.X, b.Z) && !InTheRing(b.X, b.Z) && spots.All(p => Math.Abs(p.X - b.X) + Math.Abs(p.Z - b.Z) > 6))
                     { spots.Add((b.X, b.Z, b.Y)); break; }
             }
-            // (no room right beside the road -- a raised one -- the nearest ground off it, either side, in the scene's cube)
+            // (no room right beside the road -- a raised one -- the nearest ground off it, either side, in the scene's cube; not on top of
+            // a crag, where nobody walks)
             foreach (var back in backs)
                 foreach (var aside in new[] { 8.0, -8.0, 14.0, -14.0 })
                 {
                     if (spots.Count == count) return spots;
                     double x = s.X - s.DirX * back - s.DirZ * aside, z = s.Z - s.DirZ * back + s.DirX * aside;
-                    if (OffRoad(Report, x, z, 1.5, 6) is { } o && InCube(model, o.X, o.Z) && spots.All(p => Math.Abs(p.X - o.X) + Math.Abs(p.Z - o.Z) > 6)) spots.Add(o);
+                    if (OffRoad(Report, x, z, 1.5, 6) is { } o && InCube(model, o.X, o.Z) && !InTheRing(o.X, o.Z) && Math.Abs(o.Y - s.Y) < 4000 && spots.All(p => Math.Abs(p.X - o.X) + Math.Abs(p.Z - o.Z) > 6)) spots.Add(o);
                 }
             return spots;
         }

@@ -329,8 +329,14 @@ geysers = [{'source': src, 'from': int(a), 'to': int(b), 'every': every, 'balls'
 # the plateau's south part
 CRYSTALS = [(557.5, 516.0, 2, 3.0, 300, 10), (551.0, 517.0, 1, 3.5, 250, 5), (552.0, 524.0, 2, 3.5, 80, 7), (557.0, 529.0, 1, 3.0, 20, 8),
             (558.0, 538.0, 1, 3.0, 190, 9), (553.0, 540.0, 2, 3.5, 330, 6),
-            (496.0, 480.5, 2, 3.0, 160, 0), (500.5, 478.5, 1, 2.5, 280, 3), (506.0, 473.0, 2, 2.5, 230, 4), (494.5, 473.5, 1, 2.5, 60, 0), (474.0, 492.0, 1, 2.5, 20, 0), (480.0, 492.0, 2, 2.5, 100, 0)]
-crystals = [{'at': [x - OX, z - OZ], 'body': b, 'scale': sc, 'turn': t, 'lean': l} for x, z, b, sc, t, l in CRYSTALS]
+            (474.0, 492.0, 1, 2.5, 20, 0), (480.0, 492.0, 2, 2.5, 100, 0),
+            # (the ring in the climb's open middle, round the crystal lift's landing circle -- Terrain/CrystalLift: no gap on any side, clear
+            # of the circle's 3.8 cells and of the climb's two turns over it)
+            (495.59, 481.47, 2, 1.42, 70, 0), (498.89, 482.42, 1, 1.52, 200, 0), (506.22, 473.39, 2, 1.11, 235, 0), (495.71, 474.09, 1, 2.5, 115, 0),
+            (501.2, 472.34, 1, 1.05, 290, 0), (504.26, 480.55, 2, 1.15, 335, 0), (499.13, 472.66, 1, 0.98, 95, 0), (504.09, 483.36, 2, 1.07, 125, 0),
+            (504.12, 482.06, 2, 0.91, 335, 0), (496.28, 482.09, 2, 1.43, 75, 0), (505.34, 472.81, 1, 1.3, 60, 0), (501.05, 472.38, 2, 0.84, 330, 0),
+            (500.59, 471.52, 1, 0.79, 245, 0), (505.59, 477.92, 2, 1.13, 5, 0), (497.39, 481.62, 1, 1.74, 165, 0)]
+crystals = [{'at': [round(x - OX, 2), round(z - OZ, 2)], 'body': b, 'scale': sc, 'turn': t, 'lean': l} for x, z, b, sc, t, l in CRYSTALS]
 arches = [{'at': [568.0 - OX, 530.0 - OZ], 'spread': 3.0}]
 
 # ---- the boost panel (RACEMOD.CPP boostpanel=: a car with two wheels on it is at 120 km/h at once, held a while): in the pit lane, past
