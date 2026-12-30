@@ -404,7 +404,7 @@ def frame(film, i, size=(640, 360), ss=1):
     for m, ft, fsize, jaw, lure, fname in fishes:
         at = M8.fish(s, m, ft, fsize, look=vec(STAND[0], y + 1.0, STAND[2]), jaw=jaw, name=fname, lure=lure)
         big = fsize > 0.5
-        s.lamp(at, vec(0.55, 1.35, 1.1) * (5.0 if big else 0.8), radius=0.3 * fsize + 0.02, rng=(5.0 if big else 0.7), shadow=big, clear=0.4 * fsize + 0.02)
+        s.lamp(at, vec(0.55, 1.35, 1.1) * (5.0 if big else 0.8), radius=0.3 * fsize + 0.02, rng=(5.0 if big else 0.7), shadow=False, clear=0.4 * fsize + 0.02)
         lures.append((at, 1.0 if big else 0.08))
     # Twinsen
     tp = twinsen_alive(film, t)
@@ -433,7 +433,7 @@ def frame(film, i, size=(640, 360), ss=1):
             e = C(*keys(u, [(0.0, vec(0.12, 0.80, 2.75)), (L, vec(0.18, 0.78, 2.62))]))
             s.look(e, vec(head[0] + 0.0, head[1] - 0.05, head[2]), 30)
             # the great fish's light, going off to the east and up
-            s.lamp(C(2.2 + 9.0 * u, 1.5 + 2.0 * u, 4.6 + 2.0 * u), vec(0.55, 1.35, 1.1) * 2.6 * math.exp(-u * 2.6), radius=0.3, rng=3.5, shadow=True)
+            s.lamp(C(2.2 + 9.0 * u, 1.5 + 2.0 * u, 4.6 + 2.0 * u), vec(0.55, 1.35, 1.1) * 2.6 * math.exp(-u * 2.6), radius=0.3, rng=3.5, shadow=2 if size[1] >= 700 else True)
             # (and a little of the lamp's light back off the floor and the gas, from by the lens: his eyes are never two holes)
             s.lamp(e + vec(-0.3, 0.25, 0.1), vec(1.0, 0.8, 0.62) * 0.55, radius=0.2, rng=1.9, shadow=False)
         elif name == 'arrive':
@@ -456,7 +456,7 @@ def frame(film, i, size=(640, 360), ss=1):
         # the hall's lamps on the housing's roof, and the hall's own light up through the hatch
         for hx, hz in ((-5.2, 5.0), (5.2, 5.0), (-5.2, -5.0), (5.2, -5.0)):
             s.lamp(vec(hx, LAND + 0.75, hz), vec(3.2, 2.5, 1.5) * 1.4, radius=0.2, rng=2.6, shadow=False)
-        s.lamp(vec(0, LAND - 2.2, 1.0), vec(2.4, 2.6, 2.4) * 2.0, radius=0.6, rng=4.5, shadow=True)
+        s.lamp(vec(0, LAND - 2.2, 1.0), vec(2.4, 2.6, 2.4) * 2.0, radius=0.6, rng=4.5, shadow=2 if size[1] >= 700 else True)
     cam = os.environ.get('LIFTFILM_CAM')            # (to look at something close up: eye and target in the cab's frame, the angle)
     if cam:
         c = [float(v) for v in cam.split(',')]
