@@ -581,6 +581,7 @@ def gas_top(x, z, t, dist, fp):
     return c + (hz - c) * far[..., None]
 
 
+HAZE_TOP = 4.9                # the thin haze over the billows: how far above the gas's level an eye begins to be in it
 BH = 3.4                      # the gas's top: its billows' height over its level
 
 
@@ -787,29 +788,34 @@ def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume, burst=Non
             T_ = np.exp(-0.0045 * np.minimum(seg, 2000.0))[..., None]
             img = img * T_ + np.array([0.40, 0.11, 0.055], np.float32) * (1 - T_)
     # the gas: the stretch of each ray between its two faces
-    # (its top, for an eye in it, is the billow the eye is under: going down through the billows there is no frame between
-    # "over the gas" and "in it" where the eye is shut in a billow with clear sky a frame later)
-    top = GAS + (float(gas_h(np.float64(o[0]), np.float64(o[2]), t, burst)) if GAS - 0.5 < o[1] < GAS + BH + 0.5 else 0.0)
+    # (the gas thins out upward through a haze over its billows, HAZE_TOP high: an eye going down through it sees the haze close
+    # in over several frames -- the billows near it fading into it -- and is in the gas with nothing changing at a stroke)
+    # (the ride down's: the ride up was finished before this and stays as it was, its eye never in the haze from above; and deep
+    # in the gas the haze over it is nothing to the eye)
+    top = GAS + (HAZE_TOP * min(1.0, max(0.0, (o[1] - (GAS - 12.0)) / 3.0)) if film == 'D' else 0.0)
     t_a = (top - o[1]) / dys; t_b = (GAS_LOW - o[1]) / dys
     t_in = np.maximum(np.minimum(t_a, t_b), 0.0); t_out = np.maximum(t_a, t_b)
-    inside = GAS_LOW < o[1] < top
+    inside = GAS_LOW < o[1] < GAS
     seg = np.clip(np.minimum(dep, t_out) - t_in, 0, None)
     seg = np.where(t_out > 0, seg, 0)
     seg = np.minimum(seg, 400.0)
-    above = o[1] >= top
+    above = o[1] >= GAS
     if above:
         # from over it the gas is a body of cloud: what stands in it sinks into its billows
         ccol, cov, cth = cloud_top(o, D, dep, t, burst)
+        mst = (min(1.0, max(0.0, (top - o[1]) / HAZE_TOP)) ** 2) if top > GAS else 0.0
+        ym = o[1] + D[..., 1] * np.minimum(np.minimum(dep, 400.0), 6.0) * 0.8
+        hazec = murk(ym).astype(np.float32)
+        ccol = ccol * (1 - mst) + hazec * mst
         kk = 0.12 + 0.75 * np.clip((cth - 2.0) / 20.0, 0, 1)
         al = cov * (1 - np.exp(-kk * np.clip(dep - cth, 0, 200.0)))
         img = img * (1 - al[..., None]) + ccol * al[..., None]
         # (and its mist round an eye that is down among the billows, thickening to what the gas is inside)
-        mst = min(1.0, max(0.0, (GAS + BH - o[1]) / BH))
         if mst > 0:
-            zone = np.where(dy > 0, (GAS + BH - o[1]) / dys, 1e9)
+            zone = np.where(dy > 0, (top - o[1]) / dys, 1e9)
             sg = np.minimum(np.minimum(np.minimum(dep, cth), zone), 400.0)
-            Tm = np.exp(-0.085 * mst * mst * sg)[..., None]
-            img = img * Tm + (murk(0.0) * 0.95).astype(np.float32) * (1 - Tm)
+            Tm = np.exp(-0.085 * mst * sg)[..., None]
+            img = img * Tm + hazec * (1 - Tm)
     if seg.max() > 0 and not above:
         N3 = noise3()
         # wisps: the gas's thickness sampled along the ray, in the world (they stream past as the cab moves through them)
