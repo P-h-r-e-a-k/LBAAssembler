@@ -551,7 +551,7 @@ def polish_frame(s, u, L):
     if rub > 0.02:
         s.ellipsoid('cloth', 'rag', rh + vec(0, -0.03, 0), (0.09, 0.02, 0.07), k=0.02)
     e = spline(u, [(0.0, vec(9.9, 1.05, 3.2)), (L, vec(9.7, 1.0, 3.1))])
-    s.look(e, spline(u, [(0.0, vec(7.2, 1.0, 1.95)), (1.2, vec(7.2, 0.98, 1.98)), (L, vec(7.25, 0.9, 2.05))]), 36)
+    s.look(e, spline(u, [(0.0, vec(7.2, 1.0, 1.95)), (1.2, vec(7.2, 0.98, 1.98)), (L, vec(7.25, 0.9, 2.05))]), 30)
     s.post = dict(glow=0.25, t=t)
 
 
@@ -594,7 +594,7 @@ def creeper_frame(s, u, L):
     # Twinsen: looking down at her, caught; a sheepish grin, his hand to the back of his head
     sheep = keys(t, [(17.0, 0.0), (17.8, 1.0)])
     at = TW_CAUGHT; yaw = 180 - 34
-    pose = dict(head_pitch=(14 - 4 * sheep) if t < CREEPER_CUT else (34 - 8 * sheep), head_yaw=4 + 8 * sheep, lean=keys(t, [(16.3, 14.0), (17.0, 34.0), (19.3, 30.0), (19.6, 12.0)]), smile=-0.3 + 1.1 * sheep, mouth_open=0.12 * sheep, cheeks=0.6 * sheep,
+    pose = dict(head_pitch=(14 - 4 * sheep) if t < CREEPER_CUT else (34 - 8 * sheep), head_yaw=4 + 8 * sheep, lean=keys(t, [(16.3, 14.0), (17.0, 34.0), (17.7, 34.0), (18.1, 24.0), (19.3, 27.0), (19.6, 12.0)]), head_roll=7 * sheep, smile=-0.3 + 1.1 * sheep, mouth_open=0.12 * sheep, cheeks=0.6 * sheep,
                 brow_up=0.7, brow_in=0.5 * sheep, lids=0.1, hunch=1.2 * sheep, gaze=(0.0, -0.8 if t < CREEPER_CUT else -0.3), mouth_wide=1.0 + 0.2 * sheep, lid_tilt=6 + 8 * sheep)
     m = T(*at) @ Ry(yaw) @ T(0, M.HIP_H, 0)
     head_back = (m @ np.array([0.1, 0.72, -0.13, 1.0]))[:3]
@@ -604,7 +604,7 @@ def creeper_frame(s, u, L):
     twinsen(s, at, yaw, live(pose, t, 1), hands=hands)
     if t < CREEPER_CUT:        # near her, a little above: she rolls out into the picture, his legs beside her
         v = t - T0('creeper')
-        s.look(spline(v, [(0.0, vec(8.5, 1.4, 1.35)), (CREEPER_CUT - T0('creeper'), vec(8.35, 1.32, 1.45))]), b['head'] * vec(0, 0, 1) * 0.5 + vec(7.02, 0.83, 1.3), 38)
+        s.look(spline(v, [(0.0, vec(8.5, 1.4, 1.35)), (CREEPER_CUT - T0('creeper'), vec(8.35, 1.32, 1.45))]), b['head'] * vec(0, 0, 1) * 0.5 + vec(7.02, 0.9, 1.3), 39)
     else:                      # wider: the two of them, the lamp taken, she rolls back under
         e = spline(u, [(0.0, vec(9.9, 0.55, 2.95)), (L, vec(9.6, 0.55, 2.9))])
         s.look(e, vec(7.0, 0.64, 2.55), 30)
@@ -740,7 +740,7 @@ def raph_frame(s, u, L):
         for k in range(2 if j % 2 else 1):
             s.torus('kerb_tyres%d' % j, 'tyre', KERB + vec(-1.7 + j * 0.56, 0.12 + 0.08 + k * 0.16, 0.42), 0.17, 0.08)
     for tp in RAPH_PASSES + (32.6,):
-        x = KERB[0] + (t - tp) * 21.0
+        x = KERB[0] + (t - tp) * 12.0             # (at 21 m a second he was in the picture for one frame)
         if abs(x - KERB[0]) < 16:
             raph_car(s, x, KERB[2] + 1.75 + 0.1 * math.sin(tp), t, look=-40)
     itch = keys(t, [(35.9, 0.0), (36.7, 1.0)])                   # his hands come up to the wheel
