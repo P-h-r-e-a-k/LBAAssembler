@@ -560,6 +560,9 @@ def polish_frame(s, u, L):
 CREEPER_CUT = 19.3         # (film time) from her face to the two of them
 
 
+ARM_OUT = float(os.environ.get('AOUT', 0.22))
+
+
 def creeper_frame(s, u, L):
     """She rolls out at his feet, looks up at him, the spanner in her hand ("Nothing to fix? Who do you think has been under
     your car all year?"); he grins, caught; she picks the lamp up, gives him a look, rolls back under."""
@@ -602,7 +605,8 @@ def creeper_frame(s, u, L):
     head_back = (m @ np.array([0.1, 0.72, -0.13, 1.0]))[:3]
     rest = (m @ np.array([0.2, 0.02, 0.0, 1.0]))[:3]
     scr = keys(t, [(17.6, 0.0), (18.3, 1.0), (20.6, 1.0), (21.2, 0.3)])
-    hands = dict(hand_r=(mix(rest, head_back, scr) + vec(0, 0.012 * math.sin(t * 11.0) * scr, 0), mix(vec(0, -1, 0), vec(-0.3, 0.4, -0.6), scr), mix(vec(-1, 0, 0), vec(0.2, -0.3, 1.0), scr), 0.35, 0.3))
+    side_out = (m @ np.array([1.0, 0.0, 0.0, 0.0]))[:3] * ARM_OUT * math.sin(math.pi * scr)         # (the hand goes up round his side, not as a fist across his chest)
+    hands = dict(hand_r=(mix(rest, head_back, scr) + side_out + vec(0, 0.012 * math.sin(t * 11.0) * scr, 0), mix(vec(0, -1, 0), vec(-0.3, 0.4, -0.6), scr), mix(vec(-1, 0, 0), vec(0.2, -0.3, 1.0), scr), 0.35, 0.3))
     twinsen(s, at, yaw, live(pose, t, 1), hands=hands)
     if t < CREEPER_CUT:        # near her, a little above: she rolls out into the picture, his legs beside her
         v = t - T0('creeper')
@@ -833,9 +837,9 @@ def swing(t, k=0.0):
     return 4 + 10 * math.sin(t * 1.9 + k)       # (more forward than back: a shin swung back goes into the wall)
 
 
-def wheel_hands(turn, on, t):
+def wheel_hands(turn, on, t, low=0.0):
     """His hands on a wheel that isn't there, in his seat's frame (on: 0 on his knees .. 1 steering)."""
-    wc = vec(0, 0.27, 0.36)              # (low: from the sea's side a higher wheel puts his fists across his chin)
+    wc = vec(0, 0.27 - low, 0.36 + 0.3 * low)              # (low: from the sea's side a higher wheel puts his fists across his chin)
     a = math.radians(turn)
     out = {}
     for side, key in ((-1, 'hand_l'), (1, 'hand_r')):
@@ -866,6 +870,9 @@ def quay_frame(s, u, L):
 LEAN_FROM, LEAN_TO, CAUGHT = 47.9, 50.35, 50.6
 
 
+WHEEL_LOW = float(os.environ.get('WLOW', 0.19))
+
+
 def tip_at(t):
     """How far he has tipped to his side (degrees): into the bend, further, over; hauled back."""
     return keys(t, [(47.0, 0.0), (LEAN_FROM, 6.0), (49.3, 26.0), (LEAN_TO, 47.0), (CAUGHT, 44.0), (51.25, -4.0), (51.7, 0.0)])
@@ -888,7 +895,7 @@ def couple_acting(s, t):
         tw['lids'] = 1.0 - 0.72 * peek
         tw['gaze'] = (-0.55 * peek, 0.05)
     speaking(tw, t, 8)
-    hands = wheel_hands(turn_w, on, t)
+    hands = wheel_hands(turn_w, on, t, WHEEL_LOW if s.shot == 'catch' else 0.0)       # (square on and from below, the catch's camera has his near fist under his chin)
     # Zoe: calm, looking out to sea; her arm goes out and takes his jumper; then she turns to him
     grab = keys(t, [(LEAN_TO - 0.2, 0.0), (LEAN_TO + 0.05, 1.0), (51.6, 1.0), (52.2, 0.0)])
     zturn = keys(t, [(45.0, 46.0), (48.4, 44.0), (49.2, 4.0), (51.3, 2.0), (51.9, 40.0), (54.7, 42.0)])
