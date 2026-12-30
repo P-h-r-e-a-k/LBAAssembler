@@ -1184,7 +1184,11 @@ def render_frame(i, out_png, size=(640, 360), ss=1, work=WORK, threads=None):
             env['FERRYFILM_SMOOTH_SHADOW'] = '1'
         if threads:
             env['OMP_NUM_THREADS'] = str(threads)
-        subprocess.run([RENDER, scn, ppm, dep], check=True, env=env)
+        exe = RENDER
+        if name in SMOOTH_SUN:              # (render.c: the sun's shadow without teeth along its edge; the renderer built with it)
+            env['FERRYFILM_SMOOTH_SUN'] = '1'
+            exe = RENDER_SUN
+        subprocess.run([exe, scn, ppm, dep], check=True, env=env)
         rgb = np.asarray(Image.open(ppm).convert('RGB'), float) / 255.0
         dep_a = np.fromfile(dep, np.float32).reshape(size[1], size[0])
         post = dict(s.post)
@@ -1202,6 +1206,10 @@ def render_frame(i, out_png, size=(640, 360), ss=1, work=WORK, threads=None):
 
 
 SMOOTH_SHADOW = ()
+# The shots drawn with the sun's smooth shadow: those of which no finished frame existed when the renderer got it (the title
+# and the wall were drawn or under way; a shot is never half one and half the other). The clouds and the workshop are film6's own.
+SMOOTH_SUN = tuple(x for x in os.environ.get('SUN_SHOTS', 'polish,creeper,tavern,tim,raph,quay,steer,catch,drop').split(',') if x)
+RENDER_SUN = os.environ.get('OPENINGFILM_RENDER_SUN', os.path.join(os.path.dirname(RENDER), 'render_sun.exe'))
 
 
 def table():
