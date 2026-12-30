@@ -57,6 +57,15 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
 `libsmacker` is `native/lba2-classic-community/LIB386/libsmacker`. Python needs numpy and Pillow (and imageio-ffmpeg for
 `--mp4`). `FERRYFILM_ASSETS` and `FERRYFILM_RENDER` name the islands' folder and the renderer if they are elsewhere.
 
+## The lift's two films
+
+`film8.py` (the ride down `D`, the ride up `U`; its set `render/sets8.py`, the fish `render/models8.py`, the sound `sound8.py`): the gas under the
+platform is marched in `film8.py` itself, one thread of numpy, so three frames at a time go quicker than three threads on one.
+
+    set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=1
+    python film8.py frames D W/final_D --size 1920x1080 --ss 3 --jobs 3          (and U)
+    python make_film.py W/final_D W/out LIFTD --film film8d --sheet --mp4         (LIFTU: film8u)
+
 ## The parts
 
 - `film1.py` -- the storyboard (`SHOTS`) and every frame's scene: cameras, Twinsen's acting, the fin's path, and the island in
