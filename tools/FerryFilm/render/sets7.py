@@ -246,6 +246,7 @@ def bed2(s):
     s.ellipsoid(d, 'bed_duvet', (0.02, -0.06, 1.2), (0.2, 0.17, 0.3), k=0.12)
     s.ellipsoid(d, 'bed_duvet', (BED2_ZOE_X, -0.09, 0.7), (0.22, 0.13, 0.42), k=0.12)
     s.ellipsoid(d, 'bed_duvet', (BED2_ZOE_X - 0.03, -0.08, 1.2), (0.17, 0.14, 0.3), k=0.12)
+    s.ellipsoid(d, 'bed_duvet', (BED2_ZOE_X, -0.03, 0.57), (0.17, 0.18, 0.19), k=0.12)                # (her belly's small hill)
     s.capsule(d, 'bed_duvet_dark', (x0 + 0.07, -0.075, 0.36), (x1 - 0.07, -0.075, 0.36), 0.045, k=0.05)
     step = 0.21
     for sgn in (-1, 1):

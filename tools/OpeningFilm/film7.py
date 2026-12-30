@@ -361,6 +361,7 @@ def picture(name, size=(560, 700)):
     png = os.path.join(WORK, 'pic7_%s.png' % name)
     if os.path.exists(png):
         return png
+    M7.SLIM = True              # (a year ago and more: she not yet expecting)
     s = base_scene(size, 2)
     if name == 'hero':
         s.set_night(cover=0.0, stars=1.0)
@@ -413,6 +414,7 @@ def picture(name, size=(560, 700)):
         s.look(vec(0.0, 2.05, 2.3), vec(0.0, 2.02, 0), 30)
         s.post = dict(glow=0.3, t=0.0)
     _render_scene(s, png)
+    M7.SLIM = False
     return png
 
 
@@ -819,7 +821,7 @@ def sit_tw(s, pose, roll=0.0, hands=None):
 
 def sit_zo(s, pose, arms=None, swing=(0.0, 0.0)):
     with s.push(T(ZO_SEAT, WALL_TOP + 0.005, SEAT_Z) @ Ry(180)):
-        return F6.zoe_sitting(s, pose, arms, swing)
+        return M7.zoe_sitting(s, pose, arms, swing)
 
 
 def zo_local(q):
@@ -1103,11 +1105,22 @@ def bed_frame(s, u, L):
     arms = {}
     for side, key in ((-1, 'l'), (1, 'r')):
         rest = vec(side * 0.13, -0.3, 0.2 + 0.004 * breath)
-        grip = vec(side * 0.15 * math.cos(turn), -0.3 + side * 0.15 * math.sin(turn), 0.27)
+        grip = vec(side * 0.15 * math.cos(turn), -0.3 + side * 0.15 * math.sin(turn), 0.25)
         arms[key] = (mix(rest, grip, steer), mix(vec(-side * 0.6, -0.7, 0.2), vec(-side * 0.25 * math.cos(turn) - 0.3 * math.sin(turn) * side, 1.0, 0.25), steer),
                      mix(vec(0, -0.2, -1), vec(-side, 0, 0.3), steer), 0.35 + 0.55 * steer, 0.25 * (1 - steer))
     with s.push(T(0, -0.035 + 0.003 * breath, 0.26) @ Rx(-80)):
-        head = M3.twinsen_bust(s, face, 'pyjamas', arms)
+        head = M3.twinsen_bust(s, face, 'pyjamas', None)
+        # his arms: the upper arms lie along his sides (the bust's own), each forearm from the elbow there to the hand
+        # (a whole arm bent to a hand this near makes a ball of the upper arm)
+        for side, key in ((-1, 'l'), (1, 'r')):
+            palm, fw, pn, curl, spread = arms[key]
+            el = vec(side * 0.202, -0.205, 0.02)
+            wr = palm - unit(fw) * 0.035
+            g = 'tw_arm_' + key
+            s.sphere(g, 'pj', el, 0.05, k=0.035)
+            s.rcone(g, 'pj', el, wr, 0.05, 0.038, k=0.035)
+            s.torus('tw_cuff_' + key, 'pj_band', (0, 0, 0), 0.034, 0.011, rot=align_y(wr, wr + wr - el))
+            M3.hand3(s, 'tw_hand_' + key, side, palm, fw, pn, curl, spread, 0.0, 'tw3_skin')
     # Zoe beside him, in her nightdress, asleep with a smile; his steering wakes one eye: she looks, shuts it again, fondly
     recolour(s, 'zo_suit', srgb(226, 214, 236))
     recolour(s, 'tw3_skin', srgb(226, 158, 112)); recolour(s, 'tw3_lid', srgb(214, 146, 102))        # (the films' tan goes to mud in the night's blue)
@@ -1115,7 +1128,7 @@ def bed_frame(s, u, L):
     s.box('wall_side', 'wall_wood', (2.26, -0.42, 1.0), (0.03, 0.06, 2.0), rnd=0.01)
     peek = keys(t, [(STEER + 0.5, 0.0), (STEER + 0.9, 1.0), (GROWL - 0.35, 1.0), (GROWL - 0.05, 0.0)])
     zo = zoe_face(('smiling', 0.5 + 0.4 * keys(t, [(GROWL - 0.3, 0.0), (GROWL, 1.0)])))
-    zo.update(lids=1.0 - 0.55 * peek, shut_curve=-0.5, head_yaw=-18 - 12 * peek, head_roll=-4, head_pitch=4, gaze=(-0.7 * peek, 0.0), brow_up=0.5 * peek, brow_asym=0.5 * peek,
+    zo.update(lids=1.0 - 0.66 * peek, shut_curve=-0.5, head_yaw=-18 - ZO_PEEK_YAW * peek, head_roll=-4, head_pitch=4 + ZO_PEEK_PITCH * peek, gaze=(ZO_PEEK_GAZE[0] * peek, ZO_PEEK_GAZE[1] * peek), brow_up=0.5 * peek, brow_asym=0.5 * peek,
               mouth_open=0.0)
     with s.push(T(S7.BED2_ZOE_X, -0.05 + 0.003 * math.sin(t * 1.4 + 1.0), 0.27) @ Rx(-82)):
         M3.zoe_bust(s, zo)
@@ -1128,6 +1141,9 @@ def bed_frame(s, u, L):
     s.look(e, spline(u, [(0.0, vec(0.3, 0.03, 0.18)), (L, vec(0.27, 0.05, 0.14))]), 50)
     s.post = dict(glow=0.3, t=t)
     s.fade = keys(u, [(0.0, 0.0), (0.5, 1.0)])
+
+
+ZO_PEEK_YAW = float(os.environ.get('ZPY', 28)); ZO_PEEK_PITCH = float(os.environ.get('ZPP', 0)); ZO_PEEK_GAZE = (float(os.environ.get('ZGX', 0.8)), float(os.environ.get('ZGY', 0)))
 
 
 BUILD = dict(title=title_frame, quay=quay_frame, steer=steer_frame, catch=catch_frame, drop=drop_frame, rainhouse=rainhouse_frame, window=window_frame, lightout=lightout_frame, bed=bed_frame, tavern=tavern_frame, tim=tim_frame, raph=raph_frame, wall=wall_frame, polish=polish_frame, creeper=creeper_frame)
