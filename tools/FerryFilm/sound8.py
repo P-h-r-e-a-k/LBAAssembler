@@ -164,7 +164,43 @@ def step(vol=1.0):
             + 0.2 * np.sin(2 * np.pi * 610 * t) * np.exp(-t * 30)) * vol
 
 
-def soundtrack(film='D'):
+def tap(vol=1.0):
+    """A finger's end on the windscreen's frame."""
+    t = secs(0.05)
+    return (np.sin(2 * np.pi * 1900 * t) * np.exp(-t * 160) + 0.6 * shaped_noise(len(t), 1500, 6000) * np.exp(-t * 300)) * vol
+
+
+def click(vol=1.0):
+    """The headlamps' switch: a snap, and the lamps' relay after it."""
+    t = secs(0.09)
+    one = lambda t0, f: np.sin(2 * np.pi * f * (t - t0)) * np.exp(-np.clip(t - t0, 0, None) * 190) * (t >= t0)
+    return (one(0.0, 2600) + 0.5 * one(0.0, 4100) + 0.7 * one(0.035, 1700) + 0.6 * shaped_noise(len(t), 2000, 7000) * np.exp(-t * 240)) * vol
+
+
+def slide(vol=1.0):
+    """His overalls down the seat's back."""
+    n = int(0.4 * RATE); t = np.arange(n) / RATE
+    return bandpass(shaped_noise(n, 600, 3800, -0.2), 700, 3200) * np.sin(np.pi * t / 0.4) ** 1.5 * (0.7 + 0.3 * np.sin(2 * np.pi * 31 * t)) * vol
+
+
+def engine_start(dur, vol=1.0):
+    """The buggy's starter, two turns of it, and the engine catching: a small flat twin, a little rough."""
+    n = int(dur * RATE); t = np.arange(n) / RATE
+    crank = 0.2
+    st = saw(2 * np.pi * 620 * t) * (0.55 + 0.45 * np.sin(2 * np.pi * 13 * t)) * (t < crank) * np.clip(t / 0.02, 0, 1)
+    st = bandpass(st, 500, 3200) * 0.5
+    v = np.clip((t - crank * 0.8) / 0.12, 0, 1)                       # the engine, once it has caught
+    f = 27 + 16 * np.exp(-np.clip(t - crank, 0, None) * 5.0)          # (a flare of revs, settling)
+    ph = 2 * np.pi * np.cumsum(f) / RATE
+    fire = np.clip(np.sin(ph), 0, 1) ** 6
+    body = lowpass(fire * (1 + 0.25 * rng.standard_normal(n)), 240) * 3.0 + 0.35 * np.sin(ph * 2 + 0.6) + 0.2 * np.sin(ph * 3)
+    rasp = bandpass(shaped_noise(n, 300, 2600), 400, 2200) * fire * 0.8
+    return (st + (body + rasp) * v * 0.6) * vol
+
+
+def soundtrack(film='D', car=False):
+    """car: the ride in his car (film8c.py's films) -- no steps on the cab's plate; his fingers drumming, the headlamps' switch,
+    his slide down the seat, the engine started as the cab lands."""
     total = F.total(film) / F.FPS
     mix = Mix(total)
     n = len(mix.l)
@@ -195,8 +231,9 @@ def soundtrack(film='D'):
         mix.add(m('murk', F.SEES - 0.1), wash(2.6), 0.30, -0.2)
         mix.add(m('murk', 2.55), wash(1.0, 1.0, 80, 1100), 0.26, 0.45)          # the tail
         mix.add(m('murk', F.RECOIL - 0.02), gasp(), 0.2, -0.1)
-        mix.add(m('murk', F.RECOIL + 0.12), step(), 0.16, -0.1)
-        mix.add(m('murk', F.RECOIL + 0.28), step(0.8), 0.14, -0.2)
+        if not car:
+            mix.add(m('murk', F.RECOIL + 0.12), step(), 0.16, -0.1)
+            mix.add(m('murk', F.RECOIL + 0.28), step(0.8), 0.14, -0.2)
         mix.add(m('murk', 2.95), pip(1500, 2300), 0.08, -0.5)
         mix.add(m('murk', 3.15), pip(1700, 2600, 0.09), 0.07, -0.2)
         mix.add(m('murk', 3.38), pip(1600, 2500, 0.08), 0.05, 0.3)
@@ -205,13 +242,22 @@ def soundtrack(film='D'):
             at = m('murk', F.RECOIL + 0.35) + k * 0.43
             mix.add(at, heart(), 0.24 * (1.0 - 0.1 * k), 0.0)
         mix.add(m('face', 0.48), gulp(), 0.14, 0.0)
-        mix.add(m('face', 1.05), step(0.6), 0.10, 0.1)
-        mix.add(m('face', 1.3), step(0.5), 0.09, 0.0)
+        if not car:
+            mix.add(m('face', 1.05), step(0.6), 0.10, 0.1)
+            mix.add(m('face', 1.3), step(0.5), 0.09, 0.0)
         # the landing
         mix.add(m('arrive', F.LAND_AT - 0.75), creak(0.8, 1.0, 520), 0.05, 0.1)
         mix.add(m('arrive', F.LAND_AT), clunk(), 0.36, 0.0)
         hiss = shaped_noise(int(0.5 * RATE), 1800, 6500) * np.exp(-np.arange(int(0.5 * RATE)) / RATE * 7)
         mix.add(m('arrive', F.LAND_AT + 0.06), hiss, 0.06, 0.0)
+        if car:
+            import film8c as FC
+            for k in range(3):                      # (his fingers on the screen's frame: film8c's beat)
+                mix.add(m('sink', (k + 0.25) / 3.4), tap(), 0.05 * (1.0 if k < 2 else 0.8), -0.25)
+            mix.add(m('sink', FC.HEAD_ON), click(), 0.2, 0.15)
+            mix.add(m('murk', F.RECOIL + 0.02), slide(), 0.11, -0.1)
+            mix.add(m('face', 1.0), slide(0.7), 0.08, 0.0)
+            mix.add(total - 0.6, engine_start(0.62), 0.3, 0.0)
         return master(mix, total, fade_in=0.25, fade_out=0.45)
     mix.add(0.04, clunk(), 0.34, 0.0)
     mix.add(m('rise', 0.5), pip(1500, 2300), 0.09, 0.5)
@@ -236,11 +282,11 @@ LEVEL = dict(D=0.82, U=0.84)        # (each film's gain to the level the films a
 CEILING = 0.66                    # (no sample over this: the true peak stays under -3 dB)
 
 
-def final(film='D'):
+def final(film='D', car=False):
     """The film's sound as it goes into the film file: int16 stereo (interleaved) at 44,100 Hz -- soundtrack()'s, its samples
     doubled without adding anything above what it had (through its spectrum), brought to the films' level, its few peaks eased
     under the ceiling."""
-    x = soundtrack(film).astype(np.float64).reshape(-1, 2) / 32768.0
+    x = (soundtrack(film, car) if car else soundtrack(film)).astype(np.float64).reshape(-1, 2) / 32768.0
     n = len(x)
     y = np.stack([np.fft.irfft(np.fft.rfft(x[:, c]), 2 * n) * 2.0 for c in (0, 1)], 1) * LEVEL[film]
     knee = 0.5
@@ -251,15 +297,16 @@ def final(film='D'):
 
 if __name__ == '__main__':
     film, out = sys.argv[1], sys.argv[2]
+    car = '--car' in sys.argv
     if '--final' in sys.argv:
         if '--gain' in sys.argv:
             LEVEL[film] = float(sys.argv[sys.argv.index('--gain') + 1])
-        pcm = final(film)
+        pcm = final(film, car)
         with wave.open(out, 'wb') as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(OUT_RATE); w.writeframes(pcm.tobytes())
         print('wrote', out, len(pcm) // 2 / OUT_RATE, 's, peak', int(np.abs(pcm).max()))
         sys.exit(0)
-    pcm = soundtrack(film)
+    pcm = soundtrack(film, car)
     with wave.open(out, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(pcm.tobytes())
     print('wrote', out, len(pcm) // 2 / RATE, 's, peak', int(np.abs(pcm).max()))

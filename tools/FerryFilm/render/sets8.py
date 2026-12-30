@@ -370,9 +370,11 @@ def foot_glow_mesh(path):
     me.write(path)
 
 
-def cab_mesh(path):
+def cab_mesh(path, drive=False):
     """The cab (its floor's top at y 0, the gate toward +z): teal tubes with ball joints, wire mesh on its back and sides, a low
-    gate in front (two rails and mesh under them), a roof frame with the cables' hitch, guide shoes on the rails, the underframe."""
+    gate in front (two rails and mesh under them), a roof frame with the cables' hitch, guide shoes on the rails, the underframe.
+    drive: the cab as he rides it in his car, driven in at one end and out at the other -- a gate at its back as well, in the
+    place of the mesh there."""
     me = Mesh()
     X, Z, H = CAB_X, CAB_Z, CAB_H
     posts = [(-X, -Z), (X, -Z), (X, Z), (-X, Z)]
@@ -383,7 +385,7 @@ def cab_mesh(path):
         (xa, za), (xb, zb) = posts[i], posts[(i + 1) % 4]
         me.tube(TEAL, (xa, H, za), (xb, H, zb), 0.05, 12)
         me.tube(TEAL_DARK, (xa, 0.0, za), (xb, 0.0, zb), 0.06, 12)
-        if i != 2:                                    # a waist rail on the back and the sides
+        if i != 2 and not (drive and i == 0):         # a waist rail on the back and the sides
             me.tube(TEAL, (xa, 1.15, za), (xb, 1.15, zb), 0.035, 10)
     # the roof frame: two beams fore and aft, one across, the hitch on it
     for sx in (-0.55, 0.55):
@@ -409,17 +411,19 @@ def cab_mesh(path):
                     continue
                 qa = pa + dv * t0; qb = pa + dv * t1
                 me.tube(STEEL, a + d * qa[0] + vec(0, y0 + qa[1], 0), a + d * qb[0] + vec(0, y0 + qb[1], 0), r, 5, caps=False)
-    mesh_wall((-X, 0, -Z), (X, 0, -Z), 0.06, H - 0.05)
+    if not drive:
+        mesh_wall((-X, 0, -Z), (X, 0, -Z), 0.06, H - 0.05)
     mesh_wall((-X, 0, -Z), (-X, 0, Z), 0.06, H - 0.05)
     mesh_wall((X, 0, -Z), (X, 0, Z), 0.06, H - 0.05)
     # the gate: two leaves that meet in the middle, each a frame of orange tube (the game's orange handles) with mesh in it
-    for sx in (-1, 1):
-        x0, x1 = sx * (X - 0.08), sx * 0.03
-        me.tube(ORANGE, (x0, GATE_H, Z), (x1, GATE_H, Z), 0.04, 12)
-        me.tube(ORANGE, (x0, 0.12, Z), (x1, 0.12, Z), 0.03, 10)
-        me.tube(ORANGE, (x1, 0.12, Z), (x1, GATE_H, Z), 0.03, 10)
-        me.ball(ORANGE, (x1, GATE_H, Z), 0.05, 6)
-        mesh_wall((min(x0, x1), 0, Z), (max(x0, x1), 0, Z), 0.14, GATE_H - 0.02, step=0.13, r=0.007)
+    for gz in ((Z, -Z) if drive else (Z,)):
+        for sx in (-1, 1):
+            x0, x1 = sx * (X - 0.08), sx * 0.03
+            me.tube(ORANGE, (x0, GATE_H, gz), (x1, GATE_H, gz), 0.04, 12)
+            me.tube(ORANGE, (x0, 0.12, gz), (x1, 0.12, gz), 0.03, 10)
+            me.tube(ORANGE, (x1, 0.12, gz), (x1, GATE_H, gz), 0.03, 10)
+            me.ball(ORANGE, (x1, GATE_H, gz), 0.05, 6)
+            mesh_wall((min(x0, x1), 0, gz), (max(x0, x1), 0, gz), 0.14, GATE_H - 0.02, step=0.13, r=0.007)
     # guide shoes: a fork round each rail, top and bottom
     for sx in (-1, 1):
         for y in (0.15, H - 0.1):
@@ -452,7 +456,8 @@ def build(assets):
     """The set's files (made if they aren't there): {name: path}."""
     os.makedirs(assets, exist_ok=True)
     out = {}
-    for name, fn in (('tower', tower_mesh), ('head', head_mesh), ('foot', foot_mesh), ('foot_glow', foot_glow_mesh), ('cab', cab_mesh), ('drum', drum_mesh)):
+    for name, fn in (('tower', tower_mesh), ('head', head_mesh), ('foot', foot_mesh), ('foot_glow', foot_glow_mesh), ('cab', cab_mesh), ('drum', drum_mesh),
+                     ('cabc', lambda p: cab_mesh(p, drive=True))):
         p = os.path.join(assets, 'lift_%s_v%d.tri' % (name, VERSION))
         if not os.path.exists(p):
             fn(p)
@@ -485,11 +490,11 @@ def drum(s, files, cab_y):
     s.mesh(files['drum'], T(0, SHEAVE_Y, DRUM_Z) @ Rx(math.degrees((TOP - cab_y) / DRUM_R)), smooth_deg=50, spec=0.4, shin=40)
 
 
-def cab(s, files, y, lamp=1.0, sway=0.0):
+def cab(s, files, y, lamp=1.0, sway=0.0, drive=False):
     """The cab with its floor's top at height y: its tubes and mesh (the file), its floor (a plate with raised treads, a yellow
     edge at the gate), its lamp's glass, the two cables up to the sheaves. sway: a tilt, degrees (a jolt)."""
     m = T(0, y, 0) @ Rz(sway)
-    s.mesh(files['cab'], m, smooth_deg=50, spec=0.4, shin=40)
+    s.mesh(files['cabc' if drive else 'cab'], m, smooth_deg=50, spec=0.4, shin=40)
     with s.push(m):
         g = 'cab_floor'
         s.rbox(g, 'cab_floor', (0, -0.06, 0), (CAB_X + 0.02, 0.06, CAB_Z + 0.02), R=0.08, rnd=0.02)
@@ -497,6 +502,8 @@ def cab(s, files, y, lamp=1.0, sway=0.0):
             z = -CAB_Z + 0.3 + i * (2 * CAB_Z - 0.6) / 8
             s.capsule(g, 'cab_tread', (-CAB_X + 0.25, -0.012, z), (CAB_X - 0.25, -0.012, z), 0.018, k=0.01)
         s.rbox('cab_edge', 'cab_edge', (0, 0.0, CAB_Z - 0.1), (CAB_X - 0.12, 0.012, 0.07), R=0.03, rnd=0.008)
+        if drive:
+            s.rbox('cab_edge', 'cab_edge', (0, 0.0, -CAB_Z + 0.1), (CAB_X - 0.12, 0.012, 0.07), R=0.03, rnd=0.008)
         s.ellipsoid('cab_lamp', 'lamp_glass' if lamp > 0.5 else 'lamp_off', (LAMP_AT[0], LAMP_AT[1] - 0.02, LAMP_AT[2]), (0.05, 0.07, 0.05))
     for sx in (-0.3, 0.3):
         a = (m @ np.array([sx, CAB_H, 0, 1.0]))[:3]

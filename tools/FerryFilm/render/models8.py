@@ -2,6 +2,7 @@
 in the gas -- a great fish of the undergas, after the one the game's own film of the ride shows (ASCENSEU: a spiny fish with a
 heavy jaw gliding by the cage), here with a lantern on a stalk before it: the first that is seen of it."""
 import math
+import os
 import numpy as np
 from scenelib import *
 import models as M
@@ -163,4 +164,118 @@ def fish(s, m, t=0.0, size=1.0, look=None, jaw=0.25, name='fish', lure=1.0, beat
             s.sphere(name + '_lure', 'lure_stalk', bulb, 0.3)
         out = s.world(bulb)
     s.kmul = old_k
+    return out
+
+
+# ---------------------------------------------------------------- his car, for the rides he takes at its wheel (film8c.py)
+# The ferry films' car (models.car: the game's buggy made round, its wheels, screen and steering wheel built), with what those
+# films never needed, since nobody sits in theirs: a seat. Where the game's body has its driver, models.car_mesh leaves the lower
+# half of him behind as a green lump over the cockpit's floor; here that is cut away and a padded seat stands in the tub.
+CAR_SEAT = (0.0, 0.285, -0.165)     # where he sits (the car's frame, metres): his hips' place on the cushion
+CAR_HUB = (0.0, 0.475, 0.13)        # the steering wheel's middle (models.car's)
+CAR_WHEEL_R = 0.068
+
+
+def car_files(assets, src):
+    """The car's files in `assets` (made from `src`, the game's body 14 as Export writes it, if they aren't there): the shell's
+    path (its _trim, _tyres and _metal beside it, as models.car wants them)."""
+    import shutil
+    out = os.path.join(assets, 'lift_car_v3.tri')
+    if os.path.exists(out):
+        return out
+    os.makedirs(assets, exist_ok=True)
+    raw = os.path.join(assets, 'lift_car_src.%d.tri' % os.getpid())
+    M.car_mesh(src, raw)
+    mats, tris = read_tri(raw)
+    green = [i for i, m in enumerate(mats) if m[1] > m[0] + 25 and m[1] > m[2] + 15]
+    keep = []
+    for t in tris:
+        v = t['v'][:, :3]
+        lump = int(t['m']) in green and v[:, 1].max() > 215 and np.abs(v[:, 0]).max() < 300 and v[:, 2].min() > -345 and v[:, 2].max() < 235
+        if not lump:
+            keep.append(t)
+    write_tri_raw(out + '.%d' % os.getpid(), mats, np.array(keep, dtype=tris.dtype))
+    for tail in ('_trim', '_tyres', '_metal'):
+        a = raw[:-4] + tail + '.tri'
+        if os.path.exists(a):
+            shutil.copyfile(a, out[:-4] + tail + '.tri')
+            os.remove(a)
+    os.remove(raw)
+    os.replace(out + '.%d' % os.getpid(), out)
+    return out
+
+
+def car_materials(s):
+    m = s.mat
+    m('car8_seat', srgb(40, 104, 66), 0.2, 16)
+    m('car8_seam', srgb(24, 70, 44), 0.15, 12)
+    m('car8_tub', srgb(44, 40, 40), 0.15, 12)
+    m('car8_lens_on', (9.0, 8.2, 5.4), 0, 1, flags=GLOW)
+    m('car8_lens_warm', (1.6, 0.8, 0.22), 0, 1, flags=GLOW)
+
+
+def car(s, tri, m, lamps=0.0):
+    """His car, m its frame in the world (metres: the nose at +z, the wheels on y 0). lamps: the headlamps, 0 off .. 1 alight (below
+    a half, a filament's orange as they come on). Returns the two headlamps' places (world) and the way the car points."""
+    import models4 as M4
+    car_materials(s)
+    mm = m @ Sc(0.001)
+    M.car(s, tri, mm)
+    with s.push(np.linalg.inv(s.M) @ m):
+        g = 'car8_seat'
+        # the tub's floor and the seat: a cushion, a back that leans, rolls at its sides, seams
+        s.rbox('car8_tub', 'car8_tub', (0, 0.17, -0.02), (0.22, 0.03, 0.27), R=0.1, rnd=0.02)
+        s.rbox(g, 'car8_seat', (0, 0.215, -0.11), (0.2, 0.04, 0.17), R=0.07, rnd=0.035)
+        s.rbox(g, 'car8_seat', (0, 0.40, -0.325), (0.2, 0.17, 0.04), R=0.06, rnd=0.035, rot=Rx(-13), k=0.03)
+        for sx in (-1, 1):
+            s.capsule(g, 'car8_seat', (sx * 0.19, 0.25, -0.24), (sx * 0.19, 0.25, 0.02), 0.04, k=0.03)
+            s.capsule(g, 'car8_seat', (sx * 0.19, 0.27, -0.29), (sx * 0.185, 0.52, -0.35), 0.038, k=0.03)
+        for x in (-0.07, 0.07):
+            s.capsule(g, 'car8_seam', (x, 0.258, -0.25), (x, 0.258, 0.03), 0.004, op=PAINT, k=0.004)
+    hd = M4.car_lamps(s, mm, head=0.0)
+    out = []
+    for j, (c, _, _) in enumerate(hd[:2]):
+        if lamps > 0.02:               # (the glass alight: a bright cap over models4's unlit one)
+            with s.push(np.linalg.inv(s.M) @ T(*c) @ np.block([[m[:3, :3], np.zeros((3, 1))], [np.zeros((1, 3)), np.ones((1, 1))]])):
+                s.sphere('car8_lens%d' % j, 'car8_lens_on' if lamps >= 0.5 else 'car8_lens_warm', (0, 0, 0.006), 0.046)
+        out.append(np.asarray(c, float))
+    return out, unit(m[:3, 2])
+
+
+def twinsen_sit(s, pose):
+    """Twinsen sitting at the wheel in his racing overalls (the frame's origin his hips' place on the seat, facing +z), his
+    shoulders rounded into his chest as twinsen's are. His legs go from his hips to his feet's places (pose's ankle_l / ankle_r,
+    in this frame: on the pedals), their knees up -- so that when his hips slide down and forward his knees come up and his feet
+    stay where they are."""
+    out = M.twinsen(s, pose, sitting=False, head=tw_head)
+    for g in ('tw_legs', 'tw_shoe_l', 'tw_shoe_r'):          # (models.twinsen's standing legs: not these)
+        s.groups.pop(g, None)
+    lg = 'tw_legs'
+    for side, key in ((-1, 'ankle_l'), (1, 'ankle_r')):
+        hip = vec(side * 0.078, 0.0, 0.0)
+        ankle = np.asarray(pose[key], float)
+        d = np.linalg.norm(ankle - hip)
+        if d > 0.49:
+            ankle = hip + (ankle - hip) / d * 0.49
+        knee, ankle = M.ik(hip, ankle, 0.25, 0.245, (side * pose.get('knees_out', 0.12), 1.0, 0.1))
+        fwd = unit(vec(0, 0.45, 0.9))                         # (his foot on its pedal: the toe up)
+        dn = unit(np.cross(np.cross(fwd, (0, -1, 0)), fwd))
+        toe = ankle + fwd * 0.13 + dn * 0.035
+        heel = ankle - fwd * 0.03 + dn * 0.045
+        cuff = ankle + (knee - ankle) * 0.12
+        s.rcone(lg, 'suit', hip, knee, 0.074, 0.06, k=0.03)
+        s.rcone(lg, 'suit', knee, cuff, 0.057, 0.047, k=0.03)
+        M._stripe(s, lg, hip + (knee - hip) * 0.2, knee, 0.066, (side, 0, 0))
+        M._stripe(s, lg, knee, cuff, 0.052, (side, 0, 0))
+        b = 'tw_shoe_l' if side < 0 else 'tw_shoe_r'
+        s.rcone(b, 'shoe', cuff, ankle, 0.041, 0.047, k=0.02)
+        s.rcone(b, 'shoe', ankle + dn * 0.012 - fwd * 0.02, toe, 0.05, 0.045, k=0.025)
+        s.rcone(b, 'sole', heel + fwd * 0.01 + dn * 0.002, toe + dn * 0.028, 0.02, 0.02, k=0.006)
+    prims = s.groups.get('tw_arms', [])
+    n = len(prims) // 2
+    for kind, _mat, op, _, params, m in (prims[0], prims[n]) if n else ():
+        if kind != RCONE or op != UNION:
+            continue
+        r1, r2, h = params[0], params[1], params[2]
+        s.groups['tw_body'].append((RCONE, s.groups['tw_body'][0][1], UNION, 0.05 * s.kmul, [r1 - 0.006, lerp(r1, r2, 0.5) - 0.006, h * 0.5, 0, 0, 0, 0, 0], m))
     return out
