@@ -1398,7 +1398,8 @@ the sword; the story's has the monster alone.)
    >
    > **Lyra:** "The elevator is yours. Down we go!"
 
-   `inc_chapter()` -> 9. `change_cube(98)`.
+   `inc_chapter()` -> 9. Into his car and down in it: the ride's film, `change_cube(123)` (RaceTrackStory.LiftCar.cs; until 2026-12-30 on
+   foot, by scene 98).
 
 **Flags:** none new.
 
@@ -1414,6 +1415,9 @@ his start, lost and won lines (the race's own, as the other tracks' mains have);
 The elevator comes down into the game's own room at its foot (scene 123), whose laser barriers (actors 10-13) the game has the
 magic ball thrown at their levers to switch off; the story's Twinsen has no ball, so while he has none they are off
 (RaceTrackStory.Wannies.cs ElevatorFoot -- before 2026-11-07 he was shut in the room).
+He comes down in his car (2026-12-30): the cabs are cleared of their crates, the barriers off while he is at the wheel, and he drives out by
+the hall's doors onto the quay, where a spur of the track goes up to the start straight; driven into either cab the lift takes him up to a spur
+before the platform's front doors (RaceTrackStory.LiftCar.cs, tools/RaceTrackPlan/lift_spurs.py).
 The game's two guards on the deck outside (scene 98, actors 4-5) are gone while he has no ball, and a ladder (the raised road's,
 RaceTrackIsland.Wannies Ladders) goes up from that deck to the road, where his car stands on the start line (2026-11-07).
 

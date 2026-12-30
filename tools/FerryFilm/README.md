@@ -27,6 +27,7 @@ More places take a film by its file's name, and play as before without the file:
   `SPELL1` when Twinsen has his racing overalls (item 4), `SPELL2` when he has climbed the lighthouse in his everyday clothes.
 - `INTROLB.MPG`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`).
 - `LIFTD.MPG` and `LIFTU.MPG`: the ride down the Elevator Platform's lift and the ride up, in the place of `ASCENSEU` and `ASRETOUR`;
+  `LIFTDC.MPG` and `LIFTUC.MPG`: the same two with his car in the cab, when he rides in it (without them, the two on foot);
   `ENDLB.MPG`: after the credits, in the place of `BABY` (`RACEMOD.CPP RaceMod_StoryFilm`).
 
 A film in which people speak has a sound for each language beside it, `<NAME>_EN.MP2`, `_FR`, `_DE`, `_SP`, `_IT` and `_PO` (the names

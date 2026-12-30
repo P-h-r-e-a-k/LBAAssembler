@@ -39,6 +39,9 @@ internal sealed class BranchRun
     // outside a race -- the Island of the Francos' spiral by the giant taxi's berth (the user, 2026-12-12: "a spiral somewhere that won't be
     // confusing when racing")
     public bool RaceShut { get; set; }
+    // a spur over a floor that is there already, level with the road (the Elevator Platform's, from the start straight to its lift's front
+    // doors, 2026-12-30): the lap's rail open onto it and the floor under the cars, no deck and no piers of its own
+    public bool Floor { get; set; }
 }
 
 // The frog as placed: its mouth (island cells, the road's middle there) and the road's height there, the way the lap runs into it (a unit

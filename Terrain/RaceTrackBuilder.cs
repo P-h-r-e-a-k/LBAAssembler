@@ -681,7 +681,8 @@ internal sealed class RaceTrackReport
     // ... and where their signals stand: the first gantry of each stretch of them, [x, y, z (the road's middle), the road's way x and z (thousandths), the uprights' half width]
     public List<int[]> JetSignalPlaces { get; } = new();
     // The barriers across the mouths of spurs shut while racing (BranchRun.RaceShut; RACEMOD.CPP spur_gate=): each [x, z (world units), the
-    // deck's height there, the way the spur runs (0 +z, 1024 +x)] -- the bodies added by RaceTrackService (RaceTrackSpurGate)
+    // deck's height there, the way the spur runs (0 +z, 1024 +x), the deck's half width there] -- the last taken for the bodies made to
+    // that width, which RaceTrackService adds (RaceTrackSpurGate)
     public List<int[]> SpurGatePlaces { get; } = new();
     // the tunnels over the raised road (RaceTrackTunnel): each one's first and last point (the lap's) and its roof's height over the deck,
     // and the height the camera's eye is kept under there (TunnelRun.Ceiling), if any
@@ -944,6 +945,8 @@ internal sealed class TrackRoad
     public bool[]? Hidden;
     // A spur of the raised road (a branch with no way back, RaceTrackPlan.Branches' to -1): driven both ways, up and down, so no arrows on it
     public bool Spur;
+    // ... over a floor that is there already (BranchRun.Floor): nothing of it drawn, no piers
+    public bool FloorOnly;
     // A raised road's points with no rail on one side (OpenMinus: the side -Across, OpenPlus: +Across), or null: where another road's
     // deck runs on from it -- a branch leaving the lap or coming back onto it.
     public bool[]? OpenMinus, OpenPlus;
@@ -7597,7 +7600,7 @@ internal static class RaceTrackBuilder
         // (a spur down onto the ground -- the Emerald Moon's ramp up from its landing pad: the ground standing over its deck out to its rails
         // brought down under it, as the lap's is -- the user, 2026-11-24, "The bottom of the slope up to the Emerald moon track from the
         // spaceship has terrain bleeding through")
-        foreach (var (road, _) in branchRoads.Where(b => b.Item1.Spur))
+        foreach (var (road, _) in branchRoads.Where(b => b.Item1.Spur && !b.Item1.FloorOnly))
             FlushOverDeck(island, new Field(island), road, options, report, new HashSet<int>(), always: true);
         // (a giant frog: a still copy of it among the island's decor, for the editor's view)
         foreach (var f in report.Frogs) RaceTrackFrog.AddDecor(island, f, options.NewBodyBase, report);
@@ -7967,7 +7970,7 @@ internal static class RaceTrackBuilder
         var cells = Math.Max(1, (int)Math.Round(o.RaisedPiece));
         int pieces = 0, left = 0;
         var runs = new List<List<int>> { new() };
-        foreach (var k in span) { if (r.Gap[k] || !up[k] || r.Bare?[k] == true || r.Hidden?[k] == true) { if (runs[^1].Count > 0) runs.Add(new()); } else runs[^1].Add(k); }
+        foreach (var k in span) { if (r.Gap[k] || !up[k] || r.Bare?[k] == true || r.Hidden?[k] == true || r.FloorOnly) { if (runs[^1].Count > 0) runs.Add(new()); } else runs[^1].Add(k); }
         foreach (var run in runs.Where(u => u.Count >= 2))
         for (var t = 0; t + per < run.Count + per - 1 && t < run.Count - 1; t += cells * per)
         {
@@ -8098,7 +8101,7 @@ internal static class RaceTrackBuilder
         var run = plan.Run;
         var n = plan.X.Length;
         var b = new TrackRoad { Name = "branch", Closed = false, X = plan.X.ToArray(), Z = plan.Z.ToArray(), Planned = run.Heights.ToArray(),
-            RaisedHalfs = run.Halfs is { } h && h.Length == n ? h.ToArray() : null, Spur = plan.To < 0 };
+            RaisedHalfs = run.Halfs is { } h && h.Length == n ? h.ToArray() : null, Spur = plan.To < 0, FloorOnly = run.Floor };
         b.AsphaltHalf = main.AsphaltHalf; b.CurbHalf = main.CurbHalf; b.VergeHalf = main.VergeHalf; b.Blend = main.Blend;
         Geometry(b, o);
         b.H = run.Heights.ToArray();
@@ -8122,7 +8125,7 @@ internal static class RaceTrackBuilder
     }
 
     // A spur's barrier (BranchRun.RaceShut): where its middle comes off the lap's deck -- the first of its points past the lap's edge
-    // (RaceTrackOptions.RaisedHalfWidth, or the lap's own width there) by GateOut cells -- [x, z, its height, the way the spur runs there].
+    // (RaceTrackOptions.RaisedHalfWidth, or the lap's own width there) by GateOut cells -- [x, z, its height, the way the spur runs there, its half width there].
     private const double GateOut = 0.6;
     private static int[]? SpurGate(TrackRoad main, TrackRoad spur, RaceTrackOptions o)
     {
@@ -8140,7 +8143,7 @@ internal static class RaceTrackBuilder
             if (Math.Sqrt(near) < edge) continue;
             double dx = spur.X[k + 1] - spur.X[k - 1], dz = spur.Z[k + 1] - spur.Z[k - 1];
             var beta = (int)Math.Round(Math.Atan2(dx, dz) * 2048 / Math.PI) & 4095;
-            return new[] { (int)Math.Round(spur.X[k] * 512), (int)Math.Round(spur.Z[k] * 512), (int)Math.Round(spur.H[k]), beta };
+            return new[] { (int)Math.Round(spur.X[k] * 512), (int)Math.Round(spur.Z[k] * 512), (int)Math.Round(spur.H[k]), beta, (int)Math.Round((spur.RaisedHalfs?[k] ?? o.RaisedHalfWidth) * 512) };
         }
         return null;
     }
@@ -8319,6 +8322,7 @@ internal static class RaceTrackBuilder
         for (var t = every / 2; t < span.Count; t += every)
         {
             if (!up[span[t]]) continue;                                                      // (a sprint's ground road between its stretches)
+            if (r.FloorOnly) break;                                                          // (a spur over a floor that is there)
             // (one due at or near a place no pier stands, RaceTrackIsland.NoPiersAt: none at all -- moved along, it stood a few cells down
             // the same alley, 2026-10-27)
             if ((o.Island?.NoPiersAt ?? Array.Empty<(double, double, double)>()).Any(np => Sq(r.X[span[t]] - np.Item1) + Sq(r.Z[span[t]] - np.Item2) < Sq(np.Item3 + 4))) { none++; continue; }

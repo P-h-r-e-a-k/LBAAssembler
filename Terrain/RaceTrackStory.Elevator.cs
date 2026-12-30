@@ -206,6 +206,9 @@ internal static partial class RaceTrackStory
         if (chapter < 0) return "";
         var keys = $"win=253 {chapter + 1}\nfinish={RaceDoneB} 1\n";
         if (island == RaceTrackIsland.Wannies) keys += $"gate={QGlove} {GloveBack} The miner: no glove, no driving!\n";
+        // (the lift between the two at the wheel: down into the hall, and up from it by the Wannies' file -- RaceTrackStory.LiftCar.cs)
+        if (island == RaceTrackIsland.Elevator) keys += $"drive_in={ElevatorFoot}\n";
+        if (island == RaceTrackIsland.Wannies) keys += $"drive_in={ElevatorFoot} {PlatformScene}\n";
         if (island == RaceTrackIsland.Mosquibe) keys += $"gate={QPass} {RingShown} No pass, no grid. The Queen's orders.\n";
         return keys;
     }
@@ -291,7 +294,7 @@ void comportement_1()
             }
             else log.Add("the monkey monster on foot left out: no actor 2 in the game's scene 120");
             // (after the race, Twinsen out of his car: lost, the monster laughs; won -- the race's win made it chapter 9 -- his clue, Lyra's word,
-            // and down to Wannies Island)
+            // and down to Wannies Island, his car with him: RaceTrackStory.LiftCar.cs)
             var speaker = monsterIndex >= 0 ? $"message_obj({monsterIndex}, " : "message(";
             edits.Add(GroupB.Add(model, RaceTrackScenes.InvisibleHelper(IslandFile.CubeSize / 2, 0, IslandFile.CubeSize / 2, 9), $@"void comportement_0()
 {{
@@ -319,7 +322,15 @@ void comportement_1()
             {speaker}{Say(ElevatorLine.Won1)});
             {speaker}{Say(ElevatorLine.Won2)});
             message({Say(ElevatorLine.LyraDown)});
-            change_cube({WanniesArrival});
+            set_dir_obj(0, MOVE_BUGGY_MANUAL);
+            if ({Driving} == comportement_hero())
+            {{
+                {LiftDownInCar}
+            }}
+            else
+            {{
+                change_cube({WanniesArrival});
+            }}
         }}
         else
         {{

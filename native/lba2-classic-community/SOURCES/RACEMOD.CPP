@@ -29831,7 +29831,9 @@ S32 RaceMod_CarKeptOut(S32 scene, const char *how) {
     if (!RaceMod_Active() || !CarRacing()) return 0;
     // (a car ferry's crossing: on to its next scene, the car with it -- car_ferry= in_car)
     if (FerryHolding()) return 0;
-    if (RaceMod_DriveIn(scene)) return 0;
+    // (nor, with a race on or its grid lined up, into a room it may be driven into any other time: the Wannies' hall is a car's length off
+    // the start -- the lift's, drive_in=. His own race run, the others may still be racing: the story takes him down after his win)
+    if (RaceMod_DriveIn(scene) && (s_place || (!RaceSetting() && s_phase != PHASE_GRID))) return 0;
     int own = 0;
     // (an inside scene says it is cube (0,0))
     for (int qx = 0; qx < 16 && !own; qx++) for (int qz = 0; qz < 16 && !own; qz++) own = (qx || qz) && CubeScene(qx, qz) == scene;
@@ -31794,18 +31796,30 @@ const char *RaceMod_FerryFilm(const char *name) {
 // The story's own films in the place of others of the game's, where the game folder has them (VIDEO\<name>.MPG, tools/FerryFilm): the ride
 // down the Elevator Platform's lift and the ride up again, and the one after the credits. In the game's Twinsen wears his blue tunic and
 // the medallion, which the story's never does (the user, 2026-12-30: "Are there any other videos we still need to replace?", "Let's start
-// the new films please"). The scripts ask for the game's by name, and its bookkeeping goes on as if that had played (PLAYACF.CPP).
+// the new films please"). The scripts ask for the game's by name, and its bookkeeping goes on as if that had played (PLAYACF.CPP). The lift
+// taken in the car has films with the car in its cab (the same day: "Twinsen's car is noticeably absent from the lift videos"); without
+// them, those on foot.
+static const struct { const char *Game, *Own; int Car; } s_storyFilms[] = { { "ASCENSEU", "LIFTDC", 120 }, { "ASRETOUR", "LIFTUC", 123 }, { "ASCENSEU", "LIFTD", 0 }, { "ASRETOUR", "LIFTU", 0 }, { "BABY", "ENDLB", 0 } };   // (Car: the scene the ride in the car is taken from)
+static int FilmIs(const char *name, const char *film) { const size_t len = strlen(film); return !strncasecmp(name, film, len) && (!name[len] || name[len] == '.'); }
 const char *RaceMod_StoryFilm(const char *name) {
-    static const struct { const char *Game, *Own; } films[] = { { "ASCENSEU", "LIFTD" }, { "ASRETOUR", "LIFTU" }, { "BABY", "ENDLB" } };
     if (!name || !RaceMod_Active()) return name;
-    for (size_t i = 0; i < sizeof(films) / sizeof(films[0]); i++) {
-        const size_t len = strlen(films[i].Game);
+    for (size_t i = 0; i < sizeof(s_storyFilms) / sizeof(s_storyFilms[0]); i++) {
         char path[ADELINE_MAX_PATH];
-        if (strncasecmp(name, films[i].Game, len) || (name[len] && name[len] != '.') || !Acf_LooseFilm(films[i].Own, path, ADELINE_MAX_PATH)) continue;
-        Log_Info("[racemod] the story's film %s in the place of %s", films[i].Own, name);
-        return films[i].Own;
+        if (s_storyFilms[i].Car && Comportement != C_BUGGY) continue;
+        if (!FilmIs(name, s_storyFilms[i].Game) || !Acf_LooseFilm(s_storyFilms[i].Own, path, ADELINE_MAX_PATH)) continue;
+        Log_Info("[racemod] the story's film %s in the place of %s", s_storyFilms[i].Own, name);
+        return s_storyFilms[i].Own;
     }
     return name;
+}
+// The lift taken at the wheel: its film shown, as no other is in the car (RaceMod_NoCinema) -- asked for where the ride begins, on the platform
+// or in the hall at its foot, not in the Wannies' start scene, whose own script plays it before every race there.
+S32 RaceMod_CarFilm(const char *name) {
+    if (!name || !RaceMod_Active() || Comportement != C_BUGGY || !s_nbDriveIn) return 0;
+    { extern S32 RaceMod_SharedRace(const char *what, S32 num); if (RaceMod_SharedRace(NULL, 0)) return 0; }
+    for (size_t i = 0; i < sizeof(s_storyFilms) / sizeof(s_storyFilms[0]); i++)
+        if (s_storyFilms[i].Car && s_storyFilms[i].Car == (int)NumCube && FilmIs(name, s_storyFilms[i].Game)) return 1;
+    return 0;
 }
 static int FerryHolding(void) {
     // (the scene's ferry whatever the scene change under way: the change a crossing makes is let through by it)

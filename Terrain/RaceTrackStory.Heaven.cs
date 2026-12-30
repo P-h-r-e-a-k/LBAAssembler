@@ -177,9 +177,12 @@ internal static partial class RaceTrackStory
     }}
 }}
 ");
+            // (and at the wheel: RaceTrackStory.LiftCar.cs)
+            var atWheel = LiftCarPlatform(model, landing, Say(PanelLine.Taped));
             return scripts =>
             {
                 panel(scripts);
+                atWheel(scripts);
                 // (Twinsen's: out of the game's ride up from the Wannies (its comportement 3, his every frame on the platform after it) after
                 // super up, hidden, still, the bars on, the cab sent on up with him in it)
                 var hero = Loose(scripts.GetText(0, ScriptKind.Life), "void comportement_3()\n{", $@"void comportement_3()
@@ -275,5 +278,6 @@ void comportement_{CabClimb + 2}()
         }}"));
             }
         });
+        LiftCarHall(gameDirectory, store, log);
     }
 }

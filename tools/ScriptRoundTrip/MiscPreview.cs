@@ -41,7 +41,7 @@ internal static class MiscPreview
         return 0;
     }
 
-    // spurgatepreview <game folder> <out folder> [scale=<s>] [pal=<RESS.HQR entry>]: the Francos' island's spur's boom barrier
+    // spurgatepreview <game folder> <out folder> [scale=<s>] [pal=<RESS.HQR entry>] [half=<half the road's width>]: the Francos' island's spur's boom barrier
     // (RaceTrackSpurGate), shut and open, in the island's palette (RESS 35) -- <out>/spurgate_shut.png, spurgate_open.png -- with each
     // one's points, polygons and the highest step any lit polygon's colour can reach up its ramp
     public static int SpurGate(string[] args)
@@ -50,9 +50,10 @@ internal static class MiscPreview
         Directory.CreateDirectory(outDir);
         var scaleArg = args.Where(a => a.StartsWith("scale=")).Select(a => float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture)).Cast<float?>().FirstOrDefault();
         var palette = Palette(game, args.Where(a => a.StartsWith("pal=")).Select(a => int.Parse(a[4..])).DefaultIfEmpty(35).First());
+        var half = args.Where(a => a.StartsWith("half=")).Select(a => int.Parse(a[5..])).DefaultIfEmpty(RaceTrackSpurGate.FullHalf).First();
         foreach (var shut in new[] { true, false })
         {
-            var body = RaceTrackSpurGate.Build(shut);
+            var body = RaceTrackSpurGate.Build(shut, half);
             var w = body.World();
             var path = Path.Combine(outDir, shut ? "spurgate_shut.png" : "spurgate_open.png");
             HotelPreview.Draw(body, palette, path, scaleArg ?? 0.16f, new[] { 0, 512, 1024, 2560 });

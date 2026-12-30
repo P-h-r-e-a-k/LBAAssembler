@@ -8138,6 +8138,12 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
 // (its tail, reversing) is in the door's zone -- the game takes a door when the hero's middle is in it, and the car's long body stops at the
 // door's wall before its middle gets there. Taken as from the nearest place in the zone to the car's middle (GereZoneChangeCube: the way in
 // put where that place puts it; the zone's wait for the door's wall, ZONE_TEST_BRICK, not waited for -- the nose is already at it).
+// (up a slope to the door the car's middle is still under the zone's floor with its nose in it -- the Wannies' lift hall, 2026-12-30, 50 to
+// 150 under it: a zone counts from this far below)
+#define BUGGY_DOOR_RISE 384
+static S32 BuggyDoorY(S32 y, const T_ZONE *ptrz) {
+    return y < ptrz->Y0 AND y + BUGGY_DOOR_RISE >= ptrz->Y0 ? ptrz->Y0 : y;
+}
 void CheckBuggyDriveIn(T_OBJET *ptrobj) {
     extern S32 RaceMod_DriveIn(S32 scene);
     if (NewCube != -1 OR (ptrobj->WorkFlags & FALLING))
@@ -8160,7 +8166,7 @@ void CheckBuggyDriveIn(T_OBJET *ptrobj) {
     T_ZONE *ptrz = ListZone;
     S32 inAny = FALSE;
     for (S32 n = 0; n < NbZones; n++, ptrz++)
-        inAny |= ptrz->Type == 0 AND ZonePointInBox(x, y, z, ptrz->X0, ptrz->Y0, ptrz->Z0, ptrz->X1, ptrz->Y1, ptrz->Z1);
+        inAny |= ptrz->Type == 0 AND ZonePointInBox(x, BuggyDoorY(y, ptrz), z, ptrz->X0, ptrz->Y0, ptrz->Z0, ptrz->X1, ptrz->Y1, ptrz->Z1);
     if (armedCube != (S32)NumCube) {
         if (!inAny) armedCube = NumCube;
         return;
@@ -8171,22 +8177,24 @@ void CheckBuggyDriveIn(T_OBJET *ptrobj) {
     for (S32 n = 0; n < NbZones; n++, ptrz++) {
         if (ptrz->Type != 0 OR !(ptrz->Info7 & ZONE_ON))
             continue;
-        if (!ZonePointInBox(x, y, z, ptrz->X0, ptrz->Y0, ptrz->Z0, ptrz->X1, ptrz->Y1, ptrz->Z1))
+        if (!ZonePointInBox(x, BuggyDoorY(y, ptrz), z, ptrz->X0, ptrz->Y0, ptrz->Z0, ptrz->X1, ptrz->Y1, ptrz->Z1))
             continue;
         const S32 scene = MapPack_ZoneScene(NumCube, ptrz->Num);
         // (out of a room the car is in by its nose too, into an outside scene -- outside, the game's own way: the car's middle)
         const S32 outside = (CubeArrowFlags(ptrz->Num) & 4) != 0;
         if (outside ? CubeMode == CUBE_EXTERIEUR : !RaceMod_DriveIn(scene))
             continue;
-        const S32 ox = ptrobj->Obj.X, oz = ptrobj->Obj.Z;
+        const S32 ox = ptrobj->Obj.X, oy = ptrobj->Obj.Y, oz = ptrobj->Obj.Z;
         const S32 info5 = ptrz->Info5;
         ptrobj->Obj.X = ox < ptrz->X0 ? ptrz->X0 : ox >= ptrz->X1 ? ptrz->X1 - 1 : ox;
         ptrobj->Obj.Z = oz < ptrz->Z0 ? ptrz->Z0 : oz >= ptrz->Z1 ? ptrz->Z1 - 1 : oz;
+        ptrobj->Obj.Y = BuggyDoorY(oy, ptrz);
         ptrz->Info5 &= ~ZONE_TEST_BRICK;
         const S32 taken = GereZoneChangeCube(ptrobj, ptrz);
         ptrz->Info5 = info5;
         ptrobj->Obj.X = ox;
         ptrobj->Obj.Z = oz;
+        ptrobj->Obj.Y = oy;
         if (taken) {
             armedCube = -1;
             Log_Info("[buggy] the car's %s at the door into scene %d: driven through", ListBuggy[0].Speed >= 0 ? "nose" : "tail", (int)scene);

@@ -202,12 +202,13 @@ internal static partial class RaceTrackStory
         // the elevator's foot (the game's own room, ElevatorFoot): its laser barriers (actors 10-13) between the elevator's cage and the door
         // out are switched off by levers behind the guard post's counter, which the game has the magic ball thrown at -- and the story's
         // Twinsen has no ball (FLAG_BALLE_MAGIQUE, var_game 1): he came down the elevator and was shut in the room (the scripted playthrough
-        // by inputs, 2026-11-07). Without a ball, the barriers are off.
-        GroupB.EditScene(store, ElevatorFoot, log, "the elevator's foot: its laser barriers off while Twinsen has no magic ball to throw at their levers", _ => scripts =>
+        // by inputs, 2026-11-07). Without a ball, the barriers are off -- and come down or driven in at the wheel, from which none is thrown
+        // (RaceTrackStory.LiftCar.cs).
+        GroupB.EditScene(store, ElevatorFoot, log, "the elevator's foot: its laser barriers off while Twinsen has no magic ball to throw at their levers, and while he is at the wheel", _ => scripts =>
         {
             foreach (var barrier in ElevatorFootBarriers)
                 scripts.SetText(barrier, ScriptKind.Life, Loose(scripts.GetText(barrier, ScriptKind.Life), "void comportement_0()\n{",
-                    "void comportement_0()\n{\n    if (0 == var_game(1))\n    {\n        no_body();\n        end_life();\n    }"));
+                    "void comportement_0()\n{\n    if (0 == var_game(1) || " + Driving + " == comportement_hero())\n    {\n        no_body();\n        end_life();\n    }"));
         });
         // ... and the deck round the elevator's foot outside (WanniesArrival): the game's two guards there (actors 4 and 5) go for Twinsen
         // on sight and hit him till he is dead -- the game's Twinsen fights them with the ball; the story's has none, and the deck is where he

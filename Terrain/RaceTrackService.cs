@@ -828,7 +828,8 @@ internal static class RaceTrackService
         public int? CrabModel, BarrelModel;
         public int[]? JetSignals;
         // (the spurs' barriers in BODY.HQR, boom down and boom up: RaceTrackSpurGate.Install)
-        public int[]? SpurGateBodies;
+        // ... by the half width of the deck they stand across
+        public readonly Dictionary<int, int[]> SpurGateBodies = new();
         public int[]? WindowSmash;
         // FunFrock's car empty: its BODY.HQR entry and the racer's driving animation (TrackInfo.ChaseCar)
         public int[]? FunFrockEmpty;
@@ -1262,7 +1263,7 @@ internal static class RaceTrackService
         if (!session.GuardBodies) { log.AddRange(RaceTrackGuards.Install(gameDirectory)); session.CrabModel = RaceTrackGuards.InstallCrab(gameDirectory); session.BarrelModel = RaceTrackStory.InstallBarrel(gameDirectory); session.GuardBodies = true; }
         if (report.Jets.Any(j => j.Length >= 10) && session.JetSignals is null) session.JetSignals = RaceTrackPipes.InstallSignals(gameDirectory);
         // ... and the barrier across a spur's mouth, shut while racing
-        if (report.SpurGatePlaces.Count > 0 && session.SpurGateBodies is null) session.SpurGateBodies = RaceTrackSpurGate.Install(gameDirectory);
+        foreach (var half in report.SpurGatePlaces.Select(g => g[4]).Where(h => !session.SpurGateBodies.ContainsKey(h))) session.SpurGateBodies[half] = RaceTrackSpurGate.Install(gameDirectory, half);
         // ... and each of the racer entity's cars shrunk to half its size, for the lightning spell (RaceTrackSmallCars)
         if (!session.SmallCars)
         {
@@ -1382,7 +1383,7 @@ internal static class RaceTrackService
         // (the models the session installed, the same for every track it builds)
         TrackInfo WithModels(TrackInfo t) => t with { OilIcon = session.OilIcon, GoldIcon = session.GoldIcon, SuperJetModel = session.SuperJetModel, TwinsenSmall = session.TwinsenSmall,
             LaserModels = session.LaserModels, LavaBallModel = options.Island == RaceTrackIsland.Harvest ? session.GravyBall : session.LavaBallModel, CrystalShardModels = options.Island == RaceTrackIsland.Harvest ? session.Footballs : session.CrystalShardModels, CrabModel = session.CrabModel, BarrelModel = options.Island == RaceTrackIsland.Elevator ? session.BarrelModel : null, JetSignals = report.Jets.Count > 0 ? session.JetSignals : null,
-            SpurGates = report.SpurGatePlaces.Count > 0 && session.SpurGateBodies is [var shutBody, var openBody] ? report.SpurGatePlaces.Select(g => g.Append(shutBody).Append(openBody).ToArray()).ToList() : null };
+            SpurGates = report.SpurGatePlaces.Where(g => session.SpurGateBodies.ContainsKey(g[4])).Select(g => g.Take(4).Concat(session.SpurGateBodies[g[4]]).ToArray()).ToList() is { Count: > 0 } gates ? gates : null };
         var info = WithModels(Info(report, options, scenes)) with { Story = story, Dream = dream,
             ChaseCar = options.Island.ChaseDriver is { } chaseDriver && session.FunFrockEmpty is [var ce, var ca] ? new[] { ce, ca, chaseDriver.Entity } : null };
         // (and for a teleporter into another cube -- the Temple of Bú's hidden passage: the scene it puts the car into)

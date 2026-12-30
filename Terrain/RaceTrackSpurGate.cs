@@ -3,12 +3,13 @@ using LbaBodyStudio;
 
 namespace LBAAssembler.Terrain;
 
-// The boom barrier across the mouth of the Francos' island's spur (the side road off the track's U-bend, down to the island's ground): shut
+// The boom barrier across the mouth of a spur shut while racing (the Francos' island's side road off the track's U-bend, down to the island's
+// ground; the ways to the Elevator Platform's lift, up on the platform and at the Wannies' -- each as wide as its own road): shut
 // across the road while a race is on, open -- its boom straight up -- otherwise. The race engine draws it as a plain body where the spur
 // leaves the track, turned to the spur's heading, so there are two bodies: Build(true) and Build(false).
 //
-// Its frame: the origin the middle of the spur's road on its deck (y 0 the deck's top), x across the road (the deck 7 cells between its
-// rails: -1792..1792), z along it; the same seen from either way along the road. A post on a plinth just inside the road's edge at x -1650,
+// Its frame: the origin the middle of the spur's road on its deck (y 0 the deck's top), x across the road (the Francos' deck 7 cells between
+// its rails: -1792..1792), z along it; the same seen from either way along the road. A post on a plinth just inside the road's edge (x -1650),
 // a housing on its top with the boom's axle through it (its caps on both faces), the boom pivoting there, 950 up: an eight-sided tube in
 // red and white bands, each band its own rings (the bands' edges sharp, each with its own share of the light). On the far side a rest post
 // with a fork for the boom's tip. Shut, a no-entry disc (red, a white bar) hangs from the boom's middle on two straps; open it is left off.
@@ -21,14 +22,18 @@ internal static class RaceTrackSpurGate
     private static Vector3 Y => Vector3.UnitY;
     private static Vector3 Z => Vector3.UnitZ;
 
-    // where the post stands and how high the boom turns; where the rest post stands; the boom's tip (shut) and its radius
-    public const float PostX = -1650, PivotY = 950, RestX = 1650, TipX = 1700, BoomR = 55;
-    private const int Bands = 11;
+    // how far inside the deck's edge the posts stand (their middles), how high the boom turns and its radius, a band's length
+    private const float Inset = 142, PivotY = 950, BoomR = 55, Band = 300;
+    // the widest deck there is, 7 cells between its rails
+    public const int FullHalf = 1792;
     private static readonly Finish Red = new(4 * 16 + 6, 0.5f), White = new(3 * 16 + 11, 0.4f), RedRim = new(4 * 16 + 4, 0.5f);
     private static readonly Finish Steel = new(3 * 16 + 3, 0.8f), SteelDark = new(3 * 16 + 2, 0.7f), Axle = new(3 * 16 + 5, 0.8f), Housing = new(6 * 16 + 4, 0.6f), HousingTop = new(6 * 16 + 5, 0.6f);
 
-    public static Body Build(bool shut)
+    public static Body Build(bool shut, int half = FullHalf)
     {
+        // where the post stands, where the rest post stands, the boom's tip (shut); its bands, an odd number: red first and last
+        float PostX = Inset - half, RestX = half - Inset, TipX = RestX + 50;
+        var Bands = (int)MathF.Round((TipX - PostX) / Band / 2 - 0.5f) * 2 + 1;
         var m = new CarMesh(shut ? "the spur's barrier, shut" : "the spur's barrier, open", new[] { -1 }) { Limit = 1100 };   // (over the classic 550 points: the racing engine's own limit)
         var pivot = new Vector3(PostX, PivotY, 0);
 
@@ -80,13 +85,14 @@ internal static class RaceTrackSpurGate
         return body;
     }
 
-    // The two bodies appended to BODY.HQR, the boom down (shut) first: their entries (RACEMOD.CPP spur_gate='s last two numbers)
-    public static int[] Install(string gameDirectory)
+    // The two bodies appended to BODY.HQR for a deck this wide (half of it), the boom down (shut) first: their entries (RACEMOD.CPP spur_gate='s
+    // last two numbers)
+    public static int[] Install(string gameDirectory, int half)
     {
         var path = System.IO.Path.Combine(gameDirectory, "BODY.HQR");
         var index = HqrArchive.CountEntries(path);
         var hqr = System.IO.File.ReadAllBytes(path);
-        foreach (var shut in new[] { true, false }) hqr = HqrWriter.AppendEntry(hqr, HqrWriter.StoredEntry(Build(shut).Write()));
+        foreach (var shut in new[] { true, false }) hqr = HqrWriter.AppendEntry(hqr, HqrWriter.StoredEntry(Build(shut, half).Write()));
         System.IO.File.WriteAllBytes(path, hqr);
         return new[] { index, index + 1 };
     }

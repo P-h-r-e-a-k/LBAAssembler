@@ -864,6 +864,8 @@ internal sealed record RaceTrackIsland(
         StoryUnheldVars = new[] { 107 },
         // (the pier's east post, body 33: the pit lane runs over the pier there, low since the road came down -- 2026-10-15)
         DropDecors = new[] { (8, 7, 19712, 17664) },
+        // (the quay's bollard by the start straight, body 24: at the foot of the side road up from the lift's hall -- along the quay with it)
+        MoveDecors = new[] { (8, 7, 22272, 19712, 22272, 15616) },
         // (ladders up from the ground under the road: the deck round the elevator's house, where Twinsen comes out of it on foot, is 1,700
         // under the start line on the raised road, and nothing went up -- his car, parked on the line, out of reach on foot: the scripted
         // playthrough by inputs, 2026-11-07)

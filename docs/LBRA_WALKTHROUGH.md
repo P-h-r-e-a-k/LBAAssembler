@@ -1476,10 +1476,16 @@ under the gas. You go see. You fast. Grr. Good."
 
 **Lyra:** "The elevator is yours. Down we go!"
 
-The elevator takes them down to Wannies Island.
+The elevator takes them down to Wannies Island, Twinsen in his car. It stops in the hall at the lift's foot: he drives out of the cab, across
+the hall and through its doors onto the quay.
 
 Any time after that he can go back down: through the elevator's front doors beside the start line, or by the panel at the small lift door on
 the walkway (Action, then Down). The small door is also where he comes out when he returns from the cloud.
+
+**In the car.** The lift takes the car too, both ways. Up here, the rail beside the start straight is open in front of the elevator's front doors:
+drive up to them and the lift goes down. At the bottom, a side road climbs from the quay, under the track and round over the gas, to the Wannies'
+start line. To go back up, drive into the hall and into either of the two cabs. A barrier shuts both side roads while a race is on, and before the
+race here is won the lift stays where it is (there's a note taped over its button).
 
 ---
 
