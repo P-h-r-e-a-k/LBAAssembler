@@ -173,6 +173,10 @@ def main(argv):
     q = np.cumsum(np.r_[np.zeros(1), np.pad(ease, (k // 2, k - k // 2), 'edge')]); ease = (q[k:k + N] - q[:N]) / k
     m = mus * (10 ** ((-5 - 11 * ease) / 20))[:, None]
     FX.THUNDER = FX.find_thunder()
+    if len(argv) > 3 and argv[3] == 'plain':          # the film's own sound, for a player with no voices: nobody speaks, so nothing dips
+        bed = mus * 10 ** (-5 / 20) + effects(N)
+        wr(os.path.join(outd, 'intro_music_fx_plain.wav'), bed * min(1.0, 0.9 / np.abs(bed).max()))
+        return
     fx = effects(N) * (10 ** (-6 * ease / 20))[:, None]
     bed = m + fx
     pk = np.abs(bed).max()
