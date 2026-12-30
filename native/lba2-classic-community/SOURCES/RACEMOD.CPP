@@ -14973,6 +14973,183 @@ static void StuckCar(S32 now) {
     s_rescue = 1;
 }
 
+// A car inside the scenery: a decor's box round part of its own, neither on top of it nor against it. The engine refuses every move of an
+// object in a box already (EXTFUNC.CPP DoCornerReajustDecors: no side of it to be put back to), so the car stood there for good, forwards,
+// back and turned -- and it is no driver's doing: over the edge of a cube it comes into the next one where it was, and that cube's rocks
+// were nothing to it a frame before (the user, 2026-12-30, the Island of the Francos: "Twinsen in his car appears stuck" -- from scene 263
+// into 262 at (9077, 32512), between two rocks). Once it has been held in one for RACE_IN_DECOR_MS it is put out of it: back where it had been
+// driving, turned about (CarWasBack); in a race, back on the road (Rescue); with neither -- a game saved in the rock -- to the nearest place on
+// the ground clear of every box, about as high, on open ground: that the car can drive about on, not a pocket between two rocks.
+#define RACE_IN_DECOR_MS 400
+#define RACE_IN_DECOR_SLACK 24            // (how far its box may lie in another: against a wall it lies on its face)
+#define RACE_IN_DECOR_REACH 6144
+#define RACE_IN_DECOR_RUN 3072
+#define RACE_IN_DECOR_ROUND 1024
+#define RACE_IN_DECOR_CELL 256            // (the ground looked over from a place, this fine: open once so many of its cells are reached)
+#define RACE_IN_DECOR_CELLS (32768 / RACE_IN_DECOR_CELL)
+#define RACE_IN_DECOR_OPEN 700
+#define RACE_IN_DECOR_RISE 220            // (from a cell to the next, up or down)
+extern S32 TestZVDecorsZV(T_DECORS *objet, S32 xpmin, S32 ypmin, S32 zpmin, S32 xpmax, S32 ypmax, S32 zpmax);
+extern S32 CalculAltitudeObjet(S32 x, S32 z, S32 cj);
+extern S32 GiveTerrainCol(S32 x, S32 z);
+extern U8 GiveTerrainCodeJeu(S32 x, S32 y, S32 z);
+static int FerryHolding(void);
+static S32 s_inDecorSince = 0, s_inDecorX = 0, s_inDecorZ = 0;
+static int CarInDecor(S32 x, S32 y, S32 z, S32 slack) {
+    const T_OBJET *h = &ListObjet[NUM_PERSO];
+    for (S32 i = 0; i < NbObjDecors; i++) {
+        T_DECORS *d = &ListDecors[i];
+        // (low enough to be driven onto, as the move has it)
+        if (y >= d->YMax - SIZE_BRICK_Y / 2) continue;
+        if (TestZVDecorsZV(d, x + h->XMin + slack, y + h->YMin + 1 + slack, z + h->ZMin + slack, x + h->XMax - slack, y + h->YMax - slack, z + h->ZMax - slack)) return (int)i;
+    }
+    return -1;
+}
+// (the ground's height at a place the car can stand, seen from height `y`; -1 none)
+static S32 CarGroundAt(S32 x, S32 z, S32 y, S32 rise) {
+    if (x < 640 || z < 640 || x > 32767 - 640 || z > 32767 - 640) return -1;
+    const S32 g = CalculAltitudeObjet(x, z, -1);
+    if (g < 0 || abs(g - y) > rise || GiveTerrainCol(x, z)) return -1;
+    const int cj = GiveTerrainCodeJeu(x, g, z) >> 4;
+    if (cj == CJ_WATER || cj == CJ_ELECTRIC || cj == CJ_POS_INVALID || cj == CJ_LAVE || cj == CJ_GAZ || cj == CJ_ANIMATED_LAVE || cj == CJ_ANIMATED_GAZ || cj == CJ_ANIMATED_WATER) return -1;
+    return CarInDecor(x, g, z, -16) >= 0 ? -1 : g;
+}
+// Whether a place is on open ground: RACE_IN_DECOR_OPEN cells and more the car can drive over from it. `seen`, cell by cell: 0 not looked at
+// yet, 1 in a pocket, 2 on open ground.
+static int CarRoomAt(S32 x, S32 z, S32 g, U8 *seen) {
+    static S16 todo[RACE_IN_DECOR_OPEN * 4 + 8];
+    static S32 high[RACE_IN_DECOR_OPEN * 4 + 8];
+    int n = 0, at = 0, open = 0;
+    const int c0 = z / RACE_IN_DECOR_CELL * RACE_IN_DECOR_CELLS + x / RACE_IN_DECOR_CELL;
+    if (seen[c0]) return seen[c0] == 2;
+    seen[c0] = 3; todo[n] = (S16)c0; high[n++] = g;
+    for (; at < n && at < RACE_IN_DECOR_OPEN && !open; at++) {
+        const int cx = todo[at] % RACE_IN_DECOR_CELLS, cz = todo[at] / RACE_IN_DECOR_CELLS;
+        for (int w = 0; w < 4 && !open; w++) {
+            const int nx = cx + (w == 0) - (w == 1), nz = cz + (w == 2) - (w == 3), c = nz * RACE_IN_DECOR_CELLS + nx;
+            if (nx < 0 || nz < 0 || nx >= RACE_IN_DECOR_CELLS || nz >= RACE_IN_DECOR_CELLS || seen[c] == 1 || seen[c] == 3) continue;
+            const S32 h = CarGroundAt(nx * RACE_IN_DECOR_CELL + RACE_IN_DECOR_CELL / 2, nz * RACE_IN_DECOR_CELL + RACE_IN_DECOR_CELL / 2, high[at], RACE_IN_DECOR_RISE);
+            if (h < 0) continue;
+            if (seen[c] == 2) { open = 1; break; }
+            seen[c] = 3; todo[n] = (S16)c; high[n++] = h;
+        }
+    }
+    if (at >= RACE_IN_DECOR_OPEN) open = 1;
+    for (int i = 0; i < n; i++) seen[todo[i]] = (U8)(open ? 2 : 1);
+    return open;
+}
+// (how far on the car can drive from a place one way, up to RACE_IN_DECOR_RUN)
+static S32 CarRunFrom(S32 x, S32 z, S32 g, double way) {
+    for (S32 s = 256; s <= RACE_IN_DECOR_RUN; s += 256) {
+        g = CarGroundAt(x + (S32)(s * sin(way)), z + (S32)(s * cos(way)), g, RACE_IN_DECOR_RISE);
+        if (g < 0) return s - 256;
+    }
+    return RACE_IN_DECOR_RUN;
+}
+// Where the car has been, driven free, the newest last: a place each RACE_CAR_WAS_STEP, on the island's own measure.
+#define RACE_CAR_WAS_STEP 512
+#define RACE_CAR_WAS_BACK 1536            // (this far back at least: room to turn before the rock)
+#define RACE_CAR_WAS_FAR 12288            // (and no further: a place from before a ferry, a door)
+static struct { S32 Scene, X, Y, Z, Beta; double Wx, Wz; } s_carWas[32];
+static int s_carWasNb = 0;
+static int s_carWasIsland = -1;
+static double s_carLastWx = 0, s_carLastWz = 0;
+static S32 s_outGoScene = -1, s_outGoX = 0, s_outGoY = 0, s_outGoZ = 0; // (a place in the next scene: asked for by RaceMod_EdgeCross)
+static void CarWas(int free) {
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double wx = CurrentCubeX * 32768.0 + hero->Obj.X, wz = CurrentCubeY * 32768.0 + hero->Obj.Z;
+    // (set down somewhere it hasn't driven to -- a game loaded, a door, a ferry, another island: nowhere it was before counts)
+    if (s_carWasIsland != (int)Island || fabs(wx - s_carLastWx) + fabs(wz - s_carLastWz) > 2048) s_carWasNb = 0;
+    s_carWasIsland = Island; s_carLastWx = wx; s_carLastWz = wz;
+    if (!free) return;
+    if (s_carWasNb) {
+        const double dx = wx - s_carWas[s_carWasNb - 1].Wx, dz = wz - s_carWas[s_carWasNb - 1].Wz;
+        if (dx * dx + dz * dz < (double)RACE_CAR_WAS_STEP * RACE_CAR_WAS_STEP) return;
+    }
+    // (with some room round it, or it isn't a place to be put back to)
+    if (CarInDecor(hero->Obj.X, hero->Obj.Y, hero->Obj.Z, -64) >= 0) return;
+    if (s_carWasNb == (int)(sizeof(s_carWas) / sizeof(s_carWas[0]))) { memmove(&s_carWas[0], &s_carWas[1], sizeof(s_carWas) - sizeof(s_carWas[0])); s_carWasNb--; }
+    s_carWas[s_carWasNb].Scene = NumCube; s_carWas[s_carWasNb].X = hero->Obj.X; s_carWas[s_carWasNb].Y = hero->Obj.Y; s_carWas[s_carWasNb].Z = hero->Obj.Z;
+    s_carWas[s_carWasNb].Beta = hero->Obj.Beta; s_carWas[s_carWasNb].Wx = wx; s_carWas[s_carWasNb].Wz = wz;
+    s_carWasNb++;
+}
+// (back to such a place, the way it came; 0 there is none)
+static int CarWasBack(void) {
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double wx = CurrentCubeX * 32768.0 + hero->Obj.X, wz = CurrentCubeY * 32768.0 + hero->Obj.Z;
+    while (s_carWasNb > 0) {
+        // (each place once: held in a rock again at once, it goes back further)
+        const int i = --s_carWasNb;
+        const double d = sqrt((s_carWas[i].Wx - wx) * (s_carWas[i].Wx - wx) + (s_carWas[i].Wz - wz) * (s_carWas[i].Wz - wz));
+        if (d < RACE_CAR_WAS_BACK) continue;
+        S32 qx, qz;
+        const int here = s_carWas[i].Scene == (S32)NumCube;
+        // (another island's scene has the same numbers of its own: only one that is where it was)
+        if (d > RACE_CAR_WAS_FAR || (!here && (!LoadSceneCubeXY(s_carWas[i].Scene, &qx, &qz) || fabs(qx * 32768.0 + s_carWas[i].X - s_carWas[i].Wx) > 1 || fabs(qz * 32768.0 + s_carWas[i].Z - s_carWas[i].Wz) > 1))) { s_carWasNb = 0; return 0; }
+        s_carLastWx = s_carWas[i].Wx; s_carLastWz = s_carWas[i].Wz;
+        hero->Obj.Beta = (s_carWas[i].Beta + 2048) & 4095;
+        ClearRealAngle(hero);
+        hero->CarryBy = -1;
+        ListBuggy[0].Speed = 0;
+        if (here) { hero->Obj.X = s_carWas[i].X; hero->Obj.Y = s_carWas[i].Y; hero->Obj.Z = s_carWas[i].Z; }
+        else { s_outGoScene = s_carWas[i].Scene; s_outGoX = s_carWas[i].X; s_outGoY = s_carWas[i].Y; s_outGoZ = s_carWas[i].Z; }
+        Log_Info("[racemod]   back where it was driving, turned about: scene %d (%d,%d,%d), %.0f back", (int)s_carWas[i].Scene, (int)s_carWas[i].X, (int)s_carWas[i].Y, (int)s_carWas[i].Z, d);
+        return 1;
+    }
+    return 0;
+}
+static void CarOutOfDecor(S32 now) {
+    T_OBJET *hero = &ListObjet[NUM_PERSO];
+    int in = -1;
+    const int driven = Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR && NewCube == -1 && !CinemaMode && !s_hoverOn && s_flying < 0 && s_arcOn < 0 && s_loopOn < 0
+            && s_loopState == LOOP_NONE && !s_rescue && s_rescueArrive < 0 && now >= s_jetUntil && !s_wheel.DropOn && !(hero->WorkFlags & FALLING) && s_outGoScene < 0;
+    if (driven && !FerryHolding()) in = CarInDecor(hero->Obj.X, hero->Obj.Y, hero->Obj.Z, RACE_IN_DECOR_SLACK);
+    if (driven) CarWas(in < 0 && hero->CarryBy == -1);
+    if (in < 0) { s_inDecorSince = 0; return; }
+    if (!s_inDecorSince || abs(hero->Obj.X - s_inDecorX) + abs(hero->Obj.Z - s_inDecorZ) > 64) {
+        s_inDecorSince = now ? now : 1; s_inDecorX = hero->Obj.X; s_inDecorZ = hero->Obj.Z;
+        return;
+    }
+    if (now - s_inDecorSince < RACE_IN_DECOR_MS) return;
+    const T_DECORS *d = &ListDecors[in];
+    const S32 x0 = hero->Obj.X, y0 = hero->Obj.Y, z0 = hero->Obj.Z;
+    s_inDecorSince = 0;
+    Log_Info("[racemod] the car inside decor %d (body %d, box %d..%d, %d..%d, %d..%d) at (%d,%d,%d), scene %d", in, (int)(d->Body & 0xFFFF),
+             (int)d->XMin, (int)d->XMax, (int)d->YMin, (int)d->YMax, (int)d->ZMin, (int)d->ZMax, (int)x0, (int)y0, (int)z0, (int)NumCube);
+    if (RescueOn() && s_safeIndex >= 0) { s_rescue = 1; return; }
+    if (CarWasBack()) return;
+    static U8 seen[RACE_IN_DECOR_CELLS * RACE_IN_DECOR_CELLS];
+    memset(seen, 0, sizeof(seen));
+    S32 best = 0x7FFFFFFF, bx = 0, by = 0, bz = 0;
+    for (S32 r = 128; r <= RACE_IN_DECOR_REACH && r < best; r += 128)
+        for (int k = 0; k < 24; k++) {
+            const double a = k * 2.0 * M_PI / 24;
+            const S32 x = x0 + (S32)(r * sin(a)), z = z0 + (S32)(r * cos(a)), g = CarGroundAt(x, z, y0, 400 + r / 2);
+            // (up or down counts three times as far as along)
+            if (g < 0 || r + 3 * abs(g - y0) >= best) continue;
+            // (ground all round it: none of a drop, the sea or the gas a car's length off)
+            int round = 1;
+            for (int w = 0; w < 8 && round; w++) round = CarGroundAt(x + (S32)(RACE_IN_DECOR_ROUND * sin(w * M_PI / 4)), z + (S32)(RACE_IN_DECOR_ROUND * cos(w * M_PI / 4)), g, RACE_IN_DECOR_ROUND / 2) >= 0;
+            if (!round || !CarRoomAt(x, z, g, seen)) continue;
+            best = r + 3 * abs(g - y0); bx = x; by = g; bz = z;
+        }
+    if (best == 0x7FFFFFFF) {
+        Log_Info("[racemod]   no clear place near it");
+        return;
+    }
+    // (facing the way it goes on furthest, the nearest such to how it faced)
+    S32 far0 = -1, turn0 = 0, beta = hero->Obj.Beta;
+    for (int w = 0; w < 32; w++) {
+        const S32 b = (hero->Obj.Beta + w * 128) & 4095, turn = w <= 16 ? w : 32 - w, far1 = CarRunFrom(bx, bz, by, b * 2.0 * M_PI / 4096);
+        if (far1 > far0 || (far1 == far0 && turn < turn0)) { far0 = far1; turn0 = turn; beta = b; }
+    }
+    hero->Obj.X = bx; hero->Obj.Y = by; hero->Obj.Z = bz; hero->Obj.Beta = beta;
+    ClearRealAngle(hero);
+    hero->CarryBy = -1;
+    ListBuggy[0].Speed = 0;
+    Log_Info("[racemod]   put out of it to (%d,%d,%d), turned %d, %d clear ahead", (int)bx, (int)by, (int)bz, (int)beta, (int)far0);
+}
+
 // ---- power-ups ---------------------------------------------------------------------------------------------------------------
 // A mushroom of this scene: its actor (-1 not here) -- the scene's copy, standing where it does (its height kept the first time it is
 // seen, as it is moved out of sight while gone).
@@ -22487,6 +22664,8 @@ void RaceMod_EdgeCross(void) {
         if (s_ghostWatch) { GhostWatch(TimerRefHR); return; }
         GhostRecord(TimerRefHR);
     }
+    // (the car out of a rock at the edge, back into the scene it came from: CarWasBack)
+    if (s_outGoScene >= 0 && NewCube == -1) { const int scene = s_outGoScene; s_outGoScene = -1; if (Comportement == C_BUGGY) { GoToScene(scene, s_outGoX, s_outGoY, s_outGoZ); return; } }
     // (on foot, back to the car in another scene: on_foot=)
     if (FootCross()) return;
     // (a rescue back into the scene the car was last safe in: asked for here, with the line point's place, as a zone's change -- the car
@@ -30770,6 +30949,7 @@ void RaceMod_Frame(void) {
     OnFoot(TimerRefHR);
     FallenBelow(TimerRefHR);
     StuckCar(TimerRefHR);
+    CarOutOfDecor(TimerRefHR);
     }
     if (s_backInCarUntil) {
         if (TimerRefHR >= s_backInCarUntil) s_backInCarUntil = 0;
