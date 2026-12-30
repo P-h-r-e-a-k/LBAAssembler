@@ -1651,6 +1651,7 @@ void ChangeCube() {
     LastJoyFlag = TRUE;
     FirstTime = AFF_ALL_FLIP;
     CameraZone = FALSE;
+    CameraZoneNow = CameraZoneLet = -1;
     /* A new scene is a cut for the interior follow, however it was entered. A door places the
        camera below with CameraCenter(0), which keeps the follow's state, so without this a room
        that opens inside a camera zone glided in from the room just left. */
@@ -7912,7 +7913,9 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
 
                         if (((ptrz->Info7 & ZONE_OBLIGATOIRE)
                                  OR(CubeMode == CUBE_INTERIEUR)
-                                     OR(!(ptrz->Info7 & ZONE_ACTIVE) AND AllCameras AND !steering))) {
+                                     OR(!(ptrz->Info7 & ZONE_ACTIVE) AND AllCameras AND !steering))
+                            AND !(CameraZoneLet == ptrz - ListZone AND CubeMode == CUBE_INTERIEUR AND !CinemaMode)) {
+                            CameraZoneNow = (S32)(ptrz - ListZone);
                             SetZoneCamera(ptrz);
                             ptrz->Info7 |= ZONE_ACTIVE;
                             if (ptrz->Info7 & ZONE_OBLIGATOIRE)
@@ -8129,8 +8132,12 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
         }
     }
 
-    if (numobj == NumObjFollow)
+    if (numobj == NumObjFollow) {
         FollowCamNearShotBox = nearshot AND !foundcamera;
+        // (out of the camera zone Enter took the view from: its view is on again when he comes back)
+        if (!foundcamera) CameraZoneNow = CameraZoneLet = -1;
+        else if (CameraZoneNow != CameraZoneLet AND CameraZone) CameraZoneLet = -1;
+    }
 }
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀

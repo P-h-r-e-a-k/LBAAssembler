@@ -1670,8 +1670,17 @@ restartloop:
 
             if (Input & I_RETURN) /* recentre sur perso */
             {
-                if (!CameraZone /* si pas camera forcée */
+                // (in a room whose view stands still, a camera zone's: the view goes to him and with him until he leaves
+                // that zone -- the user, 2026-12-30, in the refinery's halls: "Enter isn't working to focus the screen on
+                // Twinsen")
+                extern S32 RaceMod_Active(void);
+                const S32 letzone = CameraZone AND CubeMode == CUBE_INTERIEUR AND RaceMod_Active() AND CameraZoneNow >= 0;
+                if ((!CameraZone OR letzone) /* si pas camera forcée */
                         AND !CinemaMode) {
+                    if (letzone) {
+                        CameraZoneLet = CameraZoneNow;
+                        CameraZone = FALSE;
+                    }
                     SaveTimer();
 
                     Rotate(0, DISTANCE_VISEE, ListObjet[NumObjFollow].Obj.Beta);

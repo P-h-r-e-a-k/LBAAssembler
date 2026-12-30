@@ -369,6 +369,9 @@ MOVE RealShifting;
 S32 StepShifting = 1;
 U8 NumObjFollow = NUM_PERSO;
 U8 CameraZone = FALSE;
+// (the camera zone the hero stands in whose view is on, and the one the player's Enter took it from until he leaves it: CheckZoneSce)
+S32 CameraZoneNow = -1;
+S32 CameraZoneLet = -1;
 S32 StartXCube = 0;
 S32 StartYCube = 0;
 S32 StartZCube = 0;

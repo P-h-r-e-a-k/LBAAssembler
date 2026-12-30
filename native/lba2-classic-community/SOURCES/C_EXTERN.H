@@ -362,6 +362,8 @@ extern MOVE RealShifting;
 extern S32 StepShifting;
 extern U8 NumObjFollow;
 extern U8 CameraZone;
+extern S32 CameraZoneNow;
+extern S32 CameraZoneLet;
 extern S32 StartXCube;
 extern S32 StartYCube;
 extern S32 StartZCube;
