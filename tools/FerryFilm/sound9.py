@@ -34,6 +34,7 @@ RATE = 44100
 SR = RATE
 LEN = F.TOTAL / F.FPS
 LEVEL = 0.54                # the whole mix's level: about -19 LUFS, its peaks under -3 dB (the other films' loudness)
+PEAK = 0.66                 # no sample over this (-3.6 dB; the true peak comes out under -3 dB)
 
 
 def _orchestra():
@@ -269,11 +270,11 @@ def effects():
         steps(out, rng, F.shot_start('chase') / F.FPS, F.LEAP if who == 'tw' else F.shot_start('line') / F.FPS, who, 0.32 if who == 'tw' else 0.14, pan)
     steps(out, rng, F.shot_start('line') / F.FPS, F.ZO_BACK - 0.35, 'zo', 0.2, 0.2)
     put(out, swish(rng, 0.3), F.REACH + 0.2, 0.2, -0.3)                  # his grab
-    put(out, thud(rng, 0.25, 85.0), F.BUMP, 0.9)                         # the kerb
+    put(out, thud(rng, 0.25, 85.0), F.BUMP, 0.6)                         # the kerb
     put(out, clank(rng, 0.3, (900.0, 1730.0, 2600.0)), F.BUMP + 0.02, 0.25)
     put(out, thud(rng, 0.2, 100.0), F.BUMP + 0.4, 0.6)
     put(out, swish(rng, 0.36, 300, 2600), F.LEAP, 0.4, -0.2)             # the leap
-    put(out, thud(rng, 0.2, 120.0, 0.8), F.LAND, 0.8)                    # on the step
+    put(out, thud(rng, 0.2, 120.0, 0.8), F.LAND, 0.45)                   # on the step
     put(out, clank(rng), F.LAND + 0.01, 0.3)
     put(out, squeal(), F.STOP - 0.62, 0.16)                              # his shoes
     put(out, rattle(rng, 0.8), F.CUP + 0.3, 0.3)                         # the rattle, held up
@@ -291,7 +292,11 @@ def mix():
     # the end: down with the picture
     u = np.arange(len(out)) / SR
     out *= np.clip((F.FADE[1] + 0.08 - u) / 0.55, 0, 1)[:, None]
-    return out * LEVEL                  # by level alone: nothing squeezed
+    out = out * LEVEL                   # by level alone: nothing squeezed
+    pk = np.abs(out).max()
+    if pk > PEAK:                       # (the loudest knock: the whole mix down with it, not the knock flattened)
+        out *= PEAK / pk
+    return out
 
 
 def soundtrack():
