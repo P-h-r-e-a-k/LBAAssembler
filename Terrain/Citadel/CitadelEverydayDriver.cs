@@ -28,6 +28,8 @@ internal static class CitadelEverydayDriver
     private const int Medallion = 96, Chain = 107;
     // the everyday body's colours (CitadelOveralls: Shirt 224, Jeans 194, Belt 97; the jeans' seams 176, the shoes 80)
     private const int Shirt = 224, Jeans = 194, Seam = 176, Belt = 97, Shoes = 80;
+    // (and what of him is not cloth: his skin's ramp, his hair, his eyes and lashes)
+    private const int Skin = 32, Hair = 218, Eyes = 197, Lashes = 35;
 
     // The pose (in the buggy's frame: x right, y up, z forward; its steering wheel's middle (0, 499, 166), the head's pivot (0, 678, -100))
     // where the shirt's neck opening goes, round the bottom of the car's neck
@@ -47,11 +49,63 @@ internal static class CitadelEverydayDriver
         var car = Body.Read(driving, 2);
         var man = Body.Read(everyday, 2);
         var cw = car.World();
-        var mw = man.World();
-        int CarBoneOf(int p) => car.Bones.FindIndex(b => p >= b.Start && p < b.Start + b.Count);
-        int ManBoneOf(int p) => man.Bones.FindIndex(b => p >= b.Start && p < b.Start + b.Count);
         if (car.Bones.Count <= HeadBone || man.Bones.Count < 19) throw new InvalidDataException("not the buggy's driver and Twinsen's everyday body");
+        var tunic = Tunic(car);
+        var removed = tunic.Count(t => t);
+        car.Faces = car.Faces.Where((_, i) => !tunic[i]).ToList();
+        car.Lines.RemoveAll(l => l.Colour == Chain);
 
+        var (place, faces, hands, dash, underBonnet) = Seat(car, man);
+        var used = faces.SelectMany(f => f.Points).ToHashSet();
+
+        // ---- in: the points each on its bone (after the bone's own), the polygons on them
+        var byBone = used.OrderBy(p => p).GroupBy(p => place[p].Bone).ToDictionary(g => g.Key, g => g.ToList());
+        var world = new List<Vector3>();
+        var light = new List<float>();
+        var oldAt = new int[cw.Length];
+        var newAt = new Dictionary<int, int>();
+        var bones = new List<Bone>();
+        for (var b = 0; b < car.Bones.Count; b++)
+        {
+            var bone = car.Bones[b];
+            var start = world.Count;
+            for (var p = bone.Start; p < bone.Start + bone.Count; p++)
+            {
+                oldAt[p] = world.Count;
+                world.Add(cw[p]);
+                light.Add(car.LightScale is { } ls && p < ls.Length ? ls[p] : 1f);
+            }
+            foreach (var p in byBone.GetValueOrDefault(b) ?? new List<int>())
+            {
+                newAt[p] = world.Count;
+                world.Add(place[p].At);
+                light.Add(man.LightScale is { } ms && p < ms.Length ? ms[p] : 1f);
+            }
+            bones.Add(bone with { Start = start, Count = world.Count - start });
+        }
+        for (var b = 0; b < bones.Count; b++) bones[b] = bones[b] with { Pivot = oldAt[car.Bones[b].Pivot] };
+        car.Bones = bones;
+        for (var i = 0; i < car.Faces.Count; i++) car.Faces[i] = car.Faces[i] with { Points = car.Faces[i].Points.Select(p => oldAt[p]).ToArray(), PointNormals = null };
+        for (var i = 0; i < car.Lines.Count; i++) car.Lines[i] = car.Lines[i] with { A = oldAt[car.Lines[i].A], B = oldAt[car.Lines[i].B] };
+        for (var i = 0; i < car.Spheres.Count; i++) car.Spheres[i] = car.Spheres[i] with { Point = oldAt[car.Spheres[i].Point] };
+        foreach (var (points, colour, _) in faces) car.Faces.Add(new Face(points.Select(p => newAt[p]).ToArray(), colour, Material: -1));
+        if (car.LightScale is not null) car.LightScale = light.ToArray();
+        car.Vertices = Enumerable.Repeat(Vector3.Zero, world.Count).ToList();
+        car.SetWorld(world.ToArray());
+        car.Lit = true;
+        // (more than the classic engine's 550 for the firing body: a body only this engine draws)
+        if (car.Vertices.Count > 550 || car.Faces.Count + car.Lines.Count + car.Spheres.Count > 550) car.LimitOverride = Body.RacingLimit;
+        LastLog = $"{removed} of the tunic's and the medallion's polygons out, {faces.Count} of the everyday body's in ({used.Count} points), " +
+                  $"{underBonnet} under the bonnet left out (all past the dash, z {dash:0})";
+        return car.Write();
+    }
+
+    public static string LastLog { get; private set; } = "";
+
+    // Which of the buggy's driver's polygons are his tunic and his medallion (by number)
+    internal static bool[] Tunic(Body car)
+    {
+        int CarBoneOf(int p) => car.Bones.FindIndex(b => p >= b.Start && p < b.Start + b.Count);
         // ---- out: the tunic -- its ramp the colour most of the torso's polygons have (the tunic's blue, or the suit's on a folder built
         // before), on the torso and the steering, and on the car's bone those of that ramp all of whose points the driver's polygons use --
         // the medallion's gold on the torso, and its chain
@@ -62,15 +116,26 @@ internal static class CitadelEverydayDriver
         bool Robe(Face f) => f.Colour >> 4 == ramp;
         bool OnDriver(Face f) => f.Points.Any(p => CarBoneOf(p) is WheelBone or TorsoBone);
         var driverPoints = car.Faces.Where(f => Robe(f) && OnDriver(f)).SelectMany(f => f.Points).ToHashSet();
-        var removed = car.Faces.RemoveAll(f => Robe(f) && (OnDriver(f) || f.Points.All(driverPoints.Contains))
-                                               || f.Colour == Medallion && CarBoneOf(f.Points[0]) == TorsoBone);
-        car.Lines.RemoveAll(l => l.Colour == Chain);
+        return car.Faces.Select(f => Robe(f) && (OnDriver(f) || f.Points.All(driverPoints.Contains))
+                                               || f.Colour == Medallion && CarBoneOf(f.Points[0]) == TorsoBone).ToArray();
+    }
 
+    // How he sits in the buggy (`car`: one of the buggy's driving bodies, `man`: his everyday body, or his racing overalls made of it --
+    // the same points): where each of his points that comes along goes and on which of the buggy's bones; his clothes' polygons on them
+    // (their numbers in `man`, and what cloth each was on the everyday body: the overalls' polygons are the same ones in other colours);
+    // the buggy's hands on the wheel; the dash, and how many polygons were left out under the bonnet.
+    // `size`: the buggy's against the game's own (the race's small copies are half): the pose's measures with it.
+    internal static (Dictionary<int, (Vector3 At, int Bone)> Place, List<(int[] Points, int Colour, int Index)> Faces, List<Vector3> Hands, float Dash, int UnderBonnet) Seat(Body car, Body man, float size = 1)
+    {
+        var cw = car.World();
+        var mw = man.World().Select(v => v * size).ToArray();
+        int CarBoneOf(int p) => car.Bones.FindIndex(b => p >= b.Start && p < b.Start + b.Count);
+        int ManBoneOf(int p) => man.Bones.FindIndex(b => p >= b.Start && p < b.Start + b.Count);
         // ---- the everyday body, posed
         Vector3 Mean(IEnumerable<int> ps) => ps.Aggregate(Vector3.Zero, (s, p) => s + mw[p]) / ps.Count();
         var neck = Mean(NeckRing);
         // (his upper body: leaned back about the neck, the neck where the car's is)
-        var torso = Matrix4x4.CreateTranslation(-neck) * Matrix4x4.CreateRotationX(-Recline * MathF.PI / 180) * Matrix4x4.CreateTranslation(NeckAt);
+        var torso = Matrix4x4.CreateTranslation(-neck) * Matrix4x4.CreateRotationX(-Recline * MathF.PI / 180) * Matrix4x4.CreateTranslation(NeckAt * size);
         Vector3 T(Vector3 v) => Vector3.Transform(v, torso);
         // (a leg: the thigh turned about the hip from where it points to ThighRise, then the shin and the foot about the knee to ShinRise --
         // each from the line its joints make, whatever slant the standing body gives it)
@@ -103,7 +168,7 @@ internal static class CitadelEverydayDriver
             var from = w - s;
             var to = hand - s;
             var along = Vector3.Normalize(to);
-            var reach = to.Length() - CuffShort;
+            var reach = to.Length() - CuffShort * size;
             var turn = Rotation(Vector3.Normalize(from), along);
             // (stretched along the arm only: the sleeve's girth kept)
             var k = reach / from.Length();
@@ -137,12 +202,13 @@ internal static class CitadelEverydayDriver
         }
         // its polygons all of whose points come along (not the neck's, which reach the head, nor the hands' -- the buggy's spheres are his
         // hands), each the colour its cloth is: the shirt untextured, lit from the start of its ramp as the everyday body's other polygons are
-        var faces = new List<(int[] Points, int Colour)>();
-        foreach (var f in man.Faces)
+        var faces = new List<(int[] Points, int Colour, int Index)>();
+        // (`man` the overalls: every polygon not his skin's, hair's or eyes' is cloth -- the suit's colour, its white, the seams, the shoes)
+        for (var i = 0; i < man.Faces.Count; i++)
         {
+            var f = man.Faces[i];
             if (!f.Points.All(place.ContainsKey)) continue;
-            int? colour = f.Colour switch { Shirt => Shirt, Jeans => Jeans, Seam => Seam, Belt => Belt, Shoes => Shoes, _ => null };
-            if (colour is { } c) faces.Add((f.Points, c));
+            if (f.Colour is not (Skin or Hair or Eyes or Lashes)) faces.Add((f.Points, f.Colour, i));
         }
         // (what of him is under the bonnet left out: the engine draws a body's polygons by their farthest point, the farthest first, and
         // the bonnet's polygons reach back to the dash -- seen from in front they go down before any of his that lies all past it, out
@@ -154,51 +220,9 @@ internal static class CitadelEverydayDriver
         var carBone = car.Bones[CarBone];
         var dash = Enumerable.Range(carBone.Start, carBone.Count).Where(p => cw[p].Y >= handY).Select(p => cw[p].Z).DefaultIfEmpty(float.MaxValue).Max();
         var underBonnet = faces.RemoveAll(f => f.Points.All(p => place[p].At.Z > dash));
-        var used = faces.SelectMany(f => f.Points).ToHashSet();
-
-        // ---- in: the points each on its bone (after the bone's own), the polygons on them
-        var byBone = used.OrderBy(p => p).GroupBy(p => place[p].Bone).ToDictionary(g => g.Key, g => g.ToList());
-        var world = new List<Vector3>();
-        var light = new List<float>();
-        var oldAt = new int[cw.Length];
-        var newAt = new Dictionary<int, int>();
-        var bones = new List<Bone>();
-        for (var b = 0; b < car.Bones.Count; b++)
-        {
-            var bone = car.Bones[b];
-            var start = world.Count;
-            for (var p = bone.Start; p < bone.Start + bone.Count; p++)
-            {
-                oldAt[p] = world.Count;
-                world.Add(cw[p]);
-                light.Add(car.LightScale is { } ls && p < ls.Length ? ls[p] : 1f);
-            }
-            foreach (var p in byBone.GetValueOrDefault(b) ?? new List<int>())
-            {
-                newAt[p] = world.Count;
-                world.Add(place[p].At);
-                light.Add(man.LightScale is { } ms && p < ms.Length ? ms[p] : 1f);
-            }
-            bones.Add(bone with { Start = start, Count = world.Count - start });
-        }
-        for (var b = 0; b < bones.Count; b++) bones[b] = bones[b] with { Pivot = oldAt[car.Bones[b].Pivot] };
-        car.Bones = bones;
-        for (var i = 0; i < car.Faces.Count; i++) car.Faces[i] = car.Faces[i] with { Points = car.Faces[i].Points.Select(p => oldAt[p]).ToArray(), PointNormals = null };
-        for (var i = 0; i < car.Lines.Count; i++) car.Lines[i] = car.Lines[i] with { A = oldAt[car.Lines[i].A], B = oldAt[car.Lines[i].B] };
-        for (var i = 0; i < car.Spheres.Count; i++) car.Spheres[i] = car.Spheres[i] with { Point = oldAt[car.Spheres[i].Point] };
-        foreach (var (points, colour) in faces) car.Faces.Add(new Face(points.Select(p => newAt[p]).ToArray(), colour, Material: -1));
-        if (car.LightScale is not null) car.LightScale = light.ToArray();
-        car.Vertices = Enumerable.Repeat(Vector3.Zero, world.Count).ToList();
-        car.SetWorld(world.ToArray());
-        car.Lit = true;
-        // (more than the classic engine's 550 for the firing body: a body only this engine draws)
-        if (car.Vertices.Count > 550 || car.Faces.Count + car.Lines.Count + car.Spheres.Count > 550) car.LimitOverride = Body.RacingLimit;
-        LastLog = $"{removed} of the tunic's and the medallion's polygons out, {faces.Count} of the everyday body's in ({used.Count} points), " +
-                  $"{underBonnet} under the bonnet left out (all past the dash, z {dash:0})";
-        return car.Write();
+        return (place, faces, hands, dash, underBonnet);
     }
 
-    public static string LastLog { get; private set; } = "";
 
     // the turn that takes unit vector a onto unit vector b (the shortest)
     private static Matrix4x4 Rotation(Vector3 a, Vector3 b)
