@@ -582,7 +582,7 @@ internal static class BuildMemo
                     if (type.HasElementType) return Name(type.GetElementType()!, depth) + (type.IsArray ? "[" + type.GetArrayRank() + "]" : type.IsByRef ? "&" : "*");
                     var arguments = type.IsGenericType && !type.IsGenericTypeDefinition ? "<" + string.Join(",", type.GetGenericArguments().Select(a => Name(a, depth))) + ">" : "";
                     var open = type.IsGenericType ? type.GetGenericTypeDefinition() : type;
-                    if (!Ours(open)) return open.FullName + arguments + "@" + open.Assembly.FullName;
+                    if (!Ours(open)) return open.FullName + arguments + "@" + Library(open.Assembly);
                     if (!Generated(open.Name) || open.DeclaringType is null) return (open.DeclaringType is { } outer ? Name(outer, depth) + "+" + open.Name : open.FullName) + arguments;
                     // (a closure or a state machine: the type it is nested in, and its fields' names)
                     return Name(open.DeclaringType!, depth) + "+<" + string.Join(",", open.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
@@ -606,6 +606,9 @@ internal static class BuildMemo
                 default: return member.ToString() ?? "";
             }
         }
+        // A library by its name and version -- but one built along with the program, which carries the program's own number (the setup's
+        // films), by its name alone: that number is another in every release, whatever is in it
+        private static string Library(Assembly library) => library.GetName().Version == typeof(BuildMemo).Assembly.GetName().Version ? library.GetName().Name! : library.FullName!;
         // (the compiler's numbers out of a name of its making)
         private static string Plain(string name) => Generated(name) || name.Contains('$') ? new string(name.Select(c => char.IsDigit(c) ? '#' : c).ToArray()) : name;
 
@@ -871,14 +874,15 @@ internal static class BuildMemo
 
         // The whole of the build's code, for whoever asks whether anything at all of it changed: every method of the program in a
         // namespace that `ofBuild` says is the build's (none given: LBA Assembler's own), and the value now of every environment
-        // variable any of them asks for. Throws InvalidOperationException where it can't tell.
-        public static byte[] Everything(Func<string, bool>? ofBuild = null)
+        // variable any of them asks for. Throws InvalidOperationException where it can't tell. `told`: a line for each thing counted, to
+        // compare two programs by.
+        public static byte[] Everything(Func<string, bool>? ofBuild = null, List<string>? told = null)
         {
-            try { return EveryMethod(ofBuild ?? (space => space.StartsWith("LBAAssembler", StringComparison.Ordinal) || space == "LbaBodyStudio")); }
+            try { return EveryMethod(ofBuild ?? (space => space.StartsWith("LBAAssembler", StringComparison.Ordinal) || space == "LbaBodyStudio"), told); }
             catch (NotKept e) { throw new InvalidOperationException(e.Message); }
         }
 
-        private static byte[] EveryMethod(Func<string, bool> ofBuild)
+        private static byte[] EveryMethod(Func<string, bool> ofBuild, List<string>? told)
         {
             var variables = new SortedSet<string>(StringComparer.Ordinal);
             using var stream = new MemoryStream();
@@ -899,11 +903,19 @@ internal static class BuildMemo
                     else if (member is FieldInfo field) entries.Add((Name(field) + ":" + Name(field.FieldType), Array.Empty<byte>()));
                 }
             }
-            foreach (var (name, hash) in entries.OrderBy(e => e.Name, StringComparer.Ordinal).ThenBy(e => Convert.ToHexString(e.Hash), StringComparer.Ordinal)) { w.Write(name); w.Write(hash); }
+            foreach (var (name, hash) in entries.OrderBy(e => e.Name, StringComparer.Ordinal).ThenBy(e => Convert.ToHexString(e.Hash), StringComparer.Ordinal)) { w.Write(name); w.Write(hash); told?.Add($"{name} = {Convert.ToHexString(hash)}"); }
             if (variables.FirstOrDefault(v => v.StartsWith('?')) is { } unknown)
                 throw new NotKept($"{unknown[1..]} asks for an environment variable by a name worked out as the program runs");
-            foreach (var variable in variables) { w.Write(variable); w.Write(Environment.GetEnvironmentVariable(variable) ?? "\0"); }
+            // (where Windows looks for programs, longer with each one installed: asked for by what starts the editor's preview, no part of a build)
+            variables.Remove("PATH");
+            foreach (var variable in variables)
+            {
+                var value = Environment.GetEnvironmentVariable(variable);
+                w.Write(variable); w.Write(value ?? "\0");
+                told?.Add($"variable {variable} = {value ?? "(none)"}");
+            }
             w.Write(Machine);
+            told?.Add($"machine = {Machine}, {System.Globalization.CultureInfo.CurrentCulture.Name}");
             w.Write(System.Globalization.CultureInfo.CurrentCulture.Name);
             w.Flush();
             return SHA256.HashData(stream.ToArray());
