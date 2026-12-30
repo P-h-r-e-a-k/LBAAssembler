@@ -47,21 +47,50 @@ internal static class CitadelDress
     internal static bool HasMedallion(Body body) => MedallionLines(body.Lines.Select(l => (l.A, l.B, l.Colour)).ToList()).Count > 0;
     internal static bool HasMedallion(RawBody body) => MedallionLines(body.Lines.Select(l => (l.A, l.B, l.Colour & 255)).ToList()).Count > 0;
 
-    // The medallion taken out of a body and nothing else changed: its lines, and the disc's polygons (all of whose points are the rim's).
+    // The medallion taken out of a body and nothing else changed: its lines, and the disc's polygons (all of whose points are the disc's).
     // Null: it has none.
     internal static byte[]? WithoutMedallion(byte[] bytes)
     {
         var body = RawBody.Parse(bytes);
         return TakeMedallion(body) ? body.Write() : null;
     }
-    private static bool TakeMedallion(RawBody body)
+    internal static bool TakeMedallion(RawBody body)
     {
         var lines = MedallionLines(body.Lines.Select(l => (l.A, l.B, l.Colour & 255)).ToList());
         if (lines.Count == 0) return false;
         var points = lines.SelectMany(i => new[] { body.Lines[i].A, body.Lines[i].B }).ToHashSet();
-        body.Lines = body.Lines.Where((_, i) => !lines.Contains(i)).ToList();
+        // (the disc's face has points inside the rim too, the Y drawn on it: all that the polygons along the rim -- two of its points
+        // or more -- stand on)
+        var rim = Rim(lines.Select(i => (body.Lines[i].A, body.Lines[i].B)).ToList());
+        foreach (var p in body.Polys.Where(p => p.Points.Count(rim.Contains) >= 2).SelectMany(p => p.Points).ToList()) points.Add(p);
         body.Polys.RemoveAll(p => p.Points.All(points.Contains));
+        body.Lines = body.Lines.Where((_, i) => !lines.Contains(i)).ToList();
         return true;
+    }
+    // the disc's rim among the medallion's lines: the eight points round from the one the cord comes to and back
+    private static HashSet<int> Rim(List<(int A, int B)> lines)
+    {
+        var next = new Dictionary<int, List<int>>();
+        void Join(int a, int b) { if (!next.TryGetValue(a, out var l)) next[a] = l = new(); l.Add(b); }
+        foreach (var (a, b) in lines) { Join(a, b); Join(b, a); }
+        foreach (var start in next.Keys.Where(k => next[k].Count == 4))
+        {
+            var path = new List<int> { start };
+            bool Walk(int at, int from)
+            {
+                if (path.Count == 8) return next[at].Contains(start) && start != from;
+                foreach (var n in next[at])
+                {
+                    if (n == from || path.Contains(n)) continue;
+                    path.Add(n);
+                    if (Walk(n, at)) return true;
+                    path.RemoveAt(path.Count - 1);
+                }
+                return false;
+            }
+            if (Walk(start, -1)) return path.ToHashSet();
+        }
+        return new();
     }
 
     // ---- the suit put on
@@ -139,12 +168,18 @@ internal static class CitadelDress
     // `suit` in, placed as `tunic` (the game's tunic body, BODY.HQR 1 as it was) lies in the body: found from the points the two share.
     // What hangs from a hand (a weapon, a pick-axe, the balloons' strings) goes with the hand: the suit's sleeves are narrower than the
     // tunic's, its hands nearer his sides. Null: no medallion on it (done before).
-    internal static byte[]? Standing(byte[] bytes, Body suit, Body tunic, int first = 0)
+    internal static byte[]? Standing(byte[] bytes, Body suit, Body tunic, int first = 0) =>
+        Standing(bytes, suit, tunic, Enumerable.Range(0, OwnBones).Select(k => k == 0 ? 0 : k + first).ToArray());
+    // (`bones`: for each of the tunic body's bones the body's bone that carries that part of him -- one of the body's may carry two: the
+    // Mosquibee's guest's legs are two bones, both thighs and both shins)
+    internal static byte[]? Standing(byte[] bytes, Body suit, Body tunic, int[] bones)
     {
         var body = RawBody.Parse(bytes);
-        if (!HasMedallion(body) || body.Bones.Count < first + OwnBones || suit.Bones.Count != OwnBones || tunic.Bones.Count != OwnBones) return null;
-        int Scene(int bone) => bone == 0 ? 0 : bone + first;
+        if (!HasMedallion(body) || bones.Length != OwnBones || body.Bones.Count <= bones.Max() || suit.Bones.Count != OwnBones || tunic.Bones.Count != OwnBones) return null;
+        int Scene(int bone) => bones[bone];
         var his = Enumerable.Range(1, OwnBones - 1).Select(Scene).ToHashSet();
+        // (the first of his bones on each of the body's: the one it hangs by)
+        bool Leads(int k) => !Enumerable.Range(1, k - 1).Any(j => Scene(j) == Scene(k));
         // (how the tunic body lies in this one: from the bones of as many points)
         var tw = tunic.World();
         // (bone by bone: where the bone hangs and the middle of its points -- the hands apart: a glove's are its own)
@@ -152,13 +187,16 @@ internal static class CitadelDress
         Vector3 Middle(IEnumerable<Vector3> ps) => ps.Aggregate(Vector3.Zero, (sum, p) => sum + p) / ps.Count();
         for (var k = 2; k <= LastWorn; k++)
         {
-            if (k is HandR or HandL) continue;
+            if (k is HandR or HandL || !Leads(k)) continue;
             var t = tunic.Bones[k]; var start = body.BoneStart(Scene(k)); var count = body.Bones[Scene(k)].Count;
             pairs.Add((tw[t.Pivot], body.World[body.Bones[Scene(k)].Pivot]));
             if (Math.Abs(count - t.Count) <= 2) pairs.Add((Middle(tw.Skip(t.Start).Take(t.Count)), Middle(body.World.Skip(start).Take(count))));
         }
-        if (pairs.Count < 20) throw new InvalidDataException("not his tunic body's bones");
+        if (pairs.Count < 12) throw new InvalidDataException("not his tunic body's bones");
         var lie = pairs.Max(p => Vector3.Distance(p.From, p.To)) <= 6 ? Matrix4x4.Identity : Fit(pairs);
+        // (a bone that carries two of his hangs by a joint of its own: the one or two pairs far off left out)
+        var near = pairs.Where(p => Vector3.Distance(Vector3.Transform(p.From, lie), p.To) <= 20).ToList();
+        if (near.Count < pairs.Count && near.Count >= pairs.Count - 2) { pairs = near; lie = Fit(pairs); }
         var off = pairs.Max(p => Vector3.Distance(Vector3.Transform(p.From, lie), p.To));
         if (off > 20) throw new InvalidDataException($"his tunic body's bones in a pose of their own ({off:0} off: {string.Join(" ", pairs.Select(p => $"{Vector3.Distance(Vector3.Transform(p.From, lie), p.To):0}"))})");
         var size = MathF.Cbrt(MathF.Abs(lie.GetDeterminant()));
@@ -202,7 +240,8 @@ internal static class CitadelDress
         var joints = Enumerable.Range(2, LastWorn - 1).Select(k => suit.Bones[k].Pivot).ToList();
         var at = PutOn(body, suit, p => SuitBone(p) is >= 1 and <= LastWorn and var k ? (Vector3.Transform(sw[p], lie), Scene(k)) : null,
             sphere: s => (int)MathF.Round(s.Radius * size), alsoPoints: joints, light: MathF.Abs(shade - 1) > 0.1f ? shade : 1, like: like);
-        for (var k = 2; k <= LastWorn; k++) body.Bones[Scene(k)].Pivot = at[suit.Bones[k].Pivot];
+        for (var k = 2; k <= LastWorn; k++)
+            if (Leads(k) && at[suit.Bones[k].Pivot] is var joint && body.PointBone[joint] < Scene(k)) body.Bones[Scene(k)].Pivot = joint;
         // (a body whose hands and hair are another colour -- the Dome of the Slate's: the suit's the same)
         foreach (var s in body.Spheres.Where(s => at.ContainsValue(s.Point)))
             if (colours.TryGetValue(body.PointBone[s.Point], out var c)) s.Colour = c;

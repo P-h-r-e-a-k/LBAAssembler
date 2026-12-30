@@ -51,6 +51,13 @@ internal static class CitadelOveralls
     // to the undergas (339, the cab its bone 0) and on the rope into the Mosquibees' fortress (368, his bones after the rope's eleven)
     private static readonly (int Entry, int First)[] Standers = { (9, 0), (10, 0), (11, 0), (13, 0), (201, 0), (247, 0), (339, 0), (368, 11) };
     private const int Burnt = 12;
+    // (with the Mosquibee, BODY.HQR 362: the Mosquibee its bones 1-15; he hangs from 16: his pelvis and chest one bone, 17, his head and
+    // hair 18-20, his arms 21-24, both thighs 25, both shins 26, his feet 27 and 28, the medallion 29)
+    // on the rabbibunny's scooter, on the Dino-Fly, in the crate of the undergas centre, over the crocodile's arm, in the ferryman's boat
+    private static readonly (int Entry, CitadelDressPoses.Figure Figure)[] Posed =
+        { (149, CitadelDressPoses.Scooter), (166, CitadelDressPoses.DinoFly), (286, CitadelDressPoses.Crate), (299, CitadelDressPoses.Crocodile), (335, CitadelDressPoses.Boat) };
+    private const int MosquibeeGuest = 362;
+    private static readonly int[] MosquibeeGuestBones = { 0, 16, 17, 17, 21, 22, 23, 24, 25, 26, 27, 25, 26, 28, 18, 19, 20, 29, 29 };
     // (the Wizard's robe: his own two, at the wheel, on the rabbibunny's scooter, on the Dino-Fly, with the balloons)
     private static readonly int[] Robes = { 7, 8, 15, 23, 150, 168, 248 };
     private const int MuseumCase = 105, CaseTunicColour = 162, CaseMedallion = 66;
@@ -191,6 +198,10 @@ internal static class CitadelOveralls
         }
         // (standing, and the two made of his standing body's bones -- the lift's cab, the rope into the Mosquibees' fortress)
         foreach (var (entry, first) in Standers) Dress(entry, bytes => CitadelDress.Standing(bytes, overalls, tunicBody!, first));
+        // (beside the Mosquibee who leads him in: his standing body's parts on bones of that body's own)
+        Dress(MosquibeeGuest, bytes => CitadelDress.Standing(bytes, overalls, tunicBody!, MosquibeeGuestBones));
+        // (and the ones that have him in a pose of their own, his skirt and shoes points of the scooter's, the Dino-Fly's, the boat's)
+        foreach (var (entry, figure) in Posed) Dress(entry, bytes => CitadelDressPoses.Posed(bytes, overalls, figure));
         // (burnt: the suit's shape in the burnt body's own texture, no patch)
         Dress(Burnt, bytes => CitadelDress.Burnt(bytes, Overalls(Body.Read(bodies.Read(Everyday), 2)), tunicBody!));
         // (the wizard's robe stays the robe: only the medallion off it)
@@ -362,6 +373,11 @@ internal static class CitadelOveralls
     // polygon flat in its one colour -- the pyjamas' trouble, 2026-11-22, and the racing suit's: the user, 2026-11-24, "Twinsen's racing
     // outfit seems a little flat the same as his pyjamas did before we remoddelled them")
     private static Body Lit(Body b) { b.Lit = true; return b; }
+
+    // Twinsen in his racing suit as a body of his standing body's bones, from the game's everyday body: for the builders of the cars that
+    // seat him (the pumpkin, the digger, the hydroglider), which run before the suit is in BODY.HQR 1. No patch on his back: it is against
+    // the seat there, and its 150 points took the pumpkin over a body's 550
+    internal static Body RacingSuit(HqrArchive bodies) => Overalls(Body.Read(bodies.Read(Everyday), 2));
 
     // Twinsen's everyday body as his racing overalls: the shirt and the jeans one red, the belt white, and a white stripe down the outside
     // of each arm and leg (the limbs' polygons that face out sideways, away from his middle)
@@ -637,7 +653,9 @@ internal static class CitadelOveralls
             // darkest steps, nearly black -- the user, 2026-11-17, "My car in my open game has just turned very dark when Twinsen is in it"
             // ... "Is it possible that the remodelled car with Twinsen wearing his helmet has been made in the wrong colours?". Lit, its
             // lit polygons are Gouraud ones with every point's normal, its solid ones (type 0) and see-through ones (2) as they were)
-            Body Lit(Body b) { b.Lit = true; return b; }
+            // (over the classic 550 polygons since his suit is modelled on him at the wheel, 140 polygons for the tunic's 74: our engine's
+            // limit, as the pair with Zoe)
+            Body Lit(Body b) { b.Lit = true; b.LimitOverride = Body.RacingLimit; return b; }
             car = Lit(WithHelmet(Body.Read(bodies.Read(driving.Value.Body), 2), 10, 5, BuggyHead, padding: false, trimBothSides: false)).Write();
             gun = firing is { } f ? Lit(WithHelmet(Body.Read(bodies.Read(f.Body), 2), 10, 5, BuggyHead, padding: false, trimBothSides: false)).Write() : car;
         }
