@@ -102,7 +102,7 @@ def shot_start(name):
 # ---------------------------------------------------------------- the day, the place
 def base_scene(size, ss):
     s = F6.dark_scene(size, ss)
-    M3.zoe_materials(s); M9.materials(s); F6.rough_materials(s)
+    M3.zoe_materials(s); M9.materials(s); S9.materials(s); F6.rough_materials(s)
     # his jumper's marl: the game's flecks, nearer to one another (the intro's values)
     for name, rgb in (('jumper_dark', (84, 76, 92)), ('jumper_light', (132, 122, 134)), ('jumper_pale', (154, 146, 150))):
         i = s.mat_ids.get(name)
@@ -133,6 +133,7 @@ def place(s, t, house=True, island=True):
             del s.groups[k]
     if island:
         s.mesh(S9.island_mesh(ASSETS), S9.island_matrix(), flags=PRELIT, gain=1.1)
+        S9.gantry(s)
 
 
 # ---------------------------------------------------------------- the pram's way
@@ -269,9 +270,10 @@ def run_legs(ph, stride=0.3, lift=0.16):
 
 
 # ---------------------------------------------------------------- the camera in the pram
-def pov(s, pm, pitch=34.0, yaw=0.0, fov=62.0, roll=0.0, shake=(0.0, 0.0)):
-    """The baby's eyes: on the pillow under the hood, looking up and out toward the handle."""
-    eye = (pm @ np.append(M9.P(M9.EYE), 1.0))[:3]
+def pov(s, pm, pitch=34.0, yaw=0.0, fov=62.0, roll=0.0, shake=(0.0, 0.0), slid=0.0):
+    """The baby's eyes: on the pillow under the hood, looking up and out toward the handle (slid: down the pillow, as the
+    kerb leaves it, 0..1)."""
+    eye = (pm @ np.append(M9.P(M9.EYE) + vec(0, -0.025, 0.055) * slid, 1.0))[:3]
     d = Ry(yaw) @ Rx(-pitch) @ np.array([0, 0, 1.0, 0])
     d = (pm @ d)[:3]
     up = (pm @ Rz(roll) @ np.array([0, 1.0, 0, 0]))[:3]
@@ -580,8 +582,8 @@ def chase_frame(s, u, L):
     zo_running(s, t)
     bump = keys(t, [(BUMP, 0.0), (BUMP + 0.08, 1.0), (BUMP + 0.5, 0.0)])
     sh = (0.004 * math.sin(t * 70) + 0.02 * bump * math.sin(t * 40), 0.004 * math.sin(t * 83 + 1) + 0.03 * bump * math.sin(t * 31))
-    pov(s, pm, pitch=keys(t, [(9.2, 30.0), (LEAP, 31.0), (LAND + 0.25, 41.0)]), fov=keys(t, [(9.2, 54.0), (LEAP, 56.0), (LAND + 0.25, 64.0)]), shake=sh,
-        yaw=keys(t, [(9.2, 19.0), (LEAP, 19.0), (LAND + 0.25, 0.0)]))
+    pov(s, pm, slid=keys(t, [(BUMP, 0.0), (BUMP + 0.25, 1.0)]), pitch=keys(t, [(9.2, 27.0), (LEAP, 29.0), (LAND + 0.25, 45.0)]), fov=keys(t, [(9.2, 54.0), (LEAP, 56.0), (LAND + 0.25, 64.0)]), shake=sh,
+        yaw=keys(t, [(9.2, 31.0), (LEAP, 27.0), (LAND + 0.25, 0.0)]))
     s.post = dict(glow=0.25, t=t)
 
 
@@ -615,11 +617,11 @@ def home_frame(s, u, L):
     cup = keys(t, [(CUP, 0.0), (CUP + 0.35, 1.0)])
     eye = M9.P(M9.EYE)
     rat = keys(t, [(CUP + 0.3, 0.0), (CUP + 0.4, 1.0), (MELT + 0.2, 1.0), (MELT + 0.6, 0.0)])
-    held = mix(M9.P(M9.WHEEL_C) + vec(-0.05, 0, 0), eye + vec(0.0, 0.075, 0.31), cup) + vec(0.012 * math.sin(t * 24) * rat, 0, 0)
+    held = mix(M9.P(M9.WHEEL_C) + vec(-0.05, 0, 0), eye + vec(0.0, 0.1, 0.31), cup) + vec(0.012 * math.sin(t * 24) * rat, 0, 0)
     mittens(s, pm, 1.0, 0.0, wave=(1, held) if cup > 0 else None)
     if cup > 0:
         with s.push(pm):
-            M9.rattle(s, tuple(held + vec(0, 0.028, 0.0)), vec(0.1 + 0.2 * math.sin(t * 24) * rat, 1, 0.25), size=0.6)
+            M9.rattle(s, tuple(held + vec(0, 0.034, 0.0)), vec(0.06 + 0.22 * math.sin(t * 24) * rat, 0.82, -0.5), size=0.85)
     tw_in = keys(t, [(TW_UP, 0.0), (TW_UP + 0.5, 0.9), (MELT, 0.9), (LAST, 1.0)])
     zo_in = keys(t, [(ZO_BACK, 0.0), (ZO_BACK + 0.45, 0.75), (MELT, 0.75), (LAST, 1.0)])
     pant = lambda k: 0.5 + 0.5 * math.sin(t * 9.5 + k)
@@ -633,11 +635,11 @@ def home_frame(s, u, L):
               smile=0.9 - 0.75 * sheep * (1 - seen) + 0.1 * melt, cheeks=0.7 - 0.5 * sheep * (1 - seen) + 0.3 * melt,
               mouth_open=0.4 * puffed * pant(0) * (1 - 0.6 * sheep) + 0.12 * melt, mouth_wide=1.1, brow_up=0.5 + 0.4 * sheep,
               hunch=1.0 * puffed * pant(0) + 1.2 * sheep * (1 - seen), tail_nod=14 * sheep * (1 - seen))
-    zo = zoe_face(('smiling', melt), ('fond_tired', 0.3 * melt))
+    zo = zoe_face(('smiling', melt))
     zo.update(head_pitch=-4 + 3 * melt, head_yaw=6 - 44 * glare * (1 - seen) - 4 * melt, head_roll=7 * melt,
               gaze=(0.5 * glare * (1 - seen), -0.3 * seen - 0.1), brow_in=-1.0 * glare * (1 - melt), brow_up=-0.5 * glare * (1 - melt) + 0.4 * melt,
-              lids=0.3 + 0.15 * glare * (1 - melt), lid_tilt=-10 * glare * (1 - melt), smile=-0.5 * (1 - melt) + 0.8 * melt,
-              mouth_open=0.35 * (1 - melt) * pant(2) * (1 - 0.7 * glare), hunch=1.0 * (1 - melt) * pant(2), cheeks=0.7 * melt)
+              lids=0.3 + 0.15 * glare * (1 - melt) + 0.08 * melt, lid_tilt=-10 * glare * (1 - melt), smile=-0.5 * (1 - melt) + 1.0 * melt, mouth_wide=1.0 + 0.2 * melt,
+              mouth_open=0.35 * (1 - melt) * pant(2) * (1 - 0.7 * glare) + 0.1 * melt, hunch=1.0 * (1 - melt) * pant(2), cheeks=0.2 * melt, lids_low=0.0)
     a = (pm @ np.array([0.34, 0, 0.74, 1.0]))[:3]
     b = (pm @ np.array([-0.3, 0, 0.72, 1.0]))[:3]
     fwd = -pm[:3, 2]

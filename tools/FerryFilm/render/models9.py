@@ -39,6 +39,9 @@ def materials(s):
     m('p9_mitt_white', srgb(238, 236, 226), 0.03, 6)
     m('p9_red', srgb(200, 36, 30), 0.3, 30)
     m('p9_cup', srgb(240, 196, 64), 0.8, 90, refl=0.25)
+    m('p9_lining', srgb(232, 222, 198), 0.04, 8)                  # the hood's lining
+    m('p9_lining_dark', srgb(176, 164, 140), 0.04, 8)
+    m('p9_hoop', srgb(150, 156, 166), 0.7, 70)                    # the hood's hoops: bright steel, as the old film's
     m('p9_smoke', (0.42, 0.42, 0.45), 0.0, 1)
 
 
@@ -112,9 +115,16 @@ def pram(s, roll=0.0, steer=0.0, shake=0.0, hood=True, inside=True, name='pram')
                 s.box(g + '_hood', 'p9_green_dark', (0, 0.9, HOOD_Z + 0.5), (0.5, 0.6, 0.5), rnd=0, op=SUB)
                 for sgn in (-1, 1):
                     s.box(g + '_hood', 'p9_white', (sgn * 0.035, 0.9, -0.3), (0.016, 0.4, 0.4), rnd=0, op=PAINT, k=0.002)
-                for z, rr, rt in ((HOOD_Z, 0.262, 0.017), (HOOD_Z - 0.15, 0.24, 0.008), (HOOD_Z - 0.27, 0.185, 0.008)):          # the hoops, seen from inside
-                    s.torus(g + '_hoops', 'p9_chrome', (0, 0.655, z), rr, rt)
-                s.box(g + '_hoops', 'p9_chrome', (0, 0.3, -0.2), (0.5, 0.35, 0.3), rnd=0, op=SUB)
+                s.ellipsoid(g + '_lining', 'p9_lining', hc, (0.2505, 0.2585, 0.3485))
+                s.ellipsoid(g + '_lining', 'p9_lining', hc, (0.246, 0.254, 0.344), op=SUB)
+                s.box(g + '_lining', 'p9_lining', (0, 0.3, -0.1), (0.5, 0.355, 0.6), rnd=0, op=SUB)
+                s.box(g + '_lining', 'p9_lining', (0, 0.9, HOOD_Z + 0.5), (0.5, 0.6, 0.5), rnd=0, op=SUB)
+                for j in range(1, 6):                    # the lining's seams, from the hinge over the crown
+                    a = math.radians(j * 30)
+                    s.box(g + '_lining', 'p9_lining_dark', (0.6 * math.cos(a), 0.655 + 0.6 * math.sin(a), -0.3), (0.6, 0.0012, 0.4), rot=Rz(j * 30), rnd=0, op=PAINT, k=0.0005)
+                for z, rr, rt in ((HOOD_Z + 0.004, 0.258, 0.02), (HOOD_Z - 0.15, 0.236, 0.008), (HOOD_Z - 0.27, 0.18, 0.008)):          # the hoops, seen from inside
+                    s.torus(g + '_hoops', 'p9_hoop', (0, 0.655, z), rr, rt)
+                s.box(g + '_hoops', 'p9_hoop', (0, 0.3, -0.2), (0.5, 0.35, 0.3), rnd=0, op=SUB)
                 for sgn in (-1, 1):
                     s.sphere(g + '_hinge', 'p9_chrome', (sgn * 0.262, 0.662, HOOD_Z), 0.024)
             # the little steering wheel on its column, up from the floor between the baby's knees
@@ -199,6 +209,9 @@ def baby_arms(s, wheel_m, on=1.0, steer=0.0, eye=None, wave=None, name='baby'):
         wrist = tgt - fw * 0.024
         s.rcone(name + '_arm%d' % side, 'p9_mitt', sh, el, 0.027, 0.023, k=0.02)
         s.rcone(name + '_arm%d' % side, 'p9_mitt', el, wrist, 0.023, 0.019, k=0.02)
+        ax = align_y(el, wrist)
+        with s.push(ax):
+            s.box(name + '_arm%d' % side, 'p9_mitt_white', (0, 0.1, 0), (0.0045, 0.3, 0.06), rot=Ry(side * 35.0), rnd=0, op=PAINT, k=0.001)
         mitten(s, name + '_mitt%d' % side, wrist, fw, vec(-side * 0.5, 0.6, -0.4), size=0.74)
         out[side] = tgt
     return out
