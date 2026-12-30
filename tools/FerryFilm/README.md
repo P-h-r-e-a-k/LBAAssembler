@@ -163,6 +163,10 @@ At 1920x1080 the dream's frames are drawn with `FILM_ADAPTIVE=0.04 python film3.
 them, about a minute, once, into `DREAMFILM_GEN`: the work folder's `gen`). The two cars are the game's bodies made round
 (`polar.car_assets`, half a minute, once, into the same folder: 60 MB; made again only if its files are deleted).
 
+`FERRYFILM_SMOOTH_SUN=1` (off by default: the films made before it stay as they are) searches the sun's shadow out between its steps: use it
+for faces close to the camera in sunlight, where the plain one leaves teeth and stripes along the shadow's edge. About 3 % slower. All of a
+shot's frames must be drawn the same way.
+
 The ferry's films at 1920x1080 (a frame takes 9 to 20 seconds on four threads, the flock's 30; `FILM_ADAPTIVE` gives a pixel all of its
 samples only where it differs from its neighbours; the car's and the wood's files are made in the work folder at the first frame):
 
