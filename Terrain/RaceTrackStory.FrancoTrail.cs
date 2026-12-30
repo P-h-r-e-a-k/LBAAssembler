@@ -18,6 +18,8 @@ internal static partial class RaceTrackStory
 {
     // The refinery's yard key: 1 in Twinsen's hand (the farm's manager's), 2 the south gate opened with it, for good
     public const int YardKeyVar = 400, YardKeyHeld = 1, YardGateOpen = 2;
+    // 1: the south gate found shut, its porter's words heard -- the farm's manager is asked about it from then on (FarmRoom.YardKey.cs)
+    public const int GateShutVar = 406;
     // How far through the plant he is: 1 to 4 its halls passed, 5 the Nose rung (the halls' own scripts), 6 De La Fontaine met in his office
     public const int PlantVar = 401, PlantHallFour = 4, PlantNose = 5, PlantBossMet = 6;
 
@@ -150,10 +152,12 @@ void comportement_1()
             else if (0 == var_cube({GatePorterSaid}))
             {{
                 set_var_cube({GatePorterSaid}, 1);
+                set_var_game({GateShutVar}, 1);
                 message({Say(FrancosLine.PorterShut)});
             }}
             else
             {{
+                set_var_game({GateShutVar}, 1);
                 message({Say(FrancosLine.PorterAgain)});
             }}", FrancoReach)));
             WantStandIn(GateScene, porter, here, "the refinery's porter");
@@ -272,6 +276,7 @@ void comportement_4()
 {{
     if (6 == l_track())
     {{
+        set_var_game({GateShutVar}, 1);
         message_obj({porterIndex}, {Say(FrancosLine.PorterShut)});
         {release}
         set_comportement(comportement_1);

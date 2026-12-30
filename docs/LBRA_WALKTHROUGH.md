@@ -1316,7 +1316,11 @@ his eggs through that gate every morning, long before anybody's up."
 **Found:** Yard key. The holomap's arrow moves to the refinery's south gate, at the top of the dirt road from the village.
 
 (The farm can be done before Mr. Kurtz has read the can. The manager then says "You've done the farm a good turn. If ever you need a
-door opened on this island, come and ask.", and gives the key when Twinsen comes back knowing what is in it. Later: "Did the key turn?
+door opened on this island, come and ask.", and gives the key when Twinsen comes back knowing what is in it. Twinsen, back with him once
+he has stood at the locked gate, asks: "The refinery's south gate is locked. Is there any way to open it?" Without the can: "There is: my
+yard key. But that's Roger's gate, and I won't lend it on a hunch. Bring me something to put under his nose. That black car filled up to
+the brim, they say, and a tank that full always drips. I'd look where the cars set off." With it: "So you've found some of that black
+car's fuel! Now find somebody who can tell you whose blend it is. If it's Roger's business, the key is yours." Later: "Did the key turn?
 That lock is as stiff as Roger." Lyra, with the key: "A key to his gate! Then go and put that can under his nose.")
 
 **11. The gate.** The refinery is behind a fence, and the big blue lattice gate in its south side is shut. The porter stands by his box

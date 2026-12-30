@@ -20,6 +20,8 @@ internal static partial class FarmRoom
         ManagerPistol, ManagerCrystal, ManagerPistolFits, ManagerNoCrystal, GateNoPistol, GateNoCrystal,
         // (the refinery's yard key: FarmRoom.YardKey.cs, 2026-12-28)
         ManagerKey, ManagerTurn, ManagerKeyHens, ManagerKeyAfter,
+        // (... asked for before Mr. Kurtz has read the can, 2026-12-30)
+        TwinsenGate, ManagerReason, ManagerWhose,
     }
 
     // English, French, German, Spanish, Italian, Portuguese

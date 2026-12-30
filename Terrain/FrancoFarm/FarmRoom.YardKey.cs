@@ -4,7 +4,10 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // access the refinery area that's fenced off"; the plan approved 2026-12-28). The farm takes its eggs up to the refinery every morning through
 // the south gate, so he has one. He gives it once the ten hens are down (Q_HENS 2) and Mr. Kurtz has read the can (Q_FUEL 5), in whichever
 // order Twinsen did them: with the hens down first he owes him a door opened, and hands it over when the can is read. The key is the errands'
-// slot's (RaceTrackStory.YardKey.cs); the gate and what is behind it, RaceTrackStory.FrancoTrail.cs.
+// slot's (RaceTrackStory.YardKey.cs); the gate and what is behind it, RaceTrackStory.FrancoTrail.cs. Asked before the can is read, with the gate
+// found shut (its porter's words heard, GateShutVar), he says what he wants first: the user, 2026-12-30, the hens down and the puddle never
+// scooped, "the farm boss says if I need a door opening to speak to him, but Twinsen won't talk to him about the gazogem factory gates
+// being locked and needing the key, what am I missing?"
 internal static partial class FarmRoom
 {
     // (the new lines, after the pistol's, in FarmLine's order: English, French, German, Spanish, Italian, Portuguese)
@@ -50,6 +53,36 @@ internal static partial class FarmRoom
             "Ha girato, la chiave? Quella serratura è dura come Roger.",
             "A chave rodou? Aquela fechadura é tão perra como o Roger.",
         },
+        // TwinsenGate
+        new[]
+        {
+            "The refinery's south gate is locked. Is there any way to open it?",
+            "Le portail sud de la raffinerie est fermé à clé. Y a-t-il moyen de l'ouvrir ?",
+            "Das Südtor der Raffinerie ist abgeschlossen. Lässt sich das irgendwie öffnen?",
+            "La puerta sur de la refinería está cerrada con llave. ¿Hay alguna manera de abrirla?",
+            "Il cancello sud della raffineria è chiuso a chiave. C'è modo di aprirlo?",
+            "O portão sul da refinaria está trancado. Há alguma maneira de o abrir?",
+        },
+        // ManagerReason
+        new[]
+        {
+            "There is: my yard key. But that's Roger's gate, and I won't lend it on a hunch. Bring me something to put under his nose. That black car filled up to the brim, they say, and a tank that full always drips. I'd look where the cars set off.",
+            "Oui : ma clé de la cour. Mais c'est le portail de Roger, et je ne la prête pas sur une simple intuition. Trouve quelque chose à lui mettre sous le nez. On dit que cette voiture noire a fait le plein à ras bord, et un réservoir aussi plein goutte toujours. Moi, je chercherais là où les voitures prennent le départ.",
+            "Ja: mit meinem Hofschlüssel. Aber das ist Holgers Tor, und auf bloßen Verdacht verleihe ich ihn nicht. Bring etwas, das man ihm unter die Nase halten kann. Der schwarze Wagen hat randvoll getankt, heißt es, und ein so voller Tank tropft immer. Ich würde da suchen, wo die Wagen losfahren.",
+            "La hay: mi llave del patio. Pero esa puerta es de Roger, y no la presto por una corazonada. Tráeme algo que ponerle delante de las narices. Dicen que ese coche negro llenó el depósito hasta el borde, y un depósito tan lleno siempre gotea. Yo miraría donde salen los coches.",
+            "Sì: la mia chiave del piazzale. Ma quello è il cancello di Roger, e non la presto per un semplice sospetto. Portami qualcosa da mettergli sotto il naso. Dicono che quell'auto nera abbia fatto il pieno fino all'orlo, e un serbatoio così pieno gocciola sempre. Io guarderei dove partono le macchine.",
+            "Há: a minha chave do pátio. Mas o portão é do Roger, e não a empresto por um palpite. Traz-me alguma coisa para lhe pôr debaixo do nariz. Dizem que esse carro preto encheu o depósito até acima, e um depósito assim tão cheio pinga sempre. Eu procurava onde os carros arrancam.",
+        },
+        // ManagerWhose
+        new[]
+        {
+            "So you've found some of that black car's fuel! Now find somebody who can tell you whose blend it is. If it's Roger's business, the key is yours.",
+            "Tu as donc trouvé du carburant de cette voiture noire ! Reste à trouver quelqu'un qui puisse te dire de qui est ce mélange. Si ça regarde Roger, la clé est à toi.",
+            "Du hast also etwas vom Treibstoff des schwarzen Wagens gefunden! Jetzt such jemanden, der dir sagt, wessen Mischung das ist. Wenn es Holger angeht, gehört der Schlüssel dir.",
+            "¡Así que has encontrado combustible de ese coche negro! Ahora busca a alguien que te diga de quién es esa mezcla. Si es asunto de Roger, la llave es tuya.",
+            "Allora hai trovato un po' del carburante di quell'auto nera! Adesso cerca qualcuno che ti dica di chi è quella miscela. Se riguarda Roger, la chiave è tua.",
+            "Então encontraste combustível desse carro preto! Agora arranja alguém que te diga de quem é essa mistura. Se for assunto do Roger, a chave é tua.",
+        },
     };
 
     // (the can read and no key yet -- which only chapter 7 has: Twinsen comes to him for it)
@@ -78,6 +111,18 @@ internal static partial class FarmRoom
     private static string KeySince(Func<FarmLine, int> say) => $@"                        if ({WantsKey})
                         {{
 {KeyGiven(say)}                        }}
+                        else if (0 == var_game({RaceTrackStory.YardKeyVar}) && 1 == var_game({RaceTrackStory.GateShutVar}))
+                        {{
+                            message_obj(0, {say(FarmLine.TwinsenGate)});
+                            if ({RaceTrackStory.FuelCan} <= var_game({RaceTrackStory.QFuel}))
+                            {{
+                                message({say(FarmLine.ManagerWhose)});
+                            }}
+                            else
+                            {{
+                                message({say(FarmLine.ManagerReason)});
+                            }}
+                        }}
                         else if (0 == var_game({RaceTrackStory.YardKeyVar}))
                         {{
                             message({say(FarmLine.ManagerTurn)});

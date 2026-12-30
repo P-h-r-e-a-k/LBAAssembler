@@ -1266,6 +1266,18 @@ has to follow bread crumbs in order to locate him".)
     place a second time). Before Q_FUEL 5 instead:
     > **The manager:** "You've done the farm a good turn. If ever you need a door opened on this island, come and ask."
 
+    Then, whenever he is spoken to with the gate seen shut (variable 406 = 1: the porter has told him so) and Q_FUEL under 5
+    (2026-12-30; the user: "the farm boss says if I need a door opening to speak to him, but Twinsen won't talk to him about the
+    gazogem factory gates being locked and needing the key"):
+    > **Twinsen:** "The refinery's south gate is locked. Is there any way to open it?"
+    >
+    > **The manager,** without the can: "There is: my yard key. But that's Roger's gate, and I won't lend it on a hunch. Bring me
+    > something to put under his nose. That black car filled up to the brim, they say, and a tank that full always drips. I'd look where
+    > the cars set off."
+    >
+    > **The manager,** with it: "So you've found some of that black car's fuel! Now find somebody who can tell you whose blend it is. If
+    > it's Roger's business, the key is yours."
+
     After the key: "Did the key turn? That lock is as stiff as Roger." Lyra, with the key:
     > **Lyra:** "A key to his gate! Then go and put that can under his nose."
 11. **The gate** (scene 260). The porter, no key:
@@ -1340,7 +1352,7 @@ tunnels set 400 = 2 and 401 = 6.
 
 **Flags:** Q_FUEL (219: 1 Lyra has told, 2 the can, 3 Mr. Kurtz wants his glasses, 4 the nurse is coming, 5 the sample read, 6 De La
 Fontaine met and the race open, 7 won, 8 told), Q_HENS (359: 0, 1 asked, 2 all ten down, 3 thanked), the yard key (400: 0, 1 in hand,
-2 the gate opened), the plant (401: 1 to 4 halls passed, 5 the Nose has rung, 6 De La Fontaine met), items 15 and 31, slot 19 kind 5.
+2 the gate opened), the gate seen shut (406: 1), the plant (401: 1 to 4 halls passed, 5 the Nose has rung, 6 De La Fontaine met), items 15 and 31, slot 19 kind 5.
 Variable 392 (he has refused) is free.
 
 **Not built:** the nurse following Twinsen out of
