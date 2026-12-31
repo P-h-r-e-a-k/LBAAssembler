@@ -714,9 +714,15 @@ def cloud_now(fx):
             add += 1.7 * sw * sw * np.exp(-(rc / 2.5) ** 2) * (1 + 0.05 * math.sin(v * 46))
         else:
             torn = min(1.0, v / 0.1)
+            ang = np.arctan2(z, x)
+            lobes = 1 + 0.38 * np.sin(3 * ang + 1.0) + 0.27 * np.sin(5 * ang + 2.6) + 0.18 * np.sin(8 * ang + 0.4)
+            rim_r = 2.5 + 1.5 * (1 - math.exp(-v / 0.6))
+            clear = 1 - sm((x - (S10.PATH_X0 - 0.9)) / 0.6) * (1 - sm((np.abs(z - S10.PATH_Z) - (S10.PATH_HALF + 0.15)) / 0.8))      # (not under the paving)
+            shut = float(sm((v - 0.7) / 1.4))
             add += 1.7 * (1 - torn) * np.exp(-(rc / 2.5) ** 2) \
-                + 1.25 * torn * math.exp(-v * 1.2) * np.exp(-((rc - (2.7 + 2.6 * (1 - math.exp(-v / 0.8)))) / 0.95) ** 2) * (0.7 + 0.6 * b3) \
-                - 4.2 * torn * math.exp(-v * 0.3) * np.exp(-(rc / 2.1) ** 2) * (1 - sm((x - (S10.PATH_X0 - 0.9)) / 0.6) * (1 - sm((np.abs(z - S10.PATH_Z) - (S10.PATH_HALF + 0.15)) / 0.8)))
+                + 1.45 * torn * math.exp(-v * 1.15) * np.exp(-((rc - rim_r * (0.9 + 0.1 * lobes)) / (1.25 + 0.3 * v)) ** 2) * (0.85 + 0.2 * b3) * (0.6 + 0.4 * lobes) \
+                - 4.2 * torn * (1 - shut) * np.exp(-(rc / 2.1) ** 2) * clear \
+                + 0.32 * float(sm((v - 1.5) / 0.9)) * np.exp(-(rc / 2.5) ** 2) * (0.7 + 0.5 * b3)
     sec = fx.get('land')
     if sec is not None:
         if sec <= 0:
@@ -878,7 +884,7 @@ PUFF_WHITE = np.array([0.985, 0.985, 0.975])            # loose cloud in the sun
 PUFF_SHADE = np.array([0.60, 0.67, 0.93])
 
 
-def draw_puffs(img, s, dep, puffs, D):
+def draw_puffs(img, s, dep, puffs, D, soft=False):
     """Loose cloud: billows [(place, radius, tallness, how solid, two offsets into its shape's noise, tint)], the far ones first,
     each hidden where something nearer stands. Each is a round body with a ragged outline, lit as a ball is: white toward the
     sun, the cloud's blue away from it. Soft things: a large picture's are drawn at half its size and laid over it."""
@@ -907,12 +913,63 @@ def draw_puffs(img, s, dep, puffs, D):
         ex = (xx - px) / r; ey = -(yy - py) / (r * tall)
         d2 = ex * ex + ey * ey
         n1 = F8.tex2(NZ, ex / 13.0 + ox, ey / 13.0 + oy); n2 = F8.tex2(NZ, ex / 13.0 + oy + 0.37, ey / 13.0 + ox + 0.61)
-        body = 1.0 - 0.62 * d2 + 1.5 * (n1 - 0.5)
-        a_ = al * sm(body / 1.05) * np.clip((depq[y0:y1, x0:x1] - (z - rad * 0.5)) / (0.4 * rad + 0.02), 0, 1)
+        body = (1.0 - 0.8 * d2 + 0.9 * (n1 - 0.5)) if soft else (1.0 - 0.62 * d2 + 1.5 * (n1 - 0.5))
+        a_ = al * sm(body / (1.5 if soft else 1.05)) * np.clip((depq[y0:y1, x0:x1] - (z - rad * 0.5)) / (0.4 * rad + 0.02), 0, 1)
         nx = ex / 1.25 + 2.2 * (n2 - 0.5); ny = ey / 1.25 + 2.2 * (n1 - 0.5)
         nz = np.sqrt(np.clip(1 - nx * nx - ny * ny, 0.05, 1))
         lit = np.clip(0.5 + 0.62 * (nx * sx_ + ny * sy_ + nz * sz_) + 0.12 * ey, 0.0, 1.0)
         lit = lit * lit * (3 - 2 * lit)
+        colr = (PUFF_SHADE[None, None, :] + (PUFF_WHITE - PUFF_SHADE)[None, None, :] * lit[..., None]) * np.asarray(tint)[None, None, :]
+        acc[y0:y1, x0:x1] = acc[y0:y1, x0:x1] * (1 - a_[..., None]) + colr * a_[..., None]
+        keep[y0:y1, x0:x1] *= (1 - a_)
+    if q_ > 1:
+        from PIL import Image
+        up = lambda a: np.asarray(Image.fromarray(a, 'F').resize((W, H), Image.BILINEAR))
+        acc = np.stack([up(np.ascontiguousarray(acc[:, :, c])) for c in range(3)], 2); keep = up(keep)
+    return img * keep[..., None] + acc
+
+
+def draw_billows(img, s, dep, puffs, D):
+    """Loose cloud of the floor's own make: each a heap of round lumps, a large one with smaller ones on it, smooth-edged,
+    lit as the floor is -- white toward the sun, the floor's blue on the far side and underneath. [(place, radius, -, how
+    solid, two numbers its lumps are laid out from, tint)], the far ones first, hidden where something nearer stands."""
+    H, W = img.shape[:2]
+    q_ = 2 if H >= 700 and H % 2 == 0 and W % 2 == 0 else 1
+    h, w = H // q_, W // q_
+    f = h / (2 * math.tan(math.radians(s.fov) / 2))
+    o = s.eye
+    fwd = D[H // 2, W // 2].astype(float); fwd /= np.linalg.norm(fwd)
+    rgt = (D[H // 2, W // 2 + 8] - D[H // 2, W // 2 - 8]).astype(float); rgt /= np.linalg.norm(rgt)
+    upv = (D[H // 2 - 8, W // 2] - D[H // 2 + 8, W // 2]).astype(float); upv /= np.linalg.norm(upv)
+    sx_, sy_, sz_ = float(SUN_DIR @ rgt), float(SUN_DIR @ upv), float(-(SUN_DIR @ fwd))
+    depq = dep.reshape(h, q_, w, q_).min(axis=(1, 3)) if q_ > 1 else dep
+    acc = np.zeros((h, w, 3), np.float32); keep = np.ones((h, w), np.float32)
+    for at, rad, tall, al, ox, oy, tint in sorted(puffs, key=lambda q: -np.linalg.norm(q[0] - o)):
+        (px, py), z = [q[0] for q in F8.project(s, at)]
+        if z <= 0.1 or al <= 0.006:
+            continue
+        px /= q_; py /= q_
+        r = rad * f / z
+        x0, x1 = int(max(0, px - 1.5 * r)), int(min(w, px + 1.5 * r + 1)); y0, y1 = int(max(0, py - 1.5 * r)), int(min(h, py + 1.5 * r + 1))
+        if x0 >= x1 or y0 >= y1:
+            continue
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+        ex = (xx - px) / r; ey = -(yy - py) / r
+        rs = np.random.RandomState((int(ox * 99991) * 131 + int(oy * 99991)) % (2 ** 31))
+        lumps = [(0.0, 0.0, 0.8, 0.0)] + [(rs.uniform(-0.6, 0.6), rs.uniform(-0.42, 0.6), rs.uniform(0.34, 0.6), rs.uniform(-0.15, 0.3)) for _ in range(6)]
+        cov = np.zeros_like(ex); wsum = np.full_like(ex, 1e-6); nx = np.zeros_like(ex); ny = np.zeros_like(ex); nz = np.zeros_like(ex)
+        for cx, cy, rj, zj in lumps:
+            dx = (ex - cx) / rj; dy = (ey - cy) / rj
+            q = 1 - dx * dx - dy * dy
+            hz_ = np.sqrt(np.clip(q, 0, 1))
+            c_ = sm(q / 0.5)
+            cov = np.maximum(cov, c_)
+            w_ = np.exp(9.0 * (zj + rj * hz_)) * c_              # (the lump that stands nearest has the say, the next shades into it)
+            wsum += w_; nx += w_ * dx; ny += w_ * dy; nz += w_ * hz_
+        nx /= wsum; ny /= wsum; nz /= wsum
+        lit = np.clip(0.44 + 0.72 * (nx * sx_ + ny * sy_ + nz * sz_) + 0.24 * ny, 0.0, 1.0)
+        lit = lit * lit * (3 - 2 * lit)
+        a_ = al * cov * np.clip((depq[y0:y1, x0:x1] - (z - rad * 0.6)) / (0.5 * rad + 0.02), 0, 1)
         colr = (PUFF_SHADE[None, None, :] + (PUFF_WHITE - PUFF_SHADE)[None, None, :] * lit[..., None]) * np.asarray(tint)[None, None, :]
         acc[y0:y1, x0:x1] = acc[y0:y1, x0:x1] * (1 - a_[..., None]) + colr * a_[..., None]
         keep[y0:y1, x0:x1] *= (1 - a_)
@@ -936,35 +993,50 @@ def loose_cloud(name, u, t, cm, y):
         def W_(at, mid, k):
             # (a billow on the sun's side of the heap is in its light, one behind it in the heap's shade)
             d = np.asarray(at, float) - mid; d = d / max(1e-6, np.linalg.norm(d))
-            l = min(1.0, max(0.0, 0.72 + 0.4 * float(d @ sunh) + 0.2 * d[1] + 0.1 * math.sin(k * 2.4)))
-            return tuple(l + (1 - l) * c_ for c_ in (0.7, 0.76, 0.98))
-        G = 5.5
-        for k in range(330):                     # the crown: thrown up and out, and falling back into the cloud
-            a_ = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0.3, 2.4); born = rng.uniform(-0.03, 0.42); vy = rng.uniform(3.4, 8.2) * (1 - 0.25 * r0 / 2.4)
-            outv = rng.uniform(0.6, 3.4); size = rng.uniform(0.3, 0.7); ox, oy = rng.uniform(0, 1, 2)
+            l = min(1.0, max(0.0, 0.66 + 0.42 * float(d @ sunh) + 0.22 * d[1] + 0.08 * math.sin(k * 2.4)))
+            return tuple(l + (1 - l) * c_ for c_ in (0.68, 0.74, 0.98))
+
+        def sink(yy):
+            return float(sm((yy + 1.0) / 1.1))            # (gone as it sinks back into the cloud)
+        for k in range(46):                      # the lobes thrown outward, each on its own arc: up, over, and back into the cloud
+            a_ = rng.uniform(0, 2 * math.pi) + 0.35 * math.sin(k * 1.7); r0 = rng.uniform(0.9, 2.3); born = rng.uniform(0.0, 0.16); vy = rng.uniform(3.2, 8.6)
+            outv = rng.uniform(0.8, 5.6) ** 1.0; size = rng.uniform(0.6, 1.15); ox, oy = rng.uniform(0, 1, 2); g_ = rng.uniform(10.0, 12.5)
             age = v - born
             if age <= 0:
                 continue
-            yy = 0.3 + vy * age - 0.5 * G * age * age
-            if yy < -0.7:
+            yy = 0.2 + vy * age - 0.5 * g_ * age * age
+            if yy < -1.0:
                 continue
-            rr = r0 + 1.4 * outv * (1 - math.exp(-age / 1.4))
+            rr = r0 + outv * age
             at = vec(rr * math.cos(a_), yy, rr * math.sin(a_))
-            puffs.append((at, size * (0.8 + 0.45 * age), 1.15, 0.85 * min(1.0, age / 0.07) * float(sm((yy + 0.7) / 0.9)) * (1 - 0.3 * float(sm(age / 2.2))), ox, oy, W_(at, vec(0, 1.5, 0), k)))
-        for k in range(80):                      # what the cab carries up on its roof: sliding off its edges
-            q = vec(rng.uniform(-1, 1) * CAB_X * 0.95, CAB_H + rng.uniform(0.0, S10.DOME_H * 0.7), rng.uniform(-1, 1) * CAB_Z * 0.95)
-            size = rng.uniform(0.3, 0.55); ox, oy = rng.uniform(0, 1, 2); hold = rng.uniform(0.05, 0.6)
+            puffs.append((at, size * (0.75 + 0.5 * min(age, 1.0)), 1.0, 0.96 * min(1.0, age / 0.08) * sink(yy), ox, oy, W_(at, vec(0, 1.2, 0), k)))
+        for k in range(18):                      # the ragged column drawn up behind the cab, tearing, and falling back down the hole
+            px_ = rng.uniform(-1, 1) * CAB_X * 0.8; pz_ = rng.uniform(-1, 1) * CAB_Z * 0.8; born = rng.uniform(0.05, 0.3); vy = rng.uniform(8.5, 13.5)
+            size = rng.uniform(0.7, 1.2); ox, oy = rng.uniform(0, 1, 2); g_ = rng.uniform(15.0, 18.0); dr = rng.uniform(0.2, 0.9)
+            age = v - born
+            if age <= 0:
+                continue
+            yy = -0.5 + vy * age - 0.5 * g_ * age * age
+            if yy < -1.0:
+                continue
+            at = vec(px_ * (1 + dr * age), yy, pz_ * (1 + dr * age))
+            if at[1] + size > burst_y(v) - 0.2:           # (it stays under the cab's floor)
+                at[1] = burst_y(v) - 0.2 - size
+            puffs.append((at, size * (0.8 + 0.3 * min(age, 1.0)), 1.0, 0.96 * min(1.0, age / 0.08) * sink(yy), ox, oy, W_(at, vec(0, 1.2, 0), k + 3)))
+        for k in range(22):                      # what the cab carries up on its roof: sliding off its edges
+            q = vec(rng.uniform(-1, 1) * CAB_X * 0.9, CAB_H + rng.uniform(0.1, S10.DOME_H * 0.6), rng.uniform(-1, 1) * CAB_Z * 0.9)
+            size = rng.uniform(0.5, 0.85); ox, oy = rng.uniform(0, 1, 2); hold = rng.uniform(0.05, 0.55)
             if v <= -0.04:
                 continue
             slip = max(0.0, v - hold)
-            at = (cm @ np.array([q[0] * (1 + 0.7 * slip), q[1], q[2] * (1 + 0.7 * slip), 1.0]))[:3] - vec(0, 3.0 * slip * slip + 0.8 * slip, 0)
-            puffs.append((at, size * (0.9 + 0.8 * slip), 1.1 + 0.6 * min(1.0, slip), 0.8 * math.exp(-slip / 0.35), ox, oy, W_(at, (cm @ np.array([0, CAB_H * 0.5, 0, 1.0]))[:3], k)))
-        for k in range(330):                     # wisps torn off its edges and left behind it in the air, sinking: thick at first, a few to the end
-            u1 = rng.uniform(0.0, 1.0); late = rng.uniform(0.7, 2.7)
-            born = -0.5 * math.log(1 - 0.98 * u1) if k % 6 else late
+            at = (cm @ np.array([q[0] * (1 + 0.6 * slip), q[1], q[2] * (1 + 0.6 * slip), 1.0]))[:3] - vec(0, 3.2 * slip * slip + 0.8 * slip, 0)
+            puffs.append((at, size * (1.0 - 0.25 * min(1.0, slip)), 1.0, 0.92 * math.exp(-slip / 0.45), ox, oy, W_(at, (cm @ np.array([0, CAB_H * 0.5, 0, 1.0]))[:3], k)))
+        for k in range(64):                      # wisps torn off its edges and left behind it in the air, sinking: thick at first, some to the end
+            u1 = rng.uniform(0.0, 1.0); late = rng.uniform(0.8, 2.5)
+            born = -0.45 * math.log(1 - 0.97 * u1) if k % 4 else late
             side = rng.randint(4); s_ = rng.uniform(-1, 1); hk = rng.uniform(0, 1); hh = rng.uniform(0.0, CAB_H)
-            size = rng.uniform(0.13, 0.3); ox, oy = rng.uniform(0, 1, 2); fall = rng.uniform(0.5, 1.5); dr = rng.uniform(0.1, 0.5)
-            hgt = CAB_H if hk < 0.5 else (0.0 if hk < 0.8 else hh)
+            size = rng.uniform(0.32, 0.6); ox, oy = rng.uniform(0, 1, 2); fall = rng.uniform(0.5, 1.4); dr = rng.uniform(0.1, 0.5)
+            hgt = CAB_H if hk < 0.45 else (0.0 if hk < 0.8 else hh)
             q = (vec(s_ * CAB_X, hgt, CAB_Z), vec(s_ * CAB_X, hgt, -CAB_Z), vec(CAB_X, hgt, s_ * CAB_Z), vec(-CAB_X, hgt, s_ * CAB_Z))[side]
             age = v - born
             if age <= 0:
@@ -972,25 +1044,12 @@ def loose_cloud(name, u, t, cm, y):
             cb = cab(mark('burst', TB + born))['m']
             at = (cb @ np.array([q[0], q[1], q[2], 1.0]))[:3]
             outw = vec(q[0], 0, q[2]); outw = outw / max(1e-6, np.linalg.norm(outw))
-            at = at + outw * dr * age - vec(0, fall * (0.4 * age + 1.1 * age * age), 0) + vec(0.12 * math.sin(5 * ox + 2 * age), 0, 0.12 * math.sin(5 * oy + 1.7 * age))
-            if at[1] < -0.7:
+            at = at + outw * (0.15 + dr * age) - vec(0, fall * (0.5 * age + 1.4 * age * age), 0)
+            if at[1] < -1.0:
                 continue
-            much = math.exp(-born / 1.0) if k % 6 else 0.6
-            puffs.append((at, size * (1 + 1.7 * age), 1.5, 0.7 * much * min(1.0, age / 0.05) * math.exp(-age / 0.75) * float(sm((at[1] + 0.7) / 0.9)), ox, oy,
+            much = (0.45 + 0.55 * math.exp(-born / 0.8)) if k % 4 else 0.7
+            puffs.append((at, size * (0.9 + 1.1 * min(age, 1.2)), 1.7, 0.6 * much * min(1.0, age / 0.06) * math.exp(-age / 0.95) * sink(at[1]), ox, oy,
                           W_(at, vec(0, at[1] - 0.5, 0), k)))
-        for k in range(110):                     # the column it leaves standing in the hole, falling back
-            born = rng.uniform(0.0, 1.1); px_ = rng.uniform(-1, 1); pz_ = rng.uniform(-1, 1); size = rng.uniform(0.4, 0.8); ox, oy = rng.uniform(0, 1, 2)
-            fall = rng.uniform(0.6, 1.5)
-            age = v - born
-            if age <= 0:
-                continue
-            yb = burst_y(born)
-            much = math.exp(-born / 0.45)
-            at = vec(px_ * (CAB_X + 0.2) + 0.5 * age * math.sin(7 * ox + age), yb - fall * (0.8 * age + 1.8 * age * age), pz_ * (CAB_Z + 0.2) + 0.4 * age)
-            if at[1] < -0.7:
-                continue
-            puffs.append((at, size * (0.8 + 0.8 * age), 1.4, 0.6 * much * min(1.0, age / 0.08) * (1 - 0.4 * float(sm(age / 1.5))) * float(sm((at[1] + 0.7) / 0.9)), ox, oy,
-                          W_(at, vec(0, yb - 1.0, 0), k)))
     elif name == 'hang':
         rng = np.random.RandomState(33)
         for k in range(26):                      # the last wisps of it, drifting up past the cab as it stops, and hanging there with it
@@ -1003,17 +1062,19 @@ def loose_cloud(name, u, t, cm, y):
         if sec > 0:
             rng = np.random.RandomState(35)
             sunh = vec(SUN_DIR[0], 0.0, SUN_DIR[2]); sunh = sunh / np.linalg.norm(sunh)
-            for k in range(170):                 # squeezed out from under it: billows rolling outward along the top, sinking back into it
-                a_ = rng.uniform(0, 2 * math.pi); born = rng.uniform(0.0, 0.28); sp = rng.uniform(1.0, 3.4); size = rng.uniform(0.26, 0.55); ox, oy = rng.uniform(0, 1, 2)
-                up = rng.uniform(0.25, 1.2)
+            for k in range(64):                  # squeezed out from under it: billows rolling outward along the top, sinking back into it
+                a_ = rng.uniform(0, 2 * math.pi); born = rng.uniform(0.0, 0.25); sp = rng.uniform(0.9, 3.0); size = rng.uniform(0.42, 0.8); ox, oy = rng.uniform(0, 1, 2)
+                up = rng.uniform(0.15, 0.75)
                 age = sec - born
                 if age <= 0:
                     continue
                 rr = sp * (1 - math.exp(-age / 0.6))
-                ex, ez = (CAB_X + 0.15) * math.cos(a_), (CAB_Z + 0.15) * math.sin(a_)
-                at = vec(ex + rr * math.cos(a_), 0.12 + up * (1 - math.exp(-age / 0.28)) * math.exp(-age / 0.9), ez + rr * math.sin(a_))
-                l = min(1.0, max(0.0, 0.75 + 0.35 * (math.cos(a_) * sunh[0] + math.sin(a_) * sunh[2])))
-                puffs.append((at, size * (0.8 + 0.9 * age), 0.95, 0.8 * math.exp(-age / 0.85) * min(1.0, age / 0.06), ox, oy, tuple(l + (1 - l) * c_ for c_ in (0.7, 0.76, 0.98))))
+                ex, ez = (CAB_X + 0.25) * math.cos(a_), (CAB_Z + 0.25) * math.sin(a_)
+                yy = up * (1 - math.exp(-age / 0.25)) - 0.45 * age * age
+                at = vec(ex + rr * math.cos(a_), yy, ez + rr * math.sin(a_))
+                l = min(1.0, max(0.0, 0.7 + 0.38 * (math.cos(a_) * sunh[0] + math.sin(a_) * sunh[2])))
+                puffs.append((at, size * (0.8 + 0.4 * min(age, 1.0)), 1.0, 0.95 * min(1.0, age / 0.07) * float(sm((yy + 0.9) / 0.9)) * math.exp(-max(0.0, age - 0.5) / 1.2), ox, oy,
+                              tuple(l + (1 - l) * c_ for c_ in (0.68, 0.74, 0.98))))
     elif name == 'step':
         rng = np.random.RandomState(37)
         for at0, n_, strength in ((PAT1 + 0.1, 7, 0.32), (PAT2 + 0.09, 10, 0.42), (SHIFT + 0.24, 9, 0.36), (SWING + 0.36, 9, 0.36)):
@@ -1110,7 +1171,13 @@ def post(s, rgb, depth, name, t, u, y, fade, plat, fx, cab, show):
     img = F2.glow(np.clip(img, 0, 4), 0.16)
     puffs = loose_cloud(name, u, t, cab, y)
     if puffs:
-        img = draw_puffs(img, s, dep, puffs, D)
+        if name in ('burst', 'float'):
+            wisps = [q for q in puffs if q[2] != 1.0]          # (the long thin ones: soft smoke, not lumps)
+            if wisps:
+                img = draw_puffs(img, s, dep, wisps, D, soft=True)
+            img = draw_billows(img, s, dep, [q for q in puffs if q[2] == 1.0], D)
+        else:
+            img = draw_puffs(img, s, dep, puffs, D)
     H, W = img.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W]
     vg = 1 - 0.16 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
