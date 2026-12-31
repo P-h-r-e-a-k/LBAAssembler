@@ -197,7 +197,8 @@ def arc_of(d):
     if not _ARC:
         ds = np.linspace(0.0, WAY_LEN, 1501)
         pts = np.array([spline(x, [(sd, vec(*q)) for sd, q in zip(_WAY_S, WAY)]) for x in ds])
-        _ARC.append(ds); _ARC.append(np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]))
+        # (both at once: frames drawn side by side ask for it together, and one found only the first)
+        _ARC.extend([ds, np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])])
     return float(np.interp(d, _ARC[0], _ARC[1]))
 
 
