@@ -170,7 +170,7 @@ def soundtrack():
     mix.add(b, thud(0.9, 44), 0.6, 0.0)
     mix.add(b + 0.03, pff(0.9, 1.0, 200, 3800), 0.5, 0.0)
     t = secs(2.6)
-    fall = shaped_noise(len(t), 500, 4500, -0.4) * np.exp(-t * 1.3) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.9 * t))
+    fall = shaped_noise(len(t), 500, 4500, -0.4) * np.exp(-t * 1.6) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.9 * t))
     mix.add(b + 0.35, fall, 0.17, -0.3); mix.add(b + 0.5, np.roll(fall, 3000), 0.14, 0.4)
     for k, nm in enumerate(('C6', 'F6', 'A6', 'C7')):        # (gold: a glint for each of its faces coming out of the cloud)
         mix.add(b + 0.5 + 0.16 * k, celesta(note_freq(nm), 1.2), 0.035, -0.4 + 0.25 * k)
@@ -180,8 +180,9 @@ def soundtrack():
     mix.add(h + 0.4, S8.gasp(0.7), 0.08, -0.1)
     mix.add(h + 1.2, creak(0.45, 1.0, 620), 0.02, 0.3)
     mix.add(h + 1.55, S8.breath_out(0.8, 0.8), 0.05, 0.0)
-    mix.add(h + 2.3, soft_step(), 0.2, -0.1); mix.add(h + 2.38, soft_step(0.8), 0.16, 0.1)
-    mix.add(h + 2.34, creak(0.3, 1.0, 380), 0.03, 0.0)
+    mix.add(h + F.LAND_H, soft_step(), 0.2, -0.1); mix.add(h + F.LAND_H + 0.08, soft_step(0.8), 0.16, 0.1)
+    mix.add(h + F.LAND_H + 0.04, creak(0.3, 1.0, 380), 0.03, 0.0)
+    mix.add(h + F.LAND_H + 0.45, S8.breath_out(0.6, 0.7), 0.04, 0.0)
     # floating down: a creak at the end of each swing; the landing, the cloud squeezed out
     fl = m('float')
     for k in range(4):
@@ -218,6 +219,8 @@ def soundtrack():
         at = t0 + 2 * q + k * q * 0.5 + 2 * q
         if at < total - 0.1:
             mix.add(at, celesta(note_freq(nm), 1.0), 0.05, 0.3 - 0.15 * k)
+    wy = m('way')                              # (he sets off: a foot down on the cloud)
+    mix.add(wy + F.WALK1, pff(0.4, 1.0, 200, 2200), 0.16, 0.1); mix.add(wy + F.WALK1 + 0.02, soft_step(0.6), 0.08, 0.1)
     return master(mix, total, fade_in=0.2, fade_out=0.55)
 
 

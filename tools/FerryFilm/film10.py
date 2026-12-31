@@ -48,11 +48,11 @@ CAB_X, CAB_Z, CAB_H, GATE_H = S8.CAB_X, S8.CAB_Z, S8.CAB_H, S8.GATE_H
 # ---------------------------------------------------------------- the storyboard
 SHOTS = [('past', 30),      # riding with him up the shaft in the sun: he gets ready to step out; the platform goes by; he looks after it
          ('off', 24),       # wide, the head frame: the cab comes up out of the deck, through the frame -- the drum goes with it -- and on up
-         ('burst', 66),     # from above: a calm floor of cloud, the path of gold on it; it heaves, the cab bursts through, gilded, and climbs, slowing
-         ('hang', 45),      # close: the top of its leap. His feet leave the floor; he hangs on to the rail, lets one hand go; comes down again
+         ('burst', 56),     # from above: a calm floor of cloud, the path of gold on it; it heaves, the cab bursts through, gilded, and climbs, slowing
+         ('hang', 51),      # close: the top of its leap. His feet leave the floor; he hangs on to the rail, lets one hand go; comes down again
          ('float', 66),     # wide: the cab floats down like a feather, swinging, and sets down on the cloud, which gives and heaps up round it
          ('step', 78),      # the bell; the gate swings open; he looks out, tries the cloud with one foot, twice, and steps onto it
-         ('way', 27)]       # from behind him, as the game will show it: the lift's top on the cloud, the path of gold, the gates, the light
+         ('way', 31)]       # from behind him, as the game will show it: the lift's top on the cloud, the path of gold, the gates, the light
 NOTES = {
     'past': 'The camera rides outside the gate, close. The motor strains. He straightens, one hand off the rail to open the gate; the deck flashes by; a double take, and his head goes after it.',
     'off': 'Wide and low from the platform\'s side, as LIFTU ends. The cab shoots up out of the shaft and through the head frame; the drum and its axle are knocked off and tumble; the camera whips up after the cab.',
@@ -69,6 +69,8 @@ HIT = 0.40         # ('off': the cab's roof meets the drum)
 TB = 1.1           # ('burst': the cab breaks the cloud)
 TD = 3.4           # ('float': it sets down)
 DING = 0.25        # ('step': the bell)
+LAND_H = 2.55      # ('hang': his feet meet the floor again)
+WALK1 = 1.0        # ('way': his first step's foot comes down)
 F_REST = 0.03      # the cab at rest on the cloud: its floor this far over the cloud's top (its plinth in the cloud)
 
 
@@ -106,7 +108,7 @@ def sm(x):
 def sway(u):
     """'float': how far the cab is swung out along its swing's line (metres), coming to rest as it sets down."""
     w = TD - u
-    amp = 1.5 * min(1.0, max(0.0, w / 2.7)) ** 1.3
+    amp = 1.95 * min(1.0, max(0.0, w / 2.7)) ** 1.3
     return amp * math.sin(2 * math.pi * (u + 0.35) / 2.15)
 
 
@@ -141,15 +143,15 @@ def cab(t):
         y = burst_y(v)
         c.update(y=y, show=v > -0.05, m=T(0, y, 0) @ Rz(2.6 * math.exp(-max(0.0, v) * 0.5) * math.sin(v * 5.2)) @ Ry(4.0 * sm(v / 3.0)))
     elif name == 'hang':
-        y = burst_y(66 / FPS - TB) + 0.45 * (1 - math.exp(-u / 0.45)) - 0.42 * max(0.0, u - 1.45) ** 2
+        y = burst_y(dict(SHOTS)['burst'] / FPS - TB) + 0.45 * (1 - math.exp(-u / 0.45)) - 0.42 * max(0.0, u - 1.45) ** 2
         c.update(y=y, m=T(0, y, 0) @ Ry(4.0 + 2.0 * math.sin(u * 0.7)) @ Rz(1.6 * math.sin(u * 1.3 + 0.5)) @ Rx(1.0 * math.sin(u * 1.05)))
     elif name == 'float':
         w = TD - u
         if w > 0:
             d = sway(u)
-            y = F_REST + 1.05 * w + 0.95 * (w - 0.5 * (1 - math.exp(-w / 0.5))) + 0.22 * (d / 1.5) ** 2 * 1.5
+            y = F_REST + 1.05 * w + 0.95 * (w - 0.5 * (1 - math.exp(-w / 0.5))) + 0.3 * (d / 1.95) ** 2 * 1.5
             line = unit(vec(1.0, 0, -0.22))
-            c.update(y=y, m=T(d * line[0], y, d * line[2]) @ Rz(7.5 * d) @ Rx(-1.6 * d))
+            c.update(y=y, m=T(d * line[0], y, d * line[2]) @ Rz(6.6 * d) @ Rx(-1.4 * d))
         else:
             y = F_REST + rest(-w)
             c.update(y=y, m=T(0, y, 0) @ Rz(0.8 * math.exp(w * 3) * math.sin(-w * 9)))
@@ -249,7 +251,8 @@ def tw(t):
     elif name in ('burst', 'hang'):
         if name == 'burst':
             v = u - TB
-            fl = 0.45 * sm((v - 1.15) / 2.1)
+            fl = 0.45 * sm((v - 0.9) / 1.7)
+            th = 58.0 * sm(fl)
             press = math.exp(-max(0.0, v) * 1.6)
             look = sm((v - 1.4) / 1.2)
             p.update(lean=9 * press + 3, head_pitch=18 * press - 6 * look, smile=-0.2 * press + 0.2 * look, brow_up=0.6 + 0.3 * look, brow_in=0.4 * press, lids=0.45 * press + 0.08,
@@ -257,22 +260,27 @@ def tw(t):
             pos = STAND_A + vec(0, -0.08 * press, 0)
             dip = 0.0; grip_l = 1.0
         else:
-            fl = keys(u, [(0.0, 0.45), (0.65, 1.0), (1.45, 1.0), (2.35, 0.0)])
-            land = u - 2.3
-            dip = (0.075 * math.exp(-land * 5.5) * math.sin(min(math.pi, land * 9.0)) + 0.03 * math.exp(-land * 4) * (1 - math.exp(-land * 9))) if land > 0 else 0.0
+            # weight comes back slowly: he swings down from the rail over a second and more, his knees take it, he settles
+            fall = min(1.0, max(0.0, (u - 1.4) / 1.3))
+            fl = keys(u, [(0.0, 0.45), (1.0, 1.0)]) if u < 1.4 else 1.0 - fall
+            th = 58.0 * sm(fl) if u < 1.4 else 58.0 * (1 - float(sm(fall)))
+            land = u - LAND_H
+            dip = (0.105 * math.exp(-land * 3.6) * math.sin(min(math.pi, land * 6.2)) + 0.03 * math.exp(-land * 2.2) * (1 - math.exp(-land * 7))
+                   - 0.012 * math.exp(-land * 3.0) * math.sin(land * 8.5) * float(sm(land / 0.5))) if land > 0 else 0.0
             grip_l = 1 - keys(u, [(0.75, 0.0), (1.0, 1.0), (1.6, 1.0), (1.95, 0.0)])
-            wonder = keys(u, [(0.0, 0.3), (0.5, 1.0), (1.7, 1.0), (2.3, 0.3), (2.9, 0.5)])
+            wonder = keys(u, [(0.0, 0.3), (0.5, 1.0), (1.7, 1.0), (2.5, 0.3), (3.0, 0.6), (3.4, 0.7)])
             bars = keys(u, [(0.85, 0.0), (1.1, 1.0), (1.5, 1.0), (1.75, 0.0)])            # (a look at the gold under his loose hand)
-            down = keys(u, [(1.75, 0.0), (2.05, 1.0), (2.5, 1.0), (2.9, 0.4)])              # (at his feet, coming down)
-            p.update(head_pitch=-30 * fl + 26 * down * (1 - 0.5 * fl) + 6 * bars, head_yaw=-24 * fl - 22 * bars, head_roll=-6 * bars - 4 * math.sin(u * 1.7) * fl,
-                     gaze=(0.45 * bars + 0.2 * fl, 0.25 * bars - 0.5 * down), smile=0.15 + 0.6 * wonder * (1 - 0.6 * bars), cheeks=0.5 * wonder, brow_up=0.9 * wonder,
-                     brow_asym=0.7 * bars, eye_big=1 + 0.16 * wonder, mouth_open=0.38 * wonder * (1 - 0.5 * down) + 0.1, lids=0.06 + F2.blinks(t, mark('hang', 1.62), mark('hang', 2.62)),
-                     tail_lift=0.25 + 0.75 * sm(fl * 1.3) - 0.1 * (1 - sm(fl)), hunch=-0.3 * fl + 0.7 * dip / 0.075, lean=3 + 3 * dip / 0.075,
-                     tail_sway=4 + 10 * math.sin(u * 2.1) * fl)
+            down = keys(u, [(1.8, 0.0), (2.15, 1.0), (2.75, 1.0), (3.1, 0.15)])             # (at his feet, coming down)
+            over = keys(u, [(2.85, 0.0), (3.25, 1.0)])                                      # (and out over the rail: how far down the cloud is)
+            p.update(head_pitch=-30 * fl + 26 * down * (1 - 0.5 * fl) + 6 * bars + 12 * over, head_yaw=-24 * fl - 22 * bars - 26 * over,
+                     head_roll=-6 * bars - 4 * math.sin(u * 1.7) * fl - 5 * over,
+                     gaze=(0.45 * bars + 0.2 * fl + 0.3 * over, 0.25 * bars - 0.5 * down - 0.4 * over), smile=0.15 + 0.6 * wonder * (1 - 0.6 * bars), cheeks=0.5 * wonder, brow_up=0.9 * wonder,
+                     brow_asym=0.7 * bars, eye_big=1 + 0.16 * wonder, mouth_open=0.38 * wonder * (1 - 0.5 * down) + 0.1, lids=0.06 + F2.blinks(t, mark('hang', 1.62), mark('hang', 2.9)),
+                     tail_lift=0.25 + 0.75 * sm(fl * 1.3) - 0.1 * (1 - sm(fl)), hunch=-0.3 * fl + 0.9 * dip / 0.105, lean=3 + 7 * dip / 0.105 + 4 * over,
+                     twist=-8 * over, tail_sway=4 + 10 * math.sin(u * 2.1) * fl)
             pos = STAND_B + vec(0, -dip, 0)
-        th = 58.0 * sm(fl)
         fr = float_root(th) + vec(0.02 * math.sin(t * 1.3), 0.025 * math.sin(t * 1.9 + 1), 0) * fl
-        k_ = sm(fl * 5.0)
+        k_ = 1 - (1 - min(1.0, fl / 0.85)) ** 1.25
         pos = lerp(pos, fr, k_)
         pitch = th
         p['_float'] = fl
@@ -292,7 +300,7 @@ def tw(t):
         dip = max(0.0, -rest(sec - 0.05)) * 0.5 + (0.06 * math.exp(-sec * 4.5) * math.sin(min(math.pi, sec * 8.0)) if sec > 0 else 0.0)
         near = sm((1.0 - w) / 0.8) if w > 0 else 1.0
         relief = sm((sec - 0.45) / 0.4)
-        roll = -3.6 * d
+        roll = -3.0 * d
         p.update(head_pitch=20 - 6 * near - 8 * relief, head_roll=-2.5 * d, lean=7 - 3 * relief + 30 * dip, twist=-3 * d, smile=0.1 + 0.3 * relief, brow_up=0.5 + 0.3 * near - 0.4 * relief,
                  brow_in=0.3 * near * (1 - relief), mouth_open=0.12 + 0.15 * near * (1 - relief), hunch=0.3 + 6 * dip - 0.3 * relief, gaze=(0.0, -0.35 + 0.3 * relief),
                  tail_lift=0.18 * (1 - near), tail_sway=4 - 5 * d, lids=0.1 + F2.blinks(t, mark('float', 1.3), mark('float', TD + 0.55)))
@@ -300,13 +308,14 @@ def tw(t):
         sole_l, sole_r = FEET['l0'], FEET['r0']
     elif name in ('step', 'way'):
         sole_l, sole_r = FEET['l0'].copy(), FEET['r0'].copy()
+        uw = u
         if name == 'way':
             u = 99.0
         bell = keys(u, [(DING, 0.0), (DING + 0.16, 1.0), (DING + 0.6, 1.0), (DING + 0.95, 0.0)])                   # (a look up at it)
         gatew = keys(u, [(DING + 0.5, 0.0), (DING + 0.8, 1.0), (1.15, 1.0), (1.4, 0.0)])                         # (and at the leaves swinging)
         out = keys(u, [(1.0, 0.0), (1.35, 1.0), (REACH_AT, 1.0), (REACH_AT + 0.3, 0.6), (SHIFT, 0.6), (SHIFT + 0.4, 0.0)])     # (leaning out)
-        lr = keys(u, [(1.0, 0.0), (1.26, -1.0), (1.36, -1.0), (1.68, 1.0), (1.76, 1.0), (2.0, 0.0)])            # (left, right)
-        down = keys(u, [(1.86, 0.0), (2.1, 1.0), (SHIFT + 0.2, 1.0), (SETTLE + 0.25, 0.75), (SETTLE + 0.55, 0.0)])   # (at the cloud, at his foot)
+        lr = keys(u, [(1.0, 0.0), (1.24, -1.0), (1.32, -1.0), (1.82, 1.0), (1.9, 1.0), (2.2, 0.0)])            # (left, right)
+        down = keys(u, [(1.98, 0.0), (2.3, 1.0), (SHIFT + 0.2, 1.0), (SETTLE + 0.25, 0.75), (SETTLE + 0.55, 0.0)])   # (at the cloud, at his foot)
         reach = keys(u, [(REACH_AT, 0.0), (REACH_AT + 0.42, 1.0)])
         shift = keys(u, [(SHIFT, 0.0), (SHIFT + 0.36, 1.0)])
         swing = keys(u, [(SWING, 0.0), (SWING + 0.4, 1.0)])
@@ -314,7 +323,7 @@ def tw(t):
         stood = keys(u, [(SETTLE, 0.0), (SETTLE + 0.4, 1.0)])
         glad = keys(u, [(SETTLE + 0.15, 0.0), (SETTLE + 0.6, 1.0)])
         north = keys(u, [(SETTLE + 0.45, 0.0), (SETTLE + 0.95, 1.0)])                                           # (up the path: to his right)
-        wary = keys(u, [(1.7, 0.0), (2.0, 1.0), (SHIFT + 0.3, 1.0), (SETTLE + 0.2, 0.0)])
+        wary = keys(u, [(1.8, 0.0), (2.15, 1.0), (SHIFT + 0.3, 1.0), (SETTLE + 0.2, 0.0)])
         # his right foot: lifted out over the sill, hovering, patting, down for good
         lift_r = math.sin(math.pi * reach) * 0.075 if 0 < reach < 1 else 0.0
         sole_r = lerp(FEET['r0'], FEET['r_hover'], ease(reach)) + vec(0, lift_r, 0)
@@ -340,12 +349,10 @@ def tw(t):
                  head_roll=-5 * lr * out + 5 * down * (1 - shift), gaze=(0.45 * lr * (1 - down) - 0.4 * north + 0.3 * gatew, 0.4 * bell * (1 - gatew) - 0.75 * down + 0.1 * north),
                  lean=3 + 13 * out + 7 * reach * (1 - shift) + 60 * give - 2 * north, twist=-12 * lr * out * (1 - down) + 18 * north,
                  smile=0.2 + 0.15 * bell - 0.3 * wary + 0.7 * glad, cheeks=0.6 * glad, brow_up=0.7 * bell + 0.5 * out * (1 - wary) + 0.85 * wary * (1 - 0.5 * shift) * (1 - glad) + 0.5 * glad,
-                 brow_in=0.7 * wary * (1 - glad), brow_asym=0.0, lid_tilt=-6 * wary * (1 - glad), mouth_open=0.12 * bell + 0.14 * wary + 0.1 * glad,
+                 brow_in=0.7 * wary * (1 - glad), brow_asym=0.0, lid_tilt=-3 * wary * (1 - glad), mouth_open=0.12 * bell + 0.14 * wary + 0.1 * glad,
                  hunch=0.4 * bell * (1 - gatew) + 0.3 * wary + 1.0 * give / 0.05 * 0.6 - 0.2 * glad, eye_big=1 + 0.1 * bell + 0.08 * wary,
-                 lids=0.08 + F2.blinks(t, mark('step', 0.92), mark('step', SETTLE + 0.3)), lids_low=0.2 * glad,
+                 lids=0.035 + F2.blinks(t, mark('step', 0.92), mark('step', SETTLE + 0.3)), lids_low=0.2 * glad,
                  tail_sway=4 + 12 * lr * out)
-        if name == 'way':
-            p.update(head_yaw=20.0, twist=6.0, head_pitch=-5.0, lids=0.1)
         # his hands: off the rail at the bell, up before his chest; out for balance while he tries the cloud; down at his sides
         rt0 = M10.root(pos)
         off = keys(u, [(DING + 0.02, 0.0), (DING + 0.24, 1.0)])
@@ -360,10 +367,34 @@ def tw(t):
         hl = ('own', free(GRIP_L, CHEST_L, BAL_L, SIDE_L, 1)); hr = ('own', free(GRIP_R, CHEST_R, BAL_R, SIDE_R, -1))
         if name == 'way':
             # (turned up the path, as the game stands him: a cut and the camera's half turn between)
-            yaw = 62.0
-            pos = vec(0.40, ON_CLOUD, 2.20)
-            sole_l, sole_r = vec(0.345, ON_CLOUD, 2.115), vec(0.455, ON_CLOUD, 2.29)
+            # He lifts his head to the light, puts his weight on his left foot and sets off for the paving: one step down, the next begun.
+            yaw = 40.0
+            R0 = M10.root(vec(0, 0, 0), yaw)[:3, :3]
+            f, sd = R0[:, 2], R0[:, 0]                       # (ahead of him; to his right)
+            base = vec(0.40, ON_CLOUD, 2.20)
+            l_a = base - 0.1 * sd - 0.02 * f; r_a = base + 0.1 * sd
+            STEP = 0.25
+            sh = keys(uw, [(0.1, 0.0), (0.55, 1.0)])
+            s1 = keys(uw, [(0.55, 0.0), (WALK1, 1.0)])
+            s2 = keys(uw, [(1.32, 0.0), (1.8, 1.0)])
+            peel = keys(uw, [(WALK1, 0.0), (1.32, 1.0)])
+            sole_r = r_a + f * STEP * ease(s1) + vec(0, 0.06 * math.sin(math.pi * s1), 0)
+            sole_l = l_a + f * 2 * STEP * ease(s2) + vec(0, 0.06 * math.sin(math.pi * s2), 0)
+            pitch_r = 16 * math.sin(math.pi * min(1.0, s1 * 1.7)) - 9 * math.sin(math.pi * max(0.0, (s1 - 0.6) / 0.4))
+            pitch_l = 20 * peel * (1 - s2) + 14 * math.sin(math.pi * s2) - 9 * math.sin(math.pi * max(0.0, (s2 - 0.6) / 0.4))
+            xw = max(0.0, uw - 0.55)
+            d = 0.42 * xw * xw / (xw + 0.35)
+            side = -0.05 * sh * (1 - float(sm((uw - 0.85) / 0.5))) + 0.045 * float(sm((uw - 0.9) / 0.45)) * (1 - float(sm((uw - 1.5) / 0.5)))
+            give_w = 0.01 * math.exp(-max(0.0, uw - WALK1) * 5) * math.sin(min(math.pi, max(0.0, uw - WALK1) * 9))
+            pos = base + f * d + sd * side + vec(0, -0.04 * float(sm((uw - 0.3) / 0.5)) - give_w, 0)
+            if uw > WALK1:
+                sole_r = sole_r + vec(0, -0.4 * give_w, 0)
             turn_l, turn_r = -8.0, 8.0
+            up_ = float(sm((uw - 0.05) / 0.55))
+            p.update(head_yaw=20.0 + 12 * up_, twist=6.0 - 5 * ease(s1) + 8 * ease(s2), head_pitch=-5.0 - 11 * up_, lean=3 + 5 * float(sm((uw - 0.45) / 0.5)),
+                     brow_up=0.5 + 0.3 * up_, smile=0.9, lids=0.06, mouth_open=0.1 + 0.12 * up_)
+            arm = 0.07 * (ease(s1) - 1.7 * ease(s2))
+            hl = ('own', SIDE_L + np.concatenate([vec(0, 0, arm), np.zeros(8)])); hr = ('own', SIDE_R + np.concatenate([vec(0, 0, -arm), np.zeros(8)]))
     rt = M10.root(pos, yaw, pitch, roll)
     p['_root'] = rt
     if own_feet is not None:
@@ -500,7 +531,7 @@ def frame(i, size=(640, 360), ss=1):
             fx['shadows'].append((vec(0, y + 1.3, 0), 2.6, 0.5))
     elif name == 'hang':
         e = Cy(*keys(u, [(0.0, vec(-2.3, 0.95, 3.5)), (L, vec(-2.05, 1.0, 3.4))]))
-        tgt = keys(u, [(0.0, vec(0.32, 1.02, 1.5)), (0.7, vec(0.3, 1.1, 1.4)), (1.6, vec(0.3, 1.1, 1.4)), (2.4, vec(0.34, 0.8, 1.6)), (L, vec(0.34, 0.84, 1.6))])
+        tgt = keys(u, [(0.0, vec(0.32, 1.02, 1.5)), (0.7, vec(0.3, 1.1, 1.4)), (1.6, vec(0.3, 1.1, 1.4)), (2.6, vec(0.34, 0.8, 1.6)), (L, vec(0.34, 0.84, 1.6))])
         s.look(e, Cy(*tgt), keys(u, [(0.0, 44.0), (L, 42.0)]))
         s.lamp(e + vec(-0.3, 0.3, 0.2), vec(1.0, 0.92, 0.8) * 0.5, radius=0.25, rng=2.6, shadow=False)
         fx['shadows'].append((vec(0, y + 1.3, 0), 2.6, 0.3))
@@ -685,7 +716,7 @@ def cloud_now(fx):
             torn = min(1.0, v / 0.1)
             add += 1.7 * (1 - torn) * np.exp(-(rc / 2.5) ** 2) \
                 + 1.25 * torn * math.exp(-v * 1.2) * np.exp(-((rc - (2.7 + 2.6 * (1 - math.exp(-v / 0.8)))) / 0.95) ** 2) * (0.7 + 0.6 * b3) \
-                - 4.2 * torn * math.exp(-v * 0.3) * np.exp(-(rc / 2.25) ** 2)
+                - 4.2 * torn * math.exp(-v * 0.3) * np.exp(-(rc / 2.1) ** 2) * (1 - sm((x - (S10.PATH_X0 - 0.9)) / 0.6) * (1 - sm((np.abs(z - S10.PATH_Z) - (S10.PATH_HALF + 0.15)) / 0.8)))
     sec = fx.get('land')
     if sec is not None:
         if sec <= 0:
@@ -843,15 +874,24 @@ def sky(D):
     return c + np.array([0.32, 0.2, 0.06])[None, None, :] * (sd ** 6)[..., None]
 
 
-def draw_puffs(img, s, dep, puffs):
-    """Loose cloud: soft ragged puffs [(place, radius, tallness, how solid, two offsets into the rag's noise, tint)], the far ones
-    first, each hidden where something nearer stands. Soft things: a large picture's are drawn at half its size and laid over it."""
+PUFF_WHITE = np.array([0.985, 0.985, 0.975])            # loose cloud in the sun: white, and the cloud floor's own blue in its shade
+PUFF_SHADE = np.array([0.60, 0.67, 0.93])
+
+
+def draw_puffs(img, s, dep, puffs, D):
+    """Loose cloud: billows [(place, radius, tallness, how solid, two offsets into its shape's noise, tint)], the far ones first,
+    each hidden where something nearer stands. Each is a round body with a ragged outline, lit as a ball is: white toward the
+    sun, the cloud's blue away from it. Soft things: a large picture's are drawn at half its size and laid over it."""
     H, W = img.shape[:2]
     q_ = 2 if H >= 700 and H % 2 == 0 and W % 2 == 0 else 1
     h, w = H // q_, W // q_
     f = h / (2 * math.tan(math.radians(s.fov) / 2))
     NZ = F8.noise2(512, 21, 2.2)
     o = s.eye
+    fwd = D[H // 2, W // 2].astype(float); fwd /= np.linalg.norm(fwd)
+    rgt = (D[H // 2, W // 2 + 8] - D[H // 2, W // 2 - 8]).astype(float); rgt /= np.linalg.norm(rgt)
+    upv = (D[H // 2 - 8, W // 2] - D[H // 2 + 8, W // 2]).astype(float); upv /= np.linalg.norm(upv)
+    sx_, sy_, sz_ = float(SUN_DIR @ rgt), float(SUN_DIR @ upv), float(-(SUN_DIR @ fwd))        # (the sun, as the camera sees it)
     depq = dep.reshape(h, q_, w, q_).min(axis=(1, 3)) if q_ > 1 else dep
     acc = np.zeros((h, w, 3), np.float32); keep = np.ones((h, w), np.float32)        # (the puffs' own light, and how much of the picture shows through)
     for at, rad, tall, al, ox, oy, tint in sorted(puffs, key=lambda q: -np.linalg.norm(q[0] - o)):
@@ -860,15 +900,20 @@ def draw_puffs(img, s, dep, puffs):
             continue
         px /= q_; py /= q_
         r = rad * f / z
-        x0, x1 = int(max(0, px - 2.5 * r)), int(min(w, px + 2.5 * r + 1)); y0, y1 = int(max(0, py - 2.5 * r * tall)), int(min(h, py + 2.5 * r * tall + 1))
+        x0, x1 = int(max(0, px - 1.9 * r)), int(min(w, px + 1.9 * r + 1)); y0, y1 = int(max(0, py - 1.9 * r * tall)), int(min(h, py + 1.9 * r * tall + 1))
         if x0 >= x1 or y0 >= y1:
             continue
         yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
-        d2 = ((xx - px) ** 2 + ((yy - py) / tall) ** 2) / (r * r)
-        rag = np.clip(0.2 + 1.7 * F8.tex2(NZ, (xx - px) / (5.0 * r) + ox, (yy - py) / (7.0 * r * tall) + oy) - 0.35 * d2, 0, 1.2)
-        a_ = al * np.exp(-d2 * 1.3) * rag * np.clip((depq[y0:y1, x0:x1] - (z - rad * 0.5)) / (0.4 * rad + 0.02), 0, 1)
-        lit = np.clip(0.74 - (yy - py) / (2.5 * r * tall) * 0.85 - (xx - px) / (2.5 * r) * 0.2 + 0.5 * (rag - 0.6), 0.12, 1.0)
-        colr = (CLOUD_SHADE[None, None, :] + (CLOUD_SUN - CLOUD_SHADE)[None, None, :] * lit[..., None]) * np.asarray(tint)[None, None, :]
+        ex = (xx - px) / r; ey = -(yy - py) / (r * tall)
+        d2 = ex * ex + ey * ey
+        n1 = F8.tex2(NZ, ex / 13.0 + ox, ey / 13.0 + oy); n2 = F8.tex2(NZ, ex / 13.0 + oy + 0.37, ey / 13.0 + ox + 0.61)
+        body = 1.0 - 0.62 * d2 + 1.5 * (n1 - 0.5)
+        a_ = al * sm(body / 1.05) * np.clip((depq[y0:y1, x0:x1] - (z - rad * 0.5)) / (0.4 * rad + 0.02), 0, 1)
+        nx = ex / 1.25 + 2.2 * (n2 - 0.5); ny = ey / 1.25 + 2.2 * (n1 - 0.5)
+        nz = np.sqrt(np.clip(1 - nx * nx - ny * ny, 0.05, 1))
+        lit = np.clip(0.5 + 0.62 * (nx * sx_ + ny * sy_ + nz * sz_) + 0.12 * ey, 0.0, 1.0)
+        lit = lit * lit * (3 - 2 * lit)
+        colr = (PUFF_SHADE[None, None, :] + (PUFF_WHITE - PUFF_SHADE)[None, None, :] * lit[..., None]) * np.asarray(tint)[None, None, :]
         acc[y0:y1, x0:x1] = acc[y0:y1, x0:x1] * (1 - a_[..., None]) + colr * a_[..., None]
         keep[y0:y1, x0:x1] *= (1 - a_)
     if q_ > 1:
@@ -889,41 +934,63 @@ def loose_cloud(name, u, t, cm, y):
         sunh = vec(SUN_DIR[0], 0.0, SUN_DIR[2]); sunh = sunh / np.linalg.norm(sunh)
 
         def W_(at, mid, k):
-            # (a puff on the sun's side of the heap is in its light, one behind it in the heap's shade)
+            # (a billow on the sun's side of the heap is in its light, one behind it in the heap's shade)
             d = np.asarray(at, float) - mid; d = d / max(1e-6, np.linalg.norm(d))
-            l = min(1.0, max(0.0, 0.6 + 0.5 * float(d @ sunh) + 0.25 * d[1] + 0.12 * math.sin(k * 2.4)))
-            return tuple(0.97 * (l + (1 - l) * c_) for c_ in (0.66, 0.72, 0.97))
-        for k in range(250):                     # the crown
-            a_ = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0.6, 2.9); born = rng.uniform(-0.04, 0.34); up = rng.uniform(4.5, 12.5)
-            outv = rng.uniform(0.8, 3.4); size = rng.uniform(0.32, 0.7); ox, oy = rng.uniform(0, 1, 2)
+            l = min(1.0, max(0.0, 0.72 + 0.4 * float(d @ sunh) + 0.2 * d[1] + 0.1 * math.sin(k * 2.4)))
+            return tuple(l + (1 - l) * c_ for c_ in (0.7, 0.76, 0.98))
+        G = 5.5
+        for k in range(330):                     # the crown: thrown up and out, and falling back into the cloud
+            a_ = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0.3, 2.4); born = rng.uniform(-0.03, 0.42); vy = rng.uniform(3.4, 8.2) * (1 - 0.25 * r0 / 2.4)
+            outv = rng.uniform(0.6, 3.4); size = rng.uniform(0.3, 0.7); ox, oy = rng.uniform(0, 1, 2)
             age = v - born
             if age <= 0:
                 continue
-            yy = up * 0.55 * (1 - math.exp(-age / 0.55)) - 2.3 * age * age + 0.5
-            if yy < -0.6:
+            yy = 0.3 + vy * age - 0.5 * G * age * age
+            if yy < -0.7:
                 continue
-            rr = r0 + outv * (1 - math.exp(-age / 0.9))
+            rr = r0 + 1.4 * outv * (1 - math.exp(-age / 1.4))
             at = vec(rr * math.cos(a_), yy, rr * math.sin(a_))
-            puffs.append((at, size * (0.8 + 0.75 * age), 1.2, 0.7 * math.exp(-age / 1.8) * min(1.0, age / 0.07) * float(sm((yy + 0.6) / 0.8)), ox, oy, W_(at, vec(0, 1.5, 0), k)))
-        for k in range(230):                     # what clings to the cab: all of it white at first, streaming down off it
-            q = vec(rng.uniform(-1, 1) * (CAB_X + 0.25), rng.uniform(-0.3, CAB_H + S10.DOME_H * 0.75), rng.uniform(-1, 1) * (CAB_Z + 0.25))
-            size = rng.uniform(0.38, 0.78); ox, oy = rng.uniform(0, 1, 2); hold = rng.uniform(0.25, 1.15); fall = rng.uniform(1.5, 5.0)
+            puffs.append((at, size * (0.8 + 0.45 * age), 1.15, 0.85 * min(1.0, age / 0.07) * float(sm((yy + 0.7) / 0.9)) * (1 - 0.3 * float(sm(age / 2.2))), ox, oy, W_(at, vec(0, 1.5, 0), k)))
+        for k in range(80):                      # what the cab carries up on its roof: sliding off its edges
+            q = vec(rng.uniform(-1, 1) * CAB_X * 0.95, CAB_H + rng.uniform(0.0, S10.DOME_H * 0.7), rng.uniform(-1, 1) * CAB_Z * 0.95)
+            size = rng.uniform(0.3, 0.55); ox, oy = rng.uniform(0, 1, 2); hold = rng.uniform(0.05, 0.6)
             if v <= -0.04:
                 continue
-            age = max(0.0, v)
-            slip = max(0.0, age - hold * 0.35)
-            at = (cm @ np.array([q[0] * (1 + 0.15 * slip), q[1], q[2] * (1 + 0.15 * slip), 1.0]))[:3] - vec(0, fall * slip * slip + 1.2 * slip, 0)
-            puffs.append((at, size * (0.9 + 0.9 * slip), 1.3 + 0.8 * min(1.0, slip), 0.8 * math.exp(-max(0.0, age - hold * 0.5) / (0.32 * hold + 0.12)), ox, oy, W_(at, (cm @ np.array([0, CAB_H * 0.5, 0, 1.0]))[:3], k)))
-        for k in range(150):                     # what it leaves behind in the air: a ragged column, sinking and thinning
-            born = rng.uniform(0.0, 1.5); px_ = rng.uniform(-1, 1); pz_ = rng.uniform(-1, 1); size = rng.uniform(0.4, 0.9); ox, oy = rng.uniform(0, 1, 2)
-            fall = rng.uniform(0.4, 1.4)
+            slip = max(0.0, v - hold)
+            at = (cm @ np.array([q[0] * (1 + 0.7 * slip), q[1], q[2] * (1 + 0.7 * slip), 1.0]))[:3] - vec(0, 3.0 * slip * slip + 0.8 * slip, 0)
+            puffs.append((at, size * (0.9 + 0.8 * slip), 1.1 + 0.6 * min(1.0, slip), 0.8 * math.exp(-slip / 0.35), ox, oy, W_(at, (cm @ np.array([0, CAB_H * 0.5, 0, 1.0]))[:3], k)))
+        for k in range(330):                     # wisps torn off its edges and left behind it in the air, sinking: thick at first, a few to the end
+            u1 = rng.uniform(0.0, 1.0); late = rng.uniform(0.7, 2.7)
+            born = -0.5 * math.log(1 - 0.98 * u1) if k % 6 else late
+            side = rng.randint(4); s_ = rng.uniform(-1, 1); hk = rng.uniform(0, 1); hh = rng.uniform(0.0, CAB_H)
+            size = rng.uniform(0.13, 0.3); ox, oy = rng.uniform(0, 1, 2); fall = rng.uniform(0.5, 1.5); dr = rng.uniform(0.1, 0.5)
+            hgt = CAB_H if hk < 0.5 else (0.0 if hk < 0.8 else hh)
+            q = (vec(s_ * CAB_X, hgt, CAB_Z), vec(s_ * CAB_X, hgt, -CAB_Z), vec(CAB_X, hgt, s_ * CAB_Z), vec(-CAB_X, hgt, s_ * CAB_Z))[side]
+            age = v - born
+            if age <= 0:
+                continue
+            cb = cab(mark('burst', TB + born))['m']
+            at = (cb @ np.array([q[0], q[1], q[2], 1.0]))[:3]
+            outw = vec(q[0], 0, q[2]); outw = outw / max(1e-6, np.linalg.norm(outw))
+            at = at + outw * dr * age - vec(0, fall * (0.4 * age + 1.1 * age * age), 0) + vec(0.12 * math.sin(5 * ox + 2 * age), 0, 0.12 * math.sin(5 * oy + 1.7 * age))
+            if at[1] < -0.7:
+                continue
+            much = math.exp(-born / 1.0) if k % 6 else 0.6
+            puffs.append((at, size * (1 + 1.7 * age), 1.5, 0.7 * much * min(1.0, age / 0.05) * math.exp(-age / 0.75) * float(sm((at[1] + 0.7) / 0.9)), ox, oy,
+                          W_(at, vec(0, at[1] - 0.5, 0), k)))
+        for k in range(110):                     # the column it leaves standing in the hole, falling back
+            born = rng.uniform(0.0, 1.1); px_ = rng.uniform(-1, 1); pz_ = rng.uniform(-1, 1); size = rng.uniform(0.4, 0.8); ox, oy = rng.uniform(0, 1, 2)
+            fall = rng.uniform(0.6, 1.5)
             age = v - born
             if age <= 0:
                 continue
             yb = burst_y(born)
-            much = math.exp(-born / 0.5)
-            at = vec(px_ * (CAB_X + 0.2) + 0.5 * age * math.sin(7 * ox + age), yb - fall * (0.6 * age + 0.5 * age * age), pz_ * (CAB_Z + 0.2) + 0.4 * age)
-            puffs.append((at, size * (0.7 + 1.3 * age), 1.6, 0.5 * much * math.exp(-age / 0.75) * min(1.0, age / 0.08), ox, oy, W_(at, vec(0, yb - 1.0, 0), k)))
+            much = math.exp(-born / 0.45)
+            at = vec(px_ * (CAB_X + 0.2) + 0.5 * age * math.sin(7 * ox + age), yb - fall * (0.8 * age + 1.8 * age * age), pz_ * (CAB_Z + 0.2) + 0.4 * age)
+            if at[1] < -0.7:
+                continue
+            puffs.append((at, size * (0.8 + 0.8 * age), 1.4, 0.6 * much * min(1.0, age / 0.08) * (1 - 0.4 * float(sm(age / 1.5))) * float(sm((at[1] + 0.7) / 0.9)), ox, oy,
+                          W_(at, vec(0, yb - 1.0, 0), k)))
     elif name == 'hang':
         rng = np.random.RandomState(33)
         for k in range(26):                      # the last wisps of it, drifting up past the cab as it stops, and hanging there with it
@@ -935,16 +1002,18 @@ def loose_cloud(name, u, t, cm, y):
         sec = u - TD
         if sec > 0:
             rng = np.random.RandomState(35)
-            for k in range(120):                 # squeezed out from under it: a roll of cloud outward along the top
-                a_ = rng.uniform(0, 2 * math.pi); born = rng.uniform(0.0, 0.22); sp = rng.uniform(1.2, 3.3); size = rng.uniform(0.3, 0.62); ox, oy = rng.uniform(0, 1, 2)
-                up = rng.uniform(0.2, 1.3)
+            sunh = vec(SUN_DIR[0], 0.0, SUN_DIR[2]); sunh = sunh / np.linalg.norm(sunh)
+            for k in range(170):                 # squeezed out from under it: billows rolling outward along the top, sinking back into it
+                a_ = rng.uniform(0, 2 * math.pi); born = rng.uniform(0.0, 0.28); sp = rng.uniform(1.0, 3.4); size = rng.uniform(0.26, 0.55); ox, oy = rng.uniform(0, 1, 2)
+                up = rng.uniform(0.25, 1.2)
                 age = sec - born
                 if age <= 0:
                     continue
-                rr = sp * (1 - math.exp(-age / 0.55))
-                ex, ez = (CAB_X + 0.2) * math.cos(a_), (CAB_Z + 0.2) * math.sin(a_)
-                at = vec(ex + rr * math.cos(a_), 0.1 + up * (1 - math.exp(-age / 0.3)) * math.exp(-age / 1.1), ez + rr * math.sin(a_))
-                puffs.append((at, size * (0.8 + 1.3 * age), 0.9, 0.42 * math.exp(-age / 0.7) * min(1.0, age / 0.06), ox, oy, (0.94, 0.95, 1.0)))
+                rr = sp * (1 - math.exp(-age / 0.6))
+                ex, ez = (CAB_X + 0.15) * math.cos(a_), (CAB_Z + 0.15) * math.sin(a_)
+                at = vec(ex + rr * math.cos(a_), 0.12 + up * (1 - math.exp(-age / 0.28)) * math.exp(-age / 0.9), ez + rr * math.sin(a_))
+                l = min(1.0, max(0.0, 0.75 + 0.35 * (math.cos(a_) * sunh[0] + math.sin(a_) * sunh[2])))
+                puffs.append((at, size * (0.8 + 0.9 * age), 0.95, 0.8 * math.exp(-age / 0.85) * min(1.0, age / 0.06), ox, oy, tuple(l + (1 - l) * c_ for c_ in (0.7, 0.76, 0.98))))
     elif name == 'step':
         rng = np.random.RandomState(37)
         for at0, n_, strength in ((PAT1 + 0.1, 7, 0.32), (PAT2 + 0.09, 10, 0.42), (SHIFT + 0.24, 9, 0.36), (SWING + 0.36, 9, 0.36)):
@@ -1038,10 +1107,10 @@ def post(s, rgb, depth, name, t, u, y, fade, plat, fx, cab, show):
         g = g * (1 + 0.22 * np.sin(angs * 9 + 0.6 * math.sin(t * 0.7)) * np.exp(-d2 / 30) * np.clip(d2 / 2.0, 0, 1))
         hide = np.where(dep < lz - 1.0, 0.25, 1.0) * (0.9 + 0.1 * math.sin(t * 2.3))
         img += (g * hide)[..., None] * np.array([1.0, 0.8, 0.42])[None, None, :] * 0.6
+    img = F2.glow(np.clip(img, 0, 4), 0.16)
     puffs = loose_cloud(name, u, t, cab, y)
     if puffs:
-        img = draw_puffs(img, s, dep, puffs)
-    img = F2.glow(np.clip(img, 0, 4), 0.16)
+        img = draw_puffs(img, s, dep, puffs, D)
     H, W = img.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W]
     vg = 1 - 0.16 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
