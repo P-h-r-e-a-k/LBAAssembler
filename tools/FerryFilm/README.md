@@ -65,7 +65,7 @@ platform is marched in `film8.py` itself, one thread of numpy, so three frames a
 
     set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=1
     python film8.py frames D W/final_D --size 1920x1080 --ss 3 --jobs 3          (and U)
-    python make_film.py W/final_D W/out LIFTD --film film8d --sheet --mp4         (LIFTU: film8u)
+    python make_film.py W/final_D W/out LIFTD --film film8d --sheet --mp4         (LIFTU: film8u; in his car: film8c.py's frames, film8dc and film8uc)
 
 ## The parts
 

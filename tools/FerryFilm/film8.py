@@ -761,7 +761,7 @@ def halo(img, s, depth, at, col, radius, strength, core=True):
     return img
 
 
-def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume, burst=None):
+def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume, burst=None, extra=None):
     """The rendered picture (0..1) and its depth, finished: the lava and the gas's two faces where the picture is empty, the gas
     itself between the eye and what it sees, the lamps' haloes in it, a little bloom."""
     img = rgb.astype(np.float32).copy()
@@ -886,6 +886,8 @@ def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume, burst=Non
             lit = np.clip(0.8 - (yy - py) / (2.5 * r * tall) * 0.45 - (xx - px) / (2.5 * r) * 0.2, 0.45, 1.1)
             col = np.array([1.0, 0.93, 0.9])[None, None, :] * lit[..., None]
             img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - a_[..., None]) + col * a_[..., None]
+    if extra is not None:        # (film8c's: the car's headlamps in the gas)
+        img = extra(img, s, dep, D, o, inside)
     # the lamps' haloes in the gas
     gassy = 1.0 if inside else 0.25
     lamp_at, lo = lamp
@@ -907,14 +909,14 @@ def post(s, rgb, depth, film, name, t, u, y, lamp, lures, fade, plume, burst=Non
     return np.clip(img * fade, 0, 1)
 
 
-def render_frame(film, i, out_png, size, ss, work):
+def render_frame(film, i, out_png, size, ss, work, frame_fn=None, render=None):
     from PIL import Image
-    s = frame(film, i, size, ss)
+    s = (frame_fn or frame)(film, i, size, ss)
     tag = '%s%04d_%d' % (film, i, os.getpid())
     scn = os.path.join(work, tag + '.scn'); ppm = scn[:-4] + '.ppm'; dep = scn[:-4] + '.dep'
     s.write(scn)
     t0 = time.time()
-    subprocess.run([RENDER, scn, ppm, dep], check=True)
+    subprocess.run([render or RENDER, scn, ppm, dep], check=True)
     t1 = time.time()
     rgb = np.asarray(Image.open(ppm).convert('RGB'), np.float32) / 255.0
     dep_a = np.fromfile(dep, np.float32).reshape(size[1], size[0])
