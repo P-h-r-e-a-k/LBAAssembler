@@ -549,7 +549,7 @@ BOX = (-22.0, 33.0, -19.0, 28.0)      # ... over this much of the world (x0, x1,
 SEA_TILE, SEA_N = 112.0, 1024         # the sea of cloud tops: one tile of it, this many metres across
 _CLOUD = {}
 _CLOUD_LOCK = __import__('threading').Lock()
-CLOUD_VERSION = 7            # (bump when _island changes: its grid is kept in the work folder)
+CLOUD_VERSION = 8            # (bump when _island changes: its grid is kept in the work folder)
 
 
 def _island():
@@ -588,8 +588,9 @@ def _island_make():
     # (the billows' fields are made on a square lattice, and it shows as rows of them: each is looked up turned its own way, at
     # places pushed about by a slow noise)
     # (pushed smoothly, by slow waves: a noise's own fine grain would roughen them)
-    wx = x + 1.1 * np.sin(z * 0.37 + 1.0) + 0.7 * np.sin(x * 0.21 + z * 0.53 + 2.0) + 0.3 * np.sin(z * 1.3 + x * 0.6)
-    wz = z + 1.1 * np.sin(x * 0.41 + 0.5) + 0.7 * np.sin(x * 0.57 - z * 0.19 + 4.0) + 0.3 * np.sin(x * 1.1 - z * 0.7 + 1.0)
+    # (... and gently: where the push changes as fast as the place itself, the billows are drawn out into combs)
+    wx = x + 0.6 * np.sin(z * 0.37 + 1.0) + 0.38 * np.sin(x * 0.21 + z * 0.53 + 2.0) + 0.11 * np.sin(z * 1.3 + x * 0.6)
+    wz = z + 0.6 * np.sin(x * 0.41 + 0.5) + 0.38 * np.sin(x * 0.57 - z * 0.19 + 4.0) + 0.11 * np.sin(x * 1.1 - z * 0.7 + 1.0)
 
     def turned(deg):
         c_, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
@@ -609,7 +610,7 @@ def _island_make():
     lap = 0.085 * b3 * np.exp(-((az - (S10.PATH_HALF + 0.12)) / 0.2) ** 2) * along                    # the cloud lapping over the paving's edges
     rim = 0.2 * sm((b2 - 0.3) / 0.5) * np.exp(-((r - 0.9) / 0.13) ** 2)                             # loose puffs along the rim
     shoulder = np.where(out < 3.2, 0.10 * out * out, 0.10 * 3.2 ** 2 + (out - 3.2) * 1.25)
-    side = -shoulder + (2.0 * (b1 - 0.2) + 1.0 * b2) * sm((out - 0.5) / 3.0)
+    side = -shoulder + (2.0 * (b1 - 0.2) + 1.0 * b2) * sm((out - 0.5) / 6.5)       # (the billows grow down the shoulder: none makes a shelf at the top's edge)
     side = np.where(side > 0, 0.3 * np.tanh(side / 0.3), side)          # (none stands over the top: the rim is a low round lip)
     isl = np.where(out <= 0, top + lap, side) + rim
     pt = (0.8 * (b1 - 0.45) + 0.45 * (b2 - 0.5) + 0.1 * (b3 - 0.5)) * (0.3 + 0.7 * loose) * inner
@@ -623,8 +624,8 @@ def _island_make():
     # (turned and pushed about as the cloud's own are, in whole numbers of the tile so that it still repeats)
     T = SEA_TILE
     k_ = 2 * math.pi / T
-    qx = sx + 4.5 * np.sin(3 * k_ * sz + 1.0) + 2.6 * np.sin(k_ * (2 * sx + 5 * sz) + 2.0) + 1.3 * np.sin(k_ * (4 * sx + 8 * sz))
-    qz = sz + 4.5 * np.sin(3 * k_ * sx + 0.5) + 2.6 * np.sin(k_ * (5 * sx - 2 * sz) + 4.0) + 1.3 * np.sin(k_ * (8 * sx - 4 * sz) + 1.0)
+    qx = sx + 1.6 * np.sin(3 * k_ * sz + 1.0) + 0.9 * np.sin(k_ * (2 * sx + 5 * sz) + 2.0) + 0.4 * np.sin(k_ * (4 * sx + 8 * sz))
+    qz = sz + 1.6 * np.sin(3 * k_ * sx + 0.5) + 0.9 * np.sin(k_ * (5 * sx - 2 * sz) + 4.0) + 0.4 * np.sin(k_ * (8 * sx - 4 * sz) + 1.0)
     hs_ = np.clip((0.54 * tex2(A, (qx + qz) / T, (qz - qx) / T) + 0.29 * tex2(B, (2 * qx + qz) / T + 0.3, (2 * qz - qx) / T)
                    + 0.17 * tex2(B, (5 * qx + 6 * qz) / T + 0.7, (5 * qz - 6 * qx) / T + 0.2) - 0.24) / 0.70, 0, 1)
     _CLOUD['sea'] = (SEA + 3.3 * (0.5 * hs_ + 0.5 * hs_ * hs_ * (3 - 2 * hs_))).astype(np.float32)
