@@ -929,6 +929,10 @@ def draw_puffs(img, s, dep, puffs, D, soft=False):
     return img * keep[..., None] + acc
 
 
+BILLOW_WHITE = np.array([0.95, 0.925, 0.885])           # the floor's own tones: its warm grey-white in the sun, its blue in the shade
+BILLOW_SHADE = np.array([0.52, 0.58, 0.87])
+
+
 def draw_billows(img, s, dep, puffs, D):
     """Loose cloud of the floor's own make: each a heap of round lumps, a large one with smaller ones on it, smooth-edged,
     lit as the floor is -- white toward the sun, the floor's blue on the far side and underneath. [(place, radius, -, how
@@ -970,7 +974,7 @@ def draw_billows(img, s, dep, puffs, D):
         lit = np.clip(0.44 + 0.72 * (nx * sx_ + ny * sy_ + nz * sz_) + 0.24 * ny, 0.0, 1.0)
         lit = lit * lit * (3 - 2 * lit)
         a_ = al * cov * np.clip((depq[y0:y1, x0:x1] - (z - rad * 0.6)) / (0.5 * rad + 0.02), 0, 1)
-        colr = (PUFF_SHADE[None, None, :] + (PUFF_WHITE - PUFF_SHADE)[None, None, :] * lit[..., None]) * np.asarray(tint)[None, None, :]
+        colr = (BILLOW_SHADE[None, None, :] + (BILLOW_WHITE - BILLOW_SHADE)[None, None, :] * lit[..., None]) * np.asarray(tint)[None, None, :]
         acc[y0:y1, x0:x1] = acc[y0:y1, x0:x1] * (1 - a_[..., None]) + colr * a_[..., None]
         keep[y0:y1, x0:x1] *= (1 - a_)
     if q_ > 1:
@@ -1063,13 +1067,14 @@ def loose_cloud(name, u, t, cm, y):
             rng = np.random.RandomState(35)
             sunh = vec(SUN_DIR[0], 0.0, SUN_DIR[2]); sunh = sunh / np.linalg.norm(sunh)
             for k in range(64):                  # squeezed out from under it: billows rolling outward along the top, sinking back into it
-                a_ = rng.uniform(0, 2 * math.pi); born = rng.uniform(0.0, 0.25); sp = rng.uniform(0.9, 3.0); size = rng.uniform(0.42, 0.8); ox, oy = rng.uniform(0, 1, 2)
+                a_ = 2 * math.pi * ((k * 0.381966) % 1.0 + rng.uniform(0, 1) / 64.0); born = rng.uniform(0.0, 0.25); sp = rng.uniform(0.9, 3.0); size = rng.uniform(0.42, 0.8); ox, oy = rng.uniform(0, 1, 2)       # (evenly all the way round)
                 up = rng.uniform(0.15, 0.75)
                 age = sec - born
                 if age <= 0:
                     continue
                 rr = sp * (1 - math.exp(-age / 0.6))
-                ex, ez = (CAB_X + 0.25) * math.cos(a_), (CAB_Z + 0.25) * math.sin(a_)
+                k_ = 1.0 / max(abs(math.cos(a_)) / (CAB_X + 0.3), abs(math.sin(a_)) / (CAB_Z + 0.3))       # (from the plinth's own edge, its corners too: one ring)
+                ex, ez = k_ * math.cos(a_), k_ * math.sin(a_)
                 yy = up * (1 - math.exp(-age / 0.25)) - 0.45 * age * age
                 at = vec(ex + rr * math.cos(a_), yy, ez + rr * math.sin(a_))
                 l = min(1.0, max(0.0, 0.7 + 0.38 * (math.cos(a_) * sunh[0] + math.sin(a_) * sunh[2])))
