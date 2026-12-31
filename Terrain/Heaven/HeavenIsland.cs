@@ -26,31 +26,28 @@ namespace LBAAssembler.Terrain.Heaven;
 //       - the lift (Action at it): its two buttons -- DOWN takes him back down to the platform; UP "Looks like it doesn't work from here"
 //         (and after that, "Nothing. It really doesn't work from here.").
 // The way up (the user, 2026-12-12: "The super up button for the lift should only work when Twinsen has gone down to the island of the
-// wannies and not actually from the elevator platform"): the secret button at the lift's foot in the Wannies' hall, super up -- the game's
-// ride up the shaft, and the platform's cab on up without stopping (RaceTrackStory.Heaven.cs, with the platform's panel: UP doesn't work
-// from there either, DOWN to the undergas once the race is won). The ride either way: save_hero and no_body as he leaves, HeavenVar saying
-// which way he went; restore_hero where he arrives.
+// wannies and not actually from the elevator platform"): the secret button at the lift's foot in the Wannies' hall, super up
+// (RaceTrackStory.Heaven.cs, with the platform's panel: UP doesn't work from there either, DOWN to the undergas once the race is won). The
+// ride is a film, LIFTS.MPG, played as he comes in (HeavenVar) and ending on what the scene shows then: Twinsen by the lift, on the cloud.
 internal static partial class HeavenIsland
 {
     public const string FileStem = "HEAVEN", IleFile = FileStem + ".ILE", OblFile = FileStem + ".OBL";
     public const int Scene = 406, IslandByte = 10, Platform = 120;
     // (the Elevator Platform's text file: the cloud's lines with the platform's)
     public const int Texts = 3 + IslandByte;
-    // The ride: 2 super up from the Wannies' hall (the platform sends its cab on up), 1 up from the platform (restore_hero in the cloud); 0
-    // after.
+    // The ride: 1 from super up in the Wannies' hall until its film is shown here; 0 after. The film (FerryFilms).
     public const int HeavenVar = 354;
+    private const string RideFilm = "LIFTS";
     // the scene's own variables: God met (1), his next line (0-2), the lift's UP tried (1)
     private const int GodMet = 1, GodNext = 2, UpTried = 3, GoDown = 4;
     // the safety net: a scenario zone over the whole cube from the sea up to well under the cloud's top (HeavenDesign.Floor) -- off the
     // edge past the rim's stops, he is put back where the lift lets him out before he reaches the sea
     private const int FallZone = 5, FallTop = 3600;
-    // The cloud's sounds (the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- its lift and its gates made none):
-    //   - come up in the lift: the game's own lift's stop, sample 510 -- a second and a half of air let go, no note in it to sit against
-    //     the music, which starts as he arrives with its own bell and harp;
+    // The cloud's sounds (the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add" -- its lift and its gates made none; the lift's coming up is its film's):
     //   - the lift's way down: PlaceSounds' harp run down, on the cab's track as it sets off;
     //   - the gates: PlaceSounds' glint as he walks between the posts -- a scenario zone across the path there (GateZone: over the
     //     cloud's top, clear of the safety net under it), rung once each time he comes into it (GateRung, the scene's own variable).
-    private const int LiftStopSample = 510, GateZone = 6, GateRung = 5, GateDeep = 350;
+    private const int GateZone = 6, GateRung = 5, GateDeep = 350;
     // the platform's lift's landing (scene 120's point 1, where the game's ride down leaves him), facing west; the door zone's corner here
     private static readonly (int X, int Y, int Z, int Beta) Landing = (24528, 3181, 18736, 3072);
     private const int DoorCorner = 1024, DoorY = 30000, DontReadjust = 1;
@@ -204,7 +201,7 @@ internal static partial class HeavenIsland
         hero.X = U(HeavenDesign.Arrival.X); hero.Z = U(HeavenDesign.Arrival.Z); hero.Y = (int)HeavenDesign.Floor; hero.Beta = HeavenDesign.Arrival.Beta;
         var texts = new Dictionary<int, (string Life, string Track)>();
         var sounds = PlaceSounds.InstallCloud(gameDirectory);
-        log.Add(sounds.Gates >= 0 && sounds.LiftDown >= 0 ? $"the cloud's sounds: SAMPLES.HQR {sounds.Gates} (the gates' glint) and {sounds.LiftDown} (the lift's way down), the game's {LiftStopSample} as the lift comes up"
+        log.Add(sounds.Gates >= 0 && sounds.LiftDown >= 0 ? $"the cloud's sounds: SAMPLES.HQR {sounds.Gates} (the gates' glint) and {sounds.LiftDown} (the lift's way down)"
                                                          : "The cloud's own sounds left out: no SAMPLES.HQR");
 
         // the things (the lift's top, the throne, the gates ...): HeavenProps' places
@@ -346,19 +343,13 @@ void comportement_1()
             set_var_cube({GateRung}, 0);
         }}
     }}" : "";
-        // Twinsen's own life: come up in the lift, out of it (restore_hero: the platform's ride hid him; the camera his again -- the ride's
-        // follows the platform's cab, and that carries over into the scene: he was under the picture's bottom); going down, to the door
-        // zone; off the edge, back at the lift
+        // Twinsen's own life: come up in the lift, its film; going down, to the door zone; off the edge, back at the lift
         texts[0] = ($@"void comportement_0()
 {{
     if (1 == var_game({HeavenVar}))
     {{
         set_var_game({HeavenVar}, 0);
-        sample({LiftStopSample});
-        restore_hero();
-        cam_follow(0);
-        cinema_mode(0);
-        set_dir(MOVE_MANUAL);
+        play_acf(""{RideFilm}"");
     }}
     set_comportement(comportement_1);
 }}
