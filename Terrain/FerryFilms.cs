@@ -13,7 +13,8 @@ namespace LBAAssembler.Terrain;
 // play_acf("SPELL1") or play_acf("SPELL2") -- RaceTrackStory.Chapters.cs, Lighthouse), and
 // films\DREAMT.MPG / DREAMF.MPG, the two ends of Polar Island's dream (film3.py; the engine plays them by name, RACEMOD.CPP DreamFilm).
 // The ride down the Elevator Platform's lift and up again, LIFTD.MPG and LIFTU.MPG, and the film after the credits, ENDLB.MPG, play in the
-// place of the game's own (RACEMOD.CPP RaceMod_StoryFilm). A film in which people speak has its whole sound once more in each language beside
+// place of the game's own (RACEMOD.CPP RaceMod_StoryFilm); so does the opening film of a new story, INTROLB.MPG (tools/OpeningFilm;
+// GAMEMENU.CPP Introduction). A film in which people speak has its whole sound once more in each language beside
 // it, <name>_EN.MP2, _FR, _DE, _SP, _IT, _PO (PLAYACF.CPP FilmTalk).
 // They are MPEG-1, 1920x1080 in true colour (FILM_FILE.H), since the user's "I'd rather have higher resolution videos and a bigger download"
 // (2026-12-26); before that Smacker as the game's own are, 320x200 in 256 colours: a game folder's old <name>.SMK goes as its film comes.

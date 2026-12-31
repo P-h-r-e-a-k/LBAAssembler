@@ -37,7 +37,11 @@ Island, the Island under Celebration, Island CX, the Emperor's palace and Celebr
 
 **Track:** Polar Island. **To beat:** FunFrock.
 
-**1. The dock.** The game opens in a dream. Twinsen stands on the dock of a rocky island beside his car. FunFrock is already in his own
+*The opening film:* a quiet year at home for Twinsen and Zoe. The town has given itself over to racing, he misses the adventures, the first
+raindrop falls on his nose, above the clouds a ship turns back from the storm, and somebody stands in a dark workshop beside a black
+car. After days of rain the light goes out, and he steers in his sleep.
+
+**1. The dock.** The story opens in his dream. Twinsen stands on the dock of a rocky island beside his car. FunFrock is already in his own
 car, a big black one, revving the engine.
 
 **FunFrock:** "You'll never catch me! Whoever makes it to the Sendells first will get all of their magical powers!"

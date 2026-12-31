@@ -1,14 +1,31 @@
 # The opening film
 
-The mod's own opening film, to play in the place of the game's `INTRO` when a new story starts. So far: its music, and Twinsen and Zoe
-talking over it.
+The mod's own opening film, INTROLB, which plays in the place of the game's `INTRO` when a new story starts (GAMEMENU.CPP
+`Introduction`): 1364 pictures at 15 a second, 91 seconds, 1920x1080. One day, the storm that begins that evening, and the night the
+dream comes: what the last year was like for Twinsen and Zoe, and what is on its way.
+
+## The film
+
+`film7.py` is the storyboard, every picture's scene (`film7.py table` prints its shots); it draws with the renderer, the figures and the
+places of `tools/FerryFilm`, its own things in `render/sets7.py` and `render/models7.py`, and takes its cloud and workshop shots from the first
+version, `film6.py`.
+
+    python <here>/film7.py still 790 x.png --size 1920x1080 --ss 3     one finished picture
+    python <here>/film7.py frames <folder> --size 1920x1080 --ss 2    the finished pictures, f0000.png on (hours of drawing)
+    python <here>/sound7.py theme.wav <the clips' folder> sound [plain] the music, the effects, the talk in six languages, the mouths
+    python <here>/make7.py <folder> sound <out>                         INTROLB.MPG, INTROLB_EN.MP2 .. _PO.MP2, a small .mp4 to look at
+
+The .MPG's own sound is the music and the effects with nobody speaking, for who plays without voices. Each language's whole sound stands
+beside it in an .MP2 (PLAYACF.CPP `FilmTalk`). One set of pictures serves all six: a mouth opens by the six recordings' loudness averaged.
+The files go into `films/`; the program carries them and the story's build writes them into the game folder's VIDEO.
 
 ## The theme
 
 An original tune, a waltz in D whose first phrase leaps up to an E, composed and played by `theme.py`: every note is written in the
 script, played from the nearest sample of a real instrument, with a little room added. No other music is quoted.
 
-The film's scenes and where the music has them (seconds):
+The scenes the music was written for, and where it has them (seconds); the film keeps its clock, with a day of the two of them at home, in the
+town and on the harbour wall between the title and the first raindrop:
 
 | Start | Scene | Music |
 |---|---|---|
@@ -41,7 +58,7 @@ free to use, no credit needed. They aren't kept in git (234 files, 365 MB). In a
 
 ## The talk
 
-Twinsen and Zoe are heard over the pictures, never seen speaking. `lines.py` has the fourteen lines, when each starts, and their words
+Twinsen and Zoe speak, on the screen or over the pictures. `lines.py` has the fourteen lines, when each starts, and their words
 in the six languages (the same names and turns of phrase as the story's own texts). Nobody speaks over the title, above the clouds or
 in the workshop.
 
@@ -53,8 +70,5 @@ in the workshop.
 The clips are not in git. Whisper trips over the names (Zoe, Twinsen, Raph, Tim); any other word it misses is worth another take: the
 same text under another file name gives another one.
 
-`talkmix.py` puts the music 5 dB down all through and 11 more under a voice, and no voice less than 5 dB over the music. In the film
-the two go on tracks of their own: the engine (`PLAYACF.CPP`) plays an `INTRO` film's track 0, the music, with the language's voice
-track (1 French, 2 German, 3 English, 4 Spanish, 5 Italian, 6 Portuguese; a film without the language's own track speaks the recorded
-one behind it). Where both tracks have sound the engine plays their average, half of each: make the two tracks 6 dB louder than they are
-in the mix, or as near to it as they go without clipping.
+`talkmix.py` puts the music 5 dB down all through and 11 more under a voice, and no voice less than 5 dB over the music: a mix to judge the
+talk by. The film's own six are `sound7.py`'s, the effects with them, brought to one loudness by `make7.py` (-19 LUFS).
