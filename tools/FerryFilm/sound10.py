@@ -225,7 +225,7 @@ def soundtrack():
 
 
 OUT_RATE = 44100
-LEVEL = 0.84                      # (the gain to the level the films are sent out at: about -19 LUFS, measured with FFmpeg's ebur128)
+LEVEL = 0.9                       # (the gain to the level the films are sent out at: about -19 LUFS, measured with FFmpeg's ebur128)
 CEILING = 0.66
 
 
