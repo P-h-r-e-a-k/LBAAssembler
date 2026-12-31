@@ -20,20 +20,20 @@ namespace LBAAssembler.Terrain;
 //     lower there, its box cut down under the start straight: walked under, not into). Before it, Action there is the panel's too;
 //   - the Wannies' hall at the lift's foot (scene 123, ElevatorFoot): its two buttons up (actors 14 and 15, the game's way back up -- kept
 //     after the race is won: the game has them only with game variable 160, which no chapter of the story's sets): the first time "Hang on,
-//     a secret button! Push it? Who wouldn't.", then every time "Up, or super up?" -- up: the game's ride; super up: the game's ride up the
-//     shaft to the platform (HeavenIsland.HeavenVar 2), and on up from there in its cab without stopping: the game's ride to the Francos',
-//     retold (its cab, actor 3, with Twinsen in it -- body 176 -- from point 11, ten seconds of its climb), into the cloud (HeavenVar 1:
-//     restore_hero there). Twinsen's own life hides him for it (no_body and set_dir work on the actor whose script runs them: his,
-//     comportement RideUp, switched to as he comes out of the game's ride);
+//     a secret button! Push it? Who wouldn't.", then every time "Up, or super up?" -- up: the game's ride; super up: a film of its own,
+//     LIFTS.MPG (tools/FerryFilm film10.py; the user, 2026-12-30: "we should add a third lift film for when Twinsen selects the super up ...
+//     perhaps with the lift bursting through the clouds before gently floating back down and landing on them"), played as he comes into the
+//     cloud (HeavenIsland.HeavenVar), by the hall's own door zone (until then the game's ride up the shaft, a scene change to the platform and ten seconds of its
+//     cab's climb, Twinsen hidden in it);
 //   - back from the cloud (its lift's DOWN): out at the platform's landing, facing west, by the cloud's own door zone (HeavenIsland).
 internal static partial class RaceTrackStory
 {
-    private const int PlatformLanding = 1, PlatformCab = 3, CabClimbFrom = 11, CabBody = 176, NearPanel = 1500;
-    // (the way into the cloud: a door zone -- a script's change_cube takes scenes up to 255 -- high over the sea in the cube's corner, out of
-    // every car's reach; Twinsen's own life puts him on its corner when the cab's climb is done, the scene's variable CabUp)
-    private const int CabUp = 60, UpDoorCorner = 1024, UpDoorY = 30000;
-    // (the comportements added: Twinsen's, hidden for the ride and waiting; the cab's, the climb and the change into the cloud)
-    private const int RideUp = 5, RideWait = 6, CabClimb = 4, CabArrive = 5;
+    private const int PlatformLanding = 1, NearPanel = 1500;
+    // (the way into the cloud: a door zone -- a script's change_cube takes scenes up to 255 -- in the hall's corner, high over its walls;
+    // Twinsen's own life puts him on its corner, the hall's variable CloudNext)
+    private const int CloudNext = 60, UpDoorCorner = 512, UpDoorY = 30000;
+    // (a button's comportement once super up is chosen: nothing more)
+    private const int ButtonDone = 3;
     // (the panel's UP tried: the scene's variable)
     private const int PanelUpTried = 61;
     // (the front doors: the game's zone and its way down, both in the same place; how low they start now, under the floor there)
@@ -43,9 +43,6 @@ internal static partial class RaceTrackStory
     // (the Wannies' hall at the lift's foot: its two buttons up, actors 14 and 15 -- the game's; the secret button found: a game variable)
     private static readonly int[] HallButtons = { 14, 15 };
     internal const int HeavenButton = 355;
-    // (the cab setting off up into the cloud: the game's own lift's start, sample 506 -- its lifts' clunk and hum, which the platform's
-    // ride never played; the user, 2026-12-13: "Revisit all of the soundscapes, see which we can improve, or new sounds we can add", the cloud's lift's sounds)
-    private const int CabSetOffSample = 506;
 
     internal enum PanelLine { Ask, Up, Down, Neither, Taped, NoGo, StillNothing }
     internal static readonly string[][] PanelLines =
@@ -106,11 +103,11 @@ internal static partial class RaceTrackStory
     {
         var first = GroupB.AddLines(gameDirectory, ElevatorTexts, PanelLines, log, "the Elevator Platform lift's panel");
         int Say(PanelLine l) => first + (int)l;
-        GroupB.EditScene(store, PlatformScene, log, "the lift's panel: UP doesn't work from here, DOWN to the undergas once the race is won; the cab on up into the cloud (scene " + HeavenIsland.Scene + ") after the Wannies' super up", model =>
+        GroupB.EditScene(store, PlatformScene, log, "the lift's panel: UP doesn't work from here, DOWN to the undergas once the race is won", model =>
         {
-            if (model.TrackPoints.Count <= CabClimbFrom || model.Actors.Count <= PlatformCab || model.Actors[PlatformCab].Entity != 257)
+            if (model.TrackPoints.Count <= PlatformLanding)
             {
-                log.Add("the Elevator Platform lift's panel left out: the game's lift (its cab, actor 3, entity 257; points 1 and 11) isn't there");
+                log.Add("the Elevator Platform lift's panel left out: the game's lift (its landing, point 1) isn't there");
                 return _ => { };
             }
             var landing = model.TrackPoints[PlatformLanding];
@@ -120,14 +117,6 @@ internal static partial class RaceTrackStory
             if (doors != 2) log.Add($"WARNING: the Elevator Platform's lift's front doors: {doors} of the game's two zones there");
             // (the panel itself, modelled -- the cloud's things' entity, HeavenProps: its UP and DOWN lamps -- on the walkway beside the door)
             if (HeavenProps.PlatformPanelActor(gameDirectory, landing.X + PanelOffX, landing.Y, landing.Z + PanelOffZ, 0) is { } panelProp) SceneOps.AddActor(model, panelProp);
-            // (the door zone into the cloud, and its corner's point: he comes out at the cloud's arrival, by its lift)
-            var upPoint = model.TrackPoints.Count;
-            model.TrackPoints.Add(new SceneTrackPoint(UpDoorCorner, UpDoorY, UpDoorCorner));
-            SceneOps.AddZone(model, new SceneZoneModel
-            {
-                Type = 0, Num = HeavenIsland.Scene, X0 = UpDoorCorner, X1 = UpDoorCorner + 511, Y0 = UpDoorY, Y1 = UpDoorY + 1000, Z0 = UpDoorCorner, Z1 = UpDoorCorner + 511,
-                Info = new[] { HeavenIsland.ArrivalX, HeavenIsland.ArrivalY, HeavenIsland.ArrivalZ, 0, 0, 0, 0, 1 },
-            });
             var panel = GroupB.Add(model, RaceTrackScenes.InvisibleHelper(landing.X, landing.Y, landing.Z), $@"void comportement_0()
 {{
     if ({ElevatorChapter} < chapter() && {Driving} != comportement_hero())
@@ -183,81 +172,49 @@ internal static partial class RaceTrackStory
             {
                 panel(scripts);
                 atWheel(scripts);
-                // (Twinsen's: out of the game's ride up from the Wannies (its comportement 3, his every frame on the platform after it) after
-                // super up, hidden, still, the bars on, the cab sent on up with him in it)
-                var hero = Loose(scripts.GetText(0, ScriptKind.Life), "void comportement_3()\n{", $@"void comportement_3()
-{{
-    if (2 == var_game({HeavenIsland.HeavenVar}))
-    {{
-        set_var_game({HeavenIsland.HeavenVar}, 0);
-        set_comportement(comportement_{RideUp});
-    }}").TrimEnd() + $@"
-
-void comportement_{RideUp}()
-{{
-    save_hero();
-    no_body();
-    set_dir(NO_MOVE);
-    cinema_mode(1);
-    set_comportement_obj({PlatformCab}, comportement_{CabClimb});
-    set_comportement(comportement_{RideWait});
-}}
-
-void comportement_{RideWait}()
-{{
-    if (1 == var_cube({CabUp}))
-    {{
-        set_var_cube({CabUp}, 0);
-        beta({HeavenDesign.Arrival.Beta});
-        pos_point({upPoint});
-    }}
-}}
-";
-                scripts.SetText(0, ScriptKind.Life, hero);
-                // (the cab's: the game's climb -- its track's label 20, ten seconds -- then into the cloud)
-                var cab = scripts.GetText(PlatformCab, ScriptKind.Life).TrimEnd() + $@"
-
-void comportement_{CabClimb}()
-{{
-    pos_point({CabClimbFrom});
-    beta(0);
-    sample({CabSetOffSample});
-    set_track(label_20);
-    body({CabBody});
-    cam_follow({PlatformCab});
-    set_comportement(comportement_{CabArrive});
-}}
-
-void comportement_{CabArrive}()
-{{
-    if (21 == l_track())
-    {{
-        set_var_game({HeavenIsland.HeavenVar}, 1);
-        set_var_cube({CabUp}, 1);
-        set_comportement(comportement_{CabClimb + 2});
-    }}
-}}
-
-void comportement_{CabClimb + 2}()
-{{
-}}
-";
-                scripts.SetText(PlatformCab, ScriptKind.Life, cab);
             };
         });
 
         // The hall at the lift's foot: its buttons up kept once the race is won, the secret button and super up at them
         var hall = GroupB.AddLines(gameDirectory, WanniesTexts, HallLines, log, "the Wannies' lift's super up");
         int Hall(HallLine l) => hall + (int)l;
-        GroupB.EditScene(store, ElevatorFoot, log, "the lift's buttons up: kept after the race is won, \"Up, or super up?\" at them", _ => scripts =>
+        GroupB.EditScene(store, ElevatorFoot, log, "the lift's buttons up: kept after the race is won, \"Up, or super up?\" at them, super up's film and the way into the cloud (scene " + HeavenIsland.Scene + ")", model =>
         {
-            scripts.SetText(0, ScriptKind.Life, Loose(scripts.GetText(0, ScriptKind.Life), "else if (0 == var_game(160) || 8 > chapter())",
-                $"else if (8 > chapter() || (0 == var_game(160) && {ElevatorChapter + 1} > chapter()))"));
-            foreach (var button in HallButtons)
+            // (the door zone into the cloud, and its corner's point: he comes out at the cloud's arrival, by its lift)
+            var upPoint = model.TrackPoints.Count;
+            model.TrackPoints.Add(new SceneTrackPoint(UpDoorCorner, UpDoorY, UpDoorCorner));
+            SceneOps.AddZone(model, new SceneZoneModel
             {
-                var text = scripts.GetText(button, ScriptKind.Life);
-                if (!text.Contains("change_cube(98)")) throw new NotTheGames($"the hall's lift button (actor {button})");
-                scripts.SetText(button, ScriptKind.Life, Loose(text, "void comportement_2()\n{\n    if (11 == l_track())\n    {", $@"void comportement_2()
+                Type = 0, Num = HeavenIsland.Scene, X0 = UpDoorCorner, X1 = UpDoorCorner + 511, Y0 = UpDoorY, Y1 = UpDoorY + 1000, Z0 = UpDoorCorner, Z1 = UpDoorCorner + 511,
+                Info = new[] { HeavenIsland.ArrivalX, HeavenIsland.ArrivalY, HeavenIsland.ArrivalZ, 0, 0, 0, 0, 1 },
+            });
+            return scripts =>
+            {
+                scripts.SetText(0, ScriptKind.Life, Loose(scripts.GetText(0, ScriptKind.Life), "else if (0 == var_game(160) || 8 > chapter())",
+                    $"else if (8 > chapter() || (0 == var_game(160) && {ElevatorChapter + 1} > chapter()))"));
+                scripts.SetText(0, ScriptKind.Life, Loose(scripts.GetText(0, ScriptKind.Life), "void comportement_1()\n{", $@"void comportement_1()
+{{
+    if (1 == var_cube({CloudNext}))
+    {{
+        set_var_cube({CloudNext}, 0);
+        beta({HeavenDesign.Arrival.Beta});
+        pos_point({upPoint});
+    }}"));
+                foreach (var button in HallButtons)
+                {
+                    var text = scripts.GetText(button, ScriptKind.Life);
+                    if (!text.Contains("change_cube(98)")) throw new NotTheGames($"the hall's lift button (actor {button})");
+                    var ride = button == HallButtons[0] ? 3 : 2;
+                    text = Loose(text, $"set_var_game(107, {ride});\n change_cube(98);", $@"if (1 == var_cube({CloudNext}))
+        {{
+            set_comportement(comportement_{ButtonDone});
+        }}
+        else
+        {{
+            set_var_game(107, {ride});
+            change_cube(98);
+        }}").TrimEnd() + $"\n\nvoid comportement_{ButtonDone}()\n{{\n}}\n";
+                    scripts.SetText(button, ScriptKind.Life, Loose(text, "void comportement_2()\n{\n    if (11 == l_track())\n    {", $@"void comportement_2()
 {{
     if (11 == l_track())
     {{
@@ -273,10 +230,12 @@ void comportement_{CabClimb + 2}()
             ask_choice_obj(0, {Hall(HallLine.UpOrSuperUp)});
             if ({Hall(HallLine.SuperUp)} == choice())
             {{
-                set_var_game({HeavenIsland.HeavenVar}, 2);
+                set_var_game({HeavenIsland.HeavenVar}, 1);
+                set_var_cube({CloudNext}, 1);
             }}
         }}"));
-            }
+                }
+            };
         });
         LiftCarHall(gameDirectory, store, log);
     }
