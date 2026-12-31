@@ -26528,6 +26528,11 @@ static void BoxBar(S32 x0, S32 y0, S32 x1, S32 y1, int hp, int fromRight, U8 col
     }
     BoxMovingAdd(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
 }
+// The scene of the boxing match: its camera zone shows the whole ring (OBJECT.CPP CheckZoneSce leaves it that view)
+S32 RaceMod_RingScene(void) {
+    return s_bout.On && (S32)NumCube == s_bout.Scene;
+}
+
 static void BoxDraw(void) {
     if (!s_bout.On || s_boxState == BOX_WAITING || (S32)NumCube != s_bout.Scene || CubeMode != CUBE_INTERIEUR) return;
     const S32 w = (S32)ModeDesiredX, now = TimerRefHR;

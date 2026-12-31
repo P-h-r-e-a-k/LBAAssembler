@@ -372,6 +372,8 @@ U8 CameraZone = FALSE;
 // (the camera zone the hero stands in whose view is on, and the one the player's Enter took it from until he leaves it: CheckZoneSce)
 S32 CameraZoneNow = -1;
 S32 CameraZoneLet = -1;
+// (he has just come into the scene: the camera zone he comes in by is let go of as Enter lets one go, OBJECT.CPP CheckZoneSce)
+S32 CameraZoneArrive = FALSE;
 S32 StartXCube = 0;
 S32 StartYCube = 0;
 S32 StartZCube = 0;

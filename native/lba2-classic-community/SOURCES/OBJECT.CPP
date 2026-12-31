@@ -1654,6 +1654,7 @@ void ChangeCube() {
     FirstTime = AFF_ALL_FLIP;
     CameraZone = FALSE;
     CameraZoneNow = CameraZoneLet = -1;
+    CameraZoneArrive = TRUE;
     /* A new scene is a cut for the interior follow, however it was entered. A door places the
        camera below with CameraCenter(0), which keeps the follow's state, so without this a room
        that opens inside a camera zone glided in from the room just left. */
@@ -7519,6 +7520,19 @@ startaffscene:
 /*──────────────────────────────────────────────────────────────────────────*/
 /*══════════════════════════════════════════════════════════════════════════*/
 
+// Would the standing view of a room's camera zone have him within the classic camera's margin of the picture's edge, or out of it? (the view
+// is the cell in Info0-2 in the middle; a cell along x or z is 24 pixels across and 12 down, a layer 15 up, at the view's scale)
+static S32 ZoneViewLosesHim(const T_ZONE *ptrz, const T_OBJET *ptrobj) {
+    const S32 dx = ptrobj->Obj.X - ptrz->Info0 * SIZE_BRICK_XZ;
+    const S32 dz = ptrobj->Obj.Z - ptrz->Info2 * SIZE_BRICK_XZ;
+    const S32 dy = ptrobj->Obj.Y - ptrz->Info1 * SIZE_BRICK_Y;
+    const S32 across = PtrViewPixels((dx - dz) * 24 / SIZE_BRICK_XZ);
+    const S32 down = PtrViewPixels((dx + dz) * 12 / SIZE_BRICK_XZ - dy * 15 / SIZE_BRICK_Y);
+    // (the margins PERSO.CPP's classic view keeps, the wider of its two each way)
+    return abs(across) > (ClipWindowXMax - ClipWindowXMin) / 2 - PtrViewPixels(100)
+        OR abs(down) > (ClipWindowYMax - ClipWindowYMin) / 2 - PtrViewPixels(80);
+}
+
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 void SetZoneCamera(T_ZONE *ptrz) {
     S32 info0, info1, info2;
@@ -7984,6 +7998,29 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
                          * found for the same reason. */
                         S32 released = FollowCamShotReleased(ptrz->Info7);
 
+                        // (the race game, inside: the view starts on Twinsen in every scene he comes into, whatever standing
+                        // view the room has where he comes in, and stays with him until he is out of that camera zone -- the
+                        // user, 2026-12-31: "when changing zone the camera focus wasn't always on Twinsen causing him to be
+                        // barely visible at times. It should always focus on Twinsen when he enters a scene". And a standing
+                        // view he has walked to the edge of goes to him the same way: a zone may be wider than its picture.
+                        // A cut scene keeps its shots, and the boxing ring its view of the whole ring)
+                        extern S32 RaceMod_Active(void);
+                        extern S32 RaceMod_RingScene(void);
+                        if (CubeMode == CUBE_INTERIEUR AND !CinemaMode AND RaceMod_Active() AND !RaceMod_RingScene()
+                                AND CameraZoneLet != ptrz - ListZone
+                                    AND(CameraZoneArrive OR ZoneViewLosesHim(ptrz, ptrobj))) {
+                            CameraZoneNow = CameraZoneLet = (S32)(ptrz - ListZone);
+                            const S32 hx = ptrobj->Obj.X / SIZE_BRICK_XZ;
+                            const S32 hy = (ptrobj->Obj.Y + SIZE_BRICK_Y) / SIZE_BRICK_Y;
+                            const S32 hz = ptrobj->Obj.Z / SIZE_BRICK_XZ;
+                            if (StartXCube != hx OR StartYCube != hy OR StartZCube != hz) {
+                                StartXCube = hx;
+                                StartYCube = hy;
+                                StartZCube = hz;
+                                CameraCenter(0);
+                                FirstTime = AFF_ALL_FLIP;
+                            }
+                        }
                         if (((ptrz->Info7 & ZONE_OBLIGATOIRE)
                                  OR(CubeMode == CUBE_INTERIEUR)
                                      OR(!(ptrz->Info7 & ZONE_ACTIVE) AND AllCameras AND !steering))
@@ -8216,6 +8253,7 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
 
     if (numobj == NumObjFollow) {
         FollowCamNearShotBox = nearshot AND !foundcamera;
+        CameraZoneArrive = FALSE;
         // (out of the camera zone Enter took the view from: its view is on again when he comes back)
         if (!foundcamera) CameraZoneNow = CameraZoneLet = -1;
         else if (CameraZoneNow != CameraZoneLet AND CameraZone) CameraZoneLet = -1;

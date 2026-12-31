@@ -133,6 +133,15 @@ The angle is the visible part, but `CameraZone` gates three other behaviours, an
 
 `FlagCameraForcee` outlives the zone: the off-screen path clears it and restores `AlphaCam` / `GammaCam` / `VueDistance` to the `VueCamera` presets, which is how a forced shot's parameters are given back.
 
+### In the race game's rooms: the view starts on Twinsen
+
+A room's zone can stand its view well away from the door he comes in by, or cover more floor than fits the picture, so he could come in at the edge of the screen or out of it. In the race game (`RaceMod_Active()`), in an interior and out of a cut scene, `CheckZoneSce` therefore gives him the view:
+
+- **On arrival.** `ChangeCube` sets `CameraZoneArrive`. The camera zone he stands in when he comes in is let go at once, as Enter does it (`CameraZoneLet`), and the view is set on his cell with `CameraCenter(0)`. A room he enters outside every camera zone was centred on him already.
+- **Where the zone's view would lose him.** `ZoneViewLosesHim()` works out where the zone's standing view would show him, and lets the zone go the same way once that is within the classic camera's margin of the edge.
+
+The view then follows the classic camera's rules until he leaves that zone; coming back into it, or into another, gives that zone's view again. The boxing match keeps its view of the whole ring (`RaceMod_RingScene()`). Whether the camera follows him about indoors is still the player's choice (`FollowCameraInterior`).
+
 ### Interaction with the Auto camera
 
 A zone writes `BetaCam` directly, so it is one of the writers described above and needs `FollowCamAdoptAngle` to keep its angle. With that in place, how long the shot survives is `cam_hold_angle`'s decision, and both answers are intentional:
