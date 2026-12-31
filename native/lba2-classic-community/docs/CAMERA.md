@@ -229,6 +229,19 @@ and zeroing it costs a jump of thousands of units. `FollowCamTargetBeta`, the re
 counters and the orbit follow-through do not converge on their own: nothing retires them, so they discharge
 against a situation they were never measured in. Drop what latches, leave what eases.
 
+### Further options (all off at first)
+
+On the Camera page's last row, "More camera options" (`GereCameraMoreMenu`); a row shows only where it does something with the cameras chosen. Each is a setting in `lba2.cfg` and a console variable.
+
+| Menu row | Console | Config | Default | What it does |
+|----------|---------|--------|---------|--------------|
+| Recentre in a fixed view | `cam_zone_release` | `FollowCamZoneRelease` | 0 | Center camera (Enter, the middle button, gamepad B) inside a scripted shot takes the view back from it, behind Twinsen, until he leaves the shot's box and comes in again |
+| Recentre | `cam_center_blend_ms` | `FollowCamCenterBlendMs` | 0 | Center camera glides over this many milliseconds instead of cutting (the menu sets 400) |
+| After a sign | `cam_sign_blend_ms` | `FollowCamSignBlendMs` | 0 | The glide back from the view a sign showed has this length instead of `cam_shot_blend_ms` (the menu sets 250) |
+| Closer when tilted down | `cam_pitch_zoom` | `FollowCamPitchZoom` | 0 | Tilting the camera down below its usual tilt brings it in to Twinsen; raising it takes it back out to the player's zoom. On foot only |
+| Camera on a leash | `cam_world_leash` | `FollowCamWorldLeash` | 0 | The camera comes round as if he pulled it along behind him: faster the more he runs across the view, not at all along it. 100 is a leash of the arm's length, 300 (the menu's) three times as fast, up to 500. On foot only |
+| Indoors view | `cam_interior_look` | `FollowCamInteriorLook` | 0 | Where the interior follow looks: 0 the middle, 1 top left, 2 top right, 3 bottom left, 4 bottom right, Twinsen on the other side of the picture |
+
 ### Manual-override fade
 
 The HD recompose steepens pitch and the ground-clearance re-aims the eye, both on top of whatever the player set. Left alone, that fights a manual tilt: the recompose offsets it and the re-aim pins pitch to the geometry. Any manual camera nudge therefore arms `FollowCamManualHold` (in `ApplyManualCameraNudge`), which drives an `autoFactor` to 0 so the **pitch** assist (recompose pitch steepen + ground-lift re-aim) yields completely while the player drives; it eases back to full over `FollowCamManualHoldFrames` (cvar `cam_manual_hold`, ~0.75 s) once they let go. That key is bounded to 0..600 frames (ten seconds at 60fps), and a cfg holding more is read back at 600 and written back at 600: the fade multiplies the counter by 100, so an unbounded value overflows and lands the assist at full strength, which is the opposite of what a manual nudge asked for. This mirrors the existing azimuth re-center (`FollowCamReengageDelay`) on the pitch axis. The boom pull-in and lean are deliberately **not** faded, so grabbing the stick to orbit does not pop the camera out to full distance.

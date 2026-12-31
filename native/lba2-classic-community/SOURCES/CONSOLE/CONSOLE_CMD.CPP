@@ -797,6 +797,16 @@ static void cmd_ui_dispatch(int argc, const char *argv[]) {
         Console_Print("ui menu-camera -> %s", argv[2]);
         return;
     }
+    if (argc >= 3 && !strcmp(argv[1], "menu-camera-more")) {
+        /* Its further options. Same black-bg convention as `display`. */
+        if (Console_GetCaptureBlackBg()) {
+            memset(Log, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
+            memset(Screen, 0, (size_t)ModeDesiredX * (size_t)ModeDesiredY);
+        }
+        CameraMore_MainCapture(argv[2]);
+        Console_Print("ui menu-camera-more -> %s", argv[2]);
+        return;
+    }
     if (argc >= 3 && !strcmp(argv[1], "resolution")) {
         /* Resolution sub-page (the list opened from the Display submenu's
            Resolution row). Built at runtime, so Resolution_MainCapture
@@ -3062,11 +3072,12 @@ static void cmd_zonelist(int argc, const char *argv[]) {
            ZONE_ACTIVE until he leaves. Printing the raw byte as well as the names, since a zone
            may carry bits this does not name. */
         char flags[64];
-        snprintf(flags, sizeof(flags), "%s%s%s%s",
+        snprintf(flags, sizeof(flags), "%s%s%s%s%s",
                  (ptrz->Info7 & ZONE_INIT_ON) ? "init_on " : "",
                  (ptrz->Info7 & ZONE_ON) ? "on " : "",
                  (ptrz->Info7 & ZONE_ACTIVE) ? "active " : "",
-                 (ptrz->Info7 & ZONE_OBLIGATOIRE) ? "forced " : "");
+                 (ptrz->Info7 & ZONE_OBLIGATOIRE) ? "forced " : "",
+                 (ptrz->Info7 & ZONE_RELEASED) ? "released " : "");
 
         /* All seven Info slots. Which of them carry meaning depends on the type (docs/ZONES.md
            has the per-type map), and the four beyond Info3 are where the interesting authored

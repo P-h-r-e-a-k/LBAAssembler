@@ -112,6 +112,8 @@ extern void Resolution_MainCapture(const char *path);
 extern void Advanced_MainCapture(const char *path);
 /* Harness hook: capture the Camera page (opened from Advanced options), the same way. */
 extern void Camera_MainCapture(const char *path);
+/* Harness hook: capture the Camera page's further options, the same way. */
+extern void CameraMore_MainCapture(const char *path);
 /*--------------------------------------------------------------------------*/
 extern void VolumeOptions(void);
 /*--------------------------------------------------------------------------*/

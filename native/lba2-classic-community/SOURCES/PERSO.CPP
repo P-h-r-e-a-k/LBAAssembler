@@ -43,6 +43,7 @@ extern S32 GfxDitherShading;
 
 #include <SVGA/SCREEN.H>
 #include <SYSTEM/KEYBOARD_KEYS.H>
+#include <SYSTEM/MOUSE.H>
 #include "FOLLOWCAM.H"
 #include "RACESKATE.H" /* RaceSkate_On: the skate park's view behind the board */
 #include "RACEAIM.H" /* RaceAim_PlaceView: the laser pistol's free aim has the view */
@@ -1669,14 +1670,18 @@ restartloop:
                 RestoreTimer();
             }
 
-            if (Input & I_RETURN) /* recentre sur perso */
+            /* The interior follow looks toward a corner: the key gives the middle back, over
+             * the follow's glide. The view is on him already, so there is nothing to recentre. */
+            if ((Input & I_RETURN) AND FollowCamIsoToMiddle())
+                InitWaitNoInput(I_RETURN);
+            else if (Input & I_RETURN) /* recentre sur perso */
             {
                 // (in a room whose view stands still, a camera zone's: the view goes to him and with him until he leaves
                 // that zone -- the user, 2026-12-30, in the refinery's halls: "Enter isn't working to focus the screen on
                 // Twinsen")
                 extern S32 RaceMod_Active(void);
                 const S32 letzone = CameraZone AND CubeMode == CUBE_INTERIEUR AND RaceMod_Active() AND CameraZoneNow >= 0;
-                if ((!CameraZone OR letzone) /* si pas camera forcée */
+                if ((!CameraZone OR letzone OR FollowCamCanRelease()) /* si pas camera forcée */
                         AND !CinemaMode) {
                     if (letzone) {
                         CameraZoneLet = CameraZoneNow;
@@ -1690,13 +1695,13 @@ restartloop:
                     StartYCube = ((ListObjet[NumObjFollow].Obj.Y + SIZE_BRICK_Y) / SIZE_BRICK_Y);
                     StartZCube = (ListObjet[NumObjFollow].Obj.Z + Z0) / SIZE_BRICK_XZ;
 
-                    CameraCenter(1);
-                    FirstTime = AFF_ALL_FLIP;
-
-                    /* Re-sync follow camera state so it continues
-                     * smoothly from the reset position. */
+                    /* With the Auto camera on, its own state is re-synced
+                     * as well, so it continues from the reset position. */
                     if (FollowCamera)
-                        FollowCamResetToView();
+                        FollowCamCenterView(TRUE);
+                    else
+                        CameraCenter(1);
+                    FirstTime = AFF_ALL_FLIP;
 
                     RestoreTimer();
 
@@ -2096,11 +2101,19 @@ restartloop:
         if (CinemaMode OR !FollowCamera)
             FollowCamForgetLoan();
 
+        /* The mouse's Center camera button, while a shot holds the view.
+         * GereExtKeys reads it otherwise, and is not called then. */
+        if (CameraZone AND FlagMouseCamera AND(Click & 4) AND FollowCamCanRelease()) {
+            FollowCamCenterView(FALSE);
+            FirstTime = AFF_ALL_FLIP;
+        }
+
         /* (not while the laser pistol's free aim has the view -- RACEAIM.CPP, RaceAim_PlaceView below) */
         if (!CameraZone AND !RaceAim_HasView()) {
             if (!CinemaMode) {
                 // AlphaCam (touches '+' et '-' *)
                 GereExtKeys(MyKey);
+                FollowCamIsoStick();
 
                 if (Input & I_CAMERA) {
                     SaveTimer();
@@ -2150,8 +2163,8 @@ restartloop:
 
         FollowCamTrace();
 
-        /* A blend into or out of a scripted shot moves the view whether or not
-         * anything else does, so the terrain is drawn again on every frame of
+        /* A blend (a scripted shot's, or Center camera's) moves the view whether
+         * or not anything else does, so the terrain is drawn again on every frame of
          * it. */
         if (FollowCamBlending()) {
             FirstTime = AFF_ALL_FLIP;

@@ -216,6 +216,7 @@ extern S32 FollowCamera;                                                        
 #define RG_ID_REQUEST_FEATURE 2467          // ... and its Request feature (ReportBugPage)
 #define RG_ID_FEEDBACK 2468                 // Options' Feedback (FeedbackPage)
 #define RG_ID_GAME_CAMERA 2120              // GAMEMENU.CPP's MENU_ID_CAMERA: the Camera page (GereCameraMenu)
+#define RG_ID_CAMERA_MORE 2129              // GAMEMENU.CPP's MENU_ID_CAMERA_MORE: the Camera page's further options (GereCameraMoreMenu)
 #define RG_ID_GAME_MOVIE_CAMERA 2106        // ... and its MENU_ID_MOVIE_CAMERA: the cut scenes' own camera angles (AllCameras)
 #define RG_ID_GAME_EXPLOITS 2127            // ... and its MENU_ID_EXPLOIT_FIXES: the bugs speedruns use (ExploitFixes)
 #define RG_ID_RACING 2469                   // the main menu's Racing (RacingPage)
@@ -4250,9 +4251,12 @@ U16 *RaceGame_CameraMenu(U16 *menu) {
     if (!RaceGame_On() || !menu || menu[1] + 2 > 8) return menu;
     const int nb = menu[1];
     const U16 at = s_camMenu[1] == nb + 2 ? s_camMenu[0] : menu[0];
+    // (the row that opens the further options stays the last one)
+    const int more = nb > 0 && menu[4 + 2 * (nb - 1) + 1] == RG_ID_CAMERA_MORE;
     memcpy(s_camMenu, menu, (4 + 2 * nb) * sizeof(U16));
-    SetRow(s_camMenu, nb, RG_ID_GAME_MOVIE_CAMERA);
-    SetRow(s_camMenu, nb + 1, RG_ID_CAMERA);
+    SetRow(s_camMenu, nb - more, RG_ID_GAME_MOVIE_CAMERA);
+    SetRow(s_camMenu, nb - more + 1, RG_ID_CAMERA);
+    if (more) SetRow(s_camMenu, nb + 1, RG_ID_CAMERA_MORE);
     s_camMenu[1] = (U16)(nb + 2);
     s_camMenu[0] = at;
     return s_camMenu;

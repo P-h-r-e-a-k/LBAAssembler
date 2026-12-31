@@ -3,7 +3,8 @@
 #include "CONTROL.H" /* Control_KeyHold (AskChoice_RequestDrive) */
 #include "DIRECTORIES.H"
 #include "DISTRIB.H"
-#include "FOLLOWCAM.H" /* FollowCamera, FollowCamInterior (Camera page) */
+#include "FOLLOWCAM.H"     /* FollowCamera, FollowCamInterior (Camera page) */
+#include "FOLLOWCAM_CFG.H" /* FOLLOW_CAM_LOOK_* (its page of further options) */
 #include "CUTAWAY.H"     /* CutawayOn, CutawayShare (Camera page) */
 #include "FOCUS_PAUSE.H" /* PauseOnFocusLoss, FocusPause_Toggle (Display page) */
 #include "INPUT.H"
@@ -116,6 +117,13 @@ S32 FlagShowEndDemo = FALSE;
 #define MENU_ID_SCENE_KEEP 2125          /* (a scene walked back into: afresh or as it was left -- SCENEKEEP.CPP) */
 #define MENU_ID_EXPLOIT_FIXES 2127       /* (the original's bugs that speedruns use: fixed or as in 1997 -- ExploitFixes, EXTRA.H) */
 #define MENU_ID_CAMERA_CUTAWAY 2128      /* (the circle round Twinsen when the scenery hides him, and from how much of him -- CUTAWAY.H) */
+#define MENU_ID_CAMERA_MORE 2129         /* (the page of the Auto camera's and the indoor follow's further options, all off at first) */
+#define MENU_ID_CAMERA_CENTER 2130       /* (Center camera: at once or gliding -- cam_center_blend_ms) */
+#define MENU_ID_CAMERA_RELEASE 2131      /* (Center camera in a scripted shot: takes the view back or not -- cam_zone_release) */
+#define MENU_ID_CAMERA_SIGN 2132         /* (the glide back from a sign's view: as from any shot or a quick one -- cam_sign_blend_ms) */
+#define MENU_ID_CAMERA_PITCH_ZOOM 2133   /* (closer to him as the camera is tilted down -- cam_pitch_zoom) */
+#define MENU_ID_CAMERA_LEASH 2134        /* (the camera comes round as if he pulled it along -- cam_world_leash) */
+#define MENU_ID_CAMERA_PLACE 2135        /* (where the indoor follow looks: at him or toward a corner -- cam_interior_look) */
 #define MENU_ID_CAMERA_VIEW 2126         /* (how much of the world is shown: more in a larger picture, or as in 1997 -- EXTFOV.H, ISOVIEW.H) */
 
 // Resolution sub-page rows occupy a reserved id range: row i carries id
@@ -327,9 +335,11 @@ U16 AdvancedOptionMenu[] = {
 // Camera submenu: the outdoor camera (Auto or Classic) and the indoor one
 // (Follow or Classic), two separate switches, and how much of the world both
 // show, one switch; and the circle round Twinsen, a slider. See GereCameraMenu.
+// The last row opens CameraMoreMenu, and CameraMenuRows leaves it out where that
+// page would have nothing on it.
 U16 CameraMenu[] = {
     0,   // selected
-    5,   // nb entries
+    6,   // nb entries
     260, // y center
     0,   // .dia num
 
@@ -343,7 +353,58 @@ U16 CameraMenu[] = {
     MENU_ID_CAMERA_VIEW,
     MENU_TYPE_CUTAWAY,
     MENU_ID_CAMERA_CUTAWAY,
+    0,
+    MENU_ID_CAMERA_MORE,
 };
+
+// The further camera options (GereCameraMoreMenu): the rows that do something with
+// the cameras chosen on the Camera page, put together by CameraMoreRows.
+#define CAMERA_MORE_ROWS 7
+static U16 CameraMoreMenu[4 + 2 * CAMERA_MORE_ROWS] = {
+    0,   // selected
+    1,   // nb entries
+    260, // y center
+    0,   // .dia num
+
+    0,
+    26, // menu precedent
+};
+// What a row of it switches its setting on to (0 is off: the camera as it was)
+#define CAMERA_CENTER_GLIDE_MS 400
+#define CAMERA_SIGN_QUICK_MS 250
+#define CAMERA_LEASH_PERCENT 300
+
+static void CameraMoreRows(void) {
+    static const U16 onFoot[] = {MENU_ID_CAMERA_CENTER, MENU_ID_CAMERA_SIGN, MENU_ID_CAMERA_PITCH_ZOOM, MENU_ID_CAMERA_LEASH};
+    U16 rows[CAMERA_MORE_ROWS];
+    S32 nb = 0, i;
+
+    rows[nb++] = 26;
+    /* The Auto camera outdoors, or in a car only: a shot holds the view at the wheel too. */
+    if (FollowCamera OR FollowCameraInCar)
+        rows[nb++] = MENU_ID_CAMERA_RELEASE;
+    if (FollowCamera AND !FollowCameraInCar) {
+        for (i = 0; i < (S32)(sizeof onFoot / sizeof onFoot[0]); i++)
+            rows[nb++] = onFoot[i];
+    }
+    if (FollowCamInterior)
+        rows[nb++] = MENU_ID_CAMERA_PLACE;
+
+    for (i = 0; i < nb; i++) {
+        CameraMoreMenu[4 + 2 * i] = 0;
+        CameraMoreMenu[4 + 2 * i + 1] = rows[i];
+    }
+    CameraMoreMenu[1] = (U16)nb;
+    if (CameraMoreMenu[0] >= CameraMoreMenu[1])
+        CameraMoreMenu[0] = 0;
+}
+
+static void CameraMenuRows(void) {
+    CameraMoreRows();
+    CameraMenu[1] = CameraMoreMenu[1] > 1 ? 6 : 5;
+    if (CameraMenu[0] >= CameraMenu[1])
+        CameraMenu[0] = 0;
+}
 
 U16 SavedConfirmMenu[] = {
     0,   // selected
@@ -655,6 +716,39 @@ static void BuildCustomMenuText(S32 num, char *string) {
     case MENU_ID_CAMERA:
         CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(MENU_LABEL_CAMERA));
         break;
+
+    case MENU_ID_CAMERA_MORE:
+        CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(MENU_LABEL_CAMERA_MORE));
+        break;
+
+    case MENU_ID_CAMERA_CENTER:
+        CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(FollowCamCenterBlendMs > 0 ? MENU_LABEL_CENTER_GLIDE : MENU_LABEL_CENTER_CUT));
+        break;
+
+    case MENU_ID_CAMERA_RELEASE:
+        CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(FollowCamZoneRelease ? MENU_LABEL_ZONE_RELEASE_ON : MENU_LABEL_ZONE_RELEASE_OFF));
+        break;
+
+    case MENU_ID_CAMERA_SIGN:
+        CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(FollowCamSignBlendMs > 0 ? MENU_LABEL_SIGN_QUICK : MENU_LABEL_SIGN_SLOW));
+        break;
+
+    case MENU_ID_CAMERA_PITCH_ZOOM:
+        CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(FollowCamPitchZoom ? MENU_LABEL_PITCH_ZOOM_ON : MENU_LABEL_PITCH_ZOOM_OFF));
+        break;
+
+    case MENU_ID_CAMERA_LEASH:
+        CopyUtf8ToCp850(string, 256, GetLocalizedMenuLabel(FollowCamWorldLeash > 0 ? MENU_LABEL_LEASH_ON : MENU_LABEL_LEASH_OFF));
+        break;
+
+    case MENU_ID_CAMERA_PLACE: {
+        static const enum MenuLocalizedLabel places[] = {MENU_LABEL_PLACE_MIDDLE, MENU_LABEL_PLACE_TOP_LEFT, MENU_LABEL_PLACE_TOP_RIGHT,
+                                                         MENU_LABEL_PLACE_BOTTOM_LEFT, MENU_LABEL_PLACE_BOTTOM_RIGHT};
+        char value[64];
+        CopyUtf8ToCp850(value, sizeof value, GetLocalizedMenuLabel(places[FollowCamInteriorLook]));
+        FormatUtf8ToCp850(string, 256, GetLocalizedMenuLabel(MENU_LABEL_INDOORS_VIEW_AT), value);
+        break;
+    }
 
     case MENU_ID_DISPLAY_TEXT:
         GetMultiText(16 + FlagDisplayText, string);
@@ -2983,6 +3077,7 @@ static const char *GameMenu_PageWord(const U16 *menu) {
     if (menu == LanguageMenu) return "language";
     if (menu == AdvancedOptionMenu) return "advanced";
     if (menu == CameraMenu) return "camera";
+    if (menu == CameraMoreMenu) return "camera-more";
     if (menu == ControllerMenu) return "controller";
     if (menu == SavedConfirmMenu) return "confirm";
     if (menu == GameChoiceMenu) return "choice";
@@ -3695,8 +3790,26 @@ void Camera_MainCapture(const char *path) {
     PaletteSync(PtrPalNormal);
     InitDial(0);
 
+    CameraMenuRows();
     Menu_RequestCapture(path);
     DoGameMenu(RaceGame_CameraMenu(CameraMenu)); // (with the race game's rows, as GereCameraMenu opens it)
+    Menu_RequestCapture(NULL);
+}
+
+// Harness one-shot capture of the Camera page's further options, the same way.
+void CameraMore_MainCapture(const char *path) {
+    HQ_StopSample();
+    InitPlasmaMenu();
+
+    CopyScreen(Screen, Log);
+    BoxStaticFullflip();
+    PtrPal = PtrPalNormal;
+    PaletteSync(PtrPalNormal);
+    InitDial(0);
+
+    CameraMoreRows();
+    Menu_RequestCapture(path);
+    DoGameMenu(CameraMoreMenu);
     Menu_RequestCapture(NULL);
 }
 
@@ -3954,18 +4067,74 @@ S32 GereDisplayMenu(void) {
 /*══════════════════════════════════════════════════════════════════════════*/
 /*──────────────────────────────────────────────────────────────────────────*/
 
-S32 GereCameraMenu(void) {
-    S32 select;
-    S32 flag = 0;
-
+static void CameraMenuBackdrop(void) {
     CopyScreen(Screen, Log);
     BoxStaticAdd(0, 0, ModeDesiredX - 1, ModeDesiredY - 1);
 
     if (FlagShadeMenu) {
         ShadeBoxBlk(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1, SCREEN_SHADE_LVL);
     }
+}
+
+// The further options, each off at first: the Auto camera's on foot, what Center
+// camera does in a scripted shot, and where the indoor follow looks.
+static void GereCameraMoreMenu(void) {
+    S32 select;
+    S32 flag = 0;
+
+    CameraMoreMenu[0] = 0;
+    CameraMenuBackdrop();
 
     while (!flag) {
+        CameraMoreRows();
+        select = DoGameMenu(CameraMoreMenu);
+
+        switch (select) {
+        case 26:
+        case 1000:
+            flag = 1;
+            break;
+
+        case MENU_ID_CAMERA_CENTER:
+            FollowCamCenterBlendMs = FollowCamCenterBlendMs > 0 ? 0 : CAMERA_CENTER_GLIDE_MS;
+            break;
+
+        case MENU_ID_CAMERA_RELEASE:
+            FollowCamZoneRelease ^= 1;
+            break;
+
+        case MENU_ID_CAMERA_SIGN:
+            FollowCamSignBlendMs = FollowCamSignBlendMs > 0 ? 0 : CAMERA_SIGN_QUICK_MS;
+            break;
+
+        case MENU_ID_CAMERA_PITCH_ZOOM:
+            FollowCamPitchZoom ^= 1;
+            break;
+
+        case MENU_ID_CAMERA_LEASH:
+            FollowCamWorldLeash = FollowCamWorldLeash > 0 ? 0 : CAMERA_LEASH_PERCENT;
+            break;
+
+        case MENU_ID_CAMERA_PLACE:
+            FollowCamInteriorLook = (FollowCamInteriorLook + 1) % (FOLLOW_CAM_LOOK_BOTTOM_RIGHT + 1);
+            break;
+        }
+    }
+}
+
+S32 GereCameraMenu(void) {
+    S32 select;
+    S32 flag = 0;
+    S32 rows;
+
+    CameraMenuRows();
+    CameraMenuBackdrop();
+
+    while (!flag) {
+        rows = CameraMenu[1];
+        CameraMenuRows();
+        if (CameraMenu[1] != rows)
+            CameraMenuBackdrop(); /* a row more or less, and the page is centred: every row moves */
         // (the race game's copy, its race view row last: RACEGAME.CPP RaceGame_CameraMenu)
         select = DoGameMenu(RaceGame_CameraMenu(CameraMenu));
 
@@ -4011,6 +4180,11 @@ S32 GereCameraMenu(void) {
 
         case MENU_ID_CAMERA_CUTAWAY:
             Cutaway_Toggle();
+            break;
+
+        case MENU_ID_CAMERA_MORE:
+            GereCameraMoreMenu();
+            CameraMenuBackdrop();
             break;
         }
     }
