@@ -388,7 +388,7 @@ internal static partial class FarmRoom
         for (var x = RoomX0 - 1; x <= RoomX1 + 1; x++)
         {
             if (gaps.Contains(x)) continue;
-            Stack(x, RoomZ0 - 1, Column(EwX + Mod(x, EwRepeat), EwZ, FloorLayer - EwFloor));
+            Stack(x, RoomZ0 - 1, Column(x == RoomX1 + 1 ? EwEnd : EwX + Mod(x, EwRepeat), EwZ, FloorLayer - EwFloor));
         }
         for (var z = RoomZ0; z <= RoomZ1 + 1; z++)
         {
@@ -419,7 +419,9 @@ internal static partial class FarmRoom
         void RimColumn(int x, int z, bool south, bool east)
         {
             for (var y = RimFoot; y <= RimTop; y++) Put(x, y, z, painted($"rim{RimTop - y}{(south ? 1 : 0)}{(east ? 1 : 0)}", Rim(RimTop - y, south, east)), 0);
-            for (var y = RimTop + 1; y <= TopLayer; y++) Solid(x, y, z);
+            // (the walls' ends stand on the rims' ends, at the south-west and the north-east corner: their rock kept over the rim. It was
+            // emptied with the rest, and the wall stopped a cell short of the rim, black between -- the user, 2026-12-31)
+            for (var y = RimTop + 1; y <= TopLayer; y++) if (room[At(x, y, z)] == 0) Solid(x, y, z);
             rims++;
         }
         for (var x = RoomX0 - 1; x <= RoomX1; x++) RimColumn(x, RoomZ1 + 1, true, false);
@@ -639,5 +641,5 @@ internal static partial class FarmRoom
 
     // the mine's stretches the walls are copied from (FrancoTunnels': the north arm's west wall, its rows' repeat and floor layer; the east
     // arm's north wall), and its floor tile's block (the painted bricks' walking sound)
-    private const int NsX = 21, NsZ = 15, NsRepeat = 5, NsFloor = 14, EwX = 39, EwZ = 25, EwRepeat = 3, EwFloor = 6, FloorBlock = 12;
+    private const int NsX = 21, NsZ = 15, NsRepeat = 5, NsFloor = 14, EwX = 39, EwZ = 25, EwRepeat = 3, EwFloor = 6, EwEnd = 44, FloorBlock = 12;   // (EwEnd: the mine's column its rock slopes down to nothing in, the north wall's end on the rim)
 }

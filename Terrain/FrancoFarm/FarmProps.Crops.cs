@@ -31,7 +31,8 @@ internal static partial class FarmProps
     // The boxes they stand in (at beta 0, the room's axes): the racks and the station their footprint, the beds their boards, the rest theirs
     private static short[]? CropBox(int generic) => generic switch
     {
-        CropRackLettuce or CropRackHerbs or CropRackGreens => new short[] { -(short)(CropRackHalf + 60), 0, 0, (short)(CropRackHalf + 60), (short)CropRackTop, (short)CropRackDeep },
+        CropRackLettuce or CropRackHerbs => new short[] { -(short)(CropRackHalf + 60), 0, 0, (short)(CropRackHalf + 60), (short)CropRackTop, (short)CropRackDeep },
+        CropRackGreens => new short[] { -(short)(CropGreensHalf + 60), 0, 0, (short)(CropGreensHalf + 60), (short)CropRackTop, (short)CropRackDeep },
         _ => GrowBedBox(generic) ?? CropWorkBox(generic) ?? GrowPlantBox(generic) ?? GrowWaterBox(generic) ?? GrowPipeBox(generic) ?? GrowWorkBox(generic),
     };
 
@@ -62,19 +63,23 @@ internal static partial class FarmProps
     // gutters (a front one and a back one, the plants in net pots staggered along them), an LED bar under each tray over the tier below and
     // one under the top rail over the top tier, glowing magenta; the back a reflective sheet washed violet and magenta between the tiers; the
     // feed riser up the east end with a spur into each gutter, the return down the west end; a timer box on the east post.
-    private const float CropRackHalf = 1200, CropRackDeep = 720, CropRackTop = 2300;
+    // (the greens rack half as long, 2026-12-31: at full length its front and the first post of the stairwell's rail left Twinsen no way
+    // through to the head of the stairs from the west)
+    private const float CropRackHalf = 1200, CropGreensHalf = 600, CropRackDeep = 720, CropRackTop = 2300;
     private static readonly float[] CropTrayTops = { 270, 790, 1310, 1830 };
     private const float CropTray = 60, CropGutterFront = 500, CropGutterBack = 240;
 
-    private static CarMesh CropRackFrame(string name, Action<CarMesh, int, float> tier)
+    private static CarMesh CropRackFrame(string name, Action<CarMesh, int, float> tier, float half = CropRackHalf)
     {
         var m = new CarMesh(name, new[] { -1 }) { Limit = FarmProps.BodyMax };
-        const float W = CropRackHalf, D = CropRackDeep;
+        const float D = CropRackDeep;
+        var W = half;
+        var full = half == CropRackHalf;
         // The back: a reflective sheet in four quilted bays between the rear posts and three battens -- each bay of each tier a raised panel
         // (drawn as it is: the lights' wash must read): its face magenta up under the next tray's lights and violet below, its top bevel
         // catching them pale, its east bevel blue-violet. (2026-12-11, the user: "A lot of the farm models look flat and need revisiting" --
         // it was two flat bands a tier, the rack's whole height and width.)
-        float[] bays = { -W + 55, -600, 0, 600, W - 55 };
+        float[] bays = full ? new[] { -W + 55, -600, 0, 600, W - 55 } : new[] { -W + 55, 0, W - 55 };
         for (var t = 0; t < CropTrayTops.Length; t++)
         {
             var y0 = CropTrayTops[t] + 70;
@@ -95,12 +100,13 @@ internal static partial class FarmProps
             }
         }
         // (the battens between the bays, and the rear posts at its ends)
-        foreach (var x in new[] { -600f, 0f, 600f })
+        foreach (var x in bays[1..^1])
             CropSlab(m, new Vector3(x, (CropTrayTops[0] + CropRackTop - 60) / 2, 44), new Vector3(40, CropRackTop - 60 - CropTrayTops[0], 44), CropAluDark, south: CropAlu);
         foreach (var x in new[] { -W + 30, W - 30 }) GrowPost(m, new Vector3(x, 0, 40), CropRackTop - 60, 60, CropAluDark, 12);
         CropMark(m, "back sheet");
-        // the uprights: three at the front, chamfered (a slot down each one's face), each on a foot plate
-        foreach (var x in new[] { -W + 30, 0f, W - 30 })
+        // the uprights: three at the front (a half rack's two), chamfered (a slot down each one's face), each on a foot plate
+        var uprights = full ? new[] { -W + 30, 0f, W - 30 } : new[] { -W + 30, W - 30 };
+        foreach (var x in uprights)
         {
             GrowPost(m, new Vector3(x, 0, D - 30), CropRackTop - 60, 60, CropAlu, 13);
             CropFace(m, CropAluDark, CropZ, new(x - 6, 60, D + 1), new(x + 6, 60, D + 1), new(x + 6, CropRackTop - 80, D + 1), new(x - 6, CropRackTop - 80, D + 1));
@@ -143,7 +149,7 @@ internal static partial class FarmProps
         // the top frame: chamfered rails along the front and the back, across at each end and the middle
         GrowAlongX(m, -W, W, CropRackTop - 30, D - 30, 60, 60, CropAlu, 13);
         GrowAlongX(m, -W, W, CropRackTop - 30, 40, 60, 60, CropAluDark, 13);
-        foreach (var x in new[] { -W + 30, 0f, W - 30 }) GrowAlongZ(m, 70, D - 60, CropRackTop - 30, x, 56, 56, CropAlu, 11);
+        foreach (var x in uprights) GrowAlongZ(m, 70, D - 60, CropRackTop - 30, x, 56, 56, CropAlu, 11);
         // the feed riser up the east end, a spur into each tier's front gutter; the return down the west end
         CropTube(m, new Vector3(W + 50, 0, D - 120), new Vector3(W + 50, CropTrayTops[^1] + 120, D - 120), 30, CropPvc, 6);
         CropCap(m, new Vector3(W + 50, CropTrayTops[^1] + 120, D - 120), CropY, 30, CropPvc, 6);
@@ -162,27 +168,27 @@ internal static partial class FarmProps
     }
 
     // plants along a tier's two gutters: `back` in the back one, `front` in the front one, staggered, each made by `plant(at, index)`
-    private static void CropAlongGutters(float y, int back, int front, Action<Vector3, int> plant)
+    private static void CropAlongGutters(float y, int back, int front, Action<Vector3, int> plant, float half = CropRackHalf)
     {
-        var span = 2 * CropRackHalf - 300;
+        var span = 2 * half - 300;
         var i = 0;
-        for (var k = 0; k < back; k++) plant(new Vector3(-CropRackHalf + 150 + span * (k + 0.5f) / back, y, CropGutterBack), i++);
-        for (var k = 0; k < front; k++) plant(new Vector3(-CropRackHalf + 150 + span * (k + 0.5f) / front, y, CropGutterFront), i++);
+        for (var k = 0; k < back; k++) plant(new Vector3(-half + 150 + span * (k + 0.5f) / back, y, CropGutterBack), i++);
+        for (var k = 0; k < front; k++) plant(new Vector3(-half + 150 + span * (k + 0.5f) / front, y, CropGutterFront), i++);
     }
 
     // A tier's heads as a canopy over both gutters (CropCanopy): `perRow` heads along the front gutter, as many staggered along the back,
     // each a bump `high` tall and `r` round, a little varied
-    private static void CropHeads(CarMesh m, float y, int perRow, float high, float r, Func<int, int, int> colour, int seed, float light = 0.9f)
+    private static void CropHeads(CarMesh m, float y, int perRow, float high, float r, Func<int, int, int> colour, int seed, float light = 0.9f, float half = CropRackHalf)
     {
-        var span = 2 * CropRackHalf - 300;
+        var span = 2 * half - 300;
         var step = span / perRow;
         var heads = new List<(float X, float Z, float H)>();
         for (var k = 0; k < perRow; k++)
         {
-            heads.Add((-CropRackHalf + 150 + step * (k + 0.5f), CropGutterFront, high * (0.85f + 0.3f * CropRand(seed, k))));
-            heads.Add((-CropRackHalf + 150 + step * k + (k == 0 ? step * 0.2f : 0), CropGutterBack, high * (0.8f + 0.3f * CropRand(seed, k + 20))));
+            heads.Add((-half + 150 + step * (k + 0.5f), CropGutterFront, high * (0.85f + 0.3f * CropRand(seed, k))));
+            heads.Add((-half + 150 + step * k + (k == 0 ? step * 0.2f : 0), CropGutterBack, high * (0.8f + 0.3f * CropRand(seed, k + 20))));
         }
-        CropCanopy(m, -CropRackHalf + 70, CropRackHalf - 70, CropGutterBack - 110, CropGutterFront + 70, y, 2 * perRow + 2, 4,
+        CropCanopy(m, -half + 70, half - 70, CropGutterBack - 110, CropGutterFront + 70, y, 2 * perRow + 2, 4,
             (x, z) => 25 + heads.Max(h => CropBump(x, z, h.X, h.Z, r, h.H)), colour, light);
     }
 
@@ -244,12 +250,14 @@ internal static partial class FarmProps
 
     // trays of microgreens along a tier: black trays, each a carpet of tiny leaves (tiles in greens, a few catching the LEDs' lavender) and a
     // fringe of shoots standing out of it along its front
-    private static void CropMicrogreens(CarMesh m, float y, int seed, bool peas = false)
+    private static void CropMicrogreens(CarMesh m, float y, int seed, bool peas = false, float half = CropRackHalf)
     {
-        for (var k = 0; k < 3; k++)
+        // (three to a rack; two shorter ones to a half rack)
+        var (trays, wide, pitch) = half == CropRackHalf ? (3, 680, 740) : (2, 460, 510);
+        for (var k = 0; k < trays; k++)
         {
-            var x0 = -CropRackHalf + 120 + k * 740;
-            var x1 = x0 + 680;
+            var x0 = -half + 120 + k * pitch;
+            var x1 = x0 + wide;
             var zc = (CropGutterBack + CropGutterFront) / 2 + 20;
             CropBlock(m, new Vector3((x0 + x1) / 2, y + 10, zc), new Vector3(x1 - x0, 60, 440), 14, CropCharcoal, CropBlack);
             var z0 = zc - 210;
@@ -260,7 +268,7 @@ internal static partial class FarmProps
                 (i, j) => (CropRand(seed + kk, i * 5 + j) * 10) switch { < 2 => 8 * 16 + 4, < 5 => 8 * 16 + 5, < 7 => 8 * 16 + 6, < 8.5f => 7 * 16 + 6, _ => 13 * 16 + 6 });
             for (var s = 0; s < 3; s++)
             {
-                var x = x0 + 90 + s * 200 + CropRand(seed + k, s + 40) * 40;
+                var x = x0 + 90 + s * ((wide - 280) / 2) + CropRand(seed + k, s + 40) * 40;
                 var b = new Vector3(x, y + 60, z0 + 400);
                 var f = peas ? (s % 2 == 0 ? CropGreenPale : CropLedLit) : (s % 3 == 0 ? CropLedLit : CropGreen);
                 CropLeaf(m, b, new Vector3(0.3f, 1, 0.5f), 110, 70, 8, 14, f);
@@ -328,25 +336,25 @@ internal static partial class FarmProps
             switch (t)
             {
                 case 0:
-                    CropHeads(m, y, 7, 200, 170, CropLeafTiles(880, 8 * 16 + 4, 13 * 16 + 5), 880);
-                    CropAlongGutters(y, 0, 7, (p, i) =>
+                    CropHeads(m, y, 3, 200, 170, CropLeafTiles(880, 8 * 16 + 4, 13 * 16 + 5), 880, half: CropGreensHalf);
+                    CropAlongGutters(y, 0, 3, (p, i) =>
                     {
                         var heart = CropPoint(m, p + CropY * 20, 1f);
                         foreach (var a in new[] { 0.4f + i * 0.3f, 1.9f + i * 0.2f })
                             CropBigLeaf(m, p + CropY * 20, new Vector3(MathF.Cos(a) * 0.4f, 1, MathF.Sin(a) * 0.4f), 300, 170, 30, 50, a > 2 ? new Finish(8 * 16 + 5, 1f) : new Finish(8 * 16 + 3, 1f), heart, new Finish(3 * 16 + 6, 0.9f));
-                    });
+                    }, CropGreensHalf);
                     break;
                 case 1:
-                    CropHeads(m, y, 8, 120, 190, CropLeafTiles(885, 8 * 16 + 2, 13 * 16 + 4), 885);
-                    CropAlongGutters(y, 0, 8, (p, i) => CropFrill(m, p + new Vector3(0, 60, 40), 170, 3, 0.1f, 2.4f, new Finish(8 * 16 + 2, 1f), 885 + i, new Finish(13 * 16 + 3, 1f)));
+                    CropHeads(m, y, 4, 120, 190, CropLeafTiles(885, 8 * 16 + 2, 13 * 16 + 4), 885, half: CropGreensHalf);
+                    CropAlongGutters(y, 0, 4, (p, i) => CropFrill(m, p + new Vector3(0, 60, 40), 170, 3, 0.1f, 2.4f, new Finish(8 * 16 + 2, 1f), 885 + i, new Finish(13 * 16 + 3, 1f)), CropGreensHalf);
                     break;
                 case 2:
-                    CropHeads(m, y, 7, 170, 180, CropLeafTiles(890, 9 * 16 + 3, 13 * 16 + 5), 890);
-                    CropAlongGutters(y, 0, 7, (p, i) => CropFrill(m, p + new Vector3(0, 80, 40), 190, 3, 0.2f, 2.3f, new Finish(9 * 16 + 3, 1f), 890 + i, new Finish(9 * 16 + 5, 1f)));
+                    CropHeads(m, y, 3, 170, 180, CropLeafTiles(890, 9 * 16 + 3, 13 * 16 + 5), 890, half: CropGreensHalf);
+                    CropAlongGutters(y, 0, 3, (p, i) => CropFrill(m, p + new Vector3(0, 80, 40), 190, 3, 0.2f, 2.3f, new Finish(9 * 16 + 3, 1f), 890 + i, new Finish(9 * 16 + 5, 1f)), CropGreensHalf);
                     break;
-                default: CropMicrogreens(m, y, 895); break;
+                default: CropMicrogreens(m, y, 895, half: CropGreensHalf); break;
             }
-        });
+        }, CropGreensHalf);
         return CropBody(m, header, name);
     }
 }

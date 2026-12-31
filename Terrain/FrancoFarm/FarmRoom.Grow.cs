@@ -17,7 +17,8 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //     along the south side of the main aisle (z 23) over the whole room, a drop with a valve and a gauge to each tall bed, a branch north
 //     over the aisle to the raft tank (FarmProps.Grow.Pipes.cs).
 // The crops, tall to the north, low to the south (the camera looks in from the south-east):
-//   - on the north wall the NFT racks under magenta LED bars (x 28-42), the aeroponic towers on a tiled plinth (x 47-53);
+//   - on the north wall the NFT racks under magenta LED bars (x 28-40, the third half as long: the way to the head of the stairs is past
+//     its end, x 41-42), the aeroponic towers on a tiled plinth (x 47-53);
 //   - the deep-water raft tank sunk in the floor (x 30-41, z 14-16: north of the main's rack, which would hide it from the camera), lettuces, basil and red lettuces on its rafts under LED gantries;
 //   - east of the stairs' aisle, two ebb-and-flow tables of potted peppers and herbs (x 47-53, z 14-18);
 //   - south of the main: brick raised beds of the tall crops (z 24-32), under sodium lamps but for the Zeelich pods' LEDs: tomatoes, runner
@@ -59,7 +60,9 @@ internal static partial class FarmRoom
     private static readonly int[] LowCrops = { FarmProps.CropLettuceBed, FarmProps.CropRootBed, FarmProps.CropSquashBed, FarmProps.GrowStrawberryBed, FarmProps.GrowBrassicaBed, FarmProps.GrowHerbBed };
 
     // the racks' middles on the north wall; the towers' groups' middles on their plinth; the raft tank's thirds' middles
-    public static readonly int[] RackXs = { 15616, 18176, 20736 };
+    // (the third half as long, its west end where the long one's was: the user, 2026-12-31, of the stairs down: "There's not a big enough gap
+    // to the left of these stairs for Twinsen to access them without going all the way around")
+    public static readonly int[] RackXs = { 15616, 18176, 20136 };
     private static readonly int[] TowerXs = { 24944, 26768 };
     private const int TowerZ = 5632;
     private static int RaftX(int third) => 30 * 512 + 1024 + third * 2048;

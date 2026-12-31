@@ -36,7 +36,10 @@ internal static partial class FarmProps
         // (the doorways: a box nobody touches, on the floor behind the wall's face, past the doorway's zone -- so it sorts behind anyone in
         // the room: drawn into the background as these are, a box over the frame's top sorted them in front of Twinsen arriving at the
         // doorway, and the full redraw's copy of the backdrop into the background took his legs with it, left standing at the jamb)
-        FarmDoor or DoorLeaves or StairsDownToOwls or StairsUpToGrow or StairsDownToAnts or StairsUpToOwls or WellSteps or StairPassageUp => new short[] { -1, 0, -700, 1, 40, -600 },
+        FarmDoor or DoorLeaves or StairsDownToOwls or StairsUpToGrow or StairsDownToAnts or StairsUpToOwls or StairPassageUp => new short[] { -1, 0, -700, 1, 40, -600 },
+        // (the stairwell's steps the same, from their own origin, the pit's head, two cells out from the wall: at the others' 700 behind it
+        // the box stood on the landing before the steps, and stopped Twinsen coming to them from the west -- the user, 2026-12-31)
+        WellSteps => new short[] { -1, 0, FarmRoom.NorthFace - FarmRoom.WellHeadZ - 700, 1, 40, FarmRoom.NorthFace - FarmRoom.WellHeadZ - 600 },
         // (a stairwell's rails: a thin box along the pit's edge, the rail's height -- it stops him at the edge, and sorts him behind it or
         // in front)
         WellRailSide => new short[] { -WellRailHalf, 0, 0, WellRailHalf, WellRailTop, FarmRoom.WellLength + WellRailHalf },
