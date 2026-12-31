@@ -30,7 +30,8 @@ More places take a film by its file's name, and play as before without the file:
   `LIFTDC.MPG` and `LIFTUC.MPG`: the same two with his car in the cab, when he rides in it (without them, the two on foot);
   `LIFTS.MPG`: super up, the hall's lift button once its secret is found: through the clouds to the place above them (`film10.py`; the
   story's script plays it as Twinsen comes into scene 406, `Terrain/RaceTrackStory.Heaven.cs`);
-  `ENDLB.MPG`: after the credits, in the place of `BABY` (`RACEMOD.CPP RaceMod_StoryFilm`).
+  `ENDLB.MPG`: after the credits, in the place of `BABY` (`film9.py`, `run9.py` the runs and the leap, `sound9.py`;
+  `RACEMOD.CPP RaceMod_StoryFilm`).
 
 A film in which people speak has a sound for each language beside it, `<NAME>_EN.MP2`, `_FR`, `_DE`, `_SP`, `_IT` and `_PO` (the names
 `TEXT.HQR`'s voices have): music, effects and talk together, MP2 alone, stereo, from the film's first picture on. The voices' language is heard
@@ -70,6 +71,8 @@ platform is marched in `film8.py` itself, one thread of numpy, so three frames a
     python make_film.py W/final_D W/out LIFTD --film film8d --sheet --mp4         (LIFTU: film8u; in his car: film8c.py's frames, film8dc and film8uc)
     python film10.py frames W/final_S --size 1920x1080 --ss 3 --jobs 3           (super up; FERRYFILM_SMOOTH_SUN=1)
     python make_film.py W/final_S W/out LIFTS --film film10s --sheet --mp4
+    python film9.py frames W/final_E --size 1920x1080 --ss 3 --jobs 3            (the ending; FERRYFILM_SMOOTH_SUN=1)
+    python make_film.py W/final_E W/out ENDLB --film film9 --sheet --mp4
 
 ## The parts
 
