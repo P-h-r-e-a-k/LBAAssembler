@@ -223,15 +223,43 @@ def rattle(rng, d=0.9):
     return y
 
 
-def steps(out, rng, t0, t1, who, vol, pan):
-    """Running feet on earth (and on the tarmac after the kerb)."""
-    d0 = F.runner_d(who, t0)
-    last = None
-    for t in np.arange(t0, t1, 1.0 / 240):
-        k = int((F.runner_d(who, t) - d0) / 0.75)
-        if last is not None and k != last:
-            put(out, thud(rng, 0.09, 150.0 if t < F.BUMP else 210.0, 0.9) * 0.6, t, vol, pan)
-        last = k
+def footfalls():
+    """Every foot that comes down in the film, from the runs' own plan (run9: film9.runs()): (time, who, what), what = 'step',
+    'push' (the foot he leaps from), 'on' (a foot on the pram's step), 'stop' (her two feet as she stops at the pram)."""
+    RR = F.runs()
+    cut = F.shot_start('chase') / F.FPS
+    rows = []
+    for name, who, a, b in (('tw_off', 'tw', F.RUN, cut), ('zo_off', 'zo', F.RUN, cut), ('tw_chase', 'tw', cut, F.LEAP), ('zo', 'zo', cut, F.ZO_STOP + 0.01)):
+        R = RR[name]
+        for key in ('l', 'r'):
+            for pl in R.plants[key]:
+                t = float(pl[0])
+                if a <= t < b:
+                    rows.append((t, who, 'stop' if float(pl[1]) > 1e8 else 'step'))
+    last = max(r for r in rows if r[1] == 'tw')
+    rows[rows.index(last)] = (last[0], 'tw', 'push')
+    rows += [(F.LAND - 0.02, 'tw', 'on'), (F.LAND + 0.03, 'tw', 'on')]       # (film9.chase_frame: his two feet meet the step)
+    return sorted(rows)
+
+
+def feet(rng):
+    """The feet alone (the same sounds the mix has): running on earth, on the tarmac after the kerb, the push into the leap, both
+    feet on the pram's step, her stop."""
+    out = np.zeros((_n(LEN), 2))
+    cut = F.shot_start('chase') / F.FPS; line = F.shot_start('line') / F.FPS
+    for t, who, what in footfalls():
+        pan = -0.15 if who == 'tw' else 0.2
+        tar = t >= (F.BUMP if who == 'tw' else F.BUMP + 1.1)                 # (she comes over the kerb a second after the pram)
+        if what == 'on':
+            put(out, thud(rng, 0.2, 120.0, 0.8), t, 0.24, pan)
+        elif what == 'push':
+            put(out, thud(rng, 0.12, 170.0, 1.0) * 0.6, t, 0.42, pan)
+        elif what == 'stop':
+            put(out, thud(rng, 0.11, 180.0, 0.9) * 0.6, t, 0.26, pan)
+        else:
+            vol = 0.25 if t < cut else (0.32 if who == 'tw' else 0.14) if t < line else 0.2
+            put(out, thud(rng, 0.09, 210.0 if tar else 150.0, 0.9) * 0.6, t, vol, pan)
+    return out
 
 
 def gull(name):
@@ -264,18 +292,17 @@ def effects():
         m = (u >= a) & (u < b)
         lvl[m] = v0 + (v1 - v0) * ((u[m] - a) / (b - a)) ** 2
     put(out, e * lvl, 0.0, 1.0)
-    # the yard: their feet
-    for who, pan in (('tw', -0.15), ('zo', 0.2)):
-        steps(out, rng, F.RUN + 0.1, F.shot_start('chase') / F.FPS, who, 0.25, pan)
-        steps(out, rng, F.shot_start('chase') / F.FPS, F.LEAP if who == 'tw' else F.shot_start('line') / F.FPS, who, 0.32 if who == 'tw' else 0.14, pan)
-    steps(out, rng, F.shot_start('line') / F.FPS, F.ZO_BACK - 0.35, 'zo', 0.2, 0.2)
+    # their feet, where the runs put them down
+    out += feet(rng)
     put(out, swish(rng, 0.3), F.REACH + 0.2, 0.2, -0.3)                  # his grab
     put(out, thud(rng, 0.25, 85.0), F.BUMP, 0.6)                         # the kerb
     put(out, clank(rng, 0.3, (900.0, 1730.0, 2600.0)), F.BUMP + 0.02, 0.25)
     put(out, thud(rng, 0.2, 100.0), F.BUMP + 0.4, 0.6)
     put(out, swish(rng, 0.36, 300, 2600), F.LEAP, 0.4, -0.2)             # the leap
-    put(out, thud(rng, 0.2, 120.0, 0.8), F.LAND, 0.45)                   # on the step
-    put(out, clank(rng), F.LAND + 0.01, 0.3)
+    put(out, clank(rng), F.LAND + 0.03, 0.3)                             # on the step (his feet: feet())
+    td = max(np.arange(F.LAND, F.LAND + 0.3, 0.005), key=lambda t_: F.spring_at(float(t_))[0])
+    put(out, thud(rng, 0.3, 58.0, 0.25), float(td) - 0.06, 0.26)         # the pram goes down on its springs under him ...
+    put(out, clank(rng, 0.25, (410.0, 660.0, 1040.0)), float(td), 0.12)  # ... to its lowest, and creaks
     put(out, squeal(), F.STOP - 0.62, 0.16)                              # his shoes
     put(out, rattle(rng, 0.8), F.CUP + 0.3, 0.3)                         # the rattle, held up
     put(out, rattle(rng, 0.3), F.LAST - 0.3, 0.15)
