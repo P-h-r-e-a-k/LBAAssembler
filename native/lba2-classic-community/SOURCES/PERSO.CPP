@@ -1901,6 +1901,9 @@ restartloop:
         if (DbgConsoleLoad && NewCube == -1) {
             FlagLoadGame = FALSE;
             DbgConsoleLoad = 0;
+            // (nor a fade: with a save of a room loaded on an island, or the other way round, the screen kept the colours of the place
+            // left -- the refinery's grey was olive in the Desert's -- until the next door)
+            PaletteSync(PtrPal);
         }
 
         // (storylog: vars changed outside any Life since the last frame -- the race game, the console, a zone -- as obj -1's)
