@@ -9,7 +9,7 @@ The cab that goes into the cloud is the lift films' teal cage; the one that come
 on it (render/sets10.py): the same cab, the same size, the cloud streaming off it as it comes out.
 
     film10.py still <frame> <out.png> [--size 1920x1080] [--ss 3]
-    film10.py frames <folder> [--only a-b] [--step n] [--size 640x360] [--ss 1] [--jobs 1] [--redo]
+    film10.py frames <folder> [--only a-b | a,b,c] [--step n] [--size 640x360] [--ss 1] [--jobs 1] [--redo]
     film10.py sheet <out.png> [--size 480x270]             three rough stills a shot
     film10.py shots                                        the storyboard's table
     film10.py check                                        his feet and hands, every frame: how far a planted foot moves, a leg
@@ -64,7 +64,7 @@ NOTES = {
 }
 TOTAL = sum(n for _, n in SHOTS)
 
-DECK = 1.72        # ('past': the platform's deck goes by his eyes)
+DECK = 1.3         # ('past': the platform's deck goes by his eyes)
 HIT = 0.40         # ('off': the cab's roof meets the drum)
 TB = 1.1           # ('burst': the cab breaks the cloud)
 TD = 3.4           # ('float': it sets down)
@@ -127,7 +127,7 @@ def cab(t):
     u = t - mark(name)
     c = dict(world='cloud', gold=True, gate=0.0, show=True, name=name, u=u)
     if name == 'past':
-        y = 9.4 + 7.0 * u + 2.6 * u * u
+        y = 22.3 + 5.2 * u + 0.5 * u * u
         strain = 0.25 + 0.75 * sm(u / 1.6)
         jx = 0.006 * strain * (math.sin(t * 61) + 0.6 * math.sin(t * 97 + 1))
         jy = 0.005 * strain * (math.sin(t * 73 + 2) + 0.5 * math.sin(t * 113))
@@ -186,7 +186,7 @@ SIDE_L, SIDE_R = F8.SIDE_L, F8.SIDE_R                                           
 CHEST_L = hs(vec(-0.12, 0.2, 0.17), vec(0.35, 0.8, 0.4), vec(0.2, 0.0, 1), 0.3, 0.6)                        # (his own frame: up before his chest)
 CHEST_R = hs(vec(0.14, 0.22, 0.17), vec(-0.35, 0.8, 0.4), vec(-0.2, 0.0, 1), 0.3, 0.6)
 BAL_L = hs(vec(-0.37, 0.2, 0.02), vec(-1, 0.05, 0.15), vec(0, -1, 0), 0.15, 0.8)                            # (his own frame: out for balance)
-BAL_R = hs(vec(0.36, 0.27, 0.0), vec(1, 0.25, 0.1), vec(0, -1, 0), 0.15, 0.8)
+BAL_R = hs(vec(0.38, 0.13, -0.06), vec(1, -0.05, -0.1), vec(0, -1, 0), 0.15, 0.8)
 STAND_A = vec(0.36, 0.0, 1.58)       # where he stands riding up (the lift films' place)
 STAND_B = vec(0.36, 0.0, 1.70)       # ... and on the cloud's side of the film: nearer the gate
 SHOULDERS = vec(0, M10.HIP_H + 0.06 + 0.3, 0)
@@ -230,14 +230,15 @@ def tw(t):
     hl, hr = ('cab', GRIP_L), ('cab', GRIP_R)
     own_feet = None
     if name == 'past':
-        ready = keys(u, [(0.45, 0.0), (0.95, 1.0), (DECK + 0.1, 1.0), (DECK + 0.3, 0.0)])
+        ready = keys(u, [(0.3, 0.0), (0.75, 1.0), (DECK + 0.1, 1.0), (DECK + 0.3, 0.0)])
+        upto = keys(u, [(0.45, 0.0), (0.8, 1.0), (DECK - 0.12, 1.0), (DECK + 0.04, 0.0)])        # (watching the deck come down to him)
         seen = keys(u, [(DECK - 0.02, 0.0), (DECK + 0.12, 1.0)])
-        after = keys(u, [(DECK + 0.05, 0.0), (DECK + 0.26, 1.0)])
+        after = keys(u, [(DECK + 0.03, 0.0), (DECK + 0.22, 1.0), (DECK + 0.5, 0.9)])
         strain = sm(u / 1.5)
-        p.update(lean=3 - 3.5 * ready + 4 * after, head_pitch=4 - 5 * ready * (1 - after) + 30 * after, head_yaw=-38 * after, head_roll=-8 * after,
-                 gaze=(0.35 * after, -0.1 * ready * (1 - seen) - 0.5 * after), smile=0.3 + 0.25 * ready * (1 - seen) - 0.5 * seen,
-                 brow_up=0.25 * ready + 0.9 * seen, brow_asym=0.3 * seen, eye_big=1 + 0.18 * seen, lids=0.12 - 0.08 * seen + F2.blinks(t, mark('past', 0.75)),
-                 mouth_open=0.42 * seen, hunch=0.15 * strain - 0.2 * ready + 0.5 * seen, twist=-14 * after, tail_sway=4 + 3 * math.sin(t * 9) * strain)
+        p.update(lean=3 - 3.5 * ready + 5 * after, head_pitch=4 - 16 * upto + 32 * after, head_yaw=-40 * after, head_roll=-8 * after,
+                 gaze=(0.35 * after, 0.4 * upto - 0.5 * after), smile=0.3 + 0.3 * ready * (1 - seen) - 0.55 * seen,
+                 brow_up=0.35 * ready + 0.9 * seen, brow_asym=0.3 * seen, eye_big=1 + 0.18 * seen, lids=0.12 - 0.08 * seen + F2.blinks(t, mark('past', 0.34)),
+                 mouth_open=0.45 * seen, hunch=0.15 * strain - 0.25 * ready + 0.55 * seen, twist=-16 * after, tail_sway=4 + 3 * math.sin(t * 9) * strain)
         hr = ('cab', lerp(GRIP_R, READY_R, ease(ready)))
         pos = STAND_A + vec(0, -0.012 * strain - 0.03 * seen, 0)
     elif name == 'off':
@@ -335,13 +336,13 @@ def tw(t):
         up_ = keys(u, [(SWING + 0.12, 0.0), (SWING + 0.5, 1.0)])               # (he straightens as the second foot comes down)
         y = lerp(-low, ON_CLOUD, up_) - give - bounce
         pos = vec(x, y, z)
-        p.update(head_pitch=4 - 24 * bell * (1 - gatew) + 8 * out + 22 * down - 8 * north, head_yaw=-36 * lr * out * (1 - down) + 46 * north - 14 * gatew * (1 - out),
-                 head_roll=-5 * lr * out + 5 * down * (1 - shift), gaze=(0.45 * lr * (1 - down) - 0.4 * north + 0.3 * gatew, 0.4 * bell * (1 - gatew) - 0.55 * down + 0.1 * north),
+        p.update(head_pitch=4 - 24 * bell * (1 - gatew) + 8 * out + 15 * down - 8 * north, head_yaw=-36 * lr * out * (1 - down) + 46 * north - 14 * gatew * (1 - out),
+                 head_roll=-5 * lr * out + 5 * down * (1 - shift), gaze=(0.45 * lr * (1 - down) - 0.4 * north + 0.3 * gatew, 0.4 * bell * (1 - gatew) - 0.75 * down + 0.1 * north),
                  lean=3 + 13 * out + 7 * reach * (1 - shift) + 60 * give - 2 * north, twist=-12 * lr * out * (1 - down) + 18 * north,
-                 smile=0.2 + 0.15 * bell - 0.3 * wary + 0.7 * glad, cheeks=0.6 * glad, brow_up=0.7 * bell + 0.5 * out * (1 - wary) + 0.55 * wary * (1 - shift) + 0.5 * glad,
-                 brow_in=0.1 * wary * (1 - glad), brow_asym=0.6 * wary * (1 - shift), lid_tilt=10 * wary * (1 - glad), mouth_open=0.12 * bell + 0.14 * wary + 0.1 * glad,
+                 smile=0.2 + 0.15 * bell - 0.3 * wary + 0.7 * glad, cheeks=0.6 * glad, brow_up=0.7 * bell + 0.5 * out * (1 - wary) + 0.85 * wary * (1 - 0.5 * shift) * (1 - glad) + 0.5 * glad,
+                 brow_in=0.0, brow_asym=0.3 * wary * (1 - shift), lid_tilt=14 * wary * (1 - glad), mouth_open=0.12 * bell + 0.14 * wary + 0.1 * glad,
                  hunch=0.4 * bell * (1 - gatew) + 0.3 * wary + 1.0 * give / 0.05 * 0.6 - 0.2 * glad, eye_big=1 + 0.1 * bell + 0.08 * wary,
-                 lids=0.1 + 0.1 * down * wary + F2.blinks(t, mark('step', 0.92), mark('step', SETTLE + 0.3)), lids_low=0.2 * glad,
+                 lids=0.08 + F2.blinks(t, mark('step', 0.92), mark('step', SETTLE + 0.3)), lids_low=0.2 * glad,
                  tail_sway=4 + 12 * lr * out)
         if name == 'way':
             p.update(head_yaw=20.0, twist=6.0, head_pitch=-5.0, lids=0.1)
@@ -446,8 +447,9 @@ def frame(i, size=(640, 360), ss=1):
         s.mesh(files['tower'], np.eye(4), smooth_deg=50, spec=0.25, shin=30)
         s.mesh(files['head2'], np.eye(4), smooth_deg=50, spec=0.2, shin=24)
         dm = drum(u) if name == 'off' else T(0, S8.SHEAVE_Y, S8.DRUM_Z) @ Rx(math.degrees((y - TOP) / S8.DRUM_R))
-        s.mesh(files['drum'], dm, smooth_deg=50, spec=0.4, shin=40)
-        s.mesh(files['axle'], dm, smooth_deg=50, spec=0.4, shin=40)
+        if name == 'off' or y < 32.4:          # ('past' runs on a moment past where the roof meets the drum: the blow is the next shot's)
+            s.mesh(files['drum'], dm, smooth_deg=50, spec=0.4, shin=40)
+            s.mesh(files['axle'], dm, smooth_deg=50, spec=0.4, shin=40)
         S10.teal_cab(s, files, cm)
         if not (name == 'off' and u >= HIT):
             for sx in (-0.3, 0.3):
@@ -546,7 +548,8 @@ RES = 0.035                   # the cloud's top is worked out on a grid this fin
 BOX = (-22.0, 33.0, -19.0, 28.0)      # ... over this much of the world (x0, x1, z0, z1): the cloud and its sides down into the sea
 SEA_TILE, SEA_N = 112.0, 1024         # the sea of cloud tops: one tile of it, this many metres across
 _CLOUD = {}
-CLOUD_VERSION = 5            # (bump when _island changes: its grid is kept in the work folder)
+_CLOUD_LOCK = __import__('threading').Lock()
+CLOUD_VERSION = 7            # (bump when _island changes: its grid is kept in the work folder)
 
 
 def _island():
@@ -555,13 +558,21 @@ def _island():
     changes to it need (the small billows, how far out past the rim a place is). The head of a cumulus tower: an oval top where
     he walks, all but flat (it billows a hand's breadth, flatter along the paving and round the lift), round shoulders falling
     away to the sea of cloud tops."""
-    if 'isl' in _CLOUD:
+    if 'done' in _CLOUD:
+        return _CLOUD
+    with _CLOUD_LOCK:                 # (frames are drawn several at a time: one of them makes it)
+        return _island_make()
+
+
+def _island_make():
+    if 'done' in _CLOUD:
         return _CLOUD
     keep = os.path.join(WORK, 'cloud10_v%d.npz' % CLOUD_VERSION)
     if os.path.exists(keep):
         try:
             with np.load(keep) as d:
-                _CLOUD.update({k: d[k] for k in d.files})
+                got = {k: d[k] for k in d.files}
+            _CLOUD.update(got); _CLOUD['done'] = True
             return _CLOUD
         except Exception:
             pass
@@ -574,9 +585,20 @@ def _island():
     wob = 1 + 0.045 * np.sin(3 * ang + 0.7) + 0.035 * np.sin(5 * ang + 2.1) + 0.02 * np.sin(8 * ang + 0.3)
     r = np.sqrt(dx * dx + dz * dz) / wob
     out = (r - 1) * 10.5
-    b1 = tex2(A, x / 9.0, z / 9.0 + 0.13)
-    b2 = tex2(B, x / 3.1 + 0.3, z / 3.1)
-    b3 = tex2(B, x / 1.15 + 0.7, z / 1.15 + 0.2)
+    # (the billows' fields are made on a square lattice, and it shows as rows of them: each is looked up turned its own way, at
+    # places pushed about by a slow noise)
+    # (pushed smoothly, by slow waves: a noise's own fine grain would roughen them)
+    wx = x + 1.1 * np.sin(z * 0.37 + 1.0) + 0.7 * np.sin(x * 0.21 + z * 0.53 + 2.0) + 0.3 * np.sin(z * 1.3 + x * 0.6)
+    wz = z + 1.1 * np.sin(x * 0.41 + 0.5) + 0.7 * np.sin(x * 0.57 - z * 0.19 + 4.0) + 0.3 * np.sin(x * 1.1 - z * 0.7 + 1.0)
+
+    def turned(deg):
+        c_, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        return wx * c_ + wz * s_, wz * c_ - wx * s_
+    ax_, az_ = turned(23.0); bx_, bz_ = turned(52.0); cx_, cz_ = turned(74.0)
+    b1 = tex2(A, ax_ / 9.0, az_ / 9.0 + 0.13)
+    b2 = tex2(B, bx_ / 3.1 + 0.3, bz_ / 3.1)
+    b3 = tex2(B, cx_ / 1.15 + 0.7, cz_ / 1.15 + 0.2)
+    del wx, wz, ax_, az_, bx_, bz_, cx_, cz_
     az = np.abs(z - S10.PATH_Z)
     along = sm((x - (S10.PATH_X0 - 0.9)) / 0.9) * sm((S10.PATH_X1 + 3.2 - x) / 1.2)
     onpath = 1 - (1 - sm((az - (S10.PATH_HALF + 0.15)) / 1.3)) * along
@@ -598,7 +620,13 @@ def _island():
     n = SEA_N
     u = (np.arange(n, dtype=np.float32) + 0.5) / n * SEA_TILE
     sx, sz = np.meshgrid(u, u, indexing='ij')
-    hs_ = np.clip((0.54 * tex2(A, sx / 112.0, sz / 112.0) + 0.29 * tex2(B, sx / 56.0 + 0.3, sz / 56.0) + 0.17 * tex2(B, sx / 14.0 + 0.7, sz / 14.0 + 0.2) - 0.24) / 0.70, 0, 1)
+    # (turned and pushed about as the cloud's own are, in whole numbers of the tile so that it still repeats)
+    T = SEA_TILE
+    k_ = 2 * math.pi / T
+    qx = sx + 4.5 * np.sin(3 * k_ * sz + 1.0) + 2.6 * np.sin(k_ * (2 * sx + 5 * sz) + 2.0) + 1.3 * np.sin(k_ * (4 * sx + 8 * sz))
+    qz = sz + 4.5 * np.sin(3 * k_ * sx + 0.5) + 2.6 * np.sin(k_ * (5 * sx - 2 * sz) + 4.0) + 1.3 * np.sin(k_ * (8 * sx - 4 * sz) + 1.0)
+    hs_ = np.clip((0.54 * tex2(A, (qx + qz) / T, (qz - qx) / T) + 0.29 * tex2(B, (2 * qx + qz) / T + 0.3, (2 * qz - qx) / T)
+                   + 0.17 * tex2(B, (5 * qx + 6 * qz) / T + 0.7, (5 * qz - 6 * qx) / T + 0.2) - 0.24) / 0.70, 0, 1)
     _CLOUD['sea'] = (SEA + 3.3 * (0.5 * hs_ + 0.5 * hs_ * hs_ * (3 - 2 * hs_))).astype(np.float32)
     _CLOUD['sea_c'] = (hs_ ** 0.9).astype(np.float32)
     # (the sea under the cloud's own grid, so that one look there gives the higher of the two)
@@ -610,6 +638,7 @@ def _island():
     tmp = keep[:-4] + '.%d.npz' % os.getpid()
     np.savez(tmp, **_CLOUD)
     os.replace(tmp, keep)
+    _CLOUD['done'] = True
     return _CLOUD
 
 
@@ -645,7 +674,7 @@ def cloud_now(fx):
         ox_ = np.abs(x) - (CAB_X + 0.1); oz_ = np.abs(z) - (CAB_Z + 0.1)
         dbox = np.sqrt(np.clip(ox_, 0, None) ** 2 + np.clip(oz_, 0, None) ** 2) + np.minimum(np.maximum(ox_, oz_), 0)      # (how far outside the cab's plinth)
         door = sm((z - 1.55) / 0.5) * sm((1.5 - np.abs(x)) / 0.35)
-        add += fx['ring'] * ((0.2 + 0.26 * b3) * np.exp(-((dbox - 0.3) / 0.24) ** 2) * (1 - door) - 0.3 * sm(-dbox / 0.15 + 0.4))
+        add += fx['ring'] * ((0.13 + 0.15 * b3) * np.exp(-((dbox - 0.42) / 0.4) ** 2) * (1 - door) - 0.3 * sm(-dbox / 0.15 + 0.4))        # (a low round roll: a narrow one stands up in points)
     v = fx.get('burst')
     if v is not None and v > -0.75:
         if v < 0:
@@ -837,7 +866,7 @@ def draw_puffs(img, s, dep, puffs):
         d2 = ((xx - px) ** 2 + ((yy - py) / tall) ** 2) / (r * r)
         rag = np.clip(0.2 + 1.7 * F8.tex2(NZ, (xx - px) / (5.0 * r) + ox, (yy - py) / (7.0 * r * tall) + oy) - 0.35 * d2, 0, 1.2)
         a_ = al * np.exp(-d2 * 1.3) * rag * np.clip((depq[y0:y1, x0:x1] - (z - rad * 0.5)) / (0.4 * rad + 0.02), 0, 1)
-        lit = np.clip(0.82 - (yy - py) / (2.5 * r * tall) * 0.5 - (xx - px) / (2.5 * r) * 0.18, 0.4, 1.1)
+        lit = np.clip(0.74 - (yy - py) / (2.5 * r * tall) * 0.85 - (xx - px) / (2.5 * r) * 0.2 + 0.5 * (rag - 0.6), 0.12, 1.0)
         colr = (CLOUD_SHADE[None, None, :] + (CLOUD_SUN - CLOUD_SHADE)[None, None, :] * lit[..., None]) * np.asarray(tint)[None, None, :]
         acc[y0:y1, x0:x1] = acc[y0:y1, x0:x1] * (1 - a_[..., None]) + colr * a_[..., None]
         keep[y0:y1, x0:x1] *= (1 - a_)
@@ -856,9 +885,16 @@ def loose_cloud(name, u, t, cm, y):
     if name == 'burst':
         v = u - TB
         rng = np.random.RandomState(31)
-        for k in range(190):                     # the crown
+        sunh = vec(SUN_DIR[0], 0.0, SUN_DIR[2]); sunh = sunh / np.linalg.norm(sunh)
+
+        def W_(at, mid, k):
+            # (a puff on the sun's side of the heap is in its light, one behind it in the heap's shade)
+            d = np.asarray(at, float) - mid; d = d / max(1e-6, np.linalg.norm(d))
+            l = min(1.0, max(0.0, 0.6 + 0.5 * float(d @ sunh) + 0.25 * d[1] + 0.12 * math.sin(k * 2.4)))
+            return tuple(0.97 * (l + (1 - l) * c_) for c_ in (0.66, 0.72, 0.97))
+        for k in range(250):                     # the crown
             a_ = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0.6, 2.9); born = rng.uniform(-0.04, 0.34); up = rng.uniform(4.5, 12.5)
-            outv = rng.uniform(0.8, 3.4); size = rng.uniform(0.45, 0.95); ox, oy = rng.uniform(0, 1, 2)
+            outv = rng.uniform(0.8, 3.4); size = rng.uniform(0.32, 0.7); ox, oy = rng.uniform(0, 1, 2)
             age = v - born
             if age <= 0:
                 continue
@@ -866,16 +902,17 @@ def loose_cloud(name, u, t, cm, y):
             if yy < -0.6:
                 continue
             rr = r0 + outv * (1 - math.exp(-age / 0.9))
-            puffs.append((vec(rr * math.cos(a_), yy, rr * math.sin(a_)), size * (0.8 + 1.2 * age), 1.25, 0.62 * math.exp(-age / 1.15) * min(1.0, age / 0.07) * float(sm((yy + 0.6) / 0.8)), ox, oy, W))
+            at = vec(rr * math.cos(a_), yy, rr * math.sin(a_))
+            puffs.append((at, size * (0.8 + 0.75 * age), 1.2, 0.7 * math.exp(-age / 1.8) * min(1.0, age / 0.07) * float(sm((yy + 0.6) / 0.8)), ox, oy, W_(at, vec(0, 1.5, 0), k)))
         for k in range(230):                     # what clings to the cab: all of it white at first, streaming down off it
             q = vec(rng.uniform(-1, 1) * (CAB_X + 0.25), rng.uniform(-0.3, CAB_H + S10.DOME_H * 0.75), rng.uniform(-1, 1) * (CAB_Z + 0.25))
-            size = rng.uniform(0.5, 0.95); ox, oy = rng.uniform(0, 1, 2); hold = rng.uniform(0.25, 1.15); fall = rng.uniform(1.5, 5.0)
+            size = rng.uniform(0.38, 0.78); ox, oy = rng.uniform(0, 1, 2); hold = rng.uniform(0.25, 1.15); fall = rng.uniform(1.5, 5.0)
             if v <= -0.04:
                 continue
             age = max(0.0, v)
             slip = max(0.0, age - hold * 0.35)
             at = (cm @ np.array([q[0] * (1 + 0.15 * slip), q[1], q[2] * (1 + 0.15 * slip), 1.0]))[:3] - vec(0, fall * slip * slip + 1.2 * slip, 0)
-            puffs.append((at, size * (0.9 + 0.9 * slip), 1.3 + 0.8 * min(1.0, slip), 0.8 * math.exp(-max(0.0, age - hold * 0.5) / (0.32 * hold + 0.12)), ox, oy, W))
+            puffs.append((at, size * (0.9 + 0.9 * slip), 1.3 + 0.8 * min(1.0, slip), 0.8 * math.exp(-max(0.0, age - hold * 0.5) / (0.32 * hold + 0.12)), ox, oy, W_(at, (cm @ np.array([0, CAB_H * 0.5, 0, 1.0]))[:3], k)))
         for k in range(150):                     # what it leaves behind in the air: a ragged column, sinking and thinning
             born = rng.uniform(0.0, 1.5); px_ = rng.uniform(-1, 1); pz_ = rng.uniform(-1, 1); size = rng.uniform(0.4, 0.9); ox, oy = rng.uniform(0, 1, 2)
             fall = rng.uniform(0.4, 1.4)
@@ -885,7 +922,7 @@ def loose_cloud(name, u, t, cm, y):
             yb = burst_y(born)
             much = math.exp(-born / 0.5)
             at = vec(px_ * (CAB_X + 0.2) + 0.5 * age * math.sin(7 * ox + age), yb - fall * (0.6 * age + 0.5 * age * age), pz_ * (CAB_Z + 0.2) + 0.4 * age)
-            puffs.append((at, size * (0.7 + 1.6 * age), 1.6, 0.5 * much * math.exp(-age / 0.6) * min(1.0, age / 0.08), ox, oy, W))
+            puffs.append((at, size * (0.7 + 1.3 * age), 1.6, 0.5 * much * math.exp(-age / 0.75) * min(1.0, age / 0.08), ox, oy, W_(at, vec(0, yb - 1.0, 0), k)))
     elif name == 'hang':
         rng = np.random.RandomState(33)
         for k in range(26):                      # the last wisps of it, drifting up past the cab as it stops, and hanging there with it
@@ -906,7 +943,7 @@ def loose_cloud(name, u, t, cm, y):
                 rr = sp * (1 - math.exp(-age / 0.55))
                 ex, ez = (CAB_X + 0.2) * math.cos(a_), (CAB_Z + 0.2) * math.sin(a_)
                 at = vec(ex + rr * math.cos(a_), 0.1 + up * (1 - math.exp(-age / 0.3)) * math.exp(-age / 1.1), ez + rr * math.sin(a_))
-                puffs.append((at, size * (0.8 + 1.3 * age), 0.9, 0.55 * math.exp(-age / 0.7) * min(1.0, age / 0.06), ox, oy, W))
+                puffs.append((at, size * (0.8 + 1.3 * age), 0.9, 0.42 * math.exp(-age / 0.7) * min(1.0, age / 0.06), ox, oy, (0.94, 0.95, 1.0)))
     elif name == 'step':
         rng = np.random.RandomState(37)
         for at0, n_, strength in ((PAT1 + 0.1, 7, 0.32), (PAT2 + 0.09, 10, 0.42), (SHIFT + 0.24, 9, 0.36), (SWING + 0.36, 9, 0.36)):
@@ -1003,7 +1040,7 @@ def post(s, rgb, depth, name, t, u, y, fade, plat, fx, cab, show):
     puffs = loose_cloud(name, u, t, cab, y)
     if puffs:
         img = draw_puffs(img, s, dep, puffs)
-    img = F2.glow(np.clip(img, 0, 4), 0.22)
+    img = F2.glow(np.clip(img, 0, 4), 0.16)
     H, W = img.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W]
     vg = 1 - 0.16 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
@@ -1103,8 +1140,13 @@ def main(argv):
         size = tuple(int(v) for v in opt('--size', '640x360').split('x'))
         out = argv[1]
         os.makedirs(out, exist_ok=True)
-        a, b = (int(v) for v in opt('--only', '0-%d' % (TOTAL - 1)).split('-'))
-        todo = [i for i in range(a, b + 1, int(opt('--step', '1'))) if '--redo' in argv or not os.path.exists(os.path.join(out, 'f%04d.png' % i))]
+        only = opt('--only', '0-%d' % (TOTAL - 1))
+        if ',' in only:
+            which = [int(v) for v in only.split(',')]
+        else:
+            a, b = (int(v) for v in only.split('-'))
+            which = range(a, b + 1, int(opt('--step', '1')))
+        todo = [i for i in which if '--redo' in argv or not os.path.exists(os.path.join(out, 'f%04d.png' % i))]
         with ThreadPoolExecutor(int(opt('--jobs', '1'))) as ex:
             list(ex.map(lambda i: render_frame(i, os.path.join(out, 'f%04d.png' % i), size, int(opt('--ss', '1')), opt('--work', WORK)), todo))
         print('rendered', len(todo), 'frames to', out)
