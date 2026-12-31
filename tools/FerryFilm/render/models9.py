@@ -76,13 +76,23 @@ def wheel(s, name, c, side, turn=0.0, R=TYRE_R, w=0.058):
             s.sphere(name + '_hub', 'p9_black', (side * (w * 0.9 + 0.008), 0.068 * math.cos(a), 0.068 * math.sin(a)), 0.016, op=PAINT, k=0.002)
 
 
-def pram(s, roll=0.0, steer=0.0, shake=0.0, hood=True, inside=True, name='pram'):
+SPRING_Y = 0.3                     # the height (pram's measures) its body rocks about on its springs
+
+
+def sprung(dy=0.0, pitch=0.0, roll=0.0):
+    """The body's place on its springs, in the pram's frame (metres): sunk dy, its handle's end down by pitch, rolled (degrees)."""
+    return T(0, -dy, 0) @ T(0, SPRING_Y * K, 0) @ Rx(pitch) @ Rz(roll) @ T(0, -SPRING_Y * K, 0)
+
+
+def pram(s, roll=0.0, steer=0.0, shake=0.0, hood=True, inside=True, name='pram', spring=(0.0, 0.0, 0.0)):
     """The pram, the current frame its place: the ground under its middle, the hood's end toward -z (the way it drives), the handle
-    toward +z. roll: how far its wheels have turned (degrees); steer: the little wheel's turn; shake: the engine's shiver (0..1)."""
+    toward +z. roll: how far its wheels have turned (degrees); steer: the little wheel's turn; shake: the engine's shiver (0..1);
+    spring: the body on its springs (sprung's dy, pitch, roll): the tub, the hood, the handle and the step, not the wheels."""
     g = name
     with s.push(Sc(K)):
         s.kmul = K
-        bob = T(0, 0.004 * shake * math.sin(roll * 0.9 + 1.0), 0)
+        sp = T(0, -spring[0] / K, 0) @ T(0, SPRING_Y, 0) @ Rx(spring[1]) @ Rz(spring[2]) @ T(0, -SPRING_Y, 0)
+        bob = sp @ T(0, 0.004 * shake * math.sin(roll * 0.9 + 1.0), 0)
         with s.push(bob):
             # the tub: a boat of a body on its springs, hollow, its rim a white rail
             s.ellipsoid(g + '_tub', 'p9_green', (0, 0.60, 0.0), (0.255, 0.205, 0.50))
@@ -168,9 +178,11 @@ def pram(s, roll=0.0, steer=0.0, shake=0.0, hood=True, inside=True, name='pram')
                     s.capsule(g + '_pipes', 'p9_chrome', a, b, 0.017, k=0.012)
                 s.ccone(g + '_pipes', 'p9_chrome', pts[-1], (sgn * 0.128, 0.075, 0.635), 0.019, 0.03)
                 s.cyl(g + '_pipes', 'p9_black', (sgn * 0.128, 0.07, 0.628), (sgn * 0.128, 0.078, 0.642), 0.022, op=SUB)
-        s.capsule(g + '_step', 'p9_steel', (-0.2, STEP[1], STEP[2]), (0.2, STEP[1], STEP[2]), 0.016)
-        for sgn in (-1, 1):
-            s.capsule(g + '_step', 'p9_steel', (sgn * 0.2, STEP[1], STEP[2]), (sgn * 0.2, 0.27, AXLES[1] + 0.05), 0.012)
+        # (the step hangs from the body: it sinks with it under a man's weight)
+        st = [(sp @ np.array([sgn * 0.2, STEP[1], STEP[2], 1.0]))[:3] for sgn in (-1, 1)]
+        s.capsule(g + '_step', 'p9_steel', st[0], st[1], 0.016)
+        for q, sgn in zip(st, (-1, 1)):
+            s.capsule(g + '_step', 'p9_steel', q, (sgn * 0.2, 0.27, AXLES[1] + 0.05), 0.012)
         k = 0
         for z in AXLES:
             for sgn in (-1, 1):
@@ -260,3 +272,98 @@ def zoe_torso(s, p, dress, sy):
     s.box(bd, 'zoe_skin', (0, sy + 0.035, 0.1), (0.05, 0.05, 0.09), rot=Rz(45), rnd=0, op=PAINT, k=0.003)  # the V of the neck
     s.torus('zo_necklace', 'zo_green', (0, sy + 0.022, 0.006), 0.05, 0.0065, rot=Rx(-24))
     s.ellipsoid('zo_necklace', 'zo_green', (0, sy - 0.03, 0.072), (0.013, 0.015, 0.007), rot=Rx(-20))
+
+
+# ---------------------------------------------------------------- legs that run
+# The shared bodies' legs stand: a foot is level, wherever it is. These take each ankle's place and the way its foot points (heel up
+# or down), so that a foot can land, roll over its toe and fold up behind. A leg's measures: the hips' half width, thigh and shin, the
+# ankle over the ground on a level foot, and the two balls its sole rolls on (along the foot from the ankle, radius).
+TW_LEG = dict(hip_w=0.078, l1=0.25, l2=0.245, ankle_h=0.075, heel=(-0.02, 0.02), toe=(0.125, 0.02))
+ZO_LEG = dict(hip_w=0.07, l1=0.218, l2=0.212, ankle_h=0.085, heel=(-0.01, 0.043), toe=(0.1, 0.04))
+
+
+def foot_axes(way, pitch):
+    """A foot's own axes (forward, up) from the way it points on the ground (a unit (x, 0, z)) and its pitch (degrees: + heel up)."""
+    a = math.radians(pitch)
+    way = np.asarray(way, float)
+    f = way * math.cos(a) - vec(0, 1, 0) * math.sin(a)
+    u = way * math.sin(a) + vec(0, 1, 0) * math.cos(a)
+    return f, u
+
+
+def planted_ankle(leg, heel_at, way, pitch):
+    """The ankle of a foot that stands on the ground: heel_at is the place under its heel's ball when the foot is level. Heel up
+    (pitch > 0) it rolls on the toe's ball, toe up on the heel's: no slip in either."""
+    f, u = foot_axes(way, pitch)
+    a = math.radians(pitch)
+    up = vec(0, 1, 0)
+    heel_at = np.asarray(heel_at, float)
+    if pitch >= 0:
+        z, r = leg['toe']
+        c = heel_at + np.asarray(way, float) * (leg['toe'][0] - leg['heel'][0] + r * a) + up * r
+    else:
+        z, r = leg['heel']
+        c = heel_at + np.asarray(way, float) * (r * a) + up * r
+    return c - f * z + u * (leg['ankle_h'] - r)
+
+
+def sole_low(leg, ankle, f, u):
+    """The lowest point of a foot's sole (world) and which ball it is on."""
+    best = None
+    for key in ('heel', 'toe'):
+        z, r = leg[key]
+        c = np.asarray(ankle, float) + f * z - u * (leg['ankle_h'] - r)
+        p = c - vec(0, r, 0)
+        if best is None or p[1] < best[0][1]:
+            best = (p, key, c)
+    return best
+
+
+def knee_of(leg, hip, ankle, pole):
+    """The knee of a leg from hip to ankle, bent toward pole; the ankle where the leg can reach; how far short it fell."""
+    hip = np.asarray(hip, float); ankle = np.asarray(ankle, float)
+    d = ankle - hip; L = float(np.linalg.norm(d))
+    l1, l2 = leg['l1'], leg['l2']
+    L2 = min(L, (l1 + l2) * 0.998)
+    dn = d / max(L, 1e-9)
+    a = (l1 * l1 - l2 * l2 + L2 * L2) / (2 * L2)
+    h = math.sqrt(max(0.0, l1 * l1 - a * a))
+    pl = np.asarray(pole, float); pl = unit(pl - dn * np.dot(pl, dn))
+    return hip + dn * a + pl * h, hip + dn * L2, L - L2
+
+
+def legs(s, leg, who, feet, hip_drop=0.0, joints=None):
+    """Two legs in the current frame (the hips' middle at its origin, facing +z) down to feet given in the world: feet = {'l': (ankle,
+    the foot's forward, its up), 'r': ...}. who: 'tw' (jeans, his shoes) or 'zo' (the red suit, her boots). hip_drop: the 'r' hip
+    this much lower than the 'l' (metres). joints gets hip, knee, ankle, the foot's axes and how far a leg fell short (world)."""
+    inv = np.linalg.inv(s.M)
+    out = {}
+    for side, key in ((-1, 'l'), (1, 'r')):
+        ank_w, f_w, u_w = (np.asarray(v, float) for v in feet[key])
+        ankle = (inv @ np.append(ank_w, 1.0))[:3]
+        f = unit((inv @ np.append(f_w, 0.0))[:3]); u = unit((inv @ np.append(u_w, 0.0))[:3])
+        hip = vec(side * leg['hip_w'], -side * hip_drop * 0.5, 0.0)
+        knee, ankle, short = knee_of(leg, hip, ankle, (side * 0.12, 0.0, 1.0))
+        hz, hr = leg['heel']; tz, tr = leg['toe']
+        hc = ankle + f * hz - u * (leg['ankle_h'] - hr)
+        tc = ankle + f * tz - u * (leg['ankle_h'] - tr)
+        if who == 'tw':
+            lg = 'tw_legs'; b = 'tw_shoe_' + key
+            thigh, shin = 0.074, 0.057
+            cuff = ankle + (knee - ankle) * 0.12
+            s.rcone(lg, 'jeans', hip, knee, thigh, thigh * 0.81, k=0.03)
+            s.rcone(lg, 'jeans', knee, cuff, shin, shin * 0.83, k=0.03)
+            s.torus(lg, 'jeans_dark', tuple(cuff + unit(knee - cuff) * 0.012), shin * 0.83 - 0.003, 0.008, rot=align_y((0, 0, 0), knee - cuff), k=0.006)
+            s.rcone(b, 'shoe', cuff, ankle, shin * 0.72, shin * 0.82, k=0.02)
+            s.rcone(b, 'shoe', ankle - u * 0.012 - f * 0.02, ankle + f * 0.128 - u * 0.031, 0.05, 0.044, k=0.025)
+            s.rcone(b, 'sole', hc, tc, hr, tr, k=0.006)
+        else:
+            lg = 'zo_leg_' + key
+            s.rcone(lg, 'zo_suit', hip, knee, 0.07, 0.054, k=0.03)
+            s.rcone(lg, 'zo_suit', knee, ankle, 0.054, 0.044, k=0.03)
+            s.rcone('zo_boot_' + key, 'zo_boot', hc, tc, hr, tr, k=0.02)
+            s.sphere('zo_boot_' + key, 'zo_boot', ankle - u * 0.012, 0.046, k=0.03)
+        out[key] = dict(hip=s.world(hip), knee=s.world(knee), ankle=s.world(ankle), f=f_w, u=u_w, short=short)
+    if joints is not None:
+        joints.update(out)
+    return out
