@@ -328,6 +328,122 @@ void comportement_1()
     // a way out: the game's own zone's box and landing
     private static void WayOut(RefineryRoom r, int to, int x0, int x1, int y0, int y1, int z0, int z1, params int[] info) => r.Zone(0, to, x0, x1, y0, y1, z0, z1, info);
 
+    // ---- the crawl-holes (the user, 2026-12-31: "there's two small entrances that Twinsen looks like he'd need to crawl to get through and he
+    // already has a retail crawl animation, we should use this at these points"). As the game does it in the Citadel's cellars (scenes 17 and
+    // 21): a zone at the mouth takes him, he lines up, goes down and crawls in; and he comes in at the other end crawling, till he is clear of
+    // it and stands up. (He may be that low only once he is down: lining up he'd walk into the hole with his head in the wall.) The two holes are alike: in a hall its mouth looks south (`m` the row before it, the hole the row north of that), in the
+    // small room the way out lies south (the mouth the strip's first row, the way out its third).
+    private const int AtHole = 30, CrawlAnim = 51, North = 2048, South = 0, HoleNear = 90, LineUpNear = 160;
+    private static readonly (int Scene, int Cell, int Mouth, bool Hall)[] Holes =
+        { (BoilerHouse, 34, 48, true), (MessRoom, MessHatch, MessOut - 2, false), (BlendingHall, 33, 50, true), (SampleStore, SampleHatch, SampleOut - 2, false) };
+
+    // (the places at a hole's end: where he lines up, what he crawls in towards -- past the way out, which takes him before he is there --
+    // where he is put as he comes in, and where he stands up)
+    private static (int X, int LineUp, int Aim, int From, int Clear) HoleSpots((int Scene, int Cell, int Mouth, bool Hall) h) => h.Hall
+        ? (h.Cell * 512 + 768, h.Mouth * 512 + 330, (h.Mouth - 3) * 512, (h.Mouth - 1) * 512 + 370, (h.Mouth + 1) * 512 + 230)
+        : (h.Cell * 512 + 768, h.Mouth * 512 + 90, (h.Mouth + 5) * 512, (h.Mouth + 2) * 512 - 130, (h.Mouth - 1) * 512 + 100);
+
+    // The race file's lines: the lining up and the standing up walked right up to (RACEMOD.CPP exact_point=)
+    public static string HoleLines => string.Concat(Holes.Select(h => HoleSpots(h) is var s ? $"exact_point={h.Scene} {LineUpNear} {s.X} {s.LineUp}\nexact_point={h.Scene} {HoleNear} {s.X} {s.Clear}\n" : ""));
+
+    // A hole's end in the scene of `r`, on the floor of layer `floor`: its way out to `to`, its mouth's zone, and his script's part --
+    // `r`'s own HeroLife and HeroTrack, which it goes round: called once they are written, after the scene's other zones (the last one he is
+    // in is his)
+    private static void CrawlHole(RefineryRoom r, int floor, int to)
+    {
+        var here = Holes.First(h => h.Scene == r.Scene);
+        var there = Holes.First(h => h.Scene == to);
+        var s = HoleSpots(here);
+        int x = here.Cell * 512, y = floor * 256, wide = 3 * 512;
+        // (the way out: in a hall the back half of the hole, in a room the strip's last row; it puts him down in the other end's mouth)
+        var out0 = here.Hall ? (here.Mouth - 1) * 512 : (here.Mouth + 2) * 512;
+        WayOut(r, to, x, x + wide, y, y + 1024, out0, out0 + (here.Hall ? 256 : 512), there.Cell * 512, (there.Hall ? there.Scene == BoilerHouse ? BoilerFloor : FillGallery : RoomFloor) * 256, there.Mouth * 512 + 110, 0, 0, 0, 0, 1);
+        r.Sense(AtHole, x, x + wide, y, y + 1500, here.Mouth * 512, (here.Mouth + 1) * 512 - 1);
+        int lineUp = r.Point(s.X, y, s.LineUp), aim = r.Point(s.X, y, s.Aim), from = r.Point(s.X, y, s.From), clear = r.Point(s.X, y, s.Clear);
+        int into = here.Hall ? North : South, outOf = here.Hall ? South : North;
+
+        // (his script as it was: from its second part on when its first only leads there, else all of it, as the second)
+        var life = r.HeroLife.Replace("\r\n", "\n");
+        const string first = "void comportement_0()\n{\n", lead = first + "    set_comportement(comportement_1);\n}\n\n";
+        var own = life.StartsWith(lead, StringComparison.Ordinal) ? life[lead.Length..]
+            : life.StartsWith(first, StringComparison.Ordinal) && !life.Contains("comportement_1") ? "void comportement_1()\n{\n" + life[first.Length..]
+            : throw new InvalidDataException($"the refinery's {r.Name}: his script isn't one the crawl-hole goes with");
+        const string second = "void comportement_1()\n{\n";
+        if (!own.StartsWith(second, StringComparison.Ordinal)) throw new InvalidDataException($"the refinery's {r.Name}: his script's second part isn't first");
+        var crawls = Enumerable.Range(2, 20).First(k => !own.Contains($"void comportement_{k}()"));
+        r.HeroLife = $@"void comportement_0()
+{{
+    if ({AtHole} == zone_obj(0))
+    {{
+        set_dir(NO_MOVE);
+        anim_set({CrawlAnim});
+        set_frame(1);
+        beta({outOf});
+        brick_col(2);
+        pos_point({from});
+        set_track(label_45);
+        set_comportement(comportement_{crawls});
+    }}
+    else
+    {{
+        set_comportement(comportement_1);
+    }}
+}}
+
+void comportement_1()
+{{
+    if ({AtHole} == zone_obj(0))
+    {{
+        set_dir(NO_MOVE);
+        set_track(label_40);
+        set_comportement(comportement_{crawls});
+    }}
+".Replace("\r\n", "\n") + own[second.Length..].TrimEnd('\n') + $@"
+
+void comportement_{crawls}()
+{{
+    if (41 == l_track())
+    {{
+        brick_col(2);
+    }}
+    if (47 == l_track())
+    {{
+        brick_col(1);
+        set_dir(MOVE_MANUAL);
+        set_comportement(comportement_1);
+    }}
+}}
+".Replace("\r\n", "\n");
+        // (lining up he turns some eight times as sharply as he does by himself: his own turning circle is wider than the mouth, and coming at it
+        // from the side he walked round and round the point for good)
+        // (in: up to the hole, down, and on till the way out takes him -- out again should it not; in from the other end: out, and up)
+        r.HeroTrack = r.HeroTrack.Replace("\r\n", "\n").TrimEnd('\n') + $@"
+
+label(40);
+speed(320);
+anim(1);
+goto_point({lineUp});
+anim(0);
+speed(40);
+angle({into});
+
+label(41);
+anim({CrawlAnim});
+goto_point({aim});
+
+label(45);
+anim({CrawlAnim});
+goto_point({clear});
+
+label(46);
+anim(0);
+wait_nb_dizieme(3);
+
+label(47);
+stop();
+".Replace("\r\n", "\n");
+    }
+
     // somebody who works there: a word on Action, whatever the plant's state
     private static void Somebody(RefineryRoom r, string tag, (int Entity, int Body) who, double x, double y, double z, int beta, string words, int anim = 0, string? track = null, string around = "")
     {

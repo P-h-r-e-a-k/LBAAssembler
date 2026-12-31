@@ -52,7 +52,7 @@ internal static partial class Refinery
         r.Lamp(39, G, 61);
         r.Clear(33, 35, G, G + 3, 49, 49);
         r.Floor(33, 35, 49, 49, G, dark: true, foot: Foot);
-        r.Stop(33, 35, G, G + 3, 48, 48);
+        r.Pass(33, 35, G, G + 3, 48, 49); r.Stop(33, 35, G - 1, G - 1, 48, 48); r.Stop(33, 35, G, G + 3, 47, 47);
         r.Add(Tex.Plain(Deep), PBox.Of(C(33) + 2, L(G), C(49) + 6, C(36) - 2, L(G + 4) - 6, C(49) + 40, 0));
         foreach (var x in new[] { C(33) + 40, C(36) - 40 }) r.Add(Tex.Plain(Iron * 1.2f), PBox.Of(x - 38, L(G), C(49) + 40, x + 38, L(G + 4) - 96, C(50) - 4, 12));
         r.Add(Tex.Plain(Iron * 1.2f), PBox.Of(C(33) + 2, L(G + 4) - 126, C(49) + 40, C(36) - 2, L(G + 4) - 2, C(50) - 4, 12));
@@ -175,7 +175,6 @@ internal static partial class Refinery
 
         // ---- the ways out
         WayOut(r, CrackingHall, 15872, 16384, 2816, 4608, 28160, 29696, 22016, 3328, 9728, 0, 0, 0, 0, 1);
-        WayOut(r, SampleStore, 16896, 18432, 2816, 3840, 25600, 26112, IntoSamples);
         WayOut(r, Outside, 32256, 32768, 1536, 3584, 24576, 26112, 21504, 3365, 27300, 1, 1, 0, 0, 1);
         WayOut(r, Office, 28160, 29184, D * 256, D * 256 + 1500, 17408, 17920, 15872, 768, 18688, 0, OfficeSwitch, 0, 0, 1);
         Leaves(r, w, 15, 16, false); Leaves(r, w, 19, 20, false);
@@ -384,6 +383,8 @@ void comportement_1()
         // ---- the filling hand by the stair's foot, the blender on the deck over the vats
         Somebody(r, "hand", RefineryPeople.FillingHand, C(46.4f), L(F), C(58.6f), 1536, Either($"1 == var_cube({PlankLaid})", Say(w, RefineryLine.HandPlank, 4), Say(w, RefineryLine.HandBelt, 4)));
         Somebody(r, "blender", RefineryPeople.Blender, C(49.2f), L(D), C(37.2f), 512, Either($"{NoseRang} <= var_game({Plant})", Say(w, RefineryLine.BlenderRung, 4), Say(w, RefineryLine.BlenderNose, 4)));
+
+        CrawlHole(r, G, SampleStore);
 
         // ---- one view for the hall, one nearer the deck
         View(r, 1, 32, 64, F - 1, 12, 44, 62, 49, 8, 50);

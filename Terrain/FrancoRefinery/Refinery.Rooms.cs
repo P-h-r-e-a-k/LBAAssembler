@@ -20,12 +20,8 @@ internal static partial class Refinery
     private const int MessHatch = 14, SampleHatch = 13, MessOut = 22, SampleOut = 20;
     private static readonly Vector3 Enamel = new(226, 222, 206), Lino = new(150, 60, 44), LinoLight = new(206, 188, 150), Panel = new(92, 104, 74), Rail = new(196, 182, 146);
 
-    // where the two halls' crawl-holes put him down: just inside the hatchway, walking north as he was
-    private static int[] IntoMess => new[] { MessHatch * 512, RoomFloor * 256, (MessOut - 2) * 512 - 256, 0, 0, 0, 0, 1 };
-    private static int[] IntoSamples => new[] { SampleHatch * 512, RoomFloor * 256, (SampleOut - 2) * 512 - 256, 0, 0, 0, 0, 1 };
-
     // ---- a small room's shell: a floor with a wall north and west of it and a kerb with its railing south and east, a hatchway in the south one
-    private static void Shell(RefineryRoom r, int x0, int x1, int z0, int z1, int hatch, int to, int top, int leaveTo, int[] landing)
+    private static void Shell(RefineryRoom r, int x0, int x1, int z0, int z1, int hatch, int to, int top)
     {
         const int F = RoomFloor, Foot = 1;
         r.Floor(x0, x1, z0, z1, F, foot: Foot);
@@ -39,7 +35,6 @@ internal static partial class Refinery
         // whoever came to it by that side)
         foreach (var x in new[] { C(hatch) + 60, C(hatch + 3) - 88 }) Hazard(r, x, x + 86, C(z1 + 1) + 8, C(to + 1) - 8, L(F));
         r.Stop(hatch - 1, hatch - 1, F, F + 6, z1 + 2, to + 1); r.Stop(hatch + 3, hatch + 3, F, F + 6, z1 + 2, to + 1); r.Stop(hatch, hatch + 2, F, F + 6, to + 1, to + 1);
-        WayOut(r, leaveTo, hatch * 512, (hatch + 3) * 512, F * 256, F * 256 + 1024, to * 512, (to + 1) * 512, landing);
     }
     // a lamp with an enamel shade hung from a pipe out of the north wall, its light on what is under it
     private static void Shade(RefineryRoom r, float x, float z, float wall, float y, float high, float glow = 1700)
@@ -65,7 +60,7 @@ internal static partial class Refinery
     {
         var r = new RefineryRoom(MessRoom, "mess room", w.Library);
         const int F = RoomFloor, X0 = 11, X1 = 20, Z0 = 11, Z1 = 19, Top = 15;
-        Shell(r, X0, X1, Z0, Z1, MessHatch, MessOut, Top, BoilerHouse, new[] { 17408, 768, 25088, 0, 0, 0, 0, 1 });
+        Shell(r, X0, X1, Z0, Z1, MessHatch, MessOut, Top);
         float y = L(F), north = C(Z0), west = C(X0);
 
         // ---- lino in two colours over the plates, a painted dado round the walls
@@ -240,6 +235,7 @@ internal static partial class Refinery
     }}
 }}
 ", null, "coffee");
+        CrawlHole(r, F, BoilerHouse);
         View(r, 1, X0 - 1, X1 + 2, F - 1, Top + 2, Z0 - 1, MessOut + 2, 16, F + 2, 16);
         return r;
     }
@@ -277,7 +273,7 @@ void comportement_1()
     {
         var r = new RefineryRoom(SampleStore, "sample store", w.Library);
         const int F = RoomFloor, X0 = 11, X1 = 17, Z0 = 11, Z1 = 17, Top = 14;
-        Shell(r, X0, X1, Z0, Z1, SampleHatch, SampleOut, Top, BlendingHall, new[] { 16384, 2816, 26624, 0, 0, 0, 0, 1 });
+        Shell(r, X0, X1, Z0, Z1, SampleHatch, SampleOut, Top);
         float y = L(F), north = C(Z0), west = C(X0);
         // the fuels' colours: what the vats hold, and what came of it
         var fuels = new[] { new Vector3(236, 90, 60), new(90, 170, 230), new(244, 196, 80), new(120, 210, 130), new(200, 120, 220), new(240, 150, 60), new(110, 220, 210), new(226, 226, 180) };
@@ -363,6 +359,7 @@ void comportement_1()
     }}
 }}
 ";
+        CrawlHole(r, F, BlendingHall);
         View(r, 1, X0 - 1, X1 + 2, F - 1, Top + 2, Z0 - 1, SampleOut + 2, 14, F + 2, 15);
         return r;
     }

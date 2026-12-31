@@ -208,6 +208,10 @@ internal sealed class RefineryRoom
     {
         for (var z = z0; z <= z1; z++) for (var x = x0; x <= x1; x++) for (var y = Math.Max(0, y0); y <= Math.Min(Height - 1, y1); y++) stops[At(x, y, z)] = code;
     }
+    // cells one goes through although a modelled thing is drawn in them: a hole's dark and its frame (the bricks over it still stop who
+    // stands -- WorldColBrickFull --, not who crawls, COL_BASSE)
+    private const byte Through = 255;
+    public void Pass(int x0, int x1, int y0, int y1, int z0, int z1) => Stop(x0, x1, y0, y1, z0, z1, Through);
 
     // ---- what is modelled
     public Shape Add(Surface skin, params Prim[] and) { var s = new Shape(skin, and); Shapes.Add(s); return s; }
@@ -290,7 +294,7 @@ internal sealed class RefineryRoom
                 {
                     var i = At(x, y, z);
                     var c = laid[i];
-                    var own = c.Block == 0 ? (Shape: stops[i] == 0 ? 1 : (int)stops[i], Sound: 0, Brick: -1) : entries[(c.Block, c.Pos)];
+                    var own = c.Block == 0 ? (Shape: stops[i] switch { 0 => 1, Through => 0, var s => (int)s }, Sound: 0, Brick: -1) : entries[(c.Block, c.Pos)];
                     var under = shaded.TryGetValue(i, out var dark) ? dark : null;
                     int number;
                     if (pictures.TryGetValue((x, y, z), out var over))
@@ -300,7 +304,7 @@ internal sealed class RefineryRoom
                     }
                     else if (under is not null) number = Number(under);
                     else if (c.Block != 0) number = own.Brick;
-                    else { cells[i * 2 + 1] = stops[i]; continue; }
+                    else { cells[i * 2 + 1] = stops[i] == Through ? (byte)0 : stops[i]; continue; }
                     // (a cell of the library's with no picture of its own -- hidden inside a block -- stops all the same)
                     if (number < 0) { cells[i * 2 + 1] = 1; continue; }
                     var key = (own.Shape, own.Sound, number);

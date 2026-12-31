@@ -49,7 +49,7 @@ internal static partial class Refinery
         // (the hole: three cells wide, a sill round it, dark inside)
         r.Clear(34, 36, F, T - 3, 47, 47);
         r.Floor(34, 36, 47, 47, F, dark: true, foot: 1);
-        r.Stop(34, 36, F, T - 3, 46, 46);
+        r.Pass(34, 36, F, T - 3, 46, 47); r.Stop(34, 36, F - 1, F - 1, 46, 46); r.Stop(34, 36, F, T - 3, 45, 45);
         r.Add(Tex.Plain(Deep), PBox.Of(C(34) + 2, L(F), C(47) + 6, C(37) - 2, L(T - 3) + 250, C(47) + 40, 0));
         foreach (var x in new[] { C(34) + 40, C(37) - 40 }) r.Add(Tex.Plain(Iron * 1.2f), PBox.Of(x - 38, L(F), C(47) + 40, x + 38, L(T - 3) + 160, C(48) - 4, 12));
         r.Add(Tex.Plain(Iron * 1.2f), PBox.Of(C(34) + 2, L(T - 3) + 130, C(47) + 40, C(37) - 2, L(T - 2) - 2, C(48) - 4, 12));
@@ -138,7 +138,6 @@ internal static partial class Refinery
 
         // ---- the ways out
         WayOut(r, PumpHall, 15360, 15872, 2304, 4352, 22016, 23552, 30208, 512, 24064, 0, 0, 0, 0, 1);
-        WayOut(r, MessRoom, 17408, 18944, 768, 1792, 24576, 25088, IntoMess);
         WayOut(r, CrackingHall, 25600, 27136, 3840, 5632, 17408, 17920, 9216, 256, 24576, 0, 0, 0, 0, 1);
         Leaves(r, w, 10, 11, true); Leaves(r, w, 12, 13, false);
         r.Start = (16100, T * 256, 22700, 1024);
@@ -266,6 +265,7 @@ void comportement_1()
         Somebody(r, "eggs", RefineryPeople.EggMechanic, C(43.6f), L(F), C(54.3f), 0,
             Either($"{RaceTrackStory.HensDown} <= var_game({RaceTrackStory.QHens})", Say(w, RefineryLine.EggCrates, 4), Say(w, RefineryLine.EggNone, 4)));
 
+        CrawlHole(r, F, MessRoom);
         View(r, 1, 30, 60, 1, 24, 34, 58, 47, 8, 46);
         return r;
     }
