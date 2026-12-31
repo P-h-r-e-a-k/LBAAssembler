@@ -755,6 +755,9 @@ void GereAnimAction(T_OBJET *ptrobj, U8 numobj) {
                 // facing; RACEMOD.CPP flies it at a car)
                 extern S32 RaceMod_SilentThrow(S32 numobj);
                 if (RaceMod_SilentThrow(numobj)) break;
+                // (Twinsen's laser pistol in free aim: at the crosshair -- RACEAIM.CPP)
+                extern S32 RaceAim_Throw(S32 numobj, S32 *x, S32 *y, S32 *z, S32 *alpha, S32 *beta, S32 *speed);
+                RaceAim_Throw(numobj, &x, &y, &z, &alpha, &beta, &vitesse);
 
                 last_extra = ThrowExtraObj(numobj,
                                            x, y, z,

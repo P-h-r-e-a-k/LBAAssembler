@@ -499,6 +499,13 @@ S32 RaceHens_Struck(S32 numobj) {
     return FALSE;
 }
 
+// A hen of the round's still loose: one his bolt bursts (free aim's crosshair is red on it -- RACEAIM.CPP)
+S32 RaceHens_Loose(S32 numobj) {
+    if (s_field.Scene < 0 || (S32)NumCube != s_field.Scene || s_inScene != (S32)NumCube || !s_roundOn || s_failed) return FALSE;
+    for (int i = 0; i < s_nbHens; i++) if (s_hen[i].Actor == numobj) return s_hen[i].Mode != HEN_GONE;
+    return FALSE;
+}
+
 S32 RaceHens_FliesThrough(S32 numobj) {
     if (s_field.Scene < 0 || (S32)NumCube != s_field.Scene) return FALSE;
     for (int i = 0; i < s_nbPatches; i++) if (s_patch[i].Actor == numobj) return TRUE;

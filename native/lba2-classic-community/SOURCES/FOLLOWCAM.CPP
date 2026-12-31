@@ -3,6 +3,7 @@
 #include "CONSOLE/CONSOLE.H" /* Console_RegisterCvar, for this module's own cvars */
 #include "EXTFOV.H" /* ExtFov_ViewHeightNow: the height of world the recompose composes for */
 #include "FOLLOWCAM.H"
+#include "RACEAIM.H" /* RaceAim_HasView: free aim's view over his shoulder */
 #include "FOLLOWCAM_CFG.H"
 #include "FOLLOWCAM_COVER.H"
 #include "FOLLOWCAM_MATH.H"
@@ -323,7 +324,7 @@ static S32 FollowCamHDExcess(void) {
  * the view outdoors. A cutscene sets the camera it means, and so does the
  * classic camera. */
 static S32 FollowCamBlendApplies(void) {
-    return FollowCamera AND CubeMode == CUBE_EXTERIEUR AND !CinemaMode;
+    return FollowCamera AND CubeMode == CUBE_EXTERIEUR AND !CinemaMode AND !RaceAim_HasView();
 }
 
 void FollowCamNoteHeldShot(void) {
@@ -1857,6 +1858,9 @@ void UpdateFollowCameraExt(void) {
  * dropped before anything was drawn, so an eye behind a hill (or under a race track's
  * raised road) stayed there. AffGrilleExt calls this after its own set-up. */
 void FollowCamReapplyLift(void) {
+    /* The laser pistol's free aim has the view (RACEAIM.CPP): it is where its own angles put it. */
+    if (RaceAim_HasView())
+        return;
     if (FollowCamera AND CubeMode == CUBE_EXTERIEUR AND !CameraZone AND !CinemaMode AND (FollowCamOwnEye > 0 OR FollowCamLeave > 0)) {
         FollowCamPlaceOwnEye();
         return;
@@ -2045,7 +2049,7 @@ S32 FollowCamRenderExtraPitch(void) {
     /* Not on a frame a zone holds the view, nor in a cutscene: both set the
      * pitch they mean, and the follow update that keeps the extra current does
      * not run in either. */
-    if (!FollowCamClears() OR !FollowCamHasOutdoors() OR CameraZone)
+    if (!FollowCamClears() OR !FollowCamHasOutdoors() OR CameraZone OR RaceAim_HasView())
         return 0;
 
     return FollowCamObstructExtra;

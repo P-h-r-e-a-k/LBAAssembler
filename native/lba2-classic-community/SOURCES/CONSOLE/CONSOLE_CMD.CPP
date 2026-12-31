@@ -2453,6 +2453,11 @@ static void cmd_magic(int argc, const char *argv[]) {
 static void cmd_weapon(int argc, const char *argv[]) {
     if (argc >= 2)
         Weapon = (U8)atoi(argv[1]);
+    /* (and with a state, the item's own: the laser pistol fires in its state 2 alone, `weapon 9 2`; his body with it in his hand) */
+    if (argc >= 3 && Weapon < MAX_INVENTORY) {
+        TabInv[Weapon].IdObj3D = (S16)atoi(argv[2]);
+        InitBody(GEN_BODY_TUNIQUE, NUM_PERSO);
+    }
     Console_Print("weapon = %d", (int)Weapon);
 }
 
@@ -3945,7 +3950,7 @@ void Console_RegisterAll(void) {
     Console_RegisterCommandEx("magiclevel", cmd_magic, "Read/set the hero's magic level and points", "magiclevel [level 0-4] [points]",
                               "MagicLevel, and MagicPoint (default level * 20).");
     Console_RegisterCommandEx("weapon", cmd_weapon, "Read/set hero active weapon",
-                              "weapon [n]", "Sets the Weapon global (1=magic ball). Ammo/inventory may need vargame.");
+                              "weapon [n] [state]", "Sets the Weapon global (1=magic ball), and its item's state (9 2=the laser pistol, firing). Ammo/inventory may need vargame.");
     Console_RegisterCommandEx("varcube", cmd_varcube, "Read/set a scene (cube) Life variable",
                               "varcube <n> [value]",
                               "Reads the cube var, or sets it with a value. Drives quest state.");

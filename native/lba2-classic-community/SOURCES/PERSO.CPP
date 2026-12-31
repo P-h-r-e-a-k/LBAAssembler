@@ -45,6 +45,7 @@ extern S32 GfxDitherShading;
 #include <SYSTEM/KEYBOARD_KEYS.H>
 #include "FOLLOWCAM.H"
 #include "RACESKATE.H" /* RaceSkate_On: the skate park's view behind the board */
+#include "RACEAIM.H" /* RaceAim_PlaceView: the laser pistol's free aim has the view */
 #include "FOLLOWCAM_CFG.H"  /* the *_DEFAULT tunables, read and written by the cfg below */
 #include "FOLLOWCAM_MATH.H" /* FollowCamIsoStep: one frame of the interior follow */
 #include "BOOT_EXIT.H"
@@ -2095,7 +2096,8 @@ restartloop:
         if (CinemaMode OR !FollowCamera)
             FollowCamForgetLoan();
 
-        if (!CameraZone) {
+        /* (not while the laser pistol's free aim has the view -- RACEAIM.CPP, RaceAim_PlaceView below) */
+        if (!CameraZone AND !RaceAim_HasView()) {
             if (!CinemaMode) {
                 // AlphaCam (touches '+' et '-' *)
                 GereExtKeys(MyKey);
@@ -2156,7 +2158,7 @@ restartloop:
             KeepImpactRain = TRUE;
         }
 
-        if (!CameraZone) {
+        if (!CameraZone AND !RaceAim_HasView()) {
             /* (on the bike in the velodrome on every frame: the room is drawn whole on most of them, its riders going round, and the
                view's tile was left behind him -- RACEMOD.CPP's RACEBIKE.INC) */
             if (FirstTime == AFF_OBJETS_FLIP OR(CubeMode == CUBE_INTERIEUR AND NumObjFollow == NUM_PERSO AND RaceMod_BikeEye(NULL, NULL, NULL))) {
@@ -2291,6 +2293,9 @@ restartloop:
            camera costs too; a frame it does not, which is every still one, costs a comparison and
            draws nothing. */
         if (FollowCamIsoGlide())
+            FirstTime = AFF_ALL_FLIP;
+        /* (and free aim's view over his shoulder, outside: RACEAIM.CPP) */
+        if (RaceAim_PlaceView())
             FirstTime = AFF_ALL_FLIP;
         /* A renderer switched since the last frame (the console's `renderer`, the Display page's Renderer row), or a setting that
            empties its target or changes what it draws (Renderer_Redraw: `quality`, ...), has drawn nothing yet: the whole scene drawn again, and with it the terrain the still camera's frames restore. The switch

@@ -25,6 +25,7 @@
 #include "RACESKATE.H" /* RaceSkate_Dir: the skate park's board turns him itself */
 #include "RACESTEAM.H" /* RaceSteam_Zone: the refinery's steam pushes back */
 #include "RACEGLIDE.H" /* RaceGlide_Dir: Beacon Head's clockwork wings turn him in flight */
+#include "RACEAIM.H" /* RaceAim_Pose, RaceAim_HasView: free aim with the laser pistol */
 #ifdef ENABLE_POLY_RECORDING
 #include <SNAPSHOT/POLY_RECORDING.H>
 #endif
@@ -1409,6 +1410,7 @@ void ChangeCube() {
     S32 flagload;
     S32 resume;
 
+    RaceAim_Drop(); // (out of the laser pistol's free aim, the view as it was before it: RACEAIM.CPP)
     APtObj = ptrobj;
     s_cubeFrom = s_cubeMark = SDL_GetPerformanceCounter();
     s_cubeParts[0] = 0;
@@ -5671,7 +5673,10 @@ S32 AffOneObject(T_SORT *pt) {
         if (numobj == NUM_PERSO) RaceMod_BikePose(&ptrobj->Obj, TRUE);
         // (and his car by the trick it does over a jump -- RACEMOD.CPP's RACETRICK.INC)
         if (numobj == NUM_PERSO) RaceMod_TrickPose(&ptrobj->Obj, TRUE);
+        // (and in free aim with the laser pistol held out at what he aims at -- RACEAIM.CPP)
+        if (numobj == NUM_PERSO) RaceAim_Pose(&ptrobj->Obj, TRUE);
         aff = ObjectDisplay(&ptrobj->Obj);
+        if (numobj == NUM_PERSO) RaceAim_Pose(&ptrobj->Obj, FALSE);
         if (numobj == NUM_PERSO) RaceMod_TrickPose(&ptrobj->Obj, FALSE);
         if (numobj == NUM_PERSO) RaceMod_BikePose(&ptrobj->Obj, FALSE);
         if (numobj == NUM_PERSO) RaceSkate_Pose(&ptrobj->Obj, FALSE);
@@ -5745,8 +5750,9 @@ S32 AffOneObject(T_SORT *pt) {
                         if (numobj == NumObjFollow
                                           AND TestNumObjFollow // protec boucle infinie
                                               AND !CameraZone
-                                                  AND !FollowCamBlending()
-                                                      AND !FollowCamObstructHidden()) {
+                                                  AND !RaceAim_HasView()
+                                                      AND !FollowCamBlending()
+                                                          AND !FollowCamObstructHidden()) {
                             TestNumObjFollow = FALSE;
                             FollowCamNoteHidden(3);
                             {
@@ -7976,7 +7982,8 @@ void CheckZoneSce(T_OBJET *ptrobj, U8 numobj) {
                         if (((ptrz->Info7 & ZONE_OBLIGATOIRE)
                                  OR(CubeMode == CUBE_INTERIEUR)
                                      OR(!(ptrz->Info7 & ZONE_ACTIVE) AND AllCameras AND !steering))
-                            AND !(CameraZoneLet == ptrz - ListZone AND CubeMode == CUBE_INTERIEUR AND !CinemaMode)) {
+                            AND !(CameraZoneLet == ptrz - ListZone AND CubeMode == CUBE_INTERIEUR AND !CinemaMode)
+                                AND !RaceAim_HasView()) {
                             CameraZoneNow = (S32)(ptrz - ListZone);
                             SetZoneCamera(ptrz);
                             ptrz->Info7 |= ZONE_ACTIVE;

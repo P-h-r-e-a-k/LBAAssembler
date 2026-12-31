@@ -1232,3 +1232,7 @@ Finish  %s | Arrivée  %s | Ziel  %s | Meta  %s | Arrivo  %s | Chegada  %s
 New record! | Nouveau record ! | Neuer Rekord! | ¡Nuevo récord! | Nuovo record! | Novo recorde!
 The record stands | Le record tient toujours | Der Rekord steht | El récord sigue en pie | Il record resiste | O recorde continua de pé
 Through every gate first! | D'abord toutes les portes ! | Erst durch alle Tore! | ¡Primero todas las puertas! | Prima tutte le porte! | Primeiro todas as portas!
+## Free aim with the laser pistol (RACEAIM.CPP)
+Tap fire: free aim   Hold fire: shoot | Tir bref : visée libre   Maintenir : tirer | Feuer tippen: frei zielen   Halten: schießen | Toca disparo: apuntar libre   Mantén: disparar | Tocca fuoco: mira libera   Tieni premuto: spara | Toque tiro: mira livre   Segure: atirar
+Arrows: aim   Hold fire: shoot | Flèches : viser   Maintenir tir : tirer | Pfeiltasten: zielen   Feuer halten: schießen | Flechas: apuntar   Mantén disparo: disparar | Frecce: mira   Tieni premuto fuoco: spara | Setas: mirar   Segure tiro: atirar
+Tap fire or Esc: stop aiming | Tir bref ou Échap : ne plus viser | Feuer tippen oder Esc: Zielen beenden | Toca disparo o Esc: dejar de apuntar | Tocca fuoco o Esc: smetti di mirare | Toque tiro ou Esc: parar de mirar

@@ -1313,6 +1313,11 @@ Somebody who took a splinter of red crystal on an earlier visit has it put into 
 hits bursts apart in a shower of cogs, springs and plates. If they eat the field bare before all ten are down, the gardener sows it
 again, the hens are wound back up, and Twinsen tries again. Only the laser pistol stops a hen; the magic ball bounces off.
 
+- **The pistol: hold the fire button** to shoot the way he faces.
+- **Tap the fire button** for free aim, with a crosshair: outside the view comes in over his shoulder and the **arrow keys** turn it; in
+  a room, like the field, the arrow keys move the crosshair over the room and he turns to it. The crosshair is red on somebody a bolt
+  hurts. **Hold fire** to shoot at it. **Tap fire again, or Esc,** ends free aim.
+
 **10. The manager again.**
 
 **The manager:** "All ten! And look what was jammed in the last one's works: an old Sup coin. The night the tanker went, someone

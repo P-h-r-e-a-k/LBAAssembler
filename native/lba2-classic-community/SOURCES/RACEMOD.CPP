@@ -432,6 +432,7 @@
 #include "SCENE_EDGE.H" /* the scene's edge: a wall on a car ferry's deck (FerryKeep) */
 #include "RACESKATE.H"
 #include "RACEGLIDE.H"
+#include "RACEAIM.H"    // free aim with the laser pistol: its keys, its crosshair
 #include "RACEDANCE.H"
 #include "RACEHENS.H"
 #include "RACESTEAM.H"
@@ -19833,7 +19834,8 @@ U32 RaceMod_FilterInput(U32 input) {
             }
         }
     }
-    return input;
+    // (the laser pistol's free aim: a tap of the fire button, the arrows, Esc -- RACEAIM.CPP)
+    return RaceAim_Input(input);
 }
 
 // GERELIFE.CPP LM_CINEMA_MODE, LM_PLAY_ACF: no cinema and no film while a race is on -- Twinsen in his car on a track with a start line, or put in it as the scene
@@ -35111,6 +35113,7 @@ void RaceMod_Draw(void) {
     AchToast(TimerRefHR);
     RaceSkate_Draw();   // (the skate park's score and tricks: RACESKATE.CPP)
     RaceGlide_Draw();   // (the flight school's hoops, clock and spring: RACEGLIDE.CPP)
+    RaceAim_Draw();     // (the laser pistol's crosshair in free aim: RACEAIM.CPP)
     RaceHens_Draw();    // (the barley field's count of hens and its barley left: RACEHENS.CPP)
     BowlDraw();
     DartDraw();
