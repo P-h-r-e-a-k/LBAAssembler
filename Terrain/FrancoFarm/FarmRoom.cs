@@ -165,7 +165,7 @@ internal static partial class FarmRoom
 
     private const string Still = "void comportement_0()\n{\n}\n", Stop = "label(0);\nstop();\n";
     // (actor flags: drawn into the background as bricks are, never pre-clipped as a big body may be off the screen by its middle)
-    private const uint ObjBackground = 1u << 13, NoPreClip = 1u << 19;
+    private const uint ObjBackground = 1u << 13, NoPreClip = 1u << 19, ChecksActors = 1u << 0;
 
     public static List<string> Install(string gameDirectory)
     {
@@ -571,19 +571,20 @@ internal static partial class FarmRoom
             {
                 var entity = p.Kind switch { Kind.Ant => template.AntEntity, Kind.Owl => template.OwlEntity, Kind.Hen => template.HenEntity, _ => template.PropEntity };
                 if (entity < 0) { skipped.Add($"{part}: {p.Kind} {p.Generic}"); continue; }
-                var a = Citadel.CitadelProps.Actor(p.Generic, p.X, p.Y, p.Z, p.Beta);
+                var a = Citadel.CitadelProps.Actor(p.Kind == Kind.Ant ? DairyAnt.Facing(p.Generic, p.Beta) : p.Generic, p.X, p.Y, p.Z, p.Beta);
                 a.Entity = entity; a.Anim = p.Anim; a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
                 if (p.Kind == Kind.Backdrop) a.Flags |= ObjBackground | NoPreClip;
                 if (p.Kind == Kind.Stop) a.Flags |= RaceTrackScenes.InvisibleFlag;
                 if (p.Carrier) { a.Flags |= RaceTrackScenes.CarrierFlag; a.Move = 3; }
                 // (a thing lying flat on the floor -- the muck yard's hose: walked over, drawn before whoever stands on it)
                 if (p.WalkOver) a.Armor = RaceTrackStory.WalkOverArmour;
-                // (the ants and owls are walked through; the brooder, a ring of owlets under its lamp on the owls' entity, stops him -- the
-                // user, 2026-12-10: "Farm scene 388 can we make sure everything has collision, this appears not to")
+                // (the ants and the owls stop him, each at its body's box, as the props do -- the user, 2026-12-31: "we also need to make sure
+                // all NPCs including the ants have collision"; walked through until then, but for the brooder. One that walks about is
+                // stopped by him in turn, and goes on when he is out of its way)
                 if (p.Kind is Kind.Ant or Kind.Owl)
                 {
-                    if (!(p.Kind == Kind.Owl && p.Generic == FarmAnimals.OwlBrood)) a.Armor = RaceTrackStory.WalkOverArmour;
                     a.Move = p.Track is null ? 0 : 3;
+                    if (p.Track is not null && p.Track.Contains("goto_point(")) a.Flags |= ChecksActors;
                 }
                 else if (p.Track is not null) a.Move = 3;
                 // (a hen: walked through, never in his way; hit by anything -- its life kept, the engine bursts it: RACEHENS.CPP)

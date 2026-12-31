@@ -38,7 +38,7 @@ internal static partial class FarmAnimals
 
     // the boxes: the owl standing (square: never turned with it); a nest cubby's owl (the cubby, out of anyone's way: the bank's plinth); the
     // repair stand's; the brooder's ring
-    private static readonly short[] OwlBox = { -150, 0, -150, 150, 470, 150 };
+    private static readonly short[] OwlBox = { -190, 0, -190, 190, 470, 190 };
     private static readonly short[] NestOwlBox = { -260, -40, -280, 260, 560, 300 };
     private static readonly short[] OpenedBox = { -260, 0, -260, 260, 760, 260 };
     private static readonly short[] BroodBox = { -820, 0, -820, 820, 600, 820 };

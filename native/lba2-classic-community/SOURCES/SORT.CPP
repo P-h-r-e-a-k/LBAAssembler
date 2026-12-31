@@ -1,5 +1,6 @@
 #include "C_EXTERN.H"
 
+#include <GPU/GPURENDERER.H>
 #include <SVGA/SCREEN.H>
 #include <SYSTEM/LOG.H> // sortlog
 
@@ -215,6 +216,21 @@ static S32 SortFloorFirst(S16 numtype, S32 ymin, S32 ymax) {
     return CubeMode == CUBE_EXTERIEUR || (CubeMode == CUBE_INTERIEUR && ymax - ymin <= 64);
 }
 
+// A thing painted into the room (OBJ_BACKGROUND), on the frame that paints it: AffScene draws it on the frames that redraw the room only, and
+// copies its whole rectangle of the picture into the room's (OBJECT.CPP, CopyBlock) -- with whoever had been drawn there before it. Someone
+// standing behind it as the view was centred stayed in the room as a second one of him, there until the next such frame (the user,
+// 2026-12-31, in the farm's ant byre: "it appears to be leaving a copy of his body that doesn't get over written when he moves"). Drawn
+// before everything that is not painted in, and so as it is on every other frame: under it. Outdoors the sort is by the camera's angle and
+// the view moves on most frames: left as it was. With the room in the GPU's picture nothing is painted in (GpuRenderer_IsSceneInterior).
+static S32 SortPainted(S16 numtype) {
+    if (CubeMode != CUBE_INTERIEUR || GpuRenderer_IsSceneInterior())
+        return FALSE;
+    const S32 type = numtype & ~(SORT_NO_PRECLIP | 1023);
+    if (type != TYPE_OBJ_3D && type != TYPE_OBJ_SPRITE && type != TYPE_OBJ_ANIM_3DS)
+        return FALSE;
+    return (ListObjet[numtype & 1023].Flags & OBJ_BACKGROUND) != 0;
+}
+
 S32 TreeInsert(S16 numtype, S32 posx, S32 posy, S32 posz,
                S32 txmin, S32 tymin, S32 tzmin,
                S32 txmax, S32 tymax, S32 tzmax) {
@@ -302,10 +318,19 @@ S32 TreeInsert(S16 numtype, S32 posx, S32 posy, S32 posz,
     pt = ListTri;
     elem = Base.aElem;
 
+    const S32 paintedNew = SortPainted(numtype);
     const S32 floorNew = SortFloorFirst(numtype, tymin, tymax);
     const S32 actorNew = SortActor(numtype);
     const S32 standNew = SortStanding(numtype);
     for (i = 0; i < Base.cElem; i++, pt++, elem++) {
+        // (a thing painted into the room before every one that is not -- SortPainted)
+        if (paintedNew != SortPainted(pt->NumObj)) {
+            if (paintedNew)
+                BaseAddRelation(i, Base.cElem);
+            else
+                BaseAddRelation(Base.cElem, i);
+            continue;
+        }
         // (a pair ordered by the race-track mod -- RaceMod_DrawnAfter)
         if (actorNew >= 0) {
             const S32 actorOld = SortActor(pt->NumObj);

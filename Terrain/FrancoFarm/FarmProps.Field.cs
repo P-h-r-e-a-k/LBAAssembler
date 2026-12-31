@@ -23,7 +23,7 @@ internal static partial class FarmProps
     public static int BarleyOf(int kind, int state) => BarleyFirst + kind * BarleyStates + state;
     public static int BarleyKindOf(int generic) => (generic - BarleyFirst) / BarleyStates;
     public const int FieldGateNorth = 173, FieldGateSouth = 174, FieldDoor = 175, FieldDoorLeaves = 176, HenShed = 178;
-    public const int StopFieldDoorNorth = 23, StopFieldDoorSouth = 24, StopHenShed = 25;
+    public const int StopFieldDoorNorth = 23, StopFieldDoorSouth = 24;
 
     private static readonly string[] BarleyStateName = { "standing", "pecked over", "eaten bare" };
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> FieldBodies =>
@@ -38,7 +38,6 @@ internal static partial class FarmProps
             (HenShed, "the clockwork hens' shed, its door open", BuildHenShed),
             (StopFieldDoorNorth, "a stop at the field's doorway's post and leaf, north", BuildStop),
             (StopFieldDoorSouth, "a stop at the field's doorway's post and leaf, south", BuildStop),
-            (StopHenShed, "a stop at the hens' shed", BuildStop),
         });
 
     // (a patch's half sizes: along the row, across it)
@@ -54,10 +53,9 @@ internal static partial class FarmProps
         FieldGateSouth => new short[] { -640, 0, 545, -30, 700, 660 },
         // (the doorway in the west wall, drawn as the wall is: its box behind the wall's face, as the north walls' doorways' -- WallBox)
         FieldDoor or FieldDoorLeaves => new short[] { -700, 0, -1, -600, 40, 1 },
-        HenShed => new short[] { -1, 0, -700, 1, 40, -600 },
+        HenShed => new short[] { -860, 0, 0, 860, 1500, 800 },
         StopFieldDoorNorth => new short[] { 0, 0, -1232, 254, 2200, -500 },
         StopFieldDoorSouth => new short[] { 0, 0, 500, 254, 2200, 1232 },
-        StopHenShed => new short[] { -860, 0, 0, 860, 1500, 800 },
         _ => null,
     };
 

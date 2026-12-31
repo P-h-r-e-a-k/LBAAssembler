@@ -40,10 +40,23 @@ internal static class DairyAnt
     private static readonly int[] AntParents = { -1, 0, 1, 2, 1, 4, 1, 1, 0, 0, 9, 0, 11, 0, 13, 0, 15, 0, 17, 0, 19, 0 };
     // modelled big, then made this much smaller: 700 at its back
     private const float AntScale = 0.9f;
-    // its box (the room's axes: square, the same at any turn -- it is placed at angles)
-    public static readonly short[] AntBox = { -480, 0, -480, 480, 780, 480 };
-    // (lying down, its legs folded under it: lower)
-    public static readonly short[] RestingBox = { -480, 0, -480, 480, 620, 480 };
+    // A box never turns with its actor, and an ant is twice as long as it is wide: a generic of its own for each of the eight ways a plain or
+    // a lying one can face, the same body with its box laid along it -- its head's end 960 out, its honeypot's 760; at a slant a square
+    // set forward of its middle. (Square and walked through until 2026-12-31, when the user asked for every animal to stop Twinsen: he was
+    // to his waist in a head or a honeypot before the square did.) The one that walks round has a square all its ways round, a milked one
+    // the old square: nobody gets among the stalls. Its heights: standing, lying with its legs folded under it.
+    public const int AntWalker = 3, FacingFirst = 16;
+    public static int Facing(int generic, int beta) => generic is AntPlain or AntResting ? FacingFirst + (generic == AntResting ? 8 : 0) + (((beta + 256) >> 9) & 7) : generic;
+    private static readonly short[] AntBox = { -480, 0, -480, 480, 780, 480 }, WalkerBox = { -640, 0, -640, 640, 780, 640 };
+    private static short[] FacingBox(bool lying, int eighth)
+    {
+        short high = (short)(lying ? 620 : 780), side = (short)(lying ? 400 : 480);
+        int fx = eighth is 1 or 2 or 3 ? 1 : eighth is 5 or 6 or 7 ? -1 : 0, fz = eighth is 7 or 0 or 1 ? 1 : eighth is 3 or 4 or 5 ? -1 : 0;
+        int fore = fx != 0 && fz != 0 ? 860 : 960, aft = fx != 0 && fz != 0 ? 540 : 760;
+        (short, short) Along(int f) => f > 0 ? ((short)-aft, (short)fore) : f < 0 ? ((short)-fore, (short)aft) : ((short)-side, side);
+        var ((x0, x1), (z0, z1)) = (Along(fx), Along(fz));
+        return new short[] { x0, 0, z0, x1, high, z1 };
+    }
     // how far a resting ant's body is let down onto its folded legs (as built: before AntScale)
     private const float RestDrop = 150;
     // (an animated body's header: the errands' and the salesman's donor)
@@ -470,7 +483,7 @@ internal static class DairyAnt
         var bodyCount = HqrArchive.CountEntries(bodyPath);
         foreach (var e in Lba2EntityTable.Parse(table).Entities)
             if (e.Bodies.FirstOrDefault(b => b.Generic == AntPlain) is { } first && first.Body < bodyCount && bodies.Read(first.Body).AsSpan().SequenceEqual(plain)
-                && e.Anims.Any(x => x.Generic == AntRing))
+                && e.Anims.Any(x => x.Generic == AntRing) && e.Bodies.Any(b => b.Generic == FacingFirst))
                 return (e.Id, $"the farm's dairy ants: entity {e.Id} (this build's already); the bell SAMPLES.HQR {AntBellSample}");
         (table, var entity) = WithNewEntity(table);
         var file = File.ReadAllBytes(bodyPath);
@@ -480,7 +493,13 @@ internal static class DairyAnt
         File.WriteAllBytes(bodyPath, file);
         table = Citadel.CitadelProps.WithBodyBox(table, entity, AntPlain, bodyCount, AntBox);
         table = Citadel.CitadelProps.WithBodyBox(table, entity, AntMilked, bodyCount + 1, AntBox);
-        table = Citadel.CitadelProps.WithBodyBox(table, entity, AntResting, bodyCount + 2, RestingBox);
+        table = Citadel.CitadelProps.WithBodyBox(table, entity, AntResting, bodyCount + 2, FacingBox(true, 0));
+        table = Citadel.CitadelProps.WithBodyBox(table, entity, AntWalker, bodyCount, WalkerBox);
+        for (var k = 0; k < 8; k++)
+        {
+            table = Citadel.CitadelProps.WithBodyBox(table, entity, FacingFirst + k, bodyCount, FacingBox(false, k));
+            table = Citadel.CitadelProps.WithBodyBox(table, entity, FacingFirst + 8 + k, bodyCount + 2, FacingBox(true, k));
+        }
         var anims = AntAnims();
         var animIndex = HqrArchive.CountEntries(animPath);
         var animFile = File.ReadAllBytes(animPath);

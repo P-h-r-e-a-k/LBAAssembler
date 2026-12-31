@@ -171,5 +171,7 @@ internal static partial class ZvCheckCommand
             o.AppendLine($"backdrop {r.Index}: after him from {after} of the {near} places he stands near it");
         }
         DrawOrder(ctx, rows, reached, o);
+        // (the places themselves, every 256: where a test in the engine stands him)
+        o.AppendLine("== places, every 256: " + string.Join(" ", reached.Where(p => p.X % 256 == 0 && p.Z % 256 == 0).Select(p => $"{p.X},{p.Y},{p.Z}")));
     }
 }

@@ -22,8 +22,8 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 //   - the nursery, the east: the larvae's cribs under heat lamps on a board floor, the egg incubator; the calving pens south of it on straw.
 internal static partial class FarmRoom
 {
-    // how near Twinsen is for Action to ring an ant's bell
-    private const int BellReach = 1300;
+    // how near Twinsen is for Action to ring an ant's bell (from beside her box, whichever way she faces, and over the pens' rails)
+    private const int BellReach = 1500;
 
     // ---- the plan (cells)
     private static readonly Area Dairy = new(26, 43, 10, 15), TankPlinth = new(38, 42, 11, 13), DairyDrain = new(27, 36, 15, 15),
@@ -90,15 +90,15 @@ internal static partial class FarmRoom
         foreach (var g in new[] { ParlourModels.PlatformWest, ParlourModels.PlatformEast, ParlourModels.HeadsWest, ParlourModels.HeadsEast, ParlourModels.LineWest, ParlourModels.LineEast })
             yield return new Placement(Kind.Prop, g, ParlourModels.PitMid, floor, ParlourModels.RowMid);
         yield return new Placement(Kind.Backdrop, ParlourModels.PitFloor, ParlourModels.PitMid, floor - ParlourModels.PitDepth, ParlourModels.RowMid);
-        // (stops: the pit's handrail by its steps (a backdrop's box is kept under it), the west milk line's north end over the steps)
-        yield return new Placement(Kind.Stop, FarmProps.StopPitRail, ParlourModels.PitMid, floor - ParlourModels.PitDepth, ParlourModels.RowMid);
+        yield return new Placement(Kind.Prop, ParlourModels.PitRail, ParlourModels.PitRailAt.X, floor - ParlourModels.PitDepth, ParlourModels.PitRailAt.Z);
+        // (a stop: the west milk line's north end over the steps)
         yield return new Placement(Kind.Stop, FarmProps.StopLineNorth, ParlourModels.PitMid, floor, ParlourModels.RowMid);
         yield return new Placement(Kind.Prop, ParlourModels.Front, ParlourModels.PitMid, floor, ParlourModels.FrontZ);
         // ---- the dairy
         var (wx, wz) = ParlourModels.DairyWallAt;
         yield return new Placement(Kind.Backdrop, ParlourModels.DairyWall, wx, floor, wz);
         yield return new Placement(Kind.Backdrop, ParlourModels.DairyWallEast, wx, floor, wz);
-        yield return new Placement(Kind.Stop, FarmProps.StopDairyEnd, wx, floor, wz);
+        yield return new Placement(Kind.Prop, ParlourModels.DairyEnd, ParlourModels.DairyEndAt.X, floor, ParlourModels.DairyEndAt.Z);
         var (tx, tz) = ParlourModels.TankAt;
         yield return new Placement(Kind.Prop, ParlourModels.BulkTank, tx, c.TopAt(tx / 512, tz / 512), tz);
         var (bx, bz) = ParlourModels.BenchAt;
@@ -106,20 +106,24 @@ internal static partial class FarmRoom
         var (yx, yz) = ParlourModels.BoardAt;
         yield return new Placement(Kind.Prop, ParlourModels.YieldBoard, yx, floor, yz, ParlourModels.BoardBeta);
         // ---- the holding pen
-        yield return new Placement(Kind.Backdrop, ParlourModels.PenNorth, ParlourModels.PenMidX, floor, ParlourModels.PenZ0);
+        yield return new Placement(Kind.Prop, ParlourModels.PenNorth, ParlourModels.PenMidX, floor, ParlourModels.PenZ0);
         yield return new Placement(Kind.Prop, ParlourModels.PenWest, ParlourModels.PenX0, floor, ParlourModels.PenMidZ);
         yield return new Placement(Kind.Prop, ParlourModels.PenSouth, ParlourModels.PenMidX, floor, ParlourModels.PenZ1);
         yield return new Placement(Kind.Prop, ParlourModels.PenEast, ParlourModels.PenX1, floor, ParlourModels.PenMidZ);
 
-        // ---- the barn: the feed fence (drawn into the background: the ants eat in front of it), the cubicles' dividers on their bed, the
-        // alleys' scrapers, the barn's fence, the brush, the trough; the lead's straw bales and feed sacks
+        // ---- the barn: the feed fence (the ants eat in front of it; he can get onto the table behind it), the cubicles' dividers on their
+        // bed, the alleys' scrapers (their chains painted on the floor, the background), the barn's fence, the brush, the trough; the lead's
+        // straw bales and feed sacks
         foreach (var (g, z) in new[] { (AntBarn.FeedFenceNorth, AntBarn.FenceZ[0]), (AntBarn.FeedFenceMiddle, AntBarn.FenceZ[1]), (AntBarn.FeedFenceSouth, AntBarn.FenceZ[2]) })
-            yield return new Placement(Kind.Backdrop, g, AntBarn.FenceX, floor, z);
+            yield return new Placement(Kind.Prop, g, AntBarn.FenceX, floor, z);
         var bed = c.TopAt(AntBarn.CubicleX / 512, AntBarn.CubicleZ0 / 512 + 1);
         for (var k = 0; k <= AntBarn.Cubicles; k++)
             yield return new Placement(Kind.Prop, AntBarn.DividerFirst + k, AntBarn.CubicleX, bed, AntBarn.DividerZ(k));
         foreach (var x in new[] { AntBarn.FeedAlleyX, AntBarn.BackAlleyX })
+        {
+            yield return new Placement(Kind.Backdrop, AntBarn.ScraperChain, x, floor, AntBarn.ScraperZ, WalkOver: true);
             yield return new Placement(Kind.Prop, AntBarn.Scraper, x, floor, AntBarn.ScraperZ);
+        }
         yield return new Placement(Kind.Prop, AntBarn.BarnFenceNorth, AntBarn.BarnFenceX, floor, AntBarn.BarnNorthZ);
         yield return new Placement(Kind.Prop, AntBarn.BarnFenceSouth, AntBarn.BarnFenceX, floor, AntBarn.BarnSouthZ);
         yield return new Placement(Kind.Prop, AntBarn.Brush, AntBarn.BrushAt.X, floor, AntBarn.BrushAt.Z);
@@ -136,10 +140,10 @@ internal static partial class FarmRoom
         // (the channel's rails, from its floor)
         yield return new Placement(Kind.Prop, AntMuck.ChannelRails, AntMuck.ChannelAt.X, c.TopAt(AntMuck.ChannelAt.X / 512, AntMuck.ChannelAt.Z / 512), AntMuck.ChannelAt.Z);
 
-        // ---- the nursery: the cribs, the incubator; the hatchling pens' rails (in the background) and their divider
+        // ---- the nursery: the cribs, the incubator; the hatchling pens' rails, north and west, and their divider
         foreach (var (x, z) in AntNursery.CribsAt) yield return new Placement(Kind.Prop, AntNursery.Crib, x, floor, z);
         yield return new Placement(Kind.Prop, AntNursery.Incubator, AntNursery.IncubatorAt.X, floor, AntNursery.IncubatorAt.Z);
-        yield return new Placement(Kind.Backdrop, AntNursery.HatchFence, AntNursery.PensCorner.X, floor, AntNursery.PensCorner.Z);
+        foreach (var g in new[] { AntNursery.HatchFence, AntNursery.HatchFenceWest }) yield return new Placement(Kind.Prop, g, AntNursery.PensCorner.X, floor, AntNursery.PensCorner.Z);
         yield return new Placement(Kind.Prop, AntNursery.HatchDivider, AntNursery.DividerAt.X, floor, AntNursery.DividerAt.Z);
 
         // ---- the ants in the stalls (on the main level, their honeypots over the pit's edges)
@@ -160,14 +164,15 @@ internal static partial class FarmRoom
         foreach (var (x, z, beta, anim) in new[] { (15300, gate, 1536, DairyAnt.AntStand), (19000, gate, 1536, DairyAnt.AntChew),
                                                    (14990, ParlourModels.PenMidZ - 48, 3584, DairyAnt.AntChew), (19300, ParlourModels.LickZ + 550, 1536, DairyAnt.AntChew) })
             yield return new Placement(Kind.Ant, DairyAnt.AntPlain, x, floor, z, beta, anim, BellLife(), StandTrack(anim));
-        var round = new[] { (18300, 18200), (18300, 20000), (16400, 20000), (16400, 18200) }.Select(p => c.Point(p.Item1, floor, p.Item2)).ToArray();
-        yield return new Placement(Kind.Ant, DairyAnt.AntPlain, 16400, floor, 18200, 1024, DairyAnt.AntWalk, BellLife(),
+        var round = new[] { (17900, 18450), (17900, 19950), (16550, 19950), (16550, 18450) }.Select(p => c.Point(p.Item1, floor, p.Item2)).ToArray();
+        yield return new Placement(Kind.Ant, DairyAnt.AntWalker, 16550, floor, 18450, 1024, DairyAnt.AntWalk, BellLife(),
             "label(0);\n" + $"anim({DairyAnt.AntWalk});\n" + string.Concat(round.Select(p => $"goto_point({p});\n")) + "goto(label_0);\n\n" +
             $"label(1);\nanim({DairyAnt.AntRing});\nwait_anim();\ngoto(label_0);\n");
 
-        // ---- the barn's ants: lying in every other cubicle (on the bed), eating at the feed fence (their heads through the headlocks), one
-        // at the brush, one lying in the straw yard
-        foreach (var (east, k) in new[] { (false, 0), (false, 2), (false, 4), (true, 1), (true, 3), (true, 5) })
+        // ---- the barn's ants: lying in four of the cubicles (on the bed; the third and the fifth left empty, the ways across it to the feed
+        // alley between the ants eating there), eating at the feed fence (their heads through the headlocks), one at the brush, three
+        // lying in the straw yard
+        foreach (var (east, k) in new[] { (false, 0), (true, 1), (false, 3), (true, 5) })
         {
             var (x, z, beta) = AntBarn.LyingAt(east, k);
             yield return new Placement(Kind.Ant, DairyAnt.AntResting, x, bed, z, beta, DairyAnt.AntStand, BellLife(), StandTrack(DairyAnt.AntStand));
@@ -175,7 +180,8 @@ internal static partial class FarmRoom
         foreach (var z in new[] { 11300, 15500, 19700 })
             yield return new Placement(Kind.Ant, DairyAnt.AntPlain, AntBarn.FenceX + 680, floor, z, 3072, DairyAnt.AntChew, BellLife(), StandTrack(DairyAnt.AntChew));
         yield return new Placement(Kind.Ant, DairyAnt.AntPlain, AntBarn.BrushAt.X - 1400, floor, AntBarn.BrushAt.Z + 100, 1024, DairyAnt.AntStand, BellLife(), StandTrack(DairyAnt.AntStand));
-        yield return new Placement(Kind.Ant, DairyAnt.AntResting, 11300, floor, 20200, 512, DairyAnt.AntStand, BellLife(), StandTrack(DairyAnt.AntStand));
+        foreach (var (x, z, beta) in new[] { (11300, 20200, 512), (11500, 11300, 1536), (11400, 13700, 512) })
+            yield return new Placement(Kind.Ant, DairyAnt.AntResting, x, floor, z, beta, DairyAnt.AntStand, BellLife(), StandTrack(DairyAnt.AntStand));
         // ---- the nursery's: a nurse at the cribs; two hatchlings in their pens
         yield return new Placement(Kind.Ant, DairyAnt.AntPlain, 22000, floor, 11700, 1024, DairyAnt.AntStand, BellLife(), StandTrack(DairyAnt.AntStand));
         yield return new Placement(Kind.Ant, DairyAnt.AntResting, 23000, floor, 19500, 512, DairyAnt.AntStand, BellLife(), StandTrack(DairyAnt.AntStand));

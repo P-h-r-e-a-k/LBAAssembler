@@ -15,7 +15,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 internal static partial class FarmProps
 {
     public const int StopStairJambWest = 11, StopStairJambEast = 12, StopStairRail = 13, StopDoorWest = 14, StopDoorEast = 15, StopMainPost = 16,
-        StopMainDrop = 17, StopCabinetDoor = 18, StopDairyEnd = 19, StopMuckTools = 20, StopPitRail = 21, StopLineNorth = 22, StopFieldGate = 26;
+        StopMainDrop = 17, StopCabinetDoor = 18, StopMuckTools = 20, StopLineNorth = 22, StopFieldGate = 26;
 
     private static IEnumerable<(int Generic, string Name, Func<byte[], Body> Build)> StopBodies => new (int, string, Func<byte[], Body>)[]
     {
@@ -27,9 +27,7 @@ internal static partial class FarmProps
         (StopMainPost, "a stop at a post of the grow floor's main", BuildStop),
         (StopMainDrop, "a stop at a drop of the grow floor's main to a tall bed", BuildStop),
         (StopCabinetDoor, "a stop at the owl parts cabinet's open drawer", BuildStop),
-        (StopDairyEnd, "a stop at the dairy wall's west end", BuildStop),
         (StopMuckTools, "a stop at the muck yard's hose reel", BuildStop),
-        (StopPitRail, "a stop at the milking pit's handrail by its steps", BuildStop),
         (StopLineNorth, "a stop at the west milk line's north end over the pit's steps", BuildStop),
         (StopFieldGate, "a stop across the barley field's gate", BuildStop),
     };
@@ -48,14 +46,10 @@ internal static partial class FarmProps
         StopMainDrop => new short[] { -50, 0, -48, 50, 2100, 48 },
         // (the parts cabinet (a backdrop at the north wall): the drawer standing open, x 8..217, out to 780 past its box's 560)
         StopCabinetDoor => new short[] { 6, 0, 556, 220, 2100, 782 },
-        // (the dairy wall's west end: its return south, x -4290..-4150 from z 700 (its box's edge) to 2300 -- its last 400 south left
-        // walked through: the way round it into the muck yard, between it and the channel's rails, is no wider than that)
-        StopDairyEnd => new short[] { -4292, 0, 696, -4148, 2750, 2300 },
         // (the muck yard: the hose reel on the rock west of the heap's box, from the rock (the heap's origin a brick up))
         StopMuckTools => new short[] { -2034, -256, -512, -1366, 1000, -185 },
-        // (the milking pit's handrail along its steps' east side, from the pit's floor; and the west line's north end, the length of the
-        // line's own box (ParlourModels.Box) left off so the steps stay open under it)
-        StopPitRail => new short[] { -82, 0, -3386, 17, 1240, -2468 },
+        // (the west milk line's north end, the length of the line's own box (ParlourModels.Box) left off so the pit's steps stay open under
+        // it)
         StopLineNorth => new short[] { -848, 0, -3584, -768, 2400, -2640 },
         // (the barley field's gate: across the way between its two open halves, just inside the rim -- FarmRoom.Pistol.cs)
         StopFieldGate => new short[] { -110, 0, -545, -40, 1600, 545 },

@@ -7,11 +7,12 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 // The ant floor's nursery and hatchling pens (the east, FarmRoom.Ants.cs's plan) -- the farm's calf hutches and calving pens, for ants:
 // the brood's cribs (raised timber tubs on legs, straw in them, the fat cream larvae curled in the straw, a honey bowl on each rim) under a
 // gantry of red heat lamps; the egg incubator (its window full of trays of eggs, its display and dials); south of them the hatchlings'
-// pens on straw, an L of rails round them (drawn into the background: the young ants stand in front of it) and a fence between the two
-// pens (its box a thin slice along it) with a rack of honey-soaked straw, a bowl, a lamp post with two heat lamps.
+// pens on straw, an L of rails round them (a body to each side of it, its box a thin slice along it: he walks behind both, the young ants
+// stand in front of both -- one body drawn into the background until 2026-12-31, he was drawn over its rails) and a fence between the two
+// pens (its box a thin slice too) with a rack of honey-soaked straw, a bowl, a lamp post with two heat lamps.
 internal static class AntNursery
 {
-    public const int Crib = 75, Incubator = 76, HatchFence = 77, HatchDivider = 78;
+    public const int Crib = 75, Incubator = 76, HatchFence = 77, HatchDivider = 78, HatchFenceWest = 203;
 
     // ---- the plan (the room's units): the cribs' gantries' middles, the incubator's, the hatchling pens' corner (their north-west: the L
     // of rails from it east and south) and their divider's middle
@@ -28,7 +29,8 @@ internal static class AntNursery
     {
         (Crib, "the nursery's cribs and their heat lamps", BuildCribs),
         (Incubator, "the nursery's egg incubator", BuildIncubator),
-        (HatchFence, "the hatchling pens' rails", BuildPensFence),
+        (HatchFence, "the hatchling pens' rails, north", h => BuildPensFence(h, false)),
+        (HatchFenceWest, "the hatchling pens' rails, west, and their gate", h => BuildPensFence(h, true)),
         (HatchDivider, "the hatchling pens' divider", BuildPensDivider),
     };
 
@@ -37,7 +39,8 @@ internal static class AntNursery
     {
         Crib => new short[] { -1460, 0, -420, 1460, 760, 540 },
         Incubator => new short[] { -540, 0, -380, 540, 1900, 380 },
-        HatchFence => new short[] { 0, 0, -40, PensEast - 42 * 512, 1100, PensSouth - 32 * 512 },
+        HatchFence => new short[] { -40, 0, -40, PensEast - 42 * 512, 1100, 40 },
+        HatchFenceWest => new short[] { -40, 0, 40, 40, 1100, PensSouth - 32 * 512 },
         HatchDivider => new short[] { -50, 0, -DividerHalf, 50, 1100, DividerHalf },
         _ => null,
     };
@@ -142,17 +145,23 @@ internal static class AntNursery
     }
 
     // ================================================================================================================================
-    // The hatchling pens' rails (the origin their north-west corner on the floor): along the north from it east to the room's rim and down
-    // the west from it south to the rim -- posts, three rails -- a gate in the west side, the pens' board on the north rails facing in
-    private static Body BuildPensFence(byte[] header)
+    // The hatchling pens' rails (the origin their north-west corner on the floor): along the north from it east to the room's rim, and (the
+    // other body) down the west from it south to the rim -- posts, three rails -- a gate in the west side, the pens' board on the north
+    // rails facing in
+    private static Body BuildPensFence(byte[] header, bool west)
     {
-        const string name = "the hatchling pens' rails";
+        var name = west ? "the hatchling pens' rails, west" : "the hatchling pens' rails, north";
         var m = Mesh(name);
         float east = PensEast - PensCorner.X - 40, south = PensSouth - PensCorner.Z - 40;
-        for (var x = 40f; x < east; x += 1020) Post(m, new Vector3(x, 0, 0), 1080, 36, Galv, 6);
+        if (!west)
+        {
+            for (var x = 40f; x < east; x += 1020) Post(m, new Vector3(x, 0, 0), 1080, 36, Galv, 6);
+            foreach (var rh in new[] { 340f, 660f, 980f }) Pipe(m, 22, Galv, 6, 0, -1, new Vector3(east, rh, 0), new Vector3(0, rh, 0));
+            Sign(m, new Vector3(2600, 1200, 30), Z, 1100, 220, Board, "HATCHLINGS", 22, 4 * 16 + 2, TimberDark);
+            return Done(m, header, name);
+        }
         for (var z = 1060f; z < south; z += 1100) Post(m, new Vector3(0, 0, z), 1080, 36, Galv, 6);
-        foreach (var rh in new[] { 340f, 660f, 980f })
-            Pipe(m, 22, Galv, 6, 60, -1, new Vector3(east, rh, 0), new Vector3(0, rh, 0), new Vector3(0, rh, 2000));
+        foreach (var rh in new[] { 340f, 660f, 980f }) Pipe(m, 22, Galv, 6, 0, -1, new Vector3(0, rh, 0), new Vector3(0, rh, 2000));
         // the west side's gate (shut), the rails on south of it
         const float G0 = 2100, G1 = 3300;
         Pipe(m, 20, RedPaint, 6, 50, 8, new Vector3(20, 140, G0), new Vector3(20, 960, G0), new Vector3(20, 960, G1), new Vector3(20, 140, G1), new Vector3(20, 140, G0 + 20));
@@ -160,7 +169,6 @@ internal static class AntNursery
         Post(m, new Vector3(0, 0, G0 - 60), 1080, 36, Galv, 6);
         Post(m, new Vector3(0, 0, G1 + 60), 1080, 36, Galv, 6);
         foreach (var rh in new[] { 340f, 660f, 980f }) Pipe(m, 22, Galv, 6, 0, -1, new Vector3(0, rh, G1 + 60), new Vector3(0, rh, south));
-        Sign(m, new Vector3(2600, 1200, 30), Z, 1100, 220, Board, "HATCHLINGS", 22, 4 * 16 + 2, TimberDark);
         return Done(m, header, name);
     }
 

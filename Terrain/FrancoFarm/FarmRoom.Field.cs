@@ -123,8 +123,7 @@ internal static partial class FarmRoom
         // ---- the lamp posts
         foreach (var (lx, lz) in FieldLamps()) yield return new Placement(Kind.Prop, FarmProps.LampPost, lx, y, lz);
         // ---- the yard: the hens' shed on the north wall, its door open; the gardener's things; a lamp post
-        yield return new Placement(Kind.Backdrop, FarmProps.HenShed, ShedX, y, NorthFace);
-        yield return new Placement(Kind.Stop, FarmProps.StopHenShed, ShedX, y, NorthFace);
+        yield return new Placement(Kind.Prop, FarmProps.HenShed, ShedX, y, NorthFace);
         yield return new Placement(Kind.Prop, FarmProps.FeedSacks, WestFace + 900, y, NorthFace + 4300);
         yield return new Placement(Kind.Prop, FarmProps.HayBales, WestFace + 1500, y, SouthEdge - 2600);
         yield return new Placement(Kind.Prop, FarmProps.Wheelbarrow, WestFace + 3300, y, SouthEdge - 1500, 3400);

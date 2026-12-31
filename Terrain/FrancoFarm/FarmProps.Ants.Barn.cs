@@ -15,7 +15,7 @@ namespace LBAAssembler.Terrain.FrancoFarm;
 internal static class AntBarn
 {
     public const int FeedFenceNorth = 57, FeedFenceMiddle = 58, FeedFenceSouth = 59, DividerFirst = 60, DividerLast = 66, Scraper = 67,
-        BarnFenceNorth = 68, BarnFenceSouth = 69, Brush = 70, CrossTrough = 71;
+        BarnFenceNorth = 68, BarnFenceSouth = 69, Brush = 70, CrossTrough = 71, ScraperChain = 202;
 
     // ---- the plan (the room's units)
     // the feed fence's line (the feed table's east edge) and its three bodies' middles along it (each FenceHalf either side)
@@ -54,6 +54,7 @@ internal static class AntBarn
             (FeedFenceMiddle, "the barn's feed fence, middle", h => BuildFeedFence(h, 1)),
             (FeedFenceSouth, "the barn's feed fence, south", h => BuildFeedFence(h, 2)),
             (Scraper, "an alley scraper and its drive", BuildScraper),
+            (ScraperChain, "an alley scraper's chain along its groove", BuildScraperChain),
             (BarnFenceNorth, "the barn's fence, north, and the footbath", h => BuildBarnFence(h, false)),
             (BarnFenceSouth, "the barn's fence, south", h => BuildBarnFence(h, true)),
             (Brush, "the ants' brush", BuildBrush),
@@ -67,6 +68,7 @@ internal static class AntBarn
         FeedFenceNorth or FeedFenceMiddle or FeedFenceSouth => new short[] { -700, 0, -FenceHalf, 80, 1400, FenceHalf },
         >= DividerFirst and <= DividerLast => new short[] { -1536, 0, -60, 1536, 1150, 60 },
         Scraper => new short[] { -768, 0, -320, 768, 640, 636 },
+        ScraperChain => new short[] { -20, 0, 460, 20, 30, 13200 },
         BarnFenceNorth => new short[] { -50, 0, -BarnNorthHalf, 50, 1100, BarnNorthHalf },
         BarnFenceSouth => new short[] { -50, 0, -BarnSouthHalf, 50, 1100, BarnSouthHalf },
         Brush => new short[] { -814, 0, -260, 260, 2100, 260 },
@@ -190,8 +192,7 @@ internal static class AntBarn
         HotelKit.Cushion(m, new Vector3(0, 70, -190), new Vector3(W + 20, 90, 150), 2.2f, Dung, 10, 4);
         foreach (var (x, z) in new[] { (-380f, -230f), (140f, -260f), (460f, -200f) })
             HotelKit.Cushion(m, new Vector3(x, 130, z), new Vector3(110, 60, 90), 2.2f, DungWet, 6, 3);
-        // the chain back along the alley's groove (to its return wheel at the far end)
-        Pipe(m, 14, SteelDark, 4, 0, -1, new Vector3(0, 40, 460), new Vector3(0, 14, 1200), new Vector3(0, 12, 13200));
+        // (its chain back along the alley is BuildScraperChain's)
         // the drive in the east corner: the gear motor on its plinth, the sprocket's guard, the control box on a post
         var d = new Vector3(W - 40, 0, -60);
         Hard(m, d + new Vector3(0, 60, 0), new Vector3(300, 120, 380), 14, Concrete);
@@ -206,6 +207,18 @@ internal static class AntBarn
         HotelKit.Lathe(m, box + new Vector3(0, 40, 60), Z, X, Y, new[] { (0f, 0f), (46f, 0f), (46f, 30f), (34f, 44f), (0f, 48f) }, 8, _ => RedPaint);
         foreach (var (lx, c) in new[] { (-60f, LedGreen), (60f, GlowAmber) })
             Lit(m, c, Z, box + new Vector3(lx - 18, 84, 61), box + new Vector3(lx + 18, 84, 61), box + new Vector3(lx + 18, 112, 61), box + new Vector3(lx - 18, 112, 61));
+        return Done(m, header, name);
+    }
+
+    // The scraper's chain back along the alley's groove, to its return wheel at the far end (the scraper's origin): painted into the
+    // background, walked over. In the scraper's own body until 2026-12-31: the scraper's drawing then took in the whole alley and the
+    // straw bed beside it, and the bricks the engine puts back over a thing's drawing -- those in front of the scraper's own place --
+    // came over whoever stood on the bed's straw (the user: "We need to check the draw order in the ant farm", Twinsen in it to his waist)
+    private static Body BuildScraperChain(byte[] header)
+    {
+        const string name = "an alley scraper's chain";
+        var m = Mesh(name);
+        Pipe(m, 14, SteelDark, 4, 0, -1, new Vector3(0, 40, 460), new Vector3(0, 14, 1200), new Vector3(0, 12, 13200));
         return Done(m, header, name);
     }
 

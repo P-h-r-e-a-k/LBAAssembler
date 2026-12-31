@@ -133,14 +133,14 @@ internal static partial class ArcadeRoom
         new(ArcadeLine.WackWannie, 223, 0, 16850, 18150, 1024),
     };
 
-    // The people into the scene: their actors (each its life a word for Twinsen on Action, `say` its line's text), nobody in anyone's way
+    // The people into the scene: their actors (each its life a word for Twinsen on Action, `say` its line's text), solid, and nobody in anyone's way
     private static void AddPeople(SceneModel model, Dictionary<int, (string Life, string Track)> texts, Func<ArcadeLine, int> say)
     {
         foreach (var p in Cast)
         {
             var a = SceneOps.BlankActor(SceneGame.Lba2, p.X, p.Y, p.Z, p.Entity);
             a.Body = p.Body > 127 ? (sbyte)p.Body : p.Body; a.Anim = p.Anim; a.Beta = p.Beta; a.Flags = 0x1000;
-            a.Armor = RaceTrackStory.WalkOverArmour; a.LifePoints = -1; a.Move = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
+            a.Armor = 51; a.LifePoints = -1; a.Move = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
             a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
             texts[SceneOps.AddActor(model, a)] = ($@"void comportement_0()
 {{

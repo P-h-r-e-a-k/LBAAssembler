@@ -14,6 +14,7 @@ namespace ScriptRoundTrip;
 //     the truth;
 //   - the order the engine draws them in: SORT.CPP TreeInsert's for an interior with the two boxes (Twinsen first, the prop inserted after:
 //     vb = max(his min - its max) - max(its min - his max) on the three axes; vb > 0 the prop first, he over it; vb < 0 it after him, over him).
+//     A backdrop always first: painted into the room, he is over it wherever he stands (2026-12-31).
 // A place counts HIDES-HIM when the prop is drawn after him but only parts of it behind him overlap him (he shows behind it -- the user's
 // complaint), SHOWS-THROUGH when it is drawn first though parts in front of him overlap him (he shows in front of what should hide him), MIXED
 // when parts in front and behind both overlap him (no order is right for a painter: a prop he walks into or under). Per prop: the counts, the
@@ -78,6 +79,8 @@ internal static partial class ZvCheckCommand
                 int dxa = q.X0 - (x + hx1), dya = q.Y0 - (y + hy1), dza = q.Z0 - (z + hz1);
                 int dxb = (x + hx0) - q.X1, dyb = (y + hy0) - q.Y1, dzb = (z + hz0) - q.Z1;
                 var vb = Math.Max(dxb, Math.Max(dyb, dzb)) - Math.Max(dxa, Math.Max(dya, dza));
+                // (a backdrop is painted into the room before anyone: SORT.CPP SortPainted -- he is over it wherever he stands)
+                if (backdrop) vb = 1;
                 var propAfter = vb < 0;
                 if (front && behind) mixed++;
                 else if (behind && propAfter) { hides++; if (hideAt.Count < 4) hideAt.Add($"({x},{y},{z})"); }

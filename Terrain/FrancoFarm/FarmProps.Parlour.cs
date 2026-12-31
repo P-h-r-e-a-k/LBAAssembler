@@ -30,7 +30,7 @@ internal static class ParlourModels
 {
     // ---- the bodies
     public const int PlatformWest = 40, PlatformEast = 41, HeadsWest = 42, HeadsEast = 43, LineWest = 44, LineEast = 45, DairyWall = 46,
-        BulkTank = 47, DairyBench = 48, YieldBoard = 49, PenNorth = 50, PenWest = 51, PenSouth = 52, PenEast = 53, DairyWallEast = 54, PitFloor = 55,
+        BulkTank = 47, DairyBench = 48, YieldBoard = 49, PenNorth = 50, PenWest = 51, PenSouth = 52, PenEast = 53, DairyWallEast = 54, PitFloor = 55, DairyEnd = 204, PitRail = 205,
         Front = 56;
 
     // ---- the plan (the room's units; heights from the main level). The pit: cells x 32-34, z 18-31 (FarmRoom.Ants: Pit)
@@ -47,6 +47,8 @@ internal static class ParlourModels
     private const float MilkLineH = 1906, PulseLineH = 2106, JarBottom = 470, JarTop = 900;
     // the dairy: its wall's face, the receiving jar; where the dairy's things stand
     public const int DairyZ = FarmRoom.NorthFace, ReceiverX = 17400, ReceiverZ = 5500;
+    // (the dairy's low west wall's middle; the pit's handrail's, its steps' east side: each a body of its own, FarmRoom.Ants.cs)
+    public static readonly (int X, int Z) DairyEndAt = (13380, DairyZ + 1350), PitRailAt = (PitWest + 740, FrontZ + 500);
     public static readonly (int X, int Z) DairyWallAt = (17600, DairyZ), TankAt = (20660, 6380), BenchAt = (14500, 7350), BoardAt = (15850, 7650);
     public const int BoardBeta = 0;
     // the holding pen: its fences' lines (cells x 28-38, z 32-41)
@@ -76,11 +78,13 @@ internal static class ParlourModels
         (LineEast, "the parlour's east milk line", h => BuildLine(h, true)),
         (DairyWall, "the dairy's wall, west", h => BuildDairyWall(h, false)),
         (DairyWallEast, "the dairy's wall, east", h => BuildDairyWall(h, true)),
+        (DairyEnd, "the dairy's low wall, its west end", BuildDairyEnd),
         (BulkTank, "the dairy's bulk milk tank", BuildTank),
         (DairyBench, "the dairy's bench and churns", BuildBench),
         (YieldBoard, "the parlour's yield board", BuildBoard),
         (PenNorth, "the holding pen's gates", BuildPenNorth),
         (PitFloor, "the milking pit's floor and steps", BuildPitFloor),
+        (PitRail, "the milking pit's handrail by its steps", BuildPitRail),
         (PenWest, "the holding pen's west rails and water trough", BuildPenWest),
         (PenSouth, "the holding pen's south rails", BuildPenSouth),
         (PenEast, "the holding pen's east rails and sugar lick", BuildPenEast),
@@ -104,6 +108,10 @@ internal static class ParlourModels
         DairyWall => new short[] { -4200, 0, 0, -350, 2700, 700 },
         DairyWallEast => new short[] { -450, 0, 0, 4800, 2700, 700 },
         PitFloor => new short[] { PitWest - PitMid, -16, -RowHalf, PitEast - PitMid, 0, RowHalf },
+        // (the low wall's last 400 south left walked through: the way round it into the muck yard, between it and the channel's rails, is no
+        // wider than that)
+        DairyEnd => new short[] { -72, 0, -1250, 72, 2750, 950 },
+        PitRail => new short[] { -54, 0, -302, 45, 1240, 616 },
         BulkTank => new short[] { -1300, 0, -650, 1450, 2300, 700 },
         DairyBench => new short[] { -850, 0, -400, 850, 1300, 400 },
         YieldBoard => new short[] { -560, 0, -120, 560, 2000, 120 },
@@ -360,7 +368,7 @@ internal static class ParlourModels
     // The dairy's wall (drawn into the background: nobody walks behind it): white tiles with a blue band along the rock, a steel trim and
     // a skirting; on the west half the hose reel, the wash troughs (deep steel, two taps, water in them, a cluster on the jetter rack), the
     // vacuum pump on its plinth (its motor, the pump, the belt guard, the interceptor vessel and its gauge, the vacuum pipe up the wall, the
-    // regulator on it), a low tiled wall closing the dairy from the muck yard; on the east half the receiving jar (a glass globe, the milk
+    // regulator on it); on the east half the receiving jar (a glass globe, the milk
     // in it, the two milk lines into its top) over the milk pump, the plate cooler and the pipe on to the bulk tank, the tank's cooling unit
     // on the wall over it, the wash unit (a water heater, the detergent drums, its pump and dosing lines)
     // (in two bodies, each within the engine's 1,100 points)
@@ -399,16 +407,6 @@ internal static class ParlourModels
         Bar(m, W(X0, Top + 20, WallZ + 48), W(X1, Top + 20, WallZ + 48), Z, 104, 60, 18, Steel);
         Bar(m, W(X0, 50, WallZ + 40), W(X1, 50, WallZ + 40), Z, 80, 100, 30, SteelDark);
         if (east) { DairyEast(m, W, WallZ); return Done(m, header, name); }
-
-        // the low tiled wall at the dairy's west end (between it and the muck yard): a wall a tile thick, a kerb along its foot, a
-        // chamfered steel capping, a capped pier at its end
-        const float EndX = 13380;
-        HotelKit.Tiles(m, Tile, X, W(EndX + 60, 0, WallZ), W(EndX + 60, 0, DairyZ + 2700), W(EndX + 60, 900, DairyZ + 2700), W(EndX + 60, 900, WallZ), 7, 2,
-            (i, j) => j == 0 ? 3 * 16 + 3 : (i + j) % 2 == 0 ? 3 * 16 + 6 : 3 * 16 + 5);
-        Bar(m, W(EndX + 76, 40, WallZ + 90), W(EndX + 76, 40, DairyZ + 2610), X, 40, 80, 22, SteelDark);
-        Bar(m, W(EndX + 4, 936, WallZ), W(EndX + 4, 936, DairyZ + 2620), X, 152, 72, 20, Steel);
-        HotelKit.BevelBox(m, W(EndX + 4, 480, DairyZ + 2700 - 80), new Vector3(152, 960, 160), 22, Tile);
-        HotelKit.BevelBox(m, W(EndX + 4, 985, DairyZ + 2700 - 80), new Vector3(176, 50, 184), 14, Steel, SteelBright);
 
         // the hose reel: a bracket, the drum's flanges, the green hose wound on it and hanging down to its nozzle on the floor
         var reel = W(13780, 1500, WallZ);
@@ -451,6 +449,25 @@ internal static class ParlourModels
         Pipe(m, 34, Galv, 6, 160, -1, W(IntX, 880, IntZ), W(IntX, 1500, IntZ), W(IntX, 1700, WallZ + 120), W(IntX, 2450, WallZ + 120), W(14250, 2450, WallZ + 120));
         Dial(m, W(IntX, 1260, IntZ + 40), Z, Y, 80, -0.9f);
         HotelKit.Turned(m, W(15400, 2450 + 30, WallZ + 120), new[] { (0f, 0f), (22f, 0f), (22f, 140f), (60f, 150f), (60f, 220f), (0f, 230f) }, 6, Copper);
+        return Done(m, header, name);
+    }
+
+    // The low tiled wall at the dairy's west end (between it and the muck yard; its middle the origin): a wall a tile thick, a kerb along its
+    // foot, a chamfered steel capping, a capped pier at its end. A body of its own, sorted with whoever is about it: he walks behind it, in
+    // the muck yard, and in the dairy wall's body, drawn into the background, he was drawn over it (2026-12-31)
+    private static Body BuildDairyEnd(byte[] header)
+    {
+        const string name = "the dairy's low wall, its west end";
+        var m = Mesh(name);
+        var (ox, oz) = DairyEndAt;
+        Vector3 W(float x, float h, float z) => new(x - ox, h, z - oz);
+        const float WallZ = DairyZ + 8, EndX = 13380;
+        HotelKit.Tiles(m, Tile, X, W(EndX + 60, 0, WallZ), W(EndX + 60, 0, DairyZ + 2700), W(EndX + 60, 900, DairyZ + 2700), W(EndX + 60, 900, WallZ), 7, 2,
+            (i, j) => j == 0 ? 3 * 16 + 3 : (i + j) % 2 == 0 ? 3 * 16 + 6 : 3 * 16 + 5);
+        Bar(m, W(EndX + 76, 40, WallZ + 90), W(EndX + 76, 40, DairyZ + 2610), X, 40, 80, 22, SteelDark);
+        Bar(m, W(EndX + 4, 936, WallZ), W(EndX + 4, 936, DairyZ + 2620), X, 152, 72, 20, Steel);
+        HotelKit.BevelBox(m, W(EndX + 4, 480, DairyZ + 2700 - 80), new Vector3(152, 960, 160), 22, Tile);
+        HotelKit.BevelBox(m, W(EndX + 4, 985, DairyZ + 2700 - 80), new Vector3(176, 50, 184), 14, Steel, SteelBright);
         return Done(m, header, name);
     }
 
@@ -705,7 +722,7 @@ internal static class ParlourModels
     }
 
     // ================================================================================================================================
-    // The holding pen's north side (drawn into the background: the waiting ants are always in front of it): the gates at the rows' rear
+    // The holding pen's north side (a thin box: the waiting ants before it, whoever is in the lanes past its ends behind it): the gates at the rows' rear
     // ends (the ants go in to be milked by them) and across the pit's south end, galvanised posts and rails between
     private static Body BuildPenNorth(byte[] header)
     {
@@ -731,7 +748,7 @@ internal static class ParlourModels
     }
 
     // The pit's floor (drawn into the background, its box flat: placed on the pit's floor): the steps down into it at its north end (in its
-    // west half: treads with steel nosings, a handrail), the yellow lines along its walls' feet, the drain's puddle, a coiled hose by its
+    // west half: treads with steel nosings; their handrail is BuildPitRail's), the yellow lines along its walls' feet, the drain's puddle, a coiled hose by its
     // south end, a bucket and the teat dip's drum by its west wall, the milker's stool
     private static Body BuildPitFloor(byte[] header)
     {
@@ -747,9 +764,6 @@ internal static class ParlourModels
             Hard(m, W((StepX0 + StepX1) / 2, h / 2, (z0 + Pz1 * 0 + z1) / 2 + 0), new Vector3(StepX1 - StepX0, h, z1 - z0), 10, Concrete);
             Bar(m, W(StepX0, h + 4, z1 - 10), W(StepX1, h + 4, z1 - 10), Z, 30, 16, 4, Yellow);
         }
-        Pipe(m, 20, Steel, 8, 120, 10, W(StepX1 + 40, PitDepth + 900, Pz0 - 40), W(StepX1 + 40, PitDepth + 900, Pz0 + 40), W(StepX1 + 40, 900, Pz0 + 900), W(StepX1 + 40, 900, Pz0 + 1100));
-        foreach (var (sz, sh) in new[] { (Pz0 + 380f, 384f), (Pz0 + 1080f, 0f) })
-            Post(m, W(StepX1 + 40, sh, sz), PitDepth + 900 - sh - (sz - Pz0) * 0.6f + 20, 24, Steel, 6);
         // the yellow lines at the walls' feet, the puddle by the drain
         // (kerbs, not paint: a chamfered yellow strip along each wall's foot, its slope catching the light)
         foreach (var lx in new[] { PitWest + 40f, PitEast - 70f })
@@ -777,6 +791,19 @@ internal static class ParlourModels
         HotelKit.Lathe(m, drum, Y, X, Z, new[] { (0f, 0f), (170f, 0f), (180f, 20f), (180f, 200f), (186f, 220f), (180f, 240f), (180f, 640f), (166f, 660f), (0f, 660f) }, 10, _ => BluePaint);
         Pipe(m, 16, SteelDark, 5, 0, 0, drum + new Vector3(60, 660, 0), drum + new Vector3(60, 900, 0));
         Pipe(m, 12, SteelDark, 4, 30, 0, drum + new Vector3(60, 880, 0), drum + new Vector3(140, 880, 0), drum + new Vector3(170, 830, 0));
+        return Done(m, header, name);
+    }
+
+    // The steps' handrail, on their open side (its place PitRailAt on the pit's floor): the rail down from the main level, its two posts. A
+    // body of its own, sorted with whoever is about it (in the background until 2026-12-31: he was drawn over it from behind the pit's end)
+    private static Body BuildPitRail(byte[] header)
+    {
+        const string name = "the milking pit's handrail";
+        var m = Mesh(name);
+        const float Z0 = -500;      // (the steps' head: FrontZ)
+        Pipe(m, 20, Steel, 8, 120, 10, new Vector3(0, PitDepth + 900, Z0 - 40), new Vector3(0, PitDepth + 900, Z0 + 40), new Vector3(0, 900, Z0 + 900), new Vector3(0, 900, Z0 + 1100));
+        foreach (var (sz, sh) in new[] { (380f, 384f), (1080f, 0f) })
+            Post(m, new Vector3(0, sh, Z0 + sz), PitDepth + 900 - sh - sz * 0.6f + 20, 24, Steel, 6);
         return Done(m, header, name);
     }
 

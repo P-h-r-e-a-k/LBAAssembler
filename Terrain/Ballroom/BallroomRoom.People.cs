@@ -154,12 +154,14 @@ internal static partial class BallroomRoom
     private static int AddDancer(SceneModel model, Dictionary<int, (string Life, string Track)> texts, BallroomDancers.Dancer d, int line)
     {
         var a = Actor(d, LineMiddle.X, FloorY, LineMiddle.Z - LineHalfZ, 0);
+        a.Armor = RaceTrackStory.WalkOverArmour;
         var index = SceneOps.AddActor(model, a);
         texts[index] = (Talk(line, DancerReach), Stop);
         return index;
     }
 
-    // The musicians at the bandstand's seats, the people round the room: how many
+    // The musicians at the bandstand's seats, the people round the room: how many. The people round the room are solid; the band is walked
+    // through -- solid, the conductor shut the one way up onto the bandstand, and ten of the players were out of Twinsen's reach to talk to
     private static int AddPeople(SceneModel model, Dictionary<int, (string Life, string Track)> texts, BallroomDancers.Made cast, Func<int, int> lineOf)
     {
         var n = 0;
@@ -168,7 +170,9 @@ internal static partial class BallroomRoom
             if (cast.Musicians[k] is not { } m) continue;
             var seat = BandSeats[k];
             var line = seat.What == Instrument.Conductor ? BallLine.Conductor : BallLine.Musician;
-            texts[SceneOps.AddActor(model, Actor(m, seat.X, FeetAt(seat), seat.Z, seat.Beta))] = (Talk(lineOf((int)line), TalkReach), Stop);
+            var player = Actor(m, seat.X, FeetAt(seat), seat.Z, seat.Beta);
+            player.Armor = RaceTrackStory.WalkOverArmour;
+            texts[SceneOps.AddActor(model, player)] = (Talk(lineOf((int)line), TalkReach), Stop);
             n++;
         }
         foreach (var p in cast.People)
@@ -196,7 +200,7 @@ internal static partial class BallroomRoom
     {
         var a = SceneOps.BlankActor(SceneGame.Lba2, x, y, z, d.Entity);
         a.Body = d.Body > 127 ? (sbyte)d.Body : d.Body; a.Anim = d.Anim; a.Beta = beta; a.Flags = 0x1000;
-        a.Armor = RaceTrackStory.WalkOverArmour; a.LifePoints = -1; a.Move = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
+        a.Armor = 51; a.LifePoints = -1; a.Move = 0; a.CoulObj = RaceTrackStory.DefaultVoice;
         a.Life = new byte[] { 0 }; a.Track = new byte[] { 0 };
         return a;
     }

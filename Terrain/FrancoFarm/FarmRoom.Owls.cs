@@ -88,7 +88,8 @@ internal static partial class FarmRoom
         yield return new Placement(Kind.Prop, FarmProps.Grader, GraderX, floor, BoothZ);
         yield return new Placement(Kind.Prop, FarmProps.PackingTable, PackingX, floor, PackingZ);
         yield return new Placement(Kind.Prop, FarmProps.TrayTrolley, TrolleyX, floor, TrolleyZ);
-        yield return new Placement(Kind.Backdrop, FarmProps.EggCooler, WestFace + 8, floor, CoolerZ);
+        // (the cold store and the repair bench stand out from their walls: sorted with whoever is beside them, not painted into the background)
+        yield return new Placement(Kind.Prop, FarmProps.EggCooler, WestFace + 8, floor, CoolerZ);
         yield return new Placement(Kind.Backdrop, FarmProps.LayingBoard, WestFace + 8, floor, BoardZ);
         yield return new Placement(Kind.Backdrop, FarmProps.RefineryCrates, WestFace + 8, floor + 256, CratesZ);
         yield return new Placement(Kind.Prop, FarmProps.DispatchPallet, PalletX, floor, PalletZ);
@@ -105,7 +106,7 @@ internal static partial class FarmRoom
         foreach (var (x, z) in OwlLampFeet) yield return new Placement(Kind.Prop, FarmProps.HangingLamp, x, floor, z);
 
         // ---- the east: the repair bench and the parts cabinet on the north rock, the winding station on its dais, the tiers, the drums
-        yield return new Placement(Kind.Backdrop, FarmProps.RepairBench, BenchX, floor, NorthFace);
+        yield return new Placement(Kind.Prop, FarmProps.RepairBench, BenchX, floor, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.ToolBoard, BenchX, floor, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.PartsCabinet, CabinetX, floor, NorthFace);
         // (its open drawer past its box (a backdrop's: kept to the cabinet so it sorts behind him) stops him)

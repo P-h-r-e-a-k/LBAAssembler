@@ -152,10 +152,10 @@ internal static partial class FarmRoom
         foreach (var run in FarmProps.GrowMainRuns)
             foreach (var dx in run.Drops) yield return new Placement(Kind.Prop, FarmProps.GrowMainDrop, (int)dx, y, GrowMainZ);
         // ---- the north wall: the racks, the towers (nobody walks behind them)
-        yield return new Placement(Kind.Backdrop, FarmProps.CropRackLettuce, RackXs[0], y, NorthFace);
+        yield return new Placement(Kind.Prop, FarmProps.CropRackLettuce, RackXs[0], y, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.CropRackHerbs, RackXs[1], y, NorthFace);
         yield return new Placement(Kind.Backdrop, FarmProps.CropRackGreens, RackXs[2], y, NorthFace);
-        yield return new Placement(Kind.Backdrop, FarmProps.GrowTowersGreens, TowerXs[0], c.TopAt(48, 10), TowerZ);
+        yield return new Placement(Kind.Prop, FarmProps.GrowTowersGreens, TowerXs[0], c.TopAt(48, 10), TowerZ);
         yield return new Placement(Kind.Backdrop, FarmProps.GrowTowersHerbs, TowerXs[1], c.TopAt(52, 10), TowerZ);
         // ---- the raft tank's thirds, at the water
         for (var k = 0; k < 3; k++)
