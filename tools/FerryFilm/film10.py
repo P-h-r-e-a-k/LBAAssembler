@@ -340,7 +340,7 @@ def tw(t):
                  head_roll=-5 * lr * out + 5 * down * (1 - shift), gaze=(0.45 * lr * (1 - down) - 0.4 * north + 0.3 * gatew, 0.4 * bell * (1 - gatew) - 0.75 * down + 0.1 * north),
                  lean=3 + 13 * out + 7 * reach * (1 - shift) + 60 * give - 2 * north, twist=-12 * lr * out * (1 - down) + 18 * north,
                  smile=0.2 + 0.15 * bell - 0.3 * wary + 0.7 * glad, cheeks=0.6 * glad, brow_up=0.7 * bell + 0.5 * out * (1 - wary) + 0.85 * wary * (1 - 0.5 * shift) * (1 - glad) + 0.5 * glad,
-                 brow_in=0.0, brow_asym=0.3 * wary * (1 - shift), lid_tilt=14 * wary * (1 - glad), mouth_open=0.12 * bell + 0.14 * wary + 0.1 * glad,
+                 brow_in=0.7 * wary * (1 - glad), brow_asym=0.0, lid_tilt=-6 * wary * (1 - glad), mouth_open=0.12 * bell + 0.14 * wary + 0.1 * glad,
                  hunch=0.4 * bell * (1 - gatew) + 0.3 * wary + 1.0 * give / 0.05 * 0.6 - 0.2 * glad, eye_big=1 + 0.1 * bell + 0.08 * wary,
                  lids=0.08 + F2.blinks(t, mark('step', 0.92), mark('step', SETTLE + 0.3)), lids_low=0.2 * glad,
                  tail_sway=4 + 12 * lr * out)
