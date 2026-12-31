@@ -28,6 +28,8 @@ More places take a film by its file's name, and play as before without the file:
 - `INTROLB.MPG`: the mod's opening film, in the place of the game's `INTRO` as a new story starts (`GAMEMENU.CPP Introduction`).
 - `LIFTD.MPG` and `LIFTU.MPG`: the ride down the Elevator Platform's lift and the ride up, in the place of `ASCENSEU` and `ASRETOUR`;
   `LIFTDC.MPG` and `LIFTUC.MPG`: the same two with his car in the cab, when he rides in it (without them, the two on foot);
+  `LIFTS.MPG`: super up, the hall's lift button once its secret is found: through the clouds to the place above them (`film10.py`; the
+  story's script plays it as Twinsen comes into scene 406, `Terrain/RaceTrackStory.Heaven.cs`);
   `ENDLB.MPG`: after the credits, in the place of `BABY` (`RACEMOD.CPP RaceMod_StoryFilm`).
 
 A film in which people speak has a sound for each language beside it, `<NAME>_EN.MP2`, `_FR`, `_DE`, `_SP`, `_IT` and `_PO` (the names
@@ -58,7 +60,7 @@ Nothing here is kept in git but the sources; frames and films go to a work folde
 `libsmacker` is `native/lba2-classic-community/LIB386/libsmacker`. Python needs numpy and Pillow (and imageio-ffmpeg for
 `--mp4`). `FERRYFILM_ASSETS` and `FERRYFILM_RENDER` name the islands' folder and the renderer if they are elsewhere.
 
-## The lift's two films
+## The lift's films
 
 `film8.py` (the ride down `D`, the ride up `U`; its set `render/sets8.py`, the fish `render/models8.py`, the sound `sound8.py`): the gas under the
 platform is marched in `film8.py` itself, one thread of numpy, so three frames at a time go quicker than three threads on one.
@@ -66,6 +68,8 @@ platform is marched in `film8.py` itself, one thread of numpy, so three frames a
     set FILM_ADAPTIVE=0.04, OMP_NUM_THREADS=1
     python film8.py frames D W/final_D --size 1920x1080 --ss 3 --jobs 3          (and U)
     python make_film.py W/final_D W/out LIFTD --film film8d --sheet --mp4         (LIFTU: film8u; in his car: film8c.py's frames, film8dc and film8uc)
+    python film10.py frames W/final_S --size 1920x1080 --ss 3 --jobs 3           (super up; FERRYFILM_SMOOTH_SUN=1)
+    python make_film.py W/final_S W/out LIFTS --film film10s --sheet --mp4
 
 ## The parts
 

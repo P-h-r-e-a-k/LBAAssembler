@@ -12,7 +12,8 @@ namespace LBAAssembler.Terrain;
 // racing overalls and in his everyday clothes (made by tools/FerryFilm film2.py; the script plays the one he is dressed for by name,
 // play_acf("SPELL1") or play_acf("SPELL2") -- RaceTrackStory.Chapters.cs, Lighthouse), and
 // films\DREAMT.MPG / DREAMF.MPG, the two ends of Polar Island's dream (film3.py; the engine plays them by name, RACEMOD.CPP DreamFilm).
-// The ride down the Elevator Platform's lift and up again, LIFTD.MPG and LIFTU.MPG (in his car: LIFTDC.MPG and LIFTUC.MPG), and the film after the credits, ENDLB.MPG, play in the
+// The ride down the Elevator Platform's lift and up again, LIFTD.MPG and LIFTU.MPG (in his car: LIFTDC.MPG and LIFTUC.MPG; super up to the
+// clouds, LIFTS.MPG, is the script's own, RaceTrackStory.Heaven.cs), and the film after the credits, ENDLB.MPG, play in the
 // place of the game's own (RACEMOD.CPP RaceMod_StoryFilm); so does the opening film of a new story, INTROLB.MPG (tools/OpeningFilm;
 // GAMEMENU.CPP Introduction). A film in which people speak has its whole sound once more in each language beside
 // it, <name>_EN.MP2, _FR, _DE, _SP, _IT, _PO (PLAYACF.CPP FilmTalk).
