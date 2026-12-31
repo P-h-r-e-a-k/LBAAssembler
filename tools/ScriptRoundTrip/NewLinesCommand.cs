@@ -101,13 +101,15 @@ internal static class NewLinesCommand
         (new(@"^(Holomap|Mushroom|Standing stone|Piece of flying saucer|Three darts|Notes|Memory viewer|Container|Trunk|Flask|Hourglass|Blowgun test|Light from|Elevator \(|Ferry \(|Flying saucer|Royal saucer|Small flying saucer|Boat is|Trash can|Propeller|Crate|Cart in|Arrow in|Race car|Oil slick|Racing gloves)"), null),
     };
 
-    // characters whose sample.wav is a recording of the real person they are, not the game's: none written here (nor over it by
+    // characters whose sample.wav is not the game's (a recording of the real person they are, a voice picked for them): none written here (nor over it by
     // --samples-only); NewLines\_samples\<character>.wav is copied into each language's folder by hand, with sample.lang naming the
     // language it is spoken in (the batch voicer clones cross-language at cfg 0 for the others)
     private static readonly Dictionary<string, string> OwnSamples = new()
     {
         ["Loko"] = "Loko is Rick's bar's guitarist (the user, 2026-12-06: the man in the video took the game guitarist's place): sample.wav is his own speaking voice, " +
             "19 s of his talk in the video with no guitar under it, mains hum filtered out (NewLines\\_samples\\Loko.wav), in English (sample.lang).",
+        ["HAL"] = "HAL has a voice of his own (chosen 2026-12-31), 23 s in English and 23 s in Italian: NewLines\\_samples\\HAL_English.wav for the English and the German, " +
+            "NewLines\\_samples\\HAL_Italian.wav for the Italian, the Spanish, the Portuguese and the French (sample.lang names which).",
     };
     // characters whose voice no retail one stands in for (a voice off: the sample would be whoever's script says it)
     private static readonly HashSet<string> NoStandIn = new() { "Unseen voice", "HAL" };
@@ -396,6 +398,13 @@ internal static class NewLinesCommand
         (new(@"^I'm the School of Magic's assistant, but on race days I'm the marshal"), "Flick", null),
         // (the Elevator Platform's lift panel, read when Twinsen uses it: Heaven)
         (new(@"^The lift's panel: UP and DOWN\.|^A note is taped over the DOWN button"), "Twinsen", null),
+        // (lines no script's speaker could be told for, spoken in the generator's own voice till now -- the user, 2026-12-31: "re-record the
+        // peoples lines that we already have a voice for")
+        (new(@"^Well driven, Twinsen! Now I'm off back to the port"), "Mr Paul", null),
+        (new(@"^Those old signs\? I painted them"), "Painter from Citadel Island sewers", null),
+        (new(@"^Welcome to the School of Magic! Mind your step"), "School of Magic greeter", null),
+        (new(@"^Load it\. To Otringal!$|^Not yet\.$|^Staff door\. It opens from the inside"), "Twinsen", null),
+        (new(@"^The ramps fold up, the balloon swells|^The hatch closes\. The saucer hums"), Narrator, null),
         // (the sign by Volcano Island's hot spring's door, scene 131: HotSpring)
         (new(@"^HOT SPRING\. Three pools"), "Twinsen", null),
         (new(@"^I'm terribly sorry, Mr\. Twinsen, every crossing to White Leaf Desert"), "Quetch in the Inter-Islands Ferry", null),
