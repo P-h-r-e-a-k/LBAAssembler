@@ -129,6 +129,16 @@ extern void FollowCamTrace(void);
  * scene change. */
 extern void FollowCamResetToView(void);
 
+/* Someone put in the car he arrives in, or driving it out of a building: the view
+ * behind it from the first frame the Auto camera has it, its arm as long as it is
+ * to stay -- a cut, where it would swing round from the classic camera's side and
+ * run its arm out after. Nothing on a switch in the middle of a scene. */
+extern void FollowCamArriveBehind(void);
+
+/* Where the eye stands with the arm `arm` long and the camera as it is, in the
+ * scene's units: for FollowCamArmHook, which is asked between the two. */
+extern void FollowCamEyeAtArm(S32 arm, double *eye);
+
 /* Center camera, asked for by the player with the Auto camera on: CameraCenter(1),
  * and with `zoom` the re-sync above, which puts his zoom back as well (the key and
  * the pad's button; the mouse's leaves it). With cam_center_blend_ms on, the frame

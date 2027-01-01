@@ -22,9 +22,11 @@ internal static partial class RaceTrackStory
         ("the quartermaster at his counter", Quartermaster, MoonHall, 16896, 512, 2560, 1024, MoonLine.QuartermasterBroken, MoonLine.QuartermasterMended, MoonLine.QuartermasterWon),
         ("a maintenance worker by the pipes", Worker, MoonHall, 2560, 512, 3744, 0, MoonLine.WorkerBroken, MoonLine.WorkerMended, MoonLine.WorkerWon),
         ("the archivist at the records counter", Archivist, MoonHall, 4608, 512, 11776, 1024, MoonLine.ArchivistBroken, MoonLine.ArchivistMended, MoonLine.ArchivistWon),
-        ("the airlock's attendant, in a spacesuit", Attendant, MoonAirlock, 9300, 512, 29400, 3300, MoonLine.AttendantBroken, MoonLine.AttendantMended, MoonLine.AttendantWon),
+        ("the airlock's attendant, in a spacesuit", Attendant, MoonAirlock, 12600, 512, 27500, 0, MoonLine.AttendantBroken, MoonLine.AttendantMended, MoonLine.AttendantWon),
     };
-    // (the attendant in the airlock's room, a step in from the doorway its guard waited in, facing the way in from the hall; aboard: the
+    // (the attendant in the airlock's room by its back wall, between the fire extinguisher and the ring: in the doorway to the hall, where its
+    // guard waited, the way in was shut by him -- the user, 2027-01-01: "The NPC inside the O entrance room on Emerald Moon blocks the door and
+    // prevents Twinsen from using it"; aboard: the
     // stewardess -- the game's own, the Sup in her blue cap (BODY 144) -- by the car on the deck, the pilot at the left-hand consoles
     // (behind the stairs' railing at the back he was out of sight))
     private static readonly (int X, int Y, int Z, int Beta) HostessSpot = (4352, 1536, 4864, 1024), PilotSpot = (3072, 1536, 5376, 2048);

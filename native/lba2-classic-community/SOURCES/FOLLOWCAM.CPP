@@ -166,6 +166,8 @@ static void FollowCamSwing(const double *from, const double *to, const double *f
  * raised road coming steeply down: RACEMOD.CPP): given the chosen length, the length to
  * use now. NULL: the chosen one. */
 S32 (*FollowCamArmHook)(S32 base) = NULL;
+static S32 FollowCamArmAtOnce = 0;    /* updates left that put the arm at its length with no easing (FollowCamArriveBehind) */
+static S32 FollowCamSceneFrame = 0;   /* FollowCamFrame as the scene began */
 /* The most the yaw's ease turns the view in a second, 4096ths of a turn, where something asks for
  * a cap (a race-track mod's car driven outside a race: RACEMOD.CPP). NULL, or 0 from it: none. */
 S32 (*FollowCamYawRateHook)(void) = NULL;
@@ -918,7 +920,7 @@ static S32 FollowCamClears(void) {
  * pitch / manual hold / look-at point are still settling (the last three keep
  * this true so they finish easing while the hero stands still). */
 static S32 FollowCamNeedsUpdate(T_OBJ_3D *ptr3d, S32 catchupDiff) {
-    return ptr3d->X != FollowCamPrevHeroX OR ptr3d->Y != FollowCamPrevHeroY OR ptr3d->Z != FollowCamPrevHeroZ OR ptr3d->Beta != FollowCamPrevHeroBeta OR AddBetaCam != FollowCamPrevAddBeta OR FollowCamCatchupOwed(catchupDiff) OR FollowCamBaseDist != FollowCamPrevBaseDist OR AlphaCam != FollowCamPrevAlphaCam OR FollowCamGroundSettling OR(FollowCamClears() AND(FollowCamObstructExtra != FollowCamObstructTarget OR FollowCamObstructSnap)) OR FollowCamManualHold OR FollowCamTargetLagX OR FollowCamTargetLagY OR FollowCamTargetLagZ OR FollowCamEyeCut OR RaceMod_HallCamDue();
+    return ptr3d->X != FollowCamPrevHeroX OR ptr3d->Y != FollowCamPrevHeroY OR ptr3d->Z != FollowCamPrevHeroZ OR ptr3d->Beta != FollowCamPrevHeroBeta OR AddBetaCam != FollowCamPrevAddBeta OR FollowCamCatchupOwed(catchupDiff) OR FollowCamBaseDist != FollowCamPrevBaseDist OR AlphaCam != FollowCamPrevAlphaCam OR FollowCamGroundSettling OR(FollowCamClears() AND(FollowCamObstructExtra != FollowCamObstructTarget OR FollowCamObstructSnap)) OR FollowCamManualHold OR FollowCamTargetLagX OR FollowCamTargetLagY OR FollowCamTargetLagZ OR FollowCamEyeCut OR FollowCamArmAtOnce OR RaceMod_HallCamDue();
 }
 
 /* cam_pitch_zoom and cam_world_leash are for how the view follows him on foot. In
@@ -1657,6 +1659,12 @@ void UpdateFollowCameraExt(void) {
                         armPull = (FollowCamEffectiveDist - armTarget) / 5;
                 }
             }
+            /* (two of them: the share of the length a mod asks for, FollowCamArmPercent, is
+             * set by its eye's hook, after this) */
+            if (FollowCamArmAtOnce > 0) {
+                FollowCamArmAtOnce--;
+                FollowCamEffectiveDist = armTarget;
+            }
             FollowCamArmAsked = wantDist;
             FollowCamArmAim = armTarget;
             if (FollowCamPitchZooms() AND consecutive) {
@@ -2265,6 +2273,36 @@ void FollowCamObstructShotFired(void) {
     FollowCamObstructExtra = 0;
     FollowCamObstructTarget = 0;
     FollowCamObstructForgetSpot();
+}
+
+#define FOLLOW_CAM_ARRIVAL_FRAMES 12 /* a scene this young: he has only just arrived in it */
+void FollowCamArriveBehind(void) {
+    FollowCamResetToView();
+    if (FollowCamFrame - FollowCamSceneFrame > FOLLOW_CAM_ARRIVAL_FRAMES)
+        return;
+    AddBetaCam = 0;
+    BetaCam = FollowCamTargetBetaFor(0, ListObjet[NumObjFollow].Obj.Beta);
+    FollowCamSyncTarget();
+    FollowCamArmAtOnce = 2;
+    FollowCamPrevAlphaCam = -1;
+}
+
+void FollowCamEyeAtArm(S32 arm, double *eye) {
+    S32 hdExcess = FollowCamHDExcess();
+    S32 alpha = AlphaCam;
+    double dist = arm, pitch, turn;
+
+    if (hdExcess) {
+        dist = FollowCamHDShrink(arm, hdExcess, FollowCamHDDistGain, FOLLOW_CAM_HD_DIST_MAX_PULL);
+        alpha += hdExcess * FollowCamHDPitchGain / 100;
+        if (alpha > FOLLOW_CAM_ALPHA_MAX)
+            alpha = FOLLOW_CAM_ALPHA_MAX;
+    }
+    pitch = (alpha + FollowCamRenderExtraPitch()) * 3.14159265358979 / 2048.0;
+    turn = ((2048 - BetaCam) & 4095) * 3.14159265358979 / 2048.0;
+    eye[0] = VueOffsetX - sin(turn) * cos(pitch) * dist;
+    eye[1] = VueOffsetY + sin(pitch) * dist;
+    eye[2] = VueOffsetZ - cos(turn) * cos(pitch) * dist;
 }
 
 S32 FollowCamRenderExtraPitch(void) {
@@ -3100,6 +3138,13 @@ void FollowCamNoteFrame(void) {
         FollowCamTakesOver = TRUE; /* it has the classic camera's view when it is switched on */
 
     FollowCamFrame++;
+    {
+        static S32 scene = -1;
+        if (NumCube != scene) {
+            scene = NumCube;
+            FollowCamSceneFrame = FollowCamFrame;
+        }
+    }
     FollowCamEaseDt = 0;
     /* After this step's zone check, which is the last thing a cut has to keep
      * from blending. */

@@ -2157,7 +2157,7 @@ restartloop:
                 if (FollowCameraInCar AND autoNow != (FollowCamera != 0)) {
                     FollowCamera = autoNow;
                     if (FollowCamera)
-                        FollowCamResetToView();
+                        FollowCamArriveBehind();
                     Log_Info("[camera] %s camera: Twinsen %s", FollowCamera ? "Auto" : "Classic", Comportement == C_BUGGY ? "in his car" : RaceSkate_On() ? "on his board in the skate park" : RaceMod_HallBike() ? "on his bike in the velodrome" : FollowCamera ? "on foot in a room under the ground" : "on foot");
                 }
                 if (FollowCamera AND CubeMode == CUBE_EXTERIEUR)

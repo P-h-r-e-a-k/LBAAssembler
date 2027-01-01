@@ -5148,6 +5148,44 @@ static S32 RailCamera(S32 *eye, S32 *target) {
 // levels that the bridge dives under, and they then hide the car. So the arm is shortened as the road behind the car steepens (the eye
 // is lifted over the road by the camera's own ground clearance, which asks RaisedSight): a close view from above, under the levels
 // overhead.
+// Off the road and under it -- the Emerald Moon's landing place lies under one of the track's decks, and the view further back (camera=2),
+// 30 % longer in the arm, had its eye over the deck and the deck between it and him till Enter put the arm back to its own length (the
+// user, 2027-01-01: "When first spawning on the emerald moon we get the elevated view, after pressing enter we get the unobscured view, can
+// we make sure we get the unobscured view immediately"). So while no race is on the arm is as long as it can be with no deck across the
+// line from the eye to him; and a moment of a clear line before it grows again. Under them all the way in: as it was.
+#define RACE_UNDER_LEAST 6000              // as short as it goes for that
+#define RACE_UNDER_STEP 500
+#define RACE_UNDER_MS 700
+extern void FollowCamEyeAtArm(S32 arm, double *eye);     // FOLLOWCAM.CPP
+static int DeckAcross(const double *eye, const double *him) {
+    const double dx = eye[0] - him[0], dy = eye[1] - him[1], dz = eye[2] - him[2];
+    const int n = (int)(sqrt(dx * dx + dz * dz) / 400) + 1;
+    double at;
+    for (int k = 1; k <= n; k++) {
+        const double a = him[1] + dy * (k - 1) / n, b = him[1] + dy * k / n;
+        if (RaisedBetween(him[0] + dx * k / n, him[2] + dz * k / n, a < b ? a : b, (a > b ? a : b) + (k == n ? RAISED_UNDER : 200), -1, &at)) return 1;
+    }
+    return 0;
+}
+static S32 UnderDeckArm(S32 base) {
+    static S32 last = 0, lastAt = 0, lastCube = -1;
+    if (!s_nbRaised || Comportement != C_BUGGY || RaceMod_Racing()) { last = 0; return base; }
+    const T_OBJET *hero = &ListObjet[NUM_PERSO];
+    const double cx = CurrentCubeX * 32768.0, cz = CurrentCubeY * 32768.0;
+    const double him[3] = {hero->Obj.X + cx, hero->Obj.Y + 700.0, hero->Obj.Z + cz};
+    S32 arm = base, clear = 0;
+    for (; arm >= RACE_UNDER_LEAST && !clear; arm -= RACE_UNDER_STEP) {
+        double eye[3];
+        FollowCamEyeAtArm(arm, eye);
+        eye[0] += cx; eye[2] += cz;
+        clear = DeckAcross(eye, him) ? 0 : arm;
+    }
+    if (!clear) clear = base;
+    if (lastCube != (S32)NumCube) { lastCube = NumCube; last = 0; }
+    if (!last || clear <= last) { last = clear; lastAt = TimerRefHR; }
+    else if (TimerRefHR - lastAt > RACE_UNDER_MS || TimerRefHR < lastAt) last = clear;
+    return last < base ? last : base;
+}
 static S32 RaisedArm(S32 base) {
     if (CubeMode != CUBE_EXTERIEUR) return base;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
@@ -5155,7 +5193,7 @@ static S32 RaisedArm(S32 base) {
     int seg;
     double lat, t;
     if (!RaisedAt(hero->Obj.X + CurrentCubeX * 32768.0, hero->Obj.Z + CurrentCubeY * 32768.0, hero->Obj.Y + 64, RAISED_PAD, &f, &seg, &lat, &t)
-            || abs(f - hero->Obj.Y) > 300) return base;
+            || abs(f - hero->Obj.Y) > 300) return UnderDeckArm(base);
     // the road's rise over a cell or two, the way the lap runs, and whether the car faces that way
     const double behind = -RaisedSlope(seg, hero->Obj.Beta);   // how steeply the road rises behind the car
     double arm = behind < 0.3 ? base : 2800 / behind + 1200;
@@ -12687,6 +12725,7 @@ static void OpenerPlain(S32 text) {
 // line of an answer to Twinsen's Action -- his opening line first, said by him (his speech bubble, his voice), and its text returned for
 // the story log; -1 none. None when he speaks first himself (a script's own opener -- the coil's, HAL's room's), to a thing, to Zoe, in a
 // line no one hears (RaceMod_Hush), or what he said to that person already this visit (the same goal; any hello once).
+static int TalkedFromCar(S32 actor);
 S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text) {
     if (lifeObj < 0 || lifeObj >= 256 || !s_actionAsked[lifeObj]) return -1;
     // (the first to answer the press has it, whether he's greeted or not: two or three who all answer one press -- the Cup's herald, Mr.
@@ -12736,6 +12775,8 @@ S32 RaceMod_Opener(S32 lifeObj, S32 speaker, S32 text) {
         const S32 dist = Distance2D(h->Obj.X, h->Obj.Z, s->Obj.X, s->Obj.Z);
         S32 off = (h->Obj.Beta - GetAngle2D(h->Obj.X, h->Obj.Z, s->Obj.X, s->Obj.Z)) & 4095;
         if (off > 2048) off = 4096 - off;
+        // (talked to from the car: it's him he's speaking to, whichever way the car points -- CarTalk)
+        if (TalkedFromCar(speaker)) off = 0;
         const int own = lifeObj == speaker;
         if (dist > (own ? RACE_OPENER_REACH_OWN : RACE_OPENER_REACH) || off > (own ? RACE_OPENER_CONE_OWN : RACE_OPENER_CONE)) {
             Log_Info("[racemod] opener: actor %d of scene %d answers %s, %d away, %d off his facing -- not the one he's addressing, none",
@@ -19650,6 +19691,9 @@ static int s_ladderDown = 0;
 // his behaviour only after its action() has said yes, so what a life does as his car comes by still sees the car. Who they are, game
 // folder's CARTALK.TXT (written by LBA Assembler: RaceTrackStory.CarTalk): "<scene> <actor> <kind>" a line -- 1 talks; 2 has him moved,
 // filmed or taken elsewhere as it talks, so he gets out of the car first. Not in a race, on the grid, in the air or on the water.
+// A race is his till he's over the line: the others drive on round it after that, wherever he goes, and no one in the Temple of Bù's halls
+// would talk to the winner of the Desert's (the user, 2027-01-01: "Using W/End to talk to NPCs whilst in the car when inside doesn't
+// appear to be working"). And nobody races in a room: a race or a timed lap left for one isn't asked about in there.
 #define RACE_TALK_REACH 2500.0             // (from the car's middle: a car's length and a step or two from the road's edge)
 #define RACE_TALK_CAR 1500                 // (what the one he talks to sees taken off his distance, the car's own length and the verge)
 #define RACE_TALK_LEAST 300
@@ -19676,6 +19720,7 @@ static int TalkKind(S32 actor) {
     for (int k = 0; k < s_talkerN; k++) if (s_talker[k][0] == (S32)NumCube && s_talker[k][1] == actor) return s_talker[k][2];
     return 0;
 }
+static int TalkRacing(void) { return CubeMode != CUBE_INTERIEUR && (s_phase == PHASE_GRID || (!s_place && RaceSetting())); }
 static U32 CarTalk(U32 input) {
     static int keyWas = 0;
     const int key = (input & I_ACTION_ALWAYS) != 0, pressed = key && !keyWas;
@@ -19693,7 +19738,7 @@ static U32 CarTalk(U32 input) {
         return input;
     }
     if (!pressed || !RaceMod_Active() || Comportement != C_BUGGY || NewCube != -1 || s_hoverOn || s_ghostWatch) return input;
-    if (RaceSetting() || s_phase == PHASE_GRID || FerryHolding() || TipsState() == 0 || TipsState() == 1) return input;
+    if (TalkRacing() || FerryHolding() || TipsState() == 0 || TipsState() == 1) return input;
     if (s_flying >= 0 || s_arcOn >= 0 || s_loopOn >= 0 || s_loopState != LOOP_NONE || TimerRefHR < s_jetUntil) return input;
     const T_OBJET *hero = &ListObjet[NUM_PERSO];
     if (hero->WorkFlags & (FALLING | ANIM_MASTER_GRAVITY)) return input;
@@ -19719,6 +19764,7 @@ static U32 CarTalk(U32 input) {
 }
 // (GERELIFE.CPP: each life's start; what the one he talks to sees of him -- his behaviour, how far off he is, whether he faces it)
 void RaceMod_TalkLife(void) { s_talkLife = s_paradeAsked = -1; }
+static int TalkedFromCar(S32 actor) { return Comportement == C_BUGGY && actor > 0 && actor == s_talkTo; }
 static int TalkedTo(const T_OBJET *obj) {
     const int n = (int)(obj - ListObjet);
     return Comportement == C_BUGGY && n > 0 && (n == s_talkTo || n == s_talkLife);
