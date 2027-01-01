@@ -1424,6 +1424,8 @@ static S32 s_ferryFoldAt = 0;
 static int s_ferryLock = 0, s_ferryLockScene = -1, s_ferryLockMove = 0, s_ferryLockFallable = 0;
 static double s_ferryLockX = 0, s_ferryLockZ = 0;
 static S32 s_ferryLockBeta = 0;
+// (the ferry he is on the deck of, and the deck's own actor: FerryFrame; -1 none)
+static S32 s_deckBelow[2] = {-1, -1}, s_deckBelowScene = -1;
 #define RACE_FERRY_SETTLE_FRAMES 25                 // (still this long: docked)
 #define RACE_FERRY_SETTLE_MAX 400                   // (a ferry this far over the sea's level, docked, is set down to it)
 // plaque=<var> <value> <title> and its plaque_row=<name> <time> lines (the story's file): a list on a panel in the screen's middle while
@@ -5247,6 +5249,16 @@ void RaceMod_FloorForNothing(void) { s_floorRef = RAISED_NOREF; s_raisedStep = R
 // (EXTFUNC.CPP DoAnimExt, the hero moved: on foot the road is his floor only a step up, RAISED_FOOT_STEP; and the banks walled for the cars
 // only, game code 10, are ground he walks on -- GiveTerrainCol)
 void RaceMod_FloorForFoot(void) { if (Comportement != C_BUGGY) { s_raisedStep = RAISED_FOOT_STEP; TerrainFootOpen = RaceMod_Active() ? 1 : 0; } }
+
+// Whether what object `numobj` would stand on where it is now -- the road, the ground, another object -- is no more than RACE_NEAR_DROP under
+// it: a place it can be put at without falling (OBJECT.CPP PosObjetAroundAnother: getting out of the car by the edge of a raised road)
+#define RACE_NEAR_DROP 512
+S32 RaceMod_FloorNear(S32 numobj) {
+    if (!RaceMod_Active()) return TRUE;
+    const T_OBJ_3D *o = &ListObjet[numobj].Obj;
+    PtrGetShadow(o->X, o->Y, o->Z);
+    return ShadowY >= o->Y - RACE_NEAR_DROP;
+}
 
 // The raised road's side a wall to Twinsen on foot: a move to where the road's deck stands higher than a step over his feet and not over
 // his head is not made -- along the side he slides, as along a wall (Citadel, 2026-10-27). Where he already was in it (a scene's start,
@@ -10644,7 +10656,7 @@ static void VictoryOutTowardsThem(void) {
         const double a = ((car->Obj.Beta + rel) & 4095) * (2 * RACE_PI / 4096);
         hero->Obj.X = car->Obj.X + (S32)lround(sin(a) * dist);
         hero->Obj.Z = car->Obj.Z + (S32)lround(cos(a) * dist);
-        if (!CheckValidObjPos(NUM_PERSO, NUM_BUGGY)) continue;
+        if (!CheckValidObjPos(NUM_PERSO, NUM_BUGGY) || !RaceMod_FloorNear(NUM_PERSO)) continue;
         const double d = (hero->Obj.X - tx) * (hero->Obj.X - tx) + (hero->Obj.Z - tz) * (hero->Obj.Z - tz);
         if (d < best) { best = d; bx = hero->Obj.X; bz = hero->Obj.Z; }
     }
@@ -11579,6 +11591,31 @@ static void FormGrid(S32 now) {
         s_powerPageAsked = 1;
         if (RaceGame_PowerUpsOnce(s_loaded)) s_wantFlip = 1;
     }
+}
+
+// Come into the grid's scene aboard a car ferry, no qualifying lap to drive: the grid waits till he has driven off it and up to the grid. As
+// soon as he was in his car there the count-down ran, the ferry still coming in, and the race began without him (the user, 2027-01-01, on the
+// Elevator Platform: "the race marshall counted down and started the race before Twinsen was able to drive off of the taxi")
+#define RACE_GRID_COME 2560.0              // (this near one of the grid's places: he has come up to it)
+static S32 s_gridFerry = -1;               // (the scene he came into on one)
+static int GridWaitsForHim(void) {
+    for (int i = 0; i < s_nbFerries; i++) {
+        const T_RACE_FERRY *f = &s_ferries[i];
+        if (f->Scene != (int)NumCube) continue;
+        const int hold = f->HoldVar >= 0 && f->HoldVar < MAX_VARS_GAME && ListVarGame[f->HoldVar] != 0;
+        const int coming = f->InCarVar >= 0 && f->InCarVar < MAX_VARS_GAME && ListVarGame[f->InCarVar] == 1;
+        if (!hold && !coming && !(s_deckBelowScene == (S32)NumCube && s_deckBelow[0] >= 0)) continue;
+        if (s_gridFerry != (S32)NumCube) Log_Info("[racemod] grid: Twinsen aboard the ferry in scene %d -- formed once he has driven off it and up to the grid", (int)NumCube);
+        s_gridFerry = (S32)NumCube;
+        return 1;
+    }
+    if (s_gridFerry != (S32)NumCube) { s_gridFerry = -1; return 0; }
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
+    for (int i = 0; i < s_nbSpots; i++) {
+        const double dx = s_spots[i].X + (s_spots[i].CubeX - CurrentCubeX) * 32768.0 - h->X, dz = s_spots[i].Z + (s_spots[i].CubeZ - CurrentCubeY) * 32768.0 - h->Z;
+        if (dx * dx + dz * dz < RACE_GRID_COME * RACE_GRID_COME) { s_gridFerry = -1; return 0; }
+    }
+    return 1;
 }
 
 // A game that starts on foot beside the car on pole (Play's start, the scene's own start): Twinsen turned to face it, so the action key
@@ -31179,7 +31216,7 @@ void RaceMod_Frame(void) {
             if (moved) Log_Info("[racemod] pit_start: Twinsen's car from scene %d into the pit lane (scene %d at %d,%d,%d)", from, pit, (int)ptb->X, (int)ptb->Y, (int)ptb->Z);
         }
     }
-    if (inStartScene && driving && !s_ghostWatch && !ClosedGate() && !Inert() && (s_wantGrid || (s_phase == PHASE_WAIT && !s_qualifying))) { s_wantGrid = 0; FormGrid(now); }
+    if (inStartScene && driving && !s_ghostWatch && !ClosedGate() && !Inert() && (s_wantGrid || (s_phase == PHASE_WAIT && !s_qualifying && !GridWaitsForHim()))) { s_wantGrid = 0; FormGrid(now); }
     RaceHideActors();
     RoadKeep();
     // (a teleporter takes Twinsen on foot too: the user, 2026-10-31, "I don't seem to be able to trigger the teleport in the palace ... on foot")
@@ -31546,7 +31583,6 @@ void RaceMod_Frame(void) {
 
 // ---- the car ferry (car_ferry=) ----
 // (Twinsen on the deck, in his car or on foot: the ferry's actor and its deck's, drawn before him -- RaceMod_DrawnAfter; -1 none)
-static S32 s_deckBelow[2] = {-1, -1}, s_deckBelowScene = -1;
 // (the ferry's pilot -- ferry_pilot= -- as FerryPilot last put him at his place on it, and the deck's actor under him; -1 none)
 static S32 s_ferryPilot = -1, s_ferryPilotDeck = -1, s_ferryPilotScene = -1;
 static const T_RACE_FERRY *FerryHere(void) {

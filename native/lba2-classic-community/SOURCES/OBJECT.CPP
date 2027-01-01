@@ -2734,6 +2734,11 @@ void PosObjetAroundAnother(U8 numsrc, U8 numtopos) {
 
     beta = (objsrc->Obj.Beta + START_AROUND_BETA) & 4095;
 
+    // (a race-track mod's road is high over the ground: a place past its edge is free as well, and he fell to the ground under it, his car
+    // still up on the road -- the user, 2027-01-01, at the end of the race on the Island of the Francos. One whose floor is about as high
+    // as where the other stands, then; with none of those, the first free one, as ever)
+    S32 first = FALSE, xfirst = 0, zfirst = 0;
+
     for (step = 0; step < (4096 / STEP_AROUND_BETA); step++, beta += STEP_AROUND_BETA) {
         beta &= 4095;
         Rotate(0, dist, beta);
@@ -2743,8 +2748,22 @@ void PosObjetAroundAnother(U8 numsrc, U8 numtopos) {
 
         if (CheckValidObjPos(numtopos, numsrc)) {
             // accepte position
+            if (!RaceMod_FloorNear(numtopos)) {
+                if (!first) {
+                    first = TRUE;
+                    xfirst = objtopos->Obj.X;
+                    zfirst = objtopos->Obj.Z;
+                }
+                continue;
+            }
+            first = FALSE;
             break;
         }
+    }
+
+    if (first) {
+        objtopos->Obj.X = xfirst;
+        objtopos->Obj.Z = zfirst;
     }
 
     objtopos->Obj.Beta = GetAngle2D(xb, zb, objtopos->Obj.X, objtopos->Obj.Z) & 4095;
