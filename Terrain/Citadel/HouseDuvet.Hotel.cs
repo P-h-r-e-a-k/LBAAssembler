@@ -18,7 +18,8 @@ namespace LBAAssembler.Terrain.Citadel;
 //     top at y 700, where he lies; he lies 80 south of its middle.
 //   - The Imperial Suite's four-poster (HotelProps.FourPoster): its mattress 1,620 across, 1,920 long, its top 630 over the floor, its
 //     footboard over the mattress's foot. The suite's duvet (SuiteBed), teal with a white hem, as wide as the mattress, lies at beta 0 as
-//     the house's does, its east side toward the camera.
+//     the house's does, its east side toward the camera. Drawn after the bed, it has the bed's footboard, its posts at the foot and what
+//     hangs between them and the camera over again, in front of it and of him (HotelProps.PosterInFront; 2027-01-01).
 // HotelDuvetVar: 0 the bed made (by day: the room's scripts set it as the scene opens), 1 turned down (his night, before he is in it) or
 // thrown back (once he has got up).
 internal static partial class HouseDuvet
@@ -36,7 +37,7 @@ internal static partial class HouseDuvet
     internal static DuvetBed HotelBed => new(Lines(-38, 41, 121, 261, 401, 541, 681, 821, 987, 1152), 920, 6, 190, 70, 120, HotelLinen, HotelLinenUnder, HotelTeal,
         new Vector3(-1, 0.8f, 1), 1024);
     internal static DuvetBed SuiteBed => new(Lines(-286, -82, 121, 261, 401, 541, 681, 821, 1022, 1223, 1424), 900, 6, 70, 190, 70, HotelTeal, HotelTealUnder, HotelLinen,
-        new Vector3(1, 0.8f, 1));
+        new Vector3(1, 0.8f, 1), Front: header => HotelProps.PosterInFront(header).Select(part => (part, new Vector3(Bed.X - Place.X, -HotelProps.BedTop - 10, Bed.Z - Place.Z))));
     internal static Shape HotelShape => ShapeOn(HotelWhat, HotelBed, HotelOver);
     internal static Shape SuiteShape => ShapeOn(SuiteWhat, SuiteBed, SuiteOver);
     private static Shape ShapeOn(string what, DuvetBed bed, float[][] over)

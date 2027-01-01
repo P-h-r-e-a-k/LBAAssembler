@@ -13,7 +13,7 @@ namespace LBAAssembler.Terrain;
 internal static partial class HotelProps
 {
     // (new bodies of entity 17: the Classic Room's bathroom, in the hotel's porcelain and gunmetal)
-    public const int HotelBath = 253, HotelToilet = 254, HotelBasin = 197, SideChair = 198, GiltToilet = 199;
+    public const int HotelBath = 253, HotelToilet = 254, HotelBasin = 197, Armchair = 198, GiltToilet = 199;
     // (the lobby's gate through its ring of posts, where the game's chain hung: a leaf, hinged at its own x 0, along +x -- two of them,
     // the second turned half round on the far post. The user, 2026-11-28: "We should also have an entrance gate that allows Twinsen access
     // inside, there's currently a chain that requires a key")
@@ -49,7 +49,7 @@ internal static partial class HotelProps
     private static readonly Finish GunMetal = new(3 * 16 + 1, 0.95f), DarkStone = new(13 * 16 + 0, 0.6f), StoneTop = new(13 * 16 + 1, 0.7f),
         PeachLeather = new(2 * 16 + 2, 0.9f), WhiteLinen = new(3 * 16 + 6, 0.8f), TealCloth = new(11 * 16 + 2, 0.85f), DeepTeal = new(11 * 16 + 1, 0.75f),
         BlackLacquer = new(3 * 16 + 0, 0.7f), LacquerUnder = new(3 * 16 + 1, 0.6f), KeyIvory = new(3 * 16 + 8, 0.65f), GiltLeaf = new(6 * 16 + 3, 0.9f),
-        WhitePorcelain = new(3 * 16 + 7, 0.85f), WhiteGlass = new(3 * 16 + 7, 0.85f), HarpGold = new(6 * 16 + 2, 0.7f), SeatIvory = new(3 * 16 + 8, 0.75f), SeatGrey = new(3 * 16 + 6, 0.75f), LogWood = new(1 * 16 + 2, 0.6f), Soundboard = new(1 * 16 + 7, 0.8f);
+        WhitePorcelain = new(3 * 16 + 7, 0.85f), WhiteGlass = new(3 * 16 + 7, 0.85f), HarpGold = new(6 * 16 + 2, 0.7f), SeatIvory = new(3 * 16 + 8, 0.75f), LogWood = new(1 * 16 + 2, 0.6f), Soundboard = new(1 * 16 + 7, 0.8f);
     private static readonly Vector3 Up = Vector3.UnitY, Ahead = Vector3.UnitZ, Right = Vector3.UnitX;
 
     private static CarMesh RoomMesh(string name) => new(name, new[] { -1 }) { Limit = 1100 };
@@ -70,6 +70,23 @@ internal static partial class HotelProps
         }
         foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
             HotelKit.Turned(m, new(sx * (W - 120), 0, sz * (D - 110)), new[] { (0f, 0f), (46f, 0f), (58f, 40f), (52f, 90f), (40f, 135f), (32f, 165f), (0f, 168f) }, 6, GunMetal);
+        return m.ToBody(header);
+    }
+
+    // ---- an armchair to match it, one seat; `clothes`: folded on the seat, toward its front -- the two in one body, whose own polygons are
+    // sorted by depth, so that neither is drawn over the other whichever way the chair is turned (PyjamaArmchair, SuitArmchair)
+    private static Body BuildArmchair(byte[] header, Func<byte[], Body>? clothes = null)
+    {
+        var m = RoomMesh("a leather armchair");
+        const float W = 440, D = 440, Seat = 525;
+        HotelKit.Cushion(m, new(0, 250, 0), new(W - 30, 140, D - 20), 5, PeachLeather);
+        HotelKit.Cushion(m, new(0, 650, -D + 115), new(W - 90, 300, 115), 4, PeachLeather);
+        foreach (var s in new[] { -1f, 1f }) HotelKit.Cushion(m, new(s * (W - 105), 440, 10), new(105, 250, D - 10), 4, PeachLeather);
+        HotelKit.Cushion(m, new(0, Seat - 75, 70), new(W - 205, 75, D - 90), 4, PeachLeather);
+        HotelKit.Cushion(m, new(0, 715, -D + 255), new(W - 215, 190, 70), 3.5f, PeachLeather);
+        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+            HotelKit.Turned(m, new(sx * (W - 100), 0, sz * (D - 100)), new[] { (0f, 0f), (46f, 0f), (58f, 40f), (52f, 90f), (40f, 135f), (32f, 165f), (0f, 168f) }, 6, GunMetal);
+        if (clothes is not null) LayOn(m, clothes(header), new(0, Seat, 190));
         return m.ToBody(header);
     }
 
@@ -107,10 +124,11 @@ internal static partial class HotelProps
     // a marble headboard upholstered in teal, a footboard; four gunmetal posts turned as the game's own beds' are, gunmetal rails between
     // their heads, a pleated, scalloped teal pelmet round them -- the canopy open above, so the bed shows from the camera -- and a deep teal
     // curtain at each post, tied back
+    private const float PosterWide = 900, PosterLong = 1050, PosterHigh = 2300, PosterRail = PosterHigh - 150, PosterPelmet = PosterRail + 70;
     private static Body BuildFourPoster(byte[] header)
     {
         var m = RoomMesh("the four-poster");
-        const float W = 900, L = 1050, Post = 2300;
+        const float W = PosterWide, L = PosterLong, RailY = PosterRail, PelmetY = PosterPelmet;
         HotelKit.HardBox(m, new(0, 240, 0), new(2 * W - 140, 300, 2 * L - 140), DarkStone, StoneTop);
         HotelKit.Cushion(m, new(0, 500, 0), new(W - 90, 115, L - 90), 7, WhiteLinen, 10, 4);
         HotelKit.Cushion(m, new(0, 515, 210), new(W - 70, 115, L - 270), 8, WhiteLinen, 12, 5);
@@ -118,25 +136,41 @@ internal static partial class HotelProps
         foreach (var s in new[] { -1f, 1f }) HotelKit.Cushion(m, new(s * (W / 2 - 50), 690, -L + 260), new(W / 2 - 110, 75, 170), 3, WhiteLinen, 12, 4);
         HotelKit.BevelBox(m, new(0, 1080, -L + 10), new(2 * W - 200, 1000, 70), 25, DarkStone);
         HotelKit.Cushion(m, new(0, 1100, -L + 52), new(W - 260, 360, 18), 6, TealCloth, 12, 4);
-        HotelKit.BevelBox(m, new(0, 520, L - 20), new(2 * W - 200, 360, 60), 20, DarkStone);
-        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
-            HotelKit.Post(m, new(sx * (W - 40), 0, sz * (L - 40)), Post, 42, 2, GunMetal);
-        const float RailY = Post - 150;
+        foreach (var sx in new[] { -1, 1 }) PosterPost(m, sx, -1);
         foreach (var sz in new[] { -1f, 1f }) HotelKit.Rod(m, new(-(W - 40), RailY, sz * (L - 40)), new(W - 40, RailY, sz * (L - 40)), 30, GunMetal);
         foreach (var sx in new[] { -1f, 1f }) HotelKit.Rod(m, new(sx * (W - 40), RailY, -(L - 40)), new(sx * (W - 40), RailY, L - 40), 30, GunMetal);
         // (each side's pelmet faces the camera's way, +x or +z: the foot's and the right's their outsides, the head's and the left's their insides)
-        const float PelmetY = RailY + 70;
-        HotelKit.Drape(m, new(-(W - 40), PelmetY, L), new(W - 40, PelmetY, L), 330, 7, 35, Ahead, TealCloth, scallop: 90);
         HotelKit.Drape(m, new(-(W - 40), PelmetY, -(L - 80)), new(W - 40, PelmetY, -(L - 80)), 330, 7, 35, Ahead, TealCloth, scallop: 90);
-        HotelKit.Drape(m, new(W, PelmetY, -(L - 40)), new(W, PelmetY, L - 40), 330, 8, 35, Right, TealCloth, scallop: 90);
         HotelKit.Drape(m, new(-(W - 80), PelmetY, -(L - 40)), new(-(W - 80), PelmetY, L - 40), 330, 8, 35, Right, TealCloth, scallop: 90);
-        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
-        {
-            var top = new Vector3(sx * (W + 10), RailY - 20, sz * (L - 40));
-            HotelKit.Drape(m, top, top - new Vector3(0, 0, sz * 520), 2050, 3, 30, Right, DeepTeal, new[] { 1f, 0.3f, 0.55f });
-        }
+        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1) }) PosterCurtain(m, sx, sz);
+        foreach (var part in PosterFront) part(m);
         return m.ToBody(header);
     }
+    private static void PosterPost(CarMesh m, int sx, int sz) => HotelKit.Post(m, new(sx * (PosterWide - 40), 0, sz * (PosterLong - 40)), PosterHigh, 42, 2, GunMetal);
+    private static void PosterCurtain(CarMesh m, int sx, int sz)
+    {
+        var top = new Vector3(sx * (PosterWide + 10), PosterRail - 20, sz * (PosterLong - 40));
+        HotelKit.Drape(m, top, top - new Vector3(0, 0, sz * 520), 2050, 3, 30, Right, DeepTeal, new[] { 1f, 0.3f, 0.55f });
+    }
+    // What of it stands between the room's camera and whoever lies in it: the footboard, the foot's and the right side's pelmets
+    // (their rails are hidden by them), the curtain and the two posts at its foot, in the order they are drawn. The duvet and Twinsen in it are drawn after the bed, and so
+    // over these too -- the user, 2027-01-01: "The duvet in the imperial suite is drawing over the top of the bed poster" -- so the duvet's
+    // body has them over again, its last polygons (PosterInFront: Citadel/HouseDuvet.Hotel.cs, DuvetBed.Front)
+    private static readonly Action<CarMesh>[] PosterFront =
+    {
+        m => HotelKit.BevelBox(m, new(0, 520, PosterLong - 20), new(2 * PosterWide - 200, 360, 60), 20, DarkStone),
+        m => HotelKit.Drape(m, new(-(PosterWide - 40), PosterPelmet, PosterLong), new(PosterWide - 40, PosterPelmet, PosterLong), 330, 7, 35, Ahead, TealCloth, scallop: 90),
+        m => HotelKit.Drape(m, new(PosterWide, PosterPelmet, -(PosterLong - 40)), new(PosterWide, PosterPelmet, PosterLong - 40), 330, 8, 35, Right, TealCloth, scallop: 90),
+        m => PosterCurtain(m, 1, 1),
+        m => PosterPost(m, -1, 1),
+        m => PosterPost(m, 1, 1),
+    };
+    internal static IEnumerable<Body> PosterInFront(byte[] header) => PosterFront.Select(part =>
+    {
+        var m = RoomMesh("the four-poster's front");
+        part(m);
+        return m.ToBody(header);
+    });
 
     // ---- a fireplace against its wall (its back on z 0): jambs and a frieze of the dark marble, bevelled, a turned gunmetal colonnette on
     // each jamb, the mantel shelf; the fire on its logs behind a gunmetal fender, the hearth stone; on the mantel a gunmetal clock with its
@@ -550,25 +584,7 @@ internal static partial class HotelProps
         return m.ToBody(header);
     }
 
-    // ---- a side chair in the game's own hotel style (its rooms' chairs: gunmetal posts turned in beads, a round grey seat): four turned
-    // legs, the seat, two beaded back posts with a rail and a row of beads between them; its back at -z
-    private static Body BuildSideChair(byte[] header)
-    {
-        var m = RoomMesh("a side chair");
-        SideChairParts(m);
-        return m.ToBody(header);
-    }
-
-    // ... with clothes folded on its seat (`clothes`: a body lying at height 0): the two in one body, whose own polygons are sorted by depth --
-    // the back's posts before the clothes or behind them, whichever way the chair is turned (PyjamaChair, SuitChair)
-    private const float SideChairSeat = 384;
-    private static Body BuildSideChairWith(byte[] header, string what, Func<byte[], Body> clothes)
-    {
-        var m = RoomMesh($"a side chair, {what}");
-        SideChairParts(m);
-        LayOn(m, clothes(header), new(0, SideChairSeat, 0));
-        return m.ToBody(header);
-    }
+    // ---- clothes folded on a seat or a table (`on`: a body lying at height 0), in its own body
     private static void LayOn(CarMesh m, Body on, Vector3 where)
     {
         var at = on.World();
@@ -579,17 +595,6 @@ internal static partial class HotelProps
             hs[i] = m.P(0, at[i] + where);
         }
         foreach (var f in on.Faces) m.Raw(f.Points.Select(i => hs[i]).ToArray(), f.Colour, f.Material);
-    }
-
-    private static void SideChairParts(CarMesh m)
-    {
-        foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
-            HotelKit.Turned(m, new(sx * 150, 0, sz * 150), new[] { (0f, 0f), (42f, 0f), (30f, 30f), (20f, 90f), (32f, 150f), (20f, 210f), (26f, 330f), (0f, 330f) }, 6, GunMetal);
-        HotelKit.Lathe(m, new(0, 330, 0), Up, Right, Ahead, new[] { (0f, 0f), (210f, 0f), (222f, 22f), (210f, 46f), (0f, 52f) }, 12, k => k == 0 ? GunMetal : SeatGrey);
-        foreach (var sx in new[] { -1f, 1f }) HotelKit.Post(m, new(sx * 165, 330, -175), 640, 22, 3, GunMetal);
-        HotelKit.Rod(m, new(-165, 330 + 560, -175), new(165, 330 + 560, -175), 16, GunMetal);
-        foreach (var x in new[] { -80f, 0f, 80f }) HotelKit.Orb(m, new(x, 330 + 470, -175), 30, GunMetal, 6, 3);
-        HotelKit.Rod(m, new(-165, 330 + 390, -175), new(165, 330 + 390, -175), 14, GunMetal);
     }
 
     // ---- a pedestal basin, its back on z 0 (its wall), its front +z: the pedestal turned in white porcelain, the bowl round an oval and

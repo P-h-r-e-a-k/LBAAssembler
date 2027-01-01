@@ -2715,7 +2715,8 @@ static int s_ledScene = -1, s_ledVar = 0, s_ledValue = 0;
 // to where the variable has it, all the way in <ms>, and is there at once as the scene opens.
 //   <arms over> and <groups>: in a stage with it, while his animation moves the prop and cover= draws it after him, the groups of
 // his body in the mask <groups> -- his arms -- are drawn again after the prop (RaceMod_DrawOver): he reaches over it, his legs
-// under it.
+// under it. What of the bed stands before the duvet -- a four-poster's foot -- is the duvet's body's bones from RACE_BED_FRONT on
+// (Terrain/Citadel/HouseDuvet.cs, DuvetBed.Front), drawn a last time over his arms.
 //   A seventh number on pull=, <made body> (2026-12-16): the generic body the prop wears lying all the way over the bed (phase 0, his
 // animations not moving it) while Twinsen is not lying in it -- not in cover='s rectangle playing one of cover='s animations: the bed
 // made, flat, where the stages' first body is shaped over him (the user, 2026-12-15: "it still looks like it has a body under it
@@ -2749,6 +2750,7 @@ static int s_nbClimbs = 0;
 #define RACE_MAX_PULLS 16
 #define RACE_MAX_PULL_STAGES 192
 #define RACE_PULL_BONES 3
+#define RACE_BED_FRONT (RACE_PULL_BONES + 1) // the first bone of what stands before the duvet, in its body
 #define RACE_MAX_PULL_ANIMS 32
 #define RACE_MAX_PULL_KEYS 160
 #define RACE_MAX_PULL_RESTS 16
@@ -32137,6 +32139,12 @@ void RaceMod_DrawOver(S32 numobj) {
         if (x1 > ScreenXMax) ScreenXMax = x1;
         if (y1 > ScreenYMax) ScreenYMax = y1;
     } else { ScreenXMin = x0; ScreenYMin = y0; ScreenXMax = x1; ScreenYMax = y1; }
+    // (and what of the bed stands before the two, over his arms: within the prop's own box, which was the screen's as it was drawn)
+    const S32 ax0 = ScreenXMin, ay0 = ScreenYMin, ax1 = ScreenXMax, ay1 = ScreenYMax;
+    ObjOnlyGroups = ~((1u << RACE_BED_FRONT) - 1);
+    ObjectDisplay(&ListObjet[numobj].Obj);
+    ObjOnlyGroups = 0;
+    ScreenXMin = ax0; ScreenYMin = ay0; ScreenXMax = ax1; ScreenYMax = ay1;
 }
 
 // (someone climbing into a bed of bricks: what of them is over it, drawn again once the bricks are pasted over them. The screen's box is
@@ -32401,6 +32409,7 @@ static void CoverFrame(S32 now) {
             g->Beta = p->Axis == 1 ? turn : 0;
             g->Gamma = p->Axis == 2 ? turn : 0;
         }
+        memset(&ListObjet[actor].Obj.CurrentFrame[RACE_BED_FRONT - 1], 0, sizeof(T_GROUP_INFO));
         // (its sleeper's arms drawn again over it: RaceMod_DrawOver)
         if ((phase >= 0 && st->Over) || climbing)
             for (int b = 0; b < s_nbBedNow; b++)

@@ -73,17 +73,17 @@ internal static class OtringalHotel
     // pyjamas also that Twinsen has to put on before getting into bed, and take them off before leaving"): the Classic Room's on
     // the game's own little seat under the painting, and the Junior Suite's on its coffee table -- each on a chair of its own first, at the
     // bed's foot and across the table: the user, 2026-12-29, "let's move the pyjamas and remove the extra chair", "relocate the pyjamas ... or
-    // onto the table"; the Imperial Suite's a chair off the four-poster's south-east corner, turned toward its foot, between the rug and the bathroom's
-    // doorway. (It stood by the bed's west side, toward its foot: the way round the bed was shut there, and its box -- west of the bed's
-    // and south of it at once -- left the drawing's sort a loop, Twinsen after the bed, the bed after the chair, the chair after him,
-    // which the sort broke by drawing the bed over Twinsen and his duvet, only the duvet's west side showing past the mattress: the user,
-    // 2026-12-20, "Twinsen can't get around the bed because you've put a chair in the way. Also the duvet doesn't correctly cover the bed,
-    // there's a line of the blue duvet visible down the left side of the bed", "Twinsen also looked like he slept on the floor". Now east
-    // of the bed's box and south of it, in front of it both ways)
-    public static readonly (int X, int Z) ClassicSeat = (2304, 1290), SuiteChair = (9900, 5400);
+    // onto the table"; the Imperial Suite's on its bedroom's armchair, in the corner across the rug from the bed's foot, turned toward the bed:
+    // the user, 2027-01-01, "let's remove the chair the clothes are currently on, and reposition the other chair to the opposite side of the
+    // room, in the corner across from the bed and put the pyjamas on there instead" -- the armchair was the room's own bricks by the
+    // bathroom's doorway, which can't be turned: a body of ours of the same leather now. (Nothing stands by the bed's west side toward its
+    // foot: a chair there shut the way round the bed, and its box -- west of the bed's and south of it at once, and nearer than Twinsen --
+    // left the drawing's sort a loop, which it broke by drawing the bed over Twinsen and his duvet: the user, 2026-12-20, "Twinsen also
+    // looked like he slept on the floor")
+    public static readonly (int X, int Z) ClassicSeat = (2304, 1290), SuiteChair = (7130, 5350);
     // (how high its seat is: over the floor)
     public const int ClassicSeatUp = 384;
-    public const int SuiteChairBeta = 2560;
+    public const int SuiteChairBeta = 1120;
     // the lobby's sofa: grid block 84, cells x 27-28, z 5-8, layers 12-13
     private const int SofaBlock = 84;
     // the rooms' carpet (the hotel's brick library's block 25)
@@ -314,6 +314,9 @@ internal static class OtringalHotel
         Unshadow(suite, 1, 4, 2, 7);
         Unshadow(suite, 10, 11, 3, 9);
         Unshadow(suite, 13, 16, 2, 5, 13);
+        // (the bedroom's armchair by the bathroom's doorway, x 22-23 z 7-8, out: SuiteChair)
+        Clear(suite, 22, 23, 7, 8, 1);
+        Unshadow(suite, 22, 23, 7, 8);
         // (the little chair by the lamp at the west wall, cell (1, 10), out: the suite's coffee machine stands there -- RaceTrackStory.CoffeeStops)
         Clear(suite, 1, 1, 10, 10, 1);
         Unshadow(suite, 1, 1, 10, 10);
@@ -494,7 +497,7 @@ internal static class OtringalHotel
         // (the four-poster carries Twinsen laid on it for the night: RaceTrackStory.OtringalNight)
         r3.Actors[Put(r3, HotelProps.FourPoster, SuiteBed.X, FloorY, SuiteBed.Z, 0)].Flags |= RaceTrackScenes.CarrierFlag;
         Put(r3, HotelProps.HotelRug, 8448, FloorY, 4900, 0, walkOver: true);
-        Put(r3, HotelProps.SideChair, SuiteChair.X, FloorY, SuiteChair.Z, SuiteChairBeta);
+        Put(r3, HotelProps.Armchair, SuiteChair.X, FloorY, SuiteChair.Z, SuiteChairBeta);
         Put(r3, HotelProps.GiltToilet, 24 * 512 + BathToilet.X, FloorY, BathToilet.Z, 0);
         r3.Zones.Add(Out(SuiteDoorX, DoorA));
         if (!Save(Suite, r3, "the Imperial Suite")) return log;

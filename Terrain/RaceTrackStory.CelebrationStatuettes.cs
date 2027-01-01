@@ -88,7 +88,9 @@ internal static partial class RaceTrackStory
         try { ile = IslandFile.Load(Path.Combine(gameDirectory, RaceTrackIsland.CelebrationLava.IleFile)); }
         catch (Exception e) when (e is IOException or InvalidDataException) { log.Add($"the statuettes left out: {e.Message}"); return; }
         // a statuette's script: there while the seller isn't beaten and it isn't found; taken within `take` (driving only, for the jumps'),
-        // its sound; its line once Twinsen is out of the car, and Twinsen's word at the fourth (Zoe's till 2026-12-19: she isn't on the island)
+        // its sound; the first's line once Twinsen is out of the car -- once, whichever is the first: the user, 2027-01-01, "whenever Twinsen
+        // picks up a statue he says the same line ... We only need to hear the line once at most" -- and his word at the fourth (Zoe's till
+        // 2026-12-19: she isn't on the island)
         string Life(int k, string near, bool driving) => $@"void comportement_0()
 {{
     if ({before} && 0 == var_game({StatuetteVars + k}))
@@ -117,15 +119,32 @@ void comportement_1()
         }}
         sample({BonusSample});
         invisible(1);
-        set_comportement(comportement_2);
+        if ({string.Join(" && ", Enumerable.Range(0, 4).Where(o => o != k).Select(o => $"0 == var_game({StatuetteVars + o})"))})
+        {{
+            set_comportement(comportement_2);
+        }}
+        else
+        {{
+            set_comportement(comportement_3);
+        }}
     }}
 }}
 
+// (the first of them found)
 void comportement_2()
 {{
     if ({Driving} != comportement_hero())
     {{
         message({Say(LavaLine.Statuette)});
+        suicide();
+    }}
+}}
+
+// (the others)
+void comportement_3()
+{{
+    if ({Driving} != comportement_hero())
+    {{
         if ({AllFound} == var_game({QStall}))
         {{
             message_obj(0, {Say(LavaLine.FourAlike)});

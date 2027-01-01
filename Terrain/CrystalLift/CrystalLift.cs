@@ -20,7 +20,7 @@ namespace LBAAssembler.Terrain.CrystalLift;
 // its crystal (FrancoFarm/FarmRoom.Pistol.cs).
 //
 // The temple (scene 93, InstallTemple): the temple's inside is one scene for Celebration Island with its lava lake (CELEBRAT) and with
-// its statue (CELEBRA2); which is outside is the game's variable 79 (0 the lava lake's). Four cells of its floor east of the east statue
+// its statue (CELEBRA2); which is outside is the game's variable 79 (0 the lava lake's). Four cells of its floor in the near corner
 // are cut to a round well (CrystalLiftProps.TempleCollar, drawn as the floor is) and a round plate lies in it flush with the floor
 // (TemplePlate, a carrier: he stands on it). Action on it while 79 is 0: he is held, the plate sinks with him into the well, and in the
 // well a door zone -- switched on by the plate as it starts -- takes him to the core (RideVar 1). With 79 set the plate lies still.
@@ -56,10 +56,12 @@ internal static class CrystalLift
     private const int StatueVar = 79, PistolVar = 130, PistolItem = 9, PickAxe = 36;
 
     // ---- the temple: the well's four cells (x WellCellX and the next, z WellCellZ and the next), its middle, the floor. The cells are
-    // the middle of one of the floor's carved rounds (four cells by four, x 19-22, z 17-20: south-east of the altar, between the east
-    // and south statues): the well is the round's own middle. (Not further east: the room's near parapet -- bricks at x 24, three
-    // layers up -- is drawn over the floor's cells from x 22, and over half of a well there, as it was first cut at x 21-22.)
-    public const int WellCellX = 20, WellCellZ = 18;
+    // the middle of one of the floor's carved rounds (four cells by four, x 19-22, z 21-24: the one in the room's near corner): the well
+    // is the round's own middle. (The user, 2027-01-01, standing on it: "The elevator platform in the scene Twinsen is currently in, can
+    // we relocate it to the position Twinsen is currently standing in". It was one round nearer the east statue, z 17-20.) (Not further
+    // out: the room's near parapets -- bricks at x 24 and z 26, three layers up -- are drawn over the floor's cells from x 22 and from
+    // z 24, and over half of a well there, as it was first cut at x 21-22.)
+    public const int WellCellX = 20, WellCellZ = 22;
     public const int WellX = (WellCellX + 1) * 512, WellZ = (WellCellZ + 1) * 512, TempleFloor = 256, FloorBlock = 13;
     // how far the plate sinks before the scene is the tube's, its pace, how near its middle he stands for Action (on the round plate:
     // its box is the four cells' square). No deeper: the plate is an actor, drawn after the collar in the background, so its near edge

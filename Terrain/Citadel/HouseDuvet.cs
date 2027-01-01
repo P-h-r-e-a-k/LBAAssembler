@@ -140,9 +140,11 @@ internal static partial class HouseDuvet
     // many tufts to it from the hinge, how far it hangs down at its west side, its east side and its foot, its colours, the room's
     // camera's way in the duvet's own axes (its polygons are drawn in the order it has them: Body.NoSort), and the beta it lies at in
     // its rooms (its box is in the room's axes: the engine never turns a box). Its head end -- the head edge, the hem, the three strips
-    // to the hinge -- and where he lies under it are every bed's the same: his hands' animations are every bed's
+    // to the hinge -- and where he lies under it are every bed's the same: his hands' animations are every bed's. `Front`: what of the bed
+    // stands before the duvet as the room's camera sees it, drawn last, over it and over him under it, in the order given -- a four-poster's
+    // posts at its foot, its footboard; in the duvet's axes
     internal sealed record DuvetBed(float[] AcrossX, float FootEnd, int FootTufts, float WestDrape, float EastDrape, float FootDrape, Finish Cover, Finish Under, Finish Sheet,
-        Vector3 Camera, int Beta = 0)
+        Vector3 Camera, int Beta = 0, Func<byte[], IEnumerable<(Body Part, Vector3 At)>>? Front = null)
     {
         public float[] RowZ => RowsTo(FootEnd, FootTufts);
         public float WestEdge => AcrossX[0];
@@ -289,6 +291,8 @@ internal static partial class HouseDuvet
     // (the strips' seams along the bed: the hinge, the two between the strips; the bones' pivots)
     private static float[] QuiltZ => RowZ[1..];
     private static Vector3 PivotOf(int bone) => new(0, Base, QuiltZ[3 * (HeadTufts - bone + 1)]);
+    // (after the three strips': what of the bed stands before the duvet -- DuvetBed.Front; RACEMOD.CPP's RACE_BED_FRONT)
+    private const int FrontBone = 4;
     // a point of a strip (bone 1-3; 0 the foot end's, as it is) where the strips' turns have it (degrees, each from the bed)
     internal static Vector3 Turned(int bone, Vector3 v, float[] turn)
     {
@@ -317,7 +321,8 @@ internal static partial class HouseDuvet
     {
         var st = stage ?? StageList[0];
         var over = shape.Over;
-        var m = new CarMesh(st.Generic == Generic ? shape.What : st.Generic == Made ? $"{shape.What}, the bed made" : $"{shape.What}, drawn back {st.Generic - Generic}", new[] { -1, 0, 1, 2 }) { Limit = Body.RacingLimit };
+        var m = new CarMesh(st.Generic == Generic ? shape.What : st.Generic == Made ? $"{shape.What}, the bed made" : $"{shape.What}, drawn back {st.Generic - Generic}",
+            shape.Bed.Front is null ? new[] { -1, 0, 1, 2 } : new[] { -1, 0, 1, 2, 0 }) { Limit = Body.RacingLimit };
         var faces = new List<(int Bone, int[] Hs, int Colour)>();
         int Pt(int bone, Finish f, float x, float y, float z) { m.Light = f.Light; return m.P(bone, new Vector3(x, y, z)); }
         // (the shape's bed: its lines across and along, its drapes, its colours)
@@ -552,12 +557,49 @@ internal static partial class HouseDuvet
             }
 
         // The polygons in the order they are drawn (a web between its two parts)
+        // (with the bed's front to draw too, only those the room's camera can see, whichever way the stage has their strip turned: the front
+        // has to fit in the same 2,000. The engine's own test, by the first three points)
+        bool Seen(int bone, int[] hs) => bed.Front is null || Enumerable.Range(0, 5).Any(q =>
+        {
+            var turn = Enumerable.Range(0, 3).Select(b => st.From[b] + (st.To[b] - st.From[b]) * q / 4).ToArray();
+            var at = hs.Take(3).Select(h => Turned(bone, m.At(h), turn)).ToArray();
+            return Vector3.Dot(Vector3.Cross(at[1] - at[0], at[2] - at[0]), camera) > 0;
+        });
         foreach (var bone in st.Layered ? new[] { 0, 1, 2, 3 } : new[] { 3, 2, 1, 0 })
         {
             if (st.Layered) foreach (var (_, hs) in webs.Where(w => w.North == bone)) m.Raw(hs, cover.Colour, false);
-            foreach (var (_, hs, colour) in faces.Where(f => f.Bone == bone).OrderBy(f => f.Hs.Sum(h => Vector3.Dot(Turned(bone, m.At(h), mid), camera))))
+            foreach (var (_, hs, colour) in faces.Where(f => f.Bone == bone && Seen(bone, f.Hs)).OrderBy(f => f.Hs.Sum(h => Vector3.Dot(Turned(bone, m.At(h), mid), camera))))
                 m.Raw(hs, colour, false);
             if (!st.Layered) foreach (var (_, hs) in webs.Where(w => w.North == bone)) m.Raw(hs, cover.Colour, false);
+        }
+        // (then what of the bed stands before it, each part's polygons the furthest first. A body's file has its triangles in one block and
+        // its squares in another, drawn block after block: the duvet is all triangles, and these its first squares. Only those turned to the
+        // room's camera, and their points: the duvet's own are most of the 2,000 a body may have. On a bone of their own, FrontBone, never
+        // turned: the engine draws his arms again over the duvet he reaches over, then this bone again over his arms -- RACEMOD.CPP
+        // RaceMod_DrawOver, RACE_BED_FRONT)
+        if (bed.Front is { } front)
+        {
+            m.Light = 1;
+            m.Pivot(FrontBone, m.P(0, Vector3.Zero));
+            foreach (var (part, where) in front(header))
+            {
+                var at = part.World();
+                var hs = new Dictionary<int, int>();
+                int On(int i)
+                {
+                    if (hs.TryGetValue(i, out var h)) return h;
+                    m.Light = part.LightScale is { } light ? light[i] : 1;
+                    return hs[i] = m.P(FrontBone, at[i] + where);
+                }
+                foreach (var f in part.Faces.Where(f => Vector3.Dot(LBAAssembler.Terrain.Palace.PalaceTorturers.Newell(f.Points.Select(i => at[i]).ToArray()), camera) > 0)
+                             .OrderBy(f => f.Points.Sum(i => Vector3.Dot(at[i], camera)) / f.Points.Length))
+                {
+                    // (a square that isn't flat -- a gathered curtain's: from the corner whose first three points face as the whole does)
+                    var ps = f.Points;
+                    for (var k = 0; k < 3 && Vector3.Dot(Vector3.Cross(at[ps[1]] - at[ps[0]], at[ps[2]] - at[ps[0]]), camera) <= 0; k++) ps = ps.Skip(1).Append(ps[0]).ToArray();
+                    m.Raw(ps.Select(On).ToArray(), f.Colour, f.Material);
+                }
+            }
         }
         var body = m.ToBody(header);
         body.NoSort = true;

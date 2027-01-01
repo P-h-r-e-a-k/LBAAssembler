@@ -126,6 +126,13 @@ internal static class DuvetPreview
                 lying.AddRange(Samples(Posed(him, anim, f, new Vector3(HouseDuvet.Bed.X - HouseDuvet.Place.X, HouseDuvet.Bed.Y - HouseDuvet.Place.Y, HouseDuvet.Bed.Z - HouseDuvet.Place.Z))));
             // (a polygon whose first three points face the camera when the whole of it doesn't, or the other way: the engine would draw
             // one it should leave, or leave a hole -- over him, at each quarter of the turn, thrown back)
+            // (each stage's size, against the limit)
+            if (args.Skip(3).Contains("check") && bedShape is not null)
+                foreach (var (generic, _, build, _) in HouseDuvet.OwnOf(bedShape))
+                {
+                    var body = build(header);
+                    Console.WriteLine($"body {generic}: {body.Vertices.Count} points, {body.Faces.Count} polygons of {body.Limit}");
+                }
             if (args.Skip(3).Contains("check"))
                 for (var q = 0; q <= 4; q++)
                 {

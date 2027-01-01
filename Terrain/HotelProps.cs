@@ -32,12 +32,13 @@ internal static partial class HotelProps
     public const int LiftInside = 249, LiftInsideOpen = 250, LiftCarBack = 251;
     // (the reception's counter, traditional, along z facing +x, its keys' cabinet behind the clerk -- 2026-11-27: HotelProps.Reception.cs)
     public const int ReceptionCounter = 196;
-    // (the rooms' side chair with their complimentary pyjamas folded on it, and with his racing suit folded there while he wears them --
-    // 2026-12-19, RaceTrackStory.OtringalNight; the clothes CitadelProps.Folded's. The chair and what lies on it one body: the clothes were
-    // an actor of their own on the chair's seat, inside its box, and in the Junior Suite, whose chair has its back to the camera, the
-    // drawing's sort put the chair over them -- the user, 2026-12-26: "the chair appears drawn over the pyjamas/race outfit so they appear
-    // to be on the floor instead of the chair")
-    public const int PyjamaChair = 201, SuitChair = 202;
+    // (the Imperial Suite's armchair with the hotel's complimentary pyjamas folded on it, and with his racing suit folded there while he
+    // wears them -- 2026-12-19, RaceTrackStory.OtringalNight; the clothes CitadelProps.Folded's. The chair and what lies on it one body: the
+    // clothes were an actor of their own on the seat, inside its box, and the drawing's sort put a chair with its back to the camera over
+    // them -- the user, 2026-12-26: "the chair appears drawn over the pyjamas/race outfit so they appear to be on the floor instead of the
+    // chair". A slight side chair of ours till 2027-01-01, the user: "let's remove the chair the clothes are currently on, and reposition
+    // the other chair to the opposite side of the room, in the corner across from the bed and put the pyjamas on there instead")
+    public const int PyjamaArmchair = 201, SuitArmchair = 202;
     // (the Classic Room's on the game's own little seat under the painting, each on its own -- its bricks are the room's; the Junior Suite's on
     // the coffee table, beside its vase, one body with it as the chair's: the user, 2026-12-29, of both rooms' chairs of ours, "let's move the
     // pyjamas and remove the extra chair")
@@ -94,11 +95,11 @@ internal static partial class HotelProps
         (HotelBath, "a bath", BuildBath),
         (HotelToilet, "a toilet", h => BuildToilet(h, false)),
         (GiltToilet, "a toilet, its fittings gilt", h => BuildToilet(h, true)),
-        (SideChair, "a side chair", BuildSideChair),
+        (Armchair, "a leather armchair", h => BuildArmchair(h)),
         (HotelBasin, "a basin", BuildBasin),
         (LobbyGate, "a lobby gate's leaf", BuildLobbyGate),
-        (PyjamaChair, "a side chair, the hotel's pyjamas folded on it", h => BuildSideChairWith(h, "the hotel's pyjamas folded on it", Citadel.CitadelProps.BuildFoldedHotelPyjamas)),
-        (SuitChair, "a side chair, his racing suit folded on it", h => BuildSideChairWith(h, "his racing suit folded on it", Citadel.CitadelProps.BuildFoldedSuit)),
+        (PyjamaArmchair, "a leather armchair, the hotel's pyjamas folded on it", h => BuildArmchair(h, Citadel.CitadelProps.BuildFoldedHotelPyjamas)),
+        (SuitArmchair, "a leather armchair, his racing suit folded on it", h => BuildArmchair(h, Citadel.CitadelProps.BuildFoldedSuit)),
         (FoldedNight, "the hotel's pyjamas, folded", Citadel.CitadelProps.BuildFoldedHotelPyjamas),
         (FoldedDay, "his racing suit, folded, at the hotel", Citadel.CitadelProps.BuildFoldedSuit),
         (PyjamaTable, "a coffee table, the hotel's pyjamas folded on it", h => BuildCoffeeTable(h, Citadel.CitadelProps.BuildFoldedHotelPyjamas)),
@@ -135,7 +136,8 @@ internal static partial class HotelProps
         // half the average of its width and depth (FICHE.CPP InitBodyZV): the piano's reached 1,080 out every way, past its keyboard's end
         // into the way to the suite's bedroom, and Twinsen couldn't pass. In the room's axes, as each is placed: the fireplace at beta 1024
         // on its west wall, the Classic Room's toilet at 1024 on its bathroom's west wall; the gilt toilet, the bath, the basin, the piano,
-        // the four-poster and the coffee table at 0; the sofa and the chair the same at 0 and 2048)
+        // the four-poster and the coffee table at 0; the sofa the same at 0 and 2048; the armchair's as deep as it is wide, whichever way it
+        // is turned)
         GrandPiano => new short[] { -720, 0, -1800, 720, 1960, 1100 },
         // (the four-poster's to its mattress's top, BedTop: Twinsen laid on it to sleep is carried there -- boxed to its canopy he was put
         // inside its box, pushed out of it and slept on the floor, the user, 2026-11-24)
@@ -149,7 +151,7 @@ internal static partial class HotelProps
         GiltToilet => new short[] { -260, 0, 0, 260, 1030, 715 },
         // (on the seat's bricks: nobody walks where they lie)
         FoldedNight or FoldedDay => new short[] { -150, 0, -150, 150, 120, 150 },
-        SideChair or PyjamaChair or SuitChair => new short[] { -230, 0, -230, 230, 1000, 230 },
+        Armchair or PyjamaArmchair or SuitArmchair => new short[] { -450, 0, -450, 450, 960, 450 },
         // (against a wall at -z or, the rooms', turned to one at -x: as deep as they are wide)
         CoffeeConsole => new short[] { -ConsoleWide, 0, -ConsoleDeep, ConsoleWide, 1240, ConsoleDeep },
         RoomCoffee => new short[] { -RoomCoffeeWide, 0, -RoomCoffeeWide, RoomCoffeeWide, 920, RoomCoffeeWide },

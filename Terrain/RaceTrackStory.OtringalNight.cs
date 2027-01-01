@@ -32,12 +32,12 @@ internal static partial class RaceTrackStory
     // the hotel's complimentary pyjamas (the user, 2026-12-19: "add into all the bedrooms some complimentary pyjamas also that Twinsen has to
     // put on before getting into bed, and take them off before leaving", "similar to Twinsen's blue ones, but perhaps in white and more
     // traditional"): 1 while he wears them (RACEMOD.CPP pyjamas=, the body Citadel/CitadelPyjamas.HotelPyjamaBody). Folded in each room
-    // (OtringalHotel's ClassicSeat, the Junior Suite's coffee table, SuiteChair); Action by them -- within ChairReach, TableReach -- and he is in
+    // (OtringalHotel's ClassicSeat, the Junior Suite's coffee table, SuiteChair); Action by them -- within ChairReach, TableReach, ArmchairReach -- and he is in
     // them, his racing suit folded there instead; after the night, Action there again and he is dressed. In them, the room's way out is shut
     // (OtringalHotel.RoomOutSwitch) and his word just inside it (zone PyjamaDoorZone) said once a visit there. Scene variables 10 and 11 (the
     // key let go since the last change, the word said).
     public const int HotelPyjamaVar = 376;
-    private const int ChairReach = 750, TableReach = 1100, PyjamaDoorZone = 5, ChairHeldCube = 10, DoorSaidCube = 11;
+    private const int ChairReach = 750, TableReach = 1100, ArmchairReach = 950, PyjamaDoorZone = 5, ChairHeldCube = 10, DoorSaidCube = 11;
     private const int PriceClassic = 100, PriceJunior = 250, PriceSuite = 500, CoilPrice = 10, PalaceRoom = 80;
     // Rick's bar: the singer (actor 28) on the stage while game variable 131 is 2 -- the guitarist (24) at 0 and 3
     private const int Singer = 28, Guitarist = 24, SingerEntity = 290, GuitaristEntity = 289, StageTurn = 131;
@@ -536,12 +536,12 @@ void comportement_5()
             b.Edit(scene, "a room upstairs at the hotel: Action by its bed on his night there -- the hotel's pyjamas on first, asleep, the morning, his word on the bed, the pyjamas off before he goes", model =>
             {
                 var bedPoint = SceneOps.AddTrackPoint(model, new SceneTrackPoint(bed.X, bed.Y, bed.Z));
-                // (what the pyjamas are laid out on, with them on it: one body, so that neither is drawn over the other -- HotelProps.PyjamaChair,
+                // (what the pyjamas are laid out on, with them on it: one body, so that neither is drawn over the other -- HotelProps.PyjamaArmchair,
                 // PyjamaTable; the Classic Room's on their own, on the room's seat)
                 var hotelEntity = HotelProps.Entity(b.Store.Directory);
                 var (laid, inThem, folded, reach) = scene == OtringalHotel.Classic ? (HotelProps.FoldedNight, HotelProps.FoldedDay, HotelProps.FoldedNight, ChairReach)
                     : scene == OtringalHotel.Junior ? (HotelProps.PyjamaTable, HotelProps.SuitTable, HotelProps.PyjamaTable, TableReach)
-                    : (HotelProps.SideChair, HotelProps.SuitChair, HotelProps.PyjamaChair, ChairReach);
+                    : (HotelProps.Armchair, HotelProps.SuitArmchair, HotelProps.PyjamaArmchair, ArmchairReach);
                 var chair = hotelEntity < 0 ? null : model.Actors.FirstOrDefault(a => a.Entity == hotelEntity && (a.Body & 0xFF) == laid);
                 var clothesIndex = chair is null ? -1 : model.Actors.IndexOf(chair);
                 Action<SceneScripts>? clothesLife = null;
