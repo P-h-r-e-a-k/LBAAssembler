@@ -918,7 +918,7 @@ static S32 FollowCamClears(void) {
  * pitch / manual hold / look-at point are still settling (the last three keep
  * this true so they finish easing while the hero stands still). */
 static S32 FollowCamNeedsUpdate(T_OBJ_3D *ptr3d, S32 catchupDiff) {
-    return ptr3d->X != FollowCamPrevHeroX OR ptr3d->Y != FollowCamPrevHeroY OR ptr3d->Z != FollowCamPrevHeroZ OR ptr3d->Beta != FollowCamPrevHeroBeta OR AddBetaCam != FollowCamPrevAddBeta OR FollowCamCatchupOwed(catchupDiff) OR FollowCamBaseDist != FollowCamPrevBaseDist OR AlphaCam != FollowCamPrevAlphaCam OR FollowCamGroundSettling OR(FollowCamClears() AND(FollowCamObstructExtra != FollowCamObstructTarget OR FollowCamObstructSnap)) OR FollowCamManualHold OR FollowCamTargetLagX OR FollowCamTargetLagY OR FollowCamTargetLagZ OR FollowCamEyeCut;
+    return ptr3d->X != FollowCamPrevHeroX OR ptr3d->Y != FollowCamPrevHeroY OR ptr3d->Z != FollowCamPrevHeroZ OR ptr3d->Beta != FollowCamPrevHeroBeta OR AddBetaCam != FollowCamPrevAddBeta OR FollowCamCatchupOwed(catchupDiff) OR FollowCamBaseDist != FollowCamPrevBaseDist OR AlphaCam != FollowCamPrevAlphaCam OR FollowCamGroundSettling OR(FollowCamClears() AND(FollowCamObstructExtra != FollowCamObstructTarget OR FollowCamObstructSnap)) OR FollowCamManualHold OR FollowCamTargetLagX OR FollowCamTargetLagY OR FollowCamTargetLagZ OR FollowCamEyeCut OR RaceMod_HallCamDue();
 }
 
 /* cam_pitch_zoom and cam_world_leash are for how the view follows him on foot. In
@@ -2491,10 +2491,6 @@ static void iso_view_tile(S32 *x, S32 *y, S32 *z) {
  * would outlive the state that produced it and the frame a zone took the view would glide in from the
  * last one. */
 static S32 iso_view_owned(void) {
-    /* (on the bike in the velodrome the view rides with him whatever the Options say for walking indoors: at the bike's speed the
-       classic view's jumps from margin to margin are most of the picture -- RACEMOD.CPP's RACEBIKE.INC, RaceMod_BikeEye) */
-    if (RaceMod_BikeEye(NULL, NULL, NULL))
-        return CubeMode == CUBE_INTERIEUR AND !CameraZone; /* (the velodrome is a room drawn whole, ModeLabyrinthe: followed all the same) */
     return FollowCamInterior AND CubeMode == CUBE_INTERIEUR AND !CameraZone AND !ModeLabyrinthe;
 }
 
@@ -2505,7 +2501,7 @@ S32 FollowCamIsoOwned(void) {
 /* Whether the hero may stand off the middle: while the player walks him under the follow's own view. A
  * cutscene, and a script's view of somebody else, have the middle, as the designers framed them. */
 static S32 iso_view_can_look(void) {
-    return iso_view_owned() AND !CinemaMode AND NumObjFollow == NUM_PERSO AND !RaceMod_BikeEye(NULL, NULL, NULL);
+    return iso_view_owned() AND !CinemaMode AND NumObjFollow == NUM_PERSO;
 }
 
 /* Where the view looks this frame. */
@@ -2547,9 +2543,6 @@ static void iso_view_eye(S32 *x, S32 *y, S32 *z) {
     if (iso_view_owned()) {
         T_OBJ_3D *ptr3d = &ListObjet[NumObjFollow].Obj;
 
-        /* (on the bike: a little ahead of him the way he rides) */
-        if (NumObjFollow == NUM_PERSO AND RaceMod_BikeEye(x, y, z))
-            return;
         *x = ptr3d->X;
         *y = ptr3d->Y;
         *z = ptr3d->Z;

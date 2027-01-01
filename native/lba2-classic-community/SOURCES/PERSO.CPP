@@ -2151,13 +2151,14 @@ restartloop:
                    under the ground, the race-track mode's foot_room= -- the palace's dungeon: the classic camera saw the floor over him) */
                 /* (not in a car driven indoors, drive_in=: the room's own camera there for now -- the user, 2026-11-15, "Let's omit the
                    chase camera for indoor scenes at the moment"; back to Auto as the car comes out) */
-                /* (and on the Hoverboard in the skate park, the park's view behind him -- RACESKATE.CPP RaceSkate_Camera) */
-                const S32 autoNow = (Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR) || RaceMod_FootRoom() || RaceSkate_On();
+                /* (and on the Hoverboard in the skate park, the park's view behind him -- RACESKATE.CPP RaceSkate_Camera; and on the bike in the
+                   velodrome -- RACEBIKE.INC HallCamera) */
+                const S32 autoNow = (Comportement == C_BUGGY && CubeMode == CUBE_EXTERIEUR) || RaceMod_FootRoom() || RaceSkate_On() || RaceMod_HallBike();
                 if (FollowCameraInCar AND autoNow != (FollowCamera != 0)) {
                     FollowCamera = autoNow;
                     if (FollowCamera)
                         FollowCamResetToView();
-                    Log_Info("[camera] %s camera: Twinsen %s", FollowCamera ? "Auto" : "Classic", Comportement == C_BUGGY ? "in his car" : RaceSkate_On() ? "on his board in the skate park" : FollowCamera ? "on foot in a room under the ground" : "on foot");
+                    Log_Info("[camera] %s camera: Twinsen %s", FollowCamera ? "Auto" : "Classic", Comportement == C_BUGGY ? "in his car" : RaceSkate_On() ? "on his board in the skate park" : RaceMod_HallBike() ? "on his bike in the velodrome" : FollowCamera ? "on foot in a room under the ground" : "on foot");
                 }
                 if (FollowCamera AND CubeMode == CUBE_EXTERIEUR)
                     UpdateFollowCameraExt();
@@ -2175,9 +2176,7 @@ restartloop:
         }
 
         if (!CameraZone AND !RaceAim_HasView()) {
-            /* (on the bike in the velodrome on every frame: the room is drawn whole on most of them, its riders going round, and the
-               view's tile was left behind him -- RACEMOD.CPP's RACEBIKE.INC) */
-            if (FirstTime == AFF_OBJETS_FLIP OR(CubeMode == CUBE_INTERIEUR AND NumObjFollow == NUM_PERSO AND RaceMod_BikeEye(NULL, NULL, NULL))) {
+            if (FirstTime == AFF_OBJETS_FLIP) {
                 T_OBJET *ptrobj;
 
                 ptrobj = &ListObjet[NumObjFollow];
@@ -2205,14 +2204,9 @@ restartloop:
                  * left in the condition for the frames the two disagree about. */
                 S32 isoFollow = 0;
 
-                /* (on the bike in the velodrome the view's place is a little ahead of him -- RACEMOD.CPP's RACEBIKE.INC -- and the
-                   tile is that place's) */
-                S32 bikeEyeX = 0, bikeEyeY = 0, bikeEyeZ = 0;
-                const S32 bikeEye = CubeMode == CUBE_INTERIEUR AND NumObjFollow == NUM_PERSO AND RaceMod_BikeEye(&bikeEyeX, &bikeEyeY, &bikeEyeZ);
-
                 if (FollowCamIsoOwned()) {
-                    xm = (bikeEye ? bikeEyeX : ptrobj->Obj.X) / SIZE_BRICK_XZ;
-                    zm = (bikeEye ? bikeEyeZ : ptrobj->Obj.Z) / SIZE_BRICK_XZ;
+                    xm = ptrobj->Obj.X / SIZE_BRICK_XZ;
+                    zm = ptrobj->Obj.Z / SIZE_BRICK_XZ;
                     if (xm < 0) xm = 0;
                     if (zm < 0) zm = 0;
 
@@ -2225,8 +2219,8 @@ restartloop:
                     SaveTimer();
 
                     if (CubeMode == CUBE_INTERIEUR) {
-                        xm = (bikeEye ? bikeEyeX : ptrobj->Obj.X) / SIZE_BRICK_XZ;
-                        zm = (bikeEye ? bikeEyeZ : ptrobj->Obj.Z) / SIZE_BRICK_XZ;
+                        xm = ptrobj->Obj.X / SIZE_BRICK_XZ;
+                        zm = ptrobj->Obj.Z / SIZE_BRICK_XZ;
                         if (xm < 0) xm = 0;
                         if (zm < 0) zm = 0;
 

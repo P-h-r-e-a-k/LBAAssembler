@@ -2447,6 +2447,9 @@ static void DoAnimExtGround(U8 numobj) {
     else {
         GereObjAnim(numobj); // pas SPRITE_3D
 
+        // on the bike in the velodrome's hall the bike's own ride moves him (RACEMOD.CPP's RACEBIKE.INC), not his animation's step
+        if (numobj == NUM_PERSO) RaceMod_BikeMove(OldX, OldY, OldZ, &Nxw, &Nyw, &Nzw);
+
         // Special Twinsen
         if (APtObj->Move == MOVE_BUGGY_MANUAL) {
             DoAnimBuggy(APtObj);

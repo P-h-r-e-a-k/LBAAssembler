@@ -477,9 +477,10 @@ void ChoicePalette(void) {
         IdxPalette = RESS_XPL0 + Island;
         // (an island of LBA Assembler's with a palette of its own, raced: the Temple of Bú's)
         if (RaceMod_IslandPalette(Island) >= 0) IdxPalette = RaceMod_IslandPalette(Island);
-        // (a scene drawn on an island file of its own, in that file's colours: ISLANDS.TXT's palette lines -- the skate park's)
-        if (SceneIslandPalette(NumCube) >= 0) IdxPalette = SceneIslandPalette(NumCube);
     }
+    // (a scene drawn on an island file of its own, in that file's colours: ISLANDS.TXT's palette lines -- the skate park's, the velodrome's,
+    // which is on Citadel Island)
+    if (CubeMode == CUBE_EXTERIEUR && SceneIslandPalette(NumCube) >= 0) IdxPalette = SceneIslandPalette(NumCube);
     // (... and in the editor's view, whose island loads leave CubeMode as it was -- an island's own palette is only its colours there)
     if (IslandPaletteOverride >= 0) IdxPalette = IslandPaletteOverride;
 

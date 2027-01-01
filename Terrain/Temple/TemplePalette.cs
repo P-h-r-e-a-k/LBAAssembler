@@ -23,7 +23,7 @@ internal static class TemplePalette
     // (an 8-bit RGB distance, weighted as PolarTextures.Colours does: 3 red, 4 green, 2 blue -- about 24 plain)
     public const double MaxShift = 24;
     // the shading's ratio for each light level, as the retail palettes have it (RESS 31's rows, measured: 12 the colours as they are)
-    private static readonly double[] Ratio = { 0.277, 0.333, 0.394, 0.455, 0.511, 0.568, 0.625, 0.688, 0.750, 0.806, 0.870, 0.935, 1.0, 1.154, 1.350, 1.511 };
+    internal static readonly double[] Ratio = { 0.277, 0.333, 0.394, 0.455, 0.511, 0.568, 0.625, 0.688, 0.750, 0.806, 0.870, 0.935, 1.0, 1.154, 1.350, 1.511 };
     public const int NormalLevel = 12, FogColour = 0;
 
     // Xpl: the palette's RESS entry. Map: each LBA1 colour's index in it. Placed: LBA1 colours given a slot of their own (exact), of Used;
@@ -71,14 +71,23 @@ internal static class TemplePalette
         log.Add($"the palette: RESS.HQR {Source}'s (Otringal's) with {placed} of the temple's {used.Count} LBA1 colours in slots of their own ({100.0 * placedPixels / Math.Max(1, total):0.00} % of its pixels exact; " +
                 $"slots moved {(placed > 0 ? shiftSum / placed : 0):0.0} on average, {worst:0.0} at most); the rest the nearest");
 
-        // the tables
+        var fogSlot = fogRgb is { } haze ? Nearest(pal, haze.R, haze.G, haze.B, 16, 239) : FogColour;
+        var xpl = Tables(sourceXpl, pal, fogSlot);
+        var palette = xpl.AsSpan(PaletteAt, 768).ToArray();
+        return new Result(xpl, map, palette, placed, used.Count, (double)placedPixels / Math.Max(1, total), placed > 0 ? shiftSum / placed : 0, worst, log);
+    }
+
+    // An island palette's entry (RESS.HQR's XPL): `pal` and its two tables, the rest `sourceXpl`'s. `ramps`: a shade is looked for in the colour's own
+    // ramp of sixteen first, and another ramp's taken only where it is a good deal nearer (a room's palette: the velodrome's -- its wood
+    // stayed wood from dark to light, where the nearest of all ran through the greys and the greens)
+    public static byte[] Tables(byte[] sourceXpl, int[,] pal, int fogSlot, bool ramps = false)
+    {
         var xpl = new byte[Size];
         sourceXpl.AsSpan(0, HeaderSize).CopyTo(xpl);
         BinaryPrimitives.WriteInt32LittleEndian(xpl.AsSpan(4), PaletteAt);
         BinaryPrimitives.WriteInt32LittleEndian(xpl.AsSpan(12), FogAt);
         BinaryPrimitives.WriteInt32LittleEndian(xpl.AsSpan(16), TranspAt);
         BinaryPrimitives.WriteInt32LittleEndian(xpl.AsSpan(24), NormalLevel);
-        var fogSlot = fogRgb is { } haze ? Nearest(pal, haze.R, haze.G, haze.B, 16, 239) : FogColour;
         BinaryPrimitives.WriteInt32LittleEndian(xpl.AsSpan(32), fogSlot);
         for (var i = 0; i < 256; i++) for (var k = 0; k < 3; k++) xpl[PaletteAt + i * 3 + k] = (byte)pal[i, k];
         var cache = new Dictionary<int, byte>();
@@ -101,14 +110,22 @@ internal static class TemplePalette
                     if (fog == 0 && level == NormalLevel) { xpl[row + c] = (byte)c; continue; }
                     var s = Ratio[level];
                     double r = Math.Min(255, pal[c, 0] * s), g = Math.Min(255, pal[c, 1] * s), b = Math.Min(255, pal[c, 2] * s);
-                    xpl[row + c] = Near(r + (fr - r) * f, g + (fg - g) * f, b + (fb - b) * f);
+                    r += (fr - r) * f; g += (fg - g) * f; b += (fb - b) * f;
+                    xpl[row + c] = ramps && c is >= 16 and < 240 ? InRamp(pal, c >> 4, r, g, b) : Near(r, g, b);
                 }
             }
         for (var a = 0; a < 256; a++)
             for (var b = 0; b < 256; b++)
                 xpl[TranspAt + a * 256 + b] = Near((pal[a, 0] + pal[b, 0]) / 2.0, (pal[a, 1] + pal[b, 1]) / 2.0, (pal[a, 2] + pal[b, 2]) / 2.0);
-        var palette = xpl.AsSpan(PaletteAt, 768).ToArray();
-        return new Result(xpl, map, palette, placed, used.Count, (double)placedPixels / Math.Max(1, total), placed > 0 ? shiftSum / placed : 0, worst, log);
+        return xpl;
+    }
+
+    private static byte InRamp(int[,] pal, int ramp, double r, double g, double b)
+    {
+        double D(int p) => (r - pal[p, 0]) * (r - pal[p, 0]) * 3 + (g - pal[p, 1]) * (g - pal[p, 1]) * 4 + (b - pal[p, 2]) * (b - pal[p, 2]) * 2;
+        var own = Enumerable.Range(ramp * 16, 16).MinBy(D);
+        var any = Enumerable.Range(16, 224).MinBy(D);
+        return (byte)(D(any) < 0.12 * D(own) ? any : own);
     }
 
     private static int Nearest(int[,] pal, int r, int g, int b, int from, int to)

@@ -5407,7 +5407,12 @@ static int BesideBranchEnd(double wx, double wz, int seg, double t, double inset
 
 static void LoopFootHold(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz);
 #define LAP_SIDE_CAR 600                    // the car's middle kept this far off the lap's side from the ground: about its half width
+static int HallHere(void);
+static S32 HallCamera(S32 *eye, S32 *target);
+static void HallWalls(S32 ox, S32 oz, S32 *nx, S32 *nz);
 void RaceMod_Rail(S32 ox, S32 oy, S32 oz, S32 *nx, S32 *nz) {
+    // (in the velodrome's hall: its own walls -- RACEHALL.INC)
+    if (HallHere()) { HallWalls(ox, oz, nx, nz); return; }
     // (on foot -- exploring, on_foot=, or anywhere out of his car: nothing holds him on the road, he jumps or walks off its edge as off any
     // ledge; its side a wall to him. The rail is the car's: the user, 2026-10-27, "Twinsen is unable to jump off the track at the raised
     // sections, are we able to fix this whilst still preventing the car from falling off?")
@@ -8043,7 +8048,9 @@ S32 RaceMod_Active(void) {
 // weather=fine: Citadel Island as it is once the storm is over (the chapter-2 weather: no rain or thunder, the CITABAU island file with
 // its own light and palette, the clear sky). Asked by COMMON.H's storm macros whenever the island loads -- which can be before anything
 // else has asked for the race file, so this reads it too.
+// (And under the Dome's roof, which is Citadel Island's: RACEHALL.INC.)
 S32 RaceMod_FineWeather(void) {
+    if (HallHere()) return TRUE;
     return RaceMod_Active() && (s_fineWeather || s_setFine);
 }
 
@@ -14417,6 +14424,7 @@ static S32 RaceCameraEye(S32 *eye, S32 *target) {
     // (close behind him: the near plane pulled in as the tunnel's camera has it, or the ground under the eye, nearer than the exterior's
     // near plane, is cut away)
     if (RaceSkate_Camera(eye, target)) { FollowCamEyeWho = "skate"; InsideNear(1); return TRUE; }
+    if (HallCamera(eye, target)) { FollowCamEyeWho = "bike"; InsideNear(1); return TRUE; }
     if (FootRoomCamera(eye, target)) { FollowCamEyeWho = "room"; return TRUE; }
     // (which of them placed the eye: the camera trace's, FOLLOWCAM.CPP camtrace)
     if (ArcCamera(eye, target)) { FollowCamEyeWho = "arc"; return TRUE; }
@@ -27442,8 +27450,8 @@ static void BowlLanesFrame(S32 now) {
 #define VELO_RIDERS 8
 #define VELO_BRAKE 12500.0f
 #define VELO_LOOK 20             // points of 250 looked ahead for Twinsen: 5,000 -- he on the bike the other way closes at 8,000 a second
-#define VELO_CLEAR 1000.0f       // how far across from him it passes, middle to middle: the boxes are square to the grid and the straights run
-                                 // along its diagonal -- at 650 across, 460 each way, the rider shoved him a cell aside as it went by
+#define VELO_CLEAR 1000.0f       // how far across from him it passes, middle to middle: the boxes are square to the grid, and the riders turn
+                                 // on the bends -- at 650 across, the rider shoved him aside as it went by
 #define VELO_SWERVE 1800.0f      // how fast it moves across the boards round him, a second
 #define VELO_RETURN 800.0f       // ... and back to its lane, in no hurry: a steep way down the banking drops its front wheel
 #define VELO_SLANT_S 0.16f       // ... its heading turned to the way it moves in about this long
@@ -27465,11 +27473,9 @@ static T_VELO_RIDER s_vr[VELO_RIDERS];
 static int s_vlN = 0, s_vrN = 0, s_veloScene = -1, s_veloLoaded = 0;
 // (the bowl's shape -- VELOMAP.TXT's bowl line, LBA Assembler's DomeVelodrome: the oval round its spine, the boards' banking -- for Twinsen on
 // the bike: VeloBike)
-typedef struct { int On; double Xc, Zc, Lu, R0, R2, Wd, R3, Ft, Fillet, TanS, TanT, Kc, FIn, FOut, GateHalf; } T_VELO_BOWL;
+typedef struct { int On; double Xc, Zc, Lu, R0, R2, Wd, R3, Ft, Fillet, TanS, TanT, Kc, FIn, FOut, GateHalf, Ax, Az; } T_VELO_BOWL;   // (Ax, Az: the way its straights run, `a`)
 static T_VELO_BOWL s_bowl;
 static int s_bowlRide = 0;
-static unsigned s_veloUnder[64][64];   // (each column's layers of nothing but floor or boards facing up: VELOMAP.TXT "under", RaceMod_BrickUnder)
-static int s_veloUnders = 0;
 // The velodrome's race (VELOMAP.TXT's race, racer and sitout lines, LBA Assembler's DomeVelodrome -- the user, 2026-11-30, the Desert's
 // spanner: "Cycle team owner: I can't pay you, I bet all my money on this race and now one of my riders is injured would you step in for
 // me?" ... "Cycle race"): game variable Var at On, Twinsen on the bike in the velodrome, and it starts -- he and the racers on the line,
@@ -27491,9 +27497,14 @@ typedef struct {
     S32 HBeta;
 } T_VELO_RACE;
 static T_VELO_RACE s_vrace;
+static void VeloLoad(void);
+static double VeloDeck(double x, double z, double *d, int *onStraight, double *a);
+static void VeloOut(float x, float z, float *ox, float *oz, float *d);
+#include "RACEHALL.INC"   // the hall: its floor, its walls
 static void VeloLoad(void) {
     if (s_veloLoaded) return;
     s_veloLoaded = 1;
+    s_bowl.Ax = 0.70710678118654752; s_bowl.Az = -0.70710678118654752;
     char path[ADELINE_MAX_PATH], line[256];
     GetResPath(path, sizeof(path), "VELOMAP.TXT");
     FILE *f = fopen(path, "r");
@@ -27508,13 +27519,23 @@ static void VeloLoad(void) {
             o->On = sscanf(line + 5, "%lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf", &o->Xc, &o->Zc, &o->Lu, &o->R0, &o->R2, &o->Wd, &o->R3,
                            &o->Ft, &o->Fillet, &o->TanS, &o->TanT, &o->Kc, &o->FIn, &o->FOut, &o->GateHalf) == 15;
         }
+        else if (!strncmp(line, "axis ", 5)) sscanf(line + 5, "%lf %lf", &s_bowl.Ax, &s_bowl.Az);
+        else if (!strncmp(line, "hall ", 5)) s_hall.On = sscanf(line + 5, "%lf %lf %lf", &s_hall.Wall, &s_hall.DoorHalf, &s_hall.Deep) == 3;
+        else if (!strncmp(line, "hide ", 5)) {
+            if (sscanf(line + 5, "%d %f %f %f", &a, &x, &y, &z) == 4 && a >= 0 && a < HALL_DECORS) { s_hallHide[a].A = x; s_hallHide[a].B = y; s_hallHide[a].R = z; }
+        }
+        else if (!strncmp(line, "step ", 5) && s_hall.Steps < HALL_STEPS) {
+            T_HALL_STEP *t = &s_hall.Step[s_hall.Steps];
+            if (sscanf(line + 5, "%lf %lf %lf %lf %lf", &t->A0, &t->A1, &t->B0, &t->B1, &t->Top) == 5) s_hall.Steps++;
+        }
+        else if (!strncmp(line, "stand ", 6) && s_hall.N < HALL_STANDS) {
+            T_HALL_STAND *t = &s_hall.Stand[s_hall.N];
+            if (sscanf(line + 6, "%d %lf %lf %lf %lf %lf %d", &t->Side, &t->A0, &t->A1, &t->Front, &t->RowD, &t->RowR, &t->Rows) == 7 && t->RowD > 0 && t->Rows > 0) s_hall.N++;
+        }
         else if (sscanf(line, "lane %d", &a) == 1 && a >= 0 && a < VELO_LANES) { lane = a; s_vl[a].N = 0; if (a >= s_vlN) s_vlN = a + 1; }
         else if (sscanf(line, "p %f %f %f %f", &x, &y, &z, &w) == 4 && lane >= 0 && s_vl[lane].N < VELO_POINTS) {
             T_VELO_LANE *l = &s_vl[lane];
             l->X[l->N] = x; l->Y[l->N] = y; l->Z[l->N] = z; l->Lean[l->N] = w; l->N++;
-        } else if (!strncmp(line, "under ", 6)) {
-            unsigned mask;
-            if (sscanf(line + 6, "%d %d %u", &a, &b, &mask) == 3 && a >= 0 && a < 64 && b >= 0 && b < 64) { s_veloUnder[a][b] = mask; s_veloUnders++; }
         } else if (sscanf(line, "rider %d %d %f %f %d %d %f", &a, &b, &sp, &st, &c, &d, &cad) == 7 && s_vrN < VELO_RIDERS && b >= 0 && b < VELO_LANES) {
             T_VELO_RIDER *r = &s_vr[s_vrN++];
             r->Actor = a; r->Lane = b; r->Speed = sp; r->V = sp; r->S = st; r->Body0 = c; r->Phases = d > 0 ? d : 1; r->Cadence = cad > 1 ? cad : 1000; r->Dist = 0; r->Shown = -1; r->Off = 0; r->OffWant = 0; r->Slant = 0; r->Hold = 0;
@@ -27545,24 +27566,15 @@ static void VeloLoad(void) {
             l->S[i + 1] = l->S[i] + sqrtf(dx * dx + dy * dy + dz * dz);
         }
     }
-    Log_Info("[racemod] velodrome: scene %d, %d lanes, %d riders, %d columns of floor and boards never drawn over anyone", s_veloScene, s_vlN, s_vrN, s_veloUnders);
-}
-// The velodrome's cells whose bricks are nothing but floor or boards facing up (VELOMAP.TXT "under <x> <z> <layers' bits>", LBA Assembler's
-// DomeVelodrome): never in front of anyone standing or riding on them -- the boards face the camera -- though the cells' order puts the
-// banking's higher cells "in front" of a rider below them, and the game drew them again over him (GRILLE.CPP ReBlitOverActorBrick): the user,
-// 2026-11-26, "Twinsen shouldn't be passing through the track"; "there's also tiles being drawn over some of the other racers"
-S32 RaceMod_BrickUnder(S32 xm, S32 ym, S32 zm) {
-    if (!s_veloUnders || (S32)NumCube != s_veloScene || CubeMode != CUBE_INTERIEUR) return 0;
-    if (xm < 0 || xm >= 64 || zm < 0 || zm >= 64 || ym < 0 || ym >= 32) return 0;
-    return (s_veloUnder[xm][zm] >> ym) & 1;
+    Log_Info("[racemod] velodrome: scene %d, %d lanes, %d riders, %d stands", s_veloScene, s_vlN, s_vrN, s_hall.N);
 }
 // The boards' height at (x, z), as LBA Assembler's DomeVelodrome models them (Oval, Bank, Deck): `d` the distance from the oval's spine,
 // `onStraight` whether he is beside a straight (not round a turn), `a` how far along the oval
 static double VeloDeck(double x, double z, double *d, int *onStraight, double *a) {
     const T_VELO_BOWL *o = &s_bowl;
-    const double r2 = 0.70710678118654752, ax = x - o->Xc, az = z - o->Zc;
-    *a = (ax - az) * r2;
-    const double b = (ax + az) * r2, ea = fabs(*a) - o->Lu;
+    const double ax = x - o->Xc, az = z - o->Zc;
+    *a = ax * o->Ax + az * o->Az;
+    const double b = az * o->Ax - ax * o->Az, ea = fabs(*a) - o->Lu;
     double psi;
     if (ea <= 0) { *d = fabs(b); psi = b >= 0 ? 1.5707963267948966 : -1.5707963267948966; *onStraight = 1; }
     else { *d = sqrt(ea * ea + b * b); psi = atan2(b, ea); *onStraight = 0; }
@@ -27576,35 +27588,35 @@ static double VeloDeck(double x, double z, double *d, int *onStraight, double *a
     return o->FIn + tan * (f + k * f * f / o->Wd);
 }
 // Twinsen on the bike (bike=) in the velodrome: on the banking -- from the infield's edge to the fence -- carried on the boards' own height,
-// the cells' collision and his falling left off: the cells are steps of whole layers on the turns (banked to 42 degrees, more than the game's
-// slopes), and on them he bounced up and down and stood stopped at a step at the bends (the user, 2026-11-25: "he's unable to drive the
-// corner", "the bike seems to bounce up and down"). Kept inside the fence -- out only through a straight's gate, at its top edge, onto the
-// floor round the bowl; the infield and the floor round it the cells' own as before.
+// the game's own collision with the ground and his falling left off: the turns are banked to 42 degrees, and carried any other way he bounced
+// up and down and stood stopped at the bends (the user, 2026-11-25: "he's unable to drive the corner", "the bike seems to bounce up and
+// down"). Kept inside the fence -- out only through a straight's gate, at its top edge, onto the
+// floor round the bowl; the infield and the floor round it the hall's own (RACEHALL.INC), walked and ridden on as any ground.
 static void VeloOut(float x, float z, float *ox, float *oz, float *d);
 // (The fence, for the bike: the user, 2026-12-14, "Twinsen is able to clip through the fence in the velodrome whilst on the bike". Out
-// through a gate and round on the walkway, he was "on the boards" again -- carried, the cells' collision off -- as soon as he came
+// through a gate and round on the walkway, he was "on the boards" again -- carried, the collision off -- as soon as he came
 // within 400 of the fence's outer side, anywhere along it, and the fence's own rule (inside it, by the bike's reach) put him there: at
 // the fence from the walkway he was through it, on the banking, in one frame. And a gate was open to his middle across the whole gap in
 // the rail, so his bars went through its posts. Now the fence has two sides: on the boards he is kept inside it as before, however far
-// past it a frame's move takes him; on the walkway he is on the cells, as on foot, and kept off the fence by the bike's reach toward
+// past it a frame's move takes him; on the walkway he is on the hall's floor, as on foot, and kept off the fence by the bike's reach toward
 // it -- the tyre that points at the rail stops at it; and the only way from one side to the other is a gate, with the bike's width
 // inside its posts where it crosses the fence's line -- taken toward the gate's middle if he steers at a post half-way through.)
 static int s_bowlGate = 0;      // through a gate now: from the fence's reach on one side to its reach on the other
 static double s_bowlWalkD = -1; // on the walkway the frame before: how far from the spine (-1: not there)
 // a point of the oval `d` from its spine, where (x, z) is `dWas` from it: along the way out
 static void VeloToD(T_OBJET *h, double a, double dWas, double d) {
-    const double r2 = 0.70710678118654752, ax = h->Obj.X - s_bowl.Xc, az = h->Obj.Z - s_bowl.Zc;
-    double ea = fabs(a) - s_bowl.Lu, b = (ax + az) * r2, aa = a;
+    const double ax = h->Obj.X - s_bowl.Xc, az = h->Obj.Z - s_bowl.Zc;
+    double ea = fabs(a) - s_bowl.Lu, b = az * s_bowl.Ax - ax * s_bowl.Az, aa = a;
     if (ea <= 0) b = b >= 0 ? d : -d;
     else { const double k = dWas > 1 ? d / dWas : 1; ea *= k; b *= k; aa = (a >= 0 ? 1 : -1) * (s_bowl.Lu + ea); }
-    h->Obj.X = (S32)lround(s_bowl.Xc + (aa + b) * r2);
-    h->Obj.Z = (S32)lround(s_bowl.Zc + (b - aa) * r2);
+    h->Obj.X = (S32)lround(s_bowl.Xc + aa * s_bowl.Ax - b * s_bowl.Az);
+    h->Obj.Z = (S32)lround(s_bowl.Zc + aa * s_bowl.Az + b * s_bowl.Ax);
 }
 static void VeloBike(void) {
     T_OBJET *h = &ListObjet[NUM_PERSO];
     const int ride = s_bowl.On && Comportement == C_VELO && (S32)NumCube == s_veloScene;
     if (!ride) {
-        if (s_bowlRide) { h->Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; Log_Info("[racemod] velodrome: the bike off the boards, on the cells again"); }
+        if (s_bowlRide) { h->Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; Log_Info("[racemod] velodrome: the bike off the boards"); }
         s_bowlGate = 0; s_bowlWalkD = -1;
         return;
     }
@@ -27615,7 +27627,6 @@ static void VeloBike(void) {
     // how it points) and toward the way in; where its length crosses the fence's line, along the straight
     float ox, oz, dOut;
     VeloOut((float)h->Obj.X, (float)h->Obj.Z, &ox, &oz, &dOut);
-    const double r2 = 0.70710678118654752;
     const double ang = (h->Obj.Beta & 4095) * 6.283185307179586 / 4096.0, hx = sin(ang), hz = cos(ang), along = hx * ox + hz * oz;
     const double across = sqrt(fmax(0.0, 1 - along * along)) * s_bikeHalf;
     const double reachOut = (along > 0 ? along * s_bikeFront : -along * s_bikeRear) + across;
@@ -27623,7 +27634,7 @@ static void VeloBike(void) {
     const double inner = s_bowl.R3 - fmax(160.0, reachOut + 40), outer = s_bowl.R3 + s_bowl.Ft + fmax(160.0, reachIn + 40);
     const double line = s_bowl.R3 + s_bowl.Ft / 2;
     // (a gate: his middle in the gap, and the bike, where it crosses the fence's line, a half-width or more inside each post)
-    const double tang = (hx - hz) * r2;
+    const double tang = hx * s_bowl.Ax + hz * s_bowl.Az;
     double toLine = (line - d) / (fabs(along) > 1e-4 ? along : 1e-4);   // (lying along the fence: its end nearer the line)
     if (toLine > s_bikeFront) toLine = s_bikeFront;
     if (toLine < -s_bikeRear) toLine = -s_bikeRear;
@@ -27637,8 +27648,8 @@ static void VeloBike(void) {
     if (s_bowlGate && !fits) {
         // (half-way through and steered at a post: taken along the straight till the bike is inside the posts again)
         const double want = cross > 0 ? room : -room, move = want - cross;
-        h->Obj.X = (S32)lround(h->Obj.X + move * r2);
-        h->Obj.Z = (S32)lround(h->Obj.Z - move * r2);
+        h->Obj.X = (S32)lround(h->Obj.X + move * s_bowl.Ax);
+        h->Obj.Z = (S32)lround(h->Obj.Z + move * s_bowl.Az);
         y = VeloDeck(h->Obj.X, h->Obj.Z, &d, &straight, &a);
     }
     // on the boards: inside the fence's line, or riding them the frame before and not through a gate (a frame's move past the fence is
@@ -27646,7 +27657,7 @@ static void VeloBike(void) {
     const int wasOn = s_bowlRide;
     const int onBoards = d >= s_bowl.R0 && (d <= s_bowl.R3 || (wasOn && !s_bowlGate && d <= s_bowl.R3 + s_bowl.Ft + 800));
     if (!onBoards) {
-        if (s_bowlRide) { h->Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; Log_Info("[racemod] velodrome: the bike off the boards, on the cells again"); }
+        if (s_bowlRide) { h->Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; Log_Info("[racemod] velodrome: the bike off the boards"); }
         // (on the walkway: off the fence by the bike's reach toward it, but through a gate. Beside a straight, where the walkway is
         // wider than the bike is long, all the way -- turned on the spot to face the rail, he is moved back from it; round a bend, where
         // the dome's wall is near and the walkway narrower than the bike is long, no further out than he was the frame before: no nearer the
@@ -27662,7 +27673,7 @@ static void VeloBike(void) {
     if (!s_bowlRide) { s_bowlRide = 1; Log_Info("[racemod] velodrome: the bike on the boards -- carried on the banking"); }
     s_bowlWalkD = -1;
     h->Flags &= ~(CHECK_BRICK_COL | OBJ_FALLABLE);
-    // (come onto the boards falling -- got on the bike in the air, or put down over them: with the cells' collision off there is no
+    // (come onto the boards falling -- got on the bike in the air, or put down over them: with the collision off there is no
     // landing to end the fall, and he sat on the boards for good, the keys doing nothing: found by these tests, 2026-12-14)
     if (h->WorkFlags & FALLING) {
         h->WorkFlags &= ~FALLING;
@@ -27695,8 +27706,8 @@ static void VeloAt(const T_VELO_LANE *l, float s, float *x, float *y, float *z, 
 // the way out across the boards at (x, z) -- from the oval's spine, island units -- and the distance from the spine
 static void VeloOut(float x, float z, float *ox, float *oz, float *d) {
     const T_VELO_BOWL *o = &s_bowl;
-    const double r2 = 0.70710678118654752, ax = x - o->Xc, az = z - o->Zc;
-    const double a = (ax - az) * r2, b = (ax + az) * r2, ea = fabs(a) - o->Lu;
+    const double ax = x - o->Xc, az = z - o->Zc;
+    const double a = ax * o->Ax + az * o->Az, b = az * o->Ax - ax * o->Az, ea = fabs(a) - o->Lu;
     double na = 0, nb = b >= 0 ? 1 : -1;
     *d = (float)fabs(b);
     if (ea > 0) {
@@ -27704,7 +27715,7 @@ static void VeloOut(float x, float z, float *ox, float *oz, float *d) {
         *d = (float)dd;
         if (dd > 0) { na = (a >= 0 ? ea : -ea) / dd; nb = b / dd; }
     }
-    *ox = (float)((na + nb) * r2); *oz = (float)((nb - na) * r2);
+    *ox = (float)(na * o->Ax - nb * o->Az); *oz = (float)(na * o->Az + nb * o->Ax);
 }
 #include "RACEBIKE.INC"   // Twinsen's bike, ridden
 // ---- the race (s_vrace) ----
@@ -27743,7 +27754,7 @@ static void VeloRaceEnd(S32 now, int won, const char *why) {
     Log_Info("[racemod] velodrome race: %s -- place %d of %d, game variable %d at %d", why, q->Place, q->N + 1, q->Var, (int)ListVarGame[q->Var]);
     // (and Twinsen off the bike, given back -- the user, 2026-12-18: "After Twinsen takes part in the race in the velodrome let's
     // automatically have him off the bike after the race": down off the boards, in along the way to the spine onto the flat band inside
-    // them, its cell's middle short of the turns' cells -- those are solid over the boards, walls to anyone on foot -- then on foot)
+    // them, then on foot)
     if (Comportement == C_VELO && s_bikeVar >= 0 && (S32)NumCube == s_veloScene) {
         T_OBJET *h = &ListObjet[NUM_PERSO];
         double d, a; int st;
@@ -27834,7 +27845,7 @@ static void VeloRaceFrame(S32 now) {
 // the count, his lap and place, and the result: over the room
 static void VeloRaceDraw(void) {
     const T_VELO_RACE *q = &s_vrace;
-    if (!q->On || q->State == 0 || CubeMode != CUBE_INTERIEUR || (S32)NumCube != s_veloScene) return;
+    if (!q->On || q->State == 0 || (S32)NumCube != s_veloScene) return;
     const S32 w = (S32)ModeDesiredX, t = TimerRefHR - q->At;
     char line[64];
     char place[16];
@@ -27853,10 +27864,10 @@ static void VeloRaceDraw(void) {
 }
 static void VeloFrame(S32 now) {
     static S32 last = 0;
-    if (CubeMode != CUBE_INTERIEUR || NewCube != -1) { last = now; if (s_bowlRide) { ListObjet[NUM_PERSO].Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; } s_bowlGate = 0; s_bowlWalkD = -1; VeloRaceLeft(now); return; }
     VeloLoad();
+    if ((S32)NumCube != s_veloScene || NewCube != -1) { last = now; if (s_bowlRide) { ListObjet[NUM_PERSO].Flags |= CHECK_BRICK_COL | OBJ_FALLABLE; s_bowlRide = 0; } s_bowlGate = 0; s_bowlWalkD = -1; VeloRaceLeft(now); return; }
     VeloBike();
-    if ((S32)NumCube != s_veloScene || s_vrN < 1) { last = now; VeloRaceLeft(now); return; }
+    if (s_vrN < 1) { last = now; VeloRaceLeft(now); return; }
     VeloRaceFrame(now);
     const float dt = (float)fmin(0.1, fmax(0.0, (now - last) / 1000.0));
     last = now;

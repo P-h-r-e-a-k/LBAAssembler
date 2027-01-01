@@ -275,6 +275,8 @@ void AffichageObjetDecorsZV(void) {
 
 // A race track's moving decors (RACEMOD.CPP: the roulette wheel's head turned, its ball moved), posed before a cube's decors are drawn.
 void (*DecorPoseHook)(T_DECORS *list, S32 count) = NULL;
+// (the velodrome's hall: a piece of its wall's dressing seen from behind -- RACEMOD.CPP's RACEHALL.INC)
+extern S32 RaceMod_HallHides(S32 decor);
 
 // LBA Assembler's drawn-only decors are many and big -- the Emperor's palace's rooms, rock and turrets are in every cube they can be seen
 // from, some 380 a cube -- and a decor drawn has every point of its body turned and projected before anything of it shows. One wholly out
@@ -435,6 +437,7 @@ void AffichageObjetDecorsZBuf(void) {
                 ptrobj->Body |= DEC_INVISIBLE;
             //			else	ptrobj->Body &= ~(DEC_INVISIBLE) ;
         }
+        if (RaceMod_HallHides(i)) ptrobj->Body |= DEC_INVISIBLE;
 
         // SEB le 12/04/96
         if (!(ptrobj->Body & DEC_INVISIBLE)) {

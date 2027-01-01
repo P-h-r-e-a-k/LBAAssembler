@@ -1424,6 +1424,10 @@ void ChangeCube() {
 
     MemoMove = ptrobj->Move;
     LastCubeMode = CubeMode;
+    // (the velodrome's hall, an outside scene of its own, is a room to whoever goes in or out of it: a door, its fade with it -- RACEHALL.INC)
+    extern S32 RaceMod_HallScene(S32 scene);
+    const S32 hallLeft = RaceMod_HallScene(NumCube), hallIn = RaceMod_HallScene(NewCube);
+    if (hallLeft OR hallIn) LastCubeMode = CUBE_INTERIEUR;
 
     oldcube = NumCube;
     NumCube = NewCube;
@@ -1664,7 +1668,12 @@ void ChangeCube() {
     SamplePlayed = 2 + 4 + 8; // joue le premier sample en 1er
     TimerNextAmbiance = 0;
 
-    if (FlagChgCube == 2 OR FlagChgCube == 0) {
+    // (into the velodrome's hall, the view in from its door, behind him; out of it, the one he went in with as near as can be: the door, from
+    // in front of him)
+    if (FlagChgCube == 1 AND hallLeft AND !hallIn AND !FollowCamera AND CubeMode == CUBE_EXTERIEUR) {
+        AddBetaCam = 2048;
+        CameraCenter(2);
+    } else if (FlagChgCube == 2 OR FlagChgCube == 0 OR hallIn) {
         /* cam_scene_carry: the Auto camera arrives behind the hero with the
          * player's pitch, and his pan when both scenes are outdoors, instead
          * of being recentred. */
@@ -6702,6 +6711,8 @@ startaffscene:
 
         if (SceneHide_Is(SCENE_HIDE_OBJ, n))
             continue; /* `hide obj`: the object and its shadow */
+        if (RaceMod_HallNear(n))
+            continue; /* a rider right in front of the view on the bike (RACEHALL.INC) */
 
         x = ptrobj->Obj.X;
         y = ptrobj->Obj.Y;

@@ -27,9 +27,15 @@ S32	(*TerrainUnderHook)( S32 x, S32 y, S32 z ) = NULL ;
 
 S32	CalculAltitudeTerrain( S32 x, S32 z, S32 cj ) ;
 
+// (the velodrome's hall: its own floor, over an island's flat black ground -- RACEMOD.CPP's RACEHALL.INC)
+S32	RaceMod_HallFloor( S32 x, S32 z, S32 *y ) ;
+
 S32	CalculAltitudeObjet( S32 x, S32 z, S32 cj )
 {
 	S32	y = CalculAltitudeTerrain( x, z, cj ) ;
+	S32	hall ;
+
+	if( RaceMod_HallFloor( x, z, &hall ) )	return hall ;
 
 	return AltitudeHook ? AltitudeHook( x, z, y ) : y ;
 }

@@ -302,6 +302,8 @@ typedef	struct	{
 // The storm over Citadel Island (rain, thunder, the CITADEL island file and its sky) lasts until chapter 2, when the aliens land after
 // the lighthouse. A race-track mod's file can ask for the weather after it without moving the story on (RACEMOD.CPP: weather=fine).
 S32 RaceMod_FineWeather(void);
+S32 RaceMod_HallNear(S32 numobj);
+S32 RaceMod_HallCamDue(void);
 S32 RaceMod_FootRoom(void);       // (RACEMOD.CPP foot_room=: Twinsen on foot in a room under the ground -- the follow camera's then, PERSO.CPP)
 // The storm's lightning and thunder on Citadel Island: over in the fine weather, and in a race-track mod's story already once the Weather
 // Wizard's spell is cast (the storm plot, game variable 51, at 4), while its rain falls on until the morning the Esmers land.
@@ -379,14 +381,14 @@ S32 RaceMod_JetGhost(void);
 // Twinsen seated by a script (seat_cube= / seat_var=): not pushed out of the actors about him (OBJECT.CPP CheckObjCol).
 S32 RaceMod_Seated(void);
 // Twinsen's bike, ridden (bike=, RACEBIKE.INC): on it the bike turns and moves him itself. RaceMod_BikeDir takes his keys (OBJECT.CPP
-// DoDir: TRUE on the bike, and the behaviour's walking is left out); RaceMod_BikeMove sets his new place (OBJECT.CPP DoAnim, after his
-// animation's step: TRUE when it has); RaceMod_BikePose poses him round his drawing (`before` TRUE) and puts his frame back (FALSE);
-// RaceMod_BikeEye is the room's view's place while he rides in the velodrome (FOLLOWCAM.CPP: TRUE there; the pointers may be NULL).
+// DoDir: TRUE on the bike, and the behaviour's walking is left out); RaceMod_BikeMove sets his new place (EXTFUNC.CPP DoAnimExtGround, OBJECT.CPP DoAnim, after his
+// animation's step: TRUE when it has); RaceMod_BikePose poses him round his drawing (`before` TRUE) and puts his frame back (FALSE).
 S32 RaceMod_BikeThrough(S32 numobj);
 S32 RaceMod_BikeDir(U32 input);
 S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz);
 void RaceMod_BikePose(void *obj3d, S32 before);   // (his T_OBJ_3D)
-S32 RaceMod_BikeEye(S32 *x, S32 *y, S32 *z);
+// On the bike in the velodrome's hall: the follow camera is its own there, as in his car (PERSO.CPP; RACEBIKE.INC HallCamera)
+S32 RaceMod_HallBike(void);
 S32 RaceMod_LedWalk(void);
 // Arm in arm with Zoe (arm_walk=): whether scene `scene` is off their way -- she turns him back; `at`: he is at its door, or its edge, now.
 S32 RaceMod_ArmShut(S32 scene, S32 at);

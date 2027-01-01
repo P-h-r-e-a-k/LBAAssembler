@@ -28,8 +28,7 @@
 // own keyframes, turning with the distance ridden under power and still when he coasts; his chest lower as the speed comes, rocking with
 // each push of the pedals when he sprints from slow; a foot down when stopped.
 // The game's animation stays his still one all the while.
-// In the velodrome the room's view rides with him, a little ahead of him the way he goes (RaceMod_BikeEye: FOLLOWCAM.CPP's isometric
-// follow, whatever the Options say for walking indoors).
+// In the velodrome the view is the bike's own, behind him and turned after him round the bends (HallCamera), as his car has its own.
 // Units: the game's (a brick 512 across); a metre about 710, as the skate park has it.
 
 #define BIKE_STEP 0.004                    // the bike's own step, seconds
@@ -61,9 +60,6 @@
 #define BIKE_LEAN_G BIKE_G                 // the lean drawn for a turn
 #define BIKE_LEAN_MAX 0.80
 #define BIKE_LEAN_S 0.11                   // ... reached in about this long
-#define BIKE_VIEW_AHEAD 0.24               // the room's view: this many seconds of his ride ahead of him ...
-#define BIKE_VIEW_MOST 1250.0              // ... no further than this
-#define BIKE_VIEW_S 0.55                   // ... moved there in about this long
 #define BIKE_KMH (3.6 / 710.0)
 
 typedef struct {
@@ -74,7 +70,6 @@ typedef struct {
     double Slide;                          // slipping across the boards now, units/s to his left
     double StepX, StepZ;                   // the last frame's ride
     double StopFor;                        // stopped with Down held, seconds
-    double EyeX, EyeZ;                     // the view's place ahead of him
     S32 OutX, OutZ, OutBeta;               // where the last frame put him, and facing
     U32 Input;
     int Fresh, Ring, Brushed;
@@ -116,8 +111,8 @@ static int BikeRides(void) {
     const T_OBJET *h = &ListObjet[NUM_PERSO];
     return h->LifePoint > 0 && h->Move == MOVE_MANUAL && h->Obj.Body.Num != -1;
 }
-// ... on the velodrome's oval, carried on the boards (VeloBike has the cells' collision off)
-static int BikeOnRing(void) { return s_bowl.On && s_bowlRide && (S32)NumCube == s_veloScene && CubeMode == CUBE_INTERIEUR; }
+// ... on the velodrome's oval, carried on the boards (VeloBike has his falling and his collision with the ground off)
+static int BikeOnRing(void) { return s_bowl.On && s_bowlRide && (S32)NumCube == s_veloScene; }
 
 // On the boards a rider's box does not hold the bike (OBJECT.CPP CheckObjCol): boxes square to the room rub a bike riding beside
 // another at any angle across it, and stopped him dead in a bend; BikeRiders below moves him off a rider he touches
@@ -144,7 +139,7 @@ static void BikeRiders(double dt) {
     T_BIKE *b = &s_bk;
     double draft = 0;
     b->Brushed = 0;
-    if ((S32)NumCube == s_veloScene && CubeMode == CUBE_INTERIEUR) {
+    if ((S32)NumCube == s_veloScene) {
         const T_OBJET *h = &ListObjet[NUM_PERSO];
         const double hx = sin(b->Yaw), hz = cos(b->Yaw);
         for (int k = 0; k < s_vrN; k++) {
@@ -279,7 +274,7 @@ static void BikeStep(double h, int up, int down, double steer, int ring) {
     b->Effort = BikeTo(b->Effort, up && !down && nv > 150 && nv < 3000 ? 1 : 0, h * 3.0);
 }
 
-// The hero's move (OBJECT.CPP DoAnim, after his animation's step): on the bike the bike's ride from where he is -- the new place set; the
+// The hero's move (EXTFUNC.CPP DoAnimExtGround, and indoors OBJECT.CPP DoAnim, after his animation's step): on the bike the bike's ride from where he is -- the new place set; the
 // game's walls, people and zones after it as for any step of his. On the velodrome's boards the height is the boards'.
 S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
     T_BIKE *b = &s_bk;
@@ -345,12 +340,6 @@ S32 RaceMod_BikeMove(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         const double y = VeloDeck(*nx, *nz, &dd, &st, &aa);
         *ny = (S32)(s_bowlGate && dd > s_bowl.R3 ? s_bowl.FOut : y);
     } else *ny = oldy;
-    // the view's place ahead of him
-    {
-        const double want = BikeClamp(b->V * BIKE_VIEW_AHEAD, -BIKE_VIEW_MOST, BIKE_VIEW_MOST), tx = sin(b->Yaw) * want, tz = cos(b->Yaw) * want;
-        const double part = fmin(1.0, dt / BIKE_VIEW_S);
-        b->EyeX += (tx - b->EyeX) * part; b->EyeZ += (tz - b->EyeZ) * part;
-    }
     // the velodrome's lap clock, riding free: from the line round to the line, on the boards all the way
     if (ring && s_vlN > 0 && s_vl[0].N >= 3 && s_vrace.On) {
         const float len = s_vl[0].S[s_vl[0].N];
@@ -457,22 +446,78 @@ void RaceMod_BikePose(void *obj3d, S32 before) {
     }
 }
 
-// The room's view while he rides in the velodrome (FOLLOWCAM.CPP's isometric follow): its place -- a little ahead of him the way he
-// goes; FALSE off the bike or out of the velodrome
-S32 RaceMod_BikeEye(S32 *x, S32 *y, S32 *z) {
-    const T_BIKE *b = &s_bk;
-    if (!b->On || !BikeRides() || !s_bowl.On || (S32)NumCube != s_veloScene || CubeMode != CUBE_INTERIEUR) return FALSE;
-    if (x) {
-        const T_OBJ_3D *o = &ListObjet[NUM_PERSO].Obj;
-        *x = o->X + (S32)b->EyeX; *y = o->Y; *z = o->Z + (S32)b->EyeZ;
+// ---- the view on the bike ----
+// Behind him, close over the boards and turned after him: into a bend it looks the way he is going round it. Kept inside the fence while he
+// is on the boards, inside the hall's wall anywhere, and over whatever is under it -- the banking, the stands' rows.
+#define HALL_CAM_BACK 2900.0      // behind him ...
+#define HALL_CAM_BACK_V 0.09      // ... and further off by this much of his speed
+#define HALL_CAM_UP 1500.0        // over his wheels
+#define HALL_CAM_LOOK 620.0       // the point looked at: this far over them ...
+#define HALL_CAM_AHEAD 1500.0     // ... and ahead of him
+#define HALL_CAM_TURN 3.2         // the view turned after him, a second of what is left
+#define HALL_CAM_LEAD 0.34        // ... toward where he will be heading in this many seconds
+#define HALL_CAM_CLEAR 620.0      // the eye this far over what is under it
+#define HALL_CAM_IN 350.0         // ... this far inside the fence,
+#define HALL_CAM_WALL 500.0       // ... and inside the wall he is held at
+extern S32 FollowCamReengageDelay;   // FOLLOWCAM.CPP
+static struct { int On, Moves; double Yaw, Was, Rate, Back, Ty, Ey, X, Y, Z; S32 Last; } s_hallCam;
+// On his bike in the hall: the follow camera's (PERSO.CPP), whatever the Options have on foot -- as in his car
+S32 RaceMod_HallBike(void) { return Comportement == C_VELO && NewCube == -1 && HallHere(); }
+// Whether the view has somewhere to go though he stands still: just got on, or a save loaded on it, or still coming round behind him
+// (FOLLOWCAM.CPP FollowCamNeedsUpdate)
+S32 RaceMod_HallCamDue(void) { return RaceMod_HallBike() && (!s_hallCam.On || s_hallCam.Moves); }
+static S32 HallCamera(S32 *eye, S32 *target) {
+    if (!RaceMod_HallBike() || ManualCameraOrbitActive || FollowCamReengageDelay > 0) { s_hallCam.On = 0; return FALSE; }
+    const T_OBJ_3D *h = &ListObjet[NUM_PERSO].Obj;
+    const double dt = fmin(0.1, fmax(0.0, (TimerRefHR - s_hallCam.Last) / 1000.0)), yaw = Radians(h->Beta & 4095), speed = fabs(BikeSpeed());
+    s_hallCam.Last = TimerRefHR;
+    if (!s_hallCam.On) {
+        s_hallCam.On = 1;
+        s_hallCam.Yaw = s_hallCam.Was = yaw; s_hallCam.Rate = 0; s_hallCam.Back = HALL_CAM_BACK; s_hallCam.Ty = h->Y; s_hallCam.Ey = -1e9;
     }
+    // (how fast he is turning, eased: the view leads into a bend by it)
+    if (dt > 0) s_hallCam.Rate += (BikeWrap(yaw - s_hallCam.Was) / dt - s_hallCam.Rate) * (1 - exp(-dt / 0.18));
+    s_hallCam.Was = yaw;
+    const double lead = BikeClamp(s_hallCam.Rate * (HALL_CAM_LEAD + 1 / HALL_CAM_TURN) * fmin(1.0, speed / 1500), -0.9, 0.9);
+    s_hallCam.Yaw = BikeWrap(s_hallCam.Yaw + BikeWrap(yaw + lead - s_hallCam.Yaw) * (1 - exp(-dt * HALL_CAM_TURN)));
+    s_hallCam.Back += (HALL_CAM_BACK + HALL_CAM_BACK_V * speed - s_hallCam.Back) * (1 - exp(-dt / 0.5));
+    s_hallCam.Ty += (h->Y - s_hallCam.Ty) * (1 - exp(-dt / 0.10));
+    const double fx = sin(s_hallCam.Yaw), fz = cos(s_hallCam.Yaw);
+    double ex = h->X - fx * s_hallCam.Back, ez = h->Z - fz * s_hallCam.Back, a, b, d;
+    // inside the fence while he is, and inside the wall
+    float ox, oz, dd;
+    VeloOut((float)h->X, (float)h->Z, &ox, &oz, &dd);
+    const int onBoards = dd < s_bowl.R3 + s_bowl.Ft / 2;
+    HallTo(ex, ez, &a, &b);
+    if (onBoards) {
+        const double ea = fmax(0.0, fabs(a) - s_bowl.Lu), most = s_bowl.R3 - HALL_CAM_IN;
+        d = sqrt(ea * ea + b * b);
+        if (d > most) { b *= most / d; a = (a < 0 ? -1 : 1) * (fmin(fabs(a), s_bowl.Lu) + ea * most / d); }
+    }
+    d = sqrt(a * a + b * b);
+    if (d > s_hall.Wall - HALL_CAM_WALL) { const double k = (s_hall.Wall - HALL_CAM_WALL) / d; a *= k; b *= k; }
+    HallFrom(a, b, &ex, &ez);
+    // over what is under it, and never so low that what lies between hides him
+    double want = s_hallCam.Ty + HALL_CAM_UP;
+    for (double t = 0.35; t < 1.01; t += 0.13) {
+        const double over = HallFloorAt(h->X + (ex - h->X) * t, h->Z + (ez - h->Z) * t) + HALL_CAM_CLEAR * t, look = s_hallCam.Ty + HALL_CAM_LOOK;
+        want = fmax(want, look + (over - look) / t);
+    }
+    if (s_hallCam.Ey < -1e8) s_hallCam.Ey = want;
+    else s_hallCam.Ey += (want - s_hallCam.Ey) * (1 - exp(-dt / (want > s_hallCam.Ey ? 0.12 : 0.35)));
+    s_hallCam.Moves = fabs(ex - s_hallCam.X) + fabs(s_hallCam.Ey - s_hallCam.Y) + fabs(ez - s_hallCam.Z) > 1;
+    s_hallCam.X = ex; s_hallCam.Y = s_hallCam.Ey; s_hallCam.Z = ez;
+    eye[0] = (S32)floor(ex + 0.5); eye[1] = (S32)floor(s_hallCam.Ey + 0.5); eye[2] = (S32)floor(ez + 0.5);
+    target[0] = (S32)floor(h->X + fx * HALL_CAM_AHEAD + 0.5); target[2] = (S32)floor(h->Z + fz * HALL_CAM_AHEAD + 0.5);
+    // (looked at: over the boards ahead of him as they rise, by half)
+    target[1] = (S32)floor(s_hallCam.Ty + HALL_CAM_LOOK + 0.5);
     return TRUE;
 }
 
-// His speed and, riding free, his lap of the boards: over the room
+// His speed and, riding free, his lap of the boards: over the picture
 static void BikeDraw(void) {
     const T_BIKE *b = &s_bk;
-    if (!b->On || !BikeRides() || !s_bowl.On || (S32)NumCube != s_veloScene || CubeMode != CUBE_INTERIEUR) return;
+    if (!b->On || !BikeRides() || !s_bowl.On || (S32)NumCube != s_veloScene) return;
     char line[64], lap[24];
     const int racing = s_vrace.On && s_vrace.State != 0;
     snprintf(line, sizeof(line), "%d km/h", (int)(fabs(b->V) * BIKE_KMH + 0.5));
