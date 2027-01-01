@@ -300,6 +300,25 @@ void InitBodyZV(T_OBJET *ptrobj) {
     (*(S32 *)ptrc); \
     ptrc += 4
 
+// LBRA's hoverboard makes no footsteps (the user, 2027-01-01: "riding the hoverboard backwards plays the sound of twinsen walking instead of
+// the hoverboard/protopack sound"). The game's protopack flies only forward, and only that animation sounds it (F_SAMPLE_REPEAT, every
+// frame): backing off and turning he walks, his steps in their frames. On the board he rides then too: the board's sound instead, as the
+// forward ride's frames start it and its standing animation stops it (F_SAMPLE_STOP).
+#define SAMPLE_BOARD 5
+static void BoardSound(T_OBJET *ptrobj) {
+    if (ptrobj->GenAnim != GEN_ANIM_RECULE AND ptrobj->GenAnim != GEN_ANIM_GAUCHE AND ptrobj->GenAnim != GEN_ANIM_DROITE) return;
+    if (ptrobj->SampleAlways AND((ptrobj->SampleAlways >> 8) & 0xFFFF) != SAMPLE_BOARD) {
+        HQ_StopOneSample(ptrobj->SampleAlways);
+        ptrobj->SampleAlways = 0;
+    }
+    if (!ptrobj->SampleAlways OR !IsSamplePlaying(ptrobj->SampleAlways)) {
+        ParmSampleVolume = 127;
+        ptrobj->SampleVolume = 127;
+        ptrobj->SampleAlways = HQ_3D_MixSample(SAMPLE_BOARD, 0x1000, 0, 0, ptrobj->Obj.X, ptrobj->Obj.Y, ptrobj->Obj.Z);
+    } else
+        HQ_3D_ChangePanSample(ptrobj->SampleAlways, ptrobj->Obj.X, ptrobj->Obj.Y, ptrobj->Obj.Z);
+}
+
 void GereAnimAction(T_OBJET *ptrobj, U8 numobj) {
     T_EXTRA *ptrextra = NULL;
     S32 sample;
@@ -326,6 +345,10 @@ void GereAnimAction(T_OBJET *ptrobj, U8 numobj) {
     ptrc = ptrobj->PtrAnimAction;
 
     testframe = ptrobj->Obj.LastFrame + 1;
+
+    extern S32 RaceMod_OnBoard(S32 numobj);
+    const S32 board = RaceMod_OnBoard(numobj);
+    if (board AND testframe > 0) BoardSound(ptrobj);
 
     nb = *ptrc++;
     for (n = 0; n < nb; n++) {
@@ -571,7 +594,7 @@ void GereAnimAction(T_OBJET *ptrobj, U8 numobj) {
 
                 sample &= 0x0F;
 
-                if (sample) // rien
+                if (sample AND !board) // rien
                 {
                     HQ_3D_MixSample(sample + BaseLeftStepSound[CubeMode],
                                     0x1000, 1000,
@@ -587,7 +610,7 @@ void GereAnimAction(T_OBJET *ptrobj, U8 numobj) {
 
                 sample &= 0x0F;
 
-                if (sample) // rien
+                if (sample AND !board) // rien
                 {
                     HQ_3D_MixSample(sample + BaseRightStepSound[CubeMode],
                                     0x1000, 1000,

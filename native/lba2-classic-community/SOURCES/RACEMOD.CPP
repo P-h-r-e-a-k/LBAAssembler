@@ -32756,6 +32756,8 @@ S32 RaceMod_HoverBackHeld(const T_OBJET *o) {
 // the forward flight was (GereCodesJeu: RaceMod_BoardSafe). Over ground he can stand on, letting go sets him down as ever. A hit, a fall or
 // another behaviour ends it, as they do any flight. Not in the skate park, whose board has its own rules (RACESKATE.CPP).
 static int s_boardSpot = 0;
+// (FICHE.CPP GereAnimAction: no footsteps on it)
+S32 RaceMod_OnBoard(S32 numobj) { return numobj == NUM_PERSO && RaceMod_Active() && (Comportement == C_PROTOPACK || Comportement == C_JETPACK) && !RaceSkate_On(); }
 static int BoardRidden(const T_OBJET *o) {
     if (!RaceMod_Active() || (Comportement != C_PROTOPACK && Comportement != C_JETPACK) || o != &ListObjet[NUM_PERSO] || RaceSkate_On()) return 0;
     if (o->Move != MOVE_MANUAL || o->LifePoint <= 0 || FlagWater) return 0;
