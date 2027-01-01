@@ -18,7 +18,8 @@
 //   hen_patch=<actor> <x0> <z0> <x1> <z1> <full> <pecked> <bare>
 //       a patch of barley: its actor, its ground, and its three bodies (its entity's generics) -- standing, pecked over, bare
 // The hens never go for Twinsen (the user: "This isn't a world where people hate Twinsen"): each walks the aisles between the rows to a
-// patch that still has barley, pecks at it, and the patch is a stage barer; then on to another. His laser pistol's bolt that hits a hen
+// patch that still has barley, pecks at it, and the patch is a stage barer; then on to another. They are solid to him, and one he stands
+// in the way of waits, then goes elsewhere (HisPlace). His laser pistol's bolt that hits a hen
 // (since 2026-12-14 the hunt is the pistol's: RaceHens_Struck) bursts it: the hen gone in a flash and a bang, its clockwork's sound,
 // and a shower of its parts thrown up in arcs -- cogs, springs, plates, its key, rivets -- that tumble, bounce on the floor, lie a
 // moment, blink and go. All ten down: the quest's variable 2. The
@@ -58,6 +59,9 @@
 #define HENS_TURN 5000.0f
 #define HENS_PECK_MS 9000
 #define HENS_PECK_OFF 430.0f
+// (a hen stops this far short of Twinsen's box; kept waiting this long, it looks for another patch)
+#define HENS_KEEP_OFF 24
+#define HENS_WAIT_MS 2200
 // (a burst: its parts, their speeds up and out in units a second, the pull on them, what a bounce keeps, how long one lies before it
 // blinks and how long it blinks; extras left free for the game's own)
 #define HENS_BURST_PARTS 14
@@ -79,7 +83,7 @@ enum { HEN_GONE, HEN_CHOOSE, HEN_WALK, HEN_PECK };
 
 typedef struct {
     S32 Actor, StartX, StartZ, Look;
-    S32 Mode, Target, Leg, NbLegs, Until, Anim, Struck;
+    S32 Mode, Target, Leg, NbLegs, Until, Anim, Struck, Waits, Shy;
     float X, Z, Beta, LegX[3], LegZ[3], FaceBeta;
 } T_HEN;
 typedef struct { S32 Actor, X0, Z0, X1, Z1, Gen[3], State, Claimed; } T_HEN_PATCH;
@@ -191,7 +195,7 @@ static void RoundStart(int on) {
         T_HEN *h = &s_hen[i];
         if (!ActorOk(h->Actor)) { h->Mode = HEN_GONE; continue; }
         T_OBJET *o = &ListObjet[h->Actor];
-        h->X = (float)h->StartX; h->Z = (float)h->StartZ; h->Target = -1; h->Anim = -1; h->Struck = 0;
+        h->X = (float)h->StartX; h->Z = (float)h->StartZ; h->Target = -1; h->Anim = -1; h->Struck = 0; h->Waits = 0; h->Shy = 0;
         o->HitBy = 255;
         if (on) {
             h->Mode = HEN_CHOOSE; h->Until = TimerRefHR + (S32)(Rnd01() * 900);
@@ -214,6 +218,9 @@ static void Choose(T_HEN *h, int self) {
     int best[4] = { -1, -1, -1, -1 };
     float bestD[4] = { 1e12f, 1e12f, 1e12f, 1e12f };
     const int aisle = AisleOf(h->Z);
+    // (kept waiting by Twinsen: away from him along the aisle, 1 east, -1 west)
+    const float away = !h->Shy ? 0.0f : (float)ListObjet[NUM_PERSO].Obj.X < h->X ? 1.0f : -1.0f;
+    h->Shy = 0;
     for (int i = 0; i < s_nbPatches; i++) {
         const T_HEN_PATCH *p = &s_patch[i];
         if (p->State >= 2 || (p->Claimed >= 0 && p->Claimed != self)) continue;
@@ -222,6 +229,7 @@ static void Choose(T_HEN *h, int self) {
         // (a row away: round its end)
         const int north = AisleOf((float)p->Z0 - 1), south = north + 1;
         if (aisle != north && aisle != south) d += 2500;
+        else if ((mx - h->X) * away < 0) d += 9000;
         d *= 0.6f + Rnd01() * 0.8f;
         for (int k = 0; k < 4; k++)
             if (d < bestD[k]) {
@@ -246,7 +254,7 @@ static void Choose(T_HEN *h, int self) {
         // (another aisle: out to the nearer headland, along it, back in)
         const float viaWest = fabsf(h->X - (float)s_field.WestX) + fabsf(goalX - (float)s_field.WestX);
         const float viaEast = fabsf(h->X - (float)s_field.EastX) + fabsf(goalX - (float)s_field.EastX);
-        const float endX = (float)(viaWest <= viaEast ? s_field.WestX : s_field.EastX) + (Rnd01() - 0.5f) * 300;
+        const float endX = (float)((away != 0 ? away < 0 : viaWest <= viaEast) ? s_field.WestX : s_field.EastX) + (Rnd01() - 0.5f) * 300;
         h->LegX[h->NbLegs] = endX; h->LegZ[h->NbLegs++] = h->Z;
         h->LegX[h->NbLegs] = endX; h->LegZ[h->NbLegs++] = goalZ;
     }
@@ -355,6 +363,17 @@ static void Parts(float dt, S32 now) {
     }
 }
 
+// How far into Twinsen's place a hen's box would be at (x, z), HENS_KEEP_OFF round it (0: clear of him). A hen moves itself, so the
+// engine's own collision, which stops him at a hen, never stops a hen at him
+static float HisPlace(const T_OBJET *o, float x, float z) {
+    const T_OBJET *t = &ListObjet[NUM_PERSO];
+    if (t->Obj.Body.Num == -1 || t->LifePoint <= 0) return 0;
+    if (s_field.FloorY + o->YMin >= t->Obj.Y + t->YMax || s_field.FloorY + o->YMax <= t->Obj.Y + t->YMin) return 0;
+    const float dx = fminf(x + o->XMax - (t->Obj.X + t->XMin), t->Obj.X + t->XMax - (x + o->XMin)) + HENS_KEEP_OFF;
+    const float dz = fminf(z + o->ZMax - (t->Obj.Z + t->ZMin), t->Obj.Z + t->ZMax - (z + o->ZMin)) + HENS_KEEP_OFF;
+    return fmaxf(0.0f, fminf(dx, dz));
+}
+
 static void HenFrame(T_HEN *h, int self, float dt, S32 now) {
     if (h->Mode == HEN_GONE || !ActorOk(h->Actor)) return;
     T_OBJET *o = &ListObjet[h->Actor];
@@ -366,6 +385,8 @@ static void HenFrame(T_HEN *h, int self, float dt, S32 now) {
         break;
     case HEN_WALK: {
         float left = HENS_PACE * dt;
+        const float wasX = h->X, wasZ = h->Z;
+        const S32 wasLeg = h->Leg;
         while (left > 0 && h->Leg < h->NbLegs) {
             const float dx = h->LegX[h->Leg] - h->X, dz = h->LegZ[h->Leg] - h->Z, d = sqrtf(dx * dx + dz * dz);
             if (d <= left) { h->X = h->LegX[h->Leg]; h->Z = h->LegZ[h->Leg]; left -= d; h->Leg++; continue; }
@@ -373,6 +394,15 @@ static void HenFrame(T_HEN *h, int self, float dt, S32 now) {
             h->Beta = TurnTo(h->Beta, (float)(atan2((double)dx, (double)dz) * (4096.0 / (2.0 * M_PI))), HENS_TURN * dt);
             left = 0;
         }
+        // he is in its way: it stands where it is till he is gone, or goes to another patch (beside him, along his side, is no matter)
+        if (HisPlace(o, h->X, h->Z) > HisPlace(o, wasX, wasZ)) {
+            h->X = wasX; h->Z = wasZ; h->Leg = wasLeg;
+            HenAnim(h, s_field.AnimStand);
+            if (!h->Waits) h->Waits = now ? now : 1;
+            else if (now - h->Waits > HENS_WAIT_MS) { h->Waits = 0; h->Shy = 1; h->Mode = HEN_CHOOSE; h->Until = now; }
+            break;
+        }
+        if (h->Waits) { h->Waits = 0; HenAnim(h, s_field.AnimWalk); }
         if (h->Leg >= h->NbLegs) {
             // (there: if another got its barley first, on to the next)
             if (h->Target < 0 || s_patch[h->Target].State >= 2) { h->Mode = HEN_CHOOSE; h->Until = now; break; }

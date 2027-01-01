@@ -75,7 +75,7 @@ internal static partial class FarmAnimals
     private static readonly string[] HenLookName = { "brass, a copper breast", "copper, brass wings", "steel, brass wings" };
     // (the box the hens stand in, square: the engine never turns it with them -- and taller than the hen: Twinsen's ball leaves his hand
     // some 1,250 over the floor and flies nearly level for 2,000 before it drops, measured in the field 2026-12-14, so a box the hen's
-    // own height was hit only from six or seven cells off. They are walked through, the box is the ball's)
+    // own height was hit only from six or seven cells off. An aisle of three cells leaves him 806 beside a hen at a row's edge)
     private static readonly short[] HenBox = { -300, 0, -300, 300, 1330, 300 };
     // (the hens as big as they are built, times this: a toy on the owls' floor's scale is lost among the field's rows, and under the
     // ball's flight)

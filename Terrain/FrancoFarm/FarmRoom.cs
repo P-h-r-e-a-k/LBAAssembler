@@ -587,8 +587,8 @@ internal static partial class FarmRoom
                     if (p.Track is not null && p.Track.Contains("goto_point(")) a.Flags |= ChecksActors;
                 }
                 else if (p.Track is not null) a.Move = 3;
-                // (a hen: walked through, never in his way; hit by anything -- its life kept, the engine bursts it: RACEHENS.CPP)
-                if (p.Kind == Kind.Hen) { a.Armor = RaceTrackStory.WalkOverArmour; a.LifePoints = 50; a.Move = 0; }
+                // (a hen: solid, and it waits for him in its aisle; hit by his pistol's bolt the engine bursts it, its life kept: RACEHENS.CPP)
+                if (p.Kind == Kind.Hen) { a.LifePoints = 50; a.Move = 0; }
                 var actor = SceneOps.AddActor(model, a);
                 placed.Add((actor, p));
                 n++;

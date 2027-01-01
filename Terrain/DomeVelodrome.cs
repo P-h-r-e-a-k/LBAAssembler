@@ -1098,7 +1098,7 @@ internal static class DomeVelodrome
         // (the riders' and the tents' bodies first: an entity of their own, CitadelProps.InstallVelodrome)
         var (veloEntity, veloLog) = Citadel.CitadelProps.InstallVelodrome(gameDirectory);
         log.Add(veloLog);
-        var veloMap = People(room, veloEntity);
+        var veloMap = People(room, veloEntity, (who, body) => RailFanBody(gameDirectory, who, body));
         var roomRecord = Rebuilt(Scene, room);
         var outside = store.Load(Outside);
         var door = outside.Zones.Where(z => z.Type == 0 && z.Num == Scene).ToList();
@@ -1181,7 +1181,25 @@ internal static class DomeVelodrome
         return points;
     }
 
-    private static List<string> People(SceneModel room, int entity)
+    // The far walkway's fans, solid, each with a box of its own: the lane Twinsen walks there runs along the grid's diagonal, 380 wide for
+    // his middle (588-968 from the fence's face), and two boxes square to the room pass each other on a diagonal only 1.41 times their half
+    // sizes together apart -- the game's own boxes (333 to a side, the trumpeter's) shut it. 200 to a side and moved towards the rail they
+    // lean on, a box leaves the outer 130 of the lane. An entity's body of its number (RailFan): the game's body, this box
+    private const int RailFan = 120, RailFanHalf = 200, RailFanOff = 92;
+    private static readonly string[] RailFans = { "FanFlag", "FanGrobo", "FanGirl", "FanChild" };
+    private static int RailFanBody(string gameDirectory, int entity, int body)
+    {
+        var path = Path.Combine(gameDirectory, "RESS.HQR");
+        var table = HqrArchive.Open(path).Read(44);
+        var bodies = Lba2EntityTable.Parse(table).Entities.First(e => e.Id == entity).Bodies;
+        var own = bodies.First(b => b.Generic == body).Body;
+        if (bodies.Any(b => b.Generic == RailFan && b.Body != own)) throw new InvalidDataException($"Entity {entity} has a body {RailFan} of its own.");
+        short near = RailFanOff - RailFanHalf, far = RailFanOff + RailFanHalf;
+        HqrWriter.ReplaceInFile(path, 44, Citadel.CitadelProps.WithBodyBox(table, entity, RailFan, own, new short[] { near, 0, near, far, 1240, far }));
+        return RailFan;
+    }
+
+    private static List<string> People(SceneModel room, int entity, Func<int, int, int> railFan)
     {
         Talkers.Clear();
         var map = new List<string> { $"scene {Scene}" };
@@ -1278,10 +1296,7 @@ internal static class DomeVelodrome
             var a = SceneOps.BlankActor(SceneGame.Lba2, p.At.X, p.At.Y, p.At.Z, p.Entity);
             // (the record's body a signed byte, as the game's own scenes have it)
             a.Body = (sbyte)p.Body; a.Anim = p.Anim; a.Beta = p.Beta; a.Flags = 0x1000; a.CoulObj = RaceTrackStory.DefaultVoice; a.Armor = 51; a.LifePoints = -1; a.Move = 0;
-            // (the far walkway's fans walked past, not into: their boxes reached across the walkway's 380-wide lane from the rails and shut
-            // it -- 2026-11-26, Twinsen stopped by each as he went along it; a box made square on its smaller side, MINI_ZV, didn't do:
-            // RACEMOD.CPP RaceMod_NoCollide)
-            if (p.Who is "FanFlag" or "FanGrobo" or "FanGirl" or "FanChild") a.Armor = RaceTrackStory.WalkOverArmour;
+            if (RailFans.Contains(p.Who)) a.Body = railFan(p.Entity, p.Body);
             Add(a, p.Who);
         }
         return map;
