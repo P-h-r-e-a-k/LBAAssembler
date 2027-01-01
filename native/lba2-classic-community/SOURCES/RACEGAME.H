@@ -31,19 +31,19 @@ S32 RaceGame_Menu(S32 inGame);
 S32 RaceGame_MenuText(S32 num, char *string);   // BuildCustomMenuText: a row of the race game's (non-zero), its label in `string`
 void RaceGame_RowOver(S32 num, S32 x, S32 y);   // what lies over a row: a banner (the rows' own words already drawn)
 S32 RaceGame_RowDisabled(S32 num);          // a row greyed and passed over (Story Mode, Track select until they open)
-// OptionsMenu: the menu to show -- `menu` (the game's own), or in the race game a copy with its own rows after the game's (Race
-// controls, power-ups; Updates); and a row picked there that isn't the game's: its page shown (non-zero), or 0 (not the race game's)
+// OptionsMenu: the menu to show -- `menu` (the game's own), or in the race game its own list of pages; and a row picked there: its page
+// shown (non-zero), or 0 (the game's own to show)
 U16 *RaceGame_OptionsMenu(U16 *menu);
 S32 RaceGame_OptionsRow(S32 num);
-// GereAdvancedOptionsMenu: the menu to show -- `menu`, or in the race game a copy with the renderer's row (Software / OpenGL) last; and a
-// row picked there that is the race game's: done (non-zero), or 0. BuildDisplayMenu: the engine's own renderer row left out of the Display
-// submenu while the race game is on (its renderer is chosen under Advanced options)
-U16 *RaceGame_AdvancedMenu(U16 *menu);
+// GereVolumeMenu: the menu to show -- `menu`, or in the race game a copy with the stereo row last
+U16 *RaceGame_VolumeMenu(U16 *menu);
+// ... and each of the game's pages in Options: `menu` given back, in the race game its title drawn over it first
+enum { RG_TITLE_OPTIONS = 0, RG_TITLE_SOUND, RG_TITLE_CONTROLS, RG_TITLE_CAMERA };
+U16 *RaceGame_Titled(U16 *menu, S32 title);
 U16 *RaceGame_CameraMenu(U16 *menu);
 U16 *RaceGame_ControllerMenu(U16 *menu);
 S32 RaceGame_ControllerRow(S32 num);
 S32 RaceGame_CameraRow(S32 num);
-S32 RaceGame_AdvancedRow(S32 num);
 // RACEMOD.CPP: the player changed the race camera's view during a race (V): kept for the next race (RACEGAME_SETTINGS.TXT camera=)
 void RaceGame_CameraChosen(S32 view);
 

@@ -76,6 +76,8 @@ extern void Menu_RepaintAfterResolutionSwitch(void);
 extern void Menu_RepaintAfterWindowFit(void);
 /*--------------------------------------------------------------------------*/
 extern S32 OptionsMenu(S32 flagflip);
+/* What a row of the options does (GAMEMENU.CPP); 0: not one of them */
+extern S32 GameOption_Pick(S32 num);
 /* Harness hook: arm a one-shot screenshot inside the next DoGameMenu call.
    After a countdown of iterations (long enough for the menu to fade in and
    settle), Control_ScreenshotTo writes the settled frame to the supplied

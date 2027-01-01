@@ -101,6 +101,7 @@
  */
 #include <ctype.h>
 #include "C_EXTERN.H"
+#include "AMBIANCE.H" // ReverseStereo
 #include "CONFIG_FILE.H"
 #include "CONFIG.H"
 #include "MENU_INPUT.H"
@@ -114,6 +115,7 @@
 #include "RACEGAME.H"
 #include "SAVEGAME.H"
 #include "SAVEWRITER.H"
+#include "SCENEKEEP.H" // SceneKeep
 #include "BOOT_EXIT.H"
 #include "RACEMOD.H"
 #include "RACETX.H"
@@ -124,6 +126,7 @@
 #include "UI_LAYOUT.H"
 
 #include <FILEIO/SAVEPNG.H>
+#include <POLYGON/POLYFILT.H> // PolyTexFilter
 #include <SVGA/SCREEN.H>
 #include <SYSTEM/KEYBOARD.H>
 #include <SYSTEM/KEYBOARD_KEYS.H>
@@ -133,7 +136,7 @@
 #include <SYSTEM/STRING.H>
 
 #include <SDL3/SDL.h>
-#include <GPU/GPURENDERER.H> // GpuRenderer_ActiveBackend: the Display page's Renderer row
+#include <GPU/GPURENDERER.H> // GpuRenderer_ActiveBackend: Options > Graphics, its renderer's row
 #include "RENDER_SWITCH.H"   // Renderer_ApplyChoice
 #include <cctype>
 #include <cmath>
@@ -168,9 +171,8 @@ extern S32 FollowCamera;                                                        
 #define RG_ID_SPECIAL 2320                  // + the special's index
 #define RG_ID_QUALIFY 2350                  // the qualifying page's rows (QualifyingPage)
 #define RG_ID_SKIP 2351
-#define RG_ID_UPDATES_PAGE 2352             // the Display page's row to the updates' own (DisplayPage)
+#define RG_ID_UPDATES_PAGE 2352             // Options > Updates and feedback: the updates' own page (UpdatesPage)
 #define RG_ID_CONTROLS 2353                 // the Options menu's rows of the race game's (RaceGame_OptionsMenu)
-#define RG_ID_UPDATES 2354
 #define RG_ID_UPDATE_MODE 2355              // the Updates page's rows (UpdatesPage)
 #define RG_ID_UPDATE_NOW 2356
 #define RG_ID_UPDATE_CHECK 2379             // ... when it checks: on launch, weekly, manually
@@ -214,18 +216,16 @@ extern S32 FollowCamera;                                                        
 #define RG_ID_PAUSE_TRACK 2465
 #define RG_ID_PAUSE_MAIN 2466
 #define RG_ID_REQUEST_FEATURE 2467          // ... and its Request feature (ReportBugPage)
-#define RG_ID_FEEDBACK 2468                 // Options' Feedback (FeedbackPage)
 #define RG_ID_GAME_CAMERA 2120              // GAMEMENU.CPP's MENU_ID_CAMERA: the Camera page (GereCameraMenu)
 #define RG_ID_CAMERA_MORE 2129              // GAMEMENU.CPP's MENU_ID_CAMERA_MORE: the Camera page's further options (GereCameraMoreMenu)
 #define RG_ID_GAME_MOVIE_CAMERA 2106        // ... and its MENU_ID_MOVIE_CAMERA: the cut scenes' own camera angles (AllCameras)
-#define RG_ID_GAME_EXPLOITS 2127            // ... and its MENU_ID_EXPLOIT_FIXES: the bugs speedruns use (ExploitFixes)
 #define RG_ID_RACING 2469                   // the main menu's Racing (RacingPage)
 #define RG_ID_SHARED 2470                   // ... its Shared tracks (TracksPage(1))
 #define RG_ID_STORY_TWO 2471                // Story Mode's Two players row: player 2 is Zoe (StoryMode, 2026-11-11)
 // (companion Zoe and player 2 as Zoe OFF since 2026-11-13, the user: "Let's scrap companion Zoe for now, we may bring it back later" --
 // the row hidden; 1 here and RaceTrackStory.CompanionOn bring it back)
 #define RG_STORY_TWO_ON 0
-#define RG_ID_RENDERER 2494                 // the Advanced options' renderer row: software, OpenGL or SDL3's GPU (RENDER_SWITCH.CPP)
+#define RG_ID_RENDERER 2494                 // Options > Graphics: the renderer, software, OpenGL or SDL3's GPU (RENDER_SWITCH.CPP)
 #define RG_ID_REPLAY_END 2493               // the in-game menu's row in a replay: back to the Achievements page
 #define RG_ID_PLAYER 2472                   // the main menu's Player: <name> (PlayersPage), Achievements (AchievementsPage)
 #define RG_ID_ACHIEVEMENTS 2473
@@ -240,6 +240,12 @@ extern S32 FollowCamera;                                                        
 #define RG_ID_KEYS_CAR 2498                 // ... in the car
 #define RG_ID_PAD_FOOT 2499                 // ... the controller's on foot
 #define RG_ID_PAD_CAR 2500                  // ... in the car
+#define RG_ID_OPT_DISPLAY 2503              // Options' pages (OptionPage): Display ...
+#define RG_ID_OPT_GRAPHICS 2504
+#define RG_ID_OPT_SOUND 2505
+#define RG_ID_OPT_LANGUAGE 2506
+#define RG_ID_OPT_GAMEPLAY 2507
+#define RG_ID_OPT_UPDATES 2508              // ... to Updates and feedback
 #define RG_ID_STORY_LOAD 2502               // Story Mode's Load Save: the game's own list of saves, the autosave among them (StoryMode, 2026-11-29)
 #define RG_ID_KEYS_TWO 2501                 // ... two players at one keyboard (MenuConfigTwo)                // the main menu's Scrapbook: the postcards this player has found (ScrapbookPage, 2026-11-24)
 #define RG_ID_SAVE 73                       // the game's own Save game (GAMEMENU.CPP's case 73): in the story's menu too (the user, 2026-11-24)
@@ -1395,13 +1401,44 @@ static const char *RendererLabel() {
     snprintf(line, sizeof(line), "Renderer: %s", title ? title : "SDL3 GPU");
     return line;
 }
+// The engine's own settings on the race game's Options pages (OptionPage), said the one way: what it is, then what it is set to. The
+// engine's words for them come from three places and say it three ways ("Vsync ON", "Scenes start afresh", and the 1997 text's own).
+enum { OPT_RESOLUTION = 2115, OPT_VSYNC = 2116, OPT_VIDEO_SIZE = 2107, OPT_PICTURE_SIZE = 2124, OPT_QUALITY = 2119, OPT_BILINEAR = 2118, OPT_DISTANCE = 2122,
+       OPT_DETAIL = 45, OPT_TEXT_LANGUAGE = 2103, OPT_VOICE_LANGUAGE = 2104, OPT_SUBTITLES = 2109, OPT_SCENE_KEEP = 2125, OPT_STEREO = 2105, OPT_CONTROLS = 2112 };
+static int OptionText(S32 num, char *string) {
+    extern S32 TerrainLodFar;               // 3DEXT/TERRAIN.CPP
+    const char *text;
+    switch (num) {
+    case OPT_VSYNC: text = DisplayVSync ? "Vsync: On" : "Vsync: Off"; break;
+    case OPT_VIDEO_SIZE: text = VideoFullScreen ? "Films: fitted to the screen" : "Films: original size"; break;
+    case OPT_PICTURE_SIZE: text = PictureSize ? "Pictures: fitted to the screen" : "Pictures: original size"; break;
+    case OPT_BILINEAR: {
+        const int on = GpuRenderer_ActiveBackend() != GPU_RENDERER_BACKEND_NONE ? DisplayTexFilter : PolyTexFilter != POLY_TEX_FILTER_OFF;
+        text = on ? "Smooth textures: On" : "Smooth textures: Off";
+        break;
+    }
+    case OPT_DISTANCE: text = TerrainLodFar ? "Far ground: simplified" : "Far ground: full detail"; break;
+    case OPT_SUBTITLES: text = FlagDisplayText ? "Subtitles: On" : "Subtitles: Off"; break;
+    case OPT_SCENE_KEEP: text = SceneKeep ? "Scenes: stay as you left them" : "Scenes: start afresh"; break;
+    case OPT_STEREO: text = ReverseStereo ? "Swap left and right: On" : "Swap left and right: Off"; break;
+    case RG_ID_GAME_MOVIE_CAMERA: text = AllCameras ? "Movie camera: On" : "Movie camera: Off"; break;
+    // (the game's German calls it "Auflösung", the resolution's own word)
+    case OPT_DETAIL: text = "Level of detail"; break;
+    case OPT_CONTROLS: text = "Controls"; break;
+    case RG_ID_GAME_CAMERA: text = "Camera"; break;
+    default: return 0;
+    }
+    Label(string, text);
+    return 1;
+}
 
 S32 RaceGame_MenuText(S32 num, char *string) {
     // (the main menu's Quit: this player's game left for the player menu, whose own Quit ends the game -- the user, 2026-11-12)
     if (s_on && num == RG_ID_QUIT) { Label(string, "Quit to the player menu"); return 1; }
     if (s_on && num == RG_ID_REPLAY_END) { Label(string, "End the replay"); return 1; }
+    if (s_on && OptionText(num, string)) return 1;
     // (the bug reports' rows and the pause menu's are past the screens': a row out of this range has no words, and they stood blank)
-    if (!s_on || num < RG_ID_STORY || (num >= RG_ID_SCREEN + RG_SCREENS && (num < RG_ID_REPORTS || num > RG_ID_PLAYER_LAST) && num != RG_ID_RENDERER && num != RG_ID_FOCUS_PAUSE && num != RG_ID_STORY_DEMO && num != RG_ID_STORY_LOAD && num != RG_ID_SCRAPBOOK && (num < RG_ID_KEYS_FOOT || num > RG_ID_KEYS_TWO))) return 0;
+    if (!s_on || num < RG_ID_STORY || (num >= RG_ID_SCREEN + RG_SCREENS && (num < RG_ID_REPORTS || num > RG_ID_PLAYER_LAST) && num != RG_ID_RENDERER && num != RG_ID_FOCUS_PAUSE && num != RG_ID_STORY_DEMO && num != RG_ID_STORY_LOAD && num != RG_ID_SCRAPBOOK && (num < RG_ID_KEYS_FOOT || num > RG_ID_KEYS_TWO) && (num < RG_ID_OPT_DISPLAY || num > RG_ID_OPT_UPDATES))) return 0;
     // (a player's row: its name, marked when it is this game's)
     // (an achievement's row, a bowler's, the walk round the alley)
     if (num >= RG_ID_ACH_FIRST && num < RG_ID_ACH_FIRST + 7) { char row[160]; AchRowLabel(num - RG_ID_ACH_FIRST, row, sizeof(row)); Label(string, row); return 1; }
@@ -1444,7 +1481,6 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_SCREEN + 0: case RG_ID_SCREEN + 1: case RG_ID_SCREEN + 2: case RG_ID_SCREEN + 3: case RG_ID_SCREEN + 4: case RG_ID_SCREEN + 5:
         Label(string, s_screenName[num - RG_ID_SCREEN]); return 1;
     case RG_ID_TRACKS: Label(string, "Track select"); return 1;
-    case RG_ID_FEEDBACK: Label(string, "Feedback"); return 1;
     case RG_ID_RACING: Label(string, "Racing"); return 1;
     case RG_ID_SHARED: Label(string, "Shared tracks"); return 1;
     case RG_ID_REPORT_BUG: Label(string, "Report bug"); return 1;
@@ -1464,11 +1500,16 @@ S32 RaceGame_MenuText(S32 num, char *string) {
     case RG_ID_PAD_FOOT: Label(string, "Controller: on foot"); return 1;
     case RG_ID_PAD_CAR: Label(string, "Controller: in the car"); return 1;
     case RG_ID_KEYS_TWO: Label(string, "Two players, one keyboard"); return 1;   // (the game's own Controls row changes the keys)
-    case RG_ID_UPDATES: Label(string, "Window and updates"); return 1;          // (the row's width: "Window mode, mini-map, updates" ran over it)
+    case RG_ID_OPT_DISPLAY: Label(string, "Display"); return 1;
+    case RG_ID_OPT_GRAPHICS: Label(string, "Graphics"); return 1;
+    case RG_ID_OPT_SOUND: Label(string, "Sound"); return 1;
+    case RG_ID_OPT_LANGUAGE: Label(string, "Language and text"); return 1;
+    case RG_ID_OPT_GAMEPLAY: Label(string, "Gameplay"); return 1;
+    case RG_ID_OPT_UPDATES: Label(string, "Updates and feedback"); return 1;
     case RG_ID_CAMERA: Label(string, s_cameraLabel[s_camera >= 0 && s_camera <= 2 ? s_camera : 2]); return 1;
     case RG_ID_MINIMAP: Label(string, s_minimap ? "Mini-map: On" : "Mini-map: Off"); return 1;
     case RG_ID_RACE_SKY: Label(string, s_raceSky ? "Sky in races: On" : "Sky in races: Off"); return 1;
-    case RG_ID_FOCUS_PAUSE: Label(string, PauseOnFocusLoss ? "In the background: pause" : "In the background: keep playing"); return 1;
+    case RG_ID_FOCUS_PAUSE: Label(string, PauseOnFocusLoss ? "On losing focus: pause" : "On losing focus: keep playing"); return 1;
     case RG_ID_RENDERER: Label(string, RendererLabel()); return 1;
     case RG_ID_REPORTS: Label(string, "Bug reports"); return 1;
     case RG_ID_REPORT_MODE: Label(string, s_reportLabel[s_reports]); return 1;
@@ -2721,16 +2762,10 @@ void RaceGame_Qualified(S32 lap) {
     Log_Info("[racegame] the first qualifying lap driven (%.2f s): the next races may skip it", lap / 1000.0);
 }
 
-// Options, "Window, mini-map, updates" ("Window mode, updates" until the mini-map, 2026-10-20): full screen or a window (F11 / Alt+Enter too), the race's mini-map on or off (2026-10-20:
-// RACEMOD.CPP DrawMinimap), then the update mode (Automatic, Ask first, Off: Enter goes round them) and "Check for updates now", what the
-// mode does and the updater's last word under them.
-// (2026-10-21: and first the camera's view -- inside the car, just behind it, further back: Enter goes round them -- the page "Camera,
-// window, updates", its six rows a little higher)
-#define RG_UPD_ROWS 4                       // (the updates' own page since the sky's row, 2026-10-31: the page before had six rows, and no room for a seventh)
-#define RG_DISPLAY_ROWS 7
-#define RG_DISPLAY_Y 284                    // (its rows lower than the updates page's: six under a header at 8 had the header cut off by the window, the user, 2026-11-01)
+// Options > Updates and feedback > Updates: when a new version is looked for, how it installs (Enter goes round each) and "Check for updates
+// now"; what the two do and the updater's last word under them.
+#define RG_UPD_ROWS 4
 static U16 s_updMenu[4 + 2 * RG_UPD_ROWS];
-static U16 s_displayMenu[4 + 2 * RG_DISPLAY_ROWS];
 // (two lines each at most, and the updater's word two more: the page's text below the rows fits the 480-tall canvas)
 static const char *const s_checkHelp[3] = {
     "Checks in the background each time the game starts.",
@@ -4101,24 +4136,6 @@ void RaceGame_CaseFileTo(const char *shot) {
 }
 void RaceGame_CaseFile(void) { RaceGame_CaseFileTo(NULL); }
 
-static void FeedbackPage(void) {
-    static U16 menu[4 + 2 * 3];
-    if (!menu[1]) menu[0] = 1;              // (the row left last: it opens there again)
-    menu[1] = 3; menu[2] = 280; menu[3] = 0;
-    SetRow(menu, 0, RG_ID_BACK);
-    SetRow(menu, 1, RG_ID_REPORT_BUG);
-    SetRow(menu, 2, RG_ID_REQUEST_FEATURE);
-    for (;;) {
-        Page("Feedback", 280 - (56 * 3) / 2 - 50);
-        const S32 select = Menu(menu);
-        if (select == RG_ID_BACK || select == 1000) { Page(NULL, 0); return; }
-        if (select == RG_ID_REPORT_BUG || select == RG_ID_REQUEST_FEATURE) {
-            menu[0] = (U16)(select == RG_ID_REPORT_BUG ? 1 : 2);
-            ReportBugPage(select == RG_ID_REQUEST_FEATURE);
-        }
-    }
-}
-
 static void ReportsPage(void) {
     static U16 menu[4 + 2 * 3];
     ReadSettings();
@@ -4144,72 +4161,144 @@ static void ReportsPage(void) {
     }
 }
 
-// Options, "Window and updates": the window, the game in the background (paused or kept playing -- the user, 2026-12-21: "a setting so the
-// user can choose if the game pauses when the screen loses focus or not"), the mini-map, the sky in races, the updates' page and the bug
-// reports' (the race's view is on the Camera page with the game's own cameras -- RaceGame_CameraMenu: the user, 2026-11-25, "we should have
-// one single menu for all camera items")
-static void DisplayPage(void) {
+// Options > Graphics, the renderer's row
+static void RendererRow(void) {
+    // (the window made again, the choice kept in lba2.cfg's Renderer for the next start -- a card that can't start it leaves the game as
+    // it was, RENDER_SWITCH.CPP)
+    // (each press the next of the three -- the user, 2026-12-28: "my game offers rendering options of software or opengl, didn't we add
+    // other options": SDL3's GPU was only on the engine's own Display page. One asked for that couldn't start left software on: the next
+    // press goes on past it, else it would be asked for again and again and the one after it never reached)
+    static const GpuRendererBackendId choices[3] = {GPU_RENDERER_BACKEND_NONE, GPU_RENDERER_BACKEND_OPENGL, GPU_RENDERER_BACKEND_SDL3GPU};
+    static int asked = -1;
+    const GpuRendererBackendId active = GpuRenderer_ActiveBackend();
+    if (asked < 0 || (active != GPU_RENDERER_BACKEND_NONE && active != choices[asked]))
+        for (asked = 2; asked > 0 && choices[asked] != active;) asked--;
+    asked = (asked + 1) % 3;
+    const GpuRendererBackendId want = choices[asked];
+    if (Renderer_ApplyChoice(want)) {
+        ConfigFile_MarkRendererSetThisRun();
+        WriteConfigFile();
+    }
+    // (the whole picture drawn again on the new window when the game goes on: its partial redraws -- the boxes round what moves -- would
+    // go on over a picture the new renderer never drew, black boxes round the actors until the next whole redraw)
+    FirstTime = AFF_ALL_FLIP;
+    Log_Info("[racegame] the renderer: %s (asked for %s)", GpuRenderer_BackendName(GpuRenderer_ActiveBackend()),
+             want == GPU_RENDERER_BACKEND_NONE ? "software" : GpuRenderer_BackendName(want));
+}
+
+// Options' pages, the race game's own (the user, 2027-01-01: "we just need to look at restructuring the menu so it's more organised and
+// intuitive"): each setting under what it is about, and under nothing else -- what the window does (Display), what the picture is drawn
+// with (Graphics), the sound, the words, the game itself, and the game's updates with the ways to write to us. They were the 1997 game's
+// pages with what had come since added to them: Display, Advanced options and "Window and updates" had the window mode twice, the renderer
+// away from the picture's quality, and losing the focus -- asked for, there, and looked for twice -- below the mini-map.
+// The rows by the engine's own ids (GAMEMENU.CPP MENU_ID_*, its GameOption_Pick does what they say), or the race game's.
+enum { OPT_ROW = 0, OPT_ROW_DETAIL = 7, OPT_ROW_TEXT_LANGUAGE = 8, OPT_ROW_VOICE_LANGUAGE = 9 };   // (the rows Left and Right turn: MENU_TYPE_*)
+#define OPT_ROWS 8
+#define OPT_Y 284                           // (the rows' middle: seven under a header, clear of the window's top)
+// (a page's title, over its first row: none where it would lie on the title picture's ADVENTURE, a 480-tall screen with many rows)
+static S32 OptionTitleY(S32 y, S32 nb) {
+    const S32 at = y - (56 * nb) / 2 - 46;
+    return (at + UI_VCENTER_OFS) * 480 < 66 * (S32)ModeDesiredY ? -1 : at;
+}
+static S32 s_optLanguage = -1;
+static S32 OptionLanguageTurned(void) { return s_optLanguage != Language; }   // (the page's header in the new language too)
+static S32 OptionRows(S32 page, U16 (*rows)[2]) {
+    S32 nb = 0;
+    const int gpu = GpuRenderer_ActiveBackend() != GPU_RENDERER_BACKEND_NONE;
+#define OPT_ADD(type, id) do { rows[nb][0] = (U16)(type); rows[nb][1] = (U16)(id); nb++; } while (0)
+    OPT_ADD(OPT_ROW, RG_ID_BACK);
+    switch (page) {
+    case RG_ID_OPT_DISPLAY:
+        if (Window_SupportsWindowedMode()) OPT_ADD(OPT_ROW, RG_ID_WINDOW);
+        OPT_ADD(OPT_ROW, OPT_RESOLUTION);
+        OPT_ADD(OPT_ROW, RG_ID_FOCUS_PAUSE);
+        OPT_ADD(OPT_ROW, OPT_VSYNC);
+        OPT_ADD(OPT_ROW, OPT_VIDEO_SIZE);
+        OPT_ADD(OPT_ROW, OPT_PICTURE_SIZE);
+        break;
+    case RG_ID_OPT_GRAPHICS:
+        OPT_ADD(OPT_ROW, RG_ID_RENDERER);
+        if (gpu) OPT_ADD(OPT_ROW, OPT_QUALITY);
+        OPT_ADD(OPT_ROW, OPT_BILINEAR);
+        if (gpu) OPT_ADD(OPT_ROW, OPT_DISTANCE);
+        OPT_ADD(OPT_ROW_DETAIL, OPT_DETAIL);
+        OPT_ADD(OPT_ROW, RG_ID_RACE_SKY);
+        break;
+    case RG_ID_OPT_LANGUAGE:
+        OPT_ADD(OPT_ROW_TEXT_LANGUAGE, OPT_TEXT_LANGUAGE);
+        OPT_ADD(OPT_ROW_VOICE_LANGUAGE, OPT_VOICE_LANGUAGE);
+        OPT_ADD(OPT_ROW, OPT_SUBTITLES);
+        break;
+    case RG_ID_OPT_GAMEPLAY:
+        OPT_ADD(OPT_ROW, RG_ID_MINIMAP);
+        OPT_ADD(OPT_ROW, OPT_SCENE_KEEP);
+        break;
+    case RG_ID_OPT_UPDATES:
+        OPT_ADD(OPT_ROW, RG_ID_UPDATES_PAGE);
+        OPT_ADD(OPT_ROW, RG_ID_REPORTS);
+        OPT_ADD(OPT_ROW, RG_ID_REPORT_BUG);
+        OPT_ADD(OPT_ROW, RG_ID_REQUEST_FEATURE);
+        break;
+    }
+#undef OPT_ADD
+    return nb;
+}
+static const char *OptionTitle(S32 page) {
+    switch (page) {
+    case RG_ID_OPT_DISPLAY: return "Display";
+    case RG_ID_OPT_GRAPHICS: return "Graphics";
+    case RG_ID_OPT_LANGUAGE: return "Language and text";
+    case RG_ID_OPT_GAMEPLAY: return "Gameplay";
+    default: return "Updates and feedback";
+    }
+}
+static void OptionPage(S32 page) {
+    static U16 left[RG_ID_OPT_UPDATES - RG_ID_OPT_DISPLAY + 1];   // (each page's row left last: it opens there again)
+    U16 *at = &left[page - RG_ID_OPT_DISPLAY], menu[4 + 2 * OPT_ROWS], rows[OPT_ROWS][2];
     ReadSettings();
-    if (!s_displayMenu[1]) s_displayMenu[0] = 1;    // (the row left last: it opens there again)
-    s_displayMenu[1] = RG_DISPLAY_ROWS;
-    s_displayMenu[2] = RG_DISPLAY_Y;
-    s_displayMenu[3] = 0;
-    SetRow(s_displayMenu, 0, RG_ID_BACK);
-    SetRow(s_displayMenu, 1, RG_ID_WINDOW);
-    SetRow(s_displayMenu, 2, RG_ID_FOCUS_PAUSE);
-    SetRow(s_displayMenu, 3, RG_ID_MINIMAP);
-    SetRow(s_displayMenu, 4, RG_ID_RACE_SKY);
-    // (the renderer's row under the game's Advanced options -- RaceGame_AdvancedMenu: the user, 2026-11-19, "Can we move the rendering
-    // option to under Advanced options please")
-    SetRow(s_displayMenu, 5, RG_ID_UPDATES_PAGE);
-    SetRow(s_displayMenu, 6, RG_ID_REPORTS);
     for (;;) {
-        Page("Window and updates", RG_DISPLAY_Y - (56 * RG_DISPLAY_ROWS) / 2 - 46);
-        const S32 select = Menu(s_displayMenu);
+        // (the rows each time round: two are there only while a graphics card draws)
+        const S32 nb = OptionRows(page, rows);
+        menu[0] = 1; menu[1] = (U16)nb; menu[2] = OPT_Y; menu[3] = 0;
+        for (S32 i = 0; i < nb; i++) {
+            menu[4 + 2 * i] = rows[i][0]; menu[4 + 2 * i + 1] = rows[i][1];
+            if (rows[i][1] == *at) menu[0] = (U16)i;
+        }
+        const S32 top = OptionTitleY(OPT_Y, nb);
+        // (the picture behind dimmed in the game as the game's own pages in Options have it)
+        Page(NULL, 0);
+        if (FlagShadeMenu) ShadeBoxBlk(0, 0, (S32)ModeDesiredX - 1, (S32)ModeDesiredY - 1, SCREEN_SHADE_LVL);
+        if (top >= 0) {
+            char title[256];
+            Label(title, OptionTitle(page));
+            DrawSingleString(UI_CENTER_X, top + UI_VCENTER_OFS, title);
+        }
+        s_optLanguage = Language;
+        MenuRedrawHook = OptionLanguageTurned;
+        const S32 select = Menu(menu);
+        MenuRedrawHook = NULL;
         if (select == RG_ID_BACK || select == 1000) { Page(NULL, 0); return; }
-        for (S32 i = 0; i < RG_DISPLAY_ROWS; i++) if (s_displayMenu[4 + 2 * i + 1] == (U16)select) s_displayMenu[0] = (U16)i;
-        if (select == RG_ID_WINDOW) ToggleDisplayFullscreen();
-        else if (select == RG_ID_FOCUS_PAUSE) FocusPause_Toggle();
-        else if (select == RG_ID_MINIMAP) {
+        *at = menu[4 + 2 * menu[0] + 1];
+        switch (select) {
+        case RG_ID_WINDOW: ToggleDisplayFullscreen(); break;
+        case RG_ID_FOCUS_PAUSE: FocusPause_Toggle(); break;
+        case RG_ID_RENDERER: RendererRow(); break;
+        case RG_ID_MINIMAP:
             s_minimap = !s_minimap;
             WriteSettings();
             Log_Info("[racegame] the mini-map: %s", s_minimap ? "on" : "off");
-        } else if (select == RG_ID_RACE_SKY) {
+            break;
+        case RG_ID_RACE_SKY:
             s_raceSky = !s_raceSky;
             WriteSettings();
             Log_Info("[racegame] the sky in races: %s", s_raceSky ? "on" : "off");
-        } else if (select == RG_ID_UPDATES_PAGE) UpdatesPage();
-        else if (select == RG_ID_REPORTS) ReportsPage();
+            break;
+        case RG_ID_UPDATES_PAGE: UpdatesPage(); break;
+        case RG_ID_REPORTS: ReportsPage(); break;
+        case RG_ID_REPORT_BUG: case RG_ID_REQUEST_FEATURE: ReportBugPage(select == RG_ID_REQUEST_FEATURE); break;
+        default: GameOption_Pick(select); break;
+        }
     }
-}
-
-// GAMEMENU.CPP GereAdvancedOptionsMenu: the game's Advanced options with the renderer's row last (Software / OpenGL / Direct3D 12: the
-// picture drawn by the graphics card, two ways, or by the game itself as LBA2 was) -- the user, 2026-11-19, "Can we move the rendering option to under
-// Advanced options please"; the game's own menu when the race game isn't on. The engine's own Display submenu shows no renderer row
-// meanwhile (BuildDisplayMenu), so there is the one.
-static U16 s_advMenu[4 + 2 * 12];
-U16 *RaceGame_AdvancedMenu(U16 *menu) {
-    if (!RaceGame_On() || !menu || menu[1] + 1 > 12) return menu;
-    // (its Camera and Movie camera rows left out: on the Camera page in Options with the race's view -- RaceGame_OptionsMenu; and Retail
-    // exploits, there for speedruns of the 1997 game: here they stay fixed)
-    U16 rows[4 + 2 * 12];
-    int nb = 0;
-    for (int i = 0; i < menu[1]; i++) {
-        if (menu[4 + 2 * i + 1] == RG_ID_GAME_CAMERA || menu[4 + 2 * i + 1] == RG_ID_GAME_MOVIE_CAMERA) continue;
-        if (menu[4 + 2 * i + 1] == RG_ID_GAME_EXPLOITS) continue;
-        rows[4 + 2 * nb] = menu[4 + 2 * i];
-        rows[4 + 2 * nb + 1] = menu[4 + 2 * i + 1];
-        nb++;
-    }
-    // (the cursor where DoGameMenu left it in the copy, the copy being made again for each pick)
-    const U16 at = s_advMenu[1] == nb + 1 ? s_advMenu[0] : (U16)(menu[0] < nb ? menu[0] : 0);
-    memcpy(s_advMenu + 4, rows + 4, 2 * nb * sizeof(U16));
-    s_advMenu[2] = menu[2];
-    s_advMenu[3] = menu[3];
-    SetRow(s_advMenu, nb, RG_ID_RENDERER);
-    s_advMenu[1] = (U16)(nb + 1);
-    s_advMenu[0] = at;
-    return s_advMenu;
 }
 
 // GAMEMENU.CPP GereControllerMenu: the race game's Controls -- the keyboard's page and the controller's, each on foot and in the car (the
@@ -4243,14 +4332,14 @@ S32 RaceGame_ControllerRow(S32 num) {
     return 0;
 }
 
-// GAMEMENU.CPP GereCameraMenu: the Camera page -- the game's own two cameras, then its movie camera (the cut scenes' own angles, from
-// Advanced options) and the race's view (inside the car, just behind, further back -- camera=; a race on takes it at once, RACEMOD.CPP):
+// GAMEMENU.CPP GereCameraMenu: the Camera page -- the game's own two cameras, then its movie camera (the cut scenes' own
+// angles) and the race's view (inside the car, just behind, further back -- camera=; a race on takes it at once, RACEMOD.CPP):
 // every camera setting on one page; the game's own page when the race game isn't on.
 static U16 s_camMenu[4 + 2 * 8];
 U16 *RaceGame_CameraMenu(U16 *menu) {
     if (!RaceGame_On() || !menu || menu[1] + 2 > 8) return menu;
     const int nb = menu[1];
-    const U16 at = s_camMenu[1] == nb + 2 ? s_camMenu[0] : menu[0];
+    const U16 at = s_camMenu[1] == nb + 2 ? s_camMenu[0] : 1;
     // (the row that opens the further options stays the last one)
     const int more = nb > 0 && menu[4 + 2 * (nb - 1) + 1] == RG_ID_CAMERA_MORE;
     memcpy(s_camMenu, menu, (4 + 2 * nb) * sizeof(U16));
@@ -4258,6 +4347,8 @@ U16 *RaceGame_CameraMenu(U16 *menu) {
     SetRow(s_camMenu, nb - more + 1, RG_ID_CAMERA);
     if (more) SetRow(s_camMenu, nb + 1, RG_ID_CAMERA_MORE);
     s_camMenu[1] = (U16)(nb + 2);
+    // (eight rows: lower where the window has the room, so its title stands clear of the title picture's)
+    if (ModeDesiredY >= 600) s_camMenu[2] = (U16)(menu[2] + 40);
     s_camMenu[0] = at;
     return s_camMenu;
 }
@@ -4275,68 +4366,70 @@ S32 RaceGame_CameraRow(S32 num) {
     Log_Info("[racegame] %s", s_cameraLabel[s_camera]);
     return 1;
 }
-S32 RaceGame_AdvancedRow(S32 num) {
-    if (!RaceGame_On() || num != RG_ID_RENDERER) return 0;
-    // (the window made again, the choice kept in lba2.cfg's Renderer for the next start -- a card that can't start it leaves the game as
-    // it was, RENDER_SWITCH.CPP)
-    // (each press the next of the three -- the user, 2026-12-28: "my game offers rendering options of software or opengl, didn't we add
-    // other options": SDL3's GPU was only on the engine's own Display page. One asked for that couldn't start left software on: the next
-    // press goes on past it, else it would be asked for again and again and the one after it never reached)
-    static const GpuRendererBackendId choices[3] = {GPU_RENDERER_BACKEND_NONE, GPU_RENDERER_BACKEND_OPENGL, GPU_RENDERER_BACKEND_SDL3GPU};
-    static int asked = -1;
-    const GpuRendererBackendId active = GpuRenderer_ActiveBackend();
-    if (asked < 0 || (active != GPU_RENDERER_BACKEND_NONE && active != choices[asked]))
-        for (asked = 2; asked > 0 && choices[asked] != active;) asked--;
-    asked = (asked + 1) % 3;
-    const GpuRendererBackendId want = choices[asked];
-    if (Renderer_ApplyChoice(want)) {
-        ConfigFile_MarkRendererSetThisRun();
-        WriteConfigFile();
+
+// GAMEMENU.CPP, before each of the game's own pages in Options shows its rows: the page's title as the race game's own pages have theirs
+// (RACEGAME.H RG_TITLE_*).
+U16 *RaceGame_Titled(U16 *menu, S32 title) {
+    static const char *const titles[] = {"Options", "Sound", "Controls", "Camera"};
+    if (!RaceGame_On() || !menu || title < 0 || title > RG_TITLE_CAMERA) return menu;
+    const S32 top = OptionTitleY(menu[2], menu[1]);
+    if (top >= 0) {
+        char text[256];
+        Label(text, titles[title]);
+        DrawSingleString(UI_CENTER_X, top + UI_VCENTER_OFS, text);
     }
-    // (the whole picture drawn again on the new window when the game goes on: its partial redraws -- the boxes round what moves -- would
-    // go on over a picture the new renderer never drew, black boxes round the actors until the next whole redraw)
-    FirstTime = AFF_ALL_FLIP;
-    Log_Info("[racegame] the renderer: %s (asked for %s)", GpuRenderer_BackendName(GpuRenderer_ActiveBackend()),
-             want == GPU_RENDERER_BACKEND_NONE ? "software" : GpuRenderer_BackendName(want));
-    return 1;
+    return menu;
 }
 
-// GAMEMENU.CPP OptionsMenu: the race game's options -- the game's own rows, then the Camera page (every camera setting on one page: the
-// game's own outdoor and indoor cameras with the race's view -- RaceGame_CameraMenu; the user, 2026-11-25, "we should have one single menu
-// for all camera items"), the window and updates, and Feedback (the user, the same evening: "move Feedback into the Options Menu";
-// RaceGame_OptionsRow); the game's own menu when the race game isn't on. (No "Race controls, power-ups" row since 2026-11-26 -- the user:
-// "all controls should be on the controls menu - powerups we should show once": the keys are all on Options > Controls, the power-ups
-// page shows once before the first race that has them, Track select's or Story Mode's -- Introduction, RaceGame_PowerUpsOnce.)
-static U16 s_optMenu[4 + 2 * 12];
-U16 *RaceGame_OptionsMenu(U16 *menu) {
-    if (!RaceGame_On() || !menu || menu[1] + 3 > 12) return menu;
+// GAMEMENU.CPP GereVolumeMenu: the volumes, then which ear is which; the game's own page when the race game isn't on.
+static U16 s_volMenu[4 + 2 * 6];
+U16 *RaceGame_VolumeMenu(U16 *menu) {
+    if (!RaceGame_On() || !menu || menu[1] + 1 > 6) return menu;
     const int nb = menu[1];
-    // (the cursor where DoGameMenu left it in the copy: it opened on the game's own row every time)
-    const U16 at = s_optMenu[1] == nb + 3 ? s_optMenu[0] : menu[0];
-    memcpy(s_optMenu, menu, (4 + 2 * nb) * sizeof(U16));
-    s_optMenu[0] = at;
-    SetRow(s_optMenu, nb, RG_ID_GAME_CAMERA);
-    SetRow(s_optMenu, nb + 1, RG_ID_UPDATES);
-    SetRow(s_optMenu, nb + 2, RG_ID_FEEDBACK);
-    s_optMenu[1] = (U16)(nb + 3);
+    const U16 at = s_volMenu[1] == nb + 1 ? s_volMenu[0] : 1;
+    memcpy(s_volMenu, menu, (4 + 2 * nb) * sizeof(U16));
+    SetRow(s_volMenu, nb, OPT_STEREO);
+    s_volMenu[1] = (U16)(nb + 1);
+    s_volMenu[0] = at;
+    return s_volMenu;
+}
+
+// GAMEMENU.CPP OptionsMenu: the race game's options, a list of its pages (OptionPage) with the game's own Controls and Camera among them --
+// every camera setting on one page (the user, 2026-11-25, "we should have one single menu for all camera items"); the game's own menu when
+// the race game isn't on.
+static U16 s_optMenu[4 + 2 * 9];
+U16 *RaceGame_OptionsMenu(U16 *menu) {
+    static const U16 pages[] = {RG_ID_BACK, RG_ID_OPT_GAMEPLAY, RG_ID_OPT_DISPLAY, RG_ID_OPT_GRAPHICS, RG_ID_OPT_SOUND, RG_ID_OPT_LANGUAGE, OPT_CONTROLS, RG_ID_GAME_CAMERA,
+                                RG_ID_OPT_UPDATES};
+    const int nb = sizeof(pages) / sizeof(pages[0]);
+    if (!RaceGame_On() || !menu) return menu;
+    for (int i = 0; i < nb; i++) SetRow(s_optMenu, i, pages[i]);
+    if (!s_optMenu[1]) s_optMenu[0] = 1;    // (opens on the first page, and then on the one left last)
+    s_optMenu[1] = (U16)nb;
     // (nine rows: the list a little lower, its top row clear of the title's ADVENTURE -- a short screen scrolls it, GameMenuLayout)
     s_optMenu[2] = (U16)(menu[2] + 40);
+    s_optMenu[3] = menu[3];
     return s_optMenu;
 }
 
 S32 RaceGame_OptionsRow(S32 num) {
-    if (!RaceGame_On() || (num != RG_ID_UPDATES && num != RG_ID_GAME_CAMERA && num != RG_ID_FEEDBACK)) return 0;
-    if (num == RG_ID_UPDATES) {
-        DisplayPage();
+    if (!RaceGame_On()) return 0;
+    switch (num) {
+    case RG_ID_OPT_SOUND: {
+        extern S32 GereVolumeMenu(void);
+        GereVolumeMenu();
         return 1;
     }
-    if (num == RG_ID_GAME_CAMERA) {
+    case RG_ID_GAME_CAMERA: {
         extern S32 GereCameraMenu(void);
         GereCameraMenu();
         return 1;
     }
-    FeedbackPage();
-    return 1;
+    case RG_ID_OPT_DISPLAY: case RG_ID_OPT_GRAPHICS: case RG_ID_OPT_LANGUAGE: case RG_ID_OPT_GAMEPLAY: case RG_ID_OPT_UPDATES:
+        OptionPage(num);
+        return 1;
+    }
+    return 0;
 }
 
 // ---- Track select ------------------------------------------------------------------------------------------------------------------
@@ -7149,9 +7242,6 @@ static S32 GameMenu(S32 inGame) {
         case RG_ID_RESUME:
         case RG_ID_SAVE:
             return select;
-        case RG_ID_FEEDBACK:
-            FeedbackPage();
-            break;
         case RG_ID_REPLAY_END:
             s_replaying = 0; s_storyOn = 0; s_backToAch = 1;
             Page(NULL, 0);

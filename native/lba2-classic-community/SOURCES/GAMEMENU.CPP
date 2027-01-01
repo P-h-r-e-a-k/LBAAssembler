@@ -184,7 +184,7 @@ U16 GameOptionMenu[] = {
 // conditional on runtime state: the Quality tier only exists while a GPU
 // backend is live (software has nothing to scale) and Fullscreen only where
 // windowed mode exists. Max rows: Back + Resolution + Renderer + Bilinear +
-// Quality + Distance + Vsync + Fullscreen + In the background. See
+// Quality + Distance + Vsync + Fullscreen + On losing focus. See
 // GereDisplayMenu + BuildDisplayMenu.
 #define DISPLAY_MENU_MAX_ROWS 9
 U16 DisplayMenu[4 + DISPLAY_MENU_MAX_ROWS * 2];
@@ -3663,13 +3663,18 @@ S32 GereVolumeMenu(void) {
 #endif
 
     while (!flag) {
-        select = DoGameMenu(VolumeMenu);
+        // (the race game's copy, its stereo row last: RACEGAME.CPP RaceGame_VolumeMenu)
+        select = DoGameMenu(RaceGame_Titled(RaceGame_VolumeMenu(VolumeMenu), RG_TITLE_SOUND));
 
         switch (select) // num mess
         {
         case 26:   // menu precedent
         case 1000: // <ESC>
             flag = 1;
+            break;
+
+        case MENU_ID_STEREO_CHANNELS:
+            GameOption_Pick(select);
             break;
         }
     }
@@ -3940,9 +3945,8 @@ static void BuildDisplayMenu(void) {
 
     MenuSetEntry(DisplayMenu, row++, 0, 26); /* Back */
     MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_RESOLUTION);
-    // (the race game chooses its renderer under Advanced options: RaceGame_AdvancedMenu)
-    if (!RaceGame_On())
-        MenuSetEntry(DisplayMenu, row++, MENU_TYPE_RENDERER, MENU_ID_RENDERER);
+    // (the race game has pages of its own for these: RACEGAME.CPP OptionPage)
+    MenuSetEntry(DisplayMenu, row++, MENU_TYPE_RENDERER, MENU_ID_RENDERER);
     MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_BILINEAR);
     if (GpuRenderer_ActiveBackend() != GPU_RENDERER_BACKEND_NONE) {
         MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_QUALITY);
@@ -3951,14 +3955,128 @@ static void BuildDisplayMenu(void) {
     MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_VSYNC);
     if (Window_SupportsWindowedMode())
         MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_FULLSCREEN);
-    // (the race game has the row on its own "Window and updates" page: RACEGAME.CPP DisplayPage)
-    if (!RaceGame_On())
-        MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_FOCUS_PAUSE);
+    MenuSetEntry(DisplayMenu, row++, 0, MENU_ID_DISPLAY_FOCUS_PAUSE);
     DisplayMenu[1] = (U16)row;
     /* Keep the cursor where the player left it, clamped when a conditional row
        disappeared (the backend fell back to software mid-session). */
     if (DisplayMenu[0] >= (U16)row)
         DisplayMenu[0] = (U16)(row - 1);
+}
+
+/* What a row of the options does, whichever page it is on: the game's own pages below, or the race game's, which sorts them its own way
+   (RACEGAME.CPP OptionPage). 0: a row that isn't one of these. */
+S32 GameOption_Pick(S32 num) {
+    switch (num) {
+    case MENU_ID_RESOLUTION:
+        // Open the resolution list sub-page.
+        GereResolutionMenu();
+        break;
+
+    case MENU_ID_RENDERER:
+        // Step forward through the backends in place (Right does the same
+        // from inside DoGameMenu). The helper rebuilds the rows because
+        // the Quality row's existence depends on the live backend.
+        CycleRendererChoice(1);
+        break;
+
+    case MENU_ID_DISPLAY_BILINEAR:
+        // The row drives the active renderer's smoothing flag: the GPU
+        // CLUT/overlay sampling on the GL/SDL3 GPU paths, the software
+        // fillers' bilinear 4-tap (the 2-tap intermediate stays reachable
+        // through the gfx_texfilter console verb) otherwise.
+        if (GpuRenderer_ActiveBackend() != GPU_RENDERER_BACKEND_NONE) {
+            DisplayTexFilter ^= 1;
+            Renderer_Redraw();
+        } else {
+            PolyTexFilter = (PolyTexFilter == POLY_TEX_FILTER_OFF)
+                                ? POLY_TEX_FILTER_BILINEAR
+                                : POLY_TEX_FILTER_OFF;
+        }
+        WriteConfigFile();
+        break;
+
+    case MENU_ID_DISPLAY_QUALITY:
+        RenderQuality = NextRenderQuality(RenderQuality);
+        // (no target at any quality: the renderer has stopped, and with it the Quality row)
+        if (!Renderer_ApplyQuality()) {
+            RepaintMenuBackdrop();
+            BuildDisplayMenu();
+        }
+        Renderer_Redraw();
+        WriteConfigFile();
+        break;
+
+    case MENU_ID_DISPLAY_DISTANCE: {
+        extern S32 TerrainLodFar; // 3DEXT/TERRAIN.CPP
+        TerrainLodFar ^= 1;
+        Renderer_Redraw();
+        WriteConfigFile();
+        Log_Info("[display] distance: %s", TerrainLodFar ? "level of detail" : "same as software");
+        break;
+    }
+
+    case MENU_ID_DISPLAY_FULLSCREEN:
+        DisplayFullScreen ^= 1;
+        SetWindowFullscreen(DisplayFullScreen != FALSE);
+        break;
+
+    case MENU_ID_DISPLAY_VSYNC:
+        DisplayVSync ^= 1;
+        ConfigFile_MarkVSyncSetThisRun();
+        Window_SetVSync(DisplayVSync);
+        break;
+
+    case MENU_ID_DISPLAY_FOCUS_PAUSE:
+        FocusPause_Toggle();
+        break;
+
+    case MENU_ID_STEREO_CHANNELS:
+        Audio_SetReverseStereo(ReverseStereo ^ 1);
+        break;
+
+    case MENU_ID_MOVIE_CAMERA:
+        AllCameras ^= 1;
+        break;
+
+    case MENU_ID_VIDEO_SIZE:
+        VideoFullScreen ^= 1;
+        break;
+
+    case MENU_ID_PICTURE_SIZE:
+        PictureSize ^= 1;
+        break;
+
+    case MENU_ID_DISPLAY_TEXT:
+        if (FlagSpeak) {
+            FlagDisplayText ^= 1;
+        } else {
+            FlagDisplayText = TRUE;
+        }
+        break;
+
+    case MENU_ID_SCENE_KEEP:
+        /* (all it can keep, or none; a number between is lba2.cfg's or the console's to give) */
+        SceneKeep = SceneKeep ? 0 : SCENE_KEEP_MAX;
+        break;
+
+    case MENU_ID_EXPLOIT_FIXES:
+        ExploitFixes = ExploitFixes ? 0 : 1;
+        break;
+
+    case MENU_ID_TEXT_LANGUAGE:
+        CycleTextLanguage(1);
+        break;
+
+#ifdef CDROM
+    case MENU_ID_VOICE_LANGUAGE:
+        CycleVoiceLanguage(1);
+        break;
+#endif
+
+    default:
+        return 0;
+    }
+    return 1;
 }
 
 // Display submenu: a self-contained submenu of OptionsMenu. The "Resolution:
@@ -3990,67 +4108,8 @@ S32 GereDisplayMenu(void) {
             flag = 1;
             break;
 
-        case MENU_ID_RESOLUTION:
-            // Open the resolution list sub-page.
-            GereResolutionMenu();
-            break;
-
-        case MENU_ID_RENDERER:
-            // Step forward through the backends in place (Right does the same
-            // from inside DoGameMenu). The helper rebuilds the rows because
-            // the Quality row's existence depends on the live backend.
-            CycleRendererChoice(1);
-            break;
-
-        case MENU_ID_DISPLAY_BILINEAR:
-            // The row drives the active renderer's smoothing flag: the GPU
-            // CLUT/overlay sampling on the GL/SDL3 GPU paths, the software
-            // fillers' bilinear 4-tap (the 2-tap intermediate stays reachable
-            // through the gfx_texfilter console verb) otherwise.
-            if (GpuRenderer_ActiveBackend() != GPU_RENDERER_BACKEND_NONE) {
-                DisplayTexFilter ^= 1;
-                Renderer_Redraw();
-            } else {
-                PolyTexFilter = (PolyTexFilter == POLY_TEX_FILTER_OFF)
-                                    ? POLY_TEX_FILTER_BILINEAR
-                                    : POLY_TEX_FILTER_OFF;
-            }
-            WriteConfigFile();
-            break;
-
-        case MENU_ID_DISPLAY_QUALITY:
-            RenderQuality = NextRenderQuality(RenderQuality);
-            // (no target at any quality: the renderer has stopped, and with it the Quality row)
-            if (!Renderer_ApplyQuality()) {
-                RepaintMenuBackdrop();
-                BuildDisplayMenu();
-            }
-            Renderer_Redraw();
-            WriteConfigFile();
-            break;
-
-        case MENU_ID_DISPLAY_DISTANCE: {
-            extern S32 TerrainLodFar; // 3DEXT/TERRAIN.CPP
-            TerrainLodFar ^= 1;
-            Renderer_Redraw();
-            WriteConfigFile();
-            Log_Info("[display] distance: %s", TerrainLodFar ? "level of detail" : "same as software");
-            break;
-        }
-
-        case MENU_ID_DISPLAY_FULLSCREEN:
-            DisplayFullScreen ^= 1;
-            SetWindowFullscreen(DisplayFullScreen != FALSE);
-            break;
-
-        case MENU_ID_DISPLAY_VSYNC:
-            DisplayVSync ^= 1;
-            ConfigFile_MarkVSyncSetThisRun();
-            Window_SetVSync(DisplayVSync);
-            break;
-
-        case MENU_ID_DISPLAY_FOCUS_PAUSE:
-            FocusPause_Toggle();
+        default:
+            GameOption_Pick(select);
             break;
         }
     }
@@ -4136,7 +4195,7 @@ S32 GereCameraMenu(void) {
         if (CameraMenu[1] != rows)
             CameraMenuBackdrop(); /* a row more or less, and the page is centred: every row moves */
         // (the race game's copy, its race view row last: RACEGAME.CPP RaceGame_CameraMenu)
-        select = DoGameMenu(RaceGame_CameraMenu(CameraMenu));
+        select = DoGameMenu(RaceGame_Titled(RaceGame_CameraMenu(CameraMenu), RG_TITLE_CAMERA));
 
         switch (select) {
         case 26:
@@ -4211,8 +4270,7 @@ S32 GereAdvancedOptionsMenu(void) {
     }
 
     while (!flag) {
-        // (the race game's copy, its renderer row last: RACEGAME.CPP RaceGame_AdvancedMenu)
-        select = DoGameMenu(RaceGame_AdvancedMenu(AdvancedOptionMenu));
+        select = DoGameMenu(AdvancedOptionMenu);
 
         switch (select) {
         case 26:
@@ -4221,44 +4279,11 @@ S32 GereAdvancedOptionsMenu(void) {
             break;
 
         default:
-            RaceGame_AdvancedRow(select);
-            break;
-
-        case MENU_ID_STEREO_CHANNELS:
-            Audio_SetReverseStereo(ReverseStereo ^ 1);
-            break;
-
-        case MENU_ID_MOVIE_CAMERA:
-            AllCameras ^= 1;
+            GameOption_Pick(select);
             break;
 
         case MENU_ID_CAMERA:
             GereCameraMenu();
-            break;
-
-        case MENU_ID_VIDEO_SIZE:
-            VideoFullScreen ^= 1;
-            break;
-
-        case MENU_ID_PICTURE_SIZE:
-            PictureSize ^= 1;
-            break;
-
-        case MENU_ID_DISPLAY_TEXT:
-            if (FlagSpeak) {
-                FlagDisplayText ^= 1;
-            } else {
-                FlagDisplayText = TRUE;
-            }
-            break;
-
-        case MENU_ID_SCENE_KEEP:
-            /* (all it can keep, or none; a number between is lba2.cfg's or the console's to give) */
-            SceneKeep = SceneKeep ? 0 : SCENE_KEEP_MAX;
-            break;
-
-        case MENU_ID_EXPLOIT_FIXES:
-            ExploitFixes = ExploitFixes ? 0 : 1;
             break;
         }
     }
@@ -4287,7 +4312,7 @@ S32 GereControllerMenu(void) {
 
     while (!flag) {
         // (the race game's copy: the keyboard's and the controller's pages each on foot and in the car -- RACEGAME.CPP RaceGame_ControllerMenu)
-        select = DoGameMenu(RaceGame_ControllerMenu(ControllerMenu));
+        select = DoGameMenu(RaceGame_Titled(RaceGame_ControllerMenu(ControllerMenu), RG_TITLE_CONTROLS));
 
         switch (select) {
         case 26:
@@ -4381,13 +4406,17 @@ S32 OptionsMenu(S32 flagflip) {
 #endif
 
     GameOptionMenu[1] = 6;
-    // (the race game's own rows after the game's: its power-ups and its controls, RACEGAME.CPP)
+    // (the race game's own list of pages: RACEGAME.CPP)
     U16 *const optionMenu = RaceGame_OptionsMenu(GameOptionMenu);
 
     MenuMouseAcquire();
 
     while (!flag) {
-        select = DoGameMenu(optionMenu);
+        select = DoGameMenu(RaceGame_Titled(optionMenu, RG_TITLE_OPTIONS));
+
+        // (one of the race game's own pages, shown there: RACEGAME.CPP)
+        if (RaceGame_OptionsRow(select))
+            select = 0;
 
         switch (select) // num mess
         {
@@ -4415,10 +4444,6 @@ S32 OptionsMenu(S32 flagflip) {
 
         case MENU_ID_DISPLAY:
             GereDisplayMenu();
-            break;
-
-        default:
-            RaceGame_OptionsRow(select);
             break;
         }
 
