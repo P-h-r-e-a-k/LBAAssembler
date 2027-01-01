@@ -62,6 +62,9 @@
 //       middle: the board slides across both its rails, steadier). A rail that starts where another ends (or goes on in the next
 //       cube) carries the grind on: a bent handrail, a track round a corner.
 //   skate_lava=<x0> <z0> <x1> <z1>                 lava under the board: the heat builds
+//   skate_wall=<x> <z>                             a corner of the hall's walls, in order round it, the last joined to the first -- in the
+//                                                  scene's units, past its edges too where the hall goes on in the next: the rider never
+//                                                  goes through them, however high he flies
 //   skate_trace=1    a line in the log every half second while he rides (the harness's checks); 20 or more: every that many ms
 //   skate_steady=1   the balance on a rail holds (the harness's: a ride along a long line without a hand on left/right)
 // Milestone 5 (the park's coach and its people -- LBA Assembler, Terrain/SkatePark and RaceTrackStory.SkatePark):
@@ -179,6 +182,8 @@
 #define RACESKATE_MAX_RAILS 256
 #define RACESKATE_POOL_LOBES 4
 #define RACESKATE_MAX_LAVAS 16
+#define RACESKATE_MAX_CORNERS 64
+#define RACESKATE_WALL_OFF 220.0                             // his middle kept this far in from the hall's walls
 #define RACESKATE_PITCH_SIGN 1                               // the hero's Alpha for the nose up (the renderer's way round)
 #define RACESKATE_OLLIE_GEN 200                              // the rider's ollie (RACEMOD.CPP RACE_OLLIE_GEN: the story's animation)
 #define RACESKATE_PICK_S 0.12                                // a flip's or a grab's direction: held as Throw/Action goes down, or this soon after
@@ -237,6 +242,8 @@ static T_SK_BANK s_bank[RACESKATE_MAX_BANKS];
 static T_SK_FLOOR s_floor[RACESKATE_MAX_FLOORS];
 static T_SK_RAIL s_rail[RACESKATE_MAX_RAILS];
 static T_SK_LAVA s_lava[RACESKATE_MAX_LAVAS];
+static struct { int Scene; double X, Z; } s_corner[RACESKATE_MAX_CORNERS];   // the hall's walls
+static int s_nbCorner = 0;
 static int s_nbQ = 0, s_nbBox = 0, s_nbBank = 0, s_nbFloor = 0, s_nbRail = 0, s_nbLava = 0;
 
 // The rider: where he is (the game's units, kept as doubles between frames), how fast, which way the board points.
@@ -515,7 +522,7 @@ static int s_nbPath = 0, s_nbRider = 0;
 
 static int s_parkFileTried = 0;
 void RaceSkate_Reset(void) {
-    s_nbScenes = s_nbQ = s_nbBox = s_nbBank = s_nbFloor = s_nbRail = s_nbLava = 0;
+    s_nbScenes = s_nbQ = s_nbBox = s_nbBank = s_nbFloor = s_nbRail = s_nbLava = s_nbCorner = 0;
     s_nbGoal = 0;
     s_goalVar = -1;
     s_cheer = -1;
@@ -626,6 +633,9 @@ S32 RaceSkate_Key(const char *key, const char *v) {
         T_SK_LAVA l;
         l.Scene = s_shapeScene;
         if (sscanf(v, "%lf %lf %lf %lf", &l.X0, &l.Z0, &l.X1, &l.Z1) == 4) s_lava[s_nbLava++] = l;
+    } else if (!strcmp(key, "skate_wall") && s_nbCorner < RACESKATE_MAX_CORNERS) {
+        s_corner[s_nbCorner].Scene = s_shapeScene;
+        if (sscanf(v, "%lf %lf", &s_corner[s_nbCorner].X, &s_corner[s_nbCorner].Z) == 2) s_nbCorner++;
     } else if (!strcmp(key, "skate_cheer")) {
         s_cheer = atoi(v);
     } else if (!strcmp(key, "skate_sounds")) {
@@ -869,6 +879,23 @@ static int QuarterUnder(double x, double z, double y, T_SK_FRAME *f, double *d, 
         }
     }
     return -1;
+}
+// How far a point is inside the hall's walls (under 0: out through them), and the way out at the nearest of them
+static double HallIn(double x, double z, double *ox, double *oz) {
+    int first = -1, last = -1, in = FALSE;
+    double best = 1e18;
+    *ox = *oz = 0;
+    for (int i = 0; i < s_nbCorner; i++)
+        if (s_corner[i].Scene == (S32)NumCube) { if (first < 0) first = i; last = i; }
+    if (last - first < 2) return 1e9;
+    for (int i = first, j = last; i <= last; j = i++) {
+        const double xi = s_corner[i].X, zi = s_corner[i].Z, xj = s_corner[j].X, zj = s_corner[j].Z, ex = xj - xi, ez = zj - zi;
+        if ((zi > z) != (zj > z) && x < ex * (z - zi) / ez + xi) in = !in;
+        const double t = Clampd(((x - xi) * ex + (z - zi) * ez) / (ex * ex + ez * ez), 0, 1), dx = xi + t * ex - x, dz = zi + t * ez - z, d = sqrt(dx * dx + dz * dz);
+        if (d < best) { best = d; *ox = d > 1e-6 ? dx / d : 0; *oz = d > 1e-6 ? dz / d : 0; }
+    }
+    if (!in) { *ox = -*ox; *oz = -*oz; }
+    return in ? best : -best;
 }
 static int OnLava(double x, double z) {
     for (int i = 0; i < s_nbLava; i++) {
@@ -1904,6 +1931,29 @@ static void Fallen(double dt, U32 input) {
     }
 }
 
+// The hall's rock walls (skate_wall=): a step that took him from (x0, z0) up to one or through it ends at the wall -- at speed he is off the
+// board and down at its foot, slowly he slides along it. The park's shapes end at the low rim of rock round the floor, and off a quarter's
+// end he flew over that, through the wall and out of the park into the sea (the user, 2027-01-01: "Twinsen looked like he just clipped
+// through a wall and died in the wannies skate park").
+static void HallKeep(double x0, double z0) {
+    if (!s_nbCorner || (s.Mode != SK_GROUND && s.Mode != SK_AIR && s.Mode != SK_BAIL)) return;
+    for (int pass = 0; pass < 2; pass++) {   // (twice: a corner's other wall)
+        double ox, oz, wx, wz;
+        const double in = HallIn(s.X, s.Z, &ox, &oz);
+        if (in >= RACESKATE_WALL_OFF) return;
+        const double was = HallIn(x0, z0, &wx, &wz), to = fmin(was, RACESKATE_WALL_OFF);
+        if (in >= to) return;   // (on his way in from nearer it: a deck against the wall)
+        s.X -= ox * (to - in);
+        s.Z -= oz * (to - in);
+        double *vx = s.Mode == SK_BAIL ? &s.BailVx : &s.Vx, *vz = s.Mode == SK_BAIL ? &s.BailVz : &s.Vz;
+        const double out = *vx * ox + *vz * oz;
+        if (out <= 0) continue;
+        if (s.Mode != SK_BAIL && out > 1.5 * RACESKATE_UNITS_PER_M) { Bail("into the hall's wall"); return; }
+        *vx -= ox * out;
+        *vz -= oz * out;
+    }
+}
+
 // The lava's heat: on the ground over it (the board's field on it), faster the slower he goes; full, he burns as the game burns him
 static int Heat(double dt) {
     if ((s.Mode == SK_GROUND || s.Mode == SK_BAIL) && OnLava(s.X, s.Z)) {
@@ -2109,6 +2159,7 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         s.Clock += h;
         if ((input & I_ESQUIVE) && !s.DodgeWas) s.DodgeAt = s.Clock;
         Body(h, input);
+        const double x0 = s.X, z0 = s.Z;
         switch (s.Mode) {
         case SK_GROUND: Ground(h, input); break;
         case SK_QUARTER: Quarter(h, input); break;
@@ -2117,6 +2168,7 @@ S32 RaceSkate_Frame(S32 oldx, S32 oldy, S32 oldz, S32 *nx, S32 *ny, S32 *nz) {
         case SK_BAIL: Fallen(h, input); break;
         case SK_LIP: Lip(h, input); break;
         }
+        HallKeep(x0, z0);
         // (a crouch begun on a wall is still one as he rolls off it: let go on the flat it pops)
         if (s.Mode == SK_QUARTER) s.SpaceWas = (input & I_ACTION_M) != 0;
         s.DodgeWas = (input & I_ESQUIVE) != 0;

@@ -171,6 +171,9 @@ internal static class ParkIsland
 
         // ---- the skate engine's park
         File.WriteAllText(Path.Combine(gameDirectory, "SKATEPARK.TXT"), $"# the Wannies' mine skate park (LBA Assembler, Terrain/SkatePark)\nskate_park={West} {East}\n" +
+            // (the hall's walls, each scene's own units: the board's rider kept in by them -- they are models, which collide with nothing)
+            string.Concat(new[] { (Scene: West, X: 0), (Scene: East, X: 64) }.SelectMany(s => new[] { $"skate_scene={s.Scene}\n" }.Concat(ParkDesign.Outline.Select(c =>
+                FormattableString.Invariant($"skate_wall={(c.X - s.X) * 512:0} {c.Z * 512:0}\n"))))) +
             string.Concat(models.SkateLines.Concat(people).Select(l => l + "\n")));
         log.Add($"the skate park: scenes {West} (the street side) and {East} (the Pit), island {IslandByte} on {IleFile}; the mine's entrance ({MineEntrance}) " +
                 $"leads in at the lift landing, the temple ({Temple}) at the temple landing; SKATEPARK.TXT");
