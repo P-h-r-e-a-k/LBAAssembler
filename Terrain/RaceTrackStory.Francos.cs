@@ -892,7 +892,6 @@ void comportement_1()
 
         var pads = FrancoTunnelEdits(b, report, Say(FrancosLine.StaffDoor));
         b.Save();
-        FrancosSeenFromBeside(gameDirectory, b.SceneAt(NurseStart.X, NurseStart.Z), log);
         if (pads is not null) log.AddRange(FrancoTunnels.Install(gameDirectory, pads, new FrancoTunnels.Notices(Say(FrancosLine.GrilleSign), Say(FrancosLine.StaffDoor))));
         log.AddRange(FrancoTrail.FrancoOffice.Install(gameDirectory,
             new FrancoTrail.FrancoOffice.Lines(Say(FrancosLine.FontaineCan), Say(FrancosLine.TwinsenAsks), Say(FrancosLine.FontaineTrack), Say(FrancosLine.FontaineRoom), Say(FrancosLine.FontaineRace), Say(FrancosLine.FontaineConvoy)),

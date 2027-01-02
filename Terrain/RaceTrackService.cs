@@ -479,7 +479,7 @@ internal static class RaceTrackService
         {
             return new(false, $"Nothing was changed: a linked file couldn't be made a file of its own ({error.Message}).", new(), null);
         }
-        // (no stand-ins asked for yet, and the list of a build before gone: its actors' numbers are not this build's -- RaceTrackStory.Neighbours)
+        // (the stand-ins' list of a build from before 2027-01-01 gone: its actors' numbers are not this build's -- RaceTrackStory.Neighbours)
         try { RaceTrackStory.ClearStandIns(gameDirectory); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return new(false, $"Nothing was changed: {RaceTrackStory.NeighboursFile} couldn't be removed ({error.Message}).", new(), null); }
         // (the bar's shares, by how long each part takes: the originals, Polar Island added when the folder hasn't got it, Sendell's Well
@@ -776,9 +776,6 @@ internal static class RaceTrackService
             // (the race items' sounds, every track's: RACESOUNDS\, which the engine plays as an item comes into the item box and as one is
             // used -- RaceSounds)
             log.AddRange(RaceSounds.Install(gameDirectory));
-            // (and what stands by a cube's edge seen from the cube beside it -- stand-ins, NEIGHBOURS.TXT: RaceTrackStory.Neighbours -- once
-            // every scene is made)
-            if (session.StoryIslands.Count > 0) log.AddRange(RaceTrackStory.NeighbourStandIns(gameDirectory));
             // (and the game's own script slips -- the penguins that reset the count, the bazaar's holomap, two clover boxes' flags -- put right
             // in the scenes that still have them, once every scene is made: Lba2ScriptFixes)
             log.AddRange(LBAAssembler.Lba2ScriptFixes.ApplyToBuild(gameDirectory, session.StoryIslands.Count > 0));
@@ -964,7 +961,6 @@ internal static class RaceTrackService
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.EveryoneTalks(gameDirectory));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.EscChoices(gameDirectory));
         if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.StoryOnlyObjects(gameDirectory));
-        if (!session.Together && session.StoryIslands.Count > 0) extra.AddRange(RaceTrackStory.NeighbourStandIns(gameDirectory));
         // (a dreamt sprint's texts, and where it ends; or the Emperor's palace's, its end the Dark Monk's teleporter to Celebration Island)
         DreamInfo? dream = null;
         if (options.Island.Sprint && report.FinishLine is { } end)

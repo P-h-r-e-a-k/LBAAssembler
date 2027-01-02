@@ -7,6 +7,7 @@
 #include <SYSTEM/LOG.H> // lifetrace
 #include "AMBIANCE.H"
 #include "SCENEKEEP.H" /* SceneKeep_Reads: what a kept scene depends on */
+#include "NEXTDOOR.H" /* NextDoor_Dice: the same throws as the scene was seen with from the cube beside */
 #include "SCRIPT_BREAKPOINT.H"
 
 U8 *PtrPrg;
@@ -471,7 +472,9 @@ void DoFuncLife(T_OBJET *ptrobj) {
         //---------------------------------------------------------------------------
     case LF_RND:
         Value = *PtrPrg++;
-        Value = MyRnd(Value);
+        // (as the scene starts, the throw its people were seen by from the cube beside: NEXTDOOR.CPP)
+        if (!NextDoor_Dice((S32)(ptrobj - ListObjet), Value, &Value))
+            Value = MyRnd(Value);
         TypeAnswer = RET_U8;
         break;
 

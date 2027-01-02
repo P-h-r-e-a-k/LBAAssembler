@@ -174,7 +174,6 @@ void comportement_1()
 {{
 }}
 ");
-        WantStandIn(from == 7 ? FrancosShipScene : PlatformScene, shipActor, $"{from} <= chapter()", "De La Fontaine's airship");
         if (mate is null) return (ship, ship, addShip);
         var him = mate.Clone();
         var a = at.Beta * 2 * Math.PI / 4096;
@@ -188,7 +187,6 @@ void comportement_1()
             {{
 {talk}
             }}", PilotReach));
-        WantStandIn(from == 7 ? FrancosShipScene : PlatformScene, him, $"{from} <= chapter()", "the airship's loadmaster");
         return (ship, index, scripts => { addShip(scripts); addMate(scripts); });
     }
 

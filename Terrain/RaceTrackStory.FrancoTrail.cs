@@ -100,14 +100,13 @@ internal static partial class RaceTrackStory
             static int Heading(int fromX, int fromZ, int toX, int toZ) => (int)Math.Round(Math.Atan2(toX - fromX, toZ - fromZ) * 2048 / Math.PI) & 4095;
             var adds = new List<Action<SceneScripts>>();
             const string standing = "void comportement_0()\n{\n}\n";
-            int Prop(int generic, int x, int y, int z, string life = standing, string? shown = "0 <= chapter()", bool box = true)
+            int Prop(int generic, int x, int y, int z, string life = standing, bool box = true)
             {
                 var a = Citadel.CitadelProps.Actor(generic, x, y, z);
                 a.Entity = props;
                 if (!box) a.Armor = WalkOverArmour;
                 var index = model.Actors.Count;
                 adds.Add(IslandBeatsA.Add(model, a, life));
-                if (shown is not null) WantStandIn(GateScene, a, shown, YardProps.AllBodies.First(p => p.Generic == generic).Name);
                 return index;
             }
             Prop(YardProps.Hut, HutSpot.X, RoadGround, HutSpot.Z);
@@ -129,8 +128,8 @@ void comportement_1()
 {{
 {turns}}}
 ";
-            Prop(YardProps.LockShut, GateRight, LockY, LockZ, Lamp(opened, $"    if ({opened})\n    {{\n        body({YardProps.LockOpen});\n    }}\n"), $"{YardGateOpen} > var_game({YardKeyVar})", box: false);
-            Prop(YardProps.LockOpen, GateRight, LockY, LockZ + 2, Lamp($"{YardGateOpen} > var_game({YardKeyVar})", ""), opened, box: false);
+            Prop(YardProps.LockShut, GateRight, LockY, LockZ, Lamp(opened, $"    if ({opened})\n    {{\n        body({YardProps.LockOpen});\n    }}\n"), box: false);
+            Prop(YardProps.LockOpen, GateRight, LockY, LockZ + 2, Lamp($"{YardGateOpen} > var_game({YardKeyVar})", ""), box: false);
             Prop(YardProps.NameBoard, GateMiddle, NameY, GateLine, box: false);
             Prop(YardProps.Rack, RackSpot.X, YardGround, RackSpot.Z);
             Prop(YardProps.Tanker, TankerSpot.X, YardGround, TankerSpot.Z);
@@ -160,7 +159,6 @@ void comportement_1()
                 set_var_game({GateShutVar}, 1);
                 message({Say(FrancosLine.PorterAgain)});
             }}", FrancoReach)));
-            WantStandIn(GateScene, porter, here, "the refinery's porter");
             adds.Add(IslandBeatsA.Add(model, loader, Talker(here, $@"            if ({met})
             {{
                 message({Say(FrancosLine.LoaderAfter)});
@@ -169,7 +167,6 @@ void comportement_1()
             {{
                 message({Say(FrancosLine.LoaderShort)});
             }}", FrancoReach)));
-            WantStandIn(GateScene, loader, here, "the yard's loader");
 
             model.Zones.Add(new SceneZoneModel { Type = 2, Num = GateBefore, X0 = 10900, X1 = 16900, Y0 = 2600, Y1 = 5000, Z0 = GateLine + 100, Z1 = 15700, Info = new int[8] });
             model.Zones.Add(new SceneZoneModel { Type = 2, Num = GateInside, X0 = 10900, X1 = 16900, Y0 = 2600, Y1 = 5000, Z0 = 11900, Z1 = GateLine - 80, Info = new int[8] });

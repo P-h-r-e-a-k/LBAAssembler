@@ -328,50 +328,24 @@ void comportement_3()
         s.Model.Actors[h].CoulObj = HalVoice;
     }
 
-    // The apron's things seen from the scenes round theirs (RACEMOD.CPP far_actor=): where the folder's build put them, those that light up or
-    // turn by how far the station has come on (ApronVar); null with none.
-    // (with the petanque player's own line: a folder with the Moon's story has both)
-    internal static string? MoonFarKeys(string gameDirectory) => MoonBowlerKeys(gameDirectory) is { } bowler ? bowler + MoonApronKeys(gameDirectory) : null;
-    private static string? MoonApronKeys(string gameDirectory)
+    // The apron's things that are in no scene (RACEMOD.CPP far_actor=, far_flight=): the Gallery, drawn in each scene round it, its parts by how
+    // far the station has come on (ApronVar), and the saucer overhead; null with none. (What stands in the scenes is seen from the ones round
+    // them as every scene's people and things are: NEXTDOOR.CPP.)
+    internal static string? MoonFarKeys(string gameDirectory)
     {
         var island = RaceTrackIsland.Emerald;
         var keys = new System.Text.StringBuilder();
         try
         {
             var store = new SceneStore(SceneGame.Lba2, gameDirectory);
-            var scenes = new[] { ApronStart, ApronPads, ApronX, ApronDispatch }.Where(store.SceneExists).Select(n => (Scene: n, Model: store.Load(n))).ToList();
-            if (scenes.Count < 4) return null;
-            int things = ApronThings.Find(gameDirectory), crew = ApronCrew.Find(gameDirectory);
-            if (things < 0 || crew < 0) return null;
+            if (!new[] { ApronStart, ApronPads, ApronX, ApronDispatch }.All(store.SceneExists)) return null;
+            int things = ApronThings.Find(gameDirectory);
+            if (things < 0) return null;
             // (the Gallery: an actor in no scene, drawn in each -- its glass last, over what is behind it)
             void Gallery(int body, int from, int to) => keys.Append($"far_actor={island.IslandByte} -1 {things} {body} -1 {7 * IslandFile.CubeSize + ApronThings.GalleryX} {ApronThings.GalleryY} {7 * IslandFile.CubeSize + ApronThings.GalleryZ} 0 {ApronVar} {from} {to}\n");
             Gallery(ApronThings.GalleryLegs, 0, 99); Gallery(ApronThings.GalleryRoom, 0, 99); Gallery(ApronThings.GalleryInside, 0, 99); Gallery(ApronThings.GalleryDark, 0, 0); Gallery(ApronThings.GalleryLit, 1, 99); Gallery(ApronThings.GalleryGlass, 0, 99);
             // (the saucer overhead: up out of the south-west, over the start, away to the north-east and orbit -- and the next one down)
             keys.Append($"far_flight={island.IslandByte} {things} {ApronThings.ShuttleA} {ApronThings.ShuttleB} 215000 9000 300000 258000 10000 268000 322000 25000 225000 22000 80000 {ApronVar} {ApronMachines} 99\n");
-            foreach (var (scene, m) in scenes)
-                foreach (var t in m.Actors.Skip(1).Where(x => x.Entity == things || x.Entity == crew))
-                {
-                    var kind = t.Body & 0xFF;
-                    void Key(int body, int anim, int from, int to) => keys.Append($"far_actor={island.IslandByte} {scene} {t.Entity} {body} {anim} {m.CubeX * IslandFile.CubeSize + t.X} {t.Y} {m.CubeY * IslandFile.CubeSize + t.Z} {t.Beta} {ApronVar} {from} {to}\n");
-                    if (t.Entity == things)
-                        switch (kind)
-                        {
-                            case ApronThings.LighterDark: Key(kind, -1, 0, 0); Key(ApronThings.LighterLit, -1, 1, 99); break;
-                            case ApronThings.MastOff: Key(kind, -1, 0, 0); Key(ApronThings.MastOn, -1, 1, 99); break;
-                            case ApronThings.PadLightsOff: Key(kind, -1, 0, 0); Key(ApronThings.PadLightsOn, ApronThings.Chase, 1, 99); break;
-                            case ApronThings.ScannerOff: Key(kind, -1, 0, 1); Key(ApronThings.ScannerOn, ApronThings.DishTurn, 2, 99); break;
-                            case ApronThings.PumpDead: Key(kind, -1, 0, 2); Key(ApronThings.PumpOn, -1, 3, 99); break;
-                            case ApronThings.StackLeft: Key(ApronThings.StackLeft + 1, -1, 0, 2); Key(ApronThings.StackLeft + 2, -1, 3, 99); break;
-                            case ApronThings.StackRight + 1: Key(ApronThings.StackRight + 1, -1, 0, 99); break;
-                            case ApronThings.StackBase or ApronThings.Bowser or ApronThings.Slab or ApronThings.HornPost or ApronThings.RoverOnJacks: Key(kind, -1, 0, 99); break;
-                        }
-                    else
-                        switch (kind)
-                        {
-                            case ApronSuit.Electrician: Key(kind, ApronMoves.LookUp, 0, 2); Key(kind, ApronMoves.ArmsFolded, 3, 99); break;
-                            case ApronSuit.Marshal: Key(kind, ApronMoves.WaveOn, 0, 99); break;
-                        }
-                }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException) { return null; }
         return keys.Length == 0 ? null : keys.ToString();

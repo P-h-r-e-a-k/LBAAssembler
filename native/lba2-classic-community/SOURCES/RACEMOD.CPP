@@ -428,6 +428,7 @@
 #include "HQR_NAMES.H"
 #include "INPUT.H"
 #include "INPUT_BINDINGS.H"
+#include "NEXTDOOR.H"
 #include "RACEMOD.H"
 #include "SCENE_EDGE.H" /* the scene's edge: a wall on a car ferry's deck (FerryKeep) */
 #include "RACESKATE.H"
@@ -4080,6 +4081,22 @@ static void ParseFigureCubes(const char *v) {
     const char *rest = v;
     int cx, cz, n2 = 0;
     while (s_nbFigCubes < RACE_MAX_FIGURE_CUBES && sscanf(rest, "%d %d%n", &cx, &cz, &n2) == 2) { s_figCubeX[s_nbFigCubes] = cx; s_figCubeZ[s_nbFigCubes] = cz; s_nbFigCubes++; rest += n2; }
+}
+// The rivals' cars of every track of the set (opponent_actor= .. opponent6_actor= in each one's file): a start scene has its own rivals on
+// its grid, and the track of the scene next door knows nothing of them -- seen from there they'd stand on a grid that is empty (RacePlaces)
+#define RACE_MAX_GRID_CARS 1024
+static int s_gridCars[RACE_MAX_GRID_CARS][2], s_nbGridCars = 0;
+static void ReadGridCars(const char *path) {
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[512];
+    while (s_nbGridCars < RACE_MAX_GRID_CARS && fgets(line, sizeof(line), f)) {
+        if (strncmp(line, "opponent", 8)) continue;
+        const char *key = line + 8;
+        while (*key >= '0' && *key <= '9') key++;
+        if (sscanf(key, "_actor=%d %d", &s_gridCars[s_nbGridCars][0], &s_gridCars[s_nbGridCars][1]) == 2) s_nbGridCars++;
+    }
+    fclose(f);
 }
 // race_hide= / racer_hide=<scene> <actor>: hidden while a car races, or while the racers are away at the race
 static void ParseRaceHide(const char *v, int away) {
@@ -7856,6 +7873,7 @@ static void Load(const char *path, int carOnly = 0) {
             if (!setRead && s_nbTracks < RACE_MAX_TRACKS && sscanf(v, "%d %d %d %d %n", &t->Island, &t->When, &t->First, &t->Last, &used) == 4 && used > 0 && v[used]) {
                 snprintf(t->Path, sizeof(t->Path), "%s", v + used);
                 s_nbTracks++;
+                ReadGridCars(t->Path);
             }
         }
         else if (!strcmp(key, "race_hide")) ParseRaceHide(v, 0);
@@ -13359,6 +13377,7 @@ void RaceMod_DrawBackdrop(void) {
     DrawMarshal();
     DrawCrowd();         // (before the stand-ins: the Moon's Gallery's glass falls on its people)
     DrawFarActors();
+    NextDoor_Draw();
     DrawFarFlight();
     DrawPitCrew();
     DrawFigures();
@@ -19978,7 +19997,7 @@ S32 RaceMod_WantsMenu(void) {
 void RaceMod_LoadFile(const char *path) {
     RaceMod_Active();
     ResetTrack();
-    s_nbTracks = 0; s_tiredVar = -1; s_nbTiredKeep = 0; s_nbTiredSkip = 0; s_nbZlitoScenes = 0; s_exchangeVar = -1; s_nbEscLast = 0; s_lensVar = -1; s_lensCubeScene = -1; s_povScene = -1; s_ledScene = -1; s_nbDriveIn = 0; s_driveInAll = 0; s_nbLateFade = 0; s_lateFadeScene = -1; s_armWalk.Var = -1; s_armWalk.Nb = 0; s_armSay = -1; s_frogVar = -1; s_halMendVar = -1; s_seatVar = -1; s_seatCube = -1; s_nbPyj = 0; s_hoverHelmetVar = s_hoverHelmetBody = -1; s_markVar = -1; s_markCount = 0; s_markBrake = 0; s_carryScene = -1; s_carryVar = -1; s_nbInCar = 0; s_ballScene = -1; s_occScene = -1; s_adultVar = -1; s_darkScene = -1; s_dreamScene = -1; s_setFine = 0;
+    s_nbTracks = 0; s_nbGridCars = 0; s_tiredVar = -1; s_nbTiredKeep = 0; s_nbTiredSkip = 0; s_nbZlitoScenes = 0; s_exchangeVar = -1; s_nbEscLast = 0; s_lensVar = -1; s_lensCubeScene = -1; s_povScene = -1; s_ledScene = -1; s_nbDriveIn = 0; s_driveInAll = 0; s_nbLateFade = 0; s_lateFadeScene = -1; s_armWalk.Var = -1; s_armWalk.Nb = 0; s_armSay = -1; s_frogVar = -1; s_halMendVar = -1; s_seatVar = -1; s_seatCube = -1; s_nbPyj = 0; s_hoverHelmetVar = s_hoverHelmetBody = -1; s_markVar = -1; s_markCount = 0; s_markBrake = 0; s_carryScene = -1; s_carryVar = -1; s_nbInCar = 0; s_ballScene = -1; s_occScene = -1; s_adultVar = -1; s_darkScene = -1; s_dreamScene = -1; s_setFine = 0;
     s_carHome = -1; s_carSeenAt = -2;   // (car_home=: the story file's, as tired= is -- not a track file's)
     s_compEntity = -1; s_compCube = -2;   // (companion=: the story file's too)
     s_twoVar = -1; s_dblEntity = -1; s_dblMark = 0; s_compInMark = 0;   // (two_players=: the story file's too)
@@ -29764,6 +29783,82 @@ static void StoryOnly(void) {
     if (out) Log_Info("[racemod] scene %d: %d of the story's objects taken out (not the story: a race from the menus) -- actor%s%s", (int)NewCube, out, out > 1 ? "s" : "", who);
 }
 
+// The people of the scenes round this one (NEXTDOOR.CPP): what is known here of them
+S32 RaceMod_NextDoorOn(void) { return RaceMod_Active(); }
+void RaceMod_NextDoorFlip(void) { s_wantFlip = 1; }
+// ... past their cube's edge: cube_shift_marks' bands, whose scene beside has its own of them
+S32 RaceMod_NextDoorBand(S32 *x, S32 *y, S32 *z) {
+    if (!s_cubeShiftMarks || *y < RACE_SHIFT || *y >= RACE_SHIFT + 4 * RACE_SHIFT_BAND) return 0;
+    const int band = (*y - RACE_SHIFT) / RACE_SHIFT_BAND;
+    *y -= RACE_SHIFT + band * RACE_SHIFT_BAND;
+    if (band & 1) *z += band == 1 ? 32768 : -32768;
+    else *x += band == 0 ? 32768 : -32768;
+    return 1;
+}
+// ... put aside in this weather's road's way (actor_at=, ActorsAt), and the points of their scripts
+void RaceMod_NextDoorPlace(S32 scene, S32 actor, S32 *x, S32 *y, S32 *z, S32 *beta) {
+    for (int i = 0; i < s_nbActorsAt; i++)
+        if (s_actorsAt[i].Scene == (int)scene && s_actorsAt[i].Actor == (int)actor && !strcasecmp(s_actorsAt[i].File, IslandName)) {
+            *x = s_actorsAt[i].X; *y = s_actorsAt[i].Y; *z = s_actorsAt[i].Z;
+            if (s_actorsAt[i].Turn >= 0) *beta = s_actorsAt[i].Turn & 4095;
+        }
+}
+void RaceMod_NextDoorPoint(S32 scene, S32 point, S32 *x, S32 *y, S32 *z) { RaceMod_NextDoorPlace(scene, -1 - point, x, y, z, NULL); }
+// ... its car ferry (car_ferry=, ferry_pilot=: FerryFrame)
+S32 RaceMod_NextDoorFerry(S32 scene, T_ND_FERRY *ferry) {
+    for (int i = 0; i < s_nbFerries; i++) {
+        const T_RACE_FERRY *f = &s_ferries[i];
+        if (f->Scene != (int)scene) continue;
+        ferry->Ferry = f->Ferry; ferry->DeckEntity = f->DeckEntity; ferry->DeckBody = f->DeckBody;
+        ferry->PilotEntity = f->Pilot[0]; ferry->PilotBody = f->Pilot[1];
+        ferry->PilotX = f->Pilot[2]; ferry->PilotY = f->Pilot[3]; ferry->PilotZ = f->Pilot[4]; ferry->PilotTurn = f->Pilot[5];
+        return 1;
+    }
+    return 0;
+}
+// Those the race puts in their places itself, and out of sight when they aren't wanted, whatever their scene says: the cars standing by
+// (hide_actor=, parade_actor=, opponent_actor=), a track's guards and its monster (guard=, gasmonster=: they have an actor of their own in
+// each scene they are seen from), the shuttle flown over its pad (shuttle=), and the items' copies on the road.
+static int RacePlaces(int scene, int actor) {
+    for (int i = 0; i < s_nbHidden; i++) if (s_hideScene[i] == scene && s_hideActor[i] == actor) return 1;
+    for (int n = 0; n < RACE_MAX_OPPONENTS; n++)
+        for (int i = 0; i < s_opp[n].Scenes; i++) if (s_opp[n].Scene[i] == scene && s_opp[n].Actor[i] == actor) return 1;
+    for (int i = 0; i < s_nbShuttles; i++) if (s_shuttles[i].Scene == scene && s_shuttles[i].Actor == actor) return 1;
+    for (int i = 0; i < s_nbGridCars; i++) if (s_gridCars[i][0] == scene && s_gridCars[i][1] == actor) return 1;
+    for (int i = 0; i < s_nbGuards; i++)
+        for (int k = 0; k < s_guards[i].NbSeen; k++) if (s_guards[i].SeenScene[k] == scene && s_guards[i].SeenActor[k] == actor) return 1;
+    for (int i = 0; i < s_nbMonsters; i++)
+        for (int k = 0; k < s_monsters[i].NbSeen; k++) if (s_monsters[i].SeenScene[k] == scene && s_monsters[i].SeenActor[k] == actor) return 1;
+    for (int i = 0; i < s_nbMush; i++) if (s_mush[i].Scene == scene && s_mush[i].Actor == actor) return 1;
+    for (int i = 0; i < s_nbPenguinActors; i++) if (s_penguinScene[i] == scene && s_penguinActor[i] == actor) return 1;
+    for (int i = 0; i < s_nbOilActors; i++) if (s_oilScene[i] == scene && s_oilActor[i] == actor) return 1;
+    for (int i = 0; i < s_nbFakeActors; i++) if (s_fakeScene[i] == scene && s_fakeActor[i] == actor) return 1;
+    return 0;
+}
+// ... and not there now, as in their own scene: the story's only, when it isn't the story; what a race has taken away (race_hide=,
+// racer_hide=: RaceHideActors), the drivers of today's race, and whoever stands on the road or under the wheel while a car races on it
+// (RoadKeep, WheelCleared). `x` and `z` are the island's.
+S32 RaceMod_NextDoorAway(S32 scene, S32 actor, S32 body, S32 x, S32 y, S32 z) {
+    if (RacePlaces((int)scene, (int)actor)) return 1;
+    if (!RaceGame_StoryPlayed())
+        for (int k = 0; k < s_nbStoryOnly; k++) if (s_storyOnly[k][0] == (int)scene && s_storyOnly[k][1] == (int)actor) return 1;
+    const int racing = CarRacing();
+    if (s_nbRaceHide && (racing || RacersAway())) {
+        const int away = RacersAway();
+        for (int i = 0; i < s_nbRaceHide; i++) if (s_raceHideScene[i] == (int)scene && s_raceHideActor[i] == (int)actor && (s_raceHideAway[i] ? away : racing)) return 1;
+    }
+    if (!racing) return 0;
+    if (s_wheel.On && WheelR(x, z) <= s_wheel.Outer + RACE_WHEEL_CLEAR) return 1;
+    if (!s_goAt) return 0;
+    if (!s_trial) for (int i = 0; i < s_nbDriverBodies; i++) if (body == s_driverBody[i]) return 1;
+    const T_RACE_OPPONENT *o = Guide();
+    for (int i = 0; o && i < o->Count; i += 2) {
+        const double dx = o->X[i] - x, dz = o->Z[i] - z;
+        if (dx * dx + dz * dz <= s_roadKeepReach * s_roadKeepReach && abs(o->Y[i] - y) <= RACE_ROAD_KEEP_HIGH) return 1;
+    }
+    return 0;
+}
+
 void RaceMod_ScenePastEdge(void) {
     StoryOnly();
     memset(s_pastEdge, 0, sizeof(s_pastEdge));
@@ -29806,56 +29901,10 @@ void RaceMod_ScenePastEdge(void) {
                 Log_Info("[racemod] hovercraft: scene %d loading -- game variable %d set to %d again (hover_door_var)", s_hoverRoom, s_hoverDoor[k][1], s_hoverDoor[k][2]);
             }
 }
-// What stands in the next cube, seen from this one (the user, 2026-12-21, from a friend's play: "Items not visible from neighbouring
-// cubes, this is relevant to postcards, as well as Zoe and Luc when they're outside the house"): a scene's actors are its own, so one
-// near its cube's edge is not drawn from the cube beside it. The game folder's NEIGHBOURS.TXT, written by LBA Assembler's story build
-// once every scene is made (Terrain/RaceTrackStory.Neighbours.cs), lists stand-ins it copied into the scenes beside one -- "<scene>
-// <actor> <cubes x> <cubes z>" a line, the stand-in's place in its scene's file the one it copies, in its own cube. As the scene's first
-// frame comes the stand-in is put that many cubes over, where the one it copies stands, and left there as cube_shift_marks' are: no
-// falling, no bricks tested, not kept inside the cube (RaceMod_PastEdge). Any height, and the cubes on the diagonals too.
-#define RACE_MAX_NEIGHBOURS 600
-static int s_neighbours[RACE_MAX_NEIGHBOURS][4], s_nbNeighbours = -1;
-static int Neighbours(void) {
-    if (s_nbNeighbours < 0) {
-        s_nbNeighbours = 0;
-        char path[ADELINE_MAX_PATH], line[200];
-        GetResPath(path, ADELINE_MAX_PATH, "NEIGHBOURS.TXT");
-        if (FILE *f = fopen(path, "r")) {
-            int scene, actor, dx, dz;
-            while (fgets(line, sizeof(line), f))
-                if (line[0] != '#' && s_nbNeighbours < RACE_MAX_NEIGHBOURS && sscanf(line, "%d %d %d %d", &scene, &actor, &dx, &dz) == 4 && actor > 0
-                        && dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1) {
-                    int *n = s_neighbours[s_nbNeighbours++];
-                    n[0] = scene; n[1] = actor; n[2] = dx; n[3] = dz;
-                }
-            fclose(f);
-            Log_Info("[racemod] NEIGHBOURS.TXT: %d stand-ins for what stands in the next cube", s_nbNeighbours);
-        }
-    }
-    int moved = 0;
-    for (int k = 0; k < s_nbNeighbours; k++) {
-        const int *n = s_neighbours[k];
-        if (n[0] != (int)NumCube || n[1] >= NbObjets || n[1] >= MAX_OBJETS) continue;
-        T_OBJET *a = &ListObjet[n[1]];
-        if (a->WorkFlags & OBJ_DEAD) continue;
-        // (from its place within its cube, not from where it stands: a saved game has it over there already, and each load put it a cube
-        // further on -- 2026-12-23. x & 32767 is that place wherever it was left)
-        a->Obj.X = (a->Obj.X & 32767) + n[2] * 32768;
-        a->Obj.Z = (a->Obj.Z & 32767) + n[3] * 32768;
-        a->Flags &= ~(U32)(OBJ_FALLABLE | CHECK_BRICK_COL | CHECK_OBJ_COL);
-        s_pastEdge[n[1]] = 1;
-        moved++;
-    }
-    return moved;
-}
 static void PastEdgeMarks(void) {
     if (!s_pastEdgeDue || NewCube != -1) return;
     s_pastEdgeDue = 0;
     if (CubeMode != CUBE_EXTERIEUR) return;
-    if (RaceMod_Active()) {
-        const int stood = Neighbours();
-        if (stood) Log_Info("[racemod] scene %d: %d stand-in(s) of what stands in the next cubes (NEIGHBOURS.TXT)", (int)NumCube, stood);
-    }
     if (!s_cubeShiftMarks) return;
     int moved = 0;
     for (int i = 1; i < NbObjets && i < MAX_OBJETS; i++) {
@@ -29913,7 +29962,7 @@ U32 RaceMod_SceneKeepStamp(void) {
     for (size_t i = 0; i < sizeof(at) / sizeof(at[0]); i++) h = (h ^ (U32)at[i]) * 16777619u;
     return h;
 }
-// ... and its actors past the cube's edges (cube_shift_marks, NEIGHBOURS.TXT): theirs go with it (MAX_OBJETS bytes), and as it resumes they
+// ... and its actors past the cube's edges (cube_shift_marks): theirs go with it (MAX_OBJETS bytes), and as it resumes they
 // are where they were put, not to be put a cube further on -- nor actor_at='s in their places again, from where they have walked to since.
 void RaceMod_SceneKeepMarks(U8 *marks) { memcpy(marks, s_pastEdge, sizeof(s_pastEdge)); }
 void RaceMod_SceneResumed(const U8 *marks) {
@@ -31020,6 +31069,7 @@ static void RaceWatchFrame(S32 now) {
 }
 
 void RaceMod_Frame(void) {
+    NextDoor_Frame(0);
     OpenerFrame();
     DarkFrame();
     CarryFrame();

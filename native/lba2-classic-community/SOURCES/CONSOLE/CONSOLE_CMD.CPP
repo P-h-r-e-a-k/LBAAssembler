@@ -10,6 +10,7 @@
 #include <SVGA/CLIP.H>     /* SetClipWindow: the cube jump clears a cutscene letterbox */
 #include "../COMMON.H"
 #include "../CHEATCOD.H"  // TryExecuteCheatByName, the one verb claim the console offers
+#include "../NEXTDOOR.H"
 #include "../ZONE_GEOM.H" // ZonePointInBox (zonelist shares the engine's zone box test)
 #include "../DIRECTORIES.H"
 #include "../HQR_NAMES.H" // cube: SCENE_HQR_NAME, the archive whose entry count bounds the jump
@@ -578,6 +579,27 @@ static void cmd_dumpstate(int argc, const char *argv[]) {
     unique_shoot_path("state", "json", &seq, path, ADELINE_MAX_PATH);
     Control_DumpStateTo(path);
     Console_Print("dumpstate: wrote %s", path);
+}
+
+/* nextdoor [on|off|<scene> <path>]: who stands in the cubes beside this one (NEXTDOOR.CPP), them drawn or not, or one outside scene worked out and written, an actor
+   a line: number, entity, body (its own number, BODY.HQR's), animation, place, turn, flags, move, on his way, track label, life, why unseen. */
+static void nextdoor_line(const char *line) { Console_Print("%s", line); }
+static void cmd_nextdoor(int argc, const char *argv[]) {
+    if (argc == 2 && (!strcmp(argv[1], "on") || !strcmp(argv[1], "off"))) {
+        NextDoor_Show(!strcmp(argv[1], "on"));
+        Console_Print("nextdoor: %s", argv[1]);
+        return;
+    }
+    if (argc >= 3 && !strcmp(argv[1], "here")) {
+        Console_Print("nextdoor: this scene %s", NextDoor_DumpHere(argv[2]) ? "written" : "can't be written");
+        return;
+    }
+    if (argc >= 3) {
+        if (NextDoor_Dump(atoi(argv[1]), argv[2])) Console_Print("nextdoor: scene %s written to %s", argv[1], argv[2]);
+        else Console_Print("nextdoor: scene %s isn't one outside, or the file can't be written", argv[1]);
+        return;
+    }
+    NextDoor_Say(nextdoor_line);
 }
 
 /* Scancode names for `key`. Only the ones a harness actually reaches for: the two
@@ -3897,6 +3919,9 @@ void Console_RegisterAll(void) {
                               "under recordings/ and `play` takes the last one recorded. "
                               "`verbose` records every value the state digest mixes, so a "
                               "divergence names the field and not only the tick.");
+    Console_RegisterCommandEx("nextdoor", cmd_nextdoor, "Who stands in the cubes beside this one", "nextdoor [on|off|<scene>|here <path>]",
+                              "Alone: the scenes round this one and how many of each are in sight. With a scene and a path: that "
+                              "scene's actors as its scripts would leave them now, written there, a line each.");
     Console_RegisterCommandEx("dumpstate", cmd_dumpstate, "Write the engine state as JSON",
                               "dumpstate [path]",
                               "Same snapshot as --dump-state, on demand rather than once at exit. "

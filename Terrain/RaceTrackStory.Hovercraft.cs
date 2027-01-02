@@ -99,7 +99,7 @@ void comportement_2()
     }
 }
 ";
-    // The hire scene's cube, (10, 8): its people and things seen from the cubes round it in world units (RACEMOD.CPP far_actor=)
+    // The hire scene's cube, (10, 8)
     private const int HireCubeX = 10 * 32768, HireCubeZ = 8 * 32768;
     private static readonly (int X, int Z, int Beta) HireAt = (8074, 8824, 1536);
 
@@ -108,11 +108,6 @@ void comportement_2()
     internal static string HovercraftLine =>
         $"hovercraft={HireVar} {RaceTrackIsland.Desert.IslandByte} {RaceTrackBaldinoCar.RacerEntity} {RaceTrackCharacterCars.HovercraftDriveGeneric} {RaceTrackCharacterCars.HovercraftGeneric} 1 " +
         $"{HireSeaY} {HireScene} {HireAt.X} {HireAt.Z} {HireAt.Beta} {HireReach}\n" +
-        // (the hire man standing, and the two hovercraft, from round the hire scene -- the user, 2026-11-22: "We need to make sure the
-        // hydroglyder hire scene the actors are visible from neighbouring squares")
-        $"far_actor={RaceTrackIsland.Desert.IslandByte} {HireScene} {HireManEntity} 0 0 {HireCubeX + HireManAt.X} {HireManAt.Y} {HireCubeZ + HireManAt.Z} {HireManAt.Beta}\n" +
-        string.Concat(ParkedHovercraft.Select(h =>
-            $"far_actor={RaceTrackIsland.Desert.IslandByte} {HireScene} {RaceTrackBaldinoCar.RacerEntity} {RaceTrackCharacterCars.HovercraftGeneric} -1 {HireCubeX + h.X} {h.Y} {HireCubeZ + h.Z} {h.Beta}\n")) +
         // (the man's buoy course: its trial, its gates -- RACEMOD.CPP hydro_trial=, hydro_gate=; HydroCourse)
         HydroCourse.Lines(RaceTrackIsland.Desert.IslandByte, HireScene, HireCubeX / IslandFile.CubeSize, HireCubeZ / IslandFile.CubeSize);
 

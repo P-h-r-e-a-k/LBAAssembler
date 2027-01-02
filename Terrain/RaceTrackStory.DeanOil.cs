@@ -79,9 +79,6 @@ internal static partial class RaceTrackStory
                         // SortFloorFirst: by its box alone, the strip's, it came after the car on it and was drawn over it -- the user, 2026-11-18,
                         // "It also draws over the top of the car". In the Z-buffer instead, OBJ_ZBUFFER, it cut through the car's wheels.)
                         oil.Armor = WalkOverArmour;
-                        // (seen from the cubes beside the School's as well -- Neighbours: the user, 2026-12-27, "The oil slick by the school of
-                        // magic doesn't seem to be visible from it's neighbouring cubes")
-                        if (scene == SchoolOutside) WantStandIn(scene, oil, $"{PagesDiploma} > var_game({QPages})", $"the Dean's oil, piece {k + 1} of {DeanOilPieces}");
                         return IslandBeatsA.Add(model, oil, $"void comportement_0()\n{{\n    if ({PagesDiploma} <= var_game({QPages}))\n    {{\n        suicide();\n    }}\n}}\n");
                     });
         log.Add($"the Dean's oil: {stretch.Count} points of the lap by the School, from ({stretch[0].X / 512:0.#}, {stretch[0].Z / 512:0.#}) to ({stretch[^1].X / 512:0.#}, {stretch[^1].Z / 512:0.#})");
